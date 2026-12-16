@@ -18,11 +18,10 @@ function mostraPassiFuori(blocco, fuori, { interrotto = false } = {}) {
   riga.className = 'dash-bubble-note dash-fuori';
   riga.dataset.compito = String(fuori.compito || '');
   const n = fuori.registro.length;
-  // Fermato (dallo stop, dal tetto o da un guasto): Filo dice fin dove è arrivato e non disfa niente.
-  if (fuori.fermato || fuori.alTetto) {
+  // Fermato dallo stop o da un guasto: Filo dice fin dove è arrivato e non disfa niente. Al tetto lo dice già la bolla.
+  if (fuori.fermato || interrotto) {
     const frase = document.createElement('span');
-    frase.className = 'dash-fuori-frase';
-    frase.textContent = `Fermato al passo ${n}. `;
+    frase.textContent = `Fermato al passo ${n}.`;
     riga.appendChild(frase);
   }
   const tasto = document.createElement('button');
