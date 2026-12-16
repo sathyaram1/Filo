@@ -131,7 +131,9 @@
   function sceltaCheInvia(t) {
     const x = t && typeof t === 'object' ? t : {};
     if (!scelta(x.campo) || (x.modulo && moduloDiRicerca(x.modulo))) return null;
-    const parte = x.alCambio || !!x.modulo || inSospeso(x).length > 0;
+    // Un ordinamento in un modulo senza POST chiede solo una pagina.
+    const ordina = norma(x.modulo && x.modulo.metodo) !== 'post' && ORDINA_CAMPO.test(norma(x.campo.nome));
+    const parte = x.alCambio || (!!x.modulo && !ordina) || inSospeso(x).length > 0;
     return parte ? { genere: 'invio', costo: COSTI.invio, perche: 'scelta che invia' } : null;
   }
 
