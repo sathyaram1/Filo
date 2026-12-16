@@ -184,7 +184,7 @@ test('i permessi che mancano (su Mac) si leggono uno per uno, ognuno col pulsant
   await expect(pref.locator('.aa-permesso button').first()).toBeEnabled();
 });
 
-test('dalla chat: la conferma spiega cosa si installa, e dopo «conferma» le Preferenze aperte lo mostrano installato', async ({ app, shell, openTab }) => {
+test('dalla chat: la conferma spiega cosa si installa, e dopo le parole del riquadro le Preferenze aperte lo mostrano installato', async ({ app, shell, openTab }) => {
   test.setTimeout(60_000);
   scriviElenco(SHA);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
