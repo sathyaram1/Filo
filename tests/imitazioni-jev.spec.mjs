@@ -8,6 +8,13 @@ import { menuDi } from './helpers/menuContestuale.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const SB = join(ROOT, 'src', 'main', 'services', 'safebrowse');
+// Le imitazioni d'Amazon del set di prova: quale cade nella fascia di dubbio lo dice il modello, nel main.
+const AMAZON = readFileSync(join(ROOT, 'tests', 'unit', 'dati', 'imitazioni-prova.tsv'), 'utf8').split('\n')
+  .filter((r) => r && !r.startsWith('#')).map((r) => r.split('\t')).filter(([, m]) => m === 'amazon').map(([h]) => h);
+const dubbio = (app) => app.evaluate(({ }, [dir, nomi]) => {
+  const Jev = process.mainModule.require(dir + '/jev.js');
+  return nomi.find((h) => Jev.dubbio('https://' + h + '/')) || '';
+}, [SB, AMAZON]);
 
 const NOMI = [
   'https://paypa1.com/login', 'https://inps-rimborso.com/', 'https://amazon.shop/', 'https://poste.it.accesso-sicuro.net/',
