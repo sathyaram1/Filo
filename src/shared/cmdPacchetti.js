@@ -92,7 +92,7 @@
     '--prefix', '--tag', '--workspace', '-w', '--omit', '--include', '--cache', '--userconfig', '--globalconfig',
     '--target', '-t', '--root', '--python-version', '--platform', '--implementation', '--abi', '--upgrade-strategy',
     '-c', '--constraint', '--src', '--cache-dir', '--log', '--proxy', '--cert', '--client-cert', '--python', '-p',
-    '--version', '-v', '--scope', '--location', '--architecture', '-a', '--override', '--log-level', '--with',
+    '--version', '--scope', '--location', '--architecture', '-a', '--override', '--log-level', '--with',
     '--source', '-s', '--manifest', '-m', '--filter', '--dir', '-C', '--cwd', '--modules-folder', '--jobs', '-j',
     '--features', '--profile', '--bin', '--branch', '--tag', '--rev', '--config', '--install-dir', '-i', '-n',
   ]);
