@@ -53,10 +53,10 @@ class ChatAccanto {
       return;
     }
     if (!vista) return;
-    const [w, h] = this.win.getContentSize();
-    const top = this.tm._altezzaCornice();
-    const larga = this.spazio(w);
-    vista.setBounds({ x: Math.max(0, w - larga), y: top, width: larga, height: Math.max(0, h - top) });
+    const [w] = this.win.getContentSize();
+    const pagina = this.tm._areaPagina();
+    const x = pagina.x + pagina.width;
+    vista.setBounds({ x, y: pagina.y, width: Math.max(0, w - x), height: pagina.height });
     const cv = this.win.contentView;
     if (!(cv.children || []).includes(vista)) cv.addChildView(vista);
     vista.setVisible(true);
