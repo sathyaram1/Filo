@@ -74,11 +74,10 @@ test('i falsi allarmi delle segnalazioni di prima non tornano, né all’apertur
 });
 
 // #728: col pavimento (D-167) queste parole vere tornano un avviso che si chiude, perché il modello non è sicuro che
-// siano siti veri; mai il blocco. Il modello da solo le lascia pulite: con l'opzione 2 di D-167 tornano nel test sopra.
+// siano siti veri; mai il blocco. Con l'opzione 2 di D-167 decide il modello da solo.
 test('le parole vere vicine a un marchio che il modello non scagiona avvisano senza bloccare', () => {
-  for (const u of ['https://telegramma.it/', 'https://www.telegrafo.it/', 'https://email.com/', 'https://apply.com/']) {
-    const m = matchBrands(normalize(u), [], { pavimento: false });
-    assert.ok(!(m.strict || m.weak || m.broad), `il modello da solo prende ${u}`);
+  for (const u of ['https://telegramma.it/', 'https://www.telegrafo.it/', 'https://email.com/', 'https://apply.com/',
+    'https://photon.com/']) {
     assert.equal(livello(u), 'sospetto', u);
   }
 });
