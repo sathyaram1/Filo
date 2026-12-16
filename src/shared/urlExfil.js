@@ -1158,9 +1158,15 @@
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
     }
     // #575 — il sito legge il campo mentre si scrive, prima di ogni invio: i dati dell'utente lì dentro escono come in una ricerca.
-    if (tipo === 'SCRIVI_NELLA_PAGINA' || tipo === 'USA_COMPUTER') {
+    if (tipo === 'SCRIVI_NELLA_PAGINA') {
       const v = valutaRicerca(String(action.testo ?? action.text ?? ''), { memoria, azioni });
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
+    }
+    // #783 — in un'altra applicazione conta da dove viene ciò che combacia: chi decide il livello conosce il bersaglio.
+    if (tipo === 'USA_COMPUTER') {
+      if (!global.SN_SCRITTURA_ALTRA_APP && typeof require === 'function') require('./scritturaAltraApp.js');
+      const provenienze = global.SN_SCRITTURA_ALTRA_APP.provenienze(String(action.testo ?? action.text ?? ''), { memoria, azioni });
+      if (provenienze.length) return { ...niente, exfil: true, reason: 'contiene cose lette in questo compito o che Filo sa di te', provenienze };
     }
     // Un comando che va in rete porta fuori il suo indirizzo come un NAVIGA (#2293): stesso controllo, uno per indirizzo.
     if (tipo === 'ESEGUI_COMANDO') {
