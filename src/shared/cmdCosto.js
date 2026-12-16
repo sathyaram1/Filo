@@ -247,6 +247,7 @@
   // Un archivio arrivato da fuori, estratto: quello che ne esce è dello stesso autore. Senza una cartella di
   // destinazione la cartella col nome dell'archivio, quella che quasi ogni archivio porta dentro.
   function estrattoDa(prog, parole, c) {
+    if (!/^(?:tar|unzip|7z|7za|7zz|expand-archive)$/.test(prog)) return [];
     const ops = [];
     let dest = null;
     let archivio = null;
