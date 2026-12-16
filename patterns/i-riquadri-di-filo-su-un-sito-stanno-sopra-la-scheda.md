@@ -63,8 +63,13 @@ lì non c'è codice di altri.
 - **Tastiera ed Esc:** chi apre un riquadro ci scrive, quindi lo strato prende la tastiera; mentre nasce (uno strato
   freddo tarda qualche decimo) i tasti che scrivono battuti sulla pagina si trattengono e gli arrivano dopo, o tornano
   alla pagina se la tastiera resta a lei o l'utente ci clicca; le scorciatoie no, agirebbero due volte (`scrive`,
-  sentinella in `tests/unit/riquadriSopraLaScheda.test.mjs`), tranne l'incolla: lasciato alla pagina le darebbe gli
-  appunti (#1623.3), quindi si trattiene e torna come comando (`incolla`); se lo strato non arriva si perde; quando non ha più niente la rende alla pagina; un riquadro che copre la pagina e torna a vedersi (cambio di scheda, lo scatto del feedback) se la
+  sentinella in `tests/unit/riquadriSopraLaScheda.test.mjs`), tranne quelle di modifica: alla pagina l'incolla darebbe gli
+  appunti (#1623.3) e Ctrl+A la selezione del sito (#1509.5), quindi si trattengono e tornano come comandi (`modifica`); se
+  lo strato non arriva si perdono. Un tasto lasciato si trattiene solo se era stato premuto mentre si tratteneva. La
+  scorciatoia dell'Aiuto trattiene già dal suo tasto (`prenota`, #1509.10), prima che la pagina chieda il riquadro; se in
+  un secondo la richiesta non arriva i tasti tornano alla pagina. Lo strato riferisce il suo stato dopo ogni apertura,
+  anche se non è cambiato (l'Aiuto già aperto chiesto di nuovo): è quel messaggio a passargli la tastiera trattenuta,
+  e senza i tasti aspetterebbero secondi e poi andrebbero al sito (#1879). Quando non ha più niente la rende alla pagina; un riquadro che copre la pagina e torna a vedersi (cambio di scheda, lo scatto del feedback) se la
   riprende, e così lo strato dove l'utente scriveva l'ultima volta (`scriveQui`: la casella dell'Aiuto, tornando da
   un'altra scheda o dalla barra), o i tasti andrebbero al sito. Esc premuto sulla pagina chiude il riquadro più in alto prima di ogni modalità (l'Aiuto non si
   chiude con Esc, come nella pagina, e con solo lui aperto il tasto resta della pagina); la scorciatoia che
