@@ -91,6 +91,10 @@ function vivo(wc) {
   try { return !!wc && !wc.isDestroyed(); } catch (_) { return false; }
 }
 
+function aFuoco(wc) {
+  try { return WebContents.getFocusedWebContents() === wc; } catch (_) { return false; }
+}
+
 function numero(v) {
   const n = Number(v);
   return Number.isFinite(n) ? n : undefined;
