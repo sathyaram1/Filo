@@ -20,7 +20,7 @@ const SOLO_DATI = new Map([['tests/unit/cmdClassify.test.mjs', 'classifica righe
 function fileDelleProve() {
   const tracciati = execFileSync('git', ['ls-files', '-z', 'tests'], { cwd: REPO, encoding: 'utf8' }).split('\0').filter(Boolean);
   // Le prove di un giro si cancellano a verdetto dato (CLAUDE.md § Verifica): non le guarda la suite.
-  return [...tracciati.filter((f) => /\.(mjs|cjs|js|sh|ps1|cmd|bat)$/.test(f) && !f.startsWith('tests/verifica/') && f !== QUESTO), ...LANCIATORI];
+  return [...tracciati.filter((f) => /\.(mjs|cjs|js|sh|ps1|cmd|bat)$/.test(f) && !f.startsWith('tests/verifica/') && f !== QUESTO && !SOLO_DATI.has(f)), ...LANCIATORI];
 }
 
 test('nessuna prova né chi le lancia uccide per nome, il proprio gruppo, tutti, il genitore o un gruppo non suo', () => {
