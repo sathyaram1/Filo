@@ -214,14 +214,10 @@ test('livello 3 con un testo lungo: Invio e clic portano avanti il testo, e in f
   expect(await page.evaluate(() => window.__typedResult)).toBe(true);
 });
 
-// #479 — scaricare dentro una cartella sensibile passava dalla conferma leggera.
-// `wget -O ~/.ssh/…` chiedeva di digitare "conferma"; `wget -P ~/.ssh …`, e
-// soprattutto un `cd ~/.ssh` (eseguito subito, senza chiedere niente, valido per
-// i comandi successivi) seguito da un normale `wget`, si fermavano all'OK. Stesso
-// effetto — un file scelto dal server che atterra su una chiave SSH — quindi
-// stessa conferma. E il popup deve dire DOVE il comando agisce: nel testo del
-// comando la cartella non compare.
-test('#479: scaricare dopo essersi spostati in una cartella sensibile chiede "conferma", e il popup dice dove', async ({ app, openTab }) => {
+// #479, #1313 — scaricare un file è costo 2 (un OK); farlo atterrare fra le chiavi, che lo dica il nome, la cartella o
+// un `cd ~/.ssh` fatto prima (subito, senza chiedere niente), è costo 4: dopo una lettura non parte. Il popup dice DOVE
+// il comando agisce: nel testo del comando la cartella non compare.
+test('#479: scaricare chiede un OK, dentro le chiavi è un costo 4, e il popup dice dove', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   // La modalità terminale è il gate hard: senza, nessun comando arriva al livello.
   await page.evaluate(async () => chrome.runtime.sendMessage({
