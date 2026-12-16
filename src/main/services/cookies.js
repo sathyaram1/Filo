@@ -10,6 +10,7 @@ const Sessioni = require('./sessioni');
 const Sito = require('../../shared/stessoSito');
 const Google = require('../../shared/dominiGoogle');
 const { completaClientHints, origineSicura, chiestiPer } = require('./clientHints');
+const Yt = require('./youtubeNocookie');
 
 const MODES = { MANUAL: 'manual', DEFAULT: 'default', PRIVACY: 'privacy' };
 
