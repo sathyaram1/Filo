@@ -557,6 +557,8 @@ npm run manutentore -- modelli [registro [<campo>]]   # i cambi ai modelli prede
 npm run manutentore -- modelli cambia <campo> -    # da stdin { valore, motivo, misura: { casi, qualita, attesaMs, costoMilleUsiUsd } }
 npm run manutentore -- modelli annulla <campo> "<perché, coi numeri dell'uso vero>"   # torna al valore di prima
 npm run manutentore -- modelli uso <campo> [--giorni N]   # l'uso vero per giorno: usi, attese, errori, spesa
+npm run manutentore -- modelli misura <supportModels.judgeN> <soprannome>   # la misura del server su un giudice candidato
+npm run manutentore -- modelli misura-esito [<id>]   # i suoi numeri, o quelli delle ultime dieci
 ```
 
 Il giro di lettura sta fuori dal tuo processo (#3042): i testi non fidati al tuo biglietto non arrivano, e chi li legge
