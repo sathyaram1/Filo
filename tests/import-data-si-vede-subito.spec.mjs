@@ -146,8 +146,8 @@ test('50 appunti più 20 del backup: la conferma dice quanti escono, e dopo una 
 
     // Una copia da Filo: entra in cima, ed esce solo il più vecchio, che la conferma aveva già contato.
     await page.evaluate((MSG) => chrome.runtime.sendMessage({ type: MSG, text: 'copiato adesso' }), 'copy_text_to_clipboard');
-    await expect.poll(() => (disco(userData).clipboardHistory || [])[0]?.text, { timeout: 10000 }).toBe('copiato adesso');
-    const finale = disco(userData).clipboardHistory;
+    await expect.poll(() => appunti(userData)[0]?.text, { timeout: 10000 }).toBe('copiato adesso');
+    const finale = appunti(userData);
     expect(finale.filter((x) => x.text.startsWith('backup'))).toHaveLength(20);
     expect(finale).toHaveLength(50);
   } finally {
