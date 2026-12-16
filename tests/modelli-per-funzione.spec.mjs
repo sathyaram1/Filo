@@ -317,7 +317,7 @@ test('#1694.2 — coi propri modelli e i crediti di Filo, a parole un modello a 
   await primo.fill('maestrale');
   await page.keyboard.press('Tab');
   await expect(cella.locator('.sn-chain-warn')).toHaveText(respinto.output.error, { timeout: 6_000 });
-  await expect(cella.locator('.sn-chain-cost').first()).toHaveText('non coi crediti', { timeout: 15_000 });
+  await expect(cella.locator('.sn-chain-cost').first()).toHaveText('solo con la tua chiave', { timeout: 15_000 });
   await cella.screenshot({ path: `${SHOTS}/modelli-per-funzione-pesi-non-confermati.png` });
 });
 
