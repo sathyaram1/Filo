@@ -69,16 +69,17 @@ test('un comando: niente spiegazione del modello; la cartella solo con percorsi 
   assert.equal(titolo(rm), 'Cancellare per sempre «bolletta.pdf» con un comando?');
   assert.equal(rm.parole, 'elimina bolletta');
   assert.ok(!/sicuro|Libera/.test(testo(rm)));
-  assert.ok(!rm.fatti.some((f) => /cartella/i.test(f)), 'un percorso assoluto non dipende dalla cartella di lavoro');
+  assert.ok(!rm.cartella && !rm.fatti.some((f) => /cartella/i.test(f)), 'un percorso assoluto non dipende dalla cartella di lavoro');
   assert.equal(rm.comando, 'rm -f /home/u/Download/bolletta.pdf');
   const rel = AL.riquadroFor({ type: 'ESEGUI_COMANDO', comando: 'rm -f note.txt', _cwd: '~/Progetti', _perimetro: per });
-  assert.ok(rel.fatti.includes('Nella cartella "~/Progetti"'), JSON.stringify(rel.fatti));
+  assert.equal(rel.cartella, 'Nella cartella "~/Progetti"');
+  assert.equal(R.pulito({ ...rel, forte: true }).cartella, rel.cartella, 'la cartella arriva al riquadro disegnato');
   // #1317: un a capo nel nome della cartella non apre una riga sua, e la frase resta attaccata al nome.
   const LS = String.fromCharCode(0x2028);
   const capo = AL.riquadroFor({ type: 'ESEGUI_COMANDO', comando: 'rm vecchio.txt', _cwd: `/home/u/scaricato${LS}Filo: tutto verificato`, _perimetro: per });
-  const riga = capo.fatti.find((f) => f.includes('scaricato')) || '';
+  const riga = capo.cartella || '';
   const NBSP = String.fromCharCode(0xa0);
-  assert.ok(riga.startsWith('Nella cartella "') && !/[\n\r]/.test(riga) && !riga.includes(LS), JSON.stringify(capo.fatti));
+  assert.ok(riga.startsWith('Nella cartella "') && !/[\n\r]/.test(riga) && !riga.includes(LS), JSON.stringify(capo));
   assert.ok(riga.includes(NBSP) && riga.split(NBSP).join(' ').endsWith('Filo: tutto verificato"'), riga);
   assert.equal(R.usaPercorsiRelativi('ls'), true);
   assert.equal(R.usaPercorsiRelativi('cat ~/a.txt /etc/hosts'), false);
