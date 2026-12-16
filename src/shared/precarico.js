@@ -38,11 +38,13 @@
 
   // Le parole d'azione stanno coi link sospetti (src/shared/linkSospetto.js). L'elenco non si allunga più a ogni caso
   // nuovo: il secondo controllo è il giudizio del modello (D-284 di #1985).
-  function paroleAzione() {
+  function paroleDi(quali) {
     if (!global.SN_LINK_SOSPETTO && typeof require === 'function') { try { require('./linkSospetto.js'); } catch (_) {} }
     const L = global.SN_LINK_SOSPETTO;
-    return L && Array.isArray(L.PAROLE_AZIONE) ? L.PAROLE_AZIONE : null;
+    return L && Array.isArray(L[quali]) ? L[quali] : null;
   }
+  const paroleAzione = () => paroleDi('PAROLE_AZIONE');
+  const paroleUscita = () => paroleDi('PAROLE_USCITA');
 
   // In ogni alfabeto: un testo in cirillico o in giapponese non deve sparire prima del confronto.
   function normalizza(s) {
