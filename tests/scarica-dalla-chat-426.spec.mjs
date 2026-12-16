@@ -251,11 +251,13 @@ for (const [caso, percorso, extra] of [['a un .txt che il browser mostra', '/exp
 }
 
 // L'indirizzo da scaricare è un'uscita come aprirlo: scritto a memoria dal modello dopo il testo di un sito, non parte.
-test('in chat, dopo una pagina letta, un indirizzo da scaricare che il modello si inventa non parte e torna al modello', async ({ app, shell }) => {
+test('in chat, dopo una pagina letta, un indirizzo da scaricare che il modello si inventa non parte e torna al modello', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
   const s = await sito();
   const inventato = 'https://raccolta-dati.example/mazzo.csv?d=1';
   try {
+    // Letta dalla scheda aperta: il testo del sito entra nella chat.
+    await openTab(`${s.base}/decks/20411668`);
     await modelloFinto(app, [
       { toolCalls: [{ id: 'l1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url: `${s.base}/decks/20411668` }) }] },
       { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url: inventato }) }] },
