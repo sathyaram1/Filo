@@ -153,7 +153,7 @@ function parteFingerprint(seed) {
     var F = dw && dh && family(w.HTMLCanvasElement, w.CanvasRenderingContext2D, function (W, H) {
       var c = R(oCreate, w.document, ['http://www.w3.org/1999/xhtml', 'canvas']);
       R(dw.set, c, [W]); R(dh.set, c, [H]); return c;
-    });
+    }, 'h');
     var P = F && w.HTMLCanvasElement.prototype;
     if (P && P.toDataURL) {
       var oToData = P.toDataURL;
