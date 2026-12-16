@@ -35,7 +35,29 @@ class ChatAccanto {
     this.pronta = false;
     this.aperta = false;
     this.inAttesa = [];
-    if (win && typeof win.once === 'function') win.once('closed', () => this._butta());
+    // L'interruttore dell'Aiuto (#841) saputo subito: col tasto i caratteri battuti dopo devono già trovare la chat.
+    this.acceso = null;
+    let smetti = () => {};
+    try {
+      const I = require('./services/interruttoreAiuto');
+      I.accesoPer(win).then((si) => { if (this.acceso === null) this.acceso = si; }, () => {});
+      smetti = require('./shim/storage').onChanged((c) => {
+        if (c && c.settings) this.acceso = win && win._filoIncognito ? null : I.acceso(c.settings.newValue);
+      });
+    } catch (_) {}
+    if (win && typeof win.once === 'function') win.once('closed', () => { smetti(); this._butta(); });
+  }
+
+  // Il tasto, la barra dei menu, il menu della scheda: con l'Aiuto spento lo dice la cornice, e la chat non si apre.
+  comanda(op = 'apri') {
+    const I = require('./services/interruttoreAiuto');
+    const fai = () => (op === 'alterna' ? this.alterna() : this.apri());
+    if (this.acceso === true) {
+      fai();
+      I.accesoPer(this.win).then((si) => { this.acceso = si; if (!si) this.chiudi(); }, () => {});
+      return;
+    }
+    I.seAcceso(this.win, () => { this.acceso = true; fai(); });
   }
 
   // La scheda davanti è la home: lì la chat c'è già, il pannello si fa da parte senza chiudersi.
