@@ -433,7 +433,7 @@ module.exports = function register(on, ctx) {
 
   // Il limite della settimana (#3148): percentuale e modalità leggera, per le pagine e per lo strato dei modelli.
   const Limite = require('../limiteSettimanaleMain').crea({
-    MSG, broadcastToFiloPages, coda: CODA, mandaAvviso: (m) => broadcastToTabs(m),
+    MSG, broadcastToFiloPages, coda: CODA, mandaAvviso: (m) => avvisoDiFilo(m),
     chiavePropria: ownKeySet,
     inAttesa: () => Ingresso.posto().stato === 'attesa',
     rileggiServer: () => readState(),
