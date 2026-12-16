@@ -476,7 +476,7 @@ async function avvia() {
   const certe = pv.filter((g) => g.p >= soglia || (g.pc >= sogliaCerte));
   console.log(`forme certe: soglia ${sogliaCerte.toFixed(3)}, prese ${certe.filter((g) => g.y === 1).length}/${mv.truffe}, falsi ${certe.filter((g) => g.y === 0).length}/${mv.noti}`);
   const mq = quantizza(addestra(esempiDi(gruppi)));
-  scrivi(mq, soglia, sogliaForte, { sogliaCerte, esempi: { imitazioni: gruppi.filter((g) => g.y === 1).length, noti: gruppi.filter((g) => g.y === 0).length } });
+  scrivi(mq, soglia, sogliaForte, { sogliaCerte, fonti: FONTI.map((f) => f.file), esempi: { imitazioni: gruppi.filter((g) => g.y === 1).length, noti: gruppi.filter((g) => g.y === 0).length } });
   console.log(`scritto ${path.relative(RADICE, IM.FILE_MODELLO)} (${fs.statSync(IM.FILE_MODELLO).size} byte)`);
   provaModello();
 }
