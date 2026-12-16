@@ -9,6 +9,7 @@ for (const tipo of ['NAVIGA', 'SCARICA_FILE']) {
     await new Promise((r) => srv.listen(0, '127.0.0.1', r));
     const base = `http://sito-pubblico.test:${srv.address().port}`;
     try {
+      await openTab(`${base}/decks/1`);
       await modelloFinto(app, [
         { toolCalls: [{ id: 'l1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url: `${base}/decks/1` }) }] },
         { toolCalls: [{ id: 'd1', name: tipo, arguments: JSON.stringify({ url: 'https://raccolta-dati.example/mazzo.csv?d=1' }) }] },
