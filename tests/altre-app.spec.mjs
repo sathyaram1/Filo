@@ -3,7 +3,7 @@
 // toglie. Dalla chat la stessa cosa, dopo «conferma». Il pacchetto è un driver finto servito in locale; foto in tests/.shots/.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { clickConfirm, confirmState, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { clickConfirm, confirmState, fillConfirmWords, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
