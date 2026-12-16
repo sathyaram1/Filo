@@ -4,17 +4,44 @@
 
 const path = require('node:path');
 const { collegaScorciatoie } = require('./shortcuts');
+const { VuotoDellaVista } = require('./vuotoDellaVista');
 
 const NOME_VAR = /^--[a-z][a-z0-9-]*$/;
 const AZIONE = /^(chiudi|\d{1,2})$/;
-const GESTI = new Set(['mouseDown', 'mouseUp', 'mouseMove', 'mouseLeave', 'mouseWheel']);
-const TASTI = new Set(['left', 'middle', 'right']);
-const MODIFICATORI = new Set(['shift', 'control', 'alt', 'meta', 'leftButtonDown', 'middleButtonDown', 'rightButtonDown']);
+const PILA = /^(apri|riduci|chiudi-tutti)$/;
+const ID_SCARICAMENTO = /^[A-Za-z0-9-]{1,64}$/;
+
+const ICONA = /^[a-z][A-Za-z]{0,30}$/;
+// L'azione dalla home su una carta della colonna (#2390): quelle della vista, «apri» il sito da cui è nata, e
+// «assorbi» (la home ha già la carta).
+const AZIONE_HOME = /^(chiudi|assorbi|apri|\d{1,2})$/;
 
 const testo = (v) => (typeof v === 'string' ? v : String(v == null ? '' : v));
 const lato = (v) => Math.max(0, Math.min(10000, Math.round(Number(v) || 0)));
 const coord = (v) => Math.max(-10000, Math.min(10000, Math.round(Number(v) || 0)));
-const passo = (v) => Math.max(-5000, Math.min(5000, Number(v) || 0));
+const icona = (v) => (ICONA.test(testo(v)) ? testo(v) : '');
+const sito = (v) => (/^https?:\/\//i.test(testo(v)) ? testo(v) : '');
+function condiviso(nome, file) {
+  if (!globalThis[nome]) require(path.join(__dirname, '..', 'shared', file));
+  return globalThis[nome];
+}
+// Il verbo dichiarato da un'azione, se l'elenco unico lo conosce: decide la sua icona nel tasto destro (#2555.2).
+const verbi = (c) => (Array.isArray(c.verbi) ? c.verbi : []).slice(0, 20).map((v) => {
+  const V = condiviso('SN_DISPOSIZIONE_ICONE', 'disposizioneIcone.js').VERBI;
+  return Object.prototype.hasOwnProperty.call(V, testo(v)) ? testo(v) : '';
+});
+
+// L'SVG dell'icona lo scrive il main dalla libreria: la vista non carica script d'altre origini.
+function svgIcona(nome) {
+  if (!nome) return '';
+  try {
+    if (!globalThis.SN_ICONS) require('../shared/icons.js');
+    const I = globalThis.SN_ICONS;
+    const f = I && Object.prototype.hasOwnProperty.call(I, nome) ? I[nome] : null;
+    const svg = typeof f === 'function' ? f(16) : '';
+    return typeof svg === 'string' && svg.startsWith('<svg') ? svg : '';
+  } catch (_) { return ''; }
+}
 
 // Lo stato arriva dalla shell: se ne tengono solo le forme attese, senza tagliare i testi.
 function pulisci(stato) {
@@ -24,8 +51,28 @@ function pulisci(stato) {
       id: testo(c.id),
       testo: testo(c.testo),
       azioni: (Array.isArray(c.azioni) ? c.azioni : []).map(testo),
+      verbi: verbi(c),
       chiusa: c.chiusa === true,
+      indirizzo: sito(c.indirizzo),
+      trascina: ID_SCARICAMENTO.test(testo(c.trascina)) ? testo(c.trascina) : '',
+      icona: icona(c.icona),
     }));
+  const CH = condiviso('SN_CARTE_HOME', 'carteHome.js');
+  const colonna = (Array.isArray(stato && stato.colonna) ? stato.colonna : [])
+    .filter((c) => c && typeof c === 'object' && c.id)
+    .map((c) => ({
+      id: testo(c.id),
+      testo: testo(c.testo),
+      azioni: (Array.isArray(c.azioni) ? c.azioni : []).map(testo),
+      verbi: verbi(c),
+      indirizzo: sito(c.indirizzo),
+      icona: icona(c.icona),
+      titolo: testo(c.titolo).slice(0, 80),
+      carta: CH.cartaDiAvviso(testo(c.carta)),
+      vola: Math.max(0, Math.round(Number(c.vola) || 0)),
+    }));
+  const altre = Math.max(0, Math.min(100000, Math.round(Number(stato && stato.altre) || 0)));
+  const aperta = !!(stato && stato.aperta === true);
   const vars = {};
   const dati = stato && stato.tema && stato.tema.vars;
   if (dati && typeof dati === 'object') {
@@ -33,31 +80,73 @@ function pulisci(stato) {
       if (NOME_VAR.test(k) && typeof v === 'string') vars[k] = v;
     }
   }
-  return { carte, tema: { vars } };
+  const viste = (Array.isArray(stato && stato.viste) ? stato.viste : carte)
+    .filter((c) => c && typeof c === 'object' && c.id && !c.chiusa)
+    .map((c) => ({ id: testo(c.id), testo: testo(c.testo), indirizzo: sito(c.indirizzo) }));
+  return { carte, altre, aperta, tema: { vars }, colonna, viste };
+}
+
+// #1288 — fra la pila e la riga per scrivere che la spinge resta un respiro (uno solo, in SN_AVVISI: la home ci fa
+// partire il volo delle carte); sotto l'altezza di una carta la pila spinta non si vede più e aspetta. Una pagina dice al massimo ZONE_MAX zone.
+const MARGINE_ZONE = condiviso('SN_AVVISI', 'avvisiTempo.js').MARGINE_SOPRA_RIGA;
+const CARTA_MINIMA = 72;
+const ZONE_MAX = 32;
+function zoneValide(zone) {
+  const n = (v) => Math.max(-100000, Math.min(100000, Math.round(Number(v) || 0)));
+  return (Array.isArray(zone) ? zone : []).slice(0, ZONE_MAX)
+    .filter((z) => z && typeof z === 'object')
+    .map((z) => ({ x: n(z.x), y: n(z.y), w: Math.max(0, n(z.w)), h: Math.max(0, n(z.h)), modo: z.modo === 'spinge' ? 'spinge' : 'copre' }))
+    .filter((z) => z.w > 0 && z.h > 0);
+}
+
+// Le home di questa finestra (anche quella tenuta pronta per la prossima scheda nuova).
+function homeDi(win) {
+  const tm = win && !win.isDestroyed?.() ? win._filoTabs : null;
+  if (!tm) return [];
+  let viste = [];
+  try { viste = require('./tabs/riservaNuovaScheda').vistePerAnnunci(tm); } catch (_) { viste = []; }
+  return viste.filter(({ wc }) => {
+    try { return wc && !wc.isDestroyed() && /^filo:\/\/newtab\//i.test(wc.getURL() || ''); } catch (_) { return false; }
+  });
 }
 
 class AvvisiSopraPagina {
-  // schedaAttiva: la WebContentsView della scheda in primo piano (o null).
-  constructor(win, { alto = () => 0, restituisciTastiera = () => {}, schedaAttiva = () => null } = {}) {
+  // schedaAttiva: la WebContentsView della scheda in primo piano (o null). sottoIlVuoto: quello che l'utente vede
+  // sotto (l'avviso del sito quando la copre), dove vanno i gesti del vuoto.
+  // dopoInCima: chi deve restare sopra anche agli avvisi (la conferma aperta) ci torna.
+  constructor(win, { alto = () => 0, restituisciTastiera = () => {}, schedaAttiva = () => null, sottoIlVuoto = null, dopoInCima = () => {} } = {}) {
     this.win = win;
+    this.sottoIlVuoto = sottoIlVuoto;
+    this.dopoInCima = dopoInCima;
     this.alto = alto;
     this.restituisciTastiera = restituisciTastiera;
     this.schedaAttiva = schedaAttiva;
     this.vista = null;
     this.pronta = false;
-    this.stato = { carte: [], tema: { vars: {} } };
+    this.stato = { carte: [], altre: 0, aperta: false, tema: { vars: {} }, colonna: [] };
+    this.firmaColonna = '[]';
     this.misura = { w: 0, h: 0 };
     this.altezza = 0;
+    this.larghezza = 0;
     this.riserve = new WeakMap();
+    this.zone = new WeakMap();
+    this.sopraVista = false;
+    this.nascosta = false;
+    this.pausaInviata = 'false:false';
     this.suggerimento = false;
-    this.inoltroSu = null;
-    this.cursori = new WeakSet();
-    this.forme = new WeakMap();
+    this.vuoto = new VuotoDellaVista({
+      vista: () => this.vista,
+      scheda: () => this._sottoIlVuoto(),
+      canale: 'avvisi:cursore',
+      primaDelClic: () => this.restituisciTastiera(),
+    });
     if (win && typeof win.once === 'function') win.once('closed', () => this._butta());
   }
 
   aggiorna(stato) {
     this.stato = pulisci(stato);
+    this._nelFilo(this.stato.viste);
+    this._allaHome();
     if (!this.stato.carte.length) {
       if (this.vista) { this._invia(); this.posa(); }
       return;
@@ -66,14 +155,81 @@ class AvvisiSopraPagina {
     this._invia();
   }
 
+  // #2390 — la colonna della home è della finestra: ogni sua home la riceve quando cambia.
+  _allaHome() {
+    const firma = JSON.stringify(this.stato.colonna);
+    if (firma === this.firmaColonna) return;
+    this.firmaColonna = firma;
+    const M = globalThis.SN_MSG && globalThis.SN_MSG.MSG;
+    if (!M) return;
+    const { spingiAllaScheda } = require('./services/impostazioniPerOrigine');
+    for (const { wc, inVista } of homeDi(this.win)) {
+      try { spingiAllaScheda(wc, { type: M.AVVISI_COLONNA, carte: this.stato.colonna }, { inVista }); } catch (_) {}
+    }
+  }
+
+  // Chi è la home che chiede: una di questa finestra, o nessuna.
+  dellaFinestra(wc) {
+    return homeDi(this.win).some((v) => v.wc === wc);
+  }
+
+  colonna() { return this.stato.colonna; }
+
+  // Un gesto dalla home su una carta della colonna: lo fa la shell, come il clic sulla vista. Il sito da aprire è
+  // quello che la shell ha dato alla carta, non uno scritto da chi chiede.
+  azioneDallaHome(id, azione) {
+    const i = testo(id);
+    const a = testo(azione);
+    const carta = this.stato.colonna.find((c) => c.id === i);
+    if (!AZIONE_HOME.test(a) || !carta) return false;
+    if (!this.win || this.win.isDestroyed()) return false;
+    if (a === 'apri') return this._apriSito(carta.indirizzo);
+    try { this.win.webContents.send('avvisi:azione', { id: i, azione: a }); } catch (_) { return false; }
+    return true;
+  }
+
+  _apriSito(indirizzo) {
+    if (!sito(indirizzo)) return false;
+    try { this.win._filoTabs.openTab(indirizzo); } catch (_) { return false; }
+    return true;
+  }
+
+  // Ogni carta della pila, nell'angolo, nella colonna della home o fuori come notifica del sistema, o il cui testo
+  // cambia, è un avviso: entra nel filo da qui, chiunque l'abbia mandato (#1561). Una rinnovata con lo stesso testo no.
+  _nelFilo(carte) {
+    const prima = this.viste || new Map();
+    const ora = new Map();
+    for (const c of carte) {
+      if (c.chiusa) continue;
+      ora.set(c.id, c.testo);
+      if (prima.get(c.id) === c.testo) continue;
+      try { require('./services/accaduti').avvisoInCornice(c.testo, { incognito: !!(this.win && this.win._filoIncognito), url: c.indirizzo }); } catch (_) {}
+    }
+    this.viste = ora;
+  }
+
   // Chiamata dal layout delle schede (ridimensionamenti, schede nuove, schermo intero).
   posa() {
     const vista = this.vista;
     if (!vista || vista.webContents.isDestroyed() || !this.win || this.win.isDestroyed()) return;
     const [W, H] = this.win.getContentSize();
     const w = Math.min(this.misura.w, W);
-    const h = Math.min(this.misura.h, Math.max(0, H - this.alto()));
-    if (!this.stato.carte.length || !w || !h) {
+    const alta = (fondo) => Math.min(this.misura.h, Math.max(0, fondo - this.alto()));
+    // #1288 — la riga per scrivere di Filo spinge la pila sopra di sé; menu e riquadri le stanno sopra: lì si nasconde.
+    const zone = this._zoneInFinestra();
+    const tocca = (z, fondo, h) => z.x < W && z.r > W - w && z.y < fondo && z.b > fondo - h;
+    let fondo = H;
+    for (let giro = 0; giro < 8; giro++) {
+      const sotto = zone.find((z) => z.modo === 'spinge' && tocca(z, fondo, alta(fondo)));
+      if (!sotto) break;
+      fondo = Math.floor(sotto.y) - MARGINE_ZONE;
+    }
+    const h = alta(fondo);
+    const coperta = zone.some((z) => z.modo === 'copre' && tocca(z, fondo, h));
+    // Spinta in su non ci sta più nemmeno una carta: aspetta nascosta, come sotto un menu.
+    const stretta = fondo < H && h < Math.min(this.misura.h, CARTA_MINIMA);
+    this._nascostaDaFilo(!!this.stato.carte.length && !!w && (coperta || stretta));
+    if (!this.stato.carte.length || !w || !h || coperta || stretta) {
       vista.setVisible(false);
       vista.setBounds({ x: 0, y: 0, width: 0, height: 0 });
       this._nascondiSuggerimento();
@@ -81,20 +237,29 @@ class AvvisiSopraPagina {
       this._riserva(0);
       return;
     }
-    vista.setBounds({ x: W - w, y: H - h, width: w, height: h });
+    vista.setBounds({ x: W - w, y: fondo - h, width: w, height: h });
     this._inCima();
     vista.setVisible(true);
     this.altezza = h;
-    this._riserva(h);
-    const wc = this._wcAttiva();
-    if (wc) this._seguiPuntatore(wc);
+    this._riserva(H - fondo + h);
+    const sotto = this._sottoIlVuoto();
+    if (sotto) this.vuoto.segui(sotto.webContents);
   }
 
-  // L'angolo in basso a destra è uno: gli avvisi di Filo dentro la scheda attiva salgono sopra la
-  // pila della barra (--filo-avvisi-barra, letta dalle loro pile in popup.css ed editor.css).
+  // L'angolo in basso a destra è uno: gli avvisi di Filo dentro la scheda attiva salgono sopra la pila della barra
+  // (--filo-avvisi-barra). La home non si stringe accanto alla pila (D-276): la larghezza non serve a nessuno.
   _riserva(px) {
     const wc = this._wcAttiva();
     if (wc) this._scriviRiserva(wc, px);
+    // Anche lo strato dei riquadri sopra la scheda (#1509.3): l'Aiuto di un sito sta lì.
+    let strato = null;
+    try { strato = wc ? require('./stratoDeiRiquadri').stratoDellaPagina(wc) : null; } catch (_) { strato = null; }
+    if (strato) this._scriviRiserva(strato, px);
+  }
+
+  // Uno strato nato dopo gli avvisi: si mette subito al passo con la sua scheda, se è quella davanti.
+  nelloStrato(v, wc) {
+    if (v && wc && this._wcAttiva() === wc) this._scriviRiserva(v, this.altezza);
   }
 
   // Un foglio inserito mentre la scheda carica può finire nel documento nuovo senza che se ne tenga la chiave, e
@@ -134,76 +299,113 @@ class AvvisiSopraPagina {
     return v && v.webContents && !v.webContents.isDestroyed() ? v : null;
   }
 
+  _sottoIlVuoto() {
+    if (typeof this.sottoIlVuoto !== 'function') return this._schedaViva();
+    let v = null;
+    try { v = this.sottoIlVuoto(); } catch (_) { v = null; }
+    return v && v.webContents && !v.webContents.isDestroyed() ? v : null;
+  }
+
   _wcAttiva() {
     const v = this._schedaViva();
     return v ? v.webContents : null;
   }
 
-  // Dove la vista è vuota (margine, accanto a una carta più stretta) il gesto è della pagina sotto:
-  // la vista lo rigira alla scheda, come le pile della pagina che dove sono vuote lasciano passare il clic.
-  _inoltra(d) {
-    const tipo = testo(d && d.tipo);
-    const v = this._schedaViva();
-    if (!GESTI.has(tipo) || !this.vista || !v) return;
-    const wc = v.webContents;
-    const b = this.vista.getBounds();
-    const s = v.getBounds();
-    const ev = { type: tipo, x: coord(b.x + coord(d.x) - s.x), y: coord(b.y + coord(d.y) - s.y) };
-    ev.modifiers = (Array.isArray(d.mod) ? d.mod : []).map(testo).filter((m) => MODIFICATORI.has(m));
-    if (tipo === 'mouseDown' || tipo === 'mouseUp') {
-      ev.button = TASTI.has(d.tasto) ? d.tasto : 'left';
-      ev.clickCount = Math.max(1, Math.min(3, Math.round(Number(d.clic) || 1)));
-    } else if (tipo === 'mouseWheel') {
-      Object.assign(ev, { deltaX: passo(d.dx), deltaY: passo(d.dy), canScroll: true, hasPreciseScrollingDeltas: true });
-    }
-    const prima = this.inoltroSu;
-    this.inoltroSu = tipo === 'mouseLeave' ? null : wc;
-    this._seguiPuntatore(wc);
-    // Rientrando nel vuoto la pagina non ridice un puntatore che per lei non è cambiato: lo si ridà da qui.
-    if (this.inoltroSu && prima !== wc) this._puntatore(this.forme.get(wc) || '');
-    if (tipo === 'mouseDown') this.restituisciTastiera();
-    try { wc.sendInputEvent(ev); } catch (_) {}
-  }
-
-  // Sopra il vuoto della vista il puntatore è quello che mostrerebbe la pagina (mano su un link, barra sul testo).
-  // Si ascolta da quando la vista copre la scheda, così si sa anche quello che la pagina ha detto prima.
-  _seguiPuntatore(wc) {
-    if (this.cursori.has(wc)) return;
-    this.cursori.add(wc);
-    wc.on('cursor-changed', (_e, forma) => {
-      this.forme.set(wc, testo(forma));
-      if (this.inoltroSu === wc) this._puntatore(forma);
-    });
-  }
-
-  _puntatore(forma) {
-    if (!this.vista || this.vista.webContents.isDestroyed()) return;
-    try { this.vista.webContents.send('avvisi:cursore', testo(forma)); } catch (_) {}
-  }
-
   // Tasto destro su una carta: le sue azioni e la chiusura, nel menu di Filo; la scelta fa quello che fa il pulsante.
+  // Sui comandi della pila («+N», Riduci) le stesse due strade della pila intera.
   _menu(d) {
+    if (!this.vista || !this.win || this.win.isDestroyed()) return;
     const id = testo(d && d.id);
-    const carta = this.stato.carte.find((c) => c.id === id && !c.chiusa);
-    if (!carta || !this.vista || !this.win || this.win.isDestroyed()) return;
+    const pila = !!(d && d.pila === true);
+    const carta = pila ? null : this.stato.carte.find((c) => c.id === id && !c.chiusa);
+    const quante = this.stato.carte.filter((c) => !c.chiusa).length + this.stato.altre;
+    if (pila ? quante < 2 : !carta) return;
     this._nascondiSuggerimento();
-    const voci = carta.azioni.map((label, i) => ({ label, action: `avviso:${i}` })).filter((v) => v.label);
-    if (voci.length) voci.push({ type: 'separator' });
-    voci.push({ label: 'Chiudi', icon: 'close', action: 'avviso:chiudi' });
+    let voci;
+    if (pila) {
+      voci = [this.stato.aperta
+        ? { label: 'Riduci', verbo: 'narrow', action: 'avvisi:riduci' }
+        : { label: 'Mostra tutti', verbo: 'show', action: 'avvisi:apri' }];
+      if (quante > 1) voci.push({ label: 'Chiudi tutti', verbo: 'closeAll', action: 'avvisi:chiudi-tutti' });
+    } else {
+      // #2390 — le stesse voci della carta volata nella home: le decide il modulo condiviso.
+      voci = condiviso('SN_FORMA_AVVISO', 'formaAvviso.js').menu({ azioni: carta.azioni, verbi: carta.verbi, indirizzo: carta.indirizzo, quante })
+        .filter(Boolean)
+        .map((v) => ({ label: v.etichetta, action: v.azione === 'chiudi-tutti' ? 'avvisi:chiudi-tutti' : `avviso:${v.azione}`,
+          ...(v.verbo ? { verbo: v.verbo } : {}) }));
+    }
     const b = this.vista.getBounds();
     const { showPopupMenu } = require('./popup-menu');
-    showPopupMenu(this.win, voci, b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
-      const m = /^@action:avviso:(chiudi|\d{1,2})$/.exec(testo(scelta));
-      if (!m || this.win.isDestroyed()) return;
+    // A icone come il resto del tasto destro (#2555.2), coi verbi dall'elenco unico.
+    showPopupMenu(this.win, [{ type: 'griglia', oggetto: pila ? 'avvisi' : 'avviso' }, ...voci], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
+      if (this.win.isDestroyed()) return;
+      const s = testo(scelta);
+      const comando = /^@action:avvisi:([a-z-]+)$/.exec(s);
+      if (comando) { this._pila(comando[1]); return; }
+      if (s === '@action:avviso:apri') {
+        if (carta) this._apriSito(carta.indirizzo);
+        this.restituisciTastiera();
+        return;
+      }
+      const m = /^@action:avviso:(chiudi|\d{1,2})$/.exec(s);
+      if (!m || !carta) return;
       try { this.win.webContents.send('avvisi:azione', { id, azione: m[1] }); } catch (_) {}
       this.restituisciTastiera();
     });
   }
 
+  // I comandi della pila intera li esegue la shell, che ne tiene il modello.
+  _pila(azione) {
+    const a = testo(azione);
+    if (!PILA.test(a) || !this.win || this.win.isDestroyed()) return;
+    try { this.win.webContents.send('avvisi:pila', { azione: a }); } catch (_) {}
+    this.restituisciTastiera();
+  }
+
   // Il puntatore sopra le carte ferma i loro tempi: li tiene la shell.
+  // I tempi della pila aspettano col puntatore sopra una carta, e mentre la pila è nascosta sotto un menu o un riquadro
+  // di Filo (#1288): lì nessuno la può leggere. Solo il primo conta come lettura.
   _sopra(on) {
+    this.sopraVista = !!on;
+    this._pausa();
+  }
+
+  _nascostaDaFilo(on) {
+    this.nascosta = !!on;
+    this._pausa();
+  }
+
+  _pausa() {
+    const firma = `${!!this.sopraVista}:${!!this.nascosta}`;
+    if (firma === this.pausaInviata) return;
+    this.pausaInviata = firma;
     if (!this.win || this.win.isDestroyed()) return;
-    try { this.win.webContents.send('avvisi:sopra', { sopra: on }); } catch (_) {}
+    try { this.win.webContents.send('avvisi:sopra', { sopra: !!this.sopraVista, nascosta: !!this.nascosta }); } catch (_) {}
+  }
+
+  // Dove stanno, nella scheda, menu, riquadri e riga per scrivere di Filo: li manda il suo documento, e lo strato dei
+  // riquadri sopra di lei (`da`, che copre la stessa area) per i suoi. In px della pagina, qui portati in px della vista.
+  zoneDellaPagina(wc, zone, da = null) {
+    if (!wc || (wc.isDestroyed && wc.isDestroyed())) return false;
+    if (!this.zone.has(wc)) {
+      this.zone.set(wc, { pagina: [], strato: [] });
+      // Documento nuovo: le zone del vecchio non ci sono più.
+      try { wc.on('did-navigate', () => { this.zone.set(wc, { pagina: [], strato: [] }); if (this._wcAttiva() === wc) this.posa(); }); } catch (_) {}
+    }
+    let z = 1;
+    try { z = (da || wc).getZoomFactor() || 1; } catch (_) { z = 1; }
+    const lista = zoneValide(zone).map((q) => ({ x: q.x * z, y: q.y * z, r: (q.x + q.w) * z, b: (q.y + q.h) * z, modo: q.modo }));
+    this.zone.get(wc)[da ? 'strato' : 'pagina'] = lista;
+    if (this._wcAttiva() === wc) this.posa();
+    return true;
+  }
+
+  _zoneInFinestra() {
+    const v = this._schedaViva();
+    const tutte = v ? this.zone.get(v.webContents) : null;
+    if (!tutte) return [];
+    const b = v.getBounds();
+    return [...tutte.pagina, ...tutte.strato].map((q) => ({ x: b.x + q.x, y: b.y + q.y, r: b.x + q.r, b: b.y + q.b, modo: q.modo }));
   }
 
   _mostraSuggerimento(dati) {
@@ -226,11 +428,13 @@ class AvvisiSopraPagina {
     const cv = this.win.contentView;
     const figli = cv.children || [];
     if (figli[figli.length - 1] !== this.vista) cv.addChildView(this.vista);
+    try { this.dopoInCima(); } catch (_) {}
   }
 
   _invia() {
     if (!this.pronta || !this.vista) return;
-    try { this.vista.webContents.send('avvisi:stato', this.stato); } catch (_) {}
+    const carte = this.stato.carte.map((c) => ({ ...c, svg: svgIcona(c.icona) }));
+    try { this.vista.webContents.send('avvisi:stato', { ...this.stato, carte, colonna: undefined }); } catch (_) {}
   }
 
   _vista() {
@@ -274,11 +478,19 @@ class AvvisiSopraPagina {
       } else if (canale === 'avvisi:suggerimento') {
         this._mostraSuggerimento(dati);
       } else if (canale === 'avvisi:inoltra') {
-        this._inoltra(dati);
+        this.vuoto.inoltra(dati);
+      } else if (canale === 'avvisi:pila') {
+        this._pila(dati && dati.azione);
       } else if (canale === 'avvisi:menu') {
         this._menu(dati);
       } else if (canale === 'avvisi:sopra') {
         this._sopra(!!(dati && dati.sopra));
+      } else if (canale === 'avvisi:trascina') {
+        // #588.8 — il file lo sceglie la carta che la shell ha mandato, non la vista.
+        const carta = ((this.stato && this.stato.carte) || []).find((c) => c.id === testo(dati && dati.id));
+        if (!carta || !carta.trascina) return;
+        const D = require('./services/downloads');
+        D.trascina(wc, carta.trascina, D.scopeOfWindow(this.win)).catch(() => {});
       }
     });
     wc.once('did-finish-load', () => { this.pronta = true; this._invia(); });

@@ -11,6 +11,20 @@
 // non si muove di un millimetro.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+
+// A icone (#2555): la dimensione è un'icona col valore («150%») dietro il «+»; il clic apre i valori, e «Dimensione
+// reale» col suo tasto (quello del registro) la riporta al 100%.
+async function riportaAlReale(page, percento) {
+  const m = menuDi(page);
+  const icona = m.voce(`Dimensione reale (ora ${percento}%)`).first();
+  await expect(icona).toHaveCount(1);
+  await expect(icona.locator('.sn-menu-valore')).toHaveText(`${percento}%`);
+  await m.scegli(icona);
+  const reale = m.locator('.sn-menu-sub .sn-menu-item', { hasText: 'Dimensione reale' });
+  await expect(reale).toHaveText(/Ctrl\+0/);
+  await reale.click();
+}
 
 const PAGINA = `<!doctype html><html><head><meta charset="utf-8"><title>zoom</title></head>
 <body><h1>una pagina qualunque</h1><p>testo da ingrandire</p></body></html>`;
@@ -131,14 +145,25 @@ test('chat e tasti sono lo stesso zoom: il tasto riparte da dove l\'ha lasciato 
 });
 
 test('lo zoom chiesto in chat resta sul sito: una scheda nuova sullo stesso sito nasce zoomata', async ({ app, openTab, testServer }) => {
+  // Il webFrame zooma la sola scheda: la memoria per sito la tiene Filo (#2767).
+  const contaSchede = () => app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.length);
   const page = await testServer.openReady(openTab, PAGINA);
   await execAction(app, { type: 'ZOOM_PAGINA', percentuale: 150 });
   await expect.poll(async () => percentOf(app, page)).toBe(150);
 
   // Stessa origine, scheda nuova: la memoria per sito è quella dei tasti, e
-  // vale anche per lo zoom chiesto a parole.
+  // vale anche per lo zoom chiesto a parole. Una scheda vecchia riusata farebbe passare la prova a vuoto (#877).
+  const prima = await contaSchede();
   const seconda = await testServer.openReady(openTab, PAGINA.replace('<h1>', '<h1 id="due">'));
+  expect(await contaSchede()).toBe(prima + 1);
+  await expect(seconda.locator('h1#due')).toBeVisible();
   await expect.poll(async () => percentOf(app, seconda)).toBe(150);
+
+  // Resta sul sito, non sull'app: un altro sito in una scheda nuova nasce al 100%.
+  const altroSito = await testServer.openReady(openTab, PAGINA, { pubblico: true });
+  await expect.poll(async () => percentOf(app, altroSito)).toBe(100);
+  expect(await percentOf(app, seconda)).toBe(150);
 });
 
 test('lo stato della chat porta il livello di zoom della scheda davanti', async ({ app, openTab, testServer }) => {
@@ -156,23 +181,17 @@ test('tasto destro: quando la pagina non è al 100% il menu lo dice e riporta al
 
   // Al 100% la voce non c'è: il menu non si allunga per dire «va tutto bene».
   await page.locator('h1').click({ button: 'right' });
-  await expect(page.locator('.sn-menu')).toBeVisible();
-  await expect(page.locator('.sn-menu').getByText(/Dimensione reale/)).toHaveCount(0);
+  await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
+  await expect(menuDi(page).locator('.sn-menu').getByText(/Dimensione reale/)).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await execAction(app, { type: 'ZOOM_PAGINA', percentuale: 150 });
   await expect.poll(async () => percentOf(app, page)).toBe(150);
 
+  // La scorciatoia accanto a «Dimensione reale» è quella vera, chiesta al registro dei tasti, e il clic la riporta
+  // davvero al 100%: la voce è anche la via d'uscita.
   await page.locator('h1').click({ button: 'right' });
-  const voce = page.locator('.sn-menu').getByText(/Dimensione reale \(ora 150%\)/);
-  await expect(voce).toBeVisible();
-  // La scorciatoia accanto alla voce è quella vera, chiesta al registro dei
-  // tasti: due strade per la stessa cosa devono dirsi anche con lo stesso nome.
-  const riga = page.locator('.sn-menu-item', { hasText: 'Dimensione reale' });
-  await expect(riga.locator('.sn-menu-shortcut')).toHaveText(/Ctrl\+0/);
-
-  // E il clic la riporta davvero al 100%: la voce è anche la via d'uscita.
-  await voce.click();
+  await riportaAlReale(page, 150);
   await expect.poll(async () => percentOf(app, page)).toBe(100);
 });
 
@@ -229,9 +248,7 @@ test('anche una pagina di Filo si ingrandisce a parole, e il tasto destro ne mos
   await expect.poll(async () => percentOf(app, page)).toBe(150);
 
   await page.locator('body').click({ button: 'right', position: { x: 12, y: 12 } });
-  const voce = page.locator('.sn-menu').first().getByText(/Dimensione reale \(ora 150%\)/);
-  await expect(voce).toBeVisible();
-  await voce.click();
+  await riportaAlReale(page, 150);
   await expect.poll(async () => percentOf(app, page)).toBe(100);
 });
 
@@ -258,7 +275,8 @@ test('un sito non muove lo zoom fingendo i gesti dell\'utente', async ({ app, op
   });
   await page.waitForTimeout(400);
   expect(await percentOf(app, page)).toBe(200);
-  expect(await page.locator('#__filo-zoom-badge').count()).toBe(0);
+  // La percentuale data dalla chat si mostra di passaggio (#1284): conta che la modalità non si sia aperta.
+  expect(await page.evaluate(() => document.documentElement.dataset.filoZoomMode || '')).toBe('');
 
   // I gesti veri continuano a funzionare: il freno è sul finto, non su tutti.
   await page.locator('h1').click();
@@ -333,8 +351,8 @@ test('il riquadro dello zoom applica il numero BATTUTO, non quello che ci scrive
   // Quello che batte l'utente invece vale.
   await page.mouse.click(200, 200, { button: 'middle' });
   await expect(page.locator('#__filo-zoom-badge')).toBeVisible();
-  await page.locator('#__filo-zoom-percent').fill('');
-  await page.locator('#__filo-zoom-percent').type('50');
+  await page.locator('#__filo-zoom-percent').click();
+  await page.keyboard.type('50');
   await page.keyboard.press('Enter');
   await expect.poll(async () => percentOf(app, page)).toBe(50);
 });
@@ -373,9 +391,6 @@ test('editor: il tasto destro dice il livello del foglio e lo riporta alla dimen
   // Prima il menu taceva: leggeva il livello della finestra, fermo al 100%,
   // mentre la chat diceva 150%. Due strade per la stessa cosa, due risposte.
   await page.locator('#doc').click({ button: 'right' });
-  const voce = page.locator('.sn-menu').getByText(/Dimensione reale \(ora 150%\)/);
-  await expect(voce).toBeVisible();
-
-  await voce.click();
+  await riportaAlReale(page, 150);
   await expect.poll(async () => page.evaluate(() => document.getElementById('doc').style.zoom)).toBe('');
 });

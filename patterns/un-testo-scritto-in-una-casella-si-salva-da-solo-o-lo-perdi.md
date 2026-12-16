@@ -36,9 +36,8 @@ col valore salvato.
   niente da spedire dice che la riga è a destinazione, non "nessuna modifica":
   chi lo preme vuole sapere se il suo testo è arrivato.
 - **Dove:** `salvaFraseSubito`, `salvaFraseAutomatico`, `fraseAlSicuro`,
-  `applyAction` in `src/pages/manage/manage.js`; gli ascoltatori di
-  `.fb-usernote` e `.fb-notes` in `src/pages/feedback/feedback.js`, che così
-  facevano già. Test: `tests/manage-frase-non-si-perde.spec.mjs`.
+  `applyAction` in `src/pages/manage/manage.js`. Test:
+  `tests/manage-frase-non-si-perde.spec.mjs`.
 
 ## La stessa regola quando a ridipingere è qualcosa che arriva da fuori
 
@@ -70,7 +69,15 @@ sito e concludeva che la lista non funzionava (#590.2).
 
 - **Chiudere una scheda non dà alla pagina nessun evento.** Filo la chiude con
   `webContents.close()`: niente `beforeunload`, `pagehide` o `visibilitychange`.
-  Quello che non è partito prima non parte più.
+  Per questo una pagina con caselle scritte e non spedite lo dice al main
+  (`CASELLE_IN_SOSPESO`, al primo carattere e quando ha spedito): chiudendo la
+  sua scheda il main toglie la vista, le manda `TAB_IN_VISTA` falso e chiude la
+  pagina quando risponde «niente più», al più dopo due secondi
+  (`src/main/tabs/chiusuraConCaselle.js`, #666). Chi spedisce manda il suo
+  messaggio senza `await` davanti, così arriva prima del «niente più». Le prove
+  chiudevano con `filoShell.tabs.close` senza nessun fuoco perso: prima di
+  questo il numero si perdeva. Lo stesso vale per la finestra chiusa e per
+  l'uscita da Filo (sezione in fondo).
 - **Quindi il testo parte mentre si scrive**, dopo una pausa breve, e subito al
   primo segno di uscita: il Ctrl, Cmd o Alt premuto da solo (arriva alla pagina
   prima della lettera di Ctrl+W, Ctrl+Tab o Alt+cifra, che il main si tiene), il
@@ -166,3 +173,52 @@ chiavi, le ore dell'archivio automatico tornavano com'erano (#590.5).
 - **Dove:** `caselle` in `src/pages/options/altro.js`,
   `src/pages/options/options.js`, `src/pages/preferences/preferences.js`. Test:
   `tests/impostazioni-caselle-non-si-perdono.spec.mjs`.
+
+## Le manopole con «Salva» passano dallo stesso punto
+
+Nella pagina «Inviti e utenti» le manopole dei crediti hanno il loro «Salva» e
+partivano anche lasciando il campo, ma ricaricare la pagina o chiudere la
+scheda col cursore dentro buttava via il numero (#666).
+
+- **Un campo col suo «Salva» si iscrive lo stesso.** Il «Salva» resta la strada
+  esplicita; pausa lunga, Ctrl da solo, ricarica e scheda chiusa li porta
+  `SN_CASELLE`. Un numero storto non parte e lo dice all'uscita vera, non
+  mentre si scrive.
+- **La risposta di un salvataggio non cancella quello scritto dopo.** Se nel
+  campo è cambiato qualcosa mentre il server rispondeva, il campo resta com'è
+  (e resta da spedire); un salvataggio chiesto in quel mentre parte appena
+  torna la risposta.
+- **Dove:** `collega` in `src/shared/campoNumero.js`, `costruisciManopole` in
+  `src/pages/manage/manageUtenti.js`. Test: `tests/wallet-owner-manopole.spec.mjs`.
+
+## Il main aspetta la pagina anche alla finestra chiusa e all'uscita da Filo
+
+Chiudere la finestra o uscire da Filo distrugge le schede senza passare dalla
+chiusura della singola scheda: l'ultima modifica a metà pausa, o una rinomina
+ancora aperta, si perdeva.
+
+- **Una regola sola per le tre uscite.** Scheda, finestra (`close` in
+  `src/main/window.js`) e uscita (`before-quit` in `src/main/main.js`, tutte le
+  finestre) chiedono a `chiusuraConCaselle`; la pagina riceve lo stesso
+  `TAB_IN_VISTA` falso e lo tratta come uscita vera.
+- **Lo stato «in sospeso» è della pagina**, non dell'istanza: Opzioni e Altro
+  stanno nella stessa scheda, e il «niente più» di una non deve far chiudere
+  la pagina mentre l'altra ha ancora da spedire.
+- **Prima di sparire c'è tempo per UN messaggio.** Chi salva all'uscita spedisce
+  subito quello che ha in mano, senza rileggere prima lo storage: il Correttore
+  rileggeva l'elenco e quel giro arrivava a scheda già distrutta.
+- **Un campo che si conferma lasciandolo** (rinomina nell'Editor,
+  riga del Correttore) a metà non deve partire, né alla pausa né al Ctrl:
+  `SN_CASELLE.alVolo()` dice al main di aspettare e ne fa partire la conferma
+  solo all'uscita vera.
+- **«Salvato» parla dell'ultima modifica.** `spedita()` restituisce un biglietto;
+  a risposta arrivata la pagina accende la conferma solo se `aggiornata()` dice
+  che dopo non è cambiato niente, e `spegni` la toglie appena arriva una
+  modifica.
+- **Vale anche per le pagine web (#810.29).** Quello che l'utente scrive in un
+  sito il preload lo dice a Filo dopo una breve attesa: finché aspetta, il frame
+  è in sospeso con un motivo suo (`segna(wc, si, motivo, chiedi)`), e chi chiude
+  scheda, finestra o Filo glielo chiede e aspetta, con lo stesso tetto.
+- **Dove:** `src/main/tabs/chiusuraConCaselle.js`, `src/shared/caselleAlSicuro.js`.
+  Test: `tests/unit/chiusuraConCaselle.test.mjs`, `tests/unit/caselleAlSicuro.test.mjs`,
+  `tests/uscite-che-salvano.spec.mjs`, `tests/chiusura-scheda-salva.spec.mjs`.

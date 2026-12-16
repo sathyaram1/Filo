@@ -33,26 +33,24 @@
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
+require('../../shared/urlNav.js');
+require('../../shared/numeri.js');
 
-// Tetto sul TESTO restituito. Allineato al documento di trasparenza (16k):
-// abbastanza per un estratto conto o un contratto intero, poco abbastanza da non
-// far esplodere il prompt. Oltre il tetto si tronca e lo si DICHIARA.
-const MAX_TEXT_CHARS = 16000;
+if (!globalThis.SN_EDITOR_SUMMARY) require('../../shared/editorSummary.js');
+// Quanto ne legge la chat in una volta: il tetto dei file dell'Editor, che sta nella ripartizione della finestra del
+// modello (#2885). Oltre, il seguito si chiede con `da`, e lo dice Filo sotto la risposta.
+const MAX_TEXT_CHARS = globalThis.SN_EDITOR_SUMMARY.TESTO_AL_MODELLO_MAX;
 
-// Tetto sul FILE, prima ancora di aprirlo: un PDF da mezzo giga bloccherebbe il
-// processo main per minuti. 25 MB coprono qualunque bolletta o contratto reale.
+// Tetto sul FILE prima di aprirlo: un PDF da mezzo giga bloccherebbe il main per minuti.
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
-// Estensioni di testo semplice: si leggono così come sono. Ci sono anche i
-// formati "di dati" (csv, json, xml…) perché è esattamente ciò che l'utente si
-// scarica dalla banca quando non prende il PDF.
+// Anche i formati di dati (csv, json, xml): è ciò che si scarica dalla banca senza il PDF.
 const TEXT_EXT = new Set([
   '.txt', '.md', '.markdown', '.csv', '.tsv', '.log', '.json', '.xml',
   '.yml', '.yaml', '.ini', '.cfg', '.conf', '.env', '.srt', '.vtt', '.tex',
 ]);
 
-// Formati che NON sappiamo leggere, con la spiegazione da dare all'utente:
-// meglio dire "è un'immagine" che "formato non supportato".
+// Con la spiegazione per l'utente: meglio «è un'immagine» che «formato non supportato».
 const KNOWN_BINARY = {
   '.jpg': 'è un\'immagine', '.jpeg': 'è un\'immagine', '.png': 'è un\'immagine',
   '.gif': 'è un\'immagine', '.bmp': 'è un\'immagine', '.webp': 'è un\'immagine',
@@ -64,16 +62,16 @@ const KNOWN_BINARY = {
   '.tar': 'è un archivio compresso',
   '.exe': 'è un programma eseguibile', '.dll': 'è una libreria di programma',
   '.msi': 'è un installatore', '.bin': 'è un file binario', '.iso': 'è un\'immagine disco',
-  '.doc': 'è un documento Word', '.docx': 'è un documento Word',
+  '.doc': 'è un documento Word nel formato vecchio (.doc), che Filo non sa ancora leggere: aperto in Word e salvato come .docx si legge',
   '.xls': 'è un foglio di calcolo Excel', '.xlsx': 'è un foglio di calcolo Excel',
   '.ppt': 'è una presentazione PowerPoint', '.pptx': 'è una presentazione PowerPoint',
-  '.odt': 'è un documento OpenDocument', '.ods': 'è un foglio OpenDocument',
+  '.ods': 'è un foglio OpenDocument', '.odp': 'è una presentazione OpenDocument',
   '.epub': 'è un ebook', '.mobi': 'è un ebook',
   '.db': 'è un database', '.sqlite': 'è un database',
 };
 
 /**
- * Normalizza il percorso che arriva dall'LLM: toglie virgolette e spazi, espande
+ * Normalizza il percorso che arriva dall'LLM: toglie incarti e spazi, espande
  * `~` nella home dell'utente, e restituisce un assoluto. PURA.
  *
  * `base` è la cartella in cui Filo sta guardando col terminale, e serve ai nomi
@@ -85,19 +83,65 @@ const KNOWN_BINARY = {
  * di verifica). Senza cartella nota si ripiega sulla home, che è da dove il
  * terminale parte, mai sulla cartella del programma.
  */
-function normalizePath(input, base) {
-  let p = String(input == null ? '' : input).trim();
+function normalizePath(input, base, { path: P = path, casa = os.homedir() } = {}) {
+  // La pulizia del perimetro, che scioglie anche gli incarti come la barra (#1318): chi misura e chi legge vedono un file.
+  let p = classificatore().pulisciPercorso(input);
   if (!p) return '';
-  // Gli LLM incartano volentieri i percorsi tra virgolette o apici.
-  if ((p.startsWith('"') && p.endsWith('"')) || (p.startsWith('\'') && p.endsWith('\''))) {
-    p = p.slice(1, -1).trim();
-  }
-  if (p === '~') p = os.homedir();
-  else if (p.startsWith('~/') || p.startsWith('~\\')) p = path.join(os.homedir(), p.slice(2));
+  if (p === '~') p = casa;
+  else if (p.startsWith('~/') || p.startsWith('~\\')) p = P.join(casa, p.slice(2));
   if (!p) return '';
-  if (path.isAbsolute(p)) return path.resolve(p);
+  if (P.isAbsolute(p)) return P.resolve(p);
   const dove = String(base || '').trim();
-  return path.resolve(path.isAbsolute(dove) ? dove : os.homedir(), p);
+  return P.resolve(P.isAbsolute(dove) ? dove : casa, p);
+}
+
+function classificatore() {
+  return globalThis.SN_CMD_CLASSIFY || (require('../../shared/cmdClassify.js'), globalThis.SN_CMD_CLASSIFY);
+}
+
+// Il percorso porta a un altro computer della rete: anche un solo stat fa presentare Windows a quel computer con
+// l'identità dell'utente, quindi chi tocca il disco lo chiede PRIMA, per il percorso scritto e per quello risolto (#1499).
+function percorsoDiRete(percorso, { win = process.platform === 'win32', reti = null } = {}) {
+  const C = classificatore();
+  const p = C.pulisciPercorso(percorso);
+  if (!p) return false;
+  // Qui conta anche il disco che l'utente ha collegato da sé: un documento di rete si apre solo dalle sue cartelle (#1499).
+  const lettere = reti ? reti(p) : require('./shell').unitaDiRete(p, { win, diUtente: () => false });
+  return C.diRete(p, { win, reti: lettere });
+}
+
+// LEGGI_DOCUMENTO punta a un altro computer in uno dei campi dove la lettura trova il percorso (#810.13): la porta delle
+// uscite lo guarda prima di ogni accesso al disco. Qui niente disco: lettere d'unità di rete comprese, è solo la regola.
+function reteDelDocumento(action, opzioni = {}) {
+  return campiDelDocumento().some((k) => typeof action?.[k] === 'string' && percorsoDiRete(action[k], opzioni));
+}
+
+// I campi dove LEGGI_DOCUMENTO trova il percorso, nell'ordine in cui la lettura li prende: li guarda anche la porta.
+function campiDelDocumento() {
+  if (!globalThis.SN_URL_EXFIL) require('../../shared/urlExfil.js');
+  return globalThis.SN_URL_EXFIL.CAMPI_DEL_DOCUMENTO;
+}
+
+function percorsoDelDocumento(action) {
+  for (const k of campiDelDocumento()) if (action && action[k] != null) return action[k];
+  return undefined;
+}
+
+/**
+ * Il file di un bottone dei documenti o di un'azione sul file: assoluto o con ~, risolto. '' se non è un percorso di
+ * questo tipo, null se porta a un altro computer fuori da `elenco` (nessun accesso al disco).
+ * È la regola unica di ricerca, bottone e apertura (#1499.1): un computer di rete si tocca solo dentro una cartella che
+ * l'utente ha messo fra quelle dei documenti (`elenco`, già risolte). Si guarda il risolto: un «..» che esce resta fuori.
+ */
+function percorsoDelFile(v, { win = process.platform === 'win32', casa = os.homedir(), reti = null, elenco = [] } = {}) {
+  const P = win ? path.win32 : path.posix;
+  const p = classificatore().pulisciPercorso(typeof v === 'string' ? v : '');
+  if (!p || (!P.isAbsolute(p) && !/^~([\\/]|$)/.test(p))) return '';
+  const full = normalizePath(p, '', { path: P, casa });
+  if (!full) return '';
+  if (!percorsoDiRete(p, { win, reti }) && !percorsoDiRete(full, { win, reti })) return full;
+  const sotto = (c) => typeof c === 'string' && P.isAbsolute(c) && require('./dentroCartella').dentro(c, full, { path: P });
+  return (Array.isArray(elenco) ? elenco : []).some(sotto) ? full : null;
 }
 
 // ── Quando il nome è QUASI giusto ────────────────────────────────────────────
@@ -167,6 +211,8 @@ function senzaInvisibili(s) {
 function chiaveTollerante(nome) {
   let s = senzaInvisibili(String(nome == null ? '' : nome));
   s = s.replace(TRATTINI, '-');
+  // I puntini di sospensione, che la console di Windows scrive come tre punti: la stessa svista del trattino (#1317).
+  s = s.replace(/…/g, '...');
   // Apici e virgolette tipografiche → forma dritta (l'altra metà dei segni che
   // un programma di scrittura sostituisce da solo mentre si dà il nome).
   s = s.replace(/[‘’ʼ′´]/g, '\'').replace(/[“”″]/g, '"');
@@ -290,6 +336,24 @@ async function candidatiNellaCartella(dir, nome, soloCartelle) {
   return out;
 }
 
+// L'estensione di un nome di file: un punto e poche lettere o cifre in fondo («Bilancio 2025» non ne ha).
+const ESTENSIONE = /\.[\p{L}\p{N}]{1,10}$/u;
+const gamboDi = (nome) => String(nome).replace(ESTENSIONE, '');
+
+/**
+ * I file della cartella che si chiamano così a meno dell'estensione. #1317: Windows nasconde le estensioni note, quindi
+ * l'utente chiede «Bilancio 2025» e il modello tira a indovinare «Appunti riunione.txt» quando c'è il .md.
+ */
+async function candidatiPerGambo(dir, nome) {
+  let voci;
+  try { voci = await fsp.readdir(dir, { withFileTypes: true }); } catch (_) { return []; }
+  const conEstensione = voci.filter((v) => v.isFile() && gamboDi(v.name) !== v.name);
+  const con = (gambo) => conEstensione.filter((v) => nomiCombaciano(gamboDi(v.name), gambo)).map((v) => v.name);
+  // Prima il nome chiesto intero: «Verbale 12.03.2025» o «Preventivo.txt» (sul disco .txt.txt) non hanno estensione (#1317 giro 1).
+  const interi = con(String(nome));
+  return interi.length ? interi : con(gamboDi(nome));
+}
+
 /**
  * Risolve un percorso che NON esiste così com'è scritto, segmento per segmento:
  * ogni pezzo che non c'è viene cercato tollerante nella cartella che lo
@@ -307,7 +371,8 @@ async function risolviTollerante(full) {
     const ultimo = i === segs.length - 1;
     const diretto = path.join(cur, segs[i]);
     if (await esiste(diretto)) { cur = diretto; continue; }
-    const cand = await candidatiNellaCartella(cur, segs[i], !ultimo);
+    let cand = await candidatiNellaCartella(cur, segs[i], !ultimo);
+    if (ultimo && !cand.length) cand = await candidatiPerGambo(cur, segs[i]);
     // Zero: non c'è niente di simile. Due o più: non si tira a indovinare su un
     // file dell'utente — si dice che sono più d'uno e li si elenca. Vale anche
     // a METÀ percorso: a storpiarsi può essere il nome di una cartella, e
@@ -335,361 +400,37 @@ function dettaglioNonTrovato(ambigui, tipo) {
     + `con un nome quasi uguale (${mostrati}${resto}): serve sapere quale`;
 }
 
+// I documenti di testo di Word e LibreOffice (#947): la ricerca nei documenti li trova, e chi li trova deve poterli
+// leggere. Fogli e presentazioni no: dei fogli si leggerebbero le scritte senza i numeri, delle presentazioni le prime
+// diapositive, e un testo a metà che sembra intero è peggio di un rifiuto spiegato.
+const OFFICE_EXT = new Set(['.docx', '.odt']);
+
 /**
  * Che tipo di file è, dalla sola estensione. PURA.
- * → 'pdf' | 'text' | { binary: 'spiegazione' } | 'unknown'
+ * → 'pdf' | 'office' | 'text' | { binary: 'spiegazione' } | 'unknown'
  */
 function kindFromExtension(filePath) {
   const ext = path.extname(String(filePath || '')).toLowerCase();
   if (ext === '.pdf') return 'pdf';
+  if (OFFICE_EXT.has(ext)) return 'office';
   if (TEXT_EXT.has(ext)) return 'text';
   if (KNOWN_BINARY[ext]) return { binary: KNOWN_BINARY[ext] };
   return 'unknown';
 }
 
-/**
- * Un buffer contiene testo o è roba binaria? Serve per i file senza estensione
- * nota (un `.eml`, un `.bak`, un file di configurazione senza estensione): invece
- * di rifiutarli in blocco guardiamo cosa c'è dentro. PURA.
- * Criterio: nessun byte NUL e pochissimi byte di controllo nel primo tratto.
- */
-function looksLikeText(buf) {
-  if (!buf || !buf.length) return true; // un file vuoto è testo vuoto, non binario
-  // Un file a due byte per carattere è pieno di byte nulli per costruzione: il
-  // conteggio qui sotto lo scarterebbe come binario. Lo riconosciamo dalla
-  // firma in testa o dalla sua forma, e decodeText sa leggerlo.
-  if (bomDueByte(buf) || pareDueByte(buf)) return true;
-  const n = Math.min(buf.length, 8192);
-  let controls = 0;
-  for (let i = 0; i < n; i++) {
-    const b = buf[i];
-    if (b === 0) return false;
-    // Controlli non stampabili, esclusi tab (9), LF (10), CR (13), FF (12), ESC (27).
-    if (b < 32 && b !== 9 && b !== 10 && b !== 13 && b !== 12 && b !== 27) controls++;
-  }
-  return controls / n < 0.02;
+// La codifica di un file di testo e la sua lettura come testo stanno in un modulo loro, riesportate qui sotto.
+const Codifica = require('./codificaTesto');
+const { looksLikeText, testoDiUnFile } = Codifica;
+
+// Il pezzo da `da` con la regola dei file dell'Editor (anche la cura delle emoji tagliate a metà). `truncated`: il
+// testo restituito non è il documento intero.
+function capText(text, da = 0) {
+  const p = globalThis.SN_EDITOR_SUMMARY.pezzoAlModello(text, da);
+  return { text: p.testo, truncated: p.da > 0 || p.fino < p.totale, da: p.da, fino: p.fino, totale: p.totale };
 }
 
-/**
- * La firma in testa a un file scritto A DUE BYTE per carattere, se c'è. PURA.
- * → 'le' | 'be' | ''
- *
- * #551, terzo giro di verifica. È la codifica che su Windows sta dappertutto:
- * Windows PowerShell 5.1 la usa per OGNI file prodotto mandando l'uscita di un
- * comando in un file — cioè per i file che Filo stesso crea col terminale — e
- * il Blocco note la offre come «Unicode». Letto come UTF-8, un file così
- * diventa una fila di byte nulli alternati alle lettere: Filo dichiarava di
- * averlo letto e rispondeva sul nulla. È lo stesso danno della segnalazione un
- * passo più in là — non il nome del file, il suo contenuto.
- */
-function bomDueByte(buf) {
-  if (!buf || buf.length < 2) return '';
-  // FF FE 00 00 è la firma a QUATTRO byte per carattere: non è questa.
-  if (buf[0] === 0xff && buf[1] === 0xfe) {
-    if (buf.length >= 4 && buf[2] === 0x00 && buf[3] === 0x00) return '';
-    return 'le';
-  }
-  if (buf[0] === 0xfe && buf[1] === 0xff) return 'be';
-  return '';
-}
-
-// Quanta parte di un testo NON è testo: byte nulli e caratteri di controllo non
-// stampabili. PURA. Tabulazione, a capo, ritorno a capo, avanzamento pagina ed
-// escape restano fuori dal conto: in un registro o in un testo formattato sono
-// contenuto vero. È la stessa domanda che `looksLikeText` fa sui byte, e qui
-// serve sul testo già decodificato.
-//
-// I ROMBI NON SI CONTANO, di proposito. Un documento può contenerne di suoi:
-// gli appunti in cui l'utente ha ricopiato i nomi storpiati che il terminale
-// gli mostrava ne hanno uno ogni poche parole, e sono il suo contenuto. Contarli
-// qui vorrebbe dire rifiutare proprio quel documento, che è il caso chiuso nel
-// quinto giro. Quanti byte del file fossero rotti lo dice `bilancioUtf8`, che
-// è una domanda diversa e ha già la sua risposta.
-const QUOTA_NON_TESTO = 0.02;
-
-function quotaNonTesto(s) {
-  const n = Math.min(s.length, 8192);
-  if (!n) return 1;
-  let rumore = 0;
-  for (let i = 0; i < n; i++) {
-    const c = s.charCodeAt(i);
-    if (c >= 32 || c === 9 || c === 10 || c === 13 || c === 12 || c === 27) continue;
-    rumore++;
-  }
-  return rumore / n;
-}
-
-// Quanti caratteri non-testo tollerare in un documento prima di rifiutarlo.
-// Abbondante di proposito (CLAUDE.md § Limiti): un file scritto in una codifica
-// che Filo non riconosce ne ha centinaia o migliaia, non otto. Otto coprono il
-// registro chiuso male, il salvataggio interrotto, il file recuperato dalla
-// chiavetta staccata: file sani con qualche byte perso per strada.
-const RUMORE_TOLLERATO = 8;
-
-/** I caratteri che non sono testo, contati e tolti. PURA. → { text, persi } */
-function senzaRumore(s) {
-  let persi = 0;
-  const text = s.replace(/[\u0000-\u0008\u000B\u000E-\u001A\u001C-\u001F]/g, () => {
-    persi++;
-    return '';
-  });
-  return { text, persi };
-}
-
-/** Legge il buffer come testo a due byte nel verso dato. PURA. */
-function leggiDueByte(buf, verso, conFirma) {
-  let corpo = conFirma ? buf.subarray(2) : buf;
-  // Un byte spaiato in fondo (file troncato) non deve far morire la lettura:
-  // si scarta, come si scarta mezza coppia in coda.
-  if (corpo.length % 2) corpo = corpo.subarray(0, corpo.length - 1);
-  if (verso === 'be') {
-    // Node sa leggere solo il verso piccolo: si scambiano i byte a coppie.
-    const girato = Buffer.from(corpo);
-    try { girato.swap16(); } catch (_) { return corpo.toString('utf8'); }
-    corpo = girato;
-  }
-  return corpo.toString('utf16le');
-}
-
-/**
- * Lo stesso file, ma SENZA la firma in testa. PURA. → 'le' | 'be' | ''
- *
- * #551, quinto giro. La firma è una cortesia, non un obbligo: chi scrive un
- * file a due byte può ometterla, e allora letto come UTF-8 torna una fila di
- * caratteri nulli fra le lettere — e Filo dichiarava di averlo letto.
- *
- * #551, sesto giro. Prima il riconoscimento contava i byte NULLI e pretendeva
- * che fossero metà: vero finché le lettere sono latine, perché lì il byte alto
- * di ogni coppia è zero. In russo, in greco o in cinese quel byte non è zero,
- * il file non veniva riconosciuto, e Filo dichiarava di averlo letto
- * consegnando al modello una fila di caratteri nulli. La domanda giusta è in
- * due passi, e nessuno dei due ha soglie da tarare sulla lingua:
- *   • un testo a 8 bit non contiene MAI un byte nullo. Se c'è, o il file è a
- *     due byte per carattere o non è testo;
- *   • in un testo a due byte quei nulli stanno TUTTI dalla stessa parte delle
- *     coppie: sono il byte alto degli spazi, degli a capo e della
- *     punteggiatura, che ci sono in qualunque lingua. QUANTI siano dipende
- *     dall'alfabeto — metà in italiano, pochi in russo, pochissimi in cinese —
- *     ma a dire il verso è da che PARTE stanno, e quello non dipende dalla
- *     lingua. Era pretenderne una quota a far cadere gli alfabeti non latini;
- *   • e infine si controlla che quello che ne viene fuori sia davvero testo,
- *     così un file binario pieno di nulli non passa per un documento.
- *
- * #551, settimo giro. «Un testo a 8 bit non contiene MAI un byte nullo» è vero
- * di un testo INTATTO, e di un testo intatto soltanto. Un byte nullo dentro un
- * file di testo capita per davvero: il registro di un programma che si è chiuso
- * male, l'export di un gestionale vecchio, il file recuperato dalla chiavetta
- * staccata del quarto giro. E uno solo bastava: con un nullo soltanto il conto
- * «da che parte stanno» dà il cento per cento, il file veniva riletto due byte
- * alla volta, e quello che ne usciva erano ideogrammi. Ideogrammi che sono
- * caratteri STAMPABILI, quindi nemmeno la rete finale se ne accorgeva: Filo
- * dichiarava letto un estratto conto e rispondeva su una fila di segni cinesi.
- *
- * #551, ottavo giro. La cura del settimo giro chiedeva «questo file, byte per
- * byte, è già testo?» e rispondeva con una percentuale sul file intero: sopra
- * il due per cento di rumore il file tornava a passare per un testo a due byte.
- * Due file normalissimi stanno sopra quella soglia senza esserlo. Un file CORTO:
- * in un promemoria di quaranta caratteri un nullo solo vale il due e mezzo per
- * cento. E un file che contiene già qualche carattere di controllo suo: il
- * registro di un programma che disegna una barra di avanzamento torna indietro
- * di un carattere per volta per riscrivere la riga, e lì il conto sta sopra la
- * soglia da solo, a qualunque lunghezza.
- *
- * La domanda giusta non è quanto rumore c'è, ma se i nulli siano la STRUTTURA
- * del file o il suo DANNO, e si risponde guardando quanti sono rispetto alle
- * coppie. Una percentuale c'è ancora, ma non è più una soglia da tarare: fra i
- * due casi c'è un fattore mille, non un paio di punti.
- */
-function pareDueByte(buf) {
-  if (!buf || buf.length < 8) return '';
-  const n = Math.min(buf.length - (buf.length % 2), 8192);
-  let alti = 0;  // nullo in posizione dispari: byte alto nel verso piccolo
-  let bassi = 0; // nullo in posizione pari: byte alto nel verso grande
-  for (let i = 0; i < n; i += 2) {
-    if (buf[i] === 0x00) bassi++;
-    if (buf[i + 1] === 0x00) alti++;
-  }
-  const totale = alti + bassi;
-  if (!totale) return '';
-  const verso = alti > bassi ? 'le' : 'be';
-  if (Math.max(alti, bassi) / totale < 0.9) return '';
-  // I nulli sono la STRUTTURA del file o il suo DANNO? In un file scritto a due
-  // byte per carattere ogni spazio, ogni a capo e ogni segno di punteggiatura
-  // mette un nullo dal lato alto delle coppie, e in un testo vero quei caratteri
-  // sono almeno uno ogni dieci: in italiano i nulli sono quasi uno per coppia,
-  // in russo e in greco circa uno su cinque. In un testo a 8 bit con qualche
-  // byte guasto sono due o tre in tutto il file, cioè meno di uno su mille. Fra
-  // i due casi c'è un fattore mille, quindi qui non c'è nessuna soglia fine da
-  // tarare: è la differenza fra una cosa che c'è per costruzione e una che c'è
-  // per sbaglio.
-  if (Math.max(alti, bassi) < (n / 2) / 10) return '';
-  return quotaNonTesto(leggiDueByte(buf, verso, false)) < QUOTA_NON_TESTO ? verso : '';
-}
-
-/**
- * Questi byte sono UTF-8 valido? PURA.
- *
- * #551, quinto giro di verifica. Prima la domanda era «quanti rombi vengono
- * fuori leggendoli come UTF-8?», e si ripiegava sulla tabella di Windows sopra
- * un rombo ogni mille caratteri. Una percentuale sbaglia in tutte e due le
- * direzioni, e sbagliava su casi normalissimi:
- *   • un documento salvato in ANSI con pochi segni speciali rispetto alla sua
- *     lunghezza — la specifica della segnalazione, un estratto conto esportato
- *     dal foglio di calcolo — restava letto come UTF-8, e euro, trattino lungo,
- *     apostrofo tipografico e accenti diventavano rombi;
- *   • un documento scritto BENE in UTF-8 che contiene davvero qualche rombo —
- *     gli appunti in cui l'utente ha ricopiato i nomi storpiati dal terminale,
- *     un registro di errori — veniva riletto tutto con la tabella di Windows, e
- *     allora si storpiavano tutti gli accenti che erano giusti.
- * «Sono UTF-8 valido?» invece è una domanda con una risposta esatta, e non ha
- * soglie da tarare.
- */
-function eUtf8Valido(buf) {
-  try {
-    new TextDecoder('utf-8', { fatal: true }).decode(buf);
-    return true;
-  } catch (_) {
-    return false;
-  }
-}
-
-/**
- * Quante sequenze a più byte sono scritte BENE e quanti byte sono rotti. PURA.
- *
- * #551, sesto giro di verifica. «I byte sono UTF-8 valido?» è una domanda
- * esatta, ma la risposta è tutto o niente: un byte guasto in mezzo a
- * cinquantamila faceva rileggere l'INTERO documento con la tabella di Windows,
- * e allora tutti gli accenti che erano giusti arrivavano al modello storpiati
- * («città» → «cittÃ », «—» → «â€”», «€» → «â‚¬»). Capita per davvero: un export
- * che mescola righe vecchie e righe nuove, un registro di un programma, un file
- * messo insieme da due fonti.
- *
- * La domanda giusta non è «c'è un errore?» ma «di che tipo è questo file?», e
- * si risponde guardando le sequenze a più byte invece che i byte singoli:
- *   • un documento scritto in UTF-8 ne ha tante scritte bene e, se è
- *     danneggiato, qualche byte rotto;
- *   • un documento scritto nella tabella di Windows non ne ha NESSUNA scritta
- *     bene: lì «à» e «—» sono byte singoli, che in UTF-8 non vogliono dire
- *     niente. Un file italiano in quella tabella ha zero sequenze valide e
- *     tante rotte quante sono le lettere accentate.
- * Niente percentuali da tarare: vince la maggioranza fra due conteggi che
- * misurano la stessa cosa.
- */
-function bilancioUtf8(buf) {
-  let valide = 0;
-  let rotte = 0;
-  const n = buf.length;
-  let i = 0;
-  while (i < n) {
-    const b = buf[i];
-    if (b < 0x80) { i++; continue; }
-    // Quanti byte pretende questo capofila? C0 e C1 sarebbero sempre scritture
-    // sovralunghe, F5 e oltre sono fuori dall'intervallo dei caratteri.
-    let lung = 0;
-    if (b >= 0xC2 && b <= 0xDF) lung = 2;
-    else if (b >= 0xE0 && b <= 0xEF) lung = 3;
-    else if (b >= 0xF0 && b <= 0xF4) lung = 4;
-    let ok = lung > 0 && i + lung <= n;
-    for (let k = 1; ok && k < lung; k++) {
-      const c = buf[i + k];
-      if (c < 0x80 || c > 0xBF) ok = false;
-    }
-    // Le scritture sovralunghe e i mezzi caratteri di coppia: valgono rotte
-    // anche se la forma della sequenza tornerebbe.
-    if (ok && lung === 3 && b === 0xE0 && buf[i + 1] < 0xA0) ok = false;
-    if (ok && lung === 3 && b === 0xED && buf[i + 1] > 0x9F) ok = false;
-    if (ok && lung === 4 && b === 0xF0 && buf[i + 1] < 0x90) ok = false;
-    if (ok && lung === 4 && b === 0xF4 && buf[i + 1] > 0x8F) ok = false;
-    if (ok) { valide++; i += lung; } else { rotte++; i++; }
-  }
-  return { valide, rotte };
-}
-
-// I 32 caratteri in cui la tabella di Windows si discosta da latin1 (da 0x80 a
-// 0x9F). Non è una fascia qualunque: è proprio dove stanno i SEGNI TIPOGRAFICI
-// — trattino lungo e medio, virgolette e apostrofi curvi, il simbolo dell'euro,
-// i puntini di sospensione. Letta come latin1, quella fascia diventa caratteri
-// di controllo invisibili: gli accenti tornavano giusti e il resto spariva
-// senza lasciare traccia, nemmeno un rombo. Il modello leggeva «12 » al posto
-// di «12 €» e rispondeva su un testo bucato (#551, quarto giro di verifica). È
-// lo stesso danno della segnalazione, spostato dal nome del file al contenuto:
-// un documento salvato in «ANSI» — il modo normale di salvare un testo su
-// Windows fino a ieri, e quello che Excel usa esportando un CSV — perdeva i
-// segni di cui la segnalazione parla.
-const CP1252_ALTI = [
-  '€', '\u0081', '‚', 'ƒ', '„', '…', '†', '‡',
-  'ˆ', '‰', 'Š', '‹', 'Œ', '\u008D', 'Ž', '\u008F',
-  '\u0090', '‘', '’', '“', '”', '•', '–', '—',
-  '˜', '™', 'š', '›', 'œ', '\u009D', 'ž', 'Ÿ',
-];
-
-/** Da byte di Windows-1252 a testo. PURA. */
-function daCp1252(buf) {
-  return buf.toString('latin1')
-    .replace(/[\u0080-\u009F]/g, (c) => CP1252_ALTI[c.charCodeAt(0) - 0x80]);
-}
-
-/**
- * Decodifica un buffer di testo. PURA.
- *
- * L'ordine è per certezze, dalla più solida alla più debole:
- *   1. il file DICHIARA in testa di essere a due byte per carattere;
- *   2. non lo dichiara ma ne ha la forma (metà byte nulli, tutti dalla stessa
- *      parte delle coppie);
- *   3. le sequenze a più byte sono scritte bene → è UTF-8. Se qualche byte è
- *      rotto, è un documento UTF-8 DANNEGGIATO: si tiene la sua tabella e si
- *      perde il byte guasto, invece di storpiare tutto il resto (#551, sesto
- *      giro di verifica);
- *   4. di sequenze scritte bene non ce n'è nemmeno una → la tabella di Windows,
- *      che è come Windows ha sempre salvato i testi e come il foglio di calcolo
- *      esporta un CSV.
- * Nessuna percentuale da tarare: ogni passo è un confronto fra conteggi o una
- * domanda con una risposta esatta.
- *
- * Torna { text, codifica, bytesPersi }: chi legge deve poter DIRE con quale
- * tabella ha letto e quanti byte non ha saputo ricostruire, invece di
- * consegnare un testo bucato senza dirlo a nessuno.
- */
-function decodeTextDettaglio(buf) {
-  let b = buf;
-  const dichiarato = bomDueByte(b);
-  const due = dichiarato || pareDueByte(b);
-  if (due) {
-    return { text: leggiDueByte(b, due, !!dichiarato), codifica: 'due-byte', bytesPersi: 0 };
-  }
-  if (b.length >= 3 && b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) b = b.subarray(3);
-  const { valide, rotte } = bilancioUtf8(b);
-  if (!rotte) return { text: b.toString('utf8'), codifica: 'utf8', bytesPersi: 0 };
-  if (valide > rotte) {
-    // UTF-8 danneggiato: al posto dei byte rotti resta un rombo, e tutto il
-    // resto del documento arriva com'è scritto.
-    return { text: b.toString('utf8'), codifica: 'utf8-danneggiato', bytesPersi: rotte };
-  }
-  return { text: daCp1252(b), codifica: 'windows', bytesPersi: 0 };
-}
-
-/** Solo il testo, per chi la tabella non gliene importa. PURA. */
-function decodeText(buf) {
-  return decodeTextDettaglio(buf).text;
-}
-
-/** Taglia al tetto dichiarando il troncamento. PURA. */
-function capText(text, max = MAX_TEXT_CHARS) {
-  const s = String(text == null ? '' : text);
-  if (s.length <= max) return { text: s, truncated: false };
-  // Il taglio cade dove capita, e un'emoji occupa DUE unità di testo: tagliando
-  // per numero di unità si resta con la prima metà, che da sola non è nessun
-  // carattere e si mostra come un rombo. Se in fondo resta una metà di coppia
-  // la si lascia fuori: un carattere in meno, nessun carattere rotto. È la
-  // stessa cura già messa al taglio dell'output dei comandi (#551, secondo
-  // giro); qui era rimasta fuori, ed è lo stesso taglio (quarto giro).
-  let n = max;
-  const ultimo = s.charCodeAt(n - 1);
-  if (ultimo >= 0xD800 && ultimo <= 0xDBFF) n -= 1;
-  return { text: s.slice(0, n), truncated: true };
-}
-
-/** Estrae il testo da un PDF con unpdf (pdf.js). Ritorna { text, pages }. */
+// unpdf è pdf.js senza visualizzatore, canvas e font: stessa qualità su encoding strani e
+// font CID, a 2,4 MB invece di 34 e senza dipendenze transitive.
 async function extractPdf(buf) {
   const { getDocumentProxy, extractText } = require('unpdf');
   const pdf = await getDocumentProxy(new Uint8Array(buf));
@@ -704,9 +445,11 @@ async function extractPdf(buf) {
  * Esito sempre nella stessa forma, anche in caso di rifiuto: chi formatta
  * l'osservazione per il modello non deve indovinare niente.
  */
-async function readDocument(input, { cwd } = {}) {
+async function readDocument(input, { cwd, da = 0 } = {}) {
   const base = {
     ok: false, path: '', name: '', kind: '', text: '', truncated: false,
+    // Quale pezzo del testo è `text`: dal carattere `da` a `fino`, su `totale` (#2885).
+    da: 0, fino: 0, totale: 0,
     pages: 0, empty: false, bytes: 0, error: null, detail: '',
     // Valorizzato SOLO quando il percorso chiesto non esisteva e si è aperto un
     // file dal nome quasi uguale: chi legge deve sapere che ha in mano un altro
@@ -718,11 +461,20 @@ async function readDocument(input, { cwd } = {}) {
     // intero (#551, sesto giro).
     codifica: '',
     bytesPersi: 0,
+    // La tabella è il vincitore di un confronto, non una dichiarazione del file; i caratteri non-testo tolti (non i
+    // rombi, che restano); i separatori di campo di una volta resi come tabulazioni (#1317).
+    codificaIndovinata: false,
+    caratteriTolti: 0,
+    separatori: false,
   };
   let full = normalizePath(input, cwd);
   if (!full) return { ...base, error: 'no_path', detail: 'nessun percorso indicato' };
   base.path = full;
   base.name = path.basename(full);
+  // #810.14 — i file interni di Filo non sono documenti dell'utente: né col nome scritto né con quello ritrovato.
+  const DatiFilo = require('./datiFilo');
+  const interno = (p) => ({ ...base, path: p, error: 'dati_filo', detail: DatiFilo.FRASE });
+  if (DatiFilo.dentro(full) || DatiFilo.dentro(String(input == null ? '' : input))) return interno(full);
 
   let st;
   try {
@@ -739,23 +491,46 @@ async function readDocument(input, { cwd } = {}) {
     full = alt.path;
     base.path = full;
     base.name = path.basename(full);
+    if (DatiFilo.dentro(full)) return interno(full);
   }
   if (st.isDirectory()) {
     return { ...base, error: 'is_directory', detail: 'quello è il percorso di una cartella, non di un file' };
   }
   base.bytes = st.size;
   if (st.size > MAX_FILE_BYTES) {
-    const mb = (st.size / (1024 * 1024)).toFixed(1);
     return {
       ...base,
       error: 'too_big',
-      detail: `pesa ${mb} MB e il limite è ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB`,
+      detail: `pesa ${globalThis.SN_NUMERI.byte(st.size, { perEccesso: true })} e il limite è ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB`,
     };
   }
 
   const kind = kindFromExtension(full);
   if (kind && typeof kind === 'object' && kind.binary) {
     return { ...base, error: 'unsupported', detail: kind.binary };
+  }
+
+  if (kind === 'office') {
+    base.kind = 'office';
+    let t = '';
+    try {
+      t = String(await require('./nomiFile').testoDocumento(full) || '').trim();
+    } catch (e) {
+      const permesso = e && (e.code === 'EACCES' || e.code === 'EPERM' || e.code === 'EBUSY');
+      return {
+        ...base,
+        error: permesso ? 'unreadable' : 'office_failed',
+        detail: permesso ? 'il file non si riesce ad aprire (permessi o file in uso)' : 'il documento è danneggiato o protetto da password',
+      };
+    }
+    if (!t) {
+      // Un archivio vero e vuoto è un documento senza testo; un file che non è nemmeno un archivio è rotto.
+      let firma = '';
+      try { const fh = await fsp.open(full, 'r'); try { const b = Buffer.alloc(2); await fh.read(b, 0, 2, 0); firma = b.toString('latin1'); } finally { await fh.close(); } } catch (_) {}
+      if (firma !== 'PK') return { ...base, error: 'office_failed', detail: 'il documento è danneggiato o protetto da password' };
+      return { ...base, ok: true, empty: true, text: '' };
+    }
+    return { ...base, ok: true, ...capText(t, da) };
   }
 
   let buf;
@@ -775,38 +550,21 @@ async function readDocument(input, { cwd } = {}) {
     }
     base.pages = out.pages;
     const text = String(out.text || '').trim();
-    // `trim()` toglie anche gli spazi unificatori: un PDF di sole immagini
-    // restituisce spesso spazi e a capo, e se non resta nulla testo estraibile non ce n'è.
+    // Un PDF di sole immagini restituisce spazi e a capo: dopo il trim non resta niente.
     if (!text) {
-      // PDF senza testo estraibile: è una scansione o una foto. Risposta onesta,
-      // niente OCR (per ora) e soprattutto niente contenuto inventato.
+      // PDF scansionato: risposta onesta, niente OCR e soprattutto niente contenuto inventato.
       return { ...base, ok: true, kind: 'pdf', empty: true, text: '' };
     }
-    const capped = capText(text);
-    return { ...base, ok: true, kind: 'pdf', text: capped.text, truncated: capped.truncated };
+    return { ...base, ok: true, kind: 'pdf', ...capText(text, da) };
   }
 
-  // Testo semplice. Estensione non nota → decidiamo dal contenuto invece di
-  // rifiutare in blocco: un `.eml`, un `.bak` o un file senza estensione sono
-  // spesso testo perfettamente leggibile.
+  // Estensione non nota: decide il contenuto, non il rifiuto in blocco (vedi looksLikeText).
   if (kind === 'unknown' && !looksLikeText(buf)) {
     return { ...base, error: 'unsupported', detail: 'è un file binario, non testo' };
   }
   base.kind = 'text';
-  const letto = decodeTextDettaglio(buf);
-  // Ultima rete: se quello che è venuto fuori non è testo — byte nulli,
-  // caratteri di controllo a raffica — non lo si dichiara letto. Un file in una
-  // codifica che Filo non sa riconoscere arrivava al modello come una fila di
-  // caratteri nulli, e Filo diceva di averlo letto: il modello rispondeva sul
-  // nulla senza che nessuno potesse accorgersene (#551, sesto giro).
-  //
-  // Un PUGNO di caratteri così però non è una codifica sbagliata: è un
-  // documento sano con qualche byte perso, e su un file corto bastava un byte
-  // solo per sfondare la quota. Quelli si tolgono e si CONTANO, come i byte
-  // rotti di un UTF-8 danneggiato, invece di rifiutare il documento dando la
-  // colpa alla codifica (#551, ottavo giro).
-  const pulito = senzaRumore(letto.text);
-  if (pulito.persi > RUMORE_TOLLERATO && quotaNonTesto(letto.text) >= QUOTA_NON_TESTO) {
+  const t = testoDiUnFile(buf);
+  if (!t.ok) {
     return {
       ...base,
       error: 'unreadable',
@@ -814,39 +572,26 @@ async function readDocument(input, { cwd } = {}) {
         + 'non vuol dire niente. Riaprilo e risalvalo in UTF-8',
     };
   }
-  const capped = capText(pulito.text);
-  return {
-    ...base,
-    ok: true,
-    kind: 'text',
-    text: capped.text,
-    truncated: capped.truncated,
-    codifica: letto.codifica,
-    bytesPersi: letto.bytesPersi + pulito.persi,
-  };
+  const { text, ok, ...dettagli } = t;
+  return { ...base, ok: true, kind: 'text', ...capText(text, da), ...dettagli };
 }
 
 module.exports = {
   readDocument,
   // esportati per gli unit test e per chi formatta l'osservazione
   normalizePath,
+  percorsoDiRete,
+  reteDelDocumento,
+  percorsoDelDocumento,
+  percorsoDelFile,
   chiaveTollerante,
   nomiCombaciano,
   risolviTollerante,
   dettaglioNonTrovato,
   kindFromExtension,
-  looksLikeText,
-  decodeText,
-  decodeTextDettaglio,
-  bomDueByte,
-  pareDueByte,
-  eUtf8Valido,
-  bilancioUtf8,
-  quotaNonTesto,
-  senzaRumore,
-  RUMORE_TOLLERATO,
-  QUOTA_NON_TESTO,
+  ...Codifica,
   capText,
+  extractPdf,
   MAX_TEXT_CHARS,
   MAX_FILE_BYTES,
 };

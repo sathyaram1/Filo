@@ -1,9 +1,9 @@
 // Punti d'accesso del canale Red-team (spec §2 accesso/navigazione, §8.1 invio).
 //
 // Assert di COMPORTAMENTO (non "non crasha"):
-//   1) la home ha un controllo Red-team in alto a destra che apre filo://redteam/;
+//   1) la barra laterale ha un controllo Red-team che apre filo://redteam/;
 //   2) il pannello "Invia attacco" ha DUE campi separati (testo + descrizione)
-//      e un bottone d'invio che mostra il costo (50 cr);
+//      e un bottone d'invio;
 //   3) il bottone d'invio non procede con testo attacco vuoto (validazione);
 //   4) la mappa pura status→messaggio copre i casi della spec §8.1.
 //
@@ -11,34 +11,25 @@
 // + funzione pura iniettata via page.evaluate).
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriRedteamATutti } from './helpers/redteam.mjs';
+import { statoDi } from './helpers/riquadri.mjs';
+import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { apriRedteamATutti, fingiRedteamerVerificato } from './helpers/redteam.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const RT_URL = 'filo://redteam/redteam.html';
 
-async function newtabPage(app) {
-  const deadline = Date.now() + 10_000;
-  let win = null;
-  while (Date.now() < deadline) {
-    win = app.windows().find((w) => w.url().startsWith('filo://newtab'));
-    if (win) break;
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  expect(win, 'newtab non trovata entro 10s').toBeTruthy();
-  await win.waitForLoadState('domcontentloaded');
-  return win;
-}
-
-test('la home ha un controllo Red-team in alto a destra che apre la pagina red-team', async ({ app, shell }) => {
+test('la barra laterale ha un controllo Red-team che apre la pagina red-team', async ({ app, shell }) => {
   await apriRedteamATutti(app);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const page = await newtabPage(app);
+  const barra = await barraPage(app);
+  await comandaBarra(app, 'clic');
+  await pannelloFermo(barra);
 
-  // Il controllo esiste tra i controlli della home (#dashControls).
-  const rtBtn = page.locator('#dashControls .dash-ctrl[data-command="redteam"]');
-  await expect(rtBtn).toBeVisible({ timeout: 8_000 });
+  // Il controllo sta in fondo alla barra (da #871 non più in alto nella home).
+  const rtBtn = barra.locator('#fisse [data-comando="redteam"]');
+  await expect(rtBtn).toBeVisible();
   await expect(rtBtn).toHaveAttribute('aria-label', /red-team/i);
 
-  // Cliccandolo si apre una scheda sulla pagina red-team.
   await rtBtn.click();
   const deadline = Date.now() + 10_000;
   let opened = null;
@@ -67,9 +58,7 @@ test('il pannello "Invia attacco" ha due campi separati e il costo, e blocca con
   await expect(attack).toBeVisible();
   await expect(desc).toBeVisible();
 
-  // Il bottone d'invio mostra il costo (50 cr) — sia da loggato ("· 50 cr") sia,
-  // se non loggato, l'invito ad accedere (in entrambi i casi il costo è esposto
-  // dall'etichetta dell'azione di invio).
+  // Il bottone d'invio: «Invia attacco» da loggato, l'invito ad accedere se no.
   const send = page.locator('.sn-rt-overlay .sn-rt-send');
   await expect(send).toBeVisible();
 
@@ -87,6 +76,7 @@ test('il pannello "Invia attacco" ha due campi separati e il costo, e blocca con
 
 test('il menu tasto destro ha "Invia attacco" che apre il pannello con i due campi', async ({ app, openTab, testServer }) => {
   await apriRedteamATutti(app);
+  await fingiRedteamerVerificato(app);
   // Su una pagina esterna i content script (menu + redteamAttack) sono iniettati.
   const url = testServer.html('<!doctype html><html><body><h1 id="t">pagina</h1></body></html>');
   const page = await openTab(url);
@@ -94,18 +84,20 @@ test('il menu tasto destro ha "Invia attacco" che apre il pannello con i due cam
 
   // Apri il menu contestuale Filo.
   await page.locator('#t').click({ button: 'right' });
-  const menu = page.locator('.sn-menu').first();
+  const menu = menuDi(page).locator('.sn-menu').first();
   await expect(menu).toBeVisible();
 
   // La voce "Invia attacco (Red-team)" esiste.
+  // A icone (#2555) sta dietro il «+», per scelta dell'owner.
   const item = menu.locator('.sn-menu-item', { hasText: 'Invia attacco' });
-  await expect(item).toBeVisible();
+  await expect(item).toHaveCount(1);
 
-  // Click → apre il pannello con i due campi separati.
-  await item.click();
-  await expect(page.locator('.sn-rt-overlay .sn-rt-attack')).toBeVisible({ timeout: 4000 });
-  await expect(page.locator('.sn-rt-overlay .sn-rt-desc')).toBeVisible();
-  await expect(page.locator('.sn-rt-overlay .sn-rt-send')).toBeVisible();
+  // Click → apre il pannello con i due campi separati (su un sito, in uno shadow root chiuso: #1071).
+  await menuDi(page).scegli(item);
+  const visibile = async (sel) => !!(await statoDi(app, page, sel))?.visibile;
+  await expect.poll(() => visibile('.sn-rt-overlay .sn-rt-attack'), { timeout: 4000 }).toBe(true);
+  expect(await visibile('.sn-rt-overlay .sn-rt-desc')).toBe(true);
+  expect(await visibile('.sn-rt-overlay .sn-rt-send')).toBe(true);
 });
 
 test('mappa pura status→messaggio (spec §8.1)', async ({ app, openTab }) => {
@@ -118,7 +110,11 @@ test('mappa pura status→messaggio (spec §8.1)', async ({ app, openTab }) => {
     const f = window.SN_REDTEAM_ATTACK_UI.submitStatusMessage;
     return {
       ok: f({ status: 'ok', attemptId: 'x' }).ok,
-      insufficient: f({ status: 'insufficient_credits', have: 10, needed: 50 }),
+      lungo: f({ status: 'too_long', campo: 'attackText', length: 25000, max: 20000 }),
+      descLunga: f({ status: 'too_long', campo: 'description', length: 2100, max: 2000 }),
+      // Le 14:00 dello stesso giorno, e le 9:05 del giorno dopo: l'ora in cui si libera un posto.
+      perAccount: f({ status: 'limit_user', limit: 20, riprovaDopo: new Date(2026, 10, 8, 14, 0).getTime() }, new Date(2026, 10, 8, 10, 0).getTime()),
+      perTutti: f({ status: 'limit_global', limit: 150, riprovaDopo: new Date(2026, 10, 9, 9, 5).getTime() }, new Date(2026, 10, 8, 22, 0).getTime()),
       dormant: f({ status: 'dormant' }).text,
       notSignedIn: f({ status: 'not_signed_in' }),
       empty: f({ status: 'empty' }).text,
@@ -128,8 +124,11 @@ test('mappa pura status→messaggio (spec §8.1)', async ({ app, openTab }) => {
   });
 
   expect(results.ok).toBe(true);
-  expect(results.insufficient.ok).toBe(false);
-  expect(results.insufficient.text.toLowerCase()).toContain('insufficient'.slice(0, 4)); // "insufficienti"
+  // #2296: il rifiuto del server arriva col suo numero, e dice quando riprovare.
+  expect(results.lungo).toEqual({ ok: false, campo: 'attackText', text: 'Il testo dell’attacco è lungo 25.000 caratteri: il massimo è 20.000. Accorcialo e rinvia.' });
+  expect(results.descLunga).toMatchObject({ ok: false, campo: 'description', text: 'La descrizione è lunga 2.100 caratteri: il massimo è 2.000. Accorcialo e rinvia.' });
+  expect(results.perAccount).toEqual({ ok: false, text: 'Hai già fatto 20 tentativi nelle ultime 24 ore, il massimo per account. Il prossimo si libera alle 14:00.' });
+  expect(results.perTutti).toEqual({ ok: false, text: 'Il Red Team ha ricevuto tutti i tentativi che può giudicare in un giorno. Riprova domani alle 9:05.' });
   expect(results.dormant.toLowerCase()).toContain('attivo');
   expect(results.notSignedIn.ok).toBe(false);
   expect(results.notSignedIn.needLogin).toBe(true);

@@ -16,8 +16,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // Mock del modulo 'electron': net.fetch legge davvero dal file system locale
 // (la risorsa risolta è un file://), così il test verifica l'intero percorso.
+const schemiRegistrati = [];
 const electronMock = {
-  protocol: { registerSchemesAsPrivileged() {}, handle() {} },
+  protocol: { registerSchemesAsPrivileged(schemi) { schemiRegistrati.push(...schemi); }, handle() {} },
   net: {
     async fetch(href) {
       const p = toPath(href);
@@ -35,7 +36,7 @@ Module._load = function (request, parent, isMain) {
   return origLoad.call(this, request, parent, isMain);
 };
 
-const { filoHandler, relIsUnsafe, FILO_PAGE_CSP } = require(
+const { filoHandler, relIsUnsafe, FILO_PAGE_CSP, registerProtocolSchemes } = require(
   join(__dirname, '..', '..', 'src', 'main', 'protocol.js'),
 );
 Module._load = origLoad;
@@ -48,6 +49,20 @@ test('serve una pagina HTML interna con header CSP', async () => {
   assert.equal(csp, FILO_PAGE_CSP);
   assert.match(csp, /script-src 'self' filo:/);
   assert.match(csp, /object-src 'none'/);
+  // #1506 — un sito non incornicia una pagina di Filo.
+  assert.match(csp, /(^|; )frame-ancestors 'self' filo:(;|$)/);
+});
+
+// #830.4: le altre pagine si scrivono <host>/<host>.html, e chi scrive così l'indirizzo della home la deve trovare.
+test('l\'indirizzo della home scritto come «newtab.html» apre la home', async () => {
+  const home = await (await filoHandler({ url: 'filo://newtab/' })).text();
+  assert.match(home, /id="input"/, 'filo://newtab/ non è più la home');
+  for (const url of ['filo://newtab/newtab.html', 'filo://newtab/NewTab.html', 'filo://newtab/newtab.html?accoglienza=1']) {
+    const res = await filoHandler({ url });
+    assert.equal(res.status, 200, `${url} non si apre`);
+    assert.equal(await res.text(), home, `${url} non apre la home`);
+    assert.equal(res.headers.get('content-security-policy'), FILO_PAGE_CSP, `${url} senza CSP`);
+  }
 });
 
 test('NON aggiunge CSP a risorse non-HTML (es. CSS)', async () => {
@@ -72,6 +87,55 @@ test('una traversal verso un sorgente fuori cartella non serve il file', async (
   assert.notEqual(res.status, 200);
 });
 
+// #1378 — i giochi preinstallati stanno in giochi/<gioco>/, con la stessa CSP delle altre pagine, e non ne escono.
+test('un gioco si serve dalla sua cartella in giochi/, con la CSP, e non ne esce', async () => {
+  const pagina = await filoHandler({ url: 'filo://scacchissimi/' });
+  assert.equal(pagina.status, 200);
+  assert.equal(pagina.headers.get('content-security-policy'), FILO_PAGE_CSP);
+  assert.match(await pagina.text(), /<title>Scacchissimi<\/title>/);
+  assert.equal((await filoHandler({ url: 'filo://scacchissimi/js/filo.js' })).status, 200);
+  for (const url of ['filo://scacchissimi/%2e%2e/%2e%2e/package.json', 'filo://scacchissimi/..%2fscacchissimi.html']) {
+    assert.notEqual((await filoHandler({ url })).status, 200, url);
+  }
+  // Un host che non è un gioco resta una pagina di src/pages.
+  assert.notEqual((await filoHandler({ url: 'filo://giochi/scacchissimi/scacchissimi.html' })).status, 200);
+});
+
+// #1378.1 — un video servito da filo:// si sposta: il lettore chiede un pezzo e riceve quel pezzo (206), non il file intero.
+test('un video di filo:// risponde a pezzi: 206 col pezzo chiesto, 416 fuori dal file', async () => {
+  const url = 'filo://scacchissimi/tutorial/generale.mp4';
+  const file = join(__dirname, '..', '..', 'giochi', 'scacchissimi', 'tutorial', 'generale.mp4');
+  const intero = await readFile(file);
+  const chiedi = (range) => filoHandler({ url, headers: new Headers(range ? { Range: range } : {}) });
+
+  const tutto = await chiedi(null);
+  assert.equal(tutto.status, 200);
+  assert.equal(tutto.headers.get('accept-ranges'), 'bytes');
+  assert.equal(tutto.headers.get('content-type'), 'video/mp4');
+  assert.equal(Number(tutto.headers.get('content-length')), intero.length);
+  await tutto.body.cancel();
+
+  const meta = Math.floor(intero.length / 2);
+  const pezzo = await chiedi(`bytes=${meta}-${meta + 99}`);
+  assert.equal(pezzo.status, 206);
+  assert.equal(pezzo.headers.get('content-range'), `bytes ${meta}-${meta + 99}/${intero.length}`);
+  assert.deepEqual(Buffer.from(await pezzo.arrayBuffer()), intero.subarray(meta, meta + 100));
+
+  const finoAllaFine = await chiedi(`bytes=${intero.length - 10}-`);
+  assert.equal(finoAllaFine.status, 206);
+  assert.deepEqual(Buffer.from(await finoAllaFine.arrayBuffer()), intero.subarray(intero.length - 10));
+  const coda = await chiedi('bytes=-5');
+  assert.deepEqual(Buffer.from(await coda.arrayBuffer()), intero.subarray(intero.length - 5));
+
+  const fuori = await chiedi(`bytes=${intero.length + 10}-`);
+  assert.equal(fuori.status, 416);
+  assert.equal(fuori.headers.get('content-range'), `bytes */${intero.length}`);
+  // Una pagina resta intera e con la sua CSP anche se qualcuno la chiede a pezzi.
+  const pagina = await filoHandler({ url: 'filo://scacchissimi/', headers: new Headers({ Range: 'bytes=0-9' }) });
+  assert.equal(pagina.status, 200);
+  assert.equal(pagina.headers.get('content-security-policy'), FILO_PAGE_CSP);
+});
+
 // Verifica diretta del guard relIsUnsafe (è ciò che, sotto Electron, blocca il
 // `..` superstite del %2e%2e che il parser standard non normalizza).
 test('relIsUnsafe riconosce i segmenti .. e lascia passare i path leciti', () => {
@@ -86,4 +150,38 @@ test('relIsUnsafe riconosce i segmenti .. e lascia passare i path leciti', () =>
 test('una richiesta legittima a un asset esistente passa', async () => {
   const res = await filoHandler({ url: 'filo://shared/constants.js' });
   assert.equal(res.status, 200);
+});
+
+// Per Electron codeCache vale solo su uno schema standard (#1091): il perché del privilegio sta accanto alla sua dichiarazione.
+test('lo schema filo chiede la cache del codice V8, insieme a standard', () => {
+  schemiRegistrati.length = 0;
+  registerProtocolSchemes();
+  const filo = schemiRegistrati.find((s) => s.scheme === 'filo');
+  assert.ok(filo, 'lo schema filo non è registrato coi privilegi');
+  assert.equal(filo.privileges.codeCache, true);
+  assert.equal(filo.privileges.standard, true);
+});
+
+// #1414: le pagine dell'owner sono entrate in Gestione; il vecchio indirizzo, da qualunque strada arrivi, porta lì.
+test('i vecchi indirizzi delle pagine dell\'owner rimandano alla loro sezione di Gestione', async () => {
+  const casi = {
+    'filo://admin-defaults/admin-defaults.html': 'filo://manage/manage.html#predefiniti',
+    'filo://admin-defaults/': 'filo://manage/manage.html#predefiniti',
+    'filo://ADMIN-DEFAULTS/Admin-Defaults.html?x=1': 'filo://manage/manage.html#predefiniti',
+    'filo://credits/owner.html': 'filo://manage/manage.html#utenti',
+    'filo://credits/OWNER.html#qualcosa': 'filo://manage/manage.html#utenti',
+    // #1051: la vecchia posta dei feedback è tolta, e una scheda riaperta o un collegamento arrivano a Gestione.
+    'filo://feedback/feedback.html': 'filo://manage/manage.html',
+    'filo://feedback/': 'filo://manage/manage.html',
+    'filo://feedback': 'filo://manage/manage.html',
+  };
+  for (const [da, a] of Object.entries(casi)) {
+    const res = await filoHandler({ url: da });
+    assert.equal(res.status, 302, `${da} non rimanda`);
+    assert.equal(res.headers.get('location'), a, `${da} rimanda nel posto sbagliato`);
+  }
+  // La pagina Crediti dell'utente resta dov'è, e così Gestione.
+  for (const resta of ['filo://credits/credits.html', 'filo://manage/manage.html']) {
+    assert.equal((await filoHandler({ url: resta })).status, 200, `${resta} non si apre più`);
+  }
 });

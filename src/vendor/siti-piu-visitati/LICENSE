@@ -1,0 +1,5 @@
+Elenco dei siti più visitati: dati del Chrome UX Report (CrUX) di Google, mese 2026-10.
+Fonte: https://raw.githubusercontent.com/zakird/crux-top-lists/main/data/global/current.csv.gz (copia dei dati pubblici di CrUX su BigQuery).
+"CrUX datasets by Google are licensed under a Creative Commons Attribution 4.0 International License."
+Licenza: https://creativecommons.org/licenses/by/4.0/
+Modifiche: tenute le origini fino al rango 100000, ridotte al dominio registrabile, senza doppioni e in ordine.

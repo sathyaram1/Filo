@@ -1,11 +1,13 @@
 import { test, expect, argomentiScala } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONFIRM_HOST } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confermaSopraPagina, confirmText } from './helpers/confirm.mjs';
 import { apriCronologia, statoCronologia, testiCronologia } from './helpers/cronologiaAppunti.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 // Feedback #256: nella cronologia degli appunti (freccia accanto a "Incolla")
 // l'utente poteva solo incollare le voci, non rimuoverne una singola né svuotare
@@ -66,7 +68,7 @@ test('paste history: rimuovi una singola voce e svuota tutta la cronologia', asy
   });
 
   try {
-    const shell = await app.firstWindow();
+    const shell = await primaFinestra(app);
     await shell.waitForLoadState('domcontentloaded');
     await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
     const page = await findTabPage(app, host);
@@ -83,13 +85,16 @@ test('paste history: rimuovi una singola voce e svuota tutta la cronologia', asy
     expect(sensibile).toBeTruthy();
     await page.mouse.click(sensibile.rimuovi.x, sensibile.rimuovi.y);
 
-    // Sparisce subito dalla lista, le altre restano.
-    await expect.poll(() => testiCronologia(app, page)).toEqual(['secondo testo generico', 'terzo testo normale']);
+    // La riga resta al suo posto barrata (le righe sotto non devono salire di
+    // una posizione sotto la mano di chi clicca, #256 giro 4): le voci VIVE
+    // scendono a due.
+    await expect.poll(async () => (await statoCronologia(app, page)).voci.map((v) => [v.testo, v.tolta]))
+      .toEqual([[SENSITIVE, true], ['secondo testo generico', false], ['terzo testo normale', false]]);
 
     // (3) Persistenza: chiudi il menu e riaprilo — la cronologia riletta dallo
     // storage NON contiene più la voce sensibile (la rimozione è stata salvata).
     await page.keyboard.press('Escape');
-    await expect(page.locator('.sn-menu')).toHaveCount(0);
+    await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
     expect(await statoCronologia(app, page)).toBeNull();
     stato = await apriCronologia(app, page, '#ta');
     expect(stato.voci.map((v) => v.testo)).toEqual(['secondo testo generico', 'terzo testo normale']);
@@ -97,8 +102,11 @@ test('paste history: rimuovi una singola voce e svuota tutta la cronologia', asy
     // (4) "Svuota cronologia" è presente e, essendo distruttivo, chiede conferma.
     expect(stato.svuota).toBeTruthy();
     await page.mouse.click(stato.svuota.x, stato.svuota.y);
-    // Compare il dialogo di conferma di Filo (host visibile nel DOM del documento).
-    await expect(page.locator(CONFIRM_HOST)).toBeVisible();
+    // Compare il dialogo di conferma di Filo: sopra la scheda, fuori dal documento del sito (#592.6).
+    const sopra = await confermaSopraPagina(app);
+    await expect(sopra.locator(CONFIRM_HOST)).toBeVisible();
+    expect(await confirmText(sopra)).toContain('Svuota');
+    await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
 
     await page.screenshot({ path: 'tests/.shots/clipboard-history-remove.png' });
   } finally {
@@ -133,25 +141,24 @@ test('paste history: la voce rimossa non ricompare riaprendo la cronologia nello
   const app = await launchWithHistory(userData);
 
   try {
-    const shell = await app.firstWindow();
+    const shell = await primaFinestra(app);
     await shell.waitForLoadState('domcontentloaded');
     await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
     const page = await findTabPage(app, host);
     expect(page, 'la pagina di test deve aprirsi').toBeTruthy();
     await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
 
-    // Apri il menu e la cronologia passando col mouse sulla freccetta (senza
-    // click: è così che il sotto-menu resta libero di richiudersi da solo).
+    // Apri il menu e la cronologia: è il menu dell'icona Incolla, col tasto destro sull'icona (#2555).
     await page.locator('#ta').click({ button: 'right' });
-    await expect(page.locator('.sn-menu')).toBeVisible();
-    const arrow = page.locator('.sn-menu-paste-arrow');
-    await arrow.hover();
+    await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
+    const incolla = menuDi(page).incolla;
+    await incolla.click({ button: 'right' });
     await expect.poll(() => testiCronologia(app, page)).toHaveLength(3);
 
     // Rimuovi la voce sensibile.
     const sensibile = (await statoCronologia(app, page)).voci.find((v) => v.testo === SENSITIVE);
     await page.mouse.click(sensibile.rimuovi.x, sensibile.rimuovi.y);
-    await expect.poll(() => testiCronologia(app, page)).toHaveLength(2);
+    await expect.poll(async () => (await statoCronologia(app, page)).voci.filter((v) => !v.tolta).length).toBe(2);
 
     // Porta il mouse lontano: il sotto-menu si richiude da solo, il menu del
     // tasto destro resta aperto (si chiude solo con un click o Esc).
@@ -164,7 +171,7 @@ test('paste history: la voce rimossa non ricompare riaprendo la cronologia nello
     // "non si chiude" parlando del test, non di Filo. E ci si arriva muovendosi,
     // non teletrasportandosi: è quello che fa una mano.
     const pannello = (await statoCronologia(app, page)).riquadro;
-    const lontano = await page.evaluate((p) => {
+    const lontano = await menuDi(page).valuta((p) => {
       const rects = Array.from(document.querySelectorAll('.sn-menu'))
         .map((el) => el.getBoundingClientRect()).concat([p]);
       const dentro = (x, y) => rects.some((r) => x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4);
@@ -178,10 +185,10 @@ test('paste history: la voce rimossa non ricompare riaprendo la cronologia nello
     expect(lontano, 'nessun angolo della pagina è fuori dal menu').toBeTruthy();
     await page.mouse.move(lontano.x, lontano.y, { steps: 12 });
     await expect.poll(() => statoCronologia(app, page), { timeout: 5000 }).toBeNull();
-    await expect(page.locator('.sn-menu')).toBeVisible();
+    await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
 
-    // Riapri la cronologia dalla stessa freccetta: la voce rimossa NON torna.
-    await arrow.hover();
+    // Riapri la cronologia dalla stessa icona: la voce rimossa NON torna.
+    await incolla.click({ button: 'right' });
     await expect.poll(() => testiCronologia(app, page)).toEqual(['secondo testo generico', 'terzo testo normale']);
 
     await page.screenshot({ path: 'tests/.shots/clipboard-history-remove-reopen.png' });

@@ -4,12 +4,16 @@
 // L'incognito non scrive e non vede l'elenco. La sola cosa finta è la rete (la submit e le schede pubbliche).
 
 import { test, expect, chiudiApp, argomentiScala } from './fixtures/electron.mjs';
-import { _electron as electron, test as testSenzaFixture } from '@playwright/test';
+import { test as testSenzaFixture } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { readdirSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { CONFIRM_HOST, clickConfirm } from './helpers/confirm.mjs';
+import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { paginaDellaScheda } from './helpers/schede.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BACHECA = 'filo://board/board.html';
@@ -27,6 +31,9 @@ async function reteFinta(app, { seq = 986 } = {}) {
     globalThis.SN_FEEDBACK_OUTBOX._setAuto(false);
   }, seq);
 }
+
+// La coda si svuota a mano; la voce che la rilettura prima dell'invio (#1403) tiene ancora il flush la salta.
+const svuota = (app) => expect.poll(() => app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.flush()), { timeout: 15_000 }).toBe(true);
 
 async function paginaConContentScript(app, prefisso) {
   const scadenza = Date.now() + 10_000;
@@ -71,7 +78,7 @@ test('mandata dal riquadro compare in Bacheca, diventa «inviata» col numero e 
   await expect(bacheca.locator('#bdMieConto')).toHaveText('1');
 
   // La coda la consegna: la bacheca aperta se ne accorge da sola.
-  await app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.flush());
+  await svuota(app);
   await expect(riga.locator('.bd-mia-stato')).toHaveText('inviata');
   await expect(riga.locator('.bd-mia-titolo')).toHaveText(/^#986 /);
 
@@ -166,7 +173,7 @@ test('in incognito l\'elenco non si scrive e non si vede', async ({ app, shell }
 
   // Il riquadro di una finestra incognito manda la segnalazione, ma la copia non nasce.
   await mandaDalRiquadro(privata, 'TESTO-INCOGNITO-986');
-  await app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.flush());
+  await svuota(app);
   expect(await app.evaluate(() => globalThis.__invii.length)).toBe(1);
   expect(await app.evaluate(async () => (await globalThis.SN_SEGNALAZIONI_MIE.elenco()).length)).toBe(0);
   const dati = await app.evaluate(() => process.env.FILO_USER_DATA);
@@ -202,10 +209,15 @@ test('i siti non leggono e non toccano l\'elenco', async ({ app }) => {
   expect(daFilo.voci.map((v) => v.id)).toEqual(['mia']);
 });
 
-test('chi non gestisce i feedback, dalla loro pagina, arriva alle sue segnalazioni', async ({ openTab }) => {
-  const posta = await openTab('filo://feedback/feedback.html');
-  const link = posta.locator('#adminMie');
+// #1051: la vecchia posta è tolta e il suo indirizzo porta a Gestione; il collegamento alle proprie segnalazioni sta lì.
+test('chi non gestisce i feedback, dall\'indirizzo della vecchia posta, arriva alle sue segnalazioni', async ({ app, shell }) => {
+  const aperta = await shell.evaluate((u) => window.filoShell.tabs.open(u), 'filo://feedback/feedback.html');
+  let posta = null;
+  await expect.poll(async () => Boolean(posta = await paginaDellaScheda(app, aperta.id, (w) => w.url().startsWith('filo://manage/'))),
+    { message: 'l\'indirizzo vecchio non è arrivato in Gestione', timeout: 15_000 }).toBe(true);
+  const link = posta.locator('#mgMie');
   await expect(link).toBeVisible({ timeout: 15_000 });
+  await posta.screenshot({ path: 'tests/.shots/gestione-non-owner-segnalazioni.png' }).catch(() => {});
   await link.click();
   await expect.poll(() => posta.url()).toBe(`${BACHECA}#segnalazioni`);
   await expect(posta.locator('#bdMie')).toBeVisible();
@@ -307,30 +319,34 @@ test('tasto destro su una riga: copia il testo, rimanda quella non partita già 
   });
   const bacheca = await openTab(`${BACHECA}#segnalazioni`);
   await expect(righe(bacheca)).toHaveCount(2);
-  const menu = bacheca.locator('.bd-mia-menu');
+  // A icone (#2555): le azioni della riga, nel loro ordine, accanto a quelle di ogni menu.
+  const m = menuDi(bacheca);
+  const menu = m.principale;
+  const azioni = async () => (await m.nomi()).filter((n) => ['Copia il testo', 'Rimanda', 'Togli dall’elenco'].includes(n));
 
   await righe(bacheca).first().locator('.bd-mia-titolo').click({ button: 'right' });
   await expect(menu).toBeVisible();
-  await expect(menu.locator('.sn-select-option')).toHaveText(['Copia il testo', 'Togli dall’elenco']);
-  await menu.getByText('Copia il testo').click();
+  await expect.poll(azioni).toEqual(['Copia il testo', 'Togli dall’elenco']);
+  await m.scegli('Copia il testo');
   await expect(menu).toHaveCount(0);
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Il tasto Salva non salva');
 
   const ferma = righe(bacheca).filter({ hasText: 'Il video si blocca' });
   await ferma.locator('.bd-mia-titolo').click({ button: 'right' });
-  await expect(menu.locator('.sn-select-option')).toHaveText(['Copia il testo', 'Rimanda', 'Togli dall’elenco']);
+  await expect.poll(azioni).toEqual(['Copia il testo', 'Rimanda', 'Togli dall’elenco']);
   await bacheca.screenshot({ path: 'tests/.shots/segnalazioni-mie-tasto-destro.png' });
-  await menu.getByText('Rimanda').click();
+  await m.scegli('Rimanda');
   await expect(bacheca.locator('.sn-fb-modal')).toBeVisible();
   await expect(bacheca.locator('.sn-fb-text')).toHaveValue('Il video si blocca a metà');
   await bacheca.locator('.sn-fb-cancel').click();
   await expect(bacheca.locator('.sn-fb-modal')).toHaveCount(0);
 
   await ferma.locator('.bd-mia-titolo').click({ button: 'right' });
-  await bacheca.keyboard.press('Escape');
-  await expect(menu).toHaveCount(0);
+  await expect(menu).toBeVisible();
+  // Il menu ascolta i tasti dal giro dopo quello che l'ha aperto: un Esc partito nello stesso istante si ripete.
+  await expect.poll(async () => { await bacheca.keyboard.press('Escape'); return menu.count(); }).toBe(0);
   await ferma.locator('.bd-mia-titolo').click({ button: 'right' });
-  await menu.getByText('Togli dall’elenco').click();
+  await m.scegli('Togli dall’elenco');
   await expect(righe(bacheca)).toHaveCount(1);
   const ids = await app.evaluate(async () => (await globalThis.SN_SEGNALAZIONI_MIE.elenco()).map((v) => v.id));
   expect(ids).toEqual(['ok']);
@@ -346,11 +362,11 @@ test('rimandata dal tasto destro, la segnalazione «non partita» lascia il post
   const bacheca = await openTab(`${BACHECA}#segnalazioni`);
   await expect(righe(bacheca)).toHaveCount(1);
   await righe(bacheca).first().locator('.bd-mia-titolo').click({ button: 'right' });
-  await bacheca.locator('.bd-mia-menu').getByText('Rimanda').click();
+  await menuDi(bacheca).scegli('Rimanda');
   await expect(bacheca.locator('.sn-fb-modal')).toBeVisible();
   await bacheca.locator('.sn-fb-send').click();
   await expect(bacheca.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 6_000 });
-  await app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.flush());
+  await svuota(app);
   await expect(righe(bacheca).locator('.bd-mia-stato')).toHaveText(['inviata']);
   await expect(righe(bacheca).first().locator('.bd-mia-titolo')).toHaveText(/^#1000 /);
 });
@@ -362,7 +378,7 @@ async function avvia(userData) {
     cwd: APP_ROOT,
     env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test' },
   });
-  const shell = await app.firstWindow();
+  const shell = await primaFinestra(app);
   await shell.waitForLoadState('domcontentloaded');
   return { app, shell };
 }
@@ -387,7 +403,7 @@ testSenzaFixture('dopo un riavvio l\'elenco c\'è ancora, e una voce tolta non t
     const home = await paginaConContentScript(app, 'filo://newtab');
     await mandaDalRiquadro(home, 'Resta dopo il riavvio');
     await mandaDalRiquadro(home, 'Questa la tolgo');
-    await app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.flush());
+    await svuota(app);
     await chiudiApp(app);
 
     ({ app, shell } = await avvia(userData));

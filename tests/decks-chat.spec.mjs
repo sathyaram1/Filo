@@ -1,4 +1,4 @@
-// Chat unificata del Builder (task 5, DECK-BUILDER-SPEC.md §3-§4): la barra di
+// Chat unificata del Builder (task 5, docs/DECK-BUILDER-SPEC.md §3-§4): la barra di
 // ricerca È la chat. Il provider LLM è MOCKATO nel main (niente rete: traduce
 // "haste" in una query Scryfall) e Scryfall pure (SN_SCRYFALL._setFetch), ma i
 // messaggi viaggiano sul cammino IPC reale della pagina. Si asserisce il
@@ -8,6 +8,7 @@
 // riespandibile e i [[Nomi Carta]] in prosa diventano span.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti, giriMazzi, giriVisti } from './helpers/mazziFinti.mjs';
 
 // Mini-API Scryfall finta nel main + registro delle richieste (per asserire il
 // vincolo id<= automatico sulla ricerca della chat).
@@ -89,6 +90,8 @@ async function mockProvider(app) {
     });
     globalThis.__chatCalls = [];
     globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
+      // La home aperta scrive il suo saluto col modello: non è una chiamata della chat dei mazzi.
+      if (JSON.stringify(messages).includes('preparare la dashboard')) return { text: '{"message":"","suggestions":[]}', model: attempts[0].model, provider: attempts[0].provider, usage: {} };
       // Il giudice dei risultati (#382) le tiene tutte: qui si prova la chat, non il filtro.
       const prompt = String(messages[messages.length - 1].content || '');
       if (/CARTE CANDIDATE/.test(prompt)) {
@@ -114,6 +117,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 // Mazzo nuovo con commander Izzet (U/R) impostato via IPC, builder aperto.
@@ -208,8 +212,8 @@ test('le bolle precedenti collassano a riga di sintesi riespandibile', async ({ 
   expect(calls[1]).toBeGreaterThan(calls[0]);
 });
 
-// #331.1 — il ragionamento del modello (CoT) è visibile nella bolla come
-// blocco collassabile: un click lo apre (testo completo), un click lo chiude.
+// #331.1, #1372 — il ragionamento del modello si legge nel filo dell'attesa della home: a risposta arrivata è un
+// gomitolo chiuso, un click lo srotola (testo completo), un click lo riavvolge.
 test('il ragionamento del modello è visibile e collassabile al click', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await mockScryfall(app);
@@ -226,45 +230,40 @@ test('il ragionamento del modello è visibile e collassabile al click', async ({
   const bubble = page.locator('.dk-msg-bot').last();
   await expect(bubble).toContainText('a buon punto');
 
-  // A risposta arrivata il blocco c'è, collassato: il testo NON è visibile.
-  const cot = bubble.locator('.dk-cot');
-  await expect(cot).toBeVisible();
-  await expect(cot).toContainText('Ragionamento');
-  await expect(bubble.locator('.dk-cot-body')).toHaveCount(0);
+  // A risposta arrivata il filo è un gomitolo chiuso: il testo NON è visibile.
+  const filo = bubble.locator('.dash-activity');
+  await expect(filo).toHaveAttribute('data-filo', 'gomitolo');
+  await expect(bubble.locator('.dash-activity-label')).toContainText('Ragionamento');
+  const body = bubble.locator('.dash-activity-reasoning');
+  await expect(body).toBeHidden();
 
-  // Click → si apre col testo completo del ragionamento (chunk concatenati).
-  await cot.click();
-  const body = page.locator('.dk-msg-bot').last().locator('.dk-cot-body');
+  // Click → si srotola col testo completo del ragionamento (chunk concatenati).
+  await bubble.locator('.dash-activity-head').click();
   await expect(body).toBeVisible();
   await expect(body).toHaveText('Sto valutando le carte con haste nel formato Commander.');
   // Traccia visiva ispezionabile (gitignorata).
   await page.screenshot({ path: 'tests/.shots/decks-chat-cot-aperto.png' });
 
-  // Click di nuovo (sul blocco aperto) → si richiude.
-  await page.locator('.dk-msg-bot').last().locator('.dk-cot').click();
-  await expect(page.locator('.dk-msg-bot').last().locator('.dk-cot-body')).toHaveCount(0);
+  // Click di nuovo → si riavvolge.
+  await bubble.locator('.dash-activity-head').click();
+  await expect(filo).toHaveAttribute('data-filo', 'gomitolo');
+  await expect(body).toBeHidden();
 });
 
-// #331.3 — una query Scryfall invalida (400) NON butta il turno: il sistema fa
-// correggere la query al modello e riprova. SUCCESSO = la CardList arriva
-// comunque, senza bolla d'errore.
+// #331.3, #976 — una query Scryfall invalida (400) NON butta il turno: l'esito torna al modello col motivo del
+// servizio, e lui la corregge nel giro dopo. SUCCESSO = la CardList arriva comunque, senza bolla d'errore.
 test('query Scryfall rifiutata (400) → il modello la corregge e i risultati arrivano', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await mockScryfall(app);
   await mockProvider(app);
-  // Sovrascrive LLM e Scryfall: la query ROTTA (parentesi orfana) risponde
-  // 400 con details; quella corretta dal retry funziona.
+  // LLM: primo giro → query ROTTA; letto l'esito → query corretta; poi la risposta.
+  await giriMazzi(app, [
+    { text: 'Cerco carte con haste.', toolCalls: [{ name: 'cerca_carte', arguments: { query: 't:dinosaur (o:"deal' } }] },
+    { toolCalls: [{ name: 'cerca_carte', arguments: { query: 'o:haste' } }] },
+    { text: 'Query sistemata.' },
+  ]);
+  // Sovrascrive Scryfall: la query ROTTA (parentesi orfana) risponde 400 con details; quella corretta funziona.
   await app.evaluate(() => {
-    // LLM: primo turno → query ROTTA; il messaggio di sistema di correzione
-    // ("(Sistema) La ricerca Scryfall…") → query corretta.
-    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
-      globalThis.__chatCalls.push(messages);
-      const last = String(messages[messages.length - 1].content || '');
-      const text = /\(Sistema\) La ricerca Scryfall/.test(last)
-        ? JSON.stringify({ reply: 'Query sistemata.', query: 'o:haste' })
-        : JSON.stringify({ reply: 'Cerco carte con haste.', query: 't:dinosaur (o:"deal' });
-      return { text, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
-    };
     // Il fetch Scryfall: 400 con details sulla query rotta.
     globalThis.SN_SCRYFALL._setFetch(async (url) => {
       globalThis.__scryRequests.push(String(url));
@@ -313,12 +312,11 @@ test('query Scryfall rifiutata (400) → il modello la corregge e i risultati ar
   // Nessuna bolla d'errore e nessun codice tecnico in chat.
   await expect(page.locator('.dk-msg-error')).toHaveCount(0);
   await expect(page.locator('#chatLog')).not.toContainText('400');
-  // Il retry è partito con il dettaglio dell'errore Scryfall nel prompt.
-  const retryCall = await app.evaluate(() => globalThis.__chatCalls
-    .map((ms) => String(ms[ms.length - 1].content || ''))
-    .find((c) => c.includes('(Sistema) La ricerca Scryfall')));
-  expect(retryCall).toBeTruthy();
-  expect(retryCall).toContain('Unmatched parenthesis');
+  // Il giro della correzione ha letto l'esito col dettaglio dell'errore Scryfall.
+  const retryCall = (await giriVisti(app))[1].at(-1);
+  expect(retryCall.role).toBe('tool');
+  expect(retryCall.content).toContain('Scryfall ha rifiutato la query');
+  expect(retryCall.content).toContain('Unmatched parenthesis');
 });
 
 // #351 — l'agente NON deve MAI proporre carte fuori dai colori del commander,
@@ -334,6 +332,7 @@ test('carte fuori dai colori del commander vengono filtrate dai risultati dell\'
     // Il modello, "aiutando", aggiunge un vincolo id:B esplicito → Scryfall
     // restituisce anche una carta NERA, fuori dall'identità Izzet (U/R).
     globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
+      if (JSON.stringify(messages).includes('preparare la dashboard')) return { text: '{"message":"","suggestions":[]}', model: attempts[0].model, provider: attempts[0].provider, usage: {} };
       globalThis.__chatCalls.push(messages);
       return {
         text: JSON.stringify({ reply: 'Ecco qualche pescata.', query: 'o:draw id:B' }),
@@ -391,22 +390,19 @@ test('carte fuori dai colori del commander vengono filtrate dai risultati dell\'
   await page.screenshot({ path: 'tests/.shots/decks-chat-identity-filter.png' });
 });
 
-// #331.2 — se anche il retry fallisce, l'utente riceve una SPIEGAZIONE in
-// italiano nella bolla normale (con la reply originale preservata), non una
-// bolla d'errore con un codice HTTP.
+// #331.2 — se anche la correzione fallisce e il modello non spiega niente, l'utente riceve una SPIEGAZIONE in
+// italiano nella bolla normale, non una bolla d'errore con un codice HTTP.
 test('doppio fallimento Scryfall → spiegazione chiara, niente codice 400', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await mockScryfall(app);
   await mockProvider(app);
+  // LLM: la stessa query rotta due volte, poi nessuna parola.
+  await giriMazzi(app, [
+    { text: 'Provo a cercare i dinosauri.', toolCalls: [{ name: 'cerca_carte', arguments: { query: 't:dinosaur (o:"deal' } }] },
+    { toolCalls: [{ name: 'cerca_carte', arguments: { query: 't:dinosaur (o:"deal' } }] },
+    { text: '' },
+  ]);
   await app.evaluate(() => {
-    // LLM: risponde SEMPRE con la stessa query rotta (anche al retry).
-    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
-      globalThis.__chatCalls.push(messages);
-      return {
-        text: JSON.stringify({ reply: 'Provo a cercare i dinosauri.', query: 't:dinosaur (o:"deal' }),
-        model: attempts[0].model, provider: attempts[0].provider, usage: {},
-      };
-    };
     // Scryfall: /cards/search risponde SEMPRE 400.
     globalThis.SN_SCRYFALL._setFetch(async (url) => {
       const u = new URL(String(url));
@@ -435,14 +431,187 @@ test('doppio fallimento Scryfall → spiegazione chiara, niente codice 400', asy
   await page.fill('#chatInput', 'dinosauri che fanno danni');
   await page.press('#chatInput', 'Enter');
   const bubble = page.locator('.dk-msg-bot').last();
-  // La bolla è NORMALE (niente classe errore), la reply del modello resta
-  // visibile e la spiegazione invita a riformulare — mai "400" nudo.
-  await expect(bubble).toContainText('Provo a cercare i dinosauri.');
-  await expect(bubble).toContainText(/riformulare/i);
+  // La bolla è NORMALE (niente classe errore), la spiegazione invita a riformulare — mai "400" nudo; quello che il
+  // modello aveva scritto fra un giro e l'altro resta nel filo dell'attesa, come nota.
+  await expect(bubble.locator('.dk-msg-text')).toContainText(/riformulare/i);
+  await expect(bubble.locator('.dash-activity-note')).toHaveText('Provo a cercare i dinosauri.');
   await expect(page.locator('.dk-msg-error')).toHaveCount(0);
   await expect(page.locator('#chatLog')).not.toContainText('Scryfall 400');
   // Traccia visiva ispezionabile (gitignorata).
   await page.screenshot({ path: 'tests/.shots/decks-chat-scryfall-fallito.png' });
-  // Il retry è stato tentato (2 chiamate LLM), poi il sistema ha spiegato.
-  expect(await app.evaluate(() => globalThis.__chatCalls.length)).toBe(2);
+  // La correzione è stata tentata (due giri con la ricerca, e quello della risposta), poi il sistema ha spiegato.
+  expect(await giriVisti(app)).toHaveLength(3);
+});
+
+// #788 — la riga di sintesi di una lista. Il modello dà il titolo nella stessa risposta della query.
+async function modelloColTitolo(app, title) {
+  await app.evaluate((_e, title) => {
+    const prev = globalThis.SN_PROVIDERS.completeWithFallback;
+    globalThis.SN_PROVIDERS.completeWithFallback = async (args) => {
+      const last = String(args.messages[args.messages.length - 1].content || '');
+      if (!/haste/i.test(last) || /CARTE CANDIDATE/.test(last)) return prev(args);
+      globalThis.__chatCalls.push(args.messages);
+      const text = JSON.stringify({ reply: 'Eccole.', query: 'o:haste', filter: 'dà haste alle creature', title });
+      return { text, model: args.attempts[0].model, provider: args.attempts[0].provider, usage: {} };
+    };
+  }, title);
+}
+
+test('il triangolino apre e chiude anche l\'ultima lista, col titolo in italiano del modello', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await mockScryfall(app);
+  await mockProvider(app);
+  await modelloColTitolo(app, 'carte che danno rapidità');
+  const page = await openTab('filo://decks/decks.html');
+  await page.waitForLoadState('domcontentloaded');
+  await deckWithCommander(page);
+
+  await page.fill('#chatInput', 'carte che danno haste');
+  await page.press('#chatInput', 'Enter');
+  const bubble = page.locator('.dk-msg-bot').last();
+  await expect(bubble.locator('.dk-cardlist .dk-row')).toHaveCount(2);
+  const summary = bubble.locator('.dk-list-summary');
+  await expect(summary).toHaveText(/^\s*▾\s*2 carte che danno rapidità\s*$/);
+  await expect(summary).not.toContainText('o:haste');
+
+  await summary.click();
+  await expect(summary).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.dk-msg-bot').last().locator('.dk-cardlist')).toBeHidden();
+  await page.locator('.dk-msg-bot').last().locator('.dk-list-summary').click();
+  await expect(page.locator('.dk-msg-bot').last().locator('.dk-cardlist .dk-row')).toHaveCount(2);
+
+  // Un titolo lunghissimo resta su una riga, con l'ellissi.
+  await modelloColTitolo(app, 'carte che danno rapidità alle creature appena entrate e che costano poco mana in un mazzo izzet di draghi e magie');
+  await page.fill('#chatInput', 'altre carte con haste');
+  await page.press('#chatInput', 'Enter');
+  await expect(page.locator('.dk-msg-bot')).toHaveCount(2);
+  const lungo = page.locator('.dk-msg-bot').last().locator('.dk-list-title');
+  await expect(lungo).toContainText('2 carte che danno rapidità alle creature');
+  const misure = await lungo.evaluate((el) => ({ h: el.getBoundingClientRect().height, sw: el.scrollWidth, cw: el.clientWidth, lh: parseFloat(getComputedStyle(el).lineHeight) || 20 }));
+  expect(misure.sw).toBeGreaterThan(misure.cw);
+  expect(misure.h).toBeLessThan(misure.lh * 1.5);
+  // La lista di prima si è chiusa all'arrivo della nuova (§3.3).
+  await expect(page.locator('.dk-msg-bot').first().locator('.dk-cardlist')).toBeHidden();
+});
+
+test('tasto destro sulla riga di sintesi: ricerca esatta copiabile, ordine per prezzo che resta, Scryfall', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await mockScryfall(app);
+  await mockProvider(app);
+  await modelloColTitolo(app, 'carte che danno rapidità');
+  const page = await openTab('filo://decks/decks.html');
+  await page.waitForLoadState('domcontentloaded');
+  await deckWithCommander(page);
+  await page.fill('#chatInput', 'carte che danno haste');
+  await page.press('#chatInput', 'Enter');
+  const names = () => page.locator('.dk-msg-bot').first().locator('.dk-row-name');
+  await expect(names()).toHaveText(['Lightning Bolt', 'Embercleave Crasher']);
+
+  const menu = page.locator('.dk-ctxmenu .sn-select-option');
+  await page.locator('.dk-list-summary').first().click({ button: 'right' });
+  await expect(menu).toHaveText([
+    /^Copia la ricerca\s*o:haste id<=UR$/, 'Ordina per costo di mana ✓', 'Ordina per nome', 'Ordina per prezzo',
+    'Apri la ricerca su Scryfall',
+  ]);
+  await expect(page.locator('.dk-ctx-detail')).toHaveText('o:haste id<=UR');
+
+  // Le voci rispondono al passaggio del mouse come gli altri menu.
+  const prezzo = menu.filter({ hasText: 'Ordina per prezzo' });
+  const fondo = () => prezzo.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const prima = await fondo();
+  await prezzo.hover();
+  await expect.poll(fondo).not.toBe(prima);
+  await page.screenshot({ path: 'tests/.shots/decks-chat-lista-menu.png' });
+
+  await menu.filter({ hasText: 'Copia la ricerca' }).click();
+  await expect(page.locator('#dkToast')).toContainText('Ricerca copiata');
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('o:haste id<=UR');
+
+  await page.locator('.dk-list-summary').first().click({ button: 'right' });
+  await menu.filter({ hasText: 'Ordina per prezzo' }).click();
+  await expect(names()).toHaveText(['Embercleave Crasher', 'Lightning Bolt']);
+  await page.locator('.dk-list-summary').first().click({ button: 'right' });
+  await expect(menu.filter({ hasText: 'Ordina per prezzo' })).toHaveText('Ordina per prezzo ✓');
+  await page.keyboard.press('Escape');
+
+  // Al ridisegno della chat (nuovo scambio, lista riaperta) e alla ricarica l'ordine resta.
+  await page.fill('#chatInput', 'che ne pensi del mazzo?');
+  await page.press('#chatInput', 'Enter');
+  await expect(page.locator('.dk-msg-bot')).toHaveCount(2);
+  await expect(page.locator('.dk-msg-bot').first().locator('.dk-cardlist')).toBeHidden();
+  await page.locator('.dk-list-summary').first().click();
+  await expect(names()).toHaveText(['Embercleave Crasher', 'Lightning Bolt']);
+  await page.reload();
+  await page.waitForLoadState('domcontentloaded');
+  await expect(page.locator('#screenBuilder')).toBeVisible();
+  await expect(page.locator('.dk-msg-bot')).toHaveCount(2);
+  await expect(page.locator('.dk-list-summary').first()).toContainText('2 carte che danno rapidità');
+  await page.locator('.dk-list-summary').first().click();
+  await expect(names()).toHaveText(['Embercleave Crasher', 'Lightning Bolt']);
+
+  // «Apri su Scryfall» apre la stessa ricerca, nello stesso ordine, passando dalla porta delle uscite.
+  await app.evaluate(({ BrowserWindow }) => {
+    globalThis.__aperti = [];
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (!w._filoTabs || w._filoTabs.__spiato) continue;
+      const orig = w._filoTabs.openTab.bind(w._filoTabs);
+      w._filoTabs.openTab = (url, ...rest) => {
+        if (/scryfall\.com\/search/.test(String(url))) { globalThis.__aperti.push(String(url)); return null; }
+        return orig(url, ...rest);
+      };
+      w._filoTabs.__spiato = true;
+    }
+  });
+  await page.locator('.dk-list-summary').first().click({ button: 'right' });
+  await menu.filter({ hasText: 'Apri la ricerca su Scryfall' }).click();
+  await expect.poll(() => app.evaluate(() => globalThis.__aperti)).toEqual([
+    `https://scryfall.com/search?q=${encodeURIComponent('o:haste id<=UR')}&order=eur&dir=asc`,
+  ]);
+});
+
+// #788 — l'ordine di una lista si chiede anche a parole: per la lista di prima, o insieme a una ricerca nuova.
+test('l\'ordine chiesto in chat riordina la lista di prima, e resta; con una ricerca vale per la lista nuova', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await mockScryfall(app);
+  await mockProvider(app);
+  await modelloColTitolo(app, 'carte che danno rapidità');
+  await app.evaluate(() => {
+    const prev = globalThis.SN_PROVIDERS.completeWithFallback;
+    globalThis.SN_PROVIDERS.completeWithFallback = async (args) => {
+      const last = String(args.messages[args.messages.length - 1].content || '');
+      if (/CARTE CANDIDATE/.test(last)) return prev(args);
+      let o = null;
+      if (/ordinale per prezzo/i.test(last)) o = { reply: '', sort: 'price' };
+      else if (/economiche/i.test(last)) o = { reply: 'Eccole.', query: 'o:haste', title: 'carte economiche con rapidità', sort: 'price' };
+      if (!o) return prev(args);
+      return { text: JSON.stringify(o), model: args.attempts[0].model, provider: args.attempts[0].provider, usage: {} };
+    };
+  });
+  const page = await openTab('filo://decks/decks.html');
+  await page.waitForLoadState('domcontentloaded');
+  await deckWithCommander(page);
+  const names = (i) => page.locator('.dk-msg-bot').nth(i).locator('.dk-row-name');
+
+  await page.fill('#chatInput', 'carte che danno haste');
+  await page.press('#chatInput', 'Enter');
+  await expect(names(0)).toHaveText(['Lightning Bolt', 'Embercleave Crasher']);
+
+  await page.fill('#chatInput', 'ordinale per prezzo');
+  await page.press('#chatInput', 'Enter');
+  await expect(page.locator('.dk-msg-bot').nth(1)).toContainText('Ho riordinato la lista per prezzo.');
+  await expect(names(0)).toHaveText(['Embercleave Crasher', 'Lightning Bolt']);
+  await page.locator('.dk-list-summary').first().click({ button: 'right' });
+  await expect(page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Ordina per prezzo' })).toHaveText('Ordina per prezzo ✓');
+  await page.keyboard.press('Escape');
+
+  await page.fill('#chatInput', 'le più economiche con haste');
+  await page.press('#chatInput', 'Enter');
+  await expect(names(2)).toHaveText(['Embercleave Crasher', 'Lightning Bolt']);
+
+  await page.reload();
+  await page.waitForLoadState('domcontentloaded');
+  await expect(page.locator('.dk-msg-bot')).toHaveCount(3);
+  await expect(names(2)).toHaveText(['Embercleave Crasher', 'Lightning Bolt']);
+  await page.locator('.dk-list-summary').first().click();
+  await expect(names(0)).toHaveText(['Embercleave Crasher', 'Lightning Bolt']);
 });

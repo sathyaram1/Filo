@@ -2,13 +2,15 @@
 // chiedendolo a Filo: «quali siti possono usare il microfono?» risponde il vero, «togli il microfono a meet.google.com»
 // lo toglie davvero e la pagina Sicurezza aperta lo mostra. Le risposte si mettono nel file prima dell'avvio.
 
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chiudiApp } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { argomentiScala } from './helpers/scala.mjs';
+import { primaFinestra } from './helpers/primaFinestra.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 let app;
@@ -30,7 +32,7 @@ test.beforeEach(async () => {
     cwd: APP_ROOT,
     env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test' },
   });
-  shell = await app.firstWindow();
+  shell = await primaFinestra(app);
   await shell.waitForLoadState('domcontentloaded');
 });
 test.afterEach(async () => {
@@ -105,8 +107,8 @@ test('«quali siti possono usare il microfono?» risponde il vero, «togli il mi
   await scrivi(chat, 'quali siti possono usare il microfono?');
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Ecco i permessi.' })).toBeVisible({ timeout: 10_000 });
   const letto = (await app.evaluate(() => globalThis.__perm_tool)).pop() || '';
-  expect(letto).toMatch(/^- permessi dei siti \(risposte ricordate\): 3 voci.*meet\.google\.com · microfono: consentito/m);
-  expect(letto).toContain('example.com · posizione: negato');
+  expect(letto).toMatch(/^- permessi dei siti \(risposte ricordate\): 3 voci.*meet\.google\.com · Microfono: consentito/m);
+  expect(letto).toContain('example.com · Posizione: negata');
 
   await modelloFinto([
     { toolCalls: [{ id: 't1', name: 'TOGLI_PERMESSO_SITO', arguments: JSON.stringify({ sito: 'meet.google.com', permesso: 'microfono' }) }] },
@@ -115,7 +117,7 @@ test('«quali siti possono usare il microfono?» risponde il vero, «togli il mi
   await scrivi(chat, 'togli il microfono a meet.google.com');
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Tolto.' })).toBeVisible({ timeout: 10_000 });
   // La riga del diario («Come ha lavorato») dice cosa è stato tolto.
-  await expect(chat.getByText('Permesso tolto · meet.google.com · microfono: consentito')).toBeAttached({ timeout: 5_000 });
+  await expect(chat.getByText('Permesso tolto · meet.google.com · Microfono: consentito')).toBeAttached({ timeout: 5_000 });
   const esito = (await app.evaluate(() => globalThis.__perm_tool)).pop() || '';
   expect(esito).toContain('il sito tornerà a chiedere');
   const salvate = await app.evaluate(async () => globalThis.SN_STORAGE.getRaw('sitePermissions'));

@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
+require('../../src/shared/limiteSettimanale.js');
 require('../../src/shared/wallet.js');
 require('../../src/shared/chatErrors.js');
 require('../../src/main/services/providers/openrouter.js');
@@ -30,7 +31,8 @@ test('ripiegano solo i rifiuti della CHIAVE: 401, 402, 403; non rete, 429, 5xx, 
 });
 
 test('i testi del ripiego: riga in chat, nota in Crediti, coda della chiave, spesa e residuo', () => {
-  assert.match(W.ownKeyFallbackLine(401), /OpenRouter ha rifiutato la tua chiave.*crediti di Filo/i);
+  assert.match(W.ownKeyFallbackLine(401), /OpenRouter ha rifiutato la tua chiave.*chiave di Filo/i);
+  assert.doesNotMatch(W.ownKeyFallbackLine(402), /crediti/i);
   assert.match(W.ownKeyFallbackLine(402), /credito è finito/i);
   const note = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 401 });
   assert.match(note, /ha rifiutato/i);
@@ -53,40 +55,39 @@ test('chiave senza tetto: resta il credito dell’account; senza risposta, la so
   assert.equal(W.ownKeyBalanceLine({ limit: 10, usage: 1.5, limit_remaining: 8.5, account: { credits: 25, usage: 5.5 } }), 'Spesi 1,50 $ · restano 8,50 $ su 10,00 $', 'col tetto conta il tetto');
 });
 
-test('crediti finiti: la frase dice quale chiave e cosa resta da fare, in chat e nel toast', () => {
-  // Propria rifiutata E personale a secco: tutte e due, e domani ne arrivano.
-  const both = W.outOfCreditsMessage({ usingOwnKey: true, fallbackFailed: true, hasWallet: true, dailyCredits: 100 });
+test('402: la frase dice quale chiave e cosa resta da fare, in chat e nel toast (#3148: limite della settimana)', () => {
+  // Propria rifiutata E personale al limite: tutte e due, e quando si riparte.
+  const both = W.outOfCreditsMessage({ usingOwnKey: true, fallbackFailed: true, hasWallet: true });
   assert.match(both, /rifiutato la tua chiave/);
-  assert.match(both, /anche i crediti di Filo sono finiti/);
-  assert.match(both, /domani ne arrivano 100/);
-  assert.ok(!/mettere una tua chiave/.test(both), both);
-  // Propria rifiutata senza portafoglio: niente crediti di domani, la strada è un invito.
+  assert.match(both, /anche il limite di questa settimana: si riparte/);
+  assert.ok(!/mettere una tua chiave|crediti/.test(both), both);
+  // Propria senza credito e senza chiave personale: è il suo conto, niente inviti né crediti di Filo.
   const noWallet = W.outOfCreditsMessage({ usingOwnKey: true, hasWallet: false });
   assert.match(noWallet, /tua chiave OpenRouter non ha più credito/);
-  assert.match(noWallet, /riscatta un invito/);
-  assert.ok(!/domani/.test(noWallet), noWallet);
-  assert.ok(!/togli la chiave/.test(noWallet), noWallet);
-  // Personale a secco (nessuna chiave propria): i crediti di Filo.
-  assert.match(W.outOfCreditsMessage({ usingOwnKey: false, hasWallet: true, dailyCredits: 100 }), /crediti di Filo sono finiti \(domani ne arrivano 100\)/);
+  assert.ok(!/invito|crediti|domani|toglila/.test(noWallet), noWallet);
+  // Personale al limite (nessuna chiave propria): il limite della settimana, e la strada della chiave propria.
+  assert.match(W.outOfCreditsMessage({ usingOwnKey: false, hasWallet: true }), /^hai raggiunto il limite di questa settimana\. Si riparte .+ Intanto puoi usare una tua chiave OpenRouter\.$/);
 
   // In chat: la frase scritta da chi tiene le chiavi vince; senza, si legge dall'errore.
   const e402 = (extra) => Object.assign(new Error('OpenRouter 402: Key limit exceeded'), { status: 402, provider: 'openrouter', ...extra });
   assert.equal(CE.friendly(e402({ userMessage: 'frase del main' })), 'frase del main');
-  assert.match(CE.friendly(e402({ keySource: 'own', keyFallback: { status: 402, from: 'own', to: 'personal', failed: 402 } })), /anche i crediti di Filo sono finiti/);
-  assert.match(CE.friendly(e402({ keySource: 'own' })), /riscatta un invito/);
-  assert.match(CE.friendly(e402({ keySource: 'personal' })), /crediti di Filo sono finiti/);
-  assert.match(CE.friendly(e402({})), /Se usi già una chiave tua/, 'senza informazioni resta la frase prudente');
+  assert.match(CE.friendly(e402({ keySource: 'own', keyFallback: { status: 402, from: 'own', to: 'personal', failed: 402 } })), /anche il limite di questa settimana/);
+  assert.match(CE.friendly(e402({ keySource: 'own' })), /tua chiave OpenRouter non ha più credito/);
+  assert.match(CE.friendly(e402({ keySource: 'personal' })), /limite di questa settimana/);
+  assert.match(CE.friendly(e402({})), /limite di questa settimana/);
 });
 
-test('chiave rifiutata in chat: la frase rimanda alla pagina Crediti, non alle Impostazioni', () => {
-  for (const st of [401, 403, 402]) {
+test('chiave rifiutata in chat: la frase rimanda alla pagina Uso di Filo, non alle Impostazioni', () => {
+  for (const st of [401, 403]) {
     const e = Object.assign(new Error(`OpenRouter ${st}: no`), { status: st, provider: 'openrouter' });
     const out = CE.friendly(e);
-    assert.match(out, /Crediti/, `status ${st}: ${out}`);
+    assert.match(out, /pagina Uso di Filo/, `status ${st}: ${out}`);
     assert.ok(!/Impostazioni/.test(out), `status ${st} rimanda ancora alle Impostazioni: ${out}`);
   }
-  assert.match(W.outOfCreditsMessage({ usingOwnKey: true }), /pagina Crediti/);
-  assert.match(W.outOfCreditsMessage({ usingOwnKey: false, dailyCredits: 100 }), /pagina Crediti/);
+  // Il 402 non nomina la pagina: la strada è la chiave propria, e il tasto per arrivarci lo porta chi mostra l'errore.
+  const e402 = Object.assign(new Error('OpenRouter 402: no'), { status: 402, provider: 'openrouter' });
+  assert.ok(!/Impostazioni/.test(CE.friendly(e402)));
+  assert.equal(CE.rimedio({ keyRefused: true }), 'crediti');
 });
 
 // ── Il punto unico nel provider ──────────────────────────────────────────────
@@ -212,6 +213,42 @@ test('vale anche per lo streaming, la voce, la dettatura e i vettori: stesso pun
   assert.deepEqual(calls.map((c) => c.key), [OWN, PERSONAL, OWN, PERSONAL, OWN, PERSONAL, OWN, PERSONAL]);
 });
 
+// #1302.2 — la chiave propria quasi a zero paga ancora una risposta normale: il 402 «can only afford N» si rifà con la
+// stessa chiave a N, senza passare ai crediti di Filo né far dire a Crediti che la chiave è stata rifiutata.
+test('chiave propria che paga 20.000 token di risposta: risponde lei, col tetto che regge', async () => {
+  const corpi = [];
+  globalThis.fetch = async (url, init) => {
+    const key = String(init.headers.Authorization || '').replace('Bearer ', '');
+    const b = JSON.parse(init.body);
+    calls.push({ url, key });
+    corpi.push(b.max_tokens);
+    if (key === OWN && (!b.max_tokens || b.max_tokens > 20000)) {
+      return new Response(JSON.stringify({ error: { code: 402, message: `This request requires more credits, or fewer max_tokens. You requested up to ${b.max_tokens} tokens, but can only afford 20000.` } }), { status: 402 });
+    }
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1 } }), { status: 200 });
+  };
+  const r = await P.complete({ apiKey: OWN, model: 'm', messages: [], maxTokens: 65536 });
+  assert.equal(r.text, 'ok');
+  assert.deepEqual(calls.map((c) => c.key), [OWN, OWN]);
+  assert.deepEqual(corpi, [65536, 20000]);
+  assert.equal(r.keyUsed, OWN);
+  assert.equal(r.keyFallback, null);
+  assert.equal(refusals.length, 0, 'Crediti non segna un rifiuto della chiave');
+  // Sotto il minimo utile il credito è finito davvero: ripiego sui crediti di Filo, col tetto chiesto.
+  calls = []; corpi.length = 0;
+  globalThis.fetch = async (url, init) => {
+    const key = String(init.headers.Authorization || '').replace('Bearer ', '');
+    corpi.push(JSON.parse(init.body).max_tokens);
+    calls.push({ url, key });
+    if (key === OWN) return new Response(JSON.stringify({ error: { message: 'You requested up to 65536 tokens, but can only afford 200.' } }), { status: 402 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }], usage: {} }), { status: 200 });
+  };
+  const f = await P.complete({ apiKey: OWN, model: 'm', messages: [], maxTokens: 65536 });
+  assert.deepEqual(calls.map((c) => c.key), [OWN, PERSONAL]);
+  assert.deepEqual(corpi, [65536, 65536]);
+  assert.equal(f.keyFallback.status, 402);
+});
+
 // ── Secondo giro di verifica del ramo ────────────────────────────────────────
 // OpenRouter documenta il 403 anche come moderazione del testo: non è la
 // chiave, non si ripiega, Crediti non segna un rifiuto, e la chat parla del
@@ -297,11 +334,56 @@ test('il rifiuto si annota col suo esito: la personale ha risposto, oppure il ri
   assert.equal(refusals[0].served, false);
 });
 
-test('la nota di Crediti dice che Filo ha usato i crediti solo se è successo', () => {
+// #1071.4: chi ha chiesto la risposta la ferma (il riquadro chiuso) mentre il ripiego è in volo. Con la risposta
+// già aperta da OpenRouter la richiesta coi crediti di Filo è partita e si può pagare: conta come servita, e
+// l'avviso parte. Ferma prima che OpenRouter risponda non ha prodotto niente: come un ripiego caduto.
+test('ripiego fermato da chi l’ha chiesto: a risposta aperta conta come servito, prima come caduto', async () => {
+  const finche = async (cond) => { for (let i = 0; i < 400 && !cond(); i++) await new Promise((r) => setTimeout(r, 5)); };
+  const fermato = () => new DOMException('This operation was aborted', 'AbortError');
+  statusFor = { [OWN]: 402 };
+
+  globalThis.fetch = async (url, init) => {
+    const key = String(init.headers.Authorization || '').replace('Bearer ', '');
+    calls.push({ url, key });
+    if (key === OWN) return new Response('{"error":{}}', { status: 402 });
+    const corpo = new ReadableStream({
+      start(c) {
+        c.enqueue(new TextEncoder().encode(': OPENROUTER PROCESSING\n\n'));
+        init.signal.addEventListener('abort', () => c.error(fermato()));
+      },
+    });
+    return new Response(corpo, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  };
+  const ac = new AbortController();
+  const aperta = P.streamComplete({ apiKey: OWN, model: 'm', messages: [], onDelta: () => {}, signal: ac.signal });
+  await finche(() => refusals.length > 0);
+  ac.abort();
+  await assert.rejects(aperta, (e) => e.name === 'AbortError');
+  assert.deepEqual(calls.map((c) => c.key), [OWN, PERSONAL]);
+  assert.equal(refusals.length, 1);
+  assert.equal(refusals[0].served, true, 'la risposta coi crediti di Filo era già aperta');
+
+  refusals = []; calls = [];
+  globalThis.fetch = async (url, init) => {
+    const key = String(init.headers.Authorization || '').replace('Bearer ', '');
+    calls.push({ url, key });
+    if (key === OWN) return new Response('{"error":{}}', { status: 402 });
+    return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(fermato())));
+  };
+  const ac2 = new AbortController();
+  const chiusa = P.streamComplete({ apiKey: OWN, model: 'm', messages: [], onDelta: () => {}, signal: ac2.signal });
+  await finche(() => calls.length === 2);
+  ac2.abort();
+  await assert.rejects(chiusa, (e) => e.name === 'AbortError');
+  assert.equal(refusals.length, 1, 'il rifiuto della chiave resta un fatto');
+  assert.equal(refusals[0].served, false, 'OpenRouter non aveva ancora risposto: niente speso');
+});
+
+test('la nota della pagina dice che Filo ha usato la settimana solo se è successo', () => {
   const usati = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402, usedCredits: true });
-  assert.match(usati, /ha usato i tuoi crediti/);
+  assert.match(usati, /ha usato la tua settimana/);
   const vecchia = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402 });
-  assert.match(vecchia, /ha usato i tuoi crediti/, 'i rifiuti annotati prima di #662 restano com’erano');
+  assert.match(vecchia, /ha usato la tua settimana/, 'i rifiuti annotati prima di #662 restano com’erano');
   const caduto = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402, usedCredits: false });
   assert.doesNotMatch(caduto, /ha usato/);
   assert.match(caduto, /rifiutato la tua chiave/);

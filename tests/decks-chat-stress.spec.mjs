@@ -4,6 +4,7 @@
 // decks-chat.spec.mjs; il cammino IPC della pagina è reale.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 async function mockScryfall(app, { emptySearch = false } = {}) {
   // NB: in ElectronApplication.evaluate il PRIMO parametro è il modulo
@@ -72,6 +73,8 @@ async function mockProvider(app) {
     globalThis.__failNext = false;
     globalThis.__trattieni = null;   // se armata, il provider resta "a pensare"
     globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
+      // La home aperta scrive il suo saluto col modello: non è una chiamata della chat dei mazzi.
+      if (JSON.stringify(messages).includes('preparare la dashboard')) return { text: '{"message":"","suggestions":[]}', model: attempts[0].model, provider: attempts[0].provider, usage: {} };
       globalThis.__chatCalls.push(messages);
       if (globalThis.__failNext) { globalThis.__failNext = false; throw new Error('provider giù'); }
       // "Mentre il provider pensa" dev'essere un FATTO, non una speranza: con
@@ -91,6 +94,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 async function setReply(app, value) {
@@ -214,7 +218,7 @@ test('provider giù → bolla d\'errore e la chat resta usabile; JSON malformato
   await page.fill('#chatInput', 'ciao');
   await page.press('#chatInput', 'Enter');
   await expect(page.locator('.dk-msg-error')).toHaveCount(1);
-  await expect(page.locator('.dk-msg-pending')).toHaveCount(0);
+  await expect(page.locator('.dk-msg-bot[aria-busy]')).toHaveCount(0);
 
   // La chat NON è bloccata: il turno dopo funziona.
   await setReply(app, 'testo libero senza JSON, cita [[Lightning Bolt]]');

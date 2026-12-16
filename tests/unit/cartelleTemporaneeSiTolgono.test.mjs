@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SPAZIO, ORFANA_DOPO_MS, PREFISSO_CORSA, cartellaTemporanea, togliCartelleOrfane } from '../helpers/percorsi.mjs';
+import { aspettaChe } from '../helpers/attese.mjs';
 
 const RADICE = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PERCORSI = pathToFileURL(join(RADICE, 'tests', 'helpers', 'percorsi.mjs')).href;
@@ -77,11 +78,13 @@ test('le cartelle di un processo ucciso restano finché sono giovani, e la corsa
   const b = banco();
   const figlio = spawn(process.execPath, ['--input-type=module', '-e', `${crea(b.rapporto)}setInterval(() => {}, 1000);`],
     { env: b.env, stdio: 'ignore' });
-  const fine = Date.now() + 20_000;
-  while (!existsSync(b.rapporto) && Date.now() < fine) await new Promise((ok) => setTimeout(ok, 50));
-  assert.ok(existsSync(b.rapporto), 'il figlio non ha creato le sue cartelle in 20 secondi');
-  figlio.kill('SIGKILL');
-  await once(figlio, 'exit');
+  const uscito = once(figlio, 'exit');
+  try {
+    await aspettaChe(() => existsSync(b.rapporto), { cosa: 'il figlio non ha creato le sue cartelle' });
+  } finally {
+    figlio.kill('SIGKILL');
+    await uscito;
+  }
   const dirs = fatte(b.rapporto);
   for (const d of dirs) assert.ok(existsSync(d), `un processo ucciso non vede la sua uscita: ${d}`);
 
@@ -184,7 +187,8 @@ test('un file di prova lanciato da solo non lascia nella temporanea quello che i
   const b = banco();
   const file = join(b.base, 'scrive.test.mjs');
   writeFileSync(file, `import ${JSON.stringify(PERCORSI)};\n${scriveDaSolo(true)}`);
-  const r = spawnSync(process.execPath, ['--test', file], { env: b.env, encoding: 'utf8' });
+  // Il TAP si chiede per nome: da Node 23 il reporter di serie è spec anche fuori dal terminale (#2207).
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', file], { env: b.env, encoding: 'utf8' });
   assert.equal(r.status, 1, `${r.stdout}\n${r.stderr}`);
   assert.match(r.stdout, /# fail 1/, 'la prova è girata davvero');
   assert.deepEqual(readdirSync(b.tmp), [], 'rimasto nella temporanea dopo la prova');
@@ -193,19 +197,28 @@ test('un file di prova lanciato da solo non lascia nella temporanea quello che i
 test('npm run test:unit interrotto lascia solo quello che la pulizia del giorno dopo riconosce', async () => {
   const b = banco();
   const unit = join(b.base, 'unit');
+  const partita = join(b.base, 'partita');
   mkdirSync(unit);
-  writeFileSync(join(unit, 'appesa.test.mjs'), "import { test } from 'node:test';\ntest('appesa', () => new Promise(() => setInterval(() => {}, 1000)));\n");
+  writeFileSync(join(unit, 'appesa.test.mjs'), "import { test } from 'node:test';\nimport { writeFileSync } from 'node:fs';\n"
+    + `test('appesa', () => { writeFileSync(${JSON.stringify(partita)}, String(process.pid)); return new Promise(() => setInterval(() => {}, 1000)); });\n`);
   const figlio = spawn(process.execPath, [join(RADICE, 'scripts', 'run-unit-tests.mjs')],
-    { env: { ...b.env, FILO_UNIT_DIR: unit }, cwd: RADICE, stdio: ['ignore', 'pipe', 'ignore'], detached: process.platform !== 'win32' });
-  let uscita = '';
-  figlio.stdout.on('data', (d) => { uscita += d; });
-  const fine = Date.now() + 30_000;
-  while (!/appesa|Subtest|gruppo/.test(uscita) && Date.now() < fine) await new Promise((ok) => setTimeout(ok, 50));
-  await new Promise((ok) => setTimeout(ok, 500));
-  // Come un Ctrl+C: arriva a tutto il gruppo, lanciatore e prove.
-  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(figlio.pid), '/T', '/F']);
-  else process.kill(-figlio.pid, 'SIGINT');
-  await once(figlio, 'exit');
+    { env: { ...b.env, FILO_UNIT_DIR: unit }, cwd: RADICE, stdio: 'ignore', detached: process.platform !== 'win32' });
+  const uscito = once(figlio, 'exit');
+  try {
+    // Si interrompe quando la corsa c'è davvero: la prova appesa è partita, quindi la temporanea della corsa esiste (#1063).
+    await aspettaChe(() => existsSync(partita), { cosa: 'la prova appesa non è partita' });
+    await new Promise((ok) => setTimeout(ok, 500));
+  } finally {
+    // Come un Ctrl+C: arriva a tutto il gruppo, lanciatore e prove. Anche se l'attesa è fallita, o il file resta appeso.
+    // taskkill /T parte dalle foglie: sotto carico il lanciatore sopravviveva secondi alle sue prove, finiva la corsa da
+    // vivo e toglieva la sua cartella. Lui per primo, poi la prova appesa: il Ctrl+C vero non gli lascia finire niente.
+    if (process.platform === 'win32') {
+      const appesa = existsSync(partita) ? Number(readFileSync(partita, 'utf8')) : 0;
+      spawnSync('taskkill', ['/pid', String(figlio.pid), ...(appesa ? [] : ['/T']), '/F']);
+      if (appesa) spawnSync('taskkill', ['/pid', String(appesa), '/T', '/F']);
+    } else process.kill(-figlio.pid, 'SIGINT');
+    await uscito;
+  }
   assert.notDeepEqual(readdirSync(b.tmp), [], 'la corsa non ha lasciato niente: la prova non prova l\'interruzione');
   togliCartelleOrfane({ dove: [b.tmp], oraMs: Date.now() + ORFANA_DOPO_MS + 60_000 });
   assert.deepEqual(readdirSync(b.tmp), [], 'resta qualcosa che la pulizia del giorno dopo non riconosce');
@@ -237,6 +250,32 @@ test('il globalSetup di Playwright dà alla corsa una temporanea sua, e la togli
   assert.deepEqual(readdirSync(b.tmp), [], 'rimasto nella temporanea dopo la corsa');
 });
 
+// Una prova che lancia Playwright (#2169), o un unit test che chiama il globalSetup, eredita la corsa di chi la lancia:
+// la usa, ma non la toglie, perché le prove di fuori ci stanno ancora scrivendo.
+test('il globalSetup di una corsa annidata lascia la temporanea a quella di fuori', async () => {
+  const config = readFileSync(join(RADICE, 'playwright.config.js'), 'utf8');
+  const nome = (config.match(/globalSetup:\s*['"]([^'"]+)['"]/) || [])[1];
+  const { default: primaDellaCorsa } = await import(pathToFileURL(join(RADICE, nome)).href);
+  const b = banco();
+  const fuori = join(b.tmp, `${PREFISSO_CORSA}Fu0r1X`);
+  mkdirSync(fuori);
+  writeFileSync(join(fuori, 'di-fuori.txt'), 'in uso');
+  const chiavi = ['TMPDIR', 'TEMP', 'TMP'];
+  const prima = Object.fromEntries(chiavi.map((k) => [k, process.env[k]]));
+  let temp;
+  try {
+    for (const k of chiavi) process.env[k] = fuori;
+    const dopo = await primaDellaCorsa();
+    temp = tmpdir();
+    await dopo();
+  } finally {
+    for (const k of chiavi) { if (prima[k] === undefined) delete process.env[k]; else process.env[k] = prima[k]; }
+  }
+  assert.equal(temp, fuori, 'la corsa annidata non usa quella che eredita');
+  assert.ok(existsSync(join(fuori, 'di-fuori.txt')), 'la corsa annidata ha tolto la temporanea a quella di fuori');
+  assert.doesNotThrow(() => mkdirSync(join(fuori, 'dopo')), 'le prove di fuori non riescono più a chiedere una cartella');
+});
+
 // Col disco pieno di resti la corsa nuova non nasce: se la pulizia viene dopo, non parte mai e il disco resta pieno.
 // Il disco pieno si finge: creare una cartella dice ENOSPC finché la cartella vecchia è lì.
 function discoPienoFinché(b, vecchia) {
@@ -258,7 +297,7 @@ for (const come of ['npm run test:unit', 'un file di prova lanciato da solo']) {
     const file = join(unit, 'ok.test.mjs');
     writeFileSync(file, `import ${JSON.stringify(PERCORSI)};\nimport { test } from 'node:test';\ntest('ok', () => {});\n`);
     const finto = discoPienoFinché(b, vecchia);
-    const args = come === 'npm run test:unit' ? [join(RADICE, 'scripts', 'run-unit-tests.mjs')] : ['--test', file];
+    const args = come === 'npm run test:unit' ? [join(RADICE, 'scripts', 'run-unit-tests.mjs')] : ['--test', '--test-reporter=tap', file];
     const r = spawnSync(process.execPath, ['--import', finto, ...args],
       { env: { ...b.env, FILO_UNIT_DIR: unit }, cwd: RADICE, encoding: 'utf8' });
     assert.ok(!existsSync(vecchia), 'la cartella vecchia che riempie il disco è ancora lì');

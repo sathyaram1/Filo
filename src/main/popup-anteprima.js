@@ -5,7 +5,7 @@
 const path = require('node:path');
 const { BrowserWindow, nativeTheme } = require('electron');
 const { hideForTests } = require('./test-window-mode');
-const { menuAperto } = require('./popup-menu');
+const { menuAperto, quandoChiuso } = require('./popup-menu');
 
 // Il margine trasparente tiene l'ombra; sopra è sottile perché la carta sfiora la barra delle schede.
 const MARGINE = { su: 2, lati: 10, giu: 14 };
@@ -101,6 +101,11 @@ function finestra(parent) {
     }
   });
   win.on('closed', () => { if (s.win === win) { s.win = null; s.pronta = false; } });
+  // Col processo morto la carta non comparirebbe più: si butta, e la prossima ne fa una nuova.
+  wc.on('render-process-gone', () => {
+    if (s.win === win) { s.win = null; s.pronta = false; }
+    if (!win.isDestroyed()) win.destroy();
+  });
   win.loadURL('filo://shell/anteprima.html');
   return s;
 }
@@ -143,26 +148,53 @@ function dimentica(parent, ids) {
   if (s.voluta && ids.includes(s.voluta.id)) nascondi(parent);
 }
 
+// Anteprima spenta: nella carta non resta nessuna foto, nemmeno quelle delle schede chiuse.
+function svuota(parent) {
+  const s = parent && !parent.isDestroyed() ? stati.get(parent) : null;
+  if (!s) return;
+  nascondi(parent);
+  invia(s, 'anteprima:dimentica', { tutte: true });
+}
+
+// La carta in vista per i contatori della finestra (#1470): lo stato della foto quando compare, l'esito e la sosta.
+function contaUscita(parent, s, esito) {
+  const m = s && s.misura;
+  if (!m) return;
+  s.misura = null;
+  require('./services/contatoriFinestra').misura('anteprima', m.stato, esito, Date.now() - m.t0, { incognito: !!parent._filoIncognito });
+}
+// «vecchia»: c'è una foto, ma la scheda ne aspetta una più nuova.
+function statoFoto(tabs, tab) {
+  if (!tabs.anteprime.get(tab.id)) return 'assente';
+  return tabs.anteprime.tieneSveglia(tab) ? 'vecchia' : 'pronta';
+}
+
 // dati: { id, titolo, x, y, misura, tema } con x/y nella shell (bordo sinistro e fondo della scheda).
 function mostra(parent, dati) {
   const tabs = parent && parent._filoTabs;
   if (!tabs || !dati) return false;
   const id = testo(dati.id);
   const tab = tabs.tabs.find((t) => t.id === id);
-  if (!tab) { nascondi(parent); return false; }
+  // Il gettone di una scheda chiusa (#2085): titolo e sito, e l'ultima foto se la finestra l'ha ancora.
+  const chiusa = !tab && dati.chiusa && typeof dati.chiusa === 'object' ? dati.chiusa : null;
+  if (!tab && !chiusa) { nascondi(parent); return false; }
   const s = finestra(parent);
   if (!s) return false;
+  if (chiusa) return mostraChiusa(parent, s, id, dati, chiusa);
+  if (s.misura && s.misura.id !== id) contaUscita(parent, s, 'via');
   // Il numero non riparte mai: una misura in ritardo non deve combaciare con una carta nuova.
   const n = ++s.giri;
   s.voluta = { n, id, x: Math.round(Number(dati.x) || 0), y: Math.round(Number(dati.y) || 0), dati };
   // Col menu del tasto destro aperto la carta aspetta che si chiuda: gli finirebbe sotto, mezza coperta.
-  const menu = menuAperto(parent);
-  if (menu) {
+  if (menuAperto(parent)) {
+    contaUscita(parent, s, 'via');
     if (s.win.isVisible()) { invia(s, 'anteprima:nascondi', {}); s.win.hide(); }
-    dopoIlMenu(parent, s, menu);
+    dopoIlMenu(parent, s);
     return true;
   }
   const davanti = id === tabs.activeId;
+  // Della scheda davanti non serve la foto: la sua carta non si conta.
+  if (!davanti && !s.misura) s.misura = { id, t0: Date.now(), stato: statoFoto(tabs, tab) };
   invia(s, 'anteprima:mostra', {
     n,
     id,
@@ -178,17 +210,38 @@ function mostra(parent, dati) {
   return true;
 }
 
-function dopoIlMenu(parent, s, menu) {
-  if (s.menu === menu) return;
-  s.menu = menu;
-  menu.once('closed', () => {
-    if (s.menu === menu) s.menu = null;
+function mostraChiusa(parent, s, id, dati, chiusa) {
+  if (s.misura) contaUscita(parent, s, 'via');
+  const n = ++s.giri;
+  s.voluta = { n, id: `chiusa:${id}`, x: Math.round(Number(dati.x) || 0), y: Math.round(Number(dati.y) || 0), dati };
+  const foto = id ? parent._filoTabs.anteprime.chiusa(id) : null;
+  if (foto) invia(s, 'anteprima:immagine', { id: s.voluta.id, src: foto.src, w: foto.w, h: foto.h });
+  invia(s, 'anteprima:mostra', {
+    n,
+    id: s.voluta.id,
+    titolo: testo(chiusa.titolo) || testo(chiusa.url),
+    indirizzo: indirizzoDi(chiusa.url),
+    immagine: !!foto,
+    larghezza: larghezzaDi(dati.misura),
+    margine: MARGINE,
+    tema: temaPulito(dati.tema),
+    scuro: nativeTheme.shouldUseDarkColors,
+  });
+  return true;
+}
+
+function dopoIlMenu(parent, s) {
+  if (s.aspettaMenu) return;
+  s.aspettaMenu = true;
+  quandoChiuso(parent, () => {
+    s.aspettaMenu = false;
     if (s.voluta && s.voluta.dati && !parent.isDestroyed()) mostra(parent, s.voluta.dati);
   });
 }
 
-function nascondi(parent) {
+function nascondi(parent, { clic = false } = {}) {
   const s = parent ? stati.get(parent) : null;
+  contaUscita(parent, s, clic ? 'clic_sulla_scheda' : 'via');
   if (!s || !s.voluta) return;
   s.voluta = null;
   // La carta si svuota prima di sparire: chi la rivede dopo non trova per un istante la scheda di prima.
@@ -219,4 +272,4 @@ function indirizzoDi(url) {
   try { return new URL(u).hostname.replace(/^www\./i, ''); } catch (_) { return ''; }
 }
 
-module.exports = { precarica, prepara, dimentica, mostra, nascondi, quandoSparita };
+module.exports = { precarica, prepara, dimentica, svuota, mostra, nascondi, quandoSparita };

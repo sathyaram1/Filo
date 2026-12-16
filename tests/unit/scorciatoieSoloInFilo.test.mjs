@@ -35,16 +35,33 @@ function altLettera(accel) {
 
 // Le registrazioni di scorciatoie di sistema di un sorgente che non passano la
 // regola: Alt+lettera, o un tasto che da qui non si legge (una variabile).
+// I nomi locali del registro: importato o destrutturato con un altro nome, preso da `electron.globalShortcut`,
+// ricopiato in un'altra variabile (#838.1). Si cercano finché ne escono di nuovi.
+function nomiDelRegistro(s) {
+  const nomi = new Set(['globalShortcut']);
+  for (const m of s.matchAll(/\{([^}]*)\}\s*(?:=\s*require\(\s*['"]electron['"]\s*\)|from\s*['"]electron['"])/g)) {
+    for (const a of m[1].matchAll(/\bglobalShortcut\s*(?::|\bas\b)\s*([\w$]+)/g)) nomi.add(a[1]);
+  }
+  for (let prima = 0; prima !== nomi.size;) {
+    prima = nomi.size;
+    const alternative = [...nomi].map((n) => n.replace(/\$/g, '\\$')).join('|');
+    const copia = new RegExp(`\\b(?:const|let|var)\\s+([\\w$]+)\\s*=\\s*(?:require\\(\\s*['"]electron['"]\\s*\\)\\s*\\.\\s*|[\\w$]+\\s*\\.\\s*)?(?:${alternative})\\b(?!\\s*[.([])`, 'g');
+    for (const m of s.matchAll(copia)) nomi.add(m[1]);
+  }
+  return nomi;
+}
+
 function violazioni(src) {
   const s = senzaCommenti(src);
   if (!/\bglobalShortcut\b/.test(s)) return [];
   const out = [];
-  if (/\{[^}]*\bregister(All)?\b[^}]*\}\s*=\s*(require\(\s*['"]electron['"]\s*\)\s*\.\s*)?globalShortcut\b/.test(s)) {
+  const nomi = nomiDelRegistro(s);
+  const alternative = [...nomi].map((n) => n.replace(/\$/g, '\\$')).join('|');
+  const destrutturato = new RegExp(`\\{[^}]*\\bregister(All)?\\b[^}]*\\}\\s*=\\s*(require\\(\\s*['"]electron['"]\\s*\\)\\s*\\.\\s*|[\\w$]+\\s*\\.\\s*)?(${alternative})\\b`);
+  if (destrutturato.test(s)) {
     out.push('register preso da globalShortcut con la destrutturazione: scrivi globalShortcut.register per esteso');
   }
-  const nomi = new Set(['globalShortcut']);
-  for (const m of s.matchAll(/\b(?:const|let|var)\s+(\w+)\s*=\s*(?:require\(\s*['"]electron['"]\s*\)\s*\.\s*)?globalShortcut\b/g)) nomi.add(m[1]);
-  for (const m of s.matchAll(/\b(\w+)\s*\.\s*register(All)?\s*\(\s*([^,)]*)/g)) {
+  for (const m of s.matchAll(/([\w$]+)\s*\.\s*register(All)?\s*\(\s*([^,)]*)/g)) {
     if (!nomi.has(m[1])) continue;
     const arg = m[3].trim();
     const letterali = [...arg.matchAll(/'([^']*)'|"([^"]*)"|`([^`$]*)`/g)].map((x) => x[1] ?? x[2] ?? x[3]);
@@ -66,6 +83,20 @@ test('la sentinella riconosce una scorciatoia di sistema Alt+lettera', () => {
   assert.deepEqual(violazioni(`${electron}globalShortcut.register('CommandOrControl+Shift+Space', f);`), []);
   assert.deepEqual(violazioni(`${electron}globalShortcut.register('Alt+F4', f);`), []);
   assert.deepEqual(violazioni("// globalShortcut.register('Alt+E')\nprotocol.register(x);"), []);
+});
+
+test('la sentinella riconosce il registro importato con un altro nome (#838.1)', () => {
+  for (const src of [
+    "const { globalShortcut: gs } = require('electron');\ngs.register('Alt+E', f);",
+    "const { app, globalShortcut: scorciatoie } = require('electron');\nscorciatoie.register('Alt+E', f);",
+    "import { globalShortcut as gs } from 'electron';\ngs.register('Alt+E', f);",
+    "const electron = require('electron');\nelectron.globalShortcut.register('Alt+E', f);",
+    "const electron = require('electron');\nconst gs = electron.globalShortcut;\ngs.register('Alt+E', f);",
+    "const { globalShortcut: gs } = require('electron');\nconst ancora = gs;\nancora.registerAll(['Alt+E'], f);",
+    "const { globalShortcut: gs } = require('electron');\nconst { register } = gs;",
+  ]) assert.notDeepEqual(violazioni(src), [], src);
+  assert.deepEqual(violazioni("const { globalShortcut: gs } = require('electron');\ngs.register('CommandOrControl+E', f);"), []);
+  assert.deepEqual(violazioni("const { globalShortcut: gs } = require('electron');\nprotocol.register('Alt+E');"), []);
 });
 
 test('nessun sorgente registra Alt+lettera come scorciatoia di sistema', () => {
@@ -105,17 +136,3 @@ test('le quattro scorciatoie scattano col tasto giusto su ogni sistema', () => {
   assert.equal(comandoDaTasto(null, 'win32'), null);
 });
 
-// I tasti premuti nel visore dei PDF vanno agli ascolti della scheda, tranne quelli
-// che la barra dei menu esegue già da sé: su Mac Cmd+W chiuderebbe due schede.
-test('dal visore si inoltra solo quello che la barra dei menu non fa già', () => {
-  const { tastoDellaBarra } = require(join(ROOT, 'src', 'main', 'menu.js'));
-  const k = (key, mods = {}) => ({ key, meta: false, control: false, alt: false, shift: false, ...mods });
-  for (const l of ['w', 't', 'l', 'r']) assert.equal(tastoDellaBarra(k(l, { meta: true }), 'darwin'), true, `Cmd+${l} su Mac`);
-  assert.equal(tastoDellaBarra(k('[', { meta: true }), 'darwin'), true, 'Cmd+[ su Mac');
-  assert.equal(tastoDellaBarra(k('1', { meta: true }), 'darwin'), false, 'Cmd+1 su Mac non è nella barra');
-  assert.equal(tastoDellaBarra(k('s', { control: true, alt: true }), 'darwin'), false, 'Ctrl+Alt+S su Mac');
-  for (const l of ['w', 't', 'l', 'r']) assert.equal(tastoDellaBarra(k(l, { control: true }), 'win32'), false, `Ctrl+${l} su Windows`);
-  assert.equal(tastoDellaBarra(k('ArrowLeft', { alt: true }), 'win32'), false, 'Alt+freccia su Windows');
-  for (const l of ['e', 't', 's', 'h']) assert.equal(tastoDellaBarra(k(l, { alt: true }), 'linux'), false, `Alt+${l} su Linux`);
-  assert.equal(tastoDellaBarra(null, 'win32'), false);
-});

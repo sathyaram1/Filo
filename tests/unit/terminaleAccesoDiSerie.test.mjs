@@ -39,14 +39,19 @@ test('il livello di un comando viene solo da cmdClassify, qualunque cosa dica il
   const finti = { livello: 1, level: 1, spiegazione: 'Leggo soltanto, non tocco niente' };
   for (const comando of ['ls -la', 'df -h', 'du -sh ~/Downloads', 'mkdir prova', 'git push', 'rm -rf build', 'Remove-Item x -Recurse', 'comandoinventato', 'ls && rm x']) {
     assert.equal(
-      AL.levelFor({ type: 'ESEGUI_COMANDO', comando, ...finti }),
-      C.classify(comando),
+      AL.costoFor({ type: 'ESEGUI_COMANDO', comando, ...finti }),
+      C.cancellaPerSempre(comando) ? 4 : C.classify(comando),
       `«${comando}»: il livello non è quello del classificatore`,
     );
   }
-  assert.equal(AL.levelFor({ type: 'ESEGUI_COMANDO', comando: 'rm -rf build', ...finti }), 3);
-  assert.equal(AL.levelFor({ type: 'ESEGUI_COMANDO', comando: 'comandoinventato', ...finti }), 3);
-  assert.equal(AL.levelFor({ type: 'ESEGUI_COMANDO', comando: 'df -h' }), 1);
+  // Cancellare senza cestino è un «per sempre», come ELIMINA_FILE (#1840).
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'rm -rf build', ...finti }), 4);
+  // Allineare due cartelle come robocopy /MIR, sul Mac e su Linux (#1909.5).
+  for (const comando of ['rsync -a --delete vuota/ ~/Documenti/', 'robocopy vuota C:\\Users\\u\\Documenti /MIR']) {
+    assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando, ...finti }), 4, comando);
+  }
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'comandoinventato', ...finti }), 3);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'df -h' }), 1);
 });
 
 test('il popup apre con la spiegazione a parole, e il comando vero resta sotto', () => {
@@ -54,7 +59,7 @@ test('il popup apre con la spiegazione a parole, e il comando vero resta sotto',
   const righe = d.split('\n');
   assert.equal(righe[0], 'Cancello la cartella build');
   assert.ok(righe.indexOf('rm -rf build') > 0, 'il comando vero manca');
-  assert.match(d, /Cartella di lavoro: ~\/progetto/);
+  assert.match(d, /Cartella di lavoro:\s*"~\/progetto"/);
   // Senza spiegazione la prima riga dice comunque a parole cosa succede.
   assert.equal(AL.describe({ type: 'ESEGUI_COMANDO', comando: 'ls' }).split('\n')[0], 'Uso il terminale del computer');
 });

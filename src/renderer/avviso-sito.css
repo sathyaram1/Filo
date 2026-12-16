@@ -10,7 +10,8 @@
   --bordo-campo: #d1d5db;
   --accento: #b91c1c;
   --su-accento: #fff;
-  --ombra: 0 24px 60px rgba(0, 0, 0, 0.45);
+  --sn-ombra: calc(var(--sn-shadow-opacity, 0.18) / 0.18);
+  --ombra: 0 24px 60px rgba(0, 0, 0, calc(0.45 * var(--sn-ombra, 1)));
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --fondo: rgba(40, 6, 6, 0.94);
 }
@@ -25,7 +26,7 @@
     --campo: #2e2622;
     --bordo-campo: #54473f;
     --accento: #ef5350;
-    --ombra: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --ombra: 0 24px 60px rgba(0, 0, 0, calc(0.6 * var(--sn-ombra, 1))), 0 0 0 1px rgba(255, 255, 255, 0.08);
   }
   :root[data-livello="sospetto"] { --accento: #f0853c; }
 }
@@ -59,7 +60,7 @@ body {
   box-shadow: var(--ombra);
   text-align: center;
   outline: none;
-  animation: entra 0.16s ease-out;
+  animation: entra calc(0.16s * var(--sn-motion, 1)) ease-out;
 }
 #carta[hidden], #conferma[hidden] { display: none; }
 @keyframes entra { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
@@ -67,6 +68,17 @@ body {
 .icona { font-size: 46px; line-height: 1; margin-bottom: 12px; }
 h1 { font: 700 22px/1.25 var(--font); color: var(--accento); margin: 0 0 10px; overflow-wrap: anywhere; }
 #corpo { font-size: 15.5px; color: var(--corpo); margin: 0 0 22px; overflow-wrap: anywhere; }
+/* Il nome scelto da chi serve il file sta su un foglietto suo, come il testo altrui nei popup di conferma (#592.25):
+   il filo a sinistra è per metà colore del testo. */
+.altrui {
+  padding: 0 5px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-left: 3px solid color-mix(in srgb, var(--accento) 50%, currentColor);
+  border-radius: 6px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 
 #conferma label { display: block; font-size: 13px; color: var(--tenue); margin-bottom: 8px; }
 #parola {
@@ -81,7 +93,7 @@ h1 { font: 700 22px/1.25 var(--font); color: var(--accento); margin: 0 0 10px; o
   box-sizing: border-box;
   color: var(--testo);
   background: var(--campo);
-  transition: border-color 0.15s ease;
+  transition: border-color calc(0.15s * var(--sn-motion, 1)) ease;
 }
 #parola:hover, #parola:focus { border-color: var(--accento); }
 
@@ -92,7 +104,7 @@ button {
   border: none;
   border-radius: 8px;
   cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.15s ease, filter 0.15s ease;
+  transition: opacity calc(0.15s * var(--sn-motion, 1)) ease, transform calc(0.15s * var(--sn-motion, 1)) ease, filter calc(0.15s * var(--sn-motion, 1)) ease;
 }
 button:hover { transform: translateY(-1px); filter: brightness(1.08); }
 button:active { transform: translateY(0); }
@@ -101,3 +113,17 @@ button:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
 .secondario { color: var(--accento); background: transparent; box-shadow: inset 0 0 0 1.5px var(--accento); }
 /* Spento finché non si può: «confermo» non ancora scritto, o la carta appena comparsa sotto il cursore. */
 button:disabled { opacity: 0.45; cursor: default; transform: none; filter: none; }
+/* «Continua» premuto mentre Filo finisce di controllare il sito: la rotella dice che il clic è arrivato. */
+button.in-attesa:disabled { opacity: 1; cursor: progress; }
+button.in-attesa::before {
+  content: '';
+  display: inline-block;
+  width: 12px; height: 12px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: gira calc(0.6s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
+}
+@keyframes gira { to { transform: rotate(360deg); } }

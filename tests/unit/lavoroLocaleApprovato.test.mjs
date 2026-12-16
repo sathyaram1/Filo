@@ -1,6 +1,6 @@
-// #913: il feedback di un utente (o di una routine) che l'owner approva come lavoro locale (`localApproval`).
-// I CASI sono gli stessi di functions/test/lavoro-locale-approvato-913.test.js in filo-security: client e server
-// devono dare lo stesso esito, perché la Gestione dice «si fonde senza chiedere» esattamente quando il server lo fa.
+// #913/#1148: quali pratiche una sessione lavora in locale. Dal #1148 conta la fiducia (assente = non fidato); il sì
+// come lavoro locale (`localApproval`) resta ammesso, e lo stesso clic in Gestione segna fidato. Saltare L5 lo decide
+// il server col registro del ramo, che da qui non si legge; le regole di prima reggono solo le pratiche migrate.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
+import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -22,52 +23,65 @@ const { mittenteInParole } = await import(pathToFileURL(join(ROOT, 'scripts', 'l
 const SEGNO = Object.freeze({ by: 'owner@esempio', at: 1759400000000 });
 const SI = Object.freeze({ by: 'owner@esempio', at: 1759400000001 });
 
-// [nome, feedback, lavoro locale ammesso]. Copia esatta del gemello nel server.
+// [nome, feedback, una sessione lo può lavorare in locale].
 const CASI = [
   ['utente senza approvazione', { clientId: 'utente-7', status: 'todo', localOnly: SEGNO }, false],
   ['utente approvato dall’owner', { clientId: 'utente-7', status: 'todo', localOnly: SEGNO, localApproval: SI }, true],
-  ['sessione con la prova', { clientId: 'local:claude', senderProof: 'admin', status: 'todo', localOnly: SEGNO }, true],
-  ['owner con la prova', { clientId: 'owner:app', senderProof: 'admin', status: 'working', localOnly: SEGNO }, true],
+  ['utente segnato fidato', { clientId: 'utente-7', status: 'todo', localOnly: SEGNO, fiducia: 'fidato' }, true],
+  ['sessione col biglietto pulito', { clientId: 'local:claude', senderProof: 'admin', status: 'todo', localOnly: SEGNO, fiducia: 'fidato' }, true],
+  ['sessione con la prova ma non fidata', { clientId: 'local:claude', senderProof: 'admin', status: 'todo', localOnly: SEGNO, fiducia: 'non_fidato' }, false],
+  ['owner con la prova, prima della migrazione (fiducia assente): regola di prima', { clientId: 'owner:app', senderProof: 'admin', status: 'working', localOnly: SEGNO }, true],
+  ['owner con la prova, non fidato', { clientId: 'owner:app', senderProof: 'admin', status: 'working', localOnly: SEGNO, fiducia: 'non_fidato' }, false],
   ['routine senza approvazione', { clientId: 'routine:worker', senderProof: 'server', status: 'todo', localOnly: SEGNO }, false],
   ['routine approvata dall’owner', { clientId: 'routine:worker', senderProof: 'server', status: 'todo', localOnly: SEGNO, localApproval: SI }, true],
   ['prefisso di sessione senza prova', { clientId: 'local:claude', status: 'todo', localOnly: SEGNO }, false],
-  ['approvato ma senza il segno locale', { clientId: 'utente-7', status: 'todo', localApproval: SI }, false],
+  ['fiducia scritta storta', { clientId: 'local:claude', senderProof: 'admin', status: 'todo', localOnly: SEGNO, fiducia: 'FIDATO' }, false],
   ['approvazione senza firma', { clientId: 'utente-7', status: 'todo', localOnly: SEGNO, localApproval: { by: '  ', at: 1 } }, false],
   ['approvazione non mappa', { clientId: 'utente-7', status: 'todo', localOnly: SEGNO, localApproval: true }, false],
 ];
 
-test('i casi del gemello: lavoro locale (e fusione senza chiedere) solo con la prova o col sì dell’owner', () => {
+test('una sessione lavora in locale solo il fidato o l’approvato dall’owner; la prova del mittente da sola no (#1148), salvo prima della migrazione', () => {
   for (const [nome, fb, atteso] of CASI) {
-    assert.equal(MR.isProvenLocalWork(fb), atteso, nome);
+    assert.equal(MR.localSenderCheck(fb).ok, atteso, nome);
   }
+  assert.equal(MR.isProvenLocalWork, undefined, 'il predicato della prova non decide più niente');
 });
 
-test('una sessione lega il lavoro solo a chi ha la prova o il sì: utente e routine senza, rifiutati col motivo', () => {
+test('i rifiuti dicono perché e la strada: utente, routine, e il proprio non fidato', () => {
   assert.equal(MR.localSenderCheck({ clientId: 'utente-7' }).ok, false);
   assert.equal(MR.localSenderCheck({ clientId: 'utente-7' }).utente, true);
-  assert.match(MR.localSenderCheck({ clientId: 'utente-7' }).motivo, /approva come lavoro locale/);
+  assert.match(MR.localSenderCheck({ clientId: 'utente-7' }).motivo, /approva come lavoro server/);
   const routine = MR.localSenderCheck({ clientId: 'routine:worker', senderProof: 'server' });
   assert.deepEqual([routine.ok, routine.routine], [false, true]);
+  assert.equal(MR.localSenderCheck({ clientId: 'local:claude', senderProof: 'admin' }).ok, true, 'prima della migrazione');
+  const mio = MR.localSenderCheck({ clientId: 'local:claude', senderProof: 'admin', fiducia: 'non_fidato' });
+  assert.deepEqual([mio.ok, mio.nonFidato], [false, true]);
+  assert.match(mio.motivo, /non è fidato/);
   assert.deepEqual(MR.localSenderCheck({ clientId: 'utente-7', localApproval: SI }), { ok: true, approvato: true });
-  assert.deepEqual(MR.localSenderCheck({ clientId: 'routine:worker', senderProof: 'server', localApproval: SI }), { ok: true, approvato: true });
-  assert.deepEqual(MR.localSenderCheck({ clientId: 'local:claude', senderProof: 'admin' }), { ok: true });
-  // Approvato, il segno si rimette come per i feedback dell'owner.
+  assert.deepEqual(MR.localSenderCheck({ clientId: 'utente-7', fiducia: 'fidato' }), { ok: true });
+  assert.match(of.rifiutoPratica('913', { ok: false, motivo: mio.motivo, nonFidato: true }), /«🤝 Segna fidato».*da riga di comando non si può/);
+  // Approvato, il segno si rimette come per i feedback fidati.
   assert.equal(MR.localSignCheck({ clientId: 'utente-7', status: 'todo', localApproval: SI }, true).ok, true);
   assert.equal(MR.localSignCheck({ clientId: 'utente-7', status: 'todo' }, true).ok, false);
 });
 
-test('il tasto dei Ricevuti: c’è su utente e routine, non sui propri, non fuori dai Ricevuti', () => {
+test('il tasto dei Ricevuti: c’è sul rombo azzurro, di chiunque, e da nessun’altra parte (#1575)', () => {
   const ricevuto = { clientId: 'utente-7', status: 'design', statusReason: 'locale', statusPublic: 'open' };
   const az = MR.ownerActionFor(ricevuto, 'accept_local');
   assert.ok(az, 'utente nei Ricevuti');
-  assert.deepEqual([az.kind, az.to, az.locale, az.primary], ['accept', 'todo', true, true], 'rimandato per lavoro locale: è la scelta attesa');
+  assert.deepEqual([az.kind, az.to, az.locale, az.primary, az.approva], ['accept', 'todo', true, true, true], 'rimandato per lavoro locale: è la scelta attesa');
   const qualunque = MR.ownerActions({ ...ricevuto, statusReason: '' });
-  assert.deepEqual(qualunque.filter((a) => a.primary).map((a) => a.key), ['accept'], 'altrimenti resta secondario');
+  assert.deepEqual(qualunque.map((a) => a.key), ['accept', 'archive'], 'su ogni altra pratica dei Ricevuti il tasto non c’è');
+  assert.deepEqual(qualunque.filter((a) => a.primary).map((a) => a.key), ['accept']);
   assert.ok(MR.ownerActionAllowsStatus(ricevuto, 'todo'));
   assert.ok(MR.ownerActionFor({ ...ricevuto, clientId: 'routine:worker', senderProof: 'server' }, 'accept_local'), 'routine (#914)');
   assert.ok(MR.ownerActionFor({ ...ricevuto, clientId: 'local:claude' }, 'accept_local'), 'prefisso senza prova = utente');
-  assert.equal(MR.ownerActionFor({ ...ricevuto, clientId: 'owner:me', senderProof: 'admin' }, 'accept_local'), null, 'ai propri basta il segno');
-  assert.equal(MR.ownerActionFor({ ...ricevuto, localOnly: SEGNO, localApproval: SI }, 'accept_local'), null, 'già approvato');
+  assert.ok(MR.ownerActionFor({ ...ricevuto, clientId: 'owner:me', senderProof: 'admin' }, 'accept_local'), 'il proprio non fidato: il clic lo segna fidato');
+  const fidato = MR.ownerActionFor({ ...ricevuto, clientId: 'owner:me', senderProof: 'admin', fiducia: 'fidato' }, 'accept_local');
+  assert.deepEqual([!!fidato, fidato && fidato.approva], [true, false], 'a un fidato è l’unica uscita, e scrive il solo segno');
+  assert.equal(MR.ownerActionFor({ ...ricevuto, localOnly: SEGNO, localApproval: SI, fiducia: 'fidato' }, 'accept_local'), null, 'già approvato e fidato');
+  // Approvato ma non fidato le routine non lo prendono (#2217): il tasto c'è, e il clic lo segna fidato.
+  assert.equal(MR.ownerActionFor({ ...ricevuto, localOnly: SEGNO, localApproval: SI }, 'accept_local').approva, false);
   assert.equal(MR.ownerActionFor({ ...ricevuto, status: 'todo' }, 'accept_local'), null, 'in coda');
   assert.equal(MR.ownerActionFor({ ...ricevuto, status: 'archived' }, 'accept_local'), null);
   assert.equal(MR.ownerActionFor({ ...ricevuto, status: 'FENC1:xyz' }, 'accept_local'), null, 'stato illeggibile');
@@ -78,12 +92,14 @@ test('il tasto dei Ricevuti: c’è su utente e routine, non sui propri, non fuo
   assert.equal(MR.localApprovalCheck(ricevuto).segnalato, undefined);
 });
 
-test('la fusione che il client promette è quella del server: approvato in lavorazione → «si fonde senza chiedere»', () => {
-  const approvato = { clientId: 'utente-7', status: 'working', statusPublic: 'open', localOnly: SEGNO, localApproval: SI };
-  assert.equal(MR.manageTabFor(approvato), 'local');
-  assert.equal(MR.isProvenLocalWork(approvato), true);
+test('l’avviso della sessione segue la fiducia: approvato e fidato in lavorazione → niente avviso su L5', () => {
+  const approvato = { clientId: 'utente-7', status: 'working', statusPublic: 'open', localOnly: SEGNO, localApproval: SI, fiducia: 'fidato' };
+  assert.equal(MR.manageTabFor(approvato), 'queue');
+  assert.equal(MR.localSenderCheck(approvato).ok, true);
+  assert.equal(avvisoDaCampi({ fiducia: { stringValue: 'fidato' }, localOnly: { mapValue: {} }, localApproval: { mapValue: {} }, statusPublic: { stringValue: 'open' } }), '');
+  // Senza il campo (prima della migrazione) il sì dell'owner basta come prima; un non_fidato scritto no.
   assert.equal(avvisoDaCampi({ localOnly: { mapValue: {} }, localApproval: { mapValue: {} }, statusPublic: { stringValue: 'open' } }), '');
-  assert.match(avvisoDaCampi({ localOnly: { mapValue: {} }, statusPublic: { stringValue: 'open' } }), /approvazione dell’owner/);
+  assert.match(avvisoDaCampi({ fiducia: { stringValue: 'non_fidato' }, localOnly: { mapValue: {} }, localApproval: { mapValue: {} }, statusPublic: { stringValue: 'open' } }), /manca la fiducia/);
 });
 
 test('il lettore dice chi l’ha scritto anche dopo il sì: resta un utente', () => {
@@ -122,7 +138,7 @@ test('--approva-locale e --riconosci non ci sono più: la riga di comando rifiut
   const lancia = (args, extra = {}) => {
     const env = { ...process.env, ...extra };
     for (const k of Object.keys(env)) if (k.startsWith('npm_config_') && !(k in extra)) delete env[k];
-    return spawnSync(process.execPath, [join(ROOT, 'scripts', 'owner-feedback.mjs'), ...args], { cwd: ROOT, env, encoding: 'utf8', timeout: 60000 });
+    return spawnSync(process.execPath, [join(ROOT, 'scripts', 'owner-feedback.mjs'), ...args], { cwd: ROOT, env, encoding: 'utf8', timeout: TETTO_ATTESA_MS });
   };
   for (const [nome, r] of [
     ['opzione', lancia(['feedback-finto-957', '--approva-locale', '--dry-run'])],
@@ -134,13 +150,20 @@ test('--approva-locale e --riconosci non ci sono più: la riga di comando rifiut
     const mio = /riconosci/.test(nome);
     assert.equal(r.status, 1, `${nome}: ${r.stderr}`);
     assert.match(r.stderr, mio ? /RIFIUTATO: --riconosci non c'è più/ : /RIFIUTATO: --approva-locale non c'è più/, nome);
-    assert.match(r.stderr, mio ? /in Gestione, col tasto «🙋 È mio»/ : /in Gestione, col tasto «💻 Lavoro locale»/, nome);
+    assert.match(r.stderr, mio ? /in Gestione, col tasto «🤝 Segna fidato»/ : /in Gestione, col tasto «💻 Lavoro server»/, nome);
     assert.doesNotMatch(r.stdout, /^Auth:/m, `${nome}: non deve nemmeno prendere le credenziali`);
   }
 });
 
-// La prova del mittente la scrive solo il ripasso, che la deduce da segni che un falso non ha (regole: ripassoMittenti.test.mjs).
-const SCRIVE_LA_PROVA = new Set(['ripasso-mittenti.mjs']);
+// La prova del mittente nasce col documento: dopo non la scrive nessuno strumento (le regole: firestoreRulesSenderProof.test.mjs).
+// Le migrazioni chiedono al server la sua regola fissa (fiducia #1148, radici #1918): non scelgono chi diventa fidato.
+const SOLO_MIGRAZIONE = new Map([['fiducia-migra.mjs', 'migra'], ['radici-migra.mjs', 'migraRadici']]);
+// Toglierla sì (#1428): la chiede una nota scritta senza biglietto pulito. Darla resta dell'owner.
+const SOLO_TOGLIE = new Set(['togli-fiducia.mjs']);
+// La sanatoria di un registro bucato (#2021): il server la concede solo se ogni commit ha già una voce fidata.
+const SOLO_SANA = new Set(['fiducia-sana.mjs']);
+// La chiamata comune (#2021.1) porta l'op che riceve e non ne scrive nessuna: la importano solo quelli qui sopra.
+const SOLO_CHIAMATA = new Set(['owner-fiducia.mjs']);
 test('nessuno strumento delle sessioni scrive il sì come lavoro locale, né la prova del mittente su un feedback esistente', () => {
   const file = [];
   const giro = (dir) => {
@@ -153,25 +176,48 @@ test('nessuno strumento delle sessioni scrive il sì come lavoro locale, né la 
   for (const f of file) {
     const testo = readFileSync(f, 'utf8');
     assert.doesNotMatch(testo, /fieldPaths=localApproval|set\(\s*['"`]localApproval['"`]|localApproval\s*:\s*(\{\s*mapValue|toFsValue|segno)/, `${f} scrive localApproval`);
-    if (!SCRIVE_LA_PROVA.has(f.split(/[\\/]/).pop())) assert.doesNotMatch(testo, /fieldPaths=senderProof/, `${f} scrive senderProof su un feedback esistente`);
+    assert.doesNotMatch(testo, /fieldPaths=senderProof/, `${f} scrive senderProof su un feedback esistente`);
+    // #1148: «Segna fidato» solo dalla finestra di Filo.
+    const nome = f.split(/[\\/]/).pop();
+    if (SOLO_MIGRAZIONE.has(nome)) {
+      assert.doesNotMatch(testo, /['"`](segna|togli)['"`]|fiducia_segna|fieldPaths=fiducia/, `${f} deve chiedere solo la migrazione`);
+      const op = SOLO_MIGRAZIONE.get(nome);
+      assert.deepEqual([...new Set([...testo.matchAll(/\bop:\s*['"`](\w+)['"`]/g)].map((m) => m[1]))], [op], `${f}: l'unica op è «${op}»`);
+    } else if (SOLO_TOGLIE.has(nome)) {
+      assert.doesNotMatch(testo, /['"`](segna|migra)['"`]|fiducia_segna|fieldPaths=fiducia/, `${f} deve poter solo togliere la fiducia`);
+      assert.deepEqual([...new Set([...testo.matchAll(/\bop:\s*['"`](\w+)['"`]/g)].map((m) => m[1]))], ['togli'], `${f}: l'unica op è «togli»`);
+    } else if (SOLO_SANA.has(nome)) {
+      assert.doesNotMatch(testo, /['"`](segna|togli|migra)['"`]|fiducia_segna|fieldPaths=fiducia/, `${f} deve poter solo chiedere la sanatoria`);
+      assert.deepEqual([...new Set([...testo.matchAll(/\bop:\s*['"`](\w+)['"`]/g)].map((m) => m[1]))], ['sana'], `${f}: l'unica op è «sana»`);
+    } else if (SOLO_CHIAMATA.has(nome)) {
+      assert.doesNotMatch(testo, /['"`](segna|togli|migra|sana|copri)['"`]|\bop\s*:|fiducia_segna|fieldPaths=fiducia/, `${f} deve solo portare la richiesta di chi chiama`);
+    } else {
+      assert.doesNotMatch(testo, /ownerFiducia|owner-fiducia|fiducia_segna|fieldPaths=fiducia/, `${f} apre una strada alla fiducia`);
+    }
   }
 });
 
 test('approvato: start/finish --feedback e i passaggi del lavoro lo accettano; senza il sì no, e il rifiuto dice la strada', async () => {
   const approvato = documento('a1', {
-    clientId: 'utente-7', status: 'todo', statusPublic: 'open', localOnly: mappa(SEGNO), localApproval: mappa(SI), notes: '',
+    clientId: 'utente-7', status: 'todo', statusPublic: 'open', localOnly: mappa(SEGNO), localApproval: mappa(SI), fiducia: 'fidato', notes: '',
   });
   await conRete(approvato, async () => {
     const r = await of.praticaPerLaSessione('a1', OPTS);
     assert.equal(r.ok, true, r.motivo);
-    assert.doesNotMatch(r.avviso, /L5/, 'il sì vale quanto la prova: niente avviso sulla fusione');
+    assert.doesNotMatch(r.avviso, /L5/, 'approvato e fidato: niente avviso sulla fusione');
+    assert.equal(r.fiducia, 'fidato');
     assert.match(r.avviso, /frase/, 'chi l’ha mandato è un utente: la frase per lui la scrive la sessione');
   });
-  await conRete(approvato, async (patch) => {
-    const r = await of.scrivi('a1', 'working', 'presa in carico', { ...OPTS, attore: 'routine', dryRun: true });
-    assert.equal(r.ok, true, r.motivo);
-    assert.equal(patch.length, 0);
-  });
+  // Col biglietto pulito: da una sessione sporca la fiducia tolta lo porterebbe nei Ricevuti (#3137, ritiroFeedback.test.mjs).
+  const veroBiglietto = of.sessione.biglietto;
+  of.sessione.biglietto = async () => ({ fp: 'f'.repeat(64), fiducia: 'fidato' });
+  try {
+    await conRete(approvato, async (patch) => {
+      const r = await of.scrivi('a1', 'working', 'presa in carico', { ...OPTS, attore: 'routine', dryRun: true });
+      assert.equal(r.ok, true, r.motivo);
+      assert.equal(patch.length, 0);
+    });
+  } finally { of.sessione.biglietto = veroBiglietto; }
   const senza = documento('n1', { clientId: 'utente-7', status: 'design', statusPublic: 'open', localOnly: mappa(SEGNO) });
   await conRete(senza, async () => {
     const r = await of.praticaPerLaSessione('n1', OPTS);
@@ -179,7 +225,7 @@ test('approvato: start/finish --feedback e i passaggi del lavoro lo accettano; s
     assert.equal(r.utente, true);
     const rifiuto = of.rifiutoPratica('913', r);
     assert.doesNotMatch(rifiuto, /--approva-locale/);
-    assert.match(rifiuto, /in Gestione, col tasto «💻 Lavoro locale».*da riga di comando non si può/);
+    assert.match(rifiuto, /in Gestione, col tasto «💻 Lavoro server».*da riga di comando non si può/);
   });
   const routine = documento('r1', { clientId: 'routine:worker', senderProof: 'server', status: 'design', statusPublic: 'open' });
   await conRete(routine, async () => {

@@ -4,8 +4,10 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 
-// Configurazione di prova, fornitore finto che conta le chiamate, spesa del mese spinta oltre il limite.
+// Configurazione di prova, fornitore finto che conta le chiamate, spesa della chiave propria spinta oltre il limite.
 async function prepara(app) {
+  // Il giudice si aggancia all'avvio, dopo che l'app è già raggiungibile: senza aspettarlo «non chiama» per finta.
+  await expect.poll(() => app.evaluate(() => globalThis.SN_SAFEBROWSE.activeProviders().llm), { timeout: 15_000 }).toBe(true);
   await app.evaluate(async () => {
     const T = globalThis.SN_TEST_MODELS;
     await globalThis.SN_STORAGE.updateSettings({
@@ -23,7 +25,8 @@ async function prepara(app) {
     };
     const finto = async ({ attempts, messages }) => {
       const testo = JSON.stringify(messages || []);
-      globalThis.__cancello.chiamate.push(testo.includes('METADATI') ? 'giudice' : 'testo');
+      // La home si prepara da sola appena c'è un modello: non è uno dei chiamanti di servizio contati qui.
+      if (!testo.includes('preparare la dashboard')) globalThis.__cancello.chiamate.push(testo.includes('METADATI') ? 'giudice' : 'testo');
       const text = testo.includes('METADATI') ? '{"suspicious":false,"reason":null,"confidence":"low"}' : 'geo_block';
       return { text, provider: attempts[0].provider, model: attempts[0].model, servedBy: 'DeepInfra', usage: { promptTokens: 200, completionTokens: 5, costUsd: 0.0005 } };
     };
@@ -33,7 +36,8 @@ async function prepara(app) {
       globalThis.__cancello.chiamate.push('voce');
       return { audioBase64: 'AAAA', mimeType: 'audio/pcm;rate=24000', generationId: null };
     };
-    await globalThis.SN_COSTS.record({ action: 'filo_chat', provider: 'openrouter', model: 'x', usage: { costUsd: 50 }, usdToEur: 1 });
+    // Il limite conta solo la spesa pagata dalla chiave dell'utente (#591.4, D-37): quella dei crediti non lo avvicina.
+    await globalThis.SN_COSTS.record({ action: 'filo_chat', provider: 'openrouter', model: 'x', usage: { costUsd: 50, keySource: 'own' }, usdToEur: 1 });
   });
 }
 
@@ -171,10 +175,11 @@ test('il riordino non manda al modello titolo, indirizzo e testo delle pagine de
       const prima = P.completeWithFallback;
       P.completeWithFallback = async (o) => { testo = JSON.stringify(o.messages); return prima(o); };
       try {
+        // Il modello finto non risponde col JSON delle decisioni, e il giudizio fallisce: qui conta cosa è partito.
         await globalThis.__filoHandlers.runTabTriageDecision({ tabs: [
           { url: 'http://192.168.1.1/admin?stok=abc', title: 'Router di casa', contentExtract: 'Password Wi-Fi: segreta', idleMin: 300 },
           { url: 'https://ricette.esempio.it/torta', title: 'Torta di mele', contentExtract: 'Farina e uova', idleMin: 200 },
-        ] });
+        ] }).catch(() => null);
       } finally { P.completeWithFallback = prima; }
       return testo;
     });

@@ -1,5 +1,5 @@
 // Unit test per src/shared/decks.js — il modello dati dei mazzi Commander
-// (DECK-BUILDER-SPEC.md §13.1). Invariante centrale sotto test: `versione`
+// (docs/DECK-BUILDER-SPEC.md §13.1). Invariante centrale sotto test: `versione`
 // incrementa a OGNI modifica reale del mazzo (è la chiave di invalidazione dei
 // pareri LLM), e NON incrementa per le non-modifiche (rinomina uguale, carta
 // già presente).
@@ -532,6 +532,14 @@ test('parseBudgetInput tollera €, spazi e separatore delle migliaia', () => {
   assert.deepEqual(D.parseBudgetInput(' 40,50 € '), { ok: true, value: 40.5 });
   assert.deepEqual(D.parseBudgetInput('1.234,56'), { ok: true, value: 1234.56 });
   assert.deepEqual(D.parseBudgetInput('1,234.56'), { ok: true, value: 1234.56 });
+  // Il tetto ricopiato com'è scritto nell'intestazione (#1261): «1.500» sono millecinquecento euro, non 1,50.
+  assert.deepEqual(D.parseBudgetInput('1.500'), { ok: true, value: 1500 });
+  assert.deepEqual(D.parseBudgetInput('1.500.000 €'), { ok: true, value: 1500000 });
+  assert.deepEqual(D.parseBudgetInput('40.5'), { ok: true, value: 40.5 });
+  // #1261.1: un primo gruppo che comincia per zero non è migliaia, «0.500» è mezzo euro.
+  assert.deepEqual(D.parseBudgetInput('0.500'), { ok: true, value: 0.5 });
+  assert.deepEqual(D.parseBudgetInput('0.050 €'), { ok: true, value: 0.05 });
+  assert.deepEqual(D.parseBudgetInput("1'500"), { ok: true, value: 1500 });
 });
 
 test('parseBudgetInput: vuoto/null = nessun tetto (rimozione esplicita)', () => {

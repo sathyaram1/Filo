@@ -83,6 +83,60 @@ con Internet o con un gateway (quelle virtuali lato computer non ne hanno). Una
 rotta che non si riesce a leggere non dice offline. Wi-Fi o cavo e il nome li
 dice la piattaforma.
 
+## Uno stato vecchio non si mostra come vero (#2394)
+
+Con la home lasciata a lungo il lettore dormiva e lo stato restava quello di
+ore prima: riaperta la home, il Bluetooth acceso da Windows nel frattempo
+risultava «spento». Adesso il main dà Bluetooth e Wi-Fi letti più di due giri
+fa in `vecchio`, e la home li dice «Leggo lo stato…» senza interruttore finché
+la lettura nuova arriva (annunciata anche se uguale a quella di prima).
+«Unknown» di Windows vale «non so», non spento, e la regola sta solo in
+`AccesoRadio`, che usano il giro e l'elenco. L'acceso letto con l'elenco dei
+dispositivi è una lettura vera della radio e rinfresca il main. Il volume
+cambiato da Filo e l'avviso del caricatore invece sono ritocchi: non contano
+come lettura delle radio (#2394.1).
+
+## Su Windows gli elenchi li legge il lettore già acceso (#2394)
+
+Avviare un PowerShell nuovo per ogni apertura del riquadro costava da solo
+decine di secondi sul PC dell'owner. Gli elenchi (dispositivi abbinati, reti
+conosciute) si chiedono al PowerShell del lettore, una riga su stdin, e la
+risposta torna come riga `{"elenco": …}`; lo script a parte resta la riserva se
+il lettore non può. Un PowerShell che non risponde in tempo resta segnato lui
+solo, finché non arriva una sua risposta: quello nuovo non eredita il segno.
+Le reti conosciute e quelle in vista usano wlanapi, che vuole la posizione:
+il lettore le legge solo su richiesta, mai nel suo giro. La home le precarica
+(come gli abbinati, all'apertura) solo dopo che una lettura chiesta
+dall'utente, aprendo l'app Wi-Fi o il riquadro, è riuscita: così la richiesta
+del sistema, se c'è, arriva a un suo gesto e non all'apertura della home
+(#2400; su Linux sempre, su Mac mai: `system_profiler` è lento). Il lettore
+incorpora solo la parte che legge (`CS_WLAN_ELENCO` in `wifiSistema.js`):
+collegarsi lo fanno gli script. La sentinella è in
+`tests/unit/statoSistema.test.mjs`.
+
+## Su Windows lo script raccoglie, la scelta la fa il JavaScript (#1114)
+
+Col Wi-Fi collegato la home mostrava il globo: il gestore delle reti, chiamato da
+PowerShell, dà l'adattatore di una connessione come Guid, e quel Guid può non
+arrivare (una struttura COM che PowerShell non converte). Senza l'adattatore non
+si sa se si esce in Wi-Fi o via cavo, e prima un errore lì cancellava tutta la
+lettura della rete. Adesso:
+
+- lo script scrive i fatti, ognuno nel suo `try`: gli adattatori accesi (tipo e
+  gateway), i profili di connessione di Windows (`NetworkInformation`, legati
+  all'adattatore da un Guid vero, col numero IANA: 71 Wi-Fi, 6 Ethernet), quello
+  che Windows usa per Internet, e le connessioni del gestore delle reti coi nomi;
+- `reteDaWindows` sceglie: vince chi ha Internet, poi chi sa come esce, poi
+  quella che Windows usa. Una VPN davanti non nasconde il Wi-Fi sotto;
+- il nome viene dal gestore delle reti, per adattatore; se il Guid manca, dal
+  nome del profilo di Windows legato all'adattatore (una VPN accesa fa uscire su
+  Internet in due); senza nemmeno quello, solo quando una connessione sola esce
+  su Internet. Altrimenti niente nome: un nome preso a caso è peggio di nessuno.
+
+La scelta così si prova in `tests/unit/statoSistema.test.mjs` su ogni macchina.
+Lo script con oggetti finti al posto di Windows si può far girare con
+PowerShell 7 su Linux: non prova le API vere, prova che lo script stia in piedi.
+
 ## La riga di Windows è tutta ASCII
 
 Lo script converte ogni carattere oltre l'ASCII in `\uXXXX` prima di scrivere:

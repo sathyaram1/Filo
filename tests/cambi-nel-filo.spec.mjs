@@ -3,10 +3,11 @@
 // Ogni prova asserisce il successo dal punto di vista dell'utente: senza il registro sono rosse.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const require = createRequire(import.meta.url);
 const { buildExportZip } = require('../src/main/services/exportData.js');
@@ -25,8 +26,6 @@ const homeDi = (app) => trovaPagina(app, (u) => u.startsWith('filo://newtab') &&
 async function configura(app, extra = {}) {
   await app.evaluate(async (_e, ex) => {
     const C = globalThis.SN_CONST;
-    // L'intervista di benvenuto ha una chat sua: qui serve la chat di tutti i giorni.
-    await globalThis.SN_STORAGE.setRaw(C.STORAGE_KEYS.FILO_ONBOARDING, { done: true, closedAt: Date.now() });
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
@@ -39,7 +38,8 @@ async function configura(app, extra = {}) {
 }
 
 // Il modello finto: un giro per elemento di `giri`. `annullaTema: true` cerca nel prompt l'id del
-// cambio del tema e lo annulla, come farebbe il modello leggendo i CAMBI RECENTI.
+// cambio del tema e lo annulla, come farebbe il modello leggendo i cambi che il filo gli riporta.
+// Un comando secco chiude il turno al primo giro (#1130): la frase va scritta insieme alle azioni.
 async function modelloFinto(app, giri) {
   await app.evaluate(async (_e, g) => {
     const orig = globalThis.SN_PROVIDERS.streamCompleteWithFallback;
@@ -68,11 +68,7 @@ async function modelloFinto(app, giri) {
 const ripristina = (app) => app.evaluate(() => { try { globalThis.__finto_restore?.(); } catch (_) {} });
 
 const impostazioni = (app) => app.evaluate(async () => globalThis.SN_STORAGE.getSettings());
-const registro = (app) => app.evaluate(async () => {
-  await globalThis.SN_REGISTRO_CAMBI.attesa();
-  const r = await globalThis.chrome.storage.local.get('filo_cambi');
-  return r.filo_cambi || [];
-});
+const registro = (app) => app.evaluate(async () => globalThis.SN_REGISTRO_CAMBI.lista());
 
 async function scrivi(page, testo, risposta) {
   await page.locator('#input').fill(testo);
@@ -86,8 +82,7 @@ test('A — «tema scuro» in chat: segno sulla bolla, «tema: chiaro → scuro 
   const page = await homeDi(app);
   await configura(app);
   await modelloFinto(app, [
-    { toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
-    { text: 'Fatto.' },
+    { text: 'Fatto.', toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
   ]);
   await scrivi(page, 'tema scuro', 'Fatto.');
   expect((await impostazioni(app)).theme).toBe('dark');
@@ -147,12 +142,12 @@ test('B — tema cambiato dalle Preferenze, poi «rimetti come prima» in chat: 
 
   const page = await homeDi(app);
   await shell.locator('.tab').first().click();
-  await modelloFinto(app, [{ annullaTema: true }, { text: 'Rimesso.' }]);
+  await modelloFinto(app, [{ annullaTema: true, text: 'Rimesso.' }]);
   await scrivi(page, 'rimetti come prima', 'Rimesso.');
-  // Il modello l'ha visto nello STATO, con la sua provenienza, ed è tornato il chiaro.
+  // Il modello l'ha visto fra le cose successe prima del messaggio (#1562), con la sua provenienza, ed è tornato il chiaro.
   const prompt = await app.evaluate(() => globalThis.__finto_prompt[0]);
-  expect(prompt).toContain('CAMBI RECENTI');
-  expect(prompt).toMatch(/dalle Preferenze\] c[0-9a-f]{10}: tema: chiaro → scuro/);
+  expect(prompt).not.toContain('CAMBI RECENTI');
+  expect(prompt).toMatch(/cambio dalle Preferenze c[0-9a-f]{10}: tema: chiaro → scuro/);
   await expect.poll(async () => (await impostazioni(app)).theme).toBe('light');
   // Anche l'annullo chiesto a parole lascia il segno sulla bolla, e si può a sua volta annullare.
   const bolla = page.locator('.dash-bubble-user', { hasText: 'rimetti come prima' });
@@ -205,20 +200,27 @@ test('D — da una finestra incognito nessun evento arriva su disco, ma lì dent
   }, { timeout: 10_000 }).toBe(true);
   await expect(incog.locator('#input')).toBeVisible();
   await modelloFinto(app, [
-    { toolCalls: [{ id: 'i1', name: 'TIMER', arguments: '{"secondi":600,"etichetta":"segreto incognito"}' }] },
-    { text: 'Avviato.' },
+    { text: 'Avviato.', toolCalls: [{ id: 'i1', name: 'TIMER', arguments: '{"secondi":600,"etichetta":"segreto incognito"}' }] },
   ]);
   await scrivi(incog, 'timer 10 minuti per il segreto incognito', 'Avviato.');
   const bolla = incog.locator('.dash-bubble-user', { hasText: 'segreto incognito' });
   await bolla.locator(".dash-cambi-segno").hover();
-  await expect(bolla.locator('.dash-cambi-pop')).toContainText('nuovo timer «segreto incognito», 10 min');
+  // L'etichetta scelta dal modello sta nel suo riquadro, senza virgolette (#2657).
+  await expect(bolla.locator('.dash-cambi-pop')).toContainText('nuovo timer segreto incognito, 10 min');
+  await expect(bolla.locator('.dash-cambi-pop .dash-altrui')).toHaveText('segreto incognito');
 
   await app.evaluate(async () => { await globalThis.SN_REGISTRO_CAMBI.attesa(); await globalThis.__filoStorage.flushNow(); });
   const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
   const disco = readFileSync(join(userData, 'storage.json'), 'utf8');
   expect(disco).not.toContain('segreto incognito');
+  // Gli eventi del filo non stanno in storage.json: il file del filo va guardato a parte.
+  const fileFilo = join(userData, 'filo', 'eventi.jsonl');
+  expect(existsSync(fileFilo), 'il filo normale è su disco: configura() ha cambiato le impostazioni').toBe(true);
+  expect(readFileSync(fileFilo, 'utf8')).not.toContain('segreto incognito');
   const normale = await registro(app);
   expect(JSON.stringify(normale)).not.toContain('segreto incognito');
+  const dentro = await app.evaluate(() => globalThis.__filoStorage.runIncognito(() => globalThis.SN_REGISTRO_CAMBI.lista()));
+  expect(JSON.stringify(dentro)).toContain('segreto incognito');
   await ripristina(app);
 });
 
@@ -255,8 +257,7 @@ test('F — un timer chiesto in chat: annulla lo toglie, e riaperta la chat il s
   const page = await homeDi(app);
   await configura(app);
   await modelloFinto(app, [
-    { toolCalls: [{ id: 'p1', name: 'TIMER', arguments: '{"secondi":600,"etichetta":"pasta"}' }] },
-    { text: 'Avviato.' },
+    { text: 'Avviato.', toolCalls: [{ id: 'p1', name: 'TIMER', arguments: '{"secondi":600,"etichetta":"pasta"}' }] },
   ]);
   await scrivi(page, 'timer 10 minuti per la pasta', 'Avviato.');
   const timer = () => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.listTimers()).map((t) => t.label));
@@ -264,7 +265,8 @@ test('F — un timer chiesto in chat: annulla lo toglie, e riaperta la chat il s
   const bolla = page.locator('.dash-bubble-user', { hasText: 'timer 10 minuti' });
   await bolla.locator(".dash-cambi-segno").hover();
   const pop = bolla.locator('.dash-cambi-pop');
-  await expect(pop).toContainText('nuovo timer «pasta», 10 min');
+  await expect(pop).toContainText('nuovo timer pasta, 10 min');
+  await expect(pop.locator('.dash-altrui')).toHaveText('pasta');
   await pop.locator('.dash-cambi-annulla').click();
   await expect.poll(timer).not.toContain('pasta');
   await expect(pop.locator('.dash-cambi-riga')).toHaveClass(/dash-cambi-annullato/);
@@ -275,7 +277,8 @@ test('F — un timer chiesto in chat: annulla lo toglie, e riaperta la chat il s
   const riaperta = page.locator('.dash-bubble-user', { hasText: 'timer 10 minuti' });
   await expect(riaperta.locator('.dash-cambi-segno')).toHaveClass(/dash-cambi-tutti-annullati/, { timeout: 10_000 });
   await riaperta.locator(".dash-cambi-segno").hover();
-  await expect(riaperta.locator('.dash-cambi-pop')).toContainText('nuovo timer «pasta», 10 min');
+  await expect(riaperta.locator('.dash-cambi-pop')).toContainText('nuovo timer pasta, 10 min');
+  await expect(riaperta.locator('.dash-cambi-pop .dash-altrui')).toHaveText('pasta');
   await ripristina(app);
 });
 
@@ -326,8 +329,7 @@ test('H — annulla quando lo stato era già tornato com\'era: l\'annullo resta,
   const page = await homeDi(app);
   await configura(app);
   await modelloFinto(app, [
-    { toolCalls: [{ id: 'h1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
-    { text: 'Fatto.' },
+    { text: 'Fatto.', toolCalls: [{ id: 'h1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
   ]);
   await scrivi(page, 'tema scuro', 'Fatto.');
   // Nel frattempo l'utente lo rimette a mano.
@@ -350,8 +352,7 @@ test('I — un sito non legge né annulla i cambi: solo le pagine di Filo', asyn
   const r = await app.evaluate(async () => {
     const H = globalThis.__filoHandlers;
     const { MSG } = globalThis.SN_MSG;
-    await globalThis.SN_REGISTRO_CAMBI.attesa();
-    const lista = (await globalThis.chrome.storage.local.get('filo_cambi')).filo_cambi || [];
+    const lista = await globalThis.SN_REGISTRO_CAMBI.lista();
     const id = lista[lista.length - 1].id;
     const sito = { tab: { url: 'http://sito-ostile.example/' }, url: 'http://sito-ostile.example/' };
     const filo = { tab: { url: 'filo://newtab/' }, url: 'filo://newtab/' };
@@ -375,13 +376,12 @@ test('J — il tasto destro sulla bolla col segno offre l\'annullo e il rifai, c
   const page = await homeDi(app);
   await configura(app);
   await modelloFinto(app, [
-    { toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
-    { text: 'Fatto.' },
+    { text: 'Fatto.', toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
   ]);
   await scrivi(page, 'tema scuro', 'Fatto.');
   const bolla = page.locator('.dash-bubble-user', { hasText: 'tema scuro' });
   await expect(bolla.locator('.dash-cambi-segno')).toBeVisible();
-  const menu = page.locator('.sn-menu');
+  const menu = menuDi(page).locator('.sn-menu');
 
   await bolla.click({ button: 'right', position: { x: 20, y: 10 } });
   await expect(menu).toBeVisible();
@@ -412,8 +412,7 @@ test('K — due annulli dello stesso cambio arrivati insieme ne fanno uno: «rif
   const page = await homeDi(app);
   await configura(app);
   await modelloFinto(app, [
-    { toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
-    { text: 'Fatto.' },
+    { text: 'Fatto.', toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
   ]);
   await scrivi(page, 'tema scuro', 'Fatto.');
   const id = (await registro(app)).find((e) => e.via === 'chat' && e.cambi.some((c) => c.chiave === 'theme')).id;
@@ -442,17 +441,18 @@ test('L — tasto destro sulla riga del blocco che nomina il cambio: annulla da 
   const page = await homeDi(app);
   await configura(app);
   await modelloFinto(app, [
-    { toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
-    { text: 'Fatto.' },
+    { text: 'Fatto.', toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
   ]);
   await scrivi(page, 'tema scuro', 'Fatto.');
-  const menu = page.locator('.sn-menu');
+  const menu = menuDi(page).locator('.sn-menu');
   // Anche l'intestazione del blocco chiuso offre l'annullo del turno.
   await page.locator('.dash-activity-head').first().click({ button: 'right' });
   await expect(menu.getByText(/^Annulla · tema: chiaro → scuro$/)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await page.locator('.dash-activity-head').first().click();
+  // La riga sta dentro il nodo della sua azione (#578): lo si apre.
+  await page.locator('.dash-activity-seg-head', { hasText: 'tema: chiaro → scuro' }).first().click();
   const riga = page.locator('.dash-activity-row', { hasText: 'tema: chiaro → scuro' }).first();
   await riga.click({ button: 'right' });
   await menu.getByText(/^Annulla · tema: chiaro → scuro$/).click();
@@ -474,8 +474,7 @@ test('M — passare sul testo della bolla non apre la pastiglia sopra la rispost
   await configura(app);
   await modelloFinto(app, [
     { text: 'Ciao.' },
-    { toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
-    { text: 'Fatto.' },
+    { text: 'Fatto.', toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
   ]);
   await scrivi(page, 'ciao', 'Ciao.');
   await scrivi(page, 'tema scuro', 'Fatto.');
@@ -501,8 +500,7 @@ test('N — il clic sul segno apre e richiude la pastiglia; da tastiera il fuoco
   const page = await homeDi(app);
   await configura(app);
   await modelloFinto(app, [
-    { toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
-    { text: 'Fatto.' },
+    { text: 'Fatto.', toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
   ]);
   await scrivi(page, 'tema scuro', 'Fatto.');
   const bolla = page.locator('.dash-bubble-user', { hasText: 'tema scuro' });
@@ -532,5 +530,53 @@ test('N — il clic sul segno apre e richiude la pastiglia; da tastiera il fuoco
   await expect(pop.locator('.dash-cambi-annulla')).toBeFocused();
   await page.waitForTimeout(900);
   await expect(pop).toHaveCSS('opacity', '1');
+  await ripristina(app);
+});
+
+test('O — tema e accento chiesti com\'erano già: le righe lo dicono coi nomi delle Preferenze, mai «chiave = valore» (#557)', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await homeDi(app);
+  await configura(app, { theme: 'dark', themeTokens: { accent: '#3a7d44' } });
+  await modelloFinto(app, [
+    {
+      text: 'Era già così.',
+      toolCalls: [
+        { id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' },
+        { id: 't2', name: 'IMPOSTA_ESTETICA', arguments: '{"token":"accent","valore":"#3a7d44"}' },
+      ],
+    },
+  ]);
+  await scrivi(page, 'tema scuro e accento verde', 'Era già così.');
+  await page.locator('.dash-activity-head').click();
+  await expect(page.locator('.dash-activity-row', { hasText: 'Già così · Tema → Scuro' })).toHaveCount(1);
+  await expect(page.locator('.dash-activity-row', { hasText: 'Aspetto già così · Colore d\'accento: #3a7d44' })).toHaveCount(1);
+  await expect(page.locator('.dash-activity-row', { hasText: '=' })).toHaveCount(0);
+  await expect(page.locator('.dash-activity-row', { hasText: 'accent:' })).toHaveCount(0);
+  await ripristina(app);
+});
+
+test('P — «ingrandisci un po» nella home: la pastiglia e i cambi recenti dicono «zoom della home», mai filo:// (#867.3)', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await homeDi(app);
+  await configura(app);
+  await modelloFinto(app, [
+    { text: 'Ingrandita.', toolCalls: [{ id: 'z1', name: 'ZOOM_PAGINA', arguments: '{"percentuale":125}' }] },
+    { text: 'Ecco.' },
+  ]);
+  await scrivi(page, 'ingrandisci un po', 'Ingrandita.');
+  const bolla = page.locator('.dash-bubble-user', { hasText: 'ingrandisci un po' });
+  const pop = bolla.locator('.dash-cambi-pop');
+  await bolla.locator('.dash-cambi-segno').hover();
+  await expect(pop).toHaveCSS('opacity', '1');
+  await expect(pop).toContainText('zoom della home: 100% → 125%');
+  await expect(pop).not.toContainText('filo://');
+  await page.screenshot({ path: 'tests/.shots/cambi-zoom-della-home.png' });
+  // Il giro dopo il modello trova lo stesso cambio fra i cambi recenti, con le stesse parole.
+  await scrivi(page, 'cosa hai cambiato?', 'Ecco.');
+  const prompt = await app.evaluate(() => globalThis.__finto_prompt.at(-1));
+  expect(prompt).toContain('zoom della home: 100% → 125%');
+  expect(prompt).not.toMatch(/zoom di filo:/);
   await ripristina(app);
 });

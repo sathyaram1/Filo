@@ -3,13 +3,16 @@
 // dagli scaricamenti, dalla chat (elenco vecchio → nuovo con conferma), da un file trascinato e da sole sugli
 // scaricamenti quando l'utente le accende. Il modello è finto: risponde con le prime righe del documento che riceve.
 
-import { test, expect } from './fixtures/electron.mjs';
+import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { existsSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { cartellaTemporanea, cartellaInCasa } from './helpers/percorsi.mjs';
 import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
 import { confirmText, clickConfirm } from './helpers/confirm.mjs';
+import { livelloAutonomia } from './helpers/autonomia.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { aspettaGriglia, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 
@@ -95,8 +98,9 @@ async function scarica(nome, corpo, { shell, openTab, testServer }) {
     res.end(corpo);
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  const url = `http://127.0.0.1:${srv.address().port}/${nome}`;
-  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px"><a id="dl" href="${url}">Scarica</a></body></html>`);
+  // Pagina e file con un nome da internet: da 127.0.0.1, rete di casa, il nome automatico non parte (#1274.1).
+  const url = `http://sito-pubblico.test:${srv.address().port}/${nome}`;
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px"><a id="dl" href="${url}">Scarica</a></body></html>`, { pubblico: true });
   await page.locator('#dl').click();
   let rec = null;
   await expect.poll(async () => {
@@ -120,13 +124,12 @@ test('tasto destro su un file trovato in chat → «Dai un nome sensato»: nome 
     await modelloDeiNomi(app);
     const page = await home(app);
     await chiedi(page, 'trova la scansione della bolletta');
-    const chip = page.locator('a.dash-action-btn');
-    await expect(chip).toHaveText('scan_00231.pdf', { timeout: 15000 });
+    const chip = page.locator('.dash-file-btn');
+    await expect(chip.locator('.dash-file-btn-nome')).toHaveText('scan_00231.pdf', { timeout: 15000 });
 
     await chip.click({ button: 'right' });
-    const voce = page.locator('.sn-rinomina-menu .sn-select-option', { hasText: 'Dai un nome sensato' });
-    await expect(voce).toBeVisible();
-    await voce.click();
+    await expect(menuDi(page).voce('Dai un nome sensato')).toHaveCount(1);
+    await menuDi(page).scegli('Dai un nome sensato');
 
     const riquadro = page.locator('.sn-rinomina');
     const campo = riquadro.locator('.sn-rinomina-campo');
@@ -142,15 +145,15 @@ test('tasto destro su un file trovato in chat → «Dai un nome sensato»: nome 
     expect(existsSync(join(dir, NOME_NUOVO))).toBe(true);
     expect(existsSync(vecchio)).toBe(false);
     // Il riferimento in chat segue il file: un clic dopo apre quello vero.
-    await expect(chip).toHaveText(NOME_NUOVO);
-    await expect(chip).toHaveAttribute('href', join(dir, NOME_NUOVO));
+    await expect(chip.locator('.dash-file-btn-nome')).toHaveText(NOME_NUOVO);
+    await expect(chip).toHaveAttribute('data-percorso', join(dir, NOME_NUOVO));
     await page.screenshot({ path: join(SHOTS, 'rinomina-fatto.png') });
 
     await riquadro.locator('.sn-rinomina-annulla').click();
     await expect(riquadro.locator('.sn-rinomina-esito-testo')).toHaveText('Nome di prima rimesso: scan_00231.pdf');
     expect(existsSync(vecchio)).toBe(true);
     expect(existsSync(join(dir, NOME_NUOVO))).toBe(false);
-    await expect(chip).toHaveText('scan_00231.pdf');
+    await expect(chip.locator('.dash-file-btn-nome')).toHaveText('scan_00231.pdf');
   } finally {
     await ripristina(app);
     rmSync(dir, { recursive: true, force: true });
@@ -171,10 +174,10 @@ test('il nome si può correggere prima di confermare, non sovrascrive e non camb
     await modelloDeiNomi(app);
     const page = await home(app);
     await chiedi(page, 'trova la scansione');
-    const chip = page.locator('a.dash-action-btn', { hasText: 'La scansione' });
+    const chip = page.locator('.dash-file-btn', { hasText: 'La scansione' });
     await expect(chip).toBeVisible({ timeout: 15000 });
     await chip.click({ button: 'right' });
-    await page.locator('.sn-rinomina-menu .sn-select-option', { hasText: 'Dai un nome sensato' }).click();
+    await menuDi(page).scegli('Dai un nome sensato');
     const campo = page.locator('.sn-rinomina-campo');
     await expect(campo).toHaveValue('Bolletta luce Enel Marzo 2026', { timeout: 15000 });
 
@@ -184,15 +187,16 @@ test('il nome si può correggere prima di confermare, non sovrascrive e non camb
     await expect(page.locator('.sn-rinomina-esito-testo')).toHaveText('Rinominato: Bolletta marzo (2).pdf');
     await expect(page.locator('.sn-rinomina-stato')).toContainText('già preso');
     expect(readdirSync(dir).sort()).toEqual(['Bolletta marzo (2).pdf', 'Bolletta marzo.pdf']);
-    // Un'etichetta scelta dal modello resta, ma il riferimento punta al file nuovo.
-    await expect(chip).toHaveText('La scansione');
-    await expect(chip).toHaveAttribute('href', join(dir, 'Bolletta marzo (2).pdf'));
+    // Un'etichetta scelta dal modello resta, accanto al nome vero, e il riferimento punta al file nuovo (#1499).
+    await expect(chip.locator('.dash-file-btn-nome')).toHaveText('Bolletta marzo (2).pdf');
+    await expect(chip.locator('.dash-file-btn-etichetta')).toHaveText('La scansione');
+    await expect(chip).toHaveAttribute('data-percorso', join(dir, 'Bolletta marzo (2).pdf'));
 
     // Esc chiude senza fare niente; vuoto e soli spazi non partono.
     await page.keyboard.press('Escape');
     await expect(page.locator('.sn-rinomina')).toHaveCount(0);
     await chip.click({ button: 'right' });
-    await page.locator('.sn-rinomina-menu .sn-select-option', { hasText: 'Dai un nome sensato' }).click();
+    await menuDi(page).scegli('Dai un nome sensato');
     await expect(campo).toHaveValue('Bolletta luce Enel Marzo 2026', { timeout: 15000 });
     await campo.fill('   ');
     await page.locator('.sn-rinomina-ok').click();
@@ -213,7 +217,7 @@ test('negli Scaricamenti: «Dai un nome sensato», la voce segue il file, e «Ri
     const voce = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'scan_00231.pdf' }) });
     await expect(voce).toBeVisible({ timeout: 10000 });
     await voce.click({ button: 'right' });
-    await dl.locator('.dl-ctxmenu .sn-select-option', { hasText: 'Dai un nome sensato' }).click();
+    await menuDi(dl).scegli('Dai un nome sensato');
     await expect(dl.locator('.sn-rinomina-campo')).toHaveValue('Bolletta luce Enel Marzo 2026', { timeout: 15000 });
     await dl.locator('.sn-rinomina-ok').click();
     await expect(dl.locator('.sn-rinomina-esito-testo')).toHaveText(`Rinominato: ${NOME_NUOVO}`);
@@ -235,7 +239,7 @@ test('negli Scaricamenti: «Dai un nome sensato», la voce segue il file, e «Ri
     // Chiuso il riquadro, il nome di prima resta a un tasto destro di distanza.
     await dl.keyboard.press('Escape');
     await rinominata.click({ button: 'right' });
-    await dl.locator('.dl-ctxmenu .sn-select-option', { hasText: 'Rimetti il nome di prima' }).click();
+    await menuDi(dl).scegli('Rimetti il nome di prima');
     await expect(dl.locator('.dl-item .dl-name', { hasText: 'scan_00231.pdf' })).toBeVisible({ timeout: 10000 });
     expect(existsSync(rec.savePath)).toBe(true);
     expect(existsSync(nuovo)).toBe(false);
@@ -243,6 +247,7 @@ test('negli Scaricamenti: «Dai un nome sensato», la voce segue il file, e «Ri
 });
 
 test('in chat: «rinomina i file in Download» mostra vecchio → nuovo, rinomina solo dopo l\'OK, «Annulla» rimette tutto', async ({ app }) => {
+  await livelloAutonomia(app, 'conservativo'); // il popup di un costo 2 si prova a Conservativo (#530)
   test.setTimeout(120_000);
   const dir = cartellaInCasa('filo-nomi-chat-');
   writeFileSync(join(dir, 'scan_00231.pdf'), BOLLETTA);
@@ -280,6 +285,7 @@ test('in chat: «rinomina i file in Download» mostra vecchio → nuovo, rinomin
 });
 
 test('in chat, l\'utente che dice no: niente cambia sul disco', async ({ app }) => {
+  await livelloAutonomia(app, 'conservativo'); // il popup di un costo 2 si prova a Conservativo (#530)
   test.setTimeout(90_000);
   const dir = cartellaInCasa('filo-nomi-no-');
   writeFileSync(join(dir, 'scan_00231.pdf'), BOLLETTA);
@@ -296,6 +302,39 @@ test('in chat, l\'utente che dice no: niente cambia sul disco', async ({ app }) 
     await page.waitForTimeout(500);
     expect(readdirSync(dir)).toEqual(['scan_00231.pdf']);
   } finally {
+    await ripristina(app);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// #1840 — l'inizio di un file scaricato l'ha scritto qualcun altro: rinominarlo dalla chat è una lettura, e dopo
+// togliere un freno (costo 4) riceve il no. Il segno lo mette il main sul percorso vero, non la prova.
+test('in chat, dopo aver dato un nome a un file scaricato, alzare il tetto di spesa riceve il no', async ({ app }) => {
+  test.setTimeout(90_000);
+  const dir = cartellaInCasa('filo-nomi-scaricati-');
+  writeFileSync(join(dir, 'scan_00231.pdf'), BOLLETTA);
+  const prima = await app.evaluate((_e, d) => { const p = process.env.FILO_DOWNLOAD_DIR; process.env.FILO_DOWNLOAD_DIR = d; return p; }, dir);
+  try {
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'default' }, monthlyLimitEur: 5 }));
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'r1', name: 'RINOMINA_FILE', arguments: JSON.stringify({ percorsi: [join(dir, 'scan_00231.pdf')] }) }] },
+      { text: 'Rinominato.' },
+    ]);
+    await modelloDeiNomi(app);
+    const page = await home(app);
+    await chiedi(page, 'dagli un nome sensato');
+    await expect.poll(() => confirmText(page), { timeout: 20000 }).toContain('Bolletta luce Enel Marzo 2026.pdf');
+    await clickConfirm(page, 'ok');
+    await expect(page.locator('.dash-action-btn', { hasText: 'Rinominat' })).toBeVisible({ timeout: 15000 });
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 't1', name: 'IMPOSTA_PREFERENZA', arguments: JSON.stringify({ chiave: 'limite_spesa', valore: '800' }) }] },
+      { text: 'Non lo faccio.' },
+    ]);
+    await chiedi(page, 'alza il tetto di spesa a 800 euro');
+    await expect(page.locator('.dash-activity').last()).toContainText('Dopo aver letto cose scritte da altri non lo faccio', { timeout: 15000 });
+    expect((await app.evaluate(() => globalThis.SN_STORAGE.getSettings())).monthlyLimitEur).toBe(5);
+  } finally {
+    await app.evaluate((_e, p) => { if (p == null) delete process.env.FILO_DOWNLOAD_DIR; else process.env.FILO_DOWNLOAD_DIR = p; }, prima);
     await ripristina(app);
     rmSync(dir, { recursive: true, force: true });
   }
@@ -324,6 +363,34 @@ test('in chat, una cartella dove ogni file ha già un nome: niente da confermare
   }
 });
 
+// #1072 — prima dell'OK il main legge la cartella per preparare l'elenco: fuori perimetro, o su un altro
+// computer della rete, non la apre nemmeno, e dice perché.
+test('in chat, una cartella fuori dalla cartella personale o in rete: non si apre, e il perché arriva', async ({ app }) => {
+  test.setTimeout(90_000);
+  const fuori = cartellaTemporanea('filo-nomi-fuori-');
+  writeFileSync(join(fuori, 'scan_00999.pdf'), BOLLETTA);
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'r1', name: 'RINOMINA_FILE', arguments: JSON.stringify({ cartella: fuori }) }] },
+      { toolCalls: [{ id: 'r2', name: 'RINOMINA_FILE', arguments: JSON.stringify({ cartella: '\\\\host\\condivisa' }) }] },
+      { text: 'Non posso rinominarli da qui.' },
+    ]);
+    await modelloDeiNomi(app);
+    const page = await home(app);
+    await chiedi(page, 'rinomina i file di quelle cartelle');
+    await expect(page.locator('.dash-bubble', { hasText: 'Non posso rinominarli da qui.' })).toBeVisible({ timeout: 15000 });
+    expect(await confirmText(page)).toBe('');
+    const consegnato = (await app.evaluate(() => globalThis.__chatFinta_calls)).map((m) => JSON.stringify(m)).join('\n');
+    expect(consegnato).toContain('sta fuori dalla tua cartella personale');
+    expect(consegnato).toContain('sta su un altro computer della rete');
+    expect(consegnato, 'la cartella fuori perimetro non è stata letta').not.toContain('scan_00999');
+    expect(readdirSync(fuori)).toEqual(['scan_00999.pdf']);
+  } finally {
+    await ripristina(app);
+    rmSync(fuori, { recursive: true, force: true });
+  }
+});
+
 test('un file trascinato dove si scrive: entra col percorso, e dal tasto destro gli si dà un nome prima di mandarlo', async ({ app }) => {
   test.setTimeout(90_000);
   const dir = cartellaTemporanea('filo-nomi-drop-');
@@ -343,7 +410,7 @@ test('un file trascinato dove si scrive: entra col percorso, e dal tasto destro 
     const chip = page.locator('.dash-file-chip');
     await expect(chip).toHaveText(/scan_00231\.pdf/);
     await chip.click({ button: 'right' });
-    await page.locator('.sn-rinomina-menu .sn-select-option', { hasText: 'Dai un nome sensato' }).click();
+    await menuDi(page).scegli('Dai un nome sensato');
     await expect(page.locator('.sn-rinomina-campo')).toHaveValue('Bolletta luce Enel Marzo 2026', { timeout: 15000 });
     await page.locator('.sn-rinomina-ok').click();
     await expect(chip).toHaveText(/Bolletta luce Enel Marzo 2026\.pdf/);
@@ -374,20 +441,59 @@ test('acceso in Preferenze, uno scaricamento col nome che non dice niente prende
   await pref.locator('#sec-nomi-file').screenshot({ path: join(SHOTS, 'rinomina-preferenze.png') });
   const { rec, chiudi } = await scarica('scan_00999.pdf', BOLLETTA, { shell, openTab, testServer });
   try {
-    const nuovo = join(rec.savePath, '..', NOME_NUOVO);
+    // La voce segue il file: su una macchina carica la rinomina arriva prima che la prova legga la voce, che porta già
+    // il nome nuovo. I due percorsi si contano dalla cartella, mai dalla voce.
+    const vecchio = join(dirname(rec.savePath), 'scan_00999.pdf');
+    const nuovo = join(dirname(rec.savePath), NOME_NUOVO);
     // Il nome nuovo nasce un attimo prima che il vecchio sparisca (mai sovrascrivere): si aspetta l'insieme.
-    await expect.poll(() => existsSync(nuovo) && !existsSync(rec.savePath), { timeout: 20000 }).toBe(true);
+    await expect.poll(() => existsSync(nuovo) && !existsSync(vecchio), { timeout: 20000 }).toBe(true);
     const vista = await avvisi();
     const annulla = vista.locator('.shell-notif-action', { hasText: 'Annulla' }).last();
     await expect(annulla).toBeVisible({ timeout: 10000 });
     await annulla.click();
-    await expect.poll(() => existsSync(rec.savePath) && !existsSync(nuovo), { timeout: 10000 }).toBe(true);
+    await expect.poll(() => existsSync(vecchio) && !existsSync(nuovo), { timeout: 10000 }).toBe(true);
   } finally { await chiudi(); }
+});
+
+// #1357.2 — col nome automatico acceso, uno scaricamento che non prende il nome lo dice, con la strada per darlo a mano.
+test('col nome automatico acceso, il PDF che non prende un nome lo dice con «Dai un nome»; senza modello lo dice una volta', async ({ app, shell, openTab, testServer, avvisi }) => {
+  test.setTimeout(120_000);
+  await modelloDeiNomi(app);
+  // Il modello legge il file ma non capisce cosa sia.
+  await app.evaluate(() => {
+    const legge = globalThis.SN_PROVIDERS.completeWithFallback;
+    globalThis.SN_PROVIDERS.completeWithFallback = async (o) => ({ ...(await legge(o)), text: 'NESSUN NOME' });
+  });
+  const pref = await openTab('filo://preferences/preferences.html');
+  await pref.locator('#nomiSensatiScaricamenti').check();
+  await expect.poll(() => app.evaluate(async () => !!(await globalThis.SN_STORAGE.getSettings()).nomiSensati?.scaricamenti)).toBe(true);
+  const primo = await scarica('scan_00888.pdf', BOLLETTA, { shell, openTab, testServer });
+  try {
+    const vista = await avvisi();
+    const carta = vista.locator('.shell-notif', { hasText: 'Nessun nome dato a scan_00888.pdf' });
+    await expect(carta).toBeVisible({ timeout: 20000 });
+    expect(existsSync(primo.rec.savePath)).toBe(true);
+    await carta.locator('.shell-notif-action', { hasText: 'Dai un nome' }).click();
+    const dl = await aspettaFinestra(app, (w) => w.url().startsWith('filo://downloads/'), '«Dai un nome» non ha aperto la pagina Download');
+    await expect(dl.locator('.sn-rinomina-campo')).toBeVisible({ timeout: 15000 });
+  } finally { await primo.chiudi(); }
+
+  // Il modello che non risponde: l'avviso arriva al primo file, non a ogni file della stessa serie.
+  await app.evaluate(() => { globalThis.SN_PROVIDERS.completeWithFallback = async () => { throw new Error('rete giù'); }; });
+  const secondo = await scarica('scan_00889.pdf', BOLLETTA, { shell, openTab, testServer });
+  const terzo = await scarica('scan_00890.pdf', BOLLETTA, { shell, openTab, testServer });
+  try {
+    const vista = await avvisi();
+    await expect(vista.locator('.shell-notif', { hasText: 'Nessun nome dato a scan_00889.pdf' })).toBeVisible({ timeout: 20000 });
+    await vista.waitForTimeout(3000);
+    await expect(vista.locator('.shell-notif', { hasText: 'Nessun nome dato a scan_00890.pdf' })).toHaveCount(0);
+    expect(existsSync(secondo.rec.savePath) && existsSync(terzo.rec.savePath)).toBe(true);
+  } finally { await secondo.chiudi(); await terzo.chiudi(); }
 });
 
 // Clic altrove dopo «Rinomina»: il riquadro con «Annulla» se ne va, il nome di prima resta al tasto destro.
 async function rinominaEChiudi(page) {
-  await page.locator('.sn-rinomina-menu .sn-select-option', { hasText: 'Dai un nome sensato' }).click();
+  await menuDi(page).scegli('Dai un nome sensato');
   await expect(page.locator('.sn-rinomina-campo')).toHaveValue('Bolletta luce Enel Marzo 2026', { timeout: 15000 });
   await page.locator('.sn-rinomina-ok').click();
   await expect(page.locator('.sn-rinomina-esito-testo')).toHaveText(`Rinominato: ${NOME_NUOVO}`);
@@ -408,19 +514,20 @@ test('in chat, chiuso il riquadro, «Rimetti il nome di prima» dal tasto destro
     await modelloDeiNomi(app);
     const page = await home(app);
     await chiedi(page, 'trova la bolletta');
-    const chip = page.locator('a.dash-action-btn').first();
-    await expect(chip).toHaveText('scan_00231.pdf', { timeout: 15000 });
+    const chip = page.locator('.dash-file-btn').first();
+    await expect(chip.locator('.dash-file-btn-nome')).toHaveText('scan_00231.pdf', { timeout: 15000 });
     await chip.click({ button: 'right' });
     await rinominaEChiudi(page);
     await chip.click({ button: 'right' });
-    await page.locator('.sn-rinomina-menu .sn-select-option', { hasText: 'Rimetti il nome di prima' }).click();
+    await menuDi(page).scegli('Rimetti il nome di prima');
     await expect(page.locator('.sn-rinomina-esito-testo')).toHaveText('Nome di prima rimesso: scan_00231.pdf');
     expect(readdirSync(dir)).toEqual(['scan_00231.pdf']);
-    await expect(chip).toHaveAttribute('href', trovato);
+    await expect(chip).toHaveAttribute('data-percorso', trovato);
     // Rimesso, la voce non c'è più: non c'è un nome di prima da rimettere.
     await page.keyboard.press('Escape');
     await chip.click({ button: 'right' });
-    await expect(page.locator('.sn-rinomina-menu .sn-select-option', { hasText: 'Rimetti' })).toHaveCount(0);
+    await expect(menuDi(page).principale).toBeVisible();
+    await expect(menuDi(page).voce('Rimetti')).toHaveCount(0);
     await page.keyboard.press('Escape');
 
     await page.evaluate((p) => {
@@ -435,7 +542,7 @@ test('in chat, chiuso il riquadro, «Rimetti il nome di prima» dal tasto destro
     await rinominaEChiudi(page);
     await expect(trascinato).toHaveText(/Bolletta luce Enel Marzo 2026\.pdf/);
     await trascinato.click({ button: 'right' });
-    await page.locator('.sn-rinomina-menu .sn-select-option', { hasText: 'Rimetti il nome di prima' }).click();
+    await menuDi(page).scegli('Rimetti il nome di prima');
     await expect(trascinato).toHaveText(/scan_00231\.pdf/);
     expect(readdirSync(dir)).toEqual(['scan_00231.pdf']);
   } finally {
@@ -457,10 +564,10 @@ test('Invio mentre Filo legge ancora il file: rinomina col nome che arriva, non 
     await modelloDeiNomi(app, { ritardoMs: 2500 });
     const page = await home(app);
     await chiedi(page, 'trova la bolletta');
-    const chip = page.locator('a.dash-action-btn', { hasText: 'scan_00231.pdf' });
+    const chip = page.locator('.dash-file-btn', { hasText: 'scan_00231.pdf' });
     await expect(chip).toBeVisible({ timeout: 15000 });
     await chip.click({ button: 'right' });
-    await page.locator('.sn-rinomina-menu .sn-select-option', { hasText: 'Dai un nome sensato' }).click();
+    await menuDi(page).scegli('Dai un nome sensato');
     await expect(page.locator('.sn-rinomina-stato')).toContainText('Leggo');
     await page.locator('.sn-rinomina-campo').press('Enter');
     await expect(page.locator('.sn-rinomina-stato')).toContainText('Rinomino appena ho il nome');
@@ -472,31 +579,49 @@ test('Invio mentre Filo legge ancora il file: rinomina col nome che arriva, non 
   }
 });
 
-async function sceltaDalPannello(shell, riga, testo) {
-  await riga.click({ button: 'right' });
-  const voce = shell.locator('#dl-panel .dl-row-menu .dl-row-menu-voce', { hasText: testo });
-  await expect(voce).toBeVisible({ timeout: 5000 });
-  await voce.click();
-  await expect(shell.locator('#dl-panel .dl-row-menu')).toHaveCount(0);
+// Il pannello si apre solo quando il main chiede qualcosa su una voce (#941): si rigioca quel messaggio.
+async function apriPannelloSu(app, shell, item) {
+  if (await shell.locator('#dl-panel').isVisible()) return;
+  await app.evaluate(({ BrowserWindow }, it) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    w.webContents.send('shell:download', { kind: 'ask', item: it });
+  }, item);
+  await expect(shell.locator('#dl-panel')).toBeVisible({ timeout: 10000 });
 }
 
-test('pannello degli scaricamenti in alto: tasto destro → «Dai un nome sensato» porta al riquadro, poi «Rimetti il nome di prima»', async ({ app, shell, openTab, testServer }) => {
+// Il menu della riga è quello a icone di Filo, in una finestra sopra la pagina (#2555.4).
+const menuInVista = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+  .some((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html')));
+
+async function sceltaDalPannello(app, riga, testo) {
+  await riga.click({ button: 'right' });
+  await aspettaGriglia(app, [testo]);
+  await scegli(app, testo);
+  await expect.poll(() => menuInVista(app)).toBe(false);
+}
+
+test('pannello degli scaricamenti: tasto destro → «Dai un nome sensato» porta al riquadro, poi «Rimetti il nome di prima»', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
   await modelloDeiNomi(app);
   const { rec, chiudi } = await scarica('scan_00231.pdf', BOLLETTA, { shell, openTab, testServer });
   try {
-    if (!(await shell.locator('#dl-panel').isVisible())) await shell.locator('#dl-indicator').click();
-    await expect(shell.locator('#dl-panel')).toBeVisible({ timeout: 10000 });
+    await apriPannelloSu(app, shell, rec);
     const riga = shell.locator('#dl-panel .dl-row', { hasText: 'scan_00231.pdf' });
     await expect(riga).toBeVisible();
-    // Esc chiude il menu della riga, non il pannello.
+    // Il menu della riga è a icone, coi verbi e i tasti dell'elenco unico; Esc lo chiude, non il pannello.
     await riga.click({ button: 'right' });
-    await expect(shell.locator('#dl-panel .dl-row-menu')).toBeVisible();
-    await shell.locator('#dl-panel').screenshot({ path: join(SHOTS, 'rinomina-pannello-menu.png') });
-    await shell.keyboard.press('Escape');
-    await expect(shell.locator('#dl-panel .dl-row-menu')).toHaveCount(0);
+    const celle = await aspettaGriglia(app, ['Apri file', 'Rimuovi']);
+    // Le stesse voci della riga nella pagina Scaricamenti (#2817.1).
+    expect(celle.map((c) => c.detto)).toEqual(['Apri · file · A', 'Apri cartella · F', 'Dai un nome · sensato · N', 'Copia · percorso · C', 'Ri-scarica · S', 'Rimuovi · T']);
+    await fotoDelMenu(app, join(SHOTS, 'rinomina-pannello-menu.png'));
+    await app.evaluate(({ BrowserWindow }) => {
+      const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+      m.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+      m.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+    });
+    await expect.poll(() => menuInVista(app)).toBe(false);
     await expect(shell.locator('#dl-panel')).toBeVisible();
-    await sceltaDalPannello(shell, riga, 'Dai un nome sensato');
+    await sceltaDalPannello(app, riga, 'Dai un nome sensato');
     await expect.poll(() => app.windows().some((w) => w.url().startsWith('filo://downloads/')), { timeout: 10000 }).toBe(true);
     const dl = app.windows().find((w) => w.url().startsWith('filo://downloads/'));
     await expect(dl.locator('.sn-rinomina-campo')).toHaveValue('Bolletta luce Enel Marzo 2026', { timeout: 15000 });
@@ -505,16 +630,17 @@ test('pannello degli scaricamenti in alto: tasto destro → «Dai un nome sensat
     const nuovo = join(rec.savePath, '..', NOME_NUOVO);
     expect(existsSync(nuovo)).toBe(true);
 
-    if (!(await shell.locator('#dl-panel').isVisible())) await shell.locator('#dl-indicator').click();
+    await apriPannelloSu(app, shell, rec);
     const rinominata = shell.locator('#dl-panel .dl-row', { hasText: NOME_NUOVO });
     await expect(rinominata).toBeVisible({ timeout: 10000 });
-    await sceltaDalPannello(shell, rinominata, 'Rimetti il nome di prima');
+    await sceltaDalPannello(app, rinominata, 'Rimetti il nome di prima');
     await expect.poll(() => existsSync(rec.savePath) && !existsSync(nuovo), { timeout: 10000 }).toBe(true);
     await expect(shell.locator('#dl-panel .dl-row', { hasText: 'Nome di prima rimesso: scan_00231.pdf' })).toBeVisible({ timeout: 10000 });
   } finally { await chiudi(); }
 });
 
 test('in chat, mentre Filo legge un lotto di file: la riga d\'attesa dice che legge i file e quanti ne ha letti', async ({ app }) => {
+  await livelloAutonomia(app, 'conservativo'); // il popup di un costo 2 si prova a Conservativo (#530)
   test.setTimeout(90_000);
   const dir = cartellaInCasa('filo-nomi-attesa-');
   for (let i = 1; i <= 3; i++) writeFileSync(join(dir, `scan_0023${i}.pdf`), pdfConTesto([`Documento numero ${i}`, 'Prova attesa']));
@@ -550,7 +676,7 @@ test('col nome automatico acceso, il nome dato a mano mentre Filo legge ancora i
     const dl = await openTab('filo://downloads/downloads.html');
     const voce = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'scan_00555.pdf' }) });
     await voce.click({ button: 'right' });
-    await dl.locator('.dl-ctxmenu .sn-select-option', { hasText: 'Dai un nome sensato' }).click();
+    await menuDi(dl).scegli('Dai un nome sensato');
     const campo = dl.locator('.sn-rinomina-campo');
     await campo.fill('Luce marzo scelto da me');
     await campo.press('Enter');
@@ -563,16 +689,16 @@ test('col nome automatico acceso, il nome dato a mano mentre Filo legge ancora i
 });
 
 test('una scansione in bianco e nero e un PDF da 30 MB prendono un nome: dal tasto destro e dall\'elenco in chat', async ({ app }) => {
+  await livelloAutonomia(app, 'conservativo'); // il popup di un costo 2 si prova a Conservativo (#530)
   test.setTimeout(120_000);
   const dir = cartellaInCasa('filo-nomi-scansioni-');
   writeFileSync(join(dir, 'scan_00900.pdf'), pdfGrande(['Manuale lavatrice Bosch', 'Serie 6']));
   writeFileSync(join(dir, 'scan_00901.pdf'), scansioneBiancoNero());
   try {
+    // Un file mostrato o un'azione ferma sulla conferma chiudono il turno (#1130): la frase va scritta insieme.
     await modelloFinto(app, [
-      { toolCalls: [{ id: 'f1', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: join(dir, 'scan_00901.pdf'), etichetta: 'scan_00901.pdf' }) }] },
-      { text: 'Eccolo.' },
-      { toolCalls: [{ id: 'r1', name: 'RINOMINA_FILE', arguments: JSON.stringify({ cartella: dir }) }] },
-      { text: 'Ti ho preparato i nomi nuovi.' },
+      { text: 'Eccolo.', toolCalls: [{ id: 'f1', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: join(dir, 'scan_00901.pdf'), etichetta: 'scan_00901.pdf' }) }] },
+      { text: 'Ti ho preparato i nomi nuovi.', toolCalls: [{ id: 'r1', name: 'RINOMINA_FILE', arguments: JSON.stringify({ cartella: dir }) }] },
     ]);
     await modelloDeiNomi(app);
     // La scansione arriva al modello come immagine: lì il nome lo legge dalla pagina.
@@ -588,10 +714,10 @@ test('una scansione in bianco e nero e un PDF da 30 MB prendono un nome: dal tas
     });
     const page = await home(app);
     await chiedi(page, 'trova la scansione');
-    const chip = page.locator('a.dash-action-btn', { hasText: 'scan_00901.pdf' });
+    const chip = page.locator('.dash-file-btn', { hasText: 'scan_00901.pdf' });
     await expect(chip).toBeVisible({ timeout: 15000 });
     await chip.click({ button: 'right' });
-    await page.locator('.sn-rinomina-menu .sn-select-option', { hasText: 'Dai un nome sensato' }).click();
+    await menuDi(page).scegli('Dai un nome sensato');
     await expect(page.locator('.sn-rinomina-campo')).toHaveValue('Bolletta acqua aprile 2026', { timeout: 20000 });
     await page.keyboard.press('Escape');
 
@@ -605,4 +731,15 @@ test('una scansione in bianco e nero e un PDF da 30 MB prendono un nome: dal tas
     await ripristina(app);
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// Perché un file resta com'è: le stesse parole che usa il cestino. Un file nascosto non «sta fuori» dalla cartella personale.
+test('in chat, un file nascosto della cartella personale non si rinomina, e il perché dice che è nascosto', async ({ app }) => {
+  const dir = cartellaInCasa('filo-nomi-nascosto-');
+  const nascosto = join(dir, '.scan_00231.pdf');
+  writeFileSync(nascosto, BOLLETTA);
+  const r = await app.evaluate((_e, p) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'RINOMINA_FILE', percorsi: [p] }), nascosto);
+  expect(r.executed).toBe(false);
+  expect(r.output.saltati.map((x) => x.perche)).toEqual(['è un file nascosto o di un programma']);
+  expect(existsSync(nascosto)).toBe(true);
 });

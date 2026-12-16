@@ -1,17 +1,6 @@
-// Comandi proprietario (#210, #895): /users, /gift e l'avviso "crediti regalati".
-//
-// Questi comandi sono riservati all'owner (auth.isAdmin nel main + regole
-// Firestore). In ambiente di test NON c'è una sessione Google admin, quindi:
-//   • verifichiamo che i comandi siano CABLATI (riconosciuti, arancioni) e che
-//     il gate proprietario risponda "comando riservato" a chi non è owner —
-//     ESATTAMENTE il comportamento richiesto dalla spec per i non-proprietari;
-//   • verifichiamo la validazione lato client di /gift (numero non valido,
-//     uso senza argomenti) che non dipende da rete né auth;
-//   • verifichiamo che il broadcast GIFT_NOTICE (#210.4) faccia comparire il
-//     popup di avviso una volta sola, e che si chiuda con il bottone.
-//
-// Il REGALO vero (saldo del destinatario che cresce) e l'elenco per pseudonimo
-// stanno in regalo-per-pseudonimo.spec.mjs, con un owner simulato.
+// Comandi proprietario (#210, #895): /users e l'avviso "crediti regalati" (#210.4, lato utente: lo toglie il punto 7
+// di #3148). In ambiente di test NON c'è una sessione Google admin: si prova che /users sia cablato e che a chi non è
+// owner risponda "comando riservato".
 
 import { test, expect } from './fixtures/electron.mjs';
 import { CONFIRM_HOST, confirmText, clickConfirm } from './helpers/confirm.mjs';
@@ -27,7 +16,8 @@ async function submit(page, command) {
   }, command);
 }
 
-test('"/users" e "/gift" sono riconosciuti come comandi Filo (non sconosciuti)', async ({ openTab }) => {
+// #3148: i regali di crediti non ci sono più, e «/gift» non è più un comando.
+test('"/users" è riconosciuto come comando Filo, "/gift" non più', async ({ openTab }) => {
   const page = await openTab(NEWTAB);
   const input = page.locator('#input');
   await expect(input).toBeVisible({ timeout: 8_000 });
@@ -37,24 +27,7 @@ test('"/users" e "/gift" sono riconosciuti come comandi Filo (non sconosciuti)',
   await expect(input).not.toHaveClass(/is-cmd-unknown/);
 
   await input.fill('/gift 2000 abcdef0123456789');
-  await expect(input).toHaveClass(/is-cmd-filo/);
-  await expect(input).not.toHaveClass(/is-cmd-unknown/);
-});
-
-test('"/gift" senza argomenti spiega l\'uso (nessuna chiamata)', async ({ openTab }) => {
-  const page = await openTab(NEWTAB);
-  await expect(page.locator('#input')).toBeVisible({ timeout: 8_000 });
-
-  await submit(page, '/gift');
-  await expect(page.locator('.dash-bubble')).toContainText('/gift NUMERO PSEUDONIMO', { timeout: 8_000 });
-});
-
-test('"/gift abc ..." rifiuta un numero non valido lato client', async ({ openTab }) => {
-  const page = await openTab(NEWTAB);
-  await expect(page.locator('#input')).toBeVisible({ timeout: 8_000 });
-
-  await submit(page, '/gift abc mario@esempio.com');
-  await expect(page.locator('.dash-bubble')).toContainText(/numero di crediti valido/i, { timeout: 8_000 });
+  await expect(input).not.toHaveClass(/is-cmd-filo/);
 });
 
 test('da NON proprietario, "/users" risponde che è un comando riservato', async ({ openTab }) => {
@@ -65,13 +38,6 @@ test('da NON proprietario, "/users" risponde che è un comando riservato', async
   await expect(page.locator('.dash-bubble').last()).toContainText(/riservato al proprietario/i, { timeout: 8_000 });
 });
 
-test('da NON proprietario, "/gift" valido risponde che è un comando riservato', async ({ openTab }) => {
-  const page = await openTab(NEWTAB);
-  await expect(page.locator('#input')).toBeVisible({ timeout: 8_000 });
-
-  await submit(page, '/gift 2000 abcdef0123456789');
-  await expect(page.locator('.dash-bubble').last()).toContainText(/riservato al proprietario/i, { timeout: 8_000 });
-});
 
 test('il regalo dell\'owner mostra il popup "crediti in regalo" una volta sola, anche con più home aperte', async ({ app, openTab, shell }) => {
   const page = await openTab(NEWTAB);

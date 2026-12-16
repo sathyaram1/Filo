@@ -4,11 +4,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, chmodSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const YML = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
@@ -67,7 +67,7 @@ function eseguiControllo(allegati, { crlf = false, ghFallisce = false } = {}) {
     try { argomenti = readFileSync(join(dir, 'argomenti.txt'), 'utf8'); } catch {}
     return { status: r.status, out: r.stdout + r.stderr, riepilogo: readFileSync(riepilogo, 'utf8'), argomenti };
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    togliCartella(dir);
   }
 }
 
@@ -112,6 +112,13 @@ test('bozza vuota o introvabile: rosso', { skip: !haBash && 'serve bash' }, () =
 
 test('un nome solo simile non conta come l\'installer', { skip: !haBash && 'serve bash' }, () => {
   assert.notEqual(eseguiControllo(['Filo-Setup.exe.blockmap', 'latest.yml']).status, 0);
+});
+
+// Un elenco più grande del tubo rende certo il SIGPIPE che con poche righe capitava solo sotto carico (#2402).
+test('una bozza completa con molti allegati passa', { skip: !haBash && 'serve bash' }, () => {
+  const altri = Array.from({ length: 10000 }, (_, i) => `allegato-${String(i).padStart(5, '0')}-di-prova.bin`);
+  const r = eseguiControllo(['Filo-Setup.exe', ...altri, 'latest.yml']);
+  assert.equal(r.status, 0, r.out.slice(-400));
 });
 
 test('righe con \\r in coda (gh su Windows) non bloccano una bozza completa', { skip: !haBash && 'serve bash' }, () => {

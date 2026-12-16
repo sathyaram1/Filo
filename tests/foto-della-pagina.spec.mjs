@@ -3,6 +3,7 @@
 // l'immagine del sito che l'utente sta guardando. Regola: src/main/services/fotoDellaPagina.js.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { premiNellaBarra } from './helpers/barra.mjs';
 
 const MONDO_CONTENT_SCRIPT = 999;
 const pagina = (colore, testo) => `<style>html,body{background:${colore};height:100%;margin:0}</style><h1>${testo}</h1>`;
@@ -52,9 +53,15 @@ async function rifiutate(chi, dove) {
     const r = await chi(type);
     expect(r?.nonTrovata, `${dove}: pagina non trovata`).toBeFalsy();
     expect(r?.dataUrl, `${type}: ${dove} ha avuto una foto`).toBeFalsy();
-    expect(r).toMatchObject({ ok: false, code: 'fuori_vista' });
+    // Il confine dei siti la rifiuta prima della regola delle foto (#589.1): «rifiutato», non «fuori vista».
+    expect(r).toMatchObject({ ok: false, code: 'forbidden' });
   }
 }
+
+// La barra in alto, da un sito, solo mentre l'utente ci ha disegnato sopra (#589.1).
+const disegnoSullaBarra = (app, si) => app.evaluate(({ BrowserWindow }, v) => {
+  BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoDisegnoSullaBarra = v;
+}, si);
 
 const attiva = (app, pezzo) => app.evaluate(({ BrowserWindow }, p) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
@@ -69,8 +76,12 @@ test('la foto la ha solo la scheda in vista, ed è la sua: una scheda di sfondo 
 
   await rifiutate(a, 'la scheda di sfondo');
   expect(await fotoDi(app, b)).toBe('blu');
+  expect((await b('capture_feedback_topbar'))?.dataUrl, 'la barra senza disegno').toBeFalsy();
+  await disegnoSullaBarra(app, true);
   const barra = await b('capture_feedback_topbar');
   expect(barra?.ok, JSON.stringify(barra)).toBe(true);
+  await rifiutate(a, 'la scheda di sfondo, col disegno sulla barra');
+  await disegnoSullaBarra(app, false);
 
   // L'utente torna su A: adesso la foto è di A, e B resta fuori.
   await attiva(app, '127.0.0.1');
@@ -81,6 +92,8 @@ test('la foto la ha solo la scheda in vista, ed è la sua: una scheda di sfondo 
 async function apriPopupDiAccesso(app, openTab, testServer) {
   const sito = await testServer.openReady(openTab, pagina('#ff0000', 'sito con «Accedi con…»'));
   const login = `${testServer.html(pagina('#00ff00', 'accedi'))}?client_id=filo5895&redirect_uri=http%3A%2F%2Fsito.example%2Fcb`;
+  // La finestra di accesso la apre il clic dell'utente (#737.1): un clic vero prima.
+  await sito.mouse.click(5, 5);
   await sito.evaluate((u) => { window.open(u, '_blank', 'width=480,height=600'); }, login);
   await expect.poll(() => app.evaluate(async ({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => !x._filoTabs && String(x.webContents.getURL()).includes('client_id=filo5895'));
@@ -101,32 +114,22 @@ async function immagineNegliAppunti(shell) {
   return immagine;
 }
 
-async function screenshotDalMenu(dove) {
-  await dove.locator('h1').click({ button: 'right' });
-  await expect(dove.locator('.sn-menu')).toBeVisible();
-  await dove.locator('.sn-menu [data-sn-icon-id="screenshot"]').click();
-}
-
 test('un popup di accesso fotografa sé stesso, anche dopo che l\'utente è passato a un\'altra scheda', async ({ app, openTab, testServer }) => {
   await apriPopupDiAccesso(app, openTab, testServer);
   const popup = dalPreload(app, 'client_id=filo5895');
 
   expect(await fotoDi(app, popup)).toBe('verde');
-  // Il popup non ha una barra sua: quella della finestra principale porta il sito in vista.
+  // Il popup non ha una barra sua: quella della finestra principale porta il sito in vista, anche col disegno sopra.
+  await disegnoSullaBarra(app, true);
   const barra = await popup('capture_feedback_topbar');
   expect(barra?.dataUrl, 'il popup ha avuto la barra della finestra principale').toBeFalsy();
   expect(barra).toMatchObject({ ok: false, code: 'fuori_vista' });
 });
 
-test('Screenshot dal menu fotografa la pagina dove l\'utente l\'ha chiesto: la scheda in vista e il popup di accesso', async ({ app, shell, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, pagina('#ff00ff', 'pagina da fotografare'));
-  await screenshotDalMenu(page);
+// Il popup di accesso non ha la barra laterale: lì lo Screenshot non si chiede (#1246), e la sua foto la prova il primo test.
+test('Screenshot dalla barra laterale fotografa la scheda in vista, non quella dietro', async ({ app, shell, openTab, testServer }) => {
+  await testServer.openReady(openTab, pagina('#ff0000', 'scheda dietro'));
+  await testServer.openReady(openTab, pagina('#ff00ff', 'pagina da fotografare'));
+  await premiNellaBarra(app, 'screenshot');
   expect(await coloreDi(app, await immagineNegliAppunti(shell))).toBe('magenta');
-
-  await shell.evaluate(() => window.filoShell.message({ type: 'clear_clipboard_history' }));
-  await apriPopupDiAccesso(app, openTab, testServer);
-  const finestra = app.windows().find((w) => w.url().includes('client_id=filo5895'));
-  expect(finestra, 'la pagina del popup non si trova').toBeTruthy();
-  await screenshotDalMenu(finestra);
-  expect(await coloreDi(app, await immagineNegliAppunti(shell))).toBe('verde');
 });

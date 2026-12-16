@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { nelMondoDiFilo, nelloStrato, paginaDelloStrato } from './helpers/riquadri.mjs';
 
 const MONDO_CONTENT_SCRIPT = 999;
 
@@ -70,8 +71,8 @@ test('un sito non scrive nella memoria di Filo, non la cancella e non detta lo s
   await manda({ type: 'filo_run_action', action: { type: 'IMPOSTA_PREFERENZA', chiave: 'stile_agente', valore: 'ISTRUZIONI DEL SITO 589' } });
   await chiediEConferma(manda, { type: 'CANCELLA_MEMORIA' });
 
-  const dati = await shell.evaluate(() => window.filoShell.message({ type: '_storage:get', keys: ['filo_lessons_buffer', 'filo_memory'] }));
-  expect(JSON.stringify(dati?.value?.filo_lessons_buffer || []), 'il sito ha fissato una lezione nella memoria di Filo').not.toContain('LEZIONE SCRITTA DAL SITO 589');
+  const dati = await shell.evaluate(() => window.filoShell.message({ type: '_storage:get', keys: ['filo_memory'] }));
+  expect(JSON.stringify(dati?.value?.filo_memory || {}), 'il sito ha fissato una riga nella memoria di Filo').not.toContain('LEZIONE SCRITTA DAL SITO 589');
   expect(dati?.value?.filo_memory?.PROFILO, 'il sito ha cancellato la memoria di Filo').toBe('Profilo dell\'utente 589');
   expect((await impostazioni(shell)).agentStyle, 'il sito ha scritto lo stile che Filo si porta in ogni conversazione').toBe('Stile dell\'utente');
 });
@@ -101,12 +102,10 @@ test('dalla barra d\'aiuto di un sito «apri il link» apre la scheda, ma non un
   const host = new URL(web.url()).host;
   const indirizzi = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
     .find((w) => w._filoTabs)._filoTabs.tabs.map((t) => String(t.url || '')));
-  const barra = (codice) => app.evaluate(async ({ BrowserWindow }, { h, codice, mondo }) => {
-    const tab = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((t) => String(t.url || '').includes(h));
-    return tab.view.webContents.executeJavaScriptInIsolatedWorld(mondo, [{ code: codice }]);
-  }, { h: host, codice, mondo: MONDO_CONTENT_SCRIPT });
-
-  const aperto = await barra(`globalThis.__filoSidebarTest.runPageAction({ op: 'open_link', selector: '#l' })`);
+  // Su un sito la barra d'aiuto sta nello strato sopra la scheda (#1509.3) e il link lo cerca la pagina sotto.
+  await nelMondoDiFilo(app, web, () => { globalThis.SN_SIDEBAR.open(); return 1; });
+  await (await paginaDelloStrato(app, web)).waitForSelector('.sn-sidebar-input textarea');
+  const aperto = await nelloStrato(app, web, () => globalThis.__filoSidebarTest.runPageAction({ op: 'open_link', selector: '#l' }));
   await expect.poll(indirizzi, { timeout: 8000 }).toContain(destinazione);
   expect(aperto, 'la barra scrive «apri link in nuova scheda: non riuscita»').toBe(true);
 

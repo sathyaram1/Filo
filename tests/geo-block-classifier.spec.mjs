@@ -1,4 +1,4 @@
-// Rilevamento geo-block, livello 2: classificatore LLM (proxy-per-tab-spec.md
+// Rilevamento geo-block, livello 2: classificatore LLM (docs/proxy-per-tab-spec.md
 // §4, feedback "classificatore LLM dei blocchi ambigui"). Il test asserisce il
 // COMPORTAMENTO del wiring reale in tabs.js: navigando su una pagina della coda
 // AMBIGUA (HTTP 403, "non disponibile" generico) che i pattern deterministici

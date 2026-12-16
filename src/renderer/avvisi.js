@@ -9,12 +9,54 @@
   const pila = document.getElementById('pila');
   const carte = new Map();
   const NOME_VAR = /^--[a-z][a-z0-9-]*$/;
+  // Quello che della vista è dell'utente (una carta, i comandi della pila); il resto è vuoto, della pagina sotto.
+  const SOPRA = '.shell-notif.show, .avvisi-testa.show';
+  const SOPRA_HOVER = '.shell-notif.show:hover, .avvisi-testa.show:hover';
   let ultimaMisura = '';
   // Le azioni di un avviso che la pagina fa comparire (e spostare) sotto il cursore si armano quando
   // la pila è ferma da ARMA_MS; la X resta sempre viva. patterns/una-conferma-non-e-un-avviso-sopra-un-fatto-gia-compiuto.md
   const ARMA_MS = 1000;
   let firmaPila = '';
   let timerArma = null;
+  // «Chiudi tutti» porta via anche quello che non si è letto: si arma come le azioni delle carte.
+  const ARMABILI = '.shell-notif-action, .avvisi-testa [data-pila="chiudi-tutti"]';
+
+  // In cima alla pila i comandi della pila intera: «+N» per quelle che aspettano oltre il tetto (le tiene la shell),
+  // aperto Riduci e Chiudi tutti.
+  const testa = document.createElement('div');
+  testa.className = 'avvisi-testa';
+  testa.hidden = true;
+  const comando = (nome, etichetta) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.pila = nome;
+    b.textContent = etichetta;
+    testa.appendChild(b);
+    return b;
+  };
+  const tastoTutte = comando('chiudi-tutti', 'Chiudi tutti');
+  const tastoAltre = comando('apri', '');
+  tastoAltre.dataset.tip = 'Mostra tutti';
+  const tastoRiduci = comando('riduci', 'Riduci');
+  pila.appendChild(testa);
+  let aperta = false;
+  // Appena aperto il «+N» in vista restano le più vecchie e i comandi; un avviso nuovo riporta giù.
+  let cima = false;
+  let ultimaVista = '';
+
+  function disegnaTesta(altre, ora) {
+    testa.hidden = !(altre > 0 || ora);
+    tastoAltre.hidden = ora || !(altre > 0);
+    tastoRiduci.hidden = !ora;
+    tastoTutte.hidden = !ora;
+    const scritta = `+${altre} ${altre === 1 ? 'avviso' : 'avvisi'}`;
+    if (!tastoAltre.hidden && tastoAltre.textContent !== scritta) tastoAltre.textContent = scritta;
+    if (!testa.hidden && !testa.classList.contains('show')) {
+      // eslint-disable-next-line no-unused-expressions
+      testa.offsetHeight;
+      testa.classList.add('show');
+    } else if (testa.hidden) testa.classList.remove('show');
+  }
 
   function applicaTema(tema) {
     const vars = tema && typeof tema.vars === 'object' && tema.vars ? tema.vars : {};
@@ -32,6 +74,9 @@
       testo: String((c && c.testo) || ''),
       azioni: Array.isArray(c && c.azioni) ? c.azioni.map((a) => String(a || '')) : [],
       chiusa: !!(c && c.chiusa),
+      trascina: !!(c && c.trascina),
+      // L'SVG lo scrive il main dalla libreria delle icone: niente che venga da chi manda l'avviso.
+      svg: typeof (c && c.svg) === 'string' && c.svg.startsWith('<svg') ? c.svg : '',
     })).filter((c) => c.id);
   }
 
@@ -59,8 +104,18 @@
   }
 
   function aggiorna(card, c) {
+    // #588.8 — l'avviso di un file arrivato si trascina come il file (il trascinamento lo fa il sistema, dal main).
+    card.draggable = c.trascina;
+    if (c.trascina) card.dataset.trascina = '1'; else delete card.dataset.trascina;
     const msg = card.querySelector('.shell-notif-msg');
     if (msg.textContent !== c.testo) msg.textContent = c.testo;
+    if (card._svg !== c.svg) {
+      card._svg = c.svg;
+      let ico = card.querySelector('.shell-notif-ico');
+      if (c.svg && !ico) { ico = document.createElement('span'); ico.className = 'shell-notif-ico'; card.insertBefore(ico, msg); }
+      if (ico) { if (c.svg) ico.innerHTML = c.svg; else ico.remove(); }
+      card.classList.toggle('con-icona', !!c.svg);
+    }
     const firma = JSON.stringify(c.azioni);
     if (card.dataset.firma !== firma) {
       card.dataset.firma = firma;
@@ -86,13 +141,48 @@
     api.misura(w, h);
   }
 
+  // Si spegne solo un pulsante che compare o si sposta sotto il puntatore (#1288): una carta rimasta ferma mentre se ne
+  // va quella sopra resta cliccabile. Posti e puntatore si misurano dal bordo destro e basso della pila, l'angolo che
+  // resta fermo sullo schermo quando la vista si accorcia; senza transform, che l'entrata della carta muove.
+  const posti = new WeakMap();
+  const spenti = new Set();
+  let puntatore = null;
+  const MARGINE_PUNTATORE = 6;
+  function postoNellaPila(el) {
+    let x = 0;
+    let y = 0;
+    for (let n = el; n && n !== vassoio && n !== document.body; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return { dx: pila.offsetLeft + pila.offsetWidth - x - el.offsetWidth, dy: pila.offsetTop + pila.offsetHeight - y - el.offsetHeight, w: el.offsetWidth, h: el.offsetHeight };
+  }
+  const segnaPuntatore = (e) => {
+    const r = pila.getBoundingClientRect();
+    puntatore = { dx: r.right - e.clientX, dy: r.bottom - e.clientY };
+  };
+  for (const tipo of ['mousemove', 'mouseover', 'mousedown']) document.addEventListener(tipo, segnaPuntatore, true);
+  root.addEventListener('mouseleave', () => { puntatore = null; });
+  // Puntatore mai visto qui (sta sulla pagina, la vista è appena comparsa): potrebbe essere proprio lì.
+  const sottoIlPuntatore = (p) => !puntatore || (puntatore.dx >= p.dx - MARGINE_PUNTATORE && puntatore.dx <= p.dx + p.w + MARGINE_PUNTATORE
+    && puntatore.dy >= p.dy - MARGINE_PUNTATORE && puntatore.dy <= p.dy + p.h + MARGINE_PUNTATORE);
+
   function arma(firma) {
     if (firma === firmaPila) return;
     firmaPila = firma;
-    for (const b of pila.querySelectorAll('.shell-notif-action')) b.disabled = true;
+    let nuovi = false;
+    for (const b of pila.querySelectorAll(ARMABILI)) {
+      const p = postoNellaPila(b);
+      const chiave = `${p.dx},${p.dy},${p.w},${p.h}`;
+      const prima = posti.get(b);
+      posti.set(b, chiave);
+      if (prima === chiave || !sottoIlPuntatore(p)) continue;
+      b.disabled = true;
+      spenti.add(b);
+      nuovi = true;
+    }
+    if (!nuovi) return;
     clearTimeout(timerArma);
     timerArma = setTimeout(() => {
-      for (const b of pila.querySelectorAll('.shell-notif-action')) b.disabled = false;
+      for (const b of spenti) b.disabled = false;
+      spenti.clear();
     }, ARMA_MS);
   }
 
@@ -107,7 +197,7 @@
     lista.forEach((c, i) => {
       let el = carte.get(c.id);
       if (!el) { el = costruisci(c); carte.set(c.id, el); if (!c.chiusa) nuove.push(el); }
-      if (pila.children[i] !== el) pila.insertBefore(el, pila.children[i] || null);
+      if (pila.children[i + 1] !== el) pila.insertBefore(el, pila.children[i + 1] || null);
       aggiorna(el, c);
       if (c.chiusa) el.classList.remove('show');
     });
@@ -116,12 +206,23 @@
       pila.offsetHeight;
       for (const el of nuove) el.classList.add('show');
     }
+    const ora = !!(stato && stato.aperta) && lista.length > 0;
+    const altre = Math.max(0, Number(stato && stato.altre) || 0);
+    const vive = lista.filter((c) => !c.chiusa);
+    const ultima = vive.length ? vive[vive.length - 1].id : '';
+    const arrivata = !!ultima && ultima !== ultimaVista;
+    ultimaVista = ultima;
+    const appenaAperta = ora && !aperta;
+    if (appenaAperta) cima = true;
+    if (!ora || arrivata) cima = false;
+    aperta = ora;
+    disegnaTesta(lista.length ? altre : 0, ora);
     arma(JSON.stringify(lista));
     misura();
-    if (nuove.length) inFondo();
-    if (tipSu && (!tipSu.isConnected || !tipSu.closest('.shell-notif.show'))) nascondiTip();
+    if (nuove.length || appenaAperta) inVista();
+    if (tipSu && (!tipSu.isConnected || tipSu.hidden || !tipSu.closest(SOPRA))) nascondiTip();
     // La carta sotto il puntatore se n'è andata (o la pila si è svuotata, e la vista sparisce senza un mouseout).
-    if (!pila.querySelector('.shell-notif.show:hover')) segnaSopra(false);
+    if (!pila.querySelector(SOPRA_HOVER)) segnaSopra(false);
   });
 
   // Il suggerimento di Filo sulle icone, come nella barra (shell.js, data-tip): lo disegna il main.
@@ -153,15 +254,21 @@
   document.documentElement.addEventListener('mouseleave', nascondiTip);
   window.addEventListener('blur', nascondiTip);
 
-  // Finestra bassa: la vista è più corta della pila e scorre; in vista resta la più recente.
-  function inFondo() {
+  // Finestra bassa: la vista è più corta della pila e scorre; in vista resta la più recente, o la cima appena aperto «+N».
+  function inVista() {
     const fondo = vassoio.scrollHeight - vassoio.clientHeight;
-    if (fondo > 0 && vassoio.scrollTop !== fondo) vassoio.scrollTop = fondo;
+    const dove = cima ? 0 : fondo;
+    if (fondo > 0 && vassoio.scrollTop !== dove) vassoio.scrollTop = dove;
   }
   try { new ResizeObserver(misura).observe(pila); } catch (_) {}
-  window.addEventListener('resize', inFondo);
+  window.addEventListener('resize', inVista);
 
   pila.addEventListener('click', (e) => {
+    const p = e.target.closest('.avvisi-testa button[data-pila]');
+    if (p) {
+      if (!p.disabled && !p.hidden && !testa.hidden) { nascondiTip(); api.pila(p.dataset.pila); }
+      return;
+    }
     const b = e.target.closest('button[data-azione]');
     const card = b && b.closest('.shell-notif');
     if (!card || b.disabled || !card.classList.contains('show')) return;
@@ -171,7 +278,7 @@
   // Il vuoto della vista (margine, spazio accanto a una carta più stretta) è della pagina sotto: i gesti che
   // ci cadono tornano alla scheda. Un gesto partito dal vuoto resta della pagina fino al rilascio (trascinare
   // la barra di scorrimento, selezionare del testo), anche se passa sopra una carta.
-  const cartaSotto = (e) => e.target && e.target.closest && e.target.closest('.shell-notif.show');
+  const cartaSotto = (e) => e.target && e.target.closest && e.target.closest(SOPRA);
   // Col puntatore sopra una carta i tempi della pila aspettano: li tiene la shell, qui si dice solo entra/esce.
   let sopra = false;
   function segnaSopra(ora) {
@@ -179,100 +286,42 @@
     sopra = ora;
     api.sopra(ora);
   }
-  pila.addEventListener('mouseover', (e) => { if (cartaSotto(e)) segnaSopra(true); });
+  // Ferma il puntatore che si muove sulla carta, non la carta che compare sotto il puntatore fermo (#1288, la regola
+  // di #954 in avvisiTempo.js): un avviso nato lì sotto scadrebbe mai.
+  pila.addEventListener('mousemove', (e) => { if (e.isTrusted && cartaSotto(e)) segnaSopra(true); });
   document.addEventListener('mouseout', (e) => {
     const r = e.relatedTarget;
-    if (!(r && r.closest && r.closest('.shell-notif.show'))) segnaSopra(false);
+    if (!(r && r.closest && r.closest(SOPRA))) segnaSopra(false);
   }, true);
   root.addEventListener('mouseleave', () => segnaSopra(false));
-  let gestoDellaPagina = false;
-  let sopraIlVuoto = false;
-  const TASTO = ['left', 'middle', 'right'];
-  // I tasti premuti passano tali e quali: Ctrl e Cmd li legge la pagina, non la vista.
-  const TASTI_MOD = [['shiftKey', 'shift'], ['ctrlKey', 'control'], ['altKey', 'alt'], ['metaKey', 'meta']];
-  function modificatori(e) {
-    const m = TASTI_MOD.filter(([k]) => e[k]).map(([, nome]) => nome);
-    if (e.buttons & 1) m.push('leftButtonDown');
-    if (e.buttons & 4) m.push('middleButtonDown');
-    if (e.buttons & 2) m.push('rightButtonDown');
-    return m;
-  }
-  function inoltra(tipo, e, extra) {
-    api.inoltra(Object.assign({ tipo, x: e.clientX, y: e.clientY, mod: modificatori(e) }, extra || {}));
-  }
-  function lasciaIlVuoto(e, versoLaPagina) {
-    if (!sopraIlVuoto) return;
-    sopraIlVuoto = false;
-    root.style.cursor = '';
-    if (!versoLaPagina) inoltra('mouseLeave', e);
-  }
-  const BIT = [1, 4, 2];
   // La barra con cui scorre la pila stessa (finestra bassa) resta sua.
   const suBarraDellaPila = (e) => e.target === vassoio && e.offsetX >= vassoio.clientWidth;
-  document.addEventListener('mousedown', (e) => {
-    // Nessun altro tasto premuto: è un gesto nuovo, anche se il rilascio del precedente si è perso.
-    if (e.buttons === BIT[e.button]) gestoDellaPagina = false;
-    if (!gestoDellaPagina && (cartaSotto(e) || suBarraDellaPila(e))) return;
-    gestoDellaPagina = true;
-    e.preventDefault();
-    inoltra('mouseDown', e, { tasto: TASTO[e.button] || 'left', clic: e.detail });
-  }, true);
-  document.addEventListener('mouseup', (e) => {
-    if (!gestoDellaPagina) return;
-    if (!e.buttons) gestoDellaPagina = false;
-    e.preventDefault();
-    inoltra('mouseUp', e, { tasto: TASTO[e.button] || 'left', clic: e.detail });
-  }, true);
-  document.addEventListener('mousemove', (e) => {
-    if (gestoDellaPagina || !cartaSotto(e)) {
-      if (!sopraIlVuoto) root.style.cursor = formaPagina;
-      sopraIlVuoto = true;
-      inoltra('mouseMove', e);
-    } else {
-      lasciaIlVuoto(e);
-    }
-  }, true);
-  // La vista tocca i bordi destro e basso della finestra: uscendo di lì il puntatore lascia anche la pagina.
-  // Uscendo in alto o a sinistra entra nella pagina, che da lì riceve i gesti veri.
-  root.addEventListener('mouseleave', (e) => {
-    if (gestoDellaPagina) return;
-    lasciaIlVuoto(e, e.clientX < innerWidth - 1 && e.clientY < innerHeight - 1);
+  const vuoto = window.SN_VUOTO.collega({
+    inoltra: (gesto) => api.inoltra(gesto),
+    onCursore: api.onCursore,
+    // La rotella scorre la pagina anche sopra le carte (come sopra le pile della pagina), finché la pila non scorre da sé.
+    proprio: (e, tipo) => (tipo === 'rotella'
+      ? !!cartaSotto(e) && vassoio.scrollHeight > vassoio.clientHeight
+      : !!cartaSotto(e) || (tipo === 'giu' && suBarraDellaPila(e))),
+    // La vista tocca i bordi destro e basso della finestra: uscendo di lì il puntatore lascia anche la pagina.
+    versoLaPagina: (e) => e.clientX < innerWidth - 1 && e.clientY < innerHeight - 1,
   });
-  // La rotella scorre la pagina anche sopra le carte (come sopra le pile della pagina), finché la pila non scorre da sé.
-  document.addEventListener('wheel', (e) => {
-    if (cartaSotto(e) && vassoio.scrollHeight > vassoio.clientHeight) return;
+
+  pila.addEventListener('dragstart', (e) => {
+    const card = e.target && e.target.closest && e.target.closest('.shell-notif[data-trascina="1"]');
+    if (!card || !api.trascina) return;
     e.preventDefault();
-    const riga = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1;
-    inoltra('mouseWheel', e, { dx: -e.deltaX * riga, dy: -e.deltaY * riga });
-  }, { capture: true, passive: false });
-  const FORME = new Set(['default', 'pointer', 'text', 'crosshair', 'wait', 'help', 'move', 'progress', 'cell',
-    'copy', 'alias', 'none', 'not-allowed', 'no-drop', 'grab', 'grabbing', 'zoom-in', 'zoom-out', 'context-menu',
-    'vertical-text', 'col-resize', 'row-resize', 'all-scroll', 'e-resize', 'n-resize', 'ne-resize', 'nw-resize',
-    's-resize', 'se-resize', 'sw-resize', 'w-resize', 'ns-resize', 'ew-resize', 'nesw-resize', 'nwse-resize']);
-  // Electron chiama 'pointer' la freccia e 'hand' la mano: in CSS la mano è 'pointer'.
-  const DA_ELECTRON = { pointer: 'default', hand: 'pointer', nodrop: 'no-drop', 'drag-drop-none': 'no-drop',
-    'drag-drop-move': 'move', 'drag-drop-copy': 'copy', 'drag-drop-link': 'alias' };
-  function formaCss(forma) {
-    const f = String(forma || '');
-    if (Object.prototype.hasOwnProperty.call(DA_ELECTRON, f)) return DA_ELECTRON[f];
-    if (/panning/.test(f)) return 'all-scroll';
-    return FORME.has(f) ? f : '';
-  }
-  // L'ultimo puntatore della pagina vale anche se è arrivato mentre si era sopra una carta: entrando nel vuoto si usa.
-  let formaPagina = '';
-  if (api.onCursore) {
-    api.onCursore((forma) => {
-      formaPagina = formaCss(forma);
-      if (sopraIlVuoto) root.style.cursor = formaPagina;
-    });
-  }
+    nascondiTip();
+    api.trascina(card.dataset.nid);
+  });
 
   // Tasto destro su una carta: il menu di Filo con le sue azioni; nel vuoto è della pagina (già rigirato).
   document.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     const card = cartaSotto(e);
-    if (!card || gestoDellaPagina) return;
+    if (!card || vuoto.gestoDellaPagina()) return;
     nascondiTip();
-    api.menu(card.dataset.nid, e.clientX, e.clientY);
+    if (card === testa) api.menuPila(e.clientX, e.clientY);
+    else api.menu(card.dataset.nid, e.clientX, e.clientY);
   }, true);
 })();

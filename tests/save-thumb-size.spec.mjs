@@ -1,20 +1,17 @@
-// #839 — «Salva per dopo» dà lo stesso risultato dal menu e da Alt+S: miniatura
-// piccola (JPEG ~320 px, sotto 60 KB), conferma cliccabile, scheda che si chiude.
-// Le miniature grandi già salvate si rimpiccioliscono una volta, senza perdere
-// voci, date o categorie; lo Screenshot resta a piena risoluzione.
-//
-// Senza il fix: dal menu la miniatura era la schermata intera in PNG (centinaia
-// di KB), da Alt+S un PNG largo 320 e nessuna conferma; i dati vecchi restavano
-// com'erano.
+// #839 — «Salva per dopo» dà lo stesso risultato dalla barra laterale e da Alt+S: miniatura piccola (JPEG ~320 px, sotto
+// 60 KB), conferma cliccabile, scheda che si chiude. Le miniature grandi già salvate si rimpiccioliscono una volta,
+// senza perdere voci, date o categorie; lo Screenshot resta a piena risoluzione.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { writeFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { deflateSync } from 'node:zlib';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { premiNellaBarra } from './helpers/barra.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SOGLIA = 60 * 1024;
@@ -67,20 +64,17 @@ async function attendiHome(app) {
   return home;
 }
 
-test('dal menu la miniatura salvata è piccola, e lo Screenshot resta a piena risoluzione', async ({ app, openTab, testServer }) => {
-  const url = testServer.html(PAGINA_RICCA('Dal menu'));
+test('dalla barra laterale la miniatura salvata è piccola, e lo Screenshot resta a piena risoluzione', async ({ app, openTab, testServer }) => {
+  const url = testServer.html(PAGINA_RICCA('Dalla barra'));
   const page = await openTab(url);
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
 
-  await page.click('body', { button: 'right', position: { x: 400, y: 300 } });
-  const btn = page.locator('.sn-menu [data-sn-icon-id="saveForLater"]');
-  await expect(btn).toBeVisible();
-  await btn.click();
+  await premiNellaBarra(app, 'saveForLater');
   await expect(page.locator('.sn-save-confirm')).toBeVisible({ timeout: 5000 });
 
-  controllaPiccola(await attendiMiniatura(app, url), 'menu');
+  controllaPiccola(await attendiMiniatura(app, url), 'barra');
 
-  // La stessa cattura che usa lo Screenshot del menu: piena risoluzione, PNG.
+  // La stessa cattura che usa lo Screenshot: piena risoluzione, PNG.
   const home = await openTab('filo://home/home.html');
   await home.waitForLoadState('domcontentloaded');
   const cap = await home.evaluate(async () => {
@@ -94,7 +88,7 @@ test('dal menu la miniatura salvata è piccola, e lo Screenshot resta a piena ri
   expect(cap.w).toBeGreaterThan(320);
 });
 
-test('Alt+S fa quello che fa il menu: conferma cliccabile, miniatura piccola, lista con la voce evidenziata', async ({ app, openTab, testServer }) => {
+test('Alt+S fa quello che fa la barra laterale: conferma cliccabile, miniatura piccola, lista con la voce evidenziata', async ({ app, openTab, testServer }) => {
   const url = testServer.html(PAGINA_RICCA('Da Alt+S'));
   const page = await openTab(url);
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
@@ -105,11 +99,7 @@ test('Alt+S fa quello che fa il menu: conferma cliccabile, miniatura piccola, li
   await expect(pill).toBeVisible({ timeout: 5000 });
   await expect(page.locator('.sn-save-confirm-cta')).toHaveCount(1);
   try { await page.screenshot({ path: 'tests/.shots/save-839-alts-conferma.png' }); } catch (_) {}
-
-  // Un secondo Alt+S mentre la conferma è su non ne apre un'altra.
-  await dispatchAltS(app);
-  await page.waitForTimeout(400);
-  await expect(pill).toHaveCount(1);
+  // Un secondo Alt+S mentre la conferma è su passa alla scheda dopo (#1283): lo prova salva-per-dopo-schede.spec.mjs.
 
   const m = await attendiMiniatura(app, url);
   controllaPiccola(m, 'Alt+S');
@@ -302,7 +292,12 @@ test('le miniature grandi già salvate si rimpiccioliscono una volta, senza perd
     { id: 'n3', url: 'https://c.example/', title: 'Senza miniatura', favicon: '', thumbnail: '', savedAt: '2026-05-03T09:00:00.000Z', category: 'Da leggere', categoryId: 'c1', categoryConfidence: 0.5 },
   ];
   const categorie = [{ id: 'c1', name: 'Da leggere', createdAt: '2026-05-01T08:00:00.000Z', thumbnailUrl: grande }];
-  writeFileSync(join(profilo, 'storage.json'), JSON.stringify({ savedPages: pagine, categories: categorie }), 'utf8');
+  // #2934.1 — anche le pagine tolte da «Aperti per dopo», che tornano con la loro miniatura quando si rimettono.
+  const tolte = [
+    { id: 't1', url: 'https://d.example/tolta', title: 'Tolta', favicon: '', thumbnail: grande, savedAt: '2026-05-02T08:00:00.000Z', toltaAt: '2026-05-06T08:00:00.000Z', indice: 1 },
+    { id: 't2', url: 'https://e.example/', title: 'Tolta piccola', favicon: '', thumbnail: piccola, savedAt: '2026-05-01T08:00:00.000Z', toltaAt: '2026-05-06T07:00:00.000Z', indice: 0 },
+  ];
+  writeFileSync(join(profilo, 'storage.json'), JSON.stringify({ savedPages: pagine, categories: categorie, savedPagesTolte: tolte }), 'utf8');
 
   const app = await electron.launch({
     args: [...argomentiScala, '.'],
@@ -310,7 +305,7 @@ test('le miniature grandi già salvate si rimpiccioliscono una volta, senza perd
     env: { ...process.env, FILO_USER_DATA: profilo, NODE_ENV: 'test' },
   });
   try {
-    await app.firstWindow();
+    await primaFinestra(app);
     const leggi = () => app.evaluate(async ({ nativeImage }) => {
       const misura = (t) => {
         if (!t) return null;
@@ -319,14 +314,18 @@ test('le miniature grandi già salvate si rimpiccioliscono una volta, senza perd
       };
       const pages = await globalThis.SN_STORAGE.getRaw('savedPages', []);
       const cats = await globalThis.SN_STORAGE.getRaw('categories', []);
+      const tolte = await globalThis.SN_STORAGE.getRaw('savedPagesTolte', []);
+      const conMisura = (p) => ({ ...p, thumbnail: undefined, misura: misura(p.thumbnail), uguale: p.thumbnail });
       return {
-        pages: pages.map((p) => ({ ...p, thumbnail: undefined, misura: misura(p.thumbnail), uguale: p.thumbnail })),
+        pages: pages.map(conMisura),
+        tolte: tolte.map(conMisura),
         cats: cats.map((c) => ({ ...c, thumbnailUrl: undefined, misura: misura(c.thumbnailUrl) })),
       };
     });
 
     let stato = null;
-    await expect.poll(async () => { stato = await leggi(); return stato.pages[0].misura?.mime; }, { timeout: 20000 }).toBe('image/jpeg');
+    await expect.poll(async () => { stato = await leggi(); return [stato.pages[0].misura?.mime, stato.tolte[0]?.misura?.mime]; }, { timeout: 20000 })
+      .toEqual(['image/jpeg', 'image/jpeg']);
 
     expect(stato.pages.map((p) => p.id)).toEqual(['g1', 'p2', 'n3']);
     pagine.forEach((orig, i) => {
@@ -337,15 +336,29 @@ test('le miniature grandi già salvate si rimpiccioliscono una volta, senza perd
     controllaPiccola(stato.pages[0].misura, 'miniatura vecchia');
     expect(stato.pages[1].uguale, 'una miniatura già piccola resta com\'era').toBe(piccola);
     expect(stato.pages[2].uguale).toBe('');
-    await expect.poll(async () => (await leggi()).cats[0].misura?.mime, { timeout: 10000 }).toBe('image/jpeg');
-    stato = await leggi();
+    // Le categorie non mostrano più miniature (#1282): restano come erano.
+    expect(stato.cats).toHaveLength(1);
     expect(stato.cats[0]).toMatchObject({ id: 'c1', name: 'Da leggere', createdAt: '2026-05-01T08:00:00.000Z' });
-    controllaPiccola(stato.cats[0].misura, 'miniatura della categoria');
+
+    expect(stato.tolte.map((p) => p.id)).toEqual(['t1', 't2']);
+    tolte.forEach((orig, i) => {
+      for (const k of ['url', 'title', 'savedAt', 'toltaAt', 'indice']) expect(stato.tolte[i][k], `${orig.id}.${k}`).toEqual(orig[k]);
+    });
+    controllaPiccola(stato.tolte[0].misura, 'miniatura vecchia di una pagina tolta');
+    expect(stato.tolte[1].uguale, 'una miniatura già piccola resta com\'era').toBe(piccola);
 
     // Una volta sola: una seconda passata non trova più niente da rifare.
     const fatte = await app.evaluate(() => globalThis.SN_SAVED_PAGES.rimpicciolisciMiniature());
     expect(fatte).toBe(0);
-    expect((await leggi()).pages[0].uguale).toBe(stato.pages[0].uguale);
+    const dopo = await leggi();
+    expect(dopo.pages[0].uguale).toBe(stato.pages[0].uguale);
+    expect(dopo.tolte[0].uguale).toBe(stato.tolte[0].uguale);
+
+    // Rimessa fra gli «Aperti per dopo», la pagina torna con la miniatura già rimpicciolita.
+    await app.evaluate(() => globalThis.SN_SAVED_PAGES.rimetti('t1'));
+    const rimessa = (await leggi()).pages.find((p) => p.id === 't1');
+    expect(rimessa && rimessa.uguale).toBe(stato.tolte[0].uguale);
+    controllaPiccola(rimessa.misura, 'miniatura della pagina rimessa');
   } finally {
     await chiudiApp(app);
     rmSync(profilo, { recursive: true, force: true });
@@ -398,7 +411,7 @@ test('unica scheda bloccata: nella nuova scheda la conferma compare una volta so
   expect(await contaComparse(nuova, 11000)).toBe(1);
 });
 
-// Dalla pagina d'errore di Filo si mette da parte il sito che non si è caricato, dal menu come da Alt+S.
+// Dalla pagina d'errore di Filo si mette da parte il sito che non si è caricato, dalla barra come da Alt+S.
 test('Alt+S su una pagina che non si carica salva l\'indirizzo del sito, non quello della pagina d\'errore', async ({ app, shell }) => {
   const url = 'http://127.0.0.1:9/sito-giu';
   await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
@@ -411,8 +424,9 @@ test('Alt+S su una pagina che non si carica salva l\'indirizzo del sito, non que
   expect(salvate).toEqual([{ url, favicon: '' }]);
 });
 
-// Per tre secondi e mezzo una pagina che non risponde non mostra niente: chi preme di nuovo Alt+S non deve avere due conferme.
-test('un secondo Alt+S su una pagina che non risponde non fa un secondo salvataggio con la sua conferma', async ({ app, openTab, testServer }) => {
+// Per tre secondi e mezzo una pagina che non risponde non mostra niente: chi preme di nuovo Alt+S non la salva due volte.
+// Il secondo tasto vale come in ogni raffica (#1283, #1719): aspetta la risposta e salva la scheda che resta davanti.
+test('un secondo Alt+S su una pagina che non risponde non la salva due volte: vale per la scheda dopo', async ({ app, openTab, testServer }) => {
   const davanti = await testServer.openReady(openTab, PAGINA_RICCA('Resto davanti'), { pubblico: true });
   const url = testServer.html(PAGINA_RICCA('Bloccata due volte'));
   const page = await openTab(url);
@@ -424,7 +438,9 @@ test('un secondo Alt+S su una pagina che non risponde non fa un secondo salvatag
   await dispatchAltS(app);
 
   await expect(davanti.locator('.sn-save-confirm').first()).toBeVisible({ timeout: 12000 });
-  await davanti.waitForTimeout(2500);
-  expect(await davanti.locator('.sn-save-confirm').count(), 'una conferma per una pagina salvata').toBe(1);
-  expect(await app.evaluate(async (_e, u) => (await globalThis.SN_SAVED_PAGES.list()).filter((p) => p.url === u).length, url)).toBe(1);
+  const quante = (u) => app.evaluate(async (_e, x) => (await globalThis.SN_SAVED_PAGES.list()).filter((p) => p.url === x).length, u);
+  await expect.poll(() => quante(davanti.url()), { timeout: 8000, message: 'il secondo Alt+S si è perso' }).toBe(1);
+  await davanti.waitForTimeout(1000);
+  expect(await quante(url), 'la pagina che non rispondeva salvata una volta sola').toBe(1);
+  expect(await quante(davanti.url())).toBe(1);
 });

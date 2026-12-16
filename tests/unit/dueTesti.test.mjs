@@ -18,16 +18,18 @@
 //   vedrebbe un campo scartato dalla riga di comando, che è esattamente il modo
 //   in cui il report era già sparito una volta.
 
+import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { execFile, execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
 import '../../src/shared/feedbackThread.js';
-import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { argomentiConsegna } from '../helpers/consegnaDiProva.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const THREAD = globalThis.SN_FEEDBACK_THREAD;
@@ -76,16 +78,17 @@ function depositoSulRamo() {
   return casa;
 }
 
+// Il deposito nasce prima del server finto: se git fallisce (#2990) il server non resta in ascolto ad appendere il file.
 test('il canale manda DUE testi distinti: il report e la frase', async () => {
-  const { srv, ricevuti, port } = await fintoServer();
   const casa = depositoSulRamo();
+  const { srv, ricevuti, port } = await fintoServer();
   try {
     const r = await esegui('routine-channel.mjs', [
       'deliver', 'biglietto-di-prova', 'status',
       '--status', 'revision_capability',
       '--notes', 'Report per l’owner: ho scartato la strada A perché costava una chiamata a pagamento in più.',
       '--frase', 'Ora puoi rimuovere un modello dalle impostazioni.',
-      '--branch', 'worker/900',
+      '--branch', 'worker/900', ...argomentiConsegna(casa),
     ], { FILO_ROUTINE_API: `http://127.0.0.1:${port}`, FILO_REPO_ROOT: casa, FILO_NO_BEAT: '1' });
     assert.equal(r.code, 0, `la consegna doveva essere accettata (stderr: ${r.se})`);
 
@@ -98,15 +101,15 @@ test('il canale manda DUE testi distinti: il report e la frase', async () => {
     assert.equal(d.frase, undefined,
       'un campo che il server non conosce verrebbe scartato in silenzio: la frase sarebbe persa');
     assert.notEqual(d.notes, d.userNote, 'sono due testi, non lo stesso testo due volte');
-  } finally { srv.close(); rmSync(casa, { recursive: true, force: true }); }
+  } finally { srv.close(); togliCartella(casa); }
 });
 
 test('la correzione consegna il report E la frase (non solo il report)', async () => {
-  const { srv, ricevuti, port } = await fintoServer();
   // `--record-fixed` passa dallo stato locale del giro: gli si dà una cartella
   // usa-e-getta, così non tocca niente di reale; la guardia sull'identità
   // rifiuta le consegne fatte da un'altra versione del codice.
   const casa = depositoSulRamo();
+  const { srv, ricevuti, port } = await fintoServer();
   try {
     mkdirSync(resolve(casa, 'stato'), { recursive: true });
     writeFileSync(resolve(casa, 'stato', 'fid-900.json'), JSON.stringify({
@@ -117,6 +120,7 @@ test('la correzione consegna il report E la frase (non solo il report)', async (
       '--record-fixed', 'fid-900',
       'Report per l’owner: la causa era altrove, il pulsante non veniva mai agganciato.',
       '--frase', 'Il pulsante per rimuovere un modello ora funziona.',
+      '--motivo', 'ripresa',
     ], {
       FILO_ROUTINE_API: `http://127.0.0.1:${port}`,
       FILO_REPO_ROOT: casa,
@@ -138,19 +142,19 @@ test('la correzione consegna il report E la frase (non solo il report)', async (
       'senza questa, a chi ha segnalato arriva "risolto" e basta');
     assert.equal(String(d.report).includes('--frase'), false,
       'la frase non deve finire dentro il report: sarebbero due testi impastati in uno');
-  } finally { srv.close(); rmSync(casa, { recursive: true, force: true }); }
+  } finally { srv.close(); togliCartella(casa); }
 });
 
 test('un report a elenco puntato arriva intero anche dalla correzione, come dal canale', async () => {
   const PUNTI = '- Corretto il pulsante che non salvava col titolo vuoto.\n- Lasciato stare il resto, che era già a posto.';
-  const { srv, ricevuti, port } = await fintoServer();
   const casa = depositoSulRamo();
+  const { srv, ricevuti, port } = await fintoServer();
   try {
     mkdirSync(resolve(casa, 'stato'), { recursive: true });
     writeFileSync(resolve(casa, 'stato', 'fid-900.json'), JSON.stringify({
       id: 'fid-900', branch: 'worker/900', loopCount: 1, verifierVerdict: 'fail',
     }), 'utf8');
-    const r = await esegui('dispatch.mjs', ['--record-fixed', 'fid-900', PUNTI, '--frase', 'Ora il pulsante salva.'], {
+    const r = await esegui('dispatch.mjs', ['--record-fixed', 'fid-900', PUNTI, '--frase', 'Ora il pulsante salva.', '--motivo', 'ripresa'], {
       FILO_ROUTINE_API: `http://127.0.0.1:${port}`,
       FILO_REPO_ROOT: casa,
       FILO_DISPATCH_STATE_DIR: resolve(casa, 'stato'),
@@ -163,7 +167,7 @@ test('un report a elenco puntato arriva intero anche dalla correzione, come dal 
     assert.ok(consegna, `la correzione deve arrivare al server (uscita ${r.code}, stderr: ${r.se})`);
     assert.equal(consegna.body.data?.report, PUNTI);
     assert.equal(consegna.body.data?.userNote, 'Ora il pulsante salva.');
-  } finally { srv.close(); rmSync(casa, { recursive: true, force: true }); }
+  } finally { srv.close(); togliCartella(casa); }
 });
 
 test('a chi ha segnalato arriva la frase, mai il report cifrato', () => {

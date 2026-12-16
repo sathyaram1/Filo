@@ -112,3 +112,85 @@ test('onMark ignora chi non passa una funzione e restituisce sempre un disiscriv
   assert.equal(typeof UI.onMark('ciao'), 'function');
   UI.onMark(undefined)();
 });
+
+// #1071 — i riquadri chiusi di Filo ricevono i gesti veri e quelli che fabbrica Filo stesso (l'Incolla del menu che
+// scrive nel campo), mai quelli del sito: la differenza la tiene un elenco nel mondo isolato, che il sito non tocca.
+test('veroONostro: passa un evento vero o uno segnato da nostro(), non un finto qualsiasi', () => {
+  assert.equal(UI.veroONostro({ isTrusted: true }), true);
+  const finto = { isTrusted: false };
+  assert.equal(UI.veroONostro(finto), false);
+  const fatto = UI.nostro({ isTrusted: false });
+  assert.equal(UI.veroONostro(fatto), true);
+  assert.equal(UI.veroONostro({ isTrusted: false }), false, 'un altro oggetto uguale non è nell\'elenco');
+  assert.equal(UI.veroONostro(null), false);
+});
+
+test('ombra(): radice chiusa registrata, l\'host lo dice con un attributo, ombraDi() la ritrova solo da qui', () => {
+  const host = elemento(true);
+  let modo = null;
+  const radice = { tipo: 'radice' };
+  host.attachShadow = ({ mode }) => { modo = mode; return radice; };
+  assert.equal(UI.ombra(host), radice);
+  assert.equal(modo, 'closed');
+  assert.equal(host.getAttribute(UI.RIQUADRO), '');
+  assert.equal(UI.ombraDi(host), radice);
+  assert.equal(UI.ombraDi(elemento(true)), null);
+});
+
+// #2460: l'ombra dei segni del correttore sta nel documento del sito, e lì l'attributo dice «un riquadro fuori dallo strato».
+test('ombra() di uno strato senza campi: registrata, ma l\'host non si dichiara riquadro', () => {
+  const host = elemento(true);
+  const radice = { tipo: 'radice' };
+  host.attachShadow = () => radice;
+  assert.equal(UI.ombra(host, { riquadro: false }), radice);
+  assert.equal(host.getAttribute(UI.RIQUADRO), null);
+  assert.equal(UI.ombraDi(host), radice);
+});
+
+test('bersaglio(): dall\'host scende al nodo sotto il puntatore, o al fuoco se il gesto è da tastiera', () => {
+  const campo = { nome: 'campo' };
+  const bottone = { nome: 'bottone' };
+  const host = elemento(true);
+  host.attachShadow = () => ({ elementFromPoint: (x, y) => (x === 10 && y === 20 ? bottone : null), activeElement: campo });
+  UI.ombra(host);
+  const evento = (extra) => ({ composedPath: () => [host], target: host, ...extra });
+  assert.equal(UI.bersaglio(evento({ clientX: 10, clientY: 20, detail: 1 })), bottone);
+  assert.equal(UI.bersaglio(evento({ key: 'z' })), campo, 'un tasto: il campo col fuoco');
+  assert.equal(UI.bersaglio(evento({ clientX: 0, clientY: 0, detail: 0 })), campo, 'un clic da tastiera: il fuoco');
+  const altro = { composedPath: () => [bottone], target: bottone };
+  assert.equal(UI.bersaglio(altro), bottone, 'fuori dai riquadri resta il nodo dell\'evento');
+});
+
+test('chiaveDiBozza(): la bozza porta l\'origine del sito; le pagine di Filo tengono la loro; senza origine niente', () => {
+  const prima = globalThis.location;
+  try {
+    globalThis.location = { protocol: 'https:', origin: 'https://sito.example' };
+    assert.equal(UI.chiaveDiBozza('sn_feedback_draft_text'), 'sn_feedback_draft_text@https://sito.example');
+    globalThis.location = { protocol: 'filo:', origin: 'filo://newtab' };
+    assert.equal(UI.chiaveDiBozza('sn_feedback_draft_text'), 'sn_feedback_draft_text');
+    globalThis.location = { protocol: 'data:', origin: 'null' };
+    assert.equal(UI.chiaveDiBozza('sn_feedback_draft_text'), null);
+  } finally {
+    globalThis.location = prima;
+  }
+});
+
+// #2299: un foglio nominato fuori dall'elenco degli strati sui siti spariva senza avviso.
+test('ogni foglio chiesto per uno strato chiuso sta nell\'elenco unico degli strati, e i riquadri non ne tengono una copia', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const radice = fileURLToPath(new URL('../../src', import.meta.url));
+  const elenco = UI.FOGLI_DEGLI_STRATI;
+  assert.ok(Array.isArray(elenco) && elenco.includes('popup.css'));
+  for (const f of elenco) assert.ok(fs.existsSync(path.join(radice, 'styles', f)), f);
+  for (const dir of ['content', 'shared']) {
+    for (const nome of fs.readdirSync(path.join(radice, dir)).filter((n) => n.endsWith('.js'))) {
+      const testo = fs.readFileSync(path.join(radice, dir, nome), 'utf8');
+      for (const m of testo.matchAll(/fogliChiusi\(\s*\[([^\]]*)\]/g)) {
+        for (const f of m[1].match(/[\w-]+\.css/g) || []) assert.ok(elenco.includes(f), `${dir}/${nome}: ${f}`);
+      }
+      if (nome !== 'filoUi.js') assert.ok(!/\[[^\]]*'popup\.css'[^\]]*'spellcheck\.css'/.test(testo), `${dir}/${nome} ricopia l'elenco`);
+    }
+  }
+});

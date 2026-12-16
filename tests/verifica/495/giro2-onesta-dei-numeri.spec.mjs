@@ -1,10 +1,9 @@
 // Verifica avversariale #495 — secondo giro: onestà dei numeri quando il dato
-// non c'è, il tetto, e la superficie gemella (pagina dei feedback).
+// non c'è e il tetto. I casi della superficie gemella sono usciti con la pagina tolta (#1051).
 
 import { test, expect } from '../../fixtures/electron.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
-const FEEDBACK = 'filo://feedback/feedback.html';
 
 function fb(id, status, extra = {}) {
   return {
@@ -65,46 +64,4 @@ test('#495 — riordinare la lista non cambia i numeri', async ({ openTab }) => 
     await expect(page.locator('.mg-tab[data-tab="queue"]')).toHaveText('In coda (2)');
     await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (1)');
   }
-});
-
-test('#495 — superficie gemella: anche la pagina dei feedback dice quante ne ha ogni sezione', async ({ openTab }) => {
-  const page = await openTab(FEEDBACK);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest);
-  // Prima dei dati: solo i nomi.
-  const prima = await page.locator('.fb-tab[data-tab="inbox"]').innerText();
-  expect(prima).not.toMatch(/\(\d/);
-
-  await page.evaluate(() => window.__fbTest.setData([
-    { _id: 'n1', seq: 1, status: 'unlabeled', text: 'uno', createdAt: '2026-01-01T00:00:00Z' },
-    { _id: 'n2', seq: 2, status: 'unlabeled', text: 'due', createdAt: '2026-01-02T00:00:00Z' },
-    { _id: 't1', seq: 3, status: 'todo', text: 'tre', createdAt: '2026-01-03T00:00:00Z' },
-    { _id: 'd1', seq: 4, status: 'done', text: 'quattro', createdAt: '2026-01-04T00:00:00Z' },
-  ]));
-  await expect(page.locator('.fb-tab[data-tab="inbox"]')).toHaveText('Ricevuti (2)');
-  await expect(page.locator('.fb-tab[data-tab="queue"]')).toHaveText('In coda (1)');
-  await expect(page.locator('.fb-tab[data-tab="resolved"]')).toHaveText('Risolti (1)');
-  await expect(page.locator('.fb-tab[data-tab="archived"]')).toHaveText('Archiviati (0)');
-});
-
-test('#495 — gemella: filtrando col campo di ricerca, il numero della scheda non mente su cosa si vede', async ({ openTab }) => {
-  const page = await openTab(FEEDBACK);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest);
-  await page.evaluate(() => window.__fbTest.setData([
-    { _id: 'n1', seq: 1, status: 'unlabeled', text: 'mela', createdAt: '2026-01-01T00:00:00Z' },
-    { _id: 'n2', seq: 2, status: 'unlabeled', text: 'pera', createdAt: '2026-01-02T00:00:00Z' },
-    { _id: 'n3', seq: 3, status: 'unlabeled', text: 'pesca', createdAt: '2026-01-03T00:00:00Z' },
-  ]));
-  await expect(page.locator('.fb-tab[data-tab="inbox"]')).toHaveText('Ricevuti (3)');
-  await page.fill('#search', 'mela');
-  await page.waitForTimeout(300);
-  const righe = await page.locator('#list .fb-item, #list > *').count();
-  const badge = await page.locator('.fb-tab[data-tab="inbox"]').innerText();
-  const contatore = await page.locator('#count').innerText();
-  // Traccia per il verdetto: quante righe restano, cosa dice la scheda, cosa
-  // dice il contatore della barra.
-  console.log(`[495] ricerca "mela": righe=${righe} scheda="${badge}" contatore="${contatore}"`);
-  // Almeno UNA delle due scritte deve dire quante ne ha trovate la ricerca.
-  expect(`${badge} ${contatore}`).toMatch(/\b1\b/);
 });

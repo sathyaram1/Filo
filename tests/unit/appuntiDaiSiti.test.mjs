@@ -1,9 +1,11 @@
-// #589.4 — chi tocca la cronologia appunti: Filo sempre; un sito legge l'elenco solo dal riquadro dove l'utente ha appena
-// aperto il menu, nella scheda in vista, e scrive solo dopo un gesto dell'utente su quella scheda.
+// #589.4, #1056 — chi tocca la cronologia appunti: la legge solo Filo (lo strato del menu compreso), un sito mai; un sito
+// scrive solo dopo un gesto dell'utente su quella scheda. Il menu aperto in un riquadro (`menuEntro`) resta il cancello
+// delle domande che lo vogliono (handlers/misc.js).
 
-import { test } from 'node:test';
+import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { scorri, inAttesa, finoA } from '../helpers/orologio.mjs';
 
 const require = createRequire(import.meta.url);
 const Appunti = require('../../src/main/services/appuntiDaiSiti.js');
@@ -31,27 +33,36 @@ const sito = (over = {}) => {
   return { tab: { id: 1, url: 'https://sito.example/' }, url: 'https://sito.example/', win: finestra(), wc, frame: PRINCIPALE, ...over };
 };
 const apriMenu = (s, frame) => s.wc.emetti('context-menu', {}, { frame });
-const leggi = (s) => Appunti.elencoLeggibile(s, 'https://sito.example/');
+const leggi = (s) => Appunti.menuEntro(s, Appunti.ATTESA_DEL_MENU_MS);
 
-test('una scheda di sfondo non legge l\'elenco, nemmeno col menu appena aperto, e non aspetta', async () => {
-  const s = sito({ tab: { id: 2, url: 'https://sito.example/' } });
+// Le attese del menu sull'orologio finto: «subito» e «dopo l'attesa» si contano in tick, non in millisecondi di una
+// macchina che può essere carica (#1063). Si parte dall'ora vera: un gesto all'istante zero sembrerebbe assente.
+async function conOrologioFinto(fn) {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  try { await fn(); } finally { mock.timers.reset(); }
+}
+
+test('la pagina di un sito non legge l\'elenco, nemmeno in vista col menu appena aperto; lo strato dei riquadri sì', async () => {
+  const s = sito();
   apriMenu(s, PRINCIPALE);
-  const t0 = Date.now();
-  assert.equal(await leggi(s), false);
-  assert.ok(Date.now() - t0 < 200, 'il rifiuto per la scheda di sfondo è subito');
+  assert.equal(await Appunti.elencoLeggibile(s, 'https://sito.example/'), false);
+  assert.equal(await Appunti.elencoLeggibile({ ...s, strato: { id: 'riquadri' } }, 'https://sito.example/'), true);
+  assert.equal(await Appunti.elencoLeggibile({ ...s, strato: { id: 'riquadri' }, tab: { id: 2, url: 'https://sito.example/' } }, 'https://sito.example/'), false, 'dallo sfondo');
 });
 
-test('la scheda in vista legge solo col menu aperto nel suo riquadro: un clic qualunque non basta', async () => {
+test('il menu conta solo aperto nel riquadro che chiede: un clic qualunque non basta', () => conOrologioFinto(async () => {
   const s = sito();
   s.wc.emetti('input-event', {}, { type: 'mouseDown', modifiers: ['leftbuttondown'] });
-  const t0 = Date.now();
-  assert.equal(await leggi(s), false, 'un clic che non apre il menu');
-  assert.ok(Date.now() - t0 >= Appunti.ATTESA_DEL_MENU_MS - 50, 'prima del no si aspetta il segnale del menu');
+  const lettura = leggi(s);
+  const esito = inAttesa(lettura);
+  await scorri(Appunti.ATTESA_DEL_MENU_MS - 50);
+  assert.equal(esito.fatto, false, 'prima del no si aspetta il segnale del menu');
+  assert.equal(await finoA(lettura, { passo: 20 }), false, 'un clic che non apre il menu');
   apriMenu(s, PRINCIPALE);
-  assert.equal(await leggi(s), true);
+  assert.equal(await finoA(leggi(s), { passo: 20 }), true);
   s.wc._filoMenuAperto.alle = Date.now() - Permessi.GESTO_MS - 1;
-  assert.equal(await leggi(s), false, 'un menu vecchio non vale');
-});
+  assert.equal(await finoA(leggi(s), { passo: 20 }), false, 'un menu vecchio non vale');
+}));
 
 test('il menu aperto nella pagina non vale per il riquadro di un altro sito, e viceversa', async () => {
   const s = sito();
@@ -65,12 +76,13 @@ test('il menu aperto nella pagina non vale per il riquadro di un altro sito, e v
   assert.equal(await leggi({ ...s, frame: null }), false, 'senza riquadro noto non si legge');
 });
 
-test('il segnale del menu arriva dopo la domanda: vale se arriva entro l\'attesa', async () => {
+test('il segnale del menu arriva dopo la domanda: vale se arriva entro l\'attesa', () => conOrologioFinto(async () => {
   const s = sito();
   const esito = leggi({ ...s, frame: RIQUADRO });
-  setTimeout(() => apriMenu(s, RIQUADRO), 60);
-  assert.equal(await esito, true);
-});
+  await scorri(60);
+  apriMenu(s, RIQUADRO);
+  assert.equal(await finoA(esito, { passo: 20 }), true);
+}));
 
 test('le domande che arrivano insieme dallo stesso riquadro aspettano una volta sola', async () => {
   const s = sito();
@@ -89,12 +101,15 @@ test('una navigazione della pagina dimentica il menu', async () => {
   assert.equal(s.wc._filoMenuAperto, null);
 });
 
-test('un tasto premuto in un riquadro è un gesto, Esc no', () => {
+test('un tasto premuto in un riquadro è un gesto, Esc no', async () => {
   const wc = wcFinto();
   Permessi.seguiGesti(wc);
+  // Il tasto conta dopo tutti gli ascolti, che potrebbero tenerselo (#737.1).
   wc.emetti('before-input-event', {}, { type: 'keyDown', key: 'Escape' });
+  await new Promise((r) => setImmediate(r));
   assert.ok(!wc._filoGestoAlle);
   wc.emetti('before-input-event', {}, { type: 'keyDown', key: 'v' });
+  await new Promise((r) => setImmediate(r));
   assert.ok(wc._filoGestoAlle > 0);
 });
 
@@ -138,21 +153,28 @@ test('il tasto destro vero sulla pagina vale come menu aperto anche se il sito a
 
 test('un mittente senza finestra non legge; una finestra aperta da un sito legge solo se si vede', async () => {
   assert.equal(Appunti.mittenteInVista({ url: 'https://sito.example/' }), false);
-  const popup = (visibile, ridotta) => ({ tab: null, win: { isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotta } });
+  const popup = (visibile, ridotta, attiva = true) => ({
+    tab: null, wc: {}, win: { isDestroyed: () => false, isVisible: () => visibile, isMinimized: () => ridotta, isFocused: () => attiva },
+  });
   assert.equal(Appunti.mittenteInVista(popup(true, false)), true);
   assert.equal(Appunti.mittenteInVista(popup(true, true)), false);
   assert.equal(Appunti.mittenteInVista(popup(false, false)), false);
+  assert.equal(Appunti.mittenteInVista(popup(true, false, false)), true, 'coperta si vede ancora');
+  assert.equal(Appunti.mittenteInUso(popup(true, false, false)), false, 'ma non la si usa (#2934)');
+  assert.equal(Appunti.mittenteInUso(popup(true, false)), true);
+  assert.equal(Appunti.mittenteInUso(sito({ win: finestra({ vista: false }) })), false, 'in uso vuole anche in vista');
   assert.equal(Appunti.mittenteInVista(sito({ win: finestra({ vista: false }) })), false, 'finestra ridotta o nascosta');
   assert.equal(Appunti.mittenteInVista(sito({ tab: null })), false, 'in una finestra con le schede serve la scheda');
 });
 
-test('una scheda che chiude durante l\'attesa non legge', async () => {
+test('una scheda che chiude durante l\'attesa non legge', () => conOrologioFinto(async () => {
   const s = sito();
   let morta = false;
   s.wc.isDestroyed = () => morta;
-  const esito = leggi(s);
-  setTimeout(() => { morta = true; }, 40);
-  const t0 = Date.now();
-  assert.equal(await esito, false);
-  assert.ok(Date.now() - t0 < Appunti.ATTESA_DEL_MENU_MS);
-});
+  const esito = inAttesa(leggi(s));
+  await scorri(40);
+  morta = true;
+  await scorri(40);
+  assert.equal(esito.fatto, true, 'chiusa la scheda, il no arriva prima della fine dell\'attesa del menu');
+  assert.equal(esito.valore, false);
+}));

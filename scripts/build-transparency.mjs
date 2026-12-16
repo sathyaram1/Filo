@@ -90,7 +90,22 @@ function parseFrontMatter(raw) {
 // Inline: link → nota numerata, poi grassetto. L'ordine conta: si escapa PRIMA
 // (così il testo del documento non può iniettare HTML), poi si applicano i
 // pattern, che sopravvivono all'escape perché usano solo [ ] ( ) e *.
-function renderInline(text, sources) {
+// Un link fra documenti si scrive col solo id del documento, `[testo](models)` o `[testo](privacy#sezione)`:
+// diventa un link alla pagina, non una fonte numerata. Un id che non esiste ferma la generazione.
+const LINK_INTERNO = /^([a-z0-9][a-z0-9-]*)(#[a-z0-9-]+)?$/;
+function linkInterno(url, docIds) {
+  const m = LINK_INTERNO.exec(url);
+  if (!m) return null;
+  if (!docIds.has(m[1])) throw new Error(`link a un documento che non esiste: «${url}» (documenti: ${[...docIds].join(', ')})`);
+  return { id: m[1], ancora: m[2] || '' };
+}
+
+// La pagina dentro Filo sceglie il documento con la query, il sito con un file per documento.
+function htmlPerSito(html) {
+  return html.replace(/ href="\?doc=([a-z0-9-]+)(#[a-z0-9-]+)?"/g, (_a, id, ancora) => ` href="./${id}.html${ancora || ''}"`);
+}
+
+function renderInline(text, sources, docIds) {
   let out = escapeHtml(text);
 
   // Un comando da copiare (`…`) si mette da parte prima di link e grassetto: dentro non vale nessun altro segno.
@@ -98,6 +113,10 @@ function renderInline(text, sources) {
   out = out.replace(/`([^`]+)`/g, (_all, c) => `${codici.push(c) - 1}`);
 
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_all, label, url) => {
+    const interno = linkInterno(url, docIds);
+    if (interno) {
+      return `<a class="sn-doc-link" href="?doc=${interno.id}${interno.ancora}">${label}</a>`;
+    }
     const clean = url.replace(/&amp;/g, '&');
     let idx = sources.findIndex((s) => s.url === clean);
     if (idx === -1) {
@@ -115,7 +134,7 @@ function renderInline(text, sources) {
   return out.replace(/(\d+)/g, (_all, i) => `<code>${codici[Number(i)]}</code>`);
 }
 
-function renderBody(body, sources) {
+function renderBody(body, sources, docIds) {
   const lines = body.split(/\r?\n/);
   const html = [];
   const sections = [];
@@ -124,7 +143,7 @@ function renderBody(body, sources) {
 
   const flushPara = () => {
     if (!para.length) return;
-    html.push(`<p>${renderInline(para.join(' '), sources)}</p>`);
+    html.push(`<p>${renderInline(para.join(' '), sources, docIds)}</p>`);
     para = [];
   };
   const flushList = () => {
@@ -146,7 +165,7 @@ function renderBody(body, sources) {
       const title = h2[1].trim();
       const id = slugify(title);
       sections.push({ id, title });
-      html.push(`<h2 id="${id}">${renderInline(title, sources)}</h2>`);
+      html.push(`<h2 id="${id}">${renderInline(title, sources, docIds)}</h2>`);
       continue;
     }
 
@@ -154,7 +173,7 @@ function renderBody(body, sources) {
     if (ol) {
       flushPara();
       if (list !== 'ol') { flushList(); html.push('<ol>'); list = 'ol'; }
-      html.push(`<li>${renderInline(ol[2], sources)}</li>`);
+      html.push(`<li>${renderInline(ol[2], sources, docIds)}</li>`);
       continue;
     }
 
@@ -162,7 +181,7 @@ function renderBody(body, sources) {
     if (ul) {
       flushPara();
       if (list !== 'ul') { flushList(); html.push('<ul>'); list = 'ul'; }
-      html.push(`<li>${renderInline(ul[1], sources)}</li>`);
+      html.push(`<li>${renderInline(ul[1], sources, docIds)}</li>`);
       continue;
     }
 
@@ -176,10 +195,12 @@ function renderBody(body, sources) {
 
 // Testo piano per l'agente: niente marcatori, i numeri delle fonti restano come
 // [1] così se Filo cita un passaggio può dire anche da dove viene.
-function renderPlain(body, sources) {
+function renderPlain(body, sources, docIds) {
   const seen = [];
   let out = body
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_a, label, url) => {
+      const interno = linkInterno(url, docIds);
+      if (interno) return `${label} (documento «${interno.id}»)`;
       let idx = seen.indexOf(url);
       if (idx === -1) { seen.push(url); idx = seen.length - 1; }
       return `${label} [${idx + 1}]`;
@@ -241,14 +262,30 @@ const UI_RUNTIME = `
     var node;
     while ((node = walker.nextNode())) pending.push(node);
 
+    // Si glossa la prima occorrenza nell'ordine di lettura; a pari posto vince la chiave più lunga, così
+    // «crediti di Filo» non lo copre una chiave «crediti». Solo parole intere: «server» non glossa «serverless».
+    var LETTERA = /[a-z0-9à-öø-ÿ]/;
+    function trova(testo, parola) {
+      for (var da = 0; ;) {
+        var pos = testo.indexOf(parola, da);
+        if (pos === -1) return -1;
+        if (!LETTERA.test(testo.charAt(pos - 1)) && !LETTERA.test(testo.charAt(pos + parola.length))) return pos;
+        da = pos + 1;
+      }
+    }
     for (var i = 0; i < pending.length; i++) {
       var textNode = pending[i];
-      for (var t = 0; t < terms.length; t++) {
-        var term = terms[t];
-        if (done[term]) continue;
+      while (textNode) {
         var value = textNode.nodeValue;
-        var at = value.toLowerCase().indexOf(term.toLowerCase());
-        if (at === -1) continue;
+        var lower = value.toLowerCase();
+        var at = -1;
+        var term = null;
+        for (var t = 0; t < terms.length; t++) {
+          if (done[terms[t]]) continue;
+          var pos = trova(lower, terms[t].toLowerCase());
+          if (pos !== -1 && (at === -1 || pos < at)) { at = pos; term = terms[t]; }
+        }
+        if (!term) break;
         var before = value.slice(0, at);
         var match = value.slice(at, at + term.length);
         var after = value.slice(at + term.length);
@@ -265,7 +302,7 @@ const UI_RUNTIME = `
         if (after) { tail = textNode.ownerDocument.createTextNode(after); frag.appendChild(tail); }
         textNode.parentNode.replaceChild(frag, textNode);
         done[term] = true;
-        if (tail) { textNode = tail; } else { break; }
+        textNode = tail;
       }
     }
   }
@@ -310,17 +347,18 @@ function buildDocs() {
   for (const [k, v] of Object.entries(glossaryRaw)) if (k.charAt(0) !== '_') glossary[k] = v;
 
   const files = readdirSync(SRC_DIR).filter((f) => f.endsWith('.md')).sort();
-  const docs = files.map((file) => {
-    // Fine riga normalizzati SUBITO: su Windows git riscrive i .md in CRLF, e
-    // il testo generato veniva diverso a seconda di come il file era stato
-    // estratto dal repo (la riga `---` sopravviveva alla ripulitura perché
-    // `$` non passa il `\r`). Risultato: il controllo di allineamento diventava
-    // rosso dopo un rebase senza che nessuno avesse toccato il documento.
-    const raw = readFileSync(join(SRC_DIR, file), 'utf8').replace(/\r\n/g, '\n');
-    const { meta, body } = parseFrontMatter(raw);
+  // Fine riga normalizzati SUBITO: su Windows git riscrive i .md in CRLF, e
+  // il testo generato veniva diverso a seconda di come il file era stato
+  // estratto dal repo (la riga `---` sopravviveva alla ripulitura perché
+  // `$` non passa il `\r`). Risultato: il controllo di allineamento diventava
+  // rosso dopo un rebase senza che nessuno avesse toccato il documento.
+  const letti = files.map((file) => ({ file, ...parseFrontMatter(readFileSync(join(SRC_DIR, file), 'utf8').replace(/\r\n/g, '\n')) }));
+  // Un link può portare a ogni documento scritto e a ogni area annunciata, che ha già la sua pagina.
+  const docIds = new Set([...letti.map(({ file, meta }) => meta.id || file.replace(/\.md$/, '')), ...AREE_ANNUNCIATE.map((a) => a.id)]);
+  const docs = letti.map(({ file, meta, body }) => {
     const sources = [];
-    const { html, sections } = renderBody(body, sources);
-    const plain = renderPlain(body, sources);
+    const { html, sections } = renderBody(body, sources, docIds);
+    const plain = renderPlain(body, sources, docIds);
     return {
       id: meta.id || file.replace(/\.md$/, ''),
       title: meta.title || file,
@@ -341,18 +379,24 @@ function buildDocs() {
 
 // Le aree ANNUNCIATE: compaiono nella barra anche senza documento, perché dire
 // "in arrivo" è più onesto che far finta che la sezione non esista.
+// `nota`: le parole dell'owner su com'è oggi, finché il documento non c'è. La
+// leggono pagina, sito, chat e manifesto; sparisce da sola col markdown (#888).
 const AREE_ANNUNCIATE = [
   { id: 'models', label: 'Modelli', order: 1 },
   { id: 'privacy', label: 'Privacy', order: 2 },
   { id: 'security', label: 'Sicurezza', order: 3 },
-  { id: 'business', label: 'Come si sostiene', order: 4 },
+  {
+    id: 'business', label: 'Come si sostiene', order: 4,
+    nota: 'Questa pagina la scrivo quando Filo comincerà a chiedere pagamenti: dirà quanto costa, dove vanno i soldi e quanto ci guadagno. Fino ad allora è tutto offerto. Se usi una tua chiave OpenRouter, paghi solo quella.',
+  },
 ];
 
 // La barra: OGNI documento scritto, più le aree annunciate che non ne hanno
 // ancora uno. Un documento decide lui nome corto (`nav`) e posto (`order`);
 // l'area annunciata è solo il segnaposto finché il documento non c'è (#515).
 function buildNav(docs) {
-  const voci = AREE_ANNUNCIATE.filter((a) => !docs.some((d) => d.id === a.id)).map((a) => ({ ...a }));
+  const voci = AREE_ANNUNCIATE.filter((a) => !docs.some((d) => d.id === a.id))
+    .map(({ id, label, order, nota }) => ({ id, label, order, ...(nota ? { nota } : {}) }));
   for (const d of docs) {
     const area = AREE_ANNUNCIATE.find((a) => a.id === d.id);
     voci.push({
@@ -361,14 +405,27 @@ function buildNav(docs) {
       order: d.ordineDichiarato || !area ? d.order : area.order,
     });
   }
-  return voci.sort((a, b) => a.order - b.order).map(({ id, label }) => ({ id, label }));
+  return voci.sort((a, b) => a.order - b.order).map(({ order, ...v }) => v);
+}
+
+// Un testo a più righe si scrive una riga per riga: in un solo letterale una frase cambiata rifà nel diff una riga
+// da 80.000 caratteri, che chi controlla deve ricostruire a mano (#2236).
+const SEGNAPOSTO_RIGHE = /^( *)(.*)"@@righe:(\d+)@@"/gm;
+function aRighe(testi, sorgente) {
+  return sorgente.replace(SEGNAPOSTO_RIGHE, (_, rientro, prima, i) => {
+    const righe = testi[Number(i)].split(/(?<=\n)/);
+    if (righe.length < 2) return `${rientro}${prima}${JSON.stringify(testi[Number(i)])}`;
+    return `${rientro}${prima}[\n${righe.map((r) => `${rientro}  ${JSON.stringify(r)}`).join(',\n')}\n${rientro}].join('')`;
+  });
 }
 
 function emitModule({ docs, glossary }) {
   const NAV = buildNav(docs);
+  const testi = [];
+  const segna = (s) => `@@righe:${testi.push(String(s)) - 1}@@`;
   const payload = docs.map((d) => ({
     id: d.id, title: d.title, subtitle: d.subtitle, updated: d.updated,
-    sections: d.sections, sources: d.sources, html: d.html, text: d.text,
+    sections: d.sections, sources: d.sources, html: segna(d.html), text: segna(d.text),
   }));
   return `// GENERATO da scripts/build-transparency.mjs — NON modificare a mano.
 // La sorgente sono i markdown in transparency/. Per rigenerare:
@@ -383,11 +440,28 @@ function emitModule({ docs, glossary }) {
 
   const NAV = ${JSON.stringify(NAV, null, 2).replace(/\n/g, '\n  ')};
   const GLOSSARY = ${JSON.stringify(glossary, null, 2).replace(/\n/g, '\n  ')};
-  const DOCS = ${JSON.stringify(payload, null, 2).replace(/\n/g, '\n  ')};
+  const DOCS = ${aRighe(testi, JSON.stringify(payload, null, 2).replace(/\n/g, '\n  '))};
 
   function all() { return DOCS.slice(); }
-  function get(id) { return DOCS.find((d) => d.id === String(id || '').toLowerCase()) || null; }
+  // Una sezione si chiede col nome interno, con quello della barra o col titolo:
+  // il modello ripete spesso quello che legge, e «Come si sostiene» non è un altro documento (#888).
+  function idDi(nome) {
+    const key = String(nome == null ? '' : nome).replace(/\\s+/g, ' ').trim()
+      .replace(/^["'«“‘]+|["'»”’]+$/g, '').trim().toLowerCase();
+    if (!key) return '';
+    const voce = NAV.find((n) => n.id === key || String(n.label).toLowerCase() === key)
+      || DOCS.find((d) => d.id === key || String(d.title || '').toLowerCase() === key);
+    return voce ? voce.id : '';
+  }
+  function get(id) { const key = idDi(id); return DOCS.find((d) => d.id === key) || null; }
   function ids() { return DOCS.map((d) => d.id); }
+  // La nota di una sezione annunciata e non ancora scritta: '' se non ce l'ha.
+  function nota(id) {
+    const key = idDi(id);
+    const voce = NAV.find((n) => n.id === key);
+    return (voce && voce.nota) || '';
+  }
+  function conNota() { return NAV.filter((n) => n.nota).map((n) => ({ ...n })); }
 
   // Testo per l'agente. Senza id torna l'indice dei documenti disponibili, così
   // può scegliere quale leggere invece di indovinare. Con un id che NON esiste
@@ -398,16 +472,26 @@ function emitModule({ docs, glossary }) {
     const key = String(id == null ? '' : id).replace(/\\s+/g, ' ').trim().toLowerCase().slice(0, 120);
     const doc = get(key);
     if (doc) return doc.title + (doc.updated ? ' — aggiornato ' + doc.updated : '') + '\\n\\n' + doc.text;
-    const elenco = DOCS.map((d) => d.id + ' (' + d.title + ')').join(', ');
+    // La nota è la risposta voluta dall'owner: va riferita com'è, perché sui
+    // numeri non vuole impegni prima dei pagamenti (#888).
+    const voce = NAV.find((n) => n.id === idDi(key) && n.nota);
+    if (voce) {
+      return voce.label + ' — sezione non ancora scritta. Per ora l\\'autore di Filo dice solo questo: '
+        + 'riferiscilo all\\'utente così com\\'è, senza aggiungere cifre, motivazioni o promesse tue.\\n\\n' + voce.nota;
+    }
+    const note = conNota();
+    const elenco = DOCS.map((d) => d.id + ' (' + d.title + ')').join(', ')
+      + (note.length ? '. Sezioni non ancora scritte, con una nota su com\\'è oggi: '
+        + note.map((n) => n.id + ' (' + n.label + ')').join(', ') : '');
     if (!key) return 'Documenti di trasparenza disponibili: ' + elenco + '.';
-    const previsto = NAV.some((n) => n.id === key);
+    const previsto = !!idDi(key);
     return 'Il documento "' + key + '" NON esiste'
       + (previsto ? ' ancora: è una sezione prevista, ma non è stata scritta' : '')
       + '. Non c\\'è niente da citare, e non va ricostruito a memoria: dillo all\\'utente. '
       + 'Documenti di trasparenza disponibili: ' + elenco + '.';
   }
 
-  global.SN_TRANSPARENCY = { NAV, GLOSSARY, all, get, ids, asText };
+  global.SN_TRANSPARENCY = { NAV, GLOSSARY, all, get, ids, idDi, nota, conNota, asText };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 `;
 }
@@ -466,7 +550,7 @@ ${css}
   <p class="sn-doc-sub">${escapeHtml(doc.subtitle)}</p>
   <p class="sn-doc-meta">Ultima revisione: ${escapeHtml(doc.updated)}</p>
   <article id="doc-body">
-${doc.html}
+${htmlPerSito(doc.html)}
   </article>
 </main>
 <div class="sn-gloss-pop" id="gloss-pop" hidden></div>
@@ -487,17 +571,22 @@ ${UI_RUNTIME}
 
 // La pagina di un'area annunciata ma non ancora scritta. Sul sito una voce
 // senza pagina sarebbe un 404; dentro Filo la stessa sezione si spiega già.
+// Con una nota, la nota prende il posto di «non ancora scritta»: lo dice già lei.
 function emitSiteSoonPage(voce, { docs }, css) {
   const elenco = docs.length
-    ? 'Quello che c’è scritto: ' + docs.map((d) => `<a href="./${d.id}.html">${escapeHtml(d.title)}</a>`).join(', ') + '.'
+    ? (voce.nota ? 'Intanto puoi leggere: ' : 'Quello che c’è scritto: ')
+      + docs.map((d) => `<a href="./${d.id}.html">${escapeHtml(d.title)}</a>`).join(', ') + '.'
     : 'Non c’è ancora nessun documento di trasparenza.';
+  const descrizione = voce.nota || 'Questa sezione non è ancora scritta.';
+  const sotto = voce.nota ? '' : '\n  <p class="sn-doc-sub">Questa sezione non è ancora scritta.</p>';
+  const nota = voce.nota ? `<p>${escapeHtml(voce.nota)}</p>\n` : '';
   return `<!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Filo — ${escapeHtml(voce.label)}</title>
-<meta name="description" content="Questa sezione non è ancora scritta." />
+<meta name="description" content="${escapeHtml(descrizione)}" />
 <style>
 ${css}
 </style>
@@ -510,10 +599,9 @@ ${css}
       ${navSito(voce.id, docs)}
     </nav>
   </header>
-  <h1>${escapeHtml(voce.label)}</h1>
-  <p class="sn-doc-sub">Questa sezione non è ancora scritta.</p>
+  <h1>${escapeHtml(voce.label)}</h1>${sotto}
   <article id="doc-body">
-<p>${elenco}</p>
+${nota}<p>${elenco}</p>
   </article>
 </main>
 </body>

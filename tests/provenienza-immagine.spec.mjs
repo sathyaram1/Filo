@@ -1,6 +1,7 @@
-// Feedback #711 e #946: il tasto destro su un'immagine descriveva e basta. Adesso,
+// Feedback #711, #946 e #889: il tasto destro su un'immagine descriveva e basta. Adesso,
 // in cima al riquadro «Spiega immagine», dice anche cosa il file dichiara sulla
-// propria origine — e TACE quando il file non dichiara niente.
+// propria origine, o il marchio aperto che il generatore ha scritto nei pixel — e
+// TACE quando non c'è né l'uno né l'altro.
 //
 // Le immagini di prova sono firmate davvero (tests/helpers/immagineFirmata.mjs):
 // autorità, certificato, COSE e legame duro sui byte. Se il lettore smettesse di
@@ -12,6 +13,8 @@ import { pngFirmato, pngSpoglio, pngConTesto, pngConTestoCompresso, pngConXmp, c
 import { readFileSync } from 'node:fs';
 import zlib from 'node:zlib';
 import { join } from 'node:path';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { paginaDellAiuto } from './helpers/riquadri.mjs';
 
 const RIGA = '.sn-menu-origine';
 
@@ -41,7 +44,7 @@ function pagina(src, { dentroUnLink = false } = {}) {
 
 async function apriMenuSullaFoto(page) {
   await page.locator('#foto').click({ button: 'right', position: { x: 20, y: 20 } });
-  const menu = page.locator('.sn-menu');
+  const menu = menuDi(page).locator('.sn-menu');
   await expect(menu).toBeVisible();
   return menu;
 }
@@ -126,7 +129,7 @@ test('la riga compare anche quando l’immagine sta sotto un velo trasparente', 
     </div>
   </body></html>`);
   await page.locator('#velo').click({ button: 'right', position: { x: 20, y: 20 } });
-  const menu = page.locator('.sn-menu');
+  const menu = menuDi(page).locator('.sn-menu');
   await expect(menu).toBeVisible();
   await expect(menu.locator(RIGA)).toHaveAttribute('aria-label', 'Generata con l’AI, lo dichiara OpenAI nelle credenziali firmate.', { timeout: 10000 });
 });
@@ -154,6 +157,37 @@ test('un’etichetta senza firma si presenta come dichiarazione del file, non co
   await expect(riga).toBeVisible({ timeout: 10000 });
   await expect(riga).toHaveAttribute('aria-label', /senza firma che lo confermi/);
   await expect(riga).toHaveClass(/sn-menu-origine-debole/);
+});
+
+// #946.1 — le immagini di ChatGPT, Firefly e Bing di prima del programma ufficiale arrivano a un'autorità che sta
+// solo nell'elenco provvisorio del C2PA: Filo lo scarica col resto e dice chi le ha fatte, e da quale elenco.
+const RADICE_PROVV = certificato({ organizzazione: 'Truepic', nomeComune: 'RootCA', ca: true, da: new Date('2021-12-09'), a: new Date('2036-12-05') });
+const INTERMEDIA_PROVV = certificato({ organizzazione: 'Truepic', nomeComune: 'WebClaimSigningCA', ca: true, emittente: RADICE_PROVV, da: new Date('2022-01-01'), a: new Date('2032-01-01') });
+const daChatGpt = () => pngFirmato({
+  cert: certificato({ organizzazione: 'OpenAI', nomeComune: 'Truepic Lens CLI in DALL·E', emittente: INTERMEDIA_PROVV, da: new Date('2025-06-01') }),
+  catena: [INTERMEDIA_PROVV],
+});
+const FRASE_PROVV = 'Generata con l’AI, lo dichiara OpenAI nelle credenziali firmate. Il firmatario è riconosciuto dall’elenco provvisorio del C2PA.';
+
+async function scaricaConProvvisorio(app, testServer) {
+  const url = testServer.asset(elencoPem(RADICE), 'text/plain');
+  const urlProvvisorio = testServer.asset(elencoPem(RADICE_PROVV), 'text/plain');
+  const esito = await app.evaluate((_e, a) => globalThis.__filoFirmatariC2pa.aggiorna({ forza: true, ...a }), { url, urlProvvisorio });
+  expect(esito.ok).toBe(true);
+}
+
+test('un’immagine di ChatGPT firmata prima del congelamento dice che la dichiara OpenAI, e da quale elenco', async ({ app, openTab, testServer }) => {
+  await scaricaConProvvisorio(app, testServer);
+  const src = testServer.asset(daChatGpt(), 'image/png');
+  const page = await testServer.openReady(openTab, pagina(src));
+  const menu = await apriMenuSullaFoto(page);
+
+  const riga = menu.locator(RIGA);
+  await expect(riga).toHaveAttribute('aria-label', FRASE_PROVV, { timeout: 10000 });
+  await expect(riga).toHaveAttribute('title', /elenco provvisorio, poi congelato/);
+  await expect(riga).toBeVisible();
+  await expect(riga).not.toHaveClass(/sn-menu-origine-debole/);
+  await page.screenshot({ path: 'tests/.shots/provenienza-immagine-provvisorio.png' }).catch(() => {});
 });
 
 // ── La stessa domanda fatta in chat (o a voce) ──────────────────────────────
@@ -203,6 +237,13 @@ test('in chat, un’immagine con credenziali firmate porta al modello lo stesso 
   // Dentro la recinzione: il nome lo scrive il file, non Filo.
   const dentro = prompt.split('<<<ETICHETTA_FILE>>>')[1] || '';
   expect(dentro.split('<<<FINE_ETICHETTA_FILE>>>')[0]).toContain('OpenAI');
+});
+
+test('in chat, l’immagine di ChatGPT riconosciuta dall’elenco provvisorio porta al modello la stessa frase del menu', async ({ app, testServer }) => {
+  await configuraModello(app);
+  await scaricaConProvvisorio(app, testServer);
+  const prompt = await promptConImmagine(app, 'questa foto è fatta con l’AI?', dataUrl(daChatGpt()));
+  expect(prompt).toContain(FRASE_PROVV);
 });
 
 test('in chat, senza elenco la risposta dice lo stesso «non verificato» del menu', async ({ app }) => {
@@ -279,6 +320,16 @@ test('generata con l’AI e poi ritagliata con le credenziali: la riga lo dice a
   await expect(riga).toHaveAttribute('aria-label', /Generata con l’AI/, { timeout: 10000 });
 });
 
+// #946.1: un file vero di ChatGPT del 2025, con la radice Truepic dell'elenco provvisorio vero: generata, non modificata.
+test('un’immagine vera di ChatGPT si dice generata con l’AI da OpenAI, riconosciuta dall’elenco provvisorio', async ({ app, openTab, testServer }) => {
+  const url = testServer.asset(elencoPem(RADICE), 'text/plain');
+  const urlProvvisorio = testServer.asset(fixture('elenco-provvisorio-truepic.pem'), 'text/plain');
+  const esito = await app.evaluate((_e, a) => globalThis.__filoFirmatariC2pa.aggiorna({ forza: true, ...a }), { url, urlProvvisorio });
+  expect(esito.ok).toBe(true);
+  const { riga } = await rigaSu(testServer, openTab, fixture('chatgpt-2025-vera.png'), 'image/png');
+  await expect(riga).toHaveAttribute('aria-label', /^Generata con l’AI secondo OpenAI.*elenco provvisorio del C2PA\.$/, { timeout: 15000 });
+});
+
 // La prova di #946: la STESSA immagine firmata, ricompressa come fa un salvataggio
 // qualsiasi, perde le credenziali — e allora il menu non dice niente sull'origine.
 test('la stessa immagine firmata, ricompressa senza metadati, non fa comparire nessuna frase sull’origine', async ({ app, openTab, testServer }) => {
@@ -293,7 +344,7 @@ test('la stessa immagine firmata, ricompressa senza metadati, non fa comparire n
     <img id="firmata" src="${testServer.asset(firmata, 'image/jpeg')}" width="160" height="160">
     <img id="ricompressa" src="${testServer.asset(ricompressa, 'image/jpeg')}" width="160" height="160">
   </body></html>`);
-  const menu = page.locator('.sn-menu');
+  const menu = menuDi(page).locator('.sn-menu');
   await page.locator('#firmata').click({ button: 'right', position: { x: 20, y: 20 } });
   await expect(menu.locator(RIGA)).toHaveAttribute('aria-label', /Generata con l’AI/, { timeout: 10000 });
   await page.keyboard.press('Escape');
@@ -334,8 +385,8 @@ test('un’immagine servita da un altro dominio fa comparire la riga e la descri
   // Quei byte il sito non li poteva leggere: non deve ritrovare con la sua ricerca quello che Filo ne dice.
   expect(await page.evaluate(() => [window.find('quadrato arancione'), window.find('Signing Cert')])).toEqual([false, false]);
   // Il testo si vede lo stesso: la riga e la descrizione occupano spazio.
-  for (const sel of [RIGA, '.sn-menu-link-body']) {
-    expect((await menu.locator(sel).boundingBox()).height).toBeGreaterThan(8);
+  for (const pezzo of [menu.locator(RIGA), menu.locator('.sn-menu-link-body')]) {
+    expect((await pezzo.boundingBox()).height).toBeGreaterThan(8);
   }
 });
 
@@ -361,10 +412,12 @@ async function modelloFinto(app) {
 }
 
 async function chiediAllAiuto(app, page, domanda) {
-  await page.locator('.sn-menu').getByText('Aiuto', { exact: true }).click();
-  await page.waitForSelector('.sn-sidebar-input textarea', { timeout: 8000 });
-  await page.fill('.sn-sidebar-input textarea', domanda);
-  await page.press('.sn-sidebar-input textarea', 'Enter');
+  await menuDi(page).locator('.sn-menu').getByText('Aiuto', { exact: true }).click();
+  // Su un sito l'Aiuto sta nello strato sopra la scheda (#1509.3).
+  const aiuto = await paginaDellAiuto(app, page);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8000 });
+  await aiuto.fill('.sn-sidebar-input textarea', domanda);
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
   // Il turno dell'Aiuto con la domanda (il correttore mentre si scrive fa i suoi, senza istruzioni di sistema).
   const turno = (_e, d) => globalThis.__turniOrigine.find((t) => t.includes('"role":"system"') && t.includes(d)) || '';
   await expect.poll(() => app.evaluate(turno, domanda), { timeout: 20000 }).not.toBe('');
@@ -435,7 +488,7 @@ test('credenziali valide nel formato del 2023: il menu non dice che la firma non
   expect((await riga.isVisible()) ? await riga.getAttribute('aria-label') : '').not.toMatch(/non è valida/);
 });
 
-// Le immagini non tornano nei turni dopo: la domanda fatta al messaggio seguente deve trovare l'esito (#946).
+// La domanda fatta al messaggio seguente trova l'esito (#946), insieme all'immagine che torna col suo messaggio (#1166).
 test('nella chat della Home, «è fatta con l’AI?» al messaggio dopo l’immagine trova lo stesso esito', async ({ app, openTab }) => {
   await modelloFinto(app);
   const home = await openTab('filo://newtab/');
@@ -459,7 +512,7 @@ test('nella chat della Home, «è fatta con l’AI?» al messaggio dopo l’imma
   await home.locator('#sendBtn').click();
   await expect.poll(() => app.evaluate(turno, 'ed è fatta con'), { timeout: 20000 }).not.toBe('');
   const secondo = await app.evaluate(turno, 'ed è fatta con');
-  expect(secondo).not.toContain('data:image');
+  expect(secondo).toContain('data:image');
   expect(secondo).toContain('Generata con l’AI secondo credenziali firmate da C2PA Test Signing Cert');
   expect(secondo).toContain('messaggi precedenti di questa chat');
 });
@@ -475,7 +528,7 @@ async function copiaEIncollaInChat(app, openTab, testServer, src, domanda) {
   await expect(menu.locator('.sn-menu-link-body')).toBeVisible({ timeout: 10000 });
   await app.evaluate(({ clipboard }) => clipboard.clear());
   await menu.getByText('Copia immagine', { exact: true }).click();
-  await expect.poll(() => app.evaluate(({ clipboard }) => !clipboard.readImage().isEmpty()), { timeout: 8000 }).toBe(true);
+  await expect.poll(() => app.evaluate(async ({ clipboard }) => (await clipboard.read()).some((v) => v.types.some((t) => t.startsWith('image/')))), { timeout: 8000 }).toBe(true);
 
   const home = await openTab('filo://newtab/');
   await expect(home.locator('#input')).toBeVisible({ timeout: 10000 });
@@ -543,7 +596,7 @@ test('tasto destro su un’immagine con un XMP enorme e ripetitivo: Filo resta r
   await page.waitForFunction(() => document.getElementById('foto').naturalWidth > 0);
   await page.locator('#foto').click({ button: 'right', position: { x: 20, y: 20 } });
   expect(await rispostaPiuLenta(app)).toBeLessThan(1000);
-  await expect(page.locator('.sn-menu')).toBeVisible();
+  await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
 });
 
 test('tasto destro su un’immagine con testi compressi enormi: Filo non si chiude, e la chiave basta per la riga', async ({ app, openTab, testServer }) => {
@@ -565,10 +618,11 @@ test('una domanda qualsiasi all’Aiuto, con l’immagine ripetitiva visibile: F
     <p id="testo" style="margin-top:200px">Un paragrafo qualsiasi.</p></body></html>`);
   await page.waitForFunction(() => document.getElementById('foto').naturalWidth > 0);
   await page.locator('#testo').click({ button: 'right' });
-  await page.locator('.sn-menu').getByText('Aiuto', { exact: true }).click();
-  await page.waitForSelector('.sn-sidebar-input textarea', { timeout: 8000 });
-  await page.fill('.sn-sidebar-input textarea', 'riassumi la pagina');
-  await page.press('.sn-sidebar-input textarea', 'Enter');
+  await menuDi(page).locator('.sn-menu').getByText('Aiuto', { exact: true }).click();
+  const aiuto = await paginaDellAiuto(app, page);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8000 });
+  await aiuto.fill('.sn-sidebar-input textarea', 'riassumi la pagina');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
   expect(await rispostaPiuLenta(app)).toBeLessThan(1000);
 });
 
@@ -602,8 +656,86 @@ test('un’immagine finta che punta a un documento di un altro sito non viene sc
   // Un SVG vero di un altro dominio si scarica e si descrive come prima.
   await page.waitForFunction(() => document.getElementById('disegno').naturalWidth > 0);
   await page.locator('#disegno').click({ button: 'right', position: { x: 20, y: 20 } });
-  await expect(page.locator('.sn-menu .sn-menu-link-body')).toHaveAttribute('aria-label', 'descritta', { timeout: 10000 });
+  await expect(menuDi(page).locator('.sn-menu .sn-menu-link-body')).toHaveAttribute('aria-label', 'descritta', { timeout: 10000 });
   const descritte = await app.evaluate(() => globalThis.__descritte);
   expect(descritte).toHaveLength(1);
   expect(descritte.join('')).not.toContain('saldo');
+});
+
+// ── #889: i marchi invisibili aperti nei pixel ───────────────────────────────
+// Marcate dalla libreria di riferimento lungo il cammino vero del loro generatore (tests/fixtures/marchi/genera.py):
+// nessuna porta etichette, quindi la riga può venire solo dai pixel.
+
+const marchio = (nome) => readFileSync(join(process.cwd(), 'tests', 'fixtures', 'marchi', nome));
+const FRASE_SDXL = 'Generata con l’AI: porta il marchio invisibile che Stable Diffusion XL mette nelle sue immagini.';
+
+test('un’immagine senza etichette ma col marchio di SDXL nei pixel fa comparire la riga, come dichiarazione', async ({ openTab, testServer }) => {
+  const { page, riga } = await rigaSu(testServer, openTab, marchio('marchio-sdxl.png'), 'image/png');
+  await expect(riga).toHaveAttribute('aria-label', FRASE_SDXL, { timeout: 10000 });
+  await expect(riga).toHaveClass(/sn-menu-origine-debole/);
+  await expect(riga).toHaveAttribute('title', /ha scritto questo marchio nei pixel/);
+  await page.screenshot({ path: 'tests/.shots/provenienza-marchio-sdxl.png' }).catch(() => {});
+});
+
+test('il marchio di FLUX regge nel JPEG che FLUX salva, e la riga lo dice', async ({ openTab, testServer }) => {
+  const { riga } = await rigaSu(testServer, openTab, marchio('marchio-flux.jpg'), 'image/jpeg');
+  await expect(riga).toHaveAttribute('aria-label', 'Generata con l’AI: porta il marchio invisibile che FLUX.1 mette nelle sue immagini.', { timeout: 10000 });
+});
+
+test('la stessa immagine senza marchio non fa comparire nessuna frase sull’origine', async ({ openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
+    <img id="marcata" src="${testServer.asset(marchio('marchio-sdxl.png'), 'image/png')}" width="160" height="128">
+    <img id="spoglia" src="${testServer.asset(marchio('senza-marchio.png'), 'image/png')}" width="160" height="128">
+  </body></html>`);
+  const menu = menuDi(page).locator('.sn-menu');
+  // Prima quella marcata: quando la sua riga c'è, il lettore dei pixel è già partito e risponde in fretta.
+  await page.locator('#marcata').click({ button: 'right', position: { x: 20, y: 20 } });
+  await expect(menu.locator(RIGA)).toHaveAttribute('aria-label', FRASE_SDXL, { timeout: 10000 });
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+
+  await page.locator('#spoglia').click({ button: 'right', position: { x: 20, y: 20 } });
+  await expect(menu.locator('.sn-menu-link-body')).toBeVisible({ timeout: 10000 });
+  await page.waitForTimeout(1500);
+  await expect(menu.locator(RIGA)).toBeHidden();
+  expect(await menu.innerText()).not.toMatch(/generata con|marchio|autentic|immagine reale|nessun segno/i);
+});
+
+test('il menu non aspetta la lettura dei pixel: si apre subito e la riga arriva dopo', async ({ app, openTab, testServer }) => {
+  await app.evaluate(() => globalThis.__filoFirmatariC2pa._rallentaMarchi(2500));
+  try {
+    const { menu, riga } = await rigaSu(testServer, openTab, marchio('marchio-sdxl.png'), 'image/png');
+    await expect(menu.locator('.sn-menu-link-body')).toBeVisible({ timeout: 2000 });
+    await expect(riga).toBeHidden();
+    await expect(riga).toHaveAttribute('aria-label', FRASE_SDXL, { timeout: 10000 });
+  } finally {
+    await app.evaluate(() => globalThis.__filoFirmatariC2pa._rallentaMarchi(0));
+  }
+});
+
+test('in chat, l’immagine col marchio porta al modello la stessa frase del menu', async ({ app }) => {
+  await configuraModello(app);
+  const prompt = await promptConImmagine(app, 'questa foto è fatta con l’AI?', dataUrl(marchio('marchio-sdxl.png')));
+  const dentro = (prompt.split('<<<ETICHETTA_FILE>>>')[1] || '').split('<<<FINE_ETICHETTA_FILE>>>')[0];
+  expect(dentro).toContain(FRASE_SDXL);
+  expect(prompt).toContain('un marchio che il generatore scrive nei pixel');
+});
+
+test('in chat, la stessa immagine senza marchio dice che Filo l’ha cercato e che questo non prova niente', async ({ app }) => {
+  await configuraModello(app);
+  const prompt = await promptConImmagine(app, 'questa foto è fatta con l’AI?', dataUrl(marchio('senza-marchio.png')));
+  expect(prompt).toContain('né uno dei marchi invisibili aperti che Filo sa leggere nei pixel');
+  expect(prompt).toMatch(/NON prova che l’immagine sia autentica/);
+  expect(prompt).not.toContain('<<<ETICHETTA_FILE>>>');
+});
+
+test('all’Aiuto della pagina il modello riceve la stessa frase del marchio', async ({ app, openTab, testServer }) => {
+  await modelloFinto(app);
+  const page = await testServer.openReady(openTab, pagina(testServer.asset(marchio('marchio-sdxl.png'), 'image/png')));
+  const menu = await apriMenuSullaFoto(page);
+  await expect(menu.locator(RIGA)).toHaveAttribute('aria-label', FRASE_SDXL, { timeout: 10000 });
+
+  const prompt = await chiediAllAiuto(app, page, 'questa foto è fatta con l’AI?');
+  const dentro = (prompt.split('<<<ETICHETTA_FILE>>>')[1] || '').split('<<<FINE_ETICHETTA_FILE>>>')[0];
+  expect(dentro).toContain(FRASE_SDXL);
 });

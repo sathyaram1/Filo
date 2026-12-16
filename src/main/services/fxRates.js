@@ -1,7 +1,5 @@
-// Tassi di cambio EUR -> altre valute. Fetch lazy da frankfurter.dev (BCE,
-// gratuito, niente API key). Cache in chrome.storage.local con TTL 24h.
-// Usato dai prompt explain/explainDeep per far convertire valute al modello
-// tramite il marker [[calc: ...]] (vedi popup.js).
+// Tassi di cambio EUR → altre valute da frankfurter.dev (BCE, senza API key), cache 24h.
+// Usati dai prompt explain per le conversioni col marker [[calc: ...]] (vedi popup.js).
 
 (function (global) {
   'use strict';
@@ -23,17 +21,17 @@
   // trentina, cento è fuori da qualunque caso vero.
   const MAX_SIGLE = 100;
 
-  // Fallback statico se la fetch fallisce al primo uso e non c'è cache.
-  // Valori indicativi ~2026, usati solo come ultima spiaggia.
+  // Ultima spiaggia se la fetch fallisce e non c'è cache: valori solo indicativi. Mai tondi: chi mette la nota
+  // sulla stima riconosce un cambio dal tasso dentro il conto, e «150 € diviso 4» non deve sembrare ISK o ILS.
   const FALLBACK = {
     base: 'EUR',
     date: '2026-01-01',
     rates: {
-      USD: 1.08, GBP: 0.85, CHF: 0.94, JPY: 165, CNY: 7.8, CAD: 1.47, AUD: 1.65,
-      SEK: 11.2, NOK: 11.5, DKK: 7.46, INR: 92, BRL: 5.9, MXN: 19.5, TRY: 41,
-      PLN: 4.3, HUF: 395, CZK: 25.2, RON: 4.97, BGN: 1.96, ISK: 150, KRW: 1480,
-      ZAR: 19.8, THB: 37, IDR: 17200, ILS: 4.0, MYR: 4.9, NZD: 1.8, PHP: 62,
-      SGD: 1.45, HKD: 8.4,
+      USD: 1.0815, GBP: 0.8492, CHF: 0.9415, JPY: 164.7, CNY: 7.8315, CAD: 1.4715, AUD: 1.6485,
+      SEK: 11.23, NOK: 11.48, DKK: 7.4605, INR: 92.4, BRL: 5.9135, MXN: 19.47, TRY: 41.3,
+      PLN: 4.2815, HUF: 394.6, CZK: 25.17, RON: 4.9715, BGN: 1.9558, ISK: 149.7, KRW: 1479.5,
+      ZAR: 19.83, THB: 36.94, IDR: 17215.5, ILS: 4.0215, MYR: 4.9115, NZD: 1.8035, PHP: 62.35,
+      SGD: 1.4515, HKD: 8.4215,
     },
     stale: true,
   };
@@ -96,7 +94,8 @@
     // Se la rete non risponde si ripiega su quello che c'è, ma un elenco preso
     // con la richiesta di prima non copre le valute di adesso: meglio le stime,
     // che almeno le contengono tutte e si dichiarano stime.
-    const ripiego = () => (dellaRichiestaDiAdesso(cached) ? cached : FALLBACK);
+    // Anche i cambi veri di un altro giorno, qui, non sono quelli di oggi (#1260).
+    const ripiego = () => (dellaRichiestaDiAdesso(cached) ? { ...cached, stale: true } : FALLBACK);
     if (guastoAl && (now - guastoAl) < PAUSA_DOPO_GUASTO_MS) return ripiego();
     if (inflight) {
       try { return await inflight; } catch (_) { return ripiego(); }
@@ -137,16 +136,37 @@
       .map((s) => `${trimNum(data.rates[s])} ${s}`);
     if (!parts.length) return '';
     const date = DATA_RE.test(String(data.date || '')) ? String(data.date) : '';
-    const stale = data.stale ? ' (stimati)' : '';
-    return `Cambi attuali${date ? ` al ${date}` : ''}${stale}: 1 EUR = ${parts.join(', ')}.`;
+    const elenco = `1 EUR = ${parts.join(', ')}.`;
+    if (!data.stale) return `Cambi attuali${date ? ` al ${date}` : ''}: ${elenco}`;
+    // Cambi di riserva (#1260): non sono «attuali», e chi converte con questi lo deve dire.
+    return `${INIZIO_STIMATI}${date ? `, fermi al ${date}` : ''} (la fonte dei cambi non risponde): ${elenco} `
+      + `Una conversione fatta con questi è una stima: scrivilo accanto al risultato («circa, ${global.SN_CALC.FRASE_CAMBIO}»).`;
   }
 
+  // L'inizio della riga dei cambi di riserva: chi risolve i marker la cerca nelle istruzioni che il modello ha letto
+  // davvero e ne prende i tassi, così la nota sulla stima va ai conti che li usano, anche in una domanda dopo.
+  const INIZIO_STIMATI = 'Cambi NON aggiornati, solo indicativi';
+  const RIGA_STIMATI_RE = new RegExp(`${INIZIO_STIMATI}[^\\n]*?1 EUR = ([^\\n]*?)\\.(?: |$)`, 'g');
+  // Con la sigla: la nota va alla conversione da una di queste valute, non a quella col cambio trovato sul web (#1801.3).
+  const TASSO_RE = /(\d+(?:\.\d+)?) ([A-Z]{3})\b/g;
+  function tassiStimatiIn(cosa) {
+    const tassi = new Map();
+    for (const t of global.SN_CALC.testiDi(cosa || [])) {
+      for (const riga of t.matchAll(RIGA_STIMATI_RE)) {
+        for (const [, n, sigla] of riga[1].matchAll(TASSO_RE)) tassi.set(sigla, Number(n));
+      }
+    }
+    return [...tassi].map(([sigla, tasso]) => ({ sigla, tasso }));
+  }
+
+  // Mai un numero da uno a 999 con tre decimali: «1.085» o «1.080» copiati nel conto la calcolatrice non li legge
+  // come decimali (calcMarkers.js, leggiNumero). Gli zeri in fondo si tolgono, salvo quello che lo evita.
   function trimNum(n) {
     if (!Number.isFinite(n)) return String(n);
-    if (n >= 100) return n.toFixed(1);
-    if (n >= 10) return n.toFixed(2);
-    return n.toFixed(3);
+    const cifre = n >= 100 ? 1 : (n >= 10 ? 2 : 4);
+    const s = String(parseFloat(n.toFixed(cifre)));
+    return /^[1-9]\d*\.\d{3}$/.test(s) ? `${s}0` : s;
   }
 
-  global.SN_FX = { get, formatForPrompt };
+  global.SN_FX = { get, formatForPrompt, tassiStimatiIn };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

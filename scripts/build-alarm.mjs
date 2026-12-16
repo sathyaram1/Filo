@@ -27,7 +27,7 @@
 //
 // USO
 //   node scripts/build-alarm.mjs "<titolo>" "<testo>" [--chiave <k>]… [--chiavi-da <file>]
-//                                [--chiavi-unit <registro TAP>]
+//                                [--chiavi-unit <registro TAP>] [--commit <sha>]
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -47,7 +47,7 @@ export const TETTO_TESTO = 10000;
 export function testoEntroIlTetto(text, max = TETTO_TESTO) {
   const s = String(text || '');
   if (s.length <= max) return s;
-  const nota = `\n\n… testo tagliato a ${max} caratteri (era di ${s.length}): il resto sta nel registro e nell'artifact di questa esecuzione (Actions).`;
+  const nota = `\n\n… testo tagliato a ${max} caratteri (era di ${s.length}): il resto sta nei registri dei lavori di questa esecuzione (Actions), che dalla cloud si leggono con gh api.`;
   return s.slice(0, Math.max(0, max - nota.length)) + nota;
 }
 
@@ -81,7 +81,11 @@ export function nomeDelGuasto(chiave) {
   const k = String(chiave || '').trim();
   if (k === 'suite:fuori-dai-casi') return 'errori fuori dai casi';
   if (k === 'suite:non-partita') return 'suite non partita';
+  if (k === 'suite:tetto') return 'suite oltre il tetto di tempo';
   if (k === 'suite:rossi-noti') return 'elenco dei rossi noti illeggibile';
+  if (k === 'importanti:rosse') return 'prove importanti rosse';
+  if (k === 'importanti:durata') return 'prove importanti oltre il tetto di tempo';
+  if (k === 'importanti:catena-aggiornamenti') return 'catena degli aggiornamenti';
   const m = k.match(/^suite:(?:tests\/)?(.+?)(?:\.spec\.m?js)?$/) || k.match(/^unit:(?:tests\/unit\/)?(.+?)(?:\.test\.m?js)?$/);
   return m ? m[1] : '';
 }
@@ -111,20 +115,32 @@ export function titoloCoiGuasti(titolo, chiavi, max = TETTO_TITOLO) {
 }
 
 /**
+ * Una `location:` di node: `{ file, riga }`, il file relativo a `radice` (o tagliato all'ultima cartella `tests/`) con le
+ * barre normali, e `:riga:colonna` com'era. Qui perché questo script gira da solo, copiato fuori dal repo (release.yml);
+ * la legge anche l'elenco dei rossi (rossi-unit), così file e chiave di uno stesso rosso coincidono. PURA.
+ */
+export function posizioneNelRepo(posizione, radice = '') {
+  const base = String(radice || '').replace(/\\+/g, '/').replace(/\/+$/, '').toLowerCase();
+  const p = String(posizione || '').trim().replace(/^['"]|['"]$/g, '').replace(/\\+/g, '/');
+  const riga = p.match(/(:\d+){1,2}$/)?.[0] || '';
+  let file = p.slice(0, p.length - riga.length);
+  if (base && file.toLowerCase().startsWith(`${base}/`)) file = file.slice(base.length + 1);
+  else if (file.includes('/tests/')) file = file.slice(file.lastIndexOf('/tests/') + 1);
+  return { file, riga };
+}
+
+/**
  * Le chiavi del cancello unit dal suo registro TAP: `unit:<file>` per ogni file
  * delle righe `location:`, relativo a `radice` e con le barre normali (il
  * runner è Windows: barre rovesciate, a volte raddoppiate, e la lettera del
  * disco). Nessun file riconoscibile → `unit`, perché l'allarme ne vuole una. PURA.
  */
 export function chiaviDelRegistroUnit(registro, radice = '') {
-  const base = String(radice || '').replace(/\\+/g, '/').replace(/\/+$/, '').toLowerCase();
   const chiavi = [];
   for (const riga of String(registro || '').split(/\r?\n/)) {
-    const m = riga.match(/^\s*location:\s*['"]?(.+?)['"]?\s*$/);
+    const m = riga.match(/^\s*location:\s*(.+?)\s*$/);
     if (!m) continue;
-    let file = m[1].replace(/\\+/g, '/').replace(/(:\d+){1,2}$/, '');
-    if (base && file.toLowerCase().startsWith(`${base}/`)) file = file.slice(base.length + 1);
-    else if (file.includes('/tests/')) file = file.slice(file.lastIndexOf('/tests/') + 1);
+    const { file } = posizioneNelRepo(m[1], radice);
     if (!file || /^([a-z]:)?\//i.test(file)) continue;
     chiavi.push(`unit:${file}`);
   }
@@ -132,17 +148,26 @@ export function chiaviDelRegistroUnit(registro, radice = '') {
   return uniche.length ? uniche : ['unit'];
 }
 
+/** Intero e non abbreviato: il server ci calcola sopra chi discende da chi, e uno sha corto può diventare ambiguo. */
+const SHA_INTERO = /^[0-9a-f]{40}$/i;
+
 /**
  * Titolo, testo e opzioni delle chiavi. `--chiave` si ripete; `--chiavi-da`
  * legge un file con una chiave per riga; `--chiavi-unit` le ricava dal
  * registro del cancello unit. PURA.
  */
 export function leggiArgomenti(argv) {
-  const out = { posizionali: [], chiavi: [], chiaviDa: [], chiaviUnit: [] };
+  const out = { posizionali: [], chiavi: [], chiaviDa: [], chiaviUnit: [], commit: '', avvisi: [] };
   const campi = { '--chiave': 'chiavi', '--chiavi-da': 'chiaviDa', '--chiavi-unit': 'chiaviUnit' };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
-    if (campi[a]) {
+    if (a === '--commit') {
+      // Uno sha storto non ferma l'allarme: senza commit il server apre il feedback come prima.
+      const sha = String(argv[i + 1] ?? '').trim();
+      if (SHA_INTERO.test(sha)) out.commit = sha.toLowerCase();
+      else out.avvisi.push(`--commit vuole lo sha intero del commit provato (40 cifre esadecimali), non «${sha}»: spedisco senza.`);
+      i += 1;
+    } else if (campi[a]) {
       if (argv[i + 1] === undefined) throw new Error(`${a} vuole un valore`);
       out[campi[a]].push(argv[i + 1]);
       i += 1;
@@ -160,13 +185,37 @@ export function leggiArgomenti(argv) {
  * `release-platform-alarm.mjs`: una sola strada verso il server, una sola
  * credenziale, un solo taglio del testo.
  */
-export async function inviaAllarme(name, text, chiavi = []) {
-  if (!(await spedisciAllarme(name, text, chiavi))) process.exit(1);
+export async function inviaAllarme(name, text, chiavi = [], opzioni = {}) {
+  if (!(await spedisciAllarme(name, text, chiavi, opzioni))) process.exit(1);
 }
 
-/** Come inviaAllarme, ma dice se è arrivato invece di fermare il processo: per chi deve proseguire comunque. */
-export async function spedisciAllarme(name, text, chiavi = []) {
-  const passphrase = process.env.FILO_BUILD_PASSPHRASE;
+/** Dove va la parola della costruzione: i lavori la leggono dall'ambiente, che fa ombra al segreto omonimo del repo. */
+export const DOVE_VA_LA_PAROLA = 'nell\'ambiente «rilascio» del repo (Settings → Environments → rilascio): quella col nome uguale fra i segreti del repo non la legge nessuno';
+
+let bordiDetti = false;
+
+/**
+ * FILO_BUILD_PASSPHRASE senza spazi né a capo ai bordi, che il server non perdona: copiata con la riga rientrata di
+ * routine-keys finiva nel segreto con quattro spazi davanti, e allarmi, chiavi e numero di versione tacevano (#1210).
+ */
+export function parolaDellaCostruzione(env = process.env) {
+  const grezza = typeof env?.FILO_BUILD_PASSPHRASE === 'string' ? env.FILO_BUILD_PASSPHRASE : '';
+  const parola = grezza.trim();
+  if (parola && parola !== grezza && !bordiDetti) {
+    bordiDetti = true;
+    // Su stderr: lo stdout di release-bump è il numero di versione, e lo cattura il lavoro di pubblicazione.
+    console.warn(`::warning::FILO_BUILD_PASSPHRASE ha spazi o a capo ai bordi: tolti prima di spedirla. Il segreto va ricopiato senza, ${DOVE_VA_LA_PAROLA}.`);
+  }
+  return parola;
+}
+
+/**
+ * Come inviaAllarme, ma dice se è arrivato invece di fermare il processo: per chi deve proseguire comunque.
+ * `commit` è il commit su cui il controllo ha girato: col commit il server riconosce un rosso già corretto da una
+ * fusione arrivata dopo, che su un commit che non la contiene non apre niente (#1788).
+ */
+export async function spedisciAllarme(name, text, chiavi = [], { commit = '' } = {}) {
+  const passphrase = parolaDellaCostruzione();
 
   if (!passphrase) {
     console.error('[allarme] FILO_BUILD_PASSPHRASE assente: non posso avvisare nessuno.');
@@ -199,14 +248,21 @@ export async function spedisciAllarme(name, text, chiavi = []) {
       body: JSON.stringify({
         passphrase, name: titolo, text: testo,
         ...(keys.length ? { keys, titoloBase: String(name), nomi: nomiDeiGuasti(keys) } : {}),
+        ...(keys.length && commit ? { commit } : {}),
       }),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || !body.ok) {
       console.error(`[allarme] non consegnato (${res.status}${body.reason ? ' ' + body.reason : ''}).`);
+      // In evidenza nella corsa: in coda al registro nessuno lo legge, e la pubblicazione si ferma in silenzio (#1210).
+      if (res.status === 401 || body.reason === 'bad_passphrase') {
+        console.error(`::error::Allarme non consegnato: il server non riconosce FILO_BUILD_PASSPHRASE di questo lavoro. Va ricopiata, quella in uso, ${DOVE_VA_LA_PAROLA}. Senza, nessun guasto della costruzione diventa un feedback e la pubblicazione non parte.`);
+      }
       return false;
     }
-    if (body.duplicate) {
+    if (body.correttoDa) {
+      console.log(`[allarme] rosso vecchio, corretto da ${body.correttoDa}${body.num ? ` (${body.num})` : ''}: nessun feedback nuovo.`);
+    } else if (body.duplicate) {
       console.log(`[allarme] già coperto da un feedback aperto${body.num ? ` (${body.num})` : ''}: nessun feedback nuovo.`);
     } else {
       console.log(`[allarme] feedback aperto${body.num ? ` (${body.num})` : ''}: ${titolo}`);
@@ -226,9 +282,10 @@ async function main() {
     console.error(String(e.message || e));
     process.exit(1);
   }
+  for (const a of arg.avvisi) console.error(`::warning::[allarme] ${a}`);
   const [name, text] = arg.posizionali;
   if (!name) {
-    console.error('Uso: node scripts/build-alarm.mjs "<titolo>" "<testo>" [--chiave <k>]… [--chiavi-da <file>] [--chiavi-unit <registro>]');
+    console.error('Uso: node scripts/build-alarm.mjs "<titolo>" "<testo>" [--chiave <k>]… [--chiavi-da <file>] [--chiavi-unit <registro>] [--commit <sha>]');
     process.exit(1);
   }
   // Un file che manca non ferma l'allarme: meglio un feedback senza chiavi che nessuno.
@@ -236,7 +293,7 @@ async function main() {
   const chiavi = [...arg.chiavi];
   for (const f of arg.chiaviDa) chiavi.push(...leggi(f).split(/\r?\n/));
   for (const f of arg.chiaviUnit) chiavi.push(...chiaviDelRegistroUnit(leggi(f), process.cwd()));
-  await inviaAllarme(name, text, chiavi);
+  await inviaAllarme(name, text, chiavi, { commit: arg.commit });
 }
 
 const eseguitoDirettamente = process.argv[1]

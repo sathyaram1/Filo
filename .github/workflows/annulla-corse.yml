@@ -1,0 +1,42 @@
+# Annulla le corse di unit-fusione.yml che nessun lavoro aspetta più (#3007): l'elenco lo manda il server, che col suo
+# token (Actions in sola lettura) non può farlo. Non fa girare codice di nessun ramo e tocca solo corse del cancello.
+# Garanzie: tests/unit/annullaCorseAzione.test.mjs.
+
+name: Annulla corse del cancello
+
+# repository_dispatch accende solo la versione di questo file che sta su main.
+on:
+  repository_dispatch:
+    types: [annulla-corse]
+
+# Il server conta i tentativi su ogni corsa da questo titolo.
+run-name: annulla-corse ${{ github.event.client_payload.corse }}
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  annulla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # L'elenco arriva solo come variabile: dentro `run:` un'espressione diventerebbe codice della shell.
+    env:
+      CORSE: ${{ github.event.client_payload.corse }}
+    steps:
+      - name: Strumenti di main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Annulla le corse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/annulla-corse-azione.mjs

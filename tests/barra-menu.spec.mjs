@@ -17,26 +17,7 @@
 //   torna indietro (e annulla mentre si scrive), ricarica, zoom. Più indietro e
 //   avanti, che nella barra sono arrivati dopo (#685).
 import { test, expect } from './fixtures/electron.mjs';
-
-// Aziona una voce della barra per etichetta, come farebbe il tasto su Mac.
-async function voceDellaBarra(app, etichetta) {
-  const trovata = await app.evaluate(({ Menu }, label) => {
-    const barra = Menu.getApplicationMenu();
-    if (!barra) return false;
-    const cerca = (voci) => {
-      for (const v of voci) {
-        if (v.label === label && typeof v.click === 'function') return v;
-        if (v.submenu) { const dentro = cerca(v.submenu.items); if (dentro) return dentro; }
-      }
-      return null;
-    };
-    const voce = cerca(barra.items);
-    if (!voce) return false;
-    voce.click();
-    return true;
-  }, etichetta);
-  expect(trovata, `la barra dei menu non ha una voce "${etichetta}"`).toBe(true);
-}
+import { voceDellaBarra } from './helpers/barraDeiMenu.mjs';
 
 const stato = (app) => app.evaluate(({ BrowserWindow }) => {
   const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w.isDestroyed());
@@ -121,6 +102,29 @@ test('«Annulla» mentre si scrive annulla il testo e NON porta via la pagina', 
   await expect.poll(async () => page.inputValue('#c'), {
     message: 'dentro un campo di testo Ctrl/Cmd+Z deve annullare quello che si sta scrivendo',
   }).not.toBe('una riga appena scritta');
+});
+
+// #685.1 — gli editor di documenti online ricevono i tasti in un riquadro, e un clic
+// sul foglio non toglie il fuoco al campo: «Annulla» deve vedere che lì si scrive.
+test('«Annulla» in un editor dentro un riquadro, dopo un clic sul foglio, non porta via la pagina', async ({ app, shell, openTab, testServer }) => {
+  const partenza = testServer.html('<html><body><h1>partenza</h1></body></html>');
+  const doc = testServer.html('<html><body><div id="foglio" style="height:200px">foglio</div>'
+    + '<iframe id="fr" srcdoc="<div id=ed contenteditable=true style=min-height:40px></div>"></iframe>'
+    + '<script>document.getElementById("foglio").addEventListener("mousedown", e => e.preventDefault());</script></body></html>');
+
+  const page = await openTab(partenza);
+  await page.goto(doc);
+  await expect.poll(async () => (await stato(app)).urlAttiva).toBe(doc);
+
+  const ed = page.frameLocator('#fr').locator('#ed');
+  await ed.click();
+  await page.keyboard.type('una riga');
+  await page.waitForTimeout(700);
+  await page.click('#foglio');
+
+  await voceDellaBarra(app, 'Annulla');
+  await page.waitForTimeout(1_000);
+  expect((await stato(app)).urlAttiva).toBe(doc);
 });
 
 // #685 — indietro e avanti sono arrivati nella barra insieme alla scorciatoia:

@@ -14,7 +14,8 @@
     return Date.now().toString(36) + Math.random().toString(36).slice(2);
   }
 
-  const list = () => F().chats();
+  // Le nascoste (#1295) restano fuori se non si chiedono: `{ nascoste: true }` tutte, `'solo'` solo quelle.
+  const list = (opts) => F().chats(opts);
   const get = (id) => (id ? F().chat(String(id)) : Promise.resolve(null));
 
   // Per la Cronologia: senza i messaggi, che con anni di chat sarebbero megabyte a ogni apertura della pagina.
@@ -60,12 +61,34 @@
         }, { autore: m.role === 'user' ? 'utente' : 'filo', ts });
       });
       if (eventi.length) await t.scrivi(eventi);
-      return global.SN_FILO_EVENTI.copiaChat(t.chat(chatId));
+      // `eids`: con quali eventi il turno è entrato nel filo, per le fonti delle memorie (#872).
+      return global.SN_FILO_EVENTI.copiaChat(t.chat(chatId), { ids: true });
+    });
+  }
+
+  // Ciò che la chat ha letto, come classi di fonte (#530): una chat ripresa dall'archivio non riparte pulita,
+  // perché l'archivio dei messaggi tiene solo il nome delle azioni.
+  function segnaFonti(id, fonti) {
+    if (!id) return Promise.resolve(null);
+    id = String(id);
+    return F().transazione(async (t) => {
+      const c = t.chat(id);
+      if (!c) return null;
+      const prima = Array.isArray(c.fonti) ? c.fonti : [];
+      // Una fonte scaduta alla compattazione e letta di nuovo si riscrive con l'ora nuova (filoEventi, CHAT_FONTI).
+      const C = globalThis.SN_COMPATTAZIONE;
+      const lato = !!(globalThis.SN_CONTESTO_FILO && globalThis.SN_CONTESTO_FILO.diIncognito(id));
+      const viva = (p) => !C || !C.fonteScaduta(p, lato);
+      const nuove = (Array.isArray(fonti) ? fonti : []).filter((f) => f && Number.isInteger(f.classe)
+        && !prima.some((p) => p && p.chiave === f.chiave && p.classe === f.classe && viva(p)));
+      if (nuove.length) await t.scrivi([t.evento(T().CHAT_FONTI, { chat: id, fonti: nuove }, { autore: 'filo' })]);
+      return global.SN_FILO_EVENTI.copiaChat(t.chat(id));
     });
   }
 
   // Ritorna la chat chiusa, o null se non c'è niente da chiudere: una home aperta e mai usata non è una conversazione.
-  function close(id) {
+  // `fine`: chiusa apposta dall'utente, non da una scheda che se ne va (src/shared/filoCoda.js, chatCorrente).
+  function close(id, { fine = false } = {}) {
     if (!id) return Promise.resolve(null);
     id = String(id);
     return F().transazione(async (t) => {
@@ -75,7 +98,9 @@
         await t.scrivi([t.evento(T().CANCELLAZIONE, { chat: id }, { autore: 'utente' })]);
         return null;
       }
-      if (!c.closedAt) await t.scrivi([t.evento(T().CHAT_CHIUSA, { chat: id }, { autore: 'utente' })]);
+      if (!c.closedAt || (fine && !c.finita)) {
+        await t.scrivi([t.evento(T().CHAT_CHIUSA, { chat: id, fine: fine ? true : undefined }, { autore: 'utente' })]);
+      }
       return global.SN_FILO_EVENTI.copiaChat(t.chat(id));
     });
   }
@@ -144,20 +169,57 @@
     return Number(chat.triagedCount) !== n;
   }
 
-  // Il testo di una chat cancellata se ne va anche dalle sue copie: registro grezzo, cache e richieste ai modelli.
+  // Il testo di una chat cancellata se ne va anche dalle sue copie: cache, richieste ai modelli, vettori ed esiti
+  // tenuti per il contesto della chat, righe del diario della compattazione (#868).
   async function dimenticaCopie(chat) {
+    try { global.SN_CONTESTO_FILO?.dimentica(chat.id); } catch (_) {}
+    await global.SN_RICORDI_FILO?.dimentica(chat.id);
+    await global.SN_COMPATTAZIONE?.dimenticaChat(chat.id).catch((e) => console.warn('[Filo] diario della chat cancellata:', e?.message || e));
+    // Le immagini delle sue risposte (#2272): la copia che nessun'altra chat nomina sparisce dal disco.
+    try { require('./copieIcone').togliSeOrfane(global.SN_IMMAGINI_RISPOSTA.copieDi(chat.messages)); } catch (_) {}
     const forme = CA().formeDaDimenticare((chat.messages || []).map((m) => m && m.text));
     if (!forme.length) return;
-    const M = global.SN_FILO_MEMORY;
     const C = global.SN_AI_CACHE;
     const H = global.SN_HISTORY;
-    if (M && M.togliRaw) await M.togliRaw((e) => !!e && /^chat_/.test(String(e.type)) && CA().riguardaChat(e.summary, forme));
     if (C && C.togli) await C.togli((e) => CA().riguardaChat(e, forme));
+    // La Cronologia AI può essere di centinaia di MB (#1259): la si ripulisce dopo, a pezzi, senza tenere ferma la
+    // cancellazione; chi deve sapere quando ha finito aspetta `copieDimenticate()`.
     if (H && H.redigi) {
-      await H.redigi((it) => (CA().riguardaChat([it.input, it.output], forme)
+      const ripulita = H.redigi((it) => (CA().riguardaChat([it.input, it.output], forme)
         ? { ...it, input: CA().redigiChat(it.input, forme), output: CA().redigiChat(it.output, forme) }
-        : it));
+        : it), { inizio: inizioDi(chat), grezza: CA().filtroGrezzo(forme) })
+        .catch((e) => console.warn('[Filo] Cronologia AI della chat cancellata:', e?.message || e));
+      copieInCorso = Promise.all([copieInCorso, ripulita]);
     }
+  }
+
+  // Prima di questo istante nessuna richiesta poteva portare la chat (#1259). Un messaggio senza ora: nessun limite.
+  function inizioDi(chat) {
+    const ore = [chat.startedAt, ...(chat.messages || []).map((m) => m && m.ts)]
+      .map((t) => (typeof t === 'number' ? t : Date.parse(t)));
+    if (!ore.length || ore.some((t) => !Number.isFinite(t))) return null;
+    return Math.min(...ore) - 60_000;
+  }
+
+  let copieInCorso = Promise.resolve();
+
+  // Righe di memoria dimenticate per sempre (#1541), `null` tutta la memoria: se ne vanno dai campi di memoria delle
+  // richieste in Cronologia AI e dalle uscite di chi scrive la memoria, anche in cache. I messaggi delle chat restano.
+  async function dimenticaMemoria(righe) {
+    const tutta = righe == null;
+    const testi = tutta ? [] : (Array.isArray(righe) ? righe : [righe]).filter((t) => typeof t === 'string' && t.trim());
+    if (!tutta && !testi.length) return;
+    const C = global.SN_AI_CACHE;
+    const H = global.SN_HISTORY;
+    const tocca = (v) => tutta || CA().riguardaMemoria(v, testi);
+    if (C && C.togli) await C.togli((e) => C.scriveMemoria(e.action) && tocca(e.text));
+    if (!H || !H.redigi) return;
+    await H.redigi((it) => {
+      const inp = (tutta || H.memoriaDi(it.input).some(tocca)) ? H.senzaMemoria(it.input) : it.input;
+      const out = C && C.scriveMemoria(it.action) && it.output && tocca(it.output)
+        ? (tutta ? '' : CA().redigiMemoria(it.output, testi)) : it.output;
+      return inp === it.input && out === it.output ? it : { ...it, input: inp, output: out };
+    });
   }
 
   // Cancellare è un evento in coda, e il contenuto della chat sparisce anche dal file.
@@ -175,26 +237,47 @@
     return list();
   }
 
+  // Nascondere si disfa: la chat resta intera nel filo, esce da ciò che si vede e da ciò che Filo ha davanti (#1295).
+  // Ritorna la chat com'è adesso, o null se non c'è.
+  function nascondi(id, nascosta = true) {
+    if (!id) return Promise.resolve(null);
+    id = String(id);
+    return F().transazione(async (t) => {
+      const c = t.chat(id);
+      if (!c) return null;
+      if (!!c.nascosta !== !!nascosta) {
+        await t.scrivi([t.evento(T().CHAT_NASCOSTA, { chat: id, nascosta: !!nascosta }, { autore: 'utente' })]);
+      }
+      return global.SN_FILO_EVENTI.copiaChat(t.chat(id));
+    });
+  }
+
   // Le chat rimaste aperte perché l'app è stata chiusa di colpo: alla partenza dopo si chiudono e si classificano.
+  // Quelle delle altre app (#974) no: nome e tipo li hanno dalla nascita, e restano aperte finché l'app le continua.
   async function listDangling() {
-    return (await list()).filter((c) => !c.closedAt && c.messages.length);
+    return (await list({ nascoste: true })).filter((c) => !c.app && !c.closedAt && c.messages.length);
   }
 
   // Le chat chiuse ancora senza titolo e tipo (classificazione non riuscita, o conversazione andata avanti).
   async function listUntriaged() {
-    return (await list()).filter((c) => c.closedAt && needsTriage(c));
+    return (await list({ nascoste: true })).filter((c) => !c.app && c.closedAt && needsTriage(c));
   }
 
   async function clear() {
-    const ids = (await list()).map((c) => c.id);
+    const tutte = await list({ nascoste: true });
+    const ids = tutte.map((c) => c.id);
     if (ids.length) {
       await F().transazione((t) => t.scrivi(ids.map((id) => t.evento(T().CANCELLAZIONE, { chat: id }, { autore: 'utente' }))));
     }
+    try { require('./copieIcone').togliSeOrfane(tutte.flatMap((c) => global.SN_IMMAGINI_RISPOSTA.copieDi(c.messages))); } catch (_) {}
+    try { global.SN_CONTESTO_FILO?.dimentica(null); } catch (_) {}
+    await global.SN_RICORDI_FILO?.dimentica(null).catch(() => {});
+    await global.SN_COMPATTAZIONE?.dimenticaChat(null).catch(() => {});
     return [];
   }
 
   global.SN_FILO_CHATS = {
     list, listIndex, get, needsTriage, listDangling, listUntriaged, uuid, open, append, close, setTriage, setUserTriage,
-    remove, clear,
+    remove, clear, segnaFonti, nascondi, dimenticaMemoria, copieDimenticate: () => copieInCorso,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

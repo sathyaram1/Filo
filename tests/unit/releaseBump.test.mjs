@@ -1,4 +1,4 @@
-// Chiedere al server il numero della prossima versione (SPEC-RIDISEGNO-MAX.md §10).
+// Chiedere al server il numero della prossima versione (docs/SPEC-RIDISEGNO-MAX.md §10).
 //
 // PERCHÉ QUESTI TEST
 //   Da qui passa la pubblicazione agli utenti. Le cose che possono andare male
@@ -205,6 +205,18 @@ describe('il CLI', () => {
     assert.equal(r.stdout.trim(), '');
   });
 
+  // #1210: il segreto incollato con la riga rientrata in cui routine-keys la stampava.
+  test('una parola d’ordine con spazi e a capo ai bordi arriva pulita, e su stdout resta SOLO il numero', async () => {
+    const { srv, richieste, port } = await fintoServer({ ok: true, version: '0.2.197', previous: '0.2.196' });
+    try {
+      const r = await cli(port, { passphrase: '    segreto-di-prova\n' });
+      assert.equal(r.status, 0, r.stderr);
+      assert.equal(richieste[0].body.passphrase, 'segreto-di-prova');
+      assert.equal(r.stdout, '0.2.197\n', 'l’avviso dei bordi sta su stderr: lo stdout lo cattura il lavoro di pubblicazione');
+      assert.match(r.stderr, /::warning::FILO_BUILD_PASSPHRASE ha spazi/);
+    } finally { srv.close(); }
+  });
+
   test('senza la credenziale non si chiede niente → uscita 2', async () => {
     const { srv, richieste, port } = await fintoServer({ ok: true, version: '0.2.197' });
     try {
@@ -233,8 +245,7 @@ describe('il lavoro di pubblicazione non scrive su main', () => {
     // sparivano senza avviso, e con un modulo condiviso rotto sono cento test.
     const yml = readFileSync(resolve(__dirname, '..', '..', '.github', 'workflows', 'release.yml'), 'utf8');
     const comandi = yml.split(/\r?\n/).filter((r) => !/^\s*#/.test(r)).join('\n');
-    assert.match(comandi, /head -80/, 'il tetto resta: il testo viaggia in un feedback');
-    assert.match(comandi, /elenco tagliato/, 'ma oltre il tetto si dice che manca qualcosa');
-    assert.match(comandi, /N_TUTTE - 80/, 'con il conto delle righe rimaste fuori');
+    // Il taglio detto, col numero dei rossi rimasti fuori, lo prova tests/unit/rossiUnit.test.mjs.
+    assert.match(comandi, /node scripts\/rossi-unit\.mjs unit\.log --max-caratteri \d+/, 'il tetto resta: il testo viaggia in un feedback');
   });
 });

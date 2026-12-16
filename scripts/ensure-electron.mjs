@@ -3,15 +3,14 @@
 //
 // PERCHÉ ESISTE
 //   Nell'ambiente cloud delle routine l'installer nativo di Electron
-//   (@electron/get → got) ABORTISCE il download del binario attraverso il proxy,
-//   quindi il postinstall di `electron` fallisce e `npm install` esce con errore.
+//   (@electron/get → got) ABORTISCE il download del binario attraverso il proxy.
+//   Da Electron 42 `npm install` non scarica più il binario: lo scarica
+//   `require('electron')` al primo uso, con quello stesso installer, e lì cade.
 //   Questo script, idempotente, procura lo zip del binario da una delle sorgenti
 //   qui sotto e lo estrae dove Electron lo cerca, così `require('electron')` e
 //   Playwright (`_electron.launch`) funzionano senza toccare l'installer rotto.
 //
-//   Va lanciato DOPO `npm install`. Per non far fallire l'install in partenza,
-//   installa con ELECTRON_SKIP_BINARY_DOWNLOAD=1 e poi lancia questo script:
-//     ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm install && node scripts/ensure-electron.mjs
+//   Va lanciato DOPO `npm install`: npm install && node scripts/ensure-electron.mjs
 //
 // SORGENTI DEL BINARIO (provate in quest'ordine — prima quelle SENZA rete esterna,
 // che sono le uniche affidabili quando la policy di egress blocca github):
@@ -27,9 +26,8 @@
 //      npmmirror invece è raggiungibile con accesso di rete pieno.
 //   6. URL ufficiale su github.com (curl). Funziona SOLO se scope/policy lo consentono.
 //
-//   Il criterio di "già installato" replica isInstalled() di
-//   node_modules/electron/install.js: dist/version == versione del package,
-//   path.txt == 'electron' (ESATTO, senza newline), binario presente.
+//   Il criterio di "già installato" (dist/version == versione del package,
+//   path.txt ESATTO, binario presente) sta in scripts/lib/motore-electron.mjs.
 //
 // AMBITO: solo Linux x64 (l'ambiente delle routine). Su altri OS non fa nulla:
 // in locale (Windows/macOS) il download normale dell'installer funziona.
@@ -39,6 +37,7 @@ import { execFileSync } from 'node:child_process';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
+import { statoDelMotore } from './lib/motore-electron.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -54,7 +53,7 @@ if (process.platform !== 'linux' || process.arch !== 'x64') {
 }
 
 if (!existsSync(ELECTRON_DIR)) {
-  log('node_modules/electron assente: lancia prima `npm install` (con ELECTRON_SKIP_BINARY_DOWNLOAD=1). Nessuna azione.');
+  log('node_modules/electron assente: lancia prima `npm install`. Nessuna azione.');
   process.exit(0);
 }
 
@@ -66,15 +65,19 @@ try {
   process.exit(0);
 }
 
-function isInstalled() {
-  try {
-    if (readFileSync(join(DIST, 'version'), 'utf8').replace(/^v/, '') !== version) return false;
-    if (readFileSync(join(ELECTRON_DIR, 'path.txt'), 'utf8') !== PLATFORM_PATH) return false;
-    return existsSync(join(DIST, PLATFORM_PATH));
-  } catch {
-    return false;
-  }
+// Un pacchetto rimasto indietro rispetto al lock non si ripara col binario: «già pronto» qui sarebbe falso. La guardia
+// di chi lancia le prove (tests/helpers/motoreDelleProve.mjs) sta fuori dalla copia degli strumenti: qui non si importa.
+let delLock = null;
+try { delLock = JSON.parse(readFileSync(join(ROOT, 'package-lock.json'), 'utf8'))?.packages?.['node_modules/electron']?.version || null; } catch { /* senza lock niente da confrontare */ }
+if (delLock && delLock !== version) {
+  log(`node_modules ha Electron ${version} e package-lock.json chiede la ${delLock}: il binario non lo ripara.`
+    + ' Reinstalla i pacchetti (`npm ci`) e rilancia questo script.');
+  process.exit(1);
 }
+
+// I controlli sono gli stessi del lanciatore degli unit (#1420). Qui si rimette la cartella del pacchetto: un
+// ELECTRON_OVERRIDE_DIST_PATH di chi lancia non conta.
+const isInstalled = () => statoDelMotore({ cartella: ELECTRON_DIR, env: {}, platform: 'linux' }).pronto;
 
 if (isInstalled()) {
   log(`Electron v${version} già pronto.`);
@@ -151,5 +154,5 @@ if (!isInstalled()) {
   process.exit(1);
 }
 
-log(`Electron v${version} pronto in node_modules/electron/dist. Nota: in cloud (root) i test vanno lanciati con ELECTRON_DISABLE_SANDBOX=1 e xvfb-run -a.`);
+log(`Electron v${version} pronto in node_modules/electron/dist. Nota: in cloud (root, senza schermo) npx playwright test, test:smoke, test:shoot, test:explore e test:prova si accendono da soli lo schermo virtuale con la sandbox spenta; un altro comando che apre Electron si lancia con node scripts/lancia-electron.mjs <comando>.`);
 process.exit(0);

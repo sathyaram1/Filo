@@ -5,10 +5,11 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync, appendFileSync, existsSync, rmSync, readdirSync, statSync } from 'node:fs';
-import { join, dirname, relative } from 'node:path';
+import { readFileSync, writeFileSync, appendFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { join, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { rapportoFraCosti } from '../helpers/tempoRelativo.mjs';
 import '../../src/shared/chatArchive.js';
 import '../../src/shared/filoEventi.js';
 
@@ -32,7 +33,7 @@ const E = globalThis.SN_FILO_EVENTI;
 const Chats = globalThis.SN_FILO_CHATS;
 
 const cartelle = new Set();
-after(() => { for (const c of cartelle) rmSync(c, { recursive: true, force: true }); });
+after(() => { for (const c of cartelle) togliCartella(c); });
 
 function nuovo(cartella = cartellaTemporanea('filo-ev-')) {
   cartelle.add(cartella);
@@ -113,6 +114,36 @@ test('cancellare una chat la toglie dal file e lascia ogni altra riga identica e
   assert.equal((await Chats.get('resta')).messages.length, 1);
 });
 
+test('nascondere una chat (#1295) la toglie da ciò che si vede, la tiene intera nel filo e si rimette', async () => {
+  magazzino = {};
+  const { f, file } = nuovo();
+  await Chats.append('resta', { role: 'user', text: 'questa resta' });
+  await Chats.append('zen', { role: 'user', text: 'Parliamo di Zen' });
+  await Chats.close('zen');
+  const prima = leggi(file);
+  await Chats.nascondi('zen', true);
+  assert.ok(leggi(file).startsWith(prima), 'nascondere riscrive il file invece di aggiungere in coda');
+  assert.deepEqual((await Chats.list()).map((c) => c.id), ['resta']);
+  assert.deepEqual((await f.perLaCoda()).chats.map((c) => c.id), ['resta'], 'la home non la disegna');
+  assert.deepEqual((await Chats.list({ nascoste: 'solo' })).map((c) => c.id), ['zen']);
+  assert.equal((await Chats.list({ nascoste: true })).length, 2);
+  const nascosta = await Chats.get('zen');
+  assert.equal(nascosta.nascosta, true);
+  assert.equal(nascosta.messages[0].text, 'Parliamo di Zen', 'nascosta, non cancellata');
+  const n = righe(file).length;
+  await Chats.nascondi('zen', true);
+  assert.equal(righe(file).length, n, 'nasconderla due volte non scrive un secondo evento');
+  await Chats.nascondi('zen', false);
+  assert.deepEqual((await Chats.list()).map((c) => c.id).sort(), ['resta', 'zen']);
+  assert.equal((await Chats.get('zen')).nascosta, undefined);
+  assert.equal(await Chats.nascondi('non-c-e', true), null);
+  // Rilette dal disco, le chat restano come le ha lasciate l'ultimo evento.
+  await Chats.nascondi('zen', true);
+  const { f: f2 } = nuovo(dirname(file));
+  assert.deepEqual((await f2.chats()).map((c) => c.id), ['resta']);
+  assert.deepEqual((await f2.chats({ nascoste: 'solo' })).map((c) => c.id), ['zen']);
+});
+
 test('«cancella le pagine dell’ultima ora» toglie quelle pagine e nessun’altra', async () => {
   magazzino = {};
   const { f, file } = nuovo();
@@ -151,6 +182,36 @@ test('un messaggio di 20.000 caratteri torna intero, e oltre le 5000 voci non si
   assert.equal((await riletto.pagine()).length, 6000);
 });
 
+// Quello che `fn` fa sul file del filo: letture, aperture (col modo), riscritture e byte scritti.
+async function spiaDisco(file, fn) {
+  const fsp = require('node:fs/promises');
+  const visto = { letture: 0, aperture: [], riscritture: 0, scritti: 0 };
+  const stesso = (p) => typeof p === 'string' && resolve(p) === resolve(file);
+  const vero = { readFile: fsp.readFile, writeFile: fsp.writeFile, appendFile: fsp.appendFile, rename: fsp.rename, open: fsp.open };
+  fsp.readFile = (p, ...r) => { if (stesso(p)) visto.letture++; return vero.readFile(p, ...r); };
+  fsp.writeFile = (p, d, ...r) => { if (stesso(p)) visto.riscritture++; return vero.writeFile(p, d, ...r); };
+  fsp.appendFile = (p, d, ...r) => { if (stesso(p)) visto.scritti += Buffer.byteLength(d); return vero.appendFile(p, d, ...r); };
+  fsp.rename = (da, a, ...r) => { if (stesso(a)) visto.riscritture++; return vero.rename(da, a, ...r); };
+  fsp.open = async (p, modo, ...r) => {
+    const fh = await vero.open(p, modo, ...r);
+    if (!stesso(p)) return fh;
+    visto.aperture.push(String(modo ?? 'r'));
+    for (const n of ['appendFile', 'writeFile']) {
+      const f = fh[n].bind(fh);
+      fh[n] = (d, ...x) => { visto.scritti += Buffer.byteLength(d); return f(d, ...x); };
+    }
+    for (const n of ['readFile', 'read', 'readLines', 'createReadStream']) {
+      const f = fh[n].bind(fh);
+      fh[n] = (...x) => { visto.letture++; return f(...x); };
+    }
+    return fh;
+  };
+  try {
+    await fn();
+    return visto;
+  } finally { Object.assign(fsp, vero); }
+}
+
 test('con 50.000 eventi nel filo un messaggio si scrive veloce come a filo vuoto', async () => {
   magazzino = {};
   const vuoto = nuovo();
@@ -163,21 +224,27 @@ test('con 50.000 eventi nel filo un messaggio si scrive veloce come a filo vuoto
       : { chat: `c${(i / 2) % 500}`, msg: { role: 'user', text: `messaggio numero ${i} `.repeat(8) } }, { dispositivo })));
   }
   writeFileSync(pieno.file, blocco.join(''));
-  const misura = async ({ f }) => {
-    globalThis.SN_IL_FILO = f;
-    await f.carica();
-    const tempi = [];
-    for (let i = 0; i < 15; i++) {
-      const t0 = performance.now();
-      await Chats.append('misura', { role: 'user', text: `domanda ${i}` });
-      tempi.push(performance.now() - t0);
-    }
-    return tempi.sort((a, b) => a - b)[7];
+  for (const { f } of [vuoto, pieno]) { globalThis.SN_IL_FILO = f; await f.carica(); }
+  let n = 0;
+  const scrivi = ({ f }) => { globalThis.SN_IL_FILO = f; n += 1; return Chats.append('misura', { role: 'user', text: `domanda ${String(n).padStart(6, '0')}` }); };
+
+  // Il disco non dipende dal tempo: a filo pieno un messaggio non rilegge e non riscrive il filo, aggiunge la sua riga.
+  const disco = async (x) => {
+    const prima = existsSync(x.file) ? statSync(x.file).size : 0;
+    const visto = await spiaDisco(x.file, () => scrivi(x));
+    return { ...visto, crescita: statSync(x.file).size - prima };
   };
-  const tVuoto = await misura(vuoto);
-  const tPieno = await misura(pieno);
+  const dVuoto = await disco(vuoto);
+  const dPieno = await disco(pieno);
+  assert.deepEqual({ letture: dPieno.letture, aperture: dPieno.aperture, riscritture: dPieno.riscritture },
+    { letture: 0, aperture: ['a'], riscritture: 0 }, 'a filo pieno un messaggio ha toccato il resto del filo');
+  assert.equal(dPieno.scritti, dPieno.crescita);
+  assert.equal(dPieno.scritti, dVuoto.scritti, 'lo stesso messaggio scrive gli stessi byte a filo pieno e a filo vuoto');
+
+  // Il lavoro in memoria si misura a turno sui due fili, così il carico della macchina cade su tutti e due.
+  const r = await rapportoFraCosti(() => scrivi(vuoto), () => scrivi(pieno), { tetto: 3 });
+  assert.ok(r.entro, `a filo pieno un messaggio costa ${r.come} rispetto al filo vuoto`);
   assert.equal((await pieno.f.chats()).length, 501);
-  assert.ok(tPieno < tVuoto * 3 + 15, `a filo pieno un messaggio ci mette ${tPieno.toFixed(1)} ms, a filo vuoto ${tVuoto.toFixed(1)} ms`);
 });
 
 test('dall’incognito niente arriva su disco, e da fuori non si vede', async () => {
@@ -268,6 +335,59 @@ test('esporta e reimporta su un profilo vuoto riporta il filo intero, e reimport
   assert.deepEqual((await b.f.pagine()).map((p) => p.url), ['https://esporta.example/']);
   assert.equal((await b.f.importa(buf)).aggiunti, 0);
   assert.notEqual(await b.f.dispositivo(), await a.f.dispositivo(), 'il profilo nuovo ha preso l’identità del vecchio');
+});
+
+test('#866.2 una chat cancellata non torna da un backup di prima, nemmeno dopo un riavvio', async () => {
+  magazzino = {};
+  const { f, cartella, file } = nuovo();
+  await Chats.append('resta', { role: 'user', text: 'questa resta' });
+  await Chats.append('via', { role: 'user', text: 'SEGRETO-DEL-BACKUP' });
+  await Chats.append('via', { role: 'filo', text: 'risposta SEGRETO-DEL-BACKUP' });
+  await Chats.close('via');
+  const backup = await f.esporta();
+  await Chats.remove('via');
+  // Riaprire Filo: gli id dei messaggi cancellati non sono più nel filo, solo la riga della cancellazione.
+  const dopo = nuovo(cartella).f;
+  const r = await dopo.importa(backup);
+  assert.equal(await dopo.chat('via'), null, 'la chat cancellata è tornata dal backup');
+  assert.ok(!leggi(file).includes('SEGRETO-DEL-BACKUP'), 'il testo della chat cancellata è tornato sul disco');
+  assert.equal(r.aggiunti, 0);
+  assert.equal((await dopo.chat('resta')).messages.length, 1);
+  // Un altro riavvio, poi lo stesso backup in ordine diverso (come da un altro dispositivo): sempre fuori.
+  const ancora = nuovo(cartella).f;
+  const righeBackup = backup.toString('utf8').split('\n').filter(Boolean).reverse().join('\n') + '\n';
+  await ancora.importa(righeBackup);
+  assert.equal(await ancora.chat('via'), null);
+  assert.ok(!leggi(file).includes('SEGRETO-DEL-BACKUP'));
+});
+
+test('#866.2 un export di prima del filo non riporta una chat cancellata', async () => {
+  magazzino = {};
+  const { f, cartella, file } = nuovo();
+  const ieri = new Date(Date.now() - 26 * 3600e3).toISOString();
+  const vecchia = { id: 'vecchia', startedAt: ieri, updatedAt: ieri, closedAt: ieri, title: 'Vecchia', messages: [{ role: 'user', text: 'TESTO-VECCHIO', ts: ieri }] };
+  await f.importaChatSalvate([vecchia]);
+  assert.ok(await f.chat('vecchia'));
+  await Chats.remove('vecchia');
+  const dopo = nuovo(cartella).f;
+  assert.equal(await dopo.importaChatSalvate([vecchia]), 0);
+  assert.equal(await dopo.chat('vecchia'), null);
+  assert.ok(!leggi(file).includes('TESTO-VECCHIO'));
+});
+
+test('#866.2 i messaggi di una chat cancellata finiti sul disco dopo la cancellazione escono alla partenza', async () => {
+  magazzino = {};
+  const { cartella, file } = nuovo();
+  const t0 = new Date(Date.now() - 3600e3).toISOString();
+  const t1 = new Date(Date.now() - 1800e3).toISOString();
+  const msg = E.crea('messaggio', { chat: 'r', msg: { role: 'user', text: 'RISORTO' } }, { dispositivo: 'pc', ts: t0, autore: 'utente' });
+  const via = E.crea('cancellazione', { chat: 'r' }, { dispositivo: 'pc', ts: t1, autore: 'utente' });
+  const dopo = E.crea('messaggio', { chat: 'r', msg: { role: 'user', text: 'RISORTO' } }, { dispositivo: 'pc', ts: t0, autore: 'utente' });
+  writeFileSync(file, [msg, via, dopo].map(E.riga).join(''));
+  const f = nuovo(cartella).f;
+  assert.equal(await f.chat('r'), null);
+  assert.ok(!leggi(file).includes('RISORTO'));
+  assert.ok(leggi(file).includes('"cancellazione"'), 'la riga della cancellazione deve restare per gli altri dispositivi');
 });
 
 test('un evento di un tipo che questa versione non conosce resta su disco anche dopo una cancellazione', async () => {
@@ -411,4 +531,55 @@ test('dall’incognito anche il titolo nuovo di una pagina resta in memoria', as
   await f.aggiornaTitolo({ visita: v.id, titolo: 'Titolo segreto' }, { incognito: true });
   assert.deepEqual((await f.pagine(null, { incognito: true })).map((p) => p.titolo), ['Titolo segreto']);
   assert.ok(!leggi(file).includes('Titolo segreto'));
+});
+
+test('ciò che una chat ha letto (#530) resta suo riaprendo il filo, senza doppioni, e se ne va con lei', async () => {
+  magazzino = {};
+  const { cartella, file } = nuovo();
+  await Chats.append('letta', { role: 'user', text: 'cerca il meteo' });
+  const ricerca = { classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho fatto una ricerca sul web' };
+  await Chats.segnaFonti('letta', [ricerca]);
+  await Chats.segnaFonti('letta', [ricerca]);
+  assert.equal(righe(file).filter((r) => r.includes('"tipo":"chat.fonti"')).length, 1, 'la stessa fonte due volte è un evento solo');
+  nuovo(cartella);
+  const fonti = (await Chats.get('letta')).fonti;
+  assert.deepEqual(fonti.map(({ ts, ...f }) => f), [ricerca], 'riaperta, la chat non riparte pulita');
+  // L'ora della lettura: la compattazione fa scadere le fonti uscite dal tratto (SPEC-CONTESTO, #1563).
+  assert.ok(Number.isFinite(Date.parse(fonti[0].ts)));
+  assert.equal(await Chats.segnaFonti('mai-vista', [ricerca]), null);
+  await Chats.remove('letta');
+  assert.ok(!leggi(file).includes('web:ricerca'), 'le fonti di una chat cancellata restano su disco');
+});
+
+test('chiusa apposta, una chat lo resta riaprendo il filo; una scheda che se ne va non la segna; la riapre solo l’utente', async () => {
+  magazzino = {};
+  const { cartella } = nuovo();
+  await Chats.append('apposta', { role: 'user', text: 'portami alla home' });
+  await Chats.append('apposta', { role: 'filo', text: 'Sei già qui.' });
+  await Chats.close('apposta');
+  assert.ok(!(await Chats.get('apposta')).finita, 'la chiusura di una scheda che se ne va non è una fine voluta');
+  await Chats.close('apposta', { fine: true });
+  assert.equal((await Chats.get('apposta')).finita, true, 'chiusa già da una scheda, la fine voluta si scrive lo stesso');
+  nuovo(cartella);
+  assert.equal((await Chats.get('apposta')).finita, true, 'riaperto il filo, la fine voluta resta');
+  await Chats.append('apposta', { role: 'filo', text: 'risposta in ritardo' });
+  assert.equal((await Chats.get('apposta')).finita, true, 'una risposta arrivata dopo non la riapre');
+  await Chats.append('apposta', { role: 'user', text: 'riprendiamo' });
+  assert.ok(!(await Chats.get('apposta')).finita, 'l’utente che ci riscrive la riapre');
+});
+
+// #1810 r4 — la cancellazione dice quello che ha toccato: l'indirizzo di una pagina sola, e se le schede chiuse no.
+test('una cancellazione con l’indirizzo copre solo quella pagina, e porta con sé indirizzo e «schede: false»', () => {
+  const E = globalThis.SN_FILO_EVENTI;
+  const ts = '2026-12-04T10:00:00.000Z';
+  const ev = E.crea(E.TIPI.CANCELLAZIONE, { pagine: { da: ts, a: ts, sito: 'youtube.com', url: 'https://www.youtube.com/watch?v=a', schede: false } }, { autore: 'utente', ts: '2026-12-04T11:00:00.000Z', dispositivo: 'd' });
+  assert.ok(E.valido(ev));
+  const st = E.nuovoStato();
+  for (const u of ['https://www.youtube.com/watch?v=a', 'https://www.youtube.com/watch?v=b']) {
+    E.applica(st, E.crea(E.TIPI.NAVIGAZIONE, { url: u, titolo: '' }, { autore: 'utente', ts, dispositivo: 'd' }));
+  }
+  E.applica(st, ev);
+  assert.deepEqual([...st.pagine.values()].map((p) => p.url), ['https://www.youtube.com/watch?v=b']);
+  assert.deepEqual(st.tagli.map((c) => [c.url, c.schede]), [['https://www.youtube.com/watch?v=a', false]]);
+  assert.ok(!E.valido({ ...ev, pagine: { ...ev.pagine, schede: 'no' } }));
 });

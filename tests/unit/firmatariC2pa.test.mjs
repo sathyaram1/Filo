@@ -1,15 +1,16 @@
 // Unit test di src/main/services/firmatariC2pa.js: l'elenco ufficiale dei firmatari
 // C2PA si scarica, resta su disco, e uno scaricato male non prende il posto di quello buono.
-// Il server è locale: la prova non tocca mai la rete vera.
+// Il fetch è finto e le attese a tempo pure: la prova non tocca la rete, e una macchina carica non decide chi arriva
+// prima fra l'elenco e il tempo limite (#1063).
 
-import { test, before, after } from 'node:test';
+import { test, beforeEach, afterEach, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { createServer } from 'node:http';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { pngFirmato, certificato, elencoPem, USO_MARCA } from '../helpers/immagineFirmata.mjs';
+import { letturaIsolata } from '../helpers/letturaIsolata.mjs';
 
 process.env.NODE_ENV = 'test';
 const DATI = cartellaTemporanea('filo-firmatari-');
@@ -18,30 +19,31 @@ process.env.FILO_USER_DATA = DATI;
 const require = createRequire(import.meta.url);
 require('../../src/shared/provenienzaImmagine.js');
 const F = require('../../src/main/services/firmatariC2pa.js');
+// Qui e non alla prima lettura: un pacchetto che manca fa cadere il file subito, col suo nome (#1231).
+const isolata = letturaIsolata();
 const P = globalThis.SN_PROVENIENZA;
 
 const RADICE = certificato({ organizzazione: 'Autorità di prova', nomeComune: 'Radice', ca: true });
 const ALTRA = certificato({ organizzazione: 'Altra autorità', nomeComune: 'Radice', ca: true });
 const IMMAGINE = pngFirmato({ cert: certificato({ organizzazione: 'OpenAI, Inc.', emittente: RADICE }) });
 
+// Il server finto: per indirizzo il corpo, e un `cancello` che tiene la risposta finché la prova non lo apre.
 const risposte = new Map();
-let server;
-let base;
-before(async () => {
-  server = createServer((req, res) => {
-    const r = risposte.get(req.url);
-    if (!r) { res.writeHead(404); res.end('non trovato'); return; }
-    setTimeout(() => {
-      res.writeHead(r.stato || 200, { 'Content-Type': 'text/plain' });
-      res.end(r.corpo);
-    }, r.ritardo || 0);
-  });
-  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-  base = `http://127.0.0.1:${server.address().port}`;
-});
+const base = 'http://firmatari.prova';
+const fetchVero = globalThis.fetch;
+globalThis.fetch = async (url) => {
+  const { pathname } = new URL(String(url));
+  const r = risposte.get(pathname);
+  if (!r) return new Response('non trovato', { status: 404 });
+  if (r.cancello) await r.cancello;
+  return new Response(r.corpo, { status: r.stato || 200, headers: { 'Content-Type': 'text/plain', 'Content-Length': String(Buffer.byteLength(r.corpo)) } });
+};
+// I tempi limite del modulo (lo scaricamento, il thread di lettura, l'attesa della prima volta) non scadono da soli.
+beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
+afterEach(() => mock.timers.reset());
 after(() => {
-  server.close();
-  rmSync(DATI, { recursive: true, force: true });
+  globalThis.fetch = fetchVero;
+  togliCartella(DATI);
 });
 
 test('mai scaricato: la firma è valida ma il firmatario resta non verificato', async () => {
@@ -99,11 +101,17 @@ test('una pagina d’errore, un 404 o un elenco enorme non prendono il posto di 
   assert.equal((await F.analizzaImmagine(IMMAGINE)).firmatario, 'riconosciuto');
 });
 
-test('alla prima immagine firmata, un elenco in arrivo si aspetta invece di dire «non verificato»', async () => {
+test('alla prima immagine firmata, un elenco in arrivo si aspetta invece di dire «non verificato»', async (t) => {
   F._dimentica();
-  rmSync(join(DATI, 'firmatari-c2pa'), { recursive: true, force: true });
-  risposte.set('/lento.pem', { corpo: elencoPem(RADICE), ritardo: 400 });
+  assert.ok(togliCartella(join(DATI, 'firmatari-c2pa')));
+  let apri;
+  risposte.set('/lento.pem', { corpo: elencoPem(RADICE), cancello: new Promise((r) => { apri = r; }) });
+  // L'elenco arriva solo dopo che la prima lettura dell'immagine lo ha trovato ancora in viaggio. Si apre anche se la
+  // lettura fallisce: rimasto chiuso, l'aggiornamento resterebbe in corso e le prove dopo lo aspetterebbero per sempre.
+  const vera = isolata.analizza;
+  isolata.analizza = (...a) => vera(...a).finally(() => setImmediate(apri));
   const giro = F.aggiorna({ forza: true, url: `${base}/lento.pem` });
+  t.after(() => { isolata.analizza = vera; apri(); return giro; });
   const r = await F.analizzaImmagine(IMMAGINE);
   assert.equal(r.firmatario, 'riconosciuto');
   await giro;
@@ -144,4 +152,44 @@ test('l’elenco delle autorità di marcatura si scarica col resto e resta su di
   assert.equal(await F.carica(), true);
   assert.equal(F.stato().autoritaMarca, 1, 'anche su disco');
   assert.equal(P.frase(await F.analizzaImmagine(scaduta)), 'Generata con l’AI, lo dichiara OpenAI nelle credenziali firmate.');
+});
+
+// #946.1 — l'elenco provvisorio (autorità e firmatari ammessi) arriva col resto, resta su disco, e uno che
+// non arriva non fa perdere quello di prima né l'elenco ufficiale.
+test('l’elenco provvisorio si scarica col resto, resta su disco e riconosce le firme di prima del congelamento', async () => {
+  F._dimentica();
+  const RADICE_PROVV = certificato({ organizzazione: 'Truepic', nomeComune: 'RootCA', ca: true, da: new Date('2021-12-09'), a: new Date('2036-12-05') });
+  const prima = new Date(P.CONGELAMENTO_PROVVISORIO - 100 * 86400000);
+  const daTruepic = pngFirmato({ cert: certificato({ organizzazione: 'OpenAI', emittente: RADICE_PROVV, da: prima }) });
+  const ammesso = certificato({ organizzazione: 'Stability AI Ltd', da: prima });
+  const daStability = pngFirmato({ cert: ammesso });
+  risposte.set('/elenco.pem', { corpo: elencoPem(RADICE) });
+  risposte.set('/provvisorio.pem', { corpo: elencoPem(RADICE_PROVV) });
+  risposte.set('/ammessi.pem', { corpo: elencoPem(ammesso) });
+  const tutti = { forza: true, url: `${base}/elenco.pem`, urlProvvisorio: `${base}/provvisorio.pem`, urlAmmessi: `${base}/ammessi.pem` };
+
+  assert.equal((await F.aggiorna({ forza: true, url: `${base}/elenco.pem` })).ok, true);
+  assert.equal((await F.analizzaImmagine(daTruepic)).firmatario, 'sconosciuto', 'solo l’elenco ufficiale');
+
+  assert.equal((await F.aggiorna(tutti)).ok, true);
+  assert.deepEqual(F.stato().provvisorio, { autorita: 1, ammessi: 1 });
+  const r = await F.analizzaImmagine(daTruepic);
+  assert.equal(r.firmatario, 'provvisorio');
+  assert.equal(P.frase(r), 'Generata con l’AI, lo dichiara OpenAI nelle credenziali firmate. Il firmatario è riconosciuto dall’elenco provvisorio del C2PA.');
+  assert.equal((await F.analizzaImmagine(daStability)).firmatario, 'provvisorio');
+  assert.equal((await F.analizzaImmagine(IMMAGINE)).firmatario, 'riconosciuto', 'l’elenco ufficiale vale come prima');
+
+  // Un elenco provvisorio che non arriva, o una pagina d'errore al suo posto, non fa perdere quello buono.
+  risposte.set('/rotto.pem', { corpo: '<html>Manutenzione</html>' });
+  const esito = await F.aggiorna({ ...tutti, urlProvvisorio: `${base}/manca.pem`, urlAmmessi: `${base}/rotto.pem` });
+  assert.equal(esito.ok, true);
+  F._dimentica();
+  assert.equal(await F.carica(), true);
+  assert.deepEqual(F.stato().provvisorio, { autorita: 1, ammessi: 1 }, 'anche su disco');
+  assert.equal((await F.analizzaImmagine(daTruepic)).firmatario, 'provvisorio');
+});
+
+test('le fonti vere dell’elenco provvisorio sono quelle del verificatore di riferimento', () => {
+  assert.match(F.FONTE_PROVVISORIO, /^https:\/\/raw\.githubusercontent\.com\/contentauth\/verify-site\/main\/static\/trust\/anchors\.pem$/);
+  assert.match(F.FONTE_AMMESSI, /^https:\/\/raw\.githubusercontent\.com\/contentauth\/verify-site\/main\/static\/trust\/allowed\.pem$/);
 });

@@ -19,6 +19,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -255,7 +256,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
-test('mimeDiAllegato: solo i tipi dell\'allowlist del gate L0, dal nome', () => {
+test('mimeDiAllegato: solo i tipi dell\'allowlist del cancello degli allegati, dal nome', () => {
   assert.equal(SCRIPT.mimeDiAllegato('spec.md'), 'text/markdown');
   assert.equal(SCRIPT.mimeDiAllegato('SPEC.MD'), 'text/markdown');
   assert.equal(SCRIPT.mimeDiAllegato('errori.log'), 'text/plain');
@@ -302,12 +303,18 @@ test('--allega: un allegato non caricato si dice e l\'uscita non è "fatto"', as
   const orig = console.error;
   console.error = (...a) => errori.push(a.join(' '));
   try {
-    await conSubmit(async () => ({ id: 'd1', seq: 801, files: [], failed: [{ name: 'spec.md', reason: 'caricamento non riuscito' }] }), async () => {
+    // #3137: tutti gli allegati o nessun feedback; la rete vera è in allegatiPrimaDiNascere.test.mjs.
+    const falliti = [{ name: 'spec.md', reason: 'caricamento non riuscito', permanente: false }];
+    await conSubmit(async (_p, o) => {
+      assert.equal(o.tuttiGliAllegati, true);
+      assert.equal(o.tentativi, 3);
+      throw Object.assign(new Error('allegati'), { name: 'ErroreAllegati', allegatiFalliti: falliti, permanente: false });
+    }, async () => {
       const code = await SCRIPT.main(['T', 'X', '--locale', '--allega', spec]);
-      assert.equal(code, SCRIPT.EXIT.RIFIUTATO);
+      assert.equal(code, SCRIPT.EXIT.IRRAGGIUNGIBILE);
     });
   } finally { console.error = orig; }
-  assert.ok(errori.some((r) => /ALLEGATO NON CARICATO: spec.md/.test(r)), 'l\'allegato mancante va detto');
+  assert.ok(errori.some((r) => /allegato non caricato: spec\.md .*Non ho aperto niente/.test(r)), 'l\'allegato mancante va detto, e il feedback non nasce');
 });
 
 test('--allega: una immagine va nel campo delle immagini (i giudici la guardano), un documento nei file', async () => {
@@ -353,6 +360,34 @@ test('#908 senza --locale né --non-locale non apre niente e dice le due strade;
     }
     assert.equal(visti.length, 0);
   });
+});
+
+test('#2217 --server, anche accanto a --non-locale, apre col segno lavoro server e lo dice', async () => {
+  for (const argv of [['T', 'X', '--non-locale', '--server'], ['T', 'X', '--server'], ['T', 'X', '--non-locale', '--lavoro-server']]) {
+    const righe = [];
+    const orig = console.log;
+    console.log = (...a) => righe.push(a.join(' '));
+    try {
+      await conSubmit(async (_p, o) => ({ id: 'd11', seq: 911, senderProof: 'admin', localOnly: !!o.localOnly }), async (visti) => {
+        assert.equal(await SCRIPT.main(argv), SCRIPT.EXIT.FATTO, argv.join(' '));
+        assert.ok(visti.opts[0].localOnly, argv.join(' '));
+        assert.equal(visti[0].text, 'X', 'l’opzione non finisce nel testo');
+      });
+    } finally { console.log = orig; }
+    assert.ok(righe.some((r) => /lavoro server/.test(r)), righe.join('\n'));
+    assert.ok(!righe.some((r) => /verify-local/.test(r)), righe.join('\n'));
+  }
+});
+
+test('#2217 --server non fidato non promette le routine: va nei Ricevuti a chiedere la fiducia; fidato sì', async () => {
+  const casi = [
+    [{ biglietto: 'assente' }, false], [{ biglietto: 'sporco' }, false], [{ biglietto: 'pulito' }, true],
+  ];
+  for (const [r, promette] of casi) {
+    const riga = SCRIPT.rigaAperto({ server: true, r: { seq: 912, ...r } });
+    assert.equal(/lo prendono le routine/.test(riga), promette, `${JSON.stringify(r)}: ${riga}`);
+    if (!promette) assert.match(riga, /Ricevuti a chiedere la fiducia/);
+  }
 });
 
 test('#908 --non-locale: stessa prova del mittente, ma è per le routine', async () => {
@@ -421,13 +456,13 @@ test('#914 dentro una routine owner-feedback rifiuta il segno locale e il sì de
   const { spawnSync } = await import('node:child_process');
   // #957: --approva-locale non c'è più per nessuno, routine compresa.
   const tolta = spawnSync(process.execPath, [resolve(ROOT, 'scripts', 'owner-feedback.mjs'), '123', '--approva-locale'], {
-    env: { ...process.env, FILO_ROUTINE: '1' }, encoding: 'utf8', timeout: 30000,
+    env: { ...process.env, FILO_ROUTINE: '1' }, encoding: 'utf8', timeout: TETTO_ATTESA_MS,
   });
   assert.equal(tolta.status, 1, tolta.stderr);
   assert.match(tolta.stderr, /--approva-locale non c'è più/);
   for (const opzione of ['--solo-locale']) {
     const r = spawnSync(process.execPath, [resolve(ROOT, 'scripts', 'owner-feedback.mjs'), '123', opzione], {
-      env: { ...process.env, FILO_ROUTINE: '1' }, encoding: 'utf8', timeout: 30000,
+      env: { ...process.env, FILO_ROUTINE: '1' }, encoding: 'utf8', timeout: TETTO_ATTESA_MS,
     });
     assert.equal(r.status, 3, `${opzione}: ${r.stderr}`);
     assert.match(r.stderr, /una routine non segna lavoro locale/);
@@ -459,9 +494,10 @@ test('#914 la create admin porta priorità cifrata e priorityManual; la create a
   const corpi = [];
   const origFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
-    if (init.method === 'POST' && /\/feedback\?/.test(String(url))) {
-      corpi.push({ auth: !!(init.headers && init.headers.Authorization), body: JSON.parse(init.body) });
-      return { ok: true, status: 200, json: async () => ({ name: 'projects/p/databases/(default)/documents/feedback/x' }), text: async () => '' };
+    // La create passa da `:commit` (#1517): il documento è la scrittura.
+    if (init.method === 'POST' && /:commit\?/.test(String(url))) {
+      corpi.push({ auth: !!(init.headers && init.headers.Authorization), body: JSON.parse(init.body).writes[0].update });
+      return { ok: true, status: 200, json: async () => ({ writeResults: [{}] }), text: async () => '' };
     }
     return { ok: false, status: 404, json: async () => ({}), text: async () => '' };
   };
@@ -475,4 +511,62 @@ test('#914 la create admin porta priorità cifrata e priorityManual; la create a
   assert.match(admin.body.fields.priority.stringValue, /^FENC1:/, 'cifrata: il documento è pubblico');
   assert.equal(admin.body.fields.priorityManual.booleanValue, true);
   assert.equal('priority' in anonimo.body.fields, false, 'il create anonimo non la ammette');
+});
+
+test('#1211 un biglietto con una lettura esterna annotata solo in locale non firma il feedback: il server lo crederebbe pulito', async () => {
+  const fp = 'e'.repeat(64);
+  await conSubmit(async () => ({ id: 'doc2', seq: 7, senderProof: 'admin' }), async (visti) => {
+    const sporcoInAttesa = await SCRIPT.apri({ titolo: 'T', testo: 'X', idToken: 'tok', biglietto: { fp, fiducia: 'non_fidato', inAttesa: 1 } });
+    assert.equal(visti.opts[0].bigliettoLocale, undefined);
+    assert.equal(visti.opts[0].bigliettoDelSegno, fp, '#2027.4: il segno riservato del biglietto lo porta lo stesso');
+    assert.equal(sporcoInAttesa.biglietto, 'sporco');
+    await SCRIPT.apri({ titolo: 'T', testo: 'X', idToken: 'tok', biglietto: { fp, fiducia: 'non_fidato' } });
+    assert.equal(visti.opts[1].bigliettoLocale, fp, 'sporco sul server: l’impronta va, ed è il server a dirlo');
+  });
+});
+
+test('#2027.4 il segno riservato rimasto sul PC si dichiara: il biglietto pulito non basta a farlo nascere riservato', async () => {
+  const fp = 'f'.repeat(64);
+  await conSubmit(async () => ({ id: 'doc3', seq: 8, senderProof: 'admin' }), async (visti) => {
+    await SCRIPT.apri({ titolo: 'T', testo: 'X', idToken: 'tok', biglietto: { fp, fiducia: 'fidato', riservatoInAttesa: 1 } });
+    assert.equal(visti.opts[0].bigliettoLocale, fp, 'la fiducia resta quella del biglietto');
+    assert.equal(visti.opts[0].riservatoDichiarato, true);
+    await SCRIPT.apri({ titolo: 'T', testo: 'X', idToken: 'tok', biglietto: { fp, fiducia: 'fidato' } });
+    assert.equal('riservatoDichiarato' in visti.opts[1], false, 'col segno già sul server lo legge lui dal biglietto');
+    await SCRIPT.apri({ titolo: 'T', testo: 'X', idToken: 'tok', biglietto: { fp, fiducia: 'non_fidato', inAttesa: 1, riservatoInAttesa: 1 } });
+    assert.deepEqual([visti.opts[2].bigliettoLocale, visti.opts[2].bigliettoDelSegno, visti.opts[2].riservatoDichiarato], [undefined, fp, true]);
+  });
+  assert.deepEqual(SCRIPT.campiDelBiglietto(null), {});
+  assert.deepEqual(SCRIPT.campiDelBiglietto({ fiducia: 'fidato' }), {}, 'senza impronta non c’è niente da indicare');
+});
+
+test('#2027.4 la create admin scrive il biglietto del solo segno e la dichiarazione; la anonima di ripiego no', async () => {
+  const corpi = [];
+  const origFetch = globalThis.fetch;
+  let rifiuta = false;
+  globalThis.fetch = async (url, init = {}) => {
+    if (init.method === 'POST' && /:commit\?/.test(String(url))) {
+      const auth = !!(init.headers && init.headers.Authorization);
+      corpi.push({ auth, body: JSON.parse(init.body).writes[0].update });
+      if (auth && rifiuta) return { ok: false, status: 403, json: async () => ({}), text: async () => '' };
+      return { ok: true, status: 200, json: async () => ({ writeResults: [{}] }), text: async () => '' };
+    }
+    return { ok: false, status: 404, json: async () => ({}), text: async () => '' };
+  };
+  const fp = 'a'.repeat(64);
+  try {
+    await FB.submit({ text: 't', clientId: 'local:claude', name: 'n' }, { idToken: 'tok', soloAdmin: true, bigliettoDelSegno: fp, riservatoDichiarato: true });
+    // Con entrambi vale quello della fiducia: il server ne legge uno solo.
+    await FB.submit({ text: 't', clientId: 'local:claude', name: 'n' }, { idToken: 'tok', soloAdmin: true, bigliettoLocale: fp, bigliettoDelSegno: fp });
+    rifiuta = true;
+    await FB.submit({ text: 't', clientId: 'utente', name: 'n' }, { idToken: 'tok', bigliettoDelSegno: fp, riservatoDichiarato: true });
+  } finally { globalThis.fetch = origFetch; }
+  assert.equal(corpi[0].body.fields.bigliettoDelSegno.stringValue, fp);
+  assert.equal(corpi[0].body.fields.riservatoDichiarato.booleanValue, true);
+  assert.equal('bigliettoDelSegno' in corpi[1].body.fields, false);
+  assert.equal(corpi[1].body.fields.bigliettoLocale.stringValue, fp);
+  const anonima = corpi.at(-1);
+  assert.equal(anonima.auth, false, 'col token rifiutato riparte da anonimo');
+  assert.equal('bigliettoDelSegno' in anonima.body.fields, false);
+  assert.equal('riservatoDichiarato' in anonima.body.fields, false);
 });
