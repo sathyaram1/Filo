@@ -53,7 +53,14 @@ function memoriaDelloStrato(app, url) {
     if (!s || s.vista.webContents.isDestroyed()) return null;
     const pid = s.vista.webContents.getOSProcessId();
     const m = a.getAppMetrics().find((x) => x.pid === pid);
-    return m ? { pid, ws: m.memory.workingSetSize, privata: m.memory.privateBytes ?? null, picco: m.memory.peakWorkingSetSize } : null;
+    // Su Linux privateBytes non c'è: la parte propria del processo la dice /proc (Pss e pagine private).
+    let proc = null;
+    try {
+      const testo = process.getBuiltinModule('node:fs').readFileSync(`/proc/${pid}/smaps_rollup`, 'utf8');
+      const kb = (k) => Number((testo.match(new RegExp(`^${k}:\\s+(\\d+)`, 'm')) || [])[1] || 0);
+      proc = { pss: kb('Pss'), privata: kb('Private_Clean') + kb('Private_Dirty') };
+    } catch (_) {}
+    return m ? { pid, ws: m.memory.workingSetSize, privata: m.memory.privateBytes ?? null, proc } : null;
   }, url);
 }
 
