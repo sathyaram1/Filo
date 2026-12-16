@@ -137,7 +137,7 @@
       const base = cartelle.length ? { ...c, cwd: (() => { const r = dove(cartelle[cartelle.length - 1], c); return r && typeof r === 'object' ? r : null; })() } : c;
       const meta = posto(ops[1] || nome, base);
       if (meta && autore && c.note) c.note.arrivati.push({ percorso: meta.assoluto, autore, cartella: true });
-      if (REPO_DI_FILO.test(autore) && /^filo$/i.test(nome)) return metti(det, 1, M.filo);
+      if (diFilo(autore, nome)) return metti(det, 1, M.filo);
       return autore ? metti(det, 2, M.clona) : det;
     }
     return det;
