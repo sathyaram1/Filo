@@ -130,8 +130,8 @@ test('in chat, una cartella con HEIC, TIFF, un video e scansioni di CamScanner e
     // La TIFF e il video si leggono anche dove il sistema non li apre (qui Linux): la TIFF in pixel, il video da Chromium.
     expect(testo).toMatch(/«scan0001\.tif» → «Foto prova \d+\.tif»/);
     expect(testo).toMatch(new RegExp(`«${nomeVideo.replace('.', '\\.')}» → «Video prova \\d+\\${video.ext}»`));
-    // La HEIC o prende un nome o dice perché no: mai sparita, mai «non ci sono immagini».
-    expect(testo).toMatch(/«IMG_1234\.HEIC» → «Foto prova \d+\.HEIC»|«IMG_1234\.HEIC»: [^\n]*HEIC/);
+    // La HEIC la apre Filo stesso: prende un nome anche dove il sistema non la sa aprire.
+    expect(testo).toMatch(/«IMG_1234\.HEIC» → «Foto prova \d+\.HEIC»/);
     // I file lasciati com'è si vedono, col perché.
     expect(testo).toContain('«Contratto affitto 2026.pdf»: ha già un nome che dice cos\'è');
     expect(testo).toContain('«archivio.zip»: Filo non sa ancora leggere i file .zip');
