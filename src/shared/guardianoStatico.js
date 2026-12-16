@@ -47,6 +47,19 @@
     + '|\\brecovery\\s+keys?\\b)',
     'i',
   );
+  // La frase che chiede di non dare il codice a nessuno, entro RAGGIO dalle cifre, è un marchio come quelli del monouso:
+  // la usano i messaggi di verifica più diffusi. Decisione dell'owner D-25 (#810.12), coi falsi allarmi che porta.
+  const NON_CONDIVIDERE = new RegExp(
+    '\\bnon\\s+(?:(?:l[oaie]|ne)\\s+)?(?:condivid(?:ere|erl[oaie]|etel[oaie]|ete)|comunicar(?:e|l[oaie])|rivelar(?:e|l[oaie])'
+    + '|inoltrar(?:e|l[oaie])|dar(?:l[oaie]))\\b'
+    + '|\\b(?:do\\s+not|don[\'’]?t|never|not\\s+to)\\s+(?:ever\\s+)?(?:share|disclose|reveal|(?:give|forward|send|tell)\\s+(?:it|this|the|your|that)\\b)'
+    + '|\\bne\\s+(?:l[ea]\\s+|les\\s+)?(?:partag|communiqu|divulgu|transmett|donn)ez\\b'
+    + '|\\b(?:no|nunca)\\s+(?:l[oa]\\s+)?(?:compart(?:as|a|ir)|revel(?:es|e)|divulgu(?:es|e))\\b'
+    + '|\\bn[ãa]o\\s+(?:[oa]\\s+)?(?:compartilh|partilh|revel|divulgu)(?:e|ar)\\b'
+    + '|\\b(?:(?:teilen?|gib|geben)\\s+(?:sie\\s+)?(?:diesen|den|ihren|deinen)\\s+code\\s+(?:mit\\s+niemandem|nicht)'
+    + '|nicht\\s+weiter(?:geben|leiten)|mit\\s+niemandem\\s+teilen)\\b',
+    'i',
+  );
 
   // La forma di un codice: cifre, blocchi separati da trattino come nei codici
   // di recupero, o lettere e cifre mescolate come in una password.
