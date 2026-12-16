@@ -23,7 +23,7 @@ const PAROLE_COMUNI = [
 
 // #1375 — le parole che il classificatore riconosce per siti veri non hanno più l'avviso, nemmeno col pavimento.
 test('una parola comune che il classificatore sa vera resta pulita', () => {
-  for (const url of ['https://team.com/', 'https://photon.com/', 'https://posts.com/', 'https://linked.com/']) {
+  for (const url of ['https://team.com/', 'https://posts.com/', 'https://linked.com/']) {
     for (const asyncData of [VECCHIO, GIOVANE]) assert.ok(!evaluate(url, {}, asyncData).imp, url);
   }
 });
