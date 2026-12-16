@@ -16,24 +16,17 @@ const git = (root, args) => execFileSync('git', ['-C', root, '-c', 'core.quotepa
   encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
 });
 
-/**
- * «1680», «#1680», «1680.2» → «1680» / «1680.2»; altrimenti ''. Niente zeri davanti né figlio «.0»: la forma che il
- * server accetta, e una prova del server confronta le due (#2046.2). PURA.
- */
+// La fusione propria e la forma dei numeri, condivise col server che le incorpora (#1680.10).
+const condivisa = () => globalThis.SN_FUSIONE_PROPRIA || (createRequire(import.meta.url)('../../src/shared/fusionePropria.js'), globalThis.SN_FUSIONE_PROPRIA);
+
+/** «1680», «#1680», «1680.2» → «1680» / «1680.2»; altrimenti '' (src/shared/fusionePropria.js). PURA. */
 export function numeroFeedback(raw) {
-  const s = String(raw == null ? '' : raw);
-  const m = s.length <= 20 ? /^#?([1-9]\d{0,6}(?:\.[1-9]\d{0,3})?)$/.exec(s.trim()) : null;
-  return m ? m[1] : '';
+  return condivisa().numeroFeedback(raw);
 }
 
-/**
- * L'espressione (ERE di git) che riconosce «#N» citato da solo: #1680 sì, #16800 e il figlio #1680.2 no, la fine
- * della frase («#1680.») sì. PURA.
- */
+/** L'espressione (ERE di git) che riconosce «#N» citato da solo (src/shared/fusionePropria.js). PURA. */
 export function regexCitazione(num) {
-  const n = numeroFeedback(num);
-  if (!n) throw new Error(`numero di feedback non valido: "${String(num).slice(0, 20)}"`);
-  return `#${n.replace('.', '\\.')}($|[^0-9.]|\\.($|[^0-9]))`;
+  return condivisa().regexCitazione(num);
 }
 
 /**
