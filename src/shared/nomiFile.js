@@ -130,7 +130,8 @@
     let b = base.trim();
     if (!b) return true;
     if (/^[0-9a-f-]{8,}$/i.test(b)) return true;
-    if (SCREENSHOT_ANDROID.test(b)) return true;
+    // «… (1)»: la copia che Windows numera quando lo stesso file arriva due volte.
+    if (SCREENSHOT_ANDROID.test(b.replace(/ ?\(\d{1,3}\)$/, ''))) return true;
     const serie = SERIE.find((r) => r.test(b));
     if (serie) b = b.replace(serie, '');
     const pezzi = b.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
