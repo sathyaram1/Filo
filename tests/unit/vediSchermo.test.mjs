@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
 const shared = join(ROOT, 'src', 'shared');
-for (const f of ['constants.js', 'preferences.js', 'themeTokens.js', 'cmdClassify.js', 'zoomPagina.js', 'autonomia.js',
+for (const f of ['constants.js', 'appPermesse.js', 'preferences.js', 'themeTokens.js', 'cmdClassify.js', 'zoomPagina.js', 'autonomia.js',
   'actionLevels.js', 'actionTools.js', 'contenutoEsterno.js', 'chatArchive.js', 'filoContesto.js']) {
   require(join(shared, f));
 }
