@@ -955,6 +955,11 @@
       'Ricarica un .zip esportato da Filo: rimette al loro posto memorie, chat con ' +
       'Filo, pagine visitate, pagine salvate, cronologia, immagini e impostazioni, ' +
       'unendoli a quello che hai. Prima di importare Filo ti dice cosa entra e cosa cambia.',
+    security_acquisti_title: 'Acquisti di Filo nei siti',
+    security_tetto_acquisto: 'Tetto per acquisto (€)',
+    security_tetto_acquisto_off: 'Nessun tetto: ogni acquisto ti chiede comunque la conferma con lo scontrino.',
+    security_tetto_acquisto_on: 'Oltre questa cifra Filo non compra, nemmeno col tuo sì. Si ferma anche quando il prezzo non è in euro o non si legge.',
+    security_venditori_title: 'Siti dove hai già comprato con Filo',
     security_compiti_title: 'Cosa poteva fare Filo',
     security_compiti_desc: 'Dopo aver letto cose scritte da altri, Filo fa da sé soltanto quello che la tua richiesta prevedeva prima di leggere: il resto te lo chiede.',
     security_compiti_vuoto: 'Nessuna richiesta ha ancora letto cose scritte da altri.',
