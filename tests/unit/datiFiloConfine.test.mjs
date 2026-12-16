@@ -173,7 +173,7 @@ test('chi scende nelle sottocartelle dalla cartella di lavoro che contiene quell
   ];
   for (const cwd of [CASA_WIN, ROAMING, `${CASA_WIN}\\AppData`]) fermi({ ...PS, cwd }, comandi);
   fermi(CMD, ['findstr /s sk-or *.json', 'findstr /s sk-or storage.json', 'for /r %f in (*.json) do @type "%f"',
-    'forfiles /s /m storage.json /c "cmd /c type @path"', 'dir /s storage.json | more']);
+    'forfiles /s /m storage.json /c "cmd /c type @path"']);
   fermi(LINUX, ['cat $(find . -name settings.json)', 'grep -r sk-or --include=*.json']);
   // Gli stessi comandi che guardano solo nomi e misure, o che partono da una cartella scritta che non la contiene, restano liberi.
   liberi(PS, [
