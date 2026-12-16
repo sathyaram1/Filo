@@ -52,7 +52,7 @@ function sezioni(file) {
 }
 
 /** '' sotto il tetto, altrimenti quanto togliere e dove guardare. */
-export function sopraIlTetto(file, tetto = TETTO) {
+function sopraIlTetto(file, tetto = TETTO) {
   const n = Object.values(file).reduce((s, t) => s + t.length, 0);
   if (n <= tetto) return '';
   const lunghe = sezioni(file).slice(0, 4).map((s) => `${s.dove} (${s.n})`).join(', ');
