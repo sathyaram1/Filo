@@ -292,21 +292,24 @@ function parteFingerprint(seed) {
   // ---- WebGL readPixels ----
   // Righe e posizioni come le vede toDataURL dello stesso canvas: le due letture devono coincidere.
   // Il buffer si riconosce dal tipo e non con instanceof: può venire da un'altra finestra.
-  var tagTA = gOPD(getProto(Uint8Array.prototype), Symbol.toStringTag).get;
+  var tagTA = gOPD(getProto(Uint8Array.prototype), Symbol.toStringTag).get, isView = ArrayBuffer.isView;
   function patchGL(proto, gl2) {
     if (!proto || !proto.readPixels) return;
     var oRead = proto.readPixels, oParam = proto.getParameter;
     var dbh = gOPD(proto, 'drawingBufferHeight');
     var dbhGet = dbh && dbh.get;
     var Q = [1, 1, 1, 1, 1, 1, 0, gl2 ? 1 : 0];
+    var pbo = gl2 ? bufferiDiLettura(proto) : null;
     var nf = function readPixels(x, y, width, height, format, type, pixels, dstOffset) {
       var a = numeri(arguments, Q);
+      var p = a[6], t = typeof p;
+      // Senza un array è l'offset in un buffer della scheda grafica: si converte una volta sola, qui.
+      if (pbo && (t === 'string' || t === 'boolean' || (t === 'object' && p !== null && !isView(p)))) a[6] = +p;
+      if (pbo) pbo.prima(this, 0x88EB);
       R(oRead, this, a);
       try {
         x = a[0]; y = a[1]; format = a[4]; type = a[5]; pixels = a[6]; dstOffset = a[7];
         if (format !== 0x1908 || type !== 0x1401) return;
-        var tipo = R(tagTA, pixels, []);
-        if (tipo !== 'Uint8Array' && tipo !== 'Uint8ClampedArray') return;
         var w = a[2] | 0, h = a[3] | 0;
         var align = (R(oParam, this, [0x0D05]) | 0) || 4;
         var rowLen = 0, skipR = 0, skipP = 0;
@@ -316,12 +319,82 @@ function parteFingerprint(seed) {
           skipP = R(oParam, this, [0x0D04]) | 0;
         }
         var stride = ceil((rowLen > 0 ? rowLen : w) * 4 / align) * align;
-        var base = (gl2 ? (dstOffset | 0) : 0) + skipR * stride + skipP * 4;
         var H = dbhGet ? (R(dbhGet, this, []) | 0) : 0;
+        if (pbo && typeof pixels === 'number') {
+          pbo.dopo(this, pixels, w, h, x | 0, H - 1 - (y | 0), stride, skipR * stride + skipP * 4, rowLen, skipP);
+          return;
+        }
+        var tipo = R(tagTA, pixels, []);
+        if (tipo !== 'Uint8Array' && tipo !== 'Uint8ClampedArray') return;
+        var base = (gl2 ? (dstOffset | 0) : 0) + skipR * stride + skipP * 4;
         perturb(pixels, w, h, x | 0, H - 1 - (y | 0), base, stride, -1);
       } catch (e) {}
     };
     proto.readPixels = mask(nf, oRead, 'readPixels');
+  }
+
+  // ---- WebGL2: readPixels verso un buffer della scheda grafica (PIXEL_PACK_BUFFER) ----
+  // I pixel restano nel buffer finché qualcuno non lo tocca: prima di ogni lettura, copia o scrittura di quel buffer il
+  // rumore ci entra, con le posizioni della lettura diretta (#798.5). Prima no: rileggerli subito fermerebbe la scheda.
+  var sospesi = new WeakMap(), nSospesi = 0;
+  var LEGAME = { __proto__: null, 34962: 0x8894, 34963: 0x8895, 35051: 0x88ED, 35052: 0x88EF, 36662: 0x8F36,
+    36663: 0x8F37, 35982: 0x8C8F, 35345: 0x8A28 };
+  function bufferiDiLettura(proto) {
+    var oParam = proto.getParameter, oGetSub = proto.getBufferSubData, oSub = proto.bufferSubData;
+    var oBufP = proto.getBufferParameter, oStato = proto.checkFramebufferStatus, oAtt = proto.getFramebufferAttachmentParameter;
+    if (!oGetSub || !oSub || !oBufP || !oStato || !oAtt) return null;
+    function legato(gl, target) { var b = LEGAME[target]; return b ? R(oParam, gl, [b]) : null; }
+    function concretizza(gl, target, buf) {
+      var l = buf && R(wmGet, sospesi, [buf]);
+      if (!l) return;
+      R(wmDel, sospesi, [buf]); nSospesi--;
+      for (var i = 0; i < l.length; i++) {
+        var r = l[i], riga = r.w * 4, n = (r.h - 1) * r.stride + riga, tmp = new Uint8Array(n);
+        R(oGetSub, gl, [target, r.base, tmp]);
+        perturb(tmp, r.w, r.h, r.x, r.y, 0, r.stride, -1);
+        if (r.stride === riga) R(oSub, gl, [target, r.base, tmp]);
+        else for (var k = 0; k < r.h; k++) R(oSub, gl, [target, r.base + k * r.stride, tmp, k * r.stride, riga]);
+      }
+    }
+    // Solo quando la lettura nativa è riuscita di sicuro: un buffer che non ha ricevuto pixel tiene i dati della pagina.
+    function riuscita(gl, w, h, off, fine, rowLen, skipP) {
+      if (w <= 0 || h <= 0 || off < 0 || off !== floor(off) || (rowLen > 0 && skipP + w > rowLen)) return false;
+      if (fine > R(oBufP, gl, [0x88EB, 0x8764])) return false;
+      if (R(oStato, gl, [0x8CA8]) !== 0x8CD5) return false;
+      var att = R(oParam, gl, [0x8CAA]) ? R(oParam, gl, [0x0C02]) : 0x0405;
+      if (!att || !R(oAtt, gl, [0x8CA8, att, 0x8CD0])) return false;
+      return R(oAtt, gl, [0x8CA8, att, 0x8211]) === 0x8C17;
+    }
+    var api = {
+      __proto__: null,
+      prima: function (gl, target) { if (nSospesi > 0) { try { concretizza(gl, target, legato(gl, target)); } catch (e) {} } },
+      dopo: function (gl, off, w, h, x, y, stride, salto, rowLen, skipP) {
+        var buf = R(oParam, gl, [0x88ED]);
+        if (!buf) return;
+        var base = off + salto;
+        if (!riuscita(gl, w, h, off, base + (h - 1) * stride + w * 4, rowLen, skipP)) return;
+        var l = R(wmGet, sospesi, [buf]);
+        if (!l) { l = []; R(wmSet, sospesi, [buf, l]); nSospesi++; }
+        l[l.length] = { __proto__: null, base: base, w: w, h: h, x: x, y: y, stride: stride };
+      },
+    };
+    var T1 = [1], T2 = [1, 1];
+    function davanti(nome, Q, due) {
+      var o = proto[nome];
+      if (typeof o !== 'function') return;
+      proto[nome] = mask(function () {
+        if (nSospesi <= 0) return R(o, this, arguments);
+        var a = numeri(arguments, Q);
+        api.prima(this, a[0]);
+        if (due) api.prima(this, a[1]);
+        return R(o, this, a);
+      }, o, nome);
+    }
+    davanti('getBufferSubData', T1);
+    davanti('bufferSubData', T1);
+    davanti('bufferData', T1);
+    davanti('copyBufferSubData', T2, true);
+    return api;
   }
 
   // ---- AudioContext (OfflineAudioContext.startRendering) ----
