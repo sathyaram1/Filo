@@ -193,8 +193,13 @@
   const prepara = () => (Storage.inIncognito() ? Promise.resolve(0)
     : apri().then(() => togli((e) => esclusa(e.action))).catch(() => 0));
 
-  // Per le prove: quando il file è allineato.
+  // Per le prove: quando il file è allineato; e come un riavvio, che rilegge il file (e storage.json) alla richiesta dopo.
   const scritto = async () => (await apri()).scritto();
+  async function riapri() {
+    if (apertura) { try { await (await apertura).scritto(); } catch (_) {} }
+    apertura = null;
+    aperta = null;
+  }
 
   try {
     const { app } = require('electron');
