@@ -351,9 +351,33 @@
     return true;
   }
   const SOSTITUZIONE = /(?:<\(|\$\(|`|\(\s*\(?)\s*(?:sudo\s+)?(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|new-object\b)/i;
+  const indirizzo = (s) => { const m = /[a-z][a-z0-9+.-]*:\/\/[^\s"'`)|;&]+/i.exec(s); return m ? m[0] : ''; };
+  // Lo scaricato stampato a schermo e mandato in un file (`curl … > i.sh`, `| tee i.sh`, `| Out-File i.ps1`): arriva
+  // da fuori come con `-o`. Si cerca prima dei pezzi, così il lancio che segue nello stesso comando lo trova.
+  const SCRIVE_LO_STDIN = new Set(['tee', 'tee-object', 'out-file', 'set-content', 'add-content']);
+  const RIMANDO = /(?:^|[^<>&\d])1?>>?\|?\s*("[^"]*"|'[^']*'|[^\s;&|<>()]+)/g;
+  function scaricatiNelTubo(cmd, c) {
+    const out = [];
+    for (const riga of String(cmd || '').split(/&&|\|\||[;\n\r]|&(?!>)/)) {
+      const tappe = riga.split(/\|(?!\|)/);
+      const i0 = tappe.findIndex((t) => SCARICA.test(t));
+      const url = i0 >= 0 ? indirizzo(tappe[i0]) : '';
+      if (!url) continue;
+      const file = [];
+      tappe.slice(i0).forEach((t, k) => {
+        for (const m of t.matchAll(RIMANDO)) file.push(m[1].replace(/^["']|["']$/g, ''));
+        const p = prima(t);
+        if (k > 0 && SCRIVE_LO_STDIN.has(p.prog)) file.push(...p.originali.filter((a) => a && !a.startsWith('-') && !/^[|<>]/.test(a)));
+      });
+      for (const f of file) {
+        const p = posto(f, c);
+        if (p) out.push({ percorso: p.assoluto, autore: P.autoreDi(url) || 'ignoto', cartella: false });
+      }
+    }
+    return out;
+  }
   function scaricaELancia(cmd) {
     const out = [];
-    const indirizzo = (s) => { const m = /[a-z][a-z0-9+.-]*:\/\/[^\s"'`)|;&]+/i.exec(s); return m ? m[0] : ''; };
     for (const riga of String(cmd || '').split(/&&|\|\||[;\n\r]|&(?!>)/)) {
       const tappe = riga.split(/\|(?!\|)/);
       tappe.forEach((t, i) => {
