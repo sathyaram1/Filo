@@ -112,9 +112,11 @@ test('quello che Filo ha scritto nella pagina fa di ogni clic un invio, link «#
   assert.equal(A.classifica(opzione).genere, 'invio', 'una scelta con dati in sospeso');
 });
 
-test('una scelta chiede come un invio quando può far partire dati: legata al cambio, in un modulo che manda col POST o senza pulsante, o con altro scritto', () => {
+test('una scelta chiede come un invio quando può far partire dati: legata al cambio, in un modulo che non è una ricerca, o con altro scritto', () => {
   const tendina = { campo: campo('select', { nome: 'turno' }), modulo: { metodo: 'get', azione: 'https://x.example/', ruolo: '', campi: [campo('select')], senzaInvio: false } };
-  assert.equal(A.sceltaCheInvia(tendina), null, 'un ordinamento in un modulo che chiede solo una pagina si sceglie libero');
+  assert.equal(A.sceltaCheInvia(tendina).genere, 'invio', 'uno script può mandarla appena cambia');
+  assert.equal(A.sceltaCheInvia({ ...tendina, campo: campo('select', { nome: 'orderby Ordina per' }) }), null, 'un ordinamento in un modulo che chiede solo una pagina si sceglie libero');
+  assert.equal(A.sceltaCheInvia({ ...tendina, campo: campo('select', { nome: 'sort' }), modulo: { ...tendina.modulo, metodo: 'post' } }).genere, 'invio');
   assert.equal(A.sceltaCheInvia({ ...tendina, alCambio: true }).costo, 3, 'legata al cambio dal sito');
   assert.equal(A.sceltaCheInvia({ ...tendina, modulo: { ...tendina.modulo, senzaInvio: true } }).genere, 'invio', 'il modulo non ha un pulsante d\'invio');
   assert.equal(A.sceltaCheInvia({ ...tendina, modulo: { ...tendina.modulo, metodo: 'post' } }).genere, 'invio', 'legata da uno script in un modulo POST');
