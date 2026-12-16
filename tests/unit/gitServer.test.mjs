@@ -268,7 +268,7 @@ test('eseguiGitServer in cloud: il sì del server si chiede, il token non arriva
         rimedio: 'non è un guasto dell’ambiente: rilascia il biglietto senza --guasto' }) });
     assert.equal(sporco, 4);
     assert.match(righe.join('\n'), /«ramo del server: nel registro c’è un buco» \(2026-10-31 16:02 UTC\)/);
-    assert.match(righe.join('\n'), /^Non è un guasto: non è un guasto dell’ambiente: rilascia il biglietto senza --guasto\.$/m);
+    assert.match(righe.join('\n'), /^Non è un guasto dell’ambiente: rilascia il biglietto senza --guasto\.$/m);
 
     for (const [stderr, atteso] of [
       ['fatal: Authentication failed for \'https://github.com/sathyaram1/filo-security.git/\'\n', /In cloud le credenziali le mette il proxy[^]*agganciati[^]*passo dell'owner/],
