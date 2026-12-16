@@ -173,9 +173,10 @@ Cinque regole quando si tocca qualcosa che vive nel content script:
   per tre giri non ha tenuto. **`window[i]` non passa da niente**: un riquadro
   entrato da una via che la guardia non vede (un'opzione assegnata per posizione
   a un menu a tendina, #798.4: niente `load` nella stessa riga) si prepara quando
-  la pagina conta o elenca le finestre (`length`, `frames`: `CONTANO_FINESTRE`),
-  per la guardia e per i corpi; fino all'osservatore resta scoperto solo a chi
-  scrive l'indice a mano. **Una funzione presa da un riquadro poi passato a
+  la pagina conta o raggiunge le finestre da un getter (`length`, `frames`,
+  `self`, `parent`: `CONTANO_FINESTRE`), per la guardia e per i corpi; fino
+  all'osservatore resta scoperto solo a `window[i]` o `globalThis[i]` con
+  l'indice scritto a mano (`window` non si avvolge, `globalThis` è un dato). **Una funzione presa da un riquadro poi passato a
   un'altra origine** non raggiunge più il suo documento: la copia rumorosa la fa
   la finestra della guardia (#798.5). **Un preambolo per albero della stessa
   origine**: il preload di un riquadro della stessa origine chiede la guardia
