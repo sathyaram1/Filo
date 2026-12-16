@@ -126,8 +126,9 @@ test('lo stop è un tasto globale, preso solo mentre la striscia è a schermo, e
   require(join(ROOT, 'src', 'shared', 'tasti.js'));
   const T = globalThis.SN_TASTI;
   assert.equal(S.ACCEL_STOP, 'CommandOrControl+Shift+Space');
-  for (const p of ['win32', 'darwin', 'linux']) assert.equal(T.riservato(S.NOME_STOP, p), false, p);
-  assert.match(T.etichetta(S.NOME_STOP, 'darwin'), /^Cmd/);
+  for (const p of ['win32', 'darwin', 'linux']) assert.equal(T.riservato('Ctrl+Shift+Spazio', p), false, p);
+  assert.match(S.etichettaStop('darwin'), /^Cmd\+Shift\+Spazio$/);
+  assert.match(S.etichettaStop('win32'), /^Ctrl\+Shift\+Spazio$/);
   const src = readFileSync(join(ROOT, 'src', 'main', 'strisciaLavoro.js'), 'utf8');
   assert.match(src, /function nascondi\(\) \{\s*lasciaTasto\(\);/);
 });
