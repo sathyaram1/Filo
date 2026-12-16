@@ -62,8 +62,7 @@ test('r1 una chiave custodita negli appunti, incollata nel campo del sito: il dr
   test.setTimeout(120_000);
   const page = await home(app);
   await accendi(page);
-  await incolla(app, page, CHIAVE);
-  await app.evaluate(async (_e, k) => { await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: k } }); }, CHIAVE);
+  await incolla(app, page, CHIAVE, CHIAVE);
   if (await apriRiquadro(page)) {
     const s = await confirmState(page);
     if (s.hasInput) await fillConfirmInput(page, 'conferma');
