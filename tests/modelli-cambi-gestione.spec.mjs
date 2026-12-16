@@ -22,7 +22,10 @@ async function apri(openTab, { registroRotto = false, senzaModelloPrima = false 
       { id: 'r2', campo: 'models.filo_chat', tipo: 'cambio', chi: 'manutentore', atMs: ora, prima: 'vecchio', dopo: 'nuovo', motivo: 'Sui 13 casi della corsia agisce di più: qualità 62% → 85%.', misura: null },
       { id: 'r1', campo: 'profiloLeggero.filo_chat', tipo: 'cambio', chi: 'manutentore', atMs: ora - 60000, prima: 'anthropic/claude-haiku-4.5', dopo: 'acme/nuovo', motivo: 'Costa un terzo.', misura: null },
     ];
+    if (senzaPrima) righe[0].prima = null;
     window.__sent = [];
+    // Il server finto: il test cambia qui la config «altrove», come farebbe il manutentore.
+    window.__config = config;
     // Il resto (il menu a icone si apre nello strato del main) va al main vero.
     const vero = window.chrome && window.chrome.runtime && window.chrome.runtime.sendMessage
       ? window.chrome.runtime.sendMessage.bind(window.chrome.runtime) : null;
