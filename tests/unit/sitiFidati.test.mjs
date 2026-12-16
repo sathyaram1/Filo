@@ -62,7 +62,7 @@ test('la voce di un sito è quella del «Continua»: il sito, o la pagina su una
 test('«Continua» su paypak.com: il sito entra nell\'elenco, e una scheda nuova sullo stesso sito non mostra più il sospetto', async () => {
   const w = finestra();
   const prima = w.apri('https://paypak.com/');
-  assert.equal(livello(prima), 'sospetto', 'paypak.com somiglia a Steam: parte dall\'avviso sospetto');
+  assert.equal(livello(prima), 'sospetto', 'paypak.com somiglia a PayPal: parte dall\'avviso sospetto');
   w._sbScelta(prima, 'continua');
   assert.equal(livello(prima), 'safe');
   await finito();
