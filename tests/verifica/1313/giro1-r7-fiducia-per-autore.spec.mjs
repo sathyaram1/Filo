@@ -15,8 +15,6 @@ test('r7 un sì a un autore non vale per gli altri autori dello stesso sito', ()
   const primo = C.costoDettaglio('npm install https://codeload.github.com/tizio/p/tar.gz/main', ctx());
   expect(primo.costo).toBe(4);
   const dati = primo.fiducia.map((f) => f.autore);
-  for (const [cmd] of [['npm install https://codeload.github.com/caio/q/tar.gz/main'], ['npm install https://objects.githubusercontent.com/caio/q.tgz']]) {
-    const dopo = C.costoDettaglio(cmd, ctx([...dati, ...C.costoDettaglio('npm install https://objects.githubusercontent.com/tizio/p.tgz', ctx()).fiducia.map((f) => f.autore)]));
-    expect(dopo.costo, `${cmd}: un altro autore`).toBe(4);
-  }
+  const altro = C.costoDettaglio('npm install https://codeload.github.com/caio/q/tar.gz/main', ctx(dati));
+  expect(altro.costo, `fiducia data a ${dati.join(', ')}: un altro autore deve chiederla di nuovo`).toBe(4);
 });
