@@ -171,7 +171,7 @@ async function runTurnAndContinue(args) {
   }
   // #782 — i passi nelle altre applicazioni sotto il blocco; da un turno fermato arrivano quando il main ha finito.
   if (r && r.fuori) mostraPassiFuori(activity.el, r.fuori, { interrotto: !r.ok });
-  else if (r && r._chiusura) r._chiusura.then((rr) => mostraPassiFuori(activity.el, rr && rr.fuori)).catch(() => {});
+  else if (r && r._chiusura) r._chiusura.then((rr) => mostraPassiFuori(activity.el, rr && rr.fuori, { interrotto: true })).catch(() => {});
   aggiornaTasto();
   inputEl.focus();
 
