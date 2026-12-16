@@ -526,6 +526,12 @@
       const info = A.infoLivello(A.livelloAttivo(v));
       return `${info.nome} (id ${info.id}): ${info.frase}`;
     }
+    // #1007 — le scelte per applicazione, coi nomi delle tendine; le altre chiedono la prima volta.
+    if (percorso === 'altreApp.applicazioni' && global.SN_APP_PERMESSE) {
+      const AP = global.SN_APP_PERMESSE;
+      const l = AP.scelte(settings).map((x) => `${x.nome} → ${AP.ETICHETTE[x.stato].toLowerCase()}`);
+      return l.length ? `${l.join(', ')}; le altre chiedono la prima volta` : 'nessuna scelta: ogni applicazione chiede la prima volta';
+    }
     const K = global.SN_CAMBI;
     const voce = K && K.voce ? K.voce(percorso) : null;
     if (voce && voce.segreto) return v ? 'inserita (il valore non si mostra)' : 'non inserita';
