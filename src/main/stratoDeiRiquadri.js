@@ -421,21 +421,44 @@ class StratoDeiRiquadri {
   }
 
   // Da quando l'utente chiede un riquadro scrivendo sulla pagina, i tasti che scrivono non le arrivano: sono per lui.
+  // Quelli battuti dalla scorciatoia in poi (`prenota`) sono già trattenuti, e passano allo strato.
   _trattieni(s) {
-    let col = null;
-    try { col = WebContents.getFocusedWebContents(); } catch (_) { col = null; }
-    if (s.trattenuti || col !== s.wc) return;
-    s.trattenuti = [];
+    const p = this.prenotate.get(s.wc);
+    if (p) { this.prenotate.delete(s.wc); clearTimeout(p.timerTrattenuti); }
+    if (s.trattenuti || (!p && !aFuoco(s.wc))) return;
+    s.trattenuti = p ? p.trattenuti : [];
+    s.giu = p ? p.giu : new Map();
     clearTimeout(s.timerTrattenuti);
     s.timerTrattenuti = setTimeout(() => this._rilascia(s, s.wc, false), TRATTIENI_MS);
   }
 
-  // `scelta`: la pagina l'ha scelta l'utente (un clic, la tastiera rimasta a lei). Senza, l'incolla trattenuto si perde:
-  // arriverebbe al sito secondi dopo, senza che nessuno l'abbia voluto lì.
+  // La scorciatoia dell'Aiuto (#1509.10): da questo tasto la tastiera è dell'Aiuto, anche prima che la pagina lo chieda.
+  // `vale`: promessa che dice se l'Aiuto si aprirà davvero (spento: i tasti tornano subito alla pagina).
+  prenota(wc, vale = true) {
+    if (!vivo(wc) || !this.scheda(wc) || !aFuoco(wc) || this.prenotate.has(wc)) return;
+    const s = this.strati.get(wc);
+    if (s && s.trattenuti) return;
+    this.segui(wc);
+    const p = { wc, trattenuti: [], giu: new Map() };
+    p.timerTrattenuti = setTimeout(() => this._rilascia(p, wc), PRENOTA_MS);
+    this.prenotate.set(wc, p);
+    Promise.resolve(vale).then((si) => { if (!si && this.prenotate.get(wc) === p) this._rilascia(p, wc); }, () => {});
+  }
+
+  _chiTrattiene(wc) {
+    const s = this.strati.get(wc);
+    if (s && s.trattenuti) return s;
+    return this.prenotate.get(wc) || null;
+  }
+
+  // `scelta`: la pagina l'ha scelta l'utente (un clic, la tastiera rimasta a lei). Senza, i comandi trattenuti si perdono:
+  // arriverebbero al sito secondi dopo, senza che nessuno li abbia voluti lì.
   _rilascia(s, dove, scelta = true) {
     clearTimeout(s.timerTrattenuti);
+    if (this.prenotate.get(s.wc) === s) this.prenotate.delete(s.wc);
     const tasti = s.trattenuti;
     s.trattenuti = null;
+    s.giu = null;
     if (!tasti || !tasti.length || !vivo(dove)) return;
     for (const t of tasti) {
       if (t.comando) { if (scelta) { try { dove[t.comando](); } catch (_) {} } continue; }
