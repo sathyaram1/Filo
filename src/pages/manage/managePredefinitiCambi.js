@@ -69,7 +69,7 @@
       return;
     }
     if (typeof applica === 'function') applica(r.dopo);
-    if (status) status.textContent = `Riportata a ${mostra(r.dopo)} per tutti.`;
+    if (status) status.textContent = `Riportata a ${mostra(r.dopo, campo)} per tutti.`;
     await carica();
   }
 
