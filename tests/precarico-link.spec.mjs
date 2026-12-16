@@ -177,6 +177,30 @@ test('a rete ferma partono i link a schermo dello stesso sito, fino al tetto, ma
   } finally { await sito.chiudi(); }
 });
 
+// #1985 giro 10, r2: le classi d'impaginazione («block», «d-block») non fanno di un link un'azione; un'icona d'uscita sì.
+test('i link con le classi d\'impaginazione si precaricano, l\'icona d\'uscita riconosciuta dalla classe no', async ({ app, openTab }) => {
+  const sito = await sitoCheConta({
+    pagine: {
+      '/classi': [
+        '<a id="c1" class="block px-4 py-2" href="/prodotti/1">Scarpe</a>',
+        '<a id="c2" class="nav-link d-block" href="/prodotti/2">Borse</a>',
+        '<a id="c3" class="inline-block" href="/prodotti/3">Cinture</a>',
+        '<a id="c4" class="btn btn-block" href="/prodotti/4">Saldi</a>',
+        '<a id="esci" class="icon icon-logout" href="/account/x7"><svg width="16" height="16"></svg></a>',
+      ].map((a) => `<div style="height:24px">${a}</div>`).join(''),
+    },
+  });
+  try {
+    await modelloFinto(app);
+    const page = await openTab(`${sito.origin}/classi`);
+    await expect.poll(() => sito.precarichi().sort(), { timeout: 30_000, intervals: [500] })
+      .toEqual(['/prodotti/1', '/prodotti/2', '/prodotti/3', '/prodotti/4']);
+    await page.hover('#esci');
+    await page.waitForTimeout(1500);
+    expect(sito.richieste.filter((r) => r.url === '/account/x7').length).toBe(0);
+  } finally { await sito.chiudi(); }
+});
+
 test('con uno scaricamento in corso i link a schermo aspettano, e partono quando finisce', async ({ app, openTab }) => {
   const sito = await sitoCheConta();
   try {
