@@ -184,6 +184,7 @@ test('in chat, TIFF da fax, TIFF in JPEG, un MOV in HEVC e un MOV che non si apr
     const testo = await confirmText(page);
     expect(testo).toMatch(/«scan0001\.tif» → «Foto prova \d+\.tif»/);
     expect(testo).toMatch(/«IMG_0002\.tiff» → «Foto prova \d+\.tiff»/);
+    expect(testo).toMatch(/«IMG_4522\.MOV» → «Video prova \d+\.MOV»/);
   } finally {
     await ripristina(app);
     rmSync(dir, { recursive: true, force: true });
