@@ -74,8 +74,6 @@ test('un allegato del feedback che non sale: l’avviso è nella barra, non nell
   await expect.poll(() => davanti(app), { timeout: 10_000 }).toBe(true);
   await nelMondoDiFilo(app, p, () => globalThis.SN_FEEDBACK_UI.open());
   await expect.poll(() => statoDi(app, p, '.sn-fb-text')).not.toBeNull();
-  await nelMondoDiFilo(app, p, () => true);
-  const { scrivi, clicca } = await import('./helpers/riquadri.mjs');
   await scrivi(app, p, '.sn-fb-text', 'Il pulsante non risponde');
   await clicca(app, p, '.sn-fb-send');
   const avviso = avvisoNellaBarra(shell, 'senza un allegato');
