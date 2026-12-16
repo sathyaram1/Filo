@@ -201,7 +201,7 @@ test('D — dalla chat: senza chiave propria Filo dice perché non lo accende; c
   expect(await confirmState(chat), 'nessun OK chiesto per un cambio senza effetto').toBeNull();
   expect((await impostazioni(app)).ownKeyAllProviders).toBe(false);
   await chat.locator('.dash-activity-head').last().click();
-  await expect(chat.locator('.dash-activity').last()).toContainText('serve una tua chiave OpenRouter, da mettere nella pagina Crediti');
+  await expect(chat.locator('.dash-activity').last()).toContainText('serve una tua chiave OpenRouter, da mettere nella pagina Uso di Filo');
   await app.evaluate(() => { try { globalThis.__f962Restore?.(); } catch (_) {} });
 
   await configura(app, { ownKey: OWN });
