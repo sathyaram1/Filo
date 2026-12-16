@@ -485,6 +485,23 @@ test('installa: unisce alle impostazioni utente senza toccare il resto, toglie F
   } finally { togliCartella(dir); }
 });
 
+// Un deny senza argomento toglie lo strumento a tutti i sotto-agenti del giro (#3246): solo quelli che nessun ruolo usa.
+test('strumenti spenti: nessuno serve a un ruolo, a un agente o al lavoro di tutti i giorni', () => {
+  const indispensabili = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent', 'Task', 'TaskStop', 'Skill', 'ToolSearch',
+    'Monitor', 'SubagentHandback', 'mcp__claude-code-remote__add_repo'];
+  for (const n of indispensabili) assert.ok(!STRUMENTI_SPENTI.includes(n), `${n} serve ai ruoli: non si spegne`);
+  for (const n of STRUMENTI_SPENTI) assert.match(n, /^[A-Za-z_]+$/, `${n}: una regola senza argomento, o non toglie lo strumento`);
+  // Le notifiche i ruoli le nominano per vietarle; gli altri non li nominano affatto.
+  const nominabili = new Set(['PushNotification', 'SendUserFile']);
+  const testi = [join(RADICE, 'routines', 'roles'), join(RADICE, '.claude', 'agents')]
+    .flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => [f, readFileSync(join(d, f), 'utf8')]));
+  for (const [f, t] of testi) {
+    for (const n of STRUMENTI_SPENTI.filter((x) => !nominabili.has(x))) {
+      assert.ok(!new RegExp(`\\b${n}\\b`).test(t), `${f} nomina ${n}, che nel giro è spento: toglilo da STRUMENTI_SPENTI o dal testo`);
+    }
+  }
+});
+
 // Una regola a prefisso, come la legge Claude Code: `Bash(x:*)` vale per x e per x seguito da altro.
 const coperto = (cmd, regole) => regole.some((r) => {
   const m = /^Bash\((.*):\*\)$/.exec(r);
