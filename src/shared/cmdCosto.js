@@ -266,7 +266,8 @@
     const posti = parole.slice(1).flatMap((t) => [t, ...(/^[-/][^=:]*[=:](.+)$/.exec(t) || []).slice(1)]).map((t) => posto(t, c)).filter(Boolean);
     const qui = c.cwd && c.cwd.segs ? posto(cartellaDiLavoro(c), c) : null;
     if (scrivente && (posti.some((p) => p.ingresso) || (qui && qui.ingresso))) d = almeno(d, 4, M.ingresso);
-    else if (posti.some((p) => p.delicato) || (qui && qui.delicato && parole.length === 1 && P.ELENCHI.has(prog))) d = almeno(d, 3, M.delicato);
+    // Spostarsi in una cartella delicata non legge niente: conta quello che si fa dopo, lì dentro.
+    else if ((!P.SPOSTAMENTI.has(prog) && posti.some((p) => p.delicato)) || (qui && qui.delicato && parole.length === 1 && P.ELENCHI.has(prog))) d = almeno(d, 3, M.delicato);
     return d;
   }
 
