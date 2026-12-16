@@ -145,12 +145,12 @@ test('«faceb» e Ctrl+W subito: riaprendo la riga c\'è ancora, con l\'avviso',
 
   const riaperta = await openTab('filo://security/security.html');
   await riaperta.waitForSelector('#sec-siteblock-blacklist', { timeout: 8000 });
-  await expect(riaperta.locator('#sec-siteblock-blacklist')).toHaveValue(`${BLOCCATO}\nfacebook`);
+  await expect(riaperta.locator('#sec-siteblock-blacklist')).toHaveValue(`${BLOCCATO}\nfaceb`);
   await expect(riaperta.locator('#sec-siteblock-blacklist-error')).toBeVisible();
-  await expect(riaperta.locator('#sec-siteblock-blacklist-error')).toContainText('facebook');
+  await expect(riaperta.locator('#sec-siteblock-blacklist-error')).toContainText('faceb');
 });
 
-test('«facebook», Ctrl+Tab e ritorno: la riga ha l\'avviso', async ({ app, shell, openTab }) => {
+test('«faceb», Ctrl+Tab e ritorno: la riga ha l\'avviso', async ({ app, shell, openTab }) => {
   const sicurezza = await apriSicurezza(shell, openTab);
   const snap = await shell.evaluate(() => window.filoShell.tabs.snapshot());
   const qui = snap.activeId;
