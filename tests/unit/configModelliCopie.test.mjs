@@ -79,8 +79,8 @@ test('token rifiutato dal server: config/models si legge senza token e i modelli
   });
 });
 
-for (const status of [401, 403, 429, 503]) {
-  test(`un ${status} sul documento pubblico non è definitivo: la richiesta dopo rilegge`, async () => {
+test('un 401, 403, 429 o 5xx sul documento pubblico non è definitivo: la richiesta dopo rilegge', async () => {
+  for (const status of [401, 403, 429, 503]) {
     let stato = status;
     const rete = { fn: () => risposta(stato, DOC) };
     await scena({ rete }, async ({ chiamate, esiti, avanza }) => {
