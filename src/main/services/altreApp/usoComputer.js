@@ -268,7 +268,9 @@ function stessoBersaglio(mostrato, attuale) {
   if (!mostrato || !attuale) return { ok: false, perche: 'cambiato' };
   if (mostrato.idFinestra !== attuale.idFinestra || (mostrato.chi || null) !== (attuale.chi || null)
     || (mostrato.chiFuoco || null) !== (attuale.chiFuoco || null)
-    || chiave(mostrato.ruolo) !== chiave(attuale.ruolo) || chiave(mostrato.nome) !== chiave(attuale.nome)) {
+    || chiave(mostrato.ruolo) !== chiave(attuale.ruolo) || chiave(mostrato.nome) !== chiave(attuale.nome)
+    // Un incolla vale per gli appunti che il riquadro ha mostrato (#783).
+    || (mostrato.appunti ?? null) !== (attuale.appunti ?? null)) {
     return { ok: false, perche: 'cambiato' };
   }
   if ((PESO[attuale.livello] || 4) > (PESO[mostrato.livello] || 4)) return { ok: false, perche: 'salito' };
