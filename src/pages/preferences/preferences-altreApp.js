@@ -45,7 +45,8 @@
     for (const [nome, n] of nodi) if (!vive.has(nome)) { n.riga.remove(); nodi.delete(nome); }
     for (const r of elenco) {
       const n = nodi.get(r.nome) || nuovaRiga(r.nome, P);
-      if (n.sel !== document.activeElement && n.sel.value !== r.stato) n.sel.value = r.stato;
+      // La tendina che l'utente ha in mano non cambia sotto di lui.
+      if (!n.riga.contains(document.activeElement) && n.sel.value !== r.stato) n.sel.value = r.stato;
       n.riga.classList.toggle('aa-mai', r.stato === 'mai');
       box.appendChild(n.riga);
     }
