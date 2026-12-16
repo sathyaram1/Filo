@@ -626,20 +626,33 @@ class StratoDeiRiquadri {
   segui(wc) {
     if (this.seguite.has(wc)) return;
     this.seguite.add(wc);
-    const via = () => { const s = this.strati.get(wc); if (s) this._butta(s); };
+    const via = () => {
+      const p = this.prenotate.get(wc);
+      if (p) this._rilascia(p, wc, false);
+      const s = this.strati.get(wc);
+      if (s) this._butta(s);
+    };
     wc.once('destroyed', via);
     wc.on('render-process-gone', via);
     wc.on('did-navigate', via);
     wc.on('focus', () => { const s = this.strati.get(wc); if (s && s.visibile) s.scriveQui = false; });
     wc.on('before-input-event', (e, input) => {
-      const s = this.strati.get(wc);
-      if (!s || !s.trattenuti) return;
-      const comando = incolla(input);
-      if (!comando && !scrive(input)) return;
+      const s = this._chiTrattiene(wc);
+      if (!s || !input || (input.type !== 'keyDown' && input.type !== 'keyUp')) return;
+      const codice = String(input.code || input.key || '');
+      const su = input.type === 'keyUp';
+      const comando = su ? null : modifica(input);
+      const solo = MODIFICATORI.has(String(input.key || ''));
+      // Un tasto che sale si trattiene solo se era sceso qui: la pagina che l'ha visto premere lo vede lasciare.
+      if (su ? !s.giu.has(codice) : !comando && !solo && !scrive(input)) return;
       // Oltre il tetto (mai raggiunto scrivendo) i tasti tornano alla pagina, nell'ordine: nessuno si perde.
       if (s.trattenuti.length >= TRATTENUTI_MAX) { this._rilascia(s, wc); return; }
       e.preventDefault();
+      // Il modificatore da solo e il tasto di un comando non si rigiocano: valgono dentro il tasto o il comando.
+      const rigioca = !comando && !solo && (!su || s.giu.get(codice));
+      if (su) s.giu.delete(codice); else s.giu.set(codice, rigioca);
       if (comando) { s.trattenuti.push({ comando }); return; }
+      if (!rigioca) return;
       const modifiers = ['shift', 'control', 'alt'].filter((m) => input[m]);
       s.trattenuti.push({ type: input.type, key: String(input.key), modifiers });
     });
