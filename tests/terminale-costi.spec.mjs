@@ -106,7 +106,7 @@ test('scritto a mano: col sì il file sostituito passa dal cestino, e con un nom
   await input.fill(`/cp "${path.join(dir, 'bozzza.txt')}" "${vecchio}"`);
   await input.press('Enter');
   await clickConfirm(page, 'ok', { timeout: 10_000 });
-  await expect(page.locator('.dash-term-controls')).toHaveCount(0, { timeout: 12_000 });
+  await expect(page.locator('.dash-term-exit').first()).toBeVisible({ timeout: 12_000 });
   expect(await cestinati(app), 'senza la sorgente niente va nel cestino').toEqual([]);
   expect(readFileSync(vecchio, 'utf8')).toBe('la tesi intera');
 
@@ -115,7 +115,9 @@ test('scritto a mano: col sì il file sostituito passa dal cestino, e con un nom
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   expect((await confirmState(page)).fuori || '').toMatch(/prima lo sposto nel cestino/);
   await clickConfirm(page, 'ok');
-  await expect.poll(() => readFileSync(vecchio, 'utf8'), { timeout: 12_000 }).toBe('la bozza');
+  await expect(page.locator('.dash-term-exit')).toHaveCount(2, { timeout: 12_000 });
+  const testo = () => (existsSync(vecchio) ? readFileSync(vecchio, 'utf8') : '');
+  expect(testo(), await page.locator('.dash-term-out, .dash-term-err, .dash-term-exit').allInnerTexts().then((t) => t.join(' | '))).toBe('la bozza');
   expect(await cestinati(app), 'il testo di prima è passato dal cestino del sistema').toEqual([{ p: vecchio, testo: 'la tesi intera' }]);
 });
 
