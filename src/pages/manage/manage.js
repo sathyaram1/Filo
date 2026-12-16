@@ -7584,6 +7584,7 @@
     for (const slot of SM_SLOTS) {
       const value = smChains[slot] ? smChains[slot].getValue() : '';
       if (slot in smUnsetShown && value === smUnsetShown[slot]) continue;
+      if (slot in smMostrati && value === smMostrati[slot]) continue;
       models[slot] = value;
     }
     const judgeRegistry = collectJudgeRegistry();
