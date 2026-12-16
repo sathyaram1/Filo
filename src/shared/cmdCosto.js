@@ -87,9 +87,10 @@
     return null;
   }
   const fidato = (autore, c) => c.fiducia.fidati.includes(String(autore).toLowerCase());
+  const segnaFiducia = (autore, c, cosa) => { if (c.note) c.note.fiducia.set(String(autore).toLowerCase(), cosa); };
   function conFiducia(det, autore, c, cosa) {
     if (fidato(autore, c)) return almeno(det, 3, M.fidato);
-    if (c.note) c.note.fiducia.set(String(autore).toLowerCase(), cosa);
+    segnaFiducia(autore, c, cosa);
     return metti(det, 4, M.fiducia);
   }
 
