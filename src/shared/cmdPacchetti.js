@@ -242,10 +242,13 @@
     const lanciaSubito = prog === 'npx' || prog === 'pnpx' || prog === 'bunx' || prog === 'uvx';
     let i = 0;
     let prima = false;
+    let cartella = '';
     if (!lanciaSubito) {
       // Le opzioni prima del sotto-comando (`npm --prefix x install`, `brew --cask install`) si saltano.
       while (i < resto.length && resto[i].startsWith('-')) {
-        if (!SICURE.has(resto[i].split('=')[0])) prima = true;
+        const [nome, ...v] = resto[i].split('=');
+        if (CARTELLA.has(nome)) { cartella = v.length ? v.join('=') : String(resto[i + 1] || ''); i += v.length ? 1 : 2; continue; }
+        if (!SICURE.has(nome)) prima = true;
         i += CON_VALORE.has(resto[i]) ? 2 : 1;
       }
       const sub = String(resto[i] || '').toLowerCase();
