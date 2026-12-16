@@ -90,6 +90,7 @@
     // Il registro di adesso, non quello dell'apertura: un salvataggio di questa pagina o un cambio del manutentore a
     // pagina aperta ci sono già (#3180).
     await carica();
+    if (servizio(campo) && !errore && !servizi.includes(campo.slice('supportModels.'.length)) && !altre.length) return;
     menu.apri(x, y, [...altre, ...voci(campo, applica)], { spiegazione: storia(campo) });
   }
 
