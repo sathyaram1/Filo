@@ -1179,7 +1179,7 @@ test('(Z2) «spiega» con la risposta pagata coi crediti di Filo arrivata in una
   await expect.poll(quante, { timeout: 20_000 }).toBe(1);
 
   // Tornati sulla scheda lasciata la riga è lì, e l'avviso, già detto, non la ripete.
-  const avvisiLasciata = await osservaAvvisi(page);
+  const avvisiLasciata = await osservaAvvisi(app);
   await attiva(shell, idLasciata);
   await page.bringToFront().catch(() => {});
   await page.waitForTimeout(6000);
