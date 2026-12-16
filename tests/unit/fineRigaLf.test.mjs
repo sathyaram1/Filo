@@ -48,10 +48,11 @@ const TESTO = ['.mjs', '.js', '.cjs', '.md', '.json', '.html', '.css', '.yml',
 const diTesto = (f) => TESTO.some((e) => f.endsWith(e)) || f.split('/').pop().startsWith('.git');
 
 // Il NUL si cerca per cartella, non per estensione: un `.dat` con un NUL sotto src/ è opaco nei diff quanto un `.js`.
-// Dei dizionari sono binari solo i `.bdic`; le sorgenti GPL sono testo, anche se Latin-1 e CRLF.
+// Dei dizionari sono binari solo i `.bdic`; le sorgenti GPL sono testo, anche se Latin-1 e CRLF. Sotto src/ è binario
+// solo il `.bin` dei pesi del classificatore delle imitazioni, dichiarato tale in .gitattributes.
 const CARTELLE_SENZA_NUL = ['src/', 'scripts/', '.github/'];
 const daControllarePerNul = (f) => diTesto(f)
-  || CARTELLE_SENZA_NUL.some((c) => f.startsWith(c))
+  || (CARTELLE_SENZA_NUL.some((c) => f.startsWith(c)) && !f.endsWith('.bin'))
   || (f.startsWith('assets/dizionari/') && !f.endsWith('.bdic'));
 
 function conNul(root, files) {
