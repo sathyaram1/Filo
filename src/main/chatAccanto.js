@@ -54,8 +54,7 @@ class ChatAccanto {
   // Il tasto, la barra dei menu, il menu della scheda: con l'Aiuto spento lo dice la cornice, e la chat non si apre.
   comanda(op = 'apri') {
     const I = require('./services/interruttoreAiuto');
-    // `commuta`: l'icona della barra, dove la tastiera non c'è mai: aperta la chiude.
-    const fai = () => (op === 'alterna' ? this.alterna() : op === 'commuta' && this.aperta && this.visibile() ? this.chiudi() : this.apri());
+    const fai = () => (op === 'alterna' ? this.alterna() : this.apri());
     if (this.acceso === true) {
       fai();
       I.accesoPer(this.win).then((si) => { this.acceso = si; if (!si) this.chiudi(); }, () => {});
