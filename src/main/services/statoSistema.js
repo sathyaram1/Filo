@@ -1087,13 +1087,20 @@ function correggiCorrente(collegata) {
 // caricatore lo dicono coi loro avvisi (on-ac, on-battery): qui null.
 let batteriaDaFile = () => (lettoreProve || process.platform !== 'linux' ? null : batteriaLinux());
 
-// Il portatile senza la spina adesso, per chi deve risparmiare (il precarico dei link, #1985): su Linux Electron non lo sa.
+// Il portatile senza la spina adesso, per chi deve risparmiare (il precarico dei link, #1985): su Linux Electron non lo
+// sa, e si legge dai file; su Windows e Mac vince l'ultimo avviso del caricatore, poi Electron, poi l'ultima lettura.
 function sullaBatteria({ piattaforma = process.platform, radice = '/' } = {}) {
   if (piattaforma === 'linux') {
     const b = batteriaLinux(radice);
     return !!(b && !b.collegata);
   }
-  return aBatteria();
+  aggancia();
+  if (avvisoCorrente) return !avvisoCorrente.collegata;
+  try {
+    const pm = electron() && electron().powerMonitor;
+    if (pm && typeof pm.isOnBattery === 'function') return !!pm.isOnBattery();
+  } catch (_) {}
+  return !!(stato && stato.batteria && stato.batteria.collegata === false);
 }
 
 function statoInattivita() {
