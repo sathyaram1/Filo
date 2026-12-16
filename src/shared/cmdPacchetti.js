@@ -286,7 +286,7 @@
         if (REGISTRO.has(nome) && valore != null && !(prog === 'winget' && /^(?:winget|msstore)$/i.test(valore))) {
           out.registro = autoreDi(valore) || String(valore);
         }
-        if (PROGETTO.has(nome)) {
+        if (delProgetto) {
           if (valore != null && INDIRIZZO.test(valore)) out.indirizzi.push(autoreDi(valore));
           else { out.progetto = true; if (valore) out.locali.push(valore); }
         }
