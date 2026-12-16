@@ -467,8 +467,9 @@ function chiaviStoragePerOrigine(keys, origine, origineRiquadro) {
 
 // Scrivere o togliere scomparti da un sito: solo quelli dei content script.
 function scritturaStorageAmmessa(keys, origine, origineRiquadro) {
-  if (isFilo(origine)) return true;
   const elenco = Array.isArray(keys) ? keys : [keys];
+  if (elenco.some((k) => chiaviSoloMain().includes(k))) return false;
+  if (isFilo(origine)) return true;
   return elenco.every((k) => typeof k === 'string'
     && (CHIAVI_STORAGE_WEB_SCRITTURA.includes(k) || chiaveDelSito(k, origineRiquadro)));
 }
