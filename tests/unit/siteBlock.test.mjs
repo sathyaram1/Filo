@@ -73,12 +73,17 @@ test('configureFromSettings legge security.siteBlock', () => {
   assert.equal(SB.shouldBlockNavigation('https://bad.example/x').block, true);
 });
 
-test('voci senza estensione (es. "facebook") non entrano nella blacklist e non fingono di bloccare', () => {
-  // Pre-condizione: senza validazione, "facebook" entrava nel Set ma non
-  // matchava mai un host reale (facebook.com/com), dando falsa sicurezza.
+test('voci senza estensione (es. "faceb") non entrano nella blacklist e non fingono di bloccare', () => {
+  // Pre-condizione: senza validazione, "faceb" entrava nel Set ma non
+  // matchava mai un host reale, dando falsa sicurezza.
+  SB.setForTest({ enabled: true, useAdblockLists: false, blacklist: ['faceb'] });
+  assert.equal(SB.status().blacklistSize, 0, '"faceb" non deve entrare nel Set');
+  assert.equal(SB.shouldBlockNavigation('https://www.faceb.com/feed').block, false);
+});
+
+test('#590.7: un nome noto senza estensione salvato in blacklist blocca il sito che vuol dire', () => {
   SB.setForTest({ enabled: true, useAdblockLists: false, blacklist: ['facebook'] });
-  assert.equal(SB.status().blacklistSize, 0, '"facebook" non deve entrare nel Set');
-  assert.equal(SB.shouldBlockNavigation('https://www.facebook.com/feed').block, false);
+  assert.equal(SB.shouldBlockNavigation('https://www.facebook.com/feed').block, true);
 });
 
 test('un URL intero in blacklist viene normalizzato a dominio e blocca davvero', () => {
