@@ -20,7 +20,6 @@ module.exports = function register(on, ctx) {
   on(MSG.CHAT_ACCANTO, async (msg, sender) => {
     const tabs = sender && sender.tab && sender.win && sender.win._filoTabs;
     const chat = tabs && tabs.chatAccanto;
-    console.log('[DEBUG accanto]', JSON.stringify({ tab: !!(sender && sender.tab), win: !!(sender && sender.win), chat: !!chat, url: sender && sender.tab && sender.tab.url, g: sender && sender.wc && sender.wc._filoGestoUiAlle, op: msg && msg.op }));
     if (!chat) return { ok: false };
     // Sulla home e nell'Editor resta la chat della pagina: chi chiede apre la sua.
     if (!require('../../chatAccanto').alPostoDellAiuto(sender.tab.url)) return { ok: false, qui: false };
