@@ -24,7 +24,10 @@ node "<CANALE>" git-server push "<CLONE>" <ramo>
 ```
 
 Uscita 4: il server non ha dato il token, e il motivo è stampato (biglietto sporco o chiuso, feedback non fidato, ramo
-del server scritto fuori registro, GitHub che non risponde). Uscita 1 dopo «git è uscito con»: l'errore di git sta
+del server scritto fuori registro, GitHub che non risponde). Con `biglietto_sporco` o `feedback_non_fidato` il server
+stampa anche cosa ha sporcato, da dove e a che ora, e una riga «Non è un guasto»: quel no non è un guasto. Fermati
+senza consegnare un esito, niente critica né guasto, e rilascia il biglietto senza `--guasto`: il server rimette il
+lavoro in coda con la sua nota, e il prossimo biglietto nasce coi dati di adesso. Uscita 1 dopo «git è uscito con»: l'errore di git sta
 sopra, e la riga dopo dice chi l'ha respinto (in locale GitHub, il proxy o un rifiuto senza firma; in cloud se manca
 l'aggancio di filo-security alla routine, che è un passo dell'owner). Nelle note va il testo esatto di git, con quella
 riga. Se è
