@@ -83,6 +83,12 @@ test('Aiuto già aperto e fuoco tornato al sito: la scorciatoia e poi lettere e 
   await p.waitForTimeout(1500);
   await fuocoAlSito(app, p);
   const t0 = await scorciatoiaPoi(app, p, 0, ['x', 'y', 'Ctrl+V']);
+  const linea = [];
+  for (let i = 0; i < 30; i += 1) {
+    linea.push(`${Date.now() - t0}ms casella=${JSON.stringify(await valore(strato))} campo=${JSON.stringify(await p.inputValue('#campo'))} sito=${(await visto(p)).join(',')}`);
+    await p.waitForTimeout(100);
+  }
+  console.log(linea.join('\n'));
   await expect.poll(() => valore(strato), { timeout: 8_000 }).toBe(`xy${TESTO}`);
   const ms = Date.now() - t0;
   await p.waitForTimeout(1500);
