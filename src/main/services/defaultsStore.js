@@ -296,6 +296,9 @@ function get() {
     }
   }
 
+  // Chi dice «non posso rispondere» distingue la configurazione mai arrivata da quella senza un modello (#3305).
+  if (configNonArrivata()) out.configNonArrivata = { motivo: ultimaLettura.motivo || '' };
+
   // Il perché di ogni esclusione: sta in un campo a parte, così i client che
   // leggono solo `excludedProviders` (array di nomi) restano compatibili.
   out.excludedProviderReasons = typeof C.excludedProviderReasons === 'function'
