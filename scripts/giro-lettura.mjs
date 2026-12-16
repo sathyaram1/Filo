@@ -9,7 +9,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
-import { argomentiAgente, blocchiDelGiro, controlloDaRisposta, envAgente, testiDelFlusso } from './lib/giro-agente.mjs';
+import { argomentiAgente, blocchiDelGiro, controlloDaRisposta, doppioniDelGiro, envAgente, testiDelFlusso } from './lib/giro-agente.mjs';
 import '../src/shared/feedbackTransitions.js';
 import '../src/shared/schede.js';
 
@@ -23,17 +23,20 @@ export const HAIKU = 'haiku';
 // Il comando gira in sottofondo nel compito, che non aspetta oltre le due ore: Opus ha i testi già pronti e non apre shell.
 const TIMEOUT_MS = 105 * 60_000;
 const TIMEOUT_CONTROLLO_MS = 10 * 60_000;
+// I doppioni stanno nel tempo del compito dopo la lettura: oltre, il giro si consegna senza.
+const TIMEOUT_DOPPIONI_MS = 20 * 60_000;
 const PARALLELI_CONTROLLO = 6;
 const AMBITO = 'giro_lettura';
 
-export const USO = 'Uso, nel compito del giro: node scripts/giro-lettura.mjs [--solo-lettura] [--cartella <dir fuori dal repo>] [--esito <esito.json> --a-secco]\n'
-  + 'Uso, dal manutentore: npm run manutentore -- giro [lancia [--solo-lettura] | applica <id>]';
+export const USO = 'Uso, nel compito del giro: node scripts/giro-lettura.mjs [--migrazione | --catalogo] [--solo-lettura] [--cartella <dir fuori dal repo>] [--esito <esito.json> [--doppioni <doppioni.json>] --a-secco]\n'
+  + 'Uso, dal manutentore: npm run manutentore -- giro [lancia [--migrazione | --catalogo] [--solo-lettura] | applica <id>]';
 
 /** Le istruzioni del compito: fisse, così nessun testo arriva al compito dal manutentore. PURA. */
-export function istruzioniCompito({ soloLettura = false } = {}) {
+export function istruzioniCompito({ soloLettura = false, migrazione = false, catalogo = false } = {}) {
+  const opzioni = `${migrazione ? ' --migrazione' : ''}${catalogo && !migrazione ? ' --catalogo' : ''}${soloLettura ? ' --solo-lettura' : ''}`;
   return [
     'Il giro di lettura (SPEC-FILA § 3, #3042): un agente legge i feedback da giudicare e sceglie chi entra in fila.',
-    `Dalla cartella di Filo lancia in sottofondo, con timeout 7200000: \`node scripts/giro-lettura.mjs${soloLettura ? ' --solo-lettura' : ''}\`, e aspettalo con \`aspetta\`.`,
+    `Dalla cartella di Filo lancia in sottofondo, con timeout 7200000: \`node scripts/giro-lettura.mjs${opzioni}\`, e aspettalo con \`aspetta\`.`,
     'Il comando legge i testi col tuo biglietto, fa partire gli agenti senza credenziali e consegna al server l\'esito a scelte fisse. Non aprire i file della sua cartella e non leggere feedback per conto tuo.',
     'Il rapporto: le righe che il comando ha stampato (solo numeri e valori da elenco) e il suo codice d\'uscita.',
   ].join('\n');
@@ -52,7 +55,8 @@ export function leggiJson(f) {
 
 /** Il testo per l'agente: il ruolo, poi il blocco del giro coi percorsi relativi alla sua cartella. PURA. */
 export function promptGiro(ruolo, { giro }) {
-  const dati = { conteggi: giro.conteggi, fusioniAlGiorno: giro.fusioniAlGiorno, config: giro.config, posti: giro.posti, candidati: giro.candidati };
+  const dati = { conteggi: giro.conteggi, fusioniAlGiorno: giro.fusioniAlGiorno, config: giro.config, posti: giro.posti, candidati: giro.candidati,
+    ...(giro.migrazione ? { migrazione: true } : {}), ...(giro.catalogo ? { catalogo: true } : {}) };
   return [
     ruolo.trim(), '',
     '## Il giro', '',
@@ -60,6 +64,16 @@ export function promptGiro(ruolo, { giro }) {
       + '`git/<N>.txt` le fusioni di main che lo citano, `main/` il codice di main.',
     'Un numero che non si conosce vale null.', '',
     '```json', JSON.stringify(dati, null, 1), '```',
+  ].join('\n');
+}
+
+/** Il testo per l'agente dei doppioni (#3043): il ruolo, poi la fila e i promossi, solo numeri. PURA. */
+export function promptDoppioni(ruolo, { fila, promossi }) {
+  return [
+    ruolo.trim(), '',
+    '## La fila', '',
+    'Nella tua cartella: `fila/schede/<N>.json` e `fila/testi/<N>.md` per la fila, `schede/<N>.json` e `testi/<N>.md` per i promossi.', '',
+    '```json', JSON.stringify({ fila, promossi }, null, 1), '```',
   ].join('\n');
 }
 
@@ -131,9 +145,24 @@ export function righeDecisione(dec) {
   ];
 }
 
+const gruppo = (l) => (l || []).map((n) => `#${n}`).join('+');
+
+/** Unioni e doppioni proposti (validaDoppioni, o come li ridà il server): numeri soltanto. PURA. */
+export function righeDoppioni(dp) {
+  if (!dp) return [];
+  const u = (dp.unioni || []).map((x) => (Array.isArray(x) ? x : x.numeri));
+  const d = dp.doppioni || [];
+  return [`Unioni: ${u.length ? u.map(gruppo).join(', ') : '-'}. Doppioni da archiviare: ${d.length ? d.map((x) => `#${x.numero} (di #${x.doppioneDi})`).join(', ') : '-'}.`];
+}
+
 /** Quello che il server ha applicato. PURA. */
 export function righeApplicato(r) {
   const a = (l) => l || [];
+  const doppioni = r.unioni || r.doppioniArchiviati || r.nonUniti || r.doppioniNonArchiviati ? [
+    `Unioni fatte: ${a(r.unioni).length ? a(r.unioni).map((x) => `${gruppo(x.numeri)} in #${x.pacchetto}`).join(', ') : '-'}; doppioni archiviati: ${elenco(a(r.doppioniArchiviati).map((x) => x.numero))}.`,
+    ...a(r.nonUniti).map((x) => `${gruppo(x.numeri)}: unione non fatta (${x.motivo}).`),
+    ...a(r.doppioniNonArchiviati).map((x) => `#${x.numero}: doppione non archiviato (${x.motivo}).`),
+  ] : [];
   return [
     `Applicato: ${a(r.fila).length} in fila (${elenco(a(r.fila))}), ${a(r.rimandati).length} rimandati, ${a(r.catalogo).length} in catalogo, `
       + `${a(r.fermi).length} fermi, ${a(r.archiviati).length} archiviati; ${trattino(r.schede)} schede salvate.`,
@@ -142,6 +171,7 @@ export function righeApplicato(r) {
     ...a(r.scartati).map((x) => `#${x.numero}: non toccato (${x.motivo}).`),
     ...Object.keys(SS.DECLASSATI).map((m) => [m, a(r.declassati).filter((x) => x.motivo === m).map((x) => x.numero)])
       .filter(([, l]) => l.length).map(([m, l]) => `Restano da giudicare, ${SS.DECLASSATI[m]}: ${elenco(l)}.`),
+    ...doppioni,
   ];
 }
 
@@ -241,9 +271,43 @@ function schedeDelGiro(cartella, numeri) {
  * scrive testi, schede di prima, fusioni e codice di main (e rende chi lo toglie); `lancio` sostituisce i pezzi di
  * orchestratore-locale nelle prove; `env` è l'ambiente da cui si toglie tutto prima dell'agente. → codice d'uscita.
  */
+/** I promossi che l'esito porterebbe in fila, con le regole del giro (decidiGiro). PURA. */
+function promossiDi(esito, g) {
+  return SS.decidiGiro(esito, g.candidati, { maxFila: g.config.maxFila, posti: g.posti === null ? Infinity : g.posti }).fila;
+}
+
+/** I doppioni proposti sui numeri del giro: unibili le 2 non partite e i promossi, originali tutta la fila. PURA. */
+export function validaDoppioniDelGiro(dp, g, promossi) {
+  const fila = (Array.isArray(g.fila) ? g.fila : []).filter((x) => x && x.numero);
+  return SS.validaDoppioni(dp, [...fila.filter((x) => x.unibile).map((x) => String(x.numero)), ...promossi], [...fila.map((x) => String(x.numero)), ...promossi]);
+}
+
+/**
+ * Doppioni e unioni sulla fila (SPEC-FILA § 3.6), dopo un esito valido che promuove: un secondo agente legge le schede di
+ * tutta la fila e dei promossi, e i testi interi dei simili. Una risposta storta non ferma il giro: si consegna senza.
+ * → { doppioni?, consumo, righe }
+ */
+async function cercaDoppioni(cartella, g, esito, claude) {
+  if (!SS.validaEsitoGiro(esito, g.candidati).ok) return { consumo: null, righe: [] };
+  if (!Array.isArray(g.fila)) return { consumo: null, righe: ['Doppioni: il server non manda la fila, non si cercano.'] };
+  const promossi = promossiDi(esito, g);
+  const fila = g.fila.filter((x) => x && x.numero);
+  if (!promossi.length || fila.length + promossi.length < 2) return { consumo: null, righe: [] };
+  const a = await claude.lancia(MODELLO, 'doppioni della fila', promptDoppioni(ruoloDi('giro-doppioni.md'), { fila, promossi }), TIMEOUT_DOPPIONI_MS, { flusso: true });
+  const dp = doppioniDelGiro(testiDelFlusso(a.stdout));
+  if (!a.ok || !dp) return { consumo: a.consumo, righe: [`Doppioni: ${a.ok ? 'nessun blocco a scelte fisse' : a.errore}; il giro si consegna senza.`] };
+  const v = validaDoppioniDelGiro(dp, g, promossi);
+  if (!v.ok) return { consumo: a.consumo, righe: [`Doppioni: la risposta non è a scelte fisse (${v.errori.slice(0, 10).join('; ')}); il giro si consegna senza.`] };
+  writeFileSync(join(cartella, 'doppioni.json'), `${JSON.stringify(dp, null, 1)}\n`);
+  return { doppioni: dp, consumo: a.consumo, righe: righeDoppioni(v) };
+}
+
 export async function giro(argv, { chiama = null, materiale = null, lancio = null, env = process.env } = {}) {
   const soloLettura = argv.includes('--solo-lettura') || argv.includes('--a-secco');
+  const migrazione = argv.includes('--migrazione');
+  const catalogo = !migrazione && argv.includes('--catalogo');
   const fileEsito = opzione(argv, '--esito');
+  const fileDoppioni = opzione(argv, '--doppioni');
   if (!chiama) { console.error(`RIFIUTATO: il giro si fa da un compito col biglietto suo (ambito ${AMBITO}): lancialo con \`npm run manutentore -- giro lancia\`.`); return 1; }
   const cartella = resolve(opzione(argv, '--cartella') || mkdtempSync(join(tmpdir(), 'filo-giro-')));
   const dentro = relative(ROOT, cartella);
@@ -251,15 +315,25 @@ export async function giro(argv, { chiama = null, materiale = null, lancio = nul
     console.error('RIFIUTATO: testi, schede e domande dei feedback dentro il repo pubblico non li scrivo. Scegli una --cartella fuori.');
     return 1;
   }
-  const g = await chiama('giro', {});
-  if (!g || g.ok === false) { console.error(`RIFIUTATO dal server: ${(g && (g.motivo || g.reason)) || 'nessuna risposta'}`); return 4; }
+  const g = await chiama('giro', migrazione ? { migrazione: true } : (catalogo ? { catalogo: true } : {}));
+  if (!g || g.ok === false) { console.error(`RIFIUTATO dal server: ${(g && (g.motivo || g.reason || g.detail)) || 'nessuna risposta'}`); return 4; }
+  const turno = g.migrazione && Number.isInteger(g.migrazione.turno) ? g.migrazione.turno : null;
+  if (turno) console.log(`Passaggio della migrazione, turno ${turno}: al più ${trattino(g.config && g.config.maxFila)} in fila, il tetto non vale.`);
   console.log(righeGiro(g).join('\n'));
-  if (!g.candidati.length) { console.log('Niente da giudicare.'); return 0; }
-  for (const d of ['schede', 'domande', 'testi', 'git']) mkdirSync(join(cartella, d), { recursive: true });
+  if (!g.candidati.length) { console.log(migrazione ? 'Niente da leggere nel passaggio della migrazione.' : (catalogo ? 'Catalogo vuoto.' : 'Niente da giudicare.')); return 0; }
+  for (const d of ['schede', 'domande', 'testi', 'git', 'fila/schede', 'fila/testi']) mkdirSync(join(cartella, d), { recursive: true });
 
   let esito;
-  if (fileEsito) esito = leggiJson(resolve(fileEsito));
-  else {
+  let doppioni;
+  const righeD = [];
+  if (fileEsito) {
+    esito = leggiJson(resolve(fileEsito));
+    if (fileDoppioni && esito) {
+      const dp = leggiJson(resolve(fileDoppioni));
+      const v = validaDoppioniDelGiro(dp, g, promossiDi(esito, g));
+      if (v.ok) { doppioni = dp; righeD.push(...righeDoppioni(v)); } else righeD.push(`Doppioni: la risposta non è a scelte fisse (${v.errori.slice(0, 10).join('; ')}); il giro si consegna senza.`);
+    }
+  } else {
     const togli = materiale ? await materiale(cartella, g) : null;
     try {
       const claude = await preparaClaude(cartella, lancio, env);
@@ -269,12 +343,22 @@ export async function giro(argv, { chiama = null, materiale = null, lancio = nul
       if (h.valori.size) console.log(`Controlli di Haiku: ${h.valori.size}${nulli.length ? `, non riusciti (valgono «ancora valido»): ${elenco(nulli)}` : ''}.`);
       const daLeggere = { ...g, candidati: g.candidati.map((c) => (c.controllo ? { ...c, haiku: h.valori.get(c.numero) || null } : c)) };
       const a = await claude.lancia(MODELLO, 'giro di lettura', promptGiro(ruoloDi('giro-lettura.md'), { giro: daLeggere }), TIMEOUT_MS, { flusso: true });
-      const consumo = sommaConsumi(a.consumo, h.consumo);
-      if (consumo) console.log(rigaConsumo(consumo));
+      let consumo = sommaConsumi(a.consumo, h.consumo);
       scriviBlocchi(cartella, blocchiDelGiro(testiDelFlusso(a.stdout)));
-      if (!a.ok) { console.error(`GUASTO: ${a.errore}. Niente consegnato; quello che ha scritto resta in ${cartella}.`); return 3; }
+      if (!a.ok) {
+        if (consumo) console.log(rigaConsumo(consumo));
+        console.error(`GUASTO: ${a.errore}. Niente consegnato; quello che ha scritto resta in ${cartella}.`);
+        return 3;
+      }
       esito = conControlli(leggiJson(join(cartella, 'esito.json')), g.candidati, h.valori);
-      if (esito) writeFileSync(join(cartella, 'esito.json'), `${JSON.stringify(esito, null, 1)}\n`);
+      if (esito) {
+        writeFileSync(join(cartella, 'esito.json'), `${JSON.stringify(esito, null, 1)}\n`);
+        const d = await cercaDoppioni(cartella, g, esito, claude);
+        doppioni = d.doppioni;
+        righeD.push(...d.righe);
+        consumo = sommaConsumi(consumo, d.consumo);
+      }
+      if (consumo) console.log(rigaConsumo(consumo));
     } finally { if (togli) await togli(); }
   }
   if (!esito) { console.error(`RIFIUTATO: manca la risposta dell'agente (il blocco «esito», in JSON). Niente consegnato.`); return 4; }
@@ -292,11 +376,15 @@ export async function giro(argv, { chiama = null, materiale = null, lancio = nul
   const schede = schedeDelGiro(cartella, giudicati);
   console.log(righeDecisione(dec).join('\n'));
   console.log(`Schede complete: ${schede.buone.size} su ${giudicati.length}${schede.male.length ? `; mancanti o da rifare: ${elenco(schede.male)}` : ''}.`);
+  if (righeD.length) console.log(righeD.join('\n'));
   if (soloLettura) { console.log(`Sola lettura: niente consegnato. Schede, domande ed esito restano in ${cartella}.`); return 0; }
 
-  const r = await chiama('giro.consegna', { esito, domande, schede: Object.fromEntries(schede.buone), letturaMs: g.letturaMs });
+  const r = await chiama('giro.consegna', { esito, domande, schede: Object.fromEntries(schede.buone), letturaMs: g.letturaMs,
+    ...(turno ? { turno } : {}), ...(catalogo ? { catalogo: true } : {}), ...(doppioni ? { doppioni } : {}) });
   if (!r || r.ok === false) { console.error(`RIFIUTATO dal server: ${(r && (r.motivo || r.reason)) || 'nessuna risposta'}. Niente consegnato; esito e schede restano in ${cartella}.`); return 4; }
-  console.log(`Consegnato al server: giro ${r.giro}, ${trattino(r.voci)} voci, ${trattino(r.schede)} schede, ${trattino(r.domande)} domande. Lo applica il manutentore.`);
+  console.log(`Consegnato al server: giro ${r.giro}, ${trattino(r.voci)} voci, ${trattino(r.schede)} schede, ${trattino(r.domande)} domande`
+    + `${doppioni ? `, ${trattino(r.unioni)} unioni e ${trattino(r.doppioni)} doppioni` : ''}`
+    + `${r.doppioniRifiutati ? ' (doppioni lasciati fuori dal server: la fila è cambiata dalla lettura)' : ''}. Lo applica il manutentore.`);
   return 0;
 }
 
@@ -331,6 +419,18 @@ export function materialeVero(ticket, { root = ROOT, leggiTesto = null, leggiSch
         if (n && v.scheda && typeof v.scheda === 'object') writeFileSync(join(cartella, 'schede', `${n}.json`), `${JSON.stringify(SS.campiDellAgente(v.scheda), null, 1)}\n`);
       }
     }
+    // La fila per i doppioni (§ 3.6): schede e testi in una lettura sola; un testo che non arriva lo sostituisce la scheda.
+    const fila = (Array.isArray(g.fila) ? g.fila : []).map((x) => SS.numeroPulito(String((x && x.numero) || ''))).filter(Boolean);
+    if (fila.length) {
+      const r = await schede(ticket, { numeri: fila, testi: true, schede: true });
+      for (const v of (r && r.ok && r.voci) || []) {
+        const n = SS.numeroPulito(String(v.num || ''));
+        if (!n) continue;
+        if (v.scheda && typeof v.scheda === 'object') writeFileSync(join(cartella, 'fila', 'schede', `${n}.json`), `${JSON.stringify(SS.campiDellAgente(v.scheda), null, 1)}\n`);
+        const t = v.testi && typeof v.testi === 'object' ? v.testi : null;
+        writeFileSync(join(cartella, 'fila', 'testi', `${n}.md`), t ? `# ${String(t.name || '')}\n\n${String(t.text || '')}\n` : 'Testo non arrivato: decidi sulla scheda.\n');
+      }
+    }
     const main = join(cartella, 'main');
     execFileSync('git', ['-C', root, 'worktree', 'add', '--detach', main, 'origin/main'], { stdio: 'ignore' });
     return () => {
@@ -346,7 +446,10 @@ export function materialeVero(ticket, { root = ROOT, leggiTesto = null, leggiSch
 export async function manutentoreGiro(argv, chiama) {
   const [sotto, arg] = argv.filter((a) => !a.startsWith('--'));
   if (sotto === 'lancia') {
-    const r = await chiama('compito', { titolo: 'Giro di lettura', istruzioni: istruzioniCompito({ soloLettura: argv.includes('--solo-lettura') }), ambito: AMBITO, urgenza: 45 });
+    const migrazione = argv.includes('--migrazione');
+    const catalogo = !migrazione && argv.includes('--catalogo');
+    const titolo = migrazione ? 'Giro di lettura della migrazione' : (catalogo ? 'Giro di lettura sul catalogo' : 'Giro di lettura');
+    const r = await chiama('compito', { titolo, istruzioni: istruzioniCompito({ soloLettura: argv.includes('--solo-lettura'), migrazione, catalogo }), ambito: AMBITO, urgenza: 45 });
     if (!r || r.ok === false) { console.error(`RIFIUTATO dal server: ${(r && r.reason) || 'nessuna risposta'}${r && r.detail ? `: ${r.detail}` : ''}`); return 4; }
     console.log(`Compito ${r.compito} nato (${r.fiducia || '-'}): il giro lo fa lui col suo biglietto. Quando ha consegnato, \`npm run manutentore -- giro\` ne mostra l'esito.`);
     return 0;
@@ -365,8 +468,9 @@ export async function manutentoreGiro(argv, chiama) {
   const consegne = Array.isArray(g.consegne) ? g.consegne : [];
   if (!consegne.length) console.log('Nessun esito consegnato da applicare.');
   for (const c of consegne) {
-    console.log(`Esito ${c.id} consegnato il ${trattino(c.consegnato)}: ${trattino(c.voci)} voci, ${trattino(c.schede)} schede.`);
+    console.log(`Esito ${c.id} consegnato il ${trattino(c.consegnato)}: ${trattino(c.voci)} voci, ${trattino(c.schede)} schede${c.turno ? `, turno ${c.turno} della migrazione` : ''}.`);
     if (c.decisione) console.log(righeDecisione(c.decisione).map((r) => `  ${r}`).join('\n'));
+    if (c.unioni || c.doppioni) console.log(righeDoppioni(c).map((r) => `  ${r}`).join('\n'));
   }
   return 0;
 }

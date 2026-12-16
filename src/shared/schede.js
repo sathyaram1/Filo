@@ -197,6 +197,65 @@
     return out;
   }
 
+  // Doppioni e unioni sulla fila (SPEC-FILA § 3.6, #3043): la risposta dell'agente che li cerca, anche lei a scelte fisse.
+  const VERSIONE_DOPPIONI = 1;
+  const UNIONE_MAX = 20;
+  const UNIONI_MAX = 50;
+
+  /**
+   * `{ versione, unioni: [[N, M, …]], doppioni: [{ numero, doppione_di }] }`: chi si unisce o si archivia sta in `unibili`
+   * (le 2 non partite e i promossi del giro), l'originale di un doppione in `originali` (tutta la fila); ogni numero al più
+   * in un posto. → { ok, errori, unioni, doppioni: [{ numero, doppioneDi }] }. PURA.
+   */
+  function validaDoppioni(e, unibili, originali) {
+    const pulisci = (l) => new Set((l || []).map((n) => numeroPulito(String(n))));
+    const ammessi = pulisci(unibili);
+    const originaliOk = pulisci(originali || unibili);
+    const errori = [];
+    if (!e || typeof e !== 'object' || Array.isArray(e)) return { ok: false, errori: ['la risposta non è un oggetto JSON'], unioni: [], doppioni: [] };
+    if (Object.keys(e).some((k) => ['versione', 'unioni', 'doppioni'].indexOf(k) < 0)) errori.push('la risposta ha una chiave fuori dall\'elenco (versione, unioni, doppioni)');
+    if (e.versione !== VERSIONE_DOPPIONI) errori.push(`«versione» deve essere ${VERSIONE_DOPPIONI}`);
+    const unioni = Array.isArray(e.unioni) ? e.unioni : (e.unioni === undefined ? [] : null);
+    const doppioni = Array.isArray(e.doppioni) ? e.doppioni : (e.doppioni === undefined ? [] : null);
+    if (!unioni) errori.push('«unioni» non è un elenco');
+    if (!doppioni) errori.push('«doppioni» non è un elenco');
+    if (!unioni || !doppioni) return { ok: false, errori, unioni: [], doppioni: [] };
+    if (unioni.length > UNIONI_MAX) errori.push(`${unioni.length} unioni: al più ${UNIONI_MAX}`);
+    const visti = new Set();
+    const usa = (num, dove) => {
+      if (!num) { errori.push(`${dove}: non è un numero di feedback`); return false; }
+      if (!ammessi.has(num)) { errori.push(`${dove} (#${num}): non è una 2 non partita della fila né un promosso del giro`); return false; }
+      if (visti.has(num)) { errori.push(`${dove} (#${num}): sta già in un'altra unione o doppione`); return false; }
+      visti.add(num);
+      return true;
+    };
+    const outU = [];
+    unioni.forEach((g, i) => {
+      const dove = `unione ${i + 1}`;
+      if (!Array.isArray(g) || g.length < 2 || g.length > UNIONE_MAX) { errori.push(`${dove}: un elenco da 2 a ${UNIONE_MAX} numeri`); return; }
+      const nums = g.map((x, j) => (usa(numeroDellaVoce(x), `${dove}, voce ${j + 1}`) ? numeroDellaVoce(x) : '')).filter(Boolean);
+      if (nums.length === g.length) outU.push(nums);
+    });
+    const outD = [];
+    doppioni.forEach((d, i) => {
+      const dove = `doppione ${i + 1}`;
+      if (!d || typeof d !== 'object' || Array.isArray(d)) { errori.push(`${dove}: non è un oggetto`); return; }
+      if (Object.keys(d).some((k) => k !== 'numero' && k !== 'doppione_di')) errori.push(`${dove}: una chiave fuori dall'elenco (numero, doppione_di)`);
+      const num = numeroDellaVoce(d.numero);
+      const o = numeroDellaVoce(d.doppione_di);
+      if (!o || !originaliOk.has(o)) { errori.push(`${dove}: «doppione_di» è il numero dell'originale, fra la fila e i promossi`); return; }
+      if (o === num) { errori.push(`${dove} (#${num}): un feedback non è il doppione di se stesso`); return; }
+      if (usa(num, dove)) outD.push({ numero: num, doppioneDi: o });
+    });
+    // L'originale resta: non si archivia come doppione di un altro, e chi lo segue lo trova.
+    const inUnione = new Set([].concat(...outU));
+    for (const d of outD) {
+      if (outD.some((x) => x.numero === d.doppioneDi)) errori.push(`doppione #${d.numero}: il suo originale #${d.doppioneDi} è a sua volta un doppione`);
+      if (inUnione.has(d.doppioneDi)) errori.push(`doppione #${d.numero}: il suo originale #${d.doppioneDi} sta in un'unione; mettilo nell'unione`);
+    }
+    return { ok: errori.length === 0, errori, unioni: outU, doppioni: outD };
+  }
+
   /**
    * I soli campi a scelta fissa di una scheda (§ 3.5), coi valori che stanno negli elenchi: arrivano al manutentore
    * anche quando la scheda l'ha scritta chi ha letto testo non fidato. Accetta la forma salvata (`campi`) o quella piana. PURA.
@@ -252,6 +311,7 @@
     FILE_MAX, TESTER, GRANDEZZE, CAMPI_DELLA_LETTURA,
     validaScheda, sceltaFissa, campiDellAgente, perIlDocumento, dalDocumento, numeroPulito, fileNormale, fileStorto,
     VERSIONE_GIRO, ESITI_GIRO, CONTROLLI, VERIFICHE, DECLASSATI, validaEsitoGiro, decidiGiro, numeroDellaVoce,
+    VERSIONE_DOPPIONI, UNIONE_MAX, validaDoppioni,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -11,7 +11,9 @@ Il manutentore fa quello che oggi fanno gli sviluppatori che «coordinano gli
 agenti»: fa in modo che il sistema di Filo funzioni e che migliori. Non fa i
 singoli lavori. Tre facce dello stesso compito:
 
-- **regia**: decide cosa si lavora, in che ordine, quanto in parallelo;
+- **regia**: tiene piena la fila coi giri di lettura e decide quanto in
+  parallelo; cosa entra e in che ordine lo decidono la fila e l'agente che
+  legge (SPEC-FILA, #3043);
 - **pronto soccorso**: un guasto, un deploy rosso, un lavoro che gira a vuoto
   si indagano al primo segnale, e si riaggiusta il lavoro perché prosegua;
 - **misura**: ogni cosa sospetta è un'opportunità. Cerca dati nuovi nei
@@ -50,39 +52,22 @@ Modello: **Opus** a sforzo high (scelta dell'owner del 4 novembre: Fable
 consuma più in fretta il limite settimanale, quello che ferma le routine, e ha
 un suo tetto dentro il limite comune).
 
-## 2. La scala delle priorità
+## 2. La priorità come posto
 
-La priorità non è più una coda: dice quanto una cosa conta oggi.
+Dalla fila (SPEC-FILA, decisa dall'owner l'8 e il 9 dicembre 2026) la priorità
+non è un grado di importanza: dice dove sta il feedback. 3 emergenza, davanti a
+tutto (la toglie solo l'owner); 2 la fila, in ordine di ingresso, fra 150 e 200
+lavori; 1 fuori dalla fila, «da giudicare» o «fermo» col motivo; 0 catalogo.
+Chi parte lo decide il server, coi posti liberi e i file dei lavori in corso
+(SPEC-FILA § 2); cosa entra in fila lo decide l'agente del giro di lettura col
+criterio dell'owner, che sta nel suo ruolo (`routines/roles/giro-lettura.md`).
+Al manutentore restano i numeri della fila e i giri da lanciare (§ 4).
 
-| | cosa | chi la mette | come si lavora |
-|---|---|---|---|
-| **3** | urgentissimo, a prescindere dall'efficienza: buchi di sicurezza attaccabili oggi (non un irrobustimento, né la lacuna di copertura di un filtro già presente: la soglia sta nel prompt del giudice di priorità del server), funzioni che l'owner vuole subito e per cui accetta un riallineamento | owner, giudici (solo a una segnalazione di un utente: un feedback nato da una routine, residuo, rilievo esterno, segnalazione di un worker o pacchetto, esce dal giudice al più a 2, #2710), manutentore (può crearne, **non toglierne**) | parte subito, fuori da ogni ordine, in parallelo salvo sui file di un'altra 3 aperta (FEEDBACK-STATES.md, la scala; #2680) |
-| **2** | importante: da mettere presto nell'ordine | manutentore (e owner); il giudice solo per la lacuna di copertura di un filtro con dati privati diretti ai modelli (#2700) | nell'ordine parte come le altre; senza un ordine pronto la coda per urgenza la dà anche a basse chiuse |
-| **1** | da fare | manutentore, owner, giudici | parte quando il manutentore la mette nell'ordine |
-| **0** | da fare idealmente, rimandato a lungo termine: difetti minori per cui lo sforzo oggi non vale (un difetto grafico fra scroll e zoom, un errore raro senza danni permanenti) | manutentore (e owner) | non entra nell'ordine; ne esistono infiniti, e oggi conta più un'analisi per velocizzare Filo che correggerli |
-
-**L'ordine è l'unica condizione per cominciare** (#2269). Un primo lavoro
-nell'ordine parte a qualunque priorità da 0 a 2; fuori dall'ordine parte solo
-una 3. Con l'ordine vuoto, o senza lavori che possano partire, il server dà la
-coda per urgenza, e solo lì le priorità 0 e 1 restano chiuse fino all'ultimo
-giorno prima del rinnovo. Non c'è una rosa delle 2: la stessa scelta si
-scriveva tre volte (classe nel taccuino, priorità 2, ordine), e un primo
-lavoro a 1 nell'ordine non partiva. I compiti senza feedback stanno nell'ordine
-col loro id (`C-12`) accanto ai numeri, e un feedback può aspettare un compito:
-l'attesa si scioglie quando il compito chiude. Le sessioni libere (compiti,
-sessioni accese a mano) seguono la stessa sequenza del pacemaker: le 3, poi
-l'ordine nella sua sequenza, primi lavori e lavori già iniziati insieme, a
-qualunque priorità; poi i lavori già iniziati fuori dall'ordine, poi il resto
-per urgenza (#2411: un primo lavoro al 5° posto restava dietro ogni verifica
-più in basso). La stessa sequenza, senza i feedback che hanno già una
-sessione in viaggio, divide i posti fra la voce normale e quella del server, e
-decide quando una sessione lascia il posto all'altra voce. Un primo lavoro
-dell'ordine fermo da ore porta il perché sulla scheda, come un lavoro in
-revisione.
-
-La soglia fra i livelli si muove con la maturità di Filo e con i token
-disponibili. Lo decide il manutentore, e lo scrive nel taccuino quando cambia
-il criterio.
+Prima della migrazione (SPEC-FILA § 4) l'interruttore della fila è spento e il
+server legge ancora l'ordine scritto: il manutentore non lo riscrive, lancia la
+prova a secco e chiede il sì dell'owner. Una settimana dopo l'accensione senza
+ritorni apre il lavoro che toglie l'ordine scritto a mano da server e
+strumenti.
 
 **Tetti.** I tetti per priorità di oggi (6 lavori a priorità 3 insieme, 4 a
 priorità 2) spariscono: li sostituiscono le priorità 3 che partono sempre e il
@@ -92,18 +77,18 @@ insieme (default 20), che il manutentore non può alzare. Restano la pausa
 crescente del pacemaker sulle accensioni nate morte e il tetto sulle richieste
 al minuto.
 
-**Transizione.** Le centinaia di priorità 2 in coda oggi scendono a 1 in un
-colpo. Nessuna segnalazione si perde: cambia solo quante 2 si vedono in
-Gestione. Il primo mattino dopo #2269 il manutentore toglie dal taccuino le
-regole sulla rosa.
-
 ## 3. Cosa può fare, e cosa no
 
 Può, da solo e senza passare dall'owner:
 
-- scrivere l'**ordine** dei feedback e dei compiti e il **parallelismo N**; il
-  server accende una sessione per voce dell'ordine, fino a N, come in #1680;
-- cambiare le **priorità** (0, 1, 2; creare 3; mai abbassare una 3);
+- scrivere il **parallelismo N** e lanciare i **giri di lettura** (SPEC-FILA
+  § 3), che ne applica l'esito a scelte fisse; i doppioni e le unioni sulla
+  fila li trova l'agente dei doppioni del giro (§ 3.6) e li applica lo stesso
+  esito;
+- la **migrazione** alla fila (SPEC-FILA § 4): la prova a secco, i lotti dopo
+  il sì dell'owner, i giri della migrazione, l'accensione e il ritorno indietro;
+- cambiare le **priorità** (0, 1, 2 sotto il tetto della fila; creare 3; mai
+  abbassare una 3);
 - comporre **pacchetti** (SPEC-RIDISEGNO-LAVORO § 3.1) e mettere **attese**
   fra feedback, o di un feedback su un compito;
 - aprire feedback, compiti e domande; archiviare doppioni e mettere note; **sbloccare
@@ -130,13 +115,12 @@ di processo dei worker sì: § 4), alzare il freno d'emergenza.
 
 ## 4. Ritmo: una decisione al giorno, e sveglie
 
-**La decisione del mattino, ogni giorno.** Legge tutte le schede (una riga per
-feedback, ~800 oggi), le indicazioni dell'owner nel taccuino, i rami vivi coi
-loro file, la spesa della settimana per account. Scrive: l'ordine (almeno 2×N
-lavori pronti), N, i pacchetti, le attese. È l'unica lettura intera: ~240k token,
-una volta al giorno. Prima della lettura il censimento delle schede parte da
-lui: Haiku scrive quelle mancanti o vecchie, Opus rilegge quelle che tolgono
-lavoro e un campione.
+**La decisione del mattino, ogni giorno.** Legge i numeri della fila (quanti
+lavori, quanti giorni, quanti feedback a 1 per motivo, i fermi sull'owner, gli
+incagliati), le indicazioni dell'owner nel taccuino e la spesa della settimana
+per account. Decide N e i giri di lettura da lanciare, poi scrive il recap. Le
+schede non le legge più tutte: le scrive e le aggiorna l'agente che legge, a
+ogni giro (SPEC-FILA § 3.5).
 
 **A secco.** Un'indicazione dell'owner nel taccuino chiede la prova a secco:
 finché c'è, nessuna accensione (mattino, battito, sveglia) cambia il lavoro;
@@ -181,34 +165,14 @@ lavoro fatto con meno. Il lunedì rilegge gli interventi dell'owner. La spesa a
 consumo (OpenRouter, Google Cloud) la raccoglie il server ogni mattina per
 servizio, con un allarme sopra il tetto dell'owner o a una crescita forte.
 
-**L'ordine non resta mai corto.** A ogni battito e sveglia l'ordine contiene
-almeno 2×N lavori che possono partire subito; quelli in attesa, fermi, che
-restano locali o in mano all'owner non contano. Il conto lo fa il server (lo
-stato e il comando `ordine` dicono i pronti contro i 2×N). Se mancano, il
-manutentore riscrive l'ordine col criterio qui sotto; lo annota nel
-taccuino, e il recap del giorno dopo lo racconta. La spesa si regola con N,
-non svuotando l'ordine. Non in una giornata a secco.
-
-**Il criterio dell'ordine** (05/12/2026, #3016; sostituisce la classe come
-primo criterio). Parte dall'obiettivo del mese, che sta in una riga sola del
-ruolo (§ Le regole dell'ordine) e si cambia lì. L'ordine si sceglie guardando
-tutti gli aperti, non allungando quello di ieri. a) Prima ciò che blocca altri
-lavori e gli efficientamenti che si ripagano presto o tolgono lavoro
-all'owner. b) Poi le funzioni che danno un motivo per usare Filo e per
-parlarne. Lo sforzo serve solo a scegliere fra due lavori di effetto simile:
-un lavoro grosso che un tester racconta viene prima di dieci piccoli che
-nessuno nota. c) Una cosa chiesta dall'owner di persona è un indizio forte.
-d) Il resto dopo, uno ogni tanto: irrobustimenti, casi rari, residui dei
-lavori fusi, sicurezza senza danno possibile oggi. Un lavoro che prima del
-codice ha bisogno di decisioni dell'owner non è pronto: domanda, e fuori
-dall'ordine. La classe della perizia resta un dato della scheda.
-
-Poi i rami vivi: un lavoro che tocca i file di un ramo vivo aspetta, e
-intanto entra il prossimo del criterio in un'area libera; un compito può stare
-davanti a un feedback; un lavoro già iniziato non si mette in attesa di uno
-non iniziato: resta nell'ordine sopra di lui. Il 06/11 la rosa del mattino si è svuotata a metà giornata,
-nessun battito l'ha riempita e le quote sono rimaste ferme per quattordici ore
-circa.
+**La fila fra 150 e 200 lavori** (SPEC-FILA § 3.1, numeri in
+configurazione). A ogni controllo, al mattino e a ogni battito, il manutentore
+conta i lavori in fila, senza rileggere i feedback; se sono pochi lancia giri di
+lettura uno dopo l'altro, finché la fila torna nella fascia o non resta niente
+da giudicare. Quanti giri e quando lo decide lui; quali feedback entrano e in
+che ordine lo decide l'agente che legge. Con la fila corta e niente da
+giudicare lancia un giro sul catalogo (§ 2.8). La spesa si regola con N. Non in
+una giornata a secco.
 
 Fermo su un guasto suo, invece, valgono solo le accensioni del § 7.
 
@@ -400,18 +364,15 @@ operazione del server che gli dà schede e testi; in locale funziona da subito
 con `npm run manutentore -- contesto` più il taccuino.
 
 **Il recap del mattino.** Breve, in Gestione → Automazioni, un foglio al
-giorno: fusioni e spesa di ieri, scelte prese (ordine, N, pacchetti) e perché,
-le ore con posti liberi e l'ordine senza lavori pronti (l'obiettivo è nessuna),
-esperimenti e cosa hanno portato, efficientamenti con la misura, segnali che
-sta seguendo, come ha applicato le indicazioni dell'owner. **Mai cose da fare
-per l'owner né domande**: quelle vanno nelle domande. Il recap è per ciò che
-si può perdere senza danno e interessa sapere. Dal #3016 ha in testa il
-taccuino arrivato vuoto, se è successo, e una funzione del tipo b) ferma su
-una decisione o un'approvazione; poi la parte «In programma» (i prossimi
-lavori nell'ordine in cui partono, una riga con cosa cambia per chi usa Filo e
-perché sta lì; per ognuno dei primi dieci quale lavoro rimasto fuori è stato
-scartato per lui; sotto, cosa è fermo e perché). Un lavoro che aspetta l'owner
-si controlla sullo strumento prima di scriverlo.
+giorno: la lunghezza della fila in lavori e in giorni, quanti feedback a 1 per
+motivo (da giudicare, fermi), i fermi sull'owner con l'età, i lavori
+incagliati; poi fusioni e spesa di ieri, N e i giri lanciati, esperimenti e
+cosa hanno portato, efficientamenti con la misura, segnali che sta seguendo,
+come ha applicato le indicazioni dell'owner. **Mai cose da fare per l'owner né
+domande**: quelle vanno nelle domande. Il recap è per ciò che si può perdere
+senza danno e interessa sapere. Ha in testa il taccuino arrivato vuoto, se è
+successo. Un lavoro che aspetta l'owner si controlla sullo strumento prima di
+scriverlo.
 
 ## 10. Cosa cambia rispetto a prima
 
@@ -424,6 +385,9 @@ si controlla sullo strumento prima di scriverlo.
 - Scala delle priorità: `patterns/` e la scala del 03/09 si riscrivono con il
   § 2; i giudici assegnano 3 o lasciano 1 (la 2 è del manutentore, salvo la
   lacuna di copertura di un filtro con dati diretti ai modelli, #2700).
+- Dalla fila (#3043): escono le regole dell'ordine, il conto dei pronti contro
+  il parallelismo, il censimento delle schede al mattino e il criterio di
+  scelta (che passa al ruolo dell'agente che legge).
 
 ## 11. Da costruire
 

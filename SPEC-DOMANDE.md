@@ -642,7 +642,10 @@ Tipi ammessi:
   solleciti con il loro testo e dopo quanti giorni lavorativi. Un sollecito
   parte solo se nella stessa conversazione non è arrivata risposta. L'owner
   può correggere il testo prima di approvare, e il testo corretto è suo);
-- `compito` (l'opzione richiede lavoro: nasce il compito della § 3.5).
+- `compito` (l'opzione richiede lavoro: nasce il compito della § 3.5);
+- `migrazione_fila` (il sì alla migrazione delle priorità nella fila,
+  SPEC-FILA § 4: il server lo registra e sveglia il manutentore, che la fa a
+  lotti; solo dal gesto dell'owner nella finestra).
 
 Le azioni di sicurezza non stanno qui: si fanno in Ricevuti (§ 2.2). Nemmeno
 l'affidare un lavoro ai lavori server: un feedback fidato col segno dei lavori

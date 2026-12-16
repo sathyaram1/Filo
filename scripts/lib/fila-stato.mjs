@@ -3,7 +3,7 @@
 
 import '../../src/shared/filaQuanto.js';
 
-const { numero, quantoManca, testoVoce } = globalThis.SN_FILA_QUANTO;
+const { numero, quantoManca, testoVoce, circaGiorni } = globalThis.SN_FILA_QUANTO;
 const una = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 const GIORNO_MS = 24 * 60 * 60 * 1000;
 
@@ -30,8 +30,11 @@ export function righeFila(f, nowMs = Date.now()) {
   if (f.errore) return [`Fila: non si legge adesso (${una(f.errore).slice(0, 200)}).`];
   const lavori = Array.isArray(f.lavori) ? f.lavori : [];
   const posti = f.posti === null || f.posti === undefined ? '-' : f.posti;
+  // La fila in giorni (il recap la porta, SPEC-FILA § 3.8): quanto manca all'ultimo lavoro, la stima del server.
+  const ultimo = lavori.length ? lavori[lavori.length - 1] : null;
+  const giorni = ultimo && Number.isFinite(ultimo.giorni) ? `, la fila in giorni: ${circaGiorni(ultimo.giorni)}` : '';
   const testa = `Fila ${f.accesa ? 'accesa' : 'spenta (anteprima)'}: ${f.inFila ?? '-'} lavori a 2 su un tetto di ${f.tetto ?? '-'}, `
-    + `${f.emergenze ?? '-'} a 3, posti liberi ${posti}${f.fusioniAlGiorno !== undefined ? `, fusioni al giorno ${numero(f.fusioniAlGiorno)}` : ''}.`;
+    + `${f.emergenze ?? '-'} a 3, posti liberi ${posti}${f.fusioniAlGiorno !== undefined ? `, fusioni al giorno ${numero(f.fusioniAlGiorno)}` : ''}${giorni}.`;
   // I partiti con un perché sono quelli da controllare: il manutentore li sblocca.
   const ferme = lavori.filter((l) => l && !l.parte && (!l.partito || l.perche));
   const partono = lavori.filter((l) => l && l.parte).map((l) => `#${una(l.numero)}`);

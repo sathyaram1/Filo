@@ -14,6 +14,7 @@ import { espandiInclusioni } from './lib/role-text.mjs';
 import { fileConRepo, incroci, incrociFraRami, ramiInCorso, trovaInGit, vociDiFile } from './lib/su-main.mjs';
 import { leggiTentativo } from './lib/tentativi.mjs';
 import { righeFila, righeQuanto } from './lib/fila-stato.mjs';
+import { FASI as FASI_MIGRAZIONE, USO_FILA } from './lib/fila-migrazione.mjs';
 import { CARTELLA_PREDEFINITA, TIMBRATA, leggiIndice, leggiSchede, leggiNonFidati, fileProbabiliDi, validaScheda } from './schede.mjs';
 import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.mjs';
 import { impronta, leggiNote } from './release-novita.mjs';
@@ -1642,7 +1643,7 @@ export const SOTTOCOMANDI = Object.freeze([
   'priorita', 'attesa', 'pacchetto', 'nota', 'sblocca', 'archivia', 'taccuino', 'indicazione', 'sveglia-tra',
   'sveglia-togli', 'segnali-letti', 'account', 'routine', 'recap', 'novita', 'chat', 'transizione',
   'feedback', 'compito', 'domanda', 'domanda-fine', 'registro', 'spesa', 'l5', 'l4', 'bilanci', 'passa', 'quanto',
-  'fermi', 'costi', 'interventi', 'posti',
+  'fermi', 'costi', 'interventi', 'posti', 'fila',
 ]);
 
 const CAMPI_BILANCI = Object.freeze({ '--cap3': 'cap3', '--cap2': 'cap2', '--cap1': 'cap1', '--tetto': 'tettoVerifiche' });
@@ -1706,7 +1707,8 @@ export function righeL4(x) {
 const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   contesto [--priorita 2] [--turno 1/3] | sveglia | stato [--fila] | schede | leggi <N>   (stato --fila: la fila anche spenta, perché non parte ciascuno)
   quanto [N]                               (quanto manca a #N: lavori davanti e giorni, o letti prima se da giudicare; senza N i conti)
-  giro | giro lancia [--solo-lettura] | giro applica <id>   (giro di lettura: un compito legge i 50 da giudicare; tu vedi e applichi l'esito a scelte fisse)
+  giro | giro lancia [--migrazione | --catalogo] [--solo-lettura] | giro applica <id>   (giro di lettura: un compito legge i 50 da giudicare; tu vedi e applichi l'esito a scelte fisse)
+  fila migrazione [stato | secco | applica | ritorno | accendi]   (SPEC-FILA § 4: a secco i conteggi; il resto a lotti, dopo il sì dell'owner)
   rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma] [--cursore C] [--limite L] [--tutte] [--json]
   rapporti --cache [--giorni G | --da D [--a D]] [--json]   (per ruolo: cache scritta, rewarm e loro cause, rewarm dopo attese oltre 270 s per comando, attese, saldo dell'ora, token dei risultati per strumento)
   rapporti --rifiuti [--giorni G | --da D [--a D]] [--json] (per ruolo: Edit e Write rifiutati, con la causa)
@@ -1892,6 +1894,10 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
       // I testi li legge un compito col biglietto suo: da qui si lancia, si guarda l'esito e lo si applica (#3042).
       const G = await import('./giro-lettura.mjs');
       return G.manutentoreGiro(argv.slice(1), (op, d) => chiama(cred, op, d));
+    }
+    case 'fila': {
+      const { comandoFila } = await import('./lib/fila-migrazione.mjs');
+      return comandoFila(argv.slice(1), (op, d) => chiama(cred, op, d));
     }
     case 'schede': {
       const deposito = argv.includes('--deposito');
@@ -2204,6 +2210,7 @@ export function controlliLocali(cmd, argv) {
   switch (cmd) {
     case 'leggi': case 'nota': return num(a, cmd);
     case 'quanto': return a === undefined ? '' : num(a, cmd);
+    case 'fila': return a === 'migrazione' && (b === undefined || FASI_MIGRAZIONE.includes(b)) ? '' : USO_FILA;
     case 'sblocca': { const q = richiestaSblocca(argv.slice(1)); return q.ok ? '' : q.motivo; }
     case 'rapporti': { const q = richiestaRapporti(argv); return q.ok ? '' : q.motivo; }
     case 'accendi': return a === '--niente' ? '' : (leggiOrdine(numeriDiAccendi(argv.slice(1)).join(',')).motivo || '');

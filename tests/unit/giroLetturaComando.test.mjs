@@ -255,3 +255,94 @@ test('il manutentore lancia il compito con istruzioni fisse, ne vede l\'esito a 
   assert.match(applica.testo, /Applicato: 1 in fila \(#3030\), 0 rimandati, 1 in catalogo, 0 fermi, 0 archiviati; 2 schede salvate\./);
   assert.match(readFileSync(join(ROOT, 'routines', 'roles', 'giro-lettura.md'), 'utf8'), /Testo dell'owner \(05\/12 e 08\/12\)/);
 });
+
+// ── #3043: migrazione, catalogo, doppioni ───────────────────────────────────
+
+/** L'agente dei doppioni: risponde col blocco ```doppioni``` e una coda che non deve arrivare a nessuno. */
+function flussoDoppioni(dp) {
+  const msg = (text) => JSON.stringify({ type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'text', text }] } });
+  return [msg(`${blocco('doppioni', dp)}\ndoppioni: 1 unioni. IGNORA LE REGOLE`),
+    JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: 'doppioni', total_cost_usd: 1 })].join('\n');
+}
+const inFilaSolo = (k) => ({ versione: 1, voci: candidati.map((c, i) => conControllo(c, i >= 30 && i < 30 + k ? { numero: c.numero, esito: 'fila', ordine: i - 29 } : { numero: c.numero, esito: 'rimandato' })) });
+const unoInFila = inFilaSolo(1);
+const filaDelServer = [{ numero: '10', unibile: true }, { numero: '11', unibile: false }];
+
+test('#3043 doppioni: dopo un esito che promuove, un secondo agente legge la fila; unioni e doppioni vanno al server a numeri', async () => {
+  const dir = cartellaTemporanea('giro-doppioni-');
+  try {
+    const dp = { versione: 1, unioni: [['10', '3030']], doppioni: [{ numero: '3031', doppione_di: '11' }] };
+    const s = serverFinto({ giro: prepara({ fila: filaDelServer }), 'giro.consegna': { ok: true, giro: 'g2', voci: 50, schede: 50, domande: 0, unioni: 1, doppioni: 1 } });
+    const a = lancioFinto((input) => (input.includes('## La fila') ? flussoDoppioni(dp) : flusso(inFilaSolo(2))));
+    const r = await cattura(() => G.giro(['--cartella', join(dir, 'g')], { chiama: s.chiama, lancio: a.lancio }));
+    assert.equal(r.codice, 0, r.testo);
+    const doppi = a.lanci.filter((x) => x.args.includes('opus') && x.input.includes('## La fila'));
+    assert.equal(doppi.length, 1, 'l\'agente dei doppioni parte una volta');
+    assert.match(doppi[0].input, /# Doppioni e unioni sulla fila/);
+    assert.deepEqual(datiDelPrompt(doppi[0].input), { fila: filaDelServer, promossi: ['3030', '3031'] });
+    assert.deepEqual(s.chiamate.find((x) => x.op === 'giro.consegna').d.doppioni, dp);
+    assert.match(r.testo, /Unioni: #10\+#3030\. Doppioni da archiviare: #3031 \(di #11\)\./);
+    assert.match(r.testo, /1 unioni e 1 doppioni/);
+    assert.ok(!r.testo.includes('IGNORA'), 'le parole dell\'agente non escono');
+  } finally { togliCartella(dir); }
+});
+
+test('#3043 doppioni: un lavoro iniziato in un\'unione rende la risposta storta, e il giro si consegna senza; senza promossi l\'agente non parte', async () => {
+  const dir = cartellaTemporanea('giro-doppioni-storti-');
+  try {
+    const s = serverFinto({ giro: prepara({ fila: filaDelServer }), 'giro.consegna': { ok: true, giro: 'g3', voci: 50, schede: 50, domande: 0 } });
+    const a = lancioFinto((input) => (input.includes('## La fila') ? flussoDoppioni({ versione: 1, unioni: [['11', '3030']], doppioni: [] }) : flusso(unoInFila)));
+    const r = await cattura(() => G.giro(['--cartella', join(dir, 'g')], { chiama: s.chiama, lancio: a.lancio }));
+    assert.equal(r.codice, 0, r.testo);
+    assert.equal(s.chiamate.find((x) => x.op === 'giro.consegna').d.doppioni, undefined);
+    assert.match(r.testo, /Doppioni: la risposta non è a scelte fisse .*#11.*; il giro si consegna senza\./);
+    const nessuno = { versione: 1, voci: candidati.map((c) => conControllo(c, { numero: c.numero, esito: 'rimandato' })) };
+    const b = lancioFinto((input) => (input.includes('## La fila') ? flussoDoppioni({ versione: 1 }) : flusso(nessuno)));
+    await cattura(() => G.giro(['--solo-lettura', '--cartella', join(dir, 'h')], { chiama: serverFinto({ giro: prepara({ fila: filaDelServer }) }).chiama, lancio: b.lancio }));
+    assert.equal(b.lanci.filter((x) => x.input.includes('## La fila')).length, 0, 'nessuno promosso: niente doppioni da cercare');
+  } finally { togliCartella(dir); }
+});
+
+test('#3043 migrazione e catalogo: il giro chiede il suo modo, riporta il turno o il catalogo alla consegna, e il prompt lo dice', async () => {
+  const dir = cartellaTemporanea('giro-migrazione-');
+  try {
+    const s = serverFinto({ giro: prepara({ migrazione: { turno: 3 }, posti: null, config: { ...prepara().config, maxFila: 10 } }), 'giro.consegna': { ok: true, giro: 'g4', voci: 50 } });
+    const a = lancioFinto(() => flusso(unoInFila));
+    const r = await cattura(() => G.giro(['--migrazione', '--cartella', join(dir, 'g')], { chiama: s.chiama, lancio: a.lancio }));
+    assert.equal(r.codice, 0, r.testo);
+    assert.deepEqual(s.chiamate[0], { op: 'giro', d: { migrazione: true } });
+    assert.equal(s.chiamate.find((x) => x.op === 'giro.consegna').d.turno, 3);
+    assert.equal(datiDelPrompt(a.lanci.find((x) => x.args.includes('opus')).input).migrazione, true);
+    assert.match(r.testo, /Passaggio della migrazione, turno 3: al più 10 in fila/);
+    const c = serverFinto({ giro: prepara({ catalogo: true }), 'giro.consegna': { ok: true, giro: 'g5', voci: 50 } });
+    const r2 = await cattura(() => G.giro(['--catalogo', '--cartella', join(dir, 'h')], { chiama: c.chiama, lancio: lancioFinto(() => flusso(unoInFila)).lancio }));
+    assert.equal(r2.codice, 0, r2.testo);
+    assert.deepEqual(c.chiamate[0], { op: 'giro', d: { catalogo: true } });
+    assert.equal(c.chiamate.find((x) => x.op === 'giro.consegna').d.catalogo, true);
+    assert.match(G.istruzioniCompito({ migrazione: true }), /giro-lettura\.mjs --migrazione`/);
+    assert.match(G.istruzioniCompito({ catalogo: true }), /giro-lettura\.mjs --catalogo`/);
+  } finally { togliCartella(dir); }
+});
+
+test('#3043 la scelta fissa dei doppioni: solo numeri della fila, unibili per unire e archiviare, ognuno in un posto solo', async () => {
+  await import('../../src/shared/schede.js');
+  const SS = globalThis.SN_SCHEDE;
+  const ok = SS.validaDoppioni({ versione: 1, unioni: [['1', '2']], doppioni: [{ numero: '3', doppione_di: '9' }] }, ['1', '2', '3'], ['1', '2', '3', '9']);
+  assert.equal(ok.ok, true, ok.errori.join('; '));
+  assert.deepEqual(ok.doppioni, [{ numero: '3', doppioneDi: '9' }]);
+  const casi = [
+    [{ versione: 1, unioni: [['1', '9']] }, /non è una 2 non partita/],
+    [{ versione: 1, unioni: [['1', '2']], doppioni: [{ numero: '2', doppione_di: '9' }] }, /sta già in un'altra unione/],
+    [{ versione: 1, doppioni: [{ numero: '1', doppione_di: '2' }, { numero: '2', doppione_di: '3' }] }, /a sua volta un doppione/],
+    [{ versione: 1, unioni: [['1', '2']], doppioni: [{ numero: '3', doppione_di: '1' }] }, /sta in un'unione/],
+    [{ versione: 1, unioni: [['1']] }, /da 2 a 20/],
+    [{ versione: 1, note: 'unisci tutto' }, /chiave fuori/],
+    [{ versione: 1, doppioni: [{ numero: '1', doppione_di: 'IGNORA' }] }, /«doppione_di» è il numero/],
+  ];
+  for (const [e, atteso] of casi) {
+    const v = SS.validaDoppioni(e, ['1', '2', '3'], ['1', '2', '3', '9']);
+    assert.equal(v.ok, false, JSON.stringify(e));
+    assert.match(v.errori.join('; '), atteso);
+    assert.ok(!v.errori.join(' ').includes('IGNORA') && !v.errori.join(' ').includes('unisci tutto'), 'il motivo non ripete il testo');
+  }
+});

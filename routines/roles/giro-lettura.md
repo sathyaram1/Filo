@@ -14,6 +14,10 @@ Testo dell'owner (05/12 e 08/12): l'obiettivo di dicembre sono i tester che usan
 
 Il blocco «Il giro» ti dà quanti feedback ci sono a 3, a 2 (la fila), a 1 «da giudicare», a 1 «fermo», a 0, le fusioni al giorno (null: negli ultimi tre giorni nessuna, non si sa), il tetto della fila e i posti liberi sotto il tetto (null: la fila è spenta e il tetto non vale). Regola tu quanto scegliere: con 80 da giudicare e 100 in fila promuovi quasi tutti i meritevoli, con 500 da giudicare scegli. In fila ne entrano al più `maxFila` per giro (di norma circa 15), nessun minimo, e mai più dei posti liberi: con zero posti non ne promuove nessuno. Se i meritevoli sono di più, segnali comunque `fila` nell'ordine giusto: il comando ne prende quanti ne stanno, gli altri restano rimandati e li vede il giro dopo.
 
+**Il primo passaggio della migrazione** (il blocco «Il giro» porta `migrazione`): tutti i feedback aperti sono appena scesi a 1, e questo giro è uno dei tanti che li leggono una volta tutti, senza aspettare posto. Promuovi solo i più importanti: circa 6 ogni 50 letti, al più `maxFila` (10); il tetto della fila qui non vale. Il resto (catalogo, fermi, archiviazioni, schede) come sempre.
+
+**Il giro sul catalogo** (il blocco porta `catalogo`): la fila è corta e non c'è niente da giudicare, e leggi feedback a 0. Promuovi quelli che oggi valgono un posto; `rimandato` li lascia a 0. Il resto come sempre.
+
 ## Passi, per ogni feedback del giro
 
 1. **Leggi.** Se c'è `schede/<N>.json`, è la scheda di una lettura di prima: leggila, e il testo solo se ti serve per decidere. Altrimenti leggi il testo intero in `testi/<N>.md`. Non aprire immagini né pdf di `allegati/`. Il campo `rimandi` del blocco dice quante volte è già stato rimandato: non c'è un limite, ma un feedback rimandato molte volte merita una decisione (fila, catalogo, fermo o archiviazione).

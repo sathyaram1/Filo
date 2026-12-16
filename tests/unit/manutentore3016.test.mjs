@@ -1,4 +1,4 @@
-// #3016: il criterio dell'ordine nel ruolo, il canale dell'indicazione, lo strumento che non legge il testo non fidato
+// #3016: il criterio di scelta (dal #3043 nel ruolo del giro di lettura), il canale dell'indicazione, lo strumento che non legge il testo non fidato
 // e la priorità letta dal feedback quando manca la scheda. Niente modello; la rete è finta (fetch sostituito).
 
 import { test } from 'node:test';
@@ -43,28 +43,24 @@ function ownerFinto(risposte) {
   return { fn, chiamate };
 }
 
-test('il ruolo non ha più la classe come criterio, e l\'obiettivo del mese sta in una riga sola (#3016)', () => {
+// #3043 (SPEC-FILA § 3.7): il criterio vive solo nel ruolo dell'agente che legge; il manutentore non sceglie chi entra.
+test('il criterio di scelta sta solo nel ruolo del giro di lettura, non in quello del manutentore né nella spec (#3016, #3043)', () => {
   assert.doesNotMatch(RUOLO, /La classe è il primo criterio/);
   assert.doesNotMatch(RUOLO, /scala delle classi|classe ereditata|allunghi l'ordine/);
-  const obiettivo = RUOLO.split('\n').filter((r) => /tester che usano Filo/.test(r));
-  assert.equal(obiettivo.length, 1, 'l\'obiettivo si cambia in un posto solo');
-  assert.match(obiettivo[0], /^\*\*Obiettivo di dicembre: tester che usano Filo\. Oggi manca un motivo per usare Filo al posto di Chrome\. Servono funzioni che impressionano e che si raccontano in una frase\.\*\*$/);
-  assert.doesNotMatch(SPEC, /tester che usano Filo/, 'la spec rimanda alla riga del ruolo, non la copia');
-  const ordine = piatto(RUOLO.slice(RUOLO.indexOf('## Le regole dell\'ordine'), RUOLO.indexOf('1. **Le priorità 3 partono da sole.**')));
-  assert.match(ordine, /L'ordine si sceglie guardando tutti gli aperti, non allungando quello di ieri\./);
-  assert.match(ordine, /a\) Prima ciò che blocca altri lavori e gli efficientamenti che si ripagano presto o tolgono lavoro all'owner\./);
-  assert.match(ordine, /b\) Poi le funzioni che danno un motivo per usare Filo e per parlarne\. Lo sforzo serve solo a scegliere fra due lavori di effetto simile: un lavoro grosso che un tester racconta viene prima di dieci piccoli che nessuno nota\./);
-  assert.match(ordine, /c\) Una cosa chiesta dall'owner di persona è un indizio forte\./);
-  assert.match(ordine, /d\) Il resto dopo, uno ogni tanto: irrobustimenti, casi rari, residui dei lavori fusi, sicurezza senza danno possibile oggi\./);
-  assert.match(ordine, /Un lavoro che prima del codice ha bisogno di decisioni dell'owner non è pronto: apri la domanda, e resta fuori dall'ordine/);
-  const spec = piatto(SPEC);
-  assert.match(spec, /a\) Prima ciò che blocca altri lavori.*b\) Poi le funzioni che danno un motivo per usare Filo.*c\) Una cosa chiesta dall'owner di persona.*d\) Il resto dopo, uno ogni tanto/);
+  assert.doesNotMatch(RUOLO, /tester che usano Filo|Il criterio\.\*\*|a\) Prima ciò che blocca/, 'il criterio non sta più nel ruolo del manutentore');
+  assert.match(piatto(RUOLO), /Cosa entra in fila e in che ordine non lo scegli tu\*\*: lo sceglie l'agente del giro di lettura, col criterio dell'owner che sta nel suo ruolo/);
+  const giro = leggiDoc('routines/roles/giro-lettura.md');
+  const obiettivo = giro.split('\n').filter((r) => /tester che usano Filo/.test(r));
+  assert.equal(obiettivo.length, 1, 'il criterio si cambia in un posto solo');
+  assert.match(obiettivo[0], /Prima ciò che blocca altri lavori e gli efficientamenti che si ripagano presto/);
+  assert.doesNotMatch(SPEC, /tester che usano Filo|a\) Prima ciò che blocca altri lavori/, 'la spec rimanda al ruolo, non lo copia');
 });
 
-test('il recap ha in testa il taccuino arrivato vuoto e la funzione ferma, poi «In programma» coi lavori scartati (#3016)', () => {
+test('il recap porta i numeri della fila: lavori e giorni, i feedback a 1 per motivo, i fermi sull\'owner con l\'età, gli incagliati (#3043)', () => {
   const recap = piatto(RUOLO.slice(RUOLO.indexOf('## Il recap del mattino'), RUOLO.indexOf('## La chat con l\'owner')));
-  assert.match(recap, /\*\*In testa\*\*, in quest'ordine: se il taccuino ti è arrivato vuoto perché non fidato, una riga che lo dice; poi una funzione del tipo b\) ferma su una decisione o un'approvazione/);
-  assert.match(recap, /\*\*In programma\*\*: i prossimi lavori nell'ordine in cui partono, una riga ciascuno con cosa cambia per chi usa Filo e perché sta lì; per ognuno dei primi dieci, quale lavoro rimasto fuori hai scartato per lui\. Sotto, cosa è fermo e perché\./);
+  assert.match(recap, /\*\*La fila\*\*: quanti lavori e quanti giorni .*; quanti feedback a 1 per motivo, da giudicare e fermi .*; i fermi sull'owner con l'età .*; i lavori incagliati/);
+  assert.match(recap, /In testa, se il taccuino ti è arrivato vuoto perché non fidato, una riga che lo dice/);
+  assert.doesNotMatch(recap, /In programma|primi dieci|scartato per lui|tipo b\)/);
   assert.match(recap, /Prima di scrivere che un lavoro aspetta l'owner lo controlli sullo strumento in quel momento/);
   const taccuino = piatto(RUOLO.slice(RUOLO.indexOf('## Il taccuino'), RUOLO.indexOf('## Dati ed esperimenti')));
   assert.match(taccuino, /quando ne arriva una che supera una vecchia, togli la vecchia subito/);

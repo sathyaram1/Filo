@@ -98,6 +98,12 @@ test('#3034: quanto manca, fila corta coi da giudicare, i fermi con l’età, gl
   assert.match(righeFila({ accesa: true, lavori: [], corta: { posti: 2 } }).join('\n'), /da giudicare: -\./, 'un conto che non si sa è un trattino');
 });
 
+test('#3043: la testa della fila porta la sua lunghezza in giorni, quella dell\'ultimo lavoro', () => {
+  const f = { accesa: true, tetto: 200, inFila: 2, emergenze: 0, posti: 0, fusioniAlGiorno: 4,
+    lavori: [{ numero: '1', priorita: 2, parte: true, davanti: 0, giorni: 0 }, { numero: '2', priorita: 2, perche: 'posti finiti', davanti: 1, giorni: 0.3 }] };
+  assert.equal(righeFila(f)[0], 'Fila accesa: 2 lavori a 2 su un tetto di 200, 0 a 3, posti liberi 0, fusioni al giorno 4, la fila in giorni: circa 0,3 giorni.');
+});
+
 test('quanto [N]: la voce in parole e i conti; spenta lo dice; un server vecchio anche', async (t) => {
   assert.deepEqual(righeQuanto({ ok: true, accesa: true, inFila: 9, daGiudicare: 40, fusioniAlGiorno: 3, voce: { numero: '812', posto: 2, davanti: 4, giorni: 1.3 } }), [
     '#812 in fila (2): 4 davanti, circa 1,3 giorni.',

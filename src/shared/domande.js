@@ -124,6 +124,8 @@
     ambito: tipo({ nome: 'nomeAmbito', operazioni: 'operazioniAmbito', nonPuo: 'testoAmbito' }, { bulk: false, consenso: true, attivo: true }),
     esperimento: tipo({}, { bulk: false, consenso: true, attivo: false }),
     compito: tipo({}, { bulk: true, consenso: false, attivo: true }),
+    // Il sì alla migrazione della fila (SPEC-FILA § 4, #3043): solo dal gesto dell'owner; i lotti li lancia il manutentore.
+    migrazione_fila: tipo({}, { bulk: false, consenso: true, attivo: true }),
     // Solo in un «da fare» senza lavoro da riprendere: la risposta chiude la domanda e basta (#2229).
     nessuna: tipo({}, { bulk: false, consenso: false, attivo: true }),
   });
@@ -488,6 +490,7 @@
     const a = v.azione;
     if (a.tipo === 'compito') return 'Affida a un agente';
     if (a.tipo === 'nessuna') return 'Chiudi senza altre azioni';
+    if (a.tipo === 'migrazione_fila') return 'Passa alla fila: migra le priorità';
     if (a.tipo === 'ambito') {
       // Le operazioni dette con le parole dell'elenco chiuso (ambiti.js), mai con quelle di chi propone.
       const A = global.SN_AMBITI;

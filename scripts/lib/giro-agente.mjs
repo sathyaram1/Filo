@@ -67,6 +67,15 @@ export function blocchiDelGiro(testi) {
   return { schede, domande, esito };
 }
 
+const DOPPIONI = /```doppioni[ \t]*\n([\s\S]*?)\n```/g;
+
+/** Il blocco ```doppioni``` dell'agente dei doppioni (#3043): l'ultimo; undefined se non c'è, null se non è JSON. PURA. */
+export function doppioniDelGiro(testi) {
+  let out;
+  for (const t of testi || []) for (const m of String(t).matchAll(DOPPIONI)) out = json(m[1]) ?? null;
+  return out;
+}
+
 /** La risposta di un controllo di Haiku: l'ultima parola fra quelle ammesse sulla riga del suo numero. PURA. */
 export function controlloDaRisposta(testo, numero, ammessi) {
   const righe = String(testo || '').split('\n').filter((r) => new RegExp(`(^|[^\\d.])#?${numero.replace('.', '\\.')}\\s*:`).test(r));
