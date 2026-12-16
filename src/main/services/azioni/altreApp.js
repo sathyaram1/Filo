@@ -75,17 +75,26 @@ async function prepara(action, { sender, confirmed }) {
   const w = await driver().windows();
   if (!w.ok) return no({ manca: w.codice, perche: 'il componente non è pronto', motivoDriver: w.motivo });
   const detta = String(action.finestra || '').trim();
-  const finestre = w.finestre.filter((f) => !U.diFilo(f, pidFilo()));
+  const finestre = finestreVisibili(w.finestre, s);
   if (!detta) {
     if (gesto.nome !== 'leggi') return no({ error: 'manca la finestra', perche: 'non si sapeva in quale finestra', elenco: finestre });
     action._altraApp = { elenco: true, gesto: gesto.nome, livello: 1, motivo: 'elenco' };
     return null;
   }
-  const trovata = U.trovaFinestra(w.finestre, detta, { pidFilo: pidFilo() });
+  // Prima fra le finestre che Filo può vedere; una «mai» nominata per nome si rifiuta col suo perché, senza altri titoli.
+  let trovata = U.trovaFinestra(w.finestre.filter((f) => U.diFilo(f, pidFilo()) || finestre.includes(f)), detta, { pidFilo: pidFilo() });
+  if (trovata.nessuna) {
+    const vietata = U.trovaFinestra(w.finestre, detta, { pidFilo: pidFilo() });
+    const f = vietata.finestra || (vietata.ambigue && vietata.ambigue[0]);
+    if (f) return fuoriConfine(s, f, gesto);
+  }
   if (trovata.filo) return no({ filo: true, perche: 'le finestre di Filo si usano dalla chat, non con le sue mani' });
   if (trovata.nessuna) return no({ nessuna: true, perche: 'quella finestra non è aperta', richiesta: detta, elenco: finestre });
   if (trovata.ambigue) return no({ ambigue: true, perche: 'più finestre hanno quel nome', richiesta: detta, elenco: trovata.ambigue });
   const finestra = trovata.finestra;
+  const fuori = fuoriConfine(s, finestra, gesto);
+  if (fuori) return fuori;
+  const primaVolta = Permessi().consente(Permessi().statoDi(s, finestra.applicazione), gesto.nome) === 'chiede';
 
   const r = await risolvi(action, gesto, finestra);
   // Dopo l'OK un controllo sparito è una finestra cambiata, non una richiesta sbagliata.
