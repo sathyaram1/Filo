@@ -245,10 +245,10 @@
     wrap.draggable = true;
     // Premuto sul testo, il gesto seleziona come su ogni pagina: si trascina dalla riga in cima o dai bordi, e il clic
     // che chiude una selezione non apre il dettaglio.
-    wrap.addEventListener('mousedown', (e) => {
-      if (e.button !== 0 || !e.target.closest || !e.target.closest('.sn-history-input, .sn-history-output, .sn-muted')) return;
-      wrap.draggable = false;
-      document.addEventListener('mouseup', () => { wrap.draggable = true; }, { once: true, capture: true });
+    // Il trascinabile si decide prima della pressione: cambiarlo nel mousedown arriva tardi.
+    wrap.addEventListener('mouseover', (e) => {
+      if (e.buttons) return;
+      wrap.draggable = !(e.target.closest && e.target.closest('.sn-history-input, .sn-history-output, .sn-muted'));
     });
     wrap.addEventListener('click', () => { if (!selezioneSotto(wrap)) apriDettaglio(it.id); });
     wrap.addEventListener('mouseenter', () => { chiediDettaglio(it.id); });
