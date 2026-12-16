@@ -1007,6 +1007,8 @@
     const nextBanners = nextActive && !r.off;
     mode = m;
     cfg = r;
+    const ripiego = global.SN_YT_RIPIEGO;
+    if (ripiego) ripiego.accendi(nextActive && !r.rete);
     if (!nextActive) {
       active = false; banners = false;
       stopObserver(); stopBanners();
