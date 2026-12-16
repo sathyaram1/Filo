@@ -293,6 +293,16 @@ export function bloccatiNellOrdine(numeri, indice) {
   return out;
 }
 
+/**
+ * I numeri che il rifiuto di «accendi» nomina: chi si muove lo decide il server (`vivi`, la sua regola dell'accensione,
+ * select.numeriCheSiMuovono); l'indice dice solo perché non si muove chi resta. Senza `vivi` vale il solo indice. PURA.
+ */
+export function rifiutatiNellOrdine(bloccati, vivi = null) {
+  if (!Array.isArray(vivi)) return bloccati || [];
+  const muove = new Set(vivi.map((n) => String(n).replace(/^#/, '')));
+  return (bloccati || []).filter((b) => !muove.has(String(b.num)));
+}
+
 /** Un numero che non può partire, in una riga, col rimedio. PURA. */
 export function rigaBloccato(b) {
   if (b.stato) return `#${b.num} è in ${b.stato}: aspetta l'owner, nessuna routine lo prende; toglilo dall'ordine o decidi prima`;
