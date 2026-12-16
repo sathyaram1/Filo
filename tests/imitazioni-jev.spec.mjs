@@ -65,7 +65,9 @@ test('su un nome dubbio il menu si apre subito e l’avviso col marchio di Jev a
       },
     });
   }, SB);
-  const page = await testServer.openReady(openTab, pagina('https://amaznlockedupdate.com/pz7q?u=mrx81'));
+  const host = await dubbio(app);
+  expect(host, 'nessuna imitazione di prova nella fascia di dubbio').toBeTruthy();
+  const page = await testServer.openReady(openTab, pagina(`https://${host}/pz7q?u=mrx81`));
   const t0 = Date.now();
   await page.locator('#lnk').click({ button: 'right' });
   const menu = menuDi(page).locator('.sn-menu');
