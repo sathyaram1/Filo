@@ -244,6 +244,38 @@
     return servedPolicyViolation(u.provider, u.model, Array.isArray(excluded) ? excluded : DEFAULT_EXCLUDED_PROVIDERS);
   }
 
+  // Un modello che entra nei predefiniti senza l'owner (#3180): la stessa regola delle chiamate coi crediti, ma i pesi
+  // aperti li dice solo il catalogo del router letto adesso (`catalogo`: voci di /models, anche quelle a decisioni), non
+  // il nome. `hosts` [{ name, tag }] dagli endpoints del modello, `zdr` la mappa di zdrCatalogFrom: null = non letto, e
+  // un dato non letto rifiuta. → { ok: true, weights? } | { ok: false, regola, host? }. PURA.
+  function giudizioCambioModello({ provider, model, catalogo, hosts, zdr, excluded } = {}) {
+    const id = String(model == null ? '' : model).trim().toLowerCase().replace(/^~/, '');
+    const no = (regola, host) => ({ ok: false, regola, ...(host && host.length ? { host } : {}) });
+    if (!/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/.test(id)) return no('modello');
+    const rule = producerOnlyRule(id);
+    if (provider === 'anthropic') return rule ? { ok: true } : no('fornitore');
+    if (provider !== 'openrouter') return no('fornitore');
+    if (!Array.isArray(hosts)) return no('catalogo');
+    const lista = Array.isArray(excluded) ? excluded : DEFAULT_EXCLUDED_PROVIDERS;
+    if (rule) return hosts.some((h) => !hostPolicyViolation(h, id, lista)) ? { ok: true } : no('produttore');
+    const stretto = NARROW_MODEL_PRODUCERS.some((r) => id.startsWith(r.prefix));
+    let weights;
+    if (!stretto) {
+      if (!Array.isArray(catalogo) || !catalogo.length) return no('catalogo');
+      const voce = catalogo.find((m) => m && typeof m.id === 'string' && idDiCatalogo(m.id) === idDiCatalogo(id));
+      if (!voce) return no('sconosciuto');
+      if (!(typeof voce.hugging_face_id === 'string' && voce.hugging_face_id.trim())) return no('chiuso');
+      weights = 'open';
+    }
+    const ammessi = hosts.filter((h) => h && !hostPolicyViolation(h, id, lista));
+    if (!ammessi.length) return no('esclusi', hosts.map((h) => (h && (h.name || h.tag)) || '').filter(Boolean));
+    if (!(zdr instanceof Map)) return no('catalogo');
+    const dichiarati = zdr.get(id) || zdr.get(idDiCatalogo(id)) || [];
+    const senza = ammessi.filter((h) => !isZdrHost(h, dichiarati));
+    if (senza.length) return no('ritenzione', senza.map((h) => h.name || h.tag));
+    return weights ? { ok: true, weights } : { ok: true };
+  }
+
   global.SN_POLITICA_MODELLI = {
     DEFAULT_EXCLUDED_PROVIDERS,
     normalizeProviderName,
