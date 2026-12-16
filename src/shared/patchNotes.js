@@ -17,6 +17,7 @@
         { testo: 'Se non ricordi un dato, scrivi delle x al suo posto: «l\'America l\'hanno scoperta nel 14xx», «Google ha un p/e di soli xx». Il correttore lo trova e te lo mostra in piccolo sopra le x, e un clic lo mette. Un dato che cambia nel tempo, come un prezzo, lo cerca su Wikipedia o sul web, e col tasto destro vedi da dove viene e di quando è. Si spegne in Opzioni → Altro, alla voce «Segnaposto».', segnalazione: 1448 },
       ],
       fixes: [
+        { testo: 'Un codice di verifica che il messaggio ti chiede di non condividere, o una chiave SSH letta da un file, non esce più in un collegamento che Filo apre per te.', segnalazione: [810, 1505, 1507, 1512] },
         { testo: 'Il menu del tasto destro sta sempre sopra la pagina, dove il sito non può leggerlo né premerlo. Se una volta non si apre, Filo te lo dice e lo sistema: il tasto destro dopo funziona.', segnalazione: 1056 },
         { testo: 'Nell\'Editor il pannello degli strumenti resta aperto quando salvi o annulli le impostazioni di uno strumento, e il valore nuovo si vede subito. Con l\'Aiuto ridotto alla casella, il pannello si apre contro il bordo della finestra.', segnalazione: 1433 },
       ],
