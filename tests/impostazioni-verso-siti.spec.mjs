@@ -302,9 +302,9 @@ test('un campo nuovo dentro una sezione ammessa non arriva al sito', async ({ ap
   expect(JSON.stringify(arrivate), 'un campo mai dichiarato è arrivato al sito').not.toContain('SEGRETO-DENTRO-LA-VOCE-589');
 });
 
-// Un avviso di sistema lo mostra solo la scheda in primo piano: il sito sullo
-// sfondo non ne riceve il testo, quello davanti sì.
-test('un avviso di sistema arriva al sito in primo piano e non a quello sullo sfondo', async ({ app, openTab, testServer }) => {
+// Un avviso di Filo (i crediti finiti) sta nella barra della finestra (#1509): non ne riceve il testo né il sito sullo
+// sfondo né quello davanti.
+test('un avviso di Filo va nella barra, e non arriva né al sito in primo piano né a quello sullo sfondo', async ({ app, openTab, testServer }) => {
   const spia = `
     globalThis.__spia589t = [];
     chrome.runtime.onMessage.addListener((m) => { if (m && m.type === 'show_toast') globalThis.__spia589t.push(m.text); });
