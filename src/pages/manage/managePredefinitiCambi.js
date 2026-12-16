@@ -7,6 +7,8 @@
 
   const MSG = (window.SN_MSG && window.SN_MSG.MSG) || {};
   let righe = [];
+  // Gli slot dei modelli di supporto che il server segue nel registro: sugli altri il tasto destro non apre niente.
+  let servizi = [];
   let errore = '';
   let lettura = null;
 
