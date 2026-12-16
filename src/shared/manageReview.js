@@ -559,6 +559,7 @@
     decisione: 'fermo: aspetta una tua scelta',
     locale: 'richiede lavoro locale',
     fidato: 'chiede di renderlo fidato: il lavoro tocca il server',
+    chiede_fiducia: 'chiede di renderlo fidato: l’ha aperto un tuo processo che aveva letto testo non tuo',
     permesso: 'chiede un permesso',
     worker: 'segnalato da chi ci lavorava',
     attesa_chiusa: 'un feedback che aspettava si è chiuso senza fusione',
