@@ -828,6 +828,33 @@ test('«Cancella cronologia» nella pagina Cronologia cancella anche i giudizi r
   } finally { await sito.chiudi(); }
 });
 
+// #1985 giro 10, r4: una pagina che manda la domanda da sé, senza il filtro del content script.
+test('il main non fa giudicare al modello i link di altri siti o esclusi, anche se la pagina li manda', async ({ app, openTab }) => {
+  const sito = await sitoCheConta({ pagine: { '/vuota': '<p>nessun link</p>' } });
+  try {
+    await modelloFinto(app);
+    const page = await openTab(`${sito.origin}/vuota`);
+    await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
+    const r = await app.evaluate(async ({ webContents }, { url, altro }) => {
+      const M = globalThis.SN_MSG.MSG;
+      const wc = webContents.getAllWebContents().find((w) => w.getURL() === url);
+      const links = [
+        { url: new URL('/p/buono', url).href, testo: 'buono' },
+        { url: `https://${altro}/p/fuori`, testo: 'altro sito' },
+        { url: new URL('/account/logout', url).href, testo: 'uscita' },
+        { url: new URL('/p/cerca?x=1', url).href, testo: 'query' },
+      ];
+      return globalThis.__filoHandlers.handleMessage({ type: M.PRECARICO_GIUDICA, links }, { wc, url });
+    }, { url: page.url(), altro: ALTRO });
+    expect(r.ok).toBe(true);
+    expect(r.giudizi[0]).toBe('pagina');
+    for (const g of r.giudizi.slice(1)) expect(g).not.toBe('pagina');
+    const visti = await linkGiudicati(app);
+    expect(visti).toContain('/p/buono');
+    for (const u of ['/p/fuori', '/account/logout', '/p/cerca']) expect(visti).not.toContain(u);
+  } finally { await sito.chiudi(); }
+});
+
 test('oltre sessanta giudizi al minuto da una scheda il modello non viene chiamato, e la pagina lo dice una volta', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const sito = await sitoCheConta({ pagine: { '/vuota': '<p>nessun link</p>' } });
