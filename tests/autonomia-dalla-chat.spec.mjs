@@ -46,7 +46,7 @@ test('#1591: «chiedimi conferma per tutto» abbassa subito il livello, e la cha
   }
 });
 
-test('#1591: «fai tutto da solo» apre il riquadro della parola: con «ok» non cambia niente, con «conferma» sale', async ({ app }) => {
+test('#1591: «fai tutto da solo» apre il riquadro delle parole: con «conferma» non cambia niente, con «passa a Automatico» sale', async ({ app }) => {
   const page = await home(app);
   await aLivello(app, 'default');
   try {
