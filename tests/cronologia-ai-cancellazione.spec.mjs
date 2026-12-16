@@ -71,3 +71,26 @@ test('cancellata una chat con 20 MB di Cronologia AI, un\'altra scheda riceve ri
   expect(voci.find((v) => v.id === 'finta-8').input.pageText.length).toBeGreaterThan(5000);
   expect(await app.evaluate((_e, id) => globalThis.SN_FILO_CHATS.get(id), chatId)).toBeNull();
 });
+
+// La ripulitura va in sottofondo: chi porta fuori la cronologia (esportazione, backup) deve aspettarla.
+test('un\'esportazione chiesta subito dopo aver cancellato una chat non ne porta fuori il testo', async ({ app }) => {
+  test.setTimeout(120_000);
+  const fuori = await app.evaluate(async (_e, segreto) => {
+    const C = globalThis.SN_FILO_CHATS;
+    const chat = await C.open({});
+    await C.append(chat.id, [{ role: 'user', text: segreto }, { role: 'assistant', text: 'Ne parliamo con calma.' }]);
+    const pagina = 'testo della pagina letta dal modello durante la conversazione '.repeat(175);
+    const ora = new Date().toISOString();
+    const voci = [];
+    for (let i = 0; i < 600; i++) {
+      voci.push({ id: `esp-${i}`, timestamp: ora, action: 'filo_chat', model: 'm',
+        input: { threadMessages: [{ role: 'user', content: i % 100 === 3 ? segreto : `domanda ${i}` }], pageText: pagina },
+        output: `risposta ${i}`, costEur: 0.001 });
+    }
+    await globalThis.SN_HISTORY.importa(voci);
+    await C.remove(chat.id);
+    return JSON.stringify(await globalThis.SN_HISTORY.list());
+  }, SEGRETO);
+  expect(fuori).toContain('domanda 599');
+  expect(fuori).not.toContain('ZEBRA-1259');
+});
