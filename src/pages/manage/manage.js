@@ -1000,9 +1000,19 @@
   async function loadClassi() {
     if (!CN || !mgClassi) return;
     let r = null;
+    const foto = fotoAuto();
     try { r = await sendToMain({ type: CLASSI_GET }); } catch (_) { /* come una lettura fallita */ }
     if (r && r.ok && r.classi) {
-      classiLette = CN.regoleClassi(r.classi);
+      // Una casella salvata mentre la lettura era per strada tiene ciò che ha detto il suo salvataggio.
+      const lette = CN.regoleClassi(r.classi);
+      const unite = {};
+      for (const classe of CN.CLASSI) {
+        unite[classe] = Object.assign({}, lette[classe]);
+        for (const campo of CAMPI_CLASSE) {
+          if (!ancoraVera(foto, `classe:${classe}.${campo}`) && classiLette && classiLette[classe]) unite[classe][campo] = classiLette[classe][campo];
+        }
+      }
+      classiLette = CN.regoleClassi(unite);
       if (mgClassiMsg?.classList.contains('mg-err')) setClassiMsg('', null);
     } else if (isAdmin) {
       setClassiMsg(SESSIONS_NON_LETTO, 'err');
