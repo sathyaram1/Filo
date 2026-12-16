@@ -1718,6 +1718,16 @@
     saltato: { classe: 'spam',   etichetta: 'Saltato dall’owner' },
   };
 
+  // «Salta il controllo» si offre dove il server lo accetta e la pagina da browser lo mostra: un audit bocciato, o una
+  // pratica ancora ferma sul controllo di sicurezza. Anche quella già «saltata» il cui rinvio al cancello non è riuscito
+  // (GitHub giù): il messaggio le dice di ripremere, e senza il tasto resterebbe ferma (#1329.1). PURA.
+  function saltoAuditOfferto(fb) {
+    const l = livelliOf(fb).l4;
+    if (String((l && l.esito) || '').trim() === 'fail') return true;
+    const n = normalizeStatus(fb);
+    return n.status === 'design' && n.statusReason === 'secaudit';
+  }
+
   /** Livello 4: l'audit di sicurezza sul lavoro fatto. PURA. */
   function livelloL4(fb, opts) {
     const titolo = 'Audit di sicurezza';
@@ -1725,12 +1735,13 @@
     const l = livelliOf(fb).l4;
     const esito = String((l && l.esito) || '').trim();
     const info = L4_ESITI[esito];
+    const azioni = saltoAuditOfferto(fb) ? ['salta_l4'] : [];
     if (!info) {
       return forma('l4', 'pentagono', titolo, null, 'nonfatto', {
         titolo,
         righe: [],
         testo: 'Audit non ancora fatto: si controlla il lavoro, non la segnalazione, quindi arriva quando c’è un fix da guardare.',
-        azioni: [],
+        azioni,
       });
     }
     const righe = [riga('Esito', info.etichetta)];
