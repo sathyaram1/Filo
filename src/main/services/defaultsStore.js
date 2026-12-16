@@ -1018,9 +1018,12 @@ module.exports = {
   refresh,
   refreshIfStale,
   getSubito,
+  rileggiSeMai,
+  configNonArrivata,
+  fonteModelli: () => fonteModelli,
   DEFAULT_MAX_AGE_MS,
-  TIMEOUT_LETTURA_MS,
-  _setTimeoutLettura: (ms) => { timeoutLetturaMs = Number.isFinite(ms) && ms > 0 ? ms : TIMEOUT_LETTURA_MS; },
+  TIMEOUT_LETTURA_MS: FsDoc.TIMEOUT_LETTURA_MS,
+  _setTimeoutLettura: FsDoc._setTimeoutLettura,
   // L'orologio si sostituisce solo nei test: far scadere una mezz'ora
   // aspettandola davvero non è una prova che si possa correre.
   _setAdesso: (fn) => { adesso = typeof fn === 'function' ? fn : Date.now; },
