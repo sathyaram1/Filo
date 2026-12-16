@@ -177,3 +177,63 @@ test('«Basta così» chiude il compito; «Cosa ho fatto» elenca i passi e su d
   guarda(dati);
   expect(trovati).toEqual([]);
 });
+
+// Il cammino dei gesti che cambiano qualcosa: un clic per messaggio dell'utente (la richiesta, poi ogni «dopo l'OK»),
+// `quanti` in tutto, poi «Fatto.» come un modello vero. L'ultimo turno non fa azioni e il suo blocco di attività sparisce.
+async function modelloAClic(app, quanti) {
+  await modelloFinto(app, [{ text: '' }]);
+  await app.evaluate(async (_e, { titolo, quanti }) => {
+    globalThis.__clic782 = { proposti: 0, fatto: false };
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta, onToolCall }) => {
+      const st = globalThis.__clic782;
+      const ultimo = messages[messages.length - 1] || {};
+      let calls = [];
+      let text = '';
+      if (ultimo.role === 'user' && st.proposti < quanti) {
+        st.proposti += 1;
+        calls = [{ id: `c${st.proposti}`, name: 'computer', arguments: JSON.stringify({ azione: 'usa', finestra: titolo, gesto: 'clic', ruolo: 'pulsante', nome: 'Grassetto' }) }];
+      } else if (ultimo.role === 'user') { text = 'Fatto.'; st.fatto = true; } else text = 'Ti chiedo l\'OK.';
+      for (const c of calls) { try { onToolCall && onToolCall({ id: c.id, name: c.name }); } catch (_) {} }
+      if (text) { try { onDelta && onDelta(text); } catch (_) {} }
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text, toolCalls: calls, reasoningDetails: [], finishReason: calls.length ? 'tool_calls' : 'stop' };
+    };
+  }, { titolo: TITOLO, quanti });
+}
+
+async function confermaUnoPerUno(app, page, quanti) {
+  await accendi(page);
+  await modelloAClic(app, quanti);
+  await chiedi(page, 'metti in grassetto nel blocco note');
+  const clic = () => D.atti().filter((a) => a.chiamata === 'click').length;
+  for (let k = 1; k <= quanti; k += 1) {
+    await expect.poll(() => app.evaluate(() => globalThis.__clic782.proposti), { timeout: 30_000 }).toBe(k);
+    await expect.poll(() => confirmState(page).then((x) => !!x), { timeout: 20_000 }).toBe(true);
+    expect(clic(), 'prima dell\'OK niente').toBe(k - 1);
+    await scrollConfirmToEnd(page);
+    await clickConfirm(page, 'ok');
+    await expect.poll(clic, { timeout: 15_000 }).toBe(k);
+    // I passi confermati sono dello stesso compito: la striscia li conta.
+    const s = await striscia(app);
+    await expect(s.locator('#passo')).toHaveText(`Passo ${k}`, { timeout: 10_000 });
+    await expect(s.locator('#azione')).not.toContainText('Conferma chiesta');
+  }
+  await expect.poll(() => app.evaluate(() => globalThis.__clic782.fatto), { timeout: 30_000 }).toBe(true);
+  await expect(page.locator('.dash-bubble', { hasText: 'Fatto.' })).toBeVisible({ timeout: 15_000 });
+}
+
+for (const quanti of [1, 2]) {
+  test(`${quanti} ${quanti === 1 ? 'clic confermato' : 'clic confermati uno per uno'}: a compito finito «Cosa ho fatto» li elenca tutti, come fatti`, async ({ app }) => {
+    test.setTimeout(150_000);
+    const page = await home(app);
+    await confermaUnoPerUno(app, page, quanti);
+    await expect(page.locator('.dash-fuori'), 'una riga sola per il compito').toHaveCount(1, { timeout: 10_000 });
+    const riga = page.locator('.dash-fuori');
+    await riga.locator('.dash-fuori-tasto').click();
+    const voci = riga.locator('.dash-fuori-elenco li');
+    await expect(voci).toHaveCount(quanti, { timeout: 10_000 });
+    for (const t of await voci.allTextContents()) {
+      expect(t).toContain('Grassetto');
+      expect(t, 'un clic fatto dopo l\'OK non è una conferma chiesta').not.toContain('Conferma chiesta');
+    }
+  });
+}
