@@ -168,6 +168,4 @@ test('Preferenze: le applicazioni scelte e quelle aperte, ognuna con la sua tend
   // Un cambio arrivato dalla chat si vede nella pagina aperta.
   await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { altreApp: { applicazioni: { 'Banca Sella': 'usa' } } } }));
   await expect(riga('Banca Sella').locator('select')).toHaveValue('usa', { timeout: 10_000 });
-  await prefs.locator('#sec-altre-app').scrollIntoViewIfNeeded();
-  await foto(prefs, 'preferenze');
 });
