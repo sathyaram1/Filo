@@ -183,11 +183,14 @@ async function miniatura(percorso) {
   const mime = { '.webp': 'image/webp', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' }[ext];
   const st = await fsp.stat(percorso);
   if (mime && st.size <= IMMAGINE_GREZZA_MAX) return { immagine: `data:${mime};base64,${(await fsp.readFile(percorso)).toString('base64')}` };
+  if (HEIC.has(ext)) {
+    const immagine = await miniaturaHeic(percorso, st);
+    return immagine ? { immagine } : { errore: 'illeggibile', dettaglio: 'Filo non riesce ad aprire questa foto HEIC: forse è rovinata. Scrivi tu il nome' };
+  }
   // Una TIFF è quasi sempre una scansione: si legge in grande, come la pagina di un PDF.
   const lato = TIFF.has(ext) ? LATO_PAGINA : LATO_FOTO;
   const dalSistema = await miniaturaDelSistema(percorso, lato);
   if (dalSistema) return { immagine: dalSistema };
-  if (HEIC.has(ext)) return { errore: 'illeggibile', dettaglio: motivoHeic() };
   if (TIFF.has(ext)) {
     if (st.size > LETTURA_MAX) return { errore: 'grande', dettaglio: `pesa ${Math.round(st.size / (1024 * 1024))} MB: per dare un nome Filo apre file fino a ${LETTURA_MAX / (1024 * 1024)} MB, scrivilo tu` };
     const px = require('./immagineTiff').leggi(await fsp.readFile(percorso));
