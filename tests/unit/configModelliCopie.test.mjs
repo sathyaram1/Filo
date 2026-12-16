@@ -96,8 +96,8 @@ test('un 401, 403, 429 o 5xx sul documento pubblico non è definitivo: la richie
       assert.equal(Defaults.get().models[CHAT], 'alfa, beta');
       assert.equal(esiti.at(-1), 'riuscita');
     });
-  });
-}
+  }
+});
 
 test('rete assente all\'avvio e poi tornata: chi sta per chiamare un modello rilegge senza aprire la pagina Modelli', async () => {
   let rotta = true;
