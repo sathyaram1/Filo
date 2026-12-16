@@ -1044,6 +1044,12 @@ token.
   non si usa: git parte con l'ambiente della sessione, aiutanti compresi.
   Clone, fetch, ls-remote e spinta di un ramo `worker/*` passano; il proxy
   rifiuta solo le cancellazioni di rami e tag.
+- **Il clone lo fa dispatch** (#3279), con lo stesso `git-server clone`, prima
+  di consegnare il ruolo, e mette il clone sul ramo del lavoro: il comando
+  lanciato da un worker lo giudica il classificatore della modalità automatica,
+  che su certi lavori lo nega a ogni tentativo. Se fallisce, un lavoro server
+  esce come guasto `filo-security` col testo di git; il no del server al
+  biglietto e un lavoro che tocca il server solo se serve arrivano al ruolo.
 - **Il passo dell'owner**: la routine dei lavori server ha fra i suoi
   repository sia Filo sia `sathyaram1/filo-security` (claude.ai/code/routines,
   impostazioni avanzate). Senza, git-server dice che manca l'aggancio.

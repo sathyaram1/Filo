@@ -17,6 +17,7 @@ import { strumentiIndietro } from './strumenti-vecchi.mjs';
 import { fileRuolo, immaginiSenzaByte, rimandoAlRuolo, scaricaPayload, scriviRuolo, STAMPA_MAX, STAMPA_TETTO } from './consegna-file.mjs';
 import { dentroLaBusta } from './busta.mjs';
 import { cartellaCloneServer, cloneDentroIlRepo } from './git-server.mjs';
+import { reteDalCanale, serverPerIlRuolo, testoServerPronto } from './server-pronto.mjs';
 import { ramoCorrente, richiestaDalPayload, scriviRichiesta } from './lettura-diff.mjs';
 import { fetchRoutineConfig, MAIN_BRANCH, resolveRoutinesEnabled, ROOT } from './dispatch-config.mjs';
 import { clearState, defaultState, mainAllaPresa, puntaDellaCartella, readState, segnaRamoVuoto, writeState } from './dispatch-stato.mjs';
@@ -751,6 +752,14 @@ async function finalizeBucket(bucket, fromServer) {
     }
   }
 
+  // Il clone del server, già sul ramo, lo fa dispatch: il git di rete lanciato dal ruolo il classificatore lo può negare (#3279).
+  const server = serverPerIlRuolo(bucket, fromServer && fromServer.payload, {
+    clone: cartellaCloneServer(),
+    rete: reteDalCanale({ canale: resolve(TOOLS_ROOT, 'scripts', 'routine-channel.mjs'), root: ROOT, ticket: readRoutineTicket(ROOT) }),
+  });
+  if (server && server.guasto) return emitHalt('transient', server.guasto);
+  if (server) bucket.serverPronto = server.esito;
+
   // Il semaforo è del SERVER: l'ha preso lui rilasciando il biglietto, e vale
   // per un feedback solo. Il lucchetto su git non esiste più — era il modo che
   // avevano macchine senza credenziali di mettersi d'accordo fra loro.
@@ -859,7 +868,10 @@ export function emit(bucket, ctx) {
     ? perimetroNote(ambito.scope, ctx && ctx.perimetro, { scartato, mancante, baseVecchia })
     : serialAwarenessNote(bucket.role, ctx && ctx.history, ctx && ctx.historyDropped);
   const base = readRoleInstructions(bucket.role, { scope: ambito.scope, caso: bucket.role === 'halt' ? bucket.kind : pieno && pieno.case });
-  const server = ctx && ctx.lavoroServer ? testoLavoroServer({ clone: cartellaCloneServer(), seServe: ctx.lavoroServer.seServe === true }).trim() : '';
+  const server = ctx && ctx.lavoroServer
+    ? [testoLavoroServer({ clone: cartellaCloneServer(), seServe: ctx.lavoroServer.seServe === true }).trim(),
+      testoServerPronto(bucket.serverPronto, { canale: resolve(TOOLS_ROOT, 'scripts', 'routine-channel.mjs') })].filter(Boolean).join('\n\n')
+    : '';
   const compito = bucket.role === 'compito' ? testoDelCompito(ctx && ctx.compito) : '';
   // Un'istruzione, non un dato del payload: chi verifica deve giudicare il cambio prima di fidarsi del verde (#2838).
   const numGiro = bucket.num || ctx?.feedback?.num;
