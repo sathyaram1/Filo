@@ -134,9 +134,12 @@ test('le pagine filo:// non leggono né scrivono il campo, nemmeno con una lettu
 
 test('l’esportazione non porta il campo nemmeno con le chiavi, e un backup vecchio non lo rimette', () => {
   for (const conChiavi of [false, true]) {
-    const zip = X.buildExportZip({ settings: {}, feedbackPrivateKey: priv }, { chiavi: conChiavi });
-    assert.equal(zip.includes(Buffer.from(priv.slice(30, 90))), false, `chiavi: ${conChiavi}`);
-    assert.equal(zip.includes(Buffer.from('feedbackPrivateKey')), false, `chiavi: ${conChiavi}`);
+    const zip = X.buildExportZip({ settings: {}, savedPages: [], feedbackPrivateKey: priv }, { chiavi: conChiavi });
+    const letto = X.readExportZip(zip);
+    assert.equal('feedbackPrivateKey' in letto.data, false, `chiavi: ${conChiavi}`);
+    assert.equal(JSON.stringify(letto.data).includes(priv.slice(30, 90)), false, `chiavi: ${conChiavi}`);
   }
-  assert.equal(X.regolaImport ? X.regolaImport('feedbackPrivateKey') : 'stato', 'stato');
+  assert.equal(X.regolaImport('feedbackPrivateKey'), 'stato');
+  const { merged } = X.mergeImportedData({ settings: {} }, { feedbackPrivateKey: priv });
+  assert.equal('feedbackPrivateKey' in merged, false);
 });
