@@ -556,6 +556,11 @@ class AperturaSchede {
       require('../services/interruttoreAiuto').seAcceso(this.win, () => this._sbScelta(tab, 'chiedi'));
       return;
     }
+    // #2259 — fuori dalla home e dall'Editor l'Aiuto è la chat della home accanto alla pagina, come col suo tasto.
+    if (this.chatAccanto && require('../chatAccanto').alPostoDellAiuto(tab.url)) {
+      require('../services/interruttoreAiuto').seAcceso(this.win, () => this.chatAccanto.apri());
+      return;
+    }
     try {
       tab.view.webContents.send('shortcut:triggered', {
         command: 'open-help-sidebar',
