@@ -8,6 +8,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { home, modelloFinto, chiamateAlModello, chiedi } from './helpers/chatFinta.mjs';
 import { driverFinto } from './helpers/cuaDriverFinto.mjs';
+import { confirmState, clickConfirm, scrollConfirmToEnd } from './helpers/confirm.mjs';
 
 test.skip(process.platform === 'win32', 'il driver finto è uno script sh: su Windows lo coprono gli unit test');
 
