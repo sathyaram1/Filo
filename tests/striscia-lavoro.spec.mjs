@@ -31,18 +31,19 @@ async function accendi(page) {
     { timeout: 20_000 }).toBe('pronto');
 }
 
+const PAGINA = 'filo://riquadri/striscia.html';
 async function striscia(app) {
   let p = null;
-  await expect.poll(() => { p = app.windows().find((w) => !w.isClosed() && w.url().startsWith('filo://striscia/')) || null; return !!p; },
+  await expect.poll(() => { p = app.windows().find((w) => !w.isClosed() && w.url().startsWith(PAGINA)) || null; return !!p; },
     { timeout: 15_000, message: 'la striscia non è nata' }).toBe(true);
   return p;
 }
-const visibile = (app) => app.evaluate(({ BrowserWindow }) => {
-  const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().startsWith('filo://striscia/'));
+const visibile = (app) => app.evaluate(({ BrowserWindow }, pagina) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().startsWith(pagina));
   return !!w && w.isVisible();
-});
-const limiti = (app) => app.evaluate(({ BrowserWindow }) => {
-  const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().startsWith('filo://striscia/'));
+}, PAGINA);
+const limiti = (app) => app.evaluate(({ BrowserWindow }, pagina) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().startsWith(pagina));
   return w ? { ...w.getBounds(), sopra: w.isAlwaysOnTop(), fuoco: w.isFocusable() } : null;
 });
 
