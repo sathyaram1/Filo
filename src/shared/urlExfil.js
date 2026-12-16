@@ -681,7 +681,7 @@
       // Testo venuto da fuori che il filo riporta (#868), da qualunque azione: la lettura che era.
       for (const x of Array.isArray(out.daFuori) ? out.daFuori : []) {
         const t = testo(x && x.testo);
-        if (t.trim()) { nonFidato = true; da(testo(x.fonte) || 'da fuori').push(t); daFuori(t, testo(x.fonte) || 'da fuori'); }
+        if (t.trim()) { nonFidato = true; leggi({ da: testo(x.fonte) || 'da fuori' }, t); daFuori(t, testo(x.fonte) || 'da fuori'); }
       }
       const type = String(a.type || '').toUpperCase();
       if (type === DAI_SITI) {
