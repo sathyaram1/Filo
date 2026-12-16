@@ -97,7 +97,8 @@ function prendiTasto() {
   if (tastoPreso) return;
   try {
     const { globalShortcut } = require('electron');
-    tastoPreso = globalShortcut.register(ACCEL_STOP, () => fermaDaQui());
+    // Scritto per esteso: la sentinella delle scorciatoie di sistema legge il tasto da qui (ACCEL_STOP).
+    tastoPreso = globalShortcut.register('CommandOrControl+Shift+Space', () => fermaDaQui());
   } catch (_) { tastoPreso = false; }
 }
 function lasciaTasto() {
