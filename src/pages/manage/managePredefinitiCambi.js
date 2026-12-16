@@ -71,12 +71,12 @@
       r = { ok: false, error: (e && e.message) || String(e) };
     }
     if (!r || !r.ok) {
-      if (status) { status.classList.add('sn-error'); status.textContent = `Non l’ho riportata a prima: ${(r && r.error) || 'il server non ha risposto'}. Riprova dal tasto destro.`; }
+      if (status) { status.classList.add('sn-error'); status.textContent = `Non l’ho ${su} a prima: ${(r && r.error) || 'il server non ha risposto'}. Riprova dal tasto destro.`; }
       return;
     }
     if (typeof applica === 'function') applica(r.dopo);
     window.SN_PREDEFINITI_LETTI?.segna(campo);
-    if (status) status.textContent = `Riportata a ${mostra(r.dopo, campo)} per tutti.`;
+    if (status) status.textContent = servizio(campo) ? `Riportato a ${mostra(r.dopo, campo)}.` : `Riportata a ${mostra(r.dopo, campo)} per tutti.`;
     await carica();
   }
 
