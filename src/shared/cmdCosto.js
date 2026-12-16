@@ -305,7 +305,14 @@
     // L'avvio automatico scritto con un comando: crontab con un file o `-e`, un compito pianificato, la chiave Run.
     if ((prog === 'crontab' && !parole.slice(1).every((t) => t === '-l' || /^-u/.test(t)))
       || (prog === 'schtasks' && parole.some((t) => /^\/create$/i.test(t)))
-      || (prog === 'reg' && /^add$/i.test(parole[1] || '') && parole.some((t) => /\\(?:run|runonce)$/i.test(t)))) return metti(det, 4, M.ingresso);
+      || (prog === 'reg' && /^add$/i.test(parole[1] || '') && parole.some((t) => /\\(?:run|runonce)$/i.test(t)))
+      || (prog === 'systemctl' && parole.slice(1).some((t) => /^(?:enable|link|add-wants|add-requires)$/i.test(t)))
+      || (/^(?:register-scheduledtask|new-scheduledtask|set-scheduledtask)$/.test(prog))
+      || (/^(?:set-itemproperty|sp|new-itemproperty|new-item|ni|copy-itemproperty)$/.test(prog) && parole.some((t) => /\\currentversion\\(?:run|runonce)(?:\\|$|['"])/i.test(t)))) return metti(det, 4, M.ingresso);
+    // Spostare nel cestino del sistema: si rimette da lì, è una modifica come le altre.
+    if (CESTINO_DEL_SISTEMA.has(prog) || (prog === 'gio' && /^trash$/i.test(parole[1] || '') && !parole.includes('--empty'))) d = metti(det, 2, M.nelCestino);
+    // `gh repo clone`: un clone come quello di git, che si ricorda per la prima volta che il suo codice parte.
+    if (prog === 'gh' && /^repo$/i.test(parole[1] || '') && /^clone$/i.test(parole[2] || '')) d = cloneDiGh(d, parole.slice(3), c);
     // Copy-Item e Move-Item fanno quello che fanno `cp` e `mv` in PowerShell: lo stesso costo, cestino compreso.
     if (PS_COPIA[prog] && det.motivo === MOTIVI.programma && c.win && c.shell !== 'cmd') {
       const come = P.classifyOneDet(String(raw).trim().replace(/^\S+/, PS_COPIA[prog]), c);
