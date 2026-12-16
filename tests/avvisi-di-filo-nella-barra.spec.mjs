@@ -30,7 +30,7 @@ async function nienteNelSito(app, p, parola) {
   expect(await p.evaluate((s) => window.trova(s), parola)).toBe(false);
 }
 
-test('crediti finiti e risposta fuori politica: l’avviso è nella barra coi suoi tasti, il sito davanti non lo vede', async ({ app, shell, openTab, testServer }) => {
+test('crediti finiti e risposta fuori politica: l’avviso è nella barra coi suoi tasti, il sito davanti non lo vede', async ({ app, shell, avvisi, openTab, testServer }) => {
   test.setTimeout(90_000);
   const p = await testServer.openReady(openTab, SITO);
   await expect.poll(() => davanti(app), { timeout: 10_000 }).toBe(true);
