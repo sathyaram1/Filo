@@ -220,8 +220,12 @@ non fidato. Dopo, solo «🤝 Segna fidato» in Gestione (callable `ownerFiducia
 comando no); lo stesso tasto, premuto, la toglie: biglietti e derivati nuovi nascono non fidati, e L5 torna a valere. La
 toglie da sé anche una nota nuova scritta dagli strumenti delle sessioni (`npm run feedback`, le note dei giri) senza un
 biglietto pulito (#1428): prima la fiducia, poi la nota; se la prima non va, la nota non parte. Da chiusa la
-fiducia non si toglie: chi riapre con la nota riapre prima, e una nota che lascia la pratica chiusa non parte. Decide i giudici alla nascita (solo i non fidati), lo spareggio della coda
-(fidati prima) e L5 (§4b, e docs/ROUTINE-AUTH-SPEC.md).
+fiducia non si toglie: chi riapre con la nota riapre prima, e una nota che lascia la pratica chiusa non parte. Decide i giudici alla nascita (solo i non fidati degli estranei, §4c), lo spareggio della coda
+(fidati prima) e L5 (§4b, e docs/ROUTINE-AUTH-SPEC.md). Dai Ricevuti «Segna fidato» vale anche «In coda» (#2617,
+#3225): da `unlabeled` (salvo `attesa_origine`), da `aligned`, da `design` dei giudici o `chiede_fiducia`, a
+interruttori spenti o accesi e senza rifar girare i giudici; restano dove sono attacchi, spam, file sospetti, chi ha
+una domanda aperta (`domandaId`) e chi è fermo per un altro motivo. Entra senza priorità: per la fila è un 1 «da
+giudicare». Un timbro su una radice porta in coda solo chi chiedeva la fiducia e l'allineato senza motivo.
 
 **La prova del mittente** (#595, #912, #1037): un nome riservato vale solo con `senderProof`, che
 scrivono alla nascita l'admin (owner, sessioni, esploratore) e il server (routine). Dopo, nessun
@@ -739,8 +743,15 @@ c'è più.
 
 ### 4c. Chi nasce senza giudici (#914)
 
-Alla nascita (solo il trigger di creazione) L1 e L2 non girano se e solo se il feedback è
-**fidato** (#1148, `functions/src/nascita.js`); il mittente decide solo dove va:
+Alla nascita (solo il trigger di creazione) L1 e L2 non girano se il feedback è
+**fidato** (#1148, `functions/src/nascita.js`) o è un **processo dell'owner** con la sua prova del
+mittente (owner e sessione con quella dell'admin, routine e manutentore con quella del server) nato non
+fidato per il biglietto (#3225: lì i giudici danno solo falsi positivi). Questo non tocca raffiche,
+corpus né identità, e dove un fidato andrebbe `todo` va in `design` col motivo `chiede_fiducia`, nei
+Ricevuti (`pipeline.skipped: 'chiede_fiducia'`): niente parte finché l'owner non lo segna fidato. Vale
+anche quando l'origine lo sposterebbe in coda; il lavoro server chiede invece la sua fiducia (`fidato`),
+e il derivato in correzione va in coda trattenuto dalla sua attesa. Gli estranei e la ri-valutazione
+chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente decide solo dove va:
 
 - lavoro locale fidato (§4b): `todo` col segno, senza nemmeno il cancello degli allegati;
 - owner, sessione col biglietto pulito (`claude-feedback.mjs --non-locale`): il cancello degli allegati, poi `todo` In
@@ -748,8 +759,8 @@ Alla nascita (solo il trigger di creazione) L1 e L2 non girano se e solo se il f
   (`priorityManual`), senza scelta la decide il giudice;
 - ritrovamento fidato del server (`routine:`/`agent:` + `senderProof: 'server'`: ritrovamenti,
   derivati, allarmi della costruzione): il cancello degli allegati, poi dove dice l'**origine** (`pipeline.skipped:
-  'routine_proven'`, decisione dell'owner del 04/10). Un ritrovamento NON fidato passa dai
-  giudici; se lo manderebbero in coda, aspetta comunque l'origine come sotto. L'origine è il lavoro del biglietto (`origineId`, lo scrive il server,
+  'routine_proven'`, decisione dell'owner del 04/10). Un ritrovamento NON fidato fa lo stesso
+  senza giudici, e dove andrebbe in coda chiede la fiducia (#3225). L'origine è il lavoro del biglietto (`origineId`, lo scrive il server,
   mai la routine; `parentId` resta un collegamento) e conta il genitore diretto:
   - origine fidata (anche un derivato fidato già in coda) → `todo`. Il derivato di un rilievo **interno** (rimasti,
     domande, in correzione) nasce comunque con l'attesa sul lavoro (`waitsFor`, #2554): verte sul codice del suo ramo,
@@ -771,16 +782,15 @@ Alla nascita (solo il trigger di creazione) L1 e L2 non girano se e solo se il f
   - origine sparita → `aligned` (`statusReason: origine_mancante`);
   - senza origine (gli allarmi della costruzione) → `todo`, a interruttori spenti o accesi
     (decisione dell'owner del 05/10, #1035): le routine lo prendono quando l'automatica è accesa,
-    come ogni altro lavoro in coda. Vale anche per il NON fidato: passa
-    dai giudici, e se lo dicono allineato entra in coda senza guardare gli interruttori; se lo
-    fermano resta nei Ricevuti. La prova è `senderProof: 'server'` col prefisso, mai il solo nome:
+    come ogni altro lavoro in coda. Il NON fidato (un'esplorazione col biglietto sporco) dal #3225
+    non passa dai giudici e non entra in coda da solo: chiede la fiducia nei Ricevuti. La prova è `senderProof: 'server'` col prefisso, mai il solo nome:
     un anonimo che si firma `agent:costruzione` è un utente. L'allarme porta la sua priorità
     (`priorityManual`, 3): il giudice di priorità non la riscrive.
   - un derivato col `?` fa eccezione: dove gli altri andrebbero in coda o ad aspettare, lui va nei
     fermo sulla sua domanda (`design`, `decisione`, `domandaId`: §3, Pipeline; In coda col segno).
   - salvo il derivato di un `[2i?]` che il lavoro corregge intanto con la consigliata (`inCorrezione`, #1202.2):
     nasce con l'attesa sul lavoro (`waitsFor`) e la sua domanda non lo ferma (la consigliata è la provvisoria).
-    Va in coda, da fidato o, se i giudici lo dicono sicuro, da non fidato, senza aspettare l'origine né
+    Va in coda, da fidato o da non fidato senza giudici (#3225), senza aspettare l'origine né
     l'owner: lo trattiene l'attesa. La fusione del lavoro lo chiude (`todo → done`, pipeline, `statusReason:
     in_correzione`) prima di scrivere il lavoro in `done`, sulle stesse strade che chiudono le unite di un
     pacchetto. La consigliata, data prima o dopo, lo lascia chiuso; un'altra scelta, o parole in più, prima
