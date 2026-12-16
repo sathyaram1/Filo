@@ -110,7 +110,9 @@ function apri() {
     apertura = (async () => {
       const dalFile = await leggiFile();
       voci = dalFile || [];
-      await Storage.fuoriDaIncognito(() => migra(dalFile !== null));
+      try { await Storage.fuoriDaIncognito(() => migra(dalFile !== null)); } catch (e) {
+        console.warn('[appunti] migrazione da storage.json:', e?.message || e);
+      }
     })();
     apertura.catch((e) => { console.warn('[appunti] apertura:', e?.message || e); apertura = null; });
   }
