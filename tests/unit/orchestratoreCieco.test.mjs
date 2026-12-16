@@ -464,11 +464,12 @@ test('installa: unisce alle impostazioni utente senza toccare il resto, toglie F
   try {
     const file = join(dir, 'settings.json');
     const altrui = { matcher: 'Bash', hooks: [{ type: 'command', command: 'echo mio' }] };
-    writeFileSync(file, JSON.stringify({ permissions: { allow: ['Bash(ls)'] }, env: { MIO: '1', CLAUDE_CODE_SUBAGENT_MODEL_FORCE: '1' }, hooks: { PreToolUse: [altrui] } }));
+    writeFileSync(file, JSON.stringify({ permissions: { allow: ['Bash(ls)'], deny: ['Bash(rm:*)'] }, env: { MIO: '1', CLAUDE_CODE_SUBAGENT_MODEL_FORCE: '1' }, hooks: { PreToolUse: [altrui] } }));
     assert.equal(installa({ dir, sessione: 's1', creato: 10 }).ok, true);
     assert.equal(installa({ dir, sessione: 's2', creato: 20 }).ok, true);
     const s = JSON.parse(readFileSync(file, 'utf8'));
-    assert.deepEqual(s.permissions, { allow: ['Bash(ls)', ...REGOLE_GIT] }, 'le regole dell utente restano, quelle git una volta sola');
+    assert.deepEqual(s.permissions, { allow: ['Bash(ls)', ...REGOLE_GIT], deny: ['Bash(rm:*)', ...STRUMENTI_SPENTI] },
+      'le regole dell utente restano, quelle git e gli strumenti spenti una volta sola');
     assert.deepEqual(s.env, { MIO: '1', ...AMBIENTE }, 'FORCE farebbe ignorare a Claude Code il modello deciso dal server');
     assert.deepEqual(s.hooks.PreToolUse[0], altrui);
     const cmd = comando({ sessione: 's2', creato: 20, registro: join(dir, FILE_REGISTRO) });
