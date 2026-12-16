@@ -57,7 +57,7 @@ test('conferma in chat: «usa openai/gpt-5 per la chat» non promette crediti pe
   assert.ok(!/crediti per messaggio/i.test(frase), frase);
   assert.match(frase, /Con la chiave di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter/);
   const catena = fraseCosto(A.FILO_CHAT, ['openai/gpt-5', 'deepseek'], REG, ctx());
-  assert.match(catena, /^Il primo modello: non coi crediti; il secondo modello: circa [\d.,]+ crediti per messaggio/);
+  assert.match(catena, /^Il primo modello: solo con la tua chiave; il secondo modello: circa [\d.,]+ crediti per messaggio/);
 });
 
 // I pesi dichiarati da una riga contano solo se il registro condiviso li conferma, come per la chiamata.
