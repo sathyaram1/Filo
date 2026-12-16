@@ -86,7 +86,7 @@ fermo per guasto; **spegnere e riaccendere** un account o le routine e scegliere
 **esperimenti** entro i quattro paletti; chiedere ai worker **dati nuovi** con un feedback; riscrivere le **novità**
 prima di un rilascio; cambiare la domanda di fine turno dei ruoli; approvare **L5** e saltare un **controllo di
 sicurezza bocciato** su un lavoro fidato; scrivere i **bilanci** e il **tetto** delle verifiche; decidere sui lavori
-coi **giri finiti**.
+coi **giri finiti**; cambiare i **modelli predefiniti** di Filo, poi avvisare (§ I modelli predefiniti).
 
 Non puoi: scrivere codice, fondere, rispondere alle domande dell'owner (a quelle di processo dei worker sì), alzare il
 **freno d'emergenza** dell'owner (il massimo di sessioni insieme, in Gestione → Automazioni): la tua N sta sotto di lui.
