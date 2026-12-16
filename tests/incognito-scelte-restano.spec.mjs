@@ -46,3 +46,25 @@ test('un sito bloccato scritto da Sicurezza in incognito resta dopo la chiusura 
   await expect(normale.locator('#cookie-wl-list')).toContainText('fidato.it');
   expect((await suDisco(app)).security?.cookies?.loggedSites || []).not.toContain('segreto.it');
 });
+
+// La chat è l'altra strada per la stessa scelta: chiesto a Filo da una finestra incognito, il blocco resta.
+test('«blocca distrazione.it» chiesto alla chat in incognito resta dopo la chiusura, l\'annullo anche', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  await trovaPagina(app, (u) => u.includes('incognito=1'));
+  const inIncognito = (action) => app.evaluate(async (_e, a) => {
+    const Module = process.getBuiltinModule('module');
+    const path = process.getBuiltinModule('path');
+    const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+    return globalThis.__filoStorage.runIncognito(() => req('./services/handlers').eseguiAzioneFilo(a, { confirmed: true }));
+  }, action);
+  const r = await inIncognito({ type: 'IMPOSTA_PREFERENZA', chiave: 'siti_bloccati', valore: 'aggiungi distrazione.it, facebook' });
+  expect(r.executed, JSON.stringify(r)).toBe(true);
+  expect((await suDisco(app)).security?.siteBlock?.blacklist || []).toEqual(expect.arrayContaining(['distrazione.it', 'facebook.com']));
+  await inIncognito({ type: 'IMPOSTA_PREFERENZA', chiave: 'siti_bloccati', valore: 'togli www.distrazione.it' });
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoIncognito).close());
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w._filoIncognito)), { timeout: 10000 }).toBe(false);
+  const lista = (await suDisco(app)).security?.siteBlock?.blacklist || [];
+  expect(lista).toContain('facebook.com');
+  expect(lista).not.toContain('distrazione.it');
+});
