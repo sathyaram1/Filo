@@ -288,7 +288,7 @@
     const vD = (r) => voce(chiaveDownload(r.id), 'download', r.filename || 'download', r);
     // `fissa`: sta in cima per regola, quindi né si sposta né la si scavalca (menu, trascinamento, chat).
     const cima = [];
-    if (crediti && !nascoste.has('crediti')) cima.push(voce('crediti', 'crediti', 'Crediti', null));
+    if (crediti && !nascoste.has('crediti')) cima.push(voce('crediti', 'crediti', 'Uso di Filo', null));
     for (const t of lista(timers).filter((x) => x && x.ringing)) cima.push(vT(t));
     for (const v of cima) v.fissa = true;
     const vis = lista(downloads).filter((r) => downloadVisibile(r, ora));
