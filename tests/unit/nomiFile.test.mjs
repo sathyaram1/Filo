@@ -91,7 +91,7 @@ test('#1266 nomi di serie delle app di scansione, dei sistemi e dei telefoni: no
     assert.equal(N.nomeSenzaSenso(n), true, n);
   }
   for (const n of ['Contratto affitto 2026.pdf', 'CamScanner contratto affitto.pdf', 'Adobe Scan bolletta gas.pdf',
-    'Screenshot_20260301-101233_Chrome ricevuta bonifico.jpg',
+    'Screenshot_20260301-101233_Chrome ricevuta bonifico.jpg', 'Screenshot_20260301-101233_Chrome ricevuta (1).jpg',
     'Nuovo regolamento condominio.pdf', 'Video matrimonio Anna.mp4', 'Screenshot ricevuta bonifico.png',
     'Microsoft fattura marzo.pdf', 'Testo canzone.txt', 'Nome e cognome.txt']) {
     assert.equal(N.nomeSenzaSenso(n), false, n);
