@@ -254,7 +254,7 @@ function dispatchOra(command, window) {
   let indirizzo = String(active.url || '');
   try { indirizzo = active.view.webContents.getURL() || indirizzo; } catch (_) {}
   if ((command === 'open-help-sidebar' || command === 'aiuto-dalla-barra') && tm.chatAccanto && alPostoDellAiuto(indirizzo)) {
-    require('./services/interruttoreAiuto').seAcceso(win, () => (command === 'open-help-sidebar' ? tm.chatAccanto.alterna() : tm.chatAccanto.apri()));
+    tm.chatAccanto.comanda(command === 'open-help-sidebar' ? 'alterna' : 'apri');
     return;
   }
   const wc = active.view.webContents;
