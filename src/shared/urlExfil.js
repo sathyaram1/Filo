@@ -697,27 +697,41 @@
       } else if (type === 'ESEGUI_COMANDO') {
         if (out.blocked) continue;
         const t = `${testo(out.stdout)}\n${testo(out.stderr)}`;
-        if (t.trim()) { nonFidato = true; pezzi.push(t); daFuori(t, "dall'output di un comando"); }
+        if (t.trim()) { nonFidato = true; leggi({ da: "dall'output di un comando" }, t); daFuori(t, "dall'output di un comando"); }
       } else if (type === 'VEDI_SCHERMO') {
         // #778 — quello che si vede in una finestra (e i titoli delle finestre aperte) l'hanno scritto altri.
-        const titoli = [out.finestra, ...(Array.isArray(out.elenco) ? out.elenco.map((v) => v && v.nome) : [])]
-          .map(testo).filter((t) => t.trim()).join('\n');
+        const elenco = (Array.isArray(out.elenco) ? out.elenco : []).map((v) => testo(v && v.nome)).filter((n) => n.trim());
+        const titoli = [testo(out.finestra), ...elenco].filter((t) => t.trim()).join('\n');
         const t = [testo(out.testo), titoli].filter((x) => x.trim()).join('\n');
-        if (t.trim()) { nonFidato = true; pezzi.push(t); daFuori(t, 'da una finestra guardata sullo schermo'); }
+        if (t.trim()) { nonFidato = true; daFuori(t, 'da una finestra guardata sullo schermo'); }
+        // Di una cattura si sa la finestra, non l'applicazione: si rimette senza chiedere solo nella stessa finestra.
+        const vista = [testo(out.testo), testo(out.finestra)].filter((x) => x.trim()).join('\n');
+        const f = testo(out.finestra).trim();
+        if (vista.trim()) leggi(f ? { da: `dalla finestra «${f}»`, finestra: f } : { da: 'da una finestra guardata sullo schermo' }, vista);
+        for (const n of elenco) leggi({ da: `dalla finestra «${n}»`, finestra: n }, n);
       } else if (type === 'USA_COMPUTER') {
         // #781 — i controlli e i titoli di un'altra applicazione l'hanno scritti altri: come l'uscita di un comando.
-        const titoli = [out.finestra, ...(Array.isArray(out.elenco) ? out.elenco.map((v) => v && `${testo(v.applicazione)} ${testo(v.titolo)}`) : [])]
-          .map(testo).filter((t) => t.trim()).join('\n');
+        const elenco = (Array.isArray(out.elenco) ? out.elenco : []).filter(Boolean)
+          .map((v) => ({ app: testo(v.applicazione).trim(), t: `${testo(v.applicazione)} ${testo(v.titolo)}` })).filter((v) => v.t.trim());
+        const titoli = [testo(out.finestra), ...elenco.map((v) => v.t)].filter((t) => t.trim()).join('\n');
         const t = [testo(out.albero), titoli].filter((x) => x.trim()).join('\n');
-        if (t.trim()) { nonFidato = true; pezzi.push(t); daFuori(t, "da una finestra di un'altra applicazione"); }
+        if (t.trim()) { nonFidato = true; daFuori(t, "da una finestra di un'altra applicazione"); }
+        const dallApp = (app) => (app ? { da: `dall'applicazione «${app}»`, app } : { da: "da una finestra di un'altra applicazione" });
+        const finestra = [testo(out.albero), testo(out.finestra)].filter((x) => x.trim()).join('\n');
+        if (finestra.trim()) leggi(dallApp(testo(out.applicazione).trim()), finestra);
+        for (const v of elenco) leggi(dallApp(v.app), v.t);
       } else if (type === 'LEGGI_DOCUMENTO') {
-        if (testo(out.text)) { nonFidato = true; pezzi.push(out.text); daFuori(out.text, 'da un documento'); }
+        if (testo(out.text)) {
+          nonFidato = true;
+          leggi({ da: testo(out.name).trim() ? `dal documento «${testo(out.name).trim()}»` : 'da un documento' }, out.text);
+          daFuori(out.text, 'da un documento');
+        }
       } else if (type === 'CERCA_DOCUMENTI') {
         const trovati = (Array.isArray(out.risultati) ? out.risultati : []).filter(Boolean)
           .map((r) => `${testo(r.nome)}\n${testo(r.percorso)}\n${testo(r.inizio)}\n${testo(r.squarcio)}`);
-        if (trovati.length) { nonFidato = true; pezzi.push(...trovati); daFuori(trovati.join('\n'), 'dai documenti trovati sul disco'); }
+        if (trovati.length) { nonFidato = true; leggi({ da: 'dai documenti trovati sul disco' }, ...trovati); daFuori(trovati.join('\n'), 'dai documenti trovati sul disco'); }
       } else if (type === 'LEGGI_FILE') {
-        pezzi.push(testo(out.text));
+        leggi({ da: testo(out.title).trim() ? `dal file dell'Editor «${testo(out.title).trim()}»` : "da un file dell'Editor" }, testo(out.text));
       } else if (type === 'CERCA_CHAT') {
         nonFidato = true;
         const letti = [testo(out.title), testo(out.transcript)];
