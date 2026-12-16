@@ -161,7 +161,8 @@
     if (sub === 'reflog' && /^(?:expire|delete)$/.test(String(resto[0]))) return metti(det, 4, M.storia);
     if (sub === 'commit' && flag(/^--amend$/)) return metti(det, 4, M.storia);
     // Buttare via il lavoro non salvato o un ramo non fuso: non torna, come `reset --hard`.
-    if (sub === 'checkout' && (resto.includes('--') || resto.includes('.') || flag(/^(?:-f|--force)$/))) return metti(det, 4, M.perdeModifiche);
+    // Il livello sa già quando checkout butta via file modificati (`README.md`, `./`, `"."`): lì il costo è 4.
+    if (sub === 'checkout' && (det.level >= 3 || resto.includes('--') || resto.includes('.') || flag(/^(?:-f|--force)$/))) return metti(det, 4, M.perdeModifiche);
     if (sub === 'restore' && (!flag(/^(?:-S|--staged)$/) || flag(/^(?:-W|--worktree)$/))) return metti(det, 4, M.perdeModifiche);
     if (sub === 'switch' && flag(/^(?:-f|--force|--discard-changes)$/)) return metti(det, 4, M.perdeModifiche);
     if (sub === 'stash' && /^(?:drop|clear)$/.test(String(resto[0]))) return metti(det, 4, M.perdeModifiche);
