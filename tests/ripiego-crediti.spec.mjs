@@ -958,7 +958,7 @@ test('(U) «spiega» e il riquadro di modifica chiusi prima della risposta pagat
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Chiuso prima</title>'
     + '<p id="t" style="font:28px sans-serif;margin:120px 40px">Una frase da chiudere presto.</p>'
     + '<textarea id="campo" style="margin:40px;width:400px;height:80px;font:16px sans-serif">Un testo con un erore.</textarea>');
-  const avvisi = await osservaAvvisi(page);
+  let avvisi = await osservaAvvisi(app);
   const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.';
   const allaPersonale = async (prima) => {
     await expect.poll(() => seen.completions.slice(prima).map((c) => c.key).join(','), { timeout: 10_000 }).toContain(PERSONAL_KEY);
