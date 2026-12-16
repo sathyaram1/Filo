@@ -249,9 +249,6 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       const t = tag(el);
       const r = rifDi(el);
       const et = corto(etichettaDi(el), 120);
-      const tr = { campo: campo(el) ? datiCampo(el) : null, modulo: null };
-      const form = el.form || (el.closest && el.closest('form'));
-      if (form) tr.modulo = { campi: Array.from(form.querySelectorAll('input, select, textarea')).slice(0, 100).map(datiCampo) };
       if (t === 'video' || t === 'audio') {
         return `[${r} ${t === 'video' ? 'video' : 'audio'}: ${!el.paused && !el.ended ? 'in riproduzione' : 'fermo'} ${durata(el.currentTime)} di ${durata(el.duration)}]`;
       }
