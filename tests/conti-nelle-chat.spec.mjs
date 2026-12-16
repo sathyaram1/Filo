@@ -658,9 +658,12 @@ async function approfondisciConSeguito(app, openTab, { stile = '', selezione, fr
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
       const ultima = [...messages].reverse().find((m) => m.role === 'user');
       const testo = typeof ultima.content === 'string' ? ultima.content : '';
-      const text = risposte[testo] || 'Prima risposta. Fine.';
-      try { onDelta && onDelta(text); } catch (_) {}
-      return { text, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+      const pezzi = [].concat(risposte[testo] || 'Prima risposta. Fine.');
+      for (const [k, p] of pezzi.entries()) {
+        if (k) await new Promise((r) => setTimeout(r, 500));
+        try { onDelta && onDelta(p); } catch (_) {}
+      }
+      return { text: pezzi.join(''), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
     };
   }, { stile, risposte });
   await page.waitForFunction(() => !!window.SN_POPUP?.openStreaming && !!window.SN_CONST, null, { timeout: 8000 });
