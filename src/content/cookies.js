@@ -1023,7 +1023,7 @@
     if (banners && !wasBanners) startBanners();
     if (!banners && wasBanners) stopBanners();
     startObserver();
-    if (!wasActive) { try { rewriteYouTube(document); } catch (_) {} }
+    try { rewriteYouTube(document); } catch (_) {}
     wake();
     for (const m of pendingFrames.splice(0)) hideFrame(m);
   }
