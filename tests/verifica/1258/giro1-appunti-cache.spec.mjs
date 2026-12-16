@@ -107,6 +107,28 @@ test('esporta, svuota, reimporta nello stesso Filo: appunti e risposte tornano, 
   }
 });
 
+test('dopo l\'aggiornamento le risposte di chi scriveva la memoria non restano in nessun file, le altre sì', async () => {
+  test.setTimeout(60_000);
+  const userData = cartellaTemporanea('filo-v1258d-');
+  const RIGA = 'Allergico alle noci';
+  const ora = Date.now();
+  const voce = (action, text) => ({ text, action, usage: {}, provider: 'openrouter', model: 'm', ts: ora, lastUsed: ora });
+  const chiave = (c) => c.repeat(64);
+  writeFileSync(join(userData, 'storage.json'), JSON.stringify({ aiCache: {
+    [chiave('a')]: voce('filo_compact', `PROFILO:\n- ${RIGA}`), [chiave('b')]: voce('filo_lesson', `LEZIONE: ${RIGA}`), [chiave('c')]: voce('filo_chat', 'Ciao Marta'),
+  } }), 'utf8');
+  const { app } = await avvia(userData);
+  try {
+    const tutti = () => ['storage.json', 'cache-risposte.jsonl'].map((n) => { try { return readFileSync(join(userData, n), 'utf8'); } catch (_) { return ''; } }).join('\n');
+    await expect.poll(() => !tutti().includes(RIGA) && tutti().includes('Ciao Marta'), { timeout: 20_000 }).toBe(true);
+    const esp = await app.evaluate(() => globalThis.SN_AI_CACHE.esporta());
+    expect(Object.values(esp).map((e) => e.action)).toEqual(['filo_chat']);
+  } finally {
+    try { await app.close(); } catch (_) {}
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
+
 test('riempita oltre il tetto, la cache resta sotto il tetto e tiene le risposte recenti e quella appena riletta', async () => {
   test.setTimeout(240_000);
   const userData = cartellaTemporanea('filo-v1258c-');
