@@ -12,5 +12,6 @@ qualcuno legge per percorso: `FEEDBACK-STATES.md`, `SPEC-DOMANDE.md`,
 - [`CONTRATTO-POSTI.md`](CONTRATTO-POSTI.md): posti, lista d'attesa e limite settimanale, quello che il server dà all'app (#3147).
 - [`SPEC-RIDISEGNO-MAX.md`](SPEC-RIDISEGNO-MAX.md): le decisioni del ridisegno delle routine per il piano Max, chiuso.
 - [`SPEC-CONTESTO.md`](SPEC-CONTESTO.md): cosa riceve il modello della chat di Filo e come lavora.
+- [`APP-PLATFORM-SPEC.md`](APP-PLATFORM-SPEC.md): la piattaforma delle app, i giochi dell'owner e degli utenti, le partite online.
 - [`DECK-BUILDER-SPEC.md`](DECK-BUILDER-SPEC.md): il costruttore di mazzi Commander.
 - [`proxy-per-tab-spec.md`](proxy-per-tab-spec.md): «Apri da un altro paese», il proxy per singola scheda.
