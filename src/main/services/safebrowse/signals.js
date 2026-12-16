@@ -69,6 +69,12 @@ function cercaMarchi(norm, esca, pavimento) {
     };
     const out = { ...vuoto, marchi: e.marchi };
     if (v.forte) return { ...out, strict: hit };
+    // Col pavimento, lo stesso marchio scritto con lettere finte (st3am, раураl) resta il blocco delle regole: il
+    // travestimento si legge, non si stima.
+    if (pavimento) {
+      const r = regole(norm).strict;
+      if (r && r.reason === 'confusable' && r.brand.token === v.brand.token) return { ...out, strict: hit };
+    }
     // #728 — un nome che solo somiglia avvisa e non blocca: accusare un sito vero di essere un falso è peggio del rischio.
     if (hit.reason === 'typo' || hit.reason === 'confusable') return { ...out, weak: hit };
     return { ...out, broad: hit };
