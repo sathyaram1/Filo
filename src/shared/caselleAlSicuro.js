@@ -12,6 +12,7 @@
   // Per un valore che a metà vale altro e ha effetto subito (un tetto «1» scrivendo «15»): parte quando sta fermo,
   // come la lista dei bloccati che le schede aperte seguono dopo tre secondi, o all'uscita.
   const PAUSA_LUNGA_MS = 3000;
+  const PAUSA_AVVISI_MS = 1200;
 
   // Le uscite vere della pagina, una lista sola per tutte le istanze.
   const alleUscite = new Set();
@@ -67,9 +68,12 @@
 
   // `uscita` gira all'uscita vera (scheda in secondo piano, ricarica, chiusura): lì si accendono gli avvisi in attesa.
   // `spegni(nome)` toglie la conferma di prima appena arriva una modifica: «Salvato» non resta acceso su un testo nuovo.
+  // `avvisi(nome)` dice le righe scartate dopo una pausa più lunga, restando nella casella (#1275): a metà parola no.
   function crea(opts) {
     const uscita = opts && typeof opts.uscita === 'function' ? opts.uscita : null;
     const spegni = opts && typeof opts.spegni === 'function' ? opts.spegni : null;
+    const avvisi = opts && typeof opts.avvisi === 'function' ? opts.avvisi : null;
+    let timerAvvisi = null;
     const spedizioni = new Map();
     const daSpedire = new Set();
     // Un numero per casella che cresce a ogni modifica e a ogni spedizione: la conferma di un salvataggio vale
@@ -96,6 +100,10 @@
       daSpedire.add(nome);
       segnala();
       if (spegni) { try { spegni(nome); } catch (_) {} }
+      if (avvisi) {
+        clearTimeout(timerAvvisi);
+        timerAvvisi = setTimeout(() => { try { avvisi(nome); } catch (_) {} }, PAUSA_AVVISI_MS);
+      }
       if (e && e.inputType && !BATTUTA.has(e.inputType)) { parti(false); return; }
       clearTimeout(timer);
       timer = setTimeout(() => parti(false), (o && o.pausa) || PAUSA_MS);
@@ -163,5 +171,5 @@
     };
   }
 
-  global.SN_CASELLE = { crea, alVolo, BATTUTA, PAUSA_MS, PAUSA_LUNGA_MS };
+  global.SN_CASELLE = { crea, alVolo, BATTUTA, PAUSA_MS, PAUSA_LUNGA_MS, PAUSA_AVVISI_MS };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -489,9 +489,24 @@ function scorciatoieDaScrivere(mappa) {
   return { ...esito, rifiutate: [...esito.rifiutate, ...illeggibili] };
 }
 
+// I campi che Filo riempie da sé navigando (accessi visti, riquadri riattivati, venditori): da una finestra incognito
+// restano nella sua memoria e non arrivano al disco.
+const RACCOLTI_NAVIGANDO = ['security.cookies.loggedSites', 'security.cookies.embedSites', 'acquistiPagina.venditori'];
+function senzaRaccolti(parziale) {
+  const copia = JSON.parse(JSON.stringify(parziale || {}));
+  for (const p of RACCOLTI_NAVIGANDO) {
+    const seg = p.split('.');
+    const ramo = seg.slice(0, -1).reduce((n, k) => (n && typeof n === 'object' ? n[k] : undefined), copia);
+    if (ramo && typeof ramo === 'object') delete ramo[seg[seg.length - 1]];
+  }
+  return copia;
+}
+
 // `mentreScrive`: la lista dei bloccati arriva a metà riga, e le schede aperte aspettano che stia ferma (#590.2).
 // `ripristino`: le pagine aperte scartano quello che avevano scritto e non ancora spedito (#1343.8).
-async function applySettingsUpdate(partial, { mentreScrive = false, ripristino = false } = {}) {
+// `scelta`: l'ha cambiata l'utente (una pagina di impostazioni, la chat). L'incognito non ricorda le visite, non le
+// scelte (#590.13): da lì va anche sul disco, senza i campi raccolti navigando.
+async function applySettingsUpdate(partial, { mentreScrive = false, ripristino = false, scelta = false } = {}) {
   // Gli override dei token estetici finiscono dentro <style> iniettati in
   // tutte le superfici (incluse pagine web esterne): qui, nel choke point
   // delle scritture, teniamo solo i valori che passano la whitelist per tipo.
@@ -514,7 +529,14 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   if (partial && partial.apiKeys && Object.prototype.hasOwnProperty.call(partial.apiKeys, 'openrouter')) {
     try { ownKeyBefore = String((await Storage.getSettings())?.apiKeys?.openrouter || '').trim(); } catch (_) { ownKeyBefore = null; }
   }
+  const Disco = require('../shim/storage');
+  const daIncognito = Disco.inIncognito();
+  if (scelta && daIncognito) await Disco.runNormale(() => Storage.updateSettings(senzaRaccolti(partial)));
   const merged = await Storage.updateSettings(partial);
+  if (!daIncognito) {
+    const chiave = globalThis.SN_CONST.STORAGE_KEYS.SETTINGS;
+    Disco.seguiNelIncognito(chiave, (v) => Storage.normalizza(Storage.deepMerge(Storage.normalizza(v), senzaRaccolti(partial))));
+  }
   if (ownKeyBefore !== null && ownKeyBefore !== String(merged?.apiKeys?.openrouter || '').trim()) {
     try { await globalThis.SN_WALLET_MAIN?.ownKeyChanged?.(); } catch (_) {}
   }
