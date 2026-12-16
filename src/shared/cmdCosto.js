@@ -24,6 +24,9 @@
     spedisceDelicato: 'spedisce un file delicato o che contiene un segreto',
     sovrascriveIgnoto: 'può sostituire dei file che ci sono già, e quelli di prima non tornano',
     cestino: 'sostituisce un file che c\'è già: prima lo sposto nel cestino del sistema',
+    nelCestino: 'sposta dei file nel cestino del sistema, da dove si rimettono al loro posto',
+    perdeModifiche: 'butta via per sempre delle modifiche o dei salvataggi di git che non hai salvato altrove',
+    registro: 'cambia da dove arrivano i pacchetti: quelli installati dopo vengono da quell\'indirizzo',
   });
   const simile = (k) => `installa un pacchetto dal nome simile a «${k}», molto più usato: controlla di averlo scritto giusto`;
 
