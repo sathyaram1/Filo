@@ -97,13 +97,8 @@ async function refresh() {
   // Letto PRIMA del token: un rinnovo che fallisce chiude la sessione, e dopo
   // l'owner sembrerebbe uno qualunque.
   const admin = isAdminUser();
-  let dentro = false;
-  try { dentro = Boolean(auth.isSignedIn()); } catch (_) {}
   let prima = null;
   try { prima = JSON.stringify(get()); } catch (_) { prima = null; }
-  let idToken = null;
-  try { idToken = await auth.getIdToken(); } catch (_) {}
-  assicuraCopia();
 
   // Pubblico, quindi senza token: un token che il server rifiuta lasciava Filo senza modelli per mezz'ora (#3305).
   const models = await leggiDoc(MODELS_DOC, null, { pubblico: true });
