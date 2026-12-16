@@ -964,7 +964,7 @@
       let r = letta;
       for (const campo of CAMPI_CLASSE) {
         const att = classiInAttesa.get(`${classe}.${campo}`);
-        if (att) r = Object.assign({}, r || CN.PARTENZA_CLASSI[classe], { [campo]: att.valore });
+        if (att) r = Object.assign({}, r, { [campo]: att.valore });
       }
       const sel = classiCampi.get(`${classe}.parte`);
       if (sel) { if (r) sel.value = r.parte; else sel.selectedIndex = -1; }
