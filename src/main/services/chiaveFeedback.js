@@ -184,5 +184,6 @@ module.exports = {
   getPrivateKey: () => io().getPrivateKey(),
   stato: () => io().stato(),
   carica: (testo) => io().carica(testo),
+  motivoPortachiavi: () => motivoPortachiavi(),
   crea, chiaveDaTesto, pubblicaDi, MAX_BYTE_FILE, ERRORI, NOME_FILE, CAMPO_VECCHIO,
 };
