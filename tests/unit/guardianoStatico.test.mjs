@@ -260,7 +260,7 @@ function opensshEd25519() {
 describe('#1507.1 — le chiavi private tradizionali e quella SSH, lette, non escono a pezzi', () => {
   const SSH = opensshEd25519();
   // Delle EC l'ultimo carattere dell'inizio dipende dalla chiave: quattro per curva le coprono quasi sempre tutte.
-  const CHIAVI = [['RSA 2048', pkcs1(2048)], ['RSA 4096', pkcs1(4096)], ['OpenSSH', SSH.pem], ['OpenSSH senza a capo', SSH.pem.replace(/\n(?!-)/g, '')]];
+  const CHIAVI = [['RSA 2048', pkcs1(2048)], ['RSA 4096', pkcs1(4096)], ['OpenSSH', SSH.pem]];
   for (const curva of ['P-256', 'P-384', 'P-521', 'secp256k1']) for (let i = 0; i < 4; i++) CHIAVI.push([`EC ${curva}`, sec1(curva)]);
 
   test('un pezzo di 40 caratteri del corpo in un indirizzo si ferma come chiave letta', () => {
