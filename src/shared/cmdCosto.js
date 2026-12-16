@@ -13,6 +13,7 @@
     noto: 'installa un pacchetto molto usato del suo catalogo, che può lanciare i suoi programmi di installazione',
     ignoto: 'installa un pacchetto che non è fra i più usati del suo catalogo: controlla che sia quello giusto',
     progetto: 'installa le dipendenze del progetto, che possono lanciare i loro programmi',
+    opzioni: 'installa con delle opzioni che possono scegliere cosa parte durante l\'installazione',
     fiducia: 'lancia per la prima volta il codice di un autore di cui non ti sei ancora fidato',
     fidato: 'lancia il codice di un autore di cui ti sei fidato',
     admin: 'chiede i permessi di amministratore',
