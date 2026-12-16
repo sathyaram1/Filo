@@ -181,7 +181,6 @@ function serializzaVisibile(opz, regole) {
     }
     return el.childNodes;
   };
-  const stile = (el) => (el.ownerDocument && el.ownerDocument.defaultView ? el.ownerDocument.defaultView : window).getComputedStyle(el);
   // `taglio`: dove i contenitori che ritagliano lasciano vedere (null = senza misure); `scorre`: dove quelli che scorrono
   // mostrano adesso, fuori dal quale il colpo non si prova. Tutti e due in coordinate del documento.
   const visita = (nodo, prof, csPadre, padre, taglio = null, scorre = TUTTO) => {
