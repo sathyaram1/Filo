@@ -57,6 +57,8 @@ test('tasto destro sulla funzione: chi l’ha cambiata, quando e perché; «Torn
   const prima = Date.now();
   await cella.locator('label').click({ button: 'right' });
   const menu = menuDi(page);
+  await page.waitForTimeout(800);
+  console.log('DEBUG', JSON.stringify(await page.evaluate(() => ({ ctx: document.querySelector('.mg-ctxmenu')?.textContent || null, icons: !!window.SN_MENU_ICONS?.apriVoci, cambi: !!window.SN_PREDEFINITI_CAMBI, menu: !!window.SN_MANAGE_MENU, sent: window.__sent.map((m) => m.type), snmenu: document.querySelectorAll('.sn-menu').length }))));
   await expect(menu.principale).toContainText('Il manutentore l’ha cambiata', { timeout: 3000 });
   console.log(`[modelli-cambi] menu aperto in ${Date.now() - prima} ms`);
   await expect(menu.principale).toContainText('da «vecchio» a «nuovo». Perché: Sui 13 casi della corsia agisce di più');
