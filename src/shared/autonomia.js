@@ -176,7 +176,8 @@
       else cella = TABELLA[lv].contaminato[c] === 'si' ? 'si+G' : TABELLA[lv].contaminato[c];
     }
     if (cella === 'si' && c >= COSTO_GUARDIANO) cella = 'si+G';
-    if (parola && c === COSTO_MAX && PESO[cella] < PESO.conferma) { cella = 'conferma'; regola = 'parola'; }
+    // `parola` la dichiara solo chi ha un riquadro con le parole (riquadroFor): oggi i gesti di livello 3 in un'altra applicazione (#781).
+    if (parola && PESO[cella] < PESO.conferma) { cella = 'conferma'; regola = 'parola'; }
     if (molti && PESO[cella] < PESO.chiede) { cella = 'chiede'; regola = 'molti'; }
     let risposta = cella;
     if (risposta === 'si+G') risposta = guardiano ? 'si' : 'chiede';
