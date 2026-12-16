@@ -116,4 +116,4 @@ function ritiraAvviso(chiave) {
   } catch (_) {}
 }
 
-module.exports = { avvisoNellaFinestra, avvisoQuandoPronta, ritiraAvviso, allaCornice };
+module.exports = { avvisoNellaFinestra, avvisoDiFilo, avvisoQuandoPronta, ritiraAvviso, allaCornice };
