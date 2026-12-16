@@ -19,7 +19,10 @@ async function apri(openTab, leggero) {
       ? window.chrome.runtime.sendMessage.bind(window.chrome.runtime) : null;
     const stub = async (msg) => {
       window.__sent.push(msg);
-      if (msg.type === 'defaults_get') return { ok: true, config: JSON.parse(JSON.stringify(window.__config)) };
+      if (msg.type === 'defaults_get') {
+        if (window.__getRotto) throw new Error('rete giù');
+        return { ok: true, config: JSON.parse(JSON.stringify(window.__config)) };
+      }
       if (msg.type === 'defaults_update') {
         window.__config = Object.assign({}, window.__config, JSON.parse(JSON.stringify(msg.config)));
         return { ok: true, config: JSON.parse(JSON.stringify(window.__config)) };
