@@ -400,5 +400,5 @@
     return c.cwd.rete ? 'R' : `${c.cwd.radice}/${c.cwd.segs.join('/')}`;
   }
 
-  Object.assign(P, { classifyOneLetto, classifyOneDet, spostati, chiaveCwd });
+  Object.assign(P, { classifyOneLetto, classifyOneDet, spostati, chiaveCwd, SOVRASCRIVE, PUO_SOVRASCRIVERE });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
