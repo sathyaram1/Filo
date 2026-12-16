@@ -36,8 +36,9 @@ credenziali. Fuori dal no per la fiducia qui sopra, la parte del server da qui n
 guasto da dichiarare, anche quando il no è per regola (biglietto chiuso, ambito mancante, tetto dei token): nessuno lo
 riprende sul PC dell'owner. Vale la sezione «Un guasto dell'ambiente si dichiara nel rilascio», col testo esatto di
 git o del rifiuto e la riga su chi l'ha respinto nel messaggio del rilascio. Il gruppo è `guasto: filo-security`. Un no
-per la fiducia del feedback o per un permesso non lo chiedi tu all'owner: il server lo porta nei Ricevuti. Chi verifica non passa il lavoro guardando solo l'app: rilascia col guasto senza
-registrare la critica, e il lavoro torna a un'altra verifica quando esce dal fermo del guasto.
+per un permesso non lo chiedi tu all'owner: il server lo porta nei Ricevuti. Chi verifica non passa il lavoro guardando
+solo l'app: rilascia senza registrare la critica (col guasto, o senza per il no per la fiducia), e il lavoro torna a
+un'altra verifica.
 
 ### Il ramo
 
