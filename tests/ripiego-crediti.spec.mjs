@@ -1208,7 +1208,7 @@ test('(Z3) fuori da Filo con la home davanti: l’avviso aspetta; tornati sulla 
   expect(await avvisiHome(), 'la riga sotto la risposta l’ha già detto').not.toContain('crediti di Filo');
 
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Dopo</title><p>Un sito qualunque.</p>');
-  const avvisi = await osservaAvvisi(page);
+  const avvisi = await osservaAvvisi(app);
   await page.waitForTimeout(6000);
   expect(await avvisi()).not.toContain('crediti di Filo');
   expect(await toastAdesso(page)).toBe(0);
