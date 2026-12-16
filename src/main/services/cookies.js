@@ -1,7 +1,7 @@
 // Cookie e consenso, lato main: GPC (non sulle pagine di accesso dei provider noti, senzaGpc), client hints,
 // blocco dei tracker, partizione per sito, wipe mirato. Modalità in settings.security.cookies.mode: manual, default, privacy.
 // GPC e blocchi arrivano a ogni sessione dal punto di nascita (sessioni.js); la proprietà GPC della pagina la mette il
-// preambolo del preload (gpcPerPagina). Banner CMP ed embed YouTube stanno in src/content/cookies.js.
+// preambolo del preload (gpcPerPagina). Banner CMP in src/content/cookies.js; embed YouTube in youtubeNocookie.js.
 
 'use strict';
 
@@ -10,6 +10,7 @@ const Sessioni = require('./sessioni');
 const Sito = require('../../shared/stessoSito');
 const Google = require('../../shared/dominiGoogle');
 const { completaClientHints, origineSicura, chiestiPer } = require('./clientHints');
+const Yt = require('./youtubeNocookie');
 
 const MODES = { MANUAL: 'manual', DEFAULT: 'default', PRIVACY: 'privacy' };
 
@@ -208,6 +209,7 @@ function ensureHeaderHook(ses) {
       const headers = origineSicura(details.url)
         ? completaClientHints(details.requestHeaders, { chiesti: chiestiPer(ses, details) }) : { ...details.requestHeaders };
       if (s && s.enabled && !senzaGpc(details.url) && !senzaGpc(urlDelFrame(details))) headers['Sec-GPC'] = '1';
+      Yt.provenienza(details, headers);
       callback({ requestHeaders: headers });
     });
   }
@@ -305,6 +307,12 @@ function ensureRequestHook(ses) {
       callback({ cancel: true });
       return;
     }
+    // Gli embed di YouTube partono già verso youtube-nocookie.com, una volta sola (#755): non in Manuale.
+    const nocookie = Yt.deviazione(details, s.enabled);
+    if (nocookie) {
+      callback({ redirectURL: nocookie });
+      return;
+    }
     if (ad && ad.ricordaRichiesta) ad.ricordaRichiesta(details);
     callback({ cancel: false });
   }
@@ -325,6 +333,18 @@ function applyTrackerBlocking(ses, enabled) {
   if (!state) return;
   state.filtri = true;
   state.enabled = !!enabled;
+}
+
+// Il documento del frame ha l'adattamento del canale coi lettori di YouTube (#755.1) se la sua sessione li devia.
+function canaleYouTube(ses, frame) {
+  const s = ses && blockState.get(ses);
+  return Yt.segnaCanale(frame, !!(s && s.filtri && s.enabled));
+}
+
+// La sessione devia gli embed in rete: la riscrittura nella pagina, che arriva dopo la partenza, lì non serve.
+function deviaInRete(ses) {
+  const s = ses && blockState.get(ses);
+  return !!(s && s.filtri);
 }
 
 const { registerFiloProtocolForSession } = require('../protocol');
@@ -909,6 +929,8 @@ module.exports = {
   senzaGpc,
   urlDelFrame,
   applyTrackerBlocking,
+  canaleYouTube,
+  deviaInRete,
   gpcPerPagina,
   chiudiIncognito,
   jarEffimero,

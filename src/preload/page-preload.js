@@ -341,28 +341,10 @@ try {
 // #1277.1 — il segnaposto dei riquadri di un sito della lista dei bloccati, in ogni frame che ne ospita uno.
 try { require('./riquadroBloccato.js')({ ipcRenderer }); } catch (_) { /* mai bloccare il caricamento */ }
 
-// Il sito è entrato o uscito dall'elenco coi banner dei cookie: la sua risposta va via prima che i suoi script
-// la leggano (regola e chiavi le decide il main, tabs/tabCookies.js). Solo nel frame principale.
+// Banner dei cookie e «Resta connesso»: la memoria della pagina prima dei suoi script (preload/memoria-del-sito.js).
 if (!IS_SUBFRAME) try {
   const loc = (typeof window !== 'undefined' && window.location && window.location.href) || '';
-  if (/^https?:/i.test(loc)) {
-    const w = AVVIO && AVVIO.cookie;
-    if (w && typeof w.pattern === 'string') {
-      const re = new RegExp(w.pattern, 'i');
-      const extra = new Set(Array.isArray(w.keys) ? w.keys : []);
-      for (const st of [window.localStorage, window.sessionStorage]) {
-        try { for (const k of Object.keys(st)) if (re.test(k) || extra.has(k)) st.removeItem(k); } catch (_) {}
-      }
-    }
-    // «Resta connesso»: la scheda è passata in un altro jar e la memoria della pagina la segue.
-    for (const [chiave, st] of [['semina', 'localStorage'], ['seminaSessione', 'sessionStorage']]) {
-      if (!w || !Array.isArray(w[chiave])) continue;
-      for (const voce of w[chiave]) {
-        try { if (Array.isArray(voce)) window[st].setItem(String(voce[0]), String(voce[1])); } catch (_) {}
-      }
-    }
-    if (w && Array.isArray(w.seminaDb) && w.seminaDb.length) require('./semina-database.js').semina(window.indexedDB, w.seminaDb);
-  }
+  if (/^https?:/i.test(loc)) require('./memoria-del-sito.js').sistemaMemoria(window, AVVIO && AVVIO.cookie);
 } catch (e) { /* come sopra: mai bloccare il caricamento */ }
 
 // Nel mondo della pagina, e nei riquadri vuoti che lei si crea (#1057, regole in preload/riquadri-vuoti.js): GPC, lo schermo
@@ -381,6 +363,9 @@ try {
     if (/^(https?|blob|data|about):/i.test(loc)) {
       const gpc = AVVIO && !IS_SUBFRAME ? AVVIO.gpc : ipcRenderer.sendSync('filo:gpc', loc);
       if (gpc === true) corpi.push(require('./gpc.js').buildGpcCorpo());
+      // Embed di YouTube senza cookie aggiunti da script, e il canale coi lettori deviati (#755, preload/youtube-nocookie.js).
+      const yt = AVVIO && !IS_SUBFRAME ? AVVIO.youtubeCanale : ipcRenderer.sendSync('filo:youtube-canale', loc);
+      if (yt === true) corpi.push(require('./youtube-nocookie.js').buildYouTubeCorpo());
     }
     const ascolti = [[EVENTO_SCHERMO_VECCHIO, () => { try { ipcRenderer.sendSync('filo:schermo-vecchio'); } catch (_) {} }]];
     // La diagnostica delle passkey (#1608, preload/diagnosi-passkey.js): spenta, qui non entra niente.
@@ -1146,6 +1131,8 @@ function loadScripts() {
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'geoProposal.js')); } catch (e) { console.error('[Filo CS] geoProposal', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieRules.js')); } catch (e) { console.error('[Filo CS] cookieRules', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieBanners.js')); } catch (e) { console.error('[Filo CS] cookieBanners', e); }
+  if (PAGE_ONLY) try { require(path.join(SHARED_DIR, 'youtubeNocookie.js')); } catch (e) { console.error('[Filo CS] youtubeNocookie', e); }
+  if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'youtubeRipiego.js')); } catch (e) { console.error('[Filo CS] youtubeRipiego', e); } // #755 — PRIMA di cookies.js
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookies.js')); } catch (e) { console.error('[Filo CS] cookies', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroRotto.js')); } catch (e) { console.error('[Filo CS] riquadroRotto', e); } // #760 — la proposta sopra il riquadro
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroDaNascondere.js')); } catch (e) { console.error('[Filo CS] riquadroDaNascondere', e); } // #576.2 — «Nascondi questo riquadro»
@@ -1212,6 +1199,8 @@ function startCookiesInFrame() {
   if (!/^https?:/i.test(href)) return;
   const go = () => {
     try { require(path.join(CONTENT_DIR, 'cookieRules.js')); } catch (e) { console.error('[Filo CS] cookieRules (riquadro)', e); }
+    try { require(path.join(SHARED_DIR, 'youtubeNocookie.js')); } catch (e) { console.error('[Filo CS] youtubeNocookie (riquadro)', e); }
+    try { require(path.join(CONTENT_DIR, 'youtubeRipiego.js')); } catch (e) { console.error('[Filo CS] youtubeRipiego (riquadro)', e); } // #755 — PRIMA di cookies.js
     try { require(path.join(CONTENT_DIR, 'cookies.js')); } catch (e) { console.error('[Filo CS] cookies (riquadro)', e); }
     try { require(path.join(CONTENT_DIR, 'riquadroRotto.js')); } catch (e) { console.error('[Filo CS] riquadroRotto (riquadro)', e); } // #760
     try { require(path.join(CONTENT_DIR, 'adSkip.js')); } catch (e) { console.error('[Filo CS] adSkip (riquadro)', e); }
