@@ -142,7 +142,7 @@ test('le impostazioni effettive rileggono la configurazione mai arrivata prima d
     const con = await IE.getEffectiveSettings();
     assert.equal(con.configNonArrivata, undefined);
     assert.equal(con.models[CHAT], 'alfa, beta', 'il turno dopo ha il suo modello');
-  });
+  }); } finally { S.getSettings = getSettings; }
 });
 
 test('copia su disco usata all\'avvio senza rete; la lettura riuscita la sostituisce e un modello tolto sparisce', async () => {
