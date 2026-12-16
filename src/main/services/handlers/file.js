@@ -112,6 +112,10 @@ module.exports = function register(on, ctx) {
     return { ok: false, errore: 'non_trovato', frase: 'Né il file né la sua cartella ci sono più' };
   }));
 
+  const Fiducia = require('../terminaleFiducia');
+  on(MSG.TERMINALE_FIDATI, soloFilo(async () => ({ ok: true, fidati: await Fiducia.elenco() })));
+  on(MSG.TERMINALE_TOGLI_FIDATO, soloFilo(async (msg) => ({ ok: true, tolto: await Fiducia.togli(msg && msg.autore) })));
+
   const Indice = require('../documentiIndice');
   on(MSG.DOCUMENTI_STATO, soloFilo(async () => ({ ok: true, ...(await Indice.stato()) })));
   on(MSG.DOCUMENTI_DIMENTICA, soloFilo(async (msg) => {
