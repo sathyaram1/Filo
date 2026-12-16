@@ -1,4 +1,4 @@
-// Verifica #1807 giro 1: video aggiunti dal sito scrivendo HTML (innerHTML) e passaggio ad Manuale a pagina aperta.
+// Verifica #1807 giro 1: video aggiunti dal sito scrivendo HTML (r1) e passaggio a Manuale a pagina aperta (r2).
 import { test as base, expect } from '../../fixtures/electron.mjs';
 import { createServer as createHttpsServer } from 'node:https';
 import { certificato } from '../../helpers/immagineFirmata.mjs';
