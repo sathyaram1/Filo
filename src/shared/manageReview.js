@@ -357,11 +357,16 @@
     return looksEncrypted(value);
   }
 
-  // Sezioni disegnabili solo se la pagina non legge NESSUNO stato: o hai la chiave e li leggi
-  // tutti, o nessuno. Un documento storto fra mille leggibili lascia la barra al suo posto.
+  // Sezioni disegnabili finché gli stati illeggibili restano una parte trascurabile: senza chiave i pochi documenti
+  // vecchi in chiaro mescolerebbero tutto nei Ricevuti (#1042), mentre un documento storto fra mille leggibili lascia
+  // la barra al suo posto. Oltre questa quota la lista non è attendibile.
+  const QUOTA_ILLEGGIBILI = 0.1;
   function sectionsReliable(feedbacks) {
     const list = feedbacks || [];
-    return !list.length || !list.every(statusUnreadable);
+    if (!list.length) return true;
+    let illeggibili = 0;
+    for (const fb of list) if (statusUnreadable(fb)) illeggibili++;
+    return illeggibili <= list.length * QUOTA_ILLEGGIBILI;
   }
 
   // Senza chiave l'unica cosa vera è l'enum grossolano in chiaro (`statusPublic`), e va
