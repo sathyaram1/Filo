@@ -291,10 +291,17 @@ async function azioneScaricaFile(action, { sender }) {
     const scheda = stessa || delSito;
     const swc = scheda && scheda.view && scheda.view.webContents;
     if (!swc || swc.isDestroyed()) return { executed: false, kept: true, output: { avviato: false, causa: 'nessuna_scheda', url, pulsante } };
+    // Una scritta che è un link si scarica dal suo indirizzo, come il clic dell'utente: premuto da qui, un link in una scheda
+    // nuova non si apre e uno a un testo porterebbe la scheda via dal sito (#1829, giro 2).
+    let link = '';
     const r = await require('../downloads').scaricaPerLaChat(swc, null, {
-      premi: () => premiPulsante(swc, pulsante),
+      premi: async () => { const p = await premiPulsante(swc, pulsante); if (p && p.link) link = p.link; return p; },
       dopo: () => premiPulsante(swc, null),
     });
+    if (link) {
+      const dalLink = await require('../downloads').scaricaPerLaChat(swc, link);
+      return { executed: !!dalLink.avviato, kept: true, output: { ...dalLink, url: link, pulsante } };
+    }
     return { executed: !!r.avviato, kept: true, output: { ...r, url, pulsante } };
   }
   const wc = [delSito && delSito.view && delSito.view.webContents, sender && sender.wc].find((w) => w && !w.isDestroyed());
