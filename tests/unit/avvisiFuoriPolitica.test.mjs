@@ -1,5 +1,5 @@
-// #1478.1: l'avviso di un host escluso resta in coda finché una pagina in vista lo prende, e la pausa di dieci minuti
-// per quell'host parte da lì, non dalla risposta. La porta del main e della pagina: tests/fornitore-escluso-avviso.spec.mjs.
+// #1478.1: l'avviso di un host escluso resta in coda finché arriva davanti agli occhi (la barra della finestra davanti,
+// #1509), e la pausa di dieci minuti per quell'host parte da lì, non dalla risposta. Il giro: tests/fornitore-escluso-avviso.spec.mjs.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
