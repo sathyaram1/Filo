@@ -778,7 +778,7 @@
         if (schede.length) nonFidato = true;
         for (const p of schede) if (p.url) linkNoti.add(chiaveLink(p.url));
         const t = schede.map((p) => `${testo(p.titolo)}\n${testo(p.riassunto)}`).join('\n');
-        if (t.trim()) { pezzi.push(t); daFuori(t, 'dalle schede chiuse'); }
+        if (t.trim()) { leggi({ da: 'dalle schede chiuse' }, t); daFuori(t, 'dalle schede chiuse'); }
       } else if (type === 'CERCA_SALVATE' || type === 'APRI_SALVATA' || type === 'TOGLI_SALVATA') {
         // #845 — cosa ha salvato l'utente, con titoli scritti dai siti. Una pagina si riapre tale e quale, come i link di
         // una ricerca; i suoi pezzi dentro un altro indirizzo chiedono l'OK (`salvate`, in assess). Gli indirizzi non
