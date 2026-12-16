@@ -9,6 +9,7 @@ import { ramoAccettabile } from './git-server.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
 
 const RIGHE_DEL_GUASTO = 8;
+export const RUOLI_COL_CLONE = Object.freeze(['new-work', 'fixer', 'verifier']);
 
 function gitLocale(dir, args) {
   const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
