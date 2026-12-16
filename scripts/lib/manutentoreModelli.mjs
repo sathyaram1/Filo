@@ -11,13 +11,6 @@ export const USO_MODELLI = `  modelli [registro [<campo>]] | modelli cambia <cam
   modelli uso <campo> [--giorni N]         (l'uso vero della funzione per giorno, dai contatori anonimi: usi, attese,
                                            errori, spesa; N da 1 a 60, di serie 14)`;
 
-/** La funzione di un campo dei modelli come la chiamano i contatori (l'id del censimento), o ''. PURA. */
-export function idContatore(campo) {
-  const chiave = String(campo || '').split('.').slice(1).join('.');
-  const e = globalThis.SN_MODEL_USAGE.list().find((x) => x.ref === chiave && (x.from === 'user' || (x.from === 'owner' && x.action)));
-  return e ? e.id : '';
-}
-
 const fasce = (m) => Object.entries(m || {}).map(([k, n]) => `${k} ${n}`).join(', ') || '-';
 const usd = (n) => `${(Math.round((Number(n) || 0) * 10000) / 10000).toString()} $`;
 
