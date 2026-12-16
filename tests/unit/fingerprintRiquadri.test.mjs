@@ -80,7 +80,8 @@ test('le vie dei riquadri e la regola del riquadro in arrivo vivono in un posto 
   const { buildRiquadriVuotiSource } = require('../../src/preload/riquadri-vuoti.js');
   const sorgenti = { guardia: G.buildGuardSource(123, 1, 'xabc'), vuoti: buildRiquadriVuotiSource(['function (w) {}']) };
   for (const [chi, s] of Object.entries(sorgenti)) {
-    for (const parte of [JSON.stringify(V.VIE_NODI), JSON.stringify(V.VIE_TESTO), JSON.stringify(V.CORNICI), V.sorgenteInArrivo()]) {
+    for (const parte of [JSON.stringify(V.VIE_NODI), JSON.stringify(V.VIE_TESTO), JSON.stringify(V.CORNICI), V.sorgenteInArrivo(),
+      JSON.stringify(V.CONTANO_FINESTRE)]) {
       assert.ok(s.includes(parte), `${chi}: senza l'elenco condiviso`);
     }
     new Function(s);
