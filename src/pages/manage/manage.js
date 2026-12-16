@@ -7242,7 +7242,9 @@
   // ── Sezione "Modelli di supporto" (DD1) ──────────────────────────────────
   // Slot → editor a segmenti (buildChain del modelChainEditor).
   // Caricato pigro: viene inizializzato la prima volta che l'utente clicca la tab.
-  const SM_SLOTS = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeRedTeam', 'judgePriority', 'manageSearch', 'manageSearchClassifier'];
+  const SM_SLOTS = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeRedTeam', 'judgePriority', 'summary', 'manageSearch', 'manageSearchClassifier'];
+  // Quelli che il manutentore può cambiare (#3226): il loro tasto destro dice chi li ha cambiati e offre «Torna a prima».
+  const SM_SLOTS_DEL_MANUTENTORE = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgePriority', 'summary'];
   // Etichette amichevoli per slot (i giudici del panel L2 sono "Giudice 1/2/3"
   // + "Giudice dinamico"; l'id grezzo non va mai mostrato all'utente). L'HTML
   // ha già le <label> statiche; questa mappa è la sorgente di verità se in
