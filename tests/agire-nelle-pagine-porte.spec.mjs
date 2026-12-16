@@ -434,8 +434,8 @@ test('una scelta che diventa un invio fra la domanda e il sì non parte: «la pa
     const t = numero(letta, /\[(\d+) tendina/);
     expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: t, testo: 'Venerdì 21:00' })).executed, 'fuori dal modulo è libera').toBe(true);
     const r = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: t, testo: 'Sabato 21:00' }, { confirmed: true });
-    expect(r.executed).toBe(false);
-    expect(r.output.cambiata).toBe(true);
+    expect(r.executed, JSON.stringify(r)).toBe(false);
+    expect(r.output && r.output.cambiata, JSON.stringify(r)).toBe(true);
   } finally {
     await livelloAutonomia(app, 'default');
     s.chiudi();
