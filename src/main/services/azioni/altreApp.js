@@ -1,6 +1,6 @@
 // USA_COMPUTER (#781): leggere una finestra di un'altra applicazione e farci un gesto alla volta. Gate duro prima dei
-// livelli, livello calcolato da targetClassify sul controllo risolto nell'albero e ricalcolato subito prima dell'atto.
-// Le regole senza driver stanno in ../altreApp/usoComputer.js; prove in tests/unit/usoComputer.test.mjs e tests/usa-computer.spec.mjs.
+// livelli (il confine per applicazione scelto dall'utente, #1007, e il livello di targetClassify, ricalcolati all'atto).
+// Regole in ../altreApp/usoComputer.js e src/shared/appPermesse.js; prove in tests/usa-computer*.spec.mjs e nei loro unit.
 
 const U = require('../altreApp/usoComputer');
 const { bersagliMostrati } = require('../porteUscita');
