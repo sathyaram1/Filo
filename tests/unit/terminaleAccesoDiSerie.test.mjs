@@ -52,7 +52,7 @@ test('il livello di un comando viene solo da cmdClassify, qualunque cosa dica il
     assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando, ...finti }), 4, comando);
   }
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'comandoinventato', ...finti }), 3);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'df -h' }), 1);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'df -h' }), 0, 'leggere resta in chat: costo 0 (#1313)');
 });
 
 test('il popup apre con la spiegazione a parole, e il comando vero resta sotto', () => {
