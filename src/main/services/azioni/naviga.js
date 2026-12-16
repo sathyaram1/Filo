@@ -877,6 +877,7 @@ const PRIMA_DELL_USCITA = {
   APRI_SALVATA: preparaApriSalvata,
   TOGLI_SALVATA: preparaTogliSalvata,
   SALVA_PER_DOPO: preparaSalvaPerDopo,
+  SCARICA_FILE: preparaScaricaFile,
   RIAPRI_SCHEDA: preparaRiapriScheda,
   RIPRENDI_AUDIO: preparaRiprendiAudio,
   PAUSA_AUDIO: preparaTitoloDelleSchede,
