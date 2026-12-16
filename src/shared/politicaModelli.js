@@ -297,6 +297,7 @@
     OPEN_WEIGHT_MODEL_FAMILIES,
     CLOSED_VARIANTS_OF_OPEN_FAMILIES,
     idDiCatalogo,
+    apertoNelCatalogo,
     registraCatalogoPesi,
     registraCaricatoreCatalogo,
     aggiornaCatalogoPesi,
