@@ -97,3 +97,19 @@ test('ogni copia che il confronto fine riconosce passa il filtro grezzo, scritta
   // Una forma senza caratteri utili non dà un filtro: allora non si scarta niente.
   assert.equal(CA.filtroGrezzo(CA.formeDaDimenticare(['" " "  "" "'])), null);
 });
+
+// #1259: la ripulitura cede il passo fra una voce e l'altra, non dentro una: una voce con un documento letto in chat
+// (centinaia di KB in un messaggio) deve togliere il testo in pochi millisecondi, non in secondi.
+test('il testo di una chat si toglie in fretta anche da una copia di 600 KB, col documento letto nello stesso messaggio', () => {
+  const messaggio = 'Messaggio OMEGA1Z della chat sul contratto, con qualche parola in più per essere riconoscibile.';
+  const forme = CA.formeDaDimenticare([messaggio, 'ok', 'Risposta breve del modello alla domanda sul contratto.']);
+  const documento = 'Articolo del contratto di locazione,\n  con le sue clausole e le eccezioni previste. '.repeat(7500);
+  const copia = { threadMessages: [{ role: 'user', content: `${messaggio}\n\n[file letto]\n${documento}` }], pageText: documento };
+  const t0 = performance.now();
+  assert.ok(CA.riguardaChat(copia, forme));
+  const via = CA.redigiChat(copia, forme);
+  const ms = performance.now() - t0;
+  assert.ok(!JSON.stringify(via).includes('OMEGA1Z'));
+  assert.ok(via.threadMessages[0].content.endsWith(documento.trimEnd().slice(-40) + ' ') || via.threadMessages[0].content.includes('[file letto]'));
+  assert.ok(ms < 250, `copia ripulita in ${Math.round(ms)} ms`);
+});
