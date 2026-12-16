@@ -130,7 +130,7 @@ test('fermo poco sotto il tetto: con la stima di un giudizio l\'avviso c\'√® gi√
   await page.locator('#mgJudgeBudgetBlock').screenshot({ path: 'tests/.shots/1515-1-fermo-sotto-il-tetto.png' });
 
   // Con posto per un giudizio intero il server giudica ancora, e l'avviso va via.
-  await page.locator('#mgJudgeBudget').fill('2,25');
+  await page.locator('#mgJudgeBudget').fill('2.25');
   await page.locator('#mgJudgeBudgetSave').click();
   await expect(page.locator('#mgJudgeBudgetMsg')).toHaveText('Salvato.');
   await expect(page.locator('#mgJudgeSpesa')).not.toHaveClass(/is-pieno/);
