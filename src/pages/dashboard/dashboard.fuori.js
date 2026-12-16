@@ -50,7 +50,7 @@ function mostraPassiFuori(blocco, fuori, { interrotto = false, dopo = null } = {
   });
   riga.appendChild(tasto);
   riga.appendChild(elenco);
-  blocco.after(riga);
+  if (vivo(blocco)) { blocco.after(riga); if (vivo(prima)) prima.remove(); } else if (vivo(prima)) prima.replaceWith(riga); else dopo.after(riga);
   righeFuori.set(fuori.compito, riga);
 }
 
