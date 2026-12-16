@@ -295,8 +295,8 @@ describe('#1507.1 — le chiavi private tradizionali e quella SSH, lette, non es
 // regex: la lettura dei segreti lanciava. Ora il corpo ha un tetto, e oltre il testo è saturo come per le altre chiavi.
 describe('#1505.2 — un testo enorme che comincia come una chiave dà un verdetto in fretta', () => {
   const RSA_8192 = new Promise((ok, no) => generateKeyPair('rsa', { modulusLength: 8192 }, (e, _, k) => (e ? no(e) : ok(k))));
-  for (const inizio of ['MC4CAQAwBQYDK2VwBCIEI', 'MIIJKAIBAAKCAgEA', 'MHcCAQEEI', 'b3BlbnNzaC1rZXktdjEA']) {
-    test(`${inizio}… seguito da otto milioni di caratteri`, () => {
+  test('l\'inizio di una pkcs8, di una RSA, di una EC o di una SSH seguito da otto milioni di caratteri', () => {
+    for (const inizio of ['MC4CAQAwBQYDK2VwBCIEI', 'MIIJKAIBAAKCAgEA', 'MHcCAQEEI', 'b3BlbnNzaC1rZXktdjEA']) {
       const enorme = `${inizio}${'a'.repeat(8000000)}`;
       let trovati;
       let v;
@@ -304,13 +304,13 @@ describe('#1505.2 — un testo enorme che comincia come una chiave dà un verdet
         trovati = G.segretiNelTesto(enorme);
         v = X.valutaUscita({ type: 'NAVIGA', url: 'https://example.org/guida' }, { pagina: { testo: enorme, host: 'riquadro.example' }, daPagina: true });
       }, { tetto: 100 });
-      assert.ok(c.entro, c.come);
-      assert.equal(trovati.saturo, true);
-      assert.ok(trovati.some((x) => x.regola === 'chiave' && x.valore.startsWith(inizio)));
-      assert.equal(v.blocca, false, v.frase);
-      assert.equal(G.controlla(enorme).regola, 'chiave');
-    });
-  }
+      assert.ok(c.entro, `${inizio}: ${c.come}`);
+      assert.equal(trovati.saturo, true, inizio);
+      assert.ok(trovati.some((x) => x.regola === 'chiave' && x.valore.startsWith(inizio)), inizio);
+      assert.equal(v.blocca, false, `${inizio}: ${v.frase}`);
+      assert.equal(G.controlla(enorme).regola, 'chiave', inizio);
+    }
+  });
 
   test('una RSA da 8192 bit vera resta riconosciuta intera, e il testo non è saturo', async () => {
     const k = await RSA_8192;
