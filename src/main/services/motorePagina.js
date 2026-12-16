@@ -119,13 +119,12 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       .map(datiCampo)
       .filter((d) => !d.ricerca);
   };
-  // Partito col sì, esce dal sospeso solo quello che il gesto ha potuto mandare: il modulo inviato; tutto con un clic che
-  // non invia un modulo (un link, un pulsante fuori); il modulo di una scelta solo se parte da sé, se no niente.
+  // Partito col sì, esce dal sospeso solo quello che il clic ha potuto mandare: il modulo inviato, o tutto con un clic che
+  // non invia un modulo (un link, un pulsante fuori). Il sì a una scelta non dice se è partito altro: non toglie niente.
   const partiti = (el, tr) => {
+    if (tr.campo) return;
+    if (!tr.inviaModulo) { S.scritti = []; return; }
     const f = moduloDi(el);
-    const scelta = !!tr.campo;
-    if (scelta && !(f && (tr.alCambio || (tr.modulo && tr.modulo.senzaInvio)))) return;
-    if (!scelta && !tr.inviaModulo) { S.scritti = []; return; }
     S.scritti = S.scritti.filter((r) => { const c = r.deref(); return c && moduloDi(c) !== f; });
   };
   const PREZZO_OVUNQUE = new RegExp(R.PREZZO_TESTO.source, 'gi');
