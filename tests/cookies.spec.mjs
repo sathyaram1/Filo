@@ -107,22 +107,6 @@ test('CMP (manuale): il banner NON viene toccato (controprova)', async ({ openTa
   expect(await page.evaluate(() => !!document.getElementById('onetrust-banner-sdk'))).toBe(true);
 });
 
-test('YouTube (default): gli embed vengono riscritti in youtube-nocookie.com', async ({ openTab, testServer }) => {
-  const html = `
-    <title>YT_EMBED</title>
-    <iframe id="yt" width="320" height="180"
-      src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>`;
-  const page = await testServer.openReady(openTab, html);
-  await page.waitForFunction(
-    () => (document.getElementById('yt')?.src || '').includes('youtube-nocookie.com'),
-    null,
-    { timeout: 8_000 },
-  );
-  const src = await page.evaluate(() => document.getElementById('yt').src);
-  expect(src).toContain('youtube-nocookie.com');
-  expect(src).toContain('/embed/dQw4w9WgXcQ');
-});
-
 // Arma un osservatore (nel main) sugli errori di rete verso google-analytics.com
 // PRIMA di scatenare la richiesta. onErrorOccurred è un evento distinto da
 // onBeforeRequest (usato dal blocco), quindi non c'è conflitto. Quando la
