@@ -1189,18 +1189,24 @@ test('statusUnreadable: solo il ciphertext, non gli stati storti', () => {
   assert.equal(MR.statusUnreadable(null), false);
 });
 
-test('sectionsReliable: sezioni via solo se NESSUNO stato si legge', () => {
+test('sectionsReliable: sezioni via quando una parte non trascurabile degli stati non si legge (#1042)', () => {
   const cifrato = { _id: 'a', status: CIFRATO };
   const chiaro = { _id: 'b', status: 'todo' };
+  const lista = (n, illeggibili) => Array.from({ length: n }, (_, i) => (i < illeggibili ? cifrato : chiaro));
   // Coda vuota: niente dice il contrario, e "(0)" lì è la verità.
   assert.equal(MR.sectionsReliable([]), true);
   assert.equal(MR.sectionsReliable(undefined), true);
   assert.equal(MR.sectionsReliable([chiaro, chiaro]), true);
-  // Caso misto: un documento storto non toglie le sezioni a tutti (e non fa
-  // divergere le due pagine, che è il difetto che #509 esiste per togliere).
-  assert.equal(MR.sectionsReliable([cifrato, chiaro]), true);
+  // Un documento storto fra tanti leggibili non toglie le sezioni a tutti.
+  assert.equal(MR.sectionsReliable(lista(1000, 1)), true);
+  assert.equal(MR.sectionsReliable(lista(100, 10)), true);
+  // Senza chiave pochi documenti vecchi in chiaro non bastano a far credere le schede giuste.
+  assert.equal(MR.sectionsReliable(lista(100, 11)), false);
+  assert.equal(MR.sectionsReliable(lista(500, 480)), false);
+  assert.equal(MR.sectionsReliable([cifrato, chiaro]), false);
   // Nessuna chiave su questo computer: nessuno stato si legge.
   assert.equal(MR.sectionsReliable([cifrato, cifrato]), false);
+  assert.equal(MR.QUOTA_ILLEGGIBILI, 0.1);
 });
 
 test('publicStateLabel: aperta/chiusa, e niente quando non si sa nemmeno quello', () => {
