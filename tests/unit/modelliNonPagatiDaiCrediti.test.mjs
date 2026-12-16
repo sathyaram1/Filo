@@ -37,7 +37,7 @@ const ctx = (extra = {}) => ({
 test('Opzioni: coi crediti e senza chiave, accanto a gpt-5 niente «≈ N crediti» ma «non coi crediti»', () => {
   const v = S.valuta(A.FILO_CHAT, 'gpt5', REG, ctx());
   assert.equal(v.ok, false);
-  assert.equal(v.breve, 'non coi crediti');
+  assert.equal(v.breve, 'solo con la tua chiave');
   assert.match(v.testo, /Coi crediti di Filo questo modello non si usa/);
   assert.match(v.testo, /chiave OpenRouter/);
   assert.ok(!/crediti per messaggio/.test(v.testo));
@@ -62,9 +62,9 @@ test('conferma in chat: «usa openai/gpt-5 per la chat» non promette crediti pe
 
 // I pesi dichiarati da una riga contano solo se il registro condiviso li conferma, come per la chiamata.
 test('il catalogo del router e i pesi confermati dal registro condiviso decidono come per la chiamata', () => {
-  assert.equal(S.valuta(A.FILO_CHAT, 'zefiroAperto', REG, ctx()).breve, 'non coi crediti');
+  assert.equal(S.valuta(A.FILO_CHAT, 'zefiroAperto', REG, ctx()).breve, 'solo con la tua chiave');
   assert.equal(S.valuta(A.FILO_CHAT, 'zefiroAperto', REG, ctx({ pesiCondivisi: { 'acme/zefiro-9b': 'open' } })).ok, true);
-  assert.equal(S.valuta(A.FILO_CHAT, 'zefiro', REG, ctx()).breve, 'non coi crediti');
+  assert.equal(S.valuta(A.FILO_CHAT, 'zefiro', REG, ctx()).breve, 'solo con la tua chiave');
   const conCatalogo = ctx({ catalogoPesi: [{ id: 'acme/zefiro-9b', hugging_face_id: 'acme/zefiro-9b' }] });
   assert.equal(S.valuta(A.FILO_CHAT, 'zefiro', REG, conCatalogo).ok, true);
 });
