@@ -87,7 +87,7 @@ test('Alt+T: Copia mette negli appunti la traduzione pulita, coi numeri risolti;
 
   // E lo ritrova la cronologia degli appunti di Filo, come il «Copia» del tasto destro.
   // Gli appunti hanno un file loro (#1258), non il file dei dati.
-  const storia = await app.evaluate(async () => (await globalThis.__filoAppunti.leggi()).map((x) => x.text));
+  const storia = await app.evaluate(async () => (await process.mainModule.require('./services/cronologiaAppunti').leggi()).map((x) => x.text));
   expect(storia[0]).toBe(PRIMA_PULITA);
 
   // La domanda dopo ha la sua risposta e il suo comando, che copia solo quella.
