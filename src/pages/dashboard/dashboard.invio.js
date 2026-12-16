@@ -287,7 +287,7 @@ async function riprendi() {
 }
 // Un turno finito senza risposta (#557): la frase la scrive il main, qui il «Continua» sotto e lo stesso «riprendi»
 // di un turno fermato sul tasto d'invio e nel tasto destro del blocco.
-function offriContinua(bolla, blocco, { interrotta = false, motivo = '' } = {}) {
+function offriContinua(bolla, blocco, { interrotta = false, motivo = '', tettoPassi = false } = {}) {
   let riga = bolla.querySelector('.dash-bubble-actions');
   if (!riga) {
     riga = document.createElement('div');
