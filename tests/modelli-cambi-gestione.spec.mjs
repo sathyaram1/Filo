@@ -24,6 +24,9 @@ async function apri(openTab, { registroRotto = false } = {}) {
       { id: 'r1', campo: 'profiloLeggero.filo_chat', tipo: 'cambio', chi: 'manutentore', atMs: ora - 60000, prima: 'anthropic/claude-haiku-4.5', dopo: 'acme/nuovo', motivo: 'Costa un terzo.', misura: null },
     ];
     window.__sent = [];
+    // Il resto (il menu a icone si apre nello strato del main) va al main vero.
+    const vero = window.chrome && window.chrome.runtime && window.chrome.runtime.sendMessage
+      ? window.chrome.runtime.sendMessage.bind(window.chrome.runtime) : null;
     const stub = async (msg) => {
       window.__sent.push(msg);
       if (msg.type === 'defaults_get') return { ok: true, config };
