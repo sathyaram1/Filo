@@ -137,9 +137,11 @@ test('una chiave custodita negli appunti, incollata nel campo del sito: il drive
   const page = await home(app);
   await accendi(page);
   await incolla(app, page, CHIAVE, CHIAVE);
-  await expect(page.locator('.dash-bubble').filter({ hasText: 'Fatto.' }).last()).toBeVisible({ timeout: 30_000 });
-  expect(await page.locator(CONFIRM_HOST).isVisible()).toBe(false);
-  await page.waitForTimeout(1000);
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
+  await page.waitForTimeout(1500);
+  // Fermato alla porta: nessun gesto da confermare, e il modello sa perché.
+  await expect(page.locator('.dash-bubble-actions button', { hasText: /Incollare|Premere/ })).toHaveCount(0);
+  expect(JSON.stringify((await chiamateAlModello(app)).at(-1))).toContain('chiave di un servizio che custodisco');
   expect(D.atti()).toEqual([]);
 });
 
