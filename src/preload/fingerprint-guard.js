@@ -749,7 +749,7 @@ const PROPAGAZIONE = `
   // Chi conta o elenca le finestre (vie-dei-riquadri.js, CONTANO_FINESTRE) trova preparate quelle vuote già entrate.
   function figlie(v) {
     for (var i = 0, n = R(quanteF, v, []) | 0; i < n; i++) {
-      try { var cw = v[i], el = R(cornice, cw, []); if (el && anticipabile(el)) prepara(cw); } catch (e) {}
+      try { var cw = v[i], el = !preparata(cw) && R(cornice, cw, []); if (el && anticipabile(el)) prepara(cw); } catch (e) {}
     }
   }
   function perIndice(w) {
