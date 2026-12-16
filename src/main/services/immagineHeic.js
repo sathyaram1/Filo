@@ -244,7 +244,7 @@ function heifDaCampione({ hvcC, larghezza, altezza, rotazione: giro }, campione)
 
 // Il primo fotogramma di un MP4 o MOV in HEVC, in pixel come decodifica(). null se il video non è HEVC; lancia se lo
 // è ma non si apre.
-async function fotogrammaHevc(percorso) {
+async function fotogrammaHevc(percorso, lato) {
   const fh = await fsp.open(percorso, 'r');
   try {
     const moov = await leggiMoov(fh);
