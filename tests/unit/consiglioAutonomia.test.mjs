@@ -41,11 +41,11 @@ test('soglie: quelle di partenza, sostituite campo per campo dalla configurazion
 });
 
 test('D-122 — dieci OK al volo a Normale su un comando dopo una lettura: Automatico chiede lo stesso OK, niente consiglio', () => {
-  assert.equal(S.valuta(voci(10, { risposta: 'chiede' }), { livello: 'default', ora: ORA }), null);
+  assert.equal(S.valuta(voci(10, { livello: 'default', ingressi: LETTO, cosa: 'lanciare un comando' }), { livello: 'default', ora: ORA }), null);
 });
 
 test('il testo dell\'avviso: quante, quanto in fretta, e come si cambia il livello', () => {
-  const c = S.valuta(voci(10, { livello: 'conservativo', ingressi: SVEGLIA, risposta: 'chiede', cosa: 'mettere una sveglia' }), { livello: 'conservativo', ora: ORA });
+  const c = S.valuta(voci(10), { livello: 'conservativo', ora: ORA });
   const t = S.testo(c);
   assert.match(t, /^Nell'ultima settimana hai confermato 10 richieste su 10, tutte in meno di 2 secondi\./);
   assert.match(t, /scrivendomelo con «passa a» e il nome del livello: da solo non lo cambio/);
