@@ -2491,6 +2491,22 @@
         const r = LP.confermaAlzata(privacy, at && at.security && at.security.privacy);
         if (r && r.riquadro) return r.riquadro;
       }
+      // Un'applicazione segnata «mai» (#1007): il dato da scrivere è il suo nome, che una pagina letta potrebbe suggerire.
+      const AP = global.SN_APP_PERMESSE;
+      const app = built.partial.altreApp && built.partial.altreApp.applicazioni;
+      if (AP && app && percorso === 'altreApp.applicazioni.*') {
+        const aperte = Object.entries(app).filter(([n, s]) => AP.costoDelPezzo({ [n]: s }, at) === 4);
+        if (aperte.length) {
+          const [nome, stato] = aperte[0];
+          const p = riq().parolaDistintiva(nome);
+          return riq().generico({
+            titolo: 'Permettere a Filo di toccare ', dato: nome, dopo: ', che avevi segnato «mai»?',
+            fatti: [`Diventa: ${String(AP.ETICHETTE[stato] || stato).toLowerCase()}`,
+              ...(aperte.length > 1 ? [`Anche: ${aperte.slice(1).map(([n]) => `«${n}»`).join(', ')}`] : [])],
+            parole: `permetti ${p}`, ok: 'Permetti', annulla: 'Lascia «mai»',
+          });
+        }
+      }
       const [voce, ...dopo] = String(built.campo || built.label || '').split('→');
       // Un elenco di siti: il dato da scrivere è il sito, non il nome dell'elenco.
       if (built.elenco && Array.isArray(built.elenco.voci)) {
