@@ -51,7 +51,7 @@ const limiti = (app) => app.evaluate(({ BrowserWindow }) => {
 const TRE_GIRI = [
   giro(usa('s0', { gesto: 'scorri', direzione: 'giu', quanto: 2 })),
   giro(usa('s1', { gesto: 'scorri', direzione: 'giu' })),
-  { ...giro(usa('s2', { gesto: 'scorri', direzione: 'su' })), ritardoMs: 6000 },
+  { ...giro(usa('s2', { gesto: 'scorri', direzione: 'su' })), ritardoMs: 10_000 },
   { text: 'Fatto.' },
 ];
 
