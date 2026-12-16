@@ -165,15 +165,33 @@ const DEFAULT_MAX_AGE_MS = 30 * 60 * 1000;
 
 // Refresh "pigro": rinfresca al massimo una volta ogni `maxAgeMs`; chi arriva mentre una lettura è in volo la aspetta.
 let rinfrescoInVolo = null;
-async function refreshIfStale(maxAgeMs = DEFAULT_MAX_AGE_MS) {
-  if (adesso() - lastFetchTs < maxAgeMs) return get();
+function rinfrescaOra() {
   if (!rinfrescoInVolo) rinfrescoInVolo = refresh().finally(() => { rinfrescoInVolo = null; });
   return rinfrescoInVolo;
+}
+async function refreshIfStale(maxAgeMs = DEFAULT_MAX_AGE_MS) {
+  if (adesso() - lastFetchTs < maxAgeMs) return get();
+  return rinfrescaOra();
+}
+
+// Dopo una lettura fallita si riprova da soli, con attese crescenti e al ritorno della rete: senza, la chat restava
+// ferma anche a rete tornata finché non si apriva la pagina Modelli (#3305).
+const riletture = Arrivo.creaRiletture({ rileggi: () => rinfrescaOra() });
+
+// Chi sta per usare un modello senza configurazione la richiede prima di arrendersi (#3305): la chat, «Riprova».
+// Il freno tiene una raffica di chiamate su una lettura sola: chi arriva subito dopo un fallimento non riaspetta.
+const FRENO_RILETTURA_MS = 2000;
+async function rileggiSeMai() {
+  if (!configNonArrivata()) return get();
+  if (rinfrescoInVolo) return rinfrescoInVolo;
+  if (ultimaLettura.fine && adesso() - ultimaLettura.fine < FRENO_RILETTURA_MS) return get();
+  return rinfrescaOra();
 }
 
 // Per chi deve rispondere adesso (pagina Modelli, chiamate AI): con una copia già letta risponde con quella e
 // rinfresca in sottofondo, e chi ascolta `onChanged` saprà del cambio (#1094). Senza copia aspetta, col tetto della lettura.
 async function getSubito(maxAgeMs = DEFAULT_MAX_AGE_MS) {
+  assicuraCopia();
   if (adesso() - lastFetchTs < maxAgeMs) return get();
   if (remoteModels) {
     refreshIfStale(maxAgeMs).catch(() => {});
