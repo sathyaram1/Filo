@@ -122,6 +122,20 @@ test('r1 nelle Opzioni il costo accanto al modello della chat non è scritto in 
   expect(CREDITI.test(testo), `costo accanto al modello: ${testo}`).toBe(false);
 });
 
+test('r1 quello che Filo legge su di sé e la pagina della trasparenza non promettono crediti', async ({ app, shell, openTab }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const trovati = await app.evaluate(() => globalThis.SN_CAPABILITIES.CAPABILITIES
+    .map((c) => `${c.id}: ${c.desc || ''} ${c.invoke || ''} ${c.doesNot || ''}`)
+    .filter((t) => /\bcrediti\b/i.test(t)).map((t) => t.slice(0, 160)));
+  const p = await openTab('filo://transparency/transparency.html');
+  await p.waitForLoadState('domcontentloaded');
+  await p.waitForTimeout(1500);
+  const righe = await p.evaluate(() => document.body.innerText.split('\n').map((r) => r.trim()).filter((r) => /\bcrediti\b/i.test(r)));
+  for (const r of righe) trovati.push(`trasparenza: ${r.slice(0, 160)}`);
+  expect(trovati, trovati.join('\n')).toEqual([]);
+});
+
 test('r1 una risposta pagata dalla chiave di Filo non scala un saldo locale e non scrive il registro d’uso', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await prepara(app);
