@@ -42,7 +42,10 @@ class ChatAccanto {
       const I = require('./services/interruttoreAiuto');
       I.accesoPer(win).then((si) => { if (this.acceso === null) this.acceso = si; }, () => {});
       smetti = require('./shim/storage').onChanged((c) => {
-        if (c && c.settings) this.acceso = win && win._filoIncognito ? null : I.acceso(c.settings.newValue);
+        if (!c || !c.settings) return;
+        this.acceso = win && win._filoIncognito ? null : I.acceso(c.settings.newValue);
+        // Spento l'Aiuto, la chat aperta come Aiuto se ne va come se ne andava il pannello (#841.r1).
+        if (this.acceso === false && this.aperta) this.chiudi();
       });
     } catch (_) {}
     if (win && typeof win.once === 'function') win.once('closed', () => { smetti(); this._butta(); });
