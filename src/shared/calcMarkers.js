@@ -452,7 +452,9 @@
       // Se l'unità è dichiarata non c'è niente da aspettare.
       if (!dichiarata && streaming && SOLO_ORPELLI.test(dopo)) return '…';
       const r = tryMathEval(espr, { ancheNumero: true, scritti, detti });
-      if (!r.ok) return IGNOTO;
+      // Un conto che si legge in due modi lo può decidere la risposta più avanti («a 1,879 €», #1801.5): finché
+      // scorre è un conto non ancora chiuso, e il trattino arriva solo a risposta finita.
+      if (!r.ok) return streaming && r.ambiguo ? '…' : IGNOTO;
       // Il vicinato resta un RIPIEGO, per il modello che l'unità non la
       // dichiara: può solo aggiungere un prezzo, mai toglierne uno.
       const vicina = dichiarata ? null : (dopo.match(VALUTA_DOPO) || full.slice(0, offset).match(VALUTA_PRIMA));

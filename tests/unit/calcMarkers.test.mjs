@@ -425,6 +425,22 @@ test('il punto dell\'utente da solo non fa migliaia: lo decide come la risposta 
   assert.deepEqual(numeriDellaConversazione([web], []), []);
 });
 
+// #1801.5 — la virgola che decide il conto può arrivare dopo il conto: mentre la risposta scorre, quel conto è ancora
+// aperto («…»), non un numero che non si conosce; il trattino solo a risposta finita.
+test('in streaming un conto che si legge in due modi aspetta il resto della risposta', () => {
+  const { numeriDellaConversazione } = globalThis.SN_CALC;
+  require(join(ROOT, 'src', 'shared', 'constants.js'));
+  require(join(ROOT, 'src', 'shared', 'contenutoEsterno.js'));
+  const benzina = { numeriScritti: numeriDellaConversazione('e 40 litri a 1.879?', []), streaming: true };
+  const pezzi = ['Fanno [[calc: 40*1.879 | eur]] €', ', a 1', ',879 € al litro.'];
+  const visti = pezzi.map((_, k) => risolvi(pezzi.slice(0, k + 1).join(''), benzina));
+  assert.deepEqual(visti, ['Fanno … €', 'Fanno … €, a 1', 'Fanno 75,16 €, a 1,879 € al litro.']);
+  // A risposta finita, senza la virgola, il trattino.
+  assert.equal(risolvi('Fanno [[calc: 40*1.879 | eur]] €.', { ...benzina, streaming: false }), 'Fanno — €.');
+  // Un conto che non si sa fare resta il trattino anche mentre scorre: il resto della risposta non lo cambia.
+  assert.equal(risolvi('Fa [[calc: 3000 rupie / boh]] e poi', { streaming: true }), 'Fa — e poi');
+});
+
 // #1801.3 — coi cambi di riserva, una valuta che non è fra loro si converte col cambio trovato sul web: quel conto
 // non usa nessun cambio non aggiornato. Da euro conta la valuta d'arrivo.
 test('la nota sulla stima va solo alle conversioni da o verso una valuta coi cambi di riserva', () => {
