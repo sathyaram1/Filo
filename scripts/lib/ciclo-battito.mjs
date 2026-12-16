@@ -37,7 +37,7 @@ export async function cicloBattito({
 
   try {
     let prossimoMs = 0;
-    let primoGuastoMs = 0;
+    let primoGuastoMs = null;
     while (chiuso === null) {
       const cambiato = osservatore.passo();
       const ora = adesso();
