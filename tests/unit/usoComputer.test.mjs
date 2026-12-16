@@ -132,7 +132,16 @@ test('registro: il costo è il livello scritto dal main, il 3 vuole le parole de
   const decide = (costo, parola) => A.decideDettaglio({ livello: 'default', stato: 'pulito', costo, parola });
   assert.equal(decide(1, false).risposta, 'si');
   assert.equal(decide(2, false).risposta, 'chiede');
-  assert.deepEqual([decide(3, true).risposta, decide(3, true).digita], ['chiede', false]);
+  assert.deepEqual([decide(3, true).risposta, decide(3, true).digita], ['conferma', true]);
+  // #1908: il riquadro dice il gesto con dati fissi e fa scrivere il verbo e il nome del controllo.
+  const r = AL.riquadroFor(a({ livello: 3, gesto: 'clic', ruolo: 'pulsante', nome: 'Elimina', applicazione: 'Posta', motivo: 'nome:distruttivi' }));
+  assert.equal(r.titolo.map((x) => (typeof x === 'string' ? x : x.dato)).join(''), 'Cliccare il pulsante «Elimina» in Posta?');
+  assert.equal(r.parole, 'clicca Elimina');
+  assert.ok(r.fatti.includes('Perché te lo chiedo: il controllo cancella o toglie qualcosa, e da Filo non si disfa'), JSON.stringify(r.fatti));
+  const t = AL.riquadroFor({ type: 'USA_COMPUTER', gesto: 'tasto', tasto: 'Invio', _altraApp: { livello: 3, gesto: 'tasto', fuoco: true, ruolo: 'pulsante', nome: 'OK', motivo: 'dialogo:distruttivi' } });
+  assert.equal(t.parole, 'premi Invio');
+  assert.ok(t.fatti.includes('Il tasto va sul pulsante «OK»'), JSON.stringify(t.fatti));
+  assert.equal(AL.riquadroFor(a({ livello: 2, gesto: 'clic', nome: 'Grassetto' })), null, 'il livello 2 è un OK');
 });
 
 test('il riquadro dice applicazione, finestra, controllo, gesto e il testo intero, tutto nei riquadri', () => {
