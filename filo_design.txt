@@ -39,6 +39,7 @@ ogni opzione porta accanto a sé la sua stima, costo mensile all'uso stimato e t
 PERSONALIZZAZIONE
 ogni scelta che fai deve essere modificabile dall'utente: la tonalità, l'opacità, il colore del bordo, il font, i suoni, i tempi di animazione…
 in un'app normale questo sarebbe inutile in quanto l'utente non può scartabellare 20 pagine di menu ma in filo dove può semplicemente chiedere "uno stile più retrò" ha senso che sia possibile. tutto deve essere modificabile sia in preferenze (nella sezione apposita "avanzate") che da filo stesso su richiesta.
+Tutto si può spegnere: ogni funzione ha il suo interruttore, nelle impostazioni avanzate o chiedendolo a Filo. Filo conta quante persone spengono ogni funzione (un numero, mai il contenuto): è il dato con cui si sceglie il default giusto.
 
 
 ESTETICA
