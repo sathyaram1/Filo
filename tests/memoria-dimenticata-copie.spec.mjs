@@ -73,11 +73,14 @@ const copie = (app, testo) => app.evaluate(async (_e, t) => {
   const fs = process.mainModule.require('fs');
   const path = process.mainModule.require('path');
   const H = globalThis.SN_HISTORY;
-  const k = globalThis.SN_CONST.STORAGE_KEYS.AI_CACHE;
+  const C = globalThis.SN_AI_CACHE;
   const file = [];
   const giro = (d) => { for (const n of fs.existsSync(d) ? fs.readdirSync(d) : []) { const p = path.join(d, n); if (fs.statSync(p).isDirectory()) giro(p); else if (fs.readFileSync(p, 'utf8').includes(t)) file.push(n); } };
   giro(H.cartella());
-  const cache = Object.values((await chrome.storage.local.get(k))[k] || {});
+  const cache = Object.values(await C.esporta());
+  // La cache ha un file suo (#1258): la riga non deve restarci nemmeno in una riga vecchia non ancora compattata.
+  await C.scritto();
+  if (fs.existsSync(C.file()) && fs.readFileSync(C.file(), 'utf8').includes(t)) file.push(path.basename(C.file()));
   const chat = await globalThis.SN_FILO_CHATS.get('chat-cibo');
   // Nelle voci contano i campi di memoria e le uscite di chi la scrive: i messaggi delle chat restano. I file, interi.
   const scrive = (a) => ['filo_compact', 'filo_lesson', globalThis.SN_CONST.ACTIONS.FILO_COMPATTAZIONE].includes(a);
