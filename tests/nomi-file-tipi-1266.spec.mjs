@@ -105,7 +105,7 @@ test('in chat, una cartella con HEIC, TIFF, un video e scansioni di CamScanner e
   const dir = cartellaInCasa('filo-nomi-1266-');
   const video = await videoDiProva(app);
   const nomeVideo = `VID_20260301_101233${video.ext}`;
-  writeFileSync(join(dir, 'IMG_1234.HEIC'), HEIC);
+  writeFileSync(join(dir, 'IMG_1234.HEIC'), HEIC_VERA);
   writeFileSync(join(dir, 'scan0001.tif'), tiff(120, 160));
   writeFileSync(join(dir, nomeVideo), Buffer.from(video.b64, 'base64'));
   writeFileSync(join(dir, 'CamScanner 03-01-2026 10.12.pdf'), pdf([['Ricevuta farmacia', 'Marzo 2026']]));
