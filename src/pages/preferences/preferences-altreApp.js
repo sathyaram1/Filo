@@ -38,37 +38,46 @@
     const elenco = righe();
     box.hidden = !$('altreAppEnabled').checked || !elenco.length;
     const firma = JSON.stringify(elenco);
-    // Una lista cambia sotto gli occhi solo quando cambia il dato.
+    // Una lista cambia sotto gli occhi solo quando cambia il dato, e le righe che restano sono gli stessi nodi.
     if (!forza && firma === disegnate) return;
     disegnate = firma;
-    box.textContent = '';
+    const vive = new Set(elenco.map((r) => r.nome));
+    for (const [nome, n] of nodi) if (!vive.has(nome)) { n.riga.remove(); nodi.delete(nome); }
     for (const r of elenco) {
-      const riga = document.createElement('div');
-      riga.className = `mem-riga${r.stato === 'mai' ? ' aa-mai' : ''}`;
-      const t = document.createElement('span');
-      t.className = 'mem-testo';
-      t.textContent = r.nome;
-      riga.appendChild(t);
-      const sel = document.createElement('select');
-      sel.setAttribute('aria-label', `Cosa può fare Filo in ${r.nome}`);
-      for (const s of ['usa', 'guarda', 'mai', 'chiede']) {
-        const o = document.createElement('option');
-        o.value = s;
-        o.textContent = P.ETICHETTE[s];
-        sel.appendChild(o);
-      }
-      sel.value = r.stato;
-      sel.addEventListener('change', async () => {
-        toccate.add(r.nome);
-        riga.classList.toggle('aa-mai', sel.value === 'mai');
-        const pezzo = P.partialDi([{ nome: r.nome, stato: sel.value }], impostazioni);
-        impostazioni = { ...impostazioni, altreApp: { ...(impostazioni.altreApp || {}), applicazioni: { ...((impostazioni.altreApp || {}).applicazioni || {}), ...pezzo.altreApp.applicazioni } } };
-        disegnate = JSON.stringify(righe());
-        try { await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: pezzo }); } catch (_) {}
-      });
-      riga.appendChild(sel);
-      box.appendChild(riga);
+      const n = nodi.get(r.nome) || nuovaRiga(r.nome, P);
+      if (n.sel !== document.activeElement && n.sel.value !== r.stato) n.sel.value = r.stato;
+      n.riga.classList.toggle('aa-mai', r.stato === 'mai');
+      box.appendChild(n.riga);
     }
+  }
+  const nodi = new Map();
+  function nuovaRiga(nome, P) {
+    const riga = document.createElement('div');
+    riga.className = 'mem-riga';
+    const t = document.createElement('span');
+    t.className = 'mem-testo';
+    t.textContent = nome;
+    riga.appendChild(t);
+    const sel = document.createElement('select');
+    sel.setAttribute('aria-label', `Cosa può fare Filo in ${nome}`);
+    for (const s of ['usa', 'guarda', 'mai', 'chiede']) {
+      const o = document.createElement('option');
+      o.value = s;
+      o.textContent = P.ETICHETTE[s];
+      sel.appendChild(o);
+    }
+    sel.addEventListener('change', async () => {
+      toccate.add(nome);
+      riga.classList.toggle('aa-mai', sel.value === 'mai');
+      const pezzo = P.partialDi([{ nome, stato: sel.value }], impostazioni);
+      impostazioni = { ...impostazioni, altreApp: { ...(impostazioni.altreApp || {}), applicazioni: { ...((impostazioni.altreApp || {}).applicazioni || {}), ...pezzo.altreApp.applicazioni } } };
+      disegnate = JSON.stringify(righe());
+      try { await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: pezzo }); } catch (_) {}
+    });
+    riga.appendChild(sel);
+    const n = { riga, sel };
+    nodi.set(nome, n);
+    return n;
   }
 
   async function caricaAperte() {
