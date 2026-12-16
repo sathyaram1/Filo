@@ -150,7 +150,6 @@ async function main() {
     return;
   }
 
-<<<<<<< ramo
   // Valori ammessi e richiesta al server: gli stessi di Gestione → Automazioni (SN_ROUTINE_CHIAVI.IMPOSTAZIONI).
   if (Object.prototype.hasOwnProperty.call(IMPOSTAZIONI, cmd)) {
     const v = validaImpostazione({ op: cmd, slug: nome, valore: potere });
