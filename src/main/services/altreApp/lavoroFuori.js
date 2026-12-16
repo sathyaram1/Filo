@@ -35,7 +35,7 @@ function chiaveDi({ chatId, chatNelFilo, sender } = {}) {
 
 function nuovo(chiave) {
   numero += 1;
-  const c = { id: `fuori${Date.now().toString(36)}${numero}`, chiave, passi: [], tetto: TETTO_PASSI, fermato: false, chiuso: false, turni: new Set(), gesti: 0, posizione: null };
+  const c = { id: `fuori${Date.now().toString(36)}${numero}`, chiave, passi: [], tetto: TETTO_PASSI, fermato: false, chiuso: false, turni: new Set(), gesti: 0, posizione: null, inCorso: null };
   compiti.set(chiave, c);
   registri.set(c.id, c);
   while (registri.size > TETTO_REGISTRI) registri.delete(registri.keys().next().value);
