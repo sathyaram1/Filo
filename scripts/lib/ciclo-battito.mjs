@@ -32,8 +32,10 @@ export async function cicloBattito({
     } catch (_) { /* è il commiato: senza rete non c'è altro da fare */ }
     chiudi(codice);
   };
-  const gestori = SEGNALI.map((s) => [s, () => { alSegnale(s); }]);
-  for (const [s, g] of gestori) proc.on(s, g);
+  // Su Windows libuv rifiuta alcuni segnali (SIGQUIT): quello che non si ascolta non c'è, gli altri sì.
+  const gestori = SEGNALI.map((s) => [s, () => { alSegnale(s); }]).filter(([s, g]) => {
+    try { proc.on(s, g); return true; } catch (_) { return false; }
+  });
 
   try {
     let prossimoMs = 0;
