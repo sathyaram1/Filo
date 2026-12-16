@@ -2707,11 +2707,13 @@
     })));
   }
   // Un menu di voci nello stile dei select (PATTERNS.md); uno solo aperto per volta.
-  function apriMenu(x, y, voci) {
+  // `spiegazione`: testo che informa sotto le voci (chi ha cambiato un modello, #3180); col testo il menu resta a voci
+  // scritte, perché la griglia di una o due icone lo stringerebbe a una colonna.
+  function apriMenu(x, y, voci, { spiegazione = '' } = {}) {
     closeSortMenu();
     // Le azioni a icone come il tasto destro di Filo (#2555); un elenco di valori da scegliere (l'ordine) resta testo.
     const I = window.SN_MENU_ICONS;
-    if (!voci.some((v) => v.radio) && I && I.apriVoci
+    if (!spiegazione && !voci.some((v) => v.radio) && I && I.apriVoci
       && I.apriVoci({ x, y, voci: voci.map((v) => ({ label: v.testo, onClick: v.azione, nota: v.titolo || '', ...(v.verbo ? { verbo: v.verbo } : {}) })) })) return;
     sortMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
     const menu = document.createElement('div');
@@ -2726,8 +2728,17 @@
       if (v.titolo) opt.title = v.titolo;
       // ✓ sulla voce attiva; spazio allineato sulle altre.
       opt.textContent = v.radio ? `${v.acceso ? '✓ ' : ' '}${v.testo}` : v.testo;
+      // Un'azione dopo una scelta fra valori sta in un gruppo suo.
+      if (!v.radio && menu.lastElementChild && menu.lastElementChild.getAttribute('role') === 'menuitemradio') opt.style.borderTop = '1px solid var(--sn-border, rgba(0,0,0,.08))';
       opt.addEventListener('click', () => { closeSortMenu(); v.azione(); });
       menu.appendChild(opt);
+    }
+    if (spiegazione) {
+      const nota = document.createElement('div');
+      nota.className = 'sn-muted mg-ctxmenu-nota';
+      nota.style.cssText = 'padding:6px 10px;max-width:360px;white-space:pre-line;cursor:default;border-top:1px solid var(--sn-border, rgba(0,0,0,.08))';
+      nota.textContent = spiegazione;
+      menu.appendChild(nota);
     }
     document.body.appendChild(menu);
     const vw = window.innerWidth, vh = window.innerHeight;

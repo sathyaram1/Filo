@@ -214,7 +214,8 @@
     DEFAULT_EXCLUDED_PROVIDERS, normalizeProviderName, isProviderExcluded, matchesProviderBase, PRODUCER_ONLY_MODELS,
     producerOnlyRule, servedPolicyViolation, NARROW_MODEL_PRODUCERS, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
     idDiCatalogo, registraCatalogoPesi, registraCaricatoreCatalogo, aggiornaCatalogoPesi, isOpenWeightsModelId,
-    isOpenWeightsEntry, creditsAllowModel, creditsAllowModelLetto,
+    isOpenWeightsEntry, creditsAllowModel, creditsAllowModelLetto, hostPolicyViolation, zdrCatalogFrom, isZdrHost,
+    ritenzioneZeroRichiesta, hostSenzaRitenzione, giudizioCambioModello,
   } = POLITICA;
 
   // Perché ogni voce di serie è nella lista: la pagina «Modelli predefiniti» lo
@@ -228,18 +229,6 @@
     UNRELIABLE_PROVIDER_NOTES[name]
       ? { name, kind: 'unreliable', note: UNRELIABLE_PROVIDER_NOTES[name] }
       : { name, kind: 'producer', note: '' }));
-
-  // Lo stesso giudizio su un host che il router DICHIARA per un modello, prima di
-  // chiamarlo: `host` = { name, tag }; basta il nome o lo slug per escluderlo. PURA.
-  function hostPolicyViolation(host, modelId, excluded) {
-    const h = host || {};
-    const names = [h.name, h.tag].filter((x) => normalizeProviderName(x));
-    if (!names.length) return '';
-    if (names.some((n) => isProviderExcluded(n, excluded))) return 'excluded';
-    const rule = producerOnlyRule(modelId);
-    if (rule && !names.some((n) => matchesProviderBase(n, [...rule.hosts, ...rule.only]))) return 'not-producer';
-    return '';
-  }
 
   // Il nome di fornitore di chi pubblica col prefisso di un id OpenRouter. Serve dove il prefisso, tolti spazi e
   // segni, non è il nome ('meta-llama' è Meta) e per scrivere il nome giusto in un avviso; il resto si confronta da sé.
@@ -281,32 +270,6 @@
       || compatti.includes(compactProviderName(h.name)) || catalogProvidersCoveredBy(p.nome, [h]).length));
     if (!host || escluso(host.name) || escluso(host.slug)) return '';
     return (typeof host.name === 'string' && host.name.trim()) || p.nome;
-  }
-
-  // Il catalogo degli host a ritenzione zero (GET /endpoints/zdr) → Map(id modello → [{ name, tag }]). Un elenco da
-  // cui non si ricava nessun modello vale come non saputo (null), non come «nessuno»: la forma non è quella attesa. PURA.
-  function zdrModelId(e) {
-    for (const v of [e.model_id, e.modelId, e.model, e.model_slug]) {
-      if (typeof v === 'string' && v.includes('/')) return v.trim().toLowerCase();
-    }
-    const m = typeof e.name === 'string' ? /\|\s*([^|\s]+\/[^|\s]+)\s*$/.exec(e.name) : null;
-    return m ? m[1].toLowerCase() : '';
-  }
-
-  function zdrCatalogFrom(data) {
-    const list = Array.isArray(data) ? data : Array.isArray(data && data.data) ? data.data
-      : Array.isArray(data && data.data && data.data.endpoints) ? data.data.endpoints : [];
-    const map = new Map();
-    for (const e of list) {
-      if (!e || typeof e !== 'object') continue;
-      const id = zdrModelId(e);
-      const name = typeof e.provider_name === 'string' ? e.provider_name.trim() : '';
-      const tag = typeof e.tag === 'string' ? e.tag.trim() : '';
-      if (!id || (!name && !tag)) continue;
-      if (!map.has(id)) map.set(id, []);
-      map.get(id).push({ name, tag });
-    }
-    return map.size ? map : null;
   }
 
   // Forme base di `base` che `list` NON copre. PURA.
@@ -794,11 +757,7 @@
   // Un'azione può puntare a più modelli: nickname separati da virgola, il primo primario e
   // gli altri ripieghi in ordine. Qui si normalizza in array, rimappando i deprecati.
   function parseModelRefs(ref) {
-    return String(ref == null ? '' : ref)
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((r) => DEPRECATED_MODELS[r] || r);
+    return POLITICA.catenaDi(ref).map((r) => DEPRECATED_MODELS[r] || r);
   }
 
   // Un riferimento è un NICKNAME, oppure un id grezzo riconoscibile perché ha '/' o ':'.
@@ -842,7 +801,7 @@
 
   // Livelli di reasoning forzabili dall'owner (#369): 'auto' o assente lascia il
   // comportamento del provider, gli altri chiedono uno sforzo esplicito se il modello lo sa.
-  const REASONING_LEVELS = ['auto', 'off', 'low', 'medium', 'high'];
+  const REASONING_LEVELS = POLITICA.LIVELLI_RAGIONAMENTO;
 
   function normalizeReasoning(v) {
     const s = String(v == null ? '' : v).toLowerCase().trim();
@@ -852,7 +811,7 @@
 
   // Ordinamento degli host scelto per una voce del registry. 'auto' (o assente, o
   // un valore ignoto) = nessuna scelta propria: vale quello globale della config.
-  const PROVIDER_SORTS = ['auto', 'throughput', 'latency', 'price'];
+  const PROVIDER_SORTS = POLITICA.ORDINI_FORNITORI;
 
   function normalizeProviderSort(v) {
     const s = String(v == null ? '' : v).toLowerCase().trim();
@@ -981,7 +940,7 @@
     CREDIT, NOTIONAL_PRICING, NOTIONAL_PRICING_FALLBACK, notionalPricingFor, CREDIT_USAGE_GROUPS, creditUsageGroup,
     ACTION_LABELS, actionLabel, DEFAULT_MODEL_REGISTRY, DEFAULT_MODELS, EXCLUDED_PROVIDER_KINDS,
     DEFAULT_EXCLUDED_PROVIDER_REASONS, hostPolicyViolation, MODEL_AUTHOR_PROVIDERS, modelProducer, unexcludedProducer,
-    zdrCatalogFrom, missingExcludedProviders, providerIgnoreList, excludedProviderReasons, providerCoversCatalog,
+    zdrCatalogFrom, isZdrHost, ritenzioneZeroRichiesta, hostSenzaRitenzione, giudizioCambioModello, missingExcludedProviders, providerIgnoreList, excludedProviderReasons, providerCoversCatalog,
     closestCatalogProvider, isOpenWeightsRef, OPEN_WEIGHTS_SUBSTITUTES, OPEN_WEIGHTS_EXTRA_EXCLUDED,
     dichiarazioniPerModello, pesiDichiaratiPer, pesiDelCondiviso, pesiConfermati, registroConPesiCondivisi,
     effectiveExcludedProviders, hasOwnOpenrouterKey, ownKeyFreedProviders, ownKeyExcludedProviders,
