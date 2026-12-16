@@ -654,12 +654,28 @@ function pileDegliErrori() {
     prova(pre + 'Function.prototype.toString', () => W.Function.prototype.toString.call(1));
     prova(pre + 'VideoFrame senza new', () => W.VideoFrame());
     prova(pre + 'VideoFrame da un oggetto', () => new W.VideoFrame({}));
+    // Destinatari veri, argomenti sbagliati: V8 scrive la prima riga della pila senza «Failed to execute» (#1883).
+    const c = W.document.createElement('canvas'), x = c.getContext('2d');
+    const g2 = W.document.createElement('canvas').getContext('webgl2');
+    prova(pre + 'getImageData senza argomenti', () => x.getImageData());
+    prova(pre + 'toBlob senza richiamata', () => c.toBlob());
+    prova(pre + 'toDataURL con un simbolo', () => c.toDataURL(Symbol('x')));
+    prova(pre + 'readPixels con due argomenti', () => g2.readPixels(0, 0));
+    prova(pre + 'getBufferSubData senza argomenti', () => g2.getBufferSubData());
+  };
+  const rifiuti = async (W, pre) => {
+    const attendi = async (k, f) => { try { await f(); out[k] = 'nessun errore'; } catch (e) { out[k] = `${e && e.name}|${e && e.message}|${e && e.stack}`; } };
+    await attendi(pre + 'convertToBlob a zero', () => new W.OffscreenCanvas(0, 0).convertToBlob());
+    await attendi(pre + 'createImageBitmap di un oggetto', () => W.createImageBitmap({}));
+    const a = new W.OfflineAudioContext(1, 128, 44100);
+    a.startRendering();
+    await attendi(pre + 'startRendering due volte', () => a.startRendering());
   };
   giro(window, '');
   const f = document.createElement('iframe');
   document.body.appendChild(f);
   giro(f.contentWindow, 'riquadro: ');
-  return out;
+  return rifiuti(window, '').then(() => rifiuti(f.contentWindow, 'riquadro: ')).then(() => out);
 }
 
 test('con la protezione accesa gli errori delle funzioni sostituite hanno la stessa pila che con Off', async ({ openTab, testServer }) => {
