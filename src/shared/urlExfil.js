@@ -262,7 +262,8 @@
   // `esposto` = testo già ridotto a minuscolo alfanumerico (di un URL o di una
   // query). Combacia con ciò che è stato letto se ne porta un token misto
   // lettere+cifre (chiave, codice) o un pezzo di FINESTRA caratteri di fila.
-  function confrontaLetto(esposto, letto) {
+  // `cache` ({}) tiene i pezzi di `esposto` fra una chiamata e l'altra: chi confronta un testo con molte letture (#783).
+  function confrontaLetto(esposto, letto, cache = null) {
     const text = String(letto || '');
     if (!text || esposto.length < TOKEN_MISTO) return null;
     const reason = 'contiene dati letti dal tuo computer';
@@ -273,8 +274,12 @@
       if (/[a-z]/.test(w) && /[0-9]/.test(w) && esposto.includes(w)) return { reason };
     }
     if (esposto.length >= FINESTRA) {
-      const grams = new Set();
-      for (let i = 0; i + FINESTRA <= esposto.length; i++) grams.add(esposto.substr(i, FINESTRA));
+      let grams = cache && cache.grams;
+      if (!grams) {
+        grams = new Set();
+        for (let i = 0; i + FINESTRA <= esposto.length; i++) grams.add(esposto.substr(i, FINESTRA));
+        if (cache) cache.grams = grams;
+      }
       const flat = text.toLowerCase().replace(/[^a-z0-9]+/g, '');
       for (let i = 0; i + FINESTRA <= flat.length; i++) {
         if (grams.has(flat.substr(i, FINESTRA))) return { reason };
