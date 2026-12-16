@@ -400,9 +400,6 @@
       return u >= 0 && testi[u + 1] ? meta(testi[u + 1]) : '';
     }
     if (stile !== 'powershell') return '';
-    // .NET scritto in una riga di PowerShell: `[IO.File]::WriteAllText("f", …)`, `[IO.File]::Copy(a, "f", $true)`.
-    const net = /\[(?:system\.)?io\.file\]::(writeall(?:text|lines|bytes)|create|copy|move)\s*\(\s*(?:["']([^"']+)["']|[^,)]+)(?:\s*,\s*["']([^"']+)["'])?/i.exec(String(raw));
-    if (net) return meta(/^(?:copy|move)$/i.test(net[1]) ? net[3] : net[2]);
     switch (prog) {
       case 'clear-content': case 'clc': {
         const { posizionali, opz } = valoriPs(testi, ['path', 'literalpath', 'filter', 'include', 'exclude', 'stream', 'credential']);
