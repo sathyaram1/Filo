@@ -19,7 +19,7 @@ module.exports = function register(on, ctx) {
   // (campi letti e scritti, scomparti del magazzino): le stesse delle spinte.
   const {
     isFilo, impostazioniPerOrigine, storagePerOrigine, indirizziDelMittente,
-    chiaviStoragePerOrigine, scritturaStorageAmmessa, scritturaImpostazioniAmmessa,
+    chiaviStoragePerOrigine, scritturaStorageAmmessa, scritturaImpostazioniAmmessa, senzaChiaviSoloMain,
   } = require('../impostazioniPerOrigine');
   const vietato = { ok: false, code: 'forbidden', error: 'forbidden' };
   const { soloFilo } = require('./origine');
