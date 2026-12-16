@@ -463,8 +463,8 @@ function sogliaDelModello() {
 }
 
 // #890 — da qui alla soglia il modello è incerto e il menu del link chiede a Jev (jev.js). Sulle prove di
-// tests/unit/dati/imitazioni-prova.tsv ci cadono 46 delle 84 imitazioni che il modello perde e 21 dei 990 siti veri:
-// più in basso i siti veri da mandare fuori crescono più delle imitazioni riprese (0,2: 61 contro 53).
+// tests/unit/dati/imitazioni-prova.tsv (modello del 16/12) ci cadono 39 delle 76 imitazioni che il modello perde e 30
+// dei 990 siti veri: più in basso i siti veri da mandare fuori crescono più delle imitazioni riprese (0,2: 55 e 57).
 const FASCIA_DUBBIO_DA = 0.4;
 
 // Le funzioni da cui dipende chi porta un marchio: lo script di addestramento ne tiene i risultati finché non cambiano.
