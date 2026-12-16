@@ -76,6 +76,7 @@ test('su un nome dubbio il menu si apre subito e l’avviso col marchio di Jev a
   // Il menu non aspetta Jev, che qui risponde dopo un secondo e mezzo.
   expect(aperto).toBeLessThan(1400);
   await expect(menu.locator('.sn-menu-link-warn')).toHaveCount(0);
+  await expect.poll(() => app.evaluate(() => globalThis.__jevChiesto.length), { message: 'la domanda a Jev non è partita' }).toBe(1);
   const avviso = menu.locator('.sn-menu-link-warn');
   await expect(avviso).toBeVisible({ timeout: 6000 });
   await expect(avviso).toContainText('amazon.com');
