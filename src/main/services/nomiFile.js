@@ -281,26 +281,12 @@ async function fotogramma(percorso) {
   return { errore: 'illeggibile', dettaglio: 'Filo non riesce ad aprire questo video su questo computer: scrivi tu il nome' };
 }
 
-// Data e durata dall'intestazione «mvhd» di un MP4 o MOV, letta a pezzi: il «moov» sta spesso in fondo, dopo i dati.
+// Data e durata dall'intestazione «mvhd» di un MP4 o MOV.
 const SECONDI_1904 = 2082844800;
 async function datiDelVideo(percorso) {
   const fh = await fsp.open(percorso, 'r');
   try {
-    const { size } = await fh.stat();
-    const leggi = async (pos, n) => { const b = Buffer.alloc(n); const { bytesRead } = await fh.read(b, 0, n, pos); return b.subarray(0, bytesRead); };
-    let pos = 0;
-    let moov = null;
-    for (let giri = 0; pos + 8 <= size && giri < 64; giri++) {
-      const h = await leggi(pos, 16);
-      if (h.length < 8) break;
-      let misura = h.readUInt32BE(0);
-      const nome = h.toString('latin1', 4, 8);
-      let testa = 8;
-      if (misura === 1 && h.length >= 16) { misura = Number(h.readBigUInt64BE(8)); testa = 16; } else if (misura === 0) misura = size - pos;
-      if (misura < testa) break;
-      if (nome === 'moov') { moov = await leggi(pos + testa, Math.min(misura - testa, 16 * 1024 * 1024)); break; }
-      pos += misura;
-    }
+    const moov = await require('./immagineHeic').leggiMoov(fh);
     if (!moov) return '';
     const i = moov.indexOf('mvhd', 0, 'latin1');
     if (i < 4) return '';
