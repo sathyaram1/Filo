@@ -631,6 +631,8 @@ function regolaImport(chiave) {
     for (const [nome, valore] of Object.entries(costanti().STORAGE_KEYS)) {
       if (REGOLE_IMPORT[nome]) regolePerChiave.set(valore, REGOLE_IMPORT[nome]);
     }
+    // Un backup di un Filo vecchio non rimette in storage.json le chiavi del main (#1042).
+    for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) regolePerChiave.set(k, 'stato');
   }
   return regolePerChiave.get(chiave) || 'contenuto';
 }
