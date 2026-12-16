@@ -790,7 +790,7 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
     fermo sulla sua domanda (`design`, `decisione`, `domandaId`: §3, Pipeline; In coda col segno).
   - salvo il derivato di un `[2i?]` che il lavoro corregge intanto con la consigliata (`inCorrezione`, #1202.2):
     nasce con l'attesa sul lavoro (`waitsFor`) e la sua domanda non lo ferma (la consigliata è la provvisoria).
-    Va in coda, da fidato o, se i giudici lo dicono sicuro, da non fidato, senza aspettare l'origine né
+    Va in coda, da fidato o da non fidato senza giudici (#3225), senza aspettare l'origine né
     l'owner: lo trattiene l'attesa. La fusione del lavoro lo chiude (`todo → done`, pipeline, `statusReason:
     in_correzione`) prima di scrivere il lavoro in `done`, sulle stesse strade che chiudono le unite di un
     pacchetto. La consigliata, data prima o dopo, lo lascia chiuso; un'altra scelta, o parole in più, prima
