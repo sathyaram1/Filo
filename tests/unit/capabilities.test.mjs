@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { nomiDiVoce, scritteDellInterfaccia, esisteNellInterfaccia } from '../helpers/vociDelManifesto.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -558,6 +559,57 @@ test('ogni voce promessa per il tasto destro esiste davvero nel menu', () => {
     }
   }
   assert.ok(promesse >= 12, `mi aspetto ≥12 voci promesse dal manifesto, trovate ${promesse}`);
+});
+
+// #725.5: una regola sola per ogni forma con cui il manifesto nomina una voce: ogni nome citato accanto a un menu, una
+// voce o un'icona è una scritta che l'interfaccia mostra, il titolo di un'altra capacità o un'eccezione detta qui.
+const NOMI_NON_VOCI = new Map([
+  ['Casa', 'esempio del nome che un modello dà a una rete'],
+  ['Hotspot di Marco', 'esempio del nome che un modello dà a una rete'],
+  ['Cassa Trevi', 'esempio del nome che un modello dà a un dispositivo'],
+  ['Cuffiette', 'esempio di due dispositivi con lo stesso nome'],
+  ['Cuffiette nuove', 'esempio di due dispositivi con lo stesso nome'],
+  ['Cuffiette B', 'esempio di due dispositivi con lo stesso nome'],
+  ['Sponsorizzato', 'una scritta del sito, non di Filo'],
+  ['Microfono: consentito', 'esempio della riga di un permesso, composta da permesso e risposta'],
+]);
+let interfaccia;
+const nomiCheMancano = (testo) => {
+  interfaccia ||= scritteDellInterfaccia(ROOT);
+  const titoli = new Set(CAP.CAPABILITIES.map((c) => c.title));
+  return nomiDiVoce(testo).filter((n) => !titoli.has(n) && !NOMI_NON_VOCI.has(n) && !esisteNellInterfaccia(n, interfaccia));
+};
+
+test('ogni nome di voce citato dal manifesto è una scritta vera dell\'interfaccia', () => {
+  const mancano = [];
+  let nomi = 0;
+  for (const c of CAP.CAPABILITIES) {
+    nomi += nomiDiVoce(c.invoke).length;
+    for (const n of nomiCheMancano(c.invoke)) mancano.push(`${c.id}: «${n}»`);
+  }
+  assert.ok(nomi >= 150, `mi aspetto ≥150 nomi di voce nel manifesto, trovati ${nomi}: la regola non li vede più`);
+  assert.deepEqual(mancano, [], 'il manifesto nomina voci che l\'interfaccia non mostra: correggi il manifesto (o il nome'
+    + ' della voce), oppure, se la citazione non è una voce, aggiungila con il perché a NOMI_NON_VOCI');
+  const citati = new Set(CAP.CAPABILITIES.flatMap((c) => nomiDiVoce(c.invoke)));
+  assert.deepEqual([...NOMI_NON_VOCI.keys()].filter((n) => !citati.has(n)), [], 'eccezioni che il manifesto non cita più: toglile');
+});
+
+test('la regola sulle voci vede le quattro forme, e un nome cambiato in ognuna è rosso', () => {
+  const forme = [
+    ['fra parentesi dopo il tasto destro', 'Ci finiscono anche i filmati salvati dal clic destro ("Salva video come…", "%s").', 'Salva filmato come…'],
+    ['nella frase dopo', 'Tasto destro sulla scheda → «Riapri scheda chiusa». Per fermare: «%s».', 'Ferma la lettura ad alta voce'],
+    ['i nomi successivi di una voce', 'Icona «Traduci»; mentre lavora la stessa icona diventa "Mostra originale", poi "%s".', 'Riprendi la traduzione rotta'],
+    ['dentro un sotto-menu', 'Nel sotto-menu di «Blocca» la × accanto a una voce la toglie e «%s» le toglie tutte.', 'Svuota tutta la memoria corta'],
+  ];
+  for (const [forma, frase, inventato] of forme) {
+    assert.deepEqual(nomiCheMancano(frase.replace('%s', inventato)), [inventato], forma);
+    assert.deepEqual(nomiCheMancano(frase.replace('%s', 'Sblocca')), [], `${forma}: un nome vero passa`);
+  }
+  assert.deepEqual(nomiDiVoce('Tasto destro → «Blocca», oppure chiedilo a Filo: «blocca questa scheda».'), ['Blocca'],
+    'le frasi da dire a Filo non sono voci');
+  assert.deepEqual(nomiDiVoce('Apri «Impostazioni».\n\nLa pagina si chiama «Pagina inventata».'), [],
+    'fuori dalle frasi su menu, voci e icone una citazione non è una voce');
+  assert.deepEqual(nomiDiVoce('Tasto destro su un collegamento: «Metti nel «+»», «Apri».'), ['Metti nel «+»', 'Apri']);
 });
 
 test('nessuna capacità descrive come voce da cliccare una spiegazione che arriva da sola', () => {

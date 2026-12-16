@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
+import { primoLivelloVero } from '../helpers/dominiDiPrimoLivello.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(join(ROOT, 'package.json'));
@@ -134,13 +135,16 @@ const NOMI_NON_CONTATTATI = [
   { file: 'src/main/services/trascrizioneYoutube.js', costante: 'HOST_BREVE', perche: 'riconosce l’indirizzo breve di un video; la trascrizione si chiede a www.youtube.com' },
   { file: 'src/main/services/handlers/auth.js', costante: 'OP_TACCUINO', perche: 'nomi delle operazioni di ownerManutentore (taccuino.rimetti…), non siti' },
   { file: 'src/shared/feedback.js', costante: 'PREFISSI_ALLEGATO', perche: 'riconosce un allegato di Filo anche nella forma storage.googleapis.com; Filo li scrive tutti sotto firebasestorage' },];
-// Un nome di file ha la stessa forma di un dominio: queste estensioni non sono domini di primo livello.
-const ESTENSIONI_DI_FILE = new Set(['json', 'html', 'htm', 'js', 'mjs', 'cjs', 'css', 'bin', 'png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'ico', 'txt', 'log', 'wasm', 'pdf', 'map']);
+// Un testo col punto è un dominio solo se finisce con un dominio di primo livello vero: una chiave d'impostazione
+// (adblock.enabled), un nome di file (cambi.jsonl) o codice per la pagina (document.title) no (#849.3). Restano
+// fuori anche le estensioni di file che sono pure domini di primo livello (.zip, .mov, .map).
+const ESTENSIONI_DI_FILE = new Set(['zip', 'mov', 'map']);
 
 const CHIAVI_HOST = new Set(['host', 'hostname']);
 // Un host già intero seguito da un'espressione (`https://api.x.it${percorso}`) è un indirizzo fisso, non dinamico.
 const HOST_INTERO_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?$/;
-const eDominio = (s) => HOST_INTERO_RE.test(s) && !ESTENSIONI_DI_FILE.has(s.replace(/:\d+$/, '').split('.').pop());
+const eDominio = (s) => HOST_INTERO_RE.test(s) && primoLivelloVero(s)
+  && !ESTENSIONI_DI_FILE.has(s.replace(/:\d+$/, '').split('.').pop());
 
 const ESTENSIONI = ['.js', '.mjs', '.cjs', '.html', '.css', '.json'];
 const URL_RE = /\b(?:https?|wss?):\/\/[^\s'"`<>()\\]*/gi;
@@ -708,6 +712,19 @@ const PROVE = {
     const c = conFile(adblock, base.sorgenti[adblock].replace("'google.com',", "'google.com', 'nuovo.example',"), base);
     assert.notEqual(c.sorgenti[adblock], base.sorgenti[adblock], 'l’elenco dei siti mai bloccati non è più scritto così: aggiorna la prova');
     assert.deepEqual(nuovi(indirizziScoperti, c, base), []);
+  },
+  // #849.3: in un file che fa rete un testo col punto è un dominio solo se il primo livello è vero.
+  'chiavi, nomi di file e codice per la pagina non sono domini; un dominio vero non dichiarato sì': (base) => {
+    for (const testo of ["'adblock.enabled'", "'cambi.jsonl'", "'filo-setup.exe'", "'document.title'", "'pacchetto.zip'"]) {
+      const a = aggiungiA(FX, base, `\nconst X = ${testo};\n`);
+      assert.deepEqual(nuovi(indirizziScoperti, a, base), [], testo);
+    }
+    const nudo = aggiungiA(FX, base, "\nconst ALTRO = 'nuovo-servizio.com';\n");
+    assert.deepEqual(senzaRiga(nuovi(indirizziScoperti, nudo, base)), [`${FX} https://nuovo-servizio.com`]);
+    const it = aggiungiA(FX, base, "\nconst ALTRO = 'api.nuovo-servizio.it';\n");
+    assert.deepEqual(senzaRiga(nuovi(indirizziScoperti, it, base)), [`${FX} https://api.nuovo-servizio.it`]);
+    const chiamata = aggiungiA(FX, base, "\nfetch('https://nuovo-servizio.com/v1/dati');\n");
+    assert.deepEqual(senzaRiga(nuovi(indirizziScoperti, chiamata, base)), [`${FX} https://nuovo-servizio.com/v1/dati`]);
   },
   'un host intero seguito da un’espressione è un indirizzo fisso, e si confronta con l’elenco': () => {
     const a = analizza({ 'src/main/nuovo.js': "fetch(`https://api.nuovo.example${percorso}`); fetch('https://api.nuovo.example' + p);" });
