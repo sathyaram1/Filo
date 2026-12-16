@@ -616,6 +616,19 @@
       for (const c of presi) for (const v of c.pezzi) out.push({ valore: v, regola });
       if (regola === 'password') passwordAnnunciata(s, fine, false, out);
     }
+    // «… è 482913. Non condividerlo»: il codice più vicino prima della frase; quello dopo se lei lo annuncia («do not
+    // share this code: 482913») o se prima non ce n'è.
+    const nonDarlo = new RegExp(NON_CONDIVIDERE.source, 'gi');
+    while ((parola = nonDarlo.exec(s)) && !out.saturo) {
+      const inizio = parola.index;
+      const fine = inizio + parola[0].length;
+      if (!tutti) tutti = candidatiDi(s);
+      const prima = tutti[primo(inizio) - 1];
+      const presi = prima && prima.j <= inizio && prima.i >= inizio - RAGGIO ? [prima] : [];
+      const dopo = tutti[primo(fine)];
+      if (dopo && dopo.i < fine + RAGGIO && (!presi.length || annunciato(s.slice(fine, dopo.i), dopo.v))) presi.push(dopo);
+      for (const c of presi) for (const v of c.pezzi) out.push({ valore: v, regola: 'codice' });
+    }
     const pw = marchioPassword();
     while ((parola = pw.exec(s)) && !out.saturo) {
       const fine = parola.index + parola[0].length;
