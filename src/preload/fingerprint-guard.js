@@ -791,7 +791,7 @@ function preludio(fp, canale, esenti) {
   var R = Reflect.apply, defP = Object.defineProperty, gOPD = Object.getOwnPropertyDescriptor;
   var getProto = Object.getPrototypeOf, imul = Math.imul, ceil = Math.ceil, floor = Math.floor;
   var nuovo0 = Reflect.construct, proprio0 = Object.prototype.hasOwnProperty;
-  var WMP = WeakMap.prototype, wmGet = WMP.get, wmSet = WMP.set, wmHas = WMP.has;
+  var WMP = WeakMap.prototype, wmGet = WMP.get, wmSet = WMP.set, wmHas = WMP.has, wmDel = WMP['delete'];
   var parti = [], CANALE = ${JSON.stringify(String(canale || ''))}, LIVELLO = ${(fp && fp.level) | 0};
   var aspetta = typeof setTimeout === 'function' ? setTimeout : null;
   var ESENTI = ${esenti ? 'true' : 'false'};
