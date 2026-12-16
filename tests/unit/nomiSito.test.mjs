@@ -77,7 +77,8 @@ test('elencoDaTesto: più siti incollati sulla stessa riga valgono uno per uno, 
   assert.deepEqual(r.valid, ['figma.com']);
   assert.deepEqual(r.invalid, ['faceb']);
   assert.equal(N.testoDaElenco(r.valid, r.scartate), 'faceb\nfigma.com');
-  assert.deepEqual(N.elencoDaTesto('https://www.esempio.it/cerca?q=a,b c').valid, ['esempio.it']);
+  const c = N.elencoDaTesto('https://www.esempio.it/cerca?q=a,b c');
+  assert.deepEqual([c.valid, c.invalid], [['esempio.it'], ['c']], 'la parola dopo l\'indirizzo si dice, non si perde');
   // Una riga dove nessun pezzo è un sito resta una riga: scartata, si dice e si rimette com'era scritta.
   const s = N.elencoDaTesto('studio rossi\nfigma.com');
   assert.deepEqual(s.invalid, ['studio rossi']);
