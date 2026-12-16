@@ -455,9 +455,13 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
   if (op === 'scrivi') {
     if (!campo(el) && !(tag(el) === 'input' && /^(checkbox|radio)$/.test(tipoDi(el)))) return { ok: false, errore: 'non_campo', etichetta: corto(etichettaDi(el), 80) };
     if (R.credenziale(tr)) return { ok: false, credenziale: true, etichetta: corto(etichettaDi(el), 80) };
+    // Come per il clic: una scelta diventata un invio dopo la domanda non parte senza il sì.
+    const invio = R.sceltaCheInvia(tr);
+    if (invio && invio.costo > Number(cmd.costoMax || 0)) return { ok: false, cambiata: true, giudizio: invio };
     const testo = String(cmd.testo == null ? '' : cmd.testo);
     const t = tag(el);
-    if (!S.scritti.some((r) => r.deref() === el)) S.scritti.push(new WeakRef(el));
+    if (invio) S.scritti = [];
+    else if (!S.scritti.some((r) => r.deref() === el)) S.scritti.push(new WeakRef(el));
     try { el.focus({ preventScroll: true }); } catch (_) {}
     if (t === 'select') {
       const voluto = R.norma(testo);
