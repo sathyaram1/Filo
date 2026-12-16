@@ -155,7 +155,10 @@ async function serverCheRegistra() {
 
 const uscito = (p) => new Promise((r) => { if (p.exitCode !== null || p.signalCode !== null) r({ codice: p.exitCode, segnale: p.signalCode }); else p.on('exit', (codice, segnale) => r({ codice, segnale })); });
 
-test('Claude Code muore, poi il battito riceve SIGTERM: al server arrivano tutte e due le uscite, in ordine', async () => {
+// Windows non consegna SIGTERM a un processo: lo ferma e basta, e lì non c'è un commiato da provare.
+const CON_SEGNALI = { skip: process.platform === 'win32' && 'su Windows SIGTERM ferma il processo senza consegnarglielo' };
+
+test('Claude Code muore, poi il battito riceve SIGTERM: al server arrivano tutte e due le uscite, in ordine', CON_SEGNALI, async () => {
   const { srv, corpi, port } = await serverCheRegistra();
   const casa = cartellaTemporanea('filo-uscita-battito-');
   mkdirSync(join(casa, '.claude'), { recursive: true });
