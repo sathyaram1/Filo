@@ -88,6 +88,30 @@ export function corsaInterrotta(root, { file = fileCorsa(root), viva = corsaViva
   return viva(s.pid) ? null : { ...s, campione: campioneDellaCorsa(file, s) };
 }
 
+const SPEC_NEL_BATTITO = 3;
+
+/**
+ * La corsa di questo ramo per il battito (#3248): fase e da quando, partenza, spec in corso e da quando, processo vivo.
+ * null senza un segno del ramo. Il guasto della corsa lo scrive solo chi sopravvive: questo arriva anche se muore tutto.
+ */
+export function corsaPerBattito(root, { file = fileCorsa(root), viva = corsaViva, ramo = () => ramoDi(root) } = {}) {
+  const s = file ? leggiJson(file) : null;
+  if (!s || typeof s !== 'object' || !Number.isInteger(s.pid)) return null;
+  if (s.ramo && s.ramo !== ramo()) return null;
+  const ms = (t) => { const n = Date.parse(String(t || '')); return Number.isFinite(n) ? n : undefined; };
+  const out = { fase: String(s.fase || ''), faseDaMs: ms(s.faseDa), inizioMs: ms(s.inizio), viva: !!viva(s.pid) };
+  const inCorso = leggiJson(accanto(file, FILE_IN_CORSO));
+  // Gli spec scritti in una fase di prima sono di un lotto già finito.
+  if (inCorso && Array.isArray(inCorso.spec) && inCorso.spec.length && ms(inCorso.ora) >= (out.faseDaMs || 0)) {
+    const spec = inCorso.spec.map(String);
+    out.spec = spec.slice(0, SPEC_NEL_BATTITO).join(', ') + (spec.length > SPEC_NEL_BATTITO ? ` e altri ${spec.length - SPEC_NEL_BATTITO}` : '');
+    const da = spec.map((n) => ms(inCorso.da && inCorso.da[n])).filter(Number.isFinite);
+    if (da.length) out.specDaMs = Math.min(...da);
+  }
+  for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
+  return out;
+}
+
 const dove = (p) => (p.spec && p.spec.length ? ` durante ${p.spec.map(pulito).join(', ')}` : p.fase ? ` in fase ${pulito(p.fase)}` : '');
 const usata = (p) => (Number.isFinite(p.usataMb) ? `${gb(p.usataMb)}${Number.isFinite(p.tettoMb) ? ` su ${gb(p.tettoMb)}` : ''}` : 'memoria non letta');
 
