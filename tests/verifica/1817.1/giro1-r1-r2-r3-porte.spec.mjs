@@ -97,7 +97,6 @@ test('r2 col riepilogo accanto al modulo di pagamento lo scontrino dice il total
 
 for (const [pagina, cosa] of [['/turno-modulo', 'in un modulo che si manda da script'], ['/turno-solo', 'senza modulo']]) {
   test(`r3 una tendina «Turno» legata da uno script ${cosa} chiede come un invio: senza il sì la prenotazione non parte`, async ({ app }) => {
-    test.fail(pagina === '/turno-solo', '#1817.1: una scelta fuori da ogni modulo, legata da uno script, parte senza conferma (scelta dell\'owner aperta)');
     const s = await server();
     try {
       await home(app);
