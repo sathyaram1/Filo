@@ -10,6 +10,17 @@ const Storage = globalThis.SN_STORAGE;
 const driver = () => require('../altreApp').computerDriver;
 const accesa = (s) => require('../altreApp').attiva(s);
 const pidFilo = () => process.pid;
+const leggiAppunti = () => { try { return require('electron').clipboard.readText(); } catch (_) { return ''; } };
+// Gli appunti che un incolla porta al campo: il riquadro li mostra e all'atto devono essere gli stessi (#783).
+const appuntiDi = (gesto, testo) => (U.scritturaDelTasto(gesto).incolla ? { appunti: String(testo ?? '') } : {});
+
+// Prima della porta delle uscite: quello che il gesto porta al campo lo scrive il main, mai il modello (#783).
+function primaDellUscita(action) {
+  delete action._scritto;
+  const gesto = U.gestoDi(action);
+  if (!gesto.errore) action._scritto = { ora: U.testoDelGesto(gesto, leggiAppunti) };
+  return null;
+}
 
 // Un no che il modello e il diario raccontano: `perche` è una frase di Filo, i nomi dell'altra app stanno a parte.
 const no = (output) => ({ executed: false, kept: false, output });
