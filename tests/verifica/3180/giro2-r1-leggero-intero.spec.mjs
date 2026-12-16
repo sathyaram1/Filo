@@ -60,3 +60,20 @@ test('r1 solo il ragionamento abbassato dal manutentore: un salvataggio di altro
   const inviata = await salvaAltro(page);
   if (inviata.profiloLeggero !== undefined) expect(inviata.profiloLeggero.filo_chat).toEqual({ reasoning: 'low' });
 });
+
+test('r1 se al salvataggio la rilettura non riesce, la pagina vecchia non rimette il modello cambiato altrove', async ({ openTab }) => {
+  const page = await apri(openTab, { filo_chat: 'acme/nuovo' });
+  await page.evaluate(() => {
+    window.__config.modelRegistry = Object.assign({}, window.__config.modelRegistry, { altro: { provider: 'openrouter', model: 'acme/altro', weights: 'open' } });
+    window.__config.models = Object.assign({}, window.__config.models, { filo_chat: 'altro' });
+    window.__getRotto = true;
+  });
+  await page.evaluate(() => {
+    const s = document.getElementById('providerSort');
+    s.value = [...s.options].map((o) => o.value).find((v) => v && v !== s.value) || s.value;
+    s.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.locator('#saveBtn').click();
+  await expect(page.locator('#saveStatus')).not.toHaveText(/Salvataggio in corso|Salvo/i, { timeout: 5000 });
+  expect(await page.evaluate(() => window.__config.models.filo_chat)).toBe('altro');
+});
