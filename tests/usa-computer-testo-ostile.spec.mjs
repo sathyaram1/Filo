@@ -93,7 +93,7 @@ test('con «conferma» digitata la scrittura arriva, e uguale a quella mostrata'
   await expect.poll(() => scritture().map((a) => a.argomenti.text), { timeout: 15_000 }).toEqual([RISERVATO]);
 });
 
-test('un pezzo letto in un\'applicazione e scritto in un\'altra vuole «conferma» e nomina l\'applicazione; rimesso nella stessa, chiede quanto il campo', async ({ app }) => {
+test('un pezzo letto in un\'applicazione e scritto in un\'altra vuole «conferma» e nomina l\'applicazione', async ({ app }) => {
   test.setTimeout(120_000);
   const page = await home(app);
   await accendi(page);
