@@ -61,9 +61,13 @@ test('crediti finiti e risposta fuori politica: l’avviso è nella barra coi su
   await expect(carta).toBeVisible({ timeout: 10_000 });
   await vista.screenshot({ path: 'tests/.shots/1509-avviso-di-filo-nella-barra.png' }).catch(() => {});
   await carta.locator('.shell-notif-action', { hasText: 'Segnala' }).click();
-  await expect.poll(() => app.windows().filter((w) => w.url().startsWith('filo://newtab')).length, { timeout: 10_000 }).toBeGreaterThan(0);
-  const home = app.windows().filter((w) => w.url().startsWith('filo://newtab')).pop();
-  await expect(home.locator('.sn-fb-text')).toHaveValue(/zibaldone1509 già scritta/, { timeout: 15_000 });
+  const segnalazioneAperta = async () => {
+    for (const w of app.windows().filter((x) => x.url().startsWith('filo://newtab'))) {
+      try { if (/zibaldone1509 già scritta/.test(await w.locator('.sn-fb-text').inputValue({ timeout: 300 }))) return true; } catch (_) {}
+    }
+    return false;
+  };
+  await expect.poll(segnalazioneAperta, { timeout: 15_000 }).toBe(true);
   expect(await p.evaluate(() => window.visto())).not.toContain('zibaldone1509');
 });
 
