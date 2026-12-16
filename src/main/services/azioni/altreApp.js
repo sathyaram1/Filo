@@ -36,6 +36,8 @@ function sintesi(finestra, nodo, gesto, c, fuoco = null, nodi = []) {
     motivo,
     // Dove sta la finestra: la striscia del lavoro (#782) si mette su un bordo che non la copre.
     ...(finestra.posizione ? { posizione: finestra.posizione } : {}),
+    // Da dove viene il testo che porta fuori (#783): il riquadro lo nomina.
+    ...(c.da ? { da: c.da } : {}),
   };
 }
 
