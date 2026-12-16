@@ -201,6 +201,8 @@ function togliSegreti(dati, filo) {
 // Costruisce il Buffer ZIP a partire dallo storage Filo e, se c'è, dal filo. `chiavi`: anche i segreti.
 function buildExportZip(storageData, { filo: filoDato = null, chiavi = false } = {}) {
   const clone = JSON.parse(JSON.stringify(storageData ?? {}));
+  // Le chiavi del main non escono nemmeno con «chiavi» (#1042).
+  for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) delete clone[k];
   const { filo, proxy } = chiavi ? { filo: filoDato, proxy: [] } : togliSegreti(clone, filoDato);
   const images = [];
   extractImages(clone, images);
