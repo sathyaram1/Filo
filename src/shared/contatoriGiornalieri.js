@@ -764,7 +764,13 @@
     if (a === 'rete') return /^(-\d{1,4}|bloccato)$/.test(b || '') && c === undefined ? s : '';
     if (a === 'chat' || a === 'modello') return TIPI_ERRORE_VISTO.includes(b) && c === undefined ? s : '';
     if (a === 'avviso') return AVVISI_ERRORE.includes(b) && c === undefined ? s : '';
+    if (a === 'config') return MOTIVI_CONFIG().includes(b) && c === undefined ? s : '';
     return '';
+  }
+  // Perché la configurazione dei modelli non è arrivata (#3305): l'elenco chiuso sta in src/shared/configModelli.js.
+  function MOTIVI_CONFIG() {
+    const CM = global.SN_CONFIG_MODELLI;
+    return CM ? [...CM.MOTIVI, CM.SOLO_SISTEMA] : [];
   }
 
   // Il guasto che una risposta non arrivata mostra: il codice che il cancello o il router ha dato, nell'elenco chiuso.
