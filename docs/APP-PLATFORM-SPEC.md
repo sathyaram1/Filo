@@ -238,10 +238,9 @@ entrerà allo stesso modo.
   tutti i giochi, con crediti giornalieri (per esempio 100). Serve una
   funzione del server che riceva dal gioco un permesso valido per un solo
   gioco, applichi la politica sui modelli e scali i crediti. Vetrina in
-  `filo.red/giochi/<nome>`; il codice del gioco gira su un dominio separato da
-  filo.red, così una pagina di gioco non tocca mai le sessioni di filo.red.
-- **Avviso e tetto proposto** quando un gioco consuma molti crediti: chi gioca
-  lo sa prima, e sceglie lui se alzare il tetto.
+  `filo.red/giochi/<nome>`; il codice del gioco su un dominio separato da
+  filo.red.
+- **Avviso e tetto proposto** quando un gioco consuma molti crediti.
 
 ## 10. Giochi creati dagli utenti
 
