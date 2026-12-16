@@ -168,6 +168,7 @@ test('un comando che cancella: il comando sta dietro «mostra il comando», la c
   expect(r.riquadro.titolo.map((x) => (typeof x === 'string' ? x : x.dato)).join('')).toBe('Cancellare per sempre «vecchio.log» con un comando?');
   expect(r.riquadro.parole).toBe('elimina vecchio');
   expect(JSON.stringify(r.riquadro)).not.toContain(RASSICURA);
-  expect(r.riquadro.fatti.some((f) => /^Nella cartella/.test(f)), 'un percorso assoluto non dipende dalla cartella').toBe(false);
+  expect(r.riquadro.cartella, 'un percorso assoluto non dipende dalla cartella').toBeUndefined();
+  expect(r.riquadro.fatti.some((f) => /^Nella cartella/.test(f))).toBe(false);
   expect(existsSync(file)).toBe(true);
 });
