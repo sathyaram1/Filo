@@ -358,7 +358,7 @@
     for (const riga of String(cmd || '').split(/&&|\|\||[;\n\r]|&(?!>)/)) {
       const tappe = riga.split(/\|(?!\|)/);
       tappe.forEach((t, i) => {
-        const { prog, resto } = prima(t);
+        const { prog, resto, originali } = prima(t);
         if (!SPEDISCE.has(prog)) return;
         const tuttoStdin = /^(?:nc|ncat|netcat|socat|telnet|ssh|http|https|xh)$/.test(prog)
           || (prog === 'gh' && resto[0] === 'gist' && resto[1] === 'create' && (resto.slice(2).every((x) => x.startsWith('-')) || resto.includes('-')))
