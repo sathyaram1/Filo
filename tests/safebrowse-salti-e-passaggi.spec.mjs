@@ -169,10 +169,13 @@ test('limite di spesa del mese finito: un avviso solo, con la strada per cambiar
     globalThis.SN_SAFEBROWSE.analyze(u, { hasPassword: true }, () => {});
     await globalThis.SN_SAFEBROWSE._settled();
   }, url);
+  // È un avviso di Filo: va nella barra della finestra davanti, non nel documento della pagina (#1509).
+  await finestraDavanti(app, true);
+  const barra = await spiaAvvisiDellaBarra(app);
+  const fermi = async () => (await barra.tutti()).filter((a) => a.text.includes('Il controllo AI dei siti è fermo'));
   await giudica('https://sites.google.com/view/conto-uno');
-  const toast = page.locator('.sn-toast', { hasText: 'Il controllo AI dei siti è fermo' });
-  await expect(toast).toBeVisible();
-  await expect(toast.getByRole('button', { name: 'Apri Opzioni' })).toBeVisible();
+  await expect.poll(async () => (await fermi()).length).toBe(1);
+  expect((await fermi())[0].tasti).toContain('Apri Opzioni');
   const riga = page.locator('#sec-safebrowse-llm-fermo');
   await expect(riga).toBeVisible();
   await expect(riga).toContainText('hai raggiunto il limite di spesa del mese');
