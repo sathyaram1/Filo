@@ -412,7 +412,9 @@ fretta.
   (#3178).
 - **Un cambio alla volta per funzione.** Al giro dopo guardi gli stessi numeri sull'uso vero (errori, attesa, costo, in
   `rapporti`): se peggiorano, annulli. Il server rifiuta un secondo cambio sulla stessa funzione prima di 20 ore,
-  salvo dopo un annullo.
+  salvo dopo un annullo. L'annullo disfa solo un tuo cambio ancora in vigore: se dopo l'ha cambiata o riportata a prima
+  l'owner, o l'hai già annullato tu, il server rifiuta e dice chi l'ha toccata dopo. Rileggendo il registro trovi
+  numeri e valori, non i motivi: quelli sono per l'owner.
 - **Cosa scrivi:** il modello o la catena di una funzione nel profilo normale (`models.<funzione>`) o leggero
   (`profiloLeggero.<funzione>`), e una voce nuova del registro (`modelRegistry.<nome>`, solo OpenRouter: il nome lo dà
   il modello, non quello che scrivi, e la risposta dice quale). Una voce che c'è già, o la sua
