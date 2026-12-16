@@ -1,0 +1,91 @@
+// Il riquadro e il costo di USA_COMPUTER (#781), nati da actionLevels.js: `_altraApp` lo scrive il main
+// (src/main/services/azioni/altreApp.js) col livello sul controllo risolto, mai il modello. Senza, il costo è il più prudente.
+// Prove: tests/unit/usoComputer.test.mjs.
+(function (global) {
+  'use strict';
+
+  // La stessa forma delle citazioni di actionLevels.js (#592.7): il popup chiude il testo di altri in un riquadro suo.
+  const cit = (testo, nuda) => (nuda ? { citazione: String(testo), nuda: true } : { citazione: String(testo) });
+
+  const altraApp = (a) => (a && a._altraApp && typeof a._altraApp === 'object' ? a._altraApp : null);
+  function costo(a) {
+    const x = altraApp(a);
+    const l = x ? x.livello : null;
+    return l === 1 || l === 2 || l === 3 ? l : 3;
+  }
+  const NOMI_RUOLO = {
+    pulsante: 'il pulsante', campo: 'il campo', casella: 'la casella', opzione: 'l\'opzione', collegamento: 'il collegamento',
+    'voce-menu': 'la voce di menu', menu: 'il menu', scheda: 'la scheda', 'elemento-elenco': 'la voce', 'elemento-albero': 'la voce',
+    tendina: 'la tendina', cursore: 'il cursore', cella: 'la cella', documento: 'il documento', testo: 'il testo',
+  };
+  // `x.direzione` la scrive il main con la sua tabella dei sinonimi (usoComputer.js): qui solo le quattro che ne escono.
+  const VERSI = { su: 'verso l\'alto', giu: 'verso il basso', sinistra: 'verso sinistra', destra: 'verso destra' };
+  function controllo(x) {
+    const ruolo = NOMI_RUOLO[x.ruolo] || 'il controllo';
+    return x.nome ? [`${ruolo} `, cit(x.nome)] : [ruolo];
+  }
+  // «in il campo» → «nel campo», «su la finestra» → «sulla finestra».
+  const ARTICOLATE = { in: [['il ', 'nel '], ['lo ', 'nello '], ['la ', 'nella '], ['l\'', 'nell\'']], su: [['il ', 'sul '], ['lo ', 'sullo '], ['la ', 'sulla '], ['l\'', 'sull\'']] };
+  function con(prep, parti) {
+    const [primo, ...resto] = parti;
+    const art = ARTICOLATE[prep].find(([a]) => primo.startsWith(a));
+    return art ? [art[1] + primo.slice(art[0].length), ...resto] : [`${prep} ${primo}`, ...resto];
+  }
+  function gesto(a, x) {
+    const c = x.controllo || x.fuoco ? controllo(x) : ['la finestra'];
+    const dentro = !(x.controllo || x.fuoco) || ['campo', 'documento'].includes(x.ruolo);
+    switch (x.gesto) {
+      case 'leggi': return ['Leggere i controlli della finestra'];
+      case 'clic': return ['Cliccare ', ...c];
+      case 'doppio_clic': return ['Fare doppio clic ', ...con('su', c)];
+      case 'clic_destro': return ['Aprire il menu del tasto destro ', ...con('su', c)];
+      case 'scrivi': return ['Scrivere ', ...con('in', c), ' questo testo:\n', cit(String((a && a.testo) ?? ''), true)];
+      case 'scorri': return ['Scorrere ', ...c, ` ${VERSI[x.direzione] || 'verso il basso'}`];
+      case 'tasto': {
+        const mod = Array.isArray(a && a.modificatori) ? a.modificatori.map(String) : [];
+        return ['Premere ', cit([...mod, String((a && a.tasto) ?? '')].join('+'), true), ' ', ...con(dentro ? 'in' : 'su', c)];
+      }
+      default: return ['Un gesto su ', ...c];
+    }
+  }
+  function descrivi(a) {
+    const x = altraApp(a);
+    if (!x || x.elenco) return 'Leggere quali finestre sono aperte sul computer';
+    const app = x.applicazione ? cit(x.applicazione, true) : null;
+    const win = x.finestra ? cit(x.finestra, true) : null;
+    const dove = [...(app ? ['Applicazione: ', app] : []), ...(win ? [app ? '\nFinestra: ' : 'Finestra: ', win] : [])];
+    const g = gesto(a, x);
+    const perche = x.livello === 3 || x.livello === 2 ? `\n\nPerché te lo chiedo: ${percheDi(x)}.` : '';
+    // #1007 — il primo OK vale anche dopo: il riquadro lo dice, perché l'utente sappia cosa concede.
+    const prima = x.primaVolta
+      ? ['\n\nCon OK Filo potrà usare questa applicazione anche le prossime volte; i gesti che cambiano qualcosa te li chiede '
+        + 'comunque. Lo cambi in Preferenze, alla voce Altre applicazioni.']
+      : [];
+    return [...g, ...(dove.length ? ['\n\n', ...dove] : []), perche, ...prima];
+  }
+  function percheDi(x) {
+    const m = String(x.motivo || '');
+    // `x.da` (#783): da dove viene, scritto dal main con le provenienze della porta delle uscite.
+    if (m === 'exfil') return `il testo contiene cose ${typeof x.da === 'string' && x.da ? x.da : 'lette in questo compito'}, e ${x.applicazione ? `«${x.applicazione}»` : 'l\'altra applicazione'} lo riceve`;
+    if (m === 'tasto:incolla') return 'incolla quello che hai negli appunti, che Filo non vede';
+    if (m === 'tasto:uscita') return 'in molte applicazioni quel tasto invia quello che c\'è scritto';
+    if (m === 'a-capo') return 'il testo va a capo, e in molte applicazioni l\'a capo invia quello che c\'è scritto';
+    if (m === 'tasto:distruttivi') return 'quel tasto può cancellare quello che è selezionato, e da Filo non si disfa';
+    if (m === 'fuoco-ignoto') return 'Filo non sa quale controllo riceve il tasto';
+    if (/:distruttivi$/.test(m)) return 'il controllo cancella o toglie qualcosa, e da Filo non si disfa';
+    if (/:uscita$/.test(m)) return 'il controllo manda qualcosa ad altri';
+    if (/:denaro$/.test(m)) return 'il controllo spende soldi';
+    if (x.livello === 3) return 'Filo non riesce a capire con certezza cosa tocca';
+    return 'cambia qualcosa in un\'altra applicazione, e da Filo non si disfa';
+  }
+  function descriviFatto(a) {
+    const o = (a && a._output) || {};
+    const x = altraApp(a) || {};
+    if (Array.isArray(o.elenco)) return 'Lette le finestre aperte';
+    if (o.letta) return ['Letta la finestra ', cit(o.finestra || x.finestra || '', true)];
+    if (o.fatto) return [...gesto(a, { ...x, gesto: o.gesto || x.gesto }), ' fatto'];
+    return 'Gesto non fatto';
+  }
+
+  global.SN_RIQUADRO_ALTRA_APP = { altraApp, costo, descrivi, descriviFatto };
+})(typeof globalThis !== 'undefined' ? globalThis : self);
