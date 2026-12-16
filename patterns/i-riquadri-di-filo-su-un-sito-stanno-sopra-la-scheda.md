@@ -91,7 +91,7 @@ lì non c'è codice di altri.
   quando sta nel suo angolo, perché gli avvisi di lei gli si mettano a sinistra. Anche la finestrella di accesso ha il
   suo, grande quanto la finestra.
 - **Nasce prima del riquadro** (#1509.2): un tasto destro o una selezione veri sulla pagina (`RIQUADRI_PREPARA`, da
-  `src/content/riquadriSopraLaScheda.js`) lo fanno nascere, così il primo riquadro arriva in decimi di meno; uno
+  `src/content/riquadriSopraLaScheda.js`) lo fanno nascere, così il primo riquadro non aspetta i decimi di secondo della sua nascita; uno
   preparato e mai usato se ne va dopo lo stesso minuto (`prepara`). Misure e scelta: domanda D-456;
   prova `tests/strato-dei-riquadri-pronto.spec.mjs`.
 - **Test:** `tests/riquadri-fuori-dal-sito.spec.mjs` e `tests/aiuto-fuori-dal-sito.spec.mjs` (la lamentela: il sito non
