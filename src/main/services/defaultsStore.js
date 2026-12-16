@@ -103,10 +103,18 @@ async function refresh() {
   try { prima = JSON.stringify(get()); } catch (_) { prima = null; }
   let idToken = null;
   try { idToken = await auth.getIdToken(); } catch (_) {}
-  const tokenMancato = (admin || dentro) && !idToken;
+  assicuraCopia();
 
-  const models = await leggiDoc(MODELS_DOC, idToken, { tokenMancato });
-  if (models.doc) remoteModels = models.doc;
+  // Pubblico, quindi senza token: un token che il server rifiuta lasciava Filo senza modelli per mezz'ora (#3305).
+  const models = await leggiDoc(MODELS_DOC, null, { pubblico: true });
+  ultimaLettura = { motivo: models.risposto ? '' : (models.motivo || 'rete'), fine: adesso() };
+  contaLettura({ motivo: ultimaLettura.motivo, viaSistema: models.viaSistema });
+  if (models.doc) {
+    remoteModels = models.doc;
+    fonteModelli = 'rete';
+    Arrivo.salvaCopia(models.doc).catch(() => {});
+  }
+  if (models.risposto) riletture.riuscita(); else riletture.fallita();
   let risposto = models.risposto;
 
   if (admin && !idToken) {
