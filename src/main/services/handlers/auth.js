@@ -734,7 +734,13 @@ module.exports = function register(on, ctx) {
   const CAMPO_MODELLI = /^(models|profiloLeggero)\.[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
   const valoreModello = (v) => (v === null || typeof v === 'string' ? v : v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : null);
   on(MSG.MODELLI_CAMBI_GET, ownerOnly(async () => {
-    const r = await callSecurityFunction('ownerManutentore', { op: 'modelli.registro', limite: 500 });
+    let r;
+    try {
+      r = await callSecurityFunction('ownerManutentore', { op: 'modelli.registro', limite: 500 });
+    } catch (e) {
+      if (e?.httpStatus === 404 && !e?.code) return { ok: false, error: 'Il registro dei cambi non è ancora pubblicato sul server.' };
+      return { ok: false, error: erroreDomande(e) };
+    }
     if (!r || r.ok === false) return { ok: false, error: String(r?.detail || r?.reason || 'Il server non ha dato il registro dei cambi.') };
     const righe = (Array.isArray(r.righe) ? r.righe : []).filter((x) => x && CAMPO_MODELLI.test(String(x.campo))).map((x) => ({
       id: String(x.id || ''), campo: String(x.campo), tipo: x.tipo === 'annullo' ? 'annullo' : 'cambio', chi: x.chi === 'owner' ? 'owner' : 'manutentore',
