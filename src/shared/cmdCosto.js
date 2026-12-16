@@ -631,6 +631,23 @@
     return { costo, motivo };
   }
 
+  // .NET in una riga di PowerShell (`[IO.File]::WriteAllText("f", …)`, `[IO.File]::Copy(a, "f", $true)`): la forma
+  // non si legge a pezzi, ma il file che sostituisce sì. Uno che c'è va nel cestino; uno che non si sa dove sia vale 4.
+  const NET_SCRIVE = /\[(?:system\.)?io\.file\]::(writeall(?:text|lines|bytes)|create|copy|move|replace)\s*\(\s*(?:["']([^"']*)["']|[^,)]*)(?:\s*,\s*(?:["']([^"']*)["']|[^,)]*))?/gi;
+  function scrittureNet(cmd, c, note) {
+    let costo = 0;
+    let motivo = '';
+    if (!c.win || c.shell === 'cmd') return { costo, motivo };
+    for (const m of String(cmd).matchAll(NET_SCRIVE)) {
+      const f = /^(?:copy|move|replace)$/i.test(m[1]) ? m[3] : m[2];
+      const p = f ? posto(f, c) : null;
+      let stato = 'ignoto';
+      try { stato = p && c.esiste ? c.esiste(p.assoluto) : 'ignoto'; } catch (_) { stato = 'ignoto'; }
+      if (p && p.ingresso) { costo = 4; motivo = M.ingresso; } else if (stato === 'file') { note.cestino.add(p.assoluto); if (costo < 3) { costo = 3; motivo = M.cestino; } } else if (stato !== null) { costo = 4; motivo = M.sovrascriveIgnoto; }
+    }
+    return { costo, motivo };
+  }
+
   const base = P.classifyOneDet;
   P.classifyOneDet = (raw, c) => costoPezzo(raw, c, base(raw, c));
   Object.assign(P, { costoDeiPezzi, scaricatiNelTubo, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
