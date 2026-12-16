@@ -2078,6 +2078,14 @@
     // Mentre si corregge l'avviso sparisce, e il testo parte come quello delle due liste.
     $('cookie-wl-input').addEventListener('input', (e) => { setWhitelistError(''); caselle.cambiato('fidato', e); });
     $('cookie-wl-input').addEventListener('change', () => spedisciFidato(true));
+    // Una casella di una riga toglie gli a capo di un elenco incollato e fonde i nomi («docs.google.comfigma.com»): le
+    // righe arrivano separate da virgole, che la lettura divide.
+    $('cookie-wl-input').addEventListener('paste', (e) => {
+      const testo = e.clipboardData && e.clipboardData.getData('text/plain');
+      if (!testo || !/[\r\n]/.test(testo)) return;
+      e.preventDefault();
+      document.execCommand('insertText', false, testo.split(/[\r\n]+/).map((r) => r.trim()).filter(Boolean).join(', '));
+    });
     for (const id of ['sec-visite-ora', 'sec-visite-oggi', 'sec-visite-tutto']) {
       $(id).addEventListener('click', (e) => cancellaVisite(e.currentTarget));
     }
