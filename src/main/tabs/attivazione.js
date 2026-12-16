@@ -132,6 +132,7 @@ class AttivazioneSchede {
     this.schermoPieno.posa();
     this.propostaEmail.posa();
     this.strato.posa();
+    if (this.chatAccanto) this.chatAccanto.posa();
   }
 
   // Solo la scheda davanti si vede; una aperta dietro resta «visibile» a 0×0 finché non ha l'anteprima (#430).
