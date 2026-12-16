@@ -23,6 +23,7 @@
     let inCorso = false;
     let visibile = false;
     let disegnato = '';
+    let propriaAt = 0;
 
     // Si ridisegna solo se cambia qualcosa: l'avviso torna a ogni ridisegno della lista, e il tasto non deve muoversi.
     function disegna() {
