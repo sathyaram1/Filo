@@ -65,7 +65,7 @@ const eDiTypeSafe = (nome) => String(nome || '').toLowerCase().replace(/[^a-z]/g
 // modello di chat) e TypeSafe fuori dagli esclusi («solo pesi aperti» lo esclude).
 function ammesso(s) {
   const modello = String((s && s.models && s.models[ACTION]) || '').replace(/^~/, '').toLowerCase();
-  if (!modello.startsWith(PRODUTTORE + '/')) return false;
+  if (modello.split('/')[0] !== PRODUTTORE) return false;
   const esclusi = Array.isArray(s && s.excludedProviders) ? s.excludedProviders : [];
   return !esclusi.some(eDiTypeSafe);
 }
