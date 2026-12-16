@@ -79,7 +79,8 @@ test('avvisoDiFilo: alla finestra davanti, coi tasti di rimedio e Segnala; nessu
   assert.ok(ricevuti[0].dati.opts.durationSec >= 15, 'con un tasto resta il tempo di sceglierlo');
 
   ricevuti.length = 0;
-  conElectron([a, b], null, ({ avvisoDiFilo }) => {
+  stato.davanti = null;
+  conElectron([a, b], ({ avvisoDiFilo }) => {
     assert.equal(avvisoDiFilo({ text: 'Il modello scelto non c’è più' }), true);
     assert.deepEqual(ricevuti.map((r) => r.nome), ['a', 'b'], 'nessuna davanti: tutte');
     ricevuti.length = 0;
