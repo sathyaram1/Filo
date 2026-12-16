@@ -18,7 +18,7 @@ test('aspetto di elenco e dettaglio, chiaro e scuro', async ({ app, openTab }) =
     await expect(page.locator('.sn-history-item')).toHaveCount(3, { timeout: 20_000 });
     await page.locator('.sn-history-item').nth(1).hover();
     await page.screenshot({ path: `tests/.shots/giro2-1888-elenco-${tema}.png` });
-    await page.locator('.sn-history-item', { hasText: 'esempio' }).locator('.sn-history-output').click();
+    await page.locator('.sn-history-item', { hasText: 'Io, la mia casa' }).locator('.sn-history-output').click();
     const d = page.locator('#dettaglio');
     if (await d.count()) {
       await expect(d.locator('.sn-history-turno').first()).toBeVisible({ timeout: 5000 }).catch(() => {});
