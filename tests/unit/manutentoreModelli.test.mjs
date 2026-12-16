@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../../scripts/manutentore.mjs';
-import { righeRegistroModelli, datiCambio } from '../../scripts/lib/manutentoreModelli.mjs';
+import { righeRegistroModelli, datiCambio, idContatore, righeUso } from '../../scripts/lib/manutentoreModelli.mjs';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
 const CHIAVE = { env: { FILO_MANUTENTORE_KEY: 'chiave-di-prova' }, root: cartellaTemporanea('manutentore-modelli') };
