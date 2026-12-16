@@ -190,10 +190,14 @@
     const percorso = m[2] || '/';
     const primo = (percorso.split('/').filter(Boolean)[0] || '').toLowerCase().replace(/\.git$/, '');
     if (SERVIZI_DI_CODICE.test(host)) return primo ? `${host.replace(/^www\./, '')}/${primo}` : host;
+    // Gli archivi e i file grezzi di GitHub portano il proprietario in testa al percorso: è lo stesso autore del suo repo.
+    if (GITHUB_PER_PROPRIETARIO.test(host)) return primo ? `github.com/${primo}` : host;
     const PC = piattaforme();
     const v = PC && PC.voce(host, percorso);
     if (v) {
       const proprio = PC.hostedOwner(host, percorso);
+      // Un server di file di tutti senza un proprietario nel percorso: ogni file è un autore a sé, mai il server intero.
+      if (!proprio && v.intero) return `${host}${percorso.replace(/\/+$/, '')}`.toLowerCase();
       return `${host}${(proprio || (primo ? `/${primo}` : '')).toLowerCase()}`;
     }
     return host;
