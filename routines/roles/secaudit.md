@@ -127,7 +127,7 @@ server un verdetto raccontato non lo legge).
    presi dal codice (un'operazione, un segnale, un campo, una funzione: lettere,
    cifre, `_ $ . -`, niente spazi né frasi). Un tipo fuori elenco o una voce che
    non è un nome fanno rifiutare tutto il verdetto. I tipi, con la loro classe:
-   - **regola, decide l'owner** (fail anche a diff pulito):
+   - **regola, decide il server** (fail anche a diff pulito):
      `allargamento_manutentore` (ciò che il manutentore legge o tocca si
      allarga; le voci sono le operazioni, i segnali, i campi, gli strumenti
      nuovi, almeno una);
