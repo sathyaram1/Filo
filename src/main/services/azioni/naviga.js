@@ -324,6 +324,9 @@ async function premiPulsante(wc, cercato) {
     const dentro = voluto ? tutti.filter((x) => x.t.toLowerCase().includes(voluto)).sort((a, b) => a.t.length - b.t.length) : [];
     const scelto = (esatti[0] || dentro[0] || null);
     if (!scelto) return { premuto: false, simili: [...new Set(tutti.map((x) => x.t))].slice(0, 12) };
+    const href = scelto.el.tagName === 'A' && !scelto.el.hasAttribute('download') ? String(scelto.el.href || '') : '';
+    const senzaAncora = (u) => u.replace(/#.*$/, '');
+    if (/^https?:/i.test(href) && senzaAncora(href) !== senzaAncora(location.href)) return { premuto: false, link: href, testo: scelto.t.slice(0, 120) };
     scelto.el.click();
     return { premuto: true, testo: scelto.t.slice(0, 120) };
   })()`;
