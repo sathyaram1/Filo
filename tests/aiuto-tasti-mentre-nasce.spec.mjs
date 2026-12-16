@@ -45,10 +45,9 @@ const buttaLaChat = (app) => app.evaluate(({ BrowserWindow }) => {
 // Alt+H e poi, dopo `dopoMs`, i tasti dati: tutto dal main, come la tastiera. Torna se la chat era già pronta quando
 // sono partiti i tasti (allora la prova non proverebbe la nascita).
 function scorciatoiaPoi(app, p, dopoMs, tasti) {
-  return app.evaluate(async ({ BrowserWindow }, { u, dopoMs: ms, tasti: lista }) => {
+  return app.evaluate(async ({ BrowserWindow, webContents }, { u, dopoMs: ms, tasti: lista }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
     const wc = win._filoTabs.tabs.find((t) => t.view.webContents.getURL() === u).view.webContents;
-    const { webContents } = require('electron');
     // Ogni tasto va a chi ha la tastiera in quell'istante, come fa il sistema.
     const manda = (ev) => (webContents.getFocusedWebContents() || wc).sendInputEvent(ev);
     manda({ type: 'keyDown', keyCode: 'Alt', modifiers: ['alt'] });
