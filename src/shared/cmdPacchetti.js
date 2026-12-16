@@ -96,6 +96,16 @@
     '--source', '-s', '--manifest', '-m', '--filter', '--dir', '-C', '--cwd', '--modules-folder', '--jobs', '-j',
     '--features', '--profile', '--bin', '--branch', '--tag', '--rev', '--config', '--install-dir', '-i', '-n',
   ]);
+  // Le sole opzioni che lasciano un pacchetto noto al costo 2: le altre (`--script-shell`, `--userconfig`…) possono
+  // scegliere cosa parte durante l'installazione, e il pacchetto resta al 3.
+  const SICURE = new Set(['-D', '--save-dev', '-S', '--save', '-E', '--save-exact', '-g', '--global', '-O',
+    '--save-optional', '--save-peer', '--no-save', '-P', '--save-prod', '--legacy-peer-deps', '-y', '--yes', '-U',
+    '--upgrade', '--user', '-q', '--quiet', '--cask', '--formula', '-e', '--exact', '--silent', '-h',
+    '--accept-package-agreements', '--accept-source-agreements', '--no-fund', '--no-audit', '--ignore-scripts',
+    '--frozen-lockfile', '--dev', '--pre', '--no-cache-dir', '--locked', '--no-progress', '--prefer-offline',
+    '--exact-version', '--disable-interactivity', '--force-reinstall', '--no-deps', '--tag', '--workspace', '-w',
+    '--omit', '--include', '--version', '--scope', '--location', '--architecture', '-a', '--python-version',
+    '--platform', '--features']);
   // Opzioni che cambiano il registro o l'indice: da lì in poi l'autore è chi tiene quell'indirizzo.
   const REGISTRO = new Set(['--registry', '--index-url', '-i', '--extra-index-url', '--find-links', '-f', '--index',
     '--default-index', '--source', '--git', '--clear-sources']);
