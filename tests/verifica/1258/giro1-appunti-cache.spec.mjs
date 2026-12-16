@@ -86,7 +86,7 @@ test('esporta, svuota, reimporta nello stesso Filo: appunti e risposte tornano, 
     await page.locator('#sec-export-btn').click();
     await expect.poll(() => existsSync(zip) && statSync(zip).size > 0, { timeout: 15000 }).toBe(true);
 
-    await page.evaluate(() => chrome.runtime.sendMessage({ type: SN_MSG.CLEAR_CLIPBOARD_HISTORY }));
+    await page.evaluate(() => chrome.runtime.sendMessage({ type: SN_MSG.MSG.CLEAR_CLIPBOARD_HISTORY }));
     await app.evaluate(() => globalThis.SN_AI_CACHE.clear());
     await expect.poll(() => page.locator('#sec-clip-list .sn-clip-item:visible').count(), { timeout: 10000 }).toBe(0);
     expect(await app.evaluate(async (_e, q) => (await globalThis.SN_AI_CACHE.get(q)), q)).toBeNull();
