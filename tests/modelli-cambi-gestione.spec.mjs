@@ -47,7 +47,7 @@ async function apri(openTab, { registroRotto = false, senzaModelloPrima = false 
     };
     if (window.chrome && window.chrome.runtime) window.chrome.runtime.sendMessage = stub;
     else window.chrome = { runtime: { sendMessage: stub } };
-  }, { ora: ORA, rotto: registroRotto });
+  }, { ora: ORA, rotto: registroRotto, senzaPrima: senzaModelloPrima });
   await ricaricaSu(page, 'predefiniti');
   await expect(page.locator('#editor')).toBeVisible({ timeout: 8_000 });
   return page;
