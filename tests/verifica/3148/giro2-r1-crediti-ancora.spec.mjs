@@ -151,6 +151,6 @@ test('r1 una risposta pagata dalla chiave di Filo non scala un saldo locale e no
   await h.waitForTimeout(1500);
   const dopo = await saldo();
   const registro = await app.evaluate(() => globalThis.SN_WALLET_MAIN.usageLogStatus());
-  expect({ prima, dopo }, 'il saldo locale dei crediti non si muove più').toEqual({ prima, dopo: prima });
-  expect(registro.pending + registro.written + registro.discarded, `righe del registro d’uso: ${JSON.stringify(registro)}`).toBe(0);
+  expect.soft({ prima, dopo }, 'il saldo locale dei crediti non si muove più').toEqual({ prima, dopo: prima });
+  expect.soft(registro.pending + registro.written + registro.discarded, `righe del registro d’uso: ${JSON.stringify(registro)}`).toBe(0);
 });
