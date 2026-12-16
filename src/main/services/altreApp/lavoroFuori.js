@@ -190,6 +190,8 @@ function turnoConAggancio(chiave, opz) {
   return h;
 }
 
+const fraseTetto = (n = TETTO_PASSI) => `Ho fatto ${n} passi nelle altre applicazioni senza finire. Vado avanti?`;
+
 function registro(id) {
   const c = registri.get(String(id || ''));
   return c ? c.passi.map((p) => ({ ...p })) : null;
