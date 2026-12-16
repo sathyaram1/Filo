@@ -951,14 +951,6 @@ class BarraLaterale {
       if (daTastiera) this.chiudi();
       return;
     }
-    // #2259 — fuori dalla home e dall'Editor l'Aiuto è la chat della home accanto alla pagina: l'icona la apre e la chiude.
-    let indirizzo = String(attiva.url || '');
-    try { indirizzo = attiva.view.webContents.getURL() || indirizzo; } catch (_) {}
-    if (this.tabs.chatAccanto && require('./chatAccanto').alPostoDellAiuto(indirizzo)) {
-      this.tabs.chatAccanto.comanda('commuta');
-      if (daTastiera) this.chiudi();
-      return;
-    }
     this._restituisciTastiera();
     // Il clic sull'icona è un gesto sull'interfaccia di Filo per questa scheda: senza, il microfono che l'Aiuto apre
     // nello strato si rifiuta (#2989), perché il clic è nella barra e non nella pagina. Alla pagina non dà niente.
