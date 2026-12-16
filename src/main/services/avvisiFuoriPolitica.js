@@ -97,7 +97,7 @@ function componiFuoriPolitica({ why, openWeightsOnly, servedBy, model, azione, p
     ? t(VARIANTI[chiave], servedBy, produttore || 'il suo produttore')
     : t(VARIANTI[chiave], servedBy);
   return {
-    messaggio: { type: tipo, text, duration: 8000, segnala: t('segnala_fuori_politica', azione, model || '—', servedBy) },
+    messaggio: { type: tipo, text, duration: 8000, segnala: t('segnala_fuori_politica', azione, model || '—', servedBy), tipo: chiave },
     alMostrare: () => conta(`avviso:${chiave}`),
   };
 }
