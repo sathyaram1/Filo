@@ -93,7 +93,7 @@ test('scrivere sopra un file che c\'è: prima nel cestino (costo 2), e quando no
   assert.equal(d.costo, 2);
   assert.deepEqual(d.cestino, [`${qui}/tesi-finale.txt`]);
   const a = { type: 'ESEGUI_COMANDO', comando: 'mv bozza.txt tesi-finale.txt', _perimetro: ctx() };
-  assert.match(AL.describe(a), /Prima va nel cestino, perché il comando lo sostituirebbe:\n"\/home\/anna\/progetto\/tesi-finale\.txt"/);
+  assert.match(AL.describe(a), /Prima va nel cestino, perché il comando lo sostituirebbe:\n\/home\/anna\/progetto\/tesi-finale\.txt\n/);
   assert.match(AL.describe(a), /Perché te lo chiedo: sostituisce un file che c'è già: prima lo sposto nel cestino/);
   // Le altre porte della stessa causa.
   for (const cmd of ['cp bozza.txt tesi-finale.txt', 'ln -sf bozza.txt tesi-finale.txt', 'cp bozza.txt Vecchi/../tesi-finale.txt',
