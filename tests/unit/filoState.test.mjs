@@ -32,21 +32,51 @@ test('filoState si registra su globalThis con la sua API', () => {
   assert.equal(typeof FS.assemble, 'function');
 });
 
-test('renderForPrompt include il saldo crediti quando presente', () => {
-  const text = FS.renderForPrompt(baseState({ credits: { balance: 842 } }));
-  assert.match(text, /CREDITI/, 'manca la sezione CREDITI');
-  assert.match(text, /842/, 'manca il saldo nel testo del prompt');
+const settimana = (extra = {}) => ({
+  personale: true, percentuale: 27.3, testoPercentuale: '27%', giorno: 'lunedì', stato: 'normale', sogliaLeggera: 90,
+  chiavePropria: false, leggera: { accesa: false }, posto: { stato: 'ok' }, ...extra,
 });
 
-test('renderForPrompt omette la sezione CREDITI quando il saldo non è disponibile', () => {
-  const text = FS.renderForPrompt(baseState({ credits: null }));
-  assert.doesNotMatch(text, /CREDITI/, 'la sezione CREDITI non deve comparire senza saldo');
+test('la settimana nel contesto: quanto è usato, quanto resta e quando si azzera, mai crediti', () => {
+  const text = FS.renderForPrompt(baseState({ settimana: settimana() }));
+  assert.match(text, /USO DELLA SETTIMANA/);
+  assert.match(text, /27% del limite, resta il 73%/);
+  assert.match(text, /Si azzera lunedì/);
+  assert.doesNotMatch(text, /\bcrediti\b.*(saldo|ricaric)|Saldo:|mezzanotte/i);
 });
 
-test('renderForPrompt mostra anche un saldo pari a zero (non lo tratta come assente)', () => {
-  const text = FS.renderForPrompt(baseState({ credits: { balance: 0 } }));
-  assert.match(text, /CREDITI/);
-  assert.match(text, /Saldo: 0 crediti/);
+test('senza lettura di OpenRouter nessuna cifra inventata; senza modulo nessuna sezione', () => {
+  const text = FS.renderForPrompt(baseState({ settimana: settimana({ percentuale: null, testoPercentuale: '–', stato: 'sconosciuto' }) }));
+  assert.match(text, /non lo so adesso/);
+  assert.doesNotMatch(text, /\d+%/);
+  assert.doesNotMatch(FS.renderForPrompt(baseState({ settimana: null })), /USO DELLA SETTIMANA/);
+});
+
+test('limite raggiunto, modalità leggera e lista d’attesa si dicono come nella pagina Uso di Filo', () => {
+  assert.match(FS.renderForPrompt(baseState({ settimana: settimana({ percentuale: 100, testoPercentuale: '100%', stato: 'limite' }) })), /si riparte lunedì/);
+  assert.match(FS.renderForPrompt(baseState({ settimana: settimana({ percentuale: 92, testoPercentuale: '92%', stato: 'leggera', leggera: { accesa: true, perche: 'soglia' } }) })), /modello più leggero/);
+  const attesa = FS.renderForPrompt(baseState({ settimana: settimana({ personale: false, posto: { stato: 'attesa', posizione: 3 } }) }));
+  assert.match(attesa, /lista d'attesa \(posizione 3\)/);
+  assert.doesNotMatch(attesa, /crediti|mezzanotte/);
+});
+
+test('un turno di chat legge la settimana da SN_LIMITE_MAIN, senza aspettare oltre un secondo e mezzo', async () => {
+  const prima = { L: globalThis.SN_LIMITE_MAIN, I: globalThis.SN_INGRESSO_MAIN, M: globalThis.SN_FILO_MEMORY };
+  globalThis.SN_LIMITE_MAIN = { leggi: () => new Promise(() => {}), perLePagine: () => settimana({ posto: undefined }) };
+  globalThis.SN_INGRESSO_MAIN = { posto: () => ({ stato: 'ok' }) };
+  globalThis.SN_FILO_MEMORY = {
+    getSession: async () => ({}), listTimers: async () => [], listNotifications: async () => [], getDashboardCache: async () => null,
+  };
+  try {
+    const t0 = Date.now();
+    const { stateText } = await FS.assemble({ creditiFreschi: true, sistema: false });
+    assert.ok(Date.now() - t0 < 4000);
+    assert.match(stateText, /resta il 73%/);
+  } finally {
+    globalThis.SN_LIMITE_MAIN = prima.L;
+    globalThis.SN_INGRESSO_MAIN = prima.I;
+    globalThis.SN_FILO_MEMORY = prima.M;
+  }
 });
 
 // #816 — con un portafoglio la chat dice il saldo del SERVER (quello della
