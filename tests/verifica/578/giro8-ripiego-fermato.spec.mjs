@@ -155,6 +155,6 @@ test('senza stop, la stessa strada risponde e scrive la riga del ripiego sotto l
   await home.locator('#input').fill('ciao ripiego');
   await home.locator('#sendBtn').click();
   await expect(home.locator('.dash-bubble-filo').last()).toContainText('RISPOSTA-DALLA-PERSONALE', { timeout: 30000 });
-  await expect(home.locator('.dash-bubble-note')).toContainText('ho usato i crediti di Filo');
+  await expect(home.locator('.dash-bubble-note')).toContainText('ho risposto con la chiave di Filo');
   await expect(home.locator('#sendBtn')).toHaveAttribute('aria-label', 'Invia');
 });
