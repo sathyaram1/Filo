@@ -151,7 +151,8 @@
     }
     for (const n of inst.nomi) {
       const k = P.noto(inst.catalogo, n) ? '' : P.somigliaA(inst.catalogo, n);
-      voci.push(P.noto(inst.catalogo, n) && !inst.opzioniIgnote ? [2, M.noto] : [3, k ? simile(k) : M.ignoto]);
+      if (!P.noto(inst.catalogo, n)) voci.push([3, k ? simile(k) : M.ignoto]);
+      else voci.push(inst.opzioniIgnote ? [3, M.opzioni] : [2, M.noto]);
     }
     // Senza niente di riconosciuto (un sotto-comando strano) resta il costo del livello.
     if (!voci.length) return det;
