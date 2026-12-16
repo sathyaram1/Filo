@@ -331,7 +331,7 @@ test('dove la voce «Aiuto» non c\'è l\'icona è spenta e dice perché; senza 
   await expect(help).toHaveAttribute('aria-label', 'Chiedi a Filo');
 });
 
-test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» del tasto destro riapre l\'Aiuto ridotto', async ({ app, openTab, testServer }) => {
+test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» del tasto destro apre la chat della home accanto', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await prepara(app);
   const page = await sito(app, openTab, testServer);
