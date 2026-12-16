@@ -95,13 +95,10 @@ module.exports = function register(on, ctx) {
       const salvati = (await Storage.getSettings()).themeTokens;
       incoming = { ...incoming, themeTokens: globalThis.SN_THEME_TOKENS.conModifica(salvati, incoming.themeTokens) };
     }
-    // L'incognito non ricorda le visite, non le scelte (#590.13): quello che una pagina di impostazioni cambia va anche
-    // sul disco, tranne i dati che Filo raccoglie navigando.
-    if (isFilo(origin) && Disco.inIncognito()) await Disco.runNormale(() => Storage.updateSettings(senzaRaccolti(incoming)));
     // Tutta la propagazione (broadcast, tema nativo, sicurezza, fingerprint,
     // safebrowse, cookie) vive in applySettingsUpdate: stesso percorso usato
-    // quando Filo cambia una preferenza via chat.
-    const merged = await applySettingsUpdate(incoming, { mentreScrive: msg.mentreScrive === true });
+    // quando Filo cambia una preferenza via chat. Da una pagina di impostazioni è una scelta, che vale anche in incognito.
+    const merged = await applySettingsUpdate(incoming, { mentreScrive: msg.mentreScrive === true, scelta: isFilo(origin) });
     return { ok: true, settings: impostazioniPerOrigine(merged, origin, indirizziDelMittente(sender)) };
   });
 
