@@ -774,17 +774,9 @@ test('(M) «Traduci la pagina» con la chiave propria rifiutata: al primo pezzo 
   await prepare(app);
   const page = await testServer.openReady(openTab, '<!doctype html><html lang="en"><meta charset="utf-8"><title>Article</title>'
     + '<p id="p1">The quick brown fox jumps over the lazy dog, again and again, in the morning light.</p>');
-  await page.evaluate(() => {
-    window.__toasts = [];
-    new MutationObserver((muts) => {
-      for (const m of muts) for (const n of m.addedNodes) {
-        if (n.nodeType === 1 && n.classList && n.classList.contains('sn-toast')) window.__toasts.push(n.textContent || '');
-      }
-    }).observe(document.documentElement, { childList: true, subtree: true });
-  });
+  const avvisi = await osservaAvvisi(app);
   await premiNellaBarra(app, 'translate');
   const RIGA = 'OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.';
-  const avvisi = () => page.evaluate(() => window.__toasts.join(' | '));
   await expect.poll(avvisi, { timeout: 30_000 }).toContain(RIGA);
   await page.waitForTimeout(6000);
   expect((await avvisi()).split(RIGA).length - 1).toBe(1);
