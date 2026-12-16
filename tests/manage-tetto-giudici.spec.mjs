@@ -120,6 +120,23 @@ test('tetto pieno: lo dice senza hover, con l\'ora in cui riparte', async ({ app
   await expect(page.locator('#mgJudgeSpesaNota')).toBeHidden();
 });
 
+// #1515.1: il server non prenota un giudizio che con la sua stima passerebbe il tetto, e la spesa si ferma poco sotto.
+test('fermo poco sotto il tetto: con la stima di un giudizio l\'avviso c\'è già a 1,95 su 2', async ({ app, openTab }) => {
+  await preparaServer(app, { automation: { judgeBudgetUsd: 2 }, contatore: { spesoUsd: 1.95, prenotatoUsd: 0, stimaUsd: 0.3 } });
+  const page = await apri(openTab);
+  await expect(page.locator('#mgJudgeSpesaTesto')).toHaveText('Oggi: 1,95 $ su 2,00 $');
+  await expect(page.locator('#mgJudgeSpesa')).toHaveClass(/is-pieno/);
+  await expect(page.locator('#mgJudgeSpesaNota')).toHaveText(/^Tetto raggiunto\. /);
+  await page.locator('#mgJudgeBudgetBlock').screenshot({ path: 'tests/.shots/1515-1-fermo-sotto-il-tetto.png' });
+
+  // Con posto per un giudizio intero il server giudica ancora, e l'avviso va via.
+  await page.locator('#mgJudgeBudget').fill('2,25');
+  await page.locator('#mgJudgeBudgetSave').click();
+  await expect(page.locator('#mgJudgeBudgetMsg')).toHaveText('Salvato.');
+  await expect(page.locator('#mgJudgeSpesa')).not.toHaveClass(/is-pieno/);
+  await expect(page.locator('#mgJudgeSpesaNota')).toBeHidden();
+});
+
 test('un valore storto non parte e dice perché; uno vuoto chiede un numero', async ({ app, openTab }) => {
   await preparaServer(app, { contatore: { spesoUsd: 0 } });
   const page = await apri(openTab);
