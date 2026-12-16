@@ -449,80 +449,47 @@ module.exports = function register(on, ctx) {
     if (!e) return { ok: true };
     // `tenuta: false` dice alla pagina di non far descrivere a un modello un'immagine che la cronologia non tiene.
     if (!(await Tolti().daTenere(e, via))) return { ok: true, tenuta: false };
-    const cap = SN_CONST.CLIPBOARD_HISTORY_MAX;
-    const list = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    const arr = Array.isArray(list) ? list : [];
-    const norm = (s) => (s || '').replace(/\s+/g, ' ').trim();
-    const keyOf = (x) => {
-      if (!x) return '';
-      if (x.type === 'text') return 't:' + norm(x.text);
-      if (x.type === 'image') return 'i:' + (x.dataUrl || '');
-      return '';
-    };
-    const newKey = keyOf(e);
-    const seen = new Set([newKey]);
-    const filtered = [];
-    for (const x of arr) {
-      const k = keyOf(x);
-      if (k === newKey || seen.has(k)) continue;
-      seen.add(k);
-      filtered.push(x);
-    }
-    filtered.unshift({ ...e, ts: Date.now() });
-    const trimmed = filtered.slice(0, cap);
-    await Storage.setRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, trimmed);
+    const nuova = chiaveAppunto(e);
+    await Appunti().cambia((voci) => {
+      const viste = new Set([nuova]);
+      const resto = voci.filter((x) => { const k = chiaveAppunto(x); if (viste.has(k)) return false; viste.add(k); return true; });
+      return [{ ...e, ts: Date.now() }, ...resto];
+    });
     clipboardChanged();
     return { ok: true };
   }
 
   on(MSG.UPDATE_CLIPBOARD_DESCRIPTION, async (msg) => {
-    const list = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    const arr = Array.isArray(list) ? list : [];
-    let updated = false;
-    for (const x of arr) {
-      if (x.type === 'image' && x.dataUrl === msg.dataUrl) {
-        x.description = msg.description;
-        updated = true;
-        break;
-      }
-    }
-    if (updated) {
-      await Storage.setRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, arr);
-      clipboardChanged();
-    }
+    const scritta = await Appunti().cambia((voci) => {
+      const x = voci.find((v) => v.type === 'image' && v.dataUrl === msg.dataUrl);
+      if (!x) return null;
+      x.description = msg.description;
+      return voci;
+    });
+    if (scritta) clipboardChanged();
     return { ok: true };
   });
 
   // Una voce sola: l'utente ha copiato una password e la toglie dal menu Incolla, sulla pagina dov'è (#256).
   on(MSG.REMOVE_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
-    const list = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    const arr = Array.isArray(list) ? list : [];
     const e = msg.entry;
     if (!e) return { ok: true };
-    const norm = (s) => (s || '').replace(/\s+/g, ' ').trim();
-    const keyOf = (x) => {
-      if (!x) return '';
-      if (x.type === 'text') return 't:' + norm(x.text);
-      if (x.type === 'image') return 'i:' + (x.dataUrl || '');
-      return '';
-    };
-    const target = keyOf(e);
+    const target = chiaveAppunto(e);
     if (target) await Tolti().voceTolta(e);
-    const next = arr.filter((x) => keyOf(x) !== target);
-    if (next.length !== arr.length) {
-      await Storage.setRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, next);
-      clipboardChanged();
-    }
+    const scritta = await Appunti().cambia((voci) => {
+      const resto = voci.filter((x) => chiaveAppunto(x) !== target);
+      return resto.length !== voci.length ? resto : null;
+    });
+    if (scritta) clipboardChanged();
     return { ok: true };
   });
 
   // Svuotare sta nello stesso menu Incolla che mostra la cronologia, su qualunque pagina (#256).
   on(MSG.CLEAR_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
-    const prima = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    await Tolti().cronologiaSvuotata(prima);
-    await Storage.setRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
+    await Tolti().cronologiaSvuotata(await Appunti().leggi());
+    await Appunti().svuota();
     clipboardChanged();
     return { ok: true };
   });
