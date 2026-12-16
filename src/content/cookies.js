@@ -966,8 +966,6 @@
 
   function stopObserver() {
     if (observer) { try { observer.disconnect(); } catch (_) {} observer = null; }
-    if (srcObserver) { try { srcObserver.disconnect(); } catch (_) {} srcObserver = null; }
-    srcWatched = new WeakSet();
     stopWatching();
     takeAdded();
   }
