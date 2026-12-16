@@ -53,7 +53,7 @@ const scatto = async (page, nome) => {
 test('tasto destro sulla funzione: chi l’ha cambiata, quando e perché; «Torna a prima» la riporta, per tutti', async ({ openTab }) => {
   const page = await apri(openTab);
   const cella = cellaChat(page);
-  await expect(cella.locator('.sn-chain-seg, input').first()).toBeVisible();
+  await expect(cella.locator('.sn-chain-input').first()).toHaveValue('nuovo');
   const prima = Date.now();
   await cella.locator('label').click({ button: 'right' });
   const menu = menuDi(page);
