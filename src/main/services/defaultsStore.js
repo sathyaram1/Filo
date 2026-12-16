@@ -45,85 +45,37 @@ let remoteModels = null;  // { provider?, models?, modelRegistry? }
 let remoteSecrets = null; // { apiKeys?: { openrouter?, tavily? }, safeBrowsingKey? }
 let lastFetchTs = 0;
 let adesso = () => Date.now();
-const TIMEOUT_LETTURA_MS = 8000;
-let timeoutLetturaMs = TIMEOUT_LETTURA_MS;
 
-function toFsValue(v) {
-  if (v === null || v === undefined) return { nullValue: null };
-  if (typeof v === 'string') return { stringValue: v };
-  if (typeof v === 'boolean') return { booleanValue: v };
-  if (typeof v === 'number') {
-    return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
-  }
-  if (Array.isArray(v)) return { arrayValue: { values: v.map(toFsValue) } };
-  if (typeof v === 'object') {
-    const fields = {};
-    for (const [k, vv] of Object.entries(v)) fields[k] = toFsValue(vv);
-    return { mapValue: { fields } };
-  }
-  return { stringValue: String(v) };
+// Da dove viene la copia in memoria di config/models, e com'è andata l'ultima lettura di rete (#3305).
+let fonteModelli = '';
+let copiaCaricata = false;
+let ultimaLettura = { motivo: '', fine: 0 };
+let motivoContato = '';
+let sistemaContato = false;
+
+// La copia su disco o dell'installer entra al primo uso, prima che la rete risponda: main.js chiama refresh() prima
+// della prima finestra, e get() da chiunque arrivi prima. Una lettura di rete già arrivata non si sovrascrive.
+function assicuraCopia() {
+  if (copiaCaricata) return;
+  copiaCaricata = true;
+  const c = Arrivo.caricaCopia();
+  if (c && !remoteModels) { remoteModels = c.doc; fonteModelli = c.fonte; }
 }
 
-function fromFsValue(val) {
-  if (!val) return null;
-  if ('stringValue' in val) return val.stringValue;
-  if ('integerValue' in val) return Number(val.integerValue);
-  if ('doubleValue' in val) return val.doubleValue;
-  if ('booleanValue' in val) return val.booleanValue;
-  if ('nullValue' in val) return null;
-  if ('arrayValue' in val) return (val.arrayValue.values || []).map(fromFsValue);
-  if ('mapValue' in val) {
-    const out = {};
-    for (const [k, v] of Object.entries(val.mapValue.fields || {})) out[k] = fromFsValue(v);
-    return out;
-  }
-  return null;
+// La configurazione non c'è da nessuna parte: né dalla rete, né da una copia, né (nei test) dai modelli di prova.
+function configNonArrivata() {
+  assicuraCopia();
+  return !remoteModels && Object.keys(buildModels().registry || {}).length === 0;
 }
 
-function fsDocToObject(doc) {
-  const out = {};
-  for (const [k, v] of Object.entries((doc && doc.fields) || {})) out[k] = fromFsValue(v);
-  return out;
-}
-
-// Legge un documento DICENDO com'è andata, non solo cosa ha portato (#679).
-// «Non esiste» e «non ti riguarda» sono risposte definitive del server; «non
-// ho potuto chiedere» no, e chi tiene una copia in memoria deve distinguerle:
-// contare un tentativo fallito come una lettura fatta lascia Filo con la
-// configurazione che non ha fino alla scadenza lunga.
-// `tokenMancato`: chi usa Filo è dentro ma la sessione non ha dato il token, e
-// il «non ti riguarda» detto a un anonimo non parla di lui (#679.2).
-// `campi`: solo questi percorsi del documento (la maschera di Firestore), per non scaricare il resto a ogni giro.
-async function leggiDoc(docPath, idToken, { tokenMancato = false, campi = null } = {}) {
-  const maschera = Array.isArray(campi) ? campi.map((c) => `&mask.fieldPaths=${encodeURIComponent(c)}`).join('') : '';
-  const url = `${FIRESTORE_BASE}/${docPath}?key=${API_KEY}${maschera}`;
-  const headers = {};
-  if (idToken) headers.Authorization = `Bearer ${idToken}`;
-  let res;
-  // Con la rete lenta una lettura senza tetto teneva ferme le pagine e la prima risposta (#1094).
-  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-  let tetto = null;
+function contaLettura(esito) {
+  const C = globalThis.SN_CONTATORI_MAIN;
+  if (!C || typeof C.erroreVisto !== 'function') return;
   try {
-    res = await Promise.race([
-      fetch(url, ctrl ? { headers, signal: ctrl.signal } : { headers }),
-      new Promise((_, rifiuta) => {
-        tetto = setTimeout(() => { try { ctrl && ctrl.abort(); } catch (_) {} rifiuta(new Error('timeout')); }, timeoutLetturaMs);
-      }),
-    ]);
-  } catch (_) {
-    return { risposto: false, doc: null }; // offline, rete giù o tetto scaduto → usa i fallback
-  } finally {
-    if (tetto) clearTimeout(tetto);
-  }
-  if (res.status === 404) return { risposto: true, doc: {} };
-  if (res.status === 401 || res.status === 403) return { risposto: !tokenMancato, doc: null };
-  if (!res.ok) return { risposto: false, doc: null };
-  try {
-    const json = await res.json();
-    return { risposto: true, doc: fsDocToObject(json) };
-  } catch (_) {
-    return { risposto: false, doc: null };
-  }
+    if (esito.motivo && esito.motivo !== motivoContato) C.erroreVisto(`config:${esito.motivo}`);
+    if (esito.viaSistema && !sistemaContato) { sistemaContato = true; C.erroreVisto(`config:${globalThis.SN_CONFIG_MODELLI.SOLO_SISTEMA}`); }
+  } catch (_) {}
+  motivoContato = esito.motivo || '';
 }
 
 async function fetchDoc(docPath, idToken) {
