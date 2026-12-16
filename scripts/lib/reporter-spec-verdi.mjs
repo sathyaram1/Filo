@@ -10,6 +10,7 @@ export default class SpecVerdi {
   onBegin(_config, suite) {
     this.fileInCorso = process.env.FILO_SPEC_IN_CORSO_FILE || '';
     this.inCorso = new Map();
+    this.partiti = new Map();
     this.file = process.env.FILO_SPEC_VERDI_FILE || '';
     this.chiave = process.env.FILO_SPEC_VERDI_CHIAVE || '';
     this.segnati = new Set();
