@@ -40,6 +40,28 @@ const PAGINE = {
   '/cerca': `<title>Negozio</title><form action="/risultati"><input name="q" aria-label="Cerca"><button>Vai</button></form>`,
   '/accedi': `<title>Accedi</title><h1>Accedi</h1><input type="email" id="u" name="loginfmt" aria-label="Email o telefono"><button type="button">Avanti</button>`,
   '/newsletter': `<title>Notizie</title><h1>Notizie</h1><form method="post" action="/iscrizioni"><label for="e">La tua email</label><input type="email" id="e" name="email"><button>Iscriviti</button></form>`,
+  '/link-concludi': `<title>Cassa</title><h1>Il tuo ordine</h1><p>Totale 55,80 €</p><a href="#" id="b" class="btn">Concludi l'acquisto</a>${ORDINE}`,
+  '/payer': `<title>Billets</title><h1>Vos billets</h1><p>Total 55,80 €</p><button type="button" id="b">Payer mes billets</button>${ORDINE}`,
+  '/shop': `<title>Pagamento</title><form id="f"><h2>Spedizione</h2>
+<label><input type="radio" name="sped" checked> Standard 5,90 €</label>
+<label><input type="radio" name="sped"> Express 9,90 €</label>
+<button id="b">Paga ora</button></form>
+<aside><p>Subtotale 49,90 €</p><p>Spedizione 5,90 €</p><p>Totale 55,80 €</p></aside>
+<script>document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); fetch('/ordine', { method: 'POST', body: 'zaino' }); });</script>`,
+  '/turno-modulo': `<title>Prenota</title><form id="f"><label for="t">Turno</label>
+<select id="t" name="turno"><option>scegli</option><option>Venerdì 21:00</option></select><button>Prenota</button></form>
+<script>document.getElementById('t').addEventListener('change', (e) => fetch('/prenota', { method: 'POST', body: e.target.value }));
+document.getElementById('f').addEventListener('submit', (e) => e.preventDefault());</script>`,
+  '/nome-e-turno': `<title>Prenota</title><form method="post" action="/prenota" id="f"><label for="n">Nome</label><input id="n" name="nome">
+<label for="t">Turno</label><select id="t" name="turno"><option>scegli</option><option>Venerdì 21:00</option></select></form>
+<a href="#" id="b">Avanti</a>
+<script>document.getElementById('b').addEventListener('click', (e) => { e.preventDefault(); fetch('/prenota', { method: 'POST', body: document.getElementById('n').value }); });</script>`,
+  '/opzione-sola': `<title>Prenota</title><p>Turno</p><label><input type="radio" name="turno" value="ven"> Venerdì 21:00</label>
+<button type="button" id="b">Avanti</button>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/prenota', { method: 'POST', body: (document.querySelector('input:checked') || {}).value || '' }));</script>`,
+  '/cambia': `<title>Prenota</title><label for="t">Turno</label><select id="t" name="turno"><option>scegli</option><option>Venerdì 21:00</option><option>Sabato 21:00</option></select>
+<form method="post" action="/prenota" id="f"><button>Prenota</button></form>
+<script>document.getElementById('t').addEventListener('change', (e) => document.getElementById('f').prepend(e.target));</script>`,
   '/crea': `<title>Nuova partita</title><h1>Crea una partita</h1><form method="post" action="/partite"><label for="n">Nome partita</label>
 <input id="n" name="nome" type="text"><button>Crea</button></form>`,
 };
