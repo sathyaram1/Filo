@@ -1057,6 +1057,11 @@
     return false;
   }
 
+  function scrittura() {
+    if (!global.SN_SCRITTURA_ALTRA_APP && typeof require === 'function') require('./scritturaAltraApp.js');
+    return global.SN_SCRITTURA_ALTRA_APP || null;
+  }
+
   // `pagina` = { testo, host } che l'agente ha davanti; `letti` = [{ valore, regola, fonte }] estratti da
   // ciò che ha letto prima; `parole` = ciò che l'utente ha scritto (un codice suo passa). `memoria`, `daPagina` e
   // `domanda` (le parole di adesso, dentro `parole`) servono all'OK in più di #587. Torna { blocca, frase } oppure { exfil, reason }.
