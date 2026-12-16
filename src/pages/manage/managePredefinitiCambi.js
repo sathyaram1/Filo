@@ -25,7 +25,7 @@
   }
 
   // Un valore assente è quello di partenza (la leggera fa come la normale), come lo dice la riga della pagina.
-  const assente = (campo) => (String(campo || '').startsWith('profiloLeggero.') ? 'come il profilo normale' : 'il modello di partenza');
+  const assente = (campo) => (String(campo || '').startsWith('profiloLeggero.') ? '«come il normale»' : '«modello di partenza»');
   const mostra = (v, campo) => (v === null || v === undefined || v === '' ? assente(campo) : typeof v === 'string' ? `«${v}»` : `«${[v.model, v.reasoning && `ragionamento ${v.reasoning}`].filter(Boolean).join(', ')}»`);
   function quando(ms) {
     if (!Number.isFinite(ms)) return '';
