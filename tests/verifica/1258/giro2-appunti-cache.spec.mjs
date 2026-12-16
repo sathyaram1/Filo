@@ -24,6 +24,12 @@ async function avvia(userData) {
   return { app, shell };
 }
 
+// Il modulo degli appunti si carica due secondi dopo l'avvio, o alla prima richiesta.
+async function appunti(app) {
+  await expect.poll(() => app.evaluate(() => !!globalThis.__filoAppunti), { timeout: 15000 }).toBe(true);
+  return app.evaluate(() => globalThis.__filoAppunti.leggi());
+}
+
 async function sicurezza(app, shell) {
   await shell.evaluate(() => window.filoShell.tabs.open('filo://security/'));
   let p = null;
