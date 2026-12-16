@@ -79,6 +79,7 @@
   const MAX_TOKEN = 1024;
   // Il corpo di una chiave privata, a capo compresi: una RSA da 16384 bit ne ha circa 12.600 (#1505).
   const MAX_CHIAVE = 16384;
+  const CORPO_CHIAVE = '[A-Za-z0-9+/]|\\r?\\n(?=[A-Za-z0-9+/])';
   const FORME_CHIAVE = [
     ['\\bsk-', '[A-Za-z0-9_-]', 16],
     ['\\b(?:sk|pk|rk)_(?:live|test)_', '[A-Za-z0-9]', 10],
