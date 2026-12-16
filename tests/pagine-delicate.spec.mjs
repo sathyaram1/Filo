@@ -453,7 +453,7 @@ test('screenshot e immagini copiate da una pagina delicata non vanno al modello 
   // La voce entra negli appunti prima della descrizione; un sito non legge né scrive gli appunti, lo fa il main.
   // Gli appunti hanno un file loro (#1258), non il file dei dati.
   const voce = (u) => app.evaluate(async ({}, { u }) => {
-    const l = await globalThis.__filoAppunti.leggi();
+    const l = await process.mainModule.require('./services/cronologiaAppunti').leggi();
     const v = l.find((x) => x.dataUrl === u);
     return v ? v.description : null;
   }, { u });
