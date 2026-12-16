@@ -114,7 +114,7 @@
     '-c', '--constraint', '--src', '--cache-dir', '--log', '--proxy', '--cert', '--client-cert', '--python', '-p',
     '--version', '--scope', '--location', '--architecture', '-a', '--override', '--log-level', '--with',
     '--source', '-s', '--manifest', '-m', '--filter', '--dir', '-C', '--cwd', '--modules-folder', '--jobs', '-j',
-    '--features', '--profile', '--bin', '--branch', '--tag', '--rev', '--config', '--install-dir', '-i', '-n',
+    '--features', '--profile', '--bin', '--branch', '--tag', '--rev', '--config', '--install-dir', '-i', '-n', '--name',
   ]);
   // Le sole opzioni che lasciano un pacchetto noto al costo 2: le altre (`--script-shell`, `--userconfig`…) possono
   // scegliere cosa parte durante l'installazione, e il pacchetto resta al 3.
