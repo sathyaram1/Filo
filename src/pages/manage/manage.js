@@ -7500,8 +7500,26 @@
       const chain = ModelChain.buildChain(models[slot] || '', null, action ? appSlotCtx(action) : {});
       host.appendChild(chain.el);
       smChains[slot] = chain;
+      smMostrati[slot] = chain.getValue();
       if (unset.includes(slot)) smUnsetShown[slot] = chain.getValue();
     }
+  }
+
+  // Tasto destro su uno slot del manutentore: chi l'ha cambiato, quando e perché, e «Torna a prima» (#3226, come #3180).
+  // Il menu dei campi di testo resta quello del testo. Agganciato una volta: le catene si ridisegnano, il riquadro no.
+  for (const slot of SM_SLOTS_DEL_MANUTENTORE) {
+    const slotEl = document.querySelector(`.mg-sm-slot[data-slot="${slot}"]`);
+    if (!slotEl) continue;
+    slotEl.addEventListener('contextmenu', (e) => {
+      const C = window.SN_PREDEFINITI_CAMBI;
+      if (!C || !smChains[slot] || e.target.closest('input, textarea, select')) return;
+      e.preventDefault();
+      C.apri(e, `supportModels.${slot}`, (v) => {
+        const valore = typeof v === 'string' ? v : '';
+        smChains[slot].imposta(valore);
+        smMostrati[slot] = smChains[slot].getValue();
+      });
+    });
   }
 
   function setSmStatus(text, kind) {
