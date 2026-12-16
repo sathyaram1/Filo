@@ -33,6 +33,7 @@ function buildRiquadriVuotiSource(corpi) {
   var chiusa = (D(window, 'closed') || D(Window.prototype, 'closed') || {}).get;
   var CORNICI = ${JSON.stringify(V.CORNICI)}, GETTER_FINESTRA = ${JSON.stringify(V.GETTER_FINESTRA)};
   var CON_SVG = ${JSON.stringify(V.CON_SVG)}, VIE_NODI = ${JSON.stringify(V.VIE_NODI)};
+  var CONTANO = ${JSON.stringify(V.CONTANO_FINESTRE)};
   var VIE_TESTO = ${JSON.stringify(V.VIE_TESTO)}, RISCRIVONO = ${JSON.stringify(Object.fromEntries(V.RISCRIVONO.map((n) => [n, 1])))};
   // Un riquadro dentro una radice ombra non sta fra quelli per indice: si raggiunge dal suo elemento.
   var finestreDi = CORNICI.map(function (c) {
@@ -239,6 +240,7 @@ function buildRiquadriVuotiSource(corpi) {
     dopo(proto(w, 'Element'), 'attachShadow', function () { return false; }, function (el, radice) { ascolta(radice, su); });
     for (i = 0; i < CORNICI.length; i++) for (var j = 0; j < GETTER_FINESTRA.length; j++) prima(proto(w, CORNICI[i]), GETTER_FINESTRA[j]);
     for (i = 0; i < CON_SVG.length; i++) prima(proto(w, CON_SVG[i]), 'getSVGDocument');
+    for (i = 0; i < CONTANO.length; i++) prima(D(w, CONTANO[i]) ? w : proto(w, 'Window'), CONTANO[i]);
     dopo(D(w, 'open') ? w : proto(w, 'Window'), 'open', SE.sempre, function (_, r) { if (finestra(r)) applica(r); });
     // La finestra Picture-in-Picture di documento è vuota e della pagina come quella di window.open (#1057.1): si
     // sistema prima che la pagina riceva la promessa risolta, e da ogni via che la restituisce.

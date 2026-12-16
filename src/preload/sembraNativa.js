@@ -63,10 +63,58 @@ const PULISCI = `var pulisci = (function () {
       var l = valore(D(Err, 'stackTraceLimit'));
       return typeof l === 'number' ? l : d;
     }
-    return function pulisci(e) {
+    // Chi ha chiamato, preso da qui con margine: lo stack del lancio può essere finito tutto dentro Filo. Una promessa
+    // rifiutata si pulisce dopo, fuori dalla chiamata: i suoi passi si prendono prima, nel sostituto.
+    function scatta(sopra, lim) {
+      var o = {}, s = grezzi(E, function () {
+        var l0 = D(E, 'stackTraceLimit');
+        try {
+          def(E, 'stackTraceLimit', { __proto__: null, value: (typeof lim === 'number' ? lim : limita(E, 10)) + 256, writable: true, enumerable: true, configurable: true });
+          CST(o, sopra || scatta);
+        } finally {
+          rimetti(E, 'stackTraceLimit', l0);
+        }
+        return o.stack;
+      });
+      return isArr(s) ? s : null;
+    }
+    var sCerca = String.prototype.indexOf, sTaglia = String.prototype.slice, FIRMA = MARCA + ':';
+    function righe(t) {
+      var out = [], i = 0, j;
+      while ((j = R(sCerca, t, ['\\n', i])) >= 0) { out[out.length] = R(sTaglia, t, [i, j]); i = j + 1; }
+      out[out.length] = R(sTaglia, t, [i]);
+      return out;
+    }
+    // Senza un prepareStackTrace della pagina la prima riga la scrive V8: per alcuni errori dei binding il messaggio
+    // riceve «Failed to execute '…' on '…': » dopo, e la pila no (#1883). Si tiene la sua, cambiano solo i passi.
+    function nativa(e, Err, presi) {
+      var s;
+      try { s = e.stack; } catch (x) { return e; }
+      if (typeof s !== 'string' || R(sCerca, s, [FIRMA]) < 0) return e;
+      try {
+        var r = righe(s), nh = righe(R(aTesto, e, [])).length, k = -1;
+        for (var i = nh; i < r.length && k < 0; i++) if (R(sCerca, r[i], [FIRMA]) >= 0) k = i;
+        if (k < 0) return e;
+        var lim = limita(Err, r.length - nh), v = r[0], n = 0;
+        for (var a = 1; a < k; a++) { v += '\\n' + r[a]; if (a >= nh) n++; }
+        var freschi = isArr(presi) ? presi : scatta(pulisci, lim);
+        if (isArr(freschi)) {
+          for (var j = 0; j < freschi.length && n < lim; j++) {
+            if (!nostro(freschi[j])) { v += '\\n    at ' + chiama(comeTesto, freschi[j], 'toString'); n++; }
+          }
+        }
+        e.stack = v;
+      } catch (x) {}
+      return e;
+    }
+    function pulisci(e, presi) {
       if (!e || typeof e !== 'object') return e;
       var Err = null, siti = null;
-      try { Err = erroreDi(e); if (Err) siti = grezzi(Err, function () { return e.stack; }); } catch (x) {}
+      try {
+        Err = erroreDi(e);
+        if (Err && typeof valore(D(Err, 'prepareStackTrace')) !== 'function' && typeof valore(D(E, 'prepareStackTrace')) !== 'function') return nativa(e, Err, presi);
+        if (Err) siti = grezzi(Err, function () { return e.stack; });
+      } catch (x) {}
       if (!isArr(siti)) return e;
       var v;
       try {
@@ -74,18 +122,9 @@ const PULISCI = `var pulisci = (function () {
         for (var i = 0; i < siti.length && k < 0; i++) if (nostro(siti[i])) k = i;
         if (k >= 0) {
           // Sopra il primo passo di Filo restano i nativi (e la pagina, se un nativo l'ha richiamata); sotto, chi ha
-          // chiamato, ripreso da qui con margine: lo stack del lancio può essere finito tutto dentro Filo.
+          // chiamato.
           var lim = limita(Err, siti.length);
-          var o = {}, freschi = grezzi(E, function () {
-            var l0 = D(E, 'stackTraceLimit');
-            try {
-              def(E, 'stackTraceLimit', { __proto__: null, value: lim + 256, writable: true, enumerable: true, configurable: true });
-              CST(o, pulisci);
-            } finally {
-              rimetti(E, 'stackTraceLimit', l0);
-            }
-            return o.stack;
-          });
+          var freschi = isArr(presi) ? presi : scatta(pulisci, lim);
           finali = [];
           for (var a = 0; a < k; a++) finali[finali.length] = siti[a];
           if (isArr(freschi)) for (var j = 0; j < freschi.length; j++) if (!nostro(freschi[j])) finali[finali.length] = freschi[j];
@@ -98,7 +137,9 @@ const PULISCI = `var pulisci = (function () {
       }
       try { e.stack = v; } catch (x) {}
       return e;
-    };
+    }
+    pulisci.scatta = scatta;
+    return pulisci;
   })();`;
 
 // `travesti(m, orig)`: a `m` la lunghezza di `orig` e il suo prototipo, anche quando `orig` è di un'altra finestra: un
