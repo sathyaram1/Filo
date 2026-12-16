@@ -62,7 +62,8 @@ const pavimento = (s) => no({
 });
 
 // Prima del gate dei livelli: tutto quello che il popup mostra e il registro misura lo scrive il main, mai il modello.
-async function prepara(action, { sender, confirmed }) {
+async function prepara(action, ctx) {
+  const { sender, confirmed } = ctx;
   // Una pagina di Filo rimanda quello che ha mostrato dentro l'azione: si legge prima di ripulirla.
   const mostrato = confirmed ? (bersagliMostrati(sender, action) || {}).altraApp || null : null;
   delete action._altraApp;
