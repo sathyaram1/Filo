@@ -313,6 +313,7 @@
   }
 
   const URL_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
+  const LANCIANO_UN_INDIRIZZO = new Set(['mshta', 'msiexec', 'regsvr32', 'rundll32']);
   function codiceDaIndirizzo(prog, parole) {
     const sub = String(parole[1] || '').toLowerCase();
     if (prog === 'deno' && /^(?:run|install|compile|x)$/.test(sub)) return parole.slice(2).find((t) => URL_RE.test(t)) || null;
