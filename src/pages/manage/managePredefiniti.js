@@ -893,10 +893,11 @@
     if (gsb) config.safeBrowsingKey = gsb;
 
     try {
+      const schermo = copia({ models: config.models, modelRegistry: config.modelRegistry, profiloLeggero: config.profiloLeggero || {} });
       const inviata = await conSoloToccate(config);
       const res = await chrome.runtime.sendMessage({ type: MSG.DEFAULTS_UPDATE, config: inviata });
       if (!res || !res.ok) throw new Error(res?.error || 'errore sconosciuto');
-      segnaLetti(Object.assign({}, letti, ...RADICI_TOCCATE.filter((r) => inviata[r] !== undefined).map((r) => ({ [r]: inviata[r] }))));
+      segnaMostrati(schermo);
       // I campi chiave si svuotano dopo il salvataggio; lo stato «configurata» torna dal main.
       $('apiKey').value = '';
       $('apiKeyTavily').value = '';
