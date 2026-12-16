@@ -604,9 +604,10 @@
       const archivio = prog === 'zip' ? ops[0] : /^a$/i.test(ops[0] || '') ? ops[1] : null;
       return archivio == null ? null : archivio === '-' ? [] : [archivio];
     }
-    if (/^(?:cp|install|scp|copy|copy-item|cpi|base64|xxd|gpg)$/.test(prog)) {
+    if (/^(?:base64|xxd)$/.test(prog)) return a.some((t) => /^-[A-Za-z]*o|^--output/.test(t)) ? null : [];
+    if (/^(?:cp|install|scp|copy|copy-item|cpi)$/.test(prog)) {
+      if (a.some((t) => /^-[A-Za-z]*t|^--target-directory|^-destination/i.test(t))) return null;
       const ops = a.filter((t) => !t.startsWith('-'));
-      if (/^(?:base64|xxd|gpg)$/.test(prog)) return [];
       return ops.length >= 2 ? [ops[ops.length - 1]] : null;
     }
     return null;
