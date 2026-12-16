@@ -130,3 +130,26 @@ test('C in chat, il pulsante «Export» è un link a un .txt mostrato dal browse
     expect((await voci(shell)).filter((v) => /deck/.test(v.filename) && v.state === 'completed').length).toBe(1);
   } finally { await ripristina(app); await s.chiudi(); }
 });
+
+test('D in chat, il pulsante «Export CSV» è un link che si apre in una scheda nuova: Filo sa che il file è partito', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  const s = await server({ 'deck.csv': { tipo: 'text/csv', corpo: Buffer.from(MAZZO), allegato: true, nuova: true, scritta: 'Export CSV' } });
+  const url = `${s.base}/decks/1`;
+  try {
+    const scheda = await openTab(url);
+    await expect(scheda.locator('#l0')).toBeVisible({ timeout: 15000 });
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Export CSV' }) }] },
+      { text: 'Fatto.' },
+    ]);
+    const page = await home(app);
+    const t0 = Date.now();
+    await chiedi(page, 'scaricami l\'export csv del mazzo che ho aperto');
+    await expect(page.locator('.dash-bubble', { hasText: 'Fatto.' })).toBeVisible({ timeout: 30000 });
+    console.log('tempo', Date.now() - t0);
+    const detto = (await app.evaluate(() => globalThis.__chatFinta_calls || [])).map((m) => JSON.stringify(m)).join('\n');
+    console.log('al modello D:', detto.slice(-500));
+    console.log('voci D', JSON.stringify((await voci(shell)).map((v) => [v.filename, v.state])));
+    expect(detto).toContain('Scaricamento partito');
+  } finally { await ripristina(app); await s.chiudi(); }
+});
