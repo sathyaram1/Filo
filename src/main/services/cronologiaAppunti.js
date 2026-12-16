@@ -151,7 +151,14 @@ function prepara() {
   return Storage.inIncognito() ? Promise.resolve() : apri();
 }
 
-// Per chi deve sapere che il disco è allineato (le prove, l'uscita).
+// Per le prove: quando il disco è allineato; e come un riavvio, che rilegge il file (e storage.json) alla richiesta dopo.
 const scritto = () => coda;
+async function riapri() {
+  try { await apertura; } catch (_) {}
+  await coda;
+  voci = null;
+  apertura = null;
+  scrivibile = true;
+}
 
-module.exports = { leggi, cambia, importa, svuota, prepara, resetIncognito, scritto, scriviSubito, file, NOME_FILE };
+module.exports = { leggi, cambia, importa, svuota, prepara, resetIncognito, scritto, riapri, scriviSubito, file, NOME_FILE };
