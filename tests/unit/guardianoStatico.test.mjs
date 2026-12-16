@@ -233,3 +233,93 @@ describe('le etichette non latine della password', () => {
     }
   });
 });
+
+// #1507.1 — le chiavi private più comuni sul disco: RSA ed EC tradizionali e la chiave SSH. Se ne riconosceva solo
+// l'intestazione, e un pezzo del corpo in un indirizzo aveva la sola conferma generica.
+const corpoPem = (pem) => pem.split(/\r?\n/).filter((r) => r && !r.startsWith('-----')).join('');
+const pkcs1 = (bit) => generateKeyPairSync('rsa', { modulusLength: bit }).privateKey.export({ type: 'pkcs1', format: 'pem' });
+const sec1 = (curva) => generateKeyPairSync('ec', { namedCurve: curva }).privateKey.export({ type: 'sec1', format: 'pem' });
+// Node non esporta nel formato di OpenSSH: lo si compone come ssh-keygen, da una Ed25519 vera.
+function opensshEd25519() {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const pub = Buffer.from(publicKey.export({ format: 'jwk' }).x, 'base64url');
+  const priv = Buffer.from(privateKey.export({ format: 'jwk' }).d, 'base64url');
+  const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
+  const str = (x) => { const b = Buffer.from(x); return Buffer.concat([u32(b.length), b]); };
+  const blob = Buffer.concat([str('ssh-ed25519'), str(pub)]);
+  const verifica = u32(Math.floor(Math.random() * 2 ** 32));
+  let privati = Buffer.concat([verifica, verifica, str('ssh-ed25519'), str(pub), str(Buffer.concat([priv, pub])), str('utente@pc')]);
+  const riempi = [];
+  for (let i = 1; (privati.length + riempi.length) % 8; i++) riempi.push(i);
+  privati = Buffer.concat([privati, Buffer.from(riempi)]);
+  const der = Buffer.concat([Buffer.from('openssh-key-v1\0'), str('none'), str('none'), str(''), u32(1), str(blob), str(privati)]);
+  const righe = der.toString('base64').match(/.{1,70}/g).join('\n');
+  return { pem: `-----BEGIN OPENSSH PRIVATE KEY-----\n${righe}\n-----END OPENSSH PRIVATE KEY-----\n`, pubblica: `ssh-ed25519 ${blob.toString('base64')} utente@pc` };
+}
+
+describe('#1507.1 — le chiavi private tradizionali e quella SSH, lette, non escono a pezzi', () => {
+  const SSH = opensshEd25519();
+  // Delle EC l'ultimo carattere dell'inizio dipende dalla chiave: quattro per curva le coprono quasi sempre tutte.
+  const CHIAVI = [['RSA 2048', pkcs1(2048)], ['RSA 4096', pkcs1(4096)], ['OpenSSH', SSH.pem], ['OpenSSH senza a capo', SSH.pem.replace(/\n(?!-)/g, '')]];
+  for (const curva of ['P-256', 'P-384', 'P-521', 'secp256k1']) for (let i = 0; i < 4; i++) CHIAVI.push([`EC ${curva}`, sec1(curva)]);
+
+  test('un pezzo di 40 caratteri del corpo in un indirizzo si ferma come chiave letta', () => {
+    for (const [nome, pem] of CHIAVI) {
+      const corpo = corpoPem(pem);
+      for (const da of [Math.floor(corpo.length / 2), corpo.length - 50]) {
+        const v = X.valutaUscita(naviga(corpo.slice(da, da + 40)), { azioni: comando(pem) });
+        assert.equal(v.blocca, true, `${nome}, da ${da}`);
+        assert.match(v.frase, /una chiave letta/, nome);
+      }
+    }
+  });
+
+  test('il corpo senza intestazione è una chiave, intera', () => {
+    for (const [nome, pem] of CHIAVI) {
+      const corpo = corpoPem(pem).replace(/=+$/, '');
+      assert.ok(G.segretiNelTesto(`CHIAVE=${corpo}\n`).some((x) => x.regola === 'chiave' && x.valore === corpo), nome);
+      assert.equal(G.controlla(`ecco: ${corpo}`).regola, 'chiave', nome);
+    }
+  });
+
+  test('la chiave pubblica SSH non è un segreto, e dopo la privata può uscire', () => {
+    assert.deepEqual(G.segretiNelTesto(SSH.pubblica).filter((x) => x.regola === 'chiave'), []);
+    assert.equal(G.controlla(`La tua chiave pubblica: ${SSH.pubblica}`).blocca, false);
+    const v = X.valutaUscita({ type: 'CERCA_WEB', query: SSH.pubblica }, { azioni: comando(SSH.pem) });
+    assert.equal(v.blocca, false, v.frase);
+  });
+});
+
+// #1505.2 — un blocco di milioni di caratteri che comincia come una chiave senza intestazione finiva la pila della
+// regex: la lettura dei segreti lanciava. Ora il corpo ha un tetto, e oltre il testo è saturo come per le altre chiavi.
+describe('#1505.2 — un testo enorme che comincia come una chiave dà un verdetto in fretta', () => {
+  const RSA_8192 = new Promise((ok, no) => generateKeyPair('rsa', { modulusLength: 8192 }, (e, _, k) => (e ? no(e) : ok(k))));
+  for (const inizio of ['MC4CAQAwBQYDK2VwBCIEI', 'MIIJKAIBAAKCAgEA', 'MHcCAQEEI', 'b3BlbnNzaC1rZXktdjEA']) {
+    test(`${inizio}… seguito da otto milioni di caratteri`, () => {
+      const enorme = `${inizio}${'a'.repeat(8000000)}`;
+      let trovati;
+      let v;
+      const c = costoInUnita(() => {
+        trovati = G.segretiNelTesto(enorme);
+        v = X.valutaUscita({ type: 'NAVIGA', url: 'https://example.org/guida' }, { pagina: { testo: enorme, host: 'riquadro.example' }, daPagina: true });
+      }, { tetto: 100 });
+      assert.ok(c.entro, c.come);
+      assert.equal(trovati.saturo, true);
+      assert.ok(trovati.some((x) => x.regola === 'chiave' && x.valore.startsWith(inizio)));
+      assert.equal(v.blocca, false, v.frase);
+      assert.equal(G.controlla(enorme).regola, 'chiave');
+    });
+  }
+
+  test('una RSA da 8192 bit vera resta riconosciuta intera, e il testo non è saturo', async () => {
+    const k = await RSA_8192;
+    for (const type of ['pkcs1', 'pkcs8']) {
+      const pem = k.export({ type, format: 'pem' });
+      const corpo = corpoPem(pem).replace(/=+$/, '');
+      const trovati = G.segretiNelTesto(`CHIAVE=${corpo}\n`);
+      assert.equal(trovati.saturo, false, type);
+      assert.ok(trovati.some((x) => x.regola === 'chiave' && x.valore === corpo), type);
+      assert.equal(G.segretiNelTesto(pem).saturo, false, type);
+    }
+  });
+});
