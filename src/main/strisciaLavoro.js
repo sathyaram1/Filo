@@ -5,7 +5,8 @@
 
 const path = require('node:path');
 
-const PAGINA = 'filo://striscia/striscia.html';
+// Sta fra i riquadri: è uno strato sopra le finestre, non una pagina che si apre in una scheda.
+const PAGINA = 'filo://riquadri/striscia.html';
 const LARGHEZZA = 460;
 const ALTEZZA = 44;
 const MARGINE = 12;
