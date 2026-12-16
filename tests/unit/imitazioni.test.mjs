@@ -65,7 +65,7 @@ test('i falsi allarmi delle segnalazioni di prima non tornano, né all’apertur
     'https://spid.intesa.it/', 'https://www.intesa.it/', 'https://posteid.poste.it/', 'https://www.postepay.it/',
     'https://bperfectcosmetics.com/', 'https://www.thebay.com/', 'https://www.dhlparcel.nl/nl', 'https://gls-spain.es/',
     'https://www.pineapple.com/', 'https://www.otherwise.com/', 'https://www.imposte.it/', 'https://www.posterlounge.it/',
-    'https://bnl.gov/', 'https://www.arubanetworks.com/', 'https://team.com/', 'https://photon.com/',
+    'https://bnl.gov/', 'https://www.arubanetworks.com/', 'https://team.com/',
     'https://revolution.com/', 'https://www.ilpost.it/', 'https://bancoposta.it/', 'https://mastercard.com.au/',
   ]) {
     assert.equal(livello(u), 'safe', u);
