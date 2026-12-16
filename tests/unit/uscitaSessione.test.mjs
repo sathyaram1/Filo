@@ -196,7 +196,7 @@ test('Claude Code muore, poi il battito riceve SIGTERM: al server arrivano tutte
   }
 });
 
-test('il comando di rilascio segna il biglietto finito prima di spegnere il battito: nessun commiato', async () => {
+test('il comando di rilascio segna il biglietto finito prima di spegnere il battito: nessun commiato', CON_SEGNALI, async () => {
   const { srv, corpi, port } = await serverCheRegistra();
   const casa = cartellaTemporanea('filo-uscita-release-');
   mkdirSync(join(casa, '.claude'), { recursive: true });
