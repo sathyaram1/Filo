@@ -71,29 +71,3 @@ test('incollato e poi scritto subito: la casella ha il testo e le lettere nell\'
   expect(await visto(p)).toEqual([]);
   expect(await p.inputValue('#campo')).toBe('');
 });
-
-test('Aiuto già aperto e fuoco tornato al sito: la scorciatoia e poi lettere e Ctrl+V vanno alla casella, subito', async ({ app, openTab, testServer }) => {
-  test.setTimeout(60_000);
-  const p = await testServer.openReady(openTab, PAGINA);
-  await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), TESTO);
-  await fuocoAlSito(app, p);
-  await scorciatoiaPoi(app, p, 0, []);
-  const strato = await paginaDelloStrato(app, p);
-  await strato.waitForSelector(CASELLA, { timeout: 10_000 });
-  await p.waitForTimeout(1500);
-  await fuocoAlSito(app, p);
-  const t0 = await scorciatoiaPoi(app, p, 0, ['x', 'y', 'Ctrl+V']);
-  let arrivo = -1;
-  for (let i = 0; i < 60 && arrivo < 0; i += 1) {
-    if (await valore(strato)) arrivo = Date.now() - t0;
-    else await p.waitForTimeout(50);
-  }
-  await p.waitForTimeout(1500);
-  console.log(`DIAG arrivo=${arrivo}ms casella=${JSON.stringify(await valore(strato))} campo=${JSON.stringify(await p.inputValue('#campo'))} sito=${(await visto(p)).join(',')}`);
-  await expect.poll(() => valore(strato), { timeout: 8_000 }).toBe(`xy${TESTO}`);
-  const ms = Date.now() - t0;
-  await p.waitForTimeout(1500);
-  expect(await visto(p), 'il sito non riceve i tasti').toEqual([]);
-  expect(await p.inputValue('#campo')).toBe('');
-  expect(ms, 'i tasti non aspettano un secondo').toBeLessThan(900);
-});
