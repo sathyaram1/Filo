@@ -438,8 +438,10 @@
 
   async function loadDefaultModels() {
     let registry = {};
+    let assente = null;
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.DEFAULT_MODELS_PUBLIC });
+      assente = (r && r.ok && r.configNonArrivata) || null;
       if (r && r.ok && r.modelRegistry) {
         registry = r.modelRegistry;
         defaultModelsPublic = {
