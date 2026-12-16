@@ -80,6 +80,7 @@ test('Anthropic solo servito da Anthropic; un modello stretto solo per nome', ()
   assert.deepEqual(P.giudizioCambioModello({ provider: 'openrouter', model: h, hosts: [{ name: 'Amazon Bedrock' }, { name: 'Anthropic' }] }), { ok: true });
   assert.equal(P.giudizioCambioModello({ provider: 'openrouter', model: h, hosts: [{ name: 'Amazon Bedrock' }] }).regola, 'produttore');
   assert.deepEqual(P.giudizioCambioModello({ provider: 'anthropic', model: h }), { ok: true });
+  assert.deepEqual(P.giudizioCambioModello({ provider: 'anthropic', model: 'claude-haiku-4-5' }), { ok: true });
   assert.equal(P.giudizioCambioModello({ provider: 'anthropic', model: 'acme/aperto-1' }).regola, 'fornitore');
   assert.equal(P.giudizioCambioModello({ provider: 'gemini', model: 'acme/aperto-1' }).regola, 'fornitore');
   const stretto = { provider: 'openrouter', model: 'typesafe/jev', hosts: [{ name: 'TypeSafe' }], zdr: zdr([['typesafe/jev', 'TypeSafe']]) };
