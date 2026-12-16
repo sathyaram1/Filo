@@ -16,6 +16,7 @@ const ContatoriSicurezza = require('../services/contatoriSicurezza');
 require('../../shared/tabColor');
 const { compareRainbow } = globalThis.SN_TAB_COLOR;
 const { riquadroArrivato } = require('../services/riquadroArrivato');
+const { suRichiesta } = require('../services/suRichiesta');
 // Una pagina bloccata non risponde mai alla lettura del testo: la pulizia va avanti senza il suo estratto (#1618).
 const ESTRATTO_TETTO_MS = 1500;
 // Lettura delle pagine più giudizio del modello: oltre, il giro finisce come giudizio mancato e la pulizia si sblocca.
