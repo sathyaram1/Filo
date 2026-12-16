@@ -531,20 +531,6 @@ export const REWARM_MAX_BYTE = 10_000;
 // La durata della cache dei sotto-agenti: un'attesa che la supera fa riscrivere il contesto al turno dopo (#2121).
 export const SCADENZA_CACHE_S = 300;
 export { ATTESA_BLOCCANTE_MAX_S };
-// Al suo timeout Claude Code sposta in sottofondo un comando in primo piano e risponde con questa frase: il comando
-// continua, ma l'attesa fino al timeout c'è stata (#2793). Il segno resta nella riga, perché il server tiene la forma.
-export const RISULTATO_SPOSTATO = /moved to the background/i;
-export const SEGNO_SPOSTATA = ' (spostata)';
-// La riga tagliata si ferma prima del secondo aspetta: senza il conto, quattro aspetta di fila sembrano un'attesa sola (#3247).
-export const segnoAspetta = (n) => (n > 1 ? ` (aspetta ×${n})` : '');
-/**
- * La riga di una chiamata dentro `max` caratteri, coi segni che il taglio nasconderebbe: gli aspetta ripetuti, e in
- * fondo (lo cerca il manutentore) se Claude Code l'ha spostata in sottofondo. PURA.
- */
-export function rigaConSegno(cosa, max, spostata, aspetta = 0) {
-  const segni = `${segnoAspetta(aspetta)}${spostata ? SEGNO_SPOSTATA : ''}`;
-  return `${rigaPulita(cosa, max - segni.length)}${segni}`;
-}
 // Le cause di un rewarm che non sono uno strumento.
 export const CAUSA = Object.freeze({ compattazione: 'compattazione', notifica: 'notifica', messaggio: 'messaggio', ignota: '_' });
 // Un'immagine di cui non si leggono le misure vale quanto la più grande che il modello riceve (1568 px di lato, ~1,15 MP).
