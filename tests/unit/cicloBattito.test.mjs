@@ -70,6 +70,14 @@ test('a SIGTERM il commiato porta chi era già uscito e il battito col segnale, 
   assert.deepEqual(fatto.uscite, [143]);
 });
 
+test('un segnale che il sistema non lascia ascoltare (SIGQUIT su Windows) non ferma il battito', async () => {
+  const { fatto, opzioni } = banco({ risposte: [{ ok: false, final: true, reason: 'dead_ticket' }] });
+  const on = fatto.proc.on.bind(fatto.proc);
+  fatto.proc.on = (s, g) => { if (s === 'SIGQUIT') throw new Error('uv_signal_start ENOSYS'); return on(s, g); };
+  assert.equal(await cicloBattito(opzioni), 0);
+  assert.equal(fatto.battiti.length, 1);
+});
+
 test('a SIGHUP con il biglietto già finito non manda niente', async () => {
   const { fatto, opzioni } = banco({ finito: true });
   opzioni.dormi = async () => { fatto.proc.emit('SIGHUP'); await new Promise((r) => setImmediate(r)); };
