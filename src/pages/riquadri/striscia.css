@@ -32,7 +32,7 @@ html, body {
   border-radius: 1px;
   background: linear-gradient(90deg, transparent 0, var(--sn-accent) 40%, var(--sn-accent) 60%, transparent 100%);
   background-size: 200% 100%;
-  animation: corre calc(1.4s * var(--sn-motion, 1)) linear infinite;
+  animation: corre calc(1.4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 .striscia.fermata .filo { animation: none; width: 8px; height: 8px; border-radius: 50%; background: var(--sn-muted); }
 @keyframes corre { from { background-position: 100% 0; } to { background-position: -100% 0; } }
