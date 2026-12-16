@@ -90,7 +90,7 @@ async function spiegazioneDentroIlRiquadro(app, page, src) {
     .toContain('supercalifragilistico');
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
   const riquadriAperti = async () => {
     try { return await conta(app, page, '.sn-popup', frame); } catch (e) {
