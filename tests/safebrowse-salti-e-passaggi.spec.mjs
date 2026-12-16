@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { vistaAvviso } from './helpers/avvisoSito.mjs';
+import { spiaAvvisiDellaBarra, finestraDavanti } from './helpers/avvisiDellaBarra.mjs';
 
 const CORTO = 'corto1309.com';
 const PASSAGGIO = 'passaggio1309.com';
