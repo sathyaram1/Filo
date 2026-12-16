@@ -44,22 +44,56 @@ test('un modulo che si invia costa 3, come «un modulo inviato» della scala dei
   assert.deepEqual(A.classifica(bottone('Crea', { inviaModulo: true, modulo })), { genere: 'invio', costo: 3, perche: 'modulo' });
   assert.deepEqual(A.classifica(bottone('Crea partita')), { genere: 'invio', costo: 3, perche: 'scritta' }, 'un pulsante senza modulo che crea');
   assert.equal(A.classifica(bottone('Vai', { inviaModulo: true, modulo })).genere, 'invio');
-  const ricerca = { metodo: 'get', azione: 'https://x.example/', ruolo: '', campi: [campo('text', { nome: 'q' })] };
+  const ricerca = { metodo: 'get', azione: 'https://x.example/', ruolo: '', campi: [campo('text', { nome: 'q', ricerca: true })] };
   assert.equal(A.classifica(bottone('Vai', { inviaModulo: true, modulo: ricerca })).costo, 0);
-  assert.equal(A.classifica(bottone('Cerca', { inviaModulo: true, modulo: { ...ricerca, campi: [campo('search')] } })).costo, 0);
+  assert.equal(A.classifica(bottone('Cerca', { inviaModulo: true, modulo: { ...ricerca, campi: [campo('search', { ricerca: true })] } })).costo, 0);
 });
 
-test('quello che Filo ha scritto fa di ogni pulsante accanto un invio, anche «Avanti»; una tendina che parte da sé pure', () => {
+test('«è una ricerca» lo dice la regola comune dei campi (`ricerca`), e un modulo che manda i dati col POST non lo è mai', () => {
+  // Un'area di risposta chiamata «text» con «Rispondi», «OK» o un pulsante muto: per la regola comune non è una ricerca.
+  const risposta = { metodo: 'get', azione: 'https://forum.example/', ruolo: '', campi: [campo('textarea', { nome: 'text', ricerca: false })] };
+  for (const s of ['Rispondi', 'OK', 'Vai', 'Commenta', '']) {
+    assert.equal(A.classifica(bottone(s, { inviaModulo: true, modulo: risposta })).genere, 'invio', s || 'pulsante con la sola icona');
+  }
+  const post = { metodo: 'post', azione: 'https://x.example/', ruolo: '', campi: [campo('text', { nome: 'q', ricerca: true })] };
+  assert.equal(A.moduloDiRicerca(post), false, 'un POST manda i dati al sito');
+  assert.equal(A.moduloDiRicerca({ ...post, metodo: 'get' }), true);
+  assert.equal(A.moduloDiRicerca({ ...post, metodo: 'post', ruolo: 'search' }), true, 'dichiarato ricerca');
+  const sorgente = readFileSync(join(SHARED, 'agirePagina.js'), 'utf8');
+  assert.doesNotMatch(sorgente, /search_query|\bkw\b/, 'i nomi da ricerca stanno solo in ricercaCampo.js');
+});
+
+test('quello che Filo ha scritto nella pagina fa di ogni clic un invio, link «#» e pulsante fuori dal modulo compresi', () => {
   const scritti = [campo('text', { nome: 'nome partita' })];
   assert.deepEqual(A.classifica(bottone('Avanti', { scritti })), { genere: 'invio', costo: 3, perche: 'dati scritti da Filo' });
   assert.equal(A.classifica(bottone('Avanti')).costo, 0, 'senza dati scritti da Filo «Avanti» naviga');
-  assert.equal(A.classifica(bottone('Vai', { scritti: [campo('search')] })).costo, 0, 'una ricerca resta una ricerca');
-  assert.equal(A.classifica(link('Episodio 2', undefined, { scritti })).costo, 0, 'un link vero naviga');
-  const tendina = { campo: campo('select', { nome: 'turno' }), modulo: { metodo: 'post', azione: 'https://x.example/prenota', ruolo: '', campi: [campo('select')], senzaInvio: false } };
-  assert.equal(A.sceltaCheInvia(tendina), null, 'una tendina qualunque si sceglie libera');
+  assert.equal(A.classifica(bottone('Vai', { scritti: [campo('search', { ricerca: true })] })).costo, 0, 'una ricerca resta una ricerca');
+  const aCancelletto = link('Avanti', 'https://negozio.example/#', { scritti });
+  assert.equal(A.classifica(aCancelletto).genere, 'invio', 'un link che resta sulla pagina lo manda uno script');
+  assert.equal(A.classifica(link('Avanti', 'javascript:void(0)', { scritti })).genere, 'invio');
+  assert.equal(A.classifica(link('Avanti', 'https://negozio.example/passo2', { scritti, gestore: true })).genere, 'invio', 'link con un gestore scritto');
+  assert.deepEqual(A.classifica(link('Episodio 2', undefined, { scritti })), { genere: 'naviga', costo: 0, perche: 'link diretto' },
+    'un link vero naviga, e il motore lo segue senza dare il clic alla pagina');
+  assert.equal(A.classifica(link('Episodio 2', undefined, {})).perche, '', 'senza dati in sospeso il link si clicca come sempre');
+  for (const t of [bottone('Ordina per prezzo', { scritti, espande: true }), { tag: 'video', testo: '', url: 'https://x.example/', scritti },
+    bottone('', { scritti, campo: campo('text') })]) {
+    assert.equal(A.classifica(t).costo, 0, 'aprire un riquadro, avviare un video, entrare in un campo non mandano niente');
+  }
+  const opzione = bottone('Venerdì 21:00', { tag: 'input', tipo: 'radio', campo: campo('radio'), scritti });
+  assert.equal(A.classifica(opzione).genere, 'invio', 'una scelta con dati in sospeso');
+});
+
+test('una scelta chiede come un invio quando può far partire dati: legata al cambio, in un modulo che manda col POST o senza pulsante, o con altro scritto', () => {
+  const tendina = { campo: campo('select', { nome: 'turno' }), modulo: { metodo: 'get', azione: 'https://x.example/', ruolo: '', campi: [campo('select')], senzaInvio: false } };
+  assert.equal(A.sceltaCheInvia(tendina), null, 'un ordinamento in un modulo che chiede solo una pagina si sceglie libero');
   assert.equal(A.sceltaCheInvia({ ...tendina, alCambio: true }).costo, 3, 'legata al cambio dal sito');
   assert.equal(A.sceltaCheInvia({ ...tendina, modulo: { ...tendina.modulo, senzaInvio: true } }).genere, 'invio', 'il modulo non ha un pulsante d\'invio');
+  assert.equal(A.sceltaCheInvia({ ...tendina, modulo: { ...tendina.modulo, metodo: 'post' } }).genere, 'invio', 'legata da uno script in un modulo POST');
+  assert.equal(A.sceltaCheInvia({ ...tendina, scritti: [campo('text', { nome: 'nome' })] }).genere, 'invio', 'con altro scritto da Filo');
+  assert.equal(A.sceltaCheInvia({ campo: campo('select'), scritti: [campo('text')] }).genere, 'invio', 'anche fuori da un modulo');
   assert.equal(A.sceltaCheInvia({ ...tendina, alCambio: true, modulo: { ...tendina.modulo, ruolo: 'search' } }), null);
+  const radio = { tag: 'input', tipo: 'radio', testo: 'Venerdì 21:00', campo: campo('radio'), alCambio: true, modulo: tendina.modulo, url: 'https://x.example/' };
+  assert.equal(A.classifica(radio).genere, 'invio', 'un clic sull\'opzione che invia da sé chiede come un invio');
 });
 
 test('accedere costa 3: la scritta, il modulo con la password, il link di Google', () => {
