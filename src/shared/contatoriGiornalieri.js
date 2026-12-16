@@ -1799,8 +1799,10 @@
   }
 
   // La home servita senza un modello, col motivo di SN_CONST.whyCannotServe.
+  // La configurazione non arrivata (#3305) resta fra i «senza modelli», come era contata prima: il suo motivo esce a parte,
+  // fra gli errori visti (`config:<motivo>`), senza toccare la forma che le regole tengono.
   function esitoHome(motivo) {
-    return { chiave: 'senza_ai_chiave', 'pesi-aperti': 'senza_ai_pesi_aperti', modelli: 'senza_ai_modelli' }[motivo] || '';
+    return { chiave: 'senza_ai_chiave', 'pesi-aperti': 'senza_ai_pesi_aperti', modelli: 'senza_ai_modelli', config: 'senza_ai_modelli' }[motivo] || '';
   }
 
   // ── Il documento che esce ─────────────────────────────────────────────────
