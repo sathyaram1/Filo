@@ -451,13 +451,14 @@ test('screenshot e immagini copiate da una pagina delicata non vanno al modello 
   const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   const nelContenuto = (titolo, codice) => nelContenutoDi(app, titolo, codice);
   // La voce entra negli appunti prima della descrizione; un sito non legge né scrive gli appunti, lo fa il main.
+  // Gli appunti hanno un file loro (#1258), non il file dei dati.
   const voce = (u) => app.evaluate(async ({}, { u }) => {
-    const l = await globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
+    const l = await globalThis.__filoAppunti.leggi();
     const v = l.find((x) => x.dataUrl === u);
     return v ? v.description : null;
   }, { u });
   const descrivi = async (titolo, u) => {
-    await app.evaluate(({}, { u }) => globalThis.SN_STORAGE.setRaw(globalThis.SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY,
+    await app.evaluate(({}, { u }) => globalThis.__filoAppunti.importa(
       [{ type: 'image', dataUrl: u, description: 'Descrizione…', ts: Date.now() }]), { u });
     return nelContenuto(titolo, `SN_ACTIONS.requestImageDescription(${JSON.stringify(u)})`);
   };
