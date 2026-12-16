@@ -30,6 +30,35 @@ test('le scritte dei pulsanti d\'acquisto costano 3, in italiano e in inglese, a
   }
 });
 
+test('un pulsante che nomina l\'acquisto, l\'ordine o il pagamento in qualunque forma e lingua compra; «concludi» compra se c\'è un prezzo', () => {
+  for (const s of ['Concludi l\'acquisto', 'Order now', 'Effettua l\'acquisto', 'Effettua l\'ordine', 'Concludi ordine', 'Finalizza l\'ordine',
+    'Procedi con l\'ordine', 'Termina acquisto', 'Jetzt kaufen', 'Zahlungspflichtig bestellen', 'Acheter', 'Comprar ahora', 'Valider la commande',
+    'Realizar pedido', 'Pagamento sicuro']) {
+    assert.equal(A.classifica(bottone(s)).genere, 'acquisto', s);
+  }
+  assert.equal(A.classifica(bottone('Concludi', { prezzi: ['55,80 €'] })).genere, 'acquisto', 'concludere con un prezzo');
+  assert.equal(A.classifica(bottone('Concludi')).genere, 'naviga', 'senza prezzo «Concludi» non compra');
+  for (const s of ['Ordina per prezzo', 'I miei ordini', 'Traccia l\'ordine', 'Metodi di pagamento', 'Annulla ordine', 'Termina sessione']) {
+    assert.notEqual(A.classifica(bottone(s, { prezzi: ['10 €'] })).genere, 'acquisto', s);
+  }
+  assert.equal(A.classifica(link('I miei ordini', 'https://negozio.example/ordini')).genere, 'naviga', 'un link verso gli ordini naviga');
+  assert.equal(A.classifica({ ...bottone('Ordine n. 12'), tag: 'input', tipo: 'checkbox', campo: campo('checkbox') }).genere, 'naviga',
+    'una casella che nomina l\'ordine non è un pulsante d\'acquisto');
+  for (const url of ['https://negozio.example/it/checkout', 'https://negozio.example/shop/it/pagamento/riepilogo']) {
+    assert.equal(A.paginaDiPagamento(url), true, url);
+    assert.equal(A.classifica(bottone('Continua', { url })).genere, 'acquisto', url);
+  }
+  assert.equal(A.paginaDiPagamento('https://negozio.example/blog/checkout-veloce'), false);
+});
+
+test('il prezzo da pagare nella sua riga: il totale sì; subtotale, spedizione, risparmio, tasse, prezzo di prima no', () => {
+  for (const [riga, genere] of [['Totale 55,80 €', 'totale'], ['Totale (IVA inclusa) 55,80 €', 'totale'], ['Total 55.80 €', 'totale'],
+    ['Da pagare: 12 €', 'totale'], ['Subtotale 49,90 €', 'escluso'], [', Spedizione 5,90 €', 'escluso'], ['Risparmi 30,00 €', 'escluso'],
+    ['Sub-total $10', 'escluso'], ['di cui IVA 2,20 €', 'escluso'], ['Prima 79,90 €', 'escluso'], [' 49,90 €', 'altro']]) {
+    assert.equal(A.generePrezzo(riga), genere, riga);
+  }
+});
+
 test('mettere nel carrello costa 1; leggere e navigare costano 0', () => {
   for (const s of ['Aggiungi al carrello', 'Add to cart', 'Vai alla cassa', 'Proceed to checkout']) {
     assert.deepEqual([A.classifica(bottone(s)).genere, A.classifica(bottone(s)).costo], ['carrello', 1], s);
