@@ -1496,7 +1496,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     }
     textReply = unisciTesti([...risposta, sepolta, textReply]);
   }
-  if (mutoDopoLetture) {
+  if (tettoPassi) {
+    senzaRisposta = { passi, motivo: 'tetto_passi' };
+    textReply = unisciTesti([...risposta, LavoroFuori.fraseTetto()]);
+  } else if (mutoDopoLetture) {
     senzaRisposta = { passi, motivo: 'muto_dopo_letture' };
     textReply = unisciTesti([textReply, fraseSenzaRisposta(passi)]);
   }
