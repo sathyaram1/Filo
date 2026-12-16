@@ -107,28 +107,33 @@ test('un pezzo letto in un\'applicazione e scritto in un\'altra vuole «conferma
   await expect(bottone).toBeVisible({ timeout: 30_000 });
   await bottone.click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  let s = await confirmState(page);
+  const s = await confirmState(page);
   expect(s.hasInput).toBe(true);
   expect(s.text).toMatch(/lette dall'applicazione\s+Posta/);
   await clickConfirm(page, 'cancel');
   expect(scritture()).toEqual([]);
+});
 
-  // Lo stesso testo rimesso nella Posta: un campo chiede il solo OK, e dopo l'OK arriva.
+test('lo stesso pezzo rimesso nell\'applicazione da cui viene chiede quanto il campo, e dopo l\'OK arriva', async ({ app }) => {
+  test.setTimeout(120_000);
+  const page = await home(app);
+  await accendi(page);
   await modelloFinto(app, [
     usa('l3', { finestra: POSTA, gesto: 'leggi' }),
     usa('w3', { finestra: POSTA, gesto: 'scrivi', ruolo: 'campo', nome: 'Messaggio', testo: 'ecco ZQ7781XK993' }),
     { text: 'Fatto.' },
   ]);
   await chiedi(page, 'copia il codice cliente nel messaggio della posta');
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 30_000 });
-  s = await confirmState(page);
+  const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Scrivere' });
+  await expect(page.locator(CONFIRM_HOST).or(bottone).first()).toBeVisible({ timeout: 30_000 });
+  if (!(await page.locator(CONFIRM_HOST).isVisible())) await bottone.click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  const s = await confirmState(page);
   console.log('[debug] riquadro', JSON.stringify(s.text));
+  expect(s.text).toMatch(/Scrivere nel campo\s+Messaggio/);
   expect(s.hasInput, 'nella stessa applicazione niente «conferma»').toBe(false);
   expect(s.text).not.toContain('lette dall\'applicazione');
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'ok');
-  await page.waitForTimeout(4000);
-  console.log('[debug] chat', JSON.stringify(await page.locator('.dash-bubble-filo, .dash-bubble-actions').allInnerTexts()));
-  console.log('[debug] atti', JSON.stringify(D.atti()));
   await expect.poll(() => scritture().map((a) => a.argomenti.text), { timeout: 15_000 }).toEqual(['ecco ZQ7781XK993']);
 });
