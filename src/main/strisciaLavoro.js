@@ -7,7 +7,7 @@ const path = require('node:path');
 
 // Sta fra i riquadri: è uno strato sopra le finestre, non una pagina che si apre in una scheda.
 const PAGINA = 'filo://riquadri/striscia.html';
-const LARGHEZZA = 460;
+const LARGHEZZA = 540;
 const ALTEZZA = 44;
 const MARGINE = 12;
 // Lo stop vale anche con Filo dietro le altre finestre: è l'unico tasto globale, e solo mentre la striscia è a schermo.
