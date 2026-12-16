@@ -993,7 +993,7 @@ module.exports = function register(on, ctx) {
   // «Segnala» su un avviso di Filo nella barra (#1478, #1509): la segnalazione già scritta, in una home nuova della
   // stessa finestra; mai da un sito.
   on(MSG.AVVISO_SEGNALA, soloSuperficiDiFilo(async (msg, sender) => {
-    const testo = typeof (msg && msg.testo) === 'string' ? msg.testo.trim().slice(0, 4000) : '';
+    const testo = typeof (msg && msg.testo) === 'string' ? msg.testo.trim() : '';
     const tm = winOf(sender)?._filoTabs;
     if (!testo || !tm || typeof tm.apriCasaCon !== 'function') return { ok: false, error: 'Non sono riuscito ad aprire la segnalazione' };
     return { ok: tm.apriCasaCon('segnala', testo) };
