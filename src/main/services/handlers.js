@@ -504,7 +504,7 @@ async function giudizioSitiCambiato(stato) {
   const ora = globalThis.SN_SAFEBROWSE?.statoGiudizio?.() || {};
   if (!ora.fermo || ora.finoAl !== stato.finoAl || ora.limite !== stato.limite) return;
   AvvisiFuoriPolitica.avvisa(AVVISO_GIUDIZIO_FERMO, () => ({
-    messaggio: { type: MSG.SHOW_TOAST, text: stato.frase, duration: 10000, rimedio: { code: 'LIMIT_REACHED' } },
+    messaggio: { type: MSG.SHOW_TOAST, text: stato.frase, duration: 10000, rimedio: { code: 'LIMIT_REACHED' }, tipo: 'giudizio_siti_fermo' },
     alMostrare: () => { Storage.setRaw(GIUDIZIO_FERMO_DETTO, quale).catch(() => {}); },
   }));
 }
