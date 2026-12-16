@@ -983,7 +983,8 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
 
   // Quello che porta testo fuori dal computer: aprire un indirizzo, cercare, lanciare un
   // comando, spedire. Un caso dello switch che ne usa uno è un'uscita.
-  const PRIMITIVE = [/\.openTab\(/, /\.search\(\{/, /runCommand\(/, /\.submit\(\{/, /openExternal\(/, /\bfetch\(/, /net\.request\(/, /loadURL\(/];
+  // `.act(` è il gesto in un'altra applicazione (#783): quello che ci si scrive lo riceve lei.
+  const PRIMITIVE = [/\.openTab\(/, /\.search\(\{/, /runCommand\(/, /\.submit\(\{/, /openExternal\(/, /\bfetch\(/, /net\.request\(/, /loadURL\(/, /\.act\(/];
   test('ogni caso dello switch che porta fuori testo è nell\'elenco delle uscite', () => {
     const casi = casiDelleAzioni();
     assert.ok(casi.length > 50, `trovati solo ${casi.length} casi: le azioni non si leggono più come prima`);
