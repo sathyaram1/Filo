@@ -12,6 +12,7 @@
       version: '0.3.15', date: '2026-12-16',
       fixes: [
         { testo: 'Quando Filo compra o compila per te in un sito, ti chiede sempre il sì prima che parta qualcosa, anche con «Concludi l\'acquisto», «Order now» o un «Avanti» fatto da link, e lo scontrino mostra il totale da pagare. Il tetto per acquisto e i siti dove hai già comprato li trovi in Sicurezza.', segnalazione: 1817 },
+        { testo: 'La chat non apre più i file interni di Filo, dove stanno le tue chiavi, nemmeno col tuo OK: le impostazioni le cambia con le sue azioni.', segnalazione: [1843, 810, 1319] },
       ],
     },
     {

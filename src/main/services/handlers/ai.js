@@ -1227,7 +1227,9 @@ module.exports = function register(on, ctx) {
         // lo fa dare al momento dell'invio, da `ottieniIdToken` (vedi l'init
         // della coda in handlers/misc.js).
         const invokeAI = ({ action, payload }) => handleAIRequest({ action, payload, origin, intera: true });
-        const r = await PathsCollector.collectAndSave({ session: msg.payload?.session, invokeAI });
+        // La porta vede ciò che l'Aiuto ha letto da questa pagina: lo stesso `sender` della sessione che si condivide.
+        const porta = (percorso) => controllaUscita(percorso, { sender });
+        const r = await PathsCollector.collectAndSave({ session: msg.payload?.session, invokeAI, porta });
         if (r?.saved) console.info('[Filo] percorso in coda:', r.id, r.intent);
       } catch (e) { console.warn('[Filo] save_path failed', e); }
     })();

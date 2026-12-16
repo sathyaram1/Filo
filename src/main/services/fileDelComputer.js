@@ -94,6 +94,9 @@ async function giudica(input) {
     if (!st) return { ok: false, motivo: 'assente', percorso: scritto, ...(alt.ambigui.length > 1 ? { ambigui: alt.ambigui, tipoAmbigui: alt.tipo } : {}) };
   }
   const richiesto = percorso !== scritto ? { richiesto: scritto } : {};
+  // #810.14 — un file interno di Filo (le chiavi) non si apre in una scheda che la chat poi leggerebbe.
+  const DatiFilo = require('./datiFilo');
+  if (DatiFilo.dentro(scritto) || DatiFilo.dentro(percorso)) return { ok: false, motivo: 'datiFilo', percorso, ...richiesto };
   if (st.isDirectory()) return { ok: false, motivo: 'cartella', percorso, ...richiesto };
   if (!VISIBILI.has(path.extname(percorso).slice(1).toLowerCase())) return { ok: false, motivo: 'tipo', percorso, ...richiesto };
   return { ok: true, percorso, url: indirizzoDi(percorso), ...richiesto };
