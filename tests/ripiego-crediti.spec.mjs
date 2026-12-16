@@ -863,7 +863,7 @@ test('(Q) la chat della home con la chiave propria rifiutata: la riga sotto la r
   await redeemWallet(openTab);
   await prepare(app);
   await home.bringToFront().catch(() => {});
-  const avvisi = await osservaAvvisi(home);
+  const avvisi = await osservaAvvisi(app);
   await home.locator('#input').fill('ciao ripiego');
   await home.locator('#sendBtn').click();
   await expect(home.locator('.dash-bubble-filo').last()).toContainText('RISPOSTA-DALLA-PERSONALE', { timeout: 30000 });
