@@ -67,9 +67,12 @@
 
   // `uscita` gira all'uscita vera (scheda in secondo piano, ricarica, chiusura): lì si accendono gli avvisi in attesa.
   // `spegni(nome)` toglie la conferma di prima appena arriva una modifica: «Salvato» non resta acceso su un testo nuovo.
+  // `avvisi(nome)` dice le righe scartate dopo una pausa più lunga, restando nella casella (#1275): a metà parola no.
   function crea(opts) {
     const uscita = opts && typeof opts.uscita === 'function' ? opts.uscita : null;
     const spegni = opts && typeof opts.spegni === 'function' ? opts.spegni : null;
+    const avvisi = opts && typeof opts.avvisi === 'function' ? opts.avvisi : null;
+    let timerAvvisi = null;
     const spedizioni = new Map();
     const daSpedire = new Set();
     // Un numero per casella che cresce a ogni modifica e a ogni spedizione: la conferma di un salvataggio vale
