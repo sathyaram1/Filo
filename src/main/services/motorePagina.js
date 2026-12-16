@@ -153,6 +153,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       const padre = nodo.parentElement;
       if (!padre || el.contains(padre) || (padre.closest && padre.closest(FUORI)) || nascosto(padre) || barrato(padre)) continue;
       const prima = !!(padre.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const opzione = diUnaScelta(padre);
       PREZZO_OVUNQUE.lastIndex = 0;
       let inizio = 0;
       for (let m = PREZZO_OVUNQUE.exec(t); m; m = PREZZO_OVUNQUE.exec(t)) {
