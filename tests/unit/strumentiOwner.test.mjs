@@ -42,7 +42,7 @@ before(async () => {
       onChange: () => () => {},
     },
   };
-  for (const f of ['constants.js', 'messages.js', 'feedback.js', 'routineChiavi.js', 'routineChiusura.js', 'manutentoreOrdine.js', 'storicoGiri.js']) {
+  for (const f of ['constants.js', 'messages.js', 'feedback.js', 'routineChiavi.js', 'routineChiusura.js', 'feedbackAttese.js', 'manutentoreOrdine.js', 'storicoGiri.js']) {
     require(join(ROOT, 'src', 'shared', f));
   }
   MSG = globalThis.SN_MSG.MSG;
