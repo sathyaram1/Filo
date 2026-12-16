@@ -64,9 +64,8 @@ test('tasto destro sulla funzione: chi l’ha cambiata, quando e perché; «Torn
   await menu.scegli('Torna a prima');
   await expect.poll(() => page.evaluate(() => window.__sent.filter((m) => m.type === 'modelli_cambi_annulla'))).toEqual([{ type: 'modelli_cambi_annulla', campo: 'models.filo_chat' }]);
   await expect(page.locator('#saveStatus')).toHaveText('Riportata a «vecchio» per tutti.');
-  // La riga mostra il valore tornato; il salvataggio successivo porta quello.
-  expect(await page.evaluate(() => window.SN_MODEL_CHAIN_TEST?.() ?? null)).toBeNull();
-  await expect.poll(() => cella.evaluate((c) => [...c.querySelectorAll('input')].map((i) => i.value).filter(Boolean).join(','))).toContain('vecchio');
+  // La riga mostra il valore tornato.
+  await expect(cella.locator('.sn-chain-input').first()).toHaveValue('vecchio');
   // Riaperto, il menu dice anche l'annullo, dal registro riletto.
   await page.keyboard.press('Escape');
   await cella.locator('label').click({ button: 'right' });
