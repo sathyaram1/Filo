@@ -220,8 +220,12 @@ non fidato. Dopo, solo «🤝 Segna fidato» in Gestione (callable `ownerFiducia
 comando no); lo stesso tasto, premuto, la toglie: biglietti e derivati nuovi nascono non fidati, e L5 torna a valere. La
 toglie da sé anche una nota nuova scritta dagli strumenti delle sessioni (`npm run feedback`, le note dei giri) senza un
 biglietto pulito (#1428): prima la fiducia, poi la nota; se la prima non va, la nota non parte. Da chiusa la
-fiducia non si toglie: chi riapre con la nota riapre prima, e una nota che lascia la pratica chiusa non parte. Decide i giudici alla nascita (solo i non fidati), lo spareggio della coda
-(fidati prima) e L5 (§4b, e docs/ROUTINE-AUTH-SPEC.md).
+fiducia non si toglie: chi riapre con la nota riapre prima, e una nota che lascia la pratica chiusa non parte. Decide i giudici alla nascita (solo i non fidati degli estranei, §4c), lo spareggio della coda
+(fidati prima) e L5 (§4b, e docs/ROUTINE-AUTH-SPEC.md). Dai Ricevuti «Segna fidato» vale anche «In coda» (#2617,
+#3225): da `unlabeled` (salvo `attesa_origine`), da `aligned`, da `design` dei giudici o `chiede_fiducia`, a
+interruttori spenti o accesi e senza rifar girare i giudici; restano dove sono attacchi, spam, file sospetti, chi ha
+una domanda aperta (`domandaId`) e chi è fermo per un altro motivo. Entra senza priorità: per la fila è un 1 «da
+giudicare». Un timbro su una radice porta in coda solo chi chiedeva la fiducia e l'allineato senza motivo.
 
 **La prova del mittente** (#595, #912, #1037): un nome riservato vale solo con `senderProof`, che
 scrivono alla nascita l'admin (owner, sessioni, esploratore) e il server (routine). Dopo, nessun
