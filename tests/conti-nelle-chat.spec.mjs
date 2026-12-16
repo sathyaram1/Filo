@@ -677,9 +677,21 @@ async function approfondisciConSeguito(app, openTab, { stile = '', selezione, fr
   }, { selezione, frase });
   const corpo = page.locator('.sn-popup-body');
   await expect(corpo).toContainText('Prima risposta. Fine.', { timeout: 15_000 });
+  await registraTestiVisti(page, '.sn-popup-body');
   await page.fill('.sn-popup-input', domanda);
   await page.press('.sn-popup-input', 'Enter');
   return corpo;
+}
+
+// Ogni testo che `selettore` mostra, a ogni cambio del DOM: un trattino che dura un istante non sfugge a un poll.
+async function registraTestiVisti(page, selettore) {
+  await page.evaluate((selettore) => {
+    window.__testiVisti = [];
+    new MutationObserver(() => {
+      const el = document.querySelector(selettore);
+      if (el) window.__testiVisti.push(el.textContent);
+    }).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
+  }, selettore);
 }
 
 test('«Approfondisci» con lo stile dell\'utente: alla seconda domanda $3.459 della pagina non dà tremila euro', async ({ app, openTab }) => {
