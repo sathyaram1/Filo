@@ -295,8 +295,6 @@
     'uitschrijven', 'opzeggen', 'verwijderen', 'annuleren',
     'desabonner', 'desinscrire', 'desactiver', 'supprimer', 'annuler', 'resilier',
     'debaja', 'eliminar', 'borrar', 'cancelar', 'desactivar', 'desuscribir', 'excluir', 'descadastrar',
-    // Le altre scritture il precarico le confronta senza accenti, e anche dentro una parola più lunga.
-    'выйти', 'выход', 'вийти', 'вихід', 'αποσύνδεση', 'ログアウト', '로그아웃', '退出', '注销', '登出', 'الخروج', 'התנתק',
   ]);
-  global.SN_LINK_SOSPETTO = { analizza, esame, frasi, avviso, PAROLE_AZIONE };
+  global.SN_LINK_SOSPETTO = { analizza, esame, frasi, avviso, PAROLE_AZIONE, PAROLE_USCITA };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
