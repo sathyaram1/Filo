@@ -16,6 +16,12 @@ module.exports = function register(on, ctx) {
     const id = msg && typeof msg.permesso === 'string' ? msg.permesso : '';
     return AltreApp.chiediPermesso(id);
   }));
+  // #782 — la risposta alla domanda dei 40 passi: solo per la chat di questa pagina.
+  const LavoroFuori = require('../altreApp/lavoroFuori');
+  const chiave = (msg, sender) => LavoroFuori.chiaveDi({ chatId: msg && typeof msg.chatId === 'string' ? msg.chatId : '', sender });
+  on(MSG.FUORI_CONTINUA, soloFilo(async (msg, sender) => LavoroFuori.continua(chiave(msg, sender))));
+  on(MSG.FUORI_BASTA, soloFilo(async (msg, sender) => LavoroFuori.basta(chiave(msg, sender))));
+
   // I nomi vengono dal sistema e la pagina li scrive come testo; quelli di Filo restano fuori come nel gate.
   on(MSG.ALTRE_APP_APERTE, soloFilo(async () => {
     let s = {};
