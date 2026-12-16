@@ -1005,9 +1005,16 @@ const safebrowseMethods = {
         + 'È davvero da evitare? Cosa mi consigli di fare?'
       : `Falso allarme: Filo ha segnalato come ${cosa} ${a.url}${titolo ? `\nAvviso: ${titolo}` : ''}`
         + `${corpo ? `\n${corpo}` : ''}\nPerché non lo è: `;
+    this.apriCasaCon(tipo, testo);
+  },
+
+  // Una home nuova che apre da sé la domanda ('chiedi') o la segnalazione già scritta ('segnala'): dall'avviso del sito
+  // pericoloso e dal «Segnala» di un avviso di Filo nella barra (#1509).
+  apriCasaCon(tipo, testo) {
     const id = this.openTab('filo://newtab/', { allowDuplicate: true });
     const nuova = this.tabs.find((t) => t.id === id);
     if (nuova) nuova._richiestaCasa = { tipo, testo };
+    return !!nuova;
   },
 
   richiestaCasa(tabId) {
