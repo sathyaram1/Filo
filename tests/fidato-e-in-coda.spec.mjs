@@ -50,9 +50,9 @@ test('un clic: fidato e in coda, coi due gesti di sempre nell’ordine', async (
   await expect(btn).toBeVisible();
   await expect(btn).toHaveText('🤝 Fidato e in coda');
   await expect(btn).toHaveAttribute('title', 'Segna fidato e mette in coda');
-  // I due tasti separati restano.
+  // «→ In coda» resta; «Segna fidato» no: dai Ricevuti fa lo stesso gesto di questo tasto (#3225).
   await expect(page.locator('#mgAcceptBtn')).toBeVisible();
-  await expect(page.locator('#mgFiduciaBtn')).toBeVisible();
+  await expect(page.locator('#mgFiduciaBtn')).toBeHidden();
   await page.locator('#mgActions').screenshot({ path: 'tests/.shots/fidato-e-in-coda-tasti.png' });
   const t0 = Date.now();
   await btn.click();
