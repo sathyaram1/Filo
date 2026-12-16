@@ -2,12 +2,42 @@
 // registro dei cambi. Le regole (campi ammessi, politica, misura) le tiene il server; qui solo la riga di comando.
 // Prove: tests/unit/manutentoreModelli.test.mjs.
 
+import '../../src/shared/constants.js';
+import '../../src/shared/modelUsage.js';
+
 export const USO_MODELLI = `  modelli [registro [<campo>]] | modelli cambia <campo> - | modelli annulla <campo> "<perché>"
                                            (campo: models.<funzione>, profiloLeggero.<funzione>, modelRegistry.<nome>;
                                            cambia vuole da stdin { valore, motivo, misura: { casi, qualita, attesaMs,
                                            costoMilleUsiUsd } }, ognuno { prima, dopo }; la voce nuova del registro senza misura,
                                            { model, reasoning?, sort? }, col nome che le dà il modello; l'etichetta
-                                           la scrive l'owner)`;
+                                           la scrive l'owner)
+  modelli uso <campo> [--giorni N]         (l'uso vero della funzione per giorno, dai contatori anonimi: usi, attese,
+                                           errori, spesa; N da 1 a 60, di serie 14)`;
+
+/** La funzione di un campo dei modelli come la chiamano i contatori (l'id del censimento), o ''. PURA. */
+export function idContatore(campo) {
+  const chiave = String(campo || '').split('.').slice(1).join('.');
+  const e = globalThis.SN_MODEL_USAGE.list().find((x) => x.ref === chiave && (x.from === 'user' || (x.from === 'owner' && x.action)));
+  return e ? e.id : '';
+}
+
+const fasce = (m) => Object.entries(m || {}).map(([k, n]) => `${k} ${n}`).join(', ') || '-';
+const usd = (n) => `${(Math.round((Number(n) || 0) * 10000) / 10000).toString()} $`;
+
+/** Le righe dell'uso vero, un giorno per riga dal più vecchio. PURA. */
+export function righeUso(x) {
+  const giorni = x && Array.isArray(x.giorni) ? x.giorni : [];
+  const righe = giorni.map((g) => {
+    const errori = Object.values(g.errori || {}).reduce((s, n) => s + n, 0);
+    const perModello = (m, f) => Object.entries(m || {}).map(([k, v]) => `${k} ${f(v)}`).join(', ');
+    return `${g.giorno}  usi ${g.usi}; prima risposta: ${fasce(g.visto)}; fine: ${fasce(g.fine)}; errori ${errori}`
+      + `${errori ? ` (${fasce(g.errori)}; per modello: ${perModello(g.erroriPerModello, (n) => n)})` : ''}`
+      + `; spesa ${usd(g.spesaUsd)}${Object.keys(g.spesaPerModello || {}).length ? ` (${perModello(g.spesaPerModello, usd)})` : ''}`;
+  });
+  if (!righe.length) righe.push(`Nessun uso contato dal ${(x && x.dal) || '-'}.`);
+  if (x && x.troncato) righe.push(`Attenzione: letti solo i primi ${x.documentiMax} documenti per raccolta; restringi i giorni.`);
+  return righe;
+}
 
 const mostra = (v) => (v === null || v === undefined ? 'niente' : typeof v === 'string' ? `«${v}»` : JSON.stringify(v));
 
