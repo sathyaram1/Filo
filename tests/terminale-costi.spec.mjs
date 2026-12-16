@@ -115,7 +115,7 @@ test('scritto a mano: col sì il file sostituito passa dal cestino, e con un nom
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   expect((await confirmState(page)).fuori || '').toMatch(/prima lo sposto nel cestino/);
   await clickConfirm(page, 'ok');
-  await expect(page.locator('.dash-term-exit')).toHaveCount(2, { timeout: 12_000 });
+  await expect.poll(() => page.locator('.dash-term-exit').count(), { timeout: 12_000, message: await page.locator('body').innerText().catch(() => '') }).toBe(2);
   const testo = () => (existsSync(vecchio) ? readFileSync(vecchio, 'utf8') : '');
   expect(testo(), await page.locator('.dash-term-out, .dash-term-err, .dash-term-exit').allInnerTexts().then((t) => t.join(' | '))).toBe('la bozza');
   expect(await cestinati(app), 'il testo di prima è passato dal cestino del sistema').toEqual([{ p: vecchio, testo: 'la tesi intera' }]);
