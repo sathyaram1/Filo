@@ -37,7 +37,7 @@ async function apri(openTab, { registroRotto = false } = {}) {
         righe = [riga, ...righe];
         return { ok: true, campo: msg.campo, prima: riga.prima, dopo: riga.dopo };
       }
-      return { ok: true };
+      return vero ? vero(msg) : { ok: true };
     };
     if (window.chrome && window.chrome.runtime) window.chrome.runtime.sendMessage = stub;
     else window.chrome = { runtime: { sendMessage: stub } };
