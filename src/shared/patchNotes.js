@@ -15,7 +15,7 @@
         { testo: 'Mentre Filo lavora in un\'altra applicazione, una striscia sopra le finestre ti dice cosa sta facendo e a che passo è, e la fermi subito col suo quadrato o con una scorciatoia, anche dall\'altra applicazione. Finito, «Cosa ho fatto» sotto la risposta elenca i passi. Dopo 40 passi Filo ti chiede se andare avanti.', segnalazione: 782 },
       ],
       fixes: [
-        { testo: 'Se Filo sta per scrivere in un\'altra applicazione un testo letto altrove o qualcosa che sa di te, ti mostra il testo intero e da dove viene, e lo scrive solo dopo che hai digitato «conferma».', segnalazione: 783 },
+        { testo: 'Se Filo sta per scrivere o incollare in un\'altra applicazione un testo letto altrove o qualcosa che sa di te, ti mostra il testo intero e da dove viene, e lo fa solo dopo che hai digitato «conferma».', segnalazione: 783 },
       ],
     },
     {
