@@ -747,10 +747,20 @@ const PROPAGAZIONE = `
   function riascoltaIn(doc) { try { var w = R(vista, doc, []); if (w) riascolta(w); } catch (e) {} }
 
   // Chi conta o elenca le finestre (vie-dei-riquadri.js, CONTANO_FINESTRE) trova preparate quelle vuote già entrate.
+  // Dagli elementi e mai per indice: anche solo prendere la finestra di un riquadro in arrivo gli toglierebbe il preload.
+  var perNome = Document.prototype.getElementsByTagName, quantiC = gOPD(HTMLCollection.prototype, 'length').get;
+  var raccolte = new WeakMap(), CON_FINESTRA = ['iframe', 'frame', 'object'];
   function figlie(v) {
-    for (var i = 0, n = R(quanteF, v, []) | 0; i < n; i++) {
-      // Prima l'elemento: anche solo leggere la location di un riquadro in arrivo gli toglierebbe il preload.
-      try { var cw = v[i], el = R(cornice, cw, []); if (el && anticipabile(el)) prepara(cw); } catch (e) {}
+    var d = v.document, r = R(wmGet, raccolte, [d]);
+    if (!r) {
+      r = { __proto__: null };
+      for (var q = 0; q < CON_FINESTRA.length; q++) r[q] = R(perNome, d, [CON_FINESTRA[q]]);
+      R(wmSet, raccolte, [d, r]);
+    }
+    for (var k = 0; k < CON_FINESTRA.length; k++) {
+      for (var i = 0, l = r[k], n = R(quantiC, l, []); i < n; i++) {
+        try { var el = l[i]; if (anticipabile(el)) prepara(finestraDi(el, tagName(el))); } catch (e) {}
+      }
     }
   }
   function perIndice(w) {
