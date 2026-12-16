@@ -110,6 +110,5 @@ test('il testo di una chat si toglie in fretta anche da una copia di 600 KB, col
   const c = costoInUnita(() => { assert.ok(CA.riguardaChat(copia, forme)); via = CA.redigiChat(copia, forme); }, { tetto: 40 });
   assert.ok(!JSON.stringify(via).includes('OMEGA1Z'));
   assert.equal(via.pageText, documento);
-  console.log(c.come);
   assert.ok(c.entro, c.come);
 });
