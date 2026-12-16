@@ -54,18 +54,18 @@
     return normalizza(s).replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   }
 
-  let elencoVisto = null;
-  let elencoNormale = [];
+  const elenchiNormali = new WeakMap();
   function normali(elenco) {
-    if (elenco !== elencoVisto) {
-      elencoVisto = elenco;
-      elencoNormale = elenco.map((w) => {
-        const n = normalizza(w).toLowerCase();
+    let n = elenchiNormali.get(elenco);
+    if (!n) {
+      n = elenco.map((w) => {
+        const x = normalizza(w).toLowerCase();
         // Le scritture senza spazi fra le parole (giapponese, cinese) e quelle non latine si cercano anche dentro.
-        return { w: n, dentro: n.length >= 5 || /[^\x00-\x7f]/.test(n) };
+        return { w: x, dentro: x.length >= 5 || /[^\x00-\x7f]/.test(x) };
       });
+      elenchiNormali.set(elenco, n);
     }
-    return elencoNormale;
+    return n;
   }
 
   // Precaricare un link d'uscita fa uscire dal sito: meglio perdere il precarico di una pagina che l'accesso. Una
