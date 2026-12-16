@@ -58,14 +58,18 @@
   // Quanto lontano dalla parola si cerca la forma: una riga scarsa.
   const RAGGIO = 60;
 
-  // L'inizio fisso di una chiave privata pkcs8 in base64 senza intestazione (EC P-256 con e senza la pubblica, P-384,
-  // RSA, Ed25519): così la salvano le librerie, e così è la chiave dei feedback (#1507).
-  const INIZI_PKCS8 = [
+  // L'inizio fisso del corpo base64 di una chiave privata, con o senza intestazione: pkcs8 (EC P-256 con e senza la
+  // pubblica, P-384, RSA, Ed25519, la chiave dei feedback), RSA tradizionale da 1024 bit in su, EC tradizionale (P-256,
+  // secp256k1, P-384, P-521) e OpenSSH, cifrata o no (#1507). Prove con chiavi generate: guardianoStatico.test.mjs.
+  const INIZI_CHIAVE = [
     'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg',
     'MEECAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEJzAlAgEBBCA',
     'MIG2AgEAMBAGByqGSM49AgEGBSuBBAAiBIGeMIGbAgEBBDA',
     'MII[A-Za-z0-9+/]{3}IBADANBgkqhkiG9w0BAQEFAASC[A-Za-z0-9+/]{3}wgg[A-Za-z0-9+/]{2}AgEAAoI',
     'MC4CAQAwBQYDK2VwBCIEI',
+    'MII[A-Za-z0-9+/]{2}[AQgw]IBAAK[BC]',
+    'MH[cQ]CAQEEI', 'MIGkAgEBBDA', 'MIHcAgEBBEI',
+    'b3BlbnNzaC1rZXktdjEA',
   ];
 
   // Le chiavi si riconoscono dal prefisso che il loro emittente ci mette
@@ -73,6 +77,8 @@
   // Una chiave vera sta in poche centinaia di caratteri: il corpo si legge fino a MAX_TOKEN, e il gruppo dopo dice
   // che il token prosegue. Lì il testo è costruito apposta e chi controlla un'uscita lo tratta da saturo.
   const MAX_TOKEN = 1024;
+  // Il corpo di una chiave privata, a capo compresi: una RSA da 16384 bit ne ha circa 12.600 (#1505).
+  const MAX_CHIAVE = 16384;
   const FORME_CHIAVE = [
     ['\\bsk-', '[A-Za-z0-9_-]', 16],
     ['\\b(?:sk|pk|rk)_(?:live|test)_', '[A-Za-z0-9]', 10],
