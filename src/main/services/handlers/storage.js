@@ -336,6 +336,9 @@ module.exports = function register(on, ctx) {
         // L'elenco dei download vive nella memoria del suo modulo, che lo salva da lì: entra da lui (#1256).
         if (JSON.stringify(merged[DOWNLOADS_KEY]) !== JSON.stringify(current[DOWNLOADS_KEY])) require('../downloads').importa(merged[DOWNLOADS_KEY]);
         if (Mie) await Mie.importa(merged[MIE_KEY]);
+        // Appunti e cache delle risposte hanno file loro (#1258): la fusione col backup è già fatta, entrano intere.
+        if (scritte.has(CLIPBOARD_KEY)) await require('../cronologiaAppunti').importa(merged[CLIPBOARD_KEY]);
+        if (cambiata(AI_CACHE_KEY)) await globalThis.SN_AI_CACHE.importa(merged[AI_CACHE_KEY]);
         if (settings && typeof settings === 'object') await applySettingsUpdate(settings);
       });
       // Un backup di prima delle memorie per argomento porta lezioni: diventano preferenze come all'avvio (#1565).
