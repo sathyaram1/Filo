@@ -97,6 +97,44 @@ test('il fermo è il blocco fisso delle uscite, con una frase che l\'utente capi
   assert.match(DatiFilo.fermo('LEGGI_DOCUMENTO').output.frase, /^non ho letto il documento: /);
 });
 
+// #1843 giro 1 — le strade che finora solo il codice scritto provava, fatte girare.
+test('un file della cartella dati non si apre in una scheda, nemmeno oltre un collegamento o col nome quasi giusto', async () => {
+  require(join(ROOT, 'src', 'shared', 'urlNav.js'));
+  const FDC = require(join(ROOT, 'src', 'main', 'services', 'fileDelComputer.js'));
+  writeFileSync(join(DATI, 'nota.txt'), `la chiave è ${CHIAVE}`);
+  for (const p of [join(DATI, 'nota.txt'), join(CASA, 'scorciatoia', 'nota.txt'), join(DATI, 'Nota.TXT')]) {
+    const g = await FDC.giudica(p);
+    assert.equal(g.ok, false, p);
+    assert.equal(g.motivo, 'datiFilo', p);
+    assert.ok(!g.url, p);
+  }
+  const fuori = await FDC.giudica(join(CASA, 'Documenti', 'note.txt'));
+  assert.equal(fuori.ok, true);
+});
+
+test('l\'Aiuto di un sito non chiede l\'OK per cercare nella cartella dati: risponde subito che lì non cerca', async () => {
+  const Aiuto = require(join(ROOT, 'src', 'main', 'services', 'aiutoDocumenti.js'));
+  const domande = [];
+  const ricerche = [];
+  Aiuto.configura({
+    chiediSi: async (_wc, r) => { domande.push(r); return true; },
+    cerca: async (cosa, o) => { ricerche.push(o); return { risultati: [], indice: {}, fermata: false, cartellaMancante: '' }; },
+    cartellaChiesta: async (c) => ({ percorso: c, serie: false, rete: false }),
+  });
+  const wc = { isDestroyed: () => false, on() {}, once() {} };
+  for (const cartella of [DATI, join(CASA, 'scorciatoia')]) {
+    const r = await Aiuto.cerca(wc, { cosa: 'bolletta energia', cartella, origine: 'https://sito.example/pagina' });
+    assert.equal(r.ok, true, cartella);
+    assert.equal(r.cartellaDatiFilo, true, cartella);
+    assert.deepEqual(r.candidati, []);
+  }
+  assert.deepEqual(domande, [], 'nessun OK chiesto per una ricerca che non partirebbe');
+  assert.deepEqual(ricerche, [], 'l\'indice non viene interrogato');
+  // La riga che l'Aiuto mostra per quell'esito.
+  const sidebar = readFileSync(join(ROOT, 'src', 'content', 'sidebar.js'), 'utf8');
+  assert.match(sidebar, /r\.cartellaDatiFilo \? 'è la cartella dei file interni di Filo, dove stanno le tue chiavi: non ci cerco'/);
+});
+
 // Le strade della chat passano dal confine prima del gate dei livelli: ogni preparazione gira anche alla conferma.
 test('comandi, documenti, ricerca e file aperti in una scheda chiedono al confine prima di partire', () => {
   const leggi = (...p) => readFileSync(join(ROOT, 'src', 'main', 'services', ...p), 'utf8');
