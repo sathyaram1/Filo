@@ -268,7 +268,7 @@
       if (!Array.isArray(catalogo) || !catalogo.length) return no('catalogo');
       const voce = catalogo.find((m) => m && typeof m.id === 'string' && idDiCatalogo(m.id) === idDiCatalogo(id));
       if (!voce) return no('sconosciuto');
-      if (!(typeof voce.hugging_face_id === 'string' && voce.hugging_face_id.trim())) return no('chiuso');
+      if (!apertoNelCatalogo(voce)) return no('chiuso');
       weights = 'open';
     }
     const ammessi = hosts.filter((h) => h && !hostPolicyViolation(h, id, lista));
