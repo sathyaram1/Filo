@@ -45,10 +45,13 @@ before(() => {
 after(() => { DatiFilo._perLeProve.cartella(null); Indice._azzera(); if (CASA) togliCartella(CASA); });
 
 test('un file della cartella dati già nell\'indice di una versione di prima non torna fra i risultati', async () => {
+  // Fermata dall'utente prima che il giro rilegga le cartelle: i risultati vengono dall'indice com'era sul disco.
+  const fermata = await Indice.cerca('bolletta energia', { cartella: join(CASA, '.config'), segnale: AbortSignal.abort() });
+  assert.equal(fermata.fermata, true);
   const tutto = await Indice.cerca('bolletta energia');
   assert.ok(tutto.risultati.some((x) => x.nome === 'bolletta.txt'), JSON.stringify(tutto.risultati));
   const sopra = await Indice.cerca('bolletta energia', { cartella: join(CASA, '.config') });
-  for (const r of [tutto, sopra]) {
+  for (const r of [fermata, tutto, sopra]) {
     assert.ok(!r.risultati.some((x) => x.percorso.startsWith(DATI)), JSON.stringify(r.risultati));
     assert.ok(!JSON.stringify(r).includes(CHIAVE));
   }
