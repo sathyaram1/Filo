@@ -362,11 +362,16 @@
     return looksEncrypted(value);
   }
 
-  // Sezioni disegnabili solo se la pagina non legge NESSUNO stato: o hai la chiave e li leggi
-  // tutti, o nessuno. Un documento storto fra mille leggibili lascia la barra al suo posto.
+  // Sezioni disegnabili finché gli stati illeggibili restano una parte trascurabile: senza chiave i pochi documenti
+  // vecchi in chiaro mescolerebbero tutto nei Ricevuti (#1042), mentre un documento storto fra mille leggibili lascia
+  // la barra al suo posto. Oltre questa quota la lista non è attendibile.
+  const QUOTA_ILLEGGIBILI = 0.1;
   function sectionsReliable(feedbacks) {
     const list = feedbacks || [];
-    return !list.length || !list.every(statusUnreadable);
+    if (!list.length) return true;
+    let illeggibili = 0;
+    for (const fb of list) if (statusUnreadable(fb)) illeggibili++;
+    return illeggibili <= list.length * QUOTA_ILLEGGIBILI;
   }
 
   // Senza chiave l'unica cosa vera è l'enum grossolano in chiaro (`statusPublic`), e va
@@ -1726,6 +1731,16 @@
     saltato: { classe: 'spam',   etichetta: 'Saltato dall’owner' },
   };
 
+  // «Salta il controllo» si offre dove il server lo accetta e la pagina da browser lo mostra: un audit bocciato, o una
+  // pratica ancora ferma sul controllo di sicurezza. Anche quella già «saltata» il cui rinvio al cancello non è riuscito
+  // (GitHub giù): il messaggio le dice di ripremere, e senza il tasto resterebbe ferma (#1329.1). PURA.
+  function saltoAuditOfferto(fb) {
+    const l = livelliOf(fb).l4;
+    if (String((l && l.esito) || '').trim() === 'fail') return true;
+    const n = normalizeStatus(fb);
+    return n.status === 'design' && (n.statusReason || (fb && fb.blockReason)) === 'secaudit';
+  }
+
   /** Livello 4: l'audit di sicurezza sul lavoro fatto. PURA. */
   function livelloL4(fb, opts) {
     const titolo = 'Audit di sicurezza';
@@ -1733,12 +1748,13 @@
     const l = livelliOf(fb).l4;
     const esito = String((l && l.esito) || '').trim();
     const info = L4_ESITI[esito];
+    const azioni = saltoAuditOfferto(fb) ? ['salta_l4'] : [];
     if (!info) {
       return forma('l4', 'pentagono', titolo, null, 'nonfatto', {
         titolo,
         righe: [],
         testo: 'Audit non ancora fatto: si controlla il lavoro, non la segnalazione, quindi arriva quando c’è un fix da guardare.',
-        azioni: [],
+        azioni,
       });
     }
     const righe = [riga('Esito', info.etichetta)];
@@ -1758,7 +1774,7 @@
       illeggibile: valueUnreadable(l.testo),
       // Bocciato: l'owner legge e può andare avanti lo stesso. Il cancello di fusione (L5) resta,
       // quindi non è un via libera cieco.
-      azioni: esito === 'fail' ? ['salta_l4'] : [],
+      azioni,
       sha,
       // #3173: il server ha già calcolato i file che vorrebbero il sì alla fusione (sono nel testo): un tasto vale tutti e due.
       conSi: esito === 'fail' && l.conSi === true,
@@ -2512,7 +2528,7 @@
     isRicevutiStatus, chiedeFiduciaPerLaCoda, localApprovalCheck, localSignCheck, localSenderCheck, praticaChiusa,
     segnaliDeiGiudici, segnalatoComeAttacco, giudizioPerLettura,
     panelComplete, judgesNote, reasonText, isRitirato,
-    statusUnreadable, valueUnreadable, sectionsReliable, publicStateLabel, PUBLIC_STATE_HINT,
+    statusUnreadable, valueUnreadable, sectionsReliable, QUOTA_ILLEGGIBILI, saltoAuditOfferto, publicStateLabel, PUBLIC_STATE_HINT,
     ownerActions, ownerActionFor, fidatoEInCoda, ownerActionAllowsStatus, stateBadge,
     classifyReevalResult, reevalErrorHint, REEVAL_WASTE_LIMIT,
     livelli, livelloPer, livelloL1, livelloL2, livelloL3, livelloL4, livelloL5, righeStato,

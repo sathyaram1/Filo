@@ -24,6 +24,9 @@ let base = '';
 let segno = null;
 let rispostaClear = null;
 const chiamate = [];
+// Sotto il minuto il token nasce già scaduto: ogni chiamata passa dal rinnovo.
+let durataToken = '3600';
+let tokenGuasto = false;
 
 function b64url(s) { return Buffer.from(s).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); }
 function jwt(uid, extra = {}) {
@@ -46,7 +49,12 @@ test.beforeAll(async () => {
         return json(res, 200, { idToken: jwt('anon-1'), refreshToken: 'rt-anon', expiresIn: '3600', localId: 'anon-1' });
       }
       if (url === '/token') {
-        return json(res, 200, { id_token: jwt('owner-1', { email: OWNER_EMAIL }), refresh_token: 'rt-owner', expires_in: '3600', user_id: 'owner-1' });
+        // Un proxy davanti al servizio dei token che risponde 403 (#1352): il rinnovo non è la chiamata.
+        if (tokenGuasto) {
+          res.writeHead(403, { 'Content-Type': 'text/html' });
+          return res.end('<html><body>403 Forbidden</body></html>');
+        }
+        return json(res, 200, { id_token: jwt('owner-1', { email: OWNER_EMAIL }), refresh_token: 'rt-owner', expires_in: durataToken, user_id: 'owner-1' });
       }
       if (url === '/ownerSenderFlag') {
         const data = body.data || {};
@@ -81,6 +89,8 @@ test.beforeEach(() => {
   segno = { flagged: true, reason: MOTIVO, flaggedAt: '2026-09-29T08:00:00.000Z' };
   rispostaClear = null;
   chiamate.length = 0;
+  durataToken = '3600';
+  tokenGuasto = false;
 });
 
 // Il main riconosce l'owner come dopo un accesso vero: è il suo cancello che decide, non la pagina.
@@ -221,6 +231,29 @@ test('#922 — se il server rifiuta, l’owner legge perché e il segno resta', 
   await expect(page.locator('#mgActionMsg')).toContainText('Il segno resta');
   await expect(page.locator('#mgActionMsg')).toContainText('500');
   await expect(page.locator('#mgSegnoTestata')).toContainText('Mittente segnato come pericoloso');
+});
+
+test('#1352 — un rinnovo della sessione respinto con 403 dice che il servizio d’accesso non risponde, non che il server ha risposto 403', async ({ app, openTab }) => {
+  durataToken = '30';
+  const page = await apri(app, openTab, [FB_FERMATO]);
+  await apriDettaglio(page, FB_FERMATO._id);
+  await expect(page.locator('#mgSegnoBtn')).toBeVisible();
+
+  tokenGuasto = true;
+  await page.locator('#mgSegnoBtn').click();
+  await page.locator('#mgSegnoConferma').getByRole('button', { name: 'Togli il segno' }).click();
+  const msg = page.locator('#mgActionMsg');
+  await expect(msg).toContainText('servizio di accesso non ha risposto');
+  await expect(msg).not.toContainText('403');
+  await expect(msg).not.toContainText('Il server ha risposto');
+  expect(clear()).toHaveLength(0);
+  await expect(page.locator('#mgSegnoTestata')).toContainText('Mittente segnato come pericoloso');
+
+  // Tornato il servizio, lo stesso gesto riesce.
+  tokenGuasto = false;
+  await page.locator('#mgSegnoBtn').click();
+  await page.locator('#mgSegnoConferma').getByRole('button', { name: 'Togli il segno' }).click();
+  await expect(page.locator('#mgSegnoTestata')).toContainText('Segno tolto');
 });
 
 test('#922 — lo stesso gesto nel pannello del mittente; su un feedback che il segno non ha fermato niente tasto', async ({ app, openTab }) => {

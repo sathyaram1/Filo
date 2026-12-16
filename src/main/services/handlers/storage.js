@@ -19,7 +19,7 @@ module.exports = function register(on, ctx) {
   // (campi letti e scritti, scomparti del magazzino): le stesse delle spinte.
   const {
     isFilo, impostazioniPerOrigine, storagePerOrigine, indirizziDelMittente,
-    chiaviStoragePerOrigine, scritturaStorageAmmessa, scritturaImpostazioniAmmessa,
+    chiaviStoragePerOrigine, scritturaStorageAmmessa, scritturaImpostazioniAmmessa, senzaChiaviSoloMain,
   } = require('../impostazioniPerOrigine');
   const vietato = { ok: false, code: 'forbidden', error: 'forbidden' };
   const { soloFilo } = require('./origine');
@@ -45,7 +45,7 @@ module.exports = function register(on, ctx) {
   on('_storage:get', async (msg, sender, origin) => {
     const chiavi = chiaviStoragePerOrigine(msg.keys ?? null, origin, origineRiquadro(sender));
     const value = await globalThis.chrome.storage.local.get(chiavi);
-    return { ok: true, value: storagePerOrigine(value, origin, SETTINGS_KEY, indirizziDelMittente(sender)) };
+    return { ok: true, value: storagePerOrigine(senzaChiaviSoloMain(value), origin, SETTINGS_KEY, indirizziDelMittente(sender)) };
   });
 
   on('_storage:set', async (msg, sender, origin) => {

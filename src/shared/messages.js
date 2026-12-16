@@ -869,6 +869,11 @@
     // `clear` toglie il segno solo con la frase della conferma, che la pagina manda dopo il sì dell'owner.
     // Solo pagine `filo://`, solo il proprietario.
     FEEDBACK_SENDER_FLAG: 'feedback_sender_flag', // { feedbackId, action:'read'|'clear', conferma? } → { ok, flagged, reason, flaggedAt, clearedAt } | { ok:false, error }
+    // La chiave privata dei feedback (#1042): la finestra di scelta la apre il main, che legge il file e lo conserva
+    // cifrato. Alla pagina arriva solo se c'è e da dove viene, mai la chiave. Solo la Gestione, solo il proprietario.
+    FEEDBACK_CHIAVE_STATO: 'feedback_chiave_stato', // {} → { ok, presente, fonte:'ambiente'|'sviluppo'|'file'|null, salvabile }
+    FEEDBACK_CHIAVE_CARICA: 'feedback_chiave_carica', // {} → { ok, fonte } | { ok:false, annullato:true } | { ok:false, error }
+    FEEDBACK_CHIAVE_CAMBIATA: 'feedback_chiave_cambiata', // broadcast {} alle pagine di Filo dopo un carico riuscito
     // Le domande all'owner (#1149, SPEC-DOMANDE.md §3), dalla callable ownerDomande: le azioni le applica il server,
     // che decide anche chi ha scritto ogni turno. Solo pagine `filo://`, solo il proprietario.
     DOMANDE_ELENCO: 'domande_elenco',       // { dopo?:<ms>, tutte?:bool } → { ok, domande:[…], riferimenti:{}, adesso } | { ok:false, error }

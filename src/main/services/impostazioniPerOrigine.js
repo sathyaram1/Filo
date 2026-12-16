@@ -425,8 +425,34 @@ function spingiAllaFinestra(win, message) {
 
 // Le chiavi che un sito può chiedere al magazzino, nella stessa forma della
 // richiesta (null = tutte le sue, stringa, elenco, oggetto coi valori di ripiego).
+// Le chiavi che restano al main (SN_CONST.CHIAVI_STORAGE_SOLO_MAIN): nemmeno una pagina filo:// le legge o le scrive.
+function chiaviSoloMain() {
+  if (!globalThis.SN_CONST) require('../../shared/constants.js');
+  return globalThis.SN_CONST.CHIAVI_STORAGE_SOLO_MAIN;
+}
+
+/** Il valore letto dal magazzino senza le chiavi del main: anche una lettura di tutto (`null`) le perde. */
+function senzaChiaviSoloMain(valore) {
+  if (!valore || typeof valore !== 'object') return valore;
+  const via = chiaviSoloMain().filter((k) => own(valore, k));
+  if (!via.length) return valore;
+  const out = { ...valore };
+  for (const k of via) delete out[k];
+  return out;
+}
+
 function chiaviStoragePerOrigine(keys, origine, origineRiquadro) {
-  if (isFilo(origine)) return keys;
+  if (isFilo(origine)) {
+    const ammessa = (k) => !chiaviSoloMain().includes(k);
+    if (typeof keys === 'string') return ammessa(keys) ? keys : [];
+    if (Array.isArray(keys)) return keys.filter(ammessa);
+    if (keys && typeof keys === 'object') {
+      const out = {};
+      for (const k of Object.keys(keys)) if (ammessa(k)) out[k] = keys[k];
+      return out;
+    }
+    return keys;
+  }
   const ammessa = (k) => typeof k === 'string' && (CHIAVI_STORAGE_WEB.includes(k) || chiaveDelSito(k, origineRiquadro));
   if (keys == null) return [...CHIAVI_STORAGE_WEB];
   if (typeof keys === 'string') return ammessa(keys) ? keys : [];
@@ -441,8 +467,9 @@ function chiaviStoragePerOrigine(keys, origine, origineRiquadro) {
 
 // Scrivere o togliere scomparti da un sito: solo quelli dei content script.
 function scritturaStorageAmmessa(keys, origine, origineRiquadro) {
-  if (isFilo(origine)) return true;
   const elenco = Array.isArray(keys) ? keys : [keys];
+  if (elenco.some((k) => chiaviSoloMain().includes(k))) return false;
+  if (isFilo(origine)) return true;
   return elenco.every((k) => typeof k === 'string'
     && (CHIAVI_STORAGE_WEB_SCRITTURA.includes(k) || chiaveDelSito(k, origineRiquadro)));
 }
@@ -488,4 +515,5 @@ module.exports = {
   chiaviStoragePerOrigine,
   scritturaStorageAmmessa,
   storagePerOrigine,
+  senzaChiaviSoloMain,
 };

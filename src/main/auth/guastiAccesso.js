@@ -4,6 +4,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { FRASI } = require('./esitoAccesso');
 
 // Le sole risposte di securetoken che dicono «questa credenziale non vale più». Tutto il resto (5xx, 429,
 // un proxy che risponde 403, la chiave API del progetto rifiutata) è un servizio che adesso non serve.
@@ -20,13 +21,29 @@ function rinnovoRifiutato(testo) {
   return RIFIUTI_DEFINITIVI.has(codiceRifiuto(testo));
 }
 
-// Nessun numero di stato nel testo: chi legge lo stato dal messaggio lo scambierebbe per la risposta della
-// chiamata che stava facendo (un 403 in Gestione diventa «non sei amministratore»). Lo stato sta in httpStatus.
-function nonRaggiungibile(status) {
-  const e = new Error('il servizio di accesso non risponde adesso: riprova fra poco');
-  e.code = 'servizio_non_raggiungibile';
-  e.httpStatus = status;
+// Un errore del rinnovo della sessione non si presenta come la risposta della chiamata che stava facendo (#1352):
+// niente numero di stato nel testo, e lo stato non sta in `httpStatus`, il campo degli errori delle chiamate, ma
+// in `statoServizio`. Il testo è già la frase per chi lo legge, su ogni strada che mostra `e.message`.
+const FRASI_ACCESSO = {
+  servizio_non_raggiungibile: FRASI.servizio,
+  sessione_rifiutata: 'La sessione non vale più: rifai l\'accesso.',
+};
+
+function erroreAccesso(code, status) {
+  const e = new Error(FRASI_ACCESSO[code]);
+  e.code = code;
+  e.statoServizio = status;
   return e;
+}
+
+const nonRaggiungibile = (status) => erroreAccesso('servizio_non_raggiungibile', status);
+// Il rinnovo che il servizio dei token rifiuta per sempre: la sessione è chiusa, serve un accesso nuovo.
+const sessioneRifiutata = (status) => erroreAccesso('sessione_rifiutata', status);
+
+// La frase di un errore d'accesso, '' se l'errore è d'altro: chi formatta l'errore di una chiamata la chiede
+// prima di leggerne lo stato HTTP.
+function fraseAccesso(e) {
+  return (e && Object.prototype.hasOwnProperty.call(FRASI_ACCESSO, e.code)) ? FRASI_ACCESSO[e.code] : '';
 }
 
 // Due punti e punti non stanno in un nome di file su Windows.
@@ -76,4 +93,4 @@ function togliDaParte(file, etichetta) {
   for (const f of daParte(file, etichetta)) { try { fs.rmSync(f, { force: true }); } catch (_) {} }
 }
 
-module.exports = { rinnovoRifiutato, codiceRifiuto, nonRaggiungibile, timbro, metteDaParte, riprendiDaParte, togliDaParte };
+module.exports = { rinnovoRifiutato, codiceRifiuto, nonRaggiungibile, sessioneRifiutata, fraseAccesso, timbro, metteDaParte, riprendiDaParte, togliDaParte };

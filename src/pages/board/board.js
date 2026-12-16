@@ -189,7 +189,7 @@
     const ok = !!(signedIn && uid);
     for (const { id } of a.gesti.values()) if (avvisi.get(id)?.code === 'accesso') avvisi.delete(id);
     if (!ok) {
-      const testo = (r && typeof r.error === 'string' && r.error.trim()) || 'Accesso non riuscito: riprova.';
+      const testo = (r && typeof r.error === 'string' && r.error.trim()) || window.SN_CONST.FRASE_ACCESSO_FALLITO;
       for (const { id } of a.gesti.values()) avvisi.set(id, { testo, code: 'accesso-ko' });
       if (a.testa || !a.gesti.size) accessoFallito = testo;
     }
