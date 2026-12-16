@@ -215,7 +215,7 @@
     producerOnlyRule, servedPolicyViolation, NARROW_MODEL_PRODUCERS, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
     idDiCatalogo, registraCatalogoPesi, registraCaricatoreCatalogo, aggiornaCatalogoPesi, isOpenWeightsModelId,
     isOpenWeightsEntry, creditsAllowModel, creditsAllowModelLetto, hostPolicyViolation, zdrCatalogFrom, isZdrHost,
-    giudizioCambioModello,
+    ritenzioneZeroRichiesta, hostSenzaRitenzione, giudizioCambioModello,
   } = POLITICA;
 
   // Perché ogni voce di serie è nella lista: la pagina «Modelli predefiniti» lo
