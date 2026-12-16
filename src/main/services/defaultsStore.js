@@ -176,7 +176,9 @@ async function refreshIfStale(maxAgeMs = DEFAULT_MAX_AGE_MS) {
 
 // Dopo una lettura fallita si riprova da soli, con attese crescenti e al ritorno della rete: senza, la chat restava
 // ferma anche a rete tornata finché non si apriva la pagina Modelli (#3305).
-const riletture = Arrivo.creaRiletture({ rileggi: () => rinfrescaOra() });
+// Solo dentro Electron: negli unit test una rilettura partita a prova finita andrebbe sulla rete vera.
+const SENZA_RILETTURE = { fallita() {}, riuscita() {} };
+let riletture = process.versions.electron ? Arrivo.creaRiletture({ rileggi: () => rinfrescaOra() }) : SENZA_RILETTURE;
 
 // Chi sta per usare un modello senza configurazione la richiede prima di arrendersi (#3305): la chat, «Riprova».
 // Il freno tiene una raffica di chiamate su una lettura sola: chi arriva subito dopo un fallimento non riaspetta.
