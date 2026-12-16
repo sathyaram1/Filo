@@ -17,7 +17,7 @@
     fiducia: 'lancia per la prima volta il codice di un autore a cui non hai ancora dato fiducia',
     fidato: 'lancia il codice di un autore a cui hai dato fiducia',
     admin: 'chiede i permessi di amministratore',
-    storia: 'riscrive la storia di git, o toglie delle modifiche che poi non tornano',
+    storia: 'riscrive la storia di git: i salvataggi tolti, qui o sul server, possono non tornare',
     ingresso: 'scrive dove si decide chi entra nel computer o cosa parte all\'avvio: chiavi, avvio automatico, profili della shell',
     delicato: 'legge una cartella delicata: chiavi, password o profili del browser',
     spedisce: 'spedisce un file a un altro computer',
