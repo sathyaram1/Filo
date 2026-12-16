@@ -417,7 +417,7 @@ fretta.
   numeri e valori, non i motivi: quelli sono per l'owner.
 - **Cosa scrivi:** il modello o la catena di una funzione nel profilo normale (`models.<funzione>`) o leggero
   (`profiloLeggero.<funzione>`), e una voce nuova del registro (`modelRegistry.<nome>`, solo OpenRouter: il nome lo dà
-  il modello, non quello che scrivi, e la risposta dice quale). Una voce che c'è già, o la sua
+  il modello, non quello che scrivi, e la risposta dice quale; l'etichetta la scrive l'owner). Una voce che c'è già, o la sua
   storia, è dell'owner. Non tocchi l'elenco dei modelli stretti, la lista dei fornitori esclusi, le manopole dei
   crediti, il modo di pagamento: sono dell'owner.
 - **Il server giudica, non tu:** Anthropic servito da Anthropic; pesi aperti secondo il catalogo del router letto in
