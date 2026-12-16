@@ -18,7 +18,7 @@ function cartella() {
     const { app } = require('electron');
     if (app && typeof app.getPath === 'function') return app.getPath('userData');
   } catch (_) { /* fuori da Electron */ }
-  return process.env.FILO_USER_DATA || '';
+  return require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA');
 }
 
 // I nomi della stessa cartella: dove porta davvero, e su Windows le giunzioni che il sistema tiene per i programmi vecchi
