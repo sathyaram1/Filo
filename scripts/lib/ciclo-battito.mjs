@@ -53,7 +53,7 @@ export async function cicloBattito({
           log(`battito finito: ${r.reason}`);
           return chiudi(0);
         } else {
-          if (!primoGuastoMs) primoGuastoMs = ora;
+          if (primoGuastoMs === null) primoGuastoMs = ora;
           // Si insiste finché il semaforo può ancora essere vivo: oltre, il biglietto è morto comunque.
           if (ora - primoGuastoMs >= tettoGuastoMs) {
             log(`battito finito: canale irraggiungibile da ${Math.round((ora - primoGuastoMs) / 60000)} minuti`);
