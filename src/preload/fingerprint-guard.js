@@ -292,7 +292,7 @@ function parteFingerprint(seed) {
   // ---- WebGL readPixels ----
   // Righe e posizioni come le vede toDataURL dello stesso canvas: le due letture devono coincidere.
   // Il buffer si riconosce dal tipo e non con instanceof: può venire da un'altra finestra.
-  var tagTA = gOPD(getProto(Uint8Array.prototype), Symbol.toStringTag).get, isView = ArrayBuffer.isView;
+  var tagTA = gOPD(getProto(Uint8Array.prototype), Symbol.toStringTag).get, isView = ArrayBuffer.isView, U8 = Uint8Array;
   function patchGL(proto, gl2) {
     if (!proto || !proto.readPixels) return;
     var oRead = proto.readPixels, oParam = proto.getParameter;
