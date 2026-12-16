@@ -126,15 +126,16 @@
     return { voci };
   }
 
-  /** Il pezzo delle impostazioni che scrive le voci; «chiede» resta come voce tolta (la fusione non cancella le chiavi). */
+  /** Il pezzo delle impostazioni che scrive le voci; «chiede» resta come voce tolta (la fusione non cancella le chiavi).
+   *  Cambia tutte le voci che nominano l'applicazione: con la più stretta che vince, una rimasta indietro annullerebbe il cambio. */
   function partialDi(voci, impostazioni) {
     const esistenti = elenco(impostazioni);
     const applicazioni = {};
     for (const { nome, stato } of voci) {
       const k = chiave(nome);
-      // Una voce già scritta con altre maiuscole o parole resta sotto la sua chiave: «excel» non ne crea una seconda.
-      const gia = Object.keys(esistenti).find((kv) => chiave(kv) === k) || k;
-      applicazioni[gia] = { nome: (esistenti[gia] && esistenti[gia].nome) || nome, stato };
+      const gia = Object.keys(esistenti).filter((kv) => nomina(chiave(kv), k));
+      if (!gia.length) applicazioni[k] = { nome, stato };
+      for (const kv of gia) applicazioni[kv] = { nome: String((esistenti[kv] && esistenti[kv].nome) || nome), stato };
     }
     return { altreApp: { applicazioni } };
   }
