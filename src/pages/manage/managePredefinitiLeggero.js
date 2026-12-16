@@ -118,5 +118,5 @@
     return P().normalizza(out);
   }
 
-  window.SN_PREDEFINITI_LEGGERO = { carica, cella, collect, aggiornaStime, perche };
+  window.SN_PREDEFINITI_LEGGERO = { carica, cella, collect, aggiornaStime, perche, imposta };
 })();
