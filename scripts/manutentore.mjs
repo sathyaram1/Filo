@@ -1695,8 +1695,6 @@ export function righeL4(x) {
   for (const b of (x && x.bocciature) || []) {
     righe.push(`#${String(b.num || '').replace(/^#/, '')} ${String(b.sha || '(senza commit)').slice(0, 40)} «${b.titolo || ''}»`);
     if (b.motivo) righe.push(...String(b.motivo).split('\n').map((l) => `    ${l}`));
-    if (b.fidatoDallOwner === true) righe.push(`    ${FIDATO_DALL_OWNER}`);
-    if (rigaLettura(b.lettura)) righe.push(rigaLettura(b.lettura));
     if (b.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
   }
   if (!righe.length) righe.push('Nessun controllo bocciato su lavori fidati a catena pulita.');
