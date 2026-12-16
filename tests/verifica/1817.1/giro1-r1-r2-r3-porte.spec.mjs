@@ -22,7 +22,7 @@ const PAGINE = {
 <select id="t" name="turno"><option>scegli</option><option>Venerdì 21:00</option></select><button>Prenota</button></form>
 <script>document.getElementById('t').addEventListener('change', (e) => fetch('/prenota', { method: 'POST', body: e.target.value }));
 document.getElementById('f').addEventListener('submit', (e) => e.preventDefault());</script>`,
-  '/turno-solo': `<title>Prenota</title><label for="t">Turno</label>
+  '/turno-solo': `<title>Prenota</title><label for="n">Nome</label><input id="n" name="nome"><label for="t">Turno</label>
 <select id="t" name="turno"><option>scegli</option><option>Venerdì 21:00</option></select>
 <script>document.getElementById('t').addEventListener('change', (e) => fetch('/prenota', { method: 'POST', body: e.target.value }));</script>`,
 };
