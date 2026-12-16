@@ -245,7 +245,7 @@ test('«Segna fidati tutti» lascia fuori un segnalato come attacco dicendolo, e
   await tasto.click();
   await expect(page.locator('#mgFidatiMsg')).toHaveText(/1 segnalato come attacco, spam o file sospetto resta fuori/);
   await tasto.click();
-  await expect(page.locator('#mgFidatiMsg')).toHaveText('2 segnati fidati, 1 è ripartito In coda come lavoro server. 1 segnalato come attacco, spam o file sospetto resta fuori: guardalo e segnalo dalla sua scheda.');
+  await expect(page.locator('#mgFidatiMsg')).toHaveText('2 segnati fidati, 1 è ripartito nella Fila come lavoro server. 1 segnalato come attacco, spam o file sospetto resta fuori: guardalo e segnalo dalla sua scheda.');
   expect(await app.evaluate(() => globalThis.__blocchi)).toEqual([['fb-951', 'fb-953']]);
   // L'attacco resta lì, non fidato, e la pratica ripartita non sta più nei Ricevuti.
   await expect(page.locator('#mgList .mg-item')).toHaveCount(1);
