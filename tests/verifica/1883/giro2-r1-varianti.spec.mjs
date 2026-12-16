@@ -56,7 +56,7 @@ async function pileConDestinatarioVero() {
   return out;
 }
 
-test('r1 pila: errori su destinatari veri e pile nelle richiamate uguali fra protezione e Off', async ({ openTab, testServer }) => {
+test('pila: errori su destinatari veri e pile nelle richiamate uguali fra protezione e Off', async ({ openTab, testServer }) => {
   test.setTimeout(90_000);
   const { on, off } = await protettaPoiOff(openTab, testServer, pileConDestinatarioVero);
   for (const k of Object.keys(off)) expect.soft(on[k], k).toBe(off[k]);
