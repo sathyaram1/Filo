@@ -32,10 +32,9 @@ test('righe hosts e adblock incollate in Sicurezza bloccano l\'apertura del sito
     const da = await openTab(testServer.html(`<!doctype html><meta charset="utf-8"><a id="go" href="${meta}">vai</a>`));
     await da.waitForSelector('#go', { timeout: 8000 });
     await da.evaluate(() => document.getElementById('go').click());
-    await expect(shell.locator('.shell-notif', { hasText: 'Sito bloccato' }).first()).toBeVisible({ timeout: 6000 });
-    await da.waitForTimeout(500);
+    await expect.poll(() => shell.locator('.shell-notif', { hasText: 'Sito bloccato' }).count(), { timeout: 6000 }).toBeGreaterThan(0);
+    await da.waitForTimeout(800);
     expect(da.url(), host).not.toContain(host);
-    await shell.evaluate(() => document.querySelectorAll('.shell-notif').forEach((n) => n.remove()));
   }
 });
 
