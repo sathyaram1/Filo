@@ -184,7 +184,7 @@ test('limite di spesa del mese finito: un avviso solo, con la strada per cambiar
   await giudica('https://sites.google.com/view/conto-due');
   await giudica('https://sites.google.com/view/conto-tre');
   expect(await app.evaluate(() => globalThis.__chiamate1310)).toBe(1);
-  await expect(page.locator('.sn-toast', { hasText: 'Il controllo AI dei siti è fermo' })).toHaveCount(1);
+  expect(await fermi()).toHaveLength(1);
 
   // Riaperta, la pagina lo dice ancora.
   await page.reload();
