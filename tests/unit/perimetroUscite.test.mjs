@@ -37,7 +37,8 @@ test('uno strumento non dichiarato non parte da sé anche se il modello lo chied
       const r = A.decide({ livello, stato: 'contaminato', costo, dentroPerimetro: false });
       assert.notEqual(r, 'si', `${livello}, costo ${costo}: fuori perimetro partiva da solo`);
     }
-    assert.equal(A.decide({ livello, stato: 'contaminato', costo: 4, dentroPerimetro: false }), 'no', `${livello}: il costo 4 dopo una lettura è no`);
+    // D-122: dopo una lettura il costo 4 vuole le parole del riquadro, che nomina cosa ha letto.
+    assert.equal(A.decide({ livello, stato: 'contaminato', costo: 4, dentroPerimetro: false }), 'conferma', `${livello}: il costo 4 dopo una lettura vuole le parole`);
   }
   // Senza perimetro, lo stesso costo 1 dopo una lettura a Normale partiva: è questo che il perimetro chiude.
   assert.equal(A.decide({ livello: 'default', stato: 'contaminato', costo: 1, dentroPerimetro: true }), 'si');
