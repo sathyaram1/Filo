@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.15', date: '2026-12-16',
+      fixes: [
+        { testo: 'Quando Filo compra o compila per te in un sito, ti chiede sempre il sì prima che parta qualcosa, anche con «Concludi l\'acquisto», «Order now» o un «Avanti» fatto da link, e lo scontrino mostra il totale da pagare. Il tetto per acquisto e i siti dove hai già comprato li trovi in Sicurezza.', segnalazione: 1817 },
+      ],
+    },
+    {
       version: '0.3.14', date: '2026-12-15',
       features: [
         { testo: 'Nel quaderno delle memorie puoi correggere più righe di fila senza che la seconda si richiuda da sola, e «Cancellare per sempre?» mostra la riga in un riquadro suo, separata dalle parole di Filo.', segnalazione: [872, 592] },

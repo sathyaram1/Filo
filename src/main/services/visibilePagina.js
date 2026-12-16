@@ -30,6 +30,8 @@ function regoleVisibilita() {
     if (/hidden|clip/.test(`${cs.overflow} ${cs.overflowX} ${cs.overflowY}`) && (px(cs.maxHeight) === 0 || px(cs.height) <= 1)) return true;
     return false;
   };
+  // Un elemento che lo stile spegne con tutto quello che contiene.
+  const spento = (cs) => cs.display === 'none' || cs.contentVisibility === 'hidden' || invisibile(cs);
   // Il colore sotto un elemento, o null se non si sa (un'immagine di sfondo, un riquadro posato sopra qualcos'altro).
   const sfondi = new Map();
   const sfondoDi = (el) => {
@@ -64,13 +66,13 @@ function regoleVisibilita() {
     }
     return false;
   };
-  return { px, stile, colore, invisibile, testoInvisibile };
+  return { px, stile, colore, invisibile, spento, testoInvisibile };
 }
 
 // Serializza solo ciò che si vede, senza script, entrando nelle shadow root aperte. Le schede in secondo piano sono
 // grandi 0×0: qui si guarda lo stile calcolato, mai le misure a schermo.
 function serializzaVisibile(opz, regole) {
-  const { px, stile: stileDi, colore, invisibile, testoInvisibile } = regole();
+  const { px, stile: stileDi, colore, spento, testoInvisibile } = regole();
   // Con la pagina impaginata conta anche DOVE sta il testo (#757 r1): fuori da dove si arriva scorrendo, ritagliato da
   // un contenitore, sotto uno sfondo pieno. Solo nel documento principale; senza misure decide lo stile, come prima.
   const geo = !(opz && opz.senzaMisure) && typeof innerWidth === 'number' && innerWidth > 2 && innerHeight > 2
@@ -179,7 +181,6 @@ function serializzaVisibile(opz, regole) {
     }
     return el.childNodes;
   };
-  const stile = (el) => (el.ownerDocument && el.ownerDocument.defaultView ? el.ownerDocument.defaultView : window).getComputedStyle(el);
   // `taglio`: dove i contenitori che ritagliano lasciano vedere (null = senza misure); `scorre`: dove quelli che scorrono
   // mostrano adesso, fuori dal quale il colpo non si prova. Tutti e due in coordinate del documento.
   const visita = (nodo, prof, csPadre, padre, taglio = null, scorre = TUTTO) => {
@@ -203,8 +204,8 @@ function serializzaVisibile(opz, regole) {
       return;
     }
     let cs = null;
-    try { cs = stile(nodo); } catch (_) {}
-    if (cs && (cs.display === 'none' || cs.contentVisibility === 'hidden' || invisibile(cs))) return;
+    try { cs = stileDi(nodo); } catch (_) {}
+    if (cs && spento(cs)) return;
     const nome = tag.toLowerCase();
     // Quello che la pagina mostra preso da un altro indirizzo: dello stesso sito si legge come il resto, di un altro
     // resta l'indirizzo, perché il modello sappia che c'è e possa leggerlo. Un pixel di tracciamento non conta.

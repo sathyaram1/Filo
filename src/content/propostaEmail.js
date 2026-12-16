@@ -59,21 +59,7 @@
 
   function idoneo(el) {
     if (!el || el.nodeType !== 1 || String(el.tagName).toLowerCase() !== 'input') return false;
-    let label = '';
-    try { const l = el.labels && el.labels[0]; if (l) label = l.textContent || ''; } catch (_) {}
-    const attr = (n) => el.getAttribute(n) || '';
-    let labelledBy = '';
-    try {
-      const radice = el.getRootNode();
-      const cerca = radice && typeof radice.getElementById === 'function' ? radice : document;
-      labelledBy = attr('aria-labelledby').split(/\s+/).filter(Boolean).slice(0, 8)
-        .map((id) => { const n = cerca.getElementById(id); return n ? n.textContent || '' : ''; }).join(' ');
-    } catch (_) {}
-    return C.chiedeAccesso({
-      tag: 'input', type: el.type, autocomplete: attr('autocomplete'), name: attr('name'), id: el.id || '',
-      placeholder: attr('placeholder'), ariaLabel: attr('aria-label'), labelledBy, title: attr('title'), label,
-      disabled: el.disabled, readOnly: el.readOnly,
-    }, location.hostname);
+    return C.chiedeAccesso(C.trattiDi(el), location.hostname);
   }
 
   // L'ultimo clic vero in questo documento, col percorso: dice se il fuoco a un campo l'ha dato l'utente.
