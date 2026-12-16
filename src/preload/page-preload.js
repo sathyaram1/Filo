@@ -381,6 +381,9 @@ try {
     if (/^(https?|blob|data|about):/i.test(loc)) {
       const gpc = AVVIO && !IS_SUBFRAME ? AVVIO.gpc : ipcRenderer.sendSync('filo:gpc', loc);
       if (gpc === true) corpi.push(require('./gpc.js').buildGpcCorpo());
+      // Embed di YouTube senza cookie aggiunti da script, e il canale coi lettori deviati (#755, preload/youtube-nocookie.js).
+      const yt = AVVIO && !IS_SUBFRAME ? AVVIO.youtubeCanale : ipcRenderer.sendSync('filo:youtube-canale', loc);
+      if (yt === true) corpi.push(require('./youtube-nocookie.js').buildYouTubeCorpo());
     }
     const ascolti = [[EVENTO_SCHERMO_VECCHIO, () => { try { ipcRenderer.sendSync('filo:schermo-vecchio'); } catch (_) {} }]];
     // La diagnostica delle passkey (#1608, preload/diagnosi-passkey.js): spenta, qui non entra niente.
