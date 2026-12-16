@@ -181,6 +181,10 @@ const RISPOSTE_DI_AVVIO = {
       return false;
     }
   },
+  // #755.1 — l'adattamento del canale coi lettori di YouTube deviati: lo riceve il documento, e il main lo ricorda per lui.
+  youtube: (event) => {
+    try { return require('./services/cookies').canaleYouTube(event.sender.session, event.senderFrame); } catch (_) { return false; }
+  },
   // Cosa la pagina legge delle notifiche (#591). Un riquadro legge come lei solo se è della sua origine (#1057.4): null
   // agli altri, che restano a ciò che dice Chromium.
   'permessi-stato': (event, href) => {
