@@ -19,6 +19,13 @@ let numero = 0;
 let mostrato = null;
 let timerNascondi = null;
 
+// La posizione può tornare da una pagina con la conferma: vale solo se sono quattro numeri.
+function rettangolo(p) {
+  if (!p || typeof p !== 'object') return null;
+  const n = [p.x, p.y, p.w, p.h].map(Number);
+  return n.every(Number.isFinite) && n[2] > 0 && n[3] > 0 ? { x: n[0], y: n[1], w: n[2], h: n[3] } : null;
+}
+
 function chiaveDi({ chatId, chatNelFilo, sender } = {}) {
   const c = String(chatId || chatNelFilo || '');
   if (c) return `chat:${c}`;
