@@ -157,11 +157,14 @@
   let catalogoPesiAperti = null;
   let caricatoreCatalogo = null;
   const idDiCatalogo = (id) => String(id == null ? '' : id).trim().toLowerCase().replace(/^~/, '').replace(/:[a-z0-9-]+$/, '');
+  // La sola regola che legge i pesi aperti da una voce del catalogo: la usano le chiamate e i cambi dei predefiniti.
+  function apertoNelCatalogo(m) {
+    return Boolean(m && typeof m.id === 'string' && typeof m.hugging_face_id === 'string' && m.hugging_face_id.trim());
+  }
   function registraCatalogoPesi(voci) {
     const aperti = new Set();
     for (const m of Array.isArray(voci) ? voci : []) {
-      const hf = m && typeof m.hugging_face_id === 'string' ? m.hugging_face_id.trim() : '';
-      if (hf && m && typeof m.id === 'string') aperti.add(idDiCatalogo(m.id));
+      if (apertoNelCatalogo(m)) aperti.add(idDiCatalogo(m.id));
     }
     catalogoPesiAperti = aperti;
   }
