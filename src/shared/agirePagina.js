@@ -230,6 +230,12 @@
     return s.importo > n ? 'oltre' : null;
   }
   const oltreIlTetto = (s, tetto) => fermoDalTetto(s, tetto) != null;
+  // Il tetto che si può scegliere, dalla chat come dalla pagina Sicurezza: una cifra storta o negativa non vale (→ null).
+  const TETTO_MAX = 100000;
+  function tettoValido(v) {
+    const n = typeof v === 'number' ? v : Number(String(v == null ? '' : v).trim() || 0);
+    return Number.isFinite(n) && n >= 0 ? Math.min(TETTO_MAX, n) : null;
+  }
 
   global.SN_AGIRE_PAGINA = {
     COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
