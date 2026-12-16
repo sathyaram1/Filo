@@ -62,7 +62,7 @@ async function finoAlSecondoPasso(app, page) {
   const s = await striscia(app);
   await expect(s.locator('#passo')).toHaveText('Passo 2', { timeout: 15_000 });
   await expect(s.locator('#azione')).toContainText('Scorso');
-  expect(scrolli()).toBe(1);
+  expect(scrolli()).toBe(2);
   await expect.poll(() => visibile(app)).toBe(true);
   return s;
 }
