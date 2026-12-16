@@ -1,5 +1,5 @@
-// Verifica #1879 giro 1: i tasti battuti dopo la scorciatoia dell'Aiuto vanno alla sua casella, anche in sequenza e
-// con l'Aiuto già aperto e il fuoco tornato al sito.
+// Verifica #1879 giro 1: aperto l'Aiuto con la scorciatoia, Ctrl+V e le lettere battute subito dopo vanno alla sua
+// casella nell'ordine, e il sito non riceve niente.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { paginaDelloStrato } from '../../helpers/riquadri.mjs';
