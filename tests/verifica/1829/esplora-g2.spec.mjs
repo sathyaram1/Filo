@@ -61,7 +61,7 @@ async function server(file) {
       res.end(f.corpo);
     } else {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(`<!doctype html><title>Pagina</title><body style="padding:40px">${Object.keys(file).map((n, i) => `<a id="l${i}" href="/${encodeURIComponent(n)}">${file[n].scritta || 'Scarica'}</a>`).join(' ')}</body>`);
+      res.end(`<!doctype html><title>Pagina</title><body style="padding:40px">${Object.keys(file).map((n, i) => `<a id="l${i}" href="/${encodeURIComponent(n)}"${file[n].nuova ? ' target="_blank"' : ''}>${file[n].scritta || 'Scarica'}</a>`).join(' ')}</body>`);
     }
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
