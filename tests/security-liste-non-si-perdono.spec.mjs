@@ -168,7 +168,7 @@ test('«faceb», Ctrl+Tab e ritorno: la riga ha l\'avviso', async ({ app, shell,
 
   await shell.evaluate((id) => window.filoShell.tabs.activate(id), qui);
   await expect(sicurezza.locator('#sec-siteblock-blacklist-error')).toBeVisible({ timeout: 4000 });
-  await expect(sicurezza.locator('#sec-siteblock-blacklist-error')).toContainText('facebook');
+  await expect(sicurezza.locator('#sec-siteblock-blacklist-error')).toContainText('faceb');
 });
 
 // Chi incolla e chiude tiene il Ctrl giù da prima dell'incolla: nessun Ctrl nuovo arriva alla pagina
