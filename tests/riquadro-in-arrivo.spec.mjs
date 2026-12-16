@@ -76,8 +76,9 @@ async function passaSopraMentreArriva(page, riquadroCaricato) {
   return i;
 }
 
-// SUCCESSO dal punto di vista di chi usa il riquadro: seleziona una parola lì dentro, Alt+E, e la spiegazione si apre
-// dentro il riquadro. Se il riquadro ha perso il preload, Filo lì dentro non c'è e la spiegazione non arriva mai.
+// SUCCESSO dal punto di vista di chi usa il riquadro: seleziona una parola lì dentro, il tasto, e il riquadro di Filo si
+// apre dentro il riquadro. Se il riquadro ha perso il preload, Filo lì dentro non c'è e il riquadro non arriva mai. Il
+// tasto è quello di Traduci: Alt+E su un sito apre la chat della home accanto alla pagina (#2259).
 async function spiegazioneDentroIlRiquadro(app, page, src) {
   let frame = null;
   await expect.poll(() => {
