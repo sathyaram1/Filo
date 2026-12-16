@@ -45,7 +45,7 @@ const visibile = (app) => app.evaluate(({ BrowserWindow }, pagina) => {
 const limiti = (app) => app.evaluate(({ BrowserWindow }, pagina) => {
   const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().startsWith(pagina));
   return w ? { ...w.getBounds(), sopra: w.isAlwaysOnTop(), fuoco: w.isFocusable() } : null;
-});
+}, PAGINA);
 
 // Due scorrimenti, e un terzo giro lento con un altro: lo stop arriva mentre Filo aspetta il modello. Niente letture prima:
 // dopo aver letto una finestra un gesto chiede l'OK (testo di altri nel compito), e qui si prova lo stop, non quello.
