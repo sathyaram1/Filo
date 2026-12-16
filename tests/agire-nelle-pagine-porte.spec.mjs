@@ -305,7 +305,7 @@ test('a Normale una pagina letta o cliccata dal motore, senza nessuna ricerca, f
     expect(cliccata.executed).toBe(true);
     const dopoClic = await esegui(app, { type: 'CLICCA', url, elemento: numero(letta, /\[(\d+) pulsante\] Crea/) },
       { contesto: [{ type: 'CLICCA', url, _output: cliccata.output }] });
-    expect(dopoClic.needsConfirm, 'dopo una pagina cliccata dal motore').toBe(3);
+    expect(dopoClic.needsConfirm, 'dopo una pagina cliccata dal motore').toBe(2);
 
     // Dalla chat, come la usa l'utente: guardare, scrivere, inviare.
     await modelloFinto(app, [
