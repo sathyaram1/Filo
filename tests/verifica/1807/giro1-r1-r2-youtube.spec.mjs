@@ -10,7 +10,6 @@ base.use({ hostInPiu: [YT, NC], argomentiInPiu: ['--ignore-certificate-errors', 
 
 const LETTORE = `<!doctype html><meta charset="utf-8"><title>lettore</title><body><script>
 window.__schermoIntero = document.fullscreenEnabled;
-window.__autoplay = document.featurePolicy ? document.featurePolicy.allowsFeature('autoplay') : null;
 </script></body>`;
 
 const test = base.extend({
