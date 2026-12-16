@@ -439,6 +439,13 @@
     return out;
   }
 
+  // Chiavi di storage.json che restano al main: nessuna pagina filo:// le legge o le scrive, l'esportazione non le
+  // porta nemmeno con le chiavi (#1042: la privata dei feedback, se un vecchio Filo l'ha lasciata lì).
+  const CHIAVI_STORAGE_SOLO_MAIN = Object.freeze(['feedbackPrivateKey']);
+
+  // L'accesso non riuscito senza un perché dal main (il canale è caduto): bacheca e Gestione dicono la stessa cosa.
+  const FRASE_ACCESSO_FALLITO = 'Accesso non riuscito: riprova.';
+
   // I posti dei segreti dell'utente nelle impostazioni, come percorsi: l'esportazione li porta solo se chiesto (#905),
   // i segreti custoditi li tengono fuori da uscite e prompt (#2134), e sul disco vanno cifrati col portachiavi
   // (#905.1). Un proxy con utente e password vale quanto una chiave API. PURA.
