@@ -1454,38 +1454,42 @@
     el.style.display = msg ? 'block' : 'none';
   }
 
+  // La casella legge le righe come gli elenchi (#1275): più siti incollati entrano tutti, e quello che non è un sito
+  // resta scritto lì, con l'avviso, invece di svuotarsi in silenzio.
+  function fidatiDellaCasella(raw) {
+    const r = window.SN_NOMI_SITO.elencoDaTesto(raw, sitoFidato);
+    return { siti: r.valid, scartate: r.invalid };
+  }
+  const avvisoScartate = (righe) => [...new Set(righe.map(avvisoFidato))].join(' ');
+
   function addWhitelistDomain(opts) {
     const input = $('cookie-wl-input');
     const raw = String(input.value || '').trim();
     if (!raw) { setWhitelistError(''); return; }
-    const domain = sitoFidato(raw);
-    if (!domain) {
-      // Input non vuoto ma non è un sito: avvisa invece di svuotare
-      // in silenzio. Lascia il testo nel campo così l'utente può correggerlo.
-      setWhitelistError(avvisoFidato(raw));
+    const { siti, scartate } = fidatiDellaCasella(raw);
+    const nuovi = siti.filter((d) => !cookieWhitelist.includes(d));
+    input.value = scartate.join(', ');
+    if (scartate.length) {
+      setWhitelistError(avvisoScartate(scartate));
       if (!(opts && opts.fuoco === false)) input.focus();
-      return;
+    } else if (!nuovi.length) {
+      setWhitelistError(I18n.t('options_cookies_whitelist_dup', siti.map(leggibile).join(', ')));
+    } else {
+      setWhitelistError('');
     }
-    if (cookieWhitelist.includes(domain)) {
-      setWhitelistError(I18n.t('options_cookies_whitelist_dup', leggibile(domain)));
-      input.value = '';
-      return;
-    }
-    cookieWhitelist.push(domain);
+    if (!nuovi.length) return;
+    cookieWhitelist.push(...nuovi);
     cookieWhitelist.sort();
     renderWhitelist();
     syncCookieMode();
-    setWhitelistError('');
-    input.value = '';
     saveCookies();
   }
 
-  // Un sito lasciato nella casella vale già come fidato; quello che non è un dominio resta come `bozza`.
+  // I siti lasciati nella casella valgono già come fidati; quello che non è un dominio resta come `bozza`.
   async function saveCookies() {
     caselle.spedita('fidato');
-    const bozza = String($('cookie-wl-input').value || '').trim();
-    const dominio = sitoFidato(bozza);
-    const fidati = dominio && !cookieWhitelist.includes(dominio) ? [...cookieWhitelist, dominio].sort() : cookieWhitelist.slice();
+    const { siti, scartate } = fidatiDellaCasella(String($('cookie-wl-input').value || '').trim());
+    const fidati = [...cookieWhitelist, ...siti.filter((d) => !cookieWhitelist.includes(d))].sort();
     const partial = {
       security: {
         cookies: {
@@ -1494,7 +1498,7 @@
           bannerSites: cookieBannerSites.slice(),
           loggedSites: cookieLoggedSites.slice(),
           embedSites: cookieEmbedSites.slice(),
-          bozza: dominio ? '' : bozza,
+          bozza: scartate.join(', '),
         },
       },
     };
