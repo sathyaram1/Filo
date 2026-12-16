@@ -53,6 +53,9 @@ Le riletture della cache sono la voce più grossa del costo di una sessione.
   (`sleep`, cicli `until`, `tail --pid`), che in cloud chiedono un permesso.
   Il timeout si dimensiona sulla durata vera del comando, mai sotto.
 - **A un cambio di argomento si riparte** con una sessione nuova.
+- **Questo file e i suoi import hanno un tetto**
+  (`tests/unit/primaRichiestaComune.test.mjs`): ciò che non serve a ogni turno
+  va in un file di pattern, e qui resta il rimando.
 
 ## Regole del repo
 
