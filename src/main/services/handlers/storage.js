@@ -23,20 +23,6 @@ module.exports = function register(on, ctx) {
   } = require('../impostazioniPerOrigine');
   const vietato = { ok: false, code: 'forbidden', error: 'forbidden' };
   const { soloFilo } = require('./origine');
-  const Disco = require('../../shim/storage');
-
-  // I campi delle impostazioni che Filo riempie da sé navigando (accessi visti, riquadri riattivati, venditori): da una
-  // finestra incognito restano nella sua memoria e non arrivano al disco.
-  const RACCOLTI_NAVIGANDO = ['security.cookies.loggedSites', 'security.cookies.embedSites', 'acquistiPagina.venditori'];
-  function senzaRaccolti(parziale) {
-    const copia = JSON.parse(JSON.stringify(parziale || {}));
-    for (const p of RACCOLTI_NAVIGANDO) {
-      const seg = p.split('.');
-      const ramo = seg.slice(0, -1).reduce((n, k) => (n && typeof n === 'object' ? n[k] : undefined), copia);
-      if (ramo && typeof ramo === 'object') delete ramo[seg[seg.length - 1]];
-    }
-    return copia;
-  }
   const AppuntiDaiSiti = require('../appuntiDaiSiti');
 
   // Le scorciatoie del backup che l'importazione non scriverà, con la regola che poi le scarta davvero: si dicono prima
