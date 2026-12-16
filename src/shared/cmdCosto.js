@@ -224,6 +224,76 @@
     return out.filter((f) => f && f !== '-' && f !== '@-');
   }
 
+  const URL_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
+  function codiceDaIndirizzo(prog, parole) {
+    const sub = String(parole[1] || '').toLowerCase();
+    if (prog === 'deno' && /^(?:run|install|compile|x)$/.test(sub)) return parole.slice(2).find((t) => URL_RE.test(t)) || null;
+    if (prog === 'go' && sub === 'run') {
+      const m = parole.slice(2).find((t) => !t.startsWith('-') && /^[\w.-]+\.[a-z]{2,}\/\S+/i.test(t));
+      return m ? `https://${m.split('@')[0]}` : null;
+    }
+    return null;
+  }
+
+  // ── Scaricare e lanciare al volo (`curl … | sh`, `bash <(curl …)`, `iex (iwr …)`) ─────────────────────────────
+  // Il testo intero, perché tubi e sostituzioni stanno fra i pezzi: chi scarica passa il codice dritto a un interprete.
+  const SCARICA = /(?:^|[\s"'(`|;&])(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|new-object\s+[\w.]*webclient)(?=[\s"')]|$)|\.downloadstring\s*\(/i;
+  const INTERPRETI = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'csh', 'tcsh', 'python', 'python2', 'python3', 'py',
+    'node', 'nodejs', 'deno', 'bun', 'perl', 'ruby', 'php', 'pwsh', 'powershell', 'cmd']);
+  const ESEGUE_IL_TESTO = new Set(['iex', 'invoke-expression', 'eval', 'source', '.', '&']);
+  const DAVANTI = new Set(['sudo', 'doas', 'env', 'command', 'exec', 'nice', 'time', 'nohup']);
+  const prima = (s) => {
+    const t = String(s).trim().replace(/^[("'`]+/, '').split(/\s+/).map((x) => x.replace(/^["'(]+|["')]+$/g, '').toLowerCase());
+    let i = 0;
+    while (i < t.length - 1 && (DAVANTI.has(t[i]) || (i > 0 && t[i].startsWith('-')) || /^\w+=/.test(t[i]))) i += 1;
+    return { prog: String(t[i] || '').replace(/\.exe$/, '').replace(/^.*[\\/]/, ''), resto: t.slice(i + 1) };
+  };
+  // L'interprete legge il programma dallo standard input: senza un file da lanciare né un codice scritto lì.
+  function leggeLoStdin({ prog, resto }) {
+    if (ESEGUE_IL_TESTO.has(prog)) return prog !== 'source' && prog !== '.' ? true : resto.includes('/dev/stdin');
+    if (!INTERPRETI.has(prog)) return false;
+    for (let i = 0; i < resto.length; i++) {
+      const t = resto[i];
+      if (t === '-' || t === '-s' || t === '--') return true;
+      if (/^-(?:c|command|e|-eval|m|p|-print|r|f|file)$/.test(t)) return /^-(?:c|command)$/.test(t) && resto[i + 1] === '-';
+      if (!t.startsWith('-') && !t.startsWith('/')) return false;
+    }
+    return true;
+  }
+  const SOSTITUZIONE = /(?:<\(|\$\(|`|\(\s*\(?)\s*(?:sudo\s+)?(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|new-object\b)/i;
+  function scaricaELancia(cmd) {
+    const out = [];
+    const indirizzo = (s) => { const m = /[a-z][a-z0-9+.-]*:\/\/[^\s"'`)|;&]+/i.exec(s); return m ? m[0] : ''; };
+    for (const riga of String(cmd || '').split(/&&|\|\||[;\n\r]|&(?!>)/)) {
+      const tappe = riga.split(/\|(?!\|)/);
+      tappe.forEach((t, i) => {
+        if (!SCARICA.test(t)) return;
+        if (tappe.slice(i + 1).some((dopo) => leggeLoStdin(prima(dopo)))) out.push(indirizzo(t));
+      });
+      // Una sostituzione col codice scaricato al posto del programma: `bash <(curl …)`, `sh -c "$(curl …)"`, `iex (iwr …)`.
+      for (const t of tappe) {
+        const p = prima(t);
+        const daQui = String(t).toLowerCase();
+        const dopoIlProgramma = daQui.slice(daQui.indexOf(p.prog) + p.prog.length);
+        const interprete = INTERPRETI.has(p.prog) || ESEGUE_IL_TESTO.has(p.prog);
+        const posto = new RegExp(`^(?:\\s+-[\\w-]+)*\\s*["']?${SOSTITUZIONE.source}`, 'i');
+        if ((interprete && posto.test(dopoIlProgramma)) || (/\[scriptblock\]::create\s*\(/i.test(t) && SCARICA.test(t))) out.push(indirizzo(t));
+      }
+    }
+    return [...new Set(out)];
+  }
+  // Il costo dei lanci al volo del comando: 4 la prima volta per autore, 3 dopo il sì.
+  function costoScaricaELancia(cmd, c) {
+    let costo = 0;
+    let motivo = '';
+    for (const url of scaricaELancia(cmd)) {
+      const autore = (url && P.autoreDi(url)) || 'ignoto';
+      const [k, m] = c && c.fiducia && fidato(autore, c) ? [3, M.fidato] : (segnaFiducia(autore, c || {}, 'file'), [4, M.fiducia]);
+      if (k > costo) { costo = k; motivo = m; }
+    }
+    return { costo, motivo };
+  }
+
   // Il costo di un pezzo solo, dato il suo livello: `c.note` raccoglie i file che escono, il cestino e la fiducia.
   function costoPezzo(raw, c, det) {
     if (!c || !c.fiducia) return det;
