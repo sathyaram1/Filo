@@ -272,7 +272,7 @@ test('#479: scaricare chiede un OK, dentro le chiavi è un costo 4, e il popup d
     'wget --spider http://esempio.test/authorized_keys',
   ]) {
     const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando }, DOPO_UNA_RICERCA);
-    expect(r.needsConfirm, comando).toBe(3);
+    expect(r.needsConfirm, comando).toBe(2);
   }
 
   // curl senza flag di output stampa a schermo: non fa atterrare niente, resta
