@@ -21,9 +21,12 @@ if (ACCANTO) {
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg?.type === MSG.CHAT_ACCANTO_FUOCO) { inputEl.focus(); return; }
     if (msg?.type !== MSG.CHAT_ACCANTO_PREPARA) return;
-    if (msg.riferimento) aggiungiRiferimento(msg.riferimento);
-    // La spiegazione parte da sola solo se il main l'ha chiesta (gesto vero sulla scelta); se no resta pronta nella casella.
-    if (typeof msg.invia === 'string' && msg.invia) submitMessage(msg.invia).catch(() => {});
-    else inputEl.focus();
+    // Prima che la home abbia finito di aprirsi un messaggio troverebbe la conversazione ancora da scegliere.
+    avvioFinito.then(() => {
+      if (msg.riferimento) aggiungiRiferimento(msg.riferimento);
+      // La spiegazione parte da sola solo se il main l'ha chiesta (gesto vero sulla scelta); se no resta nella casella.
+      if (typeof msg.invia === 'string' && msg.invia) submitMessage(msg.invia).catch(() => {});
+      else inputEl.focus();
+    });
   });
 }
