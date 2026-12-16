@@ -102,7 +102,7 @@ test('un file degli appunti e uno della cache rovinati: Filo parte, le copie nuo
     await app.close();
     expect(readdirSync(userData).some((n) => n.startsWith('appunti.json') && n !== 'appunti.json' && testo(join(userData, n)).includes('mezza'))).toBe(true);
     ({ app, shell } = await avvia(userData));
-    expect((await app.evaluate(() => globalThis.__filoAppunti.leggi())).map((x) => x.text)).toEqual(['dopo il guasto']);
+    expect((await appunti(app)).map((x) => x.text)).toEqual(['dopo il guasto']);
     const esp = await app.evaluate(() => globalThis.SN_AI_CACHE.esporta());
     expect(Object.values(esp).map((e) => e.text).sort()).toEqual(['nuova risposta', 'prima intera']);
   } finally {
