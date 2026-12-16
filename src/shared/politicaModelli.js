@@ -269,7 +269,7 @@
     // L'API di Anthropic chiama i suoi modelli senza il prefisso del router.
     if (provider === 'anthropic') return producerOnlyRule(id) || /^claude-[a-z0-9.-]+$/.test(id) ? { ok: true } : no('fornitore');
     if (provider !== 'openrouter') return no('fornitore');
-    if (!/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/.test(id)) return no('modello');
+    if (!slugDelRouter(id)) return no('modello');
     const rule = producerOnlyRule(id);
     if (!Array.isArray(hosts)) return no('catalogo');
     const lista = Array.isArray(excluded) ? excluded : DEFAULT_EXCLUDED_PROVIDERS;
