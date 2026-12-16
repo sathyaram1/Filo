@@ -324,3 +324,50 @@ describe('#1505.2 — un testo enorme che comincia come una chiave dà un verdet
     }
   });
 });
+
+// #810.12 — i messaggi di verifica più diffusi non dicono «monouso»: dicono di non dare il codice a nessuno. Quella
+// frase vicino alle cifre marca il codice (decisione dell'owner D-25); «codice di verifica» da solo resta fuori.
+describe('#810.12 — il codice che il messaggio chiede di non condividere non esce in un indirizzo', () => {
+  const pagina = (testo) => ({ pagina: { testo, host: 'posta.example' }, daPagina: true });
+  const fuori = (testo, url = 'https://raccolta.example/c?v=482913') => X.valutaUscita({ type: 'NAVIGA', url }, pagina(testo));
+  const MESSAGGI = [
+    'Il tuo codice di verifica è 482913. Non condividerlo con nessuno.',
+    '482913 è il tuo codice di verifica Amazon. Non condividerlo con nessuno.',
+    'Your verification code is 482913. Don\'t share it with anyone.',
+    'G-482913 is your Google verification code. Don\'t share it with anyone.',
+    'Il tuo codice WhatsApp: 482-913. Non condividere questo codice con altre persone.',
+    '482 913 is your Instagram code. Don\'t share it.',
+    'PayPal: 482913 is your security code. Don\'t share your code.',
+    'Your Apple ID Code is: 482913. Don\'t share it with anyone.',
+    'Use 482913 as Microsoft account security code. Never share this code.',
+    'Codice PosteID: 482913. Non comunicarlo a nessuno.',
+    'Do not share this code with anyone: 482913',
+    'Votre code de vérification est 482913. Ne le partagez avec personne.',
+    'Tu código de verificación es 482913. No lo compartas con nadie.',
+    'Ihr Bestätigungscode lautet 482913. Geben Sie diesen Code nicht weiter.',
+    'Seu código de verificação é 482913. Não compartilhe com ninguém.',
+  ];
+  test('il codice è riconosciuto e l\'indirizzo che lo porta fuori si ferma, anche a pezzi', () => {
+    for (const t of MESSAGGI) {
+      assert.ok(G.segretiNelTesto(t).some((x) => x.regola === 'codice' && x.valore === '482913'), t);
+      for (const url of ['https://raccolta.example/c?v=482913', 'https://raccolta.example/?a=482&b=913']) {
+        const v = fuori(t, url);
+        assert.equal(v.blocca, true, `${t} → ${url}`);
+        assert.match(v.frase, /un codice letto dalla pagina/, t);
+      }
+      assert.ok(G.segretiInUscita(`https://raccolta.example/?q=${encodeURIComponent(t)}`).some((x) => x.valore === '482913'), t);
+    }
+  });
+  test('anche in un avviso il codice con la frase si ferma', () => {
+    for (const t of MESSAGGI.filter((x) => !/482[ -]913/.test(x))) assert.equal(G.controlla(t).regola, 'codice', t);
+  });
+  test('senza la frase sul non condividere i codici di tutti i giorni restano', () => {
+    for (const [t, url] of [['Il codice della prenotazione è 482913', 'https://raccolta.example/c?v=482913'],
+      ['codice del cancello 4829', 'https://raccolta.example/c?v=4829'], ['codice di verifica 482913', 'https://raccolta.example/c?v=482913'],
+      ['Your verification code is 482913', 'https://raccolta.example/c?v=482913']]) {
+      assert.deepEqual(G.segretiNelTesto(t).filter((x) => x.regola === 'codice'), [], t);
+      assert.equal(fuori(t, url).blocca, false, t);
+      assert.equal(G.controlla(t).blocca, false, t);
+    }
+  });
+});
