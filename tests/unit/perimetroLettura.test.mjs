@@ -155,11 +155,15 @@ test('il livello di base non scende: scritture e comandi ignoti restano dove era
 });
 
 test('ESEGUI_COMANDO: il registro usa il perimetro iniettato dal main e lo spiega nel popup', () => {
+  // Le chiavi sono una cartella delicata: leggerle è 3 (#1313); un file nascosto qualunque resta 2.
   const a = { type: 'ESEGUI_COMANDO', comando: 'cat ~/.ssh/id_rsa', _perimetro: LINUX, _cwd: '~' };
-  assert.equal(AL.costoFor(a), 2);
-  assert.match(AL.describe(a), /Perché te lo chiedo: legge un file nascosto o di configurazione/);
+  assert.equal(AL.costoFor(a), 3);
+  assert.match(AL.describe(a), /Perché te lo chiedo: legge una cartella delicata/);
+  const nascosto = { type: 'ESEGUI_COMANDO', comando: 'cat ~/.gitconfig', _perimetro: LINUX, _cwd: '~' };
+  assert.equal(AL.costoFor(nascosto), 2);
+  assert.match(AL.describe(nascosto), /Perché te lo chiedo: legge un file nascosto o di configurazione/);
   const ok = { type: 'ESEGUI_COMANDO', comando: 'cat note.txt', _perimetro: LINUX };
-  assert.equal(AL.costoFor(ok), 1);
+  assert.equal(AL.costoFor(ok), 0);
   assert.doesNotMatch(AL.describe(ok), /Perché/);
 });
 
