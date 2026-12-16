@@ -56,7 +56,7 @@ function origineDi(referrer) {
 function deviazione(details, attiva) {
   if (!details || !TIPI.has(details.resourceType)) return null;
   const verso = Y.versoNocookie(details.url);
-  if (!verso) return null;
+  if (!verso || Y.diYouTube(urlOspite(details))) return null;
   if (Y.comandato(details.url) ? !ospiteConCanale(details) : !attiva) return null;
   metti(provenienze, details.id, origineDi(details.referrer), TETTO_RICHIESTE);
   return verso;
