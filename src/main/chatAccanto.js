@@ -93,7 +93,7 @@ class ChatAccanto {
     const wc = this.webContents();
     if (!wc || !this.win || this.win.isDestroyed()) return;
     try { wc.focus(); } catch (_) {}
-    if (this.pronta) { try { wc.send('filo:broadcast', { type: 'chat_accanto_fuoco' }); } catch (_) {} }
+    if (this.pronta) { try { wc.send('filo:broadcast', { type: msg().CHAT_ACCANTO_FUOCO }); } catch (_) {} }
   }
 
   _manda(dati) {
