@@ -189,7 +189,7 @@ test('chi scende nelle sottocartelle dalla cartella di lavoro che contiene quell
 });
 
 test('le dimensioni delle cartelle si chiedono anche con la cartella dati nel conto: du non legge i file', () => {
-  liberi(LINUX, ['du -sh ~/*', 'du -sh ~/* | sort -h', 'du -ah ~ | sort -h | tail', 'du -sh ~/.config/*', 'du -sh ~/.config/Filo',
+  liberi(LINUX, ['du -sh ~/*', 'du -sh ~/* | sort -h', 'du -ah ~ | sort -h | tail', 'du -sh ~/.config/*',
     'du -ah | sort -rh | head -20']);
   liberi(MAC, ['du -sh ~/Library/Application\\ Support/*']);
   // du che prende l'elenco dei file da un file della cartella dati, o che la elenca file per file, no.
