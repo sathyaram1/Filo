@@ -78,28 +78,30 @@ test('«spegni l\'Aiuto» lo toglie da tasto destro, menu dell\'app e Alt+H; «r
   await expect.poll(() => vociPagina(page)).not.toContain('Chiedi a Filo');
   await expect.poll(() => vocesulMenuApp(app)).toBe(false);
 
+  // Su un sito l'Aiuto è la chat della home accanto alla pagina (#2259): da spento il tasto lo dice nella cornice.
+  const avvisi = () => shell.evaluate(() => [...document.querySelectorAll('#shell-notifs > .shell-notif')].filter((c) => c.textContent.includes('L\'Aiuto è spento')).length);
   await premiAltH(app);
-  await expect.poll(async () => (await statoDi(app, page, '.sn-toast'))?.testo || '').toContain('L\'Aiuto è spento');
-  // Nemmeno il canale della scheda, che le versioni di prima chiamavano dalla linguetta, apre il pannello.
+  await expect.poll(avvisi, { timeout: 8000 }).toBe(1);
+  // Nemmeno il canale della scheda, che le versioni di prima chiamavano dalla linguetta, apre la chat.
   const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
   await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
   await page.waitForTimeout(600);
-  // Su un sito il pannello sta nello strato sopra la scheda (#1509.3): non c'è né lì né nella pagina.
+  expect(await chatAperta(app)).toBe(false);
   expect(await conta(app, page, '.sn-sidebar')).toBe(0);
 
   expect((await chiedi(app, 'acceso')).executed).toBe(true);
   await expect.poll(() => vociPagina(page)).toContain('Chiedi a Filo');
   await expect.poll(() => vocesulMenuApp(app)).toBe(true);
   await premiAltH(app);
-  await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000 }).toBe(true);
+  await expect.poll(() => chatAperta(app), { timeout: 8000 }).toBe(true);
 });
 
-test('spento con il pannello aperto, il pannello se ne va', async ({ app, openTab, testServer }) => {
-  const page = await apriPagina(openTab, testServer);
+test('spento con la chat dell\'Aiuto aperta, la chat se ne va', async ({ app, openTab, testServer }) => {
+  await apriPagina(openTab, testServer);
   await premiAltH(app);
-  await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000 }).toBe(true);
+  await expect.poll(() => chatAperta(app), { timeout: 8000 }).toBe(true);
   expect((await chiedi(app, 'spento')).executed).toBe(true);
-  await expect.poll(() => conta(app, page, '.sn-sidebar'), { timeout: 8000 }).toBe(0);
+  await expect.poll(() => chatAperta(app), { timeout: 8000 }).toBe(false);
 });
 
 test('sotto l\'avviso del sito, da spento Alt+H e la linguetta dicono perché nella cornice', async ({ app, shell, openTab, testServer }) => {
