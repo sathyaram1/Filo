@@ -100,7 +100,13 @@
   const ADMIN = new Set(['sudo', 'su', 'doas', 'pkexec', 'runas', 'gsudo']);
   const PS_COPIA = Object.freeze({ 'copy-item': 'cp', cpi: 'cp', 'move-item': 'mv', mi: 'mv' });
   const ESEGUONO = new Set([MOTIVI.codice, MOTIVI.script, MOTIVI.percorso, MOTIVI.shell, MOTIVI.programma, MOTIVI.lancia]);
-  const REPO_DI_FILO = /^github\.com\/sathyaram1$/;
+  // Il repo di Filo è quello che la chat dà a chi lo chiede (SN_CONST.CODICE_DI_FILO): senza le costanti resta un clone come gli altri.
+  function diFilo(autore, nome) {
+    const codice = global.SN_CONST && global.SN_CONST.CODICE_DI_FILO;
+    if (!codice || !autore) return false;
+    const suo = String(codice).replace(/[\\/]+$/, '').split('/').pop().toLowerCase();
+    return autore === P.autoreDi(codice) && String(nome).toLowerCase() === suo;
+  }
 
   // `git` con le opzioni globali tolte: { sub, resto, cartella } (`-C` sposta dove lavora).
   function gitParti(parole) {
