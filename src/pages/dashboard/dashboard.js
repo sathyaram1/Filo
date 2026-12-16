@@ -947,7 +947,9 @@ self.addEventListener('pagehide', () => {
   if (onbState) await Accoglienza.openOnboarding(onbState);
   // Nessuna intervista aperta: se l'ultima si era chiusa a metà, la home lo
   // dice — finché l'utente non risponde a quella riga.
-  else Accoglienza.refreshOnboardingNotice().catch(() => {});
+  else if (!ACCANTO) Accoglienza.refreshOnboardingNotice().catch(() => {});
+  fineAvvio();
+  if (ACCANTO) { fineRicompenseAvvio(); return; }
   richiestaDellAvviso(!!onbState).catch((e) => console.warn('[Filo] richiesta dall\'avviso', e));
   riprendiSeguitiOrfani().catch((e) => console.warn('[Filo] seguiti della pagina di prima', e));
   // Popup all'avvio, in sequenza per non sovrapporsi: prima il recap
