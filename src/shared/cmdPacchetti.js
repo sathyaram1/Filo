@@ -234,7 +234,7 @@
       else if (!(prog === 'yarn' && !sub)) return null;
       if (prog === 'go' && sub === 'run' && !/\./.test(String(resto[i] || '').split('/')[0])) return null;
     }
-    const out = { catalogo, nomi: [], indirizzi: [], registro: '', progetto: false, locali: [], lanciaSubito };
+    const out = { catalogo, nomi: [], indirizzi: [], registro: '', progetto: false, locali: [], lanciaSubito, opzioniIgnote: prima };
     const subVisto = String(resto[i - 1] || '').toLowerCase();
     let fine = false;
     for (; i < resto.length; i++) {
