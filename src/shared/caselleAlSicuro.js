@@ -99,6 +99,10 @@
       daSpedire.add(nome);
       segnala();
       if (spegni) { try { spegni(nome); } catch (_) {} }
+      if (avvisi) {
+        clearTimeout(timerAvvisi);
+        timerAvvisi = setTimeout(() => { try { avvisi(nome); } catch (_) {} }, PAUSA_AVVISI_MS);
+      }
       if (e && e.inputType && !BATTUTA.has(e.inputType)) { parti(false); return; }
       clearTimeout(timer);
       timer = setTimeout(() => parti(false), (o && o.pausa) || PAUSA_MS);
