@@ -6,6 +6,8 @@ Prima applicazione "Filo-style": la chat è il motore, la GUI è la shortcut. Og
 
 Il pattern stabilito qui (chat come colonna che produce oggetti manipolabili accanto al documento) è riusabile per le future app Filo.
 
+È la prima app della piattaforma delle app (fase 0 di dogfooding): [`APP-PLATFORM-SPEC.md`](APP-PLATFORM-SPEC.md).
+
 ---
 
 ## 1. Struttura dell'app: tre schermate
