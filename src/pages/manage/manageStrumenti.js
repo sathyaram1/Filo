@@ -397,10 +397,10 @@
       const th = el('tr');
       for (const c of ['livello', 'trovati', 'esterni', 'corretti', 'giri pagati']) th.appendChild(el('th', '', c));
       tab.appendChild(th);
-      for (const n of SG.LIVELLI) {
+      for (const n of SG.livelliDaMostrare(t.perLivello)) {
         const tr = el('tr');
         const p = t.perLivello[n];
-        for (const c of [String(n), p.trovati, p.esterni, p.corretti, p.pagati]) tr.appendChild(el('td', '', String(c)));
+        for (const c of [SG.nomeLivello(n), p.trovati, p.esterni, p.corretti, p.pagati]) tr.appendChild(el('td', '', String(c)));
         tab.appendChild(tr);
       }
       giriTot.appendChild(tab);
