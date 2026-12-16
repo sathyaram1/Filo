@@ -48,7 +48,7 @@
     const sd = statoDi(dest, c);
     if (sd === 'ignoto') return PUO_SOVRASCRIVERE;
     // Una cartella al posto di cui si scrive non va nel cestino da sola: non si sa cosa ci finisce sopra.
-    if (!inCartella && (sd !== 'cartella' || maiDentro)) return sd === 'file' ? sostituito(dest, c) : sd ? PUO_SOVRASCRIVERE : '';
+    if (!inCartella && (sd !== 'cartella' || maiDentro)) return sd === 'file' ? sostituito(dest, c, sorgenti) : sd ? PUO_SOVRASCRIVERE : '';
     if (sd !== 'cartella') return '';
     let motivo = '';
     for (const s of sorgenti) {
