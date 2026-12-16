@@ -42,9 +42,11 @@ c'è del lavoro. Il numero accanto al nome toglie quel giro (#495).
   solo ciò che si sa davvero (qui l'enum grossolano in chiaro, aperta/chiusa).
   Il riconoscimento dev'essere STRETTO in due sensi. Solo il ciphertext conta
   (uno stato assente o inventato la macchina lo scioglie davvero); e il silenzio
-  scatta solo quando NON si legge nessuno stato, che è il caso vero — o hai la
-  chiave e li leggi tutti, o non ce l'hai e non ne leggi uno. Togliere le
-  sezioni a tutti per un documento storto sarebbe sproporzionato, e farebbe
+  scatta quando una parte non trascurabile degli stati non si legge (oltre il
+  10%, `QUOTA_ILLEGGIBILI`). «Nessuno», la regola di prima, non bastava: senza
+  chiave i pochi documenti vecchi in chiaro facevano disegnare schede mescolate
+  (#1042). Togliere le sezioni a tutti per un documento storto sarebbe
+  sproporzionato, e farebbe
   divergere la pagina dalla sua gemella: la divergenza che
   [Sezioni con lo stesso nome, una regola sola (e la regola è codice condiviso)](sezioni-con-lo-stesso-nome-una-regola-sola-e-la-regola.md)
   esiste per togliere.
