@@ -134,10 +134,10 @@ test('una riga a metà non accende l\'avviso mentre si scrive; uscendo dal campo
 
 // Una riga che non è un dominio non blocca niente: se si esce senza cliccare nella pagina deve
 // restare scritta e tornare con l'avviso, non sparire in silenzio.
-test('«facebook» e Ctrl+W subito: riaprendo la riga c\'è ancora, con l\'avviso', async ({ app, shell, openTab }) => {
+test('«faceb» e Ctrl+W subito: riaprendo la riga c\'è ancora, con l\'avviso', async ({ app, shell, openTab }) => {
   const sicurezza = await apriSicurezza(shell, openTab);
   await sicurezza.locator('#sec-siteblock-blacklist').click();
-  await sicurezza.keyboard.type(`${BLOCCATO}\nfacebook`);
+  await sicurezza.keyboard.type(`${BLOCCATO}\nfaceb`);
   await ctrlW(app);
   await expect.poll(() => schedaSicurezzaAperta(shell), { timeout: 5000 }).toBe(false);
   await expect.poll(async () => (await impostazioni(shell)).security.siteBlock.blacklist, { timeout: 4000 })
