@@ -6,7 +6,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
 import { home, modelloFinto, chiamateAlModello, chiedi } from './helpers/chatFinta.mjs';
-import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput, fillConfirmWords, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { driverFinto } from './helpers/cuaDriverFinto.mjs';
 
 test.skip(process.platform === 'win32', 'il driver finto è uno script sh: su Windows lo coprono gli unit test');
