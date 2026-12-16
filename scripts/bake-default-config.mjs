@@ -172,12 +172,15 @@ export function spiegaChiaviMancanti(mancanti, esitoServer) {
 
 async function main() {
   // La configurazione dei modelli per il primo avvio senza rete (#3305): senza, quella versione nasce muta come allora.
-  const modelli = await fotografaConfigModelli();
-  if (!modelli.ok) {
-    console.error(`::error::La versione uscirebbe senza la copia della configurazione dei modelli, la pubblicazione si ferma: ${modelli.motivo}.`);
-    process.exit(1);
+  // Le prove delle chiavi (FILO_BAKE_OUT) non la fanno: la sua ha il suo file, tests/unit/bakeConfigModelli.test.mjs.
+  if (!process.env.FILO_BAKE_OUT) {
+    const modelli = await fotografaConfigModelli();
+    if (!modelli.ok) {
+      console.error(`::error::La versione uscirebbe senza la copia della configurazione dei modelli, la pubblicazione si ferma: ${modelli.motivo}.`);
+      process.exit(1);
+    }
+    console.log(`[bake] copia di config/models scritta in ${modelli.out} (${modelli.modelli} modelli nel registro).`);
   }
-  console.log(`[bake] copia di config/models scritta in ${modelli.out} (${modelli.modelli} modelli nel registro).`);
 
   const passphrase = parolaDellaCostruzione();
   if (!passphrase) {
