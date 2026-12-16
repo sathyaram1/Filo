@@ -1584,7 +1584,7 @@ test('livelli L4: il salto già segnato col rinvio fallito offre ancora il tasto
   assert.equal(l4.pannello.conSi, false);
   assert.match(l4.pannello.righe.map((r) => r.valore).join(' '), /Saltato dall/);
   // Il vecchio nome del motivo vale come il nuovo (lo legge anche il server).
-  assert.equal(MR.saltoAuditOfferto({ status: 'design', blockReason: 'secaudit', livelli: { l4: { esito: 'saltato' } } }), false);
+  assert.equal(MR.saltoAuditOfferto({ status: 'design', blockReason: 'secaudit', livelli: { l4: { esito: 'saltato' } } }), true);
   // Rinviato al cancello: la pratica non è più ferma sul controllo, niente tasto.
   assert.deepEqual(MR.livelloL4({ status: 'revision_capability', livelli: { l4: { esito: 'saltato', sha } } }).pannello.azioni, []);
   assert.deepEqual(MR.livelloL4({ status: 'design', statusReason: 'loop', livelli: { l4: { esito: 'saltato', sha } } }).pannello.azioni, []);
