@@ -123,4 +123,9 @@ function nascondi() {
   if (win && !win.isDestroyed() && win.isVisible()) win.hide();
 }
 
-module.exports = { mostra, nascondi, bordoLibero, fermaDaQui, ACCEL_STOP, NOME_STOP, LARGHEZZA, ALTEZZA, allUscita: nascondi };
+module.exports = {
+  mostra, nascondi, bordoLibero, fermaDaQui, ACCEL_STOP, NOME_STOP, LARGHEZZA, ALTEZZA, allUscita: nascondi,
+  tastoPreso: () => tastoPreso,
+};
+// Le prove premono la scorciatoia chiamando il suo gestore: un tasto globale non si simula dalla pagina.
+globalThis.SN_STRISCIA_LAVORO = module.exports;
