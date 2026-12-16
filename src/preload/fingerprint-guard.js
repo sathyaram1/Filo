@@ -214,23 +214,26 @@ function parteFingerprint(seed) {
     a[0] = src;
     return a;
   }
-  // Un costruttore chiamato da Reflect.construct premette all'errore «Failed to construct '…': », che un new scritto
-  // dalla pagina non ha: si toglie, o la traccia direbbe che in mezzo c'è qualcuno.
+  // Il costruttore nativo mette «Failed to construct '…': » nel messaggio ma non nella prima riga della pila (#798.2):
+  // la pila si rifà col messaggio senza premessa, poi il messaggio torna com'era.
   var sIndice = String.prototype.indexOf, sTaglia = String.prototype.slice;
-  function senzaPremessa(e, name) {
+  function pulisciCostruito(e, name) {
+    var d = null, p = "Failed to construct '" + name + "': ";
     try {
-      var d = gOPD(e, 'message'), p = "Failed to construct '" + name + "': ";
+      d = gOPD(e, 'message');
       if (d && R(proprio0, d, ['value']) && typeof d.value === 'string' && R(sIndice, d.value, [p]) === 0) {
         defP(e, 'message', { __proto__: null, value: R(sTaglia, d.value, [p.length]), writable: true, enumerable: false, configurable: true });
-      }
-    } catch (x) {}
+      } else d = null;
+    } catch (x) { d = null; }
+    pulisci(e);
+    if (d) { try { defP(e, 'message', { __proto__: null, value: d.value, writable: d.writable, enumerable: d.enumerable, configurable: d.configurable }); } catch (x) {} }
     return e;
   }
   function costruttore(fn, orig, name) {
     var m = fn;
     try {
       m = ({ [name]: function () {
-        try { return R(fn, this, [arguments, new.target]); } catch (e) { throw pulisci(senzaPremessa(e, name)); }
+        try { return R(fn, this, [arguments, new.target]); } catch (e) { throw pulisciCostruito(e, name); }
       } })[name];
       defP(m, 'prototype', { __proto__: null, value: orig.prototype, writable: false, enumerable: false, configurable: false });
       defP(orig.prototype, 'constructor', { __proto__: null, value: m, writable: true, enumerable: false, configurable: true });
