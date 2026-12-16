@@ -119,8 +119,8 @@
   function cloneDiGh(det, resto, c) {
     const ops = resto.filter((t) => !t.startsWith('-'));
     if (!ops[0]) return det;
-    const fonte = /^[\w.-]+\/[\w.-]+$/.test(ops[0]) ? `https://github.com/${ops[0]}` : ops[0];
-    const autore = P.autoreDi(fonte);
+    // `gh repo clone proprietario/progetto` è su GitHub: l'autore è il proprietario, come per un clone da lì.
+    const autore = /^[\w.-]+\/[\w.-]+$/.test(ops[0]) ? `github.com/${ops[0].split('/')[0].toLowerCase()}` : P.autoreDi(ops[0]);
     const nome = String(ops[0]).replace(/[\\/]+$/, '').split(/[\\/:]/).pop().replace(/\.git$/i, '');
     const meta = posto(ops[1] || nome, c);
     if (meta && meta.ingresso) return metti(det, 4, M.ingresso);
