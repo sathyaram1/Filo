@@ -18,13 +18,13 @@ const ETICHETTE = path.join(RADICE, 'scripts', 'imitazioni', 'etichette.tsv');
 const PROVA = path.join(RADICE, 'tests', 'unit', 'dati', 'imitazioni-prova.tsv');
 
 // Solo elenchi che si possono usare in un prodotto venduto (D-16; `licenza`, controllata a ogni fonte nuova). Truffe: i
-// domini attivi di Phishing.Database. Siti noti: l'elenco di OpenDNS e i più visitati di Chrome che Filo porta già
-// (src/vendor/siti-piu-visitati). Tolti il 16/12/2026: il feed di OpenPhish (solo uso non commerciale), l'elenco
+// domini attivi di Phishing.Database. Siti noti: l'elenco di OpenDNS e il milione di siti più visitati di Chrome, la
+// fonte di src/vendor/siti-piu-visitati. Tolti il 16/12/2026: il feed di OpenPhish (solo uso non commerciale), l'elenco
 // ricavato da Alexa (senza licenza) e quello di Cisco Umbrella (gratuito, ma senza permesso d'uso scritto).
 const FONTI = [
   { file: 'truffe-phishingdb.txt', etichetta: 1, licenza: 'MIT', url: 'https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt' },
   { file: 'noti-opendns.txt', etichetta: 0, licenza: 'pubblico dominio', url: 'https://raw.githubusercontent.com/opendns/public-domain-lists/master/opendns-top-domains.txt' },
-  { file: 'noti-crux', etichetta: 0, licenza: 'CC BY 4.0', locale: 'src/vendor/siti-piu-visitati/elenco.js' },
+  { file: 'noti-crux.csv', etichetta: 0, licenza: 'CC BY 4.0', url: 'https://raw.githubusercontent.com/zakird/crux-top-lists/main/data/global/current.csv.gz', gz: true },
 ];
 
 // --scarica: prima scarica gli elenchi in --dati (di base nella cartella temporanea); --solo-prova: misura il modello
