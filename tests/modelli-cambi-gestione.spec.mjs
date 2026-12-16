@@ -59,14 +59,12 @@ test('tasto destro sulla funzione: chi l’ha cambiata, quando e perché; «Torn
   await expect(cella.locator('.sn-chain-input').first()).toHaveValue('nuovo');
   const prima = Date.now();
   await cella.locator('label').click({ button: 'right' });
-  const menu = menuDi(page);
-  await expect(menu.principale).toContainText('Il manutentore l’ha cambiata', { timeout: 3000 });
+  const menu = page.locator('.mg-ctxmenu');
+  await expect(menu).toContainText('Il manutentore l’ha cambiata', { timeout: 3000 });
   console.log(`[modelli-cambi] menu aperto in ${Date.now() - prima} ms`);
-  await expect(menu.principale).toContainText('da «vecchio» a «nuovo». Perché: Sui 13 casi della corsia agisce di più');
+  await expect(menu).toContainText('da «vecchio» a «nuovo». Perché: Sui 13 casi della corsia agisce di più');
   await scatto(page, 'menu-normale');
-  // Il menu a icone sta nello strato del main: la sua immagine a parte.
-  if (typeof menu.superficie.screenshot === 'function' && menu.superficie !== page) await menu.superficie.screenshot({ path: 'tests/.shots/modelli-cambi-menu-normale-strato.png' });
-  await menu.scegli('Torna a prima');
+  await menu.locator('.sn-select-option', { hasText: 'Torna a prima' }).click();
   await expect.poll(() => page.evaluate(() => window.__sent.filter((m) => m.type === 'modelli_cambi_annulla'))).toEqual([{ type: 'modelli_cambi_annulla', campo: 'models.filo_chat' }]);
   await expect(page.locator('#saveStatus')).toHaveText('Riportata a «vecchio» per tutti.');
   // La riga mostra il valore tornato.
