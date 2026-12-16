@@ -80,6 +80,7 @@
       try { r = await invia({ type: CARICA }); } catch (_) { r = null; }
       inCorso = false;
       if (r && r.ok) {
+        propriaAt = Date.now();
         // L'ambiente o il .env dello sviluppo vincono sul file: lo si dice, invece di far credere che valga questa.
         esito = r.fonte === 'file'
           ? { kind: 'ok', text: 'Chiave caricata: rileggo le segnalazioni…' }
