@@ -82,8 +82,8 @@ function avvisoDiFilo(m, { soloDavanti = false } = {}) {
   const ms = Math.max(Number(m.duration) || 8000, azioni.length ? 15000 : 0);
   const opzioni = { chiave: m.chiave, durataSec: Math.round(ms / 1000), azioni, errore: m.errore || '', tipo: m.tipo || '' };
   try {
-    const win = require('electron').BrowserWindow.getFocusedWindow();
-    if (win && !win.isDestroyed?.() && win._filoTabs) return avvisoNellaFinestra(testo, { ...opzioni, soloIn: win });
+    const win = require('electron').BrowserWindow.getAllWindows().find((w) => w && w._filoTabs && !w.isDestroyed?.() && w.isFocused?.());
+    if (win) return avvisoNellaFinestra(testo, { ...opzioni, soloIn: win });
   } catch (_) {}
   return soloDavanti ? false : avvisoNellaFinestra(testo, opzioni);
 }
