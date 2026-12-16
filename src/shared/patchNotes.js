@@ -1196,7 +1196,6 @@
     {
       version: '0.2.243', date: '2026-10-16',
       features: [
-        'Filo riconosce più siti che imitano un marchio, con meno falsi allarmi sui siti veri. Il giudizio lo dà un piccolo modello che gira sul tuo computer, senza mandare il nome del sito a nessun servizio. L\'avviso del tasto destro su un link e quello che compare aprendo la pagina adesso dicono la stessa cosa.',
         'Con un modello Claude la chat costa meno: le istruzioni fisse si pagano per intero una volta e poi si rileggono a prezzo basso. In Preferenze, sotto «Quanto ricorda la chat», scegli per quanto restano da parte, cinque minuti o un\'ora. Lo puoi chiedere anche a Filo.',
         { testo: 'Mentre Filo lavora puoi già scrivergli il seguito e premere Invio. Il lavoro non si ferma, il messaggio compare in attesa e Filo lo legge al passo dopo, o appena ha finito di rispondere. Se lo fermi, il messaggio torna nella casella. Per fermarlo restano il quadrato e Invio con la casella vuota.', segnalazione: 1296 },
         'I comandi rapidi in chat, come «timer 10 minuti», «apri gmail» o «metti il tema scuro», finiscono qualche secondo prima: Filo li esegue e puoi già scrivere la richiesta dopo.',
