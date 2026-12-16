@@ -80,7 +80,7 @@ function perIndiceSenzaContare() {
   return out;
 }
 
-test('menu a tendina: il riquadro preso per indice noto, senza contare le finestre, ha il rumore della pagina', async ({ openTab, testServer }) => {
+test('r2 menu a tendina: il riquadro preso per indice noto, senza contare le finestre, ha il rumore della pagina', async ({ openTab, testServer }) => {
   const { on, off } = await protettaPoiOff(openTab, testServer, perIndiceSenzaContare);
   expect(on.pagina).not.toBe(off.pagina);
   for (const k of ['finestraZero', 'framesUno', 'selfDue', 'optionsAdd', 'selectAdd']) {
