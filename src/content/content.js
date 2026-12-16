@@ -3186,13 +3186,10 @@
       return;
     }
     if (msg?.type === MSG.SHOW_TOAST) {
-      // Gli avvisi di sistema appartengono alla pagina: mostrarli anche dentro
-      // ogni riquadro incorporato li duplicherebbe (#405).
+      // Solo gli avvisi su questa pagina: quelli di Filo vanno nella barra della finestra, che il sito non legge (#1509).
+      // Mostrarli anche dentro ogni riquadro incorporato li duplicherebbe (#405).
       if (IS_SUBFRAME) return;
-      try {
-        if (typeof msg.avviso === 'string' && msg.avviso) prendiAvvisiInCoda(msg.avviso);
-        else if (inVistaAdesso()) mostraAvviso(msg);
-      } catch (_) {}
+      try { if (inVistaAdesso()) mostraAvviso(msg); } catch (_) {}
       return;
     }
     // Stato della lettura condiviso fra le schede: «Interrompi lettura» deve esserci anche
