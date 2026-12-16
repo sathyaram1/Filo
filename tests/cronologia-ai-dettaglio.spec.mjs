@@ -269,6 +269,6 @@ test('nell\'elenco un pezzo di testo di una voce si seleziona col mouse, e la se
   await page.mouse.up();
   expect((await page.evaluate(() => String(window.getSelection()))).length).toBeGreaterThan(5);
   await expect(page.locator('#dettaglio')).toBeHidden();
-  await page.mouse.click(b.x + 3, b.y + b.height / 2);
+  await page.locator('.sn-history-item .sn-history-meta').first().click();
   await expect(page.locator('#dettaglio .sn-history-turno')).toHaveCount(1, { timeout: 5000 });
 });
