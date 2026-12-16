@@ -1,6 +1,6 @@
 // Bacheca utente (filo://board/): superficie a PERMESSI RIDOTTI, non owner-gated — gli
-// anonimi leggono, per votare serve il login.
-// Mostra SOLO i fix già usciti in una versione, col solo titolo breve: mai il testo grezzo.
+// anonimi leggono, per votare serve il login. Mostra SOLO i fix già usciti in una versione:
+// titolo breve e testo ripulito dal server alla chiusura (publicText, #987), mai il testo grezzo.
 
 (function () {
   'use strict';
@@ -35,11 +35,13 @@
   // sulla bacheca non si vedono, e quello che non arriva non si può nemmeno
   // leggere per sbaglio.
   const CAMPI = [
-    'name', 'seq', 'subSeq',
+    'name', 'seq', 'subSeq', 'publicText',
     'status', 'statusPublic', 'resolvedInVersion',
     'createdAt', 'publishedAt',
     'votes', 'reopenRequests',
   ];
+  // La copia su disco vale solo per la stessa domanda (patterns/una-cache-scade-con-la-richiesta-non-solo-con-l-orologio.md).
+  const CAMPI_FIRMA = CAMPI.join(',');
 
   // La copia su disco fa comparire la bacheca SUBITO, senza aspettare la rete.
   // Dopo questo tempo si ricomincia da capo: è il ritardo massimo con cui la
@@ -235,6 +237,79 @@
     return num ? `Miglioramento #${num}` : 'Miglioramento';
   }
 
+  // Dice a chi vota cosa provare (#987). Sempre testo, mai HTML; a poche righe, e quello che non ci sta
+  // si apre intero sopra la scheda al passaggio del puntatore o al fuoco, senza spostare le schede sotto.
+  function renderTesto(fb) {
+    const t = (fb && typeof fb.publicText === 'string') ? fb.publicText.trim() : '';
+    if (!t) return null;
+    const box = document.createElement('div');
+    box.className = 'bd-card-testo';
+    const corto = document.createElement('p');
+    corto.className = 'bd-card-text';
+    // Nelle tre righe una riga vuota sarebbe una riga persa (e i puntini da soli): gli a capo restano, i vuoti no.
+    corto.textContent = t.replace(/\n[ \t]*(?:\n[ \t]*)+/g, '\n');
+    const intero = document.createElement('div');
+    intero.className = 'bd-card-intero';
+    intero.setAttribute('aria-hidden', 'true'); // chi legge a voce ha già il testo intero nel paragrafo
+    intero.textContent = t;
+    box.append(corto, intero);
+    return box;
+  }
+
+  // Quali testi non ci stanno lo dice solo la lista posata, e cambia con la larghezza della finestra.
+  function segnaTestiLunghi() {
+    // Prima tutte le misure, poi tutte le classi: alternarle rifarebbe l'impaginazione a ogni scheda.
+    const misure = [...bdList.querySelectorAll('.bd-card-testo')].map((box) => {
+      const corto = box.firstElementChild;
+      return [box, !!corto && corto.scrollHeight > corto.clientHeight + 1];
+    });
+    for (const [box, lungo] of misure) {
+      box.classList.toggle('lungo', lungo);
+      if (lungo) box.tabIndex = 0; else box.removeAttribute('tabindex');
+    }
+  }
+  let rimisura = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(rimisura);
+    rimisura = setTimeout(segnaTestiLunghi, 120);
+  });
+
+  // Il testo intero sta tutto nella finestra: su una scheda in basso sale quanto serve, e se non basta scorre al suo
+  // interno. Sotto il bordo la fine non si leggerebbe, perché la rotella sopra il riquadro non muove la pagina.
+  const MARGINE_INTERO = 8;
+  function posaIntero(box) {
+    const intero = box && box.querySelector('.bd-card-intero');
+    if (!intero) return;
+    intero.style.top = '';
+    intero.style.maxHeight = '';
+    const vh = window.innerHeight;
+    const cs = getComputedStyle(intero);
+    const px = (v) => parseFloat(v) || 0;
+    const bordi = px(cs.borderTopWidth) + px(cs.borderBottomWidth);
+    // Le misure sono dell'ingombro vero; max-height, in content-box, non conta cornice e imbottitura.
+    const fuori = cs.boxSizing === 'border-box' ? 0 : bordi + px(cs.paddingTop) + px(cs.paddingBottom);
+    const tetto = (parseFloat(cs.maxHeight) || vh) + fuori;
+    const alto = Math.min(intero.scrollHeight + bordi, tetto);
+    const base = px(cs.top);
+    const cima = box.getBoundingClientRect().top + base;
+    const sotto = vh - MARGINE_INTERO - cima;
+    const sale = Math.max(0, Math.min(alto - sotto, cima - MARGINE_INTERO));
+    if (sale > 0) intero.style.top = `${base - sale}px`;
+    if (alto > sotto + sale) intero.style.maxHeight = `${Math.max(0, sotto + sale - fuori)}px`;
+  }
+  const testoLungoDa = (el) => (el && el.closest ? el.closest('.bd-card-testo.lungo') : null);
+  bdList.addEventListener('mouseover', (e) => {
+    const box = testoLungoDa(e.target);
+    if (box && !box.contains(e.relatedTarget)) posaIntero(box);
+  });
+  bdList.addEventListener('focusin', (e) => {
+    const box = testoLungoDa(e.target);
+    if (!box) return;
+    // Il fuoco da tastiera fa prima scorrere la pagina fino alla scheda: si misura dopo.
+    posaIntero(box);
+    requestAnimationFrame(() => posaIntero(box));
+  });
+
   function renderList() {
     // Caricamento fallito e mai riuscito: la lista è vuota perché non l'abbiamo,
     // non perché non ci sia niente. Resta l'errore, con la via d'uscita.
@@ -272,6 +347,7 @@
     for (const fb of items) {
       bdList.appendChild(renderCard(fb));
     }
+    segnaTestiLunghi();
     montaSentinella();
 
     if (scrivevaIn && scrivevaIn.id) {
@@ -333,6 +409,8 @@
     title.className = 'bd-card-title';
     title.textContent = safeTitle(fb);
     main.appendChild(title);
+    const testo = renderTesto(fb);
+    if (testo) main.appendChild(testo);
     const num = FB.formatNum(fb.seq, fb.subSeq);
     if (num) {
       const sub = document.createElement('div');
@@ -661,6 +739,7 @@
       const r = await chrome.storage.local.get(CACHE_KEY);
       const c = r && r[CACHE_KEY];
       if (!c || !Array.isArray(c.cards) || !c.cards.length) return null;
+      if (c.campi !== CAMPI_FIRMA) return null;
       if (Date.now() - (Number(c.at) || 0) >= CACHE_TTL_MS) return null;
       return c;
     } catch (_) { return null; }
@@ -671,6 +750,7 @@
       const p = chrome.storage.local.set({
         [CACHE_KEY]: {
           at: Date.now(),
+          campi: CAMPI_FIRMA,
           // Un fix tornato in lavorazione non ricompare alla prossima apertura.
           cards: allFeedbacks.filter((c) => !(c && ritirate.has(c._id))),
           after: cursore,
