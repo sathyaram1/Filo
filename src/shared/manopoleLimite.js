@@ -79,13 +79,12 @@
     return { ok: true, valori };
   }
 
-  // La settimana di un posto in percentuale: null (trattino) se uso o limite non si conoscono.
+  // La settimana di un posto in percentuale intera, con la regola della pagina dell'uso (SN_LIMITE_SETTIMANALE):
+  // null (trattino) se uso o limite non si conoscono o il limite è zero.
   function percentualeSettimana(u) {
-    const uso = u && u.usoSettimanaUsd;
-    const lim = u && u.limiteUsd;
-    if (typeof uso !== 'number' || !Number.isFinite(uso) || typeof lim !== 'number' || !Number.isFinite(lim)) return null;
-    if (lim <= 0) return uso > 0 ? 100 : null;
-    return Math.round((uso / lim) * 100);
+    const L = global.SN_LIMITE_SETTIMANALE;
+    if (!L) return null;
+    return L.interaDi(L.percentualeDa(u && u.usoSettimanaUsd, u && u.limiteUsd));
   }
 
   // 'prima': aveva il portafoglio prima del limite settimanale (era entrato con un invito di allora).
