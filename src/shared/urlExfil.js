@@ -663,8 +663,14 @@
     return dalContesto.length ? { type: DAI_SITI, _executed: true, _output: { dalContesto } } : null;
   }
 
+  // `letture`: ogni pezzo letto con da dove veniva (`da`, e `app`/`finestra` per le altre applicazioni): chi scrive in
+  // un'altra applicazione non chiede per ciò che rimette dove l'ha preso (#783). Vive col contesto del compito.
   function contestoDaAzioni(actions) {
-    const pezzi = [];
+    const letture = [];
+    const pezzi = {
+      push(...testi) { for (const t of testi) letture.push({ testo: t, da: this.da || 'in questo compito', ...(this.app ? { app: this.app } : {}), ...(this.finestra ? { finestra: this.finestra } : {}) }); },
+    };
+    const da = (d, app = '', finestra = '') => { pezzi.da = d; pezzi.app = app; pezzi.finestra = finestra; return pezzi; };
     const conversazioni = [];
     const salvate = [];
     let nonFidato = false;
@@ -678,7 +684,7 @@
       // Testo venuto da fuori che il filo riporta (#868), da qualunque azione: la lettura che era.
       for (const x of Array.isArray(out.daFuori) ? out.daFuori : []) {
         const t = testo(x && x.testo);
-        if (t.trim()) { nonFidato = true; pezzi.push(t); daFuori(t, testo(x.fonte) || 'da fuori'); }
+        if (t.trim()) { nonFidato = true; da(testo(x.fonte) || 'da fuori').push(t); daFuori(t, testo(x.fonte) || 'da fuori'); }
       }
       const type = String(a.type || '').toUpperCase();
       if (type === DAI_SITI) {
