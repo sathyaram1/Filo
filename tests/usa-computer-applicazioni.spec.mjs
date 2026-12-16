@@ -153,6 +153,11 @@ test('Preferenze: le applicazioni scelte e quelle aperte, ognuna con la sua tend
   const page = await home(app);
   await accendi(page, { 'Banca Sella': 'mai' });
   const prefs = await openTab('filo://preferences/preferences.html');
+  await expect(prefs.locator('#altreAppFrase')).toHaveText('Il componente è installato e pronto.', { timeout: 20_000 });
+  await prefs.waitForTimeout(500);
+  await prefs.locator('#sec-altre-app').scrollIntoViewIfNeeded();
+  // La foto prima delle asserzioni: su main (senza l'elenco) resta il «prima» del confronto.
+  await foto(prefs, 'preferenze');
   const elenco = prefs.locator('#altreAppElenco');
   await expect(elenco).toBeVisible({ timeout: 20_000 });
   const riga = (nome) => elenco.locator('.mem-riga', { hasText: nome });
