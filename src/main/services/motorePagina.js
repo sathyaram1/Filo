@@ -121,7 +121,9 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
   };
   const PREZZO_OVUNQUE = new RegExp(R.PREZZO_TESTO.source, 'gi');
   const prezzoIn = (s) => { const m = R.PREZZO_TESTO.exec(String(s || '')); return m ? m[0].trim().slice(0, 40) : ''; };
-  const quantiPrezzi = (s) => (String(s || '').match(PREZZO_OVUNQUE) || []).length;
+  // Un'espressione sua: `match` azzera `lastIndex`, e prezziIn scorre PREZZO_OVUNQUE mentre conta.
+  const PREZZI_DA_CONTARE = new RegExp(R.PREZZO_TESTO.source, 'gi');
+  const quantiPrezzi = (s) => (String(s || '').match(PREZZI_DA_CONTARE) || []).length;
   // Un prezzo che non è quello da pagare: barrato, o nella testata, nel menu, nel piede della pagina.
   const FUORI = 's, del, strike, header, nav, footer, [role="banner"], [role="navigation"], [role="contentinfo"]';
   const barrato = (x) => {
