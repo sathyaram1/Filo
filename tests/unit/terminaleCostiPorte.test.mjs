@@ -131,7 +131,8 @@ test('il nome simile a un pacchetto famoso usa il classificatore dei domini sosi
   assert.match(testo, /safebrowse\/confusables\.js/);
   assert.doesNotMatch(testo, /function distanza|replace\(\/rn\//);
   assert.match(C.costoDettaglio('pip install reqeusts', lin()).motivo, /simile a «requests»/);
-  assert.match(C.costoDettaglio('npm install arnazon-sdk', lin()).motivo || '', /pacchetto/);
+  // Le coppie che l'occhio legge come una lettera sola valgono anche qui: «rn» per «m».
+  assert.match(C.costoDettaglio('npm install cornmander', lin()).motivo, /simile a «commander»/);
 });
 
 test('una sorgente che manca: la copia fallirà, e il file che avrebbe sostituito non va nel cestino', async () => {
