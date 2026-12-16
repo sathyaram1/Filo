@@ -74,12 +74,12 @@ test('i giochi degli utenti: filosofia del gioco per i giudici, e la dashboard m
 test('app degli utenti, partite online e l\'elenco delle cose da decidere con l\'owner', () => {
   const testo = leggi(SPEC);
   const app = sezione(testo, '11. App degli utenti');
-  assert.ok(app.includes('filo.red/app/<nome>'));
-  assert.match(app, /segnalazioni degli utenti/);
-  for (const regola of ['§5.1', '§5.3', '§2']) assert.ok(app.includes(regola), `le app degli utenti non rimandano a ${regola}`);
+  assert.ok(dice(app, 'filo.red/app/<nome>'));
+  assert.ok(dice(app, 'segnalazioni degli utenti'));
+  for (const regola of ['§5.1', '§5.3', '§2']) assert.ok(dice(app, regola), `le app degli utenti non rimandano a ${regola}`);
   const online = sezione(testo, '12. Partite online');
   for (const parola of ['Stanze', 'turni', 'classifica', 'tutti i giochi', 'database separato']) {
-    assert.ok(online.includes(parola), `§12 non dice «${parola}»`);
+    assert.ok(dice(online, parola), `§12 non dice «${parola}»`);
   }
   const daDecidere = sezione(testo, '13. Da decidere con l\'owner');
   for (const voce of [/Nomi unici/, /Licenza dei giochi degli utenti/, /scaricabili/, /repo separato/]) {
