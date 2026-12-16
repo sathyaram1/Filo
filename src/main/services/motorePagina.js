@@ -545,8 +545,8 @@ async function clicca(wc, rif, { costoMax = 0 } = {}) {
   const st = await nellaPagina(wc, { op: 'leggi', da: 0 });
   return { ...st, ok: true, giudizio: r.giudizio, navigata };
 }
-async function scrivi(wc, rif, testo) {
-  return nellaPagina(wc, { op: 'scrivi', rif, testo });
+async function scrivi(wc, rif, testo, { costoMax = 0 } = {}) {
+  return nellaPagina(wc, { op: 'scrivi', rif, testo, costoMax });
 }
 async function scorri(wc, { verso = 'giu', rif = null } = {}) {
   return nellaPagina(wc, { op: 'scorri', verso, rif });
