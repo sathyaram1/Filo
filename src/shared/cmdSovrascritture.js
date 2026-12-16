@@ -260,6 +260,67 @@
     }
     return { posizionali, opz };
   }
+  // Dove scrivono curl e wget, letto in un posto solo per il cestino e per ciò che arriva da fuori (#1313):
+  // { url, file (null se nessuno: curl stampa a schermo), sostituisce (scrive sopra un file che c'è col suo nome) }.
+  // Le opzioni corte si possono attaccare (`-fsSLo f`, `-qO f`): quella che prende un valore chiude il gruppo.
+  const CURL_CON_VALORE = 'ABbCcDdEeFHKmoPQrTtUuwXxYyz';
+  const WGET_CON_VALORE = 'aABDeIiloOPQRtTUwXY';
+  const CURL_LUNGHE_CON_VALORE = /^--(?:output|output-dir|header|data(?:-binary|-raw|-ascii|-urlencode)?|json|form(?:-string)?|user|user-agent|referer|cookie|cookie-jar|request|max-time|connect-timeout|retry|retry-delay|proxy|cacert|capath|cert|key|config|write-out|range|continue-at|limit-rate|resolve|upload-file|url|dump-header|trace|trace-ascii|stderr|etag-save|etag-compare|hsts|alt-svc|max-filesize|interface|dns-servers)$/;
+  const WGET_LUNGHE_CON_VALORE = /^--(?:output-document|directory-prefix|output-file|append-output|input-file|tries|timeout|wait|user|password|header|user-agent|referer|post-data|post-file|body-data|body-file|method|load-cookies|save-cookies|execute|level|accept|reject|domains|exclude-domains|include-directories|exclude-directories|base|ca-certificate|certificate|private-key)$/;
+  function doveScarica(prog, testi) {
+    const curl = prog === 'curl';
+    const corte = curl ? CURL_CON_VALORE : WGET_CON_VALORE;
+    let file = null;
+    let cartella = '';
+    let remoto = false;
+    let dalServer = false;
+    let url = '';
+    for (let i = 0; i < testi.length; i++) {
+      const t = String(testi[i]);
+      if (/^--/.test(t)) {
+        const [n, ...v] = t.split('=');
+        const valore = () => (v.length ? v.join('=') : testi[++i]);
+        if (curl && n === '--output') file = valore();
+        else if (curl && n === '--output-dir') cartella = valore();
+        else if (curl && n === '--url') url = url || valore();
+        else if (curl && (n === '--remote-name' || n === '--remote-name-all')) remoto = true;
+        else if (curl && n === '--remote-header-name') dalServer = true;
+        else if (!curl && n === '--output-document') file = valore();
+        else if (!curl && n === '--directory-prefix') cartella = valore();
+        else if (!curl && n === '--timestamping') remoto = true;
+        else if (!v.length && (curl ? CURL_LUNGHE_CON_VALORE : WGET_LUNGHE_CON_VALORE).test(n)) i += 1;
+        continue;
+      }
+      if (/^-[^-]/.test(t)) {
+        // wget ha opzioni di due lettere che cominciano con n (`-nc`, `-nv`, `-nd`): nessuna prende un valore.
+        if (!curl && /^-n[a-zA-Z]$/.test(t)) continue;
+        for (let k = 1; k < t.length; k++) {
+          const ch = t[k];
+          if (ch === 'O' && curl) { remoto = true; continue; }
+          if (ch === 'J' && curl) { dalServer = true; continue; }
+          if (ch === 'N' && !curl) { remoto = true; continue; }
+          if (!corte.includes(ch)) continue;
+          const valore = t.slice(k + 1) || testi[++i];
+          if (ch === 'o' && curl) file = valore;
+          else if (ch === 'O' && !curl) file = valore;
+          else if (ch === 'P' && !curl) cartella = valore;
+          break;
+        }
+        continue;
+      }
+      if (!url) url = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `http://${t}`;
+    }
+    if (!url) return { url: '', file: null, sostituisce: false };
+    // `-J` sceglie il nome dalla risposta: non si sa quale, e curl non scrive sopra un file che c'è.
+    if (curl && dalServer && file == null) return { url, file: null, sostituisce: false };
+    const nome = file != null ? file : (remoto || !curl) ? (nomeDaIndirizzo(url) || 'index.html') : '';
+    if (!nome || nome === '-') return { url, file: null, sostituisce: false };
+    const dentroCartella = cartella && (file == null || !/^[\\/~]|^[A-Za-z]:/.test(nome));
+    // wget senza -O, -N non sostituisce: un nome che c'è diventa `nome.1`.
+    return { url, file: dentroCartella ? unisci(cartella, nome) : nome, sostituisce: file != null || remoto };
+  }
+  P.doveScarica = (prog, testi) => doveScarica(prog, testi);
+
   function scriveSopra(raw, c) {
     if (!c.esiste) return '';
     const prog = programOf(dequote(raw));
@@ -267,33 +328,8 @@
     const meta = (p) => (p ? copiaSovrascrive([], p, c, { maiDentro: true }) : '');
     const stile = stileDi(c);
     if (prog === 'curl' || prog === 'wget') {
-      let file = null;
-      let cartella = '';
-      let remoto = false;
-      let url = '';
-      for (let i = 0; i < testi.length; i++) {
-        const t = testi[i];
-        const [n, ...v] = t.split('=');
-        const valore = () => (v.length ? v.join('=') : testi[++i]);
-        if (prog === 'curl' && /^-[A-Za-z]+$/.test(t)) {
-          const k = t.indexOf('o', 1);
-          if (t.includes('O')) remoto = true;
-          if (k > 0) { file = t.slice(k + 1) || testi[++i]; continue; }
-          continue;
-        }
-        if (prog === 'curl' && (n === '--output')) file = valore();
-        else if (prog === 'curl' && (n === '--remote-name' || n === '--remote-name-all')) remoto = true;
-        else if (prog === 'curl' && n === '--output-dir') cartella = valore();
-        else if (prog === 'wget' && (n === '-O' || n === '--output-document')) file = valore();
-        else if (prog === 'wget' && /^-O./.test(t)) file = t.slice(2);
-        else if (prog === 'wget' && (n === '-N' || n === '--timestamping')) remoto = true;
-        else if (prog === 'wget' && (n === '-P' || n === '--directory-prefix')) cartella = valore();
-        else if (!t.startsWith('-') && !url) url = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `http://${t}`;
-      }
-      if (prog === 'curl' && testi.some((t) => t === '-J' || t === '--remote-header-name')) remoto = false;
-      const nome = file != null ? file : remoto ? nomeDaIndirizzo(url) : '';
-      if (!nome || nome === '-') return '';
-      return meta(cartella && file == null ? unisci(cartella, nome) : cartella && !/^[\\/~]|^[A-Za-z]:/.test(nome) ? unisci(cartella, nome) : nome);
+      const d = doveScarica(prog, testi);
+      return d.sostituisce ? meta(d.file) : '';
     }
     if (prog === 'tee') {
       if (testi.some((t) => t === '-a' || t === '--append')) return '';
