@@ -251,4 +251,15 @@ test('le regole girano anche nella pagina: il motore le ricopia nel mondo isolat
   assert.match(motore, /shared', 'agirePagina\.js'/);
   assert.match(motore, /R\.classifica\(tr\)/);
   assert.match(motore, /g\.costo > Number\(cmd\.costoMax/);
+  assert.match(motore, /'ricercaCampo\.js', 'campoAccesso\.js'/, 'le regole comuni sui campi viaggiano col motore');
+});
+
+test('cosa lo stile spegne lo dice una regola sola: lettura e motore la chiamano, nessuno la ricopia', () => {
+  const servizi = join(__dirname, '..', '..', 'src', 'main', 'services');
+  const motore = readFileSync(join(servizi, 'motorePagina.js'), 'utf8');
+  const visibile = readFileSync(join(servizi, 'visibilePagina.js'), 'utf8');
+  assert.doesNotMatch(motore, /display === 'none'|contentVisibility/);
+  assert.equal((visibile.match(/display === 'none'/g) || []).length, 1, visibile);
+  assert.equal((visibile.match(/getComputedStyle\(el\)/g) || []).length, 1, 'lo stile si chiede in un modo solo');
+  assert.match(motore, /V\.spento\(cs\)/);
 });
