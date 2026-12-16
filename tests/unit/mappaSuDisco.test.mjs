@@ -90,7 +90,6 @@ test('alla chiusura le righe in attesa arrivano sul disco senza aspettare', asyn
   await m.scritto();
   m.tocca('a', { usata: 5 });
   m.chiudiSync();
-  appendFileSync(file, '');
   const r = crea({ file });
   await r.carica();
   assert.deepEqual(r.get('a'), { t: 1, usata: 5 });
