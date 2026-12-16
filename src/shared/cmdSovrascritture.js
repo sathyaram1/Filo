@@ -360,7 +360,8 @@
       return '';
     }
     if (prog === '7z' || prog === '7za' || prog === '7zz') {
-      return /^[xe]$/i.test(testi[0] || '') && testi.some((t) => /^-(?:y|aoa)$/i.test(t)) ? PUO_SOVRASCRIVERE : '';
+      const o = testi.find((t) => /^-o./.test(t));
+      return /^[xe]$/i.test(testi[0] || '') && testi.some((t) => /^-(?:y|aoa)$/i.test(t)) ? estraeDove(o ? o.slice(2) : null, c) : '';
     }
     if (stile !== 'powershell') return '';
     switch (prog) {
