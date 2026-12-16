@@ -55,7 +55,8 @@
   // `applica(valore)`: la pagina mette il valore tornato nella sua riga, senza ridisegnare le altre.
   function voci(campo, applica) {
     if (errore || !delCampo(campo).length) return [];
-    return [{ testo: 'Torna a prima', titolo: `Riporta la funzione a ${mostra(delCampo(campo)[0].prima, campo)}, per tutti`, azione: () => annulla(campo, applica) }];
+    const titolo = servizio(campo) ? `Riporta il modello a ${mostra(delCampo(campo)[0].prima, campo)}` : `Riporta la funzione a ${mostra(delCampo(campo)[0].prima, campo)}, per tutti`;
+    return [{ testo: 'Torna a prima', titolo, azione: () => annulla(campo, applica) }];
   }
 
   async function annulla(campo, applica) {
