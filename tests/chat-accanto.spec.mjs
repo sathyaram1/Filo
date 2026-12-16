@@ -57,7 +57,8 @@ test('la spiegazione di una selezione è la chat della home accanto alla pagina,
   ]);
   const page = await testServer.openReady(openTab, PAGINA);
   const prima = await stato(app);
-  await page.locator('#commento').selectText();
+  // Tre clic veri: la selezione la fa l'utente, come col mouse.
+  await page.locator('#commento').click({ clickCount: 3 });
   await comando(app, 'explain-selection');
 
   const chat = await chatAccanto(app);
