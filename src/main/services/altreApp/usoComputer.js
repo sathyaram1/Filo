@@ -30,7 +30,7 @@ const DIREZIONI = { su: 'su', alto: 'su', up: 'su', giu: 'giu', giù: 'giu', bas
 
 // Una normalizzazione sola per trovare una finestra e per dire se un testo ci torna (#783).
 const { minuscolo, chiave } = globalThis.SN_SCRITTURA_ALTRA_APP;
-const _vecchia = (s) => minuscolo(s).replace(/[\s ]+/g, ' ').replace(/[.:…]+$/u, '').trim();
+const _vecchia = (s) => minuscolo(s).replace(/[\s ]+/g, ' ');
 const stringa = (v) => (typeof v === 'string' ? v : v == null ? '' : String(v));
 
 /** Il gesto chiesto → { nome, classe, controllo, driver } o { errore }. Senza gesto: scrivere se c'è un testo, se no
