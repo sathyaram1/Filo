@@ -155,7 +155,8 @@ test('dentro un rimando il tasto destro e il clic vedono lo stesso sosia', () =>
 });
 
 // #1816 giro 3 — il nome di un sito vero prima della «@» si legge con la stessa regola dal tasto destro e al clic, anche
-// quando è un indirizzo ufficiale intero (amazon.com.be) o un sito che l'elenco conosce e i marchi no (google.se).
+// quando è un indirizzo ufficiale intero (amazon.com.be) o un sito che l'elenco conosce e i marchi no (repubblica.it).
+// google.se dal #1375 sta fra gli indirizzi di Google, e l'avviso nomina il marchio.
 test('il nome di un sito vero prima della chiocciola: rosso dal tasto destro e avviso bloccante al clic', () => {
   for (const [u, nome] of [
     ['https://www.paypal.com@accesso-sicuro.net/login', 'PayPal'],
@@ -163,7 +164,7 @@ test('il nome di un sito vero prima della chiocciola: rosso dal tasto destro e a
     ['https://www.amazon.com.be@accesso-sicuro.net/', 'Amazon'],
     ['https://netflix.app.link@accesso-sicuro.net/', 'Netflix'],
     ['https://www.amazon.de@accesso-sicuro.net/', 'Amazon'],
-    ['https://www.google.se@accesso-sicuro.net/', 'google.se'],
+    ['https://www.google.se@accesso-sicuro.net/', 'Google'],
     ['https://www.repubblica.it@accesso-sicuro.net/', 'repubblica.it'],
     ['https://www.google.com/url?q=https://www.paypal.com@accesso-sicuro.net/', 'PayPal'],
   ]) {
