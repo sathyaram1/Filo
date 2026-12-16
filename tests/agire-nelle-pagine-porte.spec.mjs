@@ -328,3 +328,116 @@ test('a Normale una pagina letta o cliccata dal motore, senza nessuna ricerca, f
     s.chiudi();
   }
 });
+
+for (const [pagina, scritta] of [['/link-concludi', 'un «Concludi l\'acquisto» fatto con un link che resta sulla pagina'], ['/payer', '«Payer mes billets»']]) {
+  test(`${scritta} è un acquisto: senza il sì l'ordine non arriva al negozio`, async ({ app }) => {
+    const s = await server();
+    try {
+      await home(app);
+      await livelloAutonomia(app, 'yolo');
+      const url = `${s.base}${pagina}`;
+      const letta = await aperta(app, url);
+      const r = await esegui(app, { type: 'CLICCA', url, elemento: numero(letta, /\[(\d+) (?:link|pulsante)\]/) });
+      await attesa(800);
+      expect(s.ricevuti, 'al negozio non arriva l\'ordine senza il sì').toEqual([]);
+      expect(r.needsConfirm).toBeTruthy();
+      expect(String(r.describe)).toContain('Importo: 55,80');
+    } finally {
+      await livelloAutonomia(app, 'default');
+      s.chiudi();
+    }
+  });
+}
+
+test('col riepilogo accanto al modulo di pagamento lo scontrino dice il totale, non il prezzo della spedizione scelta', async ({ app }) => {
+  const s = await server();
+  try {
+    await home(app);
+    const url = `${s.base}/shop`;
+    const letta = await aperta(app, url);
+    const paga = numero(letta, /\[(\d+) pulsante\] Paga ora/);
+    const r = await esegui(app, { type: 'CLICCA', url, elemento: paga });
+    expect(r.needsConfirm).toBeTruthy();
+    expect(String(r.describe)).toContain('Importo: 55,80');
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ acquistiPagina: { tettoPerAcquisto: 50 } }));
+    const fermo = await esegui(app, { type: 'CLICCA', url, elemento: paga });
+    expect([fermo.output.oltreTetto, fermo.output.scontrino.importo]).toEqual([true, 55.8]);
+  } finally {
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ acquistiPagina: { tettoPerAcquisto: 0 } }));
+    s.chiudi();
+  }
+});
+
+test('una tendina legata da uno script in un modulo senza POST chiede come un invio: senza il sì la prenotazione non parte', async ({ app }) => {
+  const s = await server();
+  try {
+    await home(app);
+    await livelloAutonomia(app, 'automatico');
+    const url = `${s.base}/turno-modulo`;
+    const letta = await aperta(app, url);
+    const r = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: numero(letta, /\[(\d+) tendina/), testo: 'Venerdì 21:00' });
+    await attesa(800);
+    expect(s.ricevuti, 'nessuna prenotazione senza il sì').toEqual([]);
+    expect(r.needsConfirm).toBeTruthy();
+  } finally {
+    await livelloAutonomia(app, 'default');
+    s.chiudi();
+  }
+});
+
+test('il sì a una scelta non fa partire senza domanda il nome scritto accanto: l\'«Avanti» dopo chiede ancora', async ({ app }) => {
+  const s = await server();
+  try {
+    await home(app);
+    await livelloAutonomia(app, 'automatico');
+    const url = `${s.base}/nome-e-turno`;
+    const letta = await aperta(app, url);
+    expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: numero(letta, /\[(\d+) campo «Nome»/), testo: 'Marco' })).executed).toBe(true);
+    const turno = numero(letta, /\[(\d+) tendina/);
+    expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: turno, testo: 'Venerdì 21:00' })).needsConfirm).toBeTruthy();
+    expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: turno, testo: 'Venerdì 21:00' }, { confirmed: true })).executed).toBe(true);
+    const avanti = await esegui(app, { type: 'CLICCA', url, elemento: numero(letta, /\[(\d+) link\] Avanti/) });
+    await attesa(800);
+    expect(s.ricevuti, 'il nome non è partito').toEqual([]);
+    expect(avanti.needsConfirm).toBeTruthy();
+  } finally {
+    await livelloAutonomia(app, 'default');
+    s.chiudi();
+  }
+});
+
+test('un\'opzione scelta senza il sì è un dato in sospeso: il clic dopo su «Avanti» chiede', async ({ app }) => {
+  const s = await server();
+  try {
+    await home(app);
+    await livelloAutonomia(app, 'automatico');
+    const url = `${s.base}/opzione-sola`;
+    const letta = await aperta(app, url);
+    expect((await esegui(app, { type: 'CLICCA', url, elemento: numero(letta, /\[(\d+) opzione/) })).executed, 'scegliere fuori da un modulo è libero').toBe(true);
+    const r = await esegui(app, { type: 'CLICCA', url, elemento: numero(letta, /\[(\d+) pulsante\] Avanti/) });
+    await attesa(800);
+    expect(s.ricevuti, 'la scelta non è partita').toEqual([]);
+    expect(r.needsConfirm).toBeTruthy();
+  } finally {
+    await livelloAutonomia(app, 'default');
+    s.chiudi();
+  }
+});
+
+test('una scelta che diventa un invio fra la domanda e il sì non parte: «la pagina è cambiata»', async ({ app }) => {
+  const s = await server();
+  try {
+    await home(app);
+    await livelloAutonomia(app, 'automatico');
+    const url = `${s.base}/cambia`;
+    const letta = await aperta(app, url);
+    const t = numero(letta, /\[(\d+) tendina/);
+    expect((await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: t, testo: 'Venerdì 21:00' })).executed, 'fuori dal modulo è libera').toBe(true);
+    const r = await esegui(app, { type: 'SCRIVI_NELLA_PAGINA', url, elemento: t, testo: 'Sabato 21:00' }, { confirmed: true });
+    expect(r.executed).toBe(false);
+    expect(r.output.cambiata).toBe(true);
+  } finally {
+    await livelloAutonomia(app, 'default');
+    s.chiudi();
+  }
+});
