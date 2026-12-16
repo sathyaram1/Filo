@@ -201,6 +201,11 @@ test('il main sposta nel cestino prima di lanciare, e se non ci riesce il comand
     assert.equal(await F.togli('github.com/tizio'), true);
     const senza = await F.nelPerimetro({ cwd: join(dir, 'p'), home: dir, win: perimetro.win, shell: perimetro.shell });
     assert.equal(C.costoDettaglio('npm install', senza).costo, 4, 'senza fiducia torna a chiedere la parola');
+    // La sonda dei segreti legge solo file veri: una cartella (o una coda con nome) non si apre.
+    writeFileSync(join(dir, 'chiavi.env'), `OPENAI_API_KEY=sk-proj-${'Ab3dE5gH7jK9mN1pQ3sT5vX7zA9cE1gI3kM5oQ7sU9wY'}`);
+    assert.equal(F.segretoIn(join(dir, 'chiavi.env')), true);
+    assert.equal(F.segretoIn(join(dir, 'bozza.txt')), false);
+    assert.equal(F.segretoIn(dir), false);
     // Un costo sotto il 4 non accende fiducia.
     await F.dopoIlLancio({ costo: 3, fiducia: [{ autore: 'x.example', cosa: 'pacchetto' }], arrivati: [] }, { riuscito: true });
     assert.deepEqual(await F.elenco(), []);
