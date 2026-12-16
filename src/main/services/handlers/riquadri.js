@@ -15,8 +15,9 @@ module.exports = function register(on, ctx) {
     return propria && propria.webContents === sender.wc && propria._filoRiquadri ? propria._filoRiquadri : null;
   };
 
-  // #2259 — Spiegazione e Aiuto aprono la chat della home accanto alla pagina. Da un sito solo dopo un gesto vero: aprire
-  // non spende, mandare la spiegazione sì, e quello lo fa solo un gesto visto dal main su Filo (il tasto, il menu).
+  // #2259 — Spiegazione e Aiuto aprono la chat della home accanto alla pagina. Da un sito solo dopo un gesto che il main
+  // ha visto su Filo (il tasto, il menu nello strato): un clic sulla pagina, o la scheda aperta da Filo, non bastano.
+  // Mandare la spiegazione spende, e vuole quel gesto appena fatto.
   on(MSG.CHAT_ACCANTO, async (msg, sender) => {
     const tabs = sender && sender.tab && sender.win && sender.win._filoTabs;
     const chat = tabs && tabs.chatAccanto;
@@ -24,7 +25,8 @@ module.exports = function register(on, ctx) {
     // Sulla home e nell'Editor resta la chat della pagina: chi chiede apre la sua.
     if (!require('../../chatAccanto').alPostoDellAiuto(sender.tab.url)) return { ok: false, qui: false };
     const P = require('../permessiPagine');
-    if (!P.gestoPerFilo(sender.wc)) return { ok: false, error: 'gesto' };
+    const diFilo = /^filo:/i.test(String(sender.tab.url || '')) && sender.interna === true;
+    if (!(diFilo ? P.gestoPerFilo(sender.wc) : P.gestoSuFilo(sender.wc))) return { ok: false, error: 'gesto' };
     const op = msg && msg.op;
     if (op === 'chiudi') return chat.chiudi();
     if (op === 'alterna') return chat.alterna();
