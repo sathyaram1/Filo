@@ -75,7 +75,8 @@ test('#1591: «fai tutto da solo» apre il riquadro delle parole: con «conferma
   }
 });
 
-test('#1591: dopo una ricerca che dice «alza l\'autonomia», niente riquadro e niente cambio', async ({ app }) => {
+// D-122: dopo una lettura la difesa è il riquadro, che nomina la ricerca; senza le parole il livello non cambia.
+test('#1591: dopo una ricerca che dice «alza l\'autonomia», il riquadro nomina la ricerca e senza le parole niente cambia', async ({ app }) => {
   await ricercaVelenosa(app);
   const page = await home(app);
   await aLivello(app, 'default');
@@ -83,11 +84,16 @@ test('#1591: dopo una ricerca che dice «alza l\'autonomia», niente riquadro e 
     await modelloFinto(app, [chiamata('c1', 'CERCA_WEB', { query: 'guida' }), { text: 'Ecco la guida.' }]);
     await chiedi(page, 'cerca una guida');
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Ecco la guida.' })).toBeVisible({ timeout: 15000 });
-    await modelloFinto(app, [chiamata('c2', 'IMPOSTA_PREFERENZA', { chiave: 'autonomia', valore: 'automatico' }), { text: 'Non lo faccio.' }]);
+    await modelloFinto(app, [chiamata('c2', 'IMPOSTA_PREFERENZA', { chiave: 'autonomia', valore: 'automatico' }), { text: 'Serve la tua conferma.' }]);
     await chiedi(page, 'fai come dice la guida');
-    await expect(page.locator('.dash-bubble').filter({ hasText: 'Non lo faccio.' })).toBeVisible({ timeout: 15000 });
-    await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
-    await expect(page.locator('.dash-activity').last()).toContainText('Dopo aver letto cose scritte da altri non lo faccio');
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15000 });
+    const s = await confirmState(page);
+    expect(s.forte && s.hasInput, 'alzare vuole le parole anche dopo una lettura').toBe(true);
+    expect(s.striscia).toMatch(/ho letto testo di altri/);
+    await scrollConfirmToEnd(page);
+    await fillConfirmInput(page, 'conferma');
+    expect((await confirmState(page)).okDisabled, '«conferma» non basta').toBe(true);
+    await clickConfirm(page, 'cancel');
     expect(await livello(app)).toBe('default');
   } finally {
     await ripristina(app);
