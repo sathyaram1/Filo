@@ -303,6 +303,8 @@
     hostPolicyViolation,
     zdrCatalogFrom,
     isZdrHost,
+    ritenzioneZeroRichiesta,
+    hostSenzaRitenzione,
     giudizioCambioModello,
     NARROW_MODEL_PRODUCERS,
     PRODUCER_DIRECT_PROVIDERS,
