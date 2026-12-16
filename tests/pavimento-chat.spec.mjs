@@ -8,7 +8,7 @@ test('la chat legge la pagina: il codice abbonamento arriva col numero, «casali
   const home = await openTab('filo://newtab/');
   const url = testServer.html(`<!doctype html><html><head><title>Il mio abbonamento</title></head><body><main>
     <h1>Abbonamento palestra</h1><p>Codice abbonamento 48291375</p><p>Codice evento 739204</p>
-    <p>Password del wifi: casa</p><p>La casalinga del piano di sopra ha le chiavi.</p>
+    <p>Il codice del tuo corso è 5519</p><p>Password del wifi: casa</p><p>La casalinga del piano di sopra ha le chiavi.</p>
     <p>Il tuo codice di verifica è 730561</p></main></body></html>`, { pubblico: true });
   await app.evaluate((_e, url) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url, background: true }), url);
   await expect.poll(() => app.windows().some((w) => { try { return w.url() === url; } catch (_) { return false; } }), { timeout: 10_000 }).toBe(true);
