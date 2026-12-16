@@ -29,6 +29,7 @@ test('le pagine filo:// nelle schede hanno il preload interno, lo strato del men
   assert.match(leggi('src', 'main', 'tabs', 'apertura.js'), /preload: isInternal \? INTERNAL_PRELOAD :/);
   assert.match(leggi('src', 'pages', 'menu', 'menu.html'), /<script src="filo:\/\/shared\/suggerimento\.js"><\/script>/);
   assert.match(leggi('src', 'pages', 'registra', 'registra.html'), /<script src="filo:\/\/shared\/suggerimento\.js"><\/script>/);
+  assert.match(leggi('src', 'pages', 'riquadri', 'striscia.html'), /<script src="filo:\/\/shared\/suggerimento\.js"><\/script>/);
 });
 
 test('ogni pagina in src/pages è coperta: dal preload interno, dallo strato, o è un rimando senza contenuto', () => {
