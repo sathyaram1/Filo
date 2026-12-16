@@ -319,7 +319,13 @@
   // sbagliato di una lettera si scriverebbe senza cambiare niente. Uguale al censimento: tests/unit/formaModelli.test.mjs.
   const FUNZIONI_DEI_MODELLI = Object.freeze([
     'explain', 'explain_deep', 'explain_link', 'translate_selection', 'translate_page', 'edit_text', 'describe_image',
-    'transcribe_image', 'spellcheck_semantic', 'spellcheck_context',
+    'transcribe_image', 'spellcheck_semantic', 'spellcheck_context', 'transcribe_audio', 'dictation_cleanup', 'tts', 'help',
+    'help_intent_guess', 'help_intent_judge', 'filo_chat', 'filo_dashboard', 'filo_compattazione', 'filo_chat_triage',
+    'filo_chat_corsia', 'filo_tab_triage', 'filo_tab_summary', 'archive_embed', 'filo_tab_search', 'editor_title',
+    'editor_summary', 'file_name', 'bluetooth_device', 'wifi_network', 'image_gen', 'chat_pura_ai', 'scacchissimi_ai',
+    'decks_chat_ai', 'decks_opinion_ai', 'decks_autotag_ai', 'decks_search_filter_ai', 'safebrowse_judge',
+    'geoblock_classify', 'categoria_siti', 'categoria_pagina', 'embed_cookie_check', 'feedback_title', 'feedback_l0',
+    'feedback_l0_immagini', 'provider_test', 'manageSearch', 'manageSearchClassifier',
   ]);
   // Una funzione si scrive se Filo la conosce, o se il documento la porta già (una versione vecchia o nuova dell'app). PURA.
   function funzioneDeiModelliNota(chiave, doc) {
