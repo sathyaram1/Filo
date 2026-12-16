@@ -117,17 +117,30 @@ test('basta un segnale per l\'acquisto: campi della carta, riquadro di pagamento
   assert.equal(A.classifica(link('Torna al negozio', 'https://negozio.example/', { url: 'https://negozio.example/checkout' })).costo, 0);
 });
 
-test('le credenziali non si scrivono mai: password, codici, carta, l\'utente di un accesso', () => {
+test('le credenziali non si scrivono mai: le decidono le regole comuni dei campi segreti e dei campi d\'accesso', () => {
   assert.equal(A.credenziale({ campo: campo('password') }), true);
-  assert.equal(A.credenziale({ campo: campo('text', { auto: 'one-time-code' }) }), true);
-  assert.equal(A.credenziale({ campo: campo('text', { auto: 'cc-number' }) }), true);
-  assert.equal(A.credenziale({ campo: campo('tel', { nome: 'cvv' }) }), true);
-  assert.equal(A.credenziale({ campo: campo('email'), modulo: { campi: [campo('email'), campo('password')] } }), true);
-  assert.equal(A.credenziale({ campo: campo('text', { nome: 'nome partita' }), modulo: { campi: [campo('text')] } }), false);
-  assert.equal(A.credenziale({ campo: campo('email', { nome: 'newsletter' }) }), false);
-  assert.equal(A.credenziale({ campo: campo('email', { auto: 'username webauthn' }) }), true, 'l\'utente di un accesso in due passi');
-  assert.equal(A.credenziale({ campo: campo('text', { auto: 'section-pagamento cc-number' }) }), true);
   assert.equal(A.credenziale({ campo: campo('text', { segreto: true }) }), true, 'il giudizio della regola comune dei campi segreti');
+  assert.equal(A.credenziale({ campo: campo('text', { auto: 'one-time-code' }) }), false, 'il codice lo riconosce la regola comune, non una copia qui');
+  assert.equal(A.credenziale({ campo: campo('text', { accesso: 'utente' }) }), true, 'l\'utente di un accesso, anche in due passi');
+  assert.equal(A.credenziale({ campo: campo('email', { accesso: 'email' }), modulo: { campi: [campo('email'), campo('password')] } }), true);
+  assert.equal(A.credenziale({ campo: campo('email', { accesso: 'email' }), url: 'https://x.example/it/login' }), true, 'in una pagina d\'accesso');
+  assert.equal(A.credenziale({ campo: campo('email', { accesso: 'email' }), modulo: { campi: [campo('email')], pulsanti: ['Accedi'] } }), true);
+  assert.equal(A.credenziale({ campo: campo('email', { accesso: 'email' }), url: 'https://x.example/newsletter' }), false, 'una newsletter no');
+  assert.equal(A.credenziale({ campo: campo('text', { nome: 'nome partita' }), modulo: { campi: [campo('text')] } }), false);
+  const sorgente = readFileSync(join(SHARED, 'agirePagina.js'), 'utf8');
+  assert.doesNotMatch(sorgente, /one-time-code|SEGRETO_NOME|loginfmt/, 'password, codici e utenti stanno nelle regole comuni');
+});
+
+test('l\'utente di un accesso in due passi lo riconosce la regola comune anche senza dichiararlo: login, identifier, loginfmt, user', () => {
+  require(join(SHARED, 'campoAccesso.js'));
+  const C = globalThis.SN_CAMPO_ACCESSO;
+  for (const name of ['login', 'identifier', 'loginfmt', 'user', 'username']) {
+    assert.equal(C.tipoDiAccesso({ tag: 'input', type: 'email', name }), 'utente', name);
+    assert.equal(A.credenziale({ campo: campo('email', { accesso: C.tipoDiAccesso({ tag: 'input', type: 'email', name }) }) }), true, name);
+  }
+  assert.equal(C.tipoDiAccesso({ tag: 'input', type: 'email', name: 'email' }), 'email');
+  assert.equal(C.tipoDiAccesso({ tag: 'input', type: 'text', name: 'q' }), '');
+  assert.equal(C.chiedeAccesso({ tag: 'input', type: 'email', name: 'newsletter' }), true, 'la proposta dell\'email resta uguale');
 });
 
 test('lo scontrino ha cinque campi fissi: importo solo numero, valuta, sito dall\'indirizzo, venditore già usato, articolo corto', () => {
