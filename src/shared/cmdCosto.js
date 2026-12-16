@@ -339,7 +339,7 @@
     if (remoto) d = peggiore(d, conFiducia(det, P.autoreDi(remoto) || 'ignoto', c, 'pacchetto'));
 
     // Codice da fuori: un file scaricato, un progetto appena clonato. La prima volta per autore costa 4.
-    if (!inst && ESEGUONO.has(det.motivo)) {
+    if (!inst && ESEGUONO.has(det.motivo) && d.motivoCosto !== M.nelCestino && d.motivoCosto !== M.clona) {
       const file = det.motivo === MOTIVI.percorso ? parole[0] : parole.slice(1).find((t, i, a) => !t.startsWith('-') && !/^-[mc]$/.test(a[i - 1] || ''));
       const candidati = [file && posto(file, c), { assoluto: cartellaDiLavoro(c) }].filter((x) => x && x.assoluto);
       const da = candidati.map((x) => arrivato(x.assoluto, c)).find(Boolean);
