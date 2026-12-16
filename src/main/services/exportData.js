@@ -584,6 +584,8 @@ const REGOLE_IMPORT = {
   FILO_ONBOARDING: 'stato',
   FILO_TERMINAL_CWD: 'stato',
   FILO_TERMINALE_SPIEGATO: 'stato',
+  // Un backup non accende la fiducia in un autore, come non alza l'autonomia (#530, #1313).
+  FILO_TERMINALE_FIDUCIA: 'stato',
   SITI_CON_CAMPI: 'contenuto',
   // Viaggia con la cronologia appunti, che porta le immagini stesse.
   IMMAGINI_DELICATE: 'contenuto',

@@ -106,7 +106,14 @@
   const TRE = { level: 3, motivo: MOTIVI.forma };
   const due = (motivo) => ({ level: 2, motivo });
   const tre = (motivo) => ({ level: 3, motivo });
-  const peggiore = (a, b) => (b.level > a.level ? b : a);
+  // Il costo 0–4 di un pezzo (#1313): senza un costo suo, quello del livello. Livello e costo si uniscono ognuno per sé:
+  // vale il livello più alto (a pari livello il primo) e il costo più alto, col suo motivo.
+  const costoDi = (d) => (Number.isInteger(d && d.costo) ? d.costo : d.level === 1 ? 0 : d.level === 2 ? 2 : 3);
+  const peggiore = (a, b) => {
+    const l = b.level > a.level ? b : a;
+    const k = costoDi(b) > costoDi(a) ? b : a;
+    return costoDi(k) === costoDi(l) ? l : { ...l, costo: costoDi(k), motivoCosto: k.motivoCosto || k.motivo };
+  };
 
   // Variabili che portano percorsi, nomi o valori della shell, non segreti: la
   // cartella personale, le cartelle di sistema, `$_` delle pipeline PowerShell.
@@ -456,6 +463,13 @@
       win: !!x.win, maiuscole: !!x.maiuscole, home: null, cwd: null, reti: new Set(reti), shell, sistemaIgnoto: x === SENZA_CONTESTO,
       esiste: typeof x.esiste === 'function' ? x.esiste : null,
       gitLancia: typeof x.gitLancia === 'function' ? x.gitLancia : null,
+      // #1313 — per il costo: cosa è arrivato da fuori (cloni, scaricati), di chi l'utente si fida, se un file ha un segreto.
+      segretoIn: typeof x.segretoIn === 'function' ? x.segretoIn : null,
+      fiducia: {
+        arrivati: Array.isArray(x.arrivati) ? x.arrivati.filter((a) => a && typeof a.percorso === 'string' && typeof a.autore === 'string') : [],
+        fidati: Array.isArray(x.fidati) ? x.fidati.filter((a) => typeof a === 'string').map((a) => a.toLowerCase()) : [],
+        scaricati: typeof x.scaricati === 'string' ? x.scaricati : '',
+      },
     };
     const h = dove(String(x.home || ''), c);
     if (h && typeof h === 'object') c.home = h;
@@ -861,7 +875,7 @@
 
   Object.assign(P, {
     MOTIVI, ELENCA_OGGETTI, LETTI_DAL_TUBO, SPOSTAMENTI, STAMPANO, PERCORSO_DAL_TUBO, FONTI_NOTE, CALCOLANO, CERCANO_NOME,
-    PROFILO_APERTE, JOLLY, SEGNO_GRUPPO, SEGNAPOSTO, APICE_TESTO, VIRGOLETTE_TESTO, UNO, TRE, due, tre, peggiore, VAR_INNOCUE,
+    PROFILO_APERTE, JOLLY, SEGNO_GRUPPO, SEGNAPOSTO, APICE_TESTO, VIRGOLETTE_TESTO, UNO, TRE, due, tre, peggiore, costoDi, VAR_INNOCUE,
     PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, nomiVariabili, shellPosix, forsePowerShell, forseDash, APICE_CHE_DASH_CHIUDE, graffe,
     segniInterni, argomenti, pezzi, dove, dentroCasa, nomeNorm, nomeCorto, cartellaDa, contesto, fuoriDa, valoreDuePunti, parametro, qualeFind,
     assolutoDi, perimetroDi, LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, operandiLettore, operandiGrep, operandiFindstr,

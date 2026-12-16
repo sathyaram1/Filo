@@ -482,8 +482,14 @@
   // Fornitori esclusi: la lista, il catalogo e i loro avvisi stanno in managePredefinitiEsclusi.js.
   const {
     ensureProviderCatalog, renderExcluded, collectExcluded, aggiungiAlSalvataggio, avvisaProduttore,
-    makeExcludedRow, addMissingExcluded,
-  } = window.SN_PREDEF_ESCLUSI.crea({ segnalaModifica, ricontrollaAvvisi });
+    makeExcludedRow, addMissingExcluded, renderExcludedDrift,
+  } = window.SN_PREDEF_ESCLUSI.crea({
+    segnalaModifica,
+    // Ogni cambio della lista passa di qui: anche chi ha servito la segue, sullo schermo prima del salvataggio.
+    ricontrollaAvvisi: () => { ricontrollaAvvisi(); servito.renderServito(); },
+  });
+  // Chi ha servito le ultime richieste dei crediti (#542): sta in managePredefinitiServito.js.
+  const servito = window.SN_PREDEF_SERVITO.crea({ segnalaModifica, makeExcludedRow, collectExcluded, renderExcludedDrift });
 
   // Modelli per azione: stesso editor a segmenti della pagina Opzioni.
   function renderModelsGrid(models) {
@@ -769,6 +775,7 @@
     $('sec-denied').hidden = true;
     $('editor').hidden = false;
     applyConfig(res.config || {});
+    servito.caricaServito();
   }
 
   // La conferma parla dell'ULTIMO salvataggio: appena qualcosa sullo schermo non
@@ -860,7 +867,8 @@
   // frattempo): una seconda lettura riscriverebbe le modifiche non ancora salvate.
   let letta = false;
   function aMostra() {
-    if (letta && $('sec-denied').hidden) return;
+    // Chi ha servito si rilegge a ogni ritorno sulla scheda: non tocca le modifiche, e le richieste nuove arrivano.
+    if (letta && $('sec-denied').hidden) { if (!$('editor').hidden) servito.caricaServito(); return; }
     letta = true;
     load().catch((e) => { letta = false; console.error('[manage/predefiniti] lettura fallita', e); });
   }
@@ -888,6 +896,7 @@
       segnalaModifica();
     });
     $('excludedDriftFix').addEventListener('click', () => { addMissingExcluded(); segnalaModifica(); });
+    $('servitoStato').addEventListener('contextmenu', (e) => servito.menuServito(e, null));
     $('providerSort').addEventListener('change', rinfrescaMisure);
     $('saveBtn').addEventListener('click', save);
   });

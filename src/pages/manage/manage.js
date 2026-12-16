@@ -2781,10 +2781,12 @@
     if (lavoroLocale) {
       voci.push({ testo: lavoroLocale.label, titolo: titoloLavoroLocale(fb), azione: () => approvaDalMenu(fb, lavoroLocale) });
     }
-    if (isAdmin && MR.fidatoEInCoda(fb, opzSezioni())) {
+    const fidatoInCoda = isAdmin && MR.fidatoEInCoda(fb, opzSezioni());
+    if (fidatoInCoda) {
       voci.push({ testo: '🤝 Fidato e in coda', verbo: 'trust', titolo: TITOLO_FIDATO_IN_CODA, azione: () => fidatoEInCodaGesto(fb._id) });
     }
-    if (isAdmin && MR.fiduciaCheck(fb).ok) {
+    // «Fidato e in coda» è già il «Segna fidato» di questa pratica (#3225): due voci per lo stesso gesto no.
+    if (isAdmin && !fidatoInCoda && MR.fiduciaCheck(fb).ok) {
       voci.push({ testo: '🤝 Segna fidato', titolo: titoloFiducia(fb), azione: () => { if (selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, true); } });
     }
     if (isAdmin && MR.fiduciaTogliCheck(fb).ok) {
@@ -4171,7 +4173,9 @@
   function titoloFiducia(fb) {
     const c = MR.fiduciaCheck(fb);
     if (c.adotta) return TITOLO_ADOTTA;
-    return c.segnalato ? `${TITOLO_FIDUCIA} Attenzione: ${c.segnalato}, guardalo prima.` : TITOLO_FIDUCIA;
+    if (c.segnalato) return `${TITOLO_FIDUCIA} Attenzione: ${c.segnalato}, guardalo prima.`;
+    // Dai Ricevuti il server lo mette anche in coda (#3225).
+    return MR.schedaDiStato(fb, opzSezioni()) === 'inbox' ? `${TITOLO_FIDUCIA} Dai Ricevuti lo mette anche nella ${TAB_LABELS.queue}.` : TITOLO_FIDUCIA;
   }
   // Premuto: da dove viene la fiducia, e che un clic la toglie (se si può mettere si può togliere).
   const TITOLO_TOGLI_FIDUCIA = 'Un clic la toglie: quello che nasce da qui torna a passare dai giudici, e la fusione a chiederti il via libera.';
@@ -4183,7 +4187,8 @@
     // Fidato dal manutentore: il tasto offre il sì dell'owner; la fiducia si toglie dal tasto destro.
     const on = MR.isFidato(fb) && !MR.fiduciaCheck(fb).adotta;
     const c = on ? MR.fiduciaTogliCheck(fb) : MR.fiduciaCheck(fb);
-    mgFiduciaBtn.hidden = !isAdmin || !c.ok;
+    // Dove c'è «Fidato e in coda» quel tasto è il suo «Segna fidato» (#3225): un tasto solo per lo stesso gesto.
+    mgFiduciaBtn.hidden = !isAdmin || !c.ok || (!on && !!MR.fidatoEInCoda(fb, opzSezioni()));
     mgFiduciaBtn.disabled = false;
     mgFiduciaBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     mgFiduciaBtn.textContent = on ? '🤝 Fidato' : '🤝 Segna fidato';
@@ -4261,8 +4266,8 @@
       ora.fidatoDallOwner = valore && ora.fiducia === 'fidato';
       // Chi aspettava la fiducia per il server è ripartito nello stesso gesto, come lavoro server (#1358).
       if (r.rimessoInCoda) Object.assign(ora, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
-      // Un allineato fuori dalla coda solo per la fiducia ci entra con lei, come un fidato dalla nascita (#2617).
-      if (r.inCoda) ora.status = 'todo';
+      // Dai Ricevuti fidato vuol dire in coda, nello stesso gesto (#2617, #3225).
+      if (r.inCoda) Object.assign(ora, { status: 'todo', statusReason: '' });
       if (selectedId === id) { if (r.rimessoInCoda || r.inCoda) openDetail(id, { ridisegno: true }); else reflectManage(ora); }
       renderList();
       updateTabCounts();
@@ -4947,7 +4952,7 @@
     ora.fiduciaDa = { by: 'owner', at: Date.now() };
     RAD.invalida();
     if (r.rimessoInCoda) Object.assign(ora, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
-    if (r.inCoda) ora.status = 'todo';
+    if (r.inCoda) Object.assign(ora, { status: 'todo', statusReason: '' });
     setActionsBusy(false);
     renderList();
     updateTabCounts();

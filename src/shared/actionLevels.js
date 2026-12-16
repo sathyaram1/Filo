@@ -584,6 +584,31 @@
     return p ? { citazione: p, nuda: true, riga: true } : null;
   }
   const PERCHE_SENZA_CESTINO = 'cancella per sempre, senza passare dal cestino';
+  // Il costo del comando col suo perché e i suoi file (#1313): una misura sola per costo, perché e riquadro.
+  const VUOTO_COMANDO = Object.freeze({ costo: 3, motivo: '', esce: [], cestino: [], fiducia: [], arrivati: [] });
+  function dettaglioComando(a) {
+    const C = global.SN_CMD_CLASSIFY;
+    const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
+    if (!cmd || !C || !C.costoDettaglio) return VUOTO_COMANDO;
+    try { return C.costoDettaglio(cmd, a && a._perimetro); } catch (_) { return VUOTO_COMANDO; }
+  }
+  // Nel riquadro: quale file esce, quale va nel cestino prima di partire, di quale autore ci si fida. I percorsi e gli
+  // autori vengono dal comando scritto dal modello: stanno nei riquadri, mai fra le parole di Filo.
+  function partiDelComando(a) {
+    const d = dettaglioComando(a);
+    const out = [];
+    if (d.esce.length) out.push(d.esce.length === 1 ? '\nIl file che esce:\n' : '\nI file che escono:\n', ...d.esce.map((f) => cit(f, true)));
+    if (d.cestino.length) out.push(d.cestino.length === 1 ? '\nPrima va nel cestino, perché il comando lo sostituirebbe:\n' : '\nPrima vanno nel cestino, perché il comando li sostituirebbe:\n', ...d.cestino.map((f) => cit(f, true)));
+    // Chi riceve la fiducia si nomina sempre (il sito di uno script scaricato compreso); un file nella cartella dei
+    // download non ha altro autore che sé stesso.
+    const autori = d.fiducia.filter((f) => !String(f.autore).startsWith('file:'));
+    if (d.fiducia.length) {
+      out.push('\nÈ la prima volta che lanci codice di ',
+        ...(autori.length ? autori.flatMap((f, i) => [...(i ? [', '] : []), cit(f.autore, true)]) : ['un file scaricato']),
+        ': ti fidi di chi l\'ha scritto? Con la tua conferma sì, e da lì in poi il suo codice ti chiede come il tuo.');
+    }
+    return out;
+  }
   function cancellaColComando(a) {
     const C = global.SN_CMD_CLASSIFY;
     const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '');
@@ -1571,11 +1596,8 @@
       },
     },
     ESEGUI_COMANDO: {
-      // Filo lancia un comando nel terminale (#146.6). Il costo NON è fisso:
-      // dipende dal comando EFFETTIVO, classificato dal main (mai dall'LLM) in
-      // src/shared/cmdClassify.js. 1 = sola lettura; 2 = modifica recuperabile;
-      // 3 = cancellazioni, comandi pericolosi e qualsiasi comando non riconosciuto.
-      // Una sequenza di comandi (`&&`/`||`/`;`) prende il costo massimo dei suoi pezzi.
+      // Filo lancia un comando nel terminale (#146.6). Il costo 0–4 lo dà il comando EFFETTIVO, misurato dal main
+      // (mai dall'LLM) con la mappa di src/shared/cmdClassify.js, costoDettaglio (#1313); una sequenza prende il più alto.
       // L'uscita sporca il compito con la classe di ciò che ha letto (fonteDellUscita, #2987); 5 se scarica dal web.
       // Comando assente o classificatore non caricato → 3 per massima cautela.
       costo: (a) => {
@@ -1584,13 +1606,13 @@
         if (!cmd || !C) return 3;
         // Cancellare senza cestino è un «per sempre» (#1909): costo 4 come ELIMINA_FILE, quindi no dopo una lettura (#1840).
         if (cancellaColComando(a)) return 4;
-        const lvl = C.classify(cmd, a._perimetro);
+        const costo = dettaglioComando(a).costo;
         // Un indirizzo che il comando contatta segue la regola di NAVIGA (#2293): `_nonCompare`/`_exfil` li scrive il main.
-        return costoIndirizzo(a, lvl === 1 || lvl === 2 || lvl === 3 ? lvl : 3);
+        return Math.max(costo, costoIndirizzo(a, costo));
       },
       campo: 'terminale',
       parola: (a) => cancellaColComando(a),
-      dove: (a) => (cancellaColComando(a) ? 'Il comando lo puoi scrivere tu nel terminale della home' : ''),
+      dove: (a) => (cancellaColComando(a) || dettaglioComando(a).costo >= 4 ? 'Il comando lo puoi scrivere tu nel terminale della home' : ''),
       // Il comando che si collega fuori dal computer porta fuori il suo testo, come link e ricerca (#530.3): una chiave
       // in un curl o in un git clone passa dagli stessi controlli dei segreti. Uno che resta sul computer (sola lettura,
       // un docker, un .env, un database su localhost) non porta fuori niente e chiede come gli altri (#1312).
@@ -1616,7 +1638,7 @@
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
         const C = global.SN_CMD_CLASSIFY;
         let perche = '';
-        try { perche = (cmd && C && C.classifyDetail) ? C.classifyDetail(cmd, a._perimetro).motivo : ''; } catch (_) {}
+        try { perche = (cmd && C && C.costoDettaglio) ? dettaglioComando(a).motivo : ''; } catch (_) {}
         if (a && a._nonCompare) {
           perche = `si collega a un indirizzo scritto a memoria da Filo, che non compare da nessuna parte${a._exfilReason ? ` e ${a._exfilReason}` : ''}. Può portare fuori tuoi dati: conferma solo se l'hai chiesto tu.`;
         } else if (a && a._exfil) {
@@ -1637,7 +1659,7 @@
         // La spiegazione la scrive il modello: sta in un riquadro come il comando, mai fra le parole di Filo (#592.7).
         const sp = spiegazioneComando(a);
         return [sp === SPIEGAZIONE_DI_FILO ? sp : cit(sp, true), '\n\nIl comando, nel terminale:\n', cmd ? cit(cmd, true) : '(comando vuoto)',
-          ...(cwd ? ['\nCartella di lavoro:\n', cwd] : []), perche ? `\nPerché te lo chiedo: ${perche}` : ''];
+          ...(cwd ? ['\nCartella di lavoro:\n', cwd] : []), ...partiDelComando(a), perche ? `\nPerché te lo chiedo: ${perche}` : ''];
       },
     },
     // ── proxy per-tab via linguaggio naturale (#152) ──────────────────────────
@@ -2516,5 +2538,5 @@
   const LOTTO_ELIMINA = 200;
   const LOTTO_RINOMINA = 40;
 
-  global.SN_ACTION_LEVELS = { REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, cartellaInFrase, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
+  global.SN_ACTION_LEVELS = { REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -1764,6 +1764,31 @@
     }
   }
 
+  // ── Gli autori fidati del terminale (#1313) ──────────────────────────────
+  // La fiducia nasce solo confermando un comando con la parola; qui si vede tutta e si toglie voce per voce.
+  async function disegnaFidati() {
+    const blocco = $('terminaleFidatiBlocco');
+    const box = $('terminaleFidati');
+    if (!blocco || !box) return;
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.TERMINALE_FIDATI }); } catch (_) { r = null; }
+    const fidati = r && r.ok && Array.isArray(r.fidati) ? r.fidati : [];
+    blocco.hidden = !fidati.length;
+    const testo = new Map(fidati.map((f) => [f.autore, f.file ? `Il file ${f.file}` : f.autore]));
+    righeConCrocetta(box, fidati.map((f) => f.autore), {
+      vuoto: '',
+      chiave: 'autore',
+      testo: (a) => testo.get(a) || a,
+      titolo: 'Non fidarti più',
+      aria: (t) => `Non fidarti più di ${t}`,
+      togli: async (a) => {
+        try { await chrome.runtime.sendMessage({ type: MSG.TERMINALE_TOGLI_FIDATO, autore: a }); } catch (_) {}
+        await disegnaFidati();
+        flashSaved('terminaleFidatiHint');
+      },
+    });
+  }
+
   // ── Le lettere del doppio tocco nella home (#2372) ───────────────────────
   // Si danno dal tasto destro di un tasto della home, chiedendolo a Filo o da qui; qui si vedono tutte e si tolgono.
   let lettereSalvate = [];
@@ -2161,6 +2186,7 @@
     caricaStatoDocumenti();
     disegnaSitiMenu(settings.menuDelSito && settings.menuDelSito.siti);
     disegnaLettere(settings.doppioTocco);
+    disegnaFidati();
     Dispositivi.disegna(settings);
     window.SN_PREF_ALTRE_APP.applicazioni(settings);
     disegnaScorciatoie(settings.scorciatoie);

@@ -652,9 +652,10 @@
       .replace(/(^|[\s(,;|&{=])[\u2013-\u2015]/g, '$1-')];
   }
 
-  function classifyDetail(cmd, ctx) {
+  // `note` (#1313): chi vuole sapere cosa esce, cosa va nel cestino e di chi fidarsi la passa e la ritrova piena.
+  function classifyDetail(cmd, ctx, note = null) {
     if (typeof cmd !== 'string') return TRE;
-    const c = { ...contesto(ctx), stampaLibera: true, misure: { n: 0 } };
+    const c = { ...contesto(ctx), stampaLibera: true, misure: { n: 0 }, note: note || P.noteVuote() };
     if ([...segniInterni()].some((s) => cmd.includes(s))) return TRE;
     if (forsePowerShell(c) && PS_IMPOSTA_AUTOMATICA_RE.test(cmd)) return TRE;
     const letture = comeLaShell(cmd, c);
@@ -741,7 +742,7 @@
     const pipe = pezziVeri(splitSafePipeline(mascherato));
     if (pipe) {
       if (usaUltimoArg(trimmed, c)) return TRE;
-      if (!pipe.every((p) => segmentIsRead(p, true, c))) return tre(MOTIVI.unisce);
+      if (!pipe.every((p) => segmentIsRead(p, true, c))) return P.costoDeiPezzi(pipe, c, tre(MOTIVI.unisce));
       const progs = pipe.map((p) => programOf(dequote(p)));
       const cp = progs.some((x) => SPOSTAMENTI.has(x)) ? { ...c, cwd: null } : c;
       let det = UNO;
@@ -765,7 +766,9 @@
     }
 
     // Pipe / background / redirezioni / sostituzioni: non riconoscibili → 3.
-    if (!seq && CHAIN_RE.test(mascherato)) return tre(motivoDeiSegni(mascherato));
+    if (!seq && CHAIN_RE.test(mascherato)) {
+      return P.costoDeiPezzi(mascherato.split(/&&|\|\||[;&|\r\n]/).map(rimettiSeparatori), c, tre(motivoDeiSegni(mascherato)));
+    }
     if (usaUltimoArg(trimmed, c)) return TRE;
 
     return classifyOneDet(trimmed, c);

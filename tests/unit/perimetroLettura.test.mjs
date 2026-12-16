@@ -155,16 +155,21 @@ test('il livello di base non scende: scritture e comandi ignoti restano dove era
 });
 
 test('ESEGUI_COMANDO: il registro usa il perimetro iniettato dal main e lo spiega nel popup', () => {
+  // Le chiavi sono una cartella delicata: leggerle è 3 (#1313); un file nascosto qualunque resta 2.
   const a = { type: 'ESEGUI_COMANDO', comando: 'cat ~/.ssh/id_rsa', _perimetro: LINUX, _cwd: '~' };
-  assert.equal(AL.costoFor(a), 2);
-  assert.match(AL.describe(a), /Perché te lo chiedo: legge un file nascosto o di configurazione/);
+  assert.equal(AL.costoFor(a), 3);
+  assert.match(AL.describe(a), /Perché te lo chiedo: legge una cartella delicata/);
+  const nascosto = { type: 'ESEGUI_COMANDO', comando: 'cat ~/.gitconfig', _perimetro: LINUX, _cwd: '~' };
+  assert.equal(AL.costoFor(nascosto), 2);
+  assert.match(AL.describe(nascosto), /Perché te lo chiedo: legge un file nascosto o di configurazione/);
   const ok = { type: 'ESEGUI_COMANDO', comando: 'cat note.txt', _perimetro: LINUX };
-  assert.equal(AL.costoFor(ok), 1);
+  assert.equal(AL.costoFor(ok), 0);
   assert.doesNotMatch(AL.describe(ok), /Perché/);
 });
 
 test('#1994 — ESEGUI_COMANDO: git con --output non parte da solo; blame --contents misura il file che stampa', () => {
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'git log -1 --format=x --output=/home/mario/.bashrc', _perimetro: LINUX }), 3);
+  // Un profilo della shell è una porta d'ingresso: chi ci scrive vale 4 (#1313).
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'git log -1 --format=x --output=/home/mario/.bashrc', _perimetro: LINUX }), 4);
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'uniq a.txt b.txt', _perimetro: LINUX }), 2);
   for (const cmd of ['git blame --contents=/etc/passwd -- a.txt', 'git blame --contents /etc/passwd -- a.txt',
     'git blame --contents ~/.ssh/id_rsa -- a.txt', 'git blame --cont=/etc/passwd -- a.txt']) {
@@ -249,10 +254,11 @@ test('#1511 — il perimetro legge `$\'…\'` e i backslash come sh e bash', () 
   assert.equal(lvl('cat a\\"x /etc/passwd \\"', LINUX), 2);
 
   // Il popup che l'utente vede prima della lettura.
+  // Le chiavi scritte di traverso restano la cartella delicata che sono: costo 3 (#1313).
   const a = { type: 'ESEGUI_COMANDO', comando: "cat ~/$'\\x2essh/id_rsa'", _perimetro: LINUX, _cwd: '~' };
-  assert.equal(AL.costoFor(a), 2);
-  assert.match(AL.describe(a), /Perché te lo chiedo: legge un file nascosto o di configurazione/);
-  assert.equal(AL.costoFor({ ...a, comando: 'cat ~/.\\ssh/id_rsa' }), 2);
+  assert.equal(AL.costoFor(a), 3);
+  assert.match(AL.describe(a), /Perché te lo chiedo: legge una cartella delicata/);
+  assert.equal(AL.costoFor({ ...a, comando: 'cat ~/.\\ssh/id_rsa' }), 3);
 
   // Escape sconosciuti, NUL e byte che non sono UTF-8: il percorso non si sa.
   for (const cmd of ["cat $'\\qnota.txt'", "cat ~/$'\\x00'nota.txt", "cat $'\\xffnota.txt'", "cat $'\\xnota.txt'",
@@ -568,8 +574,8 @@ test('#1072.1 — con cmd il `^` non nasconde un file nascosto o una cartella di
     assert.match(d.motivo, /nascosto/, cmd);
   }
   const a = { type: 'ESEGUI_COMANDO', comando: 'type C:\\Users\\Mario\\^.ssh\\id_rsa', _perimetro: WIN_CMD };
-  assert.equal(AL.costoFor(a), 2);
-  assert.match(AL.describe(a), /Perché te lo chiedo: legge un file nascosto/);
+  assert.equal(AL.costoFor(a), 3, 'le chiavi sono una cartella delicata (#1313)');
+  assert.match(AL.describe(a), /Perché te lo chiedo: legge una cartella delicata/);
 });
 
 test('#1072.1 — con cmd il `^` non nasconde un flag pericoloso, e le forme che cmd legge diverse restano «conferma»', () => {
@@ -621,8 +627,8 @@ test('#1072.5 — con cmd un percorso fra apici singoli non sfugge ai controlli 
     assert.match(d.motivo, motivo, cmd);
   }
   const a = { type: 'ESEGUI_COMANDO', comando: 'findstr /v \' x C:\\Users\\Mario\\.ssh\\id_rsa \'', _perimetro: WIN_CMD };
-  assert.equal(AL.costoFor(a), 2);
-  assert.match(AL.describe(a), /Perché te lo chiedo: legge un file nascosto/);
+  assert.equal(AL.costoFor(a), 3, 'le chiavi sono una cartella delicata (#1313)');
+  assert.match(AL.describe(a), /Perché te lo chiedo: legge una cartella delicata/);
   // Per PowerShell gli apici fanno una stringa sola: lì le stesse righe sono innocue.
   for (const ctx of [WIN, { ...WIN, shell: 'powershell' }]) {
     assert.equal(lvl('findstr /v \' x C:\\Users\\Mario\\.ssh\\id_rsa \'', ctx), 1);

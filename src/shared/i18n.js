@@ -610,6 +610,20 @@
     admin_defaults_excluded_kind_producer: 'Produce i modelli',
     admin_defaults_excluded_kind_unreliable: 'Serve male',
     admin_defaults_excluded_note: 'Nota (quando, cosa è successo)',
+    // Chi ha servito le ultime richieste dei crediti (#542)
+    admin_defaults_servito_attesa: 'Leggo chi ha servito le ultime richieste…',
+    admin_defaults_servito_ultime: 'Chi ha servito le ultime %s richieste pagate coi crediti di Filo, dal %s:',
+    admin_defaults_servito_tutte: 'Chi ha servito le %s richieste pagate coi crediti di Filo, dal %s:',
+    admin_defaults_servito_vuoto: 'Nessuna richiesta pagata coi crediti di Filo per ora: qui comparirà chi le serve.',
+    admin_defaults_servito_errore: 'Non riesco a leggere chi ha servito le ultime richieste (%s).',
+    admin_defaults_servito_nessuna_risposta: 'nessuna risposta',
+    admin_defaults_servito_non_detto: 'non detto',
+    admin_defaults_servito_non_owner: 'il server non ti riconosce come owner, rifai l’accesso',
+    admin_defaults_servito_guasto: 'il server ha dato un errore',
+    admin_defaults_servito_riprova: 'Riprova',
+    admin_defaults_servito_rileggi: 'Rileggi dal server',
+    admin_defaults_servito_escludi: 'Escludi %s',
+    admin_defaults_servito_escludi_titolo: 'Lo aggiunge alla lista qui sopra: vale dopo il salvataggio',
     // Pagine delicate (#1004)
     admin_defaults_delicate: 'Pagine delicate',
     admin_defaults_delicate_desc:
