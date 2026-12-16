@@ -60,9 +60,9 @@ async function apri(app, openTab, docs) {
 }
 
 const sulServer = (app) => app.evaluate(() => globalThis.__v1845.docs['config/routines']);
-const ritardi = (app, patch, get = []) => app.evaluate(([p, g]) => {
-  globalThis.__v1845.ritardiPatch = p; globalThis.__v1845.ritardiGet = g;
-}, [patch, get]);
+const ritardi = (app, patch, get = []) => app.evaluate((_electron, r) => {
+  globalThis.__v1845.ritardiPatch = r.patch; globalThis.__v1845.ritardiGet = r.get;
+}, { patch, get });
 const scritte = (app, n) => expect.poll(() => app.evaluate(() => globalThis.__v1845.patch), { timeout: 10000 }).toBe(n);
 
 test('un bilancio salvato con Invio a 5 e poi a 6, la prima scrittura lenta: resta 6 sul server e nel campo', async ({ app, openTab }) => {
