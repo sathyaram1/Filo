@@ -270,17 +270,21 @@ test('(5) al 92% della settimana l’avviso della modalità leggera arriva una v
   await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 20_000 }).toBe('ok');
   await expect.poll(() => app.evaluate(() => globalThis.SN_LIMITE_MAIN.stato().stato), { timeout: 15_000 }).toBe('normale');
   const pagina = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Qui</title><p>qui</p>');
+  // L'avviso è di Filo: sta nella barra della finestra davanti, non nella pagina (#1509).
+  await finestraDavanti(app, true);
+  const barra = await spiaAvvisiDellaBarra(app);
+  const leggere = async () => (await barra.testi()).filter((t) => t.includes('modello più leggero'));
   restoSettimana = 0.88; // 92% di 11 $
   await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggi({ forza: true }));
   expect(await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggeraAdesso())).toBe(true);
   const giorno = await app.evaluate(() => globalThis.SN_LIMITE_MAIN.stato().giorno);
-  const avviso = pagina.locator('.sn-toast', { hasText: 'rispondo con un modello più leggero' });
-  await expect(avviso).toHaveCount(1, { timeout: 15_000 });
-  await expect(avviso).toContainText(`Fino a ${giorno} rispondo con un modello più leggero.`);
+  await expect.poll(async () => (await leggere()).length, { timeout: 15_000 }).toBe(1);
+  expect((await leggere())[0]).toContain(`Fino a ${giorno} rispondo con un modello più leggero.`);
   // Una lettura dopo, sempre al 92%: nessun secondo avviso.
   await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggi({ forza: true }));
   await pagina.waitForTimeout(1500);
-  await expect(pagina.locator('.sn-toast', { hasText: 'modello più leggero' })).toHaveCount(1);
+  expect(await leggere()).toHaveLength(1);
+  await expect(pagina.locator('.sn-toast', { hasText: 'modello più leggero' })).toHaveCount(0);
   const stato = await app.evaluate(() => globalThis.SN_LIMITE_MAIN.perLePagine());
   expect(stato).toMatchObject({ stato: 'leggera', testoPercentuale: '92%', leggera: { accesa: true, perche: 'soglia' } });
 });
