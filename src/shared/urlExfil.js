@@ -716,7 +716,7 @@
         const titoli = [testo(out.finestra), ...elenco.map((v) => v.t)].filter((t) => t.trim()).join('\n');
         const t = [testo(out.albero), titoli].filter((x) => x.trim()).join('\n');
         if (t.trim()) { nonFidato = true; daFuori(t, "da una finestra di un'altra applicazione"); }
-        const dallApp = (app) => (app ? { da: `dall'applicazione «${app}»`, app } : { da: "da una finestra di un'altra applicazione" });
+        const dallApp = (app) => (app ? { da: "dall'applicazione", nome: app, app } : { da: "da una finestra di un'altra applicazione" });
         const finestra = [testo(out.albero), testo(out.finestra)].filter((x) => x.trim()).join('\n');
         if (finestra.trim()) leggi(dallApp(testo(out.applicazione).trim()), finestra);
         for (const v of elenco) leggi(dallApp(v.app), v.t);
