@@ -266,7 +266,7 @@
       out.push(`Usato questa settimana: non lo so adesso, OpenRouter non l'ha detto: non dare una cifra. Si azzera ${giorno}.`);
     } else {
       const usato = Math.floor(s.percentuale + 1e-9);
-      out.push(`Usato questa settimana: ${usato}% del limite, resta il ${100 - usato}%. Si azzera ${giorno}. Si dice in percentuale, mai in dollari o crediti.`);
+      out.push(`Usato questa settimana: ${usato}% del limite, resta il ${100 - usato}%. Si azzera ${giorno}. Si dice sempre in percentuale, mai in dollari.`);
     }
     if (s.stato === 'limite') out.push(`Limite della settimana raggiunto: si riparte ${giorno}. Intanto l'utente può usare una sua chiave OpenRouter.`);
     else if (s.stato === 'leggera') {
