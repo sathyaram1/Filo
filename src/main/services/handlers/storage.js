@@ -345,7 +345,7 @@ module.exports = function register(on, ctx) {
       try { await globalThis.SN_FILO_MEMORY.migraLezioni(); } catch (e) { console.warn('[Filo import] lezioni del backup:', e?.message || e); }
       // Un backup di una versione vecchia porta le miniature a piena risoluzione (#839).
       globalThis.SN_SAVED_PAGES?.rimpicciolisciMiniature?.().catch(() => {});
-      await annunciaAllePagine(new Set(Object.keys(rest)), sender);
+      await annunciaAllePagine(scritte, sender);
       // Le icone del backup arrivano come immagini: diventano copie, e quelle di un backup di prima si chiedono una volta (#1273).
       try { require('../iconeVecchie').pianifica(1000); } catch (_) {}
 
