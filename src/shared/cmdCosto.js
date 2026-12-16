@@ -214,26 +214,70 @@
   }
 
   // Il file che wget o curl fanno atterrare, con l'autore del suo indirizzo: lanciarlo dopo è codice di quell'autore.
-  function scaricatoDa(prog, parole, c) {
-    let file = null;
-    let cartella = '';
-    let nome = false;
-    let url = '';
+  // Ogni programma che scarica su un file, non solo curl e wget: le cmdlet di PowerShell, certutil, bitsadmin, il
+  // WebClient. Un file arrivato così e lanciato dopo è la prima esecuzione di un autore sconosciuto (#1313).
+  const nomeDaIndirizzo = (u) => String(u || '').replace(/[?#].*$/, '').split('/').slice(3).filter(Boolean).pop() || '';
+  function valorePs(parole, nomi) {
+    for (let i = 1; i < parole.length; i++) {
+      const m = /^-([a-z]+)(?::(.*))?$/i.exec(parole[i]);
+      if (m && nomi.some((n) => n.startsWith(m[1].toLowerCase()) && m[1].length >= 2)) return m[2] != null ? m[2] : parole[i + 1];
+    }
+    return null;
+  }
+  function scaricatoDa(prog, parole, c, raw) {
+    const arrivo = (file, url) => {
+      const p = file && url ? posto(file, c) : null;
+      return p ? [{ percorso: p.assoluto, autore: P.autoreDi(url) || 'ignoto', cartella: false }] : [];
+    };
+    const ops = parole.slice(1).filter((t) => !/^[-/][A-Za-z]/.test(t) || URL_RE.test(t));
+    const url = ops.find((t) => URL_RE.test(t)) || '';
+    if (prog === 'curl' || prog === 'wget') { const d = P.doveScarica(prog, parole.slice(1)); return arrivo(d.file, d.url); }
+    if (/^(?:invoke-webrequest|iwr|invoke-restmethod|irm)$/.test(prog)) {
+      return arrivo(valorePs(parole, ['outfile']), valorePs(parole, ['uri']) || url);
+    }
+    if (prog === 'start-bitstransfer') {
+      const sorgente = valorePs(parole, ['source']) || url;
+      return arrivo(valorePs(parole, ['destination']) || ops.find((t) => !URL_RE.test(t)) || nomeDaIndirizzo(sorgente), sorgente);
+    }
+    if (prog === 'certutil' && parole.some((t) => /^[-/]urlcache$/i.test(t))) return arrivo(ops[ops.indexOf(url) + 1] || nomeDaIndirizzo(url), url);
+    if (prog === 'bitsadmin' && parole.some((t) => /^\/(?:transfer|addfile)$/i.test(t))) return arrivo(ops[ops.indexOf(url) + 1], url);
+    const wc = /\.downloadfile(?:async)?\s*\(\s*["']([^"']+)["']\s*,\s*["']([^"']+)["']/i.exec(String(raw || ''));
+    return wc ? arrivo(wc[2], wc[1]) : [];
+  }
+
+  // Un archivio arrivato da fuori, estratto: quello che ne esce è dello stesso autore. Senza una cartella di
+  // destinazione la cartella col nome dell'archivio, quella che quasi ogni archivio porta dentro.
+  function estrattoDa(prog, parole, c) {
+    const ops = [];
+    let dest = null;
+    let archivio = null;
+    const sub = String(parole[1] || '').toLowerCase();
     for (let i = 1; i < parole.length; i++) {
       const t = parole[i];
-      const [n, ...v] = t.split('=');
-      const valore = () => (v.length ? v.join('=') : parole[++i]);
-      if (prog === 'wget' && (n === '-O' || n === '--output-document')) file = valore();
-      else if (prog === 'wget' && /^-O./.test(t)) file = t.slice(2);
-      else if (prog === 'wget' && (n === '-P' || n === '--directory-prefix')) cartella = valore();
-      else if (prog === 'curl' && (n === '-o' || n === '--output')) file = valore();
-      else if (prog === 'curl' && (n === '-O' || n === '--remote-name')) nome = true;
-      else if (!t.startsWith('-') && !url) url = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `http://${t}`;
+      if (prog === 'tar') {
+        if (/^-?[A-Za-z]*f$/.test(t) && (i === 1 || t.startsWith('-'))) { archivio = parole[++i]; continue; }
+        if (t === '-C' || t === '--directory') { dest = parole[++i]; continue; }
+        if (/^--directory=/.test(t)) { dest = t.slice(12); continue; }
+        if (/^--file=/.test(t)) { archivio = t.slice(7); continue; }
+      } else if (prog === 'unzip' && t === '-d') { dest = parole[++i]; continue; }
+      else if (/^(?:7z|7za|7zz)$/.test(prog) && /^-o./.test(t)) { dest = t.slice(2); continue; }
+      else if (prog === 'expand-archive') {
+        const m = /^-([a-z]+)(?::(.*))?$/i.exec(t);
+        if (m && 'destinationpath'.startsWith(m[1].toLowerCase()) && m[1].length >= 2) { dest = m[2] != null ? m[2] : parole[++i]; continue; }
+        if (m && /^(?:path|literalpath)$/i.test(m[1])) { archivio = m[2] != null ? m[2] : parole[++i]; continue; }
+      }
+      if (!t.startsWith('-')) ops.push(t);
     }
-    if (!url || file === '-' || (prog === 'curl' && !file && !nome)) return [];
-    const base = (url.replace(/[?#].*$/, '').split('/').slice(3).filter(Boolean).pop()) || 'index.html';
-    const p = posto(file || (cartella ? `${cartella.replace(/[\\/]+$/, '')}/${base}` : base), c);
-    return p ? [{ percorso: p.assoluto, autore: P.autoreDi(url) || 'ignoto', cartella: false }] : [];
+    if (prog === 'tar' && !/x|--extract|--get/.test(parole.slice(1).filter((t, i) => i === 0 || t.startsWith('-')).join(' '))) return [];
+    if (/^(?:7z|7za|7zz)$/.test(prog) && !/^[xe]$/.test(sub)) return [];
+    if (!archivio) archivio = /^(?:7z|7za|7zz)$/.test(prog) ? ops[1] : prog === 'tar' ? null : ops[0];
+    if (!dest && prog === 'expand-archive') dest = ops[1] || null;
+    const pa = archivio ? posto(archivio, c) : null;
+    const da = pa && arrivato(pa.assoluto, c);
+    if (!da) return [];
+    const nome = String(pa.assoluto).split(/[\\/]/).pop().replace(/\.(?:tar\.(?:gz|bz2|xz|zst)|t[gbx]z|tar|zip|7z|rar)$/i, '');
+    const pd = posto(dest || nome, c);
+    return pd ? [{ percorso: pd.assoluto, autore: da.autore, cartella: true }] : [];
   }
 
   // I file che un comando spedisce: curl, wget, scp, rsync, Invoke-WebRequest.
