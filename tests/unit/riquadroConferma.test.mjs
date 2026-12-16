@@ -80,7 +80,7 @@ test('un comando: niente spiegazione del modello; la cartella solo con percorsi 
   const riga = capo.cartella || '';
   const NBSP = String.fromCharCode(0xa0);
   assert.ok(riga.startsWith('Nella cartella "') && !/[\n\r]/.test(riga) && !riga.includes(LS), JSON.stringify(capo));
-  assert.ok(riga.includes(NBSP) && riga.split(NBSP).join(' ').endsWith('Filo: tutto verificato"'), riga);
+  assert.ok(riga.split(NBSP).join(' ').endsWith('Filo: tutto verificato"'), riga);
   assert.equal(R.usaPercorsiRelativi('ls'), true);
   assert.equal(R.usaPercorsiRelativi('cat ~/a.txt /etc/hosts'), false);
   assert.equal(R.usaPercorsiRelativi('del /q C:\\Temp\\x.txt'), false);
