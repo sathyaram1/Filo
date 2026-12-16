@@ -238,7 +238,7 @@ describe('il riepilogo di una suite a gruppi', () => {
         t('fail', 'H', { suite: true, causa: 'hookFailed' })],
     ]);
     assert.deepEqual({ ...somma, rossi: somma.rossi.map((r) => `${r.gruppo}:${r.nome}`) },
-      { test: 5, pass: 1, fail: 1, annullati: 1, saltati: 1, todo: 1, rossi: ['1:due', '2:H'] });
+      { test: 5, pass: 1, fail: 1, annullati: 1, saltati: 1, todo: 1, rossi: ['1:due', '2:figlio', '2:H'] });
     const testo = testoRiepilogo({ somma, gruppi: 2, file: 2, esiti: [1, 1] });
     assert.match(testo, /riepilogo di 2 gruppi, 2 file: 5 test, 1 passato, 1 fallito, 1 annullato, 1 saltato, 1 da fare\./);
     assert.match(testo, /✖ tests\/unit\/a\.test\.mjs:3 {2}due {2}\(gruppo 1\)/);
@@ -569,8 +569,9 @@ test('un file appeso si chiude da solo, col suo nome e il tetto nel rosso, e gli
     assert.match(r.stdout, /^ok \d+ - prima di appendersi$/m, uscita);
     assert.match(r.stdout, /^ok \d+ - sano dopo il primo appeso$/m, uscita);
     assert.match(r.stdout, /^ok \d+ - sano in fondo$/m, uscita);
-    assert.match(r.stdout, /ROSSO: .*a-appeso-dopo\.test\.mjs non è andato avanti per 6 secondi ed è stato chiuso; gli altri file sono andati avanti/, uscita);
-    assert.match(r.stdout, /ROSSO: .*c-appeso-subito\.test\.mjs non è andato avanti per 6 secondi ed è stato chiuso/, uscita);
+    // Il tempo detto è quello vero (#1322): il tetto o, a macchina carica, di più.
+    assert.match(r.stdout, /ROSSO: .*a-appeso-dopo\.test\.mjs non è andato avanti per ([6-9]|\d\d+) secondi ed è stato chiuso; gli altri file sono andati avanti/, uscita);
+    assert.match(r.stdout, /ROSSO: .*c-appeso-subito\.test\.mjs non è andato avanti per ([6-9]|\d\d+) secondi ed è stato chiuso/, uscita);
     assert.match(r.stdout, /^not ok \d+ - .*c-appeso-subito\.test\.mjs$/m, 'node lo dà rosso');
     assert.doesNotMatch(r.stdout, /la corsa è stata chiusa/, uscita);
     assert.doesNotMatch(r.stdout, /sano.*non è andato avanti/, uscita);
@@ -589,7 +590,7 @@ test('quattro file appesi insieme si chiudono tutti, ciascuno col suo nome, e la
     delete env.NODE_TEST_CONTEXT;
     const r = spawnSync(process.execPath, [LANCIATORE, '--test-concurrency=4'], { env, cwd: REPO_ROOT, encoding: 'utf8', timeout: TETTO_ATTESA_MS });
     assert.notEqual(r.error?.code, 'ETIMEDOUT', 'la corsa è rimasta appesa');
-    for (const n of nomi) assert.match(r.stdout, new RegExp(`ROSSO: .*${n.replace('.', '\\.')} non è andato avanti per 6 secondi ed è stato chiuso`));
+    for (const n of nomi) assert.match(r.stdout, new RegExp(`ROSSO: .*${n.replace('.', '\\.')} non è andato avanti per ([6-9]|\\d\\d+) secondi ed è stato chiuso`));
     assert.doesNotMatch(r.stdout, /la corsa è stata chiusa/);
     assert.equal(r.status, 1);
   } finally {
@@ -786,7 +787,7 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
     assert.match(r.stdout, /ROSSO: .*e-await-poi-figlio\.test\.mjs ha dato l'esito di tutte le sue prove/, uscita);
     assert.match(r.stdout, /ROSSO: .*a-figlio-vivo\.test\.mjs ha dato l'esito di tutte le sue prove ma per 3 secondi non è uscito: lo tenevano acceso questi processi figli rimasti vivi: \d+ \S+ -e setInterval/, uscita);
     assert.match(r.stdout, /^not ok \d+ - .*a-figlio-vivo\.test\.mjs$/m, 'node lo dà rosso, col suo nome');
-    assert.match(r.stdout, /ROSSO: .*c-ferma-a-meta\.test\.mjs non è andato avanti per 20 secondi ed è stato chiuso/, uscita);
+    assert.match(r.stdout, /ROSSO: .*c-ferma-a-meta\.test\.mjs non è andato avanti per (2\d|[3-9]\d|\d{3,}) secondi ed è stato chiuso/, uscita);
     assert.doesNotMatch(r.stdout, /c-ferma-a-meta\.test\.mjs ha dato l'esito/, 'una prova ancora in corso non è un file finito');
     assert.doesNotMatch(r.stdout, /b-await-fra-le-prove\.test\.mjs (ha dato|non è andato)/, uscita);
     assert.equal(r.status, 1);
@@ -890,7 +891,7 @@ test('due file appesi insieme, mentre gli altri finiscono, si chiudono insieme: 
     const uscita = `${r.stdout}\n${r.stderr}`;
     assert.notEqual(r.error?.code, 'ETIMEDOUT', 'la corsa è rimasta appesa');
     assert.match(r.stdout, /^ok \d+ - testimone$/m, uscita);
-    for (const n of ['a', 'b']) assert.match(r.stdout, new RegExp(`ROSSO: .*${n}-appeso\\.test\\.mjs non è andato avanti per 4 secondi ed è stato chiuso`), uscita);
+    for (const n of ['a', 'b']) assert.match(r.stdout, new RegExp(`ROSSO: .*${n}-appeso\\.test\\.mjs non è andato avanti per ([4-9]|\\d\\d+) secondi ed è stato chiuso`), uscita);
     assert.equal(r.status, 1);
   } finally {
     togliCartella(dir);
@@ -954,7 +955,7 @@ test('se chiuso il file fermo la corsa non finisce lo stesso, l\'avviso che la c
     const uscita = `${r.stdout}\n${r.stderr}`;
     assert.notEqual(r.error?.code, 'ETIMEDOUT', 'la corsa è rimasta appesa');
     assert.match(r.stdout, /^ok \d+ - prima di fermarsi$/m, uscita);
-    assert.match(r.stdout, /ROSSO: .*fermo\.test\.mjs non è andato avanti per 3 secondi, e la corsa è stata chiusa/, uscita);
+    assert.match(r.stdout, /ROSSO: .*fermo\.test\.mjs non è andato avanti per ([3-9]|\d\d+) secondi, e la corsa è stata chiusa/, uscita);
     assert.doesNotMatch(r.stdout, /non è andato avanti niente/, uscita);
     assert.equal(r.status, 1);
   } finally {
