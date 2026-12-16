@@ -4914,7 +4914,7 @@
     ora.fiduciaDa = { by: 'owner', at: Date.now() };
     RAD.invalida();
     if (r.rimessoInCoda) Object.assign(ora, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
-    if (r.inCoda) ora.status = 'todo';
+    if (r.inCoda) Object.assign(ora, { status: 'todo', statusReason: '' });
     setActionsBusy(false);
     renderList();
     updateTabCounts();
