@@ -70,7 +70,7 @@ test('coi crediti una voce a pesi chiusi si ferma prima di chiedere chi la ospit
   expect(await app.evaluate(() => [globalThis.__voci, globalThis.__host])).toEqual([0, 0]);
   expect(r.ok).toBe(false);
   expect(r.errorCode).toBe('NO_ALLOWED_HOST');
-  expect(r.error).toBe(`La funzione «Lettura ad alta voce (sintesi vocale)» non può usare «${VOCE_CHIUSA}» perché con la chiave di Filo questo modello non si usa. Per usarlo metti una tua chiave OpenRouter nella pagina Crediti, o scegline un altro in Opzioni → Modelli per azione.`);
+  expect(r.error).toBe(`La funzione «Lettura ad alta voce (sintesi vocale)» non può usare «${VOCE_CHIUSA}» perché con la chiave di Filo questo modello non si usa. Per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo, o scegline un altro in Opzioni → Modelli per azione.`);
 });
 
 test('con la chiave propria la stessa voce parte: decide l\'utente', async ({ app, shell }) => {
