@@ -68,6 +68,11 @@ test('due clic confermati uno per uno: la striscia conta i passi e «Cosa ho fat
     await expect.poll(async () => { const t = await s.locator('#passo').textContent().catch(() => ''); if (t) passiVisti.push(t); return t; }, { timeout: 10_000 }).toBe(`Passo ${k}`);
   }
   await expect.poll(() => app.evaluate(() => globalThis.__v782.chiamate), { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
+  await page.waitForTimeout(6_000);
+  console.log('DIAG', JSON.stringify(await page.evaluate(() => ({
+    righe: [...document.querySelectorAll('.dash-fuori')].map((r) => [r.dataset.compito, r.querySelectorAll('li').length, r.textContent]),
+    bolle: [...document.querySelectorAll('.dash-bubble')].map((b) => b.textContent.slice(0, 160)),
+  }))));
   const riga = page.locator('.dash-fuori').last();
   await expect(riga).toBeVisible({ timeout: 20_000 });
   await riga.locator('.dash-fuori-tasto').click();
