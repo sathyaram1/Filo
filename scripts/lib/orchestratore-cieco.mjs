@@ -343,7 +343,12 @@ export function installa({ dir = dirImpostazioniUtente(), sessione = '', creato 
   const env = { ...(s.env || {}), ...AMBIENTE };
   for (const k of AMBIENTE_TOLTO) delete env[k];
   const vecchie = Array.isArray(s.permissions?.allow) ? s.permissions.allow : [];
-  const permissions = { ...(s.permissions || {}), allow: [...new Set([...vecchie, ...regoleGit(clone)])] };
+  const negate = Array.isArray(s.permissions?.deny) ? s.permissions.deny : [];
+  const permissions = {
+    ...(s.permissions || {}),
+    allow: [...new Set([...vecchie, ...regoleGit(clone)])],
+    deny: [...new Set([...negate, ...STRUMENTI_SPENTI])],
+  };
   const nuovo = { ...s, env, hooks, permissions };
   try {
     mkdirSync(dir, { recursive: true });
