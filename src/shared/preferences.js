@@ -2495,7 +2495,9 @@
       risk: 'Decide quanto può costare al massimo un acquisto che Filo fa per te dentro un sito (0 lo toglie). Alzarlo lascia passare '
         + 'acquisti più cari; ogni acquisto chiede comunque la tua conferma con lo scontrino.',
       build(v) {
-        const n = global.SN_AGIRE_PAGINA.tettoValido(parseItalianNumber(v));
+        // La regola del tetto sta con quelle degli acquisti: nel main la carica il loader, caricato da solo la chiede qui.
+        const A = global.SN_AGIRE_PAGINA || (require('./agirePagina.js'), global.SN_AGIRE_PAGINA);
+        const n = A.tettoValido(parseItalianNumber(v));
         if (n == null) return null;
         const eur = n.toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
         return { partial: { acquistiPagina: { tettoPerAcquisto: n } }, label: n > 0 ? `Tetto per acquisto → ${eur} €` : 'Tetto per acquisto → nessuno' };
