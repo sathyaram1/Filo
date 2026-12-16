@@ -746,7 +746,7 @@ module.exports = function register(on, ctx) {
       return { ok: false, error: erroreDomande(e) };
     }
     if (!r || r.ok === false) return { ok: false, error: String(r?.detail || r?.reason || 'Il server non ha dato il registro dei cambi.') };
-    const righe = (Array.isArray(r.righe) ? r.righe : []).filter((x) => x && CAMPO_MODELLI.test(String(x.campo))).map((x) => ({
+    const righe = (Array.isArray(r.righe) ? r.righe : []).filter((x) => x && funzioneDeiModelli(String(x.campo))).map((x) => ({
       id: String(x.id || ''), campo: String(x.campo), tipo: x.tipo === 'annullo' ? 'annullo' : 'cambio', chi: x.chi === 'owner' ? 'owner' : 'manutentore',
       atMs: Number.isFinite(x.atMs) ? x.atMs : null, prima: valoreModello(x.prima), dopo: valoreModello(x.dopo),
       motivo: typeof x.motivo === 'string' ? x.motivo : '', misura: x.misura && typeof x.misura === 'object' ? x.misura : null,
