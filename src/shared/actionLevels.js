@@ -1610,7 +1610,7 @@
       },
       campo: 'terminale',
       parola: (a) => cancellaColComando(a),
-      dove: (a) => (cancellaColComando(a) ? 'Il comando lo puoi scrivere tu nel terminale della home' : ''),
+      dove: (a) => (cancellaColComando(a) || dettaglioComando(a).costo >= 4 ? 'Il comando lo puoi scrivere tu nel terminale della home' : ''),
       // Il comando che si collega fuori dal computer porta fuori il suo testo, come link e ricerca (#530.3): una chiave
       // in un curl o in un git clone passa dagli stessi controlli dei segreti. Uno che resta sul computer (sola lettura,
       // un docker, un .env, un database su localhost) non porta fuori niente e chiede come gli altri (#1312).
