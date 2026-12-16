@@ -16,6 +16,7 @@
         { testo: 'Per usare Filo non serve più un invito: al primo avvio chiede da solo un posto e funziona subito. Se è al completo ti mette in lista, ti dice a che posizione sei e ti avvisa quando tocca a te. Vicino al limite della settimana Filo non si ferma: risponde con un modello più leggero e te lo dice. Quando raggiungi il limite della settimana Filo ti dice il giorno in cui si riparte, e intanto puoi usare una tua chiave OpenRouter. Al posto dei crediti c’è la pagina Uso di Filo: quanto hai usato della settimana in percentuale e quando si azzera. Quando una tua segnalazione viene risolta Filo ti ringrazia, senza punti da contare.', segnalazione: 3148 },
         { testo: 'Nel terminale Filo chiede quanto vale il rischio di ogni comando. Un pacchetto molto usato vuole un OK, uno dal nome simile a uno famoso te lo fa notare, e la prima volta che lanci il codice di un autore sconosciuto ti chiede se ti fidi. Un file che il comando sostituirebbe va prima nel cestino, e se un comando spedisce un file vedi quale.', segnalazione: [1313, 538, 539, 540] },
         'Nella Bacheca, sotto il titolo di ogni miglioramento c\'è il testo della segnalazione, senza dati personali e con gli errori corretti. Così capisci cosa provare prima di votare. Se è lungo, passaci sopra col puntatore e lo leggi intero.',
+        'Nella Bacheca, sotto il titolo di ogni miglioramento c\'è il testo della segnalazione, senza dati personali e con gli errori corretti. Così capisci cosa provare prima di votare. Se è lungo, passaci sopra col puntatore e lo leggi intero.',
       ],
       fixes: [
         { testo: 'Aperto l\'Aiuto con la scorciatoia su un sito, puoi incollare o selezionare subito: il testo va nella sua casella, non al sito.', segnalazione: [1509, 1879] },
@@ -891,7 +892,6 @@
     {
       version: '0.2.272', date: '2026-11-07',
       features: [
-        'Nella Bacheca, sotto il titolo di ogni miglioramento c\'è il testo della segnalazione, senza dati personali e con gli errori corretti. Così capisci cosa provare prima di votare. Se è lungo, passaci sopra col puntatore e lo leggi intero.',
         { testo: 'Le schede si trascinano come ti aspetti: seguono il mouse, e puoi lasciarle in un campo di testo per incollare il link.', segnalazione: 2084 },
         { testo: 'Trascina una scheda nella chat per parlarne con Filo.', segnalazione: 2085 },
         { testo: 'Passando col mouse su un tasto, in tutte le pagine di Filo il nome compare in un fumetto caldo come quello della barra in alto, non più nel rettangolo bianco. Ce l\'hanno anche le icone che prima non dicevano niente: l\'invio, le crocette, le immagini da ingrandire. Colori e attesa si cambiano in Preferenze o chiedendolo a Filo.', segnalazione: 2095 },
