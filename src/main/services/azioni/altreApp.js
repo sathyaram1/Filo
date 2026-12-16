@@ -247,7 +247,7 @@ async function gestoInUnaFinestra(action, a, gesto, s, fermo) {
   const r = await risolvi(action, gesto, finestra);
   if (r.esito) return no({ ...r.esito.output, cambiato: 'cambiato', perche: 'la finestra è cambiata prima del gesto' });
   const c = livelloDi(action, gesto, finestra, r.nodo, r.nodi, r.fuoco);
-  const ora = sintesi(finestra, r.nodo, gesto, c, r.fuoco, r.nodi);
+  const ora = { ...sintesi(finestra, r.nodo, gesto, c, r.fuoco, r.nodi), ...appuntiDi(gesto, U.testoDelGesto(gesto, leggiAppunti)) };
   if (c.livello === 'floor') return pavimento(ora);
   const v = U.stessoBersaglio(a, ora);
   if (!v.ok) return no({ cambiato: v.perche, perche: 'la finestra è cambiata prima del gesto', ...dovePer(ora) });
