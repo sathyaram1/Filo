@@ -43,7 +43,7 @@
 //     l'indirizzo e l'etichetta non vengono riscritti uno per riquadro.
 //   SN_CHAT_ERRORS.fraseNessunHost({ modello, funzione, motivo, rimedio })
 //     → la frase di un modello che nessun host ammesso serve (#828), la stessa ovunque; anche quella di un modello
-//       che coi crediti di Filo non si usa (#830: motivoCrediti, rimedioCrediti).
+//       che con la chiave di Filo non si usa (#830: motivoCrediti, rimedioCrediti).
 //
 // Logica PURA: niente I/O, niente Electron → unit-testabile.
 
@@ -230,7 +230,7 @@
     return `${NESSUN_HOST_MOTIVO}. ${quanti > 1 ? 'Lo servono' : 'Lo serve'} solo ${testo}, che Filo esclude`;
   }
   // Coi crediti di Filo si chiedono solo host a ritenzione zero (#831): quando sono loro a mancare il motivo è questo.
-  const NESSUN_HOST_ZDR = 'nessun fornitore ammesso lo ospita senza conservare i dati, e coi crediti di Filo è una condizione';
+  const NESSUN_HOST_ZDR = 'nessun fornitore ammesso lo ospita senza conservare i dati, e con la chiave di Filo è una condizione';
   // Voce e dettatura sanno anche quali host conservano, e se il router potrebbe sceglierne uno fra altri che no.
   function motivoNessunHost(err) {
     const reason = err && err.reason;
@@ -241,7 +241,7 @@
     if (reason === 'zdrmixed') {
       return quanti ? `${loro[0].toLowerCase()} anche ${testo}, che non ${loro[1]} a non conservare i dati, e con l'audio non posso impedire che tocchi a ${loro[2]}. Coi crediti di Filo è una condizione` : NESSUN_HOST_ZDR;
     }
-    if (reason === 'zdrunknown') return 'non so quali dei suoi fornitori si impegnano a non conservare i dati, e coi crediti di Filo è una condizione';
+    if (reason === 'zdrunknown') return 'non so quali dei suoi fornitori si impegnano a non conservare i dati, e con la chiave di Filo è una condizione';
     return motivoHostEsclusi(err && err.hosts);
   }
   // Un modello da comprare solo dal produttore (#904) che il produttore adesso non serve (#829): nessun altro host lo può.
@@ -251,7 +251,7 @@
   }
   // Coi crediti di Filo girano solo i modelli della politica (#830): `ripiego` quando la chiave propria è stata
   // rifiutata e i crediti non possono subentrare. Il rimedio offre prima la chiave, poi un altro modello.
-  const MOTIVO_CREDITI = 'coi crediti di Filo questo modello non si usa';
+  const MOTIVO_CREDITI = 'con la chiave di Filo questo modello non si usa';
   function motivoCrediti(ripiego) {
     return ripiego ? `OpenRouter ha rifiutato la tua chiave, e ${MOTIVO_CREDITI}` : MOTIVO_CREDITI;
   }
