@@ -300,12 +300,12 @@ test('backup rovinato e vecchio: la conferma dice cosa manca, e spesa e crediti 
     await page.screenshot({ path: 'tests/.shots/import-data-rovinato.png' });
     await clickConfirm(page, 'ok');
 
+    await expect.poll(() => appuntiSuDisco(userData).length, { timeout: 10000 }).toBe(2);
+    expect(appuntiSuDisco(userData).map((x) => x.dataUrl)).toEqual([RED_PNG_URL, null]);
     await expect.poll(() => {
-      try { return (JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')).clipboardHistory || []).length; }
-      catch (_) { return 0; }
-    }, { timeout: 10000 }).toBe(2);
+      try { return JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')).costs?.months?.[mese]?.totalEur; } catch (_) { return null; }
+    }, { timeout: 10000 }).toBe(4);
     const stored = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
-    expect(stored.clipboardHistory.map((x) => x.dataUrl)).toEqual([RED_PNG_URL, null]);
     expect(stored.costs.months[mese].totalEur).toBe(4);
     expect(stored.credits.balance).toBeLessThan(999999);
   } finally {
