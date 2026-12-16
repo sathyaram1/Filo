@@ -55,7 +55,7 @@
       const nome = nomeDi(s);
       if (!nome || JOLLY.test(s) || nome === '.' || nome === '..') return PUO_SOVRASCRIVERE;
       const st = statoDi(unisci(dest, nome), c);
-      if (st === 'file') motivo = sostituito(unisci(dest, nome), c);
+      if (st === 'file') motivo = sostituito(unisci(dest, nome), c, [s]);
       // Una cartella che c'è già si fonde: i file con lo stesso nome dentro si sostituiscono.
       else if (st) return PUO_SOVRASCRIVERE;
     }
