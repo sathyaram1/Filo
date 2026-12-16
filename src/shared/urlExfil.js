@@ -1091,7 +1091,13 @@
       action = { type: tipo, percorso: rete };
     }
     const G = global.SN_GUARDIANO_STATICO;
-    const uscente = testoUscente(action);
+    let uscente = testoUscente(action);
+    // In un'altra applicazione esce quello che arriva al campo: gli appunti di un incolla, e il gesto attaccato a ciò che
+    // il compito ci ha già mandato (un segreto un tasto alla volta).
+    if (tipo === 'USA_COMPUTER' && scrittura()) {
+      const a = scrittura().arriva(action, azioni);
+      if (a.ora) uscente += `\n${a.prima}${a.ora}`;
+    }
     const u = formeDi(uscente);
     for (const s of Array.isArray(segreti) ? segreti : []) {
       const v = String((s && s.valore) || '').trim();
