@@ -115,7 +115,7 @@
       return { testo: `Oggi: — su ${usd(tetto)}`, quota: null, pieno: false, dettaglio: 'La spesa di oggi non si è potuta leggere.' };
     }
     const impegnato = spesa.spesoUsd + spesa.prenotatoUsd;
-    const pieno = impegnato >= tetto;
+    const pieno = tettoRaggiunto(spesa, tetto);
     const riparte = new Date(prossimoGiornoMs(oraMs)).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     const prenotato = spesa.prenotatoUsd > 0 ? `, più ${usd(spesa.prenotatoUsd)} prenotati per i giudizi in corso` : '';
     const dettaglio = pieno
