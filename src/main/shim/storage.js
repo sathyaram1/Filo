@@ -882,6 +882,7 @@ module.exports = {
   runNormale,
   fuoriDaIncognito,
   resetIncognito,
+  seguiNelIncognito,
   inIncognito,
 };
 
