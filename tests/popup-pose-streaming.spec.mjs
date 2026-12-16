@@ -338,7 +338,7 @@ test('Alt+E su una parola in basso in una pagina vera: la riga per scrivere rest
   // Quello che fa Alt+E dopo aver riconosciuto il tasto.
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch(TASTO_DEL_RIQUADRO, win);
   });
 
   await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBeGreaterThan(0);
@@ -475,7 +475,7 @@ test('selezione che prosegue sotto la piega: il riquadro nasce dentro lo schermo
 
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch(TASTO_DEL_RIQUADRO, win);
   });
 
   await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBeGreaterThan(0);
@@ -725,7 +725,7 @@ for (const alto of [130, 180, 240]) {
 
     await app.evaluate(({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-      globalThis.__filoShortcuts.dispatch('explain-selection', win);
+      globalThis.__filoShortcuts.dispatch(TASTO_DEL_RIQUADRO, win);
     });
 
     await expect.poll(() => conta(app, page, '.sn-popup', frame), { timeout: 10_000 }).toBeGreaterThan(0);
@@ -830,7 +830,7 @@ for (const alto of [240, 300, 340, 420]) {
 
     await app.evaluate(({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-      globalThis.__filoShortcuts.dispatch('explain-selection', win);
+      globalThis.__filoShortcuts.dispatch(TASTO_DEL_RIQUADRO, win);
     });
 
     await expect.poll(() => conta(app, page, '.sn-popup', frame), { timeout: 10_000 }).toBeGreaterThan(0);
@@ -893,7 +893,7 @@ for (const largo of [320, 280]) {
 
     await app.evaluate(({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-      globalThis.__filoShortcuts.dispatch('explain-selection', win);
+      globalThis.__filoShortcuts.dispatch(TASTO_DEL_RIQUADRO, win);
     });
 
     await expect.poll(() => conta(app, page, '.sn-popup', frame), { timeout: 10_000 }).toBeGreaterThan(0);
@@ -1246,7 +1246,7 @@ test('aperta con la scorciatoia: si può scrivere la domanda dopo senza toccare 
 
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch(TASTO_DEL_RIQUADRO, win);
   });
 
   await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBeGreaterThan(0);
@@ -1309,7 +1309,7 @@ test('la parola su cui hai chiesto la spiegazione resta scoperta', async ({ app,
 
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch(TASTO_DEL_RIQUADRO, win);
   });
   await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBeGreaterThan(0);
   await expect.poll(() => testoDi(app, page, '.sn-popup .sn-popup-meta'), { timeout: 20_000 }).toContain('€');
@@ -1357,7 +1357,7 @@ test('zoom al massimo con la parola in basso: la riga per scrivere sta dentro il
 
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch(TASTO_DEL_RIQUADRO, win);
   });
   await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBeGreaterThan(0);
   await expect.poll(() => testoDi(app, page, '.sn-popup .sn-popup-meta'), { timeout: 20_000 }).toContain('€');
@@ -1500,7 +1500,7 @@ for (const alto of [420, 320, 240]) {
 
     await app.evaluate(({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-      globalThis.__filoShortcuts.dispatch('explain-selection', win);
+      globalThis.__filoShortcuts.dispatch(TASTO_DEL_RIQUADRO, win);
     });
     await expect.poll(() => conta(app, page, '.sn-popup', frame), { timeout: 10_000 }).toBeGreaterThan(0);
     await expect.poll(() => testoDi(app, page, '.sn-popup .sn-popup-meta', frame), { timeout: 20_000 }).toContain('€');
