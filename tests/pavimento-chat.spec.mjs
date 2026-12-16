@@ -50,6 +50,7 @@ test('la chat legge la pagina: il codice abbonamento arriva col numero, «casali
   expect(letta, 'la pagina è stata letta').toContain('Abbonamento palestra');
   expect(letta, 'il codice abbonamento deve arrivare col numero').toContain('Codice abbonamento 48291375');
   expect(letta, 'il codice evento deve arrivare col numero').toContain('Codice evento 739204');
+  expect(letta, 'il codice detto col possessivo deve arrivare col numero').toContain('Il codice del tuo corso è 5519');
   expect(letta, 'la password corta non deve tagliare «casalinga»').toContain('La casalinga del piano di sopra');
   expect(letta, 'il codice di verifica non deve arrivare').not.toContain('730561');
   expect(letta, 'la password non deve arrivare').not.toMatch(/wifi:\s*casa(?![\p{L}])/u);
