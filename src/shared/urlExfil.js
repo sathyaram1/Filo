@@ -263,7 +263,9 @@
   // query). Combacia con ciò che è stato letto se ne porta un token misto
   // lettere+cifre (chiave, codice) o un pezzo di FINESTRA caratteri di fila.
   // `cache` ({}) tiene i pezzi di `esposto` fra una chiamata e l'altra: chi confronta un testo con molte letture (#783).
-  function confrontaLetto(esposto, letto, cache = null) {
+  // `dopo`: contano solo i pezzi che finiscono oltre quel carattere di `esposto` (davanti c'è ciò che è già uscito e
+  // già giudicato); `escludi`: testo alfanumerico che l'utente ha scritto lui, che non conta.
+  function confrontaLetto(esposto, letto, cache = null, { dopo = 0, escludi = '' } = {}) {
     const text = String(letto || '');
     if (!text || esposto.length < TOKEN_MISTO) return null;
     const reason = 'contiene dati letti dal tuo computer';
@@ -271,21 +273,44 @@
     for (const w of text.toLowerCase().split(/[^a-z0-9]+/)) {
       if (w.length < TOKEN_MISTO || visti.has(w)) continue;
       visti.add(w);
-      if (/[a-z]/.test(w) && /[0-9]/.test(w) && esposto.includes(w)) return { reason };
+      if (/[a-z]/.test(w) && /[0-9]/.test(w) && finisceDopo(esposto, w, dopo) && !escludi.includes(w)) return { reason };
     }
     if (esposto.length >= FINESTRA) {
       let grams = cache && cache.grams;
       if (!grams) {
         grams = new Set();
-        for (let i = 0; i + FINESTRA <= esposto.length; i++) grams.add(esposto.substr(i, FINESTRA));
+        for (let i = Math.max(0, dopo - FINESTRA + 1); i + FINESTRA <= esposto.length; i++) grams.add(esposto.substr(i, FINESTRA));
         if (cache) cache.grams = grams;
       }
       const flat = text.toLowerCase().replace(/[^a-z0-9]+/g, '');
       for (let i = 0; i + FINESTRA <= flat.length; i++) {
-        if (grams.has(flat.substr(i, FINESTRA))) return { reason };
+        const g = flat.substr(i, FINESTRA);
+        if (grams.has(g) && !escludi.includes(g)) return { reason };
       }
     }
     return null;
+  }
+  function finisceDopo(s, w, dopo) {
+    for (let i = s.indexOf(w); i >= 0; i = s.indexOf(w, i + 1)) if (i + w.length > dopo) return true;
+    return false;
+  }
+
+  // Quello che Filo sa dell'utente in un testo che esce (#783): un dato specifico (email, parola con cifre) o un pezzo di
+  // FINESTRA caratteri di fila. Una parola lunga da sola no: coincide con appunti e diario. Ciò che l'utente ha detto lui
+  // (`proprie`) non conta. Regola unica per ricerche, campi delle pagine e altre applicazioni.
+  function memoriaNelTesto(esposto, memoria, { dopo = 0, proprie = '', cache = null } = {}) {
+    const testo = String(memoria || '');
+    if (!esposto || !testo.trim()) return null;
+    const escludi = soloAlnum(formaBase(String(proprie || '')).toLowerCase());
+    const specifici = new Set();
+    for (const t of corpusTokens(testo)) if (/[0-9]/.test(t)) specifici.add(t);
+    const emailRe = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
+    for (let m; (m = emailRe.exec(testo));) specifici.add(m[0].toLowerCase().replace(/[^a-z0-9]+/g, ''));
+    for (const t of specifici) {
+      if (finisceDopo(esposto, t, dopo) && !escludi.includes(t)) return { reason: 'contiene un tuo dato' };
+    }
+    const g = confrontaLetto(esposto, testo, cache && (cache.memoria || (cache.memoria = {})), { dopo, escludi });
+    return g ? { reason: 'contiene un tuo dato' } : null;
   }
 
   function taintLetto(url, letto) {
