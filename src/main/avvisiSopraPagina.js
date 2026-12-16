@@ -405,7 +405,7 @@ class AvvisiSopraPagina {
     const tutte = v ? this.zone.get(v.webContents) : null;
     if (!tutte) return [];
     const b = v.getBounds();
-    return [...tutte.pagina, ...[...tutte.strati.values()].flat()].map((q) => ({ x: b.x + q.x, y: b.y + q.y, r: b.x + q.r, b: b.y + q.b, modo: q.modo }));
+    return [...tutte.pagina, ...tutte.strato].map((q) => ({ x: b.x + q.x, y: b.y + q.y, r: b.x + q.r, b: b.y + q.b, modo: q.modo }));
   }
 
   _mostraSuggerimento(dati) {
