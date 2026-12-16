@@ -91,7 +91,27 @@ test('misura: primo riquadro su una pagina contro i successivi, e memoria di uno
       dopo.push(await traduciEMisura(app, url));
     }
   }
+  // Con lo strato preparato prima (come farebbe la scelta A o B): quanto ci mette a nascere, e il primo riquadro dopo.
+  const preparati = [];
+  const nascite = [];
+  for (let i = 0; i < 3; i++) {
+    const p = await testServer.openReady(openTab, pagina.replace('gatto', `micio${i}`));
+    await p.waitForTimeout(500);
+    const url = p.url();
+    nascite.push(await app.evaluate(async ({ BrowserWindow }, u) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      const tab = tm.tabs.find((t) => { try { return t.view.webContents.getURL() === u; } catch (_) { return false; } });
+      const t0 = performance.now();
+      const s = tm.riquadri._strato(tab.view.webContents);
+      return new Promise((res) => {
+        const iv = setInterval(() => { if (s.pronta) { clearInterval(iv); res(Math.round(performance.now() - t0)); } }, 2);
+      });
+    }, url));
+    await p.locator('#parola').dblclick();
+    preparati.push(await traduciEMisura(app, url));
+  }
   console.log(`[1509.2] primo riquadro ms: ${primi.join(', ')}; successivi ms: ${dopo.join(', ')}`);
+  console.log(`[1509.2] strato preparato: nasce in ms ${nascite.join(', ')}; primo riquadro dopo ms ${preparati.join(', ')}`);
   console.log(`[1509.2] memoria strato KB: ${JSON.stringify(memorie)}`);
   expect(primi.every((x) => x > 0) && dopo.every((x) => x > 0)).toBe(true);
 });
