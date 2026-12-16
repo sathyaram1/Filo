@@ -263,3 +263,53 @@ test('cosa lo stile spegne lo dice una regola sola: lettura e motore la chiamano
   assert.equal((visibile.match(/getComputedStyle\(el\)/g) || []).length, 1, 'lo stile si chiede in un modo solo');
   assert.match(motore, /V\.spento\(cs\)/);
 });
+
+test('un link che resta sulla pagina è un pulsante: compra, invia e accede come lui; un link verso un\'altra pagina naviga', () => {
+  const qui = 'https://negozio.example/cassa';
+  const sulPosto = (testo, extra = {}) => link(testo, `${qui}#`, { url: qui, prezzi: ['55,80 €'], ...extra });
+  for (const s of ['Concludi l\'acquisto', 'Order now', 'Jetzt kaufen', 'Finalizza l\'ordine']) {
+    assert.equal(A.classifica(sulPosto(s)).genere, 'acquisto', s);
+  }
+  assert.equal(A.classifica(link('Order now', 'https://negozio.example/cassa', { url: qui, gestore: true })).genere, 'acquisto', 'col gestore scritto');
+  assert.equal(A.classifica(sulPosto('Invia')).genere, 'invio');
+  assert.equal(A.classifica(link('Compra', 'https://negozio.example/negozio', { url: qui })).genere, 'naviga', 'porta al negozio');
+});
+
+test('il possessivo scarta lo storico, non l\'acquisto: «Payer mes billets» compra, «Mes commandes» no', () => {
+  for (const s of ['Payer mes billets', 'Comprar mis entradas', 'Bezahle meine Bestellung', 'Valider ma commande']) {
+    assert.equal(A.classifica(bottone(s)).genere, 'acquisto', s);
+  }
+  for (const s of ['Mes commandes', 'Mis pedidos', 'Meine Bestellungen', 'My orders', 'I miei ordini', 'Le mie compras'.replace('compras', 'ordinazioni')]) {
+    assert.notEqual(A.classifica(bottone(s)).genere, 'acquisto', s);
+  }
+});
+
+test('una scelta in un modulo che non è una ricerca chiede come un invio, qualunque metodo dichiari; una ricerca no', () => {
+  const tendina = (modulo) => ({ tag: 'select', url: 'https://cinema.example/', campo: campo('select'), modulo });
+  const prenota = { metodo: 'get', azione: 'https://cinema.example/', campi: [campo('select')], senzaInvio: false };
+  assert.equal(A.sceltaCheInvia(tendina(prenota)).genere, 'invio', 'uno script la manda appena cambia');
+  assert.equal(A.sceltaCheInvia(tendina({ ...prenota, ruolo: 'search' })), null);
+  assert.equal(A.sceltaCheInvia(tendina({ ...prenota, azione: 'https://cinema.example/cerca?x=1' })), null, 'verso i risultati');
+});
+
+test('un modulo GET verso una pagina di risultati è una ricerca anche con campi che non si chiamano da ricerca', () => {
+  const campi = [campo('text', { nome: 'cosa', ricerca: true }), campo('text', { nome: 'dove' })];
+  assert.equal(A.moduloDiRicerca({ metodo: 'get', azione: 'https://annunci.example/risultati', campi }), true);
+  assert.equal(A.moduloDiRicerca({ metodo: 'get', azione: 'https://annunci.example/search', campi }), true);
+  assert.equal(A.moduloDiRicerca({ metodo: 'post', azione: 'https://annunci.example/search', campi }), false, 'POST manda dati');
+  assert.equal(A.moduloDiRicerca({ metodo: 'get', azione: 'https://forum.example/rispondi', campi }), false);
+});
+
+test('il tetto per acquisto si sceglie con una regola sola: cifra storta o negativa no, oltre il massimo il massimo', () => {
+  assert.equal(A.tettoValido('50'), 50);
+  assert.equal(A.tettoValido(''), 0);
+  assert.equal(A.tettoValido('-3'), null);
+  assert.equal(A.tettoValido('abc'), null);
+  assert.equal(A.tettoValido(1e9), A.TETTO_MAX);
+  const pagina = readFileSync(join(__dirname, '..', '..', 'src', 'pages', 'security', 'security-acquisti.js'), 'utf8');
+  const prefs = readFileSync(join(SHARED, 'preferences.js'), 'utf8');
+  for (const [nome, src] of [['Sicurezza', pagina], ['chat', prefs]]) {
+    assert.match(src, /tettoValido/, nome);
+    assert.doesNotMatch(src, /100000|100_000/, nome);
+  }
+});
