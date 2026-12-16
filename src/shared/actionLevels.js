@@ -1613,7 +1613,7 @@
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
         const C = global.SN_CMD_CLASSIFY;
         let perche = '';
-        try { perche = (cmd && C && C.classifyDetail) ? C.classifyDetail(cmd, a._perimetro).motivo : ''; } catch (_) {}
+        try { perche = (cmd && C && C.costoDettaglio) ? dettaglioComando(a).motivo : ''; } catch (_) {}
         if (a && a._nonCompare) {
           perche = `si collega a un indirizzo scritto a memoria da Filo, che non compare da nessuna parte${a._exfilReason ? ` e ${a._exfilReason}` : ''}. Può portare fuori tuoi dati: conferma solo se l'hai chiesto tu.`;
         } else if (a && a._exfil) {
