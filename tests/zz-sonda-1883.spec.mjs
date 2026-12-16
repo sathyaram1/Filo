@@ -10,6 +10,9 @@ function sonda() {
     getImageData: () => x.getImageData(),
     appendChild: () => document.body.appendChild(null),
     toDataURLsym: () => c.toDataURL(Symbol('x')),
+    treeWalker: () => document.createTreeWalker(null),
+    computed: () => getComputedStyle(null),
+    mo: () => new MutationObserver(() => {}).observe(null),
   };
   const letture = {
     pilaPrima: (e) => String(e.stack).split('\n')[0],
