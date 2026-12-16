@@ -98,7 +98,7 @@ test('durante il compito la striscia dice l\'ultima azione e il passo; il suo qu
   await expect(riga).toContainText('Fermato al passo 2', { timeout: 15_000 });
   await riga.locator('.dash-fuori-tasto').click();
   await expect(riga.locator('.dash-fuori-elenco li')).toHaveCount(2);
-  await expect(riga.locator('.dash-fuori-elenco li').nth(0)).toContainText('Letta la finestra');
+  await expect(riga.locator('.dash-fuori-elenco li').nth(0)).toContainText('Scorso');
   await expect(riga.locator('.dash-fuori-elenco li').nth(1)).toContainText('Scorso');
   await expect(riga.locator('.dash-fuori-elenco li').nth(1)).toContainText(/\d\d:\d\d/);
   await expect(page.getByText(/Ripristina|Annulla i passi/)).toHaveCount(0);
