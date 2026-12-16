@@ -94,7 +94,7 @@ test('la risposta a un altro livello è quella di SN_AUTONOMIA, con lo stato rif
       assert.equal(S.rispostaA(v, lv), A.decideDettaglio({ ...resto, livello: lv, stato }).risposta, `${lv} costo ${ing.costo} classe ${classe}`);
     }
   }
-  // Un freno tolto vuole «conferma» a ogni livello: nessun livello lo alleggerisce, quindi niente consiglio.
+  // Un freno tolto vuole le parole a ogni livello: nessun livello lo alleggerisce, quindi niente consiglio.
   const freno = voci(10, { ingressi: { ...LEZIONE, costo: 4, difesa: true } });
   assert.equal(S.valuta(freno, { livello: 'default', ora: ORA }), null);
 });
