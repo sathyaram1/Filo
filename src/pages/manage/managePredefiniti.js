@@ -793,10 +793,10 @@
 
   function applyConfig(cfg) {
     applyStatoChiavi(cfg);
-    segnaLetti(cfg);
     renderModelRegistry(cfg.modelRegistry || {});
     window.SN_PREDEFINITI_LEGGERO?.carica(cfg.profiloLeggero);
     renderModelsGrid(cfg.models || {});
+    segnaMostrati();
     caricaStime();
     // Lista EFFETTIVA (codice ⊕ override remoto): è quella che l'app applica, ed
     // è quella che il salvataggio riscrive per intero.
