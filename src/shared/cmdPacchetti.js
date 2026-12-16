@@ -239,6 +239,7 @@
       if (!fine && p.startsWith('-') && p.length > 1) {
         const [nome, ...v] = p.split('=');
         const valore = v.length ? v.join('=') : (CON_VALORE.has(nome) || REGISTRO.has(nome) || PROGETTO.has(nome) ? resto[++i] : null);
+        if (!SICURE.has(nome) && !REGISTRO.has(nome) && !PROGETTO.has(nome) && !(prog === 'winget' && /^(?:--id|--name|-q|--query|--source|-s)$/.test(nome))) out.opzioniIgnote = true;
         if (REGISTRO.has(nome) && valore != null && !(prog === 'winget' && /^(?:winget|msstore)$/i.test(valore))) {
           out.registro = autoreDi(valore) || String(valore);
         }
