@@ -141,7 +141,7 @@
         scorciatoieFilo: 'scorciatoie.*',
         doppioToccoLettere: 'doppioTocco.lettere',
         autonomia: 'autonomia.livello',
-        altreAppElenco: 'altreApp.applicazioni.*',
+        altreAppElenco: 'altreApp.applicazioni',
       },
       altrove: { documentiCercate: 'cartelleCercate' },
       fuori: {
