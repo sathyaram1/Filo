@@ -266,7 +266,7 @@ test('voce e dettatura dal cancello: la frase condivisa, con la funzione e dove 
   const hosts = { [model]: [['DeepInfra', 'deepinfra'], ['Together', 'together']] };
   const casi = [
     [{}, 'perché nessun fornitore ammesso lo ospita senza conservare i dati, e con la chiave di Filo è una condizione. Lo servono solo DeepInfra e Together, che non si impegnano a non conservarli.'],
-    [{ [model]: [['DeepInfra', 'deepinfra']] }, 'perché lo serve anche Together, che non si impegna a non conservare i dati, e con l\'audio non posso impedire che tocchi a lui. Coi crediti di Filo è una condizione.'],
+    [{ [model]: [['DeepInfra', 'deepinfra']] }, 'perché lo serve anche Together, che non si impegna a non conservare i dati, e con l\'audio non posso impedire che tocchi a lui. Con la chiave di Filo è una condizione.'],
     [null, 'perché non so quali dei suoi fornitori si impegnano a non conservare i dati, e con la chiave di Filo è una condizione.'],
   ];
   for (const [zdr, motivo] of casi) {
