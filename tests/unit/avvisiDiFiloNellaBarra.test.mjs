@@ -63,9 +63,10 @@ function conElectron(finestre, fn) {
 test('avvisoDiFilo: alla finestra davanti, coi tasti di rimedio e Segnala; nessuna davanti: tutte, o nessuna per la coda', () => {
   require('../../src/shared/chatErrors.js');
   const ricevuti = [];
-  const a = finestra('a', ricevuti);
-  const b = finestra('b', ricevuti);
-  conElectron([a, b], b, ({ avvisoDiFilo }) => {
+  const stato = { davanti: 'b' };
+  const a = finestra('a', ricevuti, stato);
+  const b = finestra('b', ricevuti, stato);
+  conElectron([a, b], ({ avvisoDiFilo }) => {
     assert.equal(avvisoDiFilo({ text: 'Crediti finiti', duration: 8000, rimedio: { keyRefused: true }, segnala: 'testo pronto' }), true);
   });
   assert.equal(ricevuti.length, 1);
