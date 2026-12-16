@@ -68,15 +68,16 @@ test('la corsa per il battito: fase, partenza, spec in corso con l\'ora del prim
   const { casa, file } = casaConCorsa({
     segno: { pid: 4242, ramo: 'worker/x', inizio: '2026-12-15T05:00:00.000Z', fase: 'Spec delle aree toccate (14) — lotto 2/7, 4 spec', faseDa: '2026-12-15T05:25:00.000Z' },
     inCorso: {
-      ora: '2026-12-15T05:27:30.000Z', spec: ['a', 'b', 'c', 'd'],
-      da: { a: '2026-12-15T05:27:10.000Z', b: '2026-12-15T05:26:00.000Z', c: '2026-12-15T05:27:00.000Z', d: '2026-12-15T05:27:20.000Z' },
+      ora: '2026-12-15T05:27:30.000Z', spec: ['tests/a', 'tests/b', 'tests/c', 'tests/d'],
+      da: { 'tests/a': '2026-12-15T05:27:10.000Z', 'tests/b': '2026-12-15T05:26:00.000Z', 'tests/c': '2026-12-15T05:27:00.000Z', 'tests/d': '2026-12-15T05:27:20.000Z' },
     },
   });
   try {
     const c = corsaPerBattito(casa, { file, viva: () => false, ramo: () => 'worker/x' });
+    // Uno spec solo, quello in corso da più tempo: il server accetta solo un percorso (#3248, controllo di sicurezza).
     assert.deepEqual(c, {
       pid: 4242, fase: 'Spec delle aree toccate (14) — lotto 2/7, 4 spec', faseDaMs: Date.parse('2026-12-15T05:25:00Z'),
-      inizioMs: T0, viva: false, spec: 'a, b, c e altri 1', specDaMs: Date.parse('2026-12-15T05:26:00Z'),
+      inizioMs: T0, viva: false, spec: 'tests/b', specAltri: 3, specDaMs: Date.parse('2026-12-15T05:26:00Z'),
     });
     assert.equal(corsaPerBattito(casa, { file, viva: () => true, ramo: () => 'worker/altro' }), null, 'il segno di un altro ramo non è di questo worker');
   } finally {
