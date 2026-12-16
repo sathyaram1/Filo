@@ -7257,6 +7257,7 @@
     judgeDynamic:  'Giudice dinamico',
     judgeRedTeam:  'Giudice red-team',
     judgePriority: 'Giudice priorità',
+    summary:       'Riassunto',
     manageSearch:  'Ricerca fra i feedback',
     manageSearchClassifier: 'Classificatore della ricerca',
   };
