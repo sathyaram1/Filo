@@ -46,6 +46,24 @@ test('#1985 la spina per chi risparmia: su Linux si legge dai file, perché lì 
   } finally { togliCartella(r); }
 });
 
+for (const piattaforma of ['win32', 'darwin']) {
+  test(`#1985 la spina per chi risparmia su ${piattaforma}: Electron prima di ogni avviso, poi l'avviso del caricatore`, () => {
+    const storia = simula(`
+Object.defineProperty(process, 'platform', { value: ${JSON.stringify(piattaforma)} });
+let sulla = true;
+pm.isOnBattery = () => sulla;
+const S = require(MODULO);
+const leggi = () => { try { return S.sullaBatteria(); } catch (e) { return 'errore: ' + e.message; } };
+(async () => {
+  const out = [leggi()];
+  sulla = false; pm.emit('on-ac'); await attesa(50); out.push(leggi());
+  sulla = true; pm.emit('on-battery'); await attesa(50); out.push(leggi());
+  console.log(JSON.stringify(out)); process.exit(0);
+})();`);
+    assert.deepEqual(storia, [true, false, true]);
+  });
+}
+
 const ROUTE = 'Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n';
 
 test('Linux, portatile: due batterie pesate sulla capacità, il mouse non conta, il caricatore dice «collegata»', () => {
