@@ -1,5 +1,5 @@
 // #1541, #1872 — le risposte che le versioni di prima hanno messo in cache per chi scrive la memoria se ne vanno
-// all'apertura di Filo, senza aspettare un «dimentica». La cache sta in storage.json, scritta prima di avviare.
+// all'apertura di Filo, senza aspettare un «dimentica». La cache di prima sta in storage.json, scritta prima di avviare.
 
 import { test, expect } from '@playwright/test';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
