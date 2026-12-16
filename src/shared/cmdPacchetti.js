@@ -1,0 +1,258 @@
+// Parte di cmdClassify.js (#1313): cosa installa un gestore di pacchetti e da dove, i pacchetti noti di ogni catalogo, i nomi simili.
+// Non pubblica niente per conto suo: si registra su SN_CMD_PARTI. L'elenco di serie lo sostituisce, catalogo per catalogo,
+// la configurazione remota (pacchettiNoti in config/models). Regole e prove: tests/unit/terminaleCosti.test.mjs.
+(function (global) {
+  'use strict';
+  const P = global.SN_CMD_PARTI;
+
+  // Fra i più scaricati di ogni catalogo, scritti come li normalizza `nomeDi`. Un nome che manca costa una domanda in più.
+  const DI_SERIE = Object.freeze({
+    npm: `react react-dom next vue nuxt svelte @sveltejs/kit angular @angular/core @angular/cli express koa fastify hapi
+      lodash underscore ramda axios node-fetch got request superagent moment dayjs date-fns luxon chalk commander yargs
+      inquirer ora debug dotenv cross-env uuid nanoid classnames clsx prop-types redux react-redux @reduxjs/toolkit
+      zustand mobx rxjs typescript ts-node tsx @types/node @types/react @types/express eslint prettier jest mocha chai
+      vitest @testing-library/react @testing-library/jest-dom cypress playwright @playwright/test puppeteer webpack
+      webpack-cli webpack-dev-server vite rollup esbuild parcel babel-loader @babel/core @babel/preset-env
+      @babel/preset-react postcss autoprefixer tailwindcss sass less styled-components @emotion/react @mui/material
+      bootstrap jquery three d3 chart.js socket.io ws mongoose mongodb mysql mysql2 pg sequelize prisma @prisma/client
+      typeorm knex sqlite3 better-sqlite3 redis ioredis jsonwebtoken bcrypt bcryptjs passport cors helmet body-parser
+      cookie-parser morgan multer nodemon pm2 concurrently rimraf glob fs-extra chokidar yaml js-yaml semver minimist
+      body-parser http-server serve electron electron-builder zod joi yup ajv graphql apollo-server @apollo/client
+      firebase firebase-admin aws-sdk @aws-sdk/client-s3 stripe openai sharp jimp marked markdown-it highlight.js
+      cheerio jsdom node-cron nodemailer winston pino immer react-router react-router-dom @tanstack/react-query swr
+      framer-motion gsap lit preact solid-js astro gatsby @vitejs/plugin-react eslint-plugin-react husky lint-staged
+      npm yarn pnpm serve-static compression qs uuidv4 xlsx pdfkit pdf-lib canvas`,
+    pypi: `requests numpy pandas matplotlib scipy scikit-learn tensorflow torch torchvision torchaudio keras flask django
+      fastapi uvicorn gunicorn starlette pydantic sqlalchemy alembic psycopg2 psycopg2-binary pymysql redis celery
+      boto3 botocore awscli google-cloud-storage openai anthropic transformers datasets tokenizers huggingface-hub
+      pillow opencv-python beautifulsoup4 lxml html5lib selenium playwright scrapy httpx aiohttp urllib3 certifi
+      chardet charset-normalizer idna six setuptools wheel pip virtualenv pipenv poetry black flake8 pylint mypy isort
+      ruff pytest pytest-cov tox coverage jupyter jupyterlab notebook ipython ipykernel seaborn plotly bokeh dash
+      streamlit gradio tqdm click typer rich colorama pyyaml toml tomli python-dotenv jinja2 markupsafe werkzeug
+      itsdangerous python-dateutil pytz tzdata arrow pendulum cryptography pyjwt bcrypt paramiko fabric pexpect
+      psutil docker kubernetes openpyxl xlrd xlsxwriter pypdf pypdf2 reportlab python-docx markdown pygments nltk spacy
+      gensim networkx sympy statsmodels xgboost lightgbm catboost joblib numba cython protobuf grpcio pyarrow polars
+      dask sqlite-utils pymongo elasticsearch langchain llama-index tiktoken sentence-transformers accelerate
+      pyinstaller pyserial pygame kivy pyqt5 pyside6 tkcalendar wxpython youtube-dl yt-dlp ffmpeg-python moviepy
+      pydub librosa soundfile speechrecognition pyttsx3 gtts`,
+    brew: `git wget curl node python python@3.12 python@3.11 go rust openjdk ffmpeg imagemagick gh jq yq tree htop
+      tmux vim neovim zsh bash fish fzf ripgrep fd bat eza exa coreutils gnu-sed gawk cmake make gcc llvm pkg-config
+      openssl readline sqlite postgresql postgresql@16 mysql redis mongodb-community docker docker-compose kubectl
+      helm terraform awscli azure-cli google-cloud-sdk pyenv nvm rbenv yarn pnpm deno bun poetry pipx uv watchman
+      git-lfs gnupg pinentry-mac yt-dlp youtube-dl pandoc ghostscript tesseract graphviz p7zip unzip xz zstd
+      visual-studio-code google-chrome firefox iterm2 rectangle spotify slack zoom vlc obsidian notion discord
+      docker-desktop raycast alfred whatsapp telegram`,
+    winget: `git.git microsoft.visualstudiocode microsoft.powershell microsoft.windowsterminal microsoft.powertoys
+      openjs.nodejs openjs.nodejs.lts python.python.3.12 python.python.3.11 python.python.3.13 gyan.ffmpeg
+      google.chrome mozilla.firefox microsoft.edge 7zip.7zip videolan.vlc notepad++.notepad++ docker.dockerdesktop
+      github.cli github.githubdesktop rustlang.rustup golang.go oracle.jdk.21 eclipseadoptium.temurin.21.jdk
+      microsoft.dotnet.sdk.8 microsoft.dotnet.sdk.9 spotify.spotify discord.discord slacktechnologies.slack zoom.zoom
+      obsidian.obsidian notion.notion valve.steam epicgames.epiclauncher imagemagick.imagemagick jqlang.jq
+      burntsushi.ripgrep.msvc sharkdp.fd sharkdp.bat junegunn.fzf yt-dlp.yt-dlp audacity.audacity obsproject.obsstudio
+      gimp.gimp inkscape.inkscape blender.blender kde.krita libreoffice.libreoffice thedocumentfoundation.libreoffice
+      adobe.acrobat.reader.64-bit sumatrapdf.sumatrapdf whatsapp.whatsapp telegram.telegramdesktop
+      winscp.winscp putty.putty wireguard.wireguard voidtools.everything microsoft.teams anaconda.miniconda3
+      astral-sh.uv pnpm.pnpm yarn.yarn denoland.deno oven-sh.bun cmake.cmake kitware.cmake`,
+    choco: `git nodejs nodejs-lts python python3 googlechrome firefox 7zip vlc notepadplusplus vscode ffmpeg jq ripgrep
+      fzf curl wget docker-desktop golang rust openjdk temurin dotnet-sdk powershell-core microsoft-windows-terminal
+      everything sumatrapdf gimp inkscape obs-studio audacity libreoffice-fresh putty winscp yt-dlp imagemagick cmake
+      make mingw llvm`,
+    scoop: `git nodejs nodejs-lts python ffmpeg 7zip curl wget jq ripgrep fd bat fzf gh vscode googlechrome firefox vlc
+      go rust openjdk temurin21-jdk deno bun uv pnpm yarn cmake make gcc llvm neovim vim yt-dlp imagemagick`,
+    crates: `serde serde_json tokio rand clap anyhow thiserror regex log env_logger tracing reqwest hyper axum actix-web
+      chrono itertools once_cell lazy_static futures bytes uuid base64 sha2 rayon crossbeam syn quote proc-macro2
+      ripgrep fd-find bat exa eza cargo-edit cargo-watch cargo-update wasm-pack trunk tauri-cli sqlx diesel_cli
+      mdbook just starship zoxide hyperfine tokei bottom du-dust sd`,
+    rubygems: `rails rake bundler rack rspec minitest puma sinatra nokogiri json pg mysql2 sqlite3 devise sidekiq
+      activerecord activesupport rubocop pry byebug faraday httparty thor jekyll cocoapods fastlane colorize`,
+  });
+
+  // I gestori e il loro catalogo. `npx`, `pnpx`, `bunx`, `uvx`: scaricano e lanciano subito, come un'installazione.
+  const CATALOGO = Object.freeze({
+    npm: 'npm', npx: 'npm', yarn: 'npm', pnpm: 'npm', pnpx: 'npm', bun: 'npm', bunx: 'npm',
+    pip: 'pypi', pip3: 'pypi', uv: 'pypi', uvx: 'pypi', pipx: 'pypi',
+    brew: 'brew', winget: 'winget', choco: 'choco', scoop: 'scoop', cargo: 'crates', gem: 'rubygems', go: 'go',
+  });
+  // Sotto-comandi che installano (o scaricano e lanciano) per gestore; senza nomi, `install` installa il progetto.
+  const INSTALLANO = Object.freeze({
+    npm: ['install', 'i', 'in', 'ins', 'inst', 'insta', 'instal', 'isnt', 'isnta', 'isntal', 'isntall', 'add', 'ci',
+      'clean-install', 'install-clean', 'install-test', 'it', 'install-ci-test', 'cit', 'update', 'up', 'upgrade',
+      'udpate', 'exec', 'x', 'rebuild', 'rb'],
+    yarn: ['add', 'install', 'dlx', 'upgrade', 'up'],
+    pnpm: ['add', 'install', 'i', 'dlx', 'update', 'up', 'upgrade', 'exec'],
+    bun: ['add', 'a', 'install', 'i', 'x', 'update'],
+    pip: ['install', 'download', 'wheel'], pip3: ['install', 'download', 'wheel'],
+    uv: ['add', 'sync', 'run', 'pip install', 'tool install', 'tool run'], pipx: ['install', 'run', 'inject'],
+    brew: ['install', 'reinstall', 'upgrade', 'tap'], winget: ['install', 'add', 'upgrade', 'update'],
+    choco: ['install', 'upgrade'], scoop: ['install', 'update', 'bucket add'], cargo: ['install', 'add'],
+    gem: ['install', 'update'], go: ['install', 'get', 'run'],
+  });
+  // Opzioni che prendono un valore nella parola dopo: il valore non è un pacchetto.
+  const CON_VALORE = new Set([
+    '--prefix', '--tag', '--workspace', '-w', '--omit', '--include', '--cache', '--userconfig', '--globalconfig',
+    '--target', '-t', '--root', '--python-version', '--platform', '--implementation', '--abi', '--upgrade-strategy',
+    '-c', '--constraint', '--src', '--cache-dir', '--log', '--proxy', '--cert', '--client-cert', '--python', '-p',
+    '--version', '-v', '--scope', '--location', '--architecture', '-a', '--override', '--log-level', '--with',
+    '--source', '-s', '--manifest', '-m', '--filter', '--dir', '-C', '--cwd', '--modules-folder', '--jobs', '-j',
+    '--features', '--profile', '--bin', '--branch', '--tag', '--rev', '--config', '--install-dir', '-i', '-n',
+  ]);
+  // Opzioni che cambiano il registro o l'indice: da lì in poi l'autore è chi tiene quell'indirizzo.
+  const REGISTRO = new Set(['--registry', '--index-url', '-i', '--extra-index-url', '--find-links', '-f', '--index',
+    '--default-index', '--source', '--git', '--clear-sources']);
+  // Opzioni che installano il progetto della cartella (le sue dipendenze, i suoi script).
+  const PROGETTO = new Set(['-r', '--requirement', '-e', '--editable', '--path', '--manifest', '-m']);
+
+  function normalizzaNome(catalogo, nome) {
+    const n = String(nome || '').trim().toLowerCase();
+    // pip confronta i nomi con trattini, trattini bassi e punti come uguali (PEP 503).
+    return catalogo === 'pypi' ? n.replace(/[-_.]+/g, '-') : n;
+  }
+  let noti = null;
+  function costruisci(remoto) {
+    const out = {};
+    for (const [cat, testo] of Object.entries(DI_SERIE)) out[cat] = new Set(testo.split(/\s+/).filter(Boolean).map((n) => normalizzaNome(cat, n)));
+    if (remoto && typeof remoto === 'object') {
+      for (const [cat, elenco] of Object.entries(remoto)) {
+        if (!Array.isArray(elenco) || !/^[a-z]+$/.test(cat)) continue;
+        const tenuti = elenco.filter((n) => typeof n === 'string' && n.trim() && n.length <= 214).map((n) => normalizzaNome(cat, n));
+        if (tenuti.length) out[cat] = new Set(tenuti);
+      }
+    }
+    return out;
+  }
+  function elenchi() { if (!noti) noti = costruisci(null); return noti; }
+  // La configurazione remota sostituisce un catalogo per intero; null torna all'elenco di serie.
+  function usaPacchettiNoti(remoto) { noti = costruisci(remoto); }
+
+  // Distanza fra due nomi con lo scambio di due lettere vicine (Damerau, ristretta): la svista di battitura più comune.
+  function distanza(a, b, tetto) {
+    if (Math.abs(a.length - b.length) > tetto) return tetto + 1;
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      let minimo = Infinity;
+      for (let j = 1; j <= b.length; j++) {
+        const costo = a[i - 1] === b[j - 1] ? 0 : 1;
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + costo);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        minimo = Math.min(minimo, d[i][j]);
+      }
+      if (minimo > tetto) return tetto + 1;
+    }
+    return d[a.length][b.length];
+  }
+  // Le lettere che si scambiano per l'occhio, e i separatori che spariscono.
+  const scheletro = (n) => n.replace(/rn/g, 'm').replace(/vv/g, 'w').replace(/0/g, 'o').replace(/[1|]/g, 'l').replace(/[-_.]/g, '');
+  // Il pacchetto famoso a cui un nome sconosciuto somiglia, '' se nessuno.
+  function somigliaA(catalogo, nome) {
+    const set = elenchi()[catalogo];
+    const n = normalizzaNome(catalogo, nome);
+    if (!set || set.has(n) || n.length < 4) return '';
+    const sn = scheletro(n);
+    for (const k of set) {
+      if (k.length < 4) continue;
+      if (scheletro(k) === sn) return k;
+      const tetto = k.length >= 8 ? 2 : 1;
+      if (distanza(n, k, tetto) <= tetto) return k;
+    }
+    return '';
+  }
+  function noto(catalogo, nome) {
+    const set = elenchi()[catalogo];
+    return !!set && set.has(normalizzaNome(catalogo, nome));
+  }
+
+  // L'autore di un indirizzo: chi lo tiene. Su un servizio di codice anche il proprietario (github.com/nome).
+  const SERVIZI_DI_CODICE = /^(?:www\.)?(?:github\.com|gitlab\.com|bitbucket\.org|codeberg\.org|gist\.github\.com|raw\.githubusercontent\.com|sourceforge\.net)$/;
+  function autoreDi(indirizzo) {
+    let s = String(indirizzo || '').trim().replace(/^git\+/, '');
+    const scorciatoia = /^(github|gitlab|bitbucket|gist):([^/\s]+)/i.exec(s);
+    if (scorciatoia) return `${scorciatoia[1].toLowerCase() === 'gist' ? 'gist.github' : scorciatoia[1].toLowerCase()}.${scorciatoia[1].toLowerCase() === 'bitbucket' ? 'org' : 'com'}/${scorciatoia[2].toLowerCase()}`;
+    // `git@github.com:nome/progetto.git`
+    const ssh = /^[\w.-]+@([\w.-]+):\/?([^/\s]+)/.exec(s);
+    if (ssh) s = `ssh://${ssh[1]}/${ssh[2]}`;
+    const m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/\s]*@)?([^/:?#\s]+)(?::\d+)?\/*([^/?#\s]*)/i.exec(s);
+    if (!m) return '';
+    const host = m[1].toLowerCase();
+    const primo = m[2].toLowerCase().replace(/\.git$/, '');
+    if (host === 'raw.githubusercontent.com') return primo ? `github.com/${primo}` : 'github.com';
+    return SERVIZI_DI_CODICE.test(host) && primo ? `${host.replace(/^www\./, '')}/${primo}` : host;
+  }
+  const INDIRIZZO = /^(?:[a-z][a-z0-9+.-]*:\/\/|git\+|(?:github|gitlab|bitbucket|gist):|[\w.-]+@[\w.-]+:)/i;
+  const LOCALE = /^(?:\.{1,2}(?:[\\/]|$)|[\\/]|~|[A-Za-z]:[\\/]|file:)|\.(?:tgz|tar\.gz|tar|zip|whl)$/i;
+
+  // Toglie la versione: `express@4`, `@scope/nome@1`, `requests==2.0`, `requests[socks]>=2`, `nome@npm:altro`.
+  function nomeDi(catalogo, spec) {
+    let s = String(spec);
+    if (catalogo === 'npm') {
+      const alias = /@npm:(.+)$/.exec(s);
+      if (alias) s = alias[1];
+      const at = s.indexOf('@', s.startsWith('@') ? 1 : 0);
+      return at > 0 ? s.slice(0, at) : s;
+    }
+    if (catalogo === 'pypi') return s.split(/[<>=!~;[\s@]/)[0];
+    if (catalogo === 'crates' || catalogo === 'rubygems') return s.split(/[@:]/)[0];
+    return s;
+  }
+
+  // Cosa installa un comando: null se non installa niente; altrimenti
+  // { catalogo, nomi, indirizzi: [autore], registro: autore|'', progetto, locali }.
+  function installazione(parole) {
+    const t = parole.map((x) => String(x));
+    let prog = String(t[0] || '').toLowerCase().replace(/\.(?:exe|cmd|bat|ps1)$/, '');
+    let resto = t.slice(1);
+    // `python -m pip install …`, `py -m pip …`
+    if (/^(?:python[\d.]*|py)$/.test(prog) && resto[0] === '-m' && /^pip3?$/.test(resto[1] || '')) { prog = 'pip'; resto = resto.slice(2); }
+    const catalogo = CATALOGO[prog];
+    if (!catalogo) return null;
+    const lanciaSubito = prog === 'npx' || prog === 'pnpx' || prog === 'bunx' || prog === 'uvx';
+    let i = 0;
+    if (!lanciaSubito) {
+      // Le opzioni prima del sotto-comando (`npm --prefix x install`, `brew --cask install`) si saltano.
+      while (i < resto.length && resto[i].startsWith('-')) i += CON_VALORE.has(resto[i]) ? 2 : 1;
+      const sub = String(resto[i] || '').toLowerCase();
+      const due = `${sub} ${String(resto[i + 1] || '').toLowerCase()}`;
+      const elenco = INSTALLANO[prog] || [];
+      // `yarn` da solo installa il progetto; `yarn global add x` aggiunge in globale.
+      if (prog === 'yarn' && (!sub || sub === 'global')) { if (sub === 'global') i += 1; }
+      if (elenco.includes(due)) i += 2;
+      else if (elenco.includes(sub)) i += 1;
+      else if (!(prog === 'yarn' && !sub)) return null;
+      if (prog === 'go' && sub === 'run' && !/\./.test(String(resto[i] || '').split('/')[0])) return null;
+    }
+    const out = { catalogo, nomi: [], indirizzi: [], registro: '', progetto: false, locali: [], lanciaSubito };
+    const subVisto = String(resto[i - 1] || '').toLowerCase();
+    let fine = false;
+    for (; i < resto.length; i++) {
+      const p = resto[i];
+      if (!fine && p === '--') { fine = true; if (lanciaSubito || subVisto === 'run' || subVisto === 'exec' || subVisto === 'x') break; continue; }
+      if (!fine && p.startsWith('-') && p.length > 1) {
+        const [nome, ...v] = p.split('=');
+        const valore = v.length ? v.join('=') : (CON_VALORE.has(nome) || REGISTRO.has(nome) || PROGETTO.has(nome) ? resto[++i] : null);
+        if (REGISTRO.has(nome) && valore != null && !(prog === 'winget' && /^(?:winget|msstore)$/i.test(valore))) {
+          out.registro = autoreDi(valore) || String(valore);
+        }
+        if (PROGETTO.has(nome)) {
+          if (valore != null && INDIRIZZO.test(valore)) out.indirizzi.push(autoreDi(valore));
+          else { out.progetto = true; if (valore) out.locali.push(valore); }
+        }
+        if (prog === 'winget' && (nome === '--id' || nome === '--name' || nome === '-q' || nome === '--query') && valore) out.nomi.push(valore);
+        continue;
+      }
+      // `npx pacchetto argomenti…`: dopo il pacchetto viene il suo comando.
+      if (INDIRIZZO.test(p)) out.indirizzi.push(autoreDi(p));
+      else if (LOCALE.test(p) || p === '.') { out.progetto = true; out.locali.push(p); }
+      else if (catalogo === 'npm' && /^[\w.-]+\/[\w.-]+(?:#.*)?$/.test(p)) out.indirizzi.push(`github.com/${p.split('/')[0].toLowerCase()}`);
+      else if (catalogo === 'brew' && /^[\w-]+\/[\w-]+\/[\w@.+-]+$/.test(p) && !/^homebrew\//i.test(p)) out.indirizzi.push(`github.com/${p.split('/')[0].toLowerCase()}`);
+      else if (catalogo === 'brew' && subVisto === 'tap' && /^[\w-]+\/[\w-]+$/.test(p)) { if (!/^homebrew\//i.test(p)) out.indirizzi.push(`github.com/${p.split('/')[0].toLowerCase()}`); }
+      else if (catalogo === 'go') out.indirizzi.push(autoreDi(`https://${p.split('@')[0]}`) || p);
+      else out.nomi.push(nomeDi(catalogo, p));
+      if (lanciaSubito || subVisto === 'exec' || subVisto === 'x' || subVisto === 'dlx' || subVisto === 'run') break;
+    }
+    // Senza nomi né indirizzi `install` mette le dipendenze del progetto (npm install, pip install -r, uv sync).
+    if (!out.nomi.length && !out.indirizzi.length && !out.registro && !lanciaSubito) out.progetto = true;
+    return out;
+  }
+
+  Object.assign(P, { installazione, somigliaA, noto, autoreDi, usaPacchettiNoti, CATALOGO_DEI_GESTORI: CATALOGO });
+})(typeof globalThis !== 'undefined' ? globalThis : self);
