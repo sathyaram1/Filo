@@ -1,9 +1,10 @@
 // Gli avvisi di Filo che vanno nella barra della finestra (#1509), visti da dove partono: ogni shell:toast mandato alle
 // finestre di Filo, col testo e i nomi dei tasti. Più `finestraDavanti`: il contenitore dei test non dà il fuoco a nessuna.
 
+// Ogni spia vede gli avvisi partiti da quando è nata; più spie nello stesso test non si azzerano a vicenda.
 export async function spiaAvvisiDellaBarra(app) {
-  await app.evaluate(({ BrowserWindow }) => {
-    globalThis.__avvisiBarra = [];
+  const da = await app.evaluate(({ BrowserWindow }) => {
+    globalThis.__avvisiBarra = globalThis.__avvisiBarra || [];
     for (const win of BrowserWindow.getAllWindows()) {
       if (!win._filoTabs || win.__spiaAvvisi) continue;
       const wc = win.webContents;
@@ -16,10 +17,11 @@ export async function spiaAvvisiDellaBarra(app) {
       };
       win.__spiaAvvisi = true;
     }
+    return globalThis.__avvisiBarra.length;
   });
   return {
-    testi: () => app.evaluate(() => globalThis.__avvisiBarra.map((a) => a.text)),
-    tutti: () => app.evaluate(() => globalThis.__avvisiBarra.slice()),
+    testi: () => app.evaluate((_e, i) => globalThis.__avvisiBarra.slice(i).map((a) => a.text), da),
+    tutti: () => app.evaluate((_e, i) => globalThis.__avvisiBarra.slice(i), da),
   };
 }
 
