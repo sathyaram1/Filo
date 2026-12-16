@@ -210,6 +210,16 @@ function classificaTasto(finestra, gesto, fuoco, nodi) {
   return di(C.classifyDetail(suFuoco, 'key'));
 }
 
+/** Il livello di una scrittura che porta fuori cose lette o sapute (`_exfil` e `_exfilDa`, dalla porta delle uscite):
+ *  «conferma», salvo quando il testo torna nell'applicazione da cui viene (#783, § 8). Il pavimento resta pavimento. */
+function conUscita(c, action, gesto, finestra) {
+  if (c.livello === 'floor' || gesto.nome !== 'scrivi' || !action || !action._exfil) return c;
+  const S = globalThis.SN_SCRITTURA_ALTRA_APP;
+  const fuori = S ? S.fuoriDallApp(action._exfilDa, { applicazione: finestra.applicazione, finestra: finestra.titolo }) : [{}];
+  if (!fuori.length) return c;
+  return { livello: 3, motivo: 'exfil', da: S ? S.frase(fuori) : '' };
+}
+
 // Cosa il pavimento ha incontrato, a parole per l'utente.
 const PAVIMENTI = {
   password: 'un campo password o un gestore di password',
