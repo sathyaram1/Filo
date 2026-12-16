@@ -547,7 +547,7 @@ async function loadDashboard({ force = false } = {}) {
   renderSuggestions({ pronti: false });
   const r = await send({ type: MSG.FILO_GENERATE_DASHBOARD, force });
   if (giro !== giroDashboard) return;
-  mostraSenzaModello(r?.ok && r.senzaChiave ? r.message : '');
+  mostraSenzaModello(r?.ok && r.senzaChiave ? r.message : '', r?.spiega);
   if (!force && spinteDashboard) { renderSuggestions(); return; }
   suggestions = (r?.ok && Array.isArray(r.suggestions)) ? r.suggestions : [];
   suggerimentiDel = r?.ok ? r.ts || null : null;
