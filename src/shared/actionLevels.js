@@ -2595,10 +2595,20 @@
       // La cartella come nel testo della conferma (#1317): fra virgolette e su una riga, o niente.
       const cartella = cartellaInFrase(a._cwd);
       const motivo = REGISTRY.ESEGUI_COMANDO.motivo(a);
-      return R.comando({
+      const r = R.comando({
         comando: cmd, cartella: cartella ? cartella.citazione : '', motivo: motivo ? `${motivo.charAt(0).toUpperCase()}${motivo.slice(1)}` : '',
         bersagli: via, perSempre: cancellaColComando(a),
       });
+      // I fatti della mappa dei costi (#1313), gli stessi di partiDelComando: cosa esce, cosa va nel cestino, chi riceve fiducia.
+      const d = dettaglioComando(a);
+      const elenco = (l) => l.map((f) => `«${f}»`).join(', ');
+      if (d.esce.length) r.fatti.push(`${d.esce.length === 1 ? 'Il file che esce' : 'I file che escono'}: ${elenco(d.esce)}`);
+      if (d.cestino.length) r.fatti.push(`Prima ${d.cestino.length === 1 ? 'va' : 'vanno'} nel cestino, perché il comando l${d.cestino.length === 1 ? 'o' : 'i'} sostituirebbe: ${elenco(d.cestino)}`);
+      if (d.fiducia.length) {
+        const autori = d.fiducia.filter((f) => !String(f.autore).startsWith('file:')).map((f) => f.autore);
+        r.fatti.push(`È la prima volta che lanci codice di ${autori.length ? elenco(autori) : 'un file scaricato'}: ti fidi di chi l'ha scritto? Col tuo sì, da lì in poi il suo codice ti chiede come il tuo`);
+      }
+      return r;
     },
   };
   // Il destinatario di un segreto: il sito dell'indirizzo, o quello che un comando contatta.
