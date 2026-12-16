@@ -138,30 +138,24 @@
     return det;
   }
 
+  // Il costo di un'installazione è quello della sua parte peggiore; può stare sotto il livello (un pacchetto noto con yarn).
   function costoInstallazione(det, inst, c) {
-    let d = det;
-    const autori = [...inst.indirizzi.filter(Boolean)];
-    if (inst.registro) autori.push(inst.registro);
-    if (inst.indirizzi.some((a) => !a)) return metti(det, 4, M.fiducia);
-    for (const a of autori) d = peggiore(d, conFiducia(det, a, c, 'pacchetto'));
+    const voci = [];
+    const autore = (a, cosa) => (fidato(a, c) ? [3, M.fidato] : (segnaFiducia(a, c, cosa), [4, M.fiducia]));
+    for (const a of inst.registro ? inst.indirizzi.concat(inst.registro) : inst.indirizzi) voci.push(a ? autore(a, 'pacchetto') : [4, M.fiducia]);
     if (inst.progetto) {
-      const qui = cartellaDiLavoro(c);
       const locali = inst.locali.map((l) => posto(l, c)).filter(Boolean).map((p) => p.assoluto);
-      const da = [qui, ...locali].map((p) => p && arrivato(p, c)).find(Boolean);
-      d = peggiore(d, da ? conFiducia(det, da.autore, c, da.scaricato ? 'file' : 'progetto') : metti(det, 3, M.progetto));
+      const da = [cartellaDiLavoro(c), ...locali].map((p) => p && arrivato(p, c)).find(Boolean);
+      voci.push(da ? autore(da.autore, da.scaricato ? 'file' : 'progetto') : [3, M.progetto]);
     }
     for (const n of inst.nomi) {
-      if (P.noto(inst.catalogo, n)) { d = peggiore(d, metti(det, inst.opzioniIgnote ? 3 : 2, inst.opzioniIgnote ? M.ignoto : M.noto)); continue; }
-      const k = P.somigliaA(inst.catalogo, n);
-      d = peggiore(d, metti(det, 3, k ? simile(k) : M.ignoto));
+      const k = P.noto(inst.catalogo, n) ? '' : P.somigliaA(inst.catalogo, n);
+      voci.push(P.noto(inst.catalogo, n) && !inst.opzioniIgnote ? [2, M.noto] : [3, k ? simile(k) : M.ignoto]);
     }
     // Senza niente di riconosciuto (un sotto-comando strano) resta il costo del livello.
-    if (!autori.length && !inst.progetto && !inst.nomi.length) return det;
-    // peggiore tiene il costo più alto fra i pezzi; senza un pezzo più alto del livello, il costo è quello trovato qui.
-    const trovati = [...autori.map((a) => (fidato(a, c) ? 3 : 4)), ...(inst.progetto ? [costoDi(d)] : []),
-      ...inst.nomi.map((n) => (P.noto(inst.catalogo, n) && !inst.opzioniIgnote ? 2 : 3))];
-    const massimo = Math.max(...trovati);
-    return costoDi(d) === massimo ? d : metti(d, massimo, d.motivoCosto || M.ignoto);
+    if (!voci.length) return det;
+    const [costo, motivo] = voci.reduce((a, b) => (b[0] > a[0] ? b : a));
+    return metti(det, costo, motivo);
   }
 
   // I file che un comando spedisce: curl, wget, scp, rsync, Invoke-WebRequest.
