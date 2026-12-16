@@ -742,7 +742,7 @@
     const pipe = pezziVeri(splitSafePipeline(mascherato));
     if (pipe) {
       if (usaUltimoArg(trimmed, c)) return TRE;
-      if (!pipe.every((p) => segmentIsRead(p, true, c))) return tre(MOTIVI.unisce);
+      if (!pipe.every((p) => segmentIsRead(p, true, c))) return P.costoDeiPezzi(pipe, c, tre(MOTIVI.unisce));
       const progs = pipe.map((p) => programOf(dequote(p)));
       const cp = progs.some((x) => SPOSTAMENTI.has(x)) ? { ...c, cwd: null } : c;
       let det = UNO;
