@@ -81,7 +81,8 @@ test('Trusted Types: il tasto destro dentro un riquadro della pagina apre il men
   await menuCompleto(menuDi(frame));
 });
 
-test('Trusted Types: la spiegazione di una parola si apre e mostra la risposta formattata', async ({ app, openTab, testServer }) => {
+// Il riquadro in streaming col tasto di Traduci: quello della spiegazione estesa su un sito apre la chat della home (#2259).
+test('Trusted Types: il riquadro di una parola si apre e mostra la risposta formattata', async ({ app, openTab, testServer }) => {
   const page = await apri(openTab, testServer, CSP['come accounts.google.com']);
   await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
