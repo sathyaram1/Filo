@@ -859,22 +859,23 @@
     // «Salvato.».
     const max = Number(AUTOMATION.FIX_INSTRUCTIONS_MAX) || 8000;
     if (text.length > max) {
+      nuovaScelta('fixInstructions');
       setCapMsg('fixInstructions', `Troppo lungo: ${text.length.toLocaleString('it-IT', { useGrouping: true })} caratteri, il massimo è ${max.toLocaleString('it-IT', { useGrouping: true })}. Non salvato.`, 'err');
       return;
     }
-    try {
-      const r = await sendToMain({ type: CAPS_SET, fixInstructions: text });
+    return salvaAuto('fixInstructions', async (ultima) => {
+      let r = null;
+      try { r = await sendToMain({ type: CAPS_SET, fixInstructions: text }); } catch (err) { console.error('[manage] salvataggio fixInstructions fallito:', err); }
       if (!r || !r.ok) {
-        setCapMsg('fixInstructions', 'Salvataggio fallito.', 'err');
         if (r?.error) console.error('[manage] salvataggio fixInstructions:', r.error);
+        if (ultima()) setCapMsg('fixInstructions', 'Salvataggio fallito.', 'err');
         return;
       }
-      if (typeof r.fixInstructions === 'string') mgFixInstructions.value = r.fixInstructions;
+      if (!ultima()) return;
+      // Un testo ripreso dopo il clic resta di chi lo scrive.
+      if (typeof r.fixInstructions === 'string' && mgFixInstructions.value === text) mgFixInstructions.value = r.fixInstructions;
       setCapMsg('fixInstructions', text.trim() ? 'Salvato.' : 'Salvato: vale il testo del server.', 'ok');
-    } catch (err) {
-      setCapMsg('fixInstructions', 'Salvataggio fallito.', 'err');
-      console.error('[manage] salvataggio fixInstructions fallito:', err);
-    }
+    });
   }
 
   for (const [field, f] of Object.entries(CAP_FIELDS)) {
