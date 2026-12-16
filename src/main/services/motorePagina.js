@@ -86,23 +86,42 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     return el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('name') || el.getAttribute('alt') || '';
   };
   const segreto = (c) => { try { return !!(S.segreti && S.segreti.campoSegreto(c)); } catch (_) { return false; } };
-  const datiCampo = (c) => ({
-    tipo: tag(c) === 'input' ? (tipoDi(c) || 'text') : tag(c),
-    auto: String(c.getAttribute('autocomplete') || ''),
-    nome: `${c.getAttribute('name') || ''} ${c.id || ''} ${c.getAttribute('placeholder') || ''} ${c.getAttribute('aria-label') || ''}`.trim(),
-    visibile: !nascosto(c),
-    segreto: segreto(c),
-  });
+  const datiCampo = (c) => {
+    const acc = ACC.trattiDi(c);
+    return {
+      tipo: tag(c) === 'input' ? (tipoDi(c) || 'text') : tag(c),
+      auto: String(c.getAttribute('autocomplete') || ''),
+      nome: `${c.getAttribute('name') || ''} ${c.id || ''} ${c.getAttribute('placeholder') || ''} ${c.getAttribute('aria-label') || ''}`.trim(),
+      visibile: !nascosto(c),
+      segreto: segreto(c),
+      ricerca: (() => { try { return RIC.eRicerca(RIC.trattiDi(c)); } catch (_) { return false; } })(),
+      accesso: acc ? ACC.tipoDiAccesso(acc, location.hostname) : '',
+    };
+  };
   const moduloDi = (el) => (el.form || (el.closest && el.closest('form')) || null);
-  // I campi in cui Filo ha scritto e che tengono ancora un valore, nello stesso modulo di `el` (o fuori da ogni modulo).
-  const scrittiAccanto = (el) => {
-    const f = moduloDi(el);
+  const campiDi = (form) => Array.from(form.querySelectorAll('input, select, textarea')).slice(0, 100).map(datiCampo);
+  const datiModulo = (form) => (form ? {
+    metodo: String(form.getAttribute('method') || 'get').toLowerCase(),
+    azione: String(form.action || ''),
+    ruolo: String(form.getAttribute('role') || ''),
+    campi: campiDi(form),
+    senzaInvio: !form.querySelector('button:not([type]), button[type="submit" i], input[type="submit" i], input[type="image" i]'),
+    pulsanti: Array.from(form.querySelectorAll('button, input[type="submit" i], input[type="button" i]')).slice(0, 10)
+      .map((b) => corto(b.value || b.innerText || b.textContent || '', 40)),
+  } : null);
+  // Quello che Filo ha scritto in tutta la pagina e tiene ancora un valore, tranne `el` stesso e le ricerche: dati che
+  // un clic qualunque può mandare al sito.
+  const scrittiInSospeso = (el) => {
     S.scritti = S.scritti.filter((r) => { const c = r.deref(); return c && c.isConnected; });
     return S.scritti.map((r) => r.deref())
-      .filter((c) => moduloDi(c) === f && String((c.isContentEditable ? c.innerText : c.value) || '').trim())
-      .map(datiCampo);
+      .filter((c) => c !== el && String((c.isContentEditable ? c.innerText : (/^(checkbox|radio)$/.test(tipoDi(c)) ? (c.checked ? 'x' : '') : c.value)) || '').trim())
+      .filter((c) => { const f = moduloDi(c); return !(f && R.moduloDiRicerca(datiModulo(f))); })
+      .map(datiCampo)
+      .filter((d) => !d.ricerca);
   };
+  const PREZZO_OVUNQUE = new RegExp(R.PREZZO_TESTO.source, 'gi');
   const prezzoIn = (s) => { const m = R.PREZZO_TESTO.exec(String(s || '')); return m ? m[0].trim().slice(0, 40) : ''; };
+  const quantiPrezzi = (s) => (String(s || '').match(PREZZO_OVUNQUE) || []).length;
   // Un prezzo che non è quello da pagare: barrato, o nella testata, nel menu, nel piede della pagina.
   const FUORI = 's, del, strike, header, nav, footer, [role="banner"], [role="navigation"], [role="contentinfo"]';
   const barrato = (x) => {
@@ -112,34 +131,59 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     }
     return false;
   };
-  // Il prezzo scritto più vicino al pulsante, prima di lui (poi dopo): il più piccolo elemento che lo contiene intero.
-  const prezzoVicino = (el, contenitore) => {
-    const prima = [];
-    const dopo = [];
-    for (const x of Array.from(contenitore.querySelectorAll('*')).slice(0, 6000)) {
-      if (x === el || (x.contains && x.contains(el)) || !prezzoIn(x.textContent)) continue;
-      if (Array.from(x.children).some((c) => prezzoIn(c.textContent))) continue;
-      if ((x.closest && x.closest(FUORI)) || nascosto(x) || barrato(x)) continue;
-      (x.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING ? prima : dopo).push(x);
+  // Ogni prezzo scritto in `radice`, con la sua riga: le parole prima di lui nello stesso testo o, se lì non ce ne sono,
+  // l'antenato più grande che contiene solo lui («<td>Totale</td><td>55,80 €</td>»). Il genere lo dà la regola fissa.
+  const prezziIn = (radice, el) => {
+    const out = [];
+    const w = document.createTreeWalker(radice, NodeFilter.SHOW_TEXT);
+    for (let nodo = w.nextNode(), i = 0; nodo && i < 20000 && out.length < 200; nodo = w.nextNode(), i++) {
+      const t = nodo.nodeValue || '';
+      if (!/\d/.test(t) || !prezzoIn(t)) continue;
+      const padre = nodo.parentElement;
+      if (!padre || el.contains(padre) || (padre.closest && padre.closest(FUORI)) || nascosto(padre) || barrato(padre)) continue;
+      const prima = !!(padre.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+      PREZZO_OVUNQUE.lastIndex = 0;
+      let inizio = 0;
+      for (let m = PREZZO_OVUNQUE.exec(t); m; m = PREZZO_OVUNQUE.exec(t)) {
+        const fine = m.index + m[0].length;
+        let riga = t.slice(inizio, fine);
+        inizio = fine;
+        if (!/\p{L}{3}/u.test(riga.replace(/\b(eur|euro|usd|gbp|chf|jpy|yen)\b/gi, ''))) {
+          for (let a = padre, k = 0; a && a !== radice.parentElement && k < 6; a = a.parentElement, k++) {
+            const tx = String(a.textContent || '');
+            if (quantiPrezzi(tx) !== 1 || tx.length > 200) break;
+            riga = tx;
+          }
+        }
+        out.push({ prezzo: m[0].trim().slice(0, 40), genere: R.generePrezzo(riga), prima });
+      }
     }
-    const x = prima.length ? prima[prima.length - 1] : dopo[0];
-    return x ? prezzoIn(x.textContent) : '';
+    return out;
   };
+  // Il più vicino al pulsante del genere voluto: prima di lui, se no il primo dopo.
+  const vicino = (lista, genere) => {
+    const g = lista.filter((p) => p.genere === genere);
+    const prima = g.filter((p) => p.prima);
+    const x = prima.length ? prima[prima.length - 1] : g.find((p) => !p.prima);
+    return x ? x.prezzo : '';
+  };
+  // In ordine di fiducia: il prezzo scritto sul pulsante, il totale vicino, il prezzo dichiarato dalla pagina, il prezzo
+  // vicino; poi gli stessi in tutta la pagina. Subtotali, spedizioni, risparmi e barrati non entrano.
   const prezzi = (el) => {
     const out = [];
     const metti = (s) => { const p = prezzoIn(s); if (p && !out.includes(p)) out.push(p); };
     metti(etichettaDi(el));
     const contenitore = (el.closest && (el.closest('form') || el.closest('section, article, aside, [class*="summary" i], [class*="total" i]'))) || document.body;
-    for (const x of Array.from(contenitore.querySelectorAll('*')).slice(0, 4000)) {
-      if (x.children.length > 3) continue;
-      const t = String(x.textContent || '');
-      if (/\b(totale|total|importo|da pagare|order total|subtotal|subtotale)\b/i.test(t)) metti(t);
-      if (out.length >= 4) break;
-    }
+    const qui = contenitore ? prezziIn(contenitore, el) : [];
+    metti(vicino(qui, 'totale'));
     const meta = document.querySelector('meta[property="product:price:amount"], meta[property="og:price:amount"], [itemprop="price"]');
     if (meta) metti(`${meta.getAttribute('content') || meta.textContent || ''} ${(document.querySelector('meta[property="product:price:currency"], meta[property="og:price:currency"], [itemprop="priceCurrency"]') || { getAttribute: () => '' }).getAttribute('content') || ''}`);
-    if (!out.length) metti(prezzoVicino(el, contenitore));
-    if (!out.length && contenitore !== document.body && document.body) metti(prezzoVicino(el, document.body));
+    metti(vicino(qui, 'altro'));
+    if (contenitore !== document.body && document.body) {
+      const tutta = prezziIn(document.body, el);
+      metti(vicino(tutta, 'totale'));
+      metti(vicino(tutta, 'altro'));
+    }
     return out.slice(0, 6);
   };
   const tratti = (el) => {
