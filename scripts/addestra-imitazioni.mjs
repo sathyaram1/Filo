@@ -19,12 +19,19 @@ const PROVA = path.join(RADICE, 'tests', 'unit', 'dati', 'imitazioni-prova.tsv')
 
 // Solo elenchi che si possono usare in un prodotto venduto (D-16; `licenza`, controllata a ogni fonte nuova). Truffe: i
 // domini attivi di Phishing.Database. Siti noti: l'elenco di OpenDNS e il milione di siti più visitati di Chrome, la
-// fonte di src/vendor/siti-piu-visitati. Tolti il 16/12/2026: il feed di OpenPhish (solo uso non commerciale), l'elenco
-// ricavato da Alexa (senza licenza) e quello di Cisco Umbrella (gratuito, ma senza permesso d'uso scritto).
+// fonte di src/vendor/siti-piu-visitati. Tolto il 16/12/2026 il feed di OpenPhish: solo uso non commerciale.
+// `--fonti-incerte` aggiunge i due elenchi senza un permesso scritto (ricavato da Alexa, Cisco Umbrella): sono gli unici
+// con i nomi dei server delle reti di distribuzione, e senza quelli i falsi allarmi sui siti veri salgono al 10%. Se
+// restano lo decide l'owner (domanda del #1827).
+const FONTI_INCERTE = process.argv.includes('--fonti-incerte');
 const FONTI = [
   { file: 'truffe-phishingdb.txt', etichetta: 1, licenza: 'MIT', url: 'https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt' },
   { file: 'noti-opendns.txt', etichetta: 0, licenza: 'pubblico dominio', url: 'https://raw.githubusercontent.com/opendns/public-domain-lists/master/opendns-top-domains.txt' },
   { file: 'noti-crux.csv', etichetta: 0, licenza: 'CC BY 4.0', url: 'https://raw.githubusercontent.com/zakird/crux-top-lists/main/data/global/current.csv.gz', gz: true },
+  ...(FONTI_INCERTE ? [
+    { file: 'noti-top10k.txt', etichetta: 0, licenza: null, url: 'https://raw.githubusercontent.com/zer0h/top-1000000-domains/master/top-10000-domains' },
+    { file: 'noti-umbrella.csv', etichetta: 0, licenza: null, url: 'https://s3-us-west-1.amazonaws.com/umbrella-static/top-1m.csv.zip', zip: true },
+  ] : []),
 ];
 
 // --scarica: prima scarica gli elenchi in --dati (di base nella cartella temporanea); --solo-prova: misura il modello
