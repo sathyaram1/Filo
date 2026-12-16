@@ -241,8 +241,7 @@
     }
     if (prog === 'certutil' && parole.some((t) => /^[-/]urlcache$/i.test(t))) return arrivo(ops[ops.indexOf(url) + 1] || nomeDaIndirizzo(url), url);
     if (prog === 'bitsadmin' && parole.some((t) => /^\/(?:transfer|addfile)$/i.test(t))) return arrivo(ops[ops.indexOf(url) + 1], url);
-    const wc = /\.downloadfile(?:async)?\s*\(\s*["']([^"']+)["']\s*,\s*["']([^"']+)["']/i.exec(String(raw || ''));
-    return wc ? arrivo(wc[2], wc[1]) : [];
+    return [];
   }
 
   // Un archivio arrivato da fuori, estratto: quello che ne esce è dello stesso autore. Senza una cartella di
