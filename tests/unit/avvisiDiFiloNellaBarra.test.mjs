@@ -47,11 +47,11 @@ function finestra(nome, ricevuti, stato) {
   };
 }
 
-function conElectron(finestre, davanti, fn) {
+function conElectron(finestre, fn) {
   const chiave = require.resolve('electron');
   const prima = require.cache[chiave];
   require.cache[chiave] = { id: chiave, filename: chiave, loaded: true, exports: {
-    BrowserWindow: { getAllWindows: () => finestre, getFocusedWindow: () => davanti },
+    BrowserWindow: { getAllWindows: () => finestre },
   } };
   const percorso = require.resolve('../../src/main/services/avvisoFinestra.js');
   delete require.cache[percorso];
