@@ -32,20 +32,28 @@
   const unisci = (cartella, nome) => `${String(cartella).replace(/[\\/]+$/, '')}/${nome}`;
 
   // `sorgenti` vanno in `dest`: dentro, se è una cartella (o `inCartella`), altrimenti al suo posto.
+  // I file che la copia sostituirebbe finiscono in `c.note.sostituiti`: il costo li manda prima nel cestino (#1313).
+  function sostituito(p, c) {
+    const r = dove(String(p || ''), c);
+    if (c.note && r && typeof r === 'object') c.note.sostituiti.push(assolutoDi(r, c));
+    return SOVRASCRIVE;
+  }
   function copiaSovrascrive(sorgenti, dest, c, { inCartella = false, maiDentro = false } = {}) {
     const sd = statoDi(dest, c);
     if (sd === 'ignoto') return PUO_SOVRASCRIVERE;
-    if (!inCartella && (sd !== 'cartella' || maiDentro)) return sd ? SOVRASCRIVE : '';
+    // Una cartella al posto di cui si scrive non va nel cestino da sola: non si sa cosa ci finisce sopra.
+    if (!inCartella && (sd !== 'cartella' || maiDentro)) return sd === 'file' ? sostituito(dest, c) : sd ? PUO_SOVRASCRIVERE : '';
     if (sd !== 'cartella') return '';
+    let motivo = '';
     for (const s of sorgenti) {
       const nome = nomeDi(s);
       if (!nome || JOLLY.test(s) || nome === '.' || nome === '..') return PUO_SOVRASCRIVERE;
       const st = statoDi(unisci(dest, nome), c);
-      if (st === 'file') return SOVRASCRIVE;
+      if (st === 'file') motivo = sostituito(unisci(dest, nome), c);
       // Una cartella che c'è già si fonde: i file con lo stesso nome dentro si sostituiscono.
-      if (st) return PUO_SOVRASCRIVERE;
+      else if (st) return PUO_SOVRASCRIVERE;
     }
-    return '';
+    return motivo;
   }
 
   // Lo stile della riga: PowerShell (cp e mv sono Copy-Item e Move-Item), cmd (opzioni con la barra) o POSIX.
