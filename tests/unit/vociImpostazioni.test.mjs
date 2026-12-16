@@ -316,7 +316,9 @@ test('elenchi di siti: aggiungi, togli, solo, svuota; un nome senza estensione �
   assert.equal(b('togli tiktok.com').elenco.op, 'togli');
   assert.equal(b('solo a.it, b.it').elenco.op, 'sostituisci');
   assert.deepEqual(b('svuota').elenco, { percorso: 'security.siteBlock.blacklist', op: 'sostituisci', voci: [], nome: 'Siti bloccati' });
-  assert.match(b('blocca facebook').rifiuto, /«facebook» non è un dominio/);
+  assert.match(b('blocca faceb').rifiuto, /«faceb» non è un dominio/);
+  // Un nome noto senza estensione è il sito che vuol dire (#590.7).
+  assert.deepEqual(b('blocca facebook').elenco.voci, ['facebook.com']);
   // Un nome accentato entra come dalla pagina Sicurezza, nella forma ASCII con cui il sito si confronta.
   assert.deepEqual(b('aggiungi münchen.de').elenco.voci, ['xn--mnchen-3ya.de']);
   assert.deepEqual(P.buildPreferencePartial('siti_fidati_cookie', 'https://www.Bücher.de/x').elenco.voci, ['xn--bcher-kva.de']);
