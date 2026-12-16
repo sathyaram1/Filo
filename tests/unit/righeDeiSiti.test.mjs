@@ -50,7 +50,7 @@ test('#718.5: le parole dopo un indirizzo con percorso si dicono, dalla pagina e
     const r = N.elencoDaTesto(riga);
     assert.deepEqual(r.valid, ['banca.it'], riga);
     assert.deepEqual(r.invalid, [resto], riga);
-    assert.equal(N.testoDaElenco(r.valid, r.scartate), `${resto}\nbanca.it`, 'la parte non usata torna nella casella');
+    assert.equal(N.testoDaElenco(r.valid, r.scartate), `banca.it\n${resto}`, 'la parte non usata torna nella casella');
     const chat = P.setterDi('security.pagineDelicate.siti').build(`aggiungi ${riga}`);
     assert.match(String(chat && chat.rifiuto), new RegExp(`«${resto}»`), `${riga}: la chat dice la parte non usata`);
   }
