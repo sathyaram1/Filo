@@ -2579,6 +2579,7 @@
         ...(x.gesto === 'tasto' && nome ? [`Il tasto va ${con('su', [ruolo])[0]} «${nome}»`] : []),
         ...(x.gesto === 'scrivi' ? [`Il testo: «${String(a.testo ?? '')}»`] : []),
         `Perché te lo chiedo: ${percheAltraApp(x)}`,
+        ...(x.primaVolta ? ['Dopo questa volta Filo potrà usare questa applicazione; lo cambi in Preferenze, alla voce Altre applicazioni'] : []),
       ];
       if (x.gesto === 'tasto') {
         return R.generico({ titolo: 'Premere ', dato: tasto || 'il tasto', dopo: `${dove}?`, fatti, parole: `premi ${tasto}`, ok: 'Premi', cosa: 'questo gesto' });
