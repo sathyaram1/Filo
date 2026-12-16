@@ -151,7 +151,7 @@
   // il nome di un servizio («Telegram code», «codice Amazon») e le parole del monouso qui sotto.
   // Anche col verbo di cambio: «il codice del corso diventa 4829» resta un identificativo come con «è».
   // Il possessivo e «per» non cambiano di chi è il codice (#1834): «il codice del tuo abbonamento», «il codice per il corso».
-  const ETICHETTA_IT = new RegExp(`\\b[Cc]odic[ei]\\s+(?:(?:d(?:i|el|ella|ello|ei|egli|elle|ell['’])|(per)\\s+(?:(?:il|lo|la|i|gli|le)\\s+|l['’]\\s*))\\s*)?`
+  const ETICHETTA_IT = new RegExp(`\\b[Cc]odic[ei]\\s+(?:(?:d(?:i|el|ella|ello|ei|egli|elle|ell['’])|per\\s+(?:(?:il|lo|la|i|gli|le)\\s+|l['’]\\s*))\\s*)?`
     + `(?:(?:mi|tu|su|nostr|vostr)[oaei]\\s+|loro\\s+)?([a-zà-ÿ]{3,})(?:${CAMBIO}|\\s*(?:[:=#]|è|\\bn\\.?|\\bnr\\.?)?)\\s*$`);
   const ETICHETTA_EN = new RegExp(`\\b([a-z][a-z-]{2,})\\s+codes?(?:${CAMBIO}|\\s*(?:[:=#]|\\bis\\b|\\bno\\.?)?)\\s*$`);
   // Le stesse due regole nelle lingue dei nomi del codice (#1403.13): «Le code de suivi est …», «El código del pedido es …»,
