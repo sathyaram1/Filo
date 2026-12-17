@@ -38,7 +38,10 @@ module.exports = function register(on, ctx) {
   on(MSG.FILO_COMPITI_SVUOTA, soloFilo(async () => require('../perimetroCompiti').svuota()));
   // #536 — quello che il guardiano ha fermato: lo riapre la riga in chat, lo mostra e lo toglie la pagina Sicurezza.
   // Dentro c'è testo dettato da altri: mai a un sito.
-  on(MSG.FILO_TESTI_FERMATI, soloFilo(async () => ({ ok: true, voci: await require('../guardianoUscita').elenco() })));
+  on(MSG.FILO_TESTI_FERMATI, soloFilo(async () => {
+    const G = require('../guardianoUscita');
+    return { ok: true, voci: await G.elenco(), tolte: await G.tolte() };
+  }));
   on(MSG.FILO_TESTO_FERMATO, soloFilo(async (msg) => {
     const v = await require('../guardianoUscita').voce(String((msg && msg.id) || ''));
     return { ok: true, voce: v ? { ...v, avviso: globalThis.SN_GUARDIANO.AVVISO_TESTO_FERMATO } : null };
