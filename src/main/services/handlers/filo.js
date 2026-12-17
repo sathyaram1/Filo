@@ -36,6 +36,14 @@ module.exports = function register(on, ctx) {
   // #533 — cosa ogni richiesta che ha letto poteva fare: la pagina Sicurezza lo mostra e lo svuota.
   on(MSG.FILO_COMPITI_RECENTI, soloFilo(async (msg) => ({ ok: true, ...(await require('../perimetroCompiti').recenti(Number(msg && msg.max) || 200)) })));
   on(MSG.FILO_COMPITI_SVUOTA, soloFilo(async () => require('../perimetroCompiti').svuota()));
+  // #536 — quello che il guardiano ha fermato: lo riapre la riga in chat, lo mostra e lo toglie la pagina Sicurezza.
+  // Dentro c'è testo dettato da altri: mai a un sito.
+  on(MSG.FILO_TESTI_FERMATI, soloFilo(async () => ({ ok: true, voci: await require('../guardianoUscita').elenco() })));
+  on(MSG.FILO_TESTO_FERMATO, soloFilo(async (msg) => ({ ok: true, voce: await require('../guardianoUscita').voce(String((msg && msg.id) || '')) })));
+  on(MSG.FILO_TESTI_FERMATI_TOGLI, soloFilo(async (msg) => {
+    const G = require('../guardianoUscita');
+    return { ok: true, voci: msg && msg.id ? await G.togli(String(msg.id)) : await G.svuota() };
+  }));
 
   // #525 — «l'elenco delle chat è cambiato». Lo ascolta la Cronologia aperta.
   const annunciaChat = () => {
