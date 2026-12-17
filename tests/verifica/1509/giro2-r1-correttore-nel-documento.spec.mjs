@@ -26,16 +26,33 @@ test('r1 feedback nel documento del sito: la correzione automatica corregge la p
   await expect.poll(async () => (await statoDi(app, page, '.sn-fb-text'))?.valore, { timeout: 5_000 }).toBe('perché ');
 });
 
-test('r1 Modifica nel documento del sito: la correzione automatica corregge l\'istruzione', async ({ app, openTab, testServer }) => {
+test('r1 spiegazione nel documento del sito: la correzione automatica corregge la domanda successiva', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
-  await app.evaluate(async () => { await globalThis.chrome.storage.local.set({ sn_autocorrect: { perchè: 'perché' } }); });
-  const page = await testServer.openReady(openTab, pagina);
-  await nelMondoDiFilo(app, page, () => {
-    globalThis.SN_RIQUADRI_SOPRA.apri = () => false;
-    globalThis.SN_EDITBOX.openEditBox('Un testo.', { sostituisci: () => {} });
+  await app.evaluate(async () => {
+    await globalThis.chrome.storage.local.set({ sn_autocorrect: { perchè: 'perché' } });
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.FOLLOWUP || 'followup']: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    const orig = globalThis.SN_PROVIDER_OPENROUTER;
+    globalThis.SN_PROVIDER_OPENROUTER = {
+      ...orig,
+      complete: async () => ({ text: 'Risposta del modello.', usage: {} }),
+      streamComplete: async ({ onDelta }) => { onDelta('Risposta del modello.'); return { text: 'Risposta del modello.', usage: {} }; },
+    };
   });
-  await expect.poll(() => nelDocumento(app, page, '.sn-editbox-instruction')).not.toBeNull();
-  const dove = await clicca(app, page, '.sn-editbox-instruction');
+  const page = await testServer.openReady(openTab, pagina);
+  await nelMondoDiFilo(app, page, () => { globalThis.SN_RIQUADRI_SOPRA.apri = () => false; });
+  await page.locator('#testo').dblclick();
+  await app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+  });
+  await expect.poll(() => nelDocumento(app, page, '.sn-popup-input'), { timeout: 15_000 }).not.toBeNull();
+  const dove = await clicca(app, page, '.sn-popup-input');
   await dove.keyboard.type('perchè ', { delay: 40 });
-  await expect.poll(async () => (await statoDi(app, page, '.sn-editbox-instruction'))?.valore, { timeout: 5_000 }).toBe('perché ');
+  await expect.poll(async () => (await statoDi(app, page, '.sn-popup-input'))?.valore, { timeout: 5_000 }).toBe('perché ');
 });
