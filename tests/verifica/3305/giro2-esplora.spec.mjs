@@ -26,6 +26,7 @@ test.beforeAll(async () => {
   server = createServer((req, res) => {
     if (req.url.split('?')[0] === '/config/models') {
       stato.letture += 1;
+      if (stato.appeso) return;
       if (!stato.su || !stato.doc) { res.writeHead(503); res.end('{}'); return; }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ fields: Object.fromEntries(Object.entries(stato.doc).map(([k, v]) => [k, toFs(v)])) }));
