@@ -1572,10 +1572,9 @@ la stampa il rilascio, a ramo spedito, e chi la riceve prende lì il segno
 riservato; lo sporco solo se lui non è più fidato (D-343, #2769: un dato
 privato nella domanda lo possono leggere i lavori dopo nello stesso
 contenitore, rischio accettato dall'owner). Cosa salva ogni sua operazione lo dice un elenco chiuso
-sul server: un'operazione che non c'è si rifiuta. Il segno che mette lui (sui
-lavori che tocca, sui feedback che apre e sui loro figli) non gli toglie la
-lettura di quei lavori; un segno d'altra origine, come quello della posta,
-resta fuori dalla sua lettura come prima.
+sul server: un'operazione che non c'è si rifiuta. Il segno riservato su un
+feedback fidato non gli toglie la lettura, chiunque l'abbia messo, anche la
+posta (D-386, limite accettato dall'owner, § 5.1).
 
 ## 6. Feedback e compiti
 
