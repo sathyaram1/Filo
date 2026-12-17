@@ -25,5 +25,5 @@ test('debug', async ({ app, openTab, testServer }) => {
   await new Promise((r) => setTimeout(r, 4000));
   console.log('LOG', JSON.stringify(await app.evaluate(() => globalThis.__fotoLog)));
   console.log('TOAST', await sito.evaluate(() => [...document.querySelectorAll('*')].filter((e) => e.shadowRoot).map((e) => e.shadowRoot.textContent.slice(0, 300)).join(' | ')));
-  expect(1).toBe(1);
+  expect(1).toBe(2);
 });
