@@ -72,17 +72,20 @@ test('home: la foto ingrandita apre gli strumenti dal bordo destro; ruotata, rit
   await page.screenshot({ path: `${SHOTS}/foto-ritocco-home-ritaglio.png` });
   await strumento(page, 'ritaglia').locator('button', { hasText: 'Applica' }).click();
   await expect(page.locator('.fr-ritaglio')).toHaveCount(0);
-  await expect.poll(async () => misure(grande)).toEqual({ w: 110, h: 160 });
+  // Circa metà per lato: il mouse lascia l'angolo a qualche pixel dal centro.
+  const metaLato = (m) => m.w >= 100 && m.w <= 125 && m.h >= 150 && m.h <= 175;
+  await expect.poll(async () => metaLato(await misure(grande))).toBe(true);
+  const ritagliata = await misure(grande);
 
   // Indietro toglie il ritaglio, Avanti lo rimette.
   await strumento(page, 'modifiche').locator('button[aria-label="Annulla l\'ultima modifica"]').click();
   await expect.poll(async () => misure(grande)).toEqual({ w: 220, h: 320 });
   await strumento(page, 'modifiche').locator('button[aria-label="Rifai"]').click();
-  await expect.poll(async () => misure(grande)).toEqual({ w: 110, h: 160 });
+  await expect.poll(async () => misure(grande)).toEqual(ritagliata);
 
   // Copia: negli appunti c'è la foto modificata.
   await strumento(page, 'esporta').locator('button', { hasText: 'Copia' }).click();
-  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readImage().getSize())).toEqual({ width: 110, height: 160 });
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readImage().getSize())).toEqual({ width: ritagliata.w, height: ritagliata.h });
 
   // Esc: prima il pannello, poi la foto; chiusa la foto la striscia se ne va.
   await page.mouse.move(200, 200);
