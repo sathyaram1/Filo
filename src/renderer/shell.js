@@ -3239,15 +3239,14 @@
       const cartella = !(d.tipo === 'file' && d.oggetto && d.oggetto.cartella === false);
       const serve = [...new Set((Array.isArray(d.parti) ? d.parti : []).map((p) => (N ? N.aCosaServe(p, { cartella }) : '')).filter(Boolean))];
       const voci = [{ type: 'griglia', oggetto: 'domandaPermesso' }];
-      // Le stesse risposte dei pulsanti della riga (#2097), spente come loro finché non si armano.
-      const spenta = armata(d) ? {} : { disabled: true };
+      // Le stesse risposte dei pulsanti della riga (#2097); un sì scelto mentre i pulsanti sono spenti non vale (armata).
       if (d.tipo !== 'schermo') {
         voci.push(d.tipo === 'app'
-          ? { label: 'Apri solo questa volta', verbo: 'openTab', action: 'permesso-una-volta', ...spenta }
-          : { label: 'Consenti solo questa volta', verbo: 'allow', action: 'permesso-una-volta', ...spenta });
+          ? { label: 'Apri solo questa volta', verbo: 'openTab', action: 'permesso-una-volta' }
+          : { label: 'Consenti solo questa volta', verbo: 'allow', action: 'permesso-una-volta' });
         voci.push(d.tipo === 'app'
-          ? { label: 'Apri sempre', verbo: 'openTab', action: 'permesso-sempre', ...spenta }
-          : { label: 'Consenti sempre', verbo: 'allow', action: 'permesso-sempre', ...spenta });
+          ? { label: 'Apri sempre', verbo: 'openTab', action: 'permesso-sempre' }
+          : { label: 'Consenti sempre', verbo: 'allow', action: 'permesso-sempre' });
       }
       voci.push({ label: d.tipo === 'app' ? 'Non aprire' : 'Non consentire', verbo: 'ignore', action: 'permesso-no' });
       if (d.origine) voci.push({ label: 'Gestisci i permessi di questo sito', verbo: 'settings', action: 'permesso-gestisci' });
