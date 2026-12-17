@@ -122,9 +122,11 @@ mentre l'utente scrive, e il velo sopra microfono e documento dell'Aiuto spostat
 ## Limite noto
 
 Lo shadow chiuso non nasconde il **testo**: `window.find` trova anche quello scritto in una casella dentro un riquadro
-chiuso, la selezione allargata da `getSelection().modify()` lo restituisce, e gli inserimenti escono dallo shadow verso
-la finestra del sito (#1071, #1071.1). Per i riquadri la porta l'ha chiusa lo strato sopra la scheda (#1509.1); resta
-aperta solo nel ripiego, quando lo strato non si può fare.
+chiuso, e la selezione allargata da `getSelection().modify()` lo restituisce (#1071, #1071.1). Per i riquadri la porta
+l'ha chiusa lo strato sopra la scheda (#1509.1); resta aperta solo nel ripiego, quando lo strato non si può fare. Nel
+ripiego gli eventi della casella (tasti, inserimenti, composizione, incolla, trascinamento) non escono più dallo shadow:
+li ferma il ponte a document_start, `SN_FILO_UI.eventoNelRiquadro`, e al campo arriva una copia `nostro` (#1509); chi
+ascolta quei tipi in un riquadro accetta la copia con `veroONostro`.
 
 ## Il permesso del sito non è di Filo (#586)
 
