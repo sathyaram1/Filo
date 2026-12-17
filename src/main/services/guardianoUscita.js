@@ -98,12 +98,12 @@ function annuncia() {
 // `dove`: 'chat' | 'azione' | 'aiuto'. Torna l'id, con cui la riga in chat riapre proprio questa voce.
 function ferma({ dove = 'chat', motivo = '', testo = '', sito = '', chatId = '' } = {}) {
   const id = require('node:crypto').randomBytes(8).toString('hex');
-  const voce = {
+  const nuova = {
     id, ts: new Date().toISOString(), dove: String(dove), motivo: String(motivo || ''),
     testo: String(testo || ''), sito: String(sito || '').slice(0, 200), chatId: String(chatId || ''),
   };
   return inFila(async () => {
-    const l = [voce, ...(await leggiTutti())];
+    const l = [nuova, ...(await leggiTutti())];
     if (l.length > CAP) l.length = CAP;
     await scrivi(l);
     annuncia();
