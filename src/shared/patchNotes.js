@@ -15,7 +15,7 @@
         { testo: 'In cima alle Preferenze, «In prova» mostra le scelte di aspetto che stiamo ancora decidendo, per ora la riga del nome nel tasto destro: puoi provarle da lì, e il tasto destro su una riga te la spiega o ti porta all\'impostazione.', segnalazione: 3073 },
       ],
       fixes: [
-        { testo: 'Nel tasto destro su un link, l\'avviso di un indirizzo solo dubbio torna giallo: il rosso resta per le imitazioni sicure, così si distinguono a colpo d\'occhio.', segnalazione: [3171, 3264, 3301, 3228, 3258] },
+        { testo: 'Nel tasto destro su un link, l\'avviso di un indirizzo solo dubbio torna di un colore suo: il rosso resta alle imitazioni sicure, così le distingui a colpo d\'occhio.', segnalazione: [3171, 3264, 3301, 3228, 3258] },
       ],
     },
     {
