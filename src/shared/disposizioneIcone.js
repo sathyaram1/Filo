@@ -106,7 +106,7 @@
     lock: v('Blocca', 'lock', 'k', 'tenere aperto', ['tieni aperto', 'blocca', 'sblocca']),
     sendIt: v('Invia', 'mailSend', 'i', 'inviare da solo', ['✓ invia', 'invia da solo']),
     leaveText: v('Lascia', 'typeText', 'l', 'lasciare il testo', ['lascia']),
-    later: v('Rimanda', 'alarm', 'd', 'rimandare', ['rimanda', 'riprendi dopo']),
+    later: v('Rimanda', 'alarm', 'd', 'rimandare', ['rimanda', 'riprendi dopo', 'posponi']),
     gift: v('Regala', 'gift', 'g', 'regalare', ['regala']),
     ignore: v('Ignora', 'blocked', 'i', 'ignorare', ['ignora']),
     history: v('Storico', 'history', 'v', 'vedere le versioni', ['storico']),
