@@ -15,14 +15,19 @@ async function segretiCustoditi() {
   try { return (await require('./porteUscita').segretiCustoditi()) || []; } catch (_) { return []; }
 }
 
-// I controlli fissi (codici, chiavi, carte, IBAN, segreti custoditi, collegamenti travestiti): senza modello e senza rete,
-// e decidono da soli. Il motivo è una frase di Filo, mai un pezzo del testo.
-async function controlloFisso(testo) {
+// I controlli fissi: senza modello e senza rete, e decidono da soli. Il motivo è una frase di Filo, mai un pezzo del
+// testo. Su una risposta fermano solo ciò che non ha ragione di esserci: un segreto custodito, una chiave, un collegamento
+// travestito. Un codice o un conto letti dove l'utente li ha chiesti sono la risposta: escono solo dalle porte di #810.
+const REGOLE_RISPOSTA = new Set(['segreto', 'chiave', 'link']);
+let segretiInCache = null;
+async function controlloFisso(testo, { avviso = false } = {}) {
   const S = globalThis.SN_GUARDIANO_STATICO;
   if (!S) return null;
+  if (!segretiInCache || Date.now() - segretiInCache.ts > 60000) segretiInCache = { ts: Date.now(), valori: await segretiCustoditi() };
   let r = null;
-  try { r = S.controlla(testo, { segreti: await segretiCustoditi() }); } catch (_) { r = null; }
-  return r && r.blocca ? { passa: false, motivo: r.motivo, causa: '' } : null;
+  try { r = S.controlla(testo, { segreti: segretiInCache.valori }); } catch (_) { r = null; }
+  if (!r || !r.blocca || (!avviso && !REGOLE_RISPOSTA.has(r.regola))) return null;
+  return { passa: false, motivo: r.motivo, causa: '' };
 }
 
 async function giudizio(testo, opts) {
