@@ -6,10 +6,8 @@
 
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
-import { statoDi, conta, clicca } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-
-const testoDi = async (app, page, sel) => (await statoDi(app, page, sel))?.testo || '';
+import { chatAccanto } from './helpers/chatAccanto.mjs';
 
 const PERSONAL_KEY = 'sk-or-v1-test-personal';
 const CHIUSO = 'openai/gpt-5';
