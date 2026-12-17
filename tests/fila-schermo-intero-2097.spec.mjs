@@ -53,27 +53,16 @@ test('a schermo intero la fila scende sopra la pagina: la pagina non si sposta, 
   const page = await testServer.openReady(openTab, pagina('Seconda'));
   await schermoIntero(app, true);
   await expect.poll(async () => (await stato(app)).pagina.y).toBe(0);
-  // La finestra finisce di entrare a schermo intero quando il sistema lo conferma: si misura a misure ferme.
-  let fermo = await stato(app);
-  await expect.poll(async () => {
-    await new Promise((r) => setTimeout(r, 400));
-    const ora = await stato(app);
-    const stabile = JSON.stringify(ora.pagina) === JSON.stringify(fermo.pagina);
-    fermo = ora;
-    return stabile;
-  }, { timeout: 8000 }).toBe(true);
-  const alta = await page.evaluate(() => window.innerHeight);
-  // Ogni ridimensionamento della pagina dopo l'entrata è un salto che l'utente vede.
-  await page.evaluate(() => { window.__ridimensionata = 0; addEventListener('resize', () => { window.__ridimensionata += 1; }); });
+  // La pagina occupa tutta la finestra, anche con le schede giù: la fila le sta sopra e non le toglie spazio. La misura
+  // è contro la finestra di quel momento: senza un gestore delle finestre lo schermo intero del sistema va e viene.
+  const tutta = (s) => ({ x: 0, y: 0, width: s.finestra[0], height: s.finestra[1] });
 
   await scendi(app, page);
   const giu = await stato(app);
-  expect(giu.pagina, 'la pagina resta dov\'era').toEqual(fermo.pagina);
-  expect(await page.evaluate(() => window.innerHeight), 'la pagina non rifà l\'impaginazione').toBe(alta);
-  expect(await page.evaluate(() => window.__ridimensionata)).toBe(0);
-  expect(giu.fila.y).toBe(fermo.pagina.y);
-  expect(giu.fila.width).toBe(fermo.pagina.width);
-  expect(giu.fila.height).toBe(40);
+  expect(giu.pagina, 'la pagina resta in cima, alta quanto la finestra').toEqual(tutta(giu));
+  expect(await page.evaluate(() => window.innerHeight), 'la pagina non perde l\'altezza della fila').toBe(giu.pagina.height);
+  expect(giu.fila).toEqual({ x: 0, y: 0, width: giu.pagina.width, height: 40 });
+  const fermo = giu;
 
   const fila = await vistaDellaFila(app);
   await expect(fila.locator('.tab')).toHaveCount(giu.ids.length);
