@@ -107,8 +107,10 @@ const PARTICIPIO = /^(?:\p{L}{3,}(?:at|it|ut)[aoie]|\p{L}{3,}ed)$/u;
 // Il codice: dopo «=» la parola chiave di un'espressione (l'elenco del pavimento), e un confronto non assegna niente.
 const PAROLA_DI_CODICE = { test: (w) => PAV().SPIEGA.chiave.test(w) };
 const CONFRONTO = /^(?:[!=]==?|<=?|>=?)$/u;
-// Il nome della password ripetuto non è il valore («prompt('Scrivi la password')»), salvo subito dopo l'annuncio.
-const UN_NOME = /^(?:password|passwd|pwd|pw|pass|passwort|contraseña|passcode|pin)$/u;
+// Il nome della password ripetuto non è il valore («prompt('Scrivi la password')»), salvo subito dopo l'annuncio. I nomi
+// sono quelli del titolo dei passi (pavimento.js), più il pin.
+let unNome = null;
+const UN_NOME = { test: (w) => (unNome || (unNome = new RegExp(`^(?:${PAV().NOME_DEL_TITOLO}|pin)$`, 'iu'))).test(w) };
 const ARTICOLO_PRIMA = /(?:^|[\s'’])(?:la|mia|tua|sua|nostra|vostra|questa|nuova|vecchia|my|your|the|new|old|come|as)\s*$/u;
 // Le parole che chiudono la frase dopo il valore: l'elenco della lettura degli indirizzi (urlExfil.js).
 const IN_CODA = { test: (w) => (globalThis.SN_URL_EXFIL || (require('../../shared/urlExfil.js'), globalThis.SN_URL_EXFIL)).IN_CODA.test(w) };
