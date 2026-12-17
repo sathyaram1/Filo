@@ -388,7 +388,8 @@
     document.addEventListener('mouseover', suPassaggio, opz);
     document.addEventListener('mouseout', suUscita, opz);
     document.addEventListener('pointerdown', suPressione, opz);
-    document.addEventListener('touchstart', suPressione, opz);
+    document.addEventListener('pointerup', suSollevato, opz);
+    document.addEventListener('pointercancel', suAnnullato, opz);
     for (const tipo of ['wheel', 'touchmove', 'keydown', 'pointerdown']) document.addEventListener(tipo, suGesto, opz);
     global.addEventListener('click', suClic, { passive: true });
     global.addEventListener('scroll', riprendi, { passive: true });
