@@ -113,6 +113,12 @@ for (const [nome, url] of [['Editor', 'filo://editor/'], ['Gestione', 'filo://ma
     });
     expect(stacco).toBeLessThan(14);
 
+    // In Gestione l'approfondimento è la chat della home accanto alla pagina (#2259); nell'Editor resta il riquadro.
+    if (nome === 'Gestione') {
+      await menu.locator('.sn-menu-inline-arrow').click();
+      await chatAccanto(app);
+      return;
+    }
     const riquadro = await apriRiquadro(page, menu);
     await expect(page.locator('.sn-popup .sn-popup-meta')).toContainText('€', { timeout: 30_000 });
     await expect(riquadro.locator('strong')).toHaveText('grassetto');
