@@ -218,6 +218,9 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
     if (k === a + 1 && /^\p{L}{2,}(?:at|it|ut)[aoie]$/u.test(w) && (PREPOSIZIONE.test(poi) || LUOGO.test(poi))) return true;
     // «aggiornata correttamente»: un avverbio di modo, salvo subito dopo i due punti.
     if (DI_MODO.test(w) && !/[:=：]$/.test(parole[a])) return true;
+    // «è qualcosa come gattonero», «è simile a gattonero»: in fondo, dopo l'intercalare o il paragone, il valore.
+    if (k > a + 1 && inFondo(p, k) && !MODO.test(w) && !DETERMINA.test(w)
+      && (INTERCALARE.test(p[k - 1]) || (VERSO.test(p[k - 1]) && SIMILE.test(p[k - 2] || '')))) return false;
     for (let i = a + 1; i < k; i++) {
       if (!p[i] || DETERMINA.test(p[i]) || AVVERBIO().test(p[i])) continue;
       if (FERMA.test(p[i]) || VERSO.test(p[i]) || MODO.test(p[i]) || ALMENO.test(p[i])) return true;
