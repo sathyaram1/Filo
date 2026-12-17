@@ -1767,6 +1767,7 @@
     return {
       protectIpLeak: !!$('sec-protect-ip').checked,
       blockPopups: !!$('sec-block-popups').checked,
+      guardianoUscita: !!$('sec-guardiano').checked,
       adblock: { enabled: !!$('sec-adblock').checked },
       adSkip: { enabled: !!$('sec-adskip').checked },
       youtubeAds: { enabled: !!$('sec-ytads').checked },
