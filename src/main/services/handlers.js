@@ -167,7 +167,7 @@ async function eseguiAzioneFilo(action, {
   // diventare «conferma». Alla conferma la persona ha già visto il riquadro: non si richiede.
   if (!confirmed && !soloConferma) {
     decisione = await require('./guardianoUscita').sullAzione(action, {
-      ing, decisione, richiesta: domanda || richiesta || parole, origine, chatId: chatId || '',
+      ing, decisione, richiesta: domanda || richiesta || parole, origine, chatId: chatId || '', letture: Array.isArray(contesto) ? contesto : [],
       ricalcola: (ing2) => decisioneAutonomia(ing2, { ...opzioniDecisione, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro && !fuoriCompito }),
     });
   }
