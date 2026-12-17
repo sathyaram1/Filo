@@ -606,14 +606,19 @@ let lightboxEl = null;
 let filaLightbox = [];
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && lightboxEl?.classList.contains('open')) {
+    // Esc chiude prima gli strumenti della foto aperti sopra di lei, poi la foto.
+    const p = fotoLightbox && fotoLightbox.pannello();
+    if (p && p.aperto() && !p.bloccato()) return;
     e.preventDefault();
     closeLightbox();
     return;
   }
+  // Le frecce su un cursore degli strumenti lo muovono, non cambiano foto.
+  if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
   if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && filaLightbox.length && lightboxEl?.classList.contains('open')) {
     e.preventDefault();
     const n = filaLightbox.length;
-    const i = filaLightbox.indexOf(lightboxEl.querySelector('img').getAttribute('src'));
+    const i = filaLightbox.indexOf(srcLightbox());
     openLightbox(filaLightbox[(Math.max(0, i) + (e.key === 'ArrowRight' ? 1 : n - 1)) % n], filaLightbox);
   }
 });
