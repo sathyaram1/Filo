@@ -8,5 +8,6 @@ test('chiavi dei ganci di Gestione', async ({ openTab }) => {
   await page.waitForFunction(() => window.__mgTest && typeof window.__mgTest.whenReady === 'function');
   await page.evaluate(() => window.__mgTest.whenReady());
   const chiavi = await page.evaluate(() => Object.keys(window.__mgTest).sort());
-  writeFileSync(`/tmp/claude-0/-home-user/dc26e6f2-453a-59d1-99cd-355349cf263a/scratchpad/chiavi-${basename(process.cwd())}.json`, JSON.stringify(chiavi, null, 1));
+  const lato = existsSync('src/pages/manage/manageAutomazioni.js') ? 'diviso' : 'intero';
+  writeFileSync(`/tmp/claude-0/-home-user/dc26e6f2-453a-59d1-99cd-355349cf263a/scratchpad/chiavi-${lato}-${basename(process.cwd())}.json`, JSON.stringify(chiavi, null, 1));
 });
