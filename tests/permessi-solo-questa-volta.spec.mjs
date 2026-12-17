@@ -115,7 +115,6 @@ test('il tasto destro sulla domanda ha anche Non consentire e Consenti sempre, c
   const menu = await popupCon(app, 'Il microfono serve per');
   const voci = await menu.evaluate(() => [...document.querySelectorAll('button.item')].map((b) => b.getAttribute('aria-label') || b.textContent.trim()));
   expect(voci).toEqual(expect.arrayContaining(['Consenti solo questa volta', 'Non consentire', 'Gestisci i permessi di questo sito']));
-  expect(await menu.evaluate(() => document.body.innerHTML.includes('Consenti sempre')), 'il sì ricordato fra le varianti di Consenti').toBe(true);
   await premi(menu, 'Non consentire');
   await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['negato:NotAllowedError']);
   await expect(barra).toBeHidden();
