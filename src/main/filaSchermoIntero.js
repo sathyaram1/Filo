@@ -78,9 +78,11 @@ class FilaSchermoIntero {
   }
 
   _nomi() {
-    const t = (k, d) => { try { return globalThis.SN_I18N?.t?.(k) || d; } catch (_) { return d; } };
-    const uscita = globalThis.SN_DISPOSIZIONE_ICONE?.ICONE?.fullscreen?.uscita?.etichetta || 'menu_exit_fullscreen';
-    return { nuova: 'Nuova scheda', chiudi: 'Chiudi', esci: t(uscita, 'Esci da schermo intero') };
+    // Il nome dell'uscita è quello dell'azione, scritto in un posto solo (#2817.3): qui nessuna copia di riserva.
+    if (!globalThis.SN_DISPOSIZIONE_ICONE) require('../shared/disposizioneIcone.js');
+    let esci = '';
+    try { esci = globalThis.SN_I18N.t(globalThis.SN_DISPOSIZIONE_ICONE.ICONE.fullscreen.uscita.etichetta); } catch (_) { esci = ''; }
+    return { nuova: 'Nuova scheda', chiudi: 'Chiudi', esci };
   }
 
   async _leggiTema() {
