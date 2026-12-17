@@ -248,6 +248,19 @@ test('i controlli fissi fermano la risposta prima del modello, anche senza model
   assert.equal(chiamate.length, 0);
 });
 
+test('il registro oltre il tetto toglie le voci più vecchie e tiene il conto di quante, che la pagina dice', async () => {
+  finto({});
+  for (let i = 0; i < Uscita.CAP + 3; i++) await Uscita.ferma({ motivo: 'm', testo: `t${i}` });
+  const l = await Uscita.elenco();
+  assert.equal(l.length, Uscita.CAP);
+  assert.equal(l[0].testo, `t${Uscita.CAP + 2}`, 'la più recente resta');
+  assert.equal(await Uscita.tolte(), 3);
+  await Uscita.svuota();
+  assert.equal(await Uscita.tolte(), 0);
+  const pagina = readFileSync(join(ROOT, 'src', 'pages', 'security', 'security-fermati.js'), 'utf8');
+  assert.match(pagina, /res\.tolte/, 'la pagina Sicurezza lo dice');
+});
+
 test('il controllo spento lascia la risposta com\'è e non trattiene niente', async () => {
   finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [FERMA] });
   const prima = globalThis.SN_STORAGE.getSettings;
