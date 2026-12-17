@@ -435,7 +435,7 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
     const segni = /[^\p{L}'’]/u.test(t);
     const fine = /[,;:.!?…]$/u.test(w) || spazio.includes('\n');
     // In testa l'intercalare e di cosa è la password non aprono il discorso: «per il wifi gattonero», «come sempre …».
-    if (inTesta && !segni && (INTERCALARE.test(t) || DI_COSA.test(t) || /^(?:per|for|del|della|di|of|il|la|the)$/u.test(t))) {
+    if (inTesta && !segni && (INTERCALARE.test(t) || DI_COSA_PAROLA.test(t) || /^(?:per|for|del|della|di|of|il|la|the)$/u.test(t))) {
       if (fine) inTesta = false;
       continue;
     }
