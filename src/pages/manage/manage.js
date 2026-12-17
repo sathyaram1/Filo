@@ -7602,7 +7602,7 @@
       if (r.models && r.models.appRegistry && typeof r.models.appRegistry === 'object') smAppRegistry = r.models.appRegistry;
       renderJudgeRegistry((r.models || {}).judgeRegistry || judgeRegistry);
       populateSmNicknames();
-      renderSmSlots(r.models || models);
+      renderSmSlots(r.models || sullaPagina);
       setSmStatus('Salvato.', 'ok');
     } catch (e) {
       setSmStatus(e.message || 'Errore nel salvataggio', 'err');
