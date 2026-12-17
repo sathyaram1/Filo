@@ -339,15 +339,6 @@ function closeLightbox() {
   const img = lightboxEl.querySelector('img');
   if (img) { img.removeAttribute('src'); delete img.dataset.originale; }
 }
-// «Modifica» dal tasto destro su una foto della chat o su quella ingrandita: si apre qui, ingrandita, con gli strumenti.
-document.addEventListener('filo-ritocca', (e) => {
-  const img = e.target;
-  if (!img || img.tagName !== 'IMG' || !img.closest('.dash-bubble, #lightbox')) return;
-  e.preventDefault();
-  if (!img.closest('#lightbox')) openLightbox(img.currentSrc || img.src);
-  const p = fotoLightbox && fotoLightbox.pannello();
-  if (p) p.apri('tasto');
-});
 function attachImageLightbox(img, src) {
   img.style.cursor = 'zoom-in';
   img.title = 'Ingrandisci';
