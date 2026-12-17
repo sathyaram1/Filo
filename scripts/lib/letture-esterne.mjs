@@ -47,6 +47,11 @@ export const MCP_SENZA_LETTURA = Object.freeze([
 const CCD_SENZA_LETTURA =Object.freeze(['mark_chapter']);
 const RE_CCD_SENZA_LETTURA = new RegExp(`^mcp__ccd(?:_[A-Za-z0-9-]+)+__(?:${CCD_SENZA_LETTURA.join('|')})$`);
 const mcpSenzaLettura = (nome) => MCP_SENZA_LETTURA.includes(nome) || RE_CCD_SENZA_LETTURA.test(nome);
+// Questo carica nel turno dopo CLAUDE.md, abilità ed estensioni del repo agganciato: pulito solo per un repo del
+// proprietario di Filo, perché quelli di un altro account li scrivono altri (#2026).
+export const MCP_SOLO_DEL_PROPRIETARIO = Object.freeze(['mcp__Claude_Code_Remote__register_repo_root']);
+const PROPRIETARIO = /github\.com\/([^/]+)\//.exec(URL_SERVER)[1].toLowerCase();
+const delProprietario = (dati) => typeof dati.owner === 'string' && dati.owner.toLowerCase() === PROPRIETARIO;
 
 const pulisci = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
 
