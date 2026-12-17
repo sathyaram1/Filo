@@ -42,6 +42,21 @@
         { id: 'redo', nome: 'Avanti', parole: ['ripeti', 'rifai'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
+    // Una foto aperta (#2347): ingrandita nella home, scelta nell'Editor, nella pagina delle foto. Disegna src/shared/fotoRitocco.js.
+    foto: Object.freeze({
+      nome: 'Foto',
+      etichetta: 'Strumenti della foto',
+      partenza: Object.freeze(['orienta', 'ritaglia', 'luce', 'colore', 'filtri', 'modifiche', 'esporta']),
+      elementi: Object.freeze([
+        { id: 'orienta', nome: 'Ruota e specchia', parole: ['ruota', 'gira', 'specchia', 'capovolgi', 'rotazione'] },
+        { id: 'ritaglia', nome: 'Ritaglia', parole: ['taglia', 'ritaglio', 'proporzioni', 'quadrato'] },
+        { id: 'luce', nome: 'Luce', parole: ['luminosità', 'contrasto', 'schiarisci', 'scurisci'] },
+        { id: 'colore', nome: 'Colore', parole: ['saturazione', 'calore', 'colori', 'più caldo', 'più freddo'] },
+        { id: 'filtri', nome: 'Filtri', parole: ['filtro', 'bianco e nero', 'seppia', 'vivido', 'sbiadito'] },
+        { id: 'modifiche', nome: 'Modifiche', parole: ['annulla', 'indietro', 'avanti', 'ripristina', 'originale'] },
+        { id: 'esporta', nome: 'Salva', parole: ['salva', 'copia', 'scarica', 'salva una copia'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
   });
 
   const lista = (v) => (Array.isArray(v) ? v : []);
