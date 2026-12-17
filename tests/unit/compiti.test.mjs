@@ -316,6 +316,21 @@ test('crea: il main rifiuta prima del server quello che il server rifiuterebbe; 
   assert.equal('sessione' in ricevute[0].data, false, 'dalla finestra scrive l’owner');
 });
 
+test('crea dalla Gestione (#2014): «non prima di» arriva al server in ms; se non torna confermato la pagina lo sa', async () => {
+  const quando = Date.now() + 2 * 60 * 60 * 1000;
+  rispondi = (data) => ({ status: 200, body: { result: { ok: true, id: 'C-10', numero: 10, nonPrimaDi: data.compito.nonPrimaDi } } });
+  const r = await chiama({ type: MSG.COMPITO_CREA, compito: { titolo: 'Revisione di sicurezza', urgenza: 45, nonPrimaDi: quando } });
+  assert.deepEqual(r, { ok: true, id: 'C-10' });
+  assert.equal(ricevute[0].data.compito.nonPrimaDi, quando);
+  rispondi = () => ({ status: 200, body: { result: { ok: true, id: 'C-11', numero: 11 } } });
+  const muto = await chiama({ type: MSG.COMPITO_CREA, compito: { titolo: 'Revisione di sicurezza', urgenza: 45, nonPrimaDi: quando } });
+  assert.match(muto.avviso, /^Il server non ha confermato «non prima di .*»: il compito parte al suo turno\.$/);
+  const passato = await chiama({ type: MSG.COMPITO_CREA, compito: { titolo: 'x', urgenza: 45, nonPrimaDi: Date.now() - 1000 } });
+  assert.equal(passato.ok, false);
+  assert.match(passato.error, /già passato/);
+  assert.equal(ricevute.length, 0, 'un istante passato non parte');
+});
+
 test('annulla e gli errori del server detti per l\'owner', async () => {
   rispondi = () => ({ status: 200, body: { result: { ok: true, id: 'C-3' } } });
   assert.deepEqual(await chiama({ type: MSG.COMPITO_ANNULLA, id: 'C-3' }), { ok: true, id: 'C-3' });
