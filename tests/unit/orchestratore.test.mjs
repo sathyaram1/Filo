@@ -468,6 +468,9 @@ test('regole toccate: avviso per la pubblicazione a Filo chiuso, il lavoro si ch
   assert.equal(p.fase, 'fuso');
   assert.match(p.avvisi.join('\n'), /regole:pubblica/);
   assert.equal(toccaRegole(['src/x.js']), false);
+  // L'elenco è quello di firebase.json, come per il server: anche la pagina delle approvazioni e la configurazione.
+  assert.equal(toccaRegole(['site/approvazioni/index.html']), true);
+  assert.equal(toccaRegole(['.firebaserc']), true);
   // Con regole.yml su main di filo-security le pubblica GitHub: l'avviso lo dice, il comando resta per averle subito.
   const cloud = banco({ server: false, risposte: [[/diff --name-only/, { code: 0, out: 'firestore.rules' }]] });
   cloud.dep.regoleGitHub = async () => true;
