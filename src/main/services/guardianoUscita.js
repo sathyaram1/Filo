@@ -79,7 +79,16 @@ async function giudica(ingressi, { scrittori = [ACTIONS.FILO_CHAT], segnale = nu
 
 // ── il registro ──────────────────────────────────────────────────────────────
 let inMemoria = [];
+let tolteInMemoria = 0;
 let coda = Promise.resolve();
+async function tolte() {
+  if (incognito()) return tolteInMemoria;
+  try { const n = Number(await Storage.getRaw(KEY_TOLTE, 0)); return Number.isFinite(n) && n > 0 ? n : 0; } catch (_) { return 0; }
+}
+function scriviTolte(n) {
+  if (incognito()) { tolteInMemoria = n; return Promise.resolve(); }
+  return Storage.setRaw(KEY_TOLTE, n);
+}
 async function leggiTutti() {
   if (incognito()) return inMemoria;
   try { const l = await Storage.getRaw(KEY, []); return Array.isArray(l) ? l : []; } catch (_) { return []; }
