@@ -234,6 +234,8 @@
     const arrivati = note.arrivati.filter((a) => !visti.has(a.percorso) && visti.add(a.percorso));
     return {
       costo, motivo, livello: det.level,
+      // Il pezzo che Filo non riconosce, quando il perché è quello: il riquadro lo cita (#2873).
+      ...(pezzo && motivo === MOTIVI.programma ? { pezzo } : {}),
       esce: [...note.esce], cestino: [...note.cestino], arrivati,
       // Per ogni file del cestino, le sorgenti senza le quali il comando fallisce e non lo sostituisce.
       servono: Object.fromEntries([...note.servono].filter(([f]) => note.cestino.has(f))),
