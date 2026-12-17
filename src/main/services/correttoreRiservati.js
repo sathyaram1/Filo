@@ -271,15 +271,16 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (j < k) return !dopoUnaParola(p, j, k, spiegate);
   // Una parola sola fra virgolette subito dopo il nome è il valore; due o più sono una voce («password «Gestisci account»»).
   if (/^[«“„"'‘]/u.test(parole[k]) && /[»”"'’]$/u.test(parole[k])) return false;
-  return !seguitoDiValore(p, k);
+  // In un cambio la vecchia sta prima della nuova: «da gattonero a micetto».
+  return !(seguitoDiValore(p, k) || (VERSO.test(p[k + 1] || '') && cambiata(k)));
 }
 // Subito dopo il nome, senza annuncio, la parola è il valore se chiude la frase o se dopo di lei la frase dice com'è, dove
-// sta o lega altro: «la password gattonero vale per 30 giorni», «… e premi invio». Se la frase continua altrimenti è il
-// discorso e si controlla: «la password arriva per sms» (scelta dell'owner, D-345 opzione 2).
+// sta, lega altro o ne dà un'altra: «la password gattonero vale per 30 giorni», «… e premi invio», «giraffa anzi leone».
+// Se la frase continua altrimenti è il discorso e si controlla: «la password arriva per sms» (scelta dell'owner, D-345).
 function seguitoDiValore(p, k) {
   const poi = p[k + 1] || '';
-  return inFondo(p, k) || STATO.test(poi) || LUOGO.test(poi) || FERMA.test(poi) || RT().PRESENTA_DATO.has(poi)
-    || /^(?:vale|valgono|dura|serve)$/u.test(poi);
+  return inFondo(p, k) || STATO.test(poi) || LUOGO.test(poi) || FERMA.test(poi) || RT().ALTERNATIVA.test(poi)
+    || RT().PRESENTA_DATO.has(poi) || /^(?:vale|valgono|dura|serve)$/u.test(poi);
 }
 const inFondo = (p, k) => p.slice(k + 1).every((x) => !x || IN_CODA.test(x));
 // In fondo alla frase, dopo una parola sola che nessun elenco legge, c'è il valore: «la password ho messo gattonero»,
