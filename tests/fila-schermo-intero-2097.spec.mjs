@@ -88,6 +88,12 @@ test('a schermo intero la fila scende sopra la pagina: la pagina non si sposta, 
   await fila.locator(`.tab[data-id="${idPrima}"]`).click();
   await expect.poll(async () => (await stato(app)).activeId).toBe(idPrima);
   await expect(fila.locator('.tab.active .title')).toHaveText('Prima');
+  // La tastiera resta alla pagina: la fila non tiene il fuoco.
+  await expect.poll(() => app.evaluate(({ BrowserWindow, webContents }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    const f = webContents.getFocusedWebContents();
+    return !!f && f === tm.tabs.find((t) => t.id === tm.activeId).view.webContents;
+  }), { timeout: 4000, message: 'il fuoco torna alla pagina davanti' }).toBe(true);
   expect((await stato(app)).fila, 'col puntatore sopra la fila resta giù').not.toBeNull();
   expect((await stato(app)).pagina).toEqual(fermo.pagina);
 
