@@ -5,10 +5,10 @@
 (function (global) {
   'use strict';
 
-  // Le frasi descrivono la tabella com'è oggi, senza guardiano: un «sì» da costo 2 in su chiede.
+  // Le frasi descrivono la tabella col guardiano di uscita (#536): un «sì» da costo 2 in su parte col suo passa.
   const LIVELLI = Object.freeze([
     Object.freeze({ id: 'conservativo', nome: 'Conservativo', frase: 'Senza chiederti fa solo quello che resta in chat o si disfa con un gesto, e per ciò che non si disfa vuole la parola «conferma». Dopo aver letto cose scritte da altri chiede anche per quello che si disfa, e vuole «conferma» per ciò che dura.' }),
-    Object.freeze({ id: 'default', nome: 'Normale', frase: 'Fa da solo quello che si disfa e ti chiede prima di ciò che dura o non si disfa. Dopo aver letto cose scritte da altri, per ciò che non si disfa vuole la parola «conferma».' }),
+    Object.freeze({ id: 'default', nome: 'Normale', frase: 'Fa da solo quello che si disfa, e ciò che dura quando il secondo controllo lo lascia passare; ti chiede prima di ciò che non si disfa. Dopo aver letto cose scritte da altri ti chiede anche ciò che dura, e per ciò che non si disfa vuole la parola «conferma».' }),
     Object.freeze({ id: 'automatico', nome: 'Automatico', frase: 'Come Normale, ma dopo aver letto cose scritte da altri, per ciò che non si disfa basta un OK invece della parola «conferma».' }),
     Object.freeze({ id: 'yolo', nome: 'Yolo', frase: 'Fa da solo tutto quello che il guardiano lascia passare.' }),
   ]);
