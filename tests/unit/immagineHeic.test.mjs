@@ -34,16 +34,21 @@ test('una HEIC che ha solo l\'intestazione non si apre: rifiuto, non un\'immagin
 });
 
 test('il primo fotogramma di un MOV in HEVC diventa un\'immagine vera', async () => {
-  const px = await H.fotogrammaHevc(MOV, 512);
-  assert.deepEqual([px.width, px.height], [320, 240]);
-  const l = luminosita(px);
-  assert.ok(l > 20 && l < 235, `luminosità ${l}: il fotogramma è vuoto`);
+  const dir = cartellaTemporanea('filo-hevc-');
+  try {
+    const p = join(dir, 'IMG_4521.MOV');
+    writeFileSync(p, movHevc());
+    const px = await H.fotogrammaHevc(p, 512);
+    assert.deepEqual([px.width, px.height], [320, 240]);
+    const l = luminosita(px);
+    assert.ok(l > 20 && l < 235, `luminosità ${l}: il fotogramma è vuoto`);
+  } finally { togliCartella(dir); }
 });
 
 test('un MOV girato in verticale esce in verticale, come lo mostra il telefono', async () => {
   const dir = cartellaTemporanea('filo-hevc-');
   try {
-    const buf = Buffer.from(readFileSync(MOV));
+    const buf = movHevc();
     const i = buf.indexOf('tkhd', 0, 'latin1');
     assert.ok(i > 0);
     const m = i + 4 + (buf[i + 4] === 1 ? 52 : 40);
