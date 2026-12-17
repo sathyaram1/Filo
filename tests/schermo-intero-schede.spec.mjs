@@ -291,8 +291,8 @@ test('il quadrato fra le schede si chiama come l\'azione che esce dallo schermo 
 });
 
 // #2097 — scese, le schede stanno nella vista sopra la pagina: i menu si aprono da lì.
-for (const [nome, dove] of [['di una scheda', '.tab:has-text("Prima")'], ['della fila', '.vuoto']]) {
-  test(`col menu ${nome} aperto dalla fila le schede restano finché il menu è aperto (#1343)`, async ({ app, openTab, testServer }) => {
+async function menuDallaFilaLaTiene(app, openTab, testServer, dove) {
+  {
     await scopri(app, openTab, testServer);
     const fila = await vistaDellaFila(app);
     const bersaglio = fila.locator(dove).first();
