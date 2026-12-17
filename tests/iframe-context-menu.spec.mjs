@@ -74,7 +74,7 @@ test('Alt+E sul testo selezionato nel riquadro dello stesso sito arrivato dopo l
     const frame = page.frames().find((f) => f.url().includes('/riquadro'));
     await page.frameLocator('#embed').locator('#inner-text').click({ clickCount: 3 });
     expect(await frame.evaluate(() => String(getSelection()).trim())).toContain('Testo dentro il riquadro');
-    await modelloFinto(app, [{ text: 'Spiegato.' }]);
+    await modelloPerLaChat(app);
     await app.evaluate(({ BrowserWindow }) => {
       const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
       const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
