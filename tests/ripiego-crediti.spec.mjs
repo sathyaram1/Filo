@@ -606,22 +606,20 @@ test('(I) «spiega» su una pagina con la chiave propria rifiutata: il riquadro,
     const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
   });
 
-  // La scorciatoia di «spiega»: il riquadro.
-  await seleziona();
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
-  });
-  await expect.poll(() => testoDi(app, page, '.sn-popup'), { timeout: 30000 }).toContain('RISPOSTA-DALLA-PERSONALE');
-  await expect.poll(() => testoDi(app, page, '.sn-popup .sn-key-fallback'))
-    .toBe('OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.');
-  await page.screenshot({ path: 'tests/.shots/662-spiega-riquadro.png' }).catch(() => {});
-  // Una domanda dopo, nello stesso riquadro: anche lei pagata così, anche lei lo dice.
-  const dove = await scrivi(app, page, '.sn-popup .sn-popup-input', 'e poi?');
-  await dove.keyboard.press('Enter');
-  await expect.poll(() => conta(app, page, '.sn-popup .sn-key-fallback'), { timeout: 30000 }).toBe(2);
-  await clicca(app, page, '.sn-popup .sn-popup-close');
-  await expect.poll(() => conta(app, page, '.sn-popup')).toBe(0);
+  // La scorciatoia di «spiega»: su un sito è la chat della home accanto alla pagina (#2259), con la sua riga.
+  const chat = await spiegaNellaChat(app, seleziona);
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'RISPOSTA-DALLA-PERSONALE' }).first()).toBeVisible({ timeout: 30000 });
+  await expect(chat.locator('.dash-bubble-note').first())
+    .toContainText('OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.', { timeout: 15000 });
+  await chat.screenshot({ path: 'tests/.shots/662-spiega-chat-accanto.png' }).catch(() => {});
+  // Una domanda dopo, nella stessa chat: anche lei pagata così, e la riga resta a dirlo.
+  const risposte = chat.locator('.dash-bubble-filo', { hasText: 'RISPOSTA-DALLA-PERSONALE' });
+  const primaDomanda = await risposte.count();
+  await chat.locator('#input').fill('e poi?');
+  await chat.locator('#sendBtn').click();
+  await expect.poll(() => risposte.count(), { timeout: 30000 }).toBeGreaterThan(primaDomanda);
+  await expect(chat.locator('.dash-bubble-note').first()).toContainText('ho risposto con la chiave di Filo');
+  const noteConLaPersonale = await chat.locator('.dash-bubble-note').count();
 
   // Il tasto destro: la spiegazione nel menu (col tema scuro, da guardare nella foto).
   await page.evaluate(() => { document.documentElement.dataset.snTheme = 'dark'; });
