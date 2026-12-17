@@ -1439,6 +1439,29 @@ export function testoSegnalaRiuscita(body = {}) {
   return `OK: segnalazione ${dove} aperta (${body.fiducia === 'fidato' ? 'fidata' : 'non fidata'}).`;
 }
 
+/** La riga di `rapporto` riuscito: un parziale (#2303.1) lascia il compito aperto, e chi lavora deve saperlo. PURA. */
+export function testoRapportoRiuscito(body = {}) {
+  if (body.parziale) {
+    return `OK: rapporto parziale salvato${body.perIlRicorrente ? ': se la corsa si ferma, chi riparte riceve questo' : ''}. Il compito resta aperto: alla fine consegna il rapporto finale, senza --parziale.`;
+  }
+  return `OK: rapporto consegnato${body.chiuso ? `, ${body.compito} chiuso` : ''}.`;
+}
+
+/**
+ * La spesa della corsa del compito del biglietto, misurata come la misura la veglia (#2303.1), su stderr o su stdout.
+ * Best-effort: una misura che non riesce non tocca l'esito del comando. → true se c'era un tetto da dire.
+ */
+async function stampaSpesa(biglietto, { suOut = false } = {}) {
+  try {
+    const { spesaDelCompito, testoSpesa } = await import('./lib/veglia-worker.mjs');
+    const riga = testoSpesa(await spesaDelCompito({ root: ROOT, ticket: biglietto }));
+    if (riga) (suOut ? console.log : console.error)(riga);
+    return !!riga;
+  } catch (_) {
+    return false;
+  }
+}
+
 /** I dati di un'operazione dalla riga (`'{"id":"…"}'`) o da stdin; '' → {}. PURA. → { dati } | { errore } */
 export function datiOperazione(grezzo) {
   const t = String(grezzo || '').trim();
@@ -1851,7 +1874,7 @@ export const CAMPI_DELLA_RIGA = Object.freeze([
   'branch', 'sha', 'verdict', 'critique', 'summary', 'findings', 'report',
   'userNote', 'priority', 'guasto', 'loop', 'name', 'json',
   'segnala', 'senza-push', 'senza-rapporto', 'role', 'stop', 'biglietto', 'ticket', 'domanda', 'forza',
-  'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa',
+  'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'parziale',
   ...CAMPI_PERIZIA,
 ]);
 
@@ -1903,7 +1926,7 @@ if (isMain) {
   // posizionali, e chi lo cercava lì non lo trovava: il ruolo usciva vuoto,
   // chi guida leggeva «server vecchio» e lanciava sempre il worker generico —
   // col biglietto ormai ritirato, che è la cosa che non si annulla (#565).
-  const CAMPI_BANDIERA = new Set(['json', 'senza-push', 'senza-rapporto', 'stop', 'forza']);
+  const CAMPI_BANDIERA = new Set(['json', 'senza-push', 'senza-rapporto', 'stop', 'forza', 'parziale']);
   const args = [];
   const flags = [];
   const data = {};
@@ -2025,7 +2048,8 @@ if (isMain) {
           : data['doppione-di'] !== undefined && !(cmd === 'deliver' && intentoDi() === 'status') ? '--doppione-di vale solo con deliver status --status done --reason gia_risolto --fusione <sha>'
             : data.prova !== undefined && !(cmd === 'deliver' && INTENTI_CON_PROVA.includes(intentoDi())) ? `--prova vale solo con deliver ${INTENTI_CON_PROVA.join(', ')}`
               : data.ripresa !== undefined && cmd !== 'release' ? '--ripresa vale solo con release'
-                : '';
+                : data.parziale !== undefined && cmd !== 'rapporto' ? '--parziale vale solo con rapporto'
+                  : '';
     if (fuori) { console.error(`${fuori}: non ho fatto niente.`); process.exit(1); }
   }
 
@@ -2045,13 +2069,13 @@ if (isMain) {
     // la copia fissata, `scripts/…` porterebbe a quello del ramo di lavoro —
     // cioè proprio la cosa che il contratto dei worker vieta di scrivere a mano.
     const io = resolve(fileURLToPath(import.meta.url)).split('\\').join('/');
-    console.error(`Uso: node "${io}" <probe|ticket|work|immagine|heartbeat|veglia|aspetta|release|deliver|operazione|segnala|rapporto|sporca|git-server|ramo-server|compare|domanda|risposta> <segreto> [...]`);
+    console.error(`Uso: node "${io}" <probe|ticket|work|immagine|heartbeat|veglia|aspetta|release|deliver|operazione|segnala|rapporto|spesa|sporca|git-server|ramo-server|compare|domanda|risposta> <segreto> [...]`);
     process.exit(1);
   };
 
   // `heartbeat` può girare senza posizionali (il biglietto viaggia nell'ambiente);
   // `domanda` e `risposta` del worker hanno il biglietto in `--biglietto`.
-  if (!cmd || (!args[0] && !['heartbeat', 'domanda', 'risposta', 'segnala', 'rapporto'].includes(cmd))) usage();
+  if (!cmd || (!args[0] && !['heartbeat', 'domanda', 'risposta', 'segnala', 'rapporto', 'spesa'].includes(cmd))) usage();
 
   if (cmd === 'domanda' || cmd === 'risposta') {
     const a = argomentiChiusura(cmd, args, data);
@@ -2209,7 +2233,7 @@ if (isMain) {
     }
     const nelClone = cloneDelBiglietto(ROOT, args[0]);
     if (nelClone) process.exit(rilancia(nelClone.strumenti, 'routine-channel.mjs', process.argv.slice(2)));
-    const { veglia, segniDiVita, autopsiaDelWorker, FETTA_MS } = await import('./lib/veglia-worker.mjs');
+    const { veglia, segniDiVita, autopsiaDelWorker, misuraDelTetto, FETTA_MS } = await import('./lib/veglia-worker.mjs');
     const { stopBeat } = await import('./lib/routine-beat.mjs');
     const ticket = args[0];
     const fetta = Number(process.env.FILO_VEGLIA_FETTA_MS);
@@ -2229,10 +2253,7 @@ if (isMain) {
       // Il quadro del fermo va al rilascio per ambiente, non come opzione: finisce nelle note del rapporto (#2182).
       rilascia: (guasto, mio, quadro) => rilascioForzato(['--guasto', guasto], mio, { [ENV_QUADRO_FERMO]: String(quadro || '') }),
       // Il tetto di costo di un compito (#2303): i dollari dei transcript del worker dal biglietto, col listino del rapporto.
-      costo: async (s) => {
-        const { costoDeiFile } = await import('./session-report.mjs');
-        return costoDeiFile((s.tracce && s.tracce.file) || [], { since: Number.isFinite(s.dalMs) ? new Date(s.dalMs).toISOString() : '' });
-      },
+      costo: misuraDelTetto,
       rilasciaOltre: (oltre, mio) => rilascioForzato(['--oltre-tetto', `${oltre.usd}:${oltre.tettoUsd}`], mio),
       segnaFermata: (o = {}) => segnaFermata({ ticket, ...o }),
       giaUscita: () => segnoDelBiglietto(ticket),
@@ -2724,20 +2745,28 @@ if (isMain) {
         console.error(`${cmd} vuole il testo, fra due righe FINE: … ${cmd} <<'FINE'\n  <testo>\n  FINE\nIl server non è stato chiamato.`);
         process.exit(1);
       }
-      dati = { testo: grezzo };
+      dati = { testo: grezzo, ...(data.parziale === true ? { parziale: true } : {}) };
     }
     const { readTicket } = await import('./lib/routine-ticket.mjs');
     const biglietto = mano.ticket || readTicket(ROOT);
     if (!biglietto) { console.error('NESSUN BIGLIETTO: il server non è stato chiamato. Passalo con --ticket <codice>.'); process.exit(1); }
     const r = await operazione(biglietto, nome, dati);
+    // Chi lavora un compito col tetto vede a ogni operazione quanto ha speso (#2303.1); la misura non ferma mai l'esito.
+    await stampaSpesa(biglietto);
     if (r.outcome === 'ok') {
       if (cmd === 'segnala') console.log(testoSegnalaRiuscita(r.body));
-      else if (cmd === 'rapporto') console.log(`OK: rapporto consegnato${r.body.chiuso ? `, ${r.body.compito} chiuso` : ''}.`);
+      else if (cmd === 'rapporto') console.log(testoRapportoRiuscito(r.body));
       else console.log(JSON.stringify(r.body, null, 2));
       process.exit(0);
     }
     if (r.outcome === 'refused') { console.error(`RIFIUTATO dal server: ${r.reason}${r.detail ? `: ${r.detail}` : ''}`); process.exit(4); }
     console.error(`guasto ${r.reason}`); process.exit(3);
+  } else if (cmd === 'spesa') {
+    const { readTicket } = await import('./lib/routine-ticket.mjs');
+    const biglietto = mano.ticket || args[0] || readTicket(ROOT);
+    if (!biglietto) { console.error('NESSUN BIGLIETTO: passalo con --ticket <codice>.'); process.exit(1); }
+    if (!(await stampaSpesa(biglietto, { suOut: true }))) console.log('Questa corsa non ha un tetto di costo.');
+    process.exit(0);
   } else if (cmd === 'sporca') {
     // Il biglietto è quello del giro (il marcatore lo scrive dispatch): sulla riga c'è solo il motivo.
     const motivo = args.join(' ').trim();

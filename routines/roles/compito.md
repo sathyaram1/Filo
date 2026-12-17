@@ -61,6 +61,13 @@ Le due operazioni che ha ogni compito:
   FINE
   ```
 
+  Con `--parziale` (`rapporto --parziale <<'FINE'`) è il punto a cui sei
+  arrivato, e il compito resta aperto: se la corsa si ferma prima del rapporto
+  finale (tetto, guasto, sessione morta), chi riparte riceve questo. Ognuno
+  sostituisce il precedente, quindi scrivilo intero, come un rapporto finale.
+  Un `rapportoPrecedente` con `parziale: true` viene da una corsa fermata a
+  metà: riparti dal punto che dice, senza rifare quello che dice già fatto.
+
 Feedback e domande per l'owner si aprono come negli altri ruoli
 (`routine-channel.mjs deliver <biglietto> feedback --name … --text …`,
 `domanda.mjs chiedi <file.json>`), solo se il tuo ambito ha `feedback.apri` o
@@ -79,10 +86,16 @@ in coda, e dopo tre tentativi senza rapporto il server lo chiude.
 
 Un compito ricorrente ha un tetto di costo per corsa (`payload.compito.tettoUsd`):
 chi guida il giro misura la spesa del tuo lavoro e, oltre il tetto, rilascia
-il biglietto con l'esito «oltre il tetto». L'istanza si chiude e non riparte:
-se il lavoro è lungo, consegna il rapporto prima di arrivarci. Se un comando
-del canale ti risponde che il biglietto è già rilasciato, fermati lì: il
-lavoro che faresti dopo non lo consegna nessuno.
+il biglietto con l'esito «oltre il tetto». L'istanza si chiude e non riparte,
+e l'istanza dopo riceve il tuo ultimo rapporto, parziale o finale. Quanto hai
+speso te lo dicono `operazione`, `segnala` e `rapporto`, in fondo, e
+`node scripts/routine-channel.mjs spesa`; passata la metà del tetto la riga ti
+chiede il rapporto parziale. Su un compito lungo consegnalo prima, a ogni
+passo grosso. La corsa conta per il tetto automatico delle istanze dopo
+(il doppio della mediana delle ultime) solo se consegna il rapporto finale, e
+conta tutta l'istanza, anche le sessioni prima della tua.
+Se un comando del canale ti risponde che il biglietto è già rilasciato,
+fermati lì: il lavoro che faresti dopo non lo consegna nessuno.
 
 ## Alla fine
 
