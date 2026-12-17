@@ -523,7 +523,7 @@
       const parole = argomenti(raw, { ...c, vuote, elenchi }).map((a) => a.testo);
       const aperte = shellPosix(c) || c.sistemaIgnoto ? graffe(parole) : parole;
       if (!aperte) return TRE;
-      det = peggiore(det, classifyOneDettaglio(aperte.join(' '), c.shell, c));
+      det = peggiore(det, classifyOneDettaglio(aperte.map(comeArgomento).join(' '), c.shell, c));
     }
     return det;
   }
