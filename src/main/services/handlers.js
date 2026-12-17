@@ -163,6 +163,14 @@ async function eseguiAzioneFilo(action, {
     && (type !== 'ESEGUI_COMANDO' || Levels.costoFor({ ...action, _nonCompare: false, _exfil: false }) < 3)) {
     decisione = { ...decisione, digita: false };
   }
+  // #536 — il guardiano di uscita: un «sì» da costo 2 in su parte solo col suo passa, e dopo una lettura un riquadro può
+  // diventare «conferma». Alla conferma la persona ha già visto il riquadro: non si richiede.
+  if (!confirmed && !soloConferma) {
+    decisione = await require('./guardianoUscita').sullAzione(action, {
+      ing, decisione, richiesta: richiesta || parole, origine, chatId: chatId || '',
+      ricalcola: (ing2) => decisioneAutonomia(ing2, { ...opzioniDecisione, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro && !fuoriCompito }),
+    });
+  }
   const perimetroDentro = dentroPerimetro && ing.dentroPerimetro && !fuoriCompito;
   const contati = ingressiContati(ing, decisione, { origine, dentroPerimetro: perimetroDentro });
   if (decisione.risposta === 'no') {
