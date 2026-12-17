@@ -28,6 +28,8 @@ html.pd-senza-striscia .pd-striscia:not(.pd-bordo):not(.pd-risposta)::before { o
 /* Con l'Aiuto aperto accanto, la striscia sta dove si apre il pannello, alla sua sinistra: sotto non si vedrebbe. */
 html.pd-accanto .pd-striscia { right: var(--pd-destra, 0px); }
 html.pd-aperto .pd-striscia::before { opacity: 0; }
+/* Nessuna app sotto (la home senza una foto ingrandita, #2347): niente striscia né pannello. */
+html.pd-spento .pd-striscia, html.pd-spento .pd-pannello { display: none; }
 
 .pd-pannello {
   position: fixed;
