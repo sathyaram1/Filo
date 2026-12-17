@@ -105,5 +105,6 @@ test('un id che non c\'è, o una durata non positiva, non toccano niente', async
   assert.equal((await M.ripartiTimer('nessuno', { ms: MIN })).timer, null);
   assert.equal((await M.ripartiTimer(t.id, { ms: 0 })).timer, null);
   assert.equal((await M.ripartiTimer(t.id, { ms: -5 })).timer, null);
+  assert.equal((await M.ripartiTimer(t.id, { ms: 8 * 24 * 60 * MIN })).timer, null, 'oltre una settimana non è un posponi');
   assert.equal((await M.listTimers())[0].endsAt, t.endsAt);
 });
