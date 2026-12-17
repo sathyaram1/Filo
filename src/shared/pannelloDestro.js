@@ -387,7 +387,7 @@
 
     // ── aperto, chiuso, bloccato ────────────────────────────────────────────
     function riferisci() {
-      manda({ type: MSG().PANNELLO_APP_STATO, app, aperto, dentro, motivo, transito });
+      manda({ type: MSG().PANNELLO_APP_STATO, app: spento ? '' : app, aperto, dentro, motivo, transito });
     }
     function disegnaStato() {
       const spinge = aperto && tiene();
