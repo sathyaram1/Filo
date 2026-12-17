@@ -306,7 +306,7 @@ test('un PIN scritto come una data resta fuori, salvo dove la frase dice che è 
     assert.ok(!alCorrettore(f).includes('12-05-1990'), `${f} -> ${alCorrettore(f)}`);
   }
   assert.ok(!alCorrettore('il pin del bancomat 12/05/1990').includes('12/05/1990'));
-  intere(['Il pin della carta è arrivato il 4-8-2021', 'il pin è arrivato per posta il 12/03/2024', 'il pin vale dal 12-05-1990']);
+  intere(['Il pin della carta è arrivato il 4-8-2021', 'il pin è arrivato per posta il 12/03/2024', 'il pin scade entro il 12-05-2027']);
 });
 
 test('sotto il titolo dei passi col «passcode» il primo passo arriva intero, al correttore e al cancello dei modelli (#2776 giro 5)', () => {
