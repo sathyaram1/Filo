@@ -456,13 +456,13 @@ module.exports = function register(on, ctx) {
       const richiesta = String(p.domanda || p.question || p.query || p.richiesta || '').slice(0, 600);
       const g = await Guardia.sopraUnSito(r.text, { action: msg.action, sito, richiesta, segnale: diretta && diretta.signal });
       // Una copia: la risposta può venire dalla cache, che resta quella del modello.
-      if (g.guardiano) fermata = { text: g.testo };
+      if (g.guardiano) alPosto = { text: g.testo };
     }
     if (lettura) {
       await lettura;
-      if (r && typeof r.text === 'string') require('../risposteAiuto').ricorda(sender && sender.wc, (fermata || r).text);
+      if (r && typeof r.text === 'string') require('../risposteAiuto').ricorda(sender && sender.wc, (alPosto || r).text);
     }
-    return { ok: true, ...r, ...(fermata || {}), ...(senzaContesto ? { senzaContesto: true } : {}) };
+    return { ok: true, ...r, ...(alPosto || {}), ...(senzaContesto ? { senzaContesto: true } : {}) };
   }
 
   // ─── Classificatore della ricerca fra i feedback (#1118) ──────────────────
