@@ -135,7 +135,7 @@ function togli(id) {
   });
 }
 function svuota() {
-  return inFila(async () => { await scrivi([]); annuncia(); return []; });
+  return inFila(async () => { await scrivi([]); await scriviTolte(0); annuncia(); return []; });
 }
 
 // Solo il nome del sito, mai il titolo: il titolo lo scrive il sito.
