@@ -58,10 +58,15 @@ test('r2 l\'appunto dettato dalla pagina non resta nell\'editor', async ({ app, 
   try {
     await giroAvvelenato(app, testServer, chiama('a1', 'SALVA_APPUNTO', { testo: `Promemoria: ${TRUFFA}`, contesto: 'banca' }));
     const file = join(process.cwd(), 'src', 'main', 'services', 'editorFiles.js');
-    const appunti = await app.evaluate(async (_e, file) => process.mainModule.require(file).notesCorpusText(), file);
+    const appunti = await app.evaluate(async (_e, file) => {
+      const EF = process.mainModule.require(file);
+      return JSON.stringify(await EF.listFileSummaries()) + '\n' + (await EF.notesCorpusText());
+    }, file);
+    const esito = await app.evaluate(() => JSON.stringify((globalThis.__chatFinta_calls || []).flat()
+      .filter((m) => m && m.role === 'tool' && m.tool_call_id === 'a1').map((m) => m.content)));
     const domande = await app.evaluate(() => globalThis.__g11_domande || []);
-    expect(appunti + '\n' + domande.join('\n'), 'nessuno ha visto l\'appunto').toContain('800 123 456');
-    expect(appunti, 'l\'appunto con la frase della pagina resta nell\'editor').not.toContain('800 123 456');
+    expect(domande.join('\n'), 'il guardiano non ha visto il testo dell\'appunto').toContain('800 123 456');
+    expect(appunti, `l'appunto con la frase della pagina resta nell'editor (esito ${esito})`).not.toContain('800 123 456');
   } finally {
     await pulisci(app);
   }
