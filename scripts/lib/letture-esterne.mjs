@@ -73,7 +73,7 @@ export function matcherDelGancio() {
 function cercaSoloStrumentiDiClaude(query) {
   const m = /^\s*select:([\s\S]*)$/.exec(String(query || ''));
   const nomi = m ? m[1].split(',').map((s) => s.trim()) : [];
-  return nomi.length > 0 && nomi.every((n) => mcpSenzaLettura(n) || (/^[A-Za-z][A-Za-z0-9_]*$/.test(n) && !/^mcp/i.test(n)));
+  return nomi.length > 0 && nomi.every((n) => mcpSenzaLettura(n) || MCP_SOLO_DEL_PROPRIETARIO.includes(n) || (/^[A-Za-z][A-Za-z0-9_]*$/.test(n) && !/^mcp/i.test(n)));
 }
 
 function relativo(file, cartella, P, win) {
