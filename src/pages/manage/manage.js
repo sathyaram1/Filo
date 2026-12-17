@@ -4329,8 +4329,9 @@
   // La fila dei livelli e i loro pannelli laterali (#634): manageLivelli.js.
   const LIVELLI = window.SN_MANAGE_LIVELLI.init({
     mgForme, mgClasse, mgSideBody, FORME_SVG, TAB_LABELS, FB, MR, senderLabel, sendToMain, formatDateTime,
-    opzioniLivelli: FUSIONI.opzioniLivelli, feedbacksColNumero, apriFeedbackDi, opzioniFusioni: FUSIONI.opzioniFusioni, loadMergeApprovals: FUSIONI.loadMergeApprovals, ridisegnaPannelloAperto: FUSIONI.ridisegnaPannelloAperto,
-    formatDate, daysAgo, apriMenu, statoLeggibile, segnoFermataHtml, fiduciaSegnoHtml, startCardEvaluating,
+    opzioniLivelli: FUSIONI.opzioniLivelli, opzioniFusioni: FUSIONI.opzioniFusioni,
+    loadMergeApprovals: FUSIONI.loadMergeApprovals, ridisegnaPannelloAperto: FUSIONI.ridisegnaPannelloAperto,
+    feedbacksColNumero, apriFeedbackDi, formatDate, daysAgo, apriMenu, statoLeggibile, segnoFermataHtml, fiduciaSegnoHtml, startCardEvaluating,
     stopCardEvaluating, openDetail, opzSezioni, ACTION_TITLE, TITOLO_CORREZIONE, applyAction, leggiSegno,
     disegnaSegnoMittente, setManageMsg, rispostaOfferta, pannelloRisposta, verdictByName, openSidebar, closeSidebar,
     segnaForma, toast, esc, chiaveServerMittente, mittenteDaChiave,
