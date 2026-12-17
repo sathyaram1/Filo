@@ -517,6 +517,27 @@ test('il pentagono blu dice che il controllo non era richiesto, e perché', asyn
   }
 });
 
+// #2508: il controllo chiesto e non ancora fatto (qui il non richiesto che il cancello rimanda) dice perché.
+test('il pentagono vuoto dice che il controllo è da fare, e perché', async ({ openTab }) => {
+  const fb = Object.assign({}, FB_COMPLETO, {
+    _id: 'fb-livelli-dafare',
+    livelli: { l4: { esito: '', by: 'regola', perche: 'fiducia_persa', at: '2026-12-17T10:00:00Z', testo: 'Controllo di sicurezza richiesto: il lavoro ha perso la fiducia dopo la verifica.' } },
+  });
+  const page = await openTab(MANAGE);
+  await apri(page, [fb]);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
+  const pen = page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]');
+  await expect(pen).toHaveClass(/vuot/);
+  await pen.click();
+  const corpo = page.locator('#mgSideBody');
+  await expect(corpo).toContainText('Da fare');
+  await expect(corpo).toContainText('Il lavoro ha perso la fiducia dopo la verifica');
+  for (const tema of ['dark', 'light']) {
+    await page.evaluate((t) => document.documentElement.setAttribute('data-sn-theme', t), tema);
+    await page.locator('#mgSide').screenshot({ path: `tests/.shots/livelli-pentagono-da-fare-${tema}.png` });
+  }
+});
+
 test('il click su un giudice apre QUEL giudice, come sempre', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [FB_COMPLETO]);
