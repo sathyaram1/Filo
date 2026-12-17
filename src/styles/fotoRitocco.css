@@ -31,7 +31,7 @@
 .fr-spento .fr-cursore, .fr-spento .fr-cursore input { cursor: default; opacity: 0.5; }
 
 /* Il riquadro di ritaglio: posato sopra la foto mostrata, il fuori si scurisce, le maniglie agli angoli e ai lati. */
-.fr-ritaglio { position: fixed; z-index: 2147481000; touch-action: none; }
+.fr-ritaglio { position: fixed; z-index: 2147481000; touch-action: none; overflow: hidden; }
 .fr-ritaglio[hidden] { display: none; }
 .fr-riquadro {
   position: absolute; box-sizing: border-box;
