@@ -1,7 +1,7 @@
 // Verifica #3305, giro 2: un riavvio vero sulla stessa cartella dati a documento giù, e la home che si sblocca da sola
 // quando il documento torna, senza clic. Il documento lo serve un server finto al posto di Firestore.
 import { createServer } from 'node:http';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, chiedi } from '../../helpers/chatFinta.mjs';
