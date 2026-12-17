@@ -7,6 +7,7 @@
 // il totale delle copie si conservi.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const CARDS = {
   'c-island': {
@@ -66,7 +67,7 @@ test('spostare una carta in un mazzo che la contiene già non perde le copie', a
 
   // Flusso utente: tasto destro sulla riga → Sposta in un altro mazzo → Mazzo B.
   await page.locator('.dk-row', { hasText: 'Island' }).click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Sposta in un altro mazzo' }).click();
+  await menuDi(page).scegli('Sposta in un altro mazzo');
   await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Mazzo B' }).click();
 
   // La riga esce dal mazzo di origine (il "move" è avvenuto).

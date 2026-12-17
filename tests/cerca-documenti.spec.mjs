@@ -12,6 +12,8 @@ import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { home, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { cartellaDellaProva, BOLLETTA_MARZO } from './helpers/documentiFinti.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { quadratoPronto } from './helpers/copione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const RICHIESTA = 'Mi serve la bolletta della luce di marzo. Dov\'è?';
 
@@ -76,16 +78,17 @@ test('la prova della segnalazione: la bolletta della luce di marzo è il primo r
 
     // Tasto destro: le azioni di un file.
     await file.click({ button: 'right' });
-    const menu = page.locator('.sn-rinomina-menu .sn-select-option');
-    await expect(menu.first()).toHaveText('Apri');
-    await expect(page.locator('.sn-rinomina-menu')).toContainText('Mostra nella cartella');
-    await expect(page.locator('.sn-rinomina-menu')).toContainText('Metti nel messaggio');
+    // A icone (#2555): la prima è Apri, le altre col loro nome.
+    const menu = menuDi(page);
+    await expect(menu.primaVoce).toHaveAttribute('aria-label', 'Apri');
+    await expect(menu.voce('Mostra nella cartella')).toHaveCount(1);
+    await expect(menu.voce('Metti nel messaggio')).toHaveCount(1);
     await page.screenshot({ path: 'tests/.shots/cerca-documenti-menu.png' });
-    await menu.filter({ hasText: 'Mostra nella cartella' }).click();
+    await menu.scegli('Mostra nella cartella');
     await expect.poll(() => app.evaluate(() => globalThis.__cartelle)).toEqual([bolletta]);
 
     await file.click({ button: 'right' });
-    await page.locator('.sn-rinomina-menu .sn-select-option', { hasText: 'Metti nel messaggio' }).click();
+    await menu.scegli('Metti nel messaggio');
     const allegato = page.locator('.dash-file-chip');
     await expect(allegato).toHaveText(new RegExp(BOLLETTA_MARZO.replace('.', '\\.')));
     await expect(allegato).toHaveAttribute('title', bolletta);
@@ -149,6 +152,41 @@ test('il file trovato si trascina nel campo dove si scrive a Filo', async ({ app
   }
 });
 
+// #2300: il tipo del file trovato lo può scrivere anche una pagina web in un'altra finestra. Senza il gettone che il
+// main ha dato al trascinamento vero il percorso non diventa un allegato: entra come testo, a vista nel campo.
+test('un «file trovato da Filo» trascinato da fuori entra come testo nel campo, non come allegato', async ({ app }) => {
+  const page = await home(app);
+  const campo = page.locator('#input');
+  const a = await campo.boundingBox();
+  const lascia = async (items, x = a.x + a.width / 2, y = a.y + a.height / 2) => {
+    const cdp = await page.context().newCDPSession(page);
+    const data = { items, dragOperationsMask: 1 };
+    for (const type of ['dragEnter', 'dragOver', 'drop']) await cdp.send('Input.dispatchDragEvent', { type, x, y, data });
+    await cdp.detach().catch(() => {});
+  };
+  const segreto = join(cartellaTemporanea('filo-test-file-finto-'), 'chiavi', 'id_rsa');
+  await lascia([{ mimeType: 'application/x-filo-file', data: segreto }, { mimeType: 'text/plain', data: 'foto delle vacanze.jpg' }]);
+  await expect(campo).toHaveValue('foto delle vacanze.jpg');
+  await expect(page.locator('.dash-file-chip')).toHaveCount(0);
+  await campo.fill('');
+  // Lasciato fuori dal campo, e senza testo semplice: il percorso che portava si vede tutto.
+  await lascia([{ mimeType: 'application/x-filo-file', data: segreto }], a.x + a.width / 2, Math.max(5, a.y - 120));
+  await expect(campo).toHaveValue(segreto);
+  await expect(page.locator('.dash-file-chip')).toHaveCount(0);
+  await campo.fill('');
+  // Un gettone dato dal main vale una volta: il percorso arriva come allegato, e lo stesso gettone poi non vale più.
+  const vero = await page.evaluate(async (p) => {
+    const dt = new DataTransfer();
+    await SN_TRASCINO_INTERNO.parte(dt, 'file', p);
+    return dt.getData('application/x-filo-file');
+  }, join(cartellaTemporanea('filo-test-file-vero-'), 'contratto.pdf'));
+  await lascia([{ mimeType: 'application/x-filo-file', data: vero }]);
+  await expect(page.locator('.dash-file-chip')).toHaveText(/contratto\.pdf/);
+  await lascia([{ mimeType: 'application/x-filo-file', data: vero }, { mimeType: 'text/plain', data: 'di nuovo' }]);
+  await expect(campo).toHaveValue('di nuovo');
+  await expect(page.locator('.dash-file-chip')).toHaveCount(1);
+});
+
 test('l\'attesa dice cosa sta leggendo e quanti ne mancano, e il quadrato ferma la ricerca', async ({ app }) => {
   test.setTimeout(90_000);
   const dir = join(await cartellaScaricamenti(app), 'Tanti');
@@ -171,6 +209,7 @@ test('l\'attesa dice cosa sta leggendo e quanti ne mancano, e il quadrato ferma 
     await expect(blocco.locator('.dash-activity-seg-head').first())
       .toHaveText(/Leggo i documenti nuovi… \d+ di 60 · doc_\d{3}\.txt/, { timeout: 10_000 });
     await page.screenshot({ path: 'tests/.shots/cerca-documenti-attesa.png' });
+    await quadratoPronto(page);
     await page.locator('#stopBtn').click();
     await expect(blocco).toHaveAttribute('data-fermato', '1', { timeout: 2_000 });
     await expect(page.locator('#sendBtn')).toHaveAttribute('aria-label', 'Riprendi', { timeout: 3_000 });
@@ -255,7 +294,7 @@ test('dalla chat: «cerca anche in quella cartella» si aggiunge, una cartella c
   const altrove = cartellaTemporanea('filo-chat-cartella-');
   try {
     const imposta = (valore) => app.evaluate(async (_e, v) => globalThis.SN_HANDLE_MESSAGE(
-      { type: globalThis.SN_MSG.MSG.FILO_CONFIRM_ACTION, action: { type: 'IMPOSTA_PREFERENZA', chiave: 'cartelle_documenti', valore: v } },
+      { type: globalThis.SN_MSG.MSG.FILO_CONFIRM_ACTION, action: { type: 'IMPOSTA_PREFERENZA', chiave: 'cartelle_documenti', valore: v }, parole: [`cerca anche in quella cartella: ${v}`] },
       { tab: { id: 1, url: 'filo://newtab/' }, url: 'filo://newtab/' },
     ), valore);
     const ok = await imposta(`aggiungi ${altrove}`);
@@ -482,6 +521,85 @@ test('un percorso di rete non diventa un bottone né una ricerca, e un clic forz
     await app.evaluate(() => { try { globalThis.__reteVia?.(); } catch (_) {} });
     await ripristina(app);
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// #1499.1 — la cartella di rete che l'utente ha messo fra quelle dei documenti (il disco di rete di casa): il documento
+// trovato lì ha il bottone e il clic lo apre, come dall'Aiuto. Lo stesso computer fuori da quella cartella resta
+// rifiutato. La rete è simulata: la ricerca rende il file di rete e il disco risponde per lui.
+test('un documento trovato nella cartella di rete scelta dall\'utente ha il bottone, e il clic lo apre', async ({ app }) => {
+  test.setTimeout(90_000);
+  const WIN = process.platform === 'win32';
+  const cartella = WIN ? '\\\\nas-casa\\condivisa' : '//nas-casa/condivisa';
+  const sep = WIN ? '\\' : '/';
+  const scritto = `${cartella}${sep}Bollette${sep}luce marzo 2026.pdf`;
+  // Come lo apre il sistema: su Linux e Mac «//» in testa vale «/».
+  const apre = WIN ? scritto : scritto.slice(1);
+  const fuori = WIN ? '\\\\nas-casa\\altro\\fattura.pdf' : '//nas-casa/altro/fattura.pdf';
+  const uscito = `${cartella}${sep}Bollette${sep}..${sep}..${sep}altro${sep}fattura.pdf`;
+  try {
+    await shellCheRegistra(app);
+    await app.evaluate(async (_e, { cartella, scritto }) => {
+      await globalThis.SN_STORAGE.updateSettings({ documenti: { cartelle: ['documenti', 'download', 'scrivania', cartella] } });
+      const fs = process.getBuiltinModule('fs');
+      const I = globalThis.SN_DOCUMENTI_INDICE;
+      const o = { statSync: fs.statSync, cerca: I.cerca };
+      // Il disco di rete risponde: i suoi file ci sono.
+      fs.statSync = function statSync(p, ...r) {
+        if (/nas-casa/.test(String(p))) return { isFile: () => true, isDirectory: () => false, size: 1000, mtimeMs: Date.now() };
+        return o.statSync.call(this, p, ...r);
+      };
+      I.cerca = async () => ({
+        risultati: [{
+          percorso: scritto, nome: 'luce marzo 2026.pdf', cartella: '', data: Date.now(), tipo: 'pdf', pagine: 1, scansione: false,
+          senzaTesto: '', inizio: '', squarcio: 'Bolletta energia elettrica, periodo marzo 2026', trovati: ['bolletta'], punteggio: 1,
+        }],
+        indice: { documenti: 1, cartelle: [{ nome: 'condivisa', esiste: true }] }, fermata: false, cartellaMancante: '', cartellaDiRete: '', cartellaFuori: '',
+      });
+      globalThis.__reteVia = () => { fs.statSync = o.statSync; I.cerca = o.cerca; };
+    }, { cartella, scritto });
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'd1', name: 'CERCA_DOCUMENTI', arguments: JSON.stringify({ cosa: 'bolletta della luce di marzo' }) }] },
+      { toolCalls: [
+        { id: 'f1', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: scritto, etichetta: 'Bolletta della luce' }) },
+        { id: 'f2', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: fuori, etichetta: 'Fattura' }) },
+        { id: 'f3', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: uscito, etichetta: 'Fattura' }) },
+      ] },
+      { text: 'Ecco la bolletta della luce di marzo, dal disco di rete.' },
+    ]);
+    const page = await home(app);
+    await chiedi(page, 'trovami la bolletta della luce di marzo');
+
+    // Il bottone c'è, uno solo: quello dentro la cartella scelta.
+    const file = page.locator('.dash-bubble-actions .dash-file-btn');
+    await expect(file).toHaveCount(1, { timeout: 20_000 });
+    await expect(file.locator('.dash-file-btn-nome')).toHaveText('luce marzo 2026.pdf');
+    await expect(page.locator('.dash-bubble-actions a.dash-action-btn')).toHaveCount(0);
+    const esito = testoDeiMessaggi((await chiamateAlModello(app))[2]);
+    expect(esito).toMatch(/Bottone del file mostrato/);
+    expect(esito.match(/Bottone NON mostrato: il file sta su un altro computer della rete/g) || []).toHaveLength(2);
+    await page.screenshot({ path: 'tests/.shots/cerca-documenti-rete-scelta.png' });
+
+    // Il clic arriva all'apertura del file giusto, non al «Filo apre solo i file di questo computer».
+    await file.click();
+    await expect.poll(() => app.evaluate(() => globalThis.__aperti)).toEqual([apre]);
+    await expect(file).not.toHaveAttribute('title', /altro computer/);
+    await file.click({ button: 'right' });
+    await menuDi(page).scegli('Mostra nella cartella');
+    await expect.poll(() => app.evaluate(() => globalThis.__cartelle)).toEqual([apre]);
+
+    // Fuori dalla cartella scelta, anche passando da «..», la porta resta chiusa.
+    const filo = (msg) => app.evaluate((_e, m) => globalThis.SN_HANDLE_MESSAGE(m, { tab: { id: 9, url: 'filo://newtab/' }, url: 'filo://newtab/' }), msg);
+    for (const percorso of [fuori, uscito]) {
+      expect(await filo({ type: 'file_apri', percorso })).toMatchObject({ ok: false, errore: 'rete' });
+    }
+    expect(await filo({ type: 'file_apri', percorso: scritto })).toMatchObject({ ok: true });
+  } finally {
+    await app.evaluate(async () => {
+      try { globalThis.__reteVia?.(); } catch (_) {}
+      await globalThis.SN_STORAGE.updateSettings({ documenti: { cartelle: ['documenti', 'download', 'scrivania'] } });
+    });
+    await ripristina(app);
   }
 });
 

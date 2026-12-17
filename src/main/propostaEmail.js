@@ -5,6 +5,7 @@
 const path = require('node:path');
 const { BrowserWindow, webContents: WebContents } = require('electron');
 const { collegaScorciatoie } = require('./shortcuts');
+const ContatoriHomePagina = require('./services/contatoriHomePagina');
 require('../shared/campoAccesso.js');
 
 const C = globalThis.SN_CAMPO_ACCESSO;
@@ -114,6 +115,7 @@ class PropostaEmail {
   campo(wc, frame, d, { email, tema, incognito = false }) {
     if (this._vecchio(d)) return;
     if (!this._suo(wc, frame, d.campo)) {
+      this._lascia(this.c);
       this.c = { wc, frame, origine: origineDi(frame), campo: d.campo, chiusa: false, evidenziata: false, armataDa: 0, incognito };
       this._segui(wc);
     }
@@ -171,8 +173,22 @@ class PropostaEmail {
   }
 
   fine() {
+    this._lascia(this.c);
     this.c = null;
     this._nascondi();
+  }
+
+  // I contatori (#1473): una proposta per campo finché non ha la sua risposta; tornata dopo Esc è un'altra. Quella
+  // rimasta a metà (il campo lasciato, la pagina cambiata, un altro campo) è ignorata.
+  _contaMostrata(c) {
+    if (!c._proposte) c._proposte = {};
+    ContatoriHomePagina.misura('propostaMostrata', c._proposte, 'email_account', { incognito: !!c.incognito });
+  }
+  _contaRisposta(c, esito, come = '') {
+    if (c && c._proposte) ContatoriHomePagina.misura('propostaRisposta', c._proposte, 'email_account', esito, { come });
+  }
+  _lascia(c) {
+    if (c && c._proposte) ContatoriHomePagina.misura('proposteVia', c._proposte);
   }
 
   inCima() {
@@ -242,6 +258,7 @@ class PropostaEmail {
       vista.setVisible(true);
       this.mostrata = true;
       c.armataDa = Date.now();
+      this._contaMostrata(c);
     } else if (prima && (Math.abs(prima.x - b.x) > 4 || Math.abs(prima.y - b.y) > 4)) {
       c.armataDa = Date.now();
     }
@@ -274,7 +291,7 @@ class PropostaEmail {
     if (k === 'ArrowDown') this._evidenzia(true);
     else if (k === 'ArrowUp' && this.c.evidenziata) this._evidenzia(false);
     else if (k === 'Enter' && this.c.evidenziata) this._scegli('tastiera');
-    else if (k === 'Escape') { this.c.chiusa = true; this.posa(); } else return false;
+    else if (k === 'Escape') { this._contaRisposta(this.c, 'rifiutata'); this.c.chiusa = true; this.posa(); } else return false;
     this.ingoiati.add(k);
     return true;
   }
@@ -288,6 +305,7 @@ class PropostaEmail {
     if (!email || email !== c.email) { this.fine(); return; }
     if (!frameVivo(c.frame) || origineDi(c.frame) !== c.origine) { this.fine(); return; }
     try { c.frame.send('filo:broadcast', { type: RIEMPI(), campo: c.campo, email }); } catch (_) { this.fine(); return; }
+    this._contaRisposta(c, 'accettata', come);
     c.valore = email;
     c.digitato = true;
     this.posa();
@@ -300,13 +318,15 @@ class PropostaEmail {
     const b = this.vista.getBounds();
     const Menu = require('./popup-menu');
     this.menuPer = c;
+    // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico.
     Menu.showPopupMenu(this.win, [
-      { label: 'Inserisci l\'email', icon: 'user', action: 'proposta-email:inserisci' },
-      { label: 'Non propormela più', icon: 'close', action: 'proposta-email:spegni' },
+      { type: 'griglia', oggetto: 'email' },
+      { label: 'Inserisci l\'email', verbo: 'insertEmail', action: 'proposta-email:inserisci' },
+      { label: 'Non propormela più', verbo: 'switchOff', action: 'proposta-email:spegni' },
     ], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
       this.menuPer = null;
       if (scelta === '@action:proposta-email:inserisci' && this.c === c) this._scegli('menu');
-      else if (scelta === '@action:proposta-email:spegni') spegni(this.win);
+      else if (scelta === '@action:proposta-email:spegni') { this._contaRisposta(c, 'spenta_per_sempre'); spegni(this.win); }
     });
     Menu.quandoChiuso(this.win, () => {
       if (this.menuPer !== c) return;
@@ -407,17 +427,19 @@ function finestraConLaBarra(win) {
   return BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w._filoTabs) || null;
 }
 
+// «Non propormela più» è un gesto della persona (via `interfaccia`); in incognito resta all'incognito.
 function spegni(win) {
   try {
     const { applySettingsUpdate } = require('./services/handlers');
-    Promise.resolve(applySettingsUpdate({ propostaEmail: { attiva: false } })).catch(() => {});
+    const scrivi = () => require('./services/registroCambi').con({ via: 'interfaccia' }, () => applySettingsUpdate({ propostaEmail: { attiva: false } }));
+    Promise.resolve(win && win._filoIncognito ? require('./shim/storage').runIncognito(scrivi) : scrivi()).catch(() => {});
   } catch (_) {}
   const w = finestraConLaBarra(win);
   if (!w) return;
   try {
     w.webContents.send('shell:toast', {
       text: 'Non ti propongo più la tua email nei siti. La riaccendi in Preferenze, nelle impostazioni avanzate.',
-      opts: { durationSec: 8, key: 'proposta-email' },
+      opts: { durationSec: 8, key: 'proposta-email', tipo: 'proposta_email_spenta' },
     });
   } catch (_) {}
 }
@@ -459,16 +481,10 @@ function ammessa(sender, s) {
   return !inIncognito(sender) || o.incognito;
 }
 
-// Una scheda in incognito sta in una finestra in incognito; un popup di accesso aperto da lei, nella sua sessione.
-// Non basta una sessione effimera: in Privacy ogni sito non fidato ne ha una sua.
+// Il segno lo dà mittente.js, l'unico posto: anche per un popup di accesso o per il jar di un sito in Privacy.
 function inIncognito(sender) {
   if (sender.isIncognito) return true;
-  try {
-    const { session } = require('electron');
-    const ses = sender.wc && sender.wc.session;
-    return !!ses && BrowserWindow.getAllWindows().some((w) => w._filoIncognito && w._filoTabs && w._filoTabs.partition
-      && session.fromPartition(w._filoTabs.partition) === ses);
-  } catch (_) { return false; }
+  try { return require('./mittente').incognitoDi(sender.wc, sender.win); } catch (_) { return false; }
 }
 
 function pulisci(msg) {

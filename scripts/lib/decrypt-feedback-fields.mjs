@@ -26,7 +26,7 @@ const REPO_ROOT = pinnedRepoRoot(ROOT) || ROOT;
 // 'priority' NON è qui (è un intero, non testo): ha logica dedicata sotto.
 // #476: la revisione dell'owner (esito, commento, quando) viaggia cifrata —
 // in chiaro diceva a chi aveva mandato un attacco che era stato beccato.
-const TEXT_FIELDS = ['text', 'url', 'name', 'title', 'notes', 'reviewComment', 'reviewDecision', 'reviewedAt', 'status', 'clientId'];
+const TEXT_FIELDS = ['text', 'url', 'name', 'title', 'notes', 'reviewComment', 'reviewDecision', 'reviewedAt', 'status', 'clientId', 'diagnosi'];
 
 // Carica feedbackCrypto.js (IIFE su globalThis) se non è già disponibile.
 // NON ri-carica feedbackPublicKey.js se SN_FEEDBACK_PUBKEY è già definita:
@@ -170,6 +170,23 @@ export async function decryptFeedbackFields(fb, privKey) {
     }
   }
   return out;
+}
+
+/**
+ * Un campo cifrato che contiene JSON (la scheda di un feedback, #1785), in chiaro e già letto: null se manca, non si
+ * apre o non è JSON. Senza chiave null: chi chiama lo dice, non inventa.
+ */
+export async function decryptJsonField(v, privKey) {
+  if (typeof v !== 'string' || !v) return null;
+  loadCrypto();
+  const C = globalThis.SN_FEEDBACK_CRYPTO;
+  try {
+    if (!C || !C.isEncrypted(v)) return JSON.parse(v);
+    const priv = privKey || readPrivKey();
+    return priv ? JSON.parse(await C.decrypt(v, priv)) : null;
+  } catch (_) {
+    return null;
+  }
 }
 
 /**

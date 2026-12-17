@@ -27,6 +27,8 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { leggiMarcatoreBiglietto, ticketFile } from './routine-ticket.mjs';
+import { pinnedRepoRoot, repoMarkFile } from './tools-pin.mjs';
 
 // Oltre questa età il marcatore non è più credibile (una sessione di routine
 // dura ore, non giorni): meglio "automazione" generica che l'etichetta sbagliata.
@@ -35,7 +37,7 @@ export const MAX_AGE_MS = 12 * 60 * 60 * 1000;
 // I ruoli che il dispatcher può consegnare. Un valore fuori da qui viene
 // scartato: il marcatore finisce nell'identità pubblica del feedback, quindi
 // non deve poter contenere testo arbitrario.
-export const KNOWN_ROLES = ['verifier', 'secaudit', 'fixer', 'new-work'];
+export const KNOWN_ROLES = ['verifier', 'secaudit', 'fixer', 'new-work', 'risposta', 'smistamento', 'compito', 'manutentore', 'perizia'];
 
 export function roleFile(root) {
   return resolve(root, '.claude', 'routine-role.json');
@@ -60,14 +62,20 @@ export function isFresh(marker, nowMs = Date.now(), maxAgeMs = MAX_AGE_MS) {
 }
 
 // `dal`: in un giro di riallineamento, il commit che aveva passato la verifica. finish:check
-// sceglie gli spec anche dai file cambiati da lì, cioè il lato arrivato da main.
-export function writeRole(root, role, { dal = '' } = {}) {
+// sceglie gli spec anche dai file del lavoro che il riallineamento ha toccato: i conflitti.
+// `main`: origin/main alla presa in carico, il minimo che la punta riallineata deve contenere (#2236).
+export function writeRole(root, role, { dal = '', main = '' } = {}) {
   const r = normalizeRole(role);
   if (!r) return null;
   try {
     mkdirSync(resolve(root, '.claude'), { recursive: true });
     const sha = String(dal || '').trim();
-    const marker = { role: r, since: new Date().toISOString(), ...(/^[0-9a-f]{7,40}$/i.test(sha) ? { dal: sha } : {}) };
+    const presa = String(main || '').trim().toLowerCase();
+    const marker = {
+      role: r, since: new Date().toISOString(),
+      ...(/^[0-9a-f]{7,40}$/i.test(sha) ? { dal: sha } : {}),
+      ...(/^[0-9a-f]{40}$/.test(presa) ? { mainAllaPresa: presa } : {}),
+    };
     writeFileSync(roleFile(root), JSON.stringify(marker, null, 2) + '\n', 'utf8');
     return marker;
   } catch (_) {
@@ -104,36 +112,41 @@ function readMarkerFrom(dir) {
  * un'altra cartella, ma il marcatore l'ha scritto il dispatcher nel checkout
  * principale.
  */
-export function readMarker(root, { now = Date.now() } = {}) {
+export function readMarker(root, { now = Date.now(), conta = () => true } = {}) {
   const here = readMarkerFrom(root);
-  if (isFresh(here, now)) return here;
+  if (isFresh(here, now) && conta(roleFile(root))) return here;
   try {
     const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'],
       { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     if (common) {
       const main = readMarkerFrom(resolve(common, '..'));
-      if (isFresh(main, now)) return main;
+      if (isFresh(main, now) && conta(roleFile(resolve(common, '..')))) return main;
     }
   } catch (_) { /* niente git o repo nudo: pazienza */ }
   return null;
 }
 
 /** Il ruolo dell'istanza corrente, o '' se non si sa. La variabile d'ambiente vince sul marcatore. */
-export function readRole(root, { now = Date.now() } = {}) {
-  const fromEnv = normalizeRole(process.env.FILO_ROUTINE_ROLE);
+export function readRole(root, { now = Date.now(), env = process.env } = {}) {
+  const fromEnv = normalizeRole(env && env.FILO_ROUTINE_ROLE);
   if (fromEnv) return fromEnv;
   const m = readMarker(root, { now });
   return m ? normalizeRole(m.role) : '';
 }
 
 /**
- * Questa istanza è una routine? Si dichiara con FILO_ROUTINE=1; il biglietto o il ruolo scritti da dispatch la
- * riconoscono anche se se n'è dimenticata. Serve agli strumenti che una routine non deve usare (#914).
+ * Questa istanza è una routine? L'unica regola: chi deve saperlo chiede qui, mai a FILO_ROUTINE da sola. In cloud ogni
+ * chiamata della shell riparte senza l'export (#1966): valgono anche biglietto e ruolo che dispatch scrive nella
+ * cartella, e gli strumenti che girano dalla copia fissata dal preflight, che esiste solo in un giro.
  */
-export function isRoutineInstance(root, { env = process.env, now = Date.now() } = {}) {
+export function isRoutineInstance(root, { env = process.env, now = Date.now(), copiaDelGiro = (o = {}) => !!pinnedRepoRoot() && (!o.conta || o.conta(repoMarkFile())), conta = () => true } = {}) {
   const dichiarata = String((env && env.FILO_ROUTINE) || '').trim();
   if (dichiarata && dichiarata !== '0') return true;
   if (String((env && env.FILO_ROUTINE_TICKET) || '').trim()) return true;
   if (normalizeRole(env && env.FILO_ROUTINE_ROLE)) return true;
-  return !!readMarker(root, { now });
+  // `conta(file)`: chi decide un confine di fiducia scarta i segni che il repo stesso può portare (unit-sul-pc.mjs).
+  const biglietto = leggiMarcatoreBiglietto(root);
+  if (biglietto && String(biglietto.ticket || '').trim() && conta(ticketFile(root))) return true;
+  if (readMarker(root, { now, conta })) return true;
+  return !!copiaDelGiro({ conta });
 }

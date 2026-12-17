@@ -3,7 +3,7 @@
 // le asserzioni guardano se il sito riconosce l'utente, non solo l'elenco dei fidati.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { rmSync, mkdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
@@ -18,15 +18,75 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Un sito con l'accesso vero: password giusta → cookie di sessione persistente e /home che saluta.
 async function sitoConAccesso() {
   const sessioni = new Set();
+  const visite = new Map();
   const modulo = (errore) => `<!doctype html><html><head><title>Accedi</title></head><body style="padding:30px">
     ${errore ? '<p id="errore">Password sbagliata</p>' : ''}
     <form method="post" action="/login"><input name="u" value="sara"> <input id="pw" type="password" name="p">
     <button id="entra">Entra</button></form></body></html>`;
+  // La finestrella verso la pagina d'accesso di un altro sito (`localhost` per chi sta su 127.0.0.1), con ritorno a `torna`.
+  const apri = (id, testo, query) => `<button id="${id}" onclick="window.open('http://localhost:' + location.port + '/oauth/authorize?client_id=x&torna=' + encodeURIComponent(location.origin) + '${query}', 'accesso', 'width=420,height=420')">${testo}</button>`;
   const server = createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
+    visite.set(u.pathname, (visite.get(u.pathname) || 0) + 1);
     const sid = ((req.headers.cookie || '').match(/(?:^|;\s*)sid=([^;]+)/) || [])[1];
     const dentro = !!sid && sessioni.has(sid);
     const html = (corpo) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(corpo); };
+    // Il negozio apre la sessione alla prima visita; l'accesso le cambia solo il valore (#1725.1).
+    if (u.pathname === '/negozio') {
+      const testa = { 'Content-Type': 'text/html; charset=utf-8' };
+      if (!sid) testa['Set-Cookie'] = `sid=ospite-${Math.random().toString(36).slice(2)}; Max-Age=86400; Path=/; HttpOnly`;
+      res.writeHead(200, testa);
+      res.end(`<!doctype html><html><head><title>Negozio</title></head><body style="padding:30px">
+        ${dentro ? '<h1 id="dentro">Ciao Sara</h1>' : ''}
+        ${apri('google-chiude', 'Continua con Google', '&chiudi=1')}
+        ${apri('google-resta', 'Accedi con Google', '')}
+        ${apri('google-avvisa', 'Entra con Google', '&chiudi=1&avvisa=1')}
+        <button id="google-sito" onclick="window.open('/auth/inizio', 'accesso', 'width=420,height=420')">Accedi</button>
+        <script>addEventListener('message', (e) => { if (e.data === 'dentro') location.href = '/home'; });</script>
+        </body></html>`);
+      return;
+    }
+    // Il sito passa da sé prima della pagina d'accesso e apre la sua sessione per ricordarsi la risposta che aspetta.
+    if (u.pathname === '/auth/inizio') {
+      res.writeHead(302, {
+        'Set-Cookie': `connect.sid=${Math.random().toString(36).slice(2)}; Path=/; HttpOnly`,
+        Location: `http://localhost:${server.address().port}/oauth/authorize?client_id=x`,
+      });
+      res.end();
+      return;
+    }
+    // La pagina d'accesso del fornitore: mostrata, poi il ritorno al sito. `ferma`: l'utente non va avanti.
+    if (u.pathname === '/oauth/authorize' && u.searchParams.get('torna')) {
+      const dopo = `${u.searchParams.get('torna')}/oauth/fine?${u.searchParams.get('chiudi') ? 'chiudi=1&' : ''}${u.searchParams.get('avvisa') ? 'avvisa=1' : ''}`;
+      const vai = u.searchParams.get('ferma') ? '' : `<script>setTimeout(() => { location.href = ${JSON.stringify(dopo)}; }, 400)</script>`;
+      html(`<!doctype html><title>Scegli un account</title><p>Account</p>${vai}`);
+      return;
+    }
+    // Una pagina di un dominio di Google con l'accesso nella finestrella: fornitore `idp`, ritorno su `torna`.
+    if (u.pathname === '/g') {
+      const verso = `http://${u.searchParams.get('idp')}:${server.address().port}/oauth/authorize?client_id=x&torna=${encodeURIComponent(u.searchParams.get('torna'))}`;
+      html(`<!doctype html><title>Google</title><body style="padding:30px"><script>const verso = ${JSON.stringify(verso)};
+        const apri = (extra) => window.open(verso + extra, 'accesso', 'width=420,height=420');</script>
+        <button id="google-g" onclick="apri('')">Accedi</button> <button id="google-g-ferma" onclick="apri('&ferma=1')">Accedi</button></body>`);
+      return;
+    }
+    // Il ritorno sul sito: la sessione diventa quella di chi è entrato. `chiudi`: la pagina chiude la finestrella;
+    // `avvisa`: prima lo dice alla scheda, che reagisce da sé.
+    if (u.pathname === '/oauth/fine') {
+      const nuovo = Math.random().toString(36).slice(2);
+      sessioni.add(nuovo);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': `sid=${nuovo}; Max-Age=86400; Path=/; HttpOnly` });
+      res.end(`<!doctype html><title>Fatto</title><p id="fatto">Sei dentro</p><script>
+        ${u.searchParams.get('avvisa') ? "try { window.opener.postMessage('dentro', '*'); } catch (_) {}" : ''}
+        ${u.searchParams.get('chiudi') ? 'setTimeout(() => window.close(), 300);' : ''}</script>`);
+      return;
+    }
+    // Un cookie che il sito mette mentre una scheda aspetta il passaggio a «Resta connesso» (#1725.1).
+    if (u.pathname === '/rinnova') {
+      res.writeHead(200, { 'Content-Type': 'text/plain', 'Set-Cookie': `rinnovato=${u.searchParams.get('v')}; Max-Age=86400; Path=/` });
+      res.end('ok');
+      return;
+    }
     if (req.method === 'POST' && u.pathname === '/login') {
       let body = '';
       req.on('data', (c) => { body += c; });
@@ -48,11 +108,53 @@ async function sitoConAccesso() {
     if (u.pathname === '/pubblica') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': 'visita=1; Path=/; HttpOnly' });
       res.end(`<!doctype html><html><head><title>Benvenuto</title></head><body style="padding:30px">
+        ${dentro ? '<h1 id="dentro">Ciao Sara</h1>' : ''}
         <button id="google" onclick="window.open('/oauth/authorize?client_id=x&redirect_uri=y', 'accesso', 'width=420,height=420')">Continua con Google</button>
+        <button id="google-entra" onclick="window.open('/oauth/authorize?client_id=x&redirect_uri=y&entra=1', 'accesso', 'width=420,height=420')">Entra con Google</button>
+        <button id="google-token" onclick="window.open('/oauth/authorize?client_id=x&redirect_uri=y&token=1', 'accesso', 'width=420,height=420')">Accedi</button>
+        <button id="google-lenta" onclick="window.open('/oauth/authorize?client_id=x&redirect_uri=y&entra=1&dopo=4000', 'accesso', 'width=420,height=420')">Entra piano</button>
+        <input id="campo" placeholder="Un commento">
+        ${u.searchParams.get('vivo') ? '<script>setInterval(() => fetch(\'/ping\'), 300)</script>' : ''}
         </body></html>`);
       return;
     }
+    // La finestrella che fa l'accesso da sé (#1629): mette il cookie della sessione e si chiude, senza dirlo alla pagina.
+    if (u.pathname === '/oauth/authorize' && u.searchParams.get('entra') === '1') {
+      const nuovo = Math.random().toString(36).slice(2);
+      sessioni.add(nuovo);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': `sid=${nuovo}; Max-Age=86400; Path=/; HttpOnly` });
+      res.end(`<!doctype html><title>Fatto</title><p>Accesso fatto</p><script>setTimeout(() => window.close(), ${Number(u.searchParams.get('dopo')) || 400})</script>`);
+      return;
+    }
+    // Come quasi ogni pagina d'accesso, mette il token del modulo anche a chi non entra (#1725).
+    if (u.pathname === '/oauth/authorize' && u.searchParams.get('token') === '1') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': `csrftoken=${Math.random().toString(36).slice(2)}; Path=/; HttpOnly` });
+      res.end('<!doctype html><title>Scegli un account</title><p>Account</p>');
+      return;
+    }
     if (u.pathname === '/oauth/authorize') { html('<!doctype html><title>Scegli un account</title><p>Account</p>'); return; }
+    // Il sito che rinnova da sé la sessione a ogni richiesta, come molti framework.
+    if (u.pathname === '/ping') {
+      res.writeHead(200, { 'Content-Type': 'text/plain', 'Set-Cookie': `XSRF-TOKEN=${Math.random().toString(36).slice(2)}; Path=/` });
+      res.end('ok');
+      return;
+    }
+    // Un commento pubblicato con la pagina dell'esito, senza rimandare a un'altra pagina.
+    if (u.pathname === '/commenta' && req.method === 'POST') {
+      html('<!doctype html><title>Pubblicato</title><p id="pubblicato">Commento pubblicato</p><a id="vai" href="/home">Casa</a>');
+      return;
+    }
+    if (u.pathname === '/commenta') {
+      html(`<!doctype html><title>Commenta</title><body style="padding:30px"><form method="post" action="/commenta">
+        <input id="campo" name="testo" placeholder="Il tuo commento"> <button id="manda">Pubblica</button></form></body>`);
+      return;
+    }
+    // Una pagina del sito con un campo da scrivere (#759.2).
+    if (u.pathname === '/modulo') {
+      html(`<!doctype html><html><head><title>Modulo</title></head><body style="padding:30px">
+        <input id="campo" placeholder="Scrivi qui"> <a id="vai" href="/home">Casa</a></body></html>`);
+      return;
+    }
     if (u.pathname === '/oauth-ritorno') {
       const nuovo = Math.random().toString(36).slice(2);
       sessioni.add(nuovo);
@@ -78,6 +180,7 @@ async function sitoConAccesso() {
     port,
     a: `http://127.0.0.1:${port}`,
     b: `http://localhost:${port}`,
+    visite: (percorso) => visite.get(percorso) || 0,
     chiudi: () => new Promise((r) => { try { server.closeAllConnections?.(); } catch (_) {} server.close(r); }),
   };
 }
@@ -167,7 +270,7 @@ async function proposta(vista, sito) {
 }
 
 async function accetta(carta) {
-  const sì = carta.locator('.shell-notif-action', { hasText: 'Resta connesso' });
+  const sì = carta.locator('.shell-notif-action', { hasText: 'Tieni l\'accesso' });
   await expect(sì).toBeEnabled({ timeout: 4000 });
   await sì.click();
 }
@@ -198,7 +301,7 @@ test('dopo l\'accesso Filo propone di restare connessi; accettata, il sito ricon
     expect(prima).toMatch(/^scuro-/);
     const vista = await vistaAvvisi(app);
     await accetta(await proposta(vista, '127.0.0.1'));
-    await expect(vista.locator('.shell-notif.show', { hasText: 'Resti connesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
+    await expect(vista.locator('.shell-notif.show', { hasText: 'Filo tiene il tuo accesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
 
     await expect.poll(() => fidati(app)).toEqual(['127.0.0.1']);
     // La scheda è già nel posto che resta, con l'accesso e la memoria della pagina di prima.
@@ -286,8 +389,8 @@ test('«Continua con Google»: la proposta arriva quando il sito reagisce all\'a
       return w;
     };
     // Chiusa senza accedere: la pagina resta com'era, e niente proposta.
-    const prima = await finestrella();
-    await prima.evaluate(() => window.close());
+    await finestrella();
+    await chiudiComeUtente(app, '/oauth/authorize');
     await sleep(5000);
     expect(await shell.locator('.shell-notif', { hasText: 'Hai fatto l\'accesso' }).count()).toBe(0);
 
@@ -372,7 +475,7 @@ test('tasto destro sulla scheda: «Resta connesso qui» porta l\'accesso nel pos
     await expect.poll(async () => {
       for (const w of app.windows()) {
         try {
-          if (await w.evaluate(() => !!document.body && document.body.innerText.includes('Resta connesso qui'))) {
+          if (await w.evaluate(() => !!document.body && document.body.textContent.includes('Tieni l\'accesso qui'))) {
             mkdirSync(SHOTS, { recursive: true });
             await w.screenshot({ path: join(SHOTS, 'resta-connesso-menu-scheda.png') });
             return true;
@@ -382,14 +485,14 @@ test('tasto destro sulla scheda: «Resta connesso qui» porta l\'accesso nel pos
       return false;
     }, { timeout: 10_000 }).toBe(true);
     await shell.keyboard.press('Escape').catch(() => {});
-    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
     await expect.poll(() => partizioneDi(app, `${sito.a}/`)).toBe('persist:filo-priv-127.0.0.1');
     await dentro(app, `${sito.a}/home`);
     expect(await cookieNelJar(app, 'persist:filo-priv-127.0.0.1')).toContain('sid');
-    await expect(vista.locator('.shell-notif.show', { hasText: 'Resti connesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
+    await expect(vista.locator('.shell-notif.show', { hasText: 'Filo tiene il tuo accesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
     await cliccaNelSito(app, sito.a);
 
-    await scegliNelMenu(app, shell, 'Non restare connesso', async () => (await fidati(app)).length === 0);
+    await scegliNelMenu(app, shell, 'Non tenere l\'accesso', async () => (await fidati(app)).length === 0);
     await expect.poll(() => partizioneDi(app, `${sito.a}/`)).toMatch(/^filo-priv-127\.0\.0\.1(~\d+)?$/);
     await expect(vista.locator('.shell-notif.show', { hasText: 'l\'accesso finisce qualche minuto dopo' })).toBeVisible({ timeout: 10_000 });
     let snap = await shell.evaluate(() => window.filoShell.tabs.snapshot());
@@ -431,9 +534,9 @@ test('in Automatico niente proposta; la voce del menu protegge il sito incorpora
     await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { cookies: { loggedSites: [] } } }));
     await expect.poll(voce).toEqual({ sito: '127.0.0.1', fidato: false });
 
-    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
     const vista = await avvisi();
-    await expect(vista.locator('.shell-notif.show', { hasText: 'Resti connesso a 127.0.0.1 anche nei suoi contenuti dentro altri siti' })).toBeVisible({ timeout: 10_000 });
+    await expect(vista.locator('.shell-notif.show', { hasText: 'Filo tiene il tuo accesso a 127.0.0.1 anche nei suoi contenuti dentro altri siti' })).toBeVisible({ timeout: 10_000 });
     // In Automatico il sito resta nel posto di sempre: nessun jar suo, nessun ricaricamento.
     expect(await partizioneDi(app, `${sito.a}/`)).toBe(null);
     await expect.poll(voce).toEqual({ sito: '127.0.0.1', fidato: true });
@@ -442,16 +545,16 @@ test('in Automatico niente proposta; la voce del menu protegge il sito incorpora
 
     await apri(app, shell, `${sito.a}/home`);
     await dentro(app, `${sito.a}/home`);
-    await scegliNelMenu(app, shell, 'Non restare connesso', async () => (await fidati(app)).length === 0);
+    await scegliNelMenu(app, shell, 'Non tenere l\'accesso', async () => (await fidati(app)).length === 0);
     await expect(vista.locator('.shell-notif.show', { hasText: 'tengono i cookie solo per la visita' })).toBeVisible({ timeout: 10_000 });
     await chiudiScheda(app, shell, sito.a);
     expect(await declassato()).toBe(true);
 
-    // Un sito dove Filo ti ha visto entrare è già connesso: la voce dice «Non restare connesso» e lo toglie da lì.
+    // Un sito dove Filo ti ha visto entrare è già connesso: la voce dice «Non tenere l'accesso» e lo toglie da lì.
     await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { cookies: { loggedSites: ['127.0.0.1'] } } }));
     await apri(app, shell, `${sito.a}/home`);
     await expect.poll(voce).toEqual({ sito: '127.0.0.1', fidato: true });
-    await scegliNelMenu(app, shell, 'Non restare connesso', async () => (await entrati()).length === 0);
+    await scegliNelMenu(app, shell, 'Non tenere l\'accesso', async () => (await entrati()).length === 0);
     expect(await fidati(app)).toEqual([]);
     await expect.poll(voce).toEqual({ sito: '127.0.0.1', fidato: false });
     await chiudiScheda(app, shell, sito.a);
@@ -468,7 +571,7 @@ test('in Automatico niente proposta; la voce del menu protegge il sito incorpora
 
 // ── la chat ─────────────────────────────────────────────────────────────────
 
-const execAction = (app, action) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a), action);
+const execAction = (app, action, opts) => app.evaluate((_e, [a, o]) => globalThis.SN_EXECUTE_FILO_ACTION(a, o), [action, opts]);
 
 // Togliere un sito dai fidati rialza una difesa: la chat lo fa senza chiedere, o con l'OK se la soglia lo vuole.
 async function eseguiDaChat(app, home, action) {
@@ -491,12 +594,12 @@ test('in chat «resta connesso su» aggiunge il sito con la conferma, e «togli 
     const home = await openTab('filo://newtab/');
 
     const aggiungi = { type: 'IMPOSTA_PREFERENZA', chiave: 'resta connesso su', valore: `aggiungi ${nome}` };
-    const r = await execAction(app, aggiungi);
+    const r = await execAction(app, aggiungi, { richiesta: `resta connesso su ${nome}` });
     // Aggiungere abbassa la privacy massima: chiede l'OK come le altre impostazioni che allentano una difesa.
     expect(r.executed).toBe(false);
     expect(r.needsConfirm).toBeGreaterThanOrEqual(2);
     expect(await fidati(app)).toEqual([]);
-    const c = await home.evaluate((a) => chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a }), aggiungi);
+    const c = await home.evaluate(([a, n]) => chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a, parole: [`resta connesso su ${n}`] }), [aggiungi, nome]);
     expect(c.executed).toBe(true);
     await expect.poll(() => fidati(app)).toEqual([nome]);
     await expect.poll(() => partizioneDi(app, `${base}/`)).toBe(`persist:filo-priv-${nome}`);
@@ -530,8 +633,8 @@ test('«resta connesso su» un sottodominio vale per il sito intero, da chat, da
 
     // Chat: come web.whatsapp.com per whatsapp.com.
     const aggiungi = { type: 'IMPOSTA_PREFERENZA', chiave: 'resta connesso su', valore: `aggiungi app.${nome}` };
-    await execAction(app, aggiungi);
-    expect((await home.evaluate((a) => chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a }), aggiungi)).executed).toBe(true);
+    await execAction(app, aggiungi, { richiesta: `resta connesso su app.${nome}` });
+    expect((await home.evaluate(([a, n]) => chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a, parole: [`resta connesso su app.${n}`] }), [aggiungi, nome])).executed).toBe(true);
     await expect.poll(() => fidati(app)).toEqual([nome]);
     await expect.poll(() => partizioneDi(app, `${base}/`)).toBe(`persist:filo-priv-${nome}`);
     await chiudiScheda(app, shell, base);
@@ -735,7 +838,7 @@ test('«Resta connesso qui» su un sito che tiene l\'accesso nella memoria della
     await page.locator('#pw').fill('x');
     await page.locator('#entra').click();
     await dentro(app, `${sito.a}/app`);
-    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
     await expect.poll(() => partizioneDi(app, `${sito.a}/`)).toBe('persist:filo-priv-127.0.0.1');
     await dentro(app, `${sito.a}/app`);
   } finally {
@@ -752,11 +855,11 @@ test('«Resta connesso qui» porta con sé il database del sito; quando non si p
     await page.locator('#pw').fill('x');
     await page.locator('#entra').click();
     await dentro(app, `${sito.a}/db`);
-    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
     await expect.poll(() => partizioneDi(app, `${sito.a}/`)).toBe('persist:filo-priv-127.0.0.1');
     await dentro(app, `${sito.a}/db`);
     const vista = await avvisi();
-    await expect(vista.locator('.shell-notif.show', { hasText: 'Resti connesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
+    await expect(vista.locator('.shell-notif.show', { hasText: 'Filo tiene il tuo accesso a 127.0.0.1' })).toBeVisible({ timeout: 10_000 });
     expect(await vista.locator('.shell-notif', { hasText: 'Rientra una volta' }).count()).toBe(0);
 
     // Una chiave crittografica non esce dalla pagina: il database resta indietro e Filo lo dice, invece di tacere.
@@ -767,9 +870,479 @@ test('«Resta connesso qui» porta con sé il database del sito; quando non si p
     await dentro(app, `${b}/db?chiave=1`);
     const id = (await shell.evaluate(() => window.filoShell.tabs.snapshot())).tabs.find((t) => String(t.url).startsWith(b)).id;
     await shell.evaluate((i) => window.filoShell.tabs.activate(i), id);
-    await scegliNelMenu(app, shell, 'Resta connesso qui', async () => (await fidati(app)).includes('localhost'));
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('localhost'));
     await expect(vista.locator('.shell-notif.show', { hasText: 'Rientra una volta' })).toBeVisible({ timeout: 10_000 });
   } finally {
     await sito.chiudi();
+  }
+});
+
+// ── niente ricariche che fanno perdere qualcosa (#759.2, #1629) ────────────
+
+const schedaSu = async (shell, prefisso) =>
+  (await shell.evaluate(() => window.filoShell.tabs.snapshot())).tabs.find((t) => String(t.url).startsWith(prefisso));
+
+// Una pagina col segno è la stessa di prima: ricaricata, il segno non c'è più.
+const segna = (page) => page.evaluate(() => { window.__filoSegno = 1; });
+const segnata = async (app, prefisso) => {
+  try { return await (await pagina(app, prefisso, { timeout: 3000 })).evaluate(() => window.__filoSegno === 1); } catch (_) { return null; }
+};
+
+async function scriviNelCampo(app, shell, prefisso, testo) {
+  const page = await pagina(app, prefisso);
+  await page.locator('#campo').click();
+  await page.keyboard.type(testo);
+  await expect.poll(async () => (await schedaSu(shell, prefisso))?.formDirty, { timeout: 8_000 }).toBe(true);
+  return page;
+}
+
+async function dueSchedeUnaScritta(app, shell, base) {
+  const modulo = await apri(app, shell, `${base}/modulo`);
+  await scriviNelCampo(app, shell, `${base}/modulo`, 'una bozza a metà');
+  await segna(modulo);
+  return modulo;
+}
+
+async function laScrittaAspettaIlCambioDiPagina(app, base, sito, partizione, { shell = null } = {}) {
+  // La scheda senza niente da perdere è già passata, ricaricata e dentro.
+  await expect.poll(() => partizioneDi(app, `${base}/home`)).toBe(partizione);
+  await dentro(app, `${base}/home`);
+  // Quella scritta no: stessa pagina, il testo c'è ancora.
+  await sleep(2500);
+  expect(await segnata(app, `${base}/modulo`)).toBe(true);
+  expect(await (await pagina(app, `${base}/modulo`)).locator('#campo').inputValue()).toBe('una bozza a metà');
+  expect(await partizioneDi(app, `${base}/modulo`)).toMatch(new RegExp(`^filo-priv-${sito.replace(/\./g, '\\.')}(~\\d+)?$`));
+  // Ricaricata da chi la usa, passa subito: chi ricarica accetta di perdere il testo.
+  if (shell) {
+    const { id } = await schedaSu(shell, `${base}/modulo`);
+    await shell.evaluate((i) => window.filoShell.tabs.reload(i), id);
+    await expect.poll(() => partizioneDi(app, `${base}/modulo`), { timeout: 15_000 }).toBe(partizione);
+    expect(await segnata(app, `${base}/modulo`)).toBe(false);
+  }
+  // Cambiata pagina, passa anche lei: dentro, nel posto che resta.
+  await (await pagina(app, `${base}/modulo`)).locator('#vai').click();
+  await expect.poll(() => app.evaluate(({ BrowserWindow }, pre) => {
+    const out = [];
+    for (const w of BrowserWindow.getAllWindows()) {
+      for (const t of (w._filoTabs && w._filoTabs.tabs) || []) if (String(t.url || '').startsWith(pre)) out.push(t.partition);
+    }
+    return out;
+  }, `${base}/home`), { timeout: 15_000 }).toEqual([partizione, partizione]);
+}
+
+test('«Resta connesso qui» dal menu della scheda: la scheda dove stai scrivendo non si ricarica, e passa al cambio di pagina', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  try {
+    await privacy(app);
+    await accedi(await apri(app, shell, `${sito.a}/login`));
+    await dentro(app, `${sito.a}/home`);
+    await segna(await pagina(app, `${sito.a}/home`));
+    await dueSchedeUnaScritta(app, shell, sito.a);
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    expect(await segnata(app, `${sito.a}/home`)).not.toBe(true);
+    await laScrittaAspettaIlCambioDiPagina(app, sito.a, '127.0.0.1', 'persist:filo-priv-127.0.0.1');
+    await dentro(app, `${sito.a}/home`);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+test('«Resta connesso» dalla proposta dopo l\'accesso: la scheda dove stai scrivendo non si ricarica, e passa al cambio di pagina', async ({ app, shell, avvisi }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  try {
+    await privacy(app);
+    await dueSchedeUnaScritta(app, shell, sito.b);
+    await accedi(await apri(app, shell, `${sito.b}/login`));
+    await dentro(app, `${sito.b}/home`);
+    await segna(await pagina(app, `${sito.b}/home`));
+    await accetta(await proposta(await avvisi(), 'localhost'));
+    await expect.poll(() => fidati(app)).toEqual(['localhost']);
+    await laScrittaAspettaIlCambioDiPagina(app, sito.b, 'localhost', 'persist:filo-priv-localhost', { shell });
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+// La finestrella chiusa dall'utente, con la croce della finestra: la stessa strada di BrowserWindow.close().
+async function chiudiComeUtente(app, parte) {
+  const chiusa = await app.evaluate(({ BrowserWindow }, p) => {
+    const w = BrowserWindow.getAllWindows().find((x) => { try { return x.webContents.getURL().includes(p); } catch (_) { return false; } });
+    if (!w) return false;
+    w.close();
+    return true;
+  }, parte);
+  expect(chiusa).toBe(true);
+}
+
+const finestrellaSu = (app, parte) => app.windows().some((x) => { try { return x.url().includes(parte); } catch (_) { return false; } });
+
+// `chiudi`: l'utente la chiude quando mostra `chiudi` (true: la pagina d'accesso). Senza, si chiude da sola.
+async function finestrellaDa(app, page, bottone, { chiudi = false } = {}) {
+  await page.locator(bottone).click();
+  await expect.poll(() => finestrellaSu(app, '/oauth/'), { timeout: 10_000 }).toBe(true);
+  if (chiudi) {
+    const dove = chiudi === true ? '/oauth/authorize' : chiudi;
+    await expect.poll(() => finestrellaSu(app, dove), { timeout: 10_000 }).toBe(true);
+    await chiudiComeUtente(app, dove);
+  }
+  await expect.poll(() => finestrellaSu(app, '/oauth/'), { timeout: 10_000 }).toBe(false);
+}
+
+async function esci(app, shell, base) {
+  await (await pagina(app, `${base}/pubblica`)).evaluate(() => { location.href = '/esci'; });
+  await pagina(app, `${base}/login`);
+  await (await pagina(app, `${base}/login`)).evaluate(() => { location.href = '/pubblica'; });
+  const page = await pagina(app, `${base}/pubblica`);
+  await expect(page.locator('#dentro')).toHaveCount(0);
+  return page;
+}
+
+test('accesso riuscito in una finestrella: la scheda che l\'ha aperta si aggiorna da sola; senza accesso o col testo scritto resta com\'è', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  try {
+    // Automatico, come chi non ha toccato i cookie: la finestrella divide i cookie con la scheda.
+    let page = await apri(app, shell, `${sito.a}/pubblica`);
+    await expect(page.locator('#dentro')).toHaveCount(0);
+
+    // Chiusa senza accedere: la scheda resta ferma.
+    await segna(page);
+    await finestrellaDa(app, page, '#google', { chiudi: true });
+    await sleep(4000);
+    expect(await segnata(app, `${sito.a}/pubblica`)).toBe(true);
+
+    // Accesso fatto nella finestrella, che si chiude da sola senza dire niente alla pagina: la scheda si aggiorna.
+    await finestrellaDa(app, page, '#google-entra');
+    await expect.poll(() => segnata(app, `${sito.a}/pubblica`), { timeout: 10_000 }).toBe(false);
+    await expect((await pagina(app, `${sito.a}/pubblica`)).locator('#dentro')).toBeVisible();
+
+    // Col testo scritto nel campo la scheda non si ricarica, nemmeno dopo un accesso riuscito.
+    page = await esci(app, shell, sito.a);
+    await scriviNelCampo(app, shell, `${sito.a}/pubblica`, 'un commento a metà');
+    await segna(page);
+    await finestrellaDa(app, page, '#google-entra');
+    await sleep(4000);
+    expect(await segnata(app, `${sito.a}/pubblica`)).toBe(true);
+    expect(await page.locator('#campo').inputValue()).toBe('un commento a metà');
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+test('Privacy massima: dopo l\'accesso nella finestrella la scheda si aggiorna e arriva la proposta', async ({ app, shell, avvisi }) => {
+  test.setTimeout(90_000);
+  const sito = await sitoConAccesso();
+  try {
+    await privacy(app);
+    const page = await apri(app, shell, `${sito.a}/pubblica`);
+    await segna(page);
+    await finestrellaDa(app, page, '#google-entra');
+    await expect.poll(() => segnata(app, `${sito.a}/pubblica`), { timeout: 10_000 }).toBe(false);
+    await expect((await pagina(app, `${sito.a}/pubblica`)).locator('#dentro')).toBeVisible();
+    await proposta(await avvisi(), '127.0.0.1');
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+test('finestrella chiusa senza entrare: la scheda resta ferma anche se la pagina d\'accesso mette il suo token o il sito rinnova la sessione da sé', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  const sito = await sitoConAccesso();
+  try {
+    let page = await apri(app, shell, `${sito.a}/pubblica`);
+    await segna(page);
+    await finestrellaDa(app, page, '#google-token', { chiudi: true });
+    await sleep(4000);
+    expect(await segnata(app, `${sito.a}/pubblica`)).toBe(true);
+
+    page = await apri(app, shell, `${sito.b}/pubblica?vivo=1`);
+    await sleep(1000);
+    await segna(page);
+    await finestrellaDa(app, page, '#google', { chiudi: true });
+    await sleep(4000);
+    expect(await segnata(app, `${sito.b}/pubblica`)).toBe(true);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+async function alNegozio(app, base) {
+  await (await pagina(app, `${base}/negozio`)).evaluate(() => { location.href = '/esci'; });
+  await (await pagina(app, `${base}/login`)).evaluate(() => { location.href = '/negozio'; });
+  const page = await pagina(app, `${base}/negozio`);
+  await expect(page.locator('#dentro')).toHaveCount(0);
+  return page;
+}
+
+// #1725.1: l'esito lo dice come si chiude la finestrella, non quali cookie compaiono.
+test('finestrella: chi passa dal sito che apre la sua sessione e la chiude sulla pagina d\'accesso resta fermo; il negozio che all\'accesso cambia solo il valore della sessione si aggiorna', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  try {
+    const page = await apri(app, shell, `${sito.a}/negozio`);
+    await expect(page.locator('#dentro')).toHaveCount(0);
+    await segna(page);
+    await finestrellaDa(app, page, '#google-sito', { chiudi: true });
+    await sleep(4000);
+    expect(await segnata(app, `${sito.a}/negozio`)).toBe(true);
+
+    const visite = sito.visite('/negozio');
+    await finestrellaDa(app, page, '#google-chiude');
+    await expect.poll(() => segnata(app, `${sito.a}/negozio`), { timeout: 10_000 }).toBe(false);
+    await expect((await pagina(app, `${sito.a}/negozio`)).locator('#dentro')).toBeVisible();
+    expect(sito.visite('/negozio')).toBe(visite + 1);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+test('finestrella chiusa dall\'utente dopo il ritorno sul sito: la scheda si aggiorna; se la pagina ha già reagito da sé, Filo non la ricarica', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  try {
+    let page = await apri(app, shell, `${sito.a}/negozio`);
+    await segna(page);
+    await finestrellaDa(app, page, '#google-resta', { chiudi: '/oauth/fine' });
+    await expect.poll(() => segnata(app, `${sito.a}/negozio`), { timeout: 10_000 }).toBe(false);
+    await expect((await pagina(app, `${sito.a}/negozio`)).locator('#dentro')).toBeVisible();
+
+    // La finestrella lo dice alla pagina, che va da sé alla sua casa: una sola visita, nessuna ricarica dopo.
+    page = await alNegozio(app, sito.a);
+    const casa = sito.visite('/home');
+    await finestrellaDa(app, page, '#google-avvisa');
+    await dentro(app, `${sito.a}/home`);
+    await sleep(4000);
+    expect(sito.visite('/home')).toBe(casa + 1);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+test('«Resta connesso» con la scheda dove stai scrivendo: i cookie che il sito le manda mentre aspetta passano con lei al cambio di pagina', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  const valori = (p) => app.evaluate(async ({ session }, part) =>
+    (await session.fromPartition(part).cookies.get({ name: 'rinnovato' })).map((c) => c.value), p);
+  try {
+    await privacy(app);
+    await accedi(await apri(app, shell, `${sito.a}/login`));
+    await dentro(app, `${sito.a}/home`);
+    await dueSchedeUnaScritta(app, shell, sito.a);
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await expect.poll(() => partizioneDi(app, `${sito.a}/home`), { timeout: 15_000 }).toBe('persist:filo-priv-127.0.0.1');
+    expect(await partizioneDi(app, `${sito.a}/modulo`)).not.toBe('persist:filo-priv-127.0.0.1');
+
+    const v = `r${Date.now()}`;
+    expect(await (await pagina(app, `${sito.a}/modulo`)).evaluate((x) => fetch(`/rinnova?v=${x}`).then((r) => r.text()), v)).toBe('ok');
+    expect(await valori('persist:filo-priv-127.0.0.1')).toEqual([]);
+
+    await (await pagina(app, `${sito.a}/modulo`)).locator('#vai').click();
+    await expect.poll(() => app.evaluate(({ BrowserWindow }, pre) => {
+      const out = [];
+      for (const w of BrowserWindow.getAllWindows()) {
+        for (const t of (w._filoTabs && w._filoTabs.tabs) || []) if (String(t.url || '').startsWith(pre)) out.push(t.partition);
+      }
+      return out;
+    }, `${sito.a}/home`), { timeout: 15_000 }).toEqual(['persist:filo-priv-127.0.0.1', 'persist:filo-priv-127.0.0.1']);
+    expect(await valori('persist:filo-priv-127.0.0.1')).toEqual([v]);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+// Host di accesso noti che Electron apre ancora in http (come in tests/pagina-come-chrome.spec.mjs): si usa il primo.
+const HOST_DI_ACCESSO = ['login.live.com', 'filo.auth0.com', 'filo.b2clogin.com'];
+// Due domini di Google che Electron apre in http; youtube.com si apre solo in https, e vale come loro (dominiGoogle.js).
+const GOOGLE = ['www.google.it', 'www.google.com'];
+
+async function hostDiAccesso(shell, sito) {
+  for (const h of HOST_DI_ACCESSO) {
+    const n = sito.visite('/idp-accesso');
+    await shell.evaluate((u) => window.filoShell.tabs.open(u), `http://${h}:${sito.port}/idp-accesso`);
+    if (await expect.poll(() => sito.visite('/idp-accesso'), { timeout: 3_000 }).toBe(n + 1).then(() => true, () => false)) return h;
+  }
+  expect(null, `nessun host di accesso si apre più in http: ${HOST_DI_ACCESSO.join(', ')}`).not.toBeNull();
+  return null;
+}
+
+test.describe('finestrella e pagina d\'accesso nella scheda', () => {
+  test.use({ hostInPiu: [...HOST_DI_ACCESSO, ...GOOGLE] });
+
+  test('una scheda di Google, come YouTube, si aggiorna quando la finestrella torna su un altro dominio di Google e la chiudi lì; chiusa sulla pagina d\'accesso resta ferma', async ({ app, shell }) => {
+    test.setTimeout(120_000);
+    const sito = await sitoConAccesso();
+    try {
+      const host = await hostDiAccesso(shell, sito);
+      const page = await apri(app, shell, `http://${GOOGLE[0]}:${sito.port}/g?idp=${host}&torna=${encodeURIComponent(`http://${GOOGLE[1]}:${sito.port}`)}`);
+      const n = sito.visite('/g');
+      await finestrellaDa(app, page, '#google-g-ferma', { chiudi: true });
+      await sleep(4000);
+      expect(sito.visite('/g')).toBe(n);
+
+      await finestrellaDa(app, page, '#google-g', { chiudi: '/oauth/fine' });
+      await expect.poll(() => sito.visite('/g'), { timeout: 10_000 }).toBe(n + 1);
+    } finally {
+      await sito.chiudi();
+    }
+  });
+
+  test('la scheda passata alla pagina d\'accesso mentre la finestrella era aperta si ricarica dopo l\'accesso', async ({ app, shell }) => {
+    test.setTimeout(120_000);
+    const sito = await sitoConAccesso();
+    try {
+      const host = await hostDiAccesso(shell, sito);
+
+      const page = await apri(app, shell, `${sito.a}/pubblica`);
+      await page.locator('#google-lenta').click();
+      await expect.poll(() => finestrellaSu(app, '/oauth/authorize'), { timeout: 10_000 }).toBe(true);
+      const prima = sito.visite('/idp-accesso');
+      await page.evaluate((u) => { location.href = u; }, `http://${host}:${sito.port}/idp-accesso?scheda=1`);
+      await expect.poll(() => sito.visite('/idp-accesso'), { timeout: 5_000 }).toBe(prima + 1);
+      await expect.poll(() => finestrellaSu(app, '/oauth/authorize'), { timeout: 10_000 }).toBe(false);
+      await expect.poll(() => sito.visite('/idp-accesso'), { timeout: 10_000 }).toBe(prima + 2);
+    } finally {
+      await sito.chiudi();
+    }
+  });
+});
+
+test('«Resta connesso» e poi l\'invio del modulo scritto: la pagina dell\'esito resta, e la scheda passa alla pagina dopo', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  try {
+    await privacy(app);
+    await accedi(await apri(app, shell, `${sito.a}/login`));
+    await dentro(app, `${sito.a}/home`);
+    await apri(app, shell, `${sito.a}/commenta`);
+    await scriviNelCampo(app, shell, `${sito.a}/commenta`, 'bellissimo articolo');
+    await app.evaluate(async () => {
+      await globalThis.__filoHandlers.applySettingsUpdate({ security: { cookies: { trustedSites: ['127.0.0.1'] } } });
+    });
+    await expect.poll(() => partizioneDi(app, `${sito.a}/home`)).toBe('persist:filo-priv-127.0.0.1');
+
+    await (await pagina(app, `${sito.a}/commenta`)).locator('#manda').click();
+    await expect((await pagina(app, `${sito.a}/commenta`)).locator('#pubblicato')).toBeVisible({ timeout: 10_000 });
+    await segna(await pagina(app, `${sito.a}/commenta`));
+    await sleep(4000);
+    expect(await segnata(app, `${sito.a}/commenta`)).toBe(true);
+    expect(await partizioneDi(app, `${sito.a}/commenta`)).toMatch(/^filo-priv-127\.0\.0\.1(~\d+)?$/);
+
+    await (await pagina(app, `${sito.a}/commenta`)).locator('#vai').click();
+    await expect.poll(() => app.evaluate(({ BrowserWindow }, pre) => {
+      const out = [];
+      for (const w of BrowserWindow.getAllWindows()) {
+        for (const t of (w._filoTabs && w._filoTabs.tabs) || []) if (String(t.url || '').startsWith(pre)) out.push(t.partition);
+      }
+      return out;
+    }, `${sito.a}/home`), { timeout: 15_000 }).toEqual(['persist:filo-priv-127.0.0.1', 'persist:filo-priv-127.0.0.1']);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+test('«Resta connesso» con una scheda del sito che sta suonando: non si ricarica, e passa al cambio di pagina', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  try {
+    await privacy(app);
+    await accedi(await apri(app, shell, `${sito.a}/login`));
+    await dentro(app, `${sito.a}/home`);
+    const modulo = await apri(app, shell, `${sito.a}/modulo`);
+    await segna(modulo);
+    // Lo schermo virtuale non suona: la scheda si dice in riproduzione come la segnerebbe l'evento dell'audio.
+    await app.evaluate(({ BrowserWindow }, pre) => {
+      for (const w of BrowserWindow.getAllWindows()) {
+        for (const t of (w._filoTabs && w._filoTabs.tabs) || []) if (String(t.url || '').startsWith(pre)) t.audible = true;
+      }
+    }, `${sito.a}/modulo`);
+    await app.evaluate(async () => {
+      await globalThis.__filoHandlers.applySettingsUpdate({ security: { cookies: { trustedSites: ['127.0.0.1'] } } });
+    });
+    await expect.poll(() => partizioneDi(app, `${sito.a}/home`)).toBe('persist:filo-priv-127.0.0.1');
+    await sleep(2500);
+    expect(await segnata(app, `${sito.a}/modulo`)).toBe(true);
+    expect(await partizioneDi(app, `${sito.a}/modulo`)).toMatch(/^filo-priv-127\.0\.0\.1(~\d+)?$/);
+
+    await app.evaluate(({ BrowserWindow }, pre) => {
+      for (const w of BrowserWindow.getAllWindows()) {
+        for (const t of (w._filoTabs && w._filoTabs.tabs) || []) if (String(t.url || '').startsWith(pre)) t.audible = false;
+      }
+    }, `${sito.a}/modulo`);
+    await (await pagina(app, `${sito.a}/modulo`)).locator('#vai').click();
+    await expect.poll(() => app.evaluate(({ BrowserWindow }, pre) => {
+      const out = [];
+      for (const w of BrowserWindow.getAllWindows()) {
+        for (const t of (w._filoTabs && w._filoTabs.tabs) || []) if (String(t.url || '').startsWith(pre)) out.push(t.partition);
+      }
+      return out;
+    }, `${sito.a}/home`), { timeout: 15_000 }).toEqual(['persist:filo-priv-127.0.0.1', 'persist:filo-priv-127.0.0.1']);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+// ── il «no» ricordato (#759.1) ─────────────────────────────────────────────
+
+test('un «no» alla proposta resta dopo il riavvio, senza scrivere il sito sul disco; «Resta connesso qui» dal menu lo toglie', async () => {
+  test.setTimeout(180_000);
+  const sito = await sitoConAccesso();
+  const userData = cartellaTemporanea('filo-connesso-no-');
+  const lancia = () => electron.launch({
+    args: [...argomentiScala, '.'],
+    cwd: ROOT,
+    env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test' },
+  });
+  const { readFileSync, readdirSync, lstatSync } = await import('node:fs');
+  const impronte = () => {
+    try { return JSON.parse(readFileSync(join(userData, 'resta-connesso-no.json'), 'utf8')).impronte.length; } catch (_) { return 0; }
+  };
+  let app = await lancia();
+  try {
+    let shell = await primaFinestra(app);
+    await privacy(app);
+    await accedi(await apri(app, shell, `${sito.a}/login`));
+    await dentro(app, `${sito.a}/home`);
+    let vista = await vistaAvvisi(app);
+    const carta = await proposta(vista, '127.0.0.1');
+    await carta.locator('.shell-notif-close').click();
+    await expect.poll(impronte, { timeout: 10_000 }).toBe(1);
+    // Una scheda riaperta al riavvio su /home, ormai fuori, confonderebbe la ricerca della scheda dopo l'accesso.
+    await chiudiScheda(app, shell, sito.a);
+
+    await chiudiApp(app);
+    app = await lancia();
+    shell = await primaFinestra(app);
+    await accedi(await apri(app, shell, `${sito.a}/login`));
+    await dentro(app, `${sito.a}/home`);
+    // Controprova: Filo sta guardando, e su un altro sito la proposta arriva.
+    await accedi(await apri(app, shell, `${sito.b}/login`));
+    await dentro(app, `${sito.b}/home`);
+    vista = await vistaAvvisi(app);
+    await proposta(vista, 'localhost');
+    expect(await vista.locator('.shell-notif', { hasText: 'accesso a 127.0.0.1' }).count()).toBe(0);
+    await expect.poll(impronte, { timeout: 10_000 }).toBe(2);
+
+    // Il «no» non lascia l'indirizzo del sito sul disco: né nei suoi file né nello storage. Le schede aperte, che si
+    // riaprono al riavvio, l'indirizzo lo tengono per forza; l'elenco dei siti coi campi è un'altra cosa.
+    const fileNo = readdirSync(userData).filter((n) => /^resta-connesso-no\./.test(n));
+    expect(fileNo.sort()).toEqual(['resta-connesso-no.json', 'resta-connesso-no.sale']);
+    for (const nome of fileNo) expect(readFileSync(join(userData, nome), 'utf8'), nome).not.toContain('127.0.0.1');
+    expect(lstatSync(join(userData, 'storage.json')).isFile()).toBe(true);
+    const storage = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
+    delete storage.sn_open_tabs;
+    delete storage.filo_siti_con_campi;
+    expect(JSON.stringify(storage)).not.toContain('127.0.0.1');
+
+    // Il «no» non chiude la strada: dal menu della scheda si resta connessi, e il «no» se ne va.
+    const id = (await schedaSu(shell, `${sito.a}/home`)).id;
+    await shell.evaluate((i) => window.filoShell.tabs.activate(i), id);
+    await scegliNelMenu(app, shell, 'Tieni l\'accesso qui', async () => (await fidati(app)).includes('127.0.0.1'));
+    await expect.poll(impronte, { timeout: 10_000 }).toBe(1);
+  } finally {
+    await chiudiApp(app);
+    await sito.chiudi();
+    try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
   }
 });

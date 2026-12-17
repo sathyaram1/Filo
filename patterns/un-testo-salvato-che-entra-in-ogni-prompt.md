@@ -40,13 +40,29 @@ Valgono insieme queste regole:
   vale lo stesso per i popup che mostrano un nome scelto da altri (un file
   scaricato, un backup da importare, una conversazione, una categoria): `parti`
   anche lì; e per i pannelli dove si decide senza popup (la richiesta del
-  modello sopra «Elimina definitivamente» dell'archivio), un elemento suo. Il segno del riquadro non può dipendere da un colore che cambia chi
+  modello sopra «Elimina definitivamente» dell'archivio), un elemento suo; anche
+  la barra dei permessi di un sito, col nome di un file o di una cartella.
+  **Un valore che passa i controlli resta del modello** (#592.21): un id di
+  OpenRouter che il listino non conosce, un font, un nome di file accettano
+  virgolette, a capo e frasi. Nel riquadro anche loro, e la frase di Filo
+  intorno (la riga del costo) non li ripete: dice «questo modello» o il posto
+  nella catena. Fra le parole di Filo resta solo un formato che non sa dire
+  frasi (un colore) o un nome che ha solo le lettere del sito. La sentinella
+  prova ogni preferenza coi suoi esempi e la frase finta in coda. Il segno del riquadro non può dipendere da un colore che cambia chi
   scrive il testo: l'accento il modello lo cambia senza chiedere nello stesso
   turno. Per questo il filo a sinistra è per metà colore del testo: chi lo
   spegne spegne anche le parole. Su un sito la pagina riscriveva le variabili,
   il filtro e i caratteri del popup: lì il popup sta sopra la scheda (vedi
   [la conferma su un sito](una-conferma-su-un-sito-sta-fuori-dal-suo-documento.md)),
   e le parti gli arrivano dal canale come dati, ripulite di nuovo dal main.
+  **Fuori dal popup la domanda resta a pezzi** (#592.25): il bottone che la
+  riapre, la riga del diario, la voce d'archivio e la chat riaperta prendono la
+  prima riga da `SN_ESITO.rigaDellaDomanda`, che tiene il riquadro; la riga
+  piatta serve al modello. Così l'avviso del sito pericoloso (le parti del
+  messaggio, col nome del file) e la domanda alla chiusura di una finestra in
+  incognito. Il segno ha una copia per documento (popup, home, cornice,
+  avviso): `tests/unit/segnoTestoAltrui.test.mjs` le tiene uguali e vuole ogni
+  copia nuova nel suo elenco.
 - **Si conferma quello che si è visto.** La pulizia dei caratteri non basta da
   sola: tre giri di verifica di fila hanno spinto l'istruzione sotto il bordo
   con righe vuote, poi di spazi a larghezza zero, poi di righe innocue o di un

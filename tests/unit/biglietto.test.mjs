@@ -43,7 +43,7 @@ function server(biglietti = {}, { rompi = false, status = 200 } = {}) {
     }
     const b = biglietti[data.ticket];
     if (!b) return ris({ ok: false, reason: 'biglietto_sconosciuto' });
-    if (data.op === 'stato') return ris({ ok: true, fiducia: b.chiuso ? 'non_fidato' : b.fiducia, sporcatoDa: b.sporcatoDa || [], chiuso: !!b.chiuso });
+    if (data.op === 'stato') return ris({ ok: true, fiducia: b.chiuso ? 'non_fidato' : b.fiducia, sporcatoDa: b.sporcatoDa || [], chiuso: !!b.chiuso, riservato: !!b.riservato });
     if (data.op === 'sporca') { b.fiducia = 'non_fidato'; return ris({ ok: true, fiducia: 'non_fidato' }); }
     if (data.op === 'chiudi') { b.chiuso = true; return ris({ ok: true }); }
     if (data.op === 'ramo') {
@@ -162,14 +162,21 @@ test('prendi scrive il file; registra il ramo col biglietto della sessione; chiu
     assert.equal(p.path, join(B.cartellaBiglietti(dir), 'sess-1.json'));
     assert.deepEqual(JSON.parse(readFileSync(p.path, 'utf8')).natoIl, 7);
     assert.equal(s.chiamate[0].sessione, 'sess-1');
-    const commits = [{ sha: 'a'.repeat(40), at: 1000 }];
-    const conCommit = { ...s.deps, commitDelRamo: (cartella, sha) => (cartella === dir && sha === 'a'.repeat(40) ? commits : null) };
+    const commits = [{ sha: 'a'.repeat(40), parents: [] }];
+    // Prima di registrare partono le spinte in coda nella cartella (#1362): qui l'invio si guarda, non si fa.
+    const inviate = [];
+    const conCommit = {
+      ...s.deps,
+      commitDelRamo: (cartella, sha) => (cartella === dir && sha === 'a'.repeat(40) ? commits : null),
+      inviaSpinte: async ({ root }) => { inviate.push(root); return { inviate: 0, rifiutate: 0, restano: 0, errori: [] }; },
+    };
     const sess = { CLAUDE_CODE_SESSION_ID: 'sess-1' };
     const r = await B.registraRamo({ repo: 'app', ramo: 'claude/x', sha: 'a'.repeat(40), feedbackId: 'f1', env: sess, cwd: dir, deps: conCommit });
     assert.deepEqual(r, { ok: true, ramoFidato: true, fiducia: 'fidato' });
-    const { ora, ...resto } = s.chiamate.at(-1);
-    assert.ok(Math.abs(ora - Date.now()) < 60000, 'l’ora della macchina, per portare le date dei commit sull’orologio del server');
-    assert.deepEqual(resto, { op: 'ramo', ticket: JSON.parse(readFileSync(p.path, 'utf8')).ticket, repo: 'app', ramo: 'claude/x', sha: 'a'.repeat(40), feedbackId: 'f1', commits });
+    assert.deepEqual(inviate, [dir]);
+    assert.deepEqual(s.chiamate.at(-1), { op: 'ramo', ticket: JSON.parse(readFileSync(p.path, 'utf8')).ticket, repo: 'app', ramo: 'claude/x', sha: 'a'.repeat(40), feedbackId: 'f1', commits });
+    const restate = await B.registraRamo({ repo: 'app', ramo: 'claude/x', sha: 'a'.repeat(40), feedbackId: 'f1', env: sess, cwd: dir, deps: { ...conCommit, inviaSpinte: async () => ({ inviate: 0, rifiutate: 0, restano: 2, errori: ['rete giù'] }) } });
+    assert.match(restate.spinte, /2 in coda: rete giù/, 'una spinta non dichiarata si dice: il lavoro non risulterà fidato');
     const c = await B.chiudi({ env: sess, cwd: dir, deps: s.deps });
     assert.equal(c.chiusi, 1);
     assert.equal(existsSync(p.path), false);
@@ -236,7 +243,85 @@ test('avvio: ripresa col suo biglietto lo riusa; ripresa senza biglietto ne pren
     const r2 = await B.avvio({ input: { session_id: 'compattata', source: 'compact' }, env: {}, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
     assert.match(r2.riga, /sporco/);
     const presa = s.chiamate.find((c) => c.op === 'prendi');
-    assert.deepEqual([presa.sporco, presa.motivo], [true, 'ripresa senza biglietto']);
+    assert.equal(presa.sporco, true);
+    // Il motivo dice la ricerca fallita: dove ha cercato, con quale id, e perché la madre non si riconosce (#3140).
+    assert.ok(presa.motivo.startsWith(`compattazione senza biglietto: nessun compattata.json in ${B.cartellaBiglietti(dir)}; `), presa.motivo);
+    assert.match(presa.motivo, /context_tokens/);
+  } finally { togliCartella(dir); }
+});
+
+// Una trascrizione con una risposta: `token` di contesto in tutto, arrivata a `quandoMs`.
+function trascrizioneCon(dir, nome, token, quandoMs) {
+  const p = join(dir, 'trascrizioni', `${nome}.jsonl`);
+  mkdirSync(dirname(p), { recursive: true });
+  const righe = [
+    { type: 'user', message: { role: 'user', content: 'ciao' }, timestamp: new Date(quandoMs - 2000).toISOString() },
+    { type: 'assistant', message: { role: 'assistant', usage: { input_tokens: 2, cache_creation_input_tokens: token - 12, cache_read_input_tokens: 6, output_tokens: 4 } }, timestamp: new Date(quandoMs).toISOString() },
+  ];
+  writeFileSync(p, `${righe.map((r) => JSON.stringify(r)).join('\n')}\n`);
+  return p;
+}
+
+test('#3140: ripresa, compattazione e biforcazione (anche da un worktree) ritrovano il biglietto pulito con lo stato che aveva', async () => {
+  const dir = cartellaTemporanea('biglietto-ripresa-');
+  try {
+    const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: dir, stdio: 'ignore' });
+    git('init', '-q', '-b', 'main');
+    writeFileSync(join(dir, 'x.txt'), 'x');
+    git('add', '-A');
+    git('commit', '-qm', 'base');
+    const wt = join(dir, '.claude', 'worktrees', 'lavoro');
+    git('worktree', 'add', '-q', wt, '-b', 'claude/lavoro');
+    const s = server();
+    const ora = Date.parse('2026-12-11T10:00:00Z');
+    const madreT = trascrizioneCon(dir, 'madre', 35263, ora);
+    const nata = await B.avvio({ input: { session_id: 'madre', source: 'startup', transcript_path: madreT }, env: {}, cwd: wt, nowMs: ora - 60000, deps: s.deps, haCredenziale: conCredenziale });
+    assert.match(nata.riga, /: pulito\b/);
+    // Un'altra sessione pulita, con un'altra conversazione: non è la madre.
+    await B.avvio({ input: { session_id: 'altra', source: 'startup', transcript_path: trascrizioneCon(dir, 'altra', 9000, ora) }, env: {}, cwd: dir, nowMs: ora, deps: s.deps, haCredenziale: conCredenziale });
+    const prese = () => s.chiamate.filter((c) => c.op === 'prendi').length;
+    const primaDi = prese();
+    for (const source of ['resume', 'compact']) {
+      const r = await B.avvio({ input: { session_id: 'madre', source, transcript_path: madreT }, env: {}, cwd: wt, nowMs: ora + 1000, deps: s.deps, haCredenziale: conCredenziale });
+      assert.equal(r.path, nata.path, source);
+      assert.match(r.riga, /: pulito\b/, source);
+    }
+    // La biforcazione ha un id nuovo e non nomina la madre: la riconosce dalla risposta da cui riparte.
+    const figlia = await B.avvio({ input: { session_id: 'figlia', source: 'fork', transcript_path: join(dir, 'trascrizioni', 'figlia.jsonl'), context_tokens: 35263, seconds_since_last_response: 51 }, env: {}, cwd: wt, nowMs: ora + 51000, deps: s.deps, haCredenziale: conCredenziale });
+    assert.equal(figlia.path, nata.path);
+    assert.match(figlia.riga, /: pulito\b/);
+    assert.equal(prese(), primaDi, 'nessun biglietto nuovo: ripresa, compattazione e biforcazione riusano quello della conversazione');
+    assert.equal(await B.fiduciaLocale({ env: { CLAUDE_CODE_SESSION_ID: 'figlia' }, cwd: wt, deps: s.deps }), 'fidato', 'i comandi della figlia senza la variabile trovano lo stesso biglietto');
+    // Lo stesso biglietto: ciò che legge la figlia sporca anche la madre, mai il contrario di quanto serve.
+    await B.sporca('letta una pagina web', { env: { CLAUDE_CODE_SESSION_ID: 'figlia' }, cwd: wt, deps: s.deps });
+    const sporca = await B.avvio({ input: { session_id: 'madre', source: 'compact' }, env: {}, cwd: wt, nowMs: ora + 90000, deps: s.deps, haCredenziale: conCredenziale });
+    assert.equal(sporca.path, nata.path);
+    assert.match(sporca.riga, /: sporco\b/, 'da sporco non si torna: la ripresa lo ritrova sporco');
+  } finally { togliCartella(dir); }
+});
+
+test('#3140: una biforcazione da una sessione sporca nasce sporca; senza madre riconoscibile nasce sporca e il motivo dice la ricerca', async () => {
+  const dir = repo();
+  try {
+    const ora = Date.parse('2026-12-11T10:00:00Z');
+    const s = server({ [SEGRETO('z')]: { fiducia: 'non_fidato' } });
+    B.scriviFile(join(B.cartellaBiglietti(dir), 'sporca.json'), { ticket: SEGRETO('z'), fp: FP('9'), natoIl: 1, trascrizione: trascrizioneCon(dir, 'sporca', 1234, ora) });
+    const r = await B.avvio({ input: { session_id: 'figlia', source: 'fork', context_tokens: 1234, seconds_since_last_response: 3 }, env: {}, cwd: dir, nowMs: ora + 3000, deps: s.deps, haCredenziale: conCredenziale });
+    assert.match(r.riga, /: sporco\b/);
+    assert.equal(s.chiamate.some((c) => c.op === 'prendi'), false, 'eredita lo sporco della madre');
+    // Token che non combaciano con nessuna trascrizione: nasce sporca, e il motivo nomina la ricerca fallita.
+    const t = server();
+    const r2 = await B.avvio({ input: { session_id: 'orfana', source: 'fork', context_tokens: 777, seconds_since_last_response: 3 }, env: {}, cwd: dir, nowMs: ora + 3000, deps: t.deps, haCredenziale: conCredenziale });
+    assert.match(r2.riga, /: sporco\b/);
+    const presa = t.chiamate.find((c) => c.op === 'prendi');
+    assert.equal(presa.sporco, true);
+    assert.ok(presa.motivo.startsWith(`biforcazione senza biglietto: nessun orfana.json in ${B.cartellaBiglietti(dir)}; `), presa.motivo);
+    assert.match(presa.motivo, /777 token/);
+    // Due conversazioni con la stessa risposta: la madre è ambigua, e nel dubbio nasce sporca.
+    const u = server();
+    for (const n of ['a', 'b']) B.scriviFile(join(B.cartellaBiglietti(dir), `gemella-${n}.json`), { ticket: SEGRETO(n), fp: FP(n === 'a' ? '1' : '2'), natoIl: 1, trascrizione: trascrizioneCon(dir, `gemella-${n}`, 4321, ora) });
+    await B.avvio({ input: { session_id: 'dubbia', source: 'fork', context_tokens: 4321, seconds_since_last_response: 1 }, env: {}, cwd: dir, nowMs: ora + 1000, deps: u.deps, haCredenziale: conCredenziale });
+    assert.match(u.chiamate.find((c) => c.op === 'prendi').motivo, /ambigua/);
   } finally { togliCartella(dir); }
 });
 
@@ -281,7 +366,7 @@ test('l’hook di avvio chiama il biglietto solo fuori dalle routine, e non esce
 
 // ── Chi continua un lavoro ne eredita la sporcizia (#1148, rilievo 2 del giro 1) ──
 
-test('commitDelRamo: i commit oltre origin/main con la data d’autore in ms; git che non risponde → null', () => {
+test('commitDelRamo: i commit oltre origin/main coi genitori; git che non risponde → null', () => {
   const dir = repo();
   try {
     const g = (args, env = {}) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', env: { ...process.env, ...env } }).trim();
@@ -293,7 +378,7 @@ test('commitDelRamo: i commit oltre origin/main con la data d’autore in ms; gi
     writeFileSync(join(dir, 'b.txt'), 'uno\n');
     g(['add', '-A']); g(['commit', '-qm', 'uno'], { GIT_AUTHOR_DATE: '2026-10-01T10:00:00Z' });
     const punta = g(['rev-parse', 'HEAD']);
-    assert.deepEqual(B.commitDelRamo(dir, punta), [{ sha: punta, at: Date.parse('2026-10-01T10:00:00Z') }]);
+    assert.deepEqual(B.commitDelRamo(dir, punta), [{ sha: punta, parents: [g(['rev-parse', 'origin/main'])] }]);
     assert.equal(B.commitDelRamo(join(dir, 'non-esiste'), punta), null);
   } finally { togliCartella(dir); }
 });
@@ -707,5 +792,28 @@ test('il gancio di fine è cablato in SessionEnd, esce sempre 0, e i processi in
       assert.equal(r.status, 0, `${argomenti[0]}: ${r.stderr}`);
       assert.equal(existsSync(p), true, `${argomenti[0]}: senza server il biglietto resta`);
     }
+  } finally { togliCartella(dir); }
+});
+
+// #2027: una conversazione che continua con un biglietto nuovo porta quello che ha già letto, quindi il segno riservato.
+test('avvio: il biglietto nuovo di una conversazione che continua nasce riservato se il padre lo era o non si sa', async () => {
+  const dir = repo();
+  try {
+    const s = server({ [SEGRETO('r')]: { fiducia: 'fidato', chiuso: true, riservato: true }, [SEGRETO('q')]: { fiducia: 'fidato', chiuso: true } });
+    const riservato = scriviBiglietto(dir, 'padre-r', SEGRETO('r'), FP('5'));
+    await B.avvio({ input: { session_id: 'figlio-r', source: 'startup' }, env: { FILO_BIGLIETTO_FILE: riservato }, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
+    const pulito = scriviBiglietto(dir, 'padre-q', SEGRETO('q'), FP('6'));
+    await B.avvio({ input: { session_id: 'figlio-q', source: 'startup' }, env: { FILO_BIGLIETTO_FILE: pulito }, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
+    await B.avvio({ input: { session_id: 'figlio-x', source: 'startup' }, env: { FILO_BIGLIETTO_FILE: join(dir, 'sparito.json') }, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
+    await B.avvio({ input: { session_id: 'biforcata', source: 'fork' }, env: {}, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
+    await B.avvio({ input: { session_id: 'nuova', source: 'startup' }, env: {}, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
+    const prese = s.chiamate.filter((c) => c.op === 'prendi').map((c) => [(c.motivo || '').split(':')[0], c.riservato === true]);
+    assert.deepEqual(prese, [
+      ['biglietto del padre chiuso', true],
+      ['biglietto del padre chiuso', false],
+      ['file del biglietto del padre illeggibile', true],
+      ['biforcazione senza biglietto', true],
+      ['', false],
+    ]);
   } finally { togliCartella(dir); }
 });

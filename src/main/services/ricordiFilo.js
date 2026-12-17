@@ -22,7 +22,7 @@ function collega(f) { Object.assign(app, f || {}); }
 function file() {
   const F = globalThis.SN_IL_FILO;
   if (F && typeof F.percorso === 'function') return path.join(path.dirname(F.percorso()), FILE);
-  const root = process.env.FILO_USER_DATA || require('electron').app.getPath('userData');
+  const root = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData');
   return path.join(root, 'filo', FILE);
 }
 
@@ -123,7 +123,8 @@ function indicizza(tratti, modello, e0 = epoca) {
   return corsa;
 }
 
-// Senza un modello d'indicizzazione vale per parole (regola in src/shared/filoContesto.js).
+// Senza un modello d'indicizzazione, o con troppo pochi scambi per misurare il rumore, vale per parole (regola in
+// src/shared/filoContesto.js).
 function perParole(domanda, tratti) {
   return FC().ricordiPerParole(domanda, tratti);
 }
@@ -133,11 +134,14 @@ function perParole(domanda, tratti) {
 async function cerca(domanda, { vecchi = [], davanti = [], esiti = [] } = {}) {
   const q = String(domanda || '').trim();
   const e0 = epoca;
-  if (!q || Disco.inIncognito() || !vecchi.length) return [];
+  if (!q || Disco.inIncognito() || !vecchi.length || !FC().domandaConArgomento(q)) return [];
   const gia = new Set(davanti.map((m) => `${m.chat}|${m.ts}`));
   const giaRipescati = FC().giaDavanti(esiti);
   const tratti = FC().tratti(vecchi).filter((t) => !gia.has(t.chiave) && !giaRipescati.chiavi.has(t.chiave) && !giaRipescati.chat.has(t.chat));
   if (!tratti.length) return [];
+  // Con meno confronti di quanti ne vuole la vicinanza i vettori non decidono: aspettarli faceva scadere l'attesa del
+  // turno su una macchina lenta, e il ricordo che le parole trovano subito non arrivava (#3005).
+  if (tratti.length < FC().MIN_CONFRONTI_RICORDO) return perParole(q, tratti);
   let emb = null;
   try { emb = app.vettori ? await app.vettori([q]) : null; } catch (_) { emb = null; }
   const qv = emb && emb.vectors && emb.vectors[0];
@@ -159,7 +163,7 @@ async function cerca(domanda, { vecchi = [], davanti = [], esiti = [] } = {}) {
     const v = indice.get(t.chiave);
     if (v && v.m === modello) punteggi.push({ tratto: t, score: app.coseno(vq, v.v) });
   }
-  return FC().scegliRicordi(punteggi);
+  return FC().ricordiPerVicinanza(punteggi) || perParole(q, tratti);
 }
 
 // Per le prove: il file e la memoria ripartono da zero.

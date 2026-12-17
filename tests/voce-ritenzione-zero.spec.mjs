@@ -52,12 +52,14 @@ const leggi = (app) => app.evaluate(async () => globalThis.SN_HANDLE_MESSAGE(
 test('coi crediti la voce senza host a ritenzione zero non parte, e la frase dice funzione, modello, motivo e dove cambiarlo', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  // Una voce che la regola dei crediti ferma darebbe la frase dei crediti e un rosso che sembra una regressione (#1432.1).
+  expect(await app.evaluate((_e, v) => globalThis.SN_CONST.creditsAllowModel(v), VOCE), `«${VOCE}» non è più ammessa coi crediti: serve una voce a pesi aperti`).toBe(true);
   await preparaRouter(app, 'personal');
   const r = await leggi(app);
   expect(await app.evaluate(() => globalThis.__voci)).toBe(0);
   expect(r.ok).toBe(false);
   expect(r.errorCode).toBe('NO_ALLOWED_HOST');
-  expect(r.error).toBe(`La funzione «Lettura ad alta voce (sintesi vocale)» non può usare «${VOCE}» perché nessun fornitore ammesso lo ospita senza conservare i dati, e coi crediti di Filo è una condizione. Lo serve solo DeepInfra, che non si impegna a non conservarli. Scegline un altro in Opzioni → Modelli per azione.`);
+  expect(r.error).toBe(`La funzione «Lettura ad alta voce (sintesi vocale)» non può usare «${VOCE}» perché nessun fornitore ammesso lo ospita senza conservare i dati, e con la chiave di Filo è una condizione. Lo serve solo DeepInfra, che non si impegna a non conservarli. Scegline un altro in Opzioni → Modelli per azione.`);
 });
 
 test('coi crediti una voce a pesi chiusi si ferma prima di chiedere chi la ospita, con la frase dei crediti', async ({ app, shell }) => {
@@ -68,7 +70,7 @@ test('coi crediti una voce a pesi chiusi si ferma prima di chiedere chi la ospit
   expect(await app.evaluate(() => [globalThis.__voci, globalThis.__host])).toEqual([0, 0]);
   expect(r.ok).toBe(false);
   expect(r.errorCode).toBe('NO_ALLOWED_HOST');
-  expect(r.error).toBe(`La funzione «Lettura ad alta voce (sintesi vocale)» non può usare «${VOCE_CHIUSA}» perché coi crediti di Filo questo modello non si usa. Per usarlo metti una tua chiave OpenRouter nella pagina Crediti, o scegline un altro in Opzioni → Modelli per azione.`);
+  expect(r.error).toBe(`La funzione «Lettura ad alta voce (sintesi vocale)» non può usare «${VOCE_CHIUSA}» perché con la chiave di Filo questo modello non si usa. Per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo, o scegline un altro in Opzioni → Modelli per azione.`);
 });
 
 test('con la chiave propria la stessa voce parte: decide l\'utente', async ({ app, shell }) => {

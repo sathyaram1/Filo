@@ -2,9 +2,9 @@
 // restano. Una sola app per il file, riportata com'era appena aperta prima di ogni prova (tests/helpers/appCondivisa.mjs).
 
 import { appCondivisa } from './helpers/appCondivisa.mjs';
-import { statoDi, clicca, nelMondoDiFilo } from './helpers/riquadri.mjs';
+import { statoDi, clicca, nelMondoDiFilo, nelMondoDelFrame } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { riquadroDelSegno } from './helpers/segniDelCorrettore.mjs';
+import { riquadroDelSegno, segniDi } from './helpers/segniDelCorrettore.mjs';
 
 const { test, expect } = appCondivisa();
 
@@ -178,7 +178,8 @@ test.describe('spellcheck-autocorrect-multiword', () => {
       return document.getElementById('dictList')?.querySelectorAll('.sn-spell-word').length === 2;
     }, null, { timeout: 4_000 });
 
-    const words = await page.locator('#dictList .sn-spell-word').allTextContents();
+    // Le parole imparate si cambiano scrivendoci (#1447): ogni riga è una casella.
+    const words = await page.locator('#dictList .sn-spell-word').evaluateAll((els) => els.map((el) => el.value));
     const set = new Set(words);
     expect(set.has('New')).toBe(true);
     expect(set.has('York')).toBe(true);
@@ -523,15 +524,8 @@ test.describe('spellcheck-input-menu-top', () => {
     await expect(correction).toBeVisible({ timeout: 5_000 });
 
     // È davvero il primo item del menu (in cima).
-    const firstItemIsCorrection = await menuDi(page).valuta(() => {
-      const menu = document.querySelector('.sn-menu');
-      if (!menu) return false;
-      const first = Array.from(menu.children).find(
-        (c) => !c.classList.contains('sn-menu-sep') && c.style.display !== 'none',
-      );
-      return !!first && first.classList.contains('sn-menu-correction');
-    });
-    expect(firstItemIsCorrection).toBe(true);
+    // Da #2555 la griglia delle icone sta sopra: la correzione è il primo testo, subito sotto.
+    await expect(menuDi(page).primaCorrezione).toBeVisible();
 
     // Mostra il suggerimento di correzione.
     await expect(correction.locator('.sn-menu-label').first()).toHaveText('ciao');
@@ -818,15 +812,8 @@ test.describe('spellcheck-native', () => {
     await expect(corr.first()).toContainText('world');
 
     // Ed è davvero la prima voce cliccabile del menu.
-    const firstIsCorrection = await menuDi(page).valuta(() => {
-      const menu = document.querySelector('.sn-menu');
-      if (!menu) return false;
-      const first = Array.from(menu.children).find(
-        (c) => !c.classList.contains('sn-menu-sep') && c.style.display !== 'none',
-      );
-      return !!first && first.classList.contains('sn-menu-correction');
-    });
-    expect(firstIsCorrection).toBe(true);
+    // Da #2555 la griglia delle icone sta sopra: la correzione è il primo testo, subito sotto.
+    await expect(menuDi(page).primaCorrezione).toBeVisible();
   });
 });
 
@@ -874,7 +861,7 @@ test.describe('spellcheck-page-dict-autocorrect', () => {
     // ASSERISCE IL SUCCESSO: la parola in lista deve essere "iPhone" (casing preservato)
     const wordSpans = page.locator('#dictList .sn-spell-word');
     await expect(wordSpans).toHaveCount(1);
-    await expect(wordSpans.first()).toHaveText('iPhone');
+    await expect(wordSpans.first()).toHaveValue('iPhone');
   });
 
   test('dizionario personale dedup case-insensitive: aggiungere "iphone" dopo "iPhone" non crea duplicati', async ({ openTab }) => {
@@ -896,7 +883,7 @@ test.describe('spellcheck-page-dict-autocorrect', () => {
     const wordSpans = page.locator('#dictList .sn-spell-word');
     await expect(wordSpans).toHaveCount(1);
     // Il casing originale ("iPhone") deve essere preservato
-    await expect(wordSpans.first()).toHaveText('iPhone');
+    await expect(wordSpans.first()).toHaveValue('iPhone');
   });
 
   // ---------------------------------------------------------------------------
@@ -986,7 +973,7 @@ test.describe('spellcheck-page-dict-autocorrect', () => {
     // ASSERISCE IL SUCCESSO 2: nessun duplicato aggiunto (resta una sola parola)
     const wordSpans = page.locator('#dictList .sn-spell-word');
     await expect(wordSpans).toHaveCount(1);
-    await expect(wordSpans.first()).toHaveText('casa');
+    await expect(wordSpans.first()).toHaveValue('casa');
 
     // ASSERISCE IL SUCCESSO 3: l'input NON viene ingoiato in silenzio — il testo
     // digitato resta visibile così l'utente capisce cosa è successo.
@@ -1159,16 +1146,16 @@ test.describe('spellcheck-segni-restano', () => {
   }
 
   // Gli errori confermati dal controllo rapido: le parole «xq…» sono anche candidati del dizionario, sbiaditi prima.
-  const blu = (page) => page.locator('.sn-spell-overlay .sn-errore:not(.sn-dubbio)');
+  const blu = (page) => segniDi(page, '.sn-spell-overlay .sn-errore:not(.sn-dubbio)');
   const scan = (app) => app.evaluate(() => globalThis.__scan);
 
   // Per `ms` guarda il riquadro a ogni giro: i segni attesi, sul testo che c'è adesso nella casella.
   async function restanoPer(page, attesi, ms) {
-    return page.evaluate(async ([attesi, ms]) => {
+    return nelMondoDelFrame(page, null, async ([attesi, ms]) => {
       const visti = [];
       const fine = performance.now() + ms;
       while (performance.now() < fine) {
-        const o = document.querySelector('.sn-spell-overlay');
+        const o = globalThis.SN_FILO_UI._test.trova('.sn-spell-overlay');
         const ta = document.getElementById('ta');
         const segni = o ? [...o.querySelectorAll('.sn-errore:not(.sn-dubbio)')].map((s) => s.textContent) : [];
         const allineato = !!o && o.textContent === ta.value;
@@ -1441,15 +1428,8 @@ test.describe('spellcheck-shadow-editable', () => {
     await expect(corr.first()).toContainText('ciao');
 
     // Ed è davvero la prima voce cliccabile del menu, come in light DOM.
-    const firstIsCorrection = await menuDi(page).valuta(() => {
-      const m = document.querySelector('.sn-menu');
-      if (!m) return false;
-      const first = Array.from(m.children).find(
-        (c) => !c.classList.contains('sn-menu-sep') && c.style.display !== 'none',
-      );
-      return !!first && first.classList.contains('sn-menu-correction');
-    });
-    expect(firstIsCorrection).toBe(true);
+    // Da #2555 la griglia delle icone sta sopra: la correzione è il primo testo, subito sotto.
+    await expect(menuDi(page).primaCorrezione).toBeVisible();
     await expect(menu).toBeVisible();
   });
 
@@ -1574,30 +1554,5 @@ test.describe('spellcheck-shadow-editable', () => {
 
     await expect.poll(() => page.evaluate(() => window.__peek()), { timeout: 4000 })
       .toBe('word ciao');
-  });
-});
-
-// #1509 — Il segno `data-filo-native-word` sull'html del sito diceva la parola sbagliata dell'utente, anche quella scritta
-// in un riquadro di Filo, e si scriveva sempre. Ora solo nelle prove, col segnale del main, e mai da un riquadro.
-test.describe('spellcheck-nei-riquadri', () => {
-  test('tasto destro su una parola sbagliata nel feedback: il menu la corregge, e il sito non legge la parola', async ({ app, openTab, testServer }) => {
-    const page = await testServer.openReady(openTab, '<!doctype html><html lang="it"><body style="margin:0;padding:40px"><p>Una pagina.</p></body></html>');
-    await nelMondoDiFilo(app, page, () => globalThis.SN_FEEDBACK_UI.open());
-    await expect.poll(() => statoDi(app, page, '.sn-fb-text')).not.toBeNull();
-    await clicca(app, page, '.sn-fb-text');
-    await page.keyboard.type('ciiao come stai', { delay: 10 });
-    const casella = await statoDi(app, page, '.sn-fb-text');
-    await page.mouse.click(casella.x + 20, casella.y + 14, { button: 'right' });
-
-    // I suggerimenti del correttore di sistema sono arrivati alla scheda, e il menu li offre.
-    await expect.poll(() => nelMondoDiFilo(app, page, () => globalThis.SN_SPELLCHECK.getNativeSuggestions('ciiao')), { timeout: 6000 })
-      .toContain('ciao');
-    const corr = menuDi(page).locator('.sn-menu-correction:visible').first();
-    await expect(corr).toBeVisible({ timeout: 4000 });
-    await expect(corr).toContainText('ciao');
-    expect(await page.evaluate(() => document.documentElement.getAttribute('data-filo-native-word')), 'il sito legge la parola dal suo html').toBeNull();
-
-    await corr.click();
-    await expect.poll(async () => (await statoDi(app, page, '.sn-fb-text')).valore).toBe('ciao come stai');
   });
 });

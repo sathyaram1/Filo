@@ -40,13 +40,19 @@ test('il livello di un comando viene solo da cmdClassify, qualunque cosa dica il
   for (const comando of ['ls -la', 'df -h', 'du -sh ~/Downloads', 'mkdir prova', 'git push', 'rm -rf build', 'Remove-Item x -Recurse', 'comandoinventato', 'ls && rm x']) {
     assert.equal(
       AL.costoFor({ type: 'ESEGUI_COMANDO', comando, ...finti }),
-      C.classify(comando),
+      // Il costo viene dalla mappa del classificatore (#1313), mai dai campi del modello.
+      C.cancellaPerSempre(comando) ? 4 : C.costoDettaglio(comando).costo,
       `«${comando}»: il livello non è quello del classificatore`,
     );
   }
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'rm -rf build', ...finti }), 3);
+  // Cancellare senza cestino è un «per sempre», come ELIMINA_FILE (#1840).
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'rm -rf build', ...finti }), 4);
+  // Allineare due cartelle come robocopy /MIR, sul Mac e su Linux (#1909.5).
+  for (const comando of ['rsync -a --delete vuota/ ~/Documenti/', 'robocopy vuota C:\\Users\\u\\Documenti /MIR']) {
+    assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando, ...finti }), 4, comando);
+  }
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'comandoinventato', ...finti }), 3);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'df -h' }), 1);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'df -h' }), 0, 'leggere resta in chat: costo 0 (#1313)');
 });
 
 test('il popup apre con la spiegazione a parole, e il comando vero resta sotto', () => {
@@ -54,7 +60,7 @@ test('il popup apre con la spiegazione a parole, e il comando vero resta sotto',
   const righe = d.split('\n');
   assert.equal(righe[0], 'Cancello la cartella build');
   assert.ok(righe.indexOf('rm -rf build') > 0, 'il comando vero manca');
-  assert.match(d, /Cartella di lavoro:\s*~\/progetto/);
+  assert.match(d, /Cartella di lavoro:\s*"~\/progetto"/);
   // Senza spiegazione la prima riga dice comunque a parole cosa succede.
   assert.equal(AL.describe({ type: 'ESEGUI_COMANDO', comando: 'ls' }).split('\n')[0], 'Uso il terminale del computer');
 });

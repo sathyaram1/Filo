@@ -37,6 +37,10 @@ on:
       # l'unico lavoro che prova ad aprirlo davvero.
       - 'scripts/after-pack-linux.js'
       - 'scripts/after-pack.js'
+      # La fila dei fusibili che after-pack scrive prima del lanciatore, e chi la ricontrolla (#1540).
+      - 'scripts/lib/fusibili-*.js'
+      - 'scripts/controlla-fusibili.mjs'
+      - 'src/shared/fusibiliDelPacchetto.js'
       # Il foglietto del primo avvio: la sentinella qui sotto ne guarda il
       # contenuto.
       - 'build/**'
@@ -46,6 +50,8 @@ on:
       # La ricetta del pacchetto sta qui dentro (build.linux). Il commit che
       # alza il numero di versione porta `[skip ci]` e non fa scattare niente.
       - 'package.json'
+      # Il Node che costruisce il pacchetto.
+      - '.node-version'
       # Il preload delle pagine web che il pacchetto si porta dentro, e chi lo scrive.
       - 'src/main/preloadPacchetto.js'
 
@@ -61,7 +67,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .node-version
 
       - name: Install dipendenze
         run: node scripts/npm-ci-ritenta.mjs
@@ -81,6 +87,10 @@ jobs:
       # lavoro non ha bisogno di vedere nessun segreto.
       - name: Costruisci il pacchetto per Linux
         run: npm run build:linux
+
+      # Le protezioni dell'eseguibile (#1540), lette sul programma vero dietro il lanciatore.
+      - name: Il programma per Linux ha le protezioni attese?
+        run: node scripts/controlla-fusibili.mjs linux dist/linux-unpacked
 
       - name: I file attesi ci sono?
         shell: bash

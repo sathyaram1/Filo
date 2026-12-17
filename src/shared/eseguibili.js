@@ -18,14 +18,20 @@
     'appref-ms', 'xll', 'library-ms', 'settingcontent-ms', 'diagcab',
     // Al doppio clic connettono il computer a quello di un altro, installano dalla rete o eseguono codice (#588.6).
     'rdp', 'appinstaller', 'vsto', 'search-ms', 'searchconnector-ms', 'accde', 'mde', 'msu', 'website',
+    // Temi (ThemeBleed: aperti mandano le credenziali di rete), pacchetti di provisioning, Access con codice (#1311.1).
+    'theme', 'themepack', 'deskthemepack', 'ppkg', 'ade', 'adp', 'accda', 'mda',
     // Immagini disco che Windows monta al doppio clic: il programma sta dentro,
     // e il disco montato non porta la marca di file scaricato (#588.1).
     'iso', 'img', 'vhd', 'vhdx',
     // Mac: pacchetti, immagini disco e script che il Finder lancia.
-    'dmg', 'pkg', 'mpkg', 'app', 'command', 'term', 'workflow', 'action',
+    'dmg', 'pkg', 'mpkg', 'app', 'command', 'term', 'terminal', 'workflow', 'action',
+    // Collegamenti che il Finder apre come `url` su Windows; .fileloc apre un file del disco (#1311.1).
+    'webloc', 'inetloc', 'fileloc',
     'scpt', 'scptd', 'applescript', 'prefpane', 'kext', 'osax',
-    // Linux: installatori, immagini eseguibili e lanciatori.
+    // Linux: installatori, immagini eseguibili e lanciatori. Snap e Flatpak li installa il centro software al
+    // doppio clic, anche dalla rete (.flatpakref, .flatpakrepo) (#1399.4).
     'sh', 'bash', 'zsh', 'csh', 'ksh', 'run', 'appimage', 'deb', 'rpm',
+    'snap', 'flatpak', 'flatpakref', 'flatpakrepo',
     'desktop', 'out', 'elf',
     // Interpretati ovunque ci sia l'interprete (su Windows basta il doppio clic).
     'jar', 'js', 'py', 'pyw', 'pyc', 'pyo', 'pyz', 'pyzw',
@@ -56,10 +62,14 @@
   // quindi vanno tolti PRIMA di guardare l'estensione, o il controllo si salta
   // con un carattere.
   function estensione(nome) {
-    const s = nomeVisibile(nome).replace(/[.\s ]+$/, '');
+    const s = nomeVero(nome);
     const i = s.lastIndexOf('.');
     if (i <= 0) return '';
     return s.slice(i + 1).toLowerCase();
+  }
+  // Il nome come lo apre il sistema, a cui si guarda l'estensione: senza segni invisibili, punti e spazi in coda.
+  function nomeVero(nome) {
+    return nomeVisibile(nome).replace(/[.\s ]+$/, '');
   }
 
   // Conta l'ULTIMA estensione: `foto.jpg.exe` è un programma, non una foto.
@@ -141,12 +151,13 @@
 
   // Una voce copre sé e i nomi sotto di lei dello stesso sito: né `sito.it.evil.com`, né `bob.github.io` per chi ha
   // scritto `alice.github.io`, né un cliente di una piattaforma sotto la voce (`x.s3.<regione>.backblazeb2.com` per
-  // `backblazeb2.com`). Un indirizzo che consegna i file di chiunque (Google Drive) non lo copre nessuna voce.
+  // `backblazeb2.com`). Un indirizzo che consegna i file di chiunque (Google Drive, archive.org/download/<voce>/…) non lo
+  // copre nessuna voce: col percorso, `url` dice anche se il file è di un utente della piattaforma (#1427).
   function fidato(url, elenco) {
     const host = comeSito(url);
     if (!host) return false;
     const S = stessoSito();
-    if (S.piattaforma(host, OSPITI)) return false;
+    if (S.piattaforma(host, OSPITI) || S.condiviso(url)) return false;
     const s = S.sitoDi(host, OSPITI);
     return !!s && normalizzaSiti(elenco).some((v) => (host === v || host.endsWith(`.${v}`)) && S.sitoDi(v, OSPITI) === s);
   }
@@ -254,6 +265,14 @@
     return ['Il file', { citazione: nomeVisibile(nome) }, cosa];
   }
 
+  // Un file che una pagina fa partire da sola dopo un altro (#2294): la domanda sul sito sta nella cornice della scheda,
+  // la riga chiede del singolo file. `fermati`: quelli arrivati oltre il tetto dell'attesa, che non sono scesi.
+  function partiPiuFile(nome, fermati) {
+    const n = Math.max(0, Math.floor(Number(fermati) || 0));
+    const altri = n ? `Altri ${n} ${n === 1 ? 'l\'ho fermato' : 'li ho fermati'} prima che scendessero. ` : '';
+    return ['La pagina sta scaricando più file da sola, senza un tuo clic:', { citazione: nomeVisibile(nome) }, `${altri}Scaricarlo?`];
+  }
+
   const TITOLO_APRI = 'Aprire un programma?';
 
   function titoloApri(nome) {
@@ -263,6 +282,7 @@
   global.SN_ESEGUIBILI = {
     ESTENSIONI,
     nomeVisibile,
+    nomeVero,
     estensione,
     eEseguibile,
     eImmagineDisco,
@@ -281,6 +301,7 @@
     testoApri,
     partiApri,
     partiScarica,
+    partiPiuFile,
     TITOLO_APRI,
     titoloApri,
   };

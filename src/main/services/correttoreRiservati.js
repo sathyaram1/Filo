@@ -1,125 +1,124 @@
 // Chiavi, password, codici e numeri di carta scritti in un campo non partono verso i modelli del correttore (#1446): al
-// loro posto va un segnaposto e il resto si controlla lo stesso. Le forme le riconoscono guardianoStatico.js e urlExfil.js.
-// Si cercano nel campo intero e nel testo sopra, mai pezzo per pezzo. Prove: tests/unit/correttoreRiservati.test.mjs.
+// loro posto va un segnaposto e il resto si controlla lo stesso. Le forme le riconoscono guardianoStatico.js, urlExfil.js
+// e riservatiNelTesto.js (quelle scritte a mano, le stesse del pavimento). Prove: tests/unit/correttoreRiservati.test.mjs.
 'use strict';
 
 const SEGNAPOSTO = '[dato riservato]';
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const GRUPPI_DI_CARTA = /(?<![\p{L}\p{N}])\d{4}(?: \d{4})+(?![\p{L}\p{N}])/gu;
-
-// Chi risponde a chi chiede una password o un codice non lo annuncia («certo, Gatto2024»): lo annuncia la domanda, o la
-// richiesta senza punto di domanda, che in chat è la forma comune («mi mandi la password», «mandami il pin», «hai la
-// password del wifi», «qual è il codice», «send me the code»). Prove: tests/unit/correttoreRiservati.test.mjs.
-const RICHIESTA = new RegExp([
-  '(?:(?:(?:mand|invi|pass|gir|ricord)a|scriv[ei])r?|d[ai][rm])m(?:i|el[ao])',
-  '(?:mi|ci|me\\s*l[aoe\'’]?|ce\\s*l[aoe\'’]?)\\s*(?:(?:mand|invi|scriv|gir|pass|ricord|prest|condivid|mostr|dett|incoll|cop)(?:i|ate|ete|eresti|ereste)|dic?i|dite|da[it]?e?|daresti|diresti)',
-  '(?:puoi|può|potresti|potete|potreste|riesci|riusciresti|sai|sapete|sapresti|hai|avete|conosci|ce\\s*l[\'’]?hai|qual(?:e|[\'’]\\s*è)?|(?:com|cos)[\'’]\\s*è)',
-  '(?:(?:mi|ci) serv(?:e|irebbe)|ho bisogno|per\\s*favore|perfavore|x\\s*favore|pls|plz|please)',
-  '(?:send|give|tell|share|what|need|can\\s+you|could\\s+you|do\\s+you)',
-].map((s) => `(?<!\\p{L})${s}(?!\\p{L})`).join('|'), 'iu');
-// In chat la password si chiede anche così: parole che le funzioni automatiche non trattano come annuncio di un dato.
-// «pass» solo con l'articolo o col wifi: da solo è anche l'inglese «to pass».
-const CHIESTA_IN_CHAT = '(?<![\\p{L}\\p{N}])(?:pw|credenziali|(?:l[ae]|mia|tua|sua)\\s+pass|pass\\s+(?:del(?:la)?\\s+)?wi-?fi'
-  + '|chiave\\s+(?:(?:del(?:la)?|di)\\s+)?(?:wi-?fi|rete|router))(?![\\p{L}\\p{N}])';
-const FINE_FRASE = /[.!?]+(?=\s|$)|\n/g;
-// Come apre una risposta, prima del dato: «certo, …», «eccola: …».
-const AVVII = new Set(['certo', 'certa', 'certamente', 'sicuro', 'sicura', 'ovvio', 'ovviamente', 'eccola', 'eccolo',
-  'eccoti', 'eccotela', 'eccotelo', 'tieni', 'allora', 'dunque', 'comunque', 'subito', 'volentieri', 'figurati', 'prego',
-  'grazie', 'scusa', 'scusami', 'aspetta', 'guarda', 'okay', 'sure', 'there', 'sorry', 'thanks']);
-const SALUTO = /^(?:ciao+|ehi|ehilà|hey|hi|hello|salve|buongiorno|buonasera)$/;
-const PAROLE_RISPOSTA = 12;
-const RISPOSTA_MAX = 600;
-// Il campo risponde all'ultima richiesta del testo sopra finché dopo di lei non c'è un'altra domanda né molto altro
-// (l'ora, «visualizzato», un «aspetta» di chi scrive).
-const DOPO_LA_RICHIESTA = 300;
+// Il testo sopra il campo che si legge: la domanda a cui il campo risponde sta lì (riservatiNelTesto.js, richiestaAperta).
 const SOPRA_MAX = 1500;
 
-function presenta() {
-  const P = globalThis.SN_URL_EXFIL && globalThis.SN_URL_EXFIL.PRESENTA;
-  return P ? [[new RegExp(P.password, 'gu'), 'password'], [new RegExp(CHIESTA_IN_CHAT, 'gu'), 'password'], [new RegExp(P.codice, 'gu'), 'codice']] : [];
-}
+const RT = () => globalThis.SN_RISERVATI_TESTO || require('../../shared/riservatiNelTesto.js');
+const PAV = () => globalThis.SN_PAVIMENTO || require('../../shared/pavimento.js');
 
-// Dove finisce ogni richiesta di una password o di un codice nel testo (già minuscolo), e di quale dei due.
-function richieste(l) {
-  const out = [];
-  for (const [re, tipo] of presenta()) {
-    for (const m of l.matchAll(re)) {
-      const fine = new RegExp(FINE_FRASE.source, 'g');
-      fine.lastIndex = m.index + m[0].length;
-      const f = fine.exec(l);
-      const a = f ? f.index + f[0].length : l.length;
-      const frase = () => l.slice(Math.max(0, m.index - 300), m.index).split(/[.!?]+\s|\n/).pop() + l.slice(m.index, a);
-      if ((f && f[0].includes('?')) || RICHIESTA.test(frase())) out.push({ fine: a, tipo });
+// Com'è la password, non qual è: «scade», «è sbagliata», «deve contenere», «resta segreta». Con NON_VALORE del pavimento.
+const STATO = /^(?:scad(?:e|ono|rà|ut[aoie])|sbagliat[aoie]|errat[aoie]|corrett[aoie]|debol[ei]|fort[ei]|sicur[aoie]|valid[aoie]|bloccat[aoie]|dimenticat[aoie]|smarrit[aoie]|pers[aoie]|rinnovat[aoie]|resettat[aoie]|reimpostat[aoie]|modificat[aoie]|cambi(?:a|ano|erà|are|at[aoie])|stat[aoie]|funzion(?:a|ano|erà)|dett[aoie]|lung(?:a|o|he|hi)|cort[aoie]|troppo|spesso|essere|ricord(?:o|a|i|iamo|are)|trov(?:i|a|ate|ano)|recuper(?:a|ano|i)|prima|dopo|precedente|non|mai|va|vanno|obbligatori[aoie]|richiest[aoie]|facoltativ[aoie]|temporane[aoie]|provvisori[aoie]|segret[aoie]|divers[aoie]|salvat[aoie]|inserit[aoie]|scritt[aoie]|personal[ei]|unic[aoie]|privat[aoie]|nascost[aoie]|blocc(?:a|ano)|serv(?:e|ono|irà)|contien[ei]|conten(?:ere|gono)|avere|hanno|devono|possono|viene|vengono|rest(?:a|ano)|riman(?:e|gono)|divent(?:a|ano|erà)|entrare|accedere|inserir(?:e|la)|scriver(?:e|la)|usar(?:e|la)|sceglier(?:e|la)|digitar(?:e|la)|cambiarla|dirl[ao]|convien[ei]|tentativ[oi]|clicca|premi|tocca|click|tutto|tuttora|case|sensitive|expire[sd]?|wrong|incorrect|invalid|weak|strong|changed|forgotten|lost|works?|too|short|long|often|not|never|before|previous|required|must|contain)$/;
+// I verbi di cambio («aggiornata», «rimasta», «became») sono quelli del guardiano, un elenco solo (#1403.67).
+let cambio = null;
+const CAMBIO = () => cambio || (cambio = ((G) => new RegExp(`^(?:${G.CAMBI}|${G.PARTICIPI}|${G.PASSATI})$`, 'iu'))(
+  globalThis.SN_GUARDIANO_STATICO || (require('../../shared/guardianoStatico.js'), globalThis.SN_GUARDIANO_STATICO)));
+// Quando e quanto, oltre a quelle del pavimento: «domani», «due volte», «una maiuscola», «un numero».
+const QUANDO = /^(?:domani|dopodomani|stamattina|stasera|stanotte|luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica|volt[ae]|tomorrow|times?|maiuscol[aei]|minuscol[aei]|numer[oi]|simbol[oi]|spazi[o]?|uppercase|lowercase|numbers?)$/;
+// Dove sta («sul retro del router», «nel portachiavi») e di chi è («del conto», «dell'email»): una parola sola dopo,
+// così «sul retro gattonero» lascia fuori il valore. «in», «a», «con» no: «cambiata in gattonero» lo presenta.
+const LUOGO = /^(?:sul|sullo|sulla|sui|sugli|sulle|su|nel|nello|nella|nei|negli|nelle|dal|dallo|dalla|dai|dagli|dalle|sotto|sopra|dietro|dentro|presso|per|ogni|on|under|behind|inside|near|every)$/;
+const DI = /^(?:del|dello|della|dei|degli|delle|di|of)$/;
+const DETERMINA = /^(?:il|lo|la|i|gli|le|un|uno|una|ogni|tutti|tutte|mio|mia|tuo|tua|suo|sua|the|an?|my|your|each)$/;
+const APOSTROFATA = /^(?:dell|nell|sull|dall|all|l)['’]\p{L}+$/u;
+const pulita = (w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+
+// Una parola che spiega copre solo sé stessa, non il valore accanto («è gattonero ma scade a giugno»); le vicine le
+// copre solo un luogo o il nome di chi è la password, per una parola. Una data da sola dopo l'annuncio è il valore.
+const coperteDi = new WeakMap();
+function coperte(parole) {
+  if (coperteDi.has(parole)) return coperteDi.get(parole);
+  const S = PAV().SPIEGA;
+  const presenta = RT().PRESENTA_DATO;
+  const p = parole.map((w) => pulita(w).toLowerCase());
+  const annuncio = (i) => presenta.has(p[i]) || (i > 0 && /[:=：]$/.test(parole[i - 1]));
+  const out = p.map(() => false);
+  // Dopo `i`, saltati gli articoli, una parola: con «di …» dietro, anche quella («sul retro del router»).
+  const copriFrase = (i) => {
+    let j = i + 1;
+    for (;;) {
+      while (j < p.length && DETERMINA.test(p[j])) out[j++] = true;
+      if (j >= p.length || annuncio(j)) return j;
+      out[j++] = true;
+      if (j < p.length && DI.test(p[j]) && !annuncio(j)) { out[j++] = true; continue; }
+      return j;
+    }
+  };
+  const pezzoDi = [];
+  const lunghezza = new Map();
+  for (let i = 0, da = null; i < p.length; i++) {
+    if (presenta.has(p[i])) { da = i + 1; continue; }
+    if (annuncio(i)) da = i;
+    pezzoDi[i] = da;
+    if (da !== null) lunghezza.set(da, (lunghezza.get(da) || 0) + 1);
+  }
+  let catena = 0;
+  for (let i = 0; i < p.length; i++) {
+    if (presenta.has(p[i])) { out[i] = true; catena = -1; continue; }
+    if (annuncio(i)) catena = -1;
+    const w = p[i];
+    const sola = pezzoDi[i] !== null && lunghezza.get(pezzoDi[i]) === 1;
+    if (STATO.test(w) || CAMBIO().test(w) || (S &&(S.descrive.test(w) || S.nonValore.test(w)))
+      || (!sola && (QUANDO.test(w) || (S && (S.tempo.test(w) || S.misura.test(w)))))) out[i] = true;
+    if (APOSTROFATA.test(w) && (i === catena || !/^l['’]/.test(w))) { out[i] = true; if (i === catena) catena = i + 1; continue; }
+    if (LUOGO.test(w) || (DI.test(w) && (i === catena || (i > 0 && S && S.descrive.test(p[i - 1]))))) {
+      out[i] = true;
+      const fine = copriFrase(i);
+      if (i === catena) catena = fine;
+      i = fine - 1;
     }
   }
+  coperteDi.set(parole, out);
   return out;
 }
-
-// Le parole della risposta (già minuscola) contano come quelle dopo la parola che presenta il dato (segretiDetti): con
-// cifre o simboli nelle prime PAROLE_RISPOSTA; di sole lettere, per una password, fino alla frase che ne porta uno.
-function valoriRisposta(risposta, tipo) {
-  const X = globalThis.SN_URL_EXFIL;
-  if (!X || !X.segretiDetti) return [];
-  const presentata = presenta().map(([re]) => new RegExp(`^(?:${re.source})$`, 'u'));
-  const out = [];
-  let lettere = tipo === 'password';
-  let saluto = false;
-  let trovato = false;
-  let n = 0;
-  for (const [, w, spazio] of risposta.matchAll(/(\S+)(\s*)/g)) {
-    if (++n > PAROLE_RISPOSTA) break;
-    const t = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
-    // «Ciao Marco!» non è la password: la frase del saluto non conta per le parole di sole lettere.
-    if (!trovato && SALUTO.test(t)) saluto = true;
-    // «Marco:», «eccola:» presentano, non sono il dato.
-    const candidata = t && !w.endsWith(':') && !AVVII.has(t) && !presentata.some((re) => re.test(t));
-    if (candidata && (/[^\p{L}'’]/u.test(t) || (lettere && !saluto))) {
-      const v = X.segretiDetti(`${tipo} ${t}`);
-      if (v.length) trovato = true;
-      out.push(...v);
-    }
-    if (/[.!?]$/.test(w) || spazio.includes('\n')) { if (saluto) saluto = false; else if (trovato) lettere = false; }
-  }
-  return out;
+function spiega(parole, k) {
+  if (!PAV().SPIEGA || !RT().PRESENTA_DATO) return false;
+  return coperte(parole)[k];
 }
 
-function richiestaAperta(sopra) {
-  const l = sopra.toLowerCase();
-  let ultima = null;
-  for (const r of richieste(l)) if (!ultima || r.fine > ultima.fine || (r.fine === ultima.fine && r.tipo === 'password')) ultima = r;
-  if (!ultima) return null;
-  const dopo = l.slice(ultima.fine);
-  return dopo.trim().length > DOPO_LA_RICHIESTA || /\?(?=\s|$)/.test(dopo) ? null : ultima.tipo;
+function riservati(grezzo) {
+  // L'enfasi e i segni di blocco del Markdown e i tag HTML fra etichetta e valore («__Password:__ …», «- …» sotto
+  // l'etichetta) si leggono come spazi, e un commento HTML in due letture, come nel pavimento.
+  // Il pavimento anche sul testo com'è, che tiene i trattini d'elenco che legano i PIN («- 4829», «- 1234»); solo se
+  // una lettura lo cambia: altrimenti l'ha già letto riservatiIn, e un testo lungo costerebbe il doppio.
+  const viste = RT().vistePerLeRegole(grezzo);
+  let delPavimento = [];
+  if (!viste.includes(grezzo)) try { delPavimento = PAV().trova(grezzo).map((x) => String(x.valore)); } catch (_) {}
+  return [...viste.flatMap(riservatiIn), ...delPavimento];
 }
 
-const valoreDi = (x) => String((x && x.valore) || '');
-const lunghi = (vs) => vs.map(valoreDi).filter((v) => v.length >= 4);
-
-function riservati(testo) {
+function riservatiIn(testo) {
   const G = globalThis.SN_GUARDIANO_STATICO;
   const X = globalThis.SN_URL_EXFIL;
   const out = [];
   const l = testo.toLowerCase();
   try { if (G && G.segretiNelTesto) out.push(...G.segretiNelTesto(testo)); } catch (_) {}
-  try { if (X && X.segretiDetti) out.push(...X.segretiDetti(l)); } catch (_) {}
-  try {
-    // Un testo lungo che ripete la stessa domanda e la stessa risposta si legge una volta sola.
-    const viste = new Set();
-    for (const r of richieste(l)) {
-      const risposta = l.slice(r.fine, r.fine + RISPOSTA_MAX);
-      const k = `${r.tipo}:${risposta}`;
-      if (!viste.has(k)) { viste.add(k); out.push(...valoriRisposta(risposta, r.tipo)); }
-    }
-  } catch (_) {}
+  // Anche col nome o il verbo scritti con un refuso e con un inciso fra i due, come nel pavimento (#2678.21).
+  for (const t of [l, ...RT().lettureDelNome(testo).map((x) => x.toLowerCase())]) {
+    try { if (X && X.segretiDetti) out.push(...X.segretiDetti(t, { spiega })); } catch (_) {}
+  }
   // Una carta mentre la si scrive: due gruppi da quattro cifre sono già metà numero, e il resto arriva al controllo dopo.
   for (const m of testo.matchAll(GRUPPI_DI_CARTA)) out.push({ valore: m[0].replace(/ /g, '') });
-  return lunghi(out);
+  const valori = [...RT().lunghi(out), ...RT().trova(testo)];
+  // Quello che il pavimento toglie al cancello dei modelli (un CVV di tre cifre, «login_password: …») qui non parte.
+  try { valori.push(...PAV().trova(testo).map((x) => String(x.valore))); } catch (_) {}
+  // Una password con gli spazi fra virgolette vale intera, come nel pavimento.
+  try { valori.push(...RT().lunghi(PAV().interiFraVirgolette(testo, valori))); } catch (_) {}
+  return valori;
 }
 
-// Un numero di carta si scrive anche a gruppi («4111 1111 …»): fra una cifra e l'altra può stare uno spazio o un trattino.
-// Una parola di sole lettere vale intera: il «camera» di una risposta non tocca «cameraman».
+// Un numero di carta si scrive anche a gruppi («4111 1111 …»): fra una cifra e l'altra può stare uno spazio o un trattino;
+// in un numero corto anche il separatore delle cifre scandite («4.8.2.1», riservatiNelTesto.js).
+// Una parola di sole lettere vale intera: il «camera» di una risposta non tocca «cameraman». Così un numero corto (CVV,
+// PIN): «123» non tocca l'ordine «81234». Uno lungo no, perché nei pezzi incollati due carte stanno attaccate.
 function formaDi(valore) {
+  if (/^\d{1,7}$/.test(valore)) return new RegExp(`(?<![\\p{L}\\p{N}])${valore.split('').join(`(?:\\s|${RT().SEPARA_CIFRE})?`)}(?![\\p{L}\\p{N}])`, 'giu');
   if (/^\d+$/.test(valore)) return new RegExp(valore.split('').join('[\\s-]?'), 'gi');
   if (/^\p{L}+$/u.test(valore)) return new RegExp(`(?<![\\p{L}\\p{N}])${valore}(?![\\p{L}\\p{N}])`, 'giu');
   return new RegExp(esc(valore), 'gi');
@@ -133,10 +132,20 @@ function oscura(testo, valori = null) {
   return v;
 }
 
+// Il campo è il messaggio sotto il testo sopra: i codici il pavimento li legge lì, come il cancello dei modelli nella
+// conversazione intera, così la risposta a «mi dici il puk?» non parte nemmeno con la domanda fuori dal campo (#2692.5).
+// La password no: la risposta sotto chi la chiede la legge richiestaAperta, che sa quando il legame è finito (#1723).
+function codiciSottoLaDomanda(sopra, campo) {
+  try {
+    return PAV().trova(/\n\s*$/.test(sopra) ? sopra + campo : `${sopra}\n${campo}`).filter((x) => x.regola === 'codice').map((x) => String(x.valore));
+  } catch (_) { return []; }
+}
+
 // I pezzi contigui del campo (prima, nuovo, dopo), oscurati sul campo intero: la parola che presenta una password, o
 // metà di un numero di carta, può stare in un pezzo diverso dal valore, o fuori dai pezzi. `campo` e `campoDa` (dove
 // comincia il primo pezzo) li manda la pagina; se non tornano coi pezzi vale il loro testo unito.
 function pezziOscurati(pezzi, campo, campoDa, sopra = '') {
+  const R = RT();
   const unito = pezzi.join('');
   const daCampo = typeof campo === 'string' && Number.isInteger(campoDa) && campoDa >= 0
     && campo.slice(campoDa, campoDa + unito.length) === unito;
@@ -144,12 +153,13 @@ function pezziOscurati(pezzi, campo, campoDa, sopra = '') {
   const scarto = daCampo ? campoDa : 0;
   // Sopra il campo stanno la domanda a cui risponde e il messaggio che ha già detto il dato.
   const s = typeof sopra === 'string' ? sopra.slice(-SOPRA_MAX) : '';
-  const tipo = s ? richiestaAperta(s) : null;
+  const aperta = s ? R.richiestaAperta(s) : null;
   // Anche pezzo per pezzo: due pezzi incollati possono fondere due numeri in uno che non è più una carta.
   const valori = [...new Set([
     ...[base, ...pezzi].flatMap(valoriDi),
     ...(s ? valoriDi(s) : []),
-    ...(tipo ? lunghi(valoriRisposta(base.slice(0, RISPOSTA_MAX).toLowerCase(), tipo)) : []),
+    ...(s ? codiciSottoLaDomanda(s, base) : []),
+    ...(aperta ? R.lunghi(R.valoriRisposta(R.minuscolo(base.slice(0, R.RISPOSTA_MAX)),aperta.tipo, aperta.chiesta, aperta.data)) : []),
   ])].sort((x, y) => y.length - x.length);
   const coperti = [];
   for (const valore of valori) for (const m of base.matchAll(formaDi(valore))) coperti.push([m.index - scarto, m.index - scarto + m[0].length]);
@@ -194,7 +204,23 @@ function richiestaSenzaRiservati(payload) {
     out.contesto = { ...p.contesto };
     for (const k of ['prima', 'dopo']) if (typeof p.contesto[k] === 'string') out.contesto[k] = delCampo(p.contesto[k]);
   }
+  // Le date da giudicare portano il pezzo del campo e le righe della pagina (o del titolo) che dicono l'anno. Escono solo
+  // i campi che il prompt legge: un testo in un campo in più partirebbe senza passare dal segnaposto.
+  const testo = (t) => (typeof t === 'string' ? delCampo(t) : '');
+  const oggetti = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+  if (Array.isArray(p.date)) {
+    out.date = oggetti(p.date).map((d) => ({
+      pezzo: testo(d.pezzo),
+      letture: oggetti(d.letture).map((l) => ({
+        numero: l.numero, mese: l.mese,
+        vicini: (Array.isArray(l.vicini) ? l.vicini : []).filter(Number.isInteger),
+        anni: oggetti(l.anni).map((a) => ({ anno: a.anno, dove: a.dove, riga: testo(a.riga) })),
+      })),
+    }));
+  }
   return out;
 }
 
-module.exports = { SEGNAPOSTO, oscura, pezziOscurati, richiestaSenzaRiservati };
+const formeLibere = (testo) => RT().formeLibere(testo);
+
+module.exports = { SEGNAPOSTO, oscura, pezziOscurati, richiestaSenzaRiservati, formeLibere };

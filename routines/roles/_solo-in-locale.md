@@ -12,7 +12,10 @@ regola**.
 - **Serve il codice del server** e tu non hai le istruzioni del lavoro server.
   Consegna così, e il resto lo decide il server: un feedback fidato passa alla
   routine dei lavori server, che riparte dal tuo ramo con la tua nota; uno non
-  fidato va davanti all'owner come richiesta di renderlo fidato.
+  fidato va davanti all'owner come richiesta di renderlo fidato. Per un fidato
+  è un ripiego: il suo primo lavoro lo prende già una routine che può toccare
+  il server, e arriva qui solo se è diventato fidato dopo la partenza o se
+  quelle routine sono spente.
 
   ```bash
   node scripts/routine-channel.mjs deliver status --status design --reason locale \
@@ -20,15 +23,16 @@ regola**.
   ```
 
 - **Serve un passo che solo l'owner può fare** (un segreto, un'automazione
-  GitHub, una prova sulla sua macchina). Chiediglielo con una domanda scritta
-  come dice la sezione «Una domanda per l'owner si scrive per lui», e consegnala
-  con lo stesso comando, aggiungendo `--domanda <file.json>`: il lavoro aspetta
-  la sua risposta e poi riparte dal ramo.
+  GitHub, una prova sulla sua macchina). È un «da fare» (`"tipo": "da_fare"`,
+  sezione «Una domanda per l'owner si scrive per lui»), col pulsante «Fatto»
+  che riprende questo lavoro. Consegnalo con lo stesso comando, aggiungendo
+  `--domanda <file.json>`: il lavoro aspetta che lo segni fatto e poi riparte
+  dal ramo.
 
 Se invece si farebbe da qui ma qualcosa è rotto (un clone, una credenziale, la
 rete, uno strumento, i permessi della sessione), non è per regola: è un
-guasto, e va nella domanda della sezione «Un guasto dell'ambiente si dice con
-una domanda».
+guasto, e si dichiara nel rilascio (sezione «Un guasto dell'ambiente si
+dichiara nel rilascio»), senza domanda.
 
 Poi rilascia il biglietto. Se manca solo un pezzo a margine, consegna il resto
 come sempre e scrivi nel report cosa resta da fare e perché.

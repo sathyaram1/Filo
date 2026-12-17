@@ -13,7 +13,9 @@ nella pagina, in uno Shadow DOM chiuso.
   le variabili del tema attraversano lo shadow root, e un `--sn-fg: transparent` sul suo `<html>`
   cancella il testo. Ci si arriva dall'Aiuto, che legge la pagina: la stessa pagina che convince il
   modello a proporre un'azione copre il testo esatto con uno innocuo (#592.6). Nessuna pezza nel
-  documento regge (riportare l'opacità, sorvegliare lo stile): il sito arriva sempre dopo.
+  documento regge (riportare l'opacità, sorvegliare lo stile): il sito arriva sempre dopo. Nemmeno
+  il mezzo secondo d'attesa: un velo che lascia passare il mouse, steso sopra un OK nel documento,
+  resta lì quanto vuole (#589.17). Fuori dal documento il velo sta sotto la domanda.
 - **Una porta sola.** Chi chiede un sì chiama `SN_CONFIRM_UI` come sempre. Su una pagina web il
   preload (`page-preload.js`) dà `SN_CONFERMA_FUORI`, e `confirmUi.js` manda lì la domanda invece di
   disegnarla: nessun chiamante sceglie la strada, quindi nessuno la sbaglia. Un content script nuovo
@@ -44,7 +46,14 @@ nella pagina, in uno Shadow DOM chiuso.
   (`registraFinestraDelSito`, con la finestra di Filo da cui nasce); finché una domanda si vede, sono nascoste
   quelle nate dalla stessa finestra di Filo tranne quella sotto la domanda, e se il sito ne rimostra una torna
   giù. Alla risposta riappaiono senza rubare il fuoco. Una domanda lasciata in un'altra finestra non le tocca:
-  nascondeva «Accedi con Google» dove l'utente lavorava, senza dire perché (giro 8).
+  nascondeva «Accedi con Google» dove l'utente lavorava, senza dire perché (giro 8). Quelle di un'altra finestra
+  di Filo (lo stesso sito aperto anche in incognito) si nascondono se toccano l'area della domanda e l'utente è
+  nella finestra della domanda: quella che ha avuto per ultima un suo tasto, clic o rotella, non il fuoco, che il
+  sito sposta aprendo una finestrella (#592.17). Chi ha dato l'input lo decide la regola dei gesti delle pagine
+  (`inputDellUtente`): il clic che Filo dà da sé su un «Salta» o un modificatore da solo non portano l'utente in
+  quella finestra (#2647.1). Si riguarda a ogni spostamento, ridimensionamento o ricomparsa; una finestrella
+  nascosta mentre copriva una domanda già a schermo la ridisegna, e il mezzo secondo prima di OK riparte, una
+  volta sola per finestrella e per domanda: una che va e torna non tiene OK spento per sempre.
 - **Segue la sua scheda.** Una domanda si vede solo sopra la scheda che l'ha fatta, quando è davanti;
   le altre aspettano. Tornando davanti si ridisegna da capo, e il mezzo secondo riparte. Scheda chiusa,
   pagina nuova, frame che naviga, renderer morto: la domanda vale un Annulla. Da un popup di accesso
@@ -57,19 +66,21 @@ nella pagina, in uno Shadow DOM chiuso.
   scrivendo nella pagina continua a scrivere nel suo campo: la vista gli rimanda i tasti
   (`conferma:tasto` → il frame che ha chiesto), e alla risposta il fuoco torna a lui.
 - **Quello che resta nella pagina va avanti solo col gesto.** I passi dell'Aiuto («✓ Accetta», il clic
-  sull'elemento evidenziato), le sue scelte e la sua casella stanno nel documento del sito, che li premeva
-  e li inviava da codice: ogni passo era una chiamata al modello pagata dall'utente, in un giro senza fine
+  sull'elemento evidenziato) stanno nel documento del sito (le scelte e la casella, sui siti, nello strato sopra la
+  scheda: [I riquadri di Filo su un sito stanno sopra la scheda](i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md)),
+  e il sito li premeva e li inviava da codice: ogni passo era una chiamata al modello pagata dall'utente, in un giro senza fine
   (#592.6, giro 3). Chi fa avanzare qualcosa di Filo da un pezzo che sta nella pagina chiede
   `SN_FILO_UI.gestoVero(e)`. L'evento `submit` non basta: quello partito da `requestSubmit()` o da un clic
   di codice sul bottone arriva come vero, quindi conta il tasto o il clic che lo fa partire.
 - **Test:** la domanda si fa partire dal mondo isolato del preload (`nelMondoDiFilo` in
   `tests/helpers/confirm.mjs`: `page.evaluate` gira nel mondo della pagina e non ci arriva), e il popup
   si guarda nella sua vista (`confermaSopraPagina`), dove valgono gli hook `_test` di sempre.
-  `tests/conferme-sopra-pagina.spec.mjs` prova la pagina ostile del rilievo e i gesti finti sull'Aiuto.
+  `tests/conferme-sopra-pagina.spec.mjs` prova la pagina ostile del rilievo, il velo sopra OK e i gesti finti
+  sull'Aiuto.
 
 ## Quando il sì apre i dati dell'utente: i documenti dall'Aiuto (#947.3)
 
-La regola: quando l'Aiuto, che vive nel documento di un sito, deve toccare i dati dell'utente, il lavoro e il
+La regola: quando l'Aiuto di un sito, che legge quella pagina, deve toccare i dati dell'utente, il lavoro e il
 sì li fa il main, nella vista sopra la scheda. Alla pagina tornano solo cose da mostrare e chiavi a caso valide
 per quella scheda, mai un percorso.
 
@@ -97,8 +108,7 @@ La strada che regge:
   chiave.
 - **Il modello non vede percorsi.** I candidati per il modello li mette il main
   nel messaggio (`payload.esterno.documenti` viene sempre riscritto, la pagina
-  manda solo il segno), con `PROMPTS.documentiTrovati(…, { per: 'aiuto' })`:
-  la risposta dell'Aiuto la legge il sito. Il modello sceglie col numero
+  manda solo il segno), con `PROMPTS.documentiTrovati(…, { per: 'aiuto' })`. Il modello sceglie col numero
   (`"file": 1`), non con un percorso.
 - **Il file arriva al sito solo col gesto dell'utente.** Il bottone si
   trascina col trascinamento del sistema (`webContents.startDrag`): la pagina

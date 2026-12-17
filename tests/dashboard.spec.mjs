@@ -4,8 +4,9 @@
 import { appCondivisa } from './helpers/appCondivisa.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 import { home } from './helpers/chatFinta.mjs';
-import { CONFIRM_HOST, confirmState } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, clickConfirm, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { TASTO } from './helpers/tastiHome.mjs';
 
 const { test, expect } = appCondivisa();
 
@@ -50,9 +51,9 @@ test.describe('dashboard', () => {
     await expect(page.locator('#right')).toBeAttached();
     await expect(page.locator('#input')).toBeVisible();
     await expect(page.locator('#sendBtn')).toBeVisible();
-    // Il centro è il filo (#869), col campo per cercarci dentro.
+    // Il centro è il filo (#869); per cercarci dentro c'è il tasto della ricerca nella colonna (#2372).
     await expect(page.locator('#threadView')).toBeVisible();
-    await expect(page.locator('#cercaInput')).toBeVisible();
+    await expect(page.locator(TASTO('cerca'))).toBeVisible();
   });
 
   test('senza API key la home indica il codice d\'invito (non una chiave da mettere)', async ({ app, shell }) => {
@@ -69,15 +70,12 @@ test.describe('dashboard', () => {
     expect(r?.ok).toBe(true);
     const txt = String(r.message || '');
     expect(txt.length).toBeGreaterThan(0);
-    // Feedback #356 e #598: la strada consigliata è quella che non costa niente
-    // all'utente — prima il login (fino al #598), ora il codice d'invito nella
-    // pagina Crediti — e va detta PRIMA di qualsiasi menzione della chiave API,
-    // che resta l'alternativa per chi ne ha una.
-    expect(txt.toLowerCase()).toContain('invito');
-    expect(txt).toContain('Crediti');
-    const iInvito = txt.toLowerCase().indexOf('invito');
+    // Feedback #356, #598, #3148: la strada che non costa niente all'utente (oggi l'accesso che Filo prepara da solo)
+    // va detta PRIMA della chiave propria, che resta l'alternativa per chi ne ha una.
+    expect(txt).toContain('preparando il tuo accesso');
+    const iAccesso = txt.indexOf('preparando il tuo accesso');
     const iChiave = txt.toLowerCase().indexOf('chiave');
-    if (iChiave !== -1) expect(iInvito).toBeLessThan(iChiave);
+    if (iChiave !== -1) expect(iAccesso).toBeLessThan(iChiave);
     // La vecchia formulazione che spingeva la chiave come attivazione non deve tornare.
     expect(txt).not.toContain('Imposta una chiave API nelle Opzioni per attivare Filo');
   });
@@ -241,12 +239,15 @@ test.describe('dashboard-pulisci-command', () => {
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8_000 });
   });
 
-  // #530: a Normale, in una conversazione pulita, il riordino costa 2 e parte da solo, come chiesto in chat.
+  // #1312: a Normale il riordino costa 2 e, finché manca il guardiano, chiede un OK anche in una conversazione pulita.
   // Nella home che c'è già: una seconda home aperta apposta sarebbe un doppione, e il riordino la archivierebbe.
-  test('"/pulisci" a livello Normale riordina subito, senza popup, e dice com\'è andata', async ({ app }) => {
+  test('"/pulisci" a livello Normale chiede un OK, e confermato riordina e dice com\'è andata', async ({ app }) => {
     const page = await home(app);
     await submit(page, '/pulisci');
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8_000 });
+    await expect.poll(async () => (await confirmState(page)).title).toBe('Riordino delle schede');
+    await scrollConfirmToEnd(page);
+    await clickConfirm(page, 'ok');
     await expect(page.locator('body')).toContainText(/✓ (Archiviate \d+|Nessuna scheda da archiviare)/, { timeout: 15_000 });
-    await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
   });
 });

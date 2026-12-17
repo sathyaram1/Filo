@@ -122,18 +122,26 @@
   // La trascrizione per CERCA_CHAT con l'id: intera fino a `cap`, oltre testa e coda, e la parte omessa si legge
   // davvero, a pezzi, richiamando con `da` (#868: il contesto della chat promette di rileggere intero un messaggio tagliato).
   const PEZZO_RILETTURA = 30000;
+  // Un messaggio come lo legge il modello in una conversazione riletta o ripescata, con com'è andata ogni azione di
+  // Filo (#1685.3): anche una risposta fatta della sola proposta in attesa del sì (#1130.2). '' se non c'è niente.
+  function rigaTrascritta(m) {
+    if (!m) return '';
+    const testo = String(m.text == null ? '' : m.text).replace(/\s+/g, ' ').trim();
+    if (!global.SN_ESITO && typeof require === 'function') { try { require('./esitoAzione.js'); } catch (_) {} }
+    const ES = global.SN_ESITO;
+    const esiti = m.role !== 'user' && ES && Array.isArray(m.esiti) ? ES.perTrascrizione(ES.daRaccontare(m.esiti, false)) : '';
+    if (!testo && !esiti) return '';
+    return `${m.role === 'user' ? 'Utente' : 'Filo'}:${testo ? ` ${testo}` : ''}${esiti ? `\n${esiti}` : ''}`;
+  }
   function transcriptForReading(messages, { da = null, cap = 8000, pezzo = PEZZO_RILETTURA } = {}) {
-    const full = (Array.isArray(messages) ? messages : [])
-      .filter((m) => m && String(m.text || '').trim())
-      .map((m) => `${m.role === 'user' ? 'Utente' : 'Filo'}: ${String(m.text).replace(/\s+/g, ' ').trim()}`)
-      .join('\n');
+    const full = (Array.isArray(messages) ? messages : []).map(rigaTrascritta).filter(Boolean).join('\n');
     const n = full.length;
     const inizio = Number(da);
     if (da == null || da === '' || !Number.isFinite(inizio)) {
       if (n <= cap) return full;
       const a = Math.floor(cap * 0.6);
       const b = n - Math.floor(cap * 0.4);
-      return `${full.slice(0, a)}\n…(parte centrale omessa: caratteri ${a}-${b} di ${n}; si legge richiamando CERCA_CHAT con questo id e da = ${a})…\n${full.slice(b)}`;
+      return `${full.slice(0, a)}\n…(parte centrale omessa: caratteri ${a}-${b} di ${n}; si legge richiamando filo(cerca) con questo id e da = ${a})…\n${full.slice(b)}`;
     }
     const a = Math.min(n, Math.max(0, Math.floor(inizio)));
     const b = Math.min(n, a + pezzo);
@@ -206,10 +214,13 @@
   // titolo: «riprendi la discussione sulla coscienza» deve trovare la chat
   // anche se quella parola sta a metà conversazione. Senza accenti e senza
   // maiuscole, perché chi cerca scrive «perche» e «PERCHÉ» indifferentemente.
-  function normalizeForSearch(s) {
-    let out = String(s == null ? '' : s).toLowerCase();
+  function senzaAccenti(s) {
+    let out = String(s == null ? '' : s);
     try { out = out.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (_) {}
     return out;
+  }
+  function normalizeForSearch(s) {
+    return senzaAccenti(String(s == null ? '' : s).toLowerCase());
   }
 
   // Le parole di una richiesta senza la punteggiatura ai bordi: «Lisbona?» cerca «lisbona» (#868.8). Quella dentro la
@@ -219,12 +230,12 @@
     return normalizeForSearch(s).split(/\s+/).map((w) => w.replace(PUNTEGGIATURA_AI_BORDI, '')).filter(Boolean);
   }
 
-  function haystackOf(chat) {
+  function testoDellaChat(chat) {
     const messages = Array.isArray(chat && chat.messages) ? chat.messages : [];
-    return normalizeForSearch([
-      (chat && chat.title) || '',
-      ...messages.map((m) => (m && m.text) || ''),
-    ].join('\n'));
+    return [(chat && chat.title) || '', ...messages.map((m) => (m && m.text) || '')].join('\n');
+  }
+  function haystackOf(chat) {
+    return normalizeForSearch(testoDellaChat(chat));
   }
 
   // Tutti i termini della query devono comparire (AND), in qualsiasi ordine:
@@ -285,25 +296,37 @@
     'the', 'of', 'and', 'or', 'to', 'on', 'at', 'by', 'for', 'is', 'my', 'an',
   ]);
 
-  // Una sigla scritta in maiuscolo («AI», «PO») conta anche quando si scrive come una parola vuota («ai», «po»); non
-  // quando è maiuscola tutta la frase, che dice il tasto bloccato e non la sigla.
-  function sigleDi(originale) {
-    const s = String(originale == null ? '' : originale);
-    if (!/\p{Ll}/u.test(s)) return new Set();
-    return new Set((s.match(/[\p{L}\p{N}]+/gu) || [])
-      .filter((w) => w.length > 1 && /\p{Lu}/u.test(w) && !/\p{Ll}/u.test(w))
-      .map(normalizeForSearch));
+  // Una parola vuota o una lettera sola scritta in maiuscolo è una sigla o un nome («sull'AI», «il linguaggio C», «la chat
+  // su Ben», «il Po»): conta, nella sua forma, e vale solo intera e con la maiuscola, perché «ai» preposizione e «ben»
+  // avverbio non sono loro (#1295.1). Il nome non vale a inizio frase, salvo quando è la richiesta intera («Ben»); niente
+  // vale se ogni parola comincia in maiuscolo (il tasto bloccato, O Tutte Le Iniziali), dove la maiuscola non dice niente.
+  function nomiDi(originale) {
+    const s = senzaAccenti(originale);
+    const nomi = new Map();
+    const parole = [...s.matchAll(/[\p{L}\p{N}]+/gu)];
+    const sola = parole.length === 1;
+    if (!sola && parole.every((m) => /^[\p{Lu}\p{N}]/u.test(m[0]))) return nomi;
+    for (const m of parole) {
+      const w = m[0];
+      const basso = w.toLowerCase();
+      if (!/^\p{Lu}/u.test(w) || (w.length > 1 && !PAROLE_CHE_NON_DISTINGUONO.has(basso))) continue;
+      const sigla = w.length > 1 && !/\p{Ll}/u.test(w);
+      const nome = /^\p{Lu}\p{Ll}*$/u.test(w) && (sola || !/(?:^|[.!?…])[\s"'«“(]*$/u.test(s.slice(0, m.index)));
+      if (sigla || nome) nomi.set(basso, w);
+    }
+    return nomi;
   }
 
   // Le parole della richiesta che davvero restringono il campo: le altre le
   // scrive chiunque, in qualunque chat. «sull'IVA» porta «iva»: l'apostrofo e la punteggiatura dividono.
-  // `originale`: la richiesta com'era scritta, per riconoscerne le sigle.
+  // `originale`: la richiesta com'era scritta, per riconoscerne sigle e nomi (nomiDi).
   function terminiCheDistinguono(terms, originale) {
-    const sigle = sigleDi(originale);
+    const nomi = nomiDi(originale);
     const out = [];
     for (const t of Array.isArray(terms) ? terms : []) {
       for (const w of String(t == null ? '' : t).split(/[^\p{L}\p{N}]+/u)) {
-        if (w.length > 1 && (sigle.has(w) || !PAROLE_CHE_NON_DISTINGUONO.has(w)) && !out.includes(w)) out.push(w);
+        const x = nomi.get(w) || (w.length > 1 && !PAROLE_CHE_NON_DISTINGUONO.has(w) ? w : '');
+        if (x && !out.includes(x)) out.push(x);
       }
     }
     return out;
@@ -314,22 +337,94 @@
     return /(?:^|[^\p{L}])(?:nascost|nascond|tolt|cancellat|eliminat)\p{L}*/u.test(normalizeForSearch(query));
   }
 
-  // Una parola corta vale dall'inizio di una parola: «iva» trova «IVA» e non «arrivano», «mac» non «tomaccio».
-  const CORTA = 3;
-  const inizi = new Map();
-  function posizioneTermine(hay, t) {
-    const s = String(hay || '');
-    const w = String(t || '');
-    if (w.length > CORTA) return s.indexOf(w);
-    let re = inizi.get(w);
-    if (!re) {
-      re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'u');
-      inizi.set(w, re);
-    }
-    const m = re.exec(s);
-    return m ? m.index + m[0].length - w.length : -1;
+  // ── Quanto vale una parola trovata (#1295.1, #1301.1) ────────────────────
+  // Una regola sola per la ricerca nel filo, il richiamo a parole e il ricordo senza vettori. La parola intera vale più
+  // di un pezzo; una parola di 2-4 lettere che è solo l'inizio di un'altra («Mac» in «macchina», «Zen» in «zenzero»)
+  // vale poco, e una di 3 o meno dentro un'altra niente («iva» in «arrivano»). Un nome o una sigla (nomiDi) vale solo intero.
+  const FORZA = Object.freeze({ intera: 1, inizioLunga: 0.8, dentroLunga: 0.5, inizioCorta: 0.25, dentroCorta: 0.1 });
+  const CORTA = 4;
+  const LETTERA = /[\p{L}\p{N}]/u;
+  // Il testo in cui si cerca: `basso` senza accenti né maiuscole, `alto` con le maiuscole per i nomi.
+  function pagliaio(testo) {
+    if (testo && typeof testo === 'object' && typeof testo.basso === 'string') return testo;
+    const t = String(testo == null ? '' : testo);
+    let alto = null;
+    return { basso: normalizeForSearch(t), get alto() { if (alto == null) alto = senzaAccenti(t); return alto; } };
   }
-  const contieneTermine = (hay, t) => posizioneTermine(hay, t) >= 0;
+  // La corrispondenza migliore di `t` in un pagliaio (o in un testo già normalizzato): { at, forza }, at -1 se non c'è.
+  function trovaTermine(p, t) {
+    const w = String(t == null ? '' : t);
+    const meglio = { at: -1, forza: 0 };
+    if (!w) return meglio;
+    const nome = /\p{Lu}/u.test(w);
+    const s = typeof p === 'string' ? (nome ? '' : p) : (nome ? (p && p.alto) || '' : (p && p.basso) || '');
+    for (let i = s.indexOf(w); i >= 0; i = s.indexOf(w, i + 1)) {
+      const inizio = i === 0 || !LETTERA.test(s[i - 1]);
+      const fine = i + w.length >= s.length || !LETTERA.test(s[i + w.length]);
+      const f = inizio && fine ? FORZA.intera
+        : nome ? 0
+          : inizio ? (w.length <= CORTA ? FORZA.inizioCorta : FORZA.inizioLunga)
+            : w.length < CORTA ? 0 : w.length === CORTA ? FORZA.dentroCorta : FORZA.dentroLunga;
+      if (f > meglio.forza) { meglio.at = i; meglio.forza = f; if (f === FORZA.intera) break; }
+    }
+    return meglio;
+  }
+  const posizioneTermine = (hay, t) => trovaTermine(hay, t).at;
+  const contieneTermine = (hay, t) => trovaTermine(hay, t).forza > 0;
+
+  // Il peso di ogni parola: più è diffusa fra le conversazioni, meno vale, ma non si scarta mai (#1301.1: con poche chat
+  // l'argomento torna proprio in più d'una). 1 per una parola in una conversazione sola. Le parole che non ci sono, fuori.
+  // `gruppoDi(i)`: la conversazione del pagliaio i.
+  function pesiDelleParole(termini, pagliai, gruppoDi = (i) => i) {
+    const lista = Array.isArray(pagliai) ? pagliai : [];
+    const tutti = new Set(lista.map((_p, i) => gruppoDi(i))).size;
+    const pesi = new Map();
+    for (const t of Array.isArray(termini) ? termini : []) {
+      const dove = new Set();
+      lista.forEach((p, i) => { if (trovaTermine(p, t).forza > 0) dove.add(gruppoDi(i)); });
+      if (dove.size) pesi.set(t, tutti > 1 ? Math.log(1 + tutti / dove.size) / Math.log(1 + tutti) : 1);
+    }
+    return pesi;
+  }
+
+  // Il punteggio di un testo: la somma delle parole trovate, ognuna per la sua forza e il suo peso; nel titolo vale doppio.
+  // `trovate`: le parole presenti; `piene`: quelle presenti intere o come pezzo di una parola lunga.
+  const PIENA = FORZA.dentroLunga;
+  function punteggio(p, termini, { pesi = null, titolo = null } = {}) {
+    let punti = 0;
+    let trovate = 0;
+    let piene = 0;
+    for (const t of Array.isArray(termini) ? termini : []) {
+      const f = trovaTermine(p, t).forza;
+      const ft = titolo ? trovaTermine(titolo, t).forza : 0;
+      if (!f && !ft) continue;
+      trovate++;
+      if (Math.max(f, ft) >= PIENA) piene++;
+      punti += (pesi ? pesi.get(t) || 0 : 1) * (f + ft);
+    }
+    return { punti, trovate, piene };
+  }
+
+  // In testa chi ha il punteggio più alto; a pari punti resta l'ordine di prima. Senza `pesi`, misurati su `lista`.
+  function ordinaPerPunteggio(lista, termini, pagliaioDi, { titoloDi = null, pesi: dati = null } = {}) {
+    const pagliai = lista.map(pagliaioDi);
+    const pesi = dati || pesiDelleParole(termini, pagliai);
+    return lista
+      .map((x, i) => ({ x, i, p: punteggio(pagliai[i], termini, { pesi, titolo: titoloDi ? titoloDi(x) : null }).punti }))
+      .sort((a, b) => b.p - a.p || a.i - b.i)
+      .map((v) => v.x);
+  }
+
+  // La ricerca stretta pretende ogni parola com'è scritta, ma un nome o una sigla fra `forti` (nomiDi) vale solo intero:
+  // «C» o «Ben» da soli non trovano ogni chat con una «c» o con «bene». Per la ricerca a parole e per il campo
+  // «Cerca nel filo» (SN_FILO_CODA.cerca), che devono trovare le stesse chat (#1711.1).
+  function combaciaStretta(forti) {
+    const nomi = new Map((Array.isArray(forti) ? forti : []).filter((t) => /\p{Lu}/u.test(t)).map((t) => [t.toLowerCase(), t]));
+    return (testo, t) => {
+      const p = pagliaio(testo);
+      return nomi.has(t) ? contieneTermine(p, nomi.get(t)) : p.basso.includes(t);
+    };
+  }
 
   function filtraPerTipo(chats, o) {
     const kind = normalizeKindOrNull(o.kind);
@@ -358,58 +453,65 @@
     if (!tutte.length) return { results: taglia(candidate), termini: [], allargata: false };
 
     // `o.testo(c)`: dove cercare quando i candidati non sono chat (le pagine del filo), con gli stessi tre passi.
-    const pagliaio = typeof o.testo === 'function' ? (c) => normalizeForSearch(o.testo(c)) : haystackOf;
-    const hays = new Map(candidate.map((c) => [c.id, pagliaio(c)]));
-    const conTutte = candidate.filter((c) => tutte.every((t) => hays.get(c.id).includes(t)));
-    if (conTutte.length) return { results: taglia(conTutte), termini: tutte, allargata: false };
-
+    const daTesto = typeof o.testo === 'function';
+    const hays = new Map(candidate.map((c) => [c.id, pagliaio(daTesto ? o.testo(c) : testoDellaChat(c))]));
+    const titoli = daTesto ? null : new Map(candidate.map((c) => [c.id, pagliaio(c.title || '')]));
     const forti = terminiCheDistinguono(tutte, query);
+    // In ogni passo prima la chat che ne parla davvero (#1295.1): «Mac» intero batte «macchina», il titolo conta di più.
+    const ordina = (lista, termini) => ordinaPerPunteggio(lista, termini, (c) => hays.get(c.id), {
+      titoloDi: titoli && ((c) => titoli.get(c.id)),
+      pesi: pesiDelleParole(termini, candidate.map((c) => hays.get(c.id))),
+    });
+    const combacia = combaciaStretta(forti);
+    const conTutte = candidate.filter((c) => tutte.every((t) => combacia(hays.get(c.id), t)));
+    if (conTutte.length) return { results: taglia(ordina(conTutte, forti.length ? forti : tutte)), termini: tutte, allargata: false };
+
     // Nessuna parola restringe il campo (l'utente ha cercato «di ieri»):
     // allargare vorrebbe dire tirare fuori mezzo archivio spacciandolo per una
     // risposta. Meglio dire che non si è trovato niente.
     if (!forti.length) return { results: [], termini: tutte, allargata: false };
 
     const conForti = candidate.filter((c) => forti.every((t) => contieneTermine(hays.get(c.id), t)));
-    if (conForti.length) return { results: taglia(conForti), termini: forti, allargata: true };
+    if (conForti.length) return { results: taglia(ordina(conForti, forti)), termini: forti, allargata: true };
 
-    // Ultimo passo: almeno una parola che distingue. Ordinate per quante ne
-    // combaciano, così la chat più pertinente resta in cima.
-    const punteggi = candidate
-      .map((c) => ({ c, n: forti.filter((t) => contieneTermine(hays.get(c.id), t)).length }))
-      .filter((x) => x.n > 0)
-      .sort((a, b) => b.n - a.n);
-    if (!punteggi.length) return { results: [], termini: forti, allargata: true };
-    return { results: taglia(punteggi.map((x) => x.c)), termini: forti, allargata: true };
+    // Ultimo passo: almeno una parola che distingue, la chat più pertinente in cima.
+    const conUna = candidate.filter((c) => forti.some((t) => contieneTermine(hays.get(c.id), t)));
+    return { results: taglia(ordina(conUna, forti)), termini: forti, allargata: true };
   }
 
   // Un frammento della chat attorno alla prima occorrenza della ricerca: è
   // quello che fa capire PERCHÉ una chat è nel risultato. Senza, un elenco di
   // titoli obbliga ad aprirle una per una.
+  // `query`: la frase, o i termini con cui si è trovata la chat (così un nome resta un nome).
   function snippetFor(chat, query, radius) {
     const r = Number(radius) > 0 ? Number(radius) : 90;
     const messages = Array.isArray(chat && chat.messages) ? chat.messages : [];
-    const terms = paroleDi(query);
+    const terms = Array.isArray(query) ? query.filter(Boolean).map(String) : paroleDi(query);
     if (!terms.length) return excerptOf(messages);
-    // La parola da mostrare è la prima della richiesta che COMPARE davvero, non
+    // La parola da mostrare è quella della richiesta che COMPARE davvero, non
     // la prima scritta: cercando «la coscienza», un frammento costruito attorno
-    // a «la» non dice niente a chi legge l'elenco.
+    // a «la» non dice niente a chi legge l'elenco. Vince il messaggio dove compare
+    // meglio: «Mac» intero, non «macchina» in un messaggio di prima (#1295.1).
+    let scelto = null;
     for (const m of messages) {
       const text = String((m && m.text) || '');
       if (!text.trim()) continue;
-      const hay = normalizeForSearch(text);
-      let termine = '';
-      let at = -1;
+      const p = pagliaio(text);
       for (const t of terms) {
-        const i = posizioneTermine(hay, t);
-        if (i >= 0 && (at < 0 || t.length > termine.length)) { at = i; termine = t; }
+        const { at, forza } = trovaTermine(p, t);
+        if (at < 0) continue;
+        if (!scelto || forza > scelto.forza || (scelto.text === text && forza === scelto.forza && t.length > scelto.t.length)) {
+          scelto = { text, at, forza, t };
+        }
       }
-      if (at < 0) continue;
-      const from = Math.max(0, at - r);
-      const to = Math.min(text.length, at + termine.length + r);
-      const body = text.slice(from, to).replace(/\s+/g, ' ').trim();
-      return `${from > 0 ? '…' : ''}${body}${to < text.length ? '…' : ''}`;
+      if (scelto && scelto.forza === FORZA.intera) break;
     }
-    return excerptOf(messages);
+    if (!scelto) return excerptOf(messages);
+    const { text, at, t } = scelto;
+    const from = Math.max(0, at - r);
+    const to = Math.min(text.length, at + t.length + r);
+    const body = text.slice(from, to).replace(/\s+/g, ' ').trim();
+    return `${from > 0 ? '…' : ''}${body}${to < text.length ? '…' : ''}`;
   }
 
   // ── Turni → messaggi da salvare ──────────────────────────────────────────
@@ -437,6 +539,26 @@
     if (turn.images) out.images = Number(turn.images) || 0;
     // Un messaggio partito da un suggerimento della home l'ha scritto un modello: riaperta, non è voce dell'utente (#810).
     if (role === 'user' && turn.daModello) out.daModello = true;
+    // Scritto mentre Filo rispondeva (#1296): sta dentro quel turno, che lo rimanda col suo giro (contestoFilo.js).
+    if (role === 'user' && turn.seguito === true) out.seguito = true;
+    // Le risposte (o i loro passi) a cui il messaggio risponde (#1620, #2346): il loro posto nel filo, non una copia.
+    const rispostaA = role === 'user' && global.SN_RISPOSTA_A ? global.SN_RISPOSTA_A.daSalvare(turn.rispostaA) : null;
+    if (rispostaA) out.rispostaA = rispostaA;
+    // Scritto nell'Aiuto sopra un sito: riletto è testo da fuori (#1508, src/shared/filoContesto.js → daFuoriDi).
+    if (role === 'user' && turn.daPagina === true) out.daPagina = true;
+    // Della conversazione di una scheda osservata (#2876): dell'utente è il testo scritto da altri su quel sito, riletto
+    // è testo da fuori come sopra; di Filo è una riga dell'osservatore (spenta, saltata).
+    if (typeof turn.osservata === 'string' && turn.osservata.trim()) out.osservata = turn.osservata.trim().slice(0, 200);
+    // In un'app di messaggi anche chi l'ha scritto e in quale chat (#2984).
+    if (out.osservata && typeof turn.osservataDove === 'string' && turn.osservataDove.trim()) out.osservataDove = turn.osservataDove.trim().slice(0, 300);
+    // Le schede lasciate nel messaggio (#2085): il filo ridisegna i gettoni anche a scheda chiusa.
+    const G = global.SN_SCHEDE_IN_CHAT;
+    if (role === 'user' && G && Array.isArray(turn.schede) && turn.schede.length) {
+      const schede = G.perIlDisco(turn.schede);
+      if (schede.length) out.schede = schede;
+    }
+    // La classe peggiore che la conversazione aveva letto quando Filo ha risposto: riletta da un'altra chat, la porta (#1508).
+    if (role === 'filo' && Number.isInteger(turn.classeLetta) && turn.classeLetta >= 1 && turn.classeLetta <= 5) out.classeLetta = turn.classeLetta;
     // Da dove venivano i segreti che una frase di Filo ripete, o il testo stesso se l'ha scritto un comando (#810):
     // riaperta, la chat li tratta ancora da letti. Regole: src/shared/urlExfil.js (lettiNelTesto).
     if (role === 'filo') {
@@ -469,12 +591,31 @@
       // I cambi di stato chiesti con quel messaggio (#867): riaperta, la bolla dell'utente ritrova il suo segno.
       const cambi = (Array.isArray(turn.cambi) ? turn.cambi : []).filter((id) => typeof id === 'string' && /^c[0-9a-f]+$/.test(id));
       if (cambi.length) out.cambi = cambi;
-      // I collegamenti che al clic chiedono l'OK (#868.6): riaperta, la chat lo chiede ancora.
-      const linkDaConfermare = (Array.isArray(turn.linkDaConfermare) ? turn.linkDaConfermare : [])
-        .filter((x) => x && typeof x.url === 'string' && x.url)
-        .slice(0, 200)
+      // I collegamenti che al clic chiedono l'OK (#868.6): riaperta, la chat lo chiede ancora. Tutti quelli che il
+      // registro tiene: oltre il tetto del giudizio sono quelli che chiedono l'OK senza essere stati guardati (#1505).
+      const daConfermare = (Array.isArray(turn.linkDaConfermare) ? turn.linkDaConfermare : [])
+        .filter((x) => x && typeof x.url === 'string' && x.url);
+      const linkDaConfermare = daConfermare.slice(0, 5000)
         .map((x) => ({ url: x.url, motivo: String(x.motivo || '').slice(0, 200) }));
       if (linkDaConfermare.length) out.linkDaConfermare = linkDaConfermare;
+      // Mai passata dal giudizio dei collegamenti (risposta interrotta, riga scritta dalla pagina), o con più collegamenti
+      // da confermare di quanti se ne tengano: riaperta, quelli che mancano non passano per controllati.
+      if (turn.senzaVerdetto === true || daConfermare.length > linkDaConfermare.length) out.senzaVerdetto = true;
+      // Le fonti controllate della risposta (#2383): i campi del controllo, mai il testo delle pagine.
+      const F = global.SN_FONTI_CITATE;
+      const fonti = F ? F.perIlDisco(turn.fonti, text) : [];
+      // Le immagini della risposta (#2272): rimandi alle copie locali, mai indirizzi del web da caricare.
+      const IR = global.SN_IMMAGINI_RISPOSTA;
+      const immagini = IR ? IR.perIlDisco(turn.immagini, text) : [];
+      if (immagini.length) out.immagini = immagini;
+      if (fonti.length) out.fonti = fonti;
+      // Com'è andata ogni azione del turno, comprese le fallite e quelle ferme sulla conferma (#1294, #1130.2): `actions`
+      // resta il nome di quelle successe, per chi lo legge già così.
+      const E = global.SN_ESITO;
+      const esiti = E && Array.isArray(turn.esiti) ? E.vociArchivio(turn.esiti) : [];
+      if (esiti.length) out.esiti = esiti;
+      // Un OK dato dopo il turno: al modello lo racconta il filo (l'azione e il suo esito), qui resta per chi rilegge.
+      if (esiti.length && turn.confermaDopo === true) out.confermaDopo = true;
     }
     return out;
   }
@@ -520,26 +661,51 @@
     return [...forme].sort((a, b) => b.length - a.length);
   }
 
-  // Il testo a spazi singoli e, per ogni suo carattere, dove sta nell'originale.
-  function pianaConPosizioni(s) {
-    let t = '';
+  // Per ogni carattere del testo a spazi singoli, dove sta nell'originale. Lineare e solo a chi trova qualcosa: su un
+  // documento di centinaia di KB il conto carattere per carattere fermava l'app per secondi (#1259).
+  function posizioniDi(s) {
     const pos = [];
-    for (let i = 0; i < s.length; i++) {
-      if (/\s/.test(s[i])) {
-        if (t.endsWith(' ')) continue;
-        t += ' ';
-      } else t += s[i];
-      pos.push(i);
+    const re = /\s+/g;
+    let i = 0;
+    for (let m = re.exec(s); m; m = re.exec(s)) {
+      for (; i < m.index; i++) pos.push(i);
+      pos.push(m.index);
+      i = m.index + m[0].length;
     }
-    return { t, pos };
+    for (; i < s.length; i++) pos.push(i);
+    return pos;
+  }
+
+  // Ogni pezzo forte contiene il seme o la coda della sua forma, e quindi il loro tratto più lungo senza spazi: un testo
+  // che non ne ha nessuno si scarta senza appianarlo. Null quando una forma non ha un tratto su cui contare.
+  const tracceDi = new WeakMap();
+  function tracce(forme) {
+    let k = tracceDi.get(forme);
+    if (k === undefined) {
+      k = [];
+      for (const f of forme) {
+        for (const pezzo of f.length > SEME ? [f.slice(0, SEME), f.slice(-SEME)] : [f]) {
+          const run = pezzo.split(/\s/).reduce((a, b) => (b.length > a.length ? b : a), '');
+          if (!run) { k = null; break; }
+          k.push(run);
+        }
+        if (!k) break;
+      }
+      tracceDi.set(forme, k);
+    }
+    return k;
   }
 
   // Un pezzo tagliato in coda vale se la copia finisce lì o prosegue coi puntini; tagliato in testa, se la copia
   // comincia lì o dopo i puntini. Oltre LUNGO caratteri uguali vale comunque.
   function pezzi(s, forme) {
-    const { t, pos } = pianaConPosizioni(s);
+    const k0 = Array.isArray(forme) ? tracce(forme) : null;
+    if (k0 && !k0.some((x) => s.includes(x))) return [];
+    const t = s.replace(/\s+/g, ' ');
+    let pos = null;
     const trovati = [];
     const aggiungi = (i, k) => {
+      if (!pos) pos = posizioniDi(s);
       const solo = t.slice(0, i).trim() === '' && t.slice(i + k).trim() === '';
       trovati.push({ i: pos[i], k: pos[i + k - 1] + 1 - pos[i], forte: k >= FORTE || solo });
     };
@@ -569,6 +735,32 @@
       }
     }
     return trovati;
+  }
+
+  // Vero per una copia grezza (riga JSON, anche annidata) in cui `riguardaChat` potrebbe riconoscere la chat (#1259);
+  // falso vuol dire che la riga non serve nemmeno leggerla. Ogni pezzo forte parte dal seme o finisce con la coda, e i
+  // caratteri fra uno spazio e l'altro l'escape JSON non li tocca. Un messaggio corto è forte solo da solo in una
+  // stringa: fra virgolette, con al più degli spazi (anche scritti `\n`). Null quando non si può scartare niente.
+  const SPEZZA_GREZZA = /[\s"\\\u0000-\u001f]|\p{Cs}/u;
+  const lungaGrezza = (s) => s.split(SPEZZA_GREZZA).reduce((a, b) => (b.length > a.length ? b : a), '');
+  function filtroGrezzo(forme) {
+    const chiavi = new Set();
+    const soli = [];
+    for (const f of Array.isArray(forme) ? forme : []) {
+      if (f.length < FORTE && lungaGrezza(f) === f) {
+        soli.push(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        continue;
+      }
+      for (const pezzo of f.length > SEME ? [f.slice(0, SEME), f.slice(-SEME)] : [f]) {
+        const k = lungaGrezza(pezzo);
+        if (!k) return null;
+        chiavi.add(k);
+      }
+    }
+    const spazi = String.raw`(?:\s|\\+(?:[ntrf]|u000[bB]))*`;
+    const solo = soli.length ? new RegExp(`"${spazi}(?:${soli.join('|')})${spazi}\\\\*"`, 'u') : null;
+    const elenco = [...chiavi];
+    return (riga) => elenco.some((k) => riga.includes(k)) || (!!solo && solo.test(riga));
   }
 
   function stringhe(valore, fn) {
@@ -604,11 +796,46 @@
     });
   }
 
+  // ── Le copie di una riga di memoria dimenticata (#1541) ──────────────────
+  // Una riga di memoria è spesso corta («Vive a Roma»): vale a ogni lunghezza, ma solo intera, come riga di un elenco o
+  // stringa JSON (a capo vero o scritto «\n», «- », «LEZIONE:», «[R3]», le virgolette). La soglia delle chat non cambia.
+  const RICORDO_CANCELLATO = '[ricordo cancellato]';
+  const PRIMA_RIGA = String.raw`(^|\n|\\n|")([ \t]*(?:(?:[-•*]|\[R\d+\]|LEZIONE:)[ \t]+)?)`;
+  const DOPO_RIGA = String.raw`(?=[ \t]*(?:$|\r?\n|\\n|"))`;
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  function regoleRighe(righe) {
+    const forme = new Set();
+    for (const r of Array.isArray(righe) ? righe : [righe]) {
+      const s = String(r == null ? '' : r).replace(/^\s*[-•*]\s+/, '').trim();
+      if (!s) continue;
+      forme.add(s);
+      forme.add(JSON.stringify(s).slice(1, -1));
+    }
+    return [...forme].sort((a, b) => b.length - a.length).map((f) => new RegExp(PRIMA_RIGA + escRe(f) + DOPO_RIGA, 'g'));
+  }
+
+  function riguardaMemoria(valore, righe) {
+    const regole = regoleRighe(righe);
+    let si = false;
+    stringhe(valore, (s) => { if (!si && regole.some((re) => { re.lastIndex = 0; return re.test(s); })) si = true; return s; });
+    return si;
+  }
+
+  function redigiMemoria(valore, righe) {
+    const regole = regoleRighe(righe);
+    return stringhe(valore, (s) => regole.reduce((acc, re) => acc.replace(re, `$1$2${RICORDO_CANCELLATO}`), s));
+  }
+
   global.SN_CHAT_ARCHIVE = {
     CHAT_CANCELLATA,
     formeDaDimenticare,
+    filtroGrezzo,
     riguardaChat,
     redigiChat,
+    RICORDO_CANCELLATO,
+    riguardaMemoria,
+    redigiMemoria,
     KIND_TALK,
     KIND_COMMAND,
     KINDS,
@@ -622,6 +849,7 @@
     parseTriage,
     transcriptForTriage,
     transcriptForReading,
+    rigaTrascritta,
     PEZZO_RILETTURA,
     toIndexEntry,
     excerptOf,
@@ -632,9 +860,16 @@
     search,
     searchWide,
     terminiCheDistinguono,
+    combaciaStretta,
+    testoDellaChat,
     chiedeLeNascoste,
     contieneTermine,
     posizioneTermine,
+    pagliaio,
+    trovaTermine,
+    pesiDelleParole,
+    punteggio,
+    ordinaPerPunteggio,
     snippetFor,
     toStoredMessage,
   };

@@ -8,21 +8,28 @@
 //   node tests/helpers/finto-config-routines.mjs
 // stampa `PORT=<n>` su stdout e resta in ascolto finché non viene ucciso.
 // I campi li decide l'ambiente: FINTO_CAPS (JSON, es.
-// {"cap3":5,"cap2":10,"cap1":1,"cap0":0}); FINTO_STATUS (HTTP di risposta,
+// {"cap3":5,"cap2":10,"cap1":1}); FINTO_STATUS (HTTP di risposta,
 // default 200); FINTO_RICHIEDI_BEARER=1 fa rispondere 401 senza l'intestazione
 // Authorization.
 
 import { createServer } from 'node:http';
 
-const caps = JSON.parse(process.env.FINTO_CAPS || '{"cap3":5,"cap2":10,"cap1":1,"cap0":0}');
+const caps = JSON.parse(process.env.FINTO_CAPS || '{"cap3":5,"cap2":10,"cap1":1}');
 const status = Number(process.env.FINTO_STATUS || 200);
 const richiediBearer = process.env.FINTO_RICHIEDI_BEARER === '1';
 
+// Le mappe (le classi di rischio, #2506) come Firestore le scrive: mapValue annidate.
+const valore = (v) => {
+  if (typeof v === 'number') return { integerValue: String(v) };
+  if (typeof v === 'string') return { stringValue: v };
+  if (typeof v === 'boolean') return { booleanValue: v };
+  if (v && typeof v === 'object') return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, valore(x)]).filter(([, x]) => x)) } };
+  return null;
+};
 const fields = {};
 for (const [k, v] of Object.entries(caps)) {
-  if (typeof v === 'number') fields[k] = { integerValue: String(v) };
-  else if (typeof v === 'string') fields[k] = { stringValue: v };
-  else if (typeof v === 'boolean') fields[k] = { booleanValue: v };
+  const f = valore(v);
+  if (f) fields[k] = f;
 }
 
 const server = createServer((req, res) => {

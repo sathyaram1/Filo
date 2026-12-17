@@ -8,16 +8,15 @@
 //   3. Nei Ricevuti un feedback col segno resta lì, lo dice sulla scheda, e l'approvazione
 //      lo porta «In coda».
 //   4. Automazioni: una fusione locale che ha saltato L5 si legge come tale.
-//   5. La pagina gemella dei feedback lo mette In coda come Gestione.
-//   6. «Fondi senza chiedermelo» e «È mio» non ci sono più: c'è «Segna fidato», che arriva
+//   5. «Fondi senza chiedermelo» e «È mio» non ci sono più: c'è «Segna fidato», che arriva
 //      al main come richiesta al server.
-//   7. «Copia» nomina finish solo dove il numero lo lega a un lavoro.
+//   6. «Copia» nomina finish solo dove il numero lo lega a un lavoro.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
-const FEEDBACK = 'filo://feedback/feedback.html';
 const SEGNO = { by: 'owner@esempio', at: Date.parse('2026-09-30T08:00:00Z') };
 
 function fb(over = {}) {
@@ -71,7 +70,7 @@ test('il lavoro col segno sta «In coda» con l’etichetta «server», e la sch
 
   await expect(tabBtn(page, 'local')).toHaveCount(0);
   await expect(page.locator('.mg-tab', { hasText: 'Lavori server' })).toHaveCount(0);
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (2)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
   await expect(page.locator('.mg-item')).toHaveCount(2);
   const conSegno = page.locator('.mg-item[data-id="loc-1"]');
   await expect(conSegno).toContainText('#908');
@@ -105,12 +104,13 @@ test('il segno non si mette né si toglie a mano: nessun tasto nel dettaglio, ne
     await expect(page.locator('#mgStarBtn')).toBeVisible();
     await expect(page.locator('#mgOwnerBar')).not.toContainText(/💻|[Ll]avoro server/);
     await riga.click({ button: 'right' });
-    const menu = page.locator('.mg-ctxmenu');
-    await expect(menu).toBeVisible();
-    await expect(menu).toContainText('Apri');
-    await expect(menu, p._id).not.toContainText(/💻|[Ll]avoro server/);
-    await page.keyboard.press('Escape');
-    await expect(menu).toHaveCount(0);
+    // A icone (#2555): le voci sono icone o varianti nel menu di un'icona.
+    const menu = menuDi(page);
+    await expect(menu.principale).toBeVisible();
+    const voci = (await menu.vociScritte()).join('\n');
+    expect(voci).toContain('Apri');
+    expect(voci, p._id).not.toMatch(/💻|[Ll]avoro server/);
+    await expect.poll(async () => { await page.keyboard.press('Escape'); return menu.pannelli.count(); }).toBe(0);
   }
   expect(await page.evaluate(() => window.__updates)).toEqual([]);
 });
@@ -120,16 +120,16 @@ test('nei Ricevuti col segno: resta lì, la scheda lo dice, l’approvazione lo 
   const pratica = fb({ status: 'aligned', localOnly: SEGNO });
   await apri(page, [pratica], { tab: 'inbox' });
   await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (1)');
-  await expect(page.locator('#mgAlignedBtn')).toHaveText('Approva tutti gli allineati (1) → In coda');
+  await expect(page.locator('#mgAlignedBtn')).toHaveText('Approva tutti gli allineati (1) → Fila');
   const badge = page.locator('.mg-item .mg-local-badge');
   await expect(badge).toHaveText('server');
   await expect(badge).toHaveAttribute('title', /Lavoro server\. Lo prendono le routine.*owner@esempio/);
   await page.locator('.mg-item').click();
-  await expect(page.locator('#mgAcceptBtn')).toHaveText('→ In coda');
+  await expect(page.locator('#mgAcceptBtn')).toHaveText('→ Fila');
   await expect(page.locator('#mgAcceptLocalBtn')).toHaveCount(0);
   await page.locator('#mgAcceptBtn').click();
   await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (0)');
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (1)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
   const scritte = await page.evaluate(() => window.__updates);
   expect(scritte).toHaveLength(1);
   expect(scritte[0]).toMatchObject({ type: 'feedback_update', id: 'loc-1', status: 'todo' });
@@ -161,18 +161,6 @@ test('Log: la fusione locale che ha saltato L5 dice perché non ha chiesto', asy
   await expect(page.locator('#mgDetail')).toBeVisible();
 });
 
-test('la pagina gemella dei feedback lo mette «In coda», come Gestione', async ({ openTab }) => {
-  const page = await openTab(FEEDBACK);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW);
-  await page.evaluate((items) => window.__fbTest.setData(items), [
-    fb({ localOnly: SEGNO }),
-    fb({ _id: 'q-1', seq: 700, clientId: 'utente-x', senderProof: undefined, fiducia: undefined }),
-  ]);
-  // La regola delle sezioni è una sola (MR.manageTabFor): la pagina vecchia non si tocca (la toglie #1051).
-  await expect(page.locator('#tabs [data-tab="queue"]')).toHaveText('In coda (2)');
-});
-
 test('lavoro locale fidato: il tasto della fiducia è premuto e dice da dove viene; i tasti di prima non ci sono', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   const daSessione = fb({ localOnly: SEGNO, fiduciaDa: { by: 'nascita', at: SEGNO.at } });
@@ -184,10 +172,12 @@ test('lavoro locale fidato: il tasto della fiducia è premuto e dice da dove vie
     await expect(page.locator(via)).toHaveCount(0);
   }
   await page.locator('.mg-item[data-id="loc-1"]').click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu')).toBeVisible();
-  await expect(page.locator('.mg-ctxmenu')).not.toContainText(/Segna fidato|È mio|senza chiedere/);
-  await expect(page.locator('.mg-ctxmenu')).toContainText('Togli fiducia');
-  await page.keyboard.press('Escape');
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  const voci = (await menu.vociScritte()).join('\n');
+  expect(voci).not.toMatch(/Segna fidato|È mio|senza chiedere/);
+  expect(voci).toContain('Togli fiducia');
+  await expect.poll(async () => { await page.keyboard.press('Escape'); return menu.pannelli.count(); }).toBe(0);
   expect(await page.evaluate(() => window.__updates)).toEqual([]);
 });
 
@@ -225,20 +215,25 @@ test('segnalato dai giudici o dal filtro: «Segna fidato» dal tasto destro avve
   await page.evaluate((i) => window.__mgTest.openDetail(i), 's-4');
   await expect(page.locator('#mgFiduciaBtn')).toHaveAttribute('title', /Attenzione: .*attacco.*guardalo prima/);
   await page.locator('.mg-item[data-id="s-4"]').click({ button: 'right' });
-  const voce = page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Segna fidato' });
-  await expect(voce).toHaveAttribute('title', /Attenzione: .*attacco.*guardalo prima/);
-  await page.keyboard.press('Escape');
+  // A icone (#2555): l'avvertimento deve arrivare a chi sta per scegliere l'icona, come arrivava col fumetto della voce.
+  const menu = menuDi(page);
+  const voce = menu.voce('Segna fidato');
+  await expect(voce).toHaveCount(1);
+  await voce.hover();
+  await expect(menu.principale).toContainText(/Attenzione: .*attacco.*guardalo prima/);
+  await expect.poll(async () => { await page.keyboard.press('Escape'); return menu.pannelli.count(); }).toBe(0);
   await page.locator('.mg-item[data-id="s-5"]').click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu')).toBeVisible();
-  await expect(page.locator('.mg-ctxmenu')).not.toContainText(/[Ll]avoro server/);
-  await page.keyboard.press('Escape');
+  await expect(menu.principale).toBeVisible();
+  expect((await menu.vociScritte()).join('\n')).not.toMatch(/[Ll]avoro server/);
+  await expect.poll(async () => { await page.keyboard.press('Escape'); return menu.pannelli.count(); }).toBe(0);
   expect(await page.evaluate(() => window.__updates.filter((u) => 'localOnly' in u))).toEqual([]);
 });
 
 // Giro 4 della verifica locale: un lavoro locale preso in carico non riceve le frasi delle routine.
 test('un lavoro locale «In lavorazione» dice che lo porta avanti una sessione, non che rientra in coda da solo', async ({ openTab }) => {
   const page = await openTab(MANAGE);
-  const da = new Date(Date.now() - 40 * 60 * 1000).toISOString();
+  // Oltre la tolleranza del battito (50 minuti da #2469): la routine senza battito è ferma, il lavoro locale no.
+  const da = new Date(Date.now() - 70 * 60 * 1000).toISOString();
   const preso = fb({ status: 'working', workingSince: da, localOnly: SEGNO });
   const routine = fb({ _id: 'r-1', seq: 701, clientId: 'utente-x', senderProof: undefined, fiducia: undefined, status: 'working', workingSince: da });
   await apri(page, [preso, routine]);
@@ -257,5 +252,11 @@ test('«Copia» sui feedback degli utenti non parla di finish', async ({ openTab
   const utente = fb({ _id: 'u-1', seq: 911, clientId: 'abc', senderProof: undefined, fiducia: undefined });
   await apri(page, [utente], { tab: 'queue' });
   await page.locator('.mg-item[data-id="u-1"]').click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Copia #911' })).toHaveAttribute('title', 'Il numero con cui parlarne');
+  // A icone (#2555) la voce non ha più il fumetto che la spiegava: qui conta che non parli di finish.
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  const copia = (await menu.vociScritte()).filter((v) => v.includes('Copia #911'));
+  expect(copia).toHaveLength(1);
+  expect(copia[0]).not.toMatch(/finish/);
+  await expect(menu.principale).not.toContainText(/finish/);
 });

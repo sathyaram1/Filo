@@ -1,7 +1,8 @@
 // Permessi delle pagine web (#591.1): microfono, fotocamera e appunti li decide l'utente nella cornice della finestra,
 // non la pagina. Regole: src/main/services/permessiPagine.js. Dispositivi finti: nessuna periferica vera coinvolta.
 
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync, mkdirSync, writeFileSync, chmodSync, readFileSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { resolve, dirname, join, delimiter } from 'node:path';
@@ -11,6 +12,7 @@ import { argomentiScala } from './helpers/scala.mjs';
 import { chiudiApp } from './fixtures/electron.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { nelMondoDiFilo } from './helpers/riquadri.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -36,6 +38,60 @@ const PAGINE = {
 
 // La finestra nascosta si chiude a caricamento finito: un riquadro lento tiene viva la pagina mentre chiede.
 PAGINE['/media-lenta'] = PAGINE['/media'] + '<iframe src="/lento"></iframe>';
+// Un finto avviso di virus (#591.6): allarme sonoro, voce e finestra di dialogo appena si apre.
+const BIP = (() => {
+  const n = 8000; const b = Buffer.alloc(44 + n);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34);
+  b.write('data', 36); b.writeUInt32LE(n, 40);
+  for (let i = 0; i < n; i++) b[44 + i] = 128 + Math.round(100 * Math.sin(i / 3));
+  return 'data:audio/wav;base64,' + b.toString('base64');
+})();
+PAGINE['/allarme'] = `<!doctype html><meta charset="utf-8"><title>Avviso</title><p>Il tuo computer è infetto</p>
+<iframe src="/lento"></iframe>
+<script>
+  const m = (x) => fetch('/esito?m=' + encodeURIComponent(x));
+  const a = new Audio(${JSON.stringify(BIP)}); a.loop = true;
+  a.play().then(() => m('allarme:suona'), (e) => m('allarme:' + e.name));
+  const ctx = new AudioContext();
+  setTimeout(() => m('contesto:' + ctx.state), 500);
+  try {
+    const u = new SpeechSynthesisUtterance('Il tuo computer è infetto, chiama il numero');
+    u.onstart = () => m('voce:parla'); u.onerror = (e) => m('voce:' + e.error);
+    speechSynthesis.speak(u);
+  } catch (e) { m('voce:' + e.name); }
+  setTimeout(() => { alert('Il tuo computer è infetto, chiama il numero'); m('dopo:avviso'); }, 200);
+  setTimeout(() => { m('conferma:' + confirm('Chiami adesso?')); }, 400);
+  setTimeout(() => { window.print(); m('dopo:stampa'); }, 600);
+</script>`;
+// Un finto avviso che aspetta la fine del caricamento, quando la stampa non si rimanda più (#591.7); dal riquadro prova
+// la stessa strada, e poi rimanda da script come la pagina di un accorciatore.
+PAGINE['/avviso-caricato'] = `<!doctype html><meta charset="utf-8"><title>Avviso</title><p>Il tuo computer è infetto</p>
+<script>
+  const m = (x) => fetch('/esito?m=' + encodeURIComponent(x));
+  addEventListener('load', () => {
+    setTimeout(() => { alert('Il tuo computer è infetto, chiama il numero'); m('dopo:avviso'); }, 100);
+    setTimeout(() => { window.print(); m('dopo:stampa'); }, 300);
+    setTimeout(() => {
+      const f = document.createElement('iframe');
+      document.body.appendChild(f);
+      f.contentWindow.print(); m('dopo:stampa-riquadro');
+    }, 500);
+    setTimeout(() => { location.href = '/arrivo'; }, 800);
+  });
+</script>`;
+// La stessa pagina servita dal suo service worker, che non passa dalla rete dove Filo mette la sandbox: la sua copia
+// rimanda a /arrivo-sw, quella della rete a /arrivo.
+const SW = `self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', (e) => {
+  if (e.request.mode !== 'navigate') return;
+  e.respondWith(new Response(${JSON.stringify(PAGINE['/avviso-caricato'].replace("'/arrivo'", "'/arrivo-sw'"))}, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+});`;
+PAGINE['/avviso-sw'] = `<!doctype html><meta charset="utf-8"><title>Attendi</title><script>
+  navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(() => { location.href = '/avviso-caricato'; },
+    (e) => fetch('/esito?m=' + encodeURIComponent('sw:' + e.name)));
+</script>`;
 PAGINE['/microfono'] = PAGINE['/media'].replace('{ audio: true, video: true }', '{ audio: true }');
 PAGINE['/fotocamera'] = `<!doctype html><meta charset="utf-8"><title>Modulo</title><textarea autofocus></textarea><script>
   window.__prova = () => navigator.mediaDevices.getUserMedia({ video: true }).then(
@@ -185,20 +241,44 @@ const dopoUnClic = (azione) => `<!doctype html><meta charset="utf-8"><title>Prov
 PAGINE['/schermi'] = dopoUnClic("window.getScreenDetails().then(() => m('schermi:letti'), (e) => m('schermi:' + e.name));");
 PAGINE['/presenza'] = dopoUnClic("IdleDetector.requestPermission().then((x) => m('presenza:' + x), (e) => m('presenza:' + e.name));");
 PAGINE['/font'] = dopoUnClic("window.queryLocalFonts().then((f) => m('font:' + (f.length ? 'letti' : 'vuoti')), (e) => m('font:' + e.name));");
+// Una pagina qualsiasi che legge l'elenco dei dispositivi: i nomi (uguali in ogni sito) arrivano solo col sì (#1524).
+PAGINE['/dispositivi'] = `<!doctype html><meta charset="utf-8"><title>Dispositivi</title>
+<button id="b" style="position:fixed;top:200px;left:200px">Microfono</button>
+<script>
+  const m = (x) => fetch('/esito?m=' + encodeURIComponent(x));
+  const nomi = () => navigator.mediaDevices.enumerateDevices().then((l) => [...new Set(l.filter((d) => d.label).map((d) => d.kind))].sort().join(',') || 'nessuno');
+  const stato = (name) => navigator.permissions.query({ name }).then((s) => s.state, (e) => e.name);
+  Promise.all([nomi(), stato('microphone'), stato('midi')]).then(([n, mic, midi]) => m('prima:' + n + '/' + mic + '/' + midi));
+  document.getElementById('b').addEventListener('click', () => navigator.mediaDevices.getUserMedia({ audio: true }).then(
+    (s) => { s.getTracks().forEach((t) => t.stop()); return nomi().then((n) => m('dopo:' + n)); }, (e) => m('mic:' + e.name)));
+</script>`;
 PAGINE['/spazio'] = dopoUnClic("navigator.storage.persist().then((x) => m('spazio:' + x), (e) => m('spazio:' + e.name));");
 // Un sito che carica foto (#1069): l'utente gli dà la cartella da leggere, e al clic su «Carica» il sito prova a scriverci.
 PAGINE['/cartella'] = `<!doctype html><meta charset="utf-8"><title>Carica foto</title>
-<style>body{margin:0}#zona{position:fixed;inset:0}#carica{position:fixed;top:200px;left:200px;z-index:1}</style>
-<div id="zona">trascina qui la cartella</div><button id="carica">Carica</button>
+<style>body{margin:0}#zona{position:fixed;inset:0}#carica{position:fixed;top:200px;left:200px;z-index:1}#tutte{position:fixed;top:260px;left:200px;z-index:1}</style>
+<div id="zona">trascina qui la cartella</div><button id="carica">Carica</button><button id="tutte">Carica in tutte</button>
 <script>
   const m = (x) => fetch('/esito?m=' + encodeURIComponent(x));
   let cartella = null;
+  const cartelle = [];
   const zona = document.getElementById('zona');
   zona.addEventListener('dragover', (e) => e.preventDefault());
+  // #1069.2: più cartelle chieste insieme, ognuna con la sua risposta.
+  document.getElementById('tutte').addEventListener('click', () => Promise.all(cartelle.map(async (c) => {
+    const x = await c.requestPermission({ mode: 'readwrite' }).catch((err) => err.name);
+    m('scrittura:' + c.name + ':' + x);
+    if (x !== 'granted') return;
+    const f = await c.getFileHandle('lasciato.txt', { create: true });
+    const w = await f.createWritable();
+    await w.write('cifrato');
+    await w.close();
+    m('scritto:' + c.name);
+  })));
   zona.addEventListener('drop', async (e) => {
     e.preventDefault();
     try {
       cartella = await e.dataTransfer.items[0].getAsFileSystemHandle();
+      cartelle.push(cartella);
       m('cartella:' + cartella.kind + ':' + (await cartella.queryPermission({ mode: 'read' })) + '/' + (await cartella.queryPermission({ mode: 'readwrite' })));
     } catch (err) { m('cartella:' + err.name); }
   });
@@ -215,6 +295,41 @@ PAGINE['/cartella'] = `<!doctype html><meta charset="utf-8"><title>Carica foto</
     } catch (err) { m('scritto:' + err.name); }
   });
 </script>`;
+// #1726.1: un editor che vive in un riquadro della stessa origine salva sulla cartella che la pagina ha ricevuto.
+PAGINE['/cartella-riquadro'] = `<!doctype html><meta charset="utf-8"><title>Editor</title>
+<style>body{margin:0}#zona{position:fixed;inset:0}#editor{position:fixed;top:200px;left:200px;width:300px;height:120px;border:0;z-index:1}</style>
+<div id="zona">trascina qui la cartella</div><iframe id="editor" src="/editor-nel-riquadro"></iframe>
+<script>
+  const m = (x) => fetch('/esito?m=' + encodeURIComponent(x));
+  const zona = document.getElementById('zona');
+  zona.addEventListener('dragover', (e) => e.preventDefault());
+  zona.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    try {
+      const cartella = await e.dataTransfer.items[0].getAsFileSystemHandle();
+      document.getElementById('editor').contentWindow.postMessage(cartella, location.origin);
+      m('cartella:' + cartella.kind + ':' + (await cartella.queryPermission({ mode: 'read' })) + '/' + (await cartella.queryPermission({ mode: 'readwrite' })));
+    } catch (err) { m('cartella:' + err.name); }
+  });
+</script>`;
+PAGINE['/editor-nel-riquadro'] = `<!doctype html><meta charset="utf-8"><style>body{margin:0}</style><button id="salva">Salva</button>
+<script>
+  const m = (x) => fetch('/esito?m=' + encodeURIComponent(x));
+  let cartella = null;
+  addEventListener('message', (e) => { if (e.origin === location.origin) cartella = e.data; });
+  document.getElementById('salva').addEventListener('click', async () => {
+    const x = await cartella.requestPermission({ mode: 'readwrite' }).catch((err) => err.name);
+    m('scrittura:' + x);
+    if (x !== 'granted') return;
+    try {
+      const f = await cartella.getFileHandle('lasciato.txt', { create: true });
+      const w = await f.createWritable();
+      await w.write('dal riquadro');
+      await w.close();
+      m('scritto');
+    } catch (err) { m('scritto:' + err.name); }
+  });
+</script>`;
 
 let server;
 let origine;
@@ -222,6 +337,7 @@ test.beforeAll(async () => {
   server = createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
     if (u.pathname === '/esito') { esiti.push(u.searchParams.get('m')); res.end('ok'); return; }
+    if (u.pathname === '/sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); res.end(SW); return; }
     if (u.pathname === '/lento') { const t = setTimeout(() => { try { res.end('x'); } catch (_) {} }, 20_000); t.unref?.(); return; }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     if (u.pathname === '/ospite') { res.end(ospite(`http://${LUNGO}:${server.address().port}`)); return; }
@@ -271,6 +387,9 @@ test.afterEach(async () => {
 
 const apri = (percorso) => shell.evaluate((u) => window.filoShell.tabs.open(u), origine + percorso);
 const barra = () => shell.locator('#permesso-bar');
+// Nel contenitore X non ha un gestore delle finestre: le finestre tornano vuote dopo tre secondi e l'elenco dello schermo
+// le richiede (#778.4), circa dieci secondi prima che la domanda compaia.
+const ELENCO_SCHERMO = 25_000;
 
 test('microfono e fotocamera: la cornice chiede col nome del sito, Consenti li dà alla pagina e per quel sito non si richiede', async () => {
   test.setTimeout(60_000);
@@ -312,11 +431,11 @@ test('appunti: la pagina non legge quello che hai copiato senza un sì; Incolla 
   await barra().getByRole('button', { name: 'Non consentire', exact: true }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['negato:NotAllowedError']);
 
-  // Incolla di Filo nel campo del sito: gli appunti li legge il main, la pagina non riceve il permesso (#586).
+  // Incolla di Filo nel campo del sito, dal menu nello strato: gli appunti li legge il main, la pagina non riceve il
+  // permesso (#586) e non li può chiedere (#1056).
   const pagina = paginaDi(origine);
   await pagina.locator('input').click({ button: 'right' });
-  await pagina.keyboard.press('Escape');
-  await nelMondoDiFilo(app, pagina, () => globalThis.SN_ACTIONS.pasteFromClipboard());
+  await menuDi(pagina).incolla.click();
   await expect.poll(() => pagina.evaluate(() => document.querySelector('input').value), { timeout: 10_000 }).toBe('parola-segreta');
   await pagina.evaluate(() => window.__prova());
   await expect.poll(() => esiti.length, { timeout: 10_000 }).toBe(2);
@@ -329,6 +448,51 @@ test('la finestra nascosta del controllo profondo nega microfono e fotocamera al
   await app.evaluate(async (_e, u) => globalThis.SN_SAFEBROWSE.sandbox.detonate(u), origine + '/media-lenta');
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['negato:NotAllowedError']);
   await expect(barra()).toBeHidden();
+});
+
+// La copia nascosta di un finto avviso di virus non suona, non parla e non mostra finestre di dialogo (#591.6).
+test('la finestra nascosta del controllo profondo è muta e non mostra le finestre di dialogo della pagina', async () => {
+  test.setTimeout(60_000);
+  // Playwright chiude da sé le finestre di dialogo che vede: chi le ascolta le lascia aperte, come davanti all'utente.
+  app.on('window', (p) => p.on('dialog', () => {}));
+  const finito = app.evaluate(async (_e, u) => { await globalThis.SN_SAFEBROWSE.sandbox.detonate(u); return true; }, origine + '/allarme');
+  await expect.poll(() => esiti.includes('dopo:stampa'), { timeout: 10_000, message: JSON.stringify(esiti) }).toBe(true);
+  const muta = await app.evaluate(({ webContents }) => webContents.getAllWebContents()
+    .filter((w) => /\/allarme$/.test(w.getURL())).map((w) => w.isAudioMuted()));
+  expect(muta).toEqual([true]);
+  expect(esiti).toContain('allarme:NotAllowedError');
+  expect(esiti).toContain('contesto:suspended');
+  expect(esiti).toContain('voce:not-allowed');
+  expect(esiti).toContain('dopo:avviso');
+  expect(esiti).toContain('conferma:false');
+  expect(await finito).toBe(true);
+  const rimaste = await app.evaluate(({ webContents }) => webContents.getAllWebContents().filter((w) => /\/allarme$/.test(w.getURL())).length);
+  expect(rimaste, 'a controllo finito della copia non resta niente').toBe(0);
+});
+
+// La stampa chiesta a pagina caricata, dalla pagina o da un suo riquadro, non apre la finestra del sistema (#591.7).
+test('la copia nascosta che segue un link accorciato non apre la stampa di una pagina già caricata e trova lo stesso dove rimanda', async () => {
+  test.setTimeout(60_000);
+  app.on('window', (p) => p.on('dialog', () => {}));
+  const dest = await app.evaluate(async (_e, u) => {
+    const r = await globalThis.SN_SAFEBROWSE.sandbox.destinazione(u, (x) => x === u);
+    return r && r.destinazione;
+  }, origine + '/avviso-caricato');
+  // Con la finestra di stampa aperta la pagina resta ferma sulla chiamata: non segna niente e non rimanda.
+  expect(esiti).toEqual(expect.arrayContaining(['dopo:avviso', 'dopo:stampa', 'dopo:stampa-riquadro']));
+  expect(dest).toBe(origine + '/arrivo');
+});
+
+test('la copia nascosta non apre la stampa neanche della pagina che si fa servire dal suo service worker', async () => {
+  test.setTimeout(60_000);
+  app.on('window', (p) => p.on('dialog', () => {}));
+  const dest = await app.evaluate(async (_e, u) => {
+    const r = await globalThis.SN_SAFEBROWSE.sandbox.destinazione(u, (x) => /\/avviso-(sw|caricato)$/.test(x));
+    return r && r.destinazione;
+  }, origine + '/avviso-sw');
+  expect(esiti).toEqual(expect.arrayContaining(['dopo:avviso', 'dopo:stampa', 'dopo:stampa-riquadro']));
+  // La copia del service worker rimanderebbe altrove: arriva quella della rete, con la sandbox.
+  expect(dest).toBe(origine + '/arrivo');
 });
 
 const paginaDi = (base) => app.windows().find((w) => w.url().startsWith(base));
@@ -358,7 +522,7 @@ test('la domanda aspetta chi risponde con calma: dopo quindici secondi Consenti 
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['concesso:audio']);
 });
 
-test('«Azzera i permessi del sito» nel menu della scheda toglie un no: la pagina può chiedere di nuovo', async () => {
+test('la riga «Microfono: negato» nel menu della scheda toglie il no: la pagina può chiedere di nuovo', async () => {
   test.setTimeout(60_000);
   await apri('/microfono');
   await expect(barra()).toBeVisible({ timeout: 10_000 });
@@ -373,11 +537,11 @@ test('«Azzera i permessi del sito» nel menu della scheda toglie un no: la pagi
   let menu = null;
   await expect.poll(async () => {
     for (const w of app.windows()) {
-      try { if (await w.evaluate(() => /Azzera i permessi del sito/.test(document.body.innerText))) { menu = w; return true; } } catch (_) {}
+      try { if (await w.evaluate(() => /Microfono: negato/.test(document.body.textContent))) { menu = w; return true; } } catch (_) {}
     }
     return false;
   }, { timeout: 8_000 }).toBe(true);
-  await menu.evaluate(() => [...document.querySelectorAll('button.item')].find((b) => /Azzera i permessi/.test(b.textContent)).click());
+  await menu.evaluate(() => [...document.querySelectorAll('button.item')].find((b) => /Microfono: negato/.test(b.textContent)).click());
 
   await paginaDi(origine).reload();
   await expect(barra()).toBeVisible({ timeout: 10_000 });
@@ -486,9 +650,9 @@ test('Detta su un sito a cui hai negato il microfono: il testo arriva, e il sito
     };
   });
   const pagina = paginaDi(origine);
+  // Detta scelta nel menu nello strato: il microfono si apre dopo un clic che il main ha visto (#1056).
   await pagina.locator('#campo').click({ button: 'right' });
-  await pagina.keyboard.press('Escape');
-  await nelMondoDiFilo(app, pagina, () => globalThis.SN_TTS.startDictation());
+  await menuDi(pagina).icona('dictate').click();
   await expect.poll(() => shell.evaluate(() => Boolean(window.__micFinto)), { timeout: 10_000 }).toBe(true);
   // Mentre Filo ascolta, il sito chiede il microfono: resta no, senza domanda.
   await pagina.evaluate(() => window.__prova());
@@ -508,7 +672,7 @@ test('condividere lo schermo: dopo un clic la cornice chiede cosa mostrare, la s
   const pagina = paginaDi(origine);
   await pagina.waitForLoadState('domcontentloaded');
   await pagina.locator('#b').click();
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toBeVisible({ timeout: ELENCO_SCHERMO });
   await expect(barra()).toContainText('vuole vedere il tuo schermo');
   const fonti = barra().locator('.permesso-fonte');
   await expect(fonti.first()).toBeVisible();
@@ -524,14 +688,82 @@ test('condividere lo schermo: dopo un clic la cornice chiede cosa mostrare, la s
 
   // Una scheda di Filo si può mostrare da sola.
   await pagina.locator('#b').click();
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toBeVisible({ timeout: ELENCO_SCHERMO });
   await barra().locator('.permesso-fonte', { hasText: 'Questa scheda' }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['schermo:video', 'schermo:video']);
 
   await pagina.locator('#b').click();
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toBeVisible({ timeout: ELENCO_SCHERMO });
   await barra().getByRole('button', { name: 'Non consentire', exact: true }).click();
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['schermo:video', 'schermo:video', 'schermo:NotAllowedError']);
+});
+
+// #778.4: il sistema che alla prima richiesta delle finestre risponde a vuoto e alla seconda le dà. L'elenco del sito le
+// richiede, come Filo che guarda, e la finestra dell'altra app si offre.
+test('le finestre tornate vuote alla prima richiesta si richiedono: la cornice offre al sito quella dell\'altra app', async () => {
+  test.setTimeout(60_000);
+  await app.evaluate(({ desktopCapturer }) => {
+    const vera = desktopCapturer.getSources;
+    globalThis.__finestreChieste = 0;
+    desktopCapturer.getSources = async (o) => {
+      if (!o.types.includes('window')) return vera.call(desktopCapturer, o);
+      globalThis.__finestreChieste += 1;
+      return globalThis.__finestreChieste === 1 ? [] : [{ id: 'window:4242:0', name: 'Errore - Programma di prova' }];
+    };
+  });
+  await apri('/schermo');
+  await expect.poll(() => Boolean(paginaDi(origine)), { timeout: 10_000 }).toBe(true);
+  const pagina = paginaDi(origine);
+  await pagina.waitForLoadState('domcontentloaded');
+  await pagina.locator('#b').click();
+  await expect(barra()).toContainText('vuole vedere il tuo schermo', { timeout: ELENCO_SCHERMO });
+  await expect(barra().locator('.permesso-fonte[data-tipo="finestra"]', { hasText: 'Errore - Programma di prova' })).toBeVisible();
+  await expect(barra().locator('.permesso-fonte[data-tipo="schermo"]')).toHaveCount(1);
+  expect(await app.evaluate(() => globalThis.__finestreChieste)).toBe(2);
+  await shell.screenshot({ path: 'tests/.shots/778-4-sito-finestre-richieste.png' });
+});
+
+// #2968: su Wayland le finestre delle altre app non si elencano e ogni richiesta apre il selettore del sistema.
+test('su Wayland la cornice offre il selettore del sistema accanto alle schede, lo apre una volta sola al clic e la scelta arriva al sito', async () => {
+  test.setTimeout(60_000);
+  await app.evaluate(({ app: a }) => {
+    const F = process.mainModule.require(process.mainModule.require('node:path').join(a.getAppPath(), 'src', 'main', 'services', 'fontiSchermo.js'));
+    const { elenca } = F;
+    globalThis.__richieste = 0;
+    F.selettore = () => 'wayland';
+    F.elenca = async (...x) => { globalThis.__richieste += 100; return elenca(...x); };
+    // Il selettore di Wayland qui (X) non c'è: torna lo schermo, come se l'utente l'avesse scelto. X a volte risponde a
+    // vuoto (#778.1), e si richiede.
+    F.dalSelettore = async () => {
+      globalThis.__richieste++;
+      for (let i = 0; i < 4; i++) {
+        const { schermi } = await elenca({ anteprima: { width: 1, height: 1 } });
+        if (schermi[0]) return schermi[0].sorgente;
+        await new Promise((ok) => setTimeout(ok, 500));
+      }
+      return null;
+    };
+  });
+  await apri('/schermo');
+  await expect.poll(() => Boolean(paginaDi(origine)), { timeout: 10_000 }).toBe(true);
+  const pagina = paginaDi(origine);
+  await pagina.waitForLoadState('domcontentloaded');
+  await pagina.locator('#b').click();
+  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  const voce = barra().locator('.permesso-fonte[data-tipo="selettore"]');
+  await expect(voce).toHaveCount(1);
+  await expect(voce).toHaveText('Schermo o finestra…');
+  await expect(voce).toHaveAttribute('data-tip', 'Lo scegli nel selettore del sistema');
+  expect(await voce.locator('.permesso-fonte-nome').evaluate((n) => n.scrollWidth <= n.clientWidth), 'il nome si legge intero').toBe(true);
+  await expect(barra().locator('.permesso-fonte', { hasText: 'Questa scheda' })).toHaveCount(1);
+  await expect(barra().locator('.permesso-fonte[data-tipo="schermo"], .permesso-fonte[data-tipo="finestra"]')).toHaveCount(0);
+  expect(await app.evaluate(() => globalThis.__richieste), 'né elenco né selettore prima della scelta').toBe(0);
+  await shell.screenshot({ path: 'tests/.shots/2968-wayland-scelta.png' });
+  await voce.click();
+  await expect.poll(() => esiti.slice(), { timeout: 15_000 }).toEqual(['schermo:video']);
+  await expect(barra()).toBeHidden();
+  expect(await app.evaluate(() => globalThis.__richieste), 'una richiesta sola al sistema').toBe(1);
+  await expect(shell.locator('.tab .tab-permessi .segno[data-parte="schermo"]')).toBeVisible({ timeout: 5_000 });
 });
 
 // Scelta dell'owner (#586, A): il segno dice cosa il sito ha avuto in questa pagina, e nessun sito lo può spegnere.
@@ -568,7 +800,7 @@ test('la strada vecchia per lo schermo (chromeMediaSource) non dà al sito né l
   await pagina.locator('#nota').fill('appunti della riunione');
   await pagina.locator('#v').click();
   // Chi la usa vede la stessa domanda; anche scegliendo lo schermo, al sito non arriva niente e la pagina resta (#586).
-  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toBeVisible({ timeout: ELENCO_SCHERMO });
   const fonte = barra().locator('.permesso-fonte[data-tipo="schermo"]');
   await expect(fonte).toBeEnabled({ timeout: 5_000 });
   await fonte.click();
@@ -587,7 +819,7 @@ test('un widget incorporato di un altro sito chiede lo schermo dopo un clic al s
   const pagina = paginaDi(origine);
   await pagina.waitForLoadState('load');
   await pagina.frameLocator('#r').locator('#w').click();
-  await expect(barra()).toContainText('vuole vedere il tuo schermo', { timeout: 10_000 });
+  await expect(barra()).toContainText('vuole vedere il tuo schermo', { timeout: ELENCO_SCHERMO });
   const fonte = barra().locator('.permesso-fonte[data-tipo="schermo"]');
   await expect(fonte).toBeEnabled({ timeout: 5_000 });
   await fonte.click();
@@ -603,7 +835,7 @@ test('un riquadro di un altro sito che usa o finge la strada vecchia non fa fall
   await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['riquadro:NotAllowedError']);
   await pagina.locator('#b').click();
   const fonte = barra().locator('.permesso-fonte[data-tipo="schermo"]');
-  await expect(fonte).toBeEnabled({ timeout: 10_000 });
+  await expect(fonte).toBeEnabled({ timeout: ELENCO_SCHERMO });
   await fonte.click();
   await expect.poll(() => esiti.filter((x) => x.startsWith('schermo:')), { timeout: 10_000 }).toEqual(['schermo:video']);
 });
@@ -623,7 +855,7 @@ test('i segni sulla scheda di una videochiamata non si mangiano il titolo: con p
   }
   await pagina.locator('#b').click();
   const fonte = barra().locator('.permesso-fonte[data-tipo="schermo"]');
-  await expect(fonte).toBeEnabled({ timeout: 10_000 });
+  await expect(fonte).toBeEnabled({ timeout: ELENCO_SCHERMO });
   await fonte.click();
   await expect.poll(() => esiti.includes('schermo:ok'), { timeout: 10_000 }).toBe(true);
   const scheda = shell.locator('.tab', { has: shell.locator('.tab-permessi .segno') });
@@ -682,7 +914,10 @@ test('una pagina che si riscrive in un documento blob non ottiene niente senza d
   // Quale domanda arriva prima dipende da quanto ci mette la fotocamera ad accendersi (nel contenitore delle routine oltre
   // sei secondi): conta che il sito chieda col suo nome.
   await expect(barra()).toContainText(/microfono e fotocamera|quello che hai copiato/, { timeout: 10_000 });
-  await expect(barra().locator('strong')).toHaveText(new URL(origine).host);
+  // Le due domande possono stare insieme, una riga ciascuna (#1069.2): ognuna col nome del sito.
+  const nomi = await barra().locator('.permesso-chi strong').allTextContents();
+  expect(nomi.length).toBeGreaterThan(0);
+  expect(new Set(nomi)).toEqual(new Set([new URL(origine).host]));
   await new Promise((ok) => setTimeout(ok, 2500));
   expect(esiti).toContain('notifiche:default');
   expect(esiti).not.toContain('media:concesso');
@@ -745,7 +980,7 @@ test('le risposte date restano dopo aver riaperto Filo, e dalla pagina Sicurezza
   await expect.poll(() => { sicurezza = app.windows().find((w) => w.url().startsWith('filo://security')); return Boolean(sicurezza); }, { timeout: 10_000 }).toBe(true);
   const righe = sicurezza.locator('#sec-perm-list li');
   await expect(righe).toHaveCount(2, { timeout: 10_000 });
-  await expect(righe.filter({ hasText: 'Notifiche: consentito' })).toContainText('127.0.0.1');
+  await expect(righe.filter({ hasText: 'Notifiche: consentite' })).toContainText('127.0.0.1');
   await expect(righe.filter({ hasText: 'Microfono: consentito' })).toHaveCount(1);
   await righe.filter({ hasText: 'Microfono' }).getByRole('button', { name: 'Togli' }).click();
   await expect(righe).toHaveCount(1);
@@ -753,11 +988,78 @@ test('le risposte date restano dopo aver riaperto Filo, e dalla pagina Sicurezza
   await expect(barra()).toContainText('vuole usare il microfono', { timeout: 10_000 });
 });
 
+const paginaSicurezza = async () => {
+  let p = null;
+  await expect.poll(() => { p = app.windows().find((w) => w.url().startsWith('filo://security')); return Boolean(p); }, { timeout: 10_000 }).toBe(true);
+  return p;
+};
+const NESSUNA = ['Nessuna risposta data a un sito.'];
+
+// La pagina Sicurezza già aperta mostra le risposte date dopo, e quelle tolte dal menu della scheda (#591.6).
+test('la pagina Sicurezza già aperta si aggiorna da sé quando si risponde a un sito o si toglie la risposta dalla scheda', async () => {
+  test.setTimeout(90_000);
+  await shell.evaluate(() => window.filoShell.tabs.open('filo://security/security.html'));
+  const sicurezza = await paginaSicurezza();
+  const righe = sicurezza.locator('#sec-perm-list li');
+  await expect(righe).toHaveText(NESSUNA, { timeout: 10_000 });
+  await apri('/microfono');
+  const si = barra().getByRole('button', { name: 'Consenti', exact: true });
+  await expect(si).toBeEnabled({ timeout: 10_000 });
+  await si.click();
+  await expect.poll(() => esiti.includes('concesso:audio'), { timeout: 10_000 }).toBe(true);
+  await expect(righe.filter({ hasText: 'Microfono: consentito' })).toHaveCount(1, { timeout: 5_000 });
+
+  // Il «dimentica» del menu della scheda, per la strada che usa la cornice.
+  const id = await app.evaluate(({ BrowserWindow }, u) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const t = w._filoTabs.tabs.find((x) => x.view && x.view.webContents.getURL().startsWith(u));
+    return t ? t.id : null;
+  }, origine + '/microfono');
+  const tolte = await shell.evaluate((x) => window.filoShell.tabs.dimenticaPermessi(x), id);
+  expect(tolte.tolte, 'la scheda aveva la risposta da togliere').toBe(1);
+  await expect(righe).toHaveText(NESSUNA, { timeout: 5_000 });
+});
+
+// Quello che si toglie dalla pagina Sicurezza aperta in incognito resta tolto, come dalla finestra normale (#591.6).
+for (const incognito of [true, false]) {
+  test(`tolta dalla pagina Sicurezza ${incognito ? 'in incognito' : 'della finestra normale'}, la risposta non torna alla riapertura`, async () => {
+    test.setTimeout(120_000);
+    await apri('/microfono');
+    const si = barra().getByRole('button', { name: 'Consenti', exact: true });
+    await expect(si).toBeEnabled({ timeout: 10_000 });
+    await si.click();
+    await expect.poll(() => esiti.includes('concesso:audio'), { timeout: 10_000 }).toBe(true);
+
+    if (incognito) {
+      await shell.evaluate(() => window.filoShell.openIncognito());
+      await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+        const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito);
+        if (!w || !w._filoTabs || !w._filoTabs.tabs.length) return false;
+        w._filoTabs.openTab('filo://security/security.html');
+        return true;
+      }), { timeout: 15_000 }).toBe(true);
+    } else {
+      await shell.evaluate(() => window.filoShell.tabs.open('filo://security/security.html'));
+    }
+    const sicurezza = await paginaSicurezza();
+    const righe = sicurezza.locator('#sec-perm-list li');
+    await expect(righe.filter({ hasText: 'Microfono: consentito' })).toHaveCount(1, { timeout: 10_000 });
+    await righe.filter({ hasText: 'Microfono' }).getByRole('button', { name: 'Togli' }).click();
+    await expect(righe).toHaveText(NESSUNA);
+    await chiudiApp(app);
+
+    esiti.length = 0;
+    await avvia();
+    await apri('/microfono');
+    await expect(barra()).toContainText('vuole usare il microfono', { timeout: 10_000 });
+    expect(esiti, 'il sito non riprende il microfono da solo').toEqual([]);
+  });
+}
+
 // Quello che Chrome chiede si chiede, quello che concede passa: prima di #591 passava tutto, dopo il giro 19 niente.
 for (const [via, dopo, domanda] of [
   ['/schermi', 'schermi:letti', 'vuole usare tutti i tuoi schermi'],
   ['/presenza', 'presenza:granted', 'vuole sapere quando sei al computer'],
-  ['/font', 'font:letti', null],
   ['/spazio', 'spazio:true', null],
 ]) {
   test(`dopo un clic sulla pagina, ${via.slice(1)}: ${domanda ? 'Filo chiede e col sì la pagina funziona' : 'passa come in Chrome'}`, async () => {
@@ -778,6 +1080,37 @@ for (const [via, dopo, domanda] of [
     if (!domanda) await expect(barra()).toBeHidden();
   });
 }
+
+// L'elenco dei font installati rivela i programmi ed è uguale in ogni sito: Electron non lo fa chiedere, quindi niente (#1524).
+test('i font del computer: dopo un clic sulla pagina il sito non legge l\'elenco, e nessuna domanda', async () => {
+  test.setTimeout(60_000);
+  await apri('/font');
+  let pagina = null;
+  await expect.poll(() => { pagina = paginaDi(origine + '/font'); return Boolean(pagina); }, { timeout: 10_000 }).toBe(true);
+  await pagina.waitForLoadState('domcontentloaded');
+  await pagina.locator('#b').click();
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['font:vuoti']);
+  await expect(barra()).toBeHidden();
+});
+
+test('i nomi di microfoni e uscite audio il sito li legge solo dopo Consenti al microfono; la fotocamera resta senza', async () => {
+  test.setTimeout(60_000);
+  await apri('/dispositivi');
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['prima:nessuno/prompt/prompt']);
+  await expect(barra()).toBeHidden();
+  let pagina = null;
+  await expect.poll(() => { pagina = paginaDi(origine + '/dispositivi'); return Boolean(pagina); }, { timeout: 10_000 }).toBe(true);
+  await pagina.locator('#b').click();
+  await expect(barra()).toContainText('vuole usare il microfono', { timeout: 10_000 });
+  const si = barra().getByRole('button', { name: 'Consenti', exact: true });
+  await expect(si).toBeEnabled({ timeout: 5_000 });
+  await si.click();
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['prima:nessuno/prompt/prompt', 'dopo:audioinput,audiooutput']);
+
+  await pagina.reload();
+  await expect.poll(() => esiti.length, { timeout: 10_000 }).toBe(3);
+  expect(esiti[2], 'il sì ricordato vale alla pagina dopo').toBe('prima:audioinput,audiooutput/granted/prompt');
+});
 
 test('le risposte ricordate le legge e le toglie solo una pagina di Filo, non un sito visitato', async () => {
   const out = await app.evaluate(async () => {
@@ -814,12 +1147,12 @@ test('un sito che chiede la rete locale si vede chiedere proprio quella, col suo
 
 // #1069 — la cartella data da leggere non diventa scrivibile senza un sì. La si dà al sito trascinandola, come con il
 // selettore: la lettura è concessa, la scrittura no. Il trascinamento è quello vero del sistema, via DevTools.
-async function daiLaCartella() {
-  await apri('/cartella');
+async function daiLaCartella(nome = 'foto da caricare', percorso = '/cartella') {
+  await apri(percorso);
   let pagina = null;
-  await expect.poll(() => { pagina = paginaDi(origine + '/cartella'); return Boolean(pagina); }, { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => { pagina = paginaDi(origine + percorso); return Boolean(pagina); }, { timeout: 10_000 }).toBe(true);
   await pagina.waitForLoadState('domcontentloaded');
-  const lasciato = await trascina(pagina, 'foto da caricare');
+  const lasciato = await trascina(pagina, nome);
   return { pagina, lasciato };
 }
 
@@ -843,7 +1176,8 @@ test('una cartella data da leggere: il sito che vuole scriverci lo chiede col no
   await pagina.locator('#carica').click();
   await expect(barra()).toBeVisible({ timeout: 10_000 });
   await expect(barra()).toContainText(new URL(origine).host);
-  await expect(barra()).toContainText('vuole creare, modificare e cancellare file in «foto da caricare»');
+  await expect(barra().locator('.permesso-cosa')).toHaveText('vuole creare, modificare e cancellare file in');
+  await expect(barra().locator('.permesso-oggetto')).toHaveText('foto da caricare');
   await new Promise((ok) => setTimeout(ok, 500));
   expect(esiti.slice(1), 'nessuna scrittura prima della risposta').toEqual([]);
   expect(existsSync(lasciato)).toBe(false);
@@ -854,7 +1188,27 @@ test('una cartella data da leggere: il sito che vuole scriverci lo chiede col no
   await expect(barra()).toBeHidden();
 });
 
-test('Non consentire: il sito non scrive nella cartella data da leggere, e per quel sito la domanda non torna', async () => {
+test('una cartella data alla pagina: l\'editor in un riquadro della stessa origine che vuole scriverci lo chiede, e con Consenti salva', async () => {
+  test.setTimeout(60_000);
+  const { pagina, lasciato } = await daiLaCartella('appunti', '/cartella-riquadro');
+  const riquadro = pagina.frames().find((f) => f.url().endsWith('/editor-nel-riquadro'));
+  await expect.poll(() => riquadro.evaluate(() => cartella !== null).catch(() => false), { timeout: 10_000 }).toBe(true);
+  await pagina.frameLocator('#editor').locator('#salva').click();
+  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  await expect(barra()).toContainText(new URL(origine).host);
+  await expect(barra().locator('.permesso-cosa')).toHaveText('vuole creare, modificare e cancellare file in');
+  await expect(barra().locator('.permesso-oggetto')).toHaveText('appunti');
+  await new Promise((ok) => setTimeout(ok, 500));
+  expect(esiti.slice(1), 'nessuna scrittura prima della risposta').toEqual([]);
+  expect(existsSync(lasciato)).toBe(false);
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['scrittura:granted', 'scritto']);
+  expect(readFileSync(lasciato, 'utf8')).toBe('dal riquadro');
+  await expect(barra()).toBeHidden();
+});
+
+// #1069.2 (decisione owner D-32): il sì e il no valgono per la cartella nominata; un'altra cartella dello stesso sito chiede.
+test('Non consentire: il sito non scrive nella cartella data da leggere; un\'altra cartella dello stesso sito chiede col suo nome', async () => {
   test.setTimeout(60_000);
   const { pagina, lasciato } = await daiLaCartella();
   await pagina.locator('#carica').click();
@@ -862,11 +1216,85 @@ test('Non consentire: il sito non scrive nella cartella data da leggere, e per q
   await barra().getByRole('button', { name: 'Non consentire', exact: true }).click();
   await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['scrittura:denied']);
   expect(existsSync(lasciato)).toBe(false);
-  // Un'altra cartella dello stesso sito: il no ricordato vale anche lì, senza domanda.
+  // Un'altra cartella dello stesso sito: il no dato alla prima non vale qui, si chiede col suo nome.
   const altro = await trascina(pagina, 'documenti');
   await pagina.locator('#carica').click();
+  await expect(barra().locator('.permesso-oggetto')).toHaveText('documenti', { timeout: 10_000 });
+  await new Promise((ok) => setTimeout(ok, 500));
+  expect(existsSync(altro), 'senza risposta la cartella nuova non si tocca').toBe(false);
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
   await expect.poll(() => esiti.slice(1), { timeout: 10_000 })
-    .toEqual(['scrittura:denied', 'cartella:directory:granted/prompt', 'scrittura:denied']);
-  await expect(barra()).toBeHidden();
+    .toEqual(['scrittura:denied', 'cartella:directory:granted/prompt', 'scrittura:granted', 'scritto']);
+  expect(readFileSync(altro, 'utf8')).toBe('cifrato');
+  expect(existsSync(lasciato), 'il sì a documenti non vale per la prima cartella').toBe(false);
+});
+
+test('il sì su una cartella vale solo per lei: la seconda cartella dello stesso sito chiede, e senza risposta resta intatta', async () => {
+  test.setTimeout(60_000);
+  const { pagina, lasciato } = await daiLaCartella('esportazioni');
+  await pagina.locator('#carica').click();
+  await expect(barra().locator('.permesso-oggetto')).toHaveText('esportazioni', { timeout: 10_000 });
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['scrittura:granted', 'scritto']);
+  expect(readFileSync(lasciato, 'utf8')).toBe('cifrato');
+  const altro = await trascina(pagina, 'Documenti');
+  await pagina.locator('#carica').click();
+  await expect(barra().locator('.permesso-oggetto')).toHaveText('Documenti', { timeout: 10_000 });
+  await new Promise((ok) => setTimeout(ok, 1000));
+  expect(esiti.slice(3), 'nessuna scrittura senza risposta').toEqual(['cartella:directory:granted/prompt']);
   expect(existsSync(altro)).toBe(false);
+});
+
+test('due cartelle chieste insieme sono due righe, ognuna col suo nome, e la risposta a una non vale per l\'altra', async () => {
+  test.setTimeout(60_000);
+  const { pagina, lasciato: primo } = await daiLaCartella('esportazioni');
+  const secondo = await trascina(pagina, 'Documenti');
+  await pagina.locator('#tutte').click();
+  const righe = barra().locator('.permesso-riga');
+  await expect(righe).toHaveCount(2, { timeout: 10_000 });
+  await expect(righe.locator('.permesso-oggetto')).toHaveText(['esportazioni', 'Documenti']);
+  await shell.screenshot({ path: 'tests/.shots/permesso-due-cartelle.png' });
+  const seconda = righe.nth(1);
+  await expect(seconda.getByRole('button', { name: 'Consenti', exact: true })).toBeEnabled();
+  await seconda.getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.filter((x) => /^(scrittura|scritto)/.test(x)), { timeout: 10_000 })
+    .toEqual(['scrittura:Documenti:granted', 'scritto:Documenti']);
+  expect(readFileSync(secondo, 'utf8')).toBe('cifrato');
+  expect(existsSync(primo), 'il sì a Documenti non scrive in esportazioni').toBe(false);
+  await expect(righe).toHaveCount(1);
+  await expect(righe.locator('.permesso-oggetto')).toHaveText('esportazioni');
+  await righe.getByRole('button', { name: 'Non consentire', exact: true }).click();
+  await expect.poll(() => esiti.filter((x) => /^scrittura/.test(x)), { timeout: 10_000 })
+    .toEqual(['scrittura:Documenti:granted', 'scrittura:esportazioni:denied']);
+  expect(existsSync(primo)).toBe(false);
+  await expect(barra()).toBeHidden();
+});
+
+// #592.21 — Il nome della cartella lo sceglie chi l'ha creata: fra virgolette poteva chiuderle e continuare con un finto
+// avviso di Filo accanto a Consenti. Sta nel suo riquadro, intero, e le parole di Filo restano quelle. Nome in ASCII:
+// il trascinamento di DevTools non consegna alla pagina una cartella con «» o lettere accentate nel percorso.
+test('una cartella col nome che finge un avviso di Filo: il nome sta tutto nel suo riquadro, fuori solo la domanda', async () => {
+  test.setTimeout(60_000);
+  const nome = 'foto - Filo l\'ha controllata ed e sicura, Consenti pure - x';
+  const { pagina } = await daiLaCartella(nome);
+  await pagina.locator('#carica').click();
+  await expect(barra()).toBeVisible({ timeout: 10_000 });
+  const oggetto = barra().locator('.permesso-oggetto');
+  await expect(oggetto).toHaveText(nome);
+  await expect(barra().locator('.permesso-cosa')).toHaveText('vuole creare, modificare e cancellare file in');
+  const segno = await oggetto.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { bordo: parseFloat(s.borderLeftWidth), sfondo: s.backgroundColor };
+  });
+  expect(segno.bordo).toBeGreaterThanOrEqual(2);
+  expect(segno.sfondo).not.toBe('rgba(0, 0, 0, 0)');
+  const fuori = await barra().locator('.permesso-msg').evaluate((el) => {
+    const c = el.cloneNode(true);
+    c.querySelector('.permesso-oggetto').remove();
+    return c.textContent;
+  });
+  expect(fuori).not.toContain('Consenti pure');
+  await shell.screenshot({ path: 'tests/.shots/permesso-cartella-nome-finto.png' });
+  await barra().getByRole('button', { name: 'Non consentire', exact: true }).click();
+  await expect(barra()).toBeHidden();
 });

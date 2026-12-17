@@ -1,6 +1,6 @@
 // Unit test dell'handler BOARD_REOPEN (src/main/services/handlers/board.js) di
 // fronte a una RETE INSTABILE fra le due scritture Firestore della riapertura a
-// pagamento (feedback #269).
+// riapertura (feedback #269). Da #3148 riaprire è gratis: nessun credito scalato né reso.
 //
 // Stesso harness di decksImportExportHandler.test.mjs: si registra l'handler con
 // `on`/`ctx` finti, si stubbano SN_CREDITS / SN_FEEDBACK / SN_MANAGE_REVIEW e la
@@ -50,6 +50,7 @@ let failGuard;  // castReopenRequest (scrittura A) fallisce come rete instabile
 let failSubmit; // submit (scrittura B) fallisce come rete instabile
 let refunds;    // crediti rimborsati (compensazione best-effort)
 let spends;     // quante volte l'handler ha davvero scalato crediti
+let invii;      // l'id d'invio di ogni tentativo di creazione (#1517)
 
 beforeEach(() => {
   server = { reopenRequests: {}, feedbacks: [] };
@@ -57,6 +58,8 @@ beforeEach(() => {
   failSubmit = false;
   refunds = [];
   spends = [];
+  invii = [];
+  delete globalThis.SN_STORAGE;
 });
 
 globalThis.SN_CREDITS = {
@@ -79,6 +82,7 @@ globalThis.SN_FEEDBACK = {
   // (#370), un id d'invio gia' visto NON crea un secondo documento: torna
   // quello di prima.
   submit: async (fb) => {
+    invii.push(fb.submissionId);
     if (failSubmit === 'dopo-aver-scritto') {
       // Il caso cattivo: il documento nasce, la risposta si perde per strada.
       server.feedbacks.push({ id: `fb-child-${++seq}`, ...fb });
@@ -141,13 +145,13 @@ const reopen = (msg, origin = BACHECA) => handlers.get(MSG.BOARD_REOPEN)(msg, nu
 
 const msgFor = () => ({ type: MSG.BOARD_REOPEN, id: ORIGINAL_ID, text: 'Ancora rotto, ho riprovato e si spacca uguale.' });
 
-test('happy path: guard marcato e UN feedback figlio creato, crediti scalati una volta', async () => {
+test('happy path: guard marcato e UN feedback figlio creato, nessun credito toccato', async () => {
   const r = await reopen(msgFor());
   assert.equal(r.ok, true);
   assert.equal(server.feedbacks.length, 1, 'esattamente un feedback figlio');
   assert.ok(server.reopenRequests[UID], 'il guard è marcato sull\'originale');
-  assert.equal(spends.length, 1, 'crediti scalati una sola volta');
-  assert.equal(refunds.length, 0, 'nessun rimborso nel percorso riuscito');
+  assert.equal(spends.length, 0, 'riaprire non costa niente');
+  assert.equal(refunds.length, 0);
 });
 
 test('rete instabile sul guard, ripetuta: MAI un feedback figlio orfano, MAI duplicati', async () => {
@@ -169,9 +173,7 @@ test('rete instabile sul guard, ripetuta: MAI un feedback figlio orfano, MAI dup
   // Il cuore del bug: nessun feedback figlio deve esistere. Prima del fix qui
   // ce ne sarebbero TRE.
   assert.equal(server.feedbacks.length, 0, 'nessun feedback figlio duplicato creato');
-  // Crediti scalati ad ogni tentativo ma sempre rimborsati: saldo netto zero.
-  assert.equal(refunds.length, spends.length, 'ogni addebito è stato rimborsato');
-  assert.ok(refunds.length >= 1, 'la compensazione crediti è scattata');
+  assert.equal(spends.length + refunds.length, 0, 'nessun credito toccato');
 });
 
 // #602, giro 2 — LA SPIEGAZIONE DI CHI RIAPRE NON SI PERDE.
@@ -192,7 +194,6 @@ test('creazione fallita: il segnale torna indietro e si puo\' riprovare — il f
   const r1 = await reopen(msgFor());
   assert.equal(r1.ok, false, 'la creazione del feedback fallisce');
   assert.equal(server.feedbacks.length, 0, 'nessun feedback figlio creato');
-  assert.equal(refunds.length, 1, 'crediti rimborsati dopo il fallimento');
   assert.deepEqual(server.reopenRequests, {},
     'e il segnale torna indietro: chi ha scritto puo\' rimandare la sua spiegazione');
 
@@ -240,4 +241,44 @@ test('da un sito visitato la riapertura non scala crediti e non scrive niente', 
   assert.equal(spends.length, 0, 'nessun credito scalato');
   assert.equal(server.feedbacks.length, 0, 'nessuna segnalazione aperta a nome dell\'utente');
   assert.deepEqual(server.reopenRequests, {}, 'nessun segnale scritto sul fix');
+});
+
+// #1517 — l'id d'invio era `reopen-<idScheda>-<uid>`: dati pubblici. Un create anonimo poteva occuparlo prima, e il
+// 409 della riapertura vera passava per «già scritto da me»: il tester pagava e il suo testo si perdeva.
+test('l\'id d\'invio della riapertura è casuale e non contiene né la scheda né l\'utente', async () => {
+  const r = await reopen(msgFor());
+  assert.equal(r.ok, true);
+  assert.equal(invii.length, 1);
+  assert.match(invii[0], /^[A-Za-z0-9_-]{20,128}$/, 'la forma che le regole chiedono alla create anonima');
+  assert.ok(!invii[0].includes(ORIGINAL_ID) && !invii[0].includes(UID), 'niente che un altro possa ricavare');
+});
+
+function storageFinto() {
+  const dati = {};
+  globalThis.SN_STORAGE = {
+    getRaw: async (k, d) => (k in dati ? JSON.parse(JSON.stringify(dati[k])) : d),
+    setRaw: async (k, v) => { dati[k] = JSON.parse(JSON.stringify(v)); },
+  };
+  return dati;
+}
+
+test('il secondo tentativo della stessa voce riusa il suo id, salvato; riuscito, si dimentica', async () => {
+  const dati = storageFinto();
+  failSubmit = 'dopo-aver-scritto';
+  assert.equal((await reopen(msgFor())).ok, false);
+  const salvato = Object.values(dati.boardReopenInvii || {})[0];
+  assert.ok(salvato && salvato.id === invii[0], 'l\'id nasce al primo tentativo e resta scritto (regge un riavvio)');
+
+  failSubmit = false;
+  const r2 = await reopen(msgFor());
+  assert.equal(r2.ok, true);
+  assert.equal(invii[1], invii[0], 'il ritentativo usa lo stesso id');
+  assert.equal(server.feedbacks.length, 1, 'e il documento nato al primo giro non si raddoppia');
+  assert.deepEqual(dati.boardReopenInvii, {}, 'riuscita: la voce non serve più');
+
+  // Lo stesso fix riaperto di nuovo più avanti (il guard tolto, come dopo una nuova risoluzione): è un'altra voce.
+  server.reopenRequests = {};
+  assert.equal((await reopen(msgFor())).ok, true);
+  assert.notEqual(invii[2], invii[0], 'una riapertura nuova ha un id suo: un 409 non la inghiotte');
+  assert.equal(server.feedbacks.length, 2);
 });

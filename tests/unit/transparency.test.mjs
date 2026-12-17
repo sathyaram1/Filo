@@ -38,6 +38,18 @@ test('i file generati sono allineati alla sorgente markdown', () => {
   });
 });
 
+// #2236: html e testo stavano in una riga da 80.000 caratteri, e un diff la ripeteva intera per una frase cambiata.
+test('nel modulo generato ogni riga di un documento sta su una riga sua', () => {
+  const { T } = loadModules();
+  const piuLunga = Math.max(...T.all().flatMap((d) => [d.html, d.text])
+    .flatMap((s) => s.split('\n')).map((r) => JSON.stringify(`${r}\n`).length));
+  const modulo = readFileSync(join(ROOT, 'src', 'shared', 'transparency.js'), 'utf8').split('\n');
+  const lunghe = modulo.map((r, i) => [i + 1, r.length]).filter(([, n]) => n > piuLunga + 20);
+  assert.deepEqual(lunghe, [], `righe più lunghe della riga più lunga di un documento (${piuLunga})`);
+  const privacy = T.get('privacy');
+  assert.ok(privacy.text.split('\n').length > 20 && privacy.html.includes('\n<'), 'il testo ricomposto ha perso gli a capo');
+});
+
 test('il modulo espone i documenti con i campi che le tre superfici usano', () => {
   const { T, UI } = loadModules();
   assert.ok(T, 'SN_TRANSPARENCY non registrato');
@@ -138,7 +150,7 @@ test('la pagina pubblica è autonoma: niente richieste a domini esterni per rend
 test('la navigazione elenca tutte e quattro le aree, anche quelle non ancora scritte', () => {
   const { T } = loadModules();
   const ids = T.NAV.map((n) => n.id);
-  assert.deepEqual(ids, ['models', 'privacy', 'security', 'business']);
+  assert.deepEqual(ids, ['models', 'privacy', 'privacy-completa', 'security', 'business']);
   // Nascondere le aree mancanti darebbe l'impressione che Filo non abbia niente
   // da dire su privacy o sicurezza: restano visibili e spente finché non ci sono.
   const html = readFileSync(join(ROOT, 'site', 'transparency', 'models.html'), 'utf8');
@@ -175,7 +187,7 @@ test('nessuna voce della barra è un vicolo cieco: anche le aree non scritte han
 // #951 — Privacy e Sicurezza sono scritte: la loro pagina pubblica ha il documento, non il segnaposto.
 test('privacy e sicurezza hanno il loro documento, sulla pagina e per l\'agente', () => {
   const { T } = loadModules();
-  for (const [id, titolo] of [['privacy', 'Privacy'], ['security', 'Sicurezza']]) {
+  for (const [id, titolo] of [['privacy', 'Privacy'], ['privacy-completa', 'Privacy, tutti i dettagli'], ['security', 'Sicurezza']]) {
     const doc = T.get(id);
     assert.ok(doc, `il documento "${id}" non esiste`);
     assert.equal(doc.title, titolo);
@@ -187,6 +199,19 @@ test('privacy e sicurezza hanno il loro documento, sulla pagina e per l\'agente'
     assert.doesNotMatch(doc.text, /NOTE DI LAVORO|BOZZA|\[NOTA/, `"${id}": è rimasto un pezzo della bozza`);
   }
   assert.match(T.asText('security'), /SHA-256/, 'il documento sulla sicurezza non dice come controllare il file scaricato');
+});
+
+// #1407: la sezione diceva solo dove gira il codice, e chi leggeva credeva in Europa anche i dati.
+test('la privacy dice dove sta ogni parte del server', () => {
+  const { T } = loadModules();
+  const t = T.get('privacy-completa').text;
+  const sezione = t.slice(t.indexOf('\nIl server di Filo\n'), t.indexOf('\nI feedback\n'));
+  const dove = { 'Il codice': /Belgio/, 'Il database': /Stati Uniti|Europa/, 'Gli allegati dei feedback': /Stati Uniti.*Carolina del Sud.*us-east1/, 'Le identità': /Stati Uniti/ };
+  for (const [parte, posto] of Object.entries(dove)) {
+    const voce = sezione.split('\n').find((r) => r.startsWith(`- ${parte} `));
+    assert.ok(voce, `la sezione sul server non ha la voce «${parte}»`);
+    assert.match(voce, posto, `«${parte}»: la voce non dice dove sta`);
+  }
 });
 
 test('un comando fra apici inversi si legge come codice sulla pagina e senza segni per l\'agente', () => {
@@ -251,7 +276,9 @@ function divergenzeManifesto(T, voce) {
   const scritte = T.NAV.filter((n) => T.ids().includes(n.id));
   const mancanti = T.NAV.filter((n) => !T.ids().includes(n.id));
   const elenco = /transparency\.html \(([^)]*)\)/.exec(voce.invoke);
-  const dichiarate = elenco ? elenco[1].split(/,\s*|\s+e\s+/).map((s) => s.trim()).filter(Boolean) : [];
+  // Un nome con la virgola dentro («Privacy, tutti i dettagli») si scrive fra caporali.
+  const dichiarate = elenco ? (elenco[1].match(/«[^»]*»|[^,«]+/g) || []).flatMap((s) => (/^\s*«/.test(s) ? [s] : s.split(/\s+e\s+/)))
+    .map((s) => s.trim().replace(/^«|»$/g, '')).filter(Boolean) : [];
   const attese = scritte.map((n) => n.label);
   if (dichiarate.join('|') !== attese.join('|')) {
     problemi.push(`«invoke» elenca le sezioni (${dichiarate.join(', ')}), quelle scritte sono (${attese.join(', ')})`);
@@ -326,12 +353,14 @@ function loadTools() {
   return globalThis.SN_ACTION_TOOLS;
 }
 
+// filo_su_di_se(documento): la sua riga nella descrizione dello strumento e il parametro `doc`.
 function toolTrasparenza() {
   const Tools = loadTools();
-  const def = Tools.definitions({ sistema: 'win32' })
-    .find((d) => d.function.name === 'LEGGI_TRASPARENZA');
-  assert.ok(def, 'LEGGI_TRASPARENZA non è più uno strumento del modello');
-  return def.function;
+  const def = Tools.definitions().find((d) => d.function.name === 'filo_su_di_se');
+  assert.ok(def, 'filo_su_di_se non è più uno strumento del modello');
+  const riga = def.function.description.split('\n').find((r) => r.startsWith('- documento('));
+  assert.ok(riga, 'filo_su_di_se(documento) non c\'è più');
+  return { description: riga, parameters: { properties: { doc: { description: '', ...def.function.parameters.properties.doc } } } };
 }
 
 test('lo strumento della chat promette esattamente i documenti che esistono', () => {
@@ -448,7 +477,7 @@ test('i documenti citati per nome nel prompt di accoglienza esistono', () => {
   // lascerebbe l'istruzione a puntare nel vuoto, in silenzio.
   const { T } = loadModules();
   const src = readFileSync(join(ROOT, 'src', 'shared', 'onboarding.js'), 'utf8');
-  const citati = [...src.matchAll(/LEGGI_TRASPARENZA\s+doc\s+"([^"]+)"/g)].map((m) => m[1]);
+  const citati = [...src.matchAll(/filo_su_di_se\(documento\)\s+doc\s+"([^"]+)"/g)].map((m) => m[1]);
   assert.ok(citati.length, 'l\'accoglienza non cita più nessun documento: aggiorna questo test');
   for (const id of citati) {
     assert.ok(T.ids().includes(id), `l'accoglienza manda l'agente a leggere "${id}", che non esiste`);
@@ -484,7 +513,7 @@ test('un documento scritto in un\'area annunciata porta nella barra il suo nome 
   });
   const modulo = leggi('src', 'shared', 'transparency.js');
   const nav = JSON.parse(/const NAV = (\[[\s\S]*?\]);/.exec(modulo)[1]);
-  assert.deepEqual(nav.map((n) => n.label), ['Modelli', 'Sicurezza', 'Come si sostiene', 'I tuoi dati'],
+  assert.deepEqual(nav.map((n) => n.label), ['Modelli', 'Privacy, tutti i dettagli', 'Sicurezza', 'Come si sostiene', 'I tuoi dati'],
     'la barra non usa il nome corto e l\'ordine che il documento si dà');
   const barra = leggi('site', 'transparency', 'models.html').split('<nav class="sn-nav">')[1].split('</nav>')[0];
   assert.ok(barra.includes('>I tuoi dati<'), 'sul sito la barra tiene il nome dell\'area invece di quello del documento');
@@ -519,16 +548,48 @@ test('le fonti si leggono come testo, sulla pagina e per il modello', () => {
 
 // #515 — Presentato col sottotitolo («le motivazioni etiche…»), il documento
 // sui modelli sembrava non rispondere a «che fine fanno i miei dati?».
-test('lo strumento dice al modello cosa c\'è dentro ogni documento, e di leggerlo prima di dire che non c\'è', () => {
+// Da #1564 i titoli delle sezioni non stanno nello strumento (tetto degli strumenti): ogni documento ci sta col suo
+// titolo, dal registro; una frase scritta a mano sugli argomenti lasciava fuori la Sicurezza.
+test('lo strumento dice al modello di cosa parlano i documenti, e di leggerli prima di rispondere', () => {
   const { T } = loadModules();
   const fn = toolTrasparenza();
   for (const d of T.all()) {
-    for (const s of d.sections) {
-      assert.ok(fn.description.includes(s.title), `"${d.id}": lo strumento non nomina la sezione «${s.title}»`);
-    }
     if (d.subtitle) {
       assert.ok(!fn.description.includes(d.subtitle), `"${d.id}": presentato con la frase scritta per la pagina`);
     }
+    assert.ok(fn.description.includes(`${d.id} «${d.title}»`), `"${d.id}": manca il suo titolo`);
   }
+  assert.match(fn.description, /security «Sicurezza»/);
   assert.match(fn.description, /leggilo prima di rispondere/);
+});
+
+// #1483 — Un link fra documenti si scrive col solo id: dentro Filo cambia la query, sul sito il file, per
+// l'agente dice quale documento leggere. Non è una fonte numerata.
+test('i link della Privacy breve portano alla politica sui modelli e alla pagina completa, in app, sul sito e per l\'agente', () => {
+  const { T } = loadModules();
+  const breve = T.get('privacy');
+  assert.match(breve.html, /<a class="sn-doc-link" href="\?doc=models">politica sui modelli<\/a>/);
+  assert.match(breve.html, /<a class="sn-doc-link" href="\?doc=privacy-completa">Tutti i dettagli<\/a>/);
+  assert.ok(!breve.sources.some((s) => /^(models|privacy-completa)$/.test(s.url)), 'un link interno è finito fra le fonti');
+  assert.match(breve.text, /politica sui modelli \(documento «models»\)/);
+  assert.match(breve.text, /Tutti i dettagli \(documento «privacy-completa»\)/);
+  const sito = readFileSync(join(ROOT, 'site', 'transparency', 'privacy.html'), 'utf8');
+  assert.match(sito, /href="\.\/models\.html">politica sui modelli</);
+  assert.match(sito, /href="\.\/privacy-completa\.html">Tutti i dettagli</);
+  assert.doesNotMatch(sito, /href="\?doc=/, 'sul sito un link resta nella forma della pagina interna');
+  assert.ok(existsSync(join(ROOT, 'site', 'transparency', 'privacy-completa.html')));
+  assert.equal(T.get('privacy-completa').title, 'Privacy, tutti i dettagli');
+  assert.deepEqual(T.NAV.slice(1, 3).map((n) => n.label), ['Privacy', 'Privacy, tutti i dettagli']);
+});
+
+test('un link a un documento che non esiste ferma la generazione, un\'ancora resta attaccata al link', () => {
+  const { tmp, leggi } = generaCopia({
+    'zz-link.md': ['---', 'id: zz-link', 'title: Link', 'order: 50', '---', '', 'Vedi [i punti deboli](privacy-completa#i-punti-deboli).', ''],
+  });
+  assert.match(leggi('site', 'transparency', 'zz-link.html'), /href="\.\/privacy-completa\.html#i-punti-deboli"/);
+  assert.match(leggi('src', 'shared', 'transparency.js'), /href=\\"\?doc=privacy-completa#i-punti-deboli\\"/);
+  writeFileSync(join(tmp, 'transparency', 'zz-link.md'), ['---', 'id: zz-link', 'title: Link', '---', '', 'Vedi [qui](nessuno).', ''].join('\n'));
+  assert.throws(() => execFileSync(process.execPath, [join(tmp, 'scripts', 'build-transparency.mjs')], { encoding: 'utf8', stdio: 'pipe' }),
+    /documento che non esiste: «nessuno»/);
+  togliCartella(tmp);
 });

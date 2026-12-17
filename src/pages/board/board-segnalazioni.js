@@ -17,7 +17,10 @@
     chiusa: { testo: 'chiusa', hover: 'Chiusa senza modifiche' },
   };
 
-  let tutte = location.hash === '#segnalazioni';
+  // `#segnalazione=1956` porta a quella riga, aperta (ci arriva la pagina Novità); `#segnalazioni` all'elenco intero.
+  const chiestoElenco = () => /^#segnalazion(i|e=\d+)$/.test(location.hash);
+  const numeroChiesto = () => { const m = /^#segnalazione=(\d+)$/.exec(location.hash); return m ? m[1] : null; };
+  let tutte = chiestoElenco();
   // Con la Bacheca in pausa (#1592) la pagina è solo questa: tutte le righe, sempre, col titolo della pagina.
   const soloLoro = () => document.body.dataset.bachecaPausa === '1';
   let voci = [];
@@ -79,12 +82,12 @@
 
     el.append(testa, stato, togli, corpo);
 
-    testa.addEventListener('click', () => {
-      const aperta = corpo.hidden;
+    function mostraCorpo(aperta) {
       corpo.hidden = !aperta;
       testa.setAttribute('aria-expanded', String(aperta));
       el.classList.toggle('bd-mia-aperta', aperta);
-    });
+    }
+    testa.addEventListener('click', () => mostraCorpo(corpo.hidden));
 
     // Togliere non si annulla: il pulsante chiede conferma sul posto e torna com'era da solo.
     let timer = null;
@@ -119,7 +122,7 @@
       apriMenu(e.clientX, e.clientY, vociMenu(v));
     });
 
-    return { el, titolo, sub, stato, testo, allegati, risposta };
+    return { el, testa, titolo, sub, stato, testo, allegati, risposta, apri: () => mostraCorpo(true) };
   }
 
   // Il tasto destro su una riga: quello che si fa con QUELLA segnalazione (filo_design, tasto destro).
@@ -129,7 +132,7 @@
       label: testo ? 'Copia il testo' : 'Copia il titolo',
       run: async () => {
         try { await navigator.clipboard.writeText(testo || titoloDi(v)); } catch (_) { return; }
-        try { window.SN_POPUP?.showToast?.('Copiato', { duration: 1600 }); } catch (_) {}
+        try { window.SN_POPUP?.showToast?.('Copiato'); } catch (_) {}
       },
     }];
     // Il testo l'ha conservato Filo: rimandarla non vuol dire riscriverla (gli allegati vanno rimessi).
@@ -149,13 +152,16 @@
   }
 
   let menuAperto = null;
+  // Uno scorrimento finito prima dell'apertura non chiude il menu: la regola è quella del tasto destro (#2452, #2586).
+  let scorsoDopo = () => true;
+  function scorre(ev) { if (scorsoDopo(ev)) chiudiMenu(); }
   function chiudiMenu() {
     if (!menuAperto) return;
     menuAperto.remove();
     menuAperto = null;
     document.removeEventListener('mousedown', fuori, true);
     document.removeEventListener('keydown', tasto, true);
-    window.removeEventListener('scroll', chiudiMenu, true);
+    window.removeEventListener('scroll', scorre, true);
     window.removeEventListener('resize', chiudiMenu);
   }
   function fuori(ev) { if (menuAperto && !menuAperto.contains(ev.target)) chiudiMenu(); }
@@ -171,6 +177,10 @@
   }
   function apriMenu(x, y, items) {
     chiudiMenu();
+    // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
+    const I = window.SN_MENU_ICONS;
+    if (I && I.apriVoci && I.apriVoci({ x, y, voci: items.map((it) => ({ label: it.label, onClick: () => it.run() })) })) return;
+    scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
     const menu = document.createElement('div');
     menu.className = 'sn-select-pop bd-mia-menu';
     menu.setAttribute('role', 'menu');
@@ -200,7 +210,7 @@
     setTimeout(() => {
       if (menuAperto !== menu) return;
       document.addEventListener('mousedown', fuori, true);
-      window.addEventListener('scroll', chiudiMenu, true);
+      window.addEventListener('scroll', scorre, true);
       window.addEventListener('resize', chiudiMenu);
     }, 0);
   }
@@ -252,7 +262,7 @@
     const n = tutteLe.length;
     conto.textContent = n ? String(n) : '';
     // Chi ha segnalazioni di prima la trova anche aprendo la Bacheca dal menu, con la frase che spiega il vuoto.
-    const mostra = n > 0 || precedenti || location.hash === '#segnalazioni' || soloLoro();
+    const mostra = n > 0 || precedenti || chiestoElenco() || soloLoro();
     sezione.hidden = !mostra;
     titoloSezione.classList.toggle('bd-h2-pagina', soloLoro());
     if (titoloMigliorie) titoloMigliorie.hidden = !mostra;
@@ -285,9 +295,15 @@
     voci = Array.isArray(r.voci) ? r.voci : [];
     precedenti = !!r.precedenti;
     disegna();
-    if (location.hash === '#segnalazioni' && !carica.portata) {
+    if (chiestoElenco() && !carica.portata) {
       carica.portata = true;
-      sezione.scrollIntoView({ block: 'start' });
+      const n = numeroChiesto();
+      const v = n && voci.find((x) => String(x.num || '').trim().replace(/^#/, '') === n);
+      const r = v && righe.get(v.id);
+      if (!r) { sezione.scrollIntoView({ block: 'start' }); return; }
+      r.apri();
+      r.el.scrollIntoView({ block: 'center' });
+      r.testa.focus({ preventScroll: true });
     }
   }
 
@@ -304,7 +320,7 @@
     altre.addEventListener('click', () => { tutte = !tutte; disegna(); });
 
     window.addEventListener('hashchange', () => {
-      if (location.hash !== '#segnalazioni') return;
+      if (!chiestoElenco()) return;
       tutte = true;
       carica.portata = false;
       carica();

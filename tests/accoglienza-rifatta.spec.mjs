@@ -2,8 +2,12 @@
 // alla home perdendo la bozza, «Riprendiamola» ricominciava da capo, le interviste in Preferenze non si toglievano, la
 // prima risposta non aveva la riga corta, i titoli delle schede arrivavano al modello. Il testo incollato è la guardia.
 
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, clickConfirm, confirmState } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, clickConfirm, confirmState, confirmText } from './helpers/confirm.mjs';
+
+const SHOTS = join(process.cwd(), 'tests', '.shots');
 
 function newtabWindows(app) {
   return app.windows().filter((w) => w.url().startsWith('filo://newtab'));
@@ -24,8 +28,6 @@ async function useFakeKey(app) {
       apiKeys: { openrouter: 'k-test' },
       models: {
         [C.ACTIONS.FILO_CHAT]: 'deepseek-flash',
-        [C.ACTIONS.FILO_LESSON]: 'deepseek-flash',
-        [C.ACTIONS.FILO_COMPACT]: 'deepseek-flash',
         [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash',
       },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
@@ -41,9 +43,12 @@ async function stubAgents(app) {
     globalThis.__chatPrompts = [];
     const reply = (messages) => {
       const all = JSON.stringify(messages || []);
-      if (all.includes('integrare le nuove lezioni')) return 'PROFILO:\nAnna, insegnante.\n\nPREFERENZE:\nRisposte brevi.';
       if (all.includes('analizzare l')) return 'NESSUNA';
       if (all.includes('preparare la dashboard')) return JSON.stringify({ message: 'Buongiorno.', suggestions: [] });
+      // Il correttore rilegge anche il campo della home: un testo incollato lo sveglia prima dell'invio.
+      if (all.includes('TESTO DA RILEGGERE') || all.includes('<testo_nuovo>')) return '[][][][nessuno]';
+      // La coda è solo della chat: il correttore rilegge la chat di casa (#1447) e una sua chiamata se la prendeva.
+      if (!JSON.stringify(messages?.[0] ?? '').includes('Sei Filo, l\'assistente dentro il browser Filo')) return 'NIENTE';
       globalThis.__chatPrompts.push(all);
       const next = globalThis.__chatReplies.shift();
       return next || JSON.stringify({ text: 'Dimmi pure.', actions: [] });
@@ -171,6 +176,74 @@ test.describe('utente già accolto', () => {
     await expect(intervista.locator('.dash-bubble-filo', { hasText: 'Come vuoi che ti scriva' })).toBeVisible({ timeout: 30_000 });
     expect(await app.evaluate(() => globalThis.__chatPrompts[globalThis.__chatPrompts.length - 1])).toContain('DA SCOPRIRE');
     expect(JSON.stringify((await onbState(app)).thread)).toContain('sono Anna');
+  });
+
+  // #2536 — col profilo davanti il modello lo citava («Bene Luca, geometra») o lo ricopiava nel profilo, divieto o no.
+  test('nell’intervista rifatta il modello non vede la memoria; la chat della carbonara sì, prima e dopo', async ({ app, shell, openTab }) => {
+    test.setTimeout(150_000);
+    await app.evaluate(async () => {
+      await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Fa il geometra in uno studio tecnico. Ha un gatto, Pepe.', PREFERENZE: 'Preferisce risposte brevi.', Viaggi: 'Ha prenotato un volo per Lisbona.' });
+    });
+    const carb = await carbonara(app, shell);
+    const ultimo = () => app.evaluate(() => globalThis.__chatPrompts[globalThis.__chatPrompts.length - 1]);
+    expect(await ultimo(), 'fuori dall’intervista la memoria c’è').toContain('geometra');
+    const intervista = await intervistaRifattaAltrove(app, shell, openTab);
+
+    await queueChat(app, { text: 'Piacere Luca. Come vuoi che ti scriva?', actions: [] });
+    await scrivi(intervista, 'mi chiamo luca, uso il pc x lavoro sopratutto mail e excel');
+    await expect(intervista.locator('.dash-bubble-filo', { hasText: 'Piacere Luca' })).toBeVisible({ timeout: 30_000 });
+    const nellIntervista = await ultimo();
+    expect(nellIntervista).toContain('DA SCOPRIRE');
+    for (const fatto of ['geometra', 'Pepe', 'risposte brevi', 'Lisbona']) expect(nellIntervista, fatto).not.toContain(fatto);
+    expect(nellIntervista, 'la memoria tolta non è una memoria vuota').toContain('non ce l\'hai davanti apposta, ma c\'è');
+    await queueChat(app, { text: 'Va bene, ti do del tu.', actions: [] });
+    await scrivi(intervista, 'dammi del tu ovvio');
+    await expect(intervista.locator('.dash-bubble-filo', { hasText: 'ti do del tu' })).toBeVisible({ timeout: 30_000 });
+    expect(await ultimo(), 'anche al secondo turno').not.toContain('geometra');
+
+    // Nell'altra scheda, a intervista ancora aperta, la memoria torna.
+    await shell.locator('.tab').first().click();
+    await queueChat(app, { text: 'Per quattro: 400 g di spaghetti.', actions: [] });
+    await carb.locator('#sendBtn').click();
+    await expect(carb.locator('.dash-bubble-filo', { hasText: 'Per quattro' })).toBeVisible({ timeout: 30_000 });
+    const dopo = await ultimo();
+    expect(dopo).not.toContain('DA SCOPRIRE');
+    expect(dopo).not.toContain('non ce l\'hai davanti apposta');
+    for (const fatto of ['geometra', 'Pepe', 'risposte brevi', 'Lisbona']) expect(dopo, fatto).toContain(fatto);
+  });
+
+  // #2536.1 — con la memoria fuori dal CONTESTO il modello la prendeva per vuota: «di te non so niente», «niente da
+  // togliere», e la riga chiesta da togliere restava.
+  test('nell’intervista rifatta la memoria si legge quando la chiede l’utente, e una riga si toglie', async ({ app, shell, openTab }) => {
+    test.setTimeout(150_000);
+    await app.evaluate(async () => {
+      await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Fa il geometra in uno studio tecnico.\nHa un gatto, Pepe.', PREFERENZE: 'Preferisce risposte brevi.', Viaggi: 'Ha prenotato un volo per Lisbona.' });
+    });
+    await pronta(app, shell);
+    const intervista = await intervistaRifattaAltrove(app, shell, openTab);
+    const prompts = () => app.evaluate(() => globalThis.__chatPrompts.slice());
+
+    await queueChat(app, { toolCalls: [{ id: 'm1', name: 'LEGGI_MEMORIA', arguments: '{}' }] },
+      { text: 'Fai il geometra e hai un gatto, Pepe.', actions: [] });
+    const prima = (await prompts()).length;
+    await scrivi(intervista, 'sono luca. prima di andare avanti: cosa ti ricordi già di me?');
+    await expect(intervista.locator('.dash-bubble-filo', { hasText: 'hai un gatto, Pepe' })).toBeVisible({ timeout: 30_000 });
+    const [domanda, conLaMemoria] = (await prompts()).slice(prima);
+    expect(domanda).toContain('DA SCOPRIRE');
+    expect(domanda).toContain('memoria(leggi)');
+    for (const fatto of ['geometra', 'Pepe', 'Lisbona']) expect(domanda, `${fatto}: prima di chiederla non c’è`).not.toContain(fatto);
+    for (const fatto of ['geometra', 'Pepe', 'risposte brevi', 'Lisbona']) expect(conLaMemoria, `${fatto}: letta, arriva intera`).toContain(fatto);
+    await expect(intervista.locator('.dash-activity').last()).toContainText('Rileggo la memoria');
+
+    await queueChat(app, { toolCalls: [{ id: 'm2', name: 'DIMENTICA', arguments: JSON.stringify({ testo: 'Pepe' }) }] },
+      { text: 'L’ho tolto dalla memoria.', actions: [] });
+    await scrivi(intervista, 'ah il mio gatto pepe purtroppo non c\'è più, toglilo dalla memoria');
+    const memoria = () => app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getMemory()));
+    await expect.poll(memoria, { timeout: 30_000 }).not.toContain('Pepe');
+    expect(await memoria(), 'il resto resta').toContain('geometra');
+    await expect(intervista.locator('.dash-activity').last()).toContainText('Dimenticato');
+    mkdirSync(SHOTS, { recursive: true });
+    await intervista.screenshot({ path: join(SHOTS, 'accoglienza-rifatta-memoria-letta-e-tolta.png') });
   });
 
   test('con l’intervista rifatta aperta altrove, «stop» nella chat della carbonara va al modello e non chiude l’intervista', async ({ app, shell, openTab }) => {
@@ -373,10 +446,16 @@ test.describe('utente già accolto', () => {
     await queueChat(app, { toolCalls: [{ id: 'c1', name: 'CANCELLA_MEMORIA', arguments: '{}' }] },
       { text: 'Non posso farlo io: le righe le togli dal quaderno, le interviste da Preferenze.', actions: [] });
     await scrivi(page, 'dimentica tutto di me');
-    await expect.poll(() => app.evaluate(() => globalThis.__chatPrompts.length), { timeout: 30_000 }).toBeGreaterThan(1);
-    const esito = await app.evaluate(() => globalThis.__chatPrompts[globalThis.__chatPrompts.length - 1]);
-    expect(esito).toContain('interviste di benvenuto');
-    expect(esito).toContain('filo://preferences/preferences.html');
+    // In una conversazione che non ha letto niente cancellare per sempre vuole la parola (#1840, strada B): il riquadro
+    // dice che se ne vanno anche le interviste, e annullato non tocca niente.
+    const bottone = page.locator('button.dash-action-btn', { hasText: 'Eliminare DEFINITIVAMENTE' });
+    await expect(page.locator(CONFIRM_HOST).or(bottone)).toBeVisible({ timeout: 30_000 });
+    if (await bottone.isVisible()) await bottone.click();
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8_000 });
+    expect((await confirmState(page)).hasInput).toBe(true);
+    expect(await confirmText(page)).toContain('interviste di benvenuto');
+    await clickConfirm(page, 'cancel');
+    await expect(prefs.locator('.onb-conv')).toHaveCount(3);
 
     // Un'intervista tolta da un'altra parte di Filo sparisce anche dalla pagina già aperta.
     await app.evaluate(async () => {
@@ -466,7 +545,7 @@ test.describe('utente nuovo', () => {
     text: 'Piacere Anna. Come vuoi che ti scriva?',
     actions: [{ type: 'SALVA_LEZIONE', testo: ANNA }, { type: 'ONBOARDING', spunta: ['profilo'] }],
   };
-  const lezioni = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getLessonsBuffer().then((b) => b.map((l) => l.text)));
+  const lezioni = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory().then((m) => Object.values(m).join('\n').split('\n')));
 
   test('alla prima risposta niente popup: la riga corta dice cosa Filo ricorderà, e Annulla lo toglie', async ({ app, shell }) => {
     test.setTimeout(150_000);
@@ -490,11 +569,28 @@ test.describe('utente nuovo', () => {
 
     await riga.getByRole('button', { name: 'Annulla' }).click();
     await expect(riga).toContainText('Non me lo ricordo più.');
-    await expect(riga.getByRole('button')).toBeHidden();
+    await expect(riga.getByRole('button', { name: 'Annulla' })).toBeHidden();
+    // Tolta per sbaglio, si rimette da lì (#1835.1).
+    await expect(riga.getByRole('button', { name: 'Rimetti' })).toBeFocused();
     await expect.poll(() => lezioni(app), { timeout: 10_000 }).not.toContain(ANNA);
     // Tolta come «dimentica»: resta fra le nascoste del quaderno, da dove si rimette.
     const nascoste = await app.evaluate(() => globalThis.SN_FILO_MEMORY.quaderno().then((q) => q.nascoste.map((n) => n.testo)));
     expect(nascoste).toContain(ANNA);
+
+    // Riaperta dalle conversazioni, la chat del benvenuto ricorda l'Annulla già usato: niente tasto da ripremere (#1685.8).
+    const conDimenticata = () => app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => (l.find((c) => c.messages
+      .some((m) => (m.esiti || []).some((v) => v.ridisegno && v.ridisegno.output && v.ridisegno.output.dimenticato === 'si'))) || {}).id || ''));
+    await expect.poll(conDimenticata, { timeout: 10_000 }).not.toBe('');
+    // Finché il benvenuto è aperto la scheda ridisegna lui; chiuso, è una conversazione come le altre.
+    await page.getByRole('button', { name: 'Salta l’accoglienza' }).click();
+    await expect.poll(async () => (await onbState(app)).done, { timeout: 10_000 }).toBe(true);
+    await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(await conDimenticata())}`);
+    const riaperta = page.locator('.dash-lezione-accoglienza');
+    await expect(riaperta).toContainText('Non me lo ricordo più.', { timeout: 15_000 });
+    await expect(riaperta.getByRole('button', { name: 'Annulla' })).toBeHidden();
+    await riaperta.getByRole('button', { name: 'Rimetti' }).click();
+    await expect(riaperta).toContainText(`Mi ricorderò: «${ANNA}»`);
+    await expect.poll(() => lezioni(app), { timeout: 10_000 }).toContain(ANNA);
   });
 
   test('con un testo incollato davanti torna il riquadro coi rischi', async ({ app, shell }) => {

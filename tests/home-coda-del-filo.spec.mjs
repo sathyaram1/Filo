@@ -8,6 +8,7 @@ import { home, modelloFinto, chiedi, chiamateAlModello } from './helpers/chatFin
 import { readFileSync, mkdirSync } from 'node:fs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { mezzanotte, oggiFa } from './helpers/istanti.mjs';
+import { campoRicerca } from './helpers/tastiHome.mjs';
 
 const SHOTS = 'tests/.shots';
 mkdirSync(SHOTS, { recursive: true });
@@ -236,8 +237,11 @@ test('le pagine visitate entrano ripiegate: si aprono, riaprono la pagina scelta
   await page.screenshot({ path: `${SHOTS}/home-coda-pagine.png` });
   const schede = async () => (await shell.evaluate(() => window.filoShell.tabs.snapshot())).tabs.map((t) => t.url);
   const quante = (await schede()).filter((u) => u === urls[1]).length;
+  // La visita cliccata: tornati alla home la riga ha anche quella nuova che il clic apre, con lo stesso titolo.
+  const visita = await balene.getAttribute('data-id');
   await balene.click();
   await expect.poll(async () => (await schede()).filter((u) => u === urls[1]).length).toBe(quante + 1);
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_IL_FILO.pagine()).length)).toBe(4);
 
   await page.bringToFront();
   await shell.evaluate(async () => {
@@ -245,8 +249,9 @@ test('le pagine visitate entrano ripiegate: si aprono, riaprono la pagina scelta
     const t = s.tabs.filter((x) => String(x.url).startsWith('filo://newtab')).pop();
     await window.filoShell.tabs.activate(t.id);
   });
-  const visita = await balene.getAttribute('data-id');
-  await balene.click({ button: 'right' });
+  // La visita nuova sta sul disco prima che sulla riga: tolta la vecchia prima del ridisegno, la riga restava senza.
+  await expect(riga.locator('.dash-pagine-testo')).toHaveText('4 pagine, fra cui balene');
+  await riga.locator(`.dash-pagina[data-id="${visita}"]`).click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
   // Via quella visita; la riga si rifà sul filo, dove c'è anche la visita nuova che il clic ha aperto.
   await expect(riga.locator(`.dash-pagina[data-id="${visita}"]`)).toHaveCount(0);
@@ -263,6 +268,45 @@ test('le pagine visitate entrano ripiegate: si aprono, riaprono la pagina scelta
   void casa;
 });
 
+// #1307.4 — una visita si scrive a pagina caricata: se arriva con la home già davanti, nessun ritorno in vista la porta.
+test('una pagina che finisce di caricarsi con la home davanti entra nel suo gruppo, anche dopo una tolta, e il titolo che si dà dopo le dà il nome', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await home(app);
+  const pagine = ['orche che cacciano', 'balene', 'delfini'].map((titolo, i) => ({ url: `https://esempio.test/${i}`, titolo, ts: oggiFa(0.05 - i * 0.01, 1000 * (i + 1)) }));
+  await semina(app, { pagine });
+  const page = await openTab('filo://newtab/');
+  const riga = page.locator('.dash-pagine').last();
+  await expect(riga.locator('.dash-pagine-testo')).toHaveText('3 pagine, fra cui delfini');
+  await riga.locator('.dash-pagine-testa').click();
+  // Le righe che restano sono gli stessi elementi a ogni ridisegno del gruppo: chi ci ha sopra il puntatore o il fuoco
+  // non lo perde (#1812.1).
+  await riga.evaluate((r) => { for (const a of r.querySelectorAll('.dash-pagina')) a._segnata = a.textContent.includes('balene') ? 'balene' : 'resta'; });
+  const restano = () => riga.evaluate((r) => [...r.querySelectorAll('.dash-pagina')].filter((a) => a._segnata === 'resta').length);
+  await riga.locator('.dash-pagina', { hasText: 'balene' }).click({ button: 'right' });
+  await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await expect(riga.locator('.dash-pagine-testo')).toHaveText('2 pagine, fra cui delfini');
+  expect(await restano()).toBe(2);
+  const id = await app.evaluate(async () => (await globalThis.SN_IL_FILO.registraVisita({ url: 'https://esempio.test/1', titolo: 'Caricamento…' })).id);
+  await expect(riga.locator('.dash-pagine-testo')).toHaveText('3 pagine, fra cui Caricamento…');
+  expect(await restano()).toBe(2);
+  await riga.locator(`.dash-pagina[data-id="${id}"]`).evaluate((a) => { a._segnata = 'nuova'; });
+  await app.evaluate((_e, visita) => globalThis.SN_IL_FILO.aggiornaTitolo({ visita, titolo: 'balene' }), id);
+  await expect(riga.locator('.dash-pagine-testo')).toHaveText('3 pagine, fra cui balene');
+  await expect(page.locator('.dash-pagine')).toHaveCount(1);
+  await expect(riga).toHaveClass(/dash-pagine-aperte/);
+  await expect(riga.locator(`.dash-pagina[data-id="${id}"]`)).toContainText('balene');
+  expect(await restano()).toBe(2);
+  expect(await riga.locator(`.dash-pagina[data-id="${id}"]`).evaluate((a) => a._segnata)).toBe('nuova');
+});
+
+test('con la home vuota davanti, una pagina che finisce di caricarsi entra nel filo', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await expect(page.locator('.dash-pagine')).toHaveCount(0);
+  await app.evaluate(() => globalThis.SN_IL_FILO.registraVisita({ url: 'https://esempio.test/orche', titolo: 'orche' }));
+  await expect(page.locator('.dash-pagine .dash-pagine-testo')).toHaveText(['1 pagina: orche']);
+});
+
 test('cerco «orche» nel campo: trovo lo scambio e la pagina senza che la chat risponda, e il clic porta lì', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const chats = [{ id: 'sab', messaggi: [{ role: 'user', text: 'come cacciano le orche?', ts: alle(5, 10) }, { role: 'filo', text: 'In branco, con le onde.', ts: alle(5, 10, 1) }] }];
@@ -271,7 +315,7 @@ test('cerco «orche» nel campo: trovo lo scambio e la pagina senza che la chat 
   const page = await openTab('filo://newtab/');
   await modelloFinto(app, [{ text: 'NON DOVEVO RISPONDERE' }]);
   await expect(page.locator('.dash-bubble-user', { hasText: 'come cacciano le orche?' })).toHaveCount(0);
-  await page.locator('#cercaInput').fill('orche');
+  await (await campoRicerca(page)).fill('orche');
   const risultati = page.locator('#cercaRisultati');
   await expect(risultati.locator('.dash-cerca-msg', { hasText: 'come cacciano le orche?' })).toBeVisible();
   await expect(risultati.locator('.dash-cerca-pagina', { hasText: 'YouTube: orche' })).toBeVisible();
@@ -307,7 +351,7 @@ async function zoomDi(app, page) {
     return null;
   }, url);
 }
-const cambiDelRegistro = (app) => app.evaluate(async () => (await globalThis.chrome.storage.local.get('filo_cambi')).filo_cambi || []);
+const cambiDelRegistro = (app) => app.evaluate(async () => globalThis.SN_REGISTRO_CAMBI.lista());
 
 test('#1490 — lo zoom ritoccato a più riprese è una riga sola, da com’era a com’è, e da lì torna com’era', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
@@ -344,12 +388,14 @@ test('#1490 — con la home aperta il ritocco riscrive la riga che c’è già, 
     await R.attesa();
   }, { prima, dopo });
   await semina(app, { pagine: [{ url: 'https://www.youtube.com/watch?v=j', titolo: 'jazz music - YouTube', ts: new Date(Date.now() - 120_000).toISOString() }] });
-  await zoom(125, 114);
   // Il primo ritocco è di mezzo minuto fa: oltre i passi di un cursore trascinato, dentro i ritocchi di chi cerca il valore.
   await app.evaluate(async () => {
-    const lista = (await globalThis.chrome.storage.local.get('filo_cambi')).filo_cambi;
-    lista[lista.length - 1].ts = new Date(Date.now() - 30_000).toISOString();
-    await globalThis.chrome.storage.local.set({ filo_cambi: lista });
+    const E = globalThis.SN_FILO_EVENTI;
+    const primo = {
+      id: 'c00zoom0001', ts: new Date(Date.now() - 30_000).toISOString(), tipo: 'zoom', via: 'interfaccia', dove: 'zoom',
+      cambi: [{ chiave: 'zoom:youtube.com', prima: 125, dopo: 114 }],
+    };
+    await globalThis.SN_IL_FILO.transazione((t) => t.scrivi([E.eventoCambio(primo, { dispositivo: t.dispositivo })]));
   });
   const casa = await openTab('filo://newtab/');
   const righe = casa.locator('.dash-cambio', { hasText: 'zoom di youtube.com' });
@@ -407,7 +453,7 @@ test('una pagina tolta dal filo, o cancellata dalla Sicurezza, non torna dalla r
   await orche.click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
   await expect(orche).toHaveCount(0);
-  const cerca = page.locator('#cercaInput');
+  const cerca = (await campoRicerca(page));
   await cerca.fill('orche');
   await expect(page.locator('#cercaRisultati .dash-cerca-niente')).toBeVisible();
   const r = await page.evaluate(async () => self.chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.FILO_PAGINE_CANCELLA, periodo: 'ultima_ora' }));
@@ -482,7 +528,7 @@ test('una pagina tolta dal filo mentre la sua scheda è aperta non torna nella r
     await window.filoShell.tabs.close(s.tabs.find((x) => x.url === u).id);
   }, dopo);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_ARCHIVED_TABS.list()).map((t) => t.title))).toEqual(['delfini']);
-  await page.locator('#cercaInput').fill('orche');
+  await (await campoRicerca(page)).fill('orche');
   await expect(page.locator('#cercaRisultati .dash-cerca-niente')).toBeVisible();
 });
 
@@ -494,7 +540,7 @@ test('dalla ricerca una pagina si toglie dal filo col tasto destro: tutte le sue
   await app.evaluate((_e, u) => globalThis.SN_ARCHIVED_TABS.archive({ url: u, title: 'YouTube: orche', closedAt: new Date().toISOString() }), url);
   const page = await openTab('filo://newtab/');
   await expect(page.locator('.dash-pagine-testo').last()).toHaveText('2 pagine, fra cui YouTube: orche');
-  await page.locator('#cercaInput').fill('orche');
+  await (await campoRicerca(page)).fill('orche');
   const voce = page.locator('#cercaRisultati .dash-cerca-pagina', { hasText: 'YouTube: orche' });
   await expect(voce).toHaveCount(1);
   await voce.click({ button: 'right' });
@@ -502,9 +548,36 @@ test('dalla ricerca una pagina si toglie dal filo col tasto destro: tutte le sue
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_IL_FILO.pagine()).length)).toBe(0);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_ARCHIVED_TABS.list()).length)).toBe(0);
   await expect(page.locator('.dash-pagine')).toHaveCount(0);
-  await page.locator('#cercaInput').fill('');
-  await page.locator('#cercaInput').fill('orche');
+  await (await campoRicerca(page)).fill('');
+  await (await campoRicerca(page)).fill('orche');
   await expect(page.locator('#cercaRisultati .dash-cerca-niente')).toBeVisible();
+});
+
+// #3069.1: «Copia l'indirizzo» della coda e della ricerca passa da Condividi: l'indirizzo arriva negli appunti, detto.
+test('«Copia l’indirizzo» dalla coda del filo e dalla ricerca: l\'indirizzo negli appunti e l\'avviso della copia', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const orche = 'https://www.youtube.com/watch?v=orche';
+  const delfini = 'https://esempio.it/delfini';
+  await semina(app, { pagine: [{ url: orche, titolo: 'YouTube: orche', ts: oggiFa(0.25, 1000) }, { url: delfini, titolo: 'delfini', ts: oggiFa(1 / 6, 2000) }] });
+  const page = await openTab('filo://newtab/');
+  const copiato = async (atteso) => {
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(atteso);
+    await expect(page.locator('.sn-toast').filter({ hasText: 'Copiato negli appunti' }).last()).toBeVisible();
+  };
+  const riga = page.locator('.dash-pagine').last();
+  await riga.locator('.dash-pagine-testa').click();
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
+  await menuDi(page).scegli('Copia l’indirizzo');
+  await copiato(delfini);
+
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await (await campoRicerca(page)).fill('orche');
+  const voce = page.locator('#cercaRisultati .dash-cerca-pagina', { hasText: 'YouTube: orche' });
+  await expect(voce).toHaveCount(1);
+  await voce.click({ button: 'right' });
+  await menuDi(page).scegli('Copia l’indirizzo');
+  await copiato(orche);
 });
 
 // Le pagine aperte in schede vere, una dopo l'altra; tornare alla home la fa rileggere come quando torna in vista.
@@ -541,7 +614,7 @@ test('tolta la prima pagina del gruppo in corso, la riga resta una sola, aperta,
   await tornaAllaHome(shell, page);
   await expect(righePagine(page)).toHaveText(['3 pagine, fra cui delta']);
   // Dalla ricerca, la prima del gruppo: stessa cosa.
-  await page.locator('#cercaInput').fill('beta');
+  await (await campoRicerca(page)).fill('beta');
   await page.locator('#cercaRisultati .dash-cerca-pagina', { hasText: 'beta' }).click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
   await expect(righePagine(page)).toHaveText(['2 pagine, fra cui delta']);
@@ -586,7 +659,7 @@ test('una scheda chiusa eliminata dall’archivio esce dal filo: niente riga nel
   expect(r.ok).toBe(true);
   // La home già aperta lo vede subito; la pagina visitata in un'altra scheda resta.
   await expect(righePagine(page)).toHaveText(['1 pagina: delfini']);
-  await page.locator('#cercaInput').fill('orche');
+  await (await campoRicerca(page)).fill('orche');
   await expect(page.locator('#cercaRisultati .dash-cerca-niente')).toBeVisible();
   // «Svuota archivio»: anche le visite delle altre schede chiuse.
   await shell.evaluate(async (u) => {
@@ -665,10 +738,11 @@ test('una pagina con l’indirizzo tagliato alla misura si apre dal suo sito, no
   const pagina = riga.locator('.dash-pagina', { hasText: 'Pagina lunghissima' });
   await expect(pagina).toHaveAttribute('href', `${origine}/`);
   await pagina.click({ button: 'right' });
-  const menu = menuDi(page).locator('.sn-menu');
-  await expect(menu.getByText('Apri il sito', { exact: true })).toBeVisible();
-  await expect(menu.getByText('Riapri la pagina', { exact: true })).toHaveCount(0);
-  await menu.getByText('Apri il sito', { exact: true }).click();
+  const menu = menuDi(page);
+  // A icone (#2555): «Apri il sito» della pagina del filo è l'icona Apri, e il collegamento nudo una sua variante.
+  await expect(menu.voce('Apri il sito')).toHaveCount(1);
+  expect(await menu.haVoce('Riapri la pagina')).toBe(false);
+  await menu.scegli('Apri il sito');
   const schede = async () => (await shell.evaluate(() => window.filoShell.tabs.snapshot())).tabs.map((t) => String(t.url));
   await expect.poll(async () => (await schede()).some((u) => u.replace(/^https?:\/\//, '').replace(/\/$/, '') === new URL(origine).host)).toBe(true);
   expect((await schede()).some((u) => u.includes('xxxx'))).toBe(false);

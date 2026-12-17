@@ -9,9 +9,10 @@ const guasti = require('./guastiAccesso');
 const walletStore = require('./wallet-store');
 const Disco = require('../services/scritturaAtomica');
 
-const IDENTITY_ENDPOINT = process.env.FILO_IDENTITY_ENDPOINT
+const { variabileDiProva } = require('../variabiliDiProva');
+const IDENTITY_ENDPOINT = variabileDiProva('FILO_IDENTITY_ENDPOINT')
   || 'https://identitytoolkit.googleapis.com/v1/accounts:signUp';
-const SECURE_TOKEN_ENDPOINT = process.env.FILO_SECURE_TOKEN_ENDPOINT || cfg.secureTokenEndpoint;
+const SECURE_TOKEN_ENDPOINT = variabileDiProva('FILO_SECURE_TOKEN_ENDPOINT') || cfg.secureTokenEndpoint;
 
 let session = null; // { refreshToken, idToken, idTokenExp, uid }
 let inflight = null;
@@ -20,6 +21,13 @@ let inflight = null;
 let lost = false;
 // Il file c'è ma non si è lasciato leggere né spostare: un'identità nuova scritta sopra perderebbe il portafoglio (#1087).
 let fileIntoccabile = false;
+// «identity_unreadable» si ripete a ogni richiesta: i contatori del servizio (#1472) lo contano una volta per avvio.
+let illeggibileContata = false;
+
+// Un guasto dell'identità, per nome: lo contano i contatori del servizio (#1472). Mai un token o un uid.
+function contaGuasto(evento) {
+  try { require('../services/contatoriServizio').misura('identita', evento); } catch (_) {}
+}
 
 function erroreIdentita(code) {
   const err = new Error(code === 'identity_lost'
@@ -57,6 +65,7 @@ function persist() {
     return true;
   } catch (e) {
     console.error('[identity] salvataggio fallito:', e?.message || e);
+    contaGuasto('salvataggio_fallito');
     return false;
   }
 }
@@ -91,6 +100,7 @@ function load() {
     if (dati) return dati;
     console.warn('[identity] file illeggibile, lo metto da parte');
     if (!guasti.metteDaParte(file, 'illeggibile-' + guasti.timbro())) fileIntoccabile = true;
+    else contaGuasto('illeggibile_da_parte');
     return null;
   }
   if (!walletStore.suDisco()) return null;
@@ -123,8 +133,12 @@ async function signUpAnonymous() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ returnSecureToken: true }),
     });
-  } catch (e) { throw humanNetworkError(e); }
+  } catch (e) {
+    contaGuasto('registrazione_fallita');
+    throw humanNetworkError(e);
+  }
   if (!res.ok) {
+    contaGuasto('registrazione_fallita');
     const text = await res.text().catch(() => '');
     const err = new Error(/ADMIN_ONLY_OPERATION/.test(text)
       ? 'identità anonima non abilitata sul server (Firebase → Authentication → Anonymous)'
@@ -159,7 +173,15 @@ async function refresh() {
     // Anche persa, non se ne crea un'altra qui: il portafoglio è legato a questa.
     const testo = await res.text().catch(() => '');
     if (!guasti.rinnovoRifiutato(testo)) throw guasti.nonRaggiungibile(res.status);
+    // Account cancellato (la pulizia degli anonimi mai tornati, #2067) e nessun portafoglio su disco: niente da staccare,
+    // si riparte con uno nuovo. Disattivato o revocato resta perso: l'ha deciso qualcuno.
+    if (guasti.codiceRifiuto(testo) === 'USER_NOT_FOUND' && !walletStore.suDisco()) {
+      resetIdentity();
+      await signUpAnonymous();
+      return session.idToken;
+    }
     lost = true;
+    contaGuasto('identity_lost');
     throw erroreIdentita('identity_lost');
   }
   const j = await res.json();
@@ -171,15 +193,19 @@ async function refresh() {
 }
 
 // L'idToken dell'installazione, creandola se manca. Una sola chiamata in volo alla volta:
-// dieci chiamanti all'avvio non devono creare dieci account.
-async function getIdToken() {
+// dieci chiamanti all'avvio non devono creare dieci account. `forza`: il server ha rifiutato quello in memoria (#1970).
+async function getIdToken({ forza = false } = {}) {
+  if (forza && session) session.idTokenExp = 0;
   if (session?.idToken && Date.now() < session.idTokenExp) return session.idToken;
   if (lost) throw erroreIdentita('identity_lost');
   if (inflight) return inflight;
   // Il portachiavi può sbloccarsi dopo l'avvio: prima di arrendersi si rilegge il disco. Fuori dalla
   // corsa in volo: un errore sincrono lì dentro lascerebbe `inflight` fermo su un rifiuto per sempre.
   if (!session?.refreshToken && walletStore.suDisco()) restore();
-  if (isUnreadable()) throw erroreIdentita('identity_unreadable');
+  if (isUnreadable()) {
+    if (!illeggibileContata) { illeggibileContata = true; contaGuasto('identity_unreadable'); }
+    throw erroreIdentita('identity_unreadable');
+  }
   inflight = (async () => {
     try {
       if (session?.refreshToken) return await refresh();
@@ -202,7 +228,7 @@ function _expireToken() { if (session) { session.idToken = null; session.idToken
 // Ricomincia da zero: scelta confermata dall'utente dopo che l'identità è persa o illeggibile.
 // Il file resta accanto; la prossima richiesta crea un'identità nuova.
 function resetIdentity() {
-  session = null; lost = false; inflight = null; fileIntoccabile = false;
+  session = null; lost = false; inflight = null; fileIntoccabile = false; illeggibileContata = false;
   try { guasti.metteDaParte(filePath(), 'prev'); } catch (_) {}
 }
 

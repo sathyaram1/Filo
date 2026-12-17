@@ -82,6 +82,14 @@
       css: '--sn-success',
       default: { light: '#1e8449', dark: '#5fd08a' },
     },
+    // Il dubbio fra l'errore e la conferma: l'avviso del tasto destro su un link che potrebbe essere un'imitazione,
+    // col tono dell'avviso «sospetto» all'apertura (D17, #725.3). Superficie di sola pagina, come `error`.
+    warn: {
+      label: 'Colore degli avvisi di dubbio',
+      type: 'color',
+      css: '--sn-warn',
+      default: { light: '#9a3412', dark: '#f0853c' },
+    },
     // Sfondo al passaggio del mouse: la tinta che prendono voci di menu, righe,
     // bottoni secondari e azioni-carta in hover (theme.css `--sn-hover`). Era
     // l'unico colore di superficie delle pagine filo:// non ancora esposto come
@@ -189,6 +197,14 @@
       dashCss: ['--dash-filo-nodo'],
       default: '450ms',
     },
+    // Il campo della home che si allarga fino a diventare l'Editor, e il ritorno (#2389): a 0 si apre senza animazione.
+    'editor.campo.durata': {
+      label: 'Durata del campo che diventa l\'Editor',
+      type: 'time',
+      css: '--sn-editor-campo',
+      dashCss: ['--dash-editor-campo'],
+      default: '450ms',
+    },
     'filo.gomitolo.durata': {
       label: 'Durata del filo che si avvolge in gomitolo',
       type: 'time',
@@ -236,6 +252,91 @@
       min: 110,
       max: 1000,
       default: '240px',
+    },
+    // La griglia delle app della home (#2865): le gemelle --dash-* hanno il predefinito in dashboard.css.
+    'home.app.icona': {
+      label: 'Grandezza delle icone delle app nella home',
+      type: 'pixel',
+      min: 14,
+      max: 48,
+      css: '--sn-home-app-icona',
+      dashCss: ['--dash-app-icona'],
+      default: '24px',
+    },
+    'home.lato.destro': {
+      label: 'Spazio fra le app della home e il bordo destro',
+      type: 'pixel',
+      min: 0,
+      max: 120,
+      css: '--sn-home-lato-destro',
+      dashCss: ['--dash-lato-destra'],
+      default: '14px',
+    },
+    // #1448 — il valore trovato per un segnaposto, sopra le x: la sua grandezza rispetto al testo del campo.
+    'correttore.segnaposti.scala': {
+      label: 'Grandezza del valore che il correttore propone sopra un segnaposto, rispetto al testo',
+      type: 'factor',
+      css: '--sn-spell-valore-scala',
+      default: '0.62',
+    },
+    // Il lampo sulla parola che il correttore ha corretto da sé (#1447): uno sfondo caldo che sfuma. Gemelle in spellcheck.css.
+    'correttore.lampo.color': {
+      label: 'Colore del lampo sulla parola corretta da sé',
+      type: 'color',
+      css: '--sn-spell-lampo',
+      default: { light: '#f0b05a66', dark: '#e2ad4d4d' },
+    },
+    'correttore.lampo.durata': {
+      label: 'Durata del lampo sulla parola corretta da sé',
+      type: 'time',
+      css: '--sn-spell-lampo-durata',
+      default: '1000ms',
+    },
+    // Il fumetto al passaggio del mouse (#2095): lo stesso nelle pagine (src/shared/suggerimento.js) e nella barra in
+    // alto, dove il main lo passa alla sua finestra (src/main/movimento.js). Il predefinito si legge da qui, non da theme.css.
+    'fumetto.sfondo': {
+      label: 'Sfondo dei suggerimenti al passaggio del mouse',
+      type: 'color',
+      css: '--sn-fumetto-sfondo',
+      default: { light: '#fdf6ec', dark: '#1d1a16' },
+    },
+    'fumetto.testo': {
+      label: 'Testo dei suggerimenti al passaggio del mouse',
+      type: 'color',
+      css: '--sn-fumetto-testo',
+      default: { light: '#2a221a', dark: '#f1e7d6' },
+    },
+    'fumetto.bordo': {
+      label: 'Bordo dei suggerimenti al passaggio del mouse',
+      type: 'color',
+      css: '--sn-fumetto-bordo',
+      default: { light: '#e2d3b5', dark: '#3b332a' },
+    },
+    'fumetto.ritardo': {
+      label: 'Attesa prima che compaia un suggerimento al passaggio del mouse',
+      type: 'time',
+      css: '--sn-fumetto-ritardo',
+      default: '350ms',
+    },
+    // Le parole spiegate al passaggio (#2388, src/shared/spiegazioni.js): senza override il colore resta l'accento.
+    'spiega.colore': {
+      label: 'Colore della parola spiegata quando ci passi sopra',
+      type: 'color',
+      css: '--sn-spiega-colore',
+      default: '#c45a3b',
+    },
+    'spiega.ritardo': {
+      label: 'Attesa prima che compaia la spiegazione di una parola in corsivo',
+      type: 'time',
+      css: '--sn-spiega-ritardo',
+      default: '350ms',
+    },
+    // #1176.2 — un comando della home ancora in controllo tiene il suo colore per questo tempo, poi diventa grigio.
+    'terminale.attesa.ritardo': {
+      label: 'Attesa prima che un comando ancora da controllare diventi grigio',
+      type: 'time',
+      css: '--sn-terminale-attesa',
+      default: '1000ms',
     },
   };
 
@@ -291,12 +392,7 @@
       case 'size': return RE_SIZE.test(v);
       case 'font': return RE_FONT.test(v);
       case 'linea': return STILI_LINEA.includes(v);
-      case 'time': {
-        const m = v.match(RE_TIME);
-        if (!m) return false;
-        const ms = m[1] !== undefined ? Number(m[1]) : Number(m[2]) * 1000;
-        return ms >= 0 && ms <= 10000;
-      }
+      case 'time': return durataMs(v) >= 0;
       case 'factor': return RE_FACTOR.test(v) && Number(v) <= FACTOR_MAX;
       case 'pixel': {
         const m = v.match(/^(\d{1,4})px$/);
@@ -304,6 +400,15 @@
       }
       default: return false;
     }
+  }
+
+  // Una durata del registro in millisecondi, per chi la usa da JS (un'attesa, non un'animazione): NaN se non è valida.
+  // È anche la regola di validate per i token di tempo: tetto e formato stanno solo qui.
+  function durataMs(value) {
+    const m = typeof value === 'string' ? value.trim().match(RE_TIME) : null;
+    if (!m) return NaN;
+    const ms = m[1] !== undefined ? Number(m[1]) : Number(m[2]) * 1000;
+    return ms <= 10000 ? ms : NaN;
   }
 
   // L'errore puntuale per un valore rifiutato: lo mostrano le Preferenze e lo legge la chat.
@@ -336,9 +441,21 @@
   function motionMs(ms, doc) {
     return Math.round(Number(ms) * motionFactor(doc)) || 0;
   }
-  // Lo scorrimento morbido è un'animazione anche lui: con le animazioni tolte si salta.
+  // Un token di tempo letto dal CSS per un'animazione fatta in JS: formato e tetto di durataMs, moltiplicatore di
+  // motionFactor. Quello che le Preferenze non accetterebbero vale `base`.
+  function durataAnimazione(valore, base, doc) {
+    const ms = durataMs(String(valore == null ? '' : valore));
+    return motionMs(Number.isFinite(ms) ? ms : base, doc);
+  }
+  // Lo scorrimento morbido è un'animazione anche lui: si salta con le animazioni tolte nelle Preferenze o nel sistema
+  // operativo, le due cose che fermano anche le animazioni CSS (#2786.2).
   function scrollBehavior(doc) {
-    return motionFactor(doc) ? 'smooth' : 'auto';
+    if (!motionFactor(doc)) return 'auto';
+    try {
+      const w = (doc && doc.defaultView) || (typeof window !== 'undefined' ? window : null);
+      if (w && typeof w.matchMedia === 'function' && w.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'auto';
+    } catch (_) {}
+    return 'smooth';
   }
 
   // Tiene solo gli override validi: { clean, rejected: [nomi] }.
@@ -350,6 +467,17 @@
       else rejected.push(name);
     }
     return { clean, rejected };
+  }
+
+  // Chi ha toccato pochi token manda solo quelli e si posano sulla mappa salvata adesso: la sua copia intera
+  // cancellerebbe quelli cambiati altrove nel frattempo (#1343.1).
+  function conModifica(salvati, modifica) {
+    const out = { ...(salvati && typeof salvati === 'object' ? salvati : {}) };
+    for (const [name, value] of Object.entries(modifica && typeof modifica === 'object' ? modifica : {})) {
+      if (value == null || value === '') delete out[name];
+      else out[name] = value;
+    }
+    return out;
   }
 
   // risoluzione della gerarchia (per la UI delle preferenze e gli unit test)
@@ -434,6 +562,7 @@
   const LEGIBILITY_PAIRS = [
     ['text', 'background'],
     ['button.fg', 'button.bg'],
+    ['fumetto.testo', 'fumetto.sfondo'],
   ];
 
   // Vero se l'override rende illeggibile una coppia testo/sfondo. Calcolato sul valore
@@ -519,11 +648,14 @@
     validate,
     normalize,
     errorMessage,
+    durataMs,
     motionFactor,
     motionMs,
+    durataAnimazione,
     scrollBehavior,
     FACTOR_MAX,
     sanitize,
+    conModifica,
     defaultValue,
     effectiveValue,
     toRgbTriplet,

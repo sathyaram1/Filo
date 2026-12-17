@@ -7,6 +7,17 @@ Il canale `filo:message` è **uno solo** e ci arrivano sia le pagine interne
 handler senza dire nulla significa **aprirlo a qualunque sito visitato**: è il
 default sbagliato, e non ce ne si accorge finché qualcuno non lo cerca.
 
+**Il primo strato è una lista** (#589.1): da un sito passano solo le domande di
+`DOMANDE_WEB` e i canali di `CANALI_WEB` (`services/impostazioniPerOrigine.js`),
+cioè quelle che il codice di Filo dentro le pagine fa davvero; ognuna porta il
+suo confine (scheda in vista, gesto recente, una per gesto, solo la voce del
+sito che chiede). Un tipo nuovo chiesto da un content script si aggiunge lì, o
+la sentinella `tests/unit/domandeDaiSiti.test.mjs` diventa rossa; un canale
+nuovo di `ipc.js` passa da `handle`/`ascolta`, che lo apre alla barra e alle
+pagine di Filo salvo che stia in `CANALI_WEB` o `CANALI_DELLA_BARRA` (#1527).
+La lista dice **quali** domande, non **fin dove** arriva la risposta: il
+controllo per gestore qui sotto resta il secondo strato.
+
 - **Domanda obbligatoria** per ogni `MSG.*` nuovo: *"ha senso che un sito
   qualsiasi lo chiami?"*. Se la risposta è no — e lo è per tutto ciò che legge
   dati dell'utente, tocca il disco, o aziona il sistema operativo — gattalo:
@@ -22,6 +33,12 @@ default sbagliato, e non ce ne si accorge finché qualcuno non lo cerca.
   di una finestra qualunque: un popup «Accedi con…» è una finestra vera con
   dentro un sito, e le porte chiuse ai siti gli rispondevano (#589.3,
   `tests/popup-di-accesso-da-un-sito.spec.mjs`).
+- **Filo è la vista, non l'indirizzo**: vale come Filo la barra, una scheda
+  interna o la home pronta (`sender.interna`, da `vistaInterna` in
+  `origine.js`). Una pagina filo:// in una finestrella o in una scheda del web
+  gira col preload delle pagine web, e per i servizi la sua origine è vuota.
+  Un sito non porta nessuna vista su un filo:// (#1506,
+  `src/main/services/navigazioneVersoFilo.js`).
 - **Due bandiere rosse** che rendono il gate non negoziabile: la risposta
   contiene **percorsi assoluti su disco** (rivelano lo username e la struttura
   del computer), oppure il comando fa **aprire/eseguire qualcosa** al sistema

@@ -1,22 +1,12 @@
-// #407 — "Traduci la pagina" deve tradurre TUTTA la pagina.
-//
-// Verifica il COMPORTAMENTO (non i messaggi):
-//  1) su un articolo con struttura mista (titolo dentro <header>, sommario e
-//     didascalia dentro blocchi generici, riquadro "Leggi anche" dentro <aside>,
-//     link dentro il testo) TUTTI i pezzi cambiano lingua, non solo i paragrafi;
-//  2) su una pagina "a componenti" (nessun <p>: solo blocchi generici) la
-//     traduzione parte e sostituisce il testo — prima non partiva nessuna
-//     richiesta al modello;
-//  3) quando non c'è davvero niente da tradurre, Filo lo DICE (prima restava
-//     muto e l'utente riprovava all'infinito);
-//  4) "Mostra originale" riporta indietro tutto, link compresi.
-//
-// Il provider AI è stubbato nel main process (globalThis.SN_PROVIDERS): la
-// finta traduzione antepone "IT " a ogni blocco e lascia intatti i segnaposto,
-// così "è stato tradotto" è verificabile carattere per carattere.
+// #407 — «Traduci la pagina» (l'icona della barra laterale) traduce TUTTA la pagina: struttura mista, componenti,
+// riquadri, etichette; quando non c'è niente lo dice, e «Mostra originale» riporta tutto. Il fornitore finto nel main
+// antepone "IT " a ogni blocco e lascia i segnaposto, così "è tradotto" si verifica carattere per carattere.
 
+import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { barraPage, comandaBarra, pannelloFermo, premiNellaBarra } from './helpers/barra.mjs';
+import { riquadriInRitardo } from './helpers/riquadriInRitardo.mjs';
 
 const ARTICLE = `<!doctype html><html lang="en"><body style="font:16px sans-serif;padding:20px">
   <header><h1 id="title">The end of an era in European football</h1></header>
@@ -101,6 +91,15 @@ async function stubTranslationProvider(app, delayMs = 0) {
   }, delayMs);
 }
 
+// D61 (#1290) — di serie si traduce tutto, sezioni nascoste comprese; «traduci solo quando apro» si chiede a parole,
+// come lo chiederebbe l'utente, e riporta le sezioni chiuse al menu.
+async function soloQuandoApro(app) {
+  const r = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION(
+    { type: 'IMPOSTA_PREFERENZA', chiave: 'traduzione delle sezioni nascoste', valore: 'solo quando apro' }, { sender: null }));
+  expect(r.executed).toBe(true);
+  expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).traduzionePagina)).toEqual({ nascoste: 'apertura' });
+}
+
 // Raccoglie i toast man mano che compaiono (durano pochi secondi: un assert
 // a campione sarebbe race-prone).
 async function watchToasts(page) {
@@ -129,18 +128,29 @@ const liveToastTexts = (page) => page.evaluate(() => Array.from(document.querySe
   .map((t) => t.textContent || '')
   .join(' | '));
 
-async function clickTranslateIcon(page, anchor = 'body') {
-  await page.locator(anchor).first().click({ button: 'right', position: { x: 5, y: 5 } });
-  const btn = menuDi(page).locator('[data-sn-icon-id="translate"]');
-  await expect(btn).toBeVisible();
-  await btn.click();
+// L'icona Traduci della barra laterale agisce sulla scheda davanti (#1246).
+const clickTranslateIcon = (app) => premiNellaBarra(app, 'translate');
+
+// L'icona Traduci a barra aperta, col nome che la scheda le dà adesso: quello detto prima si dimentica, così un
+// nome vecchio non passa per buono mentre la scheda risponde.
+async function iconaTraduci(app) {
+  const barra = await barraPage(app);
+  await comandaBarra(app, 'chiudi');
+  await app.evaluate(({ BrowserWindow }) => {
+    const b = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.barra;
+    b.etichettePagina = null;
+    b._invia();
+  });
+  await comandaBarra(app, 'clic');
+  await pannelloFermo(barra);
+  return barra.locator('#nav .ico[data-id="translate"]');
 }
 
 test('traduce tutta la pagina: titolo, sommario, didascalia, riquadro laterale e link', async ({ app, openTab, testServer }) => {
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, ARTICLE);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
 
   // Il paragrafo era l'unica cosa che funzionava prima: parte da lì l'attesa.
   await expect(page.locator('#p1')).toHaveText(/^IT /);
@@ -169,7 +179,7 @@ test('traduce anche le pagine senza <p>, fatte di blocchi generici', async ({ ap
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, COMPONENTS);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#dbody');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#dtitle')).toHaveText(/^IT /);
   await expect(page.locator('#dbody')).toHaveText(/^IT /);
@@ -184,7 +194,7 @@ test('quando non c’è testo da tradurre lo dice, invece di restare muto', asyn
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, NOTHING);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#only');
+  await clickTranslateIcon(app);
 
   await expect
     .poll(async () => (await toasts(page)).includes('Non ho trovato testo da tradurre in questa pagina'))
@@ -266,7 +276,7 @@ test('traduzione interrotta: lo dice in italiano, con quanto ne manca, e NON dic
   await stubFlakyTranslationProvider(app, 1);   // solo la prima richiesta va a buon fine
   const page = await testServer.openReady(openTab, LONG);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p0');
+  await clickTranslateIcon(app);
 
   // Precondizione dello scenario: la pagina è tradotta SOLO in parte.
   await expect.poll(() => translatedCount(page), { timeout: 30000 }).toBeGreaterThan(0);
@@ -278,7 +288,7 @@ test('traduzione interrotta: lo dice in italiano, con quanto ne manca, e NON dic
   const msg = await stopped();
   // Dice quanto ne manca (…dopo N blocchi su M) e come riprendere.
   expect(msg).toMatch(/Traduzione interrotta dopo \d+ blocchi su \d+\./);
-  expect(msg).toContain('riprenderla dal tasto destro');
+  expect(msg).toContain('riprenderla dall\'icona Traduci della barra laterale');
   // Motivo tradotto per l'utente, MAI il messaggio grezzo del provider.
   expect(msg).toContain('rete');
   const all = await toasts(page);
@@ -289,21 +299,19 @@ test('traduzione interrotta: lo dice in italiano, con quanto ne manca, e NON dic
   await page.screenshot({ path: 'tests/.shots/translate-page-stopped.png' }).catch(() => {});
 });
 
-test('traduzione interrotta: si riprende dal tasto destro e i blocchi già tradotti non si ripagano', async ({ app, openTab, testServer }) => {
+test('traduzione interrotta: si riprende dalla barra laterale e i blocchi già tradotti non si ripagano', async ({ app, openTab, testServer }) => {
   await stubFlakyTranslationProvider(app, 1);
   const page = await testServer.openReady(openTab, LONG);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p0');
+  await clickTranslateIcon(app);
 
   await expect.poll(() => translatedCount(page), { timeout: 30000 }).toBeGreaterThan(0);
   await expect.poll(async () => (await toasts(page)).some((t) => t.startsWith('Traduzione interrotta')), { timeout: 30000 }).toBe(true);
   const doneBefore = await translatedCount(page);
   expect(doneBefore).toBeLessThan(41);
 
-  // Il menu propone di RIPRENDERE, non di buttare via quel che c'è.
-  await page.locator('#p0').click({ button: 'right', position: { x: 5, y: 5 } });
-  const icon = menuDi(page).locator('[data-sn-icon-id="translate"]');
-  await expect(icon).toBeVisible();
+  // L'icona propone di RIPRENDERE, non di buttare via quel che c'è.
+  const icon = await iconaTraduci(app);
   await expect(icon).toHaveAttribute('aria-label', 'Riprendi traduzione');
 
   await repairProvider(app);
@@ -330,7 +338,7 @@ test('traduzione interrotta: si può comunque tornare all’originale', async ({
   await stubFlakyTranslationProvider(app, 1);
   const page = await testServer.openReady(openTab, LONG);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p0');
+  await clickTranslateIcon(app);
   await expect.poll(() => translatedCount(page), { timeout: 30000 }).toBeGreaterThan(0);
   await expect.poll(async () => (await toasts(page)).some((t) => t.startsWith('Traduzione interrotta')), { timeout: 30000 }).toBe(true);
 
@@ -347,8 +355,7 @@ test('traduzione interrotta: si può comunque tornare all’originale', async ({
   await expect.poll(() => translatedCount(page)).toBe(0);
 
   // Tornati all'originale, l'icona ripropone "Traduci" (non "Riprendi").
-  await page.locator('#p0').click({ button: 'right', position: { x: 5, y: 5 } });
-  await expect(menuDi(page).locator('[data-sn-icon-id="translate"]')).toHaveAttribute('aria-label', 'Traduci');
+  await expect(await iconaTraduci(app)).toHaveAttribute('aria-label', 'Traduci');
 });
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -405,7 +412,7 @@ test('traduce anche il testo dentro i componenti isolati della pagina', async ({
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, SHADOW_OPEN);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#plain');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#plain')).toHaveText(/^IT /);
   // Il cuore della segnalazione: titolo e paragrafo DENTRO il componente.
@@ -427,10 +434,10 @@ test('"Mostra originale" rimette a posto anche i componenti isolati', async ({ a
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, SHADOW_OPEN);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#plain');
+  await clickTranslateIcon(app);
   await expect(page.locator('#shTitle')).toHaveText(/^IT /);
 
-  await clickTranslateIcon(page, '#plain');
+  await clickTranslateIcon(app);
   await expect(page.locator('#shTitle')).toHaveText('Headline living inside a component');
   await expect(page.locator('#shBody')).toHaveText('Body text of the isolated component, long enough to matter.');
   await expect(page.locator('#slotted')).toHaveText('Text passed into the component by the page');
@@ -441,7 +448,7 @@ test('componente chiuso: dice che la pagina è tradotta solo in parte, non "Pagi
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, SHADOW_CLOSED);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#plain');
+  await clickTranslateIcon(app);
 
   // Quel che è raggiungibile viene tradotto lo stesso.
   await expect(page.locator('#plain')).toHaveText(/^IT /);
@@ -477,7 +484,7 @@ test('pagina più lunga del tetto: lo dice e la ripresa la finisce', async ({ ap
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, HUGE);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
 
   // Precondizione: il primo giro si ferma al tetto, la coda resta in inglese.
   await expect.poll(() => translatedCount(page), { timeout: 120000 }).toBeGreaterThan(1000);
@@ -485,17 +492,15 @@ test('pagina più lunga del tetto: lo dice e la ripresa la finisce', async ({ ap
   // blocco vuol dire leggerli a lavoro in corso, e l'unico avviso sullo schermo
   // è ancora quello di avanzamento.
   await expect
-    .poll(async () => (await toasts(page)).join(' | ').includes('Riprendi dal tasto destro'), { timeout: 120000 })
+    .poll(async () => (await toasts(page)).join(' | ').includes('Riprendi dall\'icona Traduci della barra laterale'), { timeout: 120000 })
     .toBe(true);
   await expect(page.locator('#b2099')).toHaveText('Block number 2099 of this page.');
 
   // La bugia: mai "Pagina tradotta" con la coda ancora in lingua originale.
   expect(await toasts(page)).not.toContain('Pagina tradotta');
 
-  // Il menu offre di RIPRENDERE (non di buttare via i blocchi già tradotti).
-  await page.locator('#head').click({ button: 'right', position: { x: 5, y: 5 } });
-  const icon = menuDi(page).locator('[data-sn-icon-id="translate"]');
-  await expect(icon).toBeVisible();
+  // L'icona offre di RIPRENDERE (non di buttare via i blocchi già tradotti).
+  const icon = await iconaTraduci(app);
   await expect(icon).toHaveAttribute('aria-label', 'Riprendi traduzione');
   await icon.click();
 
@@ -512,21 +517,70 @@ test('pagina più lunga del tetto: lo dice e la ripresa la finisce', async ({ ap
   expect(doubled).toBe(0);
 });
 
+// D61 (#1290) — a tetto pieno il posto va prima a quel che si vede: le sezioni chiuse in cima alla pagina non si
+// mangiano il testo in vista, restano loro per la ripresa.
+const HUGE_CHIUSE = `<!doctype html><html lang="en"><body style="font:16px sans-serif;padding:20px">
+  <details id="menu"><summary>Menu</summary>
+  ${Array.from({ length: 300 }, (_, i) => `<div id="h${i}">Hidden menu entry ${i} of the site.</div>`).join('\n  ')}
+  </details>
+  ${Array.from({ length: 1900 }, (_, i) => `<div id="v${i}">Visible block number ${i} of this page.</div>`).join('\n  ')}
+</body></html>`;
+
+test('pagina più lunga del tetto con sezioni chiuse in cima: il primo giro traduce tutto quel che si vede', async ({ app, openTab, testServer }) => {
+  test.setTimeout(240000);
+  await stubTranslationProvider(app);
+  const page = await testServer.openReady(openTab, HUGE_CHIUSE);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect
+    .poll(async () => (await toasts(page)).join(' | ').includes('Riprendi dall\'icona Traduci della barra laterale'), { timeout: 120000 })
+    .toBe(true);
+  await expect(page.locator('#v1899')).toHaveText(/^IT /);
+  await expect(page.locator('#v0')).toHaveText(/^IT /);
+  // Quello che resta per la ripresa sta nella sezione chiusa.
+  await expect(page.locator('#h299')).toHaveText('Hidden menu entry 299 of the site.');
+});
+
 test('"Mostra originale" riporta indietro tutta la pagina, link compresi', async ({ app, openTab, testServer }) => {
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, ARTICLE);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
   await expect(page.locator('#title')).toHaveText(/^IT /);
   await expect(page.locator('#rel1')).toHaveText(/^IT /);
 
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
   await expect(page.locator('#title')).toHaveText('The end of an era in European football');
   await expect(page.locator('#summary')).toHaveText('A short standfirst explaining what this article is about.');
   await expect(page.locator('#rel1')).toHaveText('Another English headline');
   await expect(page.locator('#inlink')).toHaveText('linked phrase');
   await expect(page.locator('#p2')).toHaveText('Second paragraph with a linked phrase inside it.');
   await expect(page.locator('#p2 a#inlink')).toHaveAttribute('href', '#x');
+});
+
+// #2298 — un messaggio di forum può portare attributi data-* scelti da chi scrive: il ritorno all'originale non deve
+// trasformarli in codice della pagina.
+const PLANTED = `<!doctype html><html lang="en"><body style="font:16px sans-serif;padding:20px">
+  <h1 id="head">A forum thread about European football</h1>
+  <p id="post">First reply in the thread, long enough to be translated.</p>
+  <div id="bait" data-sn-translated="1" data-sn-original="spoofed text"
+    data-sn-original-html="&lt;img id=&quot;pwn&quot; src=&quot;x&quot; onerror=&quot;window.__x=1&quot;&gt;">Reply from a stranger</div>
+</body></html>`;
+
+test('"Mostra originale" non esegue l’HTML che la pagina ha messo in un attributo', async ({ app, openTab, testServer }) => {
+  await stubTranslationProvider(app);
+  const page = await testServer.openReady(openTab, PLANTED);
+  await clickTranslateIcon(app);
+  await expect(page.locator('#post')).toHaveText(/^IT /);
+
+  await clickTranslateIcon(app);
+  await expect(page.locator('#post')).toHaveText('First reply in the thread, long enough to be translated.');
+  await expect(page.locator('#head')).toHaveText('A forum thread about European football');
+  // Il tempo per un caricamento d'immagine fallito: senza la correzione qui il gestore della pagina è già partito.
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.__x)).toBeUndefined();
+  await expect(page.locator('#pwn')).toHaveCount(0);
+  await expect(page.locator('#bait')).toHaveText('Reply from a stranger');
 });
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -577,7 +631,7 @@ test('traduce anche le etichette che non stanno nel testo (campi, suggerimenti, 
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, LABELS);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#head')).toHaveText(/^IT /);
   await expect.poll(async () => (await labelState(page)).placeholder, { timeout: 30000 }).toMatch(/^IT /);
@@ -604,10 +658,10 @@ test('"Mostra originale" rimette a posto anche le etichette', async ({ app, open
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, LABELS);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
   await expect.poll(async () => (await labelState(page)).placeholder, { timeout: 30000 }).toMatch(/^IT /);
 
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
   await expect(page.locator('#head')).toHaveText('An English article with labels outside the body text');
 
   const back = await labelState(page);
@@ -654,12 +708,12 @@ const FEED = `<!doctype html><html lang="en"><body style="font:16px sans-serif;p
 
 const blocksSent = (app) => app.evaluate(() => globalThis.__filoTranslateBlocks);
 
-test('il testo comparso dopo la traduzione si traduce dal menu, senza ripagare il resto', async ({ app, openTab, testServer }) => {
+test('il testo comparso dopo la traduzione si traduce dalla barra laterale, senza ripagare il resto', async ({ app, openTab, testServer }) => {
   test.setTimeout(120000);
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, FEED);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#r2')).toHaveText(/^IT /, { timeout: 30000 });
   await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
@@ -669,15 +723,18 @@ test('il testo comparso dopo la traduzione si traduce dal menu, senza ripagare i
   await page.evaluate(() => window.__addRows(6));
   await expect(page.locator('#later5')).toHaveText(/^Row number 5 /);
 
-  // Il menu se ne accorge e offre di tradurre SOLO quelle.
+  // Anche in questo stato si deve poter rinunciare e tornare all'originale, dal tasto destro.
   await page.locator('#head').click({ button: 'right', position: { x: 5, y: 5 } });
   const menu = menuDi(page).locator('.sn-menu');
   await expect(menu).toBeVisible();
-  const icon = menuDi(page).locator('[data-sn-icon-id="translate"]');
-  await expect(icon).toHaveAttribute('aria-label', 'Traduci il testo nuovo');
-  // Anche in questo stato si deve poter rinunciare e tornare all'originale.
   await expect(menu.getByText('Mostra originale', { exact: true }).first()).toBeVisible();
   await page.screenshot({ path: 'tests/.shots/translate-page-new-content-menu.png' }).catch(() => {});
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+
+  // L'icona se ne accorge e offre di tradurre SOLO quelle.
+  const icon = await iconaTraduci(app);
+  await expect(icon).toHaveAttribute('aria-label', 'Traduci il testo nuovo');
   await icon.click();
 
   // SUCCESSO per l'utente: le righe nuove sono in italiano…
@@ -695,8 +752,7 @@ test('il testo comparso dopo la traduzione si traduce dal menu, senza ripagare i
   // Finito il secondo giro l'avviso torna a dire il vero, e l'icona torna a
   // offrire il ritorno all'originale.
   await expect.poll(async () => (await toasts(page)).filter((t) => t === 'Pagina tradotta').length, { timeout: 60000 }).toBeGreaterThan(1);
-  await page.locator('#head').click({ button: 'right', position: { x: 5, y: 5 } });
-  await expect(menuDi(page).locator('[data-sn-icon-id="translate"]')).toHaveAttribute('aria-label', 'Mostra originale');
+  await expect(await iconaTraduci(app)).toHaveAttribute('aria-label', 'Mostra originale');
 });
 
 test('il testo comparso dopo torna in inglese con tutto il resto', async ({ app, openTab, testServer }) => {
@@ -704,17 +760,16 @@ test('il testo comparso dopo torna in inglese con tutto il resto', async ({ app,
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, FEED);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
   await expect(page.locator('#r2')).toHaveText(/^IT /, { timeout: 30000 });
 
   await page.evaluate(() => window.__addRows(2));
-  await page.locator('#head').click({ button: 'right', position: { x: 5, y: 5 } });
-  const icon = menuDi(page).locator('[data-sn-icon-id="translate"]');
+  const icon = await iconaTraduci(app);
   await expect(icon).toHaveAttribute('aria-label', 'Traduci il testo nuovo');
   await icon.click();
   await expect(page.locator('#later1')).toHaveText(/^IT /, { timeout: 60000 });
 
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
   await expect(page.locator('#later1')).toHaveText('Row number 1 arrived after the translation was done.');
   await expect(page.locator('#r0')).toHaveText('First row of the feed, written in English.');
   await expect.poll(() => translatedCount(page)).toBe(0);
@@ -751,15 +806,14 @@ test('anche il testo che arriva dentro un componente del sito si può tradurre d
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, SHADOW_FEED);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#plain');
+  await clickTranslateIcon(app);
   await expect(page.locator('#fTitle')).toHaveText(/^IT /, { timeout: 30000 });
   await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
 
   await page.evaluate(() => window.__addShadowRows(3));
   await expect(page.locator('#srow2')).toHaveText(/^Component row 2 /);
 
-  await page.locator('#plain').click({ button: 'right', position: { x: 5, y: 5 } });
-  const icon = menuDi(page).locator('[data-sn-icon-id="translate"]');
+  const icon = await iconaTraduci(app);
   await expect(icon).toHaveAttribute('aria-label', 'Traduci il testo nuovo');
   await icon.click();
 
@@ -814,7 +868,7 @@ test('il testo che arriva MENTRE traduce non resta in inglese', async ({ app, op
   await stubTranslationProvider(app, 300);
   const page = await testServer.openReady(openTab, DURING);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
 
   // SUCCESSO per chi guarda lo schermo: anche le righe caricate durante
   // l'attesa sono in italiano, senza dover ricliccare niente.
@@ -845,35 +899,33 @@ const COLLAPSED = `<!doctype html><html lang="en"><body style="font:16px sans-se
   </div>
 </body></html>`;
 
-test('la sezione ripiegata che si apre DOPO si traduce dal menu, senza rifare il resto', async ({ app, openTab, testServer }) => {
+// #1290.2 — con «solo quando le apro» la sezione che l'utente apre si traduce da sola, senza un clic su Traduci.
+test('solo quando apro: la sezione ripiegata che si apre DOPO si traduce da sola, senza rifare il resto', async ({ app, openTab, testServer }) => {
   test.setTimeout(120000);
   await stubTranslationProvider(app);
+  await soloQuandoApro(app);
   const page = await testServer.openReady(openTab, COLLAPSED);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
   await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
   const paidFirst = await blocksSent(app);
+  expect(await page.locator('#mtitle').textContent()).toBe('The headline hidden inside the folded section');
+  const avvisiPrima = (await toasts(page)).length;
 
-  // L'utente apre la fisarmonica: dentro è tutto in lingua originale.
+  // L'utente apre la fisarmonica: entro i 2 s promessi dalle Preferenze è in italiano, senza toccare altro.
   await page.locator('#toggle').click();
-  await expect(page.locator('#mtitle')).toHaveText('The headline hidden inside the folded section');
-
-  // Il menu se ne accorge e offre di tradurre quello, non di buttare via tutto.
-  await page.locator('#head').click({ button: 'right', position: { x: 5, y: 5 } });
-  const icon = menuDi(page).locator('[data-sn-icon-id="translate"]');
-  await expect(icon).toHaveAttribute('aria-label', 'Traduci il testo nuovo');
-  await page.screenshot({ path: 'tests/.shots/translate-page-revealed-menu.png' }).catch(() => {});
-  await icon.click();
-
-  await expect(page.locator('#mtitle')).toHaveText(/^IT /, { timeout: 60000 });
-  await expect(page.locator('#mbody')).toHaveText(/^IT /, { timeout: 60000 });
+  await expect(page.locator('#mtitle')).toHaveText(/^IT /, { timeout: 4000 });
+  await expect(page.locator('#mbody')).toHaveText(/^IT /, { timeout: 4000 });
   // Al modello sono andati SOLO i due blocchi scoperti adesso.
   expect(await blocksSent(app) - paidFirst).toBe(2);
   const doubled = await page.evaluate(() => Array.from(document.querySelectorAll('[data-sn-translated="1"]'))
     .filter((el) => /^IT\s+IT\s/.test(el.textContent || '')).length);
   expect(doubled).toBe(0);
+  // Fatto da sola, senza un avviso a ogni sezione aperta: l'icona torna all'originale.
+  expect((await toasts(page)).slice(avvisiPrima)).toEqual([]);
+  await expect(await iconaTraduci(app)).toHaveAttribute('aria-label', 'Mostra originale');
 });
 
 // #505 — il sito sceglie COME ripiegare una sezione, e quella scelta non deve
@@ -907,19 +959,19 @@ const foldedTexts = (page) => page.evaluate(() => ({
   details: document.getElementById('detbody').textContent || '',
 }));
 
-async function translateNewFromMenu(page) {
-  await page.locator('#head').click({ button: 'right', position: { x: 5, y: 5 } });
-  const icon = menuDi(page).locator('[data-sn-icon-id="translate"]');
+async function traduciIlTestoNuovo(app) {
+  const icon = await iconaTraduci(app);
   await expect(icon).toHaveAttribute('aria-label', 'Traduci il testo nuovo');
   await icon.click();
 }
 
-test('ripiegata, schiacciata a zero o lasciata al browser: una sezione chiusa vale come le altre', async ({ app, openTab, testServer }) => {
+test('solo quando apro: ripiegata, schiacciata a zero o lasciata al browser, una sezione chiusa vale come le altre', async ({ app, openTab, testServer }) => {
   test.setTimeout(180000);
   await stubTranslationProvider(app);
+  await soloQuandoApro(app);
   const page = await testServer.openReady(openTab, FOLDS);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#visible');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#visible')).toHaveText(/^IT /, { timeout: 30000 });
   await expect(page.locator('#dsum')).toHaveText(/^IT /, { timeout: 30000 });
@@ -932,12 +984,11 @@ test('ripiegata, schiacciata a zero o lasciata al browser: una sezione chiusa va
   expect(before.squashed).not.toMatch(/^IT /);
   expect(before.details).not.toMatch(/^IT /);
 
-  // …e aprendole si traducono, allo stesso prezzo: un blocco per sezione.
+  // …e aprendole si traducono da sole (#1290.2), allo stesso prezzo: un blocco per sezione.
   let paid = await blocksSent(app);
   for (const [open, body] of [['#t1', '#gbody'], ['#t2', '#sbody'], ['#dsum', '#detbody']]) {
     await page.locator(open).click();
-    await translateNewFromMenu(page);
-    await expect(page.locator(body)).toHaveText(/^IT /, { timeout: 60000 });
+    await expect(page.locator(body)).toHaveText(/^IT /, { timeout: 4000 });
     const now = await blocksSent(app);
     expect(now - paid).toBe(1);
     paid = now;
@@ -971,7 +1022,7 @@ test('traduce anche le scritte sui bottoni dei moduli, senza toccare quel che il
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, FORM_BUTTONS);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#head')).toHaveText(/^IT /, { timeout: 30000 });
   await expect.poll(async () => (await buttonValues(page))[0], { timeout: 30000 }).toMatch(/^IT /);
@@ -985,7 +1036,7 @@ test('traduce anche le scritte sui bottoni dei moduli, senza toccare quel che il
   await page.screenshot({ path: 'tests/.shots/translate-page-buttons.png' }).catch(() => {});
 
   // E "Mostra originale" le rimette com'erano.
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
   await expect(page.locator('#head')).toHaveText('A page with the usual three form buttons');
   expect(await buttonValues(page)).toEqual(['Show all comments', 'Clear the form', 'Send the message', 'Save the draft']);
 });
@@ -1010,7 +1061,7 @@ test('un separatore decorativo non fa dire "tradotta solo in parte" a una pagina
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, DECOR);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
   await expect(page.locator('#p2')).toHaveText(/^IT /);
@@ -1042,7 +1093,7 @@ test('decorazioni fuori dallo schermo o trasparenti ai clic: la pagina è tradot
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, DECOR_FUORI_PORTATA);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
 
   // Non è rimasto fuori niente: tutto il testo della pagina è in italiano.
   await expect(page.locator('#head')).toHaveText(/^IT /, { timeout: 30000 });
@@ -1082,7 +1133,7 @@ test('componente chiuso con la fascia centrale coperta: l’avviso onesto esce l
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, COMPONENTE_COPERTO);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#plain');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#plain')).toHaveText(/^IT /, { timeout: 30000 });
   const partial = async () => (await toasts(page)).find((t) => t.startsWith('Pagina tradotta solo in parte'));
@@ -1099,18 +1150,18 @@ const SLOW = `<!doctype html><html lang="en"><body style="font:16px sans-serif;p
 
 test('chiedere l’originale mentre traduce: la pagina torna indietro e ci RESTA', async ({ app, openTab, testServer }) => {
   test.setTimeout(120000);
-  await stubTranslationProvider(app, 1200);
+  // Un modello lento quanto basta perché la barra si apra e l'icona si prema a lavoro ancora in corso.
+  await stubTranslationProvider(app, 3000);
   const page = await testServer.openReady(openTab, SLOW);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#q0');
+  await clickTranslateIcon(app);
 
   // Il lavoro è cominciato: qualcosa è già in italiano, il resto è per strada.
   await expect.poll(() => translatedCount(page), { timeout: 60000 }).toBeGreaterThan(0);
 
-  // A lavoro in corso l'icona serve a fermare: aprire il menu e trovare solo
-  // "Traduci la pagina" (che non fa niente) sarebbe un vicolo cieco.
-  await page.locator('#q0').click({ button: 'right', position: { x: 5, y: 5 } });
-  const icon = menuDi(page).locator('[data-sn-icon-id="translate"]');
+  // A lavoro in corso l'icona serve a fermare: trovarci solo "Traduci la pagina" (che non fa niente) sarebbe un
+  // vicolo cieco.
+  const icon = await iconaTraduci(app);
   await expect(icon).toHaveAttribute('aria-label', 'Mostra originale');
   await icon.click();
 
@@ -1130,8 +1181,7 @@ test('chiedere l’originale mentre traduce: la pagina torna indietro e ci RESTA
   expect((await toasts(page)).join(' | ')).not.toContain('Pagina tradotta');
 
   // Tornati all'originale, l'icona ripropone "Traduci".
-  await page.locator('#q0').click({ button: 'right', position: { x: 5, y: 5 } });
-  await expect(menuDi(page).locator('[data-sn-icon-id="translate"]')).toHaveAttribute('aria-label', 'Traduci');
+  await expect(await iconaTraduci(app)).toHaveAttribute('aria-label', 'Traduci');
 });
 
 // ---------------------------------------------------------------------------
@@ -1150,7 +1200,7 @@ test('anche il nome della scheda cambia lingua, e torna indietro con la pagina',
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, TITLED);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#head')).toHaveText(/^IT /, { timeout: 30000 });
   // Il titolo del documento è quello che la scheda mostra in alto.
@@ -1165,8 +1215,7 @@ test('anche il nome della scheda cambia lingua, e torna indietro con la pagina',
   await shell.screenshot({ path: 'tests/.shots/translate-page-tab-title.png' }).catch(() => {});
 
   // Se si può cambiare, si deve poter tornare indietro.
-  await page.locator('#p1').click({ button: 'right', position: { x: 5, y: 5 } });
-  await menuDi(page).locator('[data-sn-icon-id="translate"]').click();
+  await clickTranslateIcon(app);
   await expect.poll(() => page.evaluate(() => document.title), { timeout: 15000 })
     .toBe('The end of an era in European football');
 });
@@ -1213,7 +1262,7 @@ test('il testo dentro un riquadro incorporato viene tradotto insieme alla pagina
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, embedPage(testServer.html(EMBED_INNER)));
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
   // Il pezzo della segnalazione: quello che sta nel riquadro.
@@ -1225,8 +1274,7 @@ test('il testo dentro un riquadro incorporato viene tradotto insieme alla pagina
   expect((await toasts(page)).join(' | ')).not.toContain('riquadro incorporato');
 
   // "Mostra originale" riporta indietro anche il riquadro.
-  await page.locator('#p1').click({ button: 'right', position: { x: 5, y: 5 } });
-  await menuDi(page).locator('[data-sn-icon-id="translate"]').click();
+  await clickTranslateIcon(app);
   await expect(inFrame(page, '#fbody')).toHaveText(/^The first comment/, { timeout: 30000 });
   await expect(page.locator('#p1')).toHaveText(/^First paragraph/);
 });
@@ -1240,7 +1288,7 @@ test('riquadro incorporato di un altro sito: tradotto lo stesso', async ({ app, 
   const cross = testServer.html(EMBED_INNER).replace('127.0.0.1', 'blocked.test');
   const page = await testServer.openReady(openTab, embedPage(cross));
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
   await expect(inFrame(page, '#fbody')).toHaveText(/^IT /, { timeout: 60000 });
@@ -1248,21 +1296,26 @@ test('riquadro incorporato di un altro sito: tradotto lo stesso', async ({ app, 
     .toContain('Pagina tradotta');
 });
 
-test('tasto destro DENTRO il riquadro: cambia lingua anche quello sotto il cursore', async ({ app, openTab, testServer }) => {
+// #1438 — toccato dalla pagina mentre carica, il riquadro dello stesso sito arrivava senza Filo e restava in inglese.
+test('riquadro dello stesso sito toccato dalla pagina prima che arrivi: tradotto insieme alla pagina', async ({ app, openTab }) => {
   test.setTimeout(120000);
   await stubTranslationProvider(app);
-  const cross = testServer.html(EMBED_INNER).replace('127.0.0.1', 'blocked.test');
-  const page = await testServer.openReady(openTab, embedPage(cross));
-  await watchToasts(page);
-
-  // Il menu si apre dentro il riquadro, e la voce Traduci vale per la pagina
-  // intera: prima traduceva tutto TRANNE il rettangolo sotto il cursore.
-  const frame = page.frameLocator('#emb');
-  await frame.locator('#fbody').click({ button: 'right', position: { x: 5, y: 5 } });
-  await menuDi(frame).locator('[data-sn-icon-id="translate"]').click();
-
-  await expect(frame.locator('#fbody')).toHaveText(/^IT /, { timeout: 60000 });
-  await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
+  const cornice = embedPage('/riquadro/1').replace('</body>',
+    '<script>window.__tocco = typeof document.getElementById("emb").contentWindow.document;</script></body>');
+  const sito = await riquadriInRitardo(cornice, EMBED_INNER);
+  try {
+    const page = await openTab(sito.url);
+    await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 15_000 });
+    expect(sito.serviti(), 'il riquadro doveva essere ancora in volo').toBe(0);
+    sito.apri();
+    await expect(inFrame(page, '#fbody')).toBeVisible({ timeout: 10_000 });
+    await watchToasts(page);
+    await clickTranslateIcon(app);
+    await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
+    await expect(inFrame(page, '#fbody')).toHaveText(/^IT /, { timeout: 60000 });
+    await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 30000 }).toContain('Pagina tradotta');
+    expect((await toasts(page)).join(' | ')).not.toContain('riquadro incorporato');
+  } finally { await sito.chiudi(); }
 });
 
 test('riquadro che il sito chiude a chiave col sandbox: Filo ci entra lo stesso e lo traduce', async ({ app, openTab, testServer }) => {
@@ -1270,7 +1323,7 @@ test('riquadro che il sito chiude a chiave col sandbox: Filo ci entra lo stesso 
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, embedPage(testServer.html(EMBED_INNER), 'sandbox'));
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
 
   await expect(inFrame(page, '#fbody')).toHaveText(/^IT /, { timeout: 60000 });
   await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 30000 }).toContain('Pagina tradotta');
@@ -1284,7 +1337,7 @@ test('riquadro dove nessun Filo risponde: lo dice, invece di dichiarare tradotta
   const muto = await senzaFilo(app, testServer.html(EMBED_INNER).replace('127.0.0.1', 'blocked.test'));
   const page = await testServer.openReady(openTab, embedPage(muto));
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
   await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 60000 })
@@ -1317,7 +1370,7 @@ test('blocchi tornati vuoti dal modello: l’avviso lo dice, invece di "qualcosa
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, EMPTY_ANSWER_PAGE);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#g0');
+  await clickTranslateIcon(app);
 
   const stopped = async () => (await toasts(page)).find((t) => t.startsWith('Traduzione interrotta')) || '';
   await expect.poll(stopped, { timeout: 90000 }).toMatch(/^Traduzione interrotta/);
@@ -1327,7 +1380,7 @@ test('blocchi tornati vuoti dal modello: l’avviso lo dice, invece di "qualcosa
   // Quella sbagliata non dice niente e contraddice la riga dopo, che invita a
   // riprendere: "riprova" e "puoi riprenderla" non possono stare insieme.
   expect(msg).not.toContain('Qualcosa è andato storto');
-  expect(msg).toContain('Puoi riprenderla dal tasto destro');
+  expect(msg).toContain('Puoi riprenderla dall\'icona Traduci della barra laterale');
 });
 
 // Riquadro SENZA indirizzo, riempito dalla pagina stessa (about:blank, srcdoc):
@@ -1351,7 +1404,7 @@ test('riquadro riempito dalla pagina stessa: tradotto, e nessun falso allarme', 
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, INLINE_FRAME);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
   await expect(page.frameLocator('#emb').locator('#fbody')).toHaveText(/^IT /, { timeout: 30000 });
@@ -1363,8 +1416,7 @@ test('riquadro riempito dalla pagina stessa: tradotto, e nessun falso allarme', 
   expect((await toasts(page)).join(' | ')).not.toContain('riquadro incorporato');
 
   // E si torna indietro anche lì dentro.
-  await page.locator('#p1').click({ button: 'right', position: { x: 5, y: 5 } });
-  await menuDi(page).locator('[data-sn-icon-id="translate"]').click();
+  await clickTranslateIcon(app);
   await expect(page.frameLocator('#emb').locator('#fbody')).toHaveText(/^A comment left/, { timeout: 30000 });
   await expect(page.frameLocator('#doc').locator('#sbody')).toHaveText(/^A short english note/);
 });
@@ -1399,7 +1451,7 @@ test('i riquadri del sito che si chiamano come la UI di Filo cambiano lingua com
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, SITE_NAMED_LIKE_FILO);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#head')).toHaveText(/^IT /, { timeout: 30000 });
   // Prima restava intero in inglese, e l'avviso diceva lo stesso "Pagina tradotta".
@@ -1417,7 +1469,7 @@ test('gli avvisi di Filo restano nella lingua di Filo, e non passano per testo d
   await stubTranslationProvider(app, 300);
   const page = await testServer.openReady(openTab, SITE_NAMED_LIKE_FILO);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#cardBody')).toHaveText(/^IT /, { timeout: 30000 });
   const seen = await toasts(page);
@@ -1460,7 +1512,7 @@ test('l’etichetta uguale al testo che si legge non si paga due volte', async (
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, TWIN_LABELS);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#twin')).toHaveText(/^IT /, { timeout: 30000 });
   await expect.poll(async () => (await twinState(page)).twinTitle, { timeout: 30000 }).toMatch(/^IT /);
@@ -1488,10 +1540,10 @@ test('"Mostra originale" rimette a posto anche le etichette copiate dal testo', 
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, TWIN_LABELS);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
   await expect.poll(async () => (await twinState(page)).twinTitle, { timeout: 30000 }).toMatch(/^IT /);
 
-  await clickTranslateIcon(page, '#head');
+  await clickTranslateIcon(app);
   await expect(page.locator('#twin')).toHaveText('Read the full story about the season', { timeout: 30000 });
 
   const back = await twinState(page);
@@ -1531,11 +1583,12 @@ const RIPIEGATE = `<!doctype html><html lang="en"><body style="font:16px sans-se
 const TOKEN = ['ZZWRAP', 'ZZBARE', 'ZZMAX', 'ZZNONE', 'ZZSCALE', 'ZZOFF', 'ZZFADE', 'ZZRIGHT', 'ZZSLIDE', 'ZZCLIP',
   'ZZPROP', 'ZZFILT'];
 
-test('le sezioni ripiegate non si pagano in anticipo, comunque il sito le abbia chiuse', async ({ app, openTab, testServer }) => {
+test('solo quando apro: le sezioni ripiegate non si pagano in anticipo, comunque il sito le abbia chiuse', async ({ app, openTab, testServer }) => {
   await stubTranslationProvider(app);
+  await soloQuandoApro(app);
   const page = await testServer.openReady(openTab, RIPIEGATE);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#vis');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#vis')).toHaveText(/^IT /, { timeout: 30000 });
   await expect(page.locator('#sBare')).toHaveText(/^IT /, { timeout: 30000 });
@@ -1546,65 +1599,76 @@ test('le sezioni ripiegate non si pagano in anticipo, comunque il sito le abbia 
   expect(pagate, `ripiegature spedite al modello: ${pagate.join(', ')}`).toEqual([]);
 });
 
-test('aperta una sezione ripiegata, il tasto destro offre di tradurre il testo scoperto', async ({ app, openTab, testServer }) => {
+test('solo quando apro: aperta una sezione ripiegata, si traduce da sola comunque il sito l\'abbia chiusa', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
   await stubTranslationProvider(app);
+  await soloQuandoApro(app);
   const page = await testServer.openReady(openTab, RIPIEGATE);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#vis');
+  await clickTranslateIcon(app);
   await expect(page.locator('#vis')).toHaveText(/^IT /, { timeout: 30000 });
   await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
 
-  const label = async (apri, chiudi) => {
+  // Il testo proprio della sezione, senza quello dei figli (la domanda della fisarmonica era già tradotta).
+  const proprio = (id) => page.evaluate((i) => Array.from(document.getElementById(i).childNodes)
+    .filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join('').trim(), id);
+  // La sezione la apre l'utente: il suo clic nella pagina è quello che dice a Filo di riguardare cosa si vede.
+  const tradotta = async (apri, id) => {
     await page.evaluate(apri);
-    await page.waitForTimeout(120);
-    await page.locator('#vis').click({ button: 'right', position: { x: 5, y: 5 } });
-    const btn = menuDi(page).locator('[data-sn-icon-id="translate"]');
-    await expect(btn).toBeVisible();
-    const l = await btn.getAttribute('aria-label');
-    await page.keyboard.press('Escape');
-    await page.evaluate(chiudi);
-    await page.waitForTimeout(120);
-    return l;
+    await page.locator('#vis').click();
+    return expect.poll(() => proprio(id), { timeout: 4000 }).toMatch(/^IT /).then(() => true, () => false);
   };
 
-  // Prima di toccare niente l'icona torna all'originale: è il metro degli altri.
-  await page.locator('#vis').click({ button: 'right', position: { x: 5, y: 5 } });
-  await expect(menuDi(page).locator('[data-sn-icon-id="translate"]')).toHaveAttribute('aria-label', 'Mostra originale');
-  await page.keyboard.press('Escape');
-
   const casi = [
-    ['fisarmonica con riquadro', () => { document.getElementById('dWrap').open = true; }, () => { document.getElementById('dWrap').open = false; }],
-    ['fisarmonica senza riquadro', () => { document.getElementById('dBare').open = true; }, () => { document.getElementById('dBare').open = false; }],
-    ['pannello schiacciato', () => { document.getElementById('pMax').style.maxHeight = 'none'; }, () => { document.getElementById('pMax').style.maxHeight = '0'; }],
-    ['pannello spento', () => { document.getElementById('pNone').style.display = 'block'; }, () => { document.getElementById('pNone').style.display = 'none'; }],
-    ['pannello trasformato', () => { document.getElementById('pScale').style.transform = 'none'; }, () => { document.getElementById('pScale').style.transform = 'scaleY(0)'; }],
-    ['pannello fuori pagina', () => { document.getElementById('pOff').style.left = '0'; }, () => { document.getElementById('pOff').style.left = '-9999px'; }],
-    ['pannello trasparente', () => { document.getElementById('pFade').style.opacity = '1'; }, () => { document.getElementById('pFade').style.opacity = '0'; }],
-    ['cassetto oltre il bordo destro', () => { document.getElementById('pRight').style.right = '0'; }, () => { document.getElementById('pRight').style.right = '-9999px'; }],
-    ['cassetto traslato a destra', () => { document.getElementById('pSlide').style.transform = 'none'; }, () => { document.getElementById('pSlide').style.transform = 'translateX(100%)'; }],
-    ['pannello mascherato via', () => { document.getElementById('pClip').style.clipPath = 'none'; }, () => { document.getElementById('pClip').style.clipPath = 'inset(100%)'; }],
-    ['pannello schiacciato dalla scrittura breve', () => { document.getElementById('pProp').style.scale = 'none'; }, () => { document.getElementById('pProp').style.scale = '1 0'; }],
-    ['pannello trasparente per un filtro', () => { document.getElementById('pFilt').style.filter = 'none'; }, () => { document.getElementById('pFilt').style.filter = 'opacity(0)'; }],
+    ['fisarmonica con riquadro', () => { document.getElementById('dWrap').open = true; }, 'pWrap'],
+    ['fisarmonica senza riquadro', () => { document.getElementById('dBare').open = true; }, 'dBare'],
+    ['pannello schiacciato', () => { document.getElementById('pMax').style.maxHeight = 'none'; }, 'pMax'],
+    ['pannello spento', () => { document.getElementById('pNone').style.display = 'block'; }, 'pNone'],
+    ['pannello trasformato', () => { document.getElementById('pScale').style.transform = 'none'; }, 'pScale'],
+    ['pannello fuori pagina', () => { document.getElementById('pOff').style.left = '0'; }, 'pOff'],
+    ['pannello trasparente', () => { document.getElementById('pFade').style.opacity = '1'; }, 'pFade'],
+    ['cassetto oltre il bordo destro', () => { document.getElementById('pRight').style.right = '0'; }, 'pRight'],
+    ['cassetto traslato a destra', () => { document.getElementById('pSlide').style.transform = 'none'; }, 'pSlide'],
+    ['pannello mascherato via', () => { document.getElementById('pClip').style.clipPath = 'none'; }, 'pClip'],
+    ['pannello schiacciato dalla scrittura breve', () => { document.getElementById('pProp').style.scale = 'none'; }, 'pProp'],
+    ['pannello trasparente per un filtro', () => { document.getElementById('pFilt').style.filter = 'none'; }, 'pFilt'],
   ];
-  const muti = [];
-  for (const [nome, apri, chiudi] of casi) {
-    if (await label(apri, chiudi) !== 'Traduci il testo nuovo') muti.push(nome);
+  const inglesi = [];
+  for (const [nome, apri, id] of casi) {
+    if (!await tradotta(apri, id)) inglesi.push(nome);
   }
-  expect(muti, `ripiegature che, aperte, non fanno offrire niente: ${muti.join(', ')}`).toEqual([]);
+  expect(inglesi, `ripiegature che, aperte, restano in inglese: ${inglesi.join(', ')}`).toEqual([]);
 });
 
-test('il testo scoperto si traduce senza rispedire al modello la pagina già tradotta', async ({ app, openTab, testServer }) => {
+test('solo quando apro: una sezione che si apre senza un clic dell\'utente la offre l\'icona Traduci', async ({ app, openTab, testServer }) => {
   await stubTranslationProvider(app);
+  await soloQuandoApro(app);
   const page = await testServer.openReady(openTab, RIPIEGATE);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#vis');
+  await clickTranslateIcon(app);
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
+  await expect(await iconaTraduci(app)).toHaveAttribute('aria-label', 'Mostra originale');
+  await comandaBarra(app, 'chiudi');
+  await page.evaluate(() => { document.getElementById('pNone').style.display = 'block'; });
+  await page.waitForTimeout(2500);
+  await expect(page.locator('#pNone')).not.toHaveText(/^IT /);
+  await traduciIlTestoNuovo(app);
+  await expect(page.locator('#pNone')).toHaveText(/^IT /, { timeout: 30000 });
+});
+
+test('solo quando apro: il testo scoperto si traduce senza rispedire al modello la pagina già tradotta', async ({ app, openTab, testServer }) => {
+  await stubTranslationProvider(app);
+  await soloQuandoApro(app);
+  const page = await testServer.openReady(openTab, RIPIEGATE);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
   await expect(page.locator('#vis')).toHaveText(/^IT /, { timeout: 30000 });
   await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
   const primo = await app.evaluate(() => (globalThis.__filoTranslatePrompts || []).join('\n'));
 
   await page.evaluate(() => { document.getElementById('dBare').open = true; });
   await page.waitForTimeout(150);
-  await clickTranslateIcon(page, '#vis');
+  await clickTranslateIcon(app);
 
   // SUCCESSO: la risposta appena scoperta è passata dal traduttore. Si guarda il
   // solo testo PROPRIO della sezione: quello della domanda era già tradotto dal
@@ -1632,7 +1696,7 @@ test('quel che si vede continua a tradursi: scorrimento, pannelli aperti, testo 
     <div style="visibility:hidden"><p id="inShown" style="visibility:visible">Text a child takes back into view inside an invisible container.</p></div>
   </body></html>`);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#vis');
+  await clickTranslateIcon(app);
 
   // Girato non vuol dire schiacciato: un'etichetta verticale si legge, e restare in inglese sotto un "Pagina
   // tradotta" era il difetto (#505). Il testo per i lettori di schermo non si apre con un clic: si traduce ora.
@@ -1692,7 +1756,7 @@ test('spazi chiusi ma invisibili: la pagina è tradotta e l’avviso non manda a
   expect(await page.evaluate(() => document.querySelectorAll('ad-slot').length)).toBe(5);
   expect(await page.evaluate(() => [...document.querySelectorAll('ad-slot')].every((el) => !el.shadowRoot))).toBe(true);
 
-  await clickTranslateIcon(page, '#plain');
+  await clickTranslateIcon(app);
 
   await expect(page.locator('#plain')).toHaveText(/^IT /);
   await expect(page.locator('#body')).toHaveText(/^IT /);
@@ -1730,7 +1794,7 @@ test('striscia agganciata alla finestra e spinta fuori: non la si raggiunge scor
     return { onScreen: r.bottom > 0, docWouldSay: r.top + window.scrollY > 0 };
   })).toEqual({ onScreen: false, docWouldSay: true });
 
-  await clickTranslateIcon(page, '#tail');
+  await clickTranslateIcon(app);
   await expect(page.locator('#tail')).toHaveText(/^IT /);
 
   await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
@@ -1792,7 +1856,7 @@ test('riquadro ritagliato via da un antenato: la pagina è tradotta e l’avviso
     clipped: { big: true, painted: false },
   });
 
-  await clickTranslateIcon(page, '#plain');
+  await clickTranslateIcon(app);
   await expect(page.locator('#plain')).toHaveText(/^IT /);
   await expect(page.locator('#body')).toHaveText(/^IT /);
 
@@ -1830,7 +1894,7 @@ test('riquadro in posizione assoluta dentro un contenitore che ritaglia: si vede
     return document.elementsFromPoint(x, y).includes(el);
   })).toBe(true);
 
-  await clickTranslateIcon(page, '#plain');
+  await clickTranslateIcon(app);
   await expect(page.locator('#plain')).toHaveText(/^IT /);
 
   const partialEsc = async () => (await toasts(page)).find((t) => t.startsWith('Pagina tradotta solo in parte'));
@@ -1866,7 +1930,7 @@ test('pagina da destra a sinistra: il riquadro visibile conta anche con le coord
     };
   })).toEqual({ overflowsSideways: true, rtl: true, onScreen: true });
 
-  await clickTranslateIcon(page, '#plain');
+  await clickTranslateIcon(app);
   await expect(page.locator('#plain')).toHaveText(/^IT /);
 
   const partialRtl = async () => (await toasts(page)).find((t) => t.startsWith('Pagina tradotta solo in parte'));
@@ -1913,7 +1977,7 @@ test('riquadri chiusi a chiave che non si vedono: «Pagina tradotta», senza man
     <details><summary>Show the box</summary><iframe src="${lock}" style="${box}"></iframe></details>
     <iframe id="emb" src="${outer}" style="width:520px;height:260px"></iframe>`));
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
 
   await expect(page.frameLocator('#emb').locator('#obody')).toHaveText(/^IT /, { timeout: 60000 });
   await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 30000 }).toContain('Pagina tradotta');
@@ -1930,15 +1994,16 @@ for (const [dove, html] of [
     const muto = await senzaFilo(app, testServer.html(frameInner('ZZLOCK')).replace('127.0.0.1', 'blocked.test'));
     const page = await testServer.openReady(openTab, framePage(html(muto)));
     await watchToasts(page);
-    await clickTranslateIcon(page, '#p1');
+    await clickTranslateIcon(app);
     await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
     await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 60000 }).toContain('riquadro incorporato');
   });
 }
 
-test('un riquadro con script nascosto non si paga; aperta la sua sezione, si traduce dal menu', async ({ app, openTab, testServer }) => {
+test('solo quando apro: un riquadro con script nascosto non si paga; aperta la sua sezione, si traduce dalla barra laterale', async ({ app, openTab, testServer }) => {
   test.setTimeout(120000);
   await stubTranslationProvider(app);
+  await soloQuandoApro(app);
   const cross = (token) => testServer.html(frameInner(token)).replace('127.0.0.1', 'blocked.test');
   const page = await testServer.openReady(openTab, framePage(`
     <details id="d"><summary>Show the comments</summary>
@@ -1950,7 +2015,7 @@ test('un riquadro con script nascosto non si paga; aperta la sua sezione, si tra
     <script>document.getElementById('host').attachShadow({ mode: 'open' }).innerHTML =
       '<iframe src="${cross('ZZSHADOW')}" style="position:absolute;left:-9999px;width:300px;height:200px"></iframe>';</script>`));
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
 
   // Più in basso della prima schermata: tradotto come adesso.
   await expect(page.frameLocator('#low').locator('#fbody')).toHaveText(/^IT /, { timeout: 60000 });
@@ -1959,11 +2024,10 @@ test('un riquadro con script nascosto non si paga; aperta la sua sezione, si tra
   const pagati = ['ZZFOLD', 'ZZFADE', 'ZZSHADOW'].filter((t) => primo.includes(t));
   expect(pagati, `riquadri nascosti spediti al modello: ${pagati.join(', ')}`).toEqual([]);
 
-  // La sezione ripiegata si apre: il menu offre il testo scoperto, e il riquadro cambia lingua.
+  // La sezione ripiegata si apre: l'icona offre il testo scoperto, e il riquadro cambia lingua.
   await page.evaluate(() => { document.getElementById('d').open = true; });
   await page.waitForTimeout(150);
-  await page.locator('#p1').click({ button: 'right', position: { x: 5, y: 5 } });
-  const btn = menuDi(page).locator('[data-sn-icon-id="translate"]');
+  const btn = await iconaTraduci(app);
   await expect(btn).toHaveAttribute('aria-label', 'Traduci il testo nuovo');
   await btn.click();
   await expect(page.frameLocator('#folded').locator('#fbody')).toHaveText(/^IT /, { timeout: 60000 });
@@ -1978,21 +2042,21 @@ for (const [nome, apre, chiusa] of [
   ['con l’attributo hidden', (el) => { el.hidden = false; }, 'hidden'],
   ['con display:none', (el) => { el.style.display = 'block'; }, 'style="display:none"'],
 ]) {
-  test(`scheda spenta ${nome} con dentro solo un riquadro con script: aperta, il menu offre di tradurlo`, async ({ app, openTab, testServer }) => {
+  test(`solo quando apro: scheda spenta ${nome} con dentro solo un riquadro con script, aperta, l'icona Traduci offre di tradurlo`, async ({ app, openTab, testServer }) => {
     test.setTimeout(120000);
     await stubTranslationProvider(app);
+    await soloQuandoApro(app);
     const src = testServer.html(frameInner('ZZTAB')).replace('127.0.0.1', 'blocked.test');
     const page = await testServer.openReady(openTab, framePage(
       `<div id="tab" ${chiusa}><iframe id="emb" src="${src}" style="width:520px;height:220px"></iframe></div>`));
     await watchToasts(page);
-    await clickTranslateIcon(page, '#p1');
+    await clickTranslateIcon(app);
     await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 30000 }).toContain('Pagina tradotta');
     expect(await sentText(app)).not.toContain('ZZTAB');
 
     await page.evaluate(`(${apre.toString()})(document.getElementById('tab'))`);
     await page.waitForTimeout(150);
-    await page.locator('#p1').click({ button: 'right', position: { x: 5, y: 5 } });
-    const btn = menuDi(page).locator('[data-sn-icon-id="translate"]');
+    const btn = await iconaTraduci(app);
     await expect(btn).toHaveAttribute('aria-label', 'Traduci il testo nuovo');
     await btn.click();
     await expect(page.frameLocator('#emb').locator('#fbody')).toHaveText(/^IT /, { timeout: 60000 });
@@ -2011,7 +2075,7 @@ test('un riquadro che non si conta non risponde al posto di uno chiuso a chiave 
     <iframe src="${cross('ZZFADE')}" style="opacity:0;width:300px;height:200px"></iframe>
     <iframe id="lock" src="${muto}" style="width:520px;height:220px"></iframe>`));
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
   await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
   await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 60000 }).toContain('riquadro incorporato');
   expect(await toasts(page)).not.toContain('Pagina tradotta');
@@ -2029,7 +2093,7 @@ test('riquadri chiusi a chiave nascosti nei modi meno comuni: «Pagina tradotta�
     <iframe src="${lock}" style="clip-path:polygon(0 0, 0 0, 0 0);${box}"></iframe>
     <iframe src="${lock}" style="position:absolute;left:100%;top:0;${box}"></iframe>`).replace('<body style="', '<body style="overflow-x:hidden;'));
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
   await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
   await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 30000 }).toContain('Pagina tradotta');
   await page.waitForTimeout(2500);
@@ -2046,7 +2110,7 @@ test('riquadro con script nella diapositiva nascosta di una giostra: si traduce,
       <iframe id="emb" src="${src}" style="width:520px;height:220px;flex:none;border:0"></iframe>
     </div></div>`));
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
   await expect(page.frameLocator('#emb').locator('#fbody')).toHaveText(/^IT /, { timeout: 60000 });
 });
 
@@ -2055,9 +2119,10 @@ test('riquadro con script nella diapositiva nascosta di una giostra: si traduce,
 const filledWith = (src) => `<!doctype html><html><body style="margin:0"><iframe id="in" src="${src}" style="width:300px;height:200px;border:0"></iframe></body></html>`
   .replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
-test('riquadro con script dentro uno spazio della pagina nascosto: non si paga e non copre quello chiuso a chiave', async ({ app, openTab, testServer }) => {
+test('solo quando apro: riquadro con script dentro uno spazio della pagina nascosto, non si paga e non copre quello chiuso a chiave', async ({ app, openTab, testServer }) => {
   test.setTimeout(120000);
   await stubTranslationProvider(app);
+  await soloQuandoApro(app);
   const cross = (token) => testServer.html(frameInner(token)).replace('127.0.0.1', 'blocked.test');
   const muto = await senzaFilo(app, cross('ZZLOCK'));
   const page = await testServer.openReady(openTab, framePage(`
@@ -2066,7 +2131,7 @@ test('riquadro con script dentro uno spazio della pagina nascosto: non si paga e
     <iframe srcdoc="${filledWith(cross('ZZNEST'))}" style="opacity:0;width:320px;height:220px"></iframe>`));
   await page.waitForTimeout(1500);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
   await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
   await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 60000 }).toContain('riquadro incorporato');
   await page.waitForTimeout(2000);
@@ -2080,7 +2145,7 @@ test('riquadro con script dentro uno spazio della pagina visibile: si traduce an
   const page = await testServer.openReady(openTab, framePage(`<iframe id="emb" srcdoc="${filledWith(src)}" style="width:320px;height:220px"></iframe>`));
   await page.waitForTimeout(1500);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
   await expect(page.frameLocator('#emb').frameLocator('#in').locator('#fbody')).toHaveText(/^IT /, { timeout: 60000 });
   await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 30000 }).toMatch(/Pagina tradotta/);
   const t = (await toasts(page)).join(' | ');
@@ -2099,7 +2164,7 @@ for (const [nome, html] of [
     const muto = await senzaFilo(app, testServer.html(frameInner('ZZLOCK')).replace('127.0.0.1', 'blocked.test'));
     const page = await testServer.openReady(openTab, framePage(html(muto)));
     await watchToasts(page);
-    await clickTranslateIcon(page, '#p1');
+    await clickTranslateIcon(app);
     await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 30000 }).toContain('Pagina tradotta');
     await page.waitForTimeout(2500);
     expect((await toasts(page)).join(' | ')).not.toContain('riquadro incorporato');
@@ -2116,8 +2181,635 @@ test('riquadro con script dietro una finestrella da un pixel non si paga; uno ch
     <div style="height:30px;overflow:hidden"><iframe src="${muto}" style="position:absolute;top:260px;left:20px;width:520px;height:200px"></iframe></div>`));
   await page.waitForTimeout(1000);
   await watchToasts(page);
-  await clickTranslateIcon(page, '#p1');
+  await clickTranslateIcon(app);
   await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 60000 }).toContain('riquadro incorporato');
   await page.waitForTimeout(2000);
   expect(await sentText(app)).not.toContain('ZZTINY');
+});
+
+// #1302 — un pezzo che il modello ha fermato al tetto non si applica a metà: i blocchi interi sì, quello tagliato resta
+// nell'originale e l'avviso dice perché.
+const CUT_PAGE = `<!doctype html><html lang="en"><body style="font:16px sans-serif;padding:20px">
+  <p id="ok">First paragraph of the body text, long enough to be picked up by the translation.</p>
+  <p id="cut">CUTME second paragraph, that the model stops writing halfway through.</p>
+</body></html>`;
+
+test('un blocco fermato dal tetto della risposta non resta tradotto a metà, e l’avviso lo dice', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app);
+  await app.evaluate(() => {
+    const P = globalThis.SN_PROVIDERS;
+    const traduci = P.completeWithFallback;
+    P.completeWithFallback = async (args) => {
+      const r = await traduci(args);
+      const i = String(r.text || '').indexOf('CUTME');
+      return i < 0 ? r : { ...r, text: `${r.text.slice(0, i)}CUTME seco`, finishReason: 'length' };
+    };
+  });
+  const page = await testServer.openReady(openTab, CUT_PAGE);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  const stopped = async () => (await toasts(page)).find((t) => t.startsWith('Traduzione interrotta')) || '';
+  await expect.poll(stopped, { timeout: 90000 }).toContain('lunghezza massima');
+  await expect(page.locator('#ok')).toHaveText(/^IT First paragraph/);
+  await expect(page.locator('#cut')).toHaveText('CUTME second paragraph, that the model stops writing halfway through.');
+});
+
+// ───────────────────────────────────────────────────────────────────────────
+// #1290 (D61) — si traduce tutto: prima quel che si vede, poi in sottofondo il resto, sezioni chiuse e riquadri
+// nascosti compresi, così aprendoli sono già tradotti. L'avviso conta solo quel che non si è potuto tradurre.
+// ───────────────────────────────────────────────────────────────────────────
+
+const RIPIEGATE_ID = ['pWrap', 'pMax', 'pNone', 'pScale', 'pOff', 'pFade', 'pRight', 'pSlide', 'pClip', 'pProp', 'pFilt'];
+
+test('di serie le sezioni ripiegate si traducono subito, dopo quel che si vede, e aperte sono già in italiano', async ({ app, openTab, testServer }) => {
+  await stubTranslationProvider(app);
+  const page = await testServer.openReady(openTab, RIPIEGATE);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
+  expect((await toasts(page)).join(' | ')).not.toContain('solo in parte');
+  for (const id of RIPIEGATE_ID) await expect(page.locator(`#${id}`)).toHaveText(/^IT /);
+  const sent = await sentText(app);
+  const mancano = TOKEN.filter((t) => !sent.includes(t));
+  expect(mancano, `ripiegature rimaste in inglese: ${mancano.join(', ')}`).toEqual([]);
+  // Prima quel che si vede: il paragrafo in vista parte davanti a ogni sezione chiusa.
+  const primaChiusa = Math.min(...TOKEN.map((t) => sent.indexOf(t)));
+  expect(sent.indexOf('A visible paragraph')).toBeGreaterThanOrEqual(0);
+  expect(sent.indexOf('A visible paragraph')).toBeLessThan(primaChiusa);
+
+  // Aperta, la sezione è già tradotta: niente da offrire, l'icona torna all'originale.
+  await page.evaluate(() => { document.getElementById('dBare').open = true; document.getElementById('pNone').style.display = 'block'; });
+  await page.locator('#vis').click();
+  await expect(page.locator('#pNone')).toHaveText(/^IT /);
+  const propria = await page.evaluate(() => Array.from(document.getElementById('dBare').childNodes)
+    .filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join('').trim());
+  expect(propria).toMatch(/^IT /);
+  await expect(await iconaTraduci(app)).toHaveAttribute('aria-label', 'Mostra originale');
+});
+
+test('di serie la sezione chiusa da un bottone è già tradotta quando la si apre, e torna in inglese con il resto', async ({ app, openTab, testServer }) => {
+  await stubTranslationProvider(app);
+  const page = await testServer.openReady(openTab, COLLAPSED);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
+  await page.locator('#toggle').click();
+  await expect(page.locator('#mtitle')).toHaveText(/^IT /);
+  await expect(page.locator('#mbody')).toHaveText(/^IT /);
+
+  await clickTranslateIcon(app);
+  await expect(page.locator('#mtitle')).toHaveText('The headline hidden inside the folded section');
+  await expect(page.locator('#p1')).toHaveText('The visible paragraph of the article, long enough to be picked up.');
+});
+
+test('di serie i riquadri con script nascosti si traducono in sottofondo e l’avviso dice «Pagina tradotta»', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app);
+  const cross = (token) => testServer.html(frameInner(token)).replace('127.0.0.1', 'blocked.test');
+  const page = await testServer.openReady(openTab, framePage(`
+    <details id="d"><summary>Show the comments</summary>
+      <iframe id="folded" src="${cross('ZZFOLD')}" style="width:520px;height:220px"></iframe></details>
+    <iframe id="fade" src="${cross('ZZFADE')}" style="opacity:0;width:300px;height:200px"></iframe>
+    <div id="tab" hidden><iframe id="tabbed" src="${cross('ZZTAB')}" style="width:520px;height:220px"></iframe></div>
+    <div id="host"></div>
+    <script>document.getElementById('host').attachShadow({ mode: 'open' }).innerHTML =
+      '<iframe src="${cross('ZZSHADOW')}" style="position:absolute;left:-9999px;width:300px;height:200px"></iframe>';</script>`));
+  await page.waitForTimeout(1000);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+
+  await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 60000 }).toContain('Pagina tradotta');
+  await expect.poll(async () => {
+    const s = await sentText(app);
+    return ['ZZFOLD', 'ZZFADE', 'ZZTAB', 'ZZSHADOW'].filter((t) => !s.includes(t));
+  }, { timeout: 30000 }).toEqual([]);
+  expect((await toasts(page)).join(' | ')).not.toContain('riquadro incorporato');
+  // Aperti, sono già in italiano.
+  await page.evaluate(() => { document.getElementById('d').open = true; document.getElementById('tab').hidden = false; });
+  await expect(page.frameLocator('#folded').locator('#fbody')).toHaveText(/^IT /, { timeout: 30000 });
+  await expect(page.frameLocator('#tabbed').locator('#fbody')).toHaveText(/^IT /, { timeout: 30000 });
+});
+
+test('il segno per i lettori di schermo non nasconde niente: testo e riquadro con script si traducono', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app);
+  const src = testServer.html(frameInner('ZZARIA')).replace('127.0.0.1', 'blocked.test');
+  const page = await testServer.openReady(openTab, framePage(`<div aria-hidden="true">
+    <p id="decor">A decorative duplicate paragraph that sighted readers see on the page.</p>
+    <iframe id="emb" src="${src}" style="width:520px;height:220px"></iframe></div>`));
+  await watchToasts(page);
+  // Con la scelta che rimanda le sezioni chiuse: il segno non è una sezione chiusa nemmeno lì.
+  await soloQuandoApro(app);
+  await clickTranslateIcon(app);
+  await expect(page.locator('#decor')).toHaveText(/^IT /, { timeout: 30000 });
+  await expect(page.frameLocator('#emb').locator('#fbody')).toHaveText(/^IT /, { timeout: 60000 });
+  await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 30000 }).toContain('Pagina tradotta');
+});
+
+test('riquadro chiuso a chiave che si vede dentro un blocco segnato per i lettori di schermo: l’avviso lo dice', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app);
+  const muto = await senzaFilo(app, testServer.html(frameInner('ZZLOCK')).replace('127.0.0.1', 'blocked.test'));
+  const page = await testServer.openReady(openTab, framePage(`<div aria-hidden="true">
+    <iframe src="${muto}" style="width:520px;height:220px"></iframe></div>`));
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
+  await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 60000 }).toContain('riquadro incorporato');
+  expect(await toasts(page)).not.toContain('Pagina tradotta');
+});
+
+// #503.2 e #503.3: lo stesso spazio trasparente, in cima o in fondo, letto dall'inizio o dopo aver scorso.
+const TRASPARENTI = (lock, script, dove) => framePage(`
+  ${dove === 'fondo' ? '<div style="height:2500px"></div>' : ''}
+  <iframe src="${lock}" style="opacity:0;width:520px;height:220px"></iframe>
+  <iframe id="sfade" src="${script}" style="opacity:0;width:520px;height:220px"></iframe>
+  ${Array.from({ length: 30 }, (_, i) => `<p>Paragraph ${i} of the article that goes on below the embedded boxes.</p>`).join('')}
+  ${dove === 'fondo' ? '' : '<div style="height:2500px"></div>'}`);
+
+for (const [nome, dove, scorri] of [
+  ['in cima, tradotto dall’inizio', 'cima', 0],
+  ['in cima, tradotto dopo aver letto qualche paragrafo', 'cima', 1200],
+  ['in fondo all’articolo', 'fondo', 0],
+]) {
+  test(`spazio chiuso a chiave trasparente ${nome}: «Pagina tradotta», e il riquadro con script si traduce lo stesso`, async ({ app, openTab, testServer }) => {
+    test.setTimeout(120000);
+    await stubTranslationProvider(app);
+    const muto = await senzaFilo(app, testServer.html(frameInner('ZZLOCK')).replace('127.0.0.1', 'blocked.test'));
+    const script = testServer.html(frameInner('ZZSFADE')).replace('127.0.0.1', 'blocked.test');
+    const page = await testServer.openReady(openTab, TRASPARENTI(muto, script, dove));
+    await watchToasts(page);
+    if (scorri) await page.evaluate((y) => window.scrollTo(0, y), scorri);
+    await clickTranslateIcon(app);
+    await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 60000 }).toContain('Pagina tradotta');
+    await page.waitForTimeout(2500);
+    expect((await toasts(page)).join(' | ')).not.toContain('riquadro incorporato');
+    await expect(page.frameLocator('#sfade').locator('#fbody')).toHaveText(/^IT /, { timeout: 30000 });
+  });
+}
+
+// #472 — un componente chiuso disegnato solo con lo stile non nasconde testo: la pagina è tradotta tutta.
+const DECOR_CHIUSO = `<!doctype html><html lang="en"><body style="font:16px sans-serif;padding:20px">
+  <h1 id="head">A page with decorative components sealed by the site</h1>
+  <p id="p1">First paragraph of the page, long enough to be picked up by the translation.</p>
+  <deco-band></deco-band>
+  <deco-styled></deco-styled>
+  <p id="p2">Second paragraph of the page, also long enough to be picked up.</p>
+  <style>deco-band, deco-styled { display:block; width:600px; height:60px; background:#ccc; margin:8px 0; }</style>
+  <script>
+    customElements.define('deco-band', class extends HTMLElement {
+      connectedCallback() { this.attachShadow({ mode: 'closed' }).innerHTML = '<div style="width:100%;height:100%;background:#a33"></div>'; }
+    });
+    customElements.define('deco-styled', class extends HTMLElement {
+      connectedCallback() {
+        this.attachShadow({ mode: 'closed' }).innerHTML = '<style>.fill { width: 100%; height: 100%; background: linear-gradient(red, blue); }</style><div class="fill"></div>';
+      }
+    });
+  </script>
+</body></html>`;
+
+test('componente chiuso decorativo, senza testo dentro: «Pagina tradotta», non «solo in parte»', async ({ app, openTab, testServer }) => {
+  await stubTranslationProvider(app);
+  const page = await testServer.openReady(openTab, DECOR_CHIUSO);
+  await watchToasts(page);
+  // Il presupposto: sono componenti chiusi, grandi, e la prova del punto da sola li scambierebbe per testo sigillato.
+  expect(await page.evaluate(() => ['deco-band', 'deco-styled'].map((t) => {
+    const el = document.querySelector(t);
+    const r = el.getBoundingClientRect();
+    return !el.shadowRoot && r.width >= 40 && r.height >= 16;
+  }))).toEqual([true, true]);
+  await clickTranslateIcon(app);
+  await expect(page.locator('#p2')).toHaveText(/^IT /, { timeout: 30000 });
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
+  expect((await toasts(page)).join(' | ')).not.toContain('solo in parte');
+});
+
+// #1290 — la decorazione si riconosce anche dentro un componente aperto del sito e dentro un riquadro incorporato.
+const DECOR_DEFINE = `customElements.define('deco-band', class extends HTMLElement {
+      connectedCallback() { this.attachShadow({ mode: 'closed' }).innerHTML = '<div style="width:100%;height:100%;background:#a33"></div>'; }
+    });`;
+const DECOR_NEL_RIQUADRO = `<!doctype html><html lang="en"><body style="font:16px sans-serif;margin:0;padding:10px">
+  <p id="fbody">ZZDECO an embedded box written in english and long enough to count as text.</p>
+  <deco-band style="display:block;width:400px;height:60px"></deco-band>
+  <script>${DECOR_DEFINE}</script>
+</body></html>`;
+
+test('componente chiuso decorativo dentro un componente aperto o dentro un riquadro incorporato: «Pagina tradotta»', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app);
+  const src = testServer.html(DECOR_NEL_RIQUADRO).replace('127.0.0.1', 'blocked.test');
+  const page = await testServer.openReady(openTab, framePage(`<open-card></open-card>
+    <iframe id="emb" src="${src}" style="width:520px;height:220px"></iframe>
+    <script>${DECOR_DEFINE}
+    customElements.define('open-card', class extends HTMLElement { connectedCallback() {
+      this.attachShadow({ mode: 'open' }).innerHTML = '<p>Text of an open component around a band.</p><deco-band style="display:block;width:600px;height:60px"></deco-band>';
+    } });</script>`));
+  await page.waitForTimeout(1000);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect(page.frameLocator('#emb').locator('#fbody')).toHaveText(/^IT /, { timeout: 60000 });
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
+  expect((await toasts(page)).join(' | ')).not.toMatch(/solo in parte|riquadro incorporato/);
+});
+
+// #1290 — il testo chiuso in un componente si conta dovunque si arrivi: scorrendo, o aprendo una sezione che di serie
+// si traduce, se accanto c'è altro testo (#1290.2). Da solo in uno spazio nascosto resta fuori, come gli spazi
+// pubblicitari nascosti (#503).
+const SIGILLATO = (prima, dopo) => `<!doctype html><html lang="en"><body style="font:16px sans-serif;padding:20px">
+  <h1 id="plain">A plain heading outside any component</h1>
+  <p id="p1">First paragraph of the article, long enough to be picked up by the translation.</p>
+  ${prima}<closed-card></closed-card>${dopo}
+  <script>
+    customElements.define('closed-card', class extends HTMLElement {
+      connectedCallback() {
+        this.attachShadow({ mode: 'closed' }).innerHTML = '<h2>Headline locked inside a closed component</h2><p>Body text nobody outside can read.</p>';
+      }
+    });
+  </script>
+</body></html>`;
+
+for (const [nome, prima, dopo, scorri] of [
+  ['più in basso della prima schermata', '<div style="height:2500px"></div>', '', 0],
+  ['in cima, tradotto dopo averlo superato scorrendo', '', '<div style="height:2500px"></div>', 1400],
+  ['dentro una fisarmonica chiusa', '<details><summary>Open the box</summary>', '</details>', 0],
+  ['dentro una sezione «Mostra altro» chiusa, accanto a un paragrafo',
+    '<button onclick="this.nextElementSibling.hidden = false">Show more</button><div hidden><p id="psez">A paragraph inside the folded section, long enough to be translated.</p>', '</div>', 0],
+  ['nella scheda spenta di un riquadro a schede, accanto a un paragrafo',
+    '<div role="tabpanel"><p>The first tab, the one shown when the page opens.</p></div><div role="tabpanel" style="display:none"><p id="psez">A paragraph in the second tab, long enough to be translated.</p>', '</div>', 0],
+]) {
+  test(`componente chiuso con testo ${nome}: «solo in parte»`, async ({ app, openTab, testServer }) => {
+    await stubTranslationProvider(app);
+    const page = await testServer.openReady(openTab, SIGILLATO(prima, dopo));
+    await watchToasts(page);
+    if (scorri) await page.evaluate((y) => window.scrollTo(0, y), scorri);
+    await clickTranslateIcon(app);
+    await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
+    await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 30000 }).toContain('solo in parte');
+    // Il testo accanto, nella stessa sezione chiusa, è già tradotto: il componente è l'unico pezzo rimasto in inglese.
+    if (await page.locator('#psez').count()) await expect(page.locator('#psez')).toHaveText(/^IT /);
+  });
+}
+
+// #1290 — un riquadro chiuso in un componente: da fuori non si legge, quindi conta come un riquadro, se si vede. Uno
+// spazio nascosto che si traduce in sottofondo non fa uscire l'avviso per quel che contiene e che non si sa.
+const CHIUDE_RIQUADRO = (src) => `<embed-card></embed-card>
+  <script>customElements.define('embed-card', class extends HTMLElement { connectedCallback() {
+    this.attachShadow({ mode: 'closed' }).innerHTML = '<iframe src="${src}" style="width:520px;height:220px"></iframe>'; } });</script>`;
+
+test('riquadro incorporato chiuso dentro un componente: l’avviso dice che è rimasto fuori', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app);
+  const src = testServer.html(frameInner('ZZSHUT')).replace('127.0.0.1', 'blocked.test');
+  const page = await testServer.openReady(openTab, framePage(`${CHIUDE_RIQUADRO(src)}
+    <style>embed-card { display:block; width:560px; height:240px; }</style>`));
+  await page.waitForTimeout(1000);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
+  await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 60000 }).toContain('solo in parte');
+});
+
+test('spazio nascosto con dentro un riquadro chiuso in un componente: si traduce in sottofondo e l’avviso dice «Pagina tradotta»', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app);
+  const interno = testServer.html(frameInner('ZZINNER')).replace('127.0.0.1', 'blocked.test');
+  const spazio = testServer.html(`<!doctype html><html lang="en"><body style="font:16px sans-serif;margin:0;padding:10px">
+    <p id="fbody">ZZAD a hidden advertising slot with some english text inside.</p>
+    ${CHIUDE_RIQUADRO(interno)}<style>embed-card { display:block; width:560px; height:240px; }</style></body></html>`)
+    .replace('127.0.0.1', 'blocked.test');
+  const page = await testServer.openReady(openTab, framePage(
+    `<iframe id="ad" src="${spazio}" style="opacity:0;width:600px;height:300px"></iframe>`));
+  await page.waitForTimeout(1000);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect(page.frameLocator('#ad').locator('#fbody')).toHaveText(/^IT /, { timeout: 60000 });
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
+  expect((await toasts(page)).join(' | ')).not.toMatch(/solo in parte|riquadro incorporato/);
+});
+
+test('riquadro incorporato che arriva mentre la traduzione lavora: l’icona offre «Traduci il testo nuovo» e lo traduce', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app, 6000);
+  const src = testServer.html(frameInner('ZZMID')).replace('127.0.0.1', 'blocked.test');
+  const page = await testServer.openReady(openTab, framePage(`<div id="slot"></div><script>window.__arriva = () => {
+      document.getElementById('slot').innerHTML = '<iframe id="emb" src="${src}" style="width:520px;height:220px"></iframe>'; };</script>`));
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 10000 }).toContain('in corso');
+  await page.evaluate(() => window.__arriva());
+  await expect(page.frameLocator('#emb').locator('#fbody')).toHaveText(/^ZZMID /, { timeout: 30000 });
+  await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
+  await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 30000 }).toContain('Pagina tradotta');
+  await traduciIlTestoNuovo(app);
+  await expect(page.frameLocator('#emb').locator('#fbody')).toHaveText(/^IT ZZMID /, { timeout: 60000 });
+});
+
+// #503.1 — un riquadro che arriva dopo la traduzione fa offrire «Traduci il testo nuovo», come il testo normale.
+for (const [nome, html, arriva] of [
+  ['caricato quando ci si arriva scorrendo', (src) => `<div style="height:2500px"></div><div id="slot"></div>
+    <script>new IntersectionObserver((v, o) => { if (v[0].isIntersecting) { o.disconnect();
+      document.getElementById('slot').innerHTML = '<iframe id="emb" src="${src}" style="width:520px;height:220px"></iframe>'; } })
+      .observe(document.getElementById('slot'));</script>`, (page) => page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))],
+  ['aggiunto dal sito dopo la traduzione', (src) => `<div id="slot"></div><script>window.__arriva = () => {
+      document.getElementById('slot').innerHTML = '<iframe id="emb" src="${src}" style="width:520px;height:220px"></iframe>'; };</script>`,
+  (page) => page.evaluate(() => window.__arriva())],
+]) {
+  test(`riquadro incorporato ${nome}: l'icona offre «Traduci il testo nuovo» e lo traduce`, async ({ app, openTab, testServer }) => {
+    test.setTimeout(120000);
+    await stubTranslationProvider(app);
+    const src = testServer.html(frameInner('ZZLATE')).replace('127.0.0.1', 'blocked.test');
+    const page = await testServer.openReady(openTab, framePage(html(src)));
+    await watchToasts(page);
+    await clickTranslateIcon(app);
+    await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
+    await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
+    expect(await sentText(app)).not.toContain('ZZLATE');
+
+    await arriva(page);
+    await expect(page.frameLocator('#emb').locator('#fbody')).toHaveText(/^ZZLATE /, { timeout: 30000 });
+    // Dal tasto destro sulla pagina c'è da continuare: «Mostra originale» diventa una voce a parte.
+    // Il menu si chiude se la pagina scorre: si torna in cima e si aspetta che sia ferma prima del tasto destro.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.locator('#p1').click({ button: 'right', position: { x: 5, y: 5 } });
+    const menu = menuDi(page).locator('.sn-menu');
+    await expect(menu.getByText('Mostra originale', { exact: true }).first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await traduciIlTestoNuovo(app);
+    await expect(page.frameLocator('#emb').locator('#fbody')).toHaveText(/^IT ZZLATE /, { timeout: 60000 });
+  });
+}
+
+test('«traduci solo quando apro» si sceglie anche nelle Preferenze, e vale dal giro dopo', async ({ app, openTab, testServer }) => {
+  await stubTranslationProvider(app);
+  const pref = await openTab('filo://preferences/preferences.html');
+  const scelta = pref.locator('#traduzioneNascoste');
+  await expect(scelta).toHaveValue('subito');
+  await scelta.selectOption('apertura');
+  await expect.poll(async () => (await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).traduzionePagina)))
+    .toEqual({ nascoste: 'apertura' });
+  // A parole si torna a «subito», e la pagina aperta lo mostra.
+  const r = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION(
+    { type: 'IMPOSTA_PREFERENZA', chiave: 'traduzione_sezioni_nascoste', valore: 'traduci tutto' }, { sender: null }));
+  expect(r.executed).toBe(true);
+  await expect(scelta).toHaveValue('subito');
+  await pref.locator('#sec-traduzione').screenshot({ path: 'tests/.shots/translate-page-preferenza.png' }).catch(() => {});
+  await scelta.selectOption('apertura');
+  await expect.poll(async () => (await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).traduzionePagina)))
+    .toEqual({ nascoste: 'apertura' });
+
+  const page = await testServer.openReady(openTab, RIPIEGATE);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
+  const sent = await sentText(app);
+  expect(TOKEN.filter((t) => sent.includes(t))).toEqual([]);
+});
+
+// ───────────────────────────────────────────────────────────────────────────
+// #1290.2 — i rilievi messi da parte nel giro 2 di #1290.
+// ───────────────────────────────────────────────────────────────────────────
+
+// Un'immagine che arriva dopo `ms`: tiene il riquadro «in caricamento» quando il suo testo c'è già, come un video o un
+// post incorporato.
+async function immagineLenta(ms) {
+  const server = createServer((_req, res) => {
+    setTimeout(() => { res.writeHead(200, { 'Content-Type': 'image/gif' }); res.end(Buffer.from(PIXEL.split(',')[1], 'base64')); }, ms);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  return {
+    url: `http://127.0.0.1:${server.address().port}/foto.gif`,
+    chiudi: () => { try { server.closeAllConnections?.(); server.close(); } catch (_) {} },
+  };
+}
+
+for (const [nome, ritardoFoto, ritardoModello] of [
+  ['mentre la traduzione lavora', 3000, 6000],
+  ['a traduzione finita', 7000, 0],
+]) {
+  test(`riquadro già nella pagina che finisce di caricarsi ${nome}: tradotto, e niente «testo nuovo»`, async ({ app, openTab, testServer }) => {
+    test.setTimeout(120000);
+    await stubTranslationProvider(app, ritardoModello);
+    const foto = await immagineLenta(ritardoFoto);
+    try {
+      const src = testServer.html(`<!doctype html><html lang="en"><body style="font:16px sans-serif;margin:0;padding:10px">
+        <p id="fbody">ZZSLOW an embedded post written in english and long enough to count as text.</p>
+        <img src="${foto.url}" width="40" height="40" alt=""></body></html>`).replace('127.0.0.1', 'blocked.test');
+      const page = await testServer.openReady(openTab, framePage(`<iframe id="emb" src="${src}" style="width:520px;height:220px"></iframe>`));
+      await expect(page.frameLocator('#emb').locator('#fbody')).toHaveText(/^ZZSLOW /, { timeout: 30000 });
+      const riquadro = page.frames().find((f) => f.url().includes('blocked.test'));
+      // Il presupposto: si preme Traduci con il riquadro ancora in caricamento.
+      expect(await riquadro.evaluate(() => document.readyState)).not.toBe('complete');
+      await watchToasts(page);
+      await clickTranslateIcon(app);
+
+      await expect(page.frameLocator('#emb').locator('#fbody')).toHaveText(/^IT ZZSLOW /, { timeout: 60000 });
+      await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 60000 }).toBe(true);
+      await expect.poll(() => riquadro.evaluate(() => document.readyState), { timeout: 30000 }).toBe('complete');
+      await page.waitForTimeout(500);
+      expect((await toasts(page)).join(' | ')).not.toContain('aggiunta');
+      await expect(await iconaTraduci(app)).toHaveAttribute('aria-label', 'Mostra originale');
+    } finally { foto.chiudi(); }
+  });
+}
+
+test('solo quando apro: la sezione aperta che si traduce da sola dice se dentro c\'è un pezzo rimasto in inglese', async ({ app, openTab, testServer }) => {
+  await stubTranslationProvider(app);
+  await soloQuandoApro(app);
+  const page = await testServer.openReady(openTab, SIGILLATO(
+    '<button id="apri" onclick="this.nextElementSibling.hidden = false">Show more</button><div hidden><p id="psez">A paragraph inside the folded section, long enough to be translated.</p>',
+    '</div>'));
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
+  expect((await toasts(page)).join(' | ')).not.toContain('solo in parte');
+
+  await page.locator('#apri').click();
+  await expect(page.locator('#psez')).toHaveText(/^IT /, { timeout: 4000 });
+  await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 10000 }).toContain('solo in parte');
+});
+
+test('solo quando apro: testo e riquadri in un blocco che compare in dissolvenza più in basso si traducono insieme', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app);
+  await soloQuandoApro(app);
+  const cross = (token) => testServer.html(frameInner(token)).replace('127.0.0.1', 'blocked.test');
+  const muto = await senzaFilo(app, cross('ZZLOCK'));
+  const page = await testServer.openReady(openTab, framePage(`<div style="height:2500px"></div>
+    <div style="opacity:0">
+      <p id="ptr">A paragraph in a block that fades in when the reader scrolls down to it.</p>
+      <iframe id="emb" src="${cross('ZZFADEIN')}" style="width:520px;height:220px"></iframe>
+      <iframe src="${muto}" style="width:520px;height:220px"></iframe>
+    </div>`));
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+
+  // Lo stesso metro per il testo e per il riquadro accanto: tutti e due tradotti.
+  await expect(page.locator('#ptr')).toHaveText(/^IT /, { timeout: 30000 });
+  await expect(page.frameLocator('#emb').locator('#fbody')).toHaveText(/^IT ZZFADEIN /, { timeout: 60000 });
+  // E l'avviso non cambia con lo scorrimento: il riquadro chiuso a chiave trasparente non lo fa uscire.
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 60000 }).toBe(true);
+  await page.waitForTimeout(2500);
+  expect((await toasts(page)).join(' | ')).not.toContain('riquadro incorporato');
+});
+
+// Un grafico disegnato e un blocco di codice: la traduzione non li tocca mai, quindi non sono testo rimasto fuori.
+const SENZA_PROSA_CHIUSO = `<!doctype html><html lang="en"><body style="font:16px sans-serif;padding:20px">
+  <h1 id="head">A page with a chart and a code sample sealed by the site</h1>
+  <p id="p1">First paragraph of the page, long enough to be picked up by the translation.</p>
+  <sealed-chart style="display:block;width:600px;height:200px"></sealed-chart>
+  <sealed-code style="display:block;width:600px;height:80px"></sealed-code>
+  <script>
+    customElements.define('sealed-chart', class extends HTMLElement { connectedCallback() {
+      this.attachShadow({ mode: 'closed' }).innerHTML = '<svg width="600" height="200"><rect width="80" height="120" y="60"/>'
+        + '<text x="10" y="40">Revenue by quarter</text><text x="10" y="190">Q1 Q2 Q3 Q4</text></svg>';
+    } });
+    customElements.define('sealed-code', class extends HTMLElement { connectedCallback() {
+      this.attachShadow({ mode: 'closed' }).innerHTML = '<pre><code>const message = "hello world";</code></pre>';
+    } });
+  </script>
+</body></html>`;
+
+test('componente chiuso con dentro solo un grafico disegnato o del codice: «Pagina tradotta», non «solo in parte»', async ({ app, openTab, testServer }) => {
+  await stubTranslationProvider(app);
+  const page = await testServer.openReady(openTab, SENZA_PROSA_CHIUSO);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
+  expect((await toasts(page)).join(' | ')).not.toContain('solo in parte');
+});
+
+test('di serie un riquadro nascosto grande come un pixel, o dietro una finestrella da un pixel, non va al modello', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app);
+  const cross = (token) => testServer.html(frameInner(token)).replace('127.0.0.1', 'blocked.test');
+  const page = await testServer.openReady(openTab, framePage(`
+    <iframe src="${cross('ZZPIX')}" style="opacity:0;width:1px;height:1px;border:0"></iframe>
+    <div style="opacity:0"><div style="width:1px;height:1px;overflow:hidden">
+      <iframe src="${cross('ZZWIN')}" style="width:300px;height:200px;border:0"></iframe></div></div>
+    <iframe id="big" src="${cross('ZZBIG')}" style="opacity:0;width:520px;height:220px"></iframe>`));
+  await page.waitForTimeout(1000);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  // Il riquadro nascosto vero si traduce in sottofondo: è il metro che dice che il giro è arrivato fin lì.
+  await expect.poll(async () => (await sentText(app)).includes('ZZBIG'), { timeout: 60000 }).toBe(true);
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 60000 }).toBe(true);
+  await page.waitForTimeout(1500);
+  const sent = await sentText(app);
+  expect(['ZZPIX', 'ZZWIN'].filter((t) => sent.includes(t))).toEqual([]);
+});
+
+// #1290.2 giro 1 — le porte rimaste: il riquadro in un componente, la sezione aperta a giro in corso, il pixel spento,
+// il testo da non tradurre chiuso in un componente, il guasto della sezione che si traduce da sola.
+
+test('riquadro avvolto in un componente aperto che finisce di caricarsi dopo: tradotto, e niente «testo nuovo»', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app);
+  const foto = await immagineLenta(7000);
+  try {
+    const src = testServer.html(`<!doctype html><html lang="en"><body style="font:16px sans-serif;margin:0;padding:10px">
+      <p id="fbody">ZZWRAP an embedded post written in english and long enough to count as text.</p>
+      <img src="${foto.url}" width="40" height="40" alt=""></body></html>`).replace('127.0.0.1', 'blocked.test');
+    const page = await testServer.openReady(openTab, framePage(`<embed-post></embed-post>
+      <script>customElements.define('embed-post', class extends HTMLElement { connectedCallback() {
+        this.attachShadow({ mode: 'open' }).innerHTML = '<iframe id="emb" src="${src}" style="width:520px;height:220px"></iframe>'; } });</script>`));
+    const riquadro = () => page.frames().find((f) => f.url().includes('blocked.test'));
+    await expect.poll(() => !!riquadro(), { timeout: 30000 }).toBe(true);
+    await expect.poll(() => riquadro().evaluate(() => (document.getElementById('fbody') || {}).textContent || ''), { timeout: 30000 }).toMatch(/^ZZWRAP /);
+    // Il presupposto: si preme Traduci con il riquadro ancora in caricamento.
+    expect(await riquadro().evaluate(() => document.readyState)).not.toBe('complete');
+    await watchToasts(page);
+    await clickTranslateIcon(app);
+
+    await expect.poll(() => riquadro().evaluate(() => document.getElementById('fbody').textContent), { timeout: 60000 }).toMatch(/^IT ZZWRAP /);
+    await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 60000 }).toBe(true);
+    await expect.poll(() => riquadro().evaluate(() => document.readyState), { timeout: 30000 }).toBe('complete');
+    await page.waitForTimeout(800);
+    expect((await toasts(page)).join(' | ')).not.toContain('aggiunta');
+    await expect(await iconaTraduci(app)).toHaveAttribute('aria-label', 'Mostra originale');
+  } finally { foto.chiudi(); }
+});
+
+const PIEGATA_UNA = `<!doctype html><html lang="en"><body style="font:16px sans-serif;padding:20px">
+  <h1 id="head">An article with a folded part</h1>
+  <p id="p1">First paragraph of the body text, long enough to be picked up by the translation.</p>
+  <p id="p2">Second paragraph of the body text, also long enough to be picked up by the translation.</p>
+  <button id="apri" onclick="document.getElementById('sez').hidden = false">Show more</button>
+  <div id="sez" hidden><p id="psez">A paragraph inside the folded section, long enough to be translated.</p></div>
+</body></html>`;
+
+test('solo quando apro: la sezione aperta mentre la traduzione lavora si traduce anche lei', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app, 4000);
+  await soloQuandoApro(app);
+  const page = await testServer.openReady(openTab, PIEGATA_UNA);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 10000 }).toContain('in corso');
+  await page.locator('#apri').click();
+  // Il presupposto: la sezione si apre prima che la traduzione abbia finito.
+  expect((await toasts(page)).join(' | ')).not.toContain('Pagina tradotta');
+
+  await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
+  await expect(page.locator('#psez')).toHaveText(/^IT /, { timeout: 15000 });
+});
+
+test('solo quando apro: la sezione aperta che non riesce a tradursi lo dice', async ({ app, openTab, testServer }) => {
+  await stubFlakyTranslationProvider(app, -1);
+  await soloQuandoApro(app);
+  const page = await testServer.openReady(openTab, PIEGATA_UNA);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
+  // La rete salta: la sezione aperta resta in inglese, e l'avviso lo dice invece di tacere.
+  await app.evaluate(() => { globalThis.__filoFailAfter = 0; });
+  await page.locator('#apri').click();
+  await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 15000 }).toMatch(/Traduzione interrotta|Non sono riuscito/);
+  await expect(page.locator('#psez')).not.toHaveText(/^IT /);
+});
+
+test('di serie un riquadro da un pixel spento del tutto non va al modello', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app);
+  const cross = (token) => testServer.html(frameInner(token)).replace('127.0.0.1', 'blocked.test');
+  const page = await testServer.openReady(openTab, framePage(`
+    <iframe src="${cross('ZZNONE')}" width="1" height="1" style="display:none"></iframe>
+    <div style="display:none"><iframe src="${cross('ZZTAB')}" style="width:520px;height:220px"></iframe></div>`));
+  await page.waitForTimeout(1000);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  // Il riquadro grande nella sezione spenta si traduce in sottofondo: è il metro che dice che il giro è arrivato fin lì.
+  await expect.poll(async () => (await sentText(app)).includes('ZZTAB'), { timeout: 60000 }).toBe(true);
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 60000 }).toBe(true);
+  await page.waitForTimeout(1500);
+  expect(await sentText(app)).not.toContain('ZZNONE');
+});
+
+test('componente chiuso con dentro solo testo da non tradurre o un modulo compilato: «Pagina tradotta»', async ({ app, openTab, testServer }) => {
+  await stubTranslationProvider(app);
+  const page = await testServer.openReady(openTab, `<!doctype html><html lang="en"><body style="font:16px sans-serif;padding:20px">
+    <h1 id="head">A page with a brand widget sealed by the site</h1>
+    <p id="p1">First paragraph of the page, long enough to be picked up by the translation.</p>
+    <brand-box style="display:block;width:600px;height:120px"></brand-box>
+    <filled-form style="display:block;width:600px;height:120px"></filled-form>
+    <script>
+      customElements.define('brand-box', class extends HTMLElement { connectedCallback() {
+        this.attachShadow({ mode: 'closed' }).innerHTML = '<div class="notranslate" style="font-size:40px">Acme Widget Pro</div>'
+          + '<div translate="no">Acme Corporation Limited</div>';
+      } });
+      customElements.define('filled-form', class extends HTMLElement { connectedCallback() {
+        this.attachShadow({ mode: 'closed' }).innerHTML = '<input value="Mario Rossi" style="width:300px;height:30px">'
+          + '<input type="hidden" value="session token abc"><input type="submit" name="go" value="Send it">';
+      } });
+    </script>
+  </body></html>`);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
+  await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 30000 }).toMatch(/tradotta/);
+  expect((await toasts(page)).join(' | ')).not.toContain('solo in parte');
 });

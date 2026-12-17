@@ -50,7 +50,7 @@ test('ogni modello di serie ha il produttore fra i fornitori esclusi (Anthropic 
     assert.ok(C.modelProducer(id), `${dove}: «${id}» non dice chi l'ha prodotto (manca il prefisso «autore/»)`);
     const nome = C.unexcludedProducer(id, LISTA);
     assert.equal(nome, '', `${dove}: «${id}» è di ${nome}, che non è fra i fornitori esclusi: `
-      + 'aggiungilo a DEFAULT_EXCLUDED_PROVIDERS (e alla copia del server), o al nome in MODEL_AUTHOR_PROVIDERS se lo è già con un altro nome');
+      + 'aggiungilo a DEFAULT_EXCLUDED_PROVIDERS in shared/politicaModelli.js (il server la incorpora al deploy), o al nome in MODEL_AUTHOR_PROVIDERS se lo è già con un altro nome');
   }
 });
 
@@ -99,4 +99,33 @@ test('col catalogo degli host: chi non ospita niente non va escluso, e vale il n
   assert.equal(C.unexcludedProducer('nvidia/nemotron-x', ['Google'], CATALOGO), 'NVIDIA NIM', 'il bottone deve scrivere il nome che il router conosce');
   assert.equal(C.unexcludedProducer('nvidia/nemotron-x', ['NVIDIA NIM'], CATALOGO), '');
   assert.equal(C.unexcludedProducer('xiaomi/mimo-v2.6-flash', ['Google'], []), '', 'catalogo vuoto: nessun host da escludere');
+});
+
+// #1354: chi legge la politica deve trovare per nome ogni produttore che la lista esclude (decisione D20: tutti
+// nominati, nessuna motivazione per ciascuno). Gli host esclusi perché servono male non sono produttori.
+test('la frase delle esclusioni nomina ogni produttore della lista di serie, nella pagina Trasparenza e nella v1.5', () => {
+  const produttori = C.DEFAULT_EXCLUDED_PROVIDER_REASONS.filter((r) => r.kind === 'producer').map((r) => r.name);
+  assert.ok(produttori.length >= 10, `solo ${produttori.length} produttori`);
+  for (const file of [join('transparency', 'models.md'), 'filo-model-policy-v1.5.md']) {
+    const frase = readFileSync(join(ROOT, file), 'utf8').split('\n')
+      .find((riga) => riga.startsWith('Non verranno quindi mai usati'));
+    assert.ok(frase, `${file}: la frase delle esclusioni non c'è più`);
+    const bassa = frase.toLowerCase();
+    for (const nome of produttori) assert.ok(bassa.includes(nome.toLowerCase()), `${file}: la frase delle esclusioni non nomina ${nome}`);
+  }
+});
+
+// Come OpenRouter chiama gli host dei laboratori esclusi (catalogo /api/v1/providers del 17/10/2026): la lista deve
+// coprirli tutti col confronto che usa l'app, o un laboratorio escluso riceve soldi da un host con un altro nome.
+const HOST_DEI_LABORATORI_ESCLUSI = [
+  'Google AI Studio', 'Google', 'Google Vertex', 'OpenAI', 'xAI', 'Meta', 'Mistral', 'Cohere', 'Z.AI', 'Moonshot AI',
+  'Alibaba', 'DeepSeek', 'Minimax', 'Xiaomi',
+];
+
+test('la lista di serie copre ogni host dei laboratori esclusi col nome che usa OpenRouter', () => {
+  for (const host of HOST_DEI_LABORATORI_ESCLUSI) {
+    assert.ok(C.isProviderExcluded(host, LISTA), `«${host}» non è coperto dalla lista di serie`);
+  }
+  // La prova morde: senza la voce dell'host di Alibaba Cloud, «Qwen» da sola non lo copre.
+  assert.equal(C.isProviderExcluded('Alibaba', LISTA.filter((x) => x !== 'Alibaba')), false);
 });

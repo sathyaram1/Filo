@@ -13,6 +13,11 @@ Il disegno sta in `src/pages/dashboard/filo-attesa.js` (`SN_FILO_ATTESA`: il
 filo, i nodi, il gomitolo e i titoli); cosa succede lo decide il blocco
 (`createActivity` in `dashboard-attivita.js`, vedi
 [il blocco di attività](in-chat-il-blocco-di-attivita-della-domanda-chiuso.md)).
+Lo stile sta in `filo-attesa.css`. La chat dei Mazzi usa lo stesso blocco
+(#1372, `src/pages/decks/decks-attesa.js`): gli dà i verbi del riassunto dei
+suoi strumenti, i titoli stanno in `TITOLI` come gli altri, e una bolla
+riaperta ridisegna il blocco dal lavoro salvato, già avvolto e senza
+animazioni.
 
 - **Nessuna scritta di stato, da nessuna parte.** A sinistra del blocco corre
   un filo verticale del colore d'accento. Il movimento dice cosa succede:
@@ -136,8 +141,9 @@ filo, i nodi, il gomitolo e i titoli); cosa succede lo decide il blocco
   tasto destro sono scelte deliberate e valgono subito. Lo stesso per i
   riquadri di conferma: il clic fuori nel primo mezzo secondo non annulla, Esc
   e Annulla sì (prova C).
-- **Preferenze.** Con `prefers-reduced-motion` il filo non ondeggia, niente si
-  anima e il gomitolo compare già fatto. Opacità della trama e durate del
+- **Preferenze.** Con `prefers-reduced-motion`, o le animazioni tolte, il filo
+  ondeggia 2,5 volte più lento (dice «sto lavorando», come le rotelle: #1270),
+  nodi e cappi si stringono subito e il gomitolo compare già fatto. Opacità della trama e durate del
   cappio e dell'avvolgimento sono token estetici (`filo.trama.opacity`,
   `filo.nodo.durata`, `filo.gomitolo.durata`): nelle impostazioni avanzate e
   chiedendolo a Filo.
@@ -157,6 +163,22 @@ filo, i nodi, il gomitolo e i titoli); cosa succede lo decide il blocco
   mazzi rimanda il ragionamento intero). Prova: «A2» in
   `tests/dashboard-chat-strumenti.spec.mjs`, che trattiene gli eventi nel main
   finché la risposta è arrivata; senza la correzione la nota manca.
+- **L'Aiuto sui siti segue le stesse regole, in piccolo (#578.1).** Niente
+  frasi inventate: una rotella finché non c'è niente di vero, l'azione in
+  corso («Leggo la pagina», «Cerco sul web»), la trama del ragionamento che un
+  clic apre; a risposta arrivata resta una riga «Ragionamento · N s» da
+  aprire, senza ragionamento non resta niente. Il quadrato prende il posto
+  dell'invio (anche Invio a casella vuota e «Ferma» dal tasto destro), con la
+  stessa pausa (`SN_CONST.PAUSA_QUADRATO_MS`) e le stesse righe
+  (`SN_CHAT_ERRORS.FERMATO_QUI`, `FERMATO_PRIMA`). Fermare, chiudere davvero
+  e il pannello tolto dalla pagina passano da una strada sola
+  (`fermaLavoro`, src/content/sidebar.js): i passi in coda non partono, la
+  chiamata in volo si interrompe nel main (`MSG.AIUTO_FERMA`, valida solo
+  per chi l'ha chiesta, anche se arriva prima della richiesta) e una risposta
+  arrivata dopo non si usa. Il ragionamento arriva in diretta
+  (`MSG.AIUTO_RAGIONAMENTO`) e intero con la risposta: i pezzi in diretta
+  possono arrivare dopo di lei (#1321). Prove: `tests/aiuto-attesa.spec.mjs` e il pannello tolto in
+  `tests/aiuto-passi-da-solo.spec.mjs`.
 - Test: `tests/filo-attesa.spec.mjs` (filo, nodi, gomitolo, fermare e
   riprendere, con screenshot), `tests/secondo-gesto.spec.mjs` (secondi gesti,
   seguiti, stop dell'accoglienza), `tests/dashboard-chat-attivita.spec.mjs`.

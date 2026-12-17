@@ -13,6 +13,7 @@
   const Sito = window.SN_STESSO_SITO;
   const Eseguibili = window.SN_ESEGUIBILI;
   const Google = window.SN_DOMINI_GOOGLE;
+  const Privacy = window.SN_LIVELLI_PRIVACY;
 
   function $(id) { return document.getElementById(id); }
 
@@ -39,6 +40,9 @@
     $('sec-block-popups-desc').textContent = I18n.t('options_security_block_popups_desc');
     $('sec-adblock-label').textContent = I18n.t('options_security_adblock');
     $('sec-adblock-desc').textContent = I18n.t('options_security_adblock_desc');
+    window.SN_SEC_ECCEZIONI.titoli();
+    $('sec-ytads-label').textContent = I18n.t('options_security_ytads');
+    $('sec-ytads-desc').textContent = I18n.t('options_security_ytads_desc');
     $('sec-adskip-label').textContent = I18n.t('options_security_adskip');
     $('sec-adskip-desc').textContent = I18n.t('options_security_adskip_desc');
     $('sec-siteblock-label').textContent = I18n.t('options_security_siteblock');
@@ -48,8 +52,16 @@
     $('sec-dl-exe-label').textContent = I18n.t('options_security_downloads');
     $('sec-dl-exe-desc').textContent = I18n.t('options_security_downloads_desc');
     $('sec-dl-trusted-label').textContent = I18n.t('options_security_downloads_trusted_label');
-    $('sec-delicate-label').textContent = I18n.t('options_security_delicate');
-    $('sec-delicate-desc').textContent = I18n.t('options_security_delicate_desc');
+    $('sec-privacy-title').textContent = I18n.t('options_privacy_title');
+    for (const l of Privacy.LIVELLI) {
+      $(`privacy-livello-${l.id}-label`).textContent = l.nome;
+      $(`privacy-livello-${l.id}-desc`).textContent = Privacy.frase(l.id);
+      $(`privacy-incognito-${l.id}`).textContent = l.nome;
+    }
+    $('privacy-chiedi-label').textContent = I18n.t('options_privacy_chiedi');
+    $('privacy-incognito-label').textContent = I18n.t('options_privacy_incognito');
+    $('privacy-siti-anticipo-label').textContent = I18n.t('options_privacy_siti_anticipo_label');
+    $('privacy-pavimento').textContent = I18n.t('options_privacy_pavimento');
     $('sec-delicate-sites-label').textContent = I18n.t('options_security_delicate_sites_label');
     $('sec-delicate-campi-title').textContent = I18n.t('options_security_delicate_campi_title');
     $('sec-p2p-box-title').textContent = I18n.t('options_security_p2p_box_title');
@@ -65,6 +77,8 @@
     $('sec-safebrowse-sandbox-label').textContent = I18n.t('options_security_safebrowse_sandbox');
     $('sec-safebrowse-sandbox-desc').textContent = I18n.t('options_security_safebrowse_sandbox_desc');
     $('sec-safebrowse-key-managed').textContent = I18n.t('options_security_safebrowse_key_managed');
+    $('sec-safebrowse-fidati-title').textContent = I18n.t('options_security_fidati_title');
+    $('sec-safebrowse-fidati-desc').textContent = I18n.t('options_security_fidati_desc');
     $('sec-cookies-title').textContent = I18n.t('options_cookies_title');
     $('sec-site-perms-title').textContent = I18n.t('options_site_perms_title');
     $('sec-cookies-desc').textContent = I18n.t('options_cookies_desc');
@@ -102,6 +116,7 @@
     $('sec-visite-ora').textContent = I18n.t('security_visite_ora');
     $('sec-visite-oggi').textContent = I18n.t('security_visite_oggi');
     $('sec-visite-tutto').textContent = I18n.t('security_visite_tutto');
+    $('sec-cache-btn').textContent = I18n.t('security_cache_btn');
     $('sec-clip-title').textContent = I18n.t('security_clipboard_title');
     $('sec-clip-desc').textContent = I18n.t('security_clipboard_desc');
     $('sec-clip-empty').textContent = I18n.t('security_clipboard_empty');
@@ -166,9 +181,15 @@
       hint.classList.add('sn-show', 'sn-error', 'sn-hint-warn');
     } finally {
       btn.disabled = false;
-      clearTimeout(hint._t);
-      if (!(resta && riuscito)) hint._t = setTimeout(() => hint.classList.remove('sn-show'), 2500);
+      if (resta && riuscito) { if (hint._avviso) hint._avviso.annulla(); hint._avviso = null; }
+      else if (hint.classList.contains('sn-show')) mostraAvviso(hint, 2500);
     }
+  }
+
+  // Ogni avviso della pagina segue la durata delle Preferenze e aspetta il puntatore (#1289).
+  function mostraAvviso(hint, ms) {
+    hint.classList.add('sn-show');
+    hint._avviso = window.SN_AVVISI.aTempo(hint, ms, () => hint.classList.remove('sn-show'));
   }
 
   // ── Cancella tutti i dati di Filo (#850) ────────────────────────────────
@@ -244,14 +265,17 @@
   }
 
   // La chat porta qui con #cancella-tutto, l'avviso del filo pesante con #cancella-pagine (#1525): sul tasto, che
-  // non cancella da solo.
+  // non cancella da solo. «Importa i dati» chiesto a Filo (#1268) arriva con #importa e apre la scelta del file:
+  // da lì è la strada del pulsante, conferma compresa.
   const TASTI_DA_INDIRIZZO = {
     '#cancella-tutto': { tasto: 'sec-wipe-btn', riga: 'sec-wipe-row' },
     '#cancella-pagine': { tasto: 'sec-visite-ora', riga: 'sec-visite' },
+    '#importa': { tasto: 'sec-import-btn', riga: 'sec-import-row', premi: () => { if (!$('sec-import-btn').disabled) importData(); } },
   };
   function portaAlTasto() {
     const dove = TASTI_DA_INDIRIZZO[location.hash];
     if (!dove) return;
+    if (dove.premi) dove.premi();
     try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
     const btn = $(dove.tasto);
     const centra = () => $(dove.riga).scrollIntoView({ block: 'center' });
@@ -276,9 +300,7 @@
     const hint = $('sec-visite-hint');
     hint.textContent = text;
     hint.classList.toggle('sn-error', !!isError);
-    hint.classList.add('sn-show');
-    clearTimeout(showVisiteHint._t);
-    showVisiteHint._t = setTimeout(() => hint.classList.remove('sn-show'), 4000);
+    mostraAvviso(hint, 4000);
   }
 
   async function cancellaVisite(btn) {
@@ -287,19 +309,37 @@
     try {
       const conta = await chrome.runtime.sendMessage({ type: MSG.FILO_PAGINE_CONTA, periodo });
       if (!conta || !conta.ok) { showVisiteHint(I18n.t('security_visite_fail'), true); return; }
-      if (!conta.n) { showVisiteHint(I18n.t('security_visite_nessuna'), false); return; }
-      const quali = conta.n === 1 ? 'la pagina visitata' : `le ${conta.n} pagine visitate`;
+      if (!conta.n && !conta.schede) { showVisiteHint(I18n.t('security_visite_nessuna'), false); return; }
       const ok = await window.SN_CONFIRM_UI.confirm({
         title: I18n.t('security_visite_confirm_title'),
-        text: I18n.t('security_visite_confirm_text').replace('%1', quali).replace('%2', PERIODO_DETTO[periodo] || ''),
+        text: I18n.t('security_visite_confirm_text').replace('%1', conta.quali).replace('%2', PERIODO_DETTO[periodo] || ''),
         okLabel: I18n.t('security_visite_confirm_ok'),
       });
       if (!ok) return;
       const r = await chrome.runtime.sendMessage({ type: MSG.FILO_PAGINE_CANCELLA, periodo });
       if (!r || !r.ok) { showVisiteHint(I18n.t('security_visite_fail'), true); return; }
-      showVisiteHint(r.n === 1 ? '1 pagina cancellata' : `${r.n} pagine cancellate`, false);
+      showVisiteHint(r.fatto ? `Cancellate ${r.fatto}` : I18n.t('security_visite_nessuna'), false);
     } catch (_) {
       showVisiteHint(I18n.t('security_visite_fail'), true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // #825.1 — solo la cache di navigazione: cookie, accessi e cronologia restano.
+  async function svuotaCache(btn) {
+    btn.disabled = true;
+    try {
+      const ok = await window.SN_CONFIRM_UI.confirm({
+        title: I18n.t('security_cache_confirm_title'),
+        text: I18n.t('security_cache_confirm_text'),
+        okLabel: I18n.t('security_cache_confirm_ok'),
+      });
+      if (!ok) return;
+      const r = await chrome.runtime.sendMessage({ type: MSG.CACHE_SVUOTA });
+      showVisiteHint(I18n.t(r && r.ok ? 'security_cache_fatto' : 'security_cache_fail'), !(r && r.ok));
+    } catch (_) {
+      showVisiteHint(I18n.t('security_cache_fail'), true);
     } finally {
       btn.disabled = false;
     }
@@ -311,9 +351,7 @@
     const hint = $('sec-import-hint');
     hint.textContent = text;
     hint.classList.toggle('sn-error', !!isError);
-    hint.classList.add('sn-show');
-    clearTimeout(importData._t);
-    importData._t = setTimeout(() => hint.classList.remove('sn-show'), 4000);
+    mostraAvviso(hint, 4000);
   }
 
   async function importData() {
@@ -376,6 +414,11 @@
             .replace('%2', () => euro(prev.tettoSceso.dopo)) : '',
         prev.chiavi === false ? I18n.t('security_import_senza_chiavi') : '',
         prev.proxySenzaCredenziali ? I18n.t('security_import_proxy_senza_credenziali') : '',
+        ...(Array.isArray(prev.scorciatoieScartate) ? prev.scorciatoieScartate : []).map((s) => I18n
+          .t(s.perche ? 'security_import_scorciatoia_resta' : 'security_import_scorciatoia_illeggibile')
+          .replace('%1', () => String(s.azione || ''))
+          .replace('%2', () => String(s.resta || ''))
+          .replace('%3', () => String(s.perche || ''))),
       ].filter(Boolean);
       const escono = [
         prev.pagineMieFuori ? I18n.t('security_import_escono_pagine') : '',
@@ -429,6 +472,30 @@
     }
   }
 
+  // «Gestisci i permessi di questo sito» dal tasto destro sulla domanda di un sito (#586.1) arriva con #permessi=<origine>:
+  // le sue righe si evidenziano e la lista viene in vista, una volta.
+  const sitoDellIndirizzo = () => {
+    const m = /^#permessi=(.+)$/.exec(location.hash);
+    try { return m ? decodeURIComponent(m[1]) : ''; } catch (_) { return ''; }
+  };
+  let sitoDaIndirizzo = sitoDellIndirizzo();
+  // La pagina già aperta riceve l'indirizzo nuovo come cambio di hash.
+  window.addEventListener('hashchange', () => {
+    sitoDaIndirizzo = sitoDellIndirizzo();
+    if (sitoDaIndirizzo) renderSitePerms();
+  });
+  function portaAlSito(list) {
+    if (!sitoDaIndirizzo) return;
+    const sue = [...list.querySelectorAll('li.sec-perm-sito')];
+    sitoDaIndirizzo = '';
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+    (sue[0] || list).scrollIntoView({ block: 'center' });
+    for (const li of sue) {
+      li.classList.add('sn-card-highlight');
+      li.addEventListener('animationend', () => li.classList.remove('sn-card-highlight'), { once: true });
+    }
+  }
+
   // Le risposte date ai siti che restano fra un avvio e l'altro: si vedono tutte qui e si tolgono una per una.
   async function renderSitePerms() {
     const list = $('sec-perm-list');
@@ -444,6 +511,7 @@
       li.style.border = 'none';
       li.textContent = I18n.t('options_site_perms_empty');
       list.appendChild(li);
+      portaAlSito(list);
       return;
     }
     for (const s of scelte) {
@@ -452,8 +520,7 @@
       const sito = document.createElement('strong');
       sito.textContent = (s.sotto ? s.sotto + '.' : '') + s.dominio;
       sito.title = s.origine;
-      const cosa = I18n.STRINGS['options_site_perms_part_' + s.parte] || s.parte;
-      testo.append(sito, ' · ', `${cosa}: ${I18n.t(s.si ? 'options_site_perms_yes' : 'options_site_perms_no')}`);
+      testo.append(sito, ' · ', globalThis.SN_NOMI_PERMESSI.etichetta(s));
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'sn-btn-secondary';
@@ -464,8 +531,10 @@
         renderSitePerms();
       });
       li.append(testo, btn);
+      if (sitoDaIndirizzo && s.origine === sitoDaIndirizzo) li.classList.add('sec-perm-sito');
       list.appendChild(li);
     }
+    portaAlSito(list);
   }
 
   // ─── cronologia appunti (#256) ────────────────────────────────────────────
@@ -491,9 +560,7 @@
     const hint = $('sec-clip-hint');
     hint.textContent = text;
     hint.classList.toggle('sn-error', !!isError);
-    hint.classList.add('sn-show');
-    clearTimeout(showClipHint._t);
-    showClipHint._t = setTimeout(() => hint.classList.remove('sn-show'), 2500);
+    mostraAvviso(hint, 2500);
   }
 
   // Filtro di ricerca: la cronologia tiene fino a cinquanta voci e nel riquadro
@@ -872,6 +939,13 @@
     }
   }
 
+  // #1310 — il giudizio AI fermo per il limite di spesa del mese, sotto la sua casella; la frase la scrive il main.
+  function mostraGiudizioFermo(stato) {
+    const fermo = !!(stato && stato.fermo && stato.frase);
+    $('sec-safebrowse-llm-fermo-testo').textContent = fermo ? stato.frase : '';
+    $('sec-safebrowse-llm-fermo').hidden = !fermo;
+  }
+
   async function load() {
     fillStaticText();
     renderSitePerms();
@@ -890,6 +964,7 @@
     $('sec-block-popups').checked = sec.blockPopups !== false;
     $('sec-adblock').checked = (sec.adblock || {}).enabled !== false;
     $('sec-adskip').checked = (sec.adSkip || {}).enabled !== false;
+    $('sec-ytads').checked = (sec.youtubeAds || {}).enabled !== false;
     const sblk = sec.siteBlock || {};
     $('sec-siteblock').checked = sblk.enabled !== false;
     $('sec-siteblock-lists').checked = sblk.useAdblockLists !== false;
@@ -898,6 +973,9 @@
     $('sec-siteblock-blacklist').value = righe(sblk.blacklist, sblk.righeScartate);
     setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
     syncSiteBlockEnabled();
+    $('sec-cat-pagine').checked = sblk.categoriePagine !== false;
+    catSb = sblk;
+    renderCategorieBloccate();
     // #588 — conferma prima di scaricare/aprire un programma. Default ON: la
     // chiave assente vale "chiedi", come nel main.
     const dl = sec.downloads || {};
@@ -906,10 +984,9 @@
     setTrustedError(parseFidati($('sec-dl-trusted').value).invalid);
     syncDownloadsEnabled();
     const del = sec.pagineDelicate || {};
-    $('sec-delicate').checked = del.enabled !== false;
     $('sec-delicate-sites').value = righe(del.siti, del.righeScartate);
     setDelicateError(parseBlacklist($('sec-delicate-sites').value).invalid);
-    syncDelicateEnabled();
+    mostraPrivacy(settings);
     loadDelicateCampi();
     caricaSitiScaricati();
     const sb = sec.safeBrowse || {};
@@ -918,6 +995,9 @@
     $('sec-safebrowse-llm').checked = sb.llmJudge !== false;
     $('sec-safebrowse-sandbox').checked = sb.sandbox !== false;
     syncSafebrowseEnabled();
+    chrome.runtime.sendMessage({ type: MSG.SAFEBROWSE_GIUDIZIO_STATO }).then(mostraGiudizioFermo, () => {});
+    sbFidati = fidatiDaMostrare(Array.isArray(sb.trustedSites) ? sb.trustedSites : []);
+    renderFidati();
 
     const cookies = sec.cookies || {};
     const mode = ['manual', 'default', 'privacy'].includes(cookies.mode) ? cookies.mode : 'default';
@@ -933,6 +1013,7 @@
     renderBannerSites();
     renderLoggedSites();
     renderEmbedSites();
+    renderEccezioni(sec);
     // Il testo lasciato nella casella dei fidati torna lì: un sito valido è già nell'elenco, il resto con l'avviso.
     const bozza = typeof cookies.bozza === 'string' ? cookies.bozza : '';
     $('cookie-wl-input').value = bozza;
@@ -958,10 +1039,7 @@
   async function saveFingerprint() {
     const partial = { security: { fingerprint: { mode: currentFpMode() } } };
     await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: partial });
-    const hint = $('savedHint');
-    hint.classList.add('sn-show');
-    clearTimeout(saveFingerprint._t);
-    saveFingerprint._t = setTimeout(() => hint.classList.remove('sn-show'), 1500);
+    mostraAvviso($('savedHint'), 1500);
   }
 
   let cookieWhitelist = [];
@@ -1121,6 +1199,155 @@
     }
   }
 
+  // Le eccezioni per sito stanno in security-eccezioni.js.
+  const renderEccezioni = (sec, opz) => window.SN_SEC_ECCEZIONI.render(sec, opz);
+
+  // I siti di cui ti fidi (#967): ci entrano dal «Continua» sull'avviso sospetto o dall'«Apri comunque» di «Non trovo»,
+  // e da qui si tolgono uno per uno. La voce di una pagina ospitata porta il suo percorso.
+  let sbFidati = [];
+  // Le voci tolte da qui finché il main non le ha scritte: un elenco arrivato prima della loro scrittura non le rimette,
+  // se no il clic dopo cade sulla voce già tolta invece che su quella sotto.
+  const sbFidatiInUscita = new Set();
+  const fidatiDaMostrare = (l) => l.filter((x) => !sbFidatiInUscita.has(x));
+  function voceLeggibile(v) {
+    const i = String(v).indexOf('/');
+    return i < 0 ? leggibile(v) : leggibile(v.slice(0, i)) + v.slice(i);
+  }
+  function renderFidati() {
+    const box = $('sec-safebrowse-fidati');
+    const list = $('sec-safebrowse-fidati-list');
+    list.innerHTML = '';
+    box.hidden = !sbFidati.length;
+    for (const voce of sbFidati) {
+      const li = document.createElement('li');
+      const span = document.createElement('span');
+      span.textContent = voceLeggibile(voce);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sn-btn-secondary';
+      btn.textContent = I18n.t('options_security_fidati_remove');
+      btn.addEventListener('click', async () => {
+        sbFidatiInUscita.add(voce);
+        sbFidati = sbFidati.filter((x) => x !== voce);
+        renderFidati();
+        let r = null;
+        try { r = await chrome.runtime.sendMessage({ type: MSG.SITI_FIDATI_IMPOSTA, fidato: false, voci: [voce] }); } catch (_) {}
+        sbFidatiInUscita.delete(voce);
+        // Non scritta: la voce torna, l'utente non deve crederla tolta.
+        if (!(r && r.ok)) {
+          try {
+            const sb = ((await Storage.getSettings()).security || {}).safeBrowse || {};
+            sbFidati = fidatiDaMostrare(Array.isArray(sb.trustedSites) ? sb.trustedSites : []);
+            renderFidati();
+          } catch (_) {}
+          return;
+        }
+        mostraAvviso($('savedHint'), 1500);
+      });
+      li.appendChild(span);
+      li.appendChild(btn);
+      list.appendChild(li);
+    }
+  }
+
+  // #984 — le categorie bloccate: l'elenco lo scrive questa sezione da sé (come i siti fidati), il riconoscimento il main.
+  let catSb = {};
+  const CS = window.SN_CATEGORIE_SITI;
+  function catFirma(sb) {
+    const s = sb || {};
+    return JSON.stringify([s.categorie || [], s.categorieSpente || [], s.categorieElenchi || {}, s.categoriePagine !== false]);
+  }
+  function setCatError(msg) {
+    const el = $('sec-cat-error');
+    el.textContent = msg || '';
+    el.style.display = msg ? 'block' : 'none';
+  }
+  async function scriviCategorie(parziale) {
+    let ok = false;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { security: { siteBlock: parziale } } });
+      ok = !(r && r.ok === false);
+    } catch (_) { ok = false; }
+    if (!ok) { setCatError('Non sono riuscito a salvare: riprova.'); return false; }
+    catSb = { ...catSb, ...parziale };
+    renderCategorieBloccate();
+    mostraAvviso($('savedHint'), 1500);
+    return true;
+  }
+  // La stima del riconoscimento delle pagine viene dal modello che la funzione usa adesso, come nella pagina Modelli.
+  let stimaPagineChiesta = false;
+  async function caricaStimaPagine() {
+    if (stimaPagineChiesta) return;
+    stimaPagineChiesta = true;
+    let s = null;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action: window.SN_CONST.ACTIONS.CATEGORIA_PAGINA });
+      s = r && r.ok ? r.stima : null;
+    } catch (_) { s = null; }
+    const mese = window.SN_STIMA_COSTO.alMese(s, CS.SITI_AL_MESE);
+    $('sec-cat-pagine-stima').textContent = mese
+      ? `(${mese}, risposta in circa ${CS.RISPOSTA_PAGINA})`
+      : `(costo al mese —${s && s.breve ? `: ${s.breve}` : ''}, risposta in circa ${CS.RISPOSTA_PAGINA})`;
+  }
+  function renderCategorieBloccate() {
+    const list = $('sec-cat-list');
+    list.innerHTML = '';
+    const scelte = CS.normalizza(catSb.categorie);
+    const spente = CS.normalizza(catSb.categorieSpente);
+    const elenchi = catSb.categorieElenchi || {};
+    const pagine = catSb.categoriePagine !== false;
+    $('sec-cat-pagine-row').hidden = !scelte.length;
+    if (scelte.length) caricaStimaPagine();
+    for (const testo of scelte) {
+      const spenta = CS.contiene(spente, testo);
+      const li = document.createElement('li');
+      if (spenta) li.classList.add('sn-cat-spenta');
+      const box = document.createElement('span');
+      box.className = 'sn-cat-testo';
+      box.textContent = testo;
+      const nota = document.createElement('span');
+      const errore = CS.erroreDi(testo, elenchi);
+      nota.className = `sn-cat-nota${errore ? ' sn-cat-errore' : ''}`;
+      nota.textContent = spenta ? 'Spenta: i suoi siti si aprono' : CS.nota(testo, elenchi, { pagine });
+      box.appendChild(nota);
+      const azioni = document.createElement('span');
+      azioni.className = 'sn-cat-azioni';
+      const bottone = (etichetta, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sn-btn-secondary';
+        b.textContent = etichetta;
+        b.addEventListener('click', fn);
+        azioni.appendChild(b);
+      };
+      // Riprovare toglie il riconoscimento fallito: il main lo rifà da capo.
+      if (errore && !spenta) {
+        bottone('Riprova', () => {
+          const k = CS.chiave(testo);
+          scriviCategorie({ categorieElenchi: Object.fromEntries(Object.entries(elenchi).filter(([x]) => x !== k)) });
+        });
+      }
+      bottone(spenta ? 'Accendi' : 'Spegni', () => {
+        const dopo = spenta ? spente.filter((x) => CS.chiave(x) !== CS.chiave(testo)) : spente.concat(testo);
+        scriviCategorie({ categorieSpente: dopo });
+      });
+      bottone('Togli', () => {
+        const via = (l) => l.filter((x) => CS.chiave(x) !== CS.chiave(testo));
+        scriviCategorie({ categorie: via(scelte), categorieSpente: via(spente) });
+      });
+      li.appendChild(box);
+      li.appendChild(azioni);
+      list.appendChild(li);
+    }
+  }
+  async function aggiungiCategoria() {
+    const input = $('sec-cat-input');
+    const n = CS.nuova(input.value, catSb.categorie);
+    if (n.rifiuto) { setCatError(n.rifiuto); return; }
+    setCatError('');
+    if (await scriviCategorie({ categorie: CS.normalizza(catSb.categorie).concat(n.testo) })) input.value = '';
+  }
+
   // Cosa Filo ha fatto coi banner, sito per sito: la stessa memoria che il menu della scheda legge, tutta.
   // «Mostra il banner» qui fa quello che fa dal menu: il sito passa all'elenco sopra e dimentica la risposta.
   let cookieDoneSites = [];
@@ -1178,38 +1405,42 @@
     el.style.display = msg ? 'block' : 'none';
   }
 
+  // La casella legge le righe come gli elenchi (#1275): più siti incollati entrano tutti, e quello che non è un sito
+  // resta scritto lì, con l'avviso, invece di svuotarsi in silenzio.
+  function fidatiDellaCasella(raw) {
+    const r = window.SN_NOMI_SITO.elencoDaTesto(raw, sitoFidato);
+    return { siti: r.valid, scartate: r.invalid };
+  }
+  const avvisoScartate = (righe) => [...new Set(righe.map(avvisoFidato))].join(' ');
+
   function addWhitelistDomain(opts) {
     const input = $('cookie-wl-input');
     const raw = String(input.value || '').trim();
     if (!raw) { setWhitelistError(''); return; }
-    const domain = sitoFidato(raw);
-    if (!domain) {
-      // Input non vuoto ma non è un sito: avvisa invece di svuotare
-      // in silenzio. Lascia il testo nel campo così l'utente può correggerlo.
-      setWhitelistError(avvisoFidato(raw));
+    const { siti, scartate } = fidatiDellaCasella(raw);
+    const nuovi = siti.filter((d) => !cookieWhitelist.includes(d));
+    input.value = scartate.join(', ');
+    if (scartate.length) {
+      setWhitelistError(avvisoScartate(scartate));
       if (!(opts && opts.fuoco === false)) input.focus();
-      return;
+    } else if (!nuovi.length) {
+      setWhitelistError(I18n.t('options_cookies_whitelist_dup', siti.map(leggibile).join(', ')));
+    } else {
+      setWhitelistError('');
     }
-    if (cookieWhitelist.includes(domain)) {
-      setWhitelistError(I18n.t('options_cookies_whitelist_dup', leggibile(domain)));
-      input.value = '';
-      return;
-    }
-    cookieWhitelist.push(domain);
+    if (!nuovi.length) return;
+    cookieWhitelist.push(...nuovi);
     cookieWhitelist.sort();
     renderWhitelist();
     syncCookieMode();
-    setWhitelistError('');
-    input.value = '';
     saveCookies();
   }
 
-  // Un sito lasciato nella casella vale già come fidato; quello che non è un dominio resta come `bozza`.
+  // I siti lasciati nella casella valgono già come fidati; quello che non è un dominio resta come `bozza`.
   async function saveCookies() {
     caselle.spedita('fidato');
-    const bozza = String($('cookie-wl-input').value || '').trim();
-    const dominio = sitoFidato(bozza);
-    const fidati = dominio && !cookieWhitelist.includes(dominio) ? [...cookieWhitelist, dominio].sort() : cookieWhitelist.slice();
+    const { siti, scartate } = fidatiDellaCasella(String($('cookie-wl-input').value || '').trim());
+    const fidati = [...cookieWhitelist, ...siti.filter((d) => !cookieWhitelist.includes(d))].sort();
     const partial = {
       security: {
         cookies: {
@@ -1218,15 +1449,12 @@
           bannerSites: cookieBannerSites.slice(),
           loggedSites: cookieLoggedSites.slice(),
           embedSites: cookieEmbedSites.slice(),
-          bozza: dominio ? '' : bozza,
+          bozza: scartate.join(', '),
         },
       },
     };
     await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: partial });
-    const hint = $('savedHint');
-    hint.classList.add('sn-show');
-    clearTimeout(saveCookies._t);
-    saveCookies._t = setTimeout(() => hint.classList.remove('sn-show'), 1500);
+    mostraAvviso($('savedHint'), 1500);
   }
 
   // I sotto-controlli valgono solo quando il controllo principale è acceso.
@@ -1254,12 +1482,130 @@
     $('sec-dl-trusted').disabled = !on;
   }
 
-  // Spenta la protezione, l'elenco resta lì ma non vale: si vede attenuato, come quello dei siti fidati.
-  function syncDelicateEnabled() {
-    const on = !!$('sec-delicate').checked;
-    const sub = $('sec-delicate-sub');
-    if (sub) sub.style.opacity = on ? '1' : '0.45';
-    $('sec-delicate-sites').disabled = !on;
+  // ─── livelli di privacy (#1589) ───────────────────────────────────────────
+  // Le categorie si scelgono solo con «Tutto in anticipo»: agli altri livelli chiedono già tutte, e la riga si attenua.
+  function categorieScelte() {
+    return [...$('privacy-chiedi').querySelectorAll('input[type="checkbox"]')].filter((c) => c.checked).map((c) => c.value);
+  }
+  function livelloScelto() {
+    const r = document.querySelector('input[name="privacy-livello"]:checked');
+    return r ? r.value : Privacy.PREDEFINITA.livello;
+  }
+  function renderCategorie(chiedi) {
+    const box = $('privacy-chiedi');
+    box.textContent = '';
+    for (const c of Privacy.CATEGORIE) {
+      const l = document.createElement('label');
+      l.className = 'sn-privacy-categoria';
+      const i = document.createElement('input');
+      i.type = 'checkbox';
+      i.value = c;
+      i.checked = chiedi.includes(c);
+      i.addEventListener('change', () => cambiaPrivacy({ chiedi: categorieScelte() }));
+      const t = document.createElement('span');
+      t.textContent = Privacy.nomeCategoria(c);
+      l.append(i, t);
+      box.appendChild(l);
+    }
+  }
+  function syncPrivacy() {
+    const anticipo = livelloScelto() === 'anticipo';
+    const riga = $('privacy-chiedi-riga');
+    riga.style.opacity = anticipo ? '1' : '0.45';
+    for (const c of riga.querySelectorAll('input')) c.disabled = !anticipo;
+    $('privacy-livello-anticipo-desc').textContent = Privacy.frase('anticipo', categorieScelte());
+  }
+  function mostraPrivacy(settings) {
+    const r = Privacy.regola(settings);
+    const radio = document.querySelector(`input[name="privacy-livello"][value="${r.livello}"]`);
+    if (radio) radio.checked = true;
+    $('privacy-incognito').value = r.incognito;
+    renderCategorie(r.chiedi);
+    const p = (settings.security || {}).privacy || {};
+    $('privacy-siti-anticipo').value = righe(p.sitiAnticipo, p.righeScartate);
+    setAnticipoError(parseBlacklist($('privacy-siti-anticipo').value).invalid);
+    syncPrivacy();
+  }
+  // Alzare quanto esce (un livello più largo, una categoria che smette di chiedere) vuole «conferma» scritta, come
+  // dalla chat; abbassarlo parte subito. Detto no, i controlli tornano a quello salvato.
+  let privacyInCorso = false;
+  async function cambiaPrivacy(dopo) {
+    if (privacyInCorso) return;
+    const prima = (mostrata && mostrata.privacy) || {};
+    if (Privacy.alza(prima, dopo)) {
+      privacyInCorso = true;
+      let ok = false;
+      try {
+        const Ui = window.SN_CONFIRM_UI;
+        ok = Ui ? await Ui.confirmTyped(Privacy.confermaAlzata(dopo)) : false;
+      } finally { privacyInCorso = false; }
+      if (!ok) {
+        mostraPrivacy({ security: { privacy: prima } });
+        return;
+      }
+    }
+    syncPrivacy();
+    save();
+  }
+  // L'uscita dalla casella dei siti in anticipo: un sito in più vuole «conferma»; detto no, la casella torna com'era.
+  async function cambiaSitiAnticipo() {
+    const prima = (mostrata && mostrata.privacy) || {};
+    const siti = parseBlacklist($('privacy-siti-anticipo').value).valid;
+    if (!Privacy.alza(prima, { sitiAnticipo: siti })) { save(); return; }
+    if (privacyInCorso) return;
+    privacyInCorso = true;
+    let ok = false;
+    try {
+      const Ui = window.SN_CONFIRM_UI;
+      ok = Ui ? await Ui.confirmTyped(Privacy.confermaAlzata({ sitiAnticipo: siti }, prima)) : false;
+    } finally { privacyInCorso = false; }
+    if (!ok) {
+      $('privacy-siti-anticipo').value = righe(prima.sitiAnticipo, prima.righeScartate);
+      setAnticipoError(parseBlacklist($('privacy-siti-anticipo').value).invalid);
+      save();
+      return;
+    }
+    save({ anticipoConfermato: true });
+  }
+
+  // Un sito tolto da quelli dove Filo chiede sempre alza quanto esce: «conferma» all'uscita dalla casella, come dalla
+  // chat. Detto no, i siti tolti tornano nella casella; quelli aggiunti restano.
+  // Se alza lo decide il calcolo condiviso (lo stesso della chat e degli annulli): qui solo quali siti nominare.
+  const sitiTolti = (prima, dopo) => {
+    const come = (siti) => ({ security: { pagineDelicate: { siti } } });
+    return Privacy.alzaTutto(come(prima), come(dopo)) ? Privacy.sitiTolti(prima, dopo) : [];
+  };
+  async function cambiaSitiChiedi() {
+    const primaDel = (mostrata && mostrata.pagineDelicate) || {};
+    const dopo = parseBlacklist($('sec-delicate-sites').value).valid;
+    const tolti = sitiTolti(primaDel.siti, dopo);
+    if (!tolti.length) { save(); return; }
+    if (privacyInCorso) return;
+    privacyInCorso = true;
+    let ok = false;
+    try {
+      const Ui = window.SN_CONFIRM_UI;
+      ok = Ui ? await Ui.confirmTyped(Privacy.confermaSitiTolti(tolti.map(leggibile))) : false;
+    } finally { privacyInCorso = false; }
+    if (!ok) {
+      $('sec-delicate-sites').value = righe([...primaDel.siti, ...dopo.filter((s) => !primaDel.siti.includes(s))], primaDel.righeScartate);
+      setDelicateError(parseBlacklist($('sec-delicate-sites').value).invalid);
+      save();
+      return;
+    }
+    save({ chiediConfermato: true });
+  }
+
+  function setAnticipoError(invalidRows) {
+    const el = $('privacy-siti-anticipo-error');
+    if (!el) return;
+    if (invalidRows && invalidRows.length) {
+      el.textContent = I18n.t('options_security_delicate_sites_invalid', invalidRows.join(', '));
+      el.style.display = 'block';
+    } else {
+      el.textContent = '';
+      el.style.display = 'none';
+    }
   }
 
   // I siti che Filo ha segnato da solo per un campo password o carta: tutti visibili, e ognuno si toglie e si rimette.
@@ -1298,6 +1644,15 @@
       btn.textContent = I18n.t(it.tolto ? 'options_security_delicate_campi_rimetti' : 'options_security_delicate_campi_togli');
       btn.addEventListener('click', async () => {
         btn.disabled = true;
+        // Toglierlo dai segnati alza quanto esce: vuole «conferma», come dalla chat.
+        if (!it.tolto) {
+          let ok = false;
+          try {
+            const Ui = window.SN_CONFIRM_UI;
+            ok = Ui ? await Ui.confirmTyped(Privacy.confermaSitiTolti([leggibile(it.sito)], { campi: true })) : false;
+          } catch (_) { ok = false; }
+          if (!ok) { btn.disabled = false; return; }
+        }
         // L'elenco ha già tutti i tolti: è da lì che si scrive quello nuovo.
         const tolti = delicateCampi.filter((x) => x.tolto && x.sito !== it.sito).map((x) => x.sito);
         if (!it.tolto) tolti.push(it.sito);
@@ -1380,20 +1735,25 @@
   // Le caselle di testo della pagina non hanno un «Salva» (#590.2): ognuna si iscrive qui e ne eredita pausa e uscite.
   // L'uscita vera accende gli avvisi anche se il testo è già partito col Ctrl di Ctrl+Tab, e il sito lasciato
   // nella casella dei fidati passa nell'elenco: tornando lo si trova dove si trova riaprendo la pagina.
+  function avvisiDelleListe() {
+    setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
+    setTrustedError(parseFidati($('sec-dl-trusted').value).invalid);
+    setDelicateError(parseBlacklist($('sec-delicate-sites').value).invalid);
+    setAnticipoError(parseBlacklist($('privacy-siti-anticipo').value).invalid);
+  }
   const caselle = window.SN_CASELLE.crea({
     uscita() {
-      setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
-      setTrustedError(parseFidati($('sec-dl-trusted').value).invalid);
-      setDelicateError(parseBlacklist($('sec-delicate-sites').value).invalid);
+      avvisiDelleListe();
       if (String($('cookie-wl-input').value || '').trim()) addWhitelistDomain({ fuoco: false });
     },
-    spegni: () => $('savedHint').classList.remove('sn-show'),
+    avvisi: (nome) => { if (nome === 'liste') avvisiDelleListe(); },
+    spegni: () => { const h = $('savedHint'); if (h._avviso) h._avviso.annulla(); h.classList.remove('sn-show'); },
   });
   caselle.registra('liste', (avvisi) => save({ avvisi }));
   caselle.registra('fidato', (avvisi) => spedisciFidato(avvisi));
   function spedisciFidato(avvisi) {
-    const raw = String($('cookie-wl-input').value || '').trim();
-    if (avvisi && raw && !sitoFidato(raw)) setWhitelistError(avvisoFidato(raw));
+    const { scartate } = fidatiDellaCasella(String($('cookie-wl-input').value || '').trim());
+    if (avvisi && scartate.length) setWhitelistError(avvisoScartate(scartate));
     saveCookies();
   }
 
@@ -1402,16 +1762,19 @@
     const blocco = parseBlacklist($('sec-siteblock-blacklist').value);
     const fidati = parseFidati($('sec-dl-trusted').value);
     const delicati = parseBlacklist($('sec-delicate-sites').value);
+    const anticipo = parseBlacklist($('privacy-siti-anticipo').value);
     return {
       protectIpLeak: !!$('sec-protect-ip').checked,
       blockPopups: !!$('sec-block-popups').checked,
       adblock: { enabled: !!$('sec-adblock').checked },
       adSkip: { enabled: !!$('sec-adskip').checked },
+      youtubeAds: { enabled: !!$('sec-ytads').checked },
       siteBlock: {
         enabled: !!$('sec-siteblock').checked,
         useAdblockLists: !!$('sec-siteblock-lists').checked,
         blacklist: blocco.valid,
         righeScartate: blocco.scartate,
+        categoriePagine: !!$('sec-cat-pagine').checked,
       },
       safeBrowse: {
         enabled: !!$('sec-safebrowse').checked,
@@ -1425,11 +1788,18 @@
         trustedSites: fidati.valid,
         righeScartate: fidati.scartate,
       },
-      // #1004 — le pagine delicate e i siti che l'utente aggiunge all'elenco di serie.
+      // #1004 — i siti che l'utente aggiunge all'elenco di serie: lì Filo chiede sempre.
       pagineDelicate: {
-        enabled: !!$('sec-delicate').checked,
         siti: delicati.valid,
         righeScartate: delicati.scartate,
+      },
+      // #1589 — i livelli di privacy e i siti dove parte tutto in anticipo.
+      privacy: {
+        livello: livelloScelto(),
+        incognito: $('privacy-incognito').value,
+        chiedi: categorieScelte(),
+        sitiAnticipo: anticipo.valid,
+        righeScartate: anticipo.scartate,
       },
       // F4 — Feedback autonomo: letto da maybeAutoFeedback nel main process.
       autoFeedback: !!$('sec-auto-feedback').checked,
@@ -1459,22 +1829,28 @@
   // Con `avvisi: false` (mentre si scrive) le righe scartate non si dicono ancora: «faceb» è una riga a metà.
   async function save(opts) {
     const biglietto = caselle.spedita('liste');
-    if (!(opts && opts.avvisi === false)) {
-      setTrustedError(parseFidati($('sec-dl-trusted').value).invalid);
-      setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
-      setDelicateError(parseBlacklist($('sec-delicate-sites').value).invalid);
-    }
+    if (!(opts && opts.avvisi === false)) avvisiDelleListe();
     const ora = leggiSicurezza();
+    // Un sito in più fra quelli in anticipo alza quanto esce (#1589): resta nella casella e parte solo dopo «conferma»,
+    // che si chiede all'uscita dalla casella. Mentre si scrive, o da un altro salvataggio, non parte.
+    const primaPrivacy = (mostrata && mostrata.privacy) || {};
+    if (!(opts && opts.anticipoConfermato) && Privacy.alza(primaPrivacy, { sitiAnticipo: ora.privacy.sitiAnticipo })) {
+      ora.privacy.sitiAnticipo = primaPrivacy.sitiAnticipo || [];
+      ora.privacy.righeScartate = primaPrivacy.righeScartate || [];
+    }
+    // Così un sito tolto da quelli dove Filo chiede sempre: gli aggiunti partono subito, i tolti dopo «conferma».
+    const primaDel = (mostrata && mostrata.pagineDelicate) || {};
+    if (!(opts && opts.chiediConfermato) && sitiTolti(primaDel.siti, ora.pagineDelicate.siti).length) {
+      ora.pagineDelicate.siti = [...primaDel.siti, ...ora.pagineDelicate.siti.filter((s) => !primaDel.siti.includes(s))];
+      ora.pagineDelicate.righeScartate = primaDel.righeScartate || [];
+    }
     const cambi = soloCambiati(ora, mostrata);
     mostrata = ora;
     if (Object.keys(cambi).length) {
       await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { security: cambi }, mentreScrive: !!(opts && opts.avvisi === false) });
     }
     if (!caselle.aggiornata('liste', biglietto)) return;
-    const hint = $('savedHint');
-    hint.classList.add('sn-show');
-    clearTimeout(save._t);
-    save._t = setTimeout(() => hint.classList.remove('sn-show'), 1500);
+    mostraAvviso($('savedHint'), 1500);
   }
 
   // Un cambio arrivato da altrove (la chat, un'altra scheda): la pagina mostra il valore nuovo, tranne nei
@@ -1503,18 +1879,21 @@
     // Le righe scartate sono la metà non valida della stessa casella.
     const inSospeso = new Set(pendenti.map((p) => p.replace(/^siteBlock\.righeScartate$/, 'siteBlock.blacklist')
       .replace(/^downloads\.righeScartate$/, 'downloads.trustedSites')
-      .replace(/^pagineDelicate\.righeScartate$/, 'pagineDelicate.siti')));
+      .replace(/^pagineDelicate\.righeScartate$/, 'pagineDelicate.siti')
+      .replace(/^privacy\.righeScartate$/, 'privacy.sitiAnticipo')));
     const sec = settings.security || {};
     const scartate = {
       'sec-siteblock-blacklist': (sec.siteBlock || {}).righeScartate,
       'sec-dl-trusted': (sec.downloads || {}).righeScartate,
       'sec-delicate-sites': (sec.pagineDelicate || {}).righeScartate,
+      'privacy-siti-anticipo': (sec.privacy || {}).righeScartate,
     };
     const toccati = Voci.riallineaPagina('security', settings, {
       // La casella dei siti fidati serve ad aggiungerne uno: l'elenco vero è sotto, e si riallinea qui dopo.
       // Una casella che dice già lo stesso elenco, con altre righe vuote o a metà, non si riscrive: chi scrive
       // perderebbe l'a capo appena battuto. Quello che non è ancora partito sta in `inSospeso`.
-      salta: (id, percorso, el) => id === 'cookie-wl-input' || inSospeso.has(percorso.replace(/^security\./, ''))
+      // Il tetto per acquisto lo segue security-acquisti.js, che non lo tocca mentre lo si scrive.
+      salta: (id, percorso, el) => id === 'cookie-wl-input' || id === 'sec-cat-input' || id === 'sec-tetto-acquisto' || inSospeso.has(percorso.replace(/^security\./, ''))
         || (el.tagName === 'TEXTAREA'
           && JSON.stringify((id === 'sec-dl-trusted' ? parseFidati : parseBlacklist)(el.value).valid)
             === JSON.stringify(Voci.leggi(settings, percorso))),
@@ -1528,9 +1907,15 @@
     if (toccati.includes('sec-siteblock-blacklist')) setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
     if (toccati.includes('sec-dl-trusted')) setTrustedError(parseFidati($('sec-dl-trusted').value).invalid);
     if (toccati.includes('sec-delicate-sites')) setDelicateError(parseBlacklist($('sec-delicate-sites').value).invalid);
+    if (toccati.includes('privacy-siti-anticipo')) setAnticipoError(parseBlacklist($('privacy-siti-anticipo').value).invalid);
+    // Le categorie non sono un campo della pagina: si rimettono qui, se nessuna è in sospeso.
+    if (!inSospeso.has('privacy.chiedi') && !privacyInCorso) {
+      const chiedi = Privacy.regola(settings).chiedi;
+      if (chiedi.join() !== categorieScelte().join()) renderCategorie(chiedi);
+    }
     syncSiteBlockEnabled();
     syncDownloadsEnabled();
-    syncDelicateEnabled();
+    syncPrivacy();
     syncSafebrowseEnabled();
     syncCookieMode();
     const ora = leggiSicurezza();
@@ -1542,12 +1927,22 @@
   // salvataggio da qui non deve riscrivere l'elenco com'era all'apertura.
   if (chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener((msg) => {
+      if (msg && msg.type === MSG.SAFEBROWSE_GIUDIZIO_STATO) mostraGiudizioFermo(msg);
       if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) {
         const p = JSON.stringify(msg.settings.proxy || {});
         if (p !== lastProxy) { lastProxy = p; renderProxyBox(); }
         mostraCaselleChiavi(msg.settings);
         riallinea(msg.settings);
         loadDelicateCampi();
+        // Un «Continua» in un'altra scheda, o la chat, cambia l'elenco mentre la pagina è aperta.
+        const f = msg.settings.security && msg.settings.security.safeBrowse && msg.settings.security.safeBrowse.trustedSites;
+        const g = Array.isArray(f) ? fidatiDaMostrare(f) : null;
+        if (g && g.join('\n') !== sbFidati.join('\n')) { sbFidati = g; renderFidati(); }
+        // Una categoria aggiunta dalla chat, o riconosciuta dal main, compare mentre la pagina è aperta.
+        const cb = msg.settings.security && msg.settings.security.siteBlock;
+        if (cb && catFirma(cb) !== catFirma(catSb)) { catSb = cb; renderCategorieBloccate(); }
+        // Un'eccezione data dal tasto destro o dalla chat compare mentre la pagina è aperta.
+        if (msg.settings.security) renderEccezioni(msg.settings.security, { soloCambiate: true });
       }
       const c = msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings && msg.settings.security && msg.settings.security.cookies;
       if (!c) return;
@@ -1595,16 +1990,26 @@
     $('sec-block-popups').addEventListener('change', save);
     $('sec-adblock').addEventListener('change', save);
     $('sec-adskip').addEventListener('change', save);
+    $('sec-ytads').addEventListener('change', save);
     $('sec-siteblock').addEventListener('change', () => { syncSiteBlockEnabled(); save(); });
     $('sec-siteblock-lists').addEventListener('change', save);
+    $('sec-cat-pagine').addEventListener('change', save);
+    $('sec-cat-add').addEventListener('click', aggiungiCategoria);
+    $('sec-cat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aggiungiCategoria(); } });
+    $('sec-cat-input').addEventListener('input', () => setCatError(''));
     // L'avviso sulle righe scartate si toglie mentre si corregge e torna quando si esce dal campo.
     $('sec-siteblock-blacklist').addEventListener('change', save);
     $('sec-siteblock-blacklist').addEventListener('input', (e) => { setBlacklistError([]); caselle.cambiato('liste', e); });
     $('sec-dl-exe').addEventListener('change', () => { syncDownloadsEnabled(); save(); });
     $('sec-dl-trusted').addEventListener('change', save);
     $('sec-dl-trusted').addEventListener('input', (e) => { setTrustedError([]); caselle.cambiato('liste', e); });
-    $('sec-delicate').addEventListener('change', () => { syncDelicateEnabled(); save(); });
-    $('sec-delicate-sites').addEventListener('change', save);
+    for (const r of document.querySelectorAll('input[name="privacy-livello"]')) {
+      r.addEventListener('change', () => cambiaPrivacy({ livello: r.value }));
+    }
+    $('privacy-incognito').addEventListener('change', () => cambiaPrivacy({ incognito: $('privacy-incognito').value }));
+    $('privacy-siti-anticipo').addEventListener('change', cambiaSitiAnticipo);
+    $('privacy-siti-anticipo').addEventListener('input', (e) => { setAnticipoError([]); caselle.cambiato('liste', e); });
+    $('sec-delicate-sites').addEventListener('change', cambiaSitiChiedi);
     $('sec-delicate-sites').addEventListener('input', (e) => { setDelicateError([]); caselle.cambiato('liste', e); });
     $('sec-safebrowse').addEventListener('change', () => { syncSafebrowseEnabled(); save(); });
     $('sec-safebrowse-network').addEventListener('change', save);
@@ -1625,9 +2030,18 @@
     // Mentre si corregge l'avviso sparisce, e il testo parte come quello delle due liste.
     $('cookie-wl-input').addEventListener('input', (e) => { setWhitelistError(''); caselle.cambiato('fidato', e); });
     $('cookie-wl-input').addEventListener('change', () => spedisciFidato(true));
+    // Una casella di una riga toglie gli a capo di un elenco incollato e fonde i nomi («docs.google.comfigma.com»): le
+    // righe arrivano separate da virgole, che la lettura divide.
+    $('cookie-wl-input').addEventListener('paste', (e) => {
+      const testo = e.clipboardData && e.clipboardData.getData('text/plain');
+      if (!testo || !/[\r\n]/.test(testo)) return;
+      e.preventDefault();
+      document.execCommand('insertText', false, testo.split(/[\r\n]+/).map((r) => r.trim()).filter(Boolean).join(', '));
+    });
     for (const id of ['sec-visite-ora', 'sec-visite-oggi', 'sec-visite-tutto']) {
       $(id).addEventListener('click', (e) => cancellaVisite(e.currentTarget));
     }
+    $('sec-cache-btn').addEventListener('click', (e) => svuotaCache(e.currentTarget));
     $('sec-clip-clear').addEventListener('click', clearClipboard);
     $('sec-clip-search').addEventListener('input', applyClipFilter);
     // Finché il puntatore è dentro la lista, nessuna riga cambia posto: una

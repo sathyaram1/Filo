@@ -1,5 +1,5 @@
 // Proxy per-tab — infrastruttura "Apri da un altro paese" (#147, spec in
-// proxy-per-tab-spec.md). I test usano un SOCKS5 locale come provider di test
+// docs/proxy-per-tab-spec.md). I test usano un SOCKS5 locale come provider di test
 // (l'astrazione ProxyProvider è pensata per questo: endpoint configurabile,
 // nessun provider commerciale integrato) e asseriscono il COMPORTAMENTO:
 //
@@ -23,6 +23,7 @@ import { createServer as createNetServer, connect as netConnect } from 'node:net
 import { createServer as createHttpServer, request as httpRequest } from 'node:http';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { nelMondoDiFilo } from './helpers/confirm.mjs';
+import { paginaDellAiuto } from './helpers/riquadri.mjs';
 
 // Mini server SOCKS5 (no-auth) per i test: registra ogni CONNECT ricevuta
 // (tipo di indirizzo + host + porta) e instrada verso `target` — di default
@@ -375,9 +376,10 @@ test('da una scheda col proxy anteprima, immagini, «Copia immagine», Aiuto e f
     // Una domanda all'Aiuto: legge le immagini che si vedono e chiede l'llms.txt del sito, tutto dal proxy.
     const primaDellAiuto = sito.byteDalMain().length;
     await nelMondoDiFilo(app, 'pagina.filo.invalid', 'SN_SIDEBAR.open(); 1');
-    await page.waitForSelector('.sn-sidebar-input textarea', { timeout: 8000 });
-    await page.fill('.sn-sidebar-input textarea', 'riassumi la pagina');
-    await page.press('.sn-sidebar-input textarea', 'Enter');
+    const aiuto = await paginaDellAiuto(app, page);
+    await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8000 });
+    await aiuto.fill('.sn-sidebar-input textarea', 'riassumi la pagina');
+    await aiuto.press('.sn-sidebar-input textarea', 'Enter');
     await expect.poll(() => socks.connections.some((c) => c.host === 'pagina.filo.invalid' && c.port === 443), {
       timeout: 15_000, message: 'l\'llms.txt dell\'Aiuto doveva partire dal proxy della scheda',
     }).toBe(true);
@@ -502,12 +504,12 @@ async function sitoConLinkAccorciati() {
   return { port: server.address().port, async close() { try { server.closeAllConnections(); } catch (_) {} await new Promise((r) => server.close(r)); } };
 }
 
-async function conProxyColPaeseNelNome(app, openTab, testServer, proxy) {
+async function conProxyColPaeseNelNome(app, openTab, testServer, proxy, endpoint = `http://utente-{country}:${PASSWORD_PROXY}@127.0.0.1:${proxy.port}`) {
   const avvio = await openTab(testServer.html('<title>avvio</title><p id="avvio">x</p>'));
   await avvio.waitForSelector('#avvio');
   await app.evaluate(async (_e, endpoint) => {
     await globalThis.SN_STORAGE.updateSettings({ proxy: { datacenter: endpoint, bypass: '<-loopback>' } });
-  }, `http://utente-{country}:${PASSWORD_PROXY}@127.0.0.1:${proxy.port}`);
+  }, endpoint);
   return (await webTabInfo(app)).id;
 }
 
@@ -563,5 +565,46 @@ test('una scheda americana portata in Germania carica dalla Germania (#1272)', a
   } finally {
     await sito.close();
     await proxy.close();
+  }
+});
+
+// #905.4: gli elenchi dei fornitori danno «host:porta:utente:password», e molti l'indirizzo con utente e password senza
+// schema davanti. Tutti e due si collegano con la password.
+for (const [forma, endpoint, utente = 'utente-us'] of [
+  ['host:porta:utente:password', (port) => `127.0.0.1:${port}:utente-{country}:${PASSWORD_PROXY}`],
+  ['utente:password@host:porta senza schema', (port) => `utente-{country}:${PASSWORD_PROXY}@127.0.0.1:${port}`],
+  // #2646.1: l'utente degli elenchi può essere un indirizzo email.
+  ['host:porta:email:password', (port) => `127.0.0.1:${port}:utente-{country}@posta.esempio.it:${PASSWORD_PROXY}`, 'utente-us@posta.esempio.it'],
+]) {
+  test(`un proxy scritto come «${forma}» apre la scheda dal paese scelto (#905.4)`, async ({ app, openTab, testServer }) => {
+    test.setTimeout(90_000);
+    const sito = await sitoConLinkAccorciati();
+    const proxy = await proxyColPaeseNelNome();
+    try {
+      const id = await conProxyColPaeseNelNome(app, openTab, testServer, proxy, endpoint(proxy.port));
+      const pagina = await inPaese(app, id, 'US', `http://pagina.filo.invalid:${sito.port}/pagina-us`);
+      await expect(pagina.locator('#pronta')).toHaveText('pagina us');
+      expect(proxy.utentiPer('/pagina-us'), 'la pagina passa dal proxy, con utente e password').toEqual([utente]);
+    } finally {
+      await sito.close();
+      await proxy.close();
+    }
+  });
+}
+
+// #2646.1: un fornitore che parla solo socks5, scritto con utente e password ma senza schema, autorizza per indirizzo:
+// la scheda esce dal suo socks5, non da un http che lui non capisce.
+test('un fornitore solo socks5 scritto «utente:password@host:porta» apre la scheda dal paese scelto (#2646.1)', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const sito = await sitoConLinkAccorciati();
+  const socks = await startSocks5({ mapHostTo: '127.0.0.1' });
+  try {
+    const id = await conProxyColPaeseNelNome(app, openTab, testServer, socks, `utente-{country}:${PASSWORD_PROXY}@127.0.0.1:${socks.port}`);
+    const pagina = await inPaese(app, id, 'US', `http://pagina.filo.invalid:${sito.port}/pagina-us`);
+    await expect(pagina.locator('#pronta')).toHaveText('pagina us');
+    expect(socks.connections.some((c) => c.host === 'pagina.filo.invalid'), 'la pagina passa dal socks5').toBe(true);
+  } finally {
+    await sito.close();
+    await socks.close();
   }
 });

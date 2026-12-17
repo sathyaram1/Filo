@@ -22,221 +22,43 @@ const IS_FILO_ORIGIN = (() => {
 try { require('../shared/riquadriInArrivo.js'); } catch (e) { console.error('[Filo internal] riquadri in arrivo', e); }
 try { require('./wheel-zoom.js')(webFrame, { pageZoom: true, ipcRenderer, interna: IS_FILO_ORIGIN }); } catch (e) { console.error('[Filo internal] wheel-zoom', e); }
 try { require('./cmd-freccia.js')(window, ipcRenderer); } catch (e) { console.error('[Filo internal] cmd-freccia', e); }
+try { require('./trascina-bordo.js')(window, ipcRenderer); } catch (e) { console.error('[Filo internal] trascina-bordo', e); }
+if (IS_FILO_ORIGIN) { try { require('./presenza.js').ascolta(window, ipcRenderer); } catch (e) { console.error('[Filo internal] presenza', e); } }
+// I tempi di risposta dei gesti e dell'apertura della pagina (#3181): solo su filo://, mai su un documento d'altri.
+if (IS_FILO_ORIGIN) {
+  try {
+    window.filoTempi = (l) => ipcRenderer.send('filo:tempi', Array.isArray(l) ? l : []);
+    window.filoTempiPagina = (d) => ipcRenderer.send('filo:tempi-pagina', d && typeof d === 'object' ? { disegno: Number(d.disegno), usabile: Number(d.usabile) } : {});
+    require('../shared/contatoriTempi.js');
+    require('../shared/tempiRisposta.js');
+  } catch (e) { console.error('[Filo internal] tempi di risposta', e); }
+}
+// Un'immagine lasciata dove la pagina non la vuole va all'Aiuto (#1623); la home la prende da sé, nel suo campo.
+if (IS_FILO_ORIGIN) {
+  try {
+    require('./rilascio-file.js')(window, {
+      ipc: ipcRenderer,
+      pronta: () => globalThis.SN_SIDEBAR?.accoglieRilascio?.() === true,
+      consegna: (files, come) => globalThis.SN_SIDEBAR.allega(files, come),
+      pannello: (t) => globalThis.SN_SIDEBAR?.contiene?.(t) === true,
+      nelPannello: (e) => globalThis.SN_SIDEBAR?.rilascio?.(e),
+    });
+  } catch (e) { console.error('[Filo internal] rilascio', e); }
+}
 
-let streamCounter = 0;
+// Il tema scelto, per pageBootstrap.js: la lettura asincrona delle impostazioni arriva dopo il primo disegno (#3179).
+if (IS_FILO_ORIGIN) {
+  try { window.SN_TEMA_INIZIALE = ipcRenderer.sendSync('filo:tema-pagina') || null; } catch (_) {}
+}
 
-const filoApi = {
-  message: (msg) => ipcRenderer.invoke('filo:message', msg),
-  getURL: (rel) => 'filo://' + String(rel || '').replace(/^\/+/, ''),
-  // 'darwin' | 'win32' | 'linux': le pagine devono nominare il tasto giusto e
-  // offrire le shell che esistono davvero. Dato del sistema, non dell'utente.
-  sistema: process.platform,
-  // Il percorso su disco di un file trascinato in una pagina di Filo (#950): '' se non viene dal disco.
-  percorsoDelFile: (file) => {
-    try { return (webUtils && webUtils.getPathForFile(file)) || ''; } catch (_) { return ''; }
-  },
-  onBroadcast: (fn) => {
-    const wrapped = (_event, msg) => { try { fn(msg); } catch (_) {} };
-    ipcRenderer.on('filo:broadcast', wrapped);
-    return () => ipcRenderer.removeListener('filo:broadcast', wrapped);
-  },
-  // { reqId, text }: il chiamante filtra per reqId. Ritorna un unsubscribe.
-  onReasoning: (fn) => {
-    const wrapped = (_event, data) => { try { fn(data); } catch (_) {} };
-    ipcRenderer.on('filo:reasoning', wrapped);
-    return () => ipcRenderer.removeListener('filo:reasoning', wrapped);
-  },
-  // #420 — { reqId, delta } coi caratteri nuovi, oppure { reqId, reset: true }
-  // quando il ripiego impone di buttare il testo mostrato finora.
-  onAnswer: (fn) => {
-    const wrapped = (_event, data) => { try { fn(data); } catch (_) {} };
-    ipcRenderer.on('filo:answer', wrapped);
-    return () => ipcRenderer.removeListener('filo:answer', wrapped);
-  },
-  // Le AZIONI in diretta durante una FILO_CHAT (tool calling nativo). Il main
-  // pusha sul canale 'filo:action' { reqId, kind, ... }: kind 'start' (il
-  // modello ha appena nominato un'azione: { type }), 'done' (eseguita, con
-  // l'azione completa di esito: { action }) e 'round' (un giro con azioni si è
-  // chiuso: il testo scritto in quel giro è una nota di lavoro, non la
-  // risposta: { text }; con `risposta: true` è un giro di soli bottoni e il
-  // testo apre la risposta) e 'fine' (l'ultimo della diretta, #1321). Il chiamante filtra per reqId. Ritorna un unsubscribe.
-  onAction: (fn) => {
-    const wrapped = (_event, data) => { try { fn(data); } catch (_) {} };
-    ipcRenderer.on('filo:action', wrapped);
-    return () => ipcRenderer.removeListener('filo:action', wrapped);
-  },
-  // #590 — una pagina aperta da NAVIGA che, a turno finito, si è spostata da sé su un sito
-  // della lista: { callId, host, reason, url }. Ritorna un unsubscribe.
-  onAperturaFermata: (fn) => {
-    const wrapped = (_event, data) => { try { fn(data); } catch (_) {} };
-    ipcRenderer.on('filo:apertura-fermata', wrapped);
-    return () => ipcRenderer.removeListener('filo:apertura-fermata', wrapped);
-  },
-  aiStream: ({ action, payload, onMeta, onDelta, onReset, onDone, onError }) => {
-    const requestId = `s${Date.now()}_${++streamCounter}`;
-    const offMeta = (_e, data) => onMeta && onMeta(data);
-    const offDelta = (_e, data) => onDelta && onDelta(data.delta);
-    // #273 — reset: il provider è caduto a metà, i delta accumulati si buttano.
-    const offReset = (_e, data) => onReset && onReset(data);
-    const offDone = (_e, data) => { cleanup(); onDone && onDone(data); };
-    const offError = (_e, data) => { cleanup(); onError && onError(data); };
-    const cleanup = () => {
-      ipcRenderer.removeListener(`ai-stream:${requestId}:meta`, offMeta);
-      ipcRenderer.removeListener(`ai-stream:${requestId}:delta`, offDelta);
-      ipcRenderer.removeListener(`ai-stream:${requestId}:reset`, offReset);
-      ipcRenderer.removeListener(`ai-stream:${requestId}:done`, offDone);
-      ipcRenderer.removeListener(`ai-stream:${requestId}:error`, offError);
-    };
-    ipcRenderer.on(`ai-stream:${requestId}:meta`, offMeta);
-    ipcRenderer.on(`ai-stream:${requestId}:delta`, offDelta);
-    ipcRenderer.on(`ai-stream:${requestId}:reset`, offReset);
-    ipcRenderer.on(`ai-stream:${requestId}:done`, offDone);
-    ipcRenderer.on(`ai-stream:${requestId}:error`, offError);
-    ipcRenderer.invoke('ai-stream:start', { requestId, action, payload });
-    return {
-      abort: () => { ipcRenderer.send('ai-stream:abort', { requestId }); cleanup(); },
-    };
-  },
-  // Esecuzione shell (modalità terminale della dashboard), gemella di aiStream.
-  // onData({chunk, stream}), onExit({code, cwd}), onError({message}).
-  // Ritorna { sendInput(text), abort() }.
-  shellExec: ({ command, cwd, shell, chat, onData, onExit, onError }) => {
-    const execId = `sh${Date.now()}_${++streamCounter}`;
-    const offData = (_e, data) => onData && onData(data);
-    const offExit = (_e, data) => { cleanup(); onExit && onExit(data); };
-    const offError = (_e, data) => { cleanup(); onError && onError(data); };
-    const cleanup = () => {
-      ipcRenderer.removeListener(`shell:${execId}:data`, offData);
-      ipcRenderer.removeListener(`shell:${execId}:exit`, offExit);
-      ipcRenderer.removeListener(`shell:${execId}:error`, offError);
-    };
-    ipcRenderer.on(`shell:${execId}:data`, offData);
-    ipcRenderer.on(`shell:${execId}:exit`, offExit);
-    ipcRenderer.on(`shell:${execId}:error`, offError);
-    ipcRenderer.invoke('shell:start', { execId, command, cwd, shell, chat });
-    return {
-      sendInput: (text) => ipcRenderer.send('shell:input', { execId, text }),
-      abort: () => { ipcRenderer.send('shell:abort', { execId }); cleanup(); },
-    };
-  },
-  shellHome: () => ipcRenderer.invoke('shell:home'),
-  shellWhich: (opts) => ipcRenderer.invoke('shell:which', opts),
-  // #968 — le virgolette a un percorso con spazi: appena incollato nel comando, e proposte dopo un errore.
-  shellVirgoletteIncolla: (opts) => ipcRenderer.invoke('shell:virgolette-incolla', opts),
-  shellPropostaVirgolette: (opts) => ipcRenderer.invoke('shell:proposta-virgolette', opts),
-  // Questo "/dominio.tld" risolve davvero? Per colorare di rosso (e non
-  // navigare verso) un sito inesistente dalla barra comando della dashboard.
-  siteResolves: (opts) => ipcRenderer.invoke('net:resolves', opts),
-};
+const filoApi = require('./filo-api.js')(ipcRenderer, webUtils);
 
 if (IS_FILO_ORIGIN) window.filo = filoApi;
+// Come dalle pagine web: senza, Cerca dal tasto destro chiudeva la misura al clic (#1461.1).
+if (IS_FILO_ORIGIN) {
+  try { globalThis.SN_APERTURA_SCELTA = require('./apertura-scelta.js')(ipcRenderer); } catch (e) { console.error('[Filo internal] apertura scelta', e); }}
 
-// Shim chrome.*: i moduli portati lo usano senza sapere che siamo in Electron.
-const chromeShim = {
-  runtime: {
-    id: 'filo-desktop',
-    lastError: null,
-    sendMessage: (msg, callback) => {
-      const p = filoApi.message(msg);
-      if (typeof callback === 'function') {
-        p.then((r) => { try { callback(r); } catch (_) {} },
-               (err) => { try { callback({ ok: false, error: err.message }); } catch (_) {} });
-        return undefined;
-      }
-      return p;
-    },
-    onMessage: {
-      _listeners: new Set(),
-      addListener(fn) {
-        this._listeners.add(fn);
-        if (!this._wired) {
-          this._wired = true;
-          filoApi.onBroadcast((m) => {
-            for (const l of this._listeners) {
-              try { l(m, { id: 'filo-desktop' }, () => {}); } catch (e) { console.warn('[Filo] listener err', e); }
-            }
-          });
-        }
-      },
-      removeListener(fn) { this._listeners.delete(fn); },
-    },
-    connect: ({ name } = {}) => {
-      let onMessage = null;
-      let onDisconnect = null;
-      let active = null;
-      return {
-        name: name || 'unknown',
-        postMessage(msg) {
-          if (msg?.type !== 'start') return;
-          active = filoApi.aiStream({
-            action: msg.action, payload: msg.payload,
-            onMeta: (m) => onMessage && onMessage({ type: 'meta', ...m }),
-            onDelta: (delta) => onMessage && onMessage({ type: 'delta', delta }),
-            onReset: () => onMessage && onMessage({ type: 'reset' }),
-            onDone: (d) => {
-              if (onMessage) onMessage({ type: 'done', ...d });
-              if (onDisconnect) onDisconnect();
-            },
-            onError: (e) => {
-              // Tutto quello che il main ha detto sull'errore: con i soli
-              // message e code la frase già scritta per l'utente non si
-              // ricompone e arriva la riga grezza del servizio (#663).
-              if (onMessage) onMessage({ type: 'error', ...e });
-              if (onDisconnect) onDisconnect();
-            },
-          });
-        },
-        onMessage: { addListener: (fn) => { onMessage = fn; } },
-        onDisconnect: { addListener: (fn) => { onDisconnect = fn; } },
-        disconnect() { if (active) active.abort(); },
-      };
-    },
-    getURL: filoApi.getURL,
-    openOptionsPage: () => filoApi.message({ type: 'open_options' }),
-  },
-  storage: {
-    local: {
-      get(keys, callback) {
-        const p = filoApi.message({ type: '_storage:get', keys }).then(r => r?.value || {});
-        if (typeof callback === 'function') {
-          p.then(v => { try { callback(v); } catch (_) {} })
-           .catch(() => { try { callback({}); } catch (_) {} });
-          return;
-        }
-        return p;
-      },
-      async set(obj) { await filoApi.message({ type: '_storage:set', obj }); },
-      async remove(keys) { await filoApi.message({ type: '_storage:remove', keys }); },
-      async clear() { await filoApi.message({ type: '_storage:clear' }); },
-    },
-    onChanged: {
-      addListener(fn) {
-        filoApi.onBroadcast((m) => {
-          if (m?.type === '_storage:changed') {
-            try { fn(m.changes, 'local'); } catch (_) {}
-          }
-        });
-      },
-      removeListener() {},
-    },
-  },
-  tabs: {
-    async create({ url } = {}) {
-      const r = await filoApi.message({ type: '_tabs:create', url });
-      return { id: r.id };
-    },
-    async query() { return []; },
-    async remove(id) { await filoApi.message({ type: '_tabs:remove', id }); },
-    async captureVisibleTab() {
-      const r = await filoApi.message({ type: 'capture_visible_tab' });
-      return r.dataUrl;
-    },
-  },
-  action: { onClicked: { addListener() {} } },
-  commands: { onCommand: { addListener() {} } },
-  scripting: { executeScript: async () => ({}) },
-  contextMenus: { create: () => {}, onClicked: { addListener: () => {} } },
-};
+const chromeShim = require('./chrome-shim.js')(filoApi);
 
 // ─── shortcut hook ─────────────────────────────────────────────────────────
 // Gemello dell'adattatore in page-preload.js. La scorciatoia (Alt+E/Alt+T/
@@ -254,6 +76,22 @@ if (IS_FILO_ORIGIN) {
   ipcRenderer.on('shortcut:triggered', (_event, payload = {}) => {
     consegnaScorciatoia(chromeShim.runtime.onMessage._listeners, payload, filoApi.message);
   });
+}
+
+// #2444 — il menu di Filo qui lo monta content.js a fine init, dopo le impostazioni: l'ultimo tasto destro dato prima
+// si tiene, e content.js lo passa appena ascolta dalla stessa porta dei tasti destri dati dopo.
+if (IS_FILO_ORIGIN) {
+  try {
+    const attesa = require('./menu-del-sito.js').tastoDestroInAttesa(window);
+    let menuInAscolto = false;
+    window.addEventListener('contextmenu', (e) => { if (!menuInAscolto && e.isTrusted) attesa.tieni(e); });
+    globalThis.__snTastoDestroInAttesa = () => {
+      menuInAscolto = true;
+      const copia = attesa.prendi();
+      attesa.smetti();
+      return copia;
+    };
+  } catch (e) { console.error('[Filo internal] tasto destro in attesa', e); }
 }
 
 // I content script si iniettano su TUTTE le pagine filo://: il tasto destro di
@@ -276,67 +114,105 @@ function injectContentScriptStyles() {
 function loadContentScripts() {
   const SHARED = path.join(__dirname, '..', 'shared');
   const CONTENT = path.join(__dirname, '..', 'content');
-  // Alcuni moduli sono già caricati via <script> nelle pagine interne: il
-  // require li riesegue, ma è idempotente (riassegna gli stessi oggetti).
-  const safe = (p) => { try { require(p); } catch (e) { console.error('[Filo CS]', p, e.message); } };
+  // Un modulo che la pagina ha già caricato coi suoi <script> non si riesegue (#1093): si pagherebbe due volte, e uno
+  // con stato o ascoltatori (i18n, voceChat) ripartirebbe da capo. `globale`: l'ultimo nome che il modulo registra.
+  // Sentinella: tests/unit/contentScriptPreload.test.mjs.
+  const safe = (p, globale) => {
+    if (globale && typeof globalThis[globale] !== 'undefined') return;
+    try { require(p); } catch (e) { console.error('[Filo CS]', p, e.message); }
+  };
   // L'ordine conta: le ragioni stanno in fila nella gemella src/preload/page-preload.js.
-  safe(path.join(SHARED, 'constants.js'));
-  safe(path.join(SHARED, 'contenutoEsterno.js')); // #593 — imbusta il contenuto esterno: PRIMA di sidebar.js
+  safe(path.join(SHARED, 'constants.js'), 'SN_CONST');
+  // #631 — i prompt che popup.js e sidebar.js leggono: il constants.js di una pagina filo:// non ha require per caricarli.
+  safe(path.join(SHARED, 'prompts.js'), 'SN_PROMPTS');
+  safe(path.join(SHARED, 'immaginiChat.js'), 'SN_IMMAGINI_CHAT'); // #1623 — le immagini date all'Aiuto: PRIMA di sidebar.js
+  safe(path.join(SHARED, 'tipiImmagine.js'), 'SN_TIPI_IMMAGINE'); // #1623.4 — l'elenco unico dei tipi d'immagine: PRIMA di sidebar.js
+  safe(path.join(SHARED, 'indirizziTrascinati.js'), 'SN_INDIRIZZI_TRASCINATI'); // #1623.1 — l'immagine presa da una pagina: PRIMA di sidebar.js
+  safe(path.join(SHARED, 'riferimentiChat.js'), 'SN_RIFERIMENTI_CHAT'); // #870.1 — i riferimenti trascinati in chat: PRIMA di sidebar.js
+  safe(path.join(SHARED, 'numeri.js'), 'SN_NUMERI'); // #1261 — costi e dimensioni in italiano: PRIMA di sidebar, popup e feedback
+  safe(path.join(SHARED, 'allegatiSegnalazione.js'), 'SN_ALLEGATI_SEGNALAZIONE'); // #1664 — le immagini di una segnalazione dell'Aiuto: PRIMA di sidebar.js
+  safe(path.join(SHARED, 'contenutoEsterno.js'), 'SN_ESTERNO'); // #593 — imbusta il contenuto esterno: PRIMA di sidebar.js
   // Il marchio della UI di Filo (menu, avvisi, popup): lo mettono i moduli che
   // la disegnano, lo legge chi cammina sulla pagina.
-  safe(path.join(SHARED, 'filoUi.js'));
-  safe(path.join(SHARED, 'i18n.js'));
-  safe(path.join(SHARED, 'clipboardHistory.js')); // #256 — cronologia appunti: chiave e testi uguali da ogni parte
-  safe(path.join(SHARED, 'messages.js'));
-  safe(path.join(SHARED, 'tasti.js')); // nomi delle scorciatoie per il sistema di chi legge: PRIMA di menu/actions/content
-  safe(path.join(SHARED, 'disposizioneIcone.js')); // dove sta ogni icona globale: PRIMA di menuIcons
-  safe(path.join(SHARED, 'campoTesto.js')); // "si sta scrivendo qui?": PRIMA di content.js, che ci decide Ctrl+Z
-  safe(path.join(SHARED, 'urlNav.js')); // #437 — "è davvero un indirizzo?" per Copia URL/Condividi
-  safe(path.join(SHARED, 'nomiSito.js')); // #843 — il sito di «Spegni Filo su questo sito»
-  safe(path.join(SHARED, 'wallet.js')); // #664 — «è un link d'invito?» per il tasto destro
-  safe(path.join(SHARED, 'filoMarkdown.js')); // #853 — senza, le risposte del modello entrano come HTML
-  safe(path.join(SHARED, 'linkSospetto.js')); // #725 — link sospetti: euristica e frasi, PRIMA di actions.js
-  safe(path.join(SHARED, 'themeTokens.js'));
-  safe(path.join(SHARED, 'confirmUi.js'));
-  safe(path.join(SHARED, 'chatErrors.js')); // #360 — errori tecnici → frasi per l'utente
-  safe(path.join(SHARED, 'icons.js'));
-  safe(path.join(SHARED, 'qr.js'));
-  safe(path.join(SHARED, 'calcMarkers.js')); // #724 — calcolatrice e marker [[calc:]]: PRIMA di popup.js
-  safe(path.join(SHARED, 'overlayPlacement.js')); // #500 — geometria di menu e riquadro risposta: PRIMA di popup.js e menu.js
-  safe(path.join(SHARED, 'guardianoStatico.js')); // #810.7 — la forma di un numero di carta: PRIMA di extractContext
-  safe(path.join(SHARED, 'campiSegreti.js')); // #810.7 — campi che non vanno al modello: PRIMA di extractContext
+  safe(path.join(SHARED, 'filoUi.js'), 'SN_FILO_UI');
+  safe(path.join(SHARED, 'fontGenerico.js'), 'SN_FONT_GENERICO');
+  safe(path.join(SHARED, 'i18n.js'), 'SN_I18N');
+  safe(path.join(SHARED, 'clipboardHistory.js'), 'SN_CLIPBOARD'); // #256 — cronologia appunti: chiave e testi uguali da ogni parte
+  safe(path.join(SHARED, 'messages.js'), 'SN_MSG');
+  safe(path.join(SHARED, 'tasti.js'), 'SN_TASTI'); // nomi delle scorciatoie per il sistema di chi legge: PRIMA di menu/actions/content
+  safe(path.join(SHARED, 'disposizioneIcone.js'), 'SN_DISPOSIZIONE_ICONE'); // dove sta ogni icona globale: PRIMA di menuIcons
+  safe(path.join(SHARED, 'gestiContati.js'), 'SN_GESTI'); // #1471 — segno dei trascinamenti e nome letto su un'icona: PRIMA di menu.js
+  safe(path.join(SHARED, 'campoTesto.js'), 'SN_CAMPO_TESTO'); // "si sta scrivendo qui?": PRIMA di content.js, che ci decide Ctrl+Z
+  safe(path.join(SHARED, 'schedeInChat.js'), 'SN_SCHEDE_IN_CHAT'); // #2085 — gettoni delle schede: PRIMA di sidebar.js
+  safe(path.join(SHARED, 'schedaTrascinata.js'), 'SN_SCHEDA_TRASCINATA'); // #2084 — la scheda lasciata qui: PRIMA di sidebar.js
+  safe(path.join(SHARED, 'trascinoInterno.js'), 'SN_TRASCINO_INTERNO'); // #2300 — il gettone dei trascinamenti interni: PRIMA di sidebar.js
+  safe(path.join(SHARED, 'testoDiAltri.js'), 'SN_TESTO_DI_ALTRI'); // #1840 — il testo incollato è di altri: PRIMA di sidebar.js
+  safe(path.join(SHARED, 'ricercaCampo.js'), 'SN_RICERCA_CAMPO'); // #824 — "è una ricerca?": PRIMA di content.js
+  safe(path.join(SHARED, 'accessoFisso.js'), 'SN_ACCESSO_FISSO'); // #1808 — la password dell'accesso fisso: PRIMA di content.js
+  safe(path.join(CONTENT, 'scelteModulo.js'), 'SN_SCELTE_MODULO'); // #824.5 — le scelte di un questionario: PRIMA di content.js
+  safe(path.join(SHARED, 'urlNav.js'), 'SN_URL_NAV'); // #437 — "è davvero un indirizzo?" per Copia URL/Condividi
+  safe(path.join(SHARED, 'nomiSito.js'), 'SN_NOMI_SITO'); // #843 — il sito di «Spegni Filo su questo sito»
+  safe(path.join(SHARED, 'limiteSettimanale.js'), 'SN_LIMITE_SETTIMANALE'); // #3148 — il giorno dell'azzeramento nella frase del limite
+  safe(path.join(SHARED, 'wallet.js'), 'SN_WALLET'); // #664 — «è un link d'invito?» per il tasto destro
+  safe(path.join(SHARED, 'filoMarkdown.js'), 'SN_MARKDOWN'); // #853 — senza, le risposte del modello entrano come HTML
+  safe(path.join(SHARED, 'spiegazioni.js'), 'SN_SPIEGAZIONI'); // #2388 — le spiegazioni al passaggio di popup e Aiuto
+  safe(path.join(SHARED, 'linkSospetto.js'), 'SN_LINK_SOSPETTO'); // #725 — link sospetti: euristica e frasi, PRIMA di actions.js
+  safe(path.join(SHARED, 'themeTokens.js'), 'SN_THEME_TOKENS');
+  safe(path.join(SHARED, 'suggerimento.js'), 'SN_SUGGERIMENTO'); // #2095 — il fumetto di Filo al posto del title nativo: DOPO themeTokens
+  safe(path.join(SHARED, 'confirmUi.js'), 'SN_CONFIRM_UI');
+  safe(path.join(SHARED, 'chatErrors.js'), 'SN_CHAT_ERRORS'); // #360 — errori tecnici → frasi per l'utente
+  safe(path.join(SHARED, 'icons.js'), 'SN_ICONS_UTIL');
+  safe(path.join(SHARED, 'qr.js'), 'SN_QR');
+  safe(path.join(SHARED, 'calcMarkers.js'), 'SN_CALC'); // #724 — calcolatrice e marker [[calc:]]: PRIMA di popup.js
+  safe(path.join(SHARED, 'overlayPlacement.js'), 'SN_PLACE'); // #500 — geometria di menu e riquadro risposta: PRIMA di popup.js e menu.js
+  safe(path.join(SHARED, 'guardianoStatico.js'), 'SN_GUARDIANO_STATICO'); // #810.7 — la forma di un numero di carta: PRIMA di extractContext
+  safe(path.join(SHARED, 'campiSegreti.js'), 'SN_CAMPI_SEGRETI'); // #810.7 — campi che non vanno al modello: PRIMA di extractContext
   safe(path.join(CONTENT, 'extractContext.js'));
   safe(path.join(CONTENT, 'gesto.js')); // #1070 — «l'utente ha appena fatto qualcosa?»: PRIMA di spellcheck.js e actions.js
-  safe(path.join(SHARED, 'avvisiTempo.js')); // tempi della pila degli avvisi: PRIMA di popup.js
+  safe(path.join(CONTENT, 'gestoDiScorrimento.js')); // #2798.1 — PRIMA di menu.js e content.js
+  safe(path.join(SHARED, 'avvisiTempo.js'), 'SN_AVVISI'); // tempi della pila degli avvisi: PRIMA di popup.js
+  safe(path.join(SHARED, 'azioniMessaggio.js'), 'SN_AZIONI_MESSAGGIO'); // #2096 — Copia e Rispondi sui messaggi: PRIMA di popup.js e sidebar.js
   safe(path.join(CONTENT, 'popup.js'));
-  safe(path.join(CONTENT, 'vistoDavvero.js')); // #589.11 — sulle pagine di Filo resta spento: nessun sito può coprire il menu
   safe(path.join(CONTENT, 'menu.js'));
+  safe(path.join(SHARED, 'menuDescritto.js'), 'SN_MENU_DESCRITTO'); // #1055.1 — il menu come dati per lo strato
+  safe(path.join(CONTENT, 'menuNelloStrato.js')); // #1055.1 — DOPO menu.js, PRIMA di chi lo usa
   safe(path.join(CONTENT, 'highlight.js'));
+  safe(path.join(SHARED, 'immaginePrincipale.js'), 'SN_IMMAGINE_PRINCIPALE'); // #2371 — PRIMA di aiutoPagina.js
+  safe(path.join(SHARED, 'traduzioneDellaPagina.js'), 'SN_TRADUZIONE_PAGINA'); // #504 — PRIMA di aiutoPagina.js
+  safe(path.join(SHARED, 'commentiPagina.js'), 'SN_COMMENTI_PAGINA'); // #3018 — PRIMA di aiutoPagina.js
+  safe(path.join(CONTENT, 'aiutoPagina.js')); // #1509.3 — quello che l'Aiuto fa sulla pagina: DOPO highlight.js
   safe(path.join(CONTENT, 'sidebar.js'));
   safe(path.join(CONTENT, 'coerenza.js')); // #1115 — date e citazioni del segno ocra: PRIMA di spellcheck.js
   safe(path.join(CONTENT, 'correttoreRegole.js')); // #1446 — candidati e risposte del correttore: PRIMA di spellcheck.js
-  try { globalThis.SN_DIZIONARIO = require('./dizionario.js')(webFrame); } catch (e) { console.error('[Filo CS] dizionario', e.message); } // #1446 — PRIMA di spellcheck.js
+  safe(path.join(CONTENT, 'correttoreAutomatica.js')); // #1447 — correzione a fine parola: PRIMA di spellcheck.js
+  try { globalThis.SN_DIZIONARIO = require('./dizionario.js')(ipcRenderer, webFrame); } catch (e) { console.error('[Filo CS] dizionario', e.message); } // #1446 — PRIMA di spellcheck.js
   safe(path.join(CONTENT, 'spellcheck.js'));
-  safe(path.join(SHARED, 'feedback.js'));
-  safe(path.join(SHARED, 'feedbackClientIdHash.js'));
-  safe(path.join(SHARED, 'feedbackAttachTypes.js')); // allowlist tipi allegato
+  safe(path.join(SHARED, 'feedback.js'), 'SN_FEEDBACK');
+  safe(path.join(SHARED, 'feedbackClientIdHash.js'), 'SN_FEEDBACK_CLIENT_ID_HASH');
+  safe(path.join(SHARED, 'feedbackAttachTypes.js'), 'SN_FEEDBACK_ATTACH'); // allowlist tipi allegato
+  safe(path.join(CONTENT, 'feedbackDiagnosi.js'));
   safe(path.join(CONTENT, 'feedback.js'));
   safe(path.join(CONTENT, 'redteamAttack.js'));
-  safe(path.join(SHARED, 'tabColor.js'));
+  safe(path.join(SHARED, 'tabColor.js'), 'SN_TAB_COLOR');
   safe(path.join(CONTENT, 'pageColor.js'));
   safe(path.join(CONTENT, 'translatePage.js'));
-  safe(path.join(SHARED, 'ttsChunk.js'));
-  safe(path.join(SHARED, 'modelCaps.js'));
-  safe(path.join(SHARED, 'ttsVoices.js'));
-  safe(path.join(SHARED, 'dictationSegmenter.js'));
-  safe(path.join(SHARED, 'ascolto.js')); // microfono e trascrizione: Detta e le chat
-  safe(path.join(SHARED, 'voceChat.js')); // tasto microfono delle chat, a cui «Detta» passa la mano
+  safe(path.join(SHARED, 'ttsChunk.js'), 'SN_TTS_CHUNK');
+  safe(path.join(SHARED, 'modelCaps.js'), 'SN_MODEL_CAPS');
+  safe(path.join(SHARED, 'ttsVoices.js'), 'SN_TTS_VOICES');
+  safe(path.join(SHARED, 'dictationSegmenter.js'), 'SN_DICTATION_SEGMENTER');
+  safe(path.join(SHARED, 'ascolto.js'), 'SN_ASCOLTO'); // microfono e trascrizione: Detta e le chat
+  safe(path.join(SHARED, 'voceChat.js'), 'SN_VOCE_CHAT'); // tasto microfono delle chat, a cui «Detta» passa la mano
+  safe(path.join(SHARED, 'trascriviMedia.js'), 'SN_TRASCRIVI_MEDIA'); // #1660 — i tetti di «Trascrivi» su un audio
+  safe(path.join(CONTENT, 'trascriviMediaPagina.js'), 'SN_TRASCRIVI_MEDIA_PAGINA'); // #1660 — «Trascrivi» e i lettori disegnati: PRIMA di actions.js
   // Solo nei test: modelli di prova (vedi loader.js).
   if (process.env.NODE_ENV === 'test') safe(path.join(SHARED, '..', '..', 'tests', 'fixtures', 'testModels.js'));
   safe(path.join(CONTENT, 'tts.js'));
   safe(path.join(CONTENT, 'editBox.js'));
+  safe(path.join(SHARED, 'trascrizioneRighe.js'), 'SN_TRASCRIZIONE_RIGHE');
+  safe(path.join(CONTENT, 'trascrizione.js'));
   safe(path.join(CONTENT, 'actions.js'));
   safe(path.join(CONTENT, 'menuIcons.js'));
+  safe(path.join(CONTENT, 'rigaARiposo.js'));
   safe(path.join(CONTENT, 'content.js'));
   try {
     document.documentElement.dataset.filoReady = '1';

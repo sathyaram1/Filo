@@ -4,8 +4,15 @@
 // proponeva le prime 20 schede della ricerca invece delle pertinenti, tutte.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { clickConfirm, CONFIRM_HOST } from './helpers/confirm.mjs';
+import { clickConfirm, fillConfirmInput, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
+
+async function conParola(page) {
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible();
+  await fillConfirmInput(page, 'conferma');
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'danger');
+}
 
 async function newtabPage(app) {
   const deadline = Date.now() + 10_000;
@@ -52,6 +59,9 @@ async function fakeChat(app, giri) {
 
 // Archivio finto: `schede` = [{ title, gatto, senzaVettore? }]. Il vettore dice
 // «gatto» o «altro»; il giudice finto prende le righe col titolo sui gatti.
+// Una scheda `senzaVettore` resta senza anche quando l'indice in sottofondo
+// passa (#2969): con un vettore uguale per tutte diventerebbe «sui gatti».
+// `__indice.giri` conta i suoi passaggi.
 // `guasti`: quante chiamate del giudice falliscono prima di rispondere (con
 // `guastiSu`, solo quelle che contengono quel testo); `ritardo`: ms per giudizio;
 // `indiceGiu`: l'indicizzazione risponde con un errore di rete.
@@ -65,9 +75,14 @@ async function seedArchive(app, schede, { guasti = 0, guastiSu = '', ritardo = 0
       ...(x.senzaVettore ? {} : { embedding: x.gatto ? [127, 0] : [0, 127], embedModel: EM }),
     }));
     await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.ARCHIVED_TABS]: items });
+    const titoli = s.map((x) => x.title);
+    const senza = new Set(s.filter((x) => x.senzaVettore).map((x) => x.title));
+    const scheda = (t) => titoli.find((x) => t === x || t.startsWith(`${x} `));
+    globalThis.__indice = { giri: 0 };
     globalThis.SN_PROVIDER_OPENROUTER.embed = async ({ texts }) => {
       if (giu) throw new Error('fetch failed');
-      return { vectors: texts.map(() => [1, 0]) };
+      if (texts.some((t) => scheda(t) !== undefined)) globalThis.__indice.giri += 1;
+      return { vectors: texts.map((t) => (senza.has(scheda(t)) ? [] : [1, 0])) };
     };
     globalThis.__giudice = { chiamate: 0, guasti: g, testi: [] };
     globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
@@ -102,6 +117,7 @@ test('«fai pulizia delle schede»: il bottone del riordino c\'è, e confermato 
   await fakeChat(app, [
     { toolCalls: [{ id: 'p1', name: 'PULISCI_TAB', arguments: '{}' }] },
     { text: 'Valuto le schede e archivio quelle che non servono.' },
+    { text: '' }, // dopo l'OK il modello riparte con l'esito e, a lavoro finito, tace (#1373)
     { text: 'Fatto.' },
   ]);
   await app.evaluate(({ BrowserWindow }) => {
@@ -130,6 +146,9 @@ test('«fai pulizia delle schede»: il bottone del riordino c\'è, e confermato 
   expect(await app.evaluate(() => globalThis.__triage)).toBe(1);
   await expect(body.locator('.dash-activity-row', { hasText: 'Schede riordinate · 2 archiviate' })).toHaveCount(1);
 
+  await expect.poll(() => app.evaluate(() => globalThis.__chatCalls.length), { timeout: 8_000 }).toBe(3);
+  expect(await app.evaluate(() => JSON.stringify(globalThis.__chatCalls[2]))).toMatch(/fatta: Schede riordinate/);
+  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
   // Al turno dopo il modello sa che è fatto, invece di crederlo in attesa.
   await chiedi(page, 'grazie');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Fatto.' })).toBeVisible({ timeout: 10_000 });
@@ -168,8 +187,7 @@ test('«cancella dall\'archivio le pagine sui gatti»: il pannello propone solo 
 
   await panel.locator('.dash-action-btn-danger', { hasText: 'Elimina definitivamente 3 schede' }).click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
-  // A Normale, col compito pulito, costo 3 chiede un OK (#530).
-  await clickConfirm(page, 'ok');
+  await conParola(page); // cancellare per sempre: costo 4, la parola a ogni livello (#1312)
   await expect(panel.locator('.dash-delete-note')).toHaveText('✓ Eliminate definitivamente 3 schede.', { timeout: 5_000 });
   const rimaste = await archiviate(app);
   expect(rimaste).toHaveLength(27);
@@ -204,7 +222,7 @@ test('più di 20 schede pertinenti: il pannello le propone e le elimina tutte', 
   await expect(panel.locator('.dash-delete-list li')).toHaveCount(gatti);
   await expect(panel.locator('.dash-action-btn', { hasText: 'Riprova' })).toHaveCount(0);
   await panel.locator('.dash-action-btn-danger', { hasText: `Elimina definitivamente ${gatti} schede` }).click();
-  await clickConfirm(page, 'ok'); // a Normale, col compito pulito, costo 3 chiede un OK (#530)
+  await conParola(page); // cancellare per sempre: costo 4, la parola a ogni livello (#1312)
   await expect(panel.locator('.dash-delete-note')).toHaveText(`✓ Eliminate definitivamente ${gatti} schede.`, { timeout: 5_000 });
   const rimaste = await archiviate(app);
   expect(rimaste).toHaveLength(70 - gatti);
@@ -278,7 +296,7 @@ test('assistente sulla pagina: il riordino confermato parte, la cancellazione da
     }
   });
   await seedArchive(app, [{ title: 'Gatti persiani', gatto: true }]);
-  const invia = (type, action) => page.evaluate(([t, a]) => chrome.runtime.sendMessage({ type: t, action: a, assistente: true }), [type, action]);
+  const invia = (type, action) => page.evaluate(([t, a]) => chrome.runtime.sendMessage({ type: t, action: a, assistente: true, parole: ['elimina dall\'archivio le schede sui gatti'] }), [type, action]);
 
   const riordino = { type: 'PULISCI_TAB' };
   expect((await invia('filo_run_action', riordino)).needsConfirm).toBeTruthy();
@@ -304,12 +322,15 @@ test('archivio grande: mentre giudica il pannello dice quante schede ha guardato
   await configure(app);
   const schede = [{ title: 'Gatti persiani', gatto: true }];
   for (let i = 0; i < 200; i++) schede.push({ title: i === 120 ? 'Gatto vecchio' : `Vecchia ${i}`, senzaVettore: true });
-  // Il blocco con «Vecchia 199» fallisce al tentativo e alla ripresa.
-  await seedArchive(app, schede, { guasti: 2, guastiSu: 'Vecchia 199', ritardo: 300 });
+  // Il blocco con «Vecchia 199» fallisce al tentativo e alla ripresa. Un giudizio dura più dell'intervallo con cui
+  // Playwright rilegge la nota: l'avanzamento resta a schermo abbastanza da vederlo.
+  await seedArchive(app, schede, { guasti: 2, guastiSu: 'Vecchia 199', ritardo: 1000 });
   await fakeChat(app, [
     { toolCalls: [{ id: 'c4', name: 'CANCELLA_ARCHIVIO', arguments: '{"query":"gatti"}' }] },
     { text: 'Ecco.' },
   ]);
+  // La richiesta arriva dopo il passaggio dell'indice, sempre: era la corsa che a volte lo rendeva rosso (#2969).
+  await expect.poll(() => app.evaluate(() => globalThis.__indice.giri), { timeout: 20_000 }).toBeGreaterThan(0);
 
   await chiedi(page, 'cancella dall\'archivio le pagine sui gatti');
   const note = page.locator('.dash-delete-panel .dash-delete-note');
@@ -357,7 +378,7 @@ test('una scheda proposta per sbaglio si toglie dall\'elenco e resta; senza spun
   await expect(del).toHaveText('🗑 Elimina definitivamente 1 scheda');
 
   await del.click();
-  await clickConfirm(page, 'ok'); // a Normale, col compito pulito, costo 3 chiede un OK (#530)
+  await conParola(page); // cancellare per sempre: costo 4, la parola a ogni livello (#1312)
   await expect(panel.locator('.dash-delete-note')).toHaveText('✓ Eliminata definitivamente 1 scheda.', { timeout: 5_000 });
   expect((await archiviate(app)).sort()).toEqual(['Il Gattopardo, recensione', 'Ricetta della torta']);
 });
@@ -373,6 +394,7 @@ test('chat riaperta dall\'archivio: racconta la cancellazione confermata, non il
   await fakeChat(app, [
     { toolCalls: [{ id: 'p6', name: 'PULISCI_TAB', arguments: '{}' }, { id: 'c6', name: 'CANCELLA_ARCHIVIO', arguments: '{"query":"gatti"}' }] },
     { text: 'Ecco.' },
+    { text: '' }, // la ripresa dopo l'OK chiude muta: niente bolla, niente in archivio (#1373)
   ]);
 
   await chiedi(page, 'fai pulizia delle schede e cancella dall\'archivio le pagine sui gatti');
@@ -384,7 +406,7 @@ test('chat riaperta dall\'archivio: racconta la cancellazione confermata, non il
   expect((await chat()).messages[1].actions || []).toEqual([]);
 
   await panel.locator('.dash-action-btn-danger').click();
-  await clickConfirm(page, 'ok'); // a Normale, col compito pulito, costo 3 chiede un OK (#530)
+  await conParola(page); // cancellare per sempre: costo 4, la parola a ogni livello (#1312)
   await expect(panel.locator('.dash-delete-note')).toHaveText('✓ Eliminata definitivamente 1 scheda.', { timeout: 5_000 });
   await expect.poll(async () => (await chat()).messages.flatMap((m) => m.actions || []), { timeout: 5_000 }).toEqual(['CANCELLA_ARCHIVIO']);
 
@@ -392,9 +414,13 @@ test('chat riaperta dall\'archivio: racconta la cancellazione confermata, non il
   await app.evaluate((_e, chatId) => globalThis.SN_CLOSE_FILO_CHAT(chatId), id);
   await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(id)}`);
   await expect(page.locator('.dash-bubble')).toHaveCount(2, { timeout: 8_000 });
-  const racconto = (await page.locator('.dash-bubble-note[data-replay]').allTextContents()).join(' | ');
-  expect(racconto).toContain('eliminato schede dall\'archivio');
-  expect(racconto).not.toContain('riordinato');
+  // L'OK dato dopo il turno chiude la sua domanda, col numero vero (#1294, #1685); il riordino mai premuto ritrova il
+  // suo bottone, che non è partito da solo.
+  const racconto = (await page.locator('.dash-bubble-filo .dash-activity-row').allTextContents()).join(' | ');
+  expect(racconto).toContain('Eliminate dall’archivio · 1 scheda');
+  expect(racconto).not.toContain('riordinat');
+  await expect(page.locator('.dash-bubble-filo .dash-action-btn', { hasText: 'Riordina e archivia' })).toHaveCount(1);
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
 });
 
 test('indicizzazione giù: il pannello propone lo stesso le schede pertinenti', async ({ app, shell }) => {
@@ -440,29 +466,96 @@ test('le pagine della rete di casa si propongono per parole, senza passare dal m
   expect(alGiudice).not.toContain('Telecamera');
 });
 
-test('«svuota tutto l\'archivio»: il pannello propone anche le pagine di casa, senza mandarle al modello', async ({ app, shell }) => {
+// #1294 — «svuota tutto l'archivio» lo dice il modello (`tutto`), non un elenco di parole vuote nella sua richiesta: tutte
+// le schede, comprese quelle di casa e quelle su cui il giudice non direbbe di sì, e nessuna va al modello.
+test('«svuota tutto l\'archivio»: il pannello propone tutte le schede, anche quelle di casa, senza mandarne nessuna al modello', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
   await expect(page.locator('#input')).toBeVisible();
   await configure(app);
-  // Il giudice finto prende i titoli sui gatti: qui sono tutte le pagine web, come per una richiesta di tutto.
   await seedArchive(app, [
     { title: 'Gatti persiani', gatto: true },
-    { title: 'Gattini in adozione', gatto: true },
+    { title: 'Ricetta della carbonara', gatto: false },
     { title: 'Pannello del router', gatto: false, url: 'http://192.168.1.1/' },
   ]);
   await fakeChat(app, [
-    { toolCalls: [{ id: 'c9', name: 'CANCELLA_ARCHIVIO', arguments: '{"query":"tutte le schede archiviate"}' }] },
+    { toolCalls: [{ id: 'c9', name: 'CANCELLA_ARCHIVIO', arguments: '{"tutto":true}' }] },
     { text: 'Ecco tutto l\'archivio.' },
   ]);
 
-  await chiedi(page, 'svuota tutto l\'archivio delle schede');
+  await chiedi(page, 'svuota completamente il mio archivio delle schede chiuse');
   const panel = page.locator('.dash-delete-panel');
-  await expect(panel.locator('.dash-delete-list li')).toHaveText(['Gatti persiani', 'Gattini in adozione', 'Pannello del router'], { timeout: 15_000 });
-  expect(await app.evaluate(() => globalThis.__giudice.testi.join('\n'))).not.toContain('192.168');
+  await expect(panel.locator('.dash-delete-query')).toHaveText('Tutto l’archivio');
+  await expect(panel.locator('.dash-delete-note')).toHaveText(/Nell’archivio ci sono 3 schede/, { timeout: 15_000 });
+  await expect(panel.locator('.dash-delete-list li')).toHaveText(['Gatti persiani', 'Ricetta della carbonara', 'Pannello del router']);
+  expect(await app.evaluate(() => globalThis.__giudice.chiamate), 'svuotare non chiede niente al giudice').toBe(0);
   await panel.locator('.dash-action-btn-danger').click();
-  await clickConfirm(page, 'ok'); // a Normale, col compito pulito, costo 3 chiede un OK (#530)
+  await conParola(page); // cancellare per sempre: costo 4, la parola a ogni livello (#1312)
   await expect(panel.locator('.dash-delete-note')).toHaveText('✓ Eliminate definitivamente 3 schede.', { timeout: 5_000 });
   expect(await archiviate(app)).toEqual([]);
+});
+
+test('«cancella le pagine che ho chiuso ieri» dalla chat: il pannello dice il giorno, propone solo quelle di ieri e le elimina', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await configure(app);
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({ riassuntoSchede: { enabled: false } });
+    const d = new Date();
+    const il = (delta, ore) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta, ore).toISOString();
+    const items = [['Oggi uno', 0, 0], ['Ieri mattina', -1, 9], ['Ieri sera', -1, 22], ['Due giorni fa', -2, 12]]
+      .map(([title, delta, ore], i) => ({ id: `p${i}`, url: `https://sito${i}.example.com/`, title, favicon: '', closedAt: il(delta, ore),
+        reason: 'manual', coOpenUrls: [], snippet: title, senzaRiassunto: true }));
+    await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.ARCHIVED_TABS]: items });
+  });
+  await fakeChat(app, [
+    { toolCalls: [{ id: 'd1', name: 'CANCELLA_ARCHIVIO', arguments: '{"periodo":"ieri"}' }] },
+    { text: 'Ecco le schede chiuse ieri.' },
+  ]);
+
+  await chiedi(page, 'cancella le pagine che ho chiuso ieri');
+  const panel = page.locator('.dash-delete-panel');
+  await expect(panel.locator('.dash-delete-query')).toHaveText('Le schede chiuse ieri');
+  await expect(panel.locator('.dash-delete-note')).toHaveText(/Trovate 2 schede pertinenti/, { timeout: 15_000 });
+  await expect(panel.locator('.dash-delete-list li')).toHaveText(['Ieri mattina', 'Ieri sera']);
+  // Chi cancella «quelle di ieri» controlla il giorno passando sulla scheda.
+  expect(await panel.locator('.dash-delete-list li').first().getAttribute('title')).toMatch(/chiusa \S+ \d+ \S+/);
+  await panel.locator('.dash-action-btn-danger').click();
+  await conParola(page); // cancellare per sempre: costo 4, la parola a ogni livello (#1312)
+  await expect(panel.locator('.dash-delete-note')).toHaveText('✓ Eliminate definitivamente 2 schede.', { timeout: 5_000 });
+  expect((await archiviate(app)).sort()).toEqual(['Due giorni fa', 'Oggi uno']);
+});
+
+// #1812.1: l'intervallo che il modello legge nella richiesta arriva al pannello, che lo passa a chi sceglie le schede.
+// Senza, col riassunto spento, una richiesta che dice solo quando non trova niente.
+test('dalla chat, un intervallo di giorni: il pannello lo dice nel titolo e propone solo le schede chiuse in quei giorni', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await configure(app);
+  const d = new Date();
+  const giorno = (delta) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({ riassuntoSchede: { enabled: false } });
+    const d = new Date();
+    const il = (delta, ore) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta, ore).toISOString();
+    const items = [['Ieri', -1, 12], ['Tre giorni fa', -3, 9], ['Quattro giorni fa', -4, 20], ['Sei giorni fa', -6, 12]]
+      .map(([title, delta, ore], i) => ({ id: `p${i}`, url: `https://sito${i}.example.com/`, title, favicon: '', closedAt: il(delta, ore),
+        reason: 'manual', coOpenUrls: [], snippet: title, senzaRiassunto: true }));
+    await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.ARCHIVED_TABS]: items });
+  });
+  await fakeChat(app, [
+    { toolCalls: [{ id: 'd1', name: 'CANCELLA_ARCHIVIO', arguments: JSON.stringify({ da: giorno(-4), a: giorno(-3) }) }] },
+    { text: 'Ecco le schede di quei giorni.' },
+  ]);
+
+  await chiedi(page, 'cancella le pagine di tre e quattro giorni fa');
+  const panel = page.locator('.dash-delete-panel');
+  await expect(panel.locator('.dash-delete-query')).toHaveText(/^Le schede chiuse dal \d+ \S+ \d+ al \d+ \S+ \d+$/);
+  await expect(panel.locator('.dash-delete-note')).toHaveText(/Trovate 2 schede pertinenti/, { timeout: 15_000 });
+  expect((await panel.locator('.dash-delete-list li').allTextContents()).sort()).toEqual(['Quattro giorni fa', 'Tre giorni fa']);
 });

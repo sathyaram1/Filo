@@ -11,8 +11,8 @@
 
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
-import { statoDi, conta } from './helpers/riquadri.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { statoDi, nelMondoDiFilo } from './helpers/riquadri.mjs';
+import { menuDi, statoDelloStrato } from './helpers/menuContestuale.mjs';
 import { riquadriInRitardo, apriConRiquadriInRitardo } from './helpers/riquadriInRitardo.mjs';
 
 const INNER = `<!doctype html><html><body style="margin:0;padding:16px;font:16px sans-serif">
@@ -36,7 +36,7 @@ test('tasto destro DENTRO il riquadro incorporato: compare il menu di Filo', asy
   const menu = menuDi(frame).locator('.sn-menu');
   await expect(menu).toBeVisible();
   // Non un menu vuoto: dentro il riquadro ci sono le stesse voci di sempre.
-  await expect(menu.getByText('Invia feedback', { exact: true })).toBeVisible();
+  await expect(menu.getByText('Invia feedback', { exact: true })).toBeAttached();
 });
 
 // #1568 — toccato prima del suo load dal Filo della pagina, il riquadro dello stesso sito perdeva il preload.
@@ -48,7 +48,28 @@ test('tasto destro nel riquadro dello stesso sito arrivato dopo la pagina: compa
     await frame.locator('#inner-text').click({ button: 'right' });
     const menu = menuDi(frame).locator('.sn-menu');
     await expect(menu).toBeVisible();
-    await expect(menu.getByText('Invia feedback', { exact: true })).toBeVisible();
+    await expect(menu.getByText('Invia feedback', { exact: true })).toBeAttached();
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+// #775.2 — stessa causa, l'altra porta: il riquadro senza preload non riceveva Alt+E. Selezione col mouse e tasto vero.
+test('Alt+E sul testo selezionato nel riquadro dello stesso sito arrivato dopo la pagina: la spiegazione si apre lì', async ({ app, openTab }) => {
+  const sito = await riquadriInRitardo(outer('/riquadro/1'), INNER);
+  try {
+    const page = await apriConRiquadriInRitardo(openTab, sito, 1);
+    const frame = page.frames().find((f) => f.url().includes('/riquadro'));
+    await page.frameLocator('#embed').locator('#inner-text').click({ clickCount: 3 });
+    expect(await frame.evaluate(() => String(getSelection()).trim())).toContain('Testo dentro il riquadro');
+    await app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+      const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+      for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: 'E', modifiers: ['alt'] });
+    });
+    await expect.poll(async () => (await statoDi(app, page, '.sn-popup .sn-popup-title', frame))?.testo, { timeout: 8000 })
+      .toBe('Approfondimento');
+    expect(await nelMondoDiFilo(app, page, () => document.querySelectorAll('.sn-popup').length)).toBe(0);
   } finally {
     await sito.chiudi();
   }
@@ -79,7 +100,7 @@ for (const [nome, gesto] of Object.entries(toccatiMentreArriva)) test(nome, asyn
     await frame.locator('#inner-text').click({ button: 'right' });
     const menu = menuDi(frame).locator('.sn-menu');
     await expect(menu).toBeVisible();
-    await expect(menu.getByText('Invia feedback', { exact: true })).toBeVisible();
+    await expect(menu.getByText('Invia feedback', { exact: true })).toBeAttached();
   } finally {
     await sito.chiudi();
   }
@@ -230,18 +251,28 @@ test('Alt+E sul testo selezionato DENTRO il riquadro arriva al riquadro', async 
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
     globalThis.__filoShortcuts.dispatch('explain-selection', win);
   });
-  // La spiegazione si apre DENTRO il riquadro, sul testo selezionato lì.
-  // Prima la scorciatoia finiva sempre nel frame principale, che non ha
-  // nessuna selezione: non succedeva nulla. Sui siti il riquadro sta in uno shadow root chiuso (#1071).
+  // La spiegazione parte DAL riquadro, sul testo selezionato lì: prima la scorciatoia finiva sempre nel frame
+  // principale, che non ha nessuna selezione, e non succedeva nulla. Il riquadro della risposta sta nello strato sopra
+  // la scheda (#1509.1), non nel documento della pagina.
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup', frame))?.visibile, { timeout: 8000 }).toBe(true);
-  expect(await conta(app, page, '.sn-popup')).toBe(0);
+  expect(await nelMondoDiFilo(app, page, () => document.querySelectorAll('.sn-popup').length)).toBe(0);
 });
 
-test('un solo menu alla volta: aprirlo nel riquadro chiude quello della pagina', async ({ openTab, testServer }) => {
+test('un solo menu alla volta: aprirlo nel riquadro chiude quello della pagina', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, outer(testServer.html(INNER)));
   await page.locator('#outer-text').click({ button: 'right' });
   await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
   await page.frameLocator('#embed').locator('#inner-text').click({ button: 'right' });
-  await expect(menuDi(page.frameLocator('#embed')).locator('.sn-menu')).toBeVisible();
-  await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
+  const delRiquadro = menuDi(page.frameLocator('#embed'));
+  await expect(delRiquadro.locator('.sn-menu')).toBeVisible();
+  const s = delRiquadro.superficie;
+  if (!(typeof s.url === 'function' && s.url().startsWith('filo://menu/'))) {
+    await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
+    return;
+  }
+  // Nello strato (#1055) pagina e riquadro hanno la stessa superficie: un menu solo, ed è quello aperto nel riquadro.
+  await expect(delRiquadro.locator('.sn-menu:not(.sn-menu-sub)')).toHaveCount(1);
+  const r = await page.locator('#embed').boundingBox();
+  const { punto } = await statoDelloStrato(app);
+  expect(punto.x >= r.x && punto.x <= r.x + r.width && punto.y >= r.y && punto.y <= r.y + r.height, JSON.stringify({ punto, r })).toBe(true);
 });

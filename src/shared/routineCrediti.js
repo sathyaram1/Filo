@@ -5,7 +5,7 @@
 (function (global) {
   'use strict';
 
-  const CHIAVI = Object.freeze(['riservaA', 'tettoB', 'usdPer100', 'rinnovoA', 'rinnovoB']);
+  const CHIAVI = Object.freeze(['riservaA', 'tettoB', 'usdPer100', 'rinnovoA', 'rinnovoB', 'provaFino']);
   const RINNOVI = Object.freeze(['rinnovoA', 'rinnovoB']);
   // Gli stessi intervalli del server (crediti.validaNumeri): un rinnovo è un istante in millisecondi.
   const REGOLE = Object.freeze({
@@ -14,8 +14,11 @@
     usdPer100: Object.freeze({ min: 0.01, max: 1e6, etichetta: 'Taratura' }),
     rinnovoA: Object.freeze({ min: Date.UTC(2020, 0, 1), max: Date.UTC(2100, 0, 1), etichetta: 'Rinnovo di A' }),
     rinnovoB: Object.freeze({ min: Date.UTC(2020, 0, 1), max: Date.UTC(2100, 0, 1), etichetta: 'Rinnovo di B' }),
+    provaFino: Object.freeze({ min: 100, max: 1000, etichetta: 'Prova fino a' }),
   });
   const TARATURA_PREDEFINITA = 2150;
+  // La soglia della prova quando l'owner non ne ha scritta una (crediti.PROVA_FINO_PCT del server, #2884).
+  const PROVA_FINO_PREDEFINITA = 170;
 
   function numero(v) {
     if (typeof v === 'number') return Number.isFinite(v) ? v : null;
@@ -95,16 +98,54 @@
   }
   const pct = (v) => (numero(v) === null ? '–' : `${cifra(numero(v))}%`);
 
+  // Spazi che non vanno a capo: «≈ 935 $» resta intero in una colonna stretta.
+  const dollari = (n) => `≈\u00a0${cifra(Math.round(n), 0)}\u00a0$`;
+  const conta = (v) => {
+    const n = numero(v);
+    return n === null || n < 0 ? null : Math.round(n);
+  };
+
   /**
-   * Una riga per account dallo stato del server: dove è la settimana, quanto si è speso oggi sul passo, quando
-   * rinnova e se è fermo. Un numero che il server non ha dato resta un trattino, mai uno zero.
+   * Una riga per account dallo stato del server. Un numero che il server non ha dato resta un trattino o non compare,
+   * mai uno zero. Il dollaro di un punto è la taratura (dell'account dal server, poi `usdPer100`, poi la predefinita):
+   * i dollari delle routine diviso una percentuale letta dalla barra, che conta anche le sessioni locali, la sottostimano.
    */
-  function rigaAccount(account, a) {
+  function rigaAccount(account, a, { usdPer100 = null } = {}) {
     const s = a && typeof a === 'object' ? a : {};
-    const parti = [`${pct(s.pct)} della settimana${numero(s.limite) === null ? '' : `, limite ${pct(s.limite)}`}`];
+    const p = numero(s.pct);
+    const usd = numero(s.usdSettimana);
+    const positivo = (v) => (numero(v) !== null && numero(v) > 0 ? numero(v) : null);
+    const per100 = positivo(s.taratura) || positivo(usdPer100) || TARATURA_PREDEFINITA;
+    const usdDi = (punti) => (punti === null ? null : (punti * per100) / 100);
+    const letta = numero(s.lettura) !== null;
+    // Senza lettura la percentuale È i dollari delle routine; con la lettura quelli restano a parte, come routine.
+    const sett = !letta && usd !== null ? usd : usdDi(p);
+    const routine = letta && usd !== null ? `, routine ${dollari(usd)}` : '';
+    // Vivo oltre il 100% stimato (#2884): il server lo dà al 99%, e i dollari sono quelli contati, non 99 punti.
+    const oltre = s.oltreStima === true;
+    const quanto = oltre ? (usd === null ? '' : ` (${dollari(usd)})`) : sett === null ? '' : ` (${dollari(sett)}${routine})`;
+    const parti = [`${pct(s.pct)} della settimana${oltre ? ', oltre la stima' : ''}${quanto}${numero(s.limite) === null ? '' : `, limite ${pct(s.limite)}`}`];
+    if (s.prova === true) parti.push('un lavoro alla volta');
+    if (p !== null && !oltre) {
+      const resta = Math.max(0, (numero(s.limite) === null ? 100 : numero(s.limite)) - p);
+      const usdResta = usdDi(resta);
+      parti.push(`resta ${pct(resta)}${usdResta === null ? '' : ` (${dollari(usdResta)})`}`);
+    }
     const passo = s.passo && typeof s.passo === 'object' ? s.passo : null;
-    if (passo) parti.push(`oggi ${pct(passo.spesoPct)} su ${pct(passo.quotaPct)}`);
+    if (passo) {
+      const spesoUsd = numero(passo.spesoUsd) !== null ? numero(passo.spesoUsd) : usdDi(numero(passo.spesoPct));
+      const quotaUsd = numero(passo.quotaUsd) !== null ? numero(passo.quotaUsd) : usdDi(numero(passo.quotaPct));
+      const inUsd = spesoUsd === null || quotaUsd === null ? '' : ` (${dollari(spesoUsd)} su ${dollari(quotaUsd)})`.replace(/ /g, ' ');
+      parti.push(`oggi ${pct(passo.spesoPct)} su ${pct(passo.quotaPct)}${inUsd}`);
+    }
+    if (numero(s.usd24h) !== null) parti.push(`ultime 24 ore ${dollari(numero(s.usd24h))}`);
+    const accSett = conta(s.accensioniSettimana);
+    const acc24 = conta(s.accensioni24h);
+    if (accSett !== null || acc24 !== null) {
+      parti.push(`accensioni: ${[accSett === null ? '' : `${accSett} in settimana`, acc24 === null ? '' : `${acc24} nelle ultime 24 ore`].filter(Boolean).join(', ')}`);
+    }
     parti.push(`rinnova ${quando(s.rinnovoAtMs)}`);
+    if (numero(s.resetAtMs) !== null) parti.push(`resettato ${quando(s.resetAtMs)}`);
     if (s.fermo === 'riserva') parti.push(account === 'A' ? 'fermo: riserva raggiunta' : 'fermo: tetto raggiunto');
     else if (s.fermo === 'passo') {
       const da = passo ? numero(passo.giornoDaMs) : null;
@@ -114,8 +155,35 @@
     return parti.join(' · ');
   }
 
+  const FMT_GIORNO = (() => {
+    try { return new Intl.DateTimeFormat('it-IT', { day: '2-digit', month: '2-digit' }); } catch (_) { return null; }
+  })();
+
+  /**
+   * Le tarature misurate dal server, per la riga della taratura (#2884): «Misurata: A ≈ 2.667 $ il 05/12.» Senza
+   * misure, vuota: resta il solo numero dell'owner.
+   */
+  function testoMisure(accounts) {
+    const a = accounts && typeof accounts === 'object' ? accounts : {};
+    const pezzi = [];
+    for (const k of ['A', 'B']) {
+      const m = a[k] && a[k].misura;
+      const usd = numero(m && m.usd);
+      const at = numero(m && m.atMs);
+      if (usd === null || usd <= 0 || at === null) continue;
+      pezzi.push(`${k} ${dollari(usd)} il ${FMT_GIORNO ? FMT_GIORNO.format(new Date(at)) : new Date(at).toISOString().slice(0, 10)}`);
+    }
+    return pezzi.length ? `Misurata: ${pezzi.join(', ')}.` : '';
+  }
+
+  /** Il reset dell'account si annulla ancora a `nowMs`? (il server dà fino a quando). */
+  function resetAnnullabile(a, nowMs) {
+    const fino = numero(a && a.annullabileFinoMs);
+    return fino !== null && fino > nowMs;
+  }
+
   global.SN_ROUTINE_CREDITI = Object.freeze({
-    CHIAVI, RINNOVI, REGOLE, TARATURA_PREDEFINITA,
-    leggiNumeri, valida, aOraLocale, daOraLocale, rigaAccount,
+    CHIAVI, RINNOVI, REGOLE, TARATURA_PREDEFINITA, PROVA_FINO_PREDEFINITA,
+    leggiNumeri, valida, aOraLocale, daOraLocale, rigaAccount, testoMisure, resetAnnullabile,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -17,6 +17,18 @@
   const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
   const STORAGE_BASE = `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o`;
 
+  // Fuori da Electron chi carica questo modulo è uno strumento, e può scansionare le schede pubbliche senza credenziali:
+  // il freno sulle scansioni si installa qui, comunque il modulo sia stato nominato (#1335). Una copia del modulo fuori
+  // dal repo non ha il freno accanto, e va avanti senza.
+  if (typeof require === 'function' && typeof __dirname === 'string' && typeof process !== 'undefined'
+      && process.versions && process.versions.node && !process.versions.electron) {
+    try {
+      require(require('path').join(__dirname, '..', '..', 'scripts', 'lib', 'freno-letture.cjs'));
+    } catch (e) {
+      if (!e || e.code !== 'MODULE_NOT_FOUND') throw e;
+    }
+  }
+
   // L'uuid è ANCHE il segreto del percorso di un allegato: storage.rules concede la creazione
   // solo su un nome che lo contiene, quindi i bit vengono dal generatore crittografico.
   function uuid() {
@@ -36,13 +48,30 @@
     });
   }
 
+  // Nel deposito entrano solo blob cifrati (#602), e storage.rules ammette solo questo tipo con
+  // questa estensione (#1518): il tipo vero del file sta nel documento del feedback, non qui.
+  const ATTACHMENT_CONTENT_TYPE = 'application/octet-stream';
+  const ATTACHMENT_EXT = 'octetstream';
+
   // FONTE UNICA della forma del nome di un allegato: storage.rules concede la creazione SOLO
   // su un nome fatto così. Cambiarla qui e non là = dal deploy nessun allegato si carica.
-  function attachmentPath(mimeOrExt, label) {
-    const raw = String(mimeOrExt || '');
-    const ext = (raw.includes('/') ? raw.split('/')[1] : raw).replace(/[^a-z0-9]/gi, '').slice(0, 12) || 'bin';
+  function attachmentPath(label) {
     const et = String(label || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 16);
-    return `${COLLECTION}/${et ? `${et}_` : ''}${Date.now()}_${uuid()}.${ext}`;
+    return `${COLLECTION}/${et ? `${et}_` : ''}${Date.now()}_${uuid()}.${ATTACHMENT_EXT}`;
+  }
+
+  // La voce di `files[]` come la ammettono le regole (documentoAllegato in firestore.rules): solo url, nome e tipo,
+  // nei tetti. Un nome oltre il tetto perde la parte centrale, non l'estensione; un tipo oltre il tetto non è un tipo.
+  const VOCE_DOCUMENTO = Object.freeze({ NOME_MAX: 500, TIPO_MAX: 255 });
+  function voceDocumento(url, name, type) {
+    let nome = Array.from(String(name || 'allegato'));
+    if (nome.length > VOCE_DOCUMENTO.NOME_MAX) {
+      const punto = nome.lastIndexOf('.');
+      const ext = punto > 0 && nome.length - punto <= 20 ? nome.slice(punto) : [];
+      nome = nome.slice(0, VOCE_DOCUMENTO.NOME_MAX - ext.length - 1).concat('…', ext);
+    }
+    const tipo = String(type || '');
+    return { url: String(url), name: nome.join(''), type: tipo.length <= VOCE_DOCUMENTO.TIPO_MAX ? tipo : '' };
   }
 
   // Host → inizi ammessi, NOME DEL DEPOSITO compreso: REST di Firebase e diretto di Storage.
@@ -92,12 +121,23 @@
     return `${host}${resto.slice(0, limite - host.length - 1)}…`;
   }
 
-  // Anti-duplicati (#370): col submissionId il documento nasce con QUELL'id, e un secondo
-  // invio uguale viene rifiutato. Id non ammesso → '', cioè nessuna idempotenza.
+  // Anti-duplicati (#370): col submissionId il documento nasce con QUELL'id, e un secondo invio uguale viene rifiutato.
+  // Id fuori dalla forma che le regole chiedono alla create anonima (#1517) → '', cioè nessuna idempotenza.
   function sanitizeDocId(id) {
     if (!id) return '';
-    const s = String(id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 200);
-    if (!s || s === '.' || s === '..' || /^__.*__$/.test(s)) return '';
+    const s = String(id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 128);
+    if (s.length < 20 || /^__.*__$/.test(s)) return '';
+    return s;
+  }
+
+  // Un id che nessuno indovina, della forma degli id automatici di Firestore: un invio che occupa un id ricavato da
+  // dati pubblici fa passare un 409 per «già scritto da me» (#1517).
+  const ALFABETO_ID = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  function idCasuale(lunghezza = 24) {
+    const byte = new Uint8Array(lunghezza);
+    global.crypto.getRandomValues(byte);
+    let s = '';
+    for (const b of byte) s += ALFABETO_ID[b % ALFABETO_ID.length];
     return s;
   }
 
@@ -128,16 +168,17 @@
   // allegato in chiaro lì dentro lo legge chiunque si sia portato via il link.
   async function uploadImage(blob) {
     await assertSealed(blob);
-    const name = attachmentPath(blob.type || 'png');
+    const name = attachmentPath();
     const url = `${STORAGE_BASE}?uploadType=media&name=${encodeURIComponent(name)}`;
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': blob.type || 'application/octet-stream' },
+      // Il tipo del blob non conta: un ciphertext è opaco, e il deposito ammette solo questo.
+      headers: { 'Content-Type': ATTACHMENT_CONTENT_TYPE },
       body: blob,
     });
     if (!res.ok) {
       const text = await res.text().catch(() => '');
-      throw new Error(`upload storage fallito (${res.status}): ${text.slice(0, 200)}`);
+      throw Object.assign(new Error(`upload storage fallito (${res.status}): ${text.slice(0, 200)}`), { status: res.status });
     }
     const json = await res.json();
     const token = json.downloadTokens || (json.metadata?.downloadTokens) || '';
@@ -202,13 +243,28 @@
   }
 
   // Frase unica per chi manda: dice cosa è mancato E che non è partito niente.
-  // La leggono il riquadro dentro le pagine, la pagina dei feedback e la board.
+  // La leggono il riquadro dentro le pagine, Gestione e la board.
   // Va bene sia per un invio sia per un singolo allegato, perché in tutti e due
   // i casi la cosa vera da dire è la stessa: non è arrivato niente da nessuna
   // parte, e il motivo.
   function encryptionBlockedMessage(motivo) {
     return `Non ho mandato niente: ${motivo || 'non riesco a cifrare'}. `
       + 'Senza cifratura quel contenuto lo può leggere chiunque.';
+  }
+
+  // Per chi allega più file di fila: quelli già saliti restano attaccati, quindi la frase nomina i file che mancano e
+  // quelli allegati invece di dire che non è partito niente (#602.1).
+  function encryptionBlockedForFiles(motivo, mancati, allegati) {
+    const elenco = (nomi) => {
+      const q = (Array.isArray(nomi) ? nomi : []).filter(Boolean).map((n) => `«${n}»`);
+      return q.length > 1 ? `${q.slice(0, -1).join(', ')} e ${q[q.length - 1]}` : (q[0] || '');
+    };
+    const quali = elenco(mancati);
+    let frase = `Non ho allegato ${quali || 'il file'}: ${motivo || 'non riesco a cifrare'}. `
+      + 'Senza cifratura quel contenuto lo può leggere chiunque.';
+    const fatti = (Array.isArray(allegati) ? allegati : []).filter(Boolean);
+    if (fatti.length) frase += ` ${elenco(fatti)} invece ${fatti.length > 1 ? 'sono allegati' : 'è allegato'}.`;
+    return frase;
   }
 
   // Cifra un campo testo. Se non si può cifrare, LANCIA: il chiamante decide se
@@ -221,18 +277,18 @@
     // «non si è potuto cifrare» da «la rete non c'era», perché il primo non si
     // risolve riprovando (scripts/claude-feedback.mjs lo usa per il codice
     // d'uscita, la pagina per decidere che frase mostrare).
-    if (motivo) throw new ErroreCifratura(encryptionBlockedMessage(motivo));
+    if (motivo) throw new ErroreCifratura(motivo);
     const C = global.SN_FEEDBACK_CRYPTO;
     let out;
     try { out = await C.encryptForOwner(String(value)); }
     catch (e) {
-      throw new ErroreCifratura(encryptionBlockedMessage(
-        `la cifratura non è riuscita (${e?.message || e})`));
+      throw new ErroreCifratura(
+        `la cifratura non è riuscita (${e?.message || e})`);
     }
     // Cintura: se quello che torna non è un ciphertext, qualcuno ha sostituito
     // il modulo di cifratura con qualcosa che restituisce l'originale.
     if (!C.isEncrypted(out)) {
-      throw new ErroreCifratura(encryptionBlockedMessage('il testo non risulta cifrato'));
+      throw new ErroreCifratura('il testo non risulta cifrato');
     }
     return out;
   }
@@ -252,10 +308,112 @@
   // perché chi invia lo tratta diversamente da un caricamento andato storto:
   // un caricamento fallito lascia partire il resto della segnalazione, una
   // cifratura mancata ferma tutto.
+  // `motivo` resta da solo per chi deve dire anche COSA non è partito (più allegati di fila, #602.1).
   class ErroreCifratura extends Error {
-    constructor(message) { super(message); this.name = 'ErroreCifratura'; this.cifratura = true; }
+    constructor(motivo) {
+      super(encryptionBlockedMessage(motivo));
+      this.name = 'ErroreCifratura';
+      this.cifratura = true;
+      this.motivo = String(motivo || 'non riesco a cifrare');
+    }
   }
   function isEncryptionError(e) { return !!(e && e.cifratura === true); }
+
+  // Un feedback senza testo e senza nessun allegato salito non nasce (#1667): per chi lo legge sarebbe una scheda
+  // vuota. `permanente`: riprovare non cambia niente (troppo grande, vuoto, rifiutato dal deposito).
+  const TETTO_ALLEGATO = 4 * 1024 * 1024;
+  const TROPPO_GRANDE = 'troppo grande (max 4 MB)';
+  function messaggioVuoto(failed) {
+    const elenco = fraseAllegatiSaltati(failed);
+    return elenco
+      ? `Il feedback non è partito: senza testo, e nessun allegato è salito (${elenco}).`
+      : 'Il feedback non è partito: era vuoto.';
+  }
+  class ErroreVuoto extends Error {
+    constructor(failed) {
+      super(messaggioVuoto(failed));
+      this.name = 'ErroreVuoto';
+      this.vuoto = true;
+      this.allegatiFalliti = Array.isArray(failed) ? failed : [];
+      this.permanente = this.allegatiFalliti.every((f) => f && f.permanente);
+    }
+  }
+
+  /** «nome»: motivo; «nome»: motivo. PURA. */
+  function fraseAllegatiSaltati(failed) {
+    return (Array.isArray(failed) ? failed : [])
+      .map((f) => `«${String((f && f.name) || 'allegato')}»: ${String((f && f.reason) || 'caricamento non riuscito')}`)
+      .join('; ');
+  }
+
+  /** I byte di un data URL base64, senza decodificarlo. PURA. */
+  function byteDiDataUrl(dataUrl) {
+    const s = String(dataUrl || '');
+    const corpo = s.slice(s.indexOf(',') + 1);
+    const pad = corpo.endsWith('==') ? 2 : (corpo.endsWith('=') ? 1 : 0);
+    return Math.max(0, Math.floor((corpo.length * 3) / 4) - pad);
+  }
+
+  /** Gli allegati che non saliranno comunque, decisi senza rete: lo stesso vaglio per chi accoda e per submit. PURA. */
+  function vagliaAllegati(images, files) {
+    const failed = [];
+    const immagini = [];
+    (Array.isArray(images) ? images.slice(0, 5) : []).forEach((img, i) => {
+      if (!img || !img.dataUrl) return;
+      const name = String(img.name || `immagine ${i + 1}`);
+      if (byteDiDataUrl(img.dataUrl) > TETTO_ALLEGATO) failed.push({ name, reason: TROPPO_GRANDE, permanente: true });
+      else immagini.push({ name, dataUrl: img.dataUrl });
+    });
+    const documenti = [];
+    for (const f of (Array.isArray(files) ? files.slice(0, 5) : [])) {
+      const name = String((f && f.name) || 'allegato');
+      if (!f || !f.dataUrl) failed.push({ name, reason: 'file vuoto', permanente: true });
+      else if (byteDiDataUrl(f.dataUrl) > TETTO_ALLEGATO) failed.push({ name, reason: TROPPO_GRANDE, permanente: true });
+      else documenti.push({ name, type: f.type, dataUrl: f.dataUrl });
+    }
+    return { immagini, documenti, failed };
+  }
+
+  /** null se il feedback avrebbe qualcosa dentro, altrimenti gli allegati che già si sa che non saliranno. PURA. */
+  function vuotoInPartenza({ text, images, files } = {}) {
+    if (String(text || '').trim()) return null;
+    const v = vagliaAllegati(images, files);
+    return v.immagini.length || v.documenti.length ? null : v.failed;
+  }
+
+  // Un 4xx del deposito (tranne attesa e troppe richieste) è un no: riprovare dà lo stesso no.
+  function motivoCaricamento(e) {
+    const s = Number(e && e.status) || 0;
+    return s >= 400 && s < 500 && s !== 408 && s !== 429
+      ? { reason: 'rifiutato dal deposito', permanente: true }
+      : { reason: 'caricamento non riuscito', permanente: false };
+  }
+
+  // `opts.tuttiGliAllegati` (lo script delle sessioni, #3137): un allegato che non sale ferma il feedback prima che nasca.
+  class ErroreAllegati extends Error {
+    constructor(failed) {
+      super(`Il feedback non è partito: ${fraseAllegatiSaltati(failed)}.`);
+      this.name = 'ErroreAllegati';
+      this.allegatiFalliti = Array.isArray(failed) ? failed : [];
+      this.permanente = this.allegatiFalliti.every((f) => f && f.permanente);
+    }
+  }
+
+  // `opts.tentativi` (al più 5) riprova solo un guasto che riprovando può passare; `opts.pausa(i)` attende fra un tentativo e l'altro.
+  async function caricaConTentativi(blob, opts) {
+    const n = Math.max(1, Math.min(5, Math.floor(Number(opts && opts.tentativi)) || 1));
+    const pausa = opts && typeof opts.pausa === 'function' ? opts.pausa : () => Promise.resolve();
+    for (let i = 1; ; i++) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        return await uploadImage(blob);
+      } catch (e) {
+        if (i >= n || motivoCaricamento(e).permanente) throw Object.assign(e, { tentativi: i });
+        // eslint-disable-next-line no-await-in-loop
+        await pausa(i);
+      }
+    }
+  }
 
   // Cifra i byte di un allegato prima dell'upload su Storage. Ritorna un Blob
   // con contentType application/octet-stream (il contenuto è opaco: ciphertext
@@ -263,20 +421,20 @@
   // originale da qui non esce (#602).
   async function sealForUpload(blob) {
     const motivo = encryptionUnavailable();
-    if (motivo) throw new ErroreCifratura(encryptionBlockedMessage(motivo));
+    if (motivo) throw new ErroreCifratura(motivo);
     const C = global.SN_FEEDBACK_CRYPTO;
     let sealed;
     try {
       const ab = await blob.arrayBuffer();
       sealed = await C.encryptBytesForOwner(new Uint8Array(ab));
     } catch (e) {
-      throw new ErroreCifratura(encryptionBlockedMessage(
-        `la cifratura dell'allegato non è riuscita (${e?.message || e})`));
+      throw new ErroreCifratura(
+        `la cifratura dell'allegato non è riuscita (${e?.message || e})`);
     }
     if (!C.isEncryptedBytes(sealed)) {
-      throw new ErroreCifratura(encryptionBlockedMessage("l'allegato non risulta cifrato"));
+      throw new ErroreCifratura("l'allegato non risulta cifrato");
     }
-    return new Blob([sealed], { type: 'application/octet-stream' });
+    return new Blob([sealed], { type: ATTACHMENT_CONTENT_TYPE });
   }
 
   // Il controllo all'imbocco del deposito: i byte che stanno per partire devono
@@ -285,8 +443,8 @@
   async function assertSealed(blob) {
     const C = global.SN_FEEDBACK_CRYPTO;
     if (!C || !C.isEncryptedBytes) {
-      throw new ErroreCifratura(encryptionBlockedMessage(encryptionUnavailable()
-        || 'la parte di Filo che cifra non è stata caricata'));
+      throw new ErroreCifratura(encryptionUnavailable()
+        || 'la parte di Filo che cifra non è stata caricata');
     }
     const HEAD = 1 + 65 + 12; // versione + chiave effimera + nonce
     let testa;
@@ -294,12 +452,32 @@
       const pezzo = (blob && typeof blob.slice === 'function') ? blob.slice(0, HEAD) : blob;
       testa = new Uint8Array(await pezzo.arrayBuffer());
     } catch (e) {
-      throw new ErroreCifratura(encryptionBlockedMessage(
-        `non ho potuto controllare che l'allegato fosse cifrato (${e?.message || e})`));
+      throw new ErroreCifratura(
+        `non ho potuto controllare che l'allegato fosse cifrato (${e?.message || e})`);
     }
     if (!C.isEncryptedBytes(testa)) {
-      throw new ErroreCifratura(encryptionBlockedMessage("l'allegato non risulta cifrato"));
+      throw new ErroreCifratura("l'allegato non risulta cifrato");
     }
+  }
+
+  /** `testo` in fondo a `prima` dopo una riga vuota, una volta sola: chi salva il testo rimesso e il riquadro che lo
+   * rimette nel campo usano questa (#602.1). PURA. */
+  function accodaTesto(prima, testo) {
+    const p = typeof prima === 'string' ? prima : '';
+    const t = String(testo || '');
+    if (!t.trim() || p.includes(t)) return p;
+    return p.trim() ? `${p}\n\n${t}` : t;
+  }
+
+  // Il tipo con cui ogni allegato si dichiara, in un posto solo: quello della lista, mai l'alias del sistema (.log su
+  // Linux, .csv con Excel), che il gate del server non conosce. Fuori lista resta quello del file, e il gate lo rifiuta.
+  function tipoAllegato(name, type) {
+    if (!global.SN_FEEDBACK_ATTACH && typeof require === 'function') {
+      try { require('./feedbackAttachTypes.js'); } catch (_) {}
+    }
+    const A = global.SN_FEEDBACK_ATTACH;
+    const dichiarato = A && typeof A.tipoDichiarato === 'function' ? A.tipoDichiarato({ name, type }) : '';
+    return dichiarato || String(type || '');
   }
 
   // Carica un allegato (immagine O file) su Storage e lo classifica per la UI.
@@ -315,7 +493,7 @@
   // mostrare un'immagine o un collegamento, e con che tipo riaprire il file
   // dopo averlo decifrato.
   async function uploadAttachment(blob, name) {
-    const type = (blob && blob.type) || '';
+    const type = tipoAllegato(name || (blob && blob.name), blob && blob.type);
     const kind = type.startsWith('image/') ? 'img' : 'file';
     const sealed = await sealForUpload(blob);
     const u = await uploadImage(sealed);
@@ -551,7 +729,10 @@
   // token rifiutato (401/403) → si riparte anonimi e il risultato lo dice (`authRefused`).
   // I nomi che valgono solo con la prova (gemello di RESERVED_SENDER_RE in feedbackThread.js).
   const NOME_RISERVATO_RE = /^(owner|routine|agent|local):/i;
-  async function submit({ text, url, title, userAgent, clientId, clientIdHash, images, files, name, parentId, capabilityGapId, submissionId }, opts = {}) {
+  // Il testo di versione ed errori ne fa al massimo una ventina di migliaia; cifrato sta sotto il tetto delle regole
+  // (firestore.rules, `diagnosi`) anche tutto in caratteri da tre byte.
+  const DIAGNOSI_MAX = 30000;
+  async function submit({ text, url, title, userAgent, clientId, clientIdHash, images, files, name, parentId, capabilityGapId, submissionId, diagnosi }, opts = {}) {
     const idToken = (opts && typeof opts.idToken === 'string') ? opts.idToken : '';
     // #908: un lavoro locale nasce solo con la prova; da anonimo diventerebbe un feedback d'utente.
     const localOnly = (opts && opts.localOnly && typeof opts.localOnly === 'object') ? opts.localOnly : null;
@@ -567,28 +748,21 @@
     // Chi chiama trasforma questo errore in una frase per l'utente.
     {
       const motivo = encryptionUnavailable();
-      if (motivo) throw new ErroreCifratura(encryptionBlockedMessage(motivo));
+      if (motivo) throw new ErroreCifratura(motivo);
     }
     // Allegati che NON sono riusciti a caricarsi: li riportiamo al chiamante
     // così la UI può avvisare l'utente (un upload fallito veniva ingoiato in
     // silenzio e il feedback partiva senza il file, senza alcun segnale).
-    const failed = [];
-    const imgs = Array.isArray(images) ? images.slice(0, 5) : [];
+    // Il limite si misura sul raw: la cifratura aggiunge una novantina di byte fissi.
+    const vaglio = vagliaAllegati(images, files);
+    const failed = vaglio.failed.slice();
     const uploaded = [];
-    for (let i = 0; i < imgs.length; i++) {
-      const img = imgs[i];
-      if (!img?.dataUrl) continue;
-      const rawBlob = dataUrlToBlob(img.dataUrl);
-      // Limite misurato sul raw: la cifratura aggiunge una novantina di byte fissi.
-      if (rawBlob.size > 4 * 1024 * 1024) {
-        failed.push({ name: String(img.name || `immagine ${i + 1}`), reason: 'troppo grande (max 4 MB)' });
-        continue;
-      }
+    for (const img of vaglio.immagini) {
       try {
         // S1.2: cifra i byte prima dell'upload. Da #602 `sealForUpload` lancia
         // invece di ripiegare sul blob in chiaro.
-        const blobToUpload = await sealForUpload(rawBlob);
-        const u = await uploadImage(blobToUpload);
+        const blobToUpload = await sealForUpload(dataUrlToBlob(img.dataUrl));
+        const u = await caricaConTentativi(blobToUpload, opts);
         uploaded.push(u.url);
       } catch (e) {
         // Una cifratura mancata NON è un caricamento andato storto: quella
@@ -596,29 +770,29 @@
         // immagini già caricate sono cifrate, e il documento non esiste ancora.
         if (isEncryptionError(e)) throw e;
         console.warn('[SN feedback] upload immagine fallito:', e);
-        failed.push({ name: String(img.name || `immagine ${i + 1}`), reason: 'caricamento non riuscito' });
+        failed.push({ name: img.name, ...motivoCaricamento(e) });
       }
     }
 
     // Nome e tipo originali si conservano: in dashboard diventano link scaricabili.
-    const docs = Array.isArray(files) ? files.slice(0, 5) : [];
     const uploadedFiles = [];
-    for (const f of docs) {
-      const fname = String(f?.name || 'allegato');
-      if (!f?.dataUrl) { failed.push({ name: fname, reason: 'file vuoto' }); continue; }
-      const rawBlob = dataUrlToBlob(f.dataUrl);
-      if (rawBlob.size > 4 * 1024 * 1024) { failed.push({ name: fname, reason: 'troppo grande (max 4 MB)' }); continue; }
+    for (const f of vaglio.documenti) {
+      const fname = f.name;
       try {
         // S1.2: cifra anche gli allegati non-immagine.
+        const rawBlob = dataUrlToBlob(f.dataUrl);
         const blobToUpload = await sealForUpload(rawBlob);
-        const u = await uploadImage(blobToUpload); // upload generico (usa blob.type)
-        uploadedFiles.push({ url: u.url, name: fname, type: String(f.type || rawBlob.type || '') });
+        const u = await caricaConTentativi(blobToUpload, opts);
+        uploadedFiles.push(voceDocumento(u.url, fname, tipoAllegato(fname, f.type || rawBlob.type || '')));
       } catch (e) {
         if (isEncryptionError(e)) throw e; // come sopra: si ferma tutto
         console.warn('[SN feedback] upload file fallito:', e);
-        failed.push({ name: fname, reason: 'caricamento non riuscito' });
+        failed.push({ name: fname, ...motivoCaricamento(e) });
       }
     }
+    // I file già saliti di un feedback mai nato non li cita nessuno: il server li toglie dal deposito (pulizia oraria, #601).
+    if (opts && opts.tuttiGliAllegati && failed.length) throw new ErroreAllegati(failed);
+    if (!String(text || '').trim() && !uploaded.length && !uploadedFiles.length) throw new ErroreVuoto(failed);
 
     // Best-effort: il feedback parte anche senza numero, invece di bloccare l'invio.
     let seq = null;
@@ -627,9 +801,17 @@
 
     // Si cifra SOLO il contenuto che nessun altro utente deve leggere: `text` e `url`.
     // `title`/`name` no: li mostra il popup ricompense, sulla macchina di chi ha inviato.
-    const [encText, encUrl] = await Promise.all([
+    // Versione ed errori (#2117): gli errori partono solo dal riquadro, dove chi scrive li vede; chi non la porta (chat,
+    // segnalazione automatica, riapertura) prende dal main la sola riga delle versioni, perché gli errori portano gli
+    // indirizzi delle pagine aperte. Fuori dall'app (lo script delle sessioni) il modulo non c'è e il campo non parte.
+    let testoDiagnosi = typeof diagnosi === 'string' ? diagnosi : '';
+    if (diagnosi === undefined && global.SN_FEEDBACK_DIAGNOSI && typeof global.SN_FEEDBACK_DIAGNOSI.versioni === 'function') {
+      try { testoDiagnosi = global.SN_FEEDBACK_DIAGNOSI.versioni() || ''; } catch (_) {}
+    }
+    const [encText, encUrl, encDiagnosi] = await Promise.all([
       maybeEncrypt(text || ''),
       maybeEncrypt(url || ''),
+      maybeEncrypt(testoDiagnosi.length > DIAGNOSI_MAX ? `${testoDiagnosi.slice(0, DIAGNOSI_MAX)}… [tagliato]` : testoDiagnosi),
     ]);
 
     // L'hash del clientId si calcola SEMPRE, anche a cifratura spenta: il match passa da lì.
@@ -646,18 +828,14 @@
     // Il `clientId` si può cifrare perché il match passa dall'hash.
     const encClientId = await maybeEncrypt(clientId || '');
 
-    // #652 — lo pseudonimo del portafoglio, se questa copia di Filo ne ha uno:
-    // è l'unico modo che ha il server di sapere a chi accreditare il premio per
-    // la segnalazione (all'invio e alla risoluzione). Non dice CHI è: lo
-    // pseudonimo è già il nome con cui questa installazione esiste sul server
-    // dei crediti. Senza portafoglio il campo non si scrive e non si premia.
+    // #652 — lo pseudonimo del portafoglio, se c'è: lega la segnalazione al posto di questa installazione senza dire
+    // chi è. Nessun premio ne dipende più (#3148). Senza portafoglio il campo non si scrive.
     let walletPseudonym = '';
     try {
       const raw = String((global.SN_WALLET_MAIN && global.SN_WALLET_MAIN.pseudonym && global.SN_WALLET_MAIN.pseudonym()) || '');
       if (/^[0-9a-f]{16}$/.test(raw)) walletPseudonym = raw;
     } catch (_) {}
 
-    const nowIso = new Date().toISOString();
     const doc = {
       fields: {
         text: toFsValue(encText),
@@ -670,14 +848,11 @@
         images: toFsValue(uploaded),
         files: toFsValue(uploadedFiles),
         statusPublic: toFsValue('open'),
-        createdAt: { timestampValue: nowIso },
-        // L'ORA DELL'ULTIMA SCRITTURA, scritta da chi scrive. È il campo su cui
-        // la dashboard chiede «cosa è cambiato da allora?»: un feedback che non
-        // ce l'ha non compare più in quella domanda, quindi OGNI cammino che
-        // tocca un feedback deve rimetterlo (vedi `touchUpdatedAt`).
-        updatedAt: { timestampValue: nowIso },
       },
     };
+    // Le due date le mette Firestore (REQUEST_TIME), come le regole chiedono alla create anonima (#1517). Su `updatedAt`
+    // la dashboard chiede «cosa è cambiato da allora?»: OGNI cammino che tocca un feedback lo rimette (`touchUpdatedAt`).
+    let dateDelServer = ['createdAt', 'updatedAt'];
     if (seq) {
       doc.fields.seq = { integerValue: String(seq) };
       doc.fields.subSeq = { integerValue: '0' };
@@ -688,16 +863,30 @@
     if (walletPseudonym) {
       doc.fields.walletPseudonym = toFsValue(walletPseudonym);
     }
+    if (encDiagnosi) doc.fields.diagnosi = toFsValue(encDiagnosi);
     // F4 — auto-feedback: id strutturale del gap di capacità (per dedup F5).
     // Solo per feedback auto (`clientId` inizia con 'auto:'), non per quelli utente.
     if (capabilityGapId && String(clientId || '').startsWith('auto:')) {
       doc.fields.capabilityGapId = toFsValue(String(capabilityGapId).slice(0, 100));
     }
 
-    // Idempotenza: vedi sanitizeDocId (#370).
-    const docId = sanitizeDocId(submissionId);
-    const idParam = docId ? `documentId=${encodeURIComponent(docId)}&` : '';
-    const endpoint = `${FIRESTORE_BASE}/${COLLECTION}?${idParam}key=${API_KEY}`;
+    // Idempotenza: vedi sanitizeDocId (#370). Senza un id d'invio valido il documento ne prende uno casuale: la
+    // create passa da `:commit` (le date di Firestore, sotto) e lì l'id lo sceglie chi scrive.
+    const idInvio = sanitizeDocId(submissionId);
+    const docId = idInvio || idCasuale();
+    const endpoint = `${FIRESTORE_BASE}:commit?key=${API_KEY}`;
+    // `exists: false` è la create: un id già scritto torna 409 ALREADY_EXISTS, come la POST di prima.
+    const scrivi = (headers) => fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(headers || {}) },
+      body: JSON.stringify({
+        writes: [{
+          update: { name: `projects/${PROJECT_ID}/databases/(default)/documents/${COLLECTION}/${docId}`, fields: doc.fields },
+          currentDocument: { exists: false },
+          updateTransforms: dateDelServer.map((fieldPath) => ({ fieldPath, setToServerValue: 'REQUEST_TIME' })),
+        }],
+      }),
+    });
     let res = null;
     let senderProof = '';
     let authRefused = 0;
@@ -706,6 +895,10 @@
       // L'impronta del biglietto della sessione locale (#1148): il server ne legge la fiducia alla nascita.
       const biglietto = opts && typeof opts.bigliettoLocale === 'string' && /^[0-9a-f]{64}$/.test(opts.bigliettoLocale) ? opts.bigliettoLocale : '';
       if (biglietto) doc.fields.bigliettoLocale = toFsValue(biglietto);
+      // Il biglietto che non può dare fiducia dà almeno il segno riservato, e quello rimasto sul PC si dichiara (#2027.4).
+      const delSegno = opts && typeof opts.bigliettoDelSegno === 'string' && /^[0-9a-f]{64}$/.test(opts.bigliettoDelSegno) ? opts.bigliettoDelSegno : '';
+      if (delSegno && !biglietto) doc.fields.bigliettoDelSegno = toFsValue(delSegno);
+      if (opts && opts.riservatoDichiarato === true) doc.fields.riservatoDichiarato = toFsValue(true);
       if (localOnly) {
         doc.fields.localOnly = toFsValue({
           by: String(localOnly.by || '').slice(0, 120),
@@ -720,11 +913,7 @@
         doc.fields.priority = { stringValue: await maybeEncrypt(String(prioritaScelta)) };
         doc.fields.priorityManual = { booleanValue: true };
       }
-      res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-        body: JSON.stringify(doc),
-      });
+      res = await scrivi({ Authorization: `Bearer ${idToken}` });
       // #912: un nome riservato col token rifiutato non riparte da anonimo: sarebbe un utente che nessuno può dire suo.
       if ((soloAdmin || NOME_RISERVATO_RE.test(String(clientId || ''))) && (res.status === 401 || res.status === 403)) {
         throw Object.assign(new Error(`firestore create fallito (${res.status}): token admin rifiutato, e questo feedback non parte da anonimo`), { accessoOwner: true });
@@ -733,6 +922,8 @@
         authRefused = res.status;
         delete doc.fields.senderProof;
         delete doc.fields.bigliettoLocale;
+        delete doc.fields.bigliettoDelSegno;
+        delete doc.fields.riservatoDichiarato;
         delete doc.fields.priority;
         delete doc.fields.priorityManual;
         res = null;
@@ -746,22 +937,18 @@
       if (NOME_RISERVATO_RE.test(String(clientId || ''))) {
         doc.fields.clientId = toFsValue(await maybeEncrypt('non-provato:' + String(clientId)));
       }
-      res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(doc),
-      });
+      res = await scrivi();
     }
-    const riprova = () => fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(doc),
-    });
-    if (!senderProof && res.status === 403 && doc.fields.updatedAt) {
+    // Regole pubblicate dopo l'app (#2117): il feedback parte senza versione ed errori piuttosto che non partire.
+    if (!senderProof && res.status === 403 && doc.fields.diagnosi) {
+      delete doc.fields.diagnosi;
+      res = await scrivi();
+    }
+    if (!senderProof && res.status === 403 && dateDelServer.includes('updatedAt')) {
       // Regole senza `updatedAt` ancora in produzione: si toglie solo quello,
       // non numero e titolo con tutto lo schema.
-      delete doc.fields.updatedAt;
-      res = await riprova();
+      dateDelServer = dateDelServer.filter((f) => f !== 'updatedAt');
+      res = await scrivi();
     }
     if (!senderProof && res.status === 403) {
       // Rules non ancora aggiornate ai campi nuovi (name/seq/subSeq/parentId/clientIdHash):
@@ -774,21 +961,20 @@
       delete doc.fields.clientIdHash; // S1.F2.2: rules vecchie potrebbero rifiutarlo
       delete doc.fields.walletPseudonym; // #652: idem, finché le regole non sono deployate
       seq = null;
-      res = await riprova();
+      res = await scrivi();
     }
-    // 409 ALREADY_EXISTS con documentId → il feedback è già stato scritto da un
+    // 409 ALREADY_EXISTS con l'id d'invio → il feedback è già stato scritto da un
     // tentativo precedente (identico submissionId). Non è un errore: successo
     // idempotente, nessun duplicato creato.
     const prova = idToken ? { senderProof, ...(authRefused ? { authRefused } : {}), ...(localOnly ? { localOnly: true } : {}) } : {};
-    if (docId && res.status === 409) {
+    if (idInvio && res.status === 409) {
       return { id: docId, seq: null, images: uploaded, files: uploadedFiles, failed, deduped: true, ...prova };
     }
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
       throw new Error(`firestore create fallito (${res.status}): ${errText.slice(0, 300)}`);
     }
-    const json = await res.json();
-    return { id: json.name?.split('/').pop() || '', seq, images: uploaded, files: uploadedFiles, failed, ...prova };
+    return { id: docId, seq, images: uploaded, files: uploadedFiles, failed, ...prova };
   }
 
   // È un TETTO, non un totale: oltre la soglia i più vecchi restano fuori,
@@ -806,7 +992,18 @@
   // `text` resta nella proiezione di proposito: è il titolo di ripiego dei
   // feedback senza `name` ed è il campo su cui cercano tutte e due le pagine.
   // Toglierlo svuoterebbe la ricerca invece di alleggerirla.
-  const CAMPI_DETTAGLIO = ['notes', 'livelli', 'reviewComment', 'images', 'files'];
+  // `noteFidate` va con `notes`: le impronte delle note fidate (#1919) contano solo accanto al testo che le ha.
+  const CAMPI_DETTAGLIO = ['notes', 'noteFidate', 'livelli', 'reviewComment', 'images', 'files', 'consegna', 'diagnosi'];
+
+  // I campi della fila sono un dato della macchina a stati (CAMPI_FILA): nelle pagine feedbackTransitions.js si carica
+  // prima di questo file, altrove lo si chiede qui. Una pagina che non li ha non mostra posti (feedbackCampiLista.test).
+  function campiFila() {
+    if (!global.SN_FB_TRANSITIONS && typeof require === 'function') {
+      try { require('./feedbackTransitions.js'); } catch (_) { /* fuori da Node: la pagina lo carica prima */ }
+    }
+    const c = global.SN_FB_TRANSITIONS && global.SN_FB_TRANSITIONS.CAMPI_FILA;
+    return Array.isArray(c) ? c.slice() : [];
+  }
 
   // I campi che un elenco mostra, ordina o filtra: tutti quelli che le regole
   // Firestore ammettono meno quelli di dettaglio, più `pipeline` (lo scrive il
@@ -818,13 +1015,19 @@
   const CAMPI_LISTA = [
     'archiveOverride', 'attesa', 'beatAt', 'blockReason', 'branch', 'capabilityGapId',
     'claimExpiresAt', 'claimNum', 'claimedAt', 'claimedBy', 'clientId',
-    'clientIdHash', 'createdAt', 'domandaId', 'fiducia', 'fiduciaDa', 'genitori', 'localApproval', 'localMerges', 'localOnly',
+    'clientIdHash', 'createdAt', 'domandaId', 'domandeBloccanti', 'fiducia', 'fiduciaDa', 'genitori', 'localApproval', 'localMerges', 'localOnly',
     'mittenteClasse', 'mittenteRuolo', 'name', 'parentId', 'pipeline',
-    'priority', 'priorityManual', 'reopenRequests', 'resolvedAt',
+    'priority', 'priorityManual', 'reopenRequests', 'resolvedAt', 'restaLocale',
     'resolvedInVersion', 'reviewDecision', 'reviewedAt', 'senderProof', 'seq', 'stalls',
     'starred', 'status', 'statusPublic', 'statusReason', 'subSeq', 'text',
     'title', 'url', 'userAgent', 'userNote', 'verifiedAt', 'votes',
     'updatedAt', 'waitsFor', 'walletPseudonym', 'workingResets', 'workingSince',
+    // Li scrive solo il server (#2270): il pacchetto e il rimando dei suoi originali, che le liste non contano.
+    'unisce', 'unitoIn',
+    // Li scrive solo il server alla fusione: le Statistiche contano le fusioni del giorno (#3115).
+    'fusoIl', 'fusioneSha',
+    // Li scrive solo il server (SPEC-FILA § 2.1, § 2.7): Gestione ne legge il posto e il fermo di ogni riga.
+    ...campiFila(),
   ];
 
   // Un documento letto con la proiezione della lista porta questo marchio: chi
@@ -834,24 +1037,12 @@
     return !!(fb && fb._proiezione);
   }
 
-  // Il caricamento ha toccato il tetto? Allora ogni numero che ne deriva è un
-  // "almeno N", non un totale.
-  function listHitCap(loaded, pageSize) {
-    const cap = Number(pageSize) > 0 ? Number(pageSize) : LIST_PAGE_SIZE;
-    return Array.isArray(loaded) && loaded.length >= cap;
-  }
-
   // Il «+» dice che è un minimo: un numero che afferma un totale che non conosce
   // sembra una risposta ed è peggio di nessun numero.
   function countLabel(n, truncated) {
     const v = Math.max(0, Math.trunc(Number(n) || 0));
     return truncated ? `(${v}+)` : `(${v})`;
   }
-
-  // Spiega il «+», e anche una sezione che sembra vuota perché i vecchi non sono in pagina:
-  // per questo non nomina il numero.
-  const COUNT_CAP_HINT =
-    `Caricati i ${LIST_PAGE_SIZE} feedback più recenti: se ce ne sono di più vecchi, non sono in pagina e non entrano nel conto.`;
 
   // Chi legge TUTTI i feedback (la Gestione, #676) non ha un tetto: il «+» lì
   // vuol dire che il freno sulle pagine ha interrotto la lettura.
@@ -877,7 +1068,10 @@
   // sapere se vale la pena riunire le schede pubbliche e rimettere in pari la
   // bacheca (una lista vera sì, il giro leggero del battito no) — e la
   // domanda non si può dedurre dai campi senza indovinare.
-  async function list({ pageSize = 200, timeoutMs = 0, fields = null, idToken = '', afterName = null, op = 'list' } = {}) {
+  // `uguale` ({ campo, valore }): il filtro che il database applica da sé, solo nella lettura col cursore sul nome.
+  async function list({ pageSize = 200, timeoutMs = 0, fields = null, idToken = '', afterName = null, op = 'list', uguale = null } = {}) {
+    // Un filtro che la strada scelta non sa portare si rifiuta: ignorato, tornerebbe tutto in silenzio (#1335).
+    if (uguale && typeof afterName !== 'string') throw new Error('filtro sul server disponibile solo nella lettura completa');
     // Da una pagina filo:// la lettura passa dal main, che ha il token admin
     // (#583): qui non c'è nessuna credenziale, e la collezione non è più
     // pubblica. Il main torna le righe già decodificate.
@@ -889,7 +1083,7 @@
       return marcaProiezione(await readViaMain(bridge, { op, pageSize, timeoutMs, fields }), fields);
     }
     if (typeof afterName === 'string') {
-      const { rows, readTime } = await listByNameDirect(COLLECTION, { pageSize, timeoutMs, afterName, idToken, fields });
+      const { rows, readTime } = await listByNameDirect(COLLECTION, { pageSize, timeoutMs, afterName, idToken, fields, uguale });
       if (readTime) Object.defineProperty(rows, 'readTime', { value: readTime, enumerable: false });
       return marcaProiezione(rows, fields);
     }
@@ -986,7 +1180,8 @@
   // pagine non mente — se scatta, la risposta lo dice.
   // `lista` (solo da una pagina): è il caricamento della Gestione, e il main ci
   // riunisce le schede e ci fa ripartire il giro (#676).
-  async function listAllPaged({ pageSize = LIST_PAGE_SIZE, timeoutMs = 0, idToken = '', maxPages = ALL_PAGES_MAX, fields = null, lista = false } = {}) {
+  // `uguale` ({ campo, valore }): solo le righe che il database trova uguali, filtrate da lui (#1335).
+  async function listAllPaged({ pageSize = LIST_PAGE_SIZE, timeoutMs = 0, idToken = '', maxPages = ALL_PAGES_MAX, fields = null, lista = false, uguale = null } = {}) {
     // Da una pagina filo:// il cursore non è percorribile: `list` rifiuta
     // apposta `afterName` (le credenziali stanno nel main, non qui). Quindi la
     // lettura completa la fa il main e torna di là, col suo `complete`. Senza
@@ -994,6 +1189,8 @@
     // alla prima riga (#496).
     const bridge = pageBridge();
     if (bridge) {
+      // Il main il filtro non lo riceve: senza questo rifiuto la pagina avrebbe tutte le righe credendole filtrate.
+      if (uguale) throw new Error('il filtro sul server non passa dalla porta delle pagine: chiedi le righe e filtrale qui');
       const r = await replyViaMain(bridge, { op: 'listAll', timeoutMs, ...(fields ? { fields } : {}), ...(lista ? { lista: true } : {}) });
       return { rows: marcaProiezione(Array.isArray(r.rows) ? r.rows : [], fields), complete: r.complete !== false, readTime: String(r.readTime || '') };
     }
@@ -1006,7 +1203,7 @@
     for (let page = 0; page < Math.max(1, Number(maxPages) || ALL_PAGES_MAX); page += 1) {
       const porta = (global.SN_FEEDBACK && global.SN_FEEDBACK.list) || list;
       // eslint-disable-next-line no-await-in-loop
-      const batch = await porta({ pageSize: limit, timeoutMs, idToken, afterName: cursor, fields });
+      const batch = await porta({ pageSize: limit, timeoutMs, idToken, afterName: cursor, fields, ...(uguale ? { uguale } : {}) });
       // Le pagine si leggono in momenti diversi: il giro della Gestione riparte dalla PRIMA (#676).
       if (page === 0 && batch && batch.readTime) readTime = String(batch.readTime);
       const arr = Array.isArray(batch) ? batch : [];
@@ -1280,6 +1477,25 @@
     return out;
   }
 
+  // Quanti documenti si leggono per un numero: il padre e i suoi figli stanno larghi qui dentro. Pieno vuol dire
+  // che oltre ce ne possono essere altri, e allora non si sceglie.
+  const NUMERO_RIGHE_MAX = 200;
+
+  // Il solo documento #seq.sub fra le righe lette per quel `seq`, o null. Due o più (un numero doppio, #1517) o una
+  // lettura piena: lancia con gli id in `numeroDoppio`, invece di legare il primo che capita. PURA.
+  function unicoDelNumero(rows, seq, sub, limite = NUMERO_RIGHE_MAX) {
+    const righe = Array.isArray(rows) ? rows : [];
+    const etichetta = `#${seq}${sub ? `.${sub}` : ''}`;
+    const trovati = righe.filter((r) => r && (Number(r.subSeq) || 0) === sub).map((r) => String(r._id));
+    if (trovati.length > 1) {
+      throw Object.assign(new Error(`${etichetta} è il numero di ${trovati.length} feedback (${trovati.join(', ')}): non scelgo io quale`), { numeroDoppio: trovati });
+    }
+    if (righe.length >= limite) {
+      throw Object.assign(new Error(`${etichetta}: più di ${limite - 1} feedback col numero ${seq}, non so dire se è uno solo`), { numeroDoppio: trovati });
+    }
+    return trovati[0] || null;
+  }
+
   // L'id del feedback col numero dato («676», «#676.1»): il registro dei
   // worker porta il numero, il giro vuole l'id (#676.1). Si legge chi ha quel
   // `seq` (il padre e i suoi figli), non la lista.
@@ -1292,10 +1508,9 @@
       from: [{ collectionId: COLLECTION }],
       where: { fieldFilter: { field: { fieldPath: 'seq' }, op: 'EQUAL', value: { integerValue: String(seq) } } },
       select: selectFields(['seq', 'subSeq']),
-      limit: 200,
+      limit: NUMERO_RIGHE_MAX,
     }, { timeoutMs, idToken, what: 'numero' });
-    const trovato = rows.find((r) => (Number(r && r.subSeq) || 0) === sub);
-    return trovato ? String(trovato._id) : null;
+    return unicoDelNumero(rows, seq, sub);
   }
 
   // Quanti invii in tutto: il contatore avanza PRIMA che il documento sia
@@ -1318,6 +1533,48 @@
     const doc = await res.json();
     const n = Number(fromFsValue(doc.fields?.value));
     return Number.isInteger(n) && n >= 0 ? n : null;
+  }
+
+  // Quanti feedback ci sono: il conto di Firestore costa una lettura ogni mille documenti (#2470). `null` = non lo so.
+  // `fra` ({ campo, valori }): solo quelli col campo uguale a uno dei valori (testi).
+  async function countAll({ timeoutMs = 0, idToken = '', fra = null } = {}) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (idToken) headers.Authorization = `Bearer ${idToken}`;
+    const structuredQuery = { from: [{ collectionId: COLLECTION }] };
+    if (fra) {
+      if (!fra.campo || !Array.isArray(fra.valori) || !fra.valori.length) throw new Error('conto filtrato senza campo o valori');
+      structuredQuery.where = { fieldFilter: { field: { fieldPath: String(fra.campo) }, op: 'IN', value: { arrayValue: { values: fra.valori.map((v) => ({ stringValue: String(v) })) } } } };
+    }
+    const body = { structuredAggregationQuery: { structuredQuery, aggregations: [{ alias: 'n', count: {} }] } };
+    const opts = { method: 'POST', headers, body: JSON.stringify(body) };
+    let timer = null;
+    if (timeoutMs > 0 && typeof AbortController !== 'undefined') {
+      const controller = new AbortController();
+      opts.signal = controller.signal;
+      timer = setTimeout(() => { try { controller.abort(); } catch (_) {} }, timeoutMs);
+    }
+    let res;
+    try { res = await fetch(`${FIRESTORE_BASE}:runAggregationQuery?key=${API_KEY}`, opts); } finally { if (timer) clearTimeout(timer); }
+    if (!res.ok) throw new Error(`firestore conto dei feedback fallito (${res.status})`);
+    const arr = await res.json();
+    const campo = Array.isArray(arr) ? arr.map((r) => r && r.result && r.result.aggregateFields && r.result.aggregateFields.n).find(Boolean) : null;
+    const n = Number(campo && campo.integerValue);
+    return Number.isInteger(n) && n >= 0 ? n : null;
+  }
+
+  // Il controllo leggero del giro della Gestione: quanti sono e l'ultimo firmato, con la sua ora di Firestore.
+  async function controlloLeggero({ timeoutMs = 0, idToken = '' } = {}) {
+    const [count, ultimi] = await Promise.all([
+      countAll({ timeoutMs, idToken }),
+      runQueryDirect({
+        from: [{ collectionId: COLLECTION }],
+        orderBy: [{ field: { fieldPath: 'updatedAt' }, direction: 'DESCENDING' }],
+        select: selectFields(['updatedAt']),
+        limit: 1,
+      }, { timeoutMs, idToken, what: 'ultimo cambiato' }),
+    ]);
+    const u = Array.isArray(ultimi) ? ultimi[0] : null;
+    return { count, ultimo: u && u._id ? { _id: String(u._id), _updateTime: u._updateTime || null } : null };
   }
 
   async function batchGetDirect(collectionId, wanted, { timeoutMs = 0, idToken = '', fields = null } = {}) {
@@ -1620,13 +1877,19 @@
   // righe non serve — ordina lui come gli pare. `idToken` serve per la
   // collezione vera, che senza credenziali non si legge (#583); la vista
   // pubblica lo lascia vuoto.
-  async function listByNameDirect(collectionId, { pageSize = LIST_PAGE_SIZE, timeoutMs = 0, afterName = '', idToken = '', fields = null } = {}) {
+  async function listByNameDirect(collectionId, { pageSize = LIST_PAGE_SIZE, timeoutMs = 0, afterName = '', idToken = '', fields = null, uguale = null } = {}) {
     const endpoint = `${FIRESTORE_BASE}:runQuery?key=${API_KEY}`;
     const structuredQuery = {
       from: [{ collectionId }],
       orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
       limit: pageSize,
     };
+    if (uguale) {
+      if (!uguale.campo || typeof uguale.valore !== 'string') throw new Error('filtro sul server senza campo o valore');
+      structuredQuery.where = {
+        fieldFilter: { field: { fieldPath: String(uguale.campo) }, op: 'EQUAL', value: { stringValue: uguale.valore } },
+      };
+    }
     // La proiezione vale anche qui: è la porta da cui passano le letture
     // COMPLETE (il cursore sul nome), cioè quelle che pagano di più. Senza,
     // chiedere tutta la collezione voleva dire scaricarne i documenti interi
@@ -1769,12 +2032,41 @@
     return statusPublicPrima === 'closed' && statusToPublic(statusDopo) === 'open';
   }
 
+  // Il tetto di `reviewComment` cifrato nelle regole (firestore.rules): sentinella in tests/unit/commentoRevisioneTetto.
+  const TETTO_COMMENTO_REVISIONE = 4000;
+  /** null se il commento entra; se no { caratteri, entrano }, contati come li vede chi scrive (#3093.1). PURA. */
+  function commentoRevisioneTroppoLungo(testo) {
+    const C = global.SN_FEEDBACK_CRYPTO;
+    // Senza il modulo che cifra la scrittura si ferma già in maybeEncrypt, col suo motivo.
+    if (!C || !C.byteChiariMassimi) return null;
+    const massimo = C.byteChiariMassimi(TETTO_COMMENTO_REVISIONE);
+    const lettere = Array.from(String(testo == null ? '' : testo));
+    let byte = 0;
+    let entrano = 0;
+    for (const ch of lettere) {
+      const cp = ch.codePointAt(0);
+      byte += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+      if (byte > massimo) return { caratteri: lettere.length, entrano };
+      entrano += 1;
+    }
+    return null;
+  }
+  function erroreCommentoLungo({ caratteri, entrano }) {
+    const n = (x) => x.toLocaleString('it-IT', { useGrouping: true });
+    const err = new Error(`Il testo è troppo lungo: ${n(caratteri)} caratteri, ne entrano ${n(entrano)}. Accorcialo e riprova.`);
+    err.tettoSuperato = true;
+    return err;
+  }
+
   // Aggiorna stato/note di un feedback esistente. status ∈ new|todo|done|verified|ignored.
   // opts.idToken (Firebase ID token) viene allegato come Bearer: serve perché le
   // Firestore rules verifichino che l'utente è un admin. Senza token la scrittura
   // riuscirà solo se le regole consentono l'accesso anonimo (sconsigliato).
   async function updateStatus(id, { status, notes, userNote, priority, priorityManual, reviewDecision, reviewComment, reviewedAt, starred, archiveOverride, localOnly, localApproval, localMerges, waitsFor }, opts = {}) {
     if (!id) throw new Error('id mancante');
+    // Prima di ogni cifratura e scrittura: oltre il tetto le regole rifiutano tutto il gesto, con un 403 senza causa.
+    const commentoLungo = reviewComment !== undefined ? commentoRevisioneTroppoLungo(reviewComment) : null;
+    if (commentoLungo) throw erroreCommentoLungo(commentoLungo);
     const idToken = opts.idToken;
     const fields = {};
     const mask = [];
@@ -1851,6 +2143,7 @@
     }
     // Le attese (#903): [{ id, num }] già controllate da SN_FB_ATTESE.valida; vuota o null le toglie (campo cancellato).
     if (waitsFor !== undefined) {
+      if (!opts.versione) throw new Error('attese non scritte: si scrivono solo sulla versione letta (SN_FB_ATTESE.scriviSullaLettura)');
       const lista = attesePerScrittura(waitsFor);
       if (lista.length) fields.waitsFor = toFsValue(lista);
       mask.push('waitsFor');
@@ -1885,9 +2178,11 @@
     touchUpdatedAt(fields, mask);
     const headers = { 'Content-Type': 'application/json' };
     if (idToken) headers.Authorization = `Bearer ${idToken}`;
+    // `opts.versione` (l'updateTime letto): si scrive solo se il documento è ancora quello (SN_FB_ATTESE.scriviSullaLettura).
+    const condizione = opts.versione ? `&currentDocument.updateTime=${encodeURIComponent(opts.versione)}` : '';
     const scrivi = () => {
       const qs = mask.map((m) => `updateMask.fieldPaths=${encodeURIComponent(m)}`).join('&');
-      const endpoint = `${FIRESTORE_BASE}/${COLLECTION}/${encodeURIComponent(id)}?${qs}&key=${API_KEY}`;
+      const endpoint = `${FIRESTORE_BASE}/${COLLECTION}/${encodeURIComponent(id)}?${qs}${condizione}&key=${API_KEY}`;
       return fetch(endpoint, { method: 'PATCH', headers, body: JSON.stringify({ fields }) });
     };
     let res = await scrivi();
@@ -1900,7 +2195,10 @@
     }
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
-      throw new Error(`firestore update fallito (${res.status}): ${errText.slice(0, 300)}`);
+      const err = new Error(`firestore update fallito (${res.status}): ${errText.slice(0, 300)}`);
+      const A = global.SN_FB_ATTESE;
+      if (condizione && A && A.conflittoDiScrittura(res.status, errText)) err.conflitto = true;
+      throw err;
     }
     return true;
   }
@@ -2048,6 +2346,7 @@
 
   global.SN_FEEDBACK = {
     submit,
+    vuotoInPartenza, messaggioVuoto, fraseAllegatiSaltati, byteDiDataUrl, TETTO_ALLEGATO,
     list,
     listResolved,
     listAll,
@@ -2059,8 +2358,9 @@
     listChangedDirect,
     getMany,
     versionsOf,
-    idDelNumero,
+    idDelNumero, unicoDelNumero,
     submissionCount,
+    countAll, controlloLeggero,
     // #583 — la vista pubblica: l'unica lettura dei feedback che non chiede
     // credenziali. Ci sono dentro i soli campi pubblici dei feedback chiusi.
     listPublic,
@@ -2090,11 +2390,11 @@
     CAMPI_LISTA,
     CAMPI_DETTAGLIO,
     soloLista,
-    listHitCap,
     countLabel,
-    COUNT_CAP_HINT,
     COUNT_INCOMPLETE_HINT,
     updateStatus,
+    TETTO_COMMENTO_REVISIONE,
+    commentoRevisioneTroppoLungo,
     // Esportata perché owner-feedback.mjs la riusa per scrivere statusPublic.
     statusToPublic,
     // La riapertura svuota il registro delle parti (#938).
@@ -2118,12 +2418,19 @@
     // un «grazie» e vedere la segnalazione riprovare in eterno nella coda.
     encryptionUnavailable,
     encryptionBlockedMessage,
+    encryptionBlockedForFiles,
     isEncryptionError,
+    tipoAllegato,
+    accodaTesto,
     sealForUpload,
-    // #582 — il confine degli allegati: la forma del nome (che storage.rules
+    // #582 — il confine degli allegati: la forma del nome e il tipo (che storage.rules
     // pretende), il riconoscimento di un URL del bucket e le intestazioni con
     // cui l'owner lo scarica. Pure, e usate anche dal main.
     attachmentPath,
+    ATTACHMENT_CONTENT_TYPE,
+    ATTACHMENT_EXT,
+    VOCE_DOCUMENTO,
+    voceDocumento,
     isAttachmentUrl,
     attachmentFetchHeaders,
     // La scritta di un collegamento che arriva da fuori: dice dove si va (#582).

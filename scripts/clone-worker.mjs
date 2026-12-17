@@ -3,14 +3,10 @@
 // dopo che il clone è sul ramo del lavoro. Una riga JSON; uscita 0 = fatto, 1 = no (col motivo), 2 = uso sbagliato.
 //   node scripts/clone-worker.mjs prepara <n> [--paralleli K] [--dest D] [--push-url U] | pacchetti <n> | togli <n> | elenco
 
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { allineaPacchetti, elencoCloni, preparaClone, togliClone } from './lib/clone-worker.mjs';
-import { pinnedRepoRoot } from './lib/tools-pin.mjs';
+import { repoDelLavoro } from './lib/tools-pin.mjs';
 
-const PRINCIPALE = process.env.FILO_REPO_ROOT
-  ? resolve(process.env.FILO_REPO_ROOT)
-  : (pinnedRepoRoot() || resolve(fileURLToPath(new URL('..', import.meta.url))));
+const PRINCIPALE = repoDelLavoro();
 
 function opzione(args, nome) {
   const i = args.indexOf(nome);

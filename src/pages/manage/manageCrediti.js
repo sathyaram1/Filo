@@ -8,19 +8,24 @@
   const MSG = (window.SN_MSG && window.SN_MSG.MSG) || {};
   const GET = MSG.ROUTINE_CREDITI_GET || 'routine_crediti_get';
   const SET = MSG.ROUTINE_CREDITI_SET || 'routine_crediti_set';
+  const RESET = MSG.ROUTINE_CREDITI_RESET || 'routine_crediti_reset';
   const RC = window.SN_ROUTINE_CREDITI;
   const $ = (id) => document.getElementById(id);
   const root = $('mgCrRoot');
   if (!root || !RC) return;
 
-  const ID = { riservaA: 'mgCrRiservaA', tettoB: 'mgCrTettoB', usdPer100: 'mgCrTaratura', rinnovoA: 'mgCrRinnovoA', rinnovoB: 'mgCrRinnovoB' };
+  const ID = { riservaA: 'mgCrRiservaA', tettoB: 'mgCrTettoB', usdPer100: 'mgCrTaratura', rinnovoA: 'mgCrRinnovoA', rinnovoB: 'mgCrRinnovoB', provaFino: 'mgCrProvaFino' };
   const TOLTO = {
     riservaA: 'Tolta: nessuna riserva su A.',
     tettoB: 'Tolto: nessun tetto su B.',
-    usdPer100: 'Tolta: vale quella predefinita, 2.150 $.',
+    usdPer100: 'Tolta: vale quella predefinita, 2.150 $, o quella misurata.',
     rinnovoA: 'Tolto: vale martedì alle 19.',
     rinnovoB: 'Tolto: vale mercoledì alle 9.',
+    provaFino: `Tolta: vale quella predefinita, ${RC.PROVA_FINO_PREDEFINITA}%.`,
   };
+  const TARATURA_RIGA = 'Dollari per una settimana intera, su A e su B.';
+  // Il tasto destro sul «Ho resettato» spiega cosa fa (#2884).
+  const SPIEGA_RESET = (a) => `Dici a Filo che hai resettato su claude.ai la quota della settimana di ${a}: i dollari contati ripartono da zero da adesso, la lettura vecchia della barra non conta più e le pause per quota finiscono. Il rinnovo non cambia. Si annulla per qualche minuto.`;
   const NON_LETTO = 'Non ho potuto leggere dal server: quello che vedi qui non viene da lì.';
   const SENZA_FRENI = 'Senza riserva di A né tetto di B i crediti non frenano le routine: niente riserva, niente passo del giorno, priorità basse sempre aperte.';
 
@@ -29,7 +34,11 @@
     campi[k] = { input: $(id), salva: $(`${id}Save`), msg: $(`${id}Msg`), inScrittura: false, esito: { testo: '', tipo: null } };
   }
   const righe = { A: $('mgCrRigaA'), B: $('mgCrRigaB') };
+  const resets = { A: { tasto: $('mgCrResetA'), msg: $('mgCrResetAMsg'), inCorso: false }, B: { tasto: $('mgCrResetB'), msg: $('mgCrResetBMsg'), inCorso: false } };
+  const rigaTaratura = $('mgCrTaraturaRiga');
   const avviso = $('mgCrAvviso');
+  // Quando il tasto «Annulla il reset» torna «Ho resettato»: allo scadere dell'annulla dato dal server.
+  let timerAnnulla = 0;
 
   let owner = false;
   // null = non letti: i campi restano vuoti e lo dicono, invece di mostrare un valore inventato.
@@ -80,8 +89,33 @@
     for (const [a, el] of Object.entries(righe)) {
       if (!el) continue;
       if (!owner) el.textContent = a === 'A' ? 'Solo l’owner vede e cambia i crediti delle routine.' : '';
-      else el.textContent = accounts && accounts[a] ? RC.rigaAccount(a, accounts[a]) : '–';
+      else el.textContent = accounts && accounts[a] ? RC.rigaAccount(a, accounts[a], { usdPer100: numeri && numeri.usdPer100 }) : '–';
     }
+    const adesso = Date.now();
+    let prossimo = 0;
+    for (const [a, r] of Object.entries(resets)) {
+      if (!r.tasto) continue;
+      const annullabile = owner && accounts && RC.resetAnnullabile(accounts[a], adesso);
+      // Lo stesso tasto, nella stessa scatola: finché il server lo concede, disfa il reset appena fatto
+      // (patterns/una-conferma-sul-posto-tiene-ferma-la-sua-scatola.md).
+      const etichetta = annullabile ? 'Annulla' : 'Ho resettato';
+      if (r.tasto.textContent !== etichetta) {
+        const b = annullabile ? r.tasto.getBoundingClientRect() : null;
+        r.tasto.style.minWidth = b && b.width ? `${b.width}px` : '';
+        r.tasto.style.minHeight = b && b.height ? `${b.height}px` : '';
+        r.tasto.textContent = etichetta;
+        if (!r.titolo) r.titolo = r.tasto.title;
+        r.tasto.title = annullabile ? 'Torna il conto di prima: il reset si annulla per qualche minuto' : r.titolo;
+      }
+      r.tasto.disabled = !owner || !accounts || !accounts[a] || r.inCorso;
+      if (annullabile) {
+        const fino = Number(accounts[a].annullabileFinoMs);
+        if (!prossimo || fino < prossimo) prossimo = fino;
+      }
+    }
+    clearTimeout(timerAnnulla);
+    if (prossimo) timerAnnulla = setTimeout(rifletti, Math.max(0, prossimo - adesso) + 50);
+    if (rigaTaratura) rigaTaratura.textContent = [TARATURA_RIGA, owner && accounts ? RC.testoMisure(accounts) : ''].filter(Boolean).join(' ');
     if (avviso) {
       avviso.hidden = !(owner && freni === 'numeri_assenti');
       avviso.textContent = avviso.hidden ? '' : SENZA_FRENI;
@@ -153,6 +187,50 @@
     return corsa;
   }
 
+  // «Ho resettato» o, finché si può, il suo annulla: niente conferma, il gesto si disfa dallo stesso tasto.
+  function resetta(a, { annulla = false } = {}) {
+    const r = resets[a];
+    if (!owner || !r || !r.tasto || r.inCorso) return Promise.resolve(false);
+    r.inCorso = true;
+    if (r.msg) { r.msg.textContent = annulla ? 'Rimetto il conto…' : 'Azzero il conto…'; r.msg.classList.remove('mg-ok', 'mg-err'); }
+    rifletti();
+    const corsa = fila.then(async () => {
+      const nato = ++tick;
+      let esito = null;
+      try { esito = await send({ type: RESET, account: a, annulla }); } catch (err) { esito = { ok: false, error: String((err && err.message) || err) }; }
+      r.inCorso = false;
+      const ok = !!(esito && esito.ok);
+      if (ok) accogli(esito, nato);
+      rifletti();
+      if (r.msg) {
+        r.msg.textContent = ok
+          ? (annulla ? `Rimesso il conto di prima su ${a}.` : `Resettato: i dollari di ${a} ripartono da zero.`)
+          : `${annulla ? 'Annulla' : 'Reset'} non riuscito: il conto NON è cambiato.${esito && esito.error ? ` ${esito.error}` : ''}`;
+        r.msg.classList.toggle('mg-ok', ok);
+        r.msg.classList.toggle('mg-err', !ok);
+      }
+      return ok;
+    });
+    fila = corsa.catch(() => false);
+    return corsa;
+  }
+  const annullabileOra = (a) => !!(accounts && RC.resetAnnullabile(accounts[a], Date.now()));
+  for (const [a, r] of Object.entries(resets)) {
+    if (!r.tasto) continue;
+    r.tasto.addEventListener('click', () => { resetta(a, { annulla: annullabileOra(a) }); });
+    r.tasto.addEventListener('contextmenu', (e) => {
+      const menu = window.SN_MANAGE_MENU;
+      if (!menu || !owner) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const voci = annullabileOra(a)
+        ? [{ testo: 'Annulla il reset', titolo: 'Torna il conto di prima', azione: () => { resetta(a, { annulla: true }); } }]
+        : [{ testo: 'Ho resettato', titolo: 'I dollari ripartono da zero da adesso', azione: () => { resetta(a); } }];
+      voci.push({ testo: 'Rileggi dal server', azione: () => { carica(); } });
+      menu.apri(e.clientX, e.clientY, voci, { spiegazione: SPIEGA_RESET(a) });
+    });
+  }
+
   for (const [k, c] of Object.entries(campi)) {
     if (!c.input) continue;
     if (c.salva) c.salva.addEventListener('click', () => { salva(k); });
@@ -172,6 +250,8 @@
         const menu = window.SN_MANAGE_MENU;
         if (!menu || !owner) return;
         e.preventDefault();
+        // «Prova fino a» sta dentro il blocco della taratura: il menu è quello del campo più vicino.
+        e.stopPropagation();
         const voci = [];
         if (numeri && numeri[k] !== null) {
           voci.push({ testo: 'Togli il numero', titolo: 'Torna al valore predefinito', azione: () => { c.input.value = ''; salva(k); } });
@@ -198,7 +278,7 @@
     window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed')) carica(); });
   }
 
-  window.__mgCrediti = { carica, salva };
+  window.__mgCrediti = { carica, salva, resetta };
   rifletti();
   // Aperta direttamente sui Crediti (scheda ricordata), la scheda può essersi mostrata prima di questo file.
   if (document.querySelector('.mg-tab[data-tab="crediti"].mg-tab--active')) carica();

@@ -641,7 +641,7 @@ test('le statistiche contano per classe: quella scritta dal server, o calcolata 
 // Ogni lavorazione contata dal riquadro «Feedback lavorati» deve uscire da una
 // sola porta: una fetta, i fermati, quelle ancora in mezzo al giro, o una
 // delle due caselle del «non si sa». Prima si scartava in silenzio ogni
-// lavorazione senza una partenza del verificatore, cioè ogni lavoro in mano
+// lavorazione senza una verifica partita, cioè ogni lavoro in mano
 // alla correzione in quel momento.
 
 const quadra = (r) => r.giri.fette.reduce((s, f) => s + f.n, 0)

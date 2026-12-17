@@ -1,10 +1,7 @@
-// #1120 — dà inviti solo chi ha collegato Google: la pagina Crediti, senza collegamento, mostra «Collega Google per
-// dare i tuoi inviti» al posto dei codici, e i rifiuti nuovi del riscatto (inviter_not_linked, network_cap) arrivano
-// all'utente con la loro frase. Server e identità simulati come in wallet-credits.spec.mjs.
+// #1120 — i rifiuti nuovi del riscatto (inviter_not_linked, network_cap) arrivano all'utente con la loro frase.
+// Server e identità simulati come in wallet-credits.spec.mjs.
 
 import { createServer } from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { CONFIRM_HOST, confirmText } from './helpers/confirm.mjs';
 
@@ -69,7 +66,7 @@ test.beforeAll(async () => {
 });
 
 const T_ATTESA_RETE = 'primo avvio dal link: se dalla connessione sono già entrati in tre, la home dice perché e quando riprovare';
-const T_ATTESA_SENZA_GOOGLE = 'primo avvio dal link senza Google: il benvenuto non promette inviti da dare e dice dove collegarlo';
+const T_ATTESA_SENZA_GOOGLE = 'primo avvio dal link: il benvenuto dice che Filo è pronto, senza promettere inviti da dare né crediti (#3148)';
 
 test.beforeEach(({}, testInfo) => {
   redeemed = false; linked = false; rifiuto = null; inAttesa = null; giaUsato = false;
@@ -92,101 +89,6 @@ test.afterAll(async () => {
   delete process.env.FILO_IDENTITY_ENDPOINT;
   delete process.env.FILO_SECURE_TOKEN_ENDPOINT;
   await new Promise((r) => server.close(r));
-});
-
-// L'accesso a Google resta in sospeso finché il test non lo chiude con __chiudiAccesso(esito); un esito ok fa
-// risultare dentro anche la lettura dei crediti, come fa il main vero dopo un accesso.
-async function accessoFinto(page) {
-  await page.evaluate(() => {
-    const real = window.filo.message.bind(window.filo);
-    const MSG = window.SN_MSG.MSG;
-    let dentro = false;
-    window.__accessi = [];
-    window.__chiudiAccesso = (esito) => {
-      if (esito && esito.ok) dentro = true;
-      window.__accessi[window.__accessi.length - 1].resolve(esito);
-    };
-    window.filo.message = (msg) => {
-      if (msg.type === MSG.AUTH_SIGNIN) return new Promise((resolve) => window.__accessi.push({ resolve }));
-      if (msg.type === MSG.GET_CREDITS) return Promise.resolve(real(msg)).then((r) => ({ ...(r || {}), signedIn: dentro }));
-      return real(msg);
-    };
-  });
-}
-
-async function entra(page) {
-  await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
-  await page.fill('#inviteCode', 'abcd-efgh');
-  await page.click('#redeemBtn');
-  await expect(page.locator('#redeemMsg')).toContainText('riscattato', { timeout: 10000 });
-}
-
-function scatto(page, nome) {
-  const dir = path.join(process.cwd(), 'tests', '.shots');
-  fs.mkdirSync(dir, { recursive: true });
-  return page.screenshot({ path: path.join(dir, `${nome}.png`) });
-}
-
-test('senza Google collegato i codici non ci sono: c\'è «Collega Google», e collegato compaiono i tre codici', async ({ openTab }) => {
-  const page = await openTab('filo://credits/credits.html');
-  await entra(page);
-
-  const sezione = page.locator('#invitesSection');
-  const collega = page.locator('#linkGoogleBtn');
-  await expect(sezione).toBeVisible();
-  await expect(collega).toHaveText('Collega Google per dare i tuoi inviti');
-  await expect(page.locator('#invites li')).toHaveCount(0);
-  await expect(page.locator('#invitesLockedNote')).toBeHidden();
-  await scatto(page, 'inviti-google-scollegato');
-
-  await accessoFinto(page);
-  await collega.click();
-  await expect(collega).toBeDisabled();
-  await expect(collega).toContainText('Continua nella scheda di Google');
-  await page.waitForFunction(() => window.__accessi.length === 1);
-
-  linked = true;
-  await page.evaluate(() => window.__chiudiAccesso({ ok: true, profile: { email: 'io@example.com' } }));
-  const codici = page.locator('#invites li');
-  await expect(codici).toHaveCount(3, { timeout: 10000 });
-  await expect(codici.nth(0).locator('.sn-wallet-code')).toHaveText('AAAA-2222');
-  await expect(page.locator('#invitesLocked')).toBeHidden();
-});
-
-test('accesso fatto ma account Google legato a un\'altra copia di Filo: la pagina lo dice e propone di riprovare', async ({ openTab }) => {
-  const page = await openTab('filo://credits/credits.html');
-  await entra(page);
-  await accessoFinto(page);
-
-  const collega = page.locator('#linkGoogleBtn');
-  const nota = page.locator('#invitesLockedNote');
-  // Un accesso non riuscito si dice con la frase del main, e il pulsante torna.
-  await collega.click();
-  await page.waitForFunction(() => window.__accessi.length === 1);
-  await page.evaluate(() => window.__chiudiAccesso({ ok: false, code: 'annullato', error: 'Hai chiuso la pagina di Google prima di finire.' }));
-  await expect(nota).toHaveText('Hai chiuso la pagina di Google prima di finire.');
-  await expect(collega).toBeEnabled();
-  await expect(collega).toHaveText('Collega Google per dare i tuoi inviti');
-
-  // Dentro con Google, ma il server dice ancora need_google.
-  await collega.click();
-  await page.waitForFunction(() => window.__accessi.length === 2);
-  await page.evaluate(() => window.__chiudiAccesso({ ok: true, profile: { email: 'io@example.com' } }));
-  await expect(nota).toContainText('già legato a un’altra copia di Filo', { timeout: 10000 });
-  await expect(collega).toHaveText('Riprova a collegare Google');
-  await expect(page.locator('#invites li')).toHaveCount(0);
-  await scatto(page, 'inviti-google-legato-altrove');
-});
-
-test('account Google che ha già dato i suoi inviti da un\'altra copia di Filo: niente codici, niente pulsante, e la pagina dice perché', async ({ openTab }) => {
-  linked = true; giaUsato = true;
-  const page = await openTab('filo://credits/credits.html');
-  await entra(page);
-  await expect(page.locator('#invitesSection')).toBeVisible();
-  await expect(page.locator('#invitesLockedNote')).toHaveText('Il tuo account Google ha già dato i suoi inviti da un’altra copia di Filo: si danno da quella.');
-  await expect(page.locator('#linkGoogleBtn')).toBeHidden();
-  await expect(page.locator('#invites li')).toHaveCount(0);
-  await scatto(page, 'inviti-google-gia-usato');
 });
 
 test('i rifiuti nuovi del riscatto si spiegano: invito di chi non ha Google, troppe entrate dalla stessa connessione con l\'ora', async ({ openTab }) => {
@@ -226,7 +128,8 @@ test(T_ATTESA_SENZA_GOOGLE, async ({ app }) => {
   expect(h, 'la home è aperta all\'avvio').toBeTruthy();
   await expect(h.locator(CONFIRM_HOST)).toBeVisible({ timeout: 40000 });
   const detto = await confirmText(h);
-  expect(detto).toContain('Sei entrato con un invito');
-  expect(detto).toContain('colleghi Google per avere anche inviti da dare');
-  expect(detto).not.toContain('insieme ai tuoi inviti da dare');
+  expect(detto).toContain('invito ha funzionato');
+  expect(detto).toContain('Filo è pronto');
+  expect(detto).not.toContain('inviti');
+  expect(detto).not.toContain('crediti');
 });

@@ -1,4 +1,4 @@
-// Le consegne mandate direttamente dal canale partono solo dal ramo assegnato (#772, ROUTINE-BRANCH-INTEGRITY.md § C).
+// Le consegne mandate direttamente dal canale partono solo dal ramo assegnato (#772, docs/ROUTINE-BRANCH-INTEGRITY.md § C).
 // Rosso senza la modifica: dalla cartella sul ramo sbagliato la consegna arriva al server, col ramo dichiarato.
 // La guardia vive in lib/branch-integrity (guardiaConsegna); qui la strada intera della riga di comando.
 
@@ -11,6 +11,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { fileConsegna } from '../helpers/consegnaDiProva.mjs';
 
 const {
   writeBranchState, withCheckpoint, writeExpectation, readBranchState, ensureSessionExcludes,
@@ -25,7 +26,7 @@ const REPORT = 'Corretto il salvataggio col titolo vuoto: ora salva anche senza 
 
 // Le quattro consegne che valgono per un commit; le altre non guardano il ramo.
 const CONSEGNE = {
-  revisione: ['status', '--status', 'revision_capability', '--notes', REPORT, '--frase', 'ora va'],
+  revisione: ['status', '--status', 'revision_capability', '--notes', REPORT, '--frase', 'ora va', '--consegna', fileConsegna()],
   correzione: ['fixed', '--report', REPORT],
   critica: ['verdict', '--critique', REPORT],
   sicurezza: ['secaudit', '--verdict', 'pass'],
@@ -260,7 +261,7 @@ test('la correzione registrata da dispatch col lavoro in un worktree: non regist
     };
     delete env.FILO_DISPATCH_STATE_DIR;
     const DISPATCH = fileURLToPath(new URL('../../scripts/dispatch.mjs', import.meta.url));
-    const r = await new Promise((ok) => execFile(process.execPath, [DISPATCH, '--record-fixed', ID, `${REPORT} Il resto del ramo resta com'era, senza altre modifiche.`], { env, cwd: work },
+    const r = await new Promise((ok) => execFile(process.execPath, [DISPATCH, '--record-fixed', ID, `${REPORT} Il resto del ramo resta com'era, senza altre modifiche.`, '--motivo', 'ripresa'], { env, cwd: work },
       (err, so, se) => ok({ code: err ? (err.code ?? 1) : 0, se: String(se || '') })));
     assert.equal(r.code, 1, r.se);
     assert.match(r.se, /NON REGISTRATO: .*non contiene un commit fatto dopo l'inizio di questo lavoro/);

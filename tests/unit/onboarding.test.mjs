@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -26,6 +27,7 @@ require(join(ROOT, 'src', 'shared', 'onboarding.js'));
 require(join(ROOT, 'src', 'shared', 'capabilities.js'));
 require(join(ROOT, 'src', 'shared', 'constants.js'));
 require(join(ROOT, 'src', 'shared', 'actionLevels.js'));
+require(join(ROOT, 'src', 'shared', 'actionTools.js'));
 
 const O = globalThis.SN_ONBOARDING;
 const C = globalThis.SN_CONST;
@@ -43,10 +45,12 @@ test('si registra su globalThis con la sua API', () => {
 
 test("l'elenco copre le cose da scoprire E quelle da dire", () => {
   const ids = O.ITEMS.map((i) => i.id);
-  for (const id of ['profilo', 'stile', 'autonomia', 'estetica', 'privacy', 'modelli', 'crediti']) {
+  for (const id of ['profilo', 'stile', 'autonomia', 'estetica', 'privacy', 'contatori', 'modelli', 'crediti']) {
     assert.ok(ids.includes(id), `manca la voce "${id}"`);
   }
-  assert.deepEqual(O.ITEMS.filter((i) => i.kind === 'scoprire').map((i) => i.id), ['profilo', 'stile', 'autonomia']);
+  // I contatori anonimi sono una scelta da fare, non una cosa da dire (#1461); la privacy pure: quanto Filo manda ai
+  // modelli lo dice l'utente, con un clic (#1589).
+  assert.deepEqual(O.ITEMS.filter((i) => i.kind === 'scoprire').map((i) => i.id), ['profilo', 'stile', 'autonomia', 'privacy', 'contatori']);
   assert.equal(new Set(ids).size, ids.length, 'id duplicati');
   for (const i of O.ITEMS) {
     assert.ok(i.label && i.detail, `voce ${i.id} senza etichetta o dettaglio`);
@@ -390,9 +394,9 @@ test('il prompt della chat riceve l’elenco di cosa resta da scoprire e da dire
 
   const conOnb = C.PROMPTS.filoChat({ capacita: 'x', onboarding: checklist, onboardingTurns: 1, onboardingMax: 5 });
   assert.match(conOnb, /STAI ACCOGLIENDO QUESTO UTENTE/);
-  // L'azione è uno strumento nativo (actionTools.js) che entra solo durante
-  // l'intervista: il prompt deve dirlo, altrimenti il modello non sa che ce l'ha.
-  assert.match(conOnb, /strumento in più[^\n]*ONBOARDING/, 'senza l’azione non può spuntare niente');
+  // L'azione è uno strumento nativo (actionTools.js) che c'è sempre ma vale solo durante l'intervista: il prompt
+  // deve dirlo, altrimenti il modello non sa che può usarlo adesso.
+  assert.match(conOnb, /filo_su_di_se\(intervista\) vale solo adesso/, 'senza l’azione non può spuntare niente');
   assert.match(conOnb, /basta così/, 'deve saper chiudere quando glielo si chiede');
   // …e altrettanto esplicitamente NON deve chiudere per un rifiuto: la
   // distinzione la fa anche l'app, ma il modello è l'altra porta da cui lo
@@ -460,7 +464,8 @@ test('l’autonomia è una voce da scoprire, e la si spunta dopo la scelta (#118
   const voce = O.ITEMS.find((i) => i.id === 'autonomia');
   assert.equal(voce.kind, 'scoprire');
   assert.match(voce.applica, /"autonomia": true/, 'il modello deve sapere come mostrare la scelta');
-  assert.match(voce.applica, /cambia solo lui/, 'e che il livello non lo cambia lui');
+  assert.match(voce.applica, /il clic lo salva già/, 'che il clic non va rifatto');
+  assert.match(voce.applica, /impostazioni\(imposta\) con chiave autonomia/, 'e che detto a parole lo cambia come in chat (#1312)');
   assert.match(O.renderChecklistForPrompt(O.emptyState()), /\[ \] autonomia/);
 });
 
@@ -481,6 +486,23 @@ test('con la scelta dell’autonomia a schermo l’intervista non si chiude da s
   for (let i = 0; i < O.HARD_MAX_EXCHANGES; i++) lunga = O.mostraSceltaAutonomia(O.appendTurn(lunga, { role: 'user', text: `m${i}` }));
   assert.equal(O.shouldForceClose(lunga), true);
   assert.equal(O.autonomiaInSospeso(O.restart(mostrata)), false, 'rifarla riparte senza scelte in sospeso');
+});
+
+// #1589 — la scelta del livello di privacy segue la regola della scelta dell'autonomia.
+test('la scelta della privacy: voce da scoprire, resta sotto il turno, tiene aperta l’intervista finché l’utente non scrive', () => {
+  const voce = O.ITEMS.find((i) => i.id === 'privacy');
+  assert.equal(voce.kind, 'scoprire');
+  assert.match(voce.applica, /"privacy": true/);
+  assert.match(voce.detail, /Password, carte e codici non escono/);
+  let s = O.appendTurn(O.emptyState(), { role: 'filo', text: 'Quanto mando ai modelli?', privacy: true });
+  assert.equal(O.normalize(JSON.parse(JSON.stringify(s))).thread[0].privacy, true);
+  const mostrata = O.mostraSceltaPrivacy(O.tick(O.emptyState(), O.ITEM_IDS).state);
+  assert.equal(O.privacyInSospeso(O.normalize(JSON.parse(JSON.stringify(mostrata)))), true);
+  assert.equal(O.shouldForceClose(mostrata), false, 'elenco completo, ma la scelta è a schermo');
+  const risposto = O.appendTurn(mostrata, { role: 'user', text: 'Scelgo Chiedi sempre.' });
+  assert.equal(O.privacyInSospeso(risposto), false);
+  assert.equal(O.shouldForceClose(risposto), true);
+  assert.equal(O.privacyInSospeso(O.restart(mostrata)), false);
 });
 
 // #1297 — «Riprendiamola» riprende dalla domanda in sospeso, non dalla prima.
@@ -581,11 +603,83 @@ test('rifatta o ripresa, l’intervista porta il segno che la lega alle pagine c
   assert.equal(O.normalize({ rifatta: 'si' }).rifatta, undefined);
 });
 
+test('#1398 — rifatta o ripresa, il prompt non dice al modello che l’utente è appena arrivato', () => {
+  const checklist = O.renderChecklistForPrompt(O.emptyState());
+  const primo = C.PROMPTS.filoChatOnboarding({ onboarding: checklist, onboardingTurns: 1, onboardingMax: 5 });
+  assert.match(primo, /appena arrivato su Filo/);
+  const rifatta = C.PROMPTS.filoChatOnboarding({ onboarding: checklist, onboardingTurns: 1, onboardingMax: 5, onboardingRifatta: true });
+  assert.doesNotMatch(rifatta, /appena arrivato|prima conversazione/, 'con memoria e filo davanti, «appena arrivato» è falso');
+  assert.match(rifatta, /Non è il primo avvio/);
+  assert.ok(rifatta.includes(checklist), 'l’elenco arriva lo stesso');
+  const intero = C.PROMPTS.filoChat({ capacita: 'x', onboarding: checklist, onboardingRifatta: true });
+  assert.match(intero, /Non è il primo avvio/, 'anche dal prompt in un pezzo solo');
+});
+
+test('#2536 — intervista rifatta: il divieto di citare copre la memoria, non solo le conversazioni passate', () => {
+  const checklist = O.renderChecklistForPrompt(O.emptyState());
+  const rifatta = C.PROMPTS.filoChatOnboarding({ onboarding: checklist, onboardingTurns: 1, onboardingMax: 5, onboardingRifatta: true });
+  // Detto solo delle conversazioni passate, il modello leggeva il profilo come permesso («Bene Luca, geometra»).
+  const divieto = rifatta.match(/Finché dura l'intervista,[^\n]*?conta solo quello che ti dice qui/)?.[0] || '';
+  assert.match(divieto, /dalla MEMORIA o dalle conversazioni passate/, 'il divieto nomina la memoria');
+  assert.match(divieto, /non lo nomini se non è lui a chiederti cosa ricordi, non glielo attribuisci/, 'né citato di sua iniziativa né attribuito a lui');
+  assert.match(divieto, /impostazione o in memoria\(scrivi\)/, 'né riscritto come se l’avesse detto oggi');
+  const primo = C.PROMPTS.filoChatOnboarding({ onboarding: checklist, onboardingTurns: 1, onboardingMax: 5 });
+  assert.doesNotMatch(primo, /Finché dura l'intervista/, 'al primo avvio la memoria è vuota: niente divieto');
+});
+
+// #2536.1 — con la memoria tolta dal CONTESTO il modello la prendeva per vuota: «di te non so niente», «niente da
+// togliere», e la riga chiesta da togliere restava.
+test('#2536.1 — memoria nascosta nell’intervista: c’è, si legge se la chiede lui, dimentica e correggi la trovano', () => {
+  const checklist = O.renderChecklistForPrompt(O.emptyState());
+  const base = { onboarding: checklist, onboardingTurns: 1, onboardingMax: 5, onboardingRifatta: true };
+  const nascosta = C.PROMPTS.filoChatOnboarding({ ...base, memoriaNascosta: true });
+  assert.match(nascosta, /MEMORIA \(chi è, preferenze e memorie per argomento\) non ce l'hai davanti apposta, ma c'è/);
+  assert.match(nascosta, /non dirgli che è vuota o che di lui non sai niente/);
+  assert.match(nascosta, /cosa ricordi o sai di lui, leggila con memoria\(leggi\)/);
+  assert.match(nascosta, /memoria\(dimentica\) e memoria\(correggi\) funzionano come sempre: leggila prima con memoria\(leggi\)/,
+    'senza la riga davanti il modello indovinava le parole («gatto pepe») e non trovava niente');
+  assert.match(C.PROMPTS.filoChatContext({ ...base, memoriaNascosta: true }), /memoria\(leggi\)/, 'anche dal ripiego senza filo');
+  // La frase segue la decisione che toglie la memoria, non il fatto che l'intervista sia rifatta.
+  const davanti = C.PROMPTS.filoChatOnboarding(base);
+  assert.match(davanti, /Non è il primo avvio/);
+  assert.doesNotMatch(davanti, /non ce l'hai davanti|memoria\(leggi\)/, 'con la memoria nel CONTESTO non le si dice che manca');
+  assert.doesNotMatch(C.PROMPTS.filoChatOnboarding({ onboarding: checklist, memoriaNascosta: true }), /Non è il primo avvio/);
+  const memoria = globalThis.SN_ACTION_TOOLS.definitions().find((t) => t.function.name === 'memoria');
+  assert.ok(memoria.function.parameters.properties.azione.enum.includes('leggi'), 'memoria(leggi) è uno strumento vero');
+});
+
+test('#2536.1 — turnoChat: la frase sulla memoria nascosta viene dalla stessa decisione che la toglie', () => {
+  const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'turnoChat.js'), 'utf8');
+  const decisioni = [...src.matchAll(/const memoriaNascosta = /g)];
+  assert.equal(decisioni.length, 1, 'una decisione sola');
+  assert.match(src, /memoriaNascosta \? \{\} : await memoriaPerModello\(\)/, 'la decisione toglie la memoria');
+  assert.match(src, /^\s+memoriaNascosta,$/m, 'e passa così com’è al payload della chat');
+  const chiamate = [...src.matchAll(/PROMPTS\.filoChatOnboarding\(\{[^)]*\}\)/g)].map((m) => m[0]);
+  assert.ok(chiamate.length >= 1);
+  for (const c of chiamate) assert.match(c, /memoriaNascosta: payloadBase\.memoriaNascosta/, c);
+});
+
 test('#1592 — l’intervista di benvenuto non lega l’accesso Google al voto né nomina la Bacheca', () => {
   // La Bacheca è in pausa per chi non è owner: l'intervista non può promettere una cosa che il nuovo utente non vede.
   for (const i of O.ITEMS) {
     const testo = `${i.label} ${i.detail || ''} ${i.applica || ''}`;
     assert.doesNotMatch(testo, /\bvot|bacheca|ancora rotto/i, `la voce «${i.id}» nomina il voto o la Bacheca`);
   }
-  assert.match(O.ITEMS.find((i) => i.id === 'crediti').detail, /L’accesso Google serve per dare inviti ad altri/);
+  // #3148: l'ingresso è libero e i crediti non ci sono più; la voce racconta la settimana in percentuale.
+  const settimana = O.ITEMS.find((i) => i.id === 'crediti');
+  assert.doesNotMatch(`${settimana.label} ${settimana.detail}`, /\bcrediti\b|codice d’invito/i);
+  assert.match(settimana.detail, /Uso di Filo/);
+});
+
+// #1461 — chi risponde a parole alla domanda sui contatori deve ottenere quello che ha detto: l'istruzione nomina lo
+// strumento e la chiave della chat che li accendono e li spengono davvero, e non dice al modello che non può farlo.
+test('la voce dei contatori dice come applicare una risposta data a parole, con una chiave che esiste', () => {
+  for (const m of ['tabColor', 'constants', 'contenutoEsterno', 'preferences']) require(join(ROOT, 'src', 'shared', `${m}.js`));
+  const voce = O.ITEMS.find((i) => i.id === 'contatori');
+  assert.match(voce.applica, /a parole/);
+  assert.doesNotMatch(voce.applica, /non hai un.azione/i);
+  const m = /impostazioni\(imposta\), chiave "([^"]+)"/.exec(voce.applica);
+  assert.ok(m, 'l’istruzione nomina impostazioni(imposta) e la sua chiave');
+  assert.deepEqual(globalThis.SN_PREF.buildPreferencePartial(m[1], false).partial, { contatori: { attivi: false } });
+  assert.deepEqual(globalThis.SN_PREF.buildPreferencePartial(m[1], true).partial, { contatori: { attivi: true } });
 });

@@ -9,12 +9,9 @@
   const Storage = window.SN_STORAGE;
   const $ = (id) => document.getElementById(id);
 
+  // Il titolo di una memoria per argomento è quello che Filo le ha dato (SN_MEMORIE.titolo legge i nomi di prima).
   const NOMI = { PROFILO: 'Chi sei', PREFERENZE: 'Cosa preferisci' };
-  const nomeGruppo = (nome) => {
-    if (NOMI[nome]) return NOMI[nome];
-    const t = String(nome || '').replace(/_+/g, ' ').trim().toLowerCase();
-    return t ? t[0].toUpperCase() + t.slice(1) : 'Altro';
-  };
+  const nomeGruppo = (nome) => NOMI[nome] || window.SN_MEMORIE.titolo(nome) || 'Altro';
 
   function icona(nome, size = 15) {
     const I = window.SN_ICONS;
@@ -44,19 +41,23 @@
 
   const chiave = (it) => {
     if (it.tipo === 'nascosta') return `n:${it.id}`;
+    if (it.tipo === 'proposta') return `p:${it.id}`;
     if (it.tipo === 'sito') return `s:${it.host}`;
-    if (it.via && it.via.lezione) return `l:${it.via.lezione.ts}|${it.via.lezione.text}`;
     return `m:${it.via.modulo}|${it.via.riga}`;
   };
 
   function gruppi(d) {
     const out = [];
+    // Le memorie che la compattazione ha proposto da una conversazione che aveva letto testo di fuori: entrano solo col
+    // sì dell'utente (SPEC-CONTESTO § Il sospetto non passa nel riassunto), quindi stanno in cima.
+    if (d.inAttesa && d.inAttesa.length) {
+      out.push({ id: 'proposte', titolo: 'Da confermare', righe: d.inAttesa.map((p) => ({ ...p, tipo: 'proposta', fonti: Array.isArray(p.fonti) ? p.fonti : [] })) });
+    }
     const posto = (n) => (n === 'PROFILO' ? 0 : n === 'PREFERENZE' ? 1 : 2);
     for (const m of [...(d.moduli || [])].sort((a, b) => posto(a.nome) - posto(b.nome))) {
       if (!m.righe || !m.righe.length) continue;
       out.push({ id: `m:${m.nome}`, titolo: nomeGruppo(m.nome), righe: m.righe.map((r) => ({ ...r, tipo: 'riga' })) });
     }
-    if (d.lezioni && d.lezioni.length) out.push({ id: 'lezioni', titolo: 'Imparato da poco', righe: d.lezioni.map((r) => ({ ...r, tipo: 'riga' })) });
     if (d.sempreAperte && d.sempreAperte.length) {
       out.push({ id: 'siti', titolo: 'Siti sempre aperti', righe: d.sempreAperte.map((s) => ({ tipo: 'sito', host: s.host, testo: `Tieni sempre aperto ${s.host}`, nata: s.ts, fonti: [] })) });
     }
@@ -70,8 +71,22 @@
 
   const nodi = new Map();
   const gruppiEl = new Map();
+  let ridisegno = false;
 
+  // Spostare nel DOM la riga in correzione le toglie il fuoco: non è l'utente che esce, quindi non salva né chiude, e
+  // campo e cursore tornano come erano (#872.5: la seconda riga aperta si richiudeva al salvataggio della prima).
   function disegna() {
+    const fuoco = inModifica && nodi.get(inModifica) && nodi.get(inModifica).el.contains(document.activeElement) ? document.activeElement : null;
+    const sel = fuoco && typeof fuoco.selectionStart === 'number' ? [fuoco.selectionStart, fuoco.selectionEnd, fuoco.selectionDirection] : null;
+    ridisegno = true;
+    try { ridisegnaGruppi(); } finally { ridisegno = false; }
+    if (fuoco && fuoco.isConnected && document.activeElement !== fuoco) {
+      fuoco.focus({ preventScroll: true });
+      if (sel) fuoco.setSelectionRange(...sel);
+    }
+  }
+
+  function ridisegnaGruppi() {
     const box = $('gruppi');
     const gs = gruppi(dati || {});
     $('vuoto').hidden = gs.length > 0;
@@ -209,7 +224,13 @@
     tasti.className = 'qd-tasti';
     if (it.tipo === 'riga') {
       tasti.append(tasto('pencil', 'Correggi', () => correggi(r)));
-      tasti.append(tasto('close', 'Togli dalla memoria', () => togli(it), 'qd-via'));
+      const via = tasto('close', 'Togli dalla memoria', () => togli(it), 'qd-via');
+      // Tolta non è cancellata (#872): il fumetto dice dove resta e cosa la toglie del tutto (#1541).
+      via.dataset.tip = 'Togli dalla memoria\nResta fra le nascoste, così Filo non la reimpara. Per toglierla del tutto: «Cancella per sempre».';
+      tasti.append(via);
+    } else if (it.tipo === 'proposta') {
+      tasti.append(tasto('check', 'Tienila in memoria', () => decidi(it, true)));
+      tasti.append(tasto('close', 'Non tenerla', () => decidi(it, false), 'qd-via'));
     } else if (it.tipo === 'sito') {
       tasti.append(tasto('close', 'Non tenerlo più aperto', () => togli(it), 'qd-via'));
     } else {
@@ -232,8 +253,15 @@
       e.append(' · ', b);
     }
     e.hidden = false;
-    clearTimeout(esito.t);
-    esito.t = setTimeout(() => { e.hidden = true; }, id ? 9000 : 4000);
+    window.SN_AVVISI.aTempo(e, id ? undefined : 4000, () => { e.hidden = true; }, { pulsante: !!id });
+  }
+
+  async function decidi(it, tieni) {
+    const r = await send({ type: MSG.FILO_MEMORIA_PROPOSTA, id: it.id, tieni });
+    const perche = r && r.rifiuto ? r.rifiuto : 'somiglia a una riga che avevi tolto';
+    if (r && r.ok) esito(tieni ? (r.scritta ? 'Tenuta in memoria.' : `Non l'ho scritta: ${perche}.`) : 'Non la terrò.');
+    else esito('Non ci sono riuscito: riprova.');
+    await carica();
   }
 
   async function togli(it) {
@@ -265,7 +293,7 @@
     const C = window.SN_CONFIRM_UI;
     const ok = C ? await C.confirm({
       title: 'Cancellare per sempre?',
-      text: `«${it.testo}» sparisce anche dal quaderno, e Filo non la riscrive dalla stessa conversazione.`,
+      parti: ['La riga', { citazione: it.testo }, 'sparisce anche dal quaderno, e Filo non la riscrive dalla stessa conversazione.'],
       okLabel: 'Cancella',
     }) : false;
     if (!ok) return;
@@ -315,7 +343,7 @@
     const nostra = (el) => { try { return !!(el && window.SN_FILO_UI && window.SN_FILO_UI.inside(el)); } catch (_) { return false; } };
     const fuori = (e) => {
       const verso = e.relatedTarget;
-      if (!finito && !(verso && (r.el.contains(verso) || nostra(verso)))) chiudi(true);
+      if (!finito && !ridisegno && !(verso && (r.el.contains(verso) || nostra(verso)))) chiudi(true);
     };
     const clicFuori = (e) => {
       if (finito || r.el.contains(document.activeElement)) return;
@@ -387,7 +415,10 @@
     if (!r) return [];
     const it = r.it;
     const voci = [];
-    if (it.tipo === 'riga') {
+    if (it.tipo === 'proposta') {
+      voci.push({ type: 'item', icon: icona('check', 16), label: 'Tienila in memoria', onClick: () => { decidi(it, true).catch(() => {}); } });
+      voci.push({ type: 'item', icon: icona('close', 16), label: 'Non tenerla', onClick: () => { decidi(it, false).catch(() => {}); } });
+    } else if (it.tipo === 'riga') {
       voci.push({ type: 'item', icon: icona('pencil', 16), label: 'Correggi', onClick: () => correggi(r) });
       voci.push({ type: 'item', icon: icona('close', 16), label: 'Togli dalla memoria', onClick: () => { togli(it).catch(() => {}); } });
     } else if (it.tipo === 'sito') {

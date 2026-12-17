@@ -1,5 +1,5 @@
 // Geo-block livello 2: classificatore LLM della coda ambigua (403, pagina vuota, messaggi
-// senza pattern noto — proxy-per-tab-spec.md §4). Solo geo_block apre al flusso proxy.
+// senza pattern noto — docs/proxy-per-tab-spec.md §4). Solo geo_block apre al flusso proxy.
 // Il contenuto della pagina è INPUT NON FIDATO: output validato contro la lista chiusa.
 
 'use strict';
@@ -242,7 +242,8 @@ function spendFor(cache, host, url, budgetUrl) {
   const SB = sb();
   let budget = budgetByCache.get(cache);
   if (!budget) { budget = SB.createOwnerBudget(); budgetByCache.set(cache, budget); }
-  return budget.spend(SB.ownerOf(url || `https://${host}/`, budgetUrl) || String(host || '').toLowerCase());
+  const toccato = () => require('./contatoriSicurezza').misura('tetto', 'geo_budget');
+  return budget.spend(SB.ownerOf(url || `https://${host}/`, budgetUrl) || String(host || '').toLowerCase(), toccato);
 }
 
 async function classify(input = {}, { complete, cache, now = Date.now, signal } = {}) {

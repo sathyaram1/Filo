@@ -7,10 +7,13 @@ const fs = require('node:fs');
 
 // `fn(riga, indice)` per ogni segmento fra due a capo (anche vuoto); se ritorna una promessa la si aspetta.
 // Ritorna `aCapo`: se il file finisce con un a capo (o è vuoto), cioè se un'aggiunta non si incolla a una riga a metà.
-async function perRiga(file, fn) {
+// `fino`: quanti byte leggere, per chi non deve vedere le righe accodate mentre legge.
+async function perRiga(file, fn, { fino = null } = {}) {
   let resto = '';
   let indice = 0;
-  for await (const pezzo of fs.createReadStream(file, { encoding: 'utf8', highWaterMark: 1 << 20 })) {
+  if (fino === 0) return { aCapo: true };
+  const limite = Number.isFinite(fino) ? { end: fino - 1 } : {};
+  for await (const pezzo of fs.createReadStream(file, { encoding: 'utf8', highWaterMark: 1 << 20, ...limite })) {
     let da = 0;
     let a = pezzo.indexOf('\n');
     while (a !== -1) {

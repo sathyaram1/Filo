@@ -122,8 +122,8 @@ test('coi crediti un modello fuori categoria non parte: codice e frase condivisi
       assert.equal(e.code, 'NO_ALLOWED_HOST');
       assert.ok(CE.CODICI_GIA_SCRITTI.includes(e.code), 'la frase passa invariata');
       assert.equal(e.message, CE.fraseNessunHost({ modello: CHIUSO, motivo: CE.MOTIVO_CREDITI, rimedio: CE.rimedioCrediti('opzioni') }));
-      assert.match(e.message, /coi crediti di Filo questo modello non si usa/);
-      assert.match(e.message, /tua chiave OpenRouter nella pagina Crediti/);
+      assert.match(e.message, /con la chiave di Filo questo modello non si usa/);
+      assert.match(e.message, /tua chiave OpenRouter nella pagina Uso di Filo/);
       assert.match(e.message, /Opzioni → Modelli per azione/);
       assert.equal(CE.friendly(e), e.message);
       assert.equal(CE.rimedioPagina({ code: e.code, reason: e.reason }).url, 'filo://credits/credits.html', 'il tasto porta a Crediti');
@@ -166,8 +166,8 @@ test('ripiego: chiave propria rifiutata con un modello fuori categoria → nessu
   await assert.rejects(OR.complete({ apiKey: 'sk-own', model: CHIUSO, messages: [] }), (e) => {
     assert.equal(e.code, 'NO_ALLOWED_HOST');
     assert.equal(e.reason, 'crediti');
-    assert.match(e.message, /OpenRouter ha rifiutato la tua chiave, e coi crediti di Filo questo modello non si usa/);
-    assert.match(e.message, /Controlla la tua chiave nella pagina Crediti/);
+    assert.match(e.message, /OpenRouter ha rifiutato la tua chiave, e con la chiave di Filo questo modello non si usa/);
+    assert.match(e.message, /Controlla la tua chiave nella pagina Uso di Filo/);
     return true;
   });
   assert.deepEqual(chiamateVere().map((c) => c.key), ['sk-own'], 'i crediti non pagano');
@@ -203,17 +203,17 @@ function gate({ funzione = '', dove = 'opzioni' } = {}) {
 test('chi conosce la funzione la nomina, e il rimedio dice dove si sceglie il modello; la prova delle Opzioni dice «Filo»', async () => {
   const attempt = { provider: 'openrouter', apiKey: 'sk-personal', model: CHIUSO };
   await assert.rejects(gate({ funzione: 'Spiega' }).call({ action: 'explain', attempt, method: 'streamComplete', args: { messages: [] } }), (e) => {
-    assert.equal(e.message, 'La funzione «Spiega» non può usare «openai/gpt-5» perché coi crediti di Filo questo modello non si usa. '
-      + 'Per usarlo metti una tua chiave OpenRouter nella pagina Crediti, o scegline un altro in Opzioni → Modelli per azione.');
+    assert.equal(e.message, 'La funzione «Spiega» non può usare «openai/gpt-5» perché con la chiave di Filo questo modello non si usa. '
+      + 'Per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo, o scegline un altro in Opzioni → Modelli per azione.');
     return true;
   });
   // La voce ha frasi sue per gli host; questa no: è la stessa ovunque.
   await assert.rejects(gate({ funzione: 'Leggi ad alta voce', dove: 'predefiniti' }).call({
     action: 'tts', attempt: { ...attempt, model: 'deepgram/aura-2' }, method: 'synthesizeSpeech', args: { text: 'ciao' },
-  }), /La funzione «Leggi ad alta voce» non può usare «deepgram\/aura-2» perché coi crediti di Filo questo modello non si usa\. Per usarlo metti una tua chiave OpenRouter nella pagina Crediti; per sceglierne un altro togli «Usa modelli predefiniti»/);
+  }), /La funzione «Leggi ad alta voce» non può usare «deepgram\/aura-2» perché con la chiave di Filo questo modello non si usa\. Per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo; per sceglierne un altro togli «Usa modelli predefiniti»/);
   // Il «Prova» di una riga: nessuna funzione, la stessa frase.
   await assert.rejects(gate().call({ action: C.ACTIONS.PROVIDER_TEST, attempt, method: 'streamComplete', args: { messages: [] } }),
-    (e) => /^Filo non può usare «openai\/gpt-5» perché coi crediti di Filo questo modello non si usa\. Per usarlo metti una tua chiave OpenRouter nella pagina Crediti/.test(e.message));
+    (e) => /^Filo non può usare «openai\/gpt-5» perché con la chiave di Filo questo modello non si usa\. Per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo/.test(e.message));
   assert.equal(calls.length, 0);
 });
 

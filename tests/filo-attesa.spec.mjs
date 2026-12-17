@@ -13,7 +13,7 @@
 //  (E) Invio da tastiera ferma come il quadrato, e un'azione nominata dopo lo stop non parte;
 //  (F) l'opacità della trama è un token estetico che arriva fino alla chat;
 //  (G) il tasto destro sul blocco ferma, riprende e riavvolge come i tasti;
-//  (H) con meno movimento il filo sta fermo e il gomitolo compare già fatto;
+//  (H) con meno movimento, o le animazioni tolte, il filo ondeggia piano e il gomitolo compare già fatto (#1270);
 //  (I) chi ferma insistendo (doppio clic, Invio ripetuto o tenuto) non fa ripartire il lavoro;
 //  (J) un gomitolo grosso (lavoro lungo) lascia al riassunto la stessa aria di uno piccolo;
 //  (K) fermato mentre Filo prepara ancora la richiesta, il modello non parte e nessuna azione con lui;
@@ -24,7 +24,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import {
-  newtabPage, configureModel, copione, ripristina, ricercaLenta, lasciaLaRicerca, ricercaPartita, quadratoPronto,
+  newtabPage, configureModel, copione, lascia, ripristina, ricercaLenta, lasciaLaRicerca, ricercaPartita, quadratoPronto,
 } from './helpers/copione.mjs';
 
 // Come le Preferenze: il cambio passa dal main e arriva a tutte le pagine aperte.
@@ -34,18 +34,29 @@ async function impostazioni(app, settings) {
     { url: 'filo://preferences/preferences.html' },
   ), settings);
 }
+// Il posto di un tasto DENTRO il campo, letto col campo nello stesso fotogramma: misurato rispetto al campo, regge
+// anche se il campo cambia misura mentre la risposta arriva.
+async function postoNelCampo(page, sel) {
+  return page.evaluate((s) => {
+    const c = document.getElementById('inputForm').getBoundingClientRect();
+    const b = document.querySelector(s).getBoundingClientRect();
+    return { destra: c.right - b.right, basso: c.bottom - b.bottom, width: b.width, height: b.height };
+  }, sel);
+}
 const PENSIERO_1 = ['L\'utente vuole due timer, ', 'uno per la pasta e uno per l\'uovo. ', 'Li avvio insieme, ', 'sono indipendenti. '];
 
 test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitolo che si srotola', async ({ app, shell }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
   await expect(page.locator('#input')).toBeVisible();
   await configureModel(app);
   // Due timer riusciti chiudono il turno (#1130): una chiamata sola, la risposta scritta con loro.
+  // Il ragionamento e la riga di chi agisce restano finché la prova li ha letti: su una macchina lenta passavano prima
+  // che la prova arrivasse a guardarli (#1678).
   await copione(app, [
     {
-      pensa: PENSIERO_1, ogni: 450, dopoStrumenti: 1200,
+      pensa: PENSIERO_1, ogni: 450, trattieni: ['pensa', 'strumenti'],
       strumenti: [
         { id: 'a1', name: 'TIMER', arguments: '{"secondi":300,"etichetta":"Pasta"}' },
         { id: 'a2', name: 'TIMER', arguments: '{"secondi":60,"etichetta":"Uovo"}' },
@@ -58,17 +69,17 @@ test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitol
   await page.locator('#sendBtn').click();
 
   const blocco = page.locator('.dash-activity');
-  await expect(blocco).toHaveAttribute('data-phase', 'reason', { timeout: 5_000 });
+  await expect(blocco).toHaveAttribute('data-phase', 'reason', { timeout: 20_000 });
   // Nessuna scritta di stato: niente «Sta ragionando», niente rotella. Il filo c'è e la trama scorre.
   const trama = blocco.locator('.dash-activity-trama');
   await expect(trama).toBeVisible();
-  await expect(trama).toContainText('pasta');
+  await expect(trama).toContainText('pasta', { timeout: 10_000 });
   await expect(blocco).not.toContainText('Sta ragionando');
   await expect(page.locator('.dash-activity-icon')).toHaveCount(0);
   const d1 = await blocco.locator('.dash-activity-filo-tratto').getAttribute('d');
   expect((d1 || '').length).toBeGreaterThan(20);
   // Il filo è vivo: il tratto cambia da un fotogramma all'altro.
-  await expect.poll(async () => blocco.locator('.dash-activity-filo-tratto').getAttribute('d'), { timeout: 2_000 }).not.toBe(d1);
+  await expect.poll(async () => blocco.locator('.dash-activity-filo-tratto').getAttribute('d'), { timeout: 5_000 }).not.toBe(d1);
   // La trama è piccola e sfumata: si intravede, non si legge.
   const stile = await trama.evaluate((el) => ({ op: Number(getComputedStyle(el).opacity), fs: parseFloat(getComputedStyle(el).fontSize) }));
   expect(stile.op).toBeGreaterThan(0.3);
@@ -76,20 +87,22 @@ test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitol
   expect(stile.fs).toBeLessThan(12);
   // La sezione la stringe sul suo ultimo pezzo: cresce in coda, non si riaccorcia.
   await page.screenshot({ path: 'tests/.shots/filo-attesa-pensa.png' });
+  await lascia(app, 'pensa');
 
   // Gli strumenti partono: la riga dice cosa sta facendo, il filo si annoda UNA volta per i due timer.
   const testa = blocco.locator('.dash-activity-seg-head').first();
-  await expect(testa).toHaveText('Avvio un timer…', { timeout: 6_000 });
+  await expect(testa).toHaveText('Avvio un timer…', { timeout: 10_000 });
   await expect(blocco).toHaveAttribute('data-phase', 'act');
   await expect(blocco.locator('.dash-activity-nodo')).toHaveCount(1);
   await page.screenshot({ path: 'tests/.shots/filo-attesa-agisce.png' });
+  await lascia(app, 'strumenti');
   // L'esito: il titolo definitivo, calcolato dal verbo e dal conto.
-  await expect(testa).toHaveText('Avviati due timer · Pasta, Uovo', { timeout: 6_000 });
-  await expect.poll(async () => Number(await blocco.locator('.dash-activity-nodo').getAttribute('r')), { timeout: 3_000 })
+  await expect(testa).toHaveText('Avviati due timer · Pasta, Uovo', { timeout: 10_000 });
+  await expect.poll(async () => Number(await blocco.locator('.dash-activity-nodo').getAttribute('r')), { timeout: 10_000 })
     .toBeGreaterThan(2.5);
 
   // Comincia la risposta: il filo si avvolge, resta una riga col riassunto e la durata.
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Due timer partiti' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Due timer partiti' })).toBeVisible({ timeout: 20_000 });
   const capo = blocco.locator('.dash-activity-head');
   await expect(capo).toBeVisible();
   await expect(blocco.locator('.dash-activity-label')).toHaveText(/^Ha avviato 2 timer · \d+ s$/);
@@ -97,10 +110,11 @@ test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitol
   await expect(blocco.locator('.dash-activity-body')).toBeHidden({ timeout: 3_000 });
   await expect(blocco).toHaveAttribute('data-filo', 'gomitolo');
   // Il gomitolo è lo stesso filo mandato sulla spirale: sta tutto nella colonna del filo, alto quanto la riga.
-  await page.waitForTimeout(1_200);
-  const box = await blocco.locator('.dash-activity-filo-tratto').evaluate((p) => { const b = p.getBBox(); return { w: b.width, h: b.height, x: b.x }; });
-  expect(box.w).toBeLessThan(26);
-  expect(box.h).toBeLessThan(26);
+  // L'avvolgimento è un'animazione: si aspetta che arrivi, non un tempo (#1678).
+  await expect.poll(() => blocco.locator('.dash-activity-filo-tratto').evaluate((p) => {
+    const b = p.getBBox();
+    return Math.max(b.width, b.height);
+  }), { timeout: 10_000 }).toBeLessThan(26);
   await page.screenshot({ path: 'tests/.shots/filo-attesa-gomitolo.png' });
 
   // Un clic srotola: il nodo col suo titolo.
@@ -197,7 +211,7 @@ test('C — il quadrato ferma subito: filo tagliato, ragionamento a metà aperto
     { pensa: ['Cerco di capire cosa intende. ', 'Forse vuole un elenco lunghissimo, ', 'ci vorrà parecchio. ', 'Continuo a pensare. ', 'Ancora. ', 'Ancora un po\'. '], ogni: 900, testo: 'Non dovresti leggermi.' },
   ]);
   await page.locator('#input').fill('scrivimi un poema');
-  const posto = await page.locator('#sendBtn').boundingBox();
+  const posto = await postoNelCampo(page, '#sendBtn');
   await page.locator('#sendBtn').click();
   const blocco = page.locator('.dash-activity');
   await expect(blocco).toHaveAttribute('data-phase', 'reason', { timeout: 5_000 });
@@ -205,8 +219,8 @@ test('C — il quadrato ferma subito: filo tagliato, ragionamento a metà aperto
   const ferma = page.locator('#stopBtn');
   await expect(ferma).toBeVisible();
   await expect(page.locator('#sendBtn')).toBeHidden();
-  const quadrato = await ferma.boundingBox();
-  for (const k of ['x', 'y', 'width', 'height']) expect(Math.abs(quadrato[k] - posto[k])).toBeLessThan(3);
+  const quadrato = await postoNelCampo(page, '#stopBtn');
+  for (const k of ['destra', 'basso', 'width', 'height']) expect(Math.abs(quadrato[k] - posto[k])).toBeLessThan(3);
   await page.screenshot({ path: 'tests/.shots/filo-attesa-quadrato.png' });
   await expect(blocco.locator('.dash-activity-seg[data-stato="pensa"] .dash-activity-trama')).toContainText('elenco', { timeout: 4_000 });
 
@@ -355,7 +369,7 @@ test('G — il tasto destro sul blocco che lavora offre «Ferma», poi «Riprend
   await ripristina(app);
 });
 
-test('H — con meno movimento il filo non ondeggia e il gomitolo compare già fatto', async ({ app, shell }) => {
+test('H — con meno movimento il filo ondeggia piano (dice ancora «sto lavorando») e il gomitolo compare già fatto', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
@@ -369,13 +383,40 @@ test('H — con meno movimento il filo non ondeggia e il gomitolo compare già f
   await expect(blocco).toHaveAttribute('data-phase', 'reason', { timeout: 5_000 });
   await page.waitForTimeout(300);
   const d1 = await tratto.getAttribute('d');
-  await page.waitForTimeout(400);
-  expect(await tratto.getAttribute('d')).toBe(d1);
+  // Col movimento ridotto l'onda rallenta, non si ferma: una chat ferma sembrerebbe bloccata (#1270).
+  await expect.poll(() => tratto.getAttribute('d'), { timeout: 2_000 }).not.toBe(d1);
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Calmo.' })).toBeVisible({ timeout: 10_000 });
   // Niente avvolgimento animato: il gomitolo c'è già, e le righe sono già chiuse.
   await expect(blocco).toHaveAttribute('data-filo', 'gomitolo');
   expect(await blocco.locator('.dash-activity-body').evaluate((el) => el.hidden)).toBe(true);
   await ripristina(app);
+});
+
+test('H2 — con le animazioni tolte il filo ondeggia ancora, più lento, prima della prima parola e mentre ragiona; il gomitolo compare già fatto', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configureModel(app);
+  const estetica = (valore) => app.evaluate((_e, v) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_ESTETICA', token: 'motion', valore: v }), valore);
+  expect((await estetica('0')).executed).toBe(true);
+  try {
+    await copione(app, [{ prima: 3_000, pensa: ['Ci penso. ', 'Ancora un momento. ', 'Quasi. ', 'Ecco. '], ogni: 1_200, testo: 'Fermo no.' }]);
+    await page.locator('#input').fill('ciao');
+    await page.locator('#sendBtn').click();
+    const blocco = page.locator('.dash-activity');
+    const tratto = blocco.locator('.dash-activity-filo-tratto');
+    await expect(tratto).toHaveAttribute('d', /^M/, { timeout: 5_000 });
+    const prima = await tratto.getAttribute('d');
+    await expect.poll(() => tratto.getAttribute('d'), { timeout: 2_000 }).not.toBe(prima);
+    await expect(blocco).toHaveAttribute('data-phase', 'reason', { timeout: 8_000 });
+    const ragiona = await tratto.getAttribute('d');
+    await expect.poll(() => tratto.getAttribute('d'), { timeout: 2_000 }).not.toBe(ragiona);
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Fermo no.' })).toBeVisible({ timeout: 15_000 });
+    await expect(blocco).toHaveAttribute('data-filo', 'gomitolo');
+  } finally {
+    await estetica('predefinito');
+    await ripristina(app);
+  }
 });
 
 test('I — chi ferma insistendo (doppio clic, Invio ripetuto o tenuto) ferma e basta: riprendere resta un gesto nuovo', async ({ app, shell }) => {

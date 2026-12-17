@@ -18,6 +18,10 @@ irraggiungibili.
   una carta), perché una raffica di avvisi che restano non si chiude a uno a uno.
   Chiusa una carta, entra la più recente di quelle che aspettano; un avviso
   `unica` rinnovato mentre aspetta è la notizia più fresca e torna in fondo.
+  Lo stesso nelle pile delle pagine web e dell'editor (#1477.1): la regola è
+  una, `SN_AVVISI.inAttesa` (quante aspettano) e `SN_AVVISI.pila` (il «+N» e i
+  suoi comandi, anche dal tasto destro) in `src/shared/avvisiTempo.js`;
+  sentinella `tests/unit/avvisiTempo.test.mjs`.
 - **Tetto all'altezza:** `max-height: calc(100vh - margini)` + `overflow-y:auto`
   come rete di sicurezza per finestre molto basse, dove anche il piccolo gruppo
   non entrerebbe. Quando c'è overflow, tieni in vista la card più recente
@@ -49,11 +53,10 @@ irraggiungibili.
   DOM), una cede il posto all'altra: le pile della pagina, e ogni riquadro di
   Filo in quell'angolo, salgono dell'altezza di quella della barra (#588.5,
   sentinella `tests/unit/angoloAvvisiBarra.test.mjs`).
-- **Dove il tetto sfratta ancora** (le pile dentro la pagina e nell'editor, che
-  buttano le più vecchie), un avviso che porta **l'unico comando** per una cosa in
-  corso (fermare una registrazione, raggiungere la lista dove è appena finita una
-  pagina) va marcato come non sfrattabile: perderlo non è "un messaggio in meno",
-  è una funzione che sparisce a metà.
+- **Un avviso che porta l'unico comando** per una cosa in corso (fermare una
+  registrazione, raggiungere la lista dove è appena finita una pagina) è marcato
+  `sticky` nella pila delle pagine: non conta nel tetto e non va mai dietro il
+  «+N», dove la funzione sparirebbe a metà.
 - **⚠️ `overflow` + animazione d'ingresso = falso overflow, e uno `scroll`
   parassita.** Se le card entrano con `transform: translateY(Npx)`, quello sposto
   allarga l'area scrollabile del contenitore: `scrollHeight > clientHeight`
@@ -72,7 +75,10 @@ irraggiungibili.
   prendersi il clic seguente (#954). La durata delle Preferenze è quella dell'avviso standard e porta in
   scala quelle scelte da chi mostra; 0 = restano finché l'utente non li chiude,
   quindi un avviso visibile prende il puntatore e si chiude col clic (il vuoto
-  attorno resta della pagina). Una pila nuova prende tempi e hover da
+  attorno resta della pagina). Ogni avviso della pila delle pagine ha anche la
+  sua X, che chiama la chiusura registrata con `SN_AVVISI.chiudibile`, la stessa
+  del «Chiudi» del tasto destro (#1677, `mountToast` in `src/content/popup.js`;
+  prova `tests/toast-e-carattere-sui-siti.spec.mjs`). Una pila nuova prende tempi e hover da
   `SN_AVVISI` (`src/shared/avvisiTempo.js`), mai da un `setTimeout` suo:
   sentinella `tests/unit/avvisiTempo.test.mjs`.
 - **Dove:** il modello è `NOTIFS` (`disponi`) in `src/renderer/shell.js`; a
@@ -86,4 +92,8 @@ irraggiungibili.
   `src/pages/editor/editor.{js,css}`, test `tests/editor-trash.spec.mjs`.
   Lato **pagina visitata** (content script): `mountToast`/`unmountToast` +
   `.sn-toasts` in `src/content/popup.js` e `src/styles/popup.css` — ci passano
-  toast, `.sn-dictate-pill` e `.sn-save-confirm`. Test `tests/toast-stack.spec.mjs`.
+  toast, `.sn-dictate-pill` e `.sn-save-confirm`. Test `tests/toast-stack.spec.mjs`;
+  il «+N» delle due pile in `tests/avvisi-in-attesa.spec.mjs`. Un menu aperto in
+  un riquadro incorporato nasconde la pila dei documenti che lo contengono finché
+  resta aperto (#1453.1, `menuInUnRiquadro`): nessun piano del documento di sopra
+  lo porterebbe sotto.

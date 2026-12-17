@@ -2,20 +2,166 @@
 // processo, stdout/stderr troncati se enormi perché la chat non esploda.
 // La classificazione di sicurezza la fa prima il gate dei livelli, non questo file.
 
-const { spawn, execFile } = require('node:child_process');
+const { spawn, execFileSync } = require('node:child_process');
 
-// Su Windows `child.kill()` lascia vivi i figli: le pipe restano aperte, `close` non scatta
-// e il timeout non libererebbe mai. Su POSIX basta SIGKILL sul processo.
+const { fermaAlbero } = require('./alberoProcessi');
+
+// Senza l'albero intero le pipe dei figli restano aperte, `close` non scatta e il timeout non libererebbe mai.
 function killTree(child) {
   if (!child || child.killed) return;
-  if (process.platform === 'win32') {
-    try { execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], () => {}); return; } catch (_) {}
-  }
-  try { child.kill('SIGKILL'); } catch (_) {}
+  fermaAlbero(child, { segnale: 'SIGKILL' });
 }
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 const MAX_OUTPUT_CHARS = 12_000;
+
+// Le variabili segrete di Filo (chiave dei feedback, chiavi di fabbrica) non arrivano ai comandi: un `env` le
+// stamperebbe davanti al modello (#1507). Restano quelle che i comandi di sistema leggono (FILO_SIS_*) e quelle dell'utente.
+const VARIABILE_SEGRETA = /^FILO_(?!SIS_)\w*(?:KEY|SECRET|TOKEN|PASSWORD)/i;
+function ambienteComandi(base = process.env) {
+  const out = {};
+  for (const [k, v] of Object.entries(base || {})) if (!VARIABILE_SEGRETA.test(k)) out[k] = v;
+  return out;
+}
+
+// cmd cerca un programma prima nella cartella di lavoro: dopo un `cd` in un archivio estratto, il `whoami` o il
+// `where git` del modello avvierebbero quelli dell'archivio (#2312). Questa variabile toglie la cartella dalla ricerca,
+// come in PowerShell: lì un programma della cartella si chiama con `.\`. Fuori da Windows la cartella non c'è già.
+const SENZA_CARTELLA_NELLA_RICERCA = 'NoDefaultCurrentDirectoryInExePath';
+function ambienteDelModello(base) {
+  const out = ambienteComandi(base || undefined);
+  if (process.platform !== 'win32') return out;
+  // Su Windows i nomi delle variabili non distinguono le maiuscole: una seconda copia potrebbe vincere su questa.
+  for (const k of Object.keys(out)) if (k.toLowerCase() === SENZA_CARTELLA_NELLA_RICERCA.toLowerCase()) delete out[k];
+  out[SENZA_CARTELLA_NELLA_RICERCA] = '1';
+  return out;
+}
+
+// Oltre questi sottomoduli la sonda non li guarda uno per uno: risponde 'ignoto', e il comando chiede.
+const GIT_SOTTOMODULI_MAX = 200;
+
+// Gli hook che git fa partire a una LETTURA, non a una scrittura: post-index-change lo lanciano git status e
+// git diff a ogni rinfresco dell'indice. Gli hook di scrittura (pre-commit, pre-push…) non partono a una lettura,
+// e sono comuni nei repository dell'utente: chiedere per loro sarebbe solo attrito (#2292).
+const HOOK_DI_LETTURA = ['post-index-change'];
+// I file che git prova per un hook: git per Windows, se manca il nome nudo, prova il nome con .exe.
+function fileDiHook(dirHooks, nome) {
+  const path = require('node:path');
+  const p = path.join(dirHooks, nome);
+  return process.platform === 'win32' ? [p, `${p}.exe`] : [p];
+}
+// 'si' se nella cartella degli hook c'è un programma d'avvio che una lettura farebbe partire. Su Windows git
+// esegue l'hook se il file c'è; su POSIX serve il bit d'esecuzione.
+function hookDiLetturaAttivo(dirHooks) {
+  const fs = require('node:fs');
+  for (const nome of HOOK_DI_LETTURA) {
+    for (const p of fileDiHook(dirHooks, nome)) {
+      try {
+        const st = fs.statSync(p);
+        if (st.isFile() && (process.platform === 'win32' || (st.mode & 0o111))) return true;
+      } catch (_) {}
+    }
+  }
+  return false;
+}
+
+// Un esito '' resta buono finché nessuno dei file da cui dipende cambia: la sonda lancia git più volte per ogni
+// sottomodulo, a processo fermo, e rifarla a ogni comando bloccava Filo per secondi nei repository grandi.
+const GIT_RICORDATI_MAX = 500;
+const gitRicordati = new Map();
+// Di un `.git` conta solo che ci sia e quale sia: la sua data cambia a ogni lettura (il lucchetto dell'indice).
+function firmaFile(p) {
+  try {
+    const s = require('node:fs').statSync(p);
+    if (s.isDirectory() && require('node:path').basename(p) === '.git') return `d:${s.ino}`;
+    return `${s.mtimeMs}:${s.size}:${s.mode}:${s.ino}`;
+  } catch (_) { return '-'; }
+}
+function ricordoValido(dir) {
+  const r = gitRicordati.get(dir);
+  return !!r && r.firme.every(([p, f]) => firmaFile(p) === f);
+}
+
+// 'si' se il repository di `dir`, o un suo sottomodulo, ha impostazioni che avviano programmi (#2292), '' se no,
+// 'ignoto' se git non risponde. Le impostazioni di un sottomodulo si guardano prima di lanciarci dentro altro.
+function gitLanciaIn(dir, visti) {
+  if (visti) return sondaGit(dir, visti);
+  if (ricordoValido(dir)) return '';
+  const nuovi = { n: 0, file: [] };
+  const esito = sondaGit(dir, nuovi);
+  gitRicordati.delete(dir);
+  if (esito === '' && nuovi.dentro) {
+    if (gitRicordati.size >= GIT_RICORDATI_MAX) gitRicordati.delete(gitRicordati.keys().next().value);
+    gitRicordati.set(dir, { firme: nuovi.file.map((p) => [p, firmaFile(p)]) });
+  }
+  return esito;
+}
+
+function sondaGit(dir, visti) {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  // Una cartella che qui non c'è vuol dire che la shell entra altrove (`cd Downloads/*/`, gli spazi di cmd): non si sa.
+  let cartella = false;
+  try { cartella = fs.statSync(dir).isDirectory(); } catch (_) {}
+  if (!cartella) return 'ignoto';
+  // Senza git nel PATH non lo trova nemmeno la shell dei comandi.
+  const programma = require('./programmaIntero').programmaIntero('git');
+  if (!programma) return '';
+  const git = (args, cwd) => execFileSync(programma, args, {
+    cwd, env: ambienteComandi(), encoding: 'utf8', timeout: 5000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  let out = '';
+  try {
+    out = git(['config', '--list', '--show-scope', '--includes', '-z'], dir);
+  } catch (e) {
+    // Senza git installato il comando git non parte nemmeno: non c'è niente da avviare.
+    return e && e.code === 'ENOENT' ? '' : 'ignoto';
+  }
+  const C = globalThis.SN_CMD_CLASSIFY;
+  if (!C || typeof C.gitConfigLancia !== 'function') return 'ignoto';
+  if (C.gitConfigLancia(out)) return 'si';
+  // git status e git diff entrano in ogni sottomodulo presente con le sue impostazioni, anche senza .gitmodules.
+  // Oltre alle impostazioni, git fa partire a una lettura anche un programma d'avvio (hook) che il repository
+  // si porta dietro: lo cerca nella cartella degli hook EFFETTIVA (--git-path la sposta con core.hooksPath).
+  let righe = [];
+  try {
+    righe = git(['rev-parse', '--show-toplevel', '--git-path', 'hooks', '--git-path', 'index', '--git-dir', '--git-common-dir'], dir)
+      .split(/\r?\n/).map((r) => r.trim());
+  } catch (e) {
+    // 128: fuori da un repository o senza cartella di lavoro, dove nessuna lettura entra in un sottomodulo.
+    return e && e.status === 128 ? '' : 'ignoto';
+  }
+  const [radice, hooksRel, indice, gitDir, comune] = righe;
+  if (!radice) return '';
+  const hooks = hooksRel ? path.resolve(dir, hooksRel) : '';
+  if (hooks && hookDiLetturaAttivo(hooks)) return 'si';
+  // Da cosa dipende l'esito: impostazioni, hook, indice, e ogni .git fra la cartella e la radice (uno nuovo la sposta).
+  visti.dentro = true;
+  for (let a = path.resolve(dir); ; a = path.dirname(a)) {
+    visti.file.push(path.join(a, '.git'));
+    if (a === path.resolve(radice) || path.dirname(a) === a) break;
+  }
+  for (const d of [gitDir, comune].filter(Boolean).map((x) => path.resolve(dir, x))) {
+    visti.file.push(path.join(d, 'config'), path.join(d, 'config.worktree'));
+  }
+  if (hooks) visti.file.push(hooks, ...HOOK_DI_LETTURA.flatMap((n) => fileDiHook(hooks, n)));
+  if (indice) visti.file.push(path.resolve(dir, indice));
+  let voci = '';
+  try { voci = git(['ls-files', '--stage', '-z'], radice); } catch (_) { return 'ignoto'; }
+  for (const voce of voci.split('\u0000')) {
+    if (!voce.startsWith('160000 ')) continue;
+    const sotto = path.join(radice, voce.slice(voce.indexOf('\t') + 1));
+    // Un sottomodulo popolato dopo (senza toccare l'indice di sopra) cambia l'esito: anche la sua assenza conta.
+    visti.file.push(path.join(sotto, '.git'));
+    if (!fs.existsSync(path.join(sotto, '.git'))) continue;
+    visti.n += 1;
+    if (visti.n > GIT_SOTTOMODULI_MAX) return 'ignoto';
+    const r = gitLanciaIn(sotto, visti);
+    if (r) return r;
+  }
+  return '';
+}
 
 // Shell di default per piattaforma quando la preferenza non è impostata.
 //
@@ -65,7 +211,8 @@ function shellInvocation(shell, command) {
 
 // Con la cartella tracciata PowerShell legge da stdin, come la dashboard: con `-Command <testo>` un throw
 // salterebbe la sonda, a meno di un try che però cambia gli errori (righePowerShell). Il resto va in argv.
-function invocazione(shell, command, { trackCwd = false, mark = '' } = {}) {
+// `preludio: false` solo per chi scrive già tutto in ASCII (gli script di comandiSistema.js): chcp costa un secondo.
+function invocazione(shell, command, { trackCwd = false, mark = '', preludio = true } = {}) {
   if (trackCwd && resolveShell(shell) === 'powershell') {
     return {
       file: 'powershell.exe',
@@ -73,18 +220,18 @@ function invocazione(shell, command, { trackCwd = false, mark = '' } = {}) {
       stdin: PREPARA_STDIN_POWERSHELL + PRELUDI_CODIFICA.powershell + withCwdProbe(shell, command, mark),
     };
   }
-  const testo = encodingPrelude(shell) + (trackCwd ? withCwdProbe(shell, command, mark) : command);
+  const testo = (preludio || trackCwd ? encodingPrelude(shell) : '') + (trackCwd ? withCwdProbe(shell, command, mark) : command);
   return { ...shellInvocation(shell, testo), stdin: null };
 }
 
-function truncate(text) {
+function truncate(text, max = MAX_OUTPUT_CHARS) {
   const s = String(text || '');
-  if (s.length <= MAX_OUTPUT_CHARS) return { text: s, truncated: false };
+  if (s.length <= max) return { text: s, truncated: false };
   // Il taglio cade dove capita, e un'emoji occupa DUE unità di testo: tagliando
   // per numero di unità si può restare con la prima metà, che da sola non è
   // nessun carattere e si mostra come un rombo. Se in fondo resta una metà di
   // coppia, la si lascia fuori: un carattere in meno, nessun carattere rotto.
-  let n = MAX_OUTPUT_CHARS;
+  let n = max;
   const ultimo = s.charCodeAt(n - 1);
   if (ultimo >= 0xD800 && ultimo <= 0xDBFF) n -= 1;
   return { text: s.slice(0, n), truncated: true };
@@ -226,14 +373,15 @@ const SONDA_ISTRUZIONE_POWERSHELL = '$__filo_p=$?;if($global:LASTEXITCODE -and -
   + '{$__filo_x=$global:LASTEXITCODE};if(-not $__filo_p){Write-Error -Message x -ErrorAction Ignore}';
 
 // Le sonde entrano nell'albero del comando, non nel testo: così un errore mostra la riga e il testo che l'utente ha
-// scritto. Il costruttore a quattro argomenti è l'unico senza ambiguità con $null, anche nella 5.1. Con param, begin,
-// process o using la sonda va in fondo al testo e basta.
+// scritto. Il costruttore a cinque argomenti (using, param, istruzioni) c'è anche nella 5.1, e con la lista degli using
+// tipizzata non ha gemelli con cui confondere $null (#718.1). Gli using si ricostruiscono a mano: il loro Copy() riusa
+// il nome, già figlio dell'originale, e lancia «AstIsReused». Con begin, process o dynamicparam la sonda va in fondo.
 const AST_POWERSHELL = 'Management.Automation.Language';
 function bloccoConSonde(conCoda, coda) {
   const istruzioni = (testo) => `[${AST_POWERSHELL}.Parser]::ParseInput('${testo}', [ref]$null, [ref]$null).EndBlock.Statements`;
   const copia = (da, verso) => `foreach ($__filo_z in @(${da})) { if ($__filo_z) { ${verso}.Add($__filo_z.Copy()) } }; `;
-  return '$__filo_b=$null; if ($__filo_a -and $__filo_a.EndBlock -and -not ($__filo_a.ParamBlock -or $__filo_a.BeginBlock '
-    + '-or $__filo_a.ProcessBlock -or $__filo_a.DynamicParamBlock -or @($__filo_a.UsingStatements).Count)) { try { '
+  return '$__filo_b=$null; if ($__filo_a -and $__filo_a.EndBlock -and -not ($__filo_a.BeginBlock '
+    + '-or $__filo_a.ProcessBlock -or $__filo_a.DynamicParamBlock)) { try { '
     + `$__filo_q=@(${istruzioni(SONDA_ISTRUZIONE_POWERSHELL)}); `
     + `$__filo_l=[Collections.Generic.List[${AST_POWERSHELL}.StatementAst]]::new(); `
     + 'foreach ($__filo_s in $__filo_a.EndBlock.Statements) { $__filo_l.Add($__filo_s.Copy()); '
@@ -241,7 +389,13 @@ function bloccoConSonde(conCoda, coda) {
     + (coda ? copia(istruzioni(coda), '$__filo_l') : '')
     + `$__filo_r=[Collections.Generic.List[${AST_POWERSHELL}.TrapStatementAst]]::new(); `
     + copia('$__filo_a.EndBlock.Traps', '$__filo_r')
-    + `$__filo_b=[${AST_POWERSHELL}.ScriptBlockAst]::new($__filo_a.Extent, $null, `
+    + `$__filo_u=[Collections.Generic.List[${AST_POWERSHELL}.UsingStatementAst]]::new(); `
+    + 'foreach ($__filo_z in @($__filo_a.UsingStatements)) { if ($__filo_z.Alias) { throw "alias" }; '
+    + `$__filo_u.Add($(if ($__filo_z.ModuleSpecification) { [${AST_POWERSHELL}.UsingStatementAst]::new($__filo_z.Extent, `
+    + '$__filo_z.ModuleSpecification.Copy()) } else { '
+    + `[${AST_POWERSHELL}.UsingStatementAst]::new($__filo_z.Extent, $__filo_z.UsingStatementKind, $__filo_z.Name.Copy()) })) }; `
+    + '$__filo_pb=$null; if ($__filo_a.ParamBlock) { $__filo_pb=$__filo_a.ParamBlock.Copy() }; '
+    + `$__filo_b=[${AST_POWERSHELL}.ScriptBlockAst]::new($__filo_a.Extent, $__filo_u, $__filo_pb, `
     + `[${AST_POWERSHELL}.StatementBlockAst]::new($__filo_a.EndBlock.Extent, $__filo_l, $__filo_r), $false).GetScriptBlock() `
     + '} catch { $__filo_b=$null } }; '
     + `if (-not $__filo_b) { $__filo_b=[ScriptBlock]::Create($__filo_t + [char]10 + '${SONDA_ISTRUZIONE_POWERSHELL}'${conCoda}) }; `;
@@ -301,14 +455,15 @@ function extractCwdMark(rawStdout, mark) {
     trovato: !!m,
     // Un esito illeggibile non diventa un successo: resta quello del processo.
     code: m && m[1] !== '' ? (parseInt(m[1], 10) || 0) : null,
-    cwd: m ? (m[2].trim() || undefined) : undefined,
+    cwd: m ? (require('./shell').cartellaDelDisco(m[2].trim()) || undefined) : undefined,
   };
 }
 
 // Non rigetta mai: gli errori di spawn finiscono in stderr/code, così il chiamante ha sempre un
-// esito da mostrare.
-function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env, trackCwd = false } = {}) {
+// esito da mostrare. `tettoUscita`: chi legge l'uscita col codice (un elenco intero) non ha il tetto del modello.
+function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: chiesto, trackCwd = false, tettoUscita = MAX_OUTPUT_CHARS, preludio = true } = {}) {
   const cmd = String(command || '').trim();
+  const env = ambienteDelModello(chiesto);
   const startedAt = Date.now();
   const usedShell = shell || defaultShell();
   return new Promise((resolve) => {
@@ -344,16 +499,18 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env, 
     // preludio che mette la shell in UTF-8 (#551), altrimenti i nomi con
     // accenti e trattini lunghi tornano storpiati.
     const mark = trackCwd ? nuovoMarcatore() : '';
-    const { file, args, stdin } = invocazione(usedShell, cmd, { trackCwd, mark });
+    const { file, args, stdin } = invocazione(usedShell, cmd, { trackCwd, mark, preludio });
     let stdout = '';
     let codaOut = ''; // ultimi caratteri dello stdout, anche oltre il tetto
     let stderr = '';
     let timedOut = false;
     let child;
     try {
-      child = spawn(file, args, {
+      const programma = require('./programmaIntero').programmaIntero(file);
+      if (!programma) throw new Error(`${file} non è nel PATH`);
+      child = spawn(programma, args, {
         cwd: cartella,
-        env: env || process.env,
+        env,
         windowsHide: true,
         shell: false,
       });
@@ -398,7 +555,7 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env, 
       const s = String(chunk);
       if (which === 'out') {
         codaOut = codaOut.length + s.length > CODA_CHARS ? (codaOut + s).slice(-CODA_CHARS) : codaOut + s;
-        if (stdout.length < MAX_OUTPUT_CHARS * 2) stdout += s;
+        if (stdout.length < tettoUscita * 2) stdout += s;
       } else if (stderr.length < MAX_OUTPUT_CHARS * 2) stderr += s;
     };
     if (child.stdout) child.stdout.on('data', (c) => cap(c, 'out'));
@@ -427,7 +584,7 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env, 
         if (letto.code !== null) realCode = letto.code;
         if (letto.cwd) resultCwd = letto.cwd;
       }
-      const out = truncate(rawOut);
+      const out = truncate(rawOut, tettoUscita);
       const err = truncate(stderr);
       resolve({
         command: cmd,
@@ -518,7 +675,8 @@ function eseguiInSessione(cmd, { shell, cwd, env, timeoutMs = DEFAULT_TIMEOUT_MS
 }
 
 module.exports = {
-  runCommand, shellInvocation, resolveShell, defaultShell, MAX_OUTPUT_CHARS, DEFAULT_TIMEOUT_MS,
+  runCommand, shellInvocation, resolveShell, defaultShell, MAX_OUTPUT_CHARS, DEFAULT_TIMEOUT_MS, ambienteComandi, ambienteDelModello,
+  gitLanciaIn,
   // esportati per gli unit test (il preludio UTF-8 e la sonda sono la parte
   // che si può verificare senza avviare una shell su ogni piattaforma).
   encodingPrelude, withCwdProbe, invocazione, PRELUDI_CODIFICA,

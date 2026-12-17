@@ -342,7 +342,7 @@ test('gli avvisi di Filo nella pagina salgono sopra quelli della barra, e tornan
   let fatto = false;
   for (let i = 0; i < 6 && !fatto; i++) {
     await page.locator('#link').click({ button: 'right', position: { x: 8, y: 8 } });
-    const voce = menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'immagine' });
+    const voce = menu.locator('.sn-menu-griglia [data-sn-verbo="share"]');
     try {
       await voce.first().waitFor({ state: 'visible', timeout: 1500 });
       await voce.first().click();
@@ -450,7 +450,9 @@ test('col riquadro Aiuto aperto gli avvisi della barra non coprono la sua riga p
   await expect.poll(fondoRiga).toBe(prima);
 });
 
-test('un avviso a tempo resta finché il puntatore ci sta sopra, e se ne va da solo quando esce', async ({ shell, avvisi }) => {
+test('un avviso a tempo resta finché il puntatore ci sta sopra, e se ne va da solo quando esce', async ({ shell, avvisi, openTab, testServer }) => {
+  // Su una pagina: nella home, finito il tempo, l'avviso non se ne va ma vola nella colonna (#2390).
+  await testServer.openReady(openTab, '<h1>Una pagina</h1>');
   await shell.evaluate(() => window.filoNotify('Scaricato: report.pdf', {
     durationSec: 2,
     actions: [{ label: 'Apri file', onClick: () => {} }, { label: 'Apri cartella', onClick: () => {} }],
@@ -495,7 +497,7 @@ test('una scheda aperta con un avviso a schermo: chiuso l’avviso, gli avvisi d
   let fatto = false;
   for (let i = 0; i < 6 && !fatto; i++) {
     await page.locator('#link').click({ button: 'right', position: { x: 8, y: 8 } });
-    const voce = menu.locator('button', { hasText: 'Copia URL' }).filter({ hasNotText: 'immagine' });
+    const voce = menu.locator('.sn-menu-griglia [data-sn-verbo="share"]');
     try {
       await voce.first().waitFor({ state: 'visible', timeout: 1500 });
       await voce.first().click();

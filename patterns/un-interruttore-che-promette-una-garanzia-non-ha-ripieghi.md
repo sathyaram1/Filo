@@ -9,7 +9,7 @@ per qualunque interruttore che prometta "questa cosa non succederà":
 
 - **Sostituisci, non spegnere.** Se quasi tutte le funzioni nascono col modello
   che l'interruttore vieta, spegnerlo e basta spegne mezza app: ogni funzione
-  passa all'equivalente ammesso (`OPEN_WEIGHTS_SUBSTITUTES` in `constants.js`).
+  passa all'equivalente ammesso (`OPEN_WEIGHTS_SUBSTITUTES` in `modelli.js`).
 - **Il sostituto deve saper fare QUEL mestiere.** La sostituzione automatica è
   l'unico punto in cui Filo cambia modello da solo: se ci mette un modello che
   legge solo testo dove la funzione deve ascoltare un audio, la funzione muore

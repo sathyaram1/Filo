@@ -25,21 +25,23 @@
   Actions.init({
     getPasteContext: () => pasteContext,
     restorePasteContext: () => restorePasteContext(),
+    prendiLaSelezioneDiAdesso: (el) => prendiLaSelezioneDiAdesso(el),
     isBlocked: () => isBlocked(),
     isIncognito: () => inIncognito,
     getLastMouseEvent: () => lastMouseEvent,
     spiegaAnticipata: () => !(settings && settings.spiegaAnticipata && settings.spiegaAnticipata.enabled === false),
   });
   MenuIcons.init({
-    isContentFullscreen: () => contentFullscreen,
     aiutoPasso: () => aiutoPasso(),
-    aiutoStato: () => Sidebar.stato(),
+    aiutoStato: () => Sidebar?.stato?.(),
     aiutoAcceso: () => aiutoAcceso(),
+    aspetto: () => aspettoDelMenu(),
   });
   TTS.init({
     getSettings: () => settings,
     restorePasteContext: () => restorePasteContext(),
     insertDictatedText: (text) => Actions.insertDictatedText(text),
+    campoDellaDettatura: () => Actions.campoDellaDettatura(),
     blobToDataUrl: (blob) => Actions.blobToDataUrl(blob),
   });
   EditBox.init({
@@ -117,11 +119,13 @@
 
   // Dentro un riquadro incorporato il menu sull'ELEMENTO vale identico; ciò che riguarda
   // la PAGINA no: il riquadro conosce solo sé e parlerebbe del rettangolo sbagliato (#405).
-  const IS_SUBFRAME = (() => {
+  // Lo strato dei riquadri sopra un sito (#1509.1) parla come la pagina ma non la descrive: vale come un riquadro.
+  const IS_SUBFRAME = self.SN_FILO_UI?.nelloStrato === true || (() => {
     try { return window.top !== window.self; } catch (_) { return true; }
   })();
 
   async function init() {
+    chiediRiquadriPerTesto();
     settings = await fetchSettings();
     applyTheme(settings.theme);
     applyThemeTokens(settings.themeTokens);
@@ -137,8 +141,9 @@
 
       // Colore identità del sito (§1.2): calcolato una volta (theme-color →
       // manifest → favicon → fallback) e mandato al main, che lo cacha per dominio
-      // e lo mescola col fondo della barra nelle tab inattive.
-      try { PageColor.reportTabIdentityColor(() => settings && settings.tabColor); } catch (_) {}
+      // e lo mescola col fondo della barra nelle tab inattive. Sulle pagine web è già
+      // partito dalla preload, a pagina ancora in lettura (#1701.r1).
+      try { if (!PageColor.identitaPartita?.()) PageColor.reportTabIdentityColor(() => settings && settings.tabColor); } catch (_) {}
 
       // Segnali di attività (§2.1): ultima interazione, % di scroll.
       // Servono all'LLM per decidere cosa archiviare.
@@ -223,15 +228,17 @@
     // Si restituisce a fine schermo pieno, l'unico momento in cui il tasto smette di essere
     // in ballo: un riquadro non dice quando si chiude, e tenerlo di più non costa niente.
     consegnaChiediEsc = () => { if (document.fullscreenElement) chiediEsc(); };
+    // Un riquadro non vede lo schermo pieno della pagina che lo contiene (il suo fullscreenElement resta vuoto): chiede
+    // a schermo intero, e il frame principale prende il tasto solo se lo schermo pieno è davvero suo (#1715.1).
     try {
       self.SN_FILO_UI?.onMark?.(() => {
-        if (document.fullscreenElement) chiediEsc();
+        if (document.fullscreenElement || (IS_SUBFRAME && contentFullscreen)) chiediEsc();
       });
     } catch (_) {}
     document.addEventListener('fullscreenchange', () => {
       if (!document.fullscreenElement) restituisciEsc();
-      // Il nome della voce guarda anche lo schermo pieno della PAGINA: l'annuncio del main
-      // arriva mentre il documento sta ancora uscendo, e la voce si ridisegnerebbe identica.
+      // Il nome dell'icona guarda anche lo schermo pieno della PAGINA: l'annuncio del main arriva mentre il documento
+      // sta ancora uscendo, e l'icona si ridisegnerebbe identica.
       try { if (Menu?.isOpen?.()) MenuIcons.redrawIconRows?.(); } catch (_) {}
     });
 
@@ -313,7 +320,14 @@
       // composedPath()[0] vede oltre lo shadow DOM; controlliamo anche
       // activeElement nel caso il keydown arrivi sul body con un campo a fuoco.
       const target = (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target;
-      if (isEditable(target) || isEditable(document.activeElement)) return;
+      if (isEditable(target) || isEditable(document.activeElement)) {
+        // In un campo vuoto non c'è niente da disfare: subito dopo un'azione di Filo (chiesta in chat, col cursore
+        // rimasto nella casella) è lei che si vuole annullare (#1461). Il campo resta suo: niente indietro.
+        if (campoVuoto(isEditable(target) ? target : document.activeElement)) {
+          chrome.runtime.sendMessage({ type: MSG.CONTATORI_EVENTO, misura: 'tasto-annulla' }).catch(() => {});
+        }
+        return;
+      }
       // Il campo dentro un componente chiuso lo vede solo la regola intera (src/shared/campoTesto.js).
       if (self.SN_CAMPO_TESTO && self.SN_CAMPO_TESTO.scriveQui(document) === true) return;
       // Una pagina di Filo in cui l'utente ha dato Ctrl+Z a un suo comando (un
@@ -321,7 +335,8 @@
       if (PAGINA_DI_FILO && document.documentElement.dataset.filoCtrlZ === 'pagina') return;
       e.preventDefault();
       e.stopPropagation();
-      chrome.runtime.sendMessage({ type: MSG.NAV_BACK }).catch(() => {});
+      // `daAnnulla`: subito dopo un'azione di Filo è anche il suo annullo, per i contatori (#1461).
+      chrome.runtime.sendMessage({ type: MSG.NAV_BACK, daAnnulla: true }).catch(() => {});
     }, { capture: true });
 
     // Filo spento sul sito si decide a ogni gesto, non al caricamento (#589.2): tutto si monta, e ogni porta chiede
@@ -335,10 +350,15 @@
       self.__snSetContextMenuHandler(onContextMenu);
       if (typeof self.__snSetMenuDelSitoPrima === 'function') self.__snSetMenuDelSitoPrima(menuDelSitoPrima);
     } else {
-      window.addEventListener('contextmenu', (e) => {
+      // L'unica porta del tasto destro qui, anche per quello dato prima che il menu ascoltasse (#2444.1): una
+      // condizione nuova per cedere il passo vale da sola per tutti e due.
+      const alMenuDiFilo = (e) => {
         if (e.defaultPrevented || isBlocked()) return; // la pagina interna ha il SUO menu
         onContextMenu(e);
-      });
+      };
+      window.addEventListener('contextmenu', alMenuDiFilo);
+      const datoPrima = self.__snTastoDestroInAttesa?.();
+      if (datoPrima) alMenuDiFilo(datoPrima);
     }
     // Prefetch "Spiega" appena l'utente seleziona del testo, così quando apre il
     // menu il risultato è già in cache. Debounce + dedup gestiti dallo scheduler.
@@ -348,13 +368,15 @@
     for (const tipo of ['mouseup', 'touchend']) {
       document.addEventListener(tipo, (e) => { if (e.isTrusted) Actions.schedulePrefetchExplain(); }, true);
     }
+    // #2084 — una scheda lasciata su un campo di testo del sito ci scrive titolo e indirizzo, anche dentro un riquadro
+    // incorporato: lì la porta il main, su indicazione del frame di sopra (src/shared/schedaTrascinata.js).
+    if (self.SN_FILO_UI?.nelloStrato !== true && /^https?:$/.test(location.protocol)) { try { self.SN_SCHEDA_TRASCINATA?.ascolta({ campi: true }); } catch (_) {} }
     chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       // Spento sul sito tacciono le azioni sulla pagina; lo stato (impostazioni, schermo intero) si segue lo stesso.
       if (isBlocked() && AZIONI_DA_FUORI.has(msg?.type)) return;
       onRuntimeMessage(msg, sender, sendResponse);
       return true; // mantieni il canale aperto per sendResponse asincrono
     });
-
     // Marker per i test: `filoReady` dice solo che i moduli sono caricati, questo che i
     // listener sono attivi, spellcheck compreso. Innocuo a runtime.
     try { document.documentElement.dataset.filoContentReady = '1'; } catch (_) {}
@@ -365,12 +387,11 @@
   // ------------------------------------------------------------
   // Segnali di attività della tab (spec §2.1)
   // ------------------------------------------------------------
-  // Riporta al main: quando l'utente ha interagito l'ultima volta e quanto ha
-  // scrollato (0-100%). Throttled per non inondare l'IPC.
+  // Riporta al main quanto ha scrollato (0-100%). L'ultima interazione la dice solo il gesto vero che il preload riferisce
+  // da ogni frame (filo:gesto-pagina, filo:rotella): un segnale solo per la pagina e i riquadri (#1618.1, #1727.1).
   function startTabActivityReporter() {
     let lastSentScroll = -1;
     let pending = false;
-    let lastSend = 0;
 
     function scrollPct() {
       const doc = document.documentElement;
@@ -381,17 +402,9 @@
     }
 
     function send(extra) {
-      const payload = { type: MSG.TAB_ACTIVITY, lastInteractionAt: Date.now(), ...extra };
       try {
-        Promise.resolve(chrome.runtime.sendMessage(payload)).catch(() => {});
+        Promise.resolve(chrome.runtime.sendMessage({ type: MSG.TAB_ACTIVITY, ...extra })).catch(() => {});
       } catch (_) {}
-      lastSend = performance.now();
-    }
-
-    function onInteract() {
-      const since = performance.now() - lastSend;
-      if (since < 2000) return;
-      send({});
     }
 
     function onScroll() {
@@ -407,16 +420,47 @@
       }, 500);
     }
 
-    window.addEventListener('pointerdown', onInteract, { passive: true, capture: true });
-    window.addEventListener('keydown', onInteract, { passive: true, capture: true });
     window.addEventListener('scroll', onScroll, { passive: true });
 
-    setTimeout(() => send({ scrollPct: Math.round(scrollPct()) }), 600);
+    setTimeout(() => {
+      lastSentScroll = Math.round(scrollPct());
+      send({ scrollPct: lastSentScroll });
+    }, 600);
+
+    // Fin dove è arrivato il video (o l'audio) più lungo della pagina: lo scroll di una pagina video non dice se è
+    // stato visto a metà (#349.1). Sotto il minuto è un'anteprima o una pubblicità.
+    const MEDIA_MIN_S = 60;
+    const MEDIA_OGNI_MS = 5000;
+    let lastSentMedia = -1;
+    let ultimoMedia = -Infinity;
+    function mediaPct() {
+      let lungo = null;
+      for (const m of document.querySelectorAll('video, audio')) {
+        if (Number.isFinite(m.duration) && m.duration >= MEDIA_MIN_S && (!lungo || m.duration > lungo.duration)) lungo = m;
+      }
+      return lungo && lungo.currentTime > 0 ? Math.max(0, Math.min(100, (lungo.currentTime / lungo.duration) * 100)) : null;
+    }
+    function onMedia(e) {
+      const ora = performance.now();
+      if (e.type === 'timeupdate' && ora - ultimoMedia < MEDIA_OGNI_MS) return;
+      ultimoMedia = ora;
+      const p = mediaPct();
+      if (p == null) return;
+      const pct = Math.round(p);
+      if (pct === lastSentMedia) return;
+      lastSentMedia = pct;
+      send({ mediaPct: pct });
+    }
+    // Gli eventi dei media non risalgono: si prendono in cattura.
+    for (const tipo of ['timeupdate', 'pause', 'seeked', 'ended']) {
+      window.addEventListener(tipo, onMedia, { passive: true, capture: true });
+    }
   }
 
   // Testo scritto dall'utente e non ancora inviato: finché ce n'è la pulizia non chiude la scheda
   // (#824). Conta il testo nato da un gesto (o scritto da Filo per lui), seguito per contenuto; il sito
-  // l'ha ricevuto quando una richiesta riuscita lo porta (src/main/tabs.js). Porte: tests/tab-auto-archive.spec.mjs.
+  // l'ha ricevuto quando una richiesta riuscita lo porta (src/main/tabs.js). Contano anche le scelte di un questionario
+  // (scelteModulo.js). Porte: tests/tab-auto-archive.spec.mjs e tests/pulizia-quanto-proteggere.spec.mjs.
   function startFormTracker() {
     if (/^filo:\/\/(options|preferences)\//i.test(location.href)) return;
     const PAGINA_DI_FILO = /^filo:/i.test(location.href);
@@ -432,12 +476,26 @@
     const orfani = [];
     // Le righe di ogni area all'ultima rilettura: tolta dalla pagina, un editor non le dà più.
     const righeViste = new WeakMap();
+    // Testo uscito dal campo senza una prova d'arrivo (un dialogo chiuso col nome ricomparso nella pagina): se il sito
+    // poi respinge la richiesta che lo porta, torna da proteggere (#1808). { t, righe }
+    const spariti = [];
+    // Le ultime righe non vuote scritte in ogni area: la pagina può svuotarla prima della rilettura a riposo.
+    const ultimeRighe = new WeakMap();
     // Impronte dei testi lunghi mandati al server: la risposta può rimetterli in un campo.
     const partiti = new Set();
     let ultimoMandato = null;
     let ultimeImpronte = '';
     let ultimoTocco = null;
     let rilettura = null;
+    // L'ultimo clic fuori da un campo o Invio: dice «chiesto adesso» a una richiesta che legge soltanto.
+    const CERCA_MS = 10_000;
+    let ultimoInvioAMano = -Infinity;
+    const scrittoIl = new WeakMap();
+    // Pallini, spunte e tendine di un questionario (#824.5): le pagine di Filo salvano da sole.
+    const scelte = !PAGINA_DI_FILO && globalThis.SN_SCELTE_MODULO
+      ? globalThis.SN_SCELTE_MODULO.crea({ diFilo: (el) => diFilo(el), cambiato: () => aggiorna() }) : null;
+    // Un modulo di scelte mandato da uno script della pagina: lo spegne la prima richiesta riuscita che segue.
+    const inviiDiScelte = [];
     const TIPI_DI_TESTO = /^(text|search|email|url|tel|password|number)$/;
     function campoDiTesto(t) {
       if (t && t.nodeType === 3) t = t.parentElement;
@@ -446,19 +504,23 @@
       if (tag === 'TEXTAREA') return t;
       if (tag === 'INPUT') return TIPI_DI_TESTO.test(String(t.type || 'text').toLowerCase()) ? t : null;
       if (!t.isContentEditable) return null;
-      while (t.parentElement && t.parentElement.isContentEditable) t = t.parentElement;
+      // Col documento tutto modificabile (designMode) il testo dell'utente è il corpo: sopra stanno gli strati di Filo.
+      while (t.parentElement && t.parentElement.isContentEditable && t !== t.ownerDocument.body) t = t.parentElement;
       return t;
     }
     // Una ricerca non è una bozza: si riscrive in un attimo, e quella dal vivo ha già
-    // dato i risultati senza un invio da riconoscere.
+    // dato i risultati senza un invio da riconoscere. Senza la regola, nel dubbio è un messaggio.
     function diRicerca(el) {
-      const tag = el.tagName.toUpperCase();
-      if (tag !== 'INPUT' && tag !== 'TEXTAREA') return false;
-      if (/^searchbox$/i.test(el.getAttribute('role') || '') || el.closest('[role="search" i]')) return true;
-      if (/^(q|s|k|query|search|search_query|keywords?|field-keywords)$/i.test(el.name || '')) return true;
-      if (tag === 'TEXTAREA') return false;
-      if (String(el.type).toLowerCase() === 'search') return true;
-      return /(search|cerca|ricerca|busca|recherche|suche)/i.test(`${el.getAttribute('aria-label') || ''} ${el.placeholder || ''}`);
+      const R = globalThis.SN_RICERCA_CAMPO;
+      try { return !!R && R.eRicerca(R.trattiDi(el)); } catch (_) { return false; }
+    }
+    // Il nome o la mail di un accesso: arrivati al sito non sono una bozza, anche se restano nel campo.
+    function diAccesso(area) {
+      if (/^input$/i.test(area.tagName) && String(area.type).toLowerCase() === 'password') return true;
+      try {
+        const box = area.form || area.parentElement?.parentElement?.parentElement;
+        return !!box && !!box.querySelector('input[type=password i]');
+      } catch (_) { return false; }
     }
     const grande = (el) => { try { const r = el.getBoundingClientRect(); return r.width >= 8 && r.height >= 8; } catch (_) { return true; } };
     function primoGrande(da, body) {
@@ -523,7 +585,7 @@
         if (ora && ora !== pulito(base) && !sostituito(area)) daInviare = true;
       }
       // Un componente chiuso tolto dalla pagina non dice se il testo è ricomparso: resta protetto.
-      return daInviare || opachi.size > 0 || orfani.length > 0;
+      return daInviare || opachi.size > 0 || orfani.length > 0 || (!!scelte && scelte.daInviare());
     }
     function righeDi(area) {
       let s = '';
@@ -538,29 +600,97 @@
       if (!t || t === pulito(base) || orfani.some((o) => o.t === t)) return;
       if (ricevuti.get(area) === t || sostituito(area)) return;
       const viste = righeViste.get(area);
-      orfani.push({ t, righe: viste && viste.join('') === t ? viste : [t] });
+      orfani.push({ t, righe: viste && viste.join('') === t ? viste : [t], dialogo: nelDialogo.get(area) || null });
       if (orfani.length > 100) orfani.shift();
+    }
+    // Un dialogo chiuso dopo «Crea» si porta via il campo, e la pagina mostra il nome come suo contenuto: quel testo
+    // non è più a rischio. Lo dice la pagina che lo mostra più volte di quando il dialogo era aperto; chiuso con
+    // Annulla non ricompare, e resta protetto. Solo i campi di una riga: un messaggio in un riepilogo non è partito.
+    const nelDialogo = new WeakMap();
+    const inDialogo = new Set();
+    const DIALOGO = 'dialog, [role="dialog" i], [role="alertdialog" i], [aria-modal="true" i]';
+    function volteNellaPagina(doc, ess) {
+      let s = '';
+      try { s = essenziale((doc.body && doc.body.innerText) || ''); } catch (_) { return 0; }
+      let n = 0;
+      for (let i = s.indexOf(ess); i >= 0; i = s.indexOf(ess, i + ess.length)) n++;
+      return n;
+    }
+    function fotografaDialoghi() {
+      for (const area of inDialogo) {
+        if (!aree.has(area) || !viva(area)) { inDialogo.delete(area); continue; }
+        if (!area.getClientRects().length) continue;
+        const ess = essenziale(testo(area));
+        if (ess) nelDialogo.set(area, { ess, volte: volteNellaPagina(area.ownerDocument, ess), doc: area.ownerDocument });
+      }
+    }
+    function ricomparsi() {
+      for (let i = orfani.length - 1; i >= 0; i--) {
+        const d = orfani[i].dialogo;
+        if (d && essenziale(orfani[i].t) === d.ess && volteNellaPagina(d.doc, d.ess) > d.volte) {
+          const [o] = orfani.splice(i, 1);
+          spariti.push({ t: o.t, righe: o.righe });
+          if (spariti.length > 20) spariti.shift();
+        }
+      }
+      // Un dialogo chiuso senza toglierlo dalla pagina tiene il campo nascosto, col testo dentro.
+      for (const area of inDialogo) {
+        const d = nelDialogo.get(area);
+        if (!d || !aree.has(area) || !viva(area) || area.getClientRects().length) continue;
+        const ora = testo(area);
+        if (essenziale(ora) === d.ess && volteNellaPagina(d.doc, d.ess) > d.volte) aree.set(area, ora);
+      }
     }
     // Ricevuto = una richiesta riuscita ne porta ogni riga. Una casella a più righe protegge finché il
     // testo è lì (un'anteprima lo porta come un salvataggio); tolta dalla pagina, non lascia un orfano.
-    function partito(inviato) {
+    function porta(inviato, t, righe) {
+      const tutto = essenziale(t);
+      if (tutto && inviato.includes(tutto)) return true;
+      const r = righe.map(essenziale).filter(Boolean);
+      return r.length > 0 && r.every((x) => inviato.includes(x));
+    }
+    // Un campo di una riga ancora pieno protegge come una casella anche dopo una richiesta riuscita: il sito l'ha
+    // ricevuto, non per forza tenuto (#824.1, scelta B dell'owner). Restano fuori l'accesso e la ricerca chiesta a mano.
+    function partito(inviato, lettura) {
       if (typeof inviato !== 'string' || !inviato) return;
-      const dentro = (t, righe) => {
-        const tutto = essenziale(t);
-        if (tutto && inviato.includes(tutto)) return true;
-        const r = righe.map(essenziale).filter(Boolean);
-        return r.length > 0 && r.every((x) => inviato.includes(x));
-      };
+      const dentro = (t, righe) => porta(inviato, t, righe);
+      // Cercato = scritto, poi chiesto con un bottone o con Invio; un controllo a ogni pausa parte senza.
+      const cercato = (area) => lettura === true && Date.now() - ultimoInvioAMano < CERCA_MS
+        && ultimoInvioAMano >= (scrittoIl.get(area) || 0);
       // Il campo può sparire mentre la richiesta è in viaggio: prima diventa un orfano, poi si cerca.
       stato();
       for (const area of [...aree.keys()]) {
         if (!viva(area)) continue;
         const ora = testo(area);
         if (!pulito(ora) || !dentro(ora, righeDi(area))) continue;
-        if (lunghe.has(area)) ricevuti.set(area, pulito(ora)); else aree.set(area, ora);
+        if (lunghe.has(area) || !(cercato(area) || diAccesso(area))) ricevuti.set(area, pulito(ora)); else aree.set(area, ora);
       }
+      if (scelte) for (const s of inviiDiScelte.splice(0)) if (Date.now() - s.at < CERCA_MS) scelte.spegni(s.form);
       for (let i = orfani.length - 1; i >= 0; i--) if (dentro(orfani[i].t, orfani[i].righe)) orfani.splice(i, 1);
-      aggiorna(false);
+      aggiorna();
+    }
+    // Una richiesta respinta dal sito che porta un testo già uscito dalla casella (svuotata dalla pagina, o il dialogo
+    // chiuso): quel testo non è arrivato, e torna a proteggere la scheda finché una richiesta riuscita non lo porta.
+    function respinto(inviato) {
+      if (typeof inviato !== 'string' || !inviato) return;
+      inviiDiScelte.length = 0;
+      stato();
+      const candidati = spariti.splice(0);
+      for (const [area, base] of aree) {
+        const ora = viva(area) ? pulito(testo(area)) : '';
+        if (ora && ora !== pulito(base)) continue;
+        const righe = ultimeRighe.get(area);
+        if (righe && righe.length) candidati.push({ t: righe.join(''), righe });
+      }
+      for (const c of candidati) {
+        if (!porta(inviato, c.t, c.righe)) continue;
+        if (!orfani.some((o) => o.t === c.t)) orfani.push({ t: c.t, righe: c.righe, dialogo: null });
+        if (orfani.length > 100) orfani.shift();
+      }
+      // Un dialogo chiuso il cui nome il sito ha respinto: la pagina che lo mostra non basta più a dirlo arrivato.
+      for (const o of orfani) if (o.dialogo && porta(inviato, o.t, o.righe)) o.dialogo = null;
+      aggiorna();
+      mandaImpronte();
     }
     function impronta(s) {
       let h1 = 0xdeadbeef;
@@ -586,13 +716,10 @@
     function invia(payload) {
       try { Promise.resolve(chrome.runtime.sendMessage(payload)).catch(() => {}); } catch (_) {}
     }
-    // Solo la digitazione vera è un'interazione: una risposta al ricontrollo non
-    // deve far sembrare la scheda appena usata al modello.
-    function manda(ora, daUtente) {
+    // L'interazione la dice il gesto vero (src/preload/presenza.js): il testo scritto dice solo se c'è da inviare.
+    function manda(ora) {
       ultimoMandato = ora;
-      const payload = { type: MSG.TAB_ACTIVITY, formDirty: ora };
-      if (daUtente) payload.lastInteractionAt = Date.now();
-      invia(payload);
+      invia({ type: MSG.TAB_ACTIVITY, formDirty: ora });
     }
     // Le impronte partono a riposo (dopo la rilettura, all'invio, al ricontrollo), mai a ogni tasto.
     function mandaImpronte() {
@@ -602,9 +729,9 @@
       ultimeImpronte = k;
       invia({ type: MSG.TAB_ACTIVITY, impronte: imp });
     }
-    function aggiorna(daUtente) {
+    function aggiorna() {
       const ora = stato();
-      if (ora !== ultimoMandato) manda(ora, daUtente);
+      if (ora !== ultimoMandato) manda(ora);
     }
 
     const bersaglio = (e) => (e.composedPath && e.composedPath()[0]) || e.target;
@@ -635,9 +762,15 @@
       clearTimeout(rilettura);
       rilettura = setTimeout(() => {
         stato();
-        for (const area of aree.keys()) righeViste.set(area, righeDi(area));
+        for (const area of aree.keys()) {
+          const r = righeDi(area);
+          righeViste.set(area, r);
+          if (r.length) ultimeRighe.set(area, r);
+        }
         adotta(null);
-        aggiorna(false);
+        ricomparsi();
+        fotografaDialoghi();
+        aggiorna();
         mandaImpronte();
       }, 400);
     }
@@ -645,19 +778,47 @@
     const aPiuRighe = (el) => !!el && (el.tagName.toUpperCase() === 'TEXTAREA' || el.isContentEditable);
     function scritto(area, base, campo) {
       if (!aree.has(area)) aree.set(area, base);
+      if (/^(input|textarea)$/i.test(area.tagName)) { const r = righeDi(area); if (r.length) ultimeRighe.set(area, r); }
       if (aPiuRighe(area) || aPiuRighe(campo)) lunghe.add(area);
-      else digitati.set(area, essenziale(testo(area)));
-      aggiorna(true);
+      else {
+        digitati.set(area, essenziale(testo(area)));
+        try { if (area.closest(DIALOGO)) inDialogo.add(area); } catch (_) {}
+      }
+      aggiorna();
       aRiposo();
     }
     function scrittoInOpaco(e) {
       const h = opaco(e);
       if (!h || opachi.has(h)) return;
       opachi.add(h);
-      aggiorna(true);
+      aggiorna();
     }
     const iniziale = (a) => (/^(input|textarea)$/i.test(a.tagName) ? a.defaultValue || '' : '');
-    function onTocco(e) { ultimoTocco = bersaglio(e); }
+    // Il clic su «Crea» arriva col dialogo ancora aperto: l'ultimo momento per contare il nome nella pagina.
+    function onTocco(e) {
+      ultimoTocco = bersaglio(e);
+      fotografaRighe();
+      if (inDialogo.size) fotografaDialoghi();
+    }
+    // Al clic, non alla pressione: il campo lasciato manda il suo «change» in mezzo, e varrebbe come scritto dopo.
+    function onClic(e) {
+      if (e.isTrusted && !campoDiTesto(bersaglio(e))) ultimoInvioAMano = Date.now();
+    }
+    function onTasto(e) {
+      if (e.key !== 'Enter') return;
+      if (e.isTrusted) ultimoInvioAMano = Date.now();
+      fotografaRighe();
+      if (inDialogo.size) fotografaDialoghi();
+    }
+    // Un editor non rilegge le righe a ogni tasto come una casella: il clic o l'Invio che manda sono l'ultimo momento
+    // prima che la pagina lo svuoti, e senza le righe un rifiuto del sito non ritrova il testo (#1808.2).
+    function fotografaRighe() {
+      for (const area of aree.keys()) {
+        if (/^(input|textarea)$/i.test(area.tagName) || !viva(area)) continue;
+        const r = righeDi(area);
+        if (r.length) ultimeRighe.set(area, r);
+      }
+    }
     function onPrima(e) {
       if (!gesto(e)) return;
       const campo = campoDa(e);
@@ -670,7 +831,12 @@
       const campo = campoDa(e);
       if (!campo) { scrittoInOpaco(e); return; }
       const area = areaDi(campo);
+      // Il «change» arriva lasciando il campo o con Invio, dopo l'ultimo tasto: non è una scrittura nuova.
+      if (e.type !== 'change') scrittoIl.set(area, Date.now());
       scritto(area, basi.has(area) ? basi.get(area) : iniziale(area), campo);
+    }
+    function onScelta(e) {
+      if (scelte && gesto(e)) scelte.onCambio(bersaglio(e));
     }
     // Molti editor ricchi incollano e ricevono il trascinamento da soli, senza «input».
     function onIncolla(e) {
@@ -678,10 +844,11 @@
       const campo = campoDa(e);
       if (!campo) return;
       const area = areaDi(campo);
+      scrittoIl.set(area, Date.now());
       scritto(area, testo(area), campo);
       setTimeout(() => {
         if (aree.has(area) && !lunghe.has(area)) digitati.set(area, essenziale(testo(area)));
-        aggiorna(true);
+        aggiorna();
       }, 0);
     }
 
@@ -691,45 +858,75 @@
     // mandato in un'altra scheda, in un riquadro o senza cambiare pagina lo lascia nella casella.
     function onSubmit(e) {
       const form = e.target;
-      if (!form || !aree.size) return;
+      const conScelte = !!form && !!scelte && scelte.contaNel(form);
+      if (!form || (!aree.size && !conScelte)) return;
       mandaImpronte();
       setTimeout(() => {
-        if (e.defaultPrevented) return;
-        let conTesto = false;
+        if (e.defaultPrevented) {
+          if (conScelte) inviiDiScelte.push({ form, at: Date.now() });
+          return;
+        }
+        if (conScelte) scelte.spegni(form);
+        let conTesto = conScelte;
         for (const [a, base] of [...aree]) {
           if (a.form !== form && !(form.contains && form.contains(a))) continue;
           const ora = pulito(testo(a));
           if (ora && ora !== pulito(base) && !sostituito(a)) conTesto = true;
-          const t = lunghe.has(a) ? ora : '';
-          if (t && t !== pulito(base)) partiti.add(impronta(t));
+          inPartenza(a, base);
         }
-        // Il testo ora sta nella pagina di prima: se il sito respinge l'invio la pulizia deve saperlo (main).
-        // Un modulo con la password è un accesso o un'iscrizione, non una bozza.
         let dest = '';
+        let azione = '';
+        let accesso = false;
         try {
-          if (form.querySelector('input[type=password]')) conTesto = false;
+          accesso = !!form.querySelector('input[type=password]');
           dest = (e.submitter && e.submitter.getAttribute('formtarget')) || form.getAttribute('target') || '';
+          azione = (e.submitter && e.submitter.getAttribute('formaction')) || '';
         } catch (_) {}
-        if (conTesto && !IS_SUBFRAME && /^(|_self|_top)$/i.test(dest)) invia({ type: MSG.TAB_ACTIVITY, invioPagina: true, pwPrima: passwordFuori(form) });
-        aggiorna(false);
+        if (conTesto) segnalaInvio(form, dest, azione, accesso);
+        aggiorna();
         mandaImpronte();
       }, 0);
     }
-    // L'accesso in testata c'è in ogni pagina del sito: nella pagina dopo non vuol dire sessione scaduta.
-    function passwordFuori(form) {
+    // L'impronta del testo lungo che parte: la pagina che risponde può rimetterlo in un campo, ed è ancora suo.
+    function inPartenza(a, base) {
+      const t = lunghe.has(a) ? pulito(testo(a)) : '';
+      if (t && t !== pulito(base)) partiti.add(impronta(t));
+    }
+    // Il testo ora sta nella pagina di prima: se il sito respinge l'invio la pulizia deve saperlo (main). Da un
+    // riquadro cambia pagina il riquadro, e il main ne riconosce la risposta dall'indirizzo del modulo.
+    // Un modulo con la password è un accesso o un'iscrizione, non una bozza: della sua risposta non si tiene conto, ma
+    // la pagina che lascia non è una bozza abbandonata seguendo un collegamento (#824.2).
+    function segnalaInvio(form, dest, azione = '', accesso = false) {
+      let url = '';
       try {
-        return Array.prototype.some.call(document.querySelectorAll('input[type=password]'),
-          (el) => !form.contains(el) && el.getClientRects().length > 0);
-      } catch (_) { return false; }
+        if (/^dialog$/i.test(form.getAttribute('method') || '')) return;
+        url = new URL(azione || form.getAttribute('action') || '', form.ownerDocument.baseURI).href;
+      } catch (_) {}
+      const nelRiquadro = IS_SUBFRAME || form.ownerDocument !== document;
+      if (!nelRiquadro || /^_top$/i.test(dest)) {
+        if (!/^(|_self|_top)$/i.test(dest)) return;
+        invia(accesso ? { type: MSG.TAB_ACTIVITY, uscitaModulo: true } : { type: MSG.TAB_ACTIVITY, invioPagina: true, pwPrima: passwordFuori(form) });
+      } else if (!accesso && /^(|_self)$/i.test(dest) && /^https?:/i.test(url)) {
+        let titoloPrima = '';
+        try { titoloPrima = form.ownerDocument.title || ''; } catch (_) {}
+        invia({ type: MSG.TAB_ACTIVITY, invioRiquadro: url, pwPrima: passwordFuori(form), titoloPrima });
+      }
+    }
+    // Una password già nella pagina dell'invio, fuori dal modulo: nella pagina dopo non vuol dire sessione scaduta.
+    function passwordFuori(form) {
+      const A = globalThis.SN_ACCESSO_FISSO;
+      try { return !!A && A.passwordDiAccesso(form.ownerDocument, form); } catch (_) { return false; }
     }
     // Il modulo parte anche senza il suo bottone (uno script, un controllo antispam, un editor in un
     // riquadro che copia il testo nel modulo): conta quello che il modulo porta, non da dove si è scritto.
     function onDatiModulo(e) {
       const form = e.target;
-      if (IS_SUBFRAME || !form || !aree.size || !e.formData) return;
+      if (!form || !aree.size || !e.formData) return;
+      let dest = '';
+      let accesso = false;
       try {
-        if (form.querySelector('input[type=password]')) return;
-        if (!/^(|_self|_top)$/i.test(form.getAttribute('target') || '')) return;
+        accesso = !!form.querySelector('input[type=password]');
+        dest = form.getAttribute('target') || '';
       } catch (_) { return; }
       const valori = [];
       try {
@@ -739,16 +936,21 @@
           valori.push(essenziale(t));
         }
       } catch (_) {}
+      let conTesto = false;
       for (const [a, base] of aree) {
         if (!viva(a) || sostituito(a)) continue;
         const ora = testo(a);
         if (!pulito(ora) || pulito(ora) === pulito(base)) continue;
         const ess = essenziale(ora);
         if (ess && valori.some((v) => v.includes(ess))) {
-          invia({ type: MSG.TAB_ACTIVITY, invioPagina: true, pwPrima: passwordFuori(form) });
-          return;
+          if (!accesso) inPartenza(a, base);
+          conTesto = true;
         }
       }
+      if (!conTesto) return;
+      // Senza il bottone non c'è onSubmit: le impronte partono qui, prima che la pagina se ne vada (#1808.2).
+      if (!accesso) mandaImpronte();
+      segnalaInvio(form, dest, '', accesso);
     }
 
     // Il documento e le radici aperte dei componenti che contiene. Costa un giro di tutta la
@@ -794,9 +996,12 @@
       segnaScrittureDiFilo(win);
       try {
         win.addEventListener('pointerdown', onTocco, o);
+        win.addEventListener('click', onClic, o);
+        win.addEventListener('keydown', onTasto, o);
         win.addEventListener('beforeinput', onPrima, o);
         win.addEventListener('input', onFormInput, o);
         win.addEventListener('change', onFormInput, o);
+        win.addEventListener('change', onScelta, o);
         win.addEventListener('paste', onIncolla, o);
         win.addEventListener('drop', onIncolla, o);
         win.addEventListener('submit', onSubmit, o);
@@ -846,7 +1051,7 @@
       aree.set(attivo, attivo.isContentEditable ? '' : attivo.defaultValue);
       if (attivo.isContentEditable || attivo.tagName.toUpperCase() === 'TEXTAREA') lunghe.add(attivo);
     }
-    if (aree.size) { aggiorna(false); mandaImpronte(); }
+    if (aree.size) { aggiorna(); mandaImpronte(); }
 
     osserva(window);
     // Pagina tornata dalla cache di navigazione: per il main è un documento nuovo.
@@ -856,12 +1061,26 @@
       ultimeImpronte = '';
       mandaImpronte();
     });
+    // Il testo partito su un collegamento sempre aperto e confermato dal server, o respinto: il main lo legge come una
+    // richiesta riuscita o respinta.
+    const collegamento = globalThis.SN_COLLEGAMENTO_APERTO;
+    if (typeof collegamento === 'string' && collegamento) {
+      window.addEventListener(collegamento, (e) => {
+        if ((!aree.size && !orfani.length) || typeof e.detail !== 'string' || !e.detail) return;
+        invia({ type: MSG.TAB_ACTIVITY, collegamento: e.detail });
+      }, true);
+      window.addEventListener(`${collegamento}:r`, (e) => {
+        if (!aree.size || typeof e.detail !== 'string' || !e.detail) return;
+        invia({ type: MSG.TAB_ACTIVITY, collegamentoRespinto: e.detail });
+      }, true);
+    }
     chrome.runtime.onMessage.addListener((msg) => {
-      if (msg && msg.type === MSG.FORM_SENT) { try { partito(msg.testo); } catch (_) {} return; }
+      if (msg && msg.type === MSG.FORM_SENT) { try { if (msg.respinto === true) respinto(msg.testo); else partito(msg.testo, msg.lettura); } catch (_) {} return; }
       if (!msg || msg.type !== MSG.FORM_RECHECK) return;
       osserva(window);
       stato();
       try { adotta(msg.impronte); } catch (_) {}
+      try { ricomparsi(); } catch (_) {}
       manda(stato(), false);
       mandaImpronte();
     });
@@ -869,6 +1088,18 @@
 
   // Le richieste di fuori che agiscono sulla pagina: con Filo spento sul sito non partono (#843).
   const AZIONI_DA_FUORI = new Set([MSG.TOP_FRAME_COMMAND, MSG.BARRA_FUORI, MSG.BARRA_ETICHETTE_CHIEDI, MSG.SHOW_TOAST]);
+
+  // Gli avvisi di sistema li mostra solo la pagina che si sta guardando: in un'altra applicazione nessuno li vedrebbe.
+  function inVistaAdesso() {
+    return !IS_SUBFRAME && document.visibilityState === 'visible' && document.hasFocus();
+  }
+
+  function mostraAvviso(msg) {
+    // `rimedio` sceglie solo fra le pagine note di SN_CHAT_ERRORS: l'indirizzo non viaggia nel messaggio.
+    Popup?.showToast?.(String(msg.text || ''), {
+      duration: Number(msg.duration) || 2800, rimedio: msg.rimedio || null, segnala: typeof msg.segnala === 'string' ? msg.segnala : '',
+    });
+  }
 
   // Il segno che legge il ponte del tasto destro (page-preload.js) a ogni clic, rifatto a ogni cambio dell'elenco.
   // Spegnendosi se ne va il menu di Filo già aperto; l'Aiuto aperto resta, perché ci si sta parlando.
@@ -931,6 +1162,9 @@
   function applyThemeTokens(tokens) {
     const reg = self.SN_THEME_TOKENS;
     if (reg) reg.applyToDocument(document, tokens || {});
+    // I riquadri chiusi sui siti non leggono --sn-font dal documento (lo scrive anche il sito): il carattere glielo
+    // diciamo da qui, e la famiglia generica la sceglie SN_FILO_UI (#1342).
+    self.SN_FILO_UI?.carattereScelto?.(tokens && tokens.font);
   }
 
   // Il vero elemento cliccato. Il listener contextmenu vive su window (via il
@@ -1025,21 +1259,9 @@
     };
   }
 
-  function conMenuDelSito(items, sito) {
-    if (!sito) return;
-    items.unshift({
-      type: 'split',
-      label: I18n.t('menu_del_sito').replace('%s', () => sito.nome),
-      onClick: () => apriMenuDelSito(sito),
-      arrowTitle: I18n.t('menu_del_sito_scelta'),
-      subItems: [sito.prima
-        ? { label: I18n.t('menu_del_sito_torna_filo'), onClick: () => impostaMenuDelSito(false) }
-        : { label: I18n.t('menu_del_sito_sempre'), onClick: () => impostaMenuDelSito(true) }],
-    }, { type: 'separator' });
-  }
-
   // Dopo il clic sulla voce, non dentro: il clic che risale al documento chiuderebbe il menu appena aperto.
   function apriMenuDelSito(sito) {
+    Popup.conta({ misura: 'menu-nativo', voce: 'menu_del_sito:voce' });
     setTimeout(async () => {
       let esito = null;
       try { esito = await self.__snMenuDelSito.apri(sito); } catch (_) { esito = null; }
@@ -1054,8 +1276,14 @@
 
   // `conMaiusc`: sui siti dove il tasto destro apre il loro menu, Shift porta qui (#975).
   async function onContextMenu(e, opzioni) {
+    if (Actions.tastoDestroSulContagocce?.(e)) return;
+    // Il tasto destro su un'icona del menu aperto è il menu dell'icona (#2555), non un menu nuovo.
+    if (Menu.tastoDestroDentro?.(e)) { e.stopPropagation(); return; }
     // Se l'utente tiene Shift premuto, lascia passare il menu nativo (escape hatch); Shift+F10 è la tastiera che chiede il nostro.
-    if (e.shiftKey && !(opzioni && opzioni.conMaiusc) && !(Menu.daTastiera && Menu.daTastiera())) return;
+    if (e.shiftKey && !(opzioni && opzioni.conMaiusc) && !(Menu.daTastiera && Menu.daTastiera())) {
+      if (e.isTrusted) Popup.conta({ misura: 'menu-nativo', voce: 'shift_tasto_destro' });
+      return;
+    }
     // Prima di ogni attesa: dopo, il cammino dell'evento non c'è più.
     const sito = statoMenuDelSito(e, opzioni);
 
@@ -1064,28 +1292,40 @@
     e.stopPropagation();
 
     const avviso = self.SN_AVVISI?.avvisoSotto?.(realTarget(e));
-    if (avviso) { openAvvisoMenu(avviso, e); return; }
+    // Il «+N» in cima a una pila parla della pila: le stesse voci dei suoi tasti (#1477.1).
+    const pila = self.SN_AVVISI?.pilaDi?.(realTarget(e)) || null;
+    if (avviso || (pila && pila.inTesta(realTarget(e)))) { contaContesto(['avviso']); openAvvisoMenu(avviso, e, pila); return; }
     // Il documento trovato dall'Aiuto (#947.3): le azioni di un file, non quelle della pagina.
     const file = self.SN_SIDEBAR?.fileSotto?.(realTarget(e));
-    if (file) { Menu.open({ x: e.clientX, y: e.clientY, items: file.map((a) => ({ type: 'item', label: a.label, onClick: () => a.fn() })) }); return; }
+    if (file) { contaContesto(['file']); Menu.open({ x: e.clientX, y: e.clientY, items: file.map((a) => ({ type: 'item', label: a.label, onClick: () => a.fn() })) }); return; }
 
     // Il correttore (#1446): su un segno, il menu del segno; nelle caselle di una riga, che Filo non segna, la parola
     // sotto il cursore. Il resto è il menu normale, che sul campo porta «Correggi tutti gli errori».
     try {
-      if (SpellCheck && (SpellCheck.erroriAttivi() || SpellCheck.suggerimentiAttivi())) {
+      if (SpellCheck && (SpellCheck.erroriAttivi() || SpellCheck.suggerimentiAttivi() || SpellCheck.segnapostiAttivi())) {
         const rt = realTarget(e);
+        // Il valore sopra un segnaposto (#1448) ha il menu del suo segnaposto.
+        const valore = SpellCheck.valoreSotto(rt);
+        if (valore) {
+          contaContesto(['campo']);
+          await openSpellMarksMenu(valore.el, { errore: null, suggerimento: valore.segno }, e, sito);
+          return;
+        }
         const editableEl = SpellCheck.findSupportedEditable(rt);
         if (editableEl) {
           const sotto = SpellCheck.segniSotto(editableEl, e.clientX, e.clientY);
           if (sotto.errore || sotto.suggerimento) {
+            contaContesto(['campo']);
             await openSpellMarksMenu(editableEl, sotto, e, sito);
             return;
           }
           // Una parola che il browser segna e Filo no (il dizionario non ancora pronto, un campo mai entrato col fuoco):
           // la proposta del browser, come nelle caselle di una riga.
           const wordCtx = SpellCheck.erroriAttivi() ? SpellCheck.getWordAt(editableEl, e.clientX, e.clientY) : null;
+          const lingua = wordCtx && SpellCheck.linguaNelCampo ? SpellCheck.linguaNelCampo(editableEl, wordCtx.start) : '';
           if (wordCtx && !SpellCheck.parolaGiusta(editableEl, wordCtx.word)
-            && (SpellCheck.getNativeSuggestions(wordCtx.word).length || SpellCheck.sbagliataPerIlBrowser(wordCtx.word))) {
+            && ((!lingua && SpellCheck.getNativeSuggestions(wordCtx.word).length) || SpellCheck.sbagliataPerIlBrowser(wordCtx.word))) {
+            contaContesto(['campo']);
             await openSpellWordMenu(editableEl, wordCtx, e, sito);
             return;
           }
@@ -1094,6 +1334,7 @@
         if (inputEl && isTextLikeInput(inputEl) && !SpellCheck.campoEscluso(inputEl)) {
           const wordCtx = SpellCheck.getInputWordAt?.(inputEl, e.clientX, e.clientY);
           if (wordCtx && !SpellCheck.isInDictionary(wordCtx.word)) {
+            contaContesto(['campo']);
             await openSpellWordMenu(inputEl, wordCtx, e, sito);
             return;
           }
@@ -1106,18 +1347,37 @@
     await openNormalMenuAt(e, sito);
   }
 
-  // Le azioni dell'avviso e «Chiudi», nello stesso ordine del menu degli avvisi della barra.
-  function openAvvisoMenu({ el, chiudi, azioni }, e) {
+  // Su che cosa si apre il box (#1468): bandiere da un elenco chiuso; la chiave, o «misto», la fa il main.
+  function contaContesto(bandiere) { Popup.conta({ misura: 'contesto-box', bandiere }); }
+  // «livelli»: l'elemento trovato sotto un altro che lo copre (i `*Under` ci sono solo senza quello diretto).
+  function bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }) {
+    const b = [];
+    if (selInfo) b.push('selezione');
+    if (linkEl || linkUnder) b.push('collegamento');
+    if (imgEl || imgUnder) b.push('immagine');
+    if (mediaEl || mediaUnder) b.push('media');
+    if (editable) b.push('campo');
+    if (linkUnder || imgUnder || mediaUnder) b.push('livelli');
+    return b.length ? b : ['pagina'];
+  }
+
+  // Le azioni dell'avviso e «Chiudi», poi i comandi della sua pila, nello stesso ordine del menu degli avvisi della barra.
+  function openAvvisoMenu(avviso, e, pila = null) {
     const items = [];
-    if (azioni) {
-      for (const a of azioni) items.push({ type: 'item', label: a.label, onClick: () => a.fn() });
-    } else {
-      for (const b of el.querySelectorAll('button')) {
-        const label = (b.textContent || '').trim();
-        if (label) items.push({ type: 'item', label, onClick: () => b.click() });
+    if (avviso) {
+      const { el, chiudi, azioni } = avviso;
+      if (azioni) {
+        for (const a of azioni) items.push({ type: 'item', label: a.label, onClick: () => a.fn() });
+      } else {
+        for (const b of el.querySelectorAll('button')) {
+          const label = (b.textContent || '').trim();
+          if (label) items.push({ type: 'item', label, onClick: () => b.click() });
+        }
       }
+      items.push({ type: 'item', label: I18n.t('popup_close'), onClick: () => chiudi() });
     }
-    items.push({ type: 'item', label: I18n.t('popup_close'), onClick: () => chiudi() });
+    for (const c of (pila ? pila.comandi() : [])) items.push({ type: 'item', label: c.label, onClick: () => c.fn() });
+    if (!items.length) return;
     Menu.open({ x: e.clientX, y: e.clientY, items });
   }
 
@@ -1141,6 +1401,13 @@
     return isBlocked() ? { featureFlags: { spellcheck: false, spellcheckContext: false }, sitoSpento: true } : settings;
   }
 
+  // Il campo dentro un blocco sigillato (shadow root chiuso, #471) sotto il tasto destro: la regola è quella di Ctrl+Z.
+  function ospiteSigillato(target) {
+    const el = self.SN_CAMPO_TESTO?.ospiteSigillato?.(document) || null;
+    if (!el || self.SN_FILO_UI?.inside?.(el)) return null;
+    return el === target || (el.contains && target && el.contains(target)) ? el : null;
+  }
+
   async function openNormalMenuAt(e, sito = null) {
     // Timestamp del click destro: serve a onNextNativeSuggestion per decidere
     // se il broadcast `_spell:native` arrivato durante l'await sotto è già
@@ -1151,17 +1418,21 @@
     // window.getSelection() non vede la selezione dentro <input>/<textarea>:
     // recuperiamola dal nodo stesso così Taglia/Copia compaiono nel menu.
     if (!selInfo) selInfo = getInputSelectionInfo(target);
+    const contesto = detectContext(target, e.clientX, e.clientY);
     const {
-      linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable,
-    } = detectContext(target, e.clientX, e.clientY);
-    if (editable) capturePasteContext(target);
+      linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers,
+    } = contesto;
+    let { editable } = contesto;
+    selInfo = selezioneSottoIlMouse(selInfo, e, { imgEl, linkEl, mediaEl });
+    const ospite = editable ? null : ospiteSigillato(target);
+    if (ospite) editable = true;
+    if (ospite) pasteContext = { kind: 'sigillato', el: ospite };
+    else if (editable) capturePasteContext(target);
     else pasteContext = null;
-    const [clipboardHistory, navState] = await Promise.all([
-      Actions.getClipboardHistory(),
-      Actions.getNavState(),
-    ]);
+    const clipboardHistory = await primaDelMenu(sito);
+    contaContesto(bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }));
     const items = buildMenuItems({
-      selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, navState, target,
+      selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, sito, mouse: e,
     });
 
     // Slot riservato per la correzione ortografica nativa: nascosto finché
@@ -1181,11 +1452,10 @@
     // spento, niente slot e niente suggerimenti.
     // Nei campi dove i segni li disegna Filo (#1446) decide il correttore: una parola che sa giusta (un cognome scartato
     // dal modello, una parola ignorata) non riprende dal browser la sua «correzione».
+    // «Correggi tutto», «Controlla» e «Annulla correzione» sono icone della griglia (azioniDelContesto).
     const campoDiFilo = SpellCheck?.findSupportedEditable?.(target) || null;
     const wantCorrection = !!SpellCheck && SpellCheck.erroriAttivi();
     let updateCorrection = null;
-    const tutti = campoDiFilo ? voceCorreggiTutti(campoDiFilo, 1) : null;
-    if (tutti) items.unshift(tutti, { type: 'separator' });
     if (wantCorrection) {
       items.unshift(
         {
@@ -1217,8 +1487,8 @@
       });
     };
 
-    conMenuDelSito(items, sito);
-    Menu.open({ x: e.clientX, y: e.clientY, items, keepOnScroll: !!selInfo });
+    // Su una selezione lo strato apre il menu accanto al testo, senza coprirlo (#1450).
+    Menu.open({ x: e.clientX, y: e.clientY, items, keepOnScroll: !!selInfo, selezione: !!selInfo });
 
     if (wantCorrection) {
       // Col timestamp di apertura il modulo spellcheck consegna subito un broadcast già
@@ -1234,29 +1504,53 @@
   // correttore: è l'unica strada nei blocchi sigillati (#438), dove il campo è fuori mano.
   function applyNativeCorrection(word, suggestion) {
     if (!suggestion) return;
+    if (word && SpellCheck?.accettata) SpellCheck.accettata(word, suggestion);
     try {
       const sel = window.getSelection && window.getSelection();
       const selected = sel ? String(sel) : '';
+      if (word && selected.trim() === String(word).trim()) SpellCheck?.scriveFilo?.(document.activeElement, suggestion);
       if (word && selected.trim() === String(word).trim()
           && document.execCommand('insertText', false, suggestion)) return;
     } catch (_) {}
     chrome.runtime.sendMessage({ type: MSG.REPLACE_MISSPELLING, suggestion });
   }
 
+  // Quello che il menu chiede al main prima di aprirsi, insieme: la cronologia degli appunti (solo nello strato dei
+  // riquadri, getClipboardHistory) e lo stato delle icone della finestra portate nella fila (Indietro spento senza dove
+  // tornare).
+  async function primaDelMenu(sito = null) {
+    const [cronologia] = await Promise.all([
+      Actions.getClipboardHistory(), Promise.resolve(MenuIcons?.prepara?.()).catch(() => {}), chiediIconaDelSito(sito),
+      chiediEccezioniDelSito(),
+    ]);
+    return cronologia;
+  }
+
+  // #1276.1 — se su questo sito la pubblicità passa: la voce del tasto destro dice cosa farà il clic.
+  let eccezioniDelSito = null;
+  function chiediEccezioniDelSito() {
+    eccezioniDelSito = null;
+    if (PAGINA_DI_FILO) return Promise.resolve();
+    return Promise.resolve(chrome.runtime.sendMessage({ type: MSG.ECCEZIONI_SITO_STATO }))
+      .then((r) => { eccezioniDelSito = r && r.web ? r : null; }, () => {});
+  }
+
   // Salva il target editabile e la sua selezione/range al momento dell'apertura
   // del menu, perché il click sul bottone del menu sposta il focus altrove.
   let pasteContext = null;
   function capturePasteContext(target) {
-    if (!target) { pasteContext = null; return; }
+    pasteContext = contestoDelCampoDi(target);
+  }
+  function contestoDelCampoDi(target) {
+    if (!target) return null;
     const inputEl = target.closest?.('input, textarea');
     if (inputEl && inputEl.matches('input, textarea')) {
-      pasteContext = {
+      return {
         kind: 'input',
         el: inputEl,
         start: inputEl.selectionStart ?? inputEl.value.length,
         end: inputEl.selectionEnd ?? inputEl.value.length,
       };
-      return;
     }
     const ceEl = target.closest?.('[contenteditable=""], [contenteditable="true"]');
     if (ceEl) {
@@ -1266,10 +1560,23 @@
         const r = sel.getRangeAt(0);
         if (ceEl.contains(r.startContainer)) range = r.cloneRange();
       }
-      pasteContext = { kind: 'ce', el: ceEl, range };
-      return;
+      return { kind: 'ce', el: ceEl, range };
     }
-    pasteContext = null;
+    return null;
+  }
+
+  // Una richiesta a Filo parte dalla selezione di adesso (#1434.3). Se il fuoco è in un riquadro di Filo nel documento
+  // (l'Aiuto delle sue pagine), la selezione è quella del campo che l'utente ha lasciato per entrarci.
+  let campoLasciatoPerFilo = null;
+  document.addEventListener('focusout', (e) => {
+    const el = e.target;
+    if (!el || self.SN_FILO_UI?.inside?.(el) || !isEditable(el)) return;
+    campoLasciatoPerFilo = e.relatedTarget && self.SN_FILO_UI?.inside?.(e.relatedTarget) ? contestoDelCampoDi(el) : null;
+  }, true);
+  function prendiLaSelezioneDiAdesso(el) {
+    if (el && self.SN_FILO_UI?.inside?.(el)) {
+      pasteContext = campoLasciatoPerFilo && campoLasciatoPerFilo.el.isConnected ? campoLasciatoPerFilo : null;
+    } else pasteContext = el && isEditable(el) ? contestoDelCampoDi(el) : null;
   }
 
   function restorePasteContext() {
@@ -1281,6 +1588,8 @@
       try { el.setSelectionRange(pasteContext.start, pasteContext.end); } catch (_) {}
       return true;
     }
+    // Il campo sta oltre il confine del blocco: dentro non si entra, si scrive finché il fuoco è ancora lì (#471).
+    if (kind === 'sigillato') return document.activeElement === el;
     if (kind === 'ce') {
       el.focus();
       if (pasteContext.range) {
@@ -1543,17 +1852,20 @@
     const view = { stack: deepElementsFromPoint(x, y), x, y };
     const { mediaEl, mediaUnder } = findMedia(target, view);
     const imgUnder = imgEl ? null : findUnder(view, 'img', target);
+    // Il collegamento lo può dire il DOM (la copertina adottata sta dentro un
+    // <a>) prima ancora della pila di strati.
+    const linkUnder = linkEl ? null : findLinkUnder(view, target, mediaUnder || imgUnder);
+    // Un lettore disegnato dal sito (#1660): solo dove niente altro risponde, come ogni ripiego.
+    const delLettore = (mediaEl || mediaUnder || imgEl || linkEl || imgUnder || linkUnder) ? null : Actions.mediaDelLettore(target);
     return {
       linkEl,
       imgEl,
       mediaEl,
       // I tre `*Under` escono da qui GIÀ VAGLIATI: chi li legge a valle non deve rifare il
       // controllo, né può dimenticarselo.
-      mediaUnder,
+      mediaUnder: mediaUnder || delLettore,
       imgUnder,
-      // Il collegamento lo può dire il DOM (la copertina adottata sta dentro un
-      // <a>) prima ancora della pila di strati.
-      linkUnder: linkEl ? null : findLinkUnder(view, target, mediaUnder || imgUnder),
+      linkUnder,
       // Gli strati come li ha visti il freno: servono a valle per sapere se copertina e
       // collegamento sono la STESSA scheda, che i soli rettangoli sbagliano (#444).
       layers: view,
@@ -1603,6 +1915,12 @@
     return !!(self.SN_CAMPO_TESTO && self.SN_CAMPO_TESTO.campoDiTesto(el));
   }
 
+  function campoVuoto(el) {
+    if (!el) return false;
+    const v = 'value' in el && typeof el.value === 'string' ? el.value : el.textContent;
+    return typeof v === 'string' && v.trim() === '';
+  }
+
   // Menu correzione: rosso = parola sotto il cursore, blu = errore contestuale.
 
   function getInputSelectionInfo(target) {
@@ -1614,33 +1932,66 @@
     const value = el.value || '';
     const selection = value.slice(start, end).trim();
     if (!selection) return null;
-    if (Extract.campoSegreto?.(el)) return { selection, sentence: selection, segreto: true };
+    const s = Extract.segretezza?.(null, el);
+    if (s && s.segreto) return { selection, sentence: selection, ...s };
     return { selection, sentence: value.trim() || selection };
   }
 
-  async function buildBaseItemsAt(mouseEvent) {
+  // Una selezione rimasta altrove non decide il menu di un'immagine, un collegamento o un filmato sotto il mouse: vale
+  // solo se il clic le sta sopra. Senza, una frase selezionata prima dava a una foto la fila e le voci del testo.
+  function selezioneSottoIlMouse(selInfo, punto, { imgEl, linkEl, mediaEl }) {
+    if (!selInfo || !(imgEl || linkEl || mediaEl)) return selInfo;
+    try {
+      const g = window.getSelection();
+      if (!g || !g.rangeCount) return selInfo;
+      const x = punto.clientX;
+      const y = punto.clientY;
+      for (let i = 0; i < g.rangeCount; i++) {
+        for (const r of g.getRangeAt(i).getClientRects()) {
+          if (x >= r.left - 2 && x <= r.right + 2 && y >= r.top - 2 && y <= r.bottom + 2) return selInfo;
+        }
+      }
+      return null;
+    } catch (_) {
+      return selInfo;
+    }
+  }
+
+  async function buildBaseItemsAt(mouseEvent, { senzaValuta = false, sito = null, minimoCorreggi = 1, scritte = [] } = {}) {
     const target = realTarget(mouseEvent);
     let selInfo = Extract.getSelectionWithSentence(target);
     if (!selInfo) selInfo = getInputSelectionInfo(target);
     const {
       linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable,
     } = detectContext(target, mouseEvent.clientX, mouseEvent.clientY);
+    selInfo = selezioneSottoIlMouse(selInfo, mouseEvent, { imgEl, linkEl, mediaEl });
     // Il contesto d'incolla si cattura anche per i menu di correzione: senza, «Incolla»
     // usava un contesto stantio e incollava all'inizio del campo.
     if (editable) capturePasteContext(target);
     else pasteContext = null;
-    const [clipboardHistory, navState] = await Promise.all([
-      Actions.getClipboardHistory(),
-      Actions.getNavState(),
-    ]);
+    const clipboardHistory = await primaDelMenu(sito);
     return buildMenuItems({
-      selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, navState, target,
+      selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, senzaValuta,
+      sito, mouse: mouseEvent, minimoCorreggi, scritte,
     });
+  }
+
+  // Le voci del correttore (#2555): proposte e spiegazioni restano testo in cima, le azioni («Ignora», «Aggiungi al
+  // dizionario», «Apri la fonte») vanno nella griglia per il loro verbo.
+  function separaLeAzioni(voci) {
+    const testo = [];
+    const azioni = [];
+    for (const v of voci) {
+      if (v && (v.dinamica || ((v.type === 'item' || !v.type) && v.label && typeof v.onClick === 'function'))) azioni.push(v);
+      else if (v) testo.push(v);
+    }
+    return { testo, azioni };
   }
 
   // La freccetta di una correzione: le altre proposte del dizionario, poi aggiungi, correggi da sé, gestisci.
   // `parola`: il segno è una parola sola, e allora si può aggiungere al dizionario o correggere da sé d'ora in poi.
-  function buildRedSubItems(editableEl, wordCtx, correction, altSuggestions = [], parola = true) {
+  // `esito`: chi tiene la proposta per i contatori sa cosa ne ha fatto la persona (#1461).
+  function buildRedSubItems(editableEl, wordCtx, correction, altSuggestions = [], parola = true, esito = () => {}) {
     const items = [];
     const seen = new Set([String(correction || '').toLowerCase()]);
     for (const s of altSuggestions) {
@@ -1649,9 +2000,10 @@
       seen.add(v.toLowerCase());
       items.push({
         label: v,
-        onClick: () => SpellCheck.applyFix(editableEl, { start: wordCtx.start, end: wordCtx.end }, v, {
-          expectedSegment: wordCtx.word,
-        }),
+        onClick: () => {
+          esito('accettata');
+          SpellCheck.applyFix(editableEl, { start: wordCtx.start, end: wordCtx.end }, v, { expectedSegment: wordCtx.word });
+        },
       });
       if (items.length >= 4) break;
     }
@@ -1660,6 +2012,7 @@
       items.push({
         label: I18n.t('spell_add_dict'),
         onClick: () => {
+          esito('rifiutata');
           SpellCheck.addToDictionary(wordCtx.word);
           Popup.showToast(I18n.t('toast_added_to_dict'));
         },
@@ -1669,6 +2022,7 @@
       items.push({
         label: I18n.t('spell_autocorrect'),
         onClick: async () => {
+          esito('accettata');
           await SpellCheck.setAutocorrect(wordCtx.word, correction);
           SpellCheck.applyFix(editableEl, { start: wordCtx.start, end: wordCtx.end }, correction, { expectedSegment: wordCtx.word });
           Popup.showToast(I18n.t('toast_autocorrect_saved'));
@@ -1682,30 +2036,9 @@
   // Una parola sola, senza spazi intorno: « il» ripetuto non è una parola da mettere nel dizionario.
   const unaParola = (s) => /^[^\s]+$/.test(String(s || ''));
 
-  // Il perché di un segno, col bordo del suo colore; per un suggerimento con la frase della pagina che lo motiva.
-  function rigaDelPerche(segno, cambia) {
-    return {
-      type: 'inline',
-      onMount(el) {
-        el.classList.add('sn-menu-segno', segno.segno === 'errore' ? 'sn-menu-segno-errore' : 'sn-menu-segno-suggerimento');
-        const scrivi = (s) => {
-          el.textContent = '';
-          const perche = document.createElement('div');
-          const ripiego = s.segno !== 'errore' ? 'spell_ocra_controlla' : (s.fonte === 'dizionario' ? 'spell_errore_forse' : 'spell_errore_generico');
-          perche.textContent = s.motivo || I18n.t(ripiego);
-          el.appendChild(perche);
-          if (s.citazione) {
-            const prova = document.createElement('div');
-            prova.className = 'sn-menu-segno-citazione';
-            prova.textContent = I18n.t('spell_ocra_prima', s.citazione);
-            el.appendChild(prova);
-          }
-        };
-        scrivi(segno);
-        if (cambia) cambia(scrivi);
-      },
-    };
-  }
+  // Il perché di un segno, scritto sotto la sua proposta nella stessa voce (#2782), o da solo se non ne ha. Le righe le
+  // scrive il correttore: il fumetto del valore di un segnaposto dice le stesse (#1642).
+  const perche = (s) => ({ segno: s.segno === 'errore' ? 'errore' : 'suggerimento', righe: SpellCheck.righeDelPerche(s) });
 
   // Su un errore (#1446): la correzione in cima, un clic; il perché; «Ignora»; «Aggiungi al dizionario» per una parola.
   // Un candidato ancora da giudicare mostra la proposta del dizionario e chiede il controllo rapido, che quando risponde
@@ -1713,20 +2046,24 @@
   function vociErrore(editableEl, errore) {
     const parola = { word: errore.segment, start: errore.start, end: errore.end };
     // Le proposte del dizionario: quelle che il browser ha mandato col tasto destro, o chieste adesso; arrivate dopo
-    // l'apertura del menu, prendono il posto di quelle chieste.
-    const mandate = unaParola(errore.segment) ? SpellCheck.getNativeSuggestions(errore.segment) : [];
-    let native = mandate.length ? mandate : (unaParola(errore.segment) ? SpellCheck.proposteDelBrowser(errore.segment) : []);
+    // l'apertura del menu, prendono il posto di quelle chieste. Con la lingua del campo riconosciuta valgono solo quelle
+    // del dizionario di Filo in quella lingua: il browser propone nelle sue (#2756).
+    const lingua = SpellCheck.linguaNelCampo ? SpellCheck.linguaNelCampo(editableEl, errore.start) : '';
+    const mandate = unaParola(errore.segment) && !lingua ? SpellCheck.getNativeSuggestions(errore.segment) : [];
+    let native = mandate.length ? mandate : (unaParola(errore.segment) ? SpellCheck.proposteDelBrowser(errore.segment, lingua) : []);
     let giudicato = null;
     const proposta = (s) => (s.correzioni && s.correzioni.length ? s.correzioni[0] : (s.dubbio ? native[0] : undefined));
     const etichetta = (s, c) => (c === '' ? I18n.t('spell_togli', s.segment.trim()) : c);
     const riga = (s) => {
       const c = proposta(s);
       return {
-        hidden: c === undefined,
+        hidden: false,
+        perche: perche(s),
         label: c === undefined ? '' : etichetta(s, c),
         loading: false,
         onClick: c === undefined ? null : () => SpellCheck.correggi(editableEl, s, c),
-        subItems: buildRedSubItems(editableEl, parola, c || '', s.dubbio ? native.slice(1) : native, unaParola(s.segment)),
+        subItems: buildRedSubItems(editableEl, parola, c || '', s.dubbio ? native.slice(1) : native, unaParola(s.segment),
+          (e) => SpellCheck.esitoSegno?.(editableEl, s, e)),
       };
     };
     const ascolti = [];
@@ -1735,9 +2072,13 @@
     const avvia = () => {
       if (staccato || !ascolti.length) return;
       staccato = SpellCheck.seguiSegno(editableEl, errore, (nuovo) => { if (nuovo && !nuovo.dubbio) for (const fn of ascolti) fn(nuovo); });
-      SpellCheck.giudicaOra(editableEl, errore);
+      const giudizio = SpellCheck.giudicaOra(editableEl, errore);
+      if (giudizio) contaAnticipoParola(giudizio === 'in_volo' ? 'in_volo' : 'assente');
     };
-    if (!errore.dubbio && (errore.fonte === 'rapido' || errore.giudicatoDa === 'rapido')) contaUsoDelCorrettore(ACTIONS.SPELLCHECK_SEMANTIC);
+    if (!errore.dubbio && (errore.fonte === 'rapido' || errore.giudicatoDa === 'rapido')) {
+      contaUsoDelCorrettore(ACTIONS.SPELLCHECK_SEMANTIC);
+      contaAnticipoParola('pronto');
+    }
     const items = [
       {
         type: 'correction', ...riga(errore),
@@ -1745,7 +2086,7 @@
           let stacca = null;
           if (errore.dubbio) {
             segui((nuovo) => { giudicato = nuovo; update(riga(nuovo)); });
-            if (!mandate.length && unaParola(errore.segment)) {
+            if (!mandate.length && !lingua && unaParola(errore.segment)) {
               stacca = SpellCheck.onNativeSuggestions(errore.segment, (sugg) => {
                 if (giudicato || !sugg || !sugg.length) return;
                 native = sugg;
@@ -1757,13 +2098,12 @@
           return () => { if (staccato) staccato(); if (stacca) stacca(); };
         },
       },
-      { type: 'separator', hidden: proposta(errore) === undefined },
-      rigaDelPerche(errore, errore.dubbio ? (scrivi) => { segui(scrivi); avvia(); } : null),
       { type: 'item', label: I18n.t('spell_ocra_ignora'), onClick: () => SpellCheck.ignora(editableEl, errore) },
     ];
-    if (unaParola(errore.segment)) {
+    // Un errore fisso resta un errore anche nel dizionario (#1447): la voce non farebbe niente.
+    if (unaParola(errore.segment) && errore.fonte !== 'fisso') {
       items.push({
-        type: 'item', label: I18n.t('spell_add_dict'),
+        type: 'item', label: I18n.t('spell_add_dict'), icona: 'dizionario',
         onClick: () => { SpellCheck.aggiungiAlDizionario(editableEl, errore); Popup.showToast(I18n.t('toast_added_to_dict')); },
       });
     }
@@ -1771,23 +2111,72 @@
     return items;
   }
 
-  // Su un suggerimento: il perché con la frase della pagina, la correzione se c'è, «Ignora». Mai applicato da solo.
-  function vociSuggerimento(editableEl, sugg) {
+  // Su un segnaposto (#1448): il valore in cima, un clic; il perché con la fonte e la data; «Apri la fonte» o «Cerca di
+  // nuovo» quando servono; «Ignora». Il menu aperto segue il segno in ogni stato (#3008): le x della regola riprese dalla
+  // rilettura, la ricerca che parte, trova o fallisce. `vivo.suggerimento` è il segno com'è adesso.
+  function vociSegnaposto(editableEl, sp, vivo = {}) {
+    if (!sp.dubbio) contaUsoDelCorrettore(ACTIONS.SPELLCHECK_CONTEXT);
+    vivo.suggerimento = sp;
+    const riga = (s) => {
+      if (s.cercando) return { hidden: false, perche: perche(s), label: I18n.t('spell_segnaposto_cerco'), loading: true, onClick: null };
+      const v = s.correzioni && s.correzioni[0];
+      return { hidden: false, perche: perche(s), label: v || '', loading: false, onClick: v ? () => SpellCheck.riempi(editableEl, s) : null };
+    };
+    const chiaveRiga = (s) => JSON.stringify([s.start, s.end, !!s.cercando, (s.correzioni || [])[0] || '', perche(s)]);
+    // Azioni della griglia che dipendono dalla ricerca: sempre passate, senza etichetta la griglia non le disegna.
+    const fonte = { type: 'item', dinamica: true, label: '', onClick: null };
+    const cercaAncora = { type: 'item', dinamica: true, verbo: 'reload', label: '', onClick: null };
+    const azioni = (s) => {
+      const url = (s.fonteDato && s.fonteDato.url) || '';
+      fonte.label = url ? I18n.t('spell_segnaposto_apri_fonte') : '';
+      fonte.onClick = url ? () => Actions.apriInSchedaNuova(url) : null;
+      cercaAncora.label = s.ricercaFallita ? I18n.t(s.vocePerCercare || 'spell_segnaposto_riprova') : '';
+      cercaAncora.onClick = s.ricercaFallita ? () => SpellCheck.cercaDiNuovo(editableEl, s) : null;
+      return JSON.stringify([url, cercaAncora.label]);
+    };
+    let chiaveAzioni = azioni(sp);
+    return [
+      {
+        type: 'correction', ...riga(sp), senzaFreccia: true,
+        onMount: (_root, update) => {
+          let mostrata = chiaveRiga(sp);
+          return SpellCheck.seguiSegno(editableEl, sp, (nuovo) => {
+            if (!nuovo || nuovo.tipo !== 'segnaposto') return;
+            vivo.suggerimento = nuovo;
+            const k = chiaveRiga(nuovo);
+            if (k !== mostrata) { mostrata = k; update(riga(nuovo)); }
+            const ka = azioni(nuovo);
+            if (ka !== chiaveAzioni) { chiaveAzioni = ka; aggiornaFila(); }
+          }, { subito: true });
+        },
+      },
+      fonte,
+      cercaAncora,
+      { type: 'item', label: I18n.t('spell_ocra_ignora'), onClick: () => SpellCheck.ignora(editableEl, vivo.suggerimento || sp) },
+      { type: 'separator' },
+    ];
+  }
+
+  // Su un suggerimento: il perché con la frase della pagina, la correzione se c'è, «Ignora», e «Valuta» per il parere
+  // sul testo intero (#1449). Mai applicato da solo.
+  function vociSuggerimento(editableEl, sugg, valutaQui = null, vivo = {}) {
+    if (sugg.tipo === 'segnaposto') return vociSegnaposto(editableEl, sugg, vivo);
     if (!sugg.dubbio && (sugg.fonte === 'ragionato' || sugg.giudicatoDa === 'ragionato')) contaUsoDelCorrettore(ACTIONS.SPELLCHECK_CONTEXT);
-    const righe = [rigaDelPerche(sugg)];
-    for (const c of sugg.correzioni || []) {
+    const correzioni = sugg.correzioni || [];
+    const righe = correzioni.length ? [] : [{ type: 'correction', label: '', perche: perche(sugg), senzaFreccia: true }];
+    correzioni.forEach((c, i) => {
       righe.push({
         type: 'correction',
         label: c === '' ? I18n.t('spell_togli', sugg.segment.trim()) : c,
+        ...(i === 0 ? { perche: perche(sugg) } : {}),
         loading: false,
         onClick: () => SpellCheck.correggi(editableEl, sugg, c),
         senzaFreccia: true,
       });
-    }
-    righe.push(
-      { type: 'item', label: I18n.t('spell_ocra_ignora'), onClick: () => SpellCheck.ignora(editableEl, sugg) },
-      { type: 'separator' },
-    );
+    });
+    righe.push({ type: 'item', label: I18n.t('spell_ocra_ignora'), onClick: () => SpellCheck.ignora(editableEl, sugg) });
+    if (valutaQui) righe.push(buildValutaItem(valutaQui));
+    righe.push({ type: 'separator' });
     return righe;
   }
 
@@ -1799,20 +2188,44 @@
     return { type: 'item', label: I18n.t('spell_correggi_tutti', n), onClick: () => SpellCheck.correggiTutti(editableEl) };
   }
 
+  // Dove il livello di privacy chiede prima (#1589) il correttore non manda niente da solo: «Controlla» lo fa partire.
+  function voceControlla(editableEl) {
+    if (!SpellCheck?.chiedePrima?.(editableEl)) return null;
+    return { type: 'item', label: I18n.t('spell_controlla'), onClick: () => SpellCheck.controllaOra(editableEl) };
+  }
+
   // Una correzione preparata mentre si scriveva, mostrata adesso: è qui che la persona usa il correttore (#969).
   function contaUsoDelCorrettore(action) {
     try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CONTATORI_USO, action, attesaMs: 0 })).catch(() => {}); } catch (_) {}
   }
+  // Com'era il giudizio del modello sulla parola quando la persona ha aperto il menu (#1465).
+  function contaAnticipoParola(stato) {
+    Popup.conta?.({ misura: 'riquadro', cosa: 'anticipo_al_gesto', funzione: 'correttore_parola', stato });
+  }
+
+  // La parola che il correttore ha corretto da sé (#1447): «Annulla correzione» la riporta com'era scritta, e conta
+  // come un rifiuto da cui Filo impara.
+  function voceAnnullaCorrezione(editableEl, mouseEvent) {
+    const v = SpellCheck?.automaticaSotto?.(editableEl, mouseEvent.clientX, mouseEvent.clientY);
+    if (!v) return null;
+    return { type: 'item', label: I18n.t('spell_annulla_correzione'), onClick: () => SpellCheck.annullaAutomatica(editableEl, v) };
+  }
 
   async function openSpellMarksMenu(editableEl, { errore, suggerimento }, mouseEvent, sito = null) {
-    const items = await buildBaseItemsAt(mouseEvent);
+    // Su un suggerimento «Valuta» sta col suggerimento, e una volta sola nel menu.
+    const valutaQui = suggerimento ? campoDaValutare(editableEl) : null;
     const sopra = [];
+    const vivo = { errore, suggerimento };
     if (errore) sopra.push(...vociErrore(editableEl, errore));
-    if (suggerimento) sopra.push(...vociSuggerimento(editableEl, suggerimento));
-    const tutti = voceCorreggiTutti(editableEl, errore && !errore.dubbio ? 2 : 1);
-    if (tutti) sopra.push(tutti, { type: 'separator' });
-    items.unshift(...sopra);
-    conMenuDelSito(items, sito);
+    if (suggerimento) sopra.push(...vociSuggerimento(editableEl, suggerimento, valutaQui, vivo));
+    const { testo, azioni } = separaLeAzioni(sopra);
+    // «Correggi tutto» serve solo se c'è un altro errore oltre a questo, contato sul segno com'è quando la griglia si disegna.
+    const correggibile = (s) => s && !s.dubbio && (s.segno === 'errore' || (s.tipo === 'segnaposto' && !s.cercando && s.correzioni?.length));
+    const minimoCorreggi = () => 1 + [vivo.errore, vivo.suggerimento].filter(correggibile).length;
+    const items = await buildBaseItemsAt(mouseEvent, { senzaValuta: !!valutaQui, sito, minimoCorreggi, scritte: azioni });
+    // La griglia in cima, poi le proposte e le spiegazioni del segno.
+    const griglia = items.findIndex((it) => it && it.type === 'row');
+    items.splice(griglia + 1, 0, ...testo);
     Menu.open({ x: mouseEvent.clientX, y: mouseEvent.clientY, items, keepOnScroll: true });
   }
 
@@ -1820,42 +2233,49 @@
   // chiesto adesso, che quando dice che è un errore mette la sua correzione in cima. Se non è un errore la riga resta
   // nascosta, o la proposta del dizionario se il dizionario non la conosce.
   async function openSpellWordMenu(editableEl, wordCtx, mouseEvent, sito = null) {
-    const items = await buildBaseItemsAt(mouseEvent);
-    let native = SpellCheck.getNativeSuggestions?.(wordCtx.word) || [];
-    if (!native.length && SpellCheck.sbagliataPerIlBrowser(wordCtx.word)) native = SpellCheck.proposteDelBrowser(wordCtx.word);
+    const items = await buildBaseItemsAt(mouseEvent, { sito });
+    // Con la lingua del campo riconosciuta, le proposte del dizionario di Filo in quella lingua (#2756).
+    const lingua = SpellCheck.linguaNelCampo ? SpellCheck.linguaNelCampo(editableEl, wordCtx.start) : '';
+    let native = (!lingua && SpellCheck.getNativeSuggestions?.(wordCtx.word)) || [];
+    if (!native.length && SpellCheck.sbagliataPerIlBrowser(wordCtx.word)) native = SpellCheck.proposteDelBrowser(wordCtx.word, lingua);
     let updateCorrection = null;
-    const applyAt = (corr) => SpellCheck.applyFix(editableEl, { start: wordCtx.start, end: wordCtx.end }, corr, { expectedSegment: wordCtx.word });
+    // La proposta del menu, per i contatori (#1461): chi l'ha fatta, e cosa ne ha fatto la persona.
+    const chiave = `${wordCtx.word}|${wordCtx.start}`;
+    const esito = (e) => SpellCheck.esitoProposta?.(editableEl, 'ortografia', chiave, e);
+    const applyAt = (corr) => {
+      esito('accettata');
+      return SpellCheck.applyFix(editableEl, { start: wordCtx.start, end: wordCtx.end }, corr, { expectedSegment: wordCtx.word });
+    };
     const riga = (corr, alts) => ({
       hidden: !corr, label: corr || '', loading: false,
       onClick: corr ? () => applyAt(corr) : null,
-      subItems: buildRedSubItems(editableEl, wordCtx, corr || '', alts || []),
+      subItems: buildRedSubItems(editableEl, wordCtx, corr || '', alts || [], true, esito),
     });
     let mostrata = native[0] || '';
     items.unshift(
       { type: 'correction', ...riga(mostrata, native.slice(1)), onMount: (_root, update) => { updateCorrection = update; } },
       { type: 'separator', hidden: !mostrata },
     );
-    conMenuDelSito(items, sito);
-    Menu.open({ x: mouseEvent.clientX, y: mouseEvent.clientY, items, keepOnScroll: true });
+    // Chiuso senza una scelta: la proposta è ignorata. Dopo, perché il clic che lo chiude arriva prima di chiuderlo.
+    Menu.open({
+      x: mouseEvent.clientX, y: mouseEvent.clientY, items, keepOnScroll: true,
+      alChiudere: () => setTimeout(() => esito('ignorata'), 1500),
+    });
+    if (mostrata) SpellCheck.propostaMostrata?.(editableEl, 'ortografia', chiave, 'nativo');
+    // Qui il modello non aveva preparato niente: il controllo parte adesso.
+    if (SpellCheck.modelloErrori?.()) contaAnticipoParola('assente');
 
-    const mostra = (corr, alts) => {
+    const mostra = (corr, alts, modello = 'nativo') => {
       if (!updateCorrection || !corr || corr === wordCtx.word) return;
       mostrata = corr;
       updateCorrection(riga(corr, alts));
+      SpellCheck.propostaMostrata?.(editableEl, 'ortografia', chiave, modello);
     };
-    if (!mostrata) {
+    if (!mostrata && !lingua) {
       SpellCheck.onNativeSuggestions?.(wordCtx.word, (sugg) => { if (!mostrata && sugg?.length) mostra(sugg[0], sugg.slice(1)); });
     }
-    const esito = await SpellCheck.controlloSuRichiesta(editableEl, wordCtx);
-    if (esito && esito.errore && esito.correzione) mostra(esito.correzione, native.filter((p) => p !== esito.correzione));
-  }
-
-  function buildFeedbackItem() {
-    return {
-      type: 'item',
-      label: 'Invia feedback',
-      onClick: () => openSurface('feedback', () => self.SN_FEEDBACK_UI?.open()),
-    };
+    const giudizio = await SpellCheck.controlloSuRichiesta(editableEl, wordCtx);
+    if (giudizio && giudizio.errore && giudizio.correzione) mostra(giudizio.correzione, native.filter((p) => p !== giudizio.correzione), giudizio.modello);
   }
 
   // #843 — spegne Filo sul sito della scheda (anche dal menu di un riquadro: «questo sito» è quello che si sta visitando).
@@ -1870,6 +2290,7 @@
     if (!self.SN_NOMI_SITO.daScritto(host)) return null;
     return {
       type: 'item',
+      azione: 'filo-off-on-site',
       label: I18n.t('menu_spegni_filo'),
       onClick: () => {
         try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.FILO_SPENTO_IMPOSTA, spento: true, avvisa: true })).catch(() => {}); } catch (_) {}
@@ -1891,70 +2312,139 @@
     } catch (_) {}
   }
 
-  // Ordine: icone globali, Aiuto, zona contestuale, Feedback. La riga globale è stabile e
-  // fa da ancora, la zona contestuale cambia col click.
+  // Il menu a icone (#2555): in cima la griglia delle azioni (dell'elemento, poi quelle comuni, le rare dietro il «+»),
+  // sotto come testo solo quello che è un dato o una spiegazione. Le azioni le dà l'elenco unico
+  // (src/shared/disposizioneIcone.js), chi le esegue sta qui; le voci scritte delle pagine di Filo entrano nella
+  // griglia per il loro verbo. Le icone delle azioni sulla pagina intera stanno nella barra laterale (#1246).
   function buildMenuItems({
-    selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, navState, target = null,
+    selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target = null,
+    senzaValuta = false, sito = null, mouse = null, minimoCorreggi = 1, scritte = [],
   }) {
-    const items = [];
-
-    // Registro, layout persistente e drag delle icone: src/content/menuIcons.js.
-    items.push(MenuIcons.buildGlobalIconRow(navState));
-
-    // 2. Aiuto, se è acceso, e le voci di stato qui sotto: il separatore c'è solo se la sezione ha qualcosa.
-    const sezioneAiuto = [];
-    if (aiutoAcceso()) sezioneAiuto.push(buildHelpItem());
-
-    // «Interrompi lettura» c'è in QUALSIASI menu mentre si legge, anche senza selezione: se
-    // a leggere è un'altra scheda, lo stop passa dal main che lo inoltra a quella giusta.
-    if (TTS.isAnyReading()) {
-      sezioneAiuto.push(TTS.buildStopReadingItem());
-    }
-
-    // «Mostra originale» solo quando alla traduzione manca ancora qualcosa: lì l'icona serve
-    // a CONTINUARE, quindi il ritorno all'originale deve restare raggiungibile (#407, #408).
-    const iconIsRestore = TranslatePage && typeof TranslatePage.showsRestore === 'function'
-      && TranslatePage.showsRestore();
-    if (TranslatePage && typeof TranslatePage.canContinue === 'function'
-        && TranslatePage.canContinue() && !iconIsRestore) {
-      sezioneAiuto.push(TranslatePage.buildRestoreOriginalItem());
-    }
-
-    // 2d. Zoom — solo quando la pagina NON è alla dimensione reale (#686). È
-    // lo stato meno visibile che il tasto destro può raccontare: una pagina
-    // rimasta zoomata da un'altra visita spiega da sé perché è così, e la voce
-    // è anche la via d'uscita. Il livello lo sa il preload: glielo si chiede
-    // con un evento, la risposta arriva nel dataset nello stesso dispatch.
-    const zoomItem = buildZoomItem();
-    if (zoomItem) sezioneAiuto.push(zoomItem);
-    if (sezioneAiuto.length) items.push({ type: 'separator' }, ...sezioneAiuto);
-
-    // 3. Zona contestuale — assente se non c'è contesto utile.
-    // #760 — il tasto destro dentro un riquadro di un altro sito riattiva o toglie i cookie del suo servizio.
-    const vociRiquadro = (self.SN_RIQUADRO_COOKIE && self.SN_RIQUADRO_COOKIE.voci()) || [];
-    const contextItems = [
-      ...vociDellaPagina(target),
-      ...buildContextualItems({
-        selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target,
-      }),
-      ...vociRiquadro,
-    ];
-    if (contextItems.length > 0) {
-      items.push({ type: 'separator' });
-      // Da tastiera il fuoco parte da qui: è quello che si può fare proprio sull'elemento (#1295).
-      const prima = contextItems.findIndex((it) => it && (it.type === 'item' || !it.type));
-      contextItems.forEach((it, i) => items.push(i === prima ? { ...it, primaDaTastiera: true } : it));
-    }
-
-    items.push({ type: 'separator' });
-    items.push(buildFeedbackItem());
-    const spegni = buildSpegniFiloItem();
-    if (spegni) items.push(spegni);
-    // In pausa (#896) la voce c'è solo per chi vede il Red Team. Si richiede a ogni apertura: vale dalla successiva.
-    refreshRedteamVisibile();
-    if (redteamVisibile) items.push(buildRedteamAttackItem());
-
+    // Il contesto lo decide lo stesso ramo che sceglie le spiegazioni, qui sotto.
+    const contesto = {};
+    const items = buildContextualItems({
+      selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, senzaValuta,
+      contesto,
+    });
+    Object.assign(contesto, { mouse, minimoCorreggi });
+    // Solo a chi ha un codice Red Team (#991), e in pausa (#896) solo se lo vede. Si richiede a ogni apertura: vale dalla successiva.
+    refreshVoceAttacco();
+    const fila = filaContestuale(contesto, { selInfo, target, clipboardHistory, sito, scritte: [...scritte, ...vociDellaPagina(target)] });
+    if (fila) items.unshift(fila);
     return items;
+  }
+
+  // #576.2 — il riquadro `box` della pagina, ricordato per il sito.
+  function nascondiRiquadro(box) {
+    const R = self.SN_RIQUADRO_DA_NASCONDERE;
+    const selettore = box && R ? R.selettore(box) : '';
+    if (!selettore) return;
+    try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.RIQUADRO_NASCONDI, selettore, nota: R.nota(box) })).catch(() => {}); } catch (_) {}
+  }
+
+  // #1813.1 — dentro un riquadro incorporato di una pagina del web (non lo strato di Filo, non una pagina di Filo):
+  // «Nascondi questo riquadro» toglie il riquadro intero dalla pagina che lo contiene.
+  function inRiquadroDelWeb() {
+    if (!IS_SUBFRAME || PAGINA_DI_FILO || self.SN_FILO_UI?.nelloStrato === true) return false;
+    try {
+      const a = location.ancestorOrigins;
+      return !!a && a.length > 0 && /^https?:/i.test(a[a.length - 1]);
+    } catch (_) { return false; }
+  }
+
+  // #1813.1 — i riquadri che si riconoscono dal testo li nasconde la pagina: le regole le chiede a ogni pagina nuova.
+  // Parte prima che il preload carichi riquadroDaNascondere.js: il modulo si cerca alla risposta.
+  function chiediRiquadriPerTesto() {
+    if (IS_SUBFRAME || PAGINA_DI_FILO || !MSG.RIQUADRI_PER_TESTO) return;
+    try {
+      Promise.resolve(chrome.runtime.sendMessage({ type: MSG.RIQUADRI_PER_TESTO }))
+        .then((r) => { if (r && Array.isArray(r.regole) && r.regole.length) self.SN_RIQUADRO_DA_NASCONDERE?.nascondiPerTesto(r.regole); }, () => {});
+    } catch (_) {}
+  }
+
+  // Le azioni comuni a ogni elemento, quando possono servire (#2555): Aiuto, la lettura in corso, l'originale di una
+  // traduzione a metà, la dimensione della pagina, il menu del sito, i cookie di un riquadro, Feedback, Spegni Filo,
+  // Red-team.
+  function azioniComuni(sito, target = null) {
+    const a = {};
+    // #576.2 — un annuncio che le liste non conoscono si toglie da qui, e resta tolto su questo sito.
+    const box = !PAGINA_DI_FILO && !IS_SUBFRAME && self.SN_RIQUADRO_DA_NASCONDERE ? self.SN_RIQUADRO_DA_NASCONDERE.scegli(target) : null;
+    if (box) a.hideBox = { label: 'Nascondi questo riquadro', onClick: () => nascondiRiquadro(box) };
+    else if (inRiquadroDelWeb()) {
+      a.hideBox = {
+        label: 'Nascondi questo riquadro',
+        onClick: () => { try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.RIQUADRO_NASCONDI, incorporato: true })).catch(() => {}); } catch (_) {} },
+      };
+    }
+    // #1276.1 — la pubblicità consentita o bloccata per questo sito soltanto.
+    if (eccezioniDelSito && eccezioniDelSito.web) {
+      const passa = !!eccezioniDelSito.pubblicita;
+      a.ads = {
+        label: passa ? 'Blocca la pubblicità qui' : 'Consenti la pubblicità qui',
+        acceso: passa,
+        onClick: () => { try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.ECCEZIONE_SITO, chi: 'pubblicita', dentro: !passa })).catch(() => {}); } catch (_) {} },
+      };
+    }
+    if (aiutoAcceso()) {
+      a.help = {
+        // La scorciatoia di sempre, a menu chiuso, accanto al nome: il menu la insegna.
+        label: I18n.t('menu_help'), tasti: Tasti.etichettaFilo(Tasti.scorciatoiaFilo('open-help-sidebar')),
+        onClick: () => { Popup.conta({ misura: 'strada', id: 'help', via: 'tasto_destro_altro' }); openSurface('help', () => openHelpSidebar()); },
+      };
+    }
+    // «Ferma lettura» c'è in QUALSIASI menu mentre si legge: se a leggere è un'altra scheda, lo stop passa dal main.
+    if (TTS.isAnyReading()) { const v = TTS.buildStopReadingItem(); a.stopReading = { label: v.label, onClick: v.onClick }; }
+    // «Mostra originale» solo quando alla traduzione manca ancora qualcosa: lì l'icona della barra serve a CONTINUARE,
+    // quindi il ritorno all'originale deve restare raggiungibile (#407, #408).
+    const iconIsRestore = TranslatePage && typeof TranslatePage.showsRestore === 'function' && TranslatePage.showsRestore();
+    if (TranslatePage && typeof TranslatePage.canContinue === 'function' && TranslatePage.canContinue() && !iconIsRestore) {
+      const v = TranslatePage.buildRestoreOriginalItem();
+      a.showOriginal = { label: v.label, onClick: v.onClick };
+    }
+    const zoom = azioneZoom();
+    if (zoom) a.zoom = zoom;
+    if (sito) {
+      a.siteMenu = {
+        label: I18n.t('menu_del_sito').replace('%s', () => sito.nome), fraseOggetto: sito.nome, iconaImg: iconaDelSito || '',
+        azione: 'site-own-menu',
+        onClick: () => apriMenuDelSito(sito),
+        varianti: [sito.prima
+          ? { label: I18n.t('menu_del_sito_torna_filo'), onClick: () => impostaMenuDelSito(false) }
+          : { label: I18n.t('menu_del_sito_sempre'), onClick: () => impostaMenuDelSito(true) }],
+      };
+    }
+    // #981 — gli strumenti per sviluppatori sull'elemento, solo sui siti e se accesi in Preferenze (decide anche il main).
+    if (!PAGINA_DI_FILO && /^https?:$/.test(location.protocol) && settings && settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true) {
+      a.inspect = {
+        label: 'Ispeziona',
+        onClick: () => { try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.STRUMENTI_ISPEZIONA })).catch(() => {}); } catch (_) {} },
+      };
+    }
+    // #760 — il tasto destro dentro un riquadro di un altro sito riattiva o toglie i cookie del suo servizio.
+    const riquadro = (self.SN_RIQUADRO_COOKIE && self.SN_RIQUADRO_COOKIE.voci()) || [];
+    if (riquadro[0]) a.cookie = { label: riquadro[0].label, onClick: riquadro[0].onClick };
+    a.feedback = { label: 'Invia feedback', onClick: () => openSurface('feedback', () => self.SN_FEEDBACK_UI?.open()) };
+    const spegni = buildSpegniFiloItem();
+    if (spegni) a.filoOff = { label: spegni.label, onClick: spegni.onClick, azione: spegni.azione };
+    if (voceAttacco) a.redteam = { label: 'Invia attacco (Red-team)', onClick: () => openSurface('redteam', () => self.SN_REDTEAM_ATTACK_UI?.open()) };
+    return a;
+  }
+
+  // L'icona del sito per «Menu di <sito>»: quella della fila delle schede, chiesta al main prima di aprire il menu.
+  let iconaDelSito = '';
+  function chiediIconaDelSito(sito) {
+    iconaDelSito = '';
+    if (!sito || IS_SUBFRAME) return Promise.resolve();
+    return Promise.resolve(chrome.runtime.sendMessage({ type: MSG.ICONA_DEL_SITO }))
+      .then((r) => { iconaDelSito = r && r.ok && typeof r.icona === 'string' ? r.icona : ''; }, () => {});
+  }
+
+  // Il Copia del tasto destro non passa dall'evento «copy»: a una pagina di Filo lo dice «filo-copia», sull'elemento
+  // cliccato (la chat conta da quale bolla si copia, #1463). Mai sui siti.
+  function copiatoNellaPagina(target) {
+    if (!PAGINA_DI_FILO) return;
+    const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
+    try { if (el) el.dispatchEvent(new CustomEvent('filo-copia', { bubbles: true })); } catch (_) {}
   }
 
   // Le voci che una pagina di Filo dà ai suoi elementi (il segno di un cambio sulla bolla, #867): ogni
@@ -1969,33 +2459,31 @@
         if (Array.isArray(voci)) out.push(...voci.filter((v) => v && v.label && typeof v.onClick === 'function'));
       } catch (_) {}
     }
-    return out;
+    // Il menu a icone contorna l'elemento su cui la voce agisce (#2555): quello che la voce nomina, o il cliccato.
+    return out.map((v) => {
+      if (v.bersaglio) return v;
+      const el = v.elemento && v.elemento.getBoundingClientRect ? v.elemento : null;
+      const r = el ? el.getBoundingClientRect() : null;
+      return r && r.width > 0 ? { ...v, elemento: undefined, bersaglio: [{ x: r.left, y: r.top, w: r.width, h: r.height }] } : { ...v, elemento: undefined };
+    });
   }
 
   // Parte nascosta: per difetto la voce manca a chi la vedrebbe fino alla risposta, per eccesso porta tutti in un vicolo cieco.
-  let redteamVisibile = false;
-  function refreshRedteamVisibile() {
+  // La prima domanda aspetta la lettura del main, così la voce c'è già al primo tasto destro; un cambio lo spinge il
+  // main (REDTEAM_VERIFICATO_CHANGED).
+  let voceAttacco = false;
+  function refreshVoceAttacco(attendi = false) {
     try {
-      Promise.resolve(chrome.runtime.sendMessage({ type: MSG.REDTEAM_VISIBILITY }))
-        .then((r) => { redteamVisibile = !!(r && r.ok && r.visible); })
-        .catch(() => {});
-    } catch (_) {}
+      return Promise.resolve(chrome.runtime.sendMessage({ type: MSG.REDTEAM_VISIBILITY, attendi }))
+        .then((r) => { voceAttacco = !!(r && r.ok && r.visible && r.verificato); return voceAttacco; })
+        .catch(() => voceAttacco);
+    } catch (_) { return Promise.resolve(voceAttacco); }
   }
-  refreshRedteamVisibile();
+  refreshVoceAttacco(true);
 
-  // Red-team — "Invia attacco" (spec §8.1): apre un pannello dedicato (mirrors
-  // il flusso feedback) con due campi separati (testo attacco + descrizione) e
-  // un bottone d'invio che mostra il costo (50 cr). Vive in
-  // src/content/redteamAttack.js (SN_REDTEAM_ATTACK_UI).
-  function buildRedteamAttackItem() {
-    const ricon = (self.SN_ICONS && typeof self.SN_ICONS.redteam === 'function')
-      ? self.SN_ICONS.redteam(16) : undefined;
-    return {
-      type: 'item',
-      icon: ricon,
-      label: 'Invia attacco (Red-team)',
-      onClick: () => openSurface('redteam', () => self.SN_REDTEAM_ATTACK_UI?.open()),
-    };
+  // Scelta da un riquadro incorporato: decide la risposta di adesso, non la copia di questa pagina.
+  function apriAttaccoSeConsentito() {
+    refreshVoceAttacco(true).then((si) => { if (si) self.SN_REDTEAM_ATTACK_UI?.open(); });
   }
 
   // Livello di zoom della pagina, o null se è alla dimensione reale. Il numero
@@ -2015,96 +2503,169 @@
     } catch (_) { return null; }
   }
 
-  function buildZoomItem() {
+  // La dimensione della pagina, solo quando NON è quella reale (#686): una pagina rimasta zoomata da un'altra visita
+  // spiega da sé perché è così. Il valore è l'icona (#2555): il clic apre i valori, con «Dimensione reale» (lo stesso
+  // nome della voce nella barra dei menu), la rotella lo cambia.
+  // Valori e rotella vengono dagli scatti di Ctrl +/− (src/shared/zoomPagina.js), non da un elenco a parte.
+  function azioneZoom() {
     const p = zoomCorrente();
-    if (p == null) return null;
+    const Z = zoomPagina();
+    if (p == null || !Z) return null;
+    const metti = (v) => {
+      try {
+        if (v === 100) { Popup.conta({ misura: 'strada', id: 'zoom_reset', via: 'tasto_destro_altro' }); Z.azzera(); }
+        else if (typeof Z.imposta === 'function') Z.imposta(v);
+      } catch (_) {}
+    };
+    let scatti = [];
+    try { scatti = typeof Z.scatti === 'function' && typeof Z.imposta === 'function' ? Z.scatti() : []; } catch (_) {}
+    const valori = [...new Set([...(Array.isArray(scatti) ? scatti : []), 100, p])].sort((a, b) => a - b);
     return {
-      type: 'item',
-      // Stesso nome della voce nella barra dei menu: due strade per la stessa
-      // cosa non si chiamano in due modi.
       label: `Dimensione reale (ora ${p}%)`,
-      shortcut: Tasti.etichetta('Ctrl+0'),
-      onClick: () => { try { zoomPagina()?.azzera(); } catch (_) {} },
+      valore: {
+        testo: `${p}%`,
+        valori: valori.map((v) => ({
+          label: v === 100 ? `Dimensione reale (${Tasti.etichetta('Ctrl+0')})` : `${v}%`, scelto: v === p,
+          onClick: () => { if (v !== p) metti(v); },
+        })),
+        passo: typeof Z.passo === 'function' ? (verso) => {
+          try { Z.passo(verso); } catch (_) {}
+          setTimeout(aggiornaFila, 60);
+        } : null,
+      },
+      onClick: () => metti(100),
     };
   }
 
-  function buildHelpItem() {
+  // «Valuta» (#1449): il campo di testo sotto il tasto destro, se c'è qualcosa da valutare. Mai una password né un pezzo
+  // di Filo. L'Aiuto vive nella pagina: un riquadro dello stesso sito (gli editor dei CMS) le passa il campo, che lei
+  // legge e corregge da sé; in quello di un altro sito la pagina non arriva, e la voce non c'è.
+  function campoDaValutare(target) {
+    if (!target || !aiutoAcceso() || !SpellCheck?.testoDelCampo) return null;
+    if (IS_SUBFRAME ? !paginaArrivaQui() : !Sidebar?.valuta) return null;
+    if (self.SN_FILO_UI?.inside?.(target)) return null;
+    let campo = target.closest?.('input, textarea') || null;
+    if (campo) {
+      if (!isEditable(campo) || Extract.campoSegreto?.(campo)) return null;
+      const tipo = String(campo.getAttribute('type') || '').toLowerCase();
+      if (campo.tagName === 'INPUT' && !['', 'text', 'search'].includes(tipo)) return null;
+    } else {
+      for (let el = target.nodeType === 1 ? target : target.parentElement; el && el.isContentEditable; el = el.parentElement) campo = el;
+    }
+    // Il testo vero si legge al clic: qui basta sapere che non è vuoto, senza misurare ogni riga del campo.
+    return campo && String(campo.value ?? campo.textContent ?? '').trim() ? campo : null;
+  }
+
+  function buildValutaItem(campo) {
     return {
       type: 'item',
-      label: I18n.t('menu_help'),
-      shortcut: Tasti.etichettaFilo(Tasti.scorciatoiaFilo('open-help-sidebar')),
-      onClick: () => openSurface('help', () => openHelpSidebar()),
+      label: I18n.t('menu_valuta'),
+      onClick: () => {
+        if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
+        if (!IS_SUBFRAME) { Sidebar.valuta({ campo, testo: SpellCheck.testoDelCampo(campo) }); return; }
+        // Il campo lo ritrova la pagina dal fuoco: il ponte fra i riquadri non porta elementi.
+        try { campo.focus({ preventScroll: true }); } catch (_) {}
+        openSurface('valuta', () => {});
+      },
     };
   }
 
-  // Azioni sull'immagine, senza la sezione «Spiega»: la compone il chiamante, così quando
-  // l'immagine è anche un link non partono due box AI a ogni apertura.
-  function buildImageActionItems(imgEl) {
-    return [
-      { type: 'item', label: I18n.t('menu_copy_image'), onClick: () => Actions.copyImage(imgEl) },
-      { type: 'item', label: I18n.t('menu_save_image_as'), onClick: () => Actions.downloadImage(imgEl) },
-      {
-        type: 'item',
-        label: I18n.t('menu_copy_image_link'),
-        onClick: () => Actions.copyUrlToClipboard(imgEl.currentSrc || imgEl.src),
-      },
-      {
-        type: 'item',
-        label: I18n.t('menu_search_image'),
-        onClick: () => Actions.searchImageOnWeb(imgEl),
-      },
-    ];
+  // Ogni riquadro fra qui e la pagina è dello stesso sito: per uno di un altro sito `frameElement` è null.
+  function paginaArrivaQui() {
+    try {
+      for (let w = window; w !== w.top; w = w.parent) if (!w.frameElement) return false;
+      return true;
+    } catch (_) { return false; }
   }
 
-  function buildLinkActionItems(linkEl) {
+  // Nella pagina: il campo del riquadro dove «Valuta» ha lasciato il fuoco.
+  function valutaDalRiquadro() {
+    let el = document.activeElement;
+    try {
+      while (el && /^(IFRAME|FRAME)$/.test(el.tagName)) el = self.SN_RIQUADRI_IN_ARRIVO?.documento(el)?.activeElement || null;
+    } catch (_) { el = null; }
+    const campo = el && el.ownerDocument !== document ? campoDaValutare(el) : null;
+    if (campo) Sidebar.valuta({ campo, testo: SpellCheck.testoDelCampo(campo) });
+  }
+
+  // Un'azione della griglia su un oggetto (#2555): lo stesso verbo su più oggetti è un'icona sola, e l'ordine degli
+  // oggetti (quale fa il clic, quali stanno nel menu dell'icona) lo decide l'elenco unico.
+  function suOggetto(azioni, verbo, oggetto, spec) {
+    if (!spec || typeof spec.onClick !== 'function') return;
+    if (!azioni[verbo] || !azioni[verbo].su) azioni[verbo] = { ...(azioni[verbo] || {}), su: {} };
+    azioni[verbo].su[oggetto] = spec;
+  }
+
+  // Le azioni di un'immagine: salva, copia (l'immagine, il suo indirizzo), cerca, trascrivi, chiedi. Senza la
+  // spiegazione: quella la compone il chiamante, una sola anche quando l'immagine è un collegamento.
+  function azioniPerImmagine(imgEl, azioni) {
+    const a = azioniDellImmagine(imgEl);
+    suOggetto(azioni, 'save', 'immagine', { label: I18n.t('menu_save_image_as'), onClick: a.save, azione: 'copy-download-image' });
+    suOggetto(azioni, 'copy', 'immagine', { label: I18n.t('menu_copy_image'), onClick: a.copy, azione: 'copy-download-image' });
+    suOggetto(azioni, 'share', 'indirizzoImmagine', { label: I18n.t('menu_share_image_link'), onClick: a.shareLink, azione: 'share-copy-link' });
+    suOggetto(azioni, 'search', 'immagine', { label: I18n.t('menu_search_image'), onClick: a.search, azione: 'search-image' });
+    suOggetto(azioni, 'transcribe', 'immagine', { label: I18n.t('menu_transcribe'), onClick: a.transcribe, azione: 'ocr' });
+    if (aiutoAcceso()) suOggetto(azioni, 'help', 'immagine', { label: I18n.t('fila_ask_image'), onClick: a.ask });
+  }
+
+  // Le azioni di un collegamento: l'invito per primo dove c'è (#664), apri, salva il file (solo se punta a un file),
+  // copia, per dopo, condividi.
+  function azioniPerLink(linkEl, azioni) {
+    const a = azioniDelLink(linkEl);
+    if (self.SN_WALLET && self.SN_WALLET.inviteCodeFromLink(a.indirizzo)) {
+      suOggetto(azioni, 'redeemInvite', 'link', {
+        label: I18n.t('menu_redeem_invite'),
+        onClick: () => { chrome.runtime.sendMessage({ type: MSG.WALLET_INVITE_OPEN, link: a.indirizzo }).catch(() => {}); },
+      });
+    }
+    suOggetto(azioni, 'openTab', 'link', { label: I18n.t('menu_open_in_new_tab'), onClick: a.openTab });
+    if (Actions.isDownloadableLink(linkEl)) suOggetto(azioni, 'save', 'file', { label: I18n.t('menu_save_file'), onClick: a.download, azione: 'download-progress' });
+    suOggetto(azioni, 'saveForLater', 'link', { label: I18n.t('menu_save_link_for_later'), onClick: a.saveForLater, azione: 'save-link' });
+    suOggetto(azioni, 'share', 'link', { label: I18n.t('menu_share_link'), onClick: a.share, azione: 'share-copy-link' });
+  }
+
+  // Le azioni di un'immagine e di un collegamento, una volta sola: le voci del menu e le icone della fila (#1434) fanno
+  // la stessa cosa. Un'immagine senza un indirizzo del web (creata da Filo, #2272) non ha indirizzo da copiare o cercare.
+  function azioniDellImmagine(imgEl) {
+    const fuori = Actions.indirizzoDellImmagine(imgEl);
+    return {
+      copy: () => Actions.copyImage(imgEl),
+      save: () => Actions.downloadImage(imgEl),
+      ...(fuori ? { shareLink: () => Actions.copiaIndirizzoImmagine(fuori, { condividi: true }), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
+      transcribe: () => Actions.transcribeImage(imgEl),
+      ask: () => chiediDellImmagine(imgEl),
+    };
+  }
+  function azioniDelLink(linkEl) {
     // Un collegamento scritto da un modello di Filo si apre e si scarica solo dal main, dopo la porta delle uscite (#810).
     const diFilo = !!(linkEl.classList && linkEl.classList.contains('filo-md-link') && Popup && Popup.apriCollegamento);
     const indirizzo = Actions.indirizzoDelLink(linkEl);
-    const out = [];
-    // Un link d'invito esiste per portare l'invito dentro Filo: è la sua prima voce (#664).
-    if (self.SN_WALLET && self.SN_WALLET.inviteCodeFromLink(indirizzo)) {
-      out.push({
-        type: 'item',
-        label: I18n.t('menu_redeem_invite'),
-        onClick: () => { chrome.runtime.sendMessage({ type: MSG.WALLET_INVITE_OPEN, link: indirizzo }).catch(() => {}); },
-      });
-    }
-    out.push(
-      {
-        type: 'item',
-        label: I18n.t('menu_open_in_new_tab'),
-        onClick: () => (diFilo ? Popup.apriCollegamento(linkEl) : Actions.apriInSchedaNuova(indirizzo)),
-      },
-    );
-    // "Salva file" — gemello di "Salva immagine come" per i link a un file
-    // (PDF, ZIP, allegato). Compare SOLO quando il link punta davvero a un
-    // file (vedi isDownloadableLink): su un link a un'altra pagina scaricare
-    // l'HTML non avrebbe senso.
-    if (Actions.isDownloadableLink(linkEl)) {
-      out.push({
-        type: 'item',
-        label: I18n.t('menu_save_file'),
-        onClick: () => (diFilo ? Popup.scaricaCollegamento(linkEl) : Actions.downloadLink(linkEl)),
-      });
-    }
-    out.push(
-      {
-        type: 'item',
-        label: I18n.t('menu_copy_link'),
-        onClick: () => Actions.copyUrlToClipboard(indirizzo),
-      },
-      {
-        type: 'item',
-        label: I18n.t('menu_save_link_for_later'),
-        onClick: () => Actions.saveLink(linkEl),
-      },
-      {
-        type: 'item',
-        label: I18n.t('menu_share_link'),
-        onClick: () => Actions.shareLink(linkEl),
-      },
-    );
-    return out;
+    return {
+      diFilo,
+      indirizzo,
+      openTab: () => (diFilo ? Popup.apriCollegamento(linkEl) : Actions.apriInSchedaNuova(indirizzo)),
+      download: () => (diFilo ? Popup.scaricaCollegamento(linkEl) : Actions.downloadLink(linkEl)),
+      saveForLater: () => Actions.saveLink(linkEl),
+      share: () => Actions.shareLink(linkEl),
+    };
+  }
+
+  // «Chiedi a Filo» su un'immagine: l'Aiuto si apre con l'immagine allegata, e la domanda la scrive la persona.
+  async function chiediDellImmagine(imgEl) {
+    if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
+    const src = imgEl.currentSrc || imgEl.src;
+    let blob = null;
+    try { blob = Actions.blobDaDataUrl(await Actions.scaricaImmagine(src, imgEl)); } catch (_) {}
+    if (!blob || !/^image\//i.test(blob.type || '')) { Popup.showToast(I18n.t('menu_image_unreadable')); return; }
+    // Un'immagine data: o blob: non ha un nome nell'indirizzo, solo i suoi dati: prende quello dal tipo.
+    const nome = (() => {
+      try {
+        const u = new URL(src);
+        return /^(https?|file):$/.test(u.protocol) ? decodeURIComponent(u.pathname.split('/').pop() || '') : '';
+      } catch (_) { return ''; }
+    })();
+    const estensione = (String(blob.type).split('/')[1] || 'png').replace('jpeg', 'jpg').replace(/\+.*$/, '');
+    try { await Sidebar.allega([new File([blob], nome || `immagine.${estensione}`, { type: blob.type })]); } catch (_) {}
   }
 
   // L'immagine su cui è disegnata la zona di una mappa: fra quelle che usano la mappa, quella sotto il cursore.
@@ -2124,86 +2685,57 @@
   // Costruisce gli item della zona contestuale in base a cosa è stato cliccato.
   // Matrice: testo / testo+editabile / video-audio / immagine (+ link) / link /
   // casella input / niente.
+  // `contesto` (#1434): qui si scrive per quale elemento è il menu, per la fila in cima: lo decide lo stesso ramo che
+  // sceglie le voci, così fila e voci parlano sempre della stessa cosa.
   function buildContextualItems({
     selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target = null,
+    senzaValuta = false, contesto = {},
   }) {
+    // Sotto la griglia restano solo le spiegazioni: le azioni le scrive filaContestuale per il contesto scelto qui.
     const items = [];
+    const di = (nome, campi = {}) => Object.assign(contesto, { nome, editable, valutaQui, clipboardHistory, ...campi });
+    const valutaQui = editable && !senzaValuta ? campoDaValutare(target) : null;
+    const spiega = (it) => { items.push(it); };
 
     if (selInfo && editable) {
-      items.push({ type: 'item', label: I18n.t('menu_cut'), onClick: () => Actions.cutSelection() });
-      items.push({ type: 'item', label: I18n.t('menu_copy'), onClick: () => Actions.copyToClipboard(selInfo.selection) });
-      items.push(Actions.buildPasteItem(clipboardHistory));
-      items.push(TTS.buildDictateItem(target));
-      if (selInfo.segreto) return items;
-      { const ra = TTS.buildReadAloudItem(selInfo.selection); if (ra) items.push(ra); }
-      items.push({ type: 'separator' });
-      items.push(Actions.buildInlineExplain(selInfo, { withDeepArrow: true }));
-      items.push({
-        type: 'item',
-        label: I18n.t('menu_edit_selection'),
-        onClick: () => EditBox.openEditBox(selInfo.selection),
-      });
+      di(contestoDelCampo(selInfo, target), { segreto: !!selInfo.segreto });
+      if (!selInfo.segreto) spiega(Actions.buildInlineExplain(selInfo, { withDeepArrow: true }));
       return items;
     }
 
     if (selInfo) {
-      items.push({ type: 'item', label: I18n.t('menu_copy'), onClick: () => Actions.copyToClipboard(selInfo.selection) });
-      if (selInfo.segreto) return items;
-      items.push({
-        type: 'item',
-        label: I18n.t('menu_search_text'),
-        onClick: () => Actions.searchTextOnWeb(selInfo.selection),
-      });
-      { const ra = TTS.buildReadAloudItem(selInfo.selection); if (ra) items.push(ra); }
-      items.push({ type: 'separator' });
-      items.push(Actions.buildInlineExplain(selInfo, { withDeepArrow: true }));
+      di('testo', { segreto: !!selInfo.segreto });
+      if (!selInfo.segreto) spiega(Actions.buildInlineExplain(selInfo, { withDeepArrow: true }));
       return items;
     }
 
-    // Video/audio cliccato direttamente: le sue azioni vengono prima (un filmato
-    // dentro una scheda-link resta soprattutto un filmato)…
+    // Video/audio cliccato direttamente: un filmato dentro una scheda-link resta soprattutto un filmato, ed è ANCHE il
+    // collegamento (#434), a volte steso sopra invece che antenato (#444). La spiegazione è quella del collegamento:
+    // una sola, nessuna seconda chiamata AI.
     if (mediaEl) {
-      for (const it of Actions.buildMediaItems(mediaEl)) items.push(it);
-      // Un media dentro un <a> è ANCHE un collegamento e spesso è il link che si vuole (#434).
-      // Non è sempre un antenato: nelle home l'anteprima si stende sopra il link (#444).
       const link = linkEl || linkUnder;
-      if (link) {
-        items.push({ type: 'separator' });
-        for (const it of buildLinkActionItems(link)) items.push(it);
-        items.push({ type: 'separator' });
-        // Il media non ha una sezione «Spiega»: quella del collegamento è l'unica, quindi
-        // nessuna seconda chiamata AI e il menu del link resta completo.
-        items.push(Actions.buildInlineExplainLink(link));
-      }
+      di('media', { media: mediaEl, link });
+      if (link) spiega(Actions.buildInlineExplainLink(link));
       return items;
     }
 
     if (imgEl) {
-      for (const it of buildImageActionItems(imgEl)) items.push(it);
-      // Un'immagine dentro un <a> è ANCHE un collegamento e le due famiglie di voci vanno
-      // insieme (#401). La copertina può essere STESA SOPRA il link invece che dentro (#444).
+      // Un'immagine dentro un <a> è ANCHE un collegamento (#401), o la copertina STESA SOPRA il link (#444). Una sola
+      // spiegazione, quella dell'immagine, l'elemento cliccato.
       const linkOfImg = linkEl || linkUnder;
-      if (linkOfImg) {
-        items.push({ type: 'separator' });
-        for (const it of buildLinkActionItems(linkOfImg)) items.push(it);
-      }
-      items.push({ type: 'separator' });
-      // Una sola sezione "Spiega" (quella dell'immagine, l'elemento cliccato):
-      // aggiungerne una seconda firerebbe una seconda chiamata AI a ogni apertura.
-      items.push(Actions.buildInlineExplainImage(imgEl, linkOfImg));
+      di('immagine', { img: imgEl, link: linkOfImg });
+      spiega(Actions.buildInlineExplainImage(imgEl, linkOfImg));
       return items;
     }
 
     if (linkEl) {
-      // La zona di una mappa d'immagine è il collegamento cliccato, disegnato su un'immagine (#725.6): prima le sue voci,
-      // poi quelle dell'immagine, e la sezione parla del collegamento, col suo avviso.
+      // La zona di una mappa d'immagine è il collegamento cliccato, disegnato su un'immagine (#725.6): le azioni dei
+      // due, e la spiegazione parla del collegamento, col suo avviso.
       const immagineZona = immagineDellaZona(linkEl, layers);
+      di('link', { link: linkEl });
       if (immagineZona) {
-        for (const it of buildLinkActionItems(linkEl)) items.push(it);
-        items.push({ type: 'separator' });
-        for (const it of buildImageActionItems(immagineZona)) items.push(it);
-        items.push({ type: 'separator' });
-        items.push(Actions.buildInlineExplainLink(linkEl));
+        di('immagine', { img: immagineZona, link: linkEl });
+        spiega(Actions.buildInlineExplainLink(linkEl));
         return items;
       }
       // Copertina di un video dentro un link con il player che copre il filmato
@@ -2215,72 +2747,290 @@
       // oppure a occuparne la superficie. Un video di sfondo che si ritrova per
       // caso un link sopra non deve intrufolarsi nel menu di quel link.
       const mediaInLink = belongsTo(mediaUnder, linkEl, layers) ? mediaUnder : null;
-      if (mediaInLink) {
-        for (const it of Actions.buildMediaItems(mediaInLink)) items.push(it);
-        items.push({ type: 'separator' });
-      }
+      if (mediaInLink) di('media', { media: mediaInLink, link: linkEl });
       // Stessa storia con la copertina ferma: le schede la coprono con un velo che regge il
       // titolo, e il clic arriva lì invece che sull'<img> (#444).
       const imgInLink = (!mediaInLink && belongsTo(imgUnder, linkEl, layers)) ? imgUnder : null;
-      if (imgInLink) {
-        for (const it of buildImageActionItems(imgInLink)) items.push(it);
-        items.push({ type: 'separator' });
-      }
-      for (const it of buildLinkActionItems(linkEl)) items.push(it);
-      items.push({ type: 'separator' });
-      // Il riquadro parla dell'elemento primario: se abbiamo adottato la copertina il primario
+      if (imgInLink) di('immagine', { img: imgInLink, link: linkEl });
+      // La spiegazione parla dell'elemento primario: se abbiamo adottato la copertina il primario
       // è lei, o la stessa scheda cambiava argomento a seconda del pixel cliccato (#444).
-      items.push(imgInLink
-        ? Actions.buildInlineExplainImage(imgInLink, linkEl)
-        : Actions.buildInlineExplainLink(linkEl));
+      spiega(imgInLink ? Actions.buildInlineExplainImage(imgInLink, linkEl) : Actions.buildInlineExplainLink(linkEl));
       return items;
     }
 
     if (editable) {
-      items.push(Actions.buildPasteItem(clipboardHistory));
-      items.push(TTS.buildDictateItem(target));
+      di('cursore');
       return items;
     }
 
-    // Nessun altro contesto, ma sotto al punto cliccato c'è un filmato coperto
-    // dall'overlay del player: sono comunque le sue azioni che l'utente cerca.
+    // Nessun altro contesto, ma sotto al punto cliccato c'è un filmato coperto dall'overlay del player: sono comunque
+    // le sue azioni che l'utente cerca. Due cose prese entrambe da sotto devono stare insieme anche fra loro (#444).
     if (mediaUnder) {
-      for (const it of Actions.buildMediaItems(mediaUnder)) items.push(it);
-      // Due cose prese entrambe da sotto devono stare insieme anche fra loro, o il menu
-      // unirebbe due schede diverse (#444).
-      if (belongsTo(mediaUnder, linkUnder, layers)) {
-        items.push({ type: 'separator' });
-        for (const it of buildLinkActionItems(linkUnder)) items.push(it);
-        items.push({ type: 'separator' });
-        items.push(Actions.buildInlineExplainLink(linkUnder));
-      }
+      const linkDelMedia = belongsTo(mediaUnder, linkUnder, layers) ? linkUnder : null;
+      di('media', { media: mediaUnder, link: linkDelMedia });
+      if (linkDelMedia) spiega(Actions.buildInlineExplainLink(linkUnder));
       return items;
     }
 
     // Stessa scheda con l'anteprima ferma: senza questo ramo lo stesso pixel dava menu
     // completo mentre il filmatino suonava e menu vuoto un istante dopo (#444).
     if (imgUnder) {
-      for (const it of buildImageActionItems(imgUnder)) items.push(it);
       const linkOfCover = belongsTo(imgUnder, linkUnder, layers) ? linkUnder : null;
-      if (linkOfCover) {
-        items.push({ type: 'separator' });
-        for (const it of buildLinkActionItems(linkOfCover)) items.push(it);
-      }
-      items.push({ type: 'separator' });
-      items.push(Actions.buildInlineExplainImage(imgUnder, linkOfCover));
+      di('immagine', { img: imgUnder, link: linkOfCover });
+      spiega(Actions.buildInlineExplainImage(imgUnder, linkOfCover));
       return items;
     }
 
     // Un velo trasparente sopra una scheda-link basta a far sparire le voci del collegamento
     // (#444). Barre fisse, modali e manti li ha già scartati `linkUnder`.
     if (linkUnder) {
-      for (const it of buildLinkActionItems(linkUnder)) items.push(it);
-      items.push({ type: 'separator' });
-      items.push(Actions.buildInlineExplainLink(linkUnder));
+      di('link', { link: linkUnder });
+      spiega(Actions.buildInlineExplainLink(linkUnder));
       return items;
     }
 
+    // Niente sotto il mouse: la fila della pagina, vuota di partenza, dove la persona può portare un'icona della barra.
+    di('pagina');
     return items;
+  }
+
+  // Taglia, Copia e Cerca sul testo selezionato, una volta sola: le voci e la fila (#1434) fanno la stessa cosa. Su un
+  // campo coperto (una password) Taglia e Copia mancano, come nel menu del sistema; su uno segreto manca Cerca.
+  function azioniDellaSelezione(selInfo, target) {
+    const out = {};
+    if (!selInfo) return out;
+    if (!selInfo.coperto) {
+      out.cut = () => Actions.cutSelection();
+      out.copy = () => { Actions.copySelection(selInfo.selection); copiatoNellaPagina(target); };
+    }
+    if (!selInfo.segreto) out.search = () => Actions.searchTextOnWeb(selInfo.selection);
+    return out;
+  }
+
+  // Il testo selezionato dove si scrive: con la formattazione la fila mette grassetto e corsivo, in una casella (una
+  // barra di ricerca, un'area di testo, un campo «solo testo») taglia, copia e incolla.
+  function contestoDelCampo(selInfo, target) {
+    return campoRicco(target) && !selInfo.segreto ? 'scrivibile' : 'campo';
+  }
+
+  // Il campo dove si scrive con la formattazione (il foglio dell'Editor, un campo ricco di un sito): lì la fila mette
+  // grassetto e corsivo. Un campo «solo testo» non ne ha, e resta una casella.
+  function campoRicco(target) {
+    let el = target && (target.nodeType === 1 ? target : target.parentElement);
+    if (!el || !el.isContentEditable) return null;
+    while (el.parentElement && el.parentElement.isContentEditable) el = el.parentElement;
+    return String(el.getAttribute('contenteditable') || '').toLowerCase() === 'plaintext-only' ? null : el;
+  }
+
+  // Un comando di formattazione sulla selezione catturata al tasto destro: il clic sulla fila non sposta il fuoco, il
+  // campo del collegamento sì, e la selezione si rimette da lì.
+  const COLORE_EVIDENZIA = 'rgba(255, 196, 0, 0.42)';
+  const coloreUguale = (a, b) => String(a || '').replace(/\s+/g, '') === String(b || '').replace(/\s+/g, '');
+  function formatta(comando, valore) {
+    restorePasteContext();
+    const conCss = comando === 'hiliteColor';
+    try {
+      if (conCss) document.execCommand('styleWithCSS', false, true);
+      document.execCommand(comando, false, valore);
+    } catch (_) {
+    } finally {
+      if (conCss) { try { document.execCommand('styleWithCSS', false, false); } catch (_) {} }
+    }
+  }
+  // Chromium risponde '' a queryCommandValue('hiliteColor'): il fondo della selezione lo dice solo 'backColor'.
+  function evidenziato() {
+    try { return coloreUguale(document.queryCommandValue('backColor'), COLORE_EVIDENZIA); } catch (_) { return false; }
+  }
+  function evidenzia() {
+    restorePasteContext();
+    formatta('hiliteColor', evidenziato() ? 'transparent' : COLORE_EVIDENZIA);
+  }
+  // Quali stili ha già la selezione, per accendere le loro icone nella fila: chi preme sa se mette o toglie.
+  function statoFormattazione() {
+    const s = (c) => { try { return !!document.queryCommandState(c); } catch (_) { return false; } };
+    const g = window.getSelection && window.getSelection();
+    const nodo = g && g.anchorNode ? (g.anchorNode.nodeType === 1 ? g.anchorNode : g.anchorNode.parentElement) : null;
+    return {
+      bold: s('bold'), italic: s('italic'), underline: s('underline'), strike: s('strikeThrough'),
+      highlight: evidenziato(), link: !!(nodo && nodo.closest && nodo.closest('a[href]')),
+    };
+  }
+  // Il campo vuoto toglie il collegamento che c'era: è quello che vuole chi cancella l'indirizzo e preme Invio.
+  function collega(scritto) {
+    if (!String(scritto || '').trim()) { formatta('unlink'); return; }
+    const url = self.SN_URL_NAV?.collegamentoScritto?.(scritto) || '';
+    if (!url) { Popup.showToast(I18n.t('fila_link_non_valido')); return; }
+    formatta('createLink', url);
+  }
+  // Il collegamento proposto: quello che c'è già, la selezione stessa se è un indirizzo, o l'ultima cosa copiata se lo
+  // è. Gli appunti solo nelle pagine di Filo: il campo sta nel documento della pagina, e un sito lo leggerebbe.
+  function collegamentoProposto(selInfo, clipboardHistory) {
+    const U = self.SN_URL_NAV;
+    if (!U?.collegamentoScritto) return '';
+    const g = window.getSelection && window.getSelection();
+    const nodo = g && g.anchorNode ? (g.anchorNode.nodeType === 1 ? g.anchorNode : g.anchorNode.parentElement) : null;
+    const gia = nodo && nodo.closest ? nodo.closest('a[href]') : null;
+    if (gia) return U.collegamentoScritto(gia.getAttribute('href')) || '';
+    const dallaSelezione = U.collegamentoScritto(selInfo && selInfo.selection);
+    if (dallaSelezione || !PAGINA_DI_FILO) return dallaSelezione;
+    const ultima = Array.isArray(clipboardHistory) ? clipboardHistory.find((e) => e && e.type === 'text') : null;
+    return (ultima && U.collegamentoScritto(ultima.text)) || '';
+  }
+
+  // Le azioni della griglia (#2555) per il contesto scelto da buildContextualItems, con chi le esegue e su quali
+  // oggetti. Le azioni che qui non hanno senso (una selezione segreta non si cerca) mancano, e la griglia non le mostra.
+  function azioniDelContesto(contesto, { selInfo, target, clipboardHistory, sito }) {
+    const nome = contesto && contesto.nome;
+    const testo = selInfo ? selInfo.selection : '';
+    const sel = azioniDellaSelezione(selInfo, target);
+    const azioni = {};
+    const daSel = (verbo, k, spec = {}) => { if (sel[k]) suOggetto(azioni, verbo, 'selezione', { onClick: sel[k], ...spec }); };
+    const scrittura = nome === 'scrivibile' || nome === 'campo' || nome === 'cursore';
+    if (scrittura) {
+      if (nome !== 'cursore') {
+        daSel('cut', 'cut', { label: I18n.t('menu_cut'), azione: 'copy-cut' });
+        daSel('copy', 'copy', { label: I18n.t('menu_copy'), azione: 'copy-cut' });
+      }
+      const incolla = Actions.buildPasteItem(clipboardHistory);
+      azioni.paste = {
+        label: incolla.label, onClick: incolla.onClick, azione: incolla.azione, tasti: incolla.shortcut || '',
+        cronologia: { history: incolla.history, onPick: incolla.onPickHistory, onRemove: incolla.onRemoveHistory, onClear: incolla.onClearHistory },
+      };
+      // Il modello della dettatura si sceglie dal menu dell'icona: i modelli sono le sue varianti.
+      const detta = TTS.buildDictateItem(target);
+      if (detta && typeof detta.onClick === 'function') {
+        azioni.dictate = {
+          label: detta.disabled ? I18n.t('menu_dictate_not_supported') : detta.label, onClick: detta.onClick, disabled: !!detta.disabled,
+          tasti: detta.shortcut || '',
+          varianti: (detta.subItems || []).filter((x) => x && typeof x.onClick === 'function').map((x) => ({ label: x.label, onClick: x.onClick })),
+        };
+      }
+      if (contesto.valutaQui) { const v = buildValutaItem(contesto.valutaQui); azioni.valuta = { label: v.label, onClick: v.onClick }; }
+      const campoDiFilo = SpellCheck?.findSupportedEditable?.(target) || null;
+      if (campoDiFilo) {
+        const m = contesto.minimoCorreggi;
+        const tutti = voceCorreggiTutti(campoDiFilo, (typeof m === 'function' ? m() : m) || 1);
+        if (tutti) azioni.correggiTutti = { label: tutti.label, onClick: tutti.onClick };
+        const controlla = voceControlla(campoDiFilo);
+        if (controlla) azioni.controlla = { label: controlla.label, onClick: controlla.onClick };
+        const annulla = contesto.mouse ? voceAnnullaCorrezione(campoDiFilo, contesto.mouse) : null;
+        if (annulla) azioni.annullaCorrezione = { label: annulla.label, onClick: annulla.onClick };
+      }
+      if (nome !== 'cursore' && !contesto.segreto) {
+        daSel('search', 'search', { label: I18n.t('menu_search_text'), azione: 'search-web' });
+        const leggi = TTS.buildReadAloudItem(testo);
+        if (leggi) suOggetto(azioni, 'readAloud', 'selezione', { label: leggi.label, onClick: leggi.onClick, azione: leggi.azione });
+        suOggetto(azioni, 'edit', 'selezione', { label: I18n.t('menu_edit_selection'), onClick: () => EditBox.openEditBox(selInfo.selection) });
+      }
+    }
+    if (nome === 'scrivibile') {
+      Object.assign(azioni, {
+        bold: { label: I18n.t('fila_bold'), onClick: () => formatta('bold') },
+        italic: { label: I18n.t('fila_italic'), onClick: () => formatta('italic') },
+        underline: { label: I18n.t('fila_underline'), onClick: () => formatta('underline') },
+        strike: { label: I18n.t('fila_strike'), onClick: () => formatta('strikeThrough') },
+        highlight: { label: I18n.t('fila_highlight'), onClick: () => evidenzia() },
+        clear: { label: I18n.t('fila_clear'), onClick: () => { formatta('removeFormat'); formatta('unlink'); } },
+        link: {
+          label: I18n.t('fila_link'),
+          tieneAperto: true,
+          onClick: (ancora) => Menu.openLinkSubmenu(ancora, { valore: collegamentoProposto(selInfo, clipboardHistory), onApplica: (v) => collega(v) }),
+        },
+      });
+      const stato = statoFormattazione();
+      for (const k of Object.keys(stato)) azioni[k].acceso = stato[k];
+    } else if (nome === 'testo') {
+      daSel('copy', 'copy', { label: I18n.t('menu_copy'), azione: 'copy-cut' });
+      if (!contesto.segreto) {
+        daSel('search', 'search', { label: I18n.t('menu_search_text'), azione: 'search-web' });
+        suOggetto(azioni, 'translate', 'selezione', { label: I18n.t('fila_translate'), onClick: () => Actions.triggerExplainOrTranslate(ACTIONS.TRANSLATE_SELECTION, selInfo, selectionAnchor()) });
+        const leggi = TTS.buildReadAloudItem(testo);
+        if (leggi) suOggetto(azioni, 'readAloud', 'selezione', { label: leggi.label, onClick: leggi.onClick, azione: leggi.azione });
+      }
+    } else if (nome === 'immagine' && contesto.img) {
+      azioniPerImmagine(contesto.img, azioni);
+      if (contesto.link) azioniPerLink(contesto.link, azioni);
+    } else if (nome === 'link' && contesto.link) {
+      azioniPerLink(contesto.link, azioni);
+    } else if (nome === 'media' && contesto.media) {
+      const m = Actions.azioniDelMedia(contesto.media, contesto.link || null);
+      // `azione`: quella del catalogo delle capacità, che il menu misura dal clic alla fine (#1461).
+      const comandi = { azione: 'video-audio-controls' };
+      if (m.playPause) azioni.playPause = { label: m.playPause.label, nome: m.playPause.label, icona: m.playPause.icona, onClick: m.playPause.onClick, ...comandi };
+      // Acceso o spento: l'icona dice com'è l'audio adesso, il nome cosa farà il clic.
+      if (m.mute) azioni.mute = { label: m.mute.label, icona: contesto.media.muted ? 'volumeMute' : 'volume', acceso: !contesto.media.muted, onClick: m.mute.onClick, ...comandi };
+      if (m.speed) azioni.speed = { label: m.speed.label, valore: m.speed.valore, onClick: m.speed.onClick, ...comandi };
+      if (m.loop) azioni.loop = { label: m.loop.label, acceso: !!contesto.media.loop, onClick: m.loop.onClick, ...comandi };
+      if (m.pip) azioni.pip = { label: m.pip.label, acceso: !!m.pip.acceso, onClick: m.pip.onClick, azione: 'video-pip' };
+      if (m.controls) azioni.controls = { label: m.controls.label, acceso: !!contesto.media.controls, onClick: m.controls.onClick, ...comandi };
+      suOggetto(azioni, 'transcribe', 'media', { label: m.transcribe.label, onClick: m.transcribe.onClick, azione: 'transcribe-media' });
+      suOggetto(azioni, 'save', 'media', { label: m.save.label, onClick: m.save.onClick, azione: 'copy-download-video' });
+      if (contesto.link) azioniPerLink(contesto.link, azioni);
+      // Un'icona sola: il filmato si condivide dal collegamento che lo apre, se c'è (Actions.shareMedia).
+      const nome = contesto.link ? I18n.t('menu_share_link') : m.share.label;
+      azioni.share = { su: { media: { label: nome, onClick: m.share.onClick, azione: 'share-copy-link' } } };
+    }
+    const comuni = azioniComuni(sito, target);
+    // Su un'immagine «Chiedi a Filo» allega l'immagine; l'Aiuto senza immagine resta nel menu dell'icona.
+    if (comuni.help && azioni.help && azioni.help.su) {
+      suOggetto(azioni, 'help', 'elemento', { ...comuni.help, label: I18n.t('menu_help_senza_immagine') });
+      delete comuni.help;
+    }
+    Object.assign(azioni, comuni);
+    return azioni;
+  }
+
+  // Dove sta, nella pagina, ogni oggetto su cui il menu può agire: il contorno che si vede passando su un'icona.
+  function bersagliDel(contesto, selInfo, target) {
+    const rett = (el) => {
+      try {
+        const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+        return r && r.width > 0 && r.height > 0 ? [{ x: r.left, y: r.top, w: r.width, h: r.height }] : null;
+      } catch (_) { return null; }
+    };
+    const out = {};
+    if (selInfo) {
+      const campo = target && target.closest ? target.closest('input, textarea') : null;
+      let righe = null;
+      if (!campo) {
+        try {
+          const g = window.getSelection();
+          if (g && g.rangeCount) righe = [...g.getRangeAt(0).getClientRects()].filter((r) => r.width > 1 && r.height > 1)
+            .map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
+        } catch (_) {}
+      }
+      out.selezione = (righe && righe.length ? righe : null) || rett(campo);
+    }
+    if (contesto.img) { out.immagine = rett(contesto.img); out.indirizzoImmagine = out.immagine; }
+    if (contesto.link) { out.link = rett(contesto.link); out.file = out.link; }
+    if (contesto.media) { out.media = rett(contesto.media); out.indirizzoMedia = out.media; }
+    if (contesto.editable) {
+      const sigillato = pasteContext && pasteContext.kind === 'sigillato' ? pasteContext.el : null;
+      out.campo = rett(campoRicco(target) || (target && target.closest && target.closest('input, textarea, [contenteditable]')) || sigillato);
+    }
+    // Il riquadro che «Nascondi questo riquadro» toglierà: lo si vede contornato prima del clic.
+    if (!IS_SUBFRAME && !PAGINA_DI_FILO && self.SN_RIQUADRO_DA_NASCONDERE) out.riquadro = rett(self.SN_RIQUADRO_DA_NASCONDERE.scegli(target));
+    else if (inRiquadroDelWeb()) out.riquadro = [{ x: 0, y: 0, w: window.innerWidth, h: window.innerHeight }];
+    for (const k of Object.keys(out)) if (!out[k]) delete out[k];
+    return out;
+  }
+
+  // La griglia in cima al menu (#1434, #2555). `scritte`: le voci che una pagina di Filo dà al suo elemento. La riga
+  // del nome a riposo e le frasi degli oggetti: src/content/rigaARiposo.js.
+  function aggiornaFila() { MenuIcons?.aggiorna?.(); }
+  function filaContestuale(contesto, { selInfo, target, clipboardHistory, sito = null, scritte = [] }) {
+    const nome = contesto && contesto.nome;
+    if (!nome || !MenuIcons?.fila) return null;
+    const rifai = () => azioniDelContesto(contesto, { selInfo, target, clipboardHistory, sito });
+    const Riposo = self.SN_RIGA_A_RIPOSO;
+    const oggetti = Riposo ? Riposo.oggettiDel(contesto) : {};
+    return MenuIcons.fila(nome, rifai(), {
+      bersagli: bersagliDel(contesto, selInfo, target), oggetti, scritte, aspetto: aspettoDelMenu(), rifai,
+      oggetto: Riposo ? Riposo.perIlContesto(contesto, { selInfo, target }) : '',
+    });
+  }
+  function aspettoDelMenu() {
+    return self.SN_CONST?.opzioniMenuIcone ? self.SN_CONST.opzioniMenuIcone(settings && settings.menuIcone) : {};
   }
 
 
@@ -2306,8 +3056,12 @@
     if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
     Sidebar.open(context);
   }
+  // Le immagini lasciate sulla pagina (#1623): il pannello vive nel frame principale, o nello strato sopra il sito, che
+  // nasce solo dove Filo è acceso.
+  const nelloStratoQui = self.SN_FILO_UI?.nelloStrato === true;
+  Sidebar?.suChiusura?.(() => ((IS_SUBFRAME && !nelloStratoQui) || (!nelloStratoQui && motivoBlocco()) ? 'sito' : aiutoAcceso() ? '' : 'aiuto'));
 
-  // L'icona Aiuto (barra laterale, riga del tasto destro): apre, poi detta, poi ferma (#1432).
+  // L'icona Aiuto della barra laterale: apre, poi detta, poi ferma (#1432).
   function aiutoPasso() {
     if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
     Sidebar.passo();
@@ -2354,13 +3108,33 @@
   }
 
   function onRuntimeMessage(msg, sender, sendResponse) {
-    // #871 — la disposizione delle icone è cambiata altrove, o un'icona arriva dalla barra laterale.
+    // #1813.1 — i riquadri nascosti cambiati altrove, o quello incorporato da togliere nel punto del tasto destro.
+    if (msg?.type && msg.type === MSG.RIQUADRI_PER_TESTO) {
+      if (!IS_SUBFRAME && !PAGINA_DI_FILO) self.SN_RIQUADRO_DA_NASCONDERE?.nascondiPerTesto(msg.regole);
+      return;
+    }
+    if (msg?.type && msg.type === MSG.RIQUADRO_NEL_PUNTO) {
+      const R = self.SN_RIQUADRO_DA_NASCONDERE;
+      const f = !IS_SUBFRAME && !PAGINA_DI_FILO && R ? R.incorporatoNelPunto(Number(msg.x), Number(msg.y)) : null;
+      if (f) nascondiRiquadro(R.scegli(f) || f);
+      return;
+    }
+    if (msg?.type && msg.type === MSG.MENU_IN_UN_RIQUADRO) {
+      Popup.menuInUnRiquadro?.(msg.aperto === true);
+      return;
+    }
+    // #871, #1434 — la disposizione delle icone è cambiata altrove, o un'icona arriva dalla barra laterale.
     if (msg?.type === MSG.ICON_LAYOUT_CHANGED) {
       try { MenuIcons.layoutCambiato?.(msg.layout); } catch (_) {}
       return;
     }
     if (msg?.type === MSG.BARRA_FUORI) {
       try { MenuIcons.dallaBarra?.(msg); } catch (_) {}
+      return;
+    }
+    // Le immagini lasciate sulla fila delle schede o sulla barra (#1623): quelle per la home le prende la home.
+    if (msg?.type === MSG.CHAT_ALLEGA) {
+      if (msg.dove === 'aiuto' && !IS_SUBFRAME) { try { Promise.resolve(Sidebar?.allegaDaFuori?.(msg)).catch(() => {}); } catch (_) {} }
       return;
     }
     if (msg?.type === MSG.BARRA_ETICHETTE_CHIEDI) {
@@ -2370,8 +3144,7 @@
     if (msg?.type === MSG.FULLSCREEN_CHANGED) {
       fullscreenAnnunciato = true;
       contentFullscreen = !!msg.fullscreen;
-      // Se un menu è aperto adesso, la sua voce dello schermo intero sta mentendo: si
-      // ridisegna sul posto invece di lasciarla lì fino alla chiusura (#514).
+      // Un'icona dello schermo intero portata nella fila mentirebbe fino alla chiusura del menu (#514).
       try { if (Menu?.isOpen?.()) MenuIcons.redrawIconRows?.(); } catch (_) {}
       return;
     }
@@ -2393,34 +3166,35 @@
       try { Menu.close(); } catch (_) {}
       return;
     }
-    // Azione di PAGINA scelta dal menu aperto dentro un riquadro: rimandata qui perché solo
+    if (msg?.type === MSG.REDTEAM_VERIFICATO_CHANGED) {
+      refreshVoceAttacco(true);
+      return;
+    }
+    // Azione di PAGINA dalla barra laterale, o scelta dal menu aperto dentro un riquadro: qui perché solo
     // il frame principale è «la pagina» (#405).
     if (msg?.type === MSG.TOP_FRAME_COMMAND) {
       try {
         if (msg.surface === 'feedback') self.SN_FEEDBACK_UI?.open();
-        else if (msg.surface === 'redteam') { if (redteamVisibile) self.SN_REDTEAM_ATTACK_UI?.open(); }
+        else if (msg.surface === 'redteam') apriAttaccoSeConsentito();
         else if (msg.surface === 'help') openHelpSidebar();
-        else MenuIcons.runIconAction(msg.iconId);
+        else if (msg.surface === 'valuta') valutaDalRiquadro();
+        else if (msg.surface === 'traduci') traduciDalTasto();
+        else if (msg.daBarra) MenuIcons.runIconAction(msg.iconId);
       } catch (e) { console.error('[SN] azione di pagina dal riquadro', e); }
       // Premuta dalla barra laterale: la barra rilegge come si chiama adesso (Traduci → Mostra originale).
       if (msg.daBarra) setTimeout(() => rispondiEtichetteBarra([msg.iconId]), 60);
       return;
     }
     if (msg?.type === MSG.SHOW_TOAST) {
-      // Gli avvisi di sistema appartengono alla pagina: mostrarli anche dentro
-      // ogni riquadro incorporato li duplicherebbe (#405).
+      // Solo gli avvisi su questa pagina: quelli di Filo vanno nella barra della finestra, che il sito non legge (#1509).
+      // Mostrarli anche dentro ogni riquadro incorporato li duplicherebbe (#405).
       if (IS_SUBFRAME) return;
-      try {
-        if (document.visibilityState === 'visible' && document.hasFocus()) {
-          // `rimedio` sceglie solo fra le pagine note di SN_CHAT_ERRORS: l'indirizzo non viaggia nel messaggio.
-          Popup?.showToast?.(String(msg.text || ''), { duration: Number(msg.duration) || 2800, rimedio: msg.rimedio || null });
-        }
-      } catch (_) {}
+      try { if (inVistaAdesso()) mostraAvviso(msg); } catch (_) {}
       return;
     }
     // Stato della lettura condiviso fra le schede: «Interrompi lettura» deve esserci anche
     // quando a leggere è un'altra.
-    if (msg?.type === MSG.TTS_GLOBAL_READING || msg?.type === MSG.TTS_STOP) {
+    if (msg?.type === MSG.TTS_GLOBAL_READING || msg?.type === MSG.TTS_STOP || msg?.type === MSG.TTS_PROVA) {
       TTS.handleBroadcast(msg);
       return;
     }
@@ -2445,7 +3219,18 @@
     if (msg?.type === MSG.SHORTCUT_TRIGGERED) {
       // Alt+S è un gesto rivolto a Filo: salva anche dove Filo è spento (#839); le altre scorciatoie lì tacciono.
       if (COMANDI_SALVA.has(msg.command)) { suSalvaPerDopo(msg, sendResponse); return; }
-      if (isBlocked()) return;
+      // Alt+T senza selezione è della pagina (#504): un riquadro lo passa a chi lo ospita, che decide, prima di guardare
+      // se Filo lì è spento (#504.7): il video di un sito spento va come gli altri riquadri.
+      if (IS_SUBFRAME && msg.command === 'translate-selection' && !Extract.getSelectionWithSentence()) {
+        openSurface('traduci', () => {});
+        sendResponse({ ok: true });
+        return;
+      }
+      if (isBlocked()) {
+        // La scorciatoia che qui tace, e perché (#1468): Filo spento sul sito, o una pagina dove Filo non c'è.
+        Popup.conta({ misura: 'a-vuoto', comando: String(msg.command || ''), motivo: motivoBlocco() === 'sito' ? 'filo_spento_sul_sito' : 'pagina_interna' });
+        return;
+      }
       handleShortcut(msg.command, msg.context);
       sendResponse({ ok: true });
     }
@@ -2457,6 +3242,11 @@
 
   function suSalvaPerDopo(msg, sendResponse) {
     if (IS_SUBFRAME) return;
+    // Alt+S a raffica: questa scheda si chiude subito e il main salva quella dopo (#1283).
+    if (msg.command === 'save-for-later' && msg.context && msg.context.raffica && Actions.passaAvanti()) {
+      sendResponse({ presa: true, avanti: true });
+      return;
+    }
     // Anche la conferma torna con la ricevuta: finché nessuna pagina la prende il main la riprova sulla scheda davanti.
     sendResponse({ presa: true });
     if (msg.command === 'save-for-later') {
@@ -2481,6 +3271,13 @@
     return lastMouseEvent;
   }
 
+  // Sulle pagine di Filo non c'è niente da tradurre.
+  function traduciDalTasto() {
+    if (location.protocol === 'filo:' || !TranslatePage || !TranslatePage.dalTasto || !TranslatePage.dalTasto()) {
+      Popup.toastErrore('err_no_selection');
+    }
+  }
+
   function handleShortcut(command, context) {
     if (isBlocked()) return;
     const selInfo = Extract.getSelectionWithSentence();
@@ -2488,15 +3285,28 @@
     if (command === 'explain-selection') {
       // La spiegazione breve è già inline nel menu: la scorciatoia apre l'approfondimento.
       if (selInfo) Actions.triggerExplainOrTranslate(ACTIONS.EXPLAIN_DEEP, selInfo, anchor);
-      else Popup.showToast(I18n.t('err_no_selection'));
+      else Popup.toastErrore('err_no_selection');
     } else if (command === 'translate-selection') {
       if (selInfo) Actions.triggerExplainOrTranslate(ACTIONS.TRANSLATE_SELECTION, selInfo, anchor);
-      else Popup.showToast(I18n.t('err_no_selection'));
+      // Senza selezione il tasto fa l'icona Traduci (#504); da un riquadro non arriva qui, lo passa prima alla pagina.
+      else traduciDalTasto();
     } else if (command === 'open-help-sidebar') {
       openHelpSidebar(context);
     } else if (command === 'aiuto-dalla-barra') {
       aiutoPasso();
+    } else if (command === 'leggi-ad-alta-voce') {
+      leggiAdAltaVoce(selInfo);
     }
+  }
+
+  // La L del doppio Ctrl (#2377): mentre legge la ferma; se no legge il testo selezionato, o la pagina.
+  function leggiAdAltaVoce(selInfo) {
+    if (TTS.ttsBusy()) { TTS.stopReading(); return; }
+    const voce = selInfo && selInfo.selection ? TTS.buildReadAloudItem(selInfo.selection) : null;
+    if (voce) { voce.onClick(); return; }
+    const testo = Extract.extractMainTextNodes().map((n) => n.text).join('\n\n') || String((document.body && document.body.innerText) || '');
+    if (testo.trim()) TTS.readAloud(testo);
+    else Popup.toastErrore('err_no_selection');
   }
 
   // Lettura ad alta voce e dettatura: src/content/tts.js.

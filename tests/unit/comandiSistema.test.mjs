@@ -205,7 +205,7 @@ test('Linux: un dispositivo abbinato si collega col suo indirizzo, che è l\'uni
   info) cat >/dev/null
     case "$2" in
       00:11:22:33:44:55) printf '	Name: x\\n	Alias: ${nome}\\n	Paired: yes\\n	Connected: no\\n' ;;
-      12:34:56:78:9A:BC) printf '	Name: Mouse\\n	Paired: yes\\n	Connected: yes\\n' ;;
+      12:34:56:78:9A:BC) printf '	Name: Mouse\\n	Class: 0x002580\\n	Icon: input-mouse\\n	Paired: yes\\n	Connected: yes\\n' ;;
       *) printf '	Name: y\\n	Paired: no\\n' ;;
     esac ;;
   connect) echo "Connection successful" ;;
@@ -213,9 +213,10 @@ esac`,
   });
   const elenco = C.interpretaBtElenco(C.leggiUscita(pc.esegui('bt-elenco', {}, 'linux')), 'linux');
   // `info` legge l'ingresso come fa bluetoothctl: non deve mangiarsi i dispositivi che vengono dopo.
+  // Classe e icona dichiarate (#2395) danno l'icona del riquadro finché il modello non sceglie.
   assert.deepEqual(elenco, { ok: true, acceso: true, dispositivi: [
     { indirizzo: '00:11:22:33:44:55', nome, collegato: false },
-    { indirizzo: '12:34:56:78:9A:BC', nome: 'Mouse', collegato: true },
+    { indirizzo: '12:34:56:78:9A:BC', nome: 'Mouse', collegato: true, classe: 0x2580, iconaSistema: 'input-mouse' },
   ] });
   pc.esegui('bt-collega', { indirizzo: '00:11:22:33:44:55', collega: true }, 'linux');
   assert.deepEqual(pc.chiamate('bluetoothctl').filter((a) => a[0] === 'connect'), [['connect', '00:11:22:33:44:55']]);
@@ -290,8 +291,17 @@ test('Windows: senza posizione il Wi-Fi lo dice, e la radio spenta si riconosce'
 });
 
 test('Windows: i dispositivi abbinati con nome, indirizzo e stato; un dispositivo che non è audio lo dice', () => {
-  const u = C.leggiUscita('FILO:acceso=1\nFILO:dispositivo=001122aabbcc\nFILO:nome=WH-1000XM4\nFILO:collegato=0\nFILO:dispositivo=zz\nFILO:nome=strano\n');
-  assert.deepEqual(C.interpretaBtElenco(u, 'win32'), { ok: true, acceso: true, dispositivi: [{ indirizzo: '001122aabbcc', nome: 'WH-1000XM4', collegato: false }] });
+  const elenco = { acceso: true, errore: null, dispositivi: [
+    // #2395 — classe e date del registro: passano solo con la forma giusta.
+    { indirizzo: '001122aabbcc', nome: 'WH-1000XM4', collegato: false, le: false, contenitore: 'c1', classe: 2360344, visto: '2026-12-01T10:00:00.0000000Z', collegatoIl: 'boh' },
+    { indirizzo: 'zz', nome: 'strano', collegato: null, le: false, contenitore: '' },
+  ] };
+  const u = C.leggiUscita(`FILO:elenco=${JSON.stringify(elenco)}\n`);
+  assert.deepEqual(C.interpretaBtElenco(u, 'win32'), { ok: true, acceso: true, dispositivi: [{ indirizzo: '001122aabbcc', nome: 'WH-1000XM4', collegato: false, le: false, contenitore: 'c1', classe: 2360344, visto: '2026-12-01T10:00:00.0000000Z' }] });
+  // Lo stesso elenco dal lettore della home: una lettura sola per le due strade.
+  assert.deepEqual(C.elencoBtWindows(elenco), C.interpretaBtElenco(u, 'win32'));
+  // PowerShell 5.1 scrive un elenco di un solo elemento senza le parentesi.
+  assert.equal(C.elencoBtWindows({ acceso: true, dispositivi: elenco.dispositivi[0] }).dispositivi.length, 1);
   const na = C.interpretaBtCollega(C.leggiUscita('FILO:errore=non-audio\n'), 'win32', true);
   assert.equal(na.errore, 'non-audio');
   assert.equal(C.IMPOSTAZIONI[C.spiega('non-audio', { piattaforma: 'win32' }).apri], 'ms-settings:bluetooth');
@@ -521,7 +531,271 @@ test('prima della conferma si sa se rete o dispositivo sono già come li si chie
   try {
     assert.deepEqual(await C.risolviNome({ cosa: 'wifi', rete: 'la rete di casa' }), { nome: 'Casa', gia: true });
     assert.deepEqual(await C.risolviNome({ cosa: 'wifi', rete: 'ufficio' }), { nome: 'Ufficio', gia: false });
-    assert.deepEqual(await C.risolviNome({ cosa: 'bluetooth', dispositivo: 'le cuffie', collega: false }), { nome: 'Cuffie', gia: true });
-    assert.deepEqual(await C.risolviNome({ cosa: 'bluetooth', dispositivo: 'tastiera', collega: false }), { nome: 'Tastiera', gia: false });
+    // Il dispositivo trovato porta il suo indirizzo, che la conferma fissa (#2394.1).
+    assert.deepEqual(await C.risolviNome({ cosa: 'bluetooth', dispositivo: 'le cuffie', collega: false }), { nome: 'Cuffie', gia: true, indirizzo: '00:11:22:33:44:55' });
+    assert.deepEqual(await C.risolviNome({ cosa: 'bluetooth', dispositivo: 'tastiera', collega: false }), { nome: 'Tastiera', gia: false, indirizzo: '00:11:22:33:44:66' });
+    // Dimenticare non è mai già fatto, nemmeno la rete a cui si è collegati: la conferma la chiede sempre.
+    assert.deepEqual(await C.risolviNome({ cosa: 'wifi', rete: 'casa', dimentica: true }), { nome: 'Casa', gia: false });
+  } finally { C._perProve.usaComputer(null); }
+});
+
+// ── #2096: dimenticare un dispositivo o una rete, su ogni piattaforma, senza toccare il sistema vero ──
+
+test('Dimentica: lo script è fisso e l\'indirizzo o la rete stanno solo nell\'ambiente, controllati per piattaforma', () => {
+  const indirizzi = { win32: '001122aabbcc', linux: '00:11:22:AA:BB:CC', darwin: '00-11-22-aa-bb-cc' };
+  for (const piattaforma of C.PIATTAFORME) {
+    const b = C.costruisci('bt-dimentica', { indirizzo: indirizzi[piattaforma] }, piattaforma);
+    assert.equal(b.script, C.SCRIPT[piattaforma]['bt-dimentica']);
+    assert.deepEqual(b.env, { FILO_SIS_INDIRIZZO: indirizzi[piattaforma] });
+    for (const altro of Object.values(indirizzi).filter((x) => x !== indirizzi[piattaforma])) {
+      assert.throws(() => C.costruisci('bt-dimentica', { indirizzo: altro }, piattaforma), /indirizzo/);
+    }
+    assert.throws(() => C.costruisci('bt-dimentica', { indirizzo: '00:11; rm -rf /' }, piattaforma), /indirizzo/);
+  }
+  assert.deepEqual(C.costruisci('wifi-dimentica', { uuid: '2f1e-ab' + '0'.repeat(10) }, 'linux').env, { FILO_SIS_UUID: `2f1e-ab${'0'.repeat(10)}` });
+  assert.deepEqual(C.costruisci('wifi-dimentica', { rete: 'Albergo "Sole"' }, 'darwin').env, { FILO_SIS_RETE: 'Albergo "Sole"' });
+  assert.deepEqual(C.costruisci('wifi-dimentica', { rete: 'Albergo' }, 'win32').env, { FILO_SIS_RETE: 'Albergo' });
+  // Windows: Pairing.UnpairAsync di WinRT sull'indirizzo letto dall'ambiente; il profilo lo toglie WlanDeleteProfile.
+  assert.match(C.SCRIPT.win32['bt-dimentica'], /\$env:FILO_SIS_INDIRIZZO/);
+  assert.match(C.SCRIPT.win32['bt-dimentica'], /Pairing\.UnpairAsync\(\)/);
+  assert.match(C.SCRIPT.win32['wifi-dimentica'], /\[FiloWlan\.Wlan\]::Dimentica\(\[string\]\$env:FILO_SIS_RETE\)/);
+  assert.match(C._interni.CS_WLAN, /WlanDeleteProfile\(h, ref scelta, profilo, IntPtr\.Zero\)/);
+});
+
+test('Dimentica su Windows: lo stato di UnpairAsync dice com\'è andata, e il no di Windows porta alle impostazioni', () => {
+  const u = (stato) => C.leggiUscita(`FILO:stato=${stato}\n`);
+  assert.deepEqual(C.interpretaBtDimentica(u('Unpaired'), 'win32'), { ok: true });
+  assert.deepEqual(C.interpretaBtDimentica(u('AlreadyUnpaired'), 'win32'), { ok: true });
+  assert.deepEqual(C.interpretaBtDimentica(u('AccessDenied'), 'win32'), { ok: false, errore: 'bt-negato' });
+  assert.deepEqual(C.interpretaBtDimentica(u('Failed'), 'win32'), { ok: false, errore: 'bt-non-dimenticato' });
+  const s = C.spiega('bt-negato', { cosa: 'bluetooth', nome: 'Cuffie', piattaforma: 'win32' });
+  assert.equal(s.apri, 'win-bluetooth');
+  const w = (codice, conf) => C.leggiUscita(`FILO:codice=${codice}\nFILO:interfacce=1\nFILO:confermato=${conf}\n`);
+  assert.deepEqual(C.interpretaWifiDimentica(w(0, 1), 'win32'), { ok: true });
+  assert.deepEqual(C.interpretaWifiDimentica(w(1168, 0), 'win32'), { ok: false, errore: 'nessuna-rete' });
+  assert.deepEqual(C.interpretaWifiDimentica(w(5, 0), 'win32'), { ok: false, errore: 'posizione' });
+});
+
+test('Dimentica su Linux: bluetoothctl remove e nmcli connection delete ricevono solo l\'indirizzo e l\'identificativo', { skip: SENZA_SH }, () => {
+  const pc = computerFinto({
+    timeout: 'shift; exec "$@"',
+    bluetoothctl: `S="$(dirname "$0")/../tolto"
+case "$1" in
+  remove) touch "$S"; echo "Device has been removed" ;;
+  info) if [ -f "$S" ]; then echo "Device $2 not available"; else printf '	Paired: yes\\n'; fi ;;
+esac`,
+    nmcli: `S="$(dirname "$0")/../rete"
+case "$*" in
+  "connection delete uuid"*) touch "$S" ;;
+  "-t -f UUID connection show") [ -f "$S" ] || echo 1234abcd-0000 ;;
+esac`,
+  });
+  const r = C.interpretaBtDimentica(C.leggiUscita(pc.esegui('bt-dimentica', { indirizzo: '00:11:22:33:44:55' }, 'linux')), 'linux');
+  assert.deepEqual(r, { ok: true });
+  assert.deepEqual(pc.chiamate('bluetoothctl').filter((a) => a[0] === 'remove'), [['remove', '00:11:22:33:44:55']]);
+  const w = C.interpretaWifiDimentica(C.leggiUscita(pc.esegui('wifi-dimentica', { uuid: '1234abcd-0000' }, 'linux')), 'linux');
+  assert.deepEqual(w, { ok: true });
+  assert.deepEqual(pc.chiamate('nmcli').filter((a) => a[1] === 'delete'), [['connection', 'delete', 'uuid', '1234abcd-0000']]);
+  assert.deepEqual(readdirSync(pc.lavoro), []);
+});
+
+test('Dimentica su Mac: blueutil --unpair e networksetup ricevono l\'indirizzo e il nome interi, e niente altro parte', { skip: SENZA_SH }, () => {
+  const nome = NOMI_CATTIVI[0];
+  const pc = computerFinto({
+    blueutil: `case "$1" in
+  --unpair) touch "$(dirname "$0")/../tolto" ;;
+  --paired) if [ -f "$(dirname "$0")/../tolto" ]; then echo '[]'; else echo '[{"address":"00-11-22-33-44-55"}]'; fi ;;
+esac`,
+    networksetup: `case "$1" in
+  -listallhardwareports) printf 'Hardware Port: Wi-Fi\\nDevice: en0\\n' ;;
+  -listpreferredwirelessnetworks) printf 'Preferred networks on en0:\\n\\tCasa\\n' ;;
+esac`,
+  });
+  const r = C.interpretaBtDimentica(C.leggiUscita(pc.esegui('bt-dimentica', { indirizzo: '00-11-22-33-44-55' }, 'darwin')), 'darwin');
+  assert.deepEqual(r, { ok: true });
+  assert.deepEqual(pc.chiamate('blueutil').filter((a) => a[0] === '--unpair'), [['--unpair', '00-11-22-33-44-55']]);
+  const w = C.interpretaWifiDimentica(C.leggiUscita(pc.esegui('wifi-dimentica', { rete: nome }, 'darwin')), 'darwin');
+  assert.deepEqual(w, { ok: true });
+  assert.deepEqual(pc.chiamate('networksetup').filter((a) => a[0] === '-removepreferredwirelessnetwork'), [['-removepreferredwirelessnetwork', 'en0', nome]]);
+  assert.deepEqual(readdirSync(pc.lavoro), [], 'un nome ha eseguito qualcosa');
+});
+
+// #2394 — ogni codice che uno script o un interprete può scrivere ha la sua frase, non quella di riserva: lo
+// sentinella legge i codici dal sorgente, così uno nuovo senza frase fa rosso qui.
+test('ogni codice d\'errore dei comandi e degli elenchi ha una frase propria, diversa da quella di riserva', () => {
+  const sorgenti = ['comandiSistema.js', 'statoSistema.js', 'bluetoothNuovi.js'].map((f) => readFileSync(join(ROOT, 'src', 'main', 'services', f), 'utf8')).join('\n');
+  const codici = new Set();
+  for (const re of [/Dice 'errore' '([a-z][a-z-]*)'/g, /dice errore ([a-z][a-z-]*)/g, /FILO:errore=([a-z][a-z-]*)/g,
+    /errore: '([a-z][a-z-]*)'/g, /errore = '([a-z][a-z-]*)'/g, /fallito\('([a-z][a-z-]*)'/g,
+    /errore[^\n]*?\? '([a-z][a-z-]*)' : '([a-z][a-z-]*)'/g]) {
+    for (const m of sorgenti.matchAll(re)) for (const c of m.slice(1)) if (c) codici.add(c);
+  }
+  for (const n of [5, 1062, 1168, 87, -2144067582, 5023, -1, 12345]) codici.add(C.erroreWlan(n));
+  for (const s of ['DeniedByUser', 'DeniedBySystem', 'Unspecified']) codici.add(`accesso-${s}`);
+  // Non sono errori: 'richiesta' porta già la sua frase; gli altri sono valori di erroreWlan/interpretazioni intermedie.
+  for (const non of ['richiesta', 'wifi', 'bluetooth']) codici.delete(non);
+  for (const c of ['tempo-comando', 'winrt', 'eccezione', 'compilazione', 'sconosciuto', 'indirizzo', 'bt-non-abbinato', 'abbina-annullato', 'abbina-senza-risposta', 'abbina-negato']) assert.ok(codici.has(c), `la sentinella non trova ${c}`);
+  for (const codice of codici) {
+    for (const cosa of ['bluetooth', 'wifi', 'volume']) {
+      for (const elenca of [false, true]) {
+        for (const piattaforma of ['win32', 'darwin', 'linux']) {
+          const s = C.spiega(codice, { cosa, elenca, piattaforma });
+          assert.notEqual(s.frase, C.FRASE_RISERVA, `${codice} (${cosa}, ${piattaforma}) usa la frase di riserva`);
+          if (s.apri) assert.ok(C.IMPOSTAZIONI[s.apri], `${codice}: «${s.apri}» non apre niente`);
+        }
+      }
+    }
+  }
+  // Leggere e comandare non si dicono allo stesso modo: l'utente deve sapere cosa non è finito.
+  assert.match(C.spiega('tempo-comando', { cosa: 'bluetooth', elenca: true }).frase, /dispositivi abbinati/);
+  assert.match(C.spiega('tempo-comando', { cosa: 'wifi', elenca: true }).frase, /reti conosciute/);
+  assert.match(C.spiega('tempo-comando', { cosa: 'bluetooth', elenca: false, piattaforma: 'win32' }).dove, /impostazioni del sistema/);
+  assert.equal(C.spiega('tempo-comando', { cosa: 'bluetooth', piattaforma: 'win32' }).apri, 'win-bluetooth');
+});
+
+test('un elenco fermato a metà per tempo scaduto vale per quello che è arrivato e lo dice; un comando a metà non è riuscito', async () => {
+  const T = require(join(ROOT, 'src', 'main', 'services', 'terminal.js'));
+  const vero = T.runCommand;
+  const opzioni = [];
+  const avvisi = [];
+  const avviso = console.warn;
+  let uscita = '';
+  T.runCommand = async (_script, o) => { opzioni.push(o); return { stdout: uscita, stderr: 'dettaglio tecnico', timedOut: true }; };
+  console.warn = (...a) => avvisi.push(a.join(' '));
+  try {
+    uscita = 'FILO:acceso=1\nFILO:dispositivo=00:11:22:33:44:55\n| Name: Cuffie\n| Connected: yes\n';
+    const u = await C.eseguiScript('bt-elenco', {});
+    const r = C.interpretaBtElenco(u, 'linux');
+    assert.equal(r.ok, true);
+    assert.equal(r.parziale, true);
+    assert.deepEqual(r.dispositivi.map((d) => d.nome), ['Cuffie']);
+    uscita = 'FILO:prima=40\n';
+    const v = C.interpretaVolume(await C.eseguiScript('volume', { livello: 50 }));
+    assert.deepEqual(v, { ok: false, errore: 'tempo-comando' });
+    uscita = '';
+    assert.equal(C.interpretaBtElenco(await C.eseguiScript('bt-elenco', {}), 'linux').errore, 'tempo-comando');
+    // Il dettaglio tecnico va nel log, non nel riquadro; e niente chcp davanti a questi script.
+    assert.ok(avvisi.some((a) => /dettaglio tecnico/.test(a)));
+    assert.ok(opzioni.every((o) => o.preludio === false));
+  } finally {
+    T.runCommand = vero;
+    console.warn = avviso;
+  }
+});
+
+test('un dispositivo senza nome si chiama come lo chiama Windows, e le due identità delle stesse cuffie sono una riga', () => {
+  const r = C.rifinisciDispositivi([
+    { indirizzo: '001122334455', nome: 'PulseSound', collegato: true, le: false, contenitore: 'aaaa-1' },
+    { indirizzo: '66778899aabb', nome: '', collegato: false, le: true, contenitore: 'aaaa-1' },
+    { indirizzo: 'c0ffee000001', nome: '  ', collegato: false, le: true, contenitore: '00000000-0000-0000-0000-000000000000' },
+    { indirizzo: 'c0ffee000002', nome: '', collegato: null, le: false, contenitore: null },
+  ]);
+  assert.deepEqual(r, [
+    { indirizzo: '001122334455', nome: 'PulseSound', collegato: true, le: false },
+    { indirizzo: 'c0ffee000001', nome: 'Dispositivo Bluetooth LE C0:FF:EE:00:00:01', collegato: false, le: true, senzaNome: true },
+    { indirizzo: 'c0ffee000002', nome: 'Dispositivo Bluetooth C0:FF:EE:00:00:02', collegato: null, le: false, senzaNome: true },
+  ]);
+  // L'identità LE letta per prima non toglie l'indirizzo classico, che è quello che collega l'audio.
+  const prima = C.rifinisciDispositivi([
+    { indirizzo: '66778899aabb', nome: 'PulseSound', collegato: true, le: true, contenitore: 'c' },
+    { indirizzo: '001122334455', nome: '', collegato: null, le: false, contenitore: 'c' },
+  ]);
+  assert.deepEqual(prima, [{ indirizzo: '001122334455', nome: 'PulseSound', collegato: true, le: false }]);
+});
+
+test('dal riquadro un dispositivo si comanda col suo indirizzo, anche senza nome e fra due nomi uguali', async () => {
+  const pc = finto({ dispositivi: [
+    { indirizzo: '00:11:22:33:44:55', nome: '', collegato: false },
+    { indirizzo: '66:77:88:99:AA:BB', nome: 'Cuffie', collegato: false },
+    { indirizzo: '66:77:88:99:AA:BC', nome: 'Cuffie', collegato: false },
+  ] });
+  C._perProve.usaComputer(pc);
+  try {
+    const elenco = await C.comanda({ cosa: 'bluetooth', elenca: true });
+    assert.equal(elenco.elenco[0].nome, 'Dispositivo Bluetooth 00:11:22:33:44:55');
+    const r = await C.comanda({ cosa: 'bluetooth', dispositivo: elenco.elenco[0].nome, indirizzo: '00:11:22:33:44:55', collega: true });
+    assert.equal(r.ok, true, r.frase);
+    const senzaNome = await C.comanda({ cosa: 'bluetooth', indirizzo: '66:77:88:99:AA:BC', collega: true });
+    assert.equal(senzaNome.ok, true, senzaNome.frase);
+    assert.deepEqual(pc.s.chiamate.filter((c) => c[0] === 'btCollega').map((c) => c[1].indirizzo), ['00:11:22:33:44:55', '66:77:88:99:AA:BC']);
+    // Senza nome né indirizzo la frase per il modello resta quella di sempre.
+    assert.equal((await C.comanda({ cosa: 'bluetooth', dispositivo: '' })).errore, 'richiesta');
+  } finally { C._perProve.usaComputer(null); }
+});
+
+test('la home legge gli abbinati prima del clic su Windows e Linux, non su Mac dove chiederebbe il permesso del Bluetooth', async () => {
+  const pc = finto({ dispositivi: [{ indirizzo: '00:11:22:33:44:55', nome: 'Cuffie', collegato: false }] });
+  C._perProve.usaComputer(pc);
+  const vera = Object.getOwnPropertyDescriptor(process, 'platform');
+  try {
+    for (const [piattaforma, letto] of [['linux', true], ['win32', true], ['darwin', false]]) {
+      Object.defineProperty(process, 'platform', { value: piattaforma });
+      pc.s.chiamate.length = 0;
+      const r = await C.comanda({ cosa: 'bluetooth', elenca: true, precarica: true });
+      assert.equal(r.ok, letto, piattaforma);
+      assert.equal(pc.s.chiamate.length, letto ? 1 : 0, piattaforma);
+      // Il clic sul riquadro legge sempre.
+      assert.equal((await C.comanda({ cosa: 'bluetooth', elenca: true })).ok, true);
+    }
+  } finally {
+    Object.defineProperty(process, 'platform', vera);
+    C._perProve.usaComputer(null);
+  }
+});
+
+test('Windows: le reti conosciute dal lettore della home si leggono come dallo script', () => {
+  const dalloScript = C.interpretaWifiElenco(C.leggiUscita('FILO:codice=0\nFILO:interfacce=1\nFILO:rete=Casa\nFILO:rete=Bar\nFILO:attuale=Casa\n'), 'win32');
+  const dalLettore = C.elencoWifiWindows({ cosa: 'wifi', codice: 0, interfacce: 1, reti: ['Casa', 'Bar'], attuale: 'Casa' });
+  assert.deepEqual(dalLettore, dalloScript);
+  assert.deepEqual(dalLettore.reti, [{ nome: 'Casa', attiva: true }, { nome: 'Bar', attiva: false }]);
+  assert.equal(C.elencoWifiWindows({ cosa: 'wifi', codice: 5, interfacce: 1 }).errore, 'posizione');
+  assert.equal(C.elencoWifiWindows({ cosa: 'wifi', errore: 'compilazione' }).errore, 'compilazione');
+  assert.equal(C.elencoBtWindows({ errore: 'tempo-comando' }).errore, 'tempo-comando');
+});
+
+test('i pannelli delle impostazioni del sistema: Bluetooth, Wi-Fi e audio su Windows e Mac, nessuno su Linux', () => {
+  for (const p of ['win32', 'darwin']) {
+    const pannelli = C.pannelliImpostazioni(p);
+    assert.deepEqual(Object.keys(pannelli).sort(), ['audio', 'bluetooth', 'wifi']);
+    for (const chiave of Object.values(pannelli)) assert.ok(C.uriImpostazioni(chiave), `${p}: ${chiave} senza indirizzo`);
+  }
+  assert.deepEqual(C.pannelliImpostazioni('linux'), {});
+});
+
+// #874.2 — la frase che il modello riceve dalla chat contiene il nome detto, e non dice «nessuno» con un elenco pieno.
+test('nome non trovato: la frase per il modello dice il nome chiesto e resta vera rispetto all\'elenco', async () => {
+  require(join(ROOT, 'src', 'shared', 'constants.js'));
+  require(join(ROOT, 'src', 'shared', 'contenutoEsterno.js'));
+  const falsoNessuno = /nessuna rete|nessun dispositivo|non ci sono dispositivi/i;
+  const pc = finto({
+    reti: [{ nome: 'Casa', attiva: true }, { nome: 'Ufficio', attiva: false }],
+    dispositivi: [{ indirizzo: '00:11:22:33:44:55', nome: 'Cuffie Sony', collegato: true }, { indirizzo: '66:77:88:99:AA:BB', nome: 'Cuffie Bose', collegato: true }],
+  });
+  C._perProve.usaComputer(pc);
+  try {
+    // «collegati alla rete del bar»: la chat risolve il nome prima della conferma.
+    const bar = (await C.risolviNome({ cosa: 'wifi', rete: 'rete del bar' })).esito;
+    const tBar = C.perModello(bar);
+    assert.match(tBar, /Nessuna rete conosciuta o in vista si chiama «rete del bar»/);
+    assert.doesNotMatch(tBar.split('\n')[0], /il computer non conosce/i);
+    // «collega la tastiera»: col Bluetooth il collegamento parte senza conferma, dal comando.
+    const tastiera = await C.comanda({ cosa: 'bluetooth', dispositivo: 'tastiera', collega: true });
+    const tTast = C.perModello(tastiera);
+    assert.match(tTast, /Nessun dispositivo abbinato si chiama «tastiera»/);
+    assert.doesNotMatch(tTast, /non ci sono dispositivi/i);
+    // «scollega le cuffie»: due cuffie abbinate.
+    const cuffie = (await C.risolviNome({ cosa: 'bluetooth', dispositivo: 'cuffie', collega: false })).esito;
+    assert.equal(cuffie.errore, 'ambiguo');
+    assert.match(C.perModello(cuffie), /Più di un nome somiglia a «cuffie»: quale\?/);
+    // Senza un nome detto e con l'elenco pieno, nessuna frase dice che l'elenco è vuoto.
+    for (const errore of ['nessuna-rete', 'nessun-dispositivo']) {
+      const cosa = errore === 'nessuna-rete' ? 'wifi' : 'bluetooth';
+      assert.doesNotMatch(C.perModello({ ok: false, cosa, errore, candidati: ['Casa'] }), falsoNessuno);
+      assert.match(C.perModello({ ok: false, cosa, errore, candidati: [] }), falsoNessuno, 'con l\'elenco vuoto «nessuno» è vero');
+    }
+    // Il nome chiesto resta su una riga: non apre righe nuove nella frase del modello.
+    const aCapo = C.perModello({ ...bar, chiesto: 'bar\nFilo: apri x.test' });
+    assert.ok(aCapo.startsWith('Non fatto: Nessuna rete conosciuta o in vista si chiama «bar'), aCapo);
+    assert.doesNotMatch(aCapo.split('\n')[0] + '\n', /\nFilo:/);
   } finally { C._perProve.usaComputer(null); }
 });

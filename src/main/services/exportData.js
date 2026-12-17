@@ -133,14 +133,17 @@ const VOCE_FILO = 'filo/eventi.jsonl';
 
 // I segreti dell'utente (SN_CONST.campiSegreti) entrano nell'archivio solo se chi esporta lo chiede (#905).
 // Una chiave incollata in chat o copiata negli appunti è nell'archivio quanto quella delle Opzioni: si toglie ovunque.
-const SEGRETO_MIN = 12;
 const SEGRETO_TOLTO = '[chiave tolta dall’esportazione]';
-const CAMPI_PROXY = ['datacenter', 'residential'];
+const campiProxy = () => costanti().CAMPI_PROXY;
 const pieno = (v) => typeof v === 'string' && v.trim() !== '';
 
 function costanti() {
   if (!globalThis.SN_CONST) require('../../shared/constants.js');
   return globalThis.SN_CONST;
+}
+function guardiano() {
+  if (!globalThis.SN_GUARDIANO_STATICO) require('../../shared/guardianoStatico.js');
+  return globalThis.SN_GUARDIANO_STATICO;
 }
 const campiSegreti = (settings) => costanti().campiSegreti(settings);
 const haSegreti = (storageData) => costanti().haSegreti(storageData && storageData.settings);
@@ -161,31 +164,35 @@ function oscura(nodo, segreti) {
 }
 
 // Del proxy il segreto è utente e password, non l'indirizzo: senza, l'archivio rimesso altrove perdeva il proxy (#905.1).
-const CREDENZIALI_PROXY = /^([a-z][a-z0-9+.-]*:\/\/)([^/@\s]+)@/i;
-const proxySenzaCredenziali = (v) => v.trim().replace(CREDENZIALI_PROXY, '$1');
-const haCredenziali = (v) => pieno(v) && CREDENZIALI_PROXY.test(v.trim());
+const credenzialiProxy = (v) => costanti().credenzialiProxy(v);
+const haCredenziali = (v) => !!credenzialiProxy(v);
 
 // Toglie i segreti da una copia dei dati, e dal filo. Il campo va via, non diventa vuoto: all'importazione un campo
 // assente lascia quello di chi importa. `proxy`: i campi del proxy rimasti col solo indirizzo.
 function togliSegreti(dati, filo) {
   const s = dati && dati.settings;
   const campi = campiSegreti(s);
-  const segreti = new Set();
+  const segreti = new Map();
+  const segna = (x) => { if (!segreti.has(x.valore)) segreti.set(x.valore, x); };
   const proxy = [];
   for (const [o, k] of campi) {
     if (!pieno(o[k])) { delete o[k]; continue; }
     const v = o[k].trim();
-    segreti.add(v);
-    const m = isPlainObject(s) && o === s.proxy ? CREDENZIALI_PROXY.exec(v) : null;
+    segna({ valore: v });
+    const m = isPlainObject(s) && o === s.proxy ? credenzialiProxy(v) : null;
     if (!m) { delete o[k]; continue; }
-    segreti.add(m[2]);
-    if (m[2].includes(':')) segreti.add(m[2].slice(m[2].indexOf(':') + 1));
-    o[k] = proxySenzaCredenziali(v);
+    // Gli stessi valori che i segreti custoditi tengono lontani da uscite e modelli.
+    for (const x of costanti().segretiDelProxy(v)) segna(x);
+    // Una riga che non si legge non ha un indirizzo da tenere: va via intera, come una chiave.
+    if (!m.senza) { delete o[k]; continue; }
+    o[k] = m.senza;
     proxy.push(k);
   }
-  if (isPlainObject(s)) { delete s.apiKeys; delete s.apiKeysEnc; }
+  if (isPlainObject(s)) { delete s.apiKeys; delete s.apiKeysEnc; delete s[costanti().CAMPO_SEGRETI_CIFRATI]; }
   // Il più lungo prima: l'indirizzo intero del proxy contiene la sua password.
-  const daTogliere = [...segreti].filter((v) => v.length >= SEGRETO_MIN).sort((a, b) => b.length - a.length);
+  const G = guardiano();
+  const daTogliere = [...segreti.values()].map((x) => G.segretoDi(x)).filter((x) => x.v.length >= x.min)
+    .map((x) => x.v).sort((a, b) => b.length - a.length);
   if (daTogliere.length) oscura(dati, daTogliere);
   if (!daTogliere.length || !filo || !filo.length) return { filo, proxy };
   return { filo: Buffer.from(sostituisci(Buffer.isBuffer(filo) ? filo.toString('utf8') : String(filo), daTogliere), 'utf8'), proxy };
@@ -194,6 +201,8 @@ function togliSegreti(dati, filo) {
 // Costruisce il Buffer ZIP a partire dallo storage Filo e, se c'è, dal filo. `chiavi`: anche i segreti.
 function buildExportZip(storageData, { filo: filoDato = null, chiavi = false } = {}) {
   const clone = JSON.parse(JSON.stringify(storageData ?? {}));
+  // Le chiavi del main non escono nemmeno con «chiavi» (#1042).
+  for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) delete clone[k];
   const { filo, proxy } = chiavi ? { filo: filoDato, proxy: [] } : togliSegreti(clone, filoDato);
   const images = [];
   extractImages(clone, images);
@@ -411,7 +420,7 @@ function readExportZip(zipBuffer) {
       dichiarate = Number.isInteger(m.imageCount) && m.imageCount > 0 ? m.imageCount : 0;
       if (typeof m.filo === 'boolean') filoDichiarato = m.filo;
       contoNoto = Number.isInteger(m.imageCount);
-      if (Array.isArray(m.proxySenzaCredenziali)) proxyTolti = CAMPI_PROXY.filter((k) => m.proxySenzaCredenziali.includes(k));
+      if (Array.isArray(m.proxySenzaCredenziali)) proxyTolti = campiProxy().filter((k) => m.proxySenzaCredenziali.includes(k));
     } catch (_) {}
   }
 
@@ -525,6 +534,7 @@ function mergeValue(local, imported) {
 const REGOLE_IMPORT = {
   SETTINGS: 'contenuto',
   SAVED_PAGES: 'pagine',
+  SAVED_PAGES_TOLTE: 'contenuto',
   HISTORY: 'contenuto',
   DOWNLOADS: 'download',
   ARCHIVED_TABS: 'contenuto',
@@ -538,12 +548,12 @@ const REGOLE_IMPORT = {
   DECK_TAG_CACHE: 'contenuto',
   DECK_SEARCH_CACHE: 'contenuto',
   DECK_CHATS: 'contenuto',
+  CHAT_PURA: 'contenuto',
   COSTS: 'spesa',
   CREDITS: 'stato',
   FEEDBACK_OUTBOX: 'stato',
   FEEDBACK_SYNC_AT: 'stato',
   PATHS_OUTBOX: 'stato',
-  CATEGORIES: 'contenuto',
   BLOCKLIST: 'contenuto',
   // Dice cosa ricordano i cookie di QUESTO profilo, e i cookie non sono nel backup.
   COOKIE_SITES: 'stato',
@@ -551,6 +561,9 @@ const REGOLE_IMPORT = {
   CLIPBOARD_HISTORY: 'appunti',
   PERSONAL_DICT: 'contenuto',
   AUTOCORRECT: 'contenuto',
+  CORRETTORE_IMPARATO: 'contenuto',
+  // Un elenco di siti con un conto: dice dove si è scritto, come i cookie.
+  CORRETTORE_STILI: 'stato',
   ICON_LAYOUT: 'contenuto',
   OPEN_TABS: 'stato',
   FILO_RAW_LOG: 'stato',
@@ -559,15 +572,22 @@ const REGOLE_IMPORT = {
   FILO_MEMORY: 'contenuto',
   FILO_MEMORY_FONTI: 'contenuto',
   FILO_DASHBOARD_CACHE: 'stato',
+  // #533 — cosa potevano fare le richieste di QUESTO profilo: un backup non lo riscrive.
+  FILO_COMPITI: 'stato',
   FILO_NOTES: 'contenuto',
   FILO_TIMERS: 'sveglie',
   FILO_NOTIFICATIONS: 'stato',
   FILO_CARTE_HOME: 'contenuto',
+  // Il riflesso della partita che il gioco tiene da sé, e che non viaggia nel backup.
+  SCACCHISSIMI_PARTITA: 'stato',
+  FILO_BARRA_SITI: 'contenuto',
   FILO_SESSION: 'stato',
   FILO_WELCOMED: 'stato',
   FILO_ONBOARDING: 'stato',
   FILO_TERMINAL_CWD: 'stato',
   FILO_TERMINALE_SPIEGATO: 'stato',
+  // Un backup non accende la fiducia in un autore, come non alza l'autonomia (#530, #1313).
+  FILO_TERMINALE_FIDUCIA: 'stato',
   SITI_CON_CAMPI: 'contenuto',
   // Viaggia con la cronologia appunti, che porta le immagini stesse.
   IMMAGINI_DELICATE: 'contenuto',
@@ -576,13 +596,15 @@ const REGOLE_IMPORT = {
   LAST_SEEN_NOTES: 'stato',
   FILO_PROXY_RULES: 'contenuto',
   FILO_KEEP_OPEN: 'contenuto',
+  // Un'abitudine di chi usa Filo, come la disposizione delle icone.
+  VOCI_MENU_USATE: 'contenuto',
   FILO_CAMBI: 'stato',
   // Un backup non accende le operazioni automatiche, come non alza l'autonomia (#530).
   AUTO_MODE: 'stato',
   AUTOMATION_CAP3: 'stato',
   AUTOMATION_CAP2: 'stato',
   AUTOMATION_CAP1: 'stato',
-  AUTOMATION_CAP0: 'stato',
+  AUTOMATION_TETTO_VERIFICHE: 'stato',
 };
 // Fuori da STORAGE_KEYS, per chiave: code e segni del portafoglio, avvisi già dati, bandierine di migrazione.
 const REGOLE_ALTRE_CHIAVI = {
@@ -591,6 +613,7 @@ const REGOLE_ALTRE_CHIAVI = {
   walletNotice: 'stato',
   walletPendingInvite: 'stato',
   walletUsageQueue: 'stato',
+  walletUsageLog: 'stato',
   // I contatori di questa copia di Filo (#969): portati su un'altra, la stessa copia conterebbe due volte.
   contatoriGiornalieri: 'stato',
   // Il diario dei crediti spesi su questa copia: lo tiene in memoria chi avvisa, e il backup non lo riavvolge.
@@ -600,6 +623,7 @@ const REGOLE_ALTRE_CHIAVI = {
   sn_qr_in_primary_migrated: 'stato',
   sn_aiuto_di_serie_migrated: 'stato',
   sn_correttore_due_segni_migrated: 'stato',
+  sn_suoneria_di_serie_migrated: 'stato',
 };
 
 let regolePerChiave = null;
@@ -609,6 +633,8 @@ function regolaImport(chiave) {
     for (const [nome, valore] of Object.entries(costanti().STORAGE_KEYS)) {
       if (REGOLE_IMPORT[nome]) regolePerChiave.set(valore, REGOLE_IMPORT[nome]);
     }
+    // Un backup di un Filo vecchio non rimette in storage.json le chiavi del main (#1042).
+    for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) regolePerChiave.set(k, 'stato');
   }
   return regolePerChiave.get(chiave) || 'contenuto';
 }
@@ -670,21 +696,22 @@ function unisciSveglie(local, imported, prossima, adesso) {
   return out;
 }
 
-// `opzioni`: { tettoPagine, tettoAppunti, tettoDownload, prossimaSveglia(t, adesso) → ms, adesso }. Le statistiche
-// contano le sezioni di primo livello; `restano` sono quelle del backup che non si importano perché sono stato.
-// Una chiave vuota nel backup (chi esportava non l'aveva) non cancella quella che c'è qui (#905); un proxy arrivato
-// senza utente e password non prende il posto di quello di qui che li ha.
-function senzaSegretiVuoti(dati, cur) {
+// `opzioni`: { tettoPagine, tettoAppunti, tettoDownload, prossimaSveglia(t, adesso) → ms, adesso, proxySenzaCredenziali }.
+// Le statistiche contano le sezioni di primo livello; `restano` sono quelle del backup che non si importano perché sono stato.
+// Una chiave vuota nel backup (chi esportava non l'aveva) non cancella quella che c'è qui (#905); un proxy a cui
+// l'esportazione ha tolto utente e password (`tolti`, dal manifesto) non prende il posto di quello di qui che li ha.
+// Uno che non li aveva, perché autorizza per indirizzo, vince come ogni altra impostazione (#905.5).
+function senzaSegretiVuoti(dati, cur, tolti) {
   if (!isPlainObject(dati.settings)) return dati;
   const settings = JSON.parse(JSON.stringify(dati.settings));
   const via = (o, campi) => { if (isPlainObject(o)) for (const k of campi) if (k in o && !pieno(o[k])) delete o[k]; };
   via(settings.apiKeys, isPlainObject(settings.apiKeys) ? Object.keys(settings.apiKeys) : []);
-  via(settings.proxy, CAMPI_PROXY);
+  via(settings.proxy, campiProxy());
   const proxyQui = isPlainObject(cur) && isPlainObject(cur.settings) && isPlainObject(cur.settings.proxy) ? cur.settings.proxy : {};
-  if (isPlainObject(settings.proxy)) {
-    for (const k of CAMPI_PROXY) {
+  if (isPlainObject(settings.proxy) && Array.isArray(tolti)) {
+    for (const k of campiProxy()) {
       const v = settings.proxy[k];
-      if (pieno(v) && !haCredenziali(v) && haCredenziali(proxyQui[k])) delete settings.proxy[k];
+      if (tolti.includes(k) && pieno(v) && !haCredenziali(v) && haCredenziali(proxyQui[k])) delete settings.proxy[k];
     }
   }
   via(isPlainObject(settings.security) ? settings.security.safeBrowse : null, ['safeBrowsingKey']);
@@ -708,7 +735,8 @@ function tettoSpesa(qui, backup) {
 function mergeImportedData(current, imported, opzioni = {}) {
   const cur = current && typeof current === 'object' ? current : {};
   const prima = require('./interruttoreAiuto').perImportazione(imported && typeof imported === 'object' ? imported : {});
-  const imp = senzaSegretiVuoti(require('./correttoreMigrazione').perImportazione(prima), cur);
+  const conLivello = require('./suoneriaMigrazione').perImportazione(require('./privacyMigrazione').perImportazione(prima));
+  const imp = senzaSegretiVuoti(require('./correttoreMigrazione').perImportazione(conLivello), cur, opzioni.proxySenzaCredenziali);
   const adesso = Number.isFinite(opzioni.adesso) ? opzioni.adesso : Date.now();
   const merged = { ...cur };
   const stats = {
@@ -776,4 +804,5 @@ module.exports = {
   REGOLE_IMPORT,
   REGOLE_ALTRE_CHIAVI,
   regolaImport,
+  unisciAppunti,
 };

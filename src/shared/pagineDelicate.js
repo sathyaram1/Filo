@@ -1,6 +1,6 @@
 // Le pagine delicate (#1004): posta, banche, sanità, pubblica amministrazione, i siti dell'utente e quelli che hanno
-// mostrato un campo password o carta. Di queste i lavori automatici non mandano niente a un modello. Logica pura: i campi
-// visti li ricorda src/main/services/pagineDelicate.js; prove in tests/unit/pagineDelicate.test.mjs.
+// mostrato un campo password o carta. Qui solo COSA una pagina è; cosa ne parte da solo lo decidono i livelli di privacy
+// (livelliPrivacy.js). Logica pura: i campi visti li ricorda src/main/services/pagineDelicate.js; prove in tests/unit/pagineDelicate.test.mjs.
 
 (function (global) {
   'use strict';
@@ -48,8 +48,11 @@
   // Come si chiama il motivo in una riga per un modello o per l'utente.
   const NOMI = {
     posta: 'posta', banche: 'banca', sanita: 'sanità', pa: 'pubblica amministrazione', campi: 'password o carta',
-    utente: 'scelta da te',
+    utente: 'scelta da te', sempre: 'riservata', incognito: 'incognito',
   };
+  // Quello che `classifica` può dire di una pagina con l'elenco di serie: il resto (riservata, incognito) è una decisione
+  // dei livelli, non una classe, e su una scheda archiviata non vale come tale.
+  const CLASSI = Object.freeze(['utente', ...Object.keys(PREDEFINITI), 'campi']);
 
   // L'host di un indirizzo web, come si confronta con gli elenchi: minuscolo, senza «www.» e senza punto finale.
   function host(url) {
@@ -70,8 +73,9 @@
     return out;
   }
 
+  // Un dominio vale anche per i suoi sottodomini; un host vuoto non è in nessun elenco.
   function dentro(h, lista) {
-    return lista.some((d) => h === d || h.endsWith(`.${d}`));
+    return Boolean(h) && (Array.isArray(lista) ? lista : []).some((d) => h === d || h.endsWith(`.${d}`));
   }
 
   // Le categorie in uso: quelle di serie, con sopra quelle della configurazione remota (ognuna sostituisce la sua).
@@ -82,11 +86,6 @@
       for (const [k, v] of Object.entries(remoto)) if (Array.isArray(v)) out[k] = pulisci(v);
     }
     return out;
-  }
-
-  function attivo(settings) {
-    const p = settings && settings.security && settings.security.pagineDelicate;
-    return !(p && p.enabled === false);
   }
 
   function sitiUtente(settings) {
@@ -102,9 +101,7 @@
 
   // Il motivo per cui una pagina è delicata ('utente', una categoria dell'elenco, 'campi'), o null. `campi(host)` dice se
   // il sito ha mostrato un campo password o carta.
-  function classifica(url, { attivo: acceso = true, sitiUtente: propri = [], elenco: categorie = PREDEFINITI, campi = null,
-    nonDelicati: tolti = [] } = {}) {
-    if (!acceso) return null;
+  function classifica(url, { sitiUtente: propri = [], elenco: categorie = PREDEFINITI, campi = null, nonDelicati: tolti = [] } = {}) {
     const h = host(url);
     if (!h) return null;
     if (dentro(h, pulisci(propri))) return 'utente';
@@ -118,8 +115,8 @@
   const piano = (t) => String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, ' ').trim();
 
-  // «Questo sito», «questa pagina», «scheda: <titolo>» in un elenco di siti detto a parole: la chat vede i titoli delle
-  // schede, non gli indirizzi. `schede` [{url, title}], `attiva` l'indirizzo della scheda web davanti.
+  // «Questo sito», «questa pagina», «scheda: <titolo o sito>» in un elenco di siti detto a parole: la chat vede i titoli
+  // delle schede, non gli indirizzi. `schede` [{url, title}], `attiva` la scheda web davanti.
   // Torna { valore } coi siti al posto dei riferimenti, o { rifiuto } se un riferimento non porta a un sito solo.
   function risolviSchede(valore, { schede = [], attiva = '' } = {}) {
     let testo = String(valore == null ? '' : valore);
@@ -130,7 +127,7 @@
       if (!ago) { rifiuto = rifiuto || 'manca il titolo della scheda'; return ''; }
       const siti = [...new Set(web.filter((t) => {
         const tit = piano(t.title);
-        return tit && (tit.includes(ago) || (tit.length >= 4 && ago.includes(tit)));
+        return piano(host(t.url)) === ago || (tit && (tit.includes(ago) || (tit.length >= 4 && ago.includes(tit))));
       }).map((t) => host(t.url)))];
       if (siti.length === 1) return siti[0];
       rifiuto = rifiuto || (siti.length
@@ -152,6 +149,7 @@
     return NOMI[motivo] || String(motivo || '');
   }
 
-  global.SN_PAGINE_DELICATE = { PREDEFINITI, host, elenco, attivo, sitiUtente, nonDelicati, classifica, nome, risolviSchede };
+  // `pulisci` e `dentro` sono la forma unica degli elenchi di siti: li usano anche i livelli di privacy.
+  global.SN_PAGINE_DELICATE = { PREDEFINITI, CLASSI, host, pulisci, dentro, elenco, sitiUtente, nonDelicati, classifica, nome, risolviSchede };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_PAGINE_DELICATE;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

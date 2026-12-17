@@ -1,5 +1,5 @@
 // Sentinella (#1052): le prove trovano il menu del tasto destro solo da tests/helpers/menuContestuale.mjs, l'unico punto
-// che sa dove è disegnato. Un selettore del menu (`sn-menu…`, `data-sn-icon-id`, le classi che solo il menu assegna) cercato
+// che sa dove è disegnato. Un selettore del menu (`sn-menu…`, `data-sn-icon-id`, classi e attributi che solo il menu assegna) cercato
 // sulla pagina è rosso; lo script di un sito finto che cerca il menu da sé porta `menu-dal-sito` in un commento vicino.
 
 import { test } from 'node:test';
@@ -12,9 +12,9 @@ import ts from 'typescript';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TESTS = join(ROOT, 'tests');
 const AIUTO = 'menuContestuale.mjs';
-// Oltre a `sn-menu…`, ogni classe che solo il menu assegna (etichetta delle icone, immagine del trascinamento…): un
-// pezzo nuovo del menu entra da sé. Una classe assegnata anche altrove (sn-disabled) è uno stato condiviso, non il menu.
-const SORGENTI_MENU = ['src/content/menu.js', 'src/content/menuIcons.js'];
+// Oltre a `sn-menu…`, ogni classe che solo il menu assegna (la voce con l'icona…): un pezzo nuovo del menu entra da
+// sé. Una classe assegnata anche altrove (sn-disabled) è uno stato condiviso, non il menu.
+const SORGENTI_MENU = ['src/content/menu.js'];
 const ASSEGNATE = /(?:className\s*=\s*|classList\.(?:add|toggle)\(\s*|class=\\?)(['"`])([^'"`\\]*)/g;
 function classiAssegnate(testo) {
   const out = new Set();
@@ -37,14 +37,41 @@ function classiDelMenu() {
   return [...delMenu].filter((c) => !c.startsWith('sn-menu') && !altrove.has(c)).sort();
 }
 const CLASSI_DEL_MENU = classiDelMenu();
-const TRACCIA = new RegExp(['sn-menu', 'data-sn-icon-id', ...CLASSI_DEL_MENU.map((c) => `(?<![\\w-])${c}(?![\\w-])`)].join('|'));
+// Lo stesso per gli attributi `data-…` che solo il menu assegna (la riga dove si lascia un'icona, i separatori nascosti,
+// la ricerca della cronologia): una prova che cerca la riga per il solo attributo è una ricerca nel menu (#1052.4).
+const kebab = (s) => s.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`);
+function attributiAssegnati(testo) {
+  const out = new Set();
+  for (const m of testo.matchAll(/\bdataset\.([A-Za-z]\w*)\s*=(?!=)/g)) out.add(`data-${kebab(m[1])}`);
+  for (const m of testo.matchAll(/\b(?:setAttribute|toggleAttribute)\(\s*['"`](data-[\w-]+)/g)) out.add(m[1]);
+  for (const m of testo.matchAll(/(?<![\w-])(data-[a-z][\w-]*)=\\?["']/g)) out.add(m[1]);
+  return out;
+}
+function attributiDelMenu() {
+  const delMenu = new Set();
+  for (const f of SORGENTI_MENU) for (const a of attributiAssegnati(readFileSync(join(ROOT, f), 'utf8'))) delMenu.add(a);
+  const altrove = new Set();
+  (function giro(dir) {
+    for (const nome of readdirSync(dir)) {
+      const p = join(dir, nome);
+      if (statSync(p).isDirectory()) giro(p);
+      else if (/\.(m?js|html)$/.test(nome) && !SORGENTI_MENU.includes(relative(ROOT, p).split(sep).join('/'))) {
+        for (const a of attributiAssegnati(readFileSync(p, 'utf8'))) altrove.add(a);
+      }
+    }
+  })(join(ROOT, 'src'));
+  return [...delMenu].filter((a) => !altrove.has(a)).sort();
+}
+const ATTRIBUTI_DEL_MENU = attributiDelMenu();
+const TRACCIA = new RegExp(['sn-menu', 'data-sn-icon-id', ...CLASSI_DEL_MENU, ...ATTRIBUTI_DEL_MENU]
+  .map((c, i) => (i < 2 ? c : `(?<![\\w-])${c}(?![\\w-])`)).join('|'));
 const MARCATORE = 'menu-dal-sito';
 // I metodi con cui una prova cerca nel documento: decide chi li riceve. Le asserzioni sulla classe di un elemento già
 // trovato non cercano niente.
 const CERCATORI = new Set(['locator', '$', '$$', '$eval', '$$eval', 'waitForSelector', 'evaluate', 'evaluateHandle',
   'evaluateAll', 'frameLocator', 'addInitScript', 'addScriptTag', 'setContent', 'executeJavaScript',
   'executeJavaScriptInIsolatedWorld', 'isVisible', 'click', 'hover', 'fill', 'textContent', 'innerText', 'count']);
-const NEUTRE = new Set(['toHaveClass', 'toContainClass']);
+const NEUTRE = new Set(['toHaveClass', 'toContainClass', 'toHaveAttribute']);
 
 function sorgenti(dir, out = []) {
   for (const nome of readdirSync(dir)) {
@@ -182,15 +209,27 @@ export function cercheFuoriDallAiuto(testo, nomeFile = 'x.spec.mjs') {
   });
 }
 
+// La prova a fumo cerca il menu dal main (#1052.3): i file del main che leggono FILO_SMOKE stanno sotto la stessa regola,
+// e il posto del menu lo chiedono a src/main/postoDelMenu.js, l'unico del main che lo sa.
+const POSTO_DEL_MENU = join(ROOT, 'src', 'main', 'postoDelMenu.js');
+function provaAFumoNelMain() {
+  return sorgenti(join(ROOT, 'src', 'main')).filter((f) => f !== POSTO_DEL_MENU && readFileSync(f, 'utf8').includes('FILO_SMOKE'));
+}
+
+test('la prova a fumo, nel main, è fra i file che la sentinella guarda', () => {
+  const nomi = provaAFumoNelMain().map((f) => relative(ROOT, f).split(sep).join('/'));
+  assert.ok(nomi.includes('src/main/provaAFumo.js'), nomi.join(', '));
+});
+
 test('le prove cercano il menu del tasto destro solo dall\'aiuto (tests/helpers/menuContestuale.mjs)', () => {
   const fuori = [];
-  for (const file of sorgenti(TESTS)) {
+  for (const file of [...sorgenti(TESTS), ...provaAFumoNelMain()]) {
     const testo = readFileSync(file, 'utf8');
     if (!TRACCIA.test(testo)) continue;
     for (const c of cercheFuoriDallAiuto(testo, file)) fuori.push(`${relative(ROOT, file).split(sep).join('/')}:${c.riga}  ${c.testo}`);
   }
-  assert.deepEqual(fuori, [], 'Il menu si cerca con menuDi(scheda) da tests/helpers/menuContestuale.mjs: è l\'unico punto '
-    + 'che sa dove è disegnato. Se è lo script del sito finto a cercarlo, un commento con «menu-dal-sito» sulla riga o su '
+  assert.deepEqual(fuori, [], 'Il menu si cerca con menuDi(scheda) da tests/helpers/menuContestuale.mjs (dal main, nella '
+    + 'prova a fumo, con menuApertoNelMain di src/main/postoDelMenu.js): è l\'unico punto che sa dove è disegnato. Se è lo script del sito finto a cercarlo, un commento con «menu-dal-sito» sulla riga o su '
     + 'quella prima.\n' + fuori.join('\n'));
 });
 
@@ -203,22 +242,39 @@ test('la sentinella riconosce chi cerca il menu senza l\'aiuto', () => {
     ["const SEL = '.sn-menu-paste-main';\nawait page.locator(SEL).click();", 1],
     ["const menu = page.locator('.sn-menu');\nawait menu.locator('.sn-menu-item').first().click();", 2],
     [`${imp}await menuDi(page).locator('.sn-menu-item').click();`, 0],
-    [`${imp}const menu = menuDi(page);\nconst g = menu.locator('.sn-menu-icon-grid');\nawait g.locator('.sn-menu-icon-btn').click();`, 0],
+    [`${imp}const menu = menuDi(page);\nconst g = menu.locator('.sn-menu-sub');\nawait g.locator('.sn-menu-item').click();`, 0],
     [`${imp}await menuDi(page).valuta(() => document.querySelector('.sn-menu').scrollTop);`, 0],
     [`${imp}const SEL = '.sn-menu-paste-main';\nawait menuDi(page).locator(SEL).click();`, 0],
     [`${imp}const voce = (p, sel) => menuDi(p).locator(sel);\nawait voce(page, '.sn-menu-item').click();`, 0],
     [`${imp}const voce = (p, sel) => p.locator(sel);\nawait voce(page, '.sn-menu-item').click();`, 1],
     ["// menu-dal-sito: lo script della pagina prova a premere Incolla\nawait page.evaluate(() => document.querySelector('.sn-menu-paste-main')?.click());", 0],
-    ["await expect(riga).toHaveClass('sn-menu-row');", 0],
-    ["await expect(page.locator('.sn-drag-preview')).toHaveCount(1);", 1],
-    ["await expect(page.locator('.sn-tooltip')).toBeVisible();", 1],
-    [`${imp}await expect(menuDi(page).locator('.sn-drag-preview')).toHaveCount(0);`, 0],
+    ["await expect(riga).toHaveClass('sn-menu-item');", 0],
+    ["await expect(page.locator('.sn-has-icon')).toHaveCount(1);", 1],
+    [`${imp}await expect(menuDi(page).locator('.sn-has-icon')).toHaveCount(1);`, 0],
     ["await expect(pop.locator('.sn-select-option')).toHaveClass(/sn-disabled/);", 0],
+    // #1452.1: la prova del pannello red team cercava «Invia attacco» sulla pagina, ed era rossa anche su main.
+    ["const voce = page.locator('.sn-menu .sn-menu-item', { hasText: 'Invia attacco' }).first();\nawait expect.poll(async () => voce.isVisible()).toBe(true);\nawait voce.click();", 1],
+    [`${imp}const voce = menuDi(page).locator('.sn-menu .sn-menu-item', { hasText: 'Invia attacco' }).first();\nawait expect.poll(async () => voce.isVisible()).toBe(true);\nawait voce.click();`, 0],
   ];
   for (const [codice, attese] of casi) assert.equal(cercheFuoriDallAiuto(codice).length, attese, codice);
 });
 
-test('i pezzi del menu fuori dalle voci (etichetta delle icone, immagine del trascinamento) contano come menu', () => {
-  for (const c of ['sn-tooltip', 'sn-drag-preview']) assert.ok(CLASSI_DEL_MENU.includes(c), c);
+test('le classi che solo il menu assegna, anche fuori da «sn-menu…», contano come menu', () => {
+  assert.ok(CLASSI_DEL_MENU.includes('sn-has-icon'), 'sn-has-icon');
   assert.ok(!CLASSI_DEL_MENU.includes('sn-disabled'), 'sn-disabled la assegnano anche altri riquadri');
+});
+
+test('gli attributi che solo il menu assegna contano come menu (#1052.4)', () => {
+  for (const a of ['data-sn-drop-target', 'data-sn-hidden-sep']) assert.ok(ATTRIBUTI_DEL_MENU.includes(a), a);
+  // La ricerca della cronologia degli appunti la assegna anche la pagina Sicurezza: lì cercarla non è cercare il menu.
+  assert.ok(!ATTRIBUTI_DEL_MENU.includes('data-sn-search'), 'data-sn-search lo assegna anche la pagina Sicurezza');
+  assert.ok(!ATTRIBUTI_DEL_MENU.includes('data-subject'), 'data-subject lo assegna anche lo strato dei riquadri');
+  const imp = "import { menuDi } from './helpers/menuContestuale.mjs';\n";
+  for (const [codice, attese] of [
+    ["await page.locator('[data-sn-drop-target]').first().hover();", 1],
+    ["const n = await page.evaluate(() => document.querySelectorAll('[data-sn-hidden-sep=\"1\"]').length);", 1],
+    [`${imp}await menuDi(page).locator('[data-sn-drop-target]').first().hover();`, 0],
+    ["await page.locator('[data-sn-drop-target-altro]').click();", 0],
+    ["await expect(voce).toHaveAttribute('data-sn-drop-target', 'barra');", 0],
+  ]) assert.equal(cercheFuoriDallAiuto(codice).length, attese, codice);
 });

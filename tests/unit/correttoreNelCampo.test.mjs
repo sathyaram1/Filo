@@ -9,7 +9,7 @@ import vm from 'node:vm';
 
 const src = (p) => readFileSync(fileURLToPath(new URL(`../../${p}`, import.meta.url)), 'utf8');
 
-function correttore({ sbagliate = [], impostazioni = {} } = {}) {
+function correttore({ sbagliate = [], impostazioni = {}, protocollo = 'https:' } = {}) {
   let ora = 1_000_000;
   const timers = [];
   let tid = 0;
@@ -17,8 +17,15 @@ function correttore({ sbagliate = [], impostazioni = {} } = {}) {
   function node(tag) {
     const n = {
       tagName: tag, nodeType: 1, children: [], style: new Proxy({ setProperty() {} }, {}), dataset: {}, isConnected: true, className: '',
-      setAttribute() {}, appendChild(c) { if (c.isFrag) n.children.push(...c.children); else n.children.push(c); return c; },
-      remove() { n.isConnected = false; const fratelli = sb.document.body.children; if (fratelli.includes(n)) fratelli.splice(fratelli.indexOf(n), 1); },
+      setAttribute() {},
+      appendChild(c) {
+        if (c.isFrag) n.children.push(...c.children);
+        else if (!n.children.includes(c)) { n.children.push(c); c.parentNode = n; }
+        return c;
+      },
+      remove() { n.isConnected = false; const fratelli = n.parentNode ? n.parentNode.children : []; if (fratelli.includes(n)) fratelli.splice(fratelli.indexOf(n), 1); },
+      // Su un sito gli strati stanno nell'ombra chiusa di un host (#2299).
+      attachShadow() { n.ombra = node('#ombra'); return n.ombra; },
     };
     Object.defineProperty(n, 'innerHTML', { set() { n.children = []; }, get() { return ''; } });
     let testo = '';
@@ -28,6 +35,9 @@ function correttore({ sbagliate = [], impostazioni = {} } = {}) {
   const docListeners = {};
   const richieste = [];
   const dizionario = new Set(sbagliate);
+  // Come il dizionario vero (src/preload/dizionario.js): ogni chiamata è un viaggio al processo principale.
+  const viaggi = [];
+  const sbagliataFinta = (w) => w === 'qzxwvkjh' || dizionario.has(w);
   class FintaData extends Date {
     constructor(...a) { super(...(a.length ? a : [ora])); }
     static now() { return ora; }
@@ -41,7 +51,7 @@ function correttore({ sbagliate = [], impostazioni = {} } = {}) {
     setInterval: () => 0, clearInterval: () => {},
     requestAnimationFrame: () => 0,
     ResizeObserver: class { observe() {} disconnect() {} },
-    location: { protocol: 'https:', hostname: 'chat.example' },
+    location: { protocol: protocollo, hostname: 'chat.example' },
     document: {
       hidden: false, title: 'Chat', body: node('BODY'), documentElement: { dataset: {} },
       addEventListener(t, f) { (docListeners[t] ||= []).push(f); },
@@ -61,13 +71,19 @@ function correttore({ sbagliate = [], impostazioni = {} } = {}) {
     },
     SN_MSG: { MSG: { AI_REQUEST: 'ai' } },
     SN_GESTO: { prendi: () => true, dentro: () => () => true, CHIUDE: 'chiude' },
-    SN_DIZIONARIO: { sbagliata: (w) => w === 'qzxwvkjh' || dizionario.has(w), proposte: () => [] },
+    SN_DIZIONARIO: {
+      sbagliata: (w) => { viaggi.push([w]); return sbagliataFinta(w); },
+      // `lingua` c'è solo nelle domande che riconoscono la lingua di una riga (#2756).
+      sbagliate: (ws, lingua) => { viaggi.push(Object.assign(ws.slice(), { lingua })); return ws.map(sbagliataFinta); },
+      proposte: () => [],
+    },
   };
   sb.window = sb; sb.globalThis = sb; sb.self = sb;
   sb.getComputedStyle = () => ({ borderStyle: '', direction: 'ltr', getPropertyValue: () => '' });
   sb.addEventListener = () => {};
+  sb.CSSStyleSheet = class { replaceSync() {} };
   vm.createContext(sb);
-  for (const f of ['src/shared/constants.js', 'src/content/coerenza.js', 'src/content/correttoreRegole.js', 'src/content/spellcheck.js']) {
+  for (const f of ['src/shared/politicaModelli.js', 'src/shared/modelli.js', 'src/shared/constants.js', 'src/shared/filoUi.js', 'src/content/coerenza.js', 'src/content/correttoreRegole.js', 'src/content/spellcheck.js']) {
     vm.runInContext(src(f), sb);
   }
   sb.SN_SPELLCHECK.init({ featureFlags: { spellcheck: true, spellcheckContext: true }, ...impostazioni });
@@ -103,6 +119,7 @@ function correttore({ sbagliate = [], impostazioni = {} } = {}) {
     const giro = (n) => {
       if (typeof n.className === 'string' && n.className.split(' ').includes(classe)) out.push({ testo: testoDi(n), dubbio: n.className.includes('sn-dubbio') });
       for (const c of n.children || []) giro(c);
+      if (n.ombra) giro(n.ombra);
     };
     for (const o of sb.document.body.children) giro(o);
     return JSON.parse(JSON.stringify(out));
@@ -110,12 +127,28 @@ function correttore({ sbagliate = [], impostazioni = {} } = {}) {
   const rapide = () => richieste.filter((r) => r.action === 'spellcheck_semantic');
   const ragionate = () => richieste.filter((r) => r.action === 'spellcheck_context');
   return {
-    sb, richieste, rapide, ragionate, passa, campo, segni, tick,
+    sb, richieste, rapide, ragionate, passa, campo, segni, tick, viaggi,
     entra: (el) => docListeners.focusin.forEach((f) => f({ target: el })),
     esce: (el) => docListeners.focusout.forEach((f) => f({ target: el })),
     visibile: () => (docListeners.visibilitychange || []).forEach((f) => f()),
-    // Scrive come una tastiera: il cursore resta in fondo.
-    scrive: (el, v, e = {}) => { el.value = v; el.selectionStart = el.selectionEnd = v.length; el.fire('input', e); },
+    // Scrive l'utente (qui come un incolla vero, che porta il suo testo): il cursore resta in fondo. Lo script del sito
+    // scrive uguale, ma senza un evento vero che lo spieghi.
+    scrive: (el, v, e = {}) => {
+      el.fire('keydown', { isTrusted: true, key: 'Unidentified', ctrlKey: /^history/.test(e.inputType || '') });
+      el.value = v; el.selectionStart = el.selectionEnd = v.length;
+      el.fire('input', { isTrusted: true, inputType: 'insertFromPaste', data: v, ...e });
+    },
+    // Un tasto vero che scrive `c` in fondo; `sito(v)`, se c'è, riscrive la casella dentro l'evento, prima di Filo.
+    batte: (el, c, sito = null) => {
+      el.fire('keydown', { isTrusted: true, key: c });
+      el.value += c;
+      if (sito) el.value = sito(el.value);
+      el.selectionStart = el.selectionEnd = el.value.length;
+      el.fire('input', { isTrusted: true, inputType: 'insertText', data: c });
+      el.fire('keyup', { isTrusted: true, key: c });
+    },
+    clic: (el) => el.fire('pointerdown', { isTrusted: true }),
+    scriveDaScript: (el, v) => { el.value = v; el.selectionStart = el.selectionEnd = v.length; el.fire('input', {}); },
     risponde: async (r, testo) => { r.r({ ok: true, text: testo }); await tick(); await tick(); },
   };
 }
@@ -170,6 +203,51 @@ test('una parola fuori dizionario appena chiusa fa partire il controllo subito, 
   assert.deepEqual(c.segni('sn-errore'), [{ testo: 'quseta', dubbio: true }], 'sbiadito finché non è giudicato');
   await c.risponde(c.rapide()[0], '[quseta][questa][refuso][errore]');
   assert.deepEqual(c.segni('sn-errore'), [{ testo: 'quseta', dubbio: false }], 'confermato si riempie');
+});
+
+test('le parole di un campo si chiedono al dizionario tutte in un viaggio, e una parola già chiesta non riparte', async () => {
+  const c = correttore({ sbagliate: ['quseta'] });
+  const el = c.campo();
+  c.entra(el);
+  const parole = Array.from({ length: 300 }, (_, i) => `parola${'abcdefghij'[i % 10]}${'abcdefghij'[Math.floor(i / 10) % 10]}${'abc'[Math.floor(i / 100)]}`);
+  c.scrive(el, `${parole.join(' ')} quseta `);
+  await c.passa(1);
+  const conLeParole = (da = 0) => c.viaggi.slice(da).filter((v) => v.some((w) => w !== 'qzxwvkjh'));
+  // Un viaggio per i segni e, per una riga senza parole grammaticali, uno per lingua per riconoscerla.
+  assert.deepEqual(conLeParole().map((v) => [v.lingua, v.length]), [[undefined, 301], ['it', 301], ['en', 301]]);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['quseta']);
+  const prima = c.viaggi.length;
+  c.scrive(el, `${parole.join(' ')} quseta nuova `);
+  await c.passa(1);
+  assert.deepEqual(conLeParole(prima).map((v) => [v.lingua, [...v]]), [[undefined, ['nuova']], ['it', ['nuova']], ['en', ['nuova']]]);
+});
+
+// #2756.2 — una scheda aperta nei primi secondi dopo l'avvio: risponde il browser di un sistema italiano, che non sa le
+// lingue chieste e dà sbagliata ogni parola inglese. Ricordata, resterebbe sbagliata anche col dizionario di Filo pronto.
+test('le risposte del browser, date finché il dizionario di Filo non è pronto, non si ricordano', async () => {
+  const c = correttore({ impostazioni: { correttore: { modelloErrori: false } } });
+  const conosce = {
+    it: new Set(['ciao', 'mare', 'video']),
+    en: new Set(['great', 'video', 'loved', 'the', 'ending', 'really']),
+  };
+  let pronto = false;
+  const giusta = (w, lingua) => (lingua ? [lingua] : Object.keys(conosce)).some((l) => conosce[l].has(w.toLowerCase()));
+  c.sb.SN_DIZIONARIO = {
+    sbagliate: (ws, lingua) => ws.map((w) => w === 'qzxwvkjh' || !giusta(w, pronto ? lingua : 'it')),
+    sbagliata(w, lingua) { return this.sbagliate([w], lingua)[0]; },
+    proposte: () => [],
+    diFilo: () => pronto,
+  };
+  const el = c.campo();
+  c.entra(el);
+  c.scrive(el, 'great video! loved the ending ');
+  await c.passa(1);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['great', 'loved', 'the', 'ending'], 'il browser di un sistema italiano');
+  pronto = true;
+  c.scrive(el, 'great video! loved the ending really ');
+  await c.passa(1);
+  assert.deepEqual(c.segni('sn-errore'), [], 'col dizionario di Filo pronto le parole si richiedono');
+  assert.equal(c.sb.SN_SPELLCHECK.linguaNelCampo(el, 0), 'en', 'e la riga si riconosce inglese');
 });
 
 test('un candidato giudicato giusto sparisce, e la stessa parola più avanti non è più un candidato', async () => {
@@ -289,6 +367,134 @@ test('«il il» è un errore sicuro del codice, «quasi quasi» no; spenta la pa
   assert.equal(c.rapide().length, 0);
 });
 
+// #2299: dalla mancanza di un segno il sito saprebbe cosa c'è nel dizionario personale.
+test('su un sito il testo scritto da script non riceve segni; li riceve quando l\'utente entra nella casella col clic', async () => {
+  const c = correttore({ sbagliate: ['quseta'], impostazioni: { correttore: { modelloErrori: false } } });
+  let gesto = false;
+  c.sb.SN_GESTO.prendi = () => gesto;
+  const el = c.campo();
+  c.entra(el);
+  c.scriveDaScript(el, 'oggi il il quseta ');
+  await c.passa(5000);
+  assert.deepEqual(c.segni('sn-errore'), []);
+  el.fire('pointerdown', { isTrusted: false });
+  el.fire('keydown', { isTrusted: true, key: 'ArrowLeft' });
+  await c.passa(10);
+  assert.deepEqual(c.segni('sn-errore'), [], 'né un clic fabbricato dalla pagina né un tasto che non scrive');
+  gesto = true;
+  c.clic(el);
+  await c.passa(10);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['il', 'quseta']);
+});
+
+// #2299: a ogni gesto vero il sito riscriveva la casella e misurava quanto durava il controllo del suo testo.
+test('il testo che il sito mette in una casella già scritta dall\'utente non si controlla, nemmeno ai gesti dopo', async () => {
+  const c = correttore({ sbagliate: ['quseta', 'cavolo', 'pomodro'], impostazioni: { correttore: { modelloErrori: false } } });
+  const el = c.campo();
+  c.entra(el);
+  c.scrive(el, 'oggi quseta e il il ');
+  await c.passa(5000);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['quseta', 'il']);
+  c.scriveDaScript(el, 'ieri cavolo oggi quseta e il il ');
+  await c.passa(5000);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['quseta', 'il'], 'i segni di prima seguono il testo, quello nuovo non si controlla');
+  c.clic(el);
+  el.fire('keydown', { isTrusted: true, key: 'End' });
+  for (const x of 'pomodro ') c.batte(el, x);
+  await c.passa(5000);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['quseta', 'il', 'pomodro'], 'il secondo clic e i tasti non aprono il testo del sito');
+});
+
+test('il sito che riscrive la casella dentro il tasto dell\'utente non fa controllare il suo testo', async () => {
+  const c = correttore({ sbagliate: ['quseta'], impostazioni: { correttore: { modelloErrori: false } } });
+  const el = c.campo();
+  c.entra(el);
+  for (const x of 'ciao ') c.batte(el, x);
+  c.batte(el, 'c', () => 'quseta '.repeat(50));
+  await c.passa(5000);
+  assert.deepEqual(c.segni('sn-errore'), []);
+  // Un execCommand del sito è `isTrusted` anche lui, ma nessun tasto vero lo spiega.
+  el.value += 'quseta ';
+  el.fire('input', { isTrusted: true, inputType: 'insertText', data: 'quseta ' });
+  await c.passa(5000);
+  assert.deepEqual(c.segni('sn-errore'), []);
+});
+
+// #2299: un annulla con Ctrl premuto, o un'immagine incollata, facevano passare per dell'utente la sonda del sito.
+test('annulla e rifai riportano un testo coi suoi proprietari; un incolla senza testo non spiega quello che mette il sito', async () => {
+  const c = correttore({ sbagliate: ['quseta', 'pomodro'], impostazioni: { correttore: { modelloErrori: false } } });
+  const el = c.campo();
+  c.entra(el);
+  for (const x of 'pomodro ') c.batte(el, x);
+  await c.passa(5000);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['pomodro']);
+  // Il proprio annulla torna al testo dell'utente, coi suoi segni.
+  for (const x of 'ciao ') c.batte(el, x);
+  el.fire('keydown', { isTrusted: true, key: 'z', ctrlKey: true });
+  el.value = 'pomodro ';
+  el.fire('input', { isTrusted: true, inputType: 'historyUndo' });
+  await c.passa(5000);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['pomodro']);
+  // La pila dell'annulla preparata dal sito: la sua sonda, poi di nuovo il testo dell'utente (adesso scritto da lui).
+  c.scriveDaScript(el, 'quseta quseta ');
+  c.scriveDaScript(el, 'pomodro ');
+  for (const tipo of ['historyUndo', 'historyRedo', 'historyUndo']) {
+    el.fire('keydown', { isTrusted: true, key: 'a', ctrlKey: true });
+    el.value = tipo === 'historyRedo' ? 'pomodro ' : 'quseta quseta ';
+    el.fire('input', { isTrusted: true, inputType: tipo });
+    await c.passa(5000);
+    assert.deepEqual(c.segni('sn-errore'), [], tipo);
+  }
+  // Un'immagine incollata: nessun testo negli appunti, e il sito riscrive la casella nello stesso evento.
+  el.value = 'quseta '.repeat(20);
+  el.fire('input', { isTrusted: true, inputType: 'insertFromPaste', data: null, dataTransfer: { getData: () => '' } });
+  await c.passa(5000);
+  assert.deepEqual(c.segni('sn-errore'), []);
+});
+
+test('la chiocciola battuta con AltGr (Ctrl+Alt su Windows) è dell\'utente: l\'indirizzo resta un indirizzo', async () => {
+  const c = correttore({ sbagliate: ['quseta'], impostazioni: { correttore: { modelloErrori: false } } });
+  const el = c.campo();
+  c.entra(el);
+  for (const x of 'scrivi a quseta') c.batte(el, x);
+  el.fire('keydown', { isTrusted: true, key: '@', ctrlKey: true, altKey: true });
+  el.value += '@';
+  el.selectionStart = el.selectionEnd = el.value.length;
+  el.fire('input', { isTrusted: true, inputType: 'insertText', data: '@' });
+  el.fire('keyup', { isTrusted: true, key: '@' });
+  for (const x of 'gmail.com ') c.batte(el, x);
+  await c.passa(5000);
+  assert.deepEqual(c.segni('sn-errore'), []);
+});
+
+test('quello che c\'era entrando si controlla, una parola ripetuta una volta; quello che scrive Filo come quello dell\'utente', async () => {
+  const c = correttore({ sbagliate: ['quseta', 'cavolo'], impostazioni: { correttore: { modelloErrori: false } } });
+  let gesto = false;
+  c.sb.SN_GESTO.prendi = () => gesto;
+  const el = c.campo();
+  c.entra(el);
+  c.scriveDaScript(el, 'quseta quseta quseta e ');
+  gesto = true;
+  c.clic(el);
+  await c.passa(10);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['quseta']);
+  gesto = false;
+  c.sb.SN_SPELLCHECK.scriveFilo(el, 'cavolo ');
+  c.scriveDaScript(el, 'quseta quseta quseta e cavolo ');
+  await c.passa(10);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['quseta', 'cavolo']);
+});
+
+test('nelle pagine di Filo il campo si controlla anche senza gesto: lì non c\'è uno script del sito', async () => {
+  const c = correttore({ impostazioni: { correttore: { modelloErrori: false } }, protocollo: 'filo:' });
+  c.sb.SN_GESTO.prendi = () => false;
+  const el = c.campo();
+  c.entra(el);
+  c.scrive(el, 'oggi il il cane ');
+  await c.passa(5000);
+  assert.deepEqual(c.segni('sn-errore'), [{ testo: 'il', dubbio: false }]);
+});
+
 // #1580, D5: errori fissi, ripetizioni e date impossibili non aspettano il modello e non gli si chiedono.
 test('«qual\'è», «il il» e una data impossibile hanno il segno pieno subito, e non partono come candidati', async () => {
   const c = correttore();
@@ -406,4 +612,127 @@ test('a scheda nascosta i controlli aspettano, e partono al ritorno', async () =
   c.visibile();
   await c.passa(10);
   assert.equal(c.rapide().length, 1, 'tornata davanti, il controllo chiesto parte');
+});
+
+// #1302 — una risposta arrivata su un testo cambiato nel frattempo non si posa: il suo pezzo si rivede, e il segno giusto
+// resta o torna. I passi sono quelli della segnalazione.
+const ERRORE_ANDATO = '[è andato][sono andati][soggetto plurale][errore]';
+async function rispondiATutte(c, dalla, testo) {
+  for (let i = dalla; i < c.rapide().length; i++) await c.risponde(c.rapide()[i], testo);
+}
+
+test('cancella, annulla e punto prima della risposta: il segno su «è andato» resta, o un controllo lo rimette', async () => {
+  const c = correttore();
+  const el = c.campo();
+  c.entra(el);
+  c.scrive(el, 'Marco e Luca è andato al mare ieri');
+  await c.passa(600);
+  await c.risponde(c.rapide()[0], ERRORE_ANDATO);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['è andato']);
+  c.scrive(el, 'Marco è andato al mare ieri');
+  await c.passa(1500);
+  const inViaggio = c.rapide().length - 1;
+  c.scrive(el, 'Marco e Luca è andato al mare ieri');
+  await c.passa(600);
+  c.scrive(el, 'Marco e Luca è andato al mare ieri.');
+  await c.passa(600);
+  await c.risponde(c.rapide()[inViaggio], '[][][][nessuno]');
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['è andato'], 'la risposta sul testo senza «e Luca» non toglie il segno');
+  await c.passa(1500);
+  await rispondiATutte(c, inViaggio + 1, ERRORE_ANDATO);
+  await c.passa(1500);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['è andato']);
+});
+
+test('una virgola nel pezzo prima della risposta: il controllo riparte e il segno torna', async () => {
+  const c = correttore();
+  const el = c.campo();
+  c.entra(el);
+  c.scrive(el, 'Marco e Luca è andato al mare ieri ');
+  await c.passa(600);
+  assert.equal(c.rapide().length, 1);
+  c.scrive(el, 'Marco e Luca è, andato al mare ieri ');
+  await c.risponde(c.rapide()[0], '[e Luca è andato][e Luca sono andati][soggetto plurale][errore]');
+  await c.passa(1500);
+  assert.ok(c.rapide().length >= 2, 'il pezzo cambiato si rivede');
+  await rispondiATutte(c, 1, '[è, andato][sono andati][soggetto plurale][errore]');
+  await c.passa(1500);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['è, andato']);
+});
+
+test('campo svuotato durante un controllo e testo nuovo subito: la risposta vecchia non mette segni', async () => {
+  const c = correttore();
+  const el = c.campo();
+  c.entra(el);
+  c.scrive(el, 'Marco e Luca è andato al mare ieri ');
+  await c.passa(600);
+  c.scrive(el, '');
+  c.scrive(el, 'Marco e Luca è partito per Roma ieri ');
+  await c.risponde(c.rapide()[0], '[Marco][Marcello][nome sbagliato][errore]');
+  assert.deepEqual(c.segni('sn-errore'), [], 'nessun segno dalla risposta del testo di prima');
+  await c.passa(1500);
+  const nuova = c.rapide()[c.rapide().length - 1];
+  assert.ok(nuova.payload.nuovo.includes('Marco e Luca'), 'il testo nuovo si controlla tutto, anche le parole uguali a prima');
+});
+
+async function conIlSegnoSuAndato(c, el) {
+  c.scrive(el, 'Marco e Luca è andato al mare ieri');
+  await c.passa(600);
+  await rispondiATutte(c, 0, ERRORE_ANDATO);
+  await c.passa(4000);
+  await rispondiATutte(c, 1, ERRORE_ANDATO);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['è andato']);
+  c.scrive(el, 'Marco è andato al mare ieri');
+  await c.passa(1500);
+  return c.rapide().length;
+}
+
+test('annulla il taglio prima della risposta: il segno torna dal testo già giudicato, senza chiamate', async () => {
+  const c = correttore();
+  const el = c.campo();
+  c.entra(el);
+  const chieste = await conIlSegnoSuAndato(c, el);
+  c.scrive(el, 'Marco e Luca è andato al mare ieri', { inputType: 'historyUndo' });
+  await c.passa(300);
+  await rispondiATutte(c, chieste - 1, '[][][][nessuno]');
+  await c.passa(1500);
+  assert.equal(c.rapide().length, chieste, 'come l\'annulla dopo la risposta: nessuna chiamata');
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['è andato']);
+});
+
+test('il pezzo da rivedere si manda a frase intera: «Marco e Paolo è» senza «andato» non si giudica', async () => {
+  const c = correttore();
+  const el = c.campo();
+  c.entra(el);
+  const chieste = await conIlSegnoSuAndato(c, el);
+  c.scrive(el, 'Marco e Paolo è andato al mare ieri');
+  await c.passa(300);
+  await rispondiATutte(c, chieste - 1, '[][][][nessuno]');
+  await c.passa(1500);
+  const ricontrollo = c.rapide()[chieste];
+  assert.ok(ricontrollo, 'il pezzo cambiato si rivede');
+  assert.match(ricontrollo.payload.nuovo, /Marco e Paolo è andato al mare/);
+});
+
+test('la pagina cambia il campo durante ogni controllo, senza gesti: nessuna catena di chiamate (#1070)', async () => {
+  const c = correttore();
+  const el = c.campo();
+  c.entra(el);
+  c.scrive(el, 'Marco e Luca è andato al mare ieri ');
+  await c.passa(600);
+  c.sb.SN_GESTO.prendi = () => false;
+  const chieste = c.rapide().length;
+  for (let k = 1; k <= 10; k++) {
+    const aperte = c.rapide().filter((r) => !r.fatto);
+    el.value = el.value.replace(/^Marco+/, `Marco${'o'.repeat(k)}`);
+    el.fire('input', { inputType: 'insertText' });
+    for (const r of aperte) { r.fatto = true; await c.risponde(r, '[][][][nessuno]'); }
+    await c.passa(700);
+  }
+  assert.equal(c.rapide().length, chieste);
+  c.sb.SN_GESTO.prendi = () => true;
+  c.scrive(el, 'Marcooooooooooo e Luca è andato al mare ieri. ');
+  await c.passa(600);
+  assert.equal(c.rapide().length, chieste + 1, 'il primo gesto dopo controlla, una volta');
+  assert.match(c.rapide()[chieste].payload.nuovo, /Marco+ e Luca è andato/);
 });

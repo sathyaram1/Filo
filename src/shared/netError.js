@@ -12,8 +12,15 @@
   const CRASH_CODE = 'crash';
 
   // La scheda sta su un sito della lista dei siti bloccati (#590): stessa pagina, con
-  // «Apri comunque» al posto di «Riprova». `desc` dice chi lo ferma: 'blacklist' o 'lists'.
+  // «Apri comunque» al posto di «Riprova». `desc` dice chi lo ferma: 'blacklist', 'lists' o 'categoria' (#984).
   const BLOCKED_CODE = 'blocked';
+
+  // La copertura di una pagina aperta da un sito mentre il modello decide se è di una categoria bloccata (#985):
+  // niente pulsanti, la toglie il main col verdetto.
+  const CHECK_CODE = 'controllo';
+
+  // Un file del computer che la sua scheda non trova (#1905.3). `desc`: 'assente' o 'illeggibile'.
+  const FILE_CODE = 'file';
 
   // Schemi che la pagina d'errore può ri-tentare ("Riprova"). Mai altro:
   // l'URL bersaglio arriva da query string e NON va navigato alla cieca
@@ -32,12 +39,14 @@
   // `code` è il codice errore Chromium (negativo) o CRASH_CODE; `desc` la
   // descrizione simbolica (es. "ERR_NAME_NOT_RESOLVED") o il motivo del crash.
   // `altroPaese`: la scheda era instradata da un altro paese (cambia il consiglio).
-  function buildUrl(targetUrl, code, desc, { altroPaese } = {}) {
+  // `senzaRete`: il nome non si è trovato perché non arriva Internet, non perché manca il sito (#2988.1).
+  function buildUrl(targetUrl, code, desc, { altroPaese, senzaRete } = {}) {
     const params = new URLSearchParams();
     params.set('url', String(targetUrl || ''));
     params.set('code', String(code == null ? '' : code));
     if (desc) params.set('desc', String(desc));
     if (altroPaese) params.set('via', 'paese');
+    if (senzaRete) params.set('rete', 'no');
     return `${ERROR_PAGE_URL}?${params.toString()}`;
   }
 
@@ -49,17 +58,26 @@
     let params;
     try { params = new URL(String(url)).searchParams; } catch (_) { return null; }
     const rawTarget = params.get('url') || '';
+    const code = params.get('code') || '';
     return {
       target: isRetriableTarget(rawTarget) ? rawTarget : null,
-      code: params.get('code') || '',
+      // Mai in `target`: un file si riprova solo dentro la sessione del suo file, e lo decide il main (tabs.js).
+      file: code === FILE_CODE && /^file:/i.test(rawTarget) ? rawTarget : null,
+      code,
       desc: params.get('desc') || '',
       altroPaese: params.get('via') === 'paese',
+      senzaRete: params.get('rete') === 'no',
     };
   }
 
   function isBlockedPageUrl(url) {
     const p = parse(url);
     return !!p && p.code === BLOCKED_CODE;
+  }
+
+  function isCheckPageUrl(url) {
+    const p = parse(url);
+    return !!p && p.code === CHECK_CODE;
   }
 
   // L'URL bersaglio (fallito) di una pagina d'errore, o null. Comodo per
@@ -109,6 +127,14 @@
     hint: 'Qualcosa è andato storto mentre la pagina era aperta. Ricaricala per continuare.',
   };
 
+  // Il computer vede la sua rete ma Internet non arriva (#2988.1): a riaprire la pagina ci pensa il main, perché
+  // l'evento `online` qui non arriva mai.
+  const SENZA_INTERNET = {
+    title: 'Non c’è connessione a Internet',
+    hint: 'Il computer è collegato alla rete, ma Internet non arriva: controlla il router o la linea. La pagina si ricaricherà da sola appena torna.',
+    offline: true,
+  };
+
   const DEFAULT_INFO = {
     title: 'Impossibile caricare la pagina',
     hint: 'Il caricamento non è riuscito. Controlla la connessione e riprova.',
@@ -116,12 +142,22 @@
 
   // { title, hint, offline } per (code, desc). `desc` (es. ERR_…) resta il
   // dettaglio tecnico che la pagina mostra in piccolo.
-  function describe(code, desc, { altroPaese } = {}) {
+  function describe(code, desc, { altroPaese, senzaRete } = {}) {
+    if (senzaRete) return { ...SENZA_INTERNET };
     if (String(code) === CRASH_CODE) return { ...CRASH_INFO, offline: false };
+    if (String(code) === FILE_CODE) {
+      return desc === 'illeggibile'
+        ? { title: 'Il file non si apre', hint: 'Il file c’è, ma Filo non riesce a leggerlo: forse è aperto da un altro programma o non hai il permesso di leggerlo.', offline: false, file: true }
+        : { title: 'File non trovato', hint: 'Forse è stato spostato, rinominato o cancellato. Se lo rimetti al suo posto, «Riprova» lo riapre.', offline: false, file: true };
+    }
+    if (String(code) === CHECK_CODE) {
+      return { title: 'Un attimo', hint: 'Filo controlla questa pagina prima di mostrartela.', offline: false, controllo: true };
+    }
     if (String(code) === BLOCKED_CODE) {
       return {
         title: 'Sito bloccato',
-        hint: desc === 'lists' ? 'È fra i siti di pubblicità e tracciamento che Filo blocca.' : 'È nella tua lista dei siti bloccati.',
+        hint: desc === 'lists' ? 'È fra i siti di pubblicità e tracciamento che Filo blocca.'
+          : desc === 'categoria' ? 'È in una categoria che hai scelto di bloccare.' : 'È nella tua lista dei siti bloccati.',
         offline: false,
         blocked: true,
       };
@@ -142,13 +178,18 @@
     ERROR_PAGE_URL,
     CRASH_CODE,
     BLOCKED_CODE,
+    CHECK_CODE,
+    FILE_CODE,
     isErrorPageUrl,
     isBlockedPageUrl,
+    isCheckPageUrl,
     isRetriableTarget,
     buildUrl,
     parse,
     targetOf,
     shouldShowErrorPage,
     describe,
+    // I codici con un messaggio loro: i contatori (#1469) ne tengono la copia.
+    CODICI: Object.freeze(Object.keys(KNOWN)),
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

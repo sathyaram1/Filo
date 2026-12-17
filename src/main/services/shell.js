@@ -12,7 +12,8 @@
 //
 // PROTOCOLLO marcatori (powershell/cmd/sh):
 //   - FILO_RDY_<sid>            riga di "pronto" (e prompt da rimuovere, con cmd);
-//   - FILO_META_<sid>:<code>:<cwd>  fine comando, con exit code e directory.
+//   - FILO_META_<sid>:<code>:<cwd>  fine comando, con exit code e directory;
+//   - FILO_EFINE_<sid>:<n>      su stderr, fine dello stderr del comando n (solo sh/bash).
 // I comandi vengono serializzati in coda: ne parte uno alla volta e l'output
 // in arrivo è instradato alle callback del comando corrente fino al suo META.
 //
@@ -22,6 +23,7 @@
 // dell'assistente con cmd (terminal.js), che arriva già passato dal gate dei livelli.
 
 const { spawn } = require('node:child_process');
+const { programmaIntero } = require('./programmaIntero');
 const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -31,7 +33,8 @@ const path = require('node:path');
 // su Linux e Mac la voce "Bash" delle Preferenze non faceva niente.
 // I preludi che mettono la shell di Windows in UTF-8 (#551) stanno in un posto
 // solo, accanto ai comandi one-shot dell'assistente: due copie divergono.
-const { resolveShell, PRELUDI_CODIFICA, righePowerShell, invocaCodificato, PREPARA_STDIN_POWERSHELL } = require('./terminal');
+const { resolveShell, PRELUDI_CODIFICA, righePowerShell, invocaCodificato, PREPARA_STDIN_POWERSHELL, ambienteComandi } = require('./terminal');
+const { fermaAlbero } = require('./alberoProcessi');
 
 function defaultCwd() {
   return os.homedir();
@@ -108,10 +111,21 @@ function cartellaViva(p) {
   try { return fs.statSync(p).isDirectory(); } catch (_) { return false; }
 }
 
+// PowerShell riporta una cartella di rete col nome del suo fornitore davanti
+// (`Microsoft.PowerShell.Core\FileSystem::\\host\x`): per il disco è `\\host\x` (#1072.2).
+function cartellaDelDisco(p) {
+  return String(p || '').replace(/^(?:Microsoft\.PowerShell\.Core\\)?FileSystem::/i, '');
+}
+
 // Le lettere d'unità viste puntare a un altro computer: `pushd \\host\x` di cmd ne crea una, e da lì un `dir`
 // manda nomi a quel computer come col percorso scritto per intero (#1072). Fuori da Windows non ci sono lettere.
+// Quelle che l'utente ha collegato da sé non contano (#1072.3): chi le ha collegate lo sa unitaDiRete.js.
 const _unita = new Map();
-function unitaDiRete(cwd, { win = process.platform === 'win32', realpath = (p) => fs.realpathSync.native(p) } = {}) {
+function unitaDiRete(cwd, {
+  win = process.platform === 'win32',
+  realpath = (p) => fs.realpathSync.native(p),
+  diUtente = (u) => require('./unitaDiRete').diUtente(u),
+} = {}) {
   if (!win) return [];
   const m = /^([A-Za-z]):/.exec(String(cwd || ''));
   const u = m && `${m[1].toLowerCase()}:`;
@@ -119,7 +133,7 @@ function unitaDiRete(cwd, { win = process.platform === 'win32', realpath = (p) =
     // Windows risolve un'unità di rete nel suo percorso `\\host\cartella`; un errore non si ricorda, si riprova.
     try { _unita.set(u, /^(?:[\\/]{2}[^\\/?.]|\\\\\?\\UNC\\)/i.test(realpath(`${u}\\`))); } catch (_) {}
   }
-  return [..._unita].filter(([, rete]) => rete).map(([u]) => u);
+  return [..._unita].filter(([l, rete]) => rete && !diUtente(l)).map(([l]) => l);
 }
 
 // La cartella iniziale può arrivare da uno stato persistito (#259: "riparti da
@@ -127,7 +141,8 @@ function unitaDiRete(cwd, { win = process.platform === 'win32', realpath = (p) =
 // cwd inesistente farebbe morire la shell. Ripieghiamo sulla home. I path in
 // stile Linux passati a WSL (bash su Windows) non sono verificabili con `fs`
 // dell'host Windows: li lasciamo passare (li validerà WSL).
-function usableCwd(cwd) {
+function usableCwd(chiesta) {
+  const cwd = cartellaDelDisco(chiesta);
   if (!cwd) return defaultCwd();
   if (process.platform === 'win32' && /^\//.test(cwd)) return cwd;
   return cartellaViva(cwd) ? cwd : defaultCwd();
@@ -152,7 +167,7 @@ function usableCwd(cwd) {
 // nemmeno quella (profilo su un disco di rete staccato) si lascia decidere al
 // sistema invece di insistere su un percorso che non c'è.
 function cartellaPerComando(cwd) {
-  const chiesta = String(cwd || '');
+  const chiesta = cartellaDelDisco(cwd);
   if (chiesta && cartellaViva(chiesta)) return { cwd: chiesta, persa: false };
   const casa = defaultCwd();
   return { cwd: cartellaViva(casa) ? casa : undefined, persa: !!chiesta };
@@ -163,11 +178,32 @@ function randSid() {
   return 'F' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-5);
 }
 
+// #892.4 — nudo sullo stdin, un comando che non si chiude (un apostrofo, un `if` senza `fi`) si prende come testo la
+// riga del marcatore e i comandi dopo: la sessione resta «in corso» per sempre. Fra apici il testo è sempre chiuso, e
+// l'errore di sintassi lo dà `eval`; `command` davanti tiene viva dash, che a un errore di `eval` uscirebbe.
+function comandoPerPosix(command) {
+  return `command eval '${String(command == null ? '' : command).replace(/'/g, "'\\''")}'`;
+}
+
+// stdout e stderr sono due tubi: l'errore di un comando poteva arrivare dopo il suo marcatore e finire sotto il comando
+// dopo. Il segno su stderr chiude anche quel tubo; chi ha chiuso lo stderr della shell lo aspetta al più ATTESA_ERR_MS.
+// Una riga sola: bash legge lo stdin a byte, e un comando che chiede (`cp -i`) si prendeva i marcatori come risposta.
+// #892.3 — il testo mandato al comando che lui non ha letto la shell lo eseguirebbe come comando suo: finito il comando
+// la shell legge e scarta tutto fino al segno FINEIN, che la sessione scrive quando vede DRENA, e conta le righe scartate.
+function righePosix(command, sid, n) {
+  return `${comandoPerPosix(command)}; __filo_s=$?; printf 'FILO_DRENA_${sid}:${n}\\n'; __filo_d=0; `
+    + `while IFS= read -r __filo_l; do [ "$__filo_l" = 'FILO_FINEIN_${sid}:${n}' ] && break; `
+    + `[ -n "$__filo_l" ] && __filo_d=$((__filo_d + 1)); done; `
+    + `[ "$__filo_d" -gt 0 ] && printf 'FILO_AVANZI_${sid}:%s\\n' "$__filo_d"; `
+    + `printf 'FILO_EFINE_${sid}:${n}\\n' >&2; printf 'FILO_META_${sid}:%s:%s\\n' "$__filo_s" "$PWD"\n`;
+}
+const ATTESA_ERR_MS = 800;
+
 // Config per shell: come avviare il processo persistente, la riga di "pronto"
 // da inviare all'avvio, e come "incartare" un comando utente perché stampi il
 // marcatore di fine (exit code + cwd) su una riga propria.
 function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
-  const ambiente = env ? { env } : {};
+  const ambiente = { env: ambienteComandi(env || process.env) };
   // Fuori da Windows (Linux, macOS): shell POSIX persistente, letta da pipe →
   // non-interattiva, nessun prompt da ripulire. `bash` se l'utente l'ha scelto
   // nelle Preferenze, altrimenti la shell di sistema. I marcatori sono gli
@@ -178,8 +214,9 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
       args: [],
       options: { cwd: startCwd || undefined, windowsHide: true, ...ambiente },
       ready: `printf 'FILO_RDY_${sid}\\n'\n`,
-      wrap: (command) =>
-        `${command}\nprintf 'FILO_META_${sid}:%s:%s\\n' "$?" "$PWD"\n`,
+      wrap: (command, n) => righePosix(command, sid, n),
+      fineErr: true,
+      drena: true,
     };
   }
   if (shell === 'cmd') {
@@ -197,7 +234,7 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
       file: process.env.ComSpec || 'cmd.exe',
       // /d salta l'AutoRun del registro: un suo `cd` porterebbe il comando dell'assistente fuori dalla sua cartella.
       args: autoRun ? ['/q', '/k'] : ['/d', '/q', '/k'],
-      options: { cwd: startCwd || undefined, windowsHide: true, env: { ...(env || process.env), [VALORI_CMD]: fileValori } },
+      options: { cwd: startCwd || undefined, windowsHide: true, env: { ...ambiente.env, [VALORI_CMD]: fileValori } },
       ready: `${PRELUDI_CODIFICA.cmd}prompt FILO_RDY_${sid}$_\r\necho FILO_RDY_${sid}\r\n`,
       wrap: (command) => {
         let { testo, file } = comandoPerCmd(command);
@@ -220,8 +257,9 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
       args,
       options: { windowsHide: true, ...ambiente },
       ready: `printf 'FILO_RDY_${sid}\\n'\n`,
-      wrap: (command) =>
-        `${command}\nprintf 'FILO_META_${sid}:%s:%s\\n' "$?" "$PWD"\n`,
+      wrap: (command, n) => righePosix(command, sid, n),
+      fineErr: true,
+      drena: true,
     };
   }
   // PowerShell (default). `-Command -` legge ed esegue da stdin in modo
@@ -241,8 +279,9 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
 }
 
 // Crea una sessione persistente. Ritorna un oggetto con:
-//   exec(command, { onData, onExit, onError })  accoda ed esegue un comando
-//   write(text)                                 invia testo grezzo allo stdin
+//   exec(command, { onStart, onData, onExit, onError })  accoda ed esegue un comando; ritorna la sua voce
+//   write(text, voce)                           invia testo grezzo allo stdin, solo se quel comando è in corso
+//   togli(voce)                                 toglie dalla coda un comando non ancora partito
 //   chiudi()                                    chiude lo stdin: la shell esce da sola, i programmi avviati restano
 //   kill()                                      termina l'albero di processi
 //   shell, cwd, dead                            stato osservabile
@@ -264,21 +303,33 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
     sid,
     cwd: startCwd,
     dead: false,
+    // La casella «Invio testo al comando…» c'è solo dove il testo non letto si scarta (write).
+    testoAlComando: cfg.drena === true,
     ready: false,
     proc: null,
     queue: [],        // comandi in attesa: { command, cb }
     current: null,    // comando in esecuzione: { cb }
     _buf: '',
     _pendingBlank: 0, // righe vuote in attesa (separatori prompt/marcatore)
-    exec, write, chiudi, kill,
+    exec, write, togli, chiudi, kill,
   };
 
   const META_PREFIX = `FILO_META_${sid}:`;
+  const DRENA_PREFIX = `FILO_DRENA_${sid}:`;
+  const AVANZI_PREFIX = `FILO_AVANZI_${sid}:`;
   const RDY_LINE = `FILO_RDY_${sid}`;
+  const ERR_PREFIX = `FILO_EFINE_${sid}:`;
+  const ERR_RE = new RegExp(`${ERR_PREFIX}(\\d+)\\n`);
+  let numero = 0;
+  let errBuf = '';
+  // Il marcatore è arrivato, lo stderr del comando non ancora: { code, cwd, timer }.
+  let inAttesa = null;
 
   let proc;
   try {
-    proc = spawn(cfg.file, cfg.args, cfg.options);
+    const programma = programmaIntero(cfg.file);
+    if (!programma) throw new Error(`${cfg.file} non è nel PATH`);
+    proc = spawn(programma, cfg.args, cfg.options);
   } catch (err) {
     session.dead = true;
     session._spawnError = err.message || String(err);
@@ -292,19 +343,61 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
   proc.stderr && proc.stderr.on('data', (chunk) => {
     // stderr non passa dal protocollo a righe: si inoltra grezzo al comando corrente,
     // normalizzando solo i fine riga.
-    if (session.current && session.current.cb.onData) {
-      session.current.cb.onData({ chunk: String(chunk).replace(/\r\n/g, '\n'), stream: 'stderr' });
+    const testo = String(chunk).replace(/\r\n/g, '\n');
+    if (!cfg.fineErr) { emitErr(testo); return; }
+    errBuf += testo;
+    let m;
+    while ((m = ERR_RE.exec(errBuf))) {
+      emitErr(errBuf.slice(0, m.index));
+      errBuf = errBuf.slice(m.index + m[0].length);
+      stderrFinito(Number(m[1]));
     }
+    const tieni = segnoAMeta(errBuf);
+    emitErr(errBuf.slice(0, errBuf.length - tieni));
+    errBuf = errBuf.slice(errBuf.length - tieni);
   });
   proc.on('error', (err) => fatal(err.message || String(err)));
   proc.on('close', (uscita) => {
     session.dead = true;
     if (cfg.pulisci) cfg.pulisci();
+    const attesa = inAttesa;
+    if (attesa) { clearTimeout(attesa.timer); inAttesa = null; }
     const cur = session.current;
     session.current = null;
-    if (cur && cur.cb.onExit) cur.cb.onExit({ code: 0, cwd: session.cwd, chiusa: true, uscita });
+    if (cur && cur.cb.onExit) cur.cb.onExit(attesa ? { code: attesa.code, cwd: attesa.cwd } : { code: 0, cwd: session.cwd, chiusa: true, uscita });
     drainQueueErr('shell terminata');
   });
+
+  function emitErr(text) {
+    if (text && session.current && session.current.cb.onData) session.current.cb.onData({ chunk: text, stream: 'stderr' });
+  }
+
+  // Quanto della coda di stderr può essere l'inizio del segno: si trattiene finché non arriva il resto.
+  function segnoAMeta(buf) {
+    for (let k = Math.max(0, buf.length - ERR_PREFIX.length - 16); k < buf.length; k++) {
+      const t = buf.slice(k);
+      if (ERR_PREFIX.startsWith(t) || (t.startsWith(ERR_PREFIX) && /^\d*$/.test(t.slice(ERR_PREFIX.length)))) return buf.length - k;
+    }
+    return 0;
+  }
+
+  function stderrFinito(n) {
+    const cur = session.current;
+    if (!cur || cur.n !== n) return;
+    cur.errFinito = true;
+    if (inAttesa) chiudiComando();
+  }
+
+  function chiudiComando() {
+    const attesa = inAttesa;
+    if (!attesa) return;
+    clearTimeout(attesa.timer);
+    inAttesa = null;
+    const cur = session.current;
+    session.current = null;
+    if (cur && cur.cb.onExit) cur.cb.onExit({ code: attesa.code, cwd: attesa.cwd, ...(cur.avanzi ? { avanzi: cur.avanzi } : {}) });
+    pump();
+  }
 
   // Quando la riga di "pronto" torna in output la sessione è operativa e si svuota la coda.
   try { proc.stdin.write(cfg.ready); } catch (_) {}
@@ -343,6 +436,21 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
     }
     if (!session.ready) return; // rumore pre-pronto (es. prompt iniziale di cmd)
 
+    const iDrena = line.indexOf(DRENA_PREFIX);
+    if (iDrena !== -1) {
+      const before = line.slice(0, iDrena);
+      if (before) { flushBlanks(); emitOut(before); }
+      session._pendingBlank = 0;
+      if (session.current) session.current.drenando = true;
+      // L'a capo davanti chiude un testo mandato senza: il segno deve stare su una riga sua.
+      try { proc.stdin.write(`\nFILO_FINEIN_${sid}:${line.slice(iDrena + DRENA_PREFIX.length)}\n`); } catch (_) {}
+      return;
+    }
+    if (line.startsWith(AVANZI_PREFIX)) {
+      if (session.current) session.current.avanzi = parseInt(line.slice(AVANZI_PREFIX.length), 10) || 0;
+      return;
+    }
+
     // Marcatore di fine comando: può arrivare "incollato" a output senza newline.
     const idx = line.indexOf(META_PREFIX);
     if (idx !== -1) {
@@ -354,11 +462,11 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
       const codeStr = sep === -1 ? '' : rest.slice(0, sep);
       const cwdStr = sep === -1 ? rest : rest.slice(sep + 1);
       const code = codeStr === '' ? 0 : (parseInt(codeStr, 10) || 0);
-      if (cwdStr) session.cwd = cwdStr;
+      if (cwdStr) session.cwd = cartellaDelDisco(cwdStr);
       const cur = session.current;
-      session.current = null;
-      if (cur && cur.cb.onExit) cur.cb.onExit({ code, cwd: session.cwd });
-      pump();
+      inAttesa = { code, cwd: session.cwd, timer: null };
+      if (cfg.fineErr && cur && !cur.errFinito) inAttesa.timer = setTimeout(chiudiComando, ATTESA_ERR_MS);
+      else chiudiComando();
       return;
     }
 
@@ -376,24 +484,43 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
     if (!next) return;
     session.current = next;
     session._pendingBlank = 0;
-    try { proc.stdin.write(cfg.wrap(next.command)); }
+    next.n = ++numero;
+    try { proc.stdin.write(cfg.wrap(next.command, next.n)); }
     catch (err) {
       session.current = null;
       next.cb.onError && next.cb.onError({ message: err.message || String(err) });
+      return;
     }
+    try { next.cb.onStart && next.cb.onStart(); } catch (_) {}
   }
 
+  // Ritorna la voce del comando: è la chiave con cui `write` e `togli` sanno a quale comando parlano.
   function exec(command, cb = {}) {
     if (session.dead) {
       cb.onError && cb.onError({ message: session._spawnError || 'shell non disponibile' });
-      return;
+      return null;
     }
-    session.queue.push({ command: String(command == null ? '' : command), cb });
+    const voce = { command: String(command == null ? '' : command), cb };
+    session.queue.push(voce);
     pump();
+    return voce;
   }
 
-  function write(text) {
-    try { proc.stdin && proc.stdin.write(String(text == null ? '' : text)); } catch (_) {}
+  // Il testo va solo al comando a cui è destinato, e solo mentre gira: senza comando, col comando già finito, o su una
+  // shell che non scarta le righe non lette (PowerShell, cmd), lo leggerebbe lei come comando suo, fuori dai livelli
+  // (#892.3); a un altro comando arriverebbe testo scritto sotto un comando ancora in coda (#892.6).
+  function write(text, voce) {
+    const cur = session.current;
+    if (session.dead || !cfg.drena || !cur || cur !== voce || cur.drenando) return false;
+    try { proc.stdin.write(String(text == null ? '' : text)); return true; } catch (_) { return false; }
+  }
+
+  // Un comando ancora in coda si toglie senza fermare quello che gira (#892.6). Vero se era in coda.
+  function togli(voce) {
+    const i = session.queue.indexOf(voce);
+    if (i === -1) return false;
+    session.queue.splice(i, 1);
+    return true;
   }
 
   function chiudi() {
@@ -402,18 +529,14 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
 
   function kill() {
     session.dead = true;
-    try {
-      if (process.platform === 'win32' && proc.pid) {
-        // /T termina anche i figli (npm, build…) che kill() lascerebbe orfani.
-        spawn('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { windowsHide: true });
-      } else {
-        proc.kill('SIGTERM');
-      }
-    } catch (_) {}
+    if (inAttesa) { clearTimeout(inAttesa.timer); inAttesa = null; }
+    // Anche i figli (npm, build…), che kill() su Windows lascerebbe orfani.
+    fermaAlbero(proc);
   }
 
   function fatal(message) {
     session.dead = true;
+    if (inAttesa) { clearTimeout(inAttesa.timer); inAttesa = null; }
     const cur = session.current;
     session.current = null;
     if (cur && cur.cb.onError) cur.cb.onError({ message });
@@ -478,8 +601,10 @@ function runProbe({ file, args, env: probeEnv }, cwd, attesaMs = ATTESA_PROBE_MS
     const finish = (val) => { if (done) return; done = true; try { proc.kill(); } catch (_) {} resolve(val); };
     try {
       // L'env dei probe: vedi existenceProbes.
-      const env = probeEnv ? { ...process.env, ...probeEnv } : undefined;
-      proc = spawn(file, args, { cwd: cwd || undefined, env, windowsHide: true, stdio: 'ignore' });
+      const env = ambienteComandi({ ...process.env, ...(probeEnv || {}) });
+      const programma = programmaIntero(file);
+      if (!programma) { resolve('incerto'); return; }
+      proc = spawn(programma, args, { cwd: cwd || undefined, env, windowsHide: true, stdio: 'ignore' });
     } catch (_) { resolve('incerto'); return; }
     const timer = setTimeout(() => finish('incerto'), attesaMs);
     proc.on('error', () => { clearTimeout(timer); finish('incerto'); });
@@ -502,6 +627,47 @@ async function esitoDeiProbe(probes, cwd, attesaMs = ATTESA_PROBE_MS) {
   return incerto ? null : false;
 }
 
+// Su NTFS, exFAT e /mnt di WSL ogni documento ha il permesso d'esecuzione: un programma lo dicono i primi byte (`#!`,
+// ELF, Mach-O, il PE che WSL lancia). Un file che non si lascia leggere resta quello che diceva il permesso.
+const SEGNI_ESEGUIBILE = [[0x23, 0x21], [0x7f, 0x45, 0x4c, 0x46], [0xfe, 0xed, 0xfa, 0xce], [0xfe, 0xed, 0xfa, 0xcf],
+  [0xce, 0xfa, 0xed, 0xfe], [0xcf, 0xfa, 0xed, 0xfe], [0xca, 0xfe, 0xba, 0xbe]].map((s) => Buffer.from(s));
+const SEGNO_PE = Buffer.from('MZ');
+function contenutoEseguibile(p, { pe = false } = {}) {
+  let fd = null;
+  try {
+    fd = fs.openSync(p, 'r');
+    const testa = Buffer.alloc(4);
+    const letti = fs.readSync(fd, testa, 0, 4, 0);
+    const segni = pe ? [...SEGNI_ESEGUIBILE, SEGNO_PE] : SEGNI_ESEGUIBILE;
+    return segni.some((s) => letti >= s.length && testa.subarray(0, s.length).equals(s));
+  } catch (_) {
+    return true;
+  } finally {
+    if (fd != null) { try { fs.closeSync(fd); } catch (_) {} }
+  }
+}
+
+// PATHEXT più gli script di PowerShell e gli installatori; in WSL il bit d'esecuzione non si vede da qui: decide il contenuto.
+function programmaWindowsAlPercorso(p, shell) {
+  const file = (f) => { try { return fs.statSync(f).isFile(); } catch (_) { return false; } };
+  if (shell === 'bash') return file(p) && contenutoEseguibile(p, { pe: true });
+  const est = new Set(String(process.env.PATHEXT || '.COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC')
+    .toLowerCase().split(';').filter(Boolean).concat(['.ps1', '.msi']));
+  if (est.has(path.extname(p).toLowerCase())) return file(p);
+  return [...est].some((e) => file(p + e));
+}
+
+// #892.5 — dash (il /bin/sh di Debian e Ubuntu) risponde sì a `command -v` per qualunque percorso che c'è, documento o
+// cartella: la regola la tiene Node, uguale per ogni shell POSIX. Il `~` lo espande la shell anche davanti a un programma.
+function programmaPosixAlPercorso(cmd, cwd) {
+  const p = /^~(?=\/|$)/.test(cmd) ? path.join(os.homedir(), cmd.slice(1)) : path.resolve(cwd || defaultCwd(), cmd);
+  try {
+    if (!fs.statSync(p).isFile()) return false;
+    fs.accessSync(p, fs.constants.X_OK);
+  } catch (_) { return false; }
+  return contenutoEseguibile(p);
+}
+
 // true esiste, false non esiste di certo, null non si è potuto sapere (la dashboard lo lascia senza colore).
 async function commandExists({ shell, cwd, command, attesaMs = ATTESA_PROBE_MS } = {}) {
   const cmd = String(command == null ? '' : command).trim();
@@ -512,10 +678,10 @@ async function commandExists({ shell, cwd, command, attesaMs = ATTESA_PROBE_MS }
     return true;
   }
   // Un programma dato col percorso (anche fra virgolette, #968): `where.exe` rifiuta i percorsi e cmd resterebbe
-  // rosso. Fuori da Windows `command -v` qui sotto risolve già un percorso, e controlla anche che sia eseguibile.
-  if (process.platform === 'win32' && /[\\/]/.test(cmd)) {
-    try { if (fs.statSync(path.resolve(cwd || defaultCwd(), cmd)).isFile()) return true; } catch (_) {}
-  }
+  // rosso. Lì un documento esistente non è un programma (#892.1): conta solo un'estensione che si esegue, scritta o
+  // sottintesa. Fuori da Windows decide il bit d'esecuzione (programmaPosixAlPercorso).
+  if (process.platform === 'win32' && /[\\/]/.test(cmd)) return programmaWindowsAlPercorso(path.resolve(cwd || defaultCwd(), cmd), shell);
+  if (process.platform !== 'win32' && cmd.includes('/')) return programmaPosixAlPercorso(cmd, cwd);
   return esitoDeiProbe(existenceProbes({ shell, cmd }), cwd, attesaMs);
 }
 
@@ -529,7 +695,7 @@ module.exports = {
   esitoDeiProbe,
   // La cartella di lavoro, controllata in un posto solo (#551, quarto giro):
   // la usano il comando one-shot dell'assistente e il popup di conferma.
-  cartellaViva, cartellaPerComando, usableCwd, unitaDiRete,
+  cartellaViva, cartellaPerComando, usableCwd, unitaDiRete, cartellaDelDisco,
   // esportata per la guardia di regressione di #551: il comando che l'utente
   // digita non deve mai arrivare a PowerShell con byte fuori dall'ASCII.
   comandoPerPowerShell,

@@ -79,7 +79,9 @@ test('il tasto dei Ricevuti: c’è sul rombo azzurro, di chiunque, e da nessun�
   assert.ok(MR.ownerActionFor({ ...ricevuto, clientId: 'owner:me', senderProof: 'admin' }, 'accept_local'), 'il proprio non fidato: il clic lo segna fidato');
   const fidato = MR.ownerActionFor({ ...ricevuto, clientId: 'owner:me', senderProof: 'admin', fiducia: 'fidato' }, 'accept_local');
   assert.deepEqual([!!fidato, fidato && fidato.approva], [true, false], 'a un fidato è l’unica uscita, e scrive il solo segno');
-  assert.equal(MR.ownerActionFor({ ...ricevuto, localOnly: SEGNO, localApproval: SI }, 'accept_local'), null, 'già approvato');
+  assert.equal(MR.ownerActionFor({ ...ricevuto, localOnly: SEGNO, localApproval: SI, fiducia: 'fidato' }, 'accept_local'), null, 'già approvato e fidato');
+  // Approvato ma non fidato le routine non lo prendono (#2217): il tasto c'è, e il clic lo segna fidato.
+  assert.equal(MR.ownerActionFor({ ...ricevuto, localOnly: SEGNO, localApproval: SI }, 'accept_local').approva, false);
   assert.equal(MR.ownerActionFor({ ...ricevuto, status: 'todo' }, 'accept_local'), null, 'in coda');
   assert.equal(MR.ownerActionFor({ ...ricevuto, status: 'archived' }, 'accept_local'), null);
   assert.equal(MR.ownerActionFor({ ...ricevuto, status: 'FENC1:xyz' }, 'accept_local'), null, 'stato illeggibile');
@@ -154,10 +156,14 @@ test('--approva-locale e --riconosci non ci sono più: la riga di comando rifiut
 });
 
 // La prova del mittente nasce col documento: dopo non la scrive nessuno strumento (le regole: firestoreRulesSenderProof.test.mjs).
-// La migrazione chiede al server la sua regola fissa sui feedback senza fiducia: non sceglie chi diventa fidato.
-const SOLO_MIGRAZIONE = new Set(['fiducia-migra.mjs']);
+// Le migrazioni chiedono al server la sua regola fissa (fiducia #1148, radici #1918): non scelgono chi diventa fidato.
+const SOLO_MIGRAZIONE = new Map([['fiducia-migra.mjs', 'migra'], ['radici-migra.mjs', 'migraRadici']]);
 // Toglierla sì (#1428): la chiede una nota scritta senza biglietto pulito. Darla resta dell'owner.
 const SOLO_TOGLIE = new Set(['togli-fiducia.mjs']);
+// La sanatoria di un registro bucato (#2021): il server la concede solo se ogni commit ha già una voce fidata.
+const SOLO_SANA = new Set(['fiducia-sana.mjs']);
+// La chiamata comune (#2021.1) porta l'op che riceve e non ne scrive nessuna: la importano solo quelli qui sopra.
+const SOLO_CHIAMATA = new Set(['owner-fiducia.mjs']);
 test('nessuno strumento delle sessioni scrive il sì come lavoro locale, né la prova del mittente su un feedback esistente', () => {
   const file = [];
   const giro = (dir) => {
@@ -175,12 +181,18 @@ test('nessuno strumento delle sessioni scrive il sì come lavoro locale, né la 
     const nome = f.split(/[\\/]/).pop();
     if (SOLO_MIGRAZIONE.has(nome)) {
       assert.doesNotMatch(testo, /['"`](segna|togli)['"`]|fiducia_segna|fieldPaths=fiducia/, `${f} deve chiedere solo la migrazione`);
-      assert.deepEqual([...new Set([...testo.matchAll(/\bop:\s*['"`](\w+)['"`]/g)].map((m) => m[1]))], ['migra'], `${f}: l'unica op è «migra»`);
+      const op = SOLO_MIGRAZIONE.get(nome);
+      assert.deepEqual([...new Set([...testo.matchAll(/\bop:\s*['"`](\w+)['"`]/g)].map((m) => m[1]))], [op], `${f}: l'unica op è «${op}»`);
     } else if (SOLO_TOGLIE.has(nome)) {
       assert.doesNotMatch(testo, /['"`](segna|migra)['"`]|fiducia_segna|fieldPaths=fiducia/, `${f} deve poter solo togliere la fiducia`);
       assert.deepEqual([...new Set([...testo.matchAll(/\bop:\s*['"`](\w+)['"`]/g)].map((m) => m[1]))], ['togli'], `${f}: l'unica op è «togli»`);
+    } else if (SOLO_SANA.has(nome)) {
+      assert.doesNotMatch(testo, /['"`](segna|togli|migra)['"`]|fiducia_segna|fieldPaths=fiducia/, `${f} deve poter solo chiedere la sanatoria`);
+      assert.deepEqual([...new Set([...testo.matchAll(/\bop:\s*['"`](\w+)['"`]/g)].map((m) => m[1]))], ['sana'], `${f}: l'unica op è «sana»`);
+    } else if (SOLO_CHIAMATA.has(nome)) {
+      assert.doesNotMatch(testo, /['"`](segna|togli|migra|sana|copri)['"`]|\bop\s*:|fiducia_segna|fieldPaths=fiducia/, `${f} deve solo portare la richiesta di chi chiama`);
     } else {
-      assert.doesNotMatch(testo, /ownerFiducia|fiducia_segna|fieldPaths=fiducia/, `${f} apre una strada alla fiducia`);
+      assert.doesNotMatch(testo, /ownerFiducia|owner-fiducia|fiducia_segna|fieldPaths=fiducia/, `${f} apre una strada alla fiducia`);
     }
   }
 });
@@ -196,11 +208,16 @@ test('approvato: start/finish --feedback e i passaggi del lavoro lo accettano; s
     assert.equal(r.fiducia, 'fidato');
     assert.match(r.avviso, /frase/, 'chi l’ha mandato è un utente: la frase per lui la scrive la sessione');
   });
-  await conRete(approvato, async (patch) => {
-    const r = await of.scrivi('a1', 'working', 'presa in carico', { ...OPTS, attore: 'routine', dryRun: true });
-    assert.equal(r.ok, true, r.motivo);
-    assert.equal(patch.length, 0);
-  });
+  // Col biglietto pulito: da una sessione sporca la fiducia tolta lo porterebbe nei Ricevuti (#3137, ritiroFeedback.test.mjs).
+  const veroBiglietto = of.sessione.biglietto;
+  of.sessione.biglietto = async () => ({ fp: 'f'.repeat(64), fiducia: 'fidato' });
+  try {
+    await conRete(approvato, async (patch) => {
+      const r = await of.scrivi('a1', 'working', 'presa in carico', { ...OPTS, attore: 'routine', dryRun: true });
+      assert.equal(r.ok, true, r.motivo);
+      assert.equal(patch.length, 0);
+    });
+  } finally { of.sessione.biglietto = veroBiglietto; }
   const senza = documento('n1', { clientId: 'utente-7', status: 'design', statusPublic: 'open', localOnly: mappa(SEGNO) });
   await conRete(senza, async () => {
     const r = await of.praticaPerLaSessione('n1', OPTS);

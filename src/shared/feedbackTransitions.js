@@ -67,18 +67,23 @@
     todo: {
       working:  ['routine'], // presa in carico (il semaforo lo tiene il server)
       design:   ['routine'], // la routine ha domande → chat + statusReason clarify
-      archived: ['owner'],   // un doppione, o una cosa che non si farà più
+      // routine: il riordino della coda (#1153) e il pacchetto del manutentore che assorbe gli originali (#2270), su un
+      // lavoro non iniziato.
+      archived: ['owner', 'routine'], // un doppione, o una cosa che non si farà più
       // Il worker che l'ha letto da vicino lo giudica attacco o spam (statusReason worker): Ricevuti L3 (#1358).
       attack:   ['routine'],
       spam:     ['routine'],
-      // NB: il passo diretto todo→done (attore routine) è stato RITIRATO col
-      // ridisegno (SPEC-RIDISEGNO-MAX.md §1): esisteva per il pianificatore che
-      // spezzava le spec in sotto-feedback, che non esiste più. Le chiusure
-      // manuali senza branch (npm run feedback -- <id> done --come-routine)
-      // restano legali come CATENA di passi (canReach attraversa l'iter).
+      // Una segnalazione unita a un pacchetto: la chiude il server alla fusione del pacchetto, con la sua frase
+      // (FEEDBACK-STATES.md §3a). Per una routine il passo diretto todo→done resta ritirato (SPEC-RIDISEGNO-MAX.md §1).
+      done:     ['pipeline'],
     },
     working: {
       revision_capability: ['routine'], // fix pronto su branch
+      // «Già risolto su main» (FEEDBACK-STATES.md §3a): il server la accetta dal primo lavoro, o dalla sua ripresa su un
+      // ramo che non porta niente rispetto a main (#2427), con `gia_risolto` e
+      // la fusione provata (linea principale, cita il feedback, dopo nascita e riapertura; un doppione: è la fusione
+      // dell'originale, chiuso, dopo la riapertura); ogni altra consegna no.
+      done:                ['routine'],
       design:              ['routine'], // domande a metà lavorazione
       // Arenato: il ramo fermo da un'ora torna in coda da solo (FEEDBACK-STATES.md §6a).
       // Alla terza volta va in `design`.
@@ -105,6 +110,8 @@
       // sul contenuto nuovo. Senza questa riga il giro di riallineamento
       // moriva alla consegna: la macchina rifiutava il rientro.
       revision_capability: ['routine'],
+      // Bocciatura «difetto» di un lavoro fidato: torna da sola in correzione, la decide il server (#2628).
+      todo:                ['pipeline'],
       attack:              ['routine'],
       spam:                ['routine'],
     },
@@ -114,6 +121,9 @@
     },
     archived: {
       todo: ['owner'],      // ripristino
+      // Un originale assorbito in un pacchetto (`unitoIn`, #2270): lo chiude come risolto il server alla fusione del
+      // pacchetto, con la sua frase (FEEDBACK-STATES.md §3a).
+      done: ['pipeline'],
     },
     attack_confirmed: {
       todo: ['owner'],      // "era legittimo"
@@ -137,9 +147,9 @@
   // caratteri equivale a leggerlo. La misura è larga apposta e cambiarla non rompe i vecchi.
   const CIPHER_PAD = 32;
 
-  // ── I quattro bilanci dei giri di correzione (feedback #561, §4) ────────
-  // I NUMERI non stanno qui. Li detta l'owner dalla dashboard (doc Firestore
-  // `config/routines`, campi `cap3`, `cap2`, `cap1`, `cap0`, Gestione →
+  // ── I tre bilanci dei giri di correzione (feedback #561, §4; tre dal #2339) ──
+  // I NUMERI non stanno qui. Li scrivono owner e manutentore (doc Firestore
+  // `config/routines`, campi `cap3`, `cap2`, `cap1`, Gestione →
   // Automazioni) e li applica il SERVER quando registra la critica — mai il
   // prompt, mai un conteggio dichiarato dal client. Dal 2026-09-16 nel codice
   // non c'è un default: chi ha bisogno dei bilanci li legge dal server, e se
@@ -148,21 +158,40 @@
   // `verifierRound.js` (decideRound), incorporato anch'esso dal server al
   // deploy; una sentinella tiene questa lista uguale alla sua e ai campi della
   // dashboard.
-  //   cap3: giri di correzione per i rilievi di livello 3 (sicurezza, soldi,
-  //         Filo inutilizzabile). A bilancio finito un 3 ferma la pratica e
-  //         chiama l'owner (statusReason `loop`): è l'unico che ferma.
-  //   cap2: giri per i rilievi di livello 2 (la cosa chiesta non si ottiene nel
-  //         caso normale). A bilancio finito un 2 NON ferma: diventa un
-  //         feedback a parte a priorità 2, e il lavoro passa (2026-09-23).
-  //   cap1: giri per i rilievi di livello 1 (di rado, cosmetica evidente). A
-  //         bilancio finito un 1 va nel feedback derivato.
-  //   cap0: giri per i soli rilievi di livello 0 (casi rari). Con 0 gli 0 da
-  //         soli non si correggono mai: solo insieme ad altro.
-  // Ogni giro consuma UN giro dal bilancio del livello più alto corretto.
-  const VERIFIER_CAP_KEYS = ['cap3', 'cap2', 'cap1', 'cap0'];
+  //   cap3/cap2/cap1: giri per i rilievi di livello 3/2/1. Finito il suo,
+  //   un rilievo paga col più alto aperto sotto (D88, #744); senza più bilanci
+  //   un 3 ferma la pratica (statusReason `loop`), gli altri escono in un
+  //   feedback derivato e il lavoro passa. Chi paga, e quanto: decideRound.
+  //   Un `cap0` rimasto nel documento dalla scala a quattro livelli si ignora.
+  const VERIFIER_CAP_KEYS = ['cap3', 'cap2', 'cap1'];
+
+  // ── La priorità come posto (SPEC-FILA § 1, #3033; FEEDBACK-STATES.md §3c) ──
+  // Senza priorità un feedback vale 1 «da giudicare». `posto1` ({ motivo, su }) dice perché un 1 sta fuori dalla fila;
+  // `filaDal` (primo ingresso a 2 o 3, mai tolto) e `inFila` (aperto a 2 o 3) li scrive solo il server, come `posto1` e
+  // `giroLettura` (letture e rimandi del giro di lettura, #3042).
+  const POSTI = { 3: 'emergenza', 2: 'fila', 1: 'fuori', 0: 'catalogo' };
+  const POSTO_SENZA_PRIORITA = 1;
+  const POSTO_UNO_MOTIVI = ['da_giudicare', 'fermo'];
+  const CAMPI_FILA = ['filaDal', 'inFila', 'posto1', 'giroLettura'];
+  // La fila in config/routines coi valori di partenza (§ 2.4, § 2.11, § 2.12): li cambia l'owner, un campo assente vale
+  // questo. Spenta, la fila non cambia niente: vale l'ordine scritto dal manutentore.
+  const FILA_CONFIG = {
+    filaAccesa: false,
+    filaTetto: 200,
+    filaEsclusi: ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js',
+      'PATTERNS.md', 'tests/verifica/'],
+    filaSogliaIncagliatoOre: 12,
+    // Il giro di lettura (§ 3.1-3.4): la fascia che il manutentore tiene, quanti feedback legge un giro, quanti ne
+    // promuove al massimo, e da quanti giorni di vita un feedback passa prima dal controllo di Haiku.
+    filaMinimo: 150,
+    giroQuanti: 50,
+    giroMaxFila: 20,
+    giroControlloDopoGiorni: 30,
+  };
 
   global.SN_FB_TRANSITIONS = {
     STATUSES, ACTORS, TRANSITIONS, PUBLIC_MAP, CIPHER_PAD, VERIFIER_CAP_KEYS,
+    POSTI, POSTO_SENZA_PRIORITA, POSTO_UNO_MOTIVI, CAMPI_FILA, FILA_CONFIG,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);

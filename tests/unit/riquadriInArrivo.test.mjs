@@ -23,9 +23,12 @@ function carica() {
 
 function finestraFinta(origine = 'https://sito.example') {
   const ascolti = [];
+  const ascoltiDoc = [];
   const osservatori = [];
   const doc = {
     frames: [],
+    addEventListener(tipo, fn, cattura) { ascoltiDoc.push({ tipo, fn, cattura }); },
+    finito(f) { for (const a of ascoltiDoc) if (a.tipo === 'load' && a.cattura) a.fn({ target: f }); },
     URL: `${origine}/pagina`,
     baseURI: `${origine}/pagina`,
     querySelectorAll() { return this.frames.filter((f) => f.ownerDocument === doc); },
@@ -36,7 +39,9 @@ function finestraFinta(origine = 'https://sito.example') {
     addEventListener(tipo, fn, cattura) { ascolti.push({ tipo, fn, cattura }); },
     MutationObserver: class { constructor(cb) { this.cb = cb; } observe() { osservatori.push(this.cb); } },
     caricato(f) { for (const a of ascolti) if (a.tipo === 'load' && a.cattura) a.fn({ target: f }); },
-    rimesso(n) { for (const cb of osservatori) cb([{ addedNodes: [n] }]); },
+    ascoltiFinestra: () => ascolti,
+    rimesso(n) { for (const cb of osservatori) cb([{ addedNodes: [n], removedNodes: [] }]); },
+    tolto(n) { for (const cb of osservatori) cb([{ addedNodes: [], removedNodes: [n] }]); },
   };
   doc.defaultView = win;
   return win;
@@ -96,7 +101,7 @@ test('dopo il suo load si tocca, e torna in arrivo se cambia indirizzo o rientra
   assert.equal(R.inArrivo(f), true, 'rimesso dentro un contenitore');
 });
 
-test('vuoto, about:, srcdoc o d\'altra origine non ha niente da perdere: si tocca subito', () => {
+test('vuoto, about: o d\'altra origine non ha niente da perdere: si tocca subito', () => {
   const R = carica();
   const win = finestraFinta();
   R.osserva(win);
@@ -105,8 +110,21 @@ test('vuoto, about:, srcdoc o d\'altra origine non ha niente da perdere: si tocc
     assert.equal(R.inArrivo(f), false, `src ${JSON.stringify(src)}`);
     assert.ok(R.finestra(f));
   }
-  assert.equal(R.inArrivo(riquadro(win, { src: '/x', srcdoc: '<p>ciao</p>' })), false, 'srcdoc vince su src e non ha un preload');
   assert.equal(R.inArrivo(riquadro(win, { src: 'https://sito.example/assoluto' })), true, 'stessa origine scritta per intero');
+});
+
+// #1057.4 — srcdoc ha il suo preload: toccato prima del load lo perdeva, e lì dentro i permessi si leggevano sbagliati.
+test('srcdoc è in arrivo fino al suo load, come un indirizzo della stessa origine, e torna in arrivo se cambia', () => {
+  const R = carica();
+  const win = finestraFinta();
+  R.osserva(win);
+  const f = riquadro(win, { src: '/x', srcdoc: '<p>ciao</p>' });
+  assert.equal(R.inArrivo(f), true, 'srcdoc vince su src, e ha un preload');
+  assert.equal(R.finestra(f), null);
+  win.caricato(f);
+  assert.equal(R.inArrivo(f), false);
+  f.setAttribute('srcdoc', '<p>altro</p>');
+  assert.equal(R.inArrivo(f), true, 'un srcdoc nuovo è un documento nuovo');
 });
 
 test('il preload del riquadro, appena parte, dice a chi lo ospita che da adesso lo può toccare', () => {
@@ -126,12 +144,126 @@ test('il preload del riquadro, appena parte, dice a chi lo ospita che da adesso 
   assert.equal(f.tocchi, 0);
 });
 
-test('in una radice ombra il load non si vede: si fa come prima, e lo dice', () => {
+test('#1290.2 — un riquadro è caricato solo dopo il suo load sul documento; rimesso nella pagina ricomincia', () => {
+  const R = carica();
+  const win = finestraFinta();
+  R.osserva(win);
+  const f = riquadro(win, { src: 'https://altro.example/post' });
+  assert.equal(R.caricato(f), false, 'il testo può esserci già, le immagini e gli script no');
+  win.document.finito(f);
+  assert.equal(R.caricato(f), true);
+  win.rimesso(f);
+  assert.equal(R.caricato(f), false, 'rimesso nella pagina, ricarica da capo');
+  win.document.finito(f);
+  win.rimesso({ nodeType: 1, firstElementChild: {}, getElementsByTagName: () => [f] });
+  assert.equal(R.caricato(f), false, 'rimesso dentro un contenitore');
+  assert.equal(carica().caricato(f), null, 'senza il conto dei load non si sa');
+});
+
+test('#1290.2 — un riquadro dentro un componente aperto è caricato quando lo dice lui; un messaggio d\'altri non conta', () => {
+  const R = carica();
+  const win = finestraFinta();
+  R.osserva(win);
+  const finestraPost = { nome: 'post' };
+  const f = riquadro(win, { src: 'https://altro.example/post', ombra: true, figlio: finestraPost });
+  // Il componente aperto che lo contiene, come lo vede chi cammina nella pagina.
+  const radice = { querySelectorAll: () => [f] };
+  win.document.querySelectorAll = (sel) => (sel === '*' ? [{ shadowRoot: radice }] : []);
+  const messaggi = [];
+  assert.equal(R.caricato(f), false, 'il load nel componente non arriva al documento: finché non parla, non è caricato');
+  const parla = (data, source) => { for (const fn of messaggi) fn({ data, source }); };
+  for (const a of win.ascoltiFinestra()) if (a.tipo === 'message') messaggi.push(a.fn);
+  parla({ filoRiquadroCaricato: 1 }, { nome: 'un altro' });
+  assert.equal(R.caricato(f), false, 'una finestra che non è la sua non lo dichiara caricato');
+  parla({ filoRiquadroCaricato: 1 }, finestraPost);
+  assert.equal(R.caricato(f), true);
+});
+
+test('#1290.2 — un riquadro, finito di caricarsi, lo dice a chi lo ospita', () => {
+  const R = carica();
+  const inviati = [];
+  const ascolti = [];
+  const doc = { URL: 'https://altro.example/post', baseURI: 'https://altro.example/post', addEventListener() {} };
+  R.osserva({
+    document: doc, parent: { postMessage: (m) => inviati.push(m) },
+    addEventListener(tipo, fn, cattura) { ascolti.push({ tipo, fn, cattura }); },
+    MutationObserver: class { observe() {} },
+  });
+  for (const a of ascolti) if (a.tipo === 'load' && !a.cattura) a.fn({ target: doc });
+  assert.equal(JSON.stringify(inviati), JSON.stringify([{ filoRiquadroCaricato: 1 }]));
+});
+
+test('#2459 — ospitato da una pagina d\'estensione (il visore PDF) non scrive al padre: Chromium ucciderebbe la scheda', () => {
+  const inviatiDa = (ancestorOrigins) => {
+    const R = carica();
+    const inviati = [];
+    const ascolti = [];
+    const doc = { URL: 'http://127.0.0.1/manuale.pdf', baseURI: 'http://127.0.0.1/manuale.pdf', addEventListener() {} };
+    R.osserva({
+      document: doc, location: { ancestorOrigins }, parent: { postMessage: (m) => inviati.push(m) },
+      addEventListener(tipo, fn, cattura) { ascolti.push({ tipo, fn, cattura }); },
+      MutationObserver: class { observe() {} },
+    });
+    for (const a of ascolti) if (a.tipo === 'load' && !a.cattura) a.fn({ target: doc });
+    return inviati.length;
+  };
+  assert.equal(inviatiDa(['chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai', 'http://127.0.0.1']), 0);
+  assert.equal(inviatiDa(['https://sito.example']), 1);
+});
+
+// #798.8 — Il load di un riquadro in una radice ombra non arriva alla finestra, e lo spostamento lì dentro nessun
+// osservatore lo vede: toccato mentre ricarica perdeva il preload, e con lui la protezione dell'impronta.
+test('in una radice ombra un riquadro è in arrivo finché non lo dice lui, e lo torna quando la sua finestra si chiude', () => {
   const R = carica();
   const win = finestraFinta();
   R.osserva(win);
   const f = riquadro(win, { src: '/commenti', ombra: true });
+  assert.equal(R.inArrivo(f), true, 'il suo load da qui non si vede');
+  assert.equal(R.finestra(f), null);
+  const sua = { closed: false };
+  R.arrivato(f, sua);
+  assert.equal(R.inArrivo(f), false, 'il suo preload è partito');
+  R.arrivato(f);
+  assert.equal(R.inArrivo(f), false, 'un load senza finestra non cancella quella dell\'arrivo');
+  sua.closed = true;
+  assert.equal(R.inArrivo(f), true, 'spostato in un\'altra radice: la finestra di prima è chiusa, ricarica da capo');
+  assert.equal(R.documento(f), null);
+  assert.equal(f.tocchi, 0);
+  R.arrivato(f, { closed: false });
   assert.equal(R.inArrivo(f), false);
+});
+
+test('tolto dalla pagina un riquadro non è più arrivato: rimesso in una radice ombra ricarica da capo', () => {
+  const R = carica();
+  const win = finestraFinta();
+  R.osserva(win);
+  const f = riquadro(win, { src: '/commenti' });
+  win.caricato(f);
+  assert.equal(R.inArrivo(f), false);
+  win.tolto(f);
+  assert.equal(R.inArrivo(f), true, 'lo spostamento dentro la radice ombra l\'osservatore del documento non lo vede');
+  win.caricato(f);
+  win.tolto({ nodeType: 1, firstElementChild: {}, getElementsByTagName: () => [f] });
+  assert.equal(R.inArrivo(f), true, 'tolto col suo contenitore');
+});
+
+test('chi tocca alla cieca aspetta anche i riquadri in arrivo nelle radici ombra già viste', () => {
+  const R = carica();
+  const win = finestraFinta();
+  R.osserva(win);
+  const dentro = [];
+  const radice = { nodeType: 11, host: { isConnected: true }, querySelectorAll: () => dentro };
+  const f = riquadro(win, { src: '/commenti' });
+  f.getRootNode = () => radice;
+  const sua = { closed: false };
+  R.arrivato(f, sua);
+  dentro.push(f);
+  win.document.frames.length = 0;
+  assert.equal(R.qualcunoInArrivo(), false);
+  sua.closed = true;
+  assert.equal(R.qualcunoInArrivo(), true, 'il riquadro ricarica nella radice dove si era presentato');
+  radice.host.isConnected = false;
+  assert.equal(R.qualcunoInArrivo(), false, 'una radice fuori dalla pagina non ha niente in arrivo');
 });
 
 test('senza il conto dei load (pagine interne) nessuno risulta in arrivo', () => {
@@ -207,7 +339,8 @@ test('sentinella: nessuno tocca un riquadro senza passare dalla regola dei riqua
       if (/^\s*\/\//.test(riga)) return;
       if (/\.content(Window|Document)\b/.test(riga) && !/inArrivo/.test(riga)) fuori.push(`${relative(ROOT, join(ROOT, p))}:${i + 1}: ${riga.trim()}`);
       const m = riga.match(/(\w+)\.executeJavaScriptInIsolatedWorld\(/);
-      if (m && m[1] !== 'webFrame' && !/qualcunoInArrivo/.test(testo)) fuori.push(`${p}:${i + 1}: script alla cieca senza qualcunoInArrivo`);
+      // `arrivato`: un figlio che il main ha visto finire di caricare (riquadri-ospitati.js), non uno alla cieca.
+      if (m && m[1] !== 'webFrame' && m[1] !== 'arrivato' && !/qualcunoInArrivo/.test(testo)) fuori.push(`${p}:${i + 1}: script alla cieca senza qualcunoInArrivo`);
     });
   }
   assert.deepEqual(fuori, [], 'passa da SN_RIQUADRI_IN_ARRIVO (finestra, documento, riquadroDi) o chiedi inArrivo sulla stessa riga');
@@ -218,7 +351,10 @@ test('nella pagina: un ospite inserito di nuovo, anche solo spostato, torna in v
   const s = readFileSync(join(ROOT, 'src/preload/riquadri-vuoti.js'), 'utf8');
   assert.match(s, /nodi: function[\s\S]*?ripartono\(a\[i\]\)/, 'senza, un riquadro spostato si tocca prima del suo load');
   assert.match(s, /gamma: function[\s\S]*?ripartono\(a\[0\]\)/);
-  assert.match(s, /m === 'moveBefore' \? SE\.sposta : SE\.nodi/, 'moveBefore tiene il documento: in volo non arriverebbe più');
+  const { VIE_NODI } = require('../../src/preload/vie-dei-riquadri.js');
+  const sposta = VIE_NODI.filter((v) => v[2] === 'sposta').map((v) => v[1]);
+  assert.ok(sposta.length && sposta.every((m) => m === 'moveBefore'), 'moveBefore tiene il documento: in volo non arriverebbe più');
+  assert.match(s, /v\[2\] === 'sposta' \? SE\.sposta/);
   assert.doesNotMatch(s.match(/sposta: function[^\n]*/)[0], /ripartono/);
 });
 

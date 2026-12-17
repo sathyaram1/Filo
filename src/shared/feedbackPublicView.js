@@ -29,8 +29,7 @@
     'resolvedAt',        // data di chiusura (ISO)
     'clientIdTag',       // impronta di QUESTA scheda per chi l'ha segnalata (vedi sotto)
     'userNote',          // la frase per chi ha segnalato (l'unico dei due testi in chiaro)
-    // L'annuncio della ricompensa gira sulla macchina di chi ha segnalato, che dei feedback
-    // veri non legge nulla: qui va la CIFRA, non la priorità, che resta un giudizio interno.
+    // Sempre 0: le segnalazioni non hanno più premi (#3148); il campo resta perché le schede già pubblicate lo hanno.
     'reward',
     'publishedAt',       // quando questa scheda è stata scritta (diagnostica)
   ]);
@@ -38,6 +37,12 @@
   // Li scrivono gli utenti (voto, riapertura) con le regole chiave == uid.
   // Il publisher scrive sempre con la maschera sui CARD_FIELDS, o li cancellerebbe tutti.
   const USER_FIELDS = Object.freeze(['votes', 'reopenRequests']);
+
+  // Il testo della segnalazione entra solo ripulito e corretto dal server alla chiusura (#987), mai com'è
+  // arrivato. Fuori dalla maschera del publisher, come i voti: una ripubblicazione non lo cancella.
+  const SERVER_FIELDS = Object.freeze(['publicText']);
+  // Il tetto delle regole: è quello del testo del feedback, quindi non taglia una segnalazione vera.
+  const PUBLIC_TEXT_MAX = 10000;
 
   // `archived` c'è perché il popup ricompense premia anche ciò che l'owner ha archiviato.
   // Gli stati terminali della sicurezza non sono qui, e il guard sotto li rifiuta comunque.
@@ -61,16 +66,6 @@
     const m = global.SN_FEEDBACK_CLIENT_ID_HASH;
     if (!m) throw new Error('SN_FEEDBACK_CLIENT_ID_HASH mancante: carica shared/feedbackClientIdHash.js prima di feedbackPublicView.js');
     return m;
-  }
-
-  // I crediti che spettano a chi ha segnalato, dalla fascia di priorità.
-  // La tabella è una sola, la stessa con cui il portafoglio li accredita.
-  function rewardFor(priority) {
-    const C = global.SN_CONST && global.SN_CONST.CREDIT;
-    const table = (C && C.FEEDBACK_RESOLVE_BY_PRIORITY) || null;
-    if (!table) throw new Error('SN_CONST mancante: carica shared/constants.js prima di feedbackPublicView.js');
-    const p = Math.max(0, Math.min(3, Math.round(Number(priority) || 0)));
-    return Number(table[p]) || Number(table[0]) || 0;
   }
 
   function str(v, max) {
@@ -127,6 +122,9 @@
     if (MR().isPrivateLocalWork(fb)) return null;
     const { status } = MR().normalizeStatus(fb);
     if (!PUBLISHABLE_STATUSES.includes(status)) return null;
+    // Un originale assorbito in un pacchetto (#2270) non è chiuso per chi l'ha mandato: la scheda nasce quando la
+    // fusione del pacchetto lo porta a risolto, con la frase, e l'avviso è «risolta» invece di un «chiusa» muto.
+    if (status === 'archived' && MR().assorbito(fb)) return null;
 
     const publicMap = FS().PUBLIC_MAP || {};
     const card = {
@@ -141,7 +139,7 @@
       // Impronta di QUESTA scheda, non dell'installazione: vedi feedbackClientIdHash.js.
       clientIdTag: CIH().cardTagSync(fb._id, fb.clientIdHash),
       userNote: str(fb.userNote, 500),
-      reward: rewardFor(fb.priority),
+      reward: 0,
     };
     // Un titolo rimasto cifrato non si pubblica: meglio senza nome che un blob in bacheca.
     if (MR().valueUnreadable && MR().valueUnreadable(card.name)) card.name = '';
@@ -241,9 +239,10 @@
     COLLECTION,
     CARD_FIELDS,
     USER_FIELDS,
+    SERVER_FIELDS,
+    PUBLIC_TEXT_MAX,
     PUBLISHABLE_STATUSES,
     isFlagged,
-    rewardFor,
     cardFor,
     carryUserFields,
     sameCard,

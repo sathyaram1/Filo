@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -94,6 +95,16 @@ test('il nome dato dal modello vale solo se è il nome del sito, non se il sito 
   assert.equal(R.leggiRisposta('{"rotto": true, "servizio": "Facebook"}', 'facebook-video-login.net').nome, 'facebook-video-login.net');
   assert.equal(R.leggiRisposta('{"rotto": true, "servizio": "BBC"}', 'bbc.co.uk').nome, 'BBC');
   assert.equal(R.leggiRisposta('{"rotto": true, "servizio": "Sound Cloud"}', 'soundcloud.com').nome, 'Sound Cloud');
+  assert.equal(R.leggiRisposta('{"rotto": true, "servizio": "Ko-fi"}', 'ko-fi.com').nome, 'Ko-fi');
+});
+
+// #592.21 — Il nome sta nel titolo e nel testo della domanda, fra le parole di Filo: con le lettere del sito ma
+// punteggiatura e a capo liberi chiudeva le virgolette, e un altro alfabeto ci scriveva una frase intera.
+test('il nome del modello non porta virgolette, a capo o lettere di altri alfabeti nella domanda di Filo', () => {
+  for (const servizio of ['Band»\n\n«Camp', 'Band" "Camp', 'Bandcamp Подтвердите это', 'Band,  Camp', 'Band\nCamp', 'Bandcamp: ok']) {
+    assert.equal(R.leggiRisposta(JSON.stringify({ rotto: true, servizio: servizio }), 'bandcamp.com').nome, 'bandcamp.com', servizio);
+  }
+  assert.equal(R.leggiRisposta('{"rotto": true, "servizio": "Band Camp"}', 'bandcamp.com').nome, 'Band Camp');
 });
 
 test('un contenuto che non c\'è più non si propone a regole, di nessun servizio: decide il modello', () => {
@@ -112,4 +123,19 @@ test('un contenuto che non c\'è più non si propone a regole, di nessun servizi
   }
   // Se il riquadro chiede proprio i cookie, la regola vale anche col contenuto non disponibile.
   assert.ok(R.riconosci({ host: 'player.esempio.io', testo: 'Video non disponibile: attiva i cookie per vederlo' }));
+});
+
+// Quattro punti con la stessa regola scritta a mano: correggerne uno lasciava una proposta che torna, o che si chiude
+// dove non deve (#760.2).
+test('il raggio del «No» si decide in un punto solo, e registro, racconto, proposta tardiva e ritiro passano da lì', () => {
+  const src = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'services', 'riquadriRotti.js'), 'utf8');
+  const codice = src.split('\n').filter((r) => !/^\s*\/\//.test(r));
+  const usi = codice.filter((r) => /\brifiutate\b/.test(r)).map((r) => r.trim().split(/[\s(]/).slice(0, 2).join(' '));
+  assert.deepEqual(usi, ['const rifiutate', 'function ricordaNo', 'function sottoUnNo']);
+  assert.equal(codice.filter((r) => /servizio\}\|\$\{/.test(r)).length, 1, 'la chiave del «No» si compone solo in chiaveNo');
+  assert.doesNotMatch(src, /\.ospite\s*===/, 'nessun confronto a mano del sito: il raggio lo dice sottoUnNo');
+  const corpo = (nome) => (src.match(new RegExp(`\\n(?:async )?function ${nome}\\([\\s\\S]*?\\n\\}\\n`)) || [''])[0];
+  assert.match(corpo('proponi'), /\bsottoUnNo\(c\)/);
+  assert.match(corpo('segnala'), /\bsottoUnNo\(c\)/);
+  assert.match(corpo('risposta'), /\bricordaNo\(p\)[\s\S]*ritiraProposte\(sottoUnNo\)/);
 });

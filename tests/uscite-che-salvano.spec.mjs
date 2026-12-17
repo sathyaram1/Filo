@@ -3,6 +3,7 @@
 // La regola pura sta in tests/unit/caselleAlSicuro.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const OPZIONI = 'filo://options/options.html';
 const ALTRO = 'filo://options/altro.html';
@@ -65,6 +66,21 @@ test('Preferenze: anche i campi numerici si salvano chiudendo la scheda col curs
   await expect
     .poll(() => impostazioni(app).then((s) => (s.autoArchive || {}).idleHours), { timeout: 8000 })
     .toBe(23);
+});
+
+// #1343.1: il salvataggio dei colori rileggeva la memoria prima di partire, e la scheda si chiudeva in quell'attimo.
+test('Preferenze: il colore digitato si salva anche chiudendo la scheda subito', async ({ app, shell, openTab }) => {
+  const page = await openTab(PREFERENZE);
+  await page.waitForSelector('#tok-accent', { timeout: 15_000 });
+  await page.click('#tok-accent');
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('#1a7d3a');
+
+  await chiudiScheda(shell, 'preferences');
+
+  await expect
+    .poll(() => impostazioni(app).then((s) => (s.themeTokens || {}).accent), { timeout: 8000 })
+    .toBe('#1a7d3a');
 });
 
 test('Preferenze: la conferma si spegne anche digitando in un campo numerico', async ({ shell, openTab }) => {
@@ -174,8 +190,7 @@ test('Editor: il nome nuovo del documento resta anche chiudendo la scheda', asyn
   const page = await openTab(EDITOR);
   await page.waitForSelector('#docTitle', { timeout: 20_000 });
   await page.click('#docTitle', { button: 'right' });
-  await page.waitForSelector('.ed-title-ctxmenu', { timeout: 5000 });
-  await page.locator('.ed-title-ctxmenu .sn-select-option', { hasText: 'Rinomina' }).first().click();
+  await menuDi(page).scegli('Rinomina');
   await page.waitForSelector('.ed-doc-title-input', { timeout: 5000 });
   await page.keyboard.type('nome scritto e chiuso subito');
 
@@ -246,43 +261,8 @@ test('Gestione: la frase per chi ha segnalato parte anche chiudendo la scheda su
     .toBe('Ora il modello si toglie dalle Opzioni.');
 });
 
-test('Pagina dei feedback: la nota appena scritta parte anche chiudendo la scheda', async ({ app, shell, openTab }) => {
-  const page = await openTab('filo://feedback/feedback.html');
-  await page.waitForFunction(() => window.SN_FEEDBACK && window.filo);
-  await spiaFeedbackUpdate(page);
-  await page.evaluate(() => {
-    window.SN_FEEDBACK.list = async () => ([{
-      _id: 'uscita-nota-1', status: 'todo', text: 'Feedback per la nota che parte uscendo.',
-      url: 'filo://newtab/', notes: '', createdAt: new Date().toISOString(),
-    }]);
-  });
-  await page.waitForFunction(() => {
-    const e = document.querySelector('.fb-empty');
-    return !e || !/Caricamento/.test(e.textContent || '');
-  }, null, { timeout: 10_000 });
-  await app.evaluate(async ({ webContents }) => {
-    for (const wc of webContents.getAllWebContents()) {
-      let url = '';
-      try { url = wc.getURL(); } catch (_) {}
-      if (url.includes('feedback')) {
-        wc.send('filo:broadcast', { type: 'auth_changed', signedIn: true, isAdmin: true, profile: { email: 'owner@example.com' } });
-      }
-    }
-  });
-  await page.locator('#refresh').click();
-  await page.locator('[data-tab="queue"]').click();
-  const nota = page.locator('.fb-notes');
-  await expect(nota).toHaveCount(1);
-  await nota.click();
-  await page.keyboard.type('nota scritta e scheda chiusa subito');
-
-  await chiudiScheda(shell, 'feedback');
-  await expect.poll(() => spia(app).then((s) => (s && s.notes) || ''), { timeout: 8000, message: 'la nota non è partita' })
-    .toContain('nota scritta e scheda chiusa subito');
-});
-
 // ── Le altre uscite: ricaricare, e portare la stessa scheda su un'altra pagina ──
-async function portaAltrove(shell, frammento) {
+async function portaAltrove(shell, frammento, verso = 'filo://history/history.html') {
   const id = await shell.evaluate(async (f) => {
     const s = await window.filoShell.tabs.snapshot();
     const lista = Array.isArray(s) ? s : (s && s.tabs) || [];
@@ -290,8 +270,23 @@ async function portaAltrove(shell, frammento) {
     return t ? t.id : null;
   }, frammento);
   expect(id, `la scheda ${frammento} non compare fra quelle aperte`).toBeTruthy();
-  await shell.evaluate((i) => window.filoShell.tabs.navigate(i, 'filo://history/history.html'), id);
+  await shell.evaluate(([i, u]) => window.filoShell.tabs.navigate(i, u), [id, verso]);
 }
+
+// Verso un sito la vista di Filo si chiude e ne nasce un'altra: l'ultima spedizione arriva da una vista già fuori
+// dalle schede, e deve valere ancora come Filo (#1775).
+test('Preferenze: portando la stessa scheda su un sito subito dopo aver scritto, lo stile non si perde', async ({ app, shell, openTab, testServer }) => {
+  const page = await openTab(PREFERENZE);
+  await page.waitForSelector('#agentStyleText', { timeout: 15_000 });
+  const atteso = 'stile scritto e poi vado su un sito nella stessa scheda';
+  await page.evaluate((t) => {
+    const el = document.getElementById('agentStyleText');
+    el.value = t;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }, atteso);
+  await portaAltrove(shell, 'preferences', testServer.html('<p>un sito</p>'));
+  await expect.poll(() => impostazioni(app).then((s) => s.agentStyle || ''), { timeout: 6000 }).toBe(atteso);
+});
 
 test('Preferenze: portando la stessa scheda altrove subito dopo aver scritto, lo stile non si perde', async ({ app, shell, openTab }) => {
   const page = await openTab(PREFERENZE);

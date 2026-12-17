@@ -21,12 +21,14 @@ const {
 
 // I bilanci di QUESTI test. Dal 2026-09-16 nel codice non c'è un default: lo
 // script li legge dal server, e withCritique li pretende da chi chiama.
-const CAPS_TEST = { cap3: 5, cap2: 5, cap1: 2, cap0: 0 };
+const CAPS_TEST = { cap3: 5, cap2: 5, cap1: 2 };
 const withCritique = (s, b, o) => withCritiqueRaw(s, b, { caps: CAPS_TEST, ...o });
 
 // Il server finto che serve config/routines ai comandi del CLI (processo
 // separato: i comandi si lanciano in modo sincrono). Vale per tutto il file.
 import { avviaConfigRoutinesFinto as fintoConfigRoutines } from '../helpers/server-finto.mjs';
+import { faiLaLettura } from '../helpers/letturaDiff.mjs';
+import { spieNelTesto } from '../helpers/formule-vietate.mjs';
 const FINTO = await fintoConfigRoutines({ FINTO_CAPS: JSON.stringify(CAPS_TEST) });
 process.env.FILO_ROUTINE_CONFIG_URL = FINTO.url;
 process.env.FILO_ADMIN_ID_TOKEN = 'finto-id-token';
@@ -102,15 +104,15 @@ test('critica senza rilievi: verifica superata sul contenuto', () => {
 
 test('critica con un 2: finché il giro non è chiuso non si pubblica, e dopo serve un\'altra verifica', () => {
   let s = withRequest({}, 'r', { request: 'fai X', sha: SHA });
-  const r = withCritique(s, 'r', { critique: 'funziona Y\n[2i] il pulsante non salva\n[0i] caso raro', sha: SHA });
+  const r = withCritique(s, 'r', { critique: 'funziona Y\n[2i] il pulsante non salva\n[1i] caso raro', sha: SHA });
   assert.equal(r.outcome, 'fix');
-  assert.deepEqual(r.decision.fix.map((f) => f.level), [2, 0], 'gli 0 si correggono insieme ad altro');
+  assert.deepEqual(r.decision.fix.map((f) => f.level), [2, 1], 'gli 1 si correggono insieme a un 2');
   assert.equal(r.state.r.verdict, 'fix-pending');
   assert.equal(r.state.r.counts.count2, 1, 'il giro si paga da cap2');
   const bloccato = checkVerdict(r.state.r, SHA);
   assert.equal(bloccato.ok, false);
   assert.match(bloccato.reason, /giro di correzione aperto/);
-  // La fase 2 si vede solo adesso, e dice cosa correggere e come consegnare.
+  // Il testo in coda si vede solo adesso, coi rilievi e la consegna.
   const testo = codaText({ findings: r.decision.fix, derived: r.decision.derived, budgets: r.decision.budgets, branch: 'r' });
   assert.match(testo, /\[2i\] il pulsante non salva/);
   assert.match(testo, /verify-local\.mjs corretto/);
@@ -132,28 +134,44 @@ test('withFixed senza un giro aperto: rifiutata', () => {
   assert.equal(withFixed(s, 'r', { report: 'x', sha: SHA }).ok, false);
 });
 
-test('un 3 a bilancio esaurito, o un 2 col segno ?: esito stop; un 2 a bilancio esaurito passa e mette da parte', () => {
+test('un 3 a bilanci esauriti, o un 2 col segno ?!: esito stop; un 2 a bilanci esauriti passa e mette da parte', () => {
   let s = withRequest({}, 'r', { request: 'fai X', sha: SHA });
-  s.r.counts = { count3: 5 };
+  s.r.counts = { count3: 5, count2: 5, count1: 2 };
   const r = withCritique(s, 'r', { critique: '[3i] ancora rotto', sha: SHA });
   assert.equal(r.outcome, 'stop');
   assert.equal(r.state.r.verdict, 'fail');
   assert.match(checkVerdict(r.state.r, SHA).reason, /bocciato/);
-  const d = withCritique(withRequest({}, 'r', { request: 'fai X', sha: SHA }), 'r', { critique: '[2i?] quale strada?', sha: SHA });
+  const d = withCritique(withRequest({}, 'r', { request: 'fai X', sha: SHA }), 'r', { critique: '[2i?!] quale formato su disco?', sha: SHA });
   assert.equal(d.outcome, 'stop');
-  // Il 2 a bilancio dei 2 finito non ferma (2026-09-23): esce a parte, a priorità 2.
+  // Senza il segno «!» un 2 col ? non ferma più (#1202): si corregge con l'opzione consigliata.
+  const q = withCritique(withRequest({}, 'r', { request: 'fai X', sha: SHA }), 'r', { critique: '[2i?] quale strada? Consiglio A.', sha: SHA });
+  assert.equal(q.outcome, 'fix');
+  // Il 2 a bilanci finiti non ferma (2026-09-23): esce a parte, a priorità 1 (la 2 è del manutentore).
   let due = withRequest({}, 'r', { request: 'fai X', sha: SHA });
-  due.r.counts = { count2: 5 };
+  due.r.counts = { count2: 5, count1: 2 };
   const p = withCritique(due, 'r', { critique: 'P.\n[2i] ancora rotto', sha: SHA });
   assert.equal(p.outcome, 'pass');
-  assert.deepEqual(p.state.r.derived.map((x) => [x.level, x.priority]), [[2, 2]]);
+  assert.deepEqual(p.state.r.derived.map((x) => [x.level, x.priority]), [[2, 1]]);
+  // D88 (#744): finito solo cap2, il 2 si corregge col bilancio dell'1, anche da solo.
+  let sotto = withRequest({}, 'r', { request: 'fai X', sha: SHA });
+  sotto.r.counts = { count2: 5 };
+  const q2 = withCritique(sotto, 'r', { critique: 'P.\n[2i] ancora rotto', sha: SHA });
+  assert.equal(q2.outcome, 'fix');
+  assert.equal(q2.state.r.rounds.at(-1).consumed, 'cap1');
+  assert.deepEqual([q2.state.r.counts.count2, q2.state.r.counts.count1], [5, 1]);
 });
 
 test('i rilievi fuori dal giro restano in `derived` per il report', () => {
-  const r = withCritique(withRequest({}, 'r', { request: 'fai X', sha: SHA }), 'r', { critique: '[0i] caso raro', sha: SHA });
+  const s = withRequest({}, 'r', { request: 'fai X', sha: SHA });
+  s.r.counts = { count1: 2 };
+  const r = withCritique(s, 'r', { critique: '[1i] caso raro', sha: SHA });
   assert.equal(r.outcome, 'pass');
   assert.equal(r.state.r.derived.length, 1);
-  assert.equal(checkVerdict(r.state.r, SHA).ok, true, 'uno 0 da solo non ferma la pubblicazione');
+  assert.equal(checkVerdict(r.state.r, SHA).ok, true, 'un 1 a cap1 finito non ferma la pubblicazione');
+  // La scala vecchia (#2339): uno 0 non è più un rilievo, la critica si respinge e niente si scrive.
+  const zero = withCritique(withRequest({}, 'r', { request: 'fai X', sha: SHA }), 'r', { critique: '[0i] caso raro', sha: SHA });
+  assert.equal(zero.ok, false);
+  assert.match(zero.reason, /il livello 0 non c'è più/);
 });
 
 test('buildVerifierBrief: niente che non serva a criticare', () => {
@@ -470,7 +488,7 @@ test('#561 giro 3: dopo un pass (o uno stop) una seconda critica senza un nuovo 
   assert.match(ripensa.reason, /start/);
   assert.equal(ripensa.state.r.verdict, 'pass', 'il pass registrato resta quello');
   assert.equal(ripensa.state.r.counts.count2 || 0, 0, 'nessun giro pagato');
-  const fermo = withCritique(s, 'r', { critique: 'P.\n[2i?] scelta', sha: SHA });
+  const fermo = withCritique(s, 'r', { critique: 'P.\n[3i?] scelta', sha: SHA });
   assert.equal(fermo.outcome, 'stop');
   assert.equal(withCritique(fermo.state, 'r', { critique: 'Regge.', sha: SHA }).ok, false);
   // Dopo start la critica di un'altra istanza passa.
@@ -481,6 +499,7 @@ test('#561 giro 3: dopo un pass (o uno stop) una seconda critica senza un nuovo 
 
 test('#561 giro 3: quando il lavoro si ferma i bilanci si azzerano (come sul server), la storia resta', () => {
   let s = withRequest({}, 'r', { request: 'fai X', sha: SHA });
+  s.r.counts = { count2: 5, count1: 2 }; // finiti i bilanci sotto, il sesto 3 non ha con cosa pagare (D88)
   for (let i = 0; i < 5; i++) {
     const r = withCritique(s, 'r', { critique: `P.\n[3i] rotto ${i}`, sha: SHA });
     assert.equal(r.outcome, 'fix', `giro ${i}`);
@@ -550,6 +569,7 @@ function depositoUsaEGetta() {
 // ragione (una verifica di due parole non è una verifica).
 const LUNGA_FIX = 'Provato inserimento, tasto destro, tema scuro e finestra stretta: il resto regge bene.\n[2i] rotto';
 function vl(casa, ...args) {
+  if (args[0] === 'critica') faiLaLettura(casa);
   try {
     return { code: 0, out: _exec(process.execPath, [resolve(_ROOT, 'scripts', 'verify-local.mjs'), ...args], { cwd: casa, encoding: 'utf8', env: { ...process.env, FILO_REPO_ROOT: casa }, stdio: ['ignore', 'pipe', 'pipe'] }) };
   } catch (e) { return { code: e.status, out: `${e.stdout || ''}${e.stderr || ''}` }; }
@@ -700,6 +720,7 @@ test('#256 locale (CLI): una spec cancellata dalla shell ma non committata ferma
   // Committata la pulizia, la stessa critica passa, e vale per il commit nuovo.
   g(work, ['add', '-A']);
   g(work, ['commit', '-q', '-m', 'verifica: pulizia']);
+  faiLaLettura(work);
   const pulita = spawnSync(process.execPath, [VERIFY, 'critica', critica], { env: { ...process.env, FILO_REPO_ROOT: work }, encoding: 'utf8' });
   assert.equal(pulita.status, 0, pulita.stderr);
   assert.match(String(pulita.stdout), /Si può pubblicare/);
@@ -715,14 +736,14 @@ test('quando il testo in coda manca, il messaggio non tace', () => {
   const senza = codaText(base);
   assert.match(senza, /CODA-GIRO-LOCALE\.md/, 'dice dove doveva essere il file');
   assert.match(senza, /verify-local\.mjs corretto/, 'e come si consegna comunque');
-  assert.ok(!/adesso correggi tu/.test(senza), 'il testo delle istruzioni non vive nello strumento');
+  assert.ok(!/ISTRUZIONI SEGRETE/.test(senza), 'il testo delle istruzioni non vive nello strumento');
 });
 
 // ─── Giro 10 su #561: la fase 2 persa si rilegge; il pass dice se si può pubblicare davvero ───
 
 test('#561 giro 10: la STESSA critica rimandata a correzione in sospeso ridà la stessa risposta senza scrivere né ripagare; un\'altra è respinta', () => {
   let s = withRequest({}, 'b', { request: 'X', sha: SHA });
-  const testo = 'Provato.\n[2i] rotto\n[0i] raro';
+  const testo = 'Provato.\n[2i] rotto\n[1i] raro';
   const prima = withCritique(s, 'b', { critique: testo, sha: SHA });
   assert.equal(prima.outcome, 'fix');
   s = prima.state;
@@ -731,11 +752,11 @@ test('#561 giro 10: la STESSA critica rimandata a correzione in sospeso ridà la
   assert.equal(ridata.ok, true);
   assert.equal(ridata.replayed, true);
   assert.equal(ridata.outcome, 'fix');
-  assert.deepEqual(ridata.decision.fix.map((f) => f.level), [2, 0]);
+  assert.deepEqual(ridata.decision.fix.map((f) => f.level), [2, 1]);
   assert.equal(ridata.decision.budgets.cap2.left, 4, 'i bilanci della fase 2 sono quelli del giro');
   assert.equal(JSON.stringify(ridata.state), snap, 'niente scritto');
   // La barra-n letterale è la stessa critica.
-  assert.equal(withCritique(s, 'b', { critique: 'Provato.\n[2i] rotto\n[0i] raro', sha: SHA }).replayed, true);
+  assert.equal(withCritique(s, 'b', { critique: 'Provato.\n[2i] rotto\n[1i] raro', sha: SHA }).replayed, true);
   // Un testo diverso, o un altro commit, non è un replay.
   assert.equal(withCritique(s, 'b', { critique: 'Provato.\n[2i] rotto in un altro modo', sha: SHA }).ok, false);
   assert.equal(withCritique(s, 'b', { critique: testo, sha: ALTRO_SHA }).ok, false);
@@ -787,18 +808,18 @@ test('CLI giro 10: la risposta persa si rilegge (stessa critica, o status); un p
 // prima — o, peggio, un'esecuzione di ieri.
 const leggiBilanci = (o) => leggiBilanciDalServer({ copiaDir: cartellaTemporanea('bilanci-copia-'), ...o });
 
-test('leggiBilanciDalServer: i quattro numeri dal documento Firestore, col token dell\'owner; fixInstructions se c\'è', async () => {
+test('leggiBilanciDalServer: i tre numeri dal documento Firestore, col token dell\'owner; fixInstructions se c\'è; un cap0 rimasto si ignora', async () => {
   const chiamate = [];
   const fetchImpl = async (url, opts) => {
     chiamate.push({ url, auth: opts.headers.Authorization });
-    return { ok: true, status: 200, json: async () => ({ fields: { cap3: { integerValue: '5' }, cap2: { integerValue: '10' }, cap1: { integerValue: '1' }, cap0: { integerValue: '0' }, fixInstructions: { stringValue: 'TESTO' } } }) };
+    return { ok: true, status: 200, json: async () => ({ fields: { cap3: { integerValue: '5' }, cap2: { integerValue: '10' }, cap1: { integerValue: '1' }, cap0: { integerValue: '4' }, fixInstructions: { stringValue: 'TESTO' } } }) };
   };
   const caps = await leggiBilanci({ fetchImpl, env: { FILO_ADMIN_ID_TOKEN: 'tok' } });
-  assert.deepEqual(caps, { cap3: 5, cap2: 10, cap1: 1, cap0: 0, fixInstructions: 'TESTO', giroStretto: false });
+  assert.deepEqual(caps, { cap3: 5, cap2: 10, cap1: 1, fixInstructions: 'TESTO', parteLocale: 'catena' });
   assert.equal(chiamate.length, 1);
   assert.match(chiamate[0].url, /config\/routines/);
   assert.equal(chiamate[0].auth, 'Bearer tok');
-  assert.equal(bilanciText(caps), 'Bilanci del giro (dal server, config/routines): cap3 5 · cap2 10 · cap1 1 · cap0 0');
+  assert.equal(bilanciText(caps), 'Bilanci del giro (dal server, config/routines): cap3 5 · cap2 10 · cap1 1');
   // Anche un doubleValue o una stringa numerica valgono; vuoto e parole no.
   assert.equal(numeroFirestore({ doubleValue: 3 }), 3);
   assert.equal(numeroFirestore({ stringValue: '4' }), 4);
@@ -815,7 +836,7 @@ test('config/routines si rilegge una volta al minuto, non a ogni invocazione —
   let chiamate = 0;
   const fetchImpl = async () => {
     chiamate += 1;
-    return { ok: true, status: 200, json: async () => ({ fields: { cap3: { integerValue: '5' }, cap2: { integerValue: '5' }, cap1: { integerValue: '2' }, cap0: { integerValue: '0' } } }) };
+    return { ok: true, status: 200, json: async () => ({ fields: { cap3: { integerValue: '5' }, cap2: { integerValue: '5' }, cap1: { integerValue: '2' } } }) };
   };
   const leggi = (now) => leggiBilanciDalServer({ fetchImpl, env: { FILO_ADMIN_ID_TOKEN: 'tok' }, copiaDir: dir, now });
 
@@ -833,7 +854,7 @@ test('config/routines si rilegge una volta al minuto, non a ogni invocazione —
   );
 });
 
-test('leggiBilanciDalServer: senza token, senza documento o senza uno dei quattro numeri si FERMA e dice cosa manca — mai un default', async () => {
+test('leggiBilanciDalServer: senza token, senza documento o senza uno dei tre numeri si FERMA e dice cosa manca — mai un default', async () => {
   await assert.rejects(
     () => leggiBilanci({ fetchImpl: async () => { throw new Error('non deve chiamare'); }, env: {}, trovaRefresh: () => null }),
     (e) => e.message === SENZA_TOKEN_MSG && /FILO_ADMIN_REFRESH_TOKEN/.test(e.message) && /tests\/agent\/\.env/.test(e.message) && /admin-login/.test(e.message),
@@ -842,13 +863,14 @@ test('leggiBilanciDalServer: senza token, senza documento o senza uno dei quattr
   await assert.rejects(
     () => leggiBilanci({ fetchImpl: conCampi({ cap3: { integerValue: '5' }, cap2: { integerValue: '10' }, cap0: { integerValue: '0' } }), env: { FILO_ADMIN_ID_TOKEN: 't' } }),
     /non ha cap1: l'owner li imposta in Gestione → Automazioni/,
+    'un cap0 rimasto dalla scala vecchia non sostituisce il cap1',
   );
   await assert.rejects(
     () => leggiBilanci({ fetchImpl: conCampi({ cap3: { integerValue: '5' }, cap2: { stringValue: '' }, cap1: { integerValue: '1' } }), env: { FILO_ADMIN_ID_TOKEN: 't' } }),
-    /non ha cap2, cap0/,
+    /non ha cap2:/,
   );
   await assert.rejects(
-    () => leggiBilanci({ fetchImpl: conCampi({ cap2: { integerValue: '10' }, cap1: { integerValue: '1' }, cap0: { integerValue: '0' } }), env: { FILO_ADMIN_ID_TOKEN: 't' } }),
+    () => leggiBilanci({ fetchImpl: conCampi({ cap2: { integerValue: '10' }, cap1: { integerValue: '1' } }), env: { FILO_ADMIN_ID_TOKEN: 't' } }),
     /non ha cap3/,
     'un documento di prima della separazione dei bilanci: manca il bilancio dei 3, e lo dice',
   );
@@ -868,8 +890,9 @@ test('leggiBilanciDalServer: senza token, senza documento o senza uno dei quattr
 
 test('withCritique senza i bilanci lancia: non c\'è un default con cui rimpiazzarli', () => {
   const s = withRequest({}, 'r', { request: 'fai X', sha: SHA });
-  assert.throws(() => withCritiqueRaw(s, 'r', { critique: LUNGA_FIX, sha: SHA }), /senza i bilanci cap3, cap2, cap1, cap0/);
-  assert.throws(() => withCritiqueRaw(s, 'r', { critique: LUNGA_FIX, sha: SHA, caps: { cap3: 5, cap2: 5, cap1: 2 } }), /senza i bilanci cap0/);
+  assert.throws(() => withCritiqueRaw(s, 'r', { critique: LUNGA_FIX, sha: SHA }), /senza i bilanci cap3, cap2, cap1\b(?!, cap0)/);
+  assert.throws(() => withCritiqueRaw(s, 'r', { critique: LUNGA_FIX, sha: SHA, caps: { cap3: 5, cap2: 5, cap0: 0 } }), /senza i bilanci cap1\b/);
+  assert.equal(withCritiqueRaw(s, 'r', { critique: LUNGA_FIX, sha: SHA, caps: { cap3: 5, cap2: 5, cap1: 2 } }).ok, true, 'senza cap0 non manca niente');
 });
 
 test('CLI: né status né start mettono i bilanci davanti a chi verifica; con un server irraggiungibile o un documento incompleto si fermano con l\'errore', async () => {
@@ -879,13 +902,13 @@ test('CLI: né status né start mettono i bilanci davanti a chi verifica; con un
   // — sapere quanti giri restano per un livello orienta il livello.
   const st = vl(casa, 'status');
   assert.equal(st.code === 0 || st.code === 1, true, st.out);
-  assert.doesNotMatch(st.out, /cap2|cap1|cap0|Bilanci/);
+  assert.deepEqual(spieNelTesto(st.out), [], 'spie di tests/helpers/formule-vietate.mjs nella stampa dello stato');
   assert.match(st.out, /Server raggiunto/);
   const start = vl(casa, 'start', 'richiesta di prova');
   assert.equal(start.code, 0, start.out);
   // Il compito consegnato a chi verifica (l'uscita normale) NON porta i
   // bilanci: sapere prima quanti giri restano orienta il livello che scrive.
-  assert.doesNotMatch(start.out, /cap2 5|Bilanci del giro/);
+  assert.deepEqual(spieNelTesto(start.out), [], 'spie di tests/helpers/formule-vietate.mjs nel compito di avvio');
   // Un giro con la critica: i bilanci residui sono quelli del server (5 → 4).
   const cr = vl(casa, 'critica', LUNGA_FIX);
   assert.equal(cr.code, 0, cr.out);
@@ -899,7 +922,7 @@ test('CLI: né status né start mettono i bilanci davanti a chi verifica; con un
   assert.match(giu.stderr, /rete/);
 
   // Documento senza cap1: si ferma e dice quale manca, anche su critica.
-  const parziale = await fintoConfigRoutines({ FINTO_CAPS: JSON.stringify({ cap3: 5, cap2: 5, cap0: 0 }) });
+  const parziale = await fintoConfigRoutines({ FINTO_CAPS: JSON.stringify({ cap3: 5, cap2: 5 }) });
   try {
     const env = { ...process.env, FILO_ROUTINE_CONFIG_URL: parziale.url, FILO_REPO_ROOT: casa };
     const r = spawnSync(process.execPath, [resolve(_ROOT, 'scripts', 'verify-local.mjs'), 'critica', LUNGA_FIX], { cwd: casa, encoding: 'utf8', env });
@@ -914,25 +937,27 @@ test('la coda locale è il testo del server più le sole differenze locali', asy
   const { codaDalServer } = await import('../../scripts/verify-local.mjs');
   assert.equal(codaDalServer(''), '', 'senza testo dal server non si inventa niente: decide il ripiego');
   assert.equal(codaDalServer('   '), '');
-  const t = codaDalServer('FASE 2 — adesso correggi tu.\n8. Consegna: node scripts/dispatch.mjs --record-fixed <id>');
-  assert.ok(t.startsWith('FASE 2 — adesso correggi tu.'), 'il testo del server arriva intero e per primo');
+  const t = codaDalServer('FASE 2 — il testo del server.\n8. Consegna: node scripts/dispatch.mjs --record-fixed <id>');
+  assert.ok(t.startsWith('FASE 2 — il testo del server.'), 'il testo del server arriva intero e per primo');
   assert.match(t, /IN LOCALE/);
   assert.match(t, /verify-local\.mjs corretto/, 'la consegna locale è detta per esteso');
   assert.match(t, /non c'è un biglietto/);
   const coda = codaText({ findings: [{ level: 2, text: 'rotto' }], derived: [], budgets: {}, branch: 'claude/x', instructions: t });
-  assert.match(coda, /FASE 2 — adesso correggi tu\./);
+  assert.match(coda, /FASE 2 — il testo del server\./);
   assert.match(coda, /verify-local\.mjs corretto/);
 });
 
 // ─── Giro stretto: dopo una correzione, la verifica controlla la chiusura ────
 
-test('giro stretto: l\'interruttore si legge coi bilanci, e solo un true esplicito lo accende', async () => {
-  const conCampi = (extra) => async () => ({ ok: true, status: 200, json: async () => ({ fields: { cap3: { integerValue: '5' }, cap2: { integerValue: '5' }, cap1: { integerValue: '2' }, cap0: { integerValue: '0' }, ...extra } }) });
+// Un giro locale non ha la classe della consegna: segue quella dell'irreparabile (#2506), il vecchio interruttore no.
+test('giro stretto: la parte della classe irreparabile si legge coi bilanci; assente o storta vale la catena', async () => {
+  const conCampi = (extra) => async () => ({ ok: true, status: 200, json: async () => ({ fields: { cap3: { integerValue: '5' }, cap2: { integerValue: '5' }, cap1: { integerValue: '2' }, ...extra } }) });
   const leggi = (extra) => leggiBilanci({ fetchImpl: conCampi(extra), env: { FILO_ADMIN_ID_TOKEN: 't' } });
-  assert.equal((await leggi({})).giroStretto, false, 'campo assente = spento');
-  assert.equal((await leggi({ giroStretto: { booleanValue: false } })).giroStretto, false);
-  assert.equal((await leggi({ giroStretto: { stringValue: 'true' } })).giroStretto, false, 'un tipo storto non accende');
-  assert.equal((await leggi({ giroStretto: { booleanValue: true } })).giroStretto, true);
+  const classi = (parte) => ({ classiVerifica: { mapValue: { fields: { irreparabile: { mapValue: { fields: { parte } } } } } } });
+  assert.equal((await leggi({})).parteLocale, 'catena', 'campo assente = la partenza');
+  assert.equal((await leggi({ giroStretto: { booleanValue: true } })).parteLocale, 'catena', 'il vecchio interruttore non conta più');
+  assert.equal((await leggi(classi({ stringValue: 'tutto' }))).parteLocale, 'catena', 'un valore storto non accorcia la verifica');
+  assert.equal((await leggi(classi({ stringValue: 'verifica' }))).parteLocale, 'verifica');
 });
 
 test('giro stretto: il perimetro nasce dalla correzione consegnata e vale solo per la verifica subito dopo', () => {
@@ -942,16 +967,17 @@ test('giro stretto: il perimetro nasce dalla correzione consegnata e vale solo p
   const dopo = withRequest(corretto.state, 'r', { request: 'fai X', sha: ALTRO_SHA });
   assert.equal(dopo.r.chiusura.shaPrima, SHA, 'lo sha di prima è quello della critica');
   assert.deepEqual(dopo.r.chiusura.rilievi.map((f) => f.level), [2], 'solo i rilievi che il giro doveva correggere');
-  assert.equal(ambitoLocale({ giroStretto: true }, dopo.r), 'chiusura');
-  assert.equal(ambitoLocale({ giroStretto: false }, dopo.r), 'pieno', 'interruttore spento = verifica piena');
-  assert.equal(ambitoLocale({}, dopo.r), 'pieno', 'interruttore assente = spento');
+  const stretto = { parteLocale: 'verifica' };
+  assert.equal(ambitoLocale(stretto, dopo.r), 'chiusura');
+  assert.equal(ambitoLocale({ parteLocale: 'catena' }, dopo.r), 'pieno', 'la catena = verifica piena');
+  assert.equal(ambitoLocale({}, dopo.r), 'pieno', 'parte assente = verifica piena');
   // Uno start rilanciato (verificatore morto a metà) resta di chiusura.
-  assert.equal(ambitoLocale({ giroStretto: true }, withRequest(dopo, 'r', { request: 'fai X', sha: ALTRO_SHA }).r), 'chiusura');
-  // Al primo giro, e dopo un pass, non c'è niente da chiudere.
-  assert.equal(ambitoLocale({ giroStretto: true }, withRequest({}, 'r', { request: 'fai X', sha: SHA }).r), 'pieno');
+  assert.equal(ambitoLocale(stretto, withRequest(dopo, 'r', { request: 'fai X', sha: ALTRO_SHA }).r), 'chiusura');
+  // Al primo giro, e dopo un pass, non c'è niente da chiudere: in locale il mandato corto non c'è, si verifica tutto.
+  assert.equal(ambitoLocale(stretto, withRequest({}, 'r', { request: 'fai X', sha: SHA }).r), 'pieno');
   const passato = withCritique(dopo, 'r', { critique: 'Provato tutto il perimetro: regge.', sha: ALTRO_SHA });
   assert.equal(passato.outcome, 'pass');
-  assert.equal(ambitoLocale({ giroStretto: true }, withRequest(passato.state, 'r', { request: 'fai X', sha: ALTRO_SHA }).r), 'pieno');
+  assert.equal(ambitoLocale(stretto, withRequest(passato.state, 'r', { request: 'fai X', sha: ALTRO_SHA }).r), 'pieno');
 });
 
 test('giro stretto: il compito consegna il testo di chiusura col perimetro leggibile; il giro pieno resta com\'era', () => {
@@ -963,7 +989,7 @@ test('giro stretto: il compito consegna il testo di chiusura col perimetro leggi
   assert.match(chiusura, /Perimetro di questo giro[\s\S]*\[2i\] Salva non salva col titolo vuoto/);
   assert.match(chiusura, /git diff abc1234\.\.HEAD/);
   assert.match(chiusura, /seconda eccezione/, 'il divieto del diff dichiara la sua eccezione');
-  assert.doesNotMatch(chiusura, /cap[012]|Bilanci/);
+  assert.deepEqual(spieNelTesto(chiusura), [], 'spie di tests/helpers/formule-vietate.mjs nel compito di chiusura');
   const pieno = buildVerifierBrief({ request: 'fai X', branch: 'claude/x', recipe: readRecipe(_ROOT), history: [] });
   assert.doesNotMatch(pieno, /Perimetro di questo giro|seconda eccezione|controllo di chiusura/);
   assert.match(pieno, /prova a far fallire la cosa chiesta/);
@@ -971,15 +997,18 @@ test('giro stretto: il compito consegna il testo di chiusura col perimetro leggi
   assert.equal(readRecipe(_ROOT, 'lampo'), readRecipe(_ROOT));
 });
 
-test('CLI giro stretto: dopo «corretto», start consegna la chiusura solo con l\'interruttore acceso', async () => {
-  const acceso = await fintoConfigRoutines({ FINTO_CAPS: JSON.stringify({ ...CAPS_TEST, giroStretto: true }) });
+test('CLI giro stretto: dopo «corretto», start consegna la chiusura solo con la classe irreparabile alla parte «verifica»', async () => {
+  const acceso = await fintoConfigRoutines({ FINTO_CAPS: JSON.stringify({ ...CAPS_TEST, classiVerifica: { irreparabile: { parte: 'verifica' } } }) });
   try {
     const casa = depositoUsaEGetta();
     const env = { ...process.env, FILO_REPO_ROOT: casa, FILO_ROUTINE_CONFIG_URL: acceso.url };
-    const lancia = (...args) => spawnSync(process.execPath, [resolve(_ROOT, 'scripts', 'verify-local.mjs'), ...args], { cwd: casa, encoding: 'utf8', env });
+    const lancia = (...args) => {
+      if (args[0] === 'critica') faiLaLettura(casa);
+      return spawnSync(process.execPath, [resolve(_ROOT, 'scripts', 'verify-local.mjs'), ...args], { cwd: casa, encoding: 'utf8', env });
+    };
     const primo = lancia('start', 'richiesta di prova');
     assert.equal(primo.status, 0, primo.stderr);
-    assert.doesNotMatch(primo.stdout, /Perimetro di questo giro/, 'il primo giro è pieno anche a interruttore acceso');
+    assert.doesNotMatch(primo.stdout, /Perimetro di questo giro/, 'il primo giro locale è pieno: il mandato corto vuole la tabella della consegna');
     assert.match(primo.stderr, /Ambito della verifica: pieno/);
     assert.equal(lancia('critica', LUNGA_FIX).status, 0);
     _write(resolve(casa, 'a.txt'), 'corretto', 'utf8');
@@ -990,7 +1019,7 @@ test('CLI giro stretto: dopo «corretto», start consegna la chiusura solo con l
     assert.equal(secondo.status, 0, secondo.stderr);
     assert.match(secondo.stdout, /Perimetro di questo giro[\s\S]*\[2i\] rotto/);
     assert.match(secondo.stderr, /Ambito della verifica: chiusura/);
-    // Stesso stato, interruttore spento (il server di tutto il file): pieno.
+    // Stesso stato, la catena di partenza (il server di tutto il file): pieno.
     const spento = vl(casa, 'start');
     assert.equal(spento.code, 0, spento.out);
     assert.doesNotMatch(spento.out, /Perimetro di questo giro/);
@@ -1018,7 +1047,7 @@ test('giro stretto dopo un riallineamento a main: il diff della chiusura resta l
 
 test('la coda locale dice che fermare il lavoro da lì non si può, e cosa fare al suo posto', async () => {
   const { codaDalServer } = await import('../../scripts/verify-local.mjs');
-  const t = codaDalServer('FASE 2 — adesso correggi tu.');
+  const t = codaDalServer('FASE 2 — il testo del server.');
   assert.match(t, /non c'è `--segnala`, quindi qui una segnalazione non ferma niente da sola/);
   assert.match(t, /PER PRIMO nel report/);
   assert.match(t, /fermare il lavoro/);

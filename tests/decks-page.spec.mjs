@@ -6,6 +6,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { clickConfirm } from './helpers/confirm.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 // Rinomina il mazzo aperto nel Builder passando dallo switcher (§8.2):
 // click sul nome → "Rinomina…" → campo di modifica → Invio.
@@ -42,13 +43,13 @@ test('creare, rinominare, duplicare ed eliminare un mazzo dalla libreria', async
 
   // Duplica dal menu contestuale (tasto destro sulla card).
   await card.click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Duplica' }).click();
+  await menuDi(page).scegli('Duplica');
   await expect(page.locator('[data-deck-id]')).toHaveCount(2);
   await expect(page.locator('[data-deck-id]', { hasText: 'Izzet Spellslinger (copia)' })).toHaveCount(1);
 
   // Elimina la copia (conferma nel popup di Filo, mai window.confirm nativo).
   await page.locator('[data-deck-id]', { hasText: '(copia)' }).click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Elimina' }).click();
+  await menuDi(page).scegli('Elimina');
   await clickConfirm(page, 'ok');
   await expect(page.locator('[data-deck-id]')).toHaveCount(1);
 });

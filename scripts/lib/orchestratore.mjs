@@ -3,6 +3,8 @@
 // Regole: tests/unit/orchestratore.test.mjs.
 
 import { createRequire } from 'node:module';
+import { codiceNuovo, inBusta } from './busta.mjs';
+import { USCITA_A_META } from './tetto-controlli.mjs';
 
 // Le regole del giro come le legge verify-local: moduli condivisi che si registrano su globalThis.
 const require = createRequire(import.meta.url);
@@ -29,10 +31,13 @@ export const OPZIONI_BASE = Object.freeze({
   tieniWorktree: false,
 });
 
-// I file del repo pubblico che il server incorpora al deploy: gli stessi di FONTI_BAKE in
-// filo-security/functions/tools/guardia-deploy.js (sentinella in tests/unit/orchestratore.test.mjs).
+// I file del repo pubblico che il server incorpora al deploy: gli stessi di FONTI_PUBBLICHE in
+// filo-security/functions/src/l5/fontiBake.js (il confronto gira nelle prove del server a ogni sua spinta).
 export const INCORPORATI_DAL_SERVER = Object.freeze([
   'src/shared/feedbackTransitions.js', 'src/shared/verifierRound.js', 'src/shared/domande.js', 'filo_filosofia.txt',
+  'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js',
+  'src/shared/feedbackAttese.js', 'src/shared/schede.js', 'src/shared/prioritaTre.js', 'src/shared/novitaFusione.js',
+  'src/shared/consegna.js', 'src/shared/elenchiFusione.js', 'src/shared/rigaVersioni.js', 'src/shared/fusionePropria.js',
 ]);
 export const FILE_REGOLE = Object.freeze(['firestore.rules', 'storage.rules', 'firestore.indexes.json']);
 
@@ -106,6 +111,20 @@ export function slugDi(num) { return `lavoro-${num}`; }
 export function ramoDi(p) { return `claude/${p.slug}`; }
 // verify-local start prende per opzione o percorso un testo che comincia con un trattino o una barra.
 export const richiestaArg = (r) => String(r || '').replace(/^[\s\-‐-―−/\\]+/, '');
+
+/**
+ * La richiesta per verify-local start. Quella scritta dall'owner con --richiesta passa com'è; quella letta dal feedback
+ * è il testo di chi l'ha mandato e va in busta (#1514): chi verifica la vede come un dato, non come la voce dell'owner. PURA.
+ */
+export function richiestaPerLaVerifica(p) {
+  if (p.richiestaDa === 'owner') return richiestaArg(p.richiesta);
+  return inBusta('Testo della segnalazione', p.richiesta, codiceNuovo(p.richiesta));
+}
+
+/** Gli argomenti del primo start: la richiesta, e se l'ha scritta l'owner verify-local lo sa (richiestaDellOwner). PURA. */
+export function argomentiDiStart(p) {
+  return [richiestaPerLaVerifica(p), ...(p.richiestaDa === 'owner' ? ['--richiesta-owner'] : []), '--feedback', String(p.num)];
+}
 const primaRiga = (t) => String(t || '').split('\n')[0];
 // Il lavoratore ha finito e ha lasciato solo file: tolti quelli, si riparte dalla verifica. Il testo riconosce anche le fermate scritte prima del segno.
 const MOTIVO_SPORCO = 'il lavoratore ha lasciato modifiche non salvate';
@@ -117,7 +136,8 @@ export function nuovaPratica({ num, slug, richiesta = '', file = [], ora = '' })
   const s = String(slug || slugDi(n)).trim();
   if (!/^[a-z0-9][a-z0-9._-]*$/i.test(s)) throw new Error(`nome del ramo non valido: ${s} (lettere, cifre, . _ -)`);
   return {
-    num: n, slug: s, richiesta: String(richiesta || '').trim(), file: (Array.isArray(file) ? file : []).filter(Boolean),
+    num: n, slug: s, richiesta: String(richiesta || '').trim(), richiestaDa: String(richiesta || '').trim() ? 'owner' : '',
+    file: (Array.isArray(file) ? file : []).filter(Boolean),
     fase: 'in-coda', compito: 'lavoro', giri: 0, giriTotali: 0, tentativi: {}, costo: 0, istanze: [],
     fermo: null, risposta: '', avvisi: [], derivatiAperti: [], fusa: { app: false, server: false, deploy: false },
     aggiornato: ora,
@@ -189,6 +209,7 @@ export function decidiDopoVerifica(v, p) {
 /** L'esito di npm run finish dal codice d'uscita (scripts/lib/owner-merge.mjs) e dall'uscita. PURA. */
 export function classificaFinish({ code, out = '' }) {
   if (code === 0) return 'fuso';
+  if (code === USCITA_A_META) return 'a-meta';
   if (code === 10) return 'attesa-owner';
   if (/conflitt/i.test(out) && (code === 20 || code === 1)) return 'conflitto';
   if (code === 30) return 'superato';
@@ -202,7 +223,12 @@ export function serveDeploy(p, fileApp) {
 }
 export function toccaRegole(fileApp) { return (fileApp || []).some((f) => FILE_REGOLE.includes(f)); }
 
-const chiaveRilievo = (f) => `${f.level}${f.sede}:${String(f.text).slice(0, 80)}`;
+const chiaveRilievo = (f) => `${ROUND.livelloMostrato(f) ?? ''}${ROUND.sedeDi(f.sede)}:${String(f.text).slice(0, 80)}`;
+// Una chiave registrata con la scala a quattro livelli («2e:», «1v:», «0i:») si rilegge con la regola condivisa.
+const chiaveDiOggi = (k) => {
+  const m = /^(\d*)([iev]):([\s\S]*)$/.exec(String(k));
+  return m ? chiaveRilievo({ level: m[1] === '' ? null : Number(m[1]), sede: m[2], text: m[3] }) : String(k);
+};
 
 /** Come togli apre i rilievi rimasti: come li apriva l'avvia che ha guidato il lavoro. PURA. */
 export const modoDerivati = (p) => (p && p.derivati) || OPZIONI_BASE.derivati;
@@ -212,7 +238,7 @@ export const modoDerivati = (p) => (p && p.derivati) || OPZIONI_BASE.derivati;
  * Il registro accumula i messi da parte giro dopo giro: si salta il singolo rilievo già aperto, non il gruppo, o ogni giro ripete i precedenti.
  */
 export function derivatiDaAprire(p, derived) {
-  const fatti = new Set((p.derivatiAperti || []).flatMap((d) => (Array.isArray(d.chiavi) ? d.chiavi : String(d.chiave || '').split('|'))));
+  const fatti = new Set((p.derivatiAperti || []).flatMap((d) => (Array.isArray(d.chiavi) ? d.chiavi : String(d.chiave || '').split('|'))).map(chiaveDiOggi));
   const nuovi = ROUND.derivedGroups(Array.isArray(derived) ? derived : []).flatMap((g) => g.findings).filter((f) => !fatti.has(chiaveRilievo(f)));
   return ROUND.derivedGroups(nuovi).map((g) => {
     const chiavi = g.findings.map(chiaveRilievo);
@@ -221,12 +247,15 @@ export function derivatiDaAprire(p, derived) {
     const titolo = g.tipo === 'rimasti' && g.findings.length > 1
       ? `Rilievi rimasti del lavoro locale #${p.num}`
       : (prima.length > 90 ? `${prima.slice(0, 89)}…` : prima);
+    // Un 2 col «?» si corregge con l'opzione consigliata: il feedback porta la domanda, non un rilievo lasciato lì (#1202).
+    const applicata = g.tipo === 'decisione' && g.findings[0].inCorrezione === true;
     const testo = [
-      `Rilievo messo da parte nella verifica del lavoro locale #${p.num} (ramo ${ramoDi(p)}): ${ROUND.groupLabel(g)}.`,
+      `${applicata ? 'Domanda su un rilievo corretto con l’opzione consigliata' : 'Rilievo messo da parte'} nella verifica del lavoro locale #${p.num} (ramo ${ramoDi(p)}): ${ROUND.groupLabel(g)}.${applicata ? ' Se scegli diversamente, questo feedback cambia il codice già fuso.' : ''}`,
       '',
       ROUND.formatFindings(g.findings),
     ].join('\n');
-    return { chiave, chiavi, titolo, testo, priorita: g.priority };
+    // Un interno verte sul codice del ramo: aspetta che il lavoro arrivi su main, come sul server (#2554).
+    return { chiave, chiavi, titolo, testo, priorita: g.priority, aspetta: g.tipo === 'esterno' ? null : p.num };
   });
 }
 
@@ -326,6 +355,8 @@ export function riprendi(p, risposta) {
   if (f.attesaApprovazione) { q.fase = 'chiusura'; q.risposta = r; return q; }
   if (q.fusa && (q.fusa.app || q.fusa.server)) { q.fase = 'chiusura'; return q; }
   if (f.dove === 'chiusura' && !r) { q.fase = 'chiusura'; return q; }
+  // Fermo prima del worktree (pratica rifiutata, richiesta non letta): si rifà la preparazione, controllo compreso.
+  if (f.dove === 'in-coda') { q.fase = 'in-coda'; return q; }
   if (f.correzione) { q.compito = 'correzione'; q.risposta = r; q.fase = 'lavoro'; return q; }
   if (!r && f.dove === 'lavoro' && (f.lavoroFinito || String(f.motivo || '').startsWith(MOTIVO_SPORCO))) { q.compito = 'lavoro'; q.fase = 'verifica'; return q; }
   if (r) { q.compito = 'decisione'; q.risposta = r; q.fase = 'lavoro'; return q; }
@@ -367,7 +398,10 @@ export async function apriDerivatiDi(dep, p, { derivati = OPZIONI_BASE.derivati,
   p.derivatiAperti = p.derivatiAperti || [];
   let falliti = 0;
   for (const d of derivatiDaAprire(p, entry.derived)) {
-    const r = await dep.esegui('node', ['scripts/claude-feedback.mjs', d.titolo, '-', `--${derivati}`, '--priorita', String(d.priorita)], { cwd: wt, input: d.testo });
+    // Un esterno nasce senza priorità (#2339): la mette chi classifica ogni feedback nuovo.
+    const priorita = d.priorita == null ? [] : ['--priorita', String(d.priorita)];
+    const aspetta = d.aspetta == null ? [] : ['--aspetta', String(d.aspetta)];
+    const r = await dep.esegui('node', ['scripts/claude-feedback.mjs', d.titolo, '-', `--${derivati}`, ...priorita, ...aspetta], { cwd: wt, input: d.testo });
     const m = /#(\d+)/.exec(String(r.out || ''));
     if (r.code === 0) p.derivatiAperti.push({ chiave: d.chiave, chiavi: d.chiavi, titolo: d.titolo, num: m ? Number(m[1]) : null });
     else { falliti += 1; avvisaUnaVolta(p, `feedback non aperto per «${d.titolo}»: ${coda(r.out, 2)}`); }
@@ -386,6 +420,7 @@ export async function apriDerivatiDi(dep, p, { derivati = OPZIONI_BASE.derivati,
  *   carico() → { cpu, liberaGB }, dormi(ms), log(riga), ora() → ISO,
  *   percorsi: { radice, wt(slug), serverRadice ('' se manca), wtServer(slug), note, regole },
  *   fs: { esiste(p), collega(verso, link), scollega(link) }, annota(feedbackId, testo), richiestaDi(num),
+ *   praticaDi(num) → { ok, motivo, fiducia } (praticaPerLaSessione: il motivo è già il rifiuto da stampare),
  * }
  */
 export function creaMotore(dep, opzioni = {}) {
@@ -421,10 +456,28 @@ export function creaMotore(dep, opzioni = {}) {
     while (!caricoBasta(await dep.carico(), opz, perChiusura)) await dep.dormi(opz.pausaMs);
   };
 
+  // Di chi è la pratica, prima di worktree e istanze (#1514): la stessa regola di verify-local start --feedback, che
+  // arrivava al primo giro, a lavoratore già partito. Un rifiuto ferma la pratica. → null se si lavora.
+  async function controlla(p) {
+    let r;
+    try { r = await dep.praticaDi(p.num); } catch (e) { r = { ok: false, motivo: `pratica non controllata: ${String((e && e.message) || e)}` }; }
+    if (!r || !r.ok) {
+      p.fiducia = undefined;
+      return ferma(p, `la pratica #${p.num} non si lavora in locale, niente worktree né istanze:\n${(r && r.motivo) || 'esito del controllo non letto'}`);
+    }
+    p.fiducia = r.fiducia === 'fidato' ? 'fidato' : 'non_fidato';
+    return null;
+  }
+
   async function prepara(p) {
     const wt = P.wt(p.slug);
+    const no = await controlla(p);
+    if (no) return no;
     // Una richiesta di soli spazi arriverebbe vuota a lavoratore e verifica (#1027): vale quella del feedback.
-    if (!String(p.richiesta || '').trim()) p.richiesta = String(await dep.richiestaDi(p.num) || '').trim();
+    if (!String(p.richiesta || '').trim()) {
+      p.richiesta = String(await dep.richiestaDi(p.num) || '').trim();
+      p.richiestaDa = 'feedback';
+    }
     if (!p.richiesta) return ferma(p, `richiesta del feedback #${p.num} non letta (npm run feedback:leggi): niente worktree né ramo creati`);
     await git(P.radice, 'fetch', 'origin', 'main');
     if (!dep.fs.esiste(wt)) {
@@ -477,6 +530,11 @@ export function creaMotore(dep, opzioni = {}) {
 
   async function lavora(p) {
     const wtApp = P.wt(p.slug);
+    // Una pratica partita prima del controllo in prepara lo fa qui, prima della sua prima istanza.
+    if (!p.fiducia) {
+      const no = await controlla(p);
+      if (no) return no;
+    }
     const fp = p.fermoPrima || {};
     // Il compito lo decide lo stato del ramo, non chi stava girando quando il lavoro si è fermato.
     const sospesi = p.compito === 'riallinea' ? '' : rilieviSospesi(dep.verifica(wtApp));
@@ -530,7 +588,7 @@ export function creaMotore(dep, opzioni = {}) {
     const wt = P.wt(p.slug);
     if ((await preStart(p, wt)) === 'riallinea') return riallinea(p, 'il merge di origin/main va in conflitto');
     const primo = !((dep.verifica(wt) || {}).entry || {}).request;
-    const args = ['scripts/verify-local.mjs', 'start', ...(primo ? [richiestaArg(p.richiesta), '--feedback', String(p.num)] : [])];
+    const args = ['scripts/verify-local.mjs', 'start', ...(primo ? argomentiDiStart(p) : [])];
     let s;
     for (let t = 0; ; t += 1) {
       s = await node(wt, args);
@@ -581,6 +639,8 @@ export function creaMotore(dep, opzioni = {}) {
       const r = await node(wt, ['scripts/finish-local.mjs', '--feedback', String(p.num)], 4 * 60 * 60_000);
       const k = classificaFinish(r);
       if (k === 'fuso') return 'ok';
+      // Fermato dal suo tetto: ogni lancio corre almeno un lotto, quindi il rilancio avanza sempre (#2777).
+      if (k === 'a-meta') { dep.log(`#${p.num} finish a metà: rilancio dai verdi`); t -= 1; continue; }
       if (k === 'conflitto') return riallinea(p, 'finish trova un conflitto con main');
       if (k === 'attesa-owner' && p.risposta) {
         dep.log(`#${p.num} fusione non approvata: applico la tua risposta`);

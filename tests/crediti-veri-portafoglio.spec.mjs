@@ -1,7 +1,5 @@
-// Con un portafoglio le cifre dei crediti che Filo dice fuori dalla pagina
-// Crediti sono quelle del server (#816): la chat, il messaggio d'invio di una
-// segnalazione, il riquadro della risoluzione. Il vecchio conteggio locale non
-// riceve più premi.
+// Con un portafoglio la chat dice il saldo del server (#816); l'invio di una segnalazione e il riquadro della
+// risoluzione non hanno cifre (#3148), e il vecchio conteggio locale non riceve premi.
 //
 // Server dei crediti e identità sono un HTTP locale (come wallet-credits.spec):
 // le variabili vanno nell'ambiente prima che la fixture lanci Electron.
@@ -210,12 +208,12 @@ test('una lettura del saldo partita prima e finita dopo non prende il posto di q
   expect(await app.evaluate(() => globalThis.SN_WALLET_MAIN.ultimaLettura().state.server.balance.credits)).toBe(3900);
 });
 
-test('invio di una segnalazione col portafoglio: niente +5, il conteggio locale fermo, il premio lo mostra la pagina Crediti', async ({ app, openTab }) => {
+test('invio di una segnalazione col portafoglio: niente cifre né premi, il conteggio locale fermo', async ({ app }) => {
   const page = await homeDiAvvio(app);
   await riscatta(app);
   await app.evaluate(() => {
+    // La rete finta consegna subito: il riquadro dice «inviato» solo a consegna avvenuta (#1667).
     globalThis.SN_FEEDBACK.submit = async () => ({ id: 'fbNuovo', failed: [] });
-    globalThis.SN_FEEDBACK_OUTBOX._setAuto(false);
   });
   const prima = await saldoLocale(app);
 
@@ -226,50 +224,11 @@ test('invio di una segnalazione col portafoglio: niente +5, il conteggio locale 
   await expect(page.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 4_000 });
 
   const toast = page.locator('.sn-toast').filter({ hasText: 'Feedback inviato' });
-  await expect(toast).toContainText('Il premio arriva sul tuo saldo dopo i controlli.');
+  await expect(toast).toBeVisible();
+  await expect(toast).not.toContainText('premio');
   await expect(toast).not.toContainText('+');
   await expect(page.locator('.sn-fb-credit-label')).toHaveCount(0);
   expect(await saldoLocale(app)).toBe(prima);
-
-  // I controlli passano: il server accredita il premio vero, e la pagina
-  // Crediti lo mostra fra i movimenti.
-  grants = [{ at: new Date().toISOString(), credits: 10, why: 'feedback_sent:fbNuovo' }, ...grants];
-  const crediti = await openTab('filo://credits/credits.html');
-  const primo = crediti.locator('#moves li').first();
-  await expect(primo).toContainText('+10', { timeout: 15_000 });
-  await expect(primo).toContainText('Segnalazione inviata');
-});
-
-// #1077 — il server paga al più N premi d'invio al giorno per portafoglio: oltre, il messaggio d'invio non
-// promette un premio che non arriverà. Contano quelli già arrivati oggi e gli invii fatti dopo la lettura.
-test('invio oltre il tetto giornaliero dei premi: il messaggio dice che questo arriva senza premio', async ({ app }) => {
-  const page = await homeDiAvvio(app);
-  tetto = 2;
-  grants = [{ at: new Date().toISOString(), credits: 10, why: 'feedback_sent:fbStamattina' }, ...grants];
-  await riscatta(app);
-  await app.evaluate(async () => {
-    globalThis.SN_FEEDBACK.submit = async () => ({ id: `fb${Date.now()}`, failed: [] });
-    globalThis.SN_FEEDBACK_OUTBOX._setAuto(false);
-    await globalThis.SN_WALLET_MAIN.readState();
-  });
-  const invia = async (testo) => {
-    await page.evaluate(() => window.SN_FEEDBACK_UI.open());
-    await expect(page.locator('.sn-fb-modal')).toBeVisible();
-    await page.locator('.sn-fb-text').fill(testo);
-    await page.locator('.sn-fb-send').click();
-    await expect(page.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 4_000 });
-    return page.locator('.sn-toast').filter({ hasText: 'Feedback inviato' }).last();
-  };
-
-  // Uno già pagato stamattina, tetto a due: questo ha ancora il premio.
-  let toast = await invia('Il tasto indietro non torna alla pagina di prima');
-  await expect(toast).toContainText('Il premio arriva sul tuo saldo dopo i controlli.');
-  // Il premio di quello appena mandato non è ancora arrivato, ma conta: il tetto è pieno.
-  toast = await invia('La barra delle schede sparisce a schermo intero');
-  await expect(toast).toContainText('Il premio vale per i primi 2 feedback del giorno. Questo non ne riceve.');
-  await expect(toast).not.toContainText('Il premio arriva sul tuo saldo');
-  await expect(toast).not.toContainText('+');
-  await page.screenshot({ path: 'tests/.shots/1077-tetto-premi-invio.png' });
 });
 
 // Le schede pubbliche di QUESTA installazione, senza rete (come in
@@ -291,7 +250,7 @@ async function semina(app, schede) {
   }, { schede });
 }
 
-test('riquadro della risoluzione col portafoglio: la cifra del server, l\'archiviata senza cifra, e chi aspetta il movimento aspetta', async ({ app, openTab }) => {
+test('riquadro della risoluzione col portafoglio: nessuna cifra, l\'archiviata detta così, e chi aspetta il movimento aspetta', async ({ app }) => {
   const page = await homeDiAvvio(app);
   await page.waitForTimeout(500);
   await riscatta(app);
@@ -314,18 +273,15 @@ test('riquadro della risoluzione col portafoglio: la cifra del server, l\'archiv
   await expect(voci).toHaveCount(2);
   const fatto = voci.filter({ hasText: 'Il tasto indietro' });
   const archiviato = voci.filter({ hasText: 'Un doppione' });
-  // La cifra è quella del movimento del server (50), non quella della scheda (300).
-  await expect(fatto.locator('.dash-thanks-item-credits')).toHaveText('+50');
-  await expect(archiviato.locator('.dash-thanks-item-credits')).toHaveCount(0);
+  await expect(fatto).toBeVisible();
+  await expect(overlay).not.toContainText('crediti');
   await expect(archiviato.locator('.dash-thanks-item-body')).toHaveText('L’abbiamo chiuso senza modifiche.');
-  await expect(page.locator('.dash-thanks-total')).toContainText('+50 crediti');
   await expect(page.locator('.dash-recap-title')).toHaveText('Grazie! I tuoi feedback sono stati chiusi');
   await page.waitForTimeout(800); // fine della comparsa, per lo scatto
   await page.screenshot({ path: 'tests/.shots/crediti-veri-riquadro.png' }).catch(() => {});
   expect(await saldoLocale(app)).toBe(prima);
 
-  // Il movimento arriva: al controllo successivo si annuncia, con la sua cifra,
-  // e le due già annunciate non tornano.
+  // Il movimento arriva: al controllo successivo si annuncia, e le due già annunciate non tornano.
   grants = [{ at: new Date().toISOString(), credits: 50, why: 'feedback_closed:fbInAttesa' }, ...grants];
   await app.evaluate(async (_e, ids) => globalThis.SN_FEEDBACK_MINE.scrivi({ ids, checkedAt: 0 }), schede.map((c) => c._id));
   await page.reload();
@@ -333,14 +289,8 @@ test('riquadro della risoluzione col portafoglio: la cifra del server, l\'archiv
   await expect(page.locator('#thanksOverlay')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.dash-thanks-item')).toHaveCount(1);
   await expect(page.locator('.dash-thanks-item-title')).toHaveText('#803 Il menu che sparisce');
-  await expect(page.locator('.dash-thanks-item-credits')).toHaveText('+50');
   await expect(page.locator('.dash-recap-title')).toHaveText('Grazie! Il tuo feedback è stato risolto');
   expect(await saldoLocale(app)).toBe(prima);
-
-  const crediti = await openTab('filo://credits/credits.html');
-  const primo = crediti.locator('#moves li').first();
-  await expect(primo).toContainText('+50', { timeout: 15_000 });
-  await expect(primo).toContainText('Segnalazione risolta');
 });
 
 test('riquadro con sole segnalazioni chiuse senza modifiche: il congedo non festeggia', async ({ app }) => {
@@ -356,7 +306,6 @@ test('riquadro con sole segnalazioni chiuse senza modifiche: il congedo non fest
 
   await expect(page.locator('#thanksOverlay')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.dash-recap-title')).toHaveText('Grazie! Il tuo feedback è stato chiuso');
-  await expect(page.locator('.dash-thanks-total')).toHaveCount(0);
   await expect(page.locator('.dash-recap-done')).toHaveText('Va bene');
   await page.locator('.dash-recap-done').click();
   await expect(page.locator('#thanksOverlay')).toHaveCount(0);

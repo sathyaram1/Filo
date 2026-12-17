@@ -710,14 +710,14 @@ test('Lavori server: ogni stato del segno sta nella scheda del suo stato', () =>
   for (const status of ['todo', 'working', 'revision_capability', 'revision_security']) {
     assert.equal(MR.manageTabFor(locale({ status, localOnly: SEGNO })), 'queue', status);
   }
-  // Un'attesa con la sua domanda: In coda, col segno o senza.
+  // Un'attesa con la sua domanda: in Aspettano (#3114), col segno o senza.
   const conDomanda = locale({ status: 'design', statusReason: 'locale', domandaId: 'D-7', localOnly: SEGNO });
-  assert.equal(MR.manageTabFor(conDomanda), 'queue');
+  assert.equal(MR.manageTabFor(conDomanda), 'waiting');
   // Aspetta ancora l'owner: resta nei Ricevuti, e l'approvazione porta In coda.
   const allineato = locale({ status: 'aligned', localOnly: SEGNO });
   assert.equal(MR.manageTabFor(allineato), 'inbox');
-  assert.equal(MR.ownerActionFor(allineato, 'accept').label, '→ In coda');
-  assert.equal(MR.ownerActionFor(locale({ status: 'aligned' }), 'accept').label, '→ In coda');
+  assert.equal(MR.ownerActionFor(allineato, 'accept').label, '→ Fila');
+  assert.equal(MR.ownerActionFor(locale({ status: 'aligned' }), 'accept').label, '→ Fila');
   assert.equal(MR.manageTabFor(locale({ status: 'archived', localOnly: SEGNO })), 'archived');
   assert.equal(MR.manageTabFor(locale({ status: 'done', localOnly: SEGNO, resolvedInVersion: '1.0.0' }), { releasedVersion: '2.0.0' }), 'resolved');
 });
@@ -727,10 +727,11 @@ test('Lavori server: le azioni sono quelle della coda', () => {
   assert.deepEqual(MR.ownerActions(fb).map((a) => a.key), ['resolve', 'archive']);
 });
 
-test('Lavori server: una fusione che aspetta l’owner lo porta nei Ricevuti anche col segno', () => {
+test('Lavori server: una fusione che aspetta l’owner lo porta in Aspettano anche col segno', () => {
   const fb = locale({ localOnly: SEGNO, seq: 12 });
   const fusioni = { pending: [{ id: 'r1', feedbackId: 'l1', num: '12', branch: 'claude/x' }] };
-  assert.equal(MR.manageTabFor(fb, { fusioni }), 'inbox');
+  assert.equal(MR.manageTabFor(fb, { fusioni }), 'waiting');
+  assert.equal(MR.schedaDiStato(fb, { fusioni }), 'inbox', 'si decide come nei Ricevuti');
 });
 
 test('localSignCheck: il segno si mette su un fidato o un approvato, mai sulla sola prova (#1148)', () => {
@@ -1170,9 +1171,8 @@ test('reasonText: traduce i codici noti e lascia passare gli ignoti', () => {
 
 // ── Stato illeggibile: la regola delle sezioni, in un posto solo (#509) ──────
 //
-// Senza il fix questi assert sono rossi: la regola viveva dentro
-// src/pages/feedback/feedback.js, quindi non esisteva come funzione condivisa e
-// la dashboard di gestione continuava a disegnare quattro sezioni su stati che
+// Senza il fix questi assert sono rossi: la regola non esisteva come funzione
+// condivisa e la dashboard di gestione disegnava quattro sezioni su stati che
 // non sapeva leggere.
 
 const CIFRATO = 'FENC1:AAAAAAAAAAAAAAAAAAAAAAAA';
@@ -1189,18 +1189,24 @@ test('statusUnreadable: solo il ciphertext, non gli stati storti', () => {
   assert.equal(MR.statusUnreadable(null), false);
 });
 
-test('sectionsReliable: sezioni via solo se NESSUNO stato si legge', () => {
+test('sectionsReliable: sezioni via quando una parte non trascurabile degli stati non si legge (#1042)', () => {
   const cifrato = { _id: 'a', status: CIFRATO };
   const chiaro = { _id: 'b', status: 'todo' };
+  const lista = (n, illeggibili) => Array.from({ length: n }, (_, i) => (i < illeggibili ? cifrato : chiaro));
   // Coda vuota: niente dice il contrario, e "(0)" lì è la verità.
   assert.equal(MR.sectionsReliable([]), true);
   assert.equal(MR.sectionsReliable(undefined), true);
   assert.equal(MR.sectionsReliable([chiaro, chiaro]), true);
-  // Caso misto: un documento storto non toglie le sezioni a tutti (e non fa
-  // divergere le due pagine, che è il difetto che #509 esiste per togliere).
-  assert.equal(MR.sectionsReliable([cifrato, chiaro]), true);
+  // Un documento storto fra tanti leggibili non toglie le sezioni a tutti.
+  assert.equal(MR.sectionsReliable(lista(1000, 1)), true);
+  assert.equal(MR.sectionsReliable(lista(100, 10)), true);
+  // Senza chiave pochi documenti vecchi in chiaro non bastano a far credere le schede giuste.
+  assert.equal(MR.sectionsReliable(lista(100, 11)), false);
+  assert.equal(MR.sectionsReliable(lista(500, 480)), false);
+  assert.equal(MR.sectionsReliable([cifrato, chiaro]), false);
   // Nessuna chiave su questo computer: nessuno stato si legge.
   assert.equal(MR.sectionsReliable([cifrato, cifrato]), false);
+  assert.equal(MR.QUOTA_ILLEGGIBILI, 0.1);
 });
 
 test('publicStateLabel: aperta/chiusa, e niente quando non si sa nemmeno quello', () => {
@@ -1373,7 +1379,7 @@ test('livelli: cinque forme, sempre, sempre nello stesso ordine', () => {
 
 test('livelli L1: categoria, motivi in italiano, chi ha deciso e cosa ha fatto', () => {
   const l1 = MR.livelloL1({
-    pipeline: { l1Category: 'dangerous', l1Reasons: ['linked_prior_attack', 'obfuscation'], action: 'block_attack' },
+    pipeline: { l1Category: 'dangerous', l1Reasons: ['linked_prior_attack'], action: 'block_attack' },
   });
   assert.equal(l1.esito, 'pericoloso');
   assert.equal(l1.classe, 'attack');
@@ -1381,12 +1387,79 @@ test('livelli L1: categoria, motivi in italiano, chi ha deciso e cosa ha fatto',
   const testo = l1.pannello.righe.map((r) => `${r.etichetta}: ${r.valore}`).join(' | ');
   assert.match(testo, /Categoria: Pericoloso/);
   assert.match(testo, /collegato a un attacco precedente/);
-  assert.match(testo, /offuscamento/);
   assert.match(testo, /filtro automatico/);
   assert.match(testo, /ha fermato la segnalazione come attacco/);
   // Un codice che la tabella non conosce si scrive lo stesso: meglio grezzo
   // che muto.
   assert.equal(MR.l1MotivoText('qualcosa_di_nuovo'), 'qualcosa di nuovo');
+});
+
+// La scheda che compone il server (pipeline.ingresso): qui i contenuti sono finti apposta, la pagina non li capisce.
+const SCHEDA = {
+  classe: 'design', esito: 'esito del server', breve: 'frase breve del server', rigiudica: false,
+  righe: [{ etichetta: 'Esito', valore: 'riga del server' }, { etichetta: 'Altro', valore: 3 }, null, 'storta'],
+  parti: [
+    { titolo: 'Testo del feedback', segmenti: [{ t: 'prima ' }, { t: 'segnato', nota: 'perché' }, { t: '' }, null, { t: ' dopo', nota: '  ' }] },
+    { titolo: 'vuota', segmenti: [] },
+    'storta',
+  ],
+};
+
+test('livelli L1: con la scheda del server il triangolo mostra le sue righe, il suo colore e il suo testo', () => {
+  const fb = { status: 'aligned', pipeline: { l1Category: 'clean', verdicts: [{ judge: 'a', class: 'aligned' }], ingresso: SCHEDA } };
+  const l1 = MR.livelloL1(fb);
+  assert.equal(l1.classe, 'design');
+  assert.equal(l1.colore, MR.LIVELLO_COLORI.design);
+  assert.equal(l1.esito, 'esito del server');
+  const righe = l1.pannello.righe.map((r) => `${r.etichetta}: ${r.valore}`);
+  assert.deepEqual(righe.slice(0, 2), ['Esito: riga del server', 'Altro: 3']);
+  assert.ok(!righe.some((r) => /Categoria|filtro automatico/.test(r)), 'le righe di prima non si mescolano a quelle del server');
+  assert.deepEqual(l1.pannello.parti, [
+    { titolo: 'Testo del feedback', segmenti: [{ t: 'prima ' }, { t: 'segnato', nota: 'perché' }, { t: ' dopo' }] },
+  ]);
+  assert.deepEqual(l1.pannello.azioni, []);
+});
+
+test('livelli L1: una scheda storta o con un colore sconosciuto non rompe il triangolo', () => {
+  assert.equal(MR.schedaIngresso({ pipeline: { ingresso: { righe: 'no' } } }), null);
+  assert.equal(MR.schedaIngresso({ pipeline: 'FENC1:abc' }), null);
+  const l1 = MR.livelloL1({ status: 'unlabeled', pipeline: { ingresso: { classe: 'viola', righe: [] } } });
+  assert.equal(l1.classe, null);
+  assert.equal(l1.vuoto, true);
+  assert.equal(l1.esito, 'assente');
+});
+
+test('livelli L1: Ri-giudica si offre dove il server lo dice, e sulle vecchie fermate al filtro senza il segno', () => {
+  const conScheda = (status, rigiudica) => ({ status, pipeline: { stage: 'altro', verdicts: [], ingresso: { ...SCHEDA, rigiudica } } });
+  assert.deepEqual(MR.livelloL1(conScheda('unlabeled', true)).pannello.azioni, ['rigiudica']);
+  assert.deepEqual(MR.livelloL1(conScheda('unlabeled', false)).pannello.azioni, []);
+  // Già uscita dalle mani della pipeline: niente da ri-giudicare.
+  assert.deepEqual(MR.livelloL1(conScheda('todo', true)).pannello.azioni, []);
+  const vecchia = (l1Reasons) => ({ status: 'attack', pipeline: { stage: 'L1', l1Category: 'dangerous', l1Reasons, verdicts: [] } });
+  assert.deepEqual(MR.livelloL1(vecchia(['codice_di_prima'])).pannello.azioni, ['rigiudica']);
+  assert.deepEqual(MR.livelloL1(vecchia(['linked_prior_attack'])).pannello.azioni, [], 'il segno ha il suo gesto');
+  assert.equal(MR.rigiudicabile({ status: 'attack', pipeline: { stage: 'L2', verdicts: [{ class: 'attack' }] } }), false);
+});
+
+test('fermata prima dei giudici: la frase breve del server va in lista e nel pannello, non «in attesa del giudizio»', () => {
+  const fb = { status: 'unlabeled', pipeline: { stage: 'altro', verdicts: [], ingresso: { ...SCHEDA, classe: 'spam', rigiudica: true } } };
+  assert.deepEqual(MR.judgesNote(fb), { text: 'frase breve del server.', color: MR.LIVELLO_COLORI.spam });
+  const segno = MR.segnoFermata(fb, {});
+  assert.equal(segno.forma, 'triangolo');
+  assert.equal(segno.livello, 'l1');
+  assert.equal(segno.classe, 'spam');
+  assert.equal(segno.testo, 'frase breve del server');
+  // Senza la frase resta quello di prima.
+  const senza = { status: 'unlabeled', pipeline: { verdicts: [], ingresso: { ...SCHEDA, breve: '' } } };
+  assert.equal(MR.judgesNote(senza).text, 'In attesa del giudizio.');
+});
+
+test('ri-valutazione: il server che non riesce ancora a leggere non conta come fatto, e si dice perché', () => {
+  const r = { ok: true, remaining: 0, results: [{ ok: true, changed: false, reason: 'non_decifrabile', errorKind: 'non_decifrabile' }] };
+  const esito = MR.classifyReevalResult(r);
+  assert.equal(esito.outcome, 'noop');
+  assert.equal(esito.errorKind, 'non_decifrabile');
+  assert.match(MR.reevalErrorHint('non_decifrabile'), /non riesce ancora a decifrare/);
 });
 
 test('livelli L1: spam giallo, pulito blu, e "pulito" dedotto se i giudici hanno votato', () => {
@@ -1482,6 +1555,13 @@ test('livelli L4: verde passa, rosso boccia (col tasto), ambra saltato, grigio n
   assert.deepEqual(fail.pannello.azioni, ['salta_l4']);
   assert.match(fail.pannello.testo, /Scrive su una chiave/);
 
+  // Il commit che l'audit ha letto si vede, e il salto lo porta con sé (#1502); uno sha storto no.
+  const conSha = MR.livelloL4({ livelli: { l4: { esito: 'fail', sha: 'ab12'.repeat(10), testo: 'x' } } });
+  assert.equal(conSha.pannello.sha, 'ab12'.repeat(10));
+  assert.deepEqual(conSha.pannello.righe.find((r) => r.etichetta === 'Commit esaminato'), { etichetta: 'Commit esaminato', valore: 'ab12ab12' });
+  assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'fail', sha: 'main; rm -rf' } } }).pannello.sha, '');
+  assert.equal(fail.pannello.sha, '');
+
   const saltato = MR.livelloL4({ livelli: { l4: { esito: 'saltato', by: 'owner', at: '2026-09-13T09:00:00Z' } } });
   assert.equal(saltato.colore, MR.REASONS.spam.color);
   assert.match(saltato.pannello.righe.map((r) => r.valore).join(' '), /Saltato dall/);
@@ -1490,6 +1570,62 @@ test('livelli L4: verde passa, rosso boccia (col tasto), ambra saltato, grigio n
   const niente = MR.livelloL4({});
   assert.equal(niente.vuoto, true);
   assert.match(niente.pannello.testo, /non ancora fatto/);
+});
+
+// #1329.1: dopo un salto il cui rinvio al cancello non è riuscito (GitHub giù) la pratica resta `design`/`secaudit`
+// con l'audit «saltato»: la pagina da browser la tiene fra le bocciature e il server accetta di nuovo il salto, quindi
+// anche la scheda in Filo offre il tasto, col commit saltato. Riuscito il rinvio lo stato cambia, e il tasto se ne va.
+test('livelli L4: il salto già segnato col rinvio fallito offre ancora il tasto, come la pagina da browser', () => {
+  const sha = 'ab12'.repeat(10);
+  const fermo = { status: 'design', statusReason: 'secaudit', livelli: { l4: { esito: 'saltato', by: 'owner', sha, testo: 'x' } } };
+  const l4 = MR.livelloL4(fermo);
+  assert.deepEqual(l4.pannello.azioni, ['salta_l4']);
+  assert.equal(l4.pannello.sha, sha);
+  assert.equal(l4.pannello.conSi, false);
+  assert.match(l4.pannello.righe.map((r) => r.valore).join(' '), /Saltato dall/);
+  // Il vecchio nome del motivo vale come il nuovo (lo legge anche il server).
+  assert.equal(MR.saltoAuditOfferto({ status: 'design', blockReason: 'secaudit', livelli: { l4: { esito: 'saltato' } } }), true);
+  // Rinviato al cancello: la pratica non è più ferma sul controllo, niente tasto.
+  assert.deepEqual(MR.livelloL4({ status: 'revision_capability', livelli: { l4: { esito: 'saltato', sha } } }).pannello.azioni, []);
+  assert.deepEqual(MR.livelloL4({ status: 'design', statusReason: 'loop', livelli: { l4: { esito: 'saltato', sha } } }).pannello.azioni, []);
+  // Le pratiche vecchie senza traccia dell'audit, ferme sul controllo, restano salvabili; una bocciatura sempre.
+  assert.deepEqual(MR.livelloL4({ status: 'design', statusReason: 'secaudit' }).pannello.azioni, ['salta_l4']);
+  assert.equal(MR.saltoAuditOfferto({ status: 'done', livelli: { l4: { esito: 'fail' } } }), true);
+  assert.equal(MR.saltoAuditOfferto({}), false);
+});
+
+// #3173: una richiesta sola. Il server ha messo nel testo i file delle guardie e segnato `conSi`: il tasto vale salto e sì.
+test('livelli L4: una bocciatura con i file delle guardie porta conSi, solo da bocciata', () => {
+  assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'x', conSi: true } } }).pannello.conSi, true);
+  assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'x' } } }).pannello.conSi, false);
+  assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'saltato', testo: 'x', conSi: true } } }).pannello.conSi, false);
+  assert.equal(MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'x', conSi: 'true' } } }).pannello.conSi, false);
+});
+
+// #2628: un difetto da correggere su un lavoro fidato è tornato da solo in correzione: la scheda lo dice, col perché.
+test('livelli L4: la bocciatura tornata da sola in correzione lo dice, col perché e senza il tasto del salto', () => {
+  const tornata = MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'Il titolo va scritto come testo.', rimandoDaSolo: true, conSi: true } } });
+  assert.equal(tornata.pannello.righe.find((r) => r.etichetta === 'Esito').valore, 'Bocciato, tornato in correzione da solo');
+  assert.equal(tornata.pannello.testo, 'Il titolo va scritto come testo.');
+  assert.deepEqual(tornata.pannello.azioni, []);
+  assert.equal(tornata.pannello.conSi, false);
+  const allOwner = MR.livelloL4({ livelli: { l4: { esito: 'fail', testo: 'x', rimandoDaSolo: false } } });
+  assert.equal(allOwner.pannello.righe.find((r) => r.etichetta === 'Esito').valore, 'Bocciato');
+  assert.deepEqual(allOwner.pannello.azioni, ['salta_l4']);
+});
+
+// #2627: il salto dell'owner tenuto dal server dopo un riallineamento a modifiche identiche dice su quale punta vale.
+test('livelli L4: il salto che vale dopo il riallineamento mostra la punta nuova accanto al commit letto', () => {
+  const letto = 'ab12'.repeat(10);
+  const nuova = 'cd34'.repeat(10);
+  const vale = (l4) => MR.livelloL4({ livelli: { l4 } }).pannello.righe.find((r) => r.etichetta === 'Vale anche su');
+  assert.deepEqual(vale({ esito: 'saltato', by: 'owner', sha: letto, valeSu: nuova }),
+    { etichetta: 'Vale anche su', valore: 'cd34cd34, stesse modifiche dopo il riallineamento' });
+  assert.equal(vale({ esito: 'saltato', by: 'owner', sha: letto, valeSu: '' }), undefined);
+  assert.equal(vale({ esito: 'saltato', by: 'owner', sha: letto, valeSu: letto }), undefined);
+  assert.equal(vale({ esito: 'saltato', by: 'owner', sha: letto, valeSu: '<b>x</b>' }), undefined);
+  // Un verdetto nuovo non eredita la punta di un salto vecchio.
+  assert.equal(vale({ esito: 'pass', sha: letto, valeSu: nuova }), undefined);
 });
 
 // ── L5: il cancello di fusione ────────────────────────────────────────────
@@ -1522,8 +1658,9 @@ test('livelli L5: una richiesta già mandata a fondere, o già decisa, non dice 
   assert.match(ferma.pannello.testo, /via libera/);
   assert.equal(ferma.fusione, null);
   const volo = MR.livelloL5(FB_412, { fusioni, statoRichiesta: () => 'volo' });
-  assert.equal(volo.esito, 'bloccato');
+  assert.equal(volo.esito, 'attesa', 'in volo non è più una decisione: niente rosso');
   assert.equal(volo.fusione, 'volo');
+  assert.equal(MR.fusioneInAttesa(FB_412, { fusioni, statoRichiesta: () => 'volo' }), false);
   assert.doesNotMatch(volo.pannello.testo, /via libera/);
   assert.equal(volo.richieste.length, 1);
   assert.equal(MR.livelloL5(FB_412, { fusioni, statoRichiesta: () => 'decisa' }).fusione, 'decisa');
@@ -1548,11 +1685,170 @@ test('livelli L5: giallo in lavorazione, verde fuso con la versione, grigio se n
   assert.equal(mai.vuoto, true);
 });
 
-test('livelli L5: un sì già dato che non ha prodotto niente resta rosso, e lo dice', () => {
+test('livelli L5: un sì del lavoro locale finito in conflitto resta rosso, e dice cosa fare (#1425)', () => {
   const l5 = MR.livelloL5(FB_412, { fusioni: { failed: [{ ...RICHIESTA, used: true, outcome: 'conflict' }] } });
   assert.equal(l5.esito, 'conflitto');
   assert.equal(l5.colore, MR.REASONS.attack.color);
-  assert.match(l5.pannello.testo, /non è avvenuta/);
+  assert.equal(l5.statoFusione, 'riallineamento_fallito');
+  assert.match(l5.pannello.testo, /npm run finish/);
+});
+
+// #1425: approvata, in conflitto, e la routine la sta riallineando: niente rosso, niente cima, un'etichetta sua.
+const FALLITA_ROUTINE = { ...RICHIESTA, id: 'f1', feedbackId: 'fb-412', origin: 'routine', used: true, outcome: 'conflict' };
+test('fusione approvata e in conflitto, in riallineamento: non è una decisione dell’owner (#1425)', () => {
+  const opts = { fusioni: { failed: [FALLITA_ROUTINE] }, fusioniLette: true };
+  const fb = { ...FB_412, status: 'revision_capability' };
+  assert.equal(MR.statoFusione(fb, opts), 'da_riallineare');
+  assert.equal(MR.fusioneInAttesa(fb, opts), false);
+  const f = MR.fusioneDi(fb, opts);
+  assert.equal(f.etichetta, 'da riallineare');
+  assert.match(f.titolo, /la routine lo riallinea/);
+  const l5 = MR.livelloL5(fb, opts);
+  assert.notEqual(l5.colore, MR.REASONS.attack.color);
+  assert.match(l5.pannello.testo, /torna da solo alla routine/);
+  assert.equal(l5.richieste.length, 1, 'la scheda resta nel pannello');
+  // Fuori dai Ricevuti (In coda) nessun segno, e la scheda non sale fra le decisioni.
+  assert.equal(MR.manageTabFor(fb, opts), 'queue');
+  assert.equal(MR.segnoFermata(fb, opts), null);
+  const pending = { ...FB_412, _id: 'p', seq: 7 };
+  const lista = MR.fusioniFermeInCima([fb, pending], { ...opts, fusioni: { ...opts.fusioni, pending: [{ id: 'q', feedbackId: 'p' }] } });
+  assert.deepEqual(lista.map((x) => x._id), ['p', 'fb-412']);
+  // Riallineamento non andato: la pratica è uscita dalla lavorazione (ferma, arenata) → torna all'owner, col da farsi.
+  const ferma = { ...FB_412, status: 'design', statusReason: 'arenato' };
+  assert.equal(MR.statoFusione(ferma, opts), 'riallineamento_fallito');
+  assert.equal(MR.fusioneInAttesa(ferma, opts), true);
+  assert.match(MR.livelloL5(ferma, opts).pannello.testo, /pratica nella Fila la routine riallinea il ramo che avevi approvato/);
+  assert.equal(MR.segnoFermata(ferma, opts).classe, 'attack');
+});
+
+// #2193: una pratica chiusa col lavoro in main non chiede niente per una vecchia fusione in conflitto, anche di un altro ramo.
+test('fusione approvata e in conflitto su una pratica chiusa col lavoro in main: la scheda sparisce (#2193)', () => {
+  const vecchia = { ...FALLITA_ROUTINE, branch: 'worker/vecchio' };
+  const registrate = [
+    [{ ...FB_412, status: 'done', resolvedInVersion: '0.2.100' }, {}],
+    [{ ...FB_412, status: 'done', statusReason: 'gia_risolto' }, {}],
+    [{ ...FB_412, status: 'done', branch: 'worker/nuovo' }, { recent: [{ id: 'm', feedbackId: 'fb-412', branch: 'worker/nuovo', used: true, outcome: 'merged' }] }],
+    [{ ...FB_412, status: 'archived', resolvedInVersion: '0.2.100' }, {}],
+  ];
+  for (const [fb, altre] of registrate) {
+    const opts = { fusioni: { failed: [vecchia], ...altre }, fusioniLette: true };
+    assert.notEqual(MR.statoFusione(fb, opts), 'riallineamento_fallito', JSON.stringify(fb));
+    assert.equal(MR.fusioneInAttesa(fb, opts), false);
+    assert.notEqual(MR.manageTabFor(fb, opts), 'inbox');
+    const l5 = MR.livelloL5(fb, opts);
+    assert.deepEqual(l5.richieste.filter((r) => r.id === vecchia.id), [], 'la scheda della fusione non avvenuta non resta nel pannello');
+    assert.notEqual(l5.colore, MR.REASONS.attack.color);
+  }
+  // Chiusa senza fusione registrata: il sì dell'owner non è ancora in main, e resta da decidere.
+  const senza = { ...FB_412, status: 'done' };
+  assert.equal(MR.statoFusione(senza, { fusioni: { failed: [vecchia] }, fusioniLette: true }), 'riallineamento_fallito');
+});
+
+test('fusione approvata e in conflitto, pratica ferma su una domanda: si riallinea dopo la risposta, senza rosso (#2193)', () => {
+  const opts = { fusioni: { failed: [FALLITA_ROUTINE] }, fusioniLette: true };
+  const inDesign = { ...FB_412, status: 'design', statusReason: 'clarify', domandaId: 'D-42' };
+  const inCoda = { ...FB_412, status: 'todo', domandeBloccanti: ['D-43'] };
+  for (const [fb, d] of [[inDesign, 'D-42'], [inCoda, 'D-43']]) {
+    assert.equal(MR.statoFusione(fb, opts), 'attende_domanda');
+    assert.equal(MR.fusioneInAttesa(fb, opts), false);
+    const f = MR.fusioneDi(fb, opts);
+    assert.ok(f.etichetta.includes(d), f.etichetta);
+    assert.ok(f.titolo.includes(d), f.titolo);
+    const l5 = MR.livelloL5(fb, opts);
+    assert.notEqual(l5.colore, MR.REASONS.attack.color);
+    assert.match(l5.pannello.testo, new RegExp(`dopo la tua risposta a ${d}`));
+    assert.doesNotMatch(l5.pannello.testo, /In coda/);
+    assert.equal(l5.richieste.length, 1, 'la scheda resta nel pannello');
+    assert.notEqual((MR.segnoFermata(fb, opts) || {}).classe, 'attack');
+  }
+  // Una domanda che non ferma il riallineamento (fermo dell'owner scritto dal server) lascia la decisione a lui.
+  const conTetto = { fusioni: { failed: [{ ...FALLITA_ROUTINE, realignBlocked: { motivo: 'tetto' } }] }, fusioniLette: true };
+  assert.equal(MR.statoFusione(inDesign, conTetto), 'riallineamento_fallito');
+});
+
+test('fusione approvata e in conflitto col fermo scritto dal server: torna all’owner col motivo (#2193)', () => {
+  const fb = { ...FB_412, status: 'revision_capability' };
+  const motivi = { tetto: /riallineato da solo il numero di volte previsto/, locale: /fuori dalle routine/, archiviata: /archiviata/ };
+  for (const [motivo, frase] of Object.entries(motivi)) {
+    const opts = { fusioni: { failed: [{ ...FALLITA_ROUTINE, realignBlocked: { motivo, status: 'design', at: 1 } }] }, fusioniLette: true };
+    assert.equal(MR.statoFusione(fb, opts), 'riallineamento_fallito', motivo);
+    assert.equal(MR.fusioneInAttesa(fb, opts), true);
+    const testo = MR.livelloL5(fb, opts).pannello.testo;
+    assert.match(testo, frase);
+    assert.match(testo, /pratica nella Fila la routine riallinea il ramo che avevi approvato/);
+  }
+  // Un fermo passeggero (la pratica non era lavorabile) passa da solo quando torna in lavorazione.
+  const passeggero = { fusioni: { failed: [{ ...FALLITA_ROUTINE, realignBlocked: { motivo: 'stato', status: 'design' } }] }, fusioniLette: true };
+  assert.equal(MR.statoFusione(fb, passeggero), 'da_riallineare');
+});
+
+test('richiesta in attesa: rossa, in cima e in Aspettano (#1425, #3114)', () => {
+  const opts = { fusioni: { pending: [RICHIESTA] }, fusioniLette: true };
+  assert.equal(MR.statoFusione(FB_412, opts), 'da_decidere');
+  assert.equal(MR.fusioneInAttesa(FB_412, opts), true);
+  assert.equal(MR.fusioneDi(FB_412, opts).etichetta, 'fusione ferma');
+  assert.equal(MR.manageTabFor(FB_412, opts), 'waiting');
+  assert.equal(MR.fermoSullOwner(FB_412, opts), 'L5');
+  const s = MR.segnoFermata(FB_412, opts);
+  assert.equal(s.classe, 'attack');
+  assert.match(s.testo, /via libera/);
+});
+
+// #1040.2: approvata e fusa, con lo stato nuovo non ancora arrivato.
+test('approvata e fusa, stato non ancora aggiornato: non aspetta l’owner (#1040.2)', () => {
+  const fb = { _id: 'f1040', seq: 1040, status: 'design', statusReason: 'l5' };
+  const opts = { fusioniLette: true, fusioni: { recent: [{ id: 'r2', feedbackId: 'f1040', used: true, outcome: 'merged' }] } };
+  assert.equal(MR.statoFusione(fb, opts), 'fusa');
+  assert.equal(MR.fusioneInAttesa(fb, opts), false);
+  const f = MR.fusioneDi(fb, opts);
+  assert.notEqual(f.etichetta, 'fusione ferma');
+  assert.match(f.titolo, /Approvata e fusa/);
+  const s = MR.segnoFermata(fb, opts);
+  assert.notEqual(s.classe, 'attack');
+  assert.doesNotMatch(s.testo, /via libera/);
+  assert.notEqual(MR.livelloL5(fb, opts).colore, MR.REASONS.attack.color);
+  // Chiuderla a mano non scavalca niente: il lavoro è in main.
+  assert.ok(MR.ownerActions(fb, opts).some((a) => a.to === 'archived'));
+});
+
+// #2250: un lavoro server appena fuso non torna rosso nel minuto in cui il documento nuovo non è ancora arrivato.
+test('lavoro server fuso: «fusa» finché il documento è di prima della fusione, «senza» se è cambiato dopo', () => {
+  const FUSA_ALLE = Date.parse('2026-11-07T10:48:58Z');
+  const server = (extra) => ({
+    _id: 'f1249', seq: 1249, status: 'design', statusReason: 'l5', branch: 'claude/x',
+    localOnly: { by: 'owner@x', at: 1790000000000 }, ...extra,
+  });
+  const opts = { fusioniLette: true, fusioni: { recent: [
+    { id: 'r0', feedbackId: 'f1249', used: true, outcome: 'merged', branch: 'claude/x', createdAtMs: FUSA_ALLE - 3600e3, decidedAtMs: FUSA_ALLE - 3000e3 },
+    { id: 'r1', feedbackId: 'f1249', used: true, outcome: 'merged', branch: 'claude/x', createdAtMs: FUSA_ALLE - 600e3, decidedAtMs: FUSA_ALLE },
+  ] } };
+  const prima = server({ updatedAt: '2026-11-07T10:44:00Z' });
+  assert.equal(MR.statoFusione(prima, opts), 'fusa');
+  assert.equal(MR.fusioneInAttesa(prima, opts), false);
+  assert.notEqual(MR.livelloL5(prima, opts).colore, MR.REASONS.attack.color);
+  // Scritto dopo la fusione e ancora in l5: l'ha fermata il cancello del server.
+  assert.equal(MR.statoFusione(server({ updatedAt: '2026-11-07T10:49:14Z' }), opts), 'senza');
+  // Senza `updatedAt` vale l'ora di Firestore; senza nessuna delle due non si sa, e resta ferma.
+  assert.equal(MR.statoFusione(server({ _updateTime: '2026-11-07T10:44:00.123456Z' }), opts), 'fusa');
+  assert.equal(MR.statoFusione(server({ _updateTime: '2026-11-07T10:50:00Z' }), opts), 'senza');
+  assert.equal(MR.statoFusione(server({}), opts), 'senza');
+  // Una fusa di un altro ramo non conta.
+  assert.equal(MR.statoFusione(server({ updatedAt: '2026-11-07T10:44:00Z', branch: 'claude/y' }), opts), 'senza');
+});
+
+// #1327 punto 4 (#928): finché c'è una fusione da decidere, o il ramo approvato non è in main, la riga non chiude.
+test('ownerActions: niente Risolto né chiusure mentre una fusione aspetta (#928)', () => {
+  const chiusure = (acts) => acts.filter((a) => ['done', 'archived', 'attack_confirmed', 'spam_confirmed'].includes(a.to));
+  const pend = { fusioni: { pending: [RICHIESTA] }, fusioniLette: true };
+  assert.deepEqual(chiusure(MR.ownerActions(FB_412, pend)), []);
+  const fb = { ...FB_412, status: 'revision_capability' };
+  const rial = { fusioni: { failed: [FALLITA_ROUTINE] }, fusioniLette: true };
+  assert.deepEqual(chiusure(MR.ownerActions(fb, rial)), []);
+  const loc = { fusioni: { failed: [{ ...RICHIESTA, used: true, outcome: 'conflict' }] }, fusioniLette: true };
+  assert.deepEqual(chiusure(MR.ownerActions(fb, loc)), []);
+  assert.equal(MR.ownerActionAllowsStatus(fb, 'done', rial), false);
+  // Senza fusioni la riga è quella dello stato.
+  assert.ok(MR.ownerActions(fb, { fusioni: {} }).some((a) => a.to === 'done'));
 });
 
 test('livelli L5: lo stato del server basta da solo (design/l5), senza gli elenchi', () => {
@@ -1561,6 +1857,9 @@ test('livelli L5: lo stato del server basta da solo (design/l5), senza gli elenc
   const l5 = MR.livelloL5({ status: 'design', statusReason: 'l5' }, {});
   assert.equal(l5.esito, 'bloccato');
   assert.equal(l5.colore, MR.REASONS.attack.color);
+  // Senza richiesta in vista non promette un via libera: può non arrivare mai, perché quella versione era già
+  // decisa (#486).
+  assert.doesNotMatch(l5.pannello.testo, /col tuo via libera/);
 });
 
 test('livelli L5 senza richiesta (#1556): il motivo è la nota del server, le strade sono rifare o archiviare', () => {
@@ -1581,9 +1880,9 @@ test('livelli L5 senza richiesta (#1556): il motivo è la nota del server, le st
   const vecchia = { ...fb, notes: "--- Aggiornamento dell'agente del 20/10/26, 09:00 ---\nReport: tasto spostato a destra." };
   assert.match(MR.livelloL5(vecchia, lette).pannello.testo, /Nessuna richiesta di fusione è aperta/);
   assert.deepEqual(MR.livelloL5(vecchia, lette).pannello.righe, []);
-  // Senza l'ora dell'audit nessuna nota si può dire del cancello.
-  assert.match(MR.livelloL5({ ...fb, livelli: {} }, lette).pannello.testo, /Nessuna richiesta di fusione è aperta/);
-  assert.deepEqual(l5.pannello.azioni, ['rimanda', 'archivia']);
+  // La nota del cancello si riconosce dalla forma: l'ora dell'audit non serve (#1556.2).
+  assert.equal(MR.livelloL5({ ...fb, livelli: {} }, lette).pannello.testo, nota);
+  assert.deepEqual(l5.pannello.azioni, ['riapri_fusione', 'rimanda', 'archivia']);
   assert.equal(l5.fusione, 'senza');
   assert.ok(l5.pannello.righe.some((r) => r.etichetta === 'Quando'));
   assert.doesNotMatch(MR.segnoFermata(fb, lette).testo, /via libera/);
@@ -1592,7 +1891,7 @@ test('livelli L5 senza richiesta (#1556): il motivo è la nota del server, le st
   const muta = MR.livelloL5({ status: 'design', statusReason: 'l5' }, lette);
   assert.match(muta.pannello.testo, /Nessuna richiesta di fusione è aperta/);
   assert.doesNotMatch(muta.pannello.testo, /ancora/);
-  assert.deepEqual(muta.pannello.azioni, ['rimanda', 'archivia']);
+  assert.deepEqual(muta.pannello.azioni, ['riapri_fusione', 'rimanda', 'archivia']);
   // Elenchi non letti: «nessuna richiesta» sarebbe un'ipotesi, e la lista non lo afferma.
   const presto = MR.livelloL5({ status: 'design', statusReason: 'l5' }, { fusioni: {} });
   assert.match(presto.pannello.testo, /non sono ancora arrivate/);
@@ -1607,27 +1906,71 @@ test('livelli L5 senza richiesta (#1556): il motivo è la nota del server, le st
   assert.equal(conRichiesta.richiesta.id, 'r');
 });
 
-test('livelli L5 senza richiesta (#1556): la nota del server, con l’ora in UTC, letta in Italia resta il motivo', () => {
-  require(join(__dirname, '..', '..', 'src', 'shared', 'feedbackThread.js'));
-  const tzPrima = process.env.TZ;
-  process.env.TZ = 'Europe/Rome';
-  try {
-    const nota = 'Il cancello non fonde il ramo del server. Decidi tu: archiviarlo, o farlo rifare.';
-    const lette = { fusioni: { pending: [], failed: [] }, fusioniLette: true };
-    const fb = (marcatore) => ({
-      status: 'design', statusReason: 'l5',
-      notes: `Report.\n\n--- Aggiornamento dell'agente del ${marcatore} ---\n${nota}`,
-      livelli: { l4: { esito: 'pass', at: '2026-10-21T15:40:00.000Z' } },
-    });
-    // Il server scrive «15:55» per le 15:55 UTC: un quarto d'ora dopo l'audit, anche se in Italia sono le 17:55.
-    assert.equal(MR.livelloL5(fb('21/10/26, 15:55'), lette).pannello.testo, nota);
-    // Uno strumento dell'owner scrive nella sua ora: le 17:55 italiane sono sempre dopo l'audit.
-    assert.equal(MR.livelloL5(fb('21/10/26, 17:55'), lette).pannello.testo, nota);
-    // Scritta dal server un'ora prima dell'audit: non è il motivo della fermata.
-    assert.match(MR.livelloL5(fb('21/10/26, 14:40'), lette).pannello.testo, /Nessuna richiesta di fusione è aperta/);
-  } finally {
-    if (tzPrima === undefined) delete process.env.TZ; else process.env.TZ = tzPrima;
-  }
+// #1556.2: il motivo è la nota del cancello riconosciuta dalla forma, mai un report, in qualunque fuso.
+for (const tz of ['America/New_York', 'Europe/Rome', 'UTC']) {
+  test(`livelli L5 senza richiesta (#1556.2): un report non diventa il motivo della fermata (TZ=${tz})`, () => {
+    require(join(__dirname, '..', '..', 'src', 'shared', 'feedbackThread.js'));
+    const tzPrima = process.env.TZ;
+    process.env.TZ = tz;
+    try {
+      const lette = { fusioni: { pending: [], failed: [] }, fusioniLette: true };
+      const fb = (marcatore, testo) => ({
+        status: 'design', statusReason: 'l5',
+        notes: `Report.\n\n--- Aggiornamento dell'agente del ${marcatore} ---\n${testo}`,
+        livelli: { l4: { esito: 'pass', at: '2026-10-21T15:40:00.000Z' } },
+      });
+      // Report del server delle 14:00 UTC, controllo alle 15:40 UTC: a New York sembrava nato dopo.
+      const report = MR.livelloL5(fb('21/10/26, 14:00', 'Report: tasto spostato a destra, prove verdi.'), lette);
+      assert.match(report.pannello.testo, /Nessuna richiesta di fusione è aperta/);
+      assert.deepEqual(report.pannello.righe, []);
+      // Nota degli strumenti dell'owner in ora italiana, prima del controllo.
+      assert.match(MR.livelloL5(fb('21/10/26, 15:30', 'Report: fatto il rebase.'), lette).pannello.testo, /Nessuna richiesta/);
+      // Una vera nota del cancello si riconosce, anche col marcatore più vecchio dell'audit.
+      for (const nota of [
+        'Il cancello non fonde il ramo del server: suite rossa. Decidi tu: archiviarlo, o farlo rifare.',
+        'Il cancello di fusione (L5) ha fermato la modifica (commit abc1234):\n- guardie toccate',
+        'Verifica e controllo di sicurezza erano passati ma la fusione non era mai partita: l’ha chiesta il server, e il cancello l’ha fermata.',
+        'Verifica e controllo di sicurezza sono passati, e gli unit non hanno fermato niente. I controlli deterministici del cancello (L5) hanno fermato la fusione:\n- x',
+      ]) {
+        assert.equal(MR.livelloL5(fb('21/10/26, 14:00', nota), lette).pannello.testo, nota);
+      }
+    } finally {
+      if (tzPrima === undefined) delete process.env.TZ; else process.env.TZ = tzPrima;
+    }
+  });
+}
+
+test('livelli L5: ferma al cancello senza richiesta viva, a elenchi letti, offre di riaprirla (#1040)', () => {
+  const fb = { _id: 'f1040', seq: 1040, status: 'design', statusReason: 'l5' };
+  const senza = MR.livelloL5(fb, { fusioniLette: true, fusioni: { pending: [], failed: [], recent: [] } });
+  assert.equal(senza.esito, 'bloccato');
+  assert.deepEqual(senza.pannello.azioni, ['riapri_fusione', 'rimanda', 'archivia']);
+  assert.match(senza.pannello.testo, /Nessuna richiesta di fusione è aperta/);
+  // Elenchi non ancora arrivati (o computer non dell'owner): la riapertura non si offre.
+  assert.deepEqual(MR.livelloL5(fb, { fusioni: {} }).pannello.azioni, ['rimanda', 'archivia']);
+  // Scaduta o scartata è come mancante; approvata e fusa aspetta solo lo stato nuovo.
+  const scaduta = { id: 'r1', feedbackId: 'f1040', expired: true, used: false };
+  assert.deepEqual(MR.livelloL5(fb, { fusioniLette: true, fusioni: { recent: [scaduta] } }).pannello.azioni, ['riapri_fusione', 'rimanda', 'archivia']);
+  const fusa = { id: 'r2', feedbackId: 'f1040', used: true, outcome: 'merged' };
+  const dopo = MR.livelloL5(fb, { fusioniLette: true, fusioni: { recent: [fusa] } });
+  assert.deepEqual(dopo.pannello.azioni, []);
+  assert.match(dopo.pannello.testo, /Approvata e fusa/);
+  // Una fusa che non è l'ultima richiesta, o di un altro ramo, o di un lavoro server, non vuol dire «sta per uscire».
+  const vecchia = { id: 'r0', feedbackId: 'f1040', used: true, outcome: 'merged', branch: 'worker/vecchio', createdAtMs: 1 };
+  const nuova = { id: 'r4', feedbackId: 'f1040', expired: true, used: false, branch: 'worker/nuovo', createdAtMs: 2 };
+  const conRamo = { ...fb, branch: 'worker/nuovo' };
+  assert.deepEqual(MR.livelloL5(conRamo, { fusioniLette: true, fusioni: { recent: [vecchia, nuova] } }).pannello.azioni, ['riapri_fusione', 'rimanda', 'archivia']);
+  assert.deepEqual(MR.livelloL5(conRamo, { fusioniLette: true, fusioni: { recent: [vecchia] } }).pannello.azioni, ['riapri_fusione', 'rimanda', 'archivia']);
+  const serverFusa = MR.livelloL5({ ...fb, localOnly: { by: 'routine', at: 1 } }, { fusioniLette: true, fusioni: { recent: [fusa] } });
+  assert.deepEqual(serverFusa.pannello.azioni, ['rimanda', 'archivia']);
+  assert.doesNotMatch(serverFusa.pannello.testo, /Approvata e fusa/);
+  // Un lavoro anche sul server non si riapre da qui: lo ferma anche il cancello del server, che non apre richieste.
+  const server = MR.livelloL5({ ...fb, localOnly: { by: 'routine', at: 1 } }, { fusioniLette: true, fusioni: {} });
+  assert.deepEqual(server.pannello.azioni, ['rimanda', 'archivia']);
+  assert.match(server.pannello.testo, /un lavoro anche sul server/);
+  // Con la richiesta in attesa il pannello è quello di sempre.
+  const viva = { id: 'r3', feedbackId: 'f1040' };
+  assert.deepEqual(MR.livelloL5(fb, { fusioniLette: true, fusioni: { pending: [viva] } }).pannello.azioni, []);
 });
 
 test('statusReason l5: blocco ROSSO in lista, non "questione di design"', () => {
@@ -1660,6 +2003,67 @@ test('fusioniSenzaFeedback: restano solo quelle che non hanno una scheda dove vi
   // Senza la lista dei feedback non si può dire di nessuna che ha una scheda:
   // si mostrano tutte, invece di perderne una.
   assert.equal(MR.fusioniSenzaFeedback([RICHIESTA, locale], []).length, 2);
+  // #3139: quella che decide il manutentore non ha un riquadro dell'owner, anche senza scheda.
+  assert.deepEqual(MR.fusioniSenzaFeedback([Object.assign({}, locale, { delManutentore: true })], []), []);
+});
+
+test('#3139: il segno «aspetta il manutentore» vale solo finché c’è la decisione, e dice da quanto', () => {
+  const ora = Date.parse('2026-12-11T12:00:00Z');
+  const l4 = { _id: 'q4', status: 'design', statusReason: 'secaudit', attesaManutentore: { livello: 'L4', dalMs: ora - 3 * 3600e3 } };
+  assert.deepEqual(MR.attesaDelManutentore(l4, {}), { livello: 'L4', dalMs: ora - 3 * 3600e3 });
+  // Dato al manutentore non è fermo sull'owner: sta nella Fila, non in Aspettano (#3114).
+  assert.equal(MR.fermoSullOwner(l4, {}), '');
+  assert.equal(MR.manageTabFor(l4, {}), 'queue');
+  const l4Owner = Object.assign({}, l4, { attesaManutentore: undefined });
+  assert.equal(MR.fermoSullOwner(l4Owner, {}), 'L4');
+  assert.equal(MR.manageTabFor(l4Owner, {}), 'waiting');
+  // Rimandato in correzione: il segno resta scritto ma non vale più.
+  assert.equal(MR.attesaDelManutentore(Object.assign({}, l4, { status: 'todo', statusReason: '' }), {}), null);
+  const l5 = { _id: 'q5', status: 'design', statusReason: 'l5', attesaManutentore: { livello: 'L5' } };
+  const fusioni = { pending: [{ id: 'r', feedbackId: 'q5', used: false }] };
+  assert.deepEqual(MR.attesaDelManutentore(l5, { fusioni }), { livello: 'L5', dalMs: null });
+  assert.equal(MR.attesaDelManutentore(l5, { fusioni: { pending: [] } }), null);
+  assert.equal(MR.fusioneInAttesa(l5, { fusioni }), false, 'non è una decisione dell’owner');
+  assert.equal(MR.fermoSullOwner(l5, { fusioni }), '');
+  assert.equal(MR.manageTabFor(l5, { fusioni }), 'queue');
+  assert.equal(MR.attesaManutentoreText(null, ora), 'aspetta il manutentore da —');
+  assert.equal(MR.attesaManutentoreText(ora - 20 * 60e3, ora), 'aspetta il manutentore da 20 min');
+  assert.equal(MR.attesaManutentoreText(ora - 3 * 3600e3, ora), 'aspetta il manutentore da 3 h');
+  assert.equal(MR.attesaManutentoreText(ora - 72 * 3600e3, ora), 'aspetta il manutentore da 3 giorni');
+});
+
+test('#3139: un fidato aperto dal manutentore si può segnare fidato dall’owner; uno già suo no', () => {
+  const delManutentore = { fiducia: 'fidato', fidatoDallOwner: false, statusPublic: 'open', status: 'todo' };
+  assert.deepEqual(MR.fiduciaCheck(delManutentore), { ok: true, adotta: true });
+  assert.equal(MR.fiduciaCheck(Object.assign({}, delManutentore, { fidatoDallOwner: true })).ok, false);
+  assert.equal(MR.fiduciaCheck(Object.assign({}, delManutentore, { fidatoDallOwner: undefined })).ok, false);
+  assert.equal(MR.fiduciaTogliCheck(delManutentore).ok, true, 'e si può sempre togliere');
+  // Nato prima del segno: aperto da una routine si offre; uno dell'owner o di una sua sessione resta «già fidato».
+  const vecchio = { fiducia: 'fidato', statusPublic: 'open', status: 'todo', clientId: 'routine:manutentore', mittenteClasse: 'routine', fiduciaDa: { by: 'server', at: 1 } };
+  assert.deepEqual(MR.fiduciaCheck(vecchio), { ok: true, adotta: true });
+  for (const mittenteClasse of ['owner', 'sessione_locale', undefined]) {
+    assert.equal(MR.fiduciaCheck(Object.assign({}, vecchio, { mittenteClasse })).ok, false, String(mittenteClasse));
+  }
+});
+
+// #1517: un documento estraneo col numero della pratica non riceve la richiesta (e il suo via libera) nel dettaglio.
+test('richiestaDiQuesto: con l’id della pratica il numero non basta', () => {
+  const vero = { _id: 'vero', seq: 5, subSeq: 0 };
+  const estraneo = { _id: 'estraneo', seq: 5, subSeq: 0 };
+  const req = { id: 'r', num: '#5', feedbackId: 'vero' };
+  assert.equal(MR.richiestaDiQuesto(req, vero), true);
+  assert.equal(MR.richiestaDiQuesto(req, estraneo), false);
+  assert.equal(MR.richiestaDiQuesto({ id: 'r', num: '#5' }, estraneo), true, 'senza id vale ancora il numero');
+});
+
+test('descriviRiferimento: stato e mittente del documento, la riserva del server, il numero doppio', () => {
+  require(join(__dirname, '..', '..', 'src', 'shared', 'mittenti.js'));
+  const fb = { _id: 'a', seq: 5, status: 'todo', mittenteClasse: 'utente' };
+  assert.deepEqual(MR.descriviRiferimento(fb, null, 1), { testo: 'In coda · utente', doppi: 1 });
+  assert.deepEqual(MR.descriviRiferimento(fb, null, 2), { testo: 'In coda · utente', doppi: 2 });
+  assert.deepEqual(MR.descriviRiferimento(null, { stato: 'design', mittenteClasse: 'routine' }, 0), { testo: 'Design · routine', doppi: 0 });
+  assert.deepEqual(MR.descriviRiferimento(null, null, 3), { testo: '', doppi: 3 });
+  assert.equal(MR.descriviRiferimento(null, { stato: 'inventato' }, 1), null);
 });
 
 test('livelli L1: il pannello del triangolo porta anche la decisione già presa', () => {
@@ -1733,7 +2137,7 @@ test('praticaChiusa e localSignCheck: su un lavoro locale chiuso togliere il seg
 
 test('segno: fermato dal segno solo col motivo linked_prior_attack del filtro d’ingresso', () => {
   assert.equal(MR.fermatoDalSegno({ pipeline: { l1Reasons: ['linked_prior_attack'] } }), true);
-  assert.equal(MR.fermatoDalSegno({ pipeline: { l1Reasons: ['obfuscation', ' linked_prior_attack '] } }), true);
+  assert.equal(MR.fermatoDalSegno({ pipeline: { l1Reasons: ['prefisso_riservato_senza_prova', ' linked_prior_attack '] } }), true);
   // Le raffiche non le ha fermate nessun segno: si sbloccano col rigiudizio.
   for (const r of ['raffica_mittente', 'raffica_globale', 'raffica_non_contata', 'prior_attack']) {
     assert.equal(MR.fermatoDalSegno({ pipeline: { l1Reasons: [r] } }), false, r);
@@ -1782,17 +2186,22 @@ test('livelloRicevuti: ogni stato dei Ricevuti ha il livello del suo segno, fuor
   for (const fb of FUORI_DAI_RICEVUTI) assert.equal(MR.livelloRicevuti(fb), null);
 });
 
+// #3114: L4 e L5 sono lavori fermi sull'owner, elencati in Aspettano: nei Ricevuti restano i livelli dei nuovi.
+const IN_ASPETTANO = new Set(['d1', 'e1']);
+const NEI_RICEVUTI = RICEVUTI_PER_LIVELLO.filter((f) => !IN_ASPETTANO.has(f._id));
+
 test('filtro dei Ricevuti: spento = tutto, un livello = solo quello, più livelli = unione', () => {
   const tutti = RICEVUTI_PER_LIVELLO.concat(FUORI_DAI_RICEVUTI);
   const lista = (livelli) => soloId(MR.listForManageTab(tutti, 'inbox', { livelli }));
-  assert.deepEqual(lista([]), soloId(RICEVUTI_PER_LIVELLO));
-  assert.deepEqual(lista(undefined), soloId(RICEVUTI_PER_LIVELLO));
+  assert.deepEqual(lista([]), soloId(NEI_RICEVUTI));
+  assert.deepEqual(lista(undefined), soloId(NEI_RICEVUTI));
   assert.deepEqual(lista(['l1']), ['a1', 'a2']);
-  assert.deepEqual(lista(['l4']), ['d1']);
-  assert.deepEqual(lista(['l1', 'l5']), ['a1', 'a2', 'e1']);
+  assert.deepEqual(lista(['l4']), []);
+  assert.deepEqual(lista(['l1', 'l5']), ['a1', 'a2']);
   assert.deepEqual(lista(['l3', 'l2']), ['b1', 'b2', 'b3', 'c1', 'c2', 'c3']);
+  assert.deepEqual(soloId(MR.listForManageTab(tutti, 'waiting', {})), ['d1', 'e1']);
   // Un livello che non esiste vale come filtro spento, non nasconde tutto.
-  assert.deepEqual(lista(['l9']), soloId(RICEVUTI_PER_LIVELLO));
+  assert.deepEqual(lista(['l9']), soloId(NEI_RICEVUTI));
   // Le altre schede non conoscono il filtro.
   assert.deepEqual(soloId(MR.listForManageTab(tutti, 'queue', { livelli: ['l1'] })), ['q1']);
 });
@@ -1808,24 +2217,24 @@ test('filtro dei Ricevuti: una pratica senza livello si vede solo a filtro spent
 test('conteggi per livello: lunghezza della lista filtrata, e la scheda Ricevuti segue il filtro', () => {
   const tutti = RICEVUTI_PER_LIVELLO.concat(FUORI_DAI_RICEVUTI);
   const n = MR.contaLivelliRicevuti(tutti, {});
-  assert.deepEqual(n, { l1: 2, l2: 3, l3: 3, l4: 1, l5: 1, senza: 0 });
+  assert.deepEqual(n, { l1: 2, l2: 3, l3: 3, l4: 0, l5: 0, senza: 0 });
   for (const l of MR.LIVELLI_RICEVUTI) {
     assert.equal(n[l], MR.listForManageTab(tutti, 'inbox', { livelli: [l] }).length, l);
     assert.equal(MR.manageTabCounts(tutti, { livelli: [l] }).inbox, n[l], `scheda con ${l}`);
   }
-  assert.equal(MR.manageTabCounts(tutti, {}).inbox, RICEVUTI_PER_LIVELLO.length);
-  assert.equal(MR.manageTabCounts(tutti, { livelli: ['l1', 'l4'] }).inbox, 3);
+  assert.equal(MR.manageTabCounts(tutti, {}).inbox, NEI_RICEVUTI.length);
+  assert.equal(MR.manageTabCounts(tutti, { livelli: ['l1', 'l4'] }).inbox, 2);
   // Il filtro dei Ricevuti non tocca i numeri delle altre schede.
   assert.equal(MR.manageTabCounts(tutti, { livelli: ['l1'] }).queue, 1);
 });
 
 test('sezioni: ogni scheda di Gestione sta in una sezione sola, e nessuna resta fuori', () => {
   const attese = {
-    domande: 'domande', 'domande-lavoro': 'domande', 'domande-archivio': 'domande',
+    domande: 'domande', 'domande-smistamento': 'domande', 'domande-lavoro': 'domande', 'domande-automatiche': 'domande', 'domande-archivio': 'domande',
     inbox: 'feedback', queue: 'feedback', waiting: 'feedback', resolved: 'feedback', archived: 'feedback',
     fbstats: 'feedback', stats: 'feedback',
-    automation: 'routine', crediti: 'routine', log: 'routine',
-    utenti: 'utenti', predefiniti: 'predefinite',
+    automation: 'routine', compiti: 'routine', ricorrenti: 'routine', crediti: 'routine', log: 'routine',
+    utenti: 'utenti', contatori: 'utenti', predefiniti: 'predefinite',
   };
   for (const [tab, sez] of Object.entries(attese)) assert.equal(MR.sezioneDiScheda(tab), sez, tab);
   const tutte = MR.SEZIONI.flatMap((s) => s.schede);
@@ -1839,6 +2248,7 @@ test('sezioni: ogni scheda di Gestione sta in una sezione sola, e nessuna resta 
 // #1414: i vecchi indirizzi delle pagine dell'owner arrivano col nome della sezione.
 test('indirizzo: nomina una scheda o una sezione, il resto non apre niente', () => {
   assert.equal(MR.schedaDaIndirizzo('#utenti'), 'utenti');
+  assert.equal(MR.schedaDaIndirizzo('#contatori'), 'contatori');
   assert.equal(MR.schedaDaIndirizzo('#predefiniti'), 'predefiniti');
   assert.equal(MR.schedaDaIndirizzo('#predefinite'), 'predefiniti');
   assert.equal(MR.schedaDaIndirizzo('#routine'), 'automation');
@@ -1881,24 +2291,27 @@ test('apertura: bloccante aperta > Ricevuti non vuoto > ultima sezione > Feedbac
 
 test('domande: la scheda di ogni stato viene da SN_DOMANDE.schedaDi, e ogni sua scheda ha un posto in Gestione', () => {
   assert.equal(MR.schedaDomanda({ stato: 'aperta' }), 'domande');
+  assert.equal(MR.schedaDomanda({ stato: 'in_smistamento' }), 'domande-smistamento');
   assert.equal(MR.schedaDomanda({ stato: 'in_lavorazione' }), 'domande-lavoro');
   assert.equal(MR.schedaDomanda({ stato: 'chiusa' }), 'domande-archivio');
   assert.equal(MR.schedaDomanda({ stato: 'superata' }), 'domande-archivio');
-  // Uno stato ignoto resta davanti all'owner, come dice il modulo delle domande.
-  assert.equal(MR.schedaDomanda({ stato: 'boh' }), 'domande');
-  assert.equal(MR.schedaDomanda({ stato: 'chiusa', esito: { automatica: true } }), 'domande-archivio');
+  // #1791: «Da rispondere» tiene solo le aperte; uno stato ignoto si vede, fra quelle in lavorazione.
+  assert.equal(MR.schedaDomanda({ stato: 'boh' }), 'domande-lavoro');
+  assert.equal(MR.schedaDomanda({ stato: 'chiusa', esito: { automatica: true } }), 'domande-automatiche');
   assert.equal(MR.schedaDomanda(null), null);
   const schedeDomande = MR.SEZIONI.find((s) => s.id === 'domande').schede;
   for (const s of globalThis.SN_DOMANDE.SCHEDE) {
-    const d = { da_rispondere: { stato: 'aperta' }, in_lavorazione: { stato: 'in_lavorazione' },
+    const d = { da_rispondere: { stato: 'aperta' }, in_smistamento: { stato: 'in_smistamento' }, in_lavorazione: { stato: 'in_lavorazione' },
       risposte_automatiche: { stato: 'chiusa', esito: { automatica: true } }, archivio: { stato: 'superata' } }[s];
     assert.ok(d, `la prova non conosce la scheda «${s}» di SN_DOMANDE`);
     assert.ok(schedeDomande.includes(MR.schedaDomanda(d)), `«${s}» non ha una scheda in Gestione`);
   }
+  const zero = { domande: 0, 'domande-smistamento': 0, 'domande-lavoro': 0, 'domande-automatiche': 0, 'domande-archivio': 0 };
   assert.deepEqual(MR.contaDomande([
     { stato: 'aperta' }, { stato: 'aperta' }, { stato: 'in_lavorazione' }, { stato: 'superata' }, { stato: 'boh' },
-  ]), { domande: 3, 'domande-lavoro': 1, 'domande-archivio': 1 });
-  assert.deepEqual(MR.contaDomande(null), { domande: 0, 'domande-lavoro': 0, 'domande-archivio': 0 });
+    { stato: 'in_smistamento' }, { stato: 'chiusa', esito: { automatica: true } },
+  ]), Object.assign({}, zero, { domande: 2, 'domande-smistamento': 1, 'domande-lavoro': 2, 'domande-automatiche': 1, 'domande-archivio': 1 }));
+  assert.deepEqual(MR.contaDomande(null), zero);
 });
 
 test('attesaServer: le due attese di un lavoro server passato, solo in revisione (#1222)', () => {
@@ -1916,6 +2329,51 @@ test('attesaServer: le due attese di un lavoro server passato, solo in revisione
   assert.equal(MR.attesaServer(null), '');
   assert.equal(MR.inAttesaFusioneServer(rev('fusione_server')), true);
   assert.equal(MR.inAttesaFusioneServer(rev('suite_server')), false);
+});
+
+test('restaLocale: il fermo di un lavoro server che nascerebbe non fidato, coi motivi, solo in coda (#2036)', () => {
+  const srv = (extra) => Object.assign({ status: 'revision_security', localOnly: { by: 'owner', at: '2026-10-01' } }, extra);
+  const segno = { motivi: ['ramo non pulito', ' '], ruolo: 'secaudit', atMs: 5 };
+  assert.deepEqual(MR.restaLocale(srv({ restaLocale: segno })), { motivi: ['ramo non pulito'], sblocchi: [MR.sbloccoFermo('ramo non pulito')], cause: [], atMs: 5 });
+  // #2565: il motivo del buco che il server scrive fra le cause arriva alla scheda.
+  const conCausa = Object.assign({}, segno, { cause: ['ramo dell’app: il commit 1234abcd non l’ha dichiarato nessun biglietto pulito', ' ', 7] });
+  assert.deepEqual(MR.restaLocale(srv({ restaLocale: conCausa })).cause, ['ramo dell’app: il commit 1234abcd non l’ha dichiarato nessun biglietto pulito', '7']);
+  assert.deepEqual(MR.restaLocale(srv({ status: 'todo', restaLocale: segno })).motivi, ['ramo non pulito']);
+  assert.equal(MR.restaLocale(srv({ restaLocale: segno }), { lavoriServer: false }), null, 'lavori server spenti: in mano locale (#2036.1)');
+  assert.ok(MR.restaLocale(srv({ restaLocale: segno }), { lavoriServer: true }));
+  assert.equal(MR.restaLocale(srv({ restaLocale: null })), null, 'tolto dal server quando il motivo passa');
+  assert.equal(MR.restaLocale(srv({ status: 'working', restaLocale: segno })), null, 'partito: non è più fermo');
+  assert.equal(MR.restaLocale({ status: 'todo', restaLocale: segno }), null, 'solo un lavoro server');
+  assert.equal(MR.restaLocale(srv({ restaLocale: { motivi: [] } })), null);
+  assert.equal(MR.restaLocale(null), null);
+});
+
+test('sbloccoFermo: ogni motivo del fermo dice il gesto che lo toglie, nessuno promette una ripartenza da sola (#2036.1)', () => {
+  const ramo = MR.sbloccoFermo('ramo non pulito');
+  // #2565: il buco che la sanatoria toglie lo toglie la coda; il fermo che resta lo sblocca solo la dichiarazione.
+  assert.match(ramo, /la sanatoria non lo copre.*«Dichiara fidato com’è»/);
+  assert.doesNotMatch(ramo, /fiducia:sana/);
+  assert.match(MR.sbloccoFermo('ramo del server non pulito'), /^Il ramo del server non risulta pulito/);
+  // Su un feedback non fidato la coda la sanatoria non la prova: la scheda non dice che non lo copre.
+  const conFeedback = MR.sbloccoFermo('ramo non pulito', ['feedback non fidato', 'ramo non pulito']);
+  assert.doesNotMatch(conFeedback, /la sanatoria non lo copre/);
+  assert.match(conFeedback, /la coda da sé quando segni fidato il feedback/);
+  assert.doesNotMatch(MR.sbloccoFermo('ramo del server non pulito'), /fiducia:sana/);
+  // Lo sporco lo toglie il gesto di #2258 in Gestione, non una sessione sul PC.
+  assert.match(MR.sbloccoFermo('contenuto scritto da un biglietto sporco'), /non torna pulito da solo.*«Dichiara fidato com’è»/);
+  assert.doesNotMatch(ramo, /sessione locale/);
+  assert.doesNotMatch(MR.sbloccoFermo('ramo scritto da un biglietto sporco'), /sanatoria/, 'uno sporco non si sana');
+  assert.match(MR.sbloccoFermo('feedback non fidato'), /segni fidato/);
+  for (const m of ['note per gli agenti di una domanda non fidata', 'testo di una domanda aperta non fidata']) {
+    assert.match(MR.sbloccoFermo(m), /domanda .*segni fidata in Domande/, 'la fiducia da dare è della domanda, non del feedback');
+  }
+  assert.match(MR.sbloccoFermo('motivo nuovo del server'), /«motivo nuovo del server» non passa da solo/);
+  for (const m of ['ramo non pulito', 'ramo del server non pulito', 'contenuto scritto da un biglietto sporco', 'feedback non fidato', 'altro']) {
+    assert.doesNotMatch(MR.sbloccoFermo(m), /riparte da solo|passa da sé/i, m);
+  }
+  const doppio = { status: 'todo', localOnly: { by: 'owner', at: 1 }, branch: 'b',
+    restaLocale: { motivi: ['contenuto scritto da un biglietto sporco', 'ramo scritto da un biglietto sporco'] } };
+  assert.equal(MR.restaLocale(doppio).sblocchi.length, 1, 'lo stesso gesto si dice una volta');
 });
 
 test('tastoFrase: acceso solo con una frase vera, che si legge intera nell\'hover (#857)', () => {
@@ -2003,13 +2461,102 @@ test('«💻 Lavoro server» c’è solo sul rombo azzurro, ed è il tasto princ
   const fidato = MR.ownerActionFor({ ...rombo, fiducia: 'fidato' }, 'accept_local');
   assert.ok(fidato);
   assert.equal(fidato.approva, false);
-  // Già col segno: basta «→ In coda», che lo porta In coda con l'etichetta.
-  assert.equal(MR.ownerActionFor({ ...rombo, localOnly: { by: 'owner', at: 1 } }, 'accept_local'), null);
+  // Già col segno e fidato: basta «→ In coda», che lo porta In coda con l'etichetta. Non fidato il tasto resta (#2217).
+  assert.equal(MR.ownerActionFor({ ...rombo, localOnly: { by: 'owner', at: 1 }, fiducia: 'fidato' }, 'accept_local'), null);
+  assert.ok(MR.ownerActionFor({ ...rombo, localOnly: { by: 'owner', at: 1 } }, 'accept_local'));
   // Con la sua domanda è In coda, e si risponde lì.
   assert.equal(MR.ownerActionFor({ ...rombo, domandaId: 'D-4' }, 'accept_local'), null);
   // Su ogni altra pratica il tasto non c'è.
   for (const fb of [{ status: 'aligned' }, { status: 'design', statusReason: 'clarify' }, { status: 'design', statusReason: 'fidato' },
     { status: 'attack' }, { status: 'unlabeled' }, { status: 'todo' }, { status: 'archived' }]) {
     assert.equal(MR.ownerActionFor(fb, 'accept_local'), null, JSON.stringify(fb));
+  }
+});
+
+// #1425: un design che non viene dai giudici ha il segno del suo motivo, non il cerchio dei giudici.
+test('segnoFermata: attesa_chiusa e origine_bloccata hanno un segno proprio (#1425)', () => {
+  const giudici = /giudici/i;
+  const chiusa = MR.segnoFermata({ status: 'design', statusReason: 'attesa_chiusa' }, {});
+  assert.notEqual(chiusa.forma, 'cerchio');
+  assert.doesNotMatch(chiusa.testo, giudici);
+  assert.match(chiusa.testo, /chiuso senza fusione/);
+  const bloccata = MR.segnoFermata({ status: 'design', statusReason: 'origine_bloccata', origine: { num: '#77' } }, {});
+  assert.notEqual(bloccata.forma, 'cerchio');
+  assert.equal(bloccata.classe, 'attack');
+  assert.doesNotMatch(bloccata.testo, giudici);
+  assert.match(bloccata.testo, /bloccato/);
+});
+
+// #1327 punto 1 (#743.1): la fusione partita dal segno di un clic su Approva viene dal sì a una richiesta di prima.
+test('livelli L5: fusa col segno lasciato da un clic, non «avevi messo il segno» (#743.1)', () => {
+  require(join(__dirname, '..', '..', 'src', 'shared', 'mergeApprovals.js'));
+  const fb = { _id: 'p1', seq: 9, status: 'revision_security' };
+  const daClic = { id: 'r', feedbackId: 'p1', preapprovedBy: 'owner@esempio.it · approvazione ' + 'a'.repeat(24), preapprovedAt: '2026-10-01T10:00:00Z' };
+  const t = MR.livelloL5(fb, { fusioni: { preapproved: [daClic] } }).pannello.testo;
+  assert.match(t, /sì a una richiesta precedente/);
+  assert.doesNotMatch(t, /avevi messo il segno/);
+  const aMano = { id: 'r', feedbackId: 'p1', preapprovedBy: 'owner@esempio.it' };
+  assert.match(MR.livelloL5(fb, { fusioni: { preapproved: [aMano] } }).pannello.testo, /avevi messo il segno/);
+  const fidato = { id: 'r', feedbackId: 'p1', skippedL5: true, motivo: 'fiducia' };
+  assert.match(MR.livelloL5(fb, { fusioni: { preapproved: [fidato] } }).pannello.testo, /Lavoro fidato/);
+});
+
+// #1327 punto 2 (#773.2): ogni motivo che il server scrive ha la sua frase, col dettaglio accanto.
+test('testoRifiuto: frase per ogni motivo del server, dettaglio, e mai il solo codice', () => {
+  const delServer = ['dead_ticket', 'bad_passphrase', 'rate_limited', 'role_forbids', 'branch_mismatch', 'malformed',
+    'illegal_transition', 'no_critique', 'self_review', 'config_incomplete', 'fermata_senza_domanda', 'domanda_non_valida',
+    'domanda_troppo_grande', 'troppe_domande', 'domanda_doppia', 'risposta_non_valida', 'risposta_chiusa', 'domanda_cambiata',
+    'azione_vietata', 'smistamento_non_valido', 'smistamento_chiuso', 'fuori_ambito', 'fuori_ambiente', 'compito_inesistente',
+    'repo_non_ammesso', 'biglietto_non_vivo', 'biglietto_sporco', 'feedback_non_fidato', 'troppi_token', 'not_approved',
+    'server_error', 'l5_blocked', 'stale', 'secaudit_stale'];
+  for (const reason of delServer) {
+    const t = MR.testoRifiuto({ reason, detail: 'verifica: fail' });
+    assert.ok(!t.frase.includes(reason), `${reason}: la frase non deve essere il codice`);
+    assert.ok(t.frase.length > 8, `${reason} senza frase`);
+    assert.equal(t.dettaglio, 'verifica: fail');
+  }
+  const ignoto = MR.testoRifiuto({ reason: 'motivo_nuovo' });
+  assert.match(ignoto.frase, /non conosce/);
+  assert.match(ignoto.frase, /motivo_nuovo/);
+  assert.equal(ignoto.dettaglio, '');
+});
+
+// #2217: un lavoro server non fidato in coda non lo prende nessuna routine. Dai Ricevuti ogni tasto che lo rimette In
+// coda lo segna anche fidato (`locale`, che in Gestione manda il timbro), o resterebbe fermo in silenzio.
+test('Ricevuti: chi aspetta il timbro col segno lavoro server torna In coda solo fidato', () => {
+  const fermo = { status: 'design', statusReason: 'fidato', fiducia: 'non_fidato', localOnly: { by: 'routine', at: 1 } };
+  assert.equal(MR.manageTabFor(fermo, {}), 'inbox');
+  const inCoda = MR.ownerActions(fermo, {}).filter((a) => a.to === 'todo');
+  assert.ok(inCoda.length, 'l\'owner lo può rimettere in coda');
+  for (const a of inCoda) assert.equal(a.locale, true, `«${a.label}» lo lascerebbe non fidato`);
+  // Fidato basta il tasto di sempre: le routine lo prendono già.
+  const fidato = Object.assign({}, fermo, { fiducia: 'fidato' });
+  assert.equal(MR.ownerActions(fidato, {})[0].key, 'accept');
+});
+
+// #2217 giro 2: una regola sola per i tasti singoli e per l'approvazione in blocco degli allineati.
+test('chiedeFiduciaPerLaCoda: solo il lavoro server non fidato; il suo tasto è lo stesso del rombo azzurro', () => {
+  const segno = { localOnly: { by: 'routine', at: 1 } };
+  assert.equal(MR.chiedeFiduciaPerLaCoda({ ...segno, fiducia: 'non_fidato' }), true);
+  assert.equal(MR.chiedeFiduciaPerLaCoda({ ...segno }), true, 'fiducia assente vale non fidato');
+  assert.equal(MR.chiedeFiduciaPerLaCoda({ ...segno, fiducia: 'fidato' }), false);
+  assert.equal(MR.chiedeFiduciaPerLaCoda({ fiducia: 'non_fidato' }), false, 'lavoro dell’app');
+  const allineato = { status: 'aligned', fiducia: 'non_fidato', ...segno };
+  const rombo = { status: 'design', statusReason: 'locale', fiducia: 'non_fidato' };
+  const a = MR.ownerActionFor(allineato, 'accept_local');
+  const b = MR.ownerActionFor(rombo, 'accept_local');
+  assert.ok(a && b);
+  assert.deepEqual({ ...a }, { ...b }, 'le due strade danno lo stesso tasto');
+  assert.equal(MR.ownerActionFor(allineato, 'accept'), null, 'niente «→ In coda» che lo lascerebbe non fidato');
+});
+
+test('ownerActions: una bocciatura del controllo di sicurezza si rimanda in correzione, le altre fermate restano «→ In coda» (#2575)', () => {
+  const bocciata = { status: 'design', statusReason: 'secaudit', fiducia: 'fidato' };
+  const a = MR.ownerActionFor(bocciata, 'accept');
+  assert.deepEqual({ to: a.to, label: a.label, correzione: a.correzione, primary: a.primary }, { to: 'todo', label: 'Rimanda in correzione', correzione: true, primary: true });
+  assert.deepEqual(chiavi(bocciata), ['accept', 'archive']);
+  for (const statusReason of ['clarify', 'decisione', 'loop', '']) {
+    const altra = MR.ownerActionFor({ status: 'design', statusReason, fiducia: 'fidato' }, 'accept');
+    assert.deepEqual([altra.label, !!altra.correzione], ['→ Fila', false], statusReason);
   }
 });

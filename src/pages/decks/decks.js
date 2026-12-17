@@ -1,4 +1,4 @@
-// App deck builder Commander (spec: DECK-BUILDER-SPEC.md): libreria, builder a tre
+// App deck builder Commander (spec: docs/DECK-BUILDER-SPEC.md): libreria, builder a tre
 // colonne, partita stub. Routing su hash: #/ libreria, #/deck/<id> builder, #/game partita.
 
 (function () {
@@ -32,6 +32,7 @@
   const LAYOUT_MIN = { leftW: 260, rightW: 280 };
   const CENTER_MIN = 260; // il mazzo (colonna flessibile) non deve sparire
   let layout = { ...LAYOUT_DEFAULT };
+  let datiImportati = Promise.resolve();
 
   // Le preferenze salvate ristrette allo spazio reale: il centro tiene sempre CENTER_MIN.
   // NON tocca `layout`: riallargando la finestra tornano le misure scelte.
@@ -136,7 +137,11 @@
       current = res.deck;
       // Cambio di mazzo o schermata: il pannello destro riparte dal riposo e la cache dei
       // pareri si svuota, perché i pareri sono per-mazzo (§6.2).
-      if (prevId !== current.id) opinionsByCard.clear();
+      if (prevId !== current.id) {
+        opinionsByCard.clear(); opinionErrors.clear();
+        // La lista conserva lo scorrimento fra un ridisegno e l'altro: un altro mazzo riparte dalla cima.
+        $('deckList').closest('.dk-col-body').scrollTop = 0;
+      }
       carousel = null;
       setDetailState('stats');
       show('builder');
@@ -316,7 +321,7 @@
     const next = Decks.renameDeck(r.deck, nome);
     if (next === r.deck) return;
     const res = await send({ type: MSG.DECKS_UPDATE, deck: next });
-    if (!res || !res.ok) { showToast('Rinomina non riuscita.'); return; }
+    if (!res || !res.ok) { toastErrore('Rinomina non riuscita.'); return; }
     const i = decks.findIndex((d) => d.id === id);
     if (i >= 0) decks[i] = res.deck;
     const old = libraryCardEl(id);
@@ -340,8 +345,12 @@
   }
   function ctxKey(e) { if (e.key === 'Escape') closeCtx(); }
 
-  function openCtx(x, y, items) {
+  function openCtx(x, y, items, { valori = false } = {}) {
     closeCtx();
+    // Le azioni a icone come il tasto destro di Filo (#2555); una scelta fra valori (raggruppamento, partita, mazzo,
+    // modulo) o un dato sotto la voce restano testo, perché il testo è il dato.
+    const I = window.SN_MENU_ICONS;
+    if (!valori && !items.some((it) => it.detail) && I && I.apriVoci && I.apriVoci({ x, y, voci: items.map((it) => ({ label: it.label, onClick: () => it.run() })) })) return;
     const pop = document.createElement('div');
     pop.className = 'sn-select-pop dk-ctxmenu';
     for (const it of items) {
@@ -390,12 +399,9 @@
     await loadLibrary();
   }
 
-  // Budget: formato italiano come ogni altro prezzo dell'app («40,50», non «40.5»).
-  function fmtBudgetShort(n) {
-    return Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ',');
-  }
+  // Il campo parte dal tetto come lo mostra l'intestazione: Decks.parseBudgetInput lo rilegge uguale.
   function fmtBudgetInput(b) {
-    return (b === null || b === undefined) ? '' : fmtBudgetShort(b);
+    return (b === null || b === undefined) ? '' : Decks.budgetTesto(b);
   }
 
   // `stickChat`: all'apertura del mazzo la chat mostra l'ultimo scambio; nei refresh dopo
@@ -414,7 +420,7 @@
       line.appendChild(name);
     }
     if (current.budget !== null && current.budget !== undefined) {
-      line.appendChild(document.createTextNode(` · Budget: ${fmtBudgetShort(current.budget)} €`));
+      line.appendChild(document.createTextNode(` · Budget: ${Decks.budgetTesto(current.budget)} €`));
     }
     // Suggerisce, senza ingombrare, come tornare indietro (feedback #302).
     $('commanderLine').title = current.commander
@@ -431,10 +437,17 @@
     refreshPrices();
   }
 
-  async function saveDeck(next) {
-    if (next === current) return;
-    const res = await send({ type: MSG.DECKS_UPDATE, deck: next });
-    if (res && res.ok) { current = res.deck; await renderBuilder(); }
+  // Ogni modifica al mazzo aperto passa da qui (o da `inCoda` se la fa il main): mai calcolata sul mazzo del clic.
+  const Salva = window.SN_DECK_SALVA.crea({ mazzo: () => current, imposta: (d) => { current = d; }, send, MSG });
+  const { inCoda } = Salva;
+
+  // `change(mazzo) → mazzo nuovo`; true se è stata salvata.
+  async function saveDeck(change) {
+    const { esito, riletto, aperto } = await Salva.salva(change);
+    if (esito === 'not_found') toastErrore('Modifica non salvata: questo mazzo non c\'è più.');
+    else if (esito !== 'salvato' && esito !== 'invariato') toastErrore('Modifica non salvata: riprova.');
+    if (aperto && (esito === 'salvato' || riletto)) await renderBuilder();
+    return esito === 'salvato';
   }
 
   // Versione del mazzo avanzata: i pareri calcolati su versioni precedenti diventano
@@ -460,8 +473,11 @@
   // Default cache-first sui campi STATICI: l'elenco compare subito, senza rete.
   // freshPrices rifetcha i prezzi stantii (TTL 6h, §9.2): lento, sempre in background.
   async function loadDeckCards({ freshPrices = false } = {}) {
-    const ids = current.carte.map((c) => c.scryfall_id);
+    let ids = current.carte.map((c) => c.scryfall_id);
     if (current.commander) ids.push(current.commander);
+    // Fuori dal giro dei prezzi si chiedono solo le carte che la pagina non ha: a ogni salvataggio il main ricopiava
+    // l'intera cache delle carte per restituire quelle già qui (#1604).
+    if (!freshPrices) ids = ids.filter((id) => !cardsById[id]);
     if (!ids.length) return;
     const r = await send({ type: MSG.SCRYFALL_CARDS, ids, freshPrices });
     // MERGE, mai sostituzione: la cache di pagina contiene anche le carte dei
@@ -472,12 +488,17 @@
   }
 
   // Refresh prezzi in background (§9.2): aggiorna le sole parti che dipendono dal prezzo.
-  // Il token scarta un refresh in corso se intanto si è cambiato mazzo.
+  // Il token scarta un refresh in corso se intanto si è cambiato mazzo. Una volta all'apertura e poi al più ogni
+  // PRICE_REFRESH_EVERY_MS: a ogni salvataggio richiedeva a Scryfall tutto il mazzo e ridisegnava di nuovo (#1604).
+  const PRICE_REFRESH_EVERY_MS = 10 * 60 * 1000;
   let priceRefreshToken = 0;
+  let pricesAskedFor = { deckId: '', at: 0 };
   async function refreshPrices() {
     if (!current || !current.carte.length) return;
-    const token = ++priceRefreshToken;
     const deckId = current.id;
+    if (pricesAskedFor.deckId === deckId && Date.now() - pricesAskedFor.at < PRICE_REFRESH_EVERY_MS) return;
+    pricesAskedFor = { deckId, at: Date.now() };
+    const token = ++priceRefreshToken;
     await loadDeckCards({ freshPrices: true });
     if (token !== priceRefreshToken || !current || current.id !== deckId) return;
     renderDeckList();
@@ -496,8 +517,7 @@
   function rowHtml({ entry, card }) {
     const name = card ? card.name : entry.scryfall_id;
     const qty = entry.qty > 1 ? `<span class="dk-row-qty">${entry.qty}×</span>` : '';
-    const price = card && card.priceEur != null
-      ? `${card.priceEur.toFixed(2).replace('.', ',')} €` : '';
+    const price = card && card.priceEur != null ? fmtEur(card.priceEur) : '';
     const mana = card ? manaHtml(card.manaCost) : '';
     return `
       <div class="dk-row" data-card-id="${esc(entry.scryfall_id)}" tabindex="0" draggable="true">
@@ -535,13 +555,9 @@
     preloadCardImages(rows.map((r) => r.dataset.cardId));
   }
 
-  function renderDeckList() {
-    $('deckListEmpty').hidden = current.carte.length > 0;
-    $('groupBy').textContent = `per ${VIEW_LABEL[current.raggruppamento] || 'tipo'} ▾`;
-    const groups = Decks.groupDeck(current, cardsById);
-    $('deckList').innerHTML = groups.map((g) => {
-      const closed = collapsedGroups.has(g.name);
-      return `
+  function groupHtml(g) {
+    const closed = collapsedGroups.has(g.name);
+    return `
       <div class="dk-group" data-group="${esc(g.name)}">
         <div class="dk-group-head" data-g="${esc(g.name)}">
           <span>${closed ? '▸' : '▾'}</span><span>${esc(g.name)}</span>
@@ -551,7 +567,48 @@
           ${g.entries.map(rowHtml).join('')}
         </div>
       </div>`;
-    }).join('');
+  }
+
+  // Si rifà solo il gruppo il cui HTML è cambiato (#1604): la lista resta dove l'utente l'ha lasciata, la riga col
+  // fuoco lo ritrova e un mazzo da 100 carte non si ricostruisce a ogni clic (#1603).
+  let deckGroupsDom = new Map(); // nome del gruppo → { html, el }
+  function renderDeckList() {
+    $('deckListEmpty').hidden = current.carte.length > 0;
+    $('groupBy').textContent = `per ${VIEW_LABEL[current.raggruppamento] || 'tipo'} ▾`;
+    const list = $('deckList');
+    const body = list.closest('.dk-col-body');
+    const top = body ? body.scrollTop : 0;
+    const active = document.activeElement;
+    const focusedId = active && list.contains(active) && active.dataset ? active.dataset.cardId : '';
+    if ([...deckGroupsDom.values()].some((d) => d.el.parentNode !== list)) {
+      for (const d of deckGroupsDom.values()) d.el.remove();
+      deckGroupsDom = new Map();
+    }
+    const next = new Map();
+    let prev = null;
+    for (const g of Decks.groupDeck(current, cardsById)) {
+      const html = groupHtml(g);
+      let d = deckGroupsDom.get(g.name);
+      if (!d || d.html !== html) {
+        const t = document.createElement('template');
+        t.innerHTML = html.trim();
+        const el = t.content.firstElementChild;
+        if (d) d.el.replaceWith(el);
+        d = { html, el };
+      }
+      if (prev ? prev.nextElementSibling !== d.el : list.firstElementChild !== d.el) {
+        if (prev) prev.after(d.el); else list.prepend(d.el);
+      }
+      next.set(g.name, d);
+      prev = d.el;
+    }
+    for (const [name, d] of deckGroupsDom) if (!next.has(name)) d.el.remove();
+    deckGroupsDom = next;
+    if (focusedId && !list.contains(document.activeElement)) {
+      const row = list.querySelector(`.dk-row[data-card-id="${CSS.escape(focusedId)}"]`);
+      if (row) row.focus({ preventScroll: true });
+    }
+    if (body && body.scrollTop !== top) body.scrollTop = top;
     renderLegality();
     syncCarouselHighlight();
     preloadVisibleCards();
@@ -575,7 +632,7 @@
   const Stats = window.SN_DECK_STATS;
   const COLOR_LABEL = { W: 'Bianco', U: 'Blu', B: 'Nero', R: 'Rosso', G: 'Verde', C: 'Incolore' };
 
-  function fmtEur(n) { return `${n.toFixed(2).replace('.', ',')} €`; }
+  function fmtEur(n) { return window.SN_NUMERI.euro(n); }
 
   function renderCurve(curve) {
     const max = Math.max(1, ...curve.map((b) => b.n));
@@ -643,137 +700,16 @@
     $('statBudget').innerHTML = rows.join('');
   }
 
-  // Sotto-pannello probabilità (§9.3): una riga-input per categoria (tag del
-  // mazzo + "terre"), con accanto quante ne servono nella mano per tenerla
-  // (visibile solo con almeno un mulligan). I valori digitati sopravvivono al rerender.
-  function renderProbForm() {
-    const cats = Stats.categoriesOf(current, cardsById);
-    const host = $('probNeeds');
-    const prev = {};
-    const prevKeep = {};
-    for (const inp of host.querySelectorAll('input[data-tag]')) prev[inp.dataset.tag] = inp.value;
-    for (const inp of host.querySelectorAll('input[data-keep]')) prevKeep[inp.dataset.keep] = inp.value;
-    host.innerHTML = cats.map((tag, i) => `
-      <div class="dk-prob-row">
-        <label for="probTag${i}">${esc(tag)}</label>
-        <input id="probTag${i}" data-tag="${esc(tag)}" type="number"
-               min="0" max="99" step="1" value="${esc(prev[tag] || '0')}" />
-        <input class="dk-prob-keep" data-keep="${esc(tag)}" type="number" min="0" max="7" step="1"
-               value="${esc(prevKeep[tag] || '0')}" aria-label="${esc(tag)} nella mano da tenere"
-               title="Quante ne vuoi nella mano iniziale per tenerla" />
-      </div>`).join('');
-    $('probHint').hidden = cats.length > 1;
-    $('probCard').hidden = !cats.length;
-  }
+  // Il calcolatore di probabilità (§9.3) sta in probabilita.js: qui gli si passa il mazzo aperto.
+  const Prob = window.SN_DECK_PROB.crea({
+    $, esc, mazzo: () => current, carte: () => cardsById, visibile: () => detailState === 'stats',
+  });
 
-  // Partita (#791): Commander si gioca in più persone, quindi il default pesca al primo turno.
-  const PROB_GAMES = [
-    { id: 'multi', label: 'a più giocatori' },
-    { id: 'play', label: 'a due, inizio io' },
-    { id: 'draw', label: 'a due, inizia l\'altro' },
-  ];
-  function setProbGame(id) {
-    const g = PROB_GAMES.find((x) => x.id === id) || PROB_GAMES[0];
-    $('probGame').dataset.game = g.id;
-    $('probGame').textContent = `${g.label} ▾`;
-  }
-
-  const probCount = (id, max) => Math.min(max, Math.max(0, Math.floor(Number($(id).value) || 0)));
-
-  function probConditions() {
-    const mulligans = probCount('probMull', 7);
-    const keep = mulligans > 0
-      ? [...$('probNeeds').querySelectorAll('input[data-keep]')]
-        .map((inp) => ({ tag: inp.dataset.keep, n: Number(inp.value) || 0 }))
-        .filter((w) => w.n > 0)
-      : [];
-    return { game: $('probGame').dataset.game, mulligans, keep, extraDraws: probCount('probExtra', 99) };
-  }
-
-  // Con il primo mulligan compare la colonna «per tenere»: se è vuota parte da
-  // 2 terre, la mano più comune da tenere, perché un mulligan senza mano da
-  // tenere non cambierebbe niente.
-  let probMullBefore = 0;
-  function onProbMull() {
-    const m = probCount('probMull', 7);
-    $('probCard').dataset.mull = m > 0 ? '1' : '0';
-    const keeps = [...$('probNeeds').querySelectorAll('input[data-keep]')];
-    if (m > 0 && probMullBefore === 0 && keeps.every((inp) => !(Number(inp.value) > 0))) {
-      for (const w of Stats.DEFAULT_KEEP) {
-        const inp = keeps.find((x) => x.dataset.keep === w.tag);
-        if (inp) inp.value = String(w.n);
-      }
-    }
-    probMullBefore = m;
-  }
-
-  // Calcolatore di probabilità (§9.3): la stima si raffina DA SOLA (feedback
-  // #354). Appena cambiano le condizioni (turno, categorie, partita, mulligan,
-  // pescate extra o il mazzo) riparte una simulazione progressiva: un primo batch dà subito una
-  // stima, i batch successivi si accumulano e la fanno convergere verso il vero
-  // valore, poi si ferma. Niente più bottone "Calcola" né oscillazione del
-  // risultato tra un ricalcolo e l'altro.
-  //
-  //   PROB_BATCH  simulazioni per giro (SN_DECK_STATS, condiviso con la chat)
-  //   PROB_CAP    tetto totale = 100× le 10.000 di prima. A 1.000.000 di mani
-  //               l'errore statistico è ~0,05 punti percentuali (ben sotto
-  //               l'oscillazione di ~1 punto segnalata): salire oltre non
-  //               cambierebbe la cifra mostrata, costerebbe solo CPU.
-  const PROB_BATCH = Stats.PROB_BATCH;
-  const PROB_CAP = 1000000;
-  let probRunId = 0;         // invalida i batch di run precedenti
-  let probDebounce = null;
-
-  function probWants() {
-    return [...$('probNeeds').querySelectorAll('input[data-tag]')]
-      .map((inp) => ({ tag: inp.dataset.tag, n: Number(inp.value) || 0 }))
-      .filter((w) => w.n > 0);
-  }
-
-  function runProb() {
-    const runId = ++probRunId;
-    const out = $('probResult');
-    const want = probWants();
-    if (!want.length) {
-      out.textContent = 'Scegli almeno una categoria.';
-      out.classList.remove('dk-prob-refining');
-      out.removeAttribute('title');
-      return;
-    }
-    const turn = Math.max(1, Number($('probTurn').value) || 1);
-    const cond = probConditions();
-    const library = Stats.buildLibrary(current, cardsById);
-    let hits = 0; let iters = 0; let batchSeed = 1; let seen = 0;
-    out.classList.add('dk-prob-refining');
-
-    const step = () => {
-      if (runId !== probRunId) return; // le condizioni sono cambiate: molla
-      const r = Stats.simulate({ library, want, turn, ...cond, iterations: PROB_BATCH, seed: batchSeed++ });
-      hits += r.hits; iters += r.iterations; seen = r.seen;
-      const p = hits / iters;
-      out.textContent = `≈ ${(p * 100).toFixed(1).replace('.', ',')}%`;
-      out.title = `${iters.toLocaleString('it-IT', { useGrouping: true })} mani simulate, ${seen} carte viste`
-        + (cond.keep.length ? ' tenendo la prima mano' : '');
-      // Converge finché non tocca il tetto; un risultato esattamente 0 o 100%
-      // è deterministico (caso certo/impossibile) → inutile insistere.
-      if (iters < PROB_CAP && hits > 0 && hits < iters) {
-        setTimeout(step, 0);
-      } else {
-        out.classList.remove('dk-prob-refining');
-      }
-    };
-    step();
-  }
-
-  // Debounce: digitare più cifre o una raffica di rerender non deve lanciare mille run.
-  function scheduleProb() {
-    clearTimeout(probDebounce);
-    // Il numero di prima non vale più: il puntino lo dice già durante l'attesa.
-    $('probResult').classList.add('dk-prob-refining');
-    probDebounce = setTimeout(runProb, 120);
-  }
-
+  // A pannello nascosto (anteprima, carosello) le statistiche si rifanno quando torna visibile (#1604).
+  let statsDirty = false;
   function renderStats() {
+    if (detailState !== 'stats') { statsDirty = true; return; }
+    statsDirty = false;
     const has = current.carte.length > 0;
     $('statsEmpty').hidden = has;
     $('statsBody').hidden = !has;
@@ -781,7 +717,7 @@
     renderCurve(Stats.manaCurve(current, cardsById));
     const avg = Stats.avgCmc(current, cardsById);
     $('statAvg').textContent = avg === null
-      ? '' : `CMC medio (terre escluse): ${avg.toFixed(2).replace('.', ',')}`;
+      ? '' : `CMC medio (terre escluse): ${window.SN_NUMERI.cifra(avg, 2)}`;
     renderColors(Stats.pipCounts(current, cardsById), Stats.producedCounts(current, cardsById));
     $('statTypes').innerHTML = Stats.typeCounts(current, cardsById).map((t) => `
       <div class="dk-type-row" data-type="${esc(t.name)}">
@@ -791,14 +727,13 @@
     $('statTotal').textContent = `Totale: ${total}/100 (commander incluso)`;
     renderStatLegality();
     renderBudget();
-    renderProbForm();
+    Prob.disegnaModulo();
     // Mazzo cambiato: riraffina da sé, senza che l'utente debba ricalcolare.
-    scheduleProb();
+    Prob.ricalcola();
   }
 
-  async function removeFromDeck(cardId) {
-    const { deck, removed } = Decks.removeCard(current, cardId);
-    if (removed) await saveDeck(deck);
+  function removeFromDeck(cardId) {
+    return saveDeck((d) => Decks.removeCard(d, cardId).deck);
   }
 
   // Lo spostamento è PER-VISTA (feedback #316): cambiando raggruppamento la carta torna a
@@ -807,7 +742,7 @@
     const view = current.raggruppamento || 'tipo';
     const items = Decks.groupDeck(current, cardsById).map((g) => ({
       label: g.name,
-      run: () => saveDeck(Decks.setGroupOverride(current, cardId, g.name, view)),
+      run: () => saveDeck((d) => Decks.setGroupOverride(d, cardId, g.name, view)),
     }));
     // «(gruppo naturale)» solo se in questa vista c'è un override: altrimenti è un no-op.
     const entry = current.carte.find((c) => c.scryfall_id === cardId);
@@ -815,10 +750,10 @@
     if (ov && typeof ov === 'object' && ov[view]) {
       items.push({
         label: '(gruppo naturale)',
-        run: () => saveDeck(Decks.setGroupOverride(current, cardId, null, view)),
+        run: () => saveDeck((d) => Decks.setGroupOverride(d, cardId, null, view)),
       });
     }
-    openCtx(x, y, items);
+    openCtx(x, y, items, { valori: true });
   }
 
   // Nella vista «per tag» la categoria È un tag: scelta aggiungi-vs-sostituisci; altrove il
@@ -830,24 +765,24 @@
     const view = current.raggruppamento || 'tipo';
 
     if (view !== 'tag') {
-      const next = Decks.setGroupOverride(current, cardId, groupName, view);
-      if (next !== current) { saveDeck(next); showToast(`${name} spostata in "${groupName}".`); }
+      const move = (d) => Decks.setGroupOverride(d, cardId, groupName, view);
+      if (move(current) !== current) { saveDeck(move); showToast(`${name} spostata in "${groupName}".`); }
       return;
     }
 
     // «Senza tag»: rilasciarci sopra significa togliere ogni tag (l'inverso del drag).
     if (groupName === 'Senza tag') {
-      const next = Decks.replaceCardTags(current, cardId, []);
-      if (next !== current) { saveDeck(next); showToast(`Tag rimossi da ${name}.`); }
+      const clear = (d) => Decks.replaceCardTags(d, cardId, []);
+      if (clear(current) !== current) { saveDeck(clear); showToast(`Tag rimossi da ${name}.`); }
       return;
     }
 
     const tags = entry.tags || [];
     const trivial = tags.length === 0 || (tags.length === 1 && tags[0] === groupName);
     if (trivial) {
-      const next = Decks.addTagToCard(current, cardId, groupName);
-      if (next === current) showToast(`${name} ha già il tag "${groupName}".`);
-      else { saveDeck(next); showToast(`Aggiunto tag "${groupName}" a ${name}.`); }
+      const tag = (d) => Decks.addTagToCard(d, cardId, groupName);
+      if (tag(current) === current) showToast(`${name} ha già il tag "${groupName}".`);
+      else { saveDeck(tag); showToast(`Aggiunto tag "${groupName}" a ${name}.`); }
       return;
     }
 
@@ -855,11 +790,11 @@
     openCtx(x, y, [
       {
         label: `Aggiungi tag "${groupName}"`,
-        run: () => { saveDeck(Decks.addTagToCard(current, cardId, groupName)); showToast(`Aggiunto tag "${groupName}" a ${name}.`); },
+        run: () => { saveDeck((d) => Decks.addTagToCard(d, cardId, groupName)); showToast(`Aggiunto tag "${groupName}" a ${name}.`); },
       },
       {
         label: `Sostituisci con "${groupName}"`,
-        run: () => { saveDeck(Decks.replaceCardTags(current, cardId, [groupName])); showToast(`Tag di ${name} sostituiti con "${groupName}".`); },
+        run: () => { saveDeck((d) => Decks.replaceCardTags(d, cardId, [groupName])); showToast(`Tag di ${name} sostituiti con "${groupName}".`); },
       },
     ]);
   }
@@ -879,7 +814,7 @@
         const verb = move ? 'Spostare' : 'Copiare';
         const t = await send({ type: MSG.DECKS_GET, id: d.id });
         if (!t || !t.ok) {
-          showToast(`${verb} non riuscito: mazzo "${d.nome}" non raggiungibile.`);
+          toastErrore(`${verb} non riuscito: mazzo "${d.nome}" non raggiungibile.`);
           return;
         }
         const { deck: target, merged } = Decks.mergeCard(t.deck, cardId, {
@@ -887,7 +822,7 @@
         });
         const up = await send({ type: MSG.DECKS_UPDATE, deck: target });
         if (!up || !up.ok) {
-          showToast(`${verb} non riuscito: "${d.nome}" non è stato aggiornato.`);
+          toastErrore(`${verb} non riuscito: "${d.nome}" non è stato aggiornato.`);
           return;
         }
         if (move) await removeFromDeck(cardId);
@@ -896,19 +831,23 @@
           ? `${cardName} ${done} in "${d.nome}" (copie sommate a quelle già presenti).`
           : `${cardName} ${done} in "${d.nome}".`);
       },
-    })));
+    })), { valori: true });
   }
 
   // Imposta, cambia o toglie (id vuoto) il commander (§8.4): chi esce dall'elenco e chi ci rientra lo decide il main
   // (Decks.replaceCommander); qui la riga che dice quale carta è tornata nel mazzo, per poterla togliere (#789).
   async function setCommanderTo(cardId) {
-    const r = await send({ type: MSG.DECKS_SET_COMMANDER, id: current.id, scryfallId: cardId });
+    const r = await inCoda(async (id) => {
+      const res = await send({ type: MSG.DECKS_SET_COMMANDER, id, scryfallId: cardId });
+      if (res && res.ok) Salva.prendi(id, res.deck);
+      return res;
+    });
+    if (r === false) return;
     if (!r || !r.ok) {
-      showToast('Non sono riuscito a cambiare il commander.');
+      toastErrore('Non sono riuscito a cambiare il commander.');
       return;
     }
     if (!current || r.deck.id !== current.id) return;
-    current = r.deck;
     await renderBuilder();
     if (r.previous) showToast(`${r.previous.name || 'Il commander di prima'} torna nel mazzo come carta normale.`);
   }
@@ -1028,7 +967,10 @@
   // volo si aspetta che sia scritta (la bolla che la aspetta vive in questa memoria), poi si rilegge.
   function onChatChangedElsewhere(msg) {
     if (!msg || msg.type !== MSG.DECKS_CHAT_CHANGED || msg.clientId === chatClientId) return;
-    const deckId = String(msg.deckId || '');
+    rileggiChat(String(msg.deckId || ''));
+  }
+
+  function rileggiChat(deckId) {
     const msgs = chatByDeck.get(deckId);
     if (!msgs) return;
     if (busyChats.has(msgs)) { staleChats.add(msgs); return; }
@@ -1109,72 +1051,67 @@
 
   // Prosa con [[Nome Carta]] → span hoverable (§3.5). I nomi già risolti rinascono col loro
   // data-card-id dopo un rerender: senza, click ed evidenziazione smettevano di funzionare.
+  function cartaHtml(name) {
+    const known = proseIdByName.get(String(name).toLowerCase());
+    const card = known && cardsById[known];
+    const title = card ? ` title="${esc(`${card.name} — ${card.typeLine}`)}"` : '';
+    return `<span class="dk-prose-card" data-card-name="${esc(name)}"${known ? ` data-card-id="${esc(known)}"` : ''}${title}>${esc(name)}</span>`;
+  }
   function proseHtml(text) {
-    return window.SN_SCRYFALL_Q.proseSegments(text).map((seg) => {
-      if (seg.type !== 'card') return esc(seg.text);
-      const known = proseIdByName.get(String(seg.name).toLowerCase());
-      const card = known && cardsById[known];
-      const title = card ? ` title="${esc(`${card.name} — ${card.typeLine}`)}"` : '';
-      return `<span class="dk-prose-card" data-card-name="${esc(seg.name)}"${known ? ` data-card-id="${esc(known)}"` : ''}${title}>${esc(seg.name)}</span>`;
-    }).join('');
+    return window.SN_SCRYFALL_Q.proseSegments(text).map((seg) => (seg.type !== 'card' ? esc(seg.text) : cartaHtml(seg.name))).join('');
+  }
+  // La risposta della chat ha la formattazione e le spiegazioni al passaggio di ogni chat di Filo (#2388); le carte
+  // [[…]] passano intatte dal renderer, che le lascia escapate (le riapre il suo disescapa), e diventano span dopo.
+  function rispostaHtml(text) {
+    const Md = window.SN_MARKDOWN;
+    if (!Md) return `<p class="dk-msg-text">${proseHtml(text)}</p>`;
+    const html = Md.render(text).replace(/\[\[([^[\]<>]+)\]\]/g, (m, nome) => {
+      const n = Md.disescapa(nome).trim();
+      return n ? cartaHtml(n) : m;
+    });
+    return `<div class="dk-msg-text dk-md">${html}</div>`;
   }
 
-  // Ragionamento del modello (#331): aperto mentre Filo pensa (si vede scorrere in diretta),
-  // collassato a risposta arrivata, salvo scelta esplicita dell'utente (m.cotOpen).
-  function cotHtml(m) {
-    if (!m.reasoning) return '';
-    const open = m.cotOpen !== undefined ? m.cotOpen : !!m.pending;
-    return `
-      <div class="dk-cot" data-toggle-cot="1" data-open="${open ? 1 : 0}" role="button" tabindex="0"
-           aria-expanded="${open ? 'true' : 'false'}"
-           title="${open ? 'Clicca per nascondere il ragionamento' : 'Clicca per vedere il ragionamento'}">
-        <span class="dk-cot-head"><span>${open ? '▾' : '▸'}</span><span>Ragionamento</span></span>
-        ${open ? `<div class="dk-cot-body">${esc(m.reasoning)}</div>` : ''}
-      </div>`;
-  }
-
-  // Bolla in attesa: la frase del modello appena c'è, e la fase della ricerca con quante carte su quante (#382).
-  function progressHtml(p) {
-    if (!p || !(p.total > 0)) return '<div class="dk-msg-pending">Filo sta pensando…</div>';
-    const n = (x) => Number(x).toLocaleString('it-IT', { useGrouping: true });
-    const done = Math.min(Number(p.done) || 0, p.total);
-    const label = p.fase === 'controllo'
-      ? `Controllo una per una le ${n(p.total)} carte trovate…`
-      : 'Cerco le carte su Scryfall…';
-    const pct = Math.round((done / p.total) * 100);
-    return `${p.reply ? `<p class="dk-msg-text">${proseHtml(p.reply)}</p>` : ''}
-      <div class="dk-msg-pending dk-progress" role="status">
-        <span>${esc(label)}</span><span class="dk-progress-n">${n(done)} di ${n(p.total)}</span>
-        <span class="dk-progress-bar" aria-hidden="true"><span style="width:${pct}%"></span></span>
-      </div>`;
-  }
+  // Il filo dell'attesa della bolla (#1372): qui solo il posto, il blocco vive fuori dall'HTML delle bolle (che si
+  // rifà a ogni ridisegno) e lo rimette al suo posto montaAttese. Lo ha la risposta in arrivo e ogni risposta che ha
+  // un lavoro salvato.
+  const attese = window.SN_DK_ATTESA.montatore({
+    log: () => $('chatLog'),
+    bollaDi: (el) => {
+      const bubble = el.closest('[data-msg-i]');
+      return bubble && current ? (chatByDeck.get(current.id) || [])[Number(bubble.dataset.msgI)] : null;
+    },
+  });
+  const attesaHtml = (m) => attese.posto(m);
+  const montaAttese = () => attese.monta();
 
   function chatBubbleHtml(m, isLast) {
-    if (m.who === 'user') return `<div class="dk-msg dk-msg-user">${esc(m.text)}</div>`;
-    if (m.pending) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${cotHtml(m)}${progressHtml(m.progress)}</div>`;
+    // `sn-con-azioni-msg`: lo spazio sotto per Copia e Rispondi (#2096), tenuto sempre, così comparendo non spostano niente.
+    if (m.who === 'user') return `<div class="dk-msg dk-msg-user sn-con-azioni-msg">${esc(m.text)}</div>`;
+    if (m.pending) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}" aria-busy="true">${attesaHtml(m)}</div>`;
     // Solo l'ultima bolla si riprova: rifarne una in mezzo metterebbe la risposta fuori posto.
     const retry = isLast ? '<button class="dk-retry" data-retry="1" title="Rimanda la stessa domanda">↻ Riprova</button>' : '';
-    if (m.interrupted) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${cotHtml(m)}<div class="dk-msg-pending">Risposta interrotta. La pagina si è chiusa prima che Filo finisse.</div>${retry}</div>`;
-    if (m.stopped) return `<div class="dk-msg dk-msg-bot dk-msg-stopped" data-msg-i="${m._i}">${cotHtml(m)}<div class="dk-msg-pending">Risposta fermata.</div>${retry}</div>`;
-    if (m.error) {
-      // La frase nomina la pagina dove si rimedia: il tasto per andarci viene prima di «Riprova», che finché
-      // l'ostacolo resta rimanda la stessa domanda allo stesso muro (#663, #828.1). Come «Riprova», sull'ultima bolla.
-      const pagina = isLast && m.rimedio ? window.SN_CHAT_ERRORS?.rimedioPagina?.(m.rimedio) : null;
-      const via = pagina ? `<button class="dk-retry dk-rimedio" data-rimedio="1" title="${esc(pagina.title || '')}">${esc(pagina.label)}</button>` : '';
-      return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${cotHtml(m)}<div class="dk-msg-error">Non ha funzionato: ${esc(m.error)}</div>${via}${retry}</div>`;
-    }
-    const parts = [cotHtml(m)];
+    // La frase nomina la pagina dove si rimedia: il tasto per andarci viene prima di «Riprova», che finché
+    // l'ostacolo resta rimanda la stessa domanda allo stesso muro (#663, #828.1). Come «Riprova», sull'ultima bolla.
+    const pagina = isLast && m.rimedio ? window.SN_CHAT_ERRORS?.rimedioPagina?.(m.rimedio) : null;
+    const via = pagina ? `<button class="dk-retry dk-rimedio" data-rimedio="1" title="${esc(pagina.title || '')}">${esc(pagina.label)}</button>` : '';
+    if (m.interrupted) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${attesaHtml(m)}<div class="dk-msg-pending">Risposta interrotta. La pagina si è chiusa prima che Filo finisse.</div>${retry}</div>`;
+    if (m.stopped) return `<div class="dk-msg dk-msg-bot dk-msg-stopped" data-msg-i="${m._i}">${attesaHtml(m)}<div class="dk-msg-pending">Risposta fermata.</div>${retry}</div>`;
+    if (m.error) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${attesaHtml(m)}<div class="dk-msg-error">Non ha funzionato: ${esc(m.error)}</div>${via}${retry}</div>`;
+    const parts = [attesaHtml(m)];
     // Risposta fermata a metà: la riga lo dice da nota, non da risposta, e l'ultima bolla offre «Continua».
     const CE = window.SN_CHAT_ERRORS;
     const righe = String(m.reply || '').split('\n');
-    const interrotta = righe.length > 1 && !!CE?.eFraseInterrotta?.(righe[righe.length - 1]);
+    // Anche da sola: il tetto finito nel ragionamento prima di una parola lascia solo la nota, e «Continua» (#1302).
+    const interrotta = !!CE?.eFraseInterrotta?.(righe[righe.length - 1]);
     const testo = interrotta ? righe.slice(0, -1).join('\n') : m.reply;
-    if (testo) parts.push(`<p class="dk-msg-text">${proseHtml(testo)}</p>`);
+    if (testo) parts.push(rispostaHtml(testo));
     if (interrotta) {
       parts.push(`<div class="dk-msg-pending">${esc(righe[righe.length - 1])}</div>`);
       if (isLast) parts.push('<button class="dk-retry" data-continua="1" title="Continua la risposta da dove si è interrotta">Continua</button>');
     }
     // Sopra la lista: con decine di righe, sotto non lo vedrebbe nessuno.
+    if (via) parts.push(via);
     if (m.retryable) parts.push(retry);
     if (m.clearChat) {
       parts.push('<button class="dk-retry" data-clear-chat="1" title="Chiede conferma, poi svuota la chat di questo mazzo">Svuota la chat…</button>');
@@ -1202,7 +1139,7 @@
     } else if (!m.reply) {
       parts.push('<p class="dk-msg-text dk-msg-pending">Nessun risultato.</p>');
     }
-    return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${parts.join('')}</div>`;
+    return `<div class="dk-msg dk-msg-bot${testo ? ' sn-con-azioni-msg' : ''}" data-msg-i="${m._i}">${parts.join('')}</div>`;
   }
 
   // `stickBottom` = "porta comunque la vista in fondo" (nuovo turno dell'utente:
@@ -1257,6 +1194,7 @@
     if (Chat.fits(msgs)) { if (capEl) capEl.remove(); } else if (!capEl) {
       log.insertAdjacentHTML('beforeend', `<p class="dk-msg dk-chat-cap" role="status">Questa chat ha superato i ${Chat.MAX_MESSAGES.toLocaleString('it-IT', { useGrouping: true })} messaggi e da qui in poi Filo non salva i nuovi. Svuotala per ripartire da zero.</p>`);
     }
+    montaAttese();
     log.scrollTop = follow ? log.scrollHeight : prevTop;
     syncCarouselHighlight();
     preloadVisibleCards();
@@ -1281,6 +1219,7 @@
     d.el.replaceWith(el);
     d.el = el;
     d.html = html;
+    montaAttese();
     log.scrollTop = follow ? log.scrollHeight : prevTop;
   }
 
@@ -1338,35 +1277,45 @@
     const lastResults = lastList ? [...lastList.cardIds] : [];
     const user = { who: 'user', text };
     const bot = { who: 'bot', pending: true, turn: newTurnId() };
-    // Ragionamento in diretta (#331): mentre il modello pensa, i chunk di CoT
-    // arrivano sul canale filo:reasoning e riempiono la bolla "sta pensando"
-    // (render con throttle: i chunk possono essere fitti). Lo stesso id ferma il turno nel main (#792).
+    // Il lavoro in diretta (#1372): ragionamento, azioni ed esiti arrivano col reqId del turno e li disegna il filo
+    // dell'attesa della home, nella bolla che aspetta. Lo stesso id ferma il turno nel main (#792).
     const reasoningReqId = `dk${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const turno = { bot, reqId: reasoningReqId, startedAt: Date.now(), stopped: false, stop: null };
+    const attesa = window.SN_DK_ATTESA.vivo();
+    attese.tieni(bot, attesa.box);
     busyChats.set(msgs, turno);
     msgs.push(user, bot);
     // Salvata subito: chi chiude la pagina adesso ritrova la domanda, con la risposta segnata come interrotta.
     // Oltre il tetto il main la rifiuta: la pagina lo dice (renderChat), la conversazione continua qui.
     editChat(deckId, { op: 'append', messages: [user, bot] });
     renderChat(true); // nuovo turno: porta la vista in fondo per mostrarlo
-    let cotRenderTimer = 0;
-    const offReasoning = (window.filo && window.filo.onReasoning)
-      ? window.filo.onReasoning((data) => {
-          if (!data || data.reqId !== reasoningReqId || !bot.pending) return;
-          if (data.progress) bot.progress = data.progress;
-          else if (data.text) bot.reasoning = (bot.reasoning || '') + data.text;
-          else return;
-          if (!cotRenderTimer) {
-            cotRenderTimer = setTimeout(() => {
-              cotRenderTimer = 0;
-              if (bot.pending) renderBubble(bot);
-            }, 250);
-          }
-        })
-      : null;
+    // Il filo cresce fuori dai ridisegni della chat: chi era in fondo ci resta, chi è salito a leggere no (#336).
+    const log = $('chatLog');
+    let inFondo = true;
+    // Il campo che mostra l'attesa si è appena aperto e ha stretto la colonna: si riparte dal fondo vero.
+    log.scrollTop = log.scrollHeight;
+    // Smette di seguire solo chi sale: anche il browser sposta la vista quando le bolle sopra cambiano misura.
+    let altezzaVista = log.scrollTop;
+    const segnaFondo = () => {
+      const d = log.scrollHeight - log.scrollTop - log.clientHeight;
+      if (d < 48) inFondo = true;
+      else if (log.scrollTop < altezzaVista) inFondo = false;
+      altezzaVista = log.scrollTop;
+    };
+    log.addEventListener('scroll', segnaFondo, { passive: true });
+    const seguiFondo = new ResizeObserver(() => { if (inFondo && attesa.box.isConnected) log.scrollTop = log.scrollHeight; });
+    seguiFondo.observe(attesa.box);
+    const mio = (data) => !!data && data.reqId === reasoningReqId && !turno.stopped;
+    const ascolti = window.filo ? [
+      window.filo.onReasoning?.((d) => { if (mio(d) && d.text) attesa.ragiona(d.text); }),
+      window.filo.onAnswer?.((d) => { if (mio(d) && d.delta) attesa.risponde(); }),
+      // Il segno di fine arriva anche dopo uno stop: la diretta si chiude comunque.
+      window.filo.onAction?.((d) => { if (d && d.reqId === reasoningReqId && (d.kind === 'fine' || !turno.stopped)) attesa.evento(d); }),
+    ].filter(Boolean) : [];
     const stopListening = () => {
-      if (offReasoning) offReasoning();
-      if (cotRenderTimer) { clearTimeout(cotRenderTimer); cotRenderTimer = 0; }
+      for (const off of ascolti.splice(0)) off();
+      seguiFondo.disconnect();
+      log.removeEventListener('scroll', segnaFondo);
     };
     const onScreen = () => current && !$('screenBuilder').hidden;
     // La risposta entra al posto del SUO turno nella chat salvata: svuotata nel frattempo (qui o altrove), non
@@ -1387,8 +1336,9 @@
       turno.stopped = true;
       bot.pending = false;
       bot.stopped = true;
-      // Chi ferma ha visto qualcosa che non gli torna: il ragionamento resta aperto dov'era.
-      if (bot.reasoning && bot.cotOpen === undefined) bot.cotOpen = true;
+      // Il filo si taglia subito, senza aspettare il main: chi ferma ha visto qualcosa che non gli torna, e il blocco
+      // resta srotolato dov'era.
+      attesa.taglia();
       stopListening();
       send({ type: MSG.DECKS_CHAT_STOP, reqId: reasoningReqId }).catch(() => {});
       if (onScreen() && chatByDeck.get(current.id) === msgs) renderChat();
@@ -1405,22 +1355,32 @@
     } catch (e) {
       failure = e;
     }
-    // Fermata: la bolla l'ha già detto e la chat è già libera. Una risposta che il main aveva già finito di scrivere
-    // nel mazzo arriva lo stesso, perché il mazzo è cambiato e la bolla deve dire come.
-    if (turno.stopped && !(r && r.ok)) return;
+    // Fermata: la bolla l'ha già detto e la chat è già libera; il lavoro fatto fin lì si salva con lei. Una risposta che
+    // il main aveva già finito di scrivere nel mazzo arriva lo stesso, perché il mazzo è cambiato e la bolla deve dire come.
+    if (turno.stopped && !(r && r.ok)) {
+      if (r && r.attivita) {
+        bot.attivita = r.attivita;
+        editChat(deckId, { op: 'fill', turn: bot.turn, message: bot });
+      }
+      return;
+    }
+    await attesa.aspettaFine();
+    // Chi seguiva il lavoro dal fondo vede anche la risposta: la decide la stessa regola del filo, non la misura di adesso.
+    const seguiva = inFondo;
     stopListening();
     bot.pending = false;
     bot.stopped = false;
-    // Il testo completo del ragionamento torna con la risposta (anche in
-    // caso d'errore): è la versione autoritativa rispetto ai chunk live.
-    if (r && r.reasoning) bot.reasoning = r.reasoning;
+    // Il lavoro del turno, giro per giro: la bolla riaperta ridisegna da qui il suo filo.
+    if (r && r.attivita) bot.attivita = r.attivita;
+    if (r && r.stopped) attesa.taglia();
+    else attesa.chiudi({ failed: !!failure || !r || !r.ok });
     if (failure) {
       bot.error = (failure && failure.message) || 'errore di rete';
     } else if (r && r.stopped) {
       bot.stopped = true;
     } else if (!r || !r.ok) {
       bot.error = (r && r.error) || 'nessuna risposta';
-      const rimedio = r && { code: r.code, keyRefused: !!r.keyRefused, maxTokens: r.maxTokens, finishReason: r.finishReason };
+      const rimedio = r && { code: r.code, keyRefused: !!r.keyRefused, reason: r.reason, maxTokens: r.maxTokens, finishReason: r.finishReason };
       if (window.SN_CHAT_ERRORS?.rimedioPagina?.(rimedio)) bot.rimedio = rimedio;
     } else {
       bot.reply = r.reply || '';
@@ -1434,6 +1394,8 @@
       }
       if (Array.isArray(r.uncheckedIds) && r.uncheckedIds.length) bot.uncheckedIds = r.uncheckedIds;
       if (r.retryable) bot.retryable = true;
+      // Una parte del turno non è partita per un ostacolo che si toglie altrove (il controllo delle carte, #1344.1).
+      if (r.rimedio && window.SN_CHAT_ERRORS?.rimedioPagina?.(r.rimedio)) bot.rimedio = r.rimedio;
       // Import via chat (§11.2): quantità reali per riga (basics tipo
       // "37 Forest") + eventuale commander candidato, per il bottone
       // "Aggiungi tutte" e per il toggle per riga.
@@ -1446,9 +1408,11 @@
       // la cache di pagina si svuota così il prossimo hover legge dal main
       // i pareri freschi invece di mostrare quelli vecchi.
       opinionsByCard.clear();
+      opinionErrors.clear();
       // La chat può aver modificato il mazzo (es. budget, §9.2): il mazzo
-      // aggiornato torna nella risposta → header e statistiche si rinfrescano.
-      if (r.deck && current && r.deck.id === current.id) { current = r.deck; deckChanged = true; }
+      // aggiornato torna nella risposta → header e statistiche si rinfrescano. Uno più vecchio di quello della pagina
+      // (un + salvato mentre la chat pensava) non lo rimpiazza.
+      if (r.deck && current && r.deck.id === current.id && r.deck.versione >= current.versione) { current = r.deck; deckChanged = true; }
       // «Svuota la chat» chiesto a parole: stessa conferma della gomma, dopo aver mostrato la risposta. La bolla
       // tiene il tasto: se la conferma non arriva adesso (Annulla, mazzo lasciato), la richiesta resta lì.
       wantsClear = !!r.clearChat && !turno.stopped;
@@ -1457,7 +1421,8 @@
     turno.stopped = false;
     if (onScreen()) {
       if (deckChanged) await renderBuilder();
-      else renderChat();
+      else renderChat(seguiva);
+      if (seguiva && chatByDeck.get(current.id) === msgs) log.scrollTop = log.scrollHeight;
     }
     await saveAndRelease();
     syncWait();
@@ -1511,7 +1476,7 @@
       let ok = false;
       try { ok = document.execCommand('copy'); } catch (_) { /* resta il messaggio sotto */ }
       ta.remove();
-      if (!ok) { showToast('Non sono riuscito a copiare.'); return; }
+      if (!ok) { toastErrore('Non sono riuscito a copiare.'); return; }
     }
     showToast(done);
   }
@@ -1520,15 +1485,14 @@
   async function toggleCard(cardId, qty = 1) {
     // Il commander sta nell'intestazione, non anche fra le 99 (§8.4): nessuna strada lo duplica nell'elenco.
     if (cardId === current.commander) return;
+    // Il verso lo decide il mazzo che l'utente vede al clic; la modifica parte da quello salvato per ultimo.
     const adding = !inDeck(cardId);
-    const { deck, added } = adding
-      ? Decks.addCard(current, cardId, { qty })
-      : (() => { const r = Decks.removeCard(current, cardId); return { deck: r.deck, added: r.removed }; })();
-    if (added) {
-      await saveDeck(deck);
-      // Parere per la carta appena aggiunta (§6.1): in background, pronto al prossimo hover.
-      if (adding) requestOpinions([cardId], { refresh: true }).catch(() => {});
-    }
+    const saved = await saveDeck((d) => {
+      if (cardId === d.commander) return d;
+      return adding ? Decks.addCard(d, cardId, { qty }).deck : Decks.removeCard(d, cardId).deck;
+    });
+    // Parere per la carta appena aggiunta (§6.1): in background, pronto al prossimo hover.
+    if (saved && adding) requestOpinions([cardId], { refresh: true }).catch(() => {});
   }
 
   // "Aggiungi tutte al mazzo" (§11.2): merge in un colpo solo di tutte le
@@ -1553,14 +1517,21 @@
     if (!m || !m.cardIds || !m.cardIds.length || !importAllWouldChange(m)) return;
     const btn = bubbleEl.querySelector('[data-import-all]');
     if (btn) { btn.disabled = true; forgetBubble(bubbleEl); }
-    const { deck: merged, addedCount, updatedCount } = Decks.importCards(current, importEntries(m));
-    const saved = merged !== current ? await send({ type: MSG.DECKS_UPDATE, deck: merged }) : { ok: true, deck: current };
-    if (saved && saved.ok) current = saved.deck;
-    let commanderSet = false;
-    if (m.importCommanderId && !current.commander) {
-      const r = await send({ type: MSG.DECKS_SET_COMMANDER, id: current.id, scryfallId: m.importCommanderId });
-      if (r && r.ok) { current = r.deck; commanderSet = true; }
-    }
+    let addedCount = 0;
+    let updatedCount = 0;
+    await saveDeck((d) => {
+      const r = Decks.importCards(d, importEntries(m));
+      ({ addedCount, updatedCount } = r);
+      return r.deck;
+    });
+    const commanderSet = await inCoda(async (id) => {
+      if (!m.importCommanderId || !current || current.id !== id || current.commander) return false;
+      const r = await send({ type: MSG.DECKS_SET_COMMANDER, id, scryfallId: m.importCommanderId });
+      if (!r || !r.ok) return false;
+      Salva.prendi(id, r.deck);
+      return true;
+    });
+    if (!current) return;
     await renderBuilder();
     const total = addedCount + updatedCount + (commanderSet ? 1 : 0);
     // Il commander della lista resta fuori se il mazzo ne ha già un altro: l'avviso lo nomina (#789).
@@ -1579,6 +1550,11 @@
     dkToastTempo = null;
     el.classList.remove('show');
     dkToastTempi.lascia(el);
+  }
+  // Un avviso d'errore si conta per i contatori anonimi (#1461): la chiave, mai il testo.
+  function toastErrore(text) {
+    showToast(text);
+    try { Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave: 'mazzi_non_riuscito' })).catch(() => {}); } catch (_) {}
   }
   function showToast(text) {
     let el = document.getElementById('dkToast');
@@ -1600,7 +1576,7 @@
     void el.offsetWidth;
     el.classList.add('show');
     if (dkToastTempo) dkToastTempo.annulla();
-    dkToastTempo = dkToastTempi.avvia(window.SN_AVVISI.durata(3400), () => hideToast(el));
+    dkToastTempo = dkToastTempi.avvia(window.SN_AVVISI.durata(3400, { testo: text }), () => hideToast(el));
   }
 
   // Import/Export rigido (§11): il parser è DETERMINISTICO, mai LLM. L'import mostra sempre
@@ -1651,9 +1627,11 @@
         try { document.execCommand('copy'); } catch (_) { /* copia manuale, il testo resta selezionato */ }
       }
       const btn = e.currentTarget;
-      const prev = btn.textContent;
+      // L'etichetta vera resta da parte: un secondo clic durante la conferma non la perde.
+      const prev = btn.dataset.etichetta || btn.textContent;
+      btn.dataset.etichetta = prev;
       btn.textContent = 'Copiata ✓';
-      setTimeout(() => { if (btn.isConnected) btn.textContent = prev; }, 1400);
+      window.SN_AVVISI.conferma(btn, () => { if (btn.isConnected) btn.textContent = prev; });
     });
   }
 
@@ -1677,7 +1655,7 @@
       if (!r || !r.ok) {
         btn.disabled = false;
         btn.textContent = 'Analizza';
-        showToast('Analisi non riuscita.');
+        toastErrore('Analisi non riuscita.');
         return;
       }
       renderImportPreview(body, r);
@@ -1708,16 +1686,19 @@
       applyBtn.disabled = true;
       applyBtn.textContent = 'Importo…';
       const entries = resolved.map((e) => ({ scryfallId: e.card.id, qty: e.qty }));
-      const commanderId = (r.commander && r.commander.card && !current.commander) ? r.commander.card.id : '';
-      const res = await send({ type: MSG.DECKS_IMPORT_APPLY, id: current.id, entries, commanderId });
+      const res = await inCoda(async (id) => {
+        const commanderId = (r.commander && r.commander.card && !current.commander) ? r.commander.card.id : '';
+        const out = await send({ type: MSG.DECKS_IMPORT_APPLY, id, entries, commanderId });
+        if (out && out.ok) Salva.prendi(id, out.deck);
+        return out;
+      });
       if (res && res.ok) {
-        current = res.deck;
         closeIoOverlay();
         await renderBuilder();
         const total = res.addedCount + res.updatedCount;
         showToast(`${total === 1 ? 'Importata 1 carta' : `Importate ${total} carte`}${res.updatedCount ? ` (${res.updatedCount} aggiornat${res.updatedCount === 1 ? 'a' : 'e'})` : ''}.`);
       } else {
-        showToast('Import non riuscito.');
+        toastErrore('Import non riuscito.');
         applyBtn.disabled = false;
         applyBtn.textContent = `Importa ${resolved.length} cart${resolved.length === 1 ? 'a' : 'e'}`;
       }
@@ -1780,6 +1761,7 @@
   let detailState = 'stats';
   let hoverTimer = 0;    // apertura/aggiornamento ritardato della preview
   let lingerTimer = 0;   // ritorno ritardato alle statistiche
+  let previewFromDeck = false; // l'anteprima viene da una riga della lista del mazzo
 
   function setDetailState(s) {
     detailState = s;
@@ -1789,6 +1771,10 @@
     $('stateCarousel').hidden = s !== 'carousel';
     // Uscendo dal carosello l'evidenziazione della carta corrente sparisce.
     if (s !== 'carousel') syncCarouselHighlight();
+    if (s === 'stats' && current) {
+      if (statsDirty) renderStats();
+      else Prob.riprendi();
+    }
   }
 
   // Box modulare del detail (§5.2): SLOT dei moduli, tasto destro per sceglierlo (stesso
@@ -1798,6 +1784,16 @@
   // calcolo e la cache persistente per (carta, versione mazzo) vivono nel main.
   const opinionsByCard = new Map();
   const opinionPending = new Set();
+  // Il parere che non è arrivato, col perché (la frase e quello che serve al tasto del rimedio): finché c'è, la
+  // carta non si richiede da sola. Senza, il riquadro la richiedeva a ogni ridisegno, centinaia di volte al secondo (#1344.1).
+  const opinionErrors = new Map();
+  const SENZA_RISPOSTA = 'non ho avuto risposta. Riprova.';
+  // I dettagli sono quelli che il main ha messo nella risposta (SN_CHAT_ERRORS.rimedioDellErrore): qui non si sceglie.
+  function erroreDelParere(r) {
+    const frase = r && r.error && r.error !== 'not_found' ? String(r.error) : SENZA_RISPOSTA;
+    const { ok: _ok, error: _e, opinions: _o, mancanti: _m, ...dettagli } = r && typeof r === 'object' ? r : {};
+    return { frase, ...dettagli };
+  }
 
   // La carta mostrata ADESSO nel pannello destro (preview o carosello).
   function currentDetailCard() {
@@ -1809,18 +1805,30 @@
   // Una richiesta sola: il main fa UN batch LLM per i soli mancanti o stantii. refresh=true
   // ricalcola comunque (§6.2); al ritorno il modulo si aggiorna sul posto.
   async function requestOpinions(ids, { refresh = false } = {}) {
-    // Uno stantio resta visibile marcato e si ricalcola SOLO col bottone (§6.2).
+    // Uno stantio resta visibile marcato e si ricalcola SOLO col bottone (§6.2); uno mancato solo con «Riprova».
     const ask = ids.filter((id) => refresh
-      || (!opinionsByCard.has(id) && !opinionPending.has(id)));
+      || (!opinionsByCard.has(id) && !opinionPending.has(id) && !opinionErrors.has(id)));
     if (!ask.length || !current) return;
-    for (const id of ask) opinionPending.add(id);
+    for (const id of ask) { opinionPending.add(id); opinionErrors.delete(id); }
+    const deckId = current.id;
+    let r = null;
     try {
-      const r = await send({ type: MSG.DECKS_OPINION, deckId: current.id, cardIds: ask, compute: true, refresh });
-      if (r && r.ok) {
-        for (const [id, op] of Object.entries(r.opinions || {})) opinionsByCard.set(id, op);
-      }
+      r = await send({ type: MSG.DECKS_OPINION, deckId, cardIds: ask, compute: true, refresh });
+    } catch (_) {
+      r = { ok: false, error: '' };
     } finally {
       for (const id of ask) opinionPending.delete(id);
+    }
+    // I pareri sono per mazzo: quelli di un mazzo lasciato nel frattempo non entrano nella cache del nuovo.
+    if (!current || current.id !== deckId) return;
+    if (r && r.ok) {
+      const opinions = r.opinions || {};
+      for (const [id, op] of Object.entries(opinions)) opinionsByCard.set(id, op);
+      const mancanti = r.mancanti || {};
+      for (const id of ask) if (!opinions[id]) opinionErrors.set(id, erroreDelParere(mancanti[id] || {}));
+    } else {
+      const errore = erroreDelParere(r);
+      for (const id of ask) opinionErrors.set(id, errore);
     }
     const cur = currentDetailCard();
     if (cur && layout.module === 'opinion' && ask.includes(cur.id)) renderDetailModule(cur);
@@ -1829,12 +1837,17 @@
   // Ristampe (modulo «Prezzo e dati»): conteggio lazy, cache nel main.
   const printsByName = new Map();
   const printsPending = new Set();
+  // Come per i pareri: un conteggio che Scryfall non ha dato non si richiede a ogni ridisegno del riquadro.
+  const printsFailed = new Set();
   async function fetchPrints(card) {
-    if (printsByName.has(card.name) || printsPending.has(card.name)) return;
+    if (printsByName.has(card.name) || printsPending.has(card.name) || printsFailed.has(card.name)) return;
     printsPending.add(card.name);
     try {
       const r = await send({ type: MSG.SCRYFALL_PRINTS, name: card.name });
       if (r && r.ok) printsByName.set(card.name, r.prints);
+      else printsFailed.add(card.name);
+    } catch (_) {
+      printsFailed.add(card.name);
     } finally { printsPending.delete(card.name); }
     const cur = currentDetailCard();
     if (cur && cur.name === card.name && layout.module === 'price') renderDetailModule(cur);
@@ -1844,8 +1857,7 @@
     default: {
       label: 'Dati carta',
       render(card, host) {
-        const price = card.priceEur != null
-          ? `${card.priceEur.toFixed(2).replace('.', ',')} €` : 'n.d.';
+        const price = card.priceEur != null ? fmtEur(card.priceEur) : 'n.d.';
         host.innerHTML = `
           <p class="dk-module-title">${esc(card.name)}</p>
           <p>${esc(card.typeLine)}</p>
@@ -1887,17 +1899,18 @@
     price: {
       label: 'Prezzo e dati',
       render(card, host) {
-        const price = card.priceEur != null
-          ? `${card.priceEur.toFixed(2).replace('.', ',')} € (Cardmarket)` : 'n.d.';
+        const price = card.priceEur != null ? `${fmtEur(card.priceEur)} (Cardmarket)` : 'n.d.';
         const prints = printsByName.get(card.name);
+        const fallite = prints == null && printsFailed.has(card.name);
         host.innerHTML = `
           <p class="dk-module-title">Prezzo e dati</p>
           <p>Prezzo: ${esc(price)}</p>
           <p data-prints>${prints != null
-            ? `Ristampe: ${prints} stamp${prints === 1 ? 'a' : 'e'}` : 'Ristampe: …'}</p>
+            ? `Ristampe: ${prints} stamp${prints === 1 ? 'a' : 'e'}`
+            : (fallite ? 'Ristampe: Scryfall non ha risposto' : 'Ristampe: …')}</p>
           <p data-legal="${card.legalCommander ? 1 : 0}">${card.legalCommander
             ? '✓ Legale in Commander' : '✗ Non legale in Commander'}</p>`;
-        if (prints == null) fetchPrints(card);
+        if (prints == null && !fallite) fetchPrints(card);
       },
     },
     // Parere di Filo (§6): giudizio contestuale carta-vs-mazzo; stantio = pallino discreto
@@ -1907,8 +1920,14 @@
       render(card, host) {
         const op = opinionsByCard.get(card.id);
         const pending = opinionPending.has(card.id);
+        const errore = pending ? null : opinionErrors.get(card.id);
         let body;
-        if (op) {
+        if (op && errore) {
+          // L'«Aggiorna» non è andato: il parere vecchio resta, col perché e le stesse strade.
+          body = `<p class="dk-op-text">${proseHtml(op.text)}</p>${erroreParereHtml(card.id, errore, 'Non sono riuscito ad aggiornarlo.', 'Aggiorna')}`;
+        } else if (errore) {
+          body = erroreParereHtml(card.id, errore, 'Il parere non è arrivato.', 'Riprova');
+        } else if (op) {
           const staleBar = !op.stale ? '' : (pending
             ? `
               <div class="dk-mod-actions">
@@ -1927,11 +1946,23 @@
         }
         host.innerHTML = `<p class="dk-module-title">Parere di Filo</p>${body}`;
         // L'hover con questo modulo attivo È il trigger (§6.1): cache-first, e uno stantio non si
-        // ricalcola mai da solo (§6.2).
-        if (!op && !pending) requestOpinions([card.id]).catch(() => {});
+        // ricalcola mai da solo (§6.2), come uno mancato.
+        if (!op && !pending && !errore) requestOpinions([card.id]).catch(() => {});
       },
     },
   };
+
+  // Il motivo prima, poi il tasto che toglie l'ostacolo (Crediti, Opzioni, Preferenze) e, accanto, quello per
+  // riprovare: finché l'ostacolo resta, riprovare rimanda la stessa richiesta allo stesso muro (#663, #828.1).
+  function erroreParereHtml(id, errore, apertura, riprova) {
+    const frase = String(errore.frase || '');
+    const pagina = window.SN_CHAT_ERRORS?.rimedioPagina?.(errore) || null;
+    const via = pagina
+      ? `<button class="dk-mod-btn dk-rimedio" data-op-rimedio="${esc(id)}" title="${esc(pagina.title || '')}">${esc(pagina.label)}</button>`
+      : '';
+    return `<p class="dk-mod-note dk-op-errore" role="status">${esc(apertura)} ${esc(frase.charAt(0).toUpperCase() + frase.slice(1))}</p>
+      <div class="dk-mod-actions">${via}<button class="dk-mod-btn" data-op-retry="${esc(id)}">${esc(riprova)}</button></div>`;
+  }
 
   // Stesso slot per preview e carosello: il modulo scelto si disegna nello stato attivo.
   function renderDetailModule(card, hostId) {
@@ -1947,7 +1978,7 @@
     const entry = current.carte.find((c) => c.scryfall_id === card.id);
     const parts = [];
     if (card.priceEur != null) {
-      parts.push(`<span>${esc(card.priceEur.toFixed(2).replace('.', ','))} €</span>`);
+      parts.push(`<span>${esc(fmtEur(card.priceEur))}</span>`);
     }
     for (const t of (entry && entry.tags) || []) {
       parts.push(`<span class="dk-tag">${esc(t)}</span>`);
@@ -2014,6 +2045,13 @@
     if (hoverTimer) clearTimeout(hoverTimer);
     const delay = detailState === 'preview' ? PREVIEW_GRACE_MS : PREVIEW_OPEN_MS;
     hoverTimer = setTimeout(() => { hoverTimer = 0; showPreview(cardId); }, delay);
+  }
+
+  // Sull'anteprima si va per usarla («Aggiorna», il tasto per Crediti o Opzioni): resta aperta finché il puntatore è
+  // lì, e il linger riparte quando esce.
+  function holdPreview() {
+    if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = 0; }
+    if (lingerTimer) { clearTimeout(lingerTimer); lingerTimer = 0; }
   }
 
   function hoverLeave() {
@@ -2084,6 +2122,11 @@
 
   function carouselNav(delta) {
     if (!carousel) return;
+    if (carousel.source === '#deckList') {
+      const row = nextDeckRow(carousel.ids[carousel.i], delta, carousel);
+      if (row) selectDeckRow(row);
+      return;
+    }
     const next = carousel.i + delta;
     if (next < 0 || next >= carousel.ids.length) return;
     carousel.i = next;
@@ -2096,12 +2139,47 @@
     renderCarousel();
   }
 
-  // La lista è l'ordine VISIBILE delle righe del contenitore di partenza.
+  // La lista è l'ordine VISIBILE delle righe del contenitore di partenza: le righe dei gruppi chiusi non ci sono.
   function openCarouselFromRow(row, containerSel) {
     const box = row.closest(containerSel);
     if (!box) return;
-    const ids = [...box.querySelectorAll('.dk-row[data-card-id]')].map((r) => r.dataset.cardId);
+    const ids = [...box.querySelectorAll('.dk-row[data-card-id]')]
+      .filter((r) => r === row || !r.closest('[hidden]')).map((r) => r.dataset.cardId);
     openCarousel(ids, ids.indexOf(row.dataset.cardId));
+    if (carousel) carousel.source = containerSel;
+  }
+
+  // Frecce nella lista del mazzo (#1603): la riga prima o dopo fra quelle che si vedono adesso, perché il mazzo
+  // cambia sotto il carosello. Se la carta di partenza è uscita dal mazzo si prosegue dall'ordine di prima.
+  function nextDeckRow(fromId, delta, before) {
+    const rows = [...$('deckList').querySelectorAll('.dk-row[data-card-id]')].filter((r) => !r.closest('[hidden]'));
+    const at = rows.findIndex((r) => r.dataset.cardId === fromId);
+    if (at >= 0) return rows[at + delta] || null;
+    if (!before) return rows[delta > 0 ? 0 : rows.length - 1] || null;
+    const live = new Map(rows.map((r) => [r.dataset.cardId, r]));
+    for (let j = before.i + delta; j >= 0 && j < before.ids.length; j += delta) {
+      if (live.has(before.ids[j])) return live.get(before.ids[j]);
+    }
+    return null;
+  }
+
+  function selectDeckRow(row) {
+    openCarouselFromRow(row, '#deckList');
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'nearest' });
+  }
+
+  // La carta della lista del mazzo da cui partono le frecce fuori dal carosello: la riga col fuoco, o quella
+  // in anteprima. Null se le frecce non riguardano la lista.
+  function deckListArrowOrigin() {
+    const a = document.activeElement;
+    if (a && a.closest && a.closest('#deckList')) {
+      const row = a.closest('.dk-row[data-card-id]');
+      return row ? row.dataset.cardId : '';
+    }
+    if (a && a !== document.body) return null; // il fuoco è altrove (un menu, un tasto): le frecce sono sue
+    const id = detailState === 'preview' && previewFromDeck ? $('previewImg').dataset.cardId : '';
+    return id && $('deckList').querySelector(`.dk-row[data-card-id="${CSS.escape(id)}"]`) ? id : null;
   }
 
   // Carosello dal testo libero (#343): naviga TUTTE le carte citate nella bolla, in parità
@@ -2143,35 +2221,32 @@
     // Hover unificato (§5.1) in delega sul documento: fuori da una riga carta parte il linger.
     document.addEventListener('mouseover', (e) => {
       const id = hoverCardId(e.target);
+      if (id) previewFromDeck = !!e.target.closest('#deckList');
       if (id) hoverEnter(id);
+      else if (detailState === 'preview' && e.target.closest && e.target.closest('#statePreview')) holdPreview();
       else hoverLeave();
     });
 
-    // Tastiera (§5.3): frecce navigano, Invio o Spazio aggiunge e toglie, Esc chiude.
+    // Tastiera (§5.3): frecce navigano, Invio o Spazio aggiunge e toglie, Esc chiude. Fuori dal carosello su e giù
+    // scorrono la lista del mazzo dalla riga col fuoco o in anteprima (#1603).
     document.addEventListener('keydown', (e) => {
-      if (detailState !== 'carousel') return;
       if (e.target && /^(input|textarea|select)$/i.test(e.target.tagName)) return;
+      if (detailState !== 'carousel') {
+        if (e.defaultPrevented || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const from = deckListArrowOrigin();
+        if (from === null) return;
+        e.preventDefault();
+        const row = nextDeckRow(from, e.key === 'ArrowDown' ? 1 : -1);
+        if (row) selectDeckRow(row);
+        return;
+      }
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); carouselNav(1); }
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); carouselNav(-1); }
       else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); carouselToggle(); }
       else if (e.key === 'Escape') { e.preventDefault(); closeCarousel(); }
     });
 
-    // Probabilità (§9.3): si aggiorna da sola (feedback #354). L'ascolto è delegato a
-    // #stateStats perché le righe categoria si ricostruiscono ad ogni rerender.
-    $('stateStats').addEventListener('input', (e) => {
-      if (!e.target || !e.target.matches('#probTurn, #probNeeds input, #probMull, #probExtra')) return;
-      if (e.target.id === 'probMull') onProbMull();
-      scheduleProb();
-    });
-    $('probGame').addEventListener('click', (e) => {
-      e.stopPropagation();
-      const r = $('probGame').getBoundingClientRect();
-      openCtx(r.left, r.bottom + 2, PROB_GAMES.map((g) => ({
-        label: `Partita ${g.label}`,
-        run: () => { setProbGame(g.id); scheduleProb(); },
-      })));
-    });
+    Prob.collega((x, y, items) => openCtx(x, y, items, { valori: true }));
 
     $('carouselPrev').addEventListener('click', () => carouselNav(-1));
     $('carouselNext').addEventListener('click', () => carouselNav(1));
@@ -2205,23 +2280,40 @@
           const cur = currentDetailCard();
           if (cur) renderDetailModule(cur);
         },
-      })));
+      })), { valori: true });
     };
     $('previewModule').addEventListener('contextmenu', openModuleMenu);
     $('carouselModule').addEventListener('contextmenu', openModuleMenu);
 
     // «Aggiorna» (§6.2): refresh della SOLA carta mostrata, in delega su entrambi gli slot.
     const onModuleClick = (e) => {
-      const btn = e.target.closest('[data-op-refresh]');
+      const via = e.target.closest('[data-op-rimedio]');
+      if (via) {
+        const errore = opinionErrors.get(via.dataset.opRimedio);
+        const pagina = errore ? window.SN_CHAT_ERRORS?.rimedioPagina?.(errore) : null;
+        if (pagina) send({ type: MSG.OPEN_URL, url: pagina.url });
+        return;
+      }
+      const btn = e.target.closest('[data-op-refresh], [data-op-retry]');
       if (!btn) return;
-      const id = btn.dataset.opRefresh;
+      const id = btn.dataset.opRefresh || btn.dataset.opRetry;
       btn.disabled = true;
+      // Esplicito come «Aggiorna»: passa sopra al parere mancato, e su una carta senza parere chiede solo lei.
       requestOpinions([id], { refresh: true }).catch(() => {});
       const cur = currentDetailCard();
       if (cur && cur.id === id) renderDetailModule(cur); // mostra "sta pensando"
     };
     $('previewModule').addEventListener('click', onModuleClick);
     $('carouselModule').addEventListener('click', onModuleClick);
+    // Chi torna da Crediti o dalle Opzioni ha di solito tolto l'ostacolo: i pareri mancati si richiedono, una volta,
+    // quando la carta si ridisegna.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible' || (!opinionErrors.size && !printsFailed.size)) return;
+      opinionErrors.clear();
+      printsFailed.clear();
+      const cur = currentDetailCard();
+      if (cur && (layout.module === 'opinion' || layout.module === 'price')) renderDetailModule(cur);
+    });
   }
 
   // Switcher (§8.2): popup ancorato sotto l'header, stesse classi dei menu di Filo.
@@ -2263,7 +2355,7 @@
     add('Importa…', () => openImportDialog(), 'dk-sw-sep');
     add('Esporta…', () => openExportDialog(current.id));
     add('Rinomina…', () => startEdit('deckNameEdit', current.nome, async (v) => {
-      await saveDeck(Decks.renameDeck(current, v));
+      await saveDeck((d) => Decks.renameDeck(d, v));
     }));
     add('Budget…', () => startEdit('deckBudgetEdit', fmtBudgetInput(current.budget), async (v) => {
       // Virgola decimale italiana accettata; un testo non numerico lascia il tetto com'era.
@@ -2272,7 +2364,7 @@
         showToast(`Budget non valido: «${v}» non è un numero. Il tetto resta invariato.`);
         return;
       }
-      await saveDeck(Decks.setBudget(current, parsed.value));
+      await saveDeck((d) => Decks.setBudget(d, parsed.value));
     }));
     // Solo se c'è un commander da togliere (feedback #302): senza, non c'è modo di annullarlo.
     if (current.commander) add('Rimuovi commander', () => removeCommander());
@@ -2382,6 +2474,14 @@
       chrome.runtime.onMessage.addListener((msg) => {
         if (msg && msg.type === MSG.IN_PAUSA_CAMBIATO && msg.nome === 'mazzi' && msg.visible === false) location.reload();
       });
+      // Un backup importato (#1256.1): mazzi, disposizione e chat si rileggono, così il prossimo salvataggio parte dai
+      // dati nuovi e non riscrive quelli che la pagina aveva in memoria. La chat aperta si rilegge sul posto (#1689.1).
+      chrome.runtime.onMessage.addListener((msg) => {
+        if (!msg || msg.type !== MSG.DATI_IMPORTATI) return;
+        for (const id of [...chatByDeck.keys()]) if (!current || id !== current.id) chatByDeck.delete(id);
+        datiImportati = datiImportati.then(() => loadLayout()).then(() => route())
+          .then(() => { if (current) rileggiChat(current.id); }).catch(() => {});
+      });
     }
     // Tasto destro sulla riga del commander (§ "il tasto destro è centrale"):
     // quando un commander è impostato, offre di rimuoverlo direttamente da lì
@@ -2414,17 +2514,9 @@
     });
     $('chatStop').addEventListener('click', stopChat);
     const log = $('chatLog');
-    // Toggle del Ragionamento (#331): vale per bolle normali, pending e d'errore.
-    const toggleCot = (target) => {
-      const cot = target.closest && target.closest('[data-toggle-cot]');
-      if (!cot) return false;
-      const bubble = cot.closest('[data-msg-i]');
-      const m = bubble && chatMsgs()[Number(bubble.dataset.msgI)];
-      if (m) { m.cotOpen = cot.dataset.open !== '1'; renderChat(); }
-      return true;
-    };
     log.addEventListener('click', (e) => {
-      if (toggleCot(e.target)) return;
+      // Il filo dell'attesa ha i suoi clic (nodi, gomitolo): non sono della bolla.
+      if (e.target.closest('.dk-attesa')) return;
       if (e.target.closest('[data-retry]')) { retryLastTurn(); return; }
       const via = e.target.closest('[data-rimedio]');
       if (via) {
@@ -2454,17 +2546,25 @@
       const span = e.target.closest('.dk-prose-card');
       if (span) openCarouselFromProse(span);
     });
-    log.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      if (e.target && e.target.matches && e.target.matches('[data-toggle-cot]')) {
-        e.preventDefault();
-        toggleCot(e.target);
-      }
-    });
     log.addEventListener('mouseover', (e) => {
       const span = e.target.closest('.dk-prose-card');
       if (span) resolveProseCard(span);
     });
+    // #2096 — Copia e Rispondi al passaggio del mouse sotto domande e risposte, come nella home; anche dal tasto destro.
+    const A = window.SN_AZIONI_MESSAGGIO;
+    if (A) {
+      const azioniChat = A.attacca(log, {
+        messaggio: '.dk-msg-user, .dk-msg-bot',
+        testo: (el) => (el.classList.contains('dk-msg-user') ? el.textContent : (el.querySelector('.dk-msg-text:not(.dk-msg-pending)')?.textContent || '')),
+        ruolo: (el) => (el.classList.contains('dk-msg-user') ? 'user' : 'filo'),
+        rispondi: (_el, testo) => A.citaNelCampo($('chatInput'), testo),
+      });
+      const vociMessaggio = azioniChat.vociMenu;
+      window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
+      if (!window.SN_VOCI_PAGINA.includes(vociMessaggio)) window.SN_VOCI_PAGINA.push(vociMessaggio);
+    }
+    // #2388 — le spiegazioni al passaggio; «Spiegami di più» è una domanda nuova nella chat del mazzo.
+    window.SN_SPIEGAZIONI?.attacca(log, { chiedi: (testo) => sendChat(testo) });
     // Tasto destro su un risultato o su un nome citato (§8.3): le stesse azioni della carta, compreso il commander.
     log.addEventListener('contextmenu', async (e) => {
       const sum = e.target.closest('[data-toggle-list]');
@@ -2579,11 +2679,11 @@
       e.stopPropagation();
       const r = $('groupBy').getBoundingClientRect();
       openCtx(r.left, r.bottom + 2, [
-        { label: 'per tipo', run: () => saveDeck(Decks.setRaggruppamento(current, 'tipo')) },
-        { label: 'per tag', run: () => saveDeck(Decks.setRaggruppamento(current, 'tag')) },
-        { label: 'per costo di mana', run: () => saveDeck(Decks.setRaggruppamento(current, 'cmc')) },
-        { label: 'per colore', run: () => saveDeck(Decks.setRaggruppamento(current, 'colore')) },
-      ]);
+        { label: 'per tipo', run: () => saveDeck((d) => Decks.setRaggruppamento(d, 'tipo')) },
+        { label: 'per tag', run: () => saveDeck((d) => Decks.setRaggruppamento(d, 'tag')) },
+        { label: 'per costo di mana', run: () => saveDeck((d) => Decks.setRaggruppamento(d, 'cmc')) },
+        { label: 'per colore', run: () => saveDeck((d) => Decks.setRaggruppamento(d, 'colore')) },
+      ], { valori: true });
     });
 
     window.addEventListener('hashchange', route);

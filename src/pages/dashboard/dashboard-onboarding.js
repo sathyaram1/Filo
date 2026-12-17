@@ -44,6 +44,8 @@
   // l'intervista è aperta e, se sì, ricomponiamo la conversazione com'era.
   // Niente flag scritto qui: il segno "già accolto" lo scrive la CHIUSURA.
   let onboardingActive = false;
+  // L'ultima lettura dell'intervista diceva che Filo ha un modello da chiamare.
+  let modelloPronto = false;
 
   // Rifatta o ripresa, l'intervista sta solo nelle pagine che l'hanno chiesta (Preferenze, «Riprendiamola»): le altre,
   // ricaricate o aperte da un collegamento, restano il filo dell'utente (#1297). Il segno sta nell'indirizzo.
@@ -66,6 +68,7 @@
     try {
       const fuori = !paginaDellIntervista();
       const r = await send({ type: MSG.FILO_GET_ONBOARDING, ...(fuori ? { fuori: true } : {}) });
+      modelloPronto = Boolean(r?.ok && r.ready);
       // `ready: false` = nessun modello disponibile ancora (niente accesso,
       // niente chiave): l'intervista aspetta e la home spiega come attivare
       // Filo, invece di accoglierlo con una chat che non può rispondere.
@@ -97,11 +100,13 @@
       pushHistory({ role, text: m.text });
       const bolla = makeBubble({ role, text: m.text, markdown: role === 'filo' });
       bubblesEl.appendChild(bolla);
-      const scelta = role === 'filo' && m.autonomia ? sceltaAutonomia() : null;
-      if (scelta) {
+      const scelte = role === 'filo'
+        ? [m.autonomia ? sceltaAutonomia() : null, m.privacy ? sceltaPrivacy() : null, m.contatori ? sceltaContatori() : null].filter(Boolean)
+        : [];
+      if (scelte.length) {
         const wrap = document.createElement('div');
         wrap.className = 'dash-bubble-actions';
-        wrap.appendChild(scelta);
+        wrap.append(...scelte);
         bolla.appendChild(wrap);
       }
     }
@@ -145,20 +150,51 @@
     renderOnboardingThread(state);
   }
 
-  // ── La scelta dell'autonomia (#1188) ──────────────────────────────────────
-  // Filo la mostra sotto la sua domanda, il livello lo sceglie l'utente con le regole di Preferenze (alzarlo vuole
+  // ── Le scelte a livelli: autonomia (#1188) e privacy (#1589) ──────────────
+  // Filo la mostra sotto la sua domanda, il livello lo sceglie l'utente con le regole delle Impostazioni (alzarlo vuole
   // «conferma»). Finché la domanda è in sospeso il clic è anche la risposta, e la conversazione va avanti.
-  async function livelloSalvato() {
-    try {
-      const s = await global.SN_STORAGE.getSettings();
-      return (s && s.autonomia && s.autonomia.livello) || '';
-    } catch (_) { return ''; }
+  // `tacche(i, n)`: quante piene ha il livello i, così la riga dice da sé il verso (più autonomia, più cose che escono).
+  const SCELTE = {
+    autonomia: {
+      aria: 'Quanto Filo fa da solo',
+      pronta: () => Boolean(global.SN_AUTONOMIA),
+      livelli: () => global.SN_AUTONOMIA.livelliSelezionabili(),
+      info: (id) => global.SN_AUTONOMIA.infoLivello(id),
+      attivo: (v) => global.SN_AUTONOMIA.livelloAttivo(v),
+      salvato: (s) => (s && s.autonomia && s.autonomia.livello) || '',
+      serve: (s, attuale, nuovo) => global.SN_AUTONOMIA.richiestaCambioLivello(attuale, nuovo),
+      conferma: (nuovo) => global.SN_AUTONOMIA.confermaAlzata(nuovo),
+      scrivi: (nuovo) => ({ autonomia: { livello: nuovo } }),
+      tacche: (i) => i + 1,
+    },
+    privacy: {
+      aria: 'Quanto Filo manda ai modelli',
+      pronta: () => Boolean(global.SN_LIVELLI_PRIVACY),
+      livelli: () => global.SN_LIVELLI_PRIVACY.LIVELLI,
+      info: (id) => {
+        const L = global.SN_LIVELLI_PRIVACY;
+        return { nome: L.nomeLivello(id), frase: L.frase(id) };
+      },
+      attivo: (v) => (global.SN_LIVELLI_PRIVACY.ORDINE.includes(v) ? v : global.SN_LIVELLI_PRIVACY.PREDEFINITA.livello),
+      salvato: (s) => (s ? global.SN_LIVELLI_PRIVACY.regola(s).livello : ''),
+      serve: (s, _attuale, nuovo) => {
+        const L = global.SN_LIVELLI_PRIVACY;
+        const r = L.regola(s || {});
+        return L.alza(r, { livello: nuovo }) ? 'conferma' : 'si';
+      },
+      conferma: (nuovo) => global.SN_LIVELLI_PRIVACY.confermaAlzata({ livello: nuovo }),
+      scrivi: (nuovo) => ({ security: { privacy: { livello: nuovo } } }),
+      tacche: (i, n) => n - i,
+    },
+  };
+
+  async function impostazioni() {
+    try { return await global.SN_STORAGE.getSettings(); } catch (_) { return null; }
   }
 
   function mostraFrase(box, id) {
-    const A = global.SN_AUTONOMIA;
     const frase = box.querySelector('.dash-autonomia-frase');
-    if (frase) frase.textContent = A.infoLivello(id || box.dataset.livello).frase;
+    if (frase) frase.textContent = SCELTE[box.dataset.scelta].info(id || box.dataset.livello).frase;
   }
 
   function segnaLivello(box, livello) {
@@ -171,11 +207,13 @@
     if (!box.matches(':hover') && !box.contains(document.activeElement)) mostraFrase(box);
   }
 
-  function aggiornaSceltaAutonomia(livello) {
-    const A = global.SN_AUTONOMIA;
-    if (!A) return;
-    for (const box of document.querySelectorAll('.dash-autonomia-scelta')) segnaLivello(box, A.livelloAttivo(livello));
+  function aggiornaScelta(tipo, livello) {
+    const S = SCELTE[tipo];
+    if (!S || !S.pronta()) return;
+    for (const box of document.querySelectorAll(`.dash-autonomia-scelta[data-scelta="${tipo}"]`)) segnaLivello(box, S.attivo(livello));
   }
+  const aggiornaSceltaAutonomia = (livello) => aggiornaScelta('autonomia', livello);
+  const aggiornaSceltaPrivacy = (livello) => aggiornaScelta('privacy', livello);
 
   // Solo se è ancora la domanda in sospeso: dopo un messaggio dell'utente il clic cambia il livello e basta.
   function rispondiConScelta(box, livello) {
@@ -183,26 +221,27 @@
     const dopo = [...bubblesEl.querySelectorAll('.dash-bubble-user')]
       .some((u) => box.compareDocumentPosition(u) & Node.DOCUMENT_POSITION_FOLLOWING);
     if (dopo) return;
-    if (rispondi(`Scelgo ${global.SN_AUTONOMIA.infoLivello(livello).nome}.`)) box.dataset.risposto = '1';
+    if (rispondi(`Scelgo ${SCELTE[box.dataset.scelta].info(livello).nome}.`)) box.dataset.risposto = '1';
   }
 
   async function scegliLivello(box, nuovo) {
-    const A = global.SN_AUTONOMIA;
+    const S = SCELTE[box.dataset.scelta];
     if (box.dataset.occupato === '1') return;
     box.dataset.occupato = '1';
     try {
-      const attuale = A.livelloAttivo((await livelloSalvato()) || box.dataset.livello);
-      const serve = A.richiestaCambioLivello(attuale, nuovo);
+      const s = await impostazioni();
+      const attuale = S.attivo(S.salvato(s) || box.dataset.livello);
+      const serve = S.serve(s, attuale, nuovo);
       if (serve === 'no') return;
       if (serve === 'conferma') {
         const Ui = global.SN_CONFIRM_UI;
-        if (!Ui || !(await Ui.confirmTyped(A.confermaAlzata(nuovo)))) return;
+        if (!Ui || !(await Ui.confirmTyped(S.conferma(nuovo)))) return;
       }
       if (nuovo !== attuale) {
-        const r = await send({ type: MSG.UPDATE_SETTINGS, settings: { autonomia: { livello: nuovo } } });
+        const r = await send({ type: MSG.UPDATE_SETTINGS, settings: S.scrivi(nuovo) });
         if (!r || r.ok === false) return;
       }
-      aggiornaSceltaAutonomia(nuovo);
+      aggiornaScelta(box.dataset.scelta, nuovo);
       rispondiConScelta(box, nuovo);
     } catch (_) {
     } finally {
@@ -210,16 +249,17 @@
     }
   }
 
-  function sceltaAutonomia(livello) {
-    const A = global.SN_AUTONOMIA;
-    if (!A) return null;
+  function sceltaLivelli(tipo, livello) {
+    const S = SCELTE[tipo];
+    if (!S || !S.pronta()) return null;
     const box = document.createElement('div');
     box.className = 'dash-autonomia-scelta';
+    box.dataset.scelta = tipo;
     const gruppo = document.createElement('div');
     gruppo.className = 'dash-autonomia-livelli';
     gruppo.setAttribute('role', 'group');
-    gruppo.setAttribute('aria-label', 'Quanto Filo fa da solo');
-    const livelli = A.livelliSelezionabili();
+    gruppo.setAttribute('aria-label', S.aria);
+    const livelli = S.livelli();
     livelli.forEach((l, i) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -228,9 +268,10 @@
       const tacche = document.createElement('span');
       tacche.className = 'dash-autonomia-tacche';
       tacche.setAttribute('aria-hidden', 'true');
+      const piene = S.tacche(i, livelli.length);
       for (let j = 0; j < livelli.length; j++) {
         const t = document.createElement('span');
-        t.className = `dash-autonomia-tacca${j <= i ? ' piena' : ''}`;
+        t.className = `dash-autonomia-tacca${j < piene ? ' piena' : ''}`;
         tacche.appendChild(t);
       }
       const nome = document.createElement('span');
@@ -251,7 +292,7 @@
       const misura = document.createElement('span');
       misura.className = 'dash-autonomia-frase-misura';
       misura.setAttribute('aria-hidden', 'true');
-      misura.textContent = A.infoLivello(l.id).frase;
+      misura.textContent = S.info(l.id).frase;
       posto.appendChild(misura);
     }
     const frase = document.createElement('div');
@@ -259,9 +300,89 @@
     frase.setAttribute('aria-live', 'polite');
     posto.appendChild(frase);
     box.append(gruppo, posto);
-    segnaLivello(box, A.livelloAttivo(livello));
+    segnaLivello(box, S.attivo(livello));
     // Quello dell'azione può essere di qualche istante fa: vale quello salvato.
-    livelloSalvato().then((lv) => { if (lv) segnaLivello(box, A.livelloAttivo(lv)); });
+    impostazioni().then((s) => { const lv = S.salvato(s); if (lv) segnaLivello(box, S.attivo(lv)); });
+    return box;
+  }
+  const sceltaAutonomia = (livello) => sceltaLivelli('autonomia', livello);
+  const sceltaPrivacy = (livello) => sceltaLivelli('privacy', livello);
+  // Le scelte che un'azione ONBOARDING ha mostrato, sotto la risposta del turno: una o tutte e due.
+  function scelteDi(output) {
+    const o = output || {};
+    const el = [o.sceltaAutonomia ? sceltaAutonomia(o.livello) : null, o.sceltaPrivacy ? sceltaPrivacy(o.livelloPrivacy) : null].filter(Boolean);
+    if (el.length < 2) return el[0] || null;
+    const wrap = document.createElement('div');
+    wrap.className = 'dash-scelte-accoglienza';
+    wrap.append(...el);
+    return wrap;
+  }
+
+  // ── La scelta dei contatori anonimi (#1461) ───────────────────────────────
+  // Sì o No sotto la domanda di Filo, come l'autonomia: scrive l'interruttore delle Preferenze e, se la domanda è
+  // ancora in sospeso, diventa la risposta. Il No spegne e butta quello che c'era: non parte niente, nemmeno questa.
+  async function contatoriSalvati() {
+    try {
+      const s = await global.SN_STORAGE.getSettings();
+      return !(s && s.contatori && s.contatori.attivi === false);
+    } catch (_) { return true; }
+  }
+
+  function segnaContatori(box, attivi) {
+    box.dataset.attivi = attivi ? '1' : '0';
+    for (const b of box.querySelectorAll('.dash-contatori-voce')) {
+      const scelto = (b.dataset.attivi === '1') === attivi;
+      b.classList.toggle('scelto', scelto);
+      b.setAttribute('aria-pressed', scelto ? 'true' : 'false');
+    }
+  }
+
+  function aggiornaSceltaContatori(attivi) {
+    for (const box of document.querySelectorAll('.dash-contatori-scelta')) segnaContatori(box, attivi !== false);
+  }
+
+  async function scegliContatori(box, attivi) {
+    if (box.dataset.occupato === '1') return;
+    box.dataset.occupato = '1';
+    try {
+      const r = await send({ type: MSG.UPDATE_SETTINGS, settings: { contatori: { attivi } } });
+      if (!r || r.ok === false) return;
+      aggiornaSceltaContatori(attivi);
+      if (!onboardingActive || isSending() || box.dataset.risposto === '1' || !rispondi) return;
+      const dopo = [...bubblesEl.querySelectorAll('.dash-bubble-user')]
+        .some((u) => box.compareDocumentPosition(u) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (dopo) return;
+      if (rispondi(attivi ? 'Sì, manda i numeri.' : 'No, non mandare niente.')) box.dataset.risposto = '1';
+    } catch (_) {
+    } finally {
+      delete box.dataset.occupato;
+    }
+  }
+
+  function sceltaContatori(attivi) {
+    const box = document.createElement('div');
+    box.className = 'dash-contatori-scelta';
+    const gruppo = document.createElement('div');
+    gruppo.className = 'dash-contatori-voci';
+    gruppo.setAttribute('role', 'group');
+    gruppo.setAttribute('aria-label', 'Filo manda numeri senza contenuto per migliorare');
+    for (const [si, nome, titolo] of [
+      [true, 'Sì', 'Manda i contatori anonimi: solo numeri, mai testi'],
+      [false, 'No', 'Non mandare niente'],
+    ]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'dash-autonomia-livello dash-contatori-voce';
+      b.dataset.attivi = si ? '1' : '0';
+      b.textContent = nome;
+      b.title = titolo;
+      b.addEventListener('click', () => { scegliContatori(box, si); });
+      gruppo.appendChild(b);
+    }
+    box.appendChild(gruppo);
+    segnaContatori(box, attivi !== false);
+    // Quello dell'azione può essere di qualche istante fa: vale quello salvato.
+    contatoriSalvati().then((a) => segnaContatori(box, a));
     return box;
   }
 
@@ -333,11 +454,39 @@
     await runTurnAndContinue({ userMessage: last.text });
   }
 
+  // #2096 — «Riprendi dopo»: l'intervista resta a metà (non si chiude, il segno «già accolto» non si scrive) e la
+  // scheda torna alla home; riparte nella prossima scheda nuova, o da «Riprendiamola». Qui non si riapre da sola.
+  let rimandata = false;
+  function riprendiDopo() {
+    if (!onboardingActive) return;
+    rimandata = true;
+    onboardingDoneNow(null);
+  }
+
+  // Il tasto destro sull'intervista che si sta facendo (letto da src/content/content.js): saltarla o lasciarla a dopo.
+  function vociMenu(target) {
+    const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
+    if (!onboardingActive || !el || !threadView || !threadView.contains(el)) return [];
+    return [
+      { type: 'item', label: 'Salta l’accoglienza', onClick: () => { skipOnboarding().catch(() => {}); } },
+      { type: 'item', label: 'Riprendi dopo', onClick: () => riprendiDopo() },
+    ];
+  }
+
   async function maybeOpenOnboardingLater() {
-    if (onboardingActive || isSending() || !nienteDaInterrompere()) return;
+    if (rimandata || onboardingActive || isSending() || !nienteDaInterrompere()) return;
     const state = await fetchOnboarding();
-    if (!state || onboardingActive || isSending() || !nienteDaInterrompere()) return;
+    if (!state) { tentativoSuperato(); return; }
+    if (onboardingActive || isSending() || !nienteDaInterrompere()) return;
     await openOnboarding(state);
+  }
+
+  // A intervista già fatta, uno schermo con solo «serve un codice d'invito» lascia il posto alla home rigenerata
+  // quando arriva il modello, come il benvenuto per chi l'intervista non l'ha ancora fatta (#751).
+  function tentativoSuperato() {
+    if (!modelloPronto || onboardingActive || isSending() || !soloRisposteSenzaCrediti || !soloRisposteSenzaCrediti()) return;
+    goHome();
+    loadDashboard().catch(() => {});
   }
 
   // Una chat in cui Filo ha solo risposto «servono i crediti» non è una conversazione in corso: chi ha scritto
@@ -520,6 +669,8 @@
     setSuggestions = deps.setSuggestions;
     loadDashboard = deps.loadDashboard;
     rispondi = deps.rispondi || null;
+    global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
+    if (!global.SN_VOCI_PAGINA.includes(vociMenu)) global.SN_VOCI_PAGINA.push(vociMenu);
   }
 
   global.SN_DASH_ONBOARDING = {
@@ -537,5 +688,10 @@
     makeSkipOnboardingBtn,
     sceltaAutonomia,
     aggiornaSceltaAutonomia,
+    sceltaContatori,
+    aggiornaSceltaContatori,
+    sceltaPrivacy,
+    aggiornaSceltaPrivacy,
+    scelteDi,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

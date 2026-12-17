@@ -2,8 +2,8 @@
 // tetti, cancellabili davvero, esportabili, e mai su disco dall'incognito. Ogni prova guarda il FILE, non solo l'app.
 // Senza il filo ogni prova è rossa: le chat stavano in storage.json e le pagine visitate non si registravano.
 
-import { test, expect, chiudiApp, argomentiScala } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { test, expect, chiudiApp, argomentiScala, aspettaFinestra } from './fixtures/electron.mjs';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
@@ -12,6 +12,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { campoRicerca } from './helpers/tastiHome.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { buildExportZip } = createRequire(import.meta.url)('../src/main/services/exportData.js');
@@ -33,9 +34,7 @@ async function avvia(userData) {
 async function paginaInterna(app, shell, url) {
   const host = new URL(url).hostname;
   await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
-  await expect.poll(() => app.windows().some((w) => { try { return new URL(w.url()).hostname === host; } catch (_) { return false; } }),
-    { timeout: 10_000 }).toBe(true);
-  const page = app.windows().find((w) => new URL(w.url()).hostname === host);
+  const page = await aspettaFinestra(app, (w) => new URL(w.url()).hostname === host, `nessuna finestra su ${host}`);
   await page.waitForLoadState('domcontentloaded');
   return page;
 }
@@ -96,7 +95,7 @@ test('dopo l’aggiornamento le chat di prima sono nel filo della home e Filo le
     const elenco = await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_chats_list' }));
     expect(elenco.chats.map((c) => [c.id, c.messageCount])).toEqual([['chat-coscienza', 3], ['chat-sveglia', 2]]);
     const casa = await paginaInterna(app, shell, 'filo://newtab/');
-    await casa.locator('#cercaInput').fill('coscienza emergente');
+    await (await campoRicerca(casa)).fill('coscienza emergente');
     await expect(casa.locator('.dash-cerca-msg', { hasText: 'Secondo te la coscienza è emergente?' })).toBeVisible({ timeout: 10_000 });
 
     const riaperta = await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_chat_get', id: 'chat-coscienza' }));
@@ -231,19 +230,19 @@ test('togliere una chat dal filo (tasto destro su una sua bolla) la toglie dal f
   const bolla = page.locator('.dash-bubble[data-chat="chat-da-cancellare"]', { hasText: 'Barocco ZXQ' });
   await expect(bolla).toBeVisible({ timeout: 10_000 });
   await bolla.evaluate((el) => {
-    const v = (window.SN_VOCI_PAGINA || []).flatMap((f) => f(el) || []).find((x) => x.label === 'Togli la conversazione dal filo');
+    const v = (window.SN_VOCI_PAGINA || []).flatMap((f) => f(el) || []).find((x) => x.label === 'Cancella la conversazione per sempre');
     v.onClick();
   });
-  await expect.poll(() => page.evaluate(() => window.SN_CONFIRM_UI._test.state()?.title || null)).toBe('Togliere la conversazione dal filo?');
+  await expect.poll(() => page.evaluate(() => window.SN_CONFIRM_UI._test.state()?.title || null)).toBe('Cancellare la conversazione per sempre?');
   await page.evaluate(() => window.SN_CONFIRM_UI._test.click('danger') || window.SN_CONFIRM_UI._test.click('ok'));
   await expect(page.locator('.dash-bubble', { hasText: 'Barocco ZXQ' })).toHaveCount(0);
   await expect.poll(() => leggiFilo(userData).includes('Barocco ZXQ'), { timeout: 10_000 }).toBe(false);
   expect(leggiFilo(userData)).toContain('Parliamo di Epicuro');
 
-  const chiesta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', periodo: 'ultima_ora' }));
-  expect(chiesta.needsConfirm).toBe(2);
+  const chiesta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', periodo: 'ultima_ora' }, { richiesta: 'cancella le pagine dell\'ultima ora' }));
+  expect(chiesta.needsConfirm).toBe(3); // cancellare per sempre: la parola (#1312)
   expect(chiesta.describe).toContain('la pagina visitata dell’ultima ora');
-  const fatta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', periodo: 'ultima_ora' }, { confirmed: true }));
+  const fatta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', periodo: 'ultima_ora' }, { confirmed: true, richiesta: 'cancella le pagine dell\'ultima ora' }));
   expect(fatta.output.cancellate).toBe(1);
   const testo = leggiFilo(userData);
   expect(testo).not.toContain('Pagina di adesso');
@@ -267,7 +266,7 @@ test('dalla pagina Sicurezza «Cancella oggi» dice quante pagine sono e le togl
   await page.locator('#sec-visite-oggi').click();
   await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('le 2 pagine visitate oggi');
   await clickConfirm(page, 'ok');
-  await expect(page.locator('#sec-visite-hint')).toHaveText('2 pagine cancellate');
+  await expect(page.locator('#sec-visite-hint')).toHaveText('Cancellate 2 pagine visitate');
   const testo = leggiFilo(userData);
   expect(testo).not.toContain('Oggi uno');
   expect(testo).not.toContain('Oggi due');
@@ -429,19 +428,19 @@ test('la chat della home in una finestra incognito resta fuori dal file, anche a
   expect(await app.evaluate(async () => (await globalThis.SN_IL_FILO.chats({ incognito: true })).length)).toBe(0);
 });
 
-test('«cancella le pagine di YouTube» chiede l’OK col conto di quel sito e toglie solo quelle dal file', async ({ app }) => {
+test('«cancella le pagine di YouTube» chiede la parola col conto di quel sito e toglie solo quelle dal file', async ({ app }) => {
   const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
   await app.evaluate(async () => {
     for (const [url, titolo] of [['https://www.youtube.com/watch?v=1', 'Video uno'], ['https://m.youtube.com/watch?v=2', 'Video due'], ['https://it.wikipedia.org/', 'Wikipedia']]) {
       await globalThis.SN_IL_FILO.registraVisita({ url, titolo });
     }
   });
-  const chiesta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', sito: 'youtube.com' }));
-  expect(chiesta.needsConfirm).toBe(2);
+  const chiesta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', sito: 'youtube.com' }, { richiesta: 'cancella le pagine di YouTube' }));
+  expect(chiesta.needsConfirm).toBe(3); // cancellare per sempre: la parola (#1312)
   // Il sito sta nel suo riquadro (#592.7): la frase lo annuncia, il riquadro lo porta da solo.
   expect(chiesta.describe).toContain('le 2 pagine visitate di sempre di questo sito:');
   expect(chiesta.parti).toContainEqual({ citazione: 'youtube.com', nuda: true });
-  const fatta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', sito: 'youtube.com' }, { confirmed: true }));
+  const fatta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', sito: 'youtube.com' }, { confirmed: true, richiesta: 'cancella le pagine di YouTube' }));
   expect(fatta.output.cancellate).toBe(2);
   const testo = leggiFilo(userData);
   expect(testo).not.toContain('Video uno');
@@ -468,7 +467,7 @@ test('una pagina che riscrive il proprio indirizzo (una mappa spostata) resta un
   expect(visite().map((e) => e.titolo)).toEqual(['Mappa', 'Altro video']);
 });
 
-test('«cancella le pagine di ieri sera» e «di ieri» chiedono l’OK per quel periodo e lasciano il resto', async ({ app }) => {
+test('«cancella le pagine di ieri sera» e «di ieri» chiedono la parola per quel periodo e lasciano il resto', async ({ app }) => {
   const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
   await app.evaluate(async () => {
     const ieri = (h) => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(h, 0, 0, 0); return d.toISOString(); };
@@ -479,17 +478,17 @@ test('«cancella le pagine di ieri sera» e «di ieri» chiedono l’OK per quel
   // Un intervallo qualsiasi passa da `da`/`a`, con l'ora locale, e il popup dice le ore.
   const da = await app.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T20:00:00`; });
   const sera = { type: 'CANCELLA_PAGINE', da, a: da.replace('T20:00:00', 'T23:59:59') };
-  const chiestaSera = await app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a), sera);
-  expect(chiestaSera.needsConfirm).toBe(2);
+  const chiestaSera = await app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a, { richiesta: 'cancella le pagine di ieri sera' }), sera);
+  expect(chiestaSera.needsConfirm).toBe(3);
   expect(chiestaSera.describe).toMatch(/la pagina visitata dal .*20:00 al .*23:59/);
-  await app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a, { confirmed: true }), sera);
+  await app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a, { confirmed: true, richiesta: 'cancella le pagine di ieri sera' }), sera);
   expect(leggiFilo(userData)).not.toContain('Ieri sera');
   expect(leggiFilo(userData)).toContain('Ieri mattina');
 
-  const chiesta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', periodo: 'ieri' }));
-  expect(chiesta.needsConfirm).toBe(2);
+  const chiesta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', periodo: 'ieri' }, { richiesta: 'cancella le pagine di ieri' }));
+  expect(chiesta.needsConfirm).toBe(3); // cancellare per sempre: la parola (#1312)
   expect(chiesta.describe).toContain('la pagina visitata di ieri');
-  const fatta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', periodo: 'ieri' }, { confirmed: true }));
+  const fatta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', periodo: 'ieri' }, { confirmed: true, richiesta: 'cancella le pagine di ieri' }));
   expect(fatta.output.cancellate).toBe(1);
   expect(leggiFilo(userData)).not.toContain('Ieri mattina');
   expect(leggiFilo(userData)).toContain('Pagina di oggi');
@@ -551,14 +550,23 @@ test('cancellata una chat dalla Cronologia, il suo testo sparisce anche dalle ri
 });
 
 // #1525 — una pagina lasciata aperta che cambia indirizzo da sola non riempie il filo: senza un gesto i cambi restano
-// una visita; un clic vero nella pagina seguito da un cambio è una pagina che l'utente ha scelto.
+// una visita; un clic vero nella pagina seguito da un cambio è una pagina che l'utente ha scelto. Un giro che cade fra il
+// rilascio e il clic, o fra il tasto e il collegamento, non toglie dal filo la pagina scelta (#2791): al più resta anche
+// lui. I giri lì li fa la pagina a un istante noto; quello che la pagina apre alla pressione resta sul filo.
 test('una pagina che cambia indirizzo in ciclo senza input lascia al più 30 visite; un clic vero seguito da un cambio ne aggiunge una', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
+  const giro = (dove) => `history.pushState(null,"","/giro/${dove}");document.title="Giro ${dove}"`;
+  const vai = (dove) => `history.pushState(null,"","/${dove}");document.title="${dove}";return false`;
   const url = testServer.html('<!doctype html><title>Giostra</title><p>giostra</p>'
-    + '<a id="scegli" href="/scelta" style="display:block;padding:20px">scegli</a><script>'
+    + '<a id="scegli" href="/scelta" style="display:block;padding:20px">scegli</a>'
+    + '<a id="tasto" href="/scelta-tasto" style="display:block;padding:20px">tasto</a>'
+    + '<a id="premi" href="/premuta" style="display:block;padding:20px">premi</a><script>'
     + 'let i=0;window.giro=setInterval(()=>{i++;history.pushState(null,"","/giro/"+i);document.title="Giro "+i},40);'
-    + 'document.getElementById("scegli").onclick=()=>{clearInterval(window.giro);history.pushState(null,"","/scelta");document.title="Scelta";return false};'
+    + 'const a=(id)=>document.getElementById(id);'
+    + `a("scegli").onmousedown=()=>clearInterval(window.giro);a("scegli").onmouseup=()=>{${giro('rilascio')}};a("scegli").onclick=()=>{${vai('scelta')}};`
+    + `a("tasto").onkeydown=()=>{${giro('tasto')}};a("tasto").onclick=()=>{${vai('scelta-tasto')}};`
+    + `a("premi").onmousedown=()=>{${vai('premuta')}};a("premi").onclick=()=>false;`
     + '</script>');
   const origine = new URL(url).origin;
   const visite = () => eventi(userData).filter((e) => e.tipo === 'navigazione' && e.url.startsWith(origine));
@@ -571,16 +579,63 @@ test('una pagina che cambia indirizzo in ciclo senza input lascia al più 30 vis
   const prima = visite().length;
   expect(prima).toBeGreaterThanOrEqual(1);
   expect(prima).toBeLessThanOrEqual(30);
+  const nuove = () => visite().map((e) => new URL(e.url).pathname).slice(prima);
+  const scelte = () => nuove().filter((p) => !p.startsWith('/giro/'));
   await page.locator('#scegli').click();
-  await expect.poll(() => visite().map((e) => new URL(e.url).pathname).at(-1), { timeout: 10_000 }).toBe('/scelta');
+  await expect.poll(scelte, { timeout: 10_000 }).toEqual(['/scelta']);
+  await page.locator('#tasto').focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(scelte, { timeout: 10_000 }).toEqual(['/scelta', '/scelta-tasto']);
+  await page.locator('#premi').click();
+  await expect.poll(scelte, { timeout: 10_000 }).toEqual(['/scelta', '/scelta-tasto', '/premuta']);
   await page.waitForTimeout(1000);
   await app.evaluate(() => globalThis.SN_IL_FILO.quandoFermo());
-  expect(visite().length).toBe(prima + 1);
+  expect(scelte()).toEqual(['/scelta', '/scelta-tasto', '/premuta']);
+  // Al più il giro fatto al rilascio e quello fatto al tasto: un gesto non apre la porta agli altri.
+  expect(nuove().length).toBeLessThanOrEqual(5);
+});
+
+// #2791 — una pagina che continua a girare anche dopo il clic: il giro che arriva subito dopo non prende il posto della
+// pagina scelta, col clic veloce, col tasto tenuto un attimo e con Invio.
+test('su una pagina che continua a cambiare indirizzo da sola, ogni pagina scelta resta sul filo', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
+  const scegli = 'k++;history.pushState(null,"","/scelta-"+k);document.title="Scelta "+k';
+  const url = testServer.html('<!doctype html><title>Giostra</title>'
+    + '<a id="scegli" href="/scelta" style="display:block;padding:20px">scegli</a><script>'
+    + 'let i=0,k=0;setInterval(()=>{i++;history.pushState(null,"","/giro/"+i);document.title="Giro "+i},40);'
+    + 'const a=document.getElementById("scegli");'
+    + `a.onclick=()=>{${scegli};return false};a.onkeydown=(e)=>{if(e.key==="Enter"){${scegli};e.preventDefault()}};`
+    + '</script>');
+  const origine = new URL(url).origin;
+  const scelte = () => eventi(userData).filter((e) => e.tipo === 'navigazione' && e.url.startsWith(origine))
+    .map((e) => new URL(e.url).pathname).filter((p) => p.startsWith('/scelta-'));
+  const page = await openTab(url);
+  await page.waitForTimeout(1_500);
+  const link = page.locator('#scegli');
+  const gesti = [
+    () => link.click(),
+    async () => {
+      const box = await link.boundingBox();
+      await page.mouse.move(box.x + 10, box.y + 10);
+      await page.mouse.down();
+      await page.waitForTimeout(120);
+      await page.mouse.up();
+    },
+    async () => { await link.focus(); await page.keyboard.press('Enter'); },
+  ];
+  for (let n = 0; n < 6; n++) {
+    await gesti[n % 3]();
+    await page.waitForTimeout(800);
+  }
+  await app.evaluate(() => globalThis.SN_IL_FILO.quandoFermo());
+  expect(scelte()).toEqual(['/scelta-1', '/scelta-2', '/scelta-3', '/scelta-4', '/scelta-5', '/scelta-6']);
 });
 
 // #1525 — in privacy ogni salto fra siti ricrea la vista della scheda: il freno è della scheda e non riparte da zero.
 test('in privacy una pagina che salta da sola fra due siti lascia al più 30 visite dopo la prima', async ({ app, shell, openTab, testServer }) => {
-  test.setTimeout(120_000);
+  // Il tetto della prova è largo: il limite vero è «la pagina ha smesso di saltare», qui sotto.
+  test.setTimeout(600_000);
   const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
   await shell.evaluate(() => window.filoShell.message({
     type: 'update_settings', settings: { security: { cookies: { mode: 'privacy', trustedSites: [] } } },
@@ -593,15 +648,23 @@ test('in privacy una pagina che salta da sola fra due siti lascia al più 30 vis
     + '</script>');
   const percorso = new URL(url).pathname;
   await openTab(url);
-  await new Promise((r) => setTimeout(r, 25_000));
-  const salti = await app.evaluate(({ BrowserWindow }) => {
+  // Ogni salto ricrea la vista: il ritmo è della macchina (da 0,6 s a oltre 2 s sotto carico; sul PC dell'owner molto
+  // di più). Si contano i salti finché la pagina ne fa, e ci si ferma solo se smette (#2899, #1678). 35 salti bastano:
+  // senza il freno sarebbero 36 visite, col freno al più 31.
+  const salti = () => app.evaluate(({ BrowserWindow }) => {
     for (const w of BrowserWindow.getAllWindows()) {
       const t = w._filoTabs && w._filoTabs.tabs.find((x) => /[?&]n=/.test(x.url || ''));
       if (t) return Number(new URL(t.url).searchParams.get('n')) || 0;
     }
     return 0;
   });
-  expect(salti).toBeGreaterThan(40);
+  const SALTI = 35;
+  const FERMA_DOPO = 30_000;
+  for (let n = await salti(), ultimo = n, da = Date.now(); n < SALTI; n = await salti()) {
+    if (n > ultimo) { ultimo = n; da = Date.now(); }
+    expect(Date.now() - da, `la pagina ha smesso di saltare a ${n} salti`).toBeLessThan(FERMA_DOPO);
+    await new Promise((r) => setTimeout(r, 500));
+  }
   await app.evaluate(() => globalThis.SN_IL_FILO.quandoFermo());
   const visite = eventi(userData).filter((e) => e.tipo === 'navigazione' && new URL(e.url).pathname === percorso);
   // La prima, aperta da Filo, più trenta senza gesto: come quando la vista resta la stessa.

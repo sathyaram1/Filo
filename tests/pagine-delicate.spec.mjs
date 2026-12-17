@@ -1,11 +1,17 @@
-// #1004 — le pagine delicate non partono verso i modelli nelle funzioni automatiche, e il riassunto delle schede
-// chiuse si spegne. Modello ed embedding finti registrano tutto quello che ricevono: si guarda cosa è partito.
+// #1004, #1545, #1274.1 — le pagine delicate non partono verso i modelli nelle funzioni automatiche quando il livello
+// di privacy lo dice (#1589: di serie «Tutto in anticipo», qui spesso «Chiedi sulle delicate»), e il riassunto delle
+// schede chiuse si spegne. Modello ed embedding finti registrano tutto quello che ricevono: si guarda cosa è partito.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { clickConfirm, confirmText, CONFIRM_HOST } from './helpers/confirm.mjs';
+import { clickConfirm, confirmText, CONFIRM_HOST, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
+import { livelloPrivacy } from './helpers/privacy.mjs';
+import { fileURLToPath } from 'node:url';
+
+// Gli appunti hanno un file loro (#1258): si leggono dal loro modulo, caricato anche prima della prima copia.
+const APPUNTI = fileURLToPath(new URL('../src/main/services/cronologiaAppunti.js', import.meta.url));
 
 const SEGRETO = 'Saldo disponibile 12.345,67 euro bonifico a Mario Rossi';
 
@@ -54,8 +60,9 @@ async function apriEChiudi({ app, shell, openTab, testServer }, titolo, corpo) {
 
 const CON_PASSWORD = `<p>${SEGRETO}</p><form><input name="utente"><input type="password" name="pw"></form>`;
 
-test('chiusa una pagina con un campo password, al modello del riassunto e all\'indice non arriva niente', async ({ app, shell, openTab, testServer }) => {
+test('a «Chiedi sulle delicate», chiusa una pagina con un campo password, al modello del riassunto e all\'indice non arriva niente', async ({ app, shell, openTab, testServer }) => {
   await modelliFinti(app);
+  await livelloPrivacy(app, 'delicate');
   const t = await apriEChiudi({ app, shell, openTab, testServer }, 'Il mio conto', CON_PASSWORD);
   await expect.poll(() => app.evaluate(() => globalThis.SN_DELICATE.haCampi('sito-pubblico.test')), { timeout: 8_000 }).toBe(true);
   await t.chiudi();
@@ -73,9 +80,8 @@ test('chiusa una pagina con un campo password, al modello del riassunto e all\'i
   expect(partito.some((m) => m.testo.includes('Saldo disponibile') || m.testo.includes('Il mio conto'))).toBe(false);
 });
 
-test('con l\'interruttore delle pagine delicate spento, il testo della stessa pagina arriva al riassunto', async ({ app, shell, openTab, testServer }) => {
+test('di serie («Tutto in anticipo») il testo di una pagina con un campo password arriva al riassunto', async ({ app, shell, openTab, testServer }) => {
   await modelliFinti(app);
-  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ security: { pagineDelicate: { enabled: false } } }));
   const t = await apriEChiudi({ app, shell, openTab, testServer }, 'Il mio conto', CON_PASSWORD);
   await expect.poll(() => app.evaluate(() => globalThis.SN_DELICATE.haCampi('sito-pubblico.test')), { timeout: 8_000 }).toBe(true);
   await t.chiudi();
@@ -111,22 +117,37 @@ test('con il riassunto delle schede chiuse spento non parte niente, e la scheda 
 
 test('la pulizia automatica delle schede: di una pagina delicata al modello va solo il tipo, mai titolo, indirizzo o testo', async ({ app }) => {
   await modelliFinti(app);
+  await livelloPrivacy(app, 'delicate');
+  // Il modello finto non risponde col JSON delle decisioni, e il giudizio fallisce: qui conta cosa è partito.
   await app.evaluate(() => globalThis.SN_TAB_TRIAGE_DECIDE({
     trigger: 'idle',
     tabs: [
       { url: 'https://mail.google.com/mail/u/0/#inbox', title: 'Posta in arrivo (3) - mario.rossi@gmail.com', contentExtract: 'Il tuo codice di verifica è 482913', idleMin: 400 },
       { url: 'https://it.wikipedia.org/wiki/Gatto', title: 'Gatto - Wikipedia', contentExtract: 'Il gatto domestico', idleMin: 400 },
     ],
-  }));
+  }).catch(() => null));
   const [chiamata] = (await mandato(app)).filter((m) => m.tipo === 'altro');
   expect(chiamata.testo).toContain('[pagina delicata: posta]');
   expect(chiamata.testo).not.toContain('mario.rossi');
   expect(chiamata.testo).not.toContain('482913');
   expect(chiamata.testo).not.toContain('mail.google.com');
   expect(chiamata.testo).toContain('Gatto - Wikipedia');
+
+  // #1589 — di serie la posta parte in anticipo: il titolo sì, il codice di verifica no (il pavimento vale a ogni livello).
+  await livelloPrivacy(app, 'anticipo');
+  await app.evaluate(() => { globalThis.__mandato = []; });
+  await app.evaluate(() => globalThis.SN_TAB_TRIAGE_DECIDE({
+    trigger: 'idle',
+    tabs: [{ url: 'https://mail.google.com/mail/u/0/#inbox', title: 'Posta in arrivo (3)', contentExtract: 'Il tuo codice di verifica è 482913', idleMin: 400 }],
+  }));
+  const [inAnticipo] = (await mandato(app)).filter((m) => m.tipo === 'altro');
+  expect(inAnticipo.testo).toContain('Posta in arrivo (3)');
+  expect(inAnticipo.testo).not.toContain('482913');
+  expect(inAnticipo.testo).toContain('[dato riservato]');
 });
 
 test('nella chat una scheda delicata aperta entra solo col nome del sito', async ({ app, openTab, testServer }) => {
+  await livelloPrivacy(app, 'delicate');
   await testServer.openReady(openTab,
     `<!doctype html><html><head><title>Movimenti di Mario Rossi</title></head><body>${CON_PASSWORD}</body></html>`,
     { pubblico: true });
@@ -141,31 +162,23 @@ test('nella chat una scheda delicata aperta entra solo col nome del sito', async
 
 const impostazioni = async (shell) => (await shell.evaluate(() => window.filoShell.message({ type: 'get_settings' }))).settings;
 
-test('in Sicurezza un sito aggiunto all\'elenco diventa delicato, e l\'interruttore si spegne da lì', async ({ app, shell, openTab, testServer }) => {
+test('in Sicurezza un sito aggiunto all\'elenco chiede sempre, anche a «Tutto in anticipo»', async ({ app, shell, openTab, testServer }) => {
   await modelliFinti(app);
   const sicurezza = await openTab('filo://security/security.html');
-  await expect(sicurezza.locator('#sec-delicate')).toBeChecked({ timeout: 8000 });
-  await expect(sicurezza.locator('#sec-delicate-label')).toHaveText('Non mandare ai modelli le pagine delicate');
-  // La casella dei siti è figlia dell'interruttore: rientra come la sua descrizione, non sta allineata alle voci sorelle.
-  const sinistra = (sel) => sicurezza.locator(sel).evaluate((e) => Math.round(e.getBoundingClientRect().left));
-  expect(await sinistra('#sec-delicate-sites')).toBe(await sinistra('#sec-delicate-desc'));
-  expect(await sinistra('#sec-delicate-sites')).toBeGreaterThan(await sinistra('#sec-delicate'));
-  await sicurezza.locator('#sec-delicate-sites').fill('sito-pubblico.test\nstudio rossi');
+  await expect(sicurezza.locator('#privacy-livello-anticipo')).toBeChecked({ timeout: 8000 });
+  await expect(sicurezza.locator('#sec-delicate-sites-label')).toHaveText('Siti dove Filo chiede sempre, uno per riga');
+  // Un nome con lo spazio si ridice intero anche accanto a un sito sulla stessa riga (#718.3).
+  await sicurezza.locator('#sec-delicate-sites').fill('sito-pubblico.test\nstudio rossi\nmario bianchi, altro-studio.test');
   await sicurezza.locator('#sec-delicate-sites').blur();
   await expect.poll(async () => (await impostazioni(shell)).security.pagineDelicate.siti, { timeout: 4000 })
-    .toEqual(['sito-pubblico.test']);
-  await expect(sicurezza.locator('#sec-delicate-sites-error')).toContainText('studio rossi');
+    .toEqual(['sito-pubblico.test', 'altro-studio.test']);
+  await expect(sicurezza.locator('#sec-delicate-sites-error')).toContainText('studio rossi, mario bianchi');
 
   const t = await apriEChiudi({ app, shell, openTab, testServer }, 'Area clienti dello studio', `<p>${SEGRETO}</p>`);
   await t.chiudi();
   await expect.poll(() => voceDi(app, 'Area clienti dello studio'), { timeout: 8_000 })
     .toEqual({ delicata: 'utente', summary: '', snippet: '', embedding: false });
   expect((await mandato(app)).some((m) => m.testo.includes('Saldo disponibile'))).toBe(false);
-
-  await sicurezza.bringToFront();
-  await sicurezza.locator('#sec-delicate').uncheck();
-  await expect.poll(async () => (await impostazioni(shell)).security.pagineDelicate.enabled, { timeout: 4000 }).toBe(false);
-  await expect(sicurezza.locator('#sec-delicate-sites')).toBeDisabled();
 });
 
 test('in Preferenze il riassunto delle schede chiuse si spegne e si riaccende', async ({ shell, openTab }) => {
@@ -179,6 +192,7 @@ test('in Preferenze il riassunto delle schede chiuse si spegne e si riaccende', 
 
 test('il testo letto da una pagina delicata non parte sotto l\'indirizzo della pagina dopo, anche se quella non ha testo', async ({ app, shell, openTab, testServer }) => {
   await modelliFinti(app);
+  await livelloPrivacy(app, 'delicate');
   // blocked.test risponde dal mini server: un altro sito pubblico, qui con una pagina senza testo (un'immagine, un PDF).
   const vuota = testServer.html('<!doctype html><html><head><title>Immagine</title></head><body></body></html>')
     .replace('127.0.0.1', 'blocked.test');
@@ -204,6 +218,7 @@ test('il testo letto da una pagina delicata non parte sotto l\'indirizzo della p
 
 test('il titolo di una pagina delicata non resta sulla scheda quando la pagina dopo non ne ha uno', async ({ app, shell, openTab, testServer }) => {
   await modelliFinti(app);
+  await livelloPrivacy(app, 'delicate');
   const IBAN = 'IT60X0542811101000000123456';
   const senzaTitolo = testServer.html('<!doctype html><html><head></head><body><p>Una pagina pubblica qualunque.</p></body></html>')
     .replace('127.0.0.1', 'blocked.test');
@@ -229,7 +244,7 @@ test('il titolo di una pagina delicata non resta sulla scheda quando la pagina d
 });
 
 test('dalla chat della home una scheda aperta diventa delicata col suo titolo, senza scriverne l\'indirizzo', async ({ app, openTab, testServer }) => {
-  await livelloAutonomia(app, 'conservativo'); // il popup di un costo 2 si prova a Conservativo (#530)
+  await livelloAutonomia(app, 'conservativo');
   await testServer.openReady(openTab,
     '<!doctype html><html><head><title>Studio Rossi - Area clienti</title></head><body><p>Dichiarazione dei redditi</p></body></html>',
     { pubblico: true });
@@ -237,12 +252,11 @@ test('dalla chat della home una scheda aperta diventa delicata col suo titolo, s
   await home.evaluate(() => window.SN_SIDEBAR.open());
   const corsa = home.evaluate(() => window.__filoSidebarTest.runFiloAction(
     { type: 'IMPOSTA_PREFERENZA', chiave: 'siti_delicati', valore: 'aggiungi scheda: Studio Rossi - Area clienti' }));
-  await expect(home.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect(await confirmText(home)).toContain('sito-pubblico.test');
-  await clickConfirm(home, 'ok');
+  // Un sito delicato in più stringe un freno: costo 1, si fa subito (#1312), col sito trovato dal titolo.
   await corsa;
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).security.pagineDelicate.siti), { timeout: 5_000 })
     .toEqual(['sito-pubblico.test']);
+  await expect(home.locator(CONFIRM_HOST)).toHaveCount(0);
 });
 
 test('in Gestione l\'owner vede e cambia gli elenchi di posta, banche e sanità, e salva solo quello che ha toccato', async ({ app, openTab }) => {
@@ -294,13 +308,23 @@ const titoloDavanti = (shell) => shell.evaluate(async () => {
 
 test('in Sicurezza si vedono i siti segnati per il campo password: uno tolto torna al riassunto, e si rimette', async ({ app, shell, openTab, testServer }) => {
   await modelliFinti(app);
+  await livelloPrivacy(app, 'delicate');
   await testServer.openReady(openTab, `<!doctype html><html><head><title>Accesso</title></head><body>${CON_PASSWORD}</body></html>`, { pubblico: true });
   await expect.poll(() => app.evaluate(() => globalThis.SN_DELICATE.haCampi('sito-pubblico.test')), { timeout: 8_000 }).toBe(true);
 
   const sicurezza = await openTab('filo://security/security.html');
   const riga = sicurezza.locator('#sec-delicate-campi-list li', { hasText: 'sito-pubblico.test' });
   await expect(sicurezza.locator('#sec-delicate-campi-title')).toHaveText('Siti dove Filo ha visto un campo password o carta', { timeout: 8000 });
+  // Toglierlo alza quanto esce (#1589): vuole «conferma»; annullato resta delicato.
   await riga.getByRole('button', { name: 'Non è delicato' }).click();
+  await expect(sicurezza.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5000 });
+  await clickConfirm(sicurezza, 'cancel');
+  await expect(riga.getByRole('button', { name: 'Non è delicato' })).toBeEnabled();
+  expect((await impostazioni(shell)).security.pagineDelicate.nonDelicati || []).toEqual([]);
+  await riga.getByRole('button', { name: 'Non è delicato' }).click();
+  await fillConfirmInput(sicurezza, 'conferma');
+  await scrollConfirmToEnd(sicurezza);
+  await clickConfirm(sicurezza, 'danger');
   await expect(riga).toContainText('non delicato per te');
   await expect.poll(async () => (await impostazioni(shell)).security.pagineDelicate.nonDelicati, { timeout: 4000 })
     .toEqual(['sito-pubblico.test']);
@@ -319,6 +343,25 @@ test('in Sicurezza si vedono i siti segnati per il campo password: uno tolto tor
   await t2.chiudi();
   await expect.poll(() => voceDi(app, 'Il mio conto'), { timeout: 8_000 })
     .toEqual({ delicata: 'campi', summary: '', snippet: '', embedding: false });
+});
+
+// #2219 — in Privacy massima Filo non tiene sul disco cosa sa dei siti non fidati: nemmeno dove ha visto un campo password.
+test('in Privacy massima un sito non fidato col campo password è delicato e in Sicurezza, ma il suo nome non resta sul disco', async ({ app, openTab, testServer }) => {
+  const sulDisco = () => app.evaluate(() => globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.SITI_CON_CAMPI, []));
+  const imposta = (cookies) => app.evaluate((_electron, c) => globalThis.__filoHandlers.applySettingsUpdate({ security: { cookies: c } }), cookies);
+  await imposta({ mode: 'privacy', trustedSites: [] });
+  await testServer.openReady(openTab, `<!doctype html><html><head><title>Accesso</title></head><body>${CON_PASSWORD}</body></html>`, { pubblico: true });
+  await expect.poll(() => app.evaluate(() => globalThis.SN_DELICATE.haCampi('sito-pubblico.test')), { timeout: 8_000 }).toBe(true);
+  expect(await sulDisco()).not.toContain('sito-pubblico.test');
+
+  const sicurezza = await openTab('filo://security/security.html');
+  await expect(sicurezza.locator('#sec-delicate-campi-list li', { hasText: 'sito-pubblico.test' })).toBeVisible({ timeout: 8000 });
+
+  await imposta({ trustedSites: ['sito-pubblico.test'] });
+  await expect.poll(sulDisco, { timeout: 4000, message: 'un sito fidato si ricorda anche dopo un riavvio' }).toContain('sito-pubblico.test');
+  await imposta({ trustedSites: [] });
+  await expect.poll(sulDisco, { timeout: 4000, message: 'tolto dai fidati, il nome lascia il disco' }).not.toContain('sito-pubblico.test');
+  expect(await app.evaluate(() => globalThis.SN_DELICATE.haCampi('sito-pubblico.test')), 'per la sessione resta delicato').toBe(true);
 });
 
 test('un campo carta nel riquadro di un servizio di pagamento rende delicata la pagina che lo contiene', async ({ app, openTab, testServer }) => {
@@ -412,14 +455,14 @@ test('screenshot e immagini copiate da una pagina delicata non vanno al modello 
   const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   const nelContenuto = (titolo, codice) => nelContenutoDi(app, titolo, codice);
   // La voce entra negli appunti prima della descrizione; un sito non legge né scrive gli appunti, lo fa il main.
-  const voce = (u) => app.evaluate(async ({}, { u }) => {
-    const l = await globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
+  const voce = (u) => app.evaluate(async ({}, { u, p }) => {
+    const l = await process.mainModule.require(p).leggi();
     const v = l.find((x) => x.dataUrl === u);
     return v ? v.description : null;
-  }, { u });
+  }, { u, p: APPUNTI });
   const descrivi = async (titolo, u) => {
-    await app.evaluate(({}, { u }) => globalThis.SN_STORAGE.setRaw(globalThis.SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY,
-      [{ type: 'image', dataUrl: u, description: 'Descrizione…', ts: Date.now() }]), { u });
+    await app.evaluate(({}, { u, p }) => process.mainModule.require(p).importa(
+      [{ type: 'image', dataUrl: u, description: 'Descrizione…', ts: Date.now() }]), { u, p: APPUNTI });
     return nelContenuto(titolo, `SN_ACTIONS.requestImageDescription(${JSON.stringify(u)})`);
   };
   const immagini = async () => (await mandato(app)).filter((m) => m.testo.includes('image_url'));
@@ -435,7 +478,7 @@ test('screenshot e immagini copiate da una pagina delicata non vanno al modello 
   await expect.poll(() => voce(`${PNG}#b`), { timeout: 4_000 }).toBe('Immagine da una pagina delicata');
   expect((await immagini()).length, 'nessuna immagine nuova al modello').toBe(1);
 
-  // La descrizione chiesta aprendo il tasto destro su un'immagine resta com'è.
+  // Chiesta col clic su «Descrivi» del tasto destro, la descrizione parte anche da qui.
   const chiesta = await nelContenuto('Il mio conto', `chrome.runtime.sendMessage({ type: SN_MSG.MSG.AI_REQUEST,
     action: SN_CONST.ACTIONS.DESCRIBE_IMAGE, payload: { dataUrl: ${JSON.stringify(`${PNG}#c`)} } })`);
   expect(chiesta.ok).toBe(true);
@@ -443,7 +486,7 @@ test('screenshot e immagini copiate da una pagina delicata non vanno al modello 
 });
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
-const cronologiaAppunti = (app) => app.evaluate(() => globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []));
+const cronologiaAppunti = (app) => app.evaluate((_e, p) => process.mainModule.require(p).leggi(), APPUNTI);
 // Lo screenshot del tasto destro, senza il file nella cartella Download: il nome che gli darebbe resta nella pagina.
 // Il clic è il gesto che la voce del menu darebbe; la foto di una scheda appena aperta può tornare vuota, e si riprova.
 async function screenshotDi(app, page, titolo) {
@@ -481,9 +524,10 @@ const puntoDi = (page, id, pezzo) => page.evaluate(([i, w]) => {
 }, [id, pezzo]);
 
 // #1274 — copiare un IBAN è il gesto più comune su una banca: la spiegazione non si prepara, quella chiesta resta.
-test('su una pagina delicata la selezione non prepara la spiegazione; il tasto destro la chiede una volta', async ({ app, openTab, testServer }) => {
+test('su una pagina delicata la selezione non prepara la spiegazione; il tasto destro la chiede al clic su «Spiega»', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await modelliFinti(app);
+  await livelloPrivacy(app, 'delicate');
   const IBAN = 'IT60X0542811101000000123456';
   const spiegazioni = async () => (await mandato(app)).filter((m) => m.testo.includes(IBAN));
   const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Il mio conto</title></head>
@@ -499,6 +543,12 @@ test('su una pagina delicata la selezione non prepara la spiegazione; il tasto d
   expect(await spiegazioni()).toEqual([]);
 
   await page.mouse.click(p.x, p.y, { button: 'right' });
+  // #1589 — aperto il menu non parte niente: c'è «Spiega», e parte al clic.
+  const spiega = menuDi(page).locator('.sn-menu .sn-menu-inline-explain .sn-menu-inline-chiedi-tasto');
+  await expect(spiega).toHaveText('Spiega', { timeout: 10_000 });
+  await pausa(800);
+  expect(await spiegazioni()).toEqual([]);
+  await spiega.click();
   await expect(menuDi(page).locator('.sn-menu .sn-menu-inline-explain')).toContainText('Riassunto finto della pagina', { timeout: 10_000 });
   expect((await spiegazioni()).length).toBe(1);
 
@@ -544,8 +594,8 @@ test('uno screenshot della banca incollato col menu su un altro sito non va al m
     // Sotto le immagini già incollate: il tasto destro su un'immagine apre il suo menu, senza Incolla.
     await chat.locator('#ce').click({ button: 'right', position: { x: 300, y: 170 } });
     // Lo strato del menu nasce al primo tasto destro: si cerca di nuovo finché c'è.
-    await expect.poll(() => menuDi(chat).locator('.sn-menu-paste-main').count(), { timeout: 10_000 }).toBeGreaterThan(0);
-    await menuDi(chat).locator('.sn-menu-paste-main').click();
+    await expect.poll(() => menuDi(chat).incolla.count(), { timeout: 10_000 }).toBeGreaterThan(0);
+    await menuDi(chat).incolla.click();
   };
   await incolla(banca.dataUrl);
   await expect(chat.locator('#ce img')).toHaveCount(1, { timeout: 10_000 });
@@ -584,4 +634,101 @@ test('spenta in Preferenze la descrizione di screenshot e immagini, lo screensho
   const acceso = await screenshotDi(app, ricetta, 'Ricetta');
   expect(acceso.nome).not.toMatch(/^screenshot-/);
   expect((await mandato(app)).filter((m) => m.testo.includes('image_url')).length).toBe(1);
+});
+
+// #1274.1 — il nome dei file scaricati, che parte da solo: da una pagina delicata niente. (La categoria delle pagine
+// salvate, l'altra funzione di #1545, non c'è più: #979.)
+const DALLE_PREFERENZE = { tab: { id: 5, url: 'filo://preferences/preferences.html' }, url: 'filo://preferences/preferences.html' };
+const impostaDaFilo = (app, settings) => app.evaluate(async ({}, { s, da }) => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: s }, da), { s: settings, da: DALLE_PREFERENZE });
+
+test('salvata per dopo con l\'interruttore delle categorie rimasto acceso da prima: al modello non parte niente', async ({ app }) => {
+  await modelliFinti(app);
+  await impostaDaFilo(app, { featureFlags: { categorize: true } });
+  const salva = (page) => app.evaluate(async ({}, p) => globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.SAVE_PAGE, page: p }), page);
+  const r = await salva({ url: 'https://it.wikipedia.org/wiki/Gatto', title: 'Gatto - Wikipedia', description: '', excerpt: 'Il gatto domestico' });
+  expect(r.ok).toBe(true);
+  await new Promise((x) => setTimeout(x, 2500));
+  // Il saluto della home elenca le pagine salvate per dopo, ed è il suo lavoro: qui conta che non parta la categoria.
+  expect((await mandato(app)).filter((m) => m.tipo !== 'home' && m.testo.includes('Gatto'))).toEqual([]);
+});
+
+async function scaricaDa(nome, corpo, { shell, openTab, testServer }) {
+  const { createServer } = await import('node:http');
+  const srv = createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Length': Buffer.byteLength(corpo), 'Content-Disposition': `attachment; filename="${nome}"` });
+    res.end(corpo);
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const url = `http://sito-pubblico.test:${srv.address().port}/${nome}`;
+  const page = await testServer.openReady(openTab, `<!doctype html><html><title>Estratti</title><body style="padding:40px"><a id="dl" href="${url}">Scarica</a></body></html>`, { pubblico: true });
+  await page.locator('#dl').click();
+  let rec = null;
+  await expect.poll(async () => {
+    const r = await shell.evaluate(() => window.filoShell.downloads.list());
+    rec = ((r && r.items) || []).find((it) => it.url === url) || null;
+    return rec ? rec.state : null;
+  }, { timeout: 20000 }).toBe('completed');
+  try { srv.closeAllConnections?.(); } catch (_) {}
+  await new Promise((r) => srv.close(r));
+  return rec;
+}
+
+test('col nome automatico acceso, un file scaricato da un sito delicato tiene il suo nome e non va al modello; da uno qualunque sì', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const { existsSync } = await import('node:fs');
+  await modelliFinti(app);
+  await impostaDaFilo(app, { nomiSensati: { scaricamenti: true }, security: { pagineDelicate: { siti: ['sito-pubblico.test'] } } });
+  const s = await app.evaluate(async () => globalThis.SN_STORAGE.getSettings());
+  expect([s.nomiSensati.scaricamenti, s.security.pagineDelicate.siti]).toEqual([true, ['sito-pubblico.test']]);
+  const delicato = await scaricaDa('documento.txt', SEGRETO, { shell, openTab, testServer });
+  await new Promise((r) => setTimeout(r, 3000));
+  expect((await mandato(app)).filter((m) => m.testo.includes('12.345,67'))).toEqual([]);
+  expect(existsSync(delicato.savePath)).toBe(true);
+
+  // Lo stesso sito tolto dai delicati: il file dopo prende il nome dal modello.
+  await impostaDaFilo(app, { security: { pagineDelicate: { siti: [] } } });
+  const normale = await scaricaDa('download.txt', 'Verbale della riunione di condominio', { shell, openTab, testServer });
+  await expect.poll(async () => (await mandato(app)).filter((m) => m.testo.includes('Verbale della riunione')).length, { timeout: 15000 }).toBe(1);
+  // Il nome lo dà il modello appena il file è sceso: si guarda dove arriva, non la foto presa a scaricamento finito.
+  await expect.poll(async () => {
+    const r = await shell.evaluate(() => window.filoShell.downloads.list());
+    return (((r && r.items) || []).find((it) => it.id === normale.id) || {}).filename;
+  }, { timeout: 15000 }).toBe('Riassunto finto della pagina.txt');
+});
+
+// #1823 — molte banche aprono il documento in una scheda nuova, servito da un altro dominio: conta la pagina che l'ha aperta.
+test.describe('un file da un altro dominio aperto in una scheda nuova', () => {
+  test.use({ hostInPiu: ['cdn-documenti.test'] });
+
+  test('dalla banca tiene il suo nome e non va al modello dei nomi', async ({ app, shell, openTab, testServer }) => {
+    test.setTimeout(90_000);
+    await modelliFinti(app);
+    await impostaDaFilo(app, { nomiSensati: { scaricamenti: true }, security: { pagineDelicate: { siti: ['sito-pubblico.test'] } } });
+    const { createServer } = await import('node:http');
+    const srv = createServer((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Length': Buffer.byteLength(SEGRETO), 'Content-Disposition': 'attachment; filename="documento.txt"' });
+      res.end(SEGRETO);
+    });
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    try {
+      const url = `http://cdn-documenti.test:${srv.address().port}/documento.txt`;
+      const page = await testServer.openReady(openTab,
+        `<!doctype html><title>La mia banca</title><body style="padding:40px"><a id="dl" target="_blank" href="${url}">Scarica l'estratto conto</a></body>`,
+        { pubblico: true });
+      await page.locator('#dl').click();
+      let rec = null;
+      await expect.poll(async () => {
+        const r = await shell.evaluate(() => window.filoShell.downloads.list());
+        rec = ((r && r.items) || []).find((it) => it.url === url) || null;
+        return rec ? rec.state : null;
+      }, { timeout: 20000 }).toBe('completed');
+      await new Promise((r) => setTimeout(r, 4000));
+      expect((await mandato(app)).filter((m) => m.testo.includes('12.345,67'))).toEqual([]);
+      const r = await shell.evaluate(() => window.filoShell.downloads.list());
+      expect((((r && r.items) || []).find((it) => it.id === rec.id) || {}).filename).toBe('documento.txt');
+    } finally {
+      try { srv.closeAllConnections?.(); } catch (_) {}
+      await new Promise((r) => srv.close(r));
+    }
+  });
 });

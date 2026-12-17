@@ -123,3 +123,31 @@ test('la manopola toccata per ultima segue Filo come tutte le altre', async ({ s
   await expect.poll(async () => (await salvate(prefs)).timerRingtone, { timeout: 8_000 }).toBe('chime');
   expect((await salvate(prefs)).timerRingtoneVolume, 'il volume chiesto a Filo resta quello').toBe(100);
 });
+
+// Velocità e tono della lettura si salvano dopo una pausa: un cambio arrivato da fuori prima della pausa non deve
+// rimettere la manopola al valore salvato né lasciarlo in memoria (#1895).
+for (const [id, chiave, valore, testo, esterno] of [
+  ['ttsRate', 'rate', '1.8', '1,8×', ['volume_suoneria', 50]],
+  ['ttsPitch', 'pitch', '1.6', '1,6', ['durata_notifiche', 15]],
+]) {
+  test(`la manopola ${id} spostata resta dov'è se un'altra impostazione cambia prima del salvataggio`, async ({ shell, openTab }) => {
+    const prefs = await openTab('filo://preferences/preferences.html');
+    await prefs.waitForSelector(`#${id}`);
+    const prima = (await salvate(prefs)).tts?.[chiave] ?? 1;
+    expect(Number(prima)).not.toBe(Number(valore));
+
+    await prefs.locator(`#${id}`).fill(valore);
+    await prefs.locator(`#${id}`).dispatchEvent('input');
+    await daFuori(shell, esterno[0], esterno[1]);
+    // La rilettura del cambio da fuori è arrivata: il volume o la durata lo mostrano.
+    if (esterno[0] === 'volume_suoneria') await expect(prefs.locator('#timerRingtoneVolume')).toHaveValue('50', { timeout: 8_000 });
+    else await expect.poll(async () => (await salvate(prefs)).notifications?.durationSec, { timeout: 8_000 }).toBe(15);
+
+    await expect(prefs.locator(`#${id}`)).toHaveValue(valore);
+    await expect(prefs.locator(`#${id}Val`)).toHaveText(testo);
+    await expect.poll(async () => (await salvate(prefs)).tts?.[chiave], { timeout: 8_000 }).toBe(Number(valore));
+    await prefs.waitForTimeout(800);
+    await expect(prefs.locator(`#${id}`)).toHaveValue(valore);
+    expect((await salvate(prefs)).tts?.[chiave], 'in memoria resta lo spostamento').toBe(Number(valore));
+  });
+}

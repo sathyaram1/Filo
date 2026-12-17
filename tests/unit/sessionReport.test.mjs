@@ -17,7 +17,10 @@ import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 const {
   analizzaRighe, generaRapporto, trovaTranscript, slugProgetto, chiaveSicura,
   famigliaPrezzo, rapportoVuoto, riassunto, PREZZI, sommaSottoAgente, finestraOrchestratore, eRilascio, valutaUso,
+  NOTA_RIFIUTI, leggiNotaRifiuti, causaNonLetto, conNoteDeiConti,
 } = await import('../../scripts/session-report.mjs');
+const { registrazioniDelRapporto } = await import('../../scripts/routine-channel.mjs');
+const { contoSessioni } = await import('../../scripts/manutentore.mjs');
 
 const T = (s) => `2026-09-16T10:${s}.000Z`;
 const assistant = (id, model, usage, content, ts) => JSON.stringify({
@@ -301,7 +304,8 @@ test('senza transcript: rapporto minimo con la nota, mai un errore', async () =>
     assert.deepEqual({ ...rep, notes: [] }, atteso);
     assert.equal(rep.notes.length, 1);
     assert.match(rep.notes[0], /nessuna cartella di transcript/);
-    assert.equal(riassunto(rep).length, 5);
+    assert.equal(riassunto(rep).length, 6);
+    assert.match(riassunto(rep)[5], /^contesto: risultati degli strumenti 0 token \(stima fissa\) · rewarm per causa: nessuno$/);
   } finally { togliCartella(casa); }
 });
 
@@ -363,6 +367,43 @@ test('i sotto-agenti entrano nel conto: costo, token, turni e strumenti sommati,
     const senza = await generaRapporto({ transcript: join(casa, 'altra.jsonl') });
     assert.equal(senza.subagentRuns, 0);
     assert.equal(senza.subagentCostUsd, 0);
+  } finally { togliCartella(casa); }
+});
+
+// #2553: il rilascio confronta i turni del worker con la decisione del server, e dice se l'ambiente forza il modello.
+test('rapporto del worker: modello e sforzo fuori dalla decisione del server finiscono nelle note, i figli non contano', async () => {
+  const casa = cartellaTemporanea('filo-rapporto-decisione-');
+  try {
+    const { registraDecisione } = await import('../../scripts/lib/orchestratore-cieco.mjs');
+    const biglietto = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
+    const sub = join(casa, 'sess', 'subagents');
+    mkdirSync(sub, { recursive: true });
+    const turno = (id, model, effort, ts) => JSON.stringify({ type: 'assistant', sessionId: 'sess', timestamp: ts, effort,
+      message: { id, model, role: 'assistant', usage: { input_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 5 }, content: [] } });
+    const worker = join(sub, 'agent-w.jsonl');
+    writeFileSync(worker, [turno('w1', 'claude-opus-5-5', 'high', T('00:10')), turno('w2', 'claude-opus-5-5', 'high', T('00:20'))].join('\n'), 'utf8');
+    // Un lettore lanciato dal worker: Haiku a medium per definizione, non è il worker.
+    writeFileSync(join(sub, 'agent-l.jsonl'), turno('l1', 'claude-haiku-5-5', 'medium', T('00:15')), 'utf8');
+    writeFileSync(join(sub, 'agent-l.meta.json'), JSON.stringify({ parentAgentId: 'w' }), 'utf8');
+    const config = join(casa, 'claude');
+    const decidi = (model, effort) => assert.equal(registraDecisione({ ticket: biglietto, role: 'fixer', model, effort }, { dir: config }).ok, true);
+    const rapporto = (env) => generaRapporto({ transcript: worker, ticket: biglietto, role: 'fixer', configDir: config, env });
+
+    decidi('opus', 'high');
+    const pulito = await rapporto({});
+    assert.equal(pulito.notes.filter((n) => /deciso dal server|forzato/.test(n)).length, 0, pulito.notes.join(' | '));
+    assert.ok(pulito.models.includes('claude-haiku-5-5'), 'i turni del lettore restano nel conto');
+
+    decidi('haiku', 'medium');
+    const forzato = await rapporto({ CLAUDE_CODE_SUBAGENT_MODEL_FORCE: '1', CLAUDE_CODE_SUBAGENT_MODEL: 'opus' });
+    assert.ok(forzato.notes.some((n) => /^modello dei sotto-agenti forzato a opus /.test(n)), forzato.notes.join(' | '));
+    assert.ok(forzato.notes.includes('modello deciso dal server haiku, turni del worker su claude-opus-5-5'), forzato.notes.join(' | '));
+    assert.ok(forzato.notes.includes('sforzo deciso dal server medium, turni del worker high 2'), forzato.notes.join(' | '));
+    assert.match(riassunto(forzato)[4], /forzato a opus/, 'chi rilascia lo vede nel riassunto');
+    assert.equal(registrazioniDelRapporto(forzato).report.notes, forzato.notes, 'le note viaggiano col rilascio');
+
+    const senzaBiglietto = await generaRapporto({ transcript: worker, configDir: config, env: {} });
+    assert.equal(senzaBiglietto.notes.filter((n) => /deciso dal server/.test(n)).length, 0, 'fuori dalle routine niente confronto');
   } finally { togliCartella(casa); }
 });
 
@@ -805,6 +846,15 @@ test('orchestratore in modalità veloce: costa la sua tariffa, e la nota di una 
     assert.deepEqual(rep.notes.filter((n) => /velocità/.test(n)),
       ['orchestratore: velocità «fast» non a listino per «claude-sonnet-5-5»: 1 turno calcolato a 2× la tariffa Sonnet 5']);
     assert.match(riassunto(rep)[4], /note: .*orchestratore: velocità «fast»/);
+    // Il rapporto non dice i modelli dell'orchestratore: la sua divisione arriva al conto del mattino solo dalla nota (#2123.1).
+    assert.ok(rep.notes.includes('orchestratore: spesa per modello: claude-sonnet-5-5 20.0000 $ in 1 turni; claude-opus-5-5 40.0000 $ in 1 turni'), JSON.stringify(rep.notes));
+    const spedito = JSON.parse(JSON.stringify(registrazioniDelRapporto(rep).report));
+    const c = contoSessioni([{ ticket: 'tkt', role: 'resolver', report: spedito }]);
+    assert.deepEqual(c.perModello, [
+      { modello: 'claude-opus-5-5', usd: 80, biglietti: 1 },
+      { modello: 'claude-sonnet-5-5', usd: 20, biglietti: 1 },
+    ]);
+    assert.deepEqual(c.senzaDettaglio, { usd: 0, parti: 0 }, 'niente spesa dell’orchestratore sotto «senza la divisione per modello»');
   } finally { togliCartella(base); }
 });
 
@@ -973,4 +1023,553 @@ test('ogni rapporto porta la versione del listino, e un prezzo cambiato senza nu
   assert.match(riassunto(rep)[3], new RegExp(`listino ${LISTINO}`));
   const senza = await generaRapporto({ transcript: join(cartellaTemporanea(), 'non-esiste.jsonl'), role: 'resolver' });
   assert.equal(senza.listino, LISTINO, 'anche il rapporto minimo, senza transcript');
+});
+
+test('una sessione partita sopra i cloni: il transcript si trova dall’id della sessione (#1761)', () => {
+  const casa = cartellaTemporanea('filo-rapporto-sopra-');
+  try {
+    const config = join(casa, 'claude');
+    const lavoro = join(casa, 'lavoro');
+    mkdirSync(lavoro, { recursive: true });
+    const cartella = join(config, 'projects', slugProgetto(resolve(join(casa, 'sopra'))));
+    mkdirSync(cartella, { recursive: true });
+    const id = '44c316b4-5439-5fcd-9342-9194c06de00c';
+    const file = join(cartella, `${id}.jsonl`);
+    writeFileSync(file, RIGHE.join('\n'), 'utf8');
+    assert.equal(trovaTranscript({ cwd: lavoro, configDir: config, env: {} }).file, '', 'dalla cartella di lavoro sola non si vede');
+    assert.equal(trovaTranscript({ cwd: lavoro, configDir: config, env: { CLAUDE_CODE_SESSION_ID: id } }).file, file);
+    for (const strano of ['../sopra', 'a/b', ' ', `${id}.jsonl`]) {
+      assert.equal(trovaTranscript({ cwd: lavoro, configDir: config, env: { CLAUDE_CODE_SESSION_ID: strano } }).file, '', strano);
+    }
+  } finally { togliCartella(casa); }
+});
+
+// ─── SPEC-MANUTENTORE § 6: strumenti falliti e attese, dal transcript ─────────
+
+const { ELENCO_MAX_BYTE, rigaErrore, rigaPulita, stringiElenchi } = await import('../../scripts/session-report.mjs');
+const U1 = { input_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 1 };
+const chiama = (id, ts, name, input) => assistant(`m-${id}`, 'claude-opus-5-5', U1, [{ type: 'tool_use', id, name, input }], ts);
+// Una stringa finta con la forma di un biglietto (43 caratteri senza spazi).
+const FINTO_BIGLIETTO = 'FINTObigliettoPerLaProva_0000000000000000000';
+
+test('i falliti dicono strumento, errore in una riga e cosa è successo dopo; le attese sopra 30 s cosa e quanto', async () => {
+  const unit = { command: 'npm run test:unit', description: 'Run unit tests' };
+  const rep = await analizzaRighe([
+    chiama('a1', T('00:00'), 'Bash', unit),
+    result('a1', `Exit code 1\n\nnot ok 3 - il biglietto ${FINTO_BIGLIETTO} scaduto\nseconda riga`, T('00:40'), true),
+    chiama('a2', T('00:41'), 'Bash', unit),
+    result('a2', 'ok', T('04:41')),
+    chiama('a3', T('04:42'), 'Read', { file_path: '/x/manca.js' }),
+    result('a3', '<tool_use_error>File does not exist.</tool_use_error>', T('04:43'), true),
+    chiama('a4', T('04:44'), 'Bash', { command: 'ls', description: 'List files' }),
+    result('a4', 'ok', T('04:45')),
+    chiama('a5', T('04:46'), 'Bash', { command: 'git push' }),
+    result('a5', 'Permission denied', T('04:47'), true),
+  ], { role: 'resolver' });
+  assert.deepEqual(rep.falliti, [
+    { strumento: 'Bash', cosa: 'Run unit tests', errore: 'exit 1: not ok 3 - il biglietto […] scaduto', dopo: 'riprovato uguale' },
+    { strumento: 'Read', errore: 'File does not exist.', dopo: 'Bash: List files' },
+    { strumento: 'Bash', cosa: 'git push', errore: 'Permission denied', dopo: 'niente: la sessione finisce lì' },
+  ]);
+  assert.deepEqual(rep.attese, [
+    { strumento: 'Bash', cosa: 'Run unit tests', s: 240 },
+    { strumento: 'Bash', cosa: 'Run unit tests', s: 40 },
+  ], 'dalla più lunga; quelle da un secondo non ci sono');
+  assert.equal(rep.atteseOltre30, 2);
+  assert.equal(rep.tools.errors, 3);
+  assert.deepEqual(rep.notes, [], 'niente tagliato, niente nota');
+  assert.match(riassunto(rep)[4], /attese oltre 30 s 2/);
+  // Un comando ripetuto con altre parole è un'altra strada, e lo si dice.
+  const diverso = await analizzaRighe([
+    chiama('b1', T('00:00'), 'Bash', unit),
+    result('b1', 'Exit code 2', T('00:01'), true),
+    chiama('b2', T('00:02'), 'Bash', { command: 'npm run test:unit -- --solo x', description: 'Run one unit test' }),
+  ]);
+  assert.deepEqual(diverso.falliti, [{ strumento: 'Bash', cosa: 'Run unit tests', errore: 'exit 2', dopo: 'riprovato diverso: Run one unit test' }]);
+});
+
+test('gli elenchi stanno nel budget e il taglio si dice coi conti interi; i sotto-agenti si sommano', async () => {
+  const righe = [];
+  for (let i = 0; i < 260; i++) {
+    const ora = `2026-09-16T1${Math.floor(i / 60)}:${String(i % 60).padStart(2, '0')}`;
+    righe.push(chiama(`f${i}`, `${ora}:00.000Z`, 'Bash', { command: `x${i}`, description: `passo ${i}` }));
+    righe.push(result(`f${i}`, `errore numero ${i} ${'parola '.repeat(40)}`, `${ora}:${String(31 + (i % 28)).padStart(2, '0')}.000Z`, true));
+  }
+  const rep = await analizzaRighe(righe);
+  assert.equal(rep.tools.errors, 260);
+  assert.equal(rep.atteseOltre30, 260);
+  assert.equal(rep.falliti.length, 200, 'il tetto del server, non uno più stretto');
+  assert.ok(Buffer.byteLength(JSON.stringify(rep.falliti)) <= ELENCO_MAX_BYTE);
+  assert.ok(Buffer.byteLength(JSON.stringify(rep.attese)) <= ELENCO_MAX_BYTE);
+  assert.ok(rep.falliti.every((f) => f.errore.length <= 120), 'un errore resta una riga corta');
+  assert.equal(rep.falliti[0].errore.startsWith('errore numero 0 '), true, 'i falliti in ordine di tempo');
+  assert.equal(rep.attese[0].s, 58, 'le attese dalla più lunga');
+  assert.ok(rep.notes.includes(`strumenti falliti 260, elencati i primi ${rep.falliti.length}`));
+  assert.ok(rep.notes.includes(`attese oltre 30 s 260, elencate le ${rep.attese.length} più lunghe`));
+
+  const madre = rapportoVuoto();
+  madre.attese = [{ strumento: 'Bash', cosa: 'corta', s: 31 }];
+  madre.atteseOltre30 = 1;
+  sommaSottoAgente(madre, rep);
+  assert.equal(madre.atteseOltre30, 261);
+  assert.equal(madre.attese[0].s, 58);
+  assert.equal(madre.notes.filter((n) => /^attese oltre/.test(n)).length, 1, 'una nota sola, coi conti sommati');
+  assert.ok(madre.notes.includes(`attese oltre 30 s 261, elencate le ${madre.attese.length} più lunghe`));
+  assert.equal(madre.notes.some((n) => /^sotto-agente: (strumenti falliti|attese oltre)/.test(n)), false);
+});
+
+// #2303: un worker fermo su un limite di frequenza del fornitore non chiama strumenti; l'attesa che Claude Code dichiara
+// prima di ritentare sta fra le attese, e arriva al biglietto come le altre.
+test('le attese dichiarate dal fornitore sopra 30 s stanno fra le attese, e arrivano al biglietto', async () => {
+  const errore = (ts, retryInMs, retryAttempt) => JSON.stringify({ type: 'system', subtype: 'api_error', level: 'error', timestamp: ts, retryInMs, retryAttempt, maxRetries: 10 });
+  const rep = await analizzaRighe([
+    chiama('f1', T('00:00'), 'Bash', { command: 'ls', description: 'List files' }),
+    result('f1', 'ok', T('00:01')),
+    errore(T('00:02'), 5000, 1),
+    errore(T('00:08'), 1_200_000, 2),
+    JSON.stringify({ type: 'system', subtype: 'api_error', timestamp: T('00:09') }),
+  ], { role: 'compito' });
+  assert.deepEqual(rep.attese, [{ strumento: 'API', cosa: 'attesa dichiarata dal fornitore, tentativo 2 di 10', s: 1200 }]);
+  assert.equal(rep.atteseOltre30, 1);
+  assert.match(riassunto(rep)[4], /attese oltre 30 s 1/);
+  const { registrazioniDelRapporto } = await import('../../scripts/routine-channel.mjs');
+  assert.deepEqual(registrazioniDelRapporto(rep).attese, [{ cosa: 'API: attesa dichiarata dal fornitore, tentativo 2 di 10', secondi: 1200 }]);
+});
+
+test('una riga del rapporto: niente a capo, niente stringhe lunghe come un biglietto, tetto di lunghezza', () => {
+  assert.equal(rigaPulita('a\n\tb\u0007c', 50), 'a b c');
+  assert.equal(rigaPulita(`chiave ${FINTO_BIGLIETTO} fine`, 80), 'chiave […] fine');
+  assert.equal(rigaPulita(`${'x'.repeat(10)} ${'y'.repeat(20)}`, 12), 'xxxxxxxxxx …');
+  assert.equal(rigaErrore(''), '(senza testo)');
+  assert.equal(rigaErrore([{ type: 'text', text: 'Exit code 127\nnode: not found' }]), 'exit 127: node: not found');
+  const vuoto = stringiElenchi(rapportoVuoto());
+  assert.deepEqual([vuoto.falliti, vuoto.attese, vuoto.atteseOltre30, vuoto.notes], [[], [], 0, []]);
+});
+
+test('la riga d\'errore è quella del fallimento: mai una prova passata che si chiama «errore», mai la posizione nel sorgente', () => {
+  const npm = 'Exit code 1\n\n> filo@0.9.0 test:unit\n> node scripts/run-unit-tests.mjs\n\nTAP version 13\n# Subtest: senza transcript: mai un errore\nok 1 - senza transcript: mai un errore\n# Subtest: la somma\nnot ok 2 - la somma\n  error: |-\n    Expected values to be strictly equal:';
+  assert.equal(rigaErrore(npm), 'exit 1: not ok 2 - la somma');
+  assert.equal(rigaErrore('Exit code 1\n✔ il rilascio non perde errore (0.9ms)\n✖ la somma (1.2ms)\n  AssertionError [ERR_ASSERTION]: Expected'), 'exit 1: ✖ la somma (1.2ms)');
+  assert.equal(rigaErrore('Exit code 1\n[eval]:1\nx()\n^\n\nReferenceError: x is not defined\n    at [eval]:1:1'), 'exit 1: ReferenceError: x is not defined');
+  assert.equal(rigaErrore("Exit code 1\n/tmp/x.mjs:3\n  throw new Error('boom');\n  ^\n\nError: boom\n    at file:///tmp/x.mjs:3:9"), 'exit 1: Error: boom');
+  assert.equal(rigaErrore('Exit code 1\nTo https://github.com/o/r.git\n ! [rejected]        claude/x -> claude/x (non-fast-forward)\nerror: failed to push some refs'), 'exit 1: ! [rejected] claude/x -> claude/x (non-fast-forward)');
+  assert.equal(rigaErrore('Exit code 1\n  ✓  1 tests/a.spec.mjs:3:1 › apre (1s)\n  ✘  2 tests/b.spec.mjs:22:3 › salva (5s)'), 'exit 1: ✘ 2 tests/b.spec.mjs:22:3 › salva (5s)');
+});
+
+// #2121: i dollari della cache li scrive il rapporto, ogni richiesta col suo listino; il conto della cache a un'ora li
+// legge e non riprezza i token al primo modello.
+test('la cache in dollari: ogni richiesta col suo modello, la soglia di Haiku, le scritture già a un ora, i sotto-agenti', async () => {
+  const vicino = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} contro ${b}`);
+  const opus = await analizzaRighe([
+    assistant('a', 'claude-opus-5-5', { input_tokens: 0, cache_creation_input_tokens: 1000000, cache_read_input_tokens: 0, output_tokens: 0 }, [], T('00:00')),
+    // Il secondo turno riscrive: rewarm, a 5 minuti.
+    assistant('b', 'claude-opus-5-5', { input_tokens: 0, cache_creation_input_tokens: 500000, cache_read_input_tokens: 0, output_tokens: 0 }, [], T('00:10')),
+    // Una scrittura già a un'ora: niente sovrapprezzo né risparmio dall'ora.
+    assistant('c', 'claude-opus-5-5', { input_tokens: 0, cache_creation_input_tokens: 100000, cache_creation: { ephemeral_1h_input_tokens: 100000, ephemeral_5m_input_tokens: 0 }, cache_read_input_tokens: 1500000, output_tokens: 0 }, [], T('00:20')),
+  ]);
+  // Opus 5.5: 5 $/M a cinque minuti, 8 $/M a un'ora, lettura 0,2 $/M.
+  vicino(opus.cache.scrittaUsd, 1.5 * 5 + 0.1 * 8);
+  vicino(opus.cache.rewarmUsd, 0.5 * 5);
+  vicino(opus.cache.sovrapprezzoOraUsd, 1.5 * 3);
+  vicino(opus.cache.risparmioOraUsd, 0.5 * 4.8);
+  vicino(opus.cache.risparmioSeTuttoUsd, 1.5 * 4.8);
+
+  // Un sotto-agente Haiku 5.5 oltre la soglia del prompt: la sua tariffa alta, non quella di Opus.
+  const haiku = await analizzaRighe([
+    assistant('h', 'claude-haiku-5-5', { input_tokens: 0, cache_creation_input_tokens: 200000, cache_read_input_tokens: 0, output_tokens: 0 }, [], T('00:00')),
+  ]);
+  vicino(haiku.cache.scrittaUsd, 0.2 * 0.625);
+  sommaSottoAgente(opus, haiku);
+  vicino(opus.cache.scrittaUsd, 1.5 * 5 + 0.1 * 8 + 0.2 * 0.625);
+  vicino(opus.cache.sovrapprezzoOraUsd, 1.5 * 3 + 0.2 * 0.375);
+  // Un sotto-agente da un rapporto vecchio, senza il campo: non rompe la somma.
+  sommaSottoAgente(opus, { costUsd: 0, tokens: {}, tools: {} });
+  vicino(opus.cache.rewarmUsd, 2.5);
+  assert.deepEqual(rapportoVuoto().cache, { scrittaUsd: 0, rewarmUsd: 0, sovrapprezzoOraUsd: 0, risparmioOraUsd: 0, risparmioSeTuttoUsd: 0 });
+});
+
+// #2188: gli Edit e i Write rifiutati si contano con la causa, e il conto arriva al server nella nota (un campo nuovo
+// il server lo rifiuterebbe, e col rapporto intero).
+const NON_LETTO = '<tool_use_error>File has not been read yet. Read it first before writing to it.</tool_use_error>';
+const MODIFICATO = '<tool_use_error>File has been modified since read, either by the user or by a linter. Read it again before attempting to write it.</tool_use_error>';
+const USO = { input_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 1000, output_tokens: 5 };
+function sessioneConRifiuti(prefisso = '') {
+  let n = 0;
+  const chiama = (name, input, risposta, errore) => {
+    n += 1;
+    const id = `${prefisso}r${n}`;
+    return [assistant(`${prefisso}m${n}`, 'claude-opus-5-5', USO, [{ type: 'tool_use', id, name, input }], T(`${String(n).padStart(2, '0')}:00`)),
+      result(id, risposta, T(`${String(n).padStart(2, '0')}:01`), errore)];
+  };
+  const clone = '/tmp/filo-lavori/1';
+  return [
+    // letto dalla shell, poi modificato
+    ...chiama('Bash', { command: `cd "${clone}" && sed -n 1,40p scripts/a.mjs` }, 'righe'),
+    ...chiama('Edit', { file_path: `${clone}/scripts/a.mjs`, old_string: 'x', new_string: 'y' }, NON_LETTO, true),
+    // letto nella cartella della sessione, modificato nel clone
+    ...chiama('Read', { file_path: '/home/user/Filo/scripts/b.mjs' }, 'righe'),
+    ...chiama('Edit', { file_path: `${clone}/scripts/b.mjs`, old_string: 'x', new_string: 'y' }, NON_LETTO, true),
+    // letto allo stesso percorso, poi dimenticato (una compattazione)
+    ...chiama('Read', { file_path: `${clone}/scripts/c.mjs`, offset: 10, limit: 20 }, 'righe'),
+    ...chiama('Edit', { file_path: `${clone}/scripts/c.mjs`, old_string: 'x', new_string: 'y' }, NON_LETTO, true),
+    // un Write su un file mai visto, che c'era già
+    ...chiama('Write', { file_path: `${clone}/scripts/d.mjs`, content: 'z' }, NON_LETTO, true),
+    // una lettura fallita non vale: il rifiuto dopo è «mai letto»
+    ...chiama('Read', { file_path: `${clone}/scripts/e.mjs` }, 'File content exceeds maximum allowed tokens', true),
+    ...chiama('Edit', { file_path: `${clone}/scripts/e.mjs`, old_string: 'x', new_string: 'y' }, NON_LETTO, true),
+    // letto, poi un comando che lo riscrive, poi modificato
+    ...chiama('Read', { file_path: `${clone}/scripts/f.mjs` }, 'righe'),
+    ...chiama('Bash', { command: 'git rebase origin/main' }, 'fatto'),
+    ...chiama('Edit', { file_path: `${clone}/scripts/f.mjs`, old_string: 'x', new_string: 'y' }, MODIFICATO, true),
+    // letto e modificato con niente in mezzo: l'ha cambiato qualcun altro
+    ...chiama('Read', { file_path: `${clone}/scripts/g.mjs` }, 'righe'),
+    ...chiama('Edit', { file_path: `${clone}/scripts/g.mjs`, old_string: 'x', new_string: 'y' }, 'ok'),
+    ...chiama('Edit', { file_path: `${clone}/scripts/g.mjs`, old_string: 'y', new_string: 'w' }, MODIFICATO, true),
+    // un errore d'altro tipo su un file letto non è un rifiuto
+    ...chiama('Edit', { file_path: `${clone}/scripts/g.mjs`, old_string: 'q', new_string: 'w' }, '<tool_use_error>String to replace not found in file.</tool_use_error>', true),
+  ];
+}
+
+test('rifiuti di scrittura: non letto e modificato dopo la lettura, ognuno con la sua causa, nella nota del rapporto', async () => {
+  const rep = await analizzaRighe(sessioneConRifiuti());
+  assert.equal(rep.tools.errors, 9);
+  assert.deepEqual(rep.rifiutiScrittura, { nonLetto: { prima: 1, altraCartella: 1, shell: 1, mai: 2 }, modificato: { shell: 1, senzaShell: 1 } });
+  const nota = rep.notes.find((n) => n.startsWith(NOTA_RIFIUTI));
+  assert.equal(nota, 'rifiuti di scrittura: non letto 5 (letto prima 1, letto in un\'altra cartella 1, solo dalla shell 1, mai letto 2), modificato dopo la lettura 2 (shell in mezzo 1, senza shell in mezzo 1)');
+  assert.deepEqual(leggiNotaRifiuti(nota), rep.rifiutiScrittura);
+  // Il conto non esce dal processo come campo: il rilascio manda solo la nota, senza una copia nel JSON.
+  const { report } = registrazioniDelRapporto(rep);
+  assert.equal(JSON.stringify(report).includes('rifiutiScrittura'), false);
+  assert.ok(report.notes.includes(nota));
+  // Una sessione senza rifiuti non ha la nota.
+  const pulita = await analizzaRighe(RIGHE);
+  assert.equal(pulita.notes.some((n) => n.startsWith(NOTA_RIFIUTI)), false);
+});
+
+test('rifiuti di scrittura: i sotto-agenti si sommano in una nota sola, anche da un rapporto passato per JSON', async () => {
+  const rep = await analizzaRighe(sessioneConRifiuti('a'));
+  sommaSottoAgente(rep, await analizzaRighe(sessioneConRifiuti('b')));
+  sommaSottoAgente(rep, JSON.parse(JSON.stringify(await analizzaRighe(sessioneConRifiuti('c')))));
+  assert.deepEqual(rep.rifiutiScrittura, { nonLetto: { prima: 3, altraCartella: 3, shell: 3, mai: 6 }, modificato: { shell: 3, senzaShell: 3 } });
+  const note = rep.notes.filter((n) => n.includes(NOTA_RIFIUTI));
+  assert.deepEqual(note, ['rifiuti di scrittura: non letto 15 (letto prima 3, letto in un\'altra cartella 3, solo dalla shell 3, mai letto 6), modificato dopo la lettura 6 (shell in mezzo 3, senza shell in mezzo 3)']);
+  assert.equal(leggiNotaRifiuti('altro: non letto 3'), null);
+  assert.equal(causaNonLetto('', new Set(), []), 'mai');
+});
+
+// ─── #2869: cosa riempie il contesto, e cosa ha preceduto ogni rewarm ───────
+const {
+  etichettaChiamata, taraturaContesto, tokImmagine, causaDelTratto, TOK_PER_CARATTERE, REWARM_MAX_VOCI, SCADENZA_CACHE_S,
+} = await import('../../scripts/session-report.mjs');
+
+const png = (w, h) => {
+  const b = Buffer.alloc(24);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]).copy(b);
+  b.write('IHDR', 12, 'latin1');
+  b.writeUInt32BE(w, 16);
+  b.writeUInt32BE(h, 20);
+  return { type: 'image', source: { type: 'base64', media_type: 'image/png', data: `${b.toString('base64')}AAAA` } };
+};
+const uso = (cw, cr, out = 10) => ({ input_tokens: 0, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: out });
+const OPUS = 'claude-opus-5-5';
+const usa = (id, nome, input) => ({ type: 'tool_use', id, name: nome, input });
+const H2869 = (s) => `2026-12-05T10:${s}.000Z`;
+
+test('#2869 contesto: token dei risultati per strumento al rapporto misurato nella sessione, la shell per comando, i cinque più lunghi', async () => {
+  const comando = 'cd "/tmp/filo-lavori/1" && npm run test:unit';
+  const righe = [
+    assistant('c1', OPUS, uso(30000, 0, 100), [usa('t1', 'Bash', { command: comando, description: 'unit' })], H2869('00:00')),
+    result('t1', 'x'.repeat(10000), H2869('00:10')),
+    // Contesto cresciuto dell'output di prima (100) più 5000 token per 10.000 caratteri: mezzo token a carattere.
+    assistant('c2', OPUS, uso(5100, 30000, 50), [usa('t2', 'Read', { file_path: '/tmp/filo-lavori/1/scripts/session-report.mjs' })], H2869('00:20')),
+    result('t2', [{ type: 'text', text: 'y'.repeat(4000) }], H2869('00:21')),
+    assistant('c3', OPUS, uso(2050, 35100, 10), [usa('t3', 'Bash', { command: comando }), usa('t4', 'Read', { file_path: '/tmp/shots/schermata.png' })], H2869('00:30')),
+    result('t3', 'z'.repeat(2000), H2869('00:31')),
+    // Un'immagine non entra nella taratura: i suoi token si leggono dalle misure del PNG (800×600 / 750).
+    result('t4', [png(800, 600)], H2869('00:32')),
+    assistant('c4', OPUS, uso(3000, 37000, 10), [{ type: 'text', text: 'fine' }], H2869('00:40')),
+  ];
+  const rep = await analizzaRighe(righe);
+  const c = rep.contesto;
+  assert.equal(c.misurata, true);
+  assert.equal(c.tokPerCar, 0.5);
+  assert.deepEqual(c.perStrumento, { Bash: { n: 2, tok: 6000 }, Read: { n: 2, tok: 2640 } });
+  assert.equal(c.tok, 8640);
+  // Il `cd` d'apertura non mangia la riga: i due lanci uguali si sommano sotto il comando vero.
+  assert.deepEqual(c.bash, [{ cosa: 'npm run test:unit', n: 2, tok: 6000 }]);
+  assert.deepEqual(c.risultati, [
+    { strumento: 'Bash', cosa: 'npm run test:unit', tok: 5000 },
+    { strumento: 'Read', cosa: '1/scripts/session-report.mjs', tok: 2000 },
+    { strumento: 'Bash', cosa: 'npm run test:unit', tok: 1000 },
+    { strumento: 'Read', cosa: 'tmp/shots/schermata.png', tok: 640 },
+  ]);
+  assert.match(riassunto(rep)[5], /^contesto: risultati degli strumenti 8640 token \(Bash 6000, Read 2640\) · rewarm per causa: nessuno$/);
+  // Il rapporto li porta al server così come sono: non sono elenchi del biglietto.
+  const { report } = registrazioniDelRapporto(rep);
+  assert.deepEqual(report.contesto, c);
+  assert.deepEqual(report.rewarm, { perCausa: {}, voci: [] });
+});
+
+test('#2869 contesto: senza abbastanza caratteri misurati vale il rapporto fisso, e lo dice', async () => {
+  assert.deepEqual(taraturaContesto([{ car: 4000, token: 2000 }]), { tokPerCar: TOK_PER_CARATTERE, misurata: false });
+  // I tratti corti sono rumore (l'output del turno prima pesa più dei risultati) e non entrano.
+  assert.deepEqual(taraturaContesto([{ car: 999, token: 99999 }, { car: 6000, token: 1800 }]), { tokPerCar: 0.3, misurata: true });
+  // Una misura assurda (contesto crollato, una compattazione) non vince sul rapporto fisso.
+  assert.equal(taraturaContesto([{ car: 6000, token: 60000 }]).misurata, false);
+  const rep = await analizzaRighe([
+    assistant('d1', OPUS, uso(30000, 0), [usa('e1', 'Grep', { pattern: 'rewarm' })], H2869('00:00')),
+    result('e1', 'r'.repeat(1000), H2869('00:01')),
+    assistant('d2', OPUS, uso(500, 30000), [{ type: 'text', text: 'ok' }], H2869('00:02')),
+  ]);
+  assert.equal(rep.contesto.misurata, false);
+  assert.deepEqual(rep.contesto.perStrumento, { Grep: { n: 1, tok: Math.round(1000 * TOK_PER_CARATTERE) } });
+  assert.match(riassunto(rep)[5], /\(stima fissa\)/);
+});
+
+test('#2869 le etichette delle chiamate e i token delle immagini', () => {
+  assert.equal(etichettaChiamata({ command: 'cd /x && cd "a b" ; git status\nseconda riga' }), 'git status');
+  assert.equal(etichettaChiamata({ file_path: 'C:\\Users\\agenti AI\\Filo\\src\\main\\menu.js' }), 'src/main/menu.js');
+  assert.equal(etichettaChiamata({ pattern: 'rewarm', path: '/x' }), 'rewarm');
+  assert.equal(etichettaChiamata({ description: 'cerca le chiamate', prompt: 'lungo' }), 'cerca le chiamate');
+  assert.equal(etichettaChiamata({ command: `echo ${'k'.repeat(40)}` }), 'echo […]', 'una stringa che può essere un segreto non arriva al server');
+  assert.equal(etichettaChiamata({ command: 'a'.repeat(5) + ' '.repeat(1) + 'b '.repeat(60) }).length, 80);
+  assert.equal(etichettaChiamata(null), '');
+  assert.equal(tokImmagine(png(800, 600)), 640);
+  assert.equal(tokImmagine(png(3000, 2000)), 1600, 'ridotta a 1568 px di lato, e mai oltre il massimo');
+  assert.equal(tokImmagine({ type: 'image', source: { data: '/9j/4AAQSkZJRg==' } }), 1600, 'un JPEG, di cui non si leggono le misure, vale il massimo');
+  assert.equal(tokImmagine({}), 1600);
+});
+
+test('#2869 rewarm: per ogni turno riscaldato cosa ha preceduto l\'attesa, quanto è durata, e se ha passato la scadenza', async () => {
+  const notifica = '<task-notification>\n<task-id>b1</task-id>\n<status>completed</status>\n<summary>Background command "npm test" completed (exit code 0)</summary>\n</task-notification>';
+  const righe = [
+    assistant('r1', OPUS, uso(30000, 0), [usa('b1', 'Bash', { command: 'cd "/tmp/filo-lavori/1" && npm run finish:check', run_in_background: false })], H2869('00:00')),
+    result('b1', 'verde', H2869('07:00')),
+    // Sette minuti di comando: la cache è scaduta.
+    assistant('r2', OPUS, uso(31000, 0), [{ type: 'text', text: 'aspetto' }], H2869('07:05')),
+    JSON.stringify({ type: 'user', sessionId: 'sess-1', timestamp: H2869('13:00'), message: { role: 'user', content: notifica } }),
+    assistant('r3', OPUS, uso(32000, 0), [usa('g1', 'Agent', { description: 'cerca chi legge il rapporto', prompt: 'x' })], H2869('13:02')),
+    result('g1', 'trovato', H2869('13:30')),
+    // Non è scaduta: il contesto è cresciuto in un colpo più di quanto se ne leggeva.
+    assistant('r4', OPUS, uso(40000, 32000), [{ type: 'text', text: 'scrivo' }], H2869('13:31')),
+    JSON.stringify({ type: 'system', subtype: 'compact_boundary', sessionId: 'sess-1', timestamp: H2869('14:00') }),
+    assistant('r5', OPUS, uso(25000, 0), [{ type: 'text', text: 'riassunto' }], H2869('14:01')),
+    JSON.stringify({ type: 'user', sessionId: 'sess-1', timestamp: H2869('25:00'), message: { role: 'user', content: 'continua' } }),
+    assistant('r6', OPUS, uso(26000, 0), [{ type: 'text', text: 'riprendo' }], H2869('25:05')),
+  ];
+  const rep = await analizzaRighe(righe);
+  assert.equal(rep.rewarmTurns, 5);
+  const per = rep.rewarm.perCausa;
+  // Opus 5.5: scrittura della cache a 5 $/M.
+  assert.deepEqual(per.Bash, { turni: 1, tok: 31000, usd: 0.155, s: 420, scaduti: 1, scadutiUsd: 0.155 });
+  assert.deepEqual(per.notifica, { turni: 1, tok: 32000, usd: 0.16, s: 355, scaduti: 1, scadutiUsd: 0.16 });
+  assert.deepEqual(per.Agent, { turni: 1, tok: 40000, usd: 0.2, s: 28, scaduti: 0, scadutiUsd: 0 });
+  assert.deepEqual(per.compattazione, { turni: 1, tok: 25000, usd: 0.125, s: 29, scaduti: 0, scadutiUsd: 0 });
+  assert.deepEqual(per.messaggio, { turni: 1, tok: 26000, usd: 0.13, s: 659, scaduti: 1, scadutiUsd: 0.13 });
+  const somma = Object.values(per).reduce((t, g) => t + g.turni, 0);
+  assert.equal(somma, rep.rewarmTurns, 'il conto per causa copre ogni rewarm');
+  // Le voci dalla più cara, col comando senza il `cd` e il sommario della notifica.
+  assert.deepEqual(rep.rewarm.voci, [
+    { strumento: 'Agent', cosa: 'cerca chi legge il rapporto', s: 28, tok: 40000, usd: 0.2 },
+    { strumento: 'notifica', cosa: 'Background command "npm test" completed (exit code 0)', s: 355, tok: 32000, usd: 0.16 },
+    { strumento: 'Bash', cosa: 'npm run finish:check', s: 420, tok: 31000, usd: 0.155 },
+    { strumento: 'messaggio', s: 659, tok: 26000, usd: 0.13 },
+    { strumento: 'compattazione', s: 29, tok: 25000, usd: 0.125 },
+  ]);
+  assert.match(riassunto(rep)[5], /rewarm per causa: Agent 1 \(\$0\.20, 28s\), notifica 1 \(\$0\.16, 355s\), Bash 1 \(\$0\.1[56], 420s\), messaggio 1/);
+  assert.equal(SCADENZA_CACHE_S, 300);
+});
+
+test('#2869 rewarm: lo strumento più lento fra quelli in parallelo, l\'attesa del fornitore, il tratto vuoto', () => {
+  assert.deepEqual(causaDelTratto({ risultati: [{ nome: 'Read', cosa: 'a', s: 1 }, { nome: 'Agent', cosa: 'b', s: 400 }, { nome: 'Bash', cosa: 'c', s: 3 }] }), { strumento: 'Agent', cosa: 'b' });
+  assert.deepEqual(causaDelTratto({ risultati: [{ nome: 'Bash', cosa: 'c', s: 3 }], compattazione: true }), { strumento: 'compattazione', cosa: '' });
+  assert.deepEqual(causaDelTratto({ risultati: [], api: true, messaggio: true }), { strumento: 'API', cosa: 'attesa dichiarata dal fornitore' });
+  assert.deepEqual(causaDelTratto({ risultati: [] }), { strumento: '_', cosa: '' });
+  assert.deepEqual(causaDelTratto(undefined), { strumento: '_', cosa: '' });
+});
+
+test('#2869 i rewarm dei sotto-agenti si sommano per causa e si segnano; il contesto resta quello del filo principale', () => {
+  const madre = rapportoVuoto();
+  madre.rewarm.perCausa.Bash = { turni: 1, tok: 30000, usd: 0.15, s: 400, scaduti: 1, scadutiUsd: 0.15 };
+  madre.rewarm.voci = [{ strumento: 'Bash', cosa: 'npm test', s: 400, tok: 30000, usd: 0.15 }];
+  madre.contesto.perStrumento = { Read: { n: 3, tok: 9000 } };
+  const figlio = rapportoVuoto();
+  figlio.rewarm.perCausa = { Bash: { turni: 2, tok: 50000, usd: 0.25, s: 700, scaduti: 2, scadutiUsd: 0.25 }, notifica: { turni: 1, tok: 20000, usd: 0.1, s: 310, scaduti: 1, scadutiUsd: 0.1 } };
+  figlio.rewarm.voci = [{ strumento: 'Bash', s: 350, tok: 25000, usd: 0.125 }, { strumento: 'notifica', s: 310, tok: 20000, usd: 0.1 }];
+  figlio.contesto.perStrumento = { Bash: { n: 1, tok: 70000 } };
+  sommaSottoAgente(madre, figlio);
+  assert.deepEqual(madre.rewarm.perCausa, {
+    Bash: { turni: 3, tok: 80000, usd: 0.4, s: 1100, scaduti: 3, scadutiUsd: 0.4 },
+    notifica: { turni: 1, tok: 20000, usd: 0.1, s: 310, scaduti: 1, scadutiUsd: 0.1 },
+  });
+  assert.deepEqual(madre.rewarm.voci.map((v) => [v.strumento, v.usd, v.sotto === true]), [['Bash', 0.15, false], ['Bash', 0.125, true], ['notifica', 0.1, true]]);
+  assert.deepEqual(madre.contesto.perStrumento, { Read: { n: 3, tok: 9000 } });
+});
+
+test('#2869 le voci dei rewarm stanno nel budget dalla più cara, e la nota dice quante sono in tutto', () => {
+  const rep = rapportoVuoto();
+  for (let i = 0; i < REWARM_MAX_VOCI + 10; i++) rep.rewarm.voci.push({ strumento: 'Bash', cosa: `comando ${i}`, s: 400, tok: 20000 + i, usd: i / 1000 });
+  rep.rewarm.perCausa.Bash = { turni: REWARM_MAX_VOCI + 10, tok: 0, usd: 0, s: 0, scaduti: 0, scadutiUsd: 0 };
+  stringiElenchi(rep);
+  assert.equal(rep.rewarm.voci.length, REWARM_MAX_VOCI);
+  assert.equal(rep.rewarm.voci[0].cosa, `comando ${REWARM_MAX_VOCI + 9}`);
+  assert.deepEqual(rep.notes, [`rewarm elencati ${REWARM_MAX_VOCI} su ${REWARM_MAX_VOCI + 10}, dai più cari`]);
+  // Rifatta due volte (un sotto-agente sommato dopo), la nota non si ripete.
+  stringiElenchi(rep);
+  assert.equal(rep.notes.length, 1);
+  // Il rapporto pieno resta molto sotto il tetto del server (64 KB).
+  assert.ok(Buffer.byteLength(JSON.stringify(rep), 'utf8') < 16 * 1024);
+});
+
+// #2793: una chiamata in primo piano che arriva al suo timeout Claude Code la sposta in sottofondo; il rapporto lo dice,
+// così il manutentore distingue i «500 s» di un timeout scelto dal worker da un comando che dura davvero tanto.
+test('#2793 un comando spostato in sottofondo al timeout porta il segno nell’attesa e nella causa del rewarm, dentro la riga', async () => {
+  const u = (cw, cr) => ({ input_tokens: 10, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: 10 });
+  const lungo = `npx playwright test tests/verifica/2555 ${'--grep x '.repeat(20)}`;
+  const righe = [
+    assistant('a', 'claude-opus-5-5', u(100000, 0), [{ type: 'tool_use', id: 'b1', name: 'Bash', input: { command: lungo, description: lungo } }], T('00:05')),
+    result('b1', 'Command did not complete within its 500s timeout and was moved to the background with ID: abc. Output is being written to: /tmp/x.output', T('08:26')),
+    assistant('b', 'claude-opus-5-5', u(100500, 0), [{ type: 'tool_use', id: 'b2', name: 'Bash', input: { command: 'npm run test:unit' } }], T('08:30')),
+    result('b2', 'ok, 40 s', T('09:10')),
+    assistant('c', 'claude-opus-5-5', u(500, 100500), [], T('09:12')),
+  ];
+  const rep = await analizzaRighe(righe);
+  const { SEGNO_SPOSTATA } = await import('../../scripts/session-report.mjs');
+  assert.equal(rep.attese.length, 2);
+  const spostata = rep.attese.find((a) => a.s === 501);
+  assert.ok(spostata.cosa.endsWith(SEGNO_SPOSTATA), spostata.cosa);
+  assert.ok(spostata.cosa.startsWith('npx playwright test tests/verifica/2555'));
+  assert.ok(spostata.cosa.length <= 60, 'la riga resta nel suo tetto');
+  assert.ok(!rep.attese.find((a) => a.s === 40).cosa.includes(SEGNO_SPOSTATA), 'un comando finito non porta il segno');
+  assert.equal(rep.rewarm.voci.length, 1);
+  assert.equal(rep.rewarm.voci[0].s, 501);
+  assert.ok(rep.rewarm.voci[0].cosa.endsWith(SEGNO_SPOSTATA), rep.rewarm.voci[0].cosa);
+  // Il segno arriva fino al biglietto, dove il manutentore legge le attese.
+  const { attese } = registrazioniDelRapporto(rep);
+  assert.ok(attese.some((a) => a.secondi === 501 && a.cosa.endsWith(SEGNO_SPOSTATA)));
+});
+
+// #3247: la riga tagliata a 60 caratteri si fermava prima del secondo aspetta, e 401 s sembravano un'attesa sola.
+test('#3247 un\'attesa con più aspetta in una chiamata porta il loro numero nella riga, prima del segno di spostata', async () => {
+  const u = (cw, cr) => ({ input_tokens: 10, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: 10 });
+  const asp = 'node "/tmp/filo-strumenti-1/scripts/routine-channel.mjs" aspetta abc 2>&1 | tail -5';
+  const righe = [
+    assistant('a', 'claude-opus-5-5', u(100000, 0), [{ type: 'tool_use', id: 'b1', name: 'Bash', input: { command: [asp, asp, asp, asp].join(' || '), description: 'Wait for finish:check' } }], T('00:05')),
+    result('b1', 'Nessun processo al lavoro.', T('06:46')),
+    assistant('b', 'claude-opus-5-5', u(100500, 0), [{ type: 'tool_use', id: 'b2', name: 'Bash', input: { command: `${asp}; ${asp}`, description: 'Wait '.repeat(20) } }], T('06:50')),
+    result('b2', 'Command did not complete within its 120s timeout and was moved to the background with ID: abc.', T('08:51')),
+    assistant('c', 'claude-opus-5-5', u(500, 100500), [{ type: 'tool_use', id: 'b3', name: 'Bash', input: { command: asp, description: 'Wait for specs' } }], T('08:55')),
+    result('b3', 'Nessun processo al lavoro.', T('10:35')),
+    assistant('d', 'claude-opus-5-5', u(500, 101000), [], T('10:40')),
+  ];
+  const rep = await analizzaRighe(righe);
+  const { SEGNO_SPOSTATA, segnoAspetta } = await import('../../scripts/session-report.mjs');
+  const quattro = rep.attese.find((a) => a.s === 401);
+  assert.equal(quattro.cosa, `Wait for finish:check${segnoAspetta(4)}`);
+  assert.match(quattro.cosa, /aspetta ×4/);
+  const spostata = rep.attese.find((a) => a.s === 121);
+  assert.ok(spostata.cosa.endsWith(`${segnoAspetta(2)}${SEGNO_SPOSTATA}`), spostata.cosa);
+  assert.ok(spostata.cosa.length <= 60, 'la riga resta nel suo tetto');
+  assert.equal(rep.attese.find((a) => a.s === 100).cosa, 'Wait for specs', 'un aspetta da solo non porta segni');
+  assert.ok(rep.rewarm.voci.some((v) => /aspetta ×4/.test(v.cosa)), JSON.stringify(rep.rewarm.voci));
+  const { attese } = registrazioniDelRapporto(rep);
+  assert.ok(attese.some((a) => a.secondi === 401 && /aspetta ×4/.test(a.cosa)), 'il numero arriva fino al biglietto');
+});
+
+// #2123: la spesa per modello e il contesto iniziale, che `manutentore rapporti --sessioni` somma sull'insieme.
+const USO_DI = (input, cw, cr, out) => ({ input_tokens: input, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: out });
+const RIGHE_RUOLO = [
+  assistant('r1', 'claude-opus-5-5', USO_DI(10, 20000, 0, 10), [{ type: 'tool_use', id: 'd1', name: 'Bash', input: { command: 'node dispatch.mjs' } }], T('00:01')),
+  result('d1', '{"role":"resolver","instructions":"Il ruolo sta nel file: leggilo"}', T('00:02')),
+  assistant('r2', 'claude-opus-5-5', USO_DI(5, 500, 20000, 20), [{ type: 'tool_use', id: 'd2', name: 'Read', input: { file_path: '/tmp/x/00-ruolo.md' } }], T('00:03')),
+  result('d2', '     1\t## La tua cartella\n     2\t\n    13\t# Ruolo: resolver — risolvi un feedback', T('00:04')),
+  assistant('r3', 'claude-opus-5-5', USO_DI(5, 15000, 20500, 30), [{ type: 'tool_use', id: 'd3', name: 'Agent', input: {} }], T('00:05')),
+  result('d3', 'trovato', T('00:06')),
+  assistant('r4', 'claude-haiku-5-5', USO_DI(3, 0, 36000, 40), [{ type: 'text', text: 'fine' }], T('00:07')),
+];
+
+test('#2123 il rapporto divide il costo per modello e misura la prima richiesta e quella dopo le istruzioni del ruolo', async () => {
+  const rep = await analizzaRighe(RIGHE_RUOLO);
+  const costo = (u, m) => valutaUso(u, m).costo;
+  const opus = costo(USO_DI(10, 20000, 0, 10), 'claude-opus-5-5') + costo(USO_DI(5, 500, 20000, 20), 'claude-opus-5-5') + costo(USO_DI(5, 15000, 20500, 30), 'claude-opus-5-5');
+  assert.deepEqual(Object.keys(rep.perModello).sort(), ['claude-haiku-5-5', 'claude-opus-5-5']);
+  assert.equal(rep.perModello['claude-opus-5-5'].turni, 3);
+  assert.ok(Math.abs(rep.perModello['claude-opus-5-5'].usd - opus) < 1e-4, `${rep.perModello['claude-opus-5-5'].usd} contro ${opus}`);
+  assert.equal(rep.perModello['claude-haiku-5-5'].turni, 1);
+  const somma = Object.values(rep.perModello).reduce((t, g) => t + g.usd, 0);
+  assert.ok(Math.abs(somma - rep.costUsd) < 1e-3, 'le parti fanno il costo della sessione');
+  assert.deepEqual(rep.contestoIniziale, { primo: 20010, ruolo: 35505 });
+});
+
+test('#2123 le istruzioni del ruolo si riconoscono anche dentro la stampa JSON di dispatch, non a metà di una riga', async () => {
+  const conRuolo = (testo) => [
+    assistant('j1', 'claude-opus-5-5', USO_DI(1, 1000, 0, 1), [{ type: 'tool_use', id: 'k1', name: 'Bash', input: {} }], T('00:01')),
+    result('k1', testo, T('00:02')),
+    assistant('j2', 'claude-opus-5-5', USO_DI(1, 2000, 1000, 1), [{ type: 'text', text: 'ok' }], T('00:03')),
+  ];
+  assert.equal((await analizzaRighe(conRuolo('{"instructions":"## Cartella\\n\\n# Ruolo: verifier — verifica"}'))).contestoIniziale.ruolo, 3001);
+  assert.equal((await analizzaRighe(conRuolo('# Ruolo: compito — esegui'))).contestoIniziale.ruolo, 3001);
+  assert.equal((await analizzaRighe(conRuolo('routines/roles/compito.md:1:# Ruolo: compito'))).contestoIniziale.ruolo, 0, 'un grep sui ruoli non è il ruolo');
+  // Una finestra che continua una sessione non parte da capo: la sua prima richiesta non è un contesto iniziale.
+  assert.equal((await analizzaRighe(conRuolo('ok'), { continua: true })).contestoIniziale.primo, 0);
+});
+
+test('#2123 i sotto-agenti sommano la loro spesa per modello; il contesto iniziale resta quello del filo principale', () => {
+  const madre = rapportoVuoto();
+  madre.perModello = { 'claude-opus-5-5': { usd: 2, turni: 10 } };
+  madre.contestoIniziale = { primo: 40000, ruolo: 60000 };
+  const figlio = rapportoVuoto();
+  figlio.costUsd = 0.75;
+  figlio.perModello = { 'claude-opus-5-5': { usd: 0.5, turni: 4 }, 'claude-haiku-5-5': { usd: 0.25, turni: 6 } };
+  figlio.contestoIniziale = { primo: 9000, ruolo: 0 };
+  sommaSottoAgente(madre, figlio);
+  assert.deepEqual(madre.perModello, { 'claude-opus-5-5': { usd: 2.5, turni: 14 }, 'claude-haiku-5-5': { usd: 0.25, turni: 6 } });
+  assert.deepEqual(madre.contestoIniziale, { primo: 40000, ruolo: 60000 });
+  assert.deepEqual(conNoteDeiConti(madre).notes, [
+    'spesa per modello: claude-opus-5-5 2.5000 $ in 14 turni; claude-haiku-5-5 0.2500 $ in 6 turni',
+    'contesto iniziale: prima richiesta 40000, dopo il ruolo 60000',
+  ]);
+});
+
+// Il rilascio conta dal biglietto, che dispatch scrive DOPO la prima richiesta (quella che lo chiede).
+const RIGHE_DAL_BIGLIETTO = (risultatoDispatch) => [
+  JSON.stringify({ type: 'user', sessionId: 's', timestamp: T('00:00'), message: { role: 'user', content: 'lancia dispatch' } }),
+  assistant('b1', 'claude-opus-5-5', USO_DI(10, 30000, 0, 5), [{ type: 'tool_use', id: 'k1', name: 'Bash', input: {} }], T('00:01')),
+  result('k1', risultatoDispatch, T('00:03')),
+  assistant('b2', 'claude-opus-5-5', USO_DI(5, 15000, 30010, 5), [{ type: 'text', text: 'ok' }], T('00:04')),
+];
+
+test('#2123 la prima richiesta è quella che apre la sessione anche quando il rapporto conta dal biglietto', async () => {
+  const conRuolo = await analizzaRighe(RIGHE_DAL_BIGLIETTO('{"instructions":"## Cartella\\n\\n# Ruolo: verifier — verifica"}'), { since: T('00:02') });
+  assert.deepEqual(conRuolo.contestoIniziale, { primo: 30010, ruolo: 45015 });
+  const senzaRuolo = await analizzaRighe(RIGHE_DAL_BIGLIETTO('{"istruzioniFile":"/tmp/x/00-ruolo.md"}'), { since: T('00:02') });
+  assert.equal(senzaRuolo.contestoIniziale.primo, 30010);
+  // Una sessione che prima del biglietto aveva già il ruolo di un altro biglietto non riparte da capo.
+  const altro = [
+    assistant('p1', 'claude-opus-5-5', USO_DI(10, 30000, 0, 5), [{ type: 'tool_use', id: 'p2', name: 'Bash', input: {} }], T('00:00')),
+    result('p2', '# Ruolo: resolver — risolvi', T('00:01')),
+    ...RIGHE_DAL_BIGLIETTO('{"instructions":"## Cartella\\n\\n# Ruolo: verifier — verifica"}').slice(1).map((r) => r.replace(/"b(\d)"/g, '"q$1"')),
+  ];
+  assert.deepEqual((await analizzaRighe(altro, { since: T('00:02') })).contestoIniziale, { primo: 0, ruolo: 45015 });
+});
+
+test('#2123 spesa per modello e contesto iniziale arrivano al conto delle sessioni nelle note, non come campi che il server non conosce', async () => {
+  const dir = cartellaTemporanea('sr-2123-');
+  let rep;
+  try {
+    const file = join(dir, 'sessione.jsonl');
+    writeFileSync(file, RIGHE_RUOLO.join('\n') + '\n', 'utf8');
+    rep = await generaRapporto({ transcript: file, role: 'resolver', ticket: 't', cwd: dir, env: {}, configDir: dir });
+  } finally {
+    togliCartella(dir);
+  }
+  const corpo = JSON.parse(JSON.stringify(registrazioniDelRapporto(rep)));
+  assert.equal('perModello' in corpo.report, false);
+  assert.equal('contestoIniziale' in corpo.report, false);
+  assert.ok(corpo.report.notes.some((n) => n.startsWith('spesa per modello: claude-opus-5-5 ')), corpo.report.notes.join(' | '));
+  assert.ok(corpo.report.notes.includes('contesto iniziale: prima richiesta 20010, dopo il ruolo 35505'), corpo.report.notes.join(' | '));
+  const c = contoSessioni([{ ticket: 't', role: 'resolver', ...corpo }]);
+  assert.deepEqual(c.perModello.map((x) => x.modello), ['claude-opus-5-5', 'claude-haiku-5-5']);
+  assert.ok(Math.abs(c.perModello.reduce((t, x) => t + x.usd, 0) - rep.costUsd) < 1e-3);
+  assert.deepEqual(c.contestoIniziale, [{ ruolo: 'resolver', primo: { n: 1, media: 20010 }, conIlRuolo: { n: 1, media: 35505 } }]);
 });

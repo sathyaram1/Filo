@@ -54,13 +54,14 @@ function collega({ daUrl = '', finestra = null } = {}) {
   const scheda = require('./accessoInScheda').apri(url.toString(), {
     finestra,
     hostAccesso: host,
-    // Uscita dalle pagine d'accesso: l'utente è dentro, il resto della scheda è suo.
-    fino: (u) => !!hostDi(u) && hostDi(u) !== host,
+    // Arrivata a un altro sito di Google l'utente è dentro, e il resto della scheda è suo. Il login di un'azienda
+    // (Microsoft, Okta) sta in mezzo all'accesso e non lo chiude.
+    fino: (u) => G.diGoogle(u) && hostDi(u) !== host,
     suRifiuto: (motivo) => {
       // Una pagina che non si carica non è un no di Google: l'invito resta.
       if (motivo !== 'rete') googleRifiutaLeSchede();
       const testo = motivo === 'rete' ? NON_CARICATA : RIFIUTO;
-      try { require('../services/avvisoFinestra').avvisoNellaFinestra(testo, { chiave: 'prodotti-google-rifiutati' }); } catch (_) {}
+      try { require('../services/avvisoFinestra').avvisoNellaFinestra(testo, { chiave: 'prodotti-google-rifiutati', tipo: 'prodotti_google_rifiutati' }); } catch (_) {}
     },
   });
   if (!scheda) return { ok: false, error: 'Apri una finestra normale di Filo e riprova.' };
@@ -79,7 +80,7 @@ async function invitaSeServe(finestra = null) {
   try {
     win.webContents.send('shell:toast', {
       text: INVITO,
-      opts: { durationSec: 20, key: 'invito-prodotti-google', actions: [{ label: 'Collega', collegaGoogle: true }] },
+      opts: { durationSec: 20, key: 'invito-prodotti-google', tipo: 'invito_prodotti_google', actions: [{ label: 'Collega', collegaGoogle: true }] },
     });
   } catch (_) { return false; }
   segnaInvitoFatto();

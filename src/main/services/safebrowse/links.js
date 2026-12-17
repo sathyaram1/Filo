@@ -4,6 +4,9 @@
 
 'use strict';
 
+const { destinazioni } = require('./rimandi');
+const { verdettoChiocciola } = require('./engine');
+
 // Link per messaggio dalla pagina: oltre, il main rifiuta col numero e la pagina spezza.
 const LOTTO_MAX = 500;
 // Quanto il main resta occupato per giro prima di cedere il passo al resto di Filo.
@@ -30,14 +33,33 @@ function percorsoDi(u, nome = '') {
   return out;
 }
 
-// Un link solo: null se non è un indirizzo web o se non c'è niente da dire.
-function esaminaLink(url, checkSync, nome = '') {
+// Un link solo: null se non è un indirizzo web o se non c'è niente da dire. `scaricamento`: dal link sta già scendendo
+// un file (signals.js, il travestimento dei file di codice).
+function esaminaLink(url, checkSync, nome = '', scaricamento = false) {
   let u;
   try { u = new URL(String(url)); } catch (_) { return null; }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
-  const v = checkSync(u.href, { urlPath: percorsoDi(u, nome) });
-  if (!v || !LIVELLI.has(v.level)) return null;
-  return { url: u.href, level: v.level, message: v.message || null, scope: v.scope || (v.norm && v.norm.registrable) || null };
+  // Il nome di un altro sito prima della «@» e un rimando si leggono con le regole del tasto destro (#1816); per un rimando
+  // «Continua» vale per dove porta.
+  const giudica = (x, ctx) => {
+    const d = checkSync(x, ctx);
+    const sito = d && LIVELLI.has(d.level) ? d : null;
+    if (sito && sito.level === 'pericoloso') return sito;
+    const c = verdettoChiocciola(x);
+    return c && (!sito || c.level === 'pericoloso') ? c : sito;
+  };
+  let v = giudica(u.href, { urlPath: percorsoDi(u, nome), ...(scaricamento ? { scaricamento: true } : {}) });
+  if (!v) {
+    for (const dentro of destinazioni(u.href)) {
+      const d = giudica(dentro, {});
+      if (d && (!v || d.level === 'pericoloso')) v = d;
+    }
+    if (!v) return null;
+  }
+  return {
+    url: u.href, level: v.level, message: v.message || null, scope: v.scope || (v.norm && v.norm.registrable) || null,
+    diPagina: !!v.diPagina, reasons: v.reasons || [], file: v.file || [],
+  };
 }
 
 // Un lotto da `da` in poi, finché `scaduto()` lo permette (almeno un link a giro, così si va sempre avanti).

@@ -22,6 +22,15 @@
     queueMicrotask(() => { if (chiusoOra) { chiusoOra = false; api.fuori(s); } });
   });
 
+  // La ricerca nella cronologia degli appunti fatta nello strato: il main la conta come quella nella pagina (#1461).
+  // Così i gesti del menu (#1471): il riquadro «Altro…», il nome letto su un'icona, un trascinamento finito nel vuoto.
+  globalThis.SN_MENU_CONTA = (evento) => {
+    if (!evento) return;
+    if (evento.misura === 'gesto') { api.chiedi('conta', { ...evento }); return; }
+    if (evento.misura !== 'ricerca') return;
+    api.chiedi('conta', { pannello: evento.pannello, esito: evento.esito, attesaMs: evento.attesaMs, posizione: evento.posizione });
+  };
+
   function chiedi(canale, dati = {}) {
     if (!m) return;
     const chiude = chiusoOra;
@@ -52,20 +61,6 @@
     const op = { speciale: (v) => (v instanceof Element ? { $ancora: segno(v) } : undefined) };
     chiedi('esegui', { n, args: D.descrivi(args, op) });
   }, { n });
-
-  // Il contagocce chiede un gesto vero, e la pagina sotto non ce l'ha: lo apre lo strato, e alla voce va il colore.
-  // Lo strato resta a schermo, vuoto, finché l'utente non sceglie un punto o rinuncia.
-  const contagocce = (fn) => () => {
-    if (!m || typeof window.EyeDropper !== 'function') { fn(); return; }
-    chiusoOra = false;
-    const s = seq;
-    new window.EyeDropper().open().then((r) => r && r.sRGBHex, () => null).then((hex) => {
-      if (!m || seq !== s) return;
-      if (!hex) { api.fuori(s); return; }
-      chiusoOra = true;
-      chiedi('esegui', { n: fn.n, args: [String(hex)], contagocce: true });
-    });
-  };
 
   // ── quello che arriva dalla scheda non diventa codice qui ───────────────
   const SVG_VIETATI = new Set(['script', 'foreignobject', 'use', 'image', 'a', 'iframe', 'style', 'animate', 'set', 'animatemotion', 'animatetransform']);
@@ -137,13 +132,55 @@
       if (k === 'icon') v[k] = pulisciIcona(v[k]);
       else if (v[k] && typeof v[k] === 'object') v[k] = voce(v[k]);
     }
-    if (v.nelloStrato === 'contagocce' && typeof v.onClick === 'function' && Number.isInteger(v.onClick.n)) v.onClick = contagocce(v.onClick);
     return v;
   }
 
+  // I contorni degli oggetti (#2555) arrivano in px del documento della scheda: qui si portano nei px dello strato, dal
+  // punto del tasto destro visto dai due lati.
+  function porta(r) {
+    const o = m && m.origine;
+    return o && r && [r.x, r.y, r.w, r.h].every(Number.isFinite)
+      ? { x: m.punto.x + (r.x - o.x) * o.zoom, y: m.punto.y + (r.y - o.y) * o.zoom, w: r.w * o.zoom, h: r.h * o.zoom } : null;
+  }
+
+  function contorni(v) {
+    if (!m || !m.origine) return v;
+    const giro = (x) => {
+      if (Array.isArray(x)) { x.forEach(giro); return; }
+      if (!x || typeof x !== 'object') return;
+      for (const k of Object.keys(x)) {
+        if (k === 'bersaglio' && Array.isArray(x[k])) x[k] = x[k].map(porta).filter(Boolean);
+        else if (x[k] && typeof x[k] === 'object') giro(x[k]);
+      }
+    };
+    giro(v);
+    return v;
+  }
+
+  // L'icona Incolla della griglia: come la voce, la fa il main, e il suo menu è la cronologia che lo strato ha dal main.
+  function incollaNellaGriglia(lista, cronologia) {
+    const chiave = (e) => (Clip ? Clip.chiave(e) : '');
+    for (const x of Array.isArray(lista) ? lista : []) {
+      if (!x || !x.$incolla) continue;
+      x.onClick = () => chiedi('incolla');
+      x.cronologia = {
+        history: cronologia,
+        onPick: (e) => chiedi('scegli', { chiave: chiave(e) }),
+        onRemove: (e) => chiedi('togli', { chiave: chiave(e) }),
+        onClear: () => chiedi('svuota'),
+      };
+    }
+    return lista;
+  }
+
   function costruisci(lista, cronologia) {
-    const items = voce(D.ricostruisci(Array.isArray(lista) ? lista : [], { funzione: chiamata }));
+    const items = contorni(voce(D.ricostruisci(Array.isArray(lista) ? lista : [], { funzione: chiamata })));
     return items.filter((it) => it && typeof it === 'object').map((it) => {
+      if (it.type === 'row') {
+        incollaNellaGriglia(it.items, cronologia);
+        if (it.altro) incollaNellaGriglia(it.altro.items, cronologia);
+        return it;
+      }
       if (it.type === 'inline' && Number.isInteger(it.$inline)) {
         const n = it.$inline;
         return {
@@ -178,17 +215,6 @@
           },
         };
       }
-      if (it.type === 'paste' && it.$incolla) {
-        const chiave = (e) => (Clip ? Clip.chiave(e) : '');
-        return {
-          type: 'paste', label: it.label, shortcut: it.shortcut, disabled: !!it.disabled,
-          history: cronologia,
-          onClick: () => chiedi('incolla'),
-          onPickHistory: (e) => chiedi('scegli', { chiave: chiave(e) }),
-          onRemoveHistory: (e) => chiedi('togli', { chiave: chiave(e) }),
-          onClearHistory: () => chiedi('svuota'),
-        };
-      }
       return it;
     });
   }
@@ -218,13 +244,23 @@
     m = {
       id: d.menu.id, ancore: new Map(), segni: new WeakMap(), inline: new Map(), correzioni: new Map(),
       attese: new Map(), inVolo: new Map(), restaAperto: !!d.menu.keepOnScroll,
+      punto: { x: d.x, y: d.y }, cronologia: [],
+      origine: d.menu.origine && [d.menu.origine.x, d.menu.origine.y].every(Number.isFinite)
+        ? { x: d.menu.origine.x, y: d.menu.origine.y, zoom: Number(d.menu.origine.zoom) > 0 ? Number(d.menu.origine.zoom) : 1 } : null,
     };
     applicaTema(d.tema, d.tokens);
     const cronologia = Array.isArray(d.cronologia) ? d.cronologia.filter((e) => e && typeof e === 'object') : [];
+    m.cronologia = cronologia;
     const questo = m;
+    // Su un testo selezionato il menu si apre accanto, entro le righe dal punto scelte nelle Preferenze (#1450).
+    const sel = porta(d.menu.selezione);
+    const riga = sel && m.origine ? Number(d.menu.selezione.riga) * m.origine.zoom : 0;
+    const accanto = sel && riga > 0 && d.righeSelezione > 0 ? { sel, distanza: d.righeSelezione * riga } : null;
     const disegna = () => {
       if (m !== questo) return;
-      Menu.open({ x: d.x, y: d.y, items: costruisci(d.menu.items, cronologia), keepOnScroll: !!d.menu.keepOnScroll });
+      Menu.open({ x: d.x, y: d.y, items: costruisci(d.menu.items, cronologia), keepOnScroll: !!d.menu.keepOnScroll, tastiera: d.menu.tastiera === true, accanto });
+      // Senza questa risposta il main dichiara lo strato guasto e lo ricrea (#1056).
+      if (Menu.isOpen()) api.disegnato(seq);
     };
     // Lo strato era nascosto grande zero: finché la pagina non ha la misura della scheda, il menu si poserebbe nell'angolo.
     quandoMisura(d.w, d.h, disegna);
@@ -250,20 +286,23 @@
     if (!m || !d || d.id !== m.id) return;
     if (d.cosa === 'inline' && Number.isInteger(d.n)) applicaInline(d.n, d);
     else if (d.cosa === 'correzione' && Number.isInteger(d.n)) applicaCorrezione(d.n, d);
-    else if (d.cosa === 'riga') Menu.refreshIconRow(costruisci(d.items, []));
-    else if (d.cosa === 'griglia') Menu.refreshIconGrid(costruisci(d.items, []));
+    else if (d.cosa === 'riga') {
+      Menu.refreshIconRow(incollaNellaGriglia(costruisci(d.items, m.cronologia), m.cronologia), {
+        vuota: d.vuota === true, altro: incollaNellaGriglia(costruisci(d.altro, m.cronologia), m.cronologia),
+      });
+    }
     else if (d.cosa === 'fuori') {
       // L'anteprima finisce in innerHTML: passa solo un SVG ripulito, il resto come testo.
       const ic = pulisciIcona(String(d.svg || ''));
       const icon = /^<svg[\s>]/.test(ic) ? ic : ic.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
       Menu.trascinaDaFuori({ fase: String(d.fase || ''), id: String(d.icona || ''), x: Number(d.x) || 0, y: Number(d.y) || 0, icon });
-    }
-    else if (d.cosa === 'griglia-apri') {
+    } else if (d.cosa === 'collegamento-apri') {
       m.inVolo.clear();
       const el = m.ancore.get(String(d.ancora || ''));
       // Arrivata tardi, con un altro pannello già aperto dall'utente: vale quello.
-      if (!el || !el.isConnected || Menu.isSubMenuOpen()) return;
-      Menu.openIconGridSubmenu(el, costruisci(d.items, []), D.ricostruisci(d.opts || {}, { funzione: chiamata }));
+      if (!el || !el.isConnected) return;
+      const opts = D.ricostruisci(d.opts || {}, { funzione: chiamata });
+      Menu.openLinkSubmenu(el, { valore: String(opts.valore || ''), onApplica: opts.onApplica });
     }
   });
 
@@ -274,57 +313,36 @@
     ancora.hidden = true;
   });
 
-  // La cronologia degli appunti si cerca scrivendo: aperta, lo strato prende la tastiera.
+  // La cronologia degli appunti si cerca scrivendo, e l'indirizzo di un collegamento si scrive (#1434): aperte, lo strato
+  // prende la tastiera.
   let cerca = null;
   new MutationObserver(() => {
-    const c = m ? document.querySelector('.sn-menu-history-search-input') : null;
+    const c = m ? document.querySelector('.sn-menu-history-search-input, .sn-menu-link-campo') : null;
     if (c && c !== cerca) chiedi('tastiera');
     cerca = c;
   }).observe(document.documentElement, { childList: true });
 
-  // Le icone trascinate dal menu verso la barra laterale: i px dello strato sono quelli della scheda (#871).
-  let barra = null;
-  let mira = null;
-  const trascina = (d) => Promise.resolve(api.barra(d)).catch(() => null);
-  Menu.setPonteBarra({
-    inizio(id, menuSinistra) {
-      barra = null;
-      mira = null;
-      trascina({ fase: 'inizio', id, menuSinistra }).then((r) => { if (r && r.ok) barra = { larghezza: Number(r.larghezza) || 0 }; });
-    },
-    sopra(x, y) {
-      const dentro = !!barra && x <= barra.larghezza;
-      const nuova = dentro ? Math.round(y) : null;
-      if (nuova !== mira) { mira = nuova; trascina({ fase: 'sopra', y: nuova }); }
-      return dentro;
-    },
-    posa(id, x, y) {
-      if (!barra || x > barra.larghezza) return false;
-      trascina({ fase: 'posa', id, x: Math.round(x), y: Math.round(y) });
-      return true;
-    },
-    fine() {
-      barra = null;
-      mira = null;
-      trascina({ fase: 'fine' });
-    },
-  });
+  // Le icone trascinate dalla fila verso la barra laterale: i px dello strato sono quelli della scheda (#871, #1434). Il
+  // gesto e quale icona può andare nella barra li decide menu.js, lo stesso della pagina.
+  Menu.setPonteBarra((d) => api.barra(d));
 
-  // Fuori dal menu c'è solo lo strato vuoto: chiude, e un tasto destro lì apre il menu nuovo sulla scheda (il Ctrl+clic
-  // del Mac arriva già come tasto destro).
+  // Fuori dal menu c'è solo lo strato vuoto: chiude, e se il clic è un tasto destro (sul Mac anche Ctrl+clic) il main
+  // apre lì il menu nuovo sulla scheda.
   const vuoto = (t) => t === document.documentElement || t === document.body || t === ancora;
   const fuori = (e) => {
     if (!seq || !vuoto(e.target)) return;
     e.preventDefault();
-    api.fuori(seq, e.button === 2 ? { x: e.clientX, y: e.clientY } : null);
+    api.fuori(seq, { clic: { x: e.clientX, y: e.clientY, button: e.button, ctrl: e.ctrlKey, meta: e.metaKey } });
   };
   document.addEventListener('pointerdown', fuori, true);
-  // Il menu di una selezione o di una parola resta mentre la pagina scorre, come nella pagina: la rotella passa sotto.
+  // La rotella passa sotto in tutti e due i casi: il menu di una selezione o di una parola resta mentre la pagina scorre,
+  // quello normale si chiude e la pagina scorre già da questo giro (#1054.2).
   document.addEventListener('wheel', (e) => {
     if (!seq || !vuoto(e.target)) return;
     e.preventDefault();
-    if (m && m.restaAperto) api.chiedi('rotella', { seq, id: m.id, x: e.clientX, y: e.clientY, dx: e.deltaX, dy: e.deltaY });
-    else api.fuori(seq);
+    const rotella = { x: e.clientX, y: e.clientY, dx: e.deltaX, dy: e.deltaY };
+    if (m && m.restaAperto) api.chiedi('rotella', { seq, id: m.id, ...rotella });
+    else api.fuori(seq, { rotella });
   }, { capture: true, passive: false });
   document.addEventListener('contextmenu', (e) => e.preventDefault(), true);
 })();

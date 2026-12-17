@@ -34,6 +34,9 @@ Tre unit test rossi solo su Windows.
   nella shell vera), si asserisce la relazione e non il valore:
   `encodingPrelude(s) === PRELUDI_CODIFICA[resolveShell(s)]`. Vale su ogni sistema e
   diventa rossa se qualcuno lega il risultato alla richiesta.
+- Un percorso che il codice compone con `path` si aspetta componendolo allo stesso modo,
+  non scritto a mano: `join('/x/schede', '12.json')` su Windows è `\x\schede\12.json`
+  (#1780, `tests/unit/schede.test.mjs`).
 - Se il caso non c'entra con la proprietà, si scelgono dati che non ne dipendono: due
   nomi che differiscono per l'accento, non per le maiuscole, danno la stessa ambiguità
   dappertutto.
@@ -88,11 +91,14 @@ Nel contenitore delle routine la shell porta l'identità della sessione (`FILO_R
 a volte il suo transcript), e uno script del canale lanciato da un test la crede sua:
 misura il consumo vero, lo mette nel corpo che la prova confronta e scrive il suo stato
 nella cartella di prova. Il lanciatore toglie quell'identità a tutti i test
-(`ambientePerITest`, `scripts/run-unit-tests.mjs`); un file lanciato da solo con
-`node --test` non passa da lui, quindi una prova che confronta il corpo spedito da uno
-di quegli script, o lo stato della sua cartella, passa al figlio
-`ambientePerITest(process.env)` e non `process.env`. Sentinelle:
-`tests/unit/unitRunner.test.mjs` e `tests/unit/routineChannelRilascio.test.mjs`.
+(`ambientePerITest`, `scripts/run-unit-tests.mjs`, sentinelle
+`tests/unit/unitRunner.test.mjs` e `tests/unit/routineChannelRilascio.test.mjs`); un
+file lanciato da solo con `node --test` non passa da lui. La regola: chi prova il canale,
+il rapporto di fine sessione o il consumo importa **per primo**
+`tests/helpers/senzaSessione.mjs`, che toglie l'identità al processo della prova
+stesso, e così a ciò che gira dentro di lei e ai figli che ne ereditano l'ambiente.
+Sentinella: `tests/unit/proveSenzaSessione.test.mjs`. Un figlio a cui la prova passa un
+ambiente costruito a mano lo ripulisce con `senzaSessione()` di `tests/helpers/sessione.mjs`.
 
 ## La macchina dell'owner (#563)
 
@@ -145,12 +151,18 @@ il rosso ferma le versioni per tutti:
   `fuoriDa(cartella, percorso)` (`tests/helpers/percorsi.mjs`). E un nome relativo
   rimesso insieme con `join(radice, nome)` incolla i due dischi
   (`D:\a\Filo\Filo\C:\Users\…`): si usa `resolve`.
+- **Le barre.** `relative(ROOT, f)` su Windows dà `src\shared\x.js`: confrontato con
+  un `'src/shared/x.js'` scritto a mano non si trova mai (#2186). Un percorso che fa da
+  chiave si normalizza prima, `.split(sep).join('/')`; in un messaggio può restare com'è.
 - **Il node che gira.** Il processo che esegue la prova tiene aperto il proprio
   eseguibile, e su Windows nessun nome di quel file si cancella finché gira: un
   collegamento fisso a `process.execPath` (per fingere un comando) fa fallire la pulizia
   con EPERM. Si copia.
+- **L'import di un percorso.** `import(join(ROOT, 'x.js'))` su Windows legge `D:` come
+  schema di un URL e lancia `ERR_UNSUPPORTED_ESM_URL_SCHEME` (#2223): si importa
+  `pathToFileURL(percorso).href`.
 
-Sentinella delle due forme: `tests/unit/cartelleTemporanee.test.mjs`.
+Sentinella di queste forme: `tests/unit/cartelleTemporanee.test.mjs`.
 
 **Il codice che fa una cosa diversa per sistema** (#1135). Su Windows la versione
 nuova si installa all'apertura dopo, altrove alla chiusura (#1039): la prova scritta
@@ -250,7 +262,10 @@ Le forme che cadevano, e cosa le ha sostituite:
   nome, e gli altri girano (#1231). Node mostra in diretta solo i passi del primo file in
   corso: se in un tetto non finisce nessun file, con lui si chiudono i file partiti da più
   di un tetto (in fila costerebbero un tetto ciascuno), e se dopo non finisce più niente si
-  chiude la corsa (il disco pieno). Una prova sola che ci si avvicina si divide, e una
+  chiude la corsa (il disco pieno). L'avviso di chiusura nomina sempre chi la teneva ferma:
+  i file in corso o, se non ce n'è più, quelli già chiusi che non l'hanno sbloccata (#1573:
+  chiuso il file, una corsa che non finiva lo stesso diceva «non è andato avanti niente»).
+  Una prova sola che ci si avvicina si divide, e una
   scena che si ricostruisce identica a ogni prova si costruisce una volta e si copia
   (`tests/helpers/scenaHook.mjs`). Nessun tempo d'orologio sopra di lui: anche gli unit sul
   risultato della fusione, che la chiusura rifà quando main si è mosso, passano dal
@@ -302,7 +317,49 @@ Gli strumenti delle routine misurano la sessione in cui girano: il suo nome
 (`FILO_ROUTINE`, `FILO_TRANSCRIPT`…), o, con un biglietto nella radice del repo, il
 transcript più recente della cartella. Una prova che li esegue misurava così la
 sessione che la lanciava: consumo vero nei corpi confrontati, il suo conto nella copia di
-prova, rossi solo in una routine. Il lanciatore toglie ai test nome e cartella dei
-transcript (`ambientePerITest`, sentinella in `tests/unit/unitRunner.test.mjs`); un
-figlio che una prova lancia da sé prende l'ambiente da lì, così un `node --test` a mano
-dà lo stesso esito del lanciatore.
+prova, rossi solo in una routine. Come una prova se ne tiene fuori, anche lanciata a mano
+con `node --test`, lo dice «La sessione che li lancia» qui sopra.
+
+## La pagina nascosta che Playwright tiene sveglia (#1494)
+
+«Salta le pubblicità dei video» riconosce il «Salta» da un'animazione CSS muta, che il
+motore fa partire quando disegna il pulsante. Una pagina nascosta (scheda dietro,
+finestra ridotta a icona o coperta) non disegna: `requestAnimationFrame` si ferma, le
+animazioni non partono, e la pubblicità suonava per intero. La prova «in una scheda in
+secondo piano salta lo stesso» era verde lo stesso.
+
+Playwright, per ogni pagina che aggancia, chiede a Chromium di emulare il fuoco
+(`Emulation.setFocusEmulationEnabled`), e Chromium tratta come visibile una pagina col
+fuoco emulato. Sotto Playwright una scheda dietro, con la vista grande zero e
+`setVisible(false)`, risponde `visibilityState === 'visible'` e disegna a 60 fotogrammi
+al secondo, anche a finestra nascosta. Lo stesso Electron senza Playwright risponde
+`hidden` e i fotogrammi vanno a zero.
+
+- Ciò che cambia a pagina nascosta (animazioni, `rAF`, `IntersectionObserver`,
+  `ResizeObserver`, `visibilitychange`, timer rallentati) si prova con
+  `apriFiloSenzaPlaywright()` di `tests/helpers/filoSenzaPlaywright.mjs`: guida il main
+  dal suo ispettore, come `app.evaluate`, e lascia le pagine senza client di debug.
+  Anche il Node è parte del sistema: il contenitore delle routine ha il 22, la suite e
+  gli unit su GitHub girano sul Node maggiore di Electron scritto in `.node-version`
+  (#2207, sentinella `tests/unit/nodeDeiWorkflow.test.mjs`), allora era il 20, senza il
+  `WebSocket` globale. Il client dell'ispettore è perciò il `ws` di Playwright, e le
+  quattro prove nate così erano rosse solo su main (#1611, sentinella
+  `tests/unit/filoSenzaPlaywright.test.mjs`).
+- La prova asserisce prima la precondizione, `document.visibilityState === 'hidden'`
+  nella pagina: senza, crede di guardare una scheda dietro e ne guarda una visibile.
+- Le anteprime delle schede svegliano per un attimo la scheda dietro che cambia
+  (`src/main/tabs/anteprime.js`): la prova che deve vedere la pagina nascosta le spegne
+  (`anteprime.chiudi()`), o l'esito dipende da quando scatta la foto.
+- La finestra dei test, parcheggiata fuori schermo e trasparente, tiene nascoste anche
+  le schede davanti. Per la differenza fra davanti e dietro serve la finestra vera
+  (`FILO_HIDE_WINDOW: '0'`), solo su Linux, dove lo schermo è virtuale.
+
+Misurato su Electron 44 e Linux, una pagina nascosta tiene la sua misura;
+`getBoundingClientRect`, `checkVisibility` ed `elementFromPoint` rispondono giusto, i
+timer girano a un secondo, `MutationObserver` funziona e `sendInputEvent` arriva al frame
+principale come clic vero. Il clic del protocollo di debug mandato alla pagina e
+instradato dal punto a un riquadro d'altro sito, con la pagina nascosta o appena tornata
+davanti (non ancora disegnata), lo riceve spesso la pagina che lo ospita; mandato alla
+sessione del riquadro stesso (`Target.setAutoAttach` con `flatten`), nel suo punto, gli
+arriva anche nascosta. Lo spostamento del mouse dello stesso protocollo non risponde
+finché la pagina non disegna.

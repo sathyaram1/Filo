@@ -96,6 +96,21 @@ const restore = (app, slot = '__fake') => app.evaluate((_electron, s) => {
   try { globalThis[`${s}_restore`]?.(); } catch (_) {}
 }, slot);
 
+// Il calendario del computer si finge: conta il file che Filo gli consegna, e in locale non si apre quello vero.
+// `esito` è la risposta di shell.openPath: vuota se un programma l'ha aperto, il motivo se nessuno.
+async function calendarioFinto(app, esito = '') {
+  await app.evaluate(({ shell: sh }, e) => {
+    globalThis.__calAperti = [];
+    sh.openPath = async (p) => { globalThis.__calAperti.push(p); return e; };
+  }, esito);
+}
+const consegnati = (app) => app.evaluate(() => globalThis.__calAperti || []);
+// Dopo l'OK il modello riparte con l'esito (#1373): la prova aspetta che quel turno, muto, sia chiuso prima di guardare il diario.
+async function ripresaChiusa(app, page, nome, chiamate) {
+  await expect.poll(() => app.evaluate((_e, n) => (globalThis[`${n}_calls`] || []).length, nome), { timeout: 10_000 }).toBe(chiamate);
+  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+}
+
 test('A — appunto e lezione hanno la loro riga nel diario, e il riassunto le conta', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
@@ -115,11 +130,16 @@ test('A — appunto e lezione hanno la loro riga nel diario, e il riassunto le c
 
   await page.locator('#input').fill('ricordami di comprare il latte, e sappi che non bevo caffè');
   await page.locator('#sendBtn').click();
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Segnato.' })).toBeVisible({ timeout: 10_000 });
 
-  // A Normale, in un compito che ha letto solo l'utente, la lezione (costo 2) si
-  // salva da sola, senza popup (#530).
-  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+  // La lezione entra in ogni conversazione: costo 2, che finché manca il guardiano
+  // passa dal popup col testo anche a Normale (#592, #1312). Il giro si chiude lì (#1130).
+  const host = page.locator(CONFIRM_HOST);
+  await expect(host).toBeVisible({ timeout: 10_000 });
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'ok');
+  await expect(host).toHaveCount(0, { timeout: 5_000 });
+  // Senza quest'attesa il diario si guarda mentre la ripresa ha ancora il suo blocco vuoto a schermo (#2830).
+  await ripresaChiusa(app, page, '__fake', 2);
 
   // Il blocco c'è (prima: nessun blocco, nessuna traccia) e il riassunto dice
   // l'appunto.
@@ -176,10 +196,43 @@ test('A2 — un byte nullo nell\'etichetta non arriva nel diario, e il colore ti
 
   // Il colore ha la sua riga E il controllo per aggiustare la tinta: una riga
   // nel diario non deve mai mangiarsi un bottone che porta da qualche parte.
-  await expect(activity.locator('.dash-activity-body .dash-activity-row', { hasText: 'Aspetto' })).toHaveCount(1);
+  const aspetto = activity.locator('.dash-activity-body .dash-activity-row', { hasText: 'Aspetto' });
+  await expect(aspetto).toHaveCount(1);
+  // Col nome che il dettaglio ha nelle Preferenze, non con quello interno del token.
+  await expect(aspetto).toContainText(/colore d.accento/i);
+  await expect(aspetto).toContainText('#3a7d44');
+  await expect(aspetto).not.toContainText(/\baccent\b/);
   await expect(page.locator('.dash-bubble-filo .dash-action-btn')).toHaveCount(1);
 
   await restore(app, '__fakeA2');
+});
+
+test('A3 — l\'impostazione applicata subito si legge col nome delle Preferenze, e il riassunto la conta', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await configureModel(app);
+
+  await fakeProvider(app, [
+    { text: 'Testo più grande.', toolCalls: [{ id: 'a3', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"dimensione_testo","valore":"grande"}' }] },
+  ], '__fakeA3');
+  await page.locator('#input').fill('fammi il testo più grande');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Testo più grande.' })).toBeVisible({ timeout: 10_000 });
+
+  const activity = page.locator('.dash-activity');
+  await expect(activity.locator('.dash-activity-label')).toContainText('cambiato un\'impostazione');
+  await activity.locator('.dash-activity-head').click();
+  const riga = activity.locator('.dash-activity-body .dash-activity-row', { hasText: 'Impostato' });
+  await expect(riga).toHaveCount(1);
+  await expect(riga).toContainText(/dimensione del testo/i);
+  await expect(riga).toContainText('110%');
+  await expect(riga).not.toContainText('dimensione_testo');
+  await expect(riga).not.toContainText('=');
+  expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).textScale)).toBe(1.1);
+
+  await restore(app, '__fakeA3');
 });
 
 test('B — una lettura fallita lo dice, e un link non ammesso non lascia un bottone morto', async ({ app, shell }) => {
@@ -231,6 +284,7 @@ test('C — un\'impostazione confermata entra nel diario e il modello lo sa al t
     // Col testo insieme a una conferma il modello riparte (#1130): la frase arriva dal giro che ha letto l'esito.
     { text: 'Accendo il terminale.', toolCalls: [{ id: 'c1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"modalita_terminale","valore":true}' }] },
     { text: 'Ti chiedo conferma.' },
+    { text: '' },
     { text: 'Sì, la modalità terminale è attiva.' },
   ], '__fakeC');
 
@@ -246,6 +300,7 @@ test('C — un\'impostazione confermata entra nel diario e il modello lo sa al t
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
   await expect(host).toHaveCount(0, { timeout: 5_000 });
+  await ripresaChiusa(app, page, '__fakeC', 3);
 
   // La conferma lascia la sua riga nel diario (prima: niente), e la riga dice
   // l'impostazione in italiano, non la chiave interna col valore grezzo.
@@ -445,6 +500,9 @@ test('F2 — la conversazione chiusa col bottone resta chiusa nella scheda nuova
 
   const nuova = await openTab('filo://newtab/');
   await expect(nuova.locator('#input')).toBeVisible();
+  // Chiusa non vuol dire sparita: la home nuova mostra lo scambio nel filo (#869, #553.13), solo non lo continua.
+  await expect(nuova.locator('#bubbles .dash-bubble-user', { hasText: 'portami alla home' })).toBeVisible();
+  await expect(nuova.locator('#bubbles .dash-bubble-filo', { hasText: 'Sei già qui' })).toBeVisible();
   await nuova.locator('#input').fill('grazie');
   await nuova.locator('#sendBtn').click();
   await expect(nuova.locator('.dash-bubble-filo', { hasText: 'Di niente.' })).toBeVisible({ timeout: 10_000 });
@@ -461,6 +519,91 @@ test('F2 — la conversazione chiusa col bottone resta chiusa nella scheda nuova
   await expect.poll(() => chatDi(app, 'ancora grazie')).toEqual([seconda]);
 
   await restore(app, '__fakeF2b');
+});
+
+// #553.14 — ridisegnato da una scheda nuova o dalla home ricaricata, lo scambio dice quello che diceva dal vivo: la home
+// era già aperta. Prima l'archivio teneva il comando fra le azioni fatte, e sotto la risposta si leggeva «Ha azionato un
+// comando della finestra».
+test('F6 — la home chiesta dalla home, riletta da una scheda nuova o dalla home ricaricata, non diventa un comando fatto', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await configureModel(app);
+  await fakeProvider(app, [
+    { toolCalls: [{ id: 'f1', name: 'COMANDO_FINESTRA', arguments: '{"comando":"home"}' }] },
+    { text: 'Sei già qui, nella home.' },
+  ], '__fakeF6');
+  await page.locator('#input').fill('portami alla home');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Sei già qui' })).toBeVisible({ timeout: 10_000 });
+  // #553.15 — la riga in diretta, con cui confrontare quella riletta.
+  await page.locator('.dash-activity .dash-activity-head').click();
+  const dalVivo = page.locator('.dash-activity .dash-activity-row', { hasText: 'Sei già nella home' });
+  await expect(dalVivo).toHaveCount(1);
+  const icona = (r) => r.locator('.dash-activity-row-icon').textContent();
+  const iconaDalVivo = await icona(dalVivo);
+  expect(iconaDalVivo).toBe('🏠');
+
+  const risposta = () => app.evaluate(async () => (await globalThis.SN_IL_FILO.chats())
+    .flatMap((c) => c.messages).find((m) => m.role === 'filo' && /Sei già qui/.test(m.text)) || null);
+  await expect.poll(risposta).not.toBeNull();
+  const archiviata = await risposta();
+  expect(archiviata.actions || [], 'fra le azioni fatte il comando che non ha mosso niente non c\'è').not.toContain('COMANDO_FINESTRA');
+  expect(archiviata.esiti.map((v) => [v.type, v.esito])).toEqual([['COMANDO_FINESTRA', 'fallito']]);
+
+  const rilette = [await openTab('filo://newtab/')];
+  await page.reload();
+  rilette.push(page);
+  for (const p of rilette) {
+    await expect(p.locator('#input')).toBeVisible();
+    const bolla = p.locator('#bubbles .dash-bubble-filo', { hasText: 'Sei già qui' });
+    await expect(bolla).toBeVisible({ timeout: 10_000 });
+    const riletta = bolla.locator('.dash-esiti-archiviati .dash-activity-row', { hasText: 'Sei già nella home' });
+    await expect(riletta).toHaveCount(1);
+    // Come in diretta: la casetta e la frase, mai l'avviso di un comando non eseguito (#553.15).
+    expect(await icona(riletta)).toBe(iconaDalVivo);
+    await expect(riletta).not.toContainText(/non eseguito|non riuscit|⚠/i);
+    await expect(p.locator('#bubbles')).not.toContainText(/azionato un comando/i);
+  }
+  await rilette[0].screenshot({ path: 'tests/.shots/diario-home-gia-qui-riletta.png' });
+
+  await restore(app, '__fakeF6');
+});
+
+// #553.16 — una chat salvata dalla 0.2.302 tiene la mossa senza effetto come non riuscita, col perché che ripete la
+// frase della diretta: riaperta, mostra quella frase con la sua icona, non il triangolo di un comando non eseguito.
+test('F7 — una mossa senza effetto salvata dalla versione di prima, riaperta, si legge come in diretta', async ({ app, shell, openTab }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await newtabPage(app);
+  const id = 'chat-salvata-dalla-302';
+  const esiti = [
+    { type: 'COMANDO_FINESTRA', esito: 'fallito', riga: 'Aprire la home di Filo', motivo: 'Sei già nella home' },
+    { type: 'BARRA_SITI', esito: 'fallito', riga: 'Mettere nella barra dei siti «youtube.com»', parti: ['Mettere nella barra dei siti ', { citazione: 'youtube.com' }], motivo: 'È già nella barra dei siti · YouTube' },
+    { type: 'ACCOUNT', esito: 'fallito', riga: 'Usare il menu dell\'account di Filo', motivo: 'Eri già dentro Filo' },
+    { type: 'TIMER', esito: 'fallito', riga: 'Avviare un timer', motivo: 'troppi timer' },
+  ];
+  await app.evaluate(async (_e, { chatId, voci }) => {
+    await globalThis.SN_FILO_CHATS.append(chatId, { role: 'user', text: 'portami alla home e metti youtube nella barra' });
+    await globalThis.SN_FILO_CHATS.append(chatId, { role: 'filo', text: 'Era già tutto a posto.', esiti: voci });
+  }, { chatId: id, voci: esiti });
+  const riaperta = await openTab(`filo://dashboard/dashboard.html?chat=${id}`);
+  const bolla = riaperta.locator('.dash-bubble-filo', { hasText: 'Era già tutto a posto' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  const righe = bolla.locator('.dash-activity-row');
+  await expect(righe).toHaveCount(4);
+  const viste = await righe.evaluateAll((rs) => rs.map((r) => [r.querySelector('.dash-activity-row-icon')?.textContent || '', r.textContent.replace(/\s+/g, ' ').trim()]));
+  await riaperta.screenshot({ path: 'tests/.shots/diario-senza-effetto-salvate-prima.png' });
+  expect(viste[0]).toEqual(['🏠', expect.stringMatching(/Sei già nella home$/)]);
+  // La frase salvata prima che la barra diventasse le app della home (#2711) si legge con quella di oggi.
+  expect(viste[1]).toEqual(['📌', expect.stringMatching(/È già fra le app della home · YouTube$/)]);
+  expect(viste[2]).toEqual(['👤', expect.stringMatching(/Eri già dentro Filo$/)]);
+  for (const [, testo] of viste.slice(0, 3)) expect(testo).not.toMatch(/non eseguito|non cambiat|non riuscit|⚠/i);
+  // Un guasto vero resta l'avviso.
+  expect(viste[3][0]).toBe('⚠');
+  // Il nome della voce sta nel suo riquadro, come in diretta.
+  await expect(righe.nth(1).locator('.dash-altrui')).toHaveText('YouTube');
 });
 
 // La spunta sotto un appunto salvato chiude la conversazione come il bottone della home, e lo dice.
@@ -705,6 +848,134 @@ test('G3 — il ritorno di un viaggio arriva nel calendario, e una fine impossib
   await restore(app, '__fakeG3');
 });
 
+// (G4) Chi chiude il calendario per sbaglio lo riapre dal bottone: deve rivedere LO STESSO evento, o la cena finisce
+// scritta due volte. E al turno dopo il modello sa che l'utente l'ha aggiunto, invece di tirare a indovinare.
+test('G4 — l’evento aggiunto si riapre senza raddoppiare, e al turno dopo il modello sa che è nel calendario', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await configureModel(app);
+  await calendarioFinto(app, '');
+
+  await fakeProvider(app, [
+    {
+      text: 'Ecco la cena.',
+      toolCalls: [{ id: 'g4', name: 'EVENTO_CALENDARIO', arguments: '{"titolo":"Cena con Anna","data":"2026-10-02","ora":"20:30","durata_min":90,"luogo":"Da Mario"}' }],
+    },
+    { text: 'Sì, venerdì sera.' },
+  ], '__fakeG4');
+  await page.locator('#input').fill('segnami la cena con Anna venerdì alle 20:30');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco la cena.' })).toBeVisible({ timeout: 10_000 });
+
+  await page.locator('.dash-action-btn', { hasText: 'Aggiungi al calendario' }).click();
+  const aperto = page.locator('.dash-action-btn', { hasText: 'Aperto nel calendario' });
+  await expect(aperto).toBeVisible({ timeout: 10_000 });
+  await expect(aperto).toBeEnabled();
+  await expect(aperto).toHaveAttribute('title', /riapre/i);
+  await aperto.click();
+  await expect.poll(async () => (await consegnati(app)).length, { timeout: 10_000 }).toBe(2);
+  await expect(aperto).toBeEnabled();
+
+  const ics = (await consegnati(app)).map((f) => readFileSync(f, 'utf8'));
+  const uid = (t) => (/^UID:(.*)$/m.exec(t.replace(/\r\n /g, '')) || [])[1] || '';
+  expect(uid(ics[0])).not.toBe('');
+  expect(uid(ics[1]), 'riaperto, il calendario deve rivedere lo stesso evento, non un secondo').toBe(uid(ics[0]));
+  expect(ics[0]).toContain('SUMMARY:Cena con Anna');
+  expect(ics[0]).toContain('DTSTART:20261002T203000');
+  expect(ics[0]).toContain('DTEND:20261002T220000');
+  expect(ics[0]).toContain('LOCATION:Da Mario');
+
+  // Il diario non lo chiama più proposta, e il secondo click non lo conta due volte.
+  const activity = page.locator('.dash-activity');
+  await expect(activity.locator('.dash-activity-label')).toContainText('aggiunto un evento al calendario');
+  await activity.locator('.dash-activity-head').click();
+  await expect(activity.locator('.dash-activity-body .dash-activity-row', { hasText: 'Evento aggiunto al calendario' })).toHaveCount(1);
+  await expect(activity.locator('.dash-activity-body .dash-activity-row', { hasText: 'Evento proposto' })).toHaveCount(0);
+
+  // La domanda non nomina il calendario: quello che il modello sa, lo sa dall'aggiunta.
+  await page.locator('#input').fill('me lo ricordi venerdì?');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Sì, venerdì sera.' })).toBeVisible({ timeout: 10_000 });
+  const visto = await app.evaluate(() => JSON.stringify(globalThis.__fakeG4_calls.at(-1)));
+  expect(visto).toContain('ha CONFERMATO');
+  expect(visto).toMatch(/Evento aggiunto al calendario: \\?"Cena con Anna/);
+
+  await restore(app, '__fakeG4');
+});
+
+// (G5) Senza un programma di calendario il bottone non finisce nel nulla: la nota dice dov'è il file, e il file c'è.
+test('G5 — senza nessun calendario sul computer l’utente sa dov’è finito l’evento', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await configureModel(app);
+  await calendarioFinto(app, 'nessun programma associato');
+
+  await fakeProvider(app, [
+    { text: 'Ecco.', toolCalls: [{ id: 'g5', name: 'EVENTO_CALENDARIO', arguments: '{"titolo":"Riunione col dentista","data":"2026-09-21","ora":"10:00"}' }] },
+  ], '__fakeG5');
+  await page.locator('#input').fill('segna la riunione col dentista lunedì alle 10');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco.' })).toBeVisible({ timeout: 10_000 });
+
+  await page.locator('.dash-action-btn', { hasText: 'Aggiungi al calendario' }).click();
+  await expect(page.locator('.dash-action-btn', { hasText: 'Evento salvato' })).toBeVisible({ timeout: 10_000 });
+  const [file] = await consegnati(app);
+  expect(file).toMatch(/\.ics$/);
+  const nota = page.locator('.dash-bubble-note', { hasText: 'aprilo col tuo calendario' });
+  await expect(nota).toBeVisible();
+  await expect(nota).toContainText(file);
+  expect(readFileSync(file, 'utf8')).toContain('SUMMARY:Riunione col dentista');
+
+  await restore(app, '__fakeG5');
+});
+
+// (G6) Un titolo ostile (markup, punto e virgola, a capo, emoji, diecimila caratteri) non entra nella pagina come
+// codice, non la allarga e non rompe il file; un doppio clic consegna un evento solo.
+test('G6 — un titolo ostile non rompe né la pagina né il file, e un doppio clic aggiunge un evento solo', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await configureModel(app);
+  await calendarioFinto(app, '');
+
+  const titolo = `<script>alert(1)</script>; a capo\nqui 🙂 ${'x'.repeat(10_000)}`;
+  await fakeProvider(app, [
+    {
+      text: 'Ok.',
+      toolCalls: [{ id: 'g6', name: 'EVENTO_CALENDARIO', arguments: JSON.stringify({ titolo, data: '2026-12-31', ora: '23:59', durata_min: 90 }) }],
+    },
+  ], '__fakeG6');
+  await page.locator('#input').fill('segna quella cosa');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Ok.' })).toBeVisible({ timeout: 10_000 });
+
+  const activity = page.locator('.dash-activity');
+  await activity.locator('.dash-activity-head').click();
+  await expect(activity.locator('.dash-activity-body .dash-activity-row', { hasText: '<script>alert(1)</script>' })).toHaveCount(1);
+  await expect(page.locator('.dash-activity script, .dash-bubble script')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2)).toBe(false);
+
+  await page.locator('.dash-action-btn', { hasText: 'Aggiungi al calendario' }).dblclick();
+  await expect(page.locator('.dash-action-btn', { hasText: 'Aperto nel calendario' })).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(500);
+  const file = await consegnati(app);
+  expect(file.length, 'un doppio clic non deve consegnare due eventi').toBe(1);
+
+  // Un .ics malformato il calendario lo rifiuta: nessuna riga oltre i 75 ottetti, nessun a capo vero in un campo.
+  const ics = readFileSync(file[0], 'utf8');
+  for (const r of ics.split('\r\n')) expect(Buffer.byteLength(r, 'utf8')).toBeLessThanOrEqual(75);
+  expect(ics).not.toMatch(/[^\r]\n/);
+  expect(ics).toContain('SUMMARY:<script>alert(1)</script>\\; a capo qui 🙂');
+  expect(ics).toContain('DTEND:20270101T012900');
+
+  await restore(app, '__fakeG6');
+});
+
 test('H — l\'azione confermata lascia la sua riga, e il bottone diventa una ricevuta', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
@@ -717,6 +988,7 @@ test('H — l\'azione confermata lascia la sua riga, e il bottone diventa una ri
   await fakeProvider(app, [
     { text: 'Me lo ricordo, se mi dici di sì.', toolCalls: [{ id: 'h1', name: 'SALVA_LEZIONE', arguments: JSON.stringify({ testo: 'L\'utente non beve caffè' }) }] },
     { text: 'Me lo ricordo, se mi dici di sì.' },
+    { text: '' },
   ], '__fakeH');
 
   await page.locator('#input').fill('ricordati che non bevo caffè');
@@ -726,6 +998,7 @@ test('H — l\'azione confermata lascia la sua riga, e il bottone diventa una ri
   await expect(btn).toBeVisible();
   // Il popup si apre da solo: l'utente legge e conferma.
   await clickConfirm(page, 'ok', { timeout: 10_000 });
+  await ripresaChiusa(app, page, '__fakeH', 3);
 
   // Il diario lo dice in cima e nella riga: prima restava «Conferma chiesta»
   // sotto un titolo «Come ha lavorato».
@@ -758,6 +1031,7 @@ test('I — quello che l\'utente finisce col bottone si raggiunge e finisce nel 
   await fakeProvider(app, [
     { toolCalls: [{ id: 'i1', name: 'PULISCI_TAB', arguments: '{}' }] },
     { text: 'Valuto le schede aperte.' },
+    { text: '' },
   ], '__fakeI');
 
   await page.locator('#input').fill('riordina le schede e archivia quelle che non servono');
@@ -773,6 +1047,7 @@ test('I — quello che l\'utente finisce col bottone si raggiunge e finisce nel 
   await expect(btn).toBeVisible();
   await btn.click();
   await clickConfirm(page, 'ok', { timeout: 10_000 });
+  await ripresaChiusa(app, page, '__fakeI', 3);
 
   // Finito il riordino, il diario racconta l'esito e il riassunto lo conta:
   // «Ha proposto di riordinare le schede» a cose fatte era una mezza verità.
@@ -787,14 +1062,17 @@ test('I — quello che l\'utente finisce col bottone si raggiunge e finisce nel 
   await fakeProvider(app, [
     { text: 'Creo la cartella.', toolCalls: [{ id: 'i2', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: `mkdir ${cartella}` }) }] },
     { text: 'Creo la cartella.' },
+    { text: '' },
   ], '__fakeI2');
   await page.locator('#input').fill('crea la cartella');
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Creo la cartella.' })).toBeVisible({ timeout: 10_000 });
-  const cmdBtn = page.locator('.dash-bubble-actions .dash-action-btn').last();
+  // Il bottone del comando, dal suo testo: l'ultimo bottone della chat, sotto carico, era ancora quello del riordino.
+  const cmdBtn = page.locator('.dash-bubble-actions .dash-action-btn', { hasText: 'mkdir' });
   await cmdBtn.click();
   await clickConfirm(page, 'ok', { timeout: 10_000 });
   await expect(cmdBtn).toContainText('✓', { timeout: 15_000 });
+  await ripresaChiusa(app, page, '__fakeI2', 3);
 
   const ultimo = page.locator('.dash-activity').last();
   await ultimo.locator('.dash-activity-head').click();
@@ -824,7 +1102,8 @@ async function chatConAzione(app, tipo) {
 async function raccontoRiaperto(openTab, id) {
   const riaperta = await openTab(`filo://dashboard/dashboard.html?chat=${id}`);
   await expect(riaperta.locator('.dash-bubble').first()).toBeVisible({ timeout: 10_000 });
-  return (await riaperta.locator('.dash-bubble-note[data-replay="1"]').allTextContents()).join(' | ');
+  // Le righe nella bolla (un OK dato dopo chiude lì la sua domanda, #1685) e le note sotto.
+  return (await riaperta.locator('.dash-bubble-filo .dash-activity-row, .dash-bubble-note[data-replay="1"]').allTextContents()).join(' | ');
 }
 
 test('L — la conversazione riaperta racconta com’è andata, non solo cosa Filo aveva nominato', async ({ app, shell, openTab }) => {
@@ -891,21 +1170,23 @@ test('L2 — l’evento aggiunto col bottone resta aggiunto anche nella chat ria
 
   const chat = await chatConAzione(app, 'EVENTO_CALENDARIO');
   const racconto = await raccontoRiaperto(openTab, chat.id);
+  // Il bottone premuto dopo il turno è una riga sua, con l'evento vero (#1294).
   expect(racconto, `l’evento è nel calendario, e la chat riaperta racconta: ${racconto}`)
-    .toContain('aggiunto un evento al calendario');
+    .toContain('Evento aggiunto al calendario · Cena con Anna');
   await restore(app, '__fakeL3');
 });
 
 // (M) Due azioni dello stesso tipo nella stessa risposta restano due: il diario
 // teneva una riga sola per tipo, e aggiungendo il primo appuntamento il secondo
-// spariva dal racconto sostituito da una copia del primo.
-test('M — due appuntamenti chiesti insieme restano due nel diario', async ({ app, shell }) => {
+// spariva dal racconto sostituito da una copia del primo. Vale nei due versi: `quale` è il bottone premuto.
+async function dueAppuntamenti(app, shell, quale) {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
   await expect(page.locator('#input')).toBeVisible();
   await configureModel(app);
   await app.evaluate(() => globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] }));
+  await calendarioFinto(app, '');
 
   await fakeProvider(app, [
     {
@@ -922,19 +1203,25 @@ test('M — due appuntamenti chiesti insieme restano due nel diario', async ({ a
 
   const bottoni = page.locator('.dash-action-btn', { hasText: 'Aggiungi al calendario' });
   await expect(bottoni).toHaveCount(2, { timeout: 10_000 });
-  await bottoni.first().click();
-  await expect(page.locator('.dash-action-btn', { hasText: /Aperto nel calendario|Evento salvato/ }))
-    .toBeVisible({ timeout: 10_000 });
+  await bottoni.nth(quale).click();
+  await expect(page.locator('.dash-action-btn', { hasText: 'Aperto nel calendario' })).toBeVisible({ timeout: 10_000 });
 
   const activity = page.locator('.dash-activity');
   await activity.locator('.dash-activity-head').click();
   const righe = await activity.locator('.dash-activity-body .dash-activity-row').allTextContents();
-  expect(righe.join(' | '), `il secondo appuntamento è sparito dal diario: ${JSON.stringify(righe)}`).toContain('Bruno');
-  expect(righe.filter((t) => /aggiunt/i.test(t)).length, `un solo evento aggiunto: ${JSON.stringify(righe)}`).toBe(1);
+  const testo = JSON.stringify(righe);
+  expect(righe.join(' | '), `il primo appuntamento è sparito dal diario: ${testo}`).toContain('Anna');
+  expect(righe.join(' | '), `il secondo appuntamento è sparito dal diario: ${testo}`).toContain('Bruno');
+  const aggiunte = righe.filter((t) => /aggiunt/i.test(t));
+  expect(aggiunte.length, `un solo evento aggiunto: ${testo}`).toBe(1);
+  expect(aggiunte[0], `aggiunto ${quale ? 'il secondo' : 'il primo'}, e il diario dice: ${testo}`).toContain(quale ? 'Bruno' : 'Anna');
   await expect(activity.locator('.dash-activity-label')).not.toContainText('aggiunto 2 eventi');
 
   await restore(app, '__fakeM');
-});
+}
+
+test('M — due appuntamenti chiesti insieme restano due nel diario', ({ app, shell }) => dueAppuntamenti(app, shell, 0));
+test('M2 — aggiungere il secondo dei due appuntamenti non riscrive il primo', ({ app, shell }) => dueAppuntamenti(app, shell, 1));
 
 // (N) Il riordino che non è potuto partire lo DICE. Il giudizio sulle schede
 // può mancare (crediti finiti, chiave sbagliata, rete giù): Filo se lo teneva
@@ -954,7 +1241,7 @@ test('N — il riordino delle schede che non è potuto partire non si legge come
   await expect(page.locator('#input')).toBeVisible();
   await configureModel(app);
   await app.evaluate(() => globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] }));
-  // Da Conservativo il riordino passa dal bottone; a Normale parte da solo, ed è la seconda metà.
+  // Il riordino passa dal bottone a ogni livello finché manca il guardiano.
   await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' } }); });
 
   await fakeProvider(app, [
@@ -984,26 +1271,7 @@ test('N — il riordino delle schede che non è potuto partire non si legge come
   await expect(activity.locator('.dash-activity-label')).not.toContainText('riordinato le schede');
   await restore(app, '__fakeN');
 
-  // A Normale il riordino parte dalla chat senza bottone: il diario dice che non è riuscito, e perché.
-  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'default' } }); });
-  const page2 = await newtabPage(app);
-  await fakeProvider(app, [
-    { toolCalls: [{ id: 'n2', name: 'PULISCI_TAB', arguments: '{}' }] },
-    { text: 'Ho provato a riordinare.' },
-  ], '__fakeN2');
-  await page2.locator('#input').fill('riordina le schede e archivia quelle che non servono');
-  await page2.locator('#sendBtn').click();
-  await expect(page2.locator('.dash-bubble-filo', { hasText: 'Ho provato a riordinare.' })).toBeVisible({ timeout: 15_000 });
-  const diario = page2.locator('.dash-activity').last();
-  await diario.locator('.dash-activity-head').click();
-  await expect(diario.locator('.dash-activity-body .dash-activity-row', { hasText: 'Riordino non riuscito' }))
-    .toContainText('non è riuscito a valutare le schede');
-  await expect(diario.locator('.dash-activity-label')).not.toContainText('riordinato le schede');
-  // E il modello lo sa: non risponde «nessuna scheda da archiviare».
-  const detto = await app.evaluate(() => JSON.stringify(globalThis.__fakeN2_calls.at(-1)));
-  expect(detto).not.toContain('nessuna da archiviare');
-  expect(detto).toContain('non è riuscito a valutare le schede');
-
+  // Senza guardiano nessun livello fa partire il riordino da solo (#1312): la strada senza bottone torna col guardiano.
   await app.evaluate(() => { globalThis.SN_TAB_TRIAGE_DECIDE = globalThis.__nOrig; });
-  await restore(app, '__fakeN2');
+
 });

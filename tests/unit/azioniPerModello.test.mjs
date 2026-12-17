@@ -71,12 +71,57 @@ test('conferma arrivata dopo il turno: il riepilogo porta la nota e dice che il 
   assert.equal(A.confermate(null), '');
 });
 
+test('#1373 un no nel popup arriva al modello come non fatto, col testo salvato nel recinto; un sì dopo lo toglie', () => {
+  const r = A.rifiutate([
+    { type: 'SALVA_LEZIONE', testo: LEZIONE, _confirm: { level: 2 }, _rifiutata: true },
+    { type: 'SALVA_LEZIONE', testo: 'ancora in attesa', _confirm: { level: 2 } },
+  ]);
+  assert.match(r, /^\[Dopo la tua risposta:\n- NON fatta, l'utente ha detto NO alla conferma \(non riproporla da te[^\n]*\): Filo vuole ricordare[\s\S]*«voce 1»/);
+  assert.ok(r.includes(APRE) && r.includes(LEZIONE), 'il testo salvato sta nel recinto');
+  assert.ok(!r.includes('ancora in attesa'), 'una proposta senza risposta non è un no');
+  assert.equal(A.rifiutate([{ type: 'SALVA_LEZIONE', testo: LEZIONE, _rifiutata: true, _confirmed: true, _executed: true }]), '',
+    'detto sì dopo il no, la proposta non è più rifiutata');
+  assert.equal(A.rifiutate(null), '');
+});
+
 test('turno interrotto: anche le cose già fatte portano la nota', () => {
   const r = A.interrotte([{ type: 'TIMER', secondi: 600, etichetta: 'pasta', _executed: true }]);
   assert.match(r, /ERANO GIÀ STATE FATTE:\n- [^\n]*«voce 1»/);
   assert.match(r, NON_SCRIVERLO);
   assert.match(A.interrotte([], { fermato: true }), /^\[L'utente ti ha fermato a metà lavoro/);
   assert.equal(A.interrotte([]), '');
+});
+
+// #553.15 — la home chiesta dalla home e poi un guasto: al tentativo dopo il modello non deve leggere che la finestra
+// l'ha già mossa lui. Le azioni passano dalla stessa regola del diario e dell'archivio.
+test('turno interrotto: una mossa senza effetto non sta fra le cose già fatte', () => {
+  const home = { type: 'COMANDO_FINESTRA', comando: 'home', _executed: true, _output: { window: 'home', already: true } };
+  const barra = { type: 'BARRA_SITI', operazione: 'aggiungi', indirizzo: 'youtube.com', _executed: true, _output: { gia: true, invariata: true } };
+  assert.equal(A.interrotte([home, barra]), '', 'niente di fatto: nessun riepilogo');
+  const r = A.interrotte([home, { type: 'TIMER', secondi: 60, _executed: true }]);
+  assert.match(r, /ERANO GIÀ STATE FATTE:\n- [^\n]*\n(?!- )/, 'una riga sola, quella del timer');
+  assert.doesNotMatch(r, /home|finestra/i);
+  assert.match(A.interrotte([home], { fermato: true }), /^\[L'utente ti ha fermato a metà lavoro, prima che rispondessi\.\]$/);
+});
+
+// #553.16 — il riepilogo chiede all'esito comune cosa è riuscito, come l'archivio: un modo nuovo di «non è successo
+// niente» che l'esito impara resta fuori anche da qui, senza toccare il riepilogo.
+test('turno interrotto: fra le cose già fatte solo quelle che l\'esito comune conta come riuscite', () => {
+  A.interrotte([]);
+  const ES = globalThis.SN_ESITO;
+  const nuova = { type: 'TIMER', secondi: 60, _executed: true, _output: { nuovoModoDiNiente: true } };
+  const fatta = { type: 'SVEGLIA', orario: '07:30', _executed: true };
+  const prima = ES.esitoAzione;
+  ES.esitoAzione = (a) => (a && a._output && a._output.nuovoModoDiNiente ? ES.FALLITO : prima(a));
+  try {
+    const r = A.interrotte([nuova, fatta]);
+    assert.match(r, /ERANO GIÀ STATE FATTE:\n- [^\n]*\n(?!- )/, 'una riga sola, quella della sveglia');
+    assert.doesNotMatch(r, /timer/i);
+    assert.equal(A.interrotte([nuova]), '');
+  } finally { ES.esitoAzione = prima; }
+  // Una proposta col bottone e una finita dall'utente restano: il modello non le deve riproporre.
+  assert.match(A.interrotte([{ type: 'EVENTO_CALENDARIO', titolo: 'x', _executed: true, _output: { proposta: true } }]), /ERANO GIÀ STATE FATTE/);
+  assert.equal(A.interrotte([{ type: 'TIMER', secondi: 5, _executed: false, _output: { blocked: 'segreto' } }]), '', 'una fermata non è fatta');
 });
 
 test('un testo salvato che imita la nota resta nel recinto, e la nota vera è una sola', () => {

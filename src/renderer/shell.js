@@ -8,6 +8,7 @@
     console.error('[Filo shell] filoShell non disponibile (preload non caricato?)');
     return;
   }
+  window.SN_RILASCIO_VISTA?.ascolta(document, { percorsoDi: api.percorsoDelFile, manda: api.rilascioNellaChat });
 
   // Il nome del tasto si compone qui, non nell'HTML: regola in CLAUDE.md § Mac.
   const TASTI = window.SN_TASTI;
@@ -15,6 +16,7 @@
 
   const tabsEl = document.getElementById('tabs');
   const newBtn = document.getElementById('tab-new');
+  window.SN_LINK_SU_SCHEDA?.ascolta(document, { fila: tabsEl.closest('.tab-row'), schede: tabsEl, nuova: newBtn, manda: api.linkSuScheda });
   if (newBtn) newBtn.dataset.tip = `Nuova scheda (${tasto('Ctrl+T')})`;
   // #871 — la maniglia apre e chiude la barra laterale; un clic altrove nella fila la chiude.
   const manigliaBarra = document.getElementById('barra-maniglia');
@@ -98,14 +100,20 @@
       sound: typeof notifications.sound === 'string' ? notifications.sound : 'default',
       soundVolume: volumeValido(notifications.soundVolume),
     };
+    // Le durate proprie delle conferme brevi e degli avvisi con un pulsante (#1289) le tiene SN_AVVISI.
+    try { window.SN_AVVISI.imposta(notifications); } catch (_) {}
   }
-  // #430 — carta con l'anteprima della scheda al passaggio del puntatore: accesa e misura dalle Preferenze.
-  let anteprimaSchede = { enabled: true, size: 'media' };
+  // #430 — carta con l'anteprima della scheda al passaggio del puntatore: accesa, misura e attesa dalle Preferenze.
+  // L'attesa arriva già nei limiti (src/shared/storage.js). Finché le impostazioni non arrivano nessuna carta: chi
+  // l'ha spenta non la vede nemmeno al primo istante, e l'attesa di serie non ha una copia qui.
+  let anteprimaSchede = { enabled: false, size: 'media', ritardoMs: 0 };
   function applyTabPreview(tp) {
     if (!tp || typeof tp !== 'object') return;
+    const r = Number(tp.ritardoMs);
     anteprimaSchede = {
       enabled: tp.enabled !== false,
       size: ['piccola', 'media', 'grande'].includes(tp.size) ? tp.size : 'media',
+      ritardoMs: Number.isFinite(r) && r >= 0 ? r : anteprimaSchede.ritardoMs,
     };
     if (!anteprimaSchede.enabled) try { ANTEPRIMA.nascondi(); } catch (_) {}
   }
@@ -116,7 +124,7 @@
       applyTabColorParams(r?.settings?.tabColor);
       applyNotifConfig(r?.settings?.notifications);
       applyTabPreview(r?.settings?.tabPreview);
-      applyRingTone(r?.settings?.timerRingtone, r?.settings?.timerRingtoneVolume);
+      applyRingTone(r?.settings);
       refreshRinging();
       try { render({ forza: true }); } catch (_) {}
       try { NOTIFS.rispecchia(); } catch (_) {}
@@ -130,7 +138,7 @@
         applyTabColorParams(m.settings?.tabColor);
         applyNotifConfig(m.settings?.notifications);
         applyTabPreview(m.settings?.tabPreview);
-        applyRingTone(m.settings?.timerRingtone, m.settings?.timerRingtoneVolume);
+        applyRingTone(m.settings);
         // Il volume cambiato mentre suona deve sentirsi subito: senza questo si
         // sentirebbe solo alla scadenza dopo.
         refreshRinging();
@@ -159,15 +167,25 @@
   const ringBtn = document.getElementById('ring-indicator');
   const ringLabel = document.getElementById('ring-ind-label');
   setIcon(document.getElementById('ring-ind-icon'), 'alarm', 15);
-  let ringTone = 'default';
+  // Il tono arriva dalle impostazioni (già fuse coi valori di serie): prima, ring() usa il suo di riserva.
+  let ringTone = null;
   let ringVolume = 100;
+  let ringDurate = window.SN_SUONERIA_TEMPI.durate(null);
   let ringingIds = [];
   let ringWake = null;
+  // La suoneria si calma da sola (#1267): suona, poi un bip al minuto, poi tace finché qualcuno non preme Ferma.
+  const ringRegia = window.SN_SUONERIA_TEMPI.regia({
+    ring: (tono, vol) => window.SN_SOUNDS && window.SN_SOUNDS.ring(tono, vol),
+    bip: (tono, vol) => window.SN_SOUNDS && window.SN_SOUNDS.bip(tono, vol),
+    silenzio: () => window.SN_SOUNDS && window.SN_SOUNDS.silence(),
+  });
 
-  function applyRingTone(id, volume) {
+  function applyRingTone(settings) {
+    const s = settings || {};
     const tones = window.SN_SOUNDS && window.SN_SOUNDS.TONES;
-    if (typeof id === 'string' && tones && tones[id]) ringTone = id;
-    ringVolume = volumeValido(volume);
+    if (typeof s.timerRingtone === 'string' && tones && tones[s.timerRingtone]) ringTone = s.timerRingtone;
+    ringVolume = volumeValido(s.timerRingtoneVolume);
+    ringDurate = window.SN_SUONERIA_TEMPI.durate(s);
   }
 
   function testoSuoneria(list) {
@@ -202,9 +220,11 @@
     const acceso = list.length > 0;
     if (ringBtn) ringBtn.hidden = !acceso;
     if (acceso && ringLabel) ringLabel.textContent = testoSuoneria(list);
-    const S = window.SN_SOUNDS;
-    if (!S) return;
-    if (acceso && mio !== false) S.ring(ringTone, ringVolume); else S.silence();
+    const f = acceso && mio !== false ? window.SN_SUONERIA_TEMPI.faseDi(list, Date.now(), ringDurate) : null;
+    if (f) ringRegia.applica(f.scaduto, ringDurate, ringTone, ringVolume);
+    else ringRegia.applica(null);
+    // Zittire resta immediato anche se la regia non suonava (una suoneria partita prima di lei).
+    if (!f && window.SN_SOUNDS && window.SN_SOUNDS.isRinging()) window.SN_SOUNDS.silence();
   }
 
   // Ogni finestra chiede le SUE scadenze: quella incognito vede solo le proprie
@@ -245,7 +265,7 @@
   // del menu del tasto destro è stata ritirata e l'icona Home porta alla nuova
   // scheda, non lì). È l'analogo di "Download": una lista di cose messe da
   // parte, non un'azione.
-  // "Feedback" (la posta delle segnalazioni) e "Gestione" sono superfici
+  // "Gestione" è una superficie
   // dell'owner: da quando i feedback li legge solo chi li gestisce (#583) a un
   // utente comune aprirebbero una pagina che non ha niente da mostrare, con un
   // invito ad accedere come amministratore che non porta da nessuna parte
@@ -259,7 +279,9 @@
   function buildApps() {
     const entries = [
       { label: 'Editor', icon: 'editor', url: 'filo://editor/editor.html' },
+      { label: 'Chat pura', icon: 'models', url: 'filo://chatpura/chatpura.html' },
       ...(inPausaVisibili.mazzi ? [{ label: 'Deck builder MTG', icon: 'decks', url: 'filo://decks/decks.html' }] : []),
+      { label: 'Scacchissimi', icon: 'scacchissimi', url: 'filo://scacchissimi/scacchissimi.html' },
       { label: 'Aperti per dopo', icon: 'saveForLater', url: 'filo://home/home.html' },
       { label: 'Download', icon: 'download', url: 'filo://downloads/downloads.html' },
       { label: 'Memorie', icon: 'memory', url: 'filo://quaderno/quaderno.html' },
@@ -269,13 +291,13 @@
         : { label: 'Le tue segnalazioni', icon: 'feedback', url: 'filo://board/board.html#segnalazioni' },
     ];
     if (isAdmin) {
-      entries.push({ label: 'Feedback', icon: 'feedback', url: 'filo://feedback/feedback.html' });
       entries.push({ label: 'Gestione', icon: 'feedback', url: 'filo://manage/manage.html' });
     }
     return entries;
   }
   // Voci del menu Impostazioni (ingranaggio): uguali per tutti. Le impostazioni
-  // predefinite dell'owner stanno in Gestione (#1414).
+  // predefinite dell'owner stanno in Gestione (#1414). `predefinita`: la pagina che il main prepara finché l'utente
+  // non ne ha scelta più spesso un'altra (#1129).
   function buildSettings() {
     return [
       { label: 'Modelli', icon: 'models', url: 'filo://options/options.html' },
@@ -283,8 +305,9 @@
       { label: 'Sicurezza', icon: 'lock', url: 'filo://security/security.html' },
       // Con "Modelli" e "Sicurezza": stesse domande, dal lato del perché.
       { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
+      { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html' },
       { type: 'separator' },
-      { label: 'Preferenze', icon: 'colorPicker', url: 'filo://preferences/preferences.html' },
+      { label: 'Preferenze', icon: 'options', url: 'filo://preferences/preferences.html', predefinita: true },
     ];
   }
 
@@ -292,7 +315,7 @@
   // WebContentsView native, stilizzato come il menu tasto destro.
   // Dove aprire il prossimo menu quando lo chiede la barra laterale: accanto alla sua icona.
   let ancoraMenu = null;
-  function showNativeMenu(btn, entries) {
+  function showNativeMenu(btn, entries, opzioni) {
     const r = btn.getBoundingClientRect();
     let x = Math.round(r.left);
     let y = Math.round(r.bottom + 4);
@@ -307,10 +330,10 @@
       x = Math.max(8, window.innerWidth - 250);
       y = 86;
     }
-    api.popupMenu(entries, x, y);
+    api.popupMenu(entries, x, y, opzioni);
   }
 
-  settingsBtn.addEventListener('click', () => showNativeMenu(settingsBtn, buildSettings()));
+  settingsBtn.addEventListener('click', () => showNativeMenu(settingsBtn, buildSettings(), { prepara: 'impostazioni' }));
   // Lo stato di adesso; una copia scaduta il main la rilegge in sottofondo e annuncia il cambio.
   function rifletteInPausa(r) {
     if (!r || !r.ok) return;
@@ -340,6 +363,8 @@
   // I token vivono nel main: qui arriva solo il profilo pubblico.
   let authProfile = null;
   let authBusy = false;
+  // «Lascia stare» chiude l'attesa qui: l'esito dell'accesso lasciato, se arriva, non parla più (#678.6).
+  let accessoN = 0;
   // Gate UX delle voci dell'owner nel menu App. La garanzia forte resta nel main
   // e nelle regole Firestore: qui decidiamo solo se mostrare la voce.
   let isAdmin = false;
@@ -366,8 +391,9 @@
       accountBtn.dataset.tip = authProfile.email ? `${label} — ${authProfile.email}` : label;
       accountBtn.setAttribute('aria-label', `Account: ${label}`);
       accountBtn.classList.add('signed-in');
-      if (authProfile.picture) {
-        // Via DOM per poter ripiegare sull'icona se la foto non si carica.
+      // La foto è la copia che il main tiene nella cartella dati (#1273): un indirizzo di rete qui non si carica.
+      if (/^filo:\/\/icone\//.test(authProfile.picture || '')) {
+        // Via DOM per poter ripiegare sull'icona se la copia non si legge.
         const img = document.createElement('img');
         img.className = 'account-avatar';
         img.alt = '';
@@ -400,27 +426,41 @@
     renderAccount();
   }
 
+  // Gli avvisi d'errore della barra si contano per chiave, mai col testo (#1461); la chiave è anche il loro tipo.
+  function avvisoErrore(testo, chiave, opts) {
+    try { Promise.resolve(api.message({ type: 'contatori_evento', misura: 'avviso', chiave })).catch(() => {}); } catch (_) {}
+    return NOTIFS.show(testo, { ...(opts || {}), tipo: chiave, errore: true });
+  }
+
   async function doSignIn() {
-    if (authBusy) return;
+    // Con un accesso già aperto (lo chiede anche la chat, #1615) il main ne riporta davanti la pagina: l'esito resta al primo.
+    if (authBusy) { Promise.resolve(api.auth.signIn()).catch(() => {}); return; }
+    const n = ++accessoN;
     authBusy = true; renderAccount();
-    try {
-      const r = await api.auth.signIn();
-      if (r && r.ok) { authProfile = r.profile; isAdmin = !!r.isAdmin; authRemembered = r.remembered !== false; }
-      else showToast((r && r.error) || 'Accesso non riuscito: riprova.');
-    } catch (_) {
-      showToast('Accesso non riuscito: riprova.');
-    } finally {
-      authBusy = false; renderAccount();
-    }
+    let r = null;
+    try { r = await api.auth.signIn(); } catch (_) { r = null; }
+    if (n !== accessoN) return;
+    authBusy = false;
+    if (r && r.ok) { authProfile = r.profile; isAdmin = !!r.isAdmin; authRemembered = r.remembered !== false; }
+    else avvisoErrore((r && r.error) || 'Accesso non riuscito: riprova.', 'accesso_non_riuscito');
+    renderAccount();
+  }
+
+  function lasciaStareAccesso() {
+    if (!authBusy) return;
+    Promise.resolve(api.message({ type: 'auth_signin_lascia' })).catch(() => {});
+    accessoN++;
+    authBusy = false;
+    renderAccount();
   }
 
   // YouTube, Gmail e Drive nelle schede: l'accesso a Google si apre in una scheda, con l'email già scritta.
   async function collegaGoogle() {
     try {
       const r = await api.message({ type: 'auth_collega_google' });
-      if (r && r.ok === false) showToast(r.error || 'Non sono riuscito ad aprire l\'accesso a Google. Riprova.');
+      if (r && r.ok === false) avvisoErrore(r.error || 'Non sono riuscito ad aprire l\'accesso a Google. Riprova.', 'accesso_non_riuscito');
     } catch (_) {
-      showToast('Non sono riuscito ad aprire l\'accesso a Google. Riprova.');
+      avvisoErrore('Non sono riuscito ad aprire l\'accesso a Google. Riprova.', 'accesso_non_riuscito');
     }
   }
 
@@ -435,7 +475,22 @@
     // in entrambi gli stati. Da loggato mostra email + incognito + Esci; da
     // sloggato mostra "Accedi con Google" + incognito.
     accountBtn.addEventListener('click', async () => {
-      if (authBusy) return;
+      // Un accesso che aspetta il browser non spegne il menu (#678.6): lo dice, e si riapre o si lascia stare.
+      if (authBusy) {
+        // La scheda di Google torna davanti prima del menu, che il fuoco ridato alla finestra chiuderebbe (#1281).
+        const ancoraAttesa = ancoraMenu;
+        try { await api.message({ type: 'auth_signin_torna' }); } catch (_) {}
+        ancoraMenu = ancoraAttesa;
+        showNativeMenu(accountBtn, [
+          { label: 'Completa l\'accesso nella pagina di Google', disabled: true },
+          { label: 'Torna all\'accesso', icon: 'user', action: 'auth-signin' },
+          { label: 'Lascia stare', icon: 'close', action: 'auth-lascia' },
+          { type: 'separator' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
+          { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
+        ]);
+        return;
+      }
       // L'ancora la toglie chi aziona il bottone appena il clic torna: dopo l'attesa il menu finiva nell'angolo.
       const ancora = ancoraMenu;
       // Google nelle schede cambia senza avvisi (un accesso o un'uscita fatti in una scheda): si chiede adesso.
@@ -448,7 +503,7 @@
           ...(authRemembered ? [] : [{ label: 'Accesso valido fino alla chiusura di Filo', disabled: true }]),
           { type: 'separator' },
           ...(googleNelleSchede ? [] : [{ label: 'Collega anche i prodotti Google', icon: 'user', action: 'collega-google' }]),
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
           { label: googleNelleSchede ? 'Esci da Filo (Google resta collegato)' : 'Esci da Filo', icon: 'close', action: 'auth-signout' },
         ]);
@@ -456,7 +511,7 @@
         showNativeMenu(accountBtn, [
           { label: 'Accedi con Google', icon: 'user', action: 'auth-signin' },
           { type: 'separator' },
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
         ]);
       }
@@ -465,6 +520,7 @@
       api.onMenuAction((action) => {
         if (action === 'auth-signout') doSignOut();
         else if (action === 'auth-signin') doSignIn();
+        else if (action === 'auth-lascia') lasciaStareAccesso();
         else if (action === 'collega-google') collegaGoogle();
       });
     }
@@ -498,6 +554,23 @@
   setIcon(winMinBtn, 'minimize', 16);
   setIcon(winMaxBtn, 'maximize', 14);
   setIcon(winCloseBtn, 'close', 16);
+  // A schermo intero il quadrato si vede solo con le schede scese dal bordo alto, e lì fa uscire (#1343). Il nome
+  // dell'uscita arriva dal main, che ha quello dell'azione: qui non se ne tiene una copia (#2817.3).
+  function quadratoPerSchermoIntero(on, nomeUscita) {
+    if (!winMaxBtn) return;
+    const testo = on ? nomeUscita : 'Massimizza';
+    setIcon(winMaxBtn, on ? 'restore' : 'maximize', 14);
+    winMaxBtn.dataset.tip = testo;
+    winMaxBtn.setAttribute('aria-label', testo);
+  }
+  if (typeof api.onBroadcast === 'function') {
+    api.onBroadcast((m) => {
+      const tipo = globalThis.SN_MSG?.MSG?.FULLSCREEN_CHANGED || 'fullscreen_changed';
+      if (m && m.type === tipo) quadratoPerSchermoIntero(!!m.fullscreen, typeof m.nomeUscita === 'string' ? m.nomeUscita : '');
+      const alBordo = globalThis.SN_MSG?.MSG?.WINDOW_AT_SCREEN_EDGE || 'window_at_screen_edge';
+      if (m && m.type === alBordo) document.documentElement.toggleAttribute('data-schede-al-bordo', !!m.alBordo);
+    });
+  }
 
   // L'agente "Aiuto" clicca il bottone VERO, così non si duplica niente.
   // "close" non è mappato apposta: l'agente non deve chiudere la finestra.
@@ -527,7 +600,11 @@
   // sopra le WebContentsView delle tab. Delega globale così funziona anche per le
   // schede nate dopo.
   // Anche la carta di una scheda lo usa: cede al suggerimento di un controllo nell'istante in cui lui compare.
-  const SUGGERIMENTO_RITARDO = 350;
+  // L'attesa è il token `fumetto.ritardo`, la stessa del fumetto nelle pagine (src/shared/suggerimento.js).
+  function ritardoSuggerimento() {
+    const ms = ThemeTokens && ThemeTokens.durataMs ? ThemeTokens.durataMs(ThemeTokens.effectiveValue('fumetto.ritardo', tokenShell)) : NaN;
+    return Number.isFinite(ms) ? ms : 350;
+  }
   (() => {
     let showTimer = null;
     let currentTarget = null;
@@ -537,7 +614,8 @@
       if (currentTarget) api.tooltipHide();
       currentTarget = null;
     }
-    document.addEventListener('mouseover', (e) => {
+    // Anche `pointerover`: su un tasto disabilitato arrivano gli eventi del puntatore, non sempre quelli del mouse.
+    const sopra = (e) => {
       const t = e.target.closest('[data-tip]');
       if (t === currentTarget) return;
       // Un elemento tolto dal ridisegno non riceve mouseout: il suo suggerimento resterebbe sopra la carta.
@@ -551,14 +629,20 @@
         // Ancora provvisoria: il main la rifinisce dopo aver misurato il testo.
         const x = Math.round(r.left + r.width / 2 - 60);
         const y = Math.round(r.bottom + 6);
+        // La carta se ne va adesso, prima della richiesta: due attese uguali non decidono chi arriva prima (#2310).
+        if (ANTEPRIMA.aperta()) ANTEPRIMA.nascondi();
         api.tooltipShow(text, x, y);
-      }, SUGGERIMENTO_RITARDO);
-    });
-    document.addEventListener('mouseout', (e) => {
+      }, ritardoSuggerimento());
+    };
+    const fuori = (e) => {
       const t = e.target.closest('[data-tip]');
       if (!t) return;
       if (t === currentTarget && (!e.relatedTarget || !t.contains(e.relatedTarget))) hide();
-    });
+    };
+    document.addEventListener('mouseover', sopra);
+    document.addEventListener('pointerover', sopra);
+    document.addEventListener('mouseout', fuori);
+    document.addEventListener('pointerout', fuori);
     document.addEventListener('mousedown', hide, true);
     window.addEventListener('blur', hide);
   })();
@@ -566,9 +650,8 @@
   let state = { activeId: null, tabs: [] };
 
   // #430 — la carta di anteprima. La prima compare dopo un attimo (attraversare la barra non deve accendere
-  // niente); da lì, finché si resta sulle schede, passa dall'una all'altra subito. Le foto sono già nella carta.
+  // niente; l'attimo è `tabPreview.ritardoMs`, zero compreso); da lì, finché si resta sulle schede, passa subito.
   const ANTEPRIMA = (() => {
-    const RITARDO = 200;
     const CALDA = 600;
     const VAR_TEMA = ['--bg', '--fg', '--fg-soft', '--border', '--tab-active', '--accent', '--font', '--radius', '--sn-motion', '--sn-ombra'];
     let timer = null;
@@ -603,14 +686,16 @@
         misura: anteprimaSchede.size, tema: tema(),
       });
     }
-    function nascondi() {
+    // `clic`: la carta se ne va perché si è cliccata la sua scheda (contatori della finestra, #1470).
+    function chiudi(clic) {
       if (timer) { clearTimeout(timer); timer = null; attesaDi = null; }
       if (vaVia) { clearTimeout(vaVia); vaVia = null; }
       if (!aperta) return;
       aperta = null;
       spentaAlle = Date.now();
-      try { api.anteprima && api.anteprima.nascondi(); } catch (_) {}
+      try { api.anteprima && api.anteprima.nascondi({ clic: clic === true }); } catch (_) {}
     }
+    function nascondi() { chiudi(false); }
     function sopra(id) {
       if (vaVia) { clearTimeout(vaVia); vaVia = null; }
       if (!anteprimaSchede.enabled || drag) return;
@@ -621,13 +706,14 @@
       // l'attesa della stessa scheda non riparte, o con un titolo che cambia spesso la carta non arriverebbe mai.
       if (timer && attesaDi === id) return;
       if (timer) { clearTimeout(timer); timer = null; attesaDi = null; }
-      if (aperta || Date.now() - spentaAlle < CALDA) { invia(id); return; }
+      const ritardo = anteprimaSchede.ritardoMs;
+      if (aperta || ritardo <= 0 || Date.now() - spentaAlle < CALDA) { invia(id); return; }
       attesaDi = id;
       timer = setTimeout(() => {
         timer = null;
         attesaDi = null;
         if (sottoIlPuntatore(id)) invia(id);
-      }, RITARDO);
+      }, ritardo);
     }
     // Croce, avviso audio e paese hanno il loro suggerimento, che cade dove sta la carta (#589.16): la carta gli
     // cede il posto quando lui compare, non prima, o attraversando la croce verso la scheda accanto lampeggerebbe.
@@ -637,7 +723,7 @@
     }
     function cede() {
       if (timer) { clearTimeout(timer); timer = null; attesaDi = null; }
-      if (aperta && !vaVia) vaVia = setTimeout(nascondi, SUGGERIMENTO_RITARDO);
+      if (aperta && !vaVia) vaVia = setTimeout(nascondi, ritardoSuggerimento());
     }
     // Una scheda appena rifatta non ha ancora :hover col puntatore fermo sopra: conta dove sta il puntatore.
     function sottoIlPuntatore(id) {
@@ -675,7 +761,7 @@
     tabsEl.addEventListener('mousedown', (e) => {
       const el = e.target.closest('.tab[data-anteprima]');
       zittita = el ? el.dataset.anteprima : null;
-      nascondi();
+      chiudi(e.button === 0 && !!el && el.dataset.anteprima === aperta && !e.target.closest('.close'));
     }, true);
     tabsEl.addEventListener('wheel', nascondi, { passive: true });
     tabsEl.addEventListener('contextmenu', nascondi, true);
@@ -688,58 +774,175 @@
     return state.tabs.find((t) => t.id === state.activeId) || null;
   }
 
-  // Riordino a mouse event, non col drag HTML5: quello è inaffidabile sopra le WebContentsView
-  // e Playwright non lo prova. `moved` scatta oltre la soglia, o un clic sarebbe un drag.
-  let drag = null; // { id, el, startX, moved }
-  let suppressClickId = null; // id della tab il cui prossimo click va ignorato
+  // Trascinamento a mouse event, non col drag HTML5: quello è inaffidabile sopra le WebContentsView e Playwright non
+  // lo prova. La linguetta segue il puntatore con un transform e i nodi non si spostano fino al rilascio; fuori dalla
+  // fila la scheda va a chi sta sotto il puntatore (una chat di Filo, un campo di testo), via main (#2084).
+  let drag = null; // { id, el, startX, startY, moved, posti, da, a, fuori, pointerId }
+  // Il clic da ignorare è solo quello del gesto che ha trascinato: tenuto oltre, mangiava il clic dopo sulla
+  // stessa scheda quando il rilascio non era caduto su di lei (portata fuori, Esc, finestra lasciata) (#2382).
+  let gestoStriscia = 0;
+  let clicZittito = null; // { id, gesto }
+  const zittisciClic = (id) => { clicZittito = { id, gesto: gestoStriscia }; };
+  let ultimoPointerId = null;
+  const SOGLIA_TRASCINAMENTO = 4;
+  // Oltre questo margine sopra o sotto la fila la scheda esce dalla barra: tirando un po' storto si riordina ancora.
+  const MARGINE_FUORI = 10;
 
-  function tabDragAfter(x) {
-    const els = [...tabsEl.querySelectorAll('.tab:not(.dragging)')];
-    let best = null;
-    let bestOffset = -Infinity;
-    for (const child of els) {
-      const box = child.getBoundingClientRect();
-      const offset = x - (box.left + box.width / 2);
-      if (offset < 0 && offset > bestOffset) { bestOffset = offset; best = child; }
-    }
-    return best;
+  function fuoriDallaFila(x, y) {
+    const r = tabRowEl.getBoundingClientRect();
+    if (y < r.top - MARGINE_FUORI || y > r.bottom + MARGINE_FUORI) return true;
+    return x < 0 || x > window.innerWidth;
   }
 
-  function onTabPointerMove(e) {
-    if (!drag) return;
-    if (!drag.moved && Math.abs(e.clientX - drag.startX) < 4) return;
-    drag.moved = true;
+  // Il posto d'arrivo: quante altre schede hanno il centro prima del centro della linguetta trascinata.
+  function postoDiArrivo(dx) {
+    const io = drag.posti[drag.da];
+    const centro = io.left + io.width / 2 + dx;
+    let a = 0;
+    drag.posti.forEach((p, i) => { if (i !== drag.da && p.left + p.width / 2 < centro) a++; });
+    return a;
+  }
+
+  function disponi(dx) {
+    const { posti, da, el } = drag;
+    const a = drag.fuori ? da : postoDiArrivo(dx);
+    drag.a = a;
+    const largo = posti[da].width;
+    posti.forEach((p, i) => {
+      if (i === da) return;
+      let sposta = 0;
+      if (da < a && i > da && i <= a) sposta = -largo;
+      else if (a < da && i >= a && i < da) sposta = largo;
+      p.el.style.transform = sposta ? `translateX(${sposta}px)` : '';
+    });
+    el.style.transform = drag.fuori ? '' : `translateX(${dx}px)`;
+  }
+
+  function avviaTrascinamento() {
     // Invariante: mai due .tab con lo stesso id. Se il nodo trascinato è stato orfanato da un
-    // ridisegno, reinserirlo ne creerebbe un doppione: si riaggancia quello vivo.
+    // ridisegno, si riaggancia quello vivo.
     if (!drag.el.isConnected) {
       const live = tabsEl.querySelector(`.tab[data-id="${drag.id}"]`);
       if (live) drag.el = live;
     }
+    const nodi = [...tabsEl.querySelectorAll('.tab')];
+    drag.posti = nodi.map((n) => { const r = n.getBoundingClientRect(); return { el: n, left: r.left, width: r.width }; });
+    drag.da = Math.max(0, nodi.indexOf(drag.el));
+    drag.a = drag.da;
+    drag.moved = true;
     drag.el.classList.add('dragging');
-    const after = tabDragAfter(e.clientX);
-    if (after == null) tabsEl.appendChild(drag.el);
-    else if (after !== drag.el.nextSibling) tabsEl.insertBefore(drag.el, after);
+    tabsEl.classList.add('riordino');
+    document.documentElement.classList.add('trascina-scheda');
+    try { ANTEPRIMA.nascondi(); } catch (_) {}
+    // Il puntatore resta alla barra anche sopra la pagina o fuori dalla finestra.
+    if (drag.pointerId != null) { try { tabsEl.setPointerCapture(drag.pointerId); } catch (_) {} }
   }
 
-  function onTabPointerUp() {
+  // Le posizioni fuori dalla fila vanno al main una per fotogramma: è lui che sa quale vista sta sotto.
+  let fuoriInAttesa = null;
+  function mandaFuori(fase, x, y) {
+    if (!api.schedaFuori || !drag) return;
+    const dati = { fase, id: drag.id, x: Math.round(x), y: Math.round(y) };
+    if (fase !== 'sopra') { fuoriInAttesa = null; try { api.schedaFuori(dati); } catch (_) {} return; }
+    const giaInCoda = !!fuoriInAttesa;
+    fuoriInAttesa = dati;
+    if (giaInCoda) return;
+    requestAnimationFrame(() => {
+      const d = fuoriInAttesa;
+      fuoriInAttesa = null;
+      if (d && drag && drag.fuori) { try { api.schedaFuori(d); } catch (_) {} }
+    });
+  }
+
+  function onTabPointerMove(e) {
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < SOGLIA_TRASCINAMENTO) return;
+    if (!drag.moved) avviaTrascinamento();
+    const eraFuori = drag.fuori;
+    drag.fuori = fuoriDallaFila(e.clientX, e.clientY);
+    drag.el.classList.toggle('fuori', drag.fuori);
+    disponi(e.clientX - drag.startX);
+    if (drag.fuori) mandaFuori('sopra', e.clientX, e.clientY);
+    else if (eraFuori) mandaFuori('esci', e.clientX, e.clientY);
+  }
+
+  function smonta(d) {
     window.removeEventListener('mousemove', onTabPointerMove);
     window.removeEventListener('mouseup', onTabPointerUp);
-    const d = drag;
-    drag = null;
-    if (!d) return;
-    d.el.classList.remove('dragging');
-    if (!d.moved) return;
-    // Il riordino lo ridisegna il broadcast di api.tabs.move: ridisegnare prima rimetterebbe la scheda dov'era.
-    ridisegnoRimandato = false;
-    // Il click che segue il mouseup non deve riattivare/spostare la tab.
-    suppressClickId = d.id;
-    // La posizione si prende dall'IDENTITÀ del nodo, non dall'id: con un
-    // doppione in barra, cercare per id darebbe la posizione sbagliata.
-    const nodes = [...tabsEl.querySelectorAll('.tab')];
-    let toIndex = nodes.indexOf(d.el);
-    if (toIndex < 0) toIndex = nodes.map((x) => x.dataset.id).indexOf(d.id);
-    if (toIndex >= 0) api.tabs.move(d.id, toIndex);
+    if (d.pointerId != null) { try { tabsEl.releasePointerCapture(d.pointerId); } catch (_) {} }
+    d.el.classList.remove('dragging', 'fuori');
+    document.documentElement.classList.remove('trascina-scheda');
   }
+
+  // Fine senza effetti (Esc, finestra che perde il fuoco): tutto torna dov'era.
+  function annullaTrascinamento() {
+    const d = drag;
+    if (!d) return;
+    if (d.moved && d.fuori) mandaFuori('esci', 0, 0);
+    drag = null;
+    smonta(d);
+    if (!d.moved) return;
+    zittisciClic(d.id);
+    tabsEl.classList.remove('riordino');
+    for (const p of d.posti) p.el.style.transform = '';
+    if (ridisegnoRimandato) render();
+  }
+
+  // Al rilascio i nodi prendono l'ordine nuovo e la linguetta scivola nel suo posto dal punto in cui la si è lasciata.
+  function assesta(d, dx) {
+    const nodi = d.posti.map((p) => p.el).filter((n) => n !== d.el);
+    nodi.splice(d.a, 0, d.el);
+    tabsEl.classList.remove('riordino');
+    for (const n of nodi) n.style.transform = '';
+    nodi.forEach((n, i) => { if (tabsEl.children[i] !== n) tabsEl.insertBefore(n, tabsEl.children[i] || null); });
+    const dove = d.posti[d.da].left + dx;
+    const ora = d.el.getBoundingClientRect().left;
+    if (Math.abs(dove - ora) < 1) return;
+    d.el.style.transform = `translateX(${dove - ora}px)`;
+    d.el.getBoundingClientRect();
+    d.el.classList.add('assesta');
+    d.el.style.transform = '';
+    const fine = () => d.el.classList.remove('assesta');
+    d.el.addEventListener('transitionend', fine, { once: true });
+    setTimeout(fine, 400);
+  }
+
+  function onTabPointerUp(e) {
+    const d = drag;
+    if (!d) return;
+    if (d.moved && !d.fuori && e && Number.isFinite(e.clientX)) {
+      d.fuori = fuoriDallaFila(e.clientX, e.clientY);
+      if (!d.fuori) disponi(e.clientX - d.startX);
+    }
+    if (d.moved && d.fuori && e) mandaFuori('lascia', e.clientX, e.clientY);
+    drag = null;
+    smonta(d);
+    if (!d.moved) return;
+    zittisciClic(d.id);
+    if (d.fuori) {
+      tabsEl.classList.remove('riordino');
+      for (const p of d.posti) p.el.style.transform = '';
+      if (ridisegnoRimandato) render();
+      try {
+        Promise.resolve(api.message({ type: 'contatori_evento', misura: 'gesto', gesto: 'trascinamento', da: 'scheda',
+          a: 'fuori_barra', esito: 'posato' })).catch(() => {});
+      } catch (_) {}
+      return;
+    }
+    const dx = e && Number.isFinite(e.clientX) ? e.clientX - d.startX : 0;
+    assesta(d, dx);
+    // Il riordino lo ridisegna il broadcast di api.tabs.move: ridisegnare prima rimetterebbe la scheda dov'era.
+    if (d.a !== d.da) { ridisegnoRimandato = false; api.tabs.move(d.id, d.a); }
+    // Lasciata al suo posto è un clic con la mano che ha tremato oltre la soglia: la scheda si apre (#2382).
+    else if (d.id !== state.activeId) api.tabs.activate(d.id);
+    // Una scheda trascinata nella striscia, per i contatori (#1471): dove è finita, mai quale.
+    try {
+      Promise.resolve(api.message({ type: 'contatori_evento', misura: 'gesto', gesto: 'trascinamento', da: 'scheda',
+        a: 'striscia_schede', esito: 'posato' })).catch(() => {});
+    } catch (_) {}
+  }
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drag && drag.moved) { e.preventDefault(); annullaTrascinamento(); } }, true);
+  window.addEventListener('blur', () => { if (drag && drag.moved) annullaTrascinamento(); });
 
   // Un clic arriva solo se pressione e rilascio cadono sullo stesso nodo: se un aggiornamento ricrea la
   // striscia in mezzo, la X e il tasto centrale non chiudono niente. Col tasto giù si ridisegna al rilascio.
@@ -755,7 +958,7 @@
       render();
     }, 0);
   }
-  tabsEl.addEventListener('mousedown', () => { premutoSullaStriscia = true; }, true);
+  tabsEl.addEventListener('mousedown', () => { premutoSullaStriscia = true; gestoStriscia++; }, true);
   window.addEventListener('mouseup', rilascioStriscia, true);
   window.addEventListener('blur', rilascioStriscia);
 
@@ -763,7 +966,7 @@
     if (e.button !== 0) return;
     // Non iniziare un drag dai controlli interni (chiudi, indicatori audio…).
     if (e.target.closest('.close, .tab-alert, .proxy-ind')) return;
-    drag = { id: t.id, el, startX: e.clientX, moved: false };
+    drag = { id: t.id, el, startX: e.clientX, startY: e.clientY, moved: false, fuori: false, pointerId: e.isTrusted ? ultimoPointerId : null };
     window.addEventListener('mousemove', onTabPointerMove);
     window.addEventListener('mouseup', onTabPointerUp);
   }
@@ -906,6 +1109,8 @@
   let ctxMenuPos = { x: 0, y: 0 };
   // Richiesto a ogni apertura: la configurazione può cambiare a Filo acceso.
   let ctxProxyStatus = null;
+  // L'app di messaggi della scheda del tasto destro (#2984): le chat fra cui scegliere.
+  let ctxChat = null;
   let ctxGiro = 0;
   const senzaErrore = (fn) => { try { return Promise.resolve(fn()).catch(() => null); } catch (_) { return Promise.resolve(null); } };
   async function openTabContextMenu(t, x, y) {
@@ -913,66 +1118,35 @@
     ctxTabId = t.id;
     ctxMenuPos = { x: Math.round(x), y: Math.round(y) };
     // Le domande al main partono insieme: in fila, il menu aspettava la somma (#1090).
-    const [proxy, permessi, impostazioni] = await Promise.all([
+    const [proxy, permessi, eccezioni, chat] = await Promise.all([
       senzaErrore(() => api.tabs.proxyStatus()),
       senzaErrore(() => (api.tabs.permessi ? api.tabs.permessi(t.id) : null)),
-      senzaErrore(() => api.message({ type: 'get_settings' })),
+      senzaErrore(() => api.message({ type: 'eccezioni_sito_stato', tabId: t.id })),
+      // #2984 — l'app di messaggi della scheda: una pagina che non risponde non fa aspettare il menu.
+      senzaErrore(() => Promise.race([api.tabs.osservaInfo(t.id), new Promise((ok) => setTimeout(() => ok(null), 400))])),
     ]);
     // Un tasto destro più recente su un'altra scheda ha già il suo menu: questo arriverebbe dopo, con le voci sbagliate.
     if (mio !== ctxGiro) return;
     ctxProxyStatus = proxy;
-    const entries = [
-      { label: 'Duplica', icon: 'duplicate', action: 'tab-duplicate' },
-      t.muted
-        ? { label: 'Riattiva audio', icon: 'mute', action: 'tab-mute' }
-        : { label: 'Muta', icon: 'sound', action: 'tab-mute' },
-    ];
-    // L'Aiuto spento (#841) non ha la sua voce.
-    const ff = impostazioni && impostazioni.settings && impostazioni.settings.featureFlags;
-    if (!(ff && ff.help === false)) entries.push({ label: 'Aiuto', icon: 'help', action: 'tab-help' });
-    // "Apri da un altro paese" (proxy per-tab): solo se un endpoint è
-    // configurato — una voce che non può funzionare non deve comparire.
-    // Il click diretto usa il default (ultima location usata, altrimenti USA);
-    // la freccia apre la lista paesi. Su tab già proxata: "Torna in Italia".
-    if (ctxProxyStatus && ctxProxyStatus.configured) {
-      if (t.proxy) {
-        // "Cambia paese" c'è perché senza si dovrebbe prima tornare in Italia
-        // e poi ripartire: un giro in più per niente.
-        entries.push({ label: 'Cambia paese', icon: 'globe', action: 'tab-proxy-pick' });
-        entries.push({ label: 'Torna in Italia', icon: 'globe', action: 'tab-proxy-clear' });
-      } else {
-        entries.push({
-          label: 'Apri da un altro paese', icon: 'globe',
-          action: 'tab-proxy-default', subAction: 'tab-proxy-pick',
-        });
-      }
-    }
-    // #754 — cosa ha fatto Filo col banner dei cookie di questo sito, e la strada per rivederlo.
-    const ck = t.cookies;
-    const cookieVoci = [];
-    if (ck && ck.shown) {
-      cookieVoci.push({ label: 'Rifiuta i cookie in automatico qui', icon: 'cookie', action: 'tab-cookies-auto' });
-    } else if (ck && (ck.rejected || ck.hidden)) {
-      if (ck.rejected) cookieVoci.push({ label: 'Cookie non necessari rifiutati', icon: 'cookie', disabled: true });
-      if (ck.hidden) cookieVoci.push({ label: 'Banner dei cookie nascosto', icon: 'cookie', disabled: true });
-      cookieVoci.push({ label: 'Mostra il banner dei cookie', icon: 'eye', action: 'tab-cookies-show' });
-    }
-    // #759 — con la privacy massima l'accesso al sito si perde alla chiusura, se non resta connesso.
-    if (t.connesso) {
-      cookieVoci.push(t.connesso.fidato
-        ? { label: 'Non restare connesso', icon: 'key', action: 'tab-connesso-no' }
-        : { label: 'Resta connesso qui', icon: 'key', action: 'tab-connesso-si' });
-    }
-    if (cookieVoci.length) entries.push({ type: 'separator' }, ...cookieVoci);
-    // Un sì o un no dato nella domanda dei permessi si toglie da qui, per il sito della scheda.
-    if (permessi && Array.isArray(permessi.scelte) && permessi.scelte.length) {
-      entries.push({ label: 'Azzera i permessi del sito', icon: 'lock', action: 'tab-permessi-azzera' });
-    }
-    entries.push(
-      { type: 'separator' },
-      { label: 'Chiudi', icon: 'close', action: 'tab-close' },
-    );
-    api.popupMenu(entries, ctxMenuPos.x, ctxMenuPos.y);
+    ctxChat = chat;
+    // Lo stato di adesso, non quello del tasto destro: un blocco cambiato mentre il menu si preparava vale.
+    const ora = (state.tabs || []).find((x) => x.id === t.id) || t;
+    const scelte = permessi && Array.isArray(permessi.scelte) ? permessi.scelte : [];
+    // A icone come il resto del tasto destro di Filo (#2555): le righe di stato restano testo (`info`).
+    // A riposo la riga dice la scheda per nome (#3069.2).
+    api.popupMenu([{ type: 'griglia', oggetto: 'scheda', di: String(ora.title || ''), url: String(ora.url || '') },...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte, eccezioni, chat })], ctxMenuPos.x, ctxMenuPos.y);
+  }
+
+  const vocePerRiaprire = (ci) => (ci
+    ? { label: 'Riapri scheda chiusa', verbo: 'reopen', action: 'reopen-closed-tab' }
+    : { label: 'Riapri scheda chiusa', verbo: 'reopen', disabled: true });
+
+  // Il «+» ha il suo tasto destro (#1695): la scheda nuova e quella appena chiusa stanno nello stesso punto.
+  async function openNewTabContextMenu(x, y) {
+    const mio = ++ctxGiro;
+    const chiuse = await senzaErrore(() => api.tabs.ciSonoChiuse());
+    if (mio !== ctxGiro) return;
+    api.popupMenu([{ type: 'griglia', oggetto: 'schedaNuova' }, vocePerRiaprire(chiuse)], Math.round(x), Math.round(y));
   }
 
   // `sito`: la proposta dopo un accesso, che vale per il sito dove l'accesso è avvenuto anche se la scheda è andata altrove.
@@ -986,19 +1160,67 @@
     const rientra = r.rientra ? (r.fidato ? ' Rientra una volta: il sito tiene l\'accesso in un archivio che Filo non riesce a spostare.'
       : ' Per continuare devi rientrare: il sito tiene l\'accesso in un archivio che Filo non riesce a spostare.') : '';
     showToast((r.fidato
-      ? (automatico ? `Resti connesso a ${r.nome} anche nei suoi contenuti dentro altri siti.`
-        : `Resti connesso a ${r.nome} anche quando chiudi la scheda o riapri Filo.`)
+      ? (automatico ? `Filo tiene il tuo accesso a ${r.nome} anche nei suoi contenuti dentro altri siti.`
+        : `Filo tiene il tuo accesso a ${r.nome} anche quando chiudi la scheda o riapri Filo.`)
       : (automatico ? `Dentro altri siti i contenuti di ${r.nome} tengono i cookie solo per la visita.`
-        : `Su ${r.nome} l'accesso finisce qualche minuto dopo che ne chiudi l'ultima scheda.`)) + rientra);
+        : `Su ${r.nome} l'accesso finisce qualche minuto dopo che ne chiudi l'ultima scheda.`)) + rientra, 'resta_connesso_scelta');
   }
 
-  async function azzeraPermessi(id) {
+  // #2876 — accende o spegne l'osservazione; all'accensione dice dove si vede quello che Filo fa.
+  async function osserva(id) {
     let r = null;
-    try { r = await api.tabs.dimenticaPermessi(id); } catch (_) { r = null; }
+    try { r = await api.tabs.osserva(id); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      showToast((r && r.motivo) || 'Filo non è riuscito a osservare la scheda. Riprova dal tasto destro sulla scheda.', 'osserva');
+      return;
+    }
+    if (r.acceso && !r.gia) {
+      const dove = r.chatOsservate ? `${r.sito}, ${r.chatOsservate}` : r.sito;
+      showToast(`Filo osserva ${dove}: quello che ci arriva scritto lo fa da solo, e lo racconta nella home.`, 'osserva');
+    }
+  }
+
+  // #2984 — quali chat di un'app di messaggi: il secondo livello di Osserva, e la scelta fatta lì.
+  function apriMenuChat() {
+    const voci = window.SN_MENU_LINGUETTA.vociChat(ctxChat);
+    if (voci.length) api.popupMenu(voci, ctxMenuPos.x, ctxMenuPos.y);
+  }
+  async function osservaChat(id, cosa) {
+    const op = cosa === 'aperta' || cosa === 'tutte' ? { modo: cosa }
+      : cosa.startsWith('+') ? { aggiungi: cosa.slice(1) } : { togli: cosa.slice(1) };
+    let r = null;
+    try { r = await api.tabs.osservaChat(id, op); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      showToast((r && r.motivo) || 'Filo non è riuscito a cambiare le chat osservate. Riprova dal tasto destro sulla scheda.', 'osserva');
+      return;
+    }
+    if (!r.acceso) { showToast(`Filo non osserva più ${r.sito}: non restava nessuna chat scelta.`, 'osserva'); return; }
+    const tutte = op.modo === 'tutte' ? ' Chiunque ti scriva lì può chiedergli qualcosa; quello che vuole il tuo sì, Filo te lo chiede.' : '';
+    showToast(`Filo osserva ${r.sito}, ${r.chatOsservate || 'le chat scelte'}.${tutte}`, 'osserva');
+  }
+
+  async function dimenticaSito(id) {
+    let r = null;
+    try { r = await api.tabs.dimenticaSito(id); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      showToast('Filo non è riuscito a dimenticare il sito. Riprova dal tasto destro sulla scheda.', 'sito_dimenticato');
+      return;
+    }
+    showToast(`Filo ha dimenticato ${r.sito}: la pagina riparte senza i suoi cookie.`, 'sito_dimenticato');
+  }
+
+  // Una riga dei permessi del sito (#2087): toglie quella scelta sola, e il sito la richiederà.
+  // `riga`: la parte, e dopo uno spazio l'origine del riquadro quando la scelta è di un altro sito nella pagina.
+  async function togliPermesso(id, riga) {
+    const i = riga.indexOf(' ');
+    const parte = i < 0 ? riga : riga.slice(0, i);
+    let r = null;
+    try { r = await api.tabs.dimenticaPermessi(id, parte, i < 0 ? null : riga.slice(i + 1)); } catch (_) { r = null; }
     if (!r || !r.tolte) return;
+    const nome = window.SN_NOMI_PERMESSI.nome(parte) || 'Permesso';
     showToast(r.ricarica
-      ? 'Permessi del sito azzerati: alla prossima richiesta Filo ti chiede di nuovo. Ricarica la pagina perché valga anche per quello che sta già usando.'
-      : 'Permessi del sito azzerati: alla prossima richiesta Filo ti chiede di nuovo.');
+      ? `${nome}: scelta tolta, alla prossima richiesta Filo ti chiede di nuovo. Ricarica la pagina perché valga anche per quello che sta già usando.`
+      : `${nome}: scelta tolta, alla prossima richiesta Filo ti chiede di nuovo.`, 'permesso_tolto');
   }
 
   // Secondo livello di "Apri da un altro paese": la lista delle location
@@ -1016,7 +1238,7 @@
       : err === 'bad_country'
         ? 'Paese non riconosciuto: riprova con un altro.'
         : 'Non sono riuscito ad aprire la scheda da un altro paese: il fornitore di rete non ha risposto. Riprova più tardi.';
-    showToast(msg);
+    avvisoErrore(msg, 'scheda_da_altro_paese');
   }
 
   function openProxyCountryMenu() {
@@ -1032,12 +1254,26 @@
   // Il canale è globale: qui si prendono solo le azioni `tab-…`.
   if (api.onMenuAction) {
     api.onMenuAction((action) => {
+      // Dal menu del «+»: non riguarda una scheda.
+      if (action === 'reopen-closed-tab') { api.tabs.riapriChiusa('menu'); return; }
       const id = ctxTabId;
       if (!id) return;
+      // Quale voce si sceglie (#1470); le chiusure le conta la chiusura, e il paese scelto non esce.
+      // Di una riga dei permessi si conta la voce, non quale permesso.
+      const PERMESSO = 'tab-permesso-togli:';
+      // Il nome di una chat non esce nei contatori: si conta la voce.
+      const CHAT = 'tab-osserva-chat:';
+      if (/^tab-/.test(action) && !/^tab-close/.test(action) && !action.startsWith('tab-proxy-go:')) {
+        const voce = action.startsWith(PERMESSO) ? 'tab-permesso-togli'
+          : action.startsWith(CHAT) ? (/^tab-osserva-chat:(aperta|tutte)$/.test(action) ? action : 'tab-osserva-chat:nome') : action;
+        try { Promise.resolve(api.message({ type: 'contatori_evento', misura: 'voce-menu-scheda', id: voce })).catch(() => {}); } catch (_) {}
+      }
       if (action === 'tab-duplicate') api.tabs.duplicate(id);
       else if (action === 'tab-mute') api.tabs.setMuted(id);
-      else if (action === 'tab-help') api.tabs.help(id);
-      else if (action === 'tab-close') api.tabs.close(id);
+      else if (action === 'tab-blocca') api.tabs.blocca(id, true);
+      else if (action === 'tab-sblocca') api.tabs.blocca(id, false);
+      else if (action === 'tab-close') api.tabs.close(id, 'tasto_destro_scheda');
+      else if (action === 'tab-close-sblocca') api.tabs.blocca(id, false, true);
       else if (action === 'tab-proxy-default') proxyTab(id);
       else if (action === 'tab-proxy-clear') api.tabs.clearProxy(id);
       else if (action === 'tab-proxy-pick') openProxyCountryMenu();
@@ -1045,7 +1281,14 @@
       else if (action === 'tab-cookies-auto') api.tabs.cookieBanners(id, false);
       else if (action === 'tab-connesso-si') restaConnesso(id, true);
       else if (action === 'tab-connesso-no') restaConnesso(id, false);
-      else if (action === 'tab-permessi-azzera') azzeraPermessi(id);
+      else if (action === 'tab-dimentica-sito') dimenticaSito(id);
+      else if (action === 'tab-osserva') osserva(id);
+      else if (action === 'tab-osserva-chat') apriMenuChat();
+      else if (action.startsWith(CHAT)) osservaChat(id, action.slice(CHAT.length));
+      else if (action === 'tab-pubblicita-si' || action === 'tab-pubblicita-no') {
+        api.message({ type: 'eccezione_sito', chi: 'pubblicita', dentro: action === 'tab-pubblicita-si', tabId: id }).catch(() => {});
+      } else if (action === 'tab-blocca-sito') api.message({ type: 'eccezione_sito', chi: 'bloccati', dentro: true, tabId: id }).catch(() => {});
+      else if (action.startsWith(PERMESSO)) togliPermesso(id, action.slice(PERMESSO.length));
       else if (action.startsWith('tab-proxy-go:')) proxyTab(id, action.slice('tab-proxy-go:'.length));
     });
   }
@@ -1140,6 +1383,15 @@
   const STILI_SCHEDA = ['--tab-active', '--tab-ink', '--tab-bg-eff', '--tab-bg-hover', '--tab-glow-color'];
   let firmaMisura = '';
   let attivaInVista = null;
+  // Nel posto del titolo ci sta almeno una lettera coi puntini (2em), o il titolo non si mostra, puntini compresi: mai un
+  // tratto di lettera, qualunque cosa gli stia accanto (#1293). Il posto resta, così chi gli sta dopo non si sposta.
+  const titoliStretti = typeof ResizeObserver === 'function' ? new ResizeObserver((voci) => {
+    for (const v of voci) {
+      const largo = v.contentRect.width;
+      const em = parseFloat(getComputedStyle(v.target).fontSize) || 13;
+      v.target.classList.toggle('illeggibile', largo > 0 && largo < 2 * em);
+    }
+  }) : null;
   // Colori veri del tema: leggerli forza un ricalcolo degli stili, quindi si rileggono solo al cambio di tema.
   let coloriTema;
   function coloriDelTema() {
@@ -1203,6 +1455,8 @@
     d.paese = t.proxy && t.proxy.country ? String(t.proxy.country).toUpperCase() : '';
     d.titolo = tabLabel(t);
     d.audio = t.muted ? 'muta' : suona ? 'suona' : '';
+    if (t.osservata) d.osservata = t.osservataChat ? `${t.osservata}, ${t.osservataChat}` : String(t.osservata);
+    if (t.bloccata) d.bloccata = true;
     const pm = t.permessi;
     if (pm && ((pm.usati && pm.usati.length) || (pm.negati && pm.negati.length))) {
       d.permessi = { usati: [...(pm.usati || [])].sort(), negati: [...(pm.negati || [])].sort() };
@@ -1212,19 +1466,15 @@
 
   // Il segno di cosa il sito della scheda ha avuto in questa pagina o si è visto negare (#586): icone piccole prima della
   // croce. Se lo usa ancora lo sa solo la pagina, e la pagina può mentire: le frasi dicono cosa ha avuto, non «adesso».
-  const SEGNI_PERMESSI = {
-    audio: ['mic', 'Ha avuto il microfono in questa pagina', 'Microfono negato'],
-    video: ['camera', 'Ha avuto la fotocamera in questa pagina', 'Fotocamera negata'],
-    posizione: ['location', 'Ha saputo dove ti trovi in questa pagina', 'Posizione negata'],
-    schermo: ['windowFrame', 'Ha visto il tuo schermo in questa pagina', 'Schermo negato'],
-    notifiche: ['bell', '', 'Notifiche negate'],
-    appunti: ['clipboard', '', 'Appunti negati'],
-    schermi: ['windowFrame', '', 'Schermi negati'],
-    presenza: ['user', '', 'Presenza al computer negata'],
-    strumenti: ['readAloud', '', 'Strumenti musicali negati'],
-    rete: ['wifi', '', 'Rete locale negata'],
-    file: ['pencil', '', 'Modifica dei file negata'],
+  // Icona e nome di ogni parte sono quelli delle righe del menu della scheda (SN_MENU_LINGUETTA.PARTI).
+  const FRASI_USATO = {
+    audio: 'Ha avuto il microfono in questa pagina',
+    video: 'Ha avuto la fotocamera in questa pagina',
+    posizione: 'Ha saputo dove ti trovi in questa pagina',
+    schermo: 'Ha visto il tuo schermo in questa pagina',
   };
+  const SEGNI_PERMESSI = Object.fromEntries(Object.entries(window.SN_MENU_LINGUETTA.PARTI)
+    .map(([k, p]) => [k, [p.icona, FRASI_USATO[k] || '', `${p.nome} ${window.SN_MENU_LINGUETTA.esito(k, false)}`]]));
   // Il primo segno è il più delicato: sulla scheda più stretta del suo contenuto resta solo lui (shell.css), la frase li dice tutti.
   const PESO_SEGNO = ['schermo', 'video', 'audio', 'posizione'];
   const pesoSegno = (x) => { const i = PESO_SEGNO.indexOf(x); return i < 0 ? PESO_SEGNO.length : i; };
@@ -1253,12 +1503,16 @@
     const ico = document.createElement('div');
     const title = document.createElement('span');
     title.className = 'title';
+    if (titoliStretti) titoliStretti.observe(title);
     const close = document.createElement('span');
     close.className = 'close';
     if (typeof ICONS.close === 'function') close.innerHTML = ICONS.close(12);
     else close.textContent = '×';
-    el.append(ico, title, close);
-    el._parti = { ico, title, close, paese: null, audio: null, permessi: null };
+    const cima = document.createElement('span');
+    cima.className = 'tab-cima';
+    cima.setAttribute('aria-hidden', 'true');
+    el.append(ico, title, close, cima);
+    el._parti = { ico, title, close, paese: null, audio: null, osserva: null, permessi: null };
     return el;
   }
 
@@ -1330,6 +1584,23 @@
       p.audio.innerHTML = muta ? MUTE_IND_SVG : AUDIO_IND_SVG;
     }
 
+    if (d.osservata && !p.osserva) {
+      p.osserva = document.createElement('span');
+      p.osserva.setAttribute('role', 'button');
+      p.osserva.className = 'tab-alert tab-osserva';
+      // #2876 — la scheda che Filo osserva: l'occhio di guardia, sempre visibile; al clic smette.
+      setIcon(p.osserva, 'osserva', 13);
+      el.insertBefore(p.osserva, p.audio || p.close);
+    } else if (!d.osservata && p.osserva) {
+      p.osserva.remove();
+      p.osserva = null;
+    }
+    if (p.osserva && p.osserva.dataset.sito !== d.osservata) {
+      p.osserva.dataset.sito = d.osservata;
+      p.osserva.dataset.tip = `Filo osserva ${d.osservata}: quello che ci arriva scritto lo fa da solo e lo racconta nella home. Clic per smettere`;
+      p.osserva.setAttribute('aria-label', `Filo osserva ${d.osservata}: clicca per smettere`);
+    }
+
     if (d.permessi && !p.permessi) {
       p.permessi = document.createElement('span');
       p.permessi.className = 'tab-permessi';
@@ -1340,8 +1611,17 @@
     }
     if (p.permessi) disegnaSegni(p.permessi, d.permessi);
 
+    // La bloccata ha il lucchetto al posto della X (#2086), e il suo clic la sblocca (#2779): sotto il puntatore si apre.
+    const bloccata = !!d.bloccata;
+    if (p.close.classList.contains('bloccata') !== bloccata) {
+      p.close.classList.toggle('bloccata', bloccata);
+      if (!bloccata) { if (typeof ICONS.close === 'function') p.close.innerHTML = ICONS.close(12); }
+      else if (typeof ICONS.lock === 'function' && typeof ICONS.lockOpen === 'function') {
+        p.close.innerHTML = `<span class="chiuso">${ICONS.lock(12)}</span><span class="aperto">${ICONS.lockOpen(12)}</span>`;
+      }
+    }
     // La scorciatoia chiude la scheda attiva: sulle altre la croce non la promette.
-    p.close.dataset.tip = d.attiva ? `Chiudi scheda (${tasto('Ctrl+W')})` : 'Chiudi scheda';
+    p.close.dataset.tip = bloccata ? 'Sblocca' : d.attiva ? `Chiudi scheda (${tasto('Ctrl+W')})` : 'Chiudi scheda';
   }
 
   // Prima si tolgono i nodi che non restano, poi si mettono in ordine: un nodo che resta non si stacca mai.
@@ -1378,10 +1658,16 @@
         el._firma = firma;
         cambiata = true;
       }
-      perMisura.push([id, d.attiva, d.titolo, d.paese, d.audio, d.ferma || 0, d.permessi || null]);
+      // L'avviso audio non rimisura: la fila e il «+» restano fermi quando una scheda comincia o smette di suonare, e
+      // l'avviso prende posto dal titolo finché la fila non si rimisura per altro (#431.2).
+      perMisura.push([id, d.attiva, d.titolo, d.paese, d.ferma || 0, d.permessi || null]);
       nodi.push(el);
     }
-    for (const id of [...schedeVive.keys()]) if (!visti.has(id)) schedeVive.delete(id);
+    for (const [id, el] of [...schedeVive]) {
+      if (visti.has(id)) continue;
+      if (titoliStretti) titoliStretti.unobserve(el._parti.title);
+      schedeVive.delete(id);
+    }
     if (nodi.length !== tabsEl.children.length || nodi.some((n, i) => tabsEl.children[i] !== n)) {
       allineaSchede(nodi);
       cambiata = true;
@@ -1412,6 +1698,8 @@
     reloadBtn.disabled = !a;
 
     applyChrome(isHomeUrl(a ? a.url : null));
+    // #2390 — nella home e fuori gli avvisi dell'angolo hanno tempi diversi. Al primo disegno NOTIFS può non esserci ancora.
+    try { NOTIFS.cambiaLuogo(); } catch (_) {}
   }
 
   // Gli eventi delle schede stanno sulla striscia: valgono per ogni nodo, anche nato dopo, e leggono la
@@ -1428,22 +1716,55 @@
     e.preventDefault();
     openTabContextMenu(s.t, e.clientX, e.clientY);
   });
+  tabsEl.addEventListener('pointerdown', (e) => { ultimoPointerId = e.pointerId; });
+  // La X premuta: il clic arriva alla scheda se fra pressione e rilascio la mano scivola appena fuori dal tondo,
+  // e la apriva invece di chiuderla (#2382). Vale il rilascio vicino alla X; più lontano il gesto è annullato.
+  const MARGINE_CROCE = 8;
+  let crocePremuta = null; // { id, r, gesto }
+  // Il lucchetto sbloccato lascia al suo posto la X (#2779): il secondo clic di un doppio clic non chiude la scheda.
+  const DOPPIO_CLIC_MS = 500;
+  let sbloccataOra = null; // { id, t }
+  function clicSullaCroce(id) {
+    const t = state.tabs.find((x) => x.id === id);
+    if (!t) return;
+    if (t.bloccata) {
+      sbloccataOra = { id, t: performance.now() };
+      api.tabs.blocca(id, false);
+      return;
+    }
+    if (sbloccataOra && sbloccataOra.id === id && performance.now() - sbloccataOra.t < DOPPIO_CLIC_MS) return;
+    api.tabs.close(id, 'pulsante_x');
+  }
   tabsEl.addEventListener('mousedown', (e) => {
     const s = schedaDellEvento(e);
+    const x = s && e.button === 0 ? e.target.closest('.close') : null;
+    crocePremuta = x ? { id: s.t.id, r: x.getBoundingClientRect(), gesto: gestoStriscia } : null;
     if (s) startTabDrag(e, s.t, s.el);
   });
   tabsEl.addEventListener('click', (e) => {
+    const croce = crocePremuta && crocePremuta.gesto === gestoStriscia ? crocePremuta : null;
+    crocePremuta = null;
+    if (croce) {
+      const { r } = croce;
+      const vicino = e.clientX >= r.left - MARGINE_CROCE && e.clientX <= r.right + MARGINE_CROCE
+        && e.clientY >= r.top - MARGINE_CROCE && e.clientY <= r.bottom + MARGINE_CROCE;
+      if (vicino) clicSullaCroce(croce.id);
+      return;
+    }
     const s = schedaDellEvento(e);
     if (!s) return;
-    if (e.target.closest('.close')) { api.tabs.close(s.t.id); return; }
+    if (e.target.closest('.close')) { clicSullaCroce(s.t.id); return; }
+    if (e.target.closest('.tab-osserva')) { osserva(s.t.id); return; }
     if (e.target.closest('.tab-alert')) { api.tabs.setMuted(s.t.id); return; }
-    if (suppressClickId === s.t.id) { suppressClickId = null; return; }
+    const zitto = clicZittito && clicZittito.gesto === gestoStriscia ? clicZittito : null;
+    clicZittito = null;
+    if (zitto && zitto.id === s.t.id) return;
     api.tabs.activate(s.t.id);
   });
   tabsEl.addEventListener('auxclick', (e) => {
     if (e.button !== 1) return;
     const s = schedaDellEvento(e);
-    if (s) api.tabs.close(s.t.id);
+    if (s) api.tabs.close(s.t.id, 'clic_centrale');
   });
   // Un font che finisce di caricare cambia la larghezza dei nomi.
   try { document.fonts.addEventListener('loadingdone', () => { if (!larghezzeFerme) misuraLarghezzeChieste(); }); } catch (_) {}
@@ -1463,7 +1784,6 @@
     'security/security.html': 'Sicurezza',
     'preferences/preferences.html': 'Preferenze',
     'editor/editor.html': 'Editor',
-    'feedback/feedback.html': 'Feedback',
     'history/history.html': 'Cronologia AI',
     'quaderno/quaderno.html': 'Memorie',
     'home/home.html': 'Aperti per dopo',
@@ -1530,6 +1850,18 @@
     // Col puntatore sopra la pila (lo dice la vista che la disegna) i tempi aspettano: regola in avvisiTempo.js.
     const tempi = window.SN_AVVISI.orologio();
     let seq = 0;
+    // Il puntatore sopra la pila: le carte in vista in quel momento sono lette (#1470).
+    let sopraOra = false;
+    // #2390 — dove va un avviso lo dice SN_FORMA_AVVISO: `data-luogo` è angolo (in basso a destra), colonna (una carta
+    // della colonna sinistra della home) o fuori (è diventato una notifica del sistema e aspetta il suo clic).
+    const FORMA = window.SN_FORMA_AVVISO;
+    let davanti = true;
+    let eraHome = null;
+    const inHome = () => { const a = activeTab(); return isHomeUrl(a ? a.url : null); };
+    const riduci = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+    const luogo = (c) => c.dataset.luogo || 'angolo';
+    // Le parcheggiate per il sistema senza durata aspettano il ritorno; oltre questo numero le più vecchie restano solo lì.
+    const FUORI_MAX = 30;
     function hostEl() {
       if (!host) {
         host = document.getElementById('shell-notifs');
@@ -1541,7 +1873,7 @@
         }
         new MutationObserver(rispecchia).observe(host, {
           childList: true, subtree: true, characterData: true,
-          attributes: true, attributeFilter: ['class', 'data-closing', 'data-attesa'],
+          attributes: true, attributeFilter: ['class', 'data-closing', 'data-attesa', 'data-luogo'],
         });
       }
       return host;
@@ -1551,25 +1883,59 @@
     const VAR_TEMA = ['--bg', '--fg', '--fg-soft', '--border', '--tab-active', '--accent', '--muted', '--font', '--radius', '--sn-motion', '--sn-ombra'];
     function rispecchia() {
       if (!host || !api.avvisi) return;
-      const tutte = Array.from(host.querySelectorAll(':scope > .shell-notif'));
+      const figli = Array.from(host.querySelectorAll(':scope > .shell-notif'));
+      const tutte = figli.filter((c) => luogo(c) === 'angolo');
+      const testoDi = (c) => c.querySelector('.shell-notif-msg')?.textContent || '';
+      const azioniDi = (c) => Array.from(c.querySelectorAll('.shell-notif-action')).map((b) => b.textContent || '');
+      // Il verbo che chi ha scritto l'azione ha dichiarato (#2555.2): il tasto destro della carta lo usa per l'icona.
+      const verbiDi = (c) => Array.from(c.querySelectorAll('.shell-notif-action')).map((b) => b.dataset.verbo || '');
       const carte = tutte.filter((c) => c.dataset.attesa !== '1').map((c) => ({
         id: c.dataset.nid || '',
-        testo: c.querySelector('.shell-notif-msg')?.textContent || '',
-        azioni: Array.from(c.querySelectorAll('.shell-notif-action')).map((b) => b.textContent || ''),
+        testo: testoDi(c),
+        azioni: azioniDi(c),
+        verbi: verbiDi(c),
         chiusa: c.dataset.closing === '1',
+        indirizzo: c.dataset.indirizzo || '',
+        // #588.8 — lo scaricamento che la carta porta con sé quando la si trascina.
+        trascina: c.dataset.trascina || '',
+        icona: c.dataset.icona || '',
+      }));
+      // Le carte della colonna della home, le più recenti in cima: le disegna la home, il modello resta qui.
+      const colonna = figli.filter((c) => luogo(c) === 'colonna' && c.dataset.closing !== '1').reverse().map((c) => ({
+        id: c.dataset.nid || '',
+        testo: testoDi(c),
+        azioni: azioniDi(c),
+        verbi: verbiDi(c),
+        indirizzo: c.dataset.indirizzo || '',
+        icona: c.dataset.icona || '',
+        titolo: c.dataset.titolo || '',
+        carta: c.dataset.carta || '',
+        vola: Number(c.dataset.vola) || 0,
       }));
       const altre = tutte.filter((c) => c.dataset.attesa === '1' && c.dataset.closing !== '1').length;
+      // Ogni avviso della pila, ovunque stia (angolo, in attesa dietro «+N», colonna della home, notifica del
+      // sistema): il filo li prende tutti da qui (#1561.4).
+      const viste = figli.filter((c) => c.dataset.closing !== '1').map((c) => ({ id: c.dataset.nid || '', testo: testoDi(c), indirizzo: c.dataset.indirizzo || '' }));
       const cs = getComputedStyle(document.documentElement);
       const vars = {};
       for (const k of VAR_TEMA) vars[k] = cs.getPropertyValue(k).trim();
-      try { api.avvisi.stato({ carte, altre, aperta: aperta && vive().length > MAX_STACK, tema: { vars } }); } catch (_) {}
+      try { api.avvisi.stato({ carte, altre, aperta: aperta && vive().length > MAX_STACK, tema: { vars }, colonna, viste }); } catch (_) {}
     }
     if (api.avvisi) {
-      if (api.avvisi.onSopra) api.avvisi.onSopra((dati) => tempi.ferma(!!(dati && dati.sopra)));
+      if (api.avvisi.onSopra) {
+        api.avvisi.onSopra((dati) => {
+          sopraOra = !!(dati && dati.sopra);
+          // Nascosta sotto un menu o un riquadro di Filo (#1288) la pila aspetta, ma nessuno l'ha letta.
+          tempi.ferma(sopraOra || !!(dati && dati.nascosta));
+          if (sopraOra) for (const c of vive()) if (c.dataset.attesa !== '1') c._letta = true;
+        });
+      }
       api.avvisi.onAzione((dati) => {
         if (!host || !dati) return;
         const card = Array.from(host.children).find((c) => c.dataset.nid === String(dati.id));
         if (!card || card.dataset.closing === '1') return;
+        // #2390 — la home aveva già la carta di questa cosa e l'ha fatta notare: l'avviso non serve più.
+        if (dati.azione === 'assorbi') { if (card.dataset.carta) dismiss(card, 'ritirata'); return; }
         const btn = dati.azione === 'chiudi'
           ? card.querySelector('.shell-notif-close')
           : card.querySelectorAll('.shell-notif-action')[Number(dati.azione)];
@@ -1577,22 +1943,37 @@
       });
       if (api.avvisi.onPila) api.avvisi.onPila((dati) => comandoPila(dati && dati.azione));
       try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rispecchia); } catch (_) {}
+      if (api.avvisi.davanti) Promise.resolve(api.avvisi.davanti()).then((v) => cambiaDavanti(v !== false)).catch(() => {});
+      if (api.avvisi.onDavanti) api.avvisi.onDavanti((dati) => cambiaDavanti(!(dati && dati.davanti === false)));
+      // Il clic sulla notifica del sistema: Filo è tornato davanti, e l'avviso prende la forma di qui.
+      if (api.avvisi.onRichiama) {
+        api.avvisi.onRichiama((dati) => {
+          const uid = String((dati && dati.uid) || '');
+          const card = uid && Array.from(hostEl().children).find((c) => c.dataset.uid === uid && c.dataset.closing !== '1');
+          if (card && luogo(card) === 'fuori') { colloca(card, true); disponi(); }
+        });
+      }
     }
-    const vive = () => Array.from(hostEl().children).filter((c) => c.dataset.closing !== '1');
+    // Le vive dell'angolo: la colonna e le parcheggiate per il sistema non contano nel tetto della pila.
+    const vive = () => Array.from(hostEl().children).filter((c) => c.dataset.closing !== '1' && luogo(c) === 'angolo');
+    const tutteVive = () => Array.from(hostEl().children).filter((c) => c.dataset.closing !== '1');
     // Oltre il tetto aspettano le più vecchie: fuori vista e col tempo fermo, che parte intero quando tocca a loro.
     function disponi() {
       const live = vive();
-      if (live.length <= MAX_STACK) aperta = false;
-      const nascoste = aperta ? 0 : live.length - MAX_STACK;
+      const s = window.SN_AVVISI.inAttesa(live.length, MAX_STACK, aperta);
+      aperta = s.aperta;
+      const nascoste = s.attesa;
       live.forEach((c, i) => {
         const attesa = i < nascoste;
         if (attesa === (c.dataset.attesa === '1')) return;
         if (attesa) {
           c.dataset.attesa = '1';
+          c._inAttesa = true;
           if (c._tempo) c._tempo.annulla();
           c._tempo = null;
         } else {
           delete c.dataset.attesa;
+          if (sopraOra) c._letta = true;
           avviaTempo(c, c._durata);
         }
       });
@@ -1602,7 +1983,7 @@
         aperta = azione === 'apri';
         disponi();
       } else if (azione === 'chiudi-tutti') {
-        for (const c of vive()) dismiss(c);
+        for (const c of vive()) dismiss(c, 'chiuse_tutte');
       }
     }
     function uscita(card) {
@@ -1610,12 +1991,102 @@
       card._alChiudere = null;
       if (typeof fn === 'function') { try { fn(); } catch (_) {} }
     }
+    // Nella colonna non scade niente; nell'angolo della home anche chi resta finché lo si chiude ci sta il tempo di
+    // leggerlo, poi vola. Le parcheggiate per il sistema tengono i loro tempi: chi aspetta la loro chiusura non resta appeso.
+    const lettura = () => window.SN_AVVISI.durata(undefined, notifConfig.durationSec);
     function avviaTempo(card, ms) {
       if (card._tempo) card._tempo.annulla();
-      card._tempo = tempi.avvia(ms, () => dismiss(card));
+      card._tempo = null;
+      const qui = luogo(card);
+      if (qui === 'colonna') return;
+      const t = qui === 'fuori' ? ms : FORMA.tempoNellAngolo(ms, { home: inHome(), letturaMs: lettura() });
+      card._tempo = tempi.avvia(t, () => scaduta(card));
     }
-    function dismiss(card) {
+    // A tempo, e qualcuno aspetta che se ne vada (#2570): la sua scadenza è la sua chiusura, anche nella home.
+    const scadenzaAttesa = (card) => typeof card._alChiudere === 'function' && card._durata > 0;
+    function scaduta(card) {
+      if (luogo(card) === 'angolo' && FORMA.allaScadenza({ home: inHome(), scadenzaAttesa: scadenzaAttesa(card) }) === 'vola') vola(card);
+      else dismiss(card, 'scaduta');
+    }
+    // Il volo lo disegna la home (dall'angolo alla cima della colonna): qui l'avviso cambia solo posto.
+    function vola(card) {
+      if (card._tempo) card._tempo.annulla();
+      card._tempo = null;
+      card.dataset.vola = riduci() ? '0' : String(Date.now());
+      card.dataset.luogo = 'colonna';
+      disponi();
+    }
+    function colloca(card, forzaDavanti = false) {
+      const f = FORMA.forma({
+        davanti: forzaDavanti || davanti, home: inHome(), haCarta: !!card.dataset.carta, riduciMovimento: riduci(), scadenzaAttesa: scadenzaAttesa(card),
+      });
+      if (f === 'angolo' || f === 'sistema') {
+        card.dataset.luogo = f === 'sistema' ? 'fuori' : 'angolo';
+        avviaTempo(card, card._durata);
+        if (f === 'sistema') chiediAlSistema(card);
+      } else {
+        // `carta`: se la home ha già la carta di questa cosa la fa notare e l'avviso se ne va; se no resta una carta.
+        if (card._tempo) card._tempo.annulla();
+        card._tempo = null;
+        card.dataset.vola = '0';
+        card.dataset.luogo = 'colonna';
+      }
+      return f;
+    }
+    function chiediAlSistema(card) {
+      if (!card.dataset.uid) card.dataset.uid = `${Date.now().toString(36)}-${card.dataset.nid}-${Math.random().toString(36).slice(2, 8)}`;
+      const fuori = tutteVive().filter((c) => luogo(c) === 'fuori');
+      for (const c of fuori.slice(0, Math.max(0, fuori.length - FUORI_MAX))) dismiss(c, 'scaduta');
+      const resta = () => {
+        if (luogo(card) !== 'fuori' || card.dataset.closing === '1') return;
+        colloca(card, true);
+        disponi();
+      };
+      const chiesta = api.avvisi && api.avvisi.sistema ? api.avvisi.sistema({
+        uid: card.dataset.uid,
+        testo: card.querySelector('.shell-notif-msg')?.textContent || '',
+        titolo: card.dataset.titolo || '',
+        chiave: card.dataset.key || card.dataset.unica || '',
+      }) : false;
+      Promise.resolve(chiesta).then((ok) => { if (!ok) resta(); }, resta);
+    }
+    // Tornato davanti, quello che aspettava di essere chiuso riprende il suo posto qui; a tempo resta solo nel sistema.
+    function cambiaDavanti(ora) {
+      if (ora === davanti) return;
+      davanti = ora;
+      if (!ora) return;
+      let mosse = false;
+      for (const c of tutteVive()) {
+        if (luogo(c) === 'fuori' && !(c._durata > 0)) { colloca(c); mosse = true; }
+      }
+      if (mosse) disponi();
+    }
+    // Entrando nella home quelli che restavano finché li si chiude prendono il tempo di lettura, uscendo lo perdono;
+    // quello di una cosa che lì ha la sua carta lascia subito l'angolo, come se fosse nato nella home (#2390.1).
+    function cambiaLuogo() {
+      const ora = inHome();
+      if (ora === eraHome) return;
+      eraHome = ora;
+      let mosse = false;
+      for (const c of vive()) {
+        if (ora && davanti && c.dataset.carta) { delete c.dataset.attesa; colloca(c); mosse = true; continue; }
+        if (c.dataset.attesa === '1' || c._durata > 0) continue;
+        avviaTempo(c, c._durata);
+      }
+      if (mosse) disponi();
+    }
+    // Come è uscita di scena (#1470): il tipo e l'esito, mai il testo né l'etichetta del pulsante.
+    function contaUscita(card, esito) {
+      try {
+        Promise.resolve(api.message({
+          type: 'contatori_evento', misura: 'notifica', tipo: card._tipo || '', esito, letta: !!card._letta, inAttesa: !!card._inAttesa,
+        })).catch(() => {});
+      } catch (_) {}
+    }
+    // `esito`: scaduta, chiusa_x, azione_N, chiuse_tutte, sostituita; senza, l'ha ritirata chi l'aveva mostrata.
+    function dismiss(card, esito = 'ritirata') {
       if (!card || card.dataset.closing === '1') return;
+      contaUscita(card, esito);
       card.dataset.closing = '1';
       if (card._tempo) card._tempo.annulla();
       card._tempo = null;
@@ -1634,18 +2105,21 @@
       if (!Array.isArray(actions) || !actions.length) return;
       const bar = document.createElement('div');
       bar.className = 'shell-notif-actions';
+      let indice = 0;
       for (const a of actions) {
         if (!a || !a.label) continue;
+        const esito = `azione_${indice++}`;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'shell-notif-action';
         btn.textContent = a.label;
+        if (typeof a.verbo === 'string' && /^[a-zA-Z]{1,30}$/.test(a.verbo)) btn.dataset.verbo = a.verbo;
         btn.addEventListener('click', () => {
           // Il bottone resta sotto il puntatore mentre la notifica sparisce: un doppio clic
           // ripeterebbe l'azione (due schede da «Apri comunque»).
           if (card.dataset.closing === '1') return;
           try { a.onClick && a.onClick(); } catch (_) {}
-          dismiss(card);
+          dismiss(card, esito);
         });
         bar.appendChild(btn);
       }
@@ -1656,26 +2130,38 @@
     // `alChiudere`: chiamata una volta quando l'avviso esce di scena, in qualunque modo (X, tempo, azione, «Chiudi tutti»).
     // `unica`: finché una notifica con la stessa chiave è a schermo non ne nasce un'altra;
     // quella riparte da capo con le azioni nuove. Chiusa, la prossima ricompare subito.
+    // `indirizzo`: il sito da cui nasce l'avviso; nel filo se ne va con le pagine di quel sito (#1561).
     function show(text, opts) {
       if (!text) return null;
       opts = opts || {};
-      if (opts.key) dismissKey(opts.key);
+      if (opts.key) dismissKey(opts.key, 'sostituita');
       // Una durata scelta da chi chiama vale per la durata standard: quella delle Preferenze la riporta in scala.
       const chiesta = opts.durationSec != null ? Number(opts.durationSec) : window.SN_AVVISI.STANDARD_SEC;
-      const durata = window.SN_AVVISI.durata(Number.isFinite(chiesta) && chiesta >= 0 ? chiesta * 1000 : undefined, notifConfig.durationSec);
+      const durata = window.SN_AVVISI.durata(Number.isFinite(chiesta) && chiesta >= 0 ? chiesta * 1000 : undefined, {
+        sec: notifConfig.durationSec, pulsante: Array.isArray(opts.actions) && opts.actions.length > 0, testo: text, azioni: opts.actions,
+      });
 
       const chiave = opts.unica ? String(opts.unica) : '';
       const gemella = chiave && Array.from(hostEl().children)
         .find((c) => c.dataset.unica === chiave && c.dataset.closing !== '1');
       if (gemella) {
+        // Chi c'era è stata sostituita: la nuova riparte coi suoi segni.
+        contaUscita(gemella, 'sostituita');
+        gemella._tipo = typeof opts.tipo === 'string' ? opts.tipo : '';
+        gemella._letta = sopraOra && gemella.dataset.attesa !== '1';
+        gemella._inAttesa = false;
         if (gemella._alChiudere !== opts.alChiudere) uscita(gemella);
         gemella._alChiudere = typeof opts.alChiudere === 'function' ? opts.alChiudere : null;
+        gemella.dataset.indirizzo = opts.indirizzo ? String(opts.indirizzo) : '';
+        gemella.dataset.trascina = opts.trascinaDownloadId ? String(opts.trascinaDownloadId) : '';
         gemella.querySelector('.shell-notif-msg').textContent = text;
         azioni(gemella, opts.actions);
+        segni(gemella, opts);
         gemella._durata = durata;
-        // Rinnovata mentre aspettava dietro il «+N»: è la notizia più fresca, torna in vista in fondo.
-        if (gemella.dataset.attesa === '1') { hostEl().appendChild(gemella); disponi(); }
-        avviaTempo(gemella, durata);
+        // Rinnovata mentre aspettava dietro il «+N» (o nella colonna): è la notizia più fresca, torna in vista in fondo.
+        if (gemella.dataset.attesa === '1' || luogo(gemella) === 'colonna') { delete gemella.dataset.attesa; hostEl().appendChild(gemella); }
+        colloca(gemella);
+        disponi();
         return gemella;
       }
 
@@ -1684,8 +2170,11 @@
       card.dataset.nid = String(++seq);
       card._durata = durata;
       card._alChiudere = typeof opts.alChiudere === 'function' ? opts.alChiudere : null;
+      card._tipo = typeof opts.tipo === 'string' ? opts.tipo : '';
       if (opts.key) card.dataset.key = String(opts.key);
       if (chiave) card.dataset.unica = chiave;
+      if (opts.indirizzo) card.dataset.indirizzo = String(opts.indirizzo);
+      if (opts.trascinaDownloadId) card.dataset.trascina = String(opts.trascinaDownloadId);
 
       const msg = document.createElement('div');
       msg.className = 'shell-notif-msg';
@@ -1699,18 +2188,22 @@
       close.className = 'shell-notif-close';
       close.setAttribute('aria-label', 'Chiudi notifica');
       close.textContent = '×';
-      close.addEventListener('click', () => dismiss(card));
+      close.addEventListener('click', () => dismiss(card, 'chiusa_x'));
       card.appendChild(close);
       azioni(card, opts.actions);
+      segni(card, opts);
 
       hostEl().appendChild(card);
+      const forma = colloca(card);
       disponi();
+      if (sopraOra && card.dataset.attesa !== '1') card._letta = true;
       // forza reflow così la transizione di entrata parte
       // eslint-disable-next-line no-unused-expressions
       card.offsetHeight;
       card.classList.add('show');
 
-      const wantSound = opts.sound !== undefined
+      // Fuori da Filo suona la notifica del sistema, con la sua voce.
+      const wantSound = forma === 'sistema' ? false : opts.sound !== undefined
         ? opts.sound
         : (notifConfig.soundEnabled ? notifConfig.sound : false);
       if (wantSound && window.SN_SOUNDS) {
@@ -1719,21 +2212,30 @@
           window.SN_SOUNDS.play(tono, notifConfig.soundVolume);
         } catch (_) {}
       }
-
-      avviaTempo(card, durata);
       return card;
     }
+    // `carta`: la carta della home che racconta già la stessa cosa (timer:<id>, download:<id>); `icona` e `titolo`
+    // per la carta e la notifica del sistema; `uid`: lo stesso avviso mandato dal main a più finestre.
+    function segni(card, opts) {
+      const carta = window.SN_CARTE_HOME.cartaDiAvviso(opts.carta);
+      if (carta) card.dataset.carta = carta; else delete card.dataset.carta;
+      card.dataset.icona = FORMA.icona({ icona: opts.icona, carta, errore: !!opts.errore });
+      if (typeof opts.titolo === 'string' && opts.titolo.trim()) card.dataset.titolo = opts.titolo.trim().slice(0, 80);
+      else delete card.dataset.titolo;
+      if (typeof opts.uid === 'string' && opts.uid) card.dataset.uid = opts.uid.slice(0, 80);
+    }
     // Un avviso con chiave dice uno stato: quando lo stato cambia se ne va.
-    function dismissKey(key) {
+    function dismissKey(key, esito = 'ritirata') {
       for (const c of hostEl().querySelectorAll('.shell-notif')) {
-        if (c.dataset.key === String(key)) dismiss(c);
+        if (c.dataset.key === String(key)) dismiss(c, esito);
       }
     }
-    return { show, dismiss, dismissKey, rispecchia };
+    return { show, dismiss, dismissKey, rispecchia, cambiaLuogo };
   })();
 
   // Anche il toast semplice passa di qui, o non rispetterebbe la durata scelta.
-  function showToast(text) { return NOTIFS.show(text); }
+  // `tipo`: l'id della notifica per i contatori (#1470).
+  function showToast(text, tipo) { return NOTIFS.show(text, tipo ? { tipo } : undefined); }
 
   // ── Aprire uno scaricamento: se il file non c'è più, DILLO ──────────────
   // Il main risponde { ok:false, missing:true, error } quando il percorso non
@@ -1741,9 +2243,10 @@
   // risposta veniva buttata via e il clic non produceva nulla: il silenzio è
   // indistinguibile da un'app bloccata. Ora l'esito diventa un avviso, con la
   // cartella come via d'uscita (il file potrebbe essere lì rinominato).
-  function openDownloadFile(id, confirmed) {
+  // `luogo`: 'notifica' dai pulsanti di un avviso; senza, il pannello (contatori #1470).
+  function openDownloadFile(id, confirmed, luogo) {
     if (!api.downloads) return Promise.resolve();
-    return api.downloads.openFile(id, confirmed).then((res) => {
+    return api.downloads.openFile(id, confirmed, luogo).then((res) => {
       if (!res || res.ok !== false) return;
       // #588 — è un programma: aprirlo lo esegue. Il main non lo tocca finché
       // non torna un "sì" esplicito; la via di mezzo (guardare dov'è finito
@@ -1752,17 +2255,25 @@
       // sotto la pagina, e il clic sembrerebbe non fare niente.
       if (res.needsConfirm && chiediApertura) { chiediApertura(id, res.parti); return; }
       const opts = res.missing
-        ? { actions: [{ label: 'Apri cartella', onClick: () => openDownloadFolder(id) }] }
+        ? { actions: [{ label: 'Apri cartella', onClick: () => openDownloadFolder(id, 'notifica') }] }
         : undefined;
-      NOTIFS.show(res.error || 'Non è stato possibile aprire il file', opts);
+      avvisoErrore(res.error || 'Non è stato possibile aprire il file', 'file_non_aperto', opts);
     }).catch(() => {});
   }
-  function openDownloadFolder(id) {
+  function openDownloadFolder(id, luogo) {
     if (!api.downloads) return Promise.resolve();
-    return api.downloads.openFolder(id).then((res) => {
+    return api.downloads.openFolder(id, luogo).then((res) => {
       if (!res) return;
-      if (res.ok === false) { NOTIFS.show(res.error || 'Non è stato possibile aprire la cartella'); return; }
-      if (res.missing) NOTIFS.show('Il file non c’è più: ho aperto la cartella dov’era');
+      if (res.ok === false) { avvisoErrore(res.error || 'Non è stato possibile aprire la cartella', 'cartella_non_aperta'); return; }
+      if (res.missing && res.avviso) avvisoErrore(res.avviso, 'file_non_aperto');
+    }).catch(() => {});
+  }
+
+  // #1287 — «Riprova» da un avviso o da una riga: lo stesso indirizzo riparte nella stessa voce.
+  function riprovaDownload(id) {
+    if (!api.downloads || !api.downloads.riprova) return Promise.resolve();
+    return api.downloads.riprova(id).then((res) => {
+      if (res && res.ok === false) avvisoErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
     }).catch(() => {});
   }
 
@@ -1770,7 +2281,14 @@
   // programma?», dove la pagina non la copre.
   let chiediApertura = null;
 
+  if (api.onSuona) api.onSuona((info) => {
+    const S = window.SN_SOUNDS;
+    if (!S || !info || !S.TONES[info.tono]) return;
+    S.play(info.tono, info.volume);
+  });
+
   if (api.onToast) api.onToast((info) => {
+    if (info && typeof info.ritira === 'string') { NOTIFS.dismissKey(info.ritira); return; }
     if (!info || !info.text) return;
     let annullata = false;
     let allaChiusura = null;
@@ -1785,6 +2303,20 @@
           if (a && a.openUrl && !a.onClick) {
             return { label: a.label, onClick: () => api.tabs.openBlockedPopup(a.openUrl, a.apriComunque === true) };
           }
+          // #1824.1 — «Apri Zoom» sull'avviso di un'app chiesta da Filo: il main sa quale indirizzo, la shell solo il numero.
+          if (a && typeof a.apriApp === 'string' && !a.onClick && api.tabs.apriApp) {
+            const id = a.apriApp;
+            return { label: a.label, onClick: () => { Promise.resolve(api.tabs.apriApp(id)).catch(() => {}); } };
+          }
+          // #1905.15 — un documento che una scheda non mostra: lo apre il suo programma, come il bottone in chat.
+          if (a && typeof a.apriFile === 'string' && !a.onClick && MSG_FILO.FILE_APRI) {
+            const percorso = a.apriFile;
+            const fallito = (r) => NOTIFS.show((r && r.frase) || 'Il file non si è aperto', { tipo: 'indirizzo_fermato' });
+            return {
+              label: a.label,
+              onClick: () => api.message({ type: MSG_FILO.FILE_APRI, percorso }).then((r) => { if (!r || r.ok === false) fallito(r); }, () => fallito(null)),
+            };
+          }
           // #759 — la proposta dopo un accesso: «Resta connesso» su quel sito.
           if (a && typeof a.restaConnesso === 'string' && !a.onClick && api.tabs.restaConnesso) {
             const sito = a.restaConnesso;
@@ -1793,7 +2325,7 @@
           // F4 — la segnalazione automatica aspetta questo avviso (#784.6): Annulla la ferma, chiuderlo la fa partire.
           if (a && a.cancelAutoFeedback && !a.onClick) {
             const fbId = String(a.cancelAutoFeedback);
-            const nonRitirata = (r) => NOTIFS.show((r && r.frase) || 'Non sono riuscito a ritirare la segnalazione');
+            const nonRitirata = (r) => NOTIFS.show((r && r.frase) || 'Non sono riuscito a ritirare la segnalazione', { tipo: 'segnalazione_non_ritirata' });
             allaChiusura = () => { if (!annullata) api.message({ type: 'auto_feedback_parti', id: fbId }).catch(() => {}); };
             return {
               label: a.label,
@@ -1804,6 +2336,11 @@
               },
             };
           }
+          // #2398 — un dispositivo Bluetooth acceso: «Collega» o «Annulla»; esiti ed errori li dice il main con un altro avviso.
+          if (a && a.btAcceso && !a.onClick) {
+            const { id, fai } = a.btAcceso;
+            return { label: a.label, verbo: a.verbo, onClick: () => api.message({ type: 'bluetooth_acceso', id: String(id), fai: String(fai) }).catch(() => {}) };
+          }
           // #975 — la proposta del menu del sito: «Sì» lo mette al primo posto su quel sito, «Annulla» lo toglie.
           if (a && a.menuDelSito && !a.onClick) {
             const { sito, attivo } = a.menuDelSito;
@@ -1811,6 +2348,11 @@
               label: a.label,
               onClick: () => api.message({ type: 'menu_del_sito_imposta', sito, attivo: attivo === true, avvisa: attivo === true }).catch(() => {}),
             };
+          }
+          // #1813 — «Annulla» dopo un'eccezione per sito (pubblicità, finestre, sito bloccato, riquadro): la rimette com'era.
+          if (a && a.eccezione && !a.onClick) {
+            const e = a.eccezione;
+            return { label: a.label, onClick: () => api.message({ type: 'eccezione_sito', chi: e.chi, url: e.url, voce: e.voce, dentro: e.dentro === true, avvisa: false }).catch(() => {}) };
           }
           // #843 — «Annulla» dopo aver spento o riacceso Filo su un sito: rimette i siti di quel cambio.
           if (a && a.filoSpento && !a.onClick) {
@@ -1820,6 +2362,31 @@
               onClick: () => api.message({ type: 'filo_spento_imposta', siti: Array.isArray(siti) ? siti : [], spento: spento === true }).catch(() => {}),
             };
           }
+          // #967 — «Annulla» dopo un «Continua»: il sito esce dai fidati e l'avviso torna sulla pagina.
+          if (a && a.sitiFidati && !a.onClick) {
+            const voci = Array.isArray(a.sitiFidati.voci) ? a.sitiFidati.voci : [];
+            return { label: a.label, onClick: () => api.message({ type: 'siti_fidati_imposta', fidato: false, voci }).catch(() => {}) };
+          }
+          // #349 — «Riapri» dopo la pulizia delle schede: riporta quelle chiuse da quel giro.
+          if (a && Number.isInteger(a.riapriPulizia) && !a.onClick) {
+            const pulizia = a.riapriPulizia;
+            return {
+              label: a.label,
+              onClick: () => api.message({ type: 'riapri_pulizia_schede', pulizia }).then((r) => {
+                if (r && r.ok === false) NOTIFS.show('Quelle schede le ritrovi nel filo della home', { tipo: 'riordino_schede' });
+              }).catch(() => {}),
+            };
+          }
+          // #2086 — «Sblocca e chiudi» sull'avviso di una chiusura fermata dal blocco.
+          if (a && a.sbloccaEChiudi != null && !a.onClick && api.tabs.blocca) {
+            const id = a.sbloccaEChiudi;
+            return { label: a.label, onClick: () => api.tabs.blocca(id, false, true) };
+          }
+          // #2390 — «Ferma» sull'avviso del timer scaduto: quello che fa il pulsante della suoneria nella fila di schede.
+          if (a && typeof a.fermaTimer === 'string' && !a.onClick && MSG_FILO.FILO_STOP_TIMER_ALARM) {
+            const id = a.fermaTimer;
+            return { label: a.label, onClick: () => api.message({ type: MSG_FILO.FILO_STOP_TIMER_ALARM, id }).catch(() => {}).then(refreshRinging) };
+          }
           // #1123 — «Collega»: l'accesso a Google in una scheda, come la voce del menu dell'account.
           if (a && a.collegaGoogle && !a.onClick) return { label: a.label, onClick: () => collegaGoogle() };
           // #1039 — «Riavvia e aggiorna»: se l'installatore non parte Filo resta aperto, e lo dice.
@@ -1827,34 +2394,74 @@
             return {
               label: a.label,
               onClick: () => api.message({ type: 'aggiornamento_installa' }).then((res) => {
-                if (res && res.ok === false) NOTIFS.show(res.frase || 'Non sono riuscito ad avviare l’aggiornamento');
+                if (res && res.ok === false) avvisoErrore(res.frase || 'Non sono riuscito ad avviare l’aggiornamento', 'aggiornamento_non_avviato');
               }).catch(() => {}),
             };
           }
           // #410.1 — toast di fine scaricamento: apri il file / mostra in cartella.
           if (a && a.openDownloadId && !a.onClick && api.downloads) {
             const id = a.openDownloadId;
-            return { label: a.label, onClick: () => openDownloadFile(id) };
+            return { label: a.label, onClick: () => openDownloadFile(id, false, 'notifica') };
+          }
+          // #941.1 — l'avviso di via porta alla home, dove lo scaricamento avanza: una home già aperta, se c'è.
+          if (a && a.apriHome && !a.onClick) {
+            return {
+              label: a.label,
+              onClick: () => {
+                const home = state.tabs.find((t) => t.url && isHomeUrl(t.url));
+                if (home) api.tabs.activate(home.id); else api.tabs.open('filo://newtab/');
+              },
+            };
           }
           if (a && a.revealDownloadId && !a.onClick && api.downloads) {
             const id = a.revealDownloadId;
-            return { label: a.label, onClick: () => openDownloadFolder(id) };
+            return { label: a.label, onClick: () => openDownloadFolder(id, 'notifica') };
           }
           // #950 — il nome dato da solo a uno scaricamento: «Annulla» rimette quello con cui era arrivato.
           if (a && a.rimettiNomeDownloadId && !a.onClick && api.downloads && api.downloads.rimettiNome) {
             const id = a.rimettiNomeDownloadId;
             return {
               label: a.label,
-              onClick: () => api.downloads.rimettiNome(id).then((r) => {
-                if (r && r.ok) NOTIFS.show(r.cambiato ? `Il nome di prima era occupato: ora è «${r.nome}»` : `Nome di prima rimesso: ${r.nome}`);
-                else NOTIFS.show((r && r.frase) || 'Non sono riuscito a rimettere il nome di prima');
+              onClick: () => api.downloads.rimettiNome(id, 'notifica').then((r) => {
+                if (r && r.ok) NOTIFS.show(r.cambiato ? `Il nome di prima era occupato: ora è «${r.nome}»` : `Nome di prima rimesso: ${r.nome}`, { tipo: 'nome_rimesso', indirizzo: r.indirizzo || '' });
+                else avvisoErrore((r && r.frase) || 'Non sono riuscito a rimettere il nome di prima', 'nome_non_rimesso');
               }).catch(() => {}),
             };
           }
+          // #1287 — lo scaricamento non riuscito riparte nella stessa voce.
+          if (a && a.riprovaDownloadId && !a.onClick && api.downloads && api.downloads.riprova) {
+            const id = a.riprovaDownloadId;
+            return { label: a.label, onClick: () => riprovaDownload(id) };
+          }
+          // #906 — una pagina di Filo (i giudici fermi aprono Gestione): solo indirizzi filo://.
+          if (a && typeof a.apriFilo === 'string' && !a.onClick && /^filo:\/\/[a-z0-9-]+\/\S*$/i.test(a.apriFilo)) {
+            const url = a.apriFilo;
+            return { label: a.label, onClick: () => api.tabs.open(url) };
+          }
+          // #1509 — «Segnala» su un avviso di Filo: la segnalazione già scritta si apre in una home nuova.
+          if (a && typeof a.segnala === 'string' && a.segnala && !a.onClick && MSG_FILO.AVVISO_SEGNALA) {
+            const testo = a.segnala;
+            const fallito = (r) => NOTIFS.show((r && r.error) || 'Non sono riuscito ad aprire la segnalazione', { tipo: 'segnalazione_non_aperta' });
+            return {
+              label: a.label,
+              onClick: () => api.message({ type: MSG_FILO.AVVISO_SEGNALA, testo }).then((r) => { if (!r || r.ok === false) fallito(r); }, () => fallito(null)),
+            };
+          }
+          // #1357.2 — il nome che Filo non ha saputo dare: la casella per scriverlo, nella pagina Download.
+          if (a && a.rinominaDownloadId && !a.onClick) {
+            const id = a.rinominaDownloadId;
+            return { label: a.label, onClick: () => api.tabs.open(`filo://downloads/downloads.html?rinomina=${encodeURIComponent(id)}`) };
+          }
           return a;
+        }).map((t, i) => {
+          const v = opts.actions[i] && opts.actions[i].verbo;
+          return t && v && !t.verbo ? { ...t, verbo: v } : t;
         }),
       };
       if (allaChiusura) opts.alChiudere = allaChiusura;
+      // #588.8 — l'avviso di un file arrivato si trascina come il file: dove lo si lascia, arriva quello.
+      const delFile = info.opts.actions.find((a) => a && typeof a.openDownloadId === 'string');
+      if (delFile) opts.trascinaDownloadId = delFile.openDownloadId;
     }
     NOTIFS.show(info.text, opts);
   });
@@ -1880,6 +2487,9 @@
   if (api.downloads) {
     // id → record (lo schema pubblico definito nel main).
     const dls = new Map();
+    const ELENCO = window.SN_ELENCO_SCARICAMENTI;
+    const statoElenco = ELENCO.crea(dls);
+    const applicaEvento = (kind, item) => ELENCO.evento(statoElenco, kind, item);
     let panelOpen = false;
     let panel = null;
     // #588 — le domande sui programmi sono righe del pannello, che si apre sopra
@@ -1888,6 +2498,8 @@
     // nella riga che li ha chiesti (id → testo).
     const domandeApri = new Map();
     const avvisiRiga = new Map();
+    // #1287 — { n, nome } mentre la finestra in incognito aspetta di sapere cosa fare degli scaricamenti in corso.
+    let chiusura = null;
     // #588 — il «sì» di una domanda sui programmi non si dà col clic che l'ha
     // fatta comparire: la riga nasce dove la pagina ha appena mandato il
     // cursore, e un doppio clic risponderebbe senza leggerla. I pulsanti che
@@ -1899,13 +2511,7 @@
     const ACTIVE = new Set(['progressing', 'paused']);
     const isActive = (r) => r && ACTIVE.has(r.state);
 
-    function fmtBytes(n) {
-      n = Number(n) || 0;
-      if (n < 1024) return `${n} B`;
-      if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-      if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-      return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-    }
+    function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
     function pct(r) {
       if (r.totalBytes > 0) return Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100));
       return null; // indeterminato (server senza Content-Length)
@@ -1925,6 +2531,24 @@
     function aggiornaPannello() {
       if (!dls.size) { if (panelOpen) closePanel(); return; }
       if (panelOpen) renderPanel();
+    }
+
+    // A schermo intero il pannello resta solo finché porta una domanda: il solo elenco farebbe scendere la pagina
+    // sotto un riquadro vuoto a ogni sguardo alle schede (#2387). L'elenco sta nella home e nella pagina Download.
+    let schermoIntero = false;
+    const portaUnaDomanda = () => !!chiusura || domandeApri.size > 0
+      || Array.from(dls.values()).some((r) => r.state === 'pending');
+    function chiudiSeSoloElenco() {
+      if (panelOpen && schermoIntero && !portaUnaDomanda()) { closePanel(); return true; }
+      return false;
+    }
+    if (typeof api.onBroadcast === 'function') {
+      api.onBroadcast((m) => {
+        const tipo = globalThis.SN_MSG?.MSG?.FULLSCREEN_CHANGED || 'fullscreen_changed';
+        if (!m || m.type !== tipo) return;
+        schermoIntero = !!m.fullscreen;
+        chiudiSeSoloElenco();
+      });
     }
 
     function ensurePanel() {
@@ -1947,7 +2571,7 @@
       allBtn.type = 'button';
       allBtn.className = 'dl-panel-clear';
       allBtn.textContent = 'Vedi tutti';
-      allBtn.title = 'Apri l’elenco completo dei download';
+      allBtn.dataset.tip = 'Apri l’elenco completo dei download';
       allBtn.addEventListener('click', () => {
         api.tabs.open('filo://downloads/downloads.html');
         closePanel();
@@ -1956,9 +2580,9 @@
       clearBtn.type = 'button';
       clearBtn.className = 'dl-panel-clear';
       clearBtn.textContent = 'Svuota';
-      clearBtn.title = 'Rimuovi i download conclusi';
+      clearBtn.dataset.tip = 'Rimuovi i download conclusi';
       clearBtn.addEventListener('click', () => {
-        api.downloads.clear().then((r) => { syncFromList(r && r.items); }).catch(() => {});
+        api.downloads.clear().then((r) => { syncFromList(r); }).catch(() => {});
       });
       // Senza un tasto nella fila di tab (#941) questa è la strada per chiuderlo col mouse; chiudere non risponde.
       const closeBtn = document.createElement('button');
@@ -1974,6 +2598,12 @@
       head.appendChild(clearBtn);
       head.appendChild(closeBtn);
       panel.appendChild(head);
+      const domandaChiusura = document.createElement('div');
+      domandaChiusura.className = 'dl-chiusura';
+      domandaChiusura.id = 'dl-chiusura';
+      domandaChiusura.hidden = true;
+      domandaChiusura.setAttribute('role', 'alertdialog');
+      panel.appendChild(domandaChiusura);
       const list = document.createElement('div');
       list.className = 'dl-panel-list';
       list.id = 'dl-panel-list';
@@ -1984,6 +2614,7 @@
 
     function renderPanel() {
       ensurePanel();
+      if (chiudiSeSoloElenco()) return;
       const list = panel.querySelector('#dl-panel-list');
       const all = Array.from(dls.values()).sort((a, b) => {
         // Le domande in cima, poi gli attivi, poi per data d'inizio decrescente.
@@ -1991,7 +2622,8 @@
         if (rank(a) !== rank(b)) return rank(a) - rank(b);
         return String(b.startedAt || '').localeCompare(String(a.startedAt || ''));
       });
-      const firma = all.map((r) => `${r.id}:${r.state === 'pending' ? 'p' : ''}${domandeApri.has(r.id) ? 'a' : ''}`).join('|');
+      const firma = all.map((r) => `${r.id}:${r.state === 'pending' ? 'p' : ''}${domandeApri.has(r.id) ? 'a' : ''}`).join('|')
+        + (chiusura ? `|chiusura:${chiusura.n}` : '');
       if (firma !== firmaElenco) { firmaElenco = firma; elencoFermoDa = Date.now(); }
       if (!all.length) {
         const empty = document.createElement('div');
@@ -2003,6 +2635,7 @@
       } else {
         list.replaceChildren(...all.map(renderRow));
       }
+      disegnaChiusura();
       const manca = elencoFermoDa + ARMA_MS - Date.now();
       if (manca > 0 && !timerArma) {
         timerArma = setTimeout(() => { timerArma = null; if (panelOpen) renderPanel(); }, manca + 20);
@@ -2031,7 +2664,7 @@
         name.appendChild(tag);
       }
       name.appendChild(document.createTextNode(r.filename || 'download'));
-      name.title = r.filename || '';
+      name.dataset.tip = r.filename || '';
       row.appendChild(name);
 
       if (isActive(r)) {
@@ -2050,9 +2683,15 @@
       meta.className = 'dl-row-meta';
       const p = pct(r);
       if (isActive(r)) {
-        meta.textContent = p != null
+        let base = p != null
           ? `${p}% · ${fmtBytes(r.receivedBytes)} / ${fmtBytes(r.totalBytes)}`
           : `${fmtBytes(r.receivedBytes)} scaricati`;
+        // #1488 — un video in streaming dice cosa sta facendo quando non sono byte del file.
+        if (r.nota) base = p != null || r.receivedBytes ? `${r.nota} · ${base}` : r.nota;
+        // #1287 — quanto va veloce e quanto manca, misurati dal main.
+        let corsa = '';
+        try { corsa = window.SN_SCARICAMENTI_AVANZAMENTO.velocitaEResto(r); } catch (_) {}
+        meta.textContent = corsa ? `${base} · ${corsa}` : base;
       } else if (r.missing) {
         meta.textContent = `Non più sul disco · ${fmtBytes(r.totalBytes || r.receivedBytes)}`;
       } else if (r.state === 'pending') {
@@ -2060,6 +2699,9 @@
         // solo nell'avviso che l'utente può aver già chiuso.
         const da = provenienza(r);
         meta.textContent = da ? `${stateLabel(r)} · ${da}` : stateLabel(r);
+      } else if (r.state === 'interrupted' && r.nota) {
+        meta.textContent = `${stateLabel(r)} · ${r.nota}`;
+        meta.dataset.tip = r.nota;
       } else {
         meta.textContent = `${stateLabel(r)} · ${fmtBytes(r.totalBytes || r.receivedBytes)}`;
       }
@@ -2084,123 +2726,110 @@
 
       const actions = document.createElement('div');
       actions.className = 'dl-row-actions';
-      const addBtn = (label, fn, dice) => {
+      for (const a of azioniRiga(r, apri)) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'dl-row-btn';
-        b.textContent = label;
-        if (dice === 'si' && Date.now() - elencoFermoDa < ARMA_MS) b.disabled = true;
-        b.addEventListener('click', fn);
+        b.textContent = a.label;
+        if (a.si && !siArmato()) b.disabled = true;
+        b.addEventListener('click', a.fn);
         actions.appendChild(b);
-      };
-      if (r.state === 'pending') {
-        // Le stesse due risposte dell'avviso: chiuderlo non deve togliere la
-        // possibilità di rispondere (#588).
-        const rispondi = (allow) => api.downloads.confirm(r.id, allow).then((res) => {
-          if (res && res.ok === false) avvisiRiga.set(r.id, res.error || 'Risposta non registrata');
-          if (res && res.items) syncFromList(res.items);
-          else if (panelOpen) renderPanel();
-        }).catch(() => {});
-        addBtn('Scarica', () => rispondi(true), 'si');
-        addBtn('Non scaricare', () => rispondi(false));
-      } else if (isActive(r)) {
-        // Gli scaricamenti "a mano" (Salva immagine/video come…) non si mettono
-        // in pausa: meglio nessun pulsante che uno che non fa niente.
-        if (r.canPause !== false) {
-          if (r.state === 'paused') addBtn('Riprendi', () => api.downloads.resume(r.id).catch(() => {}));
-          else addBtn('Pausa', () => api.downloads.pause(r.id).catch(() => {}));
-        }
-        addBtn('Annulla', () => api.downloads.cancel(r.id).catch(() => {}));
-      } else if (apri) {
-        const rispondi = (fn) => { domandeApri.delete(r.id); if (fn) fn(); renderPanel(); };
-        addBtn('Apri comunque', () => rispondi(() => openDownloadFile(r.id, true)), 'si');
-        addBtn('Apri cartella', () => rispondi(() => openDownloadFolder(r.id)));
-        addBtn('Annulla', () => rispondi(null));
-      } else if (r.state === 'completed') {
-        if (!r.missing) addBtn('Apri file', () => openDownloadFile(r.id));
-        addBtn('Apri cartella', () => openDownloadFolder(r.id));
-        addBtn('Rimuovi', () => api.downloads.remove(r.id).then((res) => syncFromList(res && res.items)).catch(() => {}));
-      } else {
-        addBtn('Rimuovi', () => api.downloads.remove(r.id).then((res) => syncFromList(res && res.items)).catch(() => {}));
       }
       row.appendChild(actions);
-      if (r.state === 'completed' && !apri) {
-        row.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenuRiga(r); });
-        if (menuRiga.id === r.id && menuRiga.voci.length) {
-          row.classList.add('dl-row-con-menu');
-          row.appendChild(costruisciMenuRiga(r));
-        }
+      // #588.8 — un file arrivato si trascina dalla sua riga: sul campo per caricare file di un sito, nella chat.
+      if (r.state === 'completed' && !r.missing && api.downloads.trascina) {
+        row.draggable = true;
+        row.dataset.trascina = '1';
+        row.addEventListener('dragstart', (e) => {
+          e.preventDefault();
+          api.downloads.trascina(r.id).then((res) => {
+            if (res && res.ok === false && res.error) { avvisiRiga.set(r.id, res.error); if (panelOpen) renderPanel(); }
+          }).catch(() => {});
+        });
       }
+      row.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenuRiga(r, e.clientX, e.clientY); });
       return row;
     }
 
-    // #950 — il tasto destro su un file del pannello: le azioni della pagina Scaricamenti, compreso il nome
-    // sensato. Il menu si apre DENTRO la riga: fuori dal pannello lo coprirebbe la pagina, che sta sopra la barra.
-    // «Dai un nome sensato» porta alla pagina col riquadro aperto: nel pannello non c'è posto per casella ed esito.
-    const menuRiga = { id: '', voci: [] };
-    function chiudiMenuRiga() {
-      if (!menuRiga.id) return;
-      menuRiga.id = '';
-      menuRiga.voci = [];
-      if (panelOpen) renderPanel();
-    }
-    async function apriMenuRiga(riga) {
-      // La riga resta in pagina mentre il record cambia (nome nuovo, file sparito): conta quello di adesso.
-      const r = dls.get(riga.id) || riga;
-      const voci = [];
-      if (!r.missing) voci.push(['Apri file', () => openDownloadFile(r.id)]);
-      voci.push(['Apri cartella', () => openDownloadFolder(r.id)]);
-      const N = window.SN_NOMI_FILE;
-      if (!r.missing && !r.exe && N && N.tipoDi(r.filename)) {
-        let disp = false;
-        try { disp = !!((await api.message({ type: 'file_nome_stato' })) || {}).disponibile; } catch (_) { disp = false; }
-        if (disp) {
-          voci.push(['Dai un nome sensato', () => {
-            api.tabs.open(`filo://downloads/downloads.html?rinomina=${encodeURIComponent(r.id)}`);
-            closePanel();
-          }]);
-        }
-      }
-      if (!r.missing && r.nomeOriginale) {
-        voci.push(['Rimetti il nome di prima', () => api.downloads.rimettiNome(r.id).then((res) => {
+    // Le azioni di una riga per il suo stato e i loro nomi li decide SN_AZIONI_SCARICAMENTO, per i pulsanti e il tasto
+    // destro, come nella pagina Scaricamenti (#2555.7, #2817.1): qui ogni azione ha la sua funzione. `si`: la risposta
+    // che si arma dopo un attimo, spenta finché non lo è anche nel menu. `apri`: la domanda su un programma.
+    function siArmato() { return Date.now() - elencoFermoDa >= ARMA_MS; }
+    function fareRiga(r) {
+      const dopo = (res) => { if (res && res.ok === false) avvisiRiga.set(r.id, res.error || 'Non riuscito'); if (res && res.items) syncFromList(res); else if (panelOpen) renderPanel(); };
+      // Le stesse due risposte dell'avviso: chiuderlo non deve togliere la possibilità di rispondere (#588).
+      const rispondi = (allow) => api.downloads.confirm(r.id, allow).then((res) => {
+        if (res && res.ok === false) avvisiRiga.set(r.id, res.error || 'Risposta non registrata');
+        if (res && res.items) syncFromList(res);
+        else if (panelOpen) renderPanel();
+      }).catch(() => {});
+      const allaDomanda = (fn) => { domandeApri.delete(r.id); if (fn) fn(); renderPanel(); };
+      return {
+        scarica: () => rispondi(true),
+        nonScaricare: () => rispondi(false),
+        riprendi: () => api.downloads.resume(r.id).catch(() => {}),
+        pausa: () => api.downloads.pause(r.id).catch(() => {}),
+        annulla: () => api.downloads.cancel(r.id).catch(() => {}),
+        apriComunque: () => allaDomanda(() => openDownloadFile(r.id, true)),
+        // Chiude la domanda senza aprire niente.
+        lasciaStare: () => allaDomanda(null),
+        apriFile: () => openDownloadFile(r.id),
+        apriCartella: () => (domandeApri.has(r.id) ? allaDomanda(() => openDownloadFolder(r.id)) : openDownloadFolder(r.id)),
+        // Porta alla pagina col riquadro aperto: nel pannello non c'è posto per casella ed esito.
+        daiNome: () => { api.tabs.open(`filo://downloads/downloads.html?rinomina=${encodeURIComponent(r.id)}`); closePanel(); },
+        rimettiNome: () => api.downloads.rimettiNome(r.id).then((res) => {
           avvisiRiga.set(r.id, res && res.ok
             ? (res.cambiato ? `Il nome di prima era occupato: ora è «${res.nome}»` : `Nome di prima rimesso: ${res.nome}`)
             : ((res && res.frase) || 'Non sono riuscito a rimettere il nome di prima'));
           if (panelOpen) renderPanel();
-        }).catch(() => {})]);
+        }).catch(() => {}),
+        copiaPercorso: () => navigator.clipboard.writeText(String(r.savePath || '')).then(
+          () => avvisiRiga.set(r.id, 'Percorso copiato'), () => avvisiRiga.set(r.id, 'Copia non riuscita'),
+        ).then(() => { if (panelOpen) renderPanel(); }),
+        riprova: () => riprovaDownload(r.id),
+        riscarica: () => api.downloads.riscarica(r.id).then(dopo).catch(() => {}),
+        rimuovi: () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}),
+      };
+    }
+    function legaRiga(r, voci) {
+      const fai = fareRiga(r);
+      return voci.filter((v) => fai[v.id]).map((v) => ({ ...v, fn: fai[v.id] }));
+    }
+    function azioniRiga(r, apri) {
+      return legaRiga(r, window.SN_AZIONI_SCARICAMENTO.pulsanti(r, { domandaApri: !!apri }));
+    }
+
+    // #950 — il tasto destro su un file del pannello: le stesse voci della riga nella pagina Scaricamenti (#2817.1), a
+    // icone nel menu di Filo (#2555.4): è una finestra sopra la pagina.
+    // `giro` scarta la scelta di un menu di prima, e quella di un tasto destro superato mentre si chiedeva lo stato.
+    const menuRiga = { giro: 0, voci: [] };
+    async function apriMenuRiga(riga, x, y) {
+      const giro = ++menuRiga.giro;
+      menuRiga.voci = [];
+      // La riga resta in pagina mentre il record cambia (nome nuovo, file sparito, scaricamento finito): conta quello di adesso.
+      const r = dls.get(riga.id) || riga;
+      const apri = r.state === 'completed' && !r.missing ? domandeApri.get(r.id) : null;
+      const N = window.SN_NOMI_FILE;
+      let rinominabile = false;
+      if (r.state === 'completed' && !apri && !r.missing && !r.exe && N && N.tipoDi(r.filename)) {
+        try { rinominabile = !!((await api.message({ type: 'file_nome_stato' })) || {}).disponibile; } catch (_) { rinominabile = false; }
       }
-      voci.push(['Rimuovi', () => api.downloads.remove(r.id).then((res) => syncFromList(res && res.items)).catch(() => {})]);
-      menuRiga.id = r.id;
+      const voci = legaRiga(r, window.SN_AZIONI_SCARICAMENTO.tasto(r, { domandaApri: !!apri, rinominabile }));
+      if (giro !== menuRiga.giro || !panelOpen) return;
       menuRiga.voci = voci;
-      if (panelOpen) renderPanel();
-      const primo = panel && panel.querySelector('.dl-row-menu-voce');
-      if (primo) try { primo.focus({ preventScroll: false }); } catch (_) {}
+      api.popupMenu([{ type: 'griglia', oggetto: 'scaricamento' }, ...voci.map((a, i) => ({
+        label: a.label, action: `dl-riga:${giro}:${i}`, ...(a.verbo ? { verbo: a.verbo } : {}), ...(a.si && !siArmato() ? { disabled: true } : {}),
+      }))], Math.round(x), Math.round(y));
     }
-    function costruisciMenuRiga() {
-      const m = document.createElement('div');
-      m.className = 'dl-row-menu';
-      m.setAttribute('role', 'menu');
-      for (const [label, fn] of menuRiga.voci) {
-        const v = document.createElement('div');
-        v.className = 'dl-row-menu-voce';
-        v.setAttribute('role', 'menuitem');
-        v.tabIndex = 0;
-        v.textContent = label;
-        const scegli = () => { chiudiMenuRiga(); fn(); };
-        v.addEventListener('click', (e) => { e.stopPropagation(); scegli(); });
-        v.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scegli(); }
-        });
-        m.appendChild(v);
-      }
-      return m;
+    if (api.onMenuAction) {
+      api.onMenuAction((action) => {
+        const m = /^dl-riga:(\d+):(\d+)$/.exec(String(action || ''));
+        if (!m || Number(m[1]) !== menuRiga.giro) return;
+        const voce = menuRiga.voci[Number(m[2])];
+        menuRiga.voci = [];
+        if (voce) voce.fn();
+      });
     }
-    document.addEventListener('mousedown', (e) => {
-      if (menuRiga.id && !(e.target.closest && e.target.closest('.dl-row-menu'))) chiudiMenuRiga();
-    }, true);
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && menuRiga.id) { e.stopImmediatePropagation(); chiudiMenuRiga(); }
-    }, true);
 
     // reserveTop = altezza del pannello (capped) così la view della pagina
     // scende e il pannello non finisce sotto di essa. Vedi setTopInset in tabs.js.
@@ -2219,10 +2848,12 @@
       reserveForPanel();
       // Un file può sparire dal disco a pannello chiuso e nessun evento lo
       // annuncia: la lista si rilegge all'apertura, non dopo un clic a vuoto.
-      api.downloads.list().then((r) => { syncFromList(r && r.items); }).catch(() => {});
+      api.downloads.list().then((r) => { syncFromList(r); }).catch(() => {});
     }
     function closePanel() {
       panelOpen = false;
+      // Chiuso il pannello senza rispondere, la finestra in incognito resta aperta.
+      chiusura = null;
       // Chiudere il pannello è non rispondere: «aprirlo?» si ritira, mentre un programma in attesa resta in
       // attesa, e la risposta si dà dalla pagina Download o dalla carta della home.
       domandeApri.clear();
@@ -2235,9 +2866,9 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panelOpen) closePanel(); });
     window.addEventListener('resize', () => { if (panelOpen) reserveForPanel(); });
 
-    function syncFromList(items) {
-      dls.clear();
-      if (Array.isArray(items)) for (const r of items) dls.set(r.id, r);
+    // `res`: una risposta { items, rev }. Può essere più vecchia di eventi già arrivati: quelli restano (#2307).
+    function syncFromList(res) {
+      ELENCO.lista(statoElenco, res);
       for (const id of Array.from(domandeApri.keys())) {
         if (dls.get(id)?.state !== 'completed') domandeApri.delete(id);
       }
@@ -2245,11 +2876,57 @@
       if (panelOpen) renderPanel();
     }
 
+    // #1287 (D51) — la finestra in incognito si sta chiudendo con scaricamenti in corso: la domanda sta in cima al
+    // pannello, sopra la pagina. Le due risposte chiudono la finestra; chiudere il pannello la lascia aperta.
+    function disegnaChiusura() {
+      const el = panel && panel.querySelector('#dl-chiusura');
+      if (!el) return;
+      if (!chiusura) { el.hidden = true; el.replaceChildren(); return; }
+      const testo = document.createElement('div');
+      testo.className = 'dl-chiusura-testo';
+      if (chiusura.n === 1) {
+        // Il nome lo sceglie il sito: nel suo riquadro, come nelle altre domande della riga (#592.25).
+        riempiDomanda(testo, ['Chiudo la finestra, ma questo scaricamento non è finito: lo lascio finire?', { citazione: chiusura.nome }]);
+      } else {
+        testo.textContent = `Chiudo la finestra, ma ${chiusura.n} scaricamenti non sono finiti: li lascio finire?`;
+      }
+      const azioni = document.createElement('div');
+      azioni.className = 'dl-row-actions';
+      const spento = Date.now() - elencoFermoDa < ARMA_MS;
+      for (const [etichetta, scelta, nota] of [
+        ['Lascia finire', 'finire', 'Chiude la finestra: il file arriva lo stesso nella cartella Download'],
+        ['Annulla', 'annulla', 'Ferma lo scaricamento e chiude la finestra'],
+      ]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'dl-row-btn';
+        b.textContent = etichetta;
+        b.dataset.scelta = scelta;
+        b.dataset.tip = nota;
+        b.disabled = spento;
+        b.addEventListener('click', () => {
+          api.downloads.chiusura(scelta).then((res) => {
+            if (res && res.ok === false) { chiusura = null; if (panelOpen) renderPanel(); }
+          }).catch(() => {});
+        });
+        azioni.appendChild(b);
+      }
+      el.replaceChildren(testo, azioni);
+      el.hidden = false;
+    }
+    function chiediChiusura(items) {
+      const vive = (Array.isArray(items) ? items : []).filter((r) => r && r.id);
+      if (!vive.length) return;
+      for (const r of vive) applicaEvento('progress', r);
+      chiusura = { n: vive.length, nome: vive[0].filename || 'download' };
+      if (panelOpen) renderPanel(); else openPanel();
+    }
+
     // Aggiornamenti live dal main (start/progress/done/error/removed).
     api.downloads.onEvent((info) => {
+      if (info && info.kind === 'chiusura') { chiediChiusura(info.items); return; }
       if (!info || !info.item) return;
-      if (info.kind === 'removed') dls.delete(info.item.id);
-      else dls.set(info.item.id, info.item);
+      applicaEvento(info.kind, info.item);
       if (info.item.state !== 'completed' || info.kind === 'removed') domandeApri.delete(info.item.id);
       aggiornaPannello();
       // Il main manda 'ask' solo alla finestra da cui parte lo scaricamento.
@@ -2265,7 +2942,10 @@
     // Le domande sui programmi a pezzi: il nome lo sceglie il sito, e fra le parole di Filo potrebbe chiudere le
     // virgolette e continuare con la sua voce. Sta in un riquadro suo, come nei popup di conferma (#592.7).
     function partiScarica(r) {
-      try { return window.SN_ESEGUIBILI.partiScarica(r.filename, r.site, r.siteUncertain, r.servedBy); } catch (_) {}
+      try {
+        if (r.chiede === 'piuFile') return window.SN_ESEGUIBILI.partiPiuFile(r.filename, r.fermati);
+        return window.SN_ESEGUIBILI.partiScarica(r.filename, r.site, r.siteUncertain, r.servedBy);
+      } catch (_) {}
       return ['Il file', { citazione: String(r.filename || '') }, 'è un programma. Scaricarlo?'];
     }
 
@@ -2303,10 +2983,14 @@
     };
 
     // Cronologia iniziale (sopravvive al riavvio).
-    api.downloads.list().then((r) => { syncFromList(r && r.items); }).catch(() => {});
+    api.downloads.list().then((r) => { syncFromList(r); }).catch(() => {});
   }
 
-  newBtn.addEventListener('click', () => api.tabs.open('filo://newtab/'));
+  newBtn.addEventListener('click', () => api.tabs.open('filo://newtab/', 'pulsante_scheda'));
+  newBtn.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    openNewTabContextMenu(e.clientX, e.clientY);
+  });
   backBtn.addEventListener('click', () => { const a = activeTab(); if (a) api.tabs.back(a.id); });
   fwdBtn.addEventListener('click', () => { const a = activeTab(); if (a) api.tabs.forward(a.id); });
   reloadBtn.addEventListener('click', () => { const a = activeTab(); if (a) api.tabs.reload(a.id); });
@@ -2322,26 +3006,28 @@
     const meta = e.ctrlKey || e.metaKey;
     if (meta && e.key.toLowerCase() === 't') {
       e.preventDefault();
-      api.tabs.open('filo://newtab/');
+      // Con Shift riapre l'ultima scheda chiusa, come in ogni browser (#1476); tenuto premuto non svuota l'archivio.
+      if (e.shiftKey) { if (!e.repeat) api.tabs.riapriChiusa(); } else api.tabs.open('filo://newtab/', e.repeat ? '' : 'scorciatoia');
     } else if (meta && e.key.toLowerCase() === 'w') {
       e.preventDefault();
-      const a = activeTab(); if (a) api.tabs.close(a.id);
+      const a = activeTab(); if (a) api.tabs.close(a.id, 'ctrl_w');
     } else if (meta && e.key.toLowerCase() === 'l') {
-      // L'indirizzo si scrive dalla home, quindi Ctrl+L apre la home.
+      // L'indirizzo si digita dalla home: la stessa porta del tasto premuto in una pagina.
       e.preventDefault();
       const a = activeTab();
-      if (a) api.tabs.navigate(a.id, 'filo://newtab/');
+      if (a) api.tabs.scriviIndirizzo(a.id);
       else api.tabs.open('filo://newtab/');
     } else if (meta && e.key.toLowerCase() === 'r') {
       e.preventDefault();
-      const a = activeTab(); if (a) api.tabs.reload(a.id);
+      const a = activeTab(); if (a) api.tabs.reload(a.id, e.repeat ? '' : 'scorciatoia');
     } else {
-      // Salto alla N-esima scheda col fuoco sulla barra (per le pagine ci pensa il main). La
-      // combinazione la decide src/shared/tasti.js: regola in CLAUDE.md § Mac.
-      const idx = TASTI ? TASTI.indiceSaltoScheda(e, undefined, (state.tabs || []).length) : null;
+      // Salto alla N-esima scheda col fuoco sulla barra (per le pagine ci pensa il main; Ctrl+Tab lo prende il main da
+      // ogni vista). La combinazione la decide src/shared/tasti.js: regola in CLAUDE.md § Mac.
+      const schede = state.tabs || [];
+      const idx = TASTI ? TASTI.indiceSaltoScheda(e, undefined, schede.length) : null;
       if (idx != null) {
         e.preventDefault();
-        const tab = state.tabs[idx];
+        const tab = schede[idx];
         if (tab) api.tabs.activate(tab.id);
       }
     }
@@ -2499,10 +3185,18 @@
       }
       const voce = { pagina, url: info.url, carta: null, ultimo: ora, chiusa: false };
       popupAvvisati.set(tabId, voce);
-      voce.carta = NOTIFS.show(testo, {
-        durationSec: 8,
-        actions: [{ label: 'Apri', onClick: () => { try { api.tabs.openBlockedPopup(voce.url, false, tabId); } catch (_) {} } }],
-      });
+      const apri = () => { try { api.tabs.openBlockedPopup(voce.url, false, tabId); } catch (_) {} };
+      const actions = [{ label: 'Apri', onClick: apri }];
+      // #1276.2 — un sito che apre finestre legittime le apre da solo anche dopo: l'avviso non torna.
+      if (!info.app && /^https?:/i.test(pagina)) {
+        actions.push({
+          label: 'Consenti sempre su questo sito',
+          onClick: () => {
+            Promise.resolve(api.message({ type: 'eccezione_sito', chi: 'popup', dentro: true, tabId })).catch(() => {}).then(apri);
+          },
+        });
+      }
+      voce.carta = NOTIFS.show(testo, { durationSec: 8, tipo: 'popup_bloccato', actions });
       const x = voce.carta && voce.carta.querySelector('.shell-notif-close');
       if (x) x.addEventListener('click', () => { voce.chiusa = true; });
     });
@@ -2516,14 +3210,16 @@
 
   // ─── Domande dei permessi (#591.1) ──────────────────────────────────────
   // Microfono, fotocamera, appunti, posizione: la pagina chiede, risponde l'utente qui, nella cornice, dove la pagina
-  // non la copre e non la può imitare. Si vede solo la domanda della scheda in primo piano; le altre aspettano il loro turno.
+  // non la copre e non la può imitare. Si vedono le domande della scheda in primo piano, una riga ciascuna (#1069.2: due
+  // cartelle chieste insieme sono due righe col loro nome); quelle delle altre schede aspettano il loro turno.
   if (api.tabs.onPermesso && api.tabs.rispondiPermesso) {
     const domande = [];
     let bar = null;
-    let mostrata = null;
+    let mostrate = [];
     let attiva = null;
-
-    let timerArma = null;
+    // La domanda → la sua riga, che resta ferma (e armata) mentre si risponde alle altre.
+    const righe = new Map();
+    let domandaDelMenu = null;
 
     const COSA = (d) => {
       if (d.tipo === 'appunti') return { testo: 'vuole leggere quello che hai copiato', icone: ['clipboard'] };
@@ -2534,6 +3230,8 @@
       if (d.tipo === 'presenza') return { testo: 'vuole sapere quando sei al computer', icone: ['user'] };
       if (d.tipo === 'strumenti') return { testo: 'vuole comandare gli strumenti musicali collegati', icone: ['readAloud'] };
       if (d.tipo === 'rete') return { testo: 'vuole collegarsi agli apparecchi della tua rete', icone: ['wifi'] };
+      if (d.tipo === 'scaricamenti') return { testo: 'vuole scaricare più file senza un tuo clic', icone: ['download'] };
+      if (d.tipo === 'app') return { testo: 'vuole aprire', nome: String((d.oggetto && d.oggetto.nome) || ''), icone: ['openTab'] };
       if (d.tipo === 'file') {
         const o = d.oggetto || {};
         const nome = String(o.nome || '');
@@ -2559,21 +3257,23 @@
       return bar;
     };
 
-    const rispondiA = (d, si, fonte) => {
+    // `unaVolta`: «Solo questa volta», il sì per la pagina aperta (#586.1).
+    const rispondiA = (d, si, fonte, unaVolta) => {
       const i = domande.indexOf(d);
       if (i >= 0) domande.splice(i, 1);
-      api.tabs.rispondiPermesso(d.id, si, fonte).catch(() => {});
+      api.tabs.rispondiPermesso(d.id, si, fonte, unaVolta === true).catch(() => {});
       mostraDomanda();
     };
 
-    const creaConsenti = (d) => {
-      const si = document.createElement('button');
-      si.type = 'button';
-      si.className = 'permesso-btn permesso-si';
-      si.textContent = 'Consenti';
-      si.addEventListener('click', () => rispondiA(d, true));
-      return si;
+    const bottone = (classe, testo, fai) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `permesso-btn ${classe}`;
+      b.textContent = testo;
+      b.addEventListener('click', fai);
+      return b;
     };
+    const creaConsenti = (d) => bottone('permesso-si', d.tipo === 'app' ? 'Apri sempre' : 'Consenti', () => rispondiA(d, true));
 
     const fontiDelloSchermo = (d) => (Array.isArray(d.fonti) ? d.fonti : []).map((f) => {
       const bt = document.createElement('button');
@@ -2581,7 +3281,7 @@
       bt.className = 'permesso-btn permesso-fonte';
       bt.dataset.tipo = String(f.tipo || '');
       const nome = f.questa ? 'Questa scheda' : String(f.nome || '');
-      bt.dataset.tip = nome;
+      bt.dataset.tip = String(f.aiuto || nome);
       const vista = document.createElement('span');
       vista.className = 'permesso-fonte-vista';
       if (typeof f.anteprima === 'string' && f.anteprima.startsWith('data:image/')) {
@@ -2600,20 +3300,39 @@
       return bt;
     });
 
-    // Funzioni come costanti: una dichiarazione dentro il blocco rimpiazzerebbe il `render` della shell.
-    const mostraDomanda = () => {
-      const d = domande.find((x) => x.tabId === attiva) || null;
-      if (d === mostrata) return;
-      mostrata = d;
-      const b = ensureBar();
-      clearTimeout(timerArma);
-      if (!d) {
-        b.hidden = true;
-        b.replaceChildren();
-        document.documentElement.style.removeProperty('--sopra-permessi');
-        riservaSopra('permessi', 0);
-        return;
+    // Il tasto destro sulla domanda (#586.1): il sì per la pagina aperta, i permessi del sito, a cosa serve.
+    const menuDellaDomanda = (d, x, y) => {
+      const N = window.SN_NOMI_PERMESSI;
+      const cartella = !(d.tipo === 'file' && d.oggetto && d.oggetto.cartella === false);
+      const serve = [...new Set((Array.isArray(d.parti) ? d.parti : []).map((p) => (N ? N.aCosaServe(p, { cartella }) : '')).filter(Boolean))];
+      const voci = [{ type: 'griglia', oggetto: 'domandaPermesso' }];
+      if (d.tipo !== 'schermo') {
+        voci.push(d.tipo === 'app'
+          ? { label: 'Apri solo questa volta', verbo: 'openTab', action: 'permesso-una-volta' }
+          : { label: 'Consenti solo questa volta', verbo: 'allow', action: 'permesso-una-volta' });
       }
+      if (d.origine) voci.push({ label: 'Gestisci i permessi di questo sito', verbo: 'settings', action: 'permesso-gestisci' });
+      for (const s of serve) voci.push({ label: s, info: true });
+      domandaDelMenu = d;
+      api.popupMenu(voci, Math.round(x), Math.round(y));
+    };
+    // La voce del menu vale quanto il pulsante: spento dall'armamento contro le raffiche, non concede (#586.1).
+    const armata = (d) => {
+      const r = righe.get(d);
+      return Boolean(r && r.consensi.length && r.consensi.every((c) => !c.disabled));
+    };
+    if (api.onMenuAction) {
+      api.onMenuAction((action) => {
+        if (action !== 'permesso-una-volta' && action !== 'permesso-gestisci') return;
+        const d = domandaDelMenu;
+        domandaDelMenu = null;
+        if (!d) return;
+        if (action === 'permesso-gestisci') api.tabs.open(`filo://security/security.html#permessi=${encodeURIComponent(d.origine)}`);
+        else if (domande.includes(d) && armata(d)) rispondiA(d, true, undefined, true);
+      });
+    }
+
+    const creaRiga = (d) => {
       const cosa = COSA(d);
       const icone = document.createElement('span');
       icone.className = 'permesso-icone';
@@ -2632,7 +3351,7 @@
         const s = document.createElement('span');
         s.className = 'permesso-sotto';
         s.textContent = (sotto.length > 24 ? '…' + sotto.slice(-23) : sotto) + '.';
-        s.title = d.host || '';
+        s.dataset.tip = d.host || '';
         chi.appendChild(s);
       }
       const host = document.createElement('strong');
@@ -2644,37 +3363,58 @@
       msg.append(chi, ' ', testo);
       if (cosa.nome) {
         // Un nome lunghissimo non spinge giù la pagina di righe: si accorcia in mezzo, l'estensione resta, intero al passaggio.
+        // Il nome lo sceglie chi ha creato il file: sta nel suo riquadro, non fra virgolette che può chiudere da sé (#592.21).
         const n = document.createElement('strong');
         n.className = 'permesso-oggetto';
         const c = Array.from(cosa.nome);
-        n.textContent = '«' + (c.length > 60 ? c.slice(0, 40).join('') + '…' + c.slice(-19).join('') : cosa.nome) + '»';
-        n.title = String(cosa.percorso || cosa.nome);
+        n.textContent = c.length > 60 ? c.slice(0, 40).join('') + '…' + c.slice(-19).join('') : cosa.nome;
+        n.dataset.tip = String(cosa.percorso || cosa.nome);
         msg.append(' ', n);
       }
       // Lo schermo (#586): ogni cosa che si può mostrare è il suo «Consenti», e la scelta vale per questa volta.
-      const consensi = d.tipo === 'schermo' ? fontiDelloSchermo(d) : [creaConsenti(d)];
-      // Consenti si arma dopo ARMA_MS senza clic sulla striscia: una raffica che continua lo tiene spento (#591, giro 20).
-      const arma = () => {
+      // Gli altri hanno anche «Solo questa volta» (#586.1), il sì per la pagina aperta.
+      const consensi = d.tipo === 'schermo' ? fontiDelloSchermo(d)
+        : [bottone('permesso-una-volta', 'Solo questa volta', () => rispondiA(d, true, undefined, true)), creaConsenti(d)];
+      const r = { el: document.createElement('div'), consensi, timer: null };
+      // I sì si armano dopo ARMA_MS senza clic sulla striscia: una raffica che continua li tiene spenti (#591, giro 20).
+      r.arma = () => {
         for (const c of consensi) c.disabled = true;
-        clearTimeout(timerArma);
-        timerArma = setTimeout(() => { if (mostrata === d) for (const c of consensi) c.disabled = false; }, ARMA_MS);
+        clearTimeout(r.timer);
+        r.timer = setTimeout(() => { if (righe.get(d) === r) for (const c of consensi) c.disabled = false; }, ARMA_MS);
       };
-      arma();
-      b.onpointerdown = () => { if (consensi.some((c) => c.disabled)) arma(); };
-      const no = document.createElement('button');
-      no.type = 'button';
-      no.className = 'permesso-btn permesso-no';
-      no.textContent = 'Non consentire';
-      no.addEventListener('click', () => rispondiA(d, false));
-      b.classList.toggle('permesso-schermo', d.tipo === 'schermo');
+      r.arma();
+      const no = bottone('permesso-no', d.tipo === 'app' ? 'Non aprire' : 'Non consentire', () => rispondiA(d, false));
+      r.el.className = 'permesso-riga';
+      r.el.classList.toggle('permesso-schermo', d.tipo === 'schermo');
       if (d.tipo === 'schermo') {
         const fila = document.createElement('div');
         fila.className = 'permesso-fonti';
         fila.append(...consensi);
-        b.replaceChildren(icone, msg, no, fila);
+        r.el.append(icone, msg, no, fila);
       } else {
-        b.replaceChildren(icone, msg, no, ...consensi);
+        r.el.append(icone, msg, no, ...consensi);
       }
+      r.el.addEventListener('contextmenu', (e) => { e.preventDefault(); menuDellaDomanda(d, e.clientX, e.clientY); });
+      return r;
+    };
+
+    // Funzioni come costanti: una dichiarazione dentro il blocco rimpiazzerebbe il `render` della shell.
+    const mostraDomanda = () => {
+      const qui = domande.filter((x) => x.tabId === attiva);
+      if (qui.length === mostrate.length && qui.every((d, i) => d === mostrate[i])) return;
+      mostrate = qui;
+      const b = ensureBar();
+      for (const [d, r] of [...righe]) if (!qui.includes(d)) { clearTimeout(r.timer); righe.delete(d); }
+      if (!qui.length) {
+        b.hidden = true;
+        b.replaceChildren();
+        document.documentElement.style.removeProperty('--sopra-permessi');
+        riservaSopra('permessi', 0);
+        return;
+      }
+      for (const d of qui) if (!righe.has(d)) righe.set(d, creaRiga(d));
+      b.onpointerdown = () => { for (const r of righe.values()) if (r.consensi.some((c) => c.disabled)) r.arma(); };
+      b.replaceChildren(...qui.map((d) => righe.get(d).el));
       b.hidden = false;
       requestAnimationFrame(() => {
         const h = Math.ceil(b.getBoundingClientRect().height);

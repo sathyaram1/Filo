@@ -15,16 +15,19 @@
     return Math.min(ATTESA_MAX_MS, base + Math.floor(Math.random() * 250));
   }
 
-  function dormi(ms, signal) {
+  // `sveglie`: chi ferma la coda le chiama tutte, così un fermo non aspetta le attese di chi stava per riprovare.
+  function dormi(ms, signal, sveglie) {
     return new Promise((ok) => {
       if (signal && signal.aborted) { ok(); return; }
       const t = setTimeout(fine, ms);
       function fine() {
         clearTimeout(t);
         if (signal) signal.removeEventListener('abort', fine);
+        if (sveglie) sveglie.delete(fine);
         ok();
       }
       if (signal) signal.addEventListener('abort', fine, { once: true });
+      if (sveglie) sveglie.add(fine);
     });
   }
 
@@ -55,6 +58,12 @@
     let fermo = null;
     const interrotto = () => Boolean(signal && signal.aborted);
     const attivi = new Map(); // id del lavoratore → la sua corsa
+    const sveglie = new Set();
+
+    function ferma(err) {
+      if (!fermo) fermo = err || new Error('lavoro fallito');
+      for (const sveglia of Array.from(sveglie)) sveglia();
+    }
 
     function rallenta() {
       riusciteDiFila = 0;
@@ -100,7 +109,7 @@
             if ((tipo === 'lento' || tipo === 'passeggero') && job.tentativo < tentativi) {
               job.tentativo++;
               if (tipo === 'lento') rallenta();
-              await dormi(attesa(job.tentativo, err), signal);
+              await dormi(attesa(job.tentativo, err), signal, sveglie);
               if (interrotto() || fermo) return;
               continue;
             }
@@ -108,7 +117,7 @@
               scartati.push({ indice: job.indice, errore: err });
               break;
             }
-            if (!fermo) fermo = err || new Error('lavoro fallito');
+            ferma(err);
             return;
           }
           fatti++;
