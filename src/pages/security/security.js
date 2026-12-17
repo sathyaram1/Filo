@@ -974,6 +974,7 @@
     setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
     syncSiteBlockEnabled();
     $('sec-cat-pagine').checked = sblk.categoriePagine !== false;
+    $('sec-guardiano').checked = sec.guardianoUscita !== false;
     catSb = sblk;
     renderCategorieBloccate();
     // #588 — conferma prima di scaricare/aprire un programma. Default ON: la
