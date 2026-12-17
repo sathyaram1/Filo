@@ -232,7 +232,8 @@ for (const [forma, apertura] of Object.entries(SVG)) {
     if (forma === 'href') await page.screenshot({ path: 'tests/.shots/1307-link-svg.png' });
 
     await app.evaluate(({ clipboard }) => clipboard.writeText('vuoto'));
-    await menu.voce('Copia URL').click();
+    // Condividi senza riquadro del sistema mette l'indirizzo negli appunti (#3069.5).
+    await menu.scegli(menu.icona('share').first());
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://paypa1.com/login');
   });
 }
