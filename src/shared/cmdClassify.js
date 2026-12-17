@@ -349,7 +349,8 @@
       // rg e find senza le opzioni che lanciano o cancellano cercano un testo: `rg "prezzo del"` non cancella (#2986).
       // Così tar e zip: `zip -r foto.zip "Foto del mare"` non cancella (#2986.1). Dopo un comando che git lancia da sé
       // le parole scritte non sono più quelle del pezzo: lì tar e zip restano da guardare parola per parola.
-      const archivio = ARCHIVI_ESEGUONO[prog] && tokScritti.length === tok.length && !ARCHIVI_ESEGUONO[prog](tokScritti.slice(1));
+      const comeScritto = tokScritti.length === tok.length && tokScritti.every((x, i) => x.toLowerCase() === tok[i]);
+      const archivio = ARCHIVI_ESEGUONO[prog] && comeScritto && !ARCHIVI_ESEGUONO[prog](tokScritti.slice(1));
       const lanciaSolo = LANCIANO_SOLO_CON[prog];
       const inerte = INERTI.has(prog) || (LEVEL1_ESEGUE[prog] && !LEVEL1_ESEGUE[prog](testo)) || archivio
         || (lanciaSolo && !tok.slice(1).some((x) => lanciaSolo.has(x)));
