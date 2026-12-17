@@ -1,7 +1,8 @@
 // Verifica #1829 giro 1: sulla pagina di un mazzo l'esportazione è un pulsante che crea il file nella pagina (come
 // fanno molti siti, senza un indirizzo del file). Chiesta in chat, il .csv arriva nei Download.
 // L'agente finto usa lo strumento di oggi con l'indirizzo della pagina: chi corregge con uno strumento diverso adatta
-// qui la sua chiamata, non l'attesa.
+// qui la sua chiamata, non l'attesa. Dal perimetro delle uscite (#533) la richiesta dichiara lo scaricamento prima di
+// leggere, come fa il modello vero (giro 4): senza, lo scaricamento chiede il sì, e lì è la prova del giro 4.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
 import { confirmState, clickConfirm } from '../../helpers/confirm.mjs';
