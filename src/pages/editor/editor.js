@@ -1603,7 +1603,8 @@
   // src (+ alt), così nessun handler sopravvive al round-trip. Src: data:, http(s), blob:.
   const IMG_SRC_OK = /^(data:image\/|https?:|blob:)/i;
   function imgToPM(el) {
-    const src = (el.getAttribute('src') || '').trim();
+    // Mentre la foto si ritocca (#2347) si vede un'anteprima che muore con la pagina: si salva l'ultima versione finita.
+    const src = (el.dataset.fotoSalvata || el.getAttribute('src') || '').trim();
     if (!IMG_SRC_OK.test(src)) return null;
     const alt = el.getAttribute('alt') || '';
     return { type: 'image', attrs: { src, ...(alt ? { alt } : {}) } };
