@@ -261,7 +261,7 @@ test('un modello della chat che non vede le immagini risponde lo stesso, senza l
   expect(tutte[tutte.length - 1].model).toBe(MODELLO_CHAT);
 });
 
-test('«Valuta» non c’è in un campo vuoto né in una password; dall’Aiuto normale risponde il suo modello', async ({ app, openTab, testServer }) => {
+test('«Valuta» non c’è in un campo vuoto né in una password; dall’Aiuto normale risponde il suo modello', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const page = await apri(app, openTab, testServer, { risposte: [['', JSON.stringify({ text: 'Ciao.', status: 'done' })]] }, CON_PASSWORD);
   await page.fill('#pw', 'Gatto.Rosso.77');
@@ -273,15 +273,11 @@ test('«Valuta» non c’è in un campo vuoto né in una password; dall’Aiuto 
     await page.keyboard.press('Escape');
     await expect(menu.pannelli).toHaveCount(0);
   }
-  // Senza «Valuta» la conversazione resta dell'Aiuto, col suo modello.
+  // Senza «Valuta» la voce dell'Aiuto apre la chat della home accanto alla pagina (#2259), e non è una valutazione.
   await page.mouse.click(700, 500, { button: 'right' });
   await menuDi(page).voce('Chiedi a Filo').click();
-  const A = await paginaDellAiuto(app, page);
-  await A.fill('.sn-sidebar-input textarea', 'ciao');
-  await A.press('.sn-sidebar-input textarea', 'Enter');
-  await expect(A.locator('.sn-sidebar-msg-assistant', { hasText: 'Ciao.' })).toBeVisible({ timeout: 20_000 });
-  expect((await chiamate(app))[0].model).toBe(MODELLO_AIUTO);
-  expect(await valutaOggi(app), 'una domanda all’Aiuto non è una valutazione').toEqual({});
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.chatAccanto.aperta), { timeout: 8000 }).toBe(true);
+  expect(await valutaOggi(app), 'aprire l’Aiuto non è una valutazione').toEqual({});
 });
 
 test('sul suggerimento del correttore «Valuta» c’è una volta sola e apre l’Aiuto col testo del campo', async ({ app, openTab, testServer }) => {

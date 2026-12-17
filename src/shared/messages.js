@@ -635,6 +635,11 @@
     // Un tasto destro o una selezione dell'utente su un sito (#1509.2): lo strato nasce prima del riquadro. {} → { ok }
     RIQUADRI_PREPARA: 'riquadri_prepara',
     RIQUADRO_SOSTITUISCI: 'riquadro_sostituisci',    // main → content script { id, testo }: Sostituisci della Modifica
+    // Spiegazione e Aiuto sono la chat della home accanto alla pagina (#2259). Aperto ai siti, con un gesto vero.
+    CHAT_ACCANTO: 'chat_accanto',                    // { op: apri|alterna|chiudi, riferimento?: { titolo, testo }, spiega? } → { ok, aperta }
+    CHAT_ACCANTO_PREPARA: 'chat_accanto_prepara',    // main → chat accanto { riferimento?, invia? }
+    CHAT_ACCANTO_FUOCO: 'chat_accanto_fuoco',        // main → chat accanto: il cursore nella casella
+    CHAT_ACCANTO_CHIUDI: 'chat_accanto_chiudi',      // chat accanto → main: la sua X
     // L'Aiuto di un sito sta nello strato (#1509.3) e lavora sulla pagina sotto: lo strato chiede, il frame principale
     // della pagina fa e risponde; la pagina gli manda i gesti dell'utente sui passi indicati.
     AIUTO_ALLA_PAGINA: 'aiuto_alla_pagina',          // solo dallo strato: { op, args } → { ok, esito }

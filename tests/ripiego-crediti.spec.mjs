@@ -26,6 +26,7 @@ import { statoDi, conta, clicca, scrivi, tastoSullaScheda, paginaDellAiuto, pagi
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
 import { spiaAvvisiDellaBarra, finestraDavanti } from './helpers/avvisiDellaBarra.mjs';
+import { chatAccanto, accantoAperta } from './helpers/chatAccanto.mjs';
 
 // Sui siti spiegazione e Modifica stanno in uno shadow root chiuso (#1071): si leggono dal mondo dei content script.
 const testoDi = async (app, page, sel) => (await statoDi(app, page, sel))?.testo || '';
@@ -606,22 +607,20 @@ test('(I) «spiega» su una pagina con la chiave propria rifiutata: il riquadro,
     const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
   });
 
-  // La scorciatoia di «spiega»: il riquadro.
-  await seleziona();
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
-  });
-  await expect.poll(() => testoDi(app, page, '.sn-popup'), { timeout: 30000 }).toContain('RISPOSTA-DALLA-PERSONALE');
-  await expect.poll(() => testoDi(app, page, '.sn-popup .sn-key-fallback'))
-    .toBe('OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.');
-  await page.screenshot({ path: 'tests/.shots/662-spiega-riquadro.png' }).catch(() => {});
-  // Una domanda dopo, nello stesso riquadro: anche lei pagata così, anche lei lo dice.
-  const dove = await scrivi(app, page, '.sn-popup .sn-popup-input', 'e poi?');
-  await dove.keyboard.press('Enter');
-  await expect.poll(() => conta(app, page, '.sn-popup .sn-key-fallback'), { timeout: 30000 }).toBe(2);
-  await clicca(app, page, '.sn-popup .sn-popup-close');
-  await expect.poll(() => conta(app, page, '.sn-popup')).toBe(0);
+  // La scorciatoia di «spiega»: su un sito è la chat della home accanto alla pagina (#2259), con la sua riga.
+  const chat = await spiegaNellaChat(app, seleziona);
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'RISPOSTA-DALLA-PERSONALE' }).first()).toBeVisible({ timeout: 30000 });
+  await expect(chat.locator('.dash-bubble-note').first())
+    .toContainText('OpenRouter ha rifiutato la tua chiave (il suo credito è finito): ho risposto con la chiave di Filo.', { timeout: 15000 });
+  await chat.screenshot({ path: 'tests/.shots/662-spiega-chat-accanto.png' }).catch(() => {});
+  // Una domanda dopo, nella stessa chat: anche lei pagata così, e la riga resta a dirlo.
+  const risposte = chat.locator('.dash-bubble-filo', { hasText: 'RISPOSTA-DALLA-PERSONALE' });
+  const primaDomanda = await risposte.count();
+  await chat.locator('#input').fill('e poi?');
+  await chat.locator('#sendBtn').click();
+  await expect.poll(() => risposte.count(), { timeout: 30000 }).toBeGreaterThan(primaDomanda);
+  await expect(chat.locator('.dash-bubble-note').first()).toContainText('ho risposto con la chiave di Filo');
+  const noteConLaPersonale = await chat.locator('.dash-bubble-note').count();
 
   // Il tasto destro: la spiegazione nel menu (col tema scuro, da guardare nella foto).
   await page.evaluate(() => { document.documentElement.dataset.snTheme = 'dark'; });
@@ -636,17 +635,24 @@ test('(I) «spiega» su una pagina con la chiave propria rifiutata: il riquadro,
   await page.screenshot({ path: 'tests/.shots/662-spiega-menu.png' }).catch(() => {});
   await page.keyboard.press('Escape');
 
-  // Con la chiave che torna a rispondere nessuna riga: la risposta l'ha pagata lei.
+  // Con la chiave che torna a rispondere nessuna riga nuova: la risposta l'ha pagata lei.
   ownKeyStatus = 200;
   await page.evaluate(() => { document.querySelector('#t').textContent = 'Un’altra frase, da spiegare con la chiave buona.'; });
+  await spiegaNellaChat(app, seleziona);
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'RISPOSTA-DALLA-PROPRIA' }).first()).toBeVisible({ timeout: 30000 });
+  expect(await chat.locator('.dash-bubble-note').count()).toBe(noteConLaPersonale);
+});
+
+// «spiega» da tastiera su un sito: la chat accanto alla pagina, che parte con la selezione (#2259).
+async function spiegaNellaChat(app, seleziona) {
+  await app.evaluate(async () => { await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] }); });
   await seleziona();
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
     globalThis.__filoShortcuts.dispatch('explain-selection', win);
   });
-  await expect.poll(() => testoDi(app, page, '.sn-popup'), { timeout: 30000 }).toContain('RISPOSTA-DALLA-PROPRIA');
-  expect(await conta(app, page, '.sn-popup .sn-key-fallback')).toBe(0);
-});
+  return chatAccanto(app);
+}
 
 test('(I2) il riquadro di modifica del testo: la proposta pagata coi crediti di Filo lo dice, e la riga sparisce con la proposta dopo', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
@@ -829,20 +835,15 @@ test('(P) le strade che non scrivono la riga del ripiego lo dicono con un avviso
   await strato.keyboard.press('Escape');
   await expect(strato.locator('.sn-tr-overlay')).toHaveCount(0);
 
-  // «spiega» dopo: la riga sta nel riquadro, e la frase non torna in un secondo avviso.
-  await page.evaluate(() => {
+  // «spiega» dopo: la riga sta nella chat accanto alla pagina (#2259), e la frase non torna in un secondo avviso.
+  const chat = await spiegaNellaChat(app, () => page.evaluate(() => {
     const r = document.createRange();
     r.selectNodeContents(document.querySelector('#t'));
     const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-  });
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
-  });
-  await expect.poll(() => testoDi(app, page, '.sn-popup .sn-key-fallback'), { timeout: 30000 }).toBe(RIGA);
+  }));
+  await expect(chat.locator('.dash-bubble-note').first()).toContainText(RIGA, { timeout: 30000 });
   await page.waitForTimeout(1500);
   expect((await avvisi()).split(RIGA).length - 1).toBe(1);
-  await clicca(app, page, '.sn-popup .sn-popup-close');
 });
 
 // La riga sotto la risposta e l'avviso sono la stessa frase: le chiamate che accompagnano la
@@ -1152,7 +1153,7 @@ test('(Z1) la risposta della home arriva con un’altra scheda davanti: l’avvi
   expect(await quante()).toBe(1);
 });
 
-test('(Z2) «spiega» con la risposta pagata coi crediti di Filo arrivata in una scheda lasciata: l’avviso lo dice nella scheda in vista', async ({ app, shell, openTab, testServer }) => {
+test('(Z2) «spiega» con la risposta pagata coi crediti di Filo arrivata dopo aver cambiato scheda: la riga lo dice nella chat accanto, a vista, senza avviso', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(150_000);
   ownKeyStatus = 402;
   personalDelayMs = 5000;
@@ -1161,29 +1162,28 @@ test('(Z2) «spiega» con la risposta pagata coi crediti di Filo arrivata in una
   await prepare(app);
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Lasciata</title>'
     + '<p id="t" style="font:28px sans-serif;margin:120px 40px">Una frase da spiegare dopo.</p>');
-  await page.evaluate(() => {
+  // La spiegazione è la chat accanto (#2259), una per finestra: resta accanto anche alla scheda che si apre dopo.
+  const chat = await spiegaNellaChat(app, () => page.evaluate(() => {
     const r = document.createRange();
     r.selectNodeContents(document.querySelector('#t'));
     const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-  });
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
-  });
-  await expect.poll(async () => (await statoDi(app, page, '.sn-popup'))?.visibile, { timeout: 10000 }).toBe(true);
+  }));
   const idLasciata = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activeId);
   const altra = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>In vista</title><p>Un’altra pagina.</p>');
   const avvisi = await osservaAvvisi(app);
   const quante = async () => (await avvisi()).split(RIGA_402).length - 1;
-  await expect.poll(() => testoDi(app, page, '.sn-popup .sn-key-fallback'), { timeout: 30_000 }).toBe(RIGA_402);
-  await expect.poll(quante, { timeout: 20_000 }).toBe(1);
+  // La risposta arriva nella chat, che sta a vista accanto alla scheda nuova: la riga lo dice una volta, lì.
+  await expect(chat.locator('.dash-bubble-note').first()).toContainText(RIGA_402, { timeout: 30_000 });
+  expect(await accantoAperta(app)).toBe(true);
+  await altra.waitForTimeout(3000);
+  expect(await quante(), 'la riga è a vista nella chat: un avviso la ripeterebbe').toBe(0);
 
-  // Tornati sulla scheda lasciata la riga è lì, e l'avviso, già detto, non la ripete.
+  // Tornati sulla scheda lasciata la riga è sempre lì, e nessun avviso la ripete.
   const avvisiLasciata = await osservaAvvisi(app);
   await attiva(shell, idLasciata);
   await page.bringToFront().catch(() => {});
   await page.waitForTimeout(6000);
-  expect(await testoDi(app, page, '.sn-popup .sn-key-fallback')).toBe(RIGA_402);
+  await expect(chat.locator('.dash-bubble-note').first()).toContainText(RIGA_402);
   expect(await avvisiLasciata()).not.toContain('crediti di Filo');
 });
 

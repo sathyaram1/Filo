@@ -2336,3 +2336,19 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-velo-testo { position: absolute; white-space: pre-wrap; overflow-wrap: break-word; }
 .dash-velo-testo p { margin: 0 0 var(--velo-spazio, 0); }
 .dash-velo-colonna { position: absolute; box-sizing: border-box; display: none; }
+
+/* La home come chat accanto a una pagina (#2259): solo il filo e la casella, una riga sottile la separa dalla pagina. */
+.dash-accanto body { border-left: 1px solid var(--sn-border); box-sizing: border-box; }
+.dash-accanto .dash { grid-template-columns: minmax(0, 1fr); column-gap: 0; padding: 8px 12px 12px; }
+.dash-accanto .dash-left,
+.dash-accanto .dash-right { display: none; }
+.dash-accanto .dash-center,
+.dash-accanto .dash-input-wrap { grid-column: 1; }
+.dash-accanto-chiudi {
+  position: absolute; top: 0; right: 0; z-index: 2;
+  width: 28px; height: 28px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--dash-ink-soft); font: inherit; font-size: 20px; line-height: 1; cursor: pointer;
+  transition: background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease;
+}
+.dash-accanto-chiudi:hover,
+.dash-accanto-chiudi:focus-visible { background: rgba(var(--sn-accent-rgb), 0.12); color: var(--dash-ink); }

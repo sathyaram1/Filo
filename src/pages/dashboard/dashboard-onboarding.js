@@ -474,7 +474,8 @@
   }
 
   async function maybeOpenOnboardingLater() {
-    if (rimandata || onboardingActive || isSending() || !nienteDaInterrompere()) return;
+    // Nella chat accanto a una pagina (#2259) l'accoglienza non parte: la si fa nella home.
+    if ((typeof ACCANTO !== 'undefined' && ACCANTO) || rimandata || onboardingActive || isSending() || !nienteDaInterrompere()) return;
     const state = await fetchOnboarding();
     if (!state) { tentativoSuperato(); return; }
     if (onboardingActive || isSending() || !nienteDaInterrompere()) return;

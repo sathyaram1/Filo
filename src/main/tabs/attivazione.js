@@ -132,6 +132,7 @@ class AttivazioneSchede {
     this.schermoPieno.posa();
     this.propostaEmail.posa();
     this.strato.posa();
+    if (this.chatAccanto) this.chatAccanto.posa();
   }
 
   // Solo la scheda davanti si vede; una aperta dietro resta «visibile» a 0×0 finché non ha l'anteprima (#430).
@@ -173,7 +174,9 @@ class AttivazioneSchede {
     const [w, h] = this.win.getContentSize();
     const top = this._altezzaCornice();
     const x = Math.min(Math.max(0, w - 1), this.barra ? this.barra.spazio() : 0);
-    return { x, y: top, width: Math.max(0, w - x), height: Math.max(0, h - top) };
+    // La chat accanto (#2259) stringe la pagina da destra: niente di Filo le sta sopra.
+    const destra = this.chatAccanto ? this.chatAccanto.spazio(w - x) : 0;
+    return { x, y: top, width: Math.max(0, w - x - destra), height: Math.max(0, h - top) };
   }
 
   layout() {
@@ -201,6 +204,7 @@ class AttivazioneSchede {
     this.conferme.posa();
     this.barra.posa();
     this.strato.posa();
+    if (this.chatAccanto) this.chatAccanto.posa();
   }
 
   // ─── zoom da tastiera quando il focus è sulla barra di Filo ────────────

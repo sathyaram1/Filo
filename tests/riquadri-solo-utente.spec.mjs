@@ -150,7 +150,8 @@ async function contaChiamate(app) {
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.EDIT_TEXT]: 'deepseek-flash', [C.ACTIONS.FOLLOWUP || 'followup']: 'deepseek-flash' },
+      // Il riquadro in streaming col tasto di Traduci: quello della spiegazione su un sito apre la chat della home (#2259).
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.TRANSLATE_SELECTION]: 'deepseek-flash', [C.ACTIONS.EDIT_TEXT]: 'deepseek-flash', [C.ACTIONS.FOLLOWUP || 'followup']: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__chiamate1071 = 0;
@@ -186,7 +187,7 @@ test('spiegazione su un sito: lo script del sito non manda domande, la domanda d
   await page.locator('#parola').dblclick();
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup-body'))?.testo || '', { timeout: 15_000 }).toContain('Risposta del modello');
   await expect.poll(() => domande(app)).toBe(1);
@@ -295,7 +296,7 @@ test('nei riquadri su un sito la correzione automatica lavora, e il testo ripetu
   await page.locator('#parola').dblclick();
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup-body'))?.testo || '', { timeout: 15_000 }).toContain('Risposta del modello');
   await clicca(app, page, '.sn-popup-input');
@@ -367,7 +368,7 @@ test('nei riquadri su un sito con scorciatoie da tastiera quello che l\'utente s
   await page.locator('#parola').dblclick();
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup-body'))?.testo || '', { timeout: 15_000 }).toContain('Risposta del modello');
   await clicca(app, page, '.sn-popup-input');
@@ -406,7 +407,7 @@ test('spiegazione su un sito: il clic finto del sito non apre i collegamenti del
   await page.locator('#parola').dblclick();
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup-body'))?.testo || '', { timeout: 15_000 }).toContain('straordinario');
   await neiRiquadri(app, page, () => {
@@ -466,7 +467,7 @@ test('la pagina che scrive e preme di continuo nei riquadri aperti dall\'utente 
   await page.locator('#parola').dblclick();
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup-body'))?.testo || '', { timeout: 15_000 }).toContain('Risposta del modello');
   await expect.poll(() => domande(app)).toBe(1);
