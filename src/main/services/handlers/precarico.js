@@ -66,17 +66,8 @@ module.exports = function register(on, ctx) {
       url: l && typeof l.url === 'string' ? l.url : '',
       testo: l && typeof l.testo === 'string' ? l.testo : '',
     })).map((l) => (P().motivoEscluso({ href: l.url, testo: l.testo }, pagina) ? { url: '', testo: '' } : l));
-    // Il tetto conta le chiamate al modello, non i giudizi ricordati; avvisa una volta per pausa.
-    const puoChiedere = () => {
-      const fermo = tetto.passa({ action: A.PRECARICO_LINK }, sender && sender.wc);
-      if (fermo && fermo.primo) {
-        try { require('../contatoriSicurezza').misura('tetto', `automatiche_${fermo.gruppo}`); } catch (_) {}
-        const I18n = globalThis.SN_I18N;
-        const frase = I18n ? I18n.t('toast_tetto_precarico', fermo.tetto) : '';
-        if (frase) try { spingiAllaScheda(sender.wc, { type: MSG.SHOW_TOAST, text: frase, duration: 9000, tipo: 'tetto_automatiche' }, { inVista: true }); } catch (_) {}
-      }
-      return !fermo;
-    };
+    // Il tetto conta le chiamate al modello, non i giudizi ricordati.
+    const puoChiedere = () => !tetto.ferma({ action: A.PRECARICO_LINK }, sender && sender.wc);
     const r = await Giudizio.giudica(links, { puoChiedere });
     return { ok: true, giudizi: r.giudizi, motivo: r.motivo };
   });
