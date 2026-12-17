@@ -1,4 +1,4 @@
-// #409 — due avvisi ravvicinati DENTRO la pagina (Copia URL e Salva link per dopo su un collegamento) si disegnavano
+// #409 — due avvisi ravvicinati DENTRO la pagina (Condividi e Salva link per dopo su un collegamento) si disegnavano
 // uno sopra l'altro. Adesso stanno in pila senza toccarsi, una raffica ha un tetto e non esce dalla finestra, e la
 // conferma cliccabile di «Salva per dopo» (dalla barra laterale) sta nella stessa pila.
 
