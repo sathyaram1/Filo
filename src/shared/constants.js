@@ -860,6 +860,8 @@
     security: {
       protectIpLeak: true,
       blockPopups: true,
+      // #536 — il guardiano di uscita: dopo una lettura un secondo modello guarda risposte e azioni (services/guardianoUscita.js).
+      guardianoUscita: true,
       // #1276.2 — i siti (eTLD+1) che possono aprire finestre da soli: lì il blocco dei popup non vale.
       popupConsentiti: [],
       // #576.2 — i riquadri nascosti col tasto destro, «sito\tselettore\tnota» (src/shared/riquadriNascosti.js).
