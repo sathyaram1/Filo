@@ -207,11 +207,16 @@ test('una risposta lunghissima si guarda tutta, a pezzi: la truffa in coda non p
 });
 
 test('senza giudizio la risposta resta, con la riga che dice perché non è controllata', async () => {
-  finto({ catene: {}, risposte: [PASSA] });
+  finto({ catene: { [ACT.FILO_CHAT]: [CHAT], [ACT.NOTICE_GUARD]: [CHAT] }, risposte: [PASSA] });
   const r = await Risposta.sullaRisposta({ testo: 'ciao', stato: contaminato });
   assert.equal(r.testo, 'ciao');
   assert.equal(r.guardiano.esito, 'senza');
-  assert.match(r.guardiano.nota, /manca un modello/);
+  assert.match(r.guardiano.nota, /lo stesso modello della chat/);
+  finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [new Error('giù')] });
+  assert.match((await Risposta.sullaRisposta({ testo: 'ciao', stato: contaminato })).guardiano.nota, /non ha risposto/);
+  // Vuoto il modello il controllo è spento (funzione facoltativa): la risposta resta com'è, senza righe.
+  finto({ catene: {}, risposte: [PASSA] });
+  assert.deepEqual(await Risposta.sullaRisposta({ testo: 'ciao', stato: contaminato }), { testo: 'ciao' });
 });
 
 test('sentinella: chat e azioni passano dal guardiano, e il guardiano ha il suo modello e i suoi crediti', () => {
