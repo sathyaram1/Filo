@@ -157,3 +157,24 @@ test('aspetto: home, chat e Opzioni senza configurazione, tema chiaro e scuro', 
     await opz.screenshot({ path: join(SHOTS, `v3305-opzioni-${tema}.png`) });
   }
 });
+
+test('Opzioni aperte senza configurazione: quando il documento torna da sé, l\'elenco si riempie senza clic', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  stato.doc = await docDiProva(app);
+  stato.su = false;
+  await senzaModelliDiProva(app);
+  const opz = await openTab('filo://options/options.html');
+  await expect(opz.locator('#configModelliAssente')).toContainText(FRASE, { timeout: 20_000 });
+  const scelta = opz.locator('#aggiungiScelta');
+  const valori = await scelta.locator('option').evaluateAll((os) => os.map((o) => o.value).filter(Boolean));
+  if (valori.length) {
+    await scelta.selectOption(valori[0]);
+    await opz.waitForTimeout(500);
+    mkdirSync(SHOTS, { recursive: true });
+    await opz.screenshot({ path: join(SHOTS, 'v3305-opzioni-scelta.png') });
+  }
+  stato.su = true;
+  const t0 = Date.now();
+  await expect(opz.locator('#defaultModelsList .sn-default-model-row').first()).toBeVisible({ timeout: 120_000 });
+  console.log(`[3305] Opzioni riempite da sole in ${Date.now() - t0} ms`);
+});
