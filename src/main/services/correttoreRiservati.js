@@ -199,8 +199,12 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
     while (fine < k && (DETERMINA.test(p[fine]) || /^(?:nessun[oa]?|qualche|alcun[oa]?)$/u.test(p[fine]))) fine++;
     if (k > fine) continue;
     const vecchia = /^(?:da|from)$/u.test(p[i]) && i === k - 1 && cambiata(i) && p.slice(k + 1).some((x) => VERSO.test(x));
-    if (!vecchia) return true;
+    // «simile a gattonero» in fondo è il paragone col valore (sotto, dopo l'annuncio).
+    const paragone = i > 0 && SIMILE.test(p[i - 1]) && inFondo(p, k);
+    if (!vecchia && !paragone) return true;
   }
+  // «secondo il sito», «senza spazi»: la preposizione non è il valore.
+  if (PREPOSIZIONE.test(w)) return true;
   if (k > 0 && MODALE.test(p[k - 1]) && INFINITO.test(w) && !/^(?:essere|diventare)$/u.test(w)) return true;
   if (k > 0 && PASSIVO.test(p[k - 1]) && PARTICIPIO.test(w)) return true;
   // Il verbo di cambio presenta il valore con «in» o «to» (sopra); da solo solo quello che fa da «è» («diventata …»).
