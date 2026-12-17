@@ -1020,6 +1020,8 @@
     return filtered;
   }
 
+  const POSPONI_MAX_MS = 7 * 24 * 3600 * 1000;
+
   // La durata vera di un timer; uno nato prima di `durataMs` la ricava dalla partenza (giusta se non è mai stato in pausa).
   function durataTimer(t) {
     const d = Number(t && t.durataMs);
