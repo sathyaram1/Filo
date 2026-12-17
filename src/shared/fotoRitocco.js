@@ -40,12 +40,38 @@
   function annuncia() { for (const f of ascoltatori) { try { f(attiva); } catch (_) {} } }
   function ascolta(f) { ascoltatori.add(f); return () => ascoltatori.delete(f); }
 
+  // Una foto del web incollata nell'Editor non si legge dalla pagina (il sito non lo permette): i byte li scarica il main.
+  async function byteDi(src) {
+    try {
+      const r = await fetch(src);
+      if (r.ok) return await r.blob();
+    } catch (_) {}
+    const MSG = global.SN_MSG && global.SN_MSG.MSG;
+    if (!/^https?:/i.test(src) || !MSG || !MSG.IMAGE_BYTES) throw new Error('foto non leggibile');
+    const r = await chrome.runtime.sendMessage({ type: MSG.IMAGE_BYTES, url: src });
+    if (!r || !r.ok || !r.dataUrl) throw new Error('foto non leggibile');
+    return (await fetch(r.dataUrl)).blob();
+  }
+  // Un SVG non diventa una bitmap da solo: passa da un <img>, che il canvas disegna allo stesso modo.
+  async function daImmagine(blob) {
+    const url = URL.createObjectURL(blob);
+    try {
+      const im = new Image();
+      im.src = url;
+      await im.decode();
+      return { width: im.naturalWidth || 300, height: im.naturalHeight || 150, im };
+    } finally { setTimeout(() => URL.revokeObjectURL(url), 60000); }
+  }
   async function caricaBitmap(src) {
-    const r = await fetch(src);
-    if (!r.ok) throw new Error('foto non leggibile');
-    const blob = await r.blob();
+    const blob = await byteDi(src);
     if (!/^image\//i.test(blob.type || '') && blob.type) throw new Error('non è una foto');
-    const bitmap = await createImageBitmap(blob);
+    let bitmap = null;
+    try { bitmap = await createImageBitmap(blob); } catch (_) {
+      const d = await daImmagine(blob);
+      bitmap = d.im;
+      bitmap.width = d.width;
+      bitmap.height = d.height;
+    }
     return { bitmap, tipo: blob.type || 'image/png' };
   }
 
