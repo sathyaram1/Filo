@@ -64,6 +64,6 @@ export function rigaCompito(x, dati) {
   const id = String((x && x.compito) || '');
   return [
     `Aperto il compito ${id}${x && x.fiducia ? ` (${x.fiducia})` : ''}${q.ok && q.testo ? `, ${q.testo}` : ''}: mettilo nell'ordine (accendi …,${id},…) per dargli il suo posto, o lascia che lo prenda la coda per urgenza.`,
-    ...(q.ok ? [] : [`ATTENZIONE: ${q.testo} Se non deve partire adesso, chiudilo.`]),
+    ...(q.ok ? [] : [`ATTENZIONE: ${q.testo}`]),
   ].join('\n');
 }
