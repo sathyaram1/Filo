@@ -246,6 +246,6 @@ describe('il lavoro di pubblicazione non scrive su main', () => {
     const yml = leggiWorkflow('release.yml');
     const comandi = yml.split(/\r?\n/).filter((r) => !/^\s*#/.test(r)).join('\n');
     // Il taglio detto, col numero dei rossi rimasti fuori, lo prova tests/unit/rossiUnit.test.mjs.
-    assert.match(comandi, /node scripts\/rossi-unit\.mjs unit\.log --max-caratteri \d+/, 'il tetto resta: il testo viaggia in un feedback');
+    assert.match(comandi, /node scripts\/rossi-unit\.mjs esiti-cancello\/unit\.log --max-caratteri \d+/, 'il tetto resta: il testo viaggia in un feedback');
   });
 });
