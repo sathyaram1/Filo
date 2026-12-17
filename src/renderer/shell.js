@@ -2786,6 +2786,10 @@
         copiaPercorso: () => navigator.clipboard.writeText(String(r.savePath || '')).then(
           () => avvisiRiga.set(r.id, 'Percorso copiato'), () => avvisiRiga.set(r.id, 'Copia non riuscita'),
         ).then(() => { if (panelOpen) renderPanel(); }),
+        copiaLink: () => navigator.clipboard.writeText(String(r.url || '')).then(
+          () => avvisiRiga.set(r.id, 'Collegamento copiato'), () => avvisiRiga.set(r.id, 'Copia non riuscita'),
+        ).then(() => { if (panelOpen) renderPanel(); }),
+        mostraNellaPagina: () => { api.tabs.open(`filo://downloads/downloads.html?mostra=${encodeURIComponent(r.id)}`); closePanel(); },
         riprova: () => riprovaDownload(r.id),
         riscarica: () => api.downloads.riscarica(r.id).then(dopo).catch(() => {}),
         rimuovi: () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}),
