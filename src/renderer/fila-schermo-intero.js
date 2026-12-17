@@ -71,6 +71,11 @@
       if (/^--sn-[a-z-]+$/.test(k) && /^[0-9.]+$/.test(String(v))) root.style.setProperty(k, String(v));
     }
     disegna(s);
+    if (s.entra) {
+      fila.style.animation = 'none';
+      void fila.offsetWidth;
+      fila.style.animation = '';
+    }
   });
 
   const schedaDi = (t) => (t instanceof Element ? t.closest('.tab[data-id]') : null);
