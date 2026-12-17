@@ -117,6 +117,7 @@ test('server che non risponde: la chat dice la frase entro una lettura, col moti
   try {
     await senzaModelliDiProva(app);
     const h = await home(app);
+    await h.waitForTimeout(3000);
     const t0 = Date.now();
     await chiedi(h, 'ciao');
     const bolla = h.locator('.dash-bubble-filo', { hasText: FRASE }).last();
