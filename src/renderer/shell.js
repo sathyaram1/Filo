@@ -1076,16 +1076,31 @@
     api.popupMenu([{ type: 'griglia', oggetto: 'scheda', di: String(ora.title || ''), url: String(ora.url || '') },...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte, eccezioni, chat })], ctxMenuPos.x, ctxMenuPos.y);
   }
 
-  const vocePerRiaprire = (ci) => (ci
-    ? { label: 'Riapri scheda chiusa', verbo: 'reopen', action: 'reopen-closed-tab' }
-    : { label: 'Riapri scheda chiusa', verbo: 'reopen', disabled: true });
-
   // Il «+» ha il suo tasto destro (#1695): la scheda nuova e quella appena chiusa stanno nello stesso punto.
   async function openNewTabContextMenu(x, y) {
     const mio = ++ctxGiro;
     const chiuse = await senzaErrore(() => api.tabs.ciSonoChiuse());
     if (mio !== ctxGiro) return;
-    api.popupMenu([{ type: 'griglia', oggetto: 'schedaNuova' }, vocePerRiaprire(chiuse)], Math.round(x), Math.round(y));
+    api.popupMenu([{ type: 'griglia', oggetto: 'schedaNuova' }, window.SN_MENU_FILA.vocePerRiaprire(chiuse)], Math.round(x), Math.round(y));
+  }
+
+  // #2097 — il vuoto della fila, il segno dell'incognito, i pulsanti della finestra e ogni punto senza menu suo.
+  const MENU_FILA = window.SN_MENU_FILA.collega(document, {
+    api,
+    nomiFinestra: () => ({ riduci: winMinBtn && winMinBtn.dataset.tip, ingrandisci: winMaxBtn && winMaxBtn.dataset.tip }),
+  });
+  // Un tasto destro arrivato da una vista sopra la pagina (la fila a schermo intero) o dalla zona di trascinamento della
+  // finestra, che su Windows il sistema tiene per sé: il menu è quello che la shell darebbe nello stesso punto.
+  if (api.onMenuDaFuori) {
+    api.onMenuDaFuori((d) => {
+      if (!d || typeof d !== 'object') return;
+      const x = Number(d.x) || 0;
+      const y = Number(d.y) || 0;
+      const t = d.cosa === 'scheda' ? (state.tabs || []).find((s) => s.id === d.id) : null;
+      if (t) openTabContextMenu(t, x, y);
+      else if (d.cosa === 'nuova') openNewTabContextMenu(x, y);
+      else MENU_FILA.apri('fila', x, y);
+    });
   }
 
   // `sito`: la proposta dopo un accesso, che vale per il sito dove l'accesso è avvenuto anche se la scheda è andata altrove.
