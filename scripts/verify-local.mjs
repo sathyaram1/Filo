@@ -126,6 +126,18 @@ export function stateFile(root = ROOT) {
   return resolve(root, '.claude', 'verify-local.json');
 }
 
+// Il compito di start anche in un file dentro il repo: il verificatore lo legge con Read senza sporcare il biglietto,
+// cosa che fuori dal repo (gli appunti della sessione) non si può garantire (#3293).
+export function compitoFile(root = ROOT) {
+  return resolve(root, '.claude', 'verify-local-compito.md');
+}
+
+export function scriviCompito(testo, root = ROOT) {
+  mkdirSync(resolve(root, '.claude'), { recursive: true });
+  writeFileSync(compitoFile(root), `${String(testo).replace(/\n+$/, '')}\n`, 'utf8');
+  return compitoFile(root);
+}
+
 export { MAX_CRITIQUE_BYTES };
 // E un pavimento: una verifica di due parole non è una verifica. Vale anche
 // per il pass, che è la promozione (feedback #565).
