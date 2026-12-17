@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.18', date: '2026-12-17',
+      features: [
+        { testo: 'Quando Filo ha letto una pagina o un testo di altri, un secondo modello controlla la sua risposta prima che resti: se prova a farti dare password, pagare o aprire un collegamento ingannevole, Filo la ferma, te lo dice e la riscrive. Lo stesso controllo lascia partire da sole le cose che durano solo quando sono a posto. Quello che ha fermato lo rileggi in Sicurezza.', segnalazione: 536 },
+      ],
+    },
+    {
       version: '0.3.17', date: '2026-12-17',
       fixes: [
         { testo: 'Se Filo sta per scrivere o incollare in un\'altra applicazione un testo letto altrove o qualcosa che sa di te, ti mostra il testo intero e da dove viene, e lo fa solo dopo che hai digitato «conferma».', segnalazione: 783 },
