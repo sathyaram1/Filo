@@ -8,12 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { movHevc } from '../fixtures/nomi-file/movHevc.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const H = require(join(__dirname, '..', '..', 'src', 'main', 'services', 'immagineHeic.js'));
 const FIXTURE = join(__dirname, '..', 'fixtures');
-const MOV = join(FIXTURE, 'nomi-file', 'IMG_4521.MOV');
 
 const luminosita = ({ data }) => {
   let s = 0;
