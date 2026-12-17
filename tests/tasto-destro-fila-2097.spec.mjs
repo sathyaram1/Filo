@@ -57,7 +57,7 @@ test('pulsanti della finestra: Minimizza, Massimizza, Chiudi la finestra, Esci d
     globalThis.__ridotta = 0;
     w.minimize = () => { globalThis.__ridotta += 1; };
   });
-  await tastoDestro(shell, '#win-close');
+  await shell.locator('#win-close').click({ button: 'right' });
   await aspettaGriglia(app, ['Minimizza', 'Massimizza', 'Chiudi la finestra', 'Esci da Filo']);
   await fotoDelMenu(app, join(SHOTS, 'tasto-destro-finestra-2097.png'));
   await scegli(app, 'Minimizza');
