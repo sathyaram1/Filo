@@ -1,6 +1,6 @@
 // Prova di passaggio per #1848, da togliere: le chiavi dei ganci di Gestione dopo l'avvio, scritte fuori dal repo.
 import { test } from './fixtures/electron.mjs';
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
 test('chiavi dei ganci di Gestione', async ({ openTab }) => {
