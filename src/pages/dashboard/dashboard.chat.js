@@ -537,10 +537,31 @@ async function refreshLive() {
 // Aprendosi la home non chiama il modello (#869): i suggerimenti sono quelli dell'ultima volta che Filo ha scritto.
 // Senza un modello servibile la frase che dice perché, con la strada ai Crediti, sta in fondo al filo.
 // `spiega`: la parola della frase che porta il perché al passaggio (la configurazione dei modelli non arrivata, #3305).
-function mostraSenzaModello(testo, spiega = null) {
+// `configAssente`: la frase dice «riprova», quindi accanto c'è il tasto che rilegge subito la configurazione.
+function mostraSenzaModello(testo, spiega = null, configAssente = false) {
   if (testo && spiega && self.SN_SPIEGAZIONI?.testoCon) homeMessageEl.replaceChildren(self.SN_SPIEGAZIONI.testoCon(document, testo, spiega));
   else homeMessageEl.textContent = testo || '';
+  if (testo && configAssente) homeMessageEl.appendChild(tastoRiprovaConfigurazione());
   homeMessageEl.hidden = !testo;
+}
+function tastoRiprovaConfigurazione() {
+  const row = document.createElement('div');
+  row.className = 'dash-bubble-actions';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'dash-action-btn';
+  btn.textContent = '↻ Riprova';
+  btn.title = 'Scarica di nuovo l\'elenco dei modelli';
+  // La lettura chiesta a mano non ha il freno delle riletture automatiche: la fa la stessa richiesta della pagina Modelli.
+  btn.addEventListener('click', async () => {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try { await send({ type: MSG.DEFAULT_MODELS_PUBLIC }); } catch (_) {}
+    await aggiornaDashboardInSilenzio().catch(() => {});
+    btn.disabled = false;
+  });
+  row.appendChild(btn);
+  return row;
 }
 async function loadDashboard({ force = false } = {}) {
   const giro = ++giroDashboard;
