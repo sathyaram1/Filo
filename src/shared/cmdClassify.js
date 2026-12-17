@@ -360,7 +360,7 @@
       const archivio = ARCHIVI_ESEGUONO[prog] && comeScritto && !ARCHIVI_ESEGUONO[prog](tokScritti.slice(1));
       const lanciaSolo = LANCIANO_SOLO_CON[prog];
       const inerte = INERTI.has(prog) || (LEVEL1_ESEGUE[prog] && !LEVEL1_ESEGUE[prog](testo)) || archivio
-        || (lanciaSolo && !tok.slice(1).some((x) => lanciaSolo.has(x)));
+        || (lanciaSolo && !tok.slice(1).some((x) => lanciaSolo.test(x)));
       if (inerte && prog === tok[0]) continue;
       if (CANCELLA_SENZA_PARENTESI.test(testo.slice(tok[0].length))) return true;
       for (let i = 1; i < tok.length; i++) if (cancellaDa(tok, i)) return true;
