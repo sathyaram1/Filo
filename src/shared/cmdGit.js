@@ -375,8 +375,7 @@
   // `t` sono i token dopo `git`, senza virgolette. Il comando che git esegue, dal programma in poi (vuoto se non si
   // legge, come per `config` e `template`), o null se la forma non esegue niente di scritto nel comando.
   function gitProgrammaScritto(t) {
-    let k = 0;
-    while (k < t.length && String(t[k]).startsWith('-')) k += /^-[Cc]$/.test(t[k]) ? 2 : 1;
+    const k = gitIndiceSottoComando(t);
     if (k >= t.length) return null;
     const sub = String(t[k]).toLowerCase();
     const args = t.slice(k + 1).map(String);
