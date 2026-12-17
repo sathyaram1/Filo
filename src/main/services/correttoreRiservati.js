@@ -284,8 +284,9 @@ function dopoUnaParola(p, j, k, spiegate) {
   if (!inFondo(p, k)) return false;
   let ignote = 0;
   for (let i = j; i < k; i++) {
-    // Una parola che spiega dice com'è, e dopo viene il discorso: «la password funziona benissimo».
-    if (CLITICO.test(p[i]) || NEGA.test(p[i]) || COMANDO.test(p[i]) || spiegate[i]) return false;
+    // Una parola che spiega dice com'è, e dopo viene il discorso: «la password funziona benissimo». Il verbo che la mette
+    // no: «ho messo gattonero».
+    if (CLITICO.test(p[i]) || NEGA.test(p[i]) || COMANDO.test(p[i]) || (spiegate[i] && !CAMBIO().test(p[i]))) return false;
     if (!(AUSILIARE.test(p[i]) || INTERCALARE.test(p[i]) || DI_COSA.test(p[i]) || DETERMINA.test(p[i]) || AVVERBIO().test(p[i]))) ignote += 1;
   }
   return ignote <= 1;
