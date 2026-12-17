@@ -635,6 +635,11 @@
     // Un tasto destro o una selezione dell'utente su un sito (#1509.2): lo strato nasce prima del riquadro. {} → { ok }
     RIQUADRI_PREPARA: 'riquadri_prepara',
     RIQUADRO_SOSTITUISCI: 'riquadro_sostituisci',    // main → content script { id, testo }: Sostituisci della Modifica
+    // Spiegazione e Aiuto sono la chat della home accanto alla pagina (#2259). Aperto ai siti, con un gesto vero.
+    CHAT_ACCANTO: 'chat_accanto',                    // { op: apri|alterna|chiudi, riferimento?: { titolo, testo }, spiega? } → { ok, aperta }
+    CHAT_ACCANTO_PREPARA: 'chat_accanto_prepara',    // main → chat accanto { riferimento?, invia? }
+    CHAT_ACCANTO_FUOCO: 'chat_accanto_fuoco',        // main → chat accanto: il cursore nella casella
+    CHAT_ACCANTO_CHIUDI: 'chat_accanto_chiudi',      // chat accanto → main: la sua X
     // L'Aiuto di un sito sta nello strato (#1509.3) e lavora sulla pagina sotto: lo strato chiede, il frame principale
     // della pagina fa e risponde; la pagina gli manda i gesti dell'utente sui passi indicati.
     AIUTO_ALLA_PAGINA: 'aiuto_alla_pagina',          // solo dallo strato: { op, args } → { ok, esito }
@@ -810,7 +815,19 @@
     // `freni`: 'attivi', o 'numeri_assenti' (senza riserva di A né tetto di B i crediti non frenano niente).
     // Il recap del manutentore, un foglio al giorno dal più nuovo, e la sua N sotto il freno (ownerManutentore,
     // SPEC-MANUTENTORE § 9). Sola lettura, owner-only. `stato: null` = N non letta (il recap resta).
-    MANUTENTORE_RECAP_GET: 'manutentore_recap_get', // → { ok, recap: [{ giorno, testo, at }], stato: { parallelismo, parallelismoEffettivo, freno } | null } | { ok:false, error }
+    MANUTENTORE_RECAP_GET: 'manutentore_recap_get', // → { ok, recap: [{ giorno, testo, at }], stato: { parallelismo, parallelismoEffettivo, freno, ordine } | null } | { ok:false, error }
+    // Gli strumenti dell'owner che vivevano solo da terminale (#1926), owner-only, regole in src/shared: l'ordine del
+    // manutentore (ownerManutentore), le parole d'ordine (routineKeys), la domanda di fine sessione
+    // (routineClosingAdmin), lo storico dei giri, «segna fidati» in blocco (ownerFiducia, uno per feedback).
+    MANUTENTORE_ORDINE_SET: 'manutentore_ordine_set', // { ordine:['812','815.2'] } ([] lo svuota) → { ok, ordine } | { ok:false, error }
+    ROUTINE_CHIAVI_ELENCO: 'routine_chiavi_elenco', // → { ok, keys:[{ slug, scope, label, revoked, lastUsedAt, account, rete, lavori, ambiente }] } | { ok:false, error }
+    ROUTINE_CHIAVE_CREA: 'routine_chiave_crea',     // { slug, scope, label? } → { ok, slug, scope, passphrase } (la parola si vede solo qui) | { ok:false, error }
+    ROUTINE_CHIAVE_REVOCA: 'routine_chiave_revoca', // { slug } → { ok } | { ok:false, error }
+    ROUTINE_CHIAVE_IMPOSTA: 'routine_chiave_imposta', // { op:'account'|'rete'|'lavori'|'ambiente', slug, valore } → { ok } | { ok:false, error }
+    ROUTINE_CHIUSURA_GET: 'routine_chiusura_get',   // → { ok, slots:[{ slot, testo }], ripiego, risposte:[{ t, chi, durata, domanda, answered, risposta }] } | { ok:false, error }
+    ROUTINE_CHIUSURA_SET: 'routine_chiusura_set',   // { slot, testo } (testo vuoto toglie lo slot) → { ok } | { ok:false, error }
+    STORICO_GIRI_GET: 'storico_giri_get',           // { da, a } (ms) → { ok, lavori:[…], troncato } | { ok:false, error }
+    FIDUCIA_SEGNA_BLOCCO: 'fiducia_segna_blocco',   // { feedbackIds:[…] } → { ok, esiti:[{ feedbackId, ok, error?, rimessoInCoda? }] } | { ok:false, error }
     // Quanto manca a ogni aperto nella fila (SPEC-FILA § 2.10, `quanto` di ownerManutentore). Sola lettura, owner-only.
     FILA_QUANTO_GET: 'fila_quanto_get', // → { ok, accesa, voci: { [id]: { numero, posto, davanti?, giorni?, lettiPrima?, motivo?, su? } } } | { ok:false, error }
     // I cambi ai modelli predefiniti, del manutentore e dell'owner (#3180, `modelli.*` di ownerManutentore), e «Torna a
@@ -893,6 +910,7 @@
     DOMANDE_CONSIGLIO: 'domande_consiglio', // { ids:['D-n'…] } → { ok, esiti:[{ id, ok, etichetta?, esito?, nota?, errore? }] } (esito come DOMANDA_RISPONDI) | { ok:false, error }
     DOMANDA_ARCHIVIA: 'domanda_archivia',   // { id } → { ok, domanda } (chiusa senza azioni) | { ok:false, error }
     DOMANDA_RIAPRI: 'domanda_riapri',       // { id } → { ok, domanda } (un'archiviata senza azioni o una risposta automatica) | { ok:false, error }
+    DOMANDA_ANNULLA: 'domanda_annulla',     // { id } → { ok, domanda } (una risposta registrata da una sessione: riaperta, feedback com'erano prima) | { ok:false, error }
     DOMANDA_FIDUCIA: 'domanda_fiducia',     // { id, fidata?: false per toglierla } → { ok, fiducia, domanda } (aperta o chiusa, #2078, #2982) | { ok:false, error }
     // Il rimedio di #2982: le domande abbassate solo dal guasto della fiducia, e il gesto che le segna fidate.
     DOMANDE_RIMEDIO: 'domande_rimedio',     // {} → { ok, voci: [{ id, titolo, stato, cause, principi, nonConfermati, lavori }] } | { ok:false, error }

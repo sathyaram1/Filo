@@ -167,9 +167,10 @@ async function azioneComandoFinestra(action, { sender }) {
     const r = await require('../../tastieraSchermo').comanda(win, { aperta: cmd === 'tastiera', via: 'chat' });
     return { executed: !!r.ok, kept: false, output: { window: cmd, ...(r.giaCosi ? { gia: true } : {}) } };
   }
-  // #1433 — l'Aiuto chiesto in chat si apre sulla scheda davanti come col suo tasto: nell'Editor è la chat del documento.
+  // #1433 — la guida passo passo chiesta in chat si apre sulla scheda davanti: nell'Editor è la chat del documento. Il
+  // tasto dell'Aiuto apre invece la chat stessa accanto alla pagina (#2259), quindi la chat chiede la guida per nome.
   if (cmd === 'aiuto') {
-    require('../../shortcuts').dispatch('open-help-sidebar', win, dallaChat() ? 'chat' : '');
+    require('../../shortcuts').dispatch('guida-sulla-pagina', win, dallaChat() ? 'chat' : '');
     return { executed: true, kept: false, output: { window: 'aiuto' } };
   }
   // home / minimize / settings / apps / account: clicca il bottone REALE

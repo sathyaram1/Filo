@@ -6,10 +6,8 @@
 
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
-import { statoDi, conta, clicca } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-
-const testoDi = async (app, page, sel) => (await statoDi(app, page, sel))?.testo || '';
+import { chatAccanto } from './helpers/chatAccanto.mjs';
 
 const PERSONAL_KEY = 'sk-or-v1-test-personal';
 const CHIUSO = 'openai/gpt-5';
@@ -96,7 +94,7 @@ async function prepare(app, explainRef) {
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: '' },
-      models: { [C.ACTIONS.EXPLAIN]: ref, [C.ACTIONS.EXPLAIN_DEEP]: ref },
+      models: { [C.ACTIONS.EXPLAIN]: ref, [C.ACTIONS.EXPLAIN_DEEP]: ref, [C.ACTIONS.FILO_CHAT]: ref },
       modelRegistry: { ...globalThis.SN_TEST_MODELS.registry, gpt: { provider: 'openrouter', model: chiuso }, aura: { provider: 'openrouter', model: 'deepgram/aura-2' } },
     });
   }, { ref: explainRef, chiuso: CHIUSO });
@@ -117,14 +115,18 @@ const seleziona = (page) => page.evaluate(() => {
   const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
 });
 
-// La scorciatoia di «spiega»: il riquadro dell'approfondimento.
+// La scorciatoia di «spiega»: su un sito l'approfondimento è la chat della home accanto alla pagina (#2259).
 async function spiega(app, page) {
+  await app.evaluate(async () => { await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] }); });
   await seleziona(page);
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
     globalThis.__filoShortcuts.dispatch('explain-selection', win);
   });
+  return chatAccanto(app);
 }
+// La frase della chat nomina la sua funzione: conta il modello e il perché.
+const FRASE_CHAT = `non può usare «${CHIUSO}» perché con la chiave di Filo questo modello non si usa.`;
 
 const PAGINA = '<!doctype html><meta charset="utf-8"><title>Prova</title>'
   + '<p id="t" style="font:18px sans-serif;margin:120px 40px">La fotosintesi trasforma la luce in zuccheri.</p>';
@@ -144,12 +146,10 @@ test('«spiega» con un modello chiuso pagato coi crediti: la frase lo dice e il
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'tests/.shots/830-spiega-menu.png' }).catch(() => {});
   await page.keyboard.press('Escape');
-  // La scorciatoia: il riquadro.
-  await spiega(app, page);
-  await expect.poll(() => testoDi(app, page, '.sn-popup'), { timeout: 30000 }).toContain(frase('Approfondisci'));
-  // Il tasto sotto la frase porta dove la frase manda per prima: la pagina Uso di Filo.
-  expect(await testoDi(app, page, '.sn-popup .sn-msg-rimedio')).toBe('Apri Uso di Filo');
-  await page.screenshot({ path: 'tests/.shots/830-spiega-riquadro.png' }).catch(() => {});
+  // La scorciatoia: la chat accanto.
+  const chat = await spiega(app, page);
+  await expect(chat.locator('#messages, body').first()).toContainText(FRASE_CHAT, { timeout: 30000 });
+  await chat.screenshot({ path: 'tests/.shots/830-spiega-chat-accanto.png' }).catch(() => {});
   expect(seen.completions.filter((c) => c.model === CHIUSO)).toEqual([]);
 
   // Il «Prova» della riga, pagato coi crediti: la stessa frase, senza la funzione.
@@ -167,12 +167,10 @@ test('«spiega» con un modello chiuso pagato coi crediti: la frase lo dice e il
   expect(voce.warning).toBe('Con «Aura-2» la lettura ad alta voce non parte con la chiave di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo.');
 
   // La stessa strada con un modello a pesi aperti: il router riceve, coi crediti, e la spiegazione arriva.
-  await clicca(app, page, '.sn-popup .sn-popup-close');
-  await expect.poll(() => conta(app, page, '.sn-popup')).toBe(0);
   await prepare(app, 'deepseek-flash');
   await page.evaluate(() => { document.querySelector('#t').textContent = 'Un’altra frase, da spiegare col modello aperto.'; });
   await spiega(app, page);
-  await expect.poll(() => testoDi(app, page, '.sn-popup'), { timeout: 30000 }).toContain('RISPOSTA-APERTA');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'RISPOSTA-APERTA' }).first()).toBeVisible({ timeout: 30000 });
   expect(seen.completions.some((c) => c.key === PERSONAL_KEY && c.model !== CHIUSO)).toBe(true);
 });
 
@@ -233,17 +231,17 @@ test('cambiare nelle Opzioni il modello di una riga dichiarata a pesi aperti: la
   expect((await salvata()).weights).toBeUndefined();
 
   const page = await testServer.openReady(openTab, PAGINA);
-  await spiega(app, page);
-  await expect.poll(() => testoDi(app, page, '.sn-popup'), { timeout: 30000 }).toContain(frase('Approfondisci'));
+  const chat = await spiega(app, page);
+  const frasi = () => chat.locator('#messages, body').first().innerText().then((t) => t.split(FRASE_CHAT).length - 1);
+  await expect.poll(frasi, { timeout: 30000 }).toBeGreaterThan(0);
+  const prima = await frasi();
 
   // La riga salvata prima della regola, su «spiega»: la stessa frase.
-  await clicca(app, page, '.sn-popup .sn-popup-close');
-  await expect.poll(() => conta(app, page, '.sn-popup')).toBe(0);
   await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
-    await globalThis.SN_STORAGE.updateSettings({ models: { [C.ACTIONS.EXPLAIN]: 'vecchia', [C.ACTIONS.EXPLAIN_DEEP]: 'vecchia' } });
+    await globalThis.SN_STORAGE.updateSettings({ models: { [C.ACTIONS.EXPLAIN]: 'vecchia', [C.ACTIONS.EXPLAIN_DEEP]: 'vecchia', [C.ACTIONS.FILO_CHAT]: 'vecchia' } });
   });
   await spiega(app, page);
-  await expect.poll(() => testoDi(app, page, '.sn-popup'), { timeout: 30000 }).toContain(frase('Approfondisci'));
+  await expect.poll(frasi, { timeout: 30000 }).toBeGreaterThan(prima);
   expect(seen.completions.filter((c) => c.model === CHIUSO)).toEqual([]);
 });

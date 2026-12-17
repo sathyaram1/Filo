@@ -732,6 +732,27 @@
   // Il testo di versione ed errori ne fa al massimo una ventina di migliaia; cifrato sta sotto il tetto delle regole
   // (firestore.rules, `diagnosi`) anche tutto in caratteri da tre byte.
   const DIAGNOSI_MAX = 30000;
+  // L'identità anonima dell'installazione (#1075), dal main (SN_FEEDBACK_IDENTITA): `{ idToken, uid }` o null. Mai un
+  // motivo per non far partire il feedback: senza rete, persa o lenta, si parte senza.
+  const IDENTITA_ATTESA_MS = 15000;
+  async function identitaAnonima() {
+    const fonte = global.SN_FEEDBACK_IDENTITA;
+    if (!fonte || typeof fonte.ottieni !== 'function') return null;
+    let timer = null;
+    try {
+      const r = await Promise.race([
+        fonte.ottieni(),
+        new Promise((ok) => { timer = setTimeout(() => ok(null), IDENTITA_ATTESA_MS); }),
+      ]);
+      const idToken = typeof (r && r.idToken) === 'string' ? r.idToken : '';
+      const uid = typeof (r && r.uid) === 'string' ? r.uid : '';
+      return idToken && uid && uid.length <= 128 ? { idToken, uid } : null;
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   async function submit({ text, url, title, userAgent, clientId, clientIdHash, images, files, name, parentId, capabilityGapId, submissionId, diagnosi }, opts = {}) {
     const idToken = (opts && typeof opts.idToken === 'string') ? opts.idToken : '';
     // #908: un lavoro locale nasce solo con la prova; da anonimo diventerebbe un feedback d'utente.
@@ -937,7 +958,19 @@
       if (NOME_RISERVATO_RE.test(String(clientId || ''))) {
         doc.fields.clientId = toFsValue(await maybeEncrypt('non-provato:' + String(clientId)));
       }
-      res = await scrivi();
+      // #1075: l'uid dell'installazione è il mittente su cui il server conta il tetto (le regole lo vogliono uguale al
+      // token). Senza, il feedback finisce nel secchio di chi non dice chi è, che una raffica altrui riempie.
+      const identita = await identitaAnonima();
+      if (identita) {
+        doc.fields.authUid = toFsValue(identita.uid);
+        res = await scrivi({ Authorization: `Bearer ${identita.idToken}` });
+        // Token scaduto o regole pubblicate dopo l'app: parte come prima, senza uid.
+        if (res.status === 401 || res.status === 403) {
+          delete doc.fields.authUid;
+          res = null;
+        }
+      }
+      if (!res) res = await scrivi();
     }
     // Regole pubblicate dopo l'app (#2117): il feedback parte senza versione ed errori piuttosto che non partire.
     if (!senderProof && res.status === 403 && doc.fields.diagnosi) {
@@ -1013,7 +1046,7 @@
   // `tests/unit/feedbackCampiLista.test.mjs` confronta questi due elenchi con
   // `firestore.rules` e diventa rossa se divergono.
   const CAMPI_LISTA = [
-    'archiveOverride', 'attesa', 'beatAt', 'blockReason', 'branch', 'capabilityGapId',
+    'archiveOverride', 'attesa', 'authUid', 'beatAt', 'blockReason', 'branch', 'capabilityGapId',
     'claimExpiresAt', 'claimNum', 'claimedAt', 'claimedBy', 'clientId',
     'clientIdHash', 'createdAt', 'domandaId', 'domandeBloccanti', 'fiducia', 'fiduciaDa', 'genitori', 'localApproval', 'localMerges', 'localOnly',
     'mittenteClasse', 'mittenteRuolo', 'name', 'parentId', 'pipeline',

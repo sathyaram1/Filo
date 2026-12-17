@@ -248,6 +248,14 @@ function dispatchOra(command, window) {
     else Strade.misura('aVuoto', command, 'avviso_sito', { incognito: !!win._filoIncognito });
     return;
   }
+  // #2259 — fuori dalla home e dall'Editor l'Aiuto è la chat della home accanto alla pagina: il tasto la apre, ci riporta
+  // la tastiera e la chiude. La guida passo passo sulla pagina la chiede quella chat (`guida-sulla-pagina`).
+  let indirizzo = String(active.url || '');
+  try { indirizzo = active.view.webContents.getURL() || indirizzo; } catch (_) {}
+  if (command === 'open-help-sidebar' && tm.chatAccanto && require('./chatAccanto').alPostoDellAiuto(indirizzo)) {
+    tm.chatAccanto.comanda('alterna');
+    return;
+  }
   const wc = active.view.webContents;
   // #405 — la selezione può stare in un riquadro incorporato, e `webContents.send` parla solo
   // col frame principale: questi comandi vanno all'ultimo frame toccato dall'utente.
@@ -264,6 +272,8 @@ function dispatchOra(command, window) {
   }
   // Il tasto di Filo vale come scelta dell'utente per ciò che la scheda chiede subito dopo (appuntiDaiSiti.js).
   wc._filoScorciatoiaAlle = Date.now();
+  // Il tasto della spiegazione l'ha visto il main: vale come gesto su Filo per la chat che la manda (#2259).
+  if (command === 'explain-selection') require('./services/permessiPagine').gestoSulloStrato(wc);
   // I tasti battuti mentre l'Aiuto nasce sono suoi, Ctrl+V compreso (#1509.10): li trattiene lo strato da adesso.
   if (command === 'open-help-sidebar' && tm.riquadri && !isInternalTab(active)) {
     try { tm.riquadri.prenota(wc, require('./services/interruttoreAiuto').accesoPer(win)); } catch (_) {}

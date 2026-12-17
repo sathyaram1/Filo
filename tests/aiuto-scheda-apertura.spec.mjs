@@ -98,7 +98,8 @@ test('Aiuto dal menu della scheda: il primo messaggio porta la data di apertura 
   expect(primo).not.toContain('Pagina B sorella');
 });
 
-test('dal menu della pagina c\'è la stessa data, e quella scritta dalla pagina non conta', async ({ app, shell, rete }) => {
+// La voce del tasto destro apre la chat della home accanto alla pagina (#2259): la guida sulla pagina la apre la chat.
+test('dalla guida chiesta in chat c\'è la stessa data, e quella scritta dalla pagina non conta', async ({ app, shell, rete }) => {
   test.setTimeout(60_000);
   const urlA = rete.pagina('example.org', '/a', PAGINA_A);
   const pageA = await apri(app, shell, urlA);
@@ -106,9 +107,9 @@ test('dal menu della pagina c\'è la stessa data, e quella scritta dalla pagina 
   await aiutoFinto(app);
   const a = await schedaDi(app, urlA);
 
-  await pageA.locator('h1').click({ button: 'right' });
-  await expect(menuDi(pageA).locator('.sn-menu')).toBeVisible({ timeout: 8_000 });
-  await menuDi(pageA).locator('.sn-menu').getByText('Aiuto', { exact: true }).click();
+  await app.evaluate(({ BrowserWindow }) => {
+    globalThis.__filoShortcuts.dispatch('guida-sulla-pagina', BrowserWindow.getAllWindows().find((w) => w._filoTabs), 'chat');
+  });
   await expect((await aiutoDi(app, pageA)).locator('.sn-sidebar')).toBeVisible({ timeout: 8_000 });
   // Il mondo dell'Aiuto (lo strato sopra la scheda) prova a dire al main un'altra data di apertura.
   await nelloStrato(app, pageA, () => {

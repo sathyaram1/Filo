@@ -178,7 +178,7 @@ test('nella chat della home e nell\'Aiuto; resta aperta cambiando scheda; la cha
   await expect.poll(() => valore(home, '#input')).toBe('filo');
   expect(await haIlFuoco(home, '#input')).toBe(true);
 
-  // Cambio scheda: la tastiera resta, e scrive nell'Aiuto del sito.
+  // Cambio scheda: la tastiera resta, e scrive nell'Aiuto del sito, la chat della home accanto alla pagina (#2259).
   await app.evaluate(({ BrowserWindow }, u) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
     const t = w._filoTabs.tabs.find((x) => x.view.webContents.getURL() === u);
@@ -189,10 +189,11 @@ test('nella chat della home e nell\'Aiuto; resta aperta cambiando scheda; la cha
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
     globalThis.__scorciatoie.dispatch('open-help-sidebar', w);
   });
-  const aiuto = await paginaDellAiuto(app, sito);
-  const ta = '.sn-sidebar textarea';
+  let aiuto = null;
+  await expect.poll(() => { aiuto = app.windows().find((p) => p.url().includes('accanto=1')) || null; return !!aiuto; }, { timeout: 15_000 }).toBe(true);
+  const ta = '#input';
   await aiuto.locator(ta).waitFor({ timeout: 15_000 });
-  await fuocoNelCampo(app, sito, aiuto, ta);
+  await expect.poll(() => haIlFuoco(aiuto, ta), { timeout: 8_000 }).toBe(true);
   for (const k of ['Shift', 'f', 'i', 'l', 'o']) await premiTasto(app, tastiera, k, 50, { vero: false });
   await expect.poll(() => valore(aiuto, ta)).toBe('Filo');
   expect(await haIlFuoco(aiuto, ta)).toBe(true);

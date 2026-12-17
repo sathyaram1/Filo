@@ -11,15 +11,27 @@
 
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
-import { statoDi, nelMondoDiFilo } from './helpers/riquadri.mjs';
 import { menuDi, statoDelloStrato } from './helpers/menuContestuale.mjs';
 import { riquadriInRitardo, apriConRiquadriInRitardo } from './helpers/riquadriInRitardo.mjs';
+import { chatAccanto } from './helpers/chatAccanto.mjs';
+import { modelloFinto, chiamateAlModello } from './helpers/chatFinta.mjs';
+
+async function modelloPerLaChat(app) {
+  await app.evaluate(async () => { await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] }); });
+  await modelloFinto(app, [{ text: 'Spiegato.' }]);
+}
 
 const INNER = `<!doctype html><html><body style="margin:0;padding:16px;font:16px sans-serif">
   <p id="inner-text">Testo dentro il riquadro incorporato, lungo abbastanza da poterlo selezionare e spiegare.</p>
   <a id="inner-link" href="https://example.com/pagina">un collegamento nel riquadro</a>
   <textarea id="inner-field" rows="2" cols="24">campo dentro il riquadro</textarea>
 </body></html>`;
+
+async function laSelezioneArrivaAllaChat(app, testo) {
+  const chat = await chatAccanto(app);
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Spiegato.' }).first()).toBeVisible({ timeout: 15_000 });
+  expect(JSON.stringify(await chiamateAlModello(app)), 'la selezione del riquadro non è arrivata alla chat').toContain(testo);
+}
 
 function outer(src, { width = 600, height = 420 } = {}) {
   return `<!doctype html><html><body style="margin:0;padding:12px;font:16px sans-serif">
@@ -62,14 +74,14 @@ test('Alt+E sul testo selezionato nel riquadro dello stesso sito arrivato dopo l
     const frame = page.frames().find((f) => f.url().includes('/riquadro'));
     await page.frameLocator('#embed').locator('#inner-text').click({ clickCount: 3 });
     expect(await frame.evaluate(() => String(getSelection()).trim())).toContain('Testo dentro il riquadro');
+    await modelloPerLaChat(app);
     await app.evaluate(({ BrowserWindow }) => {
       const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
       const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
       for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: 'E', modifiers: ['alt'] });
     });
-    await expect.poll(async () => (await statoDi(app, page, '.sn-popup .sn-popup-title', frame))?.testo, { timeout: 8000 })
-      .toBe('Approfondimento');
-    expect(await nelMondoDiFilo(app, page, () => document.querySelectorAll('.sn-popup').length)).toBe(0);
+    // La spiegazione è la chat accanto alla pagina (#2259): ci arriva il testo selezionato nel riquadro.
+    await laSelezioneArrivaAllaChat(app, 'Testo dentro il riquadro');
   } finally {
     await sito.chiudi();
   }
@@ -246,16 +258,15 @@ test('Alt+E sul testo selezionato DENTRO il riquadro arriva al riquadro', async 
     sel.removeAllRanges();
     sel.addRange(range);
   });
+  await modelloPerLaChat(app);
   // Quello che fa Alt+E dopo aver riconosciuto il tasto.
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
     globalThis.__filoShortcuts.dispatch('explain-selection', win);
   });
   // La spiegazione parte DAL riquadro, sul testo selezionato lì: prima la scorciatoia finiva sempre nel frame
-  // principale, che non ha nessuna selezione, e non succedeva nulla. Il riquadro della risposta sta nello strato sopra
-  // la scheda (#1509.1), non nel documento della pagina.
-  await expect.poll(async () => (await statoDi(app, page, '.sn-popup', frame))?.visibile, { timeout: 8000 }).toBe(true);
-  expect(await nelMondoDiFilo(app, page, () => document.querySelectorAll('.sn-popup').length)).toBe(0);
+  // principale, che non ha nessuna selezione, e non succedeva nulla. La spiegazione è la chat accanto (#2259).
+  await laSelezioneArrivaAllaChat(app, 'Testo dentro il riquadro');
 });
 
 test('un solo menu alla volta: aprirlo nel riquadro chiude quello della pagina', async ({ app, openTab, testServer }) => {

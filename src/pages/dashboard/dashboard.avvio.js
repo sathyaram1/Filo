@@ -341,6 +341,8 @@ async function chiediBenvenuto() {
   } catch (_) {}
 }
 function inCodaPopup(fn) {
+  // Benvenuto, regalo e recap si raccontano nella home, non nella chat stretta accanto a una pagina (#2259).
+  if (ACCANTO) return codaPopup;
   codaPopup = codaPopup.then(fn, fn);
   return codaPopup;
 }

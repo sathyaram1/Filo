@@ -699,6 +699,22 @@
       Popup.showToast(I18n.t('err_secret_selection'));
       return;
     }
+    // #2259 — la spiegazione estesa è la chat della home accanto alla pagina, con la selezione come riferimento: da lì
+    // si continua a chiedere e Filo fa tutto quello che fa nella home. Dove il main dice di no resta il riquadro.
+    if (action === ACTIONS.EXPLAIN_DEEP) {
+      const frase = String(selInfo.sentence || '').trim();
+      const testo = frase && frase !== String(selInfo.selection).trim() ? `${selInfo.selection}\n\nNella frase: ${frase}` : selInfo.selection;
+      let host = '';
+      try { host = /^https?:$/.test(location.protocol) ? location.hostname : ''; } catch (_) {}
+      const riferimento = { titolo: host ? `Selezione da ${host}` : 'Selezione', testo };
+      Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CHAT_ACCANTO, op: 'apri', riferimento, spiega: true })).catch(() => null)
+        .then((r) => { if (!(r && r.ok)) apriRiquadro(action, selInfo, anchorEvent); });
+      return;
+    }
+    apriRiquadro(action, selInfo, anchorEvent);
+  }
+
+  function apriRiquadro(action, selInfo, anchorEvent) {
     let title;
     if (action === ACTIONS.EXPLAIN) title = I18n.t('popup_explain_title');
     else if (action === ACTIONS.EXPLAIN_DEEP) title = I18n.t('popup_explain_deep_title');
