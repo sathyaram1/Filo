@@ -117,14 +117,18 @@ const seleziona = (page) => page.evaluate(() => {
   const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
 });
 
-// La scorciatoia di «spiega»: il riquadro dell'approfondimento.
+// La scorciatoia di «spiega»: su un sito l'approfondimento è la chat della home accanto alla pagina (#2259).
 async function spiega(app, page) {
+  await app.evaluate(async () => { await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] }); });
   await seleziona(page);
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
     globalThis.__filoShortcuts.dispatch('explain-selection', win);
   });
+  return chatAccanto(app);
 }
+// La frase della chat nomina la sua funzione: conta il modello e il perché.
+const FRASE_CHAT = `non può usare «${CHIUSO}» perché con la chiave di Filo questo modello non si usa.`;
 
 const PAGINA = '<!doctype html><meta charset="utf-8"><title>Prova</title>'
   + '<p id="t" style="font:18px sans-serif;margin:120px 40px">La fotosintesi trasforma la luce in zuccheri.</p>';
