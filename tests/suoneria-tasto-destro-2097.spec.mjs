@@ -91,7 +91,7 @@ test('a parole e dalla carta della home: posponi e ripeti fanno la stessa cosa d
   await scaduti(app, [{ id: 't-te', label: 'Tè', durataMs: 3 * MIN }]);
   await expect(shell.locator('#ring-indicator')).toBeVisible({ timeout: 10_000 });
   const t0 = Date.now();
-  const r = await app.evaluate((_e) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'MODIFICA_SVEGLIA', etichetta: 'Tè', posponi_minuti: 10 }));
+  const r = await app.evaluate((_e) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'MODIFICA_SVEGLIA', etichetta: 'Tè', posponi: 10 }));
   expect(r && r.executed).toBe(true);
   let [t] = await timers(app);
   expect(t.ringing).toBeFalsy();
