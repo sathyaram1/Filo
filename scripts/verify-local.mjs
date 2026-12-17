@@ -1366,10 +1366,15 @@ if (isMain) {
       if (verifierScope(scope).scope === 'pieno') scriviRichiesta(ROOT, { ramo: b, richiesta: request, radiceServer: srvStart && srvStart.sha ? srvStart.radice : '' });
       else togliRichiesta(ROOT);
     } catch (e) { console.error(`La richiesta per la lettura del diff non si scrive (${e.message}): la lettura non si potrà fare.`); }
-    console.log(compitoDelGiro(state[b], { branch: b, recipe: readRecipe(ROOT, scope), scope, server: srvStart }));
+    const compito = compitoDelGiro(state[b], { branch: b, recipe: readRecipe(ROOT, scope), scope, server: srvStart });
+    console.log(compito);
     // Come in cloud: le prove contestate da chi ha corretto le decide questa verifica (#1553).
     const contese = testoContestatePerChiVerifica(contestazioniNelGiro(cartellaProveGiro(b).slice(PROVE_GIRO.length), ROOT, riferimentoPrincipale(ROOT)));
     if (contese) console.log(`\n${contese}`);
+    try {
+      const f = scriviCompito(contese ? `${compito}\n\n${contese}` : compito);
+      console.error(`Il compito qui sopra sta anche in ${f}: dallo a chi verifica come percorso da leggere, senza copiarlo altrove (dentro il repo la lettura non sporca il biglietto).`);
+    } catch (e) { console.error(`Il compito non si scrive nel file (${e.message}): a chi verifica va dato il testo qui sopra.`); }
     // I bilanci servono a chi guida, non a chi verifica: sapere prima quanti
     // giri restano per livello orienta il livello che si scrive. Vanno
     // sull'altro canale, fuori dal compito che si consegna.
