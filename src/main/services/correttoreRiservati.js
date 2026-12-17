@@ -92,6 +92,7 @@ function coperte(parole) {
 // cambio o dopo il nome e di cosa è («password wifi gattonero»); altrove è il discorso. Di cosa è: riservatiNelTesto.js.
 const DI_COSA = { test: (w) => RT().DI_COSA.test(w) };
 const INTERCALARE = { test: (w) => RT().INTERCALARE.test(w) };
+const SIMILE = /^(?:simil[ei]|ugual[ei]|identic[aoie]|similar|equal|identical)$/u;
 const VERSO = /^(?:in|a|con|to|into|en|zu|auf|à|por|with)$/u;
 // Dopo «in» o «to» un modo o un insieme, non il valore: «in fretta», «in tutti i siti», «to something stronger».
 // Anche un luogo o un momento: «in ufficio», «in mattinata».
