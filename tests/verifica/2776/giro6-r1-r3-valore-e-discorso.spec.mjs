@@ -58,7 +58,7 @@ const R2 = [
   ['il pin è la mia data di nascita 12-05-1990', '12-05-1990'],
 ];
 for (const [frase, valore] of R2) {
-  test(`r2 «${frase}»: ${valore} non arriva al correttore`, () => {
+  test(`r1 «${frase}»: ${valore} non arriva al correttore`, () => {
     expect(alCorrettore(frase)).not.toContain(valore);
   });
 }
