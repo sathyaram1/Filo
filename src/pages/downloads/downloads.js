@@ -444,11 +444,24 @@
     aggiornaDisponibilita();
     await reload();
     // Il tasto destro del pannello degli scaricamenti in alto porta qui, col riquadro aperto su quel file.
-    const daRinominare = new URLSearchParams(location.search).get('rinomina');
+    const q = new URLSearchParams(location.search);
+    const daRinominare = q.get('rinomina');
     if (daRinominare) {
       try { history.replaceState(null, '', location.pathname); } catch (_) {}
       const r = items.find((x) => x.id === daRinominare);
       if (r) daiNome(r);
+    }
+    // «Mostra negli Scaricamenti» dal pannello (#2097): la riga di quel file in vista, col fuoco.
+    const daMostrare = q.get('mostra');
+    if (daMostrare) {
+      try { history.replaceState(null, '', location.pathname); } catch (_) {}
+      const r = items.find((x) => x.id === daMostrare);
+      const el = r && rigaDi(r);
+      if (el) {
+        el.scrollIntoView({ block: 'center' });
+        if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
+        el.focus({ preventScroll: true });
+      }
     }
   }
 
