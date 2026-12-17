@@ -117,3 +117,38 @@ test('la home e la pagina Opzioni dicono lo stesso al posto dell\'elenco vuoto; 
   // La home si sblocca da sola: la frase se ne va senza ricaricare.
   await expect(h.locator('#homeMessage')).toBeHidden({ timeout: 20_000 });
 });
+
+test('la home dice «riprova» e ha il tasto: il clic rilegge subito, anche appena dopo una lettura fallita', async ({ app }) => {
+  test.setTimeout(90_000);
+  await senzaConfigurazione(app);
+  const h = await home(app);
+  await h.reload();
+  await expect(h.locator('#homeMessage')).toContainText(FRASE, { timeout: 20_000 });
+  const riprova = h.locator('#homeMessage').getByRole('button', { name: 'Riprova' });
+  await expect(riprova).toBeVisible();
+  mkdirSync(SHOTS, { recursive: true });
+  await h.screenshot({ path: join(SHOTS, 'config-modelli-assente-home.png') });
+  stato.su = true;
+  const t0 = Date.now();
+  await riprova.click();
+  await expect(h.locator('#homeMessage')).toBeHidden({ timeout: 4_000 });
+  test.info().annotations.push({ type: 'tempo', description: `Riprova → home sbloccata in ${Date.now() - t0} ms` });
+});
+
+test('la lettura buona lascia la copia nella cartella dati; con la memoria vuota e la rete giù la chat risponde con quella', async ({ app }) => {
+  test.setTimeout(90_000);
+  await senzaConfigurazione(app);
+  stato.su = true;
+  const cartella = await app.evaluate(async ({ app: a }) => {
+    await globalThis.__filoDefaults.refresh();
+    return a.getPath('userData');
+  });
+  await expect.poll(() => existsSync(join(cartella, 'config-modelli.json')), { timeout: 10_000 }).toBe(true);
+  stato.su = false;
+  // Come al riavvio: niente in memoria, resta la copia su disco (nelle prove quella dell'installer non c'è).
+  await app.evaluate(() => { globalThis.__filoDefaults._azzeraCopie(); });
+  const h = await home(app);
+  await chiedi(h, 'ciao');
+  await expect(h.locator('.dash-bubble-filo', { hasText: 'RISPOSTA-ARRIVATA' }).last()).toBeVisible({ timeout: 20_000 });
+  expect(await app.evaluate(() => globalThis.__filoDefaults.fonteModelli())).toBe('disco');
+});
