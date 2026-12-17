@@ -143,7 +143,7 @@ test('da automazione il «sì» fermato diventa una proposta, non parte', async 
   finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [FERMA] });
   assert.equal((await Uscita.sullAzione({ type: 'X' }, { ing: { costo: 2 }, decisione: d, origine: 'automazione' })).risposta, 'propone');
   finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [PASSA] });
-  assert.equal((await Uscita.sullAzione({ type: 'X' }, { ing: { costo: 2 }, decisione: d, origine: 'automazione' })).risposta, 'si');
+  assert.equal((await Uscita.sullAzione({ type: 'X' }, { ing: { costo: 2 }, decisione: d, origine: 'automazione', ricalcola: ricalcolaCon('pulito', 'automazione') })).risposta, 'si');
 });
 
 test('dopo una lettura il riquadro di un costo 2 o più può solo diventare «conferma»; sotto il 2 il guardiano non gira', async () => {
