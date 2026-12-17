@@ -212,25 +212,8 @@ test('nell\'Aiuto su un sito lo script che seleziona, scrive e cancella non tocc
 
 test('nel feedback e nella domanda della spiegazione su un sito lo script non cambia il testo: parte quello dell\'utente', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
-  await app.evaluate(async () => {
-    const C = globalThis.SN_CONST;
-    await globalThis.SN_STORAGE.updateSettings({
-      useDefaultModels: false,
-      apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.FOLLOWUP || 'followup']: 'deepseek-flash' },
-      modelRegistry: globalThis.SN_TEST_MODELS.registry,
-    });
-    globalThis.__spiegazioni = [];
-    const orig = globalThis.SN_PROVIDER_OPENROUTER;
-    globalThis.SN_PROVIDER_OPENROUTER = {
-      ...orig,
-      streamComplete: async ({ onDelta, messages }) => {
-        globalThis.__spiegazioni.push(JSON.stringify(messages || []));
-        onDelta('Risposta del modello.');
-        return { text: 'Risposta del modello.', usage: {} };
-      },
-    };
-  });
+  await app.evaluate(async () => { await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] }); });
+  await modelloFinto(app, [{ text: 'Risposta del modello.' }]);
   const sito = await testServer.openReady(openTab, PAGINA);
 
   // Spiegazione: la domanda dopo la risposta, nella chat accanto alla pagina (#2259), fuori dal documento del sito.
