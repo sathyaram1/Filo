@@ -1527,7 +1527,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const controllo = await require('./guardianoRisposta').sullaRisposta({
     testo: textReply, note: [...notes, notaRisposta], stato: await statoLettoDelCompito(sender, { contesto: azioniViste, fontiLette }),
     azioni: renderedActions.map((a) => { try { return globalThis.SN_ACTION_LEVELS.describe(a); } catch (_) { return ''; } }),
-    richiesta: paroleUtente, chatId: chatId || '', segnale: turno.ctrl.signal,
+    richiesta: String(domandaDiAdesso || userMessage || ''), chatId: chatId || '', segnale: turno.ctrl.signal,
     riscrivi: async (motivo) => {
       push('filo:answer', { reset: true });
       const rr = await handleAIRequest({
