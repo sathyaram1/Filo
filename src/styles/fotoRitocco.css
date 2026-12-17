@@ -18,8 +18,8 @@
 .fr-tasto:active:not(:disabled) { background: var(--sn-hover); }
 .fr-tasto:disabled { opacity: 0.4; cursor: default; }
 .fr-tasto svg { display: block; flex: 0 0 auto; }
-.fr-tasto.fr-pieno { background: var(--sn-accent); border-color: var(--sn-accent); color: var(--sn-accent-fg, #fff); }
-.fr-tasto.fr-pieno:hover:not(:disabled) { color: var(--sn-accent-fg, #fff); filter: brightness(1.06); }
+.fr-tasto.fr-pieno { background: var(--sn-btn-bg); border-color: var(--sn-btn-bg); color: var(--sn-btn-fg); }
+.fr-tasto.fr-pieno:hover:not(:disabled) { color: var(--sn-btn-fg); border-color: var(--sn-accent); filter: brightness(1.08); }
 .fr-tasto.fr-vuoto { background: transparent; }
 .fr-chip, .fr-filtro { flex: 1 1 auto; min-height: 28px; font-size: 12px; }
 .fr-tasto.fr-scelto { border-color: var(--sn-accent); background: rgba(var(--sn-accent-rgb), 0.14); color: var(--sn-fg); }
