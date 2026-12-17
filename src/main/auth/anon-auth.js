@@ -238,6 +238,15 @@ async function getUid() {
   return session?.uid || decodeJwtPayload(tok).user_id || null;
 }
 
+// Il mittente dei feedback (#1075): l'uid si legge dallo stesso token che la richiesta porta, perché le regole li
+// vogliono uguali.
+async function perFeedback() {
+  const idToken = await getIdToken();
+  const p = decodeJwtPayload(idToken);
+  const uid = String(p.user_id || p.sub || '');
+  return idToken && uid ? { idToken, uid } : null;
+}
+
 // L'idToken corrente SENZA fare rete (per il collegamento all'account Google:
 // se non c'è un'identità, non c'è niente da collegare).
 function currentIdTokenSync() {
