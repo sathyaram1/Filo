@@ -165,14 +165,8 @@ I feedback arrivano spesso poco specificati. Il tuo lavoro è ricostruire
   direzione di prodotto come semplicità contro potenza, un costo che non si
   stima perché manca il dato: uso previsto ignoto, prezzo non disponibile):
   NON decidere tu, segnala all'owner.
-- **Gusto che si prova**: un dubbio di estetica, disposizione o movimento in
-  cui le due forme costano poco e possono convivere non diventa una domanda.
-  Le costruisci tutte e due come impostazione, scegli la partenza, aggiungi la
-  prova a `src/shared/prove.js` (la sezione «In prova» delle Preferenze la
-  mostra a tutti) e lo scrivi nel report in una riga. Restano domande i dubbi
-  sui dati dell'utente, sulla sicurezza, sulla direzione del prodotto, e i casi
-  in cui la seconda forma costa quasi quanto il lavoro. Al massimo due prove
-  per pacchetto: oltre, è il design a non essere chiaro, e si chiede.
+- **Gusto che si prova**: un dubbio di estetica, disposizione o movimento
+  non è una domanda: `patterns/il-gusto-che-costa-poco-si-mette-in-prova.md`.
 
 Nel report: **elenca cosa hai aggiunto oltre il chiesto**, e **se hai fatto una
 cosa DIVERSA da quella chiesta dillo per primo, col perché** (anche per le
