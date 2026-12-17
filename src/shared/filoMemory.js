@@ -938,7 +938,7 @@
       }
       const sec = Math.round(Number(seconds ?? time) || 0);
       if (sec <= 0) return t;
-      const e = { ...t, endsAt: new Date(now + sec * 1000).toISOString(), paused: false };
+      const e = { ...t, endsAt: new Date(now + sec * 1000).toISOString(), paused: false, durataMs: sec * 1000 };
       delete e.ringing;
       delete e.suonaDa;
       delete e.remainingMs;
