@@ -110,6 +110,8 @@
       // sul contenuto nuovo. Senza questa riga il giro di riallineamento
       // moriva alla consegna: la macchina rifiutava il rientro.
       revision_capability: ['routine'],
+      // Bocciatura «difetto» di un lavoro fidato: torna da sola in correzione, la decide il server (#2628).
+      todo:                ['pipeline'],
       attack:              ['routine'],
       spam:                ['routine'],
     },

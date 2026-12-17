@@ -53,7 +53,7 @@
 //   node scripts/dispatch.mjs --record-lettura <id> [--ticket <b>]
 //   node scripts/dispatch.mjs --record-pulizia <id> [--ticket <b>]
 //   node scripts/dispatch.mjs --record-fixed <id> "<report>" [--frase "…"] [--domanda <file.json>] [--prova <cartella>] [--contesta <prova> "<perché>"]… [--ticket <b>]
-//   node scripts/dispatch.mjs --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json>] [--ticket <b>]
+//   node scripts/dispatch.mjs --record-secaudit <id> <pass|fail> --nota <file.md> [--motivi <file.json> --tipo <difetto|decisione>] [--ticket <b>]
 //   node scripts/dispatch.mjs --clear-state <id>
 //
 //   Nei --record-* le opzioni valgono in ogni posizione (leggiOpzioniRegistrazione). Il biglietto
@@ -84,7 +84,7 @@ import { startBeat, stopBeat } from './lib/routine-beat.mjs';
 import { absolutizeOutput, absolutizeRecipe, pinnedOrigin, pinTools } from './lib/tools-pin.mjs';
 import { LOCKFILE, rimettiLockfile } from './lib/lockfile-del-commit.mjs';
 import { leggiTestoLivello } from './lib/livelli.mjs';
-import { leggiMotivi, motiviFuoriPosto } from './lib/motiviSecaudit.mjs';
+import { leggiMotivi, motiviFuoriPosto, tipoFuoriPosto } from './lib/motiviSecaudit.mjs';
 import { scriviRispostaVerifica } from './lib/consegna-file.mjs';
 import { sembraOpzioneNelReport } from './lib/argomenti.mjs';
 import { cartellaCloneServer } from './lib/git-server.mjs';
@@ -302,7 +302,7 @@ if (isMainModule) {
       // Qui non c'è altro da dire: un argomento in più veniva ignorato in
       // silenzio e il verdetto partiva lo stesso (feedback #565).
       if (avanzo.length) {
-        console.error(`Argomento non capito: ${avanzo[0]} — non ho registrato niente. Qui ci vanno solo l'identificativo, pass|fail, --nota <file.md> e su fail --motivi <file.json>.`);
+        console.error(`Argomento non capito: ${avanzo[0]} — non ho registrato niente. Qui ci vanno solo l'identificativo, pass|fail, --nota <file.md> e su fail --motivi <file.json> e --tipo difetto|decisione.`);
         process.exit(1);
       }
       const testo = opz['--nota'] ? leggiTestoLivello(opz['--nota'], 'nota') : { ok: true, testo: '' };
@@ -312,9 +312,9 @@ if (isMainModule) {
       if (ferma) { console.error(ferma); process.exit(1); }
       const mot = opz['--motivi'] ? leggiMotivi(opz['--motivi']) : { ok: true, motivi: [] };
       if (!mot.ok) { console.error(mot.message); process.exit(1); }
-      const fuori = motiviFuoriPosto(verdict, mot.motivi);
+      const fuori = motiviFuoriPosto(verdict, mot.motivi) || tipoFuoriPosto(verdict, opz['--tipo']);
       if (fuori) { console.error(fuori); process.exit(1); }
-      const s = await recordSecaudit(id, verdict, testo.testo, mot.motivi);
+      const s = await recordSecaudit(id, verdict, testo.testo, mot.motivi, verdict === 'fail' ? String(opz['--tipo']).trim() : '');
       if (s.rejected) esciRespinto(s);
       console.log(`stato ${id}: secaudit=${s.secauditVerdict}`);
       process.exit(0);

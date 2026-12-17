@@ -1757,7 +1757,9 @@
         azioni,
       });
     }
-    const righe = [riga('Esito', info.etichetta)];
+    // Un difetto da correggere su un lavoro fidato torna da solo in correzione (#2628): niente da decidere, niente salto.
+    const daSolo = esito === 'fail' && l.rimandoDaSolo === true;
+    const righe = [riga('Esito', daSolo ? 'Bocciato, tornato in correzione da solo' : info.etichetta)];
     // Il commit che l'audit ha letto: il salto lo rimanda al server, che salta solo quello (#1502).
     const sha = /^[0-9a-f]{40}$/.test(String(l.sha || '')) ? String(l.sha) : '';
     if (sha) righe.push(riga('Commit esaminato', sha.slice(0, 8)));
@@ -1774,10 +1776,10 @@
       illeggibile: valueUnreadable(l.testo),
       // Bocciato: l'owner legge e può andare avanti lo stesso. Il cancello di fusione (L5) resta,
       // quindi non è un via libera cieco.
-      azioni,
+      azioni: daSolo ? [] : azioni,
       sha,
       // #3173: il server ha già calcolato i file che vorrebbero il sì alla fusione (sono nel testo): un tasto vale tutti e due.
-      conSi: esito === 'fail' && l.conSi === true,
+      conSi: esito === 'fail' && !daSolo && l.conSi === true,
     });
   }
 
