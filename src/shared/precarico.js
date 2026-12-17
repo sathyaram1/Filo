@@ -215,7 +215,7 @@
 
   const api = Object.freeze({
     LIMITI, motivoEscluso, apreQui, indirizzoDaPrecaricare, reteARisparmio, visibiliAcceso, motivoFermoVisibili, prossimo,
-    passoVisibili, giudizioPermesso, puoPartire, stessoSitoDi,
+    passoVisibili, giudizioPermesso, puoPartire, toccoDiventaClic, stessoSitoDi,
   });
   global.SN_PRECARICO = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
