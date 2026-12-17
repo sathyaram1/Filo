@@ -53,11 +53,12 @@ export function nonFidati(compiti) {
 }
 
 /** L'elenco per il terminale, coi caratteri di controllo resi visibili. PURA. */
-export function formattaElenco(r) {
+export function formattaElenco(r, adessoMs = Date.now()) {
   const d = K.dividi(r);
   const riga = (c) => {
     const costo = K.costoTesto(K.costoTotale(c), K.costoParziale(c));
-    const pezzi = [`u ${c.urgenza}`, K.modelloTesto(c.modello, c.sforzo), K.nomeStato(c)];
+    const attesa = K.attesaTesto(c, adessoMs);
+    const pezzi = [`u ${c.urgenza}`, K.modelloTesto(c.modello, c.sforzo), attesa ? `${K.nomeStato(c)}, ${attesa}` : K.nomeStato(c)];
     if (c.esito) pezzi.push(c.esito);
     if (costo) pezzi.push(costo);
     return `  ${visibile(K.etichetta(c))}  [${pezzi.map((p) => visibile(String(p))).join(' · ')}]`;
