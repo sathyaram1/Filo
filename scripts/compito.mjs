@@ -17,8 +17,9 @@ const K = globalThis.SN_COMPITI;
 const INDIRIZZO = 'https://europe-west1-filo-8b9cb.cloudfunctions.net/ownerCompiti';
 const USO = [
   'Uso: node scripts/compito.mjs <comando>',
-  `  crea --titolo "…" [--urgenza N] [--modello m] [--sforzo s] [--ambito a] [--istruzioni "…" | --istruzioni -]`,
+  `  crea --titolo "…" [--non-prima-di Q] [--urgenza N] [--modello m] [--sforzo s] [--ambito a] [--istruzioni "…" | --istruzioni -]`,
   `                         urgenza da ${K.URGENZA.min} a ${K.URGENZA.max} (senza: ${K.URGENZA.nuovo}); modello fra ${K.MODELLI.join(', ')}; sforzo fra ${K.SFORZI.join(', ')}; ambito fra ${K.AMBITI.join(', ')} (server solo da un biglietto fidato)`,
+  '                         Q: +2h, +1d, "2026-12-20 09:00" o "20/12/2026 09:00" in ora italiana, o ISO con la zona; senza, parte al suo turno',
   '  elenco                 gli aperti e in corso, nell\'ordine in cui il server li darebbe, e gli ultimi chiusi',
   '  annulla C-n            un compito scritto a mano ancora in attesa',
 ].join('\n');
