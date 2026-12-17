@@ -5863,6 +5863,7 @@
   // Quale cerchio dei giudici è aperto, quando livelloAperto è 'l2': serve a riaprire lo stesso
   // giudice su un ridisegno.
   let giudiceAperto = null;
+
   // La fila dei livelli e i loro pannelli laterali (#634): manageLivelli.js.
   const LIVELLI = window.SN_MANAGE_LIVELLI.init({
     mgForme, mgClasse, mgSideBody, FORME_SVG, TAB_LABELS, FB, MR, senderLabel, sendToMain, formatDateTime,
