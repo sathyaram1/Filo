@@ -288,8 +288,18 @@
   const RCLONE_CANCELLA = new Set(['sync', 'bisync', 'delete', 'deletefile', 'purge', 'rmdir', 'rmdirs', 'cleanup']);
   // Perl e ruby chiamano senza parentesi (`unlink "x"`, `File.delete "x"`): si cercano solo dopo chi lancia altro.
   const CANCELLA_SENZA_PARENTESI = /(?:\.|::)(?:delete|unlink|rm_rf|rm_r|rm|rmdir|remove_entry(?:_secure)?)\b|\b(?:unlink|rmtree|remove_tree)\b/;
-  // `pwsh -EncodedCommand …` nasconde il comando: non si legge, quindi vale come uno che cancella.
-  const PS_NASCOSTO = /^-e(?:c|n|nc|ncodedcommand|ncodedc\w*)?$/;
+  // `pwsh -EncodedCommand …` nasconde il comando: non si legge, quindi vale come uno che cancella. PowerShell accetta
+  // ogni prefisso del nome (`-enco`, `-encoded`, #1909.4), `-ec`, e anche `--` o `/` davanti.
+  const PS_NASCOSTO = /^(?:--?|\/)e(?:c|n(?:c(?:o(?:d(?:e(?:d(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?)?)?)?)?)?)?)?$/;
+  // Programmi noti che lanciano un comando scritto nelle parole solo con questi sotto-comandi: altrimenti `npm run
+  // format`, `docker rm x`, `brew unlink node` non cancellano file (#1909.4). pnpm no: un nome che non conosce lo lancia.
+  const LANCIANO_SOLO_CON = {
+    npm: new Set(['exec', 'x', 'explore']),
+    yarn: new Set(['exec', 'dlx', 'node']),
+    dotnet: new Set(['exec', 'tool', 'dnx']),
+    docker: new Set(['run', 'exec']),
+    brew: new Set(['sh', 'ruby', 'irb', 'exec']),
+  };
   const nomeProgramma = (tok) => String(tok || '').split(/[\\/]/).pop().replace(/\.(exe|cmd|bat|ps1|com)$/, '');
   // Il comando che parte dalla parola `i` cancella senza cestino?
   function cancellaDa(tok, i) {
