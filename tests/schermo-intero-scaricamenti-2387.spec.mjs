@@ -144,7 +144,8 @@ test('a schermo intero una domanda su un programma resta nel pannello, e rispost
     await riga.locator('.dl-row-btn', { hasText: /^Scarica$/ }).click({ timeout: 10000 });
     await expect.poll(() => statoDi(shell, 'installa.exe'), { timeout: 20000 }).toBe('completed');
     await expect(shell.locator('#dl-panel')).toBeHidden();
-    await expect.poll(async () => { const x = await stato(app); return !x.visibili || x.alto === x.fila; }).toBe(true);
+    // Risposta, la pagina torna in cima: le schede, se restano, stanno sopra di lei (#2097).
+    await expect.poll(async () => (await stato(app)).alto).toBe(0);
   } finally {
     await srv.close();
   }
