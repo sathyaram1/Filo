@@ -401,7 +401,8 @@ async function domandeFerme(cred, indice, ordine = []) {
   }
 }
 
-const CON_VALORE = ['--cartella', '--clone-server', '--giorni', '--ticket', '--versione', '--giorno', '--priorita', '--perche', '--da', '--a', '--cursore', '--limite', '--urgenza', '--alle', '--ambito', '--turno'];
+const CON_VALORE = ['--cartella', '--clone-server', '--giorni', '--ticket', '--versione', '--giorno', '--priorita', '--perche', '--da', '--a', '--cursore', '--limite', '--turno', ...OPZIONI_COMPITO];
+const titoloDelCompito = (argv) => senzaOpzioni(argv.slice(1)).filter((a) => a !== '-').join(' ');
 
 /** Gli argomenti senza le opzioni né i loro valori: un `--ticket X` non deve finire in un testo scritto. PURA. */
 export function senzaOpzioni(args) {
