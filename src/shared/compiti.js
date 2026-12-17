@@ -229,8 +229,8 @@
     const numero = typeof v === 'number';
     const t = numero ? (Number.isFinite(v) && v > 0 ? quandoRoma(v) : String(v)) : testo(v).trim();
     if (!t) return { ok: false, testo: `«Non prima di» vuole ${NON_PRIMA_USO}.` };
-    let ms = null;
     if (numero) return controllaNonPrimaDi(Number.isFinite(v) && v > 0 ? v : null, t, adessoMs);
+    let ms = null;
     const rel = /^\+\s*(\d{1,5})\s*([hd])$/i.exec(t);
     const iso = ISO_RE.exec(t);
     const it = IT_RE.exec(t);
