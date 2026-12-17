@@ -15,10 +15,17 @@
 
   async function stima() {
     let s = null;
+    let senzaModello = false;
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action: window.SN_CONST.ACTIONS.NOTICE_GUARD });
       s = r && r.ok ? r.stima : null;
+      senzaModello = !!(r && r.ok && r.stima === null);
     } catch (_) { s = null; }
+    // Vuoto il modello vuol dire spento (modelUsage.js, facoltativa): chi guarda qui deve saperlo, non vedere la spunta e basta.
+    if (senzaModello) {
+      $('sec-guardiano-stima').textContent = '(non lavora finché non gli scegli un modello in Modelli, alla voce «Guardiano», diverso da quello della chat)';
+      return;
+    }
     const mese = window.SN_STIMA_COSTO.alMese(s, USI_AL_MESE);
     $('sec-guardiano-stima').textContent = mese
       ? `(${mese}, controllo in circa ${RISPOSTA})`
