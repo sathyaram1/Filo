@@ -30,7 +30,7 @@
   const avviso = (t) => {
     try {
       if (avvisoPagina) avvisoPagina(t);
-      else if (global.SN_TOAST && global.SN_TOAST.show) global.SN_TOAST.show(t);
+      else if (global.SN_POPUP && global.SN_POPUP.showToast) global.SN_POPUP.showToast(t);
     } catch (_) {}
   };
 
