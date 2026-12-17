@@ -9,8 +9,7 @@
 //  1. la domanda lunga nella riga per scrivere (la casella cresce fino a 120px)
 //     e poi cancellata: il riquadro deve tornare alto com'era, non restare
 //     schiacciato;
-//  2. la strada del TASTO DESTRO (la freccetta dentro il riquadro), che il
-//     feedback nomina alla pari di Alt+E;
+//  2. (la freccetta del tasto destro su un sito apre la chat accanto, #2259);
 //  3. il secondo turno (domanda inviata, seconda risposta in streaming);
 //  4. risposta ostile: parola lunghissima senza spazi, emoji, HTML;
 //  5. aperture/chiusure a raffica e due riquadri insieme;
