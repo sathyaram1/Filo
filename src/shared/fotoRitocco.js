@@ -119,6 +119,7 @@
     let overlay = null;
     let salvaTimer = null;
     const nome = String(opts.nome || '');
+    if (typeof opts.avviso === 'function') avvisoPagina = opts.avviso;
 
     const stato = () => prova || M.corrente(storia);
 
