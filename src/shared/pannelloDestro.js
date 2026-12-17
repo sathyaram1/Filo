@@ -23,12 +23,16 @@
   // opts: { app, elementi: { [id]: { disegna(host), icona?(size), voci?() → [{ etichetta, fa }] } }, scorrimento() → el,
   //         appartiene?(target) → bool (riquadri dell'app aperti dal pannello), riquadroAperto?() → bool, suCambio?(api),
   //         mossa?(evento: 'aggiunto' | 'tolto' | 'spostato', id) }
+  // Un pannello per pagina, ma l'app può cambiare (`cambiaApp`, #2347): una foto scelta nell'Editor porta i suoi strumenti,
+  // e l'app '' lo spegne (striscia e bordo compresi) finché non serve, come nella home senza una foto ingrandita.
   function crea(opts) {
     const P = global.SN_PANNELLI_APP;
-    const app = String(opts && opts.app || '');
-    const cat = P && P.catalogo(app);
+    let app = String(opts && opts.app || '');
+    let cat = P && P.catalogo(app);
     if (!cat) return null;
-    const definiti = opts.elementi || {};
+    let definiti = opts.elementi || {};
+    opts = { ...opts };
+    let spento = false;
     let stato = P.normalizza(app, null);
     let opzioni = opzioniDi(null);
     let aperto = false;
