@@ -733,9 +733,9 @@
     }, true);
 
     // Paste immagini nel modal. Allegare è dell'utente: un incolla fabbricato non porta niente (il trascinamento
-    // fabbricato lo ferma soloGestiVeri, sui siti).
+    // fabbricato lo ferma soloGestiVeri, sui siti). Nel documento di un sito arriva la copia del ponte (eventoNelRiquadro).
     modal.addEventListener('paste', async (e) => {
-      if (!e.isTrusted) return;
+      if (!(global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted)) return;
       const items = e.clipboardData?.items;
       if (!items) return;
       const blobs = Array.from(items).filter((it) => it.type?.startsWith('image/')).map((it) => it.getAsFile()).filter(Boolean);
