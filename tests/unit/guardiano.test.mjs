@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
-for (const f of ['constants.js', 'autonomia.js', 'guardiano.js']) require(join(ROOT, 'src', 'shared', f));
+for (const f of ['constants.js', 'autonomia.js', 'guardiano.js', 'guardianoStatico.js']) require(join(ROOT, 'src', 'shared', f));
 
 const salvato = new Map();
 globalThis.SN_STORAGE = {
