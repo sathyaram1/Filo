@@ -4,7 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { neiRiquadri, clicca } from './helpers/riquadri.mjs';
+import { chatAccanto } from './helpers/chatAccanto.mjs';
 
 const MONDO_CONTENT_SCRIPT = 999;
 const STILE = 'Firma ogni risposta con la parola STILESEGRETO5923.';
