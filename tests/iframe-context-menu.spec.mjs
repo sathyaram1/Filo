@@ -14,6 +14,8 @@ import { test, expect } from './fixtures/electron.mjs';
 import { statoDi, nelMondoDiFilo } from './helpers/riquadri.mjs';
 import { menuDi, statoDelloStrato } from './helpers/menuContestuale.mjs';
 import { riquadriInRitardo, apriConRiquadriInRitardo } from './helpers/riquadriInRitardo.mjs';
+import { chatAccanto } from './helpers/chatAccanto.mjs';
+import { modelloFinto, chiamateAlModello } from './helpers/chatFinta.mjs';
 
 const INNER = `<!doctype html><html><body style="margin:0;padding:16px;font:16px sans-serif">
   <p id="inner-text">Testo dentro il riquadro incorporato, lungo abbastanza da poterlo selezionare e spiegare.</p>
