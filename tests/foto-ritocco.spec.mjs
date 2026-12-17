@@ -104,3 +104,55 @@ test('home: la foto ingrandita apre gli strumenti dal bordo destro; ruotata, rit
   await strumento(page, 'modifiche').locator('button', { hasText: 'Originale' }).click();
   await expect.poll(async () => misure(page.locator('#lightbox.open img'))).toEqual({ w: 320, h: 220 });
 });
+
+// Una foto vera negli appunti del sistema, come chi la copia da un'altra app.
+async function fotoNegliAppunti(app, w = 320, h = 220) {
+  await app.evaluate(({ clipboard, nativeImage }, { w, h }) => {
+    const buf = Buffer.alloc(w * h * 4);
+    for (let i = 0; i < w * h; i++) { buf[i * 4] = 30; buf[i * 4 + 1] = 140; buf[i * 4 + 2] = 220; buf[i * 4 + 3] = 255; }
+    clipboard.writeImage(nativeImage.createFromBitmap(buf, { width: w, height: h }));
+  }, { w, h });
+}
+
+test('Editor: clic su una foto del documento, il pannello passa agli strumenti della foto; la modifica resta nel documento', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  const ed = await openTab('filo://editor/editor.html');
+  await ed.waitForSelector('#doc');
+  await ed.waitForFunction(() => document.querySelector('.pd-elemento[data-elemento="word-count"]'));
+  await ed.click('#doc');
+  await ed.keyboard.type('Una foto: ');
+  await fotoNegliAppunti(app);
+  await premi(app, 'V', ['control']);
+  const foto = ed.locator('#doc img');
+  await expect(foto).toHaveCount(1);
+  expect(await misure(foto)).toEqual({ w: 320, h: 220 });
+
+  await foto.click();
+  await expect(foto).toHaveClass(/ed-foto-scelta/);
+  await expect(ed.locator('.pd-pannello')).toHaveAttribute('aria-label', 'Strumenti della foto');
+  await premi(app, '\\', ['control']);
+  await expect.poll(() => aperto(ed)).toBe(true);
+  await expect(strumento(ed, 'orienta').locator('button[aria-label="Ruota a destra"]')).toBeEnabled();
+  await strumento(ed, 'orienta').locator('button[aria-label="Ruota a destra"]').click();
+  await expect.poll(async () => misure(foto)).toEqual({ w: 220, h: 320 });
+  await ed.screenshot({ path: `${SHOTS}/foto-ritocco-editor.png` });
+
+  // Ctrl+Z con la foto scelta annulla la modifica della foto, non il testo.
+  await premi(app, 'Z', ['control']);
+  await expect.poll(async () => misure(foto)).toEqual({ w: 320, h: 220 });
+  await expect(ed.locator('#doc')).toContainText('Una foto:');
+  await premi(app, 'Y', ['control']);
+  await expect.poll(async () => misure(foto)).toEqual({ w: 220, h: 320 });
+
+  // Un clic sul testo lascia la foto: tornano gli strumenti dell'Editor.
+  await ed.locator('#doc').click({ position: { x: 5, y: 5 } });
+  await expect(foto).not.toHaveClass(/ed-foto-scelta/);
+  await expect(ed.locator('.pd-pannello')).not.toHaveAttribute('aria-label', 'Strumenti della foto');
+  await expect(ed.locator('.pd-elemento[data-elemento="word-count"]')).toHaveCount(1);
+
+  // Riaperto il documento, la foto è quella ruotata.
+  await expect.poll(() => ed.evaluate(() => document.getElementById('saveState').textContent), { timeout: 10_000 }).not.toBe('Non salvato');
+  await ed.reload();
+  await ed.waitForSelector('#doc img');
+  expect(await misure(ed.locator('#doc img'))).toEqual({ w: 220, h: 320 });
+});
