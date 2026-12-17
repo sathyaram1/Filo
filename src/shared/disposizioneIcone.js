@@ -157,6 +157,7 @@
     scheda: 'la scheda', schedaNuova: 'la scheda nuova', icona: 'l\'icona', barra: 'la barra laterale', ora: 'l\'ora',
     avviso: 'l\'avviso', avvisi: 'gli avvisi', schermoIntero: 'lo schermo intero', email: 'l\'email proposta',
     scaricamento: 'lo scaricamento', domandaPermesso: 'la domanda del sito', tastiera: 'la tastiera su schermo',
+    suoneria: 'la suoneria', fila: 'la fila delle schede', finestra: 'la finestra', incognito: 'la finestra in incognito',
   });
 
   // Su ogni elemento, quando possono servire: compaiono solo se qui si possono fare (Aiuto acceso, una lettura in corso…).
