@@ -84,6 +84,7 @@
     [ACTIONS.WIFI_RETE]: 'Reti Wi-Fi',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati',
     [ACTIONS.IMAGE_GEN]: 'Chat con Filo',
+    [ACTIONS.NOTICE_GUARD]: 'Controlli di sicurezza',
   };
 
   function creditUsageGroup(action) {
