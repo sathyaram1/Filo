@@ -71,7 +71,7 @@ test('il menu del tasto destro resta aperto mentre gli avvisi compaiono e scadon
   // Riempiamo la pila, poi apriamo il menu: gli avvisi scadranno mentre il menu
   // è sullo schermo. Se la pila muove il proprio scorrimento, il menu si chiude
   // da solo e l'utente perde il click a metà.
-  for (let i = 0; i < 4; i++) await runLinkAction(page, 'Copia URL', { exclude: 'immagine', settle: 60 });
+  for (let i = 0; i < 4; i++) await runLinkAction(page, 'Condividi link', { settle: 60 });
 
   await page.locator('#link').click({ button: 'right', position: { x: 8, y: 8 } });
   const menu = menuDi(page).locator('.sn-menu');
@@ -115,7 +115,7 @@ test('finestra bassissima: gli avvisi restano dentro la finestra e il più recen
 
   try {
     await page.waitForTimeout(300);
-    for (let i = 0; i < 4; i++) await runLinkAction(page, 'Copia URL', { exclude: 'immagine', settle: 60 });
+    for (let i = 0; i < 4; i++) await runLinkAction(page, 'Condividi link', { settle: 60 });
     await page.waitForTimeout(200);
 
     const vh = await page.evaluate(() => window.innerHeight);
@@ -142,7 +142,7 @@ test('gli avvisi non aggiungono barre di scorrimento alla pagina ospite', async 
     w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight,
   }));
 
-  for (let i = 0; i < 4; i++) await runLinkAction(page, 'Copia URL', { exclude: 'immagine', settle: 60 });
+  for (let i = 0; i < 4; i++) await runLinkAction(page, 'Condividi link', { settle: 60 });
 
   const after = await page.evaluate(() => ({
     w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight,
