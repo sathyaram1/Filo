@@ -314,8 +314,9 @@ function riservatiIn(testo) {
   // «il pin era 12-05-1990» (#2692.10, #2776 giro 5).
   let delPavimento = null;
   const dettaComeData = (v) => [...l.matchAll(new RegExp(`(?<![\\p{N}])${esc(String(v))}`, 'gu'))].every((m) => {
-    const [prec2 = '', prec = ''] = l.slice(Math.max(0, m.index - 60), m.index).trim().split(/\s+/).slice(-2).length === 2
-      ? l.slice(Math.max(0, m.index - 60), m.index).trim().split(/\s+/).slice(-2) : ['', l.slice(0, m.index).trim()];
+    const davanti = l.slice(Math.max(0, m.index - 60), m.index).trim().split(/\s+/);
+    const prec = davanti[davanti.length - 1] || '';
+    const prec2 = davanti[davanti.length - 2] || '';
     return DATA_DAVANTI.test(prec) && !RT().PRESENTA_DATO.has(prec2) && !/[:=：]$/u.test(prec2);
   });
   const aGruppi = (v) => v.regola === 'codice' && /\d[-/.]\d/.test(v.valore) && dettaComeData(v.valore)
