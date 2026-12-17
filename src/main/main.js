@@ -412,6 +412,8 @@ app.whenReady().then(async () => {
   try { require('./services/handlers').sweepPendingChats().catch(() => {}); } catch (_) {}
   // SPEC-CONTESTO fase 4: una volta al giorno le righe delle ore di ieri diventano la riga del giorno.
   try { require('./services/compattazioneFilo').avvia(); } catch (_) {}
+  // #536 — gli avvisi rimasti «in attesa del controllo» si riprovano a ogni giro, anche dopo un riavvio.
+  try { require('./services/guardianoAvvisi').avvia(); } catch (_) {}
 
   // #322 — le scadenze si controllano nel main: altrimenti una sveglia scatta
   // solo se la newtab è aperta.
