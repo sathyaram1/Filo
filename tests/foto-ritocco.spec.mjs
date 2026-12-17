@@ -201,13 +201,14 @@ test('un sito: tasto destro su un\'immagine → «Modifica la foto» la apre in 
   await foto.screenshot({ path: `${SHOTS}/foto-ritocco-pagina.png` });
 
   // Salva copia: lo scaricamento parte col nome della foto, l'originale sul sito resta com'era.
-  const scaricato = foto.waitForEvent('download').catch(() => null);
+  const fs = await import('node:fs');
+  const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR || '');
+  expect(dir).not.toBe('');
+  const copie = () => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /modificata\.png$/i.test(f)) : []);
   await strumento(foto, 'esporta').locator('button[aria-label^="Salva una copia"]').click();
-  await expect.poll(() => app.evaluate(() => {
-    const s = globalThis.SN_TEST_DOWNLOADS || globalThis.__filoScaricamenti || null;
-    return s ? s.length : -1;
-  }).catch(() => -1)).not.toBe(0);
-  void scaricato;
+  await expect.poll(() => copie(), { timeout: 15_000 }).toEqual(['Gita al lago modificata.png']);
+  const salvata = await app.evaluate(({ nativeImage }, p) => nativeImage.createFromPath(p).getSize(), `${dir}/${copie()[0]}`);
+  expect(salvata).toEqual({ width: 200, height: 300 });
   expect(await misure(sito.locator('#f'))).toEqual({ w: 300, h: 200 });
 
   // Ricaricata, la pagina ritrova la foto dal gettone.
