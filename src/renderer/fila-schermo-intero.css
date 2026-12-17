@@ -1,0 +1,104 @@
+/* La fila delle schede a schermo intero (#2097): sta sopra la pagina, quindi fondo pieno del tema e un'ombra sotto.
+   Le misure sono quelle della fila della shell (shell.css .tab-row, .tab): scendendo sembra la stessa. */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--sn-font);
+  font-size: 13px;
+  user-select: none;
+}
+
+.fila {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 40px;
+  padding: 8px 0 0 8px;
+  background: color-mix(in srgb, var(--sn-fg) 7%, var(--sn-bg));
+  border-bottom: 1px solid var(--sn-border);
+  color: var(--sn-fg);
+  animation: scende calc(0.15s * var(--sn-motion, 1)) ease-out;
+}
+
+.schede {
+  display: flex;
+  align-items: flex-end;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.schede::-webkit-scrollbar { display: none; }
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  flex: 1 1 200px;
+  min-width: 48px;
+  max-width: 240px;
+  padding: 0 8px 0 10px;
+  border-radius: var(--sn-radius, 10px) var(--sn-radius, 10px) 0 0;
+  color: var(--sn-muted);
+  cursor: default;
+  transition: background-color calc(0.1s * var(--sn-motion, 1)) ease;
+}
+.tab:hover { background: var(--sn-hover); }
+.tab.active { background: var(--sn-bg); color: var(--sn-fg); }
+.tab.link-sopra { background: color-mix(in srgb, var(--sn-accent) 24%, transparent); }
+
+.tab .title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab .favicon { width: 16px; height: 16px; flex: 0 0 16px; border-radius: 3px; }
+.tab .favicon.senza-icona { background: color-mix(in srgb, currentColor 25%, transparent); border-radius: 50%; transform: scale(0.6); }
+.tab .spinner {
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
+  margin: 0 2px;
+  border: 2px solid var(--sn-border);
+  border-top-color: var(--sn-accent);
+  border-radius: 50%;
+  animation: gira calc(0.6s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
+}
+
+.tab .close, .tasto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--sn-muted);
+  cursor: pointer;
+  transition: background-color calc(0.1s * var(--sn-motion, 1)) ease, color calc(0.1s * var(--sn-motion, 1)) ease;
+}
+.tab .close { flex: 0 0 18px; width: 18px; height: 18px; border-radius: 50%; opacity: 0; }
+.tab:hover .close, .tab.active .close { opacity: 1; }
+.tab .close:hover { background: color-mix(in srgb, var(--sn-border) 60%, transparent); color: var(--sn-fg); }
+.tab .close svg, .tasto svg { display: block; }
+
+.tasto { flex: 0 0 auto; width: 28px; height: 28px; margin: 0 4px 2px; border-radius: 8px; }
+.tasto:hover { background: var(--sn-hover); color: var(--sn-fg); }
+.vuoto { flex: 1; align-self: stretch; }
+#esci { margin-right: 8px; }
+
+.link-posto { position: fixed; width: 2px; border-radius: 1px; background: var(--sn-accent); pointer-events: none; }
+.link-posto[hidden] { display: none; }
+
+@keyframes gira { to { transform: rotate(360deg); } }
+@keyframes scende {
+  from { transform: translateY(-100%); }
+  to { transform: none; }
+}
