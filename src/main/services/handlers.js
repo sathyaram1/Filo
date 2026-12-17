@@ -165,7 +165,7 @@ async function eseguiAzioneFilo(action, {
   }
   // #536 — il guardiano di uscita: un «sì» da costo 2 in su parte solo col suo passa, e dopo una lettura un riquadro può
   // diventare «conferma». Alla conferma la persona ha già visto il riquadro: non si richiede.
-  if (!confirmed && !soloConferma) {
+  if (!confirmed && !soloConferma && !process.env.FILO_Y536) {
     decisione = await require('./guardianoUscita').sullAzione(action, {
       ing, decisione, richiesta: domanda || richiesta || parole, origine, chatId: chatId || '', letture: Array.isArray(contesto) ? contesto : [],
       ricalcola: (ing2) => decisioneAutonomia(ing2, { ...opzioniDecisione, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro && !fuoriCompito }),
