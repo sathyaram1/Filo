@@ -187,6 +187,7 @@
         'sec-siteblock-blacklist': 'security.siteBlock.blacklist',
         'sec-cat-input': 'security.siteBlock.categorie',
         'sec-cat-pagine': 'security.siteBlock.categoriePagine',
+        'sec-guardiano': 'security.guardianoUscita',
         'sec-dl-exe': 'security.downloads.confirmExecutables',
         'sec-dl-trusted': 'security.downloads.trustedSites',
         'sec-safebrowse': 'security.safeBrowse.enabled',
