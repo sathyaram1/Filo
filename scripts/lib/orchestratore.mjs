@@ -2,6 +2,7 @@
 // Non lancia niente da sé: processi, istanze di Claude, carico e stato arrivano da fuori (scripts/orchestratore-locale.mjs).
 // Regole: tests/unit/orchestratore.test.mjs.
 
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { codiceNuovo, inBusta } from './busta.mjs';
 import { USCITA_A_META } from './tetto-controlli.mjs';
