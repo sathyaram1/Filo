@@ -1,0 +1,103 @@
+// #2347 — una foto aperta ha i suoi strumenti sul bordo destro: nella home la foto ingrandita della chat, nell'Editor la
+// foto scelta nel documento, ovunque col tasto destro «Ritocca». Logica pura: tests/unit/fotoModifiche.test.mjs.
+
+import { test, expect } from './fixtures/electron.mjs';
+import { fotoInRisposta } from './helpers/chatImmagini.mjs';
+
+const SHOTS = 'tests/.shots';
+
+async function premi(app, key, modifiers = []) {
+  await app.evaluate(({ BrowserWindow }, { key, modifiers }) => {
+    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
+    const t = win._filoTabs.tabs.find((x) => x.id === win._filoTabs.activeId);
+    const wc = t.view.webContents;
+    wc.focus();
+    wc.sendInputEvent({ type: 'keyDown', keyCode: key, modifiers });
+    wc.sendInputEvent({ type: 'keyUp', keyCode: key, modifiers });
+  }, { key, modifiers });
+}
+const aperto = (p) => p.evaluate(() => document.documentElement.classList.contains('pd-aperto'));
+const misure = (img) => img.evaluate(async (el) => {
+  if (!el.complete) await new Promise((ok) => { el.onload = ok; el.onerror = ok; });
+  return { w: el.naturalWidth, h: el.naturalHeight };
+});
+const strumento = (p, id) => p.locator(`.pd-pannello .pd-elemento[data-elemento="${id}"]`);
+
+test('home: la foto ingrandita apre gli strumenti dal bordo destro; ruotata, ritagliata, copiata; Esc chiude prima il pannello', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  const { page, imgs } = await fotoInRisposta(app, openTab);
+  // Senza una foto aperta la home non ha pannello né striscia.
+  expect(await page.locator('.pd-striscia:visible').count()).toBe(0);
+
+  await imgs.first().click();
+  const grande = page.locator('#lightbox.open img');
+  await expect(grande).toBeVisible();
+  await expect(page.locator('.pd-striscia')).toBeVisible();
+  const prima = await misure(grande);
+  expect(prima).toEqual({ w: 320, h: 220 });
+
+  await premi(app, '\\', ['control']);
+  await expect.poll(() => aperto(page)).toBe(true);
+  await expect(page.locator('.pd-pannello')).toHaveAttribute('aria-label', 'Strumenti della foto');
+  for (const id of ['orienta', 'ritaglia', 'luce', 'colore', 'filtri', 'modifiche', 'esporta']) await expect(strumento(page, id)).toBeVisible();
+  await expect(strumento(page, 'orienta').locator('button[aria-label="Ruota a destra"]')).toBeEnabled();
+
+  // Ruotata: la foto che si vede è girata (i lati si scambiano).
+  await strumento(page, 'orienta').locator('button[aria-label="Ruota a destra"]').click();
+  await expect.poll(async () => misure(grande)).toEqual({ w: 220, h: 320 });
+
+  // Bianco e nero: i pixel della foto diventano grigi.
+  await strumento(page, 'filtri').locator('button', { hasText: 'Bianco e nero' }).click();
+  await expect.poll(() => grande.evaluate(async (el) => {
+    await el.decode().catch(() => {});
+    const c = document.createElement('canvas');
+    c.width = 4; c.height = 4;
+    const x = c.getContext('2d');
+    x.drawImage(el, 0, 0, 4, 4);
+    const [r, g, b] = x.getImageData(1, 1, 1, 1).data;
+    return Math.max(Math.abs(r - g), Math.abs(g - b));
+  })).toBeLessThan(4);
+  await page.screenshot({ path: `${SHOTS}/foto-ritocco-home-pannello.png` });
+
+  // Ritaglio: il riquadro sopra la foto, l'angolo trascinato a metà, Applica.
+  await strumento(page, 'ritaglia').locator('button', { hasText: 'Ritaglia' }).click();
+  const riquadro = page.locator('.fr-ritaglio .fr-riquadro');
+  await expect(riquadro).toBeVisible();
+  const box = await page.locator('.fr-ritaglio').boundingBox();
+  const angolo = await page.locator('.fr-ritaglio .fr-m-se').boundingBox();
+  await page.mouse.move(angolo.x + angolo.width / 2, angolo.y + angolo.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await page.screenshot({ path: `${SHOTS}/foto-ritocco-home-ritaglio.png` });
+  await strumento(page, 'ritaglia').locator('button', { hasText: 'Applica' }).click();
+  await expect(page.locator('.fr-ritaglio')).toHaveCount(0);
+  await expect.poll(async () => misure(grande)).toEqual({ w: 110, h: 160 });
+
+  // Indietro toglie il ritaglio, Avanti lo rimette.
+  await strumento(page, 'modifiche').locator('button[aria-label="Annulla l\'ultima modifica"]').click();
+  await expect.poll(async () => misure(grande)).toEqual({ w: 220, h: 320 });
+  await strumento(page, 'modifiche').locator('button[aria-label="Rifai"]').click();
+  await expect.poll(async () => misure(grande)).toEqual({ w: 110, h: 160 });
+
+  // Copia: negli appunti c'è la foto modificata.
+  await strumento(page, 'esporta').locator('button', { hasText: 'Copia' }).click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readImage().getSize())).toEqual({ width: 110, height: 160 });
+
+  // Esc: prima il pannello, poi la foto; chiusa la foto la striscia se ne va.
+  await page.mouse.move(200, 200);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => aperto(page)).toBe(false);
+  await expect(page.locator('#lightbox.open')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#lightbox.open')).toHaveCount(0);
+  await expect(page.locator('.pd-striscia:visible')).toHaveCount(0);
+
+  // Riaperta, la foto ha ancora le sue modifiche (e la storia per annullarle).
+  await imgs.first().click();
+  await expect.poll(async () => misure(page.locator('#lightbox.open img'))).toEqual({ w: 110, h: 160 });
+  await premi(app, '\\', ['control']);
+  await expect.poll(() => aperto(page)).toBe(true);
+  await strumento(page, 'modifiche').locator('button', { hasText: 'Originale' }).click();
+  await expect.poll(async () => misure(page.locator('#lightbox.open img'))).toEqual({ w: 320, h: 220 });
+});
