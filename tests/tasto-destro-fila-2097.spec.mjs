@@ -30,7 +30,7 @@ test('vuoto della fila: Nuova scheda, Riapri scheda chiusa (la stessa del «+»)
   // Chiusa una scheda, la voce del vuoto la riapre come quella del «+».
   await shell.locator('.tab.active .close').click();
   await expect.poll(() => quante(app)).toBe(n);
-  await tastoDestro(shell, '.tab-drag-spacer');
+  await shell.locator('.tab-drag-spacer').click({ button: 'right' });
   await aspettaGriglia(app, ['Riapri scheda chiusa']);
   await scegli(app, 'Riapri scheda chiusa');
   await expect.poll(() => quante(app)).toBe(n + 1);
