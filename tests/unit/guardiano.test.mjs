@@ -103,10 +103,12 @@ test('un guardiano che non risponde riprova una volta e poi resta senza giudizio
   assert.equal(chiamate.length, 2);
 });
 
-const decidi = (ing, stato = 'pulito', livello = 'default') => {
+const decidi = (ing, stato = 'pulito', livello = 'default', origine = 'chat') => {
   const st = stato === 'pulito' ? { stato: 'pulito', classe: 1, fonte: null } : contaminato;
-  return { ...A.decideDettaglio({ livello, stato, costo: ing.costo, chiesta: ing.chiesta !== false }), stato: st };
+  return { ...A.decideDettaglio({ livello, stato, costo: ing.costo, chiesta: ing.chiesta !== false, guardiano: ing.guardiano === true, origine }), stato: st };
 };
+// Come eseguiAzioneFilo: rifà la tabella di #530 con gli ingressi nuovi.
+const ricalcolaCon = (stato = 'pulito', origine = 'chat') => (ing) => decidi(ing, stato, 'default', origine);
 
 test('un «sì» da costo 2 in su parte col passa del guardiano, e senza il suo giudizio chiede come prima', async () => {
   const action = { type: 'SALVA_LEZIONE', testo: 'L\'utente preferisce il tu' };
