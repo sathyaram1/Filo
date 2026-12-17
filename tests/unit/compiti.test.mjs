@@ -468,7 +468,7 @@ test('compito.mjs (#2014): crea --non-prima-di manda l’istante, conferma l’o
   });
   assert.equal(await esegui(['crea', '--titolo', 'Revisione di sicurezza', '--non-prima-di', '+2h'], io({ ok: true, id: 'C-5', fiducia: 'fidato', nonPrimaDi: ADESSO + 2 * H })), 0);
   assert.equal(chiamate.pop().compito.nonPrimaDi, ADESSO + 2 * H);
-  assert.equal(out.pop(), 'OK: compito C-5 creato (fidato), non prima di gio 17/12 00:00.'.replace('gio 17/12 00:00', 'ven 18/12 00:00'));
+  assert.equal(out.pop(), 'OK: compito C-5 creato (fidato), non prima di ven 18/12 00:00.');
   // Un server che non lo registra non resta muto.
   assert.equal(await esegui(['crea', '--titolo', 'Rev', '--non-prima-di', '+1d'], io({ ok: true, id: 'C-6', fiducia: 'fidato' })), 0);
   assert.match(out.pop(), /^E:ATTENZIONE: il server non ha confermato «non prima di ven 18\/12 22:00»: il compito parte al suo turno\. .*annulla C-6/);
