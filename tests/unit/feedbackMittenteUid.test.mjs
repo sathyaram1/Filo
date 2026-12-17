@@ -90,13 +90,15 @@ test('identità che non arriva (rete, persa, risposta storta): il feedback parte
 });
 
 test('identità che non risponde: dopo quindici secondi il feedback parte senza uid, non prima e non mai', async (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  // L'orologio finto parte quando l'invio chiede l'identità: il tetto d'attesa è il timer che nasce subito dopo.
   let chiesta = false;
-  globalThis.SN_FEEDBACK_IDENTITA = { ottieni: () => { chiesta = true; return new Promise(() => {}); } };
+  globalThis.SN_FEEDBACK_IDENTITA = {
+    ottieni: () => { t.mock.timers.enable({ apis: ['setTimeout'] }); chiesta = true; return new Promise(() => {}); },
+  };
   const scritture = firestoreFinto();
   const invio = FB.submit({ text: 'rete lenta', clientId: 'cli-1', submissionId: 'uid-prova-aaaa-0006' });
   const lascia = async () => { for (let i = 0; i < 50; i++) await new Promise((ok) => setImmediate(ok)); };
-  await lascia();
+  for (let i = 0; i < 100 && !chiesta; i++) await lascia();
   assert.ok(chiesta, 'l’invio è arrivato a chiedere l’identità');
   t.mock.timers.tick(14_999);
   await lascia();
