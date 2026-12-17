@@ -309,15 +309,16 @@ function riservatiIn(testo) {
   const l = testo.toLowerCase();
   try { if (G && G.segretiNelTesto) out.push(...G.segretiNelTesto(testo)); } catch (_) {}
   // Anche col nome o il verbo scritti con un refuso e con un inciso fra i due, come nel pavimento (#2678.21).
-  // Un numero a gruppi dopo il nome del pin («arrivato il 4-8-2021») è un codice dove lo è per il pavimento, che
-  // distingue una data, o subito dopo l'annuncio («pin: 12-05-1990»): il resto lo lascia a ogni modello (#2692.10).
+  // Un numero a gruppi dopo il nome del pin è una data solo dove la frase la dice tale («arrivato il 4-8-2021», «entro il
+  // …»), e il pavimento non lo legge come codice; al posto del PIN resta un codice: «il pin del bancomat 12-05-1990»,
+  // «il pin era 12-05-1990» (#2692.10, #2776 giro 5).
   let delPavimento = null;
-  // L'annuncio con l'elenco di tutto Filo: «il pin era 12-05-1990», «sarà …».
-  const annunciato = (v) => [...l.matchAll(new RegExp(esc(String(v)), 'gu'))].some((m) => {
-    const davanti = l.slice(0, m.index).trimEnd();
-    return /[:=：]$/u.test(davanti) || RT().PRESENTA_DATO.has((davanti.match(/(\S+)$/u) || [])[1] || '');
+  const dettaComeData = (v) => [...l.matchAll(new RegExp(`(?<![\\p{N}])${esc(String(v))}`, 'gu'))].every((m) => {
+    const [prec2 = '', prec = ''] = l.slice(Math.max(0, m.index - 60), m.index).trim().split(/\s+/).slice(-2).length === 2
+      ? l.slice(Math.max(0, m.index - 60), m.index).trim().split(/\s+/).slice(-2) : ['', l.slice(0, m.index).trim()];
+    return DATA_DAVANTI.test(prec) && !RT().PRESENTA_DATO.has(prec2) && !/[:=：]$/u.test(prec2);
   });
-  const aGruppi = (v) => v.regola === 'codice' && /\d[-/.]\d/.test(v.valore) && !annunciato(v.valore)
+  const aGruppi = (v) => v.regola === 'codice' && /\d[-/.]\d/.test(v.valore) && dettaComeData(v.valore)
     && !(delPavimento || (delPavimento = (() => { try { return PAV().trova(testo).map((x) => String(x.valore)); } catch (_) { return []; } })()))
       .some((x) => x.replace(/\D/g, '').includes(String(v.valore).replace(/\D/g, '')));
   // «scaduto nel 2021»: l'anno dopo «nel» dice quando, con la regola del guardiano.
