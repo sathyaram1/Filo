@@ -1771,10 +1771,14 @@
     const info = L4_ESITI[esito];
     const azioni = saltoAuditOfferto(fb) ? ['salta_l4'] : [];
     if (!info) {
+      // Da fare, col perché che il server ha scritto quando l'ha chiesto (anche il cancello che lo rimanda, #2508).
+      const perche = L4_PERCHE[String((l && l.perche) || '')];
+      const testo = perche ? String(l.testo || '').trim() : '';
       return forma('l4', 'pentagono', titolo, null, 'nonfatto', {
         titolo,
-        righe: [],
-        testo: 'Audit non ancora fatto: si controlla il lavoro, non la segnalazione, quindi arriva quando c’è un fix da guardare.',
+        righe: perche ? [riga('Esito', 'Da fare'), riga('Perché', perche)] : [],
+        testo: testo || 'Audit non ancora fatto: si controlla il lavoro, non la segnalazione, quindi arriva quando c’è un fix da guardare.',
+        illeggibile: testo ? valueUnreadable(l.testo) : false,
         azioni,
       });
     }
