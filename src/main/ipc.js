@@ -1169,6 +1169,18 @@ function registerIpcHandlers() {
     const win = winFor(event); if (win) win.close();
     return { ok: true };
   });
+  // #2097 — dal tasto destro sulla fila: la finestra normale (dall'incognito) e l'uscita, come la barra dei menu.
+  ipcMain.handle('window:open-normal', (event) => {
+    if (!winFor(event)) return { ok: false };
+    const w = require('./window').ridaiFinestraNormale();
+    try { if (w && !w.isDestroyed()) { if (w.isMinimized()) w.restore(); w.show(); w.focus(); } } catch (_) {}
+    return { ok: !!w };
+  });
+  ipcMain.handle('window:quit', (event) => {
+    if (!winFor(event)) return { ok: false };
+    require('electron').app.quit();
+    return { ok: true };
+  });
 
   // Require pigro: window.js richiede questo file, e al boot sarebbe un ciclo.
   ipcMain.handle('window:open-incognito', () => {
