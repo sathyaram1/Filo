@@ -26,7 +26,7 @@ import { statoDi, conta, clicca, scrivi, tastoSullaScheda, paginaDellAiuto, pagi
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
 import { spiaAvvisiDellaBarra, finestraDavanti } from './helpers/avvisiDellaBarra.mjs';
-import { chatAccanto } from './helpers/chatAccanto.mjs';
+import { chatAccanto, accantoAperta } from './helpers/chatAccanto.mjs';
 
 // Sui siti spiegazione e Modifica stanno in uno shadow root chiuso (#1071): si leggono dal mondo dei content script.
 const testoDi = async (app, page, sel) => (await statoDi(app, page, sel))?.testo || '';
