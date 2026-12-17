@@ -239,10 +239,14 @@ export function cartelleTemporaneeDiClaude(radici, { env = {}, tmp = [], uid = n
   return [...new Set(basi.flatMap((b) => nomi.flatMap((n) => progetti.map((p) => P.join(P.resolve(b), n, p)))))];
 }
 
+// I file dell'owner sopra il repo che la sessione locale e i suoi sotto-agenti devono leggere (#3293). Nient'altro di
+// quella cartella: ci stanno anche report e laboratori.
+export const FILE_FIDATI_SOPRA_IL_REPO = Object.freeze(['LOCAL.md', 'SOTTOAGENTI-LOCALI.md']);
+
 /**
  * Dove si legge senza sporcarsi: il repo (anche da una sua worktree, e la cartella del progetto), il checkout del
- * server accanto, la cartella temporanea di Claude del progetto, LOCAL.md sopra il repo, che la sessione locale deve
- * leggere; e nella cartella di Claude dell'utente (`claude`) le parti ammesse, con la storia di `sessione`.
+ * server accanto, la cartella temporanea di Claude del progetto, FILE_FIDATI_SOPRA_IL_REPO; e nella cartella di Claude
+ * dell'utente (`claude`) le parti ammesse, con la storia di `sessione`.
  */
 export function contestoLettura({ cwd = process.cwd(), env = process.env, sistema = process.platform, biglietti = [], sessione = '' } = {}) {
   const win = sistema === 'win32';
