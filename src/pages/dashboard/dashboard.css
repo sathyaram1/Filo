@@ -1863,7 +1863,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   cursor: zoom-out; z-index: 1000;
 }
 .dash-lightbox.open { display: flex; }
-.dash-lightbox img { max-width: 95vw; max-height: 95vh; border-radius: 8px; }
+/* Con gli strumenti della foto bloccati aperti (#2347) la foto si fa da parte: nessun pezzo resta sotto il pannello. */
+.dash-lightbox { padding-right: var(--pd-spinta, 0px); box-sizing: border-box; }
+.dash-lightbox img { max-width: calc(95vw - var(--pd-spinta, 0px)); max-height: 95vh; border-radius: 8px; }
 
 /* Le scelte a livelli nell'intervista, autonomia (#1188) e privacy (#1589): i livelli come pillole con le tacche di
    una carica; sotto, la frase del livello su cui si passa (o di quello scelto). */
