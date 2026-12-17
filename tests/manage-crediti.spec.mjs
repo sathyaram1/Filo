@@ -181,9 +181,10 @@ test('Ho resettato: la riga di A va a 0% e dice quando; Annulla, dallo stesso ta
 test('Ho resettato: il tasto destro spiega cosa fa e fa lo stesso gesto; un reset fallito lo dice e non cambia niente', async ({ openTab }) => {
   const page = await apri(openTab);
   await page.locator('#mgCrResetB').click({ button: 'right' });
-  const menu = menuDi(page);
-  await expect(menu.locator('.sn-menu-inline').first()).toContainText('i dollari contati ripartono da zero da adesso');
-  await menu.scegli('Ho resettato');
+  // Con la spiegazione il menu resta a voci scritte (#3180).
+  const menu = page.locator('.mg-ctxmenu');
+  await expect(menu.locator('.mg-ctxmenu-nota')).toContainText('i dollari contati ripartono da zero da adesso');
+  await menu.getByRole('menuitem', { name: 'Ho resettato' }).click();
   await expect(page.locator('#mgCrRigaB')).toContainText(/^0% della settimana/);
   const fallito = await apri(openTab, { falliscono: true });
   await fallito.locator('#mgCrResetA').click();
