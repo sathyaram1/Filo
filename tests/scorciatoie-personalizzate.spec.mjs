@@ -192,7 +192,8 @@ test('il menu del tasto destro e Altro dicono il tasto scelto; un tasto preso ch
   await page.keyboard.press('Escape');
 
   await premi(app, 'K', ['alt', 'shift']);
-  await expect((await paginaDellAiuto(app, page)).locator('.sn-sidebar')).toBeVisible({ timeout: 8000 });
+  // Su un sito l'Aiuto è la chat della home accanto alla pagina (#2259).
+  await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
 
   // «Rimetti di serie» chiesto a Filo: Alt+H torna di Filo.
   expect((await chiedi(app, 'tutte di serie')).executed).toBe(true);
