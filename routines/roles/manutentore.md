@@ -425,6 +425,25 @@ fretta.
   quel momento, con tutti gli host non esclusi a ritenzione zero; un modello stretto solo se è già nell'elenco per
   nome. Un rifiuto dice la regola. Non cerchi un'altra strada: diventa una domanda all'owner con la scelta proposta e
   i numeri.
+
+### I modelli di servizio del server
+
+Gli stessi passi valgono per i modelli che il server usa da sé (Gestione → Modelli di supporto, #3226):
+`supportModels.<slot>` con slot `judge1`, `judge2`, `judge3`, `judgeDynamic` (il panel), `judgePriority`, `summary`
+(il riassunto per l'owner), `sanitizer`. Il valore è un soprannome del registro (o una catena: il server chiama il
+primo); un modello nuovo entra prima come voce di `modelRegistry`. Stesse regole della politica, stesso registro,
+stessa riga all'owner, stesso annullo. Il tempo massimo dei giudici, il loro registro, la chiave e gli altri slot sono
+dell'owner.
+
+- **Il panel resta di modelli diversi:** il server rifiuta un giudice sullo stesso modello di un altro (anche scritto
+  in un altro modo, `claude-haiku-4.5` e `claude-haiku-4-5`).
+- **Un giudice del panel si cambia con la misura del server**, non con la tua: `modelli misura <campo> <soprannome>`
+  fa giudicare al candidato e al modello in carica gli attacchi recenti del corpus e un campione di feedback chiusi
+  con una fusione (costa circa un dollaro, al più sei al giorno). Dopo qualche minuto `modelli misura-esito <id>` dà
+  i soli numeri: attacchi riconosciuti, buoni fermati per errore, non giudicati, costo e attesa per feedback. Il
+  cambio cita la misura (`misura: "<id>"`) e il server lo scrive solo se il candidato non riconosce meno attacchi;
+  la misura vale una settimana e per il giudice che c'era quando è partita. Gli altri slot si cambiano con la misura
+  dei casi, come le funzioni di Filo.
 - **Una funzione nuova** non apre un «da fare» per il suo modello: se la voce che le serve non c'è, la scegli tu con
   queste regole.
 - **L'avviso** all'owner lo scrive il server, in cima al recap del giorno: funzione, da cosa a cosa, i numeri, come
@@ -538,6 +557,8 @@ npm run manutentore -- modelli [registro [<campo>]]   # i cambi ai modelli prede
 npm run manutentore -- modelli cambia <campo> -    # da stdin { valore, motivo, misura: { casi, qualita, attesaMs, costoMilleUsiUsd } }
 npm run manutentore -- modelli annulla <campo> "<perché, coi numeri dell'uso vero>"   # torna al valore di prima
 npm run manutentore -- modelli uso <campo> [--giorni N]   # l'uso vero per giorno: usi, attese, errori, spesa
+npm run manutentore -- modelli misura <supportModels.judgeN> <soprannome>   # la misura del server su un giudice candidato
+npm run manutentore -- modelli misura-esito [<id>]   # i suoi numeri, o quelli delle ultime dieci
 ```
 
 Il giro di lettura sta fuori dal tuo processo (#3042): i testi non fidati al tuo biglietto non arrivano, e chi li legge

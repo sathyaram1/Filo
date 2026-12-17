@@ -7242,7 +7242,7 @@
   // ── Sezione "Modelli di supporto" (DD1) ──────────────────────────────────
   // Slot → editor a segmenti (buildChain del modelChainEditor).
   // Caricato pigro: viene inizializzato la prima volta che l'utente clicca la tab.
-  const SM_SLOTS = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeRedTeam', 'judgePriority', 'manageSearch', 'manageSearchClassifier'];
+  const SM_SLOTS = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeRedTeam', 'judgePriority', 'summary', 'manageSearch', 'manageSearchClassifier'];
   // Etichette amichevoli per slot (i giudici del panel L2 sono "Giudice 1/2/3"
   // + "Giudice dinamico"; l'id grezzo non va mai mostrato all'utente). L'HTML
   // ha già le <label> statiche; questa mappa è la sorgente di verità se in
@@ -7255,6 +7255,7 @@
     judgeDynamic:  'Giudice dinamico',
     judgeRedTeam:  'Giudice red-team',
     judgePriority: 'Giudice priorità',
+    summary:       'Riassunto',
     manageSearch:  'Ricerca fra i feedback',
     manageSearchClassifier: 'Classificatore della ricerca',
   };
@@ -7266,6 +7267,8 @@
   let smAppRegistry = {};
   // Slot spostati mai impostati → catena mostrata: se al salvataggio è ancora quella non si scrive (#465).
   let smUnsetShown = {};
+  // La catena mostrata di ogni slot: si salva solo quella toccata, così un cambio del manutentore a pagina aperta resta (#3226).
+  let smMostrati = {};
   let smLoaded  = false;    // true dopo il primo caricamento riuscito
   let smLoading = false;    // guard anti-doppio-caricamento
 
@@ -7480,6 +7483,7 @@
     if (!ModelChain) return;
     smChains = {};
     smUnsetShown = {};
+    smMostrati = {};
     const unset = Array.isArray(models.movedUnset) ? models.movedUnset : [];
     for (const slot of SM_SLOTS) {
       const host = document.getElementById(`mgSmChain-${slot}`);
@@ -7494,8 +7498,27 @@
       const chain = ModelChain.buildChain(models[slot] || '', null, action ? appSlotCtx(action) : {});
       host.appendChild(chain.el);
       smChains[slot] = chain;
+      smMostrati[slot] = chain.getValue();
       if (unset.includes(slot)) smUnsetShown[slot] = chain.getValue();
     }
+  }
+
+  // Tasto destro su uno slot: chi l'ha cambiato, quando e perché, e «Torna a prima» (#3226, come #3180), solo sugli slot
+  // che il server segue nel registro. Il menu dei campi di testo resta quello del testo. Agganciato una volta: le catene
+  // si ridisegnano, il riquadro no.
+  for (const slot of SM_SLOTS) {
+    const slotEl = document.querySelector(`.mg-sm-slot[data-slot="${slot}"]`);
+    if (!slotEl) continue;
+    slotEl.addEventListener('contextmenu', (e) => {
+      const C = window.SN_PREDEFINITI_CAMBI;
+      if (!C || !smChains[slot] || e.target.closest('input, textarea, select')) return;
+      e.preventDefault();
+      C.apri(e, `supportModels.${slot}`, (v) => {
+        const valore = typeof v === 'string' ? v : '';
+        smChains[slot].imposta(valore);
+        smMostrati[slot] = smChains[slot].getValue();
+      });
+    });
   }
 
   function setSmStatus(text, kind) {
@@ -7557,9 +7580,12 @@
   async function saveSupportModels() {
     if (!smLoaded) return;
     const models = {};
+    const sullaPagina = {};
     for (const slot of SM_SLOTS) {
       const value = smChains[slot] ? smChains[slot].getValue() : '';
+      sullaPagina[slot] = value;
       if (slot in smUnsetShown && value === smUnsetShown[slot]) continue;
+      if (slot in smMostrati && value === smMostrati[slot]) continue;
       models[slot] = value;
     }
     const judgeRegistry = collectJudgeRegistry();
@@ -7576,7 +7602,7 @@
       if (r.models && r.models.appRegistry && typeof r.models.appRegistry === 'object') smAppRegistry = r.models.appRegistry;
       renderJudgeRegistry((r.models || {}).judgeRegistry || judgeRegistry);
       populateSmNicknames();
-      renderSmSlots(r.models || models);
+      renderSmSlots(r.models || sullaPagina);
       setSmStatus('Salvato.', 'ok');
     } catch (e) {
       setSmStatus(e.message || 'Errore nel salvataggio', 'err');
