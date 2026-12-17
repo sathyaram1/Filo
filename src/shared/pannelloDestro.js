@@ -556,8 +556,44 @@
       }
     });
 
+    // Gli strumenti dell'app di prima escono (i loro nodi sono suoi), quelli nuovi entrano al loro posto; aperto e
+    // lucchetto restano: chi teneva il pannello aperto vede subito gli strumenti nuovi.
+    function cambiaApp(nuova, elementi = {}, extra = {}) {
+      const n = String(nuova || '');
+      const c = n ? P.catalogo(n) : null;
+      if (n && !c) return false;
+      if (trascina) fineTrascina();
+      chiudiMenu();
+      for (const nodo of nodi.values()) nodo.remove();
+      nodi.clear();
+      espanso = false;
+      definiti = elementi || {};
+      opts = { ...opts, ...extra };
+      spento = !c;
+      html.classList.toggle('pd-spento', spento);
+      if (spento) {
+        aperto = false; motivo = ''; dentro = false;
+        disegnaStato();
+        riferisci();
+        avvisaApp();
+        return true;
+      }
+      const cambia = n !== app;
+      app = n;
+      cat = c;
+      if (cambia) stato = P.normalizza(app, null);
+      pannello.setAttribute('aria-label', etichetta());
+      disegnaElenco();
+      if (tiene() && !aperto) apri('bloccato');
+      else { disegnaStato(); posa(); riferisci(); avvisaApp(); }
+      const chiesta = app;
+      manda({ type: MSG().PANNELLO_APP_LEGGI, app }).then((r) => (app === chiesta && !spento ? applica(r) : null));
+      return true;
+    }
+
     api = {
-      app,
+      get app() { return spento ? '' : app; },
+      cambiaApp,
       apri, chiudi, commuta, aggiungi, togli, configura, rispostaInAttesa, posa,
       aperto: () => aperto,
       bloccato: () => opzioni.bloccato,
