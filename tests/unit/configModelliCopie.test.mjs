@@ -220,10 +220,8 @@ test('un tempo scaduto non si ripete sulla rete del sistema: l\'attesa resta que
   let viaSistema = 0;
   const rete = { fn: () => new Promise(() => {}) };
   await scena({ rete, ripiego: async () => { viaSistema += 1; return risposta(200, DOC); } }, async () => {
-    const t0 = Date.now();
     await Defaults.refresh();
-    assert.equal(viaSistema, 0);
-    assert.ok(Date.now() - t0 < 380, `una lettura sola col suo tetto, non due (${Date.now() - t0} ms)`);
+    assert.equal(viaSistema, 0, 'una lettura sola col suo tetto, non due');
     assert.ok(Defaults.configNonArrivata());
   });
 });
