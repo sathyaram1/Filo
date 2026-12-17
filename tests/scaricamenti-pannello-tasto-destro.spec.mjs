@@ -218,7 +218,7 @@ test('interrotto: il tasto destro del pannello offre «Riprova», e il file ripa
 
     await riga.click({ button: 'right' });
     const nomi = (await aspettaGriglia(app, ['Riprova', 'Rimuovi'])).map((c) => c.nome);
-    expect(nomi.slice(-2)).toEqual(['Riprova', 'Rimuovi']);
+    expect(nomi.slice(-3)).toEqual(['Riprova', 'Mostra negli Scaricamenti', 'Rimuovi']);
     await scegli(app, 'Riprova');
     await expect.poll(async () => (await elenco(shell)).find((r) => r.id === rec.id)?.state, { timeout: 20000 }).toBe('completed');
     expect(richieste).toBe(2);
