@@ -125,10 +125,21 @@ function svuota() {
 }
 
 // Solo il nome del sito, mai il titolo: il titolo lo scrive il sito.
-function sitoDi(fonte) {
+// La fonte di una lettura non porta il sito: lo si prende dall'ultima azione letta che ha dato proprio quella fonte.
+function sitoDi(fonte, azioni = []) {
   const k = String((fonte && fonte.chiave) || '');
   const m = /^sito:([^\s/]+)/.exec(k);
-  return m ? m[1] : '';
+  if (m) return m[1];
+  const L = globalThis.SN_ACTION_LEVELS;
+  for (const a of [...(Array.isArray(azioni) ? azioni : [])].reverse()) {
+    let f = null;
+    try { f = L.fonteDi(a); } catch (_) { f = null; }
+    if (!f || f.chiave !== k) continue;
+    let u = '';
+    try { u = L.indirizzoDi(a) || a.url || ''; } catch (_) { u = (a && a.url) || ''; }
+    try { return new URL(String(u)).hostname; } catch (_) { /* senza indirizzo si guarda la prima prima */ }
+  }
+  return '';
 }
 
 // ── le azioni ────────────────────────────────────────────────────────────────
