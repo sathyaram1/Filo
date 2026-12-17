@@ -11,7 +11,8 @@ const FRASE = 'Non riesco a scaricare l\'elenco dei modelli di Filo';
 const DATI = cartellaTemporanea('filo-3305-riavvio-');
 
 let server;
-const stato = { su: false, doc: null, letture: 0 };
+const stato = { su: false, doc: null, letture: 0, appeso: false };
+const SHOTS = join(process.cwd(), 'tests', '.shots');
 
 function toFs(v) {
   if (v === null || v === undefined) return { nullValue: null };
