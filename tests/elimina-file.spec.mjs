@@ -146,7 +146,7 @@ test('una cartella dice quanti elementi contiene; fuori dalla cartella personale
   expect(vuoto.output.saltati[0].perche).toBe('non c\'è');
 });
 
-test('un comando del terminale che cancella senza cestino vuole la parola «conferma» anche a compito pulito', async ({ app }) => {
+test('un comando del terminale che cancella senza cestino vuole le parole scritte anche a compito pulito', async ({ app }) => {
   const dir = cartellaInCasa('filo-rm-');
   const file = join(dir, 'prova.txt');
   writeFileSync(file, 'x');
