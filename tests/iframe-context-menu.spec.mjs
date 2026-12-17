@@ -21,6 +21,12 @@ const INNER = `<!doctype html><html><body style="margin:0;padding:16px;font:16px
   <textarea id="inner-field" rows="2" cols="24">campo dentro il riquadro</textarea>
 </body></html>`;
 
+async function laSelezioneArrivaAllaChat(app, testo) {
+  const chat = await chatAccanto(app);
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Spiegato.' }).first()).toBeVisible({ timeout: 15_000 });
+  expect(JSON.stringify(await chiamateAlModello(app)), 'la selezione del riquadro non è arrivata alla chat').toContain(testo);
+}
+
 function outer(src, { width = 600, height = 420 } = {}) {
   return `<!doctype html><html><body style="margin:0;padding:12px;font:16px sans-serif">
     <p id="outer-text">Testo della pagina, fuori dal riquadro.</p>
