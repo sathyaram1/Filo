@@ -1,5 +1,5 @@
 // #2681.1: il CVV chiamato nella lingua del sito è segreto come «CVV» in ogni strada: il testo per il modello, i campi
-// dei moduli (anche nei riquadri, dal sorgente) e gli indizi di pagamento dei siti pericolosi. Una lista sola, una.
+// dei moduli (anche nei riquadri, dal sorgente) e gli indizi di pagamento dei siti pericolosi. Una lista sola.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
