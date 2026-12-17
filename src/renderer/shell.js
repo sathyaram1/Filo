@@ -3362,12 +3362,14 @@
     };
     if (api.onMenuAction) {
       api.onMenuAction((action) => {
-        if (action !== 'permesso-una-volta' && action !== 'permesso-gestisci') return;
+        if (!['permesso-una-volta', 'permesso-sempre', 'permesso-no', 'permesso-gestisci'].includes(action)) return;
         const d = domandaDelMenu;
         domandaDelMenu = null;
         if (!d) return;
         if (action === 'permesso-gestisci') api.tabs.open(`filo://security/security.html#permessi=${encodeURIComponent(d.origine)}`);
-        else if (domande.includes(d) && armata(d)) rispondiA(d, true, undefined, true);
+        else if (!domande.includes(d)) return;
+        else if (action === 'permesso-no') rispondiA(d, false);
+        else if (armata(d)) rispondiA(d, true, undefined, action === 'permesso-una-volta');
       });
     }
 
