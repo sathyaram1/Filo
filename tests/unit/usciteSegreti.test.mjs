@@ -1009,13 +1009,14 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
     const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'azioni', 'altreApp.js'), 'utf8');
     const funzioni = new Map();
     for (const m of src.matchAll(/^(?:async )?function (\w+)\(/gm)) funzioni.set(m[1], src.slice(m.index, src.indexOf('\n}\n', m.index) + 2));
-    const fuori = src.slice(src.indexOf('\nmodule.exports'));
-    const ingresso = /^\s+USA_COMPUTER: (\w+),$/m.exec(fuori)?.[1];
+    const ingresso = /^\s+USA_COMPUTER: (\w+),$/m.exec(src.slice(src.indexOf('\nmodule.exports')))?.[1];
     assert.ok(ingresso && funzioni.has(ingresso), 'USA_COMPUTER non punta più a una funzione del modulo');
+    // Il modulo senza le sue funzioni, tolta la riga d'ingresso: qui un nome è un'altra strada (export, alias).
+    const fuori = src.replace(/^(?:async )?function \w+\([\s\S]*?\n\}\n/gm, '').replace(/^\s+USA_COMPUTER: \w+,$/m, '');
     const chiama = (corpo, nome) => new RegExp(`\\b${nome}\\b`).test(corpo);
     const conGesto = [...funzioni].filter(([, corpo]) => /\.act\(/.test(corpo)).map(([n]) => n);
     assert.ok(conGesto.length > 0, 'il gesto al driver non sta più in una funzione del modulo');
-    assert.ok(!/\.act\(/.test(src.replace(/^(?:async )?function \w+\([\s\S]*?\n\}\n/gm, '')), 'gesto al driver fuori da una funzione');
+    assert.ok(!/\.act\(/.test(fuori), 'gesto al driver fuori da una funzione');
     const viste = new Set();
     const coda = [...conGesto];
     while (coda.length) {
