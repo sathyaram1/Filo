@@ -600,19 +600,13 @@ test('la riga della scheda del server dice chi ha mandato il feedback e quando �
   assert.doesNotMatch(M.rigaSchedaServer({ ...s, mittente: { classe: 'routine', ruolo: 'a\nb' } }), /\n/);
 });
 
-test('scheda e richiesta L5 dicono prima di leggere che il testo resta chiuso al manutentore (#2857)', () => {
+test('scheda, L5 e L4 non dicono più «testo chiuso»: il segno riservato non chiude la lettura (D-386)', () => {
   const s = { num: '2827', stato: 'revision_security', priorita: 1, fiducia: 'fidato', titolo: 'T', riservato: true, testoChiuso: true };
-  assert.match(M.rigaSchedaServer(s), / · testo chiuso al manutentore \(segno riservato d’altra origine\) — T$/);
-  assert.doesNotMatch(M.rigaSchedaServer({ ...s, testoChiuso: undefined }), /testo chiuso/, 'il segno suo non lo chiude');
+  assert.doesNotMatch(M.rigaSchedaServer(s), /testo chiuso/);
   const r = { id: 'l5-1', numero: '#2827', repo: 'server', sha: 'a'.repeat(40), ramo: 'worker/x', controlli: ['guard_the_guards'], file: ['functions/x.js'] };
-  assert.ok(M.righeL5({ richieste: [{ ...r, testoChiuso: true }] }).includes('    testo chiuso al manutentore (segno riservato d’altra origine)'));
-  assert.equal(M.righeL5({ richieste: [r] }).some((x) => /testo chiuso/.test(x)), false);
-});
-
-test('la bocciatura L4 dice prima di leggere che il testo resta chiuso al manutentore (#3216)', () => {
+  assert.equal(M.righeL5({ richieste: [{ ...r, testoChiuso: true }] }).some((x) => /testo chiuso/.test(x)), false);
   const b = { num: '#3147', sha: 'a'.repeat(40), titolo: 'T', motivo: 'm' };
-  assert.ok(M.righeL4({ bocciature: [{ ...b, testoChiuso: true }] }).includes('    testo chiuso al manutentore (segno riservato d’altra origine)'));
-  assert.equal(M.righeL4({ bocciature: [b] }).some((x) => /testo chiuso/.test(x)), false);
+  assert.equal(M.righeL4({ bocciature: [{ ...b, testoChiuso: true }] }).some((x) => /testo chiuso/.test(x)), false);
 });
 
 test('l4 e l5 contano soltanto i lavori fidati dall\'owner, che decide la regola del server; nessun loro campo si stampa (#3224)', () => {
