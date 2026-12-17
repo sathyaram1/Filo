@@ -662,8 +662,15 @@
     const letture = comeLaShell(cmd, c);
     if (letture == null) return TRE;
     const contesti = forseDash(c) && APICE_CHE_DASH_CHIUDE.test(cmd) ? [c, { ...c, senzaAnsi: true }] : [c];
-    const righe = psCerta(c) ? (l) => graffeSemplici(unisciRighe(l)) : (l) => l;
+    const righe = psCerta(c) ? (l) => ambitiSemplici(graffeSemplici(unisciRighe(l))) : (l) => l;
     return letture.flatMap((l) => contesti.map((cc) => classifica(righe(l), cc, 0))).reduce(peggiore);
+  }
+
+  // In una riga sola di PowerShell `$global:x` (e script, local, private, variable) legge la stessa `$x`: si misura
+  // come lei (#2873). Un'assegnazione resta com'è scritta, e così `function:` e `alias:`, che cambiano un comando.
+  const AMBITO_LETTO_RE = /'[^']*'|\$(?:global|script|local|private|variable):(?=[A-Za-z_]\w*(?!\w)(?!\s*(?:[-+*/%]?=(?!=)|\?\?=|\+\+|--)))/gi;
+  function ambitiSemplici(s) {
+    return s.replace(AMBITO_LETTO_RE, (m) => (m.startsWith("'") ? m : '$'));
   }
 
   // In PowerShell `${d}` è la variabile `$d`, scritta così per farle seguire `:` o lettere (`"${d}: …"`), e vale quanto
