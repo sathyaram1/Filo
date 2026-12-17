@@ -2645,7 +2645,8 @@
     if (location.protocol === 'filo:' && !imgEl.dispatchEvent(new CustomEvent('filo-ritocca', { bubbles: true, cancelable: true }))) return;
     const src = imgEl.currentSrc || imgEl.src;
     let dataUrl = '';
-    try { dataUrl = await Actions.scaricaImmagine(src, imgEl); } catch (_) {}
+    try { dataUrl = await Actions.scaricaImmagine(src, imgEl); } catch (e) { console.log('DEBUGFOTO scarica', String(e)); }
+    console.log('DEBUGFOTO', String(dataUrl).slice(0, 40));
     if (!/^data:image\//i.test(dataUrl)) { Popup.showToast(I18n.t('menu_image_unreadable')); return; }
     let nome = imgEl.getAttribute('alt') || '';
     try { if (/^https?:|^filo:|^file:/i.test(src)) nome = nome || decodeURIComponent(new URL(src).pathname.split('/').pop() || ''); } catch (_) {}
