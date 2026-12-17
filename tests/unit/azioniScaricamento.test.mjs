@@ -38,7 +38,8 @@ test('una clip tagliata da un video del computer si riprova e si rifà come una 
 test('arrivato: apri, nome sensato solo se si può, nome di prima se c\'è; senza il file la cosa utile è riaverlo', () => {
   const r = { state: 'completed', url: URL, savePath: '/d/f.pdf', nomeOriginale: 'scan.pdf' };
   assert.deepEqual(nomi(A.tasto(r, { rinominabile: true })),
-    ['Apri file', 'Apri cartella', 'Dai un nome sensato', 'Rimetti il nome di prima', 'Copia percorso', 'Ri-scarica', 'Rimuovi']);
+    ['Apri file', 'Apri cartella', 'Dai un nome sensato', 'Rimetti il nome di prima', 'Copia link', 'Copia percorso', 'Ri-scarica',
+      'Mostra negli Scaricamenti', 'Rimuovi']);
   assert.ok(!nomi(A.tasto(r)).includes('Dai un nome sensato'));
   assert.ok(!nomi(A.tasto({ ...r, exe: true }, { rinominabile: true })).includes('Dai un nome sensato'));
   assert.deepEqual(nomi(A.pulsanti(r)), ['Apri file', 'Apri cartella', 'Rimuovi']);
