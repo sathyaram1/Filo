@@ -1996,6 +1996,7 @@
     $('sec-siteblock').addEventListener('change', () => { syncSiteBlockEnabled(); save(); });
     $('sec-siteblock-lists').addEventListener('change', save);
     $('sec-cat-pagine').addEventListener('change', save);
+    $('sec-guardiano').addEventListener('change', save);
     $('sec-cat-add').addEventListener('click', aggiungiCategoria);
     $('sec-cat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aggiungiCategoria(); } });
     $('sec-cat-input').addEventListener('input', () => setCatError(''));
