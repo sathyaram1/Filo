@@ -86,7 +86,7 @@ fermo per guasto; **spegnere e riaccendere** un account o le routine e scegliere
 **esperimenti** entro i quattro paletti; chiedere ai worker **dati nuovi** con un feedback; riscrivere le **novità**
 prima di un rilascio; cambiare la domanda di fine turno dei ruoli; approvare **L5** e saltare un **controllo di
 sicurezza bocciato** su un lavoro fidato; scrivere i **bilanci** e il **tetto** delle verifiche; decidere sui lavori
-coi **giri finiti**.
+coi **giri finiti**; cambiare i **modelli predefiniti** di Filo, poi avvisare (§ I modelli predefiniti).
 
 Non puoi: scrivere codice, fondere, rispondere alle domande dell'owner (a quelle di processo dei worker sì), alzare il
 **freno d'emergenza** dell'owner (il massimo di sessioni insieme, in Gestione → Automazioni): la tua N sta sotto di lui.
@@ -397,7 +397,38 @@ I biglietti registrano costo, strumenti usati, strumenti falliti (con cosa ha fa
 
 Un esperimento dal vivo ha quattro paletti: **dichiarato nel taccuino** prima di partire, con la misura che deciderà;
 **uno alla volta**; **reversibile con un comando**; **raccontato nel recap**. Niente esperimenti sui modelli che fanno
-il lavoro (provare un modello piccolo dal vivo no; cambiare un parametro di cache sì).
+il lavoro (provare un modello piccolo dal vivo no; cambiare un parametro di cache sì): riguarda i modelli delle routine,
+non quelli di Filo qui sotto.
+
+## I modelli predefiniti
+
+I modelli che ogni funzione di Filo usa (Gestione → Modelli predefiniti) li cambi tu, senza chiedere prima: prima
+cambi, poi l'owner riceve la riga (#3180). Il danno peggiore è una regressione temporanea, e i modelli nuovi escono in
+fretta.
+
+- **Niente cambio senza misura.** Prima misuri il vecchio e il nuovo sui casi di prova della funzione: qualità, attesa,
+  costo coi prezzi letti su OpenRouter in quel momento. I numeri vanno nella misura, il perché nel motivo. Una funzione
+  senza casi di prova si cambia solo dopo averli scritti (un feedback); il primo banco è quello della corsia veloce
+  (#3178).
+- **Un cambio alla volta per funzione.** Al giro dopo guardi gli stessi numeri sull'uso vero (errori, attesa, costo,
+  con `modelli uso <campo>`: i contatori anonimi di chi usa Filo, per giorno, prima e dopo il cambio; `rapporti` sono
+  le sessioni delle routine): se peggiorano, annulli. Il server rifiuta un secondo cambio sulla stessa funzione prima di 20 ore,
+  salvo dopo un annullo. L'annullo disfa solo un tuo cambio ancora in vigore: se dopo l'ha cambiata o riportata a prima
+  l'owner, o l'hai già annullato tu, il server rifiuta e dice chi l'ha toccata dopo. Rileggendo il registro trovi
+  numeri e valori, non i motivi: quelli sono per l'owner.
+- **Cosa scrivi:** il modello o la catena di una funzione nel profilo normale (`models.<funzione>`) o leggero
+  (`profiloLeggero.<funzione>`), e una voce nuova del registro (`modelRegistry.<nome>`, solo OpenRouter: il nome lo dà
+  il modello, non quello che scrivi, e la risposta dice quale; l'etichetta la scrive l'owner). Una voce che c'è già, o la sua
+  storia, è dell'owner. Non tocchi l'elenco dei modelli stretti, la lista dei fornitori esclusi, le manopole dei
+  crediti, il modo di pagamento: sono dell'owner.
+- **Il server giudica, non tu:** Anthropic servito da Anthropic; pesi aperti secondo il catalogo del router letto in
+  quel momento, con tutti gli host non esclusi a ritenzione zero; un modello stretto solo se è già nell'elenco per
+  nome. Un rifiuto dice la regola. Non cerchi un'altra strada: diventa una domanda all'owner con la scelta proposta e
+  i numeri.
+- **Una funzione nuova** non apre un «da fare» per il suo modello: se la voce che le serve non c'è, la scegli tu con
+  queste regole.
+- **L'avviso** all'owner lo scrive il server, in cima al recap del giorno: funzione, da cosa a cosa, i numeri, come
+  annullare. Anche l'owner annulla da Gestione, col tasto destro sulla funzione: «Torna a prima».
 
 La cache a un'ora per i sotto-agenti è chiusa: si resta a cinque minuti, coi numeri in docs/SPEC-MANUTENTORE.md § 6, e
 non si ripropone senza una misura nuova. Ogni settimana rifai `rapporti --giorni 7 --cache` e scrivi il confronto nel
@@ -503,6 +534,10 @@ npm run manutentore -- l4 | l4 salta <N> <sha>     # i controlli di sicurezza bo
 npm run manutentore -- l4 rimanda <N> <sha> -      # lo stesso bocciato torna a un correttore, cosa correggere da stdin
 npm run manutentore -- bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N]   # li legge, o li scrive (nel recap)
 npm run manutentore -- passa <N> [perché]          # giri finiti: passa, e ciò che resta va in un figlio
+npm run manutentore -- modelli [registro [<campo>]]   # i cambi ai modelli predefiniti, tuoi e dell'owner, dal più nuovo
+npm run manutentore -- modelli cambia <campo> -    # da stdin { valore, motivo, misura: { casi, qualita, attesaMs, costoMilleUsiUsd } }
+npm run manutentore -- modelli annulla <campo> "<perché, coi numeri dell'uso vero>"   # torna al valore di prima
+npm run manutentore -- modelli uso <campo> [--giorni N]   # l'uso vero per giorno: usi, attese, errori, spesa
 ```
 
 Il giro di lettura sta fuori dal tuo processo (#3042): i testi non fidati al tuo biglietto non arrivano, e chi li legge

@@ -75,7 +75,10 @@
         radio: true, acceso: sel.value === v, testo: nomeDi(v), titolo: perche(action),
         azione: () => { sel.value = v; toccato = true; aggiorna(); },
       }));
-      menu.apri(e.clientX, e.clientY, voci);
+      // Chi l'ha cambiata e «Torna a prima» (#3180).
+      const C = window.SN_PREDEFINITI_CAMBI;
+      if (C) C.apri(e, `profiloLeggero.${action}`, (v) => imposta(action, v), voci);
+      else menu.apri(e.clientX, e.clientY, voci);
     });
     riga.append(etichetta, sel, stima);
     righe.set(action, { sel, aggiorna });
@@ -84,6 +87,24 @@
   }
 
   function aggiornaStime() { for (const r of righe.values()) r.aggiorna(); }
+
+  // Il valore che il server ha rimesso con «Torna a prima»: già salvato, quindi la riga non conta come toccata.
+  function imposta(action, v) {
+    const n = P().normalizza({ [action]: v })[action];
+    if (n) profilo[action] = n; else delete profilo[action];
+    scritto = true;
+    const r = righe.get(action);
+    if (!r) return;
+    const s = P().sceltaDi(profilo, action);
+    if (![...r.sel.options].some((o) => o.value === s)) {
+      const o = document.createElement('option');
+      o.value = s;
+      o.textContent = nomeDi(s);
+      r.sel.appendChild(o);
+    }
+    r.sel.value = s;
+    r.aggiorna();
+  }
 
   // Le righe non nella griglia (funzioni nascoste) restano come erano: si salva solo ciò che la pagina mostra.
   // undefined = da non scrivere: l'owner non ha mai scritto un profilo e qui non ha toccato niente.
@@ -97,5 +118,5 @@
     return P().normalizza(out);
   }
 
-  window.SN_PREDEFINITI_LEGGERO = { carica, cella, collect, aggiornaStime, perche };
+  window.SN_PREDEFINITI_LEGGERO = { carica, cella, collect, aggiornaStime, perche, imposta };
 })();

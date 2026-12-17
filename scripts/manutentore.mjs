@@ -24,6 +24,7 @@ import { righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelG
 import { righeAttese, righeCompitiAttese } from './lib/stato-attese.mjs';
 import { giorniInterventi, rigaFermiStato, righeCosti, righeFermi, righeInterventi } from './lib/manutentore-fermi-costi.mjs';
 import { righePosti } from './lib/manutentore-posti.mjs';
+import { USO_MODELLI, comandoModelli } from './lib/manutentoreModelli.mjs';
 import { RAPPORTI_PAGINE_MAX, tutteLePagine } from './lib/rapporti-pagine.mjs';
 import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICATO, CAUSE_NON_LETTO, ELENCO_MAX_VOCI, famigliaPrezzo, leggiNotaContestoIniziale, leggiNotaModelli, leggiNotaRifiuti, NOMI_TARIFFA, NOTA_CONTESTO_INIZIALE, NOTA_MODELLI, NOTA_RIFIUTI, PREZZI,RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S, SEGNO_SPOSTATA } from './session-report.mjs';
 import '../src/shared/feedbackAttese.js';
@@ -1642,7 +1643,7 @@ export const SOTTOCOMANDI = Object.freeze([
   'priorita', 'attesa', 'pacchetto', 'nota', 'sblocca', 'archivia', 'taccuino', 'indicazione', 'sveglia-tra',
   'sveglia-togli', 'segnali-letti', 'account', 'routine', 'recap', 'novita', 'chat', 'transizione',
   'feedback', 'compito', 'domanda', 'domanda-fine', 'registro', 'spesa', 'l5', 'l4', 'bilanci', 'passa', 'quanto',
-  'fermi', 'costi', 'interventi', 'posti', 'fila',
+  'fermi', 'costi', 'interventi', 'posti', 'fila', 'modelli',
 ]);
 
 const CAMPI_BILANCI = Object.freeze({ '--cap3': 'cap3', '--cap2': 'cap2', '--cap1': 'cap1', '--tetto': 'tettoVerifiche' });
@@ -1729,7 +1730,8 @@ const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
   l5 | l5 approva <id> | l4 | l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
   bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N] | passa <N> [perché]   (giri finiti: fallo passare con un figlio)
-  transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)`;
+  transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)
+${USO_MODELLI}`;
 
 async function leggiStdin() {
   if (process.stdin.isTTY) return '';
@@ -2198,6 +2200,7 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
       const r = await chiama(cred, 'passa', { numero: numeroDi(arg), ...(testo ? { testo } : {}) });
       return esito(r, (x) => `#${x.numero} passa al controllo di sicurezza${x.figli && x.figli.length ? `; quello che resta va in ${x.figli.join(', ')}` : ''}.`);
     }
+    case 'modelli': return comandoModelli(argv, { chiama, cred, stdin, esito });
     default: console.error(USO); return 1;
   }
 }

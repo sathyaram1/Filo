@@ -6,12 +6,13 @@
   'use strict';
 
   const A = (global.SN_CONST && global.SN_CONST.ACTIONS) || {};
-  const SPENTA = 'spenta';
+  // La forma di un valore la tiene la politica, che il server incorpora: il server scrive solo ciò che qui si legge.
+  const P = global.SN_POLITICA_MODELLI;
+  if (!P || typeof P.valoreLeggero !== 'function') throw new Error('profiloLeggero.js vuole politicaModelli.js caricato prima');
+  const SPENTA = P.LEGGERA_SPENTA;
   const HAIKU = 'anthropic/claude-haiku-4.5';
   // Chi usa già un modello piccolo tiene il suo, col ragionamento più basso che esiste.
   const MENO = Object.freeze({ reasoning: 'off' });
-  const LIVELLI = ['auto', 'off', 'low', 'medium', 'high'];
-  const SLUG_RE = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i;
 
   // Assente = come il profilo normale: sicurezza, protezione dei dati e modelli speciali (voce, immagini create).
   const PARTENZA = Object.freeze({
@@ -57,24 +58,9 @@
     [A.DECKS_AUTOTAG]: SPENTA,
   });
 
-  function slug(v) {
-    const s = typeof v === 'string' ? v.trim() : '';
-    return SLUG_RE.test(s) ? s : '';
-  }
-
+  const slug = P.slugDelRouter;
   // Un valore della config → la forma pulita, o null se non si capisce (e allora vale il normale).
-  function valore(v) {
-    if (typeof v === 'string') {
-      if (v.trim().toLowerCase() === SPENTA) return SPENTA;
-      return slug(v) || null;
-    }
-    if (!v || typeof v !== 'object') return null;
-    const out = {};
-    if (slug(v.model)) out.model = slug(v.model);
-    const r = typeof v.reasoning === 'string' ? v.reasoning.trim().toLowerCase() : '';
-    if (LIVELLI.includes(r)) out.reasoning = r;
-    return Object.keys(out).length ? out : null;
-  }
+  const valore = P.valoreLeggero;
 
   function normalizza(raw) {
     const out = {};

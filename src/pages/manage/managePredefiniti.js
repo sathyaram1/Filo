@@ -509,6 +509,15 @@
     });
     hiddenModels = Object.fromEntries(Object.entries(models || {})
       .filter(([action, chain]) => !(action in modelChains) && typeof chain === 'string'));
+    // Tasto destro sulla funzione: chi l'ha cambiata e «Torna a prima» (#3180). I campi tengono il menu del testo.
+    for (const [action, chain] of Object.entries(modelChains)) {
+      chain.el.parentElement.addEventListener('contextmenu', (e) => {
+        const C = window.SN_PREDEFINITI_CAMBI;
+        if (!C || e.target.closest('input, textarea, select, .mg-leggera')) return;
+        e.preventDefault();
+        C.apri(e, `models.${action}`, (v) => { chain.imposta(typeof v === 'string' ? v : ''); renderOpenWeightsImpact(); });
+      });
+    }
     renderOpenWeightsImpact();
   }
 
@@ -544,6 +553,59 @@
   function collectModels() {
     return { ...hiddenModels, ...ModelChain.collect(modelChains) };
   }
+
+  // I modelli come la pagina li mostrava appena letti: il salvataggio scrive solo le righe cambiate SULLO SCHERMO da
+  // allora, sopra quelle rilette dal server. Un cambio del manutentore (#3180) non torna indietro da una pagina vecchia,
+  // e un valore che la pagina non sa mostrare intero (modello e ragionamento della leggera) resta com'è.
+  const RADICI_TOCCATE = ['models', 'modelRegistry', 'profiloLeggero'];
+  let mostrati = null;
+  const copia = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  function ordinato(v) {
+    if (Array.isArray(v)) return v.map(ordinato);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).sort().map((k) => [k, ordinato(v[k])]));
+    return v;
+  }
+  const confronto = (v) => (v === undefined || v === null || v === '' ? '' : JSON.stringify(ordinato(v)));
+  function sulloSchermo() {
+    return { models: collectModels(), modelRegistry: collectModelRegistry().registry, profiloLeggero: window.SN_PREDEFINITI_LEGGERO?.collect() || {} };
+  }
+  function segnaMostrati(valori = sulloSchermo()) {
+    mostrati = Object.fromEntries(RADICI_TOCCATE.map((r) => [r, copia(valori[r]) || {}]));
+  }
+  function soloToccate(pagina, prima, fresche) {
+    const out = { ...(fresche || {}) };
+    for (const k of new Set([...Object.keys(pagina || {}), ...Object.keys(prima || {})])) {
+      if (confronto(pagina && pagina[k]) === confronto(prima && prima[k])) continue;
+      if (pagina && Object.prototype.hasOwnProperty.call(pagina, k)) out[k] = pagina[k];
+      else delete out[k];
+    }
+    return out;
+  }
+  async function conSoloToccate(config) {
+    if (!mostrati) return config;
+    let fresche = null;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.DEFAULTS_GET });
+      if (r && r.ok && r.config) fresche = r.config;
+    } catch (_) {}
+    // Senza i modelli di adesso la pagina non sa cosa è cambiato altrove: non li riscrive alla cieca.
+    if (!fresche) throw new Error('non riesco a rileggere i modelli di adesso, quindi non ho salvato niente. Riprova fra poco');
+    const out = { ...config };
+    for (const r of RADICI_TOCCATE) {
+      if (out[r] !== undefined && fresche[r] && typeof fresche[r] === 'object') out[r] = soloToccate(out[r], mostrati[r], fresche[r]);
+    }
+    return out;
+  }
+  // «Torna a prima» ha già scritto sul server: la riga rimessa dalla pagina non conta come toccata.
+  window.SN_PREDEFINITI_LETTI = {
+    segna(campo) {
+      const [radice, chiave] = [String(campo).split('.')[0], String(campo).split('.').slice(1).join('.')];
+      if (!mostrati || !mostrati[radice] || !chiave) return;
+      const ora = sulloSchermo()[radice] || {};
+      if (Object.prototype.hasOwnProperty.call(ora, chiave)) mostrati[radice][chiave] = copia(ora[chiave]);
+      else delete mostrati[radice][chiave];
+    },
+  };
 
   // Cosa trova chi accende «Solo modelli a pesi aperti» con la config com'è sulla pagina, non salvata: lo stesso calcolo
   // delle Opzioni sulle sole funzioni della griglia (#465). È un avviso, il salvataggio resta libero (#833).
@@ -734,6 +796,7 @@
     renderModelRegistry(cfg.modelRegistry || {});
     window.SN_PREDEFINITI_LEGGERO?.carica(cfg.profiloLeggero);
     renderModelsGrid(cfg.models || {});
+    segnaMostrati();
     caricaStime();
     // Lista EFFETTIVA (codice ⊕ override remoto): è quella che l'app applica, ed
     // è quella che il salvataggio riscrive per intero.
@@ -776,6 +839,7 @@
     $('editor').hidden = false;
     applyConfig(res.config || {});
     servito.caricaServito();
+    window.SN_PREDEFINITI_CAMBI?.carica();
   }
 
   // La conferma parla dell'ULTIMO salvataggio: appena qualcosa sullo schermo non
@@ -829,8 +893,11 @@
     if (gsb) config.safeBrowsingKey = gsb;
 
     try {
-      const res = await chrome.runtime.sendMessage({ type: MSG.DEFAULTS_UPDATE, config });
+      const schermo = copia({ models: config.models, modelRegistry: config.modelRegistry, profiloLeggero: config.profiloLeggero || {} });
+      const inviata = await conSoloToccate(config);
+      const res = await chrome.runtime.sendMessage({ type: MSG.DEFAULTS_UPDATE, config: inviata });
       if (!res || !res.ok) throw new Error(res?.error || 'errore sconosciuto');
+      segnaMostrati(schermo);
       // I campi chiave si svuotano dopo il salvataggio; lo stato «configurata» torna dal main.
       $('apiKey').value = '';
       $('apiKeyTavily').value = '';

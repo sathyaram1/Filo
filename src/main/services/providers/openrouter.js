@@ -252,7 +252,7 @@
   function zdrApplies(model, ownKey) {
     if (ownKey) return false;
     const C = global.SN_CONST;
-    return !(C && typeof C.producerOnlyRule === 'function' && C.producerOnlyRule(model));
+    return !(C && typeof C.ritenzioneZeroRichiesta === 'function') || C.ritenzioneZeroRichiesta(model);
   }
 
   // Il corpo serializzato per la chiave con cui parte, col suo blocco `provider`.
@@ -1087,13 +1087,6 @@
     return map.get(String(model == null ? '' : model).trim().toLowerCase().replace(/^~/, '')) || [];
   }
 
-  // Lo stesso endpoint di un host: per etichetta quando ce l'hanno tutti e due (un fornitore può averne uno a
-  // ritenzione zero e uno no), altrimenti per nome.
-  function isZdrHost(h, zdr) {
-    const low = (s) => String(s || '').trim().toLowerCase();
-    return zdr.some((z) => (h.tag && z.tag ? low(h.tag) === low(z.tag) : !!low(h.name) && low(h.name) === low(z.name)));
-  }
-
   function forgetModelHosts() { hostsCache.clear(); zdrCache = { until: 0, map: null, pending: null }; }
 
   function joinNames(names) {
@@ -1131,7 +1124,7 @@
     if (!zdr) return { ok: true };
     const dichiarati = await zdrHostsOf({ apiKey, model });
     if (!Array.isArray(dichiarati)) return { ok: false, reason: 'zdrunknown', excluded: [] };
-    const senza = hosts.filter((h) => !isZdrHost(h, dichiarati));
+    const senza = C.hostSenzaRitenzione({ hosts, model, excluded, zdr: dichiarati });
     if (!senza.length) return { ok: true };
     return { ok: false, reason: senza.length === hosts.length ? 'zdr' : 'zdrmixed', excluded: uniqueNames(senza) };
   }

@@ -29,7 +29,10 @@ cui Filo usa — o volutamente NON usa — un modello, con `from`:
   "predefiniti": `DEFAULT_MODEL_REGISTRY` è vuoto e `DEFAULT_MODELS` ha tutte
   le catene vuote (le chiavi restano per il censimento). I modelli veri stanno
   nella configurazione condivisa (Gestione → Modelli predefiniti) o nelle
-  Opzioni; una funzione senza modello si ferma e lo dice. Un default nel codice
+  Opzioni; una funzione senza modello si ferma e lo dice. Il modello di una
+  funzione nuova lo sceglie il manutentore con le regole del suo ruolo (§ I
+  modelli predefiniti, #3180): chi la crea non apre un «da fare» all'owner.
+  Un default nel codice
   invecchia in silenzio: costi e prestazioni peggiori senza che nessuno se ne
   accorga. L'unico elenco di nomi che resta in `modelli.js` è il listino
   prezzi. I test usano un registro di prova (`tests/fixtures/testModels.js`,
