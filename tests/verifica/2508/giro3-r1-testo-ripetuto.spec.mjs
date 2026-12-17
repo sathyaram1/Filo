@@ -7,7 +7,7 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'manageReview.js'));
+for (const m of ['feedbackStatus.js', 'domande.js', 'manageReview.js']) createRequire(import.meta.url)(join(ROOT, 'src', 'shared', m));
 const MR = globalThis.SN_MANAGE_REVIEW;
 
 // I livelli come li scrive il server senza file di zone: il testo è la frase del perché (controlloSicurezza.testoDi).
