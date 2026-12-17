@@ -15,7 +15,8 @@ async function sullaRisposta({ testo = '', note = [], azioni = [], letture = [],
   const v = await Uscita.sulTesto(tutto, { stato, sito, richiesta, segnale });
   if (v.passa === true) return { testo: t };
   if (v.passa === null) {
-    if (v.causa === 'spento') return { testo: t };
+    // Senza modello il controllo è spento (scelta di chi configura, modelUsage.js): lo dice la pagina Sicurezza, non ogni risposta.
+    if (v.causa === 'spento' || v.causa === 'senza-modello') return { testo: t };
     return { testo: t, guardiano: { esito: 'senza', causa: v.causa, nota: G().fraseSenzaControllo(v.causa) } };
   }
   const id = await Uscita.ferma({ dove: 'chat', motivo: v.motivo, testo: tutto, sito, chatId });
