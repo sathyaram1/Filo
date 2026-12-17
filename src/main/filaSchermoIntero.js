@@ -19,6 +19,7 @@ class FilaSchermoIntero {
     this.suInput = suInput;
     this.vista = null;
     this.pronta = false;
+    this.tema = null;
     if (win && typeof win.once === 'function') win.once('closed', () => this._butta());
   }
 
