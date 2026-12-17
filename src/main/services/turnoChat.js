@@ -279,10 +279,11 @@ async function handleFiloChat(richiesta) {
 }
 
 // La shell vera e le regole del livello, solo a modalità terminale accesa (#2986): il livello lo calcola sempre il main,
-// le regole servono al modello per scegliere la forma.
-function terminaleDelPrompt(settings) {
+// le regole servono al modello per scegliere la forma. La shell è quella che eseguirà i comandi, chiesta a chi la dà a
+// loro (#2986.1): un ripiego lì vale anche per il prompt.
+async function terminaleDelPrompt(settings) {
   if (!settings || !settings.terminal || !settings.terminal.enabled) return null;
-  const shell = require('./terminal').resolveShell(settings.terminal.shell);
+  const shell = await shellDeiComandi();
   const C = globalThis.SN_CMD_CLASSIFY;
   return { shell, regole: C && C.regoleInBreve ? C.regoleInBreve(shell) : '' };
 }
