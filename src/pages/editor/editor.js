@@ -4199,15 +4199,26 @@
       voci: () => (id === 'settings' ? [] : [{ etichetta: `Impostazioni di «${nomeElemento(id)}»…`, fa: () => openModuleConfig(id) }]),
     };
   }
-  pannello = window.SN_PANNELLO_DESTRO ? window.SN_PANNELLO_DESTRO.crea({
-    app: 'editor',
-    elementi: ELEMENTI,
-    scorrimento: () => docWrap,
+  const PANNELLO_EDITOR = {
     // Il pannello aperto da uno strumento (impostazioni, commento) e la tendina dei font sono suoi: non lo chiudono.
     appartiene: (t) => !!(t.closest && t.closest('#overlay, .ed-font-pop, .ed-toasts')),
     riquadroAperto: () => !overlay.hidden,
     suCambio: () => { aggiornaElementi(); dichiaraCtrlZ(); },
     mossa: (evento, id) => contaModulo({ type: id }, evento),
+  };
+  pannello = window.SN_PANNELLO_DESTRO ? window.SN_PANNELLO_DESTRO.crea({
+    app: 'editor',
+    elementi: ELEMENTI,
+    scorrimento: () => docWrap,
+    ...PANNELLO_EDITOR,
+  }) : null;
+  // Una foto del documento scelta con un clic porta i suoi strumenti nel pannello (#2347).
+  fotoScelta = pannello && window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.init({
+    docEl, pannello,
+    editor: { elementi: ELEMENTI, extra: PANNELLO_EDITOR },
+    segnaCambio: () => markDirty(),
+    avviso: (t) => showEditorToast(t),
+    nome: () => (doc && doc.meta && doc.meta.title) || '',
   }) : null;
 
   // L'Aiuto in questa pagina è la chat del documento (#1433): lo legge intero, e ne cambia la formattazione con le
