@@ -35,7 +35,8 @@ test('vuoto della fila: Nuova scheda, Riapri scheda chiusa (la stessa del «+»)
   await shell.locator('.tab-drag-spacer').click({ button: 'right' });
   await aspettaGriglia(app, ['Riapri scheda chiusa']);
   await scegli(app, 'Riapri scheda chiusa');
-  await expect.poll(() => quante(app)).toBe(n + 1);
+  await expect.poll(() => quante(app)).toBe(n + 2);
+  await expect.poll(() => urlAttiva(app)).toMatch(/^http/);
 
   // Su Windows la zona di trascinamento la tiene il sistema: il suo tasto destro arriva come evento della finestra.
   const fermato = await app.evaluate(({ BrowserWindow }, s) => {
