@@ -72,7 +72,7 @@ test('pannello degli scaricamenti: tasto destro su un file in arrivo → Pausa, 
     // Le stesse azioni dei pulsanti della riga, più il percorso, a icone; a riposo la riga del nome dice di cosa parla il menu.
     await riga.click({ button: 'right' });
     const celle = await aspettaGriglia(app, ['Pausa', 'Annulla']);
-    expect(celle.map((c) => c.nome)).toEqual(['Pausa', 'Annulla', 'Copia percorso', 'Rimuovi']);
+    expect(celle.map((c) => c.nome)).toEqual(['Pausa', 'Annulla', 'Copia link', 'Copia percorso', 'Mostra negli Scaricamenti', 'Rimuovi']);
     expect(celle[0].detto).toBe('Pausa · P');
     expect(await rigaDelNome(app)).toEqual({ testo: 'lo scaricamento', riposo: true });
     await fotoDelMenu(app, join(SHOTS, 'scaricamenti-pannello-menu-in-arrivo.png'));
