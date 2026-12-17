@@ -138,6 +138,14 @@
     return global.SN_TIME ? global.SN_TIME.fmtCountdown(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
   const timerMsg = (type, id) => () => d.send({ type, id }).then(() => d.refreshLive());
+  const posponi = (id, minuti) => () => d.send({ type: MSG.FILO_SNOOZE_TIMER, id, minuti }).then(() => d.refreshLive());
+  // #2097 — le voci del tasto destro sull'avviso della suoneria nella fila delle schede, qui dove servono.
+  const vociSuoneria = (t, sveglia) => [
+    { etichetta: 'Posponi di 5 minuti', fai: posponi(t.id, 5) },
+    { etichetta: 'Posponi di 10 minuti', fai: posponi(t.id, 10) },
+    ...(sveglia ? [] : [{ etichetta: 'Ripeti con la stessa durata', fai: timerMsg(MSG.FILO_REPEAT_TIMER, t.id) }]),
+    { etichetta: 'Cambia suoneria', verbo: 'settings', fai: () => apri(`${URL_PREFERENZE}#timerRingtone`) },
+  ];
 
   function cartaTimer(t) {
     const sveglia = t.kind === 'alarm';
