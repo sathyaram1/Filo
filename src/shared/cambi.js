@@ -342,6 +342,7 @@
     'security.siteBlock.categorie': { nome: 'categorie di siti bloccate', elenco: true, leggibile: (x) => `«${x}»`, livello: 2 },
     'security.siteBlock.categorieSpente': { nome: 'categorie di siti bloccate e spente', elenco: true, leggibile: (x) => `«${x}»`, livello: 2 },
     'security.siteBlock.categoriePagine': { nome: 'riconoscimento delle pagine delle categorie bloccate', valore: ATTIVO, livello: 2 },
+    'security.guardianoUscita': { nome: 'secondo controllo dopo una lettura', valore: ATTIVO, livello: 2 },
     'security.downloads.confirmExecutables': { nome: 'domanda prima di scaricare un programma', valore: ATTIVA, livello: 2 },
     'security.downloads.trustedSites': { nome: 'siti fidati per i programmi', elenco: true, livello: 2 },
     'security.pagineDelicate.siti': { nome: 'siti dove Filo chiede sempre', elenco: true, livello: 2 },
