@@ -109,6 +109,8 @@
     FILO_TESTI_FERMATI: 'filo_testi_fermati',
     // Quante voci più vecchie il registro qui sopra ha tolto oltre il suo tetto: la pagina Sicurezza lo dice.
     FILO_TESTI_FERMATI_TOLTE: 'filo_testi_fermati_tolte',
+    // #536 — gli avvisi nati da letture che aspettano il guardiano: { voci: [...], tolte }. Solo services/guardianoAvvisi.js.
+    FILO_AVVISI_IN_ATTESA: 'filo_avvisi_in_attesa',
     // Archivio appunti a cui nessuno scrive più: la chiave resta solo perché la migrazione
     // una-tantum (services/editorFiles.js) deve poterla leggere e svuotare.
     FILO_NOTES: 'filo_notes',
