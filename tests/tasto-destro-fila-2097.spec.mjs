@@ -16,7 +16,7 @@ const urlAttiva = (app) => app.evaluate(({ BrowserWindow }) => {
   return tm.tabs.find((t) => t.id === tm.activeId).url;
 });
 
-test('vuoto della fila: Nuova scheda, Riapri scheda chiusa (la stessa del «+»), Barra laterale', async ({ app, shell }) => {
+test('vuoto della fila: Nuova scheda, Riapri scheda chiusa (la stessa del «+»), Barra laterale', async ({ app, shell, openTab, testServer }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const n = await quante(app);
   const spazio = await shell.locator('.tab-drag-spacer').boundingBox();
