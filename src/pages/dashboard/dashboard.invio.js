@@ -200,12 +200,15 @@ async function runTurnAndContinue(args) {
 
 // #360 — «Riprova»: rimanda lo stesso messaggio senza farlo riscrivere. La bolla d'errore
 // sparisce e lo storico è già a posto: un turno fallito non ci ha lasciato niente.
-async function retryTurn(errBubble, args) {
+async function retryTurn(errBubble, args, rileggiConfig = false) {
   if (sending) return;
   sending = true;
   contaReazione('riprova');
   chiudiRipresa();
   aggiornaTasto();
+  // Mancava la configurazione dei modelli: chiesta a mano si rilegge subito, senza il freno delle riletture automatiche
+  // che terrebbe fermo un clic appena dopo il fallimento (#3305).
+  if (rileggiConfig) await send({ type: MSG.DEFAULT_MODELS_PUBLIC }).catch(() => {});
   try { errBubble.remove(); } catch (_) {}
   await runTurnAndContinue(args);
 }
