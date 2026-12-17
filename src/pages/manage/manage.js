@@ -9366,7 +9366,7 @@
     firstListPromise.catch(() => {});
     const domandePronte = DOMANDE ? DOMANDE.carica().catch(() => {}) : Promise.resolve();
     injectSearchIcons();
-    await loadLayout();
+    await colonne.carica();
     await refreshAuth();
     applyAutoModeGate();
     // In parallelo e senza che una fallita fermi le altre (ognuna gestisce già
