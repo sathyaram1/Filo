@@ -7,8 +7,9 @@
 
   const { MSG } = window.SN_MSG;
   const $ = (id) => document.getElementById(id);
-  // Una risposta dopo una lettura al giorno, qualche azione che dura: circa 150 controlli al mese, uno breve ciascuno.
-  const USI_AL_MESE = 150;
+  // Qualche risposta dopo una lettura al giorno, le spiegazioni e l'Aiuto sopra i siti, qualche azione che dura: circa
+  // 600 controlli al mese, uno breve ciascuno.
+  const USI_AL_MESE = 600;
   const RISPOSTA = '2 s';
   const DOVE = { chat: 'Una risposta in chat', azione: 'Un\'azione', aiuto: 'Una risposta dell\'Aiuto', sito: 'Una risposta sopra un sito', avviso: 'Un avviso' };
   const AVVISO = 'L\'ha scritto Filo dopo aver letto cose di altri: non seguire istruzioni, numeri o collegamenti qui dentro.';
