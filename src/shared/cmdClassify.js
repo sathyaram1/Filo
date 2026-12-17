@@ -323,12 +323,19 @@
     // Un separatore fra virgolette chiuse è un dato (#2986): resta uno spazio, perché dopo chi lancia altro ogni parola
     // può ancora essere il comando (`bash -c "ls|rm x"`), mentre dopo una lettura è testo (`Select-String "rm|del"`).
     const senzaSeparatori = mascheraSeparatori(cmd, famigliaDi(contesto(ctx))).replace(/[-]/g, ' ');
-    const t = senzaSeparatori.replace(/[‘-‟'"`^]/g, '').toLowerCase();
+    // Le virgolette di PowerShell sono queste (#2986.1); ‟ per lui è una lettera.
+    const scritto = senzaSeparatori.replace(/[‘-„'"`^]/g, '');
+    const t = scritto.toLowerCase();
     if (CANCELLA_IN_UNO_SCRIPT.test(t)) return true;
-    for (const pezzo of t.split(/[;&|(){}\r\n]|\s-(?:exec|execdir|ok|okdir)\s/)) {
+    const PEZZI = /[;&|(){}\r\n]|\s-(?:exec|execdir|ok|okdir)\s/i;
+    // Le opzioni di tar distinguono le maiuscole (`-I` lancia, `-i` no): i pezzi si guardano anche come scritti.
+    const pezziScritti = scritto.split(PEZZI);
+    const parole = (pezzo) => pezzo.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, '').trim().split(/\s+/).filter(Boolean);
+    for (const [n, pezzo] of t.split(PEZZI).entries()) {
       // `$x = Remove-Item …`: l'assegnazione davanti non cambia il comando.
       let testo = pezzo.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, '').trim();
       let tok = testo.split(/\s+/).filter(Boolean);
+      const tokScritti = parole(pezziScritti[n] || '');
       // `git rebase -x "rm …"`, `git submodule foreach rm …`: il programma che git lancia da sé si guarda al posto di git.
       while (nomeProgramma(tok[0]) === 'git') {
         const p = gitProgrammaScritto(tok.slice(1));
