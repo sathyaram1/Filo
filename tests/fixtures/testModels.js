@@ -177,8 +177,6 @@
     [A.GEOBLOCK_CLASSIFY]: 'deepseek-flash',
     [A.CATEGORIA_SITI]: 'deepseek-flash',
     [A.CATEGORIA_PAGINA]: 'deepseek-flash',
-    // Mai lo stesso della chat: il guardiano lo rifiuterebbe (#536).
-    [A.NOTICE_GUARD]: 'glm',
     [A.FEEDBACK_TITLE]: 'deepseek-flash',
     [A.FEEDBACK_L0]: 'deepseek-flash',
     [A.FEEDBACK_L0_IMMAGINI]: 'gemma, glm',
