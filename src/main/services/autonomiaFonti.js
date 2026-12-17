@@ -173,13 +173,18 @@ function segnaFonteAiuto(sender, f) {
 
 // La classe peggiore che il compito ha letto quando Filo risponde: la risposta la porta nell'archivio, e chi la rilegge
 // da un'altra conversazione la eredita (#1508). Gli spostamenti scelti dall'utente valgono come per lo stato.
-async function classeLettaDelCompito(sender, { contesto = null, fontiLette = null } = {}) {
+async function classeLettaDelCompito(sender, opzioni = {}) {
+  const st = await statoLettoDelCompito(sender, opzioni);
+  return st ? st.classe : null;
+}
+// Lo stato intero ({ stato, classe, fonte }): il guardiano di uscita (#536) guarda la risposta quando è 'contaminato'.
+async function statoLettoDelCompito(sender, { contesto = null, fontiLette = null, assistente = false } = {}) {
   try {
     const A = globalThis.SN_AUTONOMIA;
     let aut = {};
     try { aut = (await Storage.getSettings()).autonomia || {}; } catch (_) {}
-    const fonti = fontiDelCompito(sender, contesto, fontiLette);
-    return A.stato({ fonti, livello: A.livelloAttivo(aut.livello), spostamenti: aut.fonti, manopole: aut.manopole }).classe;
+    const fonti = fontiDelCompito(sender, contesto, fontiLette, assistente);
+    return A.stato({ fonti, livello: A.livelloAttivo(aut.livello), spostamenti: aut.fonti, manopole: aut.manopole });
   } catch (_) { return null; }
 }
 
