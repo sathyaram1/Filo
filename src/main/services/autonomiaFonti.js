@@ -487,6 +487,7 @@ module.exports = {
   segnaTestoNellAiuto,
   segnaPaginaDiFiloNellAiuto,
   classeLettaDelCompito,
+  statoLettoDelCompito,
   fileScaricato,
   decisioneAutonomia,
   LETTURE_DI_UNA_NUOVA,
