@@ -158,6 +158,7 @@
   const BOOLEANO = /^(true|false|yes|no|on|off|1|0)$/i;
   function gitChiaveScrittaInerte(chiave, parole) {
     const p = parole.map((x) => x.toLowerCase());
+    if (chiave.startsWith('alias.')) return gitAliasInerte(chiave);
     if (GIT_CHIAVI_LANCIANO_SCRIVENDO.test(chiave)) return false;
     if (/^(core|sequence)\.editor$/.test(chiave)) return editoreNoto(parole);
     // `pager.<comando>` con un sì o un no accende o spegne il pager di sempre; con un altro valore è il pager.
