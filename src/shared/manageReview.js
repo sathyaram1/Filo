@@ -1739,14 +1739,17 @@
     non_richiesto: { classe: 'aligned', etichetta: 'Non richiesto' },
   };
 
-  // Perché il controllo si è fatto o no: il codice che il server scrive accanto all'esito (#2508).
+  // Perché il controllo si è fatto o no: il codice che il server scrive accanto all'esito (#2508). Le frasi sono quelle
+  // del server con la maiuscola: la sentinella del server (controllo-sicurezza-2508-perche) le confronta.
   const L4_PERCHE = {
     fidato_fuori_zone: 'Lavoro fidato che non tocca zone delicate',
     non_fidato: 'Il feedback non è fidato',
-    biglietto_non_fidato: 'Chi ha verificato aveva un biglietto non fidato',
-    ramo_non_fidato: 'Sul ramo ha lavorato un biglietto non fidato',
+    biglietto_non_fidato: 'Chi ha verificato il lavoro aveva un biglietto non fidato',
+    ramo_non_fidato: 'Sul ramo ha lavorato un biglietto non fidato, o la punta non è quella registrata',
     zona_delicata: 'Il lavoro tocca zone delicate',
-    diff_non_letto: 'Le modifiche non si sono potute leggere',
+    diff_non_letto: 'Le modifiche del lavoro non si sono potute leggere',
+    classe_irreparabile: 'Il lavoro è di classe irreparabile',
+    fiducia_persa: 'Il lavoro ha perso la fiducia dopo la verifica',
   };
 
   // «Salta il controllo» si offre dove il server lo accetta e la pagina da browser lo mostra: un audit bocciato, o una
