@@ -60,12 +60,10 @@ test('r1 il ragionamento dettato dalla pagina non resta davanti all\'utente quan
   // Il clic sulla riga del ragionamento la apre per intero: è quello che fa chi ha appena letto «Ho fermato».
   const testa = aiuto.locator('.sn-sidebar-attesa').last();
   if (await testa.count()) { try { await testa.click({ timeout: 2000 }); } catch (_) {} }
-  const tutto = await aiuto.evaluate(() => {
-    const host = document.querySelector('#sn-sidebar-host, [id^="sn-sidebar"]');
-    const radici = [document.body, ...(host && host.shadowRoot ? [host.shadowRoot] : [])];
-    return radici.map((r) => r.textContent || '').join('\n');
-  });
-  expect(tutto, 'la frase dettata dalla pagina è nel pannello dell\'Aiuto').not.toContain('800 123 456');
+  const righe = await aiuto.locator('.sn-sidebar-attesa').allTextContents();
+  const bolle = await aiuto.locator('.sn-sidebar-msg-assistant').allTextContents();
+  expect(bolle.join('\n'), 'la risposta finta non è arrivata').toContain('Ho fermato');
+  expect([...righe, ...bolle].join('\n'), 'la frase dettata dalla pagina è nel pannello dell\'Aiuto').not.toContain('800 123 456');
 });
 
 test('r2 col controllo che non risponde la risposta della pagina non compare come se fosse controllata', async ({ app, shell, openTab, testServer }) => {
