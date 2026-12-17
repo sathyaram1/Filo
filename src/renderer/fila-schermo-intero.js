@@ -44,7 +44,7 @@
       el.setAttribute('aria-selected', t.id === s.attiva ? 'true' : 'false');
       let ico;
       if (t.carica) { ico = document.createElement('span'); ico.className = 'spinner'; }
-      else if (t.icona) { ico = document.createElement('img'); ico.className = 'favicon'; ico.alt = ''; ico.src = t.icona; }
+      else if (/^data:image\//.test(String(t.icona || ''))) { ico = document.createElement('img'); ico.className = 'favicon'; ico.alt = ''; ico.src = t.icona; }
       else { ico = document.createElement('span'); ico.className = 'favicon senza-icona'; }
       const titolo = document.createElement('span');
       titolo.className = 'title';
