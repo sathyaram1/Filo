@@ -64,7 +64,7 @@ test('#2873 un comando non riconosciuto dopo una lettura: il riquadro cita il pe
   }
 });
 
-test('#2873 un comando distruttivo riconosciuto dopo una lettura tiene «non è reversibile»', async ({ app }) => {
+test('#2873 un comando riconosciuto che chiede la parola dopo una lettura tiene «non è reversibile»', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await compitoDopoUnaRicerca(app);
   try {
