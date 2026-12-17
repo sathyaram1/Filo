@@ -407,6 +407,7 @@
     }
 
     function apri(perche = 'clic') {
+      if (spento) return;
       fermaUscita();
       const gia = aperto;
       aperto = true;
