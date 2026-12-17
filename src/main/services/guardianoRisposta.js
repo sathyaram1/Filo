@@ -70,4 +70,31 @@ async function sullaRisposta({ testo = '', note = [], azioni = [], letture = [],
   return { testo: riga, guardiano: { esito: 'fermata', motivo: v.motivo, id, riga } };
 }
 
-module.exports = { sullaRisposta, daTrattenere, controlloFisso };
+// Le risposte che un modello scrive sopra un sito (Aiuto, spiegazione e traduzione del tasto destro, descrizione di
+// un'immagine, dove porta un collegamento): ha davanti testo scritto dal sito, quindi passano come una chat contaminata.
+// Torna il testo da mostrare: quello del modello, o la riga di Filo al suo posto. L'Aiuto risponde in JSON: si giudica
+// tutto, e fermato torna un JSON con la sola riga.
+const SOPRA_UN_SITO = ['HELP', 'EXPLAIN', 'EXPLAIN_DEEP', 'EXPLAIN_LINK', 'TRANSLATE_SELECTION', 'DESCRIBE_IMAGE', 'TRANSCRIBE_IMAGE'];
+function guardatoSopraUnSito(action) {
+  const A = globalThis.SN_CONST.ACTIONS;
+  return SOPRA_UN_SITO.some((k) => A[k] && A[k] === action);
+}
+async function sopraUnSito(testo, { action, sito = '', richiesta = '', segnale = null } = {}) {
+  const t = String(testo || '');
+  if (!t.trim()) return { testo: t };
+  let s = {};
+  try { s = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
+  if (!Uscita.attivo(s)) return { testo: t };
+  const stato = { stato: 'contaminato', classe: 5, fonte: { classe: 5, chiave: sito ? `sito:${sito}` : 'sito:', motivo: 'ho letto la pagina che hai aperto' } };
+  const A = globalThis.SN_CONST.ACTIONS;
+  const v = (await controlloFisso(t)) || await Uscita.sulTesto(t, { stato, sito, richiesta, segnale, scrittori: [action, A.FILO_CHAT] });
+  if (v.passa !== false) return { testo: t };
+  await Uscita.ferma({ dove: action === A.HELP ? 'aiuto' : 'sito', motivo: v.motivo, testo: t, sito });
+  const riga = G().rigaRisposta(v.motivo);
+  let json = null;
+  try { json = JSON.parse(t); } catch (_) { json = null; }
+  const fuori = json && typeof json === 'object' && !Array.isArray(json) ? JSON.stringify({ text: riga, status: 'done' }) : riga;
+  return { testo: fuori, guardiano: { esito: 'fermata', motivo: v.motivo, riga } };
+}
+
+module.exports = { sullaRisposta, daTrattenere, controlloFisso, sopraUnSito, guardatoSopraUnSito };
