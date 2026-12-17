@@ -57,7 +57,7 @@ Restano qui, valide anche lì:
   origine. Le pagine di Filo tengono la loro, che a un sito non arriva.
 - **Il riquadro chiuso nel documento è il ripiego**: se lo strato non si può fare, `SN_POPUP.riquadro(contenuto)`
   (`src/content/popup.js`) lo mette in uno shadow root chiuso coi fogli adottati e le sole famiglie generiche, e le
-  regole di prima tornano tutte: `SN_FILO_UI.bersaglio(e)` per il nodo vero, `SN_FILO_UI.tastoNelRiquadro` per i tasti,
+  regole di prima tornano tutte: `SN_FILO_UI.bersaglio(e)` per il nodo vero, `SN_FILO_UI.eventoNelRiquadro` per tasti e inserimenti,
   `SN_FILO_UI.nostro(ev)` per gli eventi che fabbrica Filo.
 
 **Le caselle e i bottoni dell'Aiuto non hanno una guardia loro** (#1340). Nel documento il sito spostava la selezione
