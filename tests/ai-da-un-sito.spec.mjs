@@ -109,10 +109,12 @@ test('sul canale a pezzi i messaggi di una pagina si rifiutano; coi dati la spie
   expect(fatte[0]).not.toContain('STILESEGRETO5923');
 });
 
-// La controprova coi passi dell'utente: tasto destro su una frase, la freccetta dell'approfondimento, poi una domanda
-// dopo nel riquadro. Il primo turno lo ricompone Filo, la domanda arriva com'è scritta, lo stile resta fuori.
-test('«spiega» su un testo selezionato e la domanda dopo funzionano, col prompt di Filo e senza lo stile', async ({ app, openTab, testServer }) => {
+// La controprova coi passi dell'utente: tasto destro su una frase, poi la freccetta. La spiegazione breve del menu è
+// una funzione di Filo chiesta dal sito (senza lo stile); l'approfondimento è la chat della home accanto alla pagina
+// (#2259), che il sito non comanda: lì la frase arriva come riferimento e la domanda dopo com'è scritta.
+test('«spiega» su un testo selezionato e la domanda dopo funzionano: il menu senza lo stile, poi la chat accanto', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
+  await app.evaluate(async () => { await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] }); });
   const { page } = await sito(app, openTab, testServer);
   await page.evaluate(() => {
     const r = document.createRange();
@@ -122,29 +124,21 @@ test('«spiega» su un testo selezionato e la domanda dopo funzionano, col promp
   await page.locator('#bersaglio').click({ button: 'right' });
   const menu = menuDi(page).locator('.sn-menu');
   await expect(menu.locator('.sn-menu-inline-explain .sn-menu-inline-body')).toContainText(/Risposta \d+/, { timeout: 30_000 });
+  const delMenu = (await chiamate(app)).filter((c) => c.includes('clorofilliana'));
+  expect(delMenu.length).toBeGreaterThanOrEqual(1);
+  for (const c of delMenu) expect(c, 'lo stile è entrato nella spiegazione chiesta dal sito').not.toContain('STILESEGRETO5923');
   await menu.locator('.sn-menu-inline-arrow').click();
-  const testoDelRiquadro = () => neiRiquadri(app, page, () => {
-    const T = globalThis.SN_FILO_UI && globalThis.SN_FILO_UI._test;
-    const el = T ? T.trova('.sn-popup-body') : document.querySelector('.sn-popup-body');
-    return el ? el.innerText : '';
-  });
-  await expect.poll(testoDelRiquadro, { timeout: 20_000 }).toMatch(/Risposta \d+/);
-  const primaRisposta = (await testoDelRiquadro()).match(/Risposta \d+/)[0];
 
-  const dove = await clicca(app, page, '.sn-popup-input');
-  await dove.keyboard.insertText('e in parole semplici?');
-  await dove.keyboard.press('Enter');
-  await expect.poll(testoDelRiquadro, { timeout: 20_000 }).toContain('Detto semplice: ok.');
+  const chat = await chatAccanto(app);
+  await expect(chat.locator('.dash-bubble-filo', { hasText: /Risposta \d+/ }).first()).toBeVisible({ timeout: 20_000 });
+  await chat.locator('#input').fill('e in parole semplici?');
+  await chat.locator('#sendBtn').click();
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Detto semplice: ok.' })).toBeVisible({ timeout: 20_000 });
 
   const fatte = await app.evaluate(() => globalThis.__chiamate5923);
-  const seguito = fatte.find((c) => c.length > 1 && c[c.length - 1].content === 'e in parole semplici?');
+  const seguito = fatte.find((c) => { const u = [...c].reverse().find((m) => m.role === 'user'); return u && JSON.stringify(u.content).includes('e in parole semplici?'); });
   expect(seguito, 'la domanda dopo non è arrivata al modello').toBeTruthy();
-  expect(seguito.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
-  expect(seguito[0].content).toContain(FRASE);
-  expect(seguito[1].content).toBe(primaRisposta);
-  // La home di Filo chiama il modello anche lei, con lo stile: contano le chiamate sulla frase della pagina.
-  const dalSito = fatte.map((c) => JSON.stringify(c)).filter((c) => c.includes('clorofilliana'));
-  expect(dalSito.length).toBeGreaterThanOrEqual(3);
-  for (const c of dalSito) expect(c, 'lo stile è entrato in una chiamata partita da un sito').not.toContain('STILESEGRETO5923');
-  try { await page.screenshot({ path: 'tests/.shots/ai-da-un-sito-domanda-dopo.png' }); } catch (_) {}
+  expect(JSON.stringify(seguito), 'la frase selezionata non è nel filo della chat').toContain('clorofilliana');
+  expect(JSON.stringify(seguito)).not.toContain('TESTODELLAPAGINA5923');
+  try { await chat.screenshot({ path: 'tests/.shots/ai-da-un-sito-domanda-dopo.png' }); } catch (_) {}
 });
