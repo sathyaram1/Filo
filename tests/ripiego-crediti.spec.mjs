@@ -1153,7 +1153,7 @@ test('(Z1) la risposta della home arriva con un’altra scheda davanti: l’avvi
   expect(await quante()).toBe(1);
 });
 
-test('(Z2) «spiega» con la risposta pagata coi crediti di Filo arrivata in una scheda lasciata: l’avviso lo dice nella scheda in vista', async ({ app, shell, openTab, testServer }) => {
+test('(Z2) «spiega» con la risposta pagata coi crediti di Filo arrivata dopo aver cambiato scheda: la riga lo dice nella chat accanto, a vista, senza avviso', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(150_000);
   ownKeyStatus = 402;
   personalDelayMs = 5000;
