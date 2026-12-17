@@ -104,6 +104,23 @@ test('il tasto destro sulla domanda apre il suo riquadro: Consenti solo questa v
   expect(await scelteDi(shell, await attiva(shell))).toEqual([]);
 });
 
+// #2097 — dal tasto destro tutte le risposte dei pulsanti: anche il no, e il sì che si ricorda.
+test('il tasto destro sulla domanda ha anche Non consentire e Consenti sempre, come i pulsanti', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const barra = shell.locator('#permesso-bar');
+  const page = await openTab(testServer.html(MICROFONO));
+  await expect(barra).toBeVisible({ timeout: 10_000 });
+  await expect(barra.getByRole('button', { name: 'Solo questa volta', exact: true })).toBeEnabled();
+  await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
+  const menu = await popupCon(app, 'Il microfono serve per');
+  const voci = await menu.evaluate(() => [...document.querySelectorAll('button.item')].map((b) => b.getAttribute('aria-label') || b.textContent.trim()));
+  expect(voci).toEqual(expect.arrayContaining(['Consenti solo questa volta', 'Non consentire', 'Gestisci i permessi di questo sito']));
+  expect(await menu.evaluate(() => document.body.innerHTML.includes('Consenti sempre')), 'il sì ricordato fra le varianti di Consenti').toBe(true);
+  await premi(menu, 'Non consentire');
+  await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['negato:NotAllowedError']);
+  await expect(barra).toBeHidden();
+});
+
 test('la voce del tasto destro non concede mentre i pulsanti della striscia sono spenti dall\'armamento', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const barra = shell.locator('#permesso-bar');
