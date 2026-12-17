@@ -110,7 +110,7 @@ test('a parole e dalla carta della home: posponi e ripeti fanno la stessa cosa d
   await home.keyboard.press('Escape');
 
   const t1 = Date.now();
-  const rip = await app.evaluate((_e) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'MODIFICA_SVEGLIA', etichetta: 'Tè', stessa_durata: true }));
+  const rip = await app.evaluate((_e) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'MODIFICA_SVEGLIA', etichetta: 'Tè', riparti: true }));
   expect(rip && rip.executed).toBe(true);
   [t] = await timers(app);
   expect(new Date(t.endsAt).getTime() - t1).toBeGreaterThan(3 * MIN - 10_000);
