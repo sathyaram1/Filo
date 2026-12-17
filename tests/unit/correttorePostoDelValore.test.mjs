@@ -175,14 +175,14 @@ test('le forme del discorso arrivano intere: tabelle di requisiti, programmi, co
   }
 });
 
-// Giro 3: subito dopo il nome una parola sconosciuta è il valore, qualunque cosa la segua; il prezzo è un verbo che
-// nessun elenco conosce («la password arriva per sms»), scelto per non lasciar uscire la password.
-test('il valore subito dopo il nome resta fuori qualunque parola lo segua (#2776 giro 3)', () => {
-  for (const [f, v] of [['la password giraffa la uso ovunque', 'giraffa'], ['con la password gattonero entri', 'gattonero'],
-    ['la password gattonero la sai', 'gattonero'], ["la password gattonero l'ho data a Marco", 'gattonero'],
-    ['la password gattonero te la ricordi?', 'gattonero'], ['usa la password gattonero ovunque', 'gattonero'],
-    ['con password gattonero si entra', 'gattonero'], ['password gattonero utente mario', 'gattonero'],
-    ['ho cambiato la password da gattonero a micetto', 'gattonero'], ['ho cambiato la password da gattonero in micetto', 'gattonero'],
+// Scelta dell'owner (D-345, opzione 2): subito dopo il nome la parola si controlla quando la frase continua, e resta fuori
+// dove la frase la chiude, la dice com'è, la lega a un'altra o la cambia. Il prezzo scelto: «la password giraffa la uso
+// ovunque» lascia passare «giraffa».
+test('subito dopo il nome la parola si controlla se la frase continua, il valore resta fuori dove la frase lo dice (D-345)', () => {
+  intere(['la password arriva domani', 'la password compare in chiaro', 'la password scompare subito']);
+  for (const [f, v] of [['la password giraffa', 'giraffa'], ['la password gattonero non funziona', 'gattonero'],
+    ['la password gattonero vale per 30 giorni', 'gattonero'], ['la password giraffa anzi leone', 'giraffa'],
+    ['la password giraffa / leone', 'giraffa'], ['ho cambiato la password da gattonero a micetto', 'gattonero'], ['ho cambiato la password da gattonero in micetto', 'gattonero'],
     ['I changed my password from gattonero to micetto', 'gattonero'], ['ho cambiato la password vecchia giraffa con leone', 'giraffa'],
     ['password manager gattonero', 'gattonero'], ['password policy gattonero', 'gattonero'],
     ['password del password manager gattonero', 'gattonero']]) {
