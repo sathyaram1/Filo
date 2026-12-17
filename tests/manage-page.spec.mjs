@@ -2213,7 +2213,9 @@ async function stubSupportModels(page, initialModels, isAdmin = true) {
       }
       if (msg && msg.type === 'support_models_update') {
         window.__smUpdates.push(msg.models);
-        return { ok: true, models: msg.models };
+        // Come il main: risponde col documento intero dopo il salvataggio, non coi soli campi mandati.
+        models = Object.assign({}, models, msg.models);
+        return { ok: true, models };
       }
       return orig(msg);
     };
