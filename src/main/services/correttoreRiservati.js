@@ -244,7 +244,7 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   // (seguitoDiValore). Senza accento serve anche l'articolo o il valore prima del nome: «Password e sicurezza» è una voce
   // di menu, e «e premi invio» è la congiunzione.
   if (k >= 1 && /^e['’]?$/u.test(p[k - 1]) && p.slice(0, k - 1).every((x) => DI.test(x) || DETERMINA.test(x) || DI_COSA.test(x))) {
-    return !seguitoDiValore(p, k) || (p[k - 1] === 'e' && !ARTICOLO_PRIMA.test(prima));
+    return !seguitoDiValore(parole, p, k) || (p[k - 1] === 'e' && !ARTICOLO_PRIMA.test(prima));
   }
   // Dopo una congiunzione in testa riparte la frase: «e premi invio», «and press enter».
   if (k > 1 && p[0] === 'e') return true;
