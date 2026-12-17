@@ -31,6 +31,7 @@ module.exports = function register(on, ctx) {
 
   on(MSG.FOTO_APRI, async (msg, sender, origin) => {
     const Appunti = require('../appuntiDaiSiti');
+    console.log('DEBUGFOTO', Appunti.mittenteInVista(sender), Appunti.sceltaDallUtenteQui(sender, origin), String(msg?.dataUrl || '').slice(0, 30));
     // Da un sito vale solo la scelta appena fatta nel menu di Filo, nella scheda che si vede: una pagina da sola non apre schede.
     if (!Appunti.mittenteInVista(sender) || !Appunti.sceltaDallUtenteQui(sender, origin)) return { ok: false, error: 'forbidden' };
     const win = winOf(sender);
