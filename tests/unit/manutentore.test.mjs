@@ -1049,8 +1049,8 @@ test('#2014: compito con «non prima di», modello e sforzo: il corpo per il ser
     assert.match(q.motivo, motivo, argv.join(' '));
   }
   const conOra = { titolo: 'x', istruzioni: 'y', alle: new Date(ADESSO + 2 * H).toISOString() };
-  assert.match(rigaCompito({ compito: 'C-14', fiducia: 'fidato', alle: conOra.alle }, conOra), /^Aperto il compito C-14 \(fidato\), non prima di gio 17\/12 23:00: mettilo nell'ordine/);
-  assert.match(rigaCompito({ compito: 'C-14', fiducia: 'fidato' }, conOra), /\nATTENZIONE: il server non ha confermato «non prima di gio 17\/12 23:00»: il compito parte al suo turno\./);
+  assert.match(rigaCompito({ compito: 'C-14', fiducia: 'fidato', alle: conOra.alle }, conOra), /^Aperto il compito C-14 \(fidato\), non prima di ven 18\/12 00:00: mettilo nell'ordine/);
+  assert.match(rigaCompito({ compito: 'C-14', fiducia: 'fidato' }, conOra), /\nATTENZIONE: il server non ha confermato «non prima di ven 18\/12 00:00»: il compito parte al suo turno\./);
   assert.doesNotMatch(rigaCompito({ compito: 'C-15' }, { titolo: 'x' }), /non prima|ATTENZIONE/);
 
   // Dal comando: le opzioni non finiscono nel titolo, e una data storta non parte.
