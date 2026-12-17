@@ -93,6 +93,9 @@ test('tasto destro su un giudice: chi l’ha cambiato, quando e perché; «Torna
 
 test('il riassunto ha il suo slot; uno slot che il manutentore non tocca non apre il menu dei cambi', async ({ app, openTab }) => {
   const page = await apri(app, openTab);
+  // La schermata degli slot, per il confronto con main.
+  await page.locator('#mgSmSlots').scrollIntoViewIfNeeded();
+  await scatto(page, 'slot');
   await expect(slot(page, 'summary').locator('label')).toHaveText('Riassunto');
   await slot(page, 'summary').locator('label').click({ button: 'right' });
   await expect(page.locator('.mg-ctxmenu')).toContainText('Nessun cambio registrato per questo modello.');
