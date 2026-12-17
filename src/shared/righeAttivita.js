@@ -100,7 +100,8 @@
     },
     MODIFICA_SVEGLIA: (a) => {
       const list = (a._output && Array.isArray(a._output.updated)) ? a._output.updated : [];
-      return aPezzi('⏰', ['Spostata · ', ...nomiSveglie(list, a)]);
+      const come = a.stessa_durata === true ? 'Ripartita · ' : Number(a.posponi_minuti) > 0 ? 'Posposta · ' : 'Spostata · ';
+      return aPezzi('⏰', [come, ...nomiSveglie(list, a)]);
     },
     // Nel calendario l'evento ci entra col bottone: qui si racconta la
     // proposta, e chiamarla «creata» era una promessa che nessuno manteneva.
