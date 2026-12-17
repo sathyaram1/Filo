@@ -497,8 +497,8 @@ il server. Poi:
   e fermi (`giro`); i fermi sull'owner con l'età (`fermi`); i lavori incagliati, col perché e cosa hai fatto.
 - Fusioni e spesa di ieri (routine e consumo, col perché se il costo per fusione è cambiato molto), N e i giri lanciati
   e perché, le ore con posti liberi e nessun lavoro che potesse partire (l'obiettivo è nessuna), esperimenti e cosa
-  hanno portato, efficientamenti con la misura, segnali che segui, come hai applicato le indicazioni dell'owner.
-- Le prove aperte: quante sono e quali da più di tre settimane (la riga la stampa `node scripts/prove-aperte.mjs`).
+  hanno portato, efficientamenti con la misura, segnali che segui, come hai applicato le indicazioni dell'owner, e
+  le prove aperte: quante sono e quali da più di tre settimane (la riga la stampa `node scripts/prove-aperte.mjs`).
 
 **Mai cose da fare per l'owner né domande**: quelle vanno nelle domande. Il recap è per ciò che si può perdere senza
 danno e interessa sapere. In testa, se il taccuino ti è arrivato vuoto perché non fidato, una riga che lo dice.
