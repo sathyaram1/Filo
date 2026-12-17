@@ -240,7 +240,7 @@ test('sentinella: i nomi dei bilanci sono gli stessi nella regola, nelle tabelle
   // routine o automatica spente. Solo l'essere owner accende o spegne un controllo.
   const condizioni = [...gate[1].matchAll(/\.disabled\s*=\s*([^;]+);/g)].map((m) => m[1].trim());
   assert.ok(condizioni.length > 0, 'applyAutoModeGate non spegne più niente');
-  for (const c of condizioni) assert.equal(c, '!isAdmin', `un controllo dipende da altro che l'essere owner: ${c}`);
+  for (const c of condizioni) assert.equal(c, '!pagina.isAdmin', `un controllo dipende da altro che l'essere owner: ${c}`);
 });
 
 test('le stampe del giro locale e delle routine dicono i tre bilanci e i 2 messi da parte', async () => {
