@@ -27,8 +27,8 @@ test('r1 dopo la lettura del mazzo, il riquadro dello scaricamento parla di scar
     await page.locator('.dash-action-btn-primary').first().click({ timeout: 30_000 });
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
     const testo = await confirmText(page);
-    expect(testo, 'il perché del riquadro non parla di disegnare immagini').not.toContain('disegnare immagini');
-    expect(testo).toMatch(/scaric/i);
+    expect.soft(testo, 'il perché del riquadro non parla di disegnare immagini').not.toContain('disegnare immagini');
+    expect.soft(testo.split('Te lo chiedo perché')[1] || '', 'il perché nomina lo scaricamento').toMatch(/scaric/i);
     await clickConfirm(page, 'ok');
     await expect.poll(async () => (await lista(shell)).filter((r) => /\.csv$/i.test(r.filename) && r.state === 'completed').length,
       { timeout: 30_000 }).toBeGreaterThan(0);
