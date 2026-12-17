@@ -2107,11 +2107,13 @@ module.exports = function register(on, ctx) {
     return out;
   }));
   on(MSG.COMPITO_CREA, ownerOnly(async (msg) => {
-    const v = globalThis.SN_COMPITI.validaNuovo(msg?.compito);
+    const K = globalThis.SN_COMPITI;
+    const v = K.validaNuovo(msg?.compito);
     if (!v.ok) return { ok: false, error: v.testo };
     const r = await chiamaCompiti({ op: 'crea', compito: v.compito });
     if (!r.ok) return r;
-    return { ok: true, id: String(r.id || '') };
+    const q = K.confermaNonPrimaDi(v.compito.nonPrimaDi, r.nonPrimaDi);
+    return Object.assign({ ok: true, id: String(r.id || '') }, q.ok ? {} : { avviso: K.frase(q.testo) });
   }));
   on(MSG.COMPITO_ANNULLA, ownerOnly(async (msg) => {
     const id = String(msg?.id || '').trim();
