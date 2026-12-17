@@ -22,7 +22,7 @@
   // Le cartelle di src/pages che il protocollo serve come filo://<nome>/, più la home (filo://newtab/).
   const PAGINE_INTERNE = Object.freeze(['newtab', 'home', 'options', 'preferences', 'editor', 'manage', 'history',
     'quaderno', 'security', 'spellcheck', 'archive', 'credits', 'board', 'decks', 'downloads', 'transparency', 'novita',
-    'chatpura', 'registra', 'tastiera', 'redteam', 'error']);
+    'chatpura', 'registra', 'tastiera', 'redteam', 'error', 'foto']);
   const PAGINE = Object.freeze([...SUPERFICI, ...PAGINE_INTERNE, ALTRO]);
   const FILE_DELLA_SHELL = Object.freeze({ 'shell.html': 'shell', 'barra.html': 'barra', 'avvisi.html': 'avvisi' });
 
