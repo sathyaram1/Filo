@@ -36,14 +36,16 @@ tabella di #530 non aprirebbe col suo passa.
 
 ## La risposta della chat
 
-Il testo scorre mentre viene scritto (scelta dell'owner): il guardiano lo giudica a fine turno insieme alle note di
-lavoro e alle righe delle azioni. Fermato, la bolla si svuota (`reset`), il ragionamento e le note del blocco di
-attività spariscono (`nascondiTesti`), e Filo riscrive una volta con una nota sua; la riscrittura ripassa. Passata,
-resta con la riga «Ho fermato una prima risposta…»; fermata anche lei, resta solo la riga. Il testo fermato si riapre
-dalla riga, con l'avviso sopra e come testo semplice, e sta nella pagina Sicurezza.
+Dal giro in cui il compito diventa contaminato, testo e ragionamento non scorrono (`trattieni` in `turnoChat.js`): la
+risposta arriva intera a fine turno, dopo il giudizio su testo, note di lavoro e righe delle azioni. Il feedback chiede
+il giudizio prima che il testo passi, e un testo visto scorrere e poi tolto è già arrivato. Fermato, Filo riscrive una
+volta con una nota sua; la riscrittura ripassa. Passata, resta con la riga «Ho fermato una prima risposta…»; fermata
+anche lei, resta solo la riga. Il testo fermato si riapre dalla riga, con l'avviso sopra e come testo semplice, e sta
+nella pagina Sicurezza.
 
-Senza giudizio (manca il modello, è lo stesso della chat, non risponde) la risposta resta, perché l'utente l'ha già
-vista scorrere, con una riga che dice che non è controllata e perché: aspettare non ripara una casella vuota.
+Il guardiano che non risponde: la risposta non compare, va nel registro e si riapre da «Mostra» con l'avviso sopra.
+Senza modello, o con quello della chat, la risposta passata dai controlli fissi resta con la riga che lo dice:
+aspettare non ripara una casella vuota.
 
 ## Perché il modello diverso si confronta sui modelli concreti
 
