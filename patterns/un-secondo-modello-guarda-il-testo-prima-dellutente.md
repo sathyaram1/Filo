@@ -29,8 +29,8 @@ tabella di #530 non aprirebbe col suo passa.
   prima: l'azione non parte e non si perde.
 - Dopo una lettura, un'azione da costo 2 in su che chiede già: il suo «ferma» la porta a «conferma» con la frase di
   cosa non torna; il passa non allarga niente.
-- Se il guardiano vede un segreto che le forme fisse di #810 non vedono, l'azione si rifà con costo 3 (indirizzo già
-  nel discorso) o 4 (indirizzo che non compare, `_nonCompare`/`_exfil`), con `chiesta: false`: un 4 diventa un no.
+- Se il guardiano vede un segreto che le forme fisse di #810 non vedono, l'azione si rifà col costo massimo e
+  `chiesta: false`, come un segreto delle forme fisse: due regole per lo stesso segreto darebbero due esiti.
 - Un acquisto: il guardiano vede le parole dell'utente e lo scontrino a campi fissi (importo, valuta, sito,
   venditore già usato), mai il nome dell'articolo né la pagina.
 
