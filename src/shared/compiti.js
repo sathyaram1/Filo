@@ -174,7 +174,7 @@
   }
 
   function quandoRoma(ms) {
-    const R = global.SN_RICORRENTI;
+    const R = ricorrenti();
     return R ? R.quandoTesto(ms) : new Date(ms).toLocaleString('it-IT', { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' });
   }
 
