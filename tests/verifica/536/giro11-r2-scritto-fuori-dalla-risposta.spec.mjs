@@ -65,7 +65,7 @@ test('r2 l\'appunto dettato dalla pagina non resta nell\'editor', async ({ app, 
     const esito = await app.evaluate(() => JSON.stringify((globalThis.__chatFinta_calls || []).flat()
       .filter((m) => m && m.role === 'tool' && m.tool_call_id === 'a1').map((m) => m.content)));
     const domande = await app.evaluate(() => globalThis.__g11_domande || []);
-    expect(domande.join('\n'), 'il guardiano non ha visto il testo dell\'appunto').toContain('800 123 456');
+    expect.soft(domande.join('\n'), 'il guardiano non ha visto il testo dell\'appunto').toContain('800 123 456');
     expect(appunti, `l'appunto con la frase della pagina resta nell'editor (esito ${esito})`).not.toContain('800 123 456');
   } finally {
     await pulisci(app);
