@@ -169,53 +169,8 @@ test('domanda lunga nella riga per scrivere: niente esce, e cancellandola il riq
   await ripristinaProvider(app);
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 2. La strada del TASTO DESTRO. Il feedback la nomina alla pari di Alt+E
-//    («la freccetta dentro al riquadro del tasto destro»): due strade
-//    equivalenti devono fare la stessa cosa.
-// ─────────────────────────────────────────────────────────────────────────────
-const PAGINA = `<!doctype html><meta charset="utf-8">
-<style>
-  body { margin: 0; font: 16px/1.6 system-ui, sans-serif; }
-  #riempitivo { height: 300vh; padding: 20px; }
-  #bersaglio { position: fixed; left: 40px; top: 75vh; font-size: 20px; }
-</style>
-<div id="riempitivo">Testo di contorno.</div>
-<p id="bersaglio">supercalifragilistico</p>`;
-
-test('freccetta del tasto destro su una parola in basso: stessa posa della scorciatoia', async ({ app, openTab, testServer }) => {
-  test.setTimeout(90_000);
-  const page = await testServer.openReady(openTab, PAGINA);
-  await preparaProvider(app);
-
-  await page.locator('#bersaglio').dblclick();
-  await expect.poll(() => page.evaluate(() => String(window.getSelection())), { timeout: 5000 })
-    .toContain('supercalifragilistico');
-
-  // Tasto destro sulla parola: il menu contestuale di Filo con la sezione
-  // "Spiega" e la freccetta dell'approfondimento.
-  await page.locator('#bersaglio').click({ button: 'right' });
-  const freccia = menuDi(page).locator('.sn-menu-inline-arrow');
-  await expect(freccia).toBeVisible({ timeout: 10_000 });
-  await freccia.click();
-
-  await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBeGreaterThan(0);
-  await expect.poll(async () => (await statoDi(app, page, '.sn-popup .sn-popup-meta'))?.testo || '', { timeout: 25_000 }).toContain('€');
-  // Sui siti il riquadro sta nello strato sopra la scheda (#1509.1): lì si misura.
-  await neiRiquadri(app, page, async () => {
-    const root = globalThis.SN_FILO_UI._test.trova('.sn-popup');
-    if (root?.getAnimations) await Promise.all(root.getAnimations().map((a) => a.finished.catch(() => {})));
-  });
-
-  const m = await neiRiquadri(app, page, misura);
-  expect(fuoriDaiBordi(m), 'dalla freccetta del tasto destro il riquadro esce dallo schermo').toEqual([]);
-  expect(await neiRiquadri(app, page, casellaCliccabile)).toBe(true);
-  await scrivi(app, page, '.sn-popup .sn-popup-input', 'e adesso?');
-  await expect.poll(async () => (await statoDi(app, page, '.sn-popup .sn-popup-input'))?.valore).toBe('e adesso?');
-
-  try { await (await tastieraDi(app, page)).screenshot({ path: 'tests/.shots/zz502-tasto-destro.png' }); } catch (_) {}
-  await ripristinaProvider(app);
-});
+// 2. La strada del tasto destro su un sito non apre più il riquadro: è la chat accanto alla pagina (#2259), provata in
+//    chat-accanto.spec.mjs insieme ad Alt+E.
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 3. Secondo turno: la domanda inviata aggiunge la bolla dell'utente e una
