@@ -87,8 +87,9 @@ function coperte(parole) {
 }
 
 // Il posto del valore (#2696): una parola di sole lettere dopo il nome è la password solo dopo un annuncio, l'«in» di un
-// cambio o in fondo alla frase dopo il nome e di cosa è («password wifi gattonero»); altrove è il discorso.
-const DI_COSA = /^(?:wi-?fi|wlan|router|rete|modem|casa|home|ufficio|account|e-?mail|mail|admin|root|utente|user|sito|app|pc|computer|telefono|cellulare|banca|bancomat|carta|conto|nuov[ao]|vecchi[ao]|attuale|temporane[ao]|provvisori[ao]|iniziale|new|old|current|temporary|initial)$/u;
+// cambio o dopo il nome e di cosa è («password wifi gattonero»); altrove è il discorso. Di cosa è: riservatiNelTesto.js.
+const DI_COSA = { test: (w) => RT().DI_COSA.test(w) };
+const INTERCALARE = { test: (w) => RT().INTERCALARE.test(w) };
 const VERSO = /^(?:in|a|con|to|into|en|zu|auf|à|por|with)$/u;
 // Dopo «in» o «to» un modo o un insieme, non il valore: «in fretta», «in tutti i siti», «to something stronger».
 // Anche un luogo o un momento: «in ufficio», «in mattinata».
