@@ -62,7 +62,6 @@ test('a schermo intero la fila scende sopra la pagina: la pagina non si sposta, 
   expect(giu.pagina, 'la pagina resta in cima, alta quanto la finestra').toEqual(tutta(giu));
   expect(await page.evaluate(() => window.innerHeight), 'la pagina non perde l\'altezza della fila').toBe(giu.pagina.height);
   expect(giu.fila).toEqual({ x: 0, y: 0, width: giu.pagina.width, height: 40 });
-  const fermo = giu;
 
   const fila = await vistaDellaFila(app);
   await expect(fila.locator('.tab')).toHaveCount(giu.ids.length);
