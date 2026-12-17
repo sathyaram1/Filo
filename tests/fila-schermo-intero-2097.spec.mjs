@@ -1,0 +1,142 @@
+// #2097 — a schermo intero le schede scese dal bordo alto stanno in una vista sopra la pagina: la pagina non si sposta
+// e non rifà l'impaginazione; la fila porta davanti, chiude, apre, esce, e il suo tasto destro è quello della shell.
+
+import { test, expect } from './fixtures/electron.mjs';
+import { join } from 'node:path';
+import { aspettaGriglia, scegli } from './helpers/menuLinguetta.mjs';
+
+const SHOTS = join(process.cwd(), 'tests', '.shots');
+const pagina = (titolo) => `<!doctype html><html><head><title>${titolo}</title></head>
+  <body style="margin:0;padding:40px;font:16px sans-serif;height:1400px"><h1>${titolo}</h1></body></html>`;
+
+const stato = (app) => app.evaluate(({ BrowserWindow }) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+  const tm = w._filoTabs;
+  const t = tm.tabs.find((x) => x.id === tm.activeId);
+  const f = tm.filaSchermoIntero;
+  return {
+    schermoIntero: !!tm.contentFullscreen,
+    visibili: tm.schedeInAlto.visibili,
+    pagina: t.view.getBounds(),
+    fila: f && f.mostrata() ? f.vista.getBounds() : null,
+    activeId: tm.activeId,
+    ids: tm.tabs.map((x) => x.id),
+  };
+});
+const schermoIntero = (app, on) => app.evaluate(({ BrowserWindow }, v) => {
+  BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.setContentFullscreen(v);
+}, on);
+const menuInVista = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+  .some((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html')));
+
+async function vistaDellaFila(app) {
+  let p = null;
+  await expect.poll(() => {
+    p = app.windows().find((w) => { try { return w.url().startsWith('filo://shell/fila-schermo-intero.html'); } catch (_) { return false; } });
+    return !!p;
+  }, { timeout: 8000, message: 'la vista della fila non è nata' }).toBe(true);
+  await p.waitForLoadState('domcontentloaded');
+  return p;
+}
+
+// Il puntatore fermo contro il bordo alto: le schede scendono.
+async function scendi(app, page) {
+  await page.mouse.move(400, 300);
+  await page.mouse.move(400, 0);
+  await expect.poll(async () => (await stato(app)).fila, { timeout: 5000, message: 'la fila non è scesa' }).not.toBeNull();
+}
+
+test('a schermo intero la fila scende sopra la pagina: la pagina non si sposta, il clic porta davanti, poi la fila risale', async ({ app, openTab, testServer }) => {
+  const prima = await testServer.openReady(openTab, pagina('Prima'));
+  const page = await testServer.openReady(openTab, pagina('Seconda'));
+  await schermoIntero(app, true);
+  await expect.poll(async () => (await stato(app)).pagina.y).toBe(0);
+  const fermo = await stato(app);
+  const alta = await page.evaluate(() => window.innerHeight);
+  // Ogni ridimensionamento della pagina dopo l'entrata è un salto che l'utente vede.
+  await page.evaluate(() => { window.__ridimensionata = 0; addEventListener('resize', () => { window.__ridimensionata += 1; }); });
+
+  await scendi(app, page);
+  const giu = await stato(app);
+  expect(giu.pagina, 'la pagina resta dov\'era').toEqual(fermo.pagina);
+  expect(await page.evaluate(() => window.innerHeight), 'la pagina non rifà l\'impaginazione').toBe(alta);
+  expect(await page.evaluate(() => window.__ridimensionata)).toBe(0);
+  expect(giu.fila.y).toBe(fermo.pagina.y);
+  expect(giu.fila.width).toBe(fermo.pagina.width);
+  expect(giu.fila.height).toBe(40);
+
+  const fila = await vistaDellaFila(app);
+  await expect(fila.locator('.tab')).toHaveCount(giu.ids.length);
+  await expect(fila.locator('.tab.active .title')).toHaveText('Seconda');
+  await fila.screenshot({ path: join(SHOTS, 'fila-schermo-intero-2097.png') });
+
+  // Il clic su un'altra scheda la porta davanti, e la fila resta giù sotto il puntatore.
+  const idPrima = await app.evaluate(({ BrowserWindow }, url) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    return tm.tabs.find((t) => t.view.webContents.getURL() === url).id;
+  }, prima.url());
+  await fila.locator(`.tab[data-id="${idPrima}"]`).click();
+  await expect.poll(async () => (await stato(app)).activeId).toBe(idPrima);
+  await expect(fila.locator('.tab.active .title')).toHaveText('Prima');
+  expect((await stato(app)).fila, 'col puntatore sopra la fila resta giù').not.toBeNull();
+  expect((await stato(app)).pagina).toEqual(fermo.pagina);
+
+  // Sulla pagina la fila risale, e si resta a schermo intero.
+  await prima.mouse.move(400, 300);
+  await expect.poll(async () => (await stato(app)).fila, { timeout: 5000 }).toBeNull();
+  const su = await stato(app);
+  expect(su.schermoIntero).toBe(true);
+  expect(su.visibili).toBe(false);
+  expect(su.pagina).toEqual(fermo.pagina);
+});
+
+test('dalla fila a schermo intero: + apre una scheda, la X la chiude, il quadrato esce e la fila sparisce', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, pagina('Sola'));
+  await schermoIntero(app, true);
+  await expect.poll(async () => (await stato(app)).pagina.y).toBe(0);
+  await scendi(app, page);
+  const fila = await vistaDellaFila(app);
+  const n = (await stato(app)).ids.length;
+
+  await fila.locator('#nuova').click();
+  await expect.poll(async () => (await stato(app)).ids.length).toBe(n + 1);
+  await expect(fila.locator('.tab')).toHaveCount(n + 1);
+  const nuova = (await stato(app)).activeId;
+  await fila.locator(`.tab[data-id="${nuova}"] .close`).click();
+  await expect.poll(async () => (await stato(app)).ids.includes(nuova)).toBe(false);
+
+  await fila.locator('#esci').click();
+  await expect.poll(async () => (await stato(app)).schermoIntero).toBe(false);
+  const fuori = await stato(app);
+  expect(fuori.fila, 'fuori dallo schermo intero la fila non c\'è').toBeNull();
+  expect(fuori.pagina.y, 'la pagina torna sotto la cornice').toBeGreaterThan(0);
+});
+
+test('tasto destro sulla fila a schermo intero: sulla scheda il suo menu, sul vuoto quello della fila con Nuova scheda', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, pagina('Menu'));
+  await schermoIntero(app, true);
+  await expect.poll(async () => (await stato(app)).pagina.y).toBe(0);
+  await scendi(app, page);
+  const fila = await vistaDellaFila(app);
+
+  await fila.locator('.tab.active').click({ button: 'right' });
+  await aspettaGriglia(app, ['Duplica']);
+  expect((await stato(app)).fila, 'col menu aperto la fila resta giù').not.toBeNull();
+  await app.evaluate(({ BrowserWindow }) => require('./popup-menu').hidePopupMenu?.());
+  await fila.keyboard.press('Escape').catch(() => {});
+
+  // Il menu precedente si chiude da sé al clic dopo: qui si chiede quello del vuoto.
+  await expect.poll(async () => (await stato(app)).schermoIntero === false || !!(await stato(app)).fila).toBe(true);
+  if (!(await stato(app)).schermoIntero) {
+    await schermoIntero(app, true);
+    await scendi(app, page);
+  }
+  const n = (await stato(app)).ids.length;
+  const f2 = await vistaDellaFila(app);
+  const box = await f2.locator('.vuoto').boundingBox();
+  await f2.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
+  await aspettaGriglia(app, ['Nuova scheda', 'Riapri scheda chiusa', 'Barra laterale']);
+  await scegli(app, 'Nuova scheda');
+  await expect.poll(async () => (await stato(app)).ids.length).toBe(n + 1);
+  await expect.poll(() => menuInVista(app)).toBe(false);
+});
