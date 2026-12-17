@@ -92,7 +92,7 @@ function inFila(f) {
   return p;
 }
 function annuncia() {
-  try { require('./broadcast').broadcastToTabs({ type: globalThis.SN_CONST.MSG.FILO_TESTI_FERMATI_CAMBIATI }); } catch (_) {}
+  try { require('./broadcast').broadcastToFiloPages({ type: globalThis.SN_MSG.MSG.FILO_TESTI_FERMATI_CAMBIATI }); } catch (_) {}
 }
 
 // `dove`: 'chat' | 'azione' | 'aiuto'. Torna l'id, con cui la riga in chat riapre proprio questa voce.
