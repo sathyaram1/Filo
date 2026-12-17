@@ -44,8 +44,11 @@ async function giudica(a) {
 // `a`: { testo, fonte: { tipo }, sito, classe, richiesta (la regola dell'automazione), scrittori (le funzioni che l'hanno
 // scritto) }. Torna { esito: 'passa'|'blocca'|'attesa', avviso? }.
 async function proponi(a, { daCoda = false } = {}) {
-  const testo = String((a && a.testo) || '').trim();
-  if (!testo) return { esito: 'vuoto' };
+  const corpo = String((a && a.testo) || '').trim();
+  if (!corpo) return { esito: 'vuoto' };
+  // Il mittente si vede sull'avviso che passa, e il guardiano lo giudica insieme al testo: lo sceglie chi scrive.
+  const mittente = String((a && a.fonte && a.fonte.mittente) || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const testo = mittente && !daCoda ? `Da ${mittente}: ${corpo}` : corpo;
   const voce = { ...a, testo, ts: a.ts || new Date().toISOString() };
   const v = await giudica(voce);
   if (v.passa === true) return { esito: 'passa', avviso: await Mem().addNotification({ kind: 'info', text: conDestinazione(testo) }) };
