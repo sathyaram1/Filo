@@ -222,9 +222,9 @@ test('sentinella: i nomi dei bilanci sono gli stessi nella regola, nelle tabelle
     const K = k.replace('cap', 'Cap');
     for (const suffix of ['', 'Save', 'Msg']) assert.ok(html.includes(`id="mg${K}${suffix}"`), `manca mg${K}${suffix} in manage.html`);
   }
-  const js = readFileSync(resolve(ROOT, 'src', 'pages', 'manage', 'manage.js'), 'utf8');
-  const blocco = /const CAP_FIELDS = \{([\s\S]*?)\n  \};/.exec(js);
-  assert.ok(blocco, 'CAP_FIELDS in manage.js');
+  const js = readFileSync(resolve(ROOT, 'src', 'pages', 'manage', 'manageAutomazioni.js'), 'utf8');
+  const blocco = /const CAP_FIELDS = \{([\s\S]*?)\n {4}\};/.exec(js);
+  assert.ok(blocco, 'CAP_FIELDS in manageAutomazioni.js');
   const chiavi = [...blocco[1].matchAll(/^\s*(cap\d):/gm)].map((m) => m[1]);
   assert.deepEqual(chiavi, R.CAP_KEYS, 'i campi guidati da CAP_FIELDS, nello stesso ordine');
   // Il blocco da non-owner è una lista scritta a mano fuori da CAP_FIELDS: un
