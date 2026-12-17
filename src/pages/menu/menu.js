@@ -83,7 +83,9 @@
   const TAG = new Set(['div', 'span', 'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'small', 'mark', 'code', 'pre', 'kbd',
     'sub', 'sup', 'ul', 'ol', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'table', 'thead', 'tbody',
     'tfoot', 'tr', 'th', 'td', 'caption', 'del', 'ins', 'abbr', 'button', 'a']);
-  const ATTR = new Set(['class', 'title', 'aria-label', 'aria-hidden', 'role', 'hidden', 'data-subject', 'dir', 'lang', 'colspan', 'rowspan']);
+  // data-tono: il giallo di un avviso dubbio sul link, che senza diventa rosso come un pericolo sicuro (#725.3).
+  const ATTR = new Set(['class', 'title', 'aria-label', 'aria-hidden', 'role', 'hidden', 'data-subject', 'data-tono', 'dir', 'lang',
+    'colspan', 'rowspan']);
   // Un elemento che non passa diventa uno span vuoto, non sparisce: i cammini dei bottoni restano quelli del content script.
   function pulisciHtml(html) {
     const t = document.createElement('template');
