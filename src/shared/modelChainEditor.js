@@ -50,6 +50,7 @@
       [A.GEOBLOCK_CLASSIFY, 'options_action_geoblock_classify'],
       [A.CATEGORIA_SITI, 'options_action_categoria_siti'],
       [A.CATEGORIA_PAGINA, 'options_action_categoria_pagina'],
+      [A.NOTICE_GUARD, 'options_action_notice_guard'],
       [A.FEEDBACK_TITLE, 'options_action_feedback_title'],
       [A.FEEDBACK_L0, 'options_action_feedback_l0'],
       [A.FEEDBACK_L0_IMMAGINI, 'options_action_feedback_l0_immagini'],
