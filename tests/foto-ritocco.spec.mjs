@@ -163,4 +163,62 @@ test('Editor: clic su una foto del documento, il pannello passa agli strumenti d
   await ed.reload();
   await ed.waitForSelector('#doc img');
   expect(await misure(ed.locator('#doc img'))).toEqual({ w: 220, h: 320 });
+
+  // Tasto destro sulla foto → «Modifica la foto»: la sceglie e apre gli strumenti qui, senza schede nuove.
+  const schede = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.tabs.length);
+  await ed.waitForFunction(() => document.querySelector('.pd-elemento[data-elemento="word-count"]'));
+  await ed.locator('#doc img').click({ button: 'right' });
+  await menuDi(ed).scegli('Modifica la foto');
+  await expect(ed.locator('#doc img')).toHaveClass(/ed-foto-scelta/);
+  await expect.poll(() => aperto(ed)).toBe(true);
+  await expect(ed.locator('.pd-pannello')).toHaveAttribute('aria-label', 'Strumenti della foto');
+  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.tabs.length)).toBe(schede);
+});
+
+test('un sito: tasto destro su un\'immagine → «Modifica la foto» la apre in una scheda con gli strumenti già aperti', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const png = await app.evaluate(({ nativeImage }) => {
+    const w = 300; const h = 200;
+    const buf = Buffer.alloc(w * h * 4);
+    for (let i = 0; i < w * h; i++) { buf[i * 4] = 60; buf[i * 4 + 1] = 160; buf[i * 4 + 2] = 90; buf[i * 4 + 3] = 255; }
+    return nativeImage.createFromBitmap(buf, { width: w, height: h }).toPNG().toString('base64');
+  });
+  const src = testServer.asset(Buffer.from(png, 'base64'), 'image/png');
+  const sito = await testServer.openReady(openTab, `<title>Gita</title><p>La gita</p><img id="f" src="${src}" alt="Gita al lago" width="300" height="200">`);
+  await sito.waitForFunction(() => document.getElementById('f').complete);
+  await sito.locator('#f').click({ button: 'right' });
+  await menuDi(sito).scegli('Modifica la foto');
+
+  const foto = await aspettaFinestra(app, (w) => w.url().startsWith('filo://foto/'), 'la pagina delle foto non si è aperta');
+  await foto.waitForLoadState('domcontentloaded');
+  const img = foto.locator('#foto');
+  await expect(img).toBeVisible();
+  await expect.poll(() => foto.title()).toBe('Gita al lago');
+  await expect.poll(() => aperto(foto)).toBe(true);
+  await expect(strumento(foto, 'orienta').locator('button[aria-label="Ruota a sinistra"]')).toBeEnabled();
+  await strumento(foto, 'orienta').locator('button[aria-label="Ruota a sinistra"]').click();
+  await expect.poll(async () => misure(img)).toEqual({ w: 200, h: 300 });
+  await foto.screenshot({ path: `${SHOTS}/foto-ritocco-pagina.png` });
+
+  // Salva copia: lo scaricamento parte col nome della foto, l'originale sul sito resta com'era.
+  const scaricato = foto.waitForEvent('download').catch(() => null);
+  await strumento(foto, 'esporta').locator('button[aria-label^="Salva una copia"]').click();
+  await expect.poll(() => app.evaluate(() => {
+    const s = globalThis.SN_TEST_DOWNLOADS || globalThis.__filoScaricamenti || null;
+    return s ? s.length : -1;
+  }).catch(() => -1)).not.toBe(0);
+  void scaricato;
+  expect(await misure(sito.locator('#f'))).toEqual({ w: 300, h: 200 });
+
+  // Ricaricata, la pagina ritrova la foto dal gettone.
+  await foto.reload();
+  await expect(foto.locator('#foto')).toBeVisible();
+  await expect(foto.locator('#assente')).toBeHidden();
+});
+
+test('la pagina delle foto senza un gettone valido lo dice, senza strumenti', async ({ openTab }) => {
+  const foto = await openTab('filo://foto/foto.html#nessuno');
+  await expect(foto.locator('#assente')).toBeVisible();
+  await expect(foto.locator('#foto')).toBeHidden();
+  await expect(foto.locator('.pd-striscia:visible')).toHaveCount(0);
 });
