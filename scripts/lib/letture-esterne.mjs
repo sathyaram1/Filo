@@ -165,6 +165,9 @@ export function motivoLettura(input, ctx = {}) {
   }
   if (nome === 'Skill' || nome === 'SlashCommand') return richiamoDaEstensione(nome, dati);
   if (nome === 'ToolSearch') return cercaSoloStrumentiDiClaude(dati.query) ? '' : 'ToolSearch';
+  if (MCP_SOLO_DEL_PROPRIETARIO.includes(nome)) {
+    return delProprietario(dati) ? '' : `${pulisci(nome, 120)} (${pulisci(dati.owner, 40)}/${pulisci(dati.repo, 100)})`;
+  }
   if (nome.startsWith('mcp__')) return mcpSenzaLettura(nome) ? '' : pulisci(nome, 160);
   if (nome !== 'Read' && nome !== 'Grep') return puoLeggereFuori(nome) ? pulisci(nome, 160) : '';
   const grezzo = percorsoLetto(nome, dati);
