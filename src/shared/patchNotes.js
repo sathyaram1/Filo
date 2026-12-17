@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.22', date: '2026-12-18',
+      fixes: [
+        { testo: 'Nel tasto destro su un link, l\'avviso di un indirizzo solo dubbio torna giallo: il rosso resta per le imitazioni sicure, così si distinguono a colpo d\'occhio.', segnalazione: [3171, 3264, 3301, 3228, 3258] },
+      ],
+    },
+    {
       version: '0.3.21', date: '2026-12-18',
       fixes: [
         { testo: 'Nella Bacheca i Risolti restano al loro posto finché qualcuno non scrive davvero che un fix è ancora rotto: «Ancora rotto?» toglie la scheda solo insieme alla sua segnalazione. Votare e riaprire chiedono il tuo posto in Filo, e ogni voto pesa uguale.', segnalazione: 1076 },
