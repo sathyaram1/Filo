@@ -576,8 +576,8 @@ test('nei riquadri rimasti nel documento del sito quello che l\'utente scrive, c
   const scritto = 'Il conto è 1234 漢 IBAN IT60X0542811101000000123456';
   await expect.poll(async () => (await statoDi(app, page, '.sn-fb-text')).valore).toBe(scritto);
   // Un'immagine incollata diventa un allegato.
-  await app.evaluate(async ({ clipboard, nativeImage }, png) => {
-    clipboard.writeImage(nativeImage.createFromBuffer(Buffer.from(png, 'base64')));
+  await app.evaluate(async ({ clipboard, ClipboardItem }, png) => {
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([Buffer.from(png, 'base64')], { type: 'image/png' }) })]);
   }, PNG_1X1);
   await page.keyboard.press('Control+V');
   await expect.poll(() => conta(app, page, '.sn-fb-thumb')).toBe(1);
