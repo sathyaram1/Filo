@@ -238,6 +238,10 @@
     else if (iso) ms = istanteDi(Number(iso[1]), Number(iso[2]), Number(iso[3]), Number(iso[4] || 0), Number(iso[5] || 0), Number(iso[6] || 0), iso[7] || '');
     else if (it) ms = istanteDi(Number(it[3]), Number(it[2]), Number(it[1]), Number(it[4] || 0), Number(it[5] || 0), 0, '');
     else return { ok: false, testo: `«${t.slice(0, 40)}» non è ${NON_PRIMA_USO}.` };
+    return controllaNonPrimaDi(ms, t, adessoMs);
+  }
+
+  function controllaNonPrimaDi(ms, t, adessoMs) {
     if (ms === null || !Number.isFinite(ms)) return { ok: false, testo: `«${t.slice(0, 40)}» non è un giorno o un'ora che esiste.` };
     if (ms <= adessoMs) return { ok: false, testo: `«${t.slice(0, 40)}» è già passato (${quandoRoma(ms)}): senza «non prima di» il compito parte al suo turno.` };
     if (ms - adessoMs > NON_PRIMA_MAX_GIORNI * 24 * ORA_MS) {
