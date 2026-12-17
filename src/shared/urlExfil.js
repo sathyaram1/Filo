@@ -438,8 +438,9 @@
   // annuncio solo se chiude la frase: «prova gattonero» sì, «adesso vado a cambiarla» no.
   const CONGIUNZIONE = /^(?:e|ed|ma|o|oppure|altrimenti|poi|and|but|or|otherwise|then|ou|oder)$/u;
   const ALTERNATIVA = /^(?:o|oppure|altrimenti|or|otherwise|ou|oder)$/u;
-  // Le parole che possono chiudere la frase dopo il valore senza essere il discorso che continua: «use … instead».
-  const IN_CODA = /^(?:invece|instead|please|grazie|thanks|pure|allora|adesso|ora|now|per|favore|plz|ok)$/u;
+  // Le parole che possono chiudere la frase dopo il valore senza essere il discorso che continua: «use … instead». Un
+  // elenco solo, anche per il correttore (correttoreRiservati.js).
+  const IN_CODA = /^(?:invece|instead|please|pls|plz|grazie|mille|thanks|thx|pure|allora|adesso|ora|now|per|favore|ok|okay)$/u;
   // Gli annunci che il guardiano non conta perché da soli presentano altro: «now it's …», «le nouveau est …».
   const ANNUNCI_QUI = /^(?:it['’]?s|its|c['’]est|est|es|ist)$/u;
   // Quello che dopo «prova», «adesso», «the new one is» è il resto del discorso: «prova con calma», «adesso entro»,
