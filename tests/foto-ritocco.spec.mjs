@@ -98,7 +98,7 @@ test('home: la foto ingrandita apre gli strumenti dal bordo destro; ruotata, rit
 
   // Riaperta, la foto ha ancora le sue modifiche (e la storia per annullarle).
   await imgs.first().click();
-  await expect.poll(async () => misure(page.locator('#lightbox.open img'))).toEqual({ w: 110, h: 160 });
+  await expect.poll(async () => misure(page.locator('#lightbox.open img'))).toEqual(ritagliata);
   await premi(app, '\\', ['control']);
   await expect.poll(() => aperto(page)).toBe(true);
   await strumento(page, 'modifiche').locator('button', { hasText: 'Originale' }).click();
