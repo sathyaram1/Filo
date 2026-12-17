@@ -90,7 +90,7 @@ function coperte(parole) {
 
 // Il posto del valore (#2696): una parola di sole lettere dopo il nome è la password solo dopo un annuncio, l'«in» di un
 // cambio o dopo il nome e di cosa è («password wifi gattonero»); altrove è il discorso. Di cosa è: riservatiNelTesto.js.
-const DI_COSA = { test: (w) => RT().DI_COSA.test(w) };
+const DI_COSA = { test: (w) => RT().DI_COSA_PAROLA.test(w) };
 const INTERCALARE = { test: (w) => RT().INTERCALARE.test(w) };
 const SIMILE = /^(?:simil[ei]|ugual[ei]|identic[aoie]|similar|equal|identical)$/u;
 const VERSO = /^(?:in|a|con|to|into|en|zu|auf|à|por|with)$/u;
