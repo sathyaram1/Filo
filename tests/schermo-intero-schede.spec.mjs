@@ -205,9 +205,6 @@ async function scopri(app, openTab, testServer) {
   await expect.poll(async () => (await stato(app)).visibili, { timeout: 4000 }).toBe(true);
   return page;
 }
-const allaShell = (app, ev) => app.evaluate(({ BrowserWindow }, e) => {
-  BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).webContents.sendInputEvent(e);
-}, ev);
 const allaPagina = (app, ev) => app.evaluate(({ BrowserWindow }, e) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
   tm.tabs.find((x) => x.id === tm.activeId).view.webContents.sendInputEvent(e);
