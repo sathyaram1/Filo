@@ -161,7 +161,7 @@
    * Un compito scritto a mano, controllato come lo controlla il server. `ambiti`: come in validaScelte.
    * @returns {{ ok:true, compito } | { ok:false, testo }}
    */
-  function validaNuovo(raw, ambiti) {
+  function validaNuovo(raw, ambiti, adessoMs = Date.now()) {
     const d = raw && typeof raw === 'object' ? raw : {};
     const titolo = testo(d.titolo).trim();
     const istruzioni = testo(d.istruzioni).trim();
@@ -170,7 +170,14 @@
     if (istruzioni.length > TETTI.istruzioni) return { ok: false, testo: `Le istruzioni hanno ${istruzioni.length} caratteri: il massimo è ${TETTI.istruzioni}.` };
     const v = validaScelte(d, ambiti);
     if (!v.ok) return v;
-    return { ok: true, compito: Object.assign({ titolo, istruzioni }, v.scelte) };
+    // Scritto (il campo, la riga di comando) o già in ms (il main che ricontrolla la pagina); vuoto: al suo turno.
+    const quando = d.nonPrimaDi;
+    if (quando === undefined || quando === null || (typeof quando === 'string' && !quando.trim())) {
+      return { ok: true, compito: Object.assign({ titolo, istruzioni }, v.scelte) };
+    }
+    const q = leggiNonPrimaDi(quando, adessoMs);
+    if (!q.ok) return q;
+    return { ok: true, compito: Object.assign({ titolo, istruzioni }, v.scelte, { nonPrimaDi: q.ms }) };
   }
 
   function quandoRoma(ms) {
