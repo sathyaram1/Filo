@@ -3,7 +3,7 @@
 import { createServer } from 'node:http';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, chiedi } from '../../helpers/chatFinta.mjs';
-import { menuDi } from '../../helpers/menuContestuale.mjs';
+import { stratoConMenu } from '../../helpers/menuContestuale.mjs';
 
 let server;
 const appese = [];
