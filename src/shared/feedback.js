@@ -937,7 +937,19 @@
       if (NOME_RISERVATO_RE.test(String(clientId || ''))) {
         doc.fields.clientId = toFsValue(await maybeEncrypt('non-provato:' + String(clientId)));
       }
-      res = await scrivi();
+      // #1075: l'uid dell'installazione è il mittente su cui il server conta il tetto (le regole lo vogliono uguale al
+      // token). Senza, il feedback finisce nel secchio di chi non dice chi è, che una raffica altrui riempie.
+      const identita = await identitaAnonima();
+      if (identita) {
+        doc.fields.authUid = toFsValue(identita.uid);
+        res = await scrivi({ Authorization: `Bearer ${identita.idToken}` });
+        // Token scaduto o regole pubblicate dopo l'app: parte come prima, senza uid.
+        if (res.status === 401 || res.status === 403) {
+          delete doc.fields.authUid;
+          res = null;
+        }
+      }
+      if (!res) res = await scrivi();
     }
     // Regole pubblicate dopo l'app (#2117): il feedback parte senza versione ed errori piuttosto che non partire.
     if (!senderProof && res.status === 403 && doc.fields.diagnosi) {
