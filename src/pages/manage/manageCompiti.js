@@ -404,7 +404,7 @@
   async function creaCompito() {
     if (stato.creando) return;
     const v = K.validaNuovo({
-      titolo: el.titolo.value, istruzioni: el.istruzioni.value, urgenza: el.urgenza.value,
+      titolo: el.titolo.value, istruzioni: el.istruzioni.value, urgenza: el.urgenza.value, nonPrimaDi: el.quando.value,
       modello: el.modello.value, sforzo: el.sforzo.value, ambito: el.ambito.value,
     }, K.ambitiAttivi({ ambiti: stato.ambiti }));
     if (!v.ok) { el.msg.textContent = v.testo; return; }
