@@ -175,11 +175,13 @@
   }
 
   // Se il dito alzato chiude un tocco che diventa clic: né scorrimento né pressione lunga (il menu). Le soglie sono quelle
-  // del gesto (src/content/gesto.js); `durata` in ms, `spostamento` in px.
-  function toccoDiventaClic({ durata, spostamento } = {}, { spostamentoPx = 15, pressioneLungaMs = 400 } = {}) {
+  // del gesto (SN_GESTO, src/content/gesto.js): senza, nessun tocco vale clic. `durata` in ms, `spostamento` in px.
+  function toccoDiventaClic({ durata, spostamento } = {}, gesto) {
+    const lungo = gesto && Number(gesto.PRESSIONE_LUNGA_MS);
+    const tremolio = gesto && gesto.SPOSTAMENTO_PX && Number(gesto.SPOSTAMENTO_PX.dito);
     const d = Number(durata);
     const s = Number(spostamento);
-    return Number.isFinite(d) && d >= 0 && d < pressioneLungaMs && Number.isFinite(s) && s <= spostamentoPx;
+    return lungo > 0 && tremolio > 0 && Number.isFinite(d) && d >= 0 && d < lungo && Number.isFinite(s) && s <= tremolio;
   }
 
   // Perché il main ferma i link a schermo adesso, '' se possono partire.
