@@ -137,6 +137,11 @@
     ads: v('Pubblicità', 'megaphone', '4', 'decidere la pubblicità', ['consenti la pubblicità', 'blocca la pubblicità']),
     blockSite: v('Blocca il sito', 'globeOff', 'b', 'bloccare il sito', ['blocca questo sito']),
     allow: v('Consenti', 'allow', 'a', 'consentire', ['consenti sempre', 'consenti']),
+    // #2097: la finestra dal tasto destro sui suoi pulsanti e sul segno dell'incognito.
+    minimize: v('Riduci', 'minimize', 'n', 'ridurre la finestra', ['riduci la finestra', 'minimizza']),
+    maximize: v('Ingrandisci', 'maximize', 'g', 'ingrandire la finestra', ['ingrandisci', 'massimizza']),
+    newWindow: v('Finestra', 'windowFrame', 'f', 'aprire una finestra', ['apri una finestra normale', 'nuova finestra']),
+    quit: v('Esci', 'esci', 'q', 'uscire da Filo', ['esci da filo']),
   });
 
   // Le etichette che da sole nominano due azioni: chi le scrive dice quale con `verbo` (la sentinella lo pretende).
