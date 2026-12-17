@@ -134,9 +134,10 @@ for (const [nome, url] of [['Editor', 'filo://editor/'], ['Gestione', 'filo://ma
   });
 }
 
-test('#853 Gestione: un tag HTML del modello si legge come testo e non chiede niente fuori', async ({ app, openTab }) => {
+// Nell'Editor, dove l'approfondimento è ancora il riquadro (in Gestione è la chat accanto, #2259).
+test('#853 Editor: un tag HTML del modello si legge come testo e non chiede niente fuori', async ({ app, openTab }) => {
   test.setTimeout(90_000);
-  const page = await apriPagina(openTab, 'filo://manage/manage.html');
+  const page = await apriPagina(openTab, 'filo://editor/');
   const richieste = [];
   page.on('request', (r) => { if (r.url().includes(OSTILE)) richieste.push(r.url()); });
   await sorvegliaPagina(page);
