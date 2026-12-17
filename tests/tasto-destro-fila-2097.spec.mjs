@@ -78,7 +78,7 @@ test('segno dell\'incognito: Apri una finestra normale, Chiudi la finestra in in
     return !!inc;
   }, { timeout: 10_000 }).toBe(true);
   await expect(inc.locator('#incognito-badge')).toBeVisible({ timeout: 8_000 });
-  await tastoDestro(inc, '#incognito-badge');
+  await inc.locator('#incognito-badge').click({ button: 'right' });
   await aspettaGriglia(app, ['Chiudi la finestra in incognito', 'Apri una finestra normale']);
   await scegli(app, 'Chiudi la finestra in incognito');
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
