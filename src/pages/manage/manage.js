@@ -7580,8 +7580,10 @@
   async function saveSupportModels() {
     if (!smLoaded) return;
     const models = {};
+    const sullaPagina = {};
     for (const slot of SM_SLOTS) {
       const value = smChains[slot] ? smChains[slot].getValue() : '';
+      sullaPagina[slot] = value;
       if (slot in smUnsetShown && value === smUnsetShown[slot]) continue;
       if (slot in smMostrati && value === smMostrati[slot]) continue;
       models[slot] = value;
