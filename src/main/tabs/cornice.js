@@ -109,10 +109,11 @@ class CorniceSchede {
     return this.chromeCompact ? this.tabRowHeight : this.shellHeight;
   }
 
-  // A schermo intero la cornice sale, salvo con le schede scese dal bordo alto o con una domanda che aspetta sopra la
-  // pagina (topInset: a schermo intero lo chiede solo una domanda): coperta dalla pagina, nessuno la vedrebbe (#2595).
+  // A schermo intero la cornice sale, salvo con una domanda che aspetta sopra la pagina (topInset: a schermo intero lo
+  // chiede solo una domanda): coperta dalla pagina, nessuno la vedrebbe (#2595). Le schede scese dal bordo alto stanno
+  // in una vista sopra la pagina, che non si sposta (#2097, filaSchermoIntero.js).
   _corniceSalita() {
-    return !!this.contentFullscreen && !(this.schedeInAlto && this.schedeInAlto.visibili) && !(this.topInset > 0);
+    return !!this.contentFullscreen && !(this.topInset > 0);
   }
 
   setTopInset(px) {
