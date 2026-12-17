@@ -24,21 +24,26 @@
   const dinuovo = (r) => (!rifacibile(r) ? [] : [r.state === 'interrupted' ? 'riprova' : 'riscarica']);
   // Il percorso c'è già mentre il file scende.
   const percorso = (r) => (r.savePath ? ['copiaPercorso'] : []);
+  // L'indirizzo da cui scende, solo se è del web (#2097). La riga nella pagina Scaricamenti la offre chi non ci sta già
+  // (il pannello): chi lega le azioni tiene solo quelle che sa fare.
+  const link = (r) => (/^https?:/i.test(String(r.url || '')) ? ['copiaLink'] : []);
 
   // `o.domandaApri`: la domanda «è un programma: aprirlo?» aperta sulla riga. `o.rinominabile`: Filo sa dare un nome a
   // quel file adesso.
   function tasto(r, o = {}) {
-    if (r.state === 'pending') return ['scarica', 'nonScaricare', 'rimuovi'];
-    if (attivo(r)) return [...pausa(r), 'annulla', ...percorso(r), 'rimuovi'];
-    if (o.domandaApri) return ['apriComunque', 'apriCartella', 'lasciaStare'];
+    if (r.state === 'pending') return ['scarica', 'nonScaricare', ...link(r), 'mostraNellaPagina', 'rimuovi'];
+    if (attivo(r)) return [...pausa(r), 'annulla', ...link(r), ...percorso(r), 'mostraNellaPagina', 'rimuovi'];
+    if (o.domandaApri) return ['apriComunque', 'apriCartella', ...link(r), 'mostraNellaPagina', 'lasciaStare'];
     const presente = r.state === 'completed' && !r.missing;
     return [
       ...(presente ? ['apriFile'] : []),
       'apriCartella',
       ...(presente && o.rinominabile && !r.exe ? ['daiNome'] : []),
       ...(presente && r.nomeOriginale ? ['rimettiNome'] : []),
+      ...link(r),
       ...percorso(r),
       ...dinuovo(r),
+      'mostraNellaPagina',
       'rimuovi',
     ];
   }
