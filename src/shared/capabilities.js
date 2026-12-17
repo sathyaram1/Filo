@@ -319,6 +319,12 @@
       doesNot: 'Un’immagine scritta dentro la pagina non ha un indirizzo: Filo ne copia la stringa intera e l’avviso dice cos’è e quanto è lunga. Quando al posto dell’indirizzo c’è un frammento di codice o un rimando che vale solo nella scheda, Filo te lo dice invece di riempirti gli appunti con una stringa che non apre niente: l’immagine puoi comunque copiarla o salvarla.',
     },
     {
+      id: 'foto-ritocco', title: 'Ritocca una foto', category: 'media',
+      desc: 'Una foto aperta ha i suoi strumenti in un pannello sul bordo destro, come la barra laterale a sinistra: ruota e specchia, ritaglia (libero o in proporzione 1:1, 4:3, 16:9, trascinando il riquadro sopra la foto), luminosità e contrasto, saturazione e calore, filtri (bianco e nero, seppia, vivido, sbiadito). Ogni passo si annulla e si rifà, anche con Ctrl+Z e Ctrl+Y (Cmd su Mac), e «Originale» riporta la foto com’era. La foto modificata si copia o se ne salva una copia: l’originale non si tocca. Nell’Editor la modifica resta nella foto del documento. Gli strumenti si tolgono, si aggiungono e si spostano come quelli dell’Editor.',
+      invoke: 'Nella home un clic ingrandisce una foto della chat: il pannello si apre spingendo il mouse contro il bordo destro, cliccando la striscia sottile o con Ctrl+\\ (Cmd+\\ su Mac). Nell’Editor un clic su una foto del documento la sceglie e il pannello passa ai suoi strumenti. Ovunque, tasto destro su un’immagine → «Modifica la foto»: nella home e nell’Editor si apre lì, altrove in una scheda nuova con la foto e gli strumenti già aperti.',
+      doesNot: 'Non sovrascrive mai il file da cui viene la foto: si salva sempre una copia. Le modifiche di una foto ingrandita nella home restano finché la scheda è aperta, non cambiano la foto nella conversazione. Non ritocca filmati né foto più grandi di circa 150 MB, e non ha pennelli, testo o livelli.',
+    },
+    {
       id: 'search-image', title: 'Cerca un’immagine sul web', category: 'media',
       desc: 'Cerca sul web a partire da un’immagine (ricerca per immagine con Google Lens, in una scheda nuova): un’immagine della pagina, o una che hai mandato nella chat di Filo.',
       invoke: 'Clic destro su un’immagine → cerca immagine. Oppure chiedilo a Filo in chat («cerca questa immagine»): cerca l’ultima immagine che gli hai mandato, quella che indichi col suo numero, o la più grande della pagina, la stessa che cerca l’Aiuto.',
