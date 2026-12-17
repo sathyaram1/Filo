@@ -122,19 +122,14 @@ test('tasto destro sulla fila a schermo intero: sulla scheda il suo menu, sul vu
   await fila.locator('.tab.active').click({ button: 'right' });
   await aspettaGriglia(app, ['Duplica']);
   expect((await stato(app)).fila, 'col menu aperto la fila resta giù').not.toBeNull();
-  await app.evaluate(({ BrowserWindow }) => require('./popup-menu').hidePopupMenu?.());
-  await fila.keyboard.press('Escape').catch(() => {});
+  const menu = app.windows().find((w) => { try { return w.url().startsWith('data:text/html'); } catch (_) { return false; } });
+  await menu.keyboard.press('Escape');
+  await expect.poll(() => menuInVista(app)).toBe(false);
+  if (!(await stato(app)).fila) await scendi(app, page);
 
-  // Il menu precedente si chiude da sé al clic dopo: qui si chiede quello del vuoto.
-  await expect.poll(async () => (await stato(app)).schermoIntero === false || !!(await stato(app)).fila).toBe(true);
-  if (!(await stato(app)).schermoIntero) {
-    await schermoIntero(app, true);
-    await scendi(app, page);
-  }
   const n = (await stato(app)).ids.length;
-  const f2 = await vistaDellaFila(app);
-  const box = await f2.locator('.vuoto').boundingBox();
-  await f2.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
+  const box = await fila.locator('.vuoto').boundingBox();
+  await fila.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
   await aspettaGriglia(app, ['Nuova scheda', 'Riapri scheda chiusa', 'Barra laterale']);
   await scegli(app, 'Nuova scheda');
   await expect.poll(async () => (await stato(app)).ids.length).toBe(n + 1);
