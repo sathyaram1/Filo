@@ -1,8 +1,9 @@
 // #2347 — una foto aperta ha i suoi strumenti sul bordo destro: nella home la foto ingrandita della chat, nell'Editor la
 // foto scelta nel documento, ovunque col tasto destro «Ritocca». Logica pura: tests/unit/fotoModifiche.test.mjs.
 
-import { test, expect } from './fixtures/electron.mjs';
+import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { fotoInRisposta } from './helpers/chatImmagini.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const SHOTS = 'tests/.shots';
 
