@@ -534,6 +534,14 @@
         const last = notes[notes.length - 1];
         if (last && (last.textContent || '').trim() === t) last.remove();
       },
+      // #536 — il guardiano ha fermato il turno: il ragionamento e le note scritte dopo la lettura spariscono con la
+      // risposta, o la frase fermata resterebbe a un clic. Le righe delle azioni restano: le scrive Filo.
+      nascondiTesti() {
+        closeTurnReasoning();
+        lastTurn = { text: '', ms: 0 };
+        body.querySelectorAll('.dash-activity-reasoning, .dash-activity-note').forEach((n) => n.remove());
+        body.querySelectorAll('.dash-activity-trama > span').forEach((n) => { n.textContent = ''; });
+      },
       endTurn() {
         closeTurnReasoning();
         const t = lastTurn;
