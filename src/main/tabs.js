@@ -240,6 +240,17 @@ class TabManager {
     this.barra = new BarraLaterale(window, this, { alto: () => this._altezzaCornice() });
     this.chatAccanto = new ChatAccanto(window, this);
     this.schedeInAlto = new SchedeInAlto(window, this);
+    // #2097 — scese dal bordo alto a schermo intero, le schede stanno sopra la pagina: sotto conferme, barra e menu.
+    this.filaSchermoIntero = new FilaSchermoIntero(window, this, {
+      dopoInCima: () => {
+        if (this.propostaEmail) this.propostaEmail.inCima();
+        this.conferme.inCima();
+        this.barra._inCima();
+        if (this.strato) this.strato.inCima();
+      },
+      restituisciTastiera: () => this._tastieraAllaSchedaAttiva(),
+      suInput: (input) => this.schedeInAlto._dallaShell(input),
+    });
     // L'email dell'account sotto il campo di accesso della scheda davanti (#1124): sopra gli avvisi, sotto la conferma.
     this.propostaEmail = new PropostaEmail(window, {
       area: (wc) => {
