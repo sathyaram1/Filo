@@ -543,6 +543,7 @@
         disegnaElenco();
         avvisaApp();
       } else if (msg.type === M.PANNELLO_APP_COMANDO) {
+        if (spento) return;
         if (msg.azione === 'apri') apri(String(msg.motivo || 'clic'));
         else if (msg.azione === 'commuta') commuta(String(msg.motivo || 'tasto'));
         else if (msg.azione === 'chiudi') {
