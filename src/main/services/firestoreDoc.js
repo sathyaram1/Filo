@@ -50,6 +50,8 @@ async function conTetto(fare, url, headers) {
 async function chiedi(url, headers) {
   const node = await conTetto((u, o) => fetch(u, o), url, headers);
   if (node.res) return node;
+  // Solo un guasto di rete o di certificato: dopo un tempo scaduto un secondo tentativo raddoppiava l'attesa di ogni lettura.
+  if (node.motivo === 'tempo') return node;
   const sistema = ripiego && ripiego();
   if (!sistema) return node;
   const via = await conTetto(sistema, url, headers);
