@@ -214,10 +214,18 @@ contextBridge.exposeInMainWorld('filoShell', {
     ipcRenderer.on('shell:feedback-clear-draw', wrapped);
     return () => ipcRenderer.removeListener('shell:feedback-clear-draw', wrapped);
   },
+  // #2097 — un tasto destro arrivato da una vista sopra la pagina (la fila a schermo intero): il menu lo apre la shell.
+  onMenuDaFuori: (fn) => {
+    const wrapped = (_event, dati) => { try { fn(dati); } catch (_) {} };
+    ipcRenderer.on('shell:menu-da-fuori', wrapped);
+    return () => ipcRenderer.removeListener('shell:menu-da-fuori', wrapped);
+  },
   window: {
     minimize: () => ipcRenderer.invoke('window:minimize'),
     toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),
     close: () => ipcRenderer.invoke('window:close'),
+    apriNormale: () => ipcRenderer.invoke('window:open-normal'),
+    esciDaFilo: () => ipcRenderer.invoke('window:quit'),
   },
   // Finestra incognito: sessione effimera, storage solo in RAM.
   openIncognito: () => ipcRenderer.invoke('window:open-incognito'),
