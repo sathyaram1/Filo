@@ -261,8 +261,8 @@ npm start
 npm run test:unit          # logica pura, ms, senza Electron (sul PC dell'owner solo i file che il ramo cambia: il resto lo prova GitHub al finish)
 npm run test:smoke         # smoke headless con screenshot
 npm test                   # SUITE COMPLETA (~950 spec, ~7.200 casi): NON si lancia a mano (vedi § Verifica)
-npm run test:importanti    # i cammini principali, un avvio solo, tetto 4 minuti
-npm run finish:check       # in locale: unit + prove importanti + spec delle aree toccate dal ramo (sul PC dell'owner quelli arrivati da main li prova GitHub)
+npm run test:importanti    # vedi § Verifica
+npm run finish:check       # vedi § Verifica (sul PC dell'owner gli spec arrivati da main li prova GitHub)
 npm run test:shoot         # cattura visiva della finestra reale
 ```
 
