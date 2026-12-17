@@ -1,10 +1,6 @@
-// Dashboard di gestione unificata di Filo (filo://manage/, owner-only).
-// Tab-lista (Ricevuti / In coda / Risolti / Archiviati) che condividono un
-// layout a 3 colonne (lista filtrata per tab / dettaglio / pannello laterale):
-// la lista a sinistra mostra il sottoinsieme di feedback della tab corrente,
-// il dettaglio al centro ne mostra la conversazione + azioni contestuali
-// (sblocco per i bloccati, risposta per i chiarimenti). "Automazioni" tiene
-// anche i Modelli di supporto (#1110); la traccia delle fusioni sta nel Log.
+// Gestione di Filo (filo://manage/, solo owner): il cuore della pagina, cioè lista per scheda, dettaglio con la
+// conversazione, caricamento e aggiornamento continuo. Le parti che non lo sono stanno nei manage*.js accanto, che
+// manage.js inizializza con init(pagina) (tests/unit/manageParti.test.mjs): non si riportano qui.
 
 (function () {
   'use strict';
