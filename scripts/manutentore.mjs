@@ -2017,14 +2017,10 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
     case 'compito': {
       const istruzioni = (await leggiStdin()).trim();
       if (!istruzioni) { console.error('RIFIUTATO: il compito vuole le istruzioni da stdin (compito "<titolo>" - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
-      const u = opzione(argv, '--urgenza');
-      const alle = opzione(argv, '--alle');
-      const ambito = opzione(argv, '--ambito');
-      const r = await chiama(cred, 'compito', {
-        titolo: senzaOpzioni(argv.slice(1)).filter((a) => a !== '-').join(' '), istruzioni,
-        ...(u !== undefined ? { urgenza: Number(u) } : {}), ...(alle ? { alle } : {}), ...(ambito ? { ambito } : {}),
-      });
-      return esito(r, (x) => `Aperto il compito ${x.compito}${x.fiducia ? ` (${x.fiducia})` : ''}${x.alle ? `, non prima delle ${x.alle}` : ''}: mettilo nell'ordine (accendi …,${x.compito},…) per dargli il suo posto, o lascia che lo prenda la coda per urgenza.`);
+      const q = richiestaCompito(argv, { titolo: titoloDelCompito(argv), istruzioni });
+      if (!q.ok) { console.error(`RIFIUTATO: ${q.motivo}. Non ho scritto niente.`); return 1; }
+      const r = await chiama(cred, 'compito', q.dati);
+      return esito(r, (x) => rigaCompito(x, q.dati));
     }
     case 'pacchetto': {
       const server = vuoleServer(argv);
