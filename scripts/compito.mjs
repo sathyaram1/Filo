@@ -35,11 +35,11 @@ export function leggiArgomenti(argv) {
   if (cmd === 'crea') {
     const out = { cmd, compito: { urgenza: K.URGENZA.nuovo } };
     for (let i = 1; i < a.length; i++) {
-      const m = /^--(titolo|urgenza|modello|sforzo|ambito|istruzioni)(?:=(.*))?$/s.exec(a[i]);
+      const m = /^--(titolo|urgenza|modello|sforzo|ambito|istruzioni|non-prima-di)(?:=(.*))?$/s.exec(a[i]);
       if (!m) return { errore: `"${a[i].slice(0, 40)}" non vale qui.\n${USO}` };
       const v = m[2] !== undefined ? m[2] : a[++i];
       if (v === undefined) return { errore: `--${m[1]} vuole un valore.` };
-      out.compito[m[1]] = v;
+      out.compito[m[1] === 'non-prima-di' ? 'nonPrimaDi' : m[1]] = v;
     }
     if (out.compito.titolo === undefined) return { errore: `crea vuole --titolo "…".\n${USO}` };
     return out;
