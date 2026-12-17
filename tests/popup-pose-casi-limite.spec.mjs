@@ -17,8 +17,6 @@
 //  6. risposta vuota ed errore del provider.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { neiRiquadri, statoDi, conta, scrivi, tastieraDi } from './helpers/riquadri.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
 
 async function preparaProvider(app, attesaMs = 300, opts = {}) {
   await app.evaluate(async (_electron, o) => {
