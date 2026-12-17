@@ -1,0 +1,116 @@
+// #2097 — l'avviso del timer che suona, in cima alla fila, ha il tasto destro: ferma (una scadenza alla volta),
+// posponi di 5 o 10 minuti, ripeti con la durata vera anche dopo una pausa, la conversazione, le carte, la suoneria.
+// Le stesse voci sulla carta della home, e posponi e ripeti anche a parole.
+
+import { test, expect } from './fixtures/electron.mjs';
+import { join } from 'node:path';
+import { aspettaGriglia, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+
+const SHOTS = join(process.cwd(), 'tests', '.shots');
+const MIN = 60_000;
+
+// Un timer da 10 minuti partito 25 minuti fa, rimasto in pausa un quarto d'ora e scaduto adesso: `endsAt - startedAt`
+// direbbe 25 minuti, la durata vera è 10.
+const scaduti = (app, voci) => app.evaluate(async (_e, voci) => {
+  const ora = Date.now();
+  const lista = voci.map((v) => {
+    const fine = new Date(ora - 1000).toISOString();
+    return { id: v.id, label: v.label, kind: v.kind || 'timer', startedAt: new Date(ora - 25 * 60000).toISOString(), endsAt: fine,
+      paused: false, ringing: true, suonaDa: fine, ...(v.durataMs ? { durataMs: v.durataMs } : {}), ...(v.chat ? { chat: v.chat } : {}) };
+  });
+  await globalThis.SN_STORAGE.setRaw('filo_timers', lista);
+  globalThis.SN_BROADCAST_LIVE?.();
+}, voci);
+const timers = (app) => app.evaluate(async () => (await globalThis.SN_STORAGE.getRaw('filo_timers')) || []);
+const menuInVista = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+  .some((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html')));
+
+async function tastoDestroSullAvviso(shell) {
+  const avviso = shell.locator('#ring-indicator');
+  await expect(avviso).toBeVisible({ timeout: 10_000 });
+  await avviso.click({ button: 'right' });
+}
+
+test('tasto destro sull\'avviso: Posponi ferma la suoneria e il timer risuona fra 5 minuti; Ripeti riparte con la durata vera', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await scaduti(app, [{ id: 't-pasta', label: 'Pasta', durataMs: 10 * MIN }]);
+  await tastoDestroSullAvviso(shell);
+  await aspettaGriglia(app, ['Ferma', 'Posponi di 5 minuti', 'Ripeti con la stessa durata', 'Apri i timer', 'Cambia suoneria']);
+  await fotoDelMenu(app, join(SHOTS, 'suoneria-tasto-destro-2097.png'));
+  const t0 = Date.now();
+  await scegli(app, 'Posponi di 5 minuti');
+  await expect(shell.locator('#ring-indicator')).toBeHidden({ timeout: 5_000 });
+  let [t] = await timers(app);
+  expect(t.ringing, 'non suona più').toBeFalsy();
+  expect(new Date(t.endsAt).getTime() - t0).toBeGreaterThan(5 * MIN - 10_000);
+  expect(new Date(t.endsAt).getTime() - t0).toBeLessThan(5 * MIN + 10_000);
+  expect(t.durataMs, 'posporre non cambia la durata del timer').toBe(10 * MIN);
+
+  // L'orologio va avanti di cinque minuti: risuona, e Ripeti lo fa ripartire coi suoi 10 minuti, non coi 25 della pausa.
+  await app.evaluate(async () => {
+    const l = await globalThis.SN_STORAGE.getRaw('filo_timers');
+    l[0].endsAt = new Date(Date.now() - 1000).toISOString();
+    await globalThis.SN_STORAGE.setRaw('filo_timers', l);
+  });
+  await tastoDestroSullAvviso(shell);
+  await aspettaGriglia(app, ['Ripeti con la stessa durata']);
+  const t1 = Date.now();
+  await scegli(app, 'Ripeti con la stessa durata');
+  await expect(shell.locator('#ring-indicator')).toBeHidden({ timeout: 5_000 });
+  [t] = await timers(app);
+  expect(t.ringing).toBeFalsy();
+  expect(new Date(t.endsAt).getTime() - t1).toBeGreaterThan(10 * MIN - 10_000);
+  expect(new Date(t.endsAt).getTime() - t1).toBeLessThan(10 * MIN + 10_000);
+});
+
+test('con due scadenze Ferma ne ferma una sola; una sveglia non ha Ripeti; Cambia suoneria apre la sua voce', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await scaduti(app, [{ id: 's-uno', label: 'Palestra', kind: 'alarm' }, { id: 's-due', label: 'Riunione', kind: 'alarm' }]);
+  await tastoDestroSullAvviso(shell);
+  const celle = await aspettaGriglia(app, ['Ferma «Palestra»', 'Posponi di 5 minuti', 'Apri le sveglie', 'Cambia suoneria']);
+  expect(celle.map((c) => c.nome), 'una sveglia ha un orario, non una durata').not.toContain('Ripeti con la stessa durata');
+  await scegli(app, 'Ferma «Palestra»');
+  await expect.poll(async () => (await timers(app)).map((x) => x.id)).toEqual(['s-due']);
+  await expect(shell.locator('#ring-ind-label')).toHaveText('Sveglia — Riunione', { timeout: 8_000 });
+
+  await tastoDestroSullAvviso(shell);
+  await aspettaGriglia(app, ['Cambia suoneria']);
+  await scegli(app, 'Cambia suoneria');
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    return tm.tabs.find((t) => t.id === tm.activeId).url;
+  }), { timeout: 8_000 }).toBe('filo://preferences/preferences.html#timerRingtone');
+  await expect.poll(() => menuInVista(app)).toBe(false);
+});
+
+test('a parole e dalla carta della home: posponi e ripeti fanno la stessa cosa del tasto destro sull\'avviso', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await scaduti(app, [{ id: 't-te', label: 'Tè', durataMs: 3 * MIN }]);
+  await expect(shell.locator('#ring-indicator')).toBeVisible({ timeout: 10_000 });
+  const t0 = Date.now();
+  const r = await app.evaluate((_e) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'MODIFICA_SVEGLIA', etichetta: 'Tè', posponi_minuti: 10 }));
+  expect(r && r.executed).toBe(true);
+  let [t] = await timers(app);
+  expect(t.ringing).toBeFalsy();
+  expect(new Date(t.endsAt).getTime() - t0).toBeGreaterThan(10 * MIN - 10_000);
+  await expect(shell.locator('#ring-indicator')).toBeHidden({ timeout: 8_000 });
+
+  await scaduti(app, [{ id: 't-te', label: 'Tè', durataMs: 3 * MIN }]);
+  const home = app.windows().find((w) => { try { return w.url().startsWith('filo://newtab'); } catch (_) { return false; } });
+  const carta = home.locator('#accade .dash-carta[data-tipo="timer"]');
+  await expect(carta).toBeVisible({ timeout: 10_000 });
+  await carta.click({ button: 'right', position: { x: 30, y: 12 } });
+  const menu = menuDi(home);
+  await expect(menu.voce('Posponi di 5 minuti')).toHaveCount(1);
+  await expect(menu.voce('Cambia suoneria')).toHaveCount(1);
+  await home.screenshot({ path: join(SHOTS, 'suoneria-carta-home-2097.png') });
+  await home.keyboard.press('Escape');
+
+  const t1 = Date.now();
+  const rip = await app.evaluate((_e) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'MODIFICA_SVEGLIA', etichetta: 'Tè', stessa_durata: true }));
+  expect(rip && rip.executed).toBe(true);
+  [t] = await timers(app);
+  expect(new Date(t.endsAt).getTime() - t1).toBeGreaterThan(3 * MIN - 10_000);
+  expect(new Date(t.endsAt).getTime() - t1).toBeLessThan(3 * MIN + 10_000);
+});
