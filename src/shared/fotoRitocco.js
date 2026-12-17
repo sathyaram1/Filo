@@ -128,6 +128,11 @@
       rendering = requestAnimationFrame(async () => {
         rendering = 0;
         if (chiusa) return;
+        // Senza modifiche si vede la foto vera, non una sua copia ridisegnata: '' vuol dire «rimetti l'originale».
+        if (!ritaglio && M.eOriginale(stato())) {
+          try { opts.mostra && opts.mostra('', { ritaglio: false }); } catch (_) {}
+          return;
+        }
         const lato = Math.min(TETTO_ANTEPRIMA, Math.round(Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1)));
         const tela = rendi(bitmap, stato(), { maxLato: lato, senzaRitaglio: !!ritaglio });
         let blob = null;
