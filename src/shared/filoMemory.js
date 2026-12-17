@@ -612,6 +612,8 @@
       startedAt: new Date().toISOString(),
       endsAt: new Date(Date.now() + sec * 1000).toISOString(),
       paused: false,
+      // La durata chiesta: una pausa sposta `endsAt` e lascia `startedAt`, e «Ripeti» la vuole vera (#2097).
+      durataMs: sec * 1000,
     };
     if (chatValida(chat)) entry.chat = chat;
     list.unshift(entry);
