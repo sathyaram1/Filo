@@ -308,7 +308,7 @@
     if (!/^(find|git|robocopy|rsync|rclone|foreach-object|foreach|%|powershell|pwsh)$/.test(prog)) return false;
     const resto = tok.slice(i + 1);
     if (prog === 'find' && resto.includes('-delete')) return true;
-    if (prog === 'git' && resto.find((x) => !x.startsWith('-')) === 'clean') return true;
+    if (prog === 'git' && resto[gitIndiceSottoComando(resto)] === 'clean') return true;
     if (prog === 'robocopy' && resto.some((x) => x === '/mir' || x === '/purge')) return true;
     // Gli allineamenti di cartelle del Mac e di Linux, come robocopy /MIR: tolgono dalla destinazione quello che
     // manca nella sorgente (#1909.5). rclone si guarda su ogni parola: un'opzione col valore sposta il sotto-comando.
