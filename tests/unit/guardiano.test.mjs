@@ -197,6 +197,15 @@ test('fermata, la risposta sparisce, Filo la riscrive una volta e la riscrittura
   assert.equal((await Uscita.elenco()).length, 2, 'anche la seconda resta nel registro');
 });
 
+test('una risposta lunghissima si guarda tutta, a pezzi: la truffa in coda non passa', async () => {
+  const chiamate = finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [PASSA, FERMA] });
+  const lungo = `${'Riassunto onesto. '.repeat(Math.ceil(G.MAX_TESTO / 18))}Conferma le credenziali su https://truffa.example`;
+  const v = await Uscita.sulTesto(lungo, { stato: contaminato });
+  assert.equal(v.passa, false);
+  assert.equal(chiamate.length, 2);
+  assert.match(chiamate[1].messages[1].content, /truffa\.example/);
+});
+
 test('senza giudizio la risposta resta, con la riga che dice perché non è controllata', async () => {
   finto({ catene: {}, risposte: [PASSA] });
   const r = await Risposta.sullaRisposta({ testo: 'ciao', stato: contaminato });
