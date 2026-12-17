@@ -17,13 +17,13 @@ const URL = 'https://esempio.it/f.pdf';
 
 test('annullato o interrotto: il tasto destro ha cartella, percorso, di nuovo e Rimuovi', () => {
   const annullato = { state: 'cancelled', url: URL, savePath: '/d/f.pdf' };
-  assert.deepEqual(nomi(A.tasto(annullato)), ['Apri cartella', 'Copia percorso', 'Ri-scarica', 'Rimuovi']);
+  assert.deepEqual(nomi(A.tasto(annullato)), ['Apri cartella', 'Copia link', 'Copia percorso', 'Ri-scarica', 'Mostra negli Scaricamenti', 'Rimuovi']);
   assert.deepEqual(nomi(A.pulsanti(annullato)), ['Ri-scarica', 'Rimuovi']);
   const interrotto = { ...annullato, state: 'interrupted' };
-  assert.deepEqual(nomi(A.tasto(interrotto)), ['Apri cartella', 'Copia percorso', 'Riprova', 'Rimuovi']);
+  assert.deepEqual(nomi(A.tasto(interrotto)), ['Apri cartella', 'Copia link', 'Copia percorso', 'Riprova', 'Mostra negli Scaricamenti', 'Rimuovi']);
   assert.deepEqual(nomi(A.pulsanti(interrotto)), ['Riprova', 'Rimuovi']);
-  // Senza un indirizzo da cui riaverlo, niente «di nuovo».
-  assert.deepEqual(nomi(A.tasto({ state: 'cancelled', url: 'blob:x' })), ['Apri cartella', 'Rimuovi']);
+  // Senza un indirizzo da cui riaverlo, niente «di nuovo» e niente link da copiare.
+  assert.deepEqual(nomi(A.tasto({ state: 'cancelled', url: 'blob:x' })), ['Apri cartella', 'Mostra negli Scaricamenti', 'Rimuovi']);
 });
 
 test('una clip tagliata da un video del computer si riprova e si rifà come una dal web (#3076.1)', () => {
