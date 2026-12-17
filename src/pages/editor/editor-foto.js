@@ -40,7 +40,7 @@
           avviso: opts.avviso,
           bersaglio: () => img,
           mostra: (url) => {
-            const voluto = url || img.dataset.fotoSalvata || originale;
+            const voluto = url || originale;
             if (img.getAttribute('src') !== voluto) img.src = voluto;
           },
           salvaQui: (dataUrl, { originale: tornata }) => {
