@@ -280,10 +280,14 @@ test('contesto: il repo anche da una worktree, il checkout del server accanto, l
     mkdirSync(join(sopra, 'filo-security', 'functions', 'tools'), { recursive: true });
     writeFileSync(join(sopra, 'filo-security', 'functions', 'tools', 'server-fondi.js'), '');
     const ctx = L.contestoLettura({ cwd: wt, env: { CLAUDE_CONFIG_DIR: join(sopra, 'conf') } });
-    for (const dove of [join(wt, 'src', 'a.js'), join(repo, 'x.txt'), join(sopra, 'filo-security', 'functions', 'index.js'), join(sopra, 'conf', 'settings.json'), join(sopra, 'LOCAL.md')]) {
+    for (const dove of [join(wt, 'src', 'a.js'), join(repo, 'x.txt'), join(sopra, 'filo-security', 'functions', 'index.js'), join(sopra, 'conf', 'settings.json'), join(sopra, 'LOCAL.md'),
+      join(sopra, 'SOTTOAGENTI-LOCALI.md'), join(wt, '.claude', 'verify-local-compito.md')]) {
       assert.equal(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: dove } }, ctx), '', dove);
     }
-    assert.match(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: join(sopra, 'altro.md') } }, ctx), /fuori dal repo/);
+    // Sopra il repo solo i file dell'owner (#3293): non i resoconti accanto, né le stesse regole più in alto o di lato.
+    for (const dove of [join(sopra, 'altro.md'), join(sopra, 'orchestratore-locale', 'SOTTOAGENTI-LOCALI.md'), join(dirname(sopra), 'SOTTOAGENTI-LOCALI.md'), join(sopra, 'SOTTOAGENTI-LOCALI.md.bak')]) {
+      assert.match(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: dove } }, ctx), /fuori dal repo/, dove);
+    }
     assert.match(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: join(sopra, 'conf', 'projects', 'p', 's.jsonl') } }, ctx), /cartella di Claude/, 'la cartella di CLAUDE_CONFIG_DIR ha lo stesso elenco ammesso');
     // Dalla worktree col progetto dichiarato: il repo resta di casa.
     const daWt = L.contestoLettura({ cwd: wt, env: { CLAUDE_PROJECT_DIR: repo } });
