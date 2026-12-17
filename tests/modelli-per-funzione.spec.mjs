@@ -233,7 +233,7 @@ test('a parole: «usa Kimi per la chat» chiede l’OK dicendo che costa di più
   await chat.locator('#input').fill('quanto costa kimi?');
   await chat.locator('#sendBtn').click();
   await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
-    .toMatch(/kimi → moonshotai\/kimi-k2 \(Kimi K2\), \$0\.60 entrata \/ \$2\.50 uscita/);
+    .toMatch(/kimi → moonshotai\/kimi-k2 \(Kimi K2\), 0,60 \$ entrata \/ 2,50 \$ uscita/);
 
   // «Predefinito» a parole la riporta davvero, dopo l'OK.
   await expect(chat.locator('#sendBtn')).toBeEnabled();
