@@ -191,7 +191,7 @@ async function sullAzione(action, { ing, decisione, ricalcola, richiesta = '', o
     return quale === 'attesa' ? { ...decisione, risposta: 'si', digita: false, regola: 'guardiano' } : decisione;
   }
   if (v.passa) return d;
-  await ferma({ dove: 'azione', motivo: v.motivo, testo: desc.azione, sito: sitoDi(st.fonte), chatId });
+  await ferma({ dove: 'azione', motivo: v.motivo, testo: desc.azione, sito, chatId });
   return {
     ...d,
     risposta: automazione ? 'propone' : 'conferma',
