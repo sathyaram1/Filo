@@ -58,8 +58,6 @@ test('#2873 un comando non riconosciuto dopo una lettura: il riquadro cita il pe
     expect(perche, 'il resto della riga è riconosciuto').not.toContain(elenca);
     expect(testo).toContain(NUOVA);
     expect(testo).not.toContain(VECCHIA);
-    mkdirSync(SHOTS, { recursive: true });
-    await page.screenshot({ path: join(SHOTS, '2873-comando-non-riconosciuto.png') });
     await clickConfirm(page, 'cancel');
     await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
   } finally {
