@@ -202,11 +202,11 @@ async function sullAzione(action, { ing, decisione, ricalcola, richiesta = '', o
 
 // ── i testi ──────────────────────────────────────────────────────────────────
 // Un testo che resta davanti all'utente dopo una lettura. `scrittori`: le funzioni che l'hanno scritto.
-async function sulTesto(testo, { stato = null, richiesta = '', scrittori = [ACTIONS.FILO_CHAT], segnale = null } = {}) {
+async function sulTesto(testo, { stato = null, sito = '', richiesta = '', scrittori = [ACTIONS.FILO_CHAT], segnale = null } = {}) {
   const st = stato || {};
   return giudica({
     tipo: 'testo', testo, classe: st.classe ?? null, motivoFonte: (st.fonte && st.fonte.motivo) || '',
-    sito: sitoDi(st.fonte), richiesta,
+    sito: sito || sitoDi(st.fonte), richiesta,
   }, { scrittori, segnale });
 }
 
