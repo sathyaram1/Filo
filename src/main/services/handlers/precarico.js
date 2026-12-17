@@ -18,7 +18,6 @@ module.exports = function register(on, ctx) {
 
   Giudizio.usaModello((messages, signal) => ctx.modelGate.text({ action: A.PRECARICO_LINK, messages, signal }));
   const tetto = require('../tettoAutomatiche').crea();
-  const { spingiAllaScheda } = require('../impostazioniPerOrigine');
 
   const paginaDi = (sender) => String((sender && sender.tab && sender.tab.url) || (sender && sender.url) || '');
   function schedaDi(sender) {
