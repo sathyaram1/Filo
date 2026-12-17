@@ -221,6 +221,7 @@
       daiNome: () => daiNome(r),
       rimettiNome: () => rimettiNome(r),
       copiaPercorso: () => copyPath(r),
+      copiaLink: () => copiaLink(r),
       riprova: () => riprova(r),
       riscarica: () => redownload(r),
       rimuovi: () => removeItem(r),
