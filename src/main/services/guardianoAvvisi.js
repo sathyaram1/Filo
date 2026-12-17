@@ -36,7 +36,7 @@ function inFila(f) { const p = fila.then(f, f); fila = p.catch(() => {}); return
 
 async function giudica(a) {
   const stato = { stato: 'contaminato', classe: a.classe ?? 5, fonte: { classe: a.classe ?? 5, chiave: a.sito ? `sito:${a.sito}` : 'avviso', motivo: `è nato da ${daDove(a.fonte)}` } };
-  const fisso = await require('./guardianoRisposta').controlloFisso(a.testo);
+  const fisso = await require('./guardianoRisposta').controlloFisso(a.testo, { avviso: true });
   if (fisso) return fisso;
   return Uscita.sulTesto(a.testo, { stato, sito: a.sito || '', richiesta: a.richiesta || '', scrittori: a.scrittori });
 }
