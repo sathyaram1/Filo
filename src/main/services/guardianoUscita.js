@@ -42,7 +42,7 @@ function catenaDelGuardiano(d, s, scrittori) {
   return tentativi.length ? { tentativi, causa: '' } : { tentativi: [], causa: 'stesso-modello' };
 }
 
-function attivo(s) { return !(s && s.guardianoUscita === false); }
+function attivo(s) { return !(s && s.security && s.security.guardianoUscita === false); }
 
 // Il giudizio: { passa: true|false|null, motivo, motivoChiave, segreto, causa }. null = non ha risposto (causa dice perché):
 // chi chiama non lo tratta mai come un passa.
