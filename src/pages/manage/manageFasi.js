@@ -154,7 +154,7 @@
         classiLette = CN.regoleClassi(unite);
         if (mgClassiMsg?.classList.contains('mg-err')) setClassiMsg('', null);
       } else if (pagina.isAdmin) {
-        setClassiMsg(pagina.SESSIONS_NON_LETTO, 'err');
+        setClassiMsg(SESSIONS_NON_LETTO, 'err');
       }
       mostraClassi();
     }
