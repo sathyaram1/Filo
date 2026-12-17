@@ -31,7 +31,7 @@ async function modelloFinto(app) {
     const risposta = async ({ attempts, messages, onDelta }) => {
       globalThis.__chiamate5923.push(JSON.parse(JSON.stringify(messages)));
       const ultima = [...messages].reverse().find((m) => m.role === 'user');
-      const text = ultima && ultima.content === 'e in parole semplici?' ? 'Detto semplice: ok.' : `Risposta ${globalThis.__chiamate5923.length}`;
+      const text = ultima && JSON.stringify(ultima.content).includes('e in parole semplici?') ? 'Detto semplice: ok.' : `Risposta ${globalThis.__chiamate5923.length}`;
       try { onDelta && onDelta(text); } catch (_) {}
       return { text, model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
     };
