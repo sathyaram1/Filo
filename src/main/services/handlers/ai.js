@@ -455,13 +455,14 @@ module.exports = function register(on, ctx) {
       const p = msg.payload && typeof msg.payload === 'object' ? msg.payload : {};
       const richiesta = String(p.domanda || p.question || p.query || p.richiesta || '').slice(0, 600);
       const g = await Guardia.sopraUnSito(r.text, { action: msg.action, sito, richiesta, segnale: diretta && diretta.signal });
-      if (g.guardiano) r.text = g.testo;
+      // Una copia: la risposta può venire dalla cache, che resta quella del modello.
+      if (g.guardiano) fermata = { text: g.testo };
     }
     if (lettura) {
       await lettura;
-      if (r && typeof r.text === 'string') require('../risposteAiuto').ricorda(sender && sender.wc, r.text);
+      if (r && typeof r.text === 'string') require('../risposteAiuto').ricorda(sender && sender.wc, (fermata || r).text);
     }
-    return { ok: true, ...r, ...(senzaContesto ? { senzaContesto: true } : {}) };
+    return { ok: true, ...r, ...(fermata || {}), ...(senzaContesto ? { senzaContesto: true } : {}) };
   }
 
   // ─── Classificatore della ricerca fra i feedback (#1118) ──────────────────
