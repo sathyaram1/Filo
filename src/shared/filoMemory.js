@@ -1019,6 +1019,50 @@
     return filtered;
   }
 
+  // La durata vera di un timer; uno nato prima di `durataMs` la ricava dalla partenza (giusta se non è mai stato in pausa).
+  function durataTimer(t) {
+    const d = Number(t && t.durataMs);
+    if (Number.isFinite(d) && d > 0) return d;
+    const s = new Date(t && t.startedAt).getTime();
+    const e = new Date(t && t.endsAt).getTime();
+    return Number.isFinite(s) && Number.isFinite(e) && e > s ? e - s : 0;
+  }
+
+  // #2097 — «Posponi» (fra `ms`) e «Ripeti con la stessa durata» (`ripeti`) dalla suoneria: la scadenza riparte al suo
+  // posto e smette di suonare. Una sveglia che si ripete resta per la volta dopo, e la posposta nasce a parte, una volta.
+  async function ripartiTimer(id, { ms = 0, ripeti = false } = {}) {
+    const list = await listTimers();
+    const idx = list.findIndex((t) => t.id === id);
+    if (idx < 0) return { timer: null, list };
+    const t = list[idx];
+    if (ripeti && t.kind === 'alarm') return { timer: null, list };
+    const dur = ripeti ? durataTimer(t) : Math.round(Number(ms) || 0);
+    if (!(dur > 0)) return { timer: null, list };
+    const now = Date.now();
+    const e = { ...t, endsAt: new Date(now + dur).toISOString(), paused: false };
+    delete e.ringing;
+    delete e.suonaDa;
+    delete e.remainingMs;
+    if (t.kind !== 'alarm') e.durataMs = ripeti ? dur : durataTimer(t) || dur;
+    if (ripeti) e.startedAt = new Date(now).toISOString();
+    const next = list.slice();
+    if (isRecurring(t)) {
+      const nx = new Date(t.endsAt).getTime() > now ? new Date(t.endsAt).getTime() : nextAlarmOccurrence(t, now);
+      const resta = { ...t, ringing: false, ...(nx ? { endsAt: new Date(nx).toISOString() } : {}) };
+      delete resta.suonaDa;
+      next[idx] = resta;
+      delete e.repeat;
+      delete e.atTime;
+      e.id = uuid();
+      next.splice(idx, 0, e);
+    } else {
+      next[idx] = e;
+    }
+    await setRaw(KEYS.FILO_TIMERS, next);
+    await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
+    return { timer: e, list: next };
+  }
+
   async function listNotifications({ includeDismissed = false } = {}) {
     const list = await getRaw(KEYS.FILO_NOTIFICATIONS, []);
     return includeDismissed ? list : list.filter((n) => !n.dismissed);
