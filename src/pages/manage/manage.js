@@ -411,11 +411,8 @@
 
   // Per classe di rischio, modello e sforzo per fase, i giudici (#634): manageFasi.js.
   const FASI = window.SN_MANAGE_FASI.init({
-    mgFixInstructions: AUTOMAZIONI.mgFixInstructions, mgFixInstructionsSave: AUTOMAZIONI.mgFixInstructionsSave, classiCampi: AUTOMAZIONI.classiCampi, roleSelects: AUTOMAZIONI.roleSelects, mgJudgeTimeout: AUTOMAZIONI.mgJudgeTimeout, mgJudgeTimeoutSave: AUTOMAZIONI.mgJudgeTimeoutSave,
-    mgJudgeCampi: AUTOMAZIONI.mgJudgeCampi, AUTOMATION: AUTOMAZIONI.AUTOMATION, sendToMain, inFila: AUTOMAZIONI.inFila, nuovaScelta: AUTOMAZIONI.nuovaScelta, salvaAuto: AUTOMAZIONI.salvaAuto, fotoAuto: AUTOMAZIONI.fotoAuto, ancoraVera: AUTOMAZIONI.ancoraVera, CAP_FIELDS: AUTOMAZIONI.CAP_FIELDS, setCapMsg: AUTOMAZIONI.setCapMsg,
-    saveFixInstructions: AUTOMAZIONI.saveFixInstructions,
+    automazioni: AUTOMAZIONI, sendToMain,
     get isAdmin() { return isAdmin; },
-    get SESSIONS_NON_LETTO() { return AUTOMAZIONI.SESSIONS_NON_LETTO; },
   });
 
   // Tab «Log»: gli ultimi worker spawnati. Fonte config/automation.workerLog, scritto dal
