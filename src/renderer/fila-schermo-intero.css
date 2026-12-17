@@ -42,7 +42,8 @@ html, body {
   gap: 6px;
   height: 32px;
   /* Larga quanto basta per il titolo, si stringe solo quando le schede non ci stanno. */
-  flex: 0 1 220px;
+  flex: 0 1 auto;
+  width: 220px;
   min-width: 48px;
   padding: 0 8px 0 10px;
   border-radius: var(--sn-radius, 10px) var(--sn-radius, 10px) 0 0;
