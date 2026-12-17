@@ -231,14 +231,13 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (k === 0 && PASSATO_INGLESE.test(w)) return true;
   // «sudo passwd mario»: dopo il comando c'è l'utente; la password solo dopo un annuncio («passwd: …»).
   if (nome === 'passwd') return true;
-  const ultima = p.slice(k + 1).every((x) => !x || IN_CODA.test(x));
-  // «la password e gattonero»: la «e» vale «è» solo subito dopo il nome e col valore in fondo.
-  // Senza accento serve anche l'articolo o il valore prima del nome: «Password e sicurezza» è una voce di menu, e «e premi
-  // invio» è la congiunzione.
-  if (k === 1 && /^e['’]?$/u.test(p[0])) return !ultima || (p[0] === 'e' && !ARTICOLO_PRIMA.test(prima));
+  // «la password e gattonero»: la «e» vale «è» subito dopo il nome, col valore al posto che ha senza annuncio
+  // (seguitoDiValore). Senza accento serve anche l'articolo o il valore prima del nome: «Password e sicurezza» è una voce
+  // di menu, e «e premi invio» è la congiunzione.
+  if (k === 1 && /^e['’]?$/u.test(p[0])) return !seguitoDiValore(p, k) || (p[0] === 'e' && !ARTICOLO_PRIMA.test(prima));
   // Dopo una congiunzione in testa riparte la frase: «e premi invio», «and press enter».
   if (k > 1 && p[0] === 'e') return true;
-  if (k > 0 && FERMA.test(p[0]) && !/^e['’]?$/u.test(p[0])) return true;
+  if (k > 0 && FERMA.test(p[0]) && !/^e['’]?$/u.test(p[0]) && !INTERCALARE.test(p[0])) return true;
   // Più parole fra virgolette senza annuncio sono una voce: «la password "Recupera accesso" non va».
   const apre = (i) => /^[«“„"'‘]/u.test(parole[i]);
   const chiude = (i) => /[»”"'’]$/u.test(parole[i]);
