@@ -65,7 +65,7 @@ test('un video che non è HEVC, o un file che non è un video, non dà un fotogr
   const dir = cartellaTemporanea('filo-hevc-');
   try {
     const p = join(dir, 'clip.mp4');
-    const buf = Buffer.from(readFileSync(MOV));
+    const buf = movHevc();
     const k = buf.indexOf('hvc1', 0, 'latin1');
     buf.write('avc1', k, 'latin1');
     writeFileSync(p, buf);
