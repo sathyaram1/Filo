@@ -11,9 +11,9 @@ test('debug', async ({ app, openTab, testServer }) => {
   const src = testServer.asset(Buffer.from(png, 'base64'), 'image/png');
   const sito = await testServer.openReady(openTab, `<title>Gita</title><img id="f" src="${src}" alt="Gita" width="300" height="200">`);
   sito.on('console', (m) => console.log('SITO', m.type(), m.text()));
-  await app.evaluate(({ ipcMain }) => {
+  await app.evaluate(({ BrowserWindow }) => {
     globalThis.__fotoLog = [];
-    const tm = require('electron').BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
     const vera = tm.openTab.bind(tm);
     tm.openTab = (url, o) => { globalThis.__fotoLog.push(['open', String(url)]); return vera(url, o); };
   });
