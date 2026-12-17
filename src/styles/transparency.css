@@ -126,6 +126,10 @@
   text-underline-offset: 2px;
 }
 
+/* Link a un altro documento: al passaggio la sottolineatura si ispessisce, come un filo tirato. */
+.sn-doc-link:hover,
+.sn-doc-link:focus-visible { text-decoration-thickness: 2px; }
+
 /* Riferimento numerato: piccolo e discreto, ma con un'area di tocco decente. */
 .sn-ref {
   font-size: 0.68em;
@@ -199,7 +203,7 @@
   background: var(--sn-hover, #ffffff);
   border: 1px solid var(--sn-border, #e0dcd4);
   border-radius: var(--sn-radius, 6px);
-  box-shadow: var(--sn-shadow, 0 4px 16px rgba(0, 0, 0, 0.18));
+  box-shadow: var(--sn-shadow, 0 4px 16px rgba(0, 0, 0, calc(0.18 * var(--sn-ombra, 1))));
 }
 
 .sn-gloss-pop[hidden] { display: none; }

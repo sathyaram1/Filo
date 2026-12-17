@@ -4,6 +4,8 @@
 // ripristina e la finestra stretta non fa collassare il dettaglio centrale.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const URL = 'filo://manage/manage.html';
 
@@ -79,6 +81,28 @@ test('doppio clic sul divisore riporta la colonna alla misura iniziale', async (
   await expect.poll(() => colWidth(page, '#mgListCol')).toBeLessThan(initial + 4);
 });
 
+// #383 (in #1330): il tasto destro sul divisore riporta alla misura iniziale questa colonna, o tutte e due.
+test('il tasto destro sul divisore riporta una colonna o tutte alla misura iniziale', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await page.waitForLoadState('domcontentloaded');
+  const lista = await colWidth(page, '#mgListCol');
+  const lato = await colWidth(page, '#mgSideCol');
+  await dragDivider(page, '#mgDividerLeft', 140);
+  await dragDivider(page, '#mgDividerRight', -120);
+  expect(await colWidth(page, '#mgListCol')).toBeGreaterThan(lista + 110);
+
+  await page.locator('#mgDividerLeft').click({ button: 'right' });
+  await menuDi(page).scegli('Riporta questa colonna alla misura iniziale');
+  await expect.poll(() => colWidth(page, '#mgListCol')).toBeLessThan(lista + 4);
+  expect(await colWidth(page, '#mgSideCol'), 'l\'altra colonna resta com\'era').toBeGreaterThan(lato + 90);
+
+  await dragDivider(page, '#mgDividerLeft', 140);
+  await page.locator('#mgDividerRight').click({ button: 'right' });
+  await menuDi(page).scegli('Riporta tutte le colonne alla misura iniziale');
+  await expect.poll(() => colWidth(page, '#mgListCol')).toBeLessThan(lista + 4);
+  await expect.poll(() => colWidth(page, '#mgSideCol')).toBeLessThan(lato + 4);
+});
+
 test('con le frecce da tastiera il divisore ridimensiona senza mouse', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
@@ -135,7 +159,7 @@ test('le sezioni partono in alto e le aree arrivano in fondo alla finestra', asy
     const geom = await page.evaluate(() => {
       const doc = document.documentElement;
       return {
-        tabsTop: document.getElementById('mgTabs').getBoundingClientRect().top,
+        tabsTop: document.getElementById('mgSezioni').getBoundingClientRect().top,
         gridBottom: document.getElementById('mgReviewGrid').getBoundingClientRect().bottom,
         viewport: doc.clientHeight,
         scrollH: doc.scrollHeight,
@@ -254,8 +278,8 @@ test('le schede senza aree scorrono ancora fino in fondo', async ({ app, openTab
   let almenoUnaLunga = false;
   for (const tab of ['stats', 'automation', 'log']) {
     const btn = page.locator(`.mg-tab[data-tab="${tab}"]`);
-    if (!(await btn.count()) || !(await btn.isVisible())) continue;
-    await btn.click();
+    if (!(await btn.count())) continue;
+    await apriScheda(page, tab);
     await page.waitForTimeout(300);
     const r = await page.evaluate(() => {
       const doc = document.documentElement;

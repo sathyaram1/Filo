@@ -21,16 +21,21 @@ const deps = {
   chiediSi: (wc, richiesta) => require('../confermeSopraPagina').chiediDalMain(wc, richiesta),
   cerca: (cosa, opzioni) => require('./documentiIndice').cerca(cosa, opzioni),
   doveSta: (p) => require('./documentiIndice').doveSta(p),
+  cartellaChiesta: (c) => require('./documentiIndice').cartellaChiesta(c),
+  fileDaAprire: (p) => require('./documentiIndice').fileDaAprire(p),
 };
 function configura(d) { Object.assign(deps, d || {}); }
 
-// wc → { dati: l'ultima ricerca com'è per il modello, chiavi: chiave → percorso, ferma: AbortController | null, chiede }
+// wc → { dati: l'ultima ricerca com'è per il modello, chiavi: chiave → percorso, ferma: AbortController | null, chiede,
+// prossimo: il numero del primo candidato della ricerca dopo }
 const perScheda = new WeakMap();
 
 function statoDi(wc) {
   let s = perScheda.get(wc);
   if (s) return s;
-  s = { dati: null, chiavi: new Map(), ferma: null, chiede: false };
+  // I numeri proseguono fra le ricerche e non ripartono con la pagina (#947.5): il modello li vede tutti nella
+  // conversazione, e un numero ripetuto aprirebbe il documento di un'altra ricerca.
+  s = { dati: null, chiavi: new Map(), ferma: null, chiede: false, prossimo: 1 };
   perScheda.set(wc, s);
   // Una pagina nuova è un'altra conversazione dell'Aiuto: le chiavi della vecchia non aprono più niente.
   try {
@@ -57,16 +62,17 @@ function hostDi(origine) {
   try { return new URL(String(origine || '')).hostname; } catch (_) { return ''; }
 }
 
-// Perché la cartella esce dal perimetro di lettura ('' se ci sta): il costo di CERCA_DOCUMENTI in chat, e il suo motivo.
-function fuoriPerimetro(cartella) {
+// Perché la cartella esce dal perimetro di lettura ('' se ci sta): il costo di CERCA_DOCUMENTI in chat, e il suo motivo,
+// misurati sulla cartella che l'indice leggerà (`risolta`: '' per una di serie, #1499).
+function fuoriPerimetro(cartella, risolta) {
   if (!cartella) return '';
   const L = globalThis.SN_ACTION_LEVELS;
   const C = globalThis.SN_CMD_CLASSIFY;
   if (!L || !C) return 'non si sa dove legge';
   const win = process.platform === 'win32';
   const perimetro = { home: os.homedir(), win, maiuscole: win || process.platform === 'darwin' };
-  if (!(L.costoFor({ type: 'CERCA_DOCUMENTI', cartella, _perimetro: perimetro }) > 0)) return '';
-  return C.fuoriPerimetro(cartella, perimetro) || 'non si sa dove legge';
+  if (!(L.costoFor({ type: 'CERCA_DOCUMENTI', cartella, _cartella: risolta, _perimetro: perimetro }) > 0)) return '';
+  return C.fuoriPerimetro(risolta || cartella, perimetro) || 'non si sa dove legge';
 }
 
 function domanda({ cosa, cartella, host, perche }) {
@@ -75,7 +81,11 @@ function domanda({ cosa, cartella, host, perche }) {
   const righe = [`${chi} vuole cercare fra i tuoi documenti «${unaRiga(cosa, COSA_NEL_POPUP).replace(/[«»]/g, '"')}»${dove}.`];
   if (host) righe.push('Il sito potrà leggere la risposta dell\'Aiuto, con i nomi dei documenti trovati. Il documento arriva al sito solo se lo trascini tu nella pagina.');
   if (perche) righe.push(`Perché te lo chiedo: ${perche}.`);
-  return { tipo: 'confirm', title: 'Cerco fra i tuoi documenti?', text: righe.join('\n\n'), okLabel: 'Cerca', cancelLabel: 'Annulla' };
+  // Nel popup la richiesta e la cartella, intere, stanno nel loro riquadro: le scrive il modello, guidato dalla pagina (#592.7).
+  const parti = [`${chi} vuole cercare fra i tuoi documenti:\n`, { citazione: unaRiga(cosa, COSA_MAX) },
+    ...(cartella ? ['\nNella cartella:\n', { citazione: unaRiga(cartella, CARTELLA_MAX), nuda: true }] : []),
+    ...righe.slice(1).map((r) => `\n\n${r}`)];
+  return { tipo: 'confirm', title: 'Cerco fra i tuoi documenti?', text: righe.join('\n\n'), parti, okLabel: 'Cerca', cancelLabel: 'Annulla' };
 }
 
 // Della risposta dell'indice alla pagina va solo quello che serve a dirlo: i nomi delle cartelle, mai i percorsi.
@@ -101,9 +111,23 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
   const q = unaRiga(cosa, COSA_MAX);
   if (!q) return { ok: false, errore: 'vuota' };
   const c = String(cartella == null ? '' : cartella).trim().slice(0, CARTELLA_MAX);
-  const perche = fuoriPerimetro(c);
-  const sito = !daFilo(origine);
+  let ch = null;
+  if (c) { try { ch = await deps.cartellaChiesta(c); } catch (_) { ch = null; } }
   const s = statoDi(wc);
+  // Una cartella su un altro computer non si cerca (#1499): lo si dice senza chiedere un sì che non porterebbe a niente.
+  if (ch && ch.rete) {
+    s.dati = { cercato: q, risultati: [], indice: indicePerLaPagina(null), fermata: false, cartellaMancante: '', cartellaDiRete: c };
+    return { ok: true, cercato: q, candidati: [], indice: s.dati.indice, fermata: false, cartellaMancante: '', cartellaDiRete: unaRiga(c, 200) };
+  }
+  // #810.14 — nella cartella dati di Filo non si cerca: niente domanda per un sì che non aprirebbe niente.
+  const DatiFilo = require('./datiFilo');
+  if (c && (DatiFilo.dentro(c) || (ch && !ch.serie && DatiFilo.dentro(ch.percorso)))) {
+    s.dati = { cercato: q, risultati: [], indice: indicePerLaPagina(null), fermata: false, cartellaMancante: '' };
+    return { ok: true, cercato: q, candidati: [], indice: s.dati.indice, fermata: false, cartellaMancante: '', cartellaDatiFilo: true };
+  }
+  // Senza la cartella risolta vale la regola sul nome scritto.
+  const perche = fuoriPerimetro(c, ch ? (ch.serie ? '' : ch.percorso) : undefined);
+  const sito = !daFilo(origine);
   if (sito || perche) {
     // Una domanda alla volta per scheda: chi ne chiede altre mentre una aspetta non accoda popup all'utente.
     if (s.chiede) return { ok: false, errore: 'in attesa' };
@@ -136,10 +160,12 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
     try { dove = await deps.doveSta(x.percorso); } catch (_) {}
     risultati.push({ ...x, dove });
   }
+  const primo = s.prossimo;
+  s.prossimo += risultati.length;
   const candidati = risultati.map((x, i) => {
     const chiave = crypto.randomBytes(16).toString('base64url');
     s.chiavi.set(chiave, x.percorso);
-    return { n: i + 1, nome: x.nome, dove: x.dove, tipo: x.tipo, data: x.data, pagine: x.pagine || 0, scansione: !!x.scansione, chiave };
+    return { n: primo + i, nome: x.nome, dove: x.dove, tipo: x.tipo, data: x.data, pagine: x.pagine || 0, scansione: !!x.scansione, chiave };
   });
   for (const k of s.chiavi.keys()) {
     if (s.chiavi.size <= CHIAVI_MAX) break;
@@ -147,7 +173,7 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
   }
   s.dati = {
     cercato: q,
-    risultati: risultati.map(({ percorso, cartella: _c, ...resto }) => resto),
+    risultati: risultati.map(({ percorso, cartella: _c, ...resto }, i) => ({ ...resto, n: primo + i })),
     indice: indicePerLaPagina(r && r.indice),
     fermata: !!(r && r.fermata),
     cartellaMancante: (r && r.cartellaMancante) || '',
@@ -182,9 +208,25 @@ function percorsoDi(wc, chiave) {
 
 const esiste = (p) => { try { return fs.statSync(p).isFile(); } catch (_) { return false; } };
 const nonCe = { ok: false, frase: 'Il file non c’è più: forse è stato spostato o cancellato' };
+const diRete = { ok: false, frase: 'Il file sta su un altro computer della rete: Filo apre solo i file di questo computer' };
 
-async function apri(wc, chiave) {
+// Il file della chiave passa dalla regola dei bottoni della chat (#1499.1): una cartella tolta dall'elenco dopo la ricerca
+// non si apre più. null: su un altro computer fuori dall'elenco.
+async function fileDellaChiave(wc, chiave) {
   const p = percorsoDi(wc, chiave);
+  return p ? deps.fileDaAprire(p) : '';
+}
+
+// L'apertura entra nel filo da qui, com'è andata, come quella dei bottoni della chat (#1561), con la conversazione
+// dell'Aiuto che ha trovato il documento (`opz.chat`): se ne va con lei.
+async function apri(wc, chiave, opz = {}) {
+  const p = await fileDellaChiave(wc, chiave);
+  const r = p === null ? diRete : await apriFile(p);
+  const chiesto = percorsoDi(wc, chiave);
+  if (chiesto) { try { require('./accaduti').fileAperto({ percorso: chiesto }, r, opz); } catch (_) {} }
+  return r;
+}
+async function apriFile(p) {
   if (!p || !esiste(p)) return nonCe;
   try {
     const errore = await require('electron').shell.openPath(p);
@@ -194,8 +236,9 @@ async function apri(wc, chiave) {
   }
 }
 
-function mostra(wc, chiave) {
-  const p = percorsoDi(wc, chiave);
+async function mostra(wc, chiave) {
+  const p = await fileDellaChiave(wc, chiave);
+  if (p === null) return diRete;
   if (!p) return nonCe;
   try {
     if (esiste(p)) { require('electron').shell.showItemInFolder(p); return { ok: true }; }
@@ -239,15 +282,20 @@ async function iconaDi(p) {
   return foglio();
 }
 
-async function trascina(wc, chiave) {
-  const p = percorsoDi(wc, chiave);
+// `da`: il webContents dove è partito il trascinamento (lo strato dei riquadri sopra la scheda, o la scheda).
+async function trascina(wc, chiave, da = wc) {
+  const p = await fileDellaChiave(wc, chiave);
+  if (p === null) return diRete;
   if (!p || !esiste(p)) return nonCe;
+  // Un trascinamento per pressione (#589.1): chiesto senza il tasto giù, startDrag chiude Filo.
+  if (!require('./permessiPagine').tastoGiu(wc)) return { ok: false, frase: 'Non sono riuscito a prendere il file: aprilo dalla sua cartella e trascinalo da lì' };
   try {
-    wc.startDrag({ file: p, icon: await iconaDi(p) });
+    da.startDrag({ file: p, icon: await iconaDi(p) });
     return { ok: true };
   } catch (_) {
     return { ok: false, frase: 'Non sono riuscito a prendere il file: aprilo dalla sua cartella e trascinalo da lì' };
   }
 }
 
-module.exports = { configura, cerca, ferma, perIlModello, percorsoDi, apri, mostra, trascina, _domanda: domanda };
+// iconaDi la usa anche il trascinamento dei file scaricati (downloads.js).
+module.exports = { configura, cerca, ferma, perIlModello, percorsoDi, apri, mostra, trascina, iconaDi, _domanda: domanda };

@@ -1,4 +1,4 @@
-// Parere LLM + box modulare + auto-tag (task 8, DECK-BUILDER-SPEC.md §5.2, §6,
+// Parere LLM + box modulare + auto-tag (task 8, docs/DECK-BUILDER-SPEC.md §5.2, §6,
 // §7). Provider LLM e Scryfall MOCKATI nel main (niente rete), messaggi sul
 // cammino IPC reale. Si asserisce il SUCCESSO:
 // - il box modulare si sceglie col tasto destro e il modulo "Parere di Filo"
@@ -11,6 +11,7 @@
 //   giudizio (carta, tag) è riusato in un ALTRO mazzo senza nuove chiamate.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 // Mini-API Scryfall finta (stesse carte di decks-chat.spec.mjs).
 async function mockScryfall(app) {
@@ -135,6 +136,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 async function deckWithCommander(page) {
@@ -317,4 +319,30 @@ test('auto-tag dalla chat: applica i tag e riusa la cache (carta, tag) in un alt
   expect(after.carte.find((c) => c.scryfall_id === 'bolt-1').tags).toContain('removal');
   const autotagCallsAfter = await app.evaluate(() => globalThis.__calls.autotag);
   expect(autotagCallsAfter, 'secondo mazzo: giudizi dalla cache, zero chiamate').toBe(1);
+});
+
+// #1344.1: il riquadro chiede quando si disegna, e una richiesta fallita non riparte a ogni ridisegno.
+test('«Prezzo e dati» con Scryfall che non dà le ristampe: una richiesta, non una raffica, e lo dice', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await mockScryfall(app);
+  await mockProvider(app);
+  const page = await openTab('filo://decks/decks.html');
+  await page.waitForLoadState('domcontentloaded');
+  await deckWithCommander(page);
+  await addBoltViaChat(page);
+  await app.evaluate(() => {
+    globalThis.__ristampe = 0;
+    const vero = globalThis.SN_SCRYFALL.prints;
+    globalThis.SN_SCRYFALL.prints = async (name) => {
+      globalThis.__ristampe += 1;
+      if (name) throw new Error('Scryfall 503');
+      return vero(name);
+    };
+  });
+  await chooseModule(page, 'bolt-1', 'Prezzo e dati');
+  await expect(page.locator('#previewModule [data-prints]')).toContainText('Scryfall non ha risposto', { timeout: 10_000 });
+  const prima = await app.evaluate(() => globalThis.__ristampe);
+  await page.waitForTimeout(2000);
+  expect(await app.evaluate(() => globalThis.__ristampe)).toBe(prima);
+  expect(prima).toBeLessThanOrEqual(2);
 });

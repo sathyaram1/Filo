@@ -1,0 +1,103 @@
+// Verifica #1824 giro 8: porte provate e chiuse (il sì non dà a Zoom un lancio senza clic, «Solo questa volta» tiene
+// sulla pagina che cambia indirizzo senza ricaricarsi e cade su una pagina nuova, due clic in fretta fanno una domanda).
+
+import { test, expect } from '../../fixtures/electron.mjs';
+
+test.use({ argomentiInPiu: ['--use-fake-device-for-media-stream'] });
+
+const esterni = (app) => app.evaluate(() => globalThis.__esterni || []);
+const attiva = (shell) => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+const scelteDi = (shell, id) => shell.evaluate(async (i) => (await window.filoShell.tabs.permessi(i)).scelte, id);
+const esitiDi = (page) => page.evaluate(() => window.__esiti || []);
+
+const ZOOM = 'zoommtg://zoom.us/join?confno=8123456789&pwd=abc';
+const PAGINA = `<title>Riunione</title><style>body{margin:0}</style>
+  <a id="z" href="${ZOOM}" style="position:fixed;left:0;top:0;width:300px;height:60px;display:block">Partecipa</a>
+  <a id="altra" href="/" style="position:fixed;left:0;top:100px;width:300px;height:60px;display:block">Altra</a>`;
+
+test.beforeEach(async ({ app, shell }) => {
+  expect(shell).toBeTruthy();
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoPronta);
+  await app.evaluate(({ shell: s }) => {
+    globalThis.__esterni = [];
+    s.openExternal = async (u) => { globalThis.__esterni.push(String(u)); };
+  });
+});
+
+// Dopo il sì la pagina resta senza gesto: lanciare Zoom da sola, a raffica, non lo apre.
+for (const risposta of ['Apri sempre', 'Solo questa volta']) {
+  test(`dopo ${risposta} la pagina che rilancia Zoom da sola, senza clic, non lo apre`, async ({ app, shell, openTab, testServer }) => {
+    test.setTimeout(60_000);
+    const barra = shell.locator('#permesso-bar');
+    const page = await openTab(testServer.html(PAGINA + `<script>window.lancia = () => { location.href = ${JSON.stringify(ZOOM)}; };</script>`));
+    await page.mouse.click(40, 30);
+    const b = barra.getByRole('button', { name: risposta, exact: true });
+    await expect(b).toBeEnabled({ timeout: 8000 });
+    await b.click();
+    await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM]);
+    await page.waitForTimeout(6000);
+    await page.evaluate(() => window.lancia());
+    await page.waitForTimeout(800);
+    await page.evaluate(() => window.lancia());
+    await page.waitForTimeout(1500);
+    expect(await esterni(app)).toEqual([ZOOM]);
+  });
+}
+
+const CHIAMATA = `<title>Chiamata</title><p>chiamata</p><script>
+  window.__esiti = [];
+  window.chiedi = () => navigator.mediaDevices.getUserMedia({ audio: true }).then(
+    (s) => { window.__esiti.push('concesso'); s.getTracks().forEach((t) => t.stop()); },
+    (e) => window.__esiti.push('negato:' + e.name));
+  window.chiedi();
+</script>`;
+
+test('Solo questa volta tiene sulla stessa pagina che cambia indirizzo senza ricaricarsi (come una chiamata che entra nella stanza)', async ({ shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const barra = shell.locator('#permesso-bar');
+  const page = await openTab(testServer.html(CHIAMATA));
+  const b = barra.getByRole('button', { name: 'Solo questa volta', exact: true });
+  await expect(b).toBeEnabled({ timeout: 10_000 });
+  await b.click();
+  await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['concesso']);
+  const stato = await page.evaluate(() => navigator.permissions.query({ name: 'microphone' }).then((s) => s.state));
+  expect(stato, 'la pagina legge il permesso concesso').toBe('granted');
+  await page.evaluate(() => history.pushState({}, '', '/stanza-42'));
+  await page.evaluate(() => window.chiedi());
+  await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['concesso', 'concesso']);
+  await expect(barra).toBeHidden();
+  expect(await scelteDi(shell, await attiva(shell))).toEqual([]);
+});
+
+test('Solo questa volta su Zoom: la pagina dello stesso sito aperta da un collegamento chiede di nuovo', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const barra = shell.locator('#permesso-bar');
+  const url = testServer.html(PAGINA);
+  const page = await openTab(url);
+  await page.mouse.click(40, 30);
+  const b = barra.getByRole('button', { name: 'Solo questa volta', exact: true });
+  await expect(b).toBeEnabled({ timeout: 8000 });
+  await b.click();
+  await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM]);
+  await page.evaluate((u) => { document.getElementById('altra').href = u; }, url);
+  await Promise.all([page.waitForNavigation(), page.mouse.click(40, 130)]);
+  await page.mouse.click(40, 30);
+  await expect(barra).toBeVisible({ timeout: 8000 });
+  expect(await esterni(app)).toEqual([ZOOM]);
+});
+
+test('due clic in fretta su «Partecipa»: una domanda sola, e Zoom si apre una volta', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const barra = shell.locator('#permesso-bar');
+  const page = await openTab(testServer.html(PAGINA));
+  await page.mouse.click(40, 30);
+  await page.mouse.click(40, 30);
+  await expect(barra).toBeVisible({ timeout: 8000 });
+  await page.waitForTimeout(500);
+  await expect(barra.locator('.permesso-riga')).toHaveCount(1);
+  const b = barra.getByRole('button', { name: 'Solo questa volta', exact: true });
+  await expect(b).toBeEnabled();
+  await b.click();
+  await page.waitForTimeout(1000);
+  expect((await esterni(app)).length).toBe(1);
+});

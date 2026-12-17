@@ -16,6 +16,8 @@
 //   Come merge-approvals.spec.mjs: si stubba il canale verso il main e si ripercorre il codice VERO della pagina.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 const SHA = 'a1b2c3d4'.repeat(5);
@@ -34,7 +36,7 @@ function pratica(over = {}) {
 }
 
 /** Il canale verso il main: proprietario, e i gesti registrati. */
-async function stubMain(page, { preapproved = [], pending = [], fiduciaErr = '' } = {}) {
+async function stubMain(page, { preapproved = [], pending = [], fiduciaErr = '', inCoda = false } = {}) {
   await page.evaluate((cfg) => {
     window.__updates = [];
     window.__fiducia = [];
@@ -46,7 +48,10 @@ async function stubMain(page, { preapproved = [], pending = [], fiduciaErr = '' 
       if (t === 'feedback_update') { window.__updates.push(msg); return { ok: true }; }
       if (t === 'fiducia_segna') {
         window.__fiducia.push(msg);
-        return cfg.fiduciaErr ? { ok: false, error: cfg.fiduciaErr } : { ok: true, fiducia: 'fidato' };
+        // Come il server: la fiducia dopo il gesto, che la pagina mostra così com'è (#1918).
+        if (cfg.fiduciaErr) return { ok: false, error: cfg.fiduciaErr };
+        // #2617: un allineato fuori dalla coda solo per la fiducia ci entra col segno.
+        return Object.assign({ ok: true, fiducia: msg.fidato === false ? 'non_fidato' : 'fidato' }, cfg.inCoda && msg.fidato !== false ? { inCoda: true } : {});
       }
       if (t === 'merge_approvals_get') {
         return { ok: true, pending: cfg.pending, failed: [], recent: [], preapproved: cfg.preapproved, ttlMs: 7 * 24 * 60 * 60 * 1000 };
@@ -54,7 +59,7 @@ async function stubMain(page, { preapproved = [], pending = [], fiduciaErr = '' 
       if (t === 'merge_approval_approve') { window.__fusioni.push(msg.id); return { ok: true, result: 'merged', sha: 'deadbeefcafe' }; }
       return orig(msg);
     };
-  }, { preapproved, pending, fiduciaErr });
+  }, { preapproved, pending, fiduciaErr, inCoda });
 }
 
 async function apri(page, fbs, opts) {
@@ -101,21 +106,37 @@ test('dal tasto destro sulla scheda fa la stessa cosa del tasto, e apre la prati
   const fb = pratica();
   await apri(page, [fb]);
   await page.locator(`.mg-item[data-id="${fb._id}"]`).click({ button: 'right' });
-  const voce = page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Segna fidato' });
-  await expect(voce).toHaveAttribute('title', /i giudici non servono più/);
-  await voce.click();
+  // A icone (#2555): la voce è un'icona col suo nome; il fumetto che la spiegava nel menu non c'è più.
+  const menu = menuDi(page);
+  await expect(menu.voce('Segna fidato')).toHaveCount(1);
+  await menu.scegli('Segna fidato');
   await expect(page.locator('#mgDetail')).toBeVisible();
   await expect(page.locator('#mgManageMsg')).toContainText('è fidato');
   expect(await page.evaluate(() => window.__fiducia)).toEqual([{ type: 'fiducia_segna', feedbackId: fb._id }]);
   // Da fidato la voce diventa il suo contrario, come il tasto.
   await page.locator(`.mg-item[data-id="${fb._id}"]`).click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu')).toBeVisible();
-  await expect(page.locator('.mg-ctxmenu')).not.toContainText('Segna fidato');
-  const togli = page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Togli fiducia' });
-  await expect(togli).toHaveAttribute('title', /Un clic la toglie/);
-  await togli.click();
+  await expect(menu.principale).toBeVisible();
+  const voci = await menu.vociScritte();
+  expect(voci.join('\n')).not.toContain('Segna fidato');
+  expect(voci.join('\n')).toContain('Togli fiducia');
+  await menu.scegli('Togli fiducia');
   await expect(page.locator('#mgFiduciaBtn')).toHaveAttribute('aria-pressed', 'false');
   expect((await page.evaluate(() => window.__fiducia)).at(-1)).toEqual({ type: 'fiducia_segna', feedbackId: fb._id, fidato: false });
+});
+
+test('#2617: un allineato segnato fidato passa dai Ricevuti a «In coda», e il messaggio lo dice', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const fb = pratica({ _id: 'allineato-2575', seq: 2575, status: 'aligned' });
+  await apri(page, [fb], { inCoda: true, tab: 'inbox' });
+  await expect(page.locator(`.mg-item[data-id="${fb._id}"]`)).toBeVisible();
+  await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
+  await page.locator('#mgFiduciaBtn').click();
+  await expect(page.locator('#mgManageMsg')).toContainText('Da ora (#2575) è fidato, ed è nella Fila.');
+  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await expect(page.locator(`.mg-item[data-id="${fb._id}"]`)).toBeVisible();
+  await page.evaluate(() => window.__mgTest.setTab('inbox'));
+  await expect(page.locator(`.mg-item[data-id="${fb._id}"]`)).toHaveCount(0);
+  expect(await page.evaluate(() => window.__updates)).toEqual([]);
 });
 
 test('se il server non lo segna, il messaggio dice perché e il tasto resta', async ({ openTab }) => {
@@ -181,7 +202,7 @@ test('Log: il lavoro fidato si legge come «lavoro fidato: controllo registrato�
   };
   await apri(page, [pratica({ fiducia: 'fidato' })], { preapproved: [fusa] });
   await page.evaluate(() => window.__mgTest.loadMergeApprovals());
-  await page.locator('.mg-tab[data-tab="log"]').click();
+  await apriScheda(page, 'log');
   const box = page.locator('#mgMergeApprovalsPreapproved');
   await expect(box).toBeVisible({ timeout: 8_000 });
   await expect(box).toContainText('lavoro fidato: controllo registrato');
@@ -215,7 +236,7 @@ test('Log: le righe di prima restano leggibili, con tutto quello che era stato s
   };
   await apri(page, [pratica()], { preapproved: [fusa] });
   await page.evaluate(() => window.__mgTest.loadMergeApprovals());
-  await page.locator('.mg-tab[data-tab="log"]').click();
+  await apriScheda(page, 'log');
 
   const box = page.locator('#mgMergeApprovalsPreapproved');
   await expect(box).toBeVisible({ timeout: 8_000 });
@@ -265,7 +286,7 @@ test('Log: la data della fusione per esteso, e quante ne restano fuori', async (
     };
   });
   await page.evaluate(() => window.__mgTest.loadMergeApprovals());
-  await page.locator('.mg-tab[data-tab="log"]').click();
+  await apriScheda(page, 'log');
   const box = page.locator('#mgMergeApprovalsPreapproved');
   await expect(box).toBeVisible();
   await expect(box.locator('.sn-mac-preapproved-row')).toHaveCount(8);
@@ -277,7 +298,7 @@ test('senza fusioni pre-approvate l’elenco non compare', async ({ openTab }) =
   const page = await openTab(MANAGE);
   await apri(page, [pratica()], { preapproved: [] });
   await page.evaluate(() => window.__mgTest.loadMergeApprovals());
-  await page.locator('.mg-tab[data-tab="log"]').click();
+  await apriScheda(page, 'log');
   await expect(page.locator('#mgMergeApprovalsPreapproved')).toBeHidden();
 });
 
@@ -295,7 +316,7 @@ test('Log: una fusa col segno di un sì non dice «fondi senza chiedermelo»', a
   const daSi = riga(1, { preapprovedBy: 'owner@esempio · approvazione ab12cd34ef56ab12cd34ef56' });
   await apri(page, [pratica()], { preapproved: [daSi] });
   await page.evaluate(() => window.__mgTest.loadMergeApprovals());
-  await page.locator('.mg-tab[data-tab="log"]').click();
+  await apriScheda(page, 'log');
   const box = page.locator('#mgMergeApprovalsPreapproved');
   await expect(box).toBeVisible({ timeout: 8_000 });
   const intro = box.locator('.sn-mac-preapproved-intro');

@@ -52,8 +52,9 @@ test('nessun ramo non-admin può scrivere senderProof, e ognuno ha la sua hasOnl
   }
 });
 
-// #1075: il server conta il tetto per mittente su authUid; un uid altrui farebbe pagare un altro.
-test('la create anonima ammette authUid solo se è l’uid di chi scrive', () => {
+// #1075: il server conta il tetto per mittente su authUid; un uid altrui farebbe pagare un altro, uno cambiato dopo
+// sposterebbe il conto.
+test('la create anonima ammette authUid solo se è l’uid di chi scrive, e nessun update lo tocca', () => {
   const tutte = scritture();
   const [anonima] = tutte.filter((s) => s.verbi.includes('create') && !/^isAdmin\(\)/.test(s.cond));
   assert.ok(liste(anonima.cond)[0].includes('authUid'), 'authUid non ammesso: il mittente torna il clientId scelto da chi scrive');
@@ -62,17 +63,19 @@ test('la create anonima ammette authUid solo se è l’uid di chi scrive', () =>
     'authUid senza il vincolo «uguale a request.auth.uid»: chiunque si attribuirebbe l’uid di un altro',
   );
   for (const s of tutte) {
-    if (s === anonima || /^isAdmin\(\)/.test(s.cond)) continue;
-    assert.ok(!liste(s.cond).flat().includes('authUid'), `ramo non-admin che riscrive authUid: ${s.cond.slice(0, 120)}`);
+    if (s === anonima || /^isAdmin\(\)/.test(s.cond) && s.verbi.includes('create')) continue;
+    assert.ok(!liste(s.cond).flat().includes('authUid'), `ramo che riscrive authUid: ${s.cond.slice(0, 120)}`);
   }
 });
 
-test('il ramo update admin ammette senderProof solo con i valori admin e server', () => {
-  const admin = scritture().filter((s) => s.verbi.includes('update') && /^isAdmin\(\)/.test(s.cond));
+// #1037: la prova nasce col documento. Un update che la aggiunge o la cambia, anche dell'admin (che è ogni
+// sessione locale), sarebbe una prova data dopo, da chi non ha visto nascere il feedback.
+test('nessun ramo update, nemmeno quello admin, ammette senderProof', () => {
+  const update = scritture().filter((s) => s.verbi.includes('update') || s.verbi.includes('write'));
+  const admin = update.filter((s) => /^isAdmin\(\)/.test(s.cond));
   assert.equal(admin.length, 1, 'atteso un solo ramo update admin');
-  assert.ok(liste(admin[0].cond)[0].includes('senderProof'), 'serve al ripasso dei documenti vecchi');
-  assert.ok(
-    admin[0].cond.includes("request.resource.data.senderProof in ['admin', 'server']"),
-    'sparito il vincolo sul valore di senderProof nel ramo admin',
-  );
+  assert.match(admin[0].cond, /affectedKeys\(\)\s*\.hasOnly\(/, 'il ramo update admin senza affectedKeys().hasOnly scriverebbe qualunque campo');
+  for (const s of update) {
+    assert.ok(!liste(s.cond).flat().includes('senderProof'), `ramo update che ammette senderProof: ${s.cond.slice(0, 120)}`);
+  }
 });

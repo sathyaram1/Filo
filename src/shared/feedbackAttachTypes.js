@@ -1,86 +1,119 @@
-// Allowlist dei tipi di allegato ammessi nel box "Invia feedback".
-//
-// Perché esiste: il box permette di allegare file sia con il pulsante "Allega"
-// sia trascinandoli dentro (drag & drop). L'attributo `accept` di un <input
-// type=file> è solo un suggerimento per il picker e NON vincola né la selezione
-// "Tutti i file" del picker né i file letti da `dataTransfer.files` nel drop.
-// Serve quindi un gate deterministico lato client, condiviso da ENTRAMBI i
-// cammini, che rifiuti i tipi "attivi" (eseguibili nel dominio di Google
-// Storage quando chi fa triage apre il link): text/html, image/svg+xml, ecc.
-//
-// Questa è la prima linea (UX: rifiuto immediato con messaggio). La cintura
-// vera è `storage.rules` (stessa allowlist lato server). Tieni le due liste
-// allineate.
-//
-// classify({ name, type }) -> 'image' | 'file' | null
-//   'image' → anteprima immagine (raster)
-//   'file'  → pillola allegato (pdf/txt/md/csv/json…)
-//   null    → tipo NON ammesso, va rifiutato
+// Tipi di allegato dei feedback: la lista UNICA di controllo (classify), selettori (ACCEPT), messaggi e tetti di riquadro,
+// caselle di Gestione, manifesto (NOMI_DOCUMENTI) e riga di comando (mimeDaEstensione).
+// Mai tipi attivi (text/html, image/svg+xml); il gate L0 del server gli resta allineato. Il deposito vede solo blob cifrati (#1518).
 
 (function (global) {
   'use strict';
 
-  // Immagini raster ammesse. NIENTE image/svg+xml: l'SVG è un documento attivo
-  // (può contenere <script>) e non va accettato come "immagine".
-  const RASTER_IMAGE_MIME = new Set([
-    'image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp', 'image/bmp',
-  ]);
+  // `mime[0]` è il tipo con cui si dichiara un file riconosciuto solo dall'estensione. `alias`: come lo chiamano i
+  // sistemi (Linux per .log e .yaml, Windows con Excel per .csv); vale solo con un'estensione della stessa voce.
+  const TIPI = Object.freeze([
+    { nome: 'PNG', kind: 'image', mime: ['image/png'], ext: ['png'] },
+    { nome: 'JPEG', kind: 'image', mime: ['image/jpeg', 'image/jpg'], ext: ['jpg', 'jpeg'] },
+    { nome: 'GIF', kind: 'image', mime: ['image/gif'], ext: ['gif'] },
+    { nome: 'WebP', kind: 'image', mime: ['image/webp'], ext: ['webp'] },
+    { nome: 'BMP', kind: 'image', mime: ['image/bmp'], ext: ['bmp'], alias: ['image/x-bmp', 'image/x-ms-bmp'] },
+    { nome: 'PDF', kind: 'file', mime: ['application/pdf'], ext: ['pdf'] },
+    { nome: 'testo', kind: 'file', mime: ['text/plain'], ext: ['txt', 'log'], alias: ['text/x-log'], anche: ['log'] },
+    { nome: 'Markdown', kind: 'file', mime: ['text/markdown'], ext: ['md', 'markdown'], alias: ['text/x-markdown'] },
+    { nome: 'CSV', kind: 'file', mime: ['text/csv'], ext: ['csv'],
+      alias: ['application/vnd.ms-excel', 'application/csv', 'text/x-csv', 'application/x-csv', 'text/comma-separated-values'] },
+    { nome: 'TSV', kind: 'file', mime: ['text/tab-separated-values'], ext: ['tsv'], alias: ['text/tsv'] },
+    { nome: 'JSON', kind: 'file', mime: ['application/json'], ext: ['json'], alias: ['application/schema+json', 'text/json'] },
+    { nome: 'YAML', kind: 'file', mime: ['application/x-yaml'], ext: ['yaml', 'yml'], alias: ['application/yaml', 'text/yaml', 'text/x-yaml'] },
+  ].map((t) => Object.freeze({
+    ...t, mime: Object.freeze(t.mime.slice()), ext: Object.freeze(t.ext.slice()), alias: Object.freeze((t.alias || []).slice()),
+    anche: Object.freeze((t.anche || []).slice()),
+  })));
 
-  // Documenti passivi ammessi per MIME esplicito. Deve combaciare con
-  // storage.rules. NIENTE text/html / application/xhtml+xml / text/xml.
-  const DOC_MIME = new Set([
-    'text/plain', 'text/markdown', 'text/csv', 'application/pdf', 'application/json',
-    // `.tsv` e `.yaml` col loro tipo esplicito. Le storage.rules li ammettono
-    // già e `npm run feedback:apri` li manda; senza questi due, un .yaml che il
-    // sistema operativo tipizza `application/x-yaml` veniva rifiutato qui
-    // mentre il deposito lo avrebbe accettato, e lo strumento a riga di comando
-    // poteva mandare quello che una persona non poteva allegare (#582, giro 7).
-    'text/tab-separated-values', 'application/x-yaml',
-  ]);
+  const di = (kind, campo) => new Set(TIPI.filter((t) => t.kind === kind).flatMap((t) => t[campo]));
+  const RASTER_IMAGE_MIME = di('image', 'mime');
+  const DOC_MIME = di('file', 'mime');
+  const IMAGE_EXT = di('image', 'ext');
+  const DOC_EXT = di('file', 'ext');
 
-  // Estensioni ammesse SOLO quando il MIME è vuoto o generico
-  // (application/octet-stream): il sistema operativo non sempre mappa .md/.yml/
-  // .log/.csv a un MIME, e il picker le elenca via `accept`. Non usiamo mai
-  // l'estensione per "salvare" un MIME esplicito e pericoloso (es. un .txt che
-  // il SO tipizza text/html resta rifiutato).
-  const IMAGE_EXT = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp']);
-  const DOC_EXT = new Set(['txt', 'md', 'markdown', 'json', 'csv', 'tsv', 'log', 'yml', 'yaml', 'pdf']);
+  // Map e non oggetto: la chiave è l'estensione di un nome di file, e `note.__proto__` non deve trovare niente.
+  const MIME_PER_EXT = new Map(TIPI.flatMap((t) => t.ext.map((e) => [e, t.mime[0]])));
+
+  // Immagini fuori elenco che si allegano ridisegnate (src/shared/immaginiChat.js): queste il browser le apre, le
+  // altre si riconoscono solo per dire perché non entrano (#1664).
+  const RIDISEGNABILI_EXT = new Set(['avif', 'jfif', 'ico']);
+  const NON_APRIBILI_EXT = new Set(['heic', 'heif', 'tif', 'tiff']);
+
+  // Tipi esatti ed estensioni, mai famiglie con l'asterisco: `image/*` e `text/*` offrono SVG e HTML, che classify rifiuta.
+  const ACCEPT = [
+    ...TIPI.flatMap((t) => t.mime),
+    'image/avif',
+    ...TIPI.flatMap((t) => t.ext.map((e) => `.${e}`)),
+    ...[...RIDISEGNABILI_EXT].map((e) => `.${e}`),
+  ].join(',');
+
+  const elenco = (nomi) => (nomi.length > 1 ? `${nomi.slice(0, -1).join(', ')} e ${nomi[nomi.length - 1]}` : nomi.join(''));
+  const nomiDoc = TIPI.filter((t) => t.kind === 'file').map((t) => t.nome);
+  const NOMI_DOCUMENTI = elenco(nomiDoc);
+
+  // Il messaggio di rifiuto nomina anche le estensioni che il nome della voce non fa pensare (il .log è testo).
+  const AMMESSI = elenco([
+    `immagini (${TIPI.filter((t) => t.kind === 'image').map((t) => t.nome).join(', ')})`,
+    ...nomiDoc,
+    ...TIPI.flatMap((t) => t.anche || []),
+  ]);
+  const MESSAGGIO_TIPO = `Tipo di file non supportato. Ammessi: ${AMMESSI}.`;
+  // Gli stessi tetti per ogni casella che allega: il deposito e il server li controllano di nuovo.
+  const LIMITI = Object.freeze({ immagini: 5, file: 5, byte: 4 * 1024 * 1024 });
 
   function extOf(name) {
     const m = /\.([a-z0-9]+)$/i.exec(String(name || ''));
     return m ? m[1].toLowerCase() : '';
   }
 
-  // Un MIME "generico" non dice nulla sul contenuto: solo in questo caso ci
-  // fidiamo dell'estensione.
-  function isGenericMime(t) {
-    return !t || t === 'application/octet-stream';
+  function mimeDaEstensione(ext) {
+    return MIME_PER_EXT.get(String(ext || '').toLowerCase()) || '';
+  }
+
+  const VOCE_PER_EXT = new Map(TIPI.flatMap((t) => t.ext.map((e) => [e, t])));
+
+  // Un MIME vuoto o generico non dice niente sul contenuto: solo allora decide l'estensione (il SO non sempre
+  // tipizza .md/.yml/.log). Un MIME esplicito fuori lista resta rifiutato anche con un'estensione benigna, salvo
+  // l'alias della voce di quell'estensione.
+  function voceDi(file) {
+    if (!file) return null;
+    const type = String(file.type || '').toLowerCase().trim();
+    const perExt = VOCE_PER_EXT.get(extOf(file.name)) || null;
+    const perMime = TIPI.find((t) => t.mime.includes(type));
+    if (perMime) return { voce: perMime, type };
+    if (!type || type === 'application/octet-stream') return perExt ? { voce: perExt, type: perExt.mime[0] } : null;
+    if (perExt && perExt.alias.includes(type)) return { voce: perExt, type: perExt.mime[0] };
+    return null;
   }
 
   function classify(file) {
-    if (!file) return null;
-    const type = String(file.type || '').toLowerCase().trim();
-    const ext = extOf(file.name);
+    const v = voceDi(file);
+    return v ? v.voce.kind : null;
+  }
 
-    // 1) MIME esplicito e ammesso → decide da solo (nessun override via estensione).
-    if (RASTER_IMAGE_MIME.has(type)) return 'image';
-    if (DOC_MIME.has(type)) return 'file';
-
-    // 2) MIME esplicito ma NON in allowlist (text/html, image/svg+xml, …) → rifiuta,
-    //    a prescindere dall'estensione. È il caso del .html trascinato.
-    if (!isGenericMime(type)) return null;
-
-    // 3) MIME vuoto/generico → decidi dall'estensione dell'allowlist.
-    if (IMAGE_EXT.has(ext)) return 'image';
-    if (DOC_EXT.has(ext)) return 'file';
-    return null;
+  // Il tipo con cui il file va dichiarato nel feedback: sempre uno della lista, mai l'alias del sistema, che il gate
+  // del server non conosce. '' se il file non è ammesso.
+  function tipoDichiarato(file) {
+    const v = voceDi(file);
+    return v ? v.type : '';
   }
 
   global.SN_FEEDBACK_ATTACH = {
     classify,
+    tipoDichiarato,
+    mimeDaEstensione,
+    TIPI,
+    ACCEPT,
+    NOMI_DOCUMENTI,
     RASTER_IMAGE_MIME,
     DOC_MIME,
     IMAGE_EXT,
     DOC_EXT,
+    RIDISEGNABILI_EXT,
+    NON_APRIBILI_EXT,
+    AMMESSI,
+    MESSAGGIO_TIPO,
+    LIMITI,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

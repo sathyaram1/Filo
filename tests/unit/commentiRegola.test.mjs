@@ -1,6 +1,6 @@
-// Sentinella: i commenti dentro src/ rispettano la regola di CLAUDE.md § Commenti nel codice
-// nelle parti che si misurano a macchina. Copre HTML e CSS, compresi gli script e gli stili
-// incorporati nelle pagine; per i .js basta aggiungere l'estensione a ESTENSIONI.
+// Sentinella: i commenti dentro src/ rispettano la regola di CLAUDE.md § Commenti nel codice nelle parti che si misurano a
+// macchina. Le quattro misure coprono HTML e CSS, script e stili incorporati compresi (per i .js basta aggiungere l'estensione
+// a ESTENSIONI); in più ogni .js ha l'intestazione da cui scripts/mappa-moduli.mjs ricava la mappa dei moduli.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import { fileJs, intestazione } from '../../scripts/mappa-moduli.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // La prova di questa sentinella (tests/unit/sentinellaCommenti.test.mjs) le fa
@@ -89,39 +90,53 @@ function jsComments(text, offset = 0) {
 
 // script e style sono elementi a testo grezzo: dentro non c'è markup, e i loro
 // commenti vanno letti con la sintassi del linguaggio che ospitano.
-function scriptDiJs(attrs) {
-  if (/\bsrc\s*=/.test(attrs)) return false;
+function linguaDelloScript(attrs) {
+  if (/\bsrc\s*=/.test(attrs)) return 'nessuna';
   const m = /\btype\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
-  if (!m) return true;
-  const t = (m[2] ?? m[3] ?? m[4] ?? '').trim().toLowerCase();
-  return t === '' || t === 'module' || /javascript|ecmascript/.test(t);
+  const t = m ? (m[2] ?? m[3] ?? m[4] ?? '').trim().toLowerCase() : '';
+  if (t === '' || t === 'module' || /javascript|ecmascript/.test(t)) return 'js';
+  if (/json/.test(t)) return 'nessuna';
+  // Uno script dichiarato non codice (text/template, x-template…) porta markup: i suoi commenti si misurano (#1324).
+  return 'html';
 }
 
-function htmlComments(text) {
-  const out = [], salta = [];
-  const raw = /<(script|style)\b([^>]*)>/gi;
+// Si scorre in ordine, come il browser: un `<script>` nominato dentro un commento HTML non apre niente, e uno
+// senza chiusura arriva fino in fondo come codice invece di spegnere in silenzio la misura sul resto (#1324).
+function htmlComments(text, offset = 0) {
+  const out = [];
+  const minuscolo = text.toLowerCase();
+  const apre = /<!--|<(script|style)\b([^>]*)>/gi;
   let m;
-  while ((m = raw.exec(text))) {
+  let markupDa = 0;
+  const attributiStile = (a, b) => {
+    for (const s of text.slice(a, b).matchAll(/\bstyle\s*=\s*("([^"]*)"|'([^']*)')/gi)) {
+      const valore = s[2] ?? s[3];
+      const inizio = a + s.index + s[0].indexOf(valore, s[0].indexOf('='));
+      out.push(...cssComments(valore, inizio + offset));
+    }
+  };
+  while ((m = apre.exec(text))) {
+    attributiStile(markupDa, m.index);
+    if (m[0] === '<!--') {
+      const e = text.indexOf('-->', m.index + 4);
+      const fine = e === -1 ? text.length : e + 3;
+      out.push([m.index + offset, fine + offset]);
+      markupDa = apre.lastIndex = fine;
+      continue;
+    }
+    attributiStile(m.index, apre.lastIndex);
     const tag = m[1].toLowerCase();
-    const inizio = m.index + m[0].length;
-    const chiusura = text.toLowerCase().indexOf(`</${tag}`, inizio);
+    const inizio = apre.lastIndex;
+    const chiusura = minuscolo.indexOf(`</${tag}`, inizio);
     const fine = chiusura === -1 ? text.length : chiusura;
-    salta.push([inizio, fine]);
     const body = text.slice(inizio, fine);
-    if (tag === 'style') out.push(...cssComments(body, inizio));
-    else if (scriptDiJs(m[2])) out.push(...jsComments(body, inizio));
-    raw.lastIndex = fine;
+    const lingua = tag === 'style' ? 'css' : linguaDelloScript(m[2]);
+    if (lingua === 'css') out.push(...cssComments(body, inizio + offset));
+    else if (lingua === 'js') out.push(...jsComments(body, inizio + offset));
+    else if (lingua === 'html') out.push(...htmlComments(body, inizio + offset));
+    markupDa = apre.lastIndex = fine;
   }
-  let i = 0;
-  while (i < text.length) {
-    const s = text.indexOf('<!--', i);
-    if (s === -1) break;
-    if (salta.some(([a, b]) => s >= a && s < b)) { i = s + 4; continue; }
-    const e = text.indexOf('-->', s + 4);
-    const fine = e === -1 ? text.length : e + 3;
-    out.push([s, fine]);
-    i = fine;
-  }
+  attributiStile(markupDa, text.length);
   return out.sort((a, b) => a[0] - b[0]);
 }
 
@@ -159,7 +174,8 @@ const perFile = new Map(SRC.map((f) => {
 const vuota = (r) => r.trim() === '';
 
 test('nessuna data di calendario nei commenti: la cronologia la tiene git', () => {
-  const RE = /\b20\d\d-\d\d-\d\d\b|\b\d{1,2}\/\d{1,2}\/20\d\d\b/;
+  const MESI = 'gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre';
+  const RE = new RegExp(`\\b20\\d\\d-\\d\\d-\\d\\d\\b|\\b\\d{1,2}/\\d{1,2}/(20)?\\d\\d\\b|\\b(${MESI})\\s+20\\d\\d\\b`, 'i');
   const date = [];
   for (const [f, { commenti }] of perFile) for (const c of commenti) c.rows.forEach((r, i) => { if (RE.test(r)) date.push(`${f}:${c.ls + i}`); });
   assert.deepEqual(date, [], 'commenti con una data dentro');
@@ -172,13 +188,18 @@ test('una riga di commento resta una riga: al massimo 120 caratteri di testo', (
 });
 
 // Quel che si misura è il muro che il lettore attraversa prima del codice: righe vuote e commenti separati in mezzo
-// non lo spezzano, l'intestazione è quella vera (il primo commento del file) e uno attaccato in coda conta da solo.
+// non lo spezzano, l'intestazione è quella vera (il primo commento del file). Uno attaccato in coda apre un muro suo,
+// e i commenti subito sotto ci si sommano (#1324).
 test('un commento a sé non supera le due righe, salvo l’intestazione del file', () => {
   const blocchi = [];
   for (const [f, { commenti, righe }] of perFile) {
     let blocco = null;
     for (const c of commenti) {
-      if (c.trailing) { blocchi.push({ f, ls: c.ls, le: c.le, conta: c.rows.length, testa: false }); blocco = null; continue; }
+      if (c.trailing) {
+        blocco = { f, ls: c.ls, le: c.le, conta: c.rows.length, testa: false };
+        blocchi.push(blocco);
+        continue;
+      }
       if (blocco && righe.slice(blocco.le, c.ls - 1).every(vuota)) {
         blocco.le = c.le;
         blocco.conta += c.rows.length;
@@ -210,4 +231,11 @@ test('nessuna etichetta che ripete il nome di ciò che sta sotto', () => {
     if (nomi.some((n) => n && norm(c.rows[0]) === norm(n))) etichette.push(`${f}:${c.ls}`);
   }
   assert.deepEqual(etichette, [], 'etichette uguali al nome sotto');
+});
+
+// La mappa dei moduli si legge da qui: un .js senza intestazione ci entrerebbe muto, quindi lo ferma chi lo crea.
+test('ogni .js ha un commento d’intestazione in cima', () => {
+  const senza = fileJs(GUARDA).map((p) => relative(ROOT, p).replace(/\\/g, '/')).sort()
+    .filter((f) => !intestazione(readFileSync(resolve(ROOT, f), 'utf8')));
+  assert.deepEqual(senza, [], "file .js senza commento d'intestazione prima del codice (#! e 'use strict' non contano)");
 });

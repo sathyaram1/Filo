@@ -19,25 +19,76 @@ function pulisci(r) {
   };
   for (const k of CAMPI) if (r && typeof r[k] === 'string') out[k] = r[k];
   for (const k of BANDIERE) if (r && r[k] === true) out[k] = true;
+  const parti = partiPulite(r && r.parti);
+  if (parti) out.parti = parti;
   // Un avviso sulla pagina non rimanda tasti alla pagina, qualunque cosa dica chi chiede.
   if (out.coprePagina) { out.scriveva = false; out.campo = false; }
   return out;
 }
 
+// Le parole di Filo (stringhe) e i riquadri col testo che non è suo (#592.7): la vista li disegna in un elemento
+// che nessun carattere del testo può chiudere. Altre forme si scartano, i testi restano interi.
+function partiPulite(parti) {
+  if (!Array.isArray(parti)) return null;
+  const out = [];
+  for (const x of parti) {
+    if (typeof x === 'string') out.push(x);
+    else if (x && typeof x === 'object' && Array.isArray(x.elenco)) out.push({ elenco: x.elenco.map((v) => (typeof v === 'string' ? v : String(v ?? ''))) });
+    else if (x && typeof x === 'object' && typeof x.citazione === 'string') out.push({ citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}) });
+  }
+  return out.some((x) => typeof x !== 'string') ? out : null;
+}
+
 // Le finestre che apre un sito (i popup di accesso) stanno sopra quella di Filo: con una domanda a schermo il sito ci
 // posava sopra il testo finto, lasciando scoperto l'OK vero (#592.6, giro 7). Finché una domanda si vede, si nascondono
-// quelle nate dalla stessa finestra di Filo: una domanda lasciata in un'altra finestra non spegne gli accessi qui (giro 8).
+// quelle nate dalla stessa finestra di Filo, e quelle di un'altra che coprono la domanda (#592.17); una domanda lasciata
+// in una finestra da cui l'utente è passato a un'altra non spegne gli accessi di là (giro 8). Regole: il pattern in testa.
 const finestreDelSito = new Map();
 const nascoste = new Set();
 const aSchermo = new Set();
+// Dove l'utente è adesso: la finestra di Filo che ha avuto per ultima un suo tasto, clic o rotella (quelli di una
+// finestrella contano per la sua). Non il fuoco: lo sposta anche il sito, aprendo una finestrella o chiamando focus().
+const usata = new WeakMap();
+let giroUso = 0;
+
+const casaDi = (w) => finestreDelSito.get(w) || w;
+
+// L'area della domanda sullo schermo: tutta la scheda che copre, col suo velo.
+function areaSulloSchermo(c) {
+  try {
+    if (!c.vista || !c.win || c.win.isDestroyed()) return null;
+    const v = c.vista.getBounds();
+    const f = c.win.getContentBounds();
+    return v.width > 0 && v.height > 0 ? { x: f.x + v.x, y: f.y + v.y, width: v.width, height: v.height } : null;
+  } catch (_) { return null; }
+}
+
+const siToccano = (a, b) => !!a && !!b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+// Le domande a schermo che la finestra `w` (nata da `padre`) copre, fra quelle dove l'utente è adesso.
+function domandeCoperte(w, padre) {
+  let b = null;
+  try { b = w.getBounds(); } catch (_) { return []; }
+  return [...aSchermo].filter((c) => {
+    const casa = casaDi(c.win);
+    if (casa === padre || c.win === w) return false;
+    if ((usata.get(casa) || 0) < (usata.get(padre) || 0)) return false;
+    return siToccano(b, areaSulloSchermo(c));
+  });
+}
 
 function allineaFinestre() {
   const esenti = new Set([...aSchermo].map((c) => c.win));
-  const conDomanda = new Set([...aSchermo].map((c) => finestreDelSito.get(c.win) || c.win));
+  const conDomanda = new Set([...aSchermo].map((c) => casaDi(c.win)));
   for (const [w, padre] of [...finestreDelSito]) {
     if (!w || w.isDestroyed()) { finestreDelSito.delete(w); nascoste.delete(w); continue; }
-    if (conDomanda.has(padre) && !esenti.has(w)) {
-      if (w.isVisible()) { nascoste.add(w); try { w.hide(); } catch (_) {} }
+    const coperte = esenti.has(w) ? [] : domandeCoperte(w, padre);
+    if ((conDomanda.has(padre) && !esenti.has(w)) || coperte.length) {
+      if (!w.isVisible()) continue;
+      nascoste.add(w);
+      try { w.hide(); } catch (_) {}
+      // Il testo finto è stato a schermo sopra la domanda: un clic partito leggendo quello non vale un sì.
+      for (const c of coperte) c.ridisegna(w);
     } else if (nascoste.has(w)) {
       nascoste.delete(w);
       try { w.showInactive(); } catch (_) {}
@@ -45,13 +96,55 @@ function allineaFinestre() {
   }
 }
 
+const riallinea = () => { if (aSchermo.size) setImmediate(allineaFinestre); };
+const GESTI = new Set(['mouseDown', 'rawKeyDown', 'keyDown', 'mouseWheel', 'touchStart', 'gestureTapDown']);
+// Il sì vale come gesto per la scheda solo se un input vero è arrivato alla vista poco prima.
+const GESTO_PER_IL_SI_MS = 5000;
+const seguiti = new WeakSet();
+function finestraDi(wc) {
+  try { const w = BrowserWindow.fromWebContents(wc); if (w) return w; } catch (_) {}
+  for (const w of BrowserWindow.getAllWindows()) {
+    try { if ((w.contentView.children || []).some((v) => v.webContents === wc)) return w; } catch (_) {}
+  }
+  return null;
+}
+// Chi ha dato l'input lo dice la regola dei gesti delle pagine: il clic che Filo dà da sé non porta l'utente là.
+const dellUtente = (wc, input) => {
+  try { return require('./services/permessiPagine').inputDellUtente(wc, input); } catch (_) { return true; }
+};
+function seguiGesti(wc) {
+  if (!wc || seguiti.has(wc)) return;
+  seguiti.add(wc);
+  wc.on('input-event', (_e, input) => {
+    if (!input || !GESTI.has(input.type) || !dellUtente(wc, input)) return;
+    const w = finestraDi(wc);
+    if (!w) return;
+    const casa = casaDi(w);
+    const cambia = casa !== ultimaUsata;
+    ultimaUsata = casa;
+    usata.set(casa, ++giroUso);
+    if (cambia) riallinea();
+  });
+}
+let ultimaUsata = null;
+let gestiSeguiti = false;
+function seguiGestiDiTutti() {
+  if (gestiSeguiti) return;
+  gestiSeguiti = true;
+  try {
+    require('electron').app.on('web-contents-created', (_e, wc) => seguiGesti(wc));
+    for (const wc of WebContents.getAllWebContents()) seguiGesti(wc);
+  } catch (_) {}
+}
+
 // Ogni finestra nata da una pagina web passa di qui, con la finestra di Filo da cui viene (`padre`); se il sito la
-// rimostra mentre c'è una domanda, torna nascosta.
+// rimostra o la sposta mentre c'è una domanda, si riguarda.
 function registraFinestraDelSito(win, padre) {
   if (!win || finestreDelSito.has(win) || win.isDestroyed()) return;
+  seguiGestiDiTutti();
   finestreDelSito.set(win, padre || null);
   win.once('closed', () => { finestreDelSito.delete(win); nascoste.delete(win); });
-  win.on('show', () => { if (aSchermo.size) setImmediate(allineaFinestre); });
+  for (const ev of ['show', 'move', 'resize']) win.on(ev, riallinea);
   allineaFinestre();
 }
 
@@ -74,6 +167,20 @@ class ConfermeSopraPagina {
     this.seq = 0;
     this.seguite = new WeakSet();
     if (win && typeof win.once === 'function') win.once('closed', () => { this._togli(() => true); this._butta(); });
+    seguiGestiDiTutti();
+    if (win && typeof win.on === 'function') for (const ev of ['move', 'resize']) win.on(ev, riallinea);
+  }
+
+  // La domanda a schermo si ridisegna da capo, e col popup riparte il mezzo secondo prima che OK valga.
+  // Con un numero nuovo: la vista chiude il popup vecchio, e la sua risposta (un Annulla) non vale per quello nuovo.
+  // Una volta per finestrella e per domanda: un sito che la fa andare e tornare non tiene OK spento per sempre.
+  ridisegna(da) {
+    const voce = this.mostrata ? this.coda.find((v) => v.id === this.mostrata) : null;
+    if (!voce || (voce.coperta ||= new WeakSet()).has(da)) return;
+    voce.coperta.add(da);
+    voce.id = ++this.seq;
+    this.mostrata = null;
+    setImmediate(() => this.posa());
   }
 
   chiedi(wc, frame, richiesta) {
@@ -203,6 +310,11 @@ class ConfermeSopraPagina {
     this.coda = this.coda.filter((v) => v !== voce);
     // La vista ha già tolto il suo popup: niente «via» da mandarle.
     this.mostrata = null;
+    // Il sì dato qui è il gesto per ciò che la domanda fa partire nella scheda: le domande che da un sito vogliono un
+    // gesto («Apri da un altro paese», gli scaricamenti) non lo trovavano, il clic era caduto su questa vista (#2958).
+    if (d.ok === true && Date.now() - (this.gestoAlle || 0) < GESTO_PER_IL_SI_MS) {
+      try { require('./services/permessiPagine').gestoSulloStrato(voce.wc); } catch (_) {}
+    }
     voce.resolve(d.ok === true);
     this.posa();
   }
@@ -220,11 +332,12 @@ class ConfermeSopraPagina {
     let s = {};
     try { s = (await globalThis.SN_STORAGE?.getSettings?.()) || {}; } catch (_) { s = {}; }
     if (this.mostrata !== voce.id || !this.vista || this.vista.webContents.isDestroyed()) return;
-    const tema = {
-      theme: typeof s.theme === 'string' ? s.theme : 'system',
-      tokens: s.themeTokens && typeof s.themeTokens === 'object' ? s.themeTokens : {},
-    };
-    try { this.vista.webContents.send('conferma:mostra', { ...voce.richiesta, id: voce.id, tema }); } catch (_) {}
+    try { this.vista.webContents.send('conferma:mostra', { ...voce.richiesta, id: voce.id, tema: temaDi(s) }); } catch (_) {}
+  }
+
+  _tema(s) {
+    if (!this.mostrata || !this.vista || this.vista.webContents.isDestroyed()) return;
+    try { this.vista.webContents.send('conferma:tema', temaDi(s)); } catch (_) {}
   }
 
   _vista() {
@@ -251,6 +364,9 @@ class ConfermeSopraPagina {
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     wc.on('will-navigate', (e) => e.preventDefault());
     collegaScorciatoie(wc, this.win);
+    wc.on('input-event', (_e, input) => {
+      if (input && GESTI.has(input.type) && dellUtente(wc, input)) this.gestoAlle = Date.now();
+    });
     wc.on('ipc-message', (_e, canale, dati) => {
       if (canale === 'conferma:esito') this._esito(dati);
       else if (canale === 'conferma:tasto') this._tasto(dati);
@@ -273,6 +389,18 @@ class ConfermeSopraPagina {
     try { if (this.win && !this.win.isDestroyed()) this.win.contentView.removeChildView(vista); } catch (_) {}
     try { if (!vista.webContents.isDestroyed()) vista.webContents.close(); } catch (_) {}
   }
+}
+
+function temaDi(s) {
+  return {
+    theme: s && typeof s.theme === 'string' ? s.theme : 'system',
+    tokens: s && s.themeTokens && typeof s.themeTokens === 'object' ? s.themeTokens : {},
+  };
+}
+
+// Tema e colori cambiati con una domanda a schermo: la domanda resta com'è (campo, scorrimento), cambiano i colori.
+function seguiTema(s) {
+  for (const c of aSchermo) c._tema(s);
 }
 
 const perPopup = new WeakMap();
@@ -344,4 +472,4 @@ function chiediDalMain(wc, richiesta) {
   return c ? c.chiedi(wc, null, { ...richiesta, scriveva: false, campo: false }) : Promise.resolve(false);
 }
 
-module.exports = { ConfermeSopraPagina, chiediConferma, ritiraConferma, chiediDalMain, registraFinestraDelSito, pulisci };
+module.exports = { ConfermeSopraPagina, chiediConferma, ritiraConferma, chiediDalMain, registraFinestraDelSito, pulisci, seguiTema, temaDi };

@@ -9,7 +9,32 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../../scripts/statusline.mjs', import.meta.url));
-const { barra, invia, letturaDa, quotaFile, invioFile, INVIO_OGNI_MS } = await import('../../scripts/statusline.mjs');
+const { barra, invia, letturaDa, quotaFile, invioFile, INVIO_OGNI_MS, INVIO_COMUNQUE_MS } = await import('../../scripts/statusline.mjs');
+
+// #2470: ownerCrediti partiva ogni cinque minuti anche coi numeri fermi.
+test('barra: coi numeri già arrivati non si rimanda prima della mezz ora; numeri nuovi sì, dopo i cinque minuti', async () => {
+  const home = cartellaTemporanea('filo-barra-');
+  try {
+    let lanci = 0;
+    const opts = { home, lancia: () => { lanci += 1; }, scrivi: () => {} };
+    barra(JSON.stringify(STDIN), { ...opts, nowMs: NOW });
+    assert.equal(lanci, 1);
+    await invia({ home, nowMs: NOW + 1, token: 'tok', fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ result: { ok: true } }) }) });
+    for (const dopo of [INVIO_OGNI_MS + 2, 2 * INVIO_OGNI_MS + 2, INVIO_COMUNQUE_MS - 1000]) {
+      barra(JSON.stringify(STDIN), { ...opts, nowMs: NOW + dopo });
+    }
+    assert.equal(lanci, 1, 'gli stessi numeri non ripartono');
+    barra(JSON.stringify(STDIN), { ...opts, nowMs: NOW + INVIO_COMUNQUE_MS + 2 });
+    assert.equal(lanci, 2, 'dopo mezz ora parte comunque');
+    await invia({ home, nowMs: NOW + INVIO_COMUNQUE_MS + 3, token: 'tok', fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ result: { ok: true } }) }) });
+    const nuovi = JSON.parse(JSON.stringify(STDIN));
+    nuovi.rate_limits.seven_day.used_percentage = 63;
+    barra(JSON.stringify(nuovi), { ...opts, nowMs: NOW + INVIO_COMUNQUE_MS + 60e3 });
+    assert.equal(lanci, 2, 'numeri nuovi aspettano i cinque minuti dall ultimo invio');
+    barra(JSON.stringify(nuovi), { ...opts, nowMs: NOW + INVIO_COMUNQUE_MS + INVIO_OGNI_MS + 10 });
+    assert.equal(lanci, 3, 'numeri nuovi partono');
+  } finally { togliCartella(home); }
+});
 
 const NOW = Date.parse('2026-10-09T12:00:00Z');
 const STDIN = {
@@ -56,6 +81,19 @@ test('barra: coi numeri uguali la lettura tiene l ora della prima volta che la s
     assert.equal(f.sessioni['sess-a'].lettura.letturaAtMs, NOW);
     assert.equal(f.ultima.letturaAtMs, NOW);
     assert.equal(f.sessioni['sess-a'].vistaAtMs, NOW + 2 * 3600e3, 'la barra è girata, e il battito lo vede');
+    // Al rinnovo delle cinque ore la barra rigira coi numeri della settimana e senza le cinque ore (#1179).
+    const senza5h = JSON.parse(JSON.stringify(STDIN));
+    delete senza5h.rate_limits.five_hour;
+    barra(JSON.stringify(senza5h), Object.assign({}, opts, { nowMs: NOW + 2.5 * 3600e3 }));
+    f = JSON.parse(readFileSync(quotaFile(home), 'utf8'));
+    assert.equal(f.ultima.letturaAtMs, NOW, 'la settimana è quella già vista');
+    assert.equal(f.ultima.pct5h, undefined);
+    // Le cinque ore di una finestra nuova sono una lettura nuova.
+    const nuove5h = JSON.parse(JSON.stringify(STDIN));
+    nuove5h.rate_limits.five_hour = { used_percentage: 3, resets_at: 1760040000 };
+    barra(JSON.stringify(nuove5h), Object.assign({}, opts, { nowMs: NOW + 2.6 * 3600e3 }));
+    f = JSON.parse(readFileSync(quotaFile(home), 'utf8'));
+    assert.equal(f.ultima.letturaAtMs, NOW + 2.6 * 3600e3);
     // Numeri cambiati: lettura nuova, con la sua ora.
     const cambiati = JSON.parse(JSON.stringify(STDIN));
     cambiati.rate_limits.seven_day.used_percentage = 62;

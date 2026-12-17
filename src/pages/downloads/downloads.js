@@ -1,10 +1,6 @@
-// Pagina elenco scaricamenti (#410.3). Legge la cronologia persistita dal
-// gestore download del main (#410.1) e la mostra dal più recente. Ogni voce ha
-// azioni puntuali (clic sinistro = azione primaria, tasto destro = menu con
-// tutte le azioni). Gli scaricamenti in corso mostrano barra + percentuale live,
-// aggiornate da un segnale broadcast del main (contentless: la pagina ri-legge
-// la lista dal canale interno, così nessun percorso su disco viaggia verso le
-// schede di siti esterni).
+// Elenco scaricamenti: cronologia persistita dal main, dal più recente.
+// Clic sinistro = azione primaria, tasto destro = menu completo.
+// Gli aggiornamenti live non portano contenuto: nessun percorso su disco va alle schede.
 
 (function () {
   'use strict';
@@ -19,15 +15,8 @@
 
   const ACTIVE = new Set(['progressing', 'paused']);
   const isActive = (r) => r && ACTIVE.has(r.state);
-  const isHttp = (u) => /^https?:/i.test(String(u || ''));
 
-  function fmtBytes(n) {
-    n = Number(n) || 0;
-    if (n < 1024) return `${n} B`;
-    if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-    if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-    return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-  }
+  function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
   function pct(r) {
     if (r.totalBytes > 0) return Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100));
     return null; // indeterminato (server senza Content-Length)
@@ -53,26 +42,37 @@
     } catch (_) { return ''; }
   }
 
-  // ─── feedback effimero (ogni azione riceve conferma, filo_design) ──────────
-  let flashTimer = null;
-  function flash(text) {
+  // Un errore letto qui si conta come nella barra delle schede, per chiave dell'elenco chiuso (#1461): mai il testo.
+  function flashErrore(text, chiave) {
+    try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave })).catch(() => {}); } catch (_) {}
+    flash(text);
+  }
+  // Tempi e puntatore come ogni altro avviso (#1289): nascosto non prende il puntatore, visibile sì.
+  function flash(text, ms = 1800) {
     let el = $('dl-flash');
     if (!el) {
       el = document.createElement('div');
       el.id = 'dl-flash';
+      el.setAttribute('role', 'status');
       el.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);'
         + 'background:var(--sn-fg);color:var(--sn-bg);padding:8px 14px;border-radius:8px;'
-        + 'font-size:13px;z-index:9999;opacity:0;transition:opacity .15s ease;pointer-events:none;'
+        + 'font-size:13px;z-index:9999;opacity:0;transition:opacity calc(.15s * var(--sn-motion, 1)) ease;pointer-events:none;'
         + 'max-width:70vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
       document.body.appendChild(el);
     }
     el.textContent = text;
+    el.title = text;
+    el.dataset.visto = '1';
+    el.style.pointerEvents = 'auto';
     requestAnimationFrame(() => { el.style.opacity = '1'; });
-    clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => { el.style.opacity = '0'; }, 1800);
+    window.SN_AVVISI.aTempo(el, ms, () => {
+      el.style.opacity = '0';
+      el.style.pointerEvents = 'none';
+      delete el.dataset.visto;
+    });
   }
 
-  // ─── azioni (una sola implementazione, condivisa da bottoni e menu) ────────
+  // Una sola implementazione delle azioni, condivisa da bottoni e menu.
   async function reload() {
     const r = await chrome.runtime.sendMessage({ type: MSG.DOWNLOADS_LIST });
     items = (r && r.items) || [];
@@ -90,12 +90,12 @@
     // popup lo chiede qui, con le parole che il main ha scritto per l'utente.
     if (res.needsConfirm) {
       const ok = window.SN_CONFIRM_UI
-        ? await window.SN_CONFIRM_UI.confirm({ title: res.title, text: res.text, okLabel: 'Apri comunque' })
+        ? await window.SN_CONFIRM_UI.confirm({ title: res.title, text: res.text, parti: res.parti, okLabel: 'Apri comunque' })
         : window.confirm(res.text);
       if (ok) await openFile(r, true);
       return;
     }
-    flash(res.error || 'Impossibile aprire il file');
+    flashErrore(res.error || 'Impossibile aprire il file', 'file_non_aperto');
     if (res.missing) reload();
   }
 
@@ -113,16 +113,16 @@
   async function openFolder(r) {
     const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_OPEN_FOLDER, id: r.id });
     if (!res) return;
-    if (res.ok === false) { flash(res.error || 'Cartella non disponibile'); if (res.missing) reload(); return; }
+    if (res.ok === false) { flashErrore(res.error || 'Cartella non disponibile', 'cartella_non_aperta'); if (res.missing) reload(); return; }
     // Cartella aperta ma senza il file dentro: dillo, invece di lasciarlo cercare.
-    if (res.missing) { flash('Il file non c’è più: ho aperto la cartella dov’era'); reload(); }
+    if (res.missing) { if (res.avviso) flashErrore(res.avviso, 'file_non_aperto'); reload(); }
   }
   async function copyPath(r) {
     const p = r.savePath || '';
     if (!p) { flash('Percorso non disponibile'); return; }
     try {
       await navigator.clipboard.writeText(p);
-      flash('Percorso copiato');
+      flash('Percorso copiato', window.SN_AVVISI.CONFERMA_MS);
     } catch (_) {
       // Ripiego per contesti senza clipboard API.
       try {
@@ -130,17 +130,25 @@
         ta.value = p; ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select();
         document.execCommand('copy'); ta.remove();
-        flash('Percorso copiato');
+        flash('Percorso copiato', window.SN_AVVISI.CONFERMA_MS);
       } catch (e) { flash('Copia non riuscita'); }
     }
   }
   async function redownload(r) {
-    if (!isHttp(r.url)) { flash('Sorgente non disponibile per il ri-scaricamento'); return; }
-    const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_LINK, url: r.url });
-    if (res && res.ok === false) flash('Ri-scaricamento non avviato');
+    if (!window.SN_AZIONI_SCARICAMENTO.rifacibile(r)) { flash('Sorgente non disponibile per il ri-scaricamento'); return; }
+    // Il main lo rifà nella sessione del file, e un video in streaming da chi l'aveva salvato (#2817.1).
+    const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_RISCARICA, id: r.id });
+    if (res && res.ok === false) flashErrore(res.error || 'Ri-scaricamento non avviato', 'download_failed');
     else flash('Ri-scaricamento avviato');
     // Il nuovo download comparirà via broadcast; ricarichiamo comunque subito.
     setTimeout(reload, 150);
+  }
+  // #1287 — uno scaricamento fallito riparte nella stessa riga, dallo stesso indirizzo.
+  async function riprova(r) {
+    const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_RIPROVA, id: r.id });
+    if (res && res.items) items = res.items;
+    render();
+    if (res && res.ok === false) flashErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
   }
   async function removeItem(r) {
     const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_REMOVE, id: r.id });
@@ -182,57 +190,51 @@
 
   // ─── menu contestuale (tasto destro) — set completo di azioni ──────────────
   let openMenu = null;
+  // Uno scorrimento finito prima dell'apertura non chiude il menu: la regola è quella del tasto destro (#2452, #2586).
+  let scorsoDopo = () => true;
+  function onMenuScroll(e) { if (scorsoDopo(e)) closeCtxMenu(); }
   function closeCtxMenu() {
     if (!openMenu) return;
     openMenu.remove();
     openMenu = null;
     document.removeEventListener('mousedown', onOutsideClick, true);
     document.removeEventListener('keydown', onMenuKeydown, true);
-    window.removeEventListener('scroll', closeCtxMenu, true);
+    window.removeEventListener('scroll', onMenuScroll, true);
     window.removeEventListener('resize', closeCtxMenu);
   }
   function onOutsideClick(e) { if (openMenu && !openMenu.contains(e.target)) closeCtxMenu(); }
   function onMenuKeydown(e) { if (e.key === 'Escape') closeCtxMenu(); }
 
+  // Quali azioni e con che nome lo decide SN_AZIONI_SCARICAMENTO, come nel pannello degli scaricamenti (#2817.1).
+  function fareRiga(r) {
+    return {
+      scarica: () => confirmExe(r, true),
+      nonScaricare: () => confirmExe(r, false),
+      riprendi: () => resume(r),
+      pausa: () => pause(r),
+      annulla: () => cancel(r),
+      apriFile: () => openFile(r),
+      apriCartella: () => openFolder(r),
+      daiNome: () => daiNome(r),
+      rimettiNome: () => rimettiNome(r),
+      copiaPercorso: () => copyPath(r),
+      riprova: () => riprova(r),
+      riscarica: () => redownload(r),
+      rimuovi: () => removeItem(r),
+    };
+  }
+  const legaRiga = (r, voci) => { const fai = fareRiga(r); return voci.filter((v) => fai[v.id]).map((v) => ({ ...v, fn: fai[v.id] })); };
   function menuActionsFor(r) {
-    // Ogni voce dichiara label + handler; la lista dipende dallo stato così ogni
-    // azione compare solo quando ha senso (niente "Apri file" su un download mai
-    // completato). Invariante UX: si può sempre RIMUOVERE ciò che è in lista.
-    const acts = [];
-    if (r.state === 'pending') {
-      acts.push(['Scarica', () => confirmExe(r, true)]);
-      acts.push(['Non scaricare', () => confirmExe(r, false)]);
-    } else if (isActive(r)) {
-      // canPause === false: scaricamento "a mano" (Salva immagine/video come…),
-      // che non si può sospendere. Meglio non offrire l'azione che offrirne una
-      // muta.
-      if (r.canPause !== false) {
-        if (r.state === 'paused') acts.push(['Riprendi', () => resume(r)]);
-        else acts.push(['Pausa', () => pause(r)]);
-      }
-      acts.push(['Annulla', () => cancel(r)]);
-    } else if (r.state === 'completed') {
-      // Se il file non è più sul disco "Apri file" non ha niente da aprire:
-      // resta la cartella (e più sotto "Ri-scarica", che è la via per riaverlo).
-      if (!r.missing) acts.push(['Apri file', () => openFile(r)]);
-      acts.push(['Apri cartella', () => openFolder(r)]);
-      if (!r.missing && !r.exe && nomiDisponibili && Rinomina && Rinomina.tipoSupportato(r.filename)) {
-        acts.push([Rinomina.VOCE, () => daiNome(r)]);
-      }
-      if (!r.missing && r.nomeOriginale) acts.push(['Rimetti il nome di prima', () => rimettiNome(r)]);
-    } else {
-      // interrupted / cancelled: il file completo non c'è, ma la cartella e la
-      // sorgente restano utili.
-      acts.push(['Apri cartella', () => openFolder(r)]);
-    }
-    if (r.savePath) acts.push(['Copia percorso', () => copyPath(r)]);
-    if (isHttp(r.url)) acts.push(['Ri-scarica', () => redownload(r)]);
-    acts.push(['Rimuovi dalla lista', () => removeItem(r)]);
-    return acts;
+    const rinominabile = !!(nomiDisponibili && Rinomina && Rinomina.tipoSupportato(r.filename));
+    return legaRiga(r, window.SN_AZIONI_SCARICAMENTO.tasto(r, { rinominabile })).map((v) => [v.label, v.fn, v.verbo]);
   }
 
   function openCtxMenu(x, y, r) {
     closeCtxMenu();
+    // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
+    const I = window.SN_MENU_ICONS;
+    if (I && I.apriVoci && I.apriVoci({ x, y, voci: menuActionsFor(r).map(([label, fn, verbo]) => ({ label, onClick: fn, verbo })) })) return;
+    scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
     const menu = document.createElement('div');
     menu.className = 'sn-select-pop dl-ctxmenu';
     menu.setAttribute('role', 'menu');
@@ -254,21 +256,20 @@
     menu.style.left = `${Math.max(4, Math.min(x, vw - w - 4))}px`;
     menu.style.top = `${Math.max(4, Math.min(y, vh - h - 4))}px`;
     openMenu = menu;
+    document.addEventListener('keydown', onMenuKeydown, true);
     setTimeout(() => {
+      if (openMenu !== menu) return;
       document.addEventListener('mousedown', onOutsideClick, true);
-      document.addEventListener('keydown', onMenuKeydown, true);
-      window.addEventListener('scroll', closeCtxMenu, true);
+      window.addEventListener('scroll', onMenuScroll, true);
       window.addEventListener('resize', closeCtxMenu);
     }, 0);
   }
 
-  // ─── rendering ─────────────────────────────────────────────────────────────
   function renderItem(r) {
     const row = document.createElement('div');
     row.className = 'dl-item';
     row.dataset.state = r.state;
-    // Il file scaricato non è più al suo posto: la voce si attenua e perde
-    // "Apri file" — l'utente lo vede prima ancora di cliccare.
+    // File non più al suo posto: la voce si attenua e perde «Apri file», prima ancora del clic.
     if (r.missing) row.dataset.missing = '1';
     row.dataset.id = r.id;
     row.tabIndex = 0;
@@ -297,23 +298,35 @@
     meta.className = 'dl-meta';
     const p = pct(r);
     if (isActive(r)) {
-      meta.textContent = p != null
-        ? `${stateLabel(r)} · ${p}% · ${fmtBytes(r.receivedBytes)} / ${fmtBytes(r.totalBytes)}`
-        : `${stateLabel(r)} · ${fmtBytes(r.receivedBytes)} scaricati`;
+      // #1488 — un video in streaming dice cosa sta facendo quando non sono byte del file («Unisco video e audio»).
+      const stato = r.nota || stateLabel(r);
+      const base = p != null
+        ? `${stato} · ${p}% · ${fmtBytes(r.receivedBytes)} / ${fmtBytes(r.totalBytes)}`
+        : (r.receivedBytes ? `${stato} · ${fmtBytes(r.receivedBytes)} scaricati` : stato);
+      let corsa = '';
+      try { corsa = window.SN_SCARICAMENTI_AVANZAMENTO.velocitaEResto(r); } catch (_) {}
+      meta.textContent = corsa ? `${base} · ${corsa}` : base;
     } else if (r.state === 'pending') {
       // Da quale sito arriva è la cosa su cui si decide: sta nella riga, non
       // solo nell'avviso che l'utente può aver già chiuso.
       let da = r.site ? ` · da ${r.site}` : '';
       try { const t = window.SN_ESEGUIBILI.provenienza(r.site, r.siteUncertain, r.servedBy, r.filename); da = t ? ` · ${t}` : ''; } catch (_) {}
-      meta.textContent = `${stateLabel(r)}${da} · ${formatDate(r.startedAt)}`;
+      const solo = r.chiede === 'piuFile' ? ' · partito da solo, senza un tuo clic' : '';
+      const fermati = r.fermati ? ` · altri ${r.fermati} fermati` : '';
+      meta.textContent = `${stateLabel(r)}${da}${solo}${fermati} · ${formatDate(r.startedAt)}`;
     } else {
       const size = fmtBytes(r.totalBytes || r.receivedBytes);
       const label = r.missing ? 'Non più sul disco' : stateLabel(r);
-      meta.textContent = `${label} · ${size} · ${formatDate(r.startedAt)}`;
+      // Il perché di un salvataggio non riuscito resta sulla riga, per chi non ha visto l'avviso.
+      if (r.state === 'interrupted' && r.nota) {
+        meta.textContent = `${label} · ${r.nota} · ${formatDate(r.startedAt)}`;
+        meta.classList.add('dl-perche');
+      } else {
+        meta.textContent = `${label} · ${size} · ${formatDate(r.startedAt)}`;
+      }
     }
     row.appendChild(meta);
 
-    // Riga 3: barra viva per gli attivi, altrimenti il percorso su disco.
     if (isActive(r)) {
       const bar = document.createElement('div');
       bar.className = 'dl-bar';
@@ -331,8 +344,7 @@
       row.appendChild(path);
     }
 
-    // Bottoni rapidi inline (parità col menu contestuale, discoverabili senza
-    // tasto destro). Il menu resta l'elenco completo.
+    // Bottoni inline per scoprire le azioni senza tasto destro; il menu resta l'elenco completo.
     const actions = document.createElement('div');
     actions.className = 'dl-actions';
     const addBtn = (label, fn) => {
@@ -343,44 +355,36 @@
       b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
       actions.appendChild(b);
     };
-    if (r.state === 'pending') {
-      addBtn('Scarica', () => confirmExe(r, true));
-      addBtn('Non scaricare', () => confirmExe(r, false));
-    } else if (isActive(r)) {
-      if (r.canPause !== false) {
-        if (r.state === 'paused') addBtn('Riprendi', () => resume(r));
-        else addBtn('Pausa', () => pause(r));
-      }
-      addBtn('Annulla', () => cancel(r));
-    } else if (r.state === 'completed' && !r.missing) {
-      addBtn('Apri file', () => openFile(r));
-      addBtn('Apri cartella', () => openFolder(r));
-    } else if (r.missing) {
-      // Senza il file, la cosa utile è riaverlo: la cartella resta a portata
-      // dal menu del tasto destro.
-      if (isHttp(r.url)) addBtn('Ri-scarica', () => redownload(r));
-    } else if (isHttp(r.url)) {
-      addBtn('Ri-scarica', () => redownload(r));
-    }
-    addBtn('Rimuovi', () => removeItem(r));
+    for (const v of legaRiga(r, window.SN_AZIONI_SCARICAMENTO.pulsanti(r))) addBtn(v.label, v.fn);
     row.appendChild(actions);
 
-    // Clic sinistro sulla riga = azione primaria: apri il file se completato (e
-    // se il file c'è ancora: su una voce svuotata il clic non prometterebbe nulla).
+    // #588.8 — il file si trascina dalla sua riga dove serve: un campo per caricare file, la chat, il desktop.
     if (r.state === 'completed' && !r.missing) {
-      row.addEventListener('click', () => openFile(r));
+      row.draggable = true;
+      row.dataset.trascina = '1';
+      row.addEventListener('dragstart', (e) => {
+        e.preventDefault();
+        chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_TRASCINA, id: r.id }).then((res) => {
+          if (res && res.ok === false) { flashErrore(res.error || 'Non sono riuscito a prendere il file', 'file_non_aperto'); if (res.missing) reload(); }
+        }).catch(() => {});
+      });
     }
+
     // Tasto destro = menu completo (centralità del tasto destro in Filo). La riga può restare in pagina a più
     // ridisegni (SN_RIGHE_VIVE): il menu si costruisce sulla voce di ADESSO, non su quella che l'ha creata.
     const attuale = () => items.find((x) => x.id === r.id) || r;
+    // Clic sinistro = azione primaria: apre un file arrivato. Se non è più al suo posto Filo prima lo cerca (#473).
+    if (r.state === 'completed') {
+      row.addEventListener('click', () => openFile(attuale()));
+    }
     row.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       openCtxMenu(e.clientX, e.clientY, attuale());
     });
     // Tastiera: Invio/Spazio = primaria (apri se completato); Menu/Shift+F10 = menu.
     row.addEventListener('keydown', (e) => {
-      if ((e.key === 'Enter' || e.key === ' ') && r.state === 'completed' && !r.missing) {
-        e.preventDefault(); openFile(r);
+      if ((e.key === 'Enter' || e.key === ' ') && r.state === 'completed') {
+        e.preventDefault(); openFile(attuale());
       } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
         e.preventDefault();
         const rect = row.getBoundingClientRect();
@@ -403,7 +407,6 @@
       });
     }
 
-    // Conteggio (scaricamenti attivi evidenziati).
     const active = items.filter(isActive).length;
     $('count').textContent = items.length
       ? (active ? `${items.length} in elenco · ${active} in corso` : `${items.length} in elenco`)
@@ -424,7 +427,6 @@
     else list.replaceChildren(...filtered.map(renderItem));
   }
 
-  // ─── live: il main segnala "qualcosa è cambiato" (senza dati) → ri-leggiamo ─
   let liveTimer = null;
   function scheduleReload() {
     clearTimeout(liveTimer);
@@ -464,17 +466,14 @@
       render();
     });
 
-    // Tornando su questa scheda dopo essere andati a spostare/cancellare i file
-    // nel gestore di sistema, la lista va riletta: nessun evento annuncia una
-    // cartella svuotata da fuori, e senza rilettura le voci resterebbero
-    // "aperibili" pur non avendo più un file dietro.
+    // Tornando qui dopo aver spostato o cancellato i file da fuori la lista va riletta: nessun
+    // evento annuncia una cartella svuotata, e le voci resterebbero «aperibili».
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) { scheduleReload(); aggiornaDisponibilita(); }
     });
     window.addEventListener('focus', () => { scheduleReload(); aggiornaDisponibilita(); });
 
-    // Aggiornamenti live: il main pusha un segnale contentless quando parte/
-    // avanza/finisce uno scaricamento. Ri-leggiamo la lista dal canale interno.
+    // Il main segnala ogni cambiamento senza contenuto: la lista si rilegge dal canale interno.
     if (chrome.runtime.onMessage && chrome.runtime.onMessage.addListener) {
       chrome.runtime.onMessage.addListener((msg) => {
         if (msg && msg.type === MSG.DOWNLOADS_UPDATED) scheduleReload();

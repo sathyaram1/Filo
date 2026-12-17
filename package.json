@@ -1,22 +1,30 @@
 {
   "name": "filo",
-  "version": "0.2.237",
+  "version": "0.3.17",
   "private": true,
   "license": "Apache-2.0",
-  "description": "Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.",
+  "author": {
+    "name": "Filo"
+  },
+  "description": "Filo",
   "main": "src/main/main.js",
   "scripts": {
     "prestart": "node scripts/prestart.mjs",
-    "start": "electron .",
-    "predev": "git -c user.email=claude@local -c user.name=claude-local pull --rebase --autostash origin main || git rebase --abort || echo \"[predev] git pull saltato\"",
-    "dev": "electron . --enable-logging",
+    "start": "node scripts/avvia-electron.mjs",
+    "predev": "node scripts/prestart.mjs",
+    "dev": "node scripts/avvia-electron.mjs --enable-logging",
+    "banco": "node scripts/banco.mjs",
+    "banco:confronta": "node scripts/banco-confronta.mjs",
+    "banco:storico": "node scripts/banco-storico.mjs",
     "test:smoke": "node tests/smoke.mjs",
     "test:unit": "node scripts/run-unit-tests.mjs",
+    "test:importanti": "node scripts/test-importanti.mjs",
     "transparency": "node scripts/build-transparency.mjs",
     "test": "playwright test",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
     "test:explore": "node tests/agent/explore.mjs",
+    "test:prova": "node tests/agent/prova.mjs",
     "test:daily": "node tests/agent/daily.mjs",
     "test:shoot": "node tests/agent/shoot.mjs",
     "finish": "node scripts/finish-local.mjs",
@@ -26,8 +34,11 @@
     "feedback:vista-pubblica": "node scripts/publish-public-view.mjs",
     "feedback:login": "node scripts/admin-login.mjs",
     "regole:pubblica": "node scripts/regole-pubblica.mjs",
+    "routine:chiavi": "node scripts/routine-keys.mjs",
+    "vendor:consent": "node scripts/aggiorna-consent-o-matic.mjs",
     "server:fondi": "node scripts/server-fondi-pratica.mjs",
     "orchestra": "node scripts/orchestratore-locale.mjs",
+    "pulisci:disco": "node scripts/pulisci-disco.mjs",
     "purga:percorsi-vecchi": "firebase firestore:delete paths --shallow",
     "build": "electron-builder --win --publish never",
     "release": "electron-builder --win --publish always",
@@ -38,12 +49,19 @@
     "feedback": "node scripts/owner-feedback.mjs",
     "feedback:apri": "node scripts/claude-feedback.mjs",
     "feedback:leggi": "node scripts/leggi-feedback.mjs",
-    "feedback:ripasso": "node scripts/ripasso-mittenti.mjs",
-    "fiducia:migra": "node scripts/fiducia-migra.mjs"
+    "feedback:schede": "node scripts/schede.mjs",
+    "manutentore": "node scripts/manutentore.mjs",
+    "fiducia:migra": "node scripts/fiducia-migra.mjs",
+    "fiducia:sana": "node scripts/fiducia-sana.mjs",
+    "radici:migra": "node scripts/radici-migra.mjs",
+    "domande:migra": "node scripts/domande-migra.mjs",
+    "mittenti:migra": "node scripts/mittenti-migra.mjs",
+    "db:conta": "node scripts/conta-documenti.mjs"
   },
   "devDependencies": {
+    "@electron/fuses": "2.1.3",
     "@playwright/test": "^1.49.0",
-    "electron": "^44.7.0",
+    "electron": "^44.10.2",
     "electron-builder": "^25.1.8",
     "typescript": "^5.9.3"
   },
@@ -56,6 +74,8 @@
     "files": [
       "src/**/*",
       "assets/**/*",
+      "giochi/**/*",
+      "generato/**/*",
       "package.json"
     ],
     "protocols": [
@@ -100,10 +120,27 @@
       "identity": null,
       "darkModeSupport": true,
       "extendInfo": {
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Codice",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["com.netscape.javascript-source", "public.python-script", "public.json", "public.xml", "public.css", "net.daringfireball.markdown", "public.shell-script", "public.c-source", "public.c-header", "public.c-plus-plus-source", "public.c-plus-plus-header", "com.sun.java-source", "public.swift-source", "public.php-script", "public.ruby-script", "public.perl-script", "public.yaml"]
+          },
+          {
+            "CFBundleTypeName": "Codice (altre estensioni)",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts", "py", "pyw", "pyi", "json", "jsonc", "json5", "webmanifest", "geojson", "xml", "xsl", "xslt", "xsd", "csproj", "css", "scss", "sass", "less", "md", "markdown", "mdx", "sh", "bash", "zsh", "ksh", "fish", "ps1", "psm1", "psd1", "c", "h", "cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "ino", "cs", "csx", "java", "kt", "kts", "swift", "go", "rs", "php", "phtml", "rb", "rake", "gemspec", "pl", "pm", "lua", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "r", "dart"]
+          }
+        ],
         "NSBluetoothAlwaysUsageDescription": "Filo usa il Bluetooth quando gli chiedi di accenderlo, di spegnerlo o di collegare un dispositivo.",
         "NSDocumentsFolderUsageDescription": "Filo legge i documenti di questa cartella per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
         "NSDesktopFolderUsageDescription": "Filo legge i documenti della Scrivania per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
-        "NSDownloadsFolderUsageDescription": "Filo legge i documenti scaricati per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer."
+        "NSDownloadsFolderUsageDescription": "Filo legge i documenti scaricati per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
+        "NSAppleEventsUsageDescription": "Filo chiede al Finder di spostare le icone della Scrivania quando gli chiedi di metterle in ordine.",
+        "NSMicrophoneUsageDescription": "Filo usa il microfono quando lo concedi a un sito, quando detti e quando registri lo schermo. La registrazione resta sul tuo computer.",
+        "NSCameraUsageDescription": "Filo usa la telecamera quando la concedi a un sito e quando registri lo schermo. La registrazione resta sul tuo computer."
       },
       "publish": [
         {
@@ -146,6 +183,7 @@
       "artifactName": "Filo-Linux.${ext}",
       "icon": "assets/icons/icon-1024.png",
       "category": "Network",
+      "description": "Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.",
       "desktop": {
         "StartupWMClass": "Filo"
       },
@@ -165,10 +203,15 @@
         "repo": "Filo"
       }
     ],
+    "beforePack": "src/main/preloadPacchetto.js",
     "afterPack": "scripts/after-pack.js"
   },
   "dependencies": {
+    "dictionary-en": "4.0.0",
+    "dictionary-en-gb": "3.0.0",
     "electron-updater": "^6.8.3",
+    "hash-wasm": "4.12.0",
+    "hunspell-wasm": "0.3.0",
     "jpeg-js": "^0.4.4",
     "unpdf": "^1.8.1"
   }

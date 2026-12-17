@@ -9,17 +9,21 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { EventEmitter } from 'node:events';
 import { aspettaChe } from '../helpers/attese.mjs';
+import { chiamateDaiCampi } from '../helpers/mazziFinti.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 require(join(ROOT, 'src', 'shared', 'constants.js'));
+require(join(ROOT, 'src', 'shared', 'contenutoEsterno.js'));
 require(join(ROOT, 'src', 'shared', 'messages.js'));
 require(join(ROOT, 'src', 'shared', 'decks.js'));
+require(join(ROOT, 'src', 'shared', 'chatErrors.js'));
 require(join(ROOT, 'src', 'shared', 'scryfallQuery.js'));
 require(join(ROOT, 'src', 'shared', 'deckChat.js'));
 require(join(ROOT, 'src', 'shared', 'deckOpinions.js'));
 require(join(ROOT, 'src', 'main', 'services', 'deckChats.js'));
+require(join(ROOT, 'src', 'shared', 'actionTools.js'));
 
 const { MSG } = globalThis.SN_MSG;
 const Decks = globalThis.SN_DECKS;
@@ -55,16 +59,28 @@ let puts = 0;
 globalThis.SN_DECK_STORE = {
   get: async (id) => db.get(id) || null,
   put: async (deck) => { puts += 1; db.set(deck.id, deck); return deck; },
+  edit: async (id, fn) => {
+    const d = db.get(id);
+    if (!d) return null;
+    const next = fn(d);
+    if (next === d) return d;
+    puts += 1; db.set(id, next); return next;
+  },
   list: async () => [...db.values()],
 };
 
-// Modello finto: `modelHangs` non risponde mai finché la chiamata non viene annullata.
+// Modello finto: `modelHangs` non risponde mai finché la chiamata non viene annullata. `aiReply` dice cosa decide il
+// modello coi campi di una volta: il primo giro li chiama come strumenti (chiamateDaiCampi), quello dopo gli esiti scrive
+// la `reply`.
 let aiReply = '{}';
 let modelHangs = false;
 let cancello = null;
 const aiCalls = [];
+// `aiTurno`: un modello finto che sceglie la risposta chiamata per chiamata (n da 1), al posto di `aiReply`.
+let aiTurno = null;
 const handleAIRequest = async (args) => {
   aiCalls.push(args);
+  if (aiTurno) return aiTurno(args, aiCalls.length);
   if (cancello) await cancello;
   if (modelHangs) {
     await new Promise((_, reject) => {
@@ -74,7 +90,13 @@ const handleAIRequest = async (args) => {
       s.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true });
     });
   }
-  return { text: aiReply };
+  let j = null;
+  try { j = JSON.parse(aiReply); } catch (_) {}
+  const testo = j && typeof j.reply === 'string' ? j.reply : '';
+  const msgs = (args.payload && args.payload.messages) || [];
+  if (!args.tools || (msgs[msgs.length - 1] || {}).role === 'tool') return { text: testo, toolCalls: [] };
+  const toolCalls = chiamateDaiCampi(j).map((c, i) => ({ id: `c${aiCalls.length}_${i}`, name: c.name, arguments: JSON.stringify(c.args) }));
+  return toolCalls.length ? { text: '', toolCalls } : { text: testo, toolCalls: [] };
 };
 
 const handlers = new Map();
@@ -97,7 +119,30 @@ function seedDeck() {
 
 beforeEach(() => {
   db.clear(); puts = 0; aiCalls.length = 0;
-  aiReply = '{}'; modelHangs = false; searchHangs = false; searchError = null; cancello = null;
+  aiReply = '{}'; modelHangs = false; searchHangs = false; searchError = null; cancello = null; aiTurno = null;
+});
+
+// #1302: il giro che segue un rifiuto di Scryfall, fermato dal tetto prima di una parola: la bolla dice la lunghezza
+// massima e porta il tasto per le Preferenze, non «riformula». La query rifiutata è arrivata al modello col suo motivo.
+test('il giro dopo una query rifiutata fermato dal tetto: la bolla dice la lunghezza massima, non di riformulare', async () => {
+  const CE = globalThis.SN_CHAT_ERRORS;
+  const deck = seedDeck();
+  searchError = Object.assign(new Error('Scryfall 400'), { status: 400, details: 'unknown keyword' });
+  aiTurno = (args, n) => {
+    if (n === 1) return { text: '', toolCalls: [{ id: 'q', name: 'cerca_carte', arguments: '{"query":"o:hast3 t:creatur"}' }], finishReason: 'tool_calls' };
+    const esito = args.payload.messages.at(-1);
+    assert.equal(esito.role, 'tool');
+    assert.match(esito.content, /Scryfall ha rifiutato la query/);
+    assert.match(esito.content, /unknown keyword/);
+    throw CE.erroreTagliata('length');
+  };
+  const r = await chat({ deckId: deck.id, text: 'creature con rapidità', reasoningReqId: 'q1' }, scheda(1));
+  assert.equal(aiCalls.length, 2);
+  assert.equal(r.ok, false);
+  assert.match(r.error, /lunghezza massima/);
+  assert.doesNotMatch(r.error, /riformulare/);
+  assert.equal(r.code, 'RISPOSTA_TAGLIATA');
+  assert.equal(CE.rimedioPagina(r)?.dove, 'preferenze');
 });
 
 test('Ferma annulla davvero la chiamata al modello e il turno torna «fermato»', async () => {

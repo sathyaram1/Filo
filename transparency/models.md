@@ -2,13 +2,13 @@
 id: models
 title: Politica sui modelli
 subtitle: Le motivazioni etiche che governano la scelta dei modelli.
-updated: 2026-09-26
+updated: 2026-12-08
 order: 1
 ---
 
 Filo usa modelli linguistici (LLM) ovunque, spesso in modo invisibile: riordinano le tab, riassumono pagine, giudicano feedback, aggiornano memorie... L'AI non è un accessorio di Filo: è costituente. E data l'importanza che questa tecnologia avrà per l'umanità ([qui la mia visione a riguardo](https://singolarita.com)) è importante scegliere quali modelli usare considerando più del solo rapporto costo/prestazioni.
 
-**In breve.** Con i crediti di Filo girano tre sole categorie di modelli: quelli di **Anthropic**, i modelli a **pesi aperti** serviti da fornitori **indipendenti** o eseguiti in locale, e pochi **modelli stretti** (classificatori, voce) di produttori indipendenti, elencati per nome. Puoi disattivare anche Anthropic con un interruttore, o usare qualunque altro modello con una tua chiave OpenRouter. Il resto del documento spiega perché.
+**In breve.** Con i crediti di Filo girano tre sole categorie di modelli: quelli di **Anthropic**, i modelli a **pesi aperti** serviti da fornitori **indipendenti** o eseguiti in locale, e pochi **modelli stretti** (classificatori, voce) di produttori indipendenti, elencati per nome. Puoi disattivare anche Anthropic con un interruttore. Con una tua chiave OpenRouter e un altro interruttore nelle Opzioni puoi usare anche i modelli dei produttori che escludo, come Gemini o Grok, tranne i fornitori che ho visto servire male e, se hai scelto «Solo modelli a pesi aperti», i modelli proprietari. Il resto del documento spiega perché.
 
 Il mio impegno è su due fronti:
 
@@ -33,17 +33,17 @@ Con i crediti di Filo (e nello sviluppo di Filo stesso) girano solo tre categori
 
 Ogni modello stretto ammesso è elencato qui sotto per nome, con la data e il motivo, e viene rivalutato a ogni revisione del documento. Questi modelli sono i migliori per il compito, ma resta sempre una strada a pesi aperti. L'interruttore che spegne i modelli proprietari spegne anche questi.
 
-**Ammessi oggi:** Jev (TypeSafe), da settembre 2026. Risponde solo a domande chiuse. Da rivedere a dicembre 2026, o prima se escono equivalenti a pesi aperti.
+**Ammessi oggi:** Jev (TypeSafe), da settembre 2026. Risponde solo a domande chiuse. Da rivedere a dicembre 2026, o prima se escono equivalenti a pesi aperti. Lo uso in due punti: la ricerca fra i feedback, che faccio solo io, e la corsia veloce della chat, che legge il tuo messaggio mentre il modello della chat pensa e, solo quando è sicura, esegue subito un comando semplice. In tutti e due il modello linguistico resta sotto e decide quando Jev manca, sbaglia o non risponde, e con l'interruttore dei pesi aperti Jev non viene chiamato. Le sue risposte non servono ad addestrare nient'altro.
 
 ElevenLabs (sintesi vocale, modello Eleven v3), da settembre 2026. Lo compro direttamente da ElevenLabs e lo uso solo per la voce del video di presentazione di Filo. Dentro Filo la lettura ad alta voce resta a pesi aperti. ElevenLabs non addestra modelli linguistici generalisti e nessun laboratorio escluso è fra i suoi soci. Le riserve sono tre. Nella sua piattaforma di agenti [rivende modelli di OpenAI e di Google](https://elevenlabs.io/docs/agents-platform/customization/llm), che io non compro. I suoi modelli [girano su Google Cloud](https://www.prnewswire.com/news-releases/elevenlabs-partners-with-google-cloud-for-cloud-services-and-the-latest-nvidia-blackwell-gpus-302697853.html). Da giugno 2026 [inserisce nell'audio la filigrana SynthID](https://help.elevenlabs.io/hc/en-us/articles/48099714323857-Is-my-audio-being-watermarked-right-now) di Google DeepMind, e non risulta se Google venga pagata per questo. Da rivedere a dicembre 2026.
 
 La regola non è "mai il produttore": da Anthropic compro esattamente dal produttore, in quanto è l'unico laboratorio di frontiera che voglio finanziare. La regola è **non finanziare chi non ritengo si stia comportando responsabilmente**, e per farlo basta non comprare da loro il servizio. I pesi sono un'altra cosa: un modello aperto servito da terzi, o eseguito sul tuo computer, non genera un centesimo per il laboratorio che l'ha addestrato.
 
-Non verranno quindi mai usati, attraverso i crediti di Filo, i **servizi** di **OpenAI** (ChatGPT), **xAI/SpaceX** (Grok), **Meta** (l'azienda che controlla Facebook e Instagram, e produce MuseSpark), **Google** (formalmente Alphabet, che produce Gemini) e dei laboratori cinesi (Moonshot, Z.ai, Alibaba, DeepSeek...). Le ragioni sono nelle sezioni che seguono.
+Non verranno quindi mai usati, attraverso i crediti di Filo, i **servizi** di **OpenAI** (ChatGPT), **xAI/SpaceX** (Grok), **Meta** (l'azienda che controlla Facebook e Instagram, e produce MuseSpark), **Google** (formalmente Alphabet, che produce Gemini), **Mistral**, **Cohere**, **NVIDIA**, **Hexgrad** e dei laboratori cinesi **Z.ai**, **Moonshot AI**, **Alibaba/Qwen**, **DeepSeek**, **MiniMax** e **Xiaomi**. Le ragioni sono nelle sezioni che seguono.
 
 **Come è applicata:** Filo non compra dai fornitori direttamente: passa da un servizio (OpenRouter) che smista le richieste e sceglie da sé chi ospita ogni modello. Lasciato a sé, prima o poi manderebbe la richiesta anche al produttore escluso da questa policy. Quindi la lista di esclusione viaggia con ogni richiesta, e **a risposta arrivata Filo registra chi l'ha effettivamente servita** e segnala se è qualcuno che doveva essere fuori.
 
-**Con una tua chiave OpenRouter puoi usare quello che vuoi:** non ti impongo limiti con i tuoi soldi. I limiti valgono solo per i crediti di Filo.
+**Con una tua chiave OpenRouter puoi usare anche i produttori che escludo, basta un interruttore nelle Opzioni:** con i tuoi soldi non ti impongo le mie scelte etiche, e funzionano anche modelli come Gemini o Grok. Restano esclusi due casi. I fornitori che ho visto servire male, per esempio rispondendo con la risposta di un'altra richiesta: lì il problema è la qualità di quello che ricevi, non chi paghi. E, se accendi «Solo modelli a pesi aperti», anche chi produce i modelli: quella scelta è tua e vale anche per la tua chiave. Coi crediti di Filo l'esclusione vale sempre per intero.
 
 ## Se non la pensi come me
 

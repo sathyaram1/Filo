@@ -10,17 +10,43 @@
   const n = (k) => (k < NUMERI.length ? NUMERI[k] : String(k));
   const TITOLI = {
     CERCA_WEB: ['Cercato sul web', (k) => `Fatte ${n(k)} ricerche sul web`, 'ricerca'],
+    IMMAGINI_WEB: ['Cercate immagini', (k) => `Fatte ${n(k)} ricerche di immagini`, 'immagini'],
+    GENERA_IMMAGINE: ['Disegnata un\'immagine', (k) => `Disegnate ${n(k)} immagini`, 'disegno'],
     CERCA_CHAT: ['Cercato nel filo', (k) => `Fatte ${n(k)} ricerche nel filo`, 'filo'],
+    ESPANDI_FILO: ['Riletto il filo', (k) => `Riletto ${n(k)} volte il filo`, 'filo'],
+    LEGGI_ESITO: ['Letto il seguito di un esito', (k) => `Letti ${n(k)} seguiti di esiti lunghi`, 'filo'],
     RICORDO_FILO: ['Ricordato dal filo', (k) => `Ricordati ${n(k)} pezzi del filo`, 'ricordo'],
     LEGGI_FILE: ['Letto un file', (k) => `Letti ${n(k)} file`, 'file'],
     LEGGI_DOCUMENTO: ['Letto un documento', (k) => `Letti ${n(k)} documenti`, 'documento'],
+    LEGGI_PAGINA: ['Letta una pagina', (k) => `Lette ${n(k)} pagine`, 'pagina web'],
+    ELEMENTI_PAGINA: ['Guardata una pagina', (k) => `Guardata una pagina ${n(k)} volte`, 'pagina web'],
+    CLICCA: ['Cliccato nella pagina', (k) => `Fatti ${n(k)} clic nella pagina`, 'clic'],
+    SCRIVI_NELLA_PAGINA: ['Scritto in un campo', (k) => `Scritto in ${n(k)} campi`, 'campo'],
+    TRASCRIVI_MEDIA: ['Trascritto un audio', (k) => `Trascritti ${n(k)} audio`, 'audio'],
+    RITAGLIA_VIDEO: ['Tagliate delle clip', (k) => `Tagliate clip da ${n(k)} video`, 'clip'],
+    VEDI_SCHERMO: ['Guardato lo schermo', (k) => `Guardato lo schermo ${n(k)} volte`, 'schermo'],
+    USA_COMPUTER: ['Usata un\'altra applicazione', (k) => `Fatti ${n(k)} gesti in altre applicazioni`, 'gesto'],
     CERCA_DOCUMENTI: ['Cercato fra i documenti', (k) => `Fatte ${n(k)} ricerche fra i documenti`, 'documenti'],
+    CERCA_SALVATE: ['Cercato fra le pagine salvate', (k) => `Fatte ${n(k)} ricerche fra le pagine salvate`, 'pagine salvate'],
+    APRI_SALVATA: ['Aperta una pagina salvata', (k) => `Aperte ${n(k)} pagine salvate`, 'pagina salvata'],
+    TOGLI_SALVATA: ['Cambiata «Aperti per dopo»', (k) => `Cambiata ${n(k)} volte «Aperti per dopo»`, 'pagina salvata'],
+    SCHEDE_CHIUSE: ['Cercato fra le schede chiuse', (k) => `Fatte ${n(k)} ricerche fra le schede chiuse`, 'schede chiuse'],
+    RIAPRI_SCHEDA: ['Riaperta una scheda chiusa', (k) => `Riaperte ${n(k)} schede chiuse`, 'scheda chiusa'],
+    RIPRENDI_AUDIO: ['Fatta ripartire la musica', (k) => `Fatta ripartire la musica ${n(k)} volte`, 'musica'],
+    PAUSA_AUDIO: ['Messa in pausa la musica', (k) => `Messa in pausa la musica ${n(k)} volte`, 'musica'],
+    MOSTRA_SCHEDA: ['Portato su una scheda', (k) => `Portato su una scheda ${n(k)} volte`, 'scheda'],
+    BLOCCA_SCHEDA: ['Bloccata una scheda', (k) => `Bloccate ${n(k)} schede`, 'scheda bloccata'],
+    SBLOCCA_SCHEDA: ['Sbloccata una scheda', (k) => `Sbloccate ${n(k)} schede`, 'scheda sbloccata'],
+    OSSERVA_SCHEDA: ['Osservazione di una scheda', (k) => `Osservazione di ${n(k)} schede`, 'osservazione'],
+    SALVA_PER_DOPO: ['Salvata una pagina per dopo', (k) => `Salvate ${n(k)} pagine per dopo`, 'pagina salvata'],
+    CERCA_IMMAGINE: ['Cercata un\'immagine', (k) => `Cercate ${n(k)} immagini`, 'immagine'],
     LEGGI_TRASPARENZA: ['Riletta la trasparenza', (k) => `Rilette ${n(k)} pagine di trasparenza`, 'trasparenza'],
     LEGGI_IMPOSTAZIONI: ['Lette le impostazioni', (k) => `Lette le impostazioni ${n(k)} volte`, 'impostazioni'],
     CAPACITA_DETTAGLIO: ['Verificato cosa so fare', (k) => `Verificato cosa so fare ${n(k)} volte`, 'capacità'],
     NAVIGA: ['Aperta una pagina', (k) => `Aperte ${n(k)} pagine`, 'pagina'],
     APRI_FILE: ['Mostrato un file', (k) => `Mostrati ${n(k)} file`, 'file'],
     RINOMINA_FILE: ['Dato un nome ai file', (k) => `Dato un nome ai file ${n(k)} volte`, 'nomi dei file'],
+    ELIMINA_FILE: ['Tolti dei file', (k) => `Tolti dei file ${n(k)} volte`, 'file tolti'],
     TIMER: ['Avviato un timer', (k) => `Avviati ${n(k)} timer`, 'timer'],
     SVEGLIA: ['Messa una sveglia', (k) => `Messe ${n(k)} sveglie`, 'sveglia'],
     CANCELLA_SVEGLIA: ['Tolta una sveglia', (k) => `Tolte ${n(k)} sveglie`, 'sveglia'],
@@ -29,77 +55,152 @@
     SALVA_APPUNTO: ['Scritto un appunto', (k) => `Scritti ${n(k)} appunti`, 'appunto'],
     SALVA_LEZIONE: ['Memorizzata una cosa', (k) => `Memorizzate ${n(k)} cose`, 'memoria'],
     DIMENTICA: ['Dimenticata una cosa', (k) => `Dimenticate ${n(k)} cose`, 'memoria'],
+    TOGLI_CHAT: ['Tolta una conversazione', (k) => `Tolte ${n(k)} conversazioni`, 'conversazione'],
+    RIMETTI_CHAT: ['Rimessa una conversazione', (k) => `Rimesse ${n(k)} conversazioni`, 'conversazione'],
+    CORREGGI_MEMORIA: ['Corretta una cosa', (k) => `Corrette ${n(k)} cose`, 'memoria'],
+    LEGGI_MEMORIA: ['Riletta la memoria', (k) => `Riletta la memoria ${n(k)} volte`, 'memoria'],
     CANCELLA_MEMORIA: ['Cancellata la memoria', (k) => `Cancellata la memoria ${n(k)} volte`, 'memoria'],
     CANCELLA_PAGINE: ['Cancellate pagine visitate', (k) => `Cancellate pagine visitate ${n(k)} volte`, 'pagine visitate'],
+    SVUOTA_CACHE: ['Svuotata la cache', (k) => `Svuotata la cache ${n(k)} volte`, 'cache'],
     IMPOSTA_PREFERENZA: ['Cambiata un\'impostazione', (k) => `Cambiate ${n(k)} impostazioni`, 'impostazione'],
     IMPOSTA_ESTETICA: ['Cambiato l\'aspetto', (k) => `Cambiati ${n(k)} dettagli dell'aspetto`, 'aspetto'],
     ANNULLA_CAMBIO: ['Rimesso com\'era', (k) => `Rimessi com'erano ${n(k)} cambi`, 'annullo'],
     TOGLI_PERMESSO_SITO: ['Tolto un permesso', (k) => `Tolti ${n(k)} permessi`, 'permesso'],
     ESEGUI_COMANDO: ['Eseguito un comando', (k) => `Eseguiti ${n(k)} comandi`, 'comando'],
     PULISCI_TAB: ['Riordinate le schede', (k) => `Riordinate le schede ${n(k)} volte`, 'schede'],
+    CHIUDI_SCHEDE: ['Chiuse delle schede', (k) => `Chiuse schede ${n(k)} volte`, 'schede'],
     CANCELLA_ARCHIVIO: ['Eliminate schede dall\'archivio', (k) => `Eliminate schede dall'archivio ${n(k)} volte`, 'archivio'],
     INVIA_FEEDBACK: ['Preparata una segnalazione', (k) => `Preparate ${n(k)} segnalazioni`, 'segnalazione'],
     ONBOARDING: ['Proseguita l\'accoglienza', (k) => `Proseguita l'accoglienza ${n(k)} volte`, 'accoglienza'],
+    // #533 — il nodo non la mostra (è conto del motore), ma un titolo lo ha come ogni azione registrata.
+    DICHIARA_USCITE: ['Detto cosa potrà fare', (k) => `Detto ${n(k)} volte cosa potrà fare`, 'dichiarazione'],
     PROXY_TAB: ['Aperta la scheda da un altro paese', (k) => `Aperte ${n(k)} schede da un altro paese`, 'paese'],
     RIMUOVI_PROXY: ['Riportata la scheda in Italia', (k) => `Riportate ${n(k)} schede in Italia`, 'paese'],
     RIMUOVI_PROXY_TUTTE: ['Riportate le schede in Italia', (k) => `Riportate le schede in Italia ${n(k)} volte`, 'paese'],
     REGOLA_PROXY_DOMINIO: ['Salvata una regola sul paese', (k) => `Salvate ${n(k)} regole sul paese`, 'regola'],
     RIMUOVI_REGOLA_PROXY: ['Tolta una regola sul paese', (k) => `Tolte ${n(k)} regole sul paese`, 'regola'],
+    TIENI_APERTA: ['Salvato un sito da tenere aperto', (k) => `Salvati ${n(k)} siti da tenere aperti`, 'siti aperti'],
+    NON_TENERE_APERTA: ['Tolto un sito da tenere aperto', (k) => `Tolti ${n(k)} siti da tenere aperti`, 'siti aperti'],
     COMANDO_FINESTRA: ['Azionata la finestra', (k) => `Azionata la finestra ${n(k)} volte`, 'finestra'],
+    ACCOUNT: ['Sistemato l\'accesso', (k) => `Sistemato l'accesso ${n(k)} volte`, 'accesso'],
     CARTA_HOME: ['Sistemata una carta della home', (k) => `Sistemate ${n(k)} carte della home`, 'carta'],
+    BARRA_SITI: ['Sistemati i collegamenti della home', (k) => `Sistemati i collegamenti della home ${n(k)} volte`, 'collegamenti'],
     SPOSTA_ICONA: ['Spostata un\'icona', (k) => `Spostate ${n(k)} icone`, 'icona'],
+    PANNELLO_APP: ['Sistemato il pannello degli strumenti', (k) => `Sistemato il pannello degli strumenti ${n(k)} volte`, 'pannello'],
     STILE_PAGINA: ['Cambiato l\'aspetto della pagina', (k) => `Cambiato l'aspetto della pagina ${n(k)} volte`, 'aspetto della pagina'],
     RIPRISTINA_STILE_PAGINA: ['Rimessa la pagina com\'era', (k) => `Rimesse ${n(k)} pagine com'erano`, 'aspetto della pagina'],
+    DIMENTICA_SITO: ['Dimenticato un sito', (k) => `Dimenticati ${n(k)} siti`, 'cookie'],
     ZOOM_PAGINA: ['Cambiato lo zoom', (k) => `Cambiato lo zoom ${n(k)} volte`, 'zoom'],
+    TRADUCI_PAGINA: ['Comandata la traduzione della pagina', (k) => `Comandata la traduzione della pagina ${n(k)} volte`, 'traduzione'],
     VOLUME: ['Cambiato il volume', (k) => `Cambiato il volume ${n(k)} volte`, 'volume'],
     BLUETOOTH: ['Comandato il Bluetooth', (k) => `Comandato il Bluetooth ${n(k)} volte`, 'Bluetooth'],
     WIFI: ['Comandato il Wi-Fi', (k) => `Comandato il Wi-Fi ${n(k)} volte`, 'Wi-Fi'],
+    ORDINA_DESKTOP: ['Sistemate le icone del desktop', (k) => `Sistemate le icone del desktop ${n(k)} volte`, 'desktop'],
+    BLOCCA_PC: ['Bloccato il computer', (k) => `Bloccato il computer ${n(k)} volte`, 'computer'],
+    REGISTRA_SCHERMO: ['Registrato lo schermo', (k) => `Registrato lo schermo ${n(k)} volte`, 'schermo'],
+    PULSANTE_PREFERENZE: ['Usato un pulsante delle Preferenze', (k) => `Usati ${n(k)} pulsanti delle Preferenze`, 'Preferenze'],
+    RIMEDIO_CREDITI: ['Lavorato sui crediti', (k) => `Lavorato sui crediti ${n(k)} volte`, 'crediti'],
     INSTALLA_AGGIORNAMENTO: ['Avviato l\'aggiornamento', (k) => `Avviato l'aggiornamento ${n(k)} volte`, 'aggiornamento'],
+    // Gli strumenti della chat dei Mazzi (#1372): src/main/services/chatDeiMazziStrumenti.js.
+    CERCA_CARTE: ['Cercate carte', (k) => `Fatte ${n(k)} ricerche di carte`, 'ricerca di carte'],
+    CARTE_DEI_MAZZI: ['Scelte carte dagli altri mazzi', (k) => `Scelte carte dagli altri mazzi ${n(k)} volte`, 'altri mazzi'],
+    IMPOSTA_COMMANDER: ['Impostato il commander', (k) => `Impostato il commander ${n(k)} volte`, 'commander'],
+    IMPORTA_LISTA: ['Riconosciuta una lista', (k) => `Riconosciute ${n(k)} liste`, 'lista'],
+    AGGIUNGI_CARTE: ['Aggiunte carte al mazzo', (k) => `Aggiunte carte al mazzo ${n(k)} volte`, 'aggiunte'],
+    IMPOSTA_BUDGET: ['Cambiato il budget', (k) => `Cambiato il budget ${n(k)} volte`, 'budget'],
+    CALCOLA_PROBABILITA: ['Calcolata una probabilità', (k) => `Calcolate ${n(k)} probabilità`, 'probabilità'],
+    TAGGA_CARTE: ['Taggate le carte', (k) => `Taggate le carte ${n(k)} volte`, 'tag'],
+    VALUTA_CARTE: ['Valutate le carte', (k) => `Valutate le carte ${n(k)} volte`, 'pareri'],
+    ORDINA_LISTA: ['Riordinata la lista', (k) => `Riordinata la lista ${n(k)} volte`, 'ordine'],
+    SVUOTA_CHAT: ['Chiesto di svuotare la chat', (k) => `Chiesto ${n(k)} volte di svuotare la chat`, 'chat'],
+    CARTE_MOSTRATE: ['Riletta una lista', (k) => `Rilette ${n(k)} liste`, 'liste'],
   };
   const MAX_DETTAGLI = 3;
 
   const pulisci = (t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
-  // «Timer avviato · Pasta · 5 min» → «Pasta · 5 min»; «Cerco sul web: orari» → «orari». Senza separatore, niente.
-  function dettaglioDi(testo) {
-    const t = pulisci(testo);
-    const m = t.match(/^[^·:]*?(?:\s·\s|:\s)(.+)$/);
-    return m ? m[1].trim() : '';
-  }
-  const primoPezzo = (d) => pulisci(d).split(' · ')[0];
-  function elenco(pezzi) {
-    const unici = [];
-    for (const p of pezzi) if (p && !unici.includes(p)) unici.push(p);
-    const mostrati = unici.slice(0, MAX_DETTAGLI);
-    const restano = unici.length - mostrati.length;
-    return mostrati.length ? `${mostrati.join(', ')}${restano > 0 ? ` +${restano}` : ''}` : '';
-  }
 
-  // `voci`: [{ tipo, testo, esito: 'ok' | 'fallita' | 'chiesta', dettaglio? }]. Una fallita o in attesa di conferma
-  // ha già la sua frase (la riga del diario dice cosa non è successo): il titolo non promette il contrario.
+  // Ogni voce è una riga a pezzi (#2648): una frase tutta di Filo è un pezzo solo, un testo non suo resta un pezzo suo
+  // anche nel titolo, mai cucito nelle sue parole. Una strada sola per i due casi; la frase piatta la ricompone SN_ESITO.
+  const riquadro = (p) => !!p && typeof p === 'object' && typeof p.citazione === 'string';
+  const piatto = (p) => global.SN_ESITO.piatto(p);
+  function pulite(parti) {
+    const out = [];
+    for (const p of parti) {
+      if (typeof p === 'string') {
+        if (typeof out[out.length - 1] === 'string') out[out.length - 1] += p; else out.push(p);
+      } else if (riquadro(p) && pulisci(p.citazione)) out.push({ ...p, citazione: pulisci(p.citazione) });
+    }
+    const s = out.map((p) => (typeof p === 'string' ? p.replace(/\s+/g, ' ') : p));
+    if (typeof s[0] === 'string') s[0] = s[0].trimStart();
+    if (typeof s[s.length - 1] === 'string') s[s.length - 1] = s[s.length - 1].trimEnd();
+    return s.filter((p) => p !== '');
+  }
+  const parti = (x) => pulite(Array.isArray(x.parti) && x.parti.some(riquadro) ? x.parti : [String(x.testo == null ? '' : x.testo)]);
+  // «Timer avviato · Pasta · 5 min» → «Pasta · 5 min»; «Cerco sul web: orari» → «orari». Senza separatore, niente.
+  // Il separatore lo cerca solo fra le parole di Filo prima del primo riquadro.
+  function dettaglio(x) {
+    if (Array.isArray(x.dettaglio)) return pulite(x.dettaglio);
+    const d = pulisci(x.dettaglio);
+    if (d) return [d];
+    const p = parti(x);
+    const m = typeof p[0] === 'string' ? p[0].match(/^[^·:]*?(?:\s·\s|:\s)([\s\S]*)$/) : null;
+    return m ? pulite([m[1], ...p.slice(1)]) : [];
+  }
+  const dettaglioDi = (testo) => piatto(dettaglio({ testo }));
+  function primoPezzoParti(d) {
+    const out = [];
+    for (const p of d) {
+      const i = typeof p === 'string' ? p.indexOf(' · ') : -1;
+      if (i >= 0) { out.push(p.slice(0, i)); break; }
+      out.push(p);
+    }
+    return pulite(out);
+  }
+  function elencoParti(liste) {
+    const viste = [];
+    const unici = [];
+    for (const l of liste) {
+      const k = piatto(l);
+      if (k && !viste.includes(k)) { viste.push(k); unici.push(l); }
+    }
+    const restano = unici.length - MAX_DETTAGLI;
+    return pulite([...unici.slice(0, MAX_DETTAGLI).flatMap((l, i) => (i ? [', ', ...l] : l)), restano > 0 ? ` +${restano}` : '']);
+  }
+  // Una frase quando è tutta di Filo, i pezzi quando porta un riquadro.
+  const titolo = (p) => (p.some(riquadro) ? p : piatto(p));
+
+  // `voci`: [{ tipo, testo, esito: 'ok' | 'fallita' | 'chiesta', dettaglio?, parti? }]. Una fallita o in attesa di
+  // conferma ha già la sua frase (la riga del diario dice cosa non è successo): il titolo non promette il contrario.
   function titoloNodo(voci) {
     const v = (Array.isArray(voci) ? voci : []).filter(Boolean);
     if (!v.length) return '';
     if (v.length === 1) {
       const x = v[0];
       const t = TITOLI[String(x.tipo || '').toUpperCase()];
-      if (x.esito !== 'ok' || !t) return pulisci(x.testo) || (t ? t[0] : 'Azione');
-      const d = pulisci(x.dettaglio) || dettaglioDi(x.testo);
-      return d ? `${t[0]} · ${d}` : t[0];
+      if (x.esito !== 'ok' || !t) {
+        const r = parti(x);
+        return titolo(r.length ? r : [t ? t[0] : 'Azione']);
+      }
+      const d = dettaglio(x);
+      return titolo(d.length ? [`${t[0]} · `, ...d] : [t[0]]);
     }
     const tipo = String(v[0].tipo || '').toUpperCase();
     const t = TITOLI[tipo];
     const stesso = !!t && v.every((x) => String(x.tipo || '').toUpperCase() === tipo && x.esito === 'ok');
     if (stesso) {
-      const d = elenco(v.map((x) => primoPezzo(pulisci(x.dettaglio) || dettaglioDi(x.testo))));
-      return d ? `${t[1](v.length)} · ${d}` : t[1](v.length);
+      const d = elencoParti(v.map((x) => primoPezzoParti(dettaglio(x))));
+      return titolo(d.length ? [`${t[1](v.length)} · `, ...d] : [t[1](v.length)]);
     }
+    // Tipi diversi: il nome breve di ciascuno, o le prime parole di Filo della sua riga.
     const nomi = v.map((x) => {
       const tt = TITOLI[String(x.tipo || '').toUpperCase()];
-      return tt ? tt[2] : primoPezzo(pulisci(x.testo).split(/:\s/)[0]).toLowerCase();
+      if (tt) return [tt[2]];
+      const p0 = parti(x)[0];
+      return primoPezzoParti([typeof p0 === 'string' ? p0.split(/:\s/)[0].toLowerCase() : '']);
     });
-    const d = elenco(nomi);
+    const d = elencoParti(nomi);
     const testa = v.every((x) => x.esito === 'fallita') ? `${v.length} azioni non riuscite` : `${v.length} azioni`;
-    return d ? `${testa} · ${d}` : testa;
+    return titolo(d.length ? [`${testa} · `, ...d] : [testa]);
   }
 
   // ===== Il disegno =====
@@ -143,17 +244,21 @@
     return Math.hypot(p[0], p[1] / 0.86);
   }
 
-  function ms(v, base) {
-    const t = String(v || '').trim();
-    const m = t.match(/^(\d+(?:\.\d+)?)(ms|s)$/);
-    if (!m) return base;
-    const x = Number(m[1]) * (m[2] === 's' ? 1000 : 1);
-    return Number.isFinite(x) ? Math.min(10000, Math.max(0, x)) : base;
+  // Un titolo a pezzi: le parole di Filo come testo, il testo altrui nel suo riquadro (lo stile sta in dashboard.css).
+  function scriviAPezzi(el, parti) {
+    el.replaceChildren();
+    for (const p of parti) {
+      if (typeof p === 'string') { el.append(p); continue; }
+      if (!riquadro(p)) continue;
+      const q = document.createElement('span');
+      q.className = 'dash-altrui';
+      q.textContent = p.citazione;
+      el.append(q);
+    }
   }
-
   let hint = null;
   function mostraHint(el, testo) {
-    if (!testo) return;
+    if (!testo || (Array.isArray(testo) && !testo.length)) return;
     if (!hint) {
       hint = document.createElement('div');
       hint.className = 'dash-filo-hint';
@@ -161,8 +266,11 @@
       document.body.appendChild(hint);
     }
     const r = el.getBoundingClientRect();
-    hint.textContent = testo;
-    hint.style.left = `${r.left + r.width / 2}px`;
+    if (Array.isArray(testo)) scriviAPezzi(hint, testo); else hint.textContent = testo;
+    // Centrato sul nodo ma dentro la vista: un titolo intero è largo, e il filo sta sul bordo sinistro della chat.
+    const w = hint.offsetWidth;
+    const vw = document.documentElement.clientWidth;
+    hint.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - w / 2, vw - w - 8))}px`;
     hint.style.top = `${r.top}px`;
     hint.classList.add('dash-filo-hint-vis');
   }
@@ -181,8 +289,14 @@
     wrap.appendChild(piano);
 
     const calmo = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
+    // Token `motion`: ogni tempo del filo si moltiplica; a 0 e col movimento ridotto nodi e gomitolo sono istantanei.
+    const motion = () => (global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.motionFactor(document) : 1);
+    // L'onda dice «sto lavorando»: a 0 e col movimento ridotto rallenta di 2,5 volte come le rotelle, non si ferma (#1270).
+    const lentezzaOnda = () => (motion() || 2.5) * (calmo ? 2.5 : 1);
     const durata = (nome, base) => {
-      try { return ms(getComputedStyle(wrap).getPropertyValue(nome), base); } catch (_) { return base; }
+      let v = '';
+      try { v = getComputedStyle(wrap).getPropertyValue(nome); } catch (_) {}
+      return global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.durataAnimazione(v, base, document) : base;
     };
 
     const nodi = [];
@@ -246,15 +360,17 @@
       if (!finito) return false;
       if (avv.m !== avv.a) return false;
       if (Math.abs(onda.amp) > 0.02) return false;
-      return nodi.every((nd) => nd.stretta >= 1 || (nd.riaperto && Date.now() - nd.riaperto > 400)) && nodi.every((nd) => !nd.strappo);
+      const k = motion();
+      return nodi.every((nd) => nd.stretta >= 1 || (nd.riaperto && Date.now() - nd.riaperto > 400 * k)) && nodi.every((nd) => !nd.strappo);
     }
 
     function disegna() {
       if (!vivo || !wrap.isConnected) { corre = false; return; }
       const ora = Date.now();
-      onda.amp += (onda.ampA - onda.amp) * (calmo ? 1 : 0.06);
+      const k = motion();
+      onda.amp += (onda.ampA - onda.amp) * (calmo || !k ? 1 : 0.06);
       onda.vel += (onda.velA - onda.vel) * 0.08;
-      if (!calmo) onda.fase += onda.vel;
+      onda.fase += onda.vel / lentezzaOnda();
 
       if (avv.m !== avv.a) {
         const t = avv.durata > 0 && !calmo ? Math.min(1, (ora - avv.t0) / avv.durata) : 1;
@@ -262,7 +378,9 @@
         if (t >= 1) avv.m = avv.a;
       }
 
-      const fondo = fondoVivo();
+      // Fermo (tagliato o chiuso) il filo resta dentro il blocco: senza righe sotto, la sua lunghezza d'attesa lo portava
+      // sopra la riga che segue (#1296).
+      const fondo = finito ? Math.max(0, Math.min(fondoVivo(), wrap.clientHeight - onda.coda)) : fondoVivo();
       const alto = Math.max(fondo + onda.coda + 6, 30);
       piano.setAttribute('height', String(alto));
       piano.style.height = `${alto}px`;
@@ -272,7 +390,7 @@
         if (avv.m === 0) nd.y = nd.seg.offsetTop + RIGA;
         if (nd.riaperto) {
           // Un passo fallito: il cappio si stringe e poi si riapre, e il nodo non si forma mai.
-          const p = calmo ? 1 : Math.min(1, (ora - nd.riaperto) / 340);
+          const p = calmo || !k ? 1 : Math.min(1, (ora - nd.riaperto) / (340 * k));
           nd.stretta = 1 - 0.62 * facile(p);
         } else if (nd.stretta < 1) {
           nd.stretta = calmo || nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.nato) / nd.durata);
@@ -290,7 +408,7 @@
         if (nd.riaperto) q = 0;
         let r = R_NODO * Math.min(1, q);
         if (nd.strappo) {
-          const p = Math.min(1, (ora - nd.strappo) / 180);
+          const p = k ? Math.min(1, (ora - nd.strappo) / (180 * k)) : 1;
           r *= 1 + Math.sin(Math.PI * p) / 3;
           if (p >= 1) nd.strappo = 0;
         }
@@ -326,15 +444,16 @@
       requestAnimationFrame(disegna);
     }
     let osserva = null;
-    try { osserva = new ResizeObserver(() => sveglia()); osserva.observe(body); } catch (_) {}
+    // Anche il blocco: la riga in testa che si apre sposta le righe senza cambiarne la misura.
+    try { osserva = new ResizeObserver(() => sveglia()); osserva.observe(body); osserva.observe(wrap); } catch (_) {}
     sveglia();
 
     return {
       el: piano,
       sveglia,
       // Mentre il modello ragiona il filo ondeggia pieno; mentre uno strumento lavora si tende, il lavoro è altrove.
-      pensa() { onda.ampA = calmo ? 0 : 3.2; onda.velA = 0.065; sveglia(); },
-      agisce() { onda.ampA = calmo ? 0 : 0.3; onda.velA = 0.014; sveglia(); },
+      pensa() { onda.ampA = 3.2; onda.velA = 0.065; sveglia(); },
+      agisce() { onda.ampA = 0.3; onda.velA = 0.014; sveglia(); },
       // Fermato dall'utente: il filo si taglia e la punta si affloscia di lato.
       taglia() { onda.tagliato = true; onda.ampA = 0; onda.coda = 2; finito = true; sveglia(); },
       // Lavoro chiuso: quello che è già successo sta fermo.
@@ -361,7 +480,7 @@
         sveglia();
         const quando = (f) => { if (nd.stretta >= 1 && !nd.riaperto) f(); else if (!nd.riaperto) nd.dopo = f; };
         return {
-          titolo(t) { nd.titolo = String(t || ''); },
+          titolo(t) { nd.titolo = Array.isArray(t) ? t : String(t || ''); },
           // L'esito è arrivato: un ultimo strappo, il raggio cresce di un terzo e torna.
           tiene() { quando(() => { nd.strappo = Date.now(); sveglia(); }); },
           cede() { quando(() => { nd.riaperto = Date.now(); sveglia(); }); },
@@ -406,5 +525,5 @@
     };
   }
 
-  global.SN_FILO_ATTESA = { titoloNodo, dettaglioDi, TITOLI, crea, raggioGomitolo, puntoSpirale, SPIRALE_MAX, ms };
+  global.SN_FILO_ATTESA = { titoloNodo, dettaglioDi, scriviAPezzi, TITOLI, crea, raggioGomitolo, puntoSpirale, SPIRALE_MAX };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

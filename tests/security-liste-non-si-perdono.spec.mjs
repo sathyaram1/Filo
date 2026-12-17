@@ -134,10 +134,10 @@ test('una riga a metà non accende l\'avviso mentre si scrive; uscendo dal campo
 
 // Una riga che non è un dominio non blocca niente: se si esce senza cliccare nella pagina deve
 // restare scritta e tornare con l'avviso, non sparire in silenzio.
-test('«facebook» e Ctrl+W subito: riaprendo la riga c\'è ancora, con l\'avviso', async ({ app, shell, openTab }) => {
+test('«faceb» e Ctrl+W subito: riaprendo la riga c\'è ancora, con l\'avviso', async ({ app, shell, openTab }) => {
   const sicurezza = await apriSicurezza(shell, openTab);
   await sicurezza.locator('#sec-siteblock-blacklist').click();
-  await sicurezza.keyboard.type(`${BLOCCATO}\nfacebook`);
+  await sicurezza.keyboard.type(`${BLOCCATO}\nfaceb`);
   await ctrlW(app);
   await expect.poll(() => schedaSicurezzaAperta(shell), { timeout: 5000 }).toBe(false);
   await expect.poll(async () => (await impostazioni(shell)).security.siteBlock.blacklist, { timeout: 4000 })
@@ -145,17 +145,17 @@ test('«facebook» e Ctrl+W subito: riaprendo la riga c\'è ancora, con l\'avvis
 
   const riaperta = await openTab('filo://security/security.html');
   await riaperta.waitForSelector('#sec-siteblock-blacklist', { timeout: 8000 });
-  await expect(riaperta.locator('#sec-siteblock-blacklist')).toHaveValue(`${BLOCCATO}\nfacebook`);
+  await expect(riaperta.locator('#sec-siteblock-blacklist')).toHaveValue(`${BLOCCATO}\nfaceb`);
   await expect(riaperta.locator('#sec-siteblock-blacklist-error')).toBeVisible();
-  await expect(riaperta.locator('#sec-siteblock-blacklist-error')).toContainText('facebook');
+  await expect(riaperta.locator('#sec-siteblock-blacklist-error')).toContainText('faceb');
 });
 
-test('«facebook», Ctrl+Tab e ritorno: la riga ha l\'avviso', async ({ app, shell, openTab }) => {
+test('«faceb», Ctrl+Tab e ritorno: la riga ha l\'avviso', async ({ app, shell, openTab }) => {
   const sicurezza = await apriSicurezza(shell, openTab);
   const snap = await shell.evaluate(() => window.filoShell.tabs.snapshot());
   const qui = snap.activeId;
   await sicurezza.locator('#sec-siteblock-blacklist').click();
-  await sicurezza.keyboard.type('facebook');
+  await sicurezza.keyboard.type('faceb');
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     const tab = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
@@ -168,7 +168,7 @@ test('«facebook», Ctrl+Tab e ritorno: la riga ha l\'avviso', async ({ app, she
 
   await shell.evaluate((id) => window.filoShell.tabs.activate(id), qui);
   await expect(sicurezza.locator('#sec-siteblock-blacklist-error')).toBeVisible({ timeout: 4000 });
-  await expect(sicurezza.locator('#sec-siteblock-blacklist-error')).toContainText('facebook');
+  await expect(sicurezza.locator('#sec-siteblock-blacklist-error')).toContainText('faceb');
 });
 
 // Chi incolla e chiude tiene il Ctrl giù da prima dell'incolla: nessun Ctrl nuovo arriva alla pagina
@@ -217,12 +217,12 @@ test('una parola tolta con Ctrl+Backspace e Ctrl+W senza lasciare il Ctrl: la li
 test('riaprendo la pagina le righe scartate tornano al posto in cui erano scritte', async ({ shell, openTab }) => {
   const sicurezza = await apriSicurezza(shell, openTab);
   await sicurezza.locator('#sec-siteblock-blacklist').click();
-  await sicurezza.keyboard.type(`facebook\n${BLOCCATO}\nyoutube\nresta.it`);
+  await sicurezza.keyboard.type(`faceb\n${BLOCCATO}\nyoutub\nresta.it`);
   await expect.poll(async () => (await impostazioni(shell)).security.siteBlock.blacklist, { timeout: 4000 })
     .toEqual([BLOCCATO, 'resta.it']);
   await sicurezza.reload();
-  await expect(sicurezza.locator('#sec-siteblock-blacklist')).toHaveValue(`facebook\n${BLOCCATO}\nyoutube\nresta.it`, { timeout: 8000 });
-  await expect(sicurezza.locator('#sec-siteblock-blacklist-error')).toContainText('facebook, youtube');
+  await expect(sicurezza.locator('#sec-siteblock-blacklist')).toHaveValue(`faceb\n${BLOCCATO}\nyoutub\nresta.it`, { timeout: 8000 });
+  await expect(sicurezza.locator('#sec-siteblock-blacklist-error')).toContainText('faceb, youtub');
 });
 
 // La casella dei siti fidati per i cookie ha «Aggiungi», ma chiudere o cambiare scheda senza premerlo non deve

@@ -31,6 +31,7 @@ test('ogni motivo dei Ricevuti ha un segno, con la forma del suo livello', () =>
     [{ status: 'design', statusReason: 'decisione' }, 'rombo', 'l3'],
     [{ status: 'design', statusReason: 'loop' }, 'rombo', 'l3'],
     [{ status: 'design', statusReason: 'arenato' }, 'rombo', 'l3'],
+    [{ status: 'design', statusReason: 'guasto' }, 'rombo', 'l3'],
     [{ status: 'design', statusReason: 'locale' }, 'rombo', 'l3'],
     [{ status: 'design', statusReason: 'judges' }, 'cerchio', 'l2'],
     [{ status: 'design' }, 'cerchio', 'l2'],
@@ -84,9 +85,19 @@ test('richiede lavoro locale: rombo azzurro in lista, gli altri rombi restano ve
   assert.equal(s.classe, 'locale');
   assert.match(s.testo, /lavoro locale/);
   assert.equal(MR.LIVELLO_COLORI.locale, '#26c9fc');
-  for (const statusReason of ['clarify', 'decisione', 'loop', 'arenato']) {
+  for (const statusReason of ['clarify', 'decisione', 'loop', 'arenato', 'guasto']) {
     assert.equal(MR.segnoFermata({ status: 'design', statusReason }).classe, 'design', statusReason);
   }
+});
+
+// #1241: un guasto rimandato all'owner si leggeva come lavoro locale, o come verdetto dei giudici.
+test('fermo per un guasto: segno, frase e motivo dicono guasto, non lavoro locale né giudici', () => {
+  const fb = { status: 'design', statusReason: 'guasto', notes: 'Guasto, non lavoro locale: guasto: filo-security. Domanda D-9.' };
+  for (const testo of [MR.segnoFermata(fb).testo, MR.judgesNote(fb).text, MR.reasonText('guasto')]) {
+    assert.match(testo, /guasto/i, testo);
+    assert.doesNotMatch(testo, /giudici|lavoro locale/i, testo);
+  }
+  assert.equal(MR.chiedeLavoroLocale(fb), false);
 });
 
 test('richiede lavoro locale: nel dettaglio il rombo è azzurro e dice perché, anche prima del documento intero', () => {
@@ -99,8 +110,11 @@ test('richiede lavoro locale: nel dettaglio il rombo è azzurro e dice perché, 
   assert.match(l3.pannello.testo, /lanciato lo script/);
   assert.doesNotMatch(l3.pannello.testo, /^Report/);
   const righe = l3.pannello.righe.map((r) => `${r.etichetta}: ${r.valore}`).join(' | ');
-  assert.match(righe, /In breve: Richiede lavoro locale/);
   assert.match(righe, /Quando: 2026-10-06/);
+  // #1060.1: la frase sta nel titolo e basta; «In breve» e il perché partono dal motivo vero.
+  assert.match(righe, /In breve: (Decidi tu\. )?Con «💻 Lavoro server»/);
+  assert.doesNotMatch(righe, /lavoro locale/i);
+  assert.match(l3.pannello.testo, /^Va lanciato lo script/);
 
   const daLista = MR.livelloL3(LOCALE, { dettaglioLetto: false });
   assert.equal(daLista.classe, 'locale', 'lo stato basta a dirlo');
@@ -118,24 +132,21 @@ test('richiede lavoro locale: con una segnalazione salvata le mostra tutte e due
   const con = MR.livelloL3({ ...LOCALE, livelli: { l3: { esito: 'segnalato', testo: 'Due strade possibili.' } } });
   assert.match(con.pannello.testo, /lanciato lo script/);
   assert.match(con.pannello.testo, /## Segnalazione\nDue strade possibili/);
+  assert.doesNotMatch(con.pannello.testo, /lavoro locale/i, 'il titolo del rombo non si ripete nel testo (#1060.1)');
   const cifrato = MR.livelloL3({ ...LOCALE, notes: 'FENC:xxxx' });
   assert.equal(cifrato.classe, 'locale');
   assert.equal(cifrato.pannello.illeggibile, true);
   assert.doesNotMatch(cifrato.pannello.testo, /FENC/);
   const senzaNote = MR.livelloL3({ ...LOCALE, notes: '' });
   assert.equal(senzaNote.classe, 'locale');
-  assert.match(senzaNote.pannello.righe[0].valore, /lavoro locale/);
+  assert.match(senzaNote.pannello.righe[0].valore, /Lavoro server/);
 });
 
-test('ogni colore dei livelli ha la sua regola CSS, uguale, in gestione e nella pagina dei feedback', () => {
-  const pagina = (p) => readFileSync(join(__dirname, '..', '..', 'src', 'pages', p), 'utf8');
-  const gestione = pagina('manage/manage.html');
-  const feedback = pagina('feedback/feedback.html');
+test('ogni colore dei livelli ha la sua regola CSS, uguale, in gestione', () => {
+  const gestione = readFileSync(join(__dirname, '..', '..', 'src', 'pages', 'manage', 'manage.html'), 'utf8');
   for (const [classe, colore] of Object.entries(MR.LIVELLO_COLORI)) {
-    for (const [html, prefisso] of [[gestione, 'mg-forma'], [feedback, 'fb-segno']]) {
-      const m = html.match(new RegExp(`\\.${prefisso}--${classe}\\s*\\{\\s*color:\\s*(#[0-9a-f]{6})`, 'i'));
-      assert.ok(m, `.${prefisso}--${classe} manca`);
-      assert.equal(m[1].toLowerCase(), colore.toLowerCase(), `.${prefisso}--${classe}`);
-    }
+    const m = gestione.match(new RegExp(`\\.mg-forma--${classe}\\s*\\{\\s*color:\\s*(#[0-9a-f]{6})`, 'i'));
+    assert.ok(m, `.mg-forma--${classe} manca`);
+    assert.equal(m[1].toLowerCase(), colore.toLowerCase(), `.mg-forma--${classe}`);
   }
 });

@@ -1,0 +1,315 @@
+/* =========================================================================
+ *  fx.css  –  Animazioni della scacchiera (vedi js/board-fx.js)
+ *
+ *  Movimenti, catture ed evoluzioni sono animati da JS (Web Animations);
+ *  qui ci sono i livelli su cui disegnano, gli scarabocchi, le note a penna
+ *  e i piccoli movimenti "a riposo" dei pezzi.
+ * ======================================================================= */
+
+/* ── Livelli degli effetti, sopra la scacchiera ─────────────────────────── */
+.fx-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.fx-under { z-index: 1; }   /* frecce e vittime: sotto ai pezzi */
+.fx-over  { z-index: 6; }   /* briciole, raggi, note: sopra a tutto */
+
+.fx-trails {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+/* Freccia dell'ultima mossa, nel colore di chi ha mosso: resta finché non se
+   ne fa un'altra (--trail-rest è quanto resta visibile dopo essere stata tracciata) */
+.fx-trail {
+    --ink: var(--ink-white);
+    filter: var(--ink-filter);
+}
+
+.fx-trail.black {
+    --ink: var(--ink-black);
+}
+
+.fx-trail path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-opacity: var(--ink-alpha);
+    stroke-width: 5; /* 100 unità per casella, come i disegni dei pezzi */
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
+}
+
+.fx-trail path.fx-trail__second {
+    stroke-width: 2;
+    stroke-opacity: 0.5;
+}
+
+/* Tratti veloci sopra ai pezzi: raggi, falciate, scintille */
+.fx-strokes {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: var(--ink-filter);
+}
+
+.fx-strokes path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.fx-zap,
+.fx-spark {
+    stroke: var(--energy);
+    stroke-width: 6;
+    stroke-dasharray: 1 2;
+}
+
+.fx-spark {
+    stroke-dasharray: none;
+    stroke-width: 4;
+}
+
+.fx-slash {
+    stroke: var(--ink-white);
+    stroke-width: 4.5;
+    stroke-dasharray: 1 2;
+}
+
+.fx-slash.black {
+    stroke: var(--ink-black);
+}
+
+.fx-cell {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+/* Copia di un pezzo che esce di scena (catturato, zombificato, scaduto) */
+.fx-piece {
+    position: relative;
+    width: 96%;
+    height: 96%;
+}
+
+/* Chi è stato mangiato resta sotto a chi l'ha preso, fino alla mossa dopo:
+   l'ombra della penna cancellata (Quaderno) o lo sbaffo del gesso (Lavagna) */
+.fx-victim .fx-piece {
+    position: relative;
+}
+
+.token.is-ghost .token__art {
+    opacity: var(--ghost-alpha);
+}
+
+.fx-smudge {
+    --ink: var(--ink-white);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.fx-smudge.black {
+    --ink: var(--ink-black);
+}
+
+.fx-smudge::before {
+    content: '';
+    position: absolute;
+    inset: 12% -4% 16% 4%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 45% 50%,
+        color-mix(in srgb, var(--ink) 55%, transparent) 10%,
+        color-mix(in srgb, var(--ink) 26%, transparent) 45%,
+        transparent 72%);
+    filter: blur(2.5px);
+    transform: rotate(-9deg);
+}
+
+.fx-smudge::after {
+    content: '';
+    position: absolute;
+    inset: 22% 0 26% 18%;
+    background: repeating-linear-gradient(-9deg, color-mix(in srgb, var(--ink) 40%, transparent) 0 1.5px, transparent 1.5px 5px);
+    -webkit-mask: radial-gradient(ellipse at 40% 50%, #000 30%, transparent 70%);
+    mask: radial-gradient(ellipse at 40% 50%, #000 30%, transparent 70%);
+    filter: blur(0.6px);
+}
+
+/* Briciole di gomma */
+.fx-crumb {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 8%;
+    height: 4%;
+    border-radius: 40%;
+    background: #c9b3ae;
+}
+
+.fx-crumb:nth-child(3n) {
+    width: 5%;
+    height: 5%;
+    background: #b9a19b;
+}
+
+.fx-ticks,
+.fx-burst {
+    position: absolute;
+    inset: -30%;
+    width: 160%;
+    height: 160%;
+    overflow: visible;
+}
+
+.fx-ticks line {
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+.fx-burst line {
+    stroke: #e8a400;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+}
+
+/* Note a penna che salgono e svaniscono ("evolve!", "scacco!", "zombi!") */
+.fx-note {
+    position: absolute;
+    left: 50%;
+    top: -18%;
+    white-space: nowrap;
+    font-family: var(--font-hand);
+    font-weight: 700;
+    font-size: clamp(16px, 2.2vw, 26px);
+    line-height: 1;
+    color: var(--pen-red);
+    text-shadow: 0 0 3px var(--paper-card), 0 0 6px var(--paper-card);
+}
+
+.fx-note--zombie { color: var(--pen-green); }
+.fx-note--evolve { color: #c78a00; }
+
+/* ── Pezzo scelto: una posa che tiene finché resta selezionato ────────── */
+body {
+    --trail-rest: 0.55;
+}
+
+.square.selected .piece .token__pose {
+    transform: translateY(-5%);
+}
+
+.square.selected .piece .token__anim {
+    animation: pick-up 0.26s ease-out;
+}
+
+@keyframes pick-up {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+.square.selected .token .arm-l { transform: rotate(24deg); }
+.square.selected .token .arm-r { transform: rotate(-24deg); }
+.square.selected .token .head { transform: rotate(-8deg); }
+.square.selected .token .ant { transform: rotate(-14deg); }
+.square.selected .token .wing { transform: rotate(-16deg); }
+.square.selected .token .leg-a { transform: rotate(8deg); }
+.square.selected .token .leg-b { transform: rotate(-8deg); }
+.square.selected .token .pupil { transform: scale(1.4); }
+.square.selected .token .glow { opacity: 0.35; }
+.square.selected .token .wave { animation: wave-pulse 0.8s ease-in-out infinite; }
+.square.selected .token .w2 { animation-delay: 0.25s; }
+
+/* chi salta si accuccia, il guscio dondola */
+.square.selected .piece.zompino .token__pose,
+.square.selected .piece.cicaciara .token__pose,
+.square.selected .piece.cavallo .token__pose,
+.square.selected .piece.kick .token__pose,
+.square.selected .piece.leap .token__pose {
+    transform: scale(1.07, 0.9);
+}
+
+.square.selected .piece.sguscio .shell {
+    animation: shell-rock 1.3s ease-in-out infinite;
+}
+
+@keyframes shell-rock {
+    0%, 100% { transform: rotate(-5deg); }
+    50% { transform: rotate(5deg); }
+}
+
+/* ── Ondeggiamento: l'unica cosa che si muove di continuo (si spegne) ──── */
+@keyframes wave-pulse {
+    0%, 100% { opacity: 0.15; }
+    35% { opacity: 1; }
+    65% { opacity: 0.3; }
+}
+
+body.sway .piece .token .wave {
+    animation: wave-pulse 2.2s ease-in-out infinite;
+}
+
+body.sway .piece .token .w2 {
+    animation-delay: 0.45s;
+}
+
+/* ── Stati ricorrenti ────────────────────────────────────────────────────── */
+@keyframes check-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+}
+
+@keyframes pending-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+}
+
+@keyframes zombie-spin {
+    to { rotate: 360deg; }
+}
+
+@keyframes evolve-star {
+    0%, 100% { scale: 1; rotate: 0deg; }
+    50% { scale: 1.35; rotate: 20deg; }
+}
+
+@keyframes paper-drop {
+    from { opacity: 0; transform: translateY(-18px) rotate(-2deg); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* ── Animazioni spente (impostazioni o preferenza del sistema) ───────────── */
+body.no-anim .token,
+body.no-anim .token *,
+body.no-anim .square::before,
+body.no-anim .square::after,
+body.no-anim .piece.can-evolve .token::after {
+    animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .token,
+    .token *,
+    .square::before,
+    .square::after,
+    .piece.can-evolve .token::after,
+    .modal-content {
+        animation: none !important;
+    }
+}

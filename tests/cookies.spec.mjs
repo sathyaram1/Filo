@@ -6,7 +6,7 @@
 //     (controprova anti-falso-positivo).
 //   - Rifiuto CMP: un banner cookie con un pulsante "rifiuta tutto" viene
 //     premuto automaticamente (il banner sparisce); in "manuale" resta.
-//   - Embed YouTube riscritto in youtube-nocookie.com.
+//   - Embed YouTube verso youtube-nocookie.com: tests/youtube-nocookie.spec.mjs.
 //   - Blocco tracker (default): le richieste ai tracker noti (es. Google
 //     Analytics) vengono annullate (ERR_BLOCKED_BY_CLIENT); in manuale no.
 //   - Wipe all'uscita (default): vengono cancellati SOLO i cookie dei domini
@@ -105,22 +105,6 @@ test('CMP (manuale): il banner NON viene toccato (controprova)', async ({ openTa
   const page = await testServer.openReady(openTab, html);
   await new Promise((r) => setTimeout(r, 1500));
   expect(await page.evaluate(() => !!document.getElementById('onetrust-banner-sdk'))).toBe(true);
-});
-
-test('YouTube (default): gli embed vengono riscritti in youtube-nocookie.com', async ({ openTab, testServer }) => {
-  const html = `
-    <title>YT_EMBED</title>
-    <iframe id="yt" width="320" height="180"
-      src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>`;
-  const page = await testServer.openReady(openTab, html);
-  await page.waitForFunction(
-    () => (document.getElementById('yt')?.src || '').includes('youtube-nocookie.com'),
-    null,
-    { timeout: 8_000 },
-  );
-  const src = await page.evaluate(() => document.getElementById('yt').src);
-  expect(src).toContain('youtube-nocookie.com');
-  expect(src).toContain('/embed/dQw4w9WgXcQ');
 });
 
 // Arma un osservatore (nel main) sugli errori di rete verso google-analytics.com
@@ -263,9 +247,14 @@ test('privacy: siti diversi ottengono partizioni effimere isolate', async ({ app
     const a2 = Cookies.partitionForTab('https://other.alpha-site.com/x', { mode: 'privacy', incognito: false });
     const b = Cookies.partitionForTab('https://beta-site.org/', { mode: 'privacy', incognito: false });
     const internal = Cookies.partitionForTab('filo://newtab/', { mode: 'privacy', incognito: false });
-    const incog = Cookies.partitionForTab('https://alpha-site.com/', { mode: 'privacy', incognito: true });
+    const incog = Cookies.partitionForTab('https://alpha-site.com/', { mode: 'privacy', incognito: true, finestra: 'filo-incognito-x' });
+    const incogB = Cookies.partitionForTab('https://beta-site.org/', { mode: 'privacy', incognito: true, finestra: 'filo-incognito-x' });
+    const incogDef = Cookies.partitionForTab('https://alpha-site.com/', { mode: 'default', incognito: true, finestra: 'filo-incognito-x' });
     const def = Cookies.partitionForTab('https://alpha-site.com/', { mode: 'default', incognito: false });
-    return { a: a.partition, a2: a2.partition, b: b.partition, internal: internal.partition, incog: incog.partition, def: def.partition };
+    return {
+      a: a.partition, a2: a2.partition, b: b.partition, internal: internal.partition, def: def.partition,
+      incog: incog.partition, incogB: incogB.partition, incogDef: incogDef.partition,
+    };
   });
   // Stesso eTLD+1 → stessa partizione; eTLD+1 diversi → partizioni diverse.
   expect(res.a).toBe(res.a2);
@@ -273,10 +262,14 @@ test('privacy: siti diversi ottengono partizioni effimere isolate', async ({ app
   // Effimera: niente prefisso persist: → non sopravvive alla sessione.
   expect(res.a.startsWith('filo-priv-')).toBe(true);
   expect(res.a.startsWith('persist:')).toBe(false);
-  // Pagine interne, incognito e modalità non-privacy NON ricevono partizione per-sito.
+  // Pagine interne e modalità non-privacy NON ricevono partizione per-sito, nemmeno in incognito.
   expect(res.internal).toBeFalsy();
-  expect(res.incog).toBeFalsy();
   expect(res.def).toBeFalsy();
+  expect(res.incogDef).toBeFalsy();
+  // In incognito con Privacy massima ogni sito ha il suo jar, della sola finestra (#777), mai quello normale.
+  expect(res.incog).toMatch(/^filo-incognito-x-priv-/);
+  expect(res.incog).not.toBe(res.incogB);
+  expect(res.incog).not.toBe(res.a);
 });
 
 test('privacy: i siti fidati ottengono una partizione isolata ma PERSISTENTE', async ({ app }) => {

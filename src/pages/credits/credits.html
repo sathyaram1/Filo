@@ -2,65 +2,56 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <title>Filo — Crediti</title>
+  <title>Filo — Uso di Filo</title>
   <link rel="icon" href="filo://asset/icons/icon-32.png" />
   <link rel="stylesheet" href="filo://style/theme.css" />
   <link rel="stylesheet" href="filo://style/pages.css" />
   <link rel="stylesheet" href="credits.css" />
   <script src="filo://shared/themeTokens.js"></script>
+  <script src="filo://shared/avvisiTempo.js"></script>
   <script src="filo://shared/pageBootstrap.js"></script>
+  <script src="filo://shared/politicaModelli.js"></script>
+  <script src="filo://shared/modelli.js"></script>
   <script src="filo://shared/constants.js"></script>
-  <script src="filo://shared/contenutoEsterno.js"></script>
   <script src="filo://shared/messages.js"></script>
-  <script src="filo://shared/icons.js"></script>
   <script src="filo://shared/storage.js"></script>
   <script src="filo://shared/wallet.js"></script>
+  <script src="filo://shared/limiteSettimanale.js"></script>
+  <script src="filo://shared/ingressoLibero.js"></script>
 </head>
 <body>
-  <main class="sn-page">
-    <h1 id="title">Crediti</h1>
+  <!-- L'indirizzo resta filo://credits (link, rimedi, prove): la pagina è quella dell'uso della settimana (#3148). -->
+  <main class="sn-page sn-uso">
+    <h1 id="title">Uso di Filo</h1>
 
-    <!-- I crediti sul server stanno in cima: per chi non ha ancora un portafoglio entrare col codice d'invito è
-       l'unica cosa da fare, e un saldo locale sopra sarebbe una promessa vuota. -->
-    <section class="sn-wallet" id="wallet" hidden>
-      <form class="sn-wallet-redeem" id="redeemForm" autocomplete="off" hidden>
-        <label for="inviteCode">Hai un invito?</label>
-        <div class="sn-wallet-redeem-row">
-          <input type="text" id="inviteCode" placeholder="ABCD-EFGH, o il link" autocomplete="off" spellcheck="false" />
-          <button type="submit" class="sn-btn" id="redeemBtn">Riscatta</button>
+    <section class="sn-uso-settimana" id="settimana">
+      <div class="sn-uso-misura" id="misura" tabindex="0" draggable="true">
+        <div class="sn-uso-cifre">
+          <span class="sn-uso-pct" id="percentuale">–</span>
+          <span class="sn-muted sn-uso-azzera" id="azzera"></span>
+          <span class="sn-uso-copiato" id="copiato" role="status" hidden></span>
         </div>
-        <p class="sn-wallet-msg" id="redeemMsg" role="status" hidden></p>
-      </form>
-      <p class="sn-muted sn-wallet-note" id="walletNote" role="status" hidden></p>
-      <button type="button" class="sn-btn sn-btn-secondary" id="reissueBtn" hidden>Richiedi una nuova chiave</button>
-      <button type="button" class="sn-btn sn-btn-secondary" id="resetIdentityBtn" hidden>Ricomincia con un nuovo invito</button>
-      <span class="sn-wallet-inline" id="resetIdentityConfirm" hidden>
-        <span class="sn-muted">I crediti di prima non torneranno su questa copia di Filo. Confermi?</span>
-        <button type="button" class="sn-btn sn-btn-danger" id="resetIdentityYes">Sì, ricomincia</button>
-        <button type="button" class="sn-btn sn-btn-secondary" id="resetIdentityNo">Annulla</button>
-      </span>
-    </section>
-
-    <section class="sn-credits-hero" id="hero">
-      <span class="sn-credits-coin" id="coin"></span>
-      <div class="sn-credits-balance">
-        <span class="sn-credits-amount" id="balance">—</span>
-        <span class="sn-credits-unit">crediti</span>
+        <div class="sn-uso-barra" id="barra" role="meter" aria-label="Uso della settimana" aria-valuemin="0" aria-valuemax="100">
+          <span class="sn-uso-pieno" id="barraPiena"></span>
+        </div>
       </div>
+      <p class="sn-uso-stato" id="stato" role="status"></p>
+      <button type="button" class="sn-btn sn-btn-secondary" id="riprova" hidden>Riprova</button>
     </section>
 
-    <p class="sn-muted" id="refillHint">Ricevi +100 crediti ogni giorno a mezzanotte.</p>
-    <!-- Il nome con cui la persona si fa riconoscere da chi le regala crediti, senza dare l'email (#895). -->
-    <p class="sn-wallet-me" id="pseudonymRow" hidden>
-      <span class="sn-muted">Il tuo pseudonimo</span>
-      <button type="button" class="sn-wallet-code sn-wallet-me-code" id="pseudonym" title="Copia lo pseudonimo"></button>
-    </p>
-    <p class="sn-muted" id="offlineHint" hidden>
-      Accedi col tuo account per sincronizzare i crediti su tutti i dispositivi.
-    </p>
+    <!-- Il codice serve solo a chi non ha posto: con un posto non può fare niente, e non compare. -->
+    <form class="sn-wallet-redeem" id="redeemForm" autocomplete="off" hidden>
+      <label for="inviteCode">Hai un invito?</label>
+      <div class="sn-wallet-redeem-row">
+        <input type="text" id="inviteCode" placeholder="ABCD-EFGH, o il link" autocomplete="off" spellcheck="false" />
+        <button type="submit" class="sn-btn" id="redeemBtn">Riscatta</button>
+      </div>
+      <p class="sn-wallet-msg" id="redeemMsg" role="status" hidden></p>
+    </form>
+    <p class="sn-muted sn-wallet-note" id="walletNote" role="status" hidden></p>
 
-    <!-- Stesso campo delle Impostazioni (settings.apiKeys.openrouter), gestito da qui perché è qui che si decide
-       con cosa si paga: con la chiave si vedono spesa, residuo e ultimo rifiuto; senza, solo il campo. -->
+    <!-- Stesso campo delle Impostazioni (settings.apiKeys.openrouter): con la chiave si vedono spesa, residuo e ultimo
+       rifiuto; senza, solo il campo. -->
     <section class="sn-wallet-section sn-ownkey" id="ownKeySection" hidden>
       <h2>La tua chiave OpenRouter</h2>
       <form id="ownKeyForm" class="sn-ownkey-form" autocomplete="off" hidden>
@@ -80,35 +71,12 @@
         <div class="sn-wallet-inline sn-ownkey-actions">
           <button type="button" class="sn-btn sn-btn-secondary" id="ownKeyRemoveBtn">Togli la chiave</button>
           <span class="sn-wallet-inline" id="ownKeyConfirm" hidden>
-            <span class="sn-muted" id="ownKeyConfirmText">Da qui in poi paghi coi crediti di Filo. Confermi?</span>
+            <span class="sn-muted" id="ownKeyConfirmText"></span>
             <button type="button" class="sn-btn sn-btn-danger" id="ownKeyRemoveYes">Sì, toglila</button>
             <button type="button" class="sn-btn sn-btn-secondary" id="ownKeyRemoveNo">Annulla</button>
           </span>
         </div>
       </div>
-    </section>
-
-    <section id="invitesSection" class="sn-wallet-section" hidden>
-      <h2>I tuoi inviti</h2>
-      <ul id="invites" class="sn-wallet-invites"></ul>
-    </section>
-
-    <!-- La gestione owner (codici, regali, utenti) sta in owner.html: qui resta il rimando. -->
-    <p class="sn-muted" id="ownerLink" hidden><a href="owner.html">Inviti e utenti →</a></p>
-
-    <section class="sn-credits-usage" id="usageSection" hidden>
-      <h2>Come hai usato i crediti</h2>
-      <div class="sn-credits-chart-row">
-        <svg id="chart" class="sn-credits-chart" viewBox="0 0 220 220" aria-hidden="true"></svg>
-        <ul id="legend" class="sn-credits-legend"></ul>
-      </div>
-    </section>
-
-    <p class="sn-muted" id="usageEmpty" hidden>Non hai ancora consumato crediti.</p>
-
-    <section class="sn-credits-moves" id="movesSection" hidden>
-      <h2>Movimenti recenti</h2>
-      <ul id="moves" class="sn-credits-moves-list"></ul>
     </section>
   </main>
 

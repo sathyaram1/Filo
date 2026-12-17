@@ -1,4 +1,4 @@
-// Cookie e consenso, lato pagina: rifiuta i banner dei CMP, nasconde quelli senza «rifiuta», riscrive gli embed YouTube.
+// Cookie e consenso, lato pagina: rifiuta i banner dei CMP, nasconde quelli senza «rifiuta», accende il ripiego YouTube.
 // Gira in ogni frame http(s), riquadri compresi (lì solo rifiuto e YouTube: nascondere e sbloccare spetta alla pagina).
 // Modalità in settings.security.cookies (manuale = spento); GPC, blocco tracker e partizioni stanno in services/cookies.js.
 
@@ -13,6 +13,8 @@
   const T_TOKENS = MSG.COOKIES_BANNER_TOKENS || 'cookies_banner_tokens';
   const T_FRAME = MSG.COOKIES_FRAME_BANNER || 'cookies_frame_banner';
   const T_HIDE_FRAME = MSG.COOKIES_HIDE_FRAME || 'cookies_hide_frame';
+  const T_ACCESSO = MSG.COOKIES_ACCESSO || 'cookies_accesso';
+  const T_ANSWER_BASE = MSG.COOKIES_ANSWER_BASE || 'cookies_answer_base';
 
   const IS_TOP = (() => { try { return window.top === window.self; } catch (_) { return false; } })();
 
@@ -34,8 +36,6 @@
   let lastActionAt = 0;
   const reported = new Set();
 
-  // ─── util ──────────────────────────────────────────────────────────────────
-
   function isVisible(el) {
     if (!el) return false;
     try {
@@ -49,27 +49,36 @@
     } catch (_) { return false; }
   }
 
+  function press(el) {
+    lastActionAt = Date.now();
+    try { el.click(); return true; } catch (_) {}
+    try { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window })); return true; } catch (_) {}
+    return false;
+  }
+
+  // In un riquadro il clic aspetta che la pagina abbia fotografato i suoi nomi: la risposta la scrive spesso lei.
   function clickEl(el) {
     if (!el || el.__filoCookieClicked || !isVisible(el)) return false;
     el.__filoCookieClicked = true;
     lastActionAt = Date.now();
+    if (!IS_TOP) { pageBase().then(() => { if (el.isConnected) press(el); }); return true; }
     const base = answerBase();
-    let ok = false;
-    try { el.click(); ok = true; } catch (_) {}
-    if (!ok) {
-      try { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window })); ok = true; } catch (_) {}
-    }
+    const ok = press(el);
     answerAfter(base, true);
     return ok;
   }
 
-  // querySelector che entra anche negli shadow root aperti dei root indicati.
-  // Alcuni CMP (Usercentrics) montano l'UI dentro uno shadow DOM, irraggiungibile
-  // con un querySelector classico.
+  // `root` è il documento, uno shadow root o un sottoalbero appena entrato in pagina, che può essere lui il pulsante.
+  // Alcuni CMP (Usercentrics) montano l'UI dentro uno shadow DOM, irraggiungibile con un querySelector classico.
+  function pick(root, sel) {
+    if (root.nodeType === 1 && root.matches(sel)) return root;
+    return root.querySelector(sel);
+  }
+
   function queryIn(root, selectors) {
     for (const sel of selectors) {
       let el = null;
-      try { el = root.querySelector(sel); } catch (_) {}
+      try { el = pick(root, sel); } catch (_) {}
       if (el && isVisible(el)) return el;
     }
     return null;
@@ -77,7 +86,7 @@
 
   function existsIn(root, selectors) {
     for (const sel of selectors) {
-      try { if (root.querySelector(sel)) return true; } catch (_) {}
+      try { if (pick(root, sel)) return true; } catch (_) {}
     }
     return false;
   }
@@ -94,8 +103,9 @@
   // ─── la risposta che il sito si scrive dopo un clic sul banner ──────────────
   //
   // «Mostra il banner» e «Rifiuta in automatico» devono togliere la risposta, qualunque nome le dia il sito.
-  // La risposta è quello che il clic CREA mentre il sito lo gestisce: cookie e chiavi della pagina che prima
-  // non c'erano. Quello che c'era già (stato dell'applicazione, accesso) o nasce più tardi resta del sito (#754).
+  // La risposta è quello che il clic CREA: cookie e chiavi della pagina che prima non c'erano, anche scritti poco dopo
+  // (al ritorno da una richiesta, o dalla pagina avvisata dal riquadro del banner, #1279.2). Quello che c'era già
+  // (stato dell'applicazione, accesso) o nasce più tardi resta del sito (#754).
 
   function cookieNames() {
     const out = new Set();
@@ -118,32 +128,54 @@
   const answerSent = new Set();
 
   function answerBase() {
-    return IS_TOP ? { c: cookieNames(), s: memoryNames() } : null;
+    return IS_TOP ? { c: cookieNames(), s: memoryNames(), at: Date.now() } : null;
   }
 
-  function created(base, now, tag) {
+  function created(base, now, tag, late) {
     const out = [];
     for (const k of now) {
       if (base.has(k) || k.length > 200 || answerSent.has(tag + k)) continue;
+      if (late && !LATE_ANSWER.test(k)) continue;
       answerSent.add(tag + k);
       out.push(k);
     }
     return out;
   }
 
-  function reportCreated(base) {
-    const cookies = created(base.c, cookieNames(), 'c:');
-    const storage = created(base.s, memoryNames(), 's:');
+  function reportCreated(base, late) {
+    const cookies = created(base.c, cookieNames(), 'c:', late);
+    const storage = created(base.s, memoryNames(), 's:', late);
     if (cookies.length || storage.length) {
       send({ type: T_OUTCOME, outcome: 'answer', cookies: cookies.slice(0, 20), storage: storage.slice(0, 20) });
     }
   }
 
-  // I gestori del sito girano dentro click(); promesse e rinvii a zero finiscono prima del giro dopo.
+  // Durante il clic e nel giro dopo conta ogni nome nuovo. Più tardi, fino a quattro secondi e finché l'utente non fa
+  // altro, solo un nome che parla di scelta o di consenso: la valuta che il sito si scrive mentre carica resta sua.
+  const LATE_ANSWER = /(consen|cookie|privacy|gdpr|rgpd|dsgvo|scelt|choice|choix|wahl|elecci|accept|reject|refus|rifiut|opt.?(in|out)|notice|banner|tracking)/i;
+  const ANSWER_LATE_MS = [300, 1000, 2000, 4000];
+  let lastGestureAt = 0;
+
   function answerAfter(base, now) {
     if (!base) return;
-    if (now) reportCreated(base);
-    setTimeout(() => reportCreated(base), 0);
+    if (now) reportCreated(base, false);
+    setTimeout(() => reportCreated(base, false), 0);
+    for (const ms of ANSWER_LATE_MS) setTimeout(() => { if (lastGestureAt <= base.at) reportCreated(base, true); }, ms);
+  }
+
+  // Il riquadro di un banner sta per premere: la pagina fotografa adesso i suoi nomi. Glielo chiede il main
+  // (COOKIES_ANSWER_BASE), per conto di un riquadro qualsiasi: quindi poche volte per pagina.
+  const FRAME_BASES_MAX = 6;
+  let frameBases = 0;
+  function frameBase() {
+    if (!IS_TOP || !active || frameBases >= FRAME_BASES_MAX) return false;
+    frameBases++;
+    answerAfter(answerBase(), false);
+    return true;
+  }
+
+  function pageBase() {
+    return Promise.race([ask({ type: T_ANSWER_BASE }), new Promise((r) => setTimeout(r, 800))]);
   }
 
   // Coi banner mostrati la risposta la dà l'utente: stessa regola, dal suo clic dentro al banner.
@@ -274,6 +306,14 @@
   ];
 
   const HAND_HIDE = CMPS.flatMap((c) => c.hide || []);
+  // Un CMP scritto a mano che monta il suo banner. Non «Impostazioni cookie» né l'involucro: restano in pagina dopo la risposta.
+  const HAND_SIGN = CMPS.flatMap((c) => [
+    ...c.reject, ...(c.rejectInSettings || []), ...(c.showing || []), ...(c.shadowHosts || []).map((id) => '#' + id),
+  ]).join(',');
+
+  function carriesCmp(root) {
+    try { return !!pick(root, HAND_SIGN); } catch (_) { return false; }
+  }
   // Container che hanno l'aria di un consenso cookie (per limitare il fallback).
   const CONSENT_HINT = /(cookie|consent|gdpr|cmp|privacy|consenso|cmpwrapper|didomi|onetrust|cybot|qc-cmp|sp_message|usercentrics|iubenda|truste)/i;
 
@@ -290,8 +330,12 @@
   // «Rifiuta e abbonati» porta alla pagina dell'abbonamento: non è un rifiuto, è l'altra metà di un banner da nascondere.
   const NOT_A_REJECT = /(abbona|abbonati|subscri|abonn|suscri|assin|premium|paga|pay|acquista|compra|buy|accedi|login|log in|sign in|registr)/i;
 
+  // I due controlli in testa scartano senza normalizzare i link che avvolgono un intero blocco (un post, una scheda).
   function isRejectText(el) {
-    const txt = (el.textContent || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (el.childElementCount > 3) return false;
+    const raw = el.textContent || '';
+    if (raw.length > 120) return false;
+    const txt = raw.trim().toLowerCase().replace(/\s+/g, ' ');
     if (!txt || txt.length > 40) return false;
     if (!REJECT_PHRASES.some((p) => txt === p || txt.startsWith(p))) return false;
     return !NOT_A_REJECT.test(txt);
@@ -308,20 +352,25 @@
     } catch (_) { return true; }
   }
 
+  const CLICKABLE = 'button, a[role="button"], [role="button"], a, input[type="button"], input[type="submit"]';
+
   // Un button/link con testo di rifiuto. Dentro `root` qualsiasi; nel resto della pagina solo se
   // sta in un contenitore di consenso. Conservativo per costruzione.
-  function findRejectText(root, inConsentBox) {
-    let nodes = [];
-    try { nodes = root.querySelectorAll('button, a[role="button"], [role="button"], a, input[type="button"], input[type="submit"]'); } catch (_) {}
-    for (const el of nodes) {
-      if (el.__filoCookieClicked) continue;
+  // `seen.hidden` dice se c'era un rifiuto ancora invisibile (un banner che sta entrando in dissolvenza).
+  function findRejectText(root, inConsentBox, seen) {
+    const fits = (el) => {
+      if (el.__filoCookieClicked) return false;
       const probe = el.tagName === 'INPUT' ? { textContent: el.value } : el;
-      if (!isRejectText(probe)) continue;
-      if (el.tagName === 'A' && leavesPage(el)) continue;
-      if (!inConsentBox && !looksLikeConsent(el)) continue;
-      if (!isVisible(el)) continue;
-      return el;
-    }
+      if (!isRejectText(probe)) return false;
+      if (el.tagName === 'A' && leavesPage(el)) return false;
+      if (!inConsentBox && !looksLikeConsent(el)) return false;
+      if (!isVisible(el)) { if (seen) { seen.hidden = true; watchHidden(el); } return false; }
+      return true;
+    };
+    try { if (root.nodeType === 1 && root.matches(CLICKABLE) && fits(root)) return root; } catch (_) {}
+    let nodes = [];
+    try { nodes = root.querySelectorAll(CLICKABLE); } catch (_) {}
+    for (const el of nodes) if (fits(el)) return el;
     return null;
   }
 
@@ -340,10 +389,11 @@
     return { any, skip };
   }
 
-  // Un giro delle regole a mano. Ritorna il nome del CMP su cui ha agito, o null.
-  function handReject() {
+  // Un giro delle regole a mano sul documento, o sui sottoalberi di `scope`; gli shadow root dei CMP sempre.
+  // Ritorna il nome del CMP su cui ha agito, o null.
+  function handReject(scope) {
     for (const cmp of CMPS) {
-      const searchRoots = cmp.shadowHosts ? [document, ...shadowRootsOf(cmp.shadowHosts)] : [document];
+      const searchRoots = [...(scope || [document]), ...(cmp.shadowHosts ? shadowRootsOf(cmp.shadowHosts) : [])];
       for (const root of searchRoots) {
         const btn = queryIn(root, cmp.reject);
         if (btn && clickEl(btn)) return { name: cmp.name, rejected: true };
@@ -443,7 +493,7 @@
         continue;
       }
       com.busy = true;
-      cmp.reject().then((res) => {
+      (IS_TOP ? Promise.resolve() : pageBase()).then(() => cmp.reject()).then((res) => {
         com.busy = false;
         com.tried.add(name);
         // Una regola che non ha premuto niente non ha cambiato la pagina: non c'è niente da lasciar assestare.
@@ -497,6 +547,7 @@
   // ─── esiti: il main li mostra nel menu della scheda ─────────────────────────
 
   function noteRejected(via) {
+    settle();
     if (reported.has('rejected')) return;
     reported.add('rejected');
     const go = () => send({ type: T_OUTCOME, outcome: 'rejected', via: String(via || '').slice(0, 60) });
@@ -505,10 +556,12 @@
       if (ok !== false) { go(); return; }
       reported.delete('rejected');
       send({ type: T_OUTCOME, outcome: 'unconfirmed' });
+      wake();
     });
   }
 
   function noteHidden() {
+    settle();
     if (reported.has('hidden')) return;
     reported.add('hidden');
     send({ type: T_OUTCOME, outcome: 'hidden' });
@@ -553,6 +606,28 @@
     return false;
   }
 
+  // Il collegamento per riaprire le preferenze resta in pagina dopo la risposta, e la lista lo nomina: non è un banner,
+  // né da nascondere né da contare (#1279.4). Per forma: un comando solo, senza una scritta fuori da lui.
+  const REOPEN = [
+    '.ot-sdk-show-settings', '#ot-sdk-btn', '.optanon-show-settings', '#cookie-law-info-again', '#cookie_hdr_showagain',
+    '.cky-btn-revisit-wrapper', '.cmplz-manage-consent', '#CookiebotWidget', '.iubenda-tp-btn',
+  ].join(',');
+
+  function flat(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
+
+  function reopenLink(el) {
+    try { if (el.matches(REOPEN)) return true; } catch (_) {}
+    let text = '';
+    try { text = flat(el.innerText); } catch (_) {}
+    if (text.length > 60) return false;
+    let btns = [];
+    try { btns = el.matches(CLICKABLE) ? [el] : [...el.querySelectorAll(CLICKABLE)].slice(0, 2); } catch (_) {}
+    if (btns.length !== 1) return false;
+    let own = '';
+    try { own = flat(btns[0].innerText); } catch (_) {}
+    return own === text;
+  }
+
   function bannerTick(knownCmp) {
     const B = global.SN_COOKIE_BANNERS;
     if (!IS_TOP || !B || !B.isRunning() || reported.has('rejected')) return;
@@ -560,6 +635,7 @@
     let recheck = 0;
     for (const { el, at } of B.pending()) {
       if (!shows(el)) { if (now - at < 10000) recheck = 500; continue; }
+      if (reopenLink(el)) continue;
       const btn = findRejectText(el, true);
       if (btn && clickEl(btn)) { B.forget(el); noteRejected('lista'); return; }
       const age = now - at;
@@ -612,6 +688,7 @@
     const wait = Math.max((seenHidden() ? 0 : FRAME_REPORT_MS) - (now - frameSeenAt), ACTION_GRACE_MS - (now - lastActionAt));
     if (wait > 0) { scheduleScanIn(wait + 20); return; }
     reported.add('frame');
+    settle();
     send({ type: T_FRAME });
   }
 
@@ -678,37 +755,20 @@
     com.shownCmp = null;
     let any = false;
     for (const el of cmp.hideTargets()) {
-      if (el !== document.body && el !== document.documentElement && isVisible(el) && aboutConsent(el) && B.hide(el)) any = true;
+      if (el !== document.body && el !== document.documentElement && isVisible(el) && aboutConsent(el) && !reopenLink(el) && B.hide(el)) any = true;
     }
     if (any) noteHidden();
   }
 
-  // ─── riscrittura embed YouTube → nocookie ──────────────────────────────────
-
-  function nocookieUrl(src) {
-    try {
-      const u = new URL(src, location.href);
-      if (!/(^|\.)youtube\.com$/i.test(u.hostname)) return null;
-      if (!/^\/embed\//i.test(u.pathname)) return null;
-      u.hostname = u.hostname.replace(/(^|\.)youtube\.com$/i, (m) => m.replace('youtube.com', 'youtube-nocookie.com'));
-      return u.toString();
-    } catch (_) { return null; }
-  }
-
+  // Embed di YouTube: il ripiego nella pagina, solo dove la rete non li devia (content/youtubeRipiego.js).
   function rewriteYouTube(root) {
-    let frames = [];
-    try { frames = root.querySelectorAll('iframe[src]'); } catch (_) { return; }
-    for (const f of frames) {
-      if (f.__filoNocookie) continue;
-      const next = nocookieUrl(f.getAttribute('src') || '');
-      if (next && next !== f.src) {
-        f.__filoNocookie = true;
-        try { f.src = next; } catch (_) {}
-      }
-    }
+    const R = global.SN_YT_RIPIEGO;
+    if (R) R.riscrivi(root);
   }
-
-  // ─── scan + observer ────────────────────────────────────────────────────────
+  function nocookieUrl(src) {
+    const Y = global.SN_YT_NOCOOKIE;
+    return Y ? Y.versoNocookie(src, location.href) : null;
+  }
 
   let scanScheduled = false;
   let scanLater = null;
@@ -725,51 +785,189 @@
     scanLater = setTimeout(() => { scanLater = null; scheduleScan(); }, Math.max(16, ms | 0));
   }
 
-  function scan() {
-    if (!active) return;
-    try { rewriteYouTube(document); } catch (_) {}
-    if (!banners) return;
+  // ─── la caccia ──────────────────────────────────────────────────────────────
+  //
+  // Il documento intero si ripassa solo mentre si cerca un banner: COM_WINDOW_MS dall'avvio o da un segno di CMP,
+  // finché non arriva l'esito, e finché una regola lavora su un CMP visto. Fuori, solo i sottoalberi nuovi (#1106).
+
+  let huntId = 0;
+  let settledHunt = 0;
+  let huntUntil = 0;
+  let fullScans = 0;
+
+  function wake() {
+    huntId++;
+    huntUntil = Date.now() + COM_WINDOW_MS;
+    hunt();
+    scheduleScan();
+  }
+
+  function settle() { settledHunt = huntId; }
+
+  function hunting(now) {
+    if (settledHunt === huntId) return false;
+    if (now < huntUntil || com.busy) return true;
+    for (const name of com.firstSeen.keys()) if (!com.tried.has(name)) return true;
+    return false;
+  }
+
+  // In una scheda in sottofondo i fotogrammi si fermano e i nodi si accumulano: oltre il tetto si ripassa tutto una volta.
+  const ADDED_MAX = 2000;
+  let addedRoots = [];
+  let addedLost = false;
+
+  function takeAdded() {
+    const out = { roots: addedRoots, lost: addedLost };
+    addedRoots = [];
+    addedLost = false;
+    return out;
+  }
+
+  // Un «rifiuta» visto nascosto resta sorvegliato finché compare: un banner già in pagina può essere mostrato
+  // a caccia chiusa senza nodi nuovi (per classe, per stile, al primo scorrimento).
+  const WATCH_MAX = 50;
+  let watched = [];
+  let watchIo = null;
+
+  function watchHidden(el) {
+    if (watched.includes(el)) return;
+    if (watched.length >= WATCH_MAX) pruneWatched();
+    if (watched.length >= WATCH_MAX) return;
+    watched.push(el);
     try {
-      if (com.busy) return;
-      const hit = handReject();
-      if (hit) { if (hit.rejected) noteRejected(hit.name); return; }
-      const hand = handPresent();
-      const comWorking = comTick(hand.skip);
-      if (comWorking) return;
-      const fb = findRejectText(document, false);
-      if (fb && clickEl(fb)) { noteRejected('testo'); return; }
-      if (IS_TOP) { bannerTick(hand.any || com.firstSeen.size > 0); comHideTick(); }
-      else frameTick(hand.any);
+      if (!watchIo && typeof IntersectionObserver === 'function') {
+        watchIo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) scheduleScan(); });
+      }
+      if (watchIo) watchIo.observe(el);
     } catch (_) {}
   }
 
-  // Le classi che cambiano servono solo a chiedere le regole della lista; a far ripassare le regole
-  // bastano i nodi nuovi (un banner che compare per classe lo segnala il motore di stile, da cookieBanners.js).
+  function pruneWatched() {
+    watched = watched.filter((el) => {
+      if (el.isConnected && !el.__filoCookieClicked) return true;
+      try { if (watchIo) watchIo.unobserve(el); } catch (_) {}
+      return false;
+    });
+  }
+
+  function stopWatching() {
+    watched = [];
+    if (watchIo) { try { watchIo.disconnect(); } catch (_) {} watchIo = null; }
+  }
+
+  function shownWatched() {
+    if (!watched.length) return null;
+    pruneWatched();
+    for (const el of watched) {
+      const hit = findRejectText(el, false);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  function huntDocument() {
+    fullScans++;
+    const hit = handReject(null);
+    if (hit) { if (hit.rejected) noteRejected(hit.name); else wake(); return; }
+    const hand = handPresent();
+    const comWorking = comTick(hand.skip);
+    if (comWorking) return;
+    const fb = findRejectText(document, false, { hidden: false });
+    if (fb && clickEl(fb)) { noteRejected('testo'); return; }
+    if (IS_TOP) { bannerTick(hand.any || com.firstSeen.size > 0); comHideTick(); }
+    else frameTick(hand.any);
+  }
+
+  // Le stesse regole sui soli nodi nuovi. Un CMP che entra senza un rifiuto già premibile riapre la caccia.
+  function scanAdded(roots) {
+    const signed = roots.filter(carriesCmp);
+    const hit = handReject(signed);
+    if (hit) { if (hit.rejected) noteRejected(hit.name); else wake(); return; }
+    const shown = shownWatched();
+    if (shown && clickEl(shown)) { noteRejected('testo'); return; }
+    const seen = { hidden: false };
+    for (const r of roots) {
+      const fb = findRejectText(r, false, seen);
+      if (fb && clickEl(fb)) { noteRejected('testo'); return; }
+    }
+    if (signed.length || seen.hidden) { wake(); return; }
+    if (IS_TOP) { bannerTick(com.firstSeen.size > 0); comHideTick(); }
+    else frameTick(true);
+  }
+
+  function scan() {
+    if (!active) return;
+    const { roots: all, lost } = takeAdded();
+    const roots = [...new Set(all)].filter((n) => n.isConnected);
+    try {
+      if (lost) rewriteYouTube(document);
+      else for (const r of roots) rewriteYouTube(r);
+    } catch (_) {}
+    if (!banners) return;
+    try {
+      if (com.busy) return;
+      if (lost || hunting(Date.now())) huntDocument();
+      else scanAdded(roots);
+    } catch (_) {}
+  }
+
+  // Le classi che cambiano servono solo a chiedere le regole della lista; a far ripassare le regole bastano i nodi
+  // nuovi e le scritte nei pulsanti (un banner che compare per classe lo segnalano il motore di stile e i «rifiuta» sorvegliati).
   function onMutations(records) {
     const B = IS_TOP && banners ? global.SN_COOKIE_BANNERS : null;
     const surveying = !!(B && B.isRunning());
     let added = false;
+    const push = (n) => { added = true; if (addedRoots.length < ADDED_MAX) addedRoots.push(n); else addedLost = true; };
     for (const r of records) {
-      if (r.type === 'attributes') { if (surveying) B.survey(r.target, false); continue; }
-      if (!r.addedNodes.length) continue;
-      added = true;
-      if (surveying) for (const n of r.addedNodes) if (n.nodeType === 1) B.survey(n, true);
+      if (r.type === 'attributes') {
+        // La scritta di un pulsante-campo è il suo valore: anche lui entra dopo il pulsante.
+        if (r.attributeName === 'value') { const c = labelled(r.target); if (c) push(c); } else if (surveying) B.survey(r.target, false);
+        continue;
+      }
+      if (r.type === 'characterData') { const c = labelled(r.target); if (c) push(c); continue; }
+      // Testo nudo o elemento che lo avvolge, quello che entra in un pulsante è una novità del pulsante (#1279.5).
+      let label = null;
+      for (const n of r.addedNodes) {
+        if ((n.nodeType === 1 || n.nodeType === 3) && label === null) { label = labelled(r.target) || false; if (label) push(label); }
+        if (n.nodeType !== 1) continue;
+        push(n);
+        if (surveying) B.survey(n, true);
+      }
     }
     if (added) scheduleScan();
   }
 
+  // Una scritta che entra o cambia è una novità del pulsante che la porta: le etichette arrivano anche dopo il pulsante.
+  function labelled(t) {
+    const el = t && (t.nodeType === 1 ? t : t.parentElement);
+    try { return el ? el.closest(CLICKABLE) : null; } catch (_) { return null; }
+  }
+
+  // Classi e id servono solo alla lista dei banner: senza, ogni classe che cambia sarebbe un record da buttare.
+  let observedAttrs = false;
   function startObserver() {
-    if (observer) return;
+    const B = global.SN_COOKIE_BANNERS;
+    const attrs = !!(B && B.isRunning());
+    if (observer && observedAttrs === attrs) return;
     try {
-      observer = new MutationObserver(onMutations);
+      if (observer) {
+        const left = observer.takeRecords();
+        observer.disconnect();
+        if (left.length) onMutations(left);
+      } else {
+        observer = new MutationObserver(onMutations);
+      }
+      observedAttrs = attrs;
       observer.observe(document.documentElement || document, {
-        childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id'],
+        childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: attrs ? ['class', 'id', 'value'] : ['value'],
       });
     } catch (_) {}
   }
 
   function stopObserver() {
     if (observer) { try { observer.disconnect(); } catch (_) {} observer = null; }
+    stopWatching();
+    takeAdded();
   }
 
   // Alcuni CMP montano il banner con ritardo: si ripassa per qualche secondo anche senza mutazioni utili.
@@ -792,7 +990,8 @@
       complex: [...(Array.isArray(cfg.cosmetic.complex) ? cfg.cosmetic.complex : []), ...HAND_HIDE],
       specific: cfg.cosmetic.specific,
       ask: (ids, classes) => ask({ type: T_TOKENS, ids, classes }).then((r) => (r && r.ok && Array.isArray(r.selectors) ? r.selectors : [])),
-      onFound: scheduleScan,
+      // Un banner della lista è un segno di CMP: fuori dalla caccia la riapre.
+      onFound: () => { if (hunting(Date.now())) scheduleScan(); else wake(); },
     });
   }
 
@@ -808,6 +1007,8 @@
     const nextBanners = nextActive && !r.off;
     mode = m;
     cfg = r;
+    const ripiego = global.SN_YT_RIPIEGO;
+    if (ripiego) ripiego.accendi(nextActive && !r.rete);
     if (!nextActive) {
       active = false; banners = false;
       stopObserver(); stopBanners();
@@ -815,20 +1016,54 @@
       if (huntTimer) { clearInterval(huntTimer); huntTimer = null; }
       return;
     }
+    const wasActive = active;
     const wasBanners = banners;
     active = true;
     banners = nextBanners;
-    startObserver();
     if (banners && !wasBanners) startBanners();
     if (!banners && wasBanners) stopBanners();
-    scheduleScan();
-    hunt();
+    startObserver();
+    try { rewriteYouTube(document); } catch (_) {}
+    wake();
     for (const m of pendingFrames.splice(0)) hideFrame(m);
   }
 
   function applyMode(m) {
     apply({ ...(cfg || {}), mode: m });
   }
+
+  // ─── accesso a un sito (Privacy massima) ───────────────────────────────────
+  //
+  // Solo il gesto: una password scritta dall'utente (evento vero, la pagina non lo fabbrica) che parte col modulo,
+  // con Invio o con un pulsante. Se l'accesso è riuscito, e la proposta «Resta connesso», lo decide il main.
+  let campoPassword = null;
+  let accessoInviatoAt = 0;
+  function bersaglio(e) {
+    try { const p = e.composedPath && e.composedPath(); if (p && p[0]) return p[0]; } catch (_) {}
+    return e.target;
+  }
+  function onPasswordInput(e) {
+    if (!e.isTrusted) return;
+    const t = bersaglio(e);
+    if (t && t.tagName === 'INPUT' && String(t.type).toLowerCase() === 'password') campoPassword = t;
+  }
+  function forseAccesso(e) {
+    if (!e.isTrusted || mode !== 'privacy' || !campoPassword || !campoPassword.value) return;
+    if (e.type === 'keydown' && e.key !== 'Enter') return;
+    if (e.type === 'click') {
+      const t = bersaglio(e);
+      if (!t || !t.closest || !t.closest('button, input[type="submit"], input[type="image"], input[type="button"], [role="button"], a')) return;
+    }
+    const ora = Date.now();
+    if (ora - accessoInviatoAt < 3000) return;
+    accessoInviatoAt = ora;
+    send({ type: T_ACCESSO });
+  }
+  // Anche nei riquadri: c'è chi mette il modulo d'accesso in un iframe (icloud.com, banche). Vale il sito della scheda.
+  try {
+    document.addEventListener('input', onPasswordInput, true);
+    for (const ev of ['submit', 'keydown', 'click']) document.addEventListener(ev, forseAccesso, true);
+  } catch (_) {}
 
   // ─── bootstrap ───────────────────────────────────────────────────────────
 
@@ -846,7 +1081,12 @@
     });
   } catch (_) {}
 
-  if (IS_TOP) { try { document.addEventListener('click', onUserClick, true); } catch (_) {} }
+  if (IS_TOP) {
+    try {
+      document.addEventListener('click', onUserClick, true);
+      for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, (e) => { if (e.isTrusted) lastGestureAt = Date.now(); }, true);
+    } catch (_) {}
+  }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', load, { once: true });
@@ -854,5 +1094,5 @@
     load();
   }
 
-  global.SN_COOKIES_CS = { applyMode, tryReject, rewriteYouTube, nocookieUrl, _state: () => ({ mode, active, banners }) };
+  global.SN_COOKIES_CS = { applyMode, tryReject, rewriteYouTube, nocookieUrl, frameBase, _state: () => ({ mode, active, banners, fullScans, hunting: banners && hunting(Date.now()) }) };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

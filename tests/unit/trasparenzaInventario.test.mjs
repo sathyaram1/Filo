@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
 const leggi = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
-const privacy = leggi('transparency', 'privacy.md').replace(/\s+/g, ' ');
+const privacy = leggi('transparency', 'privacy-completa.md').replace(/\s+/g, ' ');
 
 function sorgenti(dir, ext = /\.(js|html|css)$/) {
   const out = [];
@@ -38,18 +38,25 @@ function confronta(trovati, inventario, cosa) {
 const CARTELLA_DATI = {
   'storage.json': { frase: 'Tutto quello che Filo sa di te vive nella sua cartella dei dati' },
   'identity.bin': { frase: 'un account anonimo che Filo crea da solo' },
+  'codice-compilato': { perche: 'il codice di Filo già compilato dal motore JavaScript, per partire prima: niente di chi usa l\'app' },
+  'preload-pacchetto': { perche: 'il codice di Filo per le pagine web, ricomposto all\'avvio fuori dal pacchetto (npm start, i test): niente di chi usa l\'app' },
   'wallet.bin': { frase: 'la chiave dei crediti e il tuo accesso Google' },
   'wallet-stato.bin': { frase: 'l\'ultimo stato del tuo portafoglio letto dal server' },
   'auth.bin': { frase: 'la chiave dei crediti e il tuo accesso Google' },
   'segreti-letti.bin': { frase: 'E per un mese i segreti letti' },
+  'appunti-tolti.json': { frase: 'un\'impronta da cui non si ricava né il testo né l\'immagine' },
   'archivio-schede': { frase: 'le schede aperte e quelle archiviate' },
+  icone: { frase: 'una copia delle icone delle pagine salvate e delle schede archiviate' },
   'segnalazioni-mie': { frase: 'una copia delle segnalazioni che hai mandato' },
   'cronologia-ai': { frase: 'l\'elenco delle richieste fatte ai modelli con domanda e risposta' },
   filo: { frase: 'le chat, l\'elenco delle richieste fatte ai modelli' },
   quarantena: { frase: 'i download' },
   adblock: { frase: 'le liste per bloccare la pubblicità' },
+  'categorie-siti': { frase: 'da GitHub scarica anche il suo elenco, una volta a settimana, e lo tiene nella sua cartella dei dati' },
   'firmatari-c2pa': { frase: 'l\'elenco dei firmatari riconosciuti delle credenziali sulle immagini' },
+  'programmi-video': { frase: 'i programmi per salvare i video in streaming' },
   Dictionaries: { frase: 'i dizionari del correttore ortografico' },
+  componenti: { frase: 'il componente che legge le finestre del computer' },
 };
 
 test('ogni file nella cartella dei dati è nel documento sulla privacy', () => {
@@ -74,12 +81,27 @@ const COLLEZIONI = {
   '/feedback-public/{doc}': { frase: 'Pubblici sono anche i voti' },
   '/counters/{name}': { perche: 'il numero progressivo dei feedback: quanti ne sono arrivati, niente di chi scrive' },
   '/credits/{uid}': { frase: 'Con il login Google c\'è un secondo documento' },
-  '/wallet-usage/{id}': { frase: 'Filo scrive anche un registro d\'uso' },
+  '/wallet-usage/{id}': { frase: 'Il vecchio registro d\'uso' },
+  '/wallet-attesa/{uid}': { frase: 'Se i posti sono finiti, la tua installazione entra in lista' },
+  '/contatori-giornalieri/{docId}': { frase: 'Ogni ora Filo manda al server i numeri dell\'ora prima' },
+  '/contatori-chiamate/{docId}': { frase: 'Per ogni risposta di un modello, per funzione e modello' },
+  '/contatori-finestra/{docId}': { frase: 'Della finestra di Filo, in fasce' },
+  '/contatori-gesti/{docId}': { frase: 'Cosa sposti, trascini e rimetti com\'era' },
+  '/contatori-navigazione/{docId}': { frase: 'Cosa succede mentre navighi, sempre senza il sito' },
+  '/contatori-attivita/{docId}': { frase: 'Quello che Filo fa da solo o insieme a te' },
+  '/contatori-sicurezza/{docId}': { frase: 'Cosa fa Filo per la tua sicurezza' },
+  '/contatori-riquadri/{docId}': { frase: 'Cosa fai delle risposte nei riquadri, sempre senza il testo' },
+  '/contatori-home-pagina/{docId}': { frase: 'La home e quello che Filo fa da solo sulle pagine' },
+  '/contatori-servizio/{docId}': { frase: 'Come vanno i modelli, i crediti, l\'accesso e le segnalazioni automatiche' },
+  '/contatori-strade/{docId}': { frase: 'Da quale strada parti per fare le cose' },
+  '/contatori-tempi/{docId}': { frase: 'Quanto ci mette Filo a rispondere' },
   '/wallet-accounts/{uid}': { frase: 'tiene un documento con il tuo pseudonimo' },
-  '/wallet-invites/{code}': { frase: 'il codice d\'invito con cui sei entrato' },
-  '/wallet-state/{doc}': { perche: 'l\'esito dell\'ultimo confronto fra registro d\'uso e consumo di OpenRouter' },
+  '/wallet-invites/{code}': { frase: 'con un link d\'invito, e quale' },
+  '/wallet-state/{doc}': { perche: 'l\'esito del giro dei posti: conteggi, uso della settimana per pseudonimo, stima del credito del server' },
+  '/wallet-redeem-nets/{hash}': { frase: 'il server segna l\'ora dell\'ingresso sotto un\'impronta della tua connessione' },
+  '/wallet-google-invites/{hash}': { frase: 'serviva a dare un solo giro di inviti per account Google' },
   '/identities/{doc}': { frase: 'nell\'elenco dei mittenti del filtro all\'ingresso' },
-  '/attacks/{doc}': { frase: 'con il testo ci sono il codice dell\'installazione, browser e sistema' },
+  '/attacks/{doc}': { frase: 'il testo, il codice dell\'installazione, browser e sistema ci stanno cifrati come nel feedback, e si leggono solo con la mia chiave' },
   '/judge-verdicts/{doc}': { perche: 'un registro dei giudizi previsto dalle regole, in cui oggi il server non scrive' },
   '/paths/{domain}': { frase: 'conserva i percorsi dell\'Aiuto' },
   '/entries/{doc}': { frase: 'conserva i percorsi dell\'Aiuto' },
@@ -88,15 +110,25 @@ const COLLEZIONI = {
   '/redteam-handles/{h}': { frase: 'il nome in classifica, che scegli tu' },
   '/redteam-codes/{code}': { frase: 'Servono il login e un codice' },
   '/config/models': { frase: 'tiene la configurazione condivisa' },
+  '/ancoreRilascio/{tag}': { frase: 'tiene l\'impronta dei file di ogni versione di Filo' },
   '/config/secrets': CONFIGURAZIONE,
   '/config/judgeSecrets': CONFIGURAZIONE,
   '/config/automation': CONFIGURAZIONE,
   '/config/routines': CONFIGURAZIONE,
+  '/config/manutentore': CONFIGURAZIONE,
   '/config/redteam': CONFIGURAZIONE,
+  '/config/bacheca': CONFIGURAZIONE,
+  '/config/mazzi': CONFIGURAZIONE,
   '/config/supportModels': CONFIGURAZIONE,
   '/config/credits': CONFIGURAZIONE,
   '/admins/{email}': { perche: 'gli indirizzi di chi amministra il server' },
   '/domande/{id}': { frase: 'l\'agente mi scrive una domanda' },
+  '/compiti/{id}': { perche: 'il registro delle chiamate degli agenti delle routine (fase, modello, costo, esito), scritto dal server: niente di chi usa l\'app' },
+  '/compiti-indice/{id}': { perche: 'il contatore dei compiti e il compito aperto di ogni feedback, soli numeri' },
+  '/compiti-ricorrenti/{id}': { perche: 'i compiti ricorrenti dell\'owner per le routine (testo, cadenza, ultimo rapporto), scritti dal server: niente di chi usa l\'app' },
+  '/routine-locali/{doc}': { perche: 'i lavori delle routine fermi, coi motivi, scritti dal server: niente di chi usa l\'app' },
+  '/routine-battiti/{doc}': { perche: 'le ore dell\'ultimo contatto delle routine col server, soli numeri' },
+  '/statistiche-giorni/{giorno}': { perche: 'una fotografia al giorno dei feedback aperti e dei lavori fermi, scritta dal server: soli conteggi, niente di chi usa l\'app' },
   '/routines/{email}': { perche: 'le identità delle routine che lavorano i feedback' },
 };
 const CAMPI_PUBBLICI_SCRITTI = {

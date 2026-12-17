@@ -3,14 +3,16 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import {
-  proveTolte, percorsoRipristino, esitoProveTolte, controllaProveTolte, controllaPulizia, baseDelConfronto,
+  proveTolte, esitoProveTolte, controllaProveTolte, controllaPulizia, baseDelConfronto,
   PREFISSO_RIPRISTINO, testoPuliziaFuoriNumero, numeriDelNome, nomeNumeratoStorto, numeraRilievi, puliziaDelPass,
+  giroAltrui, proveAltruiDelRamo, testoProveAltrui,
 } from '../../scripts/lib/prove-tolte.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -28,13 +30,7 @@ test('contano solo le prove raccolte dentro una cartella di giro', () => {
   ]), ['tests/verifica/679/giro1-a.spec.mjs', 'tests/verifica/locale-x/sub/b.spec.js']);
 });
 
-test('la copia rimessa sta alla stessa profondità, così gli import relativi risolvono uguali', () => {
-  const p = percorsoRipristino('tests/verifica/679/sub/a.spec.mjs', '42');
-  assert.equal(p, `tests/verifica/${PREFISSO_RIPRISTINO}679-42/sub/a.spec.mjs`);
-  assert.equal(p.split('/').length, 'tests/verifica/679/sub/a.spec.mjs'.split('/').length);
-});
-
-test('la cartella delle copie è gitignorata: il salvataggio automatico non la committa', () => {
+test('le cartelle lasciate dai rilanci di prima sono gitignorate: il salvataggio automatico non le committa', () => {
   const out = execFileSync('git', ['check-ignore', '-q', '--no-index', `tests/verifica/${PREFISSO_RIPRISTINO}679-1/a.spec.mjs`], { cwd: ROOT, stdio: 'ignore' });
   assert.equal(out, null);
 });
@@ -82,10 +78,10 @@ test('il nome di una prova del giro dice quali rilievi riproduce', () => {
 test('il numero di un rilievo è il suo posto nella critica, interni ed esterni insieme', () => {
   const tutti = [
     { level: 2, sede: 'i', text: 'a' }, { level: 1, sede: 'i', text: 'b', decision: true },
-    { level: 1, sede: 'i', text: 'c' }, { level: 1, sede: 'e', text: 'x' }, { level: 1, sede: 'i', text: 'c' },
+    { level: 1, sede: 'i', text: 'c' }, { level: null, sede: 'e', text: 'x' }, { level: 1, sede: 'i', text: 'c' },
   ];
   const n = (parte) => numeraRilievi(tutti, parte).map((f) => f.n);
-  assert.deepEqual(n([{ level: 1, sede: 'e', text: 'x', priority: 1, num: '#9.1' }, { level: 1, sede: 'i', text: 'b', decision: true }]), [4, 2]);
+  assert.deepEqual(n([{ level: null, sede: 'e', text: 'x', priority: null, num: '#9.1' }, { level: 1, sede: 'i', text: 'b', decision: true }]), [4, 2]);
   assert.deepEqual(n([{ level: 1, sede: 'i', text: 'c' }, { level: 1, sede: 'i', text: 'c' }]), [3, 5], 'due rilievi uguali, due numeri');
   assert.deepEqual(n([{ level: 2, sede: 'i', text: 'non c\'è' }]), [null]);
 });
@@ -152,13 +148,16 @@ function repoConProve() {
   return { dir, g, scrivi, critica };
 }
 
-// Il finto Playwright legge la copia rimessa: rosso se dice ROSSA. Registra cosa c'era accanto.
+// Il finto Playwright legge la prova rimessa nella copia del ramo: rosso se dice ROSSA, o se si aspetta un altro
+// percorso (`PERCORSO <atteso>`). Registra cosa c'era accanto.
 function playwrightFinto(dir, visti) {
-  return (cmd, args) => {
+  return (cmd, args, opz = {}) => {
     const file = args.find((a) => a.endsWith('.spec.mjs'));
-    const pieno = resolve(dir, file);
-    visti.push({ file, aiuto: existsSync(resolve(dirname(pieno), 'helpers', 'banco.mjs')), cmd, args });
-    return { status: readFileSync(pieno, 'utf8').startsWith('ROSSA') ? 1 : 0 };
+    const pieno = resolve(opz.cwd || dir, file);
+    visti.push({ file, aiuto: existsSync(resolve(dirname(pieno), 'helpers', 'banco.mjs')), cmd, args, cwd: opz.cwd });
+    const testo = readFileSync(pieno, 'utf8');
+    const atteso = /^PERCORSO (\S+)/.exec(testo);
+    return { status: testo.startsWith('ROSSA') || (atteso && atteso[1] !== file) ? 1 : 0 };
   };
 }
 
@@ -177,6 +176,25 @@ test('la consegna rilancia solo le prove tolte, com\'erano, e respinge quella an
     assert.ok(visti.every((v) => v.aiuto), 'la cartella torna intera: gli aiuti accanto alla prova ci sono');
     assert.ok(visti.every((v) => v.args.includes('--retries=1')));
     assert.deepEqual(readdirSync(resolve(dir, 'tests', 'verifica')), ['679'], 'le copie se ne vanno dopo la corsa');
+  } finally {
+    togliCartella(dir);
+  }
+});
+
+test('una prova del giro che cerca il proprio percorso si rilancia lì, in una copia del ramo: tolta verde passa (#2753)', () => {
+  const { dir, g, scrivi } = repoConProve();
+  const mappa = 'tests/verifica/679/giro1-mappa.spec.mjs';
+  try {
+    scrivi(mappa, `PERCORSO ${mappa}\n`);
+    g('add', '-A'); g('commit', '-qm', 'critica');
+    const critica = g('rev-parse', 'HEAD');
+    g('rm', '-q', mappa); g('commit', '-qm', 'tolta con la prova durevole');
+    const visti = [];
+    assert.deepEqual(controllaProveTolte({ shaPrima: critica, root: dir, lancia: playwrightFinto(dir, visti), prepara: preparaFinto, log: () => {} }),
+      { ferma: false, testo: '' });
+    assert.deepEqual(visti.map((v) => v.file), [mappa]);
+    assert.notEqual(resolve(visti[0].cwd), resolve(dir), 'nel ramo il percorso è libero solo in una copia');
+    assert.equal(existsSync(resolve(dir, mappa)), false, 'nel ramo la prova tolta non torna');
   } finally {
     togliCartella(dir);
   }
@@ -272,14 +290,97 @@ test('dopo un riallineamento le prove che ha cambiato main non entrano nel rilan
   }
 });
 
-test('dopo un riallineamento una prova già su main che il ramo cambia entra ancora nel rilancio', () => {
+test('dopo un riallineamento una prova di un altro lavoro che il ramo cambia non si rilancia: si elenca (#2931)', () => {
   const { dir, g, scrivi, critica } = riallineatoDopoLaCritica();
   try {
     scrivi('tests/verifica/99/giro1-cambiata.spec.mjs', 'VERDE: ritoccata anche dal ramo\n');
     g('commit', '-qam', 'il ramo tocca una prova che main aveva già cambiato');
     const visti = [];
-    controllaProveTolte({ shaPrima: critica, root: dir, lancia: playwrightFinto(dir, visti), prepara: preparaFinto, log: () => {} });
-    assert.deepEqual(visti.map((v) => v.file.split('/').pop()), ['giro1-cambiata.spec.mjs']);
+    const e = controllaProveTolte({ shaPrima: critica, root: dir, lancia: playwrightFinto(dir, visti), prepara: preparaFinto, log: () => {} });
+    assert.equal(e.ferma, false);
+    assert.deepEqual(visti, []);
+    assert.match(e.testo, /altro lavoro[\s\S]*tests\/verifica\/99\/giro1-cambiata\.spec\.mjs/);
+  } finally {
+    togliCartella(dir);
+  }
+});
+
+// #2931 (il caso di #794.2): la prova del giro di un altro lavoro, già su main, che com'era la regola corretta trova.
+function conProvaDiUnAltroLavoro() {
+  const dir = cartellaTemporanea('prove-tolte-altrui-');
+  const g = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  const scrivi = (f, t) => { mkdirSync(dirname(resolve(dir, f)), { recursive: true }); writeFileSync(resolve(dir, f), t); };
+  g('init', '-q', '-b', 'main');
+  g('config', 'user.email', 't@t'); g('config', 'user.name', 't'); g('config', 'commit.gpgsign', 'false');
+  // Verde alla base; col codice nuovo, com'era, è rossa: il finto Playwright guarda solo il testo, ROSSA.
+  scrivi('tests/verifica/locale-altro/giro2-titoli.spec.mjs', 'ROSSA: il titolo che la regola nuova trova\n');
+  scrivi('tests/verifica/locale-altro/aiuto.mjs', 'AIUTO\n');
+  scrivi('tests/verifica/locale-mio/giro1-riaperto.spec.mjs', 'ROSSA: di un giro di questo lavoro già fuso\n');
+  scrivi('src/x.js', '1\n');
+  g('add', '-A'); g('commit', '-qm', 'main');
+  g('checkout', '-q', '-b', 'lavoro');
+  scrivi('tests/verifica/794.2/giro1-r1-mia.spec.mjs', 'ROSSA: verde alla base, la prova del proprio giro\n');
+  scrivi('src/x.js', 'lavoro\n');
+  g('add', '-A'); g('commit', '-qm', 'critica');
+  return { dir, g, scrivi, critica: g('rev-parse', 'HEAD') };
+}
+
+test('#2931: la prova di un altro lavoro arrivata da main, col titolo cambiato, passa; il ramo la elenca a chi verifica', () => {
+  const { dir, g, scrivi, critica } = conProvaDiUnAltroLavoro();
+  try {
+    scrivi('tests/verifica/locale-altro/giro2-titoli.spec.mjs', 'VERDE: titolo riscritto\n');
+    scrivi('tests/verifica/locale-altro/aiuto.mjs', 'AIUTO cambiato\n');
+    scrivi('src/x.js', 'corretto\n');
+    g('commit', '-qam', 'correzione del rilievo r3');
+    const visti = [];
+    const e = controllaProveTolte({ shaPrima: critica, root: dir, lancia: playwrightFinto(dir, visti), prepara: preparaFinto, log: () => {} });
+    assert.equal(e.ferma, false, e.testo);
+    assert.deepEqual(visti, [], 'né la prova né le sue vicine si rilanciano com\'erano');
+    assert.match(e.testo, /altro lavoro[\s\S]*locale-altro\/giro2-titoli\.spec\.mjs[\s\S]*chi verifica/);
+    assert.deepEqual(proveAltruiDelRamo('#794.2', dir), ['tests/verifica/locale-altro/giro2-titoli.spec.mjs']);
+    assert.match(testoProveAltrui(proveAltruiDelRamo('#794.2', dir), { chi: 'verifica' }), /^## Prove dei giri di altri lavori[\s\S]*giro2-titoli/);
+    g('rm', '-q', 'tests/verifica/locale-altro/giro2-titoli.spec.mjs'); g('commit', '-qm', 'tolta');
+    assert.equal(controllaProveTolte({ shaPrima: critica, root: dir, lancia: playwrightFinto(dir, visti), prepara: preparaFinto, log: () => {} }).ferma, false, 'tolta vale come cambiata');
+    assert.deepEqual(visti, []);
+  } finally {
+    togliCartella(dir);
+  }
+});
+
+test('#2931: la prova del proprio giro, verde alla base e cambiata, si rifiuta come prima', () => {
+  const { dir, g, scrivi, critica } = conProvaDiUnAltroLavoro();
+  try {
+    scrivi('tests/verifica/794.2/giro1-r1-mia.spec.mjs', 'VERDE: caso tolto\n');
+    g('commit', '-qam', 'correzione che cambia la prova del giro');
+    const visti = [];
+    const e = controllaProveTolte({ shaPrima: critica, root: dir, lancia: playwrightFinto(dir, visti), prepara: preparaFinto, log: () => {} });
+    assert.equal(e.ferma, true);
+    assert.match(e.testo, /794\.2\/giro1-r1-mia\.spec\.mjs/);
+    assert.doesNotMatch(e.testo, /altro lavoro/);
+    assert.deepEqual(proveAltruiDelRamo('#794.2', dir), []);
+  } finally {
+    togliCartella(dir);
+  }
+});
+
+test('#2931: una cartella dove il ramo ha scritto, o quella del giro, resta propria anche se main ha già le sue prove', () => {
+  const { dir, g, scrivi, critica } = conProvaDiUnAltroLavoro();
+  try {
+    scrivi('tests/verifica/locale-mio/giro1-riaperto.spec.mjs', 'VERDE: caso tolto\n');
+    g('commit', '-qam', 'cambia una prova della cartella del giro già su main');
+    const lancia = playwrightFinto(dir, []);
+    assert.equal(controllaProveTolte({ shaPrima: critica, root: dir, lancia, prepara: preparaFinto, log: () => {}, cartella: 'tests/verifica/locale-mio' }).ferma, true);
+    assert.equal(giroAltrui(dir, 'main', 'tests\\verifica\\locale-mio\\')('tests/verifica/locale-mio/giro1-riaperto.spec.mjs'), false);
+    const altrui = giroAltrui(dir, 'main');
+    assert.equal(altrui('tests/verifica/locale-altro/giro2-titoli.spec.mjs'), true);
+    assert.equal(altrui('tests/verifica/794.2/giro1-r1-mia.spec.mjs'), false, 'un file che main non aveva è del ramo');
+    assert.equal(giroAltrui(dir, '')('tests/verifica/locale-altro/giro2-titoli.spec.mjs'), false, 'senza main non si sa: propria');
+    // Scrivere nella cartella la rende del ramo: le sue prove già su main tornano nel rilancio.
+    scrivi('tests/verifica/locale-altro/giro3-nuova.spec.mjs', 'VERDE\n');
+    g('add', '-A'); g('commit', '-qm', 'una prova nuova nella cartella');
+    g('checkout', '-q', '-b', 'svuotata');
+    g('rm', '-q', 'tests/verifica/locale-altro/giro3-nuova.spec.mjs'); g('commit', '-qm', 'tolta di nuovo');
+    assert.equal(giroAltrui(dir, 'main')('tests/verifica/locale-altro/giro2-titoli.spec.mjs'), false, 'conta la storia del ramo, non il diff');
   } finally {
     togliCartella(dir);
   }
@@ -287,9 +388,10 @@ test('dopo un riallineamento una prova già su main che il ramo cambia entra anc
 
 test('le due consegne, locale e routine, passano da questo controllo, con la pulizia come base', () => {
   const locale = readFileSync(resolve(ROOT, 'scripts', 'verify-local.mjs'), 'utf8');
-  const routine = readFileSync(resolve(ROOT, 'scripts', 'dispatch.mjs'), 'utf8');
+  const routine = sorgenteDispatch(ROOT);
   assert.match(locale, /baseDelConfronto\(aperto\.pending\.sha, aperto\.pending\.shaPulizia/);
-  assert.match(locale, /controllaProveTolte\(\{ shaPrima: base, root: ROOT,/);
+  assert.match(locale, /controllaProveTolte\(\{ shaPrima: base, root: ROOT,[^}]*cartella: cartellaProveGiro\(branch\) \}\)/, 'in locale la cartella del giro è propria anche se main la conosce (#2931)');
+  assert.match(routine, /testoProveAltrui\(proveAltruiDelRamo\(numGiro, ROOT\), \{ chi: 'verifica' \}\)/, 'chi verifica riceve l\'elenco delle prove altrui toccate (#2931)');
   assert.match(routine, /baseDelConfronto\(shaCritica, guard\.state\?\.puliziaSha \|\| puliziaPass/);
   assert.match(routine, /verifierVerdict === 'pass' \? puliziaDelPass\(shaCritica, guard\.state\?\.checkpoints/, 'dopo un pass la base è la pulizia sigillata (#880)');
   assert.match(routine, /controllaProveTolte\(\{\s*shaPrima: baseTolte/);
@@ -494,7 +596,7 @@ function giroLocaleAperto({ external = [], derived = [] } = {}) {
 const REPORT = 'Corretto il rilievo del giro: il pulsante ora salva anche col titolo vuoto, provato a mano e con la prova.';
 
 test('con un rilievo esterno nel giro, una prova cancellata ancora rossa ferma lo stesso la consegna', () => {
-  const { dir, g, scrivi, cartella, vl } = giroLocaleAperto({ external: [{ level: 1, sede: 'e', text: 'Il bordo del menu è grigio' }] });
+  const { dir, g, scrivi, cartella, vl } = giroLocaleAperto({ external: [{ level: null, sede: 'e', text: 'Il bordo del menu è grigio' }] });
   try {
     g('rm', '-q', `${cartella}/giro1-rilievo.spec.mjs`);
     scrivi('codice.js', 'module.exports = 1;\n');
@@ -591,7 +693,7 @@ function giroCriticato({ prove, critica }) {
   g('add', '-A'); g('commit', '-qm', 'prove del giro');
   const shaCritica = g('rev-parse', 'HEAD');
   const r = withCritique(withRequest({}, ramo, { request: 'richiesta di prova', sha: avvio }), ramo, {
-    critique: critica, sha: shaCritica, caps: { cap3: 2, cap2: 2, cap1: 1, cap0: 0 },
+    critique: critica, sha: shaCritica, caps: { cap3: 2, cap2: 2, cap1: 1 },
   });
   assert.equal(r.outcome, 'fix', r.reason);
   mkdirSync(resolve(dir, '.claude'), { recursive: true });
@@ -632,7 +734,7 @@ test('una domanda per l\'owner senza prova sua non lascia uscire la prova rossa 
 test('un rilievo esterno non allarga la pulizia fino alla prova rossa di un rilievo da correggere', () => {
   const { dir, g, cartella, shaCritica, vl } = giroCriticato({
     prove: { 'giro1-r1-a': ['a'], 'giro1-r2-b': ['b'], 'giro1-r3-c': ['c'] },
-    critica: 'Provato il giro, riassunto.\n[2i] la cosa a non funziona.\n[1i?] scelta di gusto sulla b.\n[1i] la cosa c non funziona.\n[1e] un difetto di un altro lavoro.',
+    critica: 'Provato il giro, riassunto.\n[2i] la cosa a non funziona.\n[1i?] scelta di gusto sulla b.\n[1i] la cosa c non funziona.\n[e] un difetto di un altro lavoro.',
   });
   try {
     g('rm', '-q', `${cartella}/giro1-r2-b.spec.mjs`, `${cartella}/giro1-r3-c.spec.mjs`); g('commit', '-qm', 'pulizia larga');
@@ -675,6 +777,43 @@ test('a una prova che copre anche un rilievo da correggere si toglie solo il cas
     const verde = vl('corretto', REPORT);
     assert.equal(verde.status, 0, verde.testo);
     assert.equal(verde.entry.verdict, 'fixed');
+  } finally {
+    togliCartella(dir);
+  }
+});
+
+test('#747 in locale: la prova dimenticata dalla pulizia manda alla pulizia, e quella dopo le correzioni la lascia uscire', () => {
+  const { dir, g, scrivi, cartella, vl, corretto } = giroCriticato({
+    prove: { 'giro1-r1-a': ['a'], 'giro1-r2-b': ['b'], 'giro1-r2-bis': ['b'] },
+    critica: 'Provato il giro, riassunto.\n[2i] la cosa a non funziona.\n[1i?] scelta di gusto sulla b.',
+  });
+  const bis = `${cartella}/giro1-r2-bis.spec.mjs`;
+  try {
+    g('rm', '-q', `${cartella}/giro1-r2-b.spec.mjs`); g('commit', '-qm', 'pulizia che dimentica il bis');
+    const pulizia = g('rev-parse', 'HEAD');
+    assert.equal(vl('pulizia').status, 0);
+    corretto('a');
+    g('rm', '-q', bis); scrivi('codice.js', 'module.exports = 1;\n'); g('add', '-A'); g('commit', '-qm', 'correzione, e via anche il bis');
+    const no = vl('corretto', REPORT);
+    assert.notEqual(no.status, 0, no.testo);
+    assert.match(no.testo, /giro1-r2-bis\.spec\.mjs \(r2\)/);
+    assert.match(no.testo, /node scripts\/verify-local\.mjs pulizia/);
+    assert.doesNotMatch(no.testo, /correggi finché/i);
+    assert.equal(no.entry.verdict, 'fix-pending');
+    const mista = vl('pulizia');
+    assert.notEqual(mista.status, 0);
+    assert.match(mista.testo, /un commit a parte, l'ultimo/);
+    g('checkout', pulizia, '--', bis); g('commit', '-qm', 'rimessa com\'era');
+    g('rm', '-q', bis); g('commit', '-qm', 'pulizia dopo le correzioni');
+    const dopo = g('rev-parse', 'HEAD');
+    const p = vl('pulizia');
+    assert.equal(p.status, 0, p.testo);
+    assert.match(p.testo, /Pulizia dopo le correzioni registrata/);
+    assert.equal(p.entry.pending.shaPulizia, pulizia, 'la base della consegna resta la prima pulizia');
+    assert.deepEqual(p.entry.pending.pulizieDopo, [dopo]);
+    const si = vl('corretto', REPORT);
+    assert.equal(si.status, 0, si.testo);
+    assert.equal(si.entry.verdict, 'fixed');
   } finally {
     togliCartella(dir);
   }

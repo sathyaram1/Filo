@@ -1,5 +1,5 @@
-// Nomi dei siti scritti dall'utente (#590): quando un dominio è valido per una lista, e come
-// si mostra un nome internazionale («xn--mnchen-3ya.de» → «münchen.de»). Logica pura.
+// Nomi dei siti scritti dall'utente (#590): come si riduce quello che incolla, quando un dominio è valido per
+// una lista, e come si mostra un nome internazionale («xn--mnchen-3ya.de» → «münchen.de»). Logica pura.
 // Regole: tests/unit/nomiSito.test.mjs.
 
 (function (global) {
@@ -87,7 +87,134 @@
     } catch (_) { return ''; }
   }
 
-  const api = { valido, leggibile, sitoDi };
+  // Un nome noto scritto senza estensione è il sito che vuol dire (#590.7). Solo nomi con un sito unico nel mondo:
+  // amazon, google, ebay cambiano col paese e restano scartati con l'avviso.
+  const NOTI = {
+    facebook: 'facebook.com', instagram: 'instagram.com', youtube: 'youtube.com', tiktok: 'tiktok.com',
+    twitter: 'x.com', reddit: 'reddit.com', netflix: 'netflix.com', twitch: 'twitch.tv', linkedin: 'linkedin.com',
+    pinterest: 'pinterest.com', tumblr: 'tumblr.com', snapchat: 'snapchat.com', whatsapp: 'whatsapp.com',
+    telegram: 'telegram.org', discord: 'discord.com', spotify: 'spotify.com', wikipedia: 'wikipedia.org',
+    github: 'github.com', chatgpt: 'chatgpt.com', quora: 'quora.com', threads: 'threads.net', bluesky: 'bsky.app',
+    vimeo: 'vimeo.com', dailymotion: 'dailymotion.com', imdb: 'imdb.com', booking: 'booking.com', airbnb: 'airbnb.com',
+  };
+
+  // Quello che l'utente scrive o incolla al posto di un sito («https://www.Docs.Google.com/x», «*.sito.it», «"sito.it",»,
+  // una regola adblock «||sito.it^$third-party») ridotto al nome con cui il sito si confronta («docs.google.com»); ''
+  // se non è un sito. Una sola per tutti gli elenchi, pagine e chat (#843, #1275).
+  function daScritto(raw) {
+    let s = String(raw == null ? '' : raw).trim().toLowerCase()
+      .replace(/^["'«(]+|["'»),.;]+$/g, '');
+    // Un'eccezione adblock («@@») dice di NON bloccare, una regola «##» nasconde un pezzo di pagina: nessuna delle due
+    // vuol dire il sito intero, e si scartano con l'avviso invece di ribaltarne il senso.
+    if (/^@@|#@?#/.test(s)) return '';
+    if (/^\|/.test(s) || s.includes('^')) s = s.replace(/^\|\|?/, '').replace(/[\^$].*$/, '').replace(/\|$/, '');
+    s = s.replace(/^([a-z]+:\/\/)?\*?\.+/, '$1');
+    if (!s) return '';
+    if (Object.prototype.hasOwnProperty.call(NOTI, s)) return NOTI[s];
+    // URL scrive un nome accentato (münchen.de) nella forma ASCII con cui il sito si confronta.
+    try {
+      s = new URL(s.includes('://') ? s : `http://${s}`).hostname;
+    } catch (_) {
+      if (s.includes('://')) return '';
+      s = s.split('/')[0].split('?')[0].split(':')[0];
+    }
+    s = s.replace(/^\.+|\.+$/g, '').replace(/^www\./, '');
+    return valido(s) ? s : '';
+  }
+
+  // Una riga coi siti incollati di fila («a.it, b.com», «a.it b.com»): un pezzo per sito, e quello che sta fra due siti
+  // in un pezzo solo com'era scritto, perché l'avviso lo ridica intero («studio rossi», non «studio» e «rossi»).
+  // Un indirizzo con virgole nei parametri, solo sulla riga, resta uno; con un altro sito accanto
+  // («https://mail.google.com/x, bbc.co.uk») si divide, o il secondo sparirebbe. Le parole di `salta` (le «e» della
+  // chat) separano due pezzi e non ne fanno parte.
+  // Un file hosts mette l'indirizzo di scarto davanti al sito («0.0.0.0 reddit.com»): è il formato, non un sito da dire.
+  const SCARTO_HOSTS = new Set(['0.0.0.0', '127.0.0.1', '::1', '::', '0']);
+
+  // Un pezzo di riga fra spazi: un indirizzo con virgole nei parametri resta uno, altrimenti virgole e punti e virgola
+  // separano. Torna [{ testo, da }] con la posizione nella riga.
+  function tagliDi(chunk, inizio) {
+    const parti = [...chunk.matchAll(/[^,;]+/g)];
+    if (parti.length > 1 && daScritto(chunk) && parti.filter((p) => daScritto(p[0])).length <= 1) return [{ testo: chunk, da: inizio }];
+    return parti.map((p) => ({ testo: p[0], da: inizio + p.index }));
+  }
+
+  // Una riga coi siti incollati di fila («a.it, b.com», «a.it b.com», una riga hosts o adblock): un pezzo per sito, e
+  // quello che sta fra due siti in un pezzo solo com'era scritto, perché l'avviso lo ridica intero («studio rossi»).
+  // Le parole dopo un indirizzo non si perdono (#718.5): un indirizzo non ha spazi. Le parole di `salta` (le «e» della
+  // chat) separano due pezzi e non ne fanno parte; un commento («# …», «! …», «[Adblock Plus]») non è un sito da dire.
+  function pezziDi(riga, salta) {
+    const intera = String(riga == null ? '' : riga).replace(/(^|\s)#.*$/, '').trim();
+    if (!intera || /^!|^\[adblock/i.test(intera)) return [];
+    const out = [];
+    let da = -1;
+    let a = -1;
+    const chiudi = () => { if (da >= 0) out.push(intera.slice(da, a)); da = -1; };
+    for (const c of intera.matchAll(/\S+/g)) {
+      if (c.index === 0 && SCARTO_HOSTS.has(c[0]) && c[0].length < intera.length) continue;
+      for (const t of tagliDi(c[0], c.index)) {
+        if (daScritto(t.testo)) { chiudi(); out.push(t.testo); continue; }
+        if (salta && salta.has(t.testo.toLowerCase())) { chiudi(); continue; }
+        if (da < 0) da = t.da;
+        a = t.da + t.testo.length;
+      }
+    }
+    chiudi();
+    return out;
+  }
+
+  // Un elenco scritto a righe: i siti validi (ridotti, senza doppioni) e le righe scartate così com'erano, per dirle;
+  // `scartate` le tiene col posto (quanti siti validi le precedevano), per ridarle dove l'utente le aveva scritte.
+  // `riduci`, se c'è, dà a ogni sito la voce che l'elenco salva ('' la scarta): così fa la casella dei fidati.
+  function elencoDaTesto(raw, riduci) {
+    const valid = [];
+    const invalid = [];
+    const scartate = [];
+    for (const line of String(raw == null ? '' : raw).split('\n')) {
+      for (const riga of pezziDi(line)) {
+        const scritto = daScritto(riga);
+        const sito = scritto && typeof riduci === 'function' ? riduci(scritto) : scritto;
+        if (!sito) { invalid.push(riga); scartate.push({ riga, dopo: valid.length }); continue; }
+        if (!valid.includes(sito)) valid.push(sito);
+      }
+    }
+    return { valid, invalid, scartate };
+  }
+
+  // Il contrario: i siti come li legge l'utente, una riga ciascuno, con le righe scartate al loro posto.
+  function testoDaElenco(validi, scartate) {
+    const v = (Array.isArray(validi) ? validi : []).filter((r) => typeof r === 'string' && r.trim());
+    const s = (Array.isArray(scartate) ? scartate : [])
+      .map((x) => (typeof x === 'string' ? { riga: x, dopo: v.length } : x))
+      .filter((x) => x && typeof x.riga === 'string' && x.riga.trim());
+    const posto = (x) => Math.max(0, Math.min(v.length, Math.floor(Number(x.dopo)) || 0));
+    const out = [];
+    for (let i = 0; i <= v.length; i++) {
+      for (const x of s) if (posto(x) === i) out.push(x.riga);
+      if (i < v.length) out.push(leggibile(v[i]));
+    }
+    return out.join('\n');
+  }
+
+  // Le voci di un elenco di siti salvato prima che lo si riducesse (#843): ognuna al suo nome, senza doppioni;
+  // quella che non è un sito resta com'è, perché il confronto per nome intero la trova ancora.
+  function ripulisciElenco(elenco) {
+    if (!Array.isArray(elenco)) return elenco;
+    const out = [];
+    for (const x of elenco) {
+      if (typeof x !== 'string' || !x.trim()) continue;
+      const sito = daScritto(x) || x.trim().toLowerCase();
+      if (!out.includes(sito)) out.push(sito);
+    }
+    return out;
+  }
+
+  // La voce dell'elenco copre il sito e i suoi sottodomini: lo stesso confronto del content script.
+  function copre(voce, host) {
+    const h = String(host || '').toLowerCase().replace(/\.+$/, '');
+    return typeof voce === 'string' && !!voce && !!h && (h === voce || h.endsWith(`.${voce}`));
+  }
+
+  const api = { valido, leggibile, sitoDi, daScritto, pezziDi, elencoDaTesto, testoDaElenco, ripulisciElenco, copre };
   global.SN_NOMI_SITO = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

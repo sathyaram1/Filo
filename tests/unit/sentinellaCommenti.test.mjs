@@ -21,11 +21,11 @@ function corsa(albero) {
       mkdirSync(dirname(dest), { recursive: true });
       writeFileSync(dest, testo);
     }
-    // Senza togliere NODE_TEST_CONTEXT il figlio si crede una sotto-prova di
-    // questa e risponde in binario invece che in TAP: nessuna riga da leggere.
+    // Senza togliere NODE_TEST_CONTEXT il figlio si crede una sotto-prova e risponde in binario; da Node 23 il reporter
+    // di serie è spec anche fuori dal terminale: il TAP da leggere si chiede per nome.
     const env = { ...process.env, FILO_COMMENTI_ROOT: dir };
     delete env.NODE_TEST_CONTEXT;
-    const r = spawnSync(process.execPath, ['--test', 'tests/unit/commentiRegola.test.mjs'], {
+    const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', 'tests/unit/commentiRegola.test.mjs'], {
       cwd: ROOT, encoding: 'utf8', timeout: TETTO_ATTESA_MS, env,
     });
     return `${r.stdout || ''}${r.stderr || ''}`;
@@ -41,6 +41,8 @@ test('un albero pulito passa: la sentinella non è rossa da sola', () => {
     'a.css': '/* Intestazione del foglio. */\n\n/* Il perché di questa regola, in una riga. */\n.a { color: red; }\n',
     'b.html': '<!doctype html>\n<html><body>\n<!-- Il perché, in una riga. -->\n<div id="x"></div>\n</body></html>\n',
     'coda-breve.css': '.a { color: red; } /* il perché, in coda */\n.b { margin: 0; } /* due righe in coda:\n   la seconda */\n',
+    'dati.html': '<!doctype html>\n<script type="application/ld+json">{"a": "/* non è un commento */"}</script>\n'
+      + '<div style="color: red /* il perché */"></div>\n<!-- mai <script> qui dentro -->\n<p>1/2 di 3</p>\n',
   });
   assert.doesNotMatch(uscita, /not ok \d+ -/, `la sentinella è rossa su un albero in regola:\n${uscita}`);
 });
@@ -109,6 +111,64 @@ test('un racconto attaccato in coda a una riga di codice non sfugge alla misura'
   });
   assert.ok(rosso(inPagina, 'un commento a sé non supera le due righe'),
     `tre righe attaccate in coda a un tag passano:\n${inPagina}`);
+});
+
+// #1324: le quattro maglie larghe. Ognuna è rossa senza la correzione della sentinella.
+test('due righe in coda e due subito sotto sono un muro di quattro', () => {
+  const uscita = corsa({
+    'coda-e-sotto.css': ['.a { color: red; } /* riga uno in coda', '   riga due in coda */',
+      '/* riga tre subito sotto', '   riga quattro subito sotto */', '.b { color: blue; }', ''].join('\n'),
+  });
+  assert.ok(rosso(uscita, 'un commento a sé non supera le due righe') && uscita.includes('coda-e-sotto.css:1-4'),
+    `il commento in coda azzera il conto:\n${uscita}`);
+});
+
+test('un commento HTML che nomina il tag script non spegne la misura sul resto del file', () => {
+  const uscita = corsa({
+    'nomina.html': ['<!doctype html>', '<html><body>', '<!-- qui niente <script> in linea -->', '<div>x</div>',
+      '<!-- riga uno del racconto', '  riga due del racconto', '  riga tre del racconto -->', '<p>y</p>',
+      '<!-- Deciso il 2026-01-02. -->', '</body></html>', ''].join('\n'),
+  });
+  assert.ok(uscita.includes('nomina.html:5'), `il muro dopo il commento non viene misurato:\n${uscita}`);
+  assert.ok(uscita.includes('nomina.html:9'), `la data dopo il commento non viene vista:\n${uscita}`);
+});
+
+test('i commenti dentro un blocco non codice e nell\'attributo style si misurano', () => {
+  const uscita = corsa({
+    'modello.html': ['<!doctype html>', '<html><body>', '<script type="text/template">', '<div>x</div>',
+      '<!-- riga uno del racconto', '  riga due del racconto', '  riga tre del racconto -->', '</script>',
+      '<template>', '<!-- Deciso il 2026-01-02. -->', '</template>',
+      '<div style="color: red /* Deciso il 2026-03-04. */"></div>', '</body></html>', ''].join('\n'),
+  });
+  assert.ok(uscita.includes('modello.html:5'), `lo script text/template non viene guardato:\n${uscita}`);
+  assert.ok(uscita.includes('modello.html:10'), `il <template> non viene guardato:\n${uscita}`);
+  assert.ok(uscita.includes('modello.html:12'), `l'attributo style non viene guardato:\n${uscita}`);
+});
+
+test('una data scritta col mese o con l\'anno a due cifre è cronologia', () => {
+  const uscita = corsa({
+    'mese.css': '.a { color: red; }\n/* Deciso a settembre 2026. */\n.b { color: red; }\n',
+    'breve.css': '.a { color: red; }\n/* Deciso il 18/09/26. */\n.b { color: red; }\n',
+  });
+  assert.ok(uscita.includes('mese.css:2'), `«settembre 2026» passa:\n${uscita}`);
+  assert.ok(uscita.includes('breve.css:2'), `«18/09/26» passa:\n${uscita}`);
+});
+
+test('un .js senza intestazione in cima fa rossa la sentinella, col nome del file', () => {
+  const pulito = corsa({
+    'strict.js': "'use strict';\n// Il perché del modulo.\nconst a = 1;\n",
+    'eseguibile.js': '#!/usr/bin/env node\n/** Il perché del comando. */\n',
+  });
+  assert.doesNotMatch(pulito, /not ok \d+ -/, `#! o 'use strict' prima dell'intestazione la fanno rossa:\n${pulito}`);
+
+  const uscita = corsa({
+    'buono.js': '// Il perché del modulo.\nconst a = 1;\n',
+    'nudo.js': 'const a = 1;\n// un commento dopo il codice non è un’intestazione\n',
+    'sotto/vuoto.js': '',
+  });
+  assert.ok(rosso(uscita, 'ogni .js ha un commento d’intestazione in cima'), `un .js senza intestazione passa:\n${uscita}`);
+  assert.ok(uscita.includes('nudo.js') && uscita.includes('sotto/vuoto.js'), `la sentinella non nomina i file:\n${uscita}`);
+  assert.ok(!uscita.includes('buono.js'), `un .js in regola finisce fra i colpevoli:\n${uscita}`);
 });
 
 // La sentinella legge i commenti col lexer di TypeScript: se il progetto non lo

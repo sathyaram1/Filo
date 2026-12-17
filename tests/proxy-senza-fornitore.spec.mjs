@@ -130,7 +130,7 @@ test('chat senza fornitore: niente regola salvata né scheda instradata, e il mo
     });
     globalThis.__calls = [];
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, tools }) => {
-      const n = globalThis.__calls.push({ messages: JSON.parse(JSON.stringify(messages)), tools: (tools || []).map((t) => t.function.name) });
+      const n = globalThis.__calls.push({ messages: JSON.parse(JSON.stringify(messages)), tools: (tools || []).map((t) => ({ name: t.function.name, description: t.function.description })) });
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
       if (n === 1) {
         return {
@@ -153,7 +153,11 @@ test('chat senza fornitore: niente regola salvata né scheda instradata, e il mo
   // Gli strumenti restano offerti (prefisso in cache stabile): è l'esito a dire di no.
   const calls = await app.evaluate(() => globalThis.__calls);
   expect(calls.length).toBe(2);
-  expect(calls[0].tools).toEqual(expect.arrayContaining(['PROXY_TAB', 'REGOLA_PROXY_DOMINIO']));
+  // Da #1564 le due azioni stanno dentro lo strumento generale delle schede.
+  const scheda = calls[0].tools.find((t) => t.name === 'scheda');
+  expect(scheda, 'lo strumento delle schede non arriva al modello').toBeTruthy();
+  expect(scheda.description).toMatch(/^- paese\(/m);
+  expect(scheda.description).toMatch(/^- regola_paese\(/m);
   const esito = (id) => (calls[1].messages.find((m) => m.role === 'tool' && m.tool_call_id === id) || {}).content || '';
   for (const id of ['r1', 'p1']) {
     expect(esito(id)).toMatch(/aprire da un altro paese non è ancora disponibile/);
@@ -221,6 +225,8 @@ test('chat senza fornitore con l\'ultimo giro muto: la frase «fatto» non resta
   const sollecito = primi[2][primi[2].length - 1];
   expect(sollecito.role).toBe('user');
   expect(String(sollecito.content)).toMatch(/non l'ha letto come risposta/);
+  // #1921.1: il sollecito dice al modello di non raccontare all'utente che riscrive, né perché.
+  expect(String(sollecito.content)).toContain('non dire all\'utente che stai riscrivendo');
 
   // Muto anche sollecitato: un sollecito solo, poi la risposta fissa.
   await page.locator('#input').fill('apri questa scheda dalla Francia');
@@ -319,11 +325,14 @@ test('domanda doppia, giro finale muto: la risposta all\'altra metà non sparisc
   await expect(fissa).toHaveCount(1, { timeout: 15_000 });
   await expect(fissa).toContainText('SOLE_A_ROMA');
 
-  // Risposta in un giro prima, instradamento in un giro senza testo.
+  // Risposta, apertura e instradamento nello stesso giro: un'apertura da sola chiuderebbe il turno (#1130), qui
+  // l'instradamento che non si può lo tiene aperto fino al giro muto.
   const meteo = testServer.html('<title>Meteo</title><p>pioggia</p>');
   await copioneGiri(app, [
-    { text: 'PIOGGIA_A_PARIGI: a Parigi piove, 14 gradi.', toolCalls: [{ id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: meteo, etichetta: 'Meteo' }) }] },
-    { text: '', toolCalls: [{ id: 'p2', name: 'PROXY_TAB', arguments: '{"country":"fr"}' }] },
+    { text: 'PIOGGIA_A_PARIGI: a Parigi piove, 14 gradi.', toolCalls: [
+      { id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: meteo, etichetta: 'Meteo' }) },
+      { id: 'p2', name: 'PROXY_TAB', arguments: '{"country":"fr"}' },
+    ] },
     { text: '' },
   ]);
   await page.locator('#input').fill('che tempo fa a Parigi? poi apri la scheda dalla Francia');
@@ -366,6 +375,9 @@ test('chat nel formato vecchio: l\'esito «non disponibile» torna al modello e 
   const giri = await app.evaluate(() => globalThis.__legacy);
   expect(giri.length).toBe(2);
   expect(giri[1]).toContain('aprire da un altro paese non è ancora disponibile');
+  // Anche nel formato vecchio l'avviso del testo finito fra le note chiede di non raccontarlo (#1921.1).
+  expect(giri[1]).toContain('riscrivila per intero');
+  expect(giri[1]).toContain('non dire all\'utente che stai riscrivendo');
   const regole = await app.evaluate(async () => globalThis.SN_FILO_MEMORY.listProxyRules());
   expect(Object.keys(regole || {})).toEqual([]);
 });

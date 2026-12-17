@@ -5,7 +5,7 @@
 'use strict';
 
 const { rifiutoDiGoogle } = require('./rifiutoGoogle');
-const { diGoogle } = require('../services/dominiGoogle');
+const { diGoogle } = require('../../shared/dominiGoogle');
 
 function hostDi(url) {
   try { return new URL(String(url)).hostname.toLowerCase(); } catch (_) { return ''; }
@@ -24,15 +24,18 @@ function finestraNormale() {
   return BrowserWindow.getAllWindows().find(buona) || null;
 }
 
+const origineDi = (url) => { try { return new URL(String(url)).origin; } catch (_) { return ''; } };
+
 // `hostAccesso`: dove Google mostra i suoi rifiuti. `fino(url)`: vero quando la scheda è arrivata dove l'accesso
-// finisce, e da lì non si segue più. `finestra`: quella da cui è partito il gesto, se è normale.
-// Torna null se nessuna finestra normale può aprire la scheda.
-function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, finestra = null } = {}) {
+// finisce, e da lì non si segue più. `ritorno`: l'indirizzo del ritorno a Filo. `finestra`: quella da cui è partito
+// il gesto, se è normale. Torna null se nessuna finestra normale può aprire la scheda.
+function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, ritorno = '', finestra = null } = {}) {
   let win = finestra;
   try { if (!win || win.isDestroyed() || !win._filoTabs || win._filoIncognito) win = finestraNormale(); } catch (_) { win = finestraNormale(); }
   if (!win) return null;
   const tabs = win._filoTabs;
-  const id = tabs.openTab(url, { activate: true });
+  // Chi chiede l'accesso non dice se c'è stato un clic: senza, un programma che parte da qui resta «partito da solo».
+  const id = tabs.openTab(url, { activate: true, origine: { tipo: 'filo', gesto: false } });
   if (!id) return null;
   // Chi lo chiede da una finestra incognito deve vedere la scheda, che sta nella finestra normale.
   try { if (win.isMinimized()) win.restore(); win.focus(); } catch (_) {}
@@ -45,11 +48,38 @@ function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, fines
   };
   const suFinestraChiusa = () => { if (!finita) { smetti(); if (suChiusa) suChiusa(); } };
   win.once('closed', suFinestraChiusa);
+  // La pagina d'errore che Filo mette al posto di una fallita sta per quella pagina.
+  const erroreAlPosto = (s) => /^chrome-error:/i.test(s) || (() => { try { return !!globalThis.SN_NET_ERROR.isErrorPageUrl(s); } catch (_) { return false; } })();
+  const diAccesso = (u) => {
+    const s = String(u || '');
+    if (!s || erroreAlPosto(s)) return true;
+    if (!/^https?:/i.test(s)) return false;
+    const h = hostDi(s);
+    return h === hostAccesso || diGoogle(s) || h === '127.0.0.1' || h === 'localhost' || h === '[::1]';
+  };
+  const indirizzi = () => {
+    const t = tabs.tabs.find((x) => x.id === id);
+    if (!t) return null;
+    let u = '';
+    try { u = t.view.webContents.getURL() || t.url || ''; } catch (_) { u = t.url || ''; }
+    return { ora: u, scheda: t.url || '', inArrivo: t._percorsoVerso || '' };
+  };
+  // Portata da Filo (barra, home, cronologia) su un indirizzo nuovo, la scheda è dell'utente anche se va su Google: una
+  // ricerca scritta lì (#1281). Verso un passo già attraversato (ricarica, «Riprova», avanti e indietro) resta
+  // dell'accesso, come tutto dove la portano le pagine: un account di lavoro passa dal login della sua azienda (#1806.2).
+  const chiave = (s) => { try { return new URL(String(s)).href; } catch (_) { return String(s || ''); } };
+  const attraversati = new Set([chiave(url)]);
+  const portataDaFilo = (d) => {
+    if (d.daPagina || d.rimando || d.inPagina) return false;
+    const u = String(d.url || '');
+    return !erroreAlPosto(u) && !attraversati.has(chiave(u));
+  };
   tabs.sorveglia(id, (evento, dati) => {
     if (finita) return;
     if (evento === 'chiusa') { smetti(); if (suChiusa) suChiusa(); return; }
     const u = dati && dati.url;
-    if (fino && evento === 'naviga' && fino(u)) { smetti(); return; }
+    if (evento === 'naviga' && ((fino && fino(u)) || portataDaFilo(dati))) { smetti(); return; }
+    if (evento === 'naviga' && u) attraversati.add(chiave(u));
     // Una pagina di Google che non si carica è un vicolo cieco come il rifiuto: si ripiega uguale.
     const motivo = evento === 'fallita' ? (hostDi(u) === hostAccesso ? 'rete' : null) : rifiutoDiGoogle(u, hostAccesso);
     if (!motivo) return;
@@ -57,15 +87,16 @@ function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, fines
     try { tabs.chiudiDiServizio(id); } catch (_) {}
     if (suRifiuto) suRifiuto(motivo);
   });
-  // La scheda è ancora dell'accesso finché sta su Google o sul ritorno a Filo: se l'utente ci ha aperto altro, è sua.
+  // Seguita, la scheda è dell'accesso anche sul login dell'azienda; su una pagina di Filo no, anche se l'arrivo è sfuggito.
   const ancoraNostra = () => {
-    const t = tabs.tabs.find((x) => x.id === id);
-    if (!t) return false;
-    let u = '';
-    try { u = t.view.webContents.getURL() || t.url || ''; } catch (_) { u = t.url || ''; }
-    if (!/^https?:/i.test(u)) return true;
-    const h = hostDi(u);
-    return h === hostAccesso || diGoogle(u) || h === '127.0.0.1' || h === 'localhost' || h === '[::1]';
+    const i = indirizzi();
+    return !!i && (diAccesso(i.ora) || /^https?:/i.test(i.ora));
+  };
+  // Il ritorno a Filo è la fine dell'accesso anche in una scheda che non si seguiva più: lì non resta e non si salva.
+  const sulRitorno = () => {
+    const i = indirizzi();
+    const o = origineDi(ritorno);
+    return !!i && !!o && (origineDi(i.ora) === o || origineDi(i.inArrivo) === o);
   };
   return {
     id,
@@ -78,9 +109,10 @@ function apri(url, { hostAccesso = hostDi(url), suChiusa, suRifiuto, fino, fines
       return true;
     },
     chiudi() {
-      const aperta = !finita;
+      const seguita = !finita;
       smetti();
-      if (aperta && !win.isDestroyed() && ancoraNostra()) { try { tabs.chiudiDiServizio(id); } catch (_) {} }
+      if (win.isDestroyed()) return;
+      if ((seguita && ancoraNostra()) || sulRitorno()) { try { tabs.chiudiDiServizio(id); } catch (_) {} }
     },
   };
 }

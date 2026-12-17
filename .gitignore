@@ -9,6 +9,8 @@ src/main/config/default-keys.generated.json
 tests/.report/
 tests/.shots/
 tests/.smoke/
+# Gli esiti del banco delle prestazioni (#3182): numeri di una macchina, lo storico vero sta nei registri di GitHub.
+tests/.banco/
 # Spec di audit usate dalle routine cloud per RIPRODURRE un ritrovamento prima
 # di accodarlo come feedback: sono usa-e-getta (asseriscono che il bug ESISTE,
 # quindi diventano rosse appena il bug viene fixato). Non vanno mai committate —
@@ -31,6 +33,9 @@ tests/agent/.env
 tests/agent/.out/
 tests/agent/reports/
 test-results/
+# L'esito di una parte della suite (suite.yml) e la loro unione: in GitHub stanno negli artifact.
+blob-report/
+suite-risultati.json
 .DS_Store
 *.log
 # Copie di lavoro dei dati del server (feedback, collezioni Firestore): il repo è pubblico e il
@@ -67,7 +72,7 @@ filo-security/
 # ma qui l'ignoranza NON è solo pulizia: è un SEGRETO, e questo repo è pubblico.
 # Il salvataggio automatico committa e spedisce a ogni modifica di file: senza
 # questa riga, un biglietto vivo finirebbe nella storia pubblica — cioè
-# esattamente il difetto che la spec ROUTINE-AUTH-SPEC.md viene a togliere,
+# esattamente il difetto che la spec docs/ROUTINE-AUTH-SPEC.md viene a togliere,
 # ricreato dal marcatore che serve a toglierlo.
 .claude/routine-ticket.json
 
@@ -98,3 +103,6 @@ filo-security/
 # Diario locale delle interruzioni di sessione e dump di bash su Windows: macchina, non repo.
 .claude/cap-observations.jsonl
 *.stackdump
+# Il preload delle pagine web impacchettato per la sandbox (src/main/preloadPacchetto.js): lo rigenera
+# electron-builder a ogni pacchetto (build.beforePack), e senza pacchetto Filo lo compone da sé nella cartella dati.
+generato/

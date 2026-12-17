@@ -13,7 +13,8 @@
 // dove arrivano `shell`/`openTab`/`testServer` (helper locali sull'app condivisa)
 // e l'inquadramento in describe per file di provenienza.
 
-import { _electron as electron, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -443,13 +444,9 @@ test.describe('segnali di attività per-tab', () => {
       return t ? t.scrollPct : 0;
     }, activeId), { timeout: 8_000 }).toBeGreaterThan(0);
 
-    // Scrivere in un campo → formDirty true.
-    await page.evaluate(() => {
-      const el = document.getElementById('f');
-      el.focus();
-      el.value = 'ciao';
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-    });
+    // Scrivere in un campo → formDirty true. Scritto davvero: un valore messo da uno script
+    // della pagina non è testo dell'utente (#824).
+    await page.locator('#f').fill('ciao');
     await expect.poll(async () => shell.evaluate(async (id) => {
       const snap = await window.filoShell.tabs.snapshot();
       const t = snap.tabs.find((x) => x.id === id);

@@ -2,114 +2,20 @@
 // finto che applica la maschera foglia per foglia come quello vero (apici inversi compresi). Quello che difendono:
 // la scelta arriva in config/routines.roleModels, si ritrova riaprendo la pagina, si toglie, e mai un valore non letto.
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
+import { preparaServer, sulServer } from './helpers/configRoutinesFinta.mjs';
+import '../src/shared/routineModelli.js';
+
+// L'elenco delle fasi lo tiene tests/unit/routineModelli.test.mjs: qui la pagina deve mostrarle tutte (#2561).
+const RUOLI = globalThis.SN_ROUTINE_MODELLI.RUOLI;
 
 const URL = 'filo://manage/manage.html';
 
-async function preparaServer(app, { routines = {}, owner = true, getGiu = false, ritardoGet = 0 } = {}) {
-  await app.evaluate(async (electron, cfg) => {
-    const { createRequire } = process.getBuiltinModule('module');
-    const path = process.getBuiltinModule('path');
-    const req = createRequire(path.join(electron.app.getAppPath(), 'package.json'));
-    const auth = req(path.join(electron.app.getAppPath(), 'src/main/auth/google-auth.js'));
-    if (cfg.owner) {
-      auth.getIdToken = async () => 'finto';
-      auth.isAdmin = () => true;
-      auth.isSignedIn = () => true;
-      auth.getProfile = () => ({ email: 'owner@example.com', name: 'Owner' });
-    }
-    const toFs = (v) => {
-      if (typeof v === 'string') return { stringValue: v };
-      if (typeof v === 'boolean') return { booleanValue: v };
-      if (typeof v === 'number') return { integerValue: String(v) };
-      const fields = {};
-      for (const [k, x] of Object.entries(v)) fields[k] = toFs(x);
-      return { mapValue: { fields } };
-    };
-    // Come Firestore: un segmento con caratteri speciali senza apici inversi è un errore, non un nome.
-    const segmenti = (p) => {
-      const out = [];
-      let i = 0;
-      while (i < p.length) {
-        if (p[i] === '`') {
-          let s = '';
-          i += 1;
-          while (i < p.length && p[i] !== '`') { if (p[i] === '\\') i += 1; s += p[i]; i += 1; }
-          i += 1;
-          out.push(s);
-        } else {
-          let j = p.indexOf('.', i);
-          if (j < 0) j = p.length;
-          const s = p.slice(i, j);
-          if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(s)) return null;
-          out.push(s);
-          i = j;
-        }
-        if (p[i] === '.') i += 1;
-      }
-      return out;
-    };
-    const foglia = (fields, segs) => {
-      let cur = { mapValue: { fields } };
-      for (const s of segs) {
-        cur = cur && cur.mapValue && cur.mapValue.fields ? cur.mapValue.fields[s] : undefined;
-        if (!cur) return undefined;
-      }
-      return cur;
-    };
-    const applica = (fields, segs, corpo) => {
-      const v = foglia(corpo, segs);
-      let cur = fields;
-      for (const s of segs.slice(0, -1)) {
-        if (!cur[s] || !cur[s].mapValue) {
-          if (v === undefined) return;
-          cur[s] = { mapValue: { fields: {} } };
-        }
-        cur[s].mapValue.fields = cur[s].mapValue.fields || {};
-        cur = cur[s].mapValue.fields;
-      }
-      if (v === undefined) delete cur[segs[segs.length - 1]];
-      else cur[segs[segs.length - 1]] = v;
-    };
-    const g = globalThis.__g1193 = { doc: { fields: toFs(cfg.routines).mapValue.fields }, maschere: [], ritardi: [], getGiu: cfg.getGiu, ritardoGet: cfg.ritardoGet };
-    const risposta = (ok, corpo, status) => ({ ok, status: status || (ok ? 200 : 404), headers: new Map(), async json() { return corpo; }, async text() { return JSON.stringify(corpo); } });
-    globalThis.fetch = async (url, init = {}) => {
-      const u = String(url);
-      if (!/documents\/config\/routines\?/.test(u)) return risposta(false, {}, 503);
-      if ((init.method || 'GET') !== 'PATCH') {
-        if (g.getGiu) throw new Error('offline');
-        await new Promise((r) => setTimeout(r, g.ritardoGet));
-        return risposta(true, JSON.parse(JSON.stringify(g.doc)));
-      }
-      const maschera = new URL(u).searchParams.getAll('updateMask.fieldPaths');
-      const segs = maschera.map(segmenti);
-      if (segs.some((s) => !s)) return risposta(false, { error: { message: 'Invalid field path' } }, 400);
-      const corpo = JSON.parse(init.body).fields || {};
-      for (const s of segs) applica(g.doc.fields, s, corpo);
-      g.maschere.push(maschera);
-      await new Promise((r) => setTimeout(r, g.ritardi.shift() || 0));
-      return risposta(true, JSON.parse(JSON.stringify(g.doc)));
-    };
-  }, { routines, owner, getGiu, ritardoGet });
-}
-
-// Il documento del server finto, in chiaro.
-async function sulServer(app) {
-  const doc = await app.evaluate(() => globalThis.__g1193.doc);
-  const daFs = (v) => {
-    if ('stringValue' in v) return v.stringValue;
-    if ('booleanValue' in v) return v.booleanValue;
-    if ('integerValue' in v) return Number(v.integerValue);
-    const out = {};
-    for (const [k, x] of Object.entries(v.mapValue.fields || {})) out[k] = daFs(x);
-    return out;
-  };
-  return daFs({ mapValue: doc });
-}
 
 async function pronta(page) {
   await page.waitForFunction(() => window.__mgTest && window.filo && window.SN_ROUTINE_MODELLI);
   await page.evaluate(() => window.__mgTest.whenReady());
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
   return page;
 }
 const apri = async (openTab) => pronta(await openTab(URL));
@@ -132,22 +38,34 @@ test('si sceglie un modello per una fase, si ritrova riaprendo la pagina, e si t
   let page = await apri(openTab);
 
   // Tutte le fasi, ognuna con le sue due tendine; quello che c'è già sul server si vede.
-  await expect(page.locator('#mgRoleModels select')).toHaveCount(10);
-  await expect(page.locator('#mgRoleModels .mg-role-name')).toHaveText(['Primo lavoro', 'Verifica', 'Correzione', 'Controllo cieco', 'Esplorazione']);
+  await expect(page.locator('#mgRoleModels select')).toHaveCount(RUOLI.length * globalThis.SN_ROUTINE_MODELLI.CAMPI.length);
+  await expect(page.locator('#mgRoleModels .mg-role-name')).toHaveText(RUOLI.map((r) => r.nome));
   await expect(tendina(page, 'secaudit', 'effort').locator('.sn-select-value')).toHaveText('high');
   await expect(tendina(page, 'verifier', 'model').locator('.sn-select-value')).toHaveText('Definizione dell\'agente');
+  // La verifica dopo un riallineamento dice cosa vale senza una scelta: la sua partenza, o quella della Verifica (#2344).
+  await expect(tendina(page, 'verifier-riallineamento', 'effort').locator('.sn-select-value')).toHaveText('medium (partenza)');
+  await expect(tendina(page, 'verifier-riallineamento', 'model').locator('.sn-select-value')).toHaveText('Come in Verifica');
   await expect(page.locator('#mgRoleModelsMsg')).toHaveText('');
+  // Il costo si legge dove si sceglie, e segue la scelta (#2344).
+  const stima = page.locator('.mg-role-stima[data-ruolo="verifier-riallineamento"]');
+  await expect(stima).toHaveText(/^Sforzo medium: circa \d+ \$ al mese, una verifica in circa \d+ minuti\.$/);
+  await expect(stima).toHaveAttribute('title', /748 \$ su 253 verifiche/);
+  await expect(page.locator('#mgRoleModels .mg-role-stima')).toHaveCount(RUOLI.filter((r) => r.stima).length);
+  await scegli(page, 'verifier-riallineamento', 'effort', 'low');
+  await expect(stima).toHaveText(/^Sforzo low: circa \d+ \$ al mese/);
+  await expect(page.locator('#mgRoleModelsMsg')).toHaveText('Verifica dopo un riallineamento: salvato.');
+  expect((await sulServer(app)).roleModels['verifier-riallineamento']).toEqual({ effort: 'low' });
 
   await scegli(page, 'verifier', 'model', 'Sonnet');
   await expect(page.locator('#mgRoleModelsMsg')).toHaveText('Verifica: salvato.');
   // Sul server la sola foglia scelta: il resto del documento e le altre fasi non si toccano.
-  expect(await sulServer(app)).toEqual({ enabled: true, maxSessions: 2, roleModels: { secaudit: { effort: 'high' }, verifier: { model: 'sonnet' } } });
+  expect(await sulServer(app)).toEqual({ enabled: true, maxSessions: 2, roleModels: { secaudit: { effort: 'high' }, 'verifier-riallineamento': { effort: 'low' }, verifier: { model: 'sonnet' } } });
 
   // Il trattino del primo lavoro arriva al server come nome, non come espressione.
   await scegli(page, 'new-work', 'effort', 'max');
   await expect(page.locator('#mgRoleModelsMsg')).toHaveText('Primo lavoro: salvato.');
   expect((await sulServer(app)).roleModels['new-work']).toEqual({ effort: 'max' });
-  expect(await app.evaluate(() => globalThis.__g1193.maschere)).toEqual([['roleModels.verifier.model'], ['roleModels.`new-work`.effort']]);
+  expect(await app.evaluate(() => globalThis.__g1193.maschere)).toEqual([['roleModels.`verifier-riallineamento`.effort'], ['roleModels.verifier.model'], ['roleModels.`new-work`.effort']]);
 
   page = await riapri(page);
   await expect(page.locator('select[data-ruolo="verifier"][data-campo="model"]')).toHaveValue('sonnet');
@@ -177,14 +95,14 @@ test('«Definizione dell\'agente» si legge intera, anche nella colonna stretta'
   for (const [w, h] of [[1536, 864], [1280, 800], [1000, 800]]) {
     await app.evaluate(({ BrowserWindow }, s) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs).setSize(s[0], s[1]); }, [w, h]);
     await expect.poll(() => page.evaluate(() => window.innerWidth)).toBeGreaterThan(w - 60);
-    await expect(tendina(page, 'prober', 'effort').locator('.sn-select-value')).toHaveText('Definizione dell\'agente');
+    await expect(tendina(page, 'secaudit', 'effort').locator('.sn-select-value')).toHaveText('Definizione dell\'agente');
     const tagliate = await page.evaluate(() => Array.from(document.querySelectorAll('#mgRoleModels .sn-select-value'))
       .filter((v) => v.scrollWidth > v.clientWidth + 1).length);
     expect(tagliate, `${w}px`).toBe(0);
   }
   // L'ultima tendina aperta scende sotto il riquadro senza essere tagliata.
-  await tendina(page, 'prober', 'model').locator('.sn-select-button').click();
-  const pop = tendina(page, 'prober', 'model').locator('.sn-select-pop');
+  await tendina(page, 'secaudit', 'model').locator('.sn-select-button').click();
+  const pop = tendina(page, 'secaudit', 'model').locator('.sn-select-pop');
   await expect(pop).toBeVisible();
   await pop.scrollIntoViewIfNeeded();
   await expect(pop.locator('.sn-select-option')).toHaveCount(5);
@@ -196,13 +114,13 @@ test('due scelte di fila sulla stessa tendina: vince l\'ultima, sullo schermo e 
   const page = await apri(openTab);
   await app.evaluate(() => { globalThis.__g1193.ritardi = [900, 0]; });
 
-  await scegli(page, 'prober', 'model', 'Opus');
-  await scegli(page, 'prober', 'model', 'Fable');
+  await scegli(page, 'secaudit', 'model', 'Opus');
+  await scegli(page, 'secaudit', 'model', 'Fable');
   // Mentre la prima risposta è per strada la tendina dice già Fable, e non torna indietro quando arriva.
-  await expect(tendina(page, 'prober', 'model').locator('.sn-select-value')).toHaveText('Fable');
-  await expect(page.locator('#mgRoleModelsMsg')).toHaveText('Esplorazione: salvato.');
-  await expect(tendina(page, 'prober', 'model').locator('.sn-select-value')).toHaveText('Fable');
-  expect((await sulServer(app)).roleModels.prober).toEqual({ model: 'fable' });
+  await expect(tendina(page, 'secaudit', 'model').locator('.sn-select-value')).toHaveText('Fable');
+  await expect(page.locator('#mgRoleModelsMsg')).toHaveText('Controllo cieco: salvato.');
+  await expect(tendina(page, 'secaudit', 'model').locator('.sn-select-value')).toHaveText('Fable');
+  expect((await sulServer(app)).roleModels.secaudit).toEqual({ model: 'fable' });
 });
 
 test('impostazioni non lette: nessuna voce scelta, e la pagina lo dice; salvare si può e lo dice', async ({ app, openTab }) => {
@@ -216,21 +134,31 @@ test('impostazioni non lette: nessuna voce scelta, e la pagina lo dice; salvare 
   }
   await expect(tendina(page, 'verifier', 'model').locator('.sn-select-value')).toHaveText('');
 
-  await scegli(page, 'verifier', 'effort', 'medium');
+  await scegli(page, 'verifier', 'model', 'Sonnet');
   await expect(page.locator('#mgRoleModelsMsg')).toHaveText('Verifica: salvato. Il resto non l\'ho potuto rileggere dal server.');
-  await expect(tendina(page, 'verifier', 'effort').locator('.sn-select-value')).toHaveText('medium');
-  await expect(tendina(page, 'verifier', 'model').locator('.sn-select-value')).toHaveText('');
-  expect((await sulServer(app)).roleModels.verifier).toEqual({ model: 'haiku', effort: 'medium' });
+  await expect(tendina(page, 'verifier', 'model').locator('.sn-select-value')).toHaveText('Sonnet');
+  await expect(tendina(page, 'verifier', 'effort').locator('.sn-select-value')).toHaveText('');
+  expect((await sulServer(app)).roleModels.verifier).toEqual({ model: 'sonnet' });
+});
+
+// Lo sforzo della Verifica lo sostituisce ogni fase con la sua partenza (#2506): la tendina resta, spenta, col motivo.
+test('lo sforzo della Verifica non si sceglie: ogni fase della verifica ha il suo, e l\'hover lo dice', async ({ app, openTab }) => {
+  await preparaServer(app, { routines: { roleModels: { verifier: { effort: 'low' } } } });
+  const page = await apri(openTab);
+  const sel = page.locator('select[data-ruolo="verifier"][data-campo="effort"]');
+  await expect(sel).toBeDisabled();
+  await expect(sel).toHaveAttribute('title', /non conta, ogni fase qui sotto ha il suo/);
+  await expect(page.locator('select[data-ruolo="verifier"][data-campo="model"]')).toBeEnabled();
 });
 
 test('un valore scritto a mano fuori elenco si vede com\'è', async ({ app, openTab }) => {
-  await preparaServer(app, { routines: { roleModels: { prober: { model: 'claude-opus-4' } } } });
+  await preparaServer(app, { routines: { roleModels: { secaudit: { model: 'claude-opus-4' } } } });
   const page = await apri(openTab);
-  await expect(tendina(page, 'prober', 'model').locator('.sn-select-value')).toHaveText('claude-opus-4 (fuori elenco)');
+  await expect(tendina(page, 'secaudit', 'model').locator('.sn-select-value')).toHaveText('claude-opus-4 (fuori elenco)');
   // Cambiarlo si può; dopo, la voce scritta a mano non resta fra le scelte.
-  await scegli(page, 'prober', 'model', 'Sonnet');
-  await expect(page.locator('#mgRoleModelsMsg')).toHaveText('Esplorazione: salvato.');
-  await expect(page.locator('select[data-ruolo="prober"][data-campo="model"] option')).toHaveCount(5);
+  await scegli(page, 'secaudit', 'model', 'Sonnet');
+  await expect(page.locator('#mgRoleModelsMsg')).toHaveText('Controllo cieco: salvato.');
+  await expect(page.locator('select[data-ruolo="secaudit"][data-campo="model"] option')).toHaveCount(5);
 });
 
 test('chi non è owner vede le tendine spente, e non si aprono', async ({ app, openTab }) => {
@@ -247,7 +175,7 @@ test('prima che il server risponda nessun controllo delle automazioni dice un va
   await preparaServer(app, { routines: { accountAOff: true, roleModels: { secaudit: { model: 'sonnet' } } }, ritardoGet: 3000 });
   const page = await openTab(URL);
   await page.waitForFunction(() => window.__mgTest && window.SN_ROUTINE_MODELLI);
-  await page.locator('.mg-tab[data-tab="automation"]').click();
+  await apriScheda(page, 'automation');
   await expect(page.locator('#panel-automation')).toHaveAttribute('aria-busy', 'true');
   // «Definizione dell'agente» e una levetta accesa sarebbero già risposte, e non le abbiamo ancora.
   await expect(tendina(page, 'secaudit', 'model').locator('.sn-select-value')).toHaveText('');

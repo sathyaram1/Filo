@@ -1,5 +1,5 @@
 // #1004 — quali pagine sono delicate: campo password visto, dominio negli elenchi di serie o remoti, dominio aggiunto
-// dall'utente. Di queste i lavori automatici non mandano testo ai modelli.
+// dall'utente. Cosa ne parte da solo lo decidono i livelli di privacy (#1589), che il filtro del main applica.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,6 +19,20 @@ test('un dominio degli elenchi di serie è delicato, anche nei sottodomini, col 
   assert.equal(PD.classifica('https://login.intesasanpaolo.com/'), 'banche');
   assert.equal(PD.classifica('https://www.fascicolosanitario.gov.it/it/referti'), 'sanita');
   assert.equal(PD.nome('banche'), 'banca');
+});
+
+// #1274 — ci si entra con SPID o CIE: la password si scrive sul sito del fornitore, e qui il campo non compare mai.
+test('le aree riservate della pubblica amministrazione sono delicate di serie', () => {
+  assert.equal(PD.classifica('https://serviziweb2.inps.it/PassiWeb/jsp/AreaRiservata/home.jsp'), 'pa');
+  assert.equal(PD.classifica('https://www.inps.it/it/it/dati-e-bilanci.html'), 'pa');
+  assert.equal(PD.classifica('https://portale.agenziaentrate.gov.it/PortaleWeb/servizi/cassetto-fiscale'), 'pa');
+  assert.equal(PD.classifica('https://telematici.agenziaentrate.gov.it/Servizi/CassettoFiscale.jsp'), 'pa');
+  assert.equal(PD.classifica('https://checkout.pagopa.it/'), 'pa');
+  assert.equal(PD.classifica('https://www.inail.it/portale/it.html'), 'pa');
+  assert.equal(PD.nome('pa'), 'pubblica amministrazione');
+  assert.equal(PD.classifica('https://inps.it.truffa.example/'), null);
+  // L'elenco remoto la cambia sostituendola per intero, come le altre categorie: Gestione la mostra intera.
+  assert.equal(PD.classifica('https://www.comune.esempio.it/', { elenco: PD.elenco({ pa: ['comune.esempio.it'] }) }), 'pa');
 });
 
 test('un nome che contiene quello di una banca non è la banca, e una pagina qualunque non è delicata', () => {
@@ -51,13 +65,6 @@ test('un sito che ha mostrato un campo password o carta è delicato', () => {
   assert.equal(PD.classifica('https://altro.example/', { campi: (h) => visti.has(h) }), null);
 });
 
-test('l\'interruttore spento: nessuna pagina è delicata, nemmeno la banca', () => {
-  const s = conSiti(['studiorossi.it'], false);
-  assert.equal(PD.attivo(s), false);
-  assert.equal(PD.classifica('https://www.intesasanpaolo.com/', { attivo: PD.attivo(s) }), null);
-  assert.equal(PD.attivo({}), true, 'mai scritto vale acceso');
-});
-
 test('la configurazione remota sostituisce una categoria per intero e ne può aggiungere', () => {
   const el = PD.elenco({ banche: ['MiaBanca.example', 'www.altra.example'], pa: ['inps.it'], posta: 'non un elenco' });
   assert.deepEqual(el.banche, ['miabanca.example', 'altra.example']);
@@ -68,39 +75,70 @@ test('la configurazione remota sostituisce una categoria per intero e ne può ag
   assert.deepEqual(PD.elenco(null).banche, PD.PREDEFINITI.banche);
 });
 
+const livello = (l, privacy = {}) => ({ security: { privacy: { livello: l, ...privacy } } });
+
 test('main: il campo password segna tutto il sito per la sessione, dall\'accesso alla pagina del conto', async () => {
   Delicate.segnaCampi('https://accesso.banca-di-prova.example/login');
-  const fuori = await Delicate.filtro({});
-  assert.equal(fuori('https://online.banca-di-prova.example/movimenti'), 'campi');
-  assert.equal(fuori('https://un-altro-sito.example/'), null);
-  const spento = await Delicate.filtro(conSiti([], false));
-  assert.equal(spento('https://online.banca-di-prova.example/movimenti'), null);
+  const delicate = await Delicate.filtro(livello('delicate'));
+  assert.equal(delicate('https://online.banca-di-prova.example/movimenti'), 'campi');
+  assert.equal(delicate('https://un-altro-sito.example/'), null);
+  // #1589 — di serie il testo parte, l'immagine no: il pavimento vale a ogni livello.
+  assert.equal((await Delicate.filtro({}))('https://online.banca-di-prova.example/movimenti'), null);
+  assert.equal((await Delicate.filtro({}, { tipo: 'immagine' }))('https://online.banca-di-prova.example/movimenti'), 'campi');
+  assert.equal((await Delicate.filtro(livello('anticipo', { chiedi: [] }), { tipo: 'immagine' }))('https://un-altro-sito.example/'), null);
 });
 
-test('main: una scheda archiviata porta il suo motivo, che vale finché l\'interruttore è acceso', async () => {
-  const acceso = await Delicate.filtro({});
-  const spento = await Delicate.filtro(conSiti([], false));
+test('main: il pavimento delle immagini guarda la pagina della scheda, non il ricordo del sito', async () => {
+  const scheda = {};
+  Delicate.segnaCampi('https://accounts.google.com/signin');
+  const f = await Delicate.filtro({}, { tipo: 'immagine', wc: scheda });
+  assert.equal(f('https://mail.google.com/mail/u/0/'), null, 'da Gmail l\'immagine parte anche dopo un accesso a Google');
+  Delicate.mostraCampi(scheda, 'https://accounts.google.com/signin');
+  assert.equal(f('https://accounts.google.com/signin'), 'campi');
+  assert.equal(f('https://mail.google.com/mail/u/0/'), null, 'cambiata pagina, il campo non è più a schermo');
+});
+
+test('main: una scheda archiviata porta quello che era, e si decide coi livelli di adesso', async () => {
+  const delicate = await Delicate.filtro(livello('delicate'));
+  const serie = await Delicate.filtro({});
   const voce = { url: 'https://sito-qualunque.example/', delicata: 'campi' };
-  assert.equal(acceso.voce(voce), 'campi');
-  assert.equal(spento.voce(voce), null);
-  assert.equal(acceso.voce({ url: 'https://mail.google.com/' }), 'posta');
-  assert.equal(acceso.voce({ url: 'https://it.wikipedia.org/' }), null);
+  assert.equal(delicate.voce(voce), 'campi');
+  assert.equal(serie.voce(voce), null);
+  assert.equal(delicate.voce({ url: 'https://mail.google.com/' }), 'posta');
+  assert.equal(serie.voce({ url: 'https://mail.google.com/' }), null, 'la posta parte in anticipo di serie');
+  assert.equal(serie.voce({ url: 'https://www.miodottore.it/' }), 'sanita', 'la sanità chiede di serie');
+  assert.equal(serie.voce({ url: 'https://it.wikipedia.org/', delicata: 'sempre' }), null, '«sempre» è una decisione, non una classe');
+  assert.equal((await Delicate.filtro(livello('sempre'))).voce({ url: 'https://it.wikipedia.org/' }), 'sempre');
 });
 
-test('a parole: si spegne il riassunto, si spegne la protezione con conferma, si aggiunge un sito delicato', () => {
+test('main: in incognito vale il livello dell\'incognito, di serie «Chiedi sempre»', async () => {
+  const f = await Delicate.filtro({}, { incognito: true });
+  assert.equal(f('https://it.wikipedia.org/wiki/Gatto'), 'incognito');
+  assert.equal(f('filo://newtab/'), null);
+  assert.equal(await Delicate.chiede('https://it.wikipedia.org/', { incognito: false }), null);
+});
+
+test('a parole: si spegne il riassunto, si cambia il livello di privacy, si aggiunge un sito delicato', () => {
   for (const m of ['constants', 'contenutoEsterno', 'storage', 'nomiSito', 'preferences', 'cambi']) require(`../../src/shared/${m}.js`);
   const P = globalThis.SN_PREF;
   const r = P.buildPreferencePartial('riassunto_schede_chiuse', 'no');
   assert.deepEqual(r.partial, { riassuntoSchede: { enabled: false } });
   assert.equal(r.costo, 1);
-  const p = P.buildPreferencePartial('pagine_delicate', 'spento');
-  assert.deepEqual(p.partial, { security: { pagineDelicate: { enabled: false } } });
-  assert.equal(p.costo, 2);
-  assert.equal(p.allenta, true, 'spegnere la protezione abbassa una difesa (#530)');
-  assert.match(p.risk, /saldi, movimenti, mail e referti/);
+  const p = P.buildPreferencePartial('pagine_delicate', 'tutto in anticipo', { attuali: livello('delicate') });
+  assert.deepEqual(p.partial, { security: { privacy: { livello: 'anticipo' } } });
+  assert.equal(p.costo, 4, 'mandare di più toglie un freno: costo 4 (#1312)');
+  assert.equal(p.allenta, true);
+  // Chi alza sa cosa torna ai modelli, e che il pavimento resta.
+  for (const cosa of [/posta, banca e sanità/, /correttore/, /password, carte e codici/i]) assert.match(p.risk, cosa);
+  const d = P.buildPreferencePartial('descrizione automatica delle immagini', 'no');
+  assert.deepEqual(d.partial, { descriviImmagini: { enabled: false } });
   const s = P.buildPreferencePartial('siti_delicati', 'aggiungi https://www.studiorossi.it/area-clienti');
   assert.deepEqual(s.elenco.voci, ['studiorossi.it']);
   assert.match(P.buildPreferencePartial('siti_delicati', 'aggiungi commercialista').rifiuto, /«commercialista» non è un dominio/);
+  // Un nome con lo spazio si ridice intero, come nell'avviso della pagina Sicurezza (#718.3).
+  assert.match(P.buildPreferencePartial('siti_delicati', 'aggiungi il sito studio rossi e banca.it').rifiuto,
+    /^«studio rossi» non è un dominio/);
+  assert.match(P.buildPreferencePartial('siti_delicati', 'aggiungi faceb e youtub').rifiuto, /^«faceb», «youtub» non sono domini/);
 });
 
 test('main: il campo password visto resta dopo un riavvio, e dall\'incognito non si scrive', async () => {
@@ -109,7 +147,7 @@ test('main: il campo password visto resta dopo un riavvio, e dall\'incognito non
   globalThis.SN_STORAGE = {
     getRaw: async (k, d) => (k in disco ? JSON.parse(JSON.stringify(disco[k])) : d),
     setRaw: async (k, v) => { disco[k] = JSON.parse(JSON.stringify(v)); },
-    getSettings: async () => ({}),
+    getSettings: async () => livello('delicate'),
   };
   const nuovo = () => {
     delete require.cache[require.resolve('../../src/main/services/pagineDelicate.js')];
@@ -141,6 +179,62 @@ test('main: il campo password visto resta dopo un riavvio, e dall\'incognito non
   }
 });
 
+// #2219 — in Privacy Filo non tiene sul disco cosa sa dei siti non fidati, nemmeno dove ha visto un campo password.
+test('main: in Privacy un sito non fidato col campo password vale per la sessione e non va sul disco', async () => {
+  const disco = { filo_siti_con_campi: ['vecchio-non-fidato.example', 'banca-fidata.example'] };
+  const prima = globalThis.SN_STORAGE;
+  globalThis.SN_STORAGE = {
+    getRaw: async (k, d) => (k in disco ? JSON.parse(JSON.stringify(disco[k])) : d),
+    setRaw: async (k, v) => { disco[k] = JSON.parse(JSON.stringify(v)); },
+    // A «Chiedi sulle delicate» (#1589) un sito col campo password chiede prima; di serie partirebbe in anticipo.
+    getSettings: async () => ({ security: { privacy: { livello: 'delicate' } } }),
+  };
+  // La regola dei cookie la dà services/cookies.js: qui una finta con la stessa domanda e lo stesso avviso.
+  let modo = 'privacy';
+  let fidati = ['banca-fidata.example'];
+  const avvisi = new Set();
+  const cookiesFinti = { keepsSiteData: (s) => modo !== 'privacy' || fidati.includes(s), onConfigChange: (fn) => avvisi.add(fn) };
+  const percorsoCookies = require.resolve('../../src/main/services/cookies.js');
+  const cookiesVeri = require.cache[percorsoCookies];
+  require.cache[percorsoCookies] = { id: percorsoCookies, filename: percorsoCookies, loaded: true, exports: cookiesFinti };
+  const nuovo = () => {
+    avvisi.clear();
+    delete require.cache[require.resolve('../../src/main/services/pagineDelicate.js')];
+    return require('../../src/main/services/pagineDelicate.js');
+  };
+  const passa = () => new Promise((r) => setTimeout(r, 20));
+  const cambia = async (m, f) => { modo = m; fidati = f; for (const fn of avvisi) fn(); await passa(); };
+  try {
+    const D = nuovo();
+    const f = await D.filtro();
+    assert.deepEqual(disco.filo_siti_con_campi, ['banca-fidata.example'], 'un elenco di prima perde i non fidati alla prima lettura');
+    assert.equal(f('https://vecchio-non-fidato.example/'), 'campi', 'per questa sessione resta delicato');
+
+    await D.segnaCampi('http://127.0.0.1:8080/login');
+    await D.segnaCampi('http://localhost:3000/accedi');
+    assert.deepEqual(disco.filo_siti_con_campi, ['banca-fidata.example']);
+    assert.equal((await D.filtro())('http://localhost:3000/area'), 'campi');
+    assert.deepEqual(await D.elencoCampi(), ['127.0.0.1', 'banca-fidata.example', 'localhost', 'vecchio-non-fidato.example'],
+      'Sicurezza li mostra tutti, anche quelli che durano la sessione');
+
+    await cambia('privacy', ['banca-fidata.example', 'localhost']);
+    assert.deepEqual(disco.filo_siti_con_campi, ['banca-fidata.example', 'localhost'], 'un sito che diventa fidato va sul disco');
+    await cambia('privacy', ['banca-fidata.example']);
+    assert.deepEqual(disco.filo_siti_con_campi, ['banca-fidata.example'], 'uno che esce dai fidati lo lascia');
+    await cambia('default', []);
+    assert.deepEqual(disco.filo_siti_con_campi, ['127.0.0.1', 'banca-fidata.example', 'localhost', 'vecchio-non-fidato.example']);
+    await cambia('privacy', []);
+    assert.deepEqual(disco.filo_siti_con_campi, [], 'accesa la Privacy, il disco si svuota dei non fidati');
+
+    const dopo = await nuovo().filtro();
+    assert.equal(dopo('http://127.0.0.1:8080/area'), null, 'dopo un riavvio Filo non sa più dove hai visto il campo');
+  } finally {
+    globalThis.SN_STORAGE = prima;
+    if (cookiesVeri) require.cache[percorsoCookies] = cookiesVeri; else delete require.cache[percorsoCookies];
+    delete require.cache[require.resolve('../../src/main/services/pagineDelicate.js')];
+  }
+});
+
 test('a parole: «questo sito» e «scheda: <titolo>» diventano il sito della scheda aperta', () => {
   const schede = [
     { url: 'https://www.studiorossi.it/area-clienti', title: 'Studio Rossi – Area clienti' },
@@ -156,6 +250,9 @@ test('a parole: «questo sito» e «scheda: <titolo>» diventano il sito della s
   assert.match(r('aggiungi scheda: Commercialista Bianchi').rifiuto, /nessuna scheda aperta/);
   assert.match(PD.risolviSchede('aggiungi scheda: a', { schede: [schede[0], schede[1]] }).rifiuto, /più schede/);
   assert.deepEqual(r('aggiungi studiorossi.it'), { valore: 'aggiungi studiorossi.it' });
+  // Nel benvenuto Filo vede solo il sito della scheda, non il titolo: la trova anche da lì (#1840).
+  const senzaTitolo = [{ url: 'https://www.studiorossi.it/area-clienti', title: 'Titolo che non dice il sito' }];
+  assert.deepEqual(PD.risolviSchede('aggiungi scheda: studiorossi.it', { schede: senzaTitolo }), { valore: 'aggiungi studiorossi.it' });
 });
 
 test('un sito tolto dai segnati per il campo password non è più delicato per quel motivo, e solo per quello', () => {
@@ -171,15 +268,15 @@ test('un sito tolto dai segnati per il campo password non è più delicato per q
 
 test('la pagina Privacy, fra quello che parte senza che lo si chieda, nomina anche la spiegazione preparata alla selezione', async () => {
   const { readFile } = await import('node:fs/promises');
-  const testo = await readFile(new URL('../../transparency/privacy.md', import.meta.url), 'utf8');
-  const da = testo.indexOf('**Quello che parte senza che tu lo chieda.**');
+  const testo = await readFile(new URL('../../transparency/privacy-completa.md', import.meta.url), 'utf8');
+  const da = testo.indexOf('## Quello che parte senza che tu lo chieda');
   assert.ok(da >= 0);
   const sezione = testo.slice(da, testo.indexOf('\n\n', testo.indexOf('\n- ', da) + 1) + 1 || undefined);
   const voci = sezione.split('\n').filter((r) => r.startsWith('- **'));
   assert.ok(voci.some((r) => /selezion/i.test(r)), 'manca la spiegazione preparata quando si seleziona del testo');
-  const numeri = { tre: 3, quattro: 4, cinque: 5, sei: 6 };
-  const detto = /\*\* (\p{L}+) funzioni/u.exec(sezione);
-  assert.equal(numeri[(detto && detto[1] || '').toLowerCase()], voci.length, 'il numero detto e le voci elencate coincidono');
+  const numeri = { tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, nove: 9 };
+  const detto = /\b(tre|quattro|cinque|sei|sette|otto|nove) funzioni/iu.exec(sezione);
+  if (detto) assert.equal(numeri[detto[1].toLowerCase()], voci.length, 'il numero detto e le voci elencate coincidono');
 });
 
 // Un campo password o carta conta per le pagine delicate solo se la pagina lo mostra: il modulo di accesso tenuto

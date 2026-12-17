@@ -12,6 +12,7 @@
 // raggruppano secondo il loro criterio). Se il bug c'è, l'assert è rosso.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const CARDS = {
   'c-solring': {
@@ -75,7 +76,7 @@ test('l\'override di gruppo non inquina le altre viste (per costo di mana)', asy
 
   // Flusso utente: tasto destro su Sol Ring → Sposta in gruppo… → Terre.
   await page.locator('.dk-row', { hasText: 'Sol Ring' }).click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Sposta in gruppo' }).click();
+  await menuDi(page).scegli('Sposta in gruppo');
   await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Terre' }).click();
   await expect(page.locator('.dk-group[data-group="Terre"] .dk-row', { hasText: 'Sol Ring' })).toHaveCount(1);
 
