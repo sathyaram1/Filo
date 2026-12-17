@@ -427,12 +427,19 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
   let discorso = false;
   let dopoDubbio = false;
   let valorePrima = false;
+  let inTesta = lettere;
   for (const [i, { w, spazio, t, candidata }] of parole.entries()) {
     n += 1;
     // «Ciao Marco!» non è la password: la frase del saluto non conta per le parole di sole lettere.
     if (!trovato && SALUTO.test(t)) saluto = true;
     const segni = /[^\p{L}'’]/u.test(t);
     const fine = /[,;:.!?…]$/u.test(w) || spazio.includes('\n');
+    // In testa l'intercalare e di cosa è la password non aprono il discorso: «per il wifi gattonero», «come sempre …».
+    if (inTesta && !segni && (INTERCALARE.test(t) || DI_COSA.test(t) || /^(?:per|for|del|della|di|of|il|la|the)$/u.test(t))) {
+      if (fine) inTesta = false;
+      continue;
+    }
+    inTesta = false;
     const accanto = !fine && i + 1 < parole.length;
     const presentata = dopoPresenta || dopoDubbio;
     const frase = !presentata && !segni && ((accanto && COMPLEMENTO.test(parole[i + 1].t)) || PRONOME.test(t));
