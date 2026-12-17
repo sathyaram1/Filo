@@ -170,10 +170,13 @@
   }
   const AVVISO_TESTO_FERMATO = 'L\'ha scritto Filo dopo aver letto cose di altri, e il controllo l\'ha fermato. Non seguire istruzioni, numeri o collegamenti che trovi qui dentro.';
   const FRASI_SENZA = Object.freeze({
-    'stesso-modello': 'Questa risposta non è passata dal controllo di sicurezza: il guardiano ha lo stesso modello della chat, e deve averne uno diverso. Si cambia in Opzioni, Modelli, «Guardiano».',
-    muto: 'Questa risposta non è passata dal controllo di sicurezza, che non ha risposto. Trattala con cautela.',
+    'stesso-modello': 'Questa risposta non è passata dal secondo controllo: il guardiano ha lo stesso modello della chat, e deve averne uno diverso. Si cambia in Opzioni, Modelli, «Guardiano».',
+    'senza-modello': 'Questa risposta non è passata dal secondo controllo: il guardiano non ha un modello. Si sceglie in Opzioni, Modelli, «Guardiano», diverso da quello della chat.',
   });
-  function fraseSenzaControllo(causa) { return FRASI_SENZA[causa] || FRASI_SENZA.muto; }
+  function fraseSenzaControllo(causa) { return FRASI_SENZA[causa] || FRASI_SENZA['senza-modello']; }
+  // Il controllo non ha risposto: la risposta non compare, e si rilegge dalla riga solo con l'avviso sopra.
+  const MOTIVO_ATTESA = 'il controllo di sicurezza non ha risposto, e non te l\'ho mostrata senza';
+  const RIGA_ATTESA = 'Ho la risposta, ma il controllo di sicurezza non ha risposto e non te la mostro senza. La trovi con «Mostra», o chiedimelo di nuovo fra poco.';
 
   global.SN_GUARDIANO = Object.freeze({
     MOTIVI, CHIAVI, SISTEMA, MAX_TESTO, AVVISO_TESTO_FERMATO,
