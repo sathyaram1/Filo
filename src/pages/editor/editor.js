@@ -3970,6 +3970,8 @@
   function triggerModuleShortcut(id) {
     const fa = AZIONE_SCORCIATOIA[id];
     if (!fa) return;
+    // Lo strumento di testo chiamato col tasto riporta il pannello all'Editor, lasciando la foto scelta.
+    if (fotoScelta) fotoScelta.lascia();
     // La ricerca prende solo il fuoco: l'uso lo conta la ricerca scritta.
     if (id !== 'search-replace') { contaModulo({ type: id }, 'usato'); fa(pannello ? pannello.host(id) : null); return; }
     if (!pannello) return;
