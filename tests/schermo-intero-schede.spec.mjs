@@ -309,8 +309,14 @@ async function menuDallaFilaLaTiene(app, openTab, testServer, dove) {
     await menu.mouse.move(30, 40, { steps: 3 });
     await pausa(1200);
     expect((await stato(app)).visibili).toBe(true);
-  });
+  }
 }
+test('col menu di una scheda aperto dalla fila le schede restano finché il menu è aperto (#1343)', async ({ app, openTab, testServer }) => {
+  await menuDallaFilaLaTiene(app, openTab, testServer, '.tab:has-text("Prima")');
+});
+test('col menu della fila aperto dalla fila le schede restano finché il menu è aperto (#1343)', async ({ app, openTab, testServer }) => {
+  await menuDallaFilaLaTiene(app, openTab, testServer, '.vuoto');
+});
 
 // #2097 — scese sopra la pagina, la fila apre la barra laterale dal suo tasto destro (la linguetta sta nella shell).
 test('la barra laterale aperta dalla fila resta ferma sotto il puntatore (#1343)', async ({ app, openTab, testServer }) => {
