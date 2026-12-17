@@ -41,8 +41,30 @@ async function azioneCancellaSveglia(action) {
   };
 }
 
+// Una settimana: oltre, «posponi» non è più una pausa della suoneria ma una sveglia nuova da chiedere.
+const POSPONI_MAX_MIN = 7 * 24 * 60;
+
+// #2097 — Posponi e Ripeti, le stesse voci del tasto destro sulla suoneria (FILO_SNOOZE_TIMER, FILO_REPEAT_TIMER).
+async function ripartiDaParole(action, ids) {
+  const min = Math.round(Number(action.posponi_minuti) || 0);
+  const ripeti = action.stessa_durata === true;
+  if (!ripeti && !(min > 0 && min <= POSPONI_MAX_MIN)) return [];
+  const bersagli = ids || FiloMem.resolveTimerRefs(await FiloMem.listTimers(), timerRefOf(action)).map((t) => t.id);
+  const updated = [];
+  for (const id of bersagli) {
+    const r = await FiloMem.ripartiTimer(id, ripeti ? { ripeti: true } : { ms: min * 60_000 });
+    if (r.timer) updated.push(r.timer);
+  }
+  return updated;
+}
+
 async function azioneModificaSveglia(action) {
   const ids = Array.isArray(action._targetIds) ? action._targetIds : null;
+  if (action.posponi_minuti != null || action.stessa_durata === true) {
+    const updated = await ripartiDaParole(action, ids);
+    if (updated.length) broadcastLiveUpdate();
+    return { executed: updated.length > 0, kept: updated.length > 0, output: { updated: updated.map(describeTimerEntry) } };
+  }
   const r = await FiloMem.updateTimersByRef(ids ? { ids } : timerRefOf(action), {
     time: action.orario ?? action.time ?? action.at ?? action.nuovoOrario,
     repeat: action.ripeti ?? action.repeat ?? action.giorni ?? action.days,
