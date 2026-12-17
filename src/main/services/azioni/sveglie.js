@@ -58,7 +58,7 @@ async function ripartiDaParole(action, ids) {
 
 async function azioneModificaSveglia(action) {
   const ids = Array.isArray(action._targetIds) ? action._targetIds : null;
-  if (action.posponi_minuti != null || action.stessa_durata === true) {
+  if (action.posponi != null || action.riparti === true) {
     const updated = await ripartiDaParole(action, ids);
     if (updated.length) broadcastLiveUpdate();
     return { executed: updated.length > 0, kept: updated.length > 0, output: { updated: updated.map(describeTimerEntry) } };
