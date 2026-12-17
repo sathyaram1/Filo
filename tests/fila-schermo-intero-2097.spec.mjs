@@ -51,7 +51,15 @@ test('a schermo intero la fila scende sopra la pagina: la pagina non si sposta, 
   const page = await testServer.openReady(openTab, pagina('Seconda'));
   await schermoIntero(app, true);
   await expect.poll(async () => (await stato(app)).pagina.y).toBe(0);
-  const fermo = await stato(app);
+  // La finestra finisce di entrare a schermo intero quando il sistema lo conferma: si misura a misure ferme.
+  let fermo = await stato(app);
+  await expect.poll(async () => {
+    await new Promise((r) => setTimeout(r, 400));
+    const ora = await stato(app);
+    const ugualе = JSON.stringify(ora.pagina) === JSON.stringify(fermo.pagina);
+    fermo = ora;
+    return ugualе;
+  }, { timeout: 8000 }).toBe(true);
   const alta = await page.evaluate(() => window.innerHeight);
   // Ogni ridimensionamento della pagina dopo l'entrata è un salto che l'utente vede.
   await page.evaluate(() => { window.__ridimensionata = 0; addEventListener('resize', () => { window.__ridimensionata += 1; }); });
