@@ -265,7 +265,7 @@ export function contestoLettura({ cwd = process.cwd(), env = process.env, sistem
   const tmp = [...new Set([tmpdir(), ...(win ? [] : ['/tmp'])])];
   const temporanee = cartelleTemporaneeDiClaude(radici, { env, tmp, uid, win });
   const cartelle = [...radici, ...(server ? [P.dirname(server)] : []), ...temporanee].map((c) => canonicoVero(P.resolve(c)));
-  const file = radici.map((r) => canonicoVero(P.join(P.dirname(P.resolve(r)), 'LOCAL.md')));
+  const file = radici.flatMap((r) => FILE_FIDATI_SOPRA_IL_REPO.map((f) => canonicoVero(P.join(P.dirname(P.resolve(r)), f))));
   return {
     cwd, win, casa: homedir(), cartelle: [...new Set(cartelle)], file: [...new Set(file)], canonico: canonicoVero,
     claude: [...new Set(claude.map((c) => canonicoVero(P.resolve(c))))], sessione: String(sessione || '').trim(),
