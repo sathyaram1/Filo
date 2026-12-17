@@ -131,3 +131,26 @@ test('il tasto destro prepara lo strato; uno strato preparato e mai usato se ne 
   await scadeIlRilascio(app, url);
   await expect.poll(() => strato(app, url)).toBeNull();
 });
+
+// Lo strato parla col frame della pagina sotto: il suo documento vuoto non deve cancellare la bozza della pagina (#1832).
+test('una bozza scritta e poi il tasto destro che prepara lo strato: la pulizia delle schede la lascia aperta', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const titoli = () => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).tabs.map((t) => t.title));
+  const protetta = () => shell.evaluate(async () => !!(await window.filoShell.tabs.snapshot()).tabs.find((t) => t.title === 'Bozza')?.formDirty);
+  const p = await testServer.openReady(openTab, '<!doctype html><html><head><title>Bozza</title></head><body style="padding:30px">'
+    + '<p id="frase">Una frase sulla pagina.</p><textarea id="t" style="width:320px;height:90px"></textarea></body></html>');
+  await p.locator('#t').click();
+  await p.keyboard.type('Risposta lunga scritta a mano e non ancora mandata');
+  await expect.poll(protetta, { timeout: 8_000 }).toBe(true);
+  await p.locator('#t').click({ button: 'right' });
+  await expect.poll(async () => (await strato(app, p.url()))?.pronta, { timeout: 5_000 }).toBe(true);
+  await p.keyboard.press('Escape');
+  await testServer.openReady(openTab, '<!doctype html><title>Altra</title><p>altra pagina');
+  await app.evaluate(async ({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+    globalThis.SN_TAB_TRIAGE_DECIDE = async ({ tabs }) => ({ decisions: tabs.map((t, i) => ({ i, action: 'archive', reason: 'pulizia' })) });
+    return win._filoTabs.runAutoTriage({ trigger: 'manual' });
+  });
+  expect(await titoli()).toContain('Bozza');
+  expect(await protetta()).toBe(true);
+});
