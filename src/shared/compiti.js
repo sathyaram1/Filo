@@ -250,6 +250,18 @@
     return { ok: true, ms };
   }
 
+  /**
+   * La risposta del server a un compito chiesto con «non prima di»: `tornato` in ms o ISO. Un server che non l'ha
+   * registrato lo fa partire al suo turno, e chi l'ha chiesto deve saperlo.
+   * @returns {{ ok:true, testo } | { ok:false, testo }}
+   */
+  function confermaNonPrimaDi(chiestoMs, tornato) {
+    if (!(Number(chiestoMs) > 0)) return { ok: true, testo: '' };
+    const ms = typeof tornato === 'string' ? Date.parse(tornato) : Number(tornato);
+    if (Number.isFinite(ms) && Math.abs(ms - Number(chiestoMs)) < 1000) return { ok: true, testo: `non prima di ${quandoRoma(ms)}` };
+    return { ok: false, testo: `il server non ha confermato «non prima di ${quandoRoma(Number(chiestoMs))}»: il compito parte al suo turno.` };
+  }
+
   global.SN_COMPITI = Object.freeze({
     NOME_FASE, NOME_STATO, MODELLI, SFORZI, AMBITI, TETTI, URGENZA, NON_PRIMA_MAX_GIORNI,
     etichetta, nomeStato, modelloTesto, costoTotale, costoParziale, costoTesto, durataTesto, urgenzaTesto, urgenzaAiuto, dividi,
