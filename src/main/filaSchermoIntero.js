@@ -69,7 +69,7 @@ class FilaSchermoIntero {
     let vars = {};
     try { vars = require('./movimento').variabili(); } catch (_) {}
     const nomi = this._nomi();
-    try { this.vista.webContents.send('fila-schermo-intero:stato', { schede, attiva: String(tm.activeId || ''), tema: this.tema, vars, nomi }); } catch (_) {}
+    try { this.vista.webContents.send('fila-schermo-intero:stato', { schede, attiva: String(tm.activeId || ''), tema: this.tema, vars, nomi, entra }); } catch (_) {}
   }
 
   _nomi() {
