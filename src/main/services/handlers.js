@@ -105,7 +105,8 @@ async function eseguiAzioneFilo(action, {
     const comando = type === 'ESEGUI_COMANDO' ? { command: String(action.comando ?? action.command ?? action.cmd ?? '').trim() } : {};
     return { executed: false, kept: false, output: { blocked: 'segreto', frase: u.frase, ...(u.regola === 'guasto' ? { guasto: true } : {}), ...comando } };
   }
-  if (u.exfil) { action._exfil = true; action._exfilReason = u.reason; }
+  // `_exfilDa`: con cosa combacia e da dove veniva (#783), per chi sa il bersaglio; senza, la provenienza è ignota.
+  if (u.exfil) { action._exfil = true; action._exfilReason = u.reason; action._exfilDa = Array.isArray(u.provenienze) ? u.provenienze : null; }
   if (u.nonCompare) {
     action._nonCompare = true;
     if (u.datiReason) action._exfilReason = u.datiReason;

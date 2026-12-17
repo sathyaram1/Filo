@@ -146,6 +146,7 @@ require(path.join(SHARED, 'guardianoStatico.js')); // #810 — forme dei segreti
 require(path.join(SHARED, 'campiSegreti.js')); // #810.7 — campi che non vanno al modello: il main li cerca anche nei riquadri
 require(path.join(SHARED, 'indirizziDelComando.js')); // #2293 — gli indirizzi di un comando: prima della porta delle uscite
 require(path.join(SHARED, 'urlExfil.js'));
+require(path.join(SHARED, 'scritturaAltraApp.js')); // #783 — da dove viene il testo che Filo scrive in un'altra applicazione
 require(path.join(SHARED, 'riservatiNelTesto.js')); // #1589.8 — le password scritte a mano: correttore e pavimento
 require(path.join(SHARED, 'pavimento.js')); // #1589 — cosa non esce mai verso un modello, a nessun livello (dopo guardianoStatico)
 require(path.join(SHARED, 'sitiComuni.js')); // #553 — gli indirizzi che il modello può scrivere a memoria
@@ -182,6 +183,7 @@ require(path.join(SHARED, 'autonomia.js'));
 require(path.join(SHARED, 'consiglioAutonomia.js'));  // #811 — il consiglio a chi conferma tutto al volo: rifà la regola di autonomia.js
 require(path.join(SHARED, 'traduzioneDellaPagina.js'));  // #504 — le risposte della pagina sulla traduzione: chat, Aiuto e pagina
 require(path.join(SHARED, 'agirePagina.js'));  // #575 — acquisti, invii, accessi e credenziali nelle pagine: prima del registro
+require(path.join(SHARED, 'riquadroAltraApp.js'));  // #781 — costo e riquadro di computer(usa): prima del registro
 require(path.join(SHARED, 'actionLevels.js'));
 require(path.join(SHARED, 'azioniPerModello.js'));  // come un'azione torna al modello: «voce N» e testi salvati recintati (#592.4)
 require(path.join(SHARED, 'actionTools.js'));  // le azioni come strumenti del modello (tool calling nativo)

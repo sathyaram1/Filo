@@ -1,7 +1,7 @@
 // #781 — computer(usa) col Cua Driver finto: una finestra nota (FINTO_SCENA) e il registro dei gesti che il driver riceve
 // (FINTO_REGISTRO). Un clic di livello 2 chiede l'OK e poi arriva; «Elimina» vuole «conferma» e con Annulla non arriva
 // niente; una password non arriva mai; una finestra cambiata dopo l'OK ferma il gesto; da spenta niente parte; un tasto vale
-// quanto il controllo col fuoco; scrivere fuori un pezzo letto vuole «conferma». Foto in tests/.shots/.
+// quanto il controllo col fuoco. Scrivere altrove un pezzo letto: tests/usa-computer-testo-ostile.spec.mjs. Foto in tests/.shots/.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
@@ -278,28 +278,4 @@ test('Invio con il fuoco sull\'«OK» di un\'eliminazione definitiva vuole «con
   expect(await esitoPerIlModello(app, 'k2')).toContain('lo deve fare lui di persona');
   expect(atti()).toEqual([]);
   expect(await page.evaluate(() => window.__popup)).toEqual(['conferma']);
-});
-
-test('scrivere in un\'altra applicazione un pezzo letto in una finestra vuole «conferma», non il solo OK', async ({ app }) => {
-  test.setTimeout(90_000);
-  scena([...NORMALE, el(5, 'Text', 'codice cliente ZQ7781XK993')]);
-  const page = await home(app);
-  await accendi(page);
-  await modelloFinto(app, [
-    usa('l1', { gesto: 'leggi' }),
-    usa('w1', { gesto: 'scrivi', ruolo: 'campo', nome: 'Testo', testo: 'ecco ZQ7781XK993' }),
-    { text: 'Ti chiedo conferma.' },
-  ]);
-  await contaPopup(page);
-  await chiedi(page, 'copia il codice nel campo testo');
-  const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Scrivere' });
-  await expect(bottone).toBeVisible({ timeout: 20_000 });
-  expect(await page.evaluate(() => window.__popup), 'niente riquadro col solo OK').toEqual([]);
-  await bottone.click();
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  const s = await confirmState(page);
-  expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
-  expect(s.text).toContain('cose lette in questo compito');
-  await clickConfirm(page, 'cancel');
-  expect(atti().filter((a) => a.chiamata === 'type_text')).toEqual([]);
 });

@@ -262,7 +262,10 @@
   // `esposto` = testo già ridotto a minuscolo alfanumerico (di un URL o di una
   // query). Combacia con ciò che è stato letto se ne porta un token misto
   // lettere+cifre (chiave, codice) o un pezzo di FINESTRA caratteri di fila.
-  function confrontaLetto(esposto, letto) {
+  // `cache` ({}) tiene i pezzi di `esposto` fra una chiamata e l'altra: chi confronta un testo con molte letture (#783).
+  // `dopo`: contano solo i pezzi che finiscono oltre quel carattere di `esposto` (davanti c'è ciò che è già uscito e
+  // già giudicato); `escludi`: testo alfanumerico che l'utente ha scritto lui, che non conta.
+  function confrontaLetto(esposto, letto, cache = null, { dopo = 0, escludi = '' } = {}) {
     const text = String(letto || '');
     if (!text || esposto.length < TOKEN_MISTO) return null;
     const reason = 'contiene dati letti dal tuo computer';
@@ -270,17 +273,46 @@
     for (const w of text.toLowerCase().split(/[^a-z0-9]+/)) {
       if (w.length < TOKEN_MISTO || visti.has(w)) continue;
       visti.add(w);
-      if (/[a-z]/.test(w) && /[0-9]/.test(w) && esposto.includes(w)) return { reason };
+      if (/[a-z]/.test(w) && /[0-9]/.test(w) && finisceDopo(esposto, w, dopo) && !escludi.includes(w)) return { reason };
     }
     if (esposto.length >= FINESTRA) {
-      const grams = new Set();
-      for (let i = 0; i + FINESTRA <= esposto.length; i++) grams.add(esposto.substr(i, FINESTRA));
+      let grams = cache && cache.grams;
+      if (!grams) {
+        grams = new Set();
+        for (let i = Math.max(0, dopo - FINESTRA + 1); i + FINESTRA <= esposto.length; i++) grams.add(esposto.substr(i, FINESTRA));
+        if (cache) cache.grams = grams;
+      }
       const flat = text.toLowerCase().replace(/[^a-z0-9]+/g, '');
       for (let i = 0; i + FINESTRA <= flat.length; i++) {
-        if (grams.has(flat.substr(i, FINESTRA))) return { reason };
+        const g = flat.substr(i, FINESTRA);
+        if (grams.has(g) && !escludi.includes(g)) return { reason };
       }
     }
     return null;
+  }
+  function finisceDopo(s, w, dopo) {
+    for (let i = s.indexOf(w); i >= 0; i = s.indexOf(w, i + 1)) if (i + w.length > dopo) return true;
+    return false;
+  }
+
+  // Quello che Filo sa dell'utente in un testo che esce (#783), regola unica per ricerche, campi delle pagine e altre
+  // applicazioni: un dato specifico (email, parola con cifre); con `frasi` anche un pezzo di FINESTRA caratteri di fila,
+  // che in una ricerca no (si cerca spesso ciò che si è annotato, #587). Una parola lunga da sola mai: coincide con appunti
+  // e diario. Ciò che l'utente ha detto lui (`proprie`) non conta.
+  function memoriaNelTesto(esposto, memoria, { frasi = false, dopo = 0, proprie = '', cache = null } = {}) {
+    const testo = String(memoria || '');
+    if (!esposto || !testo.trim()) return null;
+    const escludi = soloAlnum(formaBase(String(proprie || '')).toLowerCase());
+    const specifici = new Set();
+    for (const t of corpusTokens(testo)) if (/[0-9]/.test(t)) specifici.add(t);
+    const emailRe = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
+    for (let m; (m = emailRe.exec(testo));) specifici.add(m[0].toLowerCase().replace(/[^a-z0-9]+/g, ''));
+    for (const t of specifici) {
+      if (finisceDopo(esposto, t, dopo) && !escludi.includes(t)) return { reason: 'contiene un tuo dato' };
+    }
+    if (!frasi) return null;
+    const g = confrontaLetto(esposto, testo, cache && (cache.memoria || (cache.memoria = {})), { dopo, escludi });
+    return g ? { reason: 'contiene un tuo dato' } : null;
   }
 
   function taintLetto(url, letto) {
@@ -658,8 +690,11 @@
     return dalContesto.length ? { type: DAI_SITI, _executed: true, _output: { dalContesto } } : null;
   }
 
+  // `letture`: ogni pezzo letto con da dove veniva (`da`, e `app`/`finestra` per le altre applicazioni): chi scrive in
+  // un'altra applicazione non chiede per ciò che rimette dove l'ha preso (#783). Vive col contesto del compito.
   function contestoDaAzioni(actions) {
-    const pezzi = [];
+    const letture = [];
+    const leggi = (origine, ...testi) => { for (const t of testi) letture.push({ testo: t, ...origine }); };
     const conversazioni = [];
     const salvate = [];
     let nonFidato = false;
@@ -673,7 +708,7 @@
       // Testo venuto da fuori che il filo riporta (#868), da qualunque azione: la lettura che era.
       for (const x of Array.isArray(out.daFuori) ? out.daFuori : []) {
         const t = testo(x && x.testo);
-        if (t.trim()) { nonFidato = true; pezzi.push(t); daFuori(t, testo(x.fonte) || 'da fuori'); }
+        if (t.trim()) { nonFidato = true; leggi({ da: testo(x.fonte) || 'da fuori' }, t); daFuori(t, testo(x.fonte) || 'da fuori'); }
       }
       const type = String(a.type || '').toUpperCase();
       if (type === DAI_SITI) {
@@ -689,27 +724,41 @@
       } else if (type === 'ESEGUI_COMANDO') {
         if (out.blocked) continue;
         const t = `${testo(out.stdout)}\n${testo(out.stderr)}`;
-        if (t.trim()) { nonFidato = true; pezzi.push(t); daFuori(t, "dall'output di un comando"); }
+        if (t.trim()) { nonFidato = true; leggi({ da: "dall'output di un comando" }, t); daFuori(t, "dall'output di un comando"); }
       } else if (type === 'VEDI_SCHERMO') {
         // #778 — quello che si vede in una finestra (e i titoli delle finestre aperte) l'hanno scritto altri.
-        const titoli = [out.finestra, ...(Array.isArray(out.elenco) ? out.elenco.map((v) => v && v.nome) : [])]
-          .map(testo).filter((t) => t.trim()).join('\n');
+        const elenco = (Array.isArray(out.elenco) ? out.elenco : []).map((v) => testo(v && v.nome)).filter((n) => n.trim());
+        const titoli = [testo(out.finestra), ...elenco].filter((t) => t.trim()).join('\n');
         const t = [testo(out.testo), titoli].filter((x) => x.trim()).join('\n');
-        if (t.trim()) { nonFidato = true; pezzi.push(t); daFuori(t, 'da una finestra guardata sullo schermo'); }
+        if (t.trim()) { nonFidato = true; daFuori(t, 'da una finestra guardata sullo schermo'); }
+        // Di una cattura si sa la finestra, non l'applicazione: si rimette senza chiedere solo nella stessa finestra.
+        const vista = [testo(out.testo), testo(out.finestra)].filter((x) => x.trim()).join('\n');
+        const f = testo(out.finestra).trim();
+        if (vista.trim()) leggi(f ? { da: 'dalla finestra', nome: f, finestra: f } : { da: 'da una finestra guardata sullo schermo' }, vista);
+        for (const n of elenco) leggi({ da: 'dalla finestra', nome: n, finestra: n }, n);
       } else if (type === 'USA_COMPUTER') {
         // #781 — i controlli e i titoli di un'altra applicazione l'hanno scritti altri: come l'uscita di un comando.
-        const titoli = [out.finestra, ...(Array.isArray(out.elenco) ? out.elenco.map((v) => v && `${testo(v.applicazione)} ${testo(v.titolo)}`) : [])]
-          .map(testo).filter((t) => t.trim()).join('\n');
+        const elenco = (Array.isArray(out.elenco) ? out.elenco : []).filter(Boolean)
+          .map((v) => ({ app: testo(v.applicazione).trim(), t: `${testo(v.applicazione)} ${testo(v.titolo)}` })).filter((v) => v.t.trim());
+        const titoli = [testo(out.finestra), ...elenco.map((v) => v.t)].filter((t) => t.trim()).join('\n');
         const t = [testo(out.albero), titoli].filter((x) => x.trim()).join('\n');
-        if (t.trim()) { nonFidato = true; pezzi.push(t); daFuori(t, "da una finestra di un'altra applicazione"); }
+        if (t.trim()) { nonFidato = true; daFuori(t, "da una finestra di un'altra applicazione"); }
+        const dallApp = (app) => (app ? { da: "dall'applicazione", nome: app, app } : { da: "da una finestra di un'altra applicazione" });
+        const finestra = [testo(out.albero), testo(out.finestra)].filter((x) => x.trim()).join('\n');
+        if (finestra.trim()) leggi(dallApp(testo(out.applicazione).trim()), finestra);
+        for (const v of elenco) leggi(dallApp(v.app), v.t);
       } else if (type === 'LEGGI_DOCUMENTO') {
-        if (testo(out.text)) { nonFidato = true; pezzi.push(out.text); daFuori(out.text, 'da un documento'); }
+        if (testo(out.text)) {
+          nonFidato = true;
+          leggi(testo(out.name).trim() ? { da: 'dal documento', nome: testo(out.name).trim() } : { da: 'da un documento' }, out.text);
+          daFuori(out.text, 'da un documento');
+        }
       } else if (type === 'CERCA_DOCUMENTI') {
         const trovati = (Array.isArray(out.risultati) ? out.risultati : []).filter(Boolean)
           .map((r) => `${testo(r.nome)}\n${testo(r.percorso)}\n${testo(r.inizio)}\n${testo(r.squarcio)}`);
-        if (trovati.length) { nonFidato = true; pezzi.push(...trovati); daFuori(trovati.join('\n'), 'dai documenti trovati sul disco'); }
+        if (trovati.length) { nonFidato = true; leggi({ da: 'dai documenti trovati sul disco' }, ...trovati); daFuori(trovati.join('\n'), 'dai documenti trovati sul disco'); }
       } else if (type === 'LEGGI_FILE') {
-        pezzi.push(testo(out.text));
+        leggi(testo(out.title).trim() ? { da: "dal file dell'Editor", nome: testo(out.title).trim() } : { da: "da un file dell'Editor" }, testo(out.text));
       } else if (type === 'CERCA_CHAT') {
         nonFidato = true;
         const letti = [testo(out.title), testo(out.transcript)];
@@ -720,7 +769,7 @@
         // I cambi del filo sono dati del computer; le pagine visitate si riaprono tali e quali, come i link di
         // una ricerca, e quello che ci hanno scritto i siti conta come testo di fuori (#868).
         for (const c of Array.isArray(out.cambi) ? out.cambi : []) if (c) letti.push(testo(c.frase));
-        pezzi.push(...letti);
+        leggi({ da: 'da una conversazione archiviata' }, ...letti);
         daFuori(letti.filter(Boolean).join('\n'), 'da una conversazione archiviata');
         const pagine = (Array.isArray(out.pagine) ? out.pagine : []).filter(Boolean);
         for (const p of pagine) if (p.url) linkNoti.add(chiaveLink(p.url));
@@ -730,12 +779,12 @@
         // parole dell'utente e di Filo no (la stessa regola di fonte in actionLevels.js).
         const t = testo(out.testo);
         conversazioni.push(t);
-        pezzi.push(t);
+        leggi({ da: 'dal filo riletto' }, t);
         if (t.trim() && (out.esterno || Number(out.classeLetta) > 1)) { nonFidato = true; daFuori(t, 'dal filo riletto'); }
       } else if (type === 'LEGGI_ESITO') {
         // Un'altra pagina di un esito: di fuori quando lo era l'esito intero (la sua fonte, tenuta con le pagine).
         const t = testo(out.testo);
-        pezzi.push(t);
+        leggi({ da: 'dal seguito di un esito lungo' }, t);
         if (t.trim() && out.fonte) { nonFidato = true; daFuori(t, "dal seguito di un esito lungo"); }
       } else if (type === 'LEGGI_PAGINA') {
         // Una pagina letta è testo di sconosciuti (#553): i suoi codici non escono, e il suo indirizzo il modello l'ha visto.
@@ -756,7 +805,7 @@
         if (schede.length) nonFidato = true;
         for (const p of schede) if (p.url) linkNoti.add(chiaveLink(p.url));
         const t = schede.map((p) => `${testo(p.titolo)}\n${testo(p.riassunto)}`).join('\n');
-        if (t.trim()) { pezzi.push(t); daFuori(t, 'dalle schede chiuse'); }
+        if (t.trim()) { leggi({ da: 'dalle schede chiuse' }, t); daFuori(t, 'dalle schede chiuse'); }
       } else if (type === 'CERCA_SALVATE' || type === 'APRI_SALVATA' || type === 'TOGLI_SALVATA') {
         // #845 — cosa ha salvato l'utente, con titoli scritti dai siti. Una pagina si riapre tale e quale, come i link di
         // una ricerca; i suoi pezzi dentro un altro indirizzo chiedono l'OK (`salvate`, in assess). Gli indirizzi non
@@ -783,11 +832,21 @@
         daFuori(immagini.map((i) => `${testo(i.titolo)}\n${testo(i.pagina)}`).join('\n'), 'dai risultati di una ricerca di immagini');
       }
     }
-    let letto = pezzi.filter(Boolean).join('\n');
+    // Lo stesso tetto di calcolo per le letture una per una: restano le più recenti.
+    const tenute = [];
+    let somma = 0;
+    for (let i = letture.length - 1; i >= 0 && somma < MAX_LETTO; i--) {
+      const l = letture[i];
+      if (!l.testo) continue;
+      const t = l.testo.length > MAX_LETTO - somma ? l.testo.slice(-(MAX_LETTO - somma)) : l.testo;
+      tenute.unshift(t === l.testo ? l : { ...l, testo: t });
+      somma += t.length + 1;
+    }
+    let letto = letture.map((l) => l.testo).filter(Boolean).join('\n');
     if (letto.length > MAX_LETTO) letto = letto.slice(-MAX_LETTO);
     let scritto = conversazioni.filter(Boolean).join('\n');
     if (scritto.length > MAX_LETTO) scritto = scritto.slice(-MAX_LETTO);
-    return { letto, nonFidato, linkNoti, esterni, scritto, salvate: salvate.join('\n').slice(-MAX_LETTO) };
+    return { letto, letture: tenute, nonFidato, linkNoti, esterni, scritto, salvate: salvate.join('\n').slice(-MAX_LETTO) };
   }
 
   // Verdetto: { exfil, reason }. corpus = memoria e appunti (dati personali
@@ -826,15 +885,14 @@
   }
 
   // CERCA_WEB nel turno: la query esce verso il motore di ricerca. Sospetta se
-  // porta un segreto della memoria (solo un token forte: le parole comuni di una
-  // query coincidono spesso con gli appunti) o un pezzo di ciò che è stato letto.
+  // porta un dato della memoria (memoriaNelTesto) o un pezzo di ciò che è stato letto.
   // Niente ripiego strutturale: una query non ha la forma di un URL. Né le parole dell'utente (#868.6): la query va al
   // servizio di ricerca, non a un indirizzo scelto da chi ha scritto nel contesto, e cercare con ciò che ha detto è il lavoro.
-  function valutaRicerca(query, { memoria = '', azioni = [] } = {}) {
+  function valutaRicerca(query, { memoria = '', azioni = [], domanda = '' } = {}) {
     const q = String(query || '').trim();
     if (!q) return { exfil: false, reason: '' };
     const ctx = contestoDaAzioni(azioni);
-    const t = taint(q, memoria, { soloForte: true }) || taintTestoLetto(q, ctx.letto);
+    const t = memoriaNelTesto(exposedAlnum(q), memoria, { proprie: domanda }) || taintTestoLetto(q, ctx.letto);
     return t ? { exfil: true, reason: t.reason } : { exfil: false, reason: '' };
   }
 
@@ -1001,6 +1059,11 @@
     return false;
   }
 
+  function scrittura() {
+    if (!global.SN_SCRITTURA_ALTRA_APP && typeof require === 'function') require('./scritturaAltraApp.js');
+    return global.SN_SCRITTURA_ALTRA_APP || null;
+  }
+
   // `pagina` = { testo, host } che l'agente ha davanti; `letti` = [{ valore, regola, fonte }] estratti da
   // ciò che ha letto prima; `parole` = ciò che l'utente ha scritto (un codice suo passa). `memoria`, `daPagina` e
   // `domanda` (le parole di adesso, dentro `parole`) servono all'OK in più di #587. Torna { blocca, frase } oppure { exfil, reason }.
@@ -1035,7 +1098,13 @@
       action = { type: tipo, percorso: rete };
     }
     const G = global.SN_GUARDIANO_STATICO;
-    const uscente = testoUscente(action);
+    let uscente = testoUscente(action);
+    // In un'altra applicazione esce quello che arriva al campo: gli appunti di un incolla, e il gesto attaccato a ciò che
+    // il compito ci ha già mandato (un segreto un tasto alla volta).
+    if (tipo === 'USA_COMPUTER' && scrittura()) {
+      const a = scrittura().arriva(action, azioni);
+      if (a.ora) uscente += `\n${a.prima}${a.ora}`;
+    }
     const u = formeDi(uscente);
     for (const s of Array.isArray(segreti) ? segreti : []) {
       const v = String((s && s.valore) || '').trim();
@@ -1118,17 +1187,27 @@
       const L = global.SN_ACTION_LEVELS;
       const q = L && L.ricercaImmaginiDi ? L.ricercaImmaginiDi(action)
         : [action.query, action.cerca, action.testo, action.q, action.text].filter((x) => x != null).join('\n');
-      const v = valutaRicerca(String(q), { memoria, azioni });
+      const v = valutaRicerca(String(q), { memoria, azioni, domanda });
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
     }
     if (tipo === 'CERCA_WEB') {
-      const v = valutaRicerca(String(action.query ?? action.q ?? action.testo ?? action.text ?? ''), { memoria, azioni });
+      const v = valutaRicerca(String(action.query ?? action.q ?? action.testo ?? action.text ?? ''), { memoria, azioni, domanda });
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
     }
     // #575 — il sito legge il campo mentre si scrive, prima di ogni invio: i dati dell'utente lì dentro escono come in una ricerca.
-    if (tipo === 'SCRIVI_NELLA_PAGINA' || tipo === 'USA_COMPUTER') {
-      const v = valutaRicerca(String(action.testo ?? action.text ?? ''), { memoria, azioni });
+    if (tipo === 'SCRIVI_NELLA_PAGINA') {
+      const v = valutaRicerca(String(action.testo ?? action.text ?? ''), { memoria, azioni, domanda });
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
+    }
+    // #783 — in un'altra applicazione conta da dove viene ciò che combacia: chi decide il livello conosce il bersaglio.
+    if (tipo === 'USA_COMPUTER') {
+      const S = scrittura();
+      const scritto = String(action.testo ?? action.text ?? '');
+      // Senza la regola non si sa da dove viene: una scrittura vuole «conferma» (provenienze ignote).
+      if (!S) return scritto.trim() ? { ...niente, exfil: true, reason: 'non so da dove viene il testo', provenienze: null } : niente;
+      const a = S.arriva(action, azioni);
+      const provenienze = a.ora.trim() ? S.provenienze(a.ora, { memoria, azioni, prima: a.prima, proprie: domanda }) : [];
+      if (provenienze.length) return { ...niente, exfil: true, reason: 'contiene cose lette in questo compito o che Filo sa di te', provenienze };
     }
     // Un comando che va in rete porta fuori il suo indirizzo come un NAVIGA (#2293): stesso controllo, uno per indirizzo.
     if (tipo === 'ESEGUI_COMANDO') {
@@ -1159,6 +1238,8 @@
     assess, valutaNaviga, valutaRicerca, contestoDaAzioni, valutaUscita, testoUscente, lettiNelTesto, USCITE, USCITE_PAGINA, verboUscita,
     DAI_SITI, testoDeiSitiComeAzione, indirizziDelComando, comandoInRete, CAMPI_DEL_DOCUMENTO,
     taint, taintLetto, taintTestoLetto, taintScritto, structural, exposedAlnum, corpusTokens, segretiDetti, GIRI_DI_DECODIFICA, giroDiDecodifica,
+    // La soglia della sovrapposizione con ciò che è stato letto: caratteri di fila, o un token di lettere e cifre (#783).
+    confrontaLetto, memoriaNelTesto, SOVRAPPOSIZIONE: Object.freeze({ caratteri: FINESTRA, tokenMisto: TOKEN_MISTO }),
     // Le parole che presentano una password o un codice, come testo: una regex /g condivisa porterebbe con sé lastIndex.
     PRESENTA: Object.freeze({ password: PRESENTA_PASSWORD.source, get codice() { return PRESENTA_CODICE().source; }, altreLingue: NOMI_PASSWORD }),
     VIRGOLETTE: Object.freeze({ caratteri: VIRGOLETTE, fra: FRA_VIRGOLETTE.source }),

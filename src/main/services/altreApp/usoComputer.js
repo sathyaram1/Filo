@@ -4,6 +4,7 @@
 'use strict';
 
 require('../../../shared/targetClassify.js');
+require('../../../shared/scritturaAltraApp.js');
 const { ruoloNormale, gestoValido } = require('./computerDriver');
 
 // I nomi dei gesti come li scrive il modello, e quelli che targetClassify conosce come inerti.
@@ -27,8 +28,8 @@ const SINONIMI = {
 };
 const DIREZIONI = { su: 'su', alto: 'su', up: 'su', giu: 'giu', giù: 'giu', basso: 'giu', down: 'giu', sinistra: 'sinistra', left: 'sinistra', destra: 'destra', right: 'destra' };
 
-const minuscolo = (s) => String(s == null ? '' : s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const chiave = (s) => minuscolo(s).replace(/[\s ]+/g, ' ').replace(/[.:…]+$/u, '').trim();
+// Una normalizzazione sola per trovare una finestra e per dire se un testo ci torna (#783).
+const { minuscolo, chiave } = globalThis.SN_SCRITTURA_ALTRA_APP;
 const stringa = (v) => (typeof v === 'string' ? v : v == null ? '' : String(v));
 
 /** Il gesto chiesto → { nome, classe, controllo, driver } o { errore }. Senza gesto: scrivere se c'è un testo, se no
@@ -210,6 +211,40 @@ function classificaTasto(finestra, gesto, fuoco, nodi) {
   return di(C.classifyDetail(suFuoco, 'key'));
 }
 
+/** Cosa un tasto mette nel campo: { incolla } per Ctrl+V e Maiusc+Ins, { carattere } per un tasto che scrive, {} se no. */
+function scritturaDelTasto(gesto) {
+  if (!gesto || gesto.nome !== 'tasto' || !gesto.driver) return {};
+  const grezzo = String(gesto.driver.tasto || '');
+  const tasto = minuscolo(grezzo).replace(/\s+/g, '');
+  const mod = new Set((gesto.driver.modificatori || []).map((m) => MOD[minuscolo(m).trim()] || minuscolo(m).trim()));
+  const comando = mod.has('ctrl') || mod.has('cmd') || mod.has('alt');
+  if ((comando && tasto === 'v') || (mod.has('shift') && (tasto === 'insert' || tasto === 'ins'))) return { incolla: true };
+  if (comando) return {};
+  if (['spazio', 'space', 'spacebar'].includes(tasto)) return { carattere: ' ' };
+  return [...grezzo].length === 1 ? { carattere: grezzo } : {};
+}
+
+/** Quello che il gesto porta al campo (#783): il testo di una scrittura, gli appunti di un incolla, il carattere di un tasto.
+ *  `appunti` li legge il main solo per un incolla. */
+function testoDelGesto(gesto, appunti) {
+  if (!gesto || gesto.errore) return '';
+  if (gesto.nome === 'scrivi') return String((gesto.driver && gesto.driver.testo) || '');
+  const t = scritturaDelTasto(gesto);
+  if (t.incolla) return String(appunti() || '');
+  return t.carattere || '';
+}
+const scrive = (gesto) => gesto.nome === 'scrivi' || !!(scritturaDelTasto(gesto).incolla || scritturaDelTasto(gesto).carattere);
+
+/** Il livello di un gesto che porta fuori cose lette o sapute (`_exfil` e `_exfilDa`, dalla porta delle uscite):
+ *  «conferma», salvo quando il testo torna nell'applicazione da cui viene (#783, § 8). Il pavimento resta pavimento. */
+function conUscita(c, action, gesto, finestra) {
+  if (c.livello === 'floor' || !scrive(gesto) || !action || !action._exfil) return c;
+  const S = globalThis.SN_SCRITTURA_ALTRA_APP;
+  const fuori = S ? S.fuoriDallApp(action._exfilDa, { applicazione: finestra.applicazione, finestra: finestra.titolo }) : [{}];
+  if (!fuori.length) return c;
+  return { livello: 3, motivo: 'exfil', da: S ? S.frase(fuori) : '' };
+}
+
 // Cosa il pavimento ha incontrato, a parole per l'utente.
 const PAVIMENTI = {
   password: 'un campo password o un gestore di password',
@@ -233,7 +268,9 @@ function stessoBersaglio(mostrato, attuale) {
   if (!mostrato || !attuale) return { ok: false, perche: 'cambiato' };
   if (mostrato.idFinestra !== attuale.idFinestra || (mostrato.chi || null) !== (attuale.chi || null)
     || (mostrato.chiFuoco || null) !== (attuale.chiFuoco || null)
-    || chiave(mostrato.ruolo) !== chiave(attuale.ruolo) || chiave(mostrato.nome) !== chiave(attuale.nome)) {
+    || chiave(mostrato.ruolo) !== chiave(attuale.ruolo) || chiave(mostrato.nome) !== chiave(attuale.nome)
+    // Un incolla vale per gli appunti che il riquadro ha mostrato (#783).
+    || (mostrato.appunti ?? null) !== (attuale.appunti ?? null)) {
     return { ok: false, perche: 'cambiato' };
   }
   if ((PESO[attuale.livello] || 4) > (PESO[mostrato.livello] || 4)) return { ok: false, perche: 'salito' };
@@ -271,6 +308,7 @@ function alberoInTesto(nodi, { tetto = TETTO_ALBERO } = {}) {
 }
 
 module.exports = {
-  GESTI, gestoDi, trovaFinestra, risolviControllo, testoDelDialogo, bersaglio, classifica, classificaTasto, fuocoDi, frasePavimento,
+  GESTI, gestoDi, trovaFinestra, risolviControllo, testoDelDialogo, bersaglio, classifica, classificaTasto, fuocoDi, frasePavimento, conUscita,
+  scritturaDelTasto, testoDelGesto,
   stessoBersaglio, impronta, alberoInTesto, diFilo, chiave, TETTO_ALBERO,
 };

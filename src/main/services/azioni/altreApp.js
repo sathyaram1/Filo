@@ -10,13 +10,32 @@ const Storage = globalThis.SN_STORAGE;
 const driver = () => require('../altreApp').computerDriver;
 const accesa = (s) => require('../altreApp').attiva(s);
 const pidFilo = () => process.pid;
+// Gli appunti si leggono solo per un incolla; la lettura può essere asincrona (appuntiDaiSiti.js).
+async function testoDelGesto(gesto) {
+  let appunti = '';
+  if (U.scritturaDelTasto(gesto).incolla) {
+    try { appunti = String((await require('electron').clipboard.readText()) || ''); } catch (_) {}
+  }
+  return U.testoDelGesto(gesto, () => appunti);
+}
+// Gli appunti che un incolla porta al campo: il riquadro li mostra e all'atto devono essere gli stessi (#783).
+const appuntiDi = (gesto, testo) => (U.scritturaDelTasto(gesto).incolla ? { appunti: String(testo ?? '') } : {});
+
+// Prima della porta delle uscite: quello che il gesto porta al campo lo scrive il main, mai il modello (#783).
+async function primaDellUscita(action) {
+  delete action._scritto;
+  const gesto = U.gestoDi(action);
+  if (!gesto.errore) action._scritto = { ora: await testoDelGesto(gesto) };
+  return null;
+}
 
 // Un no che il modello e il diario raccontano: `perche` è una frase di Filo, i nomi dell'altra app stanno a parte.
 const no = (output) => ({ executed: false, kept: false, output });
 
 // `fuoco`: il controllo che riceve un tasto premuto senza indicarne uno; il riquadro lo nomina e all'atto deve essere lo stesso.
 // `controllo` è il gettone di QUESTA lettura (il driver rifiuta quelli vecchi); fra una lettura e l'altra vale `chi`.
-function sintesi(finestra, nodo, gesto, livello, motivo, fuoco = null, nodi = []) {
+function sintesi(finestra, nodo, gesto, c, fuoco = null, nodi = []) {
+  const { livello, motivo } = c;
   const chi = nodo || fuoco;
   return {
     idFinestra: finestra.id,
@@ -35,6 +54,8 @@ function sintesi(finestra, nodo, gesto, livello, motivo, fuoco = null, nodi = []
     motivo,
     // Dove sta la finestra: la striscia del lavoro (#782) si mette su un bordo che non la copre.
     ...(finestra.posizione ? { posizione: finestra.posizione } : {}),
+    // Da dove viene il testo che porta fuori (#783): il riquadro lo nomina.
+    ...(c.da ? { da: c.da } : {}),
   };
 }
 
@@ -54,9 +75,7 @@ async function risolvi(action, gesto, finestra) {
 
 function livelloDi(action, gesto, finestra, nodo, nodi, fuoco = null) {
   const c = gesto.nome === 'tasto' ? U.classificaTasto(finestra, gesto, nodo || fuoco, nodi) : U.classifica(U.bersaglio(finestra, nodo, nodi), gesto, nodo);
-  // Il testo da scrivere che porta fuori cose lette nel compito (`_exfil`, dalla porta delle uscite) vuole «conferma» (§ 8).
-  if (c.livello !== 'floor' && action._exfil && gesto.nome === 'scrivi') return { livello: 3, motivo: 'exfil' };
-  return c;
+  return U.conUscita(c, action, gesto, finestra);
 }
 
 const pavimento = (s) => no({
@@ -108,7 +127,9 @@ async function prepara(action, ctx) {
   if (r.esito && confirmed) return no({ ...r.esito.output, cambiato: 'cambiato', perche: 'la finestra è cambiata dopo la tua conferma' });
   if (r.esito) return r.esito;
   const c = livelloDi(action, gesto, finestra, r.nodo, r.nodi, r.fuoco);
-  const fresco = { ...sintesi(finestra, r.nodo, gesto, c.livello, c.motivo, r.fuoco, r.nodi), ...(primaVolta ? { primaVolta: true } : {}) };
+  const fresco = {
+    ...sintesi(finestra, r.nodo, gesto, c, r.fuoco, r.nodi), ...appuntiDi(gesto, action._scritto && action._scritto.ora), ...(primaVolta ? { primaVolta: true } : {}),
+  };
   // Il pavimento non arriva al gate: nessuna conferma lo sblocca.
   if (c.livello === 'floor') return pavimento(fresco);
   if (confirmed) {
@@ -233,7 +254,7 @@ async function gestoInUnaFinestra(action, a, gesto, s, fermo) {
   const r = await risolvi(action, gesto, finestra);
   if (r.esito) return no({ ...r.esito.output, cambiato: 'cambiato', perche: 'la finestra è cambiata prima del gesto' });
   const c = livelloDi(action, gesto, finestra, r.nodo, r.nodi, r.fuoco);
-  const ora = sintesi(finestra, r.nodo, gesto, c.livello, c.motivo, r.fuoco, r.nodi);
+  const ora = { ...sintesi(finestra, r.nodo, gesto, c, r.fuoco, r.nodi), ...appuntiDi(gesto, await testoDelGesto(gesto)) };
   if (c.livello === 'floor') return pavimento(ora);
   const v = U.stessoBersaglio(a, ora);
   if (!v.ok) return no({ cambiato: v.perche, perche: 'la finestra è cambiata prima del gesto', ...dovePer(ora) });
@@ -248,5 +269,6 @@ async function gestoInUnaFinestra(action, a, gesto, s, fermo) {
 
 module.exports = {
   USA_COMPUTER: azioneUsaComputer,
+  primaDellUscita: { USA_COMPUTER: primaDellUscita },
   prepara: { USA_COMPUTER: prepara },
 };
