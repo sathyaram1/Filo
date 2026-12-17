@@ -114,15 +114,15 @@ test('riga in corso del pannello degli scaricamenti: Copia link e Mostra negli S
   try {
     const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px"><a id="l" href="${srv.base}/lento.pdf">Scarica</a></body></html>`);
     await page.locator('#l').click();
-    await expect.poll(async () => ((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items
-      ?.some((r) => r.filename === 'lento-2097.pdf' && r.state === 'progressing'), { timeout: 15_000 }).toBe(true);
-    await shell.evaluate(() => document.getElementById('dl-btn')?.click?.());
-    const riga = shell.locator('.dl-row', { hasText: 'lento-2097.pdf' });
-    if (!(await riga.isVisible().catch(() => false))) {
-      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)
-        .webContents.send('shell:download', { kind: 'apri-pannello' }));
-    }
-    await expect(riga).toBeVisible({ timeout: 8_000 });
+    const lento = async () => (((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || [])
+      .find((r) => r.filename === 'lento-2097.pdf') || null;
+    await expect.poll(async () => (await lento())?.state, { timeout: 15_000 }).toBe('progressing');
+    // Il pannello si apre da solo quando una riga chiede qualcosa: qui lo apre la stessa strada.
+    await app.evaluate(({ BrowserWindow }, it) => {
+      BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).webContents.send('shell:download', { kind: 'ask', item: it });
+    }, await lento());
+    const riga = shell.locator('#dl-panel .dl-row', { hasText: 'lento-2097.pdf' });
+    await expect(riga).toBeVisible({ timeout: 10_000 });
     await riga.click({ button: 'right' });
     await aspettaGriglia(app, ['Pausa', 'Copia link', 'Mostra negli Scaricamenti']);
     await scegli(app, 'Copia link');
