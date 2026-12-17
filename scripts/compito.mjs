@@ -143,10 +143,12 @@ export async function esegui(argv, io = {}) {
   try {
     if (a.cmd === 'crea') {
       if (a.compito.istruzioni === '-') a.compito.istruzioni = await stdin();
-      const v = K.validaNuovo(a.compito);
+      const v = K.validaNuovo(a.compito, undefined, adesso());
       if (!v.ok) { errore(`RIFIUTATO: ${v.testo} Non ho mandato niente.`); return 1; }
       const r = await chiama(Object.assign({ op: 'crea', compito: v.compito }, await daSessione()));
-      scrivi(`OK: compito ${visibile(r.id || '')} creato (${r.fiducia === 'fidato' ? 'fidato' : 'non fidato'}${r.riservato ? ', riservato' : ''}).`);
+      const q = K.confermaNonPrimaDi(v.compito.nonPrimaDi, r.nonPrimaDi);
+      scrivi(`OK: compito ${visibile(r.id || '')} creato (${r.fiducia === 'fidato' ? 'fidato' : 'non fidato'}${r.riservato ? ', riservato' : ''})${q.ok && q.testo ? `, ${q.testo}` : ''}.`);
+      if (!q.ok) errore(`ATTENZIONE: ${q.testo} Se non deve partire adesso: node scripts/compito.mjs annulla ${visibile(r.id || 'C-n')}.`);
       return 0;
     }
     if (a.cmd === 'elenco') {
@@ -155,7 +157,7 @@ export async function esegui(argv, io = {}) {
       const nf = nonFidati([].concat(r.aperti || [], r.storico || []));
       // Il server legge le radici di ogni compito non fidato (#1918): il timbro su quelle ripulisce la sessione.
       if (nf.length) errore(await sporca('elenco dei compiti', [`titoli di compiti non fidati (${nf.slice(0, 10).join(', ')}${nf.length > 10 ? ', …' : ''})`], { letti: nf.map((id) => ({ tipo: 'compito', id: String(id) })) }));
-      scrivi(formattaElenco(r));
+      scrivi(formattaElenco(r, adesso()));
       return 0;
     }
     if (a.cmd === 'annulla') {
