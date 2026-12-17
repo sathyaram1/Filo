@@ -1038,7 +1038,8 @@
     const t = list[idx];
     if (ripeti && t.kind === 'alarm') return { timer: null, list };
     const dur = ripeti ? durataTimer(t) : Math.round(Number(ms) || 0);
-    if (!(dur > 0)) return { timer: null, list };
+    // Oltre una settimana «posponi» non è più una pausa della suoneria: è una sveglia nuova, da chiedere come tale.
+    if (!(dur > 0) || (!ripeti && dur > POSPONI_MAX_MS)) return { timer: null, list };
     const now = Date.now();
     const e = { ...t, endsAt: new Date(now + dur).toISOString(), paused: false };
     delete e.ringing;
