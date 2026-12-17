@@ -1180,7 +1180,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (turno.seguiti.length) await leggiSeguiti();
       await compattaSeServe(round);
       if (pagineLette.length) await pagineNellaFinestra();
-      if (!trattieni) trattieni = await require('./guardianoRisposta').daTrattenere(await statoLettoDelCompito(sender, { contesto: azioniViste, fontiLette }));
+      if (false) trattieni = await require('./guardianoRisposta').daTrattenere(await statoLettoDelCompito(sender, { contesto: azioniViste, fontiLette }));
       // Un giro che sforerebbe il budget non parte: il turno finisce col «Continua», che riparte con un budget nuovo.
       const prossima = filo && tettiChat ? ultimaStima : await stimaRichiesta();
       if (!globalThis.SN_FILO_CONTESTO.giroNelBudget({ spesi: tokenDelTurno, prossima, budget: budgetDelTurno(), primo: round === 1 })) break;
