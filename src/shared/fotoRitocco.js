@@ -25,10 +25,12 @@
     return daLibreria({ filtri: 'filter', modifiche: 'undo', esporta: 'download', indietro: 'undo', avanti: 'redo', ripristina: 'retry', copia: 'copy' }[nome] || nome, n);
   }
 
+  // Ogni pagina ha il suo avviso (opts.avviso); senza, il riquadro comune delle pagine di Filo.
+  let avvisoPagina = null;
   const avviso = (t) => {
     try {
-      if (global.SN_POPUP && global.SN_POPUP.showToast) global.SN_POPUP.showToast(t);
-      else if (global.SN_TOAST) global.SN_TOAST(t);
+      if (avvisoPagina) avvisoPagina(t);
+      else if (global.SN_TOAST && global.SN_TOAST.show) global.SN_TOAST.show(t);
     } catch (_) {}
   };
 
