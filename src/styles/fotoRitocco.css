@@ -1,0 +1,53 @@
+/* Gli strumenti della foto nel pannello di destra e il riquadro di ritaglio sopra la foto (#2347). I tasti hanno la forma
+   di quelli degli strumenti dell'Editor: la stessa cosa ha la stessa forma in tutto Filo. */
+
+.pd-contenuto:has(> .fr-riga), .pd-contenuto:has(> .fr-cursore) { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.fr-riga { display: flex; gap: 4px; min-width: 0; }
+.fr-riga[hidden], .fr-tasto[hidden] { display: none; }
+.fr-chips, .fr-filtri { flex-wrap: wrap; }
+
+.fr-tasto {
+  flex: 1 1 0; min-width: 0; min-height: 32px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid var(--sn-border); border-radius: 8px;
+  background: var(--sn-bg); color: var(--sn-fg);
+  cursor: pointer; font: inherit; font-size: 13px; line-height: 1.1; padding: 0 8px;
+  transition: border-color calc(150ms * var(--sn-motion, 1)), color calc(150ms * var(--sn-motion, 1)), background calc(150ms * var(--sn-motion, 1));
+}
+.fr-tasto:hover:not(:disabled) { border-color: var(--sn-accent); color: var(--sn-accent); }
+.fr-tasto:active:not(:disabled) { background: var(--sn-hover); }
+.fr-tasto:disabled { opacity: 0.4; cursor: default; }
+.fr-tasto svg { display: block; flex: 0 0 auto; }
+.fr-tasto.fr-pieno { background: var(--sn-accent); border-color: var(--sn-accent); color: var(--sn-accent-fg, #fff); }
+.fr-tasto.fr-pieno:hover:not(:disabled) { color: var(--sn-accent-fg, #fff); filter: brightness(1.06); }
+.fr-tasto.fr-vuoto { background: transparent; }
+.fr-chip, .fr-filtro { flex: 1 1 auto; min-height: 28px; font-size: 12px; }
+.fr-tasto.fr-scelto { border-color: var(--sn-accent); background: rgba(var(--sn-accent-rgb), 0.14); color: var(--sn-fg); }
+
+.fr-cursore { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.fr-cursore-testa { display: flex; justify-content: space-between; color: var(--sn-muted); }
+.fr-cursore-valore { font-variant-numeric: tabular-nums; }
+.fr-cursore input { width: 100%; margin: 0; accent-color: var(--sn-accent); cursor: pointer; }
+.fr-spento .fr-cursore, .fr-spento .fr-cursore input { cursor: default; opacity: 0.5; }
+
+/* Il riquadro di ritaglio: posato sopra la foto mostrata, il fuori si scurisce, le maniglie agli angoli e ai lati. */
+.fr-ritaglio { position: fixed; z-index: 2147481000; touch-action: none; }
+.fr-ritaglio[hidden] { display: none; }
+.fr-riquadro {
+  position: absolute; box-sizing: border-box;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.35) inset;
+  cursor: move;
+  background-image:
+    linear-gradient(to right, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px));
+}
+.fr-maniglia { position: absolute; width: 14px; height: 14px; background: #fff; border-radius: 3px; box-shadow: 0 0 2px rgba(0, 0, 0, 0.6); transform: translate(-50%, -50%); }
+.fr-m-n { left: 50%; top: 0; cursor: ns-resize; }
+.fr-m-s { left: 50%; top: 100%; cursor: ns-resize; }
+.fr-m-e { left: 100%; top: 50%; cursor: ew-resize; }
+.fr-m-o { left: 0; top: 50%; cursor: ew-resize; }
+.fr-m-ne { left: 100%; top: 0; cursor: nesw-resize; }
+.fr-m-so { left: 0; top: 100%; cursor: nesw-resize; }
+.fr-m-no { left: 0; top: 0; cursor: nwse-resize; }
+.fr-m-se { left: 100%; top: 100%; cursor: nwse-resize; }
