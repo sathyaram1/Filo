@@ -1324,6 +1324,8 @@
     FILO_PAUSE_TIMER: 'filo_pause_timer',          // { id } — mette in pausa un timer (congela il conto alla rovescia)
     FILO_RESUME_TIMER: 'filo_resume_timer',        // { id } — riprende un timer in pausa
     FILO_STOP_TIMER_ALARM: 'filo_stop_timer_alarm', // { id } — silenzia/rimuove un timer che sta suonando
+    FILO_SNOOZE_TIMER: 'filo_snooze_timer',        // { id, minuti } — #2097: smette di suonare e risuona fra `minuti`
+    FILO_REPEAT_TIMER: 'filo_repeat_timer',        // { id } — #2097: il timer riparte con la sua durata
     FILO_GET_NOTIFICATIONS: 'filo_get_notifications',
     FILO_DISMISS_NOTIFICATION: 'filo_dismiss_notification', // { id }
     // #811 — «Non dirmelo più» sull'avviso che consiglia un livello di autonomia: lo spegne e chiude l'avviso. { id } → { ok }
