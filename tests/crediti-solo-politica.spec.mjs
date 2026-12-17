@@ -169,12 +169,10 @@ test('«spiega» con un modello chiuso pagato coi crediti: la frase lo dice e il
   expect(voce.warning).toBe('Con «Aura-2» la lettura ad alta voce non parte con la chiave di Filo: per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo.');
 
   // La stessa strada con un modello a pesi aperti: il router riceve, coi crediti, e la spiegazione arriva.
-  await clicca(app, page, '.sn-popup .sn-popup-close');
-  await expect.poll(() => conta(app, page, '.sn-popup')).toBe(0);
   await prepare(app, 'deepseek-flash');
   await page.evaluate(() => { document.querySelector('#t').textContent = 'Un’altra frase, da spiegare col modello aperto.'; });
   await spiega(app, page);
-  await expect.poll(() => testoDi(app, page, '.sn-popup'), { timeout: 30000 }).toContain('RISPOSTA-APERTA');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'RISPOSTA-APERTA' }).first()).toBeVisible({ timeout: 30000 });
   expect(seen.completions.some((c) => c.key === PERSONAL_KEY && c.model !== CHIUSO)).toBe(true);
 });
 
