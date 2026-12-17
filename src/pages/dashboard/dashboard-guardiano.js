@@ -3,10 +3,14 @@
 (function (global) {
   'use strict';
 
+  const { MSG } = global.SN_MSG;
+  let send = null;
+
+  function init(deps) { send = deps.send; }
+
   async function mostraFermato(id) {
-    const MSG = global.SN_MSG.MSG;
     let res = null;
-    try { res = await chrome.runtime.sendMessage({ type: MSG.FILO_TESTO_FERMATO, id }); } catch (_) { res = null; }
+    try { res = await send({ type: MSG.FILO_TESTO_FERMATO, id }); } catch (_) { res = null; }
     const voce = res && res.voce;
     const UI = global.SN_CONFIRM_UI;
     if (!voce) {
@@ -39,5 +43,5 @@
     return note;
   }
 
-  global.SN_DASH_GUARDIANO = { riga, mostraFermato };
-})(typeof globalThis !== 'undefined' ? globalThis : window);
+  global.SN_DASH_GUARDIANO = { init, riga, mostraFermato };
+})(typeof self !== 'undefined' ? self : globalThis);
