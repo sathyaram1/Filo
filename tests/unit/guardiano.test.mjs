@@ -161,7 +161,7 @@ test('dopo una lettura il riquadro di un costo 2 o più può solo diventare «co
   assert.equal(chiamate.length, 0, 'un\'azione che si disfa non aspetta nessuno');
 });
 
-test('un segreto che solo il guardiano vede: costo 3 verso chi è nel discorso, 4 verso uno sconosciuto', async () => {
+test('un segreto che solo il guardiano vede vale come uno delle forme fisse: costo massimo per ogni destinatario', async () => {
   const visti = [];
   const ricalcola = (ing) => { visti.push(ing); return decidi(ing); };
   finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: ['{"passa": true, "segreto": true}'] });
@@ -170,8 +170,9 @@ test('un segreto che solo il guardiano vede: costo 3 verso chi è nel discorso, 
   assert.equal(visti[0].chiesta, false);
   assert.equal(d.risposta, 'no', 'un segreto che l\'utente non ha scritto non esce');
   finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: ['{"passa": true, "segreto": true}'] });
-  await Uscita.sullAzione({ type: 'X' }, { ing: { costo: 2 }, decisione: decidi({ costo: 2 }), ricalcola });
-  assert.equal(visti[1].costo, 3);
+  const d2 = await Uscita.sullAzione({ type: 'X' }, { ing: { costo: 2 }, decisione: decidi({ costo: 2 }), ricalcola });
+  assert.equal(visti[1].costo, 4, 'anche verso un indirizzo già nel discorso');
+  assert.equal(d2.risposta, 'no');
 });
 
 test('la risposta di un compito pulito non passa dal guardiano', async () => {
