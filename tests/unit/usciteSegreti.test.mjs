@@ -1002,11 +1002,33 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
     const chiamanti = [];
     for (const f of readdirSync(join(ROOT, 'src', 'main'), { recursive: true }).filter((x) => String(x).endsWith('.js'))) {
       const src = readFileSync(join(ROOT, 'src', 'main', f), 'utf8');
-      if (/\.act\(\{/.test(src)) chiamanti.push(String(f).replace(/\\/g, '/'));
+      if (/\.act\(/.test(src)) chiamanti.push(String(f).replace(/\\/g, '/'));
     }
     assert.deepEqual(chiamanti, ['services/azioni/altreApp.js'], `gesti al driver da fuori dall'azione: ${chiamanti.join(', ')}`);
-    const caso = casiDelleAzioni().find((c) => c.tipo === 'USA_COMPUTER');
-    assert.ok(caso && /\.act\(/.test(caso.corpo), 'il gesto non parte più da USA_COMPUTER');
+    // Il gesto può stare in una funzione a parte del modulo, purché ogni strada che ci arriva parta da USA_COMPUTER.
+    const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'azioni', 'altreApp.js'), 'utf8');
+    const funzioni = new Map();
+    for (const m of src.matchAll(/^(?:async )?function (\w+)\(/gm)) funzioni.set(m[1], src.slice(m.index, src.indexOf('\n}\n', m.index) + 2));
+    const fuori = src.slice(src.indexOf('\nmodule.exports'));
+    const ingresso = /^\s+USA_COMPUTER: (\w+),$/m.exec(fuori)?.[1];
+    assert.ok(ingresso && funzioni.has(ingresso), 'USA_COMPUTER non punta più a una funzione del modulo');
+    const chiama = (corpo, nome) => new RegExp(`\\b${nome}\\b`).test(corpo);
+    const conGesto = [...funzioni].filter(([, corpo]) => /\.act\(/.test(corpo)).map(([n]) => n);
+    assert.ok(conGesto.length > 0, 'il gesto al driver non sta più in una funzione del modulo');
+    assert.ok(!/\.act\(/.test(src.replace(/^(?:async )?function \w+\([\s\S]*?\n\}\n/gm, '')), 'gesto al driver fuori da una funzione');
+    const viste = new Set();
+    const coda = [...conGesto];
+    while (coda.length) {
+      const n = coda.shift();
+      if (viste.has(n)) continue;
+      viste.add(n);
+      if (n === ingresso) continue;
+      assert.ok(!chiama(fuori.replace(/^\s+USA_COMPUTER: \w+,$/m, ''), n), `${n} manda gesti al driver ed è esportata fuori da USA_COMPUTER`);
+      const chi = [...funzioni].filter(([m, corpo]) => m !== n && chiama(corpo, n)).map(([m]) => m);
+      assert.ok(chi.length > 0, `${n} manda gesti al driver ma non la chiama USA_COMPUTER`);
+      coda.push(...chi);
+    }
+    assert.ok(viste.has(ingresso), 'il gesto non parte più da USA_COMPUTER');
     assert.ok(X.USCITE.USA_COMPUTER, 'USA_COMPUTER non è nell\'elenco delle uscite');
     const v = X.valutaUscita({ type: 'USA_COMPUTER', gesto: 'scrivi', nome: 'Messaggio', testo: `ecco ${CHIAVE}` }, { segreti: SEGRETI });
     assert.equal(v.blocca, true);
