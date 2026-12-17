@@ -811,7 +811,7 @@ chrome.runtime.onMessage.addListener((msg) => {
     giroDashboard++;
     spinteDashboard++;
     // La frase arriva solo senza un modello (handlers/wallet.js): con un modello se ne va.
-    mostraSenzaModello(msg.message || '', msg.spiega);
+    mostraSenzaModello(msg.message || '', msg.spiega, msg.configAssente);
     suggestions = Array.isArray(msg.suggestions) ? msg.suggestions : [];
     suggerimentiDel = msg.ts || null;
     suggerimentiDelModello = !(msg.senzaChiave || msg.message);
