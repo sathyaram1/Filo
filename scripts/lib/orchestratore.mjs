@@ -221,7 +221,13 @@ export function classificaFinish({ code, out = '' }) {
 export function serveDeploy(p, fileApp) {
   return !!(p.fusa && p.fusa.server) || (fileApp || []).some((f) => INCORPORATI_DAL_SERVER.includes(f));
 }
-export function toccaRegole(fileApp) { return (fileApp || []).some((f) => FILE_REGOLE.includes(f)); }
+/** L'app tocca qualcosa che regole:pubblica porta in produzione? L'elenco viene da firebase.json, come per il server. */
+export function toccaRegole(fileApp, firebaseJson = null) {
+  require('../../src/shared/regolePubblicate.js');
+  const R = globalThis.SN_REGOLE_PUBBLICATE;
+  const fj = firebaseJson || JSON.parse(readFileSync(new URL('../../firebase.json', import.meta.url), 'utf8'));
+  return R.toccaIPubblicati(fileApp || [], R.vociPubblicate(fj));
+}
 
 const chiaveRilievo = (f) => `${ROUND.livelloMostrato(f) ?? ''}${ROUND.sedeDi(f.sede)}:${String(f.text).slice(0, 80)}`;
 // Una chiave registrata con la scala a quattro livelli («2e:», «1v:», «0i:») si rilegge con la regola condivisa.
