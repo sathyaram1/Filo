@@ -27,9 +27,11 @@ test('vuoto della fila: Nuova scheda, Riapri scheda chiusa (la stessa del «+»)
   await expect.poll(() => quante(app)).toBe(n + 1);
   await expect.poll(() => menuInVista(app)).toBe(false);
 
-  // Chiusa una scheda, la voce del vuoto la riapre come quella del «+».
+  // Chiusa una pagina, la voce del vuoto la riapre come quella del «+» (una scheda nuova vuota non si riapre).
+  await testServer.openReady(openTab, '<!doctype html><title>Da riaprire</title><p>x</p>');
+  await expect.poll(() => quante(app)).toBe(n + 2);
   await shell.locator('.tab.active .close').click();
-  await expect.poll(() => quante(app)).toBe(n);
+  await expect.poll(() => quante(app)).toBe(n + 1);
   await shell.locator('.tab-drag-spacer').click({ button: 'right' });
   await aspettaGriglia(app, ['Riapri scheda chiusa']);
   await scegli(app, 'Riapri scheda chiusa');
