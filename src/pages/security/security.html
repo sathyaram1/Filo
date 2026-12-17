@@ -398,6 +398,19 @@
         </div>
       </section>
 
+      <!-- #536 — il guardiano di uscita e quello che ha fermato: lo scrive security-fermati.js. -->
+      <section id="sec-fermati" style="margin-top:28px">
+        <h2 style="font-size:1.05rem;margin-bottom:4px">Fermati dal secondo controllo</h2>
+        <label>
+          <input type="checkbox" id="sec-guardiano" />
+          <span>Dopo che Filo ha letto cose scritte da altri, un secondo modello guarda la risposta e le azioni prima che restino o partano <span id="sec-guardiano-stima"></span></span>
+        </label>
+        <div id="sec-fermati-list" style="margin-top:10px"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">
+          <button type="button" class="sn-btn sn-btn-secondary" id="sec-fermati-svuota" style="display:none">Togli tutto</button>
+        </div>
+      </section>
+
       <section id="sec-visite" style="margin-top:28px">
         <h2 id="sec-visite-title" style="font-size:1.05rem;margin-bottom:4px"></h2>
         <span class="sn-muted" id="sec-visite-desc" style="display:block;margin-bottom:10px"></span>
