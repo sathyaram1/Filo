@@ -199,6 +199,10 @@ test('ogni handler MSG.FILO_* dell’assistente è coperto dal manifesto', () =>
     // #533 — cosa ogni richiesta che ha letto poteva fare, nella pagina Sicurezza.
     FILO_COMPITI_RECENTI: 'perimetro-uscite',
     FILO_COMPITI_SVUOTA: 'perimetro-uscite',
+    // #536 — quello che il guardiano di uscita ha fermato: la riga in chat lo riapre, la pagina Sicurezza lo mostra.
+    FILO_TESTI_FERMATI: 'guardiano-uscita',
+    FILO_TESTO_FERMATO: 'guardiano-uscita',
+    FILO_TESTI_FERMATI_TOGLI: 'guardiano-uscita',
     FILO_AIUTO_TESTO_DI_ALTRI: 'autonomy-levels',
     FILO_CONFIRM_ACTION: 'agent-actions',
     FILO_CONFIRM_RIFIUTATA: 'agent-actions',
