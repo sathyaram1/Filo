@@ -44,7 +44,8 @@ test('arrivato: apri, nome sensato solo se si può, nome di prima se c\'è; senz
   assert.ok(!nomi(A.tasto({ ...r, exe: true }, { rinominabile: true })).includes('Dai un nome sensato'));
   assert.deepEqual(nomi(A.pulsanti(r)), ['Apri file', 'Apri cartella', 'Rimuovi']);
   const sparito = { ...r, missing: true };
-  assert.deepEqual(nomi(A.tasto(sparito, { rinominabile: true })), ['Apri cartella', 'Copia percorso', 'Ri-scarica', 'Rimuovi']);
+  assert.deepEqual(nomi(A.tasto(sparito, { rinominabile: true })),
+    ['Apri cartella', 'Copia link', 'Copia percorso', 'Ri-scarica', 'Mostra negli Scaricamenti', 'Rimuovi']);
   assert.deepEqual(nomi(A.pulsanti(sparito)), ['Ri-scarica', 'Rimuovi']);
 });
 
