@@ -35,6 +35,9 @@ export const MCP_SENZA_LETTURA = Object.freeze([
   'mcp__Claude_Code_Remote__unarchive_session',
   'mcp__Claude_Code_Remote__interrupt_session',
   'mcp__Claude_Code_Remote__unwatch_url',
+  'mcp__Claude_Code_Remote__unsubscribe_pr_activity',
+  'mcp__Claude_Code_Remote__add_repo',
+  'mcp__Claude_Code_Remote__request_credential',
   // L'app desktop: la lista dei passi e il riassunto del turno vanno all'app, e torna solo la sua conferma (#1252).
   'mcp__ccd_turn__update_plan',
   'mcp__ccd_turn__wrap_up',
