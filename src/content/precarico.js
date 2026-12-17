@@ -215,10 +215,32 @@
     sopra = null;
   }
 
+  // Col dito l'appoggio è anche l'inizio di uno scorrimento o del menu: un link non giudicato parte quando il tocco
+  // diventa un clic, uno giudicato pagina già all'appoggio.
+  let tocco = null;
+  const dito = (e) => e.pointerType === 'touch' || e.pointerType === 'pen';
+
   function suPressione(e) {
-    if (e.type === 'pointerdown' && e.pointerType === 'mouse' && e.button !== 0) return;
+    if (!dito(e) && e.button !== 0) return;
     const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
-    if (a) precarica(a, 'pressione');
+    if (!dito(e)) {
+      tocco = null;
+      if (a) precarica(a, 'pressione');
+      return;
+    }
+    tocco = a ? { a, id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+    if (a) precarica(a, 'tocco');
+  }
+
+  function suSollevato(e) {
+    const t = tocco;
+    if (!t || e.pointerId !== t.id) return;
+    tocco = null;
+    if (R.toccoDiventaClic({ durata: e.timeStamp - t.t, spostamento: Math.hypot(e.clientX - t.x, e.clientY - t.y) })) precarica(t.a, 'pressione');
+  }
+
+  function suAnnullato(e) {
+    if (tocco && e.pointerId === tocco.id) tocco = null;
   }
 
   // Un clic che porta via la pagina: gli altri precarichi non servono più e si fermano, quello del link cliccato resta.
