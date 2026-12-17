@@ -57,7 +57,9 @@
       app: [...nomi('^src/shared/', ['mergeApprovals', 'mittenti', 'ambiti'], '\\.js$'),
         ...nomi('^src/main/services/', ['mergeApprovalSignal', 'cancelloOwner'], '\\.js$'),
         ...nomi('^scripts/', ['fiducia-[^/]*', 'finish-local', 'lib/branch-integrity', 'lib/owner-merge'], '\\.mjs$'), r('^\\.github/workflows/')],
-      server: [...nomi('^functions/src/', ['fiducia[^/]*', 'fermoFiducia', 'autoApprove', 'ambitiApprovati'], '\\.js$'), r('^functions/src/l5/'),
+      // Anche chi decide la fiducia di un feedback o di una risposta: alla nascita, dalle radici, dalla conferma (#2508).
+      server: [...nomi('^functions/src/', ['fiducia[^/]*', 'fermoFiducia', 'autoApprove', 'ambitiApprovati', 'nascita', 'mittente', 'fidatoDallOwner', 'radici[^/]*'], '\\.js$'),
+        ...nomi('^functions/src/domande/', ['modello', 'fiduciaAperte', 'conferma'], '\\.js$'), r('^functions/src/l5/'),
         ...nomi('^functions/src/routine/', ['mergeGate', 'ownerMerge', 'mergeApprovals', 'fusioneServer', 'ownerFiducia', 'fiduciaSessione'], '\\.js$'),
         r('^\\.github/workflows/')] },
   ].map((z) => Object.freeze(z)));
