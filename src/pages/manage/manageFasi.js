@@ -266,7 +266,7 @@
       if (!mgRoleModelsMsg) return;
       const ignoti = roleTentato && [...roleSelects.keys()].some((k) => roleScelta(k) === null);
       const avvisa = ignoti && (!roleEsito.testo || roleEsito.kind === 'err');
-      mgRoleModelsMsg.textContent = avvisa ? [roleEsito.testo, pagina.SESSIONS_NON_LETTO].filter(Boolean).join(' ') : roleEsito.testo;
+      mgRoleModelsMsg.textContent = avvisa ? [roleEsito.testo, SESSIONS_NON_LETTO].filter(Boolean).join(' ') : roleEsito.testo;
       mgRoleModelsMsg.classList.toggle('mg-ok', !avvisa && roleEsito.kind === 'ok');
       mgRoleModelsMsg.classList.toggle('mg-err', avvisa || roleEsito.kind === 'err');
     }
