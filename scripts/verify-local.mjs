@@ -1374,7 +1374,10 @@ if (isMain) {
     try {
       const f = scriviCompito(contese ? `${compito}\n\n${contese}` : compito);
       console.error(`Il compito qui sopra sta anche in ${f}: dallo a chi verifica come percorso da leggere, senza copiarlo altrove (dentro il repo la lettura non sporca il biglietto).`);
-    } catch (e) { console.error(`Il compito non si scrive nel file (${e.message}): a chi verifica va dato il testo qui sopra.`); }
+    } catch (e) {
+      try { rmSync(compitoFile(), { force: true }); } catch (_) { /* quello di un giro vecchio resterebbe: lo dice la riga sotto */ }
+      console.error(`Il compito non si scrive nel file (${e.message}): a chi verifica va dato il testo qui sopra, non ${compitoFile()}.`);
+    }
     // I bilanci servono a chi guida, non a chi verifica: sapere prima quanti
     // giri restano per livello orienta il livello che si scrive. Vanno
     // sull'altro canale, fuori dal compito che si consegna.
