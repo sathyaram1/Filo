@@ -20,6 +20,15 @@ const stato = (app) => app.evaluate(({ BrowserWindow }) => {
     barraY: tm.barra.vista ? tm.barra.vista.getBounds().y : null,
   };
 });
+// #2097 — la vista delle schede scese sopra la pagina.
+async function vistaDellaFila(app) {
+  let p = null;
+  await expect.poll(() => {
+    p = app.windows().find((w) => { try { return w.url().startsWith('filo://shell/fila-schermo-intero.html'); } catch (_) { return false; } });
+    return !!p;
+  }, { timeout: 8000 }).toBe(true);
+  return p;
+}
 // Il mouse di Playwright arriva alla scheda come quello vero, senza tasti premuti (sendInputEvent li dà per premuti).
 const muovi = (page, x, y) => page.mouse.move(x, y);
 const schermoIntero = (app, on) => app.evaluate(({ BrowserWindow }, v) => {
