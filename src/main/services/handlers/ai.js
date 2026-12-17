@@ -207,21 +207,7 @@ module.exports = function register(on, ctx) {
   }
 
   const tettoAutomatiche = require('../tettoAutomatiche').crea();
-  const { spingiAllaScheda } = require('../impostazioniPerOrigine');
-  // Il tetto avvisa una volta per pausa, nella scheda che l'ha toccato: chi legge sa perché qualcosa si è fermato.
-  function fermataDalTetto(msg, sender) {
-    const wc = sender && sender.wc;
-    const fermo = tettoAutomatiche.passa(msg, wc);
-    if (!fermo) return null;
-    const I18n = globalThis.SN_I18N;
-    const frase = I18n ? I18n.t(`toast_tetto_${fermo.gruppo}`, fermo.tetto) : `${fermo.gruppo}: ${fermo.tetto}`;
-    if (fermo.primo) {
-      try { spingiAllaScheda(wc, { type: MSG.SHOW_TOAST, text: frase, duration: 9000 }, { inVista: true }); } catch (_) {}
-      try { globalThis.SN_CONTATORI_MAIN?.erroreVisto('avviso:tetto_automatiche'); } catch (_) {}
-      ContatoriSicurezza.misura('tetto', `automatiche_${fermo.gruppo}`);
-    }
-    return { ok: false, code: 'TROPPE_AUTOMATICHE', error: frase };
-  }
+  const fermataDalTetto = (msg, sender) => tettoAutomatiche.ferma(msg, sender && sender.wc);
 
   // #1448 — la ricerca di un segnaposto del correttore: le fonti le prende il main (Wikipedia e Wikidata, poi il web se
   // è acceso), il modello del controllo ragionato ne legge il valore, e la riga torna con la fonte vera. Da una pagina
