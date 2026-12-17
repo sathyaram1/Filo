@@ -347,7 +347,12 @@
       if (cancellaDa(tok, 0)) return true;
       const prog = nomeProgramma(tok[0]);
       // rg e find senza le opzioni che lanciano o cancellano cercano un testo: `rg "prezzo del"` non cancella (#2986).
-      const inerte = INERTI.has(prog) || (LEVEL1_ESEGUE[prog] && !LEVEL1_ESEGUE[prog](testo));
+      // Così tar e zip: `zip -r foto.zip "Foto del mare"` non cancella (#2986.1). Dopo un comando che git lancia da sé
+      // le parole scritte non sono più quelle del pezzo: lì tar e zip restano da guardare parola per parola.
+      const archivio = ARCHIVI_ESEGUONO[prog] && tokScritti.length === tok.length && !ARCHIVI_ESEGUONO[prog](tokScritti.slice(1));
+      const lanciaSolo = LANCIANO_SOLO_CON[prog];
+      const inerte = INERTI.has(prog) || (LEVEL1_ESEGUE[prog] && !LEVEL1_ESEGUE[prog](testo)) || archivio
+        || (lanciaSolo && !tok.slice(1).some((x) => lanciaSolo.has(x)));
       if (inerte && prog === tok[0]) continue;
       if (CANCELLA_SENZA_PARENTESI.test(testo.slice(tok[0].length))) return true;
       for (let i = 1; i < tok.length; i++) if (cancellaDa(tok, i)) return true;
