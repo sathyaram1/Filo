@@ -116,3 +116,60 @@ test('il tasto dell\'Aiuto su un sito apre la stessa chat accanto alla pagina e 
   expect((await stato(app)).visibile).toBe(false);
   await ripristina(app);
 });
+
+// La spiegazione breve del menu chiama il modello anche lei: qui ogni chiamata ha la stessa risposta.
+async function modelloPerTutti(app) {
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] });
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.EXPLAIN]: 'deepseek-flash', [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.__chiamateAccanto = [];
+    const risposta = async ({ attempts, messages, onDelta }) => {
+      globalThis.__chiamateAccanto.push(JSON.stringify(messages));
+      const text = 'È un invito a leggere un articolo di METR.';
+      try { onDelta && onDelta(text); } catch (_) {}
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
+    };
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = risposta;
+    globalThis.SN_PROVIDERS.completeWithFallback = risposta;
+  });
+}
+
+test('tasto destro su un commento selezionato, freccetta della spiegazione: la spiegazione parte nella chat accanto', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await modelloPerTutti(app);
+  const page = await testServer.openReady(openTab, PAGINA);
+  await page.locator('#commento').click({ clickCount: 3 });
+  await page.locator('#commento').click({ button: 'right' });
+  const menu = menuDi(page).locator('.sn-menu');
+  await expect(menu.locator('.sn-menu-inline-explain .sn-menu-inline-body')).toContainText('METR', { timeout: 30_000 });
+  await menu.locator('.sn-menu-inline-arrow').click();
+  const chat = await chatAccanto(app);
+  await expect(chat.locator('.dash-bubble-user').first()).toContainText('Spiegami questo testo', { timeout: 10_000 });
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'articolo di METR' }).first()).toBeVisible({ timeout: 15_000 });
+  expect((await stato(app)).visibile).toBe(true);
+});
+
+test('Alt+E premuto davvero su una selezione apre la chat accanto con la spiegazione partita', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await modelloPerTutti(app);
+  const page = await testServer.openReady(openTab, PAGINA);
+  await page.locator('#commento').click({ clickCount: 3 });
+  await app.evaluate(({ BrowserWindow, webContents }, u) => {
+    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+    const wc = win._filoTabs.tabs.find((t) => t.view.webContents.getURL() === u).view.webContents;
+    const manda = (ev) => (webContents.getFocusedWebContents() || wc).sendInputEvent(ev);
+    manda({ type: 'keyDown', keyCode: 'Alt', modifiers: ['alt'] });
+    manda({ type: 'keyDown', keyCode: 'E', modifiers: ['alt'] });
+    manda({ type: 'keyUp', keyCode: 'E', modifiers: ['alt'] });
+    manda({ type: 'keyUp', keyCode: 'Alt', modifiers: [] });
+  }, page.url());
+  const chat = await chatAccanto(app);
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'articolo di METR' }).first()).toBeVisible({ timeout: 15_000 });
+  expect(await app.evaluate(() => globalThis.__chiamateAccanto.some((c) => c.includes('newest METR published article')))).toBe(true);
+});
