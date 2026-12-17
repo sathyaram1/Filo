@@ -475,6 +475,11 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       bubblesEl.appendChild(note);
       diciRigaRipiego(note);
     }
+    // #536 — il guardiano di uscita: la riga sotto la risposta, e il testo fermato a un clic, con l'avviso sopra.
+    if (r.guardiano) {
+      if (r.guardiano.id) pending.nascondiTesti();
+      bubblesEl.appendChild(window.SN_DASH_GUARDIANO.riga(r.guardiano));
+    }
     // Il ragionamento del turno entra nello storico del thread insieme al
     // messaggio. Il testo resta con la conversazione; i blocchi strutturati
     // del fornitore (reasoningDetails) tornano al modello al turno dopo,
