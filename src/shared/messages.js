@@ -1091,6 +1091,15 @@
     FILO_COMPITI_SVUOTA: 'filo_compiti_svuota',
     // Broadcast alle pagine filo:// quando il registro cambia: chi lo mostra lo rilegge.
     FILO_COMPITI_AGGIORNATI: 'filo_compiti_aggiornati',
+    // #536 — quello che il guardiano di uscita ha fermato. Solo pagine filo://.
+    // Risposta: { ok, voci: [{ id, ts, dove, motivo, testo, sito }] }
+    FILO_TESTI_FERMATI: 'filo_testi_fermati',
+    // { id } → { ok, voce } (null se non c'è più): la riga in chat riapre il testo fermato.
+    FILO_TESTO_FERMATO: 'filo_testo_fermato',
+    // { id } toglie una voce, senza id le toglie tutte. Risposta: { ok, voci }
+    FILO_TESTI_FERMATI_TOGLI: 'filo_testi_fermati_togli',
+    // Broadcast alle pagine filo:// quando il registro cambia.
+    FILO_TESTI_FERMATI_CAMBIATI: 'filo_testi_fermati_cambiati',
 
     // === Filo dashboard ===
     // Filo Chat: invio messaggio utente all'agente conversazionale
