@@ -29,6 +29,11 @@ class FilaSchermoIntero {
     return !!(tm && tm.schedeInAlto && tm.schedeInAlto.visibili && tm._corniceSalita && tm._corniceSalita());
   }
 
+  // Quanto copre in cima alla pagina adesso: chi si apre sotto (la barra laterale) parte da qui.
+  altezza() {
+    return this._deve() ? ALTEZZA : 0;
+  }
+
   mostrata() {
     return !!(this.vista && !this.vista.webContents.isDestroyed() && this.vista.getBounds().height > 0);
   }
