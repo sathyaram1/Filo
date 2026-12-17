@@ -634,17 +634,24 @@ test('(I) «spiega» su una pagina con la chiave propria rifiutata: il riquadro,
   await page.screenshot({ path: 'tests/.shots/662-spiega-menu.png' }).catch(() => {});
   await page.keyboard.press('Escape');
 
-  // Con la chiave che torna a rispondere nessuna riga: la risposta l'ha pagata lei.
+  // Con la chiave che torna a rispondere nessuna riga nuova: la risposta l'ha pagata lei.
   ownKeyStatus = 200;
   await page.evaluate(() => { document.querySelector('#t').textContent = 'Un’altra frase, da spiegare con la chiave buona.'; });
+  await spiegaNellaChat(app, seleziona);
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'RISPOSTA-DALLA-PROPRIA' }).first()).toBeVisible({ timeout: 30000 });
+  expect(await chat.locator('.dash-bubble-note').count()).toBe(noteConLaPersonale);
+});
+
+// «spiega» da tastiera su un sito: la chat accanto alla pagina, che parte con la selezione (#2259).
+async function spiegaNellaChat(app, seleziona) {
+  await app.evaluate(async () => { await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] }); });
   await seleziona();
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
     globalThis.__filoShortcuts.dispatch('explain-selection', win);
   });
-  await expect.poll(() => testoDi(app, page, '.sn-popup'), { timeout: 30000 }).toContain('RISPOSTA-DALLA-PROPRIA');
-  expect(await conta(app, page, '.sn-popup .sn-key-fallback')).toBe(0);
-});
+  return chatAccanto(app);
+}
 
 test('(I2) il riquadro di modifica del testo: la proposta pagata coi crediti di Filo lo dice, e la riga sparisce con la proposta dopo', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
