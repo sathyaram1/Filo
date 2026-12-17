@@ -170,7 +170,8 @@
     // Si passa `raw`, con le virgolette: i letterali quotati vanno riconosciuti inerti.
     if (PS_READ.has(prog)) return blocco();
 
-    return tre(MOTIVI.programma); // comando non riconosciuto → livello 3 di default
+    // Il pezzo non riconosciuto va nel riquadro, citato come il comando (#2873): da solo il perché non dice quale.
+    return { ...tre(MOTIVI.programma), pezzo: String(raw).trim() };
   }
   const classifyOne = (raw, shell, c) => classifyOneDettaglio(raw, shell, c).level;
   Object.assign(P, { classifyOne, classifyOneDettaglio });
