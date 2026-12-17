@@ -274,7 +274,7 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   // Una parola sola fra virgolette subito dopo il nome è il valore; due o più sono una voce («password «Gestisci account»»).
   if (/^[«“„"'‘]/u.test(parole[k]) && /[»”"'’]$/u.test(parole[k])) return false;
   // In un cambio la vecchia sta prima della nuova: «da gattonero a micetto».
-  return !(seguitoDiValore(p, k) || (VERSO.test(p[k + 1] || '') && cambiata(k)));
+  return !(seguitoDiValore(parole, p, k) || (VERSO.test(p[k + 1] || '') && cambiata(k)));
 }
 // Subito dopo il nome, senza annuncio, la parola è il valore se chiude la frase o se dopo di lei la frase dice com'è, dove
 // sta, lega altro o ne dà un'altra: «la password gattonero vale per 30 giorni», «… e premi invio», «giraffa anzi leone».
