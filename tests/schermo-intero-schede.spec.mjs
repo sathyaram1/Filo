@@ -268,12 +268,14 @@ test('un collegamento trascinato contro il bordo alto fa arrivare le schede; una
 
 test('il quadrato fra le schede scoperte dice «Esci da schermo intero» e ne esce; fuori torna «Massimizza» (#1343)', async ({ app, shell, openTab, testServer }) => {
   await scopri(app, openTab, testServer);
-  const max = shell.locator('#win-max');
-  await expect(max).toHaveAttribute('aria-label', 'Esci da schermo intero');
-  const box = await max.boundingBox();
-  await shell.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await max.click();
+  // #2097 — scese, le schede stanno nella vista sopra la pagina, col suo quadrato.
+  const fila = await vistaDellaFila(app);
+  const esci = fila.locator('#esci');
+  await expect(esci).toHaveAttribute('aria-label', 'Esci da schermo intero');
+  await expect(shell.locator('#win-max')).toHaveAttribute('aria-label', 'Esci da schermo intero');
+  await esci.click();
   await expect.poll(async () => (await stato(app)).schermoIntero, { timeout: 3000 }).toBe(false);
+  const max = shell.locator('#win-max');
   await expect(max).toHaveAttribute('aria-label', 'Massimizza');
   await expect(max).toHaveAttribute('data-tip', 'Massimizza');
 });
