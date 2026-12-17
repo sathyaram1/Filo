@@ -246,16 +246,15 @@ test('Alt+E sul testo selezionato DENTRO il riquadro arriva al riquadro', async 
     sel.removeAllRanges();
     sel.addRange(range);
   });
+  await modelloFinto(app, [{ text: 'Spiegato.' }]);
   // Quello che fa Alt+E dopo aver riconosciuto il tasto.
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
     globalThis.__filoShortcuts.dispatch('explain-selection', win);
   });
   // La spiegazione parte DAL riquadro, sul testo selezionato lì: prima la scorciatoia finiva sempre nel frame
-  // principale, che non ha nessuna selezione, e non succedeva nulla. Il riquadro della risposta sta nello strato sopra
-  // la scheda (#1509.1), non nel documento della pagina.
-  await expect.poll(async () => (await statoDi(app, page, '.sn-popup', frame))?.visibile, { timeout: 8000 }).toBe(true);
-  expect(await nelMondoDiFilo(app, page, () => document.querySelectorAll('.sn-popup').length)).toBe(0);
+  // principale, che non ha nessuna selezione, e non succedeva nulla. La spiegazione è la chat accanto (#2259).
+  await laSelezioneArrivaAllaChat(app, 'Testo dentro il riquadro');
 });
 
 test('un solo menu alla volta: aprirlo nel riquadro chiude quello della pagina', async ({ app, openTab, testServer }) => {
