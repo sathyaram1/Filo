@@ -42,6 +42,11 @@ test('fermi: il conto per tipo e ogni cosa ferma col suo numero e la sua età; u
   assert.match(r.out, /- #2921\.1 altro \(da rendere fidato\), da – \[c\]/);
 });
 
+test('fermi: il fermo di processo non fidato senza domanda si legge per nome, con la sua età (#3265)', () => {
+  const righe = L.righeFermi({ riga: 'Fermi sull’owner: 1 (altro 1, il più vecchio da 284 h).', cose: [{ tipo: 'altro', sotto: 'processo_non_fidato', id: 'a', numero: '2385', ore: 284 }] });
+  assert.ok(righe.includes('- #2385 altro (fermo di processo con note non fidate), da 284 h [a]'), righe.join('\n'));
+});
+
 test('lo stato apre con la riga dei fermi, e dice quando il server non li sa', () => {
   assert.equal(M.righeStato({ fermiOwner: { riga: FERMI.riga, conto: FERMI.conto } })[0], FERMI.riga);
   assert.match(M.righeStato({ fermiOwner: { riga: 'Fermi sull’owner: – (non letti)', nonLetti: 'fermi_non_letti' } })[0], /– \(non letti\) \(fermi_non_letti\)/);
