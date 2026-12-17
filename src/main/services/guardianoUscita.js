@@ -4,6 +4,7 @@
 
 const Storage = globalThis.SN_STORAGE;
 const KEY = globalThis.SN_CONST.STORAGE_KEYS.FILO_TESTI_FERMATI;
+const KEY_TOLTE = globalThis.SN_CONST.STORAGE_KEYS.FILO_TESTI_FERMATI_TOLTE;
 const G = () => globalThis.SN_GUARDIANO;
 const A = () => globalThis.SN_AUTONOMIA;
 const ACTIONS = globalThis.SN_CONST.ACTIONS;
