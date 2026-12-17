@@ -127,3 +127,6 @@
 .doc-rimetti:hover, .doc-rimetti:focus-visible { opacity: 1; background: var(--sn-hover, rgba(127, 127, 127, 0.18)); }
 .doc-cercate { margin-top: 2px; }
 .doc-piede { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+/* In prova (#3073): la domanda e accanto lo stesso comando di Avanzate; «Vai all'impostazione» lo accende un attimo. */
+.prova-riga { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0; }
+.prova-cercata { outline: 2px solid var(--sn-accent); outline-offset: 2px; transition: outline-color calc(0.3s * var(--sn-motion, 1)) ease; }

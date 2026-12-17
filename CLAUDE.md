@@ -165,6 +165,7 @@ I feedback arrivano spesso poco specificati. Il tuo lavoro è ricostruire
   direzione di prodotto come semplicità contro potenza, un costo che non si
   stima perché manca il dato: uso previsto ignoto, prezzo non disponibile):
   NON decidere tu, segnala all'owner.
+- **Gusto che si prova**: `patterns/il-gusto-che-costa-poco-si-mette-in-prova.md`.
 
 Nel report: **elenca cosa hai aggiunto oltre il chiesto**, e **se hai fatto una
 cosa DIVERSA da quella chiesta dillo per primo, col perché** (anche per le

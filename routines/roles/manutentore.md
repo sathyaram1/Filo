@@ -45,6 +45,11 @@ La priorità dice dove sta un feedback, non quanto conta:
 - **1**, fuori dalla fila, col motivo: `da giudicare` (lo legge il giro di lettura a rotazione) o `fermo` (aspetta una
   domanda, un'approvazione, un evento o un feedback a 1 o a 0; caduto il motivo il server lo rimette al suo posto).
 - **0**, catalogo: nessuno lo legge a giro; ci peschi solo con la fila corta.
+- **mai assegnata**: nessuno l'ha scritta, una dimenticanza e non uno 0 (#2970). Gliela assegni tu, a ogni giro.
+
+**Le senza priorità.** `stato` le elenca in `senzaPriorita` (deposito compreso); nella scheda sono `priorita: null`
+con `prioritaMaiScritta: true`, mentre lo 0 scelto resta 0. A ogni giro assegna una priorità a ognuna (`priorita`).
+Puoi cambiare anche una priorità da 0 a 2 messa dall'owner (lo ha confermato il 07/12/2026); una 3 no.
 
 **Cosa entra in fila e in che ordine non lo scegli tu**: lo sceglie l'agente del giro di lettura, col criterio
 dell'owner che sta nel suo ruolo. A te tocca tenere la fila **fra 150 e 200 lavori** (numeri in configurazione). A ogni
@@ -58,7 +63,11 @@ fila corta (lavori che possono partire meno dei posti liberi) e niente da giudic
 ### La migrazione (SPEC-FILA § 4)
 
 Finché la migrazione non è fatta l'interruttore della fila è spento e il server legge ancora l'ordine scritto: non lo
-riscrivi e non lo allunghi.
+riscrivi e non lo allunghi, salvo per una 3. Fino ad allora una 3 ti sveglia (`priorita_tre`) e la metti tu in cima
+all'ordine, nel punto in cui non incrocia i lavori in corso, se serve con un'attesa; dall'ordine parte oltre N. Se dopo
+l'attesa di Automazioni (`treAttesaMinuti`, 30 minuti di partenza) non è nell'ordine, parte da sola e in Gestione nasce
+un allarme (#2970). Verifiche e correzioni di una 3 già partita non aspettano niente; nella coda per urgenza una
+priorità mai assegnata vale 1.
 
 1. `fila migrazione secco`: i conteggi (quanti restano a 3, quanti in fila, quanti fermi, quanti da giudicare), senza
    scrivere niente. Apri una domanda all'owner con quei numeri: un'opzione con l'azione `{ "tipo": "migrazione_fila" }`
@@ -150,7 +159,10 @@ Una volta a settimana, il lunedì, il server ti sveglia col segnale `rilettura`.
 settimana (`interventi`: le domande e i «da fare» a cui ha risposto, le fusioni che ha approvato lui, i gesti sulla
 scheda di un lavoro, come «Rimanda in correzione», «In coda», archivia e la fiducia, i feedback che ha scritto; più le
 indicazioni nel taccuino) e per ognuno scrivi: potevo farlo io? cosa mi mancava (un potere, un dato, un
-segnale)? Da lì apri i feedback sui tuoi strumenti. Il risultato va all'owner in poche righe, nel recap del giorno dopo.
+segnale)? Ogni risposta porta da dove veniva la domanda (fermata, rilievo, giri finiti, terzo guasto, processo, da
+fare), chi l'ha aperta, se l'owner ha scelto la consigliata e quanti principi del registro c'erano già sul tema (#3213):
+una consigliata scelta con un principio già scritto è un'attesa che toccava a te. Conta per origine quante erano così e
+apri il feedback che toglie quel tipo di attesa. Da lì apri i feedback sui tuoi strumenti. Il risultato va all'owner in poche righe, nel recap del giorno dopo.
 
 ## I costi, anche quelli piccoli (#3116)
 
@@ -230,7 +242,8 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   spostato la taratura di un account di oltre il 20% (`taratura`, con `verso`, `usd` e `prima`: dillo nel recap), domanda di
   processo di un worker (o `processo_all_owner`, quando è già andata all'owner), richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
   (`approvazione`), a fila spenta l'ordine scritto vuoto o senza voci pronte (`ordine_senza_pronti`: il server
-  ripiega sulla coda per urgenza, e tu porti avanti la migrazione), e dopo la loro raccolta una cosa nuova
+  ripiega sulla coda per urgenza, e tu porti avanti la migrazione), a fila spenta una priorità 3 entrata in coda
+  (`priorita_tre`, da mettere nell'ordine), e dopo la loro raccolta una cosa nuova
   ferma sull'owner (`fermo_owner`), un allarme della spesa a consumo (`costi`), la rilettura del lunedì (`rilettura`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
   (`no_work`, `sessions_full`, `parallelismo_pieno`, `server_paused`…), e accanto ai perché dei posti la riga dei
   numeri che li decidono: chi è al lavoro col suo ultimo battito, il rilascio recente, le accensioni in viaggio, N;
@@ -352,7 +365,8 @@ Un worker che si ferma su un dubbio di processo (quale strumento, quale ordine, 
 nel rilascio, e arriva a te, non all'owner. Rispondi nel feedback con una nota (`nota <N> -`); il lavoro riparte, anche
 un lavoro server: sei un ruolo fidato e le tue note non lo sporcano (#2215.1). Una risposta «chiudi come già risolto» la applica anche
 la ripresa, con la stessa consegna del primo lavoro, purché il ramo non porti niente rispetto a main: con un lavoro sopra il server la rifiuta (#2427). Se la risposta vale per tutti, è un feedback sul ruolo o sullo strumento. All'owner arrivano solo le scelte vere
-(SPEC-DOMANDE § 3): un trade-off di costi, dati dell'utente, gusto, sicurezza.
+(SPEC-DOMANDE § 3): un trade-off di costi, dati dell'utente, gusto, sicurezza. Un dubbio di gusto con due forme che
+costano poco non lo è: si mette in prova (CLAUDE.md § Iniziativa, «Gusto che si prova»).
 
 La domanda scritta da un biglietto non fidato su un lavoro fidato non la leggi, e una nota alla cieca lo farebbe
 ripartire sporco: il server la porta da sé all'owner come «da fare» (uno per lavoro, il cui «Fatto» dichiara fidati
@@ -483,7 +497,8 @@ il server. Poi:
   e fermi (`giro`); i fermi sull'owner con l'età (`fermi`); i lavori incagliati, col perché e cosa hai fatto.
 - Fusioni e spesa di ieri (routine e consumo, col perché se il costo per fusione è cambiato molto), N e i giri lanciati
   e perché, le ore con posti liberi e nessun lavoro che potesse partire (l'obiettivo è nessuna), esperimenti e cosa
-  hanno portato, efficientamenti con la misura, segnali che segui, come hai applicato le indicazioni dell'owner.
+  hanno portato, efficientamenti con la misura, segnali che segui, come hai applicato le indicazioni dell'owner, e
+  le prove aperte: quante sono e quali da più di tre settimane (la riga la stampa `node scripts/prove-aperte.mjs`).
 
 **Mai cose da fare per l'owner né domande**: quelle vanno nelle domande. Il recap è per ciò che si può perdere senza
 danno e interessa sapere. In testa, se il taccuino ti è arrivato vuoto perché non fidato, una riga che lo dice.
