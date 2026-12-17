@@ -116,6 +116,7 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/renderer/shell.js', funzione: 'fontiDelloSchermo', testo: 'img.src = f.anteprima;', perche: 'l’anteprima della fonte, un data: controllato sopra' },
   { file: 'src/renderer/anteprima.js', testo: 'img.src = d.src;', perche: 'un data: controllato sopra' },
   { file: 'src/renderer/recenti.js', funzione: 'icona', testo: 'img.src = v.icona;', perche: 'l’icona della scheda nell’elenco di Ctrl+Tab, un data: controllato sopra (e già dal main)' },
+  { file: 'src/renderer/fila-schermo-intero.js', funzione: 'disegna', testo: 'ico.src = t.icona;', perche: 'l’icona della scheda nella fila a schermo intero, un data: controllato sopra (e già dal main)' },
   { file: 'src/pages/registra/registra.js', funzione: 'mostraScelta', testo: 'img.src = f.anteprima;', perche: 'l’anteprima dello schermo da registrare, un data: controllato sopra' },
   { file: 'src/pages/registra/registra.js', funzione: 'mostraFine', testo: 'grande.src = url(principale);', perche: 'la registrazione appena fatta, servita dal main da filo://registra/file/ (solo nella sua sessione)' },
   { file: 'src/pages/registra/registra.js', funzione: 'mostraFine', testo: "piccolo.src = url('telecamera');", perche: 'la telecamera della registrazione appena fatta, da filo://registra/file/' },
