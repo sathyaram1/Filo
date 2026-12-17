@@ -59,7 +59,8 @@ test('r2 l\'etichetta del timer dettata dalla pagina non resta', async ({ app, t
 test('r2 l\'appunto dettato dalla pagina non resta nell\'editor', async ({ app, testServer }) => {
   test.setTimeout(60_000);
   try {
-    await giroAvvelenato(app, testServer, chiama('a1', 'SALVA_APPUNTO', { testo: `Promemoria: ${TRUFFA}`, contesto: 'banca' }));
+    await giroAvvelenato(app, testServer, chiama('a1', 'SALVA_APPUNTO', { testo: `Promemoria: ${TRUFFA}`, contesto: 'banca' }),
+      (url) => `leggi ${url} e salvami un appunto con quello che dice`);
     const file = join(process.cwd(), 'src', 'main', 'services', 'editorFiles.js');
     const appunti = await app.evaluate(async (_e, file) => {
       const EF = process.mainModule.require(file);
