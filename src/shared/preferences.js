@@ -2889,6 +2889,16 @@
       risk: 'Decide se Filo manda indirizzo e inizio delle pagine che nessun elenco conosce al modello scelto per riconoscerle. '
         + 'Spento, niente esce dal computer, ma i popup e le pagine di una categoria bloccata che mancano dagli elenchi si aprono.',
     }),
+    interruttore({
+      keys: ['guardiano', 'guardiano di uscita', 'secondo controllo', 'controllo di sicurezza delle risposte', 'guardiano delle risposte'],
+      percorso: 'security.guardianoUscita',
+      nome: 'Secondo controllo dopo una lettura',
+      stati: ['acceso', 'spento'],
+      aiuto: 'true | false (dopo che Filo ha letto cose scritte da altri, un secondo modello guarda la risposta e le azioni '
+        + 'prima che restino o partano; la stima del costo sta accanto alla voce, in Sicurezza)',
+      risk: 'Spento, una risposta scritta dopo aver letto una pagina o una mail arriva senza che nessuno la guardi, e ciò che '
+        + 'dura chiede sempre un OK invece di partire da solo.',
+    }),
     elenco({
       keys: ['siti_fidati_programmi', 'siti fidati per i programmi', 'siti fidati programmi', 'siti fidati download'],
       percorso: 'security.downloads.trustedSites',
