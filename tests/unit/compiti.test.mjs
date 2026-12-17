@@ -53,6 +53,33 @@ test('perché aspetta: la frase del server, o «non prima di» in ora italiana, 
   assert.equal(K.attesaTesto(null), '');
 });
 
+test('«non prima di» (#2014): ritardi, date in ora italiana, ISO con la zona; storte, passate e lontane rifiutate', () => {
+  const adesso = Date.UTC(2026, 11, 17, 21, 0); // le 22:00 a Roma, ora solare
+  const H = 60 * 60 * 1000;
+  const ms = (v) => { const r = K.leggiNonPrimaDi(v, adesso); assert.equal(r.ok, true, `${v}: ${r.testo}`); return r.ms; };
+  assert.equal(ms('+2h'), adesso + 2 * H);
+  assert.equal(ms('+1d'), adesso + 24 * H);
+  assert.equal(ms(' +36H '), adesso + 36 * H);
+  assert.equal(ms('2026-12-20 09:00'), Date.UTC(2026, 11, 20, 8, 0), 'senza zona è ora italiana');
+  assert.equal(ms('2026-12-20T09:00'), Date.UTC(2026, 11, 20, 8, 0));
+  assert.equal(ms('2026-12-20'), Date.UTC(2026, 11, 19, 23, 0), 'solo il giorno: la mezzanotte italiana');
+  assert.equal(ms('2027-07-01 09:00'), Date.UTC(2027, 6, 1, 7, 0), 'd’estate Roma sta a +2');
+  assert.equal(ms('20/12/2026 09:30'), Date.UTC(2026, 11, 20, 8, 30));
+  assert.equal(ms('2026-12-20T09:00:00Z'), Date.UTC(2026, 11, 20, 9, 0));
+  assert.equal(ms('2026-12-20T09:00:00.000+01:00'), Date.UTC(2026, 11, 20, 8, 0));
+  for (const [v, attesa] of [
+    ['', /vuole una data e ora/], ['   ', /vuole una data e ora/], ['domani', /non è una data e ora/], ['+2w', /non è una data e ora/],
+    ['+0h', /non è un giorno o un'ora che esiste/], ['2026-02-30 10:00', /non è un giorno/], ['2026-12-20 25:00', /non è un giorno/],
+    ['31/04/2027', /non è un giorno/], ['2026-12-17 21:00', /già passato \(gio 17\/12 21:00\)/], ['2020-01-01T00:00Z', /già passato/],
+    ['2028-01-01', /più di 366 giorni.*controlla l'anno/], ['+400d', /più di 366 giorni/], ['<b>x</b>', /non è una data e ora/],
+  ]) {
+    const r = K.leggiNonPrimaDi(v, adesso);
+    assert.equal(r.ok, false, v);
+    assert.match(r.testo, attesa, v);
+  }
+  assert.equal(K.leggiNonPrimaDi(undefined, adesso).ok, false);
+});
+
 test('ambiti di un compito: quelli attivi del server; senza, quelli attivi del codice', () => {
   assert.deepEqual([...K.AMBITI], A.attivi(), 'gli ambiti iniziali attivi, non più solo lavoro e server');
   const r = { ambiti: A.elenco({ notizie: { operazioni: ['feedback.apri'], nonPuo: 'altro' } }) };
