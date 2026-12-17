@@ -24,8 +24,9 @@ tabella di #530 non aprirebbe col suo passa.
 
 ## Le azioni
 
-- Una cella `si+G` (un «sì» da costo 2 in su) senza guardiano chiede: `autonomia.js` resta così, e il passa del
-  guardiano la fa partire. Senza risposta chiede come prima: l'azione non parte e non si perde.
+- Una cella `si+G` (un «sì» da costo 2 in su) senza guardiano chiede. Il passa del guardiano rifà la decisione di #530
+  con l'ingresso `guardiano` acceso: la tabella resta l'unico posto che dice chi parte. Senza risposta chiede come
+  prima: l'azione non parte e non si perde.
 - Dopo una lettura, un'azione da costo 2 in su che chiede già: il suo «ferma» la porta a «conferma» con la frase di
   cosa non torna; il passa non allarga niente.
 - Se il guardiano vede un segreto che le forme fisse di #810 non vedono, l'azione si rifà con costo 3 (indirizzo già
