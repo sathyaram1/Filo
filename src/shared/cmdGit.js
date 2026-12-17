@@ -372,6 +372,14 @@
     push: { lunghe: ['receive-pack', 'exec'] },
     init: { lunghe: ['template'] },
   };
+  // Le opzioni globali col valore nella parola dopo: senza saltarlo, `git -C repo clean` aveva `repo` per sotto-comando
+  // (#1909.4). La posizione del sotto-comando nei token dopo `git` (la lunghezza se non c'è).
+  const GIT_GLOBALI_COL_VALORE = /^(?:-[Cc]|--(?:git-dir|work-tree|namespace|config-env|super-prefix))$/;
+  function gitIndiceSottoComando(t) {
+    let k = 0;
+    while (k < t.length && String(t[k]).startsWith('-')) k += GIT_GLOBALI_COL_VALORE.test(t[k]) ? 2 : 1;
+    return Math.min(k, t.length);
+  }
   // `t` sono i token dopo `git`, senza virgolette. Il comando che git esegue, dal programma in poi (vuoto se non si
   // legge, come per `config` e `template`), o null se la forma non esegue niente di scritto nel comando.
   function gitProgrammaScritto(t) {
