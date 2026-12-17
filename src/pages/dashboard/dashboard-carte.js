@@ -172,6 +172,7 @@
           stato: sveglia ? `suonata alle ${alle}, non fermata` : `scaduto alle ${alle}, non fermato`,
           grande: true,
           principale: { etichetta: 'Ferma', forte: true, fai: timerMsg(MSG.FILO_STOP_TIMER_ALARM, t.id) },
+          altreVoci: vociSuoneria(t, sveglia),
           filo: sveglia ? `La sveglia «${nome}» ha suonato alle ${alle} e nessuno l'ha fermata.` : `Il timer «${nome}» è scaduto alle ${alle} e nessuno l'ha fermato.`,
         };
       }
@@ -180,6 +181,7 @@
         stato: sveglia ? (rep ? `suona · ${rep}` : 'suona adesso') : 'scaduto',
         grande: true,
         principale: { etichetta: 'Ferma', forte: true, fai: timerMsg(MSG.FILO_STOP_TIMER_ALARM, t.id) },
+        altreVoci: vociSuoneria(t, sveglia),
         filo: sveglia ? `La sveglia «${nome}» sta suonando.` : `Il timer «${nome}» è scaduto.`,
       };
     }
