@@ -117,12 +117,10 @@
     // Cartella aperta ma senza il file dentro: dillo, invece di lasciarlo cercare.
     if (res.missing) { if (res.avviso) flashErrore(res.avviso, 'file_non_aperto'); reload(); }
   }
-  async function copyPath(r) {
-    const p = r.savePath || '';
-    if (!p) { flash('Percorso non disponibile'); return; }
+  async function copiaTesto(p, fatto) {
     try {
       await navigator.clipboard.writeText(p);
-      flash('Percorso copiato', window.SN_AVVISI.CONFERMA_MS);
+      flash(fatto, window.SN_AVVISI.CONFERMA_MS);
     } catch (_) {
       // Ripiego per contesti senza clipboard API.
       try {
@@ -130,9 +128,17 @@
         ta.value = p; ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select();
         document.execCommand('copy'); ta.remove();
-        flash('Percorso copiato', window.SN_AVVISI.CONFERMA_MS);
+        flash(fatto, window.SN_AVVISI.CONFERMA_MS);
       } catch (e) { flash('Copia non riuscita'); }
     }
+  }
+  function copyPath(r) {
+    if (!r.savePath) { flash('Percorso non disponibile'); return; }
+    return copiaTesto(r.savePath, 'Percorso copiato');
+  }
+  function copiaLink(r) {
+    if (!/^https?:/i.test(String(r.url || ''))) { flash('Collegamento non disponibile'); return; }
+    return copiaTesto(r.url, 'Collegamento copiato');
   }
   async function redownload(r) {
     if (!window.SN_AZIONI_SCARICAMENTO.rifacibile(r)) { flash('Sorgente non disponibile per il ri-scaricamento'); return; }
