@@ -1162,29 +1162,28 @@ test('(Z2) «spiega» con la risposta pagata coi crediti di Filo arrivata in una
   await prepare(app);
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Lasciata</title>'
     + '<p id="t" style="font:28px sans-serif;margin:120px 40px">Una frase da spiegare dopo.</p>');
-  await page.evaluate(() => {
+  // La spiegazione è la chat accanto (#2259), una per finestra: resta accanto anche alla scheda che si apre dopo.
+  const chat = await spiegaNellaChat(app, () => page.evaluate(() => {
     const r = document.createRange();
     r.selectNodeContents(document.querySelector('#t'));
     const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-  });
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
-  });
-  await expect.poll(async () => (await statoDi(app, page, '.sn-popup'))?.visibile, { timeout: 10000 }).toBe(true);
+  }));
   const idLasciata = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activeId);
   const altra = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>In vista</title><p>Un’altra pagina.</p>');
   const avvisi = await osservaAvvisi(app);
   const quante = async () => (await avvisi()).split(RIGA_402).length - 1;
-  await expect.poll(() => testoDi(app, page, '.sn-popup .sn-key-fallback'), { timeout: 30_000 }).toBe(RIGA_402);
-  await expect.poll(quante, { timeout: 20_000 }).toBe(1);
+  // La risposta arriva nella chat, che sta a vista accanto alla scheda nuova: la riga lo dice una volta, lì.
+  await expect(chat.locator('.dash-bubble-note').first()).toContainText(RIGA_402, { timeout: 30_000 });
+  expect(await accantoAperta(app)).toBe(true);
+  await altra.waitForTimeout(3000);
+  expect(await quante(), 'la riga è a vista nella chat: un avviso la ripeterebbe').toBe(0);
 
-  // Tornati sulla scheda lasciata la riga è lì, e l'avviso, già detto, non la ripete.
+  // Tornati sulla scheda lasciata la riga è sempre lì, e nessun avviso la ripete.
   const avvisiLasciata = await osservaAvvisi(app);
   await attiva(shell, idLasciata);
   await page.bringToFront().catch(() => {});
   await page.waitForTimeout(6000);
-  expect(await testoDi(app, page, '.sn-popup .sn-key-fallback')).toBe(RIGA_402);
+  await expect(chat.locator('.dash-bubble-note').first()).toContainText(RIGA_402);
   expect(await avvisiLasciata()).not.toContain('crediti di Filo');
 });
 
