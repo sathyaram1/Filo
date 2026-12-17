@@ -108,3 +108,52 @@ test('la home senza configurazione dice il perché al passaggio e si sblocca da 
   await chiedi(h, 'ciao');
   await expect(h.locator('.dash-bubble-filo', { hasText: 'RISPOSTA-ARRIVATA' }).last()).toBeVisible({ timeout: 20_000 });
 });
+
+test('server che non risponde: la chat dice la frase entro una lettura, col motivo del tempo', async ({ app }) => {
+  test.setTimeout(90_000);
+  stato.doc = await docDiProva(app);
+  stato.su = false;
+  stato.appeso = true;
+  try {
+    await senzaModelliDiProva(app);
+    const h = await home(app);
+    const t0 = Date.now();
+    await chiedi(h, 'ciao');
+    const bolla = h.locator('.dash-bubble-filo', { hasText: FRASE }).last();
+    await expect(bolla).toBeVisible({ timeout: 30_000 });
+    const ms = Date.now() - t0;
+    test.info().annotations.push({ type: 'tempo', description: `domanda → frase in ${ms} ms` });
+    console.log(`[3305] domanda → frase in ${ms} ms`);
+    await bolla.locator('.filo-spiega').hover();
+    const testo = await h.locator('.filo-spiega-riquadro').last().textContent({ timeout: 5000 });
+    console.log(`[3305] spiegazione: ${testo}`);
+    expect(ms).toBeLessThan(12_000);
+  } finally {
+    stato.appeso = false;
+    server.closeAllConnections?.();
+  }
+});
+
+test('aspetto: home, chat e Opzioni senza configurazione, tema chiaro e scuro', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  stato.doc = await docDiProva(app);
+  stato.su = false;
+  await senzaModelliDiProva(app);
+  mkdirSync(SHOTS, { recursive: true });
+  for (const tema of ['light', 'dark']) {
+    await app.evaluate(async (_, t) => { await globalThis.SN_STORAGE.updateSettings({ theme: t }); }, tema);
+    const h = await home(app);
+    await h.reload();
+    await expect(h.locator('#homeMessage')).toContainText(FRASE, { timeout: 20_000 });
+    await chiedi(h, 'ciao');
+    await expect(h.locator('.dash-bubble-filo', { hasText: FRASE }).last()).toBeVisible({ timeout: 20_000 });
+    await h.locator('#homeMessage .filo-spiega').hover();
+    await h.waitForTimeout(600);
+    await h.screenshot({ path: join(SHOTS, `v3305-home-${tema}.png`) });
+    await h.mouse.move(5, 5);
+    const opz = await openTab('filo://options/options.html');
+    await expect(opz.locator('#configModelliAssente')).toContainText(FRASE, { timeout: 20_000 });
+    await opz.locator('#configModelliAssente').scrollIntoViewIfNeeded();
+    await opz.screenshot({ path: join(SHOTS, `v3305-opzioni-${tema}.png`) });
+  }
+});
