@@ -258,7 +258,7 @@ test('Alt+E sul testo selezionato DENTRO il riquadro arriva al riquadro', async 
     sel.removeAllRanges();
     sel.addRange(range);
   });
-  await modelloFinto(app, [{ text: 'Spiegato.' }]);
+  await modelloPerLaChat(app);
   // Quello che fa Alt+E dopo aver riconosciuto il tasto.
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
