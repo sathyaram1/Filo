@@ -12,6 +12,7 @@
       version: '0.3.18', date: '2026-12-17',
       fixes: [
         { testo: 'Gli avvisi di Filo su crediti, modelli e fornitori esclusi compaiono nella barra della finestra, dove i siti aperti non li leggono. Il primo riquadro su una pagina, come una traduzione dopo un doppio clic, arriva subito invece di dopo mezzo secondo.', segnalazione: 1509 },
+        { testo: 'Nella Bacheca i Risolti restano al loro posto finché qualcuno non scrive davvero che un fix è ancora rotto: «Ancora rotto?» toglie la scheda solo insieme alla sua segnalazione. Votare e riaprire chiedono il tuo posto in Filo, e ogni voto pesa uguale.', segnalazione: 1076 },
       ],
     },
     {

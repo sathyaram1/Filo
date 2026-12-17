@@ -13,7 +13,8 @@ const ORIGINALE = {
   seq: 91, subSeq: 0, createdAt: '2026-06-20T10:00:00Z', votes: {},
 };
 
-// Rete e accesso finti: ogni invio riesce con un numero; la riapertura trova il fix e scala i crediti.
+// Rete e accesso finti: ogni invio riesce con un numero; la riapertura la fa il server (#1076), che la crea con
+// l'impronta dell'installazione che ha il posto.
 async function reteEAccesso(app) {
   await app.evaluate((_e, { uid, originale }) => {
     const M = process.getBuiltinModule('module');
@@ -24,6 +25,9 @@ async function reteEAccesso(app) {
     ga.getUid = async () => uid;
     ga.getIdToken = async () => 'token-finto-1338';
     ga.getProfile = () => ({ email: 'chi-segnala@example.com' });
+    const anon = M._cache[Object.keys(M._cache).find((x) => /auth[\\/]anon-auth\.js$/.test(x))].exports;
+    anon.getUid = async () => uid;
+    anon.getIdToken = async () => 'token-installazione-1338';
     globalThis.__invii = [];
     let n = 1338;
     const FB = globalThis.SN_FEEDBACK;
@@ -33,9 +37,17 @@ async function reteEAccesso(app) {
       return { id, seq: n++, failed: [] };
     };
     FB.getPublic = async (id) => (id === originale._id ? { ...originale } : null);
-    FB.castReopenRequest = async () => ({});
     globalThis.SN_MANAGE_REVIEW.canReopen = () => true;
-    globalThis.SN_CREDITS.spendIfAffordable = async () => ({ ok: true, balance: 900 });
+    const WM = globalThis.SN_WALLET_MAIN;
+    // Il posto serve alla sola riapertura: i premi alla chiusura li decide `chiuse`, col portafoglio o senza.
+    globalThis.__haPortafoglioVero = WM.haPortafoglio;
+    WM.haPortafoglio = () => true;
+    WM.chiama = async (nome, data) => {
+      if (nome !== 'bachecaRiapri') throw new Error(`chiamata inattesa: ${nome}`);
+      const id = `fbDoc-${n}`;
+      globalThis.__invii.push({ id, clientId: `uid:${uid}`, text: `[Riapertura #${originale.seq}] ${data.text}` });
+      return { ok: true, feedbackId: id, num: `#${n++}` };
+    };
   }, { uid: UID, originale: ORIGINALE });
 }
 
@@ -81,6 +93,7 @@ async function ancoraRotto(openTab, testo) {
 // ciascuna è partita. Il portafoglio, se c'è, risponde coi movimenti dati.
 async function chiuse(app, { portafoglio = null } = {}) {
   await app.evaluate(async (_e, { portafoglio }) => {
+    if (globalThis.__haPortafoglioVero) globalThis.SN_WALLET_MAIN.haPortafoglio = globalThis.__haPortafoglioVero;
     await globalThis.chrome.storage.local.set({ sn_feedback_client_id: 'installazione-1338' });
     const fresh = globalThis.SN_CREDITS.freshState();
     fresh.lastAutoFeedbackBonusDate = globalThis.SN_CREDITS.dateKey();

@@ -149,7 +149,8 @@ test('domandaId e domandeBloccanti arrivano alle righe della lista, e nessuna re
   const a = rules.indexOf('match /feedback-public/{');
   assert.ok(da > 0 && a > da);
   const blocco = rules.slice(da, a).replace(/\/\/[^\n]*/g, '');
-  const liste = [...blocco.matchAll(/hasOnly\(\[([^\]]*)\]\)/g)].map((m) => m[1]);
+  const liste = [...blocco.matchAll(/hasOnly\(\s*\[([^\]]*)\]\s*\)/g)].map((m) => m[1]);
+  // La create anonima, il triage della routine, il suo ramo stretto (voti e riaperture non ci sono più, #1076).
   assert.ok(liste.length >= 3, 'le liste hasOnly del blocco feedback');
   for (const l of liste) assert.doesNotMatch(l, /['"]domandaId['"]/, 'domandaId lo scrive solo il server (Admin SDK)');
   for (const l of liste) assert.doesNotMatch(l, /['"]domandeBloccanti['"]/, 'un client che lo togliesse ridarebbe il lavoro alla coda');
