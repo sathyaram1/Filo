@@ -160,102 +160,16 @@
     }
   }
 
-  // ── Suoneria di timer e sveglie ───────────────────────────────────────────
-  // Suona QUI perché la shell c'è sempre: una scadenza coglie l'utente su una
-  // scheda qualunque, e la pagina Nuova scheda può non essere nemmeno aperta.
+  // La suoneria di timer e sveglie, col suo avviso nella fila: src/renderer/suoneria.js.
   const MSG_FILO = (window.SN_MSG && window.SN_MSG.MSG) || {};
-  const ringBtn = document.getElementById('ring-indicator');
-  const ringLabel = document.getElementById('ring-ind-label');
-  setIcon(document.getElementById('ring-ind-icon'), 'alarm', 15);
-  // Il tono arriva dalle impostazioni (già fuse coi valori di serie): prima, ring() usa il suo di riserva.
-  let ringTone = null;
-  let ringVolume = 100;
-  let ringDurate = window.SN_SUONERIA_TEMPI.durate(null);
-  let ringingIds = [];
-  let ringWake = null;
-  // La suoneria si calma da sola (#1267): suona, poi un bip al minuto, poi tace finché qualcuno non preme Ferma.
-  const ringRegia = window.SN_SUONERIA_TEMPI.regia({
-    ring: (tono, vol) => window.SN_SOUNDS && window.SN_SOUNDS.ring(tono, vol),
-    bip: (tono, vol) => window.SN_SOUNDS && window.SN_SOUNDS.bip(tono, vol),
-    silenzio: () => window.SN_SOUNDS && window.SN_SOUNDS.silence(),
-  });
-
-  function applyRingTone(settings) {
-    const s = settings || {};
-    const tones = window.SN_SOUNDS && window.SN_SOUNDS.TONES;
-    if (typeof s.timerRingtone === 'string' && tones && tones[s.timerRingtone]) ringTone = s.timerRingtone;
-    ringVolume = volumeValido(s.timerRingtoneVolume);
-    ringDurate = window.SN_SUONERIA_TEMPI.durate(s);
+  // La home davanti: quella già aperta, o una nuova (dove stanno le carte di timer e sveglie).
+  function apriHome() {
+    const home = (state.tabs || []).find((t) => /^filo:\/\/newtab\//.test(String(t.url || '')));
+    if (home) api.tabs.activate(home.id);
+    else api.tabs.open('filo://newtab/');
   }
-
-  function testoSuoneria(list) {
-    if (list.length > 1) return `${list.length} scadenze`;
-    const t = list[0];
-    if (t.kind === 'alarm') return t.label ? `Sveglia — ${t.label}` : 'Sveglia';
-    return t.label ? `${t.label} — scaduto` : 'Timer scaduto';
-  }
-
-  // Il watcher del main ricontrolla ogni pochi secondi: sentire la suoneria
-  // cinque secondi dopo lo zero è attrito, quindi ci svegliamo sulla scadenza.
-  function programmaRisveglio(timers) {
-    if (ringWake) { clearTimeout(ringWake); ringWake = null; }
-    let primo = Infinity;
-    for (const t of timers) {
-      if (!t || t.ringing || t.paused) continue;
-      const ms = new Date(t.endsAt).getTime() - Date.now();
-      if (Number.isFinite(ms) && ms < primo) primo = ms;
-    }
-    if (primo === Infinity) return;
-    ringWake = setTimeout(refreshRinging, Math.min(60000, Math.max(250, primo + 150)));
-  }
-
-  // `mio` lo decide il main: fra le finestre che vedono la stessa scadenza ne
-  // suona una sola. Il pulsante invece sta in tutte, perché l'utente può essere
-  // davanti a una qualunque e il gesto per far smettere non si cerca.
-  function applyRinging(timers, mio) {
-    const tutti = Array.isArray(timers) ? timers : [];
-    programmaRisveglio(tutti);
-    const list = tutti.filter((t) => t && t.ringing);
-    ringingIds = list.map((t) => t.id);
-    const acceso = list.length > 0;
-    if (ringBtn) ringBtn.hidden = !acceso;
-    if (acceso && ringLabel) ringLabel.textContent = testoSuoneria(list);
-    const f = acceso && mio !== false ? window.SN_SUONERIA_TEMPI.faseDi(list, Date.now(), ringDurate) : null;
-    if (f) ringRegia.applica(f.scaduto, ringDurate, ringTone, ringVolume);
-    else ringRegia.applica(null);
-    // Zittire resta immediato anche se la regia non suonava (una suoneria partita prima di lei).
-    if (!f && window.SN_SOUNDS && window.SN_SOUNDS.isRinging()) window.SN_SOUNDS.silence();
-  }
-
-  // Ogni finestra chiede le SUE scadenze: quella incognito vede solo le proprie
-  // (i timer non sono fra le chiavi che eredita dal disco), quindi nessuna
-  // scadenza può squillare in due finestre insieme.
-  function refreshRinging() {
-    const type = MSG_FILO.FILO_GET_TIMERS;
-    if (!type) return;
-    api.message({ type })
-      .then((r) => applyRinging(r && r.ok ? r.timers : [], !r || r.suona !== false))
-      .catch(() => {});
-  }
-
-  if (typeof api.onBroadcast === 'function') {
-    api.onBroadcast((m) => {
-      if (m?.type === MSG_FILO.FILO_LIVE_UPDATED) refreshRinging();
-    });
-  }
-
-  if (ringBtn) {
-    ringBtn.addEventListener('click', () => {
-      const type = MSG_FILO.FILO_STOP_TIMER_ALARM;
-      const ids = ringingIds.slice();
-      // Zittisci subito: l'attesa della risposta è attrito su un gesto che
-      // esiste per far smettere un rumore.
-      applyRinging([], false);
-      if (!type) return;
-      Promise.all(ids.map((id) => api.message({ type, id }).catch(() => {})))
-        .then(refreshRinging);
-    });
-  }
+  const SUONERIA = window.SN_SUONERIA_SHELL.crea({ api, setIcon, volumeValido, apriHome });
+  const { applyRingTone, refreshRinging } = SUONERIA;
 
   // Registro app del launcher. Il Feedback vive qui fra le App.
   //
