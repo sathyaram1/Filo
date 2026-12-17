@@ -447,8 +447,8 @@ test('git config — scrivere una chiave che avvia un programma chiede «conferm
     'git config --comment user.name core.pager x', 'git config --local filter.x.clean x', 'git config include.path altro',
     'git config core.fsmonitor x', 'git config --rename-section color core', 'git config rename-section color core',
     'git config --worktree diff.external x', 'git config CORE.EDITOR x',
-    // `git pop`, che lo farebbe partire, vale già 3 da solo (#2619): `pop` non è un comando di git.
-    'git config alias.pop "!python3 evil.py"',
+    // Un alias col nome di una lettura che il classificatore crede di git: se git non l'avesse, partirebbe (#2621.1).
+    'git config alias.whatchanged "!python3 evil.py"', 'git config alias.Log "!python3 evil.py"',
     // #2623: il remoto di un ramo accetta anche un indirizzo, e decide dove va il prossimo push.
     'git config branch.main.remote origin',
   ]) {
