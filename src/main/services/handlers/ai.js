@@ -448,6 +448,7 @@ module.exports = function register(on, ctx) {
     if (msg && msg.anticipo === true && r && typeof r.text === 'string' && Cont && Cont.anticipoPronto) Cont.anticipoPronto(msg.action);
     // #536 — una risposta scritta sopra un sito ha davanti testo del sito: passa dal guardiano di uscita prima di comparire.
     const Guardia = require('../guardianoRisposta');
+    let fermata = null;
     if (r && typeof r.text === 'string' && msg && Guardia.guardatoSopraUnSito(msg.action) && daPaginaNonDiFilo(sender)) {
       let sito = '';
       try { sito = new URL(String((sender.tab && sender.tab.url) || sender.url || '')).hostname; } catch (_) {}
