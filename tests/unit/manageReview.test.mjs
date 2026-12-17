@@ -1572,6 +1572,43 @@ test('livelli L4: verde passa, rosso boccia (col tasto), ambra saltato, grigio n
   assert.match(niente.pannello.testo, /non ancora fatto/);
 });
 
+// #2508: il controllo che la regola non chiede al lavoro fidato si vede come tale, e ogni esito dice perché.
+test('livelli L4: «Non richiesto» per il fidato fuori dalle zone, e il perché accanto a ogni esito', () => {
+  const nr = MR.livelloL4({ livelli: { l4: { esito: 'non_richiesto', by: 'regola', perche: 'fidato_fuori_zone', sha: 'cd34'.repeat(10), testo: 'x' } } });
+  assert.equal(nr.vuoto, false);
+  assert.equal(nr.colore, MR.LIVELLO_COLORI.aligned);
+  const righe = Object.fromEntries(nr.pannello.righe.map((r) => [r.etichetta, r.valore]));
+  assert.equal(righe.Esito, 'Non richiesto');
+  assert.equal(righe['Perché'], 'Lavoro fidato che non tocca zone delicate');
+  assert.equal(righe['Deciso da'], 'la regola dei lavori fidati');
+  assert.equal(righe.Commit, 'cd34cd34');
+  assert.deepEqual(nr.pannello.azioni, [], 'niente da saltare');
+
+  const fatto = MR.livelloL4({ livelli: { l4: { esito: 'pass', perche: 'zona_delicata', testo: 'Letto.' } } });
+  assert.equal(fatto.pannello.righe.find((r) => r.etichetta === 'Perché').valore, 'Il lavoro tocca zone delicate');
+  const nonFidato = MR.livelloL4({ livelli: { l4: { esito: 'fail', perche: 'non_fidato', testo: 'x' } } });
+  assert.equal(nonFidato.pannello.righe.find((r) => r.etichetta === 'Perché').valore, 'Il feedback non è fidato');
+  // Un codice che non si conosce non diventa una riga.
+  const strano = MR.livelloL4({ livelli: { l4: { esito: 'pass', perche: '<b>x</b>', testo: 'x' } } });
+  assert.equal(strano.pannello.righe.some((r) => r.etichetta === 'Perché'), false);
+});
+
+// #2508: il controllo chiesto e non ancora fatto (anche un «non richiesto» che il cancello rimanda) dice perché.
+test('livelli L4: il controllo da fare dice perché, senza l\'esito di un giro vecchio', () => {
+  const rinviato = MR.livelloL4({ livelli: { l4: { esito: '', by: '', perche: 'fiducia_persa', testo: 'Controllo di sicurezza richiesto: il lavoro ha perso la fiducia dopo la verifica.' } } });
+  assert.equal(rinviato.vuoto, true, 'il pentagono resta da fare');
+  const righe = Object.fromEntries(rinviato.pannello.righe.map((r) => [r.etichetta, r.valore]));
+  assert.equal(righe.Esito, 'Da fare');
+  assert.equal(righe['Perché'], 'Il lavoro ha perso la fiducia dopo la verifica');
+  assert.match(rinviato.pannello.testo, /perso la fiducia/);
+  const irreparabile = MR.livelloL4({ livelli: { l4: { esito: '', perche: 'classe_irreparabile', testo: 'x' } } });
+  assert.equal(irreparabile.pannello.righe.find((r) => r.etichetta === 'Perché').valore, 'Il lavoro è di classe irreparabile');
+  // Senza un perché noto resta il testo di sempre.
+  const mai = MR.livelloL4({ livelli: {} });
+  assert.deepEqual(mai.pannello.righe, []);
+  assert.match(mai.pannello.testo, /Audit non ancora fatto/);
+});
+
 // #1329.1: dopo un salto il cui rinvio al cancello non è riuscito (GitHub giù) la pratica resta `design`/`secaudit`
 // con l'audit «saltato»: la pagina da browser la tiene fra le bocciature e il server accetta di nuovo il salto, quindi
 // anche la scheda in Filo offre il tasto, col commit saltato. Riuscito il rinvio lo stato cambia, e il tasto se ne va.
@@ -1626,27 +1663,6 @@ test('livelli L4: il salto che vale dopo il riallineamento mostra la punta nuova
   assert.equal(vale({ esito: 'saltato', by: 'owner', sha: letto, valeSu: '<b>x</b>' }), undefined);
   // Un verdetto nuovo non eredita la punta di un salto vecchio.
   assert.equal(vale({ esito: 'pass', sha: letto, valeSu: nuova }), undefined);
-});
-
-// #2508: il controllo che la regola non chiede al lavoro fidato si vede come tale, e ogni esito dice perché.
-test('livelli L4: «Non richiesto» per il fidato fuori dalle zone, e il perché accanto a ogni esito', () => {
-  const nr = MR.livelloL4({ livelli: { l4: { esito: 'non_richiesto', by: 'regola', perche: 'fidato_fuori_zone', sha: 'cd34'.repeat(10), testo: 'x' } } });
-  assert.equal(nr.vuoto, false);
-  assert.equal(nr.colore, MR.LIVELLO_COLORI.aligned);
-  const righe = Object.fromEntries(nr.pannello.righe.map((r) => [r.etichetta, r.valore]));
-  assert.equal(righe.Esito, 'Non richiesto');
-  assert.equal(righe['Perché'], 'Lavoro fidato che non tocca zone delicate');
-  assert.equal(righe['Deciso da'], 'la regola dei lavori fidati');
-  assert.equal(righe.Commit, 'cd34cd34');
-  assert.deepEqual(nr.pannello.azioni, [], 'niente da saltare');
-
-  const fatto = MR.livelloL4({ livelli: { l4: { esito: 'pass', perche: 'zona_delicata', testo: 'Letto.' } } });
-  assert.equal(fatto.pannello.righe.find((r) => r.etichetta === 'Perché').valore, 'Il lavoro tocca zone delicate');
-  const nonFidato = MR.livelloL4({ livelli: { l4: { esito: 'fail', perche: 'non_fidato', testo: 'x' } } });
-  assert.equal(nonFidato.pannello.righe.find((r) => r.etichetta === 'Perché').valore, 'Il feedback non è fidato');
-  // Un codice che non si conosce non diventa una riga.
-  const strano = MR.livelloL4({ livelli: { l4: { esito: 'pass', perche: '<b>x</b>', testo: 'x' } } });
-  assert.equal(strano.pannello.righe.some((r) => r.etichetta === 'Perché'), false);
 });
 
 // ── L5: il cancello di fusione ────────────────────────────────────────────
