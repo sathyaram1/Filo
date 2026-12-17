@@ -18,7 +18,6 @@ async function sullaRisposta({ testo = '', note = [], azioni = [], letture = [],
     if (v.causa === 'spento') return { testo: t };
     return { testo: t, guardiano: { esito: 'senza', causa: v.causa, nota: G().fraseSenzaControllo(v.causa) } };
   }
-  const sito = Uscita.sitoDi(stato.fonte);
   const id = await Uscita.ferma({ dove: 'chat', motivo: v.motivo, testo: tutto, sito, chatId });
   let nuovo = '';
   if (typeof riscrivi === 'function') {
