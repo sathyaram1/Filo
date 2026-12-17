@@ -104,8 +104,7 @@ function ferma({ dove = 'chat', motivo = '', testo = '', sito = '', chatId = '' 
   };
   return inFila(async () => {
     const l = [voce, ...(await leggiTutti())];
-    const tolti = Math.max(0, l.length - CAP);
-    if (tolti) l.length = CAP;
+    if (l.length > CAP) l.length = CAP;
     await scrivi(l);
     annuncia();
     return id;
