@@ -131,6 +131,8 @@
       'Quando scrivi una categoria da bloccare che Filo non riconosce dalle parole, dice a quale elenco di siti noto corrisponde.'),
     user('categoria-pagina', 'Categorie di siti bloccate: riconoscimento delle pagine', 'Sicurezza', A.CATEGORIA_PAGINA,
       'Con una categoria bloccata accesa, guarda indirizzo e inizio di una pagina che nessun elenco conosce e dice se è di quella categoria. Una volta per sito.'),
+    user('notice-guard', 'Guardiano: secondo controllo', 'Sicurezza', A.NOTICE_GUARD,
+      'Dopo che Filo ha letto cose scritte da altri guarda la sua risposta prima che resti, e prima che parta da sola un\'azione che dura. Deve essere un modello diverso da quello della chat.'),
     user('embed-cookie-check', 'Contenuti incorporati rotti dai cookie', 'Sicurezza', A.EMBED_COOKIE_CHECK,
       'Guarda l\'immagine di un riquadro di un altro sito che resta vuoto o chiede di entrare, solo quando le regole non lo riconoscono, e dice se è rotto per i cookie. Serve un modello che veda le immagini.'),
 
