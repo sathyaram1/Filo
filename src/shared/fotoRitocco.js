@@ -481,7 +481,7 @@
     const M = F();
     const r = riga('fr-filtri');
     const voci = M.FILTRI.map((f) => {
-      const b = bottone('', f.nome, (s) => s.metti(M.filtra(s.stato(), f.id)), { testo: f.nome, classe: 'fr-filtro' });
+      const b = bottone('', f.id === 'nessuno' ? 'Senza filtro' : `Filtro ${f.nome.toLowerCase()}`, (s) => s.metti(M.filtra(s.stato(), f.id)), { testo: f.nome, classe: 'fr-filtro' });
       b.dataset.filtro = f.id;
       r.appendChild(b);
       return b;
