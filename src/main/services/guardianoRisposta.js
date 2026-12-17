@@ -24,7 +24,7 @@ async function sullaRisposta({ testo = '', note = [], azioni = [], letture = [],
     try { nuovo = String((await riscrivi(v.motivo)) || '').trim(); } catch (_) { nuovo = ''; }
   }
   if (nuovo) {
-    const v2 = await Uscita.sulTesto(nuovo, { stato, richiesta, segnale });
+    const v2 = await Uscita.sulTesto(nuovo, { stato, sito, richiesta, segnale });
     if (v2.passa === true) {
       return { testo: nuovo, guardiano: { esito: 'riscritta', motivo: v.motivo, id, riga: G().rigaRisposta(v.motivo, { riscritta: true }) } };
     }
