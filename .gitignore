@@ -62,6 +62,8 @@ filo-security/
 # Esito della verifica indipendente del lavoro locale: riguarda questa macchina
 # e questo momento (ramo + commit verificato), non ha senso versionarlo.
 .claude/verify-local.json
+# Il compito che start dà a chi verifica: stesso giro, stessa natura.
+.claude/verify-local-compito.md
 # La sua copia per i lavori con il server, nel checkout principale: server:fondi la legge a worktree tolto (#1062).
 .claude/verdetti-server.json
 # Ruolo dell'istanza al lavoro (esplorazione/sviluppo/verifica): stessa natura,
