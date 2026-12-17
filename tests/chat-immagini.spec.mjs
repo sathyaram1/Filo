@@ -184,16 +184,6 @@ test('senza un modello che disegna Filo non chiama nessuno e il modello sa dove 
   expect(visto).toContain('alla voce «Immagini create in chat»');
 });
 
-async function fotoInRisposta(app, openTab, { quante = 2, finale = 'Ecco.\n\n[[immagini: $ID0, $ID1]]\n\nFine.', w, h } = {}) {
-  await preparaImmagini(app, quante, { w, h });
-  await stubModello(app, { chiamata: { azione: 'immagini', query: 'antilope' }, finale });
-  const page = await openTab(NEWTAB);
-  await chiedi(page, 'antilope immagine');
-  const imgs = page.locator('.dash-bubble-filo .filo-galleria-img');
-  await expect(imgs.first()).toBeVisible({ timeout: 30_000 });
-  await expect.poll(() => imgs.evaluateAll((els) => els.every((e) => e.complete && e.naturalWidth > 0)), { timeout: 15_000 }).toBe(true);
-  return { page, imgs };
-}
 
 test('una foto sola e larga (16:9) sta tutta dentro la risposta, senza parti fuori dal bordo', async ({ app, openTab }) => {
   test.setTimeout(120_000);
