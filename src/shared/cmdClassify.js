@@ -299,12 +299,13 @@
   const PS_NASCOSTO = /^(?:--?|\/)e(?:c|n(?:c(?:o(?:d(?:e(?:d(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?)?)?)?)?)?)?)?$/;
   // Programmi noti che lanciano un comando scritto nelle parole solo con questi sotto-comandi: altrimenti `npm run
   // format`, `docker rm x`, `brew unlink node` non cancellano file (#1909.4). pnpm no: un nome che non conosce lo lancia.
+  // npm accetta i comandi accorciati (`exe`, `explo`) e sceglie con --script-shell il programma che lancia gli script.
   const LANCIANO_SOLO_CON = {
-    npm: new Set(['exec', 'x', 'explore']),
-    yarn: new Set(['exec', 'dlx', 'node']),
-    dotnet: new Set(['exec', 'tool', 'dnx']),
-    docker: new Set(['run', 'exec']),
-    brew: new Set(['sh', 'ruby', 'irb', 'exec']),
+    npm: /^(?:x|exe|exec|explo|explor|explore|--script-shell(?:=.*)?)$/,
+    yarn: /^(?:exec|dlx|node)$/,
+    dotnet: /^(?:exec|tool|dnx)$/,
+    docker: /^(?:run|exec)$/,
+    brew: /^(?:sh|ruby|irb|exec)$/,
   };
   const nomeProgramma = (tok) => String(tok || '').split(/[\\/]/).pop().replace(/\.(exe|cmd|bat|ps1|com)$/, '');
   // Il comando che parte dalla parola `i` cancella senza cestino?
