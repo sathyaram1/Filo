@@ -16,7 +16,7 @@ const REPO = resolve(import.meta.dirname, '..', '..');
 const {
   giudica, strumentoInAttesa, programmaDi, testoGuasto, tracceSottoAgenti, segniDiVita, veglia, cartellaSottoAgenti, oltreIlTetto,
   attivitaPerBattito, ultimoPasso, quadroDelFermo, notaDelFermo, SOGLIA_FERMO_MS, USCITA_FINITO, USCITA_FERMO, USCITA_LAVORA, TESTO_FINITO,
-  chiusuraDi, SOGLIA_CHIUSO_MS,
+  chiusuraDi, SOGLIA_CHIUSO_MS, lancioInAttesa, TESTO_GIA_CHIUSO, TESTO_GIA_OLTRE,
 } = await import('../../scripts/lib/veglia-worker.mjs');
 const { impronta, FILE_REGISTRO } = await import('../../scripts/lib/orchestratore-cieco.mjs');
 const { processiDiSistema } = await import('../../scripts/lib/branch-integrity.mjs');
@@ -353,6 +353,64 @@ describe('la misura per il battito', () => {
     assert.ok(Math.abs(dopo.attivitaMs - (fine + 1000)) < 2000, `ultimo segno ${dopo.attivitaMs}`);
   });
 
+  // #3110: il recupero di una sessione morta scrive nel guasto cosa era in corso e da quando: il battito porta l'ora
+  // d'inizio del comando in attesa e il sotto-agente lanciato e non ancora tornato, con la sua.
+  test('il battito porta l\'ora d\'inizio del comando in attesa e il sotto-agente in corso', () => {
+    const { work } = clone({ prima: 90 });
+    const configDir = claude({ fa: 60, comando: 'npm run finish:check' });
+    const sub = join(configDir, 'projects', '-home-user-Filo', SID, 'subagents');
+    const lancio = Date.now() - 50 * MIN;
+    const f = join(sub, 'agent-lanciatore.jsonl');
+    writeFileSync(f, righe(
+      uso('a1', 'Agent', { description: 'spec lunghi', prompt: 'x', subagent_type: 'lettore' }, lancio),
+      uso('a0', 'Agent', { description: 'già tornato', prompt: 'x' }, lancio - 5 * MIN), risposta('a0', lancio - MIN),
+    ));
+    utimesSync(f, new Date(lancio), new Date(lancio));
+    const m = attivitaPerBattito(segniDiVita({ root: work, ticket: B, sessione: SID, configDir }));
+    assert.equal(m.inAttesa, 'Bash «npm run finish:check»');
+    assert.ok(Math.abs(Date.now() - 60 * MIN - m.inAttesaMs) < 2 * MIN, `inizio del comando ${m.inAttesaMs}`);
+    assert.equal(m.sottoAgente, 'Agent «spec lunghi»');
+    assert.equal(m.sottoAgenteMs, lancio);
+  });
+
+  test('un sotto-agente tornato non è in corso, e senza ora non se ne inventa una', () => {
+    const base = { mio: true, tempi: [ADESSO - 30 * MIN] };
+    const tracce = (lancio) => ({ viste: true, ultimoMs: ADESSO - 30 * MIN, attesa: null, lancio });
+    assert.deepEqual(attivitaPerBattito({ ...base, tracce: tracce(null) }, ADESSO), { attivitaMs: ADESSO - 30 * MIN });
+    assert.deepEqual(attivitaPerBattito({ ...base, tracce: tracce({ nome: 'Task', descrizione: '', ms: NaN }) }, ADESSO), { attivitaMs: ADESSO - 30 * MIN, sottoAgente: 'Task' });
+    const r = [uso('a1', 'Agent', { description: 'x' }, ADESSO - 10 * MIN), risposta('a1', ADESSO - 5 * MIN)];
+    assert.equal(lancioInAttesa(r), null);
+  });
+
+  // #3110 giro 1: le prove lunghe girano in sottofondo, e lo strumento in primo piano è solo l'attesa.
+  test('il battito porta i comandi che girano in sottofondo nella cartella, i primi tre e quanti altri', () => {
+    const attesa = { nome: 'Bash', comando: 'node routine-channel.mjs aspetta abc', ms: ADESSO - 2 * MIN };
+    const segni = (comandi) => ({ mio: true, processi: comandi.length, comandi, tempi: [ADESSO - MIN], tracce: { viste: true, attesa, lancio: null } });
+    const m = attivitaPerBattito(segni(['npm run finish:check', 'node finish-local.mjs --check', 'npm run finish:check']), ADESSO);
+    assert.equal(m.inAttesa, 'Bash «node routine-channel.mjs aspetta abc»');
+    assert.equal(m.inSottofondo, 'npm run finish:check · node finish-local.mjs --check');
+    const tanti = attivitaPerBattito(segni(['a', 'b', 'c', 'd', 'e']), ADESSO);
+    assert.equal(tanti.inSottofondo, 'a · b · c (e altri 2)');
+    const lungo = attivitaPerBattito(segni(['1 x '.repeat(100), '2 x '.repeat(100), '3 x '.repeat(100)]), ADESSO);
+    assert.equal(lungo.inSottofondo.length, 300);
+    assert.ok(lungo.inSottofondo.endsWith('…'), 'il taglio si vede');
+    assert.equal(attivitaPerBattito(segni([]), ADESSO).inSottofondo, undefined);
+  });
+
+  // #3110, controllo di sicurezza: le righe di comando portano biglietti e chiavi, e il battito le deposita sul server.
+  test('biglietti e chiavi nelle righe in sottofondo e nella descrizione del sotto-agente escono accorciati', () => {
+    const biglietto = `Zq9fintoBiglietto${'Xy7'.repeat(9)}`;
+    const chiave = `sk-or-v1-${'a1b2c3d4'.repeat(8)}`;
+    const m = attivitaPerBattito({
+      mio: true, processi: 2, tempi: [ADESSO - MIN],
+      comandi: [`node dispatch.mjs --ticket ${biglietto}`, `OPENROUTER_API_KEY=${chiave} npm run test:prova`],
+      tracce: { viste: true, attesa: null, lancio: { nome: 'Agent', descrizione: `rilascia ${biglietto}`, ms: ADESSO - MIN } },
+    }, ADESSO);
+    assert.equal(m.inSottofondo, 'node dispatch.mjs --ticket Zq9fin… · OPENROUTER_API_KEY=sk-or-… npm run test:prova');
+    assert.equal(m.sottoAgente, 'Agent «rilascia Zq9fin…»');
+    for (const segreto of [biglietto, chiave]) assert.ok(!JSON.stringify(m).includes(segreto), 'nessun segreto intero nella misura');
+  });
+
   test('un processo nella cartella vale adesso; un biglietto altrui, finito o senza transcript non manda niente', () => {
     const viste = { viste: true, ultimoMs: ADESSO - 30 * MIN, attesa: null };
     assert.deepEqual(attivitaPerBattito({ mio: true, processi: 1, tempi: [ADESSO - 90 * MIN], tracce: viste }, ADESSO), { attivitaMs: ADESSO });
@@ -472,6 +530,36 @@ describe('il quadro del worker fermo', () => {
     assert.equal(quadroDelFermo({ tracce: { viste: false }, processiLetti: false }), 'Transcript del worker non visto: niente strumenti, tracce o modello. Processi nella cartella: non letti.');
     assert.equal(notaDelFermo(''), '');
     assert.equal(notaDelFermo('Modello: x.'), 'fermo dalla veglia: Modello: x.');
+  });
+
+  // #3110.1: la shell di Claude Code avvolge ogni comando e, tagliata, nasconde quello vero; i figli di finish:check
+  // spingevano il secondo comando in sottofondo nel «e altri N». Battito e quadro leggono la stessa scelta.
+  test('la shell di Claude Code non prende un posto, il secondo comando in sottofondo sì, e battito e quadro dicono gli stessi', () => {
+    const { work } = clone();
+    const configDir = sessione([{ nome: 'w1', tipo: 'routine-nuovo-lavoro', fa: 25, righe: [testo('x', Date.now() - 25 * MIN)] }]);
+    const involucro = (pid, comando) => ({ pid, ppid: 10, sid: pid, stato: 'S', cwd: work,
+      cmd: `/bin/bash -c source /root/.claude/shell-snapshots/snapshot-bash-1797133926016-0tm0up.sh 2>/dev/null || true && \\builtin export BUN_OPTIONS=x && eval '${comando}' < /dev/null && pwd -P >| /tmp/claude-9f1e-cwd` });
+    const p = (pid, ppid, cmd) => ({ pid, ppid, sid: 999100, stato: 'S', cwd: work, cmd });
+    const finti = () => [
+      involucro(999100, `cd ${work} && npm run finish:check`),
+      p(999101, 999100, 'npm run finish:check'),
+      p(999102, 999101, 'sh -c node scripts/finish-local.mjs --check'),
+      p(999103, 999102, 'node scripts/finish-local.mjs --check'),
+      p(999104, 999103, 'node scripts/run-unit-tests.mjs'),
+      p(999105, 999104, 'node --test tests/unit/a.test.mjs'),
+      involucro(999200, `cd ${work} && npx playwright test tests/verifica/3110`),
+      p(999201, 999200, 'npm exec playwright test tests/verifica/3110'),
+      p(999202, 999201, 'node node_modules/.bin/playwright test tests/verifica/3110'),
+    ];
+    const v = segniDiVita({ root: work, ticket: B, sessione: SID, configDir, leggiProcessi: finti });
+    const battito = attivitaPerBattito(v);
+    assert.equal(battito.inSottofondo, 'npm run finish:check · npm exec playwright test tests/verifica/3110 · node scripts/finish-local.mjs --check (e altri 6)');
+    const q = quadroDelFermo(v);
+    assert.ok(q.includes('Processi nella cartella: 9 (npm run finish:check; npm exec playwright test tests/verifica/3110; node scripts/finish-local.mjs --check; e altri 6).'), q);
+    for (const t of [battito.inSottofondo, q]) assert.doesNotMatch(t, /shell-snapshots|snapsh/, 'la shell che avvolge non prende un posto');
+    // Solo la shell, senza figli leggibili: si nomina lei piuttosto che niente.
+    const sola = segniDiVita({ root: work, ticket: B, sessione: SID, configDir, leggiProcessi: () => [involucro(999300, 'true')] });
+    assert.match(attivitaPerBattito(sola).inSottofondo, /^\/bin\/bash -c source /);
   });
 
   test('il worker del biglietto prima, finito pochi secondi prima di questo, non è una traccia del worker fermo', () => {
@@ -601,6 +689,63 @@ describe('il tetto di costo di un compito', () => {
     assert.match(e.testo, /^Compito oltre il tetto di costo della corsa \(131\.2 \$ su 120 \$\): biglietto rilasciato, il compito non riparte\./);
     // Il biglietto chiuso non ferma un worker in sottofondo: chi guida il giro deve fermarlo, e sapere come (#2303).
     assert.match(e.testo, /fermalo adesso con lo strumento TaskStop[^.]*id che ti ha dato il suo lancio/);
+  });
+
+  // #3107: il gancio di chi guida il giro rifiuta TaskStop senza il segno della veglia.
+  test('oltre il tetto la veglia lascia il segno che apre TaskStop, e se non riesce lo dice', async () => {
+    const segni = [];
+    const conSegno = (ok) => veglia({
+      ...orologio(), leggi: () => s({ tettoUsd: 120 }), rilascia: () => assert.fail('nessun guasto'),
+      costo: async () => ({ usd: 131.2 }), rilasciaOltre: () => ({ ok: true }),
+      segnaFermata: () => { segni.push(ok); return { ok }; },
+    });
+    const e = await conSegno(true);
+    assert.deepEqual(segni, [true]);
+    assert.equal(e.uscita, USCITA_FERMO);
+    assert.doesNotMatch(e.testo, /segno della veglia non si è scritto/);
+    const senza = await conSegno(false);
+    assert.equal(senza.uscita, USCITA_FERMO);
+    assert.match(senza.testo, /segno della veglia non si è scritto: chiudi il giro lo stesso/);
+    const sotto = await veglia({
+      ...orologio(), fetta: 20_000, leggi: () => s({ tettoUsd: 120 }), rilascia: () => assert.fail('nessun guasto'),
+      costo: async () => ({ usd: 80 }), rilasciaOltre: () => assert.fail('sotto il tetto'), segnaFermata: () => assert.fail('sotto il tetto nessun segno'),
+    });
+    assert.equal(sotto.uscita, USCITA_LAVORA);
+    const canale = readFileSync(join(REPO, 'scripts', 'routine-channel.mjs'), 'utf8');
+    assert.match(canale, /segnaFermata: \(o = \{\}\) => segnaFermata\(\{ ticket, \.\.\.o \}\)/, 'il comando veglia scrive il segno del suo biglietto');
+    assert.match(canale, /giaUscita: \(\) => segnoDelBiglietto\(ticket\)/, 'e rilanciata lo rilegge');
+  });
+
+  // #3107.1: dopo un'uscita 3 per un worker fermo il biglietto è rilasciato, e la veglia rilanciata diceva «Worker
+  // finito, riparti dal passo 0»: chi guida il giro lanciava un altro worker accanto a quello ancora acceso.
+  test('un\'uscita 3 per un worker fermo lascia il segno senza fermata, e la veglia rilanciata ripete di chiudere il giro', async () => {
+    const segni = [];
+    let rilasciato = false;
+    let uscita = '';
+    const giro = () => veglia({
+      ...orologio(), soglia: MIN,
+      leggi: () => ({ mio: true, finito: rilasciato, tempi: [ADESSO - 30 * MIN], processi: 0, tracce: { viste: true, attesa: null, elenco: [] } }),
+      rilascia: () => { rilasciato = true; return { ok: true }; },
+      segnaFermata: (o = {}) => { segni.push(o); uscita = o.ferma === false ? 'chiudi' : 'ferma'; return { ok: true }; },
+      giaUscita: () => uscita,
+    });
+    const e = await giro();
+    assert.equal(e.uscita, USCITA_FERMO);
+    assert.deepEqual(segni, [{ ferma: false }]);
+    const ancora = await giro();
+    assert.equal(ancora.uscita, USCITA_FERMO, 'non 0: il worker non ha finito, lo ha rilasciato la veglia');
+    assert.equal(ancora.testo, TESTO_GIA_CHIUSO);
+    assert.notEqual(ancora.testo, TESTO_FINITO);
+    assert.match(ancora.testo, /Chiudi il giro[^.]*senza fermare il worker: non chiedere biglietti e non lanciare altri worker/);
+    assert.equal(segni.length, 1, 'la veglia rilanciata non rilascia e non riscrive');
+    // Oltre il tetto il segno chiede la fermata, e la veglia rilanciata lo ripete.
+    const oltre = await veglia({ ...orologio(), leggi: () => assert.fail('non si rilegge'), rilascia: () => assert.fail('niente'), giaUscita: () => 'ferma' });
+    assert.equal(oltre.uscita, USCITA_FERMO);
+    assert.equal(oltre.testo, TESTO_GIA_OLTRE);
+    assert.match(oltre.testo, /TaskStop/);
+    // Un worker finito da sé, senza uscita 3, resta «finito».
+    const finito = await veglia({ ...orologio(), leggi: () => s({ finito: true }), rilascia: () => assert.fail('niente'), giaUscita: () => '' });
+    assert.deepEqual(finito, { uscita: USCITA_FINITO, testo: TESTO_FINITO });
   });
 
   test('le istruzioni di chi guida il giro dicono di fermare il worker oltre il tetto, e con cosa', async () => {

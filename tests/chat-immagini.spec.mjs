@@ -219,7 +219,9 @@ test('tasto destro su una foto trovata: salva il file, copia e cerca l\'indirizz
 
   await app.evaluate(({ clipboard }) => clipboard.clear());
   await imgs.first().click({ button: 'right' });
-  await menu.voce('Copia URL immagine').click();
+  // A icone (#2555): un'icona, o una variante nel menu dell'icona dello stesso verbo.
+  // L'indirizzo si prende con Condividi (#3069.5): senza il riquadro del sistema va negli appunti.
+  await menu.scegli('Condividi l\'indirizzo dell\'immagine');
   await expect.poll(() => app.evaluate(async ({ clipboard }) => clipboard.readText()), { timeout: 8000 }).toBe(originale);
 
   // Si registra la scheda che Filo apre, senza andare in rete: con la rete Google porta Lens altrove e l'indirizzo
@@ -234,14 +236,14 @@ test('tasto destro su una foto trovata: salva il file, copia e cerca l\'indirizz
     };
   });
   await imgs.first().click({ button: 'right' });
-  await menu.voce('Cerca immagine').click();
+  await menu.scegli('Cerca immagine');
   await expect.poll(() => app.evaluate(() => globalThis.__aperte), { timeout: 10_000, message: 'Google Lens non si è aperto' })
     .toEqual([`https://lens.google.com/uploadbyurl?url=${encodeURIComponent(originale)}`]);
 
   const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR || '');
   expect(dir).not.toBe('');
   await imgs.first().click({ button: 'right' });
-  await menu.voce('Salva immagine come').click();
+  await menu.scegli('Salva immagine come');
   const salvate = () => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.png$/i.test(f)) : []);
   await expect.poll(() => salvate().length, { timeout: 15_000 }).toBeGreaterThan(0);
   expect(fs.statSync(`${dir}/${salvate()[0]}`).size).toBeGreaterThan(100);
@@ -257,7 +259,7 @@ test('tasto destro su un\'immagine creata: niente indirizzo da copiare o cercare
   await img.click({ button: 'right' });
   const menu = menuDi(page);
   await expect(menu.voce('Copia immagine')).toBeVisible({ timeout: 10_000 });
-  await expect(menu.voce('Copia URL immagine')).toHaveCount(0);
+  await expect(menu.voce('Condividi l\'indirizzo dell\'immagine')).toHaveCount(0);
   await expect(menu.voce('Cerca immagine')).toHaveCount(0);
   await page.keyboard.press('Escape');
 });

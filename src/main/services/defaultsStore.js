@@ -45,6 +45,8 @@ let remoteModels = null;  // { provider?, models?, modelRegistry? }
 let remoteSecrets = null; // { apiKeys?: { openrouter?, tavily? }, safeBrowsingKey? }
 let lastFetchTs = 0;
 let adesso = () => Date.now();
+const TIMEOUT_LETTURA_MS = 8000;
+let timeoutLetturaMs = TIMEOUT_LETTURA_MS;
 
 function toFsValue(v) {
   if (v === null || v === undefined) return { nullValue: null };
@@ -98,10 +100,20 @@ async function leggiDoc(docPath, idToken, { tokenMancato = false, campi = null }
   const headers = {};
   if (idToken) headers.Authorization = `Bearer ${idToken}`;
   let res;
+  // Con la rete lenta una lettura senza tetto teneva ferme le pagine e la prima risposta (#1094).
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  let tetto = null;
   try {
-    res = await fetch(url, { headers });
+    res = await Promise.race([
+      fetch(url, ctrl ? { headers, signal: ctrl.signal } : { headers }),
+      new Promise((_, rifiuta) => {
+        tetto = setTimeout(() => { try { ctrl && ctrl.abort(); } catch (_) {} rifiuta(new Error('timeout')); }, timeoutLetturaMs);
+      }),
+    ]);
   } catch (_) {
-    return { risposto: false, doc: null }; // offline o rete giù → usa i fallback
+    return { risposto: false, doc: null }; // offline, rete giù o tetto scaduto → usa i fallback
+  } finally {
+    if (tetto) clearTimeout(tetto);
   }
   if (res.status === 404) return { risposto: true, doc: {} };
   if (res.status === 401 || res.status === 403) return { risposto: !tokenMancato, doc: null };
@@ -194,10 +206,23 @@ function onChanged(fn) {
 // chiamando `refresh()`.
 const DEFAULT_MAX_AGE_MS = 30 * 60 * 1000;
 
-// Refresh "pigro": rinfresca al massimo una volta ogni `maxAgeMs`.
+// Refresh "pigro": rinfresca al massimo una volta ogni `maxAgeMs`; chi arriva mentre una lettura è in volo la aspetta.
+let rinfrescoInVolo = null;
 async function refreshIfStale(maxAgeMs = DEFAULT_MAX_AGE_MS) {
   if (adesso() - lastFetchTs < maxAgeMs) return get();
-  return refresh();
+  if (!rinfrescoInVolo) rinfrescoInVolo = refresh().finally(() => { rinfrescoInVolo = null; });
+  return rinfrescoInVolo;
+}
+
+// Per chi deve rispondere adesso (pagina Modelli, chiamate AI): con una copia già letta risponde con quella e
+// rinfresca in sottofondo, e chi ascolta `onChanged` saprà del cambio (#1094). Senza copia aspetta, col tetto della lettura.
+async function getSubito(maxAgeMs = DEFAULT_MAX_AGE_MS) {
+  if (adesso() - lastFetchTs < maxAgeMs) return get();
+  if (remoteModels) {
+    refreshIfStale(maxAgeMs).catch(() => {});
+    return get();
+  }
+  return refreshIfStale(maxAgeMs);
 }
 
 // Registro e catene di build sono VUOTI: nessun modello scritto nel codice dell'app.
@@ -262,6 +287,10 @@ function get() {
     if (remoteModels.sitiDelicati && typeof remoteModels.sitiDelicati === 'object') {
       out.sitiDelicati = remoteModels.sitiDelicati;
     }
+    // #1313 — i pacchetti noti di ogni catalogo per il terminale: ogni catalogo remoto sostituisce il suo elenco di serie.
+    if (remoteModels.pacchettiNoti && typeof remoteModels.pacchettiNoti === 'object' && !Array.isArray(remoteModels.pacchettiNoti)) {
+      out.pacchettiNoti = remoteModels.pacchettiNoti;
+    }
     // #868 — i due tetti di quanto filo la chat ha davanti: valgono per chi non li ha cambiati in Preferenze.
     if (remoteModels.contestoFilo && typeof remoteModels.contestoFilo === 'object') {
       out.contestoFilo = tettiContesto(remoteModels.contestoFilo);
@@ -269,6 +298,18 @@ function get() {
     // #1097.3 — il tetto delle risposte per famiglia di funzioni: vale per chi non l'ha cambiato in Preferenze.
     if (remoteModels.lunghezzaRisposte && typeof remoteModels.lunghezzaRisposte === 'object') {
       out.lunghezzaRisposte = tettiRisposte(remoteModels.lunghezzaRisposte);
+    }
+    // #3178 — la soglia della corsia veloce della chat: vale per chi non l'ha cambiata in Preferenze.
+    if (remoteModels.corsiaVeloce && typeof remoteModels.corsiaVeloce === 'object') {
+      out.corsiaVeloce = sogliaCorsia(remoteModels.corsiaVeloce);
+    }
+    // #811 — le soglie del consiglio sul livello di autonomia: un campo assente vale quello del codice.
+    if (remoteModels.consiglioAutonomia && typeof remoteModels.consiglioAutonomia === 'object') {
+      out.consiglioAutonomia = soglieConsiglio(remoteModels.consiglioAutonomia);
+    }
+    // #3148 — il profilo della modalità leggera; assente, vale quello di partenza (SN_PROFILO_LEGGERO).
+    if (remoteModels.profiloLeggero && typeof remoteModels.profiloLeggero === 'object') {
+      out.profiloLeggero = PL() ? PL().normalizza(remoteModels.profiloLeggero) : {};
     }
     if (Array.isArray(remoteModels.modelRegistryDeleted)) {
       for (const nick of remoteModels.modelRegistryDeleted) {
@@ -327,7 +368,24 @@ function getPublicForAdmin() {
     contestoFiloDiSerie: contestoDiSerie(),
     lunghezzaRisposte: eff.lunghezzaRisposte || {},
     lunghezzaRisposteDiSerie: risposteDiSerie(),
+    corsiaVeloce: eff.corsiaVeloce || {},
+    corsiaVeloceDiSerie: corsiaDiSerie(eff),
+    profiloLeggero: PL() ? PL().profiloDa(eff.profiloLeggero) : {},
   };
+}
+function PL() { return globalThis.SN_PROFILO_LEGGERO || null; }
+// La soglia di partenza del modello che la corsia usa coi predefiniti: è quella che vale col campo vuoto.
+function corsiaDiSerie(eff) {
+  const CV = globalThis.SN_CORSIA_VELOCE;
+  const C = globalThis.SN_CONST;
+  if (!CV || !C) return {};
+  return { soglia: CV.sogliaDiPartenzaDelRef((eff.models || {})[C.ACTIONS.FILO_CHAT_CORSIA], eff.modelRegistry) };
+}
+// Solo un numero dentro i limiti: un valore assente vuol dire «quello di partenza del modello».
+function sogliaCorsia(o) {
+  const CV = globalThis.SN_CORSIA_VELOCE;
+  const soglia = CV ? CV.sogliaIn(o && o.soglia) : null;
+  return soglia != null ? { soglia } : {};
 }
 const PD = () => globalThis.SN_PAGINE_DELICATE || null;
 
@@ -342,6 +400,10 @@ function tettiContesto(o) {
   const cache = FC ? FC.durataIn(o && o.cache) : null;
   if (cache) out.cache = cache;
   return out;
+}
+function soglieConsiglio(o) {
+  if (!globalThis.SN_CONSIGLIO_AUTONOMIA) require('../../shared/consiglioAutonomia.js');
+  return globalThis.SN_CONSIGLIO_AUTONOMIA.pulisci(o);
 }
 function contestoDiSerie() {
   const FC = globalThis.SN_FILO_CONTESTO;
@@ -444,6 +506,19 @@ async function update(partial, idToken) {
   if (partial.lunghezzaRisposte && typeof partial.lunghezzaRisposte === 'object' && !Array.isArray(partial.lunghezzaRisposte)) {
     modelFields.lunghezzaRisposte = toFsValue(tettiRisposte(partial.lunghezzaRisposte));
     modelMask.push('lunghezzaRisposte');
+  }
+  if (partial.corsiaVeloce && typeof partial.corsiaVeloce === 'object' && !Array.isArray(partial.corsiaVeloce)) {
+    modelFields.corsiaVeloce = toFsValue(sogliaCorsia(partial.corsiaVeloce));
+    modelMask.push('corsiaVeloce');
+  }
+  if (partial.consiglioAutonomia && typeof partial.consiglioAutonomia === 'object' && !Array.isArray(partial.consiglioAutonomia)) {
+    modelFields.consiglioAutonomia = toFsValue(soglieConsiglio(partial.consiglioAutonomia));
+    modelMask.push('consiglioAutonomia');
+  }
+  // #3148 — l'oggetto inviato sostituisce quello remoto: una riga tolta torna «come il normale».
+  if (partial.profiloLeggero && typeof partial.profiloLeggero === 'object' && !Array.isArray(partial.profiloLeggero) && PL()) {
+    modelFields.profiloLeggero = toFsValue(PL().normalizza(partial.profiloLeggero));
+    modelMask.push('profiloLeggero');
   }
   // Nella maschera ma non nel corpo: Firestore li cancella.
   if (modelMask.length) modelMask.push(...CAMPI_RITIRATI);
@@ -600,9 +675,29 @@ async function setLavoriServer(on, idToken) {
 const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 /** La forma di risposta coi bilanci tutti a `null`: un campo che nel documento non c'è resta vuoto. */
 function capsVuoti() {
-  const out = { fixInstructions: '', giroStretto: false };
+  const out = { fixInstructions: '', tettoVerifiche: null, costiTettoGiorno: null };
   for (const k of CAP_KEYS) out[k] = null;
   return out;
+}
+
+/** Il tetto giornaliero della spesa a consumo in dollari interi (#3116), nel suo intervallo; null se non è un numero. */
+function clampCostiTetto(n) {
+  const A = (globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION) || {};
+  const min = Number.isFinite(A.COSTI_TETTO_MIN) ? A.COSTI_TETTO_MIN : 1;
+  const max = Number.isFinite(A.COSTI_TETTO_MAX) ? A.COSTI_TETTO_MAX : 100000;
+  const v = Math.round(Number(n));
+  if (n === '' || n === null || n === undefined || !Number.isFinite(v)) return null;
+  return Math.min(max, Math.max(min, v));
+}
+
+/** Il tetto totale delle verifiche nel suo intervallo, o null se non è un numero (#2338). */
+function clampTetto(n) {
+  // L'intervallo è quello che il server incorpora (verifierRound.js): un posto solo.
+  if (!globalThis.SN_VERIFIER_ROUND) require('../../shared/verifierRound.js');
+  const { TETTO_MIN: min, TETTO_MAX: max } = globalThis.SN_VERIFIER_ROUND;
+  const v = Math.round(Number(n));
+  if (n === '' || n === null || n === undefined || !Number.isFinite(v)) return null;
+  return Math.min(max, Math.max(min, v));
 }
 const FIX_INSTRUCTIONS_MAX = Number(globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION && globalThis.SN_CONST.AUTOMATION.FIX_INSTRUCTIONS_MAX) || 8000;
 
@@ -632,8 +727,8 @@ async function getRoutineCaps(idToken) {
   for (const k of CAP_KEYS) {
     if (doc && doc[k] != null) out[k] = clampCap(doc[k]);
   }
-  // Spento di serie: solo un true esplicito nel documento lo accende.
-  out.giroStretto = !!doc && doc.giroStretto === true;
+  if (doc && doc.tettoVerifiche != null) out.tettoVerifiche = clampTetto(doc.tettoVerifiche);
+  if (doc && typeof doc.costiTettoGiorno === 'number' && doc.costiTettoGiorno > 0) out.costiTettoGiorno = clampCostiTetto(doc.costiTettoGiorno);
   if (doc && typeof doc.fixInstructions === 'string') out.fixInstructions = doc.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX);
   return out;
 }
@@ -652,13 +747,23 @@ async function setRoutineCaps(patch, idToken) {
     fields[k] = toFsValue(v);
     mask.push(k);
   }
+  if (p.tettoVerifiche != null) {
+    const v = clampTetto(p.tettoVerifiche);
+    if (v === null) throw new Error(`tettoVerifiche: serve un numero, non «${String(p.tettoVerifiche)}».`);
+    fields.tettoVerifiche = toFsValue(v);
+    mask.push('tettoVerifiche');
+  }
+  // Facoltativo: `false` lo toglie (il campo nella maschera senza valore si cancella), un numero lo scrive.
+  if (p.costiTettoGiorno === false) mask.push('costiTettoGiorno');
+  else if (p.costiTettoGiorno != null) {
+    const v = clampCostiTetto(p.costiTettoGiorno);
+    if (v === null) throw new Error(`costiTettoGiorno: serve un numero di dollari, non «${String(p.costiTettoGiorno)}».`);
+    fields.costiTettoGiorno = toFsValue(v);
+    mask.push('costiTettoGiorno');
+  }
   if (typeof p.fixInstructions === 'string') {
     fields.fixInstructions = toFsValue(p.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX));
     mask.push('fixInstructions');
-  }
-  if (typeof p.giroStretto === 'boolean') {
-    fields.giroStretto = toFsValue(p.giroStretto);
-    mask.push('giroStretto');
   }
   if (mask.length) await patchDoc(ROUTINES_DOC, fields, mask, idToken);
   try {
@@ -667,8 +772,38 @@ async function setRoutineCaps(patch, idToken) {
     // Scritto ma non riletto: un salvataggio riuscito non deve sembrare fallito. Tornano i soli campi scritti.
     if (!mask.length) throw e;
     const scritto = capsVuoti();
-    for (const k of mask) scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : (k === 'giroStretto' ? p[k] : clampCap(p[k]));
+    for (const k of mask) {
+      scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : k === 'tettoVerifiche' ? clampTetto(p[k])
+        : k === 'costiTettoGiorno' ? (p[k] === false ? null : clampCostiTetto(p[k])) : clampCap(p[k]);
+    }
     return scritto;
+  }
+}
+
+// Cosa parte dopo la consegna, per classe di rischio (#2506): config/routines.classiVerifica, che il server legge a
+// ogni biglietto. Regole in SN_CONSEGNA; un campo assente vale la partenza, come sul server.
+async function getRoutineClassi(idToken) {
+  const doc = await fetchDoc(ROUTINES_DOC, idToken);
+  if (doc === null) throw new Error('Classi di rischio non raggiungibili.');
+  const C = globalThis.SN_CONSEGNA;
+  return { classi: C.regoleClassi(doc && doc[C.CAMPO_CLASSI]), scritte: !!doc && !!doc[C.CAMPO_CLASSI] };
+}
+
+// Si scrive la SOLA foglia scelta: cambiare cosa parte per una classe non riscrive i suoi bilanci né le altre classi.
+// Un bilancio vuoto si scrive vuoto (null), non si toglie: tolto varrebbe di nuovo la partenza, non quello generale.
+async function setRoutineClasse(patch, idToken) {
+  if (!idToken) throw new Error('Serve un ID token admin per cambiare le classi di rischio.');
+  const C = globalThis.SN_CONSEGNA;
+  const esito = C.validaSceltaClasse(patch);
+  if (!esito.ok) throw new Error(esito.testo);
+  const { classe, campo, valore } = esito;
+  const fields = { [C.CAMPO_CLASSI]: toFsValue({ [classe]: { [campo]: valore } }) };
+  await patchDoc(ROUTINES_DOC, fields, [C.percorsoClasse(classe, campo)], idToken);
+  const scritto = { classe, campo, valore };
+  try {
+    return Object.assign({ letto: true, scritto }, await getRoutineClassi(idToken));
+  } catch (_) {
+    return { letto: false, scritto };
   }
 }
 
@@ -708,6 +843,15 @@ async function setRoutineSessions(patch, idToken) {
   } catch (_) {
     return Object.assign({ letto: false }, esito.valori);
   }
+}
+
+// I lavori server che restano locali (#2036), dall'indice che il server scrive fuori dalle schede (#2826).
+// → { lavori } ; `lavori` null se l'indice non c'è ancora. Throw se non si è potuto leggere.
+async function getRestaLocale(idToken) {
+  const r = await leggiDoc('routine-locali/indice', idToken);
+  if (!r.risposto || !r.doc) throw new Error('indice dei lavori locali non letto');
+  const lavori = r.doc.lavori;
+  return { lavori: lavori && typeof lavori === 'object' ? lavori : null };
 }
 
 // Modello e sforzo del worker per fase (config/routines, campo `roleModels`): li legge il server quando
@@ -767,51 +911,28 @@ async function setApertoATutti(nome, on, idToken) {
 const getRedteamOpen = () => getApertoATutti('redteam');
 const setRedteamOpen = (on, idToken) => setApertoATutti('redteam', on, idToken);
 
-// ── Manopole dei crediti (#652) ──────────────────────────────────────────────
-// Le impostazioni di `config/credits` che l'owner cambia dalla sua
-// pagina. La tabella di cosa sono e quanto possono valere sta in
-// src/shared/wallet.js: qui si applica, non si ridichiara.
-//
-// Si scrivono SOLO i campi ricevuti (mask sui campi foglia): il documento porta
-// anche i contatori del server (inviti rimasti, somma dei tetti, cambio del
-// giorno) e riscriverlo intero li cancellerebbe.
-
-function knobRules(chiave) {
-  const W = globalThis.SN_WALLET;
-  const k = W && W.knobOf ? W.knobOf(chiave) : null;
-  return k ? { min: k.min, max: k.max, intero: true, etichetta: k.etichetta } : null;
-}
+// ── Manopole del limite settimanale (#3148 § 8) ──────────────────────────────
+// I campi di `config/credits` che l'owner cambia da Gestione → Utenti; nomi e limiti in src/shared/manopoleLimite.js.
+// Si scrivono SOLO i campi ricevuti (mask): il documento porta anche campi del server che non si toccano.
 
 async function getCreditsKnobs(idToken) {
-  if (!idToken) throw new Error('Serve un ID token admin per leggere le impostazioni dei crediti.');
+  if (!idToken) throw new Error('Serve un ID token admin per leggere le manopole.');
   const doc = await fetchDoc(CREDITS_DOC, idToken);
   // `null` = non ho potuto leggere (rete giù): è diverso da «mai scritto».
-  if (doc === null) throw new Error('Impostazioni dei crediti non raggiungibili.');
-  const W = globalThis.SN_WALLET;
-  const keys = (W && W.OWNER_KNOB_KEYS) || [];
+  if (doc === null) throw new Error('Manopole non raggiungibili.');
   const out = {};
-  for (const k of keys) out[k] = doc[k] == null ? null : Number(doc[k]);
+  for (const k of globalThis.SN_MANOPOLE_LIMITE.NOMI) out[k] = doc[k] === undefined ? null : doc[k];
   return out;
 }
 
 async function setCreditsKnobs(patch, idToken) {
-  if (!idToken) throw new Error('Serve un ID token admin per cambiare le impostazioni dei crediti.');
-  const CN = globalThis.SN_CAMPO_NUMERO;
-  const p = patch && typeof patch === 'object' ? patch : {};
+  if (!idToken) throw new Error('Serve un ID token admin per cambiare le manopole.');
+  // Il server farebbe cadere in silenzio sul default un valore fuori regola: si rifiuta qui, col motivo.
+  const esito = globalThis.SN_MANOPOLE_LIMITE.controlla(patch);
+  if (!esito.ok) throw new Error(esito.testo);
   const fields = {};
-  const mask = [];
-  const W = globalThis.SN_WALLET;
-  for (const chiave of (W && W.OWNER_KNOB_KEYS) || []) {
-    if (p[chiave] == null) continue;
-    const regole = knobRules(chiave);
-    // Lo stesso controllo della pagina, rifatto qui: un numero storto non deve
-    // arrivare al documento da cui il server legge quanto regalare.
-    const esito = CN.controlla(p[chiave], regole);
-    if (!esito.ok) throw new Error(esito.testo);
-    fields[chiave] = toFsValue(esito.valore);
-    mask.push(chiave);
-  }
-  if (!mask.length) throw new Error('Non c’è niente da salvare.');
+  const mask = Object.keys(esito.valori);
+  for (const k of mask) fields[k] = toFsValue(esito.valori[k]);
   await patchDoc(CREDITS_DOC, fields, mask, idToken);
   return getCreditsKnobs(idToken);
 }
@@ -896,7 +1017,10 @@ module.exports = {
   onChanged,
   refresh,
   refreshIfStale,
+  getSubito,
   DEFAULT_MAX_AGE_MS,
+  TIMEOUT_LETTURA_MS,
+  _setTimeoutLettura: (ms) => { timeoutLetturaMs = Number.isFinite(ms) && ms > 0 ? ms : TIMEOUT_LETTURA_MS; },
   // L'orologio si sostituisce solo nei test: far scadere una mezz'ora
   // aspettandola davvero non è una prova che si possa correre.
   _setAdesso: (fn) => { adesso = typeof fn === 'function' ? fn : Date.now; },
@@ -915,6 +1039,9 @@ module.exports = {
   setRoutineSessions,
   getRoutineRoleModels,
   setRoutineRoleModel,
+  getRoutineClassi,
+  setRoutineClasse,
+  getRestaLocale,
   getJudgeBudget,
   setJudgeBudget,
   getCreditsKnobs,

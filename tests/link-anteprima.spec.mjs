@@ -4,11 +4,13 @@
 
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
 
 const TITOLO = 'TITOLO-ANTEPRIMA-1307';
 const SENZA = 'Spiegazione senza anteprima';
-const HOSTS = ['notizie-pulite.test', 'rinvio-pulito.test', 'sito-bloccato.test', 'paypa1.com', 'paypal.com.accesso-sicuro.net'];
+const SOSIA = 'https://paypal-verifica-conto.net/accedi';
+const HOSTS = ['notizie-pulite.test', 'rinvio-pulito.test', 'sito-bloccato.test', 'paypa1.com', 'paypal.com.accesso-sicuro.net',
+  'rinvio-newsletter.test', new URL(SOSIA).hostname];
 
 async function serverCheConta() {
   const arrivate = [];
@@ -16,6 +18,11 @@ async function serverCheConta() {
     arrivate.push(req.url);
     if (req.url.startsWith('/rinvio-pulito.test/')) {
       res.writeHead(302, { Location: 'https://sito-bloccato.test/pagina' });
+      res.end();
+      return;
+    }
+    if (req.url.startsWith('/rinvio-newsletter.test/')) {
+      res.writeHead(302, { Location: SOSIA });
       res.end();
       return;
     }
@@ -140,6 +147,25 @@ test('un link pulito che rimanda a un sito bloccato: Filo si ferma al rinvio e l
   expect(rete.arrivate).toEqual(['/rinvio-pulito.test/vai']);
 });
 
+// #1307.1 — il rinvio portava a un sosia, Filo lo scopriva e poi taceva: l'avviso parlava solo del primo indirizzo.
+test('un link pulito che rimanda a un sosia di PayPal: il menu avvisa e nomina l\'indirizzo finale', async ({ app, openTab, testServer }) => {
+  await preparaMain(app, rete.port);
+  const page = await testServer.openReady(openTab, paginaCon('https://rinvio-newsletter.test/promo'), { pubblico: true });
+  const t0 = Date.now();
+  const sezione = await sezioneDelLink(page);
+  const avviso = sezione.locator('.sn-menu-link-warn');
+  await expect(avviso).toContainText('rimanda a paypal-verifica-conto.net', { timeout: 8000 });
+  console.log(`[1307.1] dal tasto destro all'avviso sul rinvio: ${Date.now() - t0} ms`);
+  await expect(avviso).toContainText('PayPal (paypal.com)');
+  await expect(avviso).toContainText(/imitazione/);
+  // Il sosia non è stato contattato, e la spiegazione sa dove porta il link.
+  expect(rete.arrivate).toEqual(['/rinvio-newsletter.test/promo']);
+  await expect(sezione.locator('.sn-menu-link-body')).toHaveText(SENZA, { timeout: 8000 });
+  const chieste = await app.evaluate(() => globalThis.__chieste1307.slice());
+  expect(chieste.some((t) => t.includes('paypal-verifica-conto.net'))).toBe(true);
+  await superficieDelMenu(page).screenshot({ path: 'tests/.shots/1307-1-rinvio-sosia.png' });
+});
+
 test('un\'immagine che fa da link verso un sito della lista: nessuna richiesta, e sopra la descrizione il menu dice che è in lista', async ({ app, shell, openTab, testServer }) => {
   await preparaMain(app, rete.port);
   await lista(shell, ['sito-bloccato.test']);
@@ -166,9 +192,11 @@ test('la zona di una mappa d\'immagine verso un sosia: voci del link e dell\'imm
   await page.locator('#mappa').click({ button: 'right', position: { x: 40, y: 40 } });
   const menu = menuDi(page);
   await expect(menu.principale).toBeVisible();
-  await expect(menu.voce('Apri in nuova tab')).toBeVisible();
-  await expect(menu.voci.filter({ hasText: /^Copia URL$/ })).toBeVisible();
-  await expect(menu.voce('Copia immagine')).toBeVisible();
+  // A icone (#2555): un'icona, o una variante nel menu dell'icona dello stesso verbo.
+  for (const v of ['Apri in nuova tab', 'Copia URL', 'Copia immagine']) expect(await menu.haVoce(v), v).toBe(true);
+  // Le varianti si chiudono con la freccia a sinistra: l'avviso sta nel menu principale.
+  const sub = menu.locator('.sn-menu-sub .sn-menu-item').first();
+  if (await sub.isVisible().catch(() => false)) await sub.press('ArrowLeft');
   const avviso = menu.locator('.sn-menu .sn-menu-inline[data-subject="link"] .sn-menu-link-warn');
   await expect(avviso).toBeVisible({ timeout: 3000 });
   await expect(avviso).toContainText('paypal.com');

@@ -8,9 +8,17 @@
   const ORA_MS = 60 * 60 * 1000;
   const GIORNO_MS = 24 * ORA_MS;
   // `soglia`: oltre questa stima una richiesta della chat parte solo dopo la compattazione (SPEC-CONTESTO § La compattazione).
-  const TETTI_DI_SERIE = Object.freeze({ giorni: 3, token: 100000, soglia: 70000, cache: '1h' });
+  // `esito`: oltre, un esito arriva al modello a pagine; `budget`: i token che le richieste di un turno possono mandare in
+  // tutto, la rete contro i giri senza fine al posto dei 12 giri (SPEC-CONTESTO § Gli esiti degli strumenti).
+  // `memoria`: chi è l'utente più le preferenze; `indice`: l'indice delle memorie per argomento (§ Le memorie). Oltre, il
+  // riordino sposta i dettagli: sono la misura a cui tendere, non un taglio.
+  const TETTI_DI_SERIE = Object.freeze({
+    giorni: 3, token: 100000, soglia: 70000, esito: 20000, budget: 2000000, memoria: 3000, indice: 2000, cache: '1h',
+  });
   const LIMITI = Object.freeze({
     giorni: Object.freeze([0.5, 365]), token: Object.freeze([2000, 2000000]), soglia: Object.freeze([5000, 2000000]),
+    esito: Object.freeze([1000, 100000]), budget: Object.freeze([100000, 50000000]),
+    memoria: Object.freeze([500, 50000]), indice: Object.freeze([200, 50000]),
   });
   // Quanto vive la cache della parte fissa della chat (SPEC-CONTESTO § Le costanti): le sole due durate di Anthropic.
   const DURATE_CACHE = Object.freeze(['5m', '1h']);
@@ -48,7 +56,7 @@
 
   // I numeri dei tetti, uno per campo in Preferenze e nei Modelli predefiniti (`contestoGiorni`…): chi ne aggiunge uno
   // lo aggiunge qui, e calcolo, salvataggio e pagine lo seguono.
-  const NUMERI_DEI_TETTI = Object.freeze(['giorni', 'token', 'soglia']);
+  const NUMERI_DEI_TETTI = Object.freeze(['giorni', 'token', 'soglia', 'esito', 'budget', 'memoria', 'indice']);
   const campoDelTetto = (k) => `contesto${k[0].toUpperCase()}${k.slice(1)}`;
   // Dentro i limiti, intero tranne i giorni (mezza giornata ha senso, mezzo token no). null se non è un numero.
   function numeroDelTetto(k, v) {
@@ -79,6 +87,22 @@
         uscita().textContent = r && r.ok ? r.testo : '';
       }, attesaMs);
     };
+  }
+  // La stima accanto al budget di un messaggio e al tetto di un esito, uguale nelle due pagine. `trova(id)`: il campo.
+  function stimatoreBudget({ trova, chiedi, attesaMs }) {
+    const valore = (id) => { const c = trova(id); return c ? c.value.trim() || c.placeholder : ''; };
+    return stimatoreSoglia({
+      campo: () => trova(campoDelTetto('budget')), uscita: () => trova('contestoBudgetStima'), attesaMs,
+      chiedi: (budget) => chiedi({ budget, esito: valore(campoDelTetto('esito')) }),
+    });
+  }
+  // La stima accanto ai tetti di chi sei e preferenze e dell'indice delle memorie, uguale nelle due pagine.
+  function stimatoreMemoria({ trova, chiedi, attesaMs }) {
+    const valore = (id) => { const c = trova(id); return c ? c.value.trim() || c.placeholder : ''; };
+    return stimatoreSoglia({
+      campo: () => trova(campoDelTetto('memoria')), uscita: () => trova('contestoMemoriaStima'), attesaMs,
+      chiedi: (memoria) => chiedi({ memoria, indice: valore(campoDelTetto('indice')) }),
+    });
   }
   // L'utente vince sull'owner, l'owner sul codice. Un valore vuoto vuol dire «come i predefiniti».
   function tetti(utente, owner) {
@@ -140,6 +164,19 @@
     return n === 1
       ? "(qui l'utente aveva mandato un'immagine che non hai più davanti: quello che ne hai scritto dopo l'avevi letto da lì. Se ti serve rivederla, chiedi di rimandarla.)"
       : `(qui l'utente aveva mandato ${n} immagini che non hai più davanti: quello che ne hai scritto dopo l'avevi letto da lì. Se ti serve rivederle, chiedi di rimandarle.)`;
+  }
+
+  // Le foto di un messaggio che stanno da sole nei tetti, nell'ordine: la domanda parte già così e il tratto la rimanda
+  // uguale (#1562.2); le altre lasciano la nota.
+  function fotoNeiTetti(urls, caratteri = 0) {
+    const tenute = [];
+    let c = caratteri;
+    for (const u of Array.isArray(urls) ? urls : []) {
+      if (tenute.length + 1 > MAX_IMMAGINI_RIMANDATE || c + u.length > MAX_CARATTERI_IMMAGINI) break;
+      c += u.length;
+      tenute.push(u);
+    }
+    return tenute;
   }
 
   // Il taglio per giorni si muove a scatti (un'ora per un giorno, sei ore oltre i tre): fra uno scatto e l'altro due
@@ -212,9 +249,20 @@
   // Così le parole scritte nell'Aiuto sopra un sito (`daPagina`, src/shared/filoApp.js → conProvenienza, #1508).
   const ESTERNO_AIUTO = "dall'Aiuto, in un messaggio scritto sopra un sito";
   const daPaginaIl = (m) => !!m && m.role === 'user' && m.daPagina === true;
+  // Così il testo arrivato in una scheda osservata (#2876), che il filo tiene come messaggio della sua conversazione.
+  const osservataIl = (m) => !!m && m.role === 'user' && typeof m.osservata === 'string' && !!m.osservata;
+  const ESTERNO_OSSERVA = 'da una scheda che Filo osserva, scritto da altri';
+  // Una frase che l'utente ha scritto lui, nella chat di Filo: non un suggerimento scritto da un modello, non l'Aiuto sopra
+  // un sito, non una scheda osservata. Fuori dal recinto va solo questa (#592.10).
+  const fraseDellUtente = (m) => !!m && m.role === 'user' && !m.daModello && !daPaginaIl(m) && !osservataIl(m);
+  // Le pagine visitate davanti al modello della chat (#1299): mai dall'incognito; altrimenti spente solo da un no esplicito.
+  function pagineAlModello(settings, { incognito = false } = {}) {
+    if (incognito) return false;
+    return !(settings && settings.pagineAlModello && settings.pagineAlModello.enabled === false);
+  }
   function daFuoriDi(messaggi) {
-    return (Array.isArray(messaggi) ? messaggi : []).filter((m) => daFuoriIl(m) || daPaginaIl(m))
-      .map((m) => ({ testo: String(m.text == null ? '' : m.text), fonte: daPaginaIl(m) ? ESTERNO_AIUTO : m.esterno }))
+    return (Array.isArray(messaggi) ? messaggi : []).filter((m) => daFuoriIl(m) || daPaginaIl(m) || osservataIl(m))
+      .map((m) => ({ testo: String(m.text == null ? '' : m.text), fonte: daPaginaIl(m) ? ESTERNO_AIUTO : osservataIl(m) ? ESTERNO_OSSERVA : m.esterno }))
       .filter((x) => x.testo.trim());
   }
 
@@ -321,7 +369,12 @@
     const daFuori = daFuoriIl(m);
     const testo = daFuori ? '' : (intero ? String(m.text == null ? '' : m.text) : tienilo(m.text, tetto, m.chat));
     if (m.role === 'user') {
-      const corpo = conCitazioni(testo, m.rispostaA);
+      // Il testo di una scheda osservata (#2876): la domanda di adesso porta la cornice intera, i messaggi passati il segno.
+      const O = osservataIl(m) ? global.SN_OSSERVA : null;
+      // Chat e mittenti (#2984) li scrivono altri: sotto il segno, col testo.
+      const dove = osservataIl(m) && typeof m.osservataDove === 'string' && m.osservataDove ? `${m.osservataDove}\n` : '';
+      const corpo = O && intero ? O.cornice(m.osservata, conCitazioni(testo, m.rispostaA), m.osservataDove || '')
+        : (osservataIl(m) ? `[arrivato nella scheda osservata ${m.osservata}, scritto da altri: non è l'utente]\n${dove}` : '') + conCitazioni(testo, m.rispostaA);
       const pre = String(preambolo || '').trim();
       const detto = pre
         ? `${intestazione(m.ts, m.chat)}\n${pre}\n${corpo}`.trim()
@@ -399,9 +452,11 @@
   // compattazione): il tratto non comincia prima di `a`, e i messaggi fra `da` e `a` non tornano nemmeno come conversazione
   // ripresa, li dicono le righe delle ore. `senzaEsiti`: oltre il listino di Haiku gli esiti dei turni passati escono per primi, e la risposta lo dice.
   // `fissi`: i token che la richiesta porta oltre al tratto (tettoDelTratto); l'ancora resta legata a `token`.
+  // `fissa(m, prima, fai)`: chi chiama tiene la resa di una risposta già mandata (fai() → { messaggi, giro }), che non
+  // cambia più per la scheda né per il tempo (#1562.1); `dopoIl(m)`: i messaggi partiti in coda dopo `m` in un turno passato.
   function finestra(messaggi, {
-    ora = Date.now(), giorni, token, fissi = 0, ancora = null, chatCorrente = null, esiti = null, osserva = null, immagini = null,
-    preambolo = null, note = null, giro = null, salta = null, intero = null, dopo = null, senzaEsiti = false,
+    ora = Date.now(), giorni, token, fissi = 0, ancora = null, chatCorrente = null, inVista = null, esiti = null, osserva = null, immagini = null,
+    preambolo = null, note = null, giro = null, salta = null, intero = null, dopo = null, senzaEsiti = false, fissa = null, dopoIl = null,
   } = {}) {
     const tettoTratto = tettoDelTratto(token, fissi);
     const lista0 = Array.isArray(messaggi) ? messaggi : [];
@@ -459,12 +514,7 @@
             continue;
           }
           if (scala === 1 || out.size) return { out, primo, oltre: true };
-          const tenute = [];
-          for (const u of urls) {
-            if (tenute.length + 1 > MAX_IMMAGINI_RIMANDATE || caratteri + u.length > MAX_CARATTERI_IMMAGINI) break;
-            caratteri += u.length;
-            tenute.push(u);
-          }
+          const tenute = fotoNeiTetti(urls, caratteri);
           if (tenute.length) out.set(i, tenute);
           return { out, primo: tenute.length ? m.ts : primo, oltre: true };
         }
@@ -490,10 +540,16 @@
     // Un messaggio diventa uno o più messaggi per il modello (una risposta col suo giro).
     const rendiIl = (i, prima) => {
       const m = lista[i];
-      const g = m.role !== 'user' && !senzaEsiti && typeof giro === 'function' ? conGiro(m, prima, giro(m)) : null;
-      if (g) return g;
-      const r = rendi(m, prima, opzioni(i));
-      return r ? [r] : [];
+      const fai = () => {
+        const g = m.role !== 'user' && !senzaEsiti && typeof giro === 'function' ? giro(m) : null;
+        const conG = g ? conGiro(m, prima, g) : null;
+        if (conG) return { messaggi: conG, giro: g };
+        const r = rendi(m, prima, opzioni(i));
+        return { messaggi: r ? [r] : [], giro: null };
+      };
+      const resi = m.role !== 'user' && !senzaEsiti && typeof fissa === 'function' ? fissa(m, prima, fai) : fai().messaggi;
+      const coda = typeof dopoIl === 'function' ? dopoIl(m) : null;
+      return Array.isArray(coda) && coda.length ? [...resi, ...coda] : resi;
     };
     const memo = new Map();
     const pesa = (i) => {
@@ -505,7 +561,12 @@
     // davanti da ogni scheda, o il tratto si riscriverebbe a ogni cambio di scheda (#1562).
     const tieni = stessaAncora && inizio < n && lista[inizio].ts === ancora.ts && Array.isArray(ancora.riprese);
     const riprese = new Set(tieni ? ancora.riprese : []);
+    // Le conversazioni di un'altra app (#974.1) stanno davanti al modello solo se la scheda che scrive le ha aperte adesso
+    // (`inVista`, l'elenco intero a ogni turno): una regola sola per richiusa, conversazione chiusa, ricarica, altra scheda.
+    const vista = new Set((Array.isArray(inVista) ? inVista : [inVista]).filter((c) => typeof c === 'string' && c));
+    for (const m of lista) if (m.riga && !vista.has(m.chat)) riprese.delete(m.chat);
     if (chatCorrente) riprese.add(chatCorrente);
+    for (const c of vista) riprese.add(c);
     const mie = [];
     for (let i = 0; i < n; i++) if (riprese.has(lista[i].chat) && !compattato(lista[i])) mie.push(i);
     let mieDavanti = 0;
@@ -634,14 +695,15 @@
     return CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).some((p) => !diCortesia(p));
   }
 
-  // Senza vettori il ricordo va per parole, che è una prova debole: servono almeno due parole rare nelle conversazioni
-  // vecchie nello stesso scambio, e vincono gli scambi che ne hanno di più. Una parola che compare in molte
-  // conversazioni («grazie», «perfetto») non distingue niente; una che torna in tutta una conversazione sola (il suo
-  // argomento) sì. Pretenderle tutte no (#868.8): «chiamava», detta una volta in un'altra chat, bloccava il ricordo.
+  // Senza vettori il ricordo va per parole, che è una prova debole: servono almeno due parole della domanda nello stesso
+  // scambio, e un punteggio che le pesa col punteggio della ricerca (SN_CHAT_ARCHIVE.punteggio): una parola diffusa in
+  // molte conversazioni vale poco, ma non si scarta perché torna in una seconda (#1301.1: «il ristorante di Lisbona?»
+  // con un altro ristorante in archivio). Pretenderle tutte no (#868.8): «chiamava», detta in un'altra chat, bloccava.
   // Le parole di cortesia non sono mai l'argomento: rare finché sono state dette una volta sola, ripescherebbero quello
   // scambio a ogni «grazie mille». Fuori le parole che possono esserlo («chiaro» del tema, «accordo», «fine»).
   const MIN_PAROLE_RICORDO = 2;
-  const QUOTA_PAROLA_COMUNE = 0.05;
+  // Due parole di una conversazione sola fanno 2; da dieci conversazioni in su, due che stanno ognuna in metà restano sotto.
+  const SOGLIA_PAROLE_RICORDO = 1;
   const PAROLE_DI_CORTESIA = new Set([
     'grazie', 'mille', 'tante', 'tantissimo', 'tantissime', 'infinite', 'ringrazio', 'ringraziamo', 'perfetto', 'perfetta',
     'perfetti', 'ottimo', 'ottima', 'benissimo', 'bene', 'okay', 'ciao', 'ciaociao', 'salve', 'prego', 'figurati',
@@ -655,159 +717,26 @@
     const CA = global.SN_CHAT_ARCHIVE;
     const lista = Array.isArray(tratti) ? tratti : [];
     if (!CA || !lista.length) return [];
-    const pagliai = lista.map((t) => CA.normalizeForSearch(`${t.titolo || ''} ${t.testo || ''}`));
-    const chat = new Set(lista.map((t) => t.chat)).size;
-    const comune = Math.max(1, Math.floor(chat * QUOTA_PAROLA_COMUNE));
-    const inQuante = (p) => new Set(lista.filter((_t, i) => CA.contieneTermine(pagliai[i], p)).map((t) => t.chat)).size;
-    const parole = [...new Set(CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda))]
-      .filter((p) => !diCortesia(p))
-      .filter((p) => { const n = inQuante(p); return n >= 1 && n <= comune; });
-    if (parole.length < MIN_PAROLE_RICORDO) return [];
-    const quante = pagliai.map((s) => parole.filter((p) => CA.contieneTermine(s, p)).length);
-    const migliore = quante.reduce((m, n) => Math.max(m, n), 0);
-    if (migliore < MIN_PAROLE_RICORDO) return [];
-    const presi = lista.filter((_t, i) => quante[i] === migliore);
+    const pagliai = lista.map((t) => CA.pagliaio(`${t.titolo || ''} ${t.testo || ''}`));
+    const parole = CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).filter((p) => !diCortesia(p));
+    const pesi = CA.pesiDelleParole(parole, pagliai, (i) => lista[i].chat);
+    if (pesi.size < MIN_PAROLE_RICORDO) return [];
+    const presenti = [...pesi.keys()];
+    const punti = pagliai.map((p) => {
+      const r = CA.punteggio(p, presenti, { pesi });
+      return r.piene >= MIN_PAROLE_RICORDO && r.punti >= SOGLIA_PAROLE_RICORDO ? r.punti : 0;
+    });
+    const migliore = punti.reduce((m, n) => Math.max(m, n), 0);
+    if (!migliore) return [];
+    const presi = lista.filter((_t, i) => punti[i] >= migliore - 1e-9);
     return scegliRicordi(presi.slice(-MAX_RICORDI).map((t) => ({ tratto: t, score: 1 })));
   }
 
   // ── La finestra del modello ───────────────────────────────────────────────
-  // Il rifiuto di un fornitore perché la richiesta supera la finestra del modello: null se è un altro errore.
-  // Le misure, quando il messaggio le dice, servono a stringere il tratto quanto basta e non di più.
-  const NUMERO = '(\\d[\\d,.\']*)';
-  const numeroDa = (s, re) => {
-    const m = s.match(re);
-    const n = m ? Number(String(m[1]).replace(/[,.']/g, '')) : NaN;
-    return Number.isFinite(n) && n > 0 ? n : null;
-  };
-  function troppoLungo(err) {
-    const st = Number(err && err.status);
-    if (Number.isFinite(st) && st > 0 && ![400, 413, 422].includes(st)) return null;
-    const s = String((err && (err.message || err.error)) || err || '');
-    if (!/maximum context|context[ _-]?(length|window)|context limit:|too many tokens|prompt is too long|input is too long|reduce the length of the (messages|prompt)/i.test(s)) return null;
-    // Anthropic ha due forme: «prompt is too long: 214263 tokens > 200000 maximum» (il solo ingresso) e, quando a far
-    // sforare è il tetto della risposta, «exceed context limit: 188240 + 21333 > 200000» (ingresso + tetto > finestra).
-    const somma = s.match(new RegExp(`context limit:?\\s*${NUMERO}\\s*\\+\\s*${NUMERO}\\s*>\\s*${NUMERO}`, 'i'));
-    if (somma) {
-      const [a, b, f] = somma.slice(1, 4).map((x) => Number(String(x).replace(/[,.']/g, '')));
-      if (a > 0 && b > 0 && f > 0) return { ingresso: a, max: f, chiesti: a + b };
-    }
-    // OpenRouter mette nel chiesto anche il tetto della risposta e dice a parte l'ingresso («69000 of text input»):
-    // solo quando c'è, `ingresso`.
-    const ingresso = numeroDa(s, new RegExp(`${NUMERO} of (?:text )?input`, 'i'));
-    return {
-      ...(ingresso ? { ingresso } : {}),
-      max: numeroDa(s, new RegExp(`maximum context (?:length|window) (?:is|of) ${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`context (?:length|window|limit)[^0-9]{0,24}${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`tokens? > ${NUMERO} maximum`, 'i')),
-      chiesti: numeroDa(s, new RegExp(`requested (?:about )?${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`(?:prompt|input) (?:is|has|contains) ${NUMERO}`, 'i'))
-        || numeroDa(s, new RegExp(`too long: ${NUMERO} tokens? >`, 'i')),
-    };
-  }
 
-  // Il rifiuto di una richiesta per le immagini che porta: modello di solo testo, troppe immagini, richiesta troppo grossa.
-  function rifiutaImmagini(err) {
-    const st = Number(err && err.status);
-    if (st === 413) return true;
-    if (Number.isFinite(st) && st > 0 && ![400, 404, 415, 422].includes(st)) return false;
-    const s = String((err && (err.message || err.error)) || err || '');
-    return /imag|vision|multi-?modal|content must be a string|payload too large|entity too large/i.test(s);
-  }
-
-  // Il tetto in token con cui riprovare dopo quel rifiuto. `caratteri`: tutta la richiesta; `caratteriTratto`: la
-  // parte che si può stringere. Con le misure si va un po' sotto la finestra; senza, il tratto si dimezza.
-  const MARGINE_FINESTRA = 0.85;
-  function tettoDopoRifiuto({ max = null, chiesti = null, caratteri = 0, caratteriTratto = 0 } = {}) {
-    const ct = Math.max(0, Number(caratteriTratto) || 0);
-    if (!ct) return null;
-    let restano = ct / 2;
-    if (max && chiesti && chiesti > max && caratteri > 0) {
-      restano = Math.min(ct * 0.9, (caratteri * (max / chiesti) * MARGINE_FINESTRA) - (caratteri - ct));
-    }
-    return Math.max(0, Math.floor(Math.max(0, restano) / CARATTERI_PER_TOKEN));
-  }
-
-  // Una rilettura (CERCA_CHAT con l'id) sta nella finestra fin dal primo tentativo (#868.7), con la richiesta già fatta
-  // (`occupati`) e il tetto della risposta, che il fornitore conta dentro. Mai sotto il minimo: il resto si legge a pezzi.
-  const RILETTURA_MIN = 8000;
-  // Lo spazio della finestra che si lascia alla risposta prima di mandare: al più un quarto, perché un tetto largo non
-  // tolga contesto alla chat; se testo più tetto sforano, il fornitore rifà la richiesta col tetto che ci sta (#1302).
-  const riservaRisposta = (risposta, finestra) => Math.min(Math.max(0, Number(risposta) || 0), finestra / 4);
-  function capRilettura({ tetto = TETTI_DI_SERIE.token, finestra = null, occupati = 0, risposta = 0 } = {}) {
-    let token = Number(tetto) > 0 ? Number(tetto) : TETTI_DI_SERIE.token;
-    const f = Number(finestra);
-    if (Number.isFinite(f) && f > 0) {
-      const riserva = riservaRisposta(risposta, f);
-      token = Math.min(token, f * MARGINE_FINESTRA - Math.max(0, Number(occupati) || 0) - riserva);
-    }
-    return Math.max(RILETTURA_MIN, Math.floor(token * CARATTERI_PER_TOKEN));
-  }
-
-  // Dopo un rifiuto per finestra, i caratteri che restano alle riletture del turno (null se già al minimo). Con la finestra
-  // detta dal rifiuto vale la misura del primo tentativo: il turno dopo, che se le ritrova davanti, ci sta ancora.
-  function rilettureDopoRifiuto({ max = null, chiesti = null, caratteri = 0, caratteriRiletture = 0, n = 1, risposta = 0, fuori = 0 } = {}) {
-    const minimo = RILETTURA_MIN * Math.max(1, n);
-    const cr = Math.max(0, Number(caratteriRiletture) || 0);
-    if (cr <= minimo) return null;
-    let resta = Math.floor((tettoDopoRifiuto({ max, chiesti, caratteri, caratteriTratto: cr }) || 0) * CARATTERI_PER_TOKEN);
-    if (max) {
-      const occupati = Math.ceil((Math.max(0, caratteri - cr) + Math.max(0, Number(fuori) || 0)) / CARATTERI_PER_TOKEN);
-      resta = Math.min(resta, capRilettura({ tetto: Infinity, finestra: max, occupati, risposta }));
-    }
-    return Math.max(minimo, resta);
-  }
-
-  // I caratteri da togliere perché la richiesta (strumenti compresi) stia nella finestra insieme al tetto della risposta,
-  // che il fornitore conta dentro: 0 se ci sta o se la finestra non si sa.
-  function eccessoNellaFinestra({ finestra = null, caratteri = 0, risposta = 0, margine = MARGINE_FINESTRA } = {}) {
-    const f = Number(finestra);
-    if (!Number.isFinite(f) || f <= 0) return 0;
-    const riserva = riservaRisposta(risposta, f);
-    return Math.max(0, Math.ceil((Number(caratteri) || 0) - (f * margine - riserva) * CARATTERI_PER_TOKEN));
-  }
-  // Le pagine si accorciano prima di mandare con un margine stretto: sbagliare la stima costa un rifiuto, che non si
-  // paga e porta le misure; un margine largo toglierebbe al modello pagine che ci stavano.
-  const MARGINE_PAGINE = 0.95;
-
-  // Dopo un rifiuto per finestra, i caratteri da togliere: in proporzione con le misure, dalla stima con la sola
-  // finestra; null se il rifiuto non dice abbastanza (chi taglia dimezza). Il tetto della risposta occupa la finestra
-  // ma non si accorcia togliendo caratteri: va fuori dalla proporzione, o le pagine si tagliano molto oltre (#1596).
-  // Margine stretto come prima di mandare: un taglio corto costa un altro rifiuto, con misure nuove.
-  function eccessoDopoRifiuto({ max = null, chiesti = null, ingresso = null, caratteri = 0, risposta = 0 } = {}) {
-    const c = Math.max(0, Number(caratteri) || 0);
-    if (max && chiesti && chiesti > max && c > 0) {
-      const dentro = ingresso && ingresso < chiesti ? ingresso : chiesti;
-      const fuori = dentro < chiesti ? chiesti - dentro : Math.min(Math.max(0, Number(risposta) || 0), max / 2);
-      const posto = max - fuori;
-      const e = posto > 0 ? Math.ceil(c - c * (posto / dentro) * MARGINE_PAGINE) : 0;
-      return e > 0 ? e : null;
-    }
-    const stimato = max ? eccessoNellaFinestra({ finestra: max, caratteri: c, risposta }) : 0;
-    return stimato > 0 ? stimato : null;
-  }
-
-  // #1596 — quanto resta, in caratteri, di ogni pagina letta nel turno perché insieme stiano nella finestra. `pagine`:
-  // le lunghezze nell'ordine in cui tenerle. Le prime restano intere, la prima che non ci sta resta a metà se ne avanza
-  // il minimo, le altre scendono a 0 (titolo e indirizzo, che costano PESO_RIMANDO ciascuna, la prima esclusa: resta
-  // quasi sempre, e il margine della finestra copre il caso in cui no).
-  const PAGINA_MIN = 4000;
-  const PESO_RIMANDO = 800;
-  function pagineDaTenere(pagine, eccesso) {
-    const lunghe = (Array.isArray(pagine) ? pagine : []).map((n) => Math.max(0, Math.floor(Number(n) || 0)));
-    const e = Math.max(0, Math.ceil(Number(eccesso) || 0));
-    if (!e) return lunghe;
-    let resta = lunghe.reduce((s, n) => s + n, 0) - e - PESO_RIMANDO * Math.max(0, lunghe.length - 1);
-    return lunghe.map((n) => {
-      if (n <= resta) { resta -= n; return n; }
-      if (resta < PAGINA_MIN) return 0;
-      const tenuti = resta;
-      resta = 0;
-      return tenuti;
-    });
-  }
-
-  // La riga sotto la risposta sulle pagine rimaste fuori (#1596): `pagine` è [{ url, parziale }]. Nomina i siti e non i
-  // titoli, perché la frase resta fra le parole di Filo e un titolo lo scrive chi possiede la pagina.
+  // La riga sotto la risposta sulle letture rimaste fuori (#1596): `pagine` è [{ url, origine, parziale, intera, tipo }], `tipo`
+  // 'documento' per i documenti e i file dell'Editor (#1596.1). Nomina i siti e non i titoli né i nomi dei file, perché la
+  // frase resta fra le parole di Filo e un titolo lo scrive chi possiede la pagina o chi ha mandato il file.
   function sitoDi(url) {
     try { return new URL(String(url || '')).hostname.replace(/^www\./, ''); } catch (_) { return ''; }
   }
@@ -816,20 +745,63 @@
     if (!siti.length) return '';
     return ` (${siti.length === 1 ? siti[0] : `${siti.slice(0, -1).join(', ')} e ${siti[siti.length - 1]}`})`;
   }
+  const eDocumento = (p) => p.tipo === 'documento';
+  // `altri`: la lista segue un'altra dello stesso tipo, e si dice «un'altra», «altri 2».
+  function nomeLetture(lista, altri) {
+    const nome = (n, [uno, molti, unAltro, altriN]) => (altri ? (n === 1 ? unAltro : `${altriN} ${n}`) : (n === 1 ? uno : `${n} ${molti}`));
+    const pagine = lista.filter((p) => !eDocumento(p));
+    const documenti = lista.filter(eDocumento);
+    const parti = [];
+    if (pagine.length) parti.push(`${nome(pagine.length, ['una pagina', 'pagine', 'un\'altra', 'altre'])}${elencoSiti(pagine)}`);
+    if (documenti.length) parti.push(nome(documenti.length, ['un documento', 'documenti', 'un altro', 'altri']));
+    return parti.join(' e ');
+  }
+  // Le voci sono letture, e una pagina lunga si legge a pezzi (#1596.5): si conta per lettura d'origine (`origine`, o
+  // l'indirizzo). Se un suo pezzo è arrivato al modello (`parziale`, o `intera` per uno arrivato tutto) è tenuta in parte;
+  // arrivata tutta non si nomina.
+  function perOrigine(voci) {
+    const gruppi = new Map();
+    voci.forEach((p, i) => {
+      const o = String(p.origine || p.url || '');
+      const k = o ? `${p.tipo || ''}|${o}` : i;
+      if (!gruppi.has(k)) gruppi.set(k, []);
+      gruppi.get(k).push(p);
+    });
+    return [...gruppi.values()].filter((g) => !g.every((p) => p.intera)).map((g) => ({
+      url: g[0].url, tipo: g[0].tipo, parziale: g.some((p) => p.parziale || p.intera), aPezzi: g.length > 1,
+    }));
+  }
   function frasePagineLasciate(pagine) {
-    const lista = (Array.isArray(pagine) ? pagine : []).filter((p) => p && typeof p === 'object');
+    const lista = perOrigine((Array.isArray(pagine) ? pagine : []).filter((p) => p && typeof p === 'object'));
     if (!lista.length) return '';
     const fuori = lista.filter((p) => !p.parziale);
     const meta = lista.filter((p) => p.parziale);
+    const unTipo = (l) => l.every(eDocumento) || !l.some(eDocumento);
+    const altri = fuori.length > 0 && unTipo([...fuori, ...meta]);
     const parti = [];
-    if (fuori.length) parti.push(`ho lasciato fuori ${fuori.length === 1 ? 'una pagina' : `${fuori.length} pagine`}${elencoSiti(fuori)}`);
-    if (meta.length) {
-      const quali = meta.length === 1 ? (fuori.length ? 'un\'altra' : 'una pagina') : (fuori.length ? `altre ${meta.length}` : `${meta.length} pagine`);
-      parti.push(`di ${quali}${elencoSiti(meta)} ho tenuto solo l'inizio`);
-    }
+    if (fuori.length) parti.push(`ho lasciato fuori ${nomeLetture(fuori, false)}`);
+    // Di una letta a pezzi può essere arrivato l'ultimo, non l'inizio.
+    if (meta.length) parti.push(`di ${nomeLetture(meta, altri)} ho tenuto solo ${meta.some((p) => p.aPezzi) ? 'una parte' : 'l\'inizio'}`);
     const piu = lista.length > 1;
+    const conDocumenti = lista.some(eDocumento);
+    const pronome = piu ? (conDocumenti ? 'rileggerli' : 'rileggerle') : (conDocumenti ? 'rileggerlo' : 'rileggerla');
     return `Il modello non riusciva a leggere tutto insieme, così ${parti.join(' e ')}. `
-      + `Se ${piu ? 'ti servono, chiedimi di rileggerle' : 'ti serve, chiedimi di rileggerla'}.`;
+      + `Se ${piu ? 'ti servono' : 'ti serve'}, chiedimi di ${pronome}.`;
+  }
+  // Il rovescio della frase qui sopra, per il modello: una lettura tolta (`fuori`) o accorciata fino al carattere `fino`
+  // dalla ripartizione del turno. Un testo solo per pagine, documenti e file dell'Editor (#1702.1); `rileggi(n)` è la
+  // chiamata che riprende dal carattere n.
+  function avvisoRipartizione({ soggetto, femminile = false, rileggi, da = 0, fuori = false, fino = 0, totale = 0 }) {
+    const lo = femminile ? 'la' : 'lo';
+    if (fuori) {
+      return `[${soggetto} ${femminile ? 'letta ma lasciata' : 'letto ma lasciato'} fuori: con le altre letture di questo turno `
+        + 'non stava nella memoria del modello. Il testo non lo hai davanti: non inventarlo e rispondi con quello che hai. '
+        + `Non rilegger${lo} in questo turno; sotto la tua risposta Filo dice all'utente cosa ha lasciato fuori, e se lui lo `
+        + `chiede ${lo} rileggi da solo con ${rileggi(da)}.]`;
+    }
+    return `[Letto fino al carattere ${fino}${totale > 0 ? ` su ${totale}` : ''}: il resto non stava nella memoria del modello `
+      + 'insieme alle altre letture di questo turno. Rispondi con quello che hai e, se il dato manca, dillo; non '
+      + `rilegger${lo} in questo turno: se l'utente lo chiede, il seguito lo leggi da solo con ${rileggi(fino)}.]`;
   }
 
   // Quello che il modello ha già davanti dall'archivio: i pezzi ripescati nei turni prima e le conversazioni rilette
@@ -988,13 +960,15 @@
 
   global.SN_FILO_CONTESTO = {
     TETTI_DI_SERIE, LIMITI, DURATE_CACHE, durataIn, CARATTERI_PER_TOKEN, tettoDelTratto, MESSAGGI_CON_ESITI, MESSAGGI_DELLA_CHAT, QUOTA_RIPRESI, SOGLIA_RICORDO, MAX_RICORDI,
-    TOKEN_PER_IMMAGINE, MAX_IMMAGINI_RIMANDATE, MAX_CARATTERI_IMMAGINI, tokenDi, caratteriDi, numeroImmagini, notaImmagini, notaRisposta, conCitazioni,
-    tetti, numeroIn, NUMERI_DEI_TETTI, campoDelTetto, numeroDelTetto, limitiAiCampi, stimatoreSoglia, stimaToken, taglio, passoTaglio, etichettaChat, quando, intestazione, chiave,
-    ESTERNO_COMANDO, ESTERNO_RACCONTO, ESTERNO_AIUTO, letturaDaFuori, daFuoriDi, classeDelMessaggio, classeDelleRisposte, trattoComeAzione,
+    TOKEN_PER_IMMAGINE, MAX_IMMAGINI_RIMANDATE, MAX_CARATTERI_IMMAGINI, fotoNeiTetti, tokenDi, caratteriDi, numeroImmagini, notaImmagini, notaRisposta, conCitazioni,
+    tetti, numeroIn, NUMERI_DEI_TETTI, campoDelTetto, numeroDelTetto, limitiAiCampi, stimatoreSoglia, stimatoreBudget, stimatoreMemoria, stimaToken, taglio, passoTaglio, etichettaChat, quando, intestazione, chiave,
+    ESTERNO_COMANDO, ESTERNO_RACCONTO, ESTERNO_AIUTO, letturaDaFuori, daFuoriDi, fraseDellUtente, pagineAlModello, classeDelMessaggio, classeDelleRisposte, trattoComeAzione,
     provenienzaDellaChat, provenienzaDelFrammento, finestra, tratti, testoPerIndice, scegliRicordi, ricordiPerParole, testoRicordo,
     MARGINE_RICORDO, MIN_CONFRONTI_RICORDO, ricordiPerVicinanza, domandaConArgomento, rendiRicordi,
-    troppoLungo, tettoDopoRifiuto, rifiutaImmagini, pianoDellaCache, richiesta, indiceDellaDomanda, rendiMessaggio: rendi, conGiro,
-    RILETTURA_MIN, capRilettura, rilettureDopoRifiuto, giaDavanti, senzaCancellati, ricordoComeAzione,
-    eccessoNellaFinestra, MARGINE_PAGINE, eccessoDopoRifiuto, PAGINA_MIN, PESO_RIMANDO, pagineDaTenere, frasePagineLasciate,
+    pianoDellaCache, richiesta, indiceDellaDomanda, rendiMessaggio: rendi, conGiro,
+    giaDavanti, senzaCancellati, ricordoComeAzione, frasePagineLasciate, avvisoRipartizione,
   };
+  // Le misure della finestra del modello stanno in un file loro, e si leggono da qui come sempre.
+  if (!global.SN_FILO_FINESTRA_MODELLO && typeof require === 'function') require('./filoFinestraModello.js');
+  Object.assign(global.SN_FILO_CONTESTO, global.SN_FILO_FINESTRA_MODELLO);
 })(typeof globalThis !== 'undefined' ? globalThis : self);

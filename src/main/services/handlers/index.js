@@ -15,6 +15,7 @@ const DOMINI = [
   () => require('./credits'),
   () => require('./wallet'), // #598 — chiave personale, inviti, registro d'uso
   () => require('./contatori'), // #969 — i contatori giornalieri anonimi
+  () => require('./statistiche'), // #3115 — le fotografie del giorno delle Statistiche feedback
   () => require('./avvisoCrediti'), // #818 — l'avviso prima che i crediti finiscano, coi rimedi
   () => require('./board'),
   () => require('./decks'),
@@ -25,6 +26,7 @@ const DOMINI = [
   () => require('./testoDeiCampi'), // #2378 — il testo scritto nei campi dei siti che non si perde
   () => require('./menuDelSito'), // #975 — il menu che un sito si disegna da sé
   () => require('./filoSpento'), // #843 — Filo spento o riacceso su un sito dal tasto destro
+  () => require('./eccezioniSiti'), // #1813 — pubblicità, finestre, sito bloccato e riquadri nascosti per sito
   () => require('./redteam'),
   () => require('./inPausa'), // #1592 — Bacheca e Mazzi in pausa per chi non è owner
   () => require('./parolaOwner'), // #2070 — la parola d'ordine che «Discutiamone» copia
@@ -32,6 +34,10 @@ const DOMINI = [
   () => require('./file'), // #950 — nome sensato ai file dell'utente
   () => require('./trascini'), // #2300 — il contenuto dei trascinamenti interni, dietro un gettone
   () => require('./barraSiti'), // #1803 — la barra dei siti della nuova scheda
+  () => require('./chatPura'), // #1381 — la Chat pura: conversazioni isolate coi modelli scelti
+  () => require('./scacchissimi'), // #1378 — le chiamate del gioco ai modelli, dal cancello di Filo
+  () => require('./altreApp'), // #779 — il componente che fa agire Filo sulle altre applicazioni
+  () => require('./fileCodice'), // #1435 — i file del computer aperti nella vista codice dell'Editor
 ];
 
 module.exports = function registraDomini(on, handlerCtx) {

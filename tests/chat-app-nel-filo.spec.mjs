@@ -36,10 +36,12 @@ async function prepara(app) {
       if (tutto.includes('preparare la dashboard')) return fatto('{"message":"","suggestions":[]}');
       if (/CARTE CANDIDATE/.test(ultimo)) return fatto(JSON.stringify({ keep: (ultimo.match(/^\d+(?=\. )/gm) || []).map(Number) }));
       if (sistema.includes('# Protocollo di risposta')) {
-        const nellEditor = sistema.includes('Il documento aperto nell\'Editor');
+        // Il documento dell'Editor arriva nel passo, in testa all'ultimo messaggio, non nel sistema (#1098).
+        const nellEditor = tutto.includes('Il documento aperto nell\'Editor');
         return fatto(JSON.stringify({ text: nellEditor ? 'Il capitolo sui licheni va accorciato di metà.' : 'Il pulsante Iscriviti è in alto a destra.', status: 'done' }));
       }
-      if (sistema.includes('deck builder per Magic')) return fatto(JSON.stringify({ reply: 'Per questo mazzo servono più pescate.' }));
+      // La chat dei Mazzi lavora con gli strumenti (#976): una conversazione è testo, senza modulo.
+      if (sistema.includes('deck builder per Magic')) return fatto('Per questo mazzo servono più pescate.');
       return fatto('{}');
     };
     P.completeWithFallback = async (o) => risposta(o);
@@ -246,7 +248,7 @@ test('la riga si toglie dal filo col tasto destro, e la ricerca del filo la trov
   await expect(riga.locator('.dash-riga-app-ora')).toHaveText('copiato');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain('Tu: Mi riassumi i licheni?');
   await riga.locator('.dash-riga-app-testa').click({ button: 'right' });
-  await menu.getByText('Togli dal filo', { exact: true }).click();
+  await menu.getByText('Cancella dal filo per sempre', { exact: true }).click();
   await clickConfirm(casa, 'ok');
   await expect(riga).toHaveCount(0);
   await expect.poll(async () => (await righeFilo(app)).length).toBe(0);

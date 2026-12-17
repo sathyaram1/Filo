@@ -13,14 +13,23 @@ const RIPROVA_MS = 60_000;
 const copie = new Map();
 const ascoltatori = new Set();
 let leggi = null;
+// Lettura e tentativo fallito valgono per l'account che li ha fatti: chi entra dopo legge il suo (#991.1).
 let inCorso = null;
-let fallitaIl = 0;
+let inCorsoPer = null;
+let fallita = { per: null, il: 0 };
 
 // Le schede già aperte tengono la loro copia: un cambio va detto a loro, non aspetta il loro tasto destro.
 function suCambio(fn) {
   if (typeof fn === 'function') ascoltatori.add(fn);
   return () => ascoltatori.delete(fn);
 }
+
+function avvisa() {
+  for (const fn of ascoltatori) { try { fn(); } catch (_) {} }
+}
+
+// Un altro account ha un'altra copia: le schede aperte richiedono la voce subito, non al secondo tasto destro (#991.1).
+if (typeof auth.suAccount === 'function') auth.suAccount(avvisa);
 
 function chi() {
   if (!auth.isSignedIn()) return null;
@@ -35,21 +44,25 @@ function ricorda(risposta, account = chi()) {
   const prima = !!copie.get(account)?.verificato;
   copie.set(account, { verificato: risposta.verified, letto: Date.now() });
   if (prima === risposta.verified) return;
-  for (const fn of ascoltatori) { try { fn(risposta.verified); } catch (_) {} }
+  avvisa();
 }
 
 function rileggi() {
-  if (inCorso) return inCorso;
   const account = chi();
-  if (account == null || !leggi || Date.now() - fallitaIl < RIPROVA_MS) return Promise.resolve();
-  inCorso = Promise.resolve()
+  if (inCorso && inCorsoPer === account) return inCorso;
+  if (account == null || !leggi) return Promise.resolve();
+  if (fallita.per === account && Date.now() - fallita.il < RIPROVA_MS) return Promise.resolve();
+  const segnaFallita = () => { fallita = { per: account, il: Date.now() }; };
+  const lettura = Promise.resolve()
     .then(() => leggi())
     .then((r) => {
       if (r && typeof r.verified === 'boolean' && !r.paused) ricorda(r, account);
-      else fallitaIl = Date.now();
-    }, () => { fallitaIl = Date.now(); })
-    .finally(() => { inCorso = null; });
-  return inCorso;
+      else segnaFallita();
+    }, segnaFallita)
+    .finally(() => { if (inCorso === lettura) { inCorso = null; inCorsoPer = null; } });
+  inCorso = lettura;
+  inCorsoPer = account;
+  return lettura;
 }
 
 // Quello che si sa adesso; una copia mancante o scaduta si rilegge in sottofondo e vale dalla domanda dopo.

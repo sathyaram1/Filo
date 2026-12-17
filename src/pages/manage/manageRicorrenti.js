@@ -52,6 +52,7 @@
     avviso: '',
     ricorrenti: [],
     ambiti: [],
+    scala: null,
     modifica: new Set(),
     // Per ricorrente (NUOVO per quello da creare) solo i campi toccati: il resto segue il server (patterns/una-pagina-di-impostazioni-manda-solo-quello-che-tocchi.md).
     bozze: new Map(),
@@ -404,7 +405,7 @@
       ? `di solito ${dollari(cur.tetto.mediana)} a corsa, circa ${dollari(Math.round(alMese(cur.tetto, v.giorni)))} al mese` : 'nessuna corsa finita ancora');
     scelte.append(
       scelta('Ambito', ambito, 'Cosa può fare l’agente: l’elenco degli ambiti è in fondo alla scheda'),
-      scelta('Urgenza', urgenza, 'Più alta passa prima. I feedback a priorità 3 stanno da 50 in su, «Gestisci la risposta» a 47.'),
+      scelta('Urgenza', urgenza, K.urgenzaAiuto(stato.scala)),
       scelta('Modello', modello), scelta('Sforzo', sforzo),
       scelta('Tetto a corsa ($)', tetto, stimaTesto(cur && cur.tetto, v.giorni)), stima,
     );
@@ -614,6 +615,9 @@
     stato.errore = '';
     stato.ricorrenti = (Array.isArray(r.ricorrenti) ? r.ricorrenti : []).filter((x) => x && typeof x.id === 'string' && x.id);
     stato.ambiti = Array.isArray(r.ambiti) && r.ambiti.length ? r.ambiti.filter((a) => a && typeof a.nome === 'string') : (A ? A.elenco() : []);
+    stato.scala = r.scala || null;
+    // Un modulo aperto non si rifà per la scala: il suo aiuto si aggiorna dov'è.
+    for (const u of document.querySelectorAll('#panel-ricorrenti [data-campo="urgenza"]')) u.parentElement.title = K.urgenzaAiuto(stato.scala);
     // Una bozza di un ricorrente che non c'è più non ha dove stare.
     for (const id of [...stato.bozze.keys()]) {
       if (id !== NUOVO && !trova(id)) { stato.bozze.delete(id); stato.modifica.delete(id); }
@@ -659,7 +663,9 @@
   // Un esito riuscito dice che è andata e poi lascia il posto; un errore resta finché non si rifà qualcosa.
   function esitoBreve(id, e) {
     stato.esito.set(id, e);
-    setTimeout(() => { if (stato.esito.get(id) === e) { stato.esito.delete(id); disegna(); } }, 8000);
+    // Quanto resta lo dice la durata degli avvisi delle Preferenze (#1289); a 0 resta finché non si rifà qualcosa.
+    const ms = window.SN_AVVISI.durata(8000);
+    if (ms > 0) setTimeout(() => { if (stato.esito.get(id) === e) { stato.esito.delete(id); disegna(); } }, ms);
   }
 
   async function scrivi(id, azione, msg) {

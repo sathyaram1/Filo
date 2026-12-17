@@ -72,12 +72,19 @@
     for (const el of [striscia, pannello]) el.addEventListener('mousedown', (e) => { if (!siScrive(e.target)) e.preventDefault(); });
 
     // ── posa: a sinistra della barra di scorrimento, e dell'Aiuto se è aperto lì ──
+    // largo: quanto l'Aiuto occupa dal bordo destro; sotto: quanto è alta, dal fondo, la sua casella quando è ridotto.
     function aiutoADestra() {
+      const nessuno = { largo: 0, ridotto: false, sotto: 0 };
       const a = document.querySelector('html > .sn-sidebar');
-      if (!a || a.classList.contains('sn-sidebar-nascosta')) return 0;
+      if (!a || a.classList.contains('sn-sidebar-nascosta')) return nessuno;
       const r = a.getBoundingClientRect();
-      if (!r.width || r.right < window.innerWidth - 420) return 0;
-      return Math.max(0, window.innerWidth - r.left + 8);
+      if (!r.width || r.right < window.innerWidth - 420) return nessuno;
+      const ridotto = a.classList.contains('sn-sidebar-collapsed');
+      return {
+        largo: Math.max(0, window.innerWidth - r.left + 8),
+        ridotto,
+        sotto: ridotto ? Math.max(0, Math.round(window.innerHeight - r.top + 8)) : 0,
+      };
     }
     function barraDiScorrimento() {
       const sc = opts.scorrimento && opts.scorrimento();
@@ -86,6 +93,8 @@
       return Math.max(0, Math.round(window.innerWidth - (r.left + sc.clientLeft + sc.clientWidth)));
     }
     let accanto = 0;
+    let riserva = 0;
+    let ridotto = false;
     let stretto = false;
     let aiutoSpinge = false;
     const tiene = () => opzioni.bloccato && !stretto;
@@ -93,14 +102,20 @@
     let transito = 0;
     function posa() {
       const barra = barraDiScorrimento();
-      const aiuto = aiutoADestra();
+      const a = aiutoADestra();
+      // Ridotto alla casella l'Aiuto non occupa la colonna: striscia e pannello stanno sul bordo, sopra la casella (#1433.2).
+      ridotto = a.ridotto;
+      const aiuto = ridotto ? 0 : a.largo;
       accanto = Math.max(0, aiuto - barra);
+      riserva = Math.max(0, a.largo - barra);
       html.style.setProperty('--pd-barra', `${barra}px`);
       html.style.setProperty('--pd-destra', `${Math.max(barra, aiuto)}px`);
+      html.style.setProperty('--pd-sotto', `${a.sotto}px`);
       html.classList.toggle('pd-accanto', aiuto > barra);
+      html.classList.toggle('pd-sopra-casella', a.sotto > 0);
       const eraStretto = stretto;
       stretto = window.innerWidth - Math.max(barra, aiuto) - LARGHEZZA < MIN_FOGLIO;
-      aiutoSpinge = accanto > 0 && window.innerWidth - Math.max(barra, aiuto) >= MIN_FOGLIO;
+      aiutoSpinge = riserva > 0 && window.innerWidth - Math.max(barra, a.largo) >= MIN_FOGLIO;
       if (stretto !== eraStretto && opzioni.bloccato) {
         // Bloccato in una finestra stretta si comporta da sbloccato, e torna a tenere aperto appena c'è spazio.
         if (stretto && aperto && !dentro) chiudi();
@@ -114,8 +129,10 @@
     const nelTransito = (t) => !!(accanto && t && t.nodeType === 1 && t.closest && t.closest('html > .sn-sidebar'));
     // Una regola sola: il foglio fa posto a ciò che sta fisso a destra, l'Aiuto aperto (anche ridotto, così un clic non
     // risistema il testo) e il pannello bloccato. Sotto MIN_FOGLIO l'Aiuto torna sopra il foglio, come il lucchetto.
+    // Con l'Aiuto ridotto il pannello bloccato prende la sua colonna: il foglio si stringe del solo pannello.
     function spingi() {
-      const spinta = (aperto && tiene() ? LARGHEZZA : 0) + (aiutoSpinge ? accanto : 0);
+      const bloccato = aperto && tiene();
+      const spinta = bloccato && ridotto ? LARGHEZZA : (bloccato ? LARGHEZZA : 0) + (aiutoSpinge ? riserva : 0);
       html.style.setProperty('--pd-spinta', `${spinta}px`);
     }
     window.addEventListener('resize', posa);
@@ -314,6 +331,7 @@
     }
 
     // ── menu proprio (patterns/menu-contestuale-proprio-nelle-pagine-filo-preventdefault.md) ──
+    let menuIcone = false;
     function chiudiMenu() {
       if (!menuEl) return;
       menuEl.remove();
@@ -324,6 +342,12 @@
     function apriMenu(x, y, voci) {
       chiudiMenu();
       if (!voci.length) return;
+      // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
+      const I = window.SN_MENU_ICONS;
+      if (I && I.apriVoci && I.apriVoci({
+        x, y, alChiudere: () => { menuIcone = false; },
+        voci: voci.map((v) => ({ label: v.etichetta, onClick: () => { try { v.fa(); } catch (_) {} } })),
+      })) { menuIcone = true; return; }
       const m = document.createElement('div');
       m.className = 'sn-select-pop pd-menu';
       m.setAttribute('role', 'menu');
@@ -406,8 +430,9 @@
 
     function fermaUscita() { if (timerUscita) { clearTimeout(timerUscita); timerUscita = null; } }
     // La striscia è sua: aperto con un clic, il pannello scivola sotto il puntatore fermo, che resta sopra di lei.
+    // Anche il menu a icone aperto dai suoi strumenti (#2555): sceglierci una voce non chiude il pannello.
     const suoi = (t) => !!(t && t.nodeType === 1 && (t === striscia || pannello.contains(t) || (menuEl && menuEl.contains(t))
-      || (opts.appartiene && opts.appartiene(t))));
+      || (menuIcone && !!t.closest && !!t.closest('.sn-menu')) || (opts.appartiene && opts.appartiene(t))));
     // L'unica regola per l'uscita del puntatore: non chiude chi ci sta lavorando (dentro, un trascinamento, un menu, la
     // tastiera in un suo campo); il tasto, la chat e il lucchetto lo tengono finché si clicca fuori.
     const scriveQui = () => siScrive(document.activeElement) && suoi(document.activeElement);
@@ -420,12 +445,20 @@
       }, opzioni.uscitaMs);
     }
 
-    document.addEventListener('mouseover', (e) => {
-      if (!aperto) return;
+    // Un riquadro suo che si chiude sotto il puntatore fermo (Salva, Annulla) lascia sotto di lui il foglio: non è
+    // un'uscita finché il puntatore non si muove (#1433.1).
+    let fermoA = null;
+    const fermo = (e) => !!fermoA && e.clientX === fermoA.x && e.clientY === fermoA.y;
+    function sopra(e) {
       if (suoi(e.target)) {
+        fermoA = { x: e.clientX, y: e.clientY };
         fermaUscita();
         if (!dentro) { dentro = true; riferisci(); }
-      } else if (nelTransito(e.target)) {
+        return;
+      }
+      if (fermo(e)) return;
+      fermoA = null;
+      if (nelTransito(e.target)) {
         // Sopra l'Aiuto accanto si passa per andare al pannello o venirne: si chiude uscendo sul foglio o con un clic.
         fermaUscita();
         if (dentro) { dentro = false; riferisci(); }
@@ -433,6 +466,12 @@
         dentro = false;
         programmaUscita();
       }
+    }
+    document.addEventListener('mouseover', (e) => { if (aperto) sopra(e); }, true);
+    document.addEventListener('mousemove', (e) => {
+      if (!aperto) return;
+      if (suoi(e.target)) fermoA = { x: e.clientX, y: e.clientY };
+      else if (fermoA && !fermo(e)) sopra(e);
     }, true);
     // Il puntatore esce dalla pagina (verso il bordo, la fila delle schede, fuori dalla finestra).
     document.addEventListener('mouseout', (e) => {

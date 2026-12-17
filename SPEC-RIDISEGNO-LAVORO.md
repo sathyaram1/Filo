@@ -2,7 +2,7 @@
 
 Bozza del 27/10/2026, dalle decisioni prese in chat con l'owner. Cambia come si
 sceglie e si accende il lavoro; non cambia il canale autenticato
-(ROUTINE-AUTH-SPEC.md), la macchina a stati (FEEDBACK-STATES.md) né i controlli
+(docs/ROUTINE-AUTH-SPEC.md), la macchina a stati (FEEDBACK-STATES.md) né i controlli
 del server alla fusione. Supera l'orchestratore cieco (#1145) e il compito di
 monitoraggio di SPEC-DOMANDE § 4.3–4.8, che qui diventa il manutentore.
 
@@ -27,7 +27,7 @@ sulle tre settimane 8.000 $ per 505 fusioni su main.
 
 ## 2. Gli oggetti
 
-Il manutentore, la scala delle priorità, i tetti e il fermo dopo un guasto li rivede SPEC-MANUTENTORE.md
+Il manutentore, la scala delle priorità, i tetti e il fermo dopo un guasto li rivede docs/SPEC-MANUTENTORE.md
 (31/10/2026): dove le due dicono cose diverse vale quella.
 
 **Scheda.** Per ogni feedback aperto: titolo di 3–5 parole, riassunto sotto i
@@ -97,8 +97,8 @@ verificatore.
    settimana, meno vicino al rinnovo. I rapporti dei biglietti contano circa il
    60% del consumo vero (misura del 07/10): il manutentore usa il consumo
    dell'account, non la somma dei biglietti.
-7. **Priorità 3.** Fuori dai pacchetti, subito. Idea per dopo, non decisa: a
-   regime le priorità 3 si accendono tutte in parallelo appena arrivano.
+7. **Priorità 3.** Fuori dai pacchetti, subito, in parallelo salvo sui file di
+   un'altra 3 aperta: lì aspetta la sua fusione (FEEDBACK-STATES.md, la scala; #2680).
 8. **Figli (#N.M).** Non se ne aprono più per spezzare un lavoro: il pacchetto è
    il contenitore. I 370 figli aperti rientrano nei padri o nei pacchetti con il
    censimento (§ 5).
@@ -152,9 +152,14 @@ manutentore.
 Fatto dalla parte dell'app, con le regole in FEEDBACK-STATES.md § 3a:
 
 - manutentore: `routines/roles/manutentore.md` e `npm run manutentore --
-  contesto | rami | incroci <N>` (schede in una riga, rami in corso coi file da git);
+  contesto | rami | incroci <N>` (schede in una riga, rami in corso coi file da git, anche
+  quelli del server dal checkout di filo-security; il contesto dice quanto pesa e si
+  divide con `--priorita` e `--turno`, e dice quando manca l'indice);
 - schede: `routines/roles/scheda.md` e `npm run feedback:schede -- elenca |
-  scrivi | rileggi | stato` (Haiku scrive, Opus rilegge chi toglie lavoro e il 10%);
+  scrivi | rileggi | stato` (Haiku scrive, Opus rilegge chi toglie lavoro e il 10%;
+  l'agente ha solo Read, Grep e Glob chiusi nelle radici dei repo, riceve dallo script il
+  feedback e le fusioni che lo citano, risponde con la scheda e solo lo script la timbra e
+  la scrive, con una guardia che rimette com'era la cartella se qualcosa la tocca);
 - pacchetti: `pacchetto <N,M,…>` del manutentore, che il server fa nascere col suo testo e
   con gli originali assorbiti (#2270; prima `feedback:apri --pacchetto`, #1903, oggi tolto);
   le transizioni della pipeline `todo → done` e `archived → done` per chiudere le unite alla
@@ -207,9 +212,9 @@ B è il tetto, o `passo`).
 
 Fatto in #1785 (server da rideployare): `routineFeedback`, che dà schede e testi a un
 biglietto con l'ambito `gestione_lavoro`, o al manutentore, nell'ambiente dei riservati e salva le schede nel
-feedback (ROUTINE-AUTH-SPEC.md § 15); `feedback:leggi` e `feedback:schede` lo usano in
+feedback (docs/ROUTINE-AUTH-SPEC.md § 15); `feedback:leggi` e `feedback:schede` lo usano in
 una routine, il token dell'owner in locale.
 
-Fase 2 (#1786): il manutentore in cloud è quello di SPEC-MANUTENTORE.md (decisione del mattino e battito accesi dal
+Fase 2 (#1786): il manutentore in cloud è quello di docs/SPEC-MANUTENTORE.md (decisione del mattino e battito accesi dal
 pacemaker, #1959; il recap al posto delle note settimanali). Il censimento delle schede e la prova a secco stanno
-in SPEC-MANUTENTORE.md § 4.
+in docs/SPEC-MANUTENTORE.md § 4.

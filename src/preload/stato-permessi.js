@@ -18,7 +18,7 @@ function buildStatoPermessiCorpo(stato) {
   return `(function(){
   'use strict';
   // Presi prima della pagina: un riquadro vuoto nato dopo che lei li ha riscritti si prepara lo stesso (#798).
-  var gOPD = Object.getOwnPropertyDescriptor, defP = Object.defineProperty;
+  var gOPD = Object.getOwnPropertyDescriptor, defP = Object.defineProperty, R = Reflect.apply;
   var N = window.Notification;
   var d = typeof N === 'function' ? gOPD(N, 'permission') : null;
   var vero = d && typeof d.get === 'function' ? d.get : null;
@@ -44,11 +44,27 @@ function buildStatoPermessiCorpo(stato) {
   var ultimoGesto = 0;
   function gesto(e) { if (e.isTrusted && e.key !== 'Escape') ultimoGesto = Date.now(); }
   var chiedi = typeof N === 'function' ? N.requestPermission : null;
-  // La domanda parte sempre dalla pagina: da un riquadro vuoto Chromium non riconosce il sito che lo ha creato.
   var nativo = typeof comeNativo === 'function' ? comeNativo : function (f) { return f; };
+  // La domanda parte sempre dalla pagina: da un riquadro vuoto o srcdoc Chromium dice solo l'indirizzo, e un annuncio
+  // d'altro sito col suo srcdoc lo rende di nessuno (#1726.2). Un riquadro d'altra origine non arriva alla pagina.
+  // Il gesto visto nel riquadro va con la domanda: la pagina il clic non lo vede, e senza perderebbe il no (#1726.3).
+  function chiediDallaPagina(g) {
+    try {
+      var T = window.top;
+      if (T !== window && T.origin === window.origin) {
+        var TN = T.Notification;
+        if (typeof TN === 'function') return Promise.resolve(R(TN.requestPermission, TN, [undefined, g ? window : undefined]));
+      }
+    } catch (e) {}
+    return chiedi.call(N);
+  }
+  // Una pagina che finge il riquadro inganna solo se stessa: il no resta suo.
+  function gestoNelRiquadro(da) {
+    try { return da !== window && da.top === window && da.origin === window.origin; } catch (e) { return false; }
+  }
   var r = { requestPermission(cb) {
-    var g = Date.now() - ultimoGesto < ${gestoMs};
-    return chiedi.call(N).then(function (x) {
+    var g = Date.now() - ultimoGesto < ${gestoMs} || gestoNelRiquadro(arguments[1]);
+    return chiediDallaPagina(g).then(function (x) {
       if (x === 'denied' && g) deciso = 'denied';
       var s = leggi();
       if (typeof cb === 'function') { try { cb(s); } catch (e) {} }
@@ -66,7 +82,9 @@ function buildStatoPermessiCorpo(stato) {
       var g = gOPD({ get permission() { return leggi(); } }, 'permission').get;
       try { defP(WN, 'permission', { __proto__: null, get: nativo(g, wd.get, 'get permission'), enumerable: wd.enumerable, configurable: true }); } catch (e) {}
       if (typeof chiedi === 'function' && typeof WN.requestPermission === 'function') {
-        try { defP(WN, 'requestPermission', { __proto__: null, value: nativo(r.requestPermission, chiedi, 'requestPermission'), writable: true, configurable: true, enumerable: true }); } catch (e) {}
+        // Uno per finestra: il travestimento prende il prototipo del nativo di quella finestra.
+        var rp = { requestPermission() { return R(r.requestPermission, this, arguments); } }.requestPermission;
+        try { defP(WN, 'requestPermission', { __proto__: null, value: nativo(rp, WN.requestPermission, 'requestPermission'), writable: true, configurable: true, enumerable: true }); } catch (e) {}
       }
     }
     var P = w.Permissions && w.Permissions.prototype;
@@ -104,27 +122,32 @@ const SORGENTE_SCRITTURA = `(function(){
   if (!H || typeof H.queryPermission !== 'function' || typeof H.requestPermission !== 'function') return;
   var leggi = H.queryPermission, chiedi = H.requestPermission;
   var T = EventTarget.prototype, manda = T.dispatchEvent, ascolta = T.addEventListener, smetti = T.removeEventListener;
-  var Ev = Event, DE = DOMException, FINE = ${JSON.stringify(SCRITTURA_FINE)}, NIENTE = ${JSON.stringify(SCRITTURA_NIENTE)};
+  var CE = CustomEvent, DE = DOMException, FINE = ${JSON.stringify(SCRITTURA_FINE)}, NIENTE = ${JSON.stringify(SCRITTURA_NIENTE)};
   var ua = navigator.userActivation;
   var RW = { mode: 'readwrite' };
+  var nomeDi = gOPD(H, 'name'), tipoDi = gOPD(H, 'kind');
+  var conto = 0;
   // Chi ha avuto il no su questa maniglia lo legge come negato; una maniglia nuova torna «da chiedere».
   var negati = new WeakSet();
   function scrive(d) { return Boolean(d && d.mode && d.mode !== 'read'); }
   function attiva() { try { return Boolean(ua && ua.isActive); } catch (e) { return false; } }
-  // Risolve true se Filo ha avuto una risposta (sì, no, o il no ricordato), false se non ha chiesto.
-  function aFilo() {
+  function leggiDa(p, h) { try { return String(p && p.get ? p.get.call(h) : ''); } catch (e) { return ''; } }
+  // Risolve true se Filo ha avuto una risposta (sì, no, o il no ricordato), false se non ha chiesto. Più richieste
+  // insieme hanno ognuna il suo numero e la sua risposta, e nominano la loro maniglia (#1069.2).
+  function aFilo(h) {
     return new Promise(function (ok) {
-      function fine(e) { smetti.call(window, FINE, fine, true); smetti.call(window, NIENTE, fine, true); ok(e.type === FINE); }
-      ascolta.call(window, FINE, fine, true);
-      ascolta.call(window, NIENTE, fine, true);
-      manda.call(window, new Ev(${JSON.stringify(SCRITTURA)}));
+      var n = String(++conto), si = FINE + ':' + n, no = NIENTE + ':' + n;
+      function fine(e) { smetti.call(window, si, fine, true); smetti.call(window, no, fine, true); ok(e.type === si); }
+      ascolta.call(window, si, fine, true);
+      ascolta.call(window, no, fine, true);
+      manda.call(window, new CE(${JSON.stringify(SCRITTURA)}, { detail: n + '\\n' + leggiDa(tipoDi, h) + '\\n' + leggiDa(nomeDi, h) }));
     });
   }
   function richiedi(h, d, a) {
     return chiedi.apply(h, a).then(function (s) {
       if (s !== 'denied' || !scrive(d) || negati.has(h)) return s;
       if (!attiva()) throw new DE('User activation is required to request permissions.', 'SecurityError');
-      return aFilo().then(function (risposto) {
+      return aFilo(h).then(function (risposto) {
         return chiedi.apply(h, a).then(function (x) {
           if (x === 'denied' && risposto) negati.add(h);
           return x;

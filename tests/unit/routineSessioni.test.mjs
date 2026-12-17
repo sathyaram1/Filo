@@ -8,9 +8,17 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/constants.js');
+require('../../src/shared/feedbackTransitions.js');
 require('../../src/shared/routineSessioni.js');
 const RS = globalThis.SN_ROUTINE_SESSIONI;
 const A = globalThis.SN_CONST.AUTOMATION;
+// La fila alla partenza (#3033): spenta, 200, gli esclusi di SPEC-FILA § 2.4, 12 ore; il giro di lettura (#3042).
+const FILA = {
+  filaAccesa: false, filaTetto: 200,
+  filaEsclusi: ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', 'PATTERNS.md', 'tests/verifica/'],
+  filaSogliaIncagliatoOre: 12,
+  filaMinimo: 150, giroQuanti: 50, giroMaxFila: 20, giroControlloDopoGiorni: 30,
+};
 
 test('l\'intervallo delle sessioni è suo, non quello dei bilanci', () => {
   assert.equal(A.MAX_SESSIONS_MIN, 1, 'zero sarebbe un interruttore master di nascosto');
@@ -23,7 +31,7 @@ test('l\'intervallo delle sessioni è suo, non quello dei bilanci', () => {
 test('un documento senza i campi vale come il comportamento di oggi', () => {
   assert.deepEqual(RS.leggiDoc({}), {
     maxSessions: 20, priorityAccount: '', accountAOff: false, accountBOff: false, manutentoreAcceso: false, riservatiOff: false, riservatiTetto: 20,
-    unitWindows: 'toccati',
+    unitWindows: 'toccati', ...FILA,
   });
   assert.deepEqual(RS.leggiDoc(null), RS.leggiDoc({}));
   assert.deepEqual(RS.leggiDoc(undefined), RS.leggiDoc({}));
@@ -32,7 +40,7 @@ test('un documento senza i campi vale come il comportamento di oggi', () => {
 test('il documento si legge com\'è, e un valore storto non fa esplodere la pagina', () => {
   assert.deepEqual(RS.leggiDoc({
     maxSessions: 7, priorityAccount: 'B', accountAOff: true, accountBOff: false, riservatiOff: true, riservatiTetto: 3,
-  }), { maxSessions: 7, priorityAccount: 'B', accountAOff: true, accountBOff: false, manutentoreAcceso: false, riservatiOff: true, riservatiTetto: 3, unitWindows: 'toccati' });
+  }), { maxSessions: 7, priorityAccount: 'B', accountAOff: true, accountBOff: false, manutentoreAcceso: false, riservatiOff: true, riservatiTetto: 3, unitWindows: 'toccati', ...FILA });
   assert.equal(RS.leggiDoc({ manutentoreAcceso: true }).manutentoreAcceso, true);
   assert.equal(RS.leggiDoc({ manutentoreAcceso: 'sì' }).manutentoreAcceso, false, 'solo un vero booleano lo accende');
   assert.deepEqual(RS.valida({ manutentoreAcceso: true }), { ok: true, valori: { manutentoreAcceso: true } });
@@ -131,6 +139,14 @@ test('il motivo per ogni esito: crediti, token, rete, giro nato morto, codici sc
   assert.equal(RS.motivoPausa('<b>x</b>'), 'accensione non riuscita', 'un esito sconosciuto non arriva sullo schermo');
 });
 
+test('la pausa presa da un\'altra voce dello stesso account a settimana finita dice quale e perché (#2807)', () => {
+  const p = RS.pausaInParole('Account B', { finoMs: ORA + ORE, perche: 'quota_account', da: 'riservatiB', strikes: 1, oggi: 2 }, ORA);
+  assert.match(p.testo, /^Account B in pausa fino alle .*: settimana dell'account finita\.$/);
+  assert.match(p.dettaglio, /^Si è accesa la routine riservati dello stesso account/);
+  assert.doesNotMatch(p.dettaglio, /raddoppia/);
+  assert.match(RS.pausaInParole('La routine server B', { finoMs: ORA + ORE, perche: 'quota_account', da: 'B' }, ORA).dettaglio, /la routine normale/);
+});
+
 test('pause lunghe: domani, o la data; scadute o sporche non diventano una riga', () => {
   const sera = new Date(2026, 9, 17, 22, 0).getTime();
   assert.match(RS.pausaInParole('Account A', { finoMs: sera + 12 * ORE, perche: 'dead_round', strikes: 3 }, sera).testo,
@@ -195,10 +211,28 @@ test('lo stato della routine riservati in una riga: cosa ha deciso il pacemaker 
   assert.equal(RS.statoRiservati({ perche: 'riservati_off', oggi: 0 }), 'Spenta: si usa la routine normale; mai accesa oggi.');
   assert.equal(RS.statoRiservati({ perche: 'no_riservati_work', oggi: 2 }), 'Nessun compito per lei; accesa 2 volte oggi.');
   assert.equal(RS.statoRiservati({ perche: 'motivo_nuovo' }), 'Ferma: stato non leggibile; mai accesa oggi.');
+  // #2774: il perché che il pacemaker scrive quando lascia il posto ai lavori dell'ordine (pacemaker.POSTI_ALLA_SEQUENZA).
+  assert.equal(RS.statoRiservati({ perche: 'posti_alla_sequenza', oggi: 0 }), 'Ferma: i posti liberi vanno ai lavori che vengono prima nell’ordine; mai accesa oggi.');
   // La sua pausa conta le accensioni sue, non quelle dell'account.
   const ora = Date.parse('2026-11-01T10:00:00Z');
   const p = RS.pausaInParole('La routine riservati dell’account A', { finoMs: ora + 3600000, perche: 'http_402', strikes: 1, account: 'A', oggi: 2 }, ora, { contoDi: 'routine' });
   assert.match(p.testo, /^La routine riservati dell’account A in pausa fino alle .*crediti finiti/);
   assert.match(p.dettaglio, /Accensioni di oggi di questa routine: 2\./);
   assert.doesNotMatch(p.dettaglio, /quell'account/);
+});
+
+test('la fila (#3033): la configurazione esiste, si legge e si scrive con un rifiuto che dice il numero', () => {
+  for (const k of ['filaAccesa', 'filaTetto', 'filaEsclusi', 'filaSogliaIncagliatoOre']) assert.ok(RS.CHIAVI.includes(k), `il main inoltra e rilegge ${k}`);
+  assert.deepEqual(RS.valida({ filaAccesa: true, filaTetto: '150', filaSogliaIncagliatoOre: '6,5', filaEsclusi: ' .\\a\\b.js\nPATTERNS.md, tests/verifica/ ' }),
+    { ok: true, valori: { filaTetto: 150, filaSogliaIncagliatoOre: 6.5, filaEsclusi: ['a/b.js', 'PATTERNS.md', 'tests/verifica/'], filaAccesa: true } });
+  assert.deepEqual(RS.valida({ filaEsclusi: [] }), { ok: true, valori: { filaEsclusi: [] } }, 'si può non escludere niente');
+  assert.match(RS.valida({ filaTetto: 0 }).testo, /Tetto della fila: .*da 1 a 100000/);
+  assert.match(RS.valida({ filaTetto: 2.5 }).testo, /intero/);
+  assert.match(RS.valida({ filaSogliaIncagliatoOre: 0 }).testo, /Soglia/);
+  assert.match(RS.valida({ filaEsclusi: ['../fuori.js'] }).testo, /non è un percorso del repo/);
+  assert.match(RS.valida({ filaEsclusi: ['/etc/passwd'] }).testo, /non è un percorso del repo/);
+  assert.match(RS.valida({ filaEsclusi: Array.from({ length: 501 }, (_, i) => `f${i}.js`) }).testo, /501 voci, ne stanno 500/);
+  assert.equal(RS.valida({ filaAccesa: 'sì' }).ok, false, 'l’interruttore è un vero booleano');
+  assert.equal(RS.leggiDoc({ filaAccesa: true, filaTetto: 3, filaEsclusi: ['x.js'] }).filaEsclusi[0], 'x.js');
+  assert.equal(RS.leggiDoc({ filaTetto: -4 }).filaTetto, 200, 'storto vale la partenza');
 });

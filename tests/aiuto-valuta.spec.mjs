@@ -51,8 +51,13 @@ async function prepara(app, { risposte, senzaFoto = false, correttore = false })
         && String(messages[0].content).includes('aiuta l\'utente a navigare/usare la pagina');
       if (dellAiuto) globalThis.__chiamate.push({ model: attempts[0].model, messages: JSON.parse(tutto), conFoto });
       if (senzaFoto && conFoto) throw Object.assign(new Error('This model does not support image input'), { status: 400 });
-      const ultimo = JSON.stringify(messages[messages.length - 1]);
-      const scelta = risposte.find(([parola]) => ultimo.includes(parola)) || risposte[risposte.length - 1];
+      // La parola si cerca nella richiesta, dopo il contesto del passo: l'outline nomina anche gli altri campi della
+      // pagina col loro testo, e una parola presa da lì sceglieva la risposta di un altro campo.
+      const u = messages[messages.length - 1].content;
+      const ultimo = typeof u === 'string' ? u : u.map((p) => p.text || '').join('\n');
+      const finePasso = globalThis.SN_CONST.PROMPTS.helpPasso({}).trim().split('\n').pop();
+      const richiesta = ultimo.includes(finePasso) ? ultimo.slice(ultimo.lastIndexOf(finePasso) + finePasso.length) : ultimo;
+      const scelta = risposte.find(([parola]) => richiesta.includes(parola)) || risposte[risposte.length - 1];
       return fine(scelta[1]);
     };
     globalThis.SN_PROVIDERS.completeWithFallback = finto;
@@ -92,7 +97,7 @@ async function valutaSu(page, selettore, foto = '') {
   const menu = menuDi(page);
   await expect(menu.voce('Valuta')).toHaveCount(1, { timeout: 5000 });
   if (foto) await menu.superficie.screenshot({ path: foto }).catch(() => {});
-  await menu.voce('Valuta').click();
+  await menu.scegli('Valuta');
 }
 
 test('«Valuta» apre l’Aiuto col testo del campo, col modello della chat, e la correzione si scrive nel campo e si toglie', async ({ app, openTab, testServer }) => {
@@ -270,7 +275,7 @@ test('«Valuta» non c’è in un campo vuoto né in una password; dall’Aiuto 
   }
   // Senza «Valuta» la conversazione resta dell'Aiuto, col suo modello.
   await page.mouse.click(700, 500, { button: 'right' });
-  await menuDi(page).voce('Aiuto').click();
+  await menuDi(page).voce('Chiedi a Filo').click();
   const A = await paginaDellAiuto(app, page);
   await A.fill('.sn-sidebar-input textarea', 'ciao');
   await A.press('.sn-sidebar-input textarea', 'Enter');
@@ -311,7 +316,7 @@ test('in un editor dentro un riquadro dello stesso sito «Valuta» apre l’Aiut
     await fr.locator(sel).click({ button: 'right' });
     const menu = menuDi(fr);
     await expect(menu.voce('Valuta')).toHaveCount(1, { timeout: 5000 });
-    await menu.voce('Valuta').click();
+    await menu.scegli('Valuta');
     const A = await paginaDellAiuto(app, page);
     const ultima = A.locator('.sn-sidebar-correzione').last();
     await expect(A.locator('.sn-sidebar-msg-user').last()).toContainText(sel === '#ta' ? 'Ieri sono andato' : 'Vado con i mei', { timeout: 8000 });

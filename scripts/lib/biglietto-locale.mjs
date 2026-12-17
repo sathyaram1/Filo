@@ -8,6 +8,8 @@ import { randomBytes } from 'node:crypto';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../../src/shared/feedbackThread.js';
+import { MOTIVO_IN_PROVA, serverVeroInProva } from './server-vero-in-prova.mjs';
+import { madreDellaConversazione } from './biforcazione.mjs';
 
 export const CARTELLA = join('.claude', 'biglietti');
 export const ENV_FILE = 'FILO_BIGLIETTO_FILE';
@@ -17,6 +19,9 @@ const BASE = process.env.FILO_FUNCTIONS_BASE || 'https://europe-west1-filo-8b9cb
 export const LOCAL_TICKET_URL = `${BASE}/localTicket`;
 // Un hook di avvio non deve tenere ferma la sessione: oltre, si va avanti senza biglietto.
 export const TEMPO_MASSIMO_MS = 8000;
+// Lo sporco dichiarato da uno strumento che stampa testo esterno: chi lo lancia aspetta, e una consegna mancata lascia
+// la sessione non fidata. Largo sull'avvio a freddo della funzione e sui 250 documenti di un pezzo (#2983).
+export const TEMPO_SPORCO_MS = 30000;
 // Il tetto del processo intero, come il `timeout 15` di .claude/hooks/session-start.sh: lo usa anche la consegna in
 // sottofondo dello sporco (#1211).
 export const TETTO_AVVIO_MS = 15000;
@@ -335,8 +340,9 @@ export function messaggioErrore(status, body) {
  * Promise<string>, url, tempoMs }. Lancia solo senza credenziale, dentro una prova, o se la rete non risponde.
  */
 export async function chiamaGrezzo(op, data = {}, deps = {}) {
-  // Dentro una prova (node --test) il server vero non si tocca mai: un ramo di prova finirebbe nel registro vero.
-  if (!deps.fetchImpl && process.env.NODE_TEST_CONTEXT) throw new Error('niente server vero dentro una prova');
+  if (serverVeroInProva({ fetchImpl: deps.fetchImpl, url: deps.url || LOCAL_TICKET_URL, credenzialeVera: !deps.idToken })) {
+    throw new Error(MOTIVO_IN_PROVA);
+  }
   const fetchImpl = deps.fetchImpl || fetch;
   const idToken = deps.idToken ? await deps.idToken() : await tokenOwner();
   if (!idToken) throw new Error('nessuna credenziale admin su questa macchina');
@@ -370,10 +376,27 @@ export async function chiama(op, data = {}, deps = {}) {
   return body.result || {};
 }
 
-async function tokenOwner() {
+// Un token per processo: uno strumento fa tre o quattro chiamate, e ognuna ne coniava uno suo (#2983). Il token
+// dell'owner vale un'ora: un processo lungo ne conia uno nuovo prima; uno non coniato si riprova alla chiamata dopo.
+const DURATA_TOKEN_MS = 50 * 60 * 1000;
+let tokenDelProcesso = null;
+let tokenConiatoIl = 0;
+
+async function coniaDalPc() {
   const { findAdminRefreshToken, mintIdToken } = await import('./firestore-auth.mjs');
   const refresh = findAdminRefreshToken();
   return refresh ? mintIdToken(refresh) : '';
+}
+
+/** Il token dell'owner del processo; `conia` lo sostituiscono le prove. */
+export async function tokenOwner(conia = coniaDalPc, nowMs = Date.now()) {
+  if (!tokenDelProcesso || nowMs - tokenConiatoIl > DURATA_TOKEN_MS) {
+    tokenConiatoIl = nowMs;
+    const p = Promise.resolve().then(conia);
+    tokenDelProcesso = p;
+    p.catch(() => { if (tokenDelProcesso === p) tokenDelProcesso = null; });
+  }
+  return tokenDelProcesso;
 }
 
 /** C'è una credenziale dell'owner su questa macchina? Senza, niente biglietto (e niente chiamate). */
@@ -413,12 +436,30 @@ export async function trovaBiglietto({ env, cwd, deps = {} } = {}) {
 }
 
 /**
- * Il segreto con cui la sessione scrive compiti e domande: '' senza biglietto, o col segno riservato rimasto solo in
- * locale, perché il server fa riservato quello che una sessione scrive senza biglietto (#2027.3). Mai un'eccezione.
+ * Il segreto con cui la sessione scrive compiti e domande, e perché manca: '' senza biglietto, col segno riservato o
+ * con lo sporco rimasti solo in locale, perché il server fa non fidato e riservato quello che una sessione scrive senza
+ * biglietto (#2027.3, #2983): una scrittura non nasce fidata da una sessione che ha letto testo esterno. Mai un'eccezione.
+ * @returns {Promise<{ segreto: string, motivo: string }>}
  */
-export async function segretoPerScrivere(opts = {}) {
+export async function perScrivere(opts = {}) {
   const b = await trovaBiglietto(opts).catch(() => null);
-  return b && typeof b.ticket === 'string' && !b.riservatoInAttesa ? b.ticket : '';
+  if (!b || typeof b.ticket !== 'string') return { segreto: '', motivo: '' };
+  if (b.inAttesa) return { segreto: '', motivo: 'una lettura esterna di questa sessione è annotata solo in locale (il server non l’ha ancora ricevuta): scrivo senza il biglietto, e lo scritto nasce non fidato e riservato' };
+  if (b.riservatoInAttesa) return { segreto: '', motivo: 'il segno riservato di questa sessione è annotato solo in locale: scrivo senza il biglietto, e lo scritto nasce non fidato e riservato' };
+  return { segreto: b.ticket, motivo: '' };
+}
+
+export async function segretoPerScrivere(opts = {}) {
+  return (await perScrivere(opts)).segreto;
+}
+
+/**
+ * Il segreto che accompagna una lettura: il server ci segna sporco e segno riservato prima che il testo esca, anche
+ * da un biglietto sporco o con qualcosa in attesa. Dal solo file, senza chiamare il server. '' senza biglietto.
+ */
+export function segretoPerLeggere({ env, cwd } = {}) {
+  const b = trovaBiglietti({ env, cwd })[0];
+  return b ? b.ticket : '';
 }
 
 /**
@@ -427,7 +468,7 @@ export async function segretoPerScrivere(opts = {}) {
  */
 export async function rigaSporco(cosa, motivi, opts = {}) {
   const testo = `${cosa}: ${motivi.join('; ')}`;
-  const r = await sporca(testo, opts);
+  const r = await sporca(testo, Object.assign({}, opts, { deps: Object.assign({ tempoMs: TEMPO_SPORCO_MS }, opts.deps) }));
   if (r.puliti && !r.sporcati && !r.errori.length) return `Biglietto della sessione NON sporcato: ${cosa} viene da testo fidato.`;
   if (r.senzaBiglietto) return `Nessun biglietto trovato da qui, quindi niente sporcato: ciò che scrivi da questo repo nasce non fidato, ma se la sessione ne ha uno in un altro repo dichiaralo da lì con node scripts/biglietto.mjs sporca "${cosa}".`;
   if (r.sporcati) return `Biglietto della sessione sporcato (${motivi.join('; ')}): da qui ciò che scrivi nasce non fidato.`;
@@ -817,11 +858,20 @@ export function avviaFine({ input = {}, env = process.env, avvia = avviaInSottof
   return true;
 }
 
+// Gli avvii che continuano una conversazione già vissuta, col nome che il motivo dà al caso.
+const RIPRESE = Object.freeze({ resume: 'ripresa', compact: 'compattazione', fork: 'biforcazione' });
+
+function bigliettiIn(cartella, tranne) {
+  let nomi = [];
+  try { nomi = readdirSync(cartella).filter((n) => n.endsWith('.json') && n !== tranne); } catch (_) { return []; }
+  return nomi.map((n) => leggiFile(join(cartella, n))).filter(Boolean);
+}
+
 /**
  * L'hook di avvio (contratto #1148 §1.3). `input` = lo stdin dell'hook ({ session_id, source, transcript_path }). Solo con la
  * credenziale dell'owner e fuori dalle routine. Eredita il biglietto del padre (che non si legge: nasce sporco); alla
- * ripresa riusa il suo, o ne prende
- * uno nato sporco; altrimenti uno pulito. Scrive FILO_BIGLIETTO_FILE in CLAUDE_ENV_FILE. Mai un'eccezione.
+ * ripresa riusa il suo, una biforcazione quello della madre, e senza nessuno dei due ne prende uno nato sporco col motivo
+ * della ricerca fallita; altrimenti uno pulito. Scrive FILO_BIGLIETTO_FILE in CLAUDE_ENV_FILE. Mai un'eccezione.
  * @returns {Promise<{ riga: string, path?: string }>} la riga da stampare ('' = niente)
  */
 export async function avvio({ input = {}, env = process.env, cwd = process.cwd(), nowMs = Date.now(), deps = {}, haCredenziale = haCredenzialeOwner } = {}) {
@@ -833,7 +883,25 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
     const trascrizione = String((input && input.transcript_path) || '').trim();
     let path = '';
     let fiducia = '';
-    const daEnv = percorsoDiChiLancia({ env, cwd, sessioneCheNasce: sessionId });
+    let daEnv = percorsoDiChiLancia({ env, cwd, sessioneCheNasce: sessionId });
+    let di = 'del padre';
+    let suo = null;
+    let ricercaFallita = '';
+    const ripresa = RIPRESE[source];
+    if (!daEnv && ripresa) {
+      const radice = radiceCondivisa(cwd);
+      const cartella = radice ? cartellaBiglietti(radice) : '';
+      suo = cartella && ID_RE.test(sessionId) ? leggiFile(join(cartella, `${sessionId}.json`)) : null;
+      if (!suo) {
+        // Una biforcazione ha un id nuovo e non nomina la madre (misurato, #3140): la si riconosce dalla trascrizione.
+        const madre = radice
+          ? madreDellaConversazione({ candidati: bigliettiIn(cartella, `${sessionId}.json`), input, nowMs })
+          : { motivo: 'fuori da un repo' };
+        if (madre.b) { daEnv = madre.b.path; di = 'della sessione madre'; } else {
+          ricercaFallita = `${ripresa} senza biglietto: nessun ${ID_RE.test(sessionId) ? sessionId : '(id della sessione non valido)'}.json in ${cartella || cwd}; ${madre.motivo}`.slice(0, 300);
+        }
+      }
+    }
     if (daEnv) {
       // Un figlio, dell'orchestratore o lanciato a mano da una sessione: eredita la fiducia del padre adesso (§12.2). Padre
       // chiuso, file sparito o server che non risponde: non si sa da cosa nasce, quindi nasce sporco; senza server resta il padre, se c'è.
@@ -844,7 +912,7 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
         path = ereditato.path;
         fiducia = s.fiducia === 'fidato' && !attesa ? 'fidato' : 'non_fidato';
       } else {
-        const motivo = !ereditato ? 'file del biglietto del padre illeggibile' : s ? 'biglietto del padre chiuso' : 'biglietto del padre illeggibile';
+        const motivo = !ereditato ? `file del biglietto ${di} illeggibile` : s ? `biglietto ${di} chiuso` : `biglietto ${di} illeggibile`;
         // La conversazione del padre ha forse letto dati privati: il segno riservato segue, e senza il padre si presume (#2027).
         const riservato = !s || s.riservato === true;
         const p = await prendi({ sporco: true, riservato, motivo, sessionId, trascrizione, cwd, nowMs, deps }).catch(() => null);
@@ -854,14 +922,12 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
       }
       // Il figlio ha un nome di sessione suo: la copia sotto quel nome lo fa trovare ai comandi che non hanno la variabile.
       const radice = radiceCondivisa(cwd);
-      const suo = radice && ID_RE.test(sessionId) ? join(cartellaBiglietti(radice), `${sessionId}.json`) : '';
-      const ereditatoOra = suo && resolve(suo) !== resolve(path) ? leggiFile(path) : null;
-      if (ereditatoOra) { try { scriviFile(suo, Object.assign({}, ereditatoOra, { trascrizione })); } catch (_) { /* resta la variabile, per Bash */ } }
+      const copia = radice && ID_RE.test(sessionId) ? join(cartellaBiglietti(radice), `${sessionId}.json`) : '';
+      const ereditatoOra = copia && resolve(copia) !== resolve(path) ? leggiFile(path) : null;
+      if (ereditatoOra) { try { scriviFile(copia, Object.assign({}, ereditatoOra, { trascrizione })); } catch (_) { /* resta la variabile, per Bash */ } }
     }
-    // Una sessione biforcata porta la conversazione di un'altra, che da qui non si sa nominare: come una ripresa senza il suo.
-    if (!path && (source === 'resume' || source === 'compact' || source === 'fork')) {
-      const radice = radiceCondivisa(cwd);
-      const suo = radice && ID_RE.test(sessionId) ? leggiFile(join(cartellaBiglietti(radice), `${sessionId}.json`)) : null;
+    // Senza il proprio biglietto né la madre non si sa cosa la conversazione ha letto: nasce sporca, e il motivo dice la ricerca.
+    if (!path && ripresa) {
       if (suo) {
         path = suo.path;
         segnaVivo(suo, trascrizione);
@@ -869,7 +935,7 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
         const s = await chiama('stato', { ticket: suo.ticket }, deps).catch(() => null);
         fiducia = s && s.fiducia === 'fidato' && s.chiuso !== true && !attesa ? 'fidato' : 'non_fidato';
       } else {
-        const p = await prendi({ sporco: true, riservato: true, motivo: 'ripresa senza biglietto', sessionId, trascrizione, cwd, nowMs, deps });
+        const p = await prendi({ sporco: true, riservato: true, motivo: ricercaFallita || `${ripresa} senza biglietto`, sessionId, trascrizione, cwd, nowMs, deps });
         path = p.path;
         fiducia = p.fiducia;
       }

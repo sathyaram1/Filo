@@ -14,15 +14,21 @@
     DIMENTICA: ['_righe'],
     CORREGGI_MEMORIA: ['_righe', 'nuovo'],
     ANNULLA_CAMBIO: ['_fraseCambio'],
-    BLUETOOTH: ['_nomeSistema'],
+    BLUETOOTH: ['_nomeSistema', '_nomeMostrato'],
     WIFI: ['_nomeSistema'],
     APRI_SALVATA: ['_titolo'],
+    TOGLI_SALVATA: ['_titolo'],
     RIAPRI_SCHEDA: ['_titolo'],
     RIPRENDI_AUDIO: ['_titolo'],
     PAUSA_AUDIO: ['_titolo'],
     MOSTRA_SCHEDA: ['_titolo'],
+    BLOCCA_SCHEDA: ['_titolo'],
+    SBLOCCA_SCHEDA: ['_titolo'],
+    OSSERVA_SCHEDA: ['_titolo'],
     TOGLI_CHAT: ['_titolo'],
     RIMETTI_CHAT: ['_titolo'],
+    CARTA_HOME: ['_nelPiu'],
+    BARRA_SITI: ['_nelPiu'],
   };
 
   // L'utente vede sempre il testo vero, nel popup come nel diario: un «voce 1» in una risposta gli nomina una cosa
@@ -116,23 +122,26 @@
       : '';
   }
 
-  // Il no dato nel popup (#1373): l'azione non è partita, e il modello non la ripropone come se aspettasse ancora.
+  // Chi carica solo questo modulo (una prova) trova lo stesso la regola degli esiti.
+  function esito() {
+    if (!global.SN_ESITO && typeof require === 'function') { try { require('./esitoAzione.js'); } catch (_) {} }
+    return global.SN_ESITO;
+  }
+  // Il no dato nel popup o nel pannello dell'azione (#1373): non è partita, e il modello non la ripropone come se
+  // aspettasse ancora. La riga è quella della conversazione salvata (SN_ESITO.rigaDelNo).
   function rifiutate(actions) {
     if (!Array.isArray(actions)) return '';
     const righe = [];
     for (const a of actions) {
-      if (!a || !a._rifiutata || !a._confirm) continue;
+      if (!a || !a._rifiutata || !(a._confirm || a._domanda)) continue;
       let cosa = String(a.type || '').toUpperCase();
       try {
         const d = descrivi(a);
         if (d) cosa = d.replace(/\.+\s*$/, '');
       } catch (_) {}
-      righe.push(`- ${cosa}`);
+      righe.push(esito().rigaDelNo(cosa));
     }
-    return righe.length
-      ? `[L'utente ha detto NO alla conferma, dopo la tua risposta: non è stato fatto.\n${righe.join('\n')}\n`
-        + 'Non riproporlo da te: se ne riparla solo se lo chiede lui.]'
-      : '';
+    return righe.length ? `[Dopo la tua risposta:\n${righe.join('\n')}]` : '';
   }
 
   global.SN_AZIONI_PER_MODELLO = { CAMPI_SALVATI, descrivi, interrotte, confermate, rifiutate };

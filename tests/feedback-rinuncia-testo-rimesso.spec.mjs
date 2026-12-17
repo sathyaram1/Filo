@@ -20,7 +20,8 @@ async function newtabPage(app) {
 }
 
 // La coda non parte da sola: la si svuota a mano DOPO aver rotto la cifratura, come una copia di Filo che perde la
-// chiave fra l'invio e la partenza.
+// chiave fra l'invio e la partenza. Finché la rilettura prima dell'invio (#1403) tiene la voce il flush la salta: si
+// ripete fino a lì.
 const codaFerma = (app) => app.evaluate(() => { globalThis.SN_FEEDBACK_OUTBOX._setAuto(false); });
 const cifraturaRottaESvuota = (app) => app.evaluate(async () => {
   globalThis.SN_FEEDBACK_CRYPTO.hasPublicKey = () => false;
@@ -50,7 +51,7 @@ test('pagina di Filo: il .tsv si allega dal selettore; buttata la segnalazione, 
   await page.locator('.sn-fb-send').click();
   await expect(page.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 4_000 });
 
-  expect(await cifraturaRottaESvuota(app), 'detto l\'avviso, la voce esce dalla coda').toBe(0);
+  await expect.poll(() => cifraturaRottaESvuota(app), { message: 'detto l\'avviso, la voce esce dalla coda', timeout: 15_000 }).toBe(0);
   const avviso = shell.locator('.shell-notif').filter({ hasText: /non ho mandato niente/i });
   await expect(avviso).toHaveCount(1, { timeout: 10_000 });
   await expect(avviso).toContainText('Quello che avevi scritto è di nuovo nel riquadro dei feedback, pronto da rimandare. Gli allegati vanno rimessi.');
@@ -85,7 +86,7 @@ test('su un sito: il testo torna nel riquadro di quel sito, accanto alla bozza n
   await expect.poll(() => app.evaluate(async (_e, k) => (await globalThis.chrome.storage.local.get([k]))[k] || '', bozza))
     .toBe('e anche il menu');
 
-  expect(await cifraturaRottaESvuota(app)).toBe(0);
+  await expect.poll(() => cifraturaRottaESvuota(app), { timeout: 15_000 }).toBe(0);
   const avviso = shell.locator('.shell-notif').filter({ hasText: /non ho mandato niente/i });
   await expect(avviso).toHaveCount(1, { timeout: 10_000 });
   await expect(avviso).toContainText(`è di nuovo nel riquadro dei feedback su ${host}, pronto da rimandare.`);

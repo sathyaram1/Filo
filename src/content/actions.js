@@ -51,9 +51,11 @@
     return true;
   }
 
+  // Una copia del menu non è mai muta: anche quando né il main né la pagina riescono a scrivere gli appunti (#589.9).
   async function copyToClipboard(text, html = '') {
-    // Niente toast su errore: UX silenziosa.
-    if (await scriviNegliAppunti(text, html)) Popup.showToast(I18n.t('toast_copied'));
+    if (await scriviNegliAppunti(text, html)) { Popup.showToast(I18n.t('toast_copied')); return true; }
+    Popup.toastErrore('appunti_non_scritti');
+    return false;
   }
 
   // La selezione della pagina (testo o campo con la formattazione) in HTML, coi contenitori che le danno lo stile
@@ -119,13 +121,47 @@
   }
   const paginaDErrore = () => indirizzoDellaPagina() !== String(location.href || '');
 
+  const copiaIndirizzo = (url) => copyToClipboard(url);
+
+  // Un'immagine scritta nella pagina (data:image/…) non ha un indirizzo, ma la sua stringa la ricrea ovunque: si copia
+  // intera e l'avviso dice cos'è e quanto è lunga (#456). Gli altri data: restano «non è un indirizzo».
+  const IMMAGINE_SCRITTA = /^data:image\//i;
+  async function copiaImmagineScritta(src) {
+    if (!(await scriviNegliAppunti(src))) { Popup.toastErrore('appunti_non_scritti'); return false; }
+    Popup.showToast(I18n.t('toast_copied_inline_image', src.length.toLocaleString('it-IT', { useGrouping: true })));
+    return true;
+  }
+
   function copyUrlToClipboard(url) {
     if (!isAddress(url)) {
       Popup.toastErrore('toast_not_an_address');
       return false;
     }
-    copyToClipboard(String(url).trim());
+    copiaIndirizzo(String(url).trim());
     return true;
+  }
+
+  // «Copia URL immagine» e la sua variante in Condividi: un indirizzo vero si copia o condivide; un'immagine data: si copia.
+  function copiaIndirizzoImmagine(src, { condividi = false } = {}) {
+    const s = String(src || '').trim();
+    if (IMMAGINE_SCRITTA.test(s)) { copiaImmagineScritta(s); return true; }
+    if (condividi) { condividiIndirizzo(s); return isAddress(s); }
+    return copyUrlToClipboard(s);
+  }
+
+  // Condividi (#3069.5): prendere l'indirizzo di qualcosa. Cosa fare lo decide il main (services/condividi.js), lo
+  // stesso dell'avviso del sito; se non risponde o non ce la fa, la copia da qui, detta uguale.
+  async function condividiIndirizzo(url) {
+    if (!isAddress(url)) { Popup.toastErrore('toast_not_an_address'); return false; }
+    const href = String(url).trim();
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.SHARE_ADDRESS, url: href });
+      if (r && r.ok && r.esito !== 'fallito') {
+        if (r.avviso) Popup.showToast(I18n.t(r.avviso));
+        return true;
+      }
+    } catch (_) {}
+    return copiaIndirizzo(href);
   }
 
   // Il testo esatto selezionato nel campo dove si scrive. Una casella per l'email o per un numero non espone
@@ -138,22 +174,37 @@
     return window.getSelection()?.toString() || '';
   }
 
+  function campoAttivo() {
+    let el = document.activeElement;
+    for (let i = 0; el?.shadowRoot?.activeElement && i < 8; i++) el = el.shadowRoot.activeElement;
+    return el;
+  }
+
   // Come il Taglia del sistema (#1434.2): il testo va negli appunti e lascia il campo con una cancellazione vera, che
-  // Ctrl+Z annulla, in ogni tipo di casella. La selezione è quella catturata all'apertura del menu.
+  // Ctrl+Z annulla, in ogni tipo di casella. La selezione è quella catturata all'apertura del menu, o da Filo alla
+  // richiesta. Un campo coperto (una password) non si taglia da nessuna strada (#1434.3). `{ ok, motivo }`.
   async function cutSelection() {
     deps.restorePasteContext();
+    if (Extract?.segretezza?.(null, campoAttivo())?.coperto) return { ok: false, motivo: 'coperto' };
     const text = testoSelezionatoQui();
-    if (!text) return;
-    if (!(await scriviNegliAppunti(text, htmlDellaSelezione()))) { Popup.showToast(I18n.t('toast_cut_failed')); return; }
+    if (!text) return { ok: false, motivo: 'vuoto' };
+    if (!(await scriviNegliAppunti(text, htmlDellaSelezione()))) { Popup.toastErrore('toast_cut_failed'); return { ok: false, motivo: 'appunti' }; }
     deps.restorePasteContext();
     let tolto = false;
     try { tolto = document.execCommand('delete'); } catch (_) { tolto = false; }
     const el = document.activeElement;
-    if (tolto || !el?.matches?.('input, textarea') || el.selectionStart == null) return;
+    if (tolto || !el?.matches?.('input, textarea') || el.selectionStart == null) return { ok: true };
     // Un campo che execCommand non tocca: si toglie a mano, senza annullo, piuttosto che lasciare il testo due volte.
     const start = el.selectionStart;
     scriviNellaCasella(el, { start, end: el.selectionEnd }, '', 'deleteByCut');
     try { el.setSelectionRange(start, start); } catch (_) {}
+    return { ok: true };
+  }
+
+  // Una richiesta a Filo agisce su quello che è selezionato adesso: il campo dell'ultimo tasto destro resta in memoria
+  // anche a menu chiuso, e tagliare o modificare lì toglierebbe il testo da un altro campo (#1434.3).
+  function prendiLaSelezioneDiAdesso() {
+    deps.prendiLaSelezioneDiAdesso?.(campoAttivo());
   }
 
   // Il testo che Filo mette nella casella di un sito lo deve contare anche il sito: la regola sta nel correttore (#2052).
@@ -194,9 +245,9 @@
   // Ciò che scriviamo noi in un campo di un riquadro di Filo lo deve sentire anche il riquadro, che ai finti è chiuso.
   const nostro = (ev) => (global.SN_FILO_UI?.nostro ? global.SN_FILO_UI.nostro(ev) : ev);
 
-  // Incolla dagli appunti: prova prima a leggere immagini, poi testo.
-  // Gli appunti li legge il main per Filo: la pagina non riceve nessun permesso, nemmeno per un attimo (#586).
-  // `letti`: gli appunti già letti dal main, quando «Incolla» l'ha scelto l'utente nello strato sopra la scheda (#1054).
+  // Incolla dagli appunti, prima l'immagine poi il testo. Li legge il main, e la pagina non riceve nessun permesso (#586).
+  // `letti`: quelli che il main ha letto dopo il clic su «Incolla» nello strato del menu (#1054). Senza, li chiede solo
+  // il menu dello strato dei riquadri (l'Aiuto): al content script di una pagina il main dice no (#1056).
   async function pasteFromClipboard(letti = null) {
     deps.restorePasteContext();
     let appunti = null;
@@ -211,13 +262,16 @@
       deps.restorePasteContext();
       const ctx = deps.getPasteContext();
       const targetKind = ctx?.kind;
-      if (targetKind === 'input') {
+      // Una casella del blocco sigillato (#471) prende il testo, come una fuori; un campo ricco l'immagine.
+      if (targetKind === 'input' || (targetKind === 'sigillato' && !sigillatoRicco(ctx))) {
         // input/textarea non supportano immagini: prova a delegare ad
         // un handler custom (es. il modal feedback) via evento bubbling.
-        const pasteEvt = nostro(new CustomEvent('filo:paste-image', {
-          bubbles: true, cancelable: true, detail: { blob },
-        }));
-        if (ctx.el && ctx.el.dispatchEvent(pasteEvt) === false) return;
+        if (targetKind === 'input') {
+          const pasteEvt = nostro(new CustomEvent('filo:paste-image', {
+            bubbles: true, cancelable: true, detail: { blob },
+          }));
+          if (ctx.el && ctx.el.dispatchEvent(pasteEvt) === false) return;
+        }
         if (text) {
           insertTextAtSelection(text);
           pushClipboardEntry({ type: 'text', text }, 'paste');
@@ -226,7 +280,7 @@
         }
         return;
       }
-      if (targetKind !== 'ce') {
+      if (targetKind !== 'ce' && targetKind !== 'sigillato') {
         // Nessun target editabile valido per un'immagine.
         Popup.toastErrore('toast_cannot_paste_image');
         return;
@@ -273,7 +327,7 @@
         Popup.toastErrore('toast_cannot_paste_image');
         return;
       }
-      if (ctx?.kind !== 'ce') {
+      if (ctx?.kind !== 'ce' && !sigillatoRicco(ctx)) {
         Popup.toastErrore('toast_cannot_paste_image');
         return;
       }
@@ -285,10 +339,20 @@
     insertTextAtSelection(entry.text || '');
   }
 
+  // Il campo del blocco sigillato (#471) prende un'immagine? Lo dice il browser dove sta il cursore, finché il fuoco è lì.
+  function sigillatoRicco(ctx) {
+    if (!ctx || ctx.kind !== 'sigillato' || !ctx.el || document.activeElement !== ctx.el) return false;
+    try { return document.queryCommandEnabled('insertImage'); } catch (_) { return false; }
+  }
+
   // Tre strategie: evento paste sintetico (gli editor moderni hanno un handler paste e
   // ignorano il resto), poi execCommand insertImage, infine inserimento via Range.
+  // Nel blocco sigillato dentro non si entra: resta insertImage dove sta il cursore.
   function insertImageInEditable(blob, dataUrl, fileName) {
     const ctx = deps.getPasteContext();
+    if (sigillatoRicco(ctx)) {
+      try { return document.execCommand('insertImage', false, dataUrl); } catch (_) { return false; }
+    }
     if (!ctx || ctx.kind !== 'ce') return false;
     const el = ctx.el;
     if (!el || !el.isConnected) return false;
@@ -360,6 +424,10 @@
       try { el.setSelectionRange(caret, caret); } catch (_) {}
       ctx.start = caret;
       ctx.end = caret;
+    } else if (kind === 'sigillato') {
+      // Il campo di un blocco sigillato (#471) non si raggiunge: si scrive dove sta il fuoco, come la correzione di #438.
+      if (document.activeElement !== el) { Popup.toastErrore('toast_paste_failed'); return; }
+      try { document.execCommand('insertText', false, text); } catch (_) {}
     } else if (kind === 'ce') {
       el.focus();
       // La selezione va ripristinata PRIMA di inserire: il click sul bottone sposta il fuoco,
@@ -414,6 +482,42 @@
     }
   }
 
+  // Dove andrà la frase dettata (#1369): i segni del campo e il testo prima del cursore. Il main li riprende dal sito
+  // giusto e li toglie dove Filo chiede prima; in un campo password la frase non si ripulisce.
+  function campoDellaDettatura() {
+    refreshPasteContextLive();
+    const ctx = deps.getPasteContext();
+    const el = ctx && ctx.el;
+    if (!el || !el.isConnected || (ctx.kind !== 'input' && ctx.kind !== 'ce')) return null;
+    if (el.tagName === 'INPUT' && String(el.type).toLowerCase() === 'password') return null;
+    const attr = (n) => el.getAttribute(n) || '';
+    const etichetta = attr('aria-label') || (el.labels && el.labels[0] ? el.labels[0].textContent : '') || attr('title');
+    let prima = '';
+    try {
+      if (ctx.kind === 'input') prima = String(el.value || '').slice(0, ctx.start ?? 0);
+      else if (ctx.range) {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        r.setEnd(ctx.range.startContainer, ctx.range.startOffset);
+        prima = r.toString();
+      }
+    } catch (_) { prima = ''; }
+    const R = global.SN_RICERCA_CAMPO;
+    let ricerca = false;
+    try { ricerca = !!R && R.eRicerca(R.trattiDi(el)); } catch (_) {}
+    return {
+      campo: {
+        type: el.tagName === 'INPUT' ? String(el.type || 'text') : '',
+        ricerca,
+        name: attr('name'), id: el.id || '',
+        placeholder: attr('placeholder') || attr('aria-placeholder') || attr('data-placeholder'),
+        etichetta: String(etichetta || '').trim(), titolo: document.title || '',
+        multiriga: el.tagName === 'TEXTAREA' || ctx.kind === 'ce',
+      },
+      prima: prima.slice(-2000),
+    };
+  }
+
   // La dettatura arriva molto dopo il click: vedi refreshPasteContextLive.
   function insertDictatedText(text) {
     refreshPasteContextLive();
@@ -443,9 +547,10 @@
     chrome.runtime.sendMessage({ type: MSG.CLEAR_CLIPBOARD_HISTORY }).catch(() => {});
   }
 
+  // La cronologia la chiede solo il menu dello strato dei riquadri, che si disegna da sé: quello di una pagina la riceve
+  // nello strato del menu dal main, e alla pagina non arriva (#1056).
   async function getClipboardHistory() {
-    // Col menu nello strato la cronologia la legge lo strato dal main: nella scheda non arriva (#1054).
-    try { if (global.SN_STRATO_MENU_ACCESO?.() === true) return []; } catch (_) {}
+    if (global.SN_FILO_UI?.nelloStrato !== true) return [];
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.GET_CLIPBOARD_HISTORY });
       return r?.items || [];
@@ -482,7 +587,7 @@
     if (res.code === 'DESCRIZIONE_SPENTA') return 'clipboard_image_senza_descrizione';
     if (res.code !== 'CHIEDI_PRIMA') return '';
     // Ferma da «Chiedi sempre» o dall'incognito la pagina non è delicata: è il livello a dire di aspettare.
-    return res.motivo === 'sempre' || res.motivo === 'incognito' ? 'clipboard_image_senza_descrizione' : 'clipboard_image_delicata';
+    return res.motivo === 'sempre' || res.motivo === 'incognito' || res.motivo === 'leggera' ? 'clipboard_image_senza_descrizione' : 'clipboard_image_delicata';
   };
   function imagePlaceholderLabel(dataUrl) {
     if (dataUrl && dataUrl === ultimaSenza.dataUrl) return I18n.t(ultimaSenza.etichetta);
@@ -772,7 +877,7 @@
     b.type = 'button';
     b.className = 'sn-menu-inline-chiedi-tasto';
     b.textContent = I18n.t(etichetta);
-    b.title = I18n.t(motivo === 'campi' ? 'menu_chiedi_perche_campi' : 'menu_chiedi_perche');
+    b.title = I18n.t(motivo === 'campi' ? 'menu_chiedi_perche_campi' : motivo === 'leggera' ? 'menu_chiedi_perche_leggera' : 'menu_chiedi_perche');
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       el.classList.remove('sn-menu-inline-chiedi');
@@ -900,13 +1005,33 @@
 
   // L'avviso sull'indirizzo lo calcola Filo, non il modello: si mostra SUBITO e
   // resta anche se la spiegazione non arriva mai (#725).
+  // Il posto dell'avviso si tiene subito, l'esame lo fa il main (#1816): marchi e siti più visitati non stanno nella pagina.
+  // Senza risposta resta l'esame che la pagina sa fare da sé (azioni, chiavi nell'indirizzo).
   function mostraAvvisoLink(el, url) {
-    const avviso = LinkSospetto.avviso(LinkSospetto.analizza(url));
-    if (!avviso) return;
+    const posto = document.createElement('div');
+    posto.hidden = true;
+    el.appendChild(posto);
+    return chrome.runtime.sendMessage({ type: MSG.LINK_ESAME, url }).catch(() => null).then((r) => {
+      const esito = r && Array.isArray(r.codici) ? r : { ...LinkSospetto.esame(url), avviso: '' };
+      riempiAvvisoLink(posto, esito);
+      return esito;
+    });
+  }
+
+  // Rosso solo per i casi sicuri, i dubbi in giallo (D17, #725.3). `prima`: l'avviso va sopra la spiegazione già scritta.
+  function disegnaAvvisoLink(el, esito, prima = null) {
     const w = document.createElement('div');
+    el.insertBefore(w, prima);
+    riempiAvvisoLink(w, esito);
+  }
+
+  function riempiAvvisoLink(w, { codici, grave, avviso }) {
+    const testo = (typeof avviso === 'string' && avviso) || LinkSospetto.avviso(codici);
+    if (!testo) { w.remove(); return; }
     w.className = 'sn-menu-link-warn';
-    w.textContent = avviso;
-    el.appendChild(w);
+    w.dataset.tono = grave ? 'grave' : 'dubbio';
+    w.textContent = testo;
+    w.hidden = false;
   }
 
   // Quello che Filo dice di un'immagine viene da byte che il sito non può leggere (altro dominio,
@@ -981,7 +1106,7 @@
             if (cancelled || !r?.bloccato) return;
             const nota = document.createElement('div');
             nota.className = 'sn-menu-link-nota';
-            nota.textContent = I18n.t(r.bloccato === 'lists' ? 'menu_link_blocked_lists' : 'menu_link_blocked', r.host || '');
+            nota.textContent = I18n.t(r.bloccato === 'lists' ? 'menu_link_blocked_lists' : r.bloccato === 'categoria' ? 'menu_link_blocked_categoria' : 'menu_link_blocked', r.host || '');
             el.insertBefore(nota, body);
           }).catch(() => {});
         }
@@ -1069,13 +1194,14 @@
         (async () => {
           const url = indirizzoDelLink(linkEl);
           const anchorText = nomeDelLink(linkEl).slice(0, 200);
-          const flags = LinkSospetto.analizza(url);
           el.textContent = '';
-          mostraAvvisoLink(el, url);
+          const esame = mostraAvvisoLink(el, url);
           const body = document.createElement('div');
           body.className = 'sn-menu-link-body';
           body.textContent = I18n.t('menu_link_loading');
           el.appendChild(body);
+          const flags = [...(await esame).codici];
+          if (cancelled) return;
 
           // Quando il sito non si contatta lo decide il main (#1307). Un sito bloccato non si spiega: si dice che è in lista.
           let ogTitle = '', ogDescription = '', r = null;
@@ -1090,8 +1216,13 @@
           else if (r?.bloccato) {
             arrivata = true;
             el.classList.remove('sn-menu-inline-loading');
-            body.textContent = I18n.t(r.bloccato === 'lists' ? 'menu_link_blocked_lists' : 'menu_link_blocked', r.host || '');
+            body.textContent = I18n.t(r.bloccato === 'lists' ? 'menu_link_blocked_lists' : r.bloccato === 'categoria' ? 'menu_link_blocked_categoria' : 'menu_link_blocked', r.host || '');
             return;
+          } else if (r?.sospetto && Array.isArray(r.codici)) {
+            // #1307.1 — un rinvio porta a un sosia: l'avviso nomina la destinazione, e la spiegazione lo sa.
+            const codici = r.codici.filter((c) => typeof c === 'string');
+            disegnaAvvisoLink(el, { codici, grave: r.grave === true, avviso: typeof r.avviso === 'string' ? r.avviso : '' }, body);
+            for (const c of codici) if (!flags.includes(c)) flags.push(c);
           }
 
           // Aperto il menu parte da sola; dove il livello di privacy chiede prima (#1589), parte al clic.
@@ -1211,14 +1342,11 @@
 
   function buildSavePayload() {
     // Del sito non raggiungibile si salva solo dove sta: il testo qui è quello dell'errore.
-    if (paginaDErrore()) return { url: indirizzoDellaPagina(), title: document.title, favicon: '', description: '', excerpt: '' };
-    const meta = Extract.pageMeta();
+    if (paginaDErrore()) return { url: indirizzoDellaPagina(), title: document.title, favicon: '' };
     return {
       url: location.href,
       title: document.title,
       favicon: document.querySelector('link[rel~="icon"]')?.href || '',
-      description: meta.description || '',
-      excerpt: Extract.pageExcerpt(500),
     };
   }
 
@@ -1227,17 +1355,42 @@
   let salvataggioInCorso = null;
   const confermeMostrate = new Set();
 
+  // Le pagine di Filo non si mettono da parte, tranne quella d'errore, che salva il sito non caricato (#1283): una
+  // regola per menu, barra, tasto e Aiuto.
+  function paginaSalvabile() {
+    try { return location.protocol !== 'filo:' || paginaDErrore(); } catch (_) { return false; }
+  }
+
   function savePage() {
+    if (!paginaSalvabile()) {
+      Popup.showToast(I18n.t('toast_save_internal'));
+      return Promise.resolve(null);
+    }
     if (!salvataggioInCorso) {
+      // Un salvataggio fallito non lascia acceso il «chiudi appena hai finito» di un Alt+S di raffica: il prossimo, riuscito,
+      // chiuderebbe la scheda senza conferma (#1719). La scheda non salvata resta aperta.
       salvataggioInCorso = salva().then((entry) => {
-        if (!entry) salvataggioInCorso = null;
+        if (!entry) { salvataggioInCorso = null; chiudiSubito = false; }
         return entry;
       }, () => {
         salvataggioInCorso = null;
+        chiudiSubito = false;
         return null;
       });
     }
     return salvataggioInCorso;
+  }
+
+  // Alt+S a raffica (#1283): un secondo tasto mentre questa scheda è salvata o la sta salvando la chiude subito, e il
+  // main salva quella che resta davanti. Torna false se qui non c'è un salvataggio da far passare.
+  let confermaPropria = null;
+  let chiudiSubito = false;
+  // La chiusura parte al giro dopo: prima deve uscire la risposta al main, che una scheda chiusa non manda più.
+  function passaAvanti() {
+    if (!salvataggioInCorso) return false;
+    if (confermaPropria) { const chiudi = confermaPropria; setTimeout(() => chiudi(false), 0); }
+    else chiudiSubito = true;
+    return true;
   }
 
   // La miniatura è della pagina: l'Aiuto aperto sopra non ci finisce dentro.
@@ -1285,6 +1438,12 @@
     } catch (_) { /* miniatura opzionale */ }
     rimetti();
 
+    if (chiudiSubito) {
+      chiudiSubito = false;
+      salvataggioInCorso = null;
+      chrome.runtime.sendMessage({ type: MSG.CLOSE_TAB, via: 'salva_per_dopo' }).catch(() => {});
+      return entry;
+    }
     // Conferma CLICCABILE: porta alla lista dove la pagina è finita (#252).
     showSaveConfirm(entry);
     return entry;
@@ -1307,13 +1466,29 @@
       confermeMostrate.add(conferma);
     }
 
+    const finish = (openList) => {
+      if (done) return;
+      done = true;
+      if (chiudiScheda) { salvataggioInCorso = null; confermaPropria = null; }
+      if (timer) { timer.annulla(); timer = null; }
+      pill.dataset.snClosing = '1';
+      pill.classList.remove('sn-save-confirm-visible');
+      setTimeout(() => { try { Popup.unmountToast(pill); } catch (_) {} }, self.SN_THEME_TOKENS?.motionMs(220) ?? 220);
+      if (openList && entry && entry.id) {
+        chrome.runtime.sendMessage({ type: MSG.OPEN_HOME, highlight: entry.id }).catch(() => {});
+      }
+      if (chiudiScheda) chrome.runtime.sendMessage({ type: MSG.CLOSE_TAB, via: 'salva_per_dopo' }).catch(() => {});
+    };
+
     const pill = document.createElement('div');
     pill.className = 'sn-save-confirm';
     pill.setAttribute('role', 'button');
     pill.tabIndex = 0;
+    // La scheda si chiude dopo: sopra un video a schermo intero la conferma può prendersi i clic della pagina (#1719).
+    if (chiudiScheda) pill.dataset.snModale = '1';
     const text = document.createElement('span');
     text.className = 'sn-save-confirm-text';
-    text.textContent = I18n.t('toast_saved', (entry && entry.category) || I18n.t('category_default'));
+    text.textContent = I18n.t('toast_saved');
     const cta = document.createElement('span');
     cta.className = 'sn-save-confirm-cta';
     cta.textContent = I18n.t('toast_saved_open');
@@ -1327,36 +1502,26 @@
       azioni: [{ label: I18n.t('toast_saved_open'), fn: () => finish(true) }],
     });
     requestAnimationFrame(() => pill.classList.add('sn-save-confirm-visible'));
-
-    const finish = (openList) => {
-      if (done) return;
-      done = true;
-      if (chiudiScheda) salvataggioInCorso = null;
-      if (timer) { timer.annulla(); timer = null; }
-      pill.dataset.snClosing = '1';
-      pill.classList.remove('sn-save-confirm-visible');
-      setTimeout(() => { try { Popup.unmountToast(pill); } catch (_) {} }, self.SN_THEME_TOKENS?.motionMs(220) ?? 220);
-      if (openList && entry && entry.id) {
-        chrome.runtime.sendMessage({ type: MSG.OPEN_HOME, highlight: entry.id }).catch(() => {});
-      }
-      if (chiudiScheda) chrome.runtime.sendMessage({ type: MSG.CLOSE_TAB, via: 'salva_per_dopo' }).catch(() => {});
-    };
-
     pill.addEventListener('click', (e) => { if (gestoVero(e)) finish(true); });
     pill.addEventListener('keydown', (e) => {
       if ((e.key === 'Enter' || e.key === ' ') && gestoVero(e)) { e.preventDefault(); finish(true); }
     });
+    if (chiudiScheda) confermaPropria = finish;
     // Nella pila: col puntatore sopra aspetta, come gli altri avvisi (la scheda si chiude dopo).
     timer = Popup.tempoAvviso(AUTO_CLOSE_MS, () => finish(false), { deveScadere: true });
   }
 
+  // Ciò che non è un indirizzo non si salva: nella lista resterebbe una voce che non apre niente (#454).
   async function saveLink(linkEl) {
-    const res = await chrome.runtime.sendMessage({
-      type: MSG.SAVE_LINK,
-      url: indirizzoDelLink(linkEl),
-      title: nomeDelLink(linkEl) || indirizzoDelLink(linkEl),
-    });
-    if (res?.ok) Popup.showToast(I18n.t('toast_link_saved'));
+    const url = indirizzoDelLink(linkEl);
+    if (!isAddress(url)) { Popup.toastErrore('toast_not_an_address_save'); return false; }
+    let res = null;
+    try {
+      res = await chrome.runtime.sendMessage({ type: MSG.SAVE_LINK, url, title: nomeDelLink(linkEl) || url });
+    } catch (_) { res = null; }
+    if (res?.ok) { Popup.showToast(I18n.t('toast_link_saved')); return true; }
+    Popup.toastErrore(res?.error === 'not_an_address' ? 'toast_not_an_address_save' : 'toast_save_failed');
+    return false;
   }
 
   function dataUrlToBlob(dataUrl) {
@@ -1432,6 +1597,8 @@
     // NAVIGAVA sull'immagine (#274): scarica il main, che risponde a download concluso.
     try {
       const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_IMAGE, url: src, politiche: politicheReferrer(imgEl) });
+      // `annunciato`: la fine l'ha detta la finestra, al posto del suo avviso di via (#941.4).
+      if (res?.annunciato) return;
       if (res?.ok) Popup.showToast(I18n.t('toast_image_saved'));
       else if (!res?.cancelled) Popup.toastErrore('toast_image_save_failed');
     } catch (_) {
@@ -1486,27 +1653,21 @@
   }
 
   async function shareCurrentPage() {
-    const url = indirizzoDellaPagina();
-    const data = { title: document.title, url };
-    if (navigator.share) {
-      try { await navigator.share(data); return; } catch (_) {}
-    }
-    copyToClipboard(url);
+    await condividiIndirizzo(indirizzoDellaPagina());
   }
 
-  // Senza condivisione nativa si copia negli appunti: vale il discorso di «Copia URL»
-  // (#437), l'indirizzo deve essere apribile.
+  // L'indirizzo deve essere apribile: vale il discorso di «Copia URL» (#437).
   async function shareLink(linkEl) {
-    const href = indirizzoDelLink(linkEl);
-    if (!isAddress(href)) {
-      Popup.toastErrore('toast_not_an_address');
-      return;
-    }
-    const data = { title: nomeDelLink(linkEl) || href, url: href };
-    if (navigator.share) {
-      try { await navigator.share(data); return; } catch (_) {}
-    }
-    copyToClipboard(href);
+    await condividiIndirizzo(indirizzoDelLink(linkEl));
+  }
+
+  // Un filmato si condivide da dove lo si guarda: il collegamento che lo apre, il suo file, o la pagina quando il file
+  // non ha un indirizzo (uno streaming, blob:).
+  async function shareMedia(el, link = null) {
+    const src = mediaSrc(el);
+    const dalLink = link ? indirizzoDelLink(link) : '';
+    const url = isAddress(dalLink) ? dalLink : src && !/^(blob:|data:)/i.test(src) && isAddress(src) ? src : indirizzoDellaPagina();
+    await condividiIndirizzo(url);
   }
 
   // Il costruttore sta in urlNav, dove la conferma riconosce la stessa ricerca (#1840).
@@ -1675,6 +1836,7 @@
         kind: audio ? 'audio' : 'video',
         politiche: politicheReferrer(el),
       });
+      if (res?.annunciato) return;
       if (res?.ok) Popup.showToast(I18n.t(audio ? 'toast_audio_saved' : 'toast_video_saved'));
       else if (!res?.cancelled) Popup.toastErrore(failToast);
     } catch (_) {
@@ -1695,6 +1857,7 @@
     const lettore = el.closest?.('.html5-video-player, #movie_player');
     const titolo = di(lettore && lettore.querySelector('a.ytp-title-link[href]'));
     if (titolo) return titolo;
+    if (el.staccato) return '';
     // Il post più piccolo che contiene il filmato e un solo permalink. Un contenitore con un altro filmato, o molto
     // più grande del filmato, è la pagina e non il post: il suo <time> può essere una data qualunque.
     const area = (x) => { const r = x.getBoundingClientRect(); return r.width * r.height; };
@@ -1708,17 +1871,13 @@
     return '';
   }
 
-  // La risposta arriva a video salvato, anche dopo minuti: se tarda, un avviso dice subito che è partito.
+  // La risposta arriva a video salvato, anche dopo minuti. Attesa, via e fine li dice la finestra, in un avviso solo
+  // (#2971): qui solo i no che arrivano prima che il salvataggio parta.
   async function salvaInStreaming(audio, indirizzo = '') {
-    let partito = null;
-    const avviso = setTimeout(() => { partito = Popup.showToast(I18n.t(audio ? 'toast_audio_streaming_started' : 'toast_video_streaming_started')); }, 700);
     let res = null;
     try {
       res = await chrome.runtime.sendMessage({ type: MSG.SAVE_STREAMING_VIDEO, kind: audio ? 'audio' : 'video', titolo: document.title || '', indirizzo });
     } catch (_) { res = null; }
-    clearTimeout(avviso);
-    try { if (partito && partito.close) partito.close(); } catch (_) {}
-    // La fine di un salvataggio lungo la dice la finestra, dovunque sia l'utente: qui non si ripete.
     if (res?.cancelled || res?.annunciato) return;
     if (res?.ok) { Popup.showToast(I18n.t(audio ? 'toast_audio_saved' : 'toast_video_saved')); return; }
     // Una build senza la funzione (quelle da negozio) dice com'era prima: lo streaming non ha un file.
@@ -1728,21 +1887,28 @@
     Popup.toastErrore('streaming_non_riuscito', { duration: 9000 }, frase);
   }
 
-  // Il corpo accelera di uno scatto, la freccetta apre l'elenco completo. L'etichetta
-  // porta la velocità corrente, così il menu dice anche in che stato è il filmato.
-  function buildMediaSpeedItem(el) {
+  // La velocità come valore dell'icona nel tasto destro a icone (#2555): il clic apre l'elenco, la rotella cambia di
+  // uno scatto e il menu si ridisegna col valore nuovo.
+  function velocitaDelMedia(el) {
     const rate = Number(el.playbackRate) || 1;
+    const vicina = (verso) => (verso > 0 ? MEDIA_SPEEDS.find((s) => s > rate + 0.001) : [...MEDIA_SPEEDS].reverse().find((s) => s < rate - 0.001));
     return {
-      type: 'split',
-      azione: 'video-audio-controls',
       label: `${I18n.t('menu_media_speed')} ${formatSpeed(rate)}`,
-      arrowTitle: I18n.t('menu_media_speed_pick'),
       onClick: () => setMediaSpeed(el, nextMediaSpeed(rate)),
-      subItems: MEDIA_SPEEDS.map((s) => ({
-        azione: 'video-audio-controls',
-        label: `${Math.abs(s - rate) < 0.001 ? '✓ ' : ''}${formatSpeed(s)}${s === 1 ? ` (${I18n.t('menu_media_speed_normal')})` : ''}`,
-        onClick: () => setMediaSpeed(el, s),
-      })),
+      valore: {
+        testo: formatSpeed(rate),
+        valori: MEDIA_SPEEDS.map((s) => ({
+          label: `${formatSpeed(s)}${s === 1 ? ` (${I18n.t('menu_media_speed_normal')})` : ''}`,
+          scelto: Math.abs(s - rate) < 0.001,
+          onClick: () => setMediaSpeed(el, s),
+        })),
+        passo: (verso) => {
+          const s = vicina(verso);
+          if (s == null) return;
+          setMediaSpeed(el, s);
+          global.SN_MENU_ICONS?.aggiorna?.();
+        },
+      },
     };
   }
 
@@ -1751,36 +1917,40 @@
   // (la finestra mobile dove il filmato non la permette).
   function azioniDelMedia(el, link = null) {
     const audio = isAudioEl(el);
+    // Un vocale mai partito ha il file solo dopo il primo play (#1815.4): chi ne vuole i byte lo fa partire, muto.
+    const conFile = (fai) => (el.daAvviare
+      ? () => global.SN_TRASCRIVI_MEDIA_PAGINA.avvia(el).then((m) => m && fai(m))
+      : () => fai(el));
+    const transcribe = { label: I18n.t('menu_transcribe'), onClick: conFile((m) => trascriviMedia(m, link)) };
+    // Un media suonato fuori dal documento (il vocale di WhatsApp) è solo il suo indirizzo: niente comandi del lettore.
+    const solo = el.staccato;
     return {
+      transcribe,
+      ...(solo ? {} : {
       playPause: { label: I18n.t(el.paused ? 'menu_media_play' : 'menu_media_pause'), icona: el.paused ? 'play' : 'pause', onClick: () => toggleMediaPlay(el) },
       mute: { label: I18n.t(el.muted ? 'menu_media_unmute' : 'menu_media_mute'), icona: el.muted ? 'volume' : 'volumeMute', onClick: () => toggleMediaMute(el) },
       loop: { label: I18n.t(el.loop ? 'menu_media_loop_off' : 'menu_media_loop'), onClick: () => toggleMediaLoop(el) },
       ...(mediaPipAvailable(el)
-        ? { pip: { label: I18n.t(isMediaInPip(el) ? 'menu_media_pip_exit' : 'menu_media_pip'), onClick: () => toggleMediaPip(el) } }
+        ? { pip: { label: I18n.t(isMediaInPip(el) ? 'menu_media_pip_exit' : 'menu_media_pip'), acceso: isMediaInPip(el), onClick: () => toggleMediaPip(el) } }
         : {}),
+      speed: velocitaDelMedia(el),
       controls: { label: I18n.t(el.controls ? 'menu_media_hide_controls' : 'menu_media_show_controls'), onClick: () => toggleMediaControls(el) },
-      copyLink: { label: I18n.t(audio ? 'menu_copy_audio_link' : 'menu_copy_video_link'), onClick: () => copyMediaUrl(el) },
-      save: { label: I18n.t(audio ? 'menu_save_audio_as' : 'menu_save_video_as'), onClick: () => downloadMedia(el, link) },
+      }),
+      share: { label: I18n.t('menu_share_media'), onClick: () => shareMedia(el, link) },
+      save: { label: I18n.t(audio ? 'menu_save_audio_as' : 'menu_save_video_as'), onClick: conFile((m) => downloadMedia(m, link)) },
     };
   }
 
-  // `link`: il collegamento a cui il menu lega il filmato (l'anteprima stesa sopra la scheda di una home).
-  function buildMediaItems(el, link = null) {
-    const a = azioniDelMedia(el, link);
-    const items = [
-      { type: 'item', azione: 'video-audio-controls', label: a.playPause.label, onClick: a.playPause.onClick },
-      { type: 'item', azione: 'video-audio-controls', label: a.mute.label, onClick: a.mute.onClick },
-      buildMediaSpeedItem(el),
-      { type: 'item', azione: 'video-audio-controls', label: a.loop.label, onClick: a.loop.onClick },
-    ];
-    if (a.pip) items.push({ type: 'item', azione: 'video-pip', label: a.pip.label, onClick: a.pip.onClick });
-    items.push(
-      { type: 'item', azione: 'video-audio-controls', label: a.controls.label, onClick: a.controls.onClick },
-      { type: 'separator' },
-      { type: 'item', azione: 'copy-download-video', label: a.copyLink.label, onClick: a.copyLink.onClick },
-      { type: 'item', azione: 'copy-download-video', label: a.save.label, onClick: a.save.onClick },
-    );
-    return items;
+  // «Trascrivi» (#1660) sta in trascriviMediaPagina.js, su richiesta; qui il clic che fa partire un vocale.
+  const aiutiMedia = { isAudioEl, mediaSrc, politicheReferrer, indirizzoDelVideo, ultimoMouse: () => deps.getLastMouseEvent() };
+  const trascriviMedia = (el, link = null) => global.SN_TRASCRIVI_MEDIA_PAGINA.trascrivi(el, aiutiMedia, link);
+  const mediaDelLettore = (target) => global.SN_TRASCRIVI_MEDIA_PAGINA?.mediaDelLettore(target, aiutiMedia) || null;
+  let ultimoClic = null;
+  document.addEventListener('pointerdown', (e) => {
+    if (e.isTrusted) ultimoClic = { el: (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target, t: Date.now() };
+  }, true);
+  if (global.SN_MEDIA_STACCATI) {
+    window.addEventListener(global.SN_MEDIA_STACCATI, (e) => global.SN_TRASCRIVI_MEDIA_PAGINA?.suonato(e.detail, ultimoClic));
   }
 
   // Lens-style reverse search (più affidabile di searchbyimage)
@@ -1830,7 +2000,7 @@
       }
       const copied = await immagineNegliAppunti(cap.dataUrl, () => dataUrlToPngBlob(cap.dataUrl));
       // Toast immediato: feedback istantaneo prima che il LLM generi il nome file
-      if (copied) Popup.showToast(I18n.t('toast_copied_saving'), { duration: 3000 });
+      if (copied) Popup.showToast(I18n.t('toast_copied_saving'));
       const desc = await descrizioneCoperta(cap.dataUrl, cap.perModello).catch(() => null);
       try {
         chrome.runtime.sendMessage({
@@ -1992,7 +2162,7 @@
       if (!region) { Popup.showToast(I18n.t('toast_region_cancelled')); return; }
       const { dataUrl, blob } = region;
       const copied = await immagineNegliAppunti(dataUrl, async () => blob);
-      if (copied) Popup.showToast(I18n.t('toast_copied_saving'), { duration: 3000 });
+      if (copied) Popup.showToast(I18n.t('toast_copied_saving'));
       const desc = await descrizioneCoperta(dataUrl, region.perModello, region.rect, region.vista).catch(() => null);
       try {
         chrome.runtime.sendMessage({
@@ -2108,7 +2278,7 @@
       if (!foto) { Popup.toastErrore('err_color_picker_failed', { duration: 3000 }); return; }
       const hex = await scegliColore(foto);
       if (!hex) return;
-      if (await scriviNegliAppunti(hex)) Popup.showToast(I18n.t('toast_color_copied') + hex, { duration: 2500 });
+      if (await scriviNegliAppunti(hex)) Popup.showToast(I18n.t('toast_color_copied') + hex);
       else Popup.toastErrore('err_color_not_copied', { duration: 4000 }, hex);
     } finally {
       contagocceAperto = false;
@@ -2370,16 +2540,8 @@
     const copyBtn = mkBtn(I18n.t('qr_copy_link'), false);
     copyBtn.addEventListener('click', async (e) => {
       if (!gestoVero(e)) return;
-      try {
-        await navigator.clipboard.writeText(url);
-      } catch (_) {
-        const ta = document.createElement('textarea');
-        ta.value = url; ta.style.position = 'fixed'; ta.style.left = '-9999px';
-        document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); } catch (_) {}
-        ta.remove();
-      }
-      Popup.showToast(I18n.t('qr_link_copied'), { duration: 1800 });
+      if (await scriviNegliAppunti(url)) Popup.showToast(I18n.t('qr_link_copied'));
+      else Popup.toastErrore('appunti_non_scritti');
     });
 
     btnRow.appendChild(downloadBtn);
@@ -2391,15 +2553,17 @@
     card.appendChild(btnRow);
     overlay.appendChild(card);
 
+    // Dove si vede e si usa anche dentro una finestra modale del sito o a schermo intero (#586.2).
+    const togli = global.SN_FILO_UI?.inPrimoPiano
+      ? global.SN_FILO_UI.inPrimoPiano(overlay)
+      : (document.documentElement.appendChild(overlay), () => overlay.remove());
     const closeOverlay = () => {
-      overlay.remove();
+      togli();
       document.removeEventListener('keydown', onKey, true);
     };
     function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); closeOverlay(); } }
     overlay.addEventListener('mousedown', closeOverlay);
     document.addEventListener('keydown', onKey, true);
-
-    document.documentElement.appendChild(overlay);
   }
 
   function downloadQrPng(matrix, quiet, url) {
@@ -2448,18 +2612,24 @@
 
   global.SN_ACTIONS = {
     init,
+    mediaDelLettore,
+    trascriviMedia,
     copyToClipboard,
     copySelection,
     testoCopiato,
     copyUrlToClipboard,
+    copiaIndirizzoImmagine,
+    scriviNegliAppunti,
     isAddress,
     cutSelection,
+    prendiLaSelezioneDiAdesso,
     blobToDataUrl,
     blobDaDataUrl,
     pasteFromClipboard,
     pasteHistoryEntry,
     insertTextAtSelection,
     insertDictatedText,
+    campoDellaDettatura,
     buildPasteItem,
     getClipboardHistory,
     pushClipboardEntry,
@@ -2475,9 +2645,12 @@
     buildInlineExplainLink,
     SELETTORE_COLLEGAMENTO,
     indirizzoDelLink,
+    nomeDelLink,
     // salva / condividi / cerca / immagini
     buildSavePayload,
     savePage,
+    paginaSalvabile,
+    passaAvanti,
     showSaveConfirm,
     saveLink,
     isDownloadableLink,
@@ -2487,6 +2660,8 @@
     toggleFullscreen,
     shareCurrentPage,
     shareLink,
+    shareMedia,
+    condividiIndirizzo,
     searchTextOnWeb,
     apriInSchedaNuova,
     searchUrlFor,
@@ -2494,9 +2669,7 @@
     imageSearchUrlFor,
     indirizzoDellImmagine,
     // video / audio
-    buildMediaItems,
     azioniDelMedia,
-    buildMediaSpeedItem,
     downloadMedia,
     copyMediaUrl,
     mediaSrc,

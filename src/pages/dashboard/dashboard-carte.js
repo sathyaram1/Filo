@@ -1,4 +1,4 @@
-// Le carte della home (#870): a sinistra quello che accade, a destra quello che l'utente tiene, sotto «altro».
+// Le carte della home (#870): a sinistra quello che accade, a destra la griglia delle app (#2781) e le carte che l'utente tiene.
 // Timer, avvisi e suggerimenti li riceve da dashboard.js, che li possiede; la disposizione la chiede al main.
 // Regole: patterns/le-carte-della-home-hanno-un-contratto-unico.md
 (function (global) {
@@ -26,6 +26,8 @@
     cornice: [],
     editor: null,
     mazzi: null,
+    chatPura: null,
+    scacchissimi: null,
     impostazioni: null,
     // Bacheca e Deck builder in pausa (#1592): finché il main non risponde, in pausa come per chi non li vede.
     aperte: { bacheca: false, mazzi: false },
@@ -35,6 +37,8 @@
   const SUGGERIMENTI_VISIBILI = 5;
   const URL_EDITOR = 'filo://editor/editor.html';
   const URL_MAZZI = 'filo://decks/decks.html';
+  const URL_CHAT_PURA = 'filo://chatpura/chatpura.html';
+  const URL_SCACCHISSIMI = 'filo://scacchissimi/scacchissimi.html';
   const URL_SCARICAMENTI = 'filo://downloads/downloads.html';
   const URL_PREFERENZE = 'filo://preferences/preferences.html';
   const URL_PREFERENZE_AGGIORNAMENTI = `${URL_PREFERENZE}#sec-aggiornamenti`;
@@ -56,13 +60,7 @@
   }
   // La strada la sa il main (#1468): una pagina di Filo aperta da una carta.
   function apri(url) { d.send({ type: MSG.OPEN_URL, url, via: 'carta_home' }); }
-  function fmtBytes(n) {
-    n = Number(n) || 0;
-    if (n < 1024) return `${n} B`;
-    if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
-    if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
-    return `${(n / (1024 * 1024 * 1024)).toFixed(2).replace('.', ',')} GB`;
-  }
+  function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
   const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
   const hhmm = (dt) => `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
   function quando(iso) {
@@ -75,7 +73,6 @@
     return `${dt.getDate()} ${MESI[dt.getMonth()]}`;
   }
   function plurale(n, uno, tanti) { return n === 1 ? `1 ${uno}` : `${n} ${tanti}`; }
-  let avvisoTimer = null;
   // Un errore letto sulle carte si conta come nella barra delle schede, per chiave dell'elenco chiuso (#1461).
   function avvisoErrore(testo, chiave) {
     try { Promise.resolve(d.send({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave })).catch(() => {}); } catch (_) {}
@@ -96,7 +93,8 @@
     const ev = global.SN_GESTI && global.SN_GESTI.rilascio(e.dataTransfer, dove);
     if (ev) try { Promise.resolve(d.send({ type: MSG.CONTATORI_EVENTO, ...ev })).catch(() => {}); } catch (_) {}
   }
-  function avviso(testo) {
+  // `azione`: { etichetta, fai, durata } per un avviso che si può disfare (un collegamento eliminato, #2711).
+  function avviso(testo, azione) {
     let n = document.getElementById('dashFlash');
     if (!n) {
       n = el('div', 'dash-flash');
@@ -105,9 +103,17 @@
       document.body.appendChild(n);
     }
     n.textContent = testo;
+    n.title = testo;
+    n.classList.toggle('con-azione', !!azione);
+    let tempo = null;
+    if (azione) {
+      const b = el('button', 'dash-flash-azione', azione.etichetta);
+      b.type = 'button';
+      b.addEventListener('click', () => { if (tempo) tempo.chiudi(); azione.fai(); }, { once: true });
+      n.appendChild(b);
+    }
     n.classList.add('vista');
-    clearTimeout(avvisoTimer);
-    avvisoTimer = setTimeout(() => n.classList.remove('vista'), 2600);
+    tempo = global.SN_AVVISI.aTempo(n, (azione && azione.durata) || 2600, () => n.classList.remove('vista'), { pulsante: !!azione });
   }
 
   // ===== Sveglie e timer =====
@@ -145,6 +151,22 @@
       etichettaTogli: sveglia ? 'Togli la sveglia' : 'Togli il timer',
     };
     if (t.ringing) {
+      // Calmata la suoneria (#1267) la carta resta e dice da quando aspetta: smette solo di pulsare.
+      const ST = global.SN_SUONERIA_TEMPI;
+      const ora = Date.now();
+      const da = ST.scadutoDa(t, ora);
+      const calmata = ST.fase(da, ora, ST.durate(dati.impostazioni)).fase !== 'suona';
+      const alle = hhmm(new Date(da));
+      if (calmata) {
+        return {
+          ...base,
+          suona: false,
+          stato: sveglia ? `suonata alle ${alle}, non fermata` : `scaduto alle ${alle}, non fermato`,
+          grande: true,
+          principale: { etichetta: 'Ferma', forte: true, fai: timerMsg(MSG.FILO_STOP_TIMER_ALARM, t.id) },
+          filo: sveglia ? `La sveglia «${nome}» ha suonato alle ${alle} e nessuno l'ha fermata.` : `Il timer «${nome}» è scaduto alle ${alle} e nessuno l'ha fermato.`,
+        };
+      }
       return {
         ...base,
         stato: sveglia ? (rep ? `suona · ${rep}` : 'suona adesso') : 'scaduto',
@@ -163,8 +185,11 @@
       };
     }
     const resta = restante(t);
+    const fine = !t.paused && t.endsAt ? new Date(t.endsAt) : null;
     return {
       ...base,
+      dettaglio: fine && !Number.isNaN(fine.getTime())
+        ? [`Scade alle ${fine.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.`] : [],
       stato: t.paused ? `${resta} · in pausa` : resta,
       grande: true,
       principale: t.paused
@@ -215,7 +240,7 @@
       const pausa = r.canPause === false ? null : (fermo
         ? { etichetta: 'Riprendi', fai: cmdDownload(MSG.DOWNLOAD_RESUME, r) }
         : { etichetta: 'Pausa', fai: cmdDownload(MSG.DOWNLOAD_PAUSE, r) });
-      const annulla = { etichetta: 'Annulla', fai: cmdDownload(MSG.DOWNLOAD_CANCEL, r) };
+      const annulla = { etichetta: 'Annulla', verbo: 'cancel', fai: cmdDownload(MSG.DOWNLOAD_CANCEL, r) };
       return {
         ...base,
         stato: fermo ? `in pausa · ${quanto}` : quanto,
@@ -251,7 +276,7 @@
     };
     if (r.state === 'interrupted') {
       // #1287 — «Riprova» rifà lo stesso indirizzo nella stessa carta.
-      const riprova = /^https?:/i.test(String(r.url || ''))
+      const riprova = window.SN_AZIONI_SCARICAMENTO.rifacibile(r)
         ? { etichetta: 'Riprova', forte: true, fai: () => d.send({ type: MSG.DOWNLOAD_RIPROVA, id: r.id }).then((res) => {
           if (res && res.ok === false) avvisoErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
           caricaDownloads();
@@ -291,20 +316,37 @@
     if (scarica) principale = { etichetta: 'Scarica Filo', forte: true, fai: () => apri(URL_SCARICA_FILO) };
     if (pronto) principale = { etichetta: 'Riavvia e aggiorna', forte: true, fai: () => d.send({ type: MSG.AGGIORNAMENTO_INSTALLA, avvisa: true }) };
     const titolo = n.action && typeof n.action.titolo === 'string' && n.action.titolo.trim();
+    // Una versione pronta perché l'utente l'ha chiesta: chiuderla non la ferma, «Annulla» sì (#786.1).
+    const annulla = (pronto || tipo === 'aggiornamento-disponibile') && n.aggiornamento && n.aggiornamento.annullabile
+      ? { etichetta: 'Annulla', verbo: 'cancel', fai: annullaAggiornamento } : null;
     const carta = {
       chiave: `avviso:${n.id}`, tipo: 'avviso', icona: pronto ? 'download' : allarme ? 'warning' : 'bell',
       titolo: titolo || (allarme ? 'Avviso' : 'Filo'), stato: n.text, lungo: true,
       principale,
-      secondaria: scarica || pronto || pagina ? { etichetta: 'Chiudi', fai: chiudi } : null,
+      secondaria: pronto && annulla ? annulla : scarica || pronto || pagina ? { etichetta: 'Chiudi', fai: chiudi } : null,
       togli: chiudi, etichettaTogli: 'Chiudi l’avviso',
       filo: n.text,
     };
     // #906 — i giudici fermi: la carta dice uno stato del server e se ne va da sola quando il server lo azzera.
     if (tipo === 'giudici-fermi') return { ...carta, secondaria: null, togli: null, etichettaTogli: null };
-    return n.action && n.action.tipo === 'aggiornamento-disponibile' ? cartaAggiornamento(n, carta, chiudi) : carta;
+    // #811 — il consiglio sul livello: chiuso può tornare fra un mese, «Non dirmelo più» lo spegne (si riaccende dalla chat).
+    if (tipo === 'consiglio-autonomia') {
+      const mai = () => d.send({ type: MSG.CONSIGLIO_AUTONOMIA_SPEGNI, id: n.id }).then(() => d.refreshLive());
+      return { ...carta, secondaria: { etichetta: 'Non dirmelo più', verbo: 'switchOff', fai: mai } };
+    }
+    return n.action && n.action.tipo === 'aggiornamento-disponibile' ? cartaAggiornamento(n, carta, chiudi, annulla) : carta;
+  }
+  async function annullaAggiornamento(b) {
+    if (b) b.disabled = true;
+    const r = await d.send({ type: MSG.FILO_ANNULLA_AGGIORNAMENTO });
+    if (!r || r.ok === false) {
+      if (b) b.disabled = false;
+      avvisoErrore((r && r.error) || 'L’aggiornamento non si è fermato', 'aggiornamento_non_avviato');
+    }
+    d.refreshLive();
   }
   // #786 — la versione nuova che aspetta il «Installa» dell'utente; cosa le sta succedendo lo dice il main.
-  function cartaAggiornamento(n, carta, chiudi) {
+  function cartaAggiornamento(n, carta, chiudi, annulla) {
     const v = String(n.action.versione || '');
     const a = n.aggiornamento || {};
     const installa = async (b) => {
@@ -319,7 +361,7 @@
     const base = { ...carta, icona: 'download', titolo: 'Aggiornamento' };
     if (a.percento != null) {
       return {
-        ...base, stato: `Scarico la versione ${v}: ${a.percento}%`, avanza: a.percento, principale: null,
+        ...base, stato: `Scarico la versione ${v}: ${a.percento}%`, avanza: a.percento, principale: annulla, secondaria: null,
         filo: `Sto scaricando la versione ${v} di Filo (${a.percento}%). `
           + (a.allApertura ? 'Quando ho finito te lo dico, con «Riavvia e aggiorna».' : 'Si installa quando mi chiudi.'),
       };
@@ -327,6 +369,7 @@
     if (a.pronta) {
       return {
         ...base,
+        principale: annulla || base.principale, secondaria: null,
         stato: `La versione ${v} è pronta. Si installa ${a.allApertura ? 'la prossima volta che apri Filo' : 'quando chiudi Filo'}.`,
         filo: `La versione ${v} di Filo è scaricata. Si installa ${a.allApertura ? 'la prossima volta che mi apri' : 'quando mi chiudi'}.`,
       };
@@ -343,11 +386,11 @@
   }
   function cartaCrediti() {
     return {
-      chiave: 'crediti', tipo: 'crediti', icona: 'credits', titolo: 'Crediti',
-      stato: 'Riscatta l’invito e Filo si accende',
-      principale: { etichetta: 'Apri Crediti', forte: true, fai: () => apri(URL_CREDITI) },
+      chiave: 'crediti', tipo: 'crediti', icona: 'hourglass', titolo: 'Uso di Filo',
+      stato: 'Intanto puoi usare una tua chiave OpenRouter',
+      principale: { etichetta: 'Apri Uso di Filo', forte: true, fai: () => apri(URL_CREDITI) },
       togli: () => muovi({ tipo: 'nascondi', chiave: 'crediti' }), etichettaTogli: 'Togli dalla home',
-      filo: 'Per accendermi serve un codice d’invito: lo riscatti nella pagina Crediti, dove puoi anche mettere una tua chiave OpenRouter.',
+      filo: 'Finché il mio accesso non è pronto puoi usare una tua chiave OpenRouter: la metti nella pagina Uso di Filo.',
     };
   }
 
@@ -382,11 +425,13 @@
   function cartaCornice(a, volati) {
     const allaShell = (azione) => () => d.send({ type: MSG.AVVISI_COLONNA_AZIONE, id: a.id, azione });
     const chiudi = allaShell('chiudi');
-    const azioni = (a.azioni || []).map((etichetta, i) => ({ etichetta, fai: allaShell(String(i)) })).filter((x) => x.etichetta);
+    const verbi = Array.isArray(a.verbi) ? a.verbi : [];
+    const azioni = (a.azioni || []).map((etichetta, i) => ({ etichetta, fai: allaShell(String(i)), ...(verbi[i] ? { verbo: verbi[i] } : {}) }))
+      .filter((x) => x.etichetta);
     const chiudiTutti = () => { for (const x of volati) d.send({ type: MSG.AVVISI_COLONNA_AZIONE, id: x.id, azione: 'chiudi' }); };
     // Il tasto destro è quello dell'avviso nell'angolo: le voci le decide il modulo condiviso.
-    const menu = global.SN_FORMA_AVVISO.menu({ azioni: a.azioni, indirizzo: a.indirizzo, quante: volati.length })
-      .map((v) => v && { etichetta: v.etichetta, fai: v.azione === 'chiudi-tutti' ? chiudiTutti : allaShell(v.azione) });
+    const menu = global.SN_FORMA_AVVISO.menu({ azioni: a.azioni, verbi, indirizzo: a.indirizzo, quante: volati.length })
+      .map((v) => v && { etichetta: v.etichetta, verbo: v.verbo, fai: v.azione === 'chiudi-tutti' ? chiudiTutti : allaShell(v.azione) });
     return {
       chiave: `cornice:${a.id}`, tipo: 'cornice', icona: a.icona || 'bell',
       titolo: a.titolo || TITOLO_DA_ICONA[a.icona] || 'Filo', stato: a.testo, lungo: true,
@@ -411,6 +456,7 @@
     }
   }
   const movimentoRidotto = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+  const scorrimento = () => (global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.scrollBehavior(document) : 'auto');
   function durataMoto(ms) {
     const m = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sn-motion'));
     return Math.round(ms * (Number.isFinite(m) ? m : 1));
@@ -418,7 +464,7 @@
   function fattiNotare(chiave) {
     const art = [...accadeEl.querySelectorAll(':scope > .dash-carta')].find((n) => n.dataset.chiave === chiave);
     if (!art) return;
-    try { art.scrollIntoView({ block: 'nearest', behavior: movimentoRidotto() ? 'auto' : 'smooth' }); } catch (_) {}
+    try { art.scrollIntoView({ block: 'nearest', behavior: scorrimento() }); } catch (_) {}
     art.classList.remove('dash-notare');
     // eslint-disable-next-line no-unused-expressions
     art.offsetWidth;
@@ -447,17 +493,24 @@
     const w = Math.min(360, global.innerWidth * 0.8);
     const h = Math.max(44, Math.min(r.height, 120));
     const da = { x: global.innerWidth - 16 - w, y: global.innerHeight - 16 - h };
+    // La pila stava sopra la riga per scrivere, che la spinge in su (#1288): il volo parte da lì.
+    const riga = document.querySelector('[data-filo-sopra-avvisi="spinge"]');
+    const rr = riga && riga.getBoundingClientRect();
+    const respiro = global.SN_AVVISI?.MARGINE_SOPRA_RIGA;
+    if (Number.isFinite(respiro) && rr && rr.height && rr.right > da.x && rr.top < da.y + h) da.y = Math.max(0, rr.top - respiro - 16 - h);
     const copia = art.cloneNode(true);
     copia.removeAttribute('id');
     copia.classList.add('dash-carta-in-volo');
     copia.setAttribute('aria-hidden', 'true');
-    Object.assign(copia.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     document.body.appendChild(copia);
+    // Le misure sono punti della finestra; col testo ingrandito (zoom della pagina) i px dello stile valgono z volte tanto.
+    const z = Number(copia.currentCSSZoom) > 0 ? Number(copia.currentCSSZoom) : 1;
+    Object.assign(copia.style, { left: `${r.left / z}px`, top: `${r.top / z}px`, width: `${r.width / z}px`, height: `${r.height / z}px` });
     art.style.visibility = 'hidden';
     const fine = () => { copia.remove(); art.style.visibility = ''; };
     try {
       const anim = copia.animate([
-        { transform: `translate(${da.x - r.left}px, ${da.y - r.top}px) scale(${w / r.width}, ${h / r.height})`, opacity: 0.85 },
+        { transform: `translate(${(da.x - r.left) / z}px, ${(da.y - r.top) / z}px) scale(${w / r.width}, ${h / r.height})`, opacity: 0.85 },
         { transform: 'translate(0, 0) scale(1, 1)', opacity: 1 },
       ], { duration: ms, easing: 'cubic-bezier(.2, .75, .25, 1)' });
       anim.onfinish = fine;
@@ -534,6 +587,12 @@
     return li;
   }
 
+  // Con una bozza nel campo della chat l'Editor nasce da lei (#2389); col campo vuoto si apre come sempre.
+  function apriEditor() {
+    if (d.editorDalCampo && d.editorDalCampo()) return;
+    apri(URL_EDITOR);
+  }
+
   function cartaEditor() {
     const e = dati.editor;
     const file = (e && e.file) || [];
@@ -550,8 +609,9 @@
     return {
       stato: e ? (file.length ? plurale(file.length, 'documento', 'documenti') : 'nessun documento') : '…',
       voci,
-      principale: { etichetta: file.length ? 'Apri l’Editor' : 'Scrivi', fai: () => apri(URL_EDITOR) },
-      apri: () => apri(URL_EDITOR),
+      dettaglio: file.map((f) => { const q = quando(f.modificato); return `- «${f.titolo}»${q ? ` (ultima modifica: ${q})` : ''}`; }),
+      principale: { etichetta: file.length ? 'Apri l’Editor' : 'Scrivi', fai: apriEditor },
+      apri: apriEditor,
       filo: file.length
         ? `Nell’Editor hai ${plurale(file.length, 'documento', 'documenti')}${titoli ? `; gli ultimi: ${titoli}` : ''}.`
         : 'L’Editor è vuoto: quando vuoi, scriviamo qualcosa insieme.',
@@ -585,9 +645,36 @@
     return {
       stato: m ? (mazzi.length ? plurale(mazzi.length, 'mazzo', 'mazzi') : 'nessun mazzo') : '…',
       voci,
+      dettaglio: mazzi.map((x) => { const q = quando(x.updated_at); return `- «${x.nome || 'Mazzo'}»${q ? ` (ultima modifica: ${q})` : ''}`; }),
       principale: mazzi.length ? { etichetta: 'Apri i Mazzi', fai: () => apri(URL_MAZZI) } : { etichetta: 'Nuovo mazzo', fai: nuovoMazzo },
       apri: () => apri(URL_MAZZI),
       filo: mazzi.length ? `Hai ${plurale(mazzi.length, 'mazzo', 'mazzi')}${nomi ? `: ${nomi}` : ''}.` : 'Non hai ancora nessun mazzo.',
+    };
+  }
+
+  // Chat pura (#1381): le conversazioni recenti; «Nuova conversazione» apre la pagina su una conversazione nuova.
+  function cartaChatPura() {
+    const r = dati.chatPura;
+    const conv = (r || []).filter((c) => !c.eliminata);
+    const titolo = (c) => (global.SN_CHAT_PURA ? global.SN_CHAT_PURA.titoloDi(c) : (c.titolo || c.primaDomanda)) || 'Conversazione vuota';
+    const dataDi = (c) => (c.aggiornata ? new Date(c.aggiornata).toISOString() : '');
+    const voci = conv.slice(0, VOCI_IN_CARTA).map((c) => {
+      const coda = quando(dataDi(c));
+      return {
+        testo: titolo(c), coda,
+        fai: () => apri(`${URL_CHAT_PURA}#${encodeURIComponent(c.id)}`),
+        filo: `La conversazione «${titolo(c)}» è nella Chat pura${coda ? ` (ultima modifica: ${coda})` : ''}.`,
+      };
+    });
+    if (conv.length > VOCI_IN_CARTA) voci.push({ testo: `altre ${conv.length - VOCI_IN_CARTA} nella Chat pura`, fai: () => apri(URL_CHAT_PURA), piano: true });
+    const nomi = conv.slice(0, 3).map((c) => `«${titolo(c)}»`).join(', ');
+    return {
+      stato: r ? (conv.length ? plurale(conv.length, 'conversazione', 'conversazioni') : 'nessuna conversazione') : '…',
+      voci,
+      dettaglio: conv.map((c) => { const q = quando(dataDi(c)); return `- «${titolo(c)}»${q ? ` (ultima modifica: ${q})` : ''}`; }),
+      principale: { etichetta: 'Nuova conversazione', fai: () => apri(`${URL_CHAT_PURA}#nuova`) },
+      apri: () => apri(URL_CHAT_PURA),
+      filo: conv.length ? `Nella Chat pura hai ${plurale(conv.length, 'conversazione', 'conversazioni')}${nomi ? `: ${nomi}` : ''}.` : 'La Chat pura è vuota.',
     };
   }
 
@@ -646,13 +733,22 @@
   function pastiglie() {
     const s = dati.impostazioni || {};
     const scuro = temaScuro(s);
-    // `voce`: il controllo che la cambia in Preferenze, dove porta il suo tasto destro (#2096).
-    return [
-      { etichetta: 'Tema scuro', voce: 'theme', acceso: scuro, scrivi: () => ({ theme: scuro ? 'light' : 'dark' }) },
-      { etichetta: 'Terminale', voce: 'terminalEnabled', acceso: !!(s.terminal && s.terminal.enabled), scrivi: () => ({ terminal: { enabled: !(s.terminal && s.terminal.enabled) } }) },
-      { etichetta: 'Anteprima schede', voce: 'tabPreviewEnabled', acceso: !(s.tabPreview && s.tabPreview.enabled === false), scrivi: () => ({ tabPreview: { enabled: !!(s.tabPreview && s.tabPreview.enabled === false) } }) },
-    ];
+    // `voce`: il controllo che la cambia in Preferenze, dove porta il suo tasto destro (#2096). Nomi e ordine dal catalogo.
+    const PER_ID = {
+      tema: { voce: 'theme', acceso: scuro, scrivi: () => ({ theme: scuro ? 'light' : 'dark' }) },
+      terminale: { voce: 'terminalEnabled', acceso: !!(s.terminal && s.terminal.enabled), scrivi: () => ({ terminal: { enabled: !(s.terminal && s.terminal.enabled) } }) },
+      anteprima: { voce: 'tabPreviewEnabled', acceso: !(s.tabPreview && s.tabPreview.enabled === false), scrivi: () => ({ tabPreview: { enabled: !!(s.tabPreview && s.tabPreview.enabled === false) } }) },
+    };
+    return [...C.PASTIGLIE.map((p) => ({ etichetta: p.etichetta, ...PER_ID[p.id] })), ...pastiglieDelComputer()];
   }
+  // Bluetooth, Wi-Fi e muto (#874.3): lo stato e il comando sono quelli dei riquadri delle voci, che li tengono.
+  function pastiglieDelComputer() {
+    const S = Sistema();
+    if (!S || typeof S.interruttori !== 'function') return [];
+    return S.interruttori().map((x) => ({ etichetta: C.INTERRUTTORI[x.cosa], sistema: x.cosa, acceso: x.acceso, inVolo: x.inVolo, fai: () => S.commuta(x.cosa) }));
+  }
+  const usaPastiglia = (p) => (p.fai ? p.fai() : scriviImpostazione(p.scrivi()));
+  const statoPastiglia = (p) => (p.acceso == null ? 'non si sa' : p.acceso ? 'acceso' : 'spento');
   function cartaRapide() {
     const p = pastiglie();
     return {
@@ -660,11 +756,43 @@
       pastiglie: p,
       principale: { etichetta: 'Preferenze', fai: () => apri(URL_PREFERENZE) },
       apri: () => apri(URL_PREFERENZE),
-      filo: `Impostazioni rapide: ${p.map((x) => `${x.etichetta.toLowerCase()} ${x.acceso ? 'acceso' : 'spento'}`).join(', ')}.`,
+      filo: `Impostazioni rapide: ${p.map((x) => `${x.etichetta.toLowerCase()} ${statoPastiglia(x)}`).join(', ')}.`,
     };
   }
 
-  const COSTRUTTORI = { editor: cartaEditor, mazzi: cartaMazzi, suggerimenti: cartaSuggerimenti, rapide: cartaRapide };
+  // Scacchissimi (#1378): il gioco tiene la partita in corso da sé, e la riprende quando lo apri; la carta dice se ce
+  // n'è una (#1378.1), così chi torna sa che il clic la riprende.
+  function cartaScacchissimi() {
+    const apriGioco = () => apri(URL_SCACCHISSIMI);
+    const p = dati.scacchissimi;
+    if (p) {
+      const coda = Number.isFinite(p.aggiornata) ? quando(new Date(p.aggiornata).toISOString()) : '';
+      const turni = p.turni ? plurale(p.turni, 'turno giocato', 'turni giocati') : 'appena iniziata';
+      const dove = `contro ${p.avversario}, ${turni}${coda ? `, ultima mossa: ${coda}` : ''}`;
+      // Nessuna voce: riaprirebbe la stessa partita, un secondo «Riprendi».
+      return {
+        stato: `partita contro ${p.avversario}${coda ? `, ${coda}` : ''}`,
+        voci: [],
+        dettaglio: [`- partita ${dove}`],
+        principale: { etichetta: 'Riprendi', fai: apriGioco },
+        apri: apriGioco,
+        filo: `Hai una partita di Scacchissimi da riprendere, ${dove}: «Riprendi» la apre dov'eri.`,
+      };
+    }
+    return {
+      stato: 'scacchi con insetti e robot',
+      voci: [],
+      dettaglio: [],
+      principale: { etichetta: 'Gioca', fai: apriGioco },
+      apri: apriGioco,
+      filo: 'Scacchissimi è il gioco di scacchi con insetti e robot che c’è in Filo: si gioca anche senza rete, contro un’altra persona, contro l’AI del gioco o contro un modello.',
+    };
+  }
+
+  const COSTRUTTORI = {
+    editor: cartaEditor, mazzi: cartaMazzi, suggerimenti: cartaSuggerimenti, rapide: cartaRapide, chatPura: cartaChatPura,
+    scacchissimi: cartaScacchissimi,
+  };
 
   // La carta di una funzione in pausa non c'è, né a destra né fra le tolte: la disposizione salvata resta com'è.
   const inPausa = (id) => id === 'mazzi' && !dati.aperte.mazzi;
@@ -689,7 +817,7 @@
   function forma(c) {
     return JSON.stringify([c.tipo, c.titolo, c.suona, c.fissa, c.grande, c.lungo, c.avanza != null,
       c.principale && c.principale.etichetta, c.principale && c.principale.forte, c.secondaria && c.secondaria.etichetta,
-      (c.voci || []).map((v) => [v.testo, v.coda]), (c.pastiglie || []).map((p) => [p.etichetta, p.acceso]), c.stato == null]);
+      (c.voci || []).map((v) => [v.testo, v.coda]), (c.pastiglie || []).map((p) => [p.etichetta, p.acceso, !!p.inVolo]), c.stato == null]);
   }
 
   function costruisci(c, colonna) {
@@ -751,12 +879,14 @@
       c.pastiglie.forEach((p, i) => {
         const b = el('button', `dash-pastiglia${p.acceso ? ' acceso' : ''}`, p.etichetta);
         b.type = 'button';
-        b.setAttribute('aria-pressed', p.acceso ? 'true' : 'false');
-        b.title = p.acceso ? `${p.etichetta}: acceso` : `${p.etichetta}: spento`;
+        if (p.sistema) b.dataset.sistema = p.sistema;
+        b.setAttribute('aria-pressed', p.acceso == null ? 'mixed' : p.acceso ? 'true' : 'false');
+        if (p.inVolo) b.setAttribute('aria-busy', 'true');
+        b.title = `${p.etichetta}: ${statoPastiglia(p)}`;
         b.addEventListener('click', (e) => {
           e.stopPropagation();
           const cur = art._carta.pastiglie && art._carta.pastiglie[i];
-          if (cur) scriviImpostazione(cur.scrivi());
+          if (cur) { contaUso(art, 'clic'); usaPastiglia(cur); }
         });
         riga.appendChild(b);
       });
@@ -833,12 +963,16 @@
     ordine.forEach((art, i) => { if (host.children[i] !== art) host.insertBefore(art, host.children[i] || null); });
   }
 
-  // ===== «altro»: i tasti, e il «+» coi tasti e le carte fuori vista (#2372) =====
+  // ===== La griglia delle app (#2372, #2781): tasti, voci del computer e carte tolte, ognuno nel suo posto =====
   // Si rifà solo quando cambia quello che mostra: il conto alla rovescia ridisegna la home ogni secondo.
-  // Nel «+» stanno i tasti messi via, le carte tolte e quelle di sinistra nascoste: ognuno si rimette da solo.
-  const ICONA_SINISTRA = { crediti: 'credits', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell' };
+  // Il «+» sta nell'ultimo posto e tiene quello che l'utente ci ha messo, le voci del computer nascoste e le carte di
+  // sinistra nascoste: ognuno si rimette da solo.
+  const ICONA_SINISTRA = { crediti: 'hourglass', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell' };
   let formaAltro = '';
   let fuoriAperto = false;
+  const Sistema = () => global.SN_DASH_SISTEMA;
+  // I collegamenti dell'utente, siti e programmi (#2711): voci, icone e mosse in dashboard-barra-siti.js.
+  const Coll = () => global.SN_DASH_BARRA_SITI;
   const Tocco = () => global.SN_DOPPIO_TOCCO;
   const letteraDi = (id) => (Tocco() ? Tocco().diTasto(dati.impostazioni && dati.impostazioni.doppioTocco, id) : null);
   // Il tasto come si vede: la Bacheca in pausa porta alle Segnalazioni.
@@ -862,57 +996,105 @@
   }
   const etichettaUso = (t) => (t.id === 'cerca' ? 'Cerca nel filo' : t.comando ? t.titolo : `Apri ${t.titolo}`);
 
-  function voceAltro(v, dove) {
+  // L'app di un posto come si vede adesso, o null se non si vede (una carta in pausa, una voce del computer senza dato o
+  // nascosta): il suo posto resta vuoto.
+  function appDi(id) {
+    if (C.collegamento(id)) {
+      const v = Coll() && Coll().voce(id);
+      return v ? { id, titolo: v.nome, collegamento: v } : null;
+    }
+    if (C.voceSistema(id)) return Sistema() && Sistema().mostrata(id) ? { ...C.voceSistema(id), sistema: true } : null;
+    if (C.tasto(id)) return { ...tastoVisto(id), tasto: true };
+    if (C.carta(id) && !inPausa(id)) return { ...C.carta(id), tolta: true, carta: true };
+    return null;
+  }
+  // Fuori vista, «rimetti» la riporta fra le app, nel primo posto libero (una voce del computer nel suo); una carta di
+  // sinistra torna nella sua colonna.
+  function rimettiInVista(v) {
+    if (v.sinistra) return muovi({ tipo: 'mostra', chiave: v.id });
+    if (v.sistema) { Sistema().imposta(v.id, true); return Promise.resolve(true); }
+    const mossa = { tipo: 'sposta', carta: v.id };
+    const { errore } = C.applica(layout || C.predefinita(), mossa);
+    if (errore) { avviso(errore.charAt(0).toUpperCase() + errore.slice(1)); return Promise.resolve(false); }
+    return muovi(mossa);
+  }
+  const rimettiCarta = (v) => muovi({ tipo: 'aggiungi', carta: v.id });
+  // Una carta tolta (o una di sinistra nascosta) torna carta; un tasto o una voce del computer torna fra le app.
+  const rimettiNome = (v) => (v.tasto || v.sistema || v.collegamento ? 'Rimetti in vista' : 'Rimetti nella home');
+  const rimettiDefault = (v) => (v.carta ? rimettiCarta(v) : rimettiInVista(v));
+
+  // Chi si prende: dalla griglia (`tasti`), dal «+» aperto (`altro`) o una carta di destra (`destra`). I posti della
+  // griglia si vedono, leggeri, solo mentre si porta qualcosa che ci può andare.
+  function prendi(p) {
+    presa = p;
+    trascinando = true;
+    p.el.classList.add('presa');
+    if (entraInGriglia()) altroEl.classList.add('trascina');
+  }
+  const entraInGriglia = () => !!presa && (presa.colonna === 'tasti' || presa.colonna === 'destra' || (presa.colonna === 'altro' && !presa.sinistra));
+
+  function voceAltro(v, dove, posto) {
     const cella = el('div', 'dash-altro-cella');
+    if (posto != null) cella.dataset.cella = String(posto);
     const b = el('button', 'dash-altro-app');
     b.type = 'button';
     b.dataset.id = v.id;
     if (v.tolta) b.dataset.tolta = '1';
     if (v.tasto) b.dataset.tasto = '1';
-    const ic = icona(v.icona, 20);
+    const coll = v.collegamento || null;
+    let ic;
+    if (coll) {
+      b.dataset.collegamento = coll.tipo;
+      ic = el('span', 'dash-carta-ico dash-collegamento-icona');
+      ic.setAttribute('aria-hidden', 'true');
+      Coll().iconaIn(coll, ic);
+    } else ic = icona(v.icona, 20);
     b.appendChild(ic);
     b.appendChild(el('span', 'dash-altro-nome', v.titolo));
     const l = v.tasto || v.url ? letteraDi(v.id) : null;
-    const uso = v.tasto ? etichettaUso(v) : v.url ? `Apri ${v.titolo}` : 'Rimetti nella home';
-    b.title = l ? `${uso} · ${l.lettera}${l.lettera}` : uso;
+    const uso = v.tasto ? etichettaUso(v) : v.url ? `Apri ${v.titolo}` : rimettiNome(v);
+    // Un collegamento dice dove porta: il suo indirizzo, o il programma che parte.
+    b.title = coll ? `${coll.nome}\n${coll.tipo === 'app' ? coll.percorso : coll.url}` : l ? `${uso} · ${l.lettera}${l.lettera}` : uso;
     b.setAttribute('aria-label', v.titolo);
-    const rimetti = () => muovi(v.sinistra ? { tipo: 'mostra', chiave: v.id } : { tipo: 'aggiungi', carta: v.id });
+    const rimetti = () => rimettiDefault(v);
     b.addEventListener('click', () => {
       contaGesto('carta_home', { carta: v.id, colonna: 'altro', come: 'clic' });
-      if (v.tasto) usaTasto(v.id, b);
+      if (coll) Coll().apri(coll);
+      else if (v.tasto) usaTasto(v.id, b);
       else if (v.url) apri(v.url);
       else rimetti();
     });
+    if (coll) b.addEventListener('auxclick', (e) => { if (e.button === 1) Coll().apri(coll); });
     b.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       contaGesto('carta_home', { carta: v.id, colonna: 'altro', come: 'tasto_destro' });
-      apriMenu(e.clientX, e.clientY, vociAltro(v, dove, b, rimetti));
+      apriMenu(e.clientX, e.clientY, vociAltro(v, dove, b));
     });
     b.addEventListener('keydown', (e) => {
       if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
         e.preventDefault();
         const r = b.getBoundingClientRect();
-        apriMenu(r.left + 12, r.bottom, vociAltro(v, dove, b, rimetti));
+        apriMenu(r.left + 12, r.bottom, vociAltro(v, dove, b));
       } else if (e.key === 'Delete' && dove === 'vista') { e.preventDefault(); muovi({ tipo: 'togli', carta: v.id }); }
     });
     cella.appendChild(b);
     b.draggable = true;
     b.addEventListener('dragstart', (e) => {
       chiudiMenu();
-      presa = { chiave: v.id, colonna: dove === 'vista' ? 'tasti' : 'altro', sinistra: !!v.sinistra, tasto: !!v.tasto, el: b };
-      trascinando = true;
-      b.classList.add('presa');
-      e.dataTransfer.effectAllowed = 'move';
+      prendi({ chiave: v.id, colonna: dove === 'vista' ? 'tasti' : 'altro', sinistra: !!v.sinistra, tasto: !!v.tasto, carta: !!v.carta, sistema: !!v.sistema, el: b });
+      e.dataTransfer.effectAllowed = coll ? 'copyMove' : 'move';
       e.dataTransfer.setData('application/x-filo-carta', v.id);
-      e.dataTransfer.setData('text/plain', v.titolo);
+      // Un collegamento portato nella chat o in un altro posto porta il suo indirizzo.
+      e.dataTransfer.setData('text/plain', coll ? (coll.tipo === 'app' ? coll.percorso : coll.url) : v.titolo);
+      if (coll && coll.tipo === 'sito') e.dataTransfer.setData('text/uri-list', coll.url);
       global.SN_GESTI?.marca(e.dataTransfer, 'carta_home');
     });
     b.addEventListener('dragend', (e) => { contaFine(e); fineTrascinamento(); });
     if (dove === 'fuori') {
       const piu = el('button', 'dash-altro-rimetti', '+');
       piu.type = 'button';
-      piu.title = v.tasto ? 'Rimetti in vista' : 'Rimetti nella home';
-      piu.setAttribute('aria-label', `Rimetti ${v.titolo} ${v.tasto ? 'in vista' : 'nella home'}`);
+      piu.title = rimettiNome(v);
+      piu.setAttribute('aria-label', `Rimetti ${v.titolo} ${v.tasto || v.sistema || v.collegamento ? 'in vista' : 'nella home'}`);
       piu.addEventListener('click', (e) => { e.stopPropagation(); rimetti(); });
       cella.appendChild(piu);
     }
@@ -920,21 +1102,48 @@
     return cella;
   }
 
-  function vociAltro(v, dove, b, rimetti) {
-    const menu = [];
-    if (v.tasto) menu.push({ etichetta: etichettaUso(v), fai: () => usaTasto(v.id, b) });
-    else if (v.url) menu.push({ etichetta: `Apri ${v.titolo}`, fai: () => apri(v.url) });
+  // Una voce del computer nel suo posto: il nodo è di dashboard-sistema.js (clic, riquadro, trascinamento in chat), qui
+  // si aggiunge solo lo spostamento nella griglia.
+  function cellaSistema(v, posto) {
+    const cella = el('div', 'dash-altro-cella');
+    cella.dataset.cella = String(posto);
+    const nodo = Sistema().voce(v.id);
+    cella.appendChild(nodo);
+    cella.addEventListener('dragstart', (e) => {
+      if (e.target !== nodo || e.defaultPrevented) return;
+      chiudiMenu();
+      prendi({ chiave: v.id, colonna: 'tasti', sistema: true, el: nodo });
+      // Il riquadro la offre da copiare in chat; qui si può anche spostare.
+      e.dataTransfer.effectAllowed = 'copyMove';
+      e.dataTransfer.setData('application/x-filo-carta', v.id);
+    });
+    cella.addEventListener('dragend', () => fineTrascinamento());
+    return cella;
+  }
+
+  // Un collegamento ha in più le voci sue (aprirlo, rinominarlo, copiarne l'indirizzo, eliminarlo): le mosse nella
+  // griglia sono le stesse di ogni app. Eliminato e rimesso dall'avviso, torna nel posto che aveva.
+  function vociAltro(v, dove, b) {
+    const i = C.vista(layout || C.predefinita()).indexOf(v.id);
+    const suoi = v.collegamento
+      ? Coll().vociMenu(v.collegamento, b, (id) => muovi(i >= 0 ? { tipo: 'sposta', carta: id, cella: i } : { tipo: 'togli', carta: id }))
+      : null;
+    const menu = suoi ? [...suoi.prima] : [];
+    if (!suoi && v.tasto) menu.push({ etichetta: etichettaUso(v), fai: () => usaTasto(v.id, b) });
+    else if (!suoi && v.url) menu.push({ etichetta: `Apri ${v.titolo}`, fai: () => apri(v.url) });
     if (dove === 'vista') {
-      const fratelli = [...altroEl.querySelectorAll('.dash-altro-griglia.vista .dash-altro-app[data-tasto="1"]')];
-      const at = fratelli.indexOf(b);
-      if (at > 0) menu.push({ etichetta: 'Sposta prima', fai: () => muovi({ tipo: 'sposta', carta: v.id, prima: fratelli[at - 1].dataset.id }) });
-      if (at >= 0 && at < fratelli.length - 1) menu.push({ etichetta: 'Sposta dopo', fai: () => muovi({ tipo: 'sposta', carta: v.id, prima: fratelli[at + 2] ? fratelli[at + 2].dataset.id : null }) });
+      if (i > 0) menu.push({ etichetta: 'Sposta prima', fai: () => muovi({ tipo: 'sposta', carta: v.id, verso: 'prima' }) });
+      if (i >= 0 && i < C.CELLE - 1) menu.push({ etichetta: 'Sposta dopo', fai: () => muovi({ tipo: 'sposta', carta: v.id, verso: 'dopo' }) });
+      if (v.carta) menu.push({ etichetta: 'Rimetti nella home', fai: () => rimettiCarta(v) });
       menu.push({ etichetta: 'Metti nel «+»', fai: () => muovi({ tipo: 'togli', carta: v.id }) });
     } else {
-      menu.push({ etichetta: v.tasto ? 'Rimetti in vista' : 'Rimetti nella home', fai: rimetti });
+      menu.push({ etichetta: rimettiNome(v), fai: () => rimettiDefault(v) });
+      // Una carta tolta può tornare anche fra le app, come icona.
+      if (v.carta) menu.push({ etichetta: 'Rimetti fra le app', fai: () => rimettiInVista(v) });
     }
     const lettera = vociLettera(v.id, v.titolo);
     if (lettera.length) menu.push(null, ...lettera);
+    if (suoi) menu.push(null, suoi.ultima);
     return menu;
   }
 
@@ -983,28 +1192,59 @@
     }, 0);
   }
 
+  // Al primo incontro (#1661) della griglia si vedono solo le voci del computer: le altre app e il «+» tengono il posto,
+  // invisibili.
+  let ridotta = false;
+  let gira = false;
+  // Aperto, il pannello sale in vista nella colonna che scorre, ma non oltre il «+», che è la sua X (#2786.1).
+  function apriFuori(aperto) {
+    fuoriAperto = aperto;
+    gira = true;
+    disegnaAltro();
+    const col = aperto && altroEl.closest('.dash-right');
+    const pannello = col && altroEl.querySelector('#altroFuori');
+    const piu = col && altroEl.querySelector('#altroPiu');
+    if (!pannello || !piu) return;
+    const c = col.getBoundingClientRect();
+    const sotto = pannello.getBoundingClientRect().bottom + 8 - c.bottom;
+    const di = Math.min(sotto, piu.getBoundingClientRect().top - c.top);
+    if (di > 0) col.scrollBy({ top: di, behavior: scorrimento() });
+  }
   function disegnaAltro() {
     const l = layout || C.predefinita();
-    const vista = l.tasti.map((id) => ({ ...tastoVisto(id), tasto: true }));
-    const tasti = l.riposti.map((id) => ({ ...tastoVisto(id), tasto: true, tolta: true }));
-    const tolte = (l.tolte || []).filter((id) => !inPausa(id)).map((id) => ({ ...C.carta(id), tolta: true }));
+    const celle = C.vista(l).map((id) => (id ? appDi(id) : null));
     const sinistre = C.nascosteSinistra(datiSinistra(), layout).map((v) => ({
-      id: v.chiave, titolo: v.tipo === 'crediti' ? 'Crediti' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell',
+      id: v.chiave, titolo: v.tipo === 'crediti' ? 'Uso di Filo' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell',
       url: v.tipo === 'crediti' ? URL_CREDITI : null, tolta: true, sinistra: true,
     }));
-    const fuori = [...sinistre, ...tolte, ...tasti];
+    const nascoste = vociNelPiu();
+    const fuori = [
+      ...sinistre,
+      ...l.riposti.map(appDi).filter(Boolean).map((v) => ({ ...v, tolta: true })),
+      ...nascoste.map((id) => ({ ...C.voceSistema(id), sistema: true, tolta: true })),
+    ];
     const lettere = JSON.stringify((dati.impostazioni && dati.impostazioni.doppioTocco && dati.impostazioni.doppioTocco.lettere) || []);
-    const f = [fuoriAperto, lettere, ...vista.map((v) => `${v.id}:${v.titolo}`), '|', ...fuori.map((v) => `${v.id}:${v.titolo}`)].join(',');
+    const f = [ridotta, fuoriAperto, lettere, ...celle.map((v) => (v ? `${v.id}:${v.titolo}` : '')), '|', ...fuori.map((v) => `${v.id}:${v.titolo}`)].join(',');
     if (f === formaAltro && altroEl.childElementCount) return;
     formaAltro = f;
     const fuoco = document.activeElement && altroEl.contains(document.activeElement)
       ? { id: document.activeElement.dataset.id, piu: document.activeElement.id === 'altroPiu' } : null;
     altroEl.replaceChildren();
-    altroEl.appendChild(el('div', 'dash-altro-tit', 'altro'));
     const griglia = el('div', 'dash-altro-griglia vista');
-    for (const v of vista) griglia.appendChild(voceAltro(v, 'vista'));
-    // Il «+» è fisso: non si trascina, non si toglie, e sta sempre in fondo.
+    celle.forEach((v, i) => {
+      if (v) {
+        const c = v.sistema ? cellaSistema(v, i) : voceAltro(v, 'vista', i);
+        if (ridotta && !v.sistema) c.classList.add('in-attesa');
+        griglia.appendChild(c);
+        return;
+      }
+      const vuota = el('div', 'dash-altro-cella vuota');
+      vuota.dataset.cella = String(i);
+      griglia.appendChild(vuota);
+    });
+    // Il «+» è fisso nell'ultimo posto: non si trascina e non si toglie.
     const cellaPiu = el('div', 'dash-altro-cella');
+    if (ridotta) cellaPiu.classList.add('in-attesa');
     const piu = el('button', 'dash-altro-app dash-altro-piu');
     piu.type = 'button';
     piu.id = 'altroPiu';
@@ -1012,14 +1252,17 @@
     piu.setAttribute('aria-expanded', fuoriAperto ? 'true' : 'false');
     piu.setAttribute('aria-controls', 'altroFuori');
     piu.setAttribute('aria-label', 'Fuori vista');
-    piu.title = fuori.length ? `Fuori vista: ${fuori.map((v) => v.titolo).join(', ')}` : 'Fuori vista';
+    piu.title = fuoriAperto ? 'Chiudi' : fuori.length ? `Fuori vista: ${fuori.map((v) => v.titolo).join(', ')}` : 'Fuori vista';
+    if (gira) piu.classList.add('gira');
+    gira = false;
     piu.appendChild(icona('plus', 20));
     piu.appendChild(el('span', 'dash-altro-nome', fuori.length ? String(fuori.length) : ' '));
-    piu.addEventListener('click', () => { fuoriAperto = !fuoriAperto; disegnaAltro(); });
+    piu.addEventListener('click', () => apriFuori(!fuoriAperto));
     piu.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       apriMenu(e.clientX, e.clientY, [
-        { etichetta: fuoriAperto ? 'Chiudi i tasti fuori vista' : 'Mostra i tasti fuori vista', fai: () => { fuoriAperto = !fuoriAperto; disegnaAltro(); } },
+        { etichetta: fuoriAperto ? 'Chiudi i tasti fuori vista' : 'Mostra i tasti fuori vista', fai: () => apriFuori(!fuoriAperto) },
+        ...vociAggiungi(piu),
         { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
       ]);
     });
@@ -1041,17 +1284,33 @@
     }
   }
 
+  const vociNelPiu = () => (Sistema() ? C.vociNelPiu(layout || C.predefinita(), Sistema().visibili()) : []);
+
+  // Una voce del computer prende un posto quando il computer la dice, e quando smette di dirla non lascia un buco
+  // (#2781.1, #2781.2): lo registra la disposizione, così la vede anche Filo. Senza una lettura non si sa niente.
+  let collocando = false;
+  function colloca() {
+    if (collocando || !Sistema() || !Sistema().letta()) return false;
+    const mossa = { tipo: 'colloca', voci: C.ID_SISTEMA.filter((id) => Sistema().mostrata(id)), assenti: C.ID_SISTEMA.filter((id) => !Sistema().dice(id)) };
+    if (!C.applica(layout, mossa).cambiato) return false;
+    collocando = true;
+    muovi(mossa).finally(() => { collocando = false; });
+    return true;
+  }
+
   let trascinando = false;
   let daRidisegnare = false;
   function disegna() {
     if (!layout || !accadeEl) return;
     if (trascinando) { daRidisegnare = true; return; }
+    // muovi ridisegna con la voce già al suo posto.
+    if (colloca()) return;
     disegnaColonna(accadeEl, carteSinistra(), 'sinistra');
     disegnaColonna(tieniEl, carteDestra(), 'destra');
+    ridotta = C.homeRidotta(primoIncontro, layout, !!suggerimentoCrediti());
+    if (ridotta) fuoriAperto = false;
     disegnaAltro();
-    const ridotta = C.homeRidotta(primoIncontro, layout, !!suggerimentoCrediti());
     tieniEl.hidden = ridotta;
-    altroEl.hidden = ridotta;
     accadeEl.dataset.suona = dati.timers.some((t) => t.ringing) ? '1' : '0';
   }
 
@@ -1061,8 +1320,8 @@
     // Un avviso volato ha il menu che aveva nell'angolo; in più solo quello che ogni carta della home sa fare.
     if (c.menu) return [...c.menu, null, { etichetta: 'Apri nel filo', fai: () => apriNelFilo(art) }];
     const voci = [];
-    if (c.principale) voci.push({ etichetta: c.principale.etichetta, fai: () => c.principale.fai() });
-    if (c.secondaria) voci.push({ etichetta: c.secondaria.etichetta, fai: () => c.secondaria.fai() });
+    if (c.principale) voci.push({ ...c.principale, fai: () => c.principale.fai() });
+    if (c.secondaria) voci.push({ ...c.secondaria, fai: () => c.secondaria.fai() });
     for (const v of c.altreVoci || []) voci.push(v);
     if (voci.length) voci.push(null);
     voci.push({ etichetta: 'Apri nel filo', fai: () => apriNelFilo(art) });
@@ -1077,7 +1336,7 @@
   }
   // Il menu di una pastiglia delle Impostazioni rapide: le stesse cose del suo clic, più la sua voce in Preferenze.
   function vociPastiglia(p) {
-    const voci = [{ etichetta: `${p.acceso ? 'Spegni' : 'Accendi'}: ${p.etichetta.toLowerCase()}`, fai: () => scriviImpostazione(p.scrivi()) }];
+    const voci = [{ etichetta: `${p.acceso ? 'Spegni' : 'Accendi'}: ${p.etichetta.toLowerCase()}`, fai: () => usaPastiglia(p) }];
     if (p.voce) voci.push({ etichetta: 'Apri la voce in Preferenze', fai: () => apri(`${URL_PREFERENZE}#${p.voce}`) });
     return voci;
   }
@@ -1106,6 +1365,9 @@
   function apriMenu(x, y, voci) {
     chiudiMenu();
     if (!voci.length) return;
+    // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
+    const I = global.SN_MENU_ICONS;
+    if (I && I.apriVoci && I.apriVoci({ x, y, voci: voci.filter(Boolean).map((v) => ({ label: v.etichetta, onClick: v.fai, verbo: v.verbo })) })) return;
     const nodo = el('div', 'dash-menu');
     nodo.setAttribute('role', 'menu');
     for (const v of voci) {
@@ -1141,6 +1403,8 @@
     if (prova.errore) return Promise.resolve(false);
     layout = prova.layout;
     disegna();
+    // L'app a cui un'altra ha preso il posto in una griglia piena è nel «+»: senza l'avviso sembrerebbe sparita.
+    if (prova.spinte) avviso(C.fraseNelPiu(prova.spinte.map((id) => (appDi(id) || { titolo: C.titoloDi(id) }).titolo)));
     return d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa }).then((r) => {
       if (r && r.layout) { layout = C.normalizza(r.layout); disegna(); }
       return !!(r && r.ok);
@@ -1168,13 +1432,32 @@
       .then(() => { const n = art.parentNode && art.parentNode.querySelector(`:scope > [data-chiave="${CSS.escape(art.dataset.chiave)}"]`); if (n) n.focus({ preventScroll: true }); });
   }
 
+  // #870.1 — quello che una carta dice per intero, per la chat in cui la si trascina: lo stato, il riassunto e quello
+  // che solo lei elenca (tutti i documenti dell'Editor, l'ora in cui scade un timer).
+  function contenutoCarta(c) {
+    if (!c) return '';
+    const righe = [];
+    if (c.stato && c.stato !== '…') righe.push(`${c.titolo}: ${c.stato}`);
+    if (c.filo) righe.push(c.filo);
+    const dettaglio = Array.isArray(c.dettaglio) ? c.dettaglio : [];
+    if (dettaglio.length) righe.push(...dettaglio);
+    else for (const v of c.voci || []) if (v && v.testo && !v.piano) righe.push(`- ${v.testo}${v.coda ? ` (${v.coda})` : ''}`);
+    return righe.join('\n');
+  }
+  // La carta com'è adesso: un timer trascinato un minuto fa arriva al modello col tempo di adesso. null se non c'è più.
+  function riferimentoCarta(chiave) {
+    const art = [...document.querySelectorAll('.dash-carta')].find((n) => n.dataset.chiave === String(chiave || ''));
+    const c = art && art._carta;
+    return c ? { titolo: c.titolo, testo: contenutoCarta(c) } : null;
+  }
+
   let presa = null;
   function fineTrascinamento() {
     if (presa && presa.el) presa.el.classList.remove('presa');
     presa = null;
     for (const n of document.querySelectorAll('.sopra-prima, .sopra-dopo')) n.classList.remove('sopra-prima', 'sopra-dopo');
-    if (altroEl) altroEl.classList.remove('bersaglio');
-    for (const n of document.querySelectorAll('.dash-altro-piu.bersaglio')) n.classList.remove('bersaglio');
+    if (altroEl) altroEl.classList.remove('bersaglio', 'trascina');
+    for (const n of document.querySelectorAll('.dash-altro-piu.bersaglio, .dash-altro-cella.bersaglio')) n.classList.remove('bersaglio');
     trascinando = false;
     if (daRidisegnare) { daRidisegnare = false; disegna(); }
   }
@@ -1182,13 +1465,12 @@
     art.addEventListener('dragstart', (e) => {
       if (e.target !== art) return;
       chiudiMenu();
-      presa = { chiave: art.dataset.chiave, colonna: art.dataset.colonna, el: art, fissa: art.dataset.fissa === '1' };
-      trascinando = true;
-      art.classList.add('presa');
+      prendi({ chiave: art.dataset.chiave, colonna: art.dataset.colonna, el: art, fissa: art.dataset.fissa === '1' });
       const c = art._carta;
       e.dataTransfer.effectAllowed = 'copyMove';
       e.dataTransfer.setData('application/x-filo-carta', art.dataset.chiave);
-      // Nel campo di scrittura del filo arriva quello che la carta dice.
+      // #870.1 — in una chat di Filo arriva come riferimento, col contenuto intero; altrove quello che la carta dice.
+      global.SN_TRASCINO_INTERNO?.parte(e.dataTransfer, 'riferimento', { titolo: c.titolo, testo: contenutoCarta(c), carta: art.dataset.chiave });
       e.dataTransfer.setData('text/plain', c.stato ? `${c.titolo}: ${c.stato}` : c.titolo);
       global.SN_GESTI?.marca(e.dataTransfer, 'carta_home');
     });
@@ -1216,7 +1498,8 @@
   function ammessa(host) {
     if (!presa) return false;
     const daAltro = presa.colonna === 'altro';
-    if (host === tieniEl) return presa.colonna === 'destra' || (daAltro && !presa.sinistra && !presa.tasto);
+    // Una carta tolta torna carta dalla griglia o dal «+».
+    if (host === tieniEl) return presa.colonna === 'destra' || ((daAltro || presa.colonna === 'tasti') && !!presa.carta);
     return host === accadeEl && ((presa.colonna === 'sinistra' && !presa.fissa) || (daAltro && presa.sinistra));
   }
   function agganciaColonna(host) {
@@ -1241,31 +1524,71 @@
       const prima = b.prima ? b.prima.dataset.chiave : null;
       fineTrascinamento();
       if (colonna === 'altro' && sinistra) muovi({ tipo: 'mostra', chiave });
-      else if (colonna === 'altro') muovi({ tipo: 'aggiungi', carta: chiave, prima });
+      else if (colonna === 'altro' || colonna === 'tasti') muovi({ tipo: 'aggiungi', carta: chiave, prima });
       else ordinaColonna(colonna, chiave, prima);
     });
   }
+  // Il posto della griglia vista che contiene `nodo`: lo chiedono tutti i rilasci (app da dentro, indirizzi da fuori,
+  // schede dalla fila), così uno stesso punto è lo stesso posto per tutti.
+  function cellaSotto(nodo) {
+    const c = nodo && nodo.closest ? nodo.closest('.dash-altro-griglia.vista > .dash-altro-cella[data-cella]') : null;
+    return c ? { cella: Number(c.dataset.cella), el: c } : { cella: null, el: null };
+  }
+  // Un collegamento nuovo (#2711) entra nel primo posto libero, o nel posto `cella` in cui l'utente l'ha chiesto.
+  function vociAggiungi(ancora, cella) {
+    if (!Coll()) return [];
+    return [{
+      etichetta: 'Aggiungi sito…',
+      fai: () => Coll().chiediSito(ancora, cella),
+    }];
+  }
   function agganciaAltro() {
-    // Fuori da un'icona, il tasto destro su «altro» rimette la home com'era all'inizio.
+    // Fuori da un'icona, il tasto destro sulla griglia aggiunge un sito (in quel posto, se è vuoto) o rimette la home
+    // com'era all'inizio.
     altroEl.addEventListener('contextmenu', (e) => {
       if (e.target.closest('.dash-altro-app, .dash-altro-rimetti')) return;
       e.preventDefault();
-      apriMenu(e.clientX, e.clientY, [{ etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) }]);
+      const c = cellaSotto(e.target);
+      const vuota = c.el && c.el.classList.contains('vuota') ? c : { cella: null, el: null };
+      apriMenu(e.clientX, e.clientY, [
+        ...vociAggiungi(vuota.el || altroEl.querySelector('#altroPiu'), vuota.cella),
+        { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
+      ]);
     });
-    // Dove va quello che si lascia qui: sul «+» o fra quelli fuori vista lo si mette via; fra i tasti in vista un tasto
-    // prende il posto davanti a cui lo si lascia; una carta lasciata altrove in «altro» va nel «+» come prima.
+    // Un indirizzo, un collegamento o un programma portati da fuori diventano un'app: nel posto in cui li si lascia.
+    altroEl.addEventListener('dragover', (e) => {
+      if (presa || !Coll() || !Coll().accetta(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'copy';
+      for (const n of altroEl.querySelectorAll('.bersaglio')) n.classList.remove('bersaglio');
+      altroEl.classList.add('trascina');
+      (cellaSotto(e.target).el || altroEl).classList.add('bersaglio');
+    });
+    altroEl.addEventListener('drop', (e) => {
+      if (presa || !Coll() || !Coll().accetta(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const { cella } = cellaSotto(e.target);
+      fineTrascinamento();
+      Coll().aggiungiDa(e.dataTransfer, cella);
+    });
+    // Dove va quello che si lascia qui: sul «+» o fra quelli fuori vista lo si mette via; in un posto della griglia ci va,
+    // vuoto o no (chi c'era prende il posto lasciato); una carta lasciata altrove qui va nel primo posto libero.
     const dove = (e) => {
       if (!presa) return null;
       const t = e.target && e.target.closest ? e.target : null;
       const nelPiu = t && (t.closest('.dash-altro-piu') || t.closest('#altroFuori'));
       if (nelPiu) return presa.colonna === 'destra' || presa.colonna === 'tasti' ? { via: true, el: altroEl.querySelector('#altroPiu') } : null;
-      const griglia = t && t.closest('.dash-altro-griglia.vista');
-      if (griglia && (presa.colonna === 'tasti' || (presa.colonna === 'altro' && presa.tasto))) return { tasti: griglia };
+      const sotto = cellaSotto(t);
+      if (sotto.el && entraInGriglia()) return sotto;
       return presa.colonna === 'destra' ? { via: true, el: null } : null;
     };
     const pulisci = () => {
-      for (const n of altroEl.querySelectorAll('.sopra-prima, .sopra-dopo, .bersaglio')) n.classList.remove('sopra-prima', 'sopra-dopo', 'bersaglio');
+      for (const n of altroEl.querySelectorAll('.bersaglio')) n.classList.remove('bersaglio');
       altroEl.classList.remove('bersaglio');
+      // I posti di un trascinamento da fuori si vedono finché è sopra la griglia.
+      if (!presa) altroEl.classList.remove('trascina');
     };
     altroEl.addEventListener('dragover', (e) => {
       const b = dove(e);
@@ -1273,11 +1596,7 @@
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
       pulisci();
-      if (b.via) (b.el || altroEl).classList.add('bersaglio');
-      else {
-        const s = bersaglioTasti(b.tasti, e);
-        if (s.segno) s.segno.classList.add(s.dove === 'dopo' ? 'sopra-dopo' : 'sopra-prima');
-      }
+      (b.el || altroEl).classList.add('bersaglio');
     });
     altroEl.addEventListener('dragleave', (e) => { if (!altroEl.contains(e.relatedTarget)) pulisci(); });
     altroEl.addEventListener('drop', (e) => {
@@ -1285,27 +1604,17 @@
       if (!b) return;
       e.preventDefault();
       contaRilascio(e, 'altro_home');
-      const { chiave, colonna } = presa;
-      const s = b.tasti ? bersaglioTasti(b.tasti, e) : null;
+      const { chiave, colonna, sistema } = presa;
       fineTrascinamento();
-      if (b.via) muovi({ tipo: 'togli', carta: chiave });
-      else if (colonna === 'tasti') muovi({ tipo: 'sposta', carta: chiave, prima: s.prima });
-      else muovi({ tipo: 'aggiungi', carta: chiave, prima: s.prima });
+      // Una voce del computer messa via si nasconde, e ripresa dal «+» si rimostra: la sua impostazione è una sola.
+      if (b.via && sistema) Sistema().imposta(chiave, false);
+      else if (b.via) muovi({ tipo: 'togli', carta: chiave, ...(b.el ? { nelPiu: true } : {}) });
+      else if (colonna === 'destra') muovi({ tipo: 'togli', carta: chiave, cella: b.cella });
+      else {
+        if (sistema && colonna === 'altro') Sistema().imposta(chiave, true);
+        muovi({ tipo: 'sposta', carta: chiave, cella: b.cella });
+      }
     });
-  }
-  // Fra i tasti in vista: lasciato sopra un tasto, chi va avanti gli passa dopo, chi torna indietro o arriva dal «+» gli
-  // passa davanti. Il «+» resta in fondo.
-  function bersaglioTasti(griglia, e) {
-    const tutti = [...griglia.querySelectorAll('.dash-altro-app[data-tasto="1"]')];
-    const altri = tutti.filter((n) => !presa || n !== presa.el);
-    const sotto = altri.find((n) => { const r = n.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
-    if (sotto) {
-      const avanti = presa && tutti.includes(presa.el) && tutti.indexOf(presa.el) < tutti.indexOf(sotto);
-      if (avanti) { const dopo = altri[altri.indexOf(sotto) + 1]; return { prima: dopo ? dopo.dataset.id : null, segno: sotto, dove: 'dopo' }; }
-      return { prima: sotto.dataset.id, segno: sotto, dove: 'prima' };
-    }
-    const ultimo = altri[altri.length - 1] || null;
-    return { prima: null, segno: ultimo, dove: 'dopo' };
   }
 
   // Clic e Invio fanno la stessa cosa. A sinistra la carta è una conversazione che Filo ha cominciato: si apre nel
@@ -1367,6 +1676,16 @@
     dati.mazzi = r && r.ok && Array.isArray(r.decks) ? r.decks : [];
     disegna();
   }
+  async function caricaChatPura() {
+    const r = await d.send({ type: MSG.CHAT_PURA_ELENCO });
+    dati.chatPura = r && r.ok && Array.isArray(r.conversazioni) ? r.conversazioni : [];
+    disegna();
+  }
+  async function caricaScacchissimi() {
+    const r = await d.send({ type: MSG.SCACCHISSIMI_PARTITA_GET });
+    dati.scacchissimi = r && r.ok && r.partita ? r.partita : null;
+    disegna();
+  }
   async function caricaLavori() {
     const r = await d.send({ type: MSG.LAVORI_IN_CORSO });
     dati.lavori = r && r.ok && Array.isArray(r.lavori) ? r.lavori : [];
@@ -1387,6 +1706,12 @@
     if (downloadsTimer) return;
     downloadsTimer = setTimeout(() => { downloadsTimer = null; caricaDownloads().catch(() => {}); }, 250);
   }
+  // Una risposta che arriva a pezzi annuncia ogni modello che finisce: la carta si rilegge una volta sola.
+  let chatPuraTimer = null;
+  function ricaricaChatPuraPresto() {
+    if (chatPuraTimer) return;
+    chatPuraTimer = setTimeout(() => { chatPuraTimer = null; caricaChatPura().catch(() => {}); }, 400);
+  }
 
   function init(deps) {
     d = deps;
@@ -1395,16 +1720,25 @@
     accadeEl = deps.accadeEl;
     tieniEl = deps.tieniEl;
     altroEl = deps.altroEl;
+    altroEl.style.setProperty('--dash-colonne', String(C.COLONNE));
     agganciaColonna(accadeEl);
     agganciaColonna(tieniEl);
     agganciaAltro();
+    // Una voce del computer che arriva (la prima lettura) o che l'utente nasconde cambia i posti pieni della griglia.
+    if (Sistema()) Sistema().quandoCambia(() => disegna(), vociNelPiu);
+    // Bluetooth, Wi-Fi e muto cambiati da un riquadro, dalla chat o dal computer: le Impostazioni rapide li seguono.
+    if (Sistema() && Sistema().quandoInterruttori) Sistema().quandoInterruttori(() => disegna());
+    // Un collegamento aggiunto, rinominato o eliminato: la griglia lo mostra com'è.
+    if (Coll()) Coll().alCambio(() => { formaAltro = ''; disegna(); });
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg) return;
       if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) { layout = C.normalizza(msg.layout); disegna(); }
       else if (msg.type === MSG.DOWNLOADS_UPDATED) ricaricaDownloadsPresto();
       else if (msg.type === MSG.LAVORI_CAMBIATI && Array.isArray(msg.lavori)) { dati.lavori = msg.lavori; disegna(); }
       else if (msg.type === MSG.AVVISI_COLONNA && Array.isArray(msg.carte)) riceviCornice(msg.carte);
-      else if (msg.type === MSG.FILO_LIVE_UPDATED) caricaEditor().catch(() => {});
+      else if (msg.type === MSG.FILO_LIVE_UPDATED || msg.type === MSG.EDITOR_DOCUMENTI_CAMBIATI) caricaEditor().catch(() => {});
+      else if (msg.type === MSG.CHAT_PURA_CAMBIATA) ricaricaChatPuraPresto();
+      else if (msg.type === MSG.SCACCHISSIMI_PARTITA_CAMBIATA) { dati.scacchissimi = msg.partita || null; disegna(); }
       else if (msg.type === MSG.DATI_IMPORTATI) { caricaMazzi().catch(() => {}); caricaPrimoIncontro().catch(() => {}); }
       else if (msg.type === MSG.FILO_ONBOARDING_UPDATED || msg.type === MSG.FILO_READY_CHANGED) caricaPrimoIncontro().catch(() => {});
       else if (msg.type === MSG.SETTINGS_UPDATED && msg.settings) { dati.impostazioni = msg.settings; disegna(); }
@@ -1415,6 +1749,8 @@
       else if (msg.type === MSG.TAB_IN_VISTA && msg.inVista) {
         caricaEditor().catch(() => {});
         caricaMazzi().catch(() => {});
+        caricaChatPura().catch(() => {});
+        caricaScacchissimi().catch(() => {});
         caricaDownloads().catch(() => {});
         caricaLavori().catch(() => {});
         caricaAperte().catch(() => {});
@@ -1423,15 +1759,18 @@
         disegna();
       }
     });
-    return Promise.all([caricaLayout(), caricaDownloads(), caricaEditor(), caricaMazzi(), caricaImpostazioni(), caricaLavori(),
+    return Promise.all([caricaLayout(), caricaDownloads(), caricaEditor(), caricaMazzi(), caricaChatPura(), caricaScacchissimi(), caricaImpostazioni(), caricaLavori(),
       caricaAperte(true), caricaCornice()]).catch(() => {});
   }
 
   global.SN_DASH_CARTE = {
     init,
-    // Lo stesso menu e lo stesso avviso per le altre parti della home (la barra dei siti, #1803).
+    riferimentoCarta,
+    apriEditor: () => apri(URL_EDITOR),
+    // Lo stesso menu e lo stesso avviso per le altre parti della home (i collegamenti, #1803).
     apriMenu,
     avviso,
+    cellaSotto,
     aperta: (nome) => dati.aperte[nome] === true,
     // Il doppio tocco (#2372): un tasto fa quello che fa il suo clic, una carta apre la sua app.
     usa(id) {

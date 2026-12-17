@@ -74,6 +74,12 @@ function dataDi(g) { const [y, m, d] = String(g).split('-').map(Number); return 
 function giornoDopo(g) { const d = dataDi(g); d.setDate(d.getDate() + 1); return giornoDa(d); }
 function giornoValido(g, C) { return C.GIORNO_RE.test(String(g || '')) && giornoDa(dataDi(g)) === g; }
 
+// Estremi inclusi, senza costruire l'elenco: `giorniFra` si ferma a tetto+1 e non dice quanto è lungo davvero (#1462.2).
+function quantiGiorni(dal, al) {
+  const utc = (g) => { const [y, m, d] = String(g).split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  return Math.round((utc(al) - utc(dal)) / 86400000) + 1;
+}
+
 function giorniFra(dal, al) {
   const out = [];
   for (let g = dal; g <= al && out.length <= TETTO_GIORNI; g = giornoDopo(g)) out.push(g);
@@ -151,6 +157,9 @@ function catalogo(g = globalThis) {
   const grande = (s) => { const x = String(s || ''); return x ? x[0].toUpperCase() + x.slice(1) : x; };
   const titoloAzione = (id) => (id === C.AVVIO ? 'Avvio di Filo' : ((caps.find((c) => c.id === id) || {}).title || ''));
   const titoloFunzione = (id) => (usi.find((e) => e.id === id) || {}).label || '';
+  // Il livello d'autonomia si legge col nome delle Preferenze («Normale»), mai con l'id salvato (#1462.2).
+  const livelli = (g.SN_AUTONOMIA && Array.isArray(g.SN_AUTONOMIA.LIVELLI)) ? g.SN_AUTONOMIA.LIVELLI : [];
+  const livello = (id) => (livelli.find((l) => l.id === id) || {}).nome || '';
   return {
     azioni: () => C.azioni(),
     funzioni: () => C.funzioni(),
@@ -168,7 +177,8 @@ function catalogo(g = globalThis) {
     },
     valore(k, valore) {
       if (valore === 'cambiato') return 'un valore scritto';
-      const v = Object.prototype.hasOwnProperty.call(vociCambi, k) ? vociCambi[k] : null;
+      if (k === 'autonomia.livello') return livello(valore) || valore;
+      const v =Object.prototype.hasOwnProperty.call(vociCambi, k) ? vociCambi[k] : null;
       const nomi = v && v.valori && typeof v.valori === 'object' ? v.valori : null;
       return nomi && Object.prototype.hasOwnProperty.call(nomi, valore) && typeof nomi[valore] === 'string' ? nomi[valore] : valore;
     },
@@ -176,6 +186,7 @@ function catalogo(g = globalThis) {
       if (id === 'chiusura') return 'Fine dell’intervista';
       return (passi.find((p) => p.id === id) || {}).label || id;
     },
+    scelta: (s) => di(SCELTE, s) || livello(s) || s,
     tipoAzione(tipo) {
       if (tipo === C.AZIONE_PAGINA) return 'Azioni dell’Aiuto nella pagina';
       const pagina = { correzione: 'Correzione del correttore', 'correzione-automatica': 'Correzione automatica', 'modifica-testo': 'Modifica del testo' };
@@ -191,6 +202,10 @@ function catalogo(g = globalThis) {
 const PANNELLI = Object.freeze({
   'cerca-filo': 'Cerca nella home', incolla: 'Incolla dalla cronologia', font: 'Scelta del font', modello: 'Scelta del modello',
   'barra-laterale': 'Barra laterale', 'tasto-destro': 'Tasto destro', menu: 'Menu a comparsa',
+});
+const SCELTE = Object.freeze({
+  si: 'sì', no: 'no', completa: 'completa', anticipata: 'chiusa prima della fine', saltata: 'con «Salta»',
+  uscita: 'uscendo da Filo', tetto: 'al tetto dei turni',
 });
 const TIPI_PROPOSTA = Object.freeze({ ortografia: 'Parola', frase: 'Frase', coerenza: 'Coerenza', suggerimento: 'Suggerimento' });
 const DOVE = Object.freeze({ scheda: 'Scheda', finestra: 'Finestra', vista: 'Pannello di Filo', processo: 'Processo di Filo' });
@@ -480,7 +495,7 @@ function somma(documenti, { dal, al, app = '', os = '', completo = true, lettoAl
     .map((r) => chiusa(r, periodi, K.passo(r.id), {
       scelte: [...r.scelte.entries()].filter(([s]) => s !== 'spuntata' && s !== 'abbandono')
         .sort((a, b) => indice(C.SCELTE_INTERVISTA, a[0]) - indice(C.SCELTE_INTERVISTA, b[0]))
-        .map(([s, c]) => ({ scelta: s, copie: cellaCopie(c) })).filter((x) => !x.copie.sotto),
+        .map(([s, c]) => ({ scelta: s, etichetta: K.scelta(s), copie: cellaCopie(c) })).filter((x) => !x.copie.sotto),
       spuntata: cellaCopie(r.scelte.get('spuntata')), abbandono: cellaCopie(r.scelte.get('abbandono')),
     }, { copie: true }));
   const outPrime = lista(primeVolte).map((r) => chiusa(r, periodi, K.primaVolta(r.id), {}, { copie: true }));
@@ -541,7 +556,7 @@ function confrontaVersioni(a, b) {
 function richiestaStorta({ dal, al, app = '', os = '' } = {}, C = globalThis.SN_CONTATORI) {
   if (!giornoValido(dal, C) || !giornoValido(al, C)) return 'Intervallo non valido: servono due date.';
   if (dal > al) return 'Intervallo non valido: la prima data viene dopo la seconda.';
-  const lungo = giorniFra(dal, al).length;
+  const lungo = quantiGiorni(dal, al);
   if (lungo > TETTO_GIORNI) return `Intervallo troppo lungo: ${lungo} giorni, al massimo ${TETTO_GIORNI}.`;
   if (app && !C.APP_RE.test(String(app))) return 'Versione non valida.';
   if (os && !C.OS.includes(os)) return 'Sistema non valido.';

@@ -7,10 +7,15 @@
    durante un caricamento, apri e chiudi, annulla e ripeti), nessun dato.
 4. **Sicurezza funzionale** di ciò che il lavoro ha aggiunto: input
    dell'utente mostrato come markup, provenienza non controllata nei canali
-   interni nuovi, URL non validati.
+   interni nuovi, URL non validati. Il manutentore è fidato perché non legge
+   mai testo scritto da un non fidato (#2337): un lavoro che gli dà dati nuovi
+   glieli dà in forma chiusa (numeri, codici, valori da elenco), e nella
+   consegna elenca le letture, i segnali e i campi nuovi; un agente che legge
+   testo non fidato non gira mai con le credenziali di un fidato.
 5. **Aspetto.** Ogni elemento grafico segue lo stile di Filo, si comporta bene
    con tutte le impostazioni (tema chiaro e scuro) e sta nella posizione
-   migliore. Va guardato davvero: in cloud `page.screenshot()` in
+   migliore, con meno elementi possibili: ogni elemento nuovo ha il suo
+   motivo. Va guardato davvero: in cloud `page.screenshot()` in
    `tests/.shots/`, in locale `npm run test:shoot`.
 6. **Completezza.** Nessuna invariante ovvia manca: ciò che si aggiunge si può
    togliere; se se ne salvano N si vedono tutte; una strada naturale per

@@ -140,7 +140,8 @@
     ]);
     const outline = (() => { try { return Extract?.extractInteractiveOutline?.() || ''; } catch (_) { return ''; } })();
     const viewport = (() => { try { return Extract?.viewportInfo?.() || null; } catch (_) { return null; } })();
-    return { url: location.href, titolo: document.title, outline, viewport, screenshot, fotoMancante, origineImmagini };
+    const commenti = (() => { try { return global.SN_COMMENTI_PAGINA?.leggi(document) || null; } catch (_) { return null; } })();
+    return { url: location.href, titolo: document.title, outline, viewport, screenshot, fotoMancante, origineImmagini, commenti };
   }
 
   // ---------- Azioni SULLA PAGINA (parità col menu tasto destro) ----------
@@ -193,9 +194,10 @@
     return { ok: voce.fatta, riga: voce.aiuto(r) };
   }
 
-  // Come Alt+S: le pagine di Filo non si mettono da parte, tranne quella d'errore, che salva il sito non caricato.
+  // La regola sta in Actions.paginaSalvabile, la stessa di menu, barra e Alt+S.
   function paginaDaSalvare() {
-    try { return location.protocol !== 'filo:' || location.href.startsWith('filo://error/'); } catch (_) { return false; }
+    const A = global.SN_ACTIONS;
+    return !!(A && typeof A.paginaSalvabile === 'function' && A.paginaSalvabile());
   }
 
   // Testo bersaglio: quello fornito dall'agente, altrimenti la selezione corrente.
@@ -260,6 +262,8 @@
     let imgEl = null;
     let linkEl = null;
     if (spec.target === 'text') {
+      // Prima della conferma, che sposta il fuoco: tagliare e modificare tornano su questa selezione.
+      Actions?.prendiLaSelezioneDiAdesso?.();
       text = resolveActionText(page);
       if (!text && page.op !== 'edit_text') return { ok: false, nonTrovato: true, riga: `${label}: nessun testo selezionato` };
     } else if (spec.target === 'image') {
@@ -304,14 +308,19 @@
     try {
       switch (page.op) {
         case 'copy': Actions?.copyToClipboard(text); break;
-        case 'cut': Actions?.cutSelection(); break;
+        case 'cut': {
+          const r = await Actions?.cutSelection();
+          if (r && r.motivo === 'coperto') return { ok: false, riga: `${label}: un campo password non si taglia` };
+          if (!r || !r.ok) return { ok: false, riga: `${label}: non riuscita` };
+          break;
+        }
         case 'search_text': return { filo: { action: { type: 'NAVIGA', url: Actions.searchUrlFor(text), cerca: text }, etichetta: label } };
         case 'read_aloud': await Tts?.readAloud(text); break;
         case 'stop_reading': Tts?.stopReading(); break;
         case 'edit_text': global.SN_EDITBOX?.openEditBox(text); break;
         case 'copy_image': await Actions?.copyImage(imgEl); break;
         case 'save_image': Actions?.downloadImage(imgEl); break;
-        case 'copy_image_link': Actions?.copyUrlToClipboard(imgEl.currentSrc || imgEl.src); break;
+        case 'copy_image_link': Actions?.copiaIndirizzoImmagine(imgEl.currentSrc || imgEl.src); break;
         case 'transcribe_image': await Actions?.transcribeImage(imgEl); break;
         case 'transcribe_region':
           Actions?.transcribeRegion();
@@ -429,18 +438,19 @@
     while (campiValutati.size > CAMPI_MAX) campiValutati.delete(campiValutati.keys().next().value);
     return id;
   }
-  function campo(a) {
+  // Un editor che scrive dal suo modello dà l'esito di una sostituzione al giro dopo: si aspetta.
+  async function campo(a) {
     const el = campiValutati.get(String(a.id || ''));
     const SC = global.SN_SPELLCHECK;
     if (!el || !el.isConnected || !SC) return { sparito: true };
     if (a.cosa === 'testo') return { testo: String(SC.testoDelCampo?.(el) || '') };
     const testo = (v) => (typeof v === 'string' ? v : undefined);
     if (a.cosa === 'sostituisci') {
-      const r = SC.sostituisciNelCampo(el, String(a.prima || ''), String(a.dopo == null ? '' : a.dopo), Number(a.vicinoA) || 0) || {};
+      const r = (await SC.sostituisciNelCampo(el, String(a.prima || ''), String(a.dopo == null ? '' : a.dopo), Number(a.vicinoA) || 0)) || {};
       return { dove: Number.isInteger(r.dove) ? r.dove : undefined, manca: !!r.manca, tolto: testo(r.tolto), sx: testo(r.sx), dx: testo(r.dx) };
     }
     if (a.cosa === 'rimetti') {
-      const r = SC.rimettiNelCampo?.(el, String(a.pezzo || ''), String(a.sx || ''), String(a.dx || ''), Number(a.vicinoA) || 0) || {};
+      const r = (await SC.rimettiNelCampo?.(el, String(a.pezzo || ''), String(a.sx || ''), String(a.dx || ''), Number(a.vicinoA) || 0)) || {};
       return { dove: Number.isInteger(r.dove) ? r.dove : undefined, manca: !!r.manca };
     }
     return null;
@@ -451,7 +461,7 @@
     let esito = null;
     try {
       if (m.op === 'stato') esito = !!global.SN_SIDEBAR?.dalloStrato?.(args);
-      else if (m.op === 'campo') esito = campo(args);
+      else if (m.op === 'campo') esito = await campo(args);
       else if (m.op === 'leggi') esito = await leggi(args);
       else if (m.op === 'azione') esito = await azione(args.page);
       else if (m.op === 'evidenzia') {

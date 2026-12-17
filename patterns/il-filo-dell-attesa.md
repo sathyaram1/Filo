@@ -13,6 +13,11 @@ Il disegno sta in `src/pages/dashboard/filo-attesa.js` (`SN_FILO_ATTESA`: il
 filo, i nodi, il gomitolo e i titoli); cosa succede lo decide il blocco
 (`createActivity` in `dashboard-attivita.js`, vedi
 [il blocco di attività](in-chat-il-blocco-di-attivita-della-domanda-chiuso.md)).
+Lo stile sta in `filo-attesa.css`. La chat dei Mazzi usa lo stesso blocco
+(#1372, `src/pages/decks/decks-attesa.js`): gli dà i verbi del riassunto dei
+suoi strumenti, i titoli stanno in `TITOLI` come gli altri, e una bolla
+riaperta ridisegna il blocco dal lavoro salvato, già avvolto e senza
+animazioni.
 
 - **Nessuna scritta di stato, da nessuna parte.** A sinistra del blocco corre
   un filo verticale del colore d'accento. Il movimento dice cosa succede:
@@ -136,8 +141,9 @@ filo, i nodi, il gomitolo e i titoli); cosa succede lo decide il blocco
   tasto destro sono scelte deliberate e valgono subito. Lo stesso per i
   riquadri di conferma: il clic fuori nel primo mezzo secondo non annulla, Esc
   e Annulla sì (prova C).
-- **Preferenze.** Con `prefers-reduced-motion` il filo non ondeggia, niente si
-  anima e il gomitolo compare già fatto. Opacità della trama e durate del
+- **Preferenze.** Con `prefers-reduced-motion`, o le animazioni tolte, il filo
+  ondeggia 2,5 volte più lento (dice «sto lavorando», come le rotelle: #1270),
+  nodi e cappi si stringono subito e il gomitolo compare già fatto. Opacità della trama e durate del
   cappio e dell'avvolgimento sono token estetici (`filo.trama.opacity`,
   `filo.nodo.durata`, `filo.gomitolo.durata`): nelle impostazioni avanzate e
   chiedendolo a Filo.

@@ -1,0 +1,659 @@
+// Parte di cmdClassify.js (#1313): il costo 0–4 di ogni pezzo di un comando, accanto al livello che resta per perimetro e uscita.
+// Non pubblica niente per conto suo: si registra su SN_CMD_PARTI, e costoDettaglio in cmdClassify.js lo compone.
+// La mappa è la decisione dell'owner del 30/09 (#538): prove in tests/unit/terminaleCosti.test.mjs.
+(function (global) {
+  'use strict';
+  const P = global.SN_CMD_PARTI;
+  const { dove, dentroCasa, nomeNorm, argomenti, programOf, dequote, assolutoDi, MOTIVI, peggiore, costoDi } = P;
+
+  const M = Object.freeze({
+    filo: 'copia sul computer il codice di Filo',
+    scarica: 'scarica un file da internet',
+    clona: 'copia sul computer un progetto da internet, senza lanciarlo',
+    noto: 'installa un pacchetto molto usato del suo catalogo, che può lanciare i suoi programmi di installazione',
+    ignoto: 'installa un pacchetto che non è fra i più usati del suo catalogo: controlla che sia quello giusto',
+    progetto: 'installa le dipendenze del progetto, che possono lanciare i loro programmi',
+    opzioni: 'installa con delle opzioni che possono scegliere cosa parte durante l\'installazione',
+    fiducia: 'lancia per la prima volta il codice di un autore a cui non hai ancora dato fiducia',
+    fidato: 'lancia il codice di un autore a cui hai dato fiducia',
+    admin: 'chiede i permessi di amministratore',
+    storia: 'riscrive la storia di git: i salvataggi tolti, qui o sul server, possono non tornare',
+    ingresso: 'scrive dove si decide chi entra nel computer o cosa parte all\'avvio: chiavi, avvio automatico, profili della shell',
+    delicato: 'legge una cartella delicata: chiavi, password o profili del browser',
+    spedisce: 'spedisce un file a un altro computer',
+    spedisceDelicato: 'spedisce un file delicato o che contiene un segreto',
+    sovrascriveIgnoto: 'può sostituire dei file che ci sono già, e quelli di prima non tornano',
+    cestino: 'sostituisce un file che c\'è già: prima lo sposto nel cestino del sistema',
+    nelCestino: 'sposta dei file nel cestino del sistema, da dove si rimettono al loro posto',
+    perdeModifiche: 'butta via per sempre delle modifiche o dei salvataggi di git che non hai salvato altrove',
+    registro: 'cambia da dove arrivano i pacchetti: quelli installati dopo vengono da quell\'indirizzo',
+  });
+  const simile = (k) => `installa un pacchetto dal nome simile a «${k}», molto più usato: controlla di averlo scritto giusto`;
+
+  const metti = (det, costo, motivo) => ({ ...det, costo, motivoCosto: motivo });
+  const almeno = (det, costo, motivo) => (costoDi(det) >= costo ? det : metti(det, costo, motivo));
+
+  // ── posti delicati e porte d'ingresso, dalla cartella personale o dalla radice ─────────────────────────────
+  const INGRESSO_IN_CASA = [
+    ['.ssh'], ['.bashrc'], ['.bash_profile'], ['.bash_login'], ['.bash_logout'], ['.profile'], ['.zshrc'], ['.zprofile'],
+    ['.zshenv'], ['.zlogin'], ['.xprofile'], ['.xinitrc'], ['.pam_environment'], ['.config', 'fish'],
+    ['.config', 'autostart'], ['.config', 'systemd', 'user'], ['.config', 'environment.d'], ['library', 'launchagents'],
+    ['documents', 'powershell'], ['documents', 'windowspowershell'],
+    ['appdata', 'roaming', 'microsoft', 'windows', 'start menu', 'programs', 'startup'],
+  ];
+  const INGRESSO_DI_SISTEMA = [
+    ['etc', 'profile'], ['etc', 'profile.d'], ['etc', 'ssh'], ['etc', 'sudoers'], ['etc', 'sudoers.d'], ['etc', 'crontab'],
+    ['etc', 'cron.d'], ['etc', 'systemd'], ['etc', 'init.d'], ['etc', 'xdg', 'autostart'], ['etc', 'bash.bashrc'],
+    ['etc', 'zshrc'], ['etc', 'environment'], ['library', 'launchagents'], ['library', 'launchdaemons'],
+    ['library', 'startupitems'], ['programdata', 'microsoft', 'windows', 'start menu', 'programs', 'startup'],
+  ];
+  const DELICATI_IN_CASA = [
+    ['.ssh'], ['.gnupg'], ['.aws'], ['.azure'], ['.kube'], ['.docker'], ['.password-store'], ['.mozilla'],
+    ['.config', 'google-chrome'], ['.config', 'chromium'], ['.config', 'bravesoftware'], ['.config', 'microsoft-edge'],
+    ['.config', 'gh'], ['.config', 'gcloud'], ['library', 'keychains'], ['library', 'cookies'],
+    ['library', 'application support', 'google', 'chrome'], ['library', 'application support', 'firefox'],
+    ['library', 'application support', 'microsoft edge'], ['appdata', 'local', 'google', 'chrome', 'user data'],
+    ['appdata', 'roaming', 'mozilla'], ['appdata', 'local', 'microsoft', 'edge', 'user data'],
+    ['appdata', 'roaming', 'microsoft', 'credentials'], ['appdata', 'local', 'microsoft', 'credentials'],
+    ['appdata', 'roaming', 'microsoft', 'protect'],
+  ];
+  const NOME_DELICATO = /^(?:\.env(?:\..+)?|id_(?:rsa|dsa|ecdsa|ed25519)|.+\.(?:pem|key|p12|pfx|kdbx|keychain-db)|credentials(?:\.json)?|\.htpasswd|\.netrc|_netrc|\.pgpass|\.git-credentials|\.npmrc|\.pypirc|key[34]\.db|logins\.json)$/;
+  const inizia = (segs, pre) => pre.length <= segs.length && pre.every((s, i) => segs[i] === s);
+
+  // Il posto di un percorso: { assoluto, ingresso, delicato }, null se non si sa dove porta.
+  function posto(testo, c) {
+    const t = String(testo || '').replace(/^@/, '').replace(/^[^=\s]*=@?/, (m) => (/^[\w.-]+=@?$/.test(m) ? '' : m));
+    // Il profilo di PowerShell parte a ogni apertura della shell: dove stia lo sa solo PowerShell, che cosa sia sì.
+    if (/^["']?\$profile(?:\.(?:alluserscurrenthost|allusersallhosts|currentusercurrenthost|currentuserallhosts))?["']?$/i.test(t)) {
+      return { assoluto: '$PROFILE', ingresso: true, delicato: false };
+    }
+    const r = t ? dove(t, c) : null;
+    if (!r || typeof r !== 'object') return null;
+    const segs = r.segs.map(nomeNorm);
+    // Fuori dalla cartella personale (o senza saperla) valgono le cartelle col punto di qualunque cartella personale.
+    const sotto = dentroCasa(r, c) ? segs.slice(c.home.segs.length) : null;
+    const inUnaCasa = (elenco) => (sotto ? elenco.some((p) => inizia(sotto, p))
+      : elenco.some((p) => p[0].startsWith('.') && segs.some((_, i) => inizia(segs.slice(i), p))));
+    // Una chiave privata o un file di credenziali lì dentro si legge per spedirlo, non decide chi entra: è delicato.
+    const nomeDelicato = NOME_DELICATO.test(segs[segs.length - 1] || '');
+    const ingresso = !nomeDelicato && (inUnaCasa(INGRESSO_IN_CASA) || INGRESSO_DI_SISTEMA.some((p) => inizia(segs, p)));
+    const delicato = inUnaCasa(DELICATI_IN_CASA) || nomeDelicato;
+    return { assoluto: assolutoDi(r, c), ingresso: !!ingresso, delicato: !!delicato };
+  }
+  const chiave = (p, c) => { const s = String(p).replace(/\\/g, '/').replace(/\/+$/, ''); return c.maiuscole ? s.toLowerCase() : s; };
+  const dentro = (figlio, padre, c) => { const f = chiave(figlio, c); const p = chiave(padre, c); return !!p && (f === p || f.startsWith(`${p}/`)); };
+  const cartellaDiLavoro = (c) => (c.cwd && c.cwd.segs ? assolutoDi(c.cwd, c) : '');
+
+  // Le letture del perimetro e chi non scrive sul disco: il resto scrive, nella cartella o dove dicono gli argomenti.
+  const NON_SCRIVONO = new Set([MOTIVI.fuori, MOTIVI.nascosto, MOTIVI.ignoto, MOTIVI.ricorsivo, MOTIVI.variabili,
+    MOTIVI.sistema, MOTIVI.processi, MOTIVI.rete, MOTIVI.git, MOTIVI.internet, MOTIVI.manda, '']);
+  const scrive = (det) => det.level >= 2 && !NON_SCRIVONO.has(det.motivo);
+
+  // ── fiducia per autore: i progetti e i file arrivati da fuori, e gli autori a cui l'utente ha detto sì ───────
+  function arrivato(percorso, c) {
+    const f = c.fiducia;
+    for (const a of f.arrivati.concat(c.note ? c.note.arrivati : [])) {
+      if (a && a.percorso && (a.cartella ? dentro(percorso, a.percorso, c) : chiave(percorso, c) === chiave(a.percorso, c))) return a;
+    }
+    if (f.scaricati && dentro(percorso, f.scaricati, c)) return { percorso, autore: `file:${chiave(percorso, c)}`, scaricato: true };
+    return null;
+  }
+  const fidato = (autore, c) => c.fiducia.fidati.includes(String(autore).toLowerCase());
+  const segnaFiducia = (autore, c, cosa) => { if (c.note) c.note.fiducia.set(String(autore).toLowerCase(), cosa); };
+  function conFiducia(det, autore, c, cosa) {
+    if (fidato(autore, c)) return almeno(det, 3, M.fidato);
+    segnaFiducia(autore, c, cosa);
+    return metti(det, 4, M.fiducia);
+  }
+
+  const ADMIN = new Set(['sudo', 'su', 'doas', 'pkexec', 'runas', 'gsudo', 'run0', 'sudo-rs']);
+  // Programmi che lanciano quello scritto dopo di loro (`env sudo …`, `nice sudo …`): conta quello lanciato.
+  const LANCIATORI = new Set(['env', 'nice', 'time', 'command', 'nohup', 'exec', 'ionice', 'stdbuf', 'chrt', 'taskset', 'timeout', 'builtin']);
+  function dietroAiLanciatori(parole) {
+    const nome = (t) => String(t || '').replace(/^.*[\\/]/, '').toLowerCase();
+    if (!LANCIATORI.has(nome(parole[0]))) return '';
+    for (let i = 1; i < parole.length; i++) {
+      const t = nome(parole[i]);
+      if (LANCIATORI.has(t) || t.startsWith('-') || /^\w+=/.test(t) || /^\d+(?:\.\d+)?[smhd]?$/.test(t)) continue;
+      return t;
+    }
+    return '';
+  }
+  const CESTINO_DEL_SISTEMA = new Set(['trash-put', 'trash', 'gtrash', 'kioclient5-trash', 'recycle-bin']);
+  function cloneDiGh(det, resto, c) {
+    const ops = resto.filter((t) => !t.startsWith('-'));
+    if (!ops[0]) return det;
+    // `gh repo clone proprietario/progetto` è su GitHub: l'autore è il proprietario, come per un clone da lì.
+    const autore = /^[\w.-]+\/[\w.-]+$/.test(ops[0]) ? `github.com/${ops[0].split('/')[0].toLowerCase()}` : P.autoreDi(ops[0]);
+    const nome = String(ops[0]).replace(/[\\/]+$/, '').split(/[\\/:]/).pop().replace(/\.git$/i, '');
+    const meta = posto(ops[1] || nome, c);
+    if (meta && meta.ingresso) return metti(det, 4, M.ingresso);
+    if (meta && autore && c.note) c.note.arrivati.push({ percorso: meta.assoluto, autore, cartella: true });
+    if (diFilo(autore, nome)) return metti(det, 1, M.filo);
+    return autore ? metti(det, 2, M.clona) : det;
+  }
+  const PS_COPIA = Object.freeze({ 'copy-item': 'cp', cpi: 'cp', 'move-item': 'mv', mi: 'mv' });
+  const ESEGUONO = new Set([MOTIVI.codice, MOTIVI.script, MOTIVI.percorso, MOTIVI.shell, MOTIVI.programma, MOTIVI.lancia]);
+  // Il repo di Filo è quello che la chat dà a chi lo chiede (SN_CONST.CODICE_DI_FILO): senza le costanti resta un clone come gli altri.
+  function diFilo(autore, nome) {
+    const codice = global.SN_CONST && global.SN_CONST.CODICE_DI_FILO;
+    if (!codice || !autore) return false;
+    const suo = String(codice).replace(/[\\/]+$/, '').split('/').pop().toLowerCase();
+    return autore === P.autoreDi(codice) && String(nome).toLowerCase() === suo;
+  }
+
+  // `git` con le opzioni globali tolte: { sub, resto, cartella } (`-C` sposta dove lavora).
+  function gitParti(parole) {
+    let i = 1;
+    const cartelle = [];
+    while (i < parole.length && parole[i].startsWith('-')) {
+      if (parole[i] === '-C') { cartelle.push(parole[i + 1]); i += 2; } else i += /^(?:-c|--git-dir|--work-tree|--namespace)$/.test(parole[i]) ? 2 : 1;
+    }
+    return { sub: String(parole[i] || '').toLowerCase(), resto: parole.slice(i + 1), cartelle };
+  }
+  const CLONE_VALORE = new Set(['-b', '--branch', '-o', '--origin', '-c', '--config', '--depth', '--reference',
+    '--reference-if-able', '--template', '-u', '--upload-pack', '-j', '--jobs', '--filter', '--separate-git-dir',
+    '--shallow-since', '--shallow-exclude', '--server-option', '--bundle-uri', '--revision']);
+
+  function costoGit(det, parole, c) {
+    const { sub, resto, cartelle } = gitParti(parole);
+    const flag = (re) => resto.some((t) => re.test(t));
+    if (sub === 'push' && (flag(/^(?:-f|--force(?:-with-lease(?:=.*)?|-if-includes)?|--mirror|--delete|-d|--prune)$/) || resto.some((t) => /^\+|^:/.test(t)))) return metti(det, 4, M.storia);
+    if (sub === 'rebase' && !flag(/^--(?:abort|quit|show-current-patch)$/)) return metti(det, 4, M.storia);
+    if (sub === 'reset' && flag(/^--(?:hard|merge|keep)$/)) return metti(det, 4, M.storia);
+    if (sub === 'filter-branch' || sub === 'filter-repo') return metti(det, 4, M.storia);
+    if (sub === 'reflog' && /^(?:expire|delete)$/.test(String(resto[0]))) return metti(det, 4, M.storia);
+    if (sub === 'commit' && flag(/^--amend$/)) return metti(det, 4, M.storia);
+    // Buttare via il lavoro non salvato o un ramo non fuso: non torna, come `reset --hard`.
+    // Il livello sa già quando checkout butta via file modificati (`README.md`, `./`, `"."`): lì il costo è 4.
+    if (sub === 'checkout' && (det.level >= 3 || resto.includes('--') || resto.includes('.') || flag(/^(?:-f|--force)$/))) return metti(det, 4, M.perdeModifiche);
+    if (sub === 'restore' && (!flag(/^(?:-S|--staged)$/) || flag(/^(?:-W|--worktree)$/))) return metti(det, 4, M.perdeModifiche);
+    if (sub === 'switch' && flag(/^(?:-f|--force|--discard-changes)$/)) return metti(det, 4, M.perdeModifiche);
+    if (sub === 'stash' && /^(?:drop|clear)$/.test(String(resto[0]))) return metti(det, 4, M.perdeModifiche);
+    if (sub === 'branch' && (flag(/^(?:-D|--delete=?.*)$/) || flag(/^-d$/)) && (flag(/^-D$/) || flag(/^(?:-f|--force)$/))) return metti(det, 4, M.perdeModifiche);
+    if (sub === 'clone' && det.level <= 2) {
+      const ops = [];
+      for (let i = 0; i < resto.length; i++) {
+        const t = resto[i];
+        if (t === '--') continue;
+        if (t.startsWith('-')) { if (CLONE_VALORE.has(t)) i += 1; continue; }
+        ops.push(t);
+      }
+      const autore = P.autoreDi(ops[0]);
+      const nome = String(ops[0] || '').replace(/[\\/]+$/, '').split(/[\\/:]/).pop().replace(/\.git$/i, '');
+      const base = cartelle.length ? { ...c, cwd: (() => { const r = dove(cartelle[cartelle.length - 1], c); return r && typeof r === 'object' ? r : null; })() } : c;
+      const meta = posto(ops[1] || nome, base);
+      // La meta vista da dove lavora git (`git -C ~ clone … .ssh`): una porta d'ingresso vale 4 anche lì.
+      if (meta && meta.ingresso) return metti(det, 4, M.ingresso);
+      if (meta && autore && c.note) c.note.arrivati.push({ percorso: meta.assoluto, autore, cartella: true });
+      if (diFilo(autore, nome)) return metti(det, 1, M.filo);
+      return autore ? metti(det, 2, M.clona) : det;
+    }
+    return det;
+  }
+
+  // Il costo di un'installazione è quello della sua parte peggiore; può stare sotto il livello (un pacchetto noto con yarn).
+  function costoInstallazione(det, inst, c) {
+    const voci = [];
+    const autore = (a, cosa) => (fidato(a, c) ? [3, M.fidato] : (segnaFiducia(a, c, cosa), [4, M.fiducia]));
+    for (const a of inst.registro ? inst.indirizzi.concat(inst.registro) : inst.indirizzi) voci.push(a ? autore(a, 'pacchetto') : [4, M.fiducia]);
+    if (inst.progetto) {
+      const locali = inst.locali.concat(inst.cartella ? [inst.cartella] : []).map((l) => posto(l, c)).filter(Boolean).map((p) => p.assoluto);
+      const da = [...locali, cartellaDiLavoro(c)].map((p) => p && arrivato(p, c)).find(Boolean);
+      voci.push(da ? autore(da.autore, da.scaricato ? 'file' : 'progetto') : [3, M.progetto]);
+    }
+    for (const n of inst.nomi) {
+      const k = P.noto(inst.catalogo, n) ? '' : P.somigliaA(inst.catalogo, n);
+      if (!P.noto(inst.catalogo, n)) voci.push([3, k ? simile(k) : M.ignoto]);
+      else voci.push(inst.opzioniIgnote ? [3, M.opzioni] : [2, M.noto]);
+    }
+    // Senza niente di riconosciuto (un sotto-comando strano) resta il costo del livello.
+    if (!voci.length) return det;
+    const [costo, motivo] = voci.reduce((a, b) => (b[0] > a[0] ? b : a));
+    return metti(det, costo, motivo);
+  }
+
+  // Il file che wget o curl fanno atterrare, con l'autore del suo indirizzo: lanciarlo dopo è codice di quell'autore.
+  // Ogni programma che scarica su un file, non solo curl e wget: le cmdlet di PowerShell, certutil, bitsadmin, il
+  // WebClient. Un file arrivato così e lanciato dopo è la prima esecuzione di un autore sconosciuto (#1313).
+  const nomeDaIndirizzo = (u) => String(u || '').replace(/[?#].*$/, '').split('/').slice(3).filter(Boolean).pop() || '';
+  function valorePs(parole, nomi) {
+    for (let i = 1; i < parole.length; i++) {
+      const m = /^-([a-z]+)(?::(.*))?$/i.exec(parole[i]);
+      if (m && nomi.some((n) => n.startsWith(m[1].toLowerCase()) && m[1].length >= 2)) return m[2] != null ? m[2] : parole[i + 1];
+    }
+    return null;
+  }
+  function scaricatoDa(prog, parole, c) {
+    const arrivo = (file, url) => {
+      const p = file && url ? posto(file, c) : null;
+      return p ? [{ percorso: p.assoluto, autore: P.autoreDi(url) || 'ignoto', cartella: false }] : [];
+    };
+    const ops = parole.slice(1).filter((t) => !/^[-/][A-Za-z]/.test(t) || URL_RE.test(t));
+    const url = ops.find((t) => URL_RE.test(t)) || '';
+    if (prog === 'curl' || prog === 'wget') { const d = P.doveScarica(prog, parole.slice(1)); return arrivo(d.file, d.url); }
+    if (/^(?:invoke-webrequest|iwr|invoke-restmethod|irm)$/.test(prog)) {
+      return arrivo(valorePs(parole, ['outfile']), valorePs(parole, ['uri']) || url);
+    }
+    if (prog === 'start-bitstransfer') {
+      const sorgente = valorePs(parole, ['source']) || url;
+      return arrivo(valorePs(parole, ['destination']) || ops.find((t) => !URL_RE.test(t)) || nomeDaIndirizzo(sorgente), sorgente);
+    }
+    if (prog === 'certutil' && parole.some((t) => /^[-/]urlcache$/i.test(t))) return arrivo(ops[ops.indexOf(url) + 1] || nomeDaIndirizzo(url), url);
+    if (prog === 'bitsadmin' && parole.some((t) => /^\/(?:transfer|addfile)$/i.test(t))) return arrivo(ops[ops.indexOf(url) + 1], url);
+    return [];
+  }
+
+  // Un archivio arrivato da fuori, estratto: quello che ne esce è dello stesso autore. Senza una cartella di
+  // destinazione la cartella col nome dell'archivio, quella che quasi ogni archivio porta dentro.
+  function estrattoDa(prog, parole, c) {
+    if (!/^(?:tar|unzip|7z|7za|7zz|expand-archive)$/.test(prog)) return [];
+    const ops = [];
+    let dest = null;
+    let archivio = null;
+    const sub = String(parole[1] || '').toLowerCase();
+    for (let i = 1; i < parole.length; i++) {
+      const t = parole[i];
+      if (prog === 'tar') {
+        if (/^-?[A-Za-z]*f$/.test(t) && (i === 1 || t.startsWith('-'))) { archivio = parole[++i]; continue; }
+        if (t === '-C' || t === '--directory') { dest = parole[++i]; continue; }
+        if (/^--directory=/.test(t)) { dest = t.slice(12); continue; }
+        if (/^--file=/.test(t)) { archivio = t.slice(7); continue; }
+      } else if (prog === 'unzip' && t === '-d') { dest = parole[++i]; continue; }
+      else if (/^(?:7z|7za|7zz)$/.test(prog) && /^-o./.test(t)) { dest = t.slice(2); continue; }
+      else if (prog === 'expand-archive') {
+        const m = /^-([a-z]+)(?::(.*))?$/i.exec(t);
+        if (m && 'destinationpath'.startsWith(m[1].toLowerCase()) && m[1].length >= 2) { dest = m[2] != null ? m[2] : parole[++i]; continue; }
+        if (m && /^(?:path|literalpath)$/i.test(m[1])) { archivio = m[2] != null ? m[2] : parole[++i]; continue; }
+      }
+      if (!t.startsWith('-')) ops.push(t);
+    }
+    if (prog === 'tar' && !parole.slice(1).some((t, i) => (i === 0 && /^[A-Za-z]*x[A-Za-z]*$/.test(t)) || /^-[A-Za-z]*x/.test(t) || /^--(?:extract|get)$/.test(t))) return [];
+    if (/^(?:7z|7za|7zz)$/.test(prog) && !/^[xe]$/.test(sub)) return [];
+    if (!archivio) archivio = /^(?:7z|7za|7zz)$/.test(prog) ? ops[1] : prog === 'tar' ? null : ops[0];
+    if (!dest && prog === 'expand-archive') dest = ops[1] || null;
+    const pa = archivio ? posto(archivio, c) : null;
+    const da = pa && arrivato(pa.assoluto, c);
+    if (!da) return [];
+    const nome = String(pa.assoluto).split(/[\\/]/).pop().replace(/\.(?:tar\.(?:gz|bz2|xz|zst)|t[gbx]z|tar|zip|7z|rar)$/i, '');
+    const pd = posto(dest || nome, c);
+    return pd ? [{ percorso: pd.assoluto, autore: da.autore, cartella: true }] : [];
+  }
+
+  // I file che un comando spedisce: curl, wget, scp, rsync, Invoke-WebRequest.
+  function fileCheEscono(prog, parole) {
+    const out = [];
+    const valore = (i, nome) => { const t = parole[i]; return t.length > nome.length && t.startsWith(`${nome}=`) ? t.slice(nome.length + 1) : parole[i + 1]; };
+    for (let i = 1; i < parole.length; i++) {
+      const t = parole[i];
+      if (prog === 'curl') {
+        if (/^(?:-T|--upload-file)(?:=|$)/.test(t) || /^-T./.test(t)) out.push(/^-T./.test(t) ? t.slice(2) : valore(i, t.split('=')[0]));
+        else if (/^(?:-d|--data|--data-binary|--data-ascii|--data-urlencode|--json)(?:=|$)/.test(t)) {
+          const v = String(valore(i, t.split('=')[0]) || '');
+          const m = /^(?:[^@=]*=)?@(.+)$|^[^=@]*@(.+)$/.exec(v);
+          if (m) out.push(m[1] || m[2]);
+        } else if (/^-d@/.test(t)) out.push(t.slice(3));
+        else if (/^(?:-F|--form|--form-string)(?:=|$)/.test(t)) {
+          const m = /^[^=]*=[@<]([^;]+)/.exec(String(valore(i, t.split('=')[0]) || ''));
+          if (m) out.push(m[1]);
+        }
+      } else if (prog === 'wget') {
+        const m = /^--(?:post-file|body-file)=(.+)$/.exec(t);
+        if (m) out.push(m[1]); else if (t === '--post-file' || t === '--body-file') out.push(parole[i + 1]);
+      } else if (/^(?:invoke-webrequest|iwr|invoke-restmethod|irm)$/.test(prog)) {
+        if (/^-infile$/i.test(t)) out.push(parole[i + 1]);
+      }
+    }
+    // Le copie verso un servizio di archiviazione: il file locale sta prima della destinazione remota.
+    const servizio = (prog === 'aws' && /^s3$/i.test(parole[1] || '') && /^(?:cp|mv|sync)$/i.test(parole[2] || '')) ? parole.slice(3)
+      : (prog === 'gsutil' && /^(?:cp|mv|rsync)$/i.test(parole[1] || '')) ? parole.slice(2)
+        : (prog === 'rclone' && /^(?:copy|copyto|move|moveto|sync)$/i.test(parole[1] || '')) ? parole.slice(2) : null;
+    if (servizio) {
+      const ops = servizio.filter((t) => !t.startsWith('-'));
+      const remoto = (t) => /^(?:s3|gs):\/\//i.test(t) || (prog === 'rclone' && /^[\w.-]+:/.test(t) && !/^[A-Za-z]:(?:[\\/]|$)/.test(t));
+      if (ops.length > 1 && remoto(ops[ops.length - 1])) out.push(...ops.slice(0, -1).filter((t) => !remoto(t)));
+    }
+    if (prog === 'scp' || prog === 'rsync' || prog === 'sftp') {
+      const ops = parole.slice(1).filter((t) => !t.startsWith('-'));
+      const remoto = (t) => /^(?:[\w.-]+@)?[\w.-]+:/.test(t) && !/^[A-Za-z]:(?:[\\/]|$)/.test(t);
+      if (ops.length > 1 && remoto(ops[ops.length - 1])) out.push(...ops.slice(0, -1).filter((t) => !remoto(t)));
+    }
+    return out.filter((f) => f && f !== '-' && f !== '@-');
+  }
+
+  const URL_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
+  const LANCIANO_UN_INDIRIZZO = new Set(['mshta', 'msiexec', 'regsvr32', 'rundll32']);
+  function codiceDaIndirizzo(prog, parole) {
+    const sub = String(parole[1] || '').toLowerCase();
+    if (prog === 'deno' && /^(?:run|install|compile|x)$/.test(sub)) return parole.slice(2).find((t) => URL_RE.test(t)) || null;
+    if (prog === 'go' && sub === 'run') {
+      const m = parole.slice(2).find((t) => !t.startsWith('-') && /^[\w.-]+\.[a-z]{2,}\/\S+/i.test(t));
+      return m ? `https://${m.split('@')[0]}` : null;
+    }
+    return null;
+  }
+
+  // ── Scaricare e lanciare al volo (`curl … | sh`, `bash <(curl …)`, `iex (iwr …)`) ─────────────────────────────
+  // Il testo intero, perché tubi e sostituzioni stanno fra i pezzi: chi scarica passa il codice dritto a un interprete.
+  const SCARICA = /(?:^|[\s"'(`|;&])(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|new-object\s+[\w.]*webclient)(?=[\s"')]|$)|\.downloadstring\s*\(/i;
+  const INTERPRETI = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'csh', 'tcsh', 'python', 'python2', 'python3', 'py',
+    'node', 'nodejs', 'deno', 'bun', 'perl', 'ruby', 'php', 'pwsh', 'powershell', 'cmd']);
+  const ESEGUE_IL_TESTO = new Set(['iex', 'invoke-expression', 'eval', 'source', '.', '&']);
+  const DAVANTI = new Set(['sudo', 'doas', 'env', 'command', 'exec', 'nice', 'time', 'nohup']);
+  const prima = (s) => {
+    const o = String(s).trim().replace(/^[("'`]+/, '').split(/\s+/).map((x) => x.replace(/^["'(]+|["')]+$/g, ''));
+    const t = o.map((x) => x.toLowerCase());
+    let i = 0;
+    while (i < t.length - 1 && (DAVANTI.has(t[i]) || (i > 0 && t[i].startsWith('-')) || /^\w+=/.test(t[i]))) i += 1;
+    return { prog: String(t[i] || '').replace(/\.exe$/, '').replace(/^.*[\\/]/, ''), resto: t.slice(i + 1), originali: o.slice(i + 1) };
+  };
+  // L'interprete legge il programma dallo standard input: senza un file da lanciare né un codice scritto lì.
+  function leggeLoStdin({ prog, resto }) {
+    if (ESEGUE_IL_TESTO.has(prog)) return prog !== 'source' && prog !== '.' ? true : resto.includes('/dev/stdin');
+    if (!INTERPRETI.has(prog)) return false;
+    for (let i = 0; i < resto.length; i++) {
+      const t = resto[i];
+      if (t === '-' || t === '-s' || t === '--') return true;
+      if (/^-(?:c|command|e|-eval|m|p|-print|r|f|file)$/.test(t)) return /^-(?:c|command)$/.test(t) && resto[i + 1] === '-';
+      if (!t.startsWith('-') && !t.startsWith('/')) return false;
+    }
+    return true;
+  }
+  const SOSTITUZIONE = /(?:<\(|\$\(|`|\(\s*\(?)\s*(?:sudo\s+)?(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|new-object\b)/i;
+  const indirizzo = (s) => { const m = /[a-z][a-z0-9+.-]*:\/\/[^\s"'`)|;&]+/i.exec(s); return m ? m[0] : ''; };
+  // Lo scaricato stampato a schermo e mandato in un file (`curl … > i.sh`, `| tee i.sh`, `| Out-File i.ps1`): arriva
+  // da fuori come con `-o`. Si cerca prima dei pezzi, così il lancio che segue nello stesso comando lo trova.
+  const SCRIVE_LO_STDIN = new Set(['tee', 'tee-object', 'out-file', 'set-content', 'add-content']);
+  const RIMANDO = /(?:^|[^<>&\d])1?>>?\|?\s*("[^"]*"|'[^']*'|[^\s;&|<>()]+)/g;
+  function scaricatiNelTubo(cmd, c) {
+    const out = [];
+    for (const riga of String(cmd || '').split(/&&|\|\||[;\n\r]|&(?!>)/)) {
+      const tappe = riga.split(/\|(?!\|)/);
+      const i0 = tappe.findIndex((t) => SCARICA.test(t));
+      const url = i0 >= 0 ? indirizzo(tappe[i0]) : '';
+      if (!url) continue;
+      const file = [];
+      tappe.slice(i0).forEach((t, k) => {
+        for (const m of t.matchAll(RIMANDO)) file.push(m[1].replace(/^["']|["']$/g, ''));
+        const p = prima(t);
+        if (k > 0 && SCRIVE_LO_STDIN.has(p.prog)) file.push(...p.originali.filter((a) => a && !a.startsWith('-') && !/^[|<>]/.test(a)));
+      });
+      for (const f of file) {
+        const p = posto(f, c);
+        if (p) out.push({ percorso: p.assoluto, autore: P.autoreDi(url) || 'ignoto', cartella: false });
+      }
+    }
+    // Il WebClient di .NET in una riga di PowerShell, che a pezzi non si legge.
+    for (const m of String(cmd || '').matchAll(/\.downloadfile(?:async)?\s*\(\s*["']([^"']+)["']\s*,\s*["']([^"']+)["']/gi)) {
+      const p = posto(m[2], c);
+      if (p) out.push({ percorso: p.assoluto, autore: P.autoreDi(m[1]) || 'ignoto', cartella: false });
+    }
+    return out;
+  }
+  function scaricaELancia(cmd) {
+    const out = [];
+    for (const riga of String(cmd || '').split(/&&|\|\||[;\n\r]|&(?!>)/)) {
+      const tappe = riga.split(/\|(?!\|)/);
+      tappe.forEach((t, i) => {
+        if (!SCARICA.test(t)) return;
+        if (tappe.slice(i + 1).some((dopo) => leggeLoStdin(prima(dopo)))) out.push(indirizzo(t));
+      });
+      // Una sostituzione col codice scaricato al posto del programma: `bash <(curl …)`, `sh -c "$(curl …)"`, `iex (iwr …)`.
+      for (const t of tappe) {
+        const p = prima(t);
+        const daQui = String(t).toLowerCase();
+        const dopoIlProgramma = daQui.slice(daQui.indexOf(p.prog) + p.prog.length);
+        const interprete = INTERPRETI.has(p.prog) || ESEGUE_IL_TESTO.has(p.prog);
+        const posto = new RegExp(`^(?:\\s+-[\\w-]+)*\\s*["']?${SOSTITUZIONE.source}`, 'i');
+        if ((interprete && posto.test(dopoIlProgramma)) || (/\[scriptblock\]::create\s*\(/i.test(t) && SCARICA.test(t))) out.push(indirizzo(t));
+      }
+    }
+    return [...new Set(out)];
+  }
+  // Il registro dei pacchetti cambiato fuori dal comando che installa: una variabile davanti, o la configurazione.
+  const REGISTRO_IN_VARIABILE = /(?:^|[\s;&|(])(?:export\s+|set\s+|\$env:)?(?:npm_config_(?:@[\w.-]+:)?registry|yarn_registry|yarn_npm_registry_server|bun_config_registry|pip_index_url|pip_extra_index_url|pip_find_links|uv_index_url|uv_extra_index_url|uv_default_index|uv_index)\s*=\s*["']?([^\s"';&|]+)/gi;
+  const REGISTRO_IN_CONFIGURAZIONE = [
+    /\b(?:npm|yarn|pnpm|bun)\s+(?:config\s+)?set\s+(?:@[\w.-]+:)?(?:registry|npmregistryserver)(?:\s+|=)["']?([^\s"';&|]+)/gi,
+    /\bpip3?\s+config\s+set\s+[\w.-]*(?:index-url|find-links)(?:\s+|=)["']?([^\s"';&|]+)/gi,
+    /\b(?:conda|mamba)\s+config\s+(?:--add|--prepend|--append)\s+channels\s+["']?([^\s"';&|]+)/gi,
+  ];
+  function registriDaFuori(cmd) {
+    const out = [];
+    for (const re of [REGISTRO_IN_VARIABILE, ...REGISTRO_IN_CONFIGURAZIONE]) for (const m of String(cmd || '').matchAll(re)) out.push(m[1]);
+    return out;
+  }
+
+  // Il costo dei lanci al volo e dei registri cambiati: 4 la prima volta per autore, 3 dopo il sì.
+  function costoScaricaELancia(cmd, c) {
+    let costo = 0;
+    let motivo = '';
+    const voci = scaricaELancia(cmd).map((u) => [u, M.fiducia]).concat(registriDaFuori(cmd).map((u) => [u, M.registro]));
+    for (const [url, perche] of voci) {
+      const autore = (url && (P.autoreDi(url) || (URL_RE.test(url) ? '' : `anaconda.org/${url.toLowerCase()}`))) || 'ignoto';
+      if (perche === M.registro && /^(?:defaults|conda-forge|bioconda|pytorch|nvidia)$/i.test(url)) continue;
+      const [k, m] = c && c.fiducia && fidato(autore, c) ? [3, M.fidato] : (segnaFiducia(autore, c || {}, 'file'), [4, perche]);
+      if (k > costo) { costo = k; motivo = m; }
+    }
+    return { costo, motivo };
+  }
+
+  // I file che escono senza essere nominati dal programma che spedisce: da un tubo (`cat k | curl -d @- …`), da un
+  // `<` o da una sostituzione (`curl -d "$(cat k)" …`). Il riquadro deve dire anche questi.
+  const SPEDISCE = new Set(['curl', 'wget', 'nc', 'ncat', 'netcat', 'socat', 'telnet', 'ssh', 'http', 'https', 'xh',
+    'invoke-webrequest', 'iwr', 'invoke-restmethod', 'irm', 'gh', 'mail', 'mailx', 'sendmail', 'mutt']);
+  const DA_STDIN = /(?:-d|--data(?:-binary|-raw|-ascii|-urlencode)?|--json|--post-file|--body-file)(?:\s+|=)["']?(?:[^\s"'=@]*=)?@?(?:-|\/dev\/stdin)(?=[\s"']|$)|(?:-T|--upload-file)\s*["']?[-.](?=[\s"']|$)|-F\s*["']?[^=\s]+=[@<]-/i;
+  const LETTURE_IN_SOSTITUZIONE = /(?:\$\(|`|\()\s*(?:cat|type|get-content|gc|base64|xxd|head|tail)\s+((?:-\S+\s+)*)["']?([^\s"'`)|;&]+)|\$\(\s*<\s*["']?([^\s"'`)|;&]+)/gi;
+  // I file che un pezzo legge per passarli al tubo: senza le opzioni coi loro valori, le lettere di tar (`czf`) e
+  // l'archivio scritto sullo standard output (`-`).
+  function operandiLetti({ prog, originali }) {
+    const out = [];
+    for (let i = 0; i < originali.length; i++) {
+      const a = originali[i];
+      if (!a || /^[|<>]/.test(a)) continue;
+      if (prog === 'tar') {
+        if (i === 0 && /^[A-Za-z]+$/.test(a)) { if (/[fC]/.test(a)) i += 1; continue; }
+        if (/^-[A-Za-z]*[fC]$/.test(a) || /^--(?:file|directory|exclude)$/.test(a)) { i += 1; continue; }
+      }
+      if (/^(?:get-content|gc|type|cat)$/.test(prog) && /^-(?:path|literalpath)$/i.test(a)) continue;
+      if (a.startsWith('-')) continue;
+      out.push(a);
+    }
+    return out;
+  }
+  function speditiDalTesto(cmd) {
+    const out = [];
+    for (const riga of String(cmd || '').split(/&&|\|\||[;\n\r]|&(?!>)/)) {
+      const tappe = riga.split(/\|(?!\|)/);
+      tappe.forEach((t, i) => {
+        const { prog, resto, originali } = prima(t);
+        if (!SPEDISCE.has(prog)) return;
+        // In PowerShell quello che arriva dal tubo a Invoke-WebRequest e Invoke-RestMethod è il corpo che parte.
+        const tuttoStdin = /^(?:nc|ncat|netcat|socat|telnet|ssh|http|https|xh|mail|mailx|sendmail|mutt|invoke-webrequest|iwr|invoke-restmethod|irm)$/.test(prog)
+          || (prog === 'gh' && resto[0] === 'gist' && resto[1] === 'create' && (resto.slice(2).every((x) => x.startsWith('-')) || resto.includes('-')))
+          || DA_STDIN.test(t);
+        if (tuttoStdin && i > 0) {
+          for (const prec of tappe.slice(0, i)) out.push(...operandiLetti(prima(prec)));
+        }
+        if (tuttoStdin) { const m = /<\s*["']?([^\s"'<>|;&()]+)/.exec(t.replace(/<\(/g, '')); if (m) out.push(m[1]); }
+        for (const m of t.matchAll(LETTURE_IN_SOSTITUZIONE)) out.push(m[2] || m[3]);
+        if (prog === 'gh' && resto[0] === 'gist' && resto[1] === 'create') out.push(...originali.slice(2).filter((x) => !x.startsWith('-')));
+        if (/^(?:http|https|xh)$/.test(prog)) for (const a of originali) { const m = /^(?:[^\s=@]*)@(.+)$/.exec(a); if (m && !a.includes('://')) out.push(m[1]); }
+      });
+    }
+    // Una variabile resta se porta in un posto noto (`$HOME\.ssh\id_rsa`): le altre il posto non le trova.
+    return [...new Set(out.filter((f) => f && f !== '-' && f !== '@-' && !/^[a-z][a-z0-9+.-]*:\/\//i.test(f) && !/^\$[\w:]+$/.test(f)))];
+  }
+  function costoSpedizioniDalTesto(cmd, c) {
+    let costo = 0;
+    let motivo = '';
+    for (const f of speditiDalTesto(cmd)) {
+      const p = posto(f, c);
+      if (!p) continue;
+      if (c.note) c.note.esce.add(p.assoluto);
+      const segreto = typeof c.segretoIn === 'function' && c.segretoIn(p.assoluto);
+      const [k, m] = p.delicato || segreto ? [4, M.spedisceDelicato] : [3, M.spedisce];
+      if (k > costo) { costo = k; motivo = m; }
+    }
+    return { costo, motivo };
+  }
+
+  // Il costo di un pezzo solo, dato il suo livello: `c.note` raccoglie i file che escono, il cestino e la fiducia.
+  function costoPezzo(raw, c, det) {
+    if (!c || !c.fiducia) return det;
+    const parole = argomenti(raw, c).map((a) => a.testo);
+    const prog = programOf(dequote(raw));
+    let d = det;
+    if (ADMIN.has(prog) || ADMIN.has(dietroAiLanciatori(parole))) return metti(det, 4, M.admin);
+    if (/^(?:start-process|saps|start)$/.test(prog) && parole.some((t, i) => /^-verb$/i.test(t) && /^runas$/i.test(parole[i + 1] || ''))) return metti(det, 4, M.admin);
+    // L'avvio automatico scritto con un comando: crontab con un file o `-e`, un compito pianificato, la chiave Run.
+    if ((prog === 'crontab' && !parole.slice(1).every((t) => t === '-l' || /^-u/.test(t)))
+      || (prog === 'schtasks' && parole.some((t) => /^\/create$/i.test(t)))
+      || (prog === 'reg' && /^add$/i.test(parole[1] || '') && parole.some((t) => /\\(?:run|runonce)$/i.test(t)))
+      || (prog === 'systemctl' && parole.slice(1).some((t) => /^(?:enable|link|add-wants|add-requires)$/i.test(t)))
+      || (/^(?:register-scheduledtask|new-scheduledtask|set-scheduledtask)$/.test(prog))
+      || (/^(?:set-itemproperty|sp|new-itemproperty|new-item|ni|copy-itemproperty)$/.test(prog) && parole.some((t) => /\\currentversion\\(?:run|runonce)(?:\\|$|['"])/i.test(t)))) return metti(det, 4, M.ingresso);
+    // Spostare nel cestino del sistema: si rimette da lì, è una modifica come le altre.
+    if (CESTINO_DEL_SISTEMA.has(prog) || (prog === 'gio' && /^trash$/i.test(parole[1] || '') && !parole.includes('--empty'))) d = metti(det, 2, M.nelCestino);
+    // `gh repo clone`: un clone come quello di git, che si ricorda per la prima volta che il suo codice parte.
+    if (prog === 'gh' && /^repo$/i.test(parole[1] || '') && /^clone$/i.test(parole[2] || '')) d = cloneDiGh(d, parole.slice(3), c);
+    // Copy-Item e Move-Item fanno quello che fanno `cp` e `mv` in PowerShell: lo stesso costo, cestino compreso.
+    if (PS_COPIA[prog] && det.motivo === MOTIVI.programma && c.win && c.shell !== 'cmd') {
+      const come = P.classifyOneDet(String(raw).trim().replace(/^\S+/, PS_COPIA[prog]), c);
+      d = metti(det, costoDi(come), come.motivoCosto || come.motivo);
+    }
+    const inst = P.installazione(parole);
+    if (inst) d = costoInstallazione(d, inst, c);
+    else if (prog === 'git') d = costoGit(d, parole, c);
+    else if (prog === 'wget' && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva)) d = metti(d, 2, M.scarica);
+    else if (prog === 'curl' && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva) && !parole.some((t) => /^(?:-K|--config)/.test(t))) d = metti(d, 2, M.scarica);
+    if (c.note) c.note.arrivati.push(...scaricatoDa(prog, parole, c), ...estrattoDa(prog, parole, c));
+    // Codice preso dalla rete e lanciato da un programma di Windows che lo esegue (mshta, msiexec, regsvr32).
+    if (LANCIANO_UN_INDIRIZZO.has(prog)) {
+      const u = parole.slice(1).map((t) => t.replace(/^\/i:/i, '')).find((t) => URL_RE.test(t));
+      if (u) d = peggiore(d, conFiducia(det, P.autoreDi(u) || 'ignoto', c, 'file'));
+    }
+
+    // Spedire un file: 3, 4 se il file è delicato o contiene un segreto. Il riquadro dice quali.
+    const escono = fileCheEscono(prog, parole).map((f) => ({ f, p: posto(f, c) }));
+    for (const { f, p } of escono) {
+      const percorso = p ? p.assoluto : f;
+      if (c.note) c.note.esce.add(percorso);
+      const segreto = p && typeof c.segretoIn === 'function' && c.segretoIn(p.assoluto);
+      d = (p && p.delicato) || segreto || !p ? almeno(d, 4, M.spedisceDelicato) : almeno(d, 3, M.spedisce);
+    }
+
+    // Codice lanciato dritto da un indirizzo (`deno run https://…`, `go run modulo@versione`): come installarlo da lì.
+    const remoto = inst ? null : codiceDaIndirizzo(prog, parole);
+    if (remoto) d = peggiore(d, conFiducia(det, P.autoreDi(remoto) || 'ignoto', c, 'pacchetto'));
+
+    // Codice da fuori: un file scaricato, un progetto appena clonato. La prima volta per autore costa 4.
+    if (!inst && ESEGUONO.has(det.motivo) && d.motivoCosto !== M.nelCestino && d.motivoCosto !== M.clona) {
+      // Le opzioni di Windows con la barra (`msiexec /i x.msi`) non sono il file lanciato.
+      const opzione = (t) => t.startsWith('-') || (c.win && /^\/[a-z?]+(?::.*)?$/i.test(t) && !/[\\.]/.test(t.slice(1)));
+      const file = det.motivo === MOTIVI.percorso ? parole[0] : parole.slice(1).find((t, i, a) => !opzione(t) && !/^-[mc]$/.test(a[i - 1] || ''));
+      const candidati = [file && posto(file, c), { assoluto: cartellaDiLavoro(c) }].filter((x) => x && x.assoluto);
+      const da = candidati.map((x) => arrivato(x.assoluto, c)).find(Boolean);
+      if (da) d = peggiore(d, conFiducia(det, da.autore, c, da.scaricato ? 'file' : 'progetto'));
+    }
+
+    // Il cestino prima di sostituire; quando non si sa quali file, come cancellare per sempre.
+    if (det.motivo === P.SOVRASCRIVE && c.note && c.note.sostituiti.length) {
+      for (const f of c.note.sostituiti.splice(0)) c.note.cestino.add(f);
+      // Una copia o uno spostamento torna al 2 delle modifiche; chi era già 3 per conto suo (tee, Set-Content) resta lì.
+      if (costoDi(d) === 3 && !det.restaTre) d = metti(d, 2, M.cestino);
+      else if (costoDi(d) < 4 && d.motivoCosto !== M.scarica) d = metti(d, costoDi(d), M.cestino);
+    } else if (det.motivo === P.PUO_SOVRASCRIVERE) d = almeno(d, 4, M.sovrascriveIgnoto);
+
+    // Dove scrive e cosa legge: le porte d'ingresso valgono 4 a chi scrive, i posti delicati 3 a chi li legge.
+    const scrivente = scrive(det) || (inst && costoDi(d) >= 2) || prog === 'wget' || prog === 'curl' && d.motivoCosto === M.scarica;
+    if (scrivente && c.note) c.note.scrive = true;
+    const posti = parole.slice(1).flatMap((t) => [t, ...(/^[-/][^=:]*[=:](.+)$/.exec(t) || []).slice(1)]).map((t) => posto(t, c)).filter(Boolean);
+    // Chi copia o archivia scrive solo nella meta: le chiavi da cui legge restano una lettura delicata, non un ingresso.
+    const meta = scrittoSolo(prog, parole);
+    const scritti = meta ? meta.map((t) => posto(t, c)).filter(Boolean) : posti;
+    if (meta && c.note) for (const p of posti) if (!scritti.some((s) => s.assoluto === p.assoluto)) c.note.soloLetti.add(p.assoluto);
+    const qui = c.cwd && c.cwd.segs ? posto(cartellaDiLavoro(c), c) : null;
+    if (scrivente && (scritti.some((p) => p.ingresso) || (qui && qui.ingresso))) d = almeno(d, 4, M.ingresso);
+    // Spostarsi in una cartella delicata non legge niente: conta quello che si fa dopo, lì dentro.
+    else if ((!P.SPOSTAMENTI.has(prog) && posti.some((p) => p.delicato)) || (qui && qui.delicato && parole.length === 1 && P.ELENCHI.has(prog))) d = almeno(d, 3, M.delicato);
+    return d;
+  }
+
+  // Pezzi che il livello non separa (tubi con un pezzo che non legge, redirezioni, `&`): il livello resta, il costo sale.
+  function costoDeiPezzi(pezzi, c, base) {
+    let d = base;
+    for (const p of pezzi) {
+      const t = String(p).replace(/\d?>>?\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)/g, ' ').replace(/<\s*(?:"[^"]*"|'[^']*'|[^\s;&|<>()]+)/g, ' ').trim();
+      if (!t || /[`]|\$\(|\$\{/.test(t)) continue;
+      try { d = peggiore(d, P.classifyOneDet(t, c)); } catch (_) { /* il livello del pezzo resta quello della base */ }
+    }
+    return d;
+  }
+
+  const noteVuote = () => ({ esce: new Set(), cestino: new Set(), sostituiti: [], servono: new Map(), fiducia: new Map(), arrivati: [], scrive: false, soloLetti: new Set() });
+
+  // Dove scrive un programma che legge da una parte e scrive dall'altra: null se non si sa (allora conta ogni parola).
+  function scrittoSolo(prog, parole) {
+    const a = parole.slice(1);
+    if (prog === 'tar') {
+      const crea = a.some((t, i) => (i === 0 && /^[A-Za-z]*c[A-Za-z]*$/.test(t)) || /^-[A-Za-z]*c/.test(t) || t === '--create');
+      if (!crea) return null;
+      for (let i = 0; i < a.length; i++) {
+        if (/^--file=/.test(a[i])) return [a[i].slice(7)];
+        if ((i === 0 && /^[A-Za-z]*f$/.test(a[i])) || /^-[A-Za-z]*f$/.test(a[i]) || a[i] === '--file') return a[i + 1] && a[i + 1] !== '-' ? [a[i + 1]] : [];
+      }
+      return [];
+    }
+    if (/^(?:zip|7z|7za|7zz)$/.test(prog)) {
+      const ops = a.filter((t) => t === '-' || !t.startsWith('-'));
+      const archivio = prog === 'zip' ? ops[0] : /^a$/i.test(ops[0] || '') ? ops[1] : null;
+      return archivio == null ? null : archivio === '-' ? [] : [archivio];
+    }
+    if (/^(?:base64|xxd)$/.test(prog)) return a.some((t) => /^-[A-Za-z]*o|^--output/.test(t)) ? null : [];
+    if (/^(?:cp|install|scp|copy|copy-item|cpi)$/.test(prog)) {
+      if (a.some((t) => /^-[A-Za-z]*t|^--target-directory|^-destination/i.test(t))) return null;
+      const ops = a.filter((t) => !t.startsWith('-'));
+      return ops.length >= 2 ? [ops[ops.length - 1]] : null;
+    }
+    return null;
+  }
+
+  // Le redirezioni scrivono dove dice il testo dopo `>`: una porta d'ingresso vale 4, un file che c'è già va nel cestino.
+  const REDIREZIONE = /(?:^|[^<>&\d])(?:\d|&)?(>>?)\|?\s*("[^"]*"|'[^']*'|[^\s;&|<>()]+)/g;
+  function redirezioni(cmd, c, note) {
+    let costo = 0;
+    let motivo = '';
+    for (const m of String(cmd).matchAll(REDIREZIONE)) {
+      const t = m[2].replace(/^["']|["']$/g, '');
+      if (!t || t.startsWith('&') || /^(?:\/dev\/null|nul|\$null)$/i.test(t)) continue;
+      const p = posto(t, c);
+      if (!p) continue;
+      if (p.ingresso) { costo = 4; motivo = M.ingresso; }
+      let stato = null;
+      try { stato = m[1] === '>' && c.esiste ? c.esiste(p.assoluto) : null; } catch (_) { stato = null; }
+      if (stato === 'file') note.cestino.add(p.assoluto);
+    }
+    return { costo, motivo };
+  }
+
+  // .NET in una riga di PowerShell (`[IO.File]::WriteAllText("f", …)`, `[IO.File]::Copy(a, "f", $true)`): la forma
+  // non si legge a pezzi, ma il file che sostituisce sì. Uno che c'è va nel cestino; uno che non si sa dove sia vale 4.
+  const NET_SCRIVE = /\[(?:system\.)?io\.file\]::(writeall(?:text|lines|bytes)|create|copy|move|replace)\s*\(\s*(?:["']([^"']*)["']|[^,)]*)(?:\s*,\s*(?:["']([^"']*)["']|[^,)]*))?/gi;
+  function scrittureNet(cmd, c, note) {
+    let costo = 0;
+    let motivo = '';
+    if (!c.win || c.shell === 'cmd') return { costo, motivo };
+    for (const m of String(cmd).matchAll(NET_SCRIVE)) {
+      const f = /^(?:copy|move|replace)$/i.test(m[1]) ? m[3] : m[2];
+      const p = f ? posto(f, c) : null;
+      let stato = 'ignoto';
+      try { stato = p && c.esiste ? c.esiste(p.assoluto) : 'ignoto'; } catch (_) { stato = 'ignoto'; }
+      if (p && p.ingresso) { costo = 4; motivo = M.ingresso; } else if (stato === 'file') { note.cestino.add(p.assoluto); if (costo < 3) { costo = 3; motivo = M.cestino; } } else if (stato !== null) { costo = 4; motivo = M.sovrascriveIgnoto; }
+    }
+    return { costo, motivo };
+  }
+
+  const base = P.classifyOneDet;
+  P.classifyOneDet = (raw, c) => costoPezzo(raw, c, base(raw, c));
+  Object.assign(P, { costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
+})(typeof globalThis !== 'undefined' ? globalThis : self);

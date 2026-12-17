@@ -15,6 +15,7 @@
 // memoria vuota — nessuna chiave modello richiesta.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 import { mkdirSync } from 'node:fs';
 import { apriAiuto, chiediAllAiuto } from './helpers/strumentiEditor.mjs';
 
@@ -164,9 +165,13 @@ test('il tasto destro sul titolo espone "Rigenera riassunto" e rigenerarlo aggio
   await stubAI(page, 'Riassunto rigenerato a mano.');
 
   await page.click('#docSwitch', { button: 'right' });
-  const menu = page.locator('.ed-title-ctxmenu');
-  await expect(menu).toBeVisible();
-  await expect(menu.getByText('Rigenera riassunto', { exact: true })).toHaveCount(1);
+  // A icone (#2555): «Rigenera riassunto» è la variante dell'icona «Rigenera titolo», nel suo menu.
+  const menu = menuDi(page);
+  const rigenera = menu.icona('reload');
+  await expect(rigenera).toHaveAttribute('aria-label', 'Rigenera titolo');
+  await rigenera.click({ button: 'right' });
+  const voce = menu.sottomenu.locator('.sn-menu-item', { hasText: 'Rigenera riassunto' });
+  await expect(voce).toHaveCount(1);
 
   // Scrive un po' di testo, poi rigenera il riassunto dal menu (nessuna soglia).
   await page.evaluate(() => {
@@ -174,7 +179,7 @@ test('il tasto destro sul titolo espone "Rigenera riassunto" e rigenerarlo aggio
     doc.innerHTML = '<p>una breve nota di prova sul progetto di ricerca</p>';
     doc.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await menu.getByText('Rigenera riassunto', { exact: true }).click();
+  await voce.click();
 
   await page.waitForFunction((key) => {
     try {
@@ -209,13 +214,18 @@ async function prepara(app) {
     });
     globalThis.__richieste = [];
     const P = globalThis.SN_PROVIDERS;
+    // Il documento dell'Aiuto viaggia nel contesto del passo, in testa all'ultimo messaggio e accanto allo screenshot
+    // (#1098): il modello finto legge il testo di tutti i messaggi, parti comprese.
+    const testo = (m) => (!m ? '' : typeof m.content === 'string' ? m.content
+      : (Array.isArray(m.content) ? m.content.filter((p) => p && p.type === 'text').map((p) => p.text).join('\n') : ''));
     const risposta = ({ attempts, messages }) => {
       const fatto = (text) => ({ text, finishReason: 'stop', model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [] });
-      const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
-      const utente = String((messages.find((m) => m.role === 'user') || {}).content || '');
-      const vede = (sistema + utente).includes(fondo);
+      const sistema = testo(messages.find((m) => m.role === 'system'));
+      const utente = testo(messages.find((m) => m.role === 'user'));
+      const visto = messages.map(testo).join('\n');
+      const vede = visto.includes(fondo);
       if (sistema.includes('# Protocollo di risposta')) {
-        globalThis.__richieste.push({ tipo: 'chat', sistema });
+        globalThis.__richieste.push({ tipo: 'chat', visto });
         return fatto(JSON.stringify({ text: vede ? 'Sotto il vaso di gerani.' : 'Nel documento non lo trovo.' }));
       }
       if (sistema.includes('Genera un TITOLO')) {
@@ -260,7 +270,7 @@ const notaTaglio = (chat) => chat.locator('.sn-sidebar-log', { hasText: 'Il docu
 
 async function dalMenuDelTitolo(editor, voce) {
   await editor.locator('#docTitle').click({ button: 'right' });
-  await editor.locator('.ed-title-ctxmenu .sn-select-option', { hasText: voce }).click();
+  await menuDi(editor).scegli(voce);
 }
 
 const richieste = (app, tipo) => app.evaluate((_electron, t) => globalThis.__richieste.filter((r) => r.tipo === t), tipo);
@@ -307,7 +317,7 @@ test('oltre il tetto il taglio si dice: sotto la risposta, nell\'avviso del tito
   await expect(chat.locator('.sn-sidebar-msg-assistant').last()).toHaveText('Nel documento non lo trovo.', { timeout: 15_000 });
   await expect(notaTaglio(chat)).toContainText(nota);
   const [domanda] = await richieste(app, 'chat');
-  expect(domanda.sistema).toContain('Il resto non lo vedi');
+  expect(domanda.visto).toContain('Il resto non lo vedi');
   mkdirSync(SHOTS, { recursive: true });
   await chat.screenshot({ path: `${SHOTS}/1475-editor-taglio-chiaro.png` });
   await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ theme: 'dark' }));
@@ -338,8 +348,11 @@ test('con un modello da 32.000 token il documento lungo si rilegge dentro la fin
     });
     globalThis.__rifiuti = 0;
     const P = globalThis.SN_PROVIDERS;
+    // Il documento dell'Aiuto sta in un messaggio fatto di parti, accanto allo screenshot (#1098): si conta il testo.
+    const testo = (m) => (typeof m.content === 'string' ? m.content
+      : (Array.isArray(m.content) ? m.content.filter((p) => p && p.type === 'text').map((p) => p.text).join('\n') : ''));
     const risposta = ({ attempts, messages }) => {
-      const tutto = messages.map((m) => String(m.content || '')).join('\n');
+      const tutto = messages.map(testo).join('\n');
       if (tutto.length > 100_000) {
         globalThis.__rifiuti += 1;
         const chiesti = Math.round(tutto.length / 3);

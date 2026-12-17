@@ -1,5 +1,5 @@
 // Tipi di allegato dei feedback: la lista UNICA di controllo (classify), selettori (ACCEPT), messaggi e tetti di riquadro,
-// pagina dei feedback e caselle di Gestione, manifesto (NOMI_DOCUMENTI) e riga di comando (mimeDaEstensione).
+// caselle di Gestione, manifesto (NOMI_DOCUMENTI) e riga di comando (mimeDaEstensione).
 // Mai tipi attivi (text/html, image/svg+xml); il gate L0 del server gli resta allineato. Il deposito vede solo blob cifrati (#1518).
 
 (function (global) {

@@ -182,11 +182,44 @@
     const C = global.SN_AI_CACHE;
     const H = global.SN_HISTORY;
     if (C && C.togli) await C.togli((e) => CA().riguardaChat(e, forme));
+    // La Cronologia AI può essere di centinaia di MB (#1259): la si ripulisce dopo, a pezzi, senza tenere ferma la
+    // cancellazione; chi deve sapere quando ha finito aspetta `copieDimenticate()`.
     if (H && H.redigi) {
-      await H.redigi((it) => (CA().riguardaChat([it.input, it.output], forme)
+      const ripulita = H.redigi((it) => (CA().riguardaChat([it.input, it.output], forme)
         ? { ...it, input: CA().redigiChat(it.input, forme), output: CA().redigiChat(it.output, forme) }
-        : it));
+        : it), { inizio: inizioDi(chat), grezza: CA().filtroGrezzo(forme) })
+        .catch((e) => console.warn('[Filo] Cronologia AI della chat cancellata:', e?.message || e));
+      copieInCorso = Promise.all([copieInCorso, ripulita]);
     }
+  }
+
+  // Prima di questo istante nessuna richiesta poteva portare la chat (#1259). Un messaggio senza ora: nessun limite.
+  function inizioDi(chat) {
+    const ore = [chat.startedAt, ...(chat.messages || []).map((m) => m && m.ts)]
+      .map((t) => (typeof t === 'number' ? t : Date.parse(t)));
+    if (!ore.length || ore.some((t) => !Number.isFinite(t))) return null;
+    return Math.min(...ore) - 60_000;
+  }
+
+  let copieInCorso = Promise.resolve();
+
+  // Righe di memoria dimenticate per sempre (#1541), `null` tutta la memoria: se ne vanno dai campi di memoria delle
+  // richieste in Cronologia AI e dalle uscite di chi scrive la memoria, anche in cache. I messaggi delle chat restano.
+  async function dimenticaMemoria(righe) {
+    const tutta = righe == null;
+    const testi = tutta ? [] : (Array.isArray(righe) ? righe : [righe]).filter((t) => typeof t === 'string' && t.trim());
+    if (!tutta && !testi.length) return;
+    const C = global.SN_AI_CACHE;
+    const H = global.SN_HISTORY;
+    const tocca = (v) => tutta || CA().riguardaMemoria(v, testi);
+    if (C && C.togli) await C.togli((e) => C.scriveMemoria(e.action) && tocca(e.text));
+    if (!H || !H.redigi) return;
+    await H.redigi((it) => {
+      const inp = (tutta || H.memoriaDi(it.input).some(tocca)) ? H.senzaMemoria(it.input) : it.input;
+      const out = C && C.scriveMemoria(it.action) && it.output && tocca(it.output)
+        ? (tutta ? '' : CA().redigiMemoria(it.output, testi)) : it.output;
+      return inp === it.input && out === it.output ? it : { ...it, input: inp, output: out };
+    });
   }
 
   // Cancellare è un evento in coda, e il contenuto della chat sparisce anche dal file.
@@ -245,6 +278,6 @@
 
   global.SN_FILO_CHATS = {
     list, listIndex, get, needsTriage, listDangling, listUntriaged, uuid, open, append, close, setTriage, setUserTriage,
-    remove, clear, segnaFonti, nascondi,
+    remove, clear, segnaFonti, nascondi, dimenticaMemoria, copieDimenticate: () => copieInCorso,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

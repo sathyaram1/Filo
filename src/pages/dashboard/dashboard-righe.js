@@ -146,7 +146,13 @@
     r.testa.setAttribute('aria-expanded', aperta ? 'true' : 'false');
     r.testa.title = aperta ? 'Chiudi lo scambio' : 'Mostra lo scambio';
     r.corpo.hidden = !aperta;
-    if (aperta) await riempi(r);
+    if (aperta) { inVista(r); await riempi(r); } else inVista(r, false);
+  }
+
+  // Ogni strada che apre uno scambio (clic sulla riga, «Cerca nel filo», Cronologia, ?chat=) lo mette davanti al
+  // modello a ogni età (#974.1), e richiuderlo lo toglie: la regola sta qui, non in chi apre.
+  function inVista(r, si = true) {
+    if (d.aperta && r.vista) d.aperta(r.vista.id, si);
   }
 
   function apri(r) {
@@ -163,20 +169,20 @@
     try { await navigator.clipboard.writeText(testo); } catch (_) { ok = false; }
     // La conferma sta sulla riga stessa, al posto dell'ora, per un attimo.
     r.ora.textContent = ok ? 'copiato' : 'non copiato';
-    setTimeout(() => { if (r.vista) r.ora.textContent = quando(r.vista.inizio); }, 1600);
+    global.SN_AVVISI.conferma(r.ora, () => { if (r.vista) r.ora.textContent = quando(r.vista.inizio); });
   }
 
   async function togli(r) {
     const C = global.SN_CONFIRM_UI;
-    const a = global.SN_FILO_APP && global.SN_FILO_APP.APP[r.vista.app];
-    // L'Aiuto non tiene la sua conversazione: il filo è l'unica copia. Editor e Mazzi la tengono.
-    const resta = a && r.vista.app !== 'aiuto' ? ` ${a.nel[0].toUpperCase()}${a.nel.slice(1)} la conversazione resta.` : '';
+    const c = global.SN_FILO_APP.perCancellare(r.vista.app);
+    const resta = c.resta ? ` ${c.resta}` : '';
     const testo = `«${r.vista.testo}» sparisce dal filo, e Filo non la ritrova più cercando.${resta}`;
     // Il soggetto lo scrive chi ha dato il nome alla conversazione (per l'Aiuto, il sito): nel suo riquadro (#592.7).
     const parti = ['La conversazione', { citazione: String(r.vista.testo || '') }, `sparisce dal filo, e Filo non la ritrova più cercando.${resta}`];
-    const ok = C ? await C.confirm({ title: 'Togliere la conversazione dal filo?', text: testo, parti, okLabel: 'Togli' }) : false;
+    const ok = C ? await C.confirm({ title: c.titolo, text: testo, parti, okLabel: 'Cancella' }) : false;
     if (!ok) return;
     await d.send({ type: MSG.FILO_CHAT_DELETE, id: r.vista.id });
+    inVista(r, false);
     r.el.remove();
     righe.delete(r.vista.id);
     fisse.delete(r.vista.id);
@@ -200,11 +206,11 @@
     ];
     if (r.vista.dove && vai(r.vista.app)) voci.push({ type: 'item', icon: icona(r.vista.icona, 16), label: vai(r.vista.app), onClick: () => apri(r) });
     voci.push({ type: 'item', icon: icona('copy', 16), label: 'Copia lo scambio', onClick: () => copia(r).catch(() => {}) });
-    // #1295 — come una conversazione della home: nascosta si rimette, «Togli dal filo» la cancella.
+    // #1295 — come una conversazione della home: nascosta si rimette, la voce che cancella lo dice (#1295.1).
     if (global.SN_DASH_CODA && global.SN_DASH_CODA.nascondi) {
       voci.push({ type: 'item', icon: icona('eyeOff', 16), label: 'Nascondi la conversazione', azione: 'chat-archive', onClick: () => { global.SN_DASH_CODA.nascondi(r.vista.id, { vicino: r.el }).catch(() => {}); } });
     }
-    voci.push({ type: 'item', icon: icona('trash', 16), label: 'Togli dal filo', azione: 'chat-archive', onClick: () => togli(r).catch(() => {}) });
+    voci.push({ type: 'item', icon: icona('trash', 16), label: global.SN_FILO_APP.perCancellare(r.vista.app).voce, azione: 'chat-archive', onClick: () => togli(r).catch(() => {}) });
     return voci;
   }
 
@@ -223,7 +229,7 @@
     for (const id of [...fisse]) if (!righe.has(id) || !righe.get(id).el.isConnected) fisse.delete(id);
     const ids = new Set(res.righe.map((v) => v.id));
     for (const [id, r] of righe) {
-      if (!ids.has(id) && !fisse.has(id)) { r.el.remove(); righe.delete(id); }
+      if (!ids.has(id) && !fisse.has(id)) { inVista(r, false); r.el.remove(); righe.delete(id); }
     }
     for (const v of res.righe) {
       let r = righe.get(v.id);
@@ -265,6 +271,7 @@
   function apriRiga(el) {
     const r = [...righe.values()].find((x) => x.el === el);
     if (r && !r.aperta) alterna(r, true).catch(() => {});
+    else if (r) inVista(r);
   }
 
   // Copia e Rispondi sotto ogni messaggio dello scambio aperto (#2096): Rispondi lo cita nel campo della home, col suo
@@ -301,6 +308,7 @@
           const via = m.cancellata || m.nascosta;
           // Nascosta altrove: al suo posto resta «Rimetti», come col tasto destro (#1295).
           if (m.nascosta && global.SN_DASH_CODA && global.SN_DASH_CODA.nascostaAltrove) global.SN_DASH_CODA.nascostaAltrove(via);
+          inVista(righe.get(via), false);
           righe.get(via).el.remove();
           righe.delete(via);
           vuoto();

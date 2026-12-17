@@ -73,7 +73,8 @@ function correttore({ sbagliate = [], impostazioni = {}, protocollo = 'https:' }
     SN_GESTO: { prendi: () => true, dentro: () => () => true, CHIUDE: 'chiude' },
     SN_DIZIONARIO: {
       sbagliata: (w) => { viaggi.push([w]); return sbagliataFinta(w); },
-      sbagliate: (ws) => { viaggi.push(ws.slice()); return ws.map(sbagliataFinta); },
+      // `lingua` c'è solo nelle domande che riconoscono la lingua di una riga (#2756).
+      sbagliate: (ws, lingua) => { viaggi.push(Object.assign(ws.slice(), { lingua })); return ws.map(sbagliataFinta); },
       proposte: () => [],
     },
   };
@@ -82,7 +83,7 @@ function correttore({ sbagliate = [], impostazioni = {}, protocollo = 'https:' }
   sb.addEventListener = () => {};
   sb.CSSStyleSheet = class { replaceSync() {} };
   vm.createContext(sb);
-  for (const f of ['src/shared/politicaModelli.js', 'src/shared/constants.js', 'src/shared/filoUi.js', 'src/content/coerenza.js', 'src/content/correttoreRegole.js', 'src/content/spellcheck.js']) {
+  for (const f of ['src/shared/politicaModelli.js', 'src/shared/modelli.js', 'src/shared/constants.js', 'src/shared/filoUi.js', 'src/content/coerenza.js', 'src/content/correttoreRegole.js', 'src/content/spellcheck.js']) {
     vm.runInContext(src(f), sb);
   }
   sb.SN_SPELLCHECK.init({ featureFlags: { spellcheck: true, spellcheckContext: true }, ...impostazioni });
@@ -211,14 +212,42 @@ test('le parole di un campo si chiedono al dizionario tutte in un viaggio, e una
   const parole = Array.from({ length: 300 }, (_, i) => `parola${'abcdefghij'[i % 10]}${'abcdefghij'[Math.floor(i / 10) % 10]}${'abc'[Math.floor(i / 100)]}`);
   c.scrive(el, `${parole.join(' ')} quseta `);
   await c.passa(1);
-  const conLeParole = c.viaggi.filter((v) => v.some((w) => w !== 'qzxwvkjh'));
-  assert.equal(conLeParole.length, 1, `${conLeParole.length} viaggi per un campo solo`);
-  assert.equal(conLeParole[0].length, 301);
+  const conLeParole = (da = 0) => c.viaggi.slice(da).filter((v) => v.some((w) => w !== 'qzxwvkjh'));
+  // Un viaggio per i segni e, per una riga senza parole grammaticali, uno per lingua per riconoscerla.
+  assert.deepEqual(conLeParole().map((v) => [v.lingua, v.length]), [[undefined, 301], ['it', 301], ['en', 301]]);
   assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['quseta']);
   const prima = c.viaggi.length;
   c.scrive(el, `${parole.join(' ')} quseta nuova `);
   await c.passa(1);
-  assert.deepEqual(JSON.parse(JSON.stringify(c.viaggi.slice(prima).filter((v) => v.some((w) => w !== 'qzxwvkjh')))), [['nuova']]);
+  assert.deepEqual(conLeParole(prima).map((v) => [v.lingua, [...v]]), [[undefined, ['nuova']], ['it', ['nuova']], ['en', ['nuova']]]);
+});
+
+// #2756.2 — una scheda aperta nei primi secondi dopo l'avvio: risponde il browser di un sistema italiano, che non sa le
+// lingue chieste e dà sbagliata ogni parola inglese. Ricordata, resterebbe sbagliata anche col dizionario di Filo pronto.
+test('le risposte del browser, date finché il dizionario di Filo non è pronto, non si ricordano', async () => {
+  const c = correttore({ impostazioni: { correttore: { modelloErrori: false } } });
+  const conosce = {
+    it: new Set(['ciao', 'mare', 'video']),
+    en: new Set(['great', 'video', 'loved', 'the', 'ending', 'really']),
+  };
+  let pronto = false;
+  const giusta = (w, lingua) => (lingua ? [lingua] : Object.keys(conosce)).some((l) => conosce[l].has(w.toLowerCase()));
+  c.sb.SN_DIZIONARIO = {
+    sbagliate: (ws, lingua) => ws.map((w) => w === 'qzxwvkjh' || !giusta(w, pronto ? lingua : 'it')),
+    sbagliata(w, lingua) { return this.sbagliate([w], lingua)[0]; },
+    proposte: () => [],
+    diFilo: () => pronto,
+  };
+  const el = c.campo();
+  c.entra(el);
+  c.scrive(el, 'great video! loved the ending ');
+  await c.passa(1);
+  assert.deepEqual(c.segni('sn-errore').map((s) => s.testo), ['great', 'loved', 'the', 'ending'], 'il browser di un sistema italiano');
+  pronto = true;
+  c.scrive(el, 'great video! loved the ending really ');
+  await c.passa(1);
+  assert.deepEqual(c.segni('sn-errore'), [], 'col dizionario di Filo pronto le parole si richiedono');
+  assert.equal(c.sb.SN_SPELLCHECK.linguaNelCampo(el, 0), 'en', 'e la riga si riconosce inglese');
 });
 
 test('un candidato giudicato giusto sparisce, e la stessa parola più avanti non è più un candidato', async () => {

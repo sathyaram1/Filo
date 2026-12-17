@@ -556,8 +556,9 @@ test('Mac: senza il permesso di comandare il Finder, la frase e il tasto che apr
   assert.equal(C.uriImpostazioni(s.apri), 'x-apple.systempreferences:com.apple.preference.security?Privacy_Automation');
   const esito = D.esitoPerModello({ ok: false, cosa: 'desktop', ...s });
   assert.match(esito, /tasto che apre quelle impostazioni/);
-  const attivita = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
-  assert.match(attivita, /function permessoDaConcedere[\s\S]{0,300}isType\(a, 'ORDINA_DESKTOP'\)/, 'il tasto «Apri le impostazioni» sotto la risposta');
+  // La scelta dei bottoni sotto la risposta, in diretta e nella chat riaperta (#1685.5).
+  const righe = readFileSync(join(ROOT, 'src', 'shared', 'righeAttivita.js'), 'utf8');
+  assert.match(righe, /function permessoDaConcedere[\s\S]{0,300}'ORDINA_DESKTOP'/, 'il tasto «Apri le impostazioni» sotto la risposta');
 });
 
 const SENZA_SH = !existsSync('/bin/sh') && 'serve una shell POSIX';

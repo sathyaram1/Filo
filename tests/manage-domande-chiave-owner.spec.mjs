@@ -2,6 +2,7 @@
 // il suo segno, distinto da quella data qui: in riga, nel dettaglio e nel turno della conversazione; e si riapre.
 import { test, expect } from './fixtures/electron.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const tab = (page, t) => page.locator(`.mg-tab[data-tab="${t}"]`);
 const riga = (page, id) => page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`);
@@ -63,14 +64,17 @@ test('la risposta della chiave owner-non-fidato si distingue da quella data qui,
   await expect(riga(page, 'D-62').locator('.mg-domanda-sotto')).toHaveText('risposta da «filo-ricerca»');
   await expect(riga(page, 'D-61').locator('.mg-domanda-sotto')).toHaveCount(0);
   // Il tasto destro sulla riga offre «Riapri» per la risposta della chiave, non per quella data qui.
-  const menu = page.locator('.mg-ctxmenu, .sn-select-pop').last();
+  // A icone (#2555): «Riapri» è un'icona del menu, o una variante nel menu di un'icona.
+  const menu = menuDi(page);
+  const chiudi = () => expect.poll(async () => { await page.keyboard.press('Escape'); return menu.pannelli.count(); }).toBe(0);
   await riga(page, 'D-60').click({ button: 'right' });
-  await expect(menu).toContainText('Riapri');
-  await page.keyboard.press('Escape');
+  await expect(menu.principale).toBeVisible();
+  expect(await menu.haVoce('Riapri')).toBe(true);
+  await chiudi();
   await riga(page, 'D-61').click({ button: 'right' });
-  await expect(menu).toBeVisible();
-  await expect(menu).not.toContainText('Riapri');
-  await page.keyboard.press('Escape');
+  await expect(menu.principale).toBeVisible();
+  expect(await menu.haVoce('Riapri')).toBe(false);
+  await chiudi();
 
   // Nel dettaglio: il segno sotto l'esito, il turno «Tu, da …» non fidato, e «Riapri».
   await riga(page, 'D-60').click();

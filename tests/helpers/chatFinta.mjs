@@ -69,6 +69,25 @@ export async function modelloFinto(app, giri) {
 export const chiamateAlModello = (app) => app.evaluate(() => globalThis.__chatFinta_calls || []);
 export const ripristina = (app) => app.evaluate(() => { try { globalThis.__chatFinta_restore?.(); } catch (_) {} });
 
+// Gli id di una richiesta al modello: quelli delle sue chiamate, quelli a cui rispondono gli esiti, e gli esiti che non
+// rispondono a una chiamata del messaggio del modello prima di loro, che molti fornitori rifiutano (#2796.4).
+export function idDellaRichiesta(messaggi) {
+  const chiesti = [];
+  const risposti = [];
+  const senzaChiamata = [];
+  let delGiro = [];
+  for (const m of messaggi || []) {
+    if (m && m.role === 'assistant') {
+      delGiro = (m.tool_calls || []).map((c) => c.id);
+      chiesti.push(...delGiro);
+    } else if (m && m.role === 'tool') {
+      risposti.push(m.tool_call_id);
+      if (!delGiro.includes(m.tool_call_id)) senzaChiamata.push(m.tool_call_id);
+    }
+  }
+  return { chiesti, risposti, senzaChiamata };
+}
+
 export async function chiedi(page, testo) {
   await page.locator('#input').fill(testo);
   await page.locator('#sendBtn').click();

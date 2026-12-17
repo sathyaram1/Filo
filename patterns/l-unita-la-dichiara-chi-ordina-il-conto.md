@@ -53,6 +53,6 @@ Due effetti collaterali gratis:
 
 - Marker e formato: `src/shared/calcMarkers.js`, sentinelle in
   `tests/unit/calcMarkers.test.mjs`.
-- Il prompt che l'unità la chiede: `src/shared/constants.js` (`explain`,
+- Il prompt che l'unità la chiede: `src/shared/prompts.js` (`explain`,
   `explainDeep`), sentinella in `tests/unit/fxPromptLine.test.mjs` — il
   meccanismo senza il prompt che lo usa è codice morto.

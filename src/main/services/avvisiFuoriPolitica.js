@@ -1,5 +1,6 @@
 // Gli avvisi che contano come detti solo quando una pagina davanti agli occhi li prende (#1478.1): l'host che la politica
-// esclude (#1478), uno per host e motivo, e il ripiego sui crediti di Filo (#662.1). Niente Electron: chi lo crea dice
+// esclude (#1478), uno per host e motivo, il ripiego sui crediti di Filo (#662.1), il giudizio AI dei siti fermo dal
+// limite (#1310). Niente Electron: chi lo crea dice
 // come si spinge alle schede. Regole: tests/unit/avvisiFuoriPolitica.test.mjs.
 'use strict';
 
@@ -74,4 +75,28 @@ function crea({ manda, ora = Date.now, nuovoId = () => crypto.randomUUID() } = {
   return { avvisa, prendi, inAttesa, riproponi, ritira };
 }
 
-module.exports = { crea, PAUSA_MS };
+// Le varianti dell'avviso di una risposta fuori politica: la chiave con cui si conta fra gli errori visti → il testo.
+// Ogni avviso mostrato si conta, qualunque variante (#1461.4).
+const VARIANTI = Object.freeze({
+  pesi_aperti_violati: 'toast_open_weights_violated',
+  fornitore_escluso: 'toast_served_excluded',
+  non_dal_produttore: 'toast_served_not_producer',
+});
+function varianteDi(why, openWeightsOnly) {
+  if (why === 'not-producer') return 'non_dal_produttore';
+  return openWeightsOnly === true ? 'pesi_aperti_violati' : 'fornitore_escluso';
+}
+
+// `t` traduce, `azione` è il nome della richiesta, `produttore` chi solo vende il modello, `conta` registra l'errore visto.
+function componiFuoriPolitica({ why, openWeightsOnly, servedBy, model, azione, produttore, tipo, t, conta }) {
+  const chiave = varianteDi(why, openWeightsOnly);
+  const text = chiave === 'non_dal_produttore'
+    ? t(VARIANTI[chiave], servedBy, produttore || 'il suo produttore')
+    : t(VARIANTI[chiave], servedBy);
+  return {
+    messaggio: { type: tipo, text, duration: 8000, segnala: t('segnala_fuori_politica', azione, model || '—', servedBy) },
+    alMostrare: () => conta(`avviso:${chiave}`),
+  };
+}
+
+module.exports = { crea, PAUSA_MS, VARIANTI, componiFuoriPolitica };

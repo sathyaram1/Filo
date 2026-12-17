@@ -241,25 +241,10 @@ jobs:
           Gia' verdi sulla punta di main, da non correggere: $(echo $GIA_VERDI)"
           fi
           PREMESSA="Il cancello prima della pubblicazione ha trovato dei controlli automatici falliti su Windows sul commit ${PROVATO} (il piu nuovo di main con le prove importanti verdi, non la punta di main): la nuova versione NON e stata pubblicata e gli utenti restano sull ultima buona. Le prove importanti di quel commit avevano gia passato gli stessi test su Windows: se ora sono rossi, di norma il test dipende dai tempi o dalla macchina. Capisci perche e sistemalo; se invece il controllo e diventato obsoleto rispetto a come funziona oggi l app, aggiorna il controllo. Coda dell ultima esecuzione:"
-          # I test rossi stanno all'INIZIO del log (una riga «not ok» per
-          # ciascuno), la coda porta solo il riepilogo: prima si elencano
-          # quelli, poi la coda. Un allarme con la sola coda non diceva quali
-          # test erano rossi, e chi lo prendeva doveva rifare tutta la suite.
-          # La riga «not ok» porta il nome del test ma non il file (o, a
-          # seconda della versione di Node, il file ma non il test, rientrata):
-          # si prende con qualunque rientro, e con la riga «location:» che la
-          # segue, che dice file e riga. Senza, con più di cento file di test,
-          # chi prendeva l'allarme cercava il test per nome.
-          # L'elenco ha un tetto (il testo dell'allarme viaggia in un feedback),
-          # ma il taglio si DICE: un elenco mozzato senza avviso fa credere di
-          # avere tutti i rossi, e con un modulo condiviso rotto sono cento.
-          ROSSI_TUTTE=$(grep -E '^[[:space:]]*(not ok|location:)' unit.log 2>/dev/null || true)
-          ROSSI=$(printf '%s\n' "$ROSSI_TUTTE" | head -80)
-          N_TUTTE=$(printf '%s\n' "$ROSSI_TUTTE" | grep -c . || true)
-          if [ "${N_TUTTE:-0}" -gt 80 ]; then
-            ROSSI="${ROSSI}
-          … elenco tagliato: altre $((N_TUTTE - 80)) righe di test rossi stanno nel registro di questa esecuzione (Actions)"
-          fi
+          # I test rossi stanno all'INIZIO del log e la coda porta solo il riepilogo: prima si elencano quelli, ognuno con
+          # file, riga ed errore (#1429.2), poi la coda. L'elenco ha un tetto (il testo viaggia in un feedback), e il taglio
+          # lo dice lo script: un elenco mozzato senza avviso fa credere di avere tutti i rossi.
+          ROSSI=$(node scripts/rossi-unit.mjs unit.log --max-caratteri 5000 2>/dev/null || true)
           TAIL=$(tail -c 2500 unit.log 2>/dev/null || echo "(nessun output)")
           TESTO="${PREMESSA}
 
@@ -417,6 +402,34 @@ jobs:
             if (dentro !== componi().codice) { console.log('::error::il preload nel pacchetto non è quello dei sorgenti'); process.exit(1); }
             console.log('preload delle pagine web nel pacchetto:', dentro.length, 'byte');
           " "$ARCHIVIO"
+
+      # Le protezioni dell'eseguibile (#1540): cookie cifrati, niente Node da riga di comando, archivio verificato. Le
+      # scrive after-pack; qui si rileggono sull'exe finito, dopo tutti i ritocchi di electron-builder, e senza la fila
+      # attesa (o con un'impronta dell'archivio che fermerebbe Filo all'avvio) la bozza non si pubblica.
+      - name: L'eseguibile per Windows ha le protezioni attese?
+        if: steps.check.outputs.should_release == 'true'
+        shell: bash
+        run: |
+          if [ ! -f scripts/controlla-fusibili.mjs ]; then echo "versione senza controllo dei fusibili: niente da controllare"; exit 0; fi
+          node scripts/controlla-fusibili.mjs win32 dist/win-unpacked
+
+      # Gestione attività, «Apri con», mixer e firewall mostrano la descrizione del file: deve essere il nome
+      # dell'app, non una frase (#3184). Si legge sugli eseguibili prodotti, perché la decide electron-builder.
+      - name: Gli eseguibili per Windows si chiamano col nome dell'app?
+        if: steps.check.outputs.should_release == 'true'
+        shell: pwsh
+        run: |
+          $atteso = (Get-Content package.json -Raw | ConvertFrom-Json).build.productName
+          $app = Get-ChildItem dist -Recurse -Filter "$atteso.exe" | Where-Object { $_.DirectoryName -like '*win-unpacked' } | Select-Object -First 1
+          $setup = Get-Item dist/Filo-Setup.exe -ErrorAction SilentlyContinue
+          if (-not $app -or -not $setup) { Write-Output "::error::non trovo $atteso.exe o Filo-Setup.exe in dist: non pubblico la bozza"; exit 1 }
+          $sbagliati = 0
+          foreach ($f in @($app, $setup)) {
+            $d = $f.VersionInfo.FileDescription
+            Write-Output "$($f.Name): descrizione del file «$d»"
+            if ($d -cne $atteso) { Write-Output "::error::$($f.Name) ha descrizione «$d» invece di «$atteso»: in Gestione attività comparirebbe così"; $sbagliati++ }
+          }
+          if ($sbagliati) { exit 1 }
 
       # Il passo sopra puo' finire verde senza aver caricato niente (lo
       # strumento, quando decide di non pubblicare, si limita a un avviso).
@@ -709,6 +722,15 @@ jobs:
           EP_GH_IGNORE_TIME: "true"
         run: npm run release:mac
 
+      # Le protezioni dell'eseguibile (#1540), in tutte e due le architetture dell'app universale: after-pack ferma
+      # la costruzione prima dell'upload, qui si rilegge l'app finita, firmata.
+      - name: L'app per Mac ha le protezioni attese?
+        id: fusibili
+        shell: bash
+        run: |
+          if [ ! -f scripts/controlla-fusibili.mjs ]; then echo "versione senza controllo dei fusibili: niente da controllare"; exit 0; fi
+          node scripts/controlla-fusibili.mjs darwin dist/mac-universal
+
       # Il passo sopra puo' finire verde senza aver allegato niente (lo
       # strumento, quando decide di non pubblicare, si limita a un avviso).
       # Qui si guarda la release VERA: se i file che il sito e l'aggiornamento
@@ -975,6 +997,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EP_GH_IGNORE_TIME: "true"
         run: npm run release:linux
+
+      # Le protezioni dell'eseguibile (#1540): after-pack ferma la costruzione prima dell'upload, qui si rilegge il
+      # programma vero dietro il lanciatore.
+      - name: Il programma per Linux ha le protezioni attese?
+        id: fusibili
+        shell: bash
+        run: |
+          if [ ! -f scripts/controlla-fusibili.mjs ]; then echo "versione senza controllo dei fusibili: niente da controllare"; exit 0; fi
+          node scripts/controlla-fusibili.mjs linux dist/linux-unpacked
 
       # LE ISTRUZIONI DEL PRIMO AVVIO, ALLEGATE A PARTE
       #   Su Linux l'utente si blocca PRIMA di aver visto Filo, e per due

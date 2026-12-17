@@ -779,7 +779,7 @@
       btn.addEventListener('click', () => {
         navigator.clipboard?.writeText(String(code)).then(() => {
           btn.textContent = 'Copiato';
-          setTimeout(() => { btn.textContent = 'Copia'; }, 1500);
+          window.SN_AVVISI.conferma(btn, () => { btn.textContent = 'Copia'; });
         }).catch(() => {});
       });
       li.append(txt, btn);

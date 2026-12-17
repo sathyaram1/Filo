@@ -1,5 +1,5 @@
 // Copia locale delle segnalazioni mandate da questo computer (#986): testo, nomi degli allegati, data, numero e stato, in file propri (userData/segnalazioni-mie).
-// Non spedisce e non legge niente dal server: «risolta» arriva dall'annuncio all'avvio. L'incognito non scrive e non legge.
+// Non spedisce e non legge niente dal server: «risolta» arriva dal controllo delle proprie schede all'avvio della home. L'incognito non scrive e non legge.
 // Regole: patterns/un-archivio-che-cresce-sta-in-file-suoi-a-sole-aggiunte.md; prove: tests/unit/segnalazioniMie.test.mjs, tests/segnalazioni-mie.spec.mjs.
 
 (function (global) {
@@ -14,7 +14,7 @@
   const STATI = ['in_partenza', 'inviata', 'non_partita', 'risolta', 'chiusa'];
 
   function cartella() {
-    const root = process.env.FILO_USER_DATA || require('electron').app.getPath('userData');
+    const root = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData');
     return path.join(root, 'segnalazioni-mie');
   }
 
@@ -81,35 +81,40 @@
 
   // Chi entra nell'elenco solo all'annuncio (vedi `chiusa`) non deve essere una voce tolta dall'utente: di quelle resta
   // l'identificativo, mai il testo. La data di nascita esclude anche ciò che l'incognito non ha scritto.
-  const fs = require('node:fs');
+  // Scritti col temporaneo (#1087.2): un arresto a metà non lascia un elenco tronco. Un file che c'è ma non si legge non
+  // si copre: la data resta quella di adesso solo per questo avvio, le tolte si rileggono prima di scrivere.
+  const Atomica = require('./scritturaAtomica');
   const FILE_NASCITA = 'nato-il.txt';
   const FILE_TOLTE = 'tolte.json';
   let nataIl = 0;
   let tolte = new Set();
+  let tolteIlleggibili = false;
   function leggiNascita() {
     const file = path.join(cartella(), FILE_NASCITA);
-    try {
-      const t = Date.parse(fs.readFileSync(file, 'utf8').trim());
-      if (Number.isFinite(t)) return t;
-    } catch (_) {}
+    let raw;
+    try { raw = Atomica.leggiSync(file); } catch (_) { return Date.now(); }
+    const t = raw ? Date.parse(Atomica.togliBom(raw.toString('utf8')).trim()) : NaN;
+    if (Number.isFinite(t)) return t;
     const ora = Date.now();
-    try {
-      fs.mkdirSync(cartella(), { recursive: true });
-      fs.writeFileSync(file, new Date(ora).toISOString() + '\n', 'utf8');
-    } catch (_) {}
+    try { Atomica.scriviSync(file, new Date(ora).toISOString() + '\n'); } catch (_) {}
     return ora;
   }
   function leggiTolte() {
+    let raw;
+    try { raw = Atomica.leggiSync(path.join(cartella(), FILE_TOLTE)); } catch (_) { tolteIlleggibili = true; return new Set(); }
+    tolteIlleggibili = false;
     try {
-      const a = JSON.parse(fs.readFileSync(path.join(cartella(), FILE_TOLTE), 'utf8'));
+      const a = raw ? JSON.parse(Atomica.togliBom(raw.toString('utf8'))) : [];
       return new Set(Array.isArray(a) ? a.map(String) : []);
     } catch (_) { return new Set(); }
   }
   function scriviTolte() {
-    try {
-      fs.mkdirSync(cartella(), { recursive: true });
-      fs.writeFileSync(path.join(cartella(), FILE_TOLTE), JSON.stringify([...tolte]) + '\n', 'utf8');
-    } catch (_) {}
+    if (tolteIlleggibili) {
+      const prima = leggiTolte();
+      if (tolteIlleggibili) return;
+      for (const id of prima) tolte.add(id);
+    }
+    try { Atomica.scriviSync(path.join(cartella(), FILE_TOLTE), JSON.stringify([...tolte]) + '\n'); } catch (_) {}
   }
 
   let apertura = null;
@@ -209,6 +214,21 @@
     return (await apri()).tutti();
   }
 
+  /**
+   * Gli identificativi delle segnalazioni dell'elenco (`tutti`) e di quelle non ancora chiuse (`aperti`): sono proprie
+   * qualunque strada le abbia mandate (riquadro, chat, «Ancora rotto?»), anche senza l'impronta dell'installazione
+   * (#1338). Le tolte non ci sono più.
+   */
+  async function numeri() {
+    if (Disco.inIncognito()) return { tutti: [], aperti: [] };
+    const conNumero = (await apri()).tutti().filter((v) => v.feedbackId);
+    const aperte = conNumero.filter((v) => v.stato !== 'risolta' && v.stato !== 'chiusa');
+    return {
+      tutti: [...new Set(conNumero.map((v) => v.feedbackId))],
+      aperti: [...new Set(aperte.map((v) => v.feedbackId))],
+    };
+  }
+
   async function togli(id) {
     if (Disco.inIncognito()) return [];
     const d = await apri();
@@ -225,7 +245,8 @@
     if (Disco.inIncognito()) return;
     (await apri()).svuota();
     tolte = new Set();
-    try { fs.unlinkSync(path.join(cartella(), FILE_TOLTE)); } catch (_) {}
+    tolteIlleggibili = false;
+    try { require('node:fs').unlinkSync(path.join(cartella(), FILE_TOLTE)); } catch (_) {}
     annuncia();
   }
 
@@ -243,7 +264,7 @@
   global.SN_SEGNALAZIONI_MIE = {
     CHIAVE_BACKUP, STATI,
     nomiAllegati, voce, applica, rimandate,
-    registra, inviata, nonPartita, chiusa, elenco, togli, svuota, importa, cartella, haPrecedenti,
+    registra, inviata, nonPartita, chiusa, elenco, numeri, togli, svuota, importa, cartella, haPrecedenti,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 

@@ -80,6 +80,41 @@ test('nessun testo per gli agenti propone un’attesa nella shell o un file scri
   assert.ok(!SCRITTURE.some((re) => re.test("node scripts/routine-channel.mjs segnala <<'FINE'")));
 });
 
+// #2793: la cache scade dopo cinque minuti, e una chiamata in primo piano più lunga la fa riscrivere al turno dopo. Il
+// tetto è quello che il rapporto misura (ATTESA_BLOCCANTE_MAX_S): ruolo e conto non si separano.
+test('il contratto vieta le chiamate in primo piano oltre il tetto del rapporto e manda in sottofondo ogni corsa di prove', async () => {
+  const { ATTESA_BLOCCANTE_MAX_S } = await import('../../scripts/session-report.mjs');
+  const contratto = una(leggi('routines', 'roles', '_contratto-worker.md'));
+  const sezione = contratto.slice(contratto.indexOf('## Comandi lunghi'), contratto.indexOf(' ## ', contratto.indexOf('## Comandi lunghi') + 3));
+  assert.match(sezione, /\*\*Nessuna chiamata in primo piano supera i quattro minuti e mezzo\*\*/);
+  assert.equal(ATTESA_BLOCCANTE_MAX_S, 4.5 * 60);
+  assert.ok(sezione.includes(`non va mai oltre ${ATTESA_BLOCCANTE_MAX_S * 1000}`), 'il timeout massimo è il tetto del rapporto');
+  assert.match(sezione, /Al timeout Claude Code non uccide il comando: lo sposta in sottofondo/);
+  assert.match(sezione, /Le prove si lanciano \*\*sempre in sottofondo\*\*, poi `aspetta`/);
+  for (const comando of ['`npm run finish:check`', '`npm run test:unit`', '`npx playwright test`', '`spec-su-main`', '`prova-test-nuovi`', '`npm run test:prova`']) {
+    assert.ok(sezione.includes(comando), comando);
+  }
+  // Ogni ruolo che fa correre le prove dei giri o gli unit lo dice nel passo stesso.
+  for (const [file, comando] of [['verifier.md', 'npx playwright test tests/verifica'], ['verifier-chiusura.md', 'npx playwright test tests/verifica'],
+    ['verifier-riallineamento.md', 'npx playwright test tests/verifica'], ['resolver-rebase.md', 'npm run test:unit']]) {
+    const t = una(leggi('routines', 'roles', file));
+    const da = t.indexOf(comando);
+    assert.ok(da >= 0, `${file}: ${comando}`);
+    assert.match(t.slice(Math.max(0, da - 160), da), /in sottofondo/, file);
+  }
+});
+
+test('nessun testo per gli agenti propone un timeout in primo piano oltre il tetto', async () => {
+  const { ATTESA_BLOCCANTE_MAX_S } = await import('../../scripts/session-report.mjs');
+  const fuori = [];
+  for (const [nome, t] of superfici()) {
+    for (const m of t.matchAll(/\btimeout\b\D{0,24}?(\d[\d_.]{5,})/gi)) {
+      if (Number(m[1].replace(/[_.]/g, '')) > ATTESA_BLOCCANTE_MAX_S * 1000) fuori.push(`${nome}: ${m[0]}`);
+    }
+  }
+  assert.deepEqual(fuori, []);
+});
+
 test('ogni worker riceve le due regole: l’attesa è l’avviso di fine, Monitor o aspetta; i file si toccano con Edit e Write', () => {
   for (const ruolo of ['new-work', 'fixer', 'verifier', 'secaudit', 'risposta', 'smistamento', 'compito', 'manutentore']) {
     const t = readRoleInstructions(ruolo);

@@ -186,16 +186,35 @@ quello di Filo sta a Shift).
   a `contextmenu` (con una sostituta di `addEventListener` che a chi la ispeziona
   sembra nativa, come nella guardia anti-fingerprint) e risponde a un evento dal
   nome segreto lanciato sul nodo cliccato.
-- **Chi ascolta tutto non è un menu.** La radice di React si iscrive a ogni
-  evento: conta solo con un `onContextMenu` sul cammino. Lo stesso ascoltatore su
-  finestra o documento per otto o più tipi di evento è un registratore di sessione,
-  o gli strumenti di Playwright, che appena una prova legge la pagina se ne mettono
-  uno per dodici eventi: senza questa regola ogni pagina di prova avrebbe la voce.
+- **Chi ascolta tutto è un menu solo se sul tasto destro annulla quello del
+  browser.** La radice di React si iscrive a ogni evento: conta solo con un
+  `onContextMenu` sul cammino. Lo stesso ascoltatore su finestra o documento per
+  otto o più tipi di evento può essere un registratore di sessione, o gli strumenti
+  di Playwright (uno per dodici eventi su ogni pagina di prova), ma anche il gestore
+  unico di jQuery o di zone.js (Angular) dietro cui sta il menu del sito (#975.1):
+  il numero di eventi non decide. Conta se i registri della libreria hanno un
+  gestore del sito per `contextmenu`, o se il suo testo, sul tasto destro, annulla
+  il menu del browser (`preventDefault`, `returnValue`, `return false`). Chi smista
+  per tipo passa il tasto destro a un metodo (`handleEvent` che chiama
+  `this['on' + e.type]`): conta il metodo col tasto destro nel nome dell'oggetto che
+  ascolta, o di quello a cui il gestore è legato, e per saperlo la sonda segna chi
+  lega cosa con `bind` (#1707.1). Con uno `switch` sul tipo conta quello che il
+  ramo del tasto destro chiama (metodo dell'oggetto o funzione globale), non le
+  chiamate degli altri rami. Una funzione freccia che smista per nome non mostra
+  il suo oggetto: lì basta lo smistamento per nome, e il prezzo è una voce in più
+  su una pagina che smista così senza un menu suo, che sparisce alla prima scelta
+  a vuoto.
 - **Il clic si rigioca solo quando l'utente sceglie la voce**, dopo il clic sulla
   voce e non dentro (il clic che risale al documento chiuderebbe il menu appena
   aperto). Il sito annulla e un menu compare vicino al cursore: è suo. Non lo
   annulla, o lo annulla e basta (i siti che bloccano il tasto destro): compare il
-  menu del browser, come con Shift, e chi ascoltava lì non conta più.
+  menu del browser, come con Shift, e chi ascoltava non conta più in quel punto e
+  sugli elementi dello stesso tipo, non in tutta la pagina: una posta mostra il
+  menu sulle righe e non sul testo del messaggio (#975.1). Il tipo è tag e classi
+  del punto e del suo contenitore, poi i soli tag fino al body: due soli livelli
+  confondevano le righe di un elenco a tabella con la mail a tabella, e gli id o
+  le classi più in su cambiano a ogni messaggio aperto e a ogni stato della
+  pagina, così la voce scelta a vuoto tornava sul messaggio dopo (#1707.1).
 - **Dove:** `src/preload/menu-del-sito.js`, il ponte in `src/preload/page-preload.js`,
   la voce in `src/content/content.js` (`statoMenuDelSito`, `conMenuDelSito`), la
   scelta per sito in `menuDelSito.siti` (`src/main/services/menuDelSito.js`).

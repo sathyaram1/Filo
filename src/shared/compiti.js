@@ -60,7 +60,8 @@
   /** «1,60 $»; «almeno» davanti a una somma parziale, «meno di 0,01 $» per un costo vero ma minimo. */
   function costoTesto(n, parziale = false) {
     if (typeof n !== 'number' || !Number.isFinite(n)) return '';
-    const cifra = n > 0 && n < 0.005 ? 'meno di 0,01 $' : `${n.toFixed(2).replace('.', ',')} $`;
+    if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+    const cifra = n > 0 && n < 0.005 ? 'meno di 0,01 $' : global.SN_NUMERI.dollari(n);
     return parziale ? `almeno ${cifra}` : cifra;
   }
 
@@ -81,9 +82,24 @@
     if (!c || typeof c.urgenza !== 'number') return '';
     if (c.tipo === 'ricorrente') return `Urgenza ${c.urgenza}, quella del compito ricorrente`;
     if (c.tipo === 'unione') return `Urgenza ${c.urgenza}, quella delle unioni di feedback`;
+    if (c.tipo === 'smistamento' || c.tipo === 'risposta') return `Urgenza ${c.urgenza}, sopra ogni feedback perché lavora su una tua domanda`;
     if (c.tipo !== 'fase') return `Urgenza ${c.urgenza}, scelta da chi l'ha creato`;
     const prov = `${c.fiducia === 'fidato' ? 'fidato' : 'non fidato'}${c.figlio ? ', figlio di un altro feedback' : ''}`;
     return `Urgenza ${c.urgenza}: priorità ${c.priorita}, ${NOME_FASE[c.fase] || c.fase}, ${prov}`;
+  }
+
+  /** L'aiuto del campo Urgenza: i numeri di confronto li manda il server (`scala`), mai scritti qui, che resterebbero indietro (#2702.3). */
+  function urgenzaAiuto(scala) {
+    const s = scala && typeof scala === 'object' ? scala : {};
+    const n = (x) => Number.isInteger(x) && x >= URGENZA.min && x <= URGENZA.max;
+    const p = s.priorita3 && typeof s.priorita3 === 'object' ? s.priorita3 : {};
+    const parti = [];
+    if (n(p.da) && n(p.a)) parti.push(`I feedback a priorità 3 stanno da ${p.da} a ${p.a}`);
+    if (n(s.risposta)) parti.push(`«Gestisci la risposta» a ${s.risposta}`);
+    if (n(s.smistamento)) parti.push(`«Gestisci la domanda» a ${s.smistamento}`);
+    if (!parti.length) return 'Più alta passa prima';
+    const elenco = parti.length > 1 ? `${parti.slice(0, -1).join(', ')} e ${parti[parti.length - 1]}` : parti[0];
+    return `Più alta passa prima. ${elenco}.`;
   }
 
   /** Divide l'elenco del server nelle tre parti della scheda; gli aperti restano nell'ordine del server. */
@@ -173,7 +189,7 @@
 
   global.SN_COMPITI = Object.freeze({
     NOME_FASE, NOME_STATO, MODELLI, SFORZI, AMBITI, TETTI, URGENZA,
-    etichetta, nomeStato, modelloTesto, costoTotale, costoParziale, costoTesto, durataTesto, urgenzaTesto, dividi,
+    etichetta, nomeStato, modelloTesto, costoTotale, costoParziale, costoTesto, durataTesto, urgenzaTesto, urgenzaAiuto, dividi,
     ambitiAttivi, frase, validaScelte, validaNuovo, attesaTesto,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

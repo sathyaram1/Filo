@@ -20,10 +20,12 @@ function nelMenu(app, js) {
   }, js);
 }
 
-// [{ testo, spenta, icona }] del menu in vista, o null se nessun menu è aperto.
+// [{ testo, spenta, icona, hover }] del menu in vista, o null se nessun menu è aperto. `hover`: le parole che la riga
+// mostra al passaggio (le righe dei permessi, #2087), fuori dal testo.
 export async function vociDelMenu(app) {
   const s = await nelMenu(app, `JSON.stringify([...document.querySelectorAll('.item')]
-    .map((e) => ({ testo: e.textContent.trim(), spenta: e.classList.contains('disabled'), icona: !!e.querySelector('svg') })))`);
+    .map((e) => ({ testo: (e.querySelector('.lbl') || e).textContent.trim(), spenta: e.classList.contains('disabled'),
+      icona: !!e.querySelector('svg'), ...(e.querySelector('.hint') ? { hover: e.querySelector('.hint').textContent.trim() } : {}) })))`);
   return s ? JSON.parse(s) : null;
 }
 
@@ -34,9 +36,49 @@ export async function aspettaMenu(app, vale, message = 'il menu non si è aperto
   return voci;
 }
 
+// Il menu in vista è a icone (#2555.4): ogni voce è una cella con il disegno e senza testo disegnato, e passandoci
+// sopra la riga del nome dice «nome · oggetto · tasto». Torna le celle in ordine: [{ nome, detto, icona }].
+export async function aspettaGriglia(app, nomi) {
+  let g = null;
+  await expect.poll(async () => {
+    const s = await nelMenu(app, `JSON.stringify({
+      celle: [...document.querySelectorAll('.griglia .cella')].map((c) => ({ nome: c.getAttribute('aria-label'),
+        detto: c.dataset.nome || '', icona: (c.querySelector('svg') || {}).innerHTML || '', testo: c.innerText.trim() })),
+      scritte: [...document.querySelectorAll('.item:not(.cella)')].map((e) => e.textContent.trim()),
+      riga: !!document.querySelector('.nome'),
+    })`);
+    g = s ? JSON.parse(s) : null;
+    return !!g && nomi.every((n) => g.celle.some((c) => c.nome === n));
+  }, { timeout: 8_000, message: `menu a icone con ${nomi.join(', ')}` }).toBe(true);
+  expect(g.riga, 'la riga del nome').toBe(true);
+  expect(g.scritte, 'voci scritte rimaste fuori dalla griglia').toEqual([]);
+  for (const c of g.celle) {
+    expect(c.icona, `${c.nome}: senza disegno`).not.toBe('');
+    expect(c.testo, `${c.nome}: il nome è disegnato nella cella`).toBe('');
+  }
+  expect(new Set(g.celle.map((c) => c.icona)).size, 'due voci con lo stesso disegno').toBe(g.celle.length);
+  return g.celle.map(({ nome, detto, icona }) => ({ nome, detto, icona }));
+}
+
+// La riga del nome del menu a icone in vista: { testo, riposo } (a riposo dice di cosa parla il menu, #2555.7).
+// `passa`: prima ci si passa sopra con il puntatore (l'etichetta di una cella, o '' per la riga stessa).
+export async function rigaDelNome(app, passa = null) {
+  const s = await nelMenu(app, `(() => {
+    const riga = document.querySelector('.nome');
+    if (!riga) return null;
+    const passa = ${JSON.stringify(passa)};
+    if (passa !== null) {
+      const c = passa ? document.querySelector('.cella[aria-label=' + JSON.stringify(passa) + ']') : riga;
+      if (c) c.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    }
+    return JSON.stringify({ testo: riga.textContent, riposo: riga.classList.contains('riposo') });
+  })()`);
+  return s ? JSON.parse(s) : null;
+}
+
 export async function scegli(app, testo) {
   const ok = await nelMenu(app, `(() => {
-    const b = [...document.querySelectorAll('button.item')].find((x) => x.textContent.trim() === ${JSON.stringify(testo)});
+    const b = [...document.querySelectorAll('button.item')].find((x) => (x.querySelector('.lbl') || x).textContent.trim() === ${JSON.stringify(testo)});
     if (!b) return false;
     b.click();
     return true;

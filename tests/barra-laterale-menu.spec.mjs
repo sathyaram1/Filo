@@ -38,7 +38,8 @@ test('tasto destro su Memorie, sull\'ora e su Impostazioni: le loro scelte, e fa
   expect(menu, 'il menu dell\'ora non si è aperto').toBeTruthy();
   const voci = await vociDelMenu(menu);
   const anno = String(new Date().getFullYear());
-  expect(voci[0]).toContain(anno);
+  // A icone (#2555.2): l'icona Copia in cima, la data scritta sotto.
+  expect(voci[1]).toContain(anno);
   expect(voci).toContain('Copia data e ora');
   await scegliNelMenu(menu, 'Copia data e ora');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain(anno);
@@ -150,7 +151,8 @@ test('tasto destro su Indietro e Avanti: le pagine della scheda dalla più vicin
   await barra.locator('#nav .ico[data-id="back"]').click({ button: 'right' });
   let menu = await menuAperto(app);
   expect(menu, 'il menu di Indietro non si è aperto').toBeTruthy();
-  expect(await vociDelMenu(menu)).toEqual(['Pagina Beta', 'Pagina Alfa', 'Sposta in «Altro…»']);
+  // A icone (#2555.2): l'icona Sposta in cima, le pagine scritte sotto, dalla più vicina.
+  expect(await vociDelMenu(menu)).toEqual(['Sposta in «Altro…»', 'Pagina Beta', 'Pagina Alfa']);
   await scegliNelMenu(menu, 'Pagina Alfa');
   await page.waitForURL(a);
 
@@ -158,7 +160,7 @@ test('tasto destro su Indietro e Avanti: le pagine della scheda dalla più vicin
   await pannelloFermo(barra);
   await barra.locator('#nav .ico[data-id="forward"]').click({ button: 'right' });
   menu = await menuAperto(app);
-  expect(await vociDelMenu(menu)).toEqual(['Pagina Beta', 'Pagina Gamma', 'Sposta in «Altro…»']);
+  expect(await vociDelMenu(menu)).toEqual(['Sposta in «Altro…»', 'Pagina Beta', 'Pagina Gamma']);
   await scegliNelMenu(menu, 'Pagina Gamma');
   await page.waitForURL(c);
 });

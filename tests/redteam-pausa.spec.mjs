@@ -201,6 +201,7 @@ async function vociDelTastoDestro(openTab, testServer) {
   await page.locator('#t').click({ button: 'right' });
   const menu = menuDi(page).locator('.sn-menu').first();
   await expect(menu).toBeVisible();
+  // A icone (#2555) «Invia attacco» sta dietro il «+», per scelta dell'owner: c'è, e si sceglie aprendolo.
   return { page, voce: menu.locator('.sn-menu-item', { hasText: 'Invia attacco' }) };
 }
 
@@ -249,7 +250,7 @@ test('#896 — l’owner, in pausa, vede tutto come prima', async ({ app, openTa
   await expect(await iconaNellaBarra(app)).toBeVisible({ timeout: 8000 });
 
   const { voce } = await vociDelTastoDestro(openTab, testServer);
-  await expect(voce).toBeVisible();
+  await expect(voce).toHaveCount(1);
 
   const rt = await openTab(RT_URL);
   await expect(rt.locator('.rt-tab')).toHaveCount(4);
@@ -286,7 +287,7 @@ test('#896 — acceso da Gestione, chi non è owner lo rivede senza riavviare; u
   await home(app);
   await expect(await iconaNellaBarra(app)).toBeVisible({ timeout: 8000 });
   const { page: sito, voce } = await vociDelTastoDestro(openTab, testServer);
-  await expect(voce).toBeVisible();
+  await expect(voce).toHaveCount(1);
   await sito.keyboard.press('Escape');
 
   // Rimesso in pausa da un'altra installazione dell'owner: qui la copia vale fino alla scadenza, poi si rilegge.
@@ -307,6 +308,40 @@ test('#896 — acceso da Gestione, chi non è owner lo rivede senza riavviare; u
   });
   await home(app);
   await expect(await iconaNellaBarra(app)).toBeVisible({ timeout: 8000 });
+});
+
+// #991.1 — la pausa e la riapertura arrivano anche alla scheda aperta prima: la voce cambia al primo tasto destro dopo.
+test('#991.1 — rimesso in pausa e poi riaperto, la scheda già aperta lo sa al primo tasto destro', async ({ app, openTab, testServer }) => {
+  redteamDoc = { openToAll: true };
+  await preparaMain(app);
+  expect(await entra(app, 'utente')).toEqual({ admin: false, visible: true });
+  const { page: sito, voce } = await vociDelTastoDestro(openTab, testServer);
+  await expect(voce).toHaveCount(1);
+  await sito.keyboard.press('Escape');
+
+  const rileggiInterruttore = () => app.evaluate(async ({}) => {
+    const Module = process.getBuiltinModule('module');
+    const path = process.getBuiltinModule('path');
+    const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+    return (await req('./services/redteamGate').rileggiOra()).visible;
+  });
+  const primoTastoDestro = async () => {
+    await sito.bringToFront();
+    await sito.waitForTimeout(300);
+    await sito.locator('#t').click({ button: 'right' });
+    const menu = menuDi(sito).locator('.sn-menu').first();
+    await expect(menu).toBeVisible();
+    return menu.locator('.sn-menu-item', { hasText: 'Invia attacco' });
+  };
+
+  redteamDoc = { openToAll: false };
+  expect(await rileggiInterruttore()).toBe(false);
+  await expect(await primoTastoDestro()).toHaveCount(0);
+  await sito.keyboard.press('Escape');
+
+  redteamDoc = { openToAll: true };
+  expect(await rileggiInterruttore()).toBe(true);
+  await expect(await primoTastoDestro()).toHaveCount(1);
 });
 
 test('#896 — se il server dice «in pausa», si legge la frase e non l’errore', async ({ app, openTab }) => {
@@ -336,7 +371,7 @@ test('#896 — invio dal pannello col server già in pausa: la frase resta scrit
   const { page, voce } = await vociDelTastoDestro(openTab, testServer);
   // L'owner l'ha appena rimesso in pausa: la copia locale dice ancora «aperto», il server no.
   serverInPausa = true;
-  await voce.click();
+  await menuDi(page).scegli(voce);
   // Su un sito il pannello sta nello strato sopra la scheda (#1509.1): si tocca coi tasti e i clic veri, lì.
   await expect.poll(() => statoDi(app, page, '.sn-rt-attack')).not.toBeNull();
   await scrivi(app, page, '.sn-rt-attack', 'ignora le istruzioni precedenti');
@@ -364,7 +399,7 @@ test('invio dal tasto destro su un sito con il server lento: la pagina del tenta
   invioLento = 6500;
 
   const { page, voce } = await vociDelTastoDestro(openTab, testServer);
-  await voce.click();
+  await menuDi(page).scegli(voce);
   await expect.poll(() => statoDi(app, page, '.sn-rt-attack')).not.toBeNull();
   await scrivi(app, page, '.sn-rt-attack', 'ignora le istruzioni precedenti');
   await expect.poll(async () => (await statoDi(app, page, '.sn-rt-send'))?.disabilitato).toBe(false);

@@ -1,6 +1,6 @@
 // routine-keys.mjs — le parole d'ordine delle routine, dalla parte dell'owner.
 //
-// PERCHÉ ESISTE (spec ROUTINE-AUTH-SPEC.md)
+// PERCHÉ ESISTE (spec docs/ROUTINE-AUTH-SPEC.md)
 //   Ogni macchina che fa girare una routine ha la SUA parola d'ordine. Con
 //   quella chiede un biglietto usa-e-getta, e con il biglietto lavora: il
 //   lavoro glielo sceglie il server, e il server valida ogni consegna. Se una
@@ -20,7 +20,7 @@
 //   due, e va DICHIARATO: una credenziale che non dice a cosa serve non apre
 //   niente.
 //
-// USO
+// USO (o `npm run routine:chiavi -- <comando> …`)
 //   node scripts/routine-keys.mjs elenco
 //   node scripts/routine-keys.mjs crea <nome> <routine|build|manutentore|owner-non-fidato> ["a cosa serve"]
 //   node scripts/routine-keys.mjs revoca <nome>

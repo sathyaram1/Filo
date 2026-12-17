@@ -82,6 +82,14 @@
       css: '--sn-success',
       default: { light: '#1e8449', dark: '#5fd08a' },
     },
+    // Il dubbio fra l'errore e la conferma: l'avviso del tasto destro su un link che potrebbe essere un'imitazione,
+    // col tono dell'avviso «sospetto» all'apertura (D17, #725.3). Superficie di sola pagina, come `error`.
+    warn: {
+      label: 'Colore degli avvisi di dubbio',
+      type: 'color',
+      css: '--sn-warn',
+      default: { light: '#9a3412', dark: '#f0853c' },
+    },
     // Sfondo al passaggio del mouse: la tinta che prendono voci di menu, righe,
     // bottoni secondari e azioni-carta in hover (theme.css `--sn-hover`). Era
     // l'unico colore di superficie delle pagine filo:// non ancora esposto come
@@ -189,27 +197,20 @@
       dashCss: ['--dash-filo-nodo'],
       default: '450ms',
     },
+    // Il campo della home che si allarga fino a diventare l'Editor, e il ritorno (#2389): a 0 si apre senza animazione.
+    'editor.campo.durata': {
+      label: 'Durata del campo che diventa l\'Editor',
+      type: 'time',
+      css: '--sn-editor-campo',
+      dashCss: ['--dash-editor-campo'],
+      default: '450ms',
+    },
     'filo.gomitolo.durata': {
       label: 'Durata del filo che si avvolge in gomitolo',
       type: 'time',
       css: '--sn-filo-gomitolo',
       dashCss: ['--dash-filo-gomitolo'],
       default: '850ms',
-    },
-    // La barra dei siti della nuova scheda (#1803): le gemelle --dash-* hanno il predefinito in dashboard.css.
-    'barraSiti.fondo': {
-      label: 'Sfondo della barra dei siti',
-      type: 'color',
-      css: '--sn-barra-siti-fondo',
-      dashCss: ['--dash-barra-fondo'],
-      default: { light: '#f7f2e8', dark: '#25211c' },
-    },
-    'barraSiti.icona': {
-      label: 'Misura delle icone della barra dei siti',
-      type: 'size',
-      css: '--sn-barra-siti-icona',
-      dashCss: ['--dash-barra-icona'],
-      default: '20px',
     },
     // I due segni del correttore (#1446): l'errore, di cui Filo è sicuro, e il suggerimento, che decide l'utente; il
     // dubbio è lo stesso segno sbiadito. Le gemelle letterali stanno in spellcheck.css e menu.css (tests/unit/correttoreSegni.test.mjs).
@@ -252,18 +253,31 @@
       max: 1000,
       default: '240px',
     },
+    // La griglia delle app della home (#2865): le gemelle --dash-* hanno il predefinito in dashboard.css.
+    'home.app.icona': {
+      label: 'Grandezza delle icone delle app nella home',
+      type: 'pixel',
+      min: 14,
+      max: 48,
+      css: '--sn-home-app-icona',
+      dashCss: ['--dash-app-icona'],
+      default: '24px',
+    },
+    'home.lato.destro': {
+      label: 'Spazio fra le app della home e il bordo destro',
+      type: 'pixel',
+      min: 0,
+      max: 120,
+      css: '--sn-home-lato-destro',
+      dashCss: ['--dash-lato-destra'],
+      default: '14px',
+    },
     // #1448 — il valore trovato per un segnaposto, sopra le x: la sua grandezza rispetto al testo del campo.
     'correttore.segnaposti.scala': {
       label: 'Grandezza del valore che il correttore propone sopra un segnaposto, rispetto al testo',
       type: 'factor',
       css: '--sn-spell-valore-scala',
       default: '0.62',
-    },
-    'correttore.segnaposti.velato': {
-      label: 'Quanto si vede il valore di un segnaposto quando copre le parole della riga sopra',
-      type: 'opacity',
-      css: '--sn-spell-valore-velato',
-      default: '0.45',
     },
     // Il lampo sulla parola che il correttore ha corretto da sé (#1447): uno sfondo caldo che sfuma. Gemelle in spellcheck.css.
     'correttore.lampo.color': {
@@ -316,6 +330,13 @@
       type: 'time',
       css: '--sn-spiega-ritardo',
       default: '350ms',
+    },
+    // #1176.2 — un comando della home ancora in controllo tiene il suo colore per questo tempo, poi diventa grigio.
+    'terminale.attesa.ritardo': {
+      label: 'Attesa prima che un comando ancora da controllare diventi grigio',
+      type: 'time',
+      css: '--sn-terminale-attesa',
+      default: '1000ms',
     },
   };
 
@@ -420,9 +441,21 @@
   function motionMs(ms, doc) {
     return Math.round(Number(ms) * motionFactor(doc)) || 0;
   }
-  // Lo scorrimento morbido è un'animazione anche lui: con le animazioni tolte si salta.
+  // Un token di tempo letto dal CSS per un'animazione fatta in JS: formato e tetto di durataMs, moltiplicatore di
+  // motionFactor. Quello che le Preferenze non accetterebbero vale `base`.
+  function durataAnimazione(valore, base, doc) {
+    const ms = durataMs(String(valore == null ? '' : valore));
+    return motionMs(Number.isFinite(ms) ? ms : base, doc);
+  }
+  // Lo scorrimento morbido è un'animazione anche lui: si salta con le animazioni tolte nelle Preferenze o nel sistema
+  // operativo, le due cose che fermano anche le animazioni CSS (#2786.2).
   function scrollBehavior(doc) {
-    return motionFactor(doc) ? 'smooth' : 'auto';
+    if (!motionFactor(doc)) return 'auto';
+    try {
+      const w = (doc && doc.defaultView) || (typeof window !== 'undefined' ? window : null);
+      if (w && typeof w.matchMedia === 'function' && w.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'auto';
+    } catch (_) {}
+    return 'smooth';
   }
 
   // Tiene solo gli override validi: { clean, rejected: [nomi] }.
@@ -618,6 +651,7 @@
     durataMs,
     motionFactor,
     motionMs,
+    durataAnimazione,
     scrollBehavior,
     FACTOR_MAX,
     sanitize,

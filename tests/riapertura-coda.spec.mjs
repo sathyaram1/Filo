@@ -1,7 +1,7 @@
 // #1127 — alla riapertura di Filo la scheda in vista si carica per prima e da sola, poi le altre al massimo due alla
 // volta partendo dalle vicine; una scheda cliccata mentre aspetta si carica subito; alla fine si sono caricate tutte.
 import { test, expect, argomentiScala, chiudiApp, aspettaFinestra } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, resolve, dirname } from 'node:path';

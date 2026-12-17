@@ -11,11 +11,9 @@
 require('../shared/tasti');
 const Strade = require('./services/contatoriStrade');
 
+// La stessa finestra delle scorciatoie: con davanti una finestrella, quella da cui è nata o nessuna (#1523, #2934.1).
 function finestra() {
-  const { BrowserWindow } = require('electron');
-  const messa = BrowserWindow.getFocusedWindow();
-  if (messa && messa._filoTabs) return messa;
-  return BrowserWindow.getAllWindows().find((w) => w._filoTabs) || null;
+  return require('./shortcuts').finestraDiFilo();
 }
 
 // Davanti c'è una finestra senza schede (la finestrella di accesso): le voci della scheda agiscono su di lei o non fanno
@@ -43,7 +41,7 @@ async function finestraPerAgire() {
   const W = require('./window');
   const c = finestra();
   portalaDavanti(c);
-  const win = c || W.ridaiFinestraNormale();
+  const win = c || require('./shortcuts').finestraPerLaFinestrella(finestrellaDavanti());
   if (!win) return {};
   const esito = await W.quandoPronta(win);
   if (!esito || win.isDestroyed()) return {};
@@ -116,10 +114,11 @@ async function campoVuoto(wc) {
 }
 
 // Le Preferenze stanno registrando una scorciatoia (#842): su Mac la barra vede il tasto prima della pagina, che
-// deve poterlo rifiutare col perché invece di vedere aprirsi una scheda. Il tasto le arriva com'è stato premuto.
+// deve poterlo rifiutare col perché invece di vedere aprirsi una scheda. Il tasto le arriva com'è stato premuto; un clic
+// col mouse sulla voce non è un tasto, e fa la cosa della voce (#1265.1: «Esci da Filo» deve chiudere anche in ascolto).
 function oRegistra(accel, fa, mac, aFuoco = contenutoAFuoco) {
   return (...args) => {
-    const wc = aFuoco();
+    const wc = dalTasto(args[2]) ? aFuoco() : null;
     if (!wc || !require('./shortcuts').staRegistrandoTasti(wc)) return fa(...args);
     const pezzi = String(accel).split('+');
     const keyCode = pezzi.pop();
@@ -254,6 +253,11 @@ async function barraLaterale(_voce, _win, ev) {
   try { win && win._filoTabs.barra.commuta('tasto', viaMenu(ev)); } catch (_) {}
 }
 
+const tastieraSchermo = contata('on-screen-keyboard', async (_voce, _win, ev) => {
+  const { win } = await finestraPerAgire();
+  if (win) require('./tastieraSchermo').comanda(win, { via: viaMenu(ev) }).catch(() => {});
+});
+
 async function lucchettoBarra() {
   const { win } = await finestraPerAgire();
   try { if (win) win._filoTabs.barra.blocca(!win._filoTabs.barra.opzioni.bloccata); } catch (_) {}
@@ -273,7 +277,7 @@ async function apriPagina(url, azione = '') {
     Strade.misura('pagina', url, 'menu_app', { finestra: win._filoTabs, incognito });
     if (azione) Strade.misura('azione', azione, 'menu_app', { incognito });
   }
-  try { win && win._filoTabs.openTab(url, { origine: { tipo: 'filo' } }); } catch (_) {}
+  try { win && win._filoTabs.openTab(url, { origine: { tipo: 'filo', gesto: true } }); } catch (_) {}
 }
 
 const finestraIncognito = contata('incognito', () => {
@@ -320,7 +324,27 @@ async function ripeti() {
 
 // ─── la barra ───────────────────────────────────────────────────────────────
 
-function template(piattaforma) {
+// Su Mac le voci di sistema col loro role fanno la cosa da sé, senza un click da intercettare: mentre si registra una
+// combinazione (#1265) diventano voci normali che rigirano il tasto alla pagina, e fuori dall'ascolto fanno quello del role.
+const etichettaMac = (accel) => globalThis.SN_TASTI.acceleratoreElectron(accel, 'darwin');
+const RUOLI_COL_TASTO = {
+  quit: [etichettaMac('Ctrl+Q'), () => require('electron').app.quit()],
+  hide: [etichettaMac('Ctrl+H'), 'hide:'],
+  hideOthers: [etichettaMac('Ctrl+Alt+H'), 'hideOtherApplications:'],
+  cut: [etichettaMac('Ctrl+X'), 'cut:'],
+  copy: [etichettaMac('Ctrl+C'), 'copy:'],
+  paste: [etichettaMac('Ctrl+V'), 'paste:'],
+  pasteAndMatchStyle: [etichettaMac('Ctrl+Alt+Shift+V'), 'pasteAndMatchStyle:'],
+  selectAll: [etichettaMac('Ctrl+A'), 'selectAll:'],
+  minimize: [etichettaMac('Ctrl+M'), 'performMiniaturize:'],
+};
+function senzaRuolo(voce, aFuoco) {
+  const [accelerator, fa] = RUOLI_COL_TASTO[voce.role];
+  const azione = typeof fa === 'function' ? fa : () => require('electron').Menu.sendActionToFirstResponder(fa);
+  return { label: voce.label, accelerator, click: oRegistra(accelerator, azione, true, aFuoco) };
+}
+
+function template(piattaforma, { registrando = false, aFuoco = contenutoAFuoco } = {}) {
   // La piattaforma si può passare: così la sentinella legge la barra VERA del
   // Mac anche mentre gira su Windows o Linux, dove quelle voci non si vedono.
   const MAC = (piattaforma || process.platform) === 'darwin';
@@ -339,8 +363,8 @@ function template(piattaforma) {
       { type: 'separator' },
       { label: 'Preferenze', click: () => apriPagina('filo://preferences/preferences.html') },
       { label: 'Opzioni', click: () => apriPagina('filo://options/options.html', 'openOptions') },
-      // Dove si riscatta un invito (#664): fuori dalla pagina, l'invito non aveva altre porte.
-      { label: 'Crediti e inviti', click: () => apriPagina('filo://credits/credits.html') },
+      // La settimana, la chiave propria e, senza posto, il codice d'invito (#664, #3148).
+      { label: 'Uso di Filo', click: () => apriPagina('filo://credits/credits.html') },
       { type: 'separator' },
       ...(MAC ? [
         { role: 'services', label: 'Servizi' },
@@ -402,6 +426,7 @@ function template(piattaforma) {
       // Il tasto abituale di ogni sistema (F11, su Mac Control+Cmd+F): lo ascolta src/main/shortcuts.js ovunque.
       { label: 'Schermo intero', accelerator: globalThis.SN_TASTI.etichettaSchermoIntero(MAC ? 'darwin' : 'win32'), click: schermoIntero, ...SOLO_SCRITTA },
       { label: 'Barra laterale', accelerator: 'CommandOrControl+Shift+B', click: barraLaterale, ...SOLO_SCRITTA },
+      { label: 'Tastiera su schermo', accelerator: 'CommandOrControl+Shift+K', click: tastieraSchermo, ...SOLO_SCRITTA },
       { label: 'Tieni aperta o sblocca la barra laterale', accelerator: tasto(globalThis.SN_TASTI.ACCEL_LUCCHETTO_BARRA), click: lucchettoBarra, ...SOLO_SCRITTA },
       { label: 'Pannello degli strumenti', accelerator: tasto('Ctrl+\\'), click: pannelloStrumenti, registerAccelerator: false },
     ],
@@ -429,31 +454,50 @@ function template(piattaforma) {
 
   const barra = [menuFilo, menuSchede, menuModifica, menuVista, menuFinestra, menuAiuto];
   for (const m of barra) {
-    for (const v of m.submenu || []) if (v.accelerator && typeof v.click === 'function') v.click = oRegistra(v.accelerator, v.click, MAC);
+    for (const v of m.submenu || []) if (v.accelerator && typeof v.click === 'function') v.click = oRegistra(v.accelerator, v.click, MAC, aFuoco);
+    if (MAC && registrando) m.submenu = m.submenu.map((v) => (RUOLI_COL_TASTO[v.role] ? senzaRuolo(v, aFuoco) : v));
   }
   return barra;
 }
 
+// La barra giusta per il momento: su Mac, mentre una pagina di Filo registra una combinazione, quella senza role.
+let barraInAscolto = false;
+function installaBarra(registrando) {
+  const { Menu } = require('electron');
+  barraInAscolto = registrando;
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template(undefined, { registrando })));
+  seguiAiuto();
+}
+function registrazioneCambiata(registrando) {
+  if (process.platform !== 'darwin' || registrando === barraInAscolto) return;
+  try { installaBarra(registrando); } catch (e) { console.warn('[Filo] barra dei menu non rifatta', e && e.message); }
+}
+
+// L'Aiuto spento (#841) non resta nel menu: la voce segue l'interruttore, anche nella barra rifatta.
+let ultimeImpostazioni = null;
+function seguiAiuto(s = ultimeImpostazioni) {
+  ultimeImpostazioni = s;
+  if (!s) return;
+  const voce = require('electron').Menu.getApplicationMenu()?.getMenuItemById('assistente-laterale');
+  if (voce) voce.visible = require('./services/interruttoreAiuto').acceso(s);
+}
+
 // Da chiamare una volta sola, dopo `app.whenReady()`.
 function installaMenuApplicazione() {
-  const { Menu, app } = require('electron');
+  const { app } = require('electron');
   try {
     app.setAboutPanelOptions({ applicationName: 'Filo', applicationVersion: app.getVersion() });
   } catch (_) {}
   try {
-    Menu.setApplicationMenu(Menu.buildFromTemplate(template()));
+    installaBarra(false);
   } catch (e) {
     console.warn('[Filo] barra dei menu non installata', e && e.message);
   }
-  // L'Aiuto spento (#841) non resta nel menu: la voce segue l'interruttore.
   try {
-    const segui = (s) => {
-      const voce = Menu.getApplicationMenu()?.getMenuItemById('assistente-laterale');
-      if (voce) voce.visible = require('./services/interruttoreAiuto').acceso(s);
-    };
+    const segui = (s) => { try { seguiAiuto(s); } catch (_) {} };
     globalThis.SN_STORAGE.getSettings().then(segui, () => {});
     require('./shim/storage').onChanged((changes) => { if (changes && changes.settings) segui(changes.settings.newValue); });
   } catch (_) {}
 }
 
-module.exports = { installaMenuApplicazione, template, annulla, ripeti, staScrivendo, oRegistra };
+module.exports = { installaMenuApplicazione, template, annulla, ripeti, staScrivendo, oRegistra, registrazioneCambiata };

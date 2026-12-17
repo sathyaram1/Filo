@@ -7,7 +7,8 @@ gli spec delle aree toccate dal ramo: mezzo minuto a spec, un ramo largo passa
 l'ora; la durata prevista la stampa prima di partire) e
 lavora mentre gira: aspettarlo alla fine vorrebbe dire ripagare tutto il
 contesto. L'esito lo leggi prima di registrare, e il rilascio aspetta che
-sia finito. Se si ferma al tetto di un comando in sottofondo, rilancialo: riparte
+sia finito. Se esce «a metà» (uscita 40: si è fermato da sé prima del tetto di
+due ore) o lo ferma il tetto di un comando in sottofondo, rilancialo: riparte
 dagli spec non ancora verdi, anche se nel frattempo hai committato le prove del
 giro (un cambio al codice invece li rifà tutti). Lancialo senza filtri
 (`| tail`, `| head`): un filtro trattiene l'uscita fino alla fine e
@@ -114,6 +115,17 @@ Provato: incolla immagine, trascinamento, 10.000 caratteri, tema scuro. Funziona
   Se la risposta dice che il lavoro passa, togli solo le prove che lei elenca
   (i rilievi che il server ha messo da parte); se non ne elenca, dopo il
   verdetto il ramo non si tocca più.
+- **Le prove contestate le decidi tu.** Chi ha corretto può consegnare con una
+  prova del giro rossa che dichiara sbagliata (controlla la cosa sbagliata, non
+  la porta del rilievo): resta com'era, e le istruzioni te la elencano in fondo
+  col suo perché. Decidi su ognuna e scrivi la decisione nel riassunto: se era
+  sbagliata la correggi tenendo la porta del rilievo per cui era nata (stessi
+  titoli dei casi, rossa su quella porta finché il codice non la chiude); se la
+  porta è ancora aperta aveva ragione, ed è un rilievo come ogni prova rossa di
+  un giro passato. Ogni prova di un giro passato che cambi, rinomini o togli, o
+  di cui cambi un aiuto, la registrazione la scrive da sé in una riga in cima
+  alla critica: la leggono il controllo di sicurezza, chi verifica dopo e
+  l'owner.
 - **Prima di registrare porta la directory a un commit**
   (`git add -A && git commit -m "verifica #<numero> giro <k>: prove"`): il
   salvataggio automatico parte solo da un Edit o da un Write, non da un `rm` o

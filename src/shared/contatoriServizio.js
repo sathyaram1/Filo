@@ -22,7 +22,7 @@
   const CODICI_HOST = Object.freeze(['data_policy', 'no_provider_allowed', 'model_unavailable', 'no_tool_host', 'parametri_host']);
   const MOTIVI_NESSUN_HOST = Object.freeze([...MOTIVI_HOST, ...CODICI_HOST, ALTRO]);
   const MOTIVI_ZDR = Object.freeze(['zdr', 'zdrmixed', 'zdrunknown']);
-  // «Solo pesi aperti» (applyOpenWeightsPolicy e openWeightsBlockKind, src/shared/constants.js).
+  // «Solo pesi aperti» (applyOpenWeightsPolicy e openWeightsBlockKind, src/shared/modelli.js).
   const EVENTI_PESI = Object.freeze(['sostituito', 'tolto', 'blocco_provider', 'blocco_model']);
   const STATI_PESI = Object.freeze(['acceso', 'spento']);
   const ESITI_ZDR = Object.freeze(['partita', 'rifiutata']);
@@ -40,7 +40,7 @@
   const MOTIVI_AVVISO = Object.freeze(['proiezione', 'percento']);
   const RIMEDI = Object.freeze(['modello', 'automatiche', 'chiave']);
   const AUTOMATICHE = Object.freeze(['spiegaAnticipata', 'riassuntoSchede', 'riordinoSchede', 'correttore', 'suggerimenti',
-    'categorie', 'nomiFile']);
+    'nomiFile']);
   // Saldo dei crediti e spesa del mese, in fasce: l'ultima vista nell'ora.
   const FASCE_SALDO = Object.freeze([['c0', 0], ['c1', 1], ['c10', 10], ['c50', 50], ['c100', 100], ['c500', 500], ['oltre', Infinity]]);
   const FASCE_SPESA = Object.freeze([['e0', 0], ['e0_1', 0.1], ['e1', 1], ['e5', 5], ['e20', 20], ['oltre', Infinity]]);

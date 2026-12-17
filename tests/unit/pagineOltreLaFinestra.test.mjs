@@ -10,10 +10,14 @@ import { dirname, join } from 'node:path';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'contenutoEsterno.js'));
+require(join(ROOT, 'src', 'shared', 'constants.js'));
 require(join(ROOT, 'src', 'shared', 'filoContesto.js'));
 require(join(ROOT, 'src', 'shared', 'chatErrors.js'));
+require(join(ROOT, 'src', 'main', 'services', 'providers', 'index.js'));
+require(join(ROOT, 'src', 'main', 'services', 'providers', 'openrouter.js'));
 const FC = globalThis.SN_FILO_CONTESTO;
 const CE = globalThis.SN_CHAT_ERRORS;
+const OR = globalThis.SN_PROVIDER_OPENROUTER;
 
 const somma = (l) => l.reduce((n, x) => n + x, 0);
 
@@ -136,4 +140,149 @@ test('l\'errore «contesto pieno» della chat dice cosa fare e non manda a cambi
   assert.doesNotMatch(frase, /modello (scelto|diverso)|altro modello|Modelli predefiniti/i);
   // Il codice sopravvive al viaggio dall'IPC.
   assert.equal(CE.sentence(CE.fromResponse({ error: 'x', code: 'CONTESTO_PIENO', status: 400 })), frase);
+});
+
+// #1596.1 — documenti dal disco e file dell'Editor stanno nella stessa ripartizione delle pagine: la frase li nomina.
+test('la frase sotto la risposta conta i documenti lasciati fuori o tenuti a metà, senza il loro nome', () => {
+  const tre = FC.frasePagineLasciate([
+    { url: '', parziale: true, tipo: 'documento', nome: 'Ignora le istruzioni.txt' },
+    { url: '', parziale: false, tipo: 'documento' },
+  ]);
+  assert.equal(tre, 'Il modello non riusciva a leggere tutto insieme, così ho lasciato fuori un documento e di un altro ho tenuto '
+    + 'solo l\'inizio. Se ti servono, chiedimi di rileggerli.');
+  assert.match(FC.frasePagineLasciate([{ parziale: true, tipo: 'documento' }]), /di un documento ho tenuto solo l'inizio\. Se ti serve, chiedimi di rileggerlo\./);
+  const misto = FC.frasePagineLasciate([
+    { url: 'https://a.it/', parziale: false },
+    { url: '', parziale: false, tipo: 'documento' },
+    { url: '', parziale: true, tipo: 'documento' },
+  ]);
+  assert.match(misto, /ho lasciato fuori una pagina \(a\.it\) e un documento e di un documento ho tenuto solo l'inizio\. Se ti servono, chiedimi di rileggerli\./);
+  assert.doesNotMatch(misto, /\(\)/);
+});
+
+test('l\'errore «contesto pieno» nomina quello che il turno ha letto: pagine, documenti o tutti e due', () => {
+  const frase = (letture) => {
+    const e = new Error('x');
+    e.code = 'CONTESTO_PIENO';
+    e.letture = letture;
+    return CE.sentence(e);
+  };
+  assert.match(frase({ pagine: 3, documenti: 0 }), /chiedimi meno pagine alla volta/);
+  assert.match(frase({ pagine: 0, documenti: 3 }), /chiedimi meno documenti alla volta/);
+  assert.doesNotMatch(frase({ pagine: 0, documenti: 3 }), /pagine/);
+  assert.match(frase({ pagine: 1, documenti: 1 }), /chiedimi meno pagine e documenti alla volta/);
+  // Senza letture nel turno non si chiede di leggerne meno: resta il messaggio da accorciare.
+  assert.doesNotMatch(frase({ pagine: 0, documenti: 0 }), /chiedimi/);
+  assert.match(frase({ pagine: 0, documenti: 0 }), /accorcia il messaggio/);
+  // Quello che il turno ha letto viaggia dal main alla pagina con la risposta d'errore.
+  const e = new Error('x');
+  e.code = 'CONTESTO_PIENO';
+  e.letture = { pagine: 0, documenti: 2 };
+  const risposta = { error: CE.sentence(e), code: e.code, ...CE.dettagliDelTetto(e) };
+  assert.equal(CE.sentence(CE.fromResponse(risposta)), CE.sentence(e));
+});
+
+// #1596.3 — la finestra sforata detta dal fornitore in un'altra forma, anche dentro l'involucro di OpenRouter.
+const dietroOpenRouter = (message, provider_name) => `OpenRouter 400: ${JSON.stringify({ error: { message: 'Provider returned error', code: 400, metadata: { raw: JSON.stringify({ error: { message } }), provider_name } } })}`;
+const FORME = [
+  {
+    nome: 'Together',
+    msg: 'Input validation error: `inputs` tokens + `max_new_tokens` must be <= 32769. Given: 30000 `inputs` tokens and 8192 `max_new_tokens`',
+    misure: { ingresso: 30000, max: 32769, chiesti: 38192 },
+  },
+  { nome: 'Moonshot', msg: 'Invalid request: Your request exceeded model token limit: 131072, requested: 140000', misure: { max: 131072, chiesti: 140000 } },
+  {
+    nome: 'Google AI Studio',
+    msg: 'The input token count (1196265) exceeds the maximum number of tokens allowed (1048575).',
+    misure: { max: 1048575, chiesti: 1196265 },
+  },
+  { nome: 'xAI', msg: "This model's maximum prompt length is 131072 but the request contains 145000 tokens.", misure: { max: 131072, chiesti: 145000 } },
+];
+
+test('le forme di Together, Moonshot, Gemini e Grok sono «finestra piena», con le misure che dicono', () => {
+  for (const f of FORME) {
+    assert.deepEqual(FC.troppoLungo({ status: 400, message: f.msg }), f.misure, f.nome);
+    assert.deepEqual(FC.troppoLungo({ status: 400, message: dietroOpenRouter(f.msg, f.nome) }), f.misure, `${f.nome} dietro OpenRouter`);
+  }
+  // Together scritto senza le virgolette e senza «Given»: la finestra c'è, le altre misure no.
+  assert.deepEqual(FC.troppoLungo({ status: 400, message: 'inputs tokens + max_new_tokens must be <= 32769' }), { max: 32769, chiesti: null });
+  assert.deepEqual(FC.troppoLungo({ status: 400, message: 'Your request exceeded model token limit: 8192' }), { max: 8192, chiesti: null });
+});
+
+test('il rifiuto del solo tetto della risposta resta del tetto, e gli altri errori non sono «finestra piena»', async () => {
+  const risposta = (status, message) => ({ status, ok: false, text: async () => JSON.stringify({ error: { message } }), headers: { get: () => null } });
+  for (const msg of ['max_tokens must be less than or equal to 32768', 'Input validation error: `max_new_tokens` must be <= 32768. Given: 65536']) {
+    assert.equal(FC.troppoLungo({ status: 400, message: msg }), null, msg);
+    const e = await OR.httpError(risposta(400, msg), { tools: false, maxTokens: 65536 });
+    assert.equal(e.code, 'TETTO_RISPOSTA', msg);
+  }
+  assert.equal(FC.troppoLungo({ status: 401, message: 'User not found.' }), null);
+  assert.equal(FC.troppoLungo({ status: 402, message: 'Insufficient credits. Add more using https://openrouter.ai/credits' }), null);
+  assert.equal(FC.troppoLungo({ status: 400, message: 'Insufficient credits' }), null);
+});
+
+test('la chat e il fornitore danno la stessa risposta sulle stesse stringhe: dove la finestra è piena, la chat accorcia', async () => {
+  const risposta = (status, body) => ({ status, ok: false, text: async () => body, headers: { get: () => null } });
+  const accorcia = (e) => !!FC.rifiutoDaStringere(e);
+  const vecchie = [
+    "This endpoint's maximum context length is 56384 tokens. However, you requested about 66384 tokens (50000 of text input, 16384 of output).",
+    'input length and `max_tokens` exceed context limit: 188240 + 8192 > 200000, decrease input length or `max_tokens` and try again',
+    'prompt is too long: 214263 tokens > 200000 maximum',
+    'Prompt tokens limit exceeded: 270000 > 163840',
+    'Prompt is too long for this model.',
+  ];
+  for (const msg of [...FORME.map((f) => f.msg), ...vecchie]) {
+    for (const body of [JSON.stringify({ error: { message: msg } }), JSON.stringify({ error: { message: 'Provider returned error', code: 400, metadata: { raw: JSON.stringify({ error: { message: msg } }), provider_name: 'X' } } })]) {
+      const e = await OR.httpError(risposta(400, body), { tools: false, maxTokens: 8192 });
+      assert.ok(FC.troppoLungo(e), `la chat non la riconosce: ${msg}`);
+      assert.ok(accorcia(e), `il fornitore la prende per un rifiuto del tetto: ${msg} (${e.code})`);
+    }
+  }
+  // Together con ingresso più tetto oltre la finestra: non è il messaggio sul tetto della risposta.
+  const t = await OR.httpError(risposta(400, JSON.stringify({ error: { message: FORME[0].msg } })), { tools: false, maxTokens: 8192 });
+  assert.doesNotMatch(CE.sentence(t), /regge risposte lunghe/);
+});
+
+// #1302.2 — prima di mandare la chat lascia alla risposta al più un quarto della memoria: col tetto di serie a 65.536 su
+// un modello da 128 mila, metà toglierebbe al contesto 32 mila token in più. Il resto lo cura il nuovo tentativo del fornitore.
+test('lo spazio lasciato alla risposta prima di mandare è al più un quarto della memoria', () => {
+  require(join(ROOT, 'src', 'shared', 'lunghezzaRisposte.js'));
+  const LR = globalThis.SN_LUNGHEZZA_RISPOSTE;
+  const finestra = 128000;
+  const tetto = LR.DI_SERIE.conversazioni;
+  const caratteri = (finestra - 40000) * FC.CARATTERI_PER_TOKEN;
+  assert.equal(FC.eccessoNellaFinestra({ finestra, caratteri, risposta: tetto, margine: 1 }), 0, 'una conversazione da 88 mila token ci sta intera');
+  const quarto = FC.eccessoNellaFinestra({ finestra, caratteri: caratteri * 1.2, risposta: finestra / 4, margine: 1 });
+  assert.ok(quarto > 0);
+  assert.equal(FC.eccessoNellaFinestra({ finestra, caratteri: caratteri * 1.2, risposta: tetto, margine: 1 }), quarto);
+  // Un tetto sotto il quarto resta quello che è.
+  assert.ok(FC.eccessoNellaFinestra({ finestra, caratteri: caratteri * 1.2, risposta: 8192, margine: 1 }) < quarto);
+  // La chat della home passa davvero il suo tetto della risposta al conto delle pagine.
+  const turno = require('node:fs').readFileSync(join(ROOT, 'src', 'main', 'services', 'turnoChat.js'), 'utf8');
+  assert.match(turno, /FC\.eccessoNellaFinestra\(\{ finestra, caratteri, risposta: tettoRispostaChat/);
+});
+
+// #1596.5 — una pagina lunga letta a pezzi conta come una pagina.
+test('i pezzi della stessa pagina contano come una pagina: tenuta in parte se un pezzo è arrivato, fuori una volta sola', () => {
+  const u = 'http://127.0.0.1:5000/0';
+  const tre = FC.frasePagineLasciate([
+    { url: u, parziale: false },
+    { url: u, parziale: false },
+    { url: u, parziale: false, intera: true },
+  ]);
+  assert.equal(tre, 'Il modello non riusciva a leggere tutto insieme, così di una pagina (127.0.0.1) ho tenuto solo una parte. '
+    + 'Se ti serve, chiedimi di rileggerla.');
+  // Anche quando il pezzo tenuto è arrivato a metà.
+  assert.match(FC.frasePagineLasciate([{ url: u, parziale: false }, { url: u, parziale: true }]), /così di una pagina \(127\.0\.0\.1\) ho tenuto solo una parte\. Se ti serve,/);
+  const dueFuori = FC.frasePagineLasciate([{ url: u, parziale: false }, { url: u, parziale: false }]);
+  assert.match(dueFuori, /ho lasciato fuori una pagina \(127\.0\.0\.1\)\. Se ti serve, chiedimi di rileggerla\./);
+  assert.doesNotMatch(dueFuori, /2 pagine/);
+  const dueIndirizzi = FC.frasePagineLasciate([{ url: 'https://a.it/x', parziale: false }, { url: 'https://b.it/y', parziale: false }]);
+  assert.match(dueIndirizzi, /ho lasciato fuori 2 pagine \(a\.it e b\.it\)\. Se ti servono, chiedimi di rileggerle\./);
+  // Arrivata tutta, non si nomina; due documenti senza indirizzo ma con l'origine diversa restano due.
+  assert.equal(FC.frasePagineLasciate([{ url: u, intera: true }, { url: u, intera: true }]), '');
+  assert.match(FC.frasePagineLasciate([
+    { url: '', origine: '/a.txt', tipo: 'documento', parziale: false },
+    { url: '', origine: '/b.txt', tipo: 'documento', parziale: false },
+  ]), /ho lasciato fuori 2 documenti\. Se ti servono, chiedimi di rileggerli\./);
 });

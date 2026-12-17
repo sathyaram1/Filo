@@ -12,12 +12,12 @@ const PAGE = `<!doctype html><html><body style="margin:0;padding:24px;font:16px 
   <a id="link" href="https://example.com/articolo">Un collegamento di prova</a>
 </body></html>`;
 
-// Riquadri di TUTTI gli avvisi ancorati all'angolo (toast + conferme cliccabili),
-// nell'ordine del DOM.
+// Riquadri di TUTTI gli avvisi ancorati all'angolo (toast + conferme cliccabili) a schermo, nell'ordine del DOM: quelli
+// oltre il tetto aspettano fuori vista dietro il «+N» (#1477.1).
 const OVERLAY_SEL = '.sn-toast, .sn-save-confirm, .sn-dictate-pill';
 
 async function overlayBoxes(page) {
-  return page.evaluate((sel) => Array.from(document.querySelectorAll(sel)).map((el) => {
+  return page.evaluate((sel) => Array.from(document.querySelectorAll(sel)).filter((el) => el.getClientRects().length > 0).map((el) => {
     const r = el.getBoundingClientRect();
     return {
       text: (el.textContent || '').trim(),

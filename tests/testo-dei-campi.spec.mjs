@@ -2,7 +2,7 @@
 // ripartenza di Filo il campo si ripresenta com'era, e il sito lo riceve come scritto. Mai password, carte e codici,
 // mai un modulo inviato, niente con la voce spenta; in Preferenze si spegne e si cancella.
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';

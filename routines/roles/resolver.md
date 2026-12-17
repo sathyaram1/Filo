@@ -11,6 +11,9 @@ spec di un pacchetto nato prima che dovesse stare nel testo: le note
 «SPEC DEL PACCHETTO» di un pacchetto fidato dell'owner o di una sessione
 arrivano fra i `documents`, come ultimo documento. Una spec che il testo manda
 nelle note e lì non c'è si chiede all'owner con una domanda.
+`feedback.diagnosi`, se c'è, l'ha allegata l'app all'invio: versione di Filo,
+di Electron e del sistema, e gli ultimi errori del processo principale e della
+pagina da cui è partito. La versione dice se il difetto c'è ancora su main.
 <!-- includi: _decisioni-owner.md -->
 Non richiedere quello che ha già deciso.
 <!-- includi: _note-per-agenti.md -->
@@ -148,6 +151,8 @@ che nessuno ha chiesto, non si fa — lo scrivi nel report e diventerà un
 feedback suo. È ciò che una correzione aggiunge a generare i rilievi del giro
 dopo, e un difetto in un'aggiunta è tuo.
 
+<!-- includi: _consegna-con-prova.md -->
+
 Quando il lavoro è quasi chiuso lancia `npm run finish:check`, in sottofondo:
 un rosso lì ti tornerebbe indietro come rilievo grave. Il suo esito lo leggi
 prima di consegnare, e il rilascio aspetta che sia finito.
@@ -166,11 +171,13 @@ il rilievo che riproduce.
 
 ## Consegna
 
-I tre testi (report, frase, changelog) li scrivi tu.
+I tre testi (report, frase, changelog) li scrivi tu, e la consegna con la prova
+accanto (qui sopra) la passi con `--consegna`; non serve solo a una domanda che
+ferma il lavoro.
 
 ```bash
 node scripts/routine-channel.mjs deliver status --status revision_capability \
-  --notes "[il tuo report]" --frase "[la frase]" [--domanda <file.json>] [--prova <cartella della prova>]
+  --notes "[il tuo report]" --frase "[la frase]" --consegna <file.json> [--domanda <file.json>] [--prova <cartella della prova>]
 ```
 
 Infine rilascia il biglietto:

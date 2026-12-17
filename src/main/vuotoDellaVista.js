@@ -34,7 +34,9 @@ class VuotoDellaVista {
     const ev = { type: tipo, x: coord(b.x + coord(d.x) - s.x), y: coord(b.y + coord(d.y) - s.y) };
     ev.modifiers = (Array.isArray(d.mod) ? d.mod : []).map(testo).filter((m) => MODIFICATORI.has(m));
     if (tipo === 'mouseDown' || tipo === 'mouseUp') {
-      ev.button = TASTI.has(d.tasto) ? d.tasto : 'left';
+      // Un tasto che non si conosce non diventa il sinistro: sarebbe un clic che l'utente non ha dato (#1288).
+      if (!TASTI.has(d.tasto)) return;
+      ev.button = d.tasto;
       ev.clickCount = Math.max(1, Math.min(3, Math.round(Number(d.clic) || 1)));
     } else if (tipo === 'mouseWheel') {
       Object.assign(ev, { deltaX: passo(d.dx), deltaY: passo(d.dy), canScroll: true, hasPreciseScrollingDeltas: true });

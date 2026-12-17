@@ -87,22 +87,46 @@ function elenco(nomi) {
   return `${primi} … e altri ${nomi.length - 8} (${nomi.length} in tutto)`;
 }
 
+// Gli attributi che `.gitattributes` dà a uno schema, come li legge git: in qualunque ordine, e
+// una riga più in basso per lo stesso schema vince su quella sopra (#1324).
+function attributi(testo, schema) {
+  const valori = new Map();
+  for (const riga of String(testo).split(/\r?\n/)) {
+    const [s, ...attr] = riga.trim().split(/\s+/);
+    if (!s || s.startsWith('#') || s !== schema) continue;
+    for (const a of attr) {
+      if (a.startsWith('-')) valori.set(a.slice(1), false);
+      else if (a.startsWith('!')) valori.delete(a.slice(1));
+      else if (a.includes('=')) valori.set(a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1));
+      else valori.set(a, true);
+    }
+  }
+  return valori;
+}
+const tuttoLf = (testo) => { const a = attributi(testo, '*'); return a.get('text') === 'auto' && a.get('eol') === 'lf'; };
+const shLf = (testo) => { const a = attributi(testo, '*.sh'); return a.get('text') === true && a.get('eol') === 'lf'; };
+
 describe('fine riga: LF in ogni copia di lavoro', () => {
   test('.gitattributes impone LF a tutto, e agli .sh per nome', () => {
     assert.ok(existsSync(ATTRIBUTI),
       '.gitattributes non c\'è: senza, su Windows ogni file di testo esce con CRLF '
       + 'e il salvataggio automatico smette di funzionare in silenzio');
     const testo = readFileSync(ATTRIBUTI, 'utf8');
-    const righe = testo.split(/\r?\n/).map((r) => r.trim()).filter((r) => r && !r.startsWith('#'));
-    assert.ok(
-      righe.some((r) => /^\*\s+text=auto\s+eol=lf$/.test(r)),
+    assert.ok(tuttoLf(testo),
       'manca la regola generale `* text=auto eol=lf`: è quella che vince su core.autocrlf '
-      + `qualunque cosa abbia configurato chi clona. Righe trovate: ${JSON.stringify(righe)}`,
-    );
-    assert.ok(
-      righe.some((r) => /^\*\.sh\s+text\s+eol=lf$/.test(r)),
-      'manca `*.sh text eol=lf`: gli hook vengono eseguiti da bash, lì un CRLF è uno script che non parte',
-    );
+      + `qualunque cosa abbia configurato chi clona. Attributi di \`*\`: ${JSON.stringify([...attributi(testo, '*')])}`);
+    assert.ok(shLf(testo),
+      'manca `*.sh text eol=lf`: gli hook vengono eseguiti da bash, lì un CRLF è uno script che non parte');
+  });
+
+  test('la regola si riconosce dagli attributi, non dall\'ordine in cui sono scritti', () => {
+    assert.equal(tuttoLf('* eol=lf text=auto\n'), true, 'per git è la stessa regola');
+    assert.equal(tuttoLf('# commento\n*   text=auto   eol=lf  \n'), true);
+    assert.equal(shLf('*.sh eol=lf text\n'), true);
+    assert.equal(tuttoLf('* text=auto\n'), false, 'senza eol=lf su Windows esce CRLF');
+    assert.equal(tuttoLf('*.js text=auto eol=lf\n'), false, 'vale solo per i .js');
+    assert.equal(tuttoLf('* text=auto eol=lf\n* -eol\n'), false, 'una riga sotto la toglie');
+    assert.equal(tuttoLf('# * text=auto eol=lf\n'), false, 'commentata non vale');
   });
 
   test('nessun file di testo tracciato contiene un ritorno carrello', () => {

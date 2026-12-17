@@ -28,10 +28,10 @@
       id: 'modelli-openrouter', nome: 'OpenRouter, per i modelli',
       base: ['https://openrouter.ai/api/v1/', 'https://openrouter.ai/api/alpha/'],
       quando: 'funzione',
-      occasione: 'a ogni funzione che usa un modello (chat, spiegazioni, traduzione, correttore, voce, immagini), e quando scegli un modello o guardi il saldo della chiave; il listino dei prezzi per stimare il costo accanto ai modelli, senza chiave, al più ogni sei ore',
+      occasione: 'a ogni funzione che usa un modello (chat e il classificatore della sua corsia veloce, spiegazioni, traduzione, correttore, voce, immagini), e quando scegli un modello o guardi il saldo della chiave; il listino dei prezzi per stimare il costo accanto ai modelli, senza chiave, al più ogni sei ore; quanto resta della settimana sulla chiave di Filo, all’avvio, all’azzeramento e dopo le chiamate fatte con lei, al più una volta ogni mezzo minuto',
       riceve: 'quello che serve alla funzione per rispondere: testo, immagini o audio, con la chiave dei crediti di Filo o la tua',
       frase: 'passa da OpenRouter',
-      dove: ['src/main/services/providers/openrouter.js', 'src/main/services/handlers/ai.js', 'src/pages/options/options.js', 'src/main/services/costoModelli.js'],
+      dove: ['src/main/services/providers/openrouter.js', 'src/main/services/handlers/ai.js', 'src/pages/options/options.js', 'src/main/services/costoModelli.js', 'src/main/services/limiteSettimanaleMain.js'],
     },
     {
       id: 'identita-anonima', nome: 'Firebase, per l’identità dell’installazione',
@@ -55,10 +55,10 @@
       id: 'crediti', nome: 'Il server di Filo, per i crediti',
       base: [FUNZIONI],
       quando: 'avvio',
-      occasione: 'all’avvio per lo stato dei crediti, poi quando usi un invito o guardi il saldo',
+      occasione: 'all’avvio per lo stato dei crediti e, senza la chiave di Filo, per chiedere un posto; in lista d’attesa ogni quarto d’ora; poi quando usi un invito o guardi il saldo',
       riceve: 'l’identità anonima dell’installazione, e il codice d’invito quando lo usi',
       frase: 'lo stato dei suoi crediti',
-      dove: ['src/main/services/handlers/wallet.js'], prova: ["callable('walletState')", "callable('walletRedeem'", "callable('walletReissue'"],
+      dove: ['src/main/services/handlers/wallet.js', 'src/main/services/walletIngresso.js', 'src/main/services/callableConRinnovo.js'], prova: ["callable('walletState')", "callable('walletRedeem'", "callable('walletReissue'"],
     },
     {
       id: 'invito-in-attesa', nome: 'Il server di Filo, per l’invito in attesa',
@@ -67,7 +67,7 @@
       occasione: 'all’avvio, nel primo giorno e finché non hai i crediti: chiede se un invito aperto dal sito aspetta questa installazione',
       riceve: 'l’identità anonima dell’installazione; il server confronta l’impronta del tuo indirizzo IP con quella lasciata dal link d’invito',
       frase: "il primo giorno chiede anche se c'è un invito che lo aspetta",
-      dove: ['src/main/services/handlers/wallet.js'], prova: "callable('walletPendingInvite')",
+      dove: ['src/main/services/walletIngresso.js'], prova: "callable('walletPendingInvite')",
     },
     {
       id: 'registro-uso', nome: 'Il server di Filo, per il registro d’uso dei crediti',
@@ -75,7 +75,7 @@
       quando: 'funzione',
       occasione: 'dopo le chiamate ai modelli fatte con i crediti di Filo, a gruppi',
       riceve: 'per ogni chiamata pseudonimo, ora, funzione, modello, chi l’ha servita, token e costo; mai il testo',
-      frase: "Filo scrive anche un registro d'uso",
+      frase: "Il vecchio registro d'uso",
       dove: ['src/main/services/handlers/wallet.js'], prova: '/wallet-usage/',
     },
     {
@@ -145,10 +145,11 @@
       id: 'gestione-owner', nome: 'Il server di Filo, per la gestione',
       base: [FUNZIONI, FIRESTORE, STORAGE],
       quando: 'funzione',
-      occasione: 'solo per l’owner, nella Gestione: feedback, modelli di serie, automazioni, crediti degli utenti',
+      occasione: 'solo per l’owner, nella Gestione: feedback e loro statistiche, modelli di serie, automazioni, crediti degli utenti',
       riceve: 'le decisioni dell’owner; degli altri utenti niente',
       frase: 'Filo ha un server, su Firebase',
-      dove: ['src/main/services/handlers/auth.js', 'src/main/services/supportModelsStore.js', 'src/main/services/handlers/wallet.js'],
+      dove: ['src/main/services/handlers/auth.js', 'src/main/services/supportModelsStore.js', 'src/main/services/handlers/wallet.js', 'src/main/services/statisticheGiorni.js',
+        'src/main/services/chiHaServito.js'],
       prova: ['{ asOwner: true }'],
     },
     {
@@ -233,13 +234,22 @@
       dove: ['src/main/services/handlers/misc.js', 'src/main/services/perContoDellaScheda.js'], prova: ["accetta: 'text/html", "credenziali = 'omit'"],
     },
     {
+      id: 'popup-coperto', nome: 'Il sito di un popup coperto, per il blocco delle categorie',
+      base: [], indirizzo: 'il sito che un altro sito apre da sé',
+      quando: 'sito',
+      occasione: 'con una categoria di siti bloccata accesa, quando un sito apre da sé un popup, una scheda o un rinvio verso un sito che nessun elenco conosce: una volta per sito, prima di mostrarlo',
+      riceve: 'una richiesta della pagina, senza i tuoi cookie, dalla rete della scheda',
+      frase: 'chiedendo la pagina al sito senza i tuoi cookie',
+      dove: ['src/main/tabs/tabCategorie.js', 'src/main/services/perContoDellaScheda.js'], prova: ['lanSeLaPaginaCiSta: true', "credenziali = 'omit'"],
+    },
+    {
       id: 'pagine-lette', nome: 'Le pagine che l’agente legge per risponderti',
       base: [], indirizzo: 'la pagina che l’agente legge, e la home del sito in cui cerca',
       quando: 'funzione',
       occasione: 'quando all’agente della chat serve un dato dentro una pagina che non è già aperta in una scheda',
-      riceve: 'una richiesta della pagina, senza i tuoi cookie',
-      frase: 'Filo la scarica senza i tuoi cookie',
-      dove: ['src/main/services/pageRead.js', 'src/main/services/safe-fetch.js'], prova: 'dip.scarica(',
+      riceve: 'le richieste di chi apre la pagina (anche quelle dei suoi script), di serie senza i tuoi cookie',
+      frase: 'Filo la apre in una finestra che non vedi, di serie senza i tuoi cookie (o la scarica, se è un PDF o un file)',
+      dove: ['src/main/services/pageRead.js', 'src/main/services/safe-fetch.js', 'src/main/services/paginaResa.js'], prova: 'dip.scarica(',
     },
     {
       id: 'file-della-pagina', nome: 'Il sito di un’immagine o di un video',
@@ -248,7 +258,7 @@
       occasione: 'quando salvi, copi, fai descrivere o controlli l’origine di un’immagine o di un video della pagina',
       riceve: 'la richiesta del file, con i soli cookie che quel sito concederebbe alla pagina e al massimo l’indirizzo del sito della pagina, dalla rete della scheda',
       frase: 'Filo lo chiede al sito che lo ospita',
-      dove: ['src/main/services/handlers/misc.js', 'src/content/actions.js', 'src/main/services/perContoDellaScheda.js'], prova: ["credenziali: 'include'", 'fetch(src)', 'useSessionCookies'],
+      dove: ['src/main/services/handlers/misc.js', 'src/content/actions.js', 'src/content/trascriviMediaPagina.js', 'src/main/services/perContoDellaScheda.js'], prova: ["credenziali: 'include'", 'fetch(src)', 'useSessionCookies'],
     },
     {
       id: 'colore-del-sito', nome: 'Il sito che stai visitando, per il suo colore',
@@ -270,13 +280,13 @@
     },
     {
       id: 'icone-dei-siti', nome: 'I siti che Filo ti suggerisce, per la loro icona',
-      base: [], indirizzo: 'il /favicon.ico di un sito che Filo non ha fra le pagine salvate e le schede archiviate, se non lo apri sempre da un altro paese; per una di queste rimasta senza copia, l’icona che la sua pagina dichiarava',
+      base: [], indirizzo: 'il /favicon.ico di un sito che Filo non ha fra le pagine salvate e le schede archiviate, se non lo apri sempre da un altro paese; per una di queste rimasta senza copia, l’icona che la sua pagina dichiarava e il /favicon.ico del sito, e se lì l’icona non c’è la home del sito, per leggere dove la tiene',
       quando: 'funzione',
-      occasione: 'quando la home mostra i siti che Filo ti suggerisce, e in chat i siti che Filo apre per te, se Filo non ne ha già la copia (da una scheda aperta, una pagina salvata o una scheda archiviata); una trovata non si richiede finché Filo resta aperto. Per una pagina salvata o archiviata rimasta senza copia (un link salvato, una scheda chiusa prima che l’icona arrivasse, le voci di prima che Filo ne tenesse la copia) una volta sola: pochi secondi dopo che la salvi o chiudi la scheda, dopo l’avvio per le voci di prima, o quando la home la mostra; mai per una scheda passata da un proxy, né per un sito che hai chiesto di aprire sempre da un altro paese',
+      occasione: 'quando la home mostra i siti che Filo ti suggerisce, e in chat i siti che Filo apre per te, se Filo non ne ha già la copia (da una scheda aperta, una pagina salvata o una scheda archiviata); una trovata non si richiede finché Filo resta aperto. Per una pagina salvata o archiviata rimasta senza copia (un link salvato, una scheda chiusa prima che l’icona arrivasse, le voci di prima che Filo ne tenesse la copia) finché il sito risponde: pochi secondi dopo che la salvi o chiudi la scheda, dopo ogni avvio, o quando la home la mostra. Se il sito dice che l’icona non c’è non la si chiede più; se la richiesta non riesce per un problema momentaneo del sito si riprova dopo dieci minuti, poi sempre più di rado, fino a una volta a settimana; se a mancare è la tua connessione (nemmeno un sito che rispondeva risponde: in quel caso Filo richiede il /favicon.ico di uno fino a tre siti fra le tue pagine che avevano già risposto, fermandosi al primo che risponde) si riprova ogni dieci minuti, se nell’ultimo giorno un sito aveva dato la sua icona; dopo giri in cui nessun sito ha risposto, le icone rimaste in attesa si richiedono quando una scheda riceve di nuovo la sua, e se nessun sito risponde nemmeno allora (poteva essere l’icona della pagina d’accesso di un Wi-Fi) alla scheda seguente, non più di una volta ogni dieci secondi e al massimo dieci volte; mai per una scheda passata da un proxy, né per un sito che hai chiesto di aprire sempre da un altro paese',
       riceve: 'la richiesta dell’icona, senza cookie',
       frase: 'Filo usa quella che ha già scaricato per una scheda aperta',
       dove: ['src/main/services/iconeSiti.js', 'src/main/services/handlers/tabs.js', 'src/main/services/iconeVecchie.js'],
-      via: 'cercaIconaSito', prova: ['/favicon.ico', '.cercaIconaSito(', 'iconaPer(sessione(), [u]'],
+      via: 'cercaIconaSito', prova: ['/favicon.ico', '.cercaIconaSito(', 'iconaPer(ses, lista, { cookie: false', 'await dichiarate(ses, g.pagina)'],
     },
     {
       id: 'foto-profilo-google', nome: 'Google, per la foto del tuo account',
@@ -315,6 +325,16 @@
       dove: ['src/main/ancoraRilascio.js'],
     },
     {
+      id: 'driver-altre-app', nome: 'GitHub, per il componente delle altre applicazioni',
+      base: ['https://github.com/trycua/cua/releases/download/'],
+      quando: 'funzione',
+      occasione: 'quando accendi «Filo può usare le altre applicazioni», e quando una versione nuova di Filo fissa un componente nuovo; il file arriva dall’archivio di GitHub',
+      riceve: 'la richiesta del file del componente, sempre la stessa versione',
+      frase: 'Quando accendi «Filo può usare le altre applicazioni»',
+      dove: ['src/main/services/altreApp/pacchetti.js', 'src/main/services/altreApp/index.js'],
+      via: 'pacchettoPer', prova: 'scarica(',
+    },
+    {
       id: 'liste-pubblicita', nome: 'EasyList, StevenBlack e le liste nazionali, per bloccare la pubblicità',
       base: [
         'https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts',
@@ -327,6 +347,16 @@
       riceve: 'niente di tuo',
       frase: ['le liste per bloccare la pubblicità', 'EasyList la pubblica su adblockplus.org'],
       dove: ['src/main/services/adblock.js'],
+    },
+    {
+      id: 'liste-categorie', nome: 'Gli elenchi per categoria di StevenBlack, per le categorie di siti bloccate',
+      base: ['https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/'],
+      quando: 'funzione',
+      occasione: 'solo con una categoria bloccata accesa che ha un elenco (siti per adulti, scommesse, social, notizie false): la prima volta, poi una volta alla settimana',
+      riceve: 'niente di tuo',
+      frase: 'da GitHub scarica anche il suo elenco',
+      // Lo scaricamento passa dalla funzione delle liste della pubblicità; l'indirizzo sta nel modulo delle categorie.
+      dove: ['src/main/services/categorieSiti.js', 'src/shared/categorieSiti.js'], prova: "require('./adblock').fetchList",
     },
     {
       id: 'liste-youtube', nome: 'Le liste di uBlock Origin, per togliere le pubblicità di YouTube',
@@ -397,6 +427,15 @@
       dove: ['src/main/services/fxRates.js'],
     },
     {
+      id: 'pagina-accesso-wifi', nome: 'Mozilla, per la pagina d’accesso di un Wi-Fi',
+      base: ['http://detectportal.firefox.com/'],
+      quando: 'funzione',
+      occasione: 'quando ti colleghi da Filo a una rete Wi-Fi aperta, una volta',
+      riceve: 'niente di tuo: la richiesta di una pagina fissa, come quella che fa Firefox, dalla rete appena collegata',
+      frase: 'Mozilla, per la pagina d\'accesso di un Wi-Fi',
+      dove: ['src/main/services/wifiSistema.js'],
+    },
+    {
       id: 'scryfall', nome: 'Scryfall, per le carte di Magic',
       base: ['https://api.scryfall.com'],
       quando: 'funzione',
@@ -412,7 +451,7 @@
       occasione: 'solo se ne hai impostato uno, nelle schede che apri da un altro paese',
       riceve: 'tutto il traffico di quelle schede; se l’indirizzo non dice se è http o socks5, la prima volta una domanda di pochi byte per saperlo',
       frase: 'Il proxy che imposti tu.',
-      dove: ['src/main/tabs.js', 'src/main/services/proxyTab.js'], prova: ['setProxy(', "require('net').connect("],
+      dove: ['src/main/tabs/proxy.js', 'src/main/services/proxyTab.js'], prova: ['setProxy(', "require('net').connect("],
     },
   ];
 
@@ -455,13 +494,6 @@
       occasione: 'quando apri dalle impostazioni il link per prendere una chiave',
       riceve: 'la visita, come ogni sito',
       dove: ['src/pages/options/options.html'],
-    },
-    {
-      id: 'ricarica-openrouter', nome: 'La pagina dei crediti di OpenRouter',
-      base: ['https://openrouter.ai/settings/credits'],
-      occasione: 'solo per il proprietario di Filo, quando da «Inviti e utenti» in Gestione apre la ricarica del conto',
-      riceve: 'la visita, come ogni sito',
-      dove: ['src/pages/manage/manageUtenti.js'],
     },
     {
       id: 'modifiche-rami-github', nome: 'Le modifiche di un lavoro su GitHub',

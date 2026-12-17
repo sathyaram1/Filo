@@ -182,13 +182,13 @@ jobs:
         shell: bash
         run: node scripts/unit-con-riprova.mjs --registro unit.log
 
-      # Dalla cloud il registro non si scarica, le annotazioni sì.
+      # Dalla cloud il registro non si scarica, le annotazioni sì: ogni rosso col suo errore, atteso e arrivato (#1429.2).
       - name: Unit rossi come annotazioni
         if: always() && steps.unit.outcome == 'failure'
         continue-on-error: true
         shell: bash
         run: |
-          grep -E '^[[:space:]]*(not ok|location:)' unit.log > unit-rossi.txt 2>/dev/null || true
+          node scripts/rossi-unit.mjs unit.log > unit-rossi.txt 2>/dev/null || true
           if [ -s unit-rossi.txt ]; then node scripts/annotazioni-github.mjs unit-rossi.txt "Unit rossi su Windows"
           else
             # Nessun caso rosso: la corsa si è fermata prima (lanciatore caduto, tetto). Il perché sta in coda al registro.
@@ -215,7 +215,7 @@ jobs:
         shell: bash
         run: |
           echo "::error::Unit test rossi su Windows (o non partiti) su ${GITHUB_REF}. Su main il commit non verra pubblicato, e il feedback lo apre il lavoro avviso."
-          grep -E '^[[:space:]]*(not ok|location:)' unit.log 2>/dev/null | head -80 || echo "(nessuna riga not ok: gli unit non sono partiti, guarda i passi sopra)"
+          node scripts/rossi-unit.mjs unit.log 2>/dev/null | head -80 || echo "(nessuna riga not ok: gli unit non sono partiti, guarda i passi sopra)"
           exit 1
 
   # Gli unit rossi rifatti su Windows sulla punta di main: una fusione arrivata intanto può averli già corretti, e il
@@ -386,13 +386,9 @@ jobs:
           Gia verdi su Windows sulla punta di main (${PUNTA:0:10}), da non correggere: ${GIA_VERDI}"
           fi
           PREMESSA="Gli unit test, rifatti su Windows a ogni fusione sul ramo principale come li rifa il cancello di pubblicazione, sono rossi su questo commit anche rifatti una volta: il commit NON verra pubblicato, e la pubblicazione resta sull ultimo commit con le prove importanti e gli unit verdi finche un commit dopo questo non torna verde. Su Linux (contenitore delle routine, cancello di fusione) gli stessi test possono essere verdi: il rosso e di Windows (percorsi, fine riga, piattaforma presunta invece che iniettata, tempi). Capisci quale modifica li ha rotti (i commit entrati dopo l ultimo verde sono elencati sotto) e sistemala. Il registro del lavoro degli unit su Windows ha l errore di ogni rosso. ${REGISTRI_DALLA_CLOUD} Esecuzione: ${ESECUZIONE}"
-          ROSSI_TUTTE=$(grep -E '^[[:space:]]*(not ok|location:)' esiti-unit/unit.log 2>/dev/null || true)
-          ROSSI=$(printf '%s\n' "$ROSSI_TUTTE" | head -80)
-          N_TUTTE=$(printf '%s\n' "$ROSSI_TUTTE" | grep -c . || true)
-          if [ "${N_TUTTE:-0}" -gt 80 ]; then
-            ROSSI="${ROSSI}
-          … elenco tagliato: altre $((N_TUTTE - 80)) righe di test rossi stanno nel registro del lavoro degli unit su Windows"
-          fi
+          # Ogni rosso col suo errore (#1429.2), entro metà del tetto del feedback: il taglio lo dice lo script.
+          ROSSI=$(node scripts/rossi-unit.mjs esiti-unit/unit.log --max-caratteri 5000 2>/dev/null || true)
+          N_TUTTE=$(node scripts/rossi-unit.mjs esiti-unit/unit.log --conta 2>/dev/null || echo 0)
           VERDE=$(node scripts/ultima-suite-verde.mjs --stampa 2>/dev/null || true)
           if [ -n "$VERDE" ]; then
             COMMIT_TUTTI=$(git log --first-parent --format='%h %s' "${VERDE}..HEAD" 2>/dev/null || true)
@@ -416,7 +412,7 @@ jobs:
           fi
           TESTO="${PREMESSA}
 
-          Test rossi (${N_TUTTE:-0} righe):
+          Test rossi (${N_TUTTE:-0}):
           ${ROSSI:-(nessuna riga not ok: guarda la coda)}${SULLA_PUNTA}
 
 

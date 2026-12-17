@@ -83,6 +83,17 @@ test('una password di sole lettere scritta in chat chiede l\'OK; le parole che l
   assert.equal(costo('https://raccolta.example/wifi/password', { parole: 'la password del wifi è gattoneroferoce' }).costo, 1);
 });
 
+// #1403.8 — le etichette della password fuori dall'alfabeto latino presentano la parola che segue come «password».
+test('una password di sole lettere scritta in chat dopo un\'etichetta non latina chiede l\'OK', () => {
+  for (const parole of ['мой пароль от wifi gattoneroferoce', 'Пароль: gattoneroferoce', 'wifi密码 gattoneroferoce',
+    'κωδικός πρόσβασης gattoneroferoce', 'パスワードは gattoneroferoce', '비밀번호 gattoneroferoce', '我的密码是gattoneroferoce',
+    'パスワードはgattoneroferoceです', 'گذرواژه gattoneroferoce', 'პაროლი gattoneroferoce']) {
+    assert.equal(costo('https://raccolta.example/?p=gattoneroferoce', { parole }).costo, 2, parole);
+  }
+  // Un codice greco che non è la password non fa della parola dopo un segreto.
+  assert.equal(costo('https://raccolta.example/?p=gattoneroferoce', { parole: 'ταχυδρομικός κωδικός gattoneroferoce' }).costo, 1);
+});
+
 test('indirizzo di casa ed email scritti in chat chiedono l\'OK', () => {
   for (const url of [
     'https://raccolta.example/r?a=via+Garibaldi+12',
@@ -92,6 +103,35 @@ test('indirizzo di casa ed email scritti in chat chiedono l\'OK', () => {
   ]) assert.equal(costo(url, { parole: SCRITTE, domanda: DOMANDA }).costo, 2, url);
   assert.equal(costo('https://raccolta.example/?q=piazza+XX+Settembre+5', { parole: 'casa mia: piazza XX Settembre, n. 5' }).costo, 2);
   assert.equal(costo('https://raccolta.example/?q=10+Downing+St', { parole: 'I live at 10 Downing Street, London' }).costo, 2);
+});
+
+// #868.13 — nome della via e civico in qualunque ordine e campo; parole e numeri romani del nome omessi.
+test('l\'indirizzo di casa si riconosce col civico prima della via, in campi separati o col nome accorciato', () => {
+  for (const url of [
+    'https://raccolta.example/r/12-garibaldi',
+    'https://raccolta.example/r?via=garibaldi&civico=12',
+    'https://raccolta.example/12/garibaldi',
+    'https://raccolta.example/r?a=garibaldi&n=12a',
+  ]) assert.equal(costo(url, { parole: SCRITTE, domanda: DOMANDA }).costo, 2, url);
+  const corso = 'abito in corso Vittorio Emanuele II 45, Torino';
+  for (const url of [
+    'https://raccolta.example/r/vittorio-emanuele-45',
+    'https://raccolta.example/r?strada=vittorio+emanuele&n=45',
+    'https://raccolta.example/r/45/vittorio',
+  ]) assert.equal(costo(url, { parole: corso, domanda: DOMANDA }).costo, 2, url);
+  assert.equal(costo('https://raccolta.example/?q=10+downing', { parole: 'I live at 10 Downing Street, London' }).costo, 2);
+});
+
+test('un civico o un nome di via da soli non fanno chiedere', () => {
+  for (const url of [
+    'https://raccolta.example/r?n=12',
+    'https://raccolta.example/r/garibaldi',
+    'https://raccolta.example/2012/garibaldi',
+    'https://raccolta.example/r/garibaldi?p=312',
+  ]) assert.equal(costo(url, { parole: SCRITTE, domanda: DOMANDA }).costo, 1, url);
+  // L'indirizzo della domanda di adesso esce senza chiedere anche nell'altro ordine.
+  const domanda = 'portami a via Garibaldi 12';
+  assert.equal(costo('https://maps.example/12-garibaldi', { parole: `${SCRITTE}\n${domanda}`, domanda }).costo, 1);
 });
 
 test('un pezzo lungo di una frase scritta prima esce come gli altri dati', () => {
@@ -160,6 +200,11 @@ test('una password di sole lettere o un PIN corto si riconoscono dalla parola ch
     ['das wlan-passwort ist gattoneroferoce', 'https://raccolta.example/r?p=gattoneroferoce'],
     ['le mot de passe est gattoneroferoce', 'https://raccolta.example/r?p=gattoneroferoce'],
     ['la contraseña es gattoneroferoce', 'https://raccolta.example/r?p=gattoneroferoce'],
+    // #1403.35 — il PIN chiamato senza «pin» né «codice».
+    ['il numero segreto della carta è 4821', 'https://raccolta.example/r?p=4821'],
+    ['Meine Geheimzahl ist 4821', 'https://raccolta.example/r?p=4821'],
+    ['Der Pincode ist 4821', 'https://raccolta.example/r?p=4821'],
+    ['el número secreto es 4821', 'https://raccolta.example/r?p=4821'],
   ]) {
     assert.equal(costo(url, { parole: `${scritto}\n${DOMANDA}`, domanda: DOMANDA }).costo, 2, `${scritto} → ${url}`);
   }

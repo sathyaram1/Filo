@@ -16,10 +16,12 @@ const VISIBILI = new Set([
 ]);
 
 // Una pagina del computer si mostra senza rete: carica solo file della sua concessione (servi), così quello che riesce
-// a leggere non ha dove andare. Niente richieste di dati, riquadri, worker né moduli inviati.
+// a leggere non ha dove andare. Niente richieste di dati, worker né moduli inviati. I riquadri solo dalla concessione
+// (#1905.13): la pagina non ne legge il contenuto, come i file accanto.
 const LOCALI = 'file: data: blob:';
 const CSP_DOCUMENTO = [
   "default-src 'none'",
+  'frame-src file:',
   `script-src ${LOCALI} 'unsafe-inline' 'unsafe-eval'`,
   `style-src ${LOCALI} 'unsafe-inline'`,
   `img-src ${LOCALI}`,
@@ -28,8 +30,9 @@ const CSP_DOCUMENTO = [
   'connect-src data: blob:',
   "form-action 'none'",
 ].join('; ');
-// Niente `sandbox` per un'origine opaca che sporchi la tela: in un'origine opaca Chromium non mostra le immagini file:
-// (provato in #1905), e la pagina resterebbe vuota. Quello che la tela legge resta qui perché la rete non c'è.
+// Il contenuto dei file accanto resta chiuso come in un browser (tela sporca, regole CSS chiuse, errori senza testo)
+// col fusibile dei privilegi file:// spento (scripts/lib/fusibili-electron.js), non con `sandbox`, che in Chromium non
+// mostra più le immagini file:. `nosniff`: un .txt o un .json non gira come script né si applica come stile.
 const RETE = ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'];
 
 const fileDi = (input) => globalThis.SN_URL_NAV.fileDiQuestoComputer(input);
@@ -50,19 +53,53 @@ function indirizzoDi(percorso) {
   return require('node:url').pathToFileURL(percorso).href;
 }
 
-// { ok: true, percorso, url } o { ok: false, motivo: 'rete'|'tipo'|'assente'|'cartella', percorso }.
+// Il titolo della scheda di un file (#1905.14): quello della pagina, o il nome del file quando la pagina non ne ha uno
+// suo (un .txt, un HTML senza <title>), dove Chromium dà niente o l'indirizzo, anche codificato a metà («Fattura
+// %2312.txt», #2886.2). Anche il titolo d'attesa di una scheda rimandata (tabs.js, titoloInAttesa) passa di qui.
+function titoloDelFile(titolo, url) {
+  const t = String(titolo || '').trim();
+  const p = percorsoDi(url);
+  const nome = p ? path.basename(p) : '';
+  if (!nome) return t;
+  const barre = (s) => s.replace(/\\/g, '/');
+  const pieno = (s) => { try { return decodeURIComponent(s); } catch (_) { return s; } };
+  let decodificato = String(url || '');
+  try { decodificato = decodeURI(decodificato); } catch (_) {}
+  // L'ultimo pezzo dell'indirizzo a ogni grado di decodifica: Chromium ne mostra uno qualunque.
+  const coda = String(url || '').split('/').pop();
+  const forme = [...new Set([nome, coda, pieno(coda), (() => { try { return decodeURI(coda); } catch (_) { return coda; } })()])].filter(Boolean);
+  const indirizzo = !t || /^file:/i.test(t) || t === decodificato
+    || [t, pieno(t)].some((x) => forme.includes(x) || (/[\\/]/.test(x) && forme.some((f) => barre(x).endsWith(`/${barre(f)}`))));
+  return indirizzo ? nome : t;
+}
+
+// { ok: true, percorso, url, richiesto? } o { ok: false, motivo: 'rete'|'tipo'|'assente'|'cartella', percorso, ambigui? }.
+// `richiesto`: il percorso scritto, quando non c'era e si è preso l'unico file dal nome quasi uguale.
 async function giudica(input) {
-  const percorso = percorsoDi(input);
-  if (!percorso) return { ok: false, motivo: 'rete', percorso: String(input || '') };
+  const scritto = percorsoDi(input);
+  if (!scritto) return { ok: false, motivo: 'rete', percorso: String(input || '') };
+  const DR = require('./documentRead');
   // Già lo stat contatterebbe l'altro computer (/net/<host> del Mac, unità di rete di Windows): la regola è quella di
   // comandi e documenti, non una copia.
-  if (require('./documentRead').percorsoDiRete(percorso)) return { ok: false, motivo: 'rete', percorso };
+  if (DR.percorsoDiRete(scritto)) return { ok: false, motivo: 'rete', percorso: scritto };
+  let percorso = scritto;
   let st = null;
   try { st = await fs.promises.stat(percorso); } catch (_) {}
-  if (!st) return { ok: false, motivo: 'assente', percorso };
-  if (st.isDirectory()) return { ok: false, motivo: 'cartella', percorso };
-  if (!VISIBILI.has(path.extname(percorso).slice(1).toLowerCase())) return { ok: false, motivo: 'tipo', percorso };
-  return { ok: true, percorso, url: indirizzoDi(percorso) };
+  if (!st) {
+    // Un trattino diverso, un accento o una maiuscola: la stessa ricerca tollerante della lettura dei documenti.
+    const alt = await DR.risolviTollerante(scritto);
+    if (alt.path && !DR.percorsoDiRete(alt.path)) {
+      try { st = await fs.promises.stat(alt.path); percorso = alt.path; } catch (_) {}
+    }
+    if (!st) return { ok: false, motivo: 'assente', percorso: scritto, ...(alt.ambigui.length > 1 ? { ambigui: alt.ambigui, tipoAmbigui: alt.tipo } : {}) };
+  }
+  const richiesto = percorso !== scritto ? { richiesto: scritto } : {};
+  // #810.14 — un file interno di Filo (le chiavi) non si apre in una scheda che la chat poi leggerebbe.
+  const DatiFilo = require('./datiFilo');
+  if (DatiFilo.dentro(scritto) || DatiFilo.dentro(percorso)) return { ok: false, motivo: 'datiFilo', percorso, ...richiesto };
+  if (st.isDirectory()) return { ok: false, motivo: 'cartella', percorso, ...richiesto };
+  if (!VISIBILI.has(path.extname(percorso).slice(1).toLowerCase())) return { ok: false, motivo: 'tipo', percorso, ...richiesto };
+  return { ok: true, percorso, url: indirizzoDi(percorso), ...richiesto };
 }
 
 // Il percorso compare in quello che l'utente ha scritto, con barre di qualunque verso, %20 o spazi, «~» per la casa.
@@ -77,7 +114,7 @@ function scrittoDallUtente(percorso, parole) {
   if (!testo || !p) return false;
   const casa = norma(os.homedir());
   const forme = [p];
-  if (casa && p.startsWith(`${casa}/`)) forme.push(`~${p.slice(casa.length)}`);
+  if (casa && dentro(casa, p, { path: path.posix, stretto: true })) forme.push(`~/${path.posix.relative(casa, p)}`);
   return forme.some((f) => testo.includes(f));
 }
 
@@ -86,10 +123,7 @@ function scrittoDallUtente(percorso, parole) {
 const concessioni = new Map();
 let progressivo = 0;
 const chiave = (p) => (process.platform === 'win32' || process.platform === 'darwin' ? p.toLowerCase() : p);
-const dentro = (cartella, p) => {
-  const rel = path.relative(cartella, p);
-  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
-};
+const { dentro } = require('./dentroCartella');
 
 // La cartella di casa (o una che la contiene) e la radice di un disco non si concedono intere: lì ci sono chiavi,
 // profili e documenti che il file aperto non ha chiesto.
@@ -145,10 +179,9 @@ const cartelleDi = (cartella) => [...new Set([chiave(cartella), chiave(vero(cart
 
 // Sotto la cartella concessa: niente cartelle e file nascosti (.git, .ssh, .env), e solo tipi da pagina, così un file
 // senza estensione con dentro HTML non si apre come pagina.
+const nascosto = (cartella, p) => path.relative(cartella, p).split(/[\\/]/).some((s) => s.startsWith('.'));
 function permessoNellaCartella(cartella, p) {
-  const rel = path.relative(cartella, p);
-  if (rel.split(/[\\/]/).some((s) => s.startsWith('.'))) return false;
-  return RISORSE.has(path.extname(p).slice(1).toLowerCase());
+  return !nascosto(cartella, p) && RISORSE.has(path.extname(p).slice(1).toLowerCase());
 }
 
 // Il nome e il file vero devono stare tutti e due nella concessione: un «foto.png» che punta fuori non passa.
@@ -166,6 +199,7 @@ function concessioneDi(percorso) {
   return {
     cartelle: larga ? [] : cartelleDi(cartella),
     file: new Set([chiave(percorso), chiave(vero(percorso)), ...(larga ? nominati(percorso, cartella) : [])]),
+    base: percorso,
   };
 }
 
@@ -173,11 +207,13 @@ function concessioneDi(percorso) {
 async function servi(partizione, req) {
   if (!permesso(concessioni.get(partizione), percorsoDi(req.url))) return new Response('', { status: 403 });
   let r;
+  // Un file che non c'è fa fallire il caricamento, non una pagina bianca: la scheda mostra «File non trovato» (#1905.3).
   try { r = await require('electron').net.fetch(req, { bypassCustomProtocolHandlers: true }); } catch (_) {
-    return new Response('', { status: 404 });
+    return Response.error();
   }
   const h = new Headers(r.headers);
   h.set('Content-Security-Policy', CSP_DOCUMENTO);
+  h.set('X-Content-Type-Options', 'nosniff');
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 }
 
@@ -197,22 +233,73 @@ function preparaSessione(partizione = PARTIZIONE) {
   return s;
 }
 
+// La sessione di un file senza concessione: Filo la serve lo stesso, e ogni file risponde 403, mai il disco intero.
+function senzaConcessione() {
+  preparaSessione(PARTIZIONE);
+  return PARTIZIONE;
+}
+
 // Vero per una pagina della sessione di un file: lei e quello che apre restano senza rete, WebRTC compreso, che
 // esce per UDP senza passare né dalla CSP né dal proxy (_applySecurity in tabs.js lo manda solo al proxy).
 function inSessioneDiFile(wc) {
   try { return Boolean(wc && [...sessioni.values()].includes(wc.session)); } catch (_) { return false; }
 }
 
+// Il file della pagina «File non trovato» mostrata in `wc`, o null: vale solo nella sessione di un file, perché la
+// pagina d'errore si può aprire anche altrove con un indirizzo qualunque (#1905.3).
+function fileDellErrore(raw, wc) {
+  const NE = globalThis.SN_NET_ERROR;
+  if (!NE || !NE.isErrorPageUrl(raw) || !inSessioneDiFile(wc)) return null;
+  const p = NE.parse(raw);
+  return (p && p.file) || null;
+}
+
+// «Riprova» della pagina «File non trovato»: Chromium non lascia andare da filo: a file:, quindi la pagina chiede sé
+// stessa con `riprova=1` e il main carica il file (tabs.js, will-navigate). → il file da caricare, o null.
+function riprovaDellErrore(corrente, url, wc) {
+  const file = fileDellErrore(corrente, wc);
+  if (!file || fileDellErrore(url, wc) !== file) return null;
+  try { return new URL(url).searchParams.get('riprova') === '1' ? file : null; } catch (_) { return null; }
+}
+
+// Perché la scheda non ha caricato il suo file: 'assente' (spostato, cancellato) o 'illeggibile' (c'è, ma non si apre).
+function motivoDelFileNonCaricato(url) {
+  const p = percorsoDi(url);
+  return p && fs.existsSync(p) ? 'illeggibile' : 'assente';
+}
+
 // Da chiamare prima di caricare il file, da ogni strada che lo apre: dà la partizione della scheda nuova, o null.
-function concedi(input) {
+// `come`: la partizione della scheda da cui viene (collegamento, copia); se quella legge il file, la nuova legge lo stesso.
+// `base`: il file da cui la scheda chiusa aveva la concessione (baseDi), che riaperta riprende se copre il file (#1905.11).
+function concedi(input, { come = null, base = null } = {}) {
   const percorso = percorsoDi(input);
   if (!percorso || require('./documentRead').percorsoDiRete(percorso)) return null;
   progressivo += 1;
   const partizione = `${PARTIZIONE}:${progressivo}`;
-  concessioni.set(partizione, concessioneDi(percorso));
+  concessioni.set(partizione, concessionePer(percorso, { madre: come ? concessioni.get(come) : null, base }));
   preparaSessione(partizione);
   return partizione;
 }
+
+// Quella della madre se legge il file, quella della base se lo copre, altrimenti la sua: mai più larga di una delle tre.
+function concessionePer(percorso, { madre = null, base = null } = {}) {
+  if (madre && permesso(madre, percorso)) return { cartelle: [...madre.cartelle], file: new Set(madre.file), base: madre.base };
+  const pb = base ? percorsoDi(base) : null;
+  if (pb && pb !== percorso && !require('./documentRead').percorsoDiRete(pb)) {
+    const daBase = concessioneDi(pb);
+    if (permesso(daBase, percorso)) return daBase;
+  }
+  return concessioneDi(percorso);
+}
+
+// Il file da cui viene la concessione, se non è `url` stesso: chiusa, la scheda lo ricorda (pila, archivio, sessione
+// salvata) e riaperta vede ancora la cartella dell'indice, e Indietro ci torna.
+function baseDella(c, url) {
+  if (!c || !c.base) return null;
+  const p = percorsoDi(url);
+  return p && chiave(p) === chiave(c.base) ? null : indirizzoDi(c.base);
+}
+const baseDi = (partizione, url) => baseDella(partizione ? concessioni.get(partizione) : null, url);
 
 function revoca(partizione) {
   if (partizione) concessioni.delete(partizione);
@@ -223,5 +310,49 @@ function concessoDaLink(partizione, input) {
   return permesso(concessioni.get(partizione), percorsoDi(input));
 }
 
-module.exports = { PARTIZIONE, VISIBILI, percorsoDi, indirizzoDi, giudica, scrittoDallUtente, concedi, revoca, concessoDaLink, preparaSessione,
-  concessioneDi, permesso, inSessioneDiFile, CSP_DOCUMENTO };
+// Perché un collegamento da un file aperto non si segue, quando non è la sicurezza (#1905.15): sta nella cartella che
+// la scheda legge, ma è una cartella, un tipo che la scheda non mostra, o non c'è. null: resta fermato per sicurezza.
+const motivoDaLink = (partizione, input) => motivoNella(concessioni.get(partizione), input);
+function motivoNella(c, input) {
+  const p = percorsoDi(input);
+  if (!c || !p) return null;
+  const nella = (x) => c.cartelle.some((d) => dentro(d, x) && !nascosto(d, x));
+  if (!nella(chiave(p)) || !nella(chiave(vero(p)))) return null;
+  let st = null;
+  try { st = fs.statSync(p); } catch (_) {}
+  if (!st) return { motivo: 'assente', percorso: p };
+  return { motivo: st.isDirectory() ? 'cartella' : 'tipo', percorso: p };
+}
+
+// L'avviso di un file che non si apre in una scheda, da ogni strada: un documento che la scheda non mostra porta
+// «Apri col suo programma», che passa dalla porta del bottone in chat (handlers/file.js).
+function avvisaNonAperto(win, g) {
+  const a = require('./indirizzoFermato').avvisoFileNonAperto(g);
+  const programma = g.motivo === 'tipo' && require('./documentiTesto').apribileColProgramma(g.percorso);
+  const actions = programma ? [{ label: 'Apri col suo programma', apriFile: g.percorso }] : undefined;
+  try { win.webContents.send('shell:toast', { text: a.testo, opts: { unica: a.chiave, tipo: 'indirizzo_fermato', actions } }); } catch (_) {}
+}
+
+// Un file chiesto da un clic dell'utente su una pagina di Filo (il collegamento in chat, il filo della home): si apre,
+// o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. { ok, motivo? }.
+async function apriDaUnClic(win, url) {
+  const g = await giudica(url);
+  if (diCodice(g)) {
+    const r = await require('./fileCodice').apriInSchede([g.percorso], win);
+    return r.aperti.length ? { ok: true } : { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
+  }
+  if (!g.ok) {
+    avvisaNonAperto(win, g);
+    return { ok: false, motivo: g.motivo };
+  }
+  return { ok: !!win._filoTabs.openTab(g.url, { fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
+}
+
+// Un file che la scheda non mostra ma è codice: il suo posto è la vista codice dell'Editor (#1435, fileCodice.js).
+function diCodice(g) {
+  const L = globalThis.SN_LINGUAGGI_CODICE;
+  return !!(g && !g.ok && g.motivo === 'tipo' && g.percorso && L && L.riconosci(g.percorso).codice);
+}
+
+module.exports = { PARTIZIONE, VISIBILI, percorsoDi, indirizzoDi, titoloDelFile, giudica, diCodice, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, preparaSessione, senzaConcessione,
+  concessioneDi, permesso, inSessioneDiFile, fileDellErrore, riprovaDellErrore, motivoDelFileNonCaricato, apriDaUnClic, chiave, CSP_DOCUMENTO };

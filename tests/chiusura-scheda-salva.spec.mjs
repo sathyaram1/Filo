@@ -2,7 +2,7 @@
 // buttava via l'ultima modifica, perché una scheda distrutta non riceve
 // `pagehide`. La cura è in src/main/tabs/chiusuraConCaselle.js; qui si guarda dal lato utente.
 
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { readFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

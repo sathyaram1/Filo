@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { sorgenteHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const { mittenteDavanti, schedaDavanti } = require('../../src/main/services/davantiAgliOcchi.js');
@@ -48,7 +49,7 @@ test('chi prende gli avvisi e la riga del ripiego chiedono alla stessa regola', 
   const arrivata = /function rigaArrivata\(msg, sender\) \{([\s\S]*?)\n {2}\}/.exec(wallet)[1];
   assert.match(arrivata, /Davanti\.mittenteDavanti\(sender, msg && msg\.fuoco\)/);
   for (const f of ['src/content/popup.js', 'src/pages/dashboard/dashboard.js']) {
-    const src = readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
+    const src = f.endsWith('dashboard.js') ? sorgenteHome() : readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
     assert.match(src, /type: MSG\.KEY_FALLBACK_SHOWN, fuoco \}/, `${f} dice se ha il fuoco`);
   }
 });

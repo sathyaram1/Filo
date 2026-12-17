@@ -12,6 +12,7 @@
   'use strict';
 
   const Ragionamento = require('./ragionamentoRimandato');
+  require('../../../shared/filoContesto.js');
 
   const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
   const MODELS_ENDPOINT = 'https://openrouter.ai/api/v1/models';
@@ -59,10 +60,22 @@
   // dettatura) la si controlla qui, e se non la ammettono il rifiuto della chiave propria risale com'è.
   // `model` e `providerRouting` servono alla regola dei crediti (#830): coi crediti la richiesta di un modello fuori
   // politica non parte, e la chiave propria rifiutata non ripiega su di loro.
-  async function fetchWithKey(url, apiKey, makeInit, { ripiegoAmmesso = null, model = '', providerRouting = null } = {}) {
+  // `tettoPagabile`: la chiamata ha un tetto della risposta (`makeInit` riceve anche `tetto`), e un 402 «can only afford N»
+  // la rifà con la stessa chiave a N prima di qualunque ripiego: il credito regge una risposta normale (#1302.2).
+  async function fetchWithKey(url, apiKey, makeInit, { ripiegoAmmesso = null, model = '', providerRouting = null, tettoPagabile = false, tettoChiesto = null } = {}) {
     const startSource = await keySourceOf(apiKey);
     if (PAGA_FILO.has(startSource) && !(await ammessoCoiCrediti(model, providerRouting))) throw erroreCrediti(model);
-    let res = await fetch(url, makeInit(apiKey, { own: startSource === 'own' }));
+    let tettoSceso = null;
+    const invia = async (key, own) => {
+      const r = await fetch(url, makeInit(key, { own }));
+      if (r.ok || r.status !== 402 || !tettoPagabile) return r;
+      const n = tettoDelCredito(await r.clone().text().catch(() => ''), tettoChiesto);
+      if (n == null) return r;
+      const r2 = await fetch(url, makeInit(key, { own, tetto: n }));
+      if (r2.ok) tettoSceso = { chiesto: tettoChiesto || null, usato: n };
+      return r2;
+    };
+    let res = await invia(apiKey, startSource === 'own');
     let keyUsed = apiKey;
     let keyFallback = null;
     const W = global.SN_WALLET;
@@ -96,7 +109,7 @@
         // Il rifiuto si annota DOPO il ripiego: Crediti dice che Filo ha
         // usato i crediti solo se la personale ha risposto davvero.
         try {
-          res = await fetch(url, makeInit(alt.key, { own: false }));
+          res = await invia(alt.key, false);
         } catch (e) {
           try { await K.noteOwnKeyRefusal({ ...refused, served: false }); } catch (_) {}
           contaRipiego(refused.status, 'fallito');
@@ -119,7 +132,16 @@
     // rifiuto sa con quale chiave si era partiti e se il ripiego c'è stato
     // (e ha fallito), e chi lo racconta all'utente può dirlo per esteso.
     try { res.keySource = keySource; res.keyFallback = keyFallback; } catch (_) {}
-    return { res, keyUsed, keySource, keyFallback };
+    return { res, keyUsed, keySource, keyFallback, ...(tettoSceso && res.ok ? { tettoSceso } : {}) };
+  }
+
+  // Il tetto che il credito rimasto paga, dal 402 del router («can only afford 20000»); null se non lo dice, se non è
+  // sotto il tetto chiesto o se è sotto il minimo utile: lì il limite della settimana è raggiunto davvero (#3148).
+  const PUO_PAGARE = /can only afford\s+([\d.,]+)/i;
+  function tettoDelCredito(errText, chiesto) {
+    const n = numeroIn(String(errText || ''), PUO_PAGARE);
+    if (!n || n < TETTO_MINIMO) return null;
+    return Number(chiesto) > 0 && n >= Number(chiesto) ? null : Math.floor(n);
   }
 
   // Il ripiego dalla chiave propria ai crediti, per status ed esito: lo contano i contatori del servizio (#1472).
@@ -230,7 +252,7 @@
   function zdrApplies(model, ownKey) {
     if (ownKey) return false;
     const C = global.SN_CONST;
-    return !(C && typeof C.producerOnlyRule === 'function' && C.producerOnlyRule(model));
+    return !(C && typeof C.ritenzioneZeroRichiesta === 'function') || C.ritenzioneZeroRichiesta(model);
   }
 
   // Il corpo serializzato per la chiave con cui parte, col suo blocco `provider`.
@@ -281,9 +303,9 @@
   // `body` arriva senza `provider`: il blocco dipende dalla chiave con cui ogni invio parte (#962).
   async function postChat(body, apiKey, signal, routing) {
     const tools = !!body.tools;
-    const send = (b, key) => fetchWithKey(ENDPOINT, key, (k, { own } = {}) => ({
-      method: 'POST', headers: buildHeaders(k), body: payloadFor(b, routing, b.model, own, { tools }), signal,
-    }), { model: b.model, providerRouting: routing });
+    const send = (b, key) => fetchWithKey(ENDPOINT, key, (k, { own, tetto } = {}) => ({
+      method: 'POST', headers: buildHeaders(k), body: payloadFor(tetto ? { ...b, max_tokens: tetto } : b, routing, b.model, own, { tools }), signal,
+    }), { model: b.model, providerRouting: routing, tettoPagabile: true, tettoChiesto: b.max_tokens || null });
     const { reasoning: _omesso, ...senzaRagionamento } = body;
     const refusalKey = tools && body.reasoning
       ? JSON.stringify([body.model, providerBlock(routing, body.model, { tools }), providerBlock(routing, body.model, { tools, ownKey: true })])
@@ -555,7 +577,8 @@
     const b2 = err.tettoRetto ? { ...senza, max_tokens: err.tettoRetto } : senza;
     const second = await postChat(b2, first.keyUsed || apiKey, signal, providerRouting);
     if (second.res.ok && (!stream || second.res.body)) {
-      return { ...second, tettoSceso: { chiesto: tettoChiesto, usato: err.tettoRetto || null } };
+      const usato = second.tettoSceso ? second.tettoSceso.usato : (err.tettoRetto || null);
+      return { ...second, tettoSceso: { chiesto: tettoChiesto, usato } };
     }
     throw await httpError(second.res, { ...opts, maxTokens: b2.max_tokens, tettoProvato: tettoChiesto });
   }
@@ -734,26 +757,19 @@
 
   // Un rifiuto per il tetto della risposta: nessun host ammesso regge quel `max_tokens`. Si dice, col numero (#1097.3).
   const RIFIUTO_TETTO = /max[_ ]?(?:new[_ ])?tokens|max(?:imum)?[_ ](?:output|completion)[_ ]tokens|output token limit/i;
-  // Anthropic, anche dietro OpenRouter: «input length and `max_tokens` exceed context limit: 188240 + 21333 > 200000».
-  const CONTESTO = /maximum context|context[ _-]?(?:length|window)|tokens? limit exceeded|context limit:/i;
-  const SOMMA_ANTHROPIC = /context limit:?\s*([\d.,]+)\s*\+\s*([\d.,]+)\s*>\s*([\d.,]+)/i;
   const numeroIn = (s, re) => {
     const m = re.exec(s);
     const n = m ? Number(String(m[1]).replace(/[.,]/g, '')) : NaN;
     return Number.isFinite(n) && n > 0 ? n : null;
   };
-  // Finestra sforata da testo più tetto: { finestra, testo } quando il rifiuto ne dice le misure, null se è un altro errore.
+  // Finestra sforata: { finestra, testo, soloTesto } con le misure che il rifiuto dice, null se è un altro errore. Il
+  // riconoscitore è quello della chat che accorcia (filoContesto.js): con due, un rifiuto restava al vecchio errore (#1596.3).
   function sforoDiFinestra(errText, maxTokens) {
-    const s = String(errText || '');
-    if (!CONTESTO.test(s)) return null;
-    const somma = SOMMA_ANTHROPIC.exec(s);
-    const nella = (i) => (somma ? numeroIn(somma[i], /([\d.,]+)/) : null);
-    const finestra = numeroIn(s, /maximum context (?:length|window) (?:is|of) ([\d.,]+)/i)
-      || numeroIn(s, /limit exceeded:?\s*[\d.,]+\s*>\s*([\d.,]+)/i) || nella(3);
-    const chiesti = numeroIn(s, /requested (?:about )?([\d.,]+)/i) || numeroIn(s, /limit exceeded:?\s*([\d.,]+)\s*>/i);
-    const testo = numeroIn(s, /([\d.,]+) (?:tokens )?of (?:text )?input/i) || nella(1)
-      || (chiesti && chiesti > maxTokens ? chiesti - maxTokens : null);
-    return { finestra, testo };
+    const m = global.SN_FILO_CONTESTO.finestraPiena(errText);
+    if (!m) return null;
+    // Il chiesto conta anche il tetto, salvo nelle forme in cui sfora il solo testo.
+    const testo = m.ingresso || (m.soloTesto ? m.chiesti : (m.chiesti && m.chiesti > maxTokens ? m.chiesti - maxTokens : null));
+    return { finestra: m.max, testo, soloTesto: !!m.soloTesto };
   }
   // Il tetto più alto che l'host dice di reggere, quando lo scrive («max_tokens > 8192», «must be <= 4096»).
   const LIMITE_DICHIARATO = /max[_ ]?(?:new[_ ])?tokens`?[^0-9]{0,40}?(?:>|<=|≤|at most|less than or equal to|up to|maximum (?:is|of)|limit (?:is|of))\s*([\d.,]+)/i;
@@ -771,6 +787,7 @@
       return { ...(limite && limite < maxTokens ? { limite } : {}), ...(/\btools?\b/i.test(s) ? { strumenti: true } : {}) };
     }
     const { finestra, testo } = sforo;
+    if (sforo.soloTesto) return null;
     if (!finestra) return { memoria: true, stringibile: true };
     if (testo && testo >= finestra) return null;
     if (maxTokens > finestra / 2) {
@@ -1070,13 +1087,6 @@
     return map.get(String(model == null ? '' : model).trim().toLowerCase().replace(/^~/, '')) || [];
   }
 
-  // Lo stesso endpoint di un host: per etichetta quando ce l'hanno tutti e due (un fornitore può averne uno a
-  // ritenzione zero e uno no), altrimenti per nome.
-  function isZdrHost(h, zdr) {
-    const low = (s) => String(s || '').trim().toLowerCase();
-    return zdr.some((z) => (h.tag && z.tag ? low(h.tag) === low(z.tag) : !!low(h.name) && low(h.name) === low(z.name)));
-  }
-
   function forgetModelHosts() { hostsCache.clear(); zdrCache = { until: 0, map: null, pending: null }; }
 
   function joinNames(names) {
@@ -1114,7 +1124,7 @@
     if (!zdr) return { ok: true };
     const dichiarati = await zdrHostsOf({ apiKey, model });
     if (!Array.isArray(dichiarati)) return { ok: false, reason: 'zdrunknown', excluded: [] };
-    const senza = hosts.filter((h) => !isZdrHost(h, dichiarati));
+    const senza = C.hostSenzaRitenzione({ hosts, model, excluded, zdr: dichiarati });
     if (!senza.length) return { ok: true };
     return { ok: false, reason: senza.length === hosts.length ? 'zdr' : 'zdrmixed', excluded: uniqueNames(senza) };
   }

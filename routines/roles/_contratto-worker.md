@@ -147,26 +147,62 @@ cartella, e chi guida il
 giro ti dichiara fermo e rilascia il lavoro con un guasto. L'unica cosa da non fare è morire in silenzio: se
 non puoi proseguire, dichiaralo nel rilascio.
 
+## La sessione ha una fine
+
+Una sessione cloud si spegne da sola dopo circa otto ore, senza preavviso, e
+con lei muore chi lavora: il biglietto resta preso e chi riprende non sa dove
+eri (#3108). Un gancio te lo dice in tempo, con un avviso «LIMITE DELLA
+SESSIONE» due ore prima e uno all'ultima ora; `finish:check` si ferma da sé
+prima della fine. Al primo avviso aggiorna e consegna il piano, e non lanciare
+niente che non finisca in tempo. Se il lavoro non ci sta, consegna il piano
+aggiornato, aspetta o ferma i tuoi comandi e rilascia così:
+
+```bash
+node scripts/routine-channel.mjs release <biglietto> --role <il tuo ruolo> --ripresa "<dove sei arrivato>"
+```
+
+Non è un guasto né un esito: il lavoro torna in coda, e chi lo prende riparte
+dal tuo ramo e dal tuo piano. Se `finish:check` si è fermato per la fine della
+sessione, la riga «Controlli già verdi su …» che stampa va nel piano così
+com'è: è l'unico modo in cui la sessione dopo non rifà i verdi.
+
 ## Comandi lunghi
 
 La cache del contesto dura cinque minuti: una chiamata bloccante più lunga la
-trova scaduta, e il turno dopo ripaga tutto il contesto. Quindi un comando che
-può superare i **due minuti** va in **sottofondo**, col parametro
-`run_in_background` della chiamata Bash: mentre gira lavori ad altro, e quando
-finisce l'harness te lo avvisa da sé. Per un avviso a ogni riga di un log c'è
-lo strumento Monitor. Non chiudere il turno per aspettare: con la tua risposta
-finale i comandi in sottofondo muoiono, e l'avviso non arriva più. Quando resta
-solo da aspettare, l'attesa in primo piano è
-`node scripts/routine-channel.mjs aspetta <biglietto>`: sta sotto il timeout
-predefinito della chiamata, esce 0 quando nessun tuo processo lavora più nella
-cartella e nessun tuo sotto-agente è al lavoro, 5 quando lavorano ancora
-(rilancialo, subito). Il timeout della chiamata si
-dimensiona sulla **durata vera** del comando, mai sotto: un comando ucciso a
-metà va rifatto da capo. Lunghi di sicuro: le prove di un feedback (otto minuti
-e mezzo), `npm run finish:check` (mezzo minuto per ogni spec delle aree
-toccate, più qualche minuto di unit: un ramo largo passa l'ora; la durata
-prevista la stampa prima di partire, e in sottofondo gli dai il tetto più
-largo), l'installazione di Electron.
+trova scaduta, e il turno dopo riscrive tutto il contesto, che costa circa
+dieci volte rileggerlo. Quindi un comando che può superare i **due minuti**
+va in **sottofondo**, col parametro `run_in_background` della chiamata Bash:
+mentre gira lavori ad altro, e quando finisce l'harness te lo avvisa da sé. Per
+un avviso a ogni riga di un log c'è lo strumento Monitor. Non chiudere il turno
+per aspettare: con la tua risposta finale i comandi in sottofondo muoiono, e
+l'avviso non arriva più. Quando resta solo da aspettare, l'attesa in primo
+piano è `node scripts/routine-channel.mjs aspetta <biglietto>`: sta sotto il
+timeout predefinito della chiamata, esce 0 quando nessun tuo processo lavora
+più nella cartella e nessun tuo sotto-agente è al lavoro, 5 quando lavorano
+ancora (rilancialo, subito, in una chiamata nuova). Ogni rilancio è un turno
+che rilegge la cache invece di riscriverla: è il turno di controllo che la
+tiene viva. Due `aspetta` nella stessa chiamata (`||`, `;`, un ciclo) sommano
+le attese oltre il tetto qui sotto, e il gancio li rifiuta (#3247).
+
+Le prove si lanciano **sempre in sottofondo**, poi `aspetta`:
+`npm run finish:check`, `npm run test:unit` (da quattro a otto minuti),
+`npx playwright test` (le prove del giro, otto minuti e mezzo, e gli spec mirati),
+`spec-su-main`, `prova-test-nuovi`, `npm run test:prova`. **Nessuna chiamata in
+primo piano supera i quattro minuti e mezzo**: il suo `timeout` non va mai
+oltre 270000. Al timeout Claude Code non uccide il comando: lo sposta in
+sottofondo e continua, ma l'attesa fino a lì ha già fatto scadere la cache
+(#2793: nelle verifiche di #2555 le riscritture erano il 60% della spesa). In
+sottofondo invece il timeout è quanto il comando può girare: si dimensiona
+sulla **durata vera**, mai sotto, perché uno fermato a metà va rifatto da capo.
+`finish:check` stampa la durata prevista prima di partire (mezzo minuto per ogni
+spec delle aree toccate, più gli unit: un ramo largo passa l'ora), e gli dai il
+tetto più largo. Lunga di sicuro anche l'installazione di Electron.
+
+Un ramo largo non sta in un lancio solo: `finish:check` si ferma da sé prima
+del tetto di due ore, fra un lotto di spec e l'altro, ed esce con 40 e «Controlli
+a metà». Non è un guasto: rilancialo subito, in sottofondo e senza cambiare il
+ramo, e riprende dagli spec non ancora verdi. Se invece dice che la sessione si
+spegne fra poco, non rilanciarlo: segui «La sessione ha una fine».
 
 Dopo un'uscita 137 (processo ucciso) lancia `aspetta`: se `finish:check` si è
 interrotto a metà, ti dice cosa fare. Un `finish:check` che hai fermato tu
@@ -176,6 +212,10 @@ perché non ti serve più non è un guasto.
 `while` che dorme, `tail --pid`, `timeout N bash -c …`. In cloud l'harness
 blocca `sleep` in primo piano e chiede un permesso che nessuno approva: il
 worker resta fermo in silenzio finché la veglia non lo dichiara guasto (#1685).
+In primo piano un gancio rifiuta queste attese e i timeout oltre il tetto,
+dicendo la strada giusta (#3055). Nemmeno un sotto-agente in primo piano
+aspetta per te: tiene fermo il tuo turno senza tetto, e il gancio lo rifiuta
+(#3165).
 
 Un comando o un sotto-agente in sottofondo **si aspetta prima del rilascio**:
 finché un tuo processo lavora nella cartella o un tuo sotto-agente è al lavoro
@@ -190,9 +230,13 @@ stesso comando.
   detto no. La decisione NON è registrata da nessuna parte, e non c'è un altro
   posto dove depositarla. Leggi il motivo, correggi se puoi, altrimenti
   fermati. Non insistere e non aggirare.
-- **exit 3 — canale non raggiungibile**: lo script ha GIÀ ritentato da solo, e
-  il canale è giù davvero. Non ritentare a mano in loop: fermati, il lavoro
-  riprende quando il canale torna.
+- **exit 3 — canale non raggiungibile**: lo script ha GIÀ ritentato e
+  aspettato da solo. Non ritentare a mano in loop: fermati, il lavoro riprende
+  quando il canale torna. Due casi hanno la loro ultima riga, e vale quella:
+  «ESITO IGNOTO» (rilancia lo stesso comando identico, una volta: il server ridà
+  la risposta di una consegna già registrata; se al rilancio torna, l'ultima
+  riga dice di fermarti) e «GITHUB NON RISPONDE AL SERVER»
+  (dichiara il guasto `guasto: github` nel rilascio).
 - **exit 1 con "NESSUN BIGLIETTO"**: il server non è stato nemmeno chiamato, si
   è perso il promemoria del biglietto: non è un guasto né un rifiuto. Ripeti lo
   stesso comando con `--ticket <codice>` (il codice è nelle istruzioni con cui

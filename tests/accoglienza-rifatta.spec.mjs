@@ -28,8 +28,6 @@ async function useFakeKey(app) {
       apiKeys: { openrouter: 'k-test' },
       models: {
         [C.ACTIONS.FILO_CHAT]: 'deepseek-flash',
-        [C.ACTIONS.FILO_LESSON]: 'deepseek-flash',
-        [C.ACTIONS.FILO_COMPACT]: 'deepseek-flash',
         [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash',
       },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
@@ -45,7 +43,6 @@ async function stubAgents(app) {
     globalThis.__chatPrompts = [];
     const reply = (messages) => {
       const all = JSON.stringify(messages || []);
-      if (all.includes('integrare le nuove lezioni')) return 'PROFILO:\nAnna, insegnante.\n\nPREFERENZE:\nRisposte brevi.';
       if (all.includes('analizzare l')) return 'NESSUNA';
       if (all.includes('preparare la dashboard')) return JSON.stringify({ message: 'Buongiorno.', suggestions: [] });
       // Il correttore rilegge anche il campo della home: un testo incollato lo sveglia prima dell'invio.
@@ -185,8 +182,7 @@ test.describe('utente già accolto', () => {
   test('nell’intervista rifatta il modello non vede la memoria; la chat della carbonara sì, prima e dopo', async ({ app, shell, openTab }) => {
     test.setTimeout(150_000);
     await app.evaluate(async () => {
-      await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Fa il geometra in uno studio tecnico. Ha un gatto, Pepe.', PREFERENZE: 'Preferisce risposte brevi.' });
-      await globalThis.SN_FILO_MEMORY.appendLesson('Ha prenotato un volo per Lisbona.');
+      await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Fa il geometra in uno studio tecnico. Ha un gatto, Pepe.', PREFERENZE: 'Preferisce risposte brevi.', Viaggi: 'Ha prenotato un volo per Lisbona.' });
     });
     const carb = await carbonara(app, shell);
     const ultimo = () => app.evaluate(() => globalThis.__chatPrompts[globalThis.__chatPrompts.length - 1]);
@@ -221,8 +217,7 @@ test.describe('utente già accolto', () => {
   test('nell’intervista rifatta la memoria si legge quando la chiede l’utente, e una riga si toglie', async ({ app, shell, openTab }) => {
     test.setTimeout(150_000);
     await app.evaluate(async () => {
-      await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Fa il geometra in uno studio tecnico.\nHa un gatto, Pepe.', PREFERENZE: 'Preferisce risposte brevi.' });
-      await globalThis.SN_FILO_MEMORY.appendLesson('Ha prenotato un volo per Lisbona.');
+      await globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: 'Fa il geometra in uno studio tecnico.\nHa un gatto, Pepe.', PREFERENZE: 'Preferisce risposte brevi.', Viaggi: 'Ha prenotato un volo per Lisbona.' });
     });
     await pronta(app, shell);
     const intervista = await intervistaRifattaAltrove(app, shell, openTab);
@@ -550,7 +545,7 @@ test.describe('utente nuovo', () => {
     text: 'Piacere Anna. Come vuoi che ti scriva?',
     actions: [{ type: 'SALVA_LEZIONE', testo: ANNA }, { type: 'ONBOARDING', spunta: ['profilo'] }],
   };
-  const lezioni = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getLessonsBuffer().then((b) => b.map((l) => l.text)));
+  const lezioni = (app) => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory().then((m) => Object.values(m).join('\n').split('\n')));
 
   test('alla prima risposta niente popup: la riga corta dice cosa Filo ricorderà, e Annulla lo toglie', async ({ app, shell }) => {
     test.setTimeout(150_000);
@@ -574,11 +569,28 @@ test.describe('utente nuovo', () => {
 
     await riga.getByRole('button', { name: 'Annulla' }).click();
     await expect(riga).toContainText('Non me lo ricordo più.');
-    await expect(riga.getByRole('button')).toBeHidden();
+    await expect(riga.getByRole('button', { name: 'Annulla' })).toBeHidden();
+    // Tolta per sbaglio, si rimette da lì (#1835.1).
+    await expect(riga.getByRole('button', { name: 'Rimetti' })).toBeFocused();
     await expect.poll(() => lezioni(app), { timeout: 10_000 }).not.toContain(ANNA);
     // Tolta come «dimentica»: resta fra le nascoste del quaderno, da dove si rimette.
     const nascoste = await app.evaluate(() => globalThis.SN_FILO_MEMORY.quaderno().then((q) => q.nascoste.map((n) => n.testo)));
     expect(nascoste).toContain(ANNA);
+
+    // Riaperta dalle conversazioni, la chat del benvenuto ricorda l'Annulla già usato: niente tasto da ripremere (#1685.8).
+    const conDimenticata = () => app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => (l.find((c) => c.messages
+      .some((m) => (m.esiti || []).some((v) => v.ridisegno && v.ridisegno.output && v.ridisegno.output.dimenticato === 'si'))) || {}).id || ''));
+    await expect.poll(conDimenticata, { timeout: 10_000 }).not.toBe('');
+    // Finché il benvenuto è aperto la scheda ridisegna lui; chiuso, è una conversazione come le altre.
+    await page.getByRole('button', { name: 'Salta l’accoglienza' }).click();
+    await expect.poll(async () => (await onbState(app)).done, { timeout: 10_000 }).toBe(true);
+    await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(await conDimenticata())}`);
+    const riaperta = page.locator('.dash-lezione-accoglienza');
+    await expect(riaperta).toContainText('Non me lo ricordo più.', { timeout: 15_000 });
+    await expect(riaperta.getByRole('button', { name: 'Annulla' })).toBeHidden();
+    await riaperta.getByRole('button', { name: 'Rimetti' }).click();
+    await expect(riaperta).toContainText(`Mi ricorderò: «${ANNA}»`);
+    await expect.poll(() => lezioni(app), { timeout: 10_000 }).toContain(ANNA);
   });
 
   test('con un testo incollato davanti torna il riquadro coi rischi', async ({ app, shell }) => {

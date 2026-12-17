@@ -7,7 +7,10 @@
 
   // Chiavi da SOSTITUIRE invece di fondere: il loro contratto è «questa è la lista completa,
   // chi manca è stato rimosso»: togliere un nickname dalla UI deve cancellarlo davvero.
-  const REPLACE_KEYS = new Set(['modelRegistry', 'themeTokens']);
+  // `categorieElenchi` (#984): il riconoscimento di una categoria tolto per riprovarlo deve sparire davvero.
+  // `bluetoothNomi` (#2395), `wifiNomi` (#2400): un nome dato e poi tolto torna quello scelto da Filo; così la scelta di
+  // un dispositivo all'accensione (`bluetoothAccesiPer`, #2398) tolta torna quella per tutti.
+  const REPLACE_KEYS = new Set(['modelRegistry', 'themeTokens', 'categorieElenchi', 'bluetoothNomi', 'wifiNomi', 'bluetoothAccesiPer']);
 
   function deepMerge(target, source, path = '') {
     if (typeof target !== 'object' || target === null) return source;
@@ -45,7 +48,18 @@
     if (!stored.models && global.SN_TEST_MODELS && global.SN_TEST_MODELS.models) {
       stored.models = { ...global.SN_TEST_MODELS.models };
     }
-    return siti(deepMerge(DEFAULT_SETTINGS, stored));
+    return regole(deepMerge(DEFAULT_SETTINGS, stored));
+  }
+
+  function regole(settings) { return attesaAnteprima(siti(settings)); }
+
+  // L'attesa della prima carta d'anteprima (#430.1) arriva a chi la usa già nei limiti, da qualunque strada sia
+  // stata scritta (un backup a mano, un file vecchio): la barra non tiene una regola sua.
+  function attesaAnteprima(settings) {
+    const tp = settings && settings.tabPreview;
+    if (!tp || typeof tp !== 'object' || typeof global.SN_CONST.ritardoAnteprimaSchede !== 'function') return settings;
+    const ms = global.SN_CONST.ritardoAnteprimaSchede(tp);
+    return tp.ritardoMs === ms ? settings : { ...settings, tabPreview: { ...tp, ritardoMs: ms } };
   }
 
   // I siti dove Filo è spento si confrontano per nome: un indirizzo incollato prima di #843 («https://sito.it/x»)
@@ -69,7 +83,7 @@
 
   async function updateSettings(partial) {
     const current = await getSettings();
-    const merged = siti(deepMerge(current, partial));
+    const merged = regole(deepMerge(current, partial));
     await setSettings(merged);
     return merged;
   }

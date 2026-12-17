@@ -26,10 +26,9 @@ function filoWin() {
 }
 
 // La finestra del tab MITTENTE: in incognito i comandi devono agire lì, e i link restare
-// effimeri, invece di dirottare sulla principale. Ripiego su filoWin() senza mittente.
+// effimeri, invece di dirottare sulla principale. filoWin() solo senza mittente (src/main/mittente.js).
 function winOf(sender) {
-  const w = sender && sender.win;
-  return (w && w._filoTabs) ? w : filoWin();
+  return sender ? require('../mittente').finestraPerMittente(sender) : filoWin();
 }
 
 // Le schede web in cui LEGGI_PAGINA cerca la pagina prima di scaricarla: prima la finestra di chi chiede, poi le
@@ -46,18 +45,38 @@ function schedeLeggibili(sender) {
     for (const t of tm.tabs || []) {
       const wc = t && t.view && t.view.webContents;
       if (wc && /^https?:/i.test(String(t.url || ''))) out.push({ wc, url: t.url });
+      else if (wc && schedaDiFile(t)) out.push({ wc, url: t.url, file: true });
     }
   }
   return out;
 }
 
+// Di quale finestra e scheda è una pagina trovata da `schedeLeggibili`: chi agisce e chi mostra la cercano così.
+function schedaDelWc(wc) {
+  let finestre = [];
+  try { finestre = BrowserWindow.getAllWindows(); } catch (_) {}
+  for (const w of finestre) {
+    const tm = !w.isDestroyed() && w._filoTabs;
+    const tab = tm && (tm.tabs || []).find((t) => t && t.view && t.view.webContents === wc);
+    if (tab) return { tm, tab, win: w };
+  }
+  return null;
+}
+
+// Una scheda che mostra un file del computer nella sua sessione (#1905.3): per «questa pagina» vale come un sito.
+function schedaDiFile(t) {
+  return Boolean(t && /^file:/i.test(String(t.url || '')) && FileDelComputer().inSessioneDiFile(t.view && t.view.webContents));
+}
+const FileDelComputer = () => require('./fileDelComputer');
+
 // La chat vive nella dashboard, che è interna e non instradabile: «questa tab» è la scheda
-// web attiva, e se l'attiva è interna si ripiega sull'ultima web che l'utente guardava.
+// web attiva, e se l'attiva è interna si ripiega sull'ultima web che l'utente guardava. Una pagina del computer conta
+// come una web: chi agisce solo sul web lo controlla da sé (`schedaDiFile`), invece di ripiegare su un'altra scheda.
 function targetWebTab(sender) {
   const win = winOf(sender);
   const tm = win && win._filoTabs;
   if (!tm) return { win: null, tm: null, tab: null };
-  const isWeb = (t) => t && !t.isInternal && /^https?:\/\//i.test(t.url || '');
+  const isWeb = (t) => t && !t.isInternal && (/^https?:\/\//i.test(t.url || '') || schedaDiFile(t));
   const active = tm.tabs.find((t) => t.id === tm.activeId);
   if (isWeb(active)) return { win, tm, tab: active };
   const recent = tm.tabs.filter(isWeb).sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));
@@ -106,7 +125,9 @@ module.exports = {
   filoWin,
   winOf,
   schedeLeggibili,
+  schedaDelWc,
   targetWebTab,
+  schedaDiFile,
   bannerDellaScheda,
   nomeDellaScheda,
   refreshProxyRulesAllWindows,

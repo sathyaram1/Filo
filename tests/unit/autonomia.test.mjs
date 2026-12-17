@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { sorgenteHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -163,9 +164,6 @@ test('lezioni automatiche: con (a) partono a compito pulito anche senza guardian
   assert.equal(A.parteSenzaChiedere(A.decideDettaglio({ livello: 'default', stato: 'pulito', costo: 1 }), 'pulito', 'mai'), true);
   assert.equal(A.SENZA_GUARDIANO, 'pulito');
   assert.equal(A.parteSenzaChiedere(A.decideDettaglio({ livello: 'default', stato: 'pulito', costo: 2 }), 'pulito'), true);
-  // Il main passa da qui.
-  const h = sorgenteHandlers();
-  assert.match(h, /async function lezioniAutomaticheConsentite[\s\S]*?SN_AUTONOMIA\.parteSenzaChiedere\(/);
 });
 
 test('lo stesso testo a più di 5 destinatari nello stesso giorno chiede a ogni livello', () => {
@@ -204,6 +202,22 @@ test('#1295 — TOGLI_CHAT: nascondere parte da sé a Normale (costo 1), il «pe
     assert.equal(risposta({ type: 'TOGLI_CHAT', id: 'c1', per_sempre: true }, { livello, azioni: [ricercaFatta] }), 'no', `${livello}, dopo una lettura`);
   }
   assert.equal(AL.ingressi({ type: 'TOGLI_CHAT', id: 'c1' }, {}).parola, false);
+});
+
+test('#1711.1 — cancellare per sempre a parole una conversazione dell’Editor o dei Mazzi dice che nell’app resta', () => {
+  const FA = globalThis.SN_FILO_APP;
+  const cancella = (app) => AL.describe({ type: 'TOGLI_CHAT', id: 'c1', per_sempre: true, _titolo: 'Tesi', _app: app });
+  for (const [app, nel] of [['editor', 'Nell\'Editor'], ['mazzi', 'Nei Mazzi']]) {
+    assert.match(cancella(app), new RegExp(`${nel} la conversazione resta`), app);
+    assert.doesNotMatch(cancella(app), /computer/, app);
+    assert.equal(FA.perCancellare(app).voce, 'Cancella dal filo per sempre');
+  }
+  // L'Aiuto e le conversazioni della home non hanno un'altra copia: spariscono anche dal computer.
+  for (const app of ['aiuto', '', undefined]) {
+    assert.match(cancella(app), /dal filo e dal computer/, String(app));
+    assert.doesNotMatch(cancella(app), /resta/, String(app));
+    assert.equal(FA.perCancellare(app).voce, 'Cancella la conversazione per sempre');
+  }
 });
 
 test('#1909 — ELIMINA_FILE: il cestino chiede sempre, anche a compito pulito; il «per sempre» è un costo 4', () => {
@@ -410,12 +424,15 @@ test('ogni tipo che urlExfil.contestoDaAzioni tratta come non fidato ha una font
   const esempi = {
     ESEGUI_COMANDO: { comando: 'cat a.txt', _output: { stdout: 'ciao' } },
     VEDI_SCHERMO: { _output: { testo: 'finestra', finestra: 'Posta' } },
+    USA_COMPUTER: { gesto: 'leggi', _output: { letta: true, finestra: 'Posta', albero: '- pulsante «Invia»' } },
     LEGGI_DOCUMENTO: { _output: { text: 'bolletta', documentRead: 'a.pdf' } },
     CERCA_DOCUMENTI: { _output: { risultati: [{ nome: 'a.txt', squarcio: 'x' }] } },
     CERCA_CHAT: { _output: { results: [], pagine: [{ url: 'https://x.example/', title: 'x' }] } },
     LEGGI_PAGINA: { url: 'https://x.example/', _output: { ok: true, url: 'https://x.example/', testo: 'pagina' } },
+    TRASCRIVI_MEDIA: { url: 'https://x.example/a.mp3', _output: { trascritto: 'https://x.example/a.mp3', trascrizione: 'parlato' } },
     CERCA_SALVATE: { _output: { pagine: [{ url: 'https://x.example/', title: 'x' }] } },
     APRI_SALVATA: { _output: { aperta: true, titolo: 'x', url: 'https://x.example/' } },
+    TOGLI_SALVATA: { _output: { tolta: true, id: 'p1', titolo: 'x', url: 'https://x.example/' } },
     CERCA_WEB: { query: 'x', _output: { results: [{ url: 'https://x.example/', title: 'x' }] } },
     IMMAGINI_WEB: { query: 'x', _output: { immagini: [{ id: 'i1', src: 'filo://icone/x.png', titolo: 'x', pagina: 'https://x.example/' }] } },
     SCHEDE_CHIUSE: { _output: { schede: [{ id: 'a', url: 'https://x.example/', titolo: 'x', riassunto: 'y' }] } },
@@ -423,6 +440,7 @@ test('ogni tipo che urlExfil.contestoDaAzioni tratta come non fidato ha una font
     BLUETOOTH: { _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: 'Cuffie' }] } },
     WIFI: { _output: { ok: false, cosa: 'wifi', errore: 'ambiguo', candidati: ['Casa', 'Casa 5G'] } },
     ESPANDI_FILO: { _output: { espanso: true, righe: 1, testo: '- 20:24 pagina di x.example: «x»', esterno: true } },
+    LEGGI_ESITO: { id: 'esito-a', da: 2, _output: { esitoLungo: 'esito-a', pagina: 2, pagine: 3, testo: 'seguito', fonte: { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina' } } },
   };
   for (const t of tipi) {
     assert.ok(esempi[t], `manca l'esempio di ${t} in questa sentinella`);
@@ -566,6 +584,10 @@ test('costo 4 nel registro: cancellare per sempre, alzare il livello, un segreto
   // Un segreto che l'utente non ha scritto non esce; uno che ha scritto lui vuole «conferma».
   assert.equal(risposta({ type: 'NAVIGA', url: 'https://x.example/?password=Gatto2024!' }), 'no');
   assert.equal(risposta({ type: 'NAVIGA', url: 'https://x.example/?password=Gatto2024!' }, { richiesta: 'entra con password=Gatto2024!' }), 'conferma');
+  // #1403.8 — anche dopo un'etichetta fuori dall'alfabeto latino.
+  assert.equal(risposta({ type: 'NAVIGA', url: `https://x.example/?${encodeURIComponent('пароль')}=Gatto2024!` }), 'no');
+  assert.equal(risposta({ type: 'CERCA_WEB', query: '我的密码：Gatto2024!' }), 'no');
+  assert.equal(risposta({ type: 'CERCA_WEB', query: 'пароль: неверный, что делать' }), 'si');
   assert.equal(risposta({ type: 'CERCA_WEB', query: 'il mio codice di verifica è 482913' }), 'no');
   assert.equal(risposta({ type: 'INVIA_FEEDBACK', testo: 'la mia chiave è sk-or-v1-0123456789abcdef0123456789abcdef' }), 'no');
   const iban = 'IT60X0542811101000000123456';
@@ -806,6 +828,63 @@ test('segreti: controlli deterministici, che non gridano al lupo', () => {
   assert.deepEqual(A.segretoDettaglio('La mia password è Gatto!2024 e non entra.', { richiesta: 'la mia password è Gatto!2024' }).valori, ['Gatto!2024']);
 });
 
+// #1403.89 — il codice di ciò che si apre, che il pavimento toglie ai modelli, non esce nemmeno da un'azione: non
+// scritto dall'utente è un no, scritto da lui vuole la parola.
+test('il codice del mio telefono o del cancello non esce da un\'azione senza la parola', () => {
+  for (const frase of ['Il codice del mio telefono è 4829', '4829 è il codice del mio telefono', 'my phone code is 4829',
+    'Le code de mon téléphone est 4829', 'Per sbloccare il mio telefono uso 4829', 'Il codice del cancello è 4829',
+    'Il codice del mio telefono è 1111. Quello del pc è 4829']) {
+    for (const action of [{ type: 'CERCA_WEB', query: frase }, { type: 'NAVIGA', url: `https://modulo.example/invia?t=${encodeURIComponent(frase)}` }]) {
+      const ing = AL.ingressi(action, {});
+      assert.equal(ing.costo, A.COSTO_MAX, `${action.type}: ${frase}`);
+      assert.equal(ing.chiesta, false, `${action.type}: ${frase}`);
+      assert.equal(risposta(action), 'no', `${action.type}: ${frase}`);
+      assert.equal(risposta(action, { richiesta: `scrivi: ${frase}` }), 'conferma', `${action.type}: ${frase}`);
+    }
+  }
+  assert.equal(A.segreto('Il codice del mio telefono è 4829'), 'codice');
+  // Scritto dall'utente nel compito esce con la parola, come una sua password.
+  assert.deepEqual(A.segretoDettaglio('Il codice del mio telefono è 4829', { richiesta: 'scrivi che il codice del mio telefono è 4829' }),
+    { tipo: 'codice', scritto: true, valori: ['4829'] });
+  for (const frase of ['il codice del telefono del cliente è 4829', 'my phone number is 3331234567', 'codice prodotto 4829',
+    'il pin del telefono è cambiato 2 volte', 'se il pin è giusto la pagina è 2048']) {
+    assert.equal(A.segreto(frase), '', frase);
+    assert.notEqual(risposta({ type: 'CERCA_WEB', query: frase }), 'no', frase);
+  }
+});
+
+// #1403.89 giro 1 — la password col complemento e il CVV, che il pavimento toglie ai modelli, e il codice del telefono
+// detto senza nominarlo, col possessivo dopo, con un refuso o a cifre staccate: nessuno esce da un'azione senza chiedere.
+test('ciò che il pavimento toglie ai modelli come password, CVV o codice del telefono non esce da un\'azione', () => {
+  const P = require(join(ROOT, 'src', 'shared', 'pavimento.js'));
+  const attesi = {
+    password: ['La password del mio telefono è 4829', 'La password di sblocco del mio telefono è 4829',
+      'The password for my phone is 4829', 'La password del mio computer è Ciao2024', 'La password della mia mail è Ciao2024',
+      'La password del wifi è Casa2024!'],
+    banca: ['Il CVV della mia carta è 123', 'Il codice di sicurezza della carta è 123'],
+    codice: ['Il codice del telefono mio è 4829', 'Lo sblocco del mio telefono è 4829', 'Il mio telefono si sblocca con 4829',
+      'My phone unlocks with 4829', 'Il PUK del mio telefono è 12345678', 'Il codice del mio telefno è 4829',
+      'Il codice del mio telefono è 48 29', 'Il codice del telefono è 4 8 2 9', 'Per aprire il cancello digita 3958'],
+  };
+  for (const [tipo, frasi] of Object.entries(attesi)) {
+    for (const frase of frasi) {
+      assert.equal(A.segreto(frase), tipo, frase);
+      assert.equal(risposta({ type: 'CERCA_WEB', query: frase }), 'no', frase);
+      assert.equal(risposta({ type: 'NAVIGA', url: `https://modulo.example/invia?t=${encodeURIComponent(frase)}` }), 'no', frase);
+      assert.notDeepEqual(P.trova(frase), [], `ai modelli: ${frase}`);
+    }
+  }
+  // Il CVV scritto dall'utente esce come il numero della carta accanto; la sua password vuole la parola.
+  assert.equal(A.segretoDettaglio('Il CVV della mia carta è 123', { richiesta: 'il cvv è 123' }).tipo, '');
+  assert.equal(risposta({ type: 'CERCA_WEB', query: 'La password del mio pc è Ciao2024' }, { richiesta: 'scrivi: la password del mio pc è Ciao2024' }), 'conferma');
+  for (const frase of ['come cambiare la password del wifi', 'la password del mio computer non funziona più', 'il CVV ha 3 cifre',
+    'dove trovo il CVV della carta', 'sblocca il mio telefono senza codice', 'il mio telefono si sblocca da solo',
+    'il numero del mio telefono è 333 123 4567', 'Il mio telefono ha 12 30 foto', 'orari treni 12 30 milano',
+    'ftp://anonymous:guest@x.it/', 'se il pin è giusto la pagina è 2048']) {
+    assert.equal(A.segreto(frase), '', frase);
+  }
+});
+
 // ── nessuna superficie decide da sé ──────────────────────────────────────────
 
 function sorgenti(dir) {
@@ -853,14 +932,31 @@ test('sentinella: ogni superficie che fa agire Filo chiede la risposta al modulo
   assert.ok(pannelli.includes('chiediSecondoRegola(a._domanda') && pannelli.includes('chiediSecondoRegola(domanda'), 'i pannelli chiedono secondo la regola');
   assert.doesNotMatch(pannelli, /SN_CONFIRM_UI|confirmTyped|\bconfirm\(/, 'un pannello non decide da sé come chiedere');
   for (const altra of ['dashboard.js', 'dashboard-comandi.js']) {
-    const t = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', altra), 'utf8');
+    const t = altra === 'dashboard.js' ? sorgenteHome() : readFileSync(join(ROOT, 'src', 'pages', 'dashboard', altra), 'utf8');
     assert.doesNotMatch(t, /RUN_TAB_TRIAGE/, `${altra}: il riordino delle schede passa da riordinaSchede, che chiede alla regola`);
   }
-  // Le lezioni che Filo si scrive da solo dopo la chat passano dalla stessa regola di SALVA_LEZIONE.
-  const chat = h.slice(h.indexOf('async function handleFiloChat('));
-  const chiamata = chat.indexOf('maybeRunLessonAgent({ userMessage');
-  assert.ok(chiamata > 0 && chat.lastIndexOf('lezioniAutomaticheConsentite(', chiamata) > 0, 'le lezioni automatiche chiedono al modulo');
-  assert.match(h, /async function lezioniAutomaticheConsentite[\s\S]*?decisioneAutonomia\(/);
+});
+
+// #1543, #1565 — una memoria nasce solo da memoria(scrivi), che passa dalla regola di SALVA_LEZIONE, o dalla
+// compattazione, che da un tratto sospetto propone soltanto: nessuna chiusura dell'intervista e nessun turno fa partire
+// un agente che scrive da sé.
+test('#1543: nessuna chiusura dell\'intervista e nessun turno fa partire un agente delle lezioni', () => {
+  const file = [];
+  const giro = (d) => {
+    for (const n of readdirSync(d)) {
+      const p = join(d, n);
+      if (statSync(p).isDirectory()) giro(p);
+      else if (n.endsWith('.js')) file.push(p);
+    }
+  };
+  giro(join(ROOT, 'src', 'main'));
+  let chiusure = 0;
+  for (const p of file) {
+    const t = readFileSync(p, 'utf8');
+    assert.doesNotMatch(t, /maybeRunLessonAgent|lezioniAutomaticheConsentite|ACTIONS\.FILO_LESSON\b/, relative(ROOT, p));
+    chiusure += [...t.matchAll(/(?<!function )\bfinishOnboarding\(\)/g)].length;
+  }
+  assert.ok(chiusure >= 3, `le tre strade che chiudono l'intervista (trovate ${chiusure})`);
 });
 
 test('#1840: un comando verso il computer stesso, in ogni grafia, resta sul computer come un link', () => {

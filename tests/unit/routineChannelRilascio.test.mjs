@@ -479,6 +479,10 @@ function fintoServer(rispondi) {
       res.end(JSON.stringify(r));
     });
   });
+  // Le prove lo aprono prima del deposito git: se il deposito fallisce il server resta aperto, e non deve tenere vivo il
+  // file, che con `node --test` da solo restava appeso invece di finire rosso (#3004). Sentinella:
+  // tests/unit/rilascioDepositoRotto.test.mjs.
+  srv.unref();
   return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok({ srv, port: srv.address().port, ricevute })));
 }
 // Il figlio non vede la sessione che lancia i test, come sotto `npm run test:unit`: col file lanciato a mano in una
@@ -599,6 +603,32 @@ describe('release da riga di comando', () => {
       assert.equal(r.code, 0, `stderr: ${r.se}`);
       const rilascio = ricevute.find((x) => x.url.includes('routineRelease'));
       assert.deepEqual(rilascio.body, { ticket: 'tkt-cli', fault: 'motivo', domandaAlRilascio: true });
+    } finally { srv.close(); }
+  });
+
+  // #3108: chi guarda il feedback deve trovare il perché di un rilascio senza esito, anche senza rapporto generato.
+  test('--ripresa riuscito: niente guasto, «dove sono arrivato» nel rapporto, e chi rilascia legge che il lavoro torna in coda', async () => {
+    const { srv, port, ricevute } = await fintoServer(() => ({ status: 200, reply: { ok: true } }));
+    const { origin, work } = scena();
+    const env = { FILO_ROUTINE_API: `http://127.0.0.1:${port}`, FILO_REPO_ROOT: work, FILO_NO_BEAT: '1' };
+    const rilasci = () => ricevute.filter((x) => x.url.includes('routineRelease'));
+    try {
+      g(work, ['checkout', '-q', '-b', 'worker/ripresa']);
+      commitFile(work, 'lavoro.js');
+      const r = await cli(['release', 'tkt-cli', '--role', 'resolver', '--ripresa', 'parti 1-3 fatte, restano i controlli'], env);
+      assert.equal(r.code, 0, `stderr: ${r.se}`);
+      assert.match(r.so, /rilasciato per la ripresa: il lavoro torna in coda/);
+      assert.equal(remoteSha(origin, 'worker/ripresa'), g(work, ['rev-parse', 'HEAD']), 'il ramo parte prima del rilascio');
+      const conRapporto = rilasci()[0].body;
+      assert.equal(conRapporto.fault, undefined, 'la ripresa non è un guasto');
+      assert.ok(conRapporto.report.notes.some((n) => /^ripresa: .*Dove sono arrivato: parti 1-3 fatte, restano i controlli$/.test(n)), JSON.stringify(conRapporto.report.notes));
+
+      const nudo = await cli(['release', 'tkt-cli', '--role', 'resolver', '--senza-push', '--senza-rapporto', '--ripresa', 'solo il piano'], env);
+      assert.equal(nudo.code, 0, `stderr: ${nudo.se}`);
+      const senzaRapporto = rilasci()[1].body;
+      assert.equal(senzaRapporto.fault, undefined);
+      assert.deepEqual(senzaRapporto.report.notes.length, 1);
+      assert.match(senzaRapporto.report.notes[0], /Dove sono arrivato: solo il piano$/);
     } finally { srv.close(); }
   });
 

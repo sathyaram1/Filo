@@ -36,6 +36,15 @@ const premi = (app, keyCode, modifiers = []) => app.evaluate(({ BrowserWindow },
   t.view.webContents.sendInputEvent({ type: 'keyDown', keyCode: kc, modifiers: mod });
   t.view.webContents.sendInputEvent({ type: 'keyUp', keyCode: kc, modifiers: mod });
 }, [keyCode, modifiers]);
+// Ctrl+Tab porta alla scheda scelta quando Ctrl si lascia (#2376): il rilascio va dove adesso sta la tastiera.
+const ctrlTab = (app) => app.evaluate(async ({ BrowserWindow, webContents }) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+  const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
+  t.view.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Tab', modifiers: ['control'] });
+  t.view.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Tab', modifiers: ['control'] });
+  await new Promise((r) => setTimeout(r, 20));
+  (webContents.getFocusedWebContents() || w.webContents).sendInputEvent({ type: 'keyUp', keyCode: 'Control', modifiers: [] });
+});
 // Una voce della barra dei menu, come un clic (su Windows e Linux i suoi tasti li prende la pagina).
 const voceDellaBarra = (app, etichetta) => app.evaluate(({ Menu }, label) => {
   const cerca = (voci) => {
@@ -83,7 +92,7 @@ test('Ctrl+Shift+T che ridà una scheda chiusa subito senza navigarci, e Ctrl+L 
   await sito.waitForSelector('#ok');
   await premi(app, 'L', ['control']);
   await expect.poll(() => attiva(app).then((a) => a.url)).toMatch(/^filo:\/\/newtab\//);
-  await premi(app, 'Tab', ['control']);
+  await ctrlTab(app);
   await expect.poll(() => voce(app, 'tasto_da_browser', 'aspettativa_mancata:ctrl_l')).toBe(1);
   expect(await voce(app, 'tasto_da_browser', 'ctrl_tab')).toBe(1);
 });
@@ -161,14 +170,13 @@ document.addEventListener('click', function () { document.getElementById('menu-s
 
   await page.locator('#area').click({ button: 'right', position: { x: 60, y: 50 } });
   await expect.poll(() => voce(app, 'contesto_box', 'pagina')).toBe(1);
-  await menuDi(page).locator('.sn-menu .sn-menu-split-main', { hasText: 'Menu di Sito di prova' }).click();
+  await menuDi(page).icona('siteMenu').and(menuDi(page).voce('Menu di Sito di prova')).click();
   await expect(page.locator('#menu-suo')).toBeVisible();
   await expect.poll(() => voce(app, 'menu_nativo_scelto', 'menu_del_sito:voce')).toBe(1);
 
   await page.mouse.click(600, 400);
   await page.locator('#area').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu .sn-menu-split-arrow').first().hover();
-  await menuDi(page).locator('.sn-menu-sub .sn-menu-item', { hasText: 'Aprilo subito col tasto destro' }).click();
+  await menuDi(page).variante(menuDi(page).icona('siteMenu'), 'Aprilo subito col tasto destro');
   await expect.poll(() => voce(app, 'menu_nativo_scelto', 'menu_del_sito:sempre_acceso')).toBe(1);
 
   const pref = await openTab('filo://preferences/preferences.html');

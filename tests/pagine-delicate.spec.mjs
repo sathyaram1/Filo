@@ -8,6 +8,10 @@ import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
 import { livelloPrivacy } from './helpers/privacy.mjs';
+import { fileURLToPath } from 'node:url';
+
+// Gli appunti hanno un file loro (#1258): si leggono dal loro modulo, caricato anche prima della prima copia.
+const APPUNTI = fileURLToPath(new URL('../src/main/services/cronologiaAppunti.js', import.meta.url));
 
 const SEGRETO = 'Saldo disponibile 12.345,67 euro bonifico a Mario Rossi';
 
@@ -451,14 +455,14 @@ test('screenshot e immagini copiate da una pagina delicata non vanno al modello 
   const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   const nelContenuto = (titolo, codice) => nelContenutoDi(app, titolo, codice);
   // La voce entra negli appunti prima della descrizione; un sito non legge né scrive gli appunti, lo fa il main.
-  const voce = (u) => app.evaluate(async ({}, { u }) => {
-    const l = await globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
+  const voce = (u) => app.evaluate(async ({}, { u, p }) => {
+    const l = await process.mainModule.require(p).leggi();
     const v = l.find((x) => x.dataUrl === u);
     return v ? v.description : null;
-  }, { u });
+  }, { u, p: APPUNTI });
   const descrivi = async (titolo, u) => {
-    await app.evaluate(({}, { u }) => globalThis.SN_STORAGE.setRaw(globalThis.SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY,
-      [{ type: 'image', dataUrl: u, description: 'Descrizione…', ts: Date.now() }]), { u });
+    await app.evaluate(({}, { u, p }) => process.mainModule.require(p).importa(
+      [{ type: 'image', dataUrl: u, description: 'Descrizione…', ts: Date.now() }]), { u, p: APPUNTI });
     return nelContenuto(titolo, `SN_ACTIONS.requestImageDescription(${JSON.stringify(u)})`);
   };
   const immagini = async () => (await mandato(app)).filter((m) => m.testo.includes('image_url'));
@@ -482,7 +486,7 @@ test('screenshot e immagini copiate da una pagina delicata non vanno al modello 
 });
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
-const cronologiaAppunti = (app) => app.evaluate(() => globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []));
+const cronologiaAppunti = (app) => app.evaluate((_e, p) => process.mainModule.require(p).leggi(), APPUNTI);
 // Lo screenshot del tasto destro, senza il file nella cartella Download: il nome che gli darebbe resta nella pagina.
 // Il clic è il gesto che la voce del menu darebbe; la foto di una scheda appena aperta può tornare vuota, e si riprova.
 async function screenshotDi(app, page, titolo) {
@@ -590,8 +594,8 @@ test('uno screenshot della banca incollato col menu su un altro sito non va al m
     // Sotto le immagini già incollate: il tasto destro su un'immagine apre il suo menu, senza Incolla.
     await chat.locator('#ce').click({ button: 'right', position: { x: 300, y: 170 } });
     // Lo strato del menu nasce al primo tasto destro: si cerca di nuovo finché c'è.
-    await expect.poll(() => menuDi(chat).locator('.sn-menu-paste-main').count(), { timeout: 10_000 }).toBeGreaterThan(0);
-    await menuDi(chat).locator('.sn-menu-paste-main').click();
+    await expect.poll(() => menuDi(chat).incolla.count(), { timeout: 10_000 }).toBeGreaterThan(0);
+    await menuDi(chat).incolla.click();
   };
   await incolla(banca.dataUrl);
   await expect(chat.locator('#ce img')).toHaveCount(1, { timeout: 10_000 });
@@ -632,62 +636,20 @@ test('spenta in Preferenze la descrizione di screenshot e immagini, lo screensho
   expect((await mandato(app)).filter((m) => m.testo.includes('image_url')).length).toBe(1);
 });
 
-// #1545, #1274.1 — due funzioni facoltative che partono da sole, la categoria delle pagine salvate e il nome dei file
-// scaricati: da una pagina delicata la prima manda solo il tipo, la seconda niente.
+// #1274.1 — il nome dei file scaricati, che parte da solo: da una pagina delicata niente. (La categoria delle pagine
+// salvate, l'altra funzione di #1545, non c'è più: #979.)
 const DALLE_PREFERENZE = { tab: { id: 5, url: 'filo://preferences/preferences.html' }, url: 'filo://preferences/preferences.html' };
 const impostaDaFilo = (app, settings) => app.evaluate(async ({}, { s, da }) => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: s }, da), { s: settings, da: DALLE_PREFERENZE });
-const categorizzazioni = async (app) => (await mandato(app)).filter((m) => m.testo.includes('Categorizza'));
 
-test('salvata per dopo con le categorie accese: di una pagina di posta al modello va il tipo, di una qualunque titolo e testo', async ({ app }) => {
+test('salvata per dopo con l\'interruttore delle categorie rimasto acceso da prima: al modello non parte niente', async ({ app }) => {
   await modelliFinti(app);
   await impostaDaFilo(app, { featureFlags: { categorize: true } });
-  await livelloPrivacy(app, 'delicate');
   const salva = (page) => app.evaluate(async ({}, p) => globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.SAVE_PAGE, page: p }), page);
-  await salva({ url: 'https://mail.google.com/mail/u/0/#inbox', title: 'Posta in arrivo (3) - mario.rossi@gmail.com', description: '', excerpt: SEGRETO });
-  await expect.poll(async () => (await categorizzazioni(app)).length, { timeout: 8000 }).toBe(1);
-  const [posta] = await categorizzazioni(app);
-  expect(posta.testo).toContain('posta');
-  for (const segreto of ['mail.google.com', 'mario.rossi', 'Posta in arrivo', '12.345,67']) expect(posta.testo).not.toContain(segreto);
-
-  await salva({ url: 'https://it.wikipedia.org/wiki/Gatto', title: 'Gatto - Wikipedia', description: '', excerpt: 'Il gatto domestico' });
-  await expect.poll(async () => (await categorizzazioni(app)).length, { timeout: 8000 }).toBe(2);
-  const normale = (await categorizzazioni(app))[1];
-  expect(normale.testo).toContain('Gatto - Wikipedia');
-  expect(normale.testo).toContain('Il gatto domestico');
-});
-
-// Il segno dell'incognito arriva davvero dalla finestra: lo stesso salvataggio, dal tasto destro della scheda, nelle due finestre.
-test('salvata per dopo da una finestra in incognito con le categorie accese, al modello non parte niente; da una normale sì', async ({ app, shell, testServer }) => {
-  await modelliFinti(app);
-  await impostaDaFilo(app, { featureFlags: { categorize: true } });
-  await shell.evaluate(() => window.filoShell.openIncognito());
-  await expect.poll(() => app.evaluate(({ BrowserWindow }) =>
-    !!BrowserWindow.getAllWindows().find((w) => w._filoIncognito && w._filoTabs)), { timeout: 15_000 }).toBe(true);
-  const url = testServer.html('<!doctype html><title>Ricetta del pane</title><body><p>Farina, acqua e lievito madre.</p></body>', { pubblico: true });
-  const salvaDa = (incognito) => app.evaluate(async ({ BrowserWindow }, { url, incognito }) => {
-    const tm = BrowserWindow.getAllWindows().find((w) => !!w._filoIncognito === incognito && w._filoTabs)._filoTabs;
-    const id = tm.openTab(url);
-    const t0 = Date.now();
-    let tab = null;
-    while (Date.now() - t0 < 10_000) {
-      tab = tm.tabs.find((t) => t.id === id);
-      const pronta = tab && tab.view && await tab.view.webContents.executeJavaScript(
-        'document.documentElement.dataset.filoContentReady === "1"').catch(() => false);
-      if (pronta) break;
-      await new Promise((r) => setTimeout(r, 100));
-    }
-    const code = `chrome.runtime.sendMessage({ type: 'save_page', page: { url: location.href, title: document.title, description: '', excerpt: document.body.innerText } })`;
-    const res = await tab.view.webContents.executeJavaScriptInIsolatedWorld(999, [{ code }], true);
-    return Boolean(res && res.ok);
-  }, { url, incognito });
-
-  expect(await salvaDa(true)).toBe(true);
-  await new Promise((r) => setTimeout(r, 2500));
-  expect(await categorizzazioni(app)).toEqual([]);
-
-  expect(await salvaDa(false)).toBe(true);
-  await expect.poll(async () => (await categorizzazioni(app)).length, { timeout: 8000 }).toBe(1);
-  expect((await categorizzazioni(app))[0].testo).toContain('lievito madre');
+  const r = await salva({ url: 'https://it.wikipedia.org/wiki/Gatto', title: 'Gatto - Wikipedia', description: '', excerpt: 'Il gatto domestico' });
+  expect(r.ok).toBe(true);
+  await new Promise((x) => setTimeout(x, 2500));
+  // Il saluto della home elenca le pagine salvate per dopo, ed è il suo lavoro: qui conta che non parta la categoria.
+  expect((await mandato(app)).filter((m) => m.tipo !== 'home' && m.testo.includes('Gatto'))).toEqual([]);
 });
 
 async function scaricaDa(nome, corpo, { shell, openTab, testServer }) {

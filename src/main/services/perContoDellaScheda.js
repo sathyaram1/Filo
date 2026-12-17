@@ -223,15 +223,24 @@ function richiestaDiRete(ses, url, { headers = {}, credenziali = 'omit', iniziat
 
 const dip = { richiesta: richiestaDiRete };
 
+// Quando a chiedere i byte è un sito (#589.1, #1527): senza il menu di Filo aperto in quel riquadro della scheda in vista
+// niente cookie e niente rete di casa; col menu, cookie solo verso l'host del riquadro, a ogni rimando. PURA.
+function perUnSitoDopoIlMenu(sender, menuAperto) {
+  let host = '';
+  try { host = menuAperto ? new URL(paginaDi(sender)).hostname : ''; } catch (_) { host = ''; }
+  return host ? { credenziali: 'include', cookieSoloSu: host, lanSeLaPaginaCiSta: true } : { credenziali: 'omit', lanSeLaPaginaCiSta: false };
+}
+
 // GET per conto della scheda di `sender`. Torna una Response; lancia su schema, rete interna, rimando rifiutato.
 //   credenziali       'omit' (anteprime, llms.txt) o 'include' (i byte di un'immagine, coi cookie che avrebbe la pagina)
 //   conReferer        presenta la pagina come la presenterebbe lei, al massimo l'origine; `politiche` la stringono
 //   redirectAmmesso   (partenza, prossimo) → vero se il rimando si segue
 //   lanSeGiaDiPartenza  un indirizzo di casa in https si legge restando sulla sua origine (vedi safe-fetch.js)
 //   lanSeLaPaginaCiSta  la rete di casa si raggiunge solo per una pagina che ci sta già (le foto del NAS)
+//   cookieSoloSu      con 'include', i cookie vanno solo a quest'host: un rimando verso un altro parte senza
 async function perContoDellaScheda(sender, url, {
   credenziali = 'omit', accetta = '', signal, maxRedirect = 5, redirectAmmesso, conReferer = false, politiche = [],
-  lanSeGiaDiPartenza = false, lanSeLaPaginaCiSta = false,
+  lanSeGiaDiPartenza = false, lanSeLaPaginaCiSta = false, cookieSoloSu = '',
 } = {}) {
   const wc = sender && sender.wc;
   if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) throw new Error('no-sender');
@@ -269,8 +278,9 @@ async function perContoDellaScheda(sender, url, {
     const headers = { 'User-Agent': ua, Accept: accetta, Referer: referer };
     // La politica dichiarata deve dare lo stesso Referer che mandiamo: il servizio di rete di Chromium annulla le
     // richieste che non tornano.
-    const iniziatore = credenziali === 'include' ? iniziatorePer(origine, u.href) : '';
-    const passo = await dip.richiesta(ses, u.href, { headers, credenziali, iniziatore, referrerPolicy: referer ? 'strict-origin' : 'no-referrer', signal });
+    const conCookie = credenziali === 'include' && (!cookieSoloSu || u.hostname === cookieSoloSu) ? 'include' : 'omit';
+    const iniziatore = conCookie === 'include' ? iniziatorePer(origine, u.href) : '';
+    const passo = await dip.richiesta(ses, u.href, { headers, credenziali: conCookie, iniziatore, referrerPolicy: referer ? 'strict-origin' : 'no-referrer', signal });
     if (passo.rimando) {
       let prossimo;
       try { prossimo = new URL(passo.rimando, u.href); } catch (_) { throw new Error('bad-url'); }
@@ -287,6 +297,7 @@ async function perContoDellaScheda(sender, url, {
 
 module.exports = {
   perContoDellaScheda,
+  perUnSitoDopoIlMenu,
   // Usa la stessa porta di dip.richiesta: una prova che la sostituisce vale anche per il «Riprova» (riprovaConPagina.js).
   richiestaDiRete: (...a) => dip.richiesta(...a),
   refererPerConto,

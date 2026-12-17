@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <title>Tastiera di Filo</title>
+  <link rel="stylesheet" href="filo://style/theme.css" />
+  <link rel="stylesheet" href="tastiera.css" />
+</head>
+<body>
+  <div id="tastiera" class="tastiera" role="group" aria-label="Tastiera su schermo">
+    <div id="testata" class="testata">
+      <span class="presa" aria-hidden="true"></span>
+      <button type="button" id="chiudi" class="chiudi" aria-label="Chiudi" data-tip="Chiudi"></button>
+    </div>
+    <div id="tasti" class="tasti"></div>
+    <div id="maniglia" class="maniglia" aria-label="Ridimensiona"></div>
+  </div>
+
+  <script src="filo://shared/themeTokens.js"></script>
+  <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/tastieraSchermo.js"></script>
+  <script src="tastiera.js"></script>
+</body>
+</html>

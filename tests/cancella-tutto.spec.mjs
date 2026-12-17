@@ -3,7 +3,7 @@
 // Senza il tasto e la cancellazione all'avvio è rossa: memoria, chat, editor, salvati e archivio tornavano tutti.
 
 import { test, expect, chiudiApp, argomentiScala, aspettaFinestra } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, lstatSync, writeFileSync } from 'node:fs';
@@ -199,7 +199,7 @@ test('con la scelta spuntata se ne va anche l\'identità dei crediti', async () 
     writeFileSync(join(userData, 'wallet.bin'), 'chiave finta');
     const page = await apriConferma(app, shell);
     await expect(page.locator('#sec-wipe-identity-row')).toBeVisible();
-    await expect(page.locator('#sec-wipe-identity-desc')).toContainText('non si raggiungono più');
+    await expect(page.locator('#sec-wipe-identity-desc')).toContainText('chiede un posto nuovo');
     await page.locator('#sec-wipe-identity').check();
     await page.locator('#sec-wipe-word').fill('conferma');
     await page.locator('#sec-wipe-word').press('Enter');

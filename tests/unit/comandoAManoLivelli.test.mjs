@@ -70,3 +70,21 @@ test('la home chiede prima di mostrare il comando, e il no non lancia niente', (
   const c = leggi('src', 'pages', 'dashboard', 'dashboard-comandi.js');
   assert.match(c, /if \(partito === false\) rimettiNellaBarra\(/, 'col no il comando torna nella barra');
 });
+
+// #892.3 — per un comando scritto a mano conta chi l'ha scritto, non quello che la conversazione ha letto: le frasi
+// delle Preferenze e del manifesto lo dicono, e non promettono «le stesse regole» dei comandi di Filo.
+test('Preferenze e manifesto dicono che per il comando a mano conta chi l\'ha scritto, non quello che Filo ha letto', async () => {
+  const { createRequire } = await import('node:module');
+  const require = createRequire(import.meta.url);
+  require(join(ROOT, 'src', 'shared', 'capabilities.js'));
+  require(join(ROOT, 'src', 'shared', 'autonomia.js'));
+  const voce = globalThis.SN_CAPABILITIES.get('terminal-mode');
+  // Le frasi su cosa chiede un comando la pagina le prende da SN_AUTONOMIA (#892.6): si legge il paragrafo riempito.
+  const prefs = corpoDa(leggi('src', 'pages', 'preferences', 'preferences.html'), '<section id="sec-terminal">', '</p>')
+    .replace(/<span data-frase-terminale="(\w+)"><\/span>/g, (_, n) => globalThis.SN_AUTONOMIA.FRASI_TERMINALE[n]);
+  for (const [dove, testo] of [['manifesto', voce.desc], ['Preferenze', prefs]]) {
+    assert.match(testo, /conta chi ha scritto il comando, non quello che (Filo|la conversazione) ha letto/, dove);
+    assert.doesNotMatch(testo, /stesse regole/, `${dove}: il comando a mano non segue la regola delle letture`);
+    assert.doesNotMatch(testo, /[.»][A-ZÀ-Ý]/, `${dove}: manca uno spazio dopo la fine di una frase`);
+  }
+});

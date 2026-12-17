@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 import { mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +30,8 @@ async function apri(openTab, { recap = RECAP, stato = { parallelismo: 4, paralle
         window.__rc.letture += 1;
         return fallisce ? { ok: false, error: 'Il server non risponde.' } : { ok: true, recap, stato };
       }
+      // Il taccuino da recuperare ha la sua prova (manage-taccuino.spec.mjs): qui non c'è niente da recuperare.
+      if (msg && msg.type === 'manutentore_taccuino_get') return { ok: true, attuale: null, messoDaParte: null, indicazioniNonFidate: [] };
       if (msg && msg.type === 'automation_sessions_get') return { ok: true, letto: true, maxSessions: 20, priorityAccount: 'B', accountAOff: false, accountBOff: false, manutentoreAcceso: true };
       if (msg && msg.type === 'automation_sessions_set') {
         const { type: _t, ...campi } = msg;
@@ -68,8 +71,8 @@ test('l\'owner vede l\'ultimo recap, come testo, e sfoglia i giorni prima', asyn
   // Dal tasto destro: copia, e la rilettura resta sul giorno aperto.
   await page.locator('#mgRecapPrima').click();
   await testo.click({ button: 'right' });
-  await expect(page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Copia il recap' })).toBeVisible();
-  await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Rileggi dal server' }).click();
+  await expect(menuDi(page).voce('Copia il recap')).toBeVisible();
+  await menuDi(page).scegli('Rileggi dal server');
   await expect.poll(() => page.evaluate(() => window.__rc.letture)).toBeGreaterThan(1);
   await expect(page.locator('#mgRecapGiorno')).toHaveAttribute('title', '2026-10-30');
 });

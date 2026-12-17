@@ -23,12 +23,51 @@ test('ogni parte della richiesta che porta testo passa dal segnaposto, anche la 
   const p = R.richiestaSenzaRiservati({
     prima: `carta ${carta}`, nuovo: `ancora ${carta}`, dopo: carta, candidati: [{ pezzo: carta, perche: 'x' }],
     luogo: { sito: 'banca.example', titolo: carta, conversazione: carta }, contesto: { prima: carta, dopo: carta },
-    date: [{ pezzo: `martedì 9 ottobre ${carta}`, data: 'Il 9 ottobre', anni: [{ anno: 2024, giorno: 'mercoledì', dove: 'titolo', riga: `2024 ${carta}` }] }],
+    date: [{ pezzo: `martedì 9 ottobre ${carta}`, altro: carta, letture: [
+      { numero: 9, mese: 9, vicini: [2026], anni: [{ anno: 2024, dove: 'titolo', riga: `2024 ${carta}`, altro: carta }] },
+      { numero: 10, mese: 8, vicini: [2026, carta], anni: [{ anno: 2023, dove: 'prima', riga: `nel 2023 ${carta}` }] },
+    ] }],
   });
   assert.ok(!JSON.stringify(p).includes(carta));
   assert.equal(p.luogo.sito, 'banca.example');
   assert.equal(p.candidati[0].perche, 'x');
-  assert.deepEqual(p.date[0].anni[0], { anno: 2024, giorno: 'mercoledì', dove: 'titolo', riga: '2024 [dato riservato]' });
+  assert.deepEqual(p.date[0].letture, [
+    { numero: 9, mese: 9, vicini: [2026], anni: [{ anno: 2024, dove: 'titolo', riga: '2024 [dato riservato]' }] },
+    { numero: 10, mese: 8, vicini: [2026], anni: [{ anno: 2023, dove: 'prima', riga: 'nel 2023 [dato riservato]' }] },
+  ]);
+});
+
+// #2673.5 — l'enfasi del Markdown coi due punti dentro («__Password:__ …») stava fra etichetta e valore.
+test('un\'etichetta in grassetto o corsivo Markdown coi due punti dentro non fa partire il valore, nemmeno a pezzi', () => {
+  for (const t of ['__Password:__ Nyckel!2024', '_Password:_ Nyckel!2024', '**Password:** Nyckel!2024',
+    '- **Wi-Fi password:**\nNyckel!2024']) assert.ok(!R.oscura(t).includes('Nyckel!2024'), t);
+  const p = R.richiestaSenzaRiservati({ prima: '__Password:__ ', nuovo: 'Nyckel!2024', dopo: '\n__Utente:__ mario' });
+  assert.ok(!JSON.stringify(p).includes('Nyckel!2024'), JSON.stringify(p));
+  assert.equal(p.dopo, '\n__Utente:__ mario');
+});
+
+// #2673.12 — lo stesso con l'etichetta in HTML, da un pezzo di pagina incollato.
+test('un\'etichetta in grassetto HTML non fa partire il valore, nemmeno a pezzi', () => {
+  for (const [t, segreto] of [['<b>Password:</b> Nyckel!2024', 'Nyckel!2024'], ['<strong>PIN:</strong> 4821', '4821'],
+    ['<p><strong>Wi-Fi password:</strong></p><p>Nyckel!2024</p>', 'Nyckel!2024'], ['<th>PIN</th>\n  <td>4821</td>', '4821'],
+    ['<b>Password</b>&#58; Nyckel!2024', 'Nyckel!2024'], ['<b>Password:</b> <!-- x --> Nyckel!2024', 'Nyckel!2024'],
+    ['<!-- password: Nyckel!2024 -->', 'Nyckel!2024'], ['Password: Pa$$<br>word99', 'word99']]) assert.ok(!R.oscura(t).includes(segreto), t);
+  const p = R.richiestaSenzaRiservati({ prima: '<b>Password:</b> ', nuovo: 'Nyckel!2024', dopo: '<br><b>Utente:</b> mario' });
+  assert.ok(!JSON.stringify(p).includes('Nyckel!2024'), JSON.stringify(p));
+  assert.equal(p.dopo, '<br><b>Utente:</b> mario');
+});
+
+// #2673.14 — il valore sotto l'etichetta col segno d'elenco o di citazione davanti, o fra virgolette con gli spazi.
+test('sotto l\'etichetta il valore col punto d\'elenco, la citazione o le virgolette non parte, con ogni a capo', () => {
+  for (const a of ['\n', '\r\n', '\r', String.fromCharCode(0x2028)]) {
+    for (const t of [`**Password:**${a}Nyckel!2024`, `Password:${a}+ Nyckel!2024`, `Password:${a}> Nyckel!2024`,
+      `> Password:${a}> Nyckel!2024`, `Password =${a}Nyckel!2024`, `Password:${a}"Nyckel 2024 casa"`, `Password:${a}«Nyckel 2024 casa»`]) {
+      assert.ok(!/Nyckel|2024|casa/.test(R.oscura(t)), JSON.stringify(t));
+      const p = R.richiestaSenzaRiservati({ prima: '', nuovo: t, dopo: '' });
+      assert.ok(!/Nyckel|2024|casa/.test(p.nuovo), JSON.stringify(t));
+    }
+  }
+  assert.equal(R.oscura('Lista della spesa:\n- latte\n> pane'), 'Lista della spesa:\n- latte\n> pane');
 });
 
 // La parola che presenta il dato e il dato possono partire in pezzi diversi, o la parola restare fuori dai pezzi: si
@@ -90,6 +129,10 @@ test('dopo la frase che porta la password il resto della risposta parte intero, 
 test('un pin chiesto parte senza le sue cifre; per un codice le parole senza cifre restano', () => {
   assert.equal(risposta('è 4821, non dirlo a nessuno', 'Luca: qual è il pin del bancomat?').nuovo, 'è [dato riservato], non dirlo a nessuno');
   assert.equal(risposta('certo, domani mattina', 'Luca: mi mandi il codice?').nuovo, 'certo, domani mattina');
+  // #1403.35 — anche chiesto col nome che gli danno le banche.
+  for (const sopra of ['Luca: qual è il numero segreto della carta?', 'Luca: wie ist deine Geheimzahl?', 'Luca: ¿cuál es el número secreto?']) {
+    assert.equal(risposta('è 4821, non dirlo a nessuno', sopra).nuovo, 'è [dato riservato], non dirlo a nessuno', sopra);
+  }
 });
 
 // #1403.14 — la domanda che nomina la password in un'altra lingua la chiede come quella in italiano.
@@ -175,4 +218,13 @@ test('in chat la richiesta si riconosce anche senza punto di domanda e con le ab
   }
   // L'inglese «pass» non nomina nessuna password.
   assert.equal(risposta('certo, alle 1830 al bar Gatto2024', 'Marco: I need to pass the exam').nuovo, 'certo, alle 1830 al bar Gatto2024');
+});
+
+// #1403.8 — i nomi della password fuori dall'alfabeto latino sono quelli della lista comune: la chat li riconosce.
+test('la password chiesta o detta in chat con un nome non latino non parte, e la parola attaccata resta', () => {
+  assert.equal(risposta('пароль? gattoneroferoce', '').nuovo, 'пароль? [dato riservato]');
+  assert.equal(risposta('当然，gattoneroferoce', '小明：wifi密码是多少？').nuovo, '当然，[dato riservato]');
+  assert.equal(risposta('もちろん、gattoneroferoce', '田中：wifiのパスワードは？').nuovo, 'もちろん、[dato riservato]');
+  assert.equal(risposta('certo, Gatto2024', 'Ahmed: ما هي كلمة المرور للواي فاي؟').nuovo, 'certo, [dato riservato]');
+  assert.equal(risposta('конечно, gattoneroferoce', 'Иван: как дела?').nuovo, 'конечно, gattoneroferoce');
 });

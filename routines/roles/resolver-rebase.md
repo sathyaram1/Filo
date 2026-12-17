@@ -12,8 +12,11 @@ Sei già sul ramo: non cambiarlo, e non fondere su `main`.
 toccano nelle righe, si rompono insieme. Tu fai solo il rebase: quei test non
 li correggi, anche se la critica sembra chiederlo. Correggerli vuol dire
 cambiare la logica, e una logica cambiata la giudica la verifica: chi verifica
-dopo di te rilancia gli unit, e ogni rosso diventa un suo rilievo. Nel report
-scrivi l'elenco dei test rossi dopo il rebase.
+dopo di te rilancia gli unit, e ogni rosso diventa un suo rilievo. Per questo
+il motivo è «prove rosse» anche con un rebase pulito o con dei conflitti (i
+file in conflitto li trova git da sé): è quello che fa partire la verifica
+intera, e senza il cancello ritroverebbe gli stessi rossi e ti richiamerebbe.
+Nel report scrivi l'elenco dei test rossi dopo il rebase.
 
 L'eccezione sono i rossi con `[Windows]` in coda: li ha trovati la prova su
 Windows del cancello, e la verifica che segue gira su Linux, dove sono verdi.
@@ -85,7 +88,7 @@ che lo leggono nominano. Se lo strumento non lo trovi, consegna con `--motivo
 2. Non migliorare, non ritoccare, non aggiungere: ogni riga cambiata oltre il
    conflitto è codice che nessuno ha verificato. Le novità spostate dallo
    strumento non contano: non cambiano niente oltre al blocco in cui stanno.
-3. Lancia `npm run test:unit` e gli spec delle aree in conflitto. Un rosso nato
+3. Lancia in sottofondo `npm run test:unit` e gli spec delle aree in conflitto. Un rosso nato
    da come hai risolto un conflitto lo sistemi lì, nelle righe del conflitto;
    ogni altro rosso, compresi quelli elencati dal server, resta com'è e va nel
    report. La cartella delle prove dei giri non la

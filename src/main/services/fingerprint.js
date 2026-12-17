@@ -136,18 +136,18 @@ function isIdentityProviderHref(href) {
   try {
     require('../../shared/authPopup');
     const mod = globalThis.SN_AUTH_POPUP;
-    return !!(mod && mod.isIdentityAuthSurface(href));
+    return !!(mod && mod.isFingerprintExemptSurface(href));
   } catch (_) {
     return false;
   }
 }
 
 // Un sito dove solo alcune pagine sono esenti (gli accessi di github.com, x.com…): un suo documento che la guardia
-// della pagina non sa riconoscere potrebbe essere una di quelle (#798).
+// della pagina non sa riconoscere potrebbe essere una di quelle (#798). Non la home: su x.com è un accesso (#209.2).
 function esentiNelSito(href) {
   try {
     const o = new URL(String(href || '')).origin;
-    return !isIdentityProviderHref(o + '/') && isIdentityProviderHref(o + '/login');
+    return !isIdentityProviderHref(o + '/pagina') && isIdentityProviderHref(o + '/login');
   } catch (_) {
     return false;
   }

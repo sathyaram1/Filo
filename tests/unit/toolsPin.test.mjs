@@ -21,6 +21,7 @@
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -712,8 +713,7 @@ test('la guardia sul ramo NON dipende da come il giro si dichiara', () => {
   // sarebbe scattata mai in produzione: la variabile arriva dopo di lei. È la
   // stessa forma di guasto che questo lavoro viene a chiudere, e il controllo
   // qui sopra la prova SENZA dichiararsi routine in nessun modo.
-  const testo = readFileSync(
-    resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'scripts', 'dispatch.mjs'), 'utf8');
+  const testo = sorgenteDispatch(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..'));
   const i = testo.indexOf('function checkoutNonAdatto');
   assert.ok(i > 0);
   const corpo = testo.slice(i, i + 600);

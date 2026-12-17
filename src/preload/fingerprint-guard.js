@@ -1,6 +1,6 @@
 // Sorgente del preambolo che il page-preload inietta nel main world prima degli script della pagina: oggi la guardia
-// anti-fingerprint, una parte fra quelle che il preambolo porta in ogni finestra della stessa origine (#798; #753 ci
-// aggiunge GPC). Non legge mai il master secret: riceve solo il seed per sito (HMAC in main).
+// anti-fingerprint, una parte fra quelle che il preambolo porta in ogni finestra della stessa origine (#798; GPC sta in
+// preload/gpc.js). Non legge mai il master secret: riceve solo il seed per sito (HMAC in main).
 
 // La guardia: rumore legato alla posizione del pixel nell'immagine, stesso pixel stesso rumore da ogni porta.
 // La parte che aggiunge a `parti` la monta nella finestra che riceve, sulle copie native di quella finestra.
@@ -16,6 +16,11 @@ function parteFingerprint(seed) {
   var taLen = gget(getProto(Uint8Array.prototype), 'length'), pThen = Promise.prototype.then;
   var abP = typeof AudioBuffer === 'function' && AudioBuffer.prototype;
   var abCh = gget(abP, 'numberOfChannels'), abData = abP && abP.getChannelData;
+  // Il rifiuto di un nativo chiamato da un sostituto porta i passi di Filo nella pila (#1883): si toglie prima dei
+  // gestori della pagina, coi passi di chi ha chiamato presi durante la chiamata.
+  function promessa(p, presi, prima) {
+    try { return R(pThen, p, [prima, function (e) { throw pulisci(e, presi); }]); } catch (e) { return p; }
+  }
 
   // Gli argomenti numerici si convertono una volta sola, prima del nativo: un valueOf che risponde diverso alla
   // seconda lettura darebbe alla guardia un'altra regione. Senza prototipo: nessun setter della pagina sugli indici.
@@ -31,8 +36,21 @@ function parteFingerprint(seed) {
     h = imul(h ^ (h >>> 13), 3266489917) >>> 0;
     return (h ^ (h >>> 16)) >>> 0;
   }
+  function hv(h, v) {
+    h = imul((h ^ imul(v | 0, 2654435761)) >>> 0 ^ (h >>> 16), 2246822519) >>> 0;
+    h = imul(h ^ (h >>> 13), 3266489917) >>> 0;
+    return (h ^ (h >>> 16)) >>> 0;
+  }
 
-  // ~10% dei pixel, 1 LSB su R/G/B, mai alpha. (ox, oy) è la posizione nell'immagine della prima
+  // Il rumore dipende da seme, posizione e valore, ed è un punto fisso: i valori si raggruppano a coppie (scalate di
+  // uno a seconda del seme) e ognuno va al rappresentante della sua coppia. Un colore noto non rivela il rumore degli
+  // altri, e rileggere ciò che si è riscritto lo lascia com'è invece di annullarlo (#1280).
+  function canale(v, h) {
+    var o = h & 1, b = (v + o) >> 1, r = 2 * b - o + (hv(h, b) & 1);
+    return r < 0 ? 0 : r > 255 ? 255 : r;
+  }
+
+  // ~10% dei pixel, al più 1 su R/G/B, mai alpha. (ox, oy) è la posizione nell'immagine della prima
   // riga del buffer, dy il verso delle righe (-1 per readPixels, che parte dal basso). Un pixel con
   // alpha 0 non si tocca: un canvas vero lo restituisce sempre nero, il rumore tradirebbe la guardia.
   function perturb(data, w, h, ox, oy, base, stride, dy) {
@@ -46,9 +64,9 @@ function parteFingerprint(seed) {
         if (!data[i + 3]) continue;
         var r = ph(ox + col, py);
         if ((r % 100) < 10) {
-          data[i]     ^= (r & 1);
-          data[i + 1] ^= ((r >>> 1) & 1);
-          data[i + 2] ^= ((r >>> 2) & 1);
+          data[i]     = canale(data[i], hv(r, 1));
+          data[i + 1] = canale(data[i + 1], hv(r, 2));
+          data[i + 2] = canale(data[i + 2], hv(r, 3));
         }
       }
     }
@@ -59,7 +77,8 @@ function parteFingerprint(seed) {
   // getContext('2d') ne creerebbe uno, e il canvas non potrebbe più diventare WebGL. L'annotazione è
   // di tutte le finestre: un canvas della pagina si legge anche con le funzioni di un suo riquadro.
   var ctxOf = new WeakMap();
-  var MAXPX = 8000000;
+  // La copia si fa a fasce di circa un milione di pixel: un canvas enorme esce col rumore senza una lettura enorme.
+  var FASCIA = 1048576;
 
   function track(proto) {
     var o = proto && proto.getContext;
@@ -89,13 +108,15 @@ function parteFingerprint(seed) {
     return o;
   }
 
-  function family(CanvasCtor, CtxCtor, make) {
+  function family(CanvasCtor, CtxCtor, make, tipo) {
     var cp = CanvasCtor && CanvasCtor.prototype, xp = CtxCtor && CtxCtor.prototype;
     if (!cp || !xp || !xp.getImageData) return null;
     var F = { __proto__: null, put: xp.putImageData, draw: xp.drawImage, make: make, getCtx: track(cp), get: patchGet(xp),
-      w: gget(cp, 'width'), h: gget(cp, 'height') };
+      w: gget(cp, 'width'), h: gget(cp, 'height'), tipo: tipo };
     return F.getCtx && F.w && F.h ? F : null;
   }
+  // Le famiglie della finestra in cui gira la guardia: lei non cambia documento mentre la guardia vive.
+  var casa = { __proto__: null };
 
   // Si esporta una copia rumorosa, mai il canvas della pagina: i suoi pixel non cambiano nemmeno per
   // un istante, e toBlob/convertToBlob, che finiscono dopo, non ripristinano sopra un disegno nuovo.
@@ -104,18 +125,30 @@ function parteFingerprint(seed) {
     var ctx = R(wmGet, ctxOf, [src]);
     if (!ctx || !F) return null;
     var W = R(F.w, src, []) | 0, H = R(F.h, src, []) | 0;
-    if (W <= 0 || H <= 0 || (W * H) > MAXPX) return null;
-    var img = null, cs;
-    try { img = R(F.get, ctx, [0, 0, W, H]); cs = idCS ? R(idCS, img, []) : undefined; }
-    catch (e) { img = null; try { cs = ctx.drawingBufferColorSpace; } catch (e2) {} }
+    if (W <= 0 || H <= 0) return null;
+    // Un contesto 2d si legge da sé; uno WebGL (o bitmaprenderer) si ricopia prima su un 2d.
+    var da = ctx, cs;
+    try { var uno = R(F.get, ctx, [0, 0, 1, 1]); cs = idCS ? R(idCS, uno, []) : undefined; }
+    catch (e) { da = null; try { cs = ctx.drawingBufferColorSpace; } catch (e2) {} }
     var tmp = F.make(W, H);
     var t = R(F.getCtx, tmp, ['2d', { __proto__: null, colorSpace: cs || 'srgb', willReadFrequently: true }]);
-    if (!img) { R(F.draw, t, [src, 0, 0]); img = R(F.get, t, [0, 0, W, H]); }
-    perturb(R(idData, img, []), W, H, 0, 0);
-    R(F.put, t, [img, 0, 0]);
+    if (!da) { R(F.draw, t, [src, 0, 0]); da = t; }
+    var righe = floor(FASCIA / W) || 1;
+    for (var y = 0; y < H; y += righe) {
+      var h = H - y < righe ? H - y : righe, img = R(F.get, da, [0, y, W, h]);
+      perturb(R(idData, img, []), W, h, 0, y);
+      R(F.put, t, [img, 0, y]);
+    }
     return tmp;
   }
-  function copyOrNull(src, F) { try { return noisyCopy(src, F); } catch (e) { return null; } }
+  // Una funzione presa da un riquadro poi passato a un'altra origine (o a un data:) non raggiunge più il suo documento:
+  // la copia la fa la finestra della guardia, mai l'immagine pulita (#798.5).
+  function copyOrNull(src, F) {
+    try { var c = noisyCopy(src, F); if (c) return c; } catch (e) {}
+    var G = F && casa[F.tipo];
+    if (!G || G === F) return null;
+    try { return noisyCopy(src, G); } catch (e) { return null; }
+  }
 
   // La copia nasce nel documento della finestra a cui appartiene la funzione: il Blob che ne esce è suo. Col namespace
   // esplicito: in un documento XML o SVG createElement('canvas') non dà un canvas, e la copia fallirebbe in silenzio.
@@ -125,7 +158,7 @@ function parteFingerprint(seed) {
     var F = dw && dh && family(w.HTMLCanvasElement, w.CanvasRenderingContext2D, function (W, H) {
       var c = R(oCreate, w.document, ['http://www.w3.org/1999/xhtml', 'canvas']);
       R(dw.set, c, [W]); R(dh.set, c, [H]); return c;
-    });
+    }, 'h');
     var P = F && w.HTMLCanvasElement.prototype;
     if (P && P.toDataURL) {
       var oToData = P.toDataURL;
@@ -140,38 +173,152 @@ function parteFingerprint(seed) {
         return R(oToBlob, tmp || this, arguments);
       }, oToBlob, 'toBlob');
     }
+    if (P && P.captureStream) {
+      var oCattura = P.captureStream;
+      P.captureStream = mask(function captureStream() {
+        var s = R(oCattura, this, arguments);
+        try { if (s) R(waAdd, flussiDaCanvas, [s]); } catch (e) {}
+        return s;
+      }, oCattura, 'captureStream');
+    }
+    return F;
   }
 
   function canvasOffscreen(w) {
     var OC = w.OffscreenCanvas;
-    var F = family(OC, w.OffscreenCanvasRenderingContext2D, function (W, H) { return new OC(W, H); });
+    var F = family(OC, w.OffscreenCanvasRenderingContext2D, function (W, H) { return new OC(W, H); }, 'o');
     var P = F && OC.prototype;
     if (P && P.convertToBlob) {
       var oConvert = P.convertToBlob;
       P.convertToBlob = mask(function convertToBlob() {
-        return R(oConvert, copyOrNull(this, F) || this, arguments);
+        var presi = pulisci.scatta();
+        return promessa(R(oConvert, copyOrNull(this, F) || this, arguments), presi);
       }, oConvert, 'convertToBlob');
+    }
+    return F;
+  }
+
+  // ---- Strade che fanno di un canvas dei pixel leggibili senza passare da qui (#798.3) ----
+  // VideoFrame e createImageBitmap ricevono la copia rumorosa al posto del canvas: copyTo, o il disegno su un canvas
+  // pulito, danno lo stesso rumore della lettura diretta (il rumore è un punto fisso, riletto non cambia). Un video che
+  // mostra il flusso di un canvas si legge col rumore da un canvas; un VideoFrame preso da lui si rifà dalla copia.
+  var flussiDaCanvas = new WeakSet();
+  function copiaDi(src, Fh, Fo) {
+    if (src === null || typeof src !== 'object') return null;
+    var fam = [Fh, Fo];
+    for (var i = 0; i < 2; i++) {
+      var F = fam[i];
+      if (!F) continue;
+      try { R(F.w, src, []); } catch (e) { continue; }
+      return copyOrNull(src, F);
+    }
+    return null;
+  }
+  function conSorgente(args, src) {
+    var a = { __proto__: null, length: args.length };
+    for (var i = 0; i < args.length; i++) a[i] = args[i];
+    a[0] = src;
+    return a;
+  }
+  // Il costruttore nativo mette «Failed to construct '…': » nel messaggio ma non nella prima riga della pila (#798.2):
+  // la pila si rifà col messaggio senza premessa, poi il messaggio torna com'era.
+  var sIndice = String.prototype.indexOf, sTaglia = String.prototype.slice;
+  function pulisciCostruito(e, name) {
+    var d = null, p = "Failed to construct '" + name + "': ";
+    try {
+      d = gOPD(e, 'message');
+      if (d && R(proprio0, d, ['value']) && typeof d.value === 'string' && R(sIndice, d.value, [p]) === 0) {
+        defP(e, 'message', { __proto__: null, value: R(sTaglia, d.value, [p.length]), writable: true, enumerable: false, configurable: true });
+      } else d = null;
+    } catch (x) { d = null; }
+    pulisci(e);
+    if (d) { try { defP(e, 'message', { __proto__: null, value: d.value, writable: d.writable, enumerable: d.enumerable, configurable: d.configurable }); } catch (x) {} }
+    return e;
+  }
+  function costruttore(fn, orig, name) {
+    var m = fn;
+    try {
+      m = ({ [name]: function () {
+        try { return R(fn, this, [arguments, new.target]); } catch (e) { throw pulisciCostruito(e, name); }
+      } })[name];
+      defP(m, 'prototype', { __proto__: null, value: orig.prototype, writable: false, enumerable: false, configurable: false });
+      defP(orig.prototype, 'constructor', { __proto__: null, value: m, writable: true, enumerable: false, configurable: true });
+      travesti(m, orig);
+      R(wmSet, masked, [m, 'function ' + name + '() { [native code] }']);
+    } catch (e) {}
+    return m;
+  }
+  function sostituisci(w, nome, nuovo) {
+    var d = gOPD(w, nome);
+    if (!d || !R(proprio0, d, ['value'])) return;
+    defP(w, nome, { __proto__: null, value: nuovo, writable: d.writable, enumerable: d.enumerable, configurable: d.configurable });
+  }
+  function fotogrammi(w, Fh, Fo) {
+    var VF = w.VideoFrame, VE = w.HTMLVideoElement && w.HTMLVideoElement.prototype;
+    var srcObj = VE && gget(getProto(VE), 'srcObject') || gget(VE, 'srcObject');
+    var vw = gget(VE, 'videoWidth'), vh = gget(VE, 'videoHeight');
+    if (typeof VF === 'function' && VF.prototype) {
+      var VP = VF.prototype, vfClose = VP.close, vfTs = gget(VP, 'timestamp'), vfDur = gget(VP, 'duration');
+      var vfFmt = gget(VP, 'format');
+      // Il fotogramma del video si fa prima col nativo (le opzioni della pagina si leggono una volta), poi si rifà
+      // dalla sua copia col rumore.
+      sostituisci(w, 'VideoFrame', costruttore(function (args, nt) {
+        if (!nt) return R(VF, this, args);
+        var src = args[0], c = copiaDi(src, Fh, Fo);
+        if (c) return nuovo0(VF, conSorgente(args, c), nt);
+        var vf = nuovo0(VF, args, nt);
+        var stream = null;
+        try { if (srcObj && vw && Fh) stream = R(srcObj, src, []); } catch (e) { stream = null; }
+        if (!stream || !R(waHas, flussiDaCanvas, [stream])) return vf;
+        try {
+          var W = R(vw, src, []) | 0, H = R(vh, src, []) | 0;
+          var tmp = Fh.make(W, H), t = R(Fh.getCtx, tmp, ['2d', { __proto__: null, willReadFrequently: true }]);
+          R(Fh.draw, t, [vf, 0, 0]);
+          var img = R(Fh.get, t, [0, 0, W, H]);
+          perturb(R(idData, img, []), W, H, 0, 0);
+          R(Fh.put, t, [img, 0, 0]);
+          var init = { __proto__: null, timestamp: R(vfTs, vf, []) };
+          var dur = R(vfDur, vf, []);
+          if (dur !== null) init.duration = dur;
+          var f = '' + R(vfFmt, vf, []);
+          if (f[f.length - 1] === 'X') init.alpha = 'discard';
+          var nuovoVf = nuovo0(VF, [tmp, init], nt);
+          R(vfClose, vf, []);
+          return nuovoVf;
+        } catch (e) { return vf; }
+      }, VF, 'VideoFrame'));
+    }
+    var cib = gOPD(w, 'createImageBitmap');
+    if (cib && R(proprio0, cib, ['value']) && typeof cib.value === 'function') {
+      var oCib = cib.value;
+      sostituisci(w, 'createImageBitmap', mask(function createImageBitmap(src) {
+        var c = arguments.length ? copiaDi(src, Fh, Fo) : null, presi = pulisci.scatta();
+        return promessa(R(oCib, this, c ? conSorgente(arguments, c) : arguments), presi);
+      }, oCib, 'createImageBitmap'));
     }
   }
 
   // ---- WebGL readPixels ----
   // Righe e posizioni come le vede toDataURL dello stesso canvas: le due letture devono coincidere.
   // Il buffer si riconosce dal tipo e non con instanceof: può venire da un'altra finestra.
-  var tagTA = gOPD(getProto(Uint8Array.prototype), Symbol.toStringTag).get;
+  var tagTA = gOPD(getProto(Uint8Array.prototype), Symbol.toStringTag).get, isView = ArrayBuffer.isView, U8 = Uint8Array;
   function patchGL(proto, gl2) {
     if (!proto || !proto.readPixels) return;
     var oRead = proto.readPixels, oParam = proto.getParameter;
     var dbh = gOPD(proto, 'drawingBufferHeight');
     var dbhGet = dbh && dbh.get;
     var Q = [1, 1, 1, 1, 1, 1, 0, gl2 ? 1 : 0];
+    var pbo = gl2 ? bufferiDiLettura(proto) : null;
     var nf = function readPixels(x, y, width, height, format, type, pixels, dstOffset) {
       var a = numeri(arguments, Q);
+      var p = a[6], t = typeof p;
+      // Senza un array è l'offset in un buffer della scheda grafica: si converte una volta sola, qui.
+      if (pbo && (t === 'string' || t === 'boolean' || (t === 'object' && p !== null && !isView(p)))) a[6] = +p;
+      if (pbo) pbo.prima(this, 0x88EB);
       R(oRead, this, a);
       try {
         x = a[0]; y = a[1]; format = a[4]; type = a[5]; pixels = a[6]; dstOffset = a[7];
         if (format !== 0x1908 || type !== 0x1401) return;
-        var tipo = R(tagTA, pixels, []);
-        if (tipo !== 'Uint8Array' && tipo !== 'Uint8ClampedArray') return;
         var w = a[2] | 0, h = a[3] | 0;
         var align = (R(oParam, this, [0x0D05]) | 0) || 4;
         var rowLen = 0, skipR = 0, skipP = 0;
@@ -181,12 +328,82 @@ function parteFingerprint(seed) {
           skipP = R(oParam, this, [0x0D04]) | 0;
         }
         var stride = ceil((rowLen > 0 ? rowLen : w) * 4 / align) * align;
-        var base = (gl2 ? (dstOffset | 0) : 0) + skipR * stride + skipP * 4;
         var H = dbhGet ? (R(dbhGet, this, []) | 0) : 0;
+        if (pbo && typeof pixels === 'number') {
+          pbo.dopo(this, pixels, w, h, x | 0, H - 1 - (y | 0), stride, skipR * stride + skipP * 4, rowLen, skipP);
+          return;
+        }
+        var tipo = R(tagTA, pixels, []);
+        if (tipo !== 'Uint8Array' && tipo !== 'Uint8ClampedArray') return;
+        var base = (gl2 ? (dstOffset | 0) : 0) + skipR * stride + skipP * 4;
         perturb(pixels, w, h, x | 0, H - 1 - (y | 0), base, stride, -1);
       } catch (e) {}
     };
     proto.readPixels = mask(nf, oRead, 'readPixels');
+  }
+
+  // ---- WebGL2: readPixels verso un buffer della scheda grafica (PIXEL_PACK_BUFFER) ----
+  // I pixel restano nel buffer finché qualcuno non lo tocca: prima di ogni lettura, copia o scrittura di quel buffer il
+  // rumore ci entra, con le posizioni della lettura diretta (#798.5). Prima no: rileggerli subito fermerebbe la scheda.
+  var sospesi = new WeakMap(), nSospesi = 0;
+  var LEGAME = { __proto__: null, 34962: 0x8894, 34963: 0x8895, 35051: 0x88ED, 35052: 0x88EF, 36662: 0x8F36,
+    36663: 0x8F37, 35982: 0x8C8F, 35345: 0x8A28 };
+  function bufferiDiLettura(proto) {
+    var oParam = proto.getParameter, oGetSub = proto.getBufferSubData, oSub = proto.bufferSubData;
+    var oBufP = proto.getBufferParameter, oStato = proto.checkFramebufferStatus, oAtt = proto.getFramebufferAttachmentParameter;
+    if (!oGetSub || !oSub || !oBufP || !oStato || !oAtt) return null;
+    function legato(gl, target) { var b = LEGAME[target]; return b ? R(oParam, gl, [b]) : null; }
+    function concretizza(gl, target, buf) {
+      var l = buf && R(wmGet, sospesi, [buf]);
+      if (!l) return;
+      R(wmDel, sospesi, [buf]); nSospesi--;
+      for (var i = 0; i < l.n; i++) {
+        var r = l[i], riga = r.w * 4, n = (r.h - 1) * r.stride + riga, tmp = new U8(n);
+        R(oGetSub, gl, [target, r.base, tmp]);
+        perturb(tmp, r.w, r.h, r.x, r.y, 0, r.stride, -1);
+        if (r.stride === riga) R(oSub, gl, [target, r.base, tmp]);
+        else for (var k = 0; k < r.h; k++) R(oSub, gl, [target, r.base + k * r.stride, tmp, k * r.stride, riga]);
+      }
+    }
+    // Solo quando la lettura nativa è riuscita di sicuro: un buffer che non ha ricevuto pixel tiene i dati della pagina.
+    function riuscita(gl, w, h, off, fine, rowLen, skipP) {
+      if (w <= 0 || h <= 0 || off < 0 || off !== floor(off) || (rowLen > 0 && skipP + w > rowLen)) return false;
+      if (fine > R(oBufP, gl, [0x88EB, 0x8764])) return false;
+      if (R(oStato, gl, [0x8CA8]) !== 0x8CD5) return false;
+      var att = R(oParam, gl, [0x0C02]);
+      if (!att || !R(oAtt, gl, [0x8CA8, att, 0x8CD0])) return false;
+      return R(oAtt, gl, [0x8CA8, att, 0x8211]) === 0x8C17;
+    }
+    var api = {
+      __proto__: null,
+      prima: function (gl, target) { if (nSospesi > 0) { try { concretizza(gl, target, legato(gl, target)); } catch (e) {} } },
+      dopo: function (gl, off, w, h, x, y, stride, salto, rowLen, skipP) {
+        var buf = R(oParam, gl, [0x88ED]);
+        if (!buf) return;
+        var base = off + salto;
+        if (!riuscita(gl, w, h, off, base + (h - 1) * stride + w * 4, rowLen, skipP)) return;
+        var l = R(wmGet, sospesi, [buf]);
+        if (!l) { l = { __proto__: null, n: 0 }; R(wmSet, sospesi, [buf, l]); nSospesi++; }
+        l[l.n++] = { __proto__: null, base: base, w: w, h: h, x: x, y: y, stride: stride };
+      },
+    };
+    var T1 = [1], T2 = [1, 1];
+    function davanti(nome, Q, due) {
+      var o = proto[nome];
+      if (typeof o !== 'function') return;
+      proto[nome] = mask(function () {
+        if (nSospesi <= 0) return R(o, this, arguments);
+        var a = numeri(arguments, Q);
+        api.prima(this, a[0]);
+        if (due) api.prima(this, a[1]);
+        return R(o, this, a);
+      }, o, nome);
+    }
+    davanti('getBufferSubData', T1);
+    davanti('bufferSubData', T1);
+    davanti('bufferData', T1);
+    davanti('copyBufferSubData', T2, true);
+    return api;
   }
 
   // ---- AudioContext (OfflineAudioContext.startRendering) ----
@@ -195,6 +412,19 @@ function parteFingerprint(seed) {
   // e promessa darebbero impronte diverse). Solo da un evento vero: un buffer della pagina non si tocca.
   // Un insieme per tutte le finestre: lo stesso buffer può passare da quelle di due riquadri.
   var WSA = WeakSet.prototype, waHas = WSA.has, waAdd = WSA.add, rumoreAudio = new WeakSet();
+  // Come i pixel: un campione va al rappresentante del suo blocco di 16 valori float32 vicini, blocchi scalati dal
+  // seme. Lo zero resta zero (un rendering muto è muto anche qui), lo scarto è al più qualche milionesimo relativo.
+  var f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
+  function campione(v, h) {
+    if (v === 0 || v !== v) return v;
+    f32[0] = v;
+    var u = u32[0], m = u & 0x7fffffff;
+    if (m >= 0x7f800000) return v;
+    var o = h & 15, b = (m + o) >>> 4, r = b * 16 - o + (hv(h, b) & 15);
+    if (r <= 0 || r >= 0x7f800000) return v;
+    u32[0] = ((u & 0x80000000) | r) >>> 0;
+    return f32[0];
+  }
   function noiseAudio(buf) {
     if (!buf || R(waHas, rumoreAudio, [buf])) return;
     R(waAdd, rumoreAudio, [buf]);
@@ -202,7 +432,7 @@ function parteFingerprint(seed) {
       for (var ch = 0, n = R(abCh, buf, []); ch < n; ch++) {
         var d = R(abData, buf, [ch]);
         for (var i = 0, L = R(taLen, d, []); i < L; i++) {
-          d[i] += ((ph(i, ch) / 4294967295) - 0.5) * 1e-7;
+          if (d[i] !== 0) d[i] = campione(d[i], ph(i, ch));
         }
       }
     } catch (e) {}
@@ -213,8 +443,8 @@ function parteFingerprint(seed) {
       var oStart = OAC.prototype.startRendering;
       var nf = function startRendering() {
         // Il then preso all'avvio: uno riscritto dalla pagina per un istante restituirebbe il buffer pulito.
-        var p = R(oStart, this, arguments);
-        return p ? R(pThen, p, [function (buf) { noiseAudio(buf); return buf; }]) : p;
+        var presi = pulisci.scatta(), p = R(oStart, this, arguments);
+        return p ? promessa(p, presi, function (buf) { noiseAudio(buf); return buf; }) : p;
       };
       OAC.prototype.startRendering = mask(nf, oStart, 'startRendering');
     }
@@ -235,8 +465,11 @@ function parteFingerprint(seed) {
   }
 
   parti.push(function (w) {
-    try { canvasHtml(w); } catch (e) {}
-    try { canvasOffscreen(w); } catch (e) {}
+    var Fh = null, Fo = null;
+    try { Fh = canvasHtml(w); } catch (e) {}
+    try { Fo = canvasOffscreen(w); } catch (e) {}
+    if (!casa.pronta) { casa.pronta = true; casa.h = Fh; casa.o = Fo; }
+    try { fotogrammi(w, Fh, Fo); } catch (e) {}
     try { patchGL((w.WebGLRenderingContext || {}).prototype, false); } catch (e) {}
     try { patchGL((w.WebGL2RenderingContext || {}).prototype, true); } catch (e) {}
     try { audio(w); } catch (e) {}
@@ -251,18 +484,20 @@ function parteFingerprint(seed) {
 // senza il preload. Nessun segno sulla finestra: un sito vedrebbe chi usa Filo (regole e porte rimaste:
 // patterns/riquadri-incorporati-iframe-filo-gira-anche-li.md).
 const V = require('./vie-dei-riquadri.js');
+const { PULISCI, TRAVESTI } = require('./sembraNativa.js');
 const PROPAGAZIONE = `
   var CORNICI = ${JSON.stringify(V.CORNICI)}, GETTER_FINESTRA = ${JSON.stringify(V.GETTER_FINESTRA)};
   var VIE_NODI = ${JSON.stringify(V.VIE_NODI)}, VIE_TESTO = ${JSON.stringify(V.VIE_TESTO)};
+  var CONTANO = ${JSON.stringify(V.CONTANO_FINESTRE)};
   var RISCRIVONO = ${JSON.stringify(Object.fromEntries(V.RISCRIVONO.map((n) => [n, 1])))};
-  var inArrivo = ${V.sorgenteInArrivo()};
+  var inArrivo = ${V.sorgenteInArrivo()}, senzaPreload = ${V.sorgenteSenzaPreload()};
   var TAG = { __proto__: null, IFRAME: 1, FRAME: 1, OBJECT: 1, EMBED: 1 };
   var NP = Node.prototype, EP = Element.prototype;
   var qsaE = EP.querySelectorAll, qsaF = DocumentFragment.prototype.querySelectorAll, qsaD = Document.prototype.querySelectorAll;
   var localName = gOPD(EP, 'localName').get, nodeType = gOPD(NP, 'nodeType').get, genitore = gOPD(NP, 'parentNode').get;
   var docDi = gOPD(NP, 'ownerDocument').get, quanti = gOPD(NodeList.prototype, 'length').get;
   var primoFiglio = gOPD(EP, 'firstElementChild').get;
-  var SP = String.prototype, lower = SP.toLowerCase, upper = SP.toUpperCase, taglia = SP.slice, cerca = SP.indexOf;
+  var SP = String.prototype, lower = SP.toLowerCase, upper = SP.toUpperCase, cerca = SP.indexOf;
   var MO = MutationObserver, moObserve = MO.prototype.observe;
   var addEL = EventTarget.prototype.addEventListener, bersaglio = gOPD(Event.prototype, 'target').get;
   var annulla = Event.prototype.preventDefault, proprio = Object.prototype.hasOwnProperty;
@@ -289,12 +524,43 @@ const PROPAGAZIONE = `
     try {
       var r = w && regno(w);
       if (!r || R(wsHas, preparate, [r])) return;
-      if (!forza && R(taglia, '' + w.location.href, [0, 11]) !== 'about:blank') return;
+      if (!forza && !senzaPreload('' + w.location.href)) return;
       R(wsAdd, preparate, [r]);
     } catch (e) { return; }
     try { mascheraToString(w); } catch (e) {}
     for (var i = 0; i < parti.length; i++) { try { parti[i](w); } catch (e) {} }
     try { riquadri(w); } catch (e) {}
+    try { aperture(w); } catch (e) {}
+  }
+
+  // Una finestra vuota aperta dalla pagina è la pagina sotto un altro nome (#798.1): si prepara prima che open ritorni.
+  // L'indirizzo si converte una volta sola, qui, e al nativo va la stringa: due conversioni le vedrebbe la pagina. Una
+  // finestra che carica un indirizzo web avrà il suo preload, e toccata prima lo perderebbe come un riquadro in arrivo.
+  var aStringa = String, sTrim = String.prototype.trim, Indirizzo = URL, nuovo = Reflect.construct;
+  var hrefUrl = gOPD(URL.prototype, 'href').get, baseDi = gOPD(NP, 'baseURI').get;
+  function vuota(s, w) {
+    var t = R(sTrim, s, []);
+    if (!t) return true;
+    try { return senzaPreload(R(hrefUrl, nuovo(Indirizzo, [t, R(baseDi, w.document, [])]), [])); } catch (e) { return false; }
+  }
+  function aperture(w) {
+    var d = gOPD(w, 'open');
+    if (!d || !R(proprio, d, ['value']) || typeof d.value !== 'function') return;
+    var orig = d.value;
+    defP(w, 'open', { __proto__: null, writable: d.writable, enumerable: d.enumerable, configurable: d.configurable,
+      value: mask(function open() {
+        var a = arguments, s = null;
+        if (!a.length || a[0] === undefined) s = '';
+        else if (typeof a[0] !== 'symbol') {
+          s = aStringa(a[0]);
+          a = { __proto__: null, length: a.length };
+          for (var i = 0; i < arguments.length; i++) a[i] = arguments[i];
+          a[0] = s;
+        }
+        var nuova = R(orig, this, a);
+        if (nuova && s !== null) { try { if (vuota(s, w)) prepara(nuova); } catch (e) {} }
+        return nuova;
+      }, orig, 'open') });
   }
 
   function avvolgi(CP, prop, cw) {
@@ -461,12 +727,13 @@ const PROPAGAZIONE = `
   }
 
   // Un riquadro della stessa origine col suo preload chiede, prima dei suoi script, questo stesso preambolo: un canvas
-  // annotato da uno si legge con le funzioni dell'altro. Il tipo dell'evento è un segreto della sessione.
+  // annotato da uno si legge con le funzioni dell'altro. Il tipo dell'evento è un segreto della sessione. La richiesta
+  // arriva alla finestra con la finestra del riquadro: il suo elemento, dentro un'ombra, da qui non si vedrebbe.
+  var fonte = typeof MessageEvent === 'function' && gOPD(MessageEvent.prototype, 'source').get;
   function alCanale(e) {
     try {
-      var el = R(bersaglio, e, []), tag = tagName(el);
-      if (!TAG[tag]) return;
-      var cw = finestraDi(el, tag);
+      var cw = R(fonte, e, []);
+      if (!cw || !cornice || !R(cornice, cw, [])) return;
       segna(cw);
       prepara(cw, true);
       if (preparata(cw)) R(annulla, e, []);
@@ -485,12 +752,45 @@ const PROPAGAZIONE = `
   }
   function riascoltaIn(doc) { try { var w = R(vista, doc, []); if (w) riascolta(w); } catch (e) {} }
 
+  // Chi conta o elenca le finestre (vie-dei-riquadri.js, CONTANO_FINESTRE) trova preparate quelle vuote già entrate.
+  // Dagli elementi e mai per indice: anche solo prendere la finestra di un riquadro in arrivo gli toglierebbe il preload.
+  var perNome = Document.prototype.getElementsByTagName, quantiC = gOPD(HTMLCollection.prototype, 'length').get;
+  var raccolte = new WeakMap(), CON_FINESTRA = ['iframe', 'frame', 'object'];
+  function figlie(v) {
+    var d = v.document, r = R(wmGet, raccolte, [d]);
+    if (!r) {
+      r = { __proto__: null };
+      for (var q = 0; q < CON_FINESTRA.length; q++) r[q] = R(perNome, d, [CON_FINESTRA[q]]);
+      R(wmSet, raccolte, [d, r]);
+    }
+    for (var k = 0; k < CON_FINESTRA.length; k++) {
+      for (var i = 0, l = r[k], n = R(quantiC, l, []); i < n; i++) {
+        try { var el = l[i]; if (anticipabile(el)) prepara(finestraDi(el, tagName(el))); } catch (e) {}
+      }
+    }
+  }
+  function perIndice(w) {
+    for (var i = 0; i < CONTANO.length; i++) {
+      var O = gOPD(w, CONTANO[i]) ? w : w.Window && w.Window.prototype, d = O && gOPD(O, CONTANO[i]);
+      if (!d || !d.get || !d.configurable) continue;
+      defP(O, CONTANO[i], { __proto__: null, get: contaPrima(d.get, CONTANO[i]), set: d.set, enumerable: d.enumerable, configurable: true });
+    }
+  }
+  function contaPrima(orig, nome) {
+    return mask(function () {
+      var r = R(orig, this, arguments);
+      try { figlie(this); } catch (e) {}
+      return r;
+    }, orig, 'get ' + nome);
+  }
+
   function riquadri(w) {
     for (var i = 0; i < CORNICI.length; i++) {
       var C = w[CORNICI[i]], CP = C && C.prototype, d = CP && gOPD(CP, 'contentWindow');
       if (!d || !d.get) continue;
       for (var j = 0; j < GETTER_FINESTRA.length; j++) avvolgi(CP, GETTER_FINESTRA[j], d.get);
     }
+    try { perIndice(w); } catch (e) {}
     try { inserimenti(w); } catch (e) {}
     try { osserva(w); } catch (e) {}
     try { var r = regno(w); if (r) R(wmSet, aggiunte, [r, ascoltoDi(w)]); riascolta(w); } catch (e) {}
@@ -508,26 +808,48 @@ function buildPreamboloSource({ fp, canale, sonda, esenti } = {}) {
   if (fp && (fp.level | 0) > 0) parti.push(parteFingerprint(fp.seed));
   if (!parti.length) return '';
   return `(function(){
-  'use strict';
+${preludio(fp, canale, esenti)}
+${parti.join('\n')}
+${PROPAGAZIONE}${sonda ? SONDA : ''}
+})();`;
+}
+
+// La stessa guardia in un worker della pagina (#800.1), col suo seme: la fa girare il main prima dello script del
+// worker (services/fingerprintWorker.js). Niente riquadri né finestre da preparare: solo il worker stesso.
+function buildWorkerSource(seed, level) {
+  if ((level | 0) <= 0) return '';
+  return `(function(){
+${preludio({ seed, level }, '', false)}
+${parteFingerprint(seed)}
+  try { mascheraToString(self); } catch (e) {}
+  for (var i = 0; i < parti.length; i++) { try { parti[i](self); } catch (e) {} }
+})();`;
+}
+
+function preludio(fp, canale, esenti) {
+  return `  'use strict';
   // Presi prima degli script della pagina: un riquadro si prepara quando la pagina ha già riscritto ciò che voleva,
   // e da un call o un apply riscritti uscirebbero le copie native. I descrittori senza prototipo non leggono
   // proprietà messe dalla pagina su Object.prototype.
   var R = Reflect.apply, defP = Object.defineProperty, gOPD = Object.getOwnPropertyDescriptor;
-  var getProto = Object.getPrototypeOf, setProto = Object.setPrototypeOf, imul = Math.imul, ceil = Math.ceil;
-  var WMP = WeakMap.prototype, wmGet = WMP.get, wmSet = WMP.set, wmHas = WMP.has;
-  var parti = [], CANALE = ${JSON.stringify(String(canale || ''))}, LIVELLO = ${(fp && fp.level) | 0}, aspetta = setTimeout;
+  var getProto = Object.getPrototypeOf, imul = Math.imul, ceil = Math.ceil, floor = Math.floor;
+  var nuovo0 = Reflect.construct, proprio0 = Object.prototype.hasOwnProperty;
+  var WMP = WeakMap.prototype, wmGet = WMP.get, wmSet = WMP.set, wmHas = WMP.has, wmDel = WMP['delete'];
+  var parti = [], CANALE = ${JSON.stringify(String(canale || ''))}, LIVELLO = ${(fp && fp.level) | 0};
+  var aspetta = typeof setTimeout === 'function' ? setTimeout : null;
   var ESENTI = ${esenti ? 'true' : 'false'};
 
   // Un sostituto deve somigliare a un nativo anche a chi lo ispeziona: metodo senza prototype né new,
-  // nessuna proprietà propria in più, testo nativo anche da Function.prototype.toString.call (#799), e
-  // prototipo del nativo che sostituisce, anche quando è di un'altra finestra.
+  // nessuna proprietà propria in più, testo nativo anche da Function.prototype.toString.call (#799), lunghezza e
+  // prototipo da travesti.
   var masked = new WeakMap();
+  ${PULISCI}
+  ${TRAVESTI}
   function mask(fn, orig, name) {
     var m = fn;
     try {
-      m = ({ [name]() { return R(fn, this, arguments); } })[name];
-      defP(m, 'length', { __proto__: null, value: orig.length, configurable: true });
-      setProto(m, getProto(orig));
+      m = ({ [name]() { try { return R(fn, this, arguments); } catch (e) { throw pulisci(e); } } })[name];
+      travesti(m, orig);
       R(wmSet, masked, [m, 'function ' + name + '() { [native code] }']);
     } catch (e) {}
     return m;
@@ -537,14 +859,11 @@ function buildPreamboloSource({ fp, canale, sonda, esenti } = {}) {
     FP.toString = mask(function toString() {
       return (typeof this === 'function' && R(wmGet, masked, [this])) || R(o, this, arguments);
     }, o, 'toString');
-  }
-${parti.join('\n')}
-${PROPAGAZIONE}${sonda ? SONDA : ''}
-})();`;
+  }`;
 }
 
 function buildGuardSource(seed, level, canale, sonda, esenti) {
   return buildPreamboloSource({ fp: { seed, level }, canale, sonda, esenti });
 }
 
-module.exports = { buildGuardSource, buildPreamboloSource };
+module.exports = { buildGuardSource, buildPreamboloSource, buildWorkerSource };

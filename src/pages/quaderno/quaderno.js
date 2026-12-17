@@ -9,12 +9,9 @@
   const Storage = window.SN_STORAGE;
   const $ = (id) => document.getElementById(id);
 
+  // Il titolo di una memoria per argomento è quello che Filo le ha dato (SN_MEMORIE.titolo legge i nomi di prima).
   const NOMI = { PROFILO: 'Chi sei', PREFERENZE: 'Cosa preferisci' };
-  const nomeGruppo = (nome) => {
-    if (NOMI[nome]) return NOMI[nome];
-    const t = String(nome || '').replace(/_+/g, ' ').trim().toLowerCase();
-    return t ? t[0].toUpperCase() + t.slice(1) : 'Altro';
-  };
+  const nomeGruppo = (nome) => NOMI[nome] || window.SN_MEMORIE.titolo(nome) || 'Altro';
 
   function icona(nome, size = 15) {
     const I = window.SN_ICONS;
@@ -46,7 +43,6 @@
     if (it.tipo === 'nascosta') return `n:${it.id}`;
     if (it.tipo === 'proposta') return `p:${it.id}`;
     if (it.tipo === 'sito') return `s:${it.host}`;
-    if (it.via && it.via.lezione) return `l:${it.via.lezione.ts}|${it.via.lezione.text}`;
     return `m:${it.via.modulo}|${it.via.riga}`;
   };
 
@@ -62,7 +58,6 @@
       if (!m.righe || !m.righe.length) continue;
       out.push({ id: `m:${m.nome}`, titolo: nomeGruppo(m.nome), righe: m.righe.map((r) => ({ ...r, tipo: 'riga' })) });
     }
-    if (d.lezioni && d.lezioni.length) out.push({ id: 'lezioni', titolo: 'Imparato da poco', righe: d.lezioni.map((r) => ({ ...r, tipo: 'riga' })) });
     if (d.sempreAperte && d.sempreAperte.length) {
       out.push({ id: 'siti', titolo: 'Siti sempre aperti', righe: d.sempreAperte.map((s) => ({ tipo: 'sito', host: s.host, testo: `Tieni sempre aperto ${s.host}`, nata: s.ts, fonti: [] })) });
     }
@@ -76,8 +71,22 @@
 
   const nodi = new Map();
   const gruppiEl = new Map();
+  let ridisegno = false;
 
+  // Spostare nel DOM la riga in correzione le toglie il fuoco: non è l'utente che esce, quindi non salva né chiude, e
+  // campo e cursore tornano come erano (#872.5: la seconda riga aperta si richiudeva al salvataggio della prima).
   function disegna() {
+    const fuoco = inModifica && nodi.get(inModifica) && nodi.get(inModifica).el.contains(document.activeElement) ? document.activeElement : null;
+    const sel = fuoco && typeof fuoco.selectionStart === 'number' ? [fuoco.selectionStart, fuoco.selectionEnd, fuoco.selectionDirection] : null;
+    ridisegno = true;
+    try { ridisegnaGruppi(); } finally { ridisegno = false; }
+    if (fuoco && fuoco.isConnected && document.activeElement !== fuoco) {
+      fuoco.focus({ preventScroll: true });
+      if (sel) fuoco.setSelectionRange(...sel);
+    }
+  }
+
+  function ridisegnaGruppi() {
     const box = $('gruppi');
     const gs = gruppi(dati || {});
     $('vuoto').hidden = gs.length > 0;
@@ -215,7 +224,10 @@
     tasti.className = 'qd-tasti';
     if (it.tipo === 'riga') {
       tasti.append(tasto('pencil', 'Correggi', () => correggi(r)));
-      tasti.append(tasto('close', 'Togli dalla memoria', () => togli(it), 'qd-via'));
+      const via = tasto('close', 'Togli dalla memoria', () => togli(it), 'qd-via');
+      // Tolta non è cancellata (#872): il fumetto dice dove resta e cosa la toglie del tutto (#1541).
+      via.dataset.tip = 'Togli dalla memoria\nResta fra le nascoste, così Filo non la reimpara. Per toglierla del tutto: «Cancella per sempre».';
+      tasti.append(via);
     } else if (it.tipo === 'proposta') {
       tasti.append(tasto('check', 'Tienila in memoria', () => decidi(it, true)));
       tasti.append(tasto('close', 'Non tenerla', () => decidi(it, false), 'qd-via'));
@@ -241,8 +253,7 @@
       e.append(' · ', b);
     }
     e.hidden = false;
-    clearTimeout(esito.t);
-    esito.t = setTimeout(() => { e.hidden = true; }, id ? 9000 : 4000);
+    window.SN_AVVISI.aTempo(e, id ? undefined : 4000, () => { e.hidden = true; }, { pulsante: !!id });
   }
 
   async function decidi(it, tieni) {
@@ -282,7 +293,7 @@
     const C = window.SN_CONFIRM_UI;
     const ok = C ? await C.confirm({
       title: 'Cancellare per sempre?',
-      text: `«${it.testo}» sparisce anche dal quaderno, e Filo non la riscrive dalla stessa conversazione.`,
+      parti: ['La riga', { citazione: it.testo }, 'sparisce anche dal quaderno, e Filo non la riscrive dalla stessa conversazione.'],
       okLabel: 'Cancella',
     }) : false;
     if (!ok) return;
@@ -332,7 +343,7 @@
     const nostra = (el) => { try { return !!(el && window.SN_FILO_UI && window.SN_FILO_UI.inside(el)); } catch (_) { return false; } };
     const fuori = (e) => {
       const verso = e.relatedTarget;
-      if (!finito && !(verso && (r.el.contains(verso) || nostra(verso)))) chiudi(true);
+      if (!finito && !ridisegno && !(verso && (r.el.contains(verso) || nostra(verso)))) chiudi(true);
     };
     const clicFuori = (e) => {
       if (finito || r.el.contains(document.activeElement)) return;

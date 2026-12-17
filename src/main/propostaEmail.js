@@ -318,9 +318,11 @@ class PropostaEmail {
     const b = this.vista.getBounds();
     const Menu = require('./popup-menu');
     this.menuPer = c;
+    // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico.
     Menu.showPopupMenu(this.win, [
-      { label: 'Inserisci l\'email', icon: 'user', action: 'proposta-email:inserisci' },
-      { label: 'Non propormela più', icon: 'close', action: 'proposta-email:spegni' },
+      { type: 'griglia', oggetto: 'email' },
+      { label: 'Inserisci l\'email', verbo: 'insertEmail', action: 'proposta-email:inserisci' },
+      { label: 'Non propormela più', verbo: 'switchOff', action: 'proposta-email:spegni' },
     ], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
       this.menuPer = null;
       if (scelta === '@action:proposta-email:inserisci' && this.c === c) this._scegli('menu');
@@ -479,16 +481,10 @@ function ammessa(sender, s) {
   return !inIncognito(sender) || o.incognito;
 }
 
-// Una scheda in incognito sta in una finestra in incognito; un popup di accesso aperto da lei, nella sua sessione.
-// Non basta una sessione effimera: in Privacy ogni sito non fidato ne ha una sua.
+// Il segno lo dà mittente.js, l'unico posto: anche per un popup di accesso o per il jar di un sito in Privacy.
 function inIncognito(sender) {
   if (sender.isIncognito) return true;
-  try {
-    const { session } = require('electron');
-    const ses = sender.wc && sender.wc.session;
-    return !!ses && BrowserWindow.getAllWindows().some((w) => w._filoIncognito && w._filoTabs && w._filoTabs.partition
-      && session.fromPartition(w._filoTabs.partition) === ses);
-  } catch (_) { return false; }
+  try { return require('./mittente').incognitoDi(sender.wc, sender.win); } catch (_) { return false; }
 }
 
 function pulisci(msg) {

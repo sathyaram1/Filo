@@ -83,6 +83,14 @@ test('il bottone di un file torna solo per un percorso del computer', () => {
   assert.deepEqual(v.file, { percorso: casa, etichetta: 'La fattura' });
   assert.equal(E.voceArchivio({ type: 'APRI_FILE', percorso: 'https://x.example/a.pdf', _executed: true }).file, undefined);
   assert.equal(E.voceArchivio({ type: 'APRI_FILE', esito: 'fatto', file: { percorso: `${casa}\n` } }).file, undefined);
+  // #1499.1 — un file di rete torna col segno del main (dentro una cartella dei documenti), e riaperto ha ancora il bottone.
+  const rete = '\\\\nas\\condivisa\\Bollette\\luce.pdf';
+  assert.equal(E.voceArchivio({ type: 'APRI_FILE', percorso: rete, _executed: true }).file, undefined);
+  const r = E.voceArchivio({ type: 'APRI_FILE', percorso: rete, _executed: true, _output: { inElenco: true } });
+  assert.deepEqual(r.file, { percorso: rete, inElenco: true });
+  const riletta = E.voceArchivio(JSON.parse(JSON.stringify(r)));
+  assert.deepEqual(riletta.file, r.file, 'riletta dall\'archivio resta uguale');
+  assert.deepEqual(E.azioneRiaperta(riletta), { type: 'APRI_FILE', percorso: rete, etichetta: '', _executed: true, _output: { inElenco: true } });
 });
 
 test('il collegamento di una pagina aperta e le pagine salvate nominate tornano coi loro dati, solo indirizzi del web', () => {
@@ -139,8 +147,8 @@ test('una mossa senza effetto non sta fra le successe: riaperta, si legge come i
 test('riaperta, la mossa senza effetto ha la riga e l\'icona della diretta, non un avviso', () => {
   const casi = [
     [{ type: 'COMANDO_FINESTRA', comando: 'home', _executed: true, _output: { window: 'home', already: true } }, '🏠', 'Sei già nella home'],
-    [{ type: 'BARRA_SITI', operazione: 'aggiungi', indirizzo: 'youtube.com', _executed: true, _output: { gia: true, invariata: true, voce: 'YouTube' } }, '📌', 'È già nella barra dei siti · YouTube'],
-    [{ type: 'BARRA_SITI', operazione: 'sposta', elemento: 'YouTube', _executed: true, _output: { invariata: true, voce: 'YouTube' } }, '📌', 'È già a quel posto nella barra dei siti · YouTube'],
+    [{ type: 'BARRA_SITI', operazione: 'aggiungi', indirizzo: 'youtube.com', _executed: true, _output: { gia: true, invariata: true, voce: 'YouTube' } }, '📌', 'È già fra le app della home · YouTube'],
+    [{ type: 'BARRA_SITI', operazione: 'sposta', elemento: 'YouTube', _executed: true, _output: { invariata: true, voce: 'YouTube' } }, '📌', 'È già a quel posto fra le app della home · YouTube'],
     [{ type: 'ACCOUNT', voce: 'accedi', _executed: true, _output: { gia: 'dentro' } }, '👤', 'Eri già dentro Filo'],
     [{ type: 'CHIUDI_SCHEDE', _executed: true, _output: { chiuse: 0, nessuna: 'niente' } }, '✕', 'Nessuna scheda chiusa'],
   ];
@@ -287,6 +295,23 @@ test('un pannello che aspetta il clic è una conferma chiesta, non un\'azione fa
   const v = E.voceArchivio({ type: 'PULISCI_TAB', _executed: false, _domanda: 'chiede' });
   assert.equal(v.esito, 'chiesto');
   assert.match(E.rigaDellaVoce(v).testo, /^Conferma chiesta/);
+});
+
+// #2986: il perché della conferma resta un campo a sé nella voce, e il modello lo rilegge accanto alla riga.
+test('una conferma chiesta per un comando tiene il suo motivo, e il modello lo legge', () => {
+  require(join(ROOT, 'src', 'shared', 'cmdClassify.js'));
+  const L = globalThis.SN_ACTION_LEVELS;
+  const azione = { type: 'ESEGUI_COMANDO', comando: 'frobnicate --all', spiegazione: 'provo', _perimetro: { cwd: '/home/u', home: '/home/u', shell: 'bash' } };
+  const motivo = L.motivoFor(azione);
+  assert.equal(motivo, 'non conosco questo programma');
+  assert.match(L.describe(azione), /Perché te lo chiedo: non conosco questo programma/);
+  const { _perimetro, ...senza } = azione;
+  const voce = E.voceArchivio({ ...senza, _executed: false, _confirm: { level: 3, text: L.describe(azione), motivo } });
+  assert.equal(voce.motivo, motivo);
+  assert.match(E.perModello([voce]), /- NON fatta: chiesta la conferma.*\(motivo della conferma: non conosco questo programma\)/);
+  // Riletta dal disco, la voce lo tiene.
+  assert.equal(E.voceArchivio(JSON.parse(JSON.stringify(voce))).motivo, motivo);
+  assert.equal(L.motivoFor({ type: 'TIMER', secondi: 5 }), '');
 });
 
 test('il titolo di un\'altra conversazione non resta scritto in questa, né dal turno né da un OK dato dopo', () => {
@@ -441,7 +466,7 @@ test('un no resta come no; un sì dato dopo il no lo sostituisce', () => {
   ]);
   assert.equal(c.messages.length, 2);
   assert.equal(c.messages[1].esiti[0].esito, 'fallito');
-  assert.match(E.perModello(c.messages[1].esiti), /NON riuscita: .*perché: detto no alla conferma/);
+  assert.match(E.perModello(c.messages[1].esiti), /NON fatta, l'utente ha detto NO alla conferma \(non riproporla da te[^\n]*\): Filo vuole impostare/);
   const dopo = chatDa([
     { role: 'user', text: 'accendi il terminale' },
     { role: 'filo', text: '', esiti: [chiesta] },

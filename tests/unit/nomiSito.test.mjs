@@ -53,7 +53,7 @@ test('daScritto: un indirizzo incollato, con www., maiuscole, spazi e virgolette
     'esempio.it/una/pagina': 'esempio.it',
   };
   for (const [scritto, atteso] of Object.entries(casi)) assert.equal(N.daScritto(scritto), atteso, scritto);
-  for (const no of ['', '   ', 'facebook', '127.0.0.1', 'http://localhost:3000/', 'non è un sito', '<b>x</b>', '😀', 'ftp://', 'https://']) {
+  for (const no of ['', '   ', 'faceb', 'amazon', '127.0.0.1', 'http://localhost:3000/', 'non è un sito', '<b>x</b>', '😀', 'ftp://', 'https://']) {
     assert.equal(N.daScritto(no), '', no);
   }
   assert.equal(N.daScritto(null), '');
@@ -77,7 +77,8 @@ test('elencoDaTesto: più siti incollati sulla stessa riga valgono uno per uno, 
   assert.deepEqual(r.valid, ['figma.com']);
   assert.deepEqual(r.invalid, ['faceb']);
   assert.equal(N.testoDaElenco(r.valid, r.scartate), 'faceb\nfigma.com');
-  assert.deepEqual(N.elencoDaTesto('https://www.esempio.it/cerca?q=a,b c').valid, ['esempio.it']);
+  const c = N.elencoDaTesto('https://www.esempio.it/cerca?q=a,b c');
+  assert.deepEqual([c.valid, c.invalid], [['esempio.it'], ['c']], 'la parola dopo l\'indirizzo si dice, non si perde');
   // Una riga dove nessun pezzo è un sito resta una riga: scartata, si dice e si rimette com'era scritta.
   const s = N.elencoDaTesto('studio rossi\nfigma.com');
   assert.deepEqual(s.invalid, ['studio rossi']);

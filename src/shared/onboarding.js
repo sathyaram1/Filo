@@ -37,7 +37,8 @@
 
   // Riprendendo un'intervista a metà la conversazione ricompare com'era e l'ultima bolla di
   // Filo È la domanda in sospeso: questa riga la introduce, così non sembra un déjà vu.
-  const RESUME_NOTE = 'Bentornato. Eravamo rimasti qui.';
+  // Senza «-o/-a» rivolti all'utente: il genere qui non si sa ancora (#1593, sentinella tests/unit/genereUtente.test.mjs).
+  const RESUME_NOTE = 'Eccoti di nuovo. Eravamo rimasti qui.';
   // Il clic su «Riprendiamola» detto con le parole del pulsante, quando a chiudere era stato il modello: è la risposta
   // dell'utente al congedo, e Filo prosegue da lì.
   const RESUME_REPLY = 'Riprendiamola.';
@@ -68,7 +69,7 @@
       kind: 'scoprire',
       label: 'Chi è l’utente e a cosa gli serve il computer',
       detail: 'Lavoro, studio, svago, quali siti frequenta.',
-      applica: 'Appena lo sai, chiama memoria(impara) con quello che hai imparato su di lui, in terza persona: alla fine dell’intervista finisce nel suo PROFILO. Si salva subito e l’utente vede cosa ricorderai con il suo Annulla: non chiedergli conferma a parole.',
+      applica: 'Appena lo sai, chiama memoria(scrivi) con argomento «chi» e quello che hai imparato su di lui, in terza persona. Si salva subito e l’utente vede cosa ricorderai con il suo Annulla: non chiedergli conferma a parole.',
     },
     {
       id: 'stile',
@@ -116,8 +117,8 @@
     {
       id: 'crediti',
       kind: 'dire',
-      label: 'I crediti, in due righe',
-      detail: 'Cosa sono, che si entra con un codice d’invito dalla pagina Crediti, che ogni giorno ne arrivano altri e si accumulano, e che le segnalazioni li fanno guadagnare. Stanno su questa installazione: non promettere che sopravvivano a una reinstallazione. L’accesso Google serve per dare inviti ad altri, non per usare i crediti.',
+      label: 'La settimana di Filo, in due righe',
+      detail: 'Che Filo è gratis fino a un limite della settimana, che si azzera ogni lunedì; che vicino al limite risponde con un modello più leggero e lo dice; che quanto ne hai usato si legge, in percentuale, nella pagina Uso di Filo, sempre in percentuale e mai in dollari. Chi vuole andare oltre può mettere una sua chiave OpenRouter.',
     },
   ];
 

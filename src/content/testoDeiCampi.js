@@ -21,8 +21,7 @@
 
   let Segreti = null;
   try {
-    Segreti = S.crea(window, (t) => !!global.SN_GUARDIANO_STATICO?.cartaValida?.(t),
-      { ricorda: true, nomeCvv: global.SN_GUARDIANO_STATICO?.NOME_CVV });
+    Segreti = S.crea(window, (t) => !!global.SN_GUARDIANO_STATICO?.cartaValida?.(t), { ricorda: true, etichette: S.etichette?.() || '' });
   } catch (_) { return; }
 
   let segui = true;

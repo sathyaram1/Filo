@@ -15,7 +15,10 @@ lì non c'è codice di altri.
 - **Chi apre:** i moduli dei riquadri (`SN_FEEDBACK_UI.open`, `SN_EDITBOX.openEditBox`, `SN_REDTEAM_ATTACK_UI.open`,
   `SN_POPUP.openStreaming`) su un sito chiedono `RIQUADRO_APRI` (`src/content/riquadriSopraLaScheda.js`); il main
   (`src/main/stratoDeiRiquadri.js`) crea o riusa lo strato della pagina e gli consegna la richiesta. Se lo strato non si
-  può fare, il riquadro si apre nel documento come prima, non sparisce.
+  può fare, il riquadro si apre nel documento come prima, non sparisce. Nel documento (anche sulle pagine `filo://`)
+  feedback e QR della pagina si montano con `SN_FILO_UI.inPrimoPiano` (`src/shared/filoUi.js`), sulla regola
+  `ospite()` di menu e avvisi: dentro la finestra modale aperta o l'elemento a schermo intero, e tornano alla radice
+  col loro contenuto quando quel primo piano se ne va (#586.2, `tests/riquadri-strato-in-primo-piano.spec.mjs`).
 - **L'Aiuto lavora sulla pagina sotto** (#1509.3): conversazione e pannello stanno nello strato; quello che tocca la
   pagina (la foto, lo schema, le immagini a vista, l'attesa dopo un passo, le azioni del menu, la cornice sul passo
   indicato) lo fa il suo frame principale, `src/content/aiutoPagina.js`. Lo strato chiede `AIUTO_ALLA_PAGINA`, il main
@@ -60,8 +63,13 @@ lì non c'è codice di altri.
 - **Tastiera ed Esc:** chi apre un riquadro ci scrive, quindi lo strato prende la tastiera; mentre nasce (uno strato
   freddo tarda qualche decimo) i tasti che scrivono battuti sulla pagina si trattengono e gli arrivano dopo, o tornano
   alla pagina se la tastiera resta a lei o l'utente ci clicca; le scorciatoie no, agirebbero due volte (`scrive`,
-  sentinella in `tests/unit/riquadriSopraLaScheda.test.mjs`), tranne l'incolla: lasciato alla pagina le darebbe gli
-  appunti (#1623.3), quindi si trattiene e torna come comando (`incolla`); se lo strato non arriva si perde; quando non ha più niente la rende alla pagina; un riquadro che copre la pagina e torna a vedersi (cambio di scheda, lo scatto del feedback) se la
+  sentinella in `tests/unit/riquadriSopraLaScheda.test.mjs`), tranne quelle di modifica: alla pagina l'incolla darebbe gli
+  appunti (#1623.3) e Ctrl+A la selezione del sito (#1509.5), quindi si trattengono e tornano come comandi (`modifica`); se
+  lo strato non arriva si perdono. Un tasto lasciato si trattiene solo se era stato premuto mentre si tratteneva. La
+  scorciatoia dell'Aiuto trattiene già dal suo tasto (`prenota`, #1509.10), prima che la pagina chieda il riquadro; se in
+  un secondo la richiesta non arriva i tasti tornano alla pagina. Lo strato riferisce il suo stato dopo ogni apertura,
+  anche se non è cambiato (l'Aiuto già aperto chiesto di nuovo): è quel messaggio a passargli la tastiera trattenuta,
+  e senza i tasti aspetterebbero secondi e poi andrebbero al sito (#1879). Quando non ha più niente la rende alla pagina; un riquadro che copre la pagina e torna a vedersi (cambio di scheda, lo scatto del feedback) se la
   riprende, e così lo strato dove l'utente scriveva l'ultima volta (`scriveQui`: la casella dell'Aiuto, tornando da
   un'altra scheda o dalla barra), o i tasti andrebbero al sito. Esc premuto sulla pagina chiude il riquadro più in alto prima di ogni modalità (l'Aiuto non si
   chiude con Esc, come nella pagina, e con solo lui aperto il tasto resta della pagina); la scorciatoia che
@@ -71,6 +79,10 @@ lì non c'è codice di altri.
   (`zoomDaTasto`, `rotellaZoom` in `src/main/tabs/tabZoom.js`), lo strato resta a zoom 1.
 - **Sostituisci torna alla pagina:** il campo e la selezione della Modifica restano nel content script che l'ha chiesta;
   dallo strato torna solo il testo scelto (`RIQUADRO_SOSTITUISCI`), col fuoco già rimesso alla scheda.
+- **La foto della scheda vede i riquadri** (#1509.4): feedback, Screenshot, ritaglio, contagocce, Aiuto e modello hanno
+  uno scatto solo, `fotoDellaScheda` in `src/main/services/fotoDellaPagina.js`, che posa lo strato a schermo
+  (`stratoDaFotografare`) sopra la pagina, dove lo vede l'utente; le coperture dei campi segreti vanno sopra tutti e
+  due. Il feedback si nasconde prima dello scatto, come nella pagina. Prova: `tests/riquadri-sopra-il-sito-come-nella-pagina.spec.mjs`.
 - **Vita:** lo strato se ne va con la pagina (navigazione, chiusura, renderer morto), e con lui l'Aiuto, che lo dice alla
   pagina; vuoto resta pronto un minuto, poi libera il suo processo, e il suo vuoto smette di seguire il puntatore della
   pagina: un ascoltatore rimasto a cercare la vista buttata era un errore del processo principale, cioè Filo bloccato.

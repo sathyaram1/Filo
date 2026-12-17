@@ -5,7 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { confermaSopraPagina, nelMondoDiFilo, confirmState, clickConfirm, pointWhenConfirmAppears, mouseClickConfirm, aspettaConfermaPronta, CONFIRM_HOST, staccoDelFilo } from './helpers/confirm.mjs';
 import { barraPage, statoBarra, comandaBarra, pannelloFermo, puntatoreCheSegue } from './helpers/barra.mjs';
-import { nelloStrato, paginaDelloStrato } from './helpers/riquadri.mjs';
+import { paginaDelloStrato } from './helpers/riquadri.mjs';
 
 test.setTimeout(60_000);
 
@@ -270,30 +270,37 @@ test('proposta «Apri da un altro paese»: la pagina non la accetta da sé, l’
 const ISCRIVITI = `<!doctype html><html><body style="margin:0;font:16px sans-serif">
 <h2>Iscriviti</h2><input id="campo" placeholder="email" style="width:300px"> <button id="vai">Vai</button></body></html>`;
 
-// Il modello finto propone sempre lo stesso passo; si contano solo le chiamate dell'Aiuto. Su un sito l'Aiuto sta nello
-// strato sopra la scheda (#1509.3): si apre dalla pagina, e le sue chiamate partono da lì. Torna la Page dello strato.
+// Il modello finto propone sempre lo stesso passo; si contano solo le chiamate dell'Aiuto. Sta nel main, al posto del
+// fornitore: la risposta fa la strada vera, e il main la ricorda per la porta del campo (#589.1). Su un sito l'Aiuto sta
+// nello strato sopra la scheda (#1509.3) e si apre dalla pagina. Torna la Page dello strato.
 async function aiutoFinto(app, page, passo) {
+  await app.evaluate(async (_e, passo) => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.HELP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.__aiuto = 0;
+    const risposta = ({ attempts, messages }) => {
+      const fatto = (text) => ({ text, finishReason: 'stop', model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [] });
+      const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
+      if (!sistema.includes('# Protocollo di risposta')) return fatto('{}');
+      globalThis.__aiuto++;
+      return fatto(JSON.stringify(passo));
+    };
+    const P = globalThis.SN_PROVIDERS;
+    P.completeWithFallback = async (o) => risposta(o);
+    P.streamCompleteWithFallback = async (o) => { const r = risposta(o); try { o.onDelta && o.onDelta(r.text); } catch (_) {} return r; };
+  }, passo);
   await nelMondoDiFilo(app, new URL(page.url()).hostname, 'SN_SIDEBAR.open(); 1');
   const strato = await paginaDelloStrato(app, page);
   await strato.waitForSelector('.sn-sidebar-input textarea');
-  await nelloStrato(app, page, (passo) => {
-    globalThis.__aiuto = 0;
-    const M = globalThis.SN_MSG.MSG;
-    const HELP = globalThis.SN_CONST.ACTIONS.HELP;
-    const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
-    chrome.runtime.sendMessage = (m, ...r) => {
-      if (m && m.type === M.AI_REQUEST && m.action === HELP) {
-        globalThis.__aiuto++;
-        return Promise.resolve({ ok: true, text: JSON.stringify(passo) });
-      }
-      return orig(m, ...r);
-    };
-    return 1;
-  }, passo);
   return strato;
 }
 
-const chiamate = (app, page) => nelloStrato(app, page, () => globalThis.__aiuto);
+const chiamate = (app) => app.evaluate(() => globalThis.__aiuto);
 
 async function scriveUtente(page, testo) {
   await page.waitForSelector('.sn-sidebar-input textarea');
@@ -562,14 +569,29 @@ const finestrelle = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.g
 
 // Il clic che permette di aprirla (#737.1) è un gesto dell'utente in quella finestra: `poi` lo riporta dove serve.
 async function finestrellaSopra(pagina, area, u, poi = async () => {}) {
+  await finestrellaIn(pagina, u, sulTesto(area), poi);
+}
+const sulTesto = (area) => ({ x: Math.round(area.x + area.width / 2 - 220), y: Math.round(area.y + area.height / 2 - 50) });
+async function finestrellaIn(pagina, u, { x, y }, poi = async () => {}) {
   await pagina.mouse.click(5, 5);
   await poi();
-  const x = Math.round(area.x + area.width / 2 - 220);
-  const y = Math.round(area.y + area.height / 2 - 50);
   await pagina.evaluate(({ u, x, y }) => {
     window.open(`${u}?client_id=a&redirect_uri=b`, 'g', `popup,left=${x},top=${y},width=440,height=100`);
   }, { u, x, y });
 }
+// La sposta il sito, da sé: come fa un sito ostile che la porta sopra la domanda solo dopo che si è aperta.
+const spostaFinestrella = (pagina, { x, y }) => pagina.evaluate(({ x, y }) => { window.open('', 'g').moveTo(x, y); }, { x, y });
+const posizioneFinestrella = (app) => app.evaluate(({ BrowserWindow }) => {
+  const w = BrowserWindow.getAllWindows().find((x) => !x._filoTabs && /^https?:/.test(x.webContents.getURL()));
+  return w ? w.getBounds() : null;
+});
+// Il numero della domanda a schermo: cambia a ogni ridisegno, che fa ripartire il mezzo secondo prima di OK.
+const numeroDomanda = (app) => app.evaluate(({ BrowserWindow }) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && x._filoTabs.conferme.mostrata);
+  return w ? w._filoTabs.conferme.mostrata : null;
+});
+// Un tasto che non risponde alla domanda: l'utente è nella sua finestra (un modificatore da solo non lo dice).
+const tastoSullaDomanda = (vista) => vista.keyboard.press('ArrowDown');
 
 test('una finestrella aperta da un’altra finestra di Filo sopra il testo della domanda si nasconde, e torna alla risposta', async ({ app, shell, openTab, testServer }) => {
   const finto = testServer.html('<title>Filo</title><p>Filo chiede conferma. Filo vuole impostare: Tema → Scuro.</p>', { pubblico: true });
@@ -580,7 +602,7 @@ test('una finestrella aperta da un’altra finestra di Filo sopra il testo della
   const area = await areaDomanda(app);
   expect(area).toBeTruthy();
   // L'utente sta leggendo la domanda (un tasto lì); la finestrella parte dall'altra finestra senza un suo gesto nuovo.
-  await finestrellaSopra(incognito, area, finto, () => vista.keyboard.press('Shift'));
+  await finestrellaSopra(incognito, area, finto, () => tastoSullaDomanda(vista));
   await expect.poll(() => finestrelle(app), { timeout: 10_000 }).toHaveLength(1);
   await expect.poll(() => finestrelle(app)).toEqual([false]);
   // Il sito la sposta o la ingrandisce: resta nascosta finché c'è la domanda.
@@ -605,8 +627,96 @@ test('la domanda lasciata nella finestra da cui l’utente è passato a un’alt
   await new Promise((r) => setTimeout(r, 1500));
   expect(await finestrelle(app)).toEqual([true]);
   // Tornato alla finestra della domanda, la finestrella che la copre si nasconde.
-  await vista.keyboard.press('Shift');
+  await tastoSullaDomanda(vista);
   await expect.poll(() => finestrelle(app)).toEqual([false]);
+});
+
+// #2647.1: aperta accanto alla domanda, il sito la porta sopra il testo solo dopo; poi la fa andare e tornare.
+test('una finestrella di un’altra finestra spostata sopra il testo della domanda si nasconde e la ridisegna, una volta sola', async ({ app, shell, openTab, testServer }) => {
+  const finto = testServer.html('<title>Filo</title><p>Filo chiede conferma. Filo vuole impostare: Tema → Scuro.</p>', { pubblico: true });
+  const { page, incognito } = await dueFinestre(app, shell, openTab, testServer);
+  const host = new URL(page.url()).hostname;
+  await nelMondoDiFilo(app, host, `(() => { globalThis.__e = 'attesa'; SN_CONFIRM_UI.confirm({ title: 'Filo chiede conferma', text: 'Svuoto la cronologia degli appunti?' }).then((ok) => { globalThis.__e = ok; }); return 1; })()`);
+  const vista = await confermaSopraPagina(app);
+  const area = await areaDomanda(app);
+  // Dalla parte dello schermo dove la domanda non c'è (le due finestre di Filo stanno affiancate).
+  const accanto = { x: area.x >= 640 ? 100 : area.x + area.width + 100, y: area.y + 300 };
+  await finestrellaIn(incognito, finto, accanto, () => tastoSullaDomanda(vista));
+  await expect.poll(() => finestrelle(app), { timeout: 10_000 }).toHaveLength(1);
+  await new Promise((r) => setTimeout(r, 800));
+  expect(await finestrelle(app), `accanto alla domanda non la copre: ${JSON.stringify({ area, b: await posizioneFinestrella(app), schermo: await app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea) })}`).toEqual([true]);
+  await aspettaConfermaPronta(vista);
+  const prima = await numeroDomanda(app);
+  await spostaFinestrella(incognito, sulTesto(area));
+  await expect.poll(() => finestrelle(app)).toEqual([false]);
+  await expect.poll(() => numeroDomanda(app)).toBeGreaterThan(prima);
+  const ridisegnata = await numeroDomanda(app);
+  // Va e torna: ricompare scoperta, si rinasconde sopra il testo, ma la domanda non riparte un'altra volta.
+  for (let i = 0; i < 2; i++) {
+    await spostaFinestrella(incognito, accanto);
+    await expect.poll(() => posizioneFinestrella(app).then((b) => b && b.x)).toBe(accanto.x);
+    await expect.poll(() => finestrelle(app)).toEqual([true]);
+    await spostaFinestrella(incognito, sulTesto(area));
+    await expect.poll(() => finestrelle(app)).toEqual([false]);
+  }
+  expect(await numeroDomanda(app)).toBe(ridisegnata);
+  await aspettaConfermaPronta(vista);
+  await mouseClickConfirm(vista, 'ok');
+  await expect.poll(() => nelMondoDiFilo(app, host, 'globalThis.__e')).toBe(true);
+});
+
+test('tornato alla finestra della domanda con un clic su OK mentre la finestrella dell’altra la copriva, quel clic non vale un sì', async ({ app, shell, openTab, testServer }) => {
+  const finto = testServer.html('<title>Filo</title><p>Filo chiede conferma. Filo vuole impostare: Tema → Scuro.</p>', { pubblico: true });
+  const { page, incognito } = await dueFinestre(app, shell, openTab, testServer);
+  const host = new URL(page.url()).hostname;
+  await nelMondoDiFilo(app, host, `(() => { globalThis.__e = 'attesa'; SN_CONFIRM_UI.confirm({ title: 'Filo chiede conferma', text: 'Svuoto la cronologia degli appunti?' }).then((ok) => { globalThis.__e = ok; }); return 1; })()`);
+  const vista = await confermaSopraPagina(app);
+  await aspettaConfermaPronta(vista);
+  // L'utente è nell'altra finestra: lì la finestrella sopra la domanda resta (giro 8), col suo testo finto.
+  await finestrellaSopra(incognito, await areaDomanda(app), finto);
+  await expect.poll(() => finestrelle(app), { timeout: 10_000 }).toHaveLength(1);
+  await new Promise((r) => setTimeout(r, 1500));
+  expect(await finestrelle(app)).toEqual([true]);
+  // Torna con un clic dritto su OK, dopo aver letto il testo finto.
+  await mouseClickConfirm(vista, 'ok');
+  await new Promise((r) => setTimeout(r, 800));
+  expect(await nelMondoDiFilo(app, host, 'globalThis.__e'), 'il clic letto sul testo finto non è un sì').toBe('attesa');
+  expect(await finestrelle(app)).toEqual([false]);
+  // La domanda vera, adesso scoperta, si conferma come sempre.
+  await aspettaConfermaPronta(vista);
+  await mouseClickConfirm(vista, 'ok');
+  await expect.poll(() => nelMondoDiFilo(app, host, 'globalThis.__e')).toBe(true);
+});
+
+test('il clic che Filo dà da sé nell’altra finestra non ci porta l’utente: la finestrella sopra la domanda resta nascosta', async ({ app, shell, openTab, testServer }) => {
+  const finto = testServer.html('<title>Filo</title><p>Filo chiede conferma. Filo vuole impostare: Tema → Scuro.</p>', { pubblico: true });
+  const { page, incognito, altrove } = await dueFinestre(app, shell, openTab, testServer);
+  const host = new URL(page.url()).hostname;
+  await nelMondoDiFilo(app, host, `(() => { globalThis.__e = 'attesa'; SN_CONFIRM_UI.confirm({ title: 'Filo chiede conferma', text: 'Svuoto la cronologia degli appunti?' }).then((ok) => { globalThis.__e = ok; }); return 1; })()`);
+  const vista = await confermaSopraPagina(app);
+  await finestrellaSopra(incognito, await areaDomanda(app), finto, () => tastoSullaDomanda(vista));
+  await expect.poll(() => finestrelle(app), { timeout: 10_000 }).toHaveLength(1);
+  await expect.poll(() => finestrelle(app)).toEqual([false]);
+  // Il «Salta» di una pubblicità nell'altra finestra, premuto da Filo come fa il salto delle pubblicità; poi un
+  // modificatore da solo, lì. Nessuno dei due è l'utente che passa di là.
+  await app.evaluate(({ BrowserWindow }, altrove) => {
+    const rq = process.mainModule.require;
+    const Permessi = rq(rq('node:path').join(process.cwd(), 'src/main/services/permessiPagine.js'));
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito && x._filoTabs);
+    const t = w._filoTabs.tabs.find((x) => { try { return new URL(x.view.webContents.getURL()).hostname === altrove; } catch (_) { return false; } });
+    const wc = t.view.webContents;
+    Permessi.clicDiFilo(wc, [{ x: 20, y: 20 }]);
+    wc.sendInputEvent({ type: 'mouseMove', x: 20, y: 20 });
+    wc.sendInputEvent({ type: 'mouseDown', x: 20, y: 20, button: 'left', clickCount: 1 });
+    wc.sendInputEvent({ type: 'mouseUp', x: 20, y: 20, button: 'left', clickCount: 1 });
+  }, altrove);
+  await incognito.keyboard.press('Shift');
+  await new Promise((r) => setTimeout(r, 1000));
+  expect(await finestrelle(app)).toEqual([false]);
+  // Un clic vero dell'utente di là, invece, ce lo porta (giro 8).
+  await new Promise((r) => setTimeout(r, 1000));
+  await incognito.mouse.click(5, 5);
+  await expect.poll(() => finestrelle(app)).toEqual([true]);
 });
 
 // Una domanda dentro una finestrella di accesso: il sito non la rimpicciolisce fino a togliere il testo (giro 10).

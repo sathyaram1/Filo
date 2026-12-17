@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import os from 'node:os';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/contenutoEsterno.js');
@@ -153,4 +154,76 @@ test('i bottoni di una ricerca di prima aprono ancora il loro file dopo una rice
   ascolta['did-navigate']();
   assert.equal(Aiuto.percorsoDi(wc, prima.candidati[0].chiave), '');
   assert.equal(Aiuto.percorsoDi(wc, dopo.candidati[0].chiave), '');
+});
+
+// #947.5 — il modello vede nella conversazione i candidati di tutte le ricerche: un numero indica un documento solo.
+test('i numeri proseguono fra le ricerche della scheda, anche dopo una pagina nuova, e la busta li porta', async () => {
+  finto();
+  const ascolta = {};
+  const wc = { isDestroyed: () => false, on(ev, f) { ascolta[ev] = f; }, once() {} };
+  const prima = await Aiuto.cerca(wc, { cosa: 'bolletta luce marzo', origine: 'filo://newtab/' });
+  const dopo = await Aiuto.cerca(wc, { cosa: 'bolletta gas marzo', origine: 'filo://newtab/' });
+  assert.deepEqual(prima.candidati.map((c) => c.n), [1, 2]);
+  assert.deepEqual(dopo.candidati.map((c) => c.n), [3, 4]);
+  const t = PROMPTS.documentiTrovati(Aiuto.perIlModello(wc), { per: 'aiuto' });
+  assert.match(t, /^3\. scan_00231\.pdf/m);
+  assert.match(t, /^4\. gas-marzo\.pdf/m);
+  assert.doesNotMatch(t, /^1\. /m);
+  // La conversazione nello strato sopra la scheda può restare aperta: i numeri di prima non tornano.
+  ascolta['did-navigate']();
+  const nuova = await Aiuto.cerca(wc, { cosa: 'bolletta', origine: 'filo://newtab/' });
+  assert.deepEqual(nuova.candidati.map((c) => c.n), [5, 6]);
+});
+
+// #1499.1 — il bottone dell'Aiuto apre, mostra e trascina con la regola dei bottoni della chat, chiesta col suo file.
+test('il bottone dell\'Aiuto passa dalla regola unica: un file di rete fuori dall\'elenco non si apre, non si mostra, non si trascina', async () => {
+  finto();
+  const chiesti = [];
+  Aiuto.configura({ fileDaAprire: async (p) => { chiesti.push(p); return null; } });
+  const wc = { ...scheda(), startDrag: () => { throw new Error('non deve partire'); } };
+  const r = await Aiuto.cerca(wc, { cosa: 'bolletta', origine: 'filo://newtab/' });
+  const chiave = r.candidati[0].chiave;
+  for (const esito of [await Aiuto.apri(wc, chiave), await Aiuto.mostra(wc, chiave), await Aiuto.trascina(wc, chiave)]) {
+    assert.equal(esito.ok, false);
+    assert.match(esito.frase, /altro computer della rete/);
+  }
+  assert.deepEqual(chiesti, [BOLLETTA, BOLLETTA, BOLLETTA]);
+  Aiuto.configura({ fileDaAprire: (p) => require('../../src/main/services/documentiIndice.js').fileDaAprire(p) });
+});
+
+// #1822.1 — startDrag senza il tasto del mouse giù chiude Filo (visto su Linux): il trascinamento chiesto a pressione
+// (o da un sito che parla al posto dell'Aiuto) non parte; col tasto giù sulla scheda o sullo strato sì.
+test('il file dell\'Aiuto si trascina solo col tasto del mouse giù', async () => {
+  const { writeFileSync } = require('node:fs');
+  const Permessi = require('../../src/main/services/permessiPagine.js');
+  const cartella = cartellaTemporanea('filo-trascina-');
+  const vero = join(cartella, 'bolletta.pdf');
+  writeFileSync(vero, '%PDF-1.4');
+  const elettrone = require.resolve('electron');
+  const prima = require.cache[elettrone];
+  require.cache[elettrone] = { id: elettrone, filename: elettrone, loaded: true, exports: { app: { getFileIcon: async () => ({ isEmpty: () => false }) } } };
+  try {
+    finto();
+    Aiuto.configura({ fileDaAprire: async () => vero });
+    const trascinati = [];
+    const wc = { ...scheda(), startDrag: (x) => trascinati.push(x.file) };
+    const { chiave } = (await Aiuto.cerca(wc, { cosa: 'bolletta', origine: 'filo://newtab/' })).candidati[0];
+
+    const senza = await Aiuto.trascina(wc, chiave);
+    assert.equal(senza.ok, false, 'senza il tasto giù non parte');
+    assert.match(senza.frase, /trascinalo da lì/);
+    assert.deepEqual(trascinati, []);
+
+    Permessi.gestoNelloStrato(wc, { type: 'mouseDown', button: 'left' });
+    assert.deepEqual(await Aiuto.trascina(wc, chiave), { ok: true }, 'col tasto giù sullo strato parte');
+    assert.deepEqual(trascinati, [vero]);
+
+    Permessi.gestoNelloStrato(wc, { type: 'mouseUp', button: 'left' });
+    assert.equal((await Aiuto.trascina(wc, chiave)).ok, false, 'rilasciato il tasto non parte più');
+    assert.equal(trascinati.length, 1);
+  } finally {
+    if (prima) require.cache[elettrone] = prima; else delete require.cache[elettrone];
+    Aiuto.configura({ fileDaAprire: (p) => require('../../src/main/services/documentiIndice.js').fileDaAprire(p) });
+    togliCartella(cartella);
+  }
 });

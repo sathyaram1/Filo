@@ -1,6 +1,5 @@
 // Editor di Filo: testo contenteditable serializzato in JSON compatibile ProseMirror, a tutta larghezza; gli
 // strumenti stanno nel pannello di destra (#1433, src/shared/pannelloDestro.js) e la chat è l'Aiuto.
-// Formato di salvataggio in editor-spec.md.
 
 (() => {
   'use strict';
@@ -61,6 +60,8 @@
   };
   // Il pannello di destra, creato all'avvio (più sotto).
   let pannello = null;
+  // I file del computer nel menu dei documenti e il rilascio sul foglio (editor-file.js), creati all'avvio.
+  let fileDelComputer = null;
 
   let collection = null; // { version, activeId, files:[...] } — vedi editorStore.js
   let versions = {};     // { [fileId]: { versions:[...] } } — storico, su archivio app
@@ -270,7 +271,7 @@
       dirty = false;
       saveStateEl.textContent = flash ? 'Salvato' : '';
       saveStateEl.classList.remove('dirty');
-      if (flash) setTimeout(() => { if (!dirty) saveStateEl.textContent = ''; }, 1500);
+      if (flash) window.SN_AVVISI.aTempo(saveStateEl, 1500, () => { if (!dirty && saveStateEl.textContent === 'Salvato') saveStateEl.textContent = ''; });
     } catch (e) {
       saveStateEl.textContent = 'Errore';
       contaErroreVisto({ misura: 'avviso', chiave: 'editor_non_salvato' });
@@ -613,6 +614,102 @@
     activateFile(file);
     writeCollection();
     closeDocPop();
+  }
+
+  // Il documento che nasce dal campo della home (#2389): la bozza la tiene il main, una volta sola; i paragrafi li fa
+  // la regola degli appunti di Filo. L'editor si prepara sotto la home e dice dove ha disegnato testo e Aiuto: lì
+  // finisce il velo della home. Regia: src/main/services/editorDalCampo.js.
+  function fileDalTesto(testo) {
+    const f = blankFileSerialized();
+    f.content = { type: 'doc', content: window.SN_EDITOR_NOTES.textToParagraphs(testo) };
+    return f;
+  }
+  // Il foglio bianco che l'editor apre da sé (primo avvio, ultimo documento cancellato) non resta accanto alla bozza
+  // come un documento vuoto in più (#2389.1): la bozza ne prende il posto.
+  function foglioBianco() {
+    if (!doc || docPlainText().trim() || (doc.comments || []).length) return false;
+    const t = doc.meta && doc.meta.title;
+    if (t && t !== STORE.DEFAULT_TITLE) return false;
+    return !(VERS && VERS.listFor(versions, doc.id).length);
+  }
+  async function nasceDalCampo(id) {
+    await Promise.resolve(versionsReady).catch(() => {});
+    const r = await sendMessage({ type: MSG.EDITOR_BOZZA, id });
+    const testo = r && r.ok && typeof r.testo === 'string' ? r.testo : '';
+    if (testo) {
+      const nuovo = fileDalTesto(testo);
+      if (foglioBianco()) activateFile(STORE.replaceFile(collection, doc.id, { ...nuovo, id: doc.id }));
+      else {
+        if (doc) { maybeRecordManualVersion(); syncActiveIntoCollection(); }
+        activateFile(STORE.addFile(collection, nuovo, () => newId('file')));
+      }
+      writeCollection();
+      segnaAperto();
+    }
+    // Riaperta (sessione, ricarica) la scheda mostra il documento, e la bozza non si chiede di nuovo.
+    try { history.replaceState(null, '', doc ? `?file=${encodeURIComponent(doc.id)}` : location.pathname); } catch (_) {}
+    if (!testo) return;
+    document.documentElement.classList.add('ed-dal-campo');
+    setTimeout(entraDalCampo, 8000);
+    docWrap.scrollTop = 0;
+    await aiutoAccanto();
+    cursoreInFondo();
+    // Si misura a disposizione ferma: l'Aiuto che si apre sposta il foglio, con la sua transizione.
+    const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    await pausa(120);
+    let g = geometriaArrivo();
+    for (let i = 0; i < 20; i++) {
+      await pausa(50);
+      const ora = geometriaArrivo();
+      const ferma = JSON.stringify(ora) === JSON.stringify(g);
+      g = ora;
+      if (ferma) break;
+    }
+    sendMessage({ type: MSG.EDITOR_BOZZA_PRONTA, id, geometria: g });
+  }
+  function entraDalCampo() {
+    const html = document.documentElement;
+    if (!html.classList.contains('ed-dal-campo')) return;
+    html.classList.add('ed-dal-campo-entra');
+    html.classList.remove('ed-dal-campo');
+    setTimeout(() => html.classList.remove('ed-dal-campo-entra'), 600);
+  }
+  // Un editor già aperto riceve la bozza senza ricaricarsi; venuto davanti, mostra il resto.
+  chrome.runtime.onMessage.addListener((m) => {
+    if (!m) return;
+    if (m.type === MSG.EDITOR_BOZZA && typeof m.id === 'string' && m.id) nasceDalCampo(m.id);
+    else if (m.type === MSG.EDITOR_ARRIVO && m.davanti) entraDalCampo();
+  });
+  // L'Aiuto è la chat del documento: chi arriva dalla chat della home la ritrova di lato. È un content script, che può
+  // arrivare dopo la pagina.
+  async function aiutoAccanto() {
+    for (let i = 0; i < 60 && !(window.SN_SIDEBAR && window.SN_SIDEBAR.open); i++) await new Promise((ok) => setTimeout(ok, 50));
+    try { if (window.SN_SIDEBAR && !window.SN_SIDEBAR.isOpen()) window.SN_SIDEBAR.open(); } catch (_) {}
+  }
+  function cursoreInFondo() {
+    const r = document.createRange();
+    r.selectNodeContents(docEl);
+    r.collapse(false);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    try { docEl.focus({ preventScroll: true }); } catch (_) {}
+  }
+  function geometriaArrivo() {
+    const p = docEl.querySelector('p, h1, h2, h3, li') || docEl;
+    const cs = getComputedStyle(p);
+    const col = docEl.getBoundingClientRect();
+    const rp = p.getBoundingClientRect();
+    const aiuto = document.querySelector('html > .sn-sidebar:not(.sn-sidebar-nascosta)');
+    const ra = aiuto && aiuto.getBoundingClientRect();
+    const ca = aiuto && getComputedStyle(aiuto);
+    return {
+      vw: window.innerWidth, vh: window.innerHeight,
+      testo: { left: col.left, top: rp.top, width: col.width, height: rp.height },
+      font: { size: parseFloat(cs.fontSize), lineHeight: parseFloat(cs.lineHeight), spazio: parseFloat(cs.marginBottom), famiglia: cs.fontFamily, colore: cs.color },
+      sfondo: getComputedStyle(document.body).backgroundColor,
+      colonna: ra && ra.width ? { left: ra.left, top: ra.top, width: ra.width, height: ra.height, sfondo: ca.backgroundColor, bordo: ca.borderTopColor, raggio: parseFloat(ca.borderTopLeftRadius) } : null,
+    };
   }
 
   function cloneJson(v) {
@@ -1239,17 +1336,8 @@
     closeTitleMenu();
     if (!file) closeDocPop();
     titleMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
-    const menu = document.createElement('div');
-    menu.className = 'sn-select-pop ed-title-ctxmenu';
-    menu.setAttribute('role', 'menu');
-    const add = (label, onClick) => {
-      const o = document.createElement('div');
-      o.className = 'sn-select-option';
-      o.setAttribute('role', 'menuitem');
-      o.textContent = label;
-      o.addEventListener('click', () => { closeTitleMenu(); onClick(); });
-      menu.appendChild(o);
-    };
+    const voci = [];
+    const add = (label, onClick) => { voci.push({ label, onClick }); };
     if (file) {
       const voce = () => docPopEl && docPopEl.querySelector(`.ed-doc-item[data-id="${CSS.escape(file.id)}"]`);
       if (file.id !== collection.activeId) add('Apri', () => { switchToFile(file.id); closeDocPop(); });
@@ -1272,6 +1360,20 @@
     add('Rinomina', () => startDocTitleRename());
     add('Duplica file', () => duplicateActiveFile());
     add('Elimina file', () => { if (doc) deleteFile(doc.id); });
+    }
+    // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
+    const I = window.SN_MENU_ICONS;
+    if (I && I.apriVoci && I.apriVoci({ x, y, voci })) return;
+    const menu = document.createElement('div');
+    menu.className = 'sn-select-pop ed-title-ctxmenu';
+    menu.setAttribute('role', 'menu');
+    for (const v of voci) {
+      const o = document.createElement('div');
+      o.className = 'sn-select-option';
+      o.setAttribute('role', 'menuitem');
+      o.textContent = v.label;
+      o.addEventListener('click', () => { closeTitleMenu(); v.onClick(); });
+      menu.appendChild(o);
     }
     document.body.appendChild(menu);
     const vw = window.innerWidth, vh = window.innerHeight;
@@ -1400,6 +1502,8 @@
       bin.addEventListener('click', openTrashPanel);
       docPopEl.appendChild(bin);
     }
+    // I file del computer (#1435): aprirne uno, e quelli già aperti, che stanno nella vista codice.
+    if (fileDelComputer) fileDelComputer.voci(docPopEl, closeDocPop);
     // Il menu si ricostruisce anche mentre è aperto (le righe salgono): stessa coda di gesto, qui
     // col prezzo più alto — il colpo di coda cadeva sulla × del documento sotto.
     staleClick.arm();
@@ -1464,6 +1568,8 @@
   }
   function onDocPopOutside(e) {
     if (titleMenuEl && titleMenuEl.contains(e.target)) return;
+    // Il menu a icone del documento (#2555) sta fuori dall'elenco: sceglierci una voce non lo chiude.
+    if (e.target && e.target.closest && e.target.closest('.sn-menu')) return;
     if (docbarEl && !docbarEl.contains(e.target)) closeDocPop();
   }
   if (docSwitchBtn) {
@@ -2432,12 +2538,15 @@
       document.dispatchEvent(new Event('filo:zoom-proprio'));
     } catch (_) {}
   }
-  function zoomVerso(dir) {
-    if (dir === 'in') zoomLevel += 0.1;
-    else if (dir === 'out') zoomLevel -= 0.1;
-    else if (dir === 'reset') zoomLevel = 1;
-    else return;
+  // Il passo del foglio vive solo qui: tasti e rotella lo chiedono entrambi, se no tornano ad avere passi diversi.
+  function zoomPassi(n) {
+    zoomLevel += n * 0.1;
     applyZoom();
+  }
+  function zoomVerso(dir) {
+    if (dir === 'in') zoomPassi(1);
+    else if (dir === 'out') zoomPassi(-1);
+    else if (dir === 'reset') { zoomLevel = 1; applyZoom(); }
   }
   const ZOOM_TASTI = { '+': 'in', '=': 'in', '-': 'out', '_': 'out', 0: 'reset' };
   // Il tasto dello zoom non lo legge questa pagina: lo prende Filo prima di
@@ -2457,10 +2566,11 @@
   });
   docWrap.addEventListener('wheel', (e) => {
     if (!(e.ctrlKey || e.metaKey)) return;
-    // Passo proporzionale al delta, così il pinch del trackpad resta fluido.
+    // Uno scatto della rotella è un passo dei tasti, il pinch resta proporzionale: la regola è di
+    // src/shared/zoomPagina.js (#686.7), qui solo il passo del foglio.
     e.preventDefault();
-    zoomLevel *= Math.exp(-e.deltaY * 0.0015);
-    applyZoom();
+    const scatto = window.SN_ZOOM ? window.SN_ZOOM.scattoRotella(e, 1) : e.deltaY;
+    zoomPassi(-scatto / 100);
   }, { passive: false });
 
   // GRIGLIA & MODULI
@@ -2517,6 +2627,9 @@
   // docEl.textContent concatena i blocchi SENZA separatore: l'ultima parola di un blocco e la
   // prima del successivo si fondono e i conteggi calano. Si ricostruisce il testo a mano.
   function docPlainText() {
+    return testoDi(docEl);
+  }
+  function testoDi(radice) {
     const BLOCK = /^(P|DIV|LI|H[1-6]|BLOCKQUOTE|PRE|UL|OL|SECTION|ARTICLE|FIGURE|FIGCAPTION|TABLE|TR|HR)$/;
     let out = '';
     const walk = (node) => {
@@ -2531,8 +2644,13 @@
         }
       }
     };
-    walk(docEl);
+    walk(radice);
     return out;
+  }
+  function testoDelRange(r) {
+    const box = document.createElement('div');
+    box.appendChild(r.cloneContents());
+    return testoDi(box).replace(/\n$/, '');
   }
   // Quello che chat, titolo e riassunto mandano al modello: intero fino al tetto, oltre col taglio detto (#1475).
   function docPerIlModello() {
@@ -3287,6 +3405,79 @@
     return false;
   }
 
+  // La parte selezionata del foglio va all'Aiuto come contesto, e «riscrivi» la sostituisce (#2389). Vale il range di
+  // quando è partita la domanda (il fuoco nel campo dell'Aiuto toglie la selezione dal foglio); una selezione tagliata
+  // per il tetto non si riscrive, o si perderebbe la parte che il modello non ha visto.
+  const SELEZIONE_MAX = 100_000;
+  let selezioneChiesta = null;
+  function selezioneAlModello() {
+    selezioneChiesta = null;
+    const r = ultimaSelezioneFoglio;
+    if (!r || r.collapsed || !docEl.contains(r.commonAncestorContainer)) return {};
+    const testo = testoDelRange(r);
+    if (!testo.trim()) return {};
+    const tagliata = testo.length > SELEZIONE_MAX;
+    selezioneChiesta = { range: r.cloneRange(), testo, docId: doc ? doc.id : '', tagliata };
+    return tagliata ? { selezione: testo.slice(0, SELEZIONE_MAX), selezioneTagliata: true } : { selezione: testo };
+  }
+  function bloccoDi(n) {
+    let x = n && n.nodeType === 1 ? n : n && n.parentNode;
+    while (x && x.parentNode && x.parentNode !== docEl && x.tagName !== 'LI') x = x.parentNode;
+    return x && x !== docEl ? x : null;
+  }
+  // Una riga del testo nuovo, un paragrafo; il resto del blocco dopo la selezione segue l'ultima riga.
+  function riscriviSelezione(nuovo) {
+    const s = selezioneChiesta;
+    if (typeof nuovo !== 'string' || !s || s.tagliata || !doc || s.docId !== doc.id) return false;
+    const r = s.range;
+    if (r.collapsed || !docEl.contains(r.commonAncestorContainer) || testoDelRange(r) !== s.testo) return false;
+    let inizio = bloccoDi(r.startContainer);
+    let fine = bloccoDi(r.endContainer);
+    if (!inizio || !fine) return false;
+    // Il triplo clic finisce all'inizio del blocco dopo: quel blocco non è selezionato.
+    if (fine !== inizio) {
+      const dentro = document.createRange();
+      dentro.setStart(fine, 0);
+      dentro.setEnd(r.endContainer, r.endOffset);
+      const prec = fine.previousElementSibling;
+      if (!dentro.toString() && prec) { r.setEnd(prec, prec.childNodes.length); fine = prec; }
+    }
+    // Il punto dove scrivere si fissa prima: su più blocchi deleteContents lascia il range FRA i blocchi, e il testo
+    // nuovo finiva fuori da ogni paragrafo (#2389.1).
+    const punto = r.cloneRange();
+    punto.collapse(true);
+    r.deleteContents();
+    if (fine !== inizio && fine.isConnected) {
+      while (fine.firstChild) inizio.appendChild(fine.firstChild);
+      fine.remove();
+    }
+    const righe = nuovo.replace(/\r\n?/g, '\n').split(/\n+/);
+    const primo = document.createTextNode(righe[0]);
+    punto.insertNode(primo);
+    let ultimo = primo;
+    if (righe.length > 1) {
+      const resto = document.createRange();
+      resto.setStartAfter(primo);
+      resto.setEnd(inizio, inizio.childNodes.length);
+      const coda = resto.extractContents();
+      let blocco = inizio;
+      for (const riga of righe.slice(1)) {
+        const p = document.createElement(inizio.tagName === 'LI' ? 'li' : 'p');
+        ultimo = document.createTextNode(riga);
+        p.appendChild(ultimo);
+        blocco.after(p);
+        blocco = p;
+      }
+      blocco.appendChild(coda);
+    }
+    const dopo = document.createRange();
+    dopo.setStart(primo, 0);
+    dopo.setEnd(ultimo, ultimo.nodeValue.length);
+    ultimaSelezioneFoglio = dopo;
+    selezioneChiesta = null;
+    return true;
+  }
+
   // Ritorna il numero di blocchi toccati (0 = niente da fare, es. target senza corrispondenze).
   function applyFormatActions(actions) {
     if (!Array.isArray(actions)) return 0;
@@ -3296,6 +3487,7 @@
     let touched = 0;
     for (const a of actions) {
       if (!a || typeof a !== 'object') continue;
+      if (a.op === 'riscrivi') { if (riscriviSelezione(a.testo)) touched++; continue; }
       const style = a.style || a.format || a.mark;
       const isAlign = a.op === 'align' || (!style && (a.align !== undefined));
       const targets = resolveTargets(a.target);
@@ -3640,7 +3832,7 @@
     chiediTasti(false);
   }
   window.addEventListener('keydown', (e) => {
-    if (!ascolto || e.target !== ascolto.el || !(e.ctrlKey || e.metaKey || e.altKey)) return;
+    if (!ascolto || e.target !== ascolto.el || !(e.ctrlKey || e.metaKey || e.altKey || TASTI.tastoFunzione(e))) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.isComposing || e.repeat) return;
@@ -3744,6 +3936,7 @@
     }
     if (r.tipo === 'sistema') return `${r.nome} se la prende il sistema operativo e non arriverebbe mai a questo modulo: scegline un'altra${perEsempio}.`;
     if (r.tipo === 'altgr') return `${r.nome} su Windows è anche AltGr, che scrive caratteri come € e @: scegline un'altra${perEsempio}.`;
+    if (r.tipo === 'browser') return TASTI.testoRifiutoFilo(r, TASTI.piattaforma()).replace(/\.$/, `${perEsempio}.`);
     if (r.tipo === 'simbolo') {
       return r.modificatore === 'Shift'
         ? `Con Shift il simbolo cambia, quindi ${r.nome} scritta così non partirebbe mai: premi la combinazione invece di scriverla, o scegline un'altra${perEsempio}.`
@@ -3799,7 +3992,7 @@
   function flashOverlayMsg(text, ms) {
     openOverlay(`<div style="text-align:center;padding:8px 4px">${escapeHtml(text)}</div>`);
     const mio = overlayGen;
-    setTimeout(() => { if (overlayGen === mio && !overlay.hidden) closeOverlay(); }, ms || 1400);
+    window.SN_AVVISI.aTempo(overlayBox.firstElementChild, ms || 1400, () => { if (overlayGen === mio && !overlay.hidden) closeOverlay(); });
   }
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
 
@@ -3823,13 +4016,14 @@
     }
     return edToastHost;
   }
-  // Oltre il tetto si tengono le più recenti. Nessun rischio di perdita: l'undo di
-  // un'eliminazione resta comunque nel cestino.
-  function enforceEdToastCap() {
-    const host = edToastHostEl();
-    const live = Array.from(host.children).filter((c) => c.dataset.closing !== '1');
-    for (let i = 0; i < live.length - ED_TOAST_MAX; i++) removeEdToast(live[i], true);
-  }
+  // Oltre il tetto i più vecchi aspettano dietro un «+N», col tempo fermo (#1477.1, regola in avvisiTempo.js).
+  const edCoda = window.SN_AVVISI.pila({
+    max: ED_TOAST_MAX,
+    host: edToastHostEl,
+    vive: () => Array.from(edToastHostEl().children).filter((c) => c.classList.contains('ed-toast') && c.dataset.closing !== '1'),
+    chiudi: (el) => removeEdToast(el),
+    classe: 'ed-toasts',
+  });
   // Va misurato a transizione FINITA: durante l'entrata la card è traslata, e in un contenitore
   // scrollabile ciò allarga l'area scrollabile — la barra resterebbe lì per sempre.
   let edToastOverflowTimer = null;
@@ -3843,17 +4037,17 @@
       if (scrollable) host.scrollTop = host.scrollHeight;
     }, motionMs(260)); // > della transizione di entrata/uscita (0.18s / 0.22s)
   }
-  function removeEdToast(el, immediate) {
+  function removeEdToast(el) {
     if (!el || el.dataset.closing === '1') return;
     el.dataset.closing = '1';
     if (el._tempo) el._tempo.annulla();
+    el._tempo = null;
     // Via un avviso, quelli sopra scivolano giù al suo posto: la pila si è
     // ridisegnata sotto il cursore.
     staleClick.arm();
     el.classList.remove('show');
-    const via = () => { try { el.remove(); } catch (_) {} edToastTempi.lascia(el); syncEdToastOverflow(); };
-    if (immediate) { via(); return; }
-    setTimeout(via, motionMs(220));
+    edCoda.disponi();
+    setTimeout(() => { try { el.remove(); } catch (_) {} edToastTempi.lascia(el); edCoda.disponi(); syncEdToastOverflow(); }, motionMs(220));
   }
   // `action` opzionale = { label, onClick, title?, durata? }: aggiunge un bottone cliccabile nel
   // toast (es. "Annulla" dopo una modifica automatica di Filo).
@@ -3891,14 +4085,21 @@
     // Un avviso nuovo prende il posto in fondo alla pila — proprio dove poteva
     // esserci il bottone appena premuto.
     staleClick.arm();
-    enforceEdToastCap();
+    edCoda.disponi();
     // Forza un reflow così la transizione d'ingresso parte.
     void el.offsetWidth;
     el.classList.add('show');
     syncEdToastOverflow();
-    // Con un'azione lascio più tempo per cliccarla; col tasto per un'altra pagina ancora di più, come sulle pagine web.
-    const base = hasAction ? Math.max(7000, Number(action.durata) || 0) : 3400;
-    el._tempo = edToastTempi.avvia(window.SN_AVVISI.durata(base), () => removeEdToast(el));
+    // Col tasto per un'altra pagina più tempo, come sulle pagine web; il minimo di un avviso con un pulsante lo mette SN_AVVISI.
+    const base = hasAction ? Number(action.durata) || undefined : 3400;
+    const durata = window.SN_AVVISI.durata(base, { pulsante: hasAction, testo: text, azioni: hasAction ? [action] : null });
+    const avvia = () => edToastTempi.avvia(durata, () => removeEdToast(el));
+    el._tempo = avvia();
+    // Dietro il «+N» il tempo è fermo, e parte intero quando l'avviso entra.
+    window.SN_AVVISI.attesa(el, {
+      ferma: () => { if (el._tempo) el._tempo.annulla(); el._tempo = null; },
+      riparti: () => { if (el.dataset.closing === '1') return; if (el._tempo) el._tempo.annulla(); el._tempo = avvia(); },
+    });
     return el;
   }
 
@@ -4018,7 +4219,10 @@
       const testo = docPlainText();
       const letto = prima ? S.rilettoDopoRifiuto(testo, prima, rifiuto, caratteri) : S.testoAlModello(testo);
       if (!letto) return null;
-      return { ...letto, id: doc ? doc.id : '', titolo: (doc && doc.meta && doc.meta.title) || STORE.DEFAULT_TITLE, avviso: S.avvisoTaglio(letto), nota: S.notaTaglio(letto) };
+      return {
+        ...letto, ...selezioneAlModello(),
+        id: doc ? doc.id : '', titolo: (doc && doc.meta && doc.meta.title) || STORE.DEFAULT_TITLE, avviso: S.avvisoTaglio(letto), nota: S.notaTaglio(letto),
+      };
     },
     // `perId`: il documento letto quando è partita la domanda. Se nel frattempo ne è aperto un altro la modifica non
     // tocca quello (null): era chiesta per l'altro.
@@ -4033,6 +4237,12 @@
     } : null),
   });
 
+  fileDelComputer = window.SN_EDITOR_FILE ? window.SN_EDITOR_FILE.init({
+    manda: (m) => sendMessage(m),
+    avviso: (t) => showEditorToast(t),
+    primaDiUscire: async () => { if (dirty) save(false); },
+  }) : null;
+
   applySavedTheme();
   loadVersions();                           // storico dall'archivio app (async)
   loadTrash();
@@ -4046,6 +4256,8 @@
     if (fileChiesto && STORE.findFile(collection, fileChiesto) && (!doc || doc.id !== fileChiesto)) switchToFile(fileChiesto);
     else if (doc && STORE.findFile(collection, doc.id)) segnaAperto();
   });
+  const bozzaChiesta = (() => { try { return new URLSearchParams(location.search).get('bozza') || ''; } catch (_) { return ''; } })();
+  if (bozzaChiesta) archivioLetto.catch(() => {}).then(() => nasceDalCampo(bozzaChiesta));
   // Dopo la fusione con l'archivio: scrivere prima cancellerebbe gli appunti che Filo ci ha messo (vedi loadCollection).
   Promise.all([archivioLetto, leggiLayout()]).then(migraModuli).then(convertiPannello, () => {});
 })();

@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { aggiungiStrumento, strumento } from './helpers/strumentiEditor.mjs';
 import { home } from './helpers/chatFinta.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 // Scorre il contenitore che porta `bersaglio` (o la finestra, con `finestra`), allungato da uno spazio in fondo: va
 // fuori dall'elenco che la pagina ridisegna.
@@ -63,7 +64,25 @@ const scorsa = (page) => page.evaluate(() => {
   const chi = document.querySelector('[data-scorre-prova]');
   return chi.scrollTop - Number(chi.dataset.scorreDa);
 });
-const scorriAncora = (page) => page.evaluate(() => window.__scorri(200));
+// Lo scorrimento dell'utente ha un gesto davanti (#2798.1): la rotella vera, sul contenitore e fuori dal menu.
+async function scorriAncora(page, menu) {
+  const fuori = await menu.boundingBox();
+  const p = await page.evaluate((fuori) => {
+    const chi = document.querySelector('[data-scorre-prova]');
+    const r = chi === document.scrollingElement ? { left: 0, top: 0, right: innerWidth, bottom: innerHeight } : chi.getBoundingClientRect();
+    const nelMenu = (x, y) => fuori && x >= fuori.x - 4 && x <= fuori.x + fuori.width + 4 && y >= fuori.y - 4 && y <= fuori.y + fuori.height + 4;
+    for (let y = Math.max(0, r.top) + 10; y < Math.min(innerHeight, r.bottom) - 5; y += 20) {
+      for (let x = Math.max(0, r.left) + 10; x < Math.min(innerWidth, r.right) - 5; x += 30) {
+        const n = document.elementFromPoint(x, y);
+        if (n && chi.contains(n) && !nelMenu(x, y)) return { x, y };
+      }
+    }
+    return null;
+  }, fuori);
+  expect(p, 'un punto del contenitore fuori dal menu').not.toBeNull();
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.wheel(0, 200);
+}
 
 // Il menu resta dopo lo scorrimento dell'apertura, e se ne va a quello dopo.
 async function restaPoiSiChiude(page, menu) {
@@ -72,7 +91,7 @@ async function restaPoiSiChiude(page, menu) {
   expect(await scorsa(page), 'la pagina è scorsa davvero all\'apertura').toBeGreaterThan(100);
   await attesa(page, 350);
   await expect(menu).toBeVisible();
-  await scorriAncora(page);
+  await scorriAncora(page, menu);
   await expect(menu).toBeHidden();
 }
 
@@ -94,7 +113,7 @@ test('Scaricamenti: il menu di una voce', async ({ app, shell, openTab, testServ
     const voce = page.locator('.dl-item[data-state="completed"]').first();
     await expect(voce).toBeVisible();
     await scorriEApri(page, voce);
-    await restaPoiSiChiude(page, page.locator('.dl-ctxmenu'));
+    await restaPoiSiChiude(page, menuDi(page).principale);
   } finally {
     srv.close();
   }
@@ -105,16 +124,14 @@ test('Aperti per dopo: il menu di una scheda', async ({ openTab }) => {
   await page.evaluate(async () => {
     const ora = new Date().toISOString();
     await chrome.storage.local.set({
-      savedPages: [{ id: 'a', url: 'https://example.com/a', title: 'Pagina A', favicon: '', thumbnail: '', savedAt: ora, categoryId: null, category: null }],
-      categories: [],
+      savedPages: [{ id: 'a', url: 'https://example.com/a', title: 'Pagina A', favicon: '', thumbnail: '', savedAt: ora }],
     });
-    await window.SN_STORAGE.updateSettings({ featureFlags: { categorize: false } });
   });
   await page.reload();
   const scheda = page.locator('#grid .sn-card[data-page-id="a"]');
   await expect(scheda).toBeVisible();
   await scorriEApri(page, scheda);
-  await restaPoiSiChiude(page, page.locator('.home-ctxmenu'));
+  await restaPoiSiChiude(page, menuDi(page).principale);
 });
 
 test('Bacheca: il menu di una propria segnalazione', async ({ app, openTab }) => {
@@ -125,14 +142,14 @@ test('Bacheca: il menu di una propria segnalazione', async ({ app, openTab }) =>
   const titolo = page.locator('#bdMie .bd-mia .bd-mia-titolo').first();
   await expect(titolo).toBeVisible();
   await scorriEApri(page, titolo);
-  await restaPoiSiChiude(page, page.locator('.bd-mia-menu'));
+  await restaPoiSiChiude(page, menuDi(page).principale);
 });
 
 test('Editor: il menu del titolo', async ({ openTab }) => {
   const page = await openTab('filo://editor/editor.html');
   await page.waitForSelector('#docSwitch');
   await scorriEApri(page, page.locator('#docSwitch'));
-  await restaPoiSiChiude(page, page.locator('.ed-title-ctxmenu'));
+  await restaPoiSiChiude(page, menuDi(page).principale);
 });
 
 test('Editor: la tendina dei font resta anche quando si scorre il suo elenco', async ({ openTab }) => {
@@ -148,12 +165,14 @@ test('Editor: la tendina dei font resta anche quando si scorre il suo elenco', a
   await expect(pop).toBeVisible();
   expect(await scorsa(page)).toBeGreaterThan(100);
 
-  await mod.locator('.ed-font-list').evaluate((l) => l.scrollBy({ top: 120, behavior: 'instant' }));
+  const lista = await mod.locator('.ed-font-list').boundingBox();
+  await page.mouse.move(lista.x + lista.width / 2, lista.y + lista.height / 2);
+  await page.mouse.wheel(0, 120);
   await fotogrammi(page);
   await expect(pop, 'scorrere fra i font non chiude la tendina').toBeVisible();
-  expect(await mod.locator('.ed-font-list').evaluate((l) => l.scrollTop)).toBeGreaterThan(0);
+  await expect.poll(() => mod.locator('.ed-font-list').evaluate((l) => l.scrollTop)).toBeGreaterThan(0);
 
-  await scorriAncora(page);
+  await scorriAncora(page, pop);
   await expect(pop).toBeHidden();
 });
 
@@ -167,7 +186,7 @@ test('Gestione: il menu di una scheda', async ({ openTab }) => {
   await expect(page.locator('.mg-item')).toHaveCount(1);
   const scheda = page.locator('.mg-item').first();
   await scorriEApri(page, scheda);
-  await restaPoiSiChiude(page, page.locator('.mg-ctxmenu'));
+  await restaPoiSiChiude(page, menuDi(page).principale);
 });
 
 test('Home: il riquadro di una voce del sistema', async ({ app }) => {
@@ -176,16 +195,16 @@ test('Home: il riquadro di una voce del sistema', async ({ app }) => {
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
   });
   const page = await home(app);
-  const voce = page.locator('#sistema .dash-sis-voce[data-voce="bluetooth"]');
+  const voce = page.locator('#altro .dash-sis-voce[data-voce="bluetooth"]');
   await expect(voce).toBeVisible({ timeout: 8_000 });
   await scorriEApri(page, voce);
   await restaPoiSiChiude(page, page.locator('.dash-sis-box'));
 });
 
-// Le parole spiegate si aprono solo a un tasto destro vero; la pagina delle segnalazioni le attacca al suo documento
+// Le parole spiegate si aprono solo a un tasto destro vero; Gestione le attacca al suo documento
 // come la home alla chat, e scorre con la finestra.
 test('Il menu di una parola spiegata', async ({ openTab }) => {
-  const page = await openTab('filo://feedback/feedback.html');
+  const page = await openTab('filo://manage/manage.html');
   await page.waitForFunction(() => window.SN_MARKDOWN && window.SN_SPIEGAZIONI);
   await page.evaluate(() => {
     const d = document.createElement('div');
@@ -196,5 +215,5 @@ test('Il menu di una parola spiegata', async ({ openTab }) => {
   const parola = page.locator('#prova .filo-spiega');
   await scorriAlGesto(page, 'contextmenu', parola, { finestra: true });
   await parola.click({ button: 'right' });
-  await restaPoiSiChiude(page, page.locator('.filo-spiega-menu'));
+  await restaPoiSiChiude(page, menuDi(page).principale);
 });

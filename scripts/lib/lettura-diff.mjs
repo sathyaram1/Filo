@@ -182,6 +182,38 @@ export function leggiRicevuta(root, { dir = '' } = {}) {
   return leggiJson(join(cartella(root, dir), FILE_RICEVUTA));
 }
 
+// «Allarga il manutentore» in forma chiusa (#3251): lo registra il lettore, lo manda la registrazione e il server lo
+// valida con le stesse regole (functions/src/routine/letturaManutentore.js; la sentinella del server confronta le due).
+export const VERDETTI_LETTURA = Object.freeze(['no', 'chiesto', 'oltre', 'non_letto']);
+export const VOCE_LETTURA_RE = /^[A-Za-z_$][A-Za-z0-9_$.-]{0,79}$/;
+
+/** Il verdetto scritto dal lettore, controllato prima di toccare la ricevuta: → { ok, verdetto, voci } | { ok:false, errore }. PURA. */
+export function verdettoLettura(verdetto, voci = []) {
+  const v = String(verdetto || '').trim();
+  const l = [...new Set((Array.isArray(voci) ? voci : String(voci || '').split(',')).map((x) => String(x).trim()).filter(Boolean))].sort();
+  if (!VERDETTI_LETTURA.includes(v)) return { ok: false, errore: `--verdetto vuole uno di ${VERDETTI_LETTURA.join(', ')}, non «${v.slice(0, 30)}»` };
+  const cattiva = l.find((x) => !VOCE_LETTURA_RE.test(x));
+  if (cattiva) return { ok: false, errore: `la voce «${cattiva.slice(0, 40)}» non è un nome dal codice (lettere, cifre, _ $ . -, niente spazi)` };
+  if (v === 'oltre' && !l.length) return { ok: false, errore: '«oltre» vuole --voci: i nomi di ciò che va oltre la richiesta, separati da virgole' };
+  if (v !== 'oltre' && l.length) return { ok: false, errore: `«${v}» non ha voci: le voci dicono cosa va oltre la richiesta` };
+  return { ok: true, verdetto: v, voci: l };
+}
+
+/** Scrive il verdetto nella ricevuta della lettura appena fatta su questo ramo: → '' | il perché non si scrive. */
+export function segnaVerdetto(root, { verdetto, voci }, { ramo = ramoCorrente(root), dir = '' } = {}) {
+  const r = leggiRicevuta(root, { dir });
+  if (!r || !r.head) return 'la lettura su questo ramo non è stata aperta: prima `node scripts/lettura-diff.mjs`, poi il verdetto';
+  if (r.ramo && ramo && r.ramo !== ramo) return `la lettura aperta è sul ramo ${r.ramo}, non su questo`;
+  writeFileSync(join(cartella(root, dir), FILE_RICEVUTA), JSON.stringify({ ...r, verdetto, voci }, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
+  return '';
+}
+
+/** Il verdetto della ricevuta come lo vuole il server ({ verdetto, voci, shaServer? }), o null se il lettore non l'ha scritto. PURA. */
+export function letturaPerIlServer(r) {
+  if (!r || typeof r !== 'object' || !VERDETTI_LETTURA.includes(r.verdetto)) return null;
+  return { verdetto: r.verdetto, voci: Array.isArray(r.voci) ? r.voci : [], ...(/^[0-9a-f]{40}$/.test(String(r.shaServer || '')) ? { shaServer: r.shaServer } : {}) };
+}
+
 export function ramoCorrente(root) {
   const r = gitIn(root)(['rev-parse', '--abbrev-ref', 'HEAD']);
   return r.ok && r.out !== 'HEAD' ? r.out : '';
@@ -197,6 +229,7 @@ export function letturaMancante(root, head, { ramo = ramoCorrente(root), dir = '
   const r = leggiRicevuta(root, { dir });
   if (!r || !r.head) return `critica non registrata: manca la lettura del diff, che nella verifica piena viene dopo il tuo verdetto e prima della registrazione. ${comando}; poi rilancia lo stesso comando.`;
   if (r.ramo && ramo && r.ramo !== ramo) return `critica non registrata: la lettura del diff è stata fatta sul ramo ${r.ramo}, non su questo. ${comando}.`;
+  if (!letturaPerIlServer(r)) return `critica non registrata: la lettura del diff non ha scritto il suo verdetto su ciò che il lavoro allarga per il manutentore (\`node scripts/lettura-diff.mjs --verdetto …\`, il passo «Il verdetto, registrato» del suo ruolo). ${comando}.`;
   if (!head || r.head === head) return '';
   const cambiati = gitIn(root)(['diff', '--name-only', r.head, head]);
   if (!cambiati.ok) return `critica non registrata: non riesco a confrontare il codice letto (${String(r.head).slice(0, 8)}) con quello di adesso (${primaRiga(cambiati.out)}). ${comando}.`;

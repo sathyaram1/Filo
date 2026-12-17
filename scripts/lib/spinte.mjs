@@ -6,8 +6,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { join } from 'node:path';
-import { trovaBiglietti, chiamaGrezzo, consegnaSporchi, sporchiInAttesa, TETTO_COMMIT } from './biglietto-locale.mjs';
+import { trovaBiglietti, chiamaGrezzo, consegnaSporchi, sporchiInAttesa, LOCAL_TICKET_URL, TETTO_COMMIT } from './biglietto-locale.mjs';
 import { readTicket } from './routine-ticket.mjs';
+import { MOTIVO_IN_PROVA, serverVeroInProva } from './server-vero-in-prova.mjs';
 
 // Il tetto è uno, quello di biglietto-locale: oltre, la spinta si segna «oltre» e il server la legge come buco. Che
 // coincidano con quelli di fiduciaRamo del server lo controlla una prova del server.
@@ -58,11 +59,12 @@ export function origineDelRegistro(url, repo, prova = process.env.FILO_SPINTE_OR
 /**
  * Chi spinge: il biglietto della sessione locale (variabile o nome della sessione), altrimenti quello della routine di
  * questa cartella. null = nessun biglietto, niente da dichiarare (e per il registro i suoi commit restano di nessuno).
+ * Vale solo `env`: un ambiente pulito passato da una prova non eredita il biglietto del processo (#2869.1).
  */
 export function chiSpinge({ root, env = process.env } = {}) {
   const locali = trovaBiglietti({ env, cwd: root });
   if (locali.length) return { tipo: 'locale', ticket: locali[0].ticket, fp: locali[0].fp, file: locali[0].path };
-  const t = String(env.FILO_ROUTINE_TICKET || '').trim() || readTicket(root);
+  const t = readTicket(root, { env });
   return t ? { tipo: 'routine', ticket: t, fp: impronta(t) } : null;
 }
 
@@ -505,8 +507,9 @@ const TENTATIVI = 3;
 
 /** Manda un gruppo, ritentando come il canale i guasti che passano da soli. → { esito: 'ok' | 'rifiutata' | 'guasto' | 'attesa', motivo? }. */
 async function manda(gruppo, deps = {}) {
-  if (!deps.fetchImpl && process.env.NODE_TEST_CONTEXT) return { esito: 'guasto', motivo: 'niente server vero dentro una prova' };
   const locale = gruppo.tipo === 'locale';
+  const verso = locale ? { url: deps.url || LOCAL_TICKET_URL, credenzialeVera: !deps.idToken } : { url: deps.base || BASE_ROUTINE };
+  if (serverVeroInProva({ fetchImpl: deps.fetchImpl, ...verso })) return { esito: 'guasto', motivo: MOTIVO_IN_PROVA };
   if (locale) {
     // Uno sporco annotato solo qui va al server prima: altrimenti le spinte entrerebbero pulite.
     const b = { ticket: gruppo.ticket, fp: gruppo.fp, path: gruppo.file };

@@ -177,7 +177,7 @@ biglietto_finito() {
   [ -f "$1/.claude/routine-ticket.json" ] && grep -q '"morto"' "$1/.claude/routine-ticket.json" 2>/dev/null
 }
 
-# ─── Chi sta lavorando? (spec ROUTINE-BRANCH-INTEGRITY.md §Via 1) ────────────
+# ─── Chi sta lavorando? (spec docs/ROUTINE-BRANCH-INTEGRITY.md §Via 1) ────────────
 #
 # Fino al 2026-08-07 questo hook distingueva "lavoro di una routine, da
 # trattenere" da "lavoro dell'owner, da pubblicare" GUARDANDO IL NOME DEL RAMO:

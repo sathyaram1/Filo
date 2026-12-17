@@ -4,7 +4,8 @@ Guasto è ciò che da qui dovrebbe funzionare e non va, e ti ferma. «Non posso
 perché è rotto» è un guasto; «dalla cloud non si fa, per regola»
 (segreti, deploy, automazioni GitHub del server, prove sulla macchina
 dell'owner) non lo è: è un passo dell'owner, che si chiede con una domanda.
-Un rifiuto di una tua consegna (exit 4) o il canale giù (exit 3) non lo sono.
+Un rifiuto di una tua consegna (exit 4) o il canale giù (exit 3) non lo sono;
+GitHub che non risponde al server sì, quando lo strumento te lo dice.
 
 Un guasto non è una domanda: non c'è niente da decidere, e l'owner non lo
 vede. Non scrivi una domanda e non ti fermi con `--status design`: lo dichiari

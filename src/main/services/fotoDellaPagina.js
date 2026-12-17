@@ -5,7 +5,7 @@
 
 const { mittenteInVista } = require('./appuntiDaiSiti');
 const { riquadroArrivato } = require('./riquadroArrivato');
-const { campiSegretiFuoriPagina, misuraRiquadro, interseca, preambolo } = require('./campiNeiRiquadri');
+const { campiSegretiFuoriPagina, misuraRiquadro, interseca } = require('./campiNeiRiquadri');
 
 function framePrincipale(sender) {
   const f = sender && sender.frame;
@@ -26,7 +26,8 @@ function paginaDaFotografare(sender) {
 /** La finestra di cui fotografare la barra in alto, o null: la chiede la barra stessa o la scheda in vista sotto di lei. */
 function barraDaFotografare(sender) {
   const win = sender && sender.win;
-  if (!win || !win._filoTabs) return null;
+  // La finestrella di accesso non ha la barra: quella della finestra da cui è nata sta sopra un'altra pagina.
+  if (!win || !win._filoTabs || sender.finestrella) return null;
   if (sender.isShell) return win;
   return paginaDaFotografare(sender) ? win : null;
 }
@@ -37,7 +38,7 @@ const QUALITA_LEGGERA = 85;
 /** Il fattore di scala dello schermo su cui sta la finestra di chi chiede; 1 se non si sa. */
 function fattoreDiScala(sender, screen) {
   try {
-    const win = sender && sender.win;
+    const win = sender && (sender.finestrella || sender.win);
     const schermo = win && !win.isDestroyed() ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
     const f = Number(schermo && schermo.scaleFactor);
     return Number.isFinite(f) && f > 0 ? f : 1;
@@ -79,12 +80,14 @@ function perche(codice) {
 }
 
 function codiceMisura() {
+  const G = globalThis.SN_GUARDIANO_STATICO;
   const S = globalThis.SN_CAMPI_SEGRETI;
   return `(function () {
-  ${preambolo()}
+  const luhn = ${G.luhn}; const cartaValida = ${G.cartaValida};
   const crea = ${S.crea}; const rettangoliRipetuti = ${S.rettangoliRipetuti};
+  const etichette = ${JSON.stringify(S.etichette())};
   const E = globalThis.SN_EXTRACT;
-  const qui = E && E.segreti && typeof E.segreti.valoriSegreti === 'function' ? E.segreti : crea(window, cartaValida, opzioniSegreti);
+  const qui = E && E.segreti && typeof E.segreti.valoriSegreti === 'function' ? E.segreti : crea(window, cartaValida, { etichette });
   // Le stesse misure della copertura dei campi nei riquadri: i due conti non devono divergere.
   const interseca = (a, b) => (a && b ? (${interseca})(a, b) : null);
   // p: dove sta il documento nella pagina principale e a che scala la pagina lo disegna.
@@ -125,7 +128,7 @@ function codiceMisura() {
   visita(window, { dx: 0, dy: 0, sx: 1, sy: 1 }, { left: 0, top: 0, width: innerWidth, height: innerHeight }, 0);
   out.campi = qui.campiInVista();
   const valori = [];
-  for (const d of documenti) valori.push(...(d.win === window ? qui : crea(d.win, cartaValida)).valoriSegreti());
+  for (const d of documenti) valori.push(...(d.win === window ? qui : crea(d.win, cartaValida, { etichette })).valoriSegreti());
   if (valori.length) {
     for (const d of documenti) {
       if (!d.clip) continue;
@@ -239,6 +242,54 @@ function dipingi(bitmap, larghezza, altezza, lista, scala) {
   return bitmap;
 }
 
+/** Posa il bitmap BGRA premoltiplicato `sopra` (w×h) su `sotto` (W×H) nel punto (dx, dy), sul posto: dove `sopra` è
+ *  trasparente resta `sotto`. PURA. */
+function sovrapponi(sotto, W, H, sopra, w, h, dx, dy) {
+  const x0 = Math.max(0, dx), y0 = Math.max(0, dy);
+  const x1 = Math.min(W, dx + w), y1 = Math.min(H, dy + h);
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const j = ((y - dy) * w + (x - dx)) * 4;
+      const a = sopra[j + 3];
+      if (a === 0) continue;
+      const i = (y * W + x) * 4;
+      if (a === 255) {
+        sotto[i] = sopra[j]; sotto[i + 1] = sopra[j + 1]; sotto[i + 2] = sopra[j + 2]; sotto[i + 3] = 255;
+        continue;
+      }
+      const resto = 255 - a;
+      for (let k = 0; k < 4; k++) sotto[i + k] = Math.min(255, sopra[j + k] + Math.round(sotto[i + k] * resto / 255));
+    }
+  }
+  return sotto;
+}
+
+const ATTESA_STRATO_MS = 3000;
+
+/** La foto della scheda come la vede l'utente: la pagina con sopra i riquadri di Filo aperti nello strato (#1509.4).
+ *  L'unico scatto per tutte le strade (feedback, Screenshot, ritaglio, Aiuto, contagocce, modello). Se lo strato non
+ *  si lascia fotografare resta la pagina sola. */
+async function fotoDellaScheda(wc) {
+  const strato = require('../stratoDeiRiquadri').stratoDaFotografare(wc);
+  const [img, sopra] = await Promise.all([
+    wc.capturePage(),
+    strato ? entroIl(strato.wc.capturePage(), ATTESA_STRATO_MS) : null,
+  ]);
+  if (!strato || !sopra || sopra.isEmpty() || !img || img.isEmpty()) return img;
+  const { width: W, height: H } = img.getSize();
+  const sx = W / strato.paginaW, sy = H / strato.paginaH;
+  const w = Math.round(strato.width * sx), h = Math.round(strato.height * sy);
+  if (!(w > 0 && h > 0)) return img;
+  const s = sopra.getSize();
+  const pronta = s.width === w && s.height === h ? sopra : sopra.resize({ width: w, height: h, quality: 'best' });
+  const sotto = img.toBitmap();
+  const pezzo = pronta.toBitmap();
+  if (sotto.length !== W * H * 4 || pezzo.length !== w * h * 4) return img;
+  sovrapponi(sotto, W, H, pezzo, w, h, Math.round(strato.x * sx), Math.round(strato.y * sy));
+  const { nativeImage } = require('electron');
+  return nativeImage.createFromBitmap(sotto, { width: W, height: H });
+}
+
 function entroIl(promessa, ms) {
   let timer;
   const scadenza = new Promise((ok) => { timer = setTimeout(() => ok(null), ms); });
@@ -306,7 +357,7 @@ function dipintaSu(img, lista, scala) {
  *  non si può coprire (`code` fra le chiavi di PERCHE) o la foto è vuota (`vuota`). `piena` è per chi la tiene lui. */
 async function fotoPerModello(wc) {
   if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) return { ok: false, code: 'vuota' };
-  const { img, pagine: [p] } = await copertureIntorno([wc], () => wc.capturePage());
+  const { img, pagine: [p] } = await copertureIntorno([wc], () => fotoDellaScheda(wc));
   if (!img || img.isEmpty()) return { ok: false, code: 'vuota' };
   if (p.no) return { ok: false, code: p.no, piena: img };
   if (!p.lista.length) return { ok: true, img, piena: img };
@@ -318,7 +369,7 @@ async function fotoPerModello(wc) {
 
 /** La foto intera, per chi la tiene (Screenshot): mai verso un modello, né nel feedback, che la vuole coperta (#2116). */
 function fotoPiena(wc) {
-  return wc.capturePage();
+  return fotoDellaScheda(wc);
 }
 
 /** La barra in alto di Filo alta `altezza`, per il box del feedback: è la shell, non una pagina, e va all'owner. */
@@ -330,5 +381,5 @@ function fotoDellaBarra(win, altezza) {
 module.exports = {
   paginaDaFotografare, barraDaFotografare, fattoreDiScala, fotoLeggera, QUALITA_LEGGERA,
   fotoPerModello, fotoPiena, fotoDellaBarra, perche, frameDiAltreOrigini, rifiutoDellaMisura, coperture, dipingi, colore, codiceMisura,
-  copertureIntorno, copertureNellaFoto, daCoprire, dipintaSu, GRIGIO, PERCHE,
+  copertureIntorno, copertureNellaFoto, daCoprire, dipintaSu, GRIGIO, PERCHE, fotoDellaScheda, sovrapponi,
 };

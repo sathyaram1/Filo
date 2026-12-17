@@ -18,6 +18,7 @@ import { ENV_FILE as ENV_BIGLIETTO, attesePcConStato, fineAttesa, fondiApp, perc
 import { fusioniServer } from './lib/fusioni-server.mjs';
 import { MODELLI, SFORZI } from './lib/orchestratore-cieco.mjs';
 import { preparaCopia } from './lib/prepara-copia.mjs';
+import { VIETATI_A_CHI_LEGGE } from './lib/sola-lettura.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const USO = 'Uso: npm run orchestra -- aggiungi <N> [<N>…] [--slug <nome>] [--file <regola,regola>] [--richiesta "<testo>"]\n'
@@ -220,11 +221,18 @@ export function trovaClaude(env = process.env, piattaforma = process.platform) {
   return '';
 }
 
-/** Gli argomenti di `claude -p` per un ruolo. PURA. */
-export function argomentiClaude({ model, effort, nome, addDirs = [], permessi = 'auto', budget = '' }) {
+/**
+ * Gli argomenti di `claude -p` per un ruolo. `strumenti` (lista, di solito STRUMENTI_DI_SOLA_LETTURA): i soli che
+ * l'istanza ha, già permessi, coi file chiusi nelle cartelle di lavoro (`--restricted`), senza MCP e con
+ * VIETATI_A_CHI_LEGGE negati per nome (lib/sola-lettura.mjs). `flusso`: le risposte una per una (stream-json). PURA.
+ */
+export function argomentiClaude({ model, effort, nome, addDirs = [], permessi = 'auto', budget = '', strumenti = null, flusso = false }) {
+  const soli = Array.isArray(strumenti) ? strumenti.join(',') : '';
+  const vietati = Array.isArray(strumenti) ? VIETATI_A_CHI_LEGGE.filter((t) => !strumenti.includes(t)).join(',') : '';
   return [
-    '-p', '--output-format', 'json', '--model', model, ...(effort ? ['--effort', effort] : []),
+    '-p', '--output-format', flusso ? 'stream-json' : 'json', ...(flusso ? ['--verbose'] : []), '--model', model, ...(effort ? ['--effort', effort] : []),
     '--permission-mode', permessi, '-n', nome,
+    ...(Array.isArray(strumenti) ? ['--restricted', '--strict-mcp-config', '--tools', soli, '--allowedTools', soli, '--disallowedTools', vietati] : []),
     ...addDirs.flatMap((d) => ['--add-dir', d]),
     ...(budget ? ['--max-budget-usd', String(budget)] : []),
   ];

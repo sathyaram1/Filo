@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -21,12 +22,20 @@ function campo(attr = {}, valore = '') {
 
 // Lo stesso testo che il main manda nei riquadri, valutato in un contesto vuoto: niente SN_*, niente globali di Filo.
 function creaIsolata() {
-  const { preambolo } = require('../../src/main/services/campiNeiRiquadri.js');
   const finestra = { document: { querySelectorAll: () => [], getElementById: () => null }, getComputedStyle: () => ({}) };
-  const codice = `(function () { ${preambolo()}
-    return (${S.crea})(finestra, cartaValida, opzioniSegreti); })()`;
+  const codice = `(function () { const luhn = ${G.luhn}; const cartaValida = ${G.cartaValida};
+    return (${S.crea})(finestra, cartaValida, { etichette: ${JSON.stringify(S.etichette())} }); })()`;
   return vm.runInNewContext(codice, { finestra });
 }
+
+test('l\'IBAN, la scadenza della carta e il campo «pass» sono segreti qui, nella regola sola (#1817.1)', () => {
+  const s = creaIsolata();
+  for (const attr of [{ name: 'iban' }, { name: 'cc_expiry' }, { placeholder: 'Scadenza della carta' }, { name: 'pass' }]) {
+    assert.equal(s.campoSegreto(campo(attr)), true, JSON.stringify(attr));
+  }
+  assert.equal(s.campoSegreto(campo({ name: 'passaporto' })), false);
+  assert.equal(s.campoSegreto(campo({ name: 'nome' })), false);
+});
 
 test('crea gira da sola, come nel riquadro di un altro sito', () => {
   const s = creaIsolata();
@@ -54,6 +63,84 @@ test('il numero di carta si riconosce dal valore, qualunque nome abbia il campo'
   assert.equal(s.campoSegreto(campo({ id: 'q' }, 'biciclette rosse')), false);
 });
 
+// #1403.19: le etichette della password che il filtro del testo conosce valgono anche per i campi, nelle stesse lingue,
+// comprese la chiave del wifi di un router e le scritture fuori dall'alfabeto latino.
+const ETICHETTE_STRANIERE = ['Пароль', 'Пароль Wi-Fi', 'Hasło', 'HASŁO', 'Wachtwoord', 'Wifi-wachtwoord', '密码', '无线密码',
+  'WiFi密码', 'パスワード', '비밀번호', 'Chiave di rete', 'Chiave WPA2', 'WPA key', 'WPA2-PSK key', 'Network key', 'Passphrase'];
+
+test('un campo con l’etichetta della password in un’altra lingua è segreto, da qualunque parte arrivi il nome', () => {
+  const s = creaIsolata();
+  for (const etichetta of ETICHETTE_STRANIERE) {
+    for (const attr of ['aria-label', 'placeholder', 'title']) {
+      assert.equal(s.campoSegreto(campo({ [attr]: etichetta }, 'Gatto.Rosso.77')), true, `${attr}="${etichetta}"`);
+    }
+    const legato = { ...campo({}, 'Gatto.Rosso.77'), labels: [{ childNodes: [{ nodeType: 3, nodeValue: `${etichetta}:` }] }] };
+    assert.equal(s.campoSegreto(legato), true, `<label>${etichetta}</label>`);
+  }
+  for (const nome of ['haslo', 'user_haslo', 'wachtwoord', 'wachtwoordVeld', 'loginPassphrase']) {
+    assert.equal(s.campoSegreto(campo({ name: nome })), true, nome);
+  }
+});
+
+test('le etichette dei campi sono le stesse del filtro del testo: ognuna nasconde il valore in tutti e due', () => {
+  const P = require('../../src/shared/pavimento.js');
+  const s = creaIsolata();
+  for (const etichetta of ETICHETTE_STRANIERE) {
+    assert.ok(!P.oscura(`${etichetta}: Gatto.Rosso.77`).includes('Gatto.Rosso.77'), `testo «${etichetta}:»`);
+    assert.equal(s.campoSegreto(campo({ 'aria-label': etichetta })), true, `campo «${etichetta}»`);
+  }
+});
+
+// #1403.19 giro 1: la chiave del wifi come la chiamano i router, e le forme declinate o staccate della parola.
+const CHIAVI_E_FORME = ['Ключ сети', 'Ключ безопасности сети', 'Ключ WPA', 'Сетевой ключ', 'Klucz sieci', 'Klucz WPA',
+  'Potwierdzenie hasła', 'Zmiana hasła', 'Netwerksleutel', 'WPA-sleutel', 'Beveiligingssleutel', '无线网络密钥', 'WPA密钥',
+  '暗号化キー', 'セキュリティキー', 'ネットワークキー', '事前共有キー', 'パスフレーズ', '暗証番号', '네트워크 보안 키', '보안 키',
+  'WPA 키', '비밀 번호', '패스워드', 'Lösenord', 'Heslo'];
+
+test('la chiave del wifi e le forme della parola nelle altre lingue: il campo è segreto e il testo non porta il valore', () => {
+  const P = require('../../src/shared/pavimento.js');
+  const s = creaIsolata();
+  for (const etichetta of CHIAVI_E_FORME) {
+    assert.equal(s.campoSegreto(campo({ 'aria-label': etichetta }, 'Gatto.Rosso.77')), true, `campo «${etichetta}»`);
+    assert.ok(!P.oscura(`${etichetta}: Gatto.Rosso.77`).includes('Gatto.Rosso.77'), `testo «${etichetta}:»`);
+  }
+});
+
+test('un campo col nome del CVV in un’altra lingua è segreto, come nel testo (#1403.61)', () => {
+  const P = require('../../src/shared/pavimento.js');
+  const s = creaIsolata();
+  for (const etichetta of ['Code de sécurité', 'Cryptogramme visuel', 'Sicherheitscode', 'Kartenprüfnummer',
+    'Código de seguridad', 'Código de segurança', 'Beveiligingscode', 'Kod bezpieczeństwa']) {
+    assert.equal(s.campoSegreto(campo({ 'aria-label': etichetta }, '123')), true, `campo «${etichetta}»`);
+    assert.ok(!P.oscura(`${etichetta}: 123`).includes('123'), `testo «${etichetta}:»`);
+  }
+  for (const etichetta of ['Code postal', 'Código postal', 'Sicherheitshinweise', 'Kod pocztowy'])
+    assert.equal(s.campoSegreto(campo({ 'aria-label': etichetta }, '20121')), false, etichetta);
+});
+
+test('ogni strada che crea i campi segreti riceve le etichette del pavimento', () => {
+  const src = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), 'utf8');
+  for (const p of ['content/extractContext.js', 'content/testoDeiCampi.js', 'main/services/campiNeiRiquadri.js', 'main/services/fotoDellaPagina.js']) {
+    const chiamate = src(p).match(/\bcrea\}?\)?\((?:window|d\.win)[^;]*/g) || [];
+    assert.ok(chiamate.length > 0, `${p}: nessuna chiamata trovata`);
+    for (const c of chiamate) assert.match(c, /etichette/, `${p}: ${c}`);
+  }
+  const { codiceMisura } = require('../../src/main/services/campiNeiRiquadri.js');
+  const chiave = { ...campo({ 'aria-label': '暗号化キー' }, 'Gatto.Rosso.77'),
+    getBoundingClientRect: () => ({ left: 10, top: 20, right: 210, bottom: 50, width: 200, height: 30 }) };
+  const window = { innerWidth: 800, innerHeight: 600, getComputedStyle: () => ({ backgroundColor: 'rgb(1, 2, 3)', color: 'red', fontSize: '16px' }),
+    document: { querySelectorAll: () => [chiave], getElementById: () => null } };
+  assert.equal(vm.runInNewContext(codiceMisura(), { window }).length, 1, 'nel riquadro la chiave del wifi va coperta');
+});
+
+test('i campi qualunque in quelle lingue restano leggibili', () => {
+  const s = creaIsolata();
+  for (const etichetta of ['Имя пользователя', 'Nazwa użytkownika', 'Gebruikersnaam', '用户名', 'ユーザー名', '사용자 이름',
+    'Nome della rete', 'Network name (SSID)', 'Keyword', '密码学课程', '암호화 방식', 'Resenha', 'Escreva sua resenha', 'Desenhar']) {
+    assert.equal(s.campoSegreto(campo({ 'aria-label': etichetta }, 'mario')), false, etichetta);
+  }
+});
+
 test('i nomi della carta che i moduli usano davvero', () => {
   const s = creaIsolata();
   for (const nome of ['cc-number', 'ccnumber', 'cc_number', 'ccNum', 'payment[cc_number]', 'cc-csc']) {
@@ -62,47 +149,6 @@ test('i nomi della carta che i moduli usano davvero', () => {
   for (const nome of ['account_no', 'acc-number', 'success']) {
     assert.equal(s.campoSegreto(campo({ name: nome })), false, nome);
   }
-});
-
-// #2686: il CVV etichettato nelle lingue che il pavimento conosce, senza autocomplete, è segreto come «CVV».
-test('il campo del CVV si riconosce dall’etichetta in ogni lingua del pavimento', () => {
-  const s = creaIsolata();
-  const etichette = ['Cryptogramme visuel', 'Código de seguridad', 'Kartenprüfnummer', 'Código de segurança',
-    'Beveiligingscode', 'Kod bezpieczeństwa', 'Код безопасности', 'Codice di sicurezza della carta', 'CVV2'];
-  for (const testo of etichette) {
-    for (const attr of ['aria-label', 'placeholder', 'title']) {
-      assert.equal(s.campoSegreto(campo({ [attr]: testo })), true, `${attr}: ${testo}`);
-    }
-  }
-  for (const nome of ['codigo_de_seguridad', 'cryptogramme-visuel', 'cryptogrammeVisuel', 'kod_bezpieczenstwa', 'card_cvv']) {
-    assert.equal(s.campoSegreto(campo({ name: nome })), true, nome);
-  }
-  for (const testo of ['Prüfnummer des Gutachtens', 'Codice fiscale', 'Kod pocztowy', 'Código postal', 'Sicherheitsfrage']) {
-    assert.equal(s.campoSegreto(campo({ 'aria-label': testo })), false, testo);
-  }
-});
-
-// Ogni `crea` che l'app chiama riceve i nomi del CVV: senza, un campo «Cryptogramme visuel» torna un campo qualunque.
-test('ogni chiamata di crea nell’app passa i nomi del CVV del guardiano', async () => {
-  const fs = await import('node:fs');
-  const path = await import('node:path');
-  const { fileURLToPath } = await import('node:url');
-  const radice = fileURLToPath(new URL('../../src', import.meta.url));
-  const chiamate = [];
-  const giu = (dir) => {
-    for (const voce of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, voce.name);
-      if (voce.isDirectory()) giu(p);
-      else if (p.endsWith('.js')) {
-        const testo = fs.readFileSync(p, 'utf8');
-        for (const m of testo.matchAll(/\bcrea\}?\)?\(window,[\s\S]{0,240}?\)[;.]/g)) chiamate.push([p, m[0]]);
-      }
-    }
-  };
-  giu(radice);
-  assert.ok(chiamate.length >= 5, `trovate ${chiamate.length} chiamate`);
-  for (const [p, c] of chiamate) assert.match(c, /nomeCvv|opzioniSegreti/, `${path.relative(radice, p)}: ${c}`);
-  assert.ok(G.NOME_CVV && new RegExp(G.NOME_CVV, 'i').test('cryptogramme visuel'), 'il guardiano dà i nomi del CVV');
 });
 
 // Caselle corte sotto lo stesso contenitore, come le scrive un modulo che divide il numero in pezzi.

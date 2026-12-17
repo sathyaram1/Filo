@@ -142,6 +142,42 @@ test('detto altrove dalla scheda davanti: non si offre, non si dà, esce dalla c
   assert.deepEqual(visti, ['ripiego']);
 });
 
+// #1461.4: si contava fra gli errori visti solo l'avviso dei pesi aperti; ora ogni variante mostrata, con la sua chiave.
+test('ogni avviso fuori politica mostrato si conta fra gli errori visti, con la chiave della variante', () => {
+  require('../../src/shared/i18n.js');
+  require('../../src/shared/contatoriGiornalieri.js');
+  const { componiFuoriPolitica } = require('../../src/main/services/avvisiFuoriPolitica.js');
+  const t = (...a) => globalThis.SN_I18N.t(...a);
+  const casi = [
+    ['excluded', false, 'fornitore_escluso', 'toast_served_excluded'],
+    ['excluded', true, 'pesi_aperti_violati', 'toast_open_weights_violated'],
+    ['not-producer', false, 'non_dal_produttore', 'toast_served_not_producer'],
+    ['not-producer', true, 'non_dal_produttore', 'toast_served_not_producer'],
+  ];
+  for (const [why, openWeightsOnly, chiave, testo] of casi) {
+    const { a, visti } = banco();
+    const contati = [];
+    const componi = () => componiFuoriPolitica({
+      why, openWeightsOnly, servedBy: 'Amazon Bedrock', model: 'anthropic/claude-x', azione: 'Chat', produttore: 'Anthropic',
+      tipo: 'show_toast', t, conta: (k) => contati.push(globalThis.SN_CONTATORI.erroreVisto(k)),
+    });
+    const m = a.avvisa(`${why}|bedrock`, componi);
+    const atteso = why === 'not-producer' ? t(testo, 'Amazon Bedrock', 'Anthropic') : t(testo, 'Amazon Bedrock');
+    assert.equal(m.text, atteso, `${why}/${openWeightsOnly}: il testo della variante`);
+    assert.deepEqual(contati, [], 'spedito non vuol dire visto');
+    a.prendi('');
+    // Il freno dei dieci minuti vale anche per il conto: si conta l'avviso mostrato, non ogni risposta.
+    assert.equal(a.avvisa(`${why}|bedrock`, componi), null);
+    a.prendi('');
+    assert.deepEqual(contati, [`avviso:${chiave}`], `${why}/${openWeightsOnly}: contato una volta, con la chiave ammessa`);
+    assert.deepEqual(visti, []);
+  }
+  // L'app lo compone da qui, e conta ogni variante.
+  const eff = readFileSync(new URL('../../src/main/services/impostazioniEffettive.js', import.meta.url), 'utf8');
+  assert.match(eff, /return componiFuoriPolitica\(\{[\s\S]*?conta: \(k\) => globalThis\.SN_CONTATORI_MAIN\?\.erroreVisto\(k\)/);
+  assert.doesNotMatch(eff, /toast_open_weights_violated|toast_served_excluded|avviso:pesi_aperti_violati/);
+});
+
 test('tornati su Filo dalla barra delle schede: quelli in coda si offrono di nuovo, quelli presi no', () => {
   const { a, mandati, componi } = banco();
   a.avvisa('excluded|deepseek', componi('DeepSeek'));

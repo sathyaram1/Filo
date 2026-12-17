@@ -145,9 +145,16 @@ function caselleDellUtente(campi, conti, { toccato = () => false, prima = () => 
   return gruppi;
 }
 
-function ascoltaImmessi(invia) {
+// `inAttesa(si)`: il frame ha (true) o non ha più (false) un testo fermo nell'attesa; chi chiude la scheda o Filo lo chiede
+// e aspetta che arrivi, perché chiudere non dà alla pagina nessun evento (#810.29).
+function ascoltaImmessi(invia, inAttesa = () => {}) {
   if (typeof window === 'undefined' || typeof invia !== 'function') return;
-  const principale = ascoltaIn(window, invia);
+  let fermi = 0;
+  const attesa = (d) => {
+    fermi += d;
+    if ((d > 0 && fermi === 1) || (d < 0 && fermi === 0)) { try { inAttesa(fermi > 0); } catch (_) {} }
+  };
+  const principale = ascoltaIn(window, invia, attesa);
   // Quello che Filo mette nel campo per l'utente (incolla e cronologia degli appunti, dettatura, Accetta di una proposta)
   // la pagina non lo vede arrivare: lo dice chi lo inserisce, PRIMA di inserirlo. Sta nel mondo di Filo, il sito no.
   globalThis.SN_IMMESSI = Object.freeze({
@@ -158,8 +165,9 @@ function ascoltaImmessi(invia) {
 
 // Una finestra: la pagina, o un riquadro vuoto (about:blank) che la pagina scrive da sé, come gli editor delle webmail,
 // dove il preload non gira. Li si segue da chi li ospita appena l'utente ci entra.
-function ascoltaIn(w, invia) {
+function ascoltaIn(w, invia, attesa) {
   const testi = new WeakMap();
+  let daSpedire = false;
   const daDire = new Set();
   // Il numero di un elemento vale in questo documento: quello della pagina dopo, nella stessa scheda, non lo sostituisce.
   const documento = Math.random().toString(36).slice(2, 10);
@@ -213,8 +221,12 @@ function ascoltaIn(w, invia) {
     }
     fila.inViaggio = 0;
     if (fila.quanti) diCaselle();
+    if (daSpedire) { daSpedire = false; attesa(-1); }
   }
-  const presto = () => { if (!timer) timer = setTimeout(di, ATTESA_MS); };
+  const presto = () => {
+    if (!daSpedire) { daSpedire = true; attesa(1); }
+    if (!timer) timer = setTimeout(di, ATTESA_MS);
+  };
   const bersaglio = (e) => {
     const p = typeof e.composedPath === 'function' ? e.composedPath() : [];
     return p[0] || e.target;
@@ -324,6 +336,8 @@ function ascoltaIn(w, invia) {
   function diSubito() { if (daDire.size || fila.testo !== fila.detto) { if (timer) clearTimeout(timer); di(); } }
   function subito(e) { if (e.isTrusted) diSubito(); }
   w.addEventListener('pointerdown', subito, true);
+  // Chi lascia la pagina subito dopo l'ultimo tasto: il documento se ne va prima che l'attesa finisca.
+  w.addEventListener('pagehide', () => diTutto(), true);
   // Un invio dallo strato sopra la scheda (l'Aiuto, un Accetta) la pagina non lo vede: chi legge lo chiede prima (#2641).
   const figli = new Set();
   function diTutto() {
@@ -343,7 +357,7 @@ function ascoltaIn(w, invia) {
       if (!cw || cw.SN_IMMESSI || !cw.document) return;
       const prima = seguiti.get(cw);
       if (prima && prima.vivo()) return;
-      const nuovo = ascoltaIn(cw, invia);
+      const nuovo = ascoltaIn(cw, invia, attesa);
       seguiti.set(cw, nuovo);
       if (prima) figli.delete(prima);
       figli.add(nuovo);

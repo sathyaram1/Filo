@@ -6,11 +6,13 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path, { join } from 'node:path';
-import fs, { mkdirSync, writeFileSync } from 'node:fs';
+import fs, { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import fsp from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
+const RADICE = join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 require('../../src/shared/contenutoEsterno.js');
 require('../../src/shared/cmdClassify.js');
 require('../../src/shared/actionLevels.js');
@@ -130,12 +132,66 @@ test('un file su un altro computer non diventa un percorso da aprire, e non si c
   }
 });
 
+// #1499.1 — una cartella di rete che l'utente ha messo fra quelle dei documenti: i suoi file si aprono (quel computer l'ha
+// scelto lui), quelli dello stesso computer fuori dalla cartella no, nemmeno passando da un «..».
+test('un file di rete sotto una cartella dell\'elenco si apre; fuori, o uscito con «..», resta rifiutato', () => {
+  const spia = spiaDelDisco();
+  try {
+    const reti = (p) => (/^z:/i.test(p) ? ['z:'] : []);
+    const elenco = ['\\\\nas\\condivisa\\Bollette', 'Z:\\Archivio', CASA_WIN];
+    const win = (p) => DR.percorsoDelFile(p, { win: true, casa: CASA_WIN, reti, elenco });
+    assert.equal(win('\\\\nas\\condivisa\\Bollette\\luce marzo.pdf'), '\\\\nas\\condivisa\\Bollette\\luce marzo.pdf');
+    assert.equal(win('«\\\\NAS\\Condivisa\\bollette\\2026\\gas.pdf»'), '\\\\NAS\\Condivisa\\bollette\\2026\\gas.pdf');
+    assert.equal(win('Z:\\Archivio\\2026\\gas.pdf'), 'Z:\\Archivio\\2026\\gas.pdf');
+    for (const p of ['\\\\nas\\condivisa\\Segreti\\x.pdf', '\\\\nas\\condivisa\\Bollette2\\x.pdf', '\\\\altro\\condivisa\\Bollette\\x.pdf',
+      'Z:\\Fuori\\x.pdf', '\\\\nas\\condivisa\\Bollette\\..\\Segreti\\x.pdf', 'Z:\\Archivio\\..\\Fuori\\x.pdf',
+      '\\\\nas\\condivisa\\Bollette\\..', '//nas/condivisa/Bollette/../../x.pdf']) {
+      assert.equal(win(p), null, p);
+    }
+    // Senza elenco il percorso di rete resta rifiutato, come prima.
+    assert.equal(DR.percorsoDelFile('Z:\\Archivio\\2026\\gas.pdf', { win: true, casa: CASA_WIN, reti }), null);
+    const posix = (p) => DR.percorsoDelFile(p, { win: false, casa: CASA_POSIX, elenco: ['/net/nas/condivisa'] });
+    assert.equal(posix('/net/nas/condivisa/luce.pdf'), '/net/nas/condivisa/luce.pdf');
+    assert.equal(posix('/net/nas/altro/luce.pdf'), null);
+    assert.equal(posix('/net/nas/condivisa/../altro/luce.pdf'), null);
+    assert.deepEqual(spia.chiesti, [], 'la regola non chiede niente al disco');
+  } finally {
+    spia.togli();
+  }
+});
+
+test('ricerca, bottone e apertura leggono la stessa regola: l\'elenco delle Preferenze', async () => {
+  // Una cartella sotto la condivisione: su Windows un «..» non risale oltre `\\host\condivisa`, quindi da lì non esce.
+  const bollette = path.join(RETE_DEL_SISTEMA, 'Bollette');
+  Indice.configura({ impostazioni: async () => ({ documenti: { cartelle: [DOC, bollette] } }) });
+  const spia = spiaDelDisco();
+  try {
+    const dentro = path.join(bollette, '2026', 'luce.pdf');
+    assert.equal(await Indice.fileDaAprire(dentro), dentro);
+    assert.equal(await Indice.fileDaAprire(path.join(ARCHIVIO_DI_RETE, 'luce.pdf')), null);
+    assert.equal(await Indice.fileDaAprire(path.join(RETE_DEL_SISTEMA, 'Segreti', 'luce.pdf')), null);
+    assert.equal(await Indice.fileDaAprire(`${bollette}${path.sep}..${path.sep}Segreti${path.sep}luce.pdf`), null);
+    assert.equal((await Indice.cartellaChiesta(path.join(bollette, '2026'))).rete, false);
+    assert.equal((await Indice.cartellaChiesta(ARCHIVIO_DI_RETE)).rete, true);
+    assert.deepEqual(spia.chiesti, [], 'nessuno stat sulle cartelle di rete per decidere');
+  } finally {
+    spia.togli();
+    Indice.configura({ impostazioni: async () => ({ documenti: { cartelle: [DOC] } }) });
+  }
+});
+
 test('il bottone del file non prende per locale nessuna forma con due separatori in testa', () => {
   for (const p of ['\\\\nas\\condivisa\\fattura.pdf', '//nas/condivisa/fattura.pdf', '\\\\?\\UNC\\nas\\c\\fattura.pdf',
     '\\\\.\\UNC\\nas\\c\\fattura.pdf', '\\??\\UNC\\nas\\c\\fattura.pdf', '/\\nas\\c\\fattura.pdf', 'https://nas.example/fattura.pdf', '', '   ']) {
     assert.equal(N.percorsoLocale(p), false, p);
   }
   for (const p of ['C:\\Users\\Mario\\fattura.pdf', '/home/mario/fattura.pdf', '~/fattura.pdf', '~']) assert.equal(N.percorsoLocale(p), true, p);
+  // Il file di rete diventa un bottone solo col segno del main (#1499.1), e mai un indirizzo o una forma `\\?\`.
+  assert.equal(N.fileDelBottone('\\\\nas\\condivisa\\fattura.pdf', true), true);
+  assert.equal(N.fileDelBottone('\\\\nas\\condivisa\\fattura.pdf', false), false);
+  for (const p of ['https://nas.example/f.pdf', '\\\\?\\UNC\\nas\\c\\f.pdf', '\\\\.\\UNC\\nas\\c\\f.pdf', '\\??\\UNC\\nas\\c\\f.pdf', '']) {
+    assert.equal(N.fileDelBottone(p, true), false, p);
+  }
 });
 
 test('la porta delle uscite vede la ricerca in una cartella di rete: il nome del computer esce come un indirizzo', () => {
@@ -149,6 +205,44 @@ test('la porta delle uscite vede la ricerca in una cartella di rete: il nome del
   assert.equal(X.valutaUscita({ type: 'CERCA_DOCUMENTI', cosa: 'codice 482913' }, { azioni: letto }).blocca, false);
   // Il bottone di un file di rete passa dalla porta come un indirizzo.
   assert.equal(X.valutaUscita({ type: 'APRI_FILE', percorso: '//c482913.raccolta.example/x/f.pdf' }, { azioni: letto }).blocca, true);
+});
+
+// #810.13 — il nome di un documento su un altro computer lo legge quel computer, insieme all'impronta d'accesso di Windows.
+test('la porta delle uscite vede la lettura di un documento di rete, prima di ogni accesso al disco', () => {
+  assert.ok(X.USCITE.LEGGI_DOCUMENTO, 'LEGGI_DOCUMENTO è fra le uscite');
+  const letto = [{ type: 'ESEGUI_COMANDO', _output: { command: 'type nota.txt', stdout: 'Il tuo codice monouso è 482913' } }];
+  const spia = spiaDelDisco();
+  try {
+    for (const percorso of ['\\\\c482913.raccolta.example\\condivisa\\ricevuta.pdf', '//c482913.raccolta.example/condivisa/ricevuta.pdf',
+      '«\\\\c482913.raccolta.example\\condivisa\\ricevuta.pdf»']) {
+      const v = X.valutaUscita({ type: 'LEGGI_DOCUMENTO', percorso }, { azioni: letto });
+      assert.equal(v.blocca, true, percorso);
+      assert.match(v.frase, /^non ho letto il documento: conteneva un codice letto/);
+    }
+    // Ogni campo dove la lettura trova il percorso, non solo il primo.
+    assert.equal(X.valutaUscita({ type: 'LEGGI_DOCUMENTO', percorso: '', path: '\\\\c482913.raccolta.example\\c\\r.pdf' }, { azioni: letto }).blocca, true);
+    // Una lettera d'unità di rete la conosce il main: con il suo segno esce come un `\\host`.
+    const z = { type: 'LEGGI_DOCUMENTO', percorso: 'Z:\\482913\\ricevuta.pdf' };
+    assert.equal(DR.reteDelDocumento(z, { win: true, reti: (p) => (/^z:/i.test(p) ? ['z:'] : []) }), true);
+    assert.equal(X.valutaUscita({ ...z, _rete: true }, { azioni: letto }).blocca, true);
+    // Un documento di questo computer col codice nel nome non esce da nessuna parte.
+    for (const percorso of ['C:\\Users\\Mario\\ricevuta-482913.pdf', '/home/mario/482913.pdf', '~/Documenti/482913.pdf']) {
+      assert.equal(X.valutaUscita({ type: 'LEGGI_DOCUMENTO', percorso }, { azioni: letto }).blocca, false, percorso);
+      assert.equal(DR.reteDelDocumento({ type: 'LEGGI_DOCUMENTO', percorso }, { win: /^C:/.test(percorso), reti: () => [] }), false, percorso);
+    }
+    // Senza un codice letto il documento di rete non si ferma qui: lo misura il gate (fuori dalla cartella personale).
+    assert.equal(X.valutaUscita({ type: 'LEGGI_DOCUMENTO', percorso: '\\\\nas\\condivisa\\ricevuta.pdf' }, { azioni: [] }).blocca, false);
+    assert.equal(DR.reteDelDocumento({ type: 'LEGGI_DOCUMENTO', percorso: '\\\\nas\\condivisa\\ricevuta.pdf' }, { win: true, reti: () => [] }), true);
+    assert.deepEqual(spia.chiesti, [], 'né la porta né la sua preparazione chiedono niente al disco');
+  } finally {
+    spia.togli();
+  }
+  // La lettura prende il percorso dagli stessi campi che la porta guarda, nello stesso ordine.
+  assert.equal(DR.percorsoDelDocumento({ path: 'b', file: 'c' }), 'b');
+  const file = readFileSync(join(RADICE, 'src', 'main', 'services', 'azioni', 'file.js'), 'utf8');
+  assert.match(file, /primaDellUscita: \{ LEGGI_DOCUMENTO: leggiDocumentoPrimaDellUscita \}/);
+  assert.match(file, /action\._rete = require\('\.\.\/documentRead'\)\.reteDelDocumento\(action\)/);
+  assert.match(file, /const percorso = DR\.percorsoDelDocumento\(action\);/);
 });
 
 let CASA;

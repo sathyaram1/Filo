@@ -8,6 +8,7 @@ const { riquadroArrivato } = require('../services/riquadroArrivato');
 const Sito = require('../../shared/stessoSito');
 const Google = require('../../shared/dominiGoogle');
 const { looksLikeLoginCookie } = require('../services/geoBlockRules');
+const Finestrella = require('../services/esitoFinestrella');
 const { DB_CODIFICA, DB_TETTO } = require('../../preload/semina-database');
 
 // Un secondo fattore può prendere un paio di minuti fra la password e la pagina d'arrivo.
@@ -21,25 +22,6 @@ const SEMINA_MS = 60 * 1000;
 // Chiusa la finestrella d'accesso, una pagina che riceve l'esito da sé (OAuth col messaggio all'opener) si muove
 // entro questo: la ricarica di Filo arriva dopo, e solo se la pagina è rimasta ferma.
 const REAZIONE_MS = 1500;
-
-// I token anti-falsificazione li mette ogni pagina d'accesso, anche a chi non entra.
-const ANTI_FALSIFICAZIONE = /csrf|xsrf/i;
-
-// I cookie d'accesso che la scheda manda al suo sito; per un sito di Google solo quelli dell'account Google, perché la
-// pagina d'accesso di Google ne mette altri anche a chi non entra.
-async function cookieDAccesso(ses, url, sito) {
-  const out = new Set();
-  const filtri = [{ url }];
-  const google = Google.diGoogle(sito);
-  if (google) filtri.push({ domain: Google.SITO_GOOGLE });
-  const vale = google ? Google.cookieDiAccesso : (c) => looksLikeLoginCookie(c) && !ANTI_FALSIFICAZIONE.test(c.name);
-  for (const f of filtri) {
-    let lista = [];
-    try { lista = await ses.cookies.get(f); } catch (_) {}
-    for (const c of lista) if (vale(c)) out.add(`${c.domain}|${c.path}|${c.name}`);
-  }
-  return out;
-}
 
 // Siti già proposti o tolti dall'utente in questa sessione: non si ripropongono. Dopo un riavvio vale il «no»
 // ricordato, che sul disco è un'impronta da cui il sito non si legge (services/noRestaConnesso.js).
@@ -180,7 +162,7 @@ function onTrustChange(sito, fidato) {
 
 function testoRientro(nome, fidato) {
   return fidato
-    ? `${nome} tiene l'accesso in un archivio che Filo non riesce a spostare: rientra una volta, poi resti connesso.`
+    ? `${nome} tiene l'accesso in un archivio che Filo non riesce a spostare: rientra una volta, poi l'accesso resta.`
     : `${nome} tiene l'accesso in un archivio che Filo non riesce a spostare: per continuare devi rientrare.`;
 }
 
@@ -200,8 +182,8 @@ async function spostaAccesso(sito, fidato) {
     const aperto = managers.some((tm) => tm.tabs.some((t) => tm._jarDi(t) === sito));
     let orig = null;
     if (fidato) orig = Cookies.sessioneEffimera(sito);
-    else if (aperto) orig = Cookies.ensureSiteSession(Cookies.partitionForSite(sito, true), { gpc: true });
-    const dest = orig || aperto ? Cookies.ensureSiteSession(Cookies.partitionForSite(sito, fidato), { gpc: true }) : null;
+    else if (aperto) orig = Cookies.ensureSiteSession(Cookies.partitionForSite(sito, true));
+    const dest = orig || aperto ? Cookies.ensureSiteSession(Cookies.partitionForSite(sito, fidato)) : null;
     if (orig && dest) await Cookies.copiaBarattolo(orig, dest);
     for (const tm of managers) {
       try { if (dest && await tm._spostaSchede(sito, dest) > 0) persi.push(tm); } catch (_) {}
@@ -249,6 +231,35 @@ const restaConnessoMethods = {
     return this.cookieMode === Cookies.MODES.DEFAULT && (this.loggedSites || []).some((d) => copre(d, sito));
   },
 
+  // «Dimentica questo sito adesso» (#756.1): ha senso dove il sito ha un jar suo che Filo butterebbe comunque dopo il
+  // margine, cioè in Privacy massima, anche in incognito; null altrimenti (fidati compresi).
+  _sitoDaDimenticare(tab) {
+    if (!tab || tab.isInternal || tab.proxy || !/^https?:/i.test(String(tab.url || ''))) return null;
+    return Cookies.jarEffimero(tab.partition) ? Cookies.registrableOf(tab.url) || null : null;
+  },
+
+  // Il jar si butta subito e le schede del sito, in ogni finestra, ripartono in quello nuovo: nessuna pagina resta
+  // dentro coi cookie già buttati.
+  async dimenticaSito(tabId) {
+    const tab = this.tabs.find((t) => t.id === tabId);
+    const sito = this._sitoDaDimenticare(tab);
+    if (!sito) return { ok: false, error: 'non_effimero' };
+    const partition = tab.partition;
+    const schede = [];
+    for (const w of BrowserWindow.getAllWindows()) {
+      const tm = w._filoTabs;
+      if (tm && Array.isArray(tm.tabs)) for (const t of tm.tabs) if (t.partition === partition) schede.push([tm, t]);
+    }
+    if (!(await Cookies.dimenticaJar(partition))) return { ok: false, error: 'non_effimero' };
+    // Dal menu e dalla chat il segno nasce qui (#1561).
+    try { require('../services/accaduti').azioneDalPunto('DIMENTICA_SITO', { sito }, { eseguita: true }, { incognito: this.incognito }); } catch (_) {}
+    for (const [tm, t] of schede) {
+      if (tm.tabs.includes(t)) { try { tm._recreateView(t, t.url || 'filo://newtab/'); } catch (_) {} }
+    }
+    for (const tm of new Set(schede.map(([m]) => m))) { try { tm._broadcast(); } catch (_) {} }
+    return { ok: true, sito };
+  },
+
   // Per il menu della scheda: null se la voce non va mostrata.
   _connessoState(tab) {
     const sito = this._connessoSito(tab);
@@ -273,8 +284,8 @@ const restaConnessoMethods = {
     return { ok: true };
   },
 
-  // `dopoCarico`: l'esito si guarda solo dopo che la pagina ha reagito (una finestrella chiusa senza accedere
-  // lascia la pagina com'era, senza password in vista, e non deve sembrare un accesso).
+  // `dopoCarico`: l'accesso è riuscito in una finestrella; si guarda solo che la pagina, dopo aver reagito, non chieda
+  // ancora la password o un codice.
   _accessoSegna(tab, sito, { dopoCarico = false } = {}) {
     if (!tab || !sito || proposti.has(sito) || this._fidato(sito)) return;
     const a = { sito, at: Date.now(), dopoCarico, caricata: false };
@@ -309,49 +320,49 @@ const restaConnessoMethods = {
     if (sito && sito === partito) this._accessoSegna(tab, sito);
   },
 
-  // Aperta una finestrella d'accesso dalla scheda: i cookie d'accesso che la scheda ha adesso, per riconoscere alla
-  // chiusura un accesso riuscito (#1629).
-  _finestrellaAperta(tab) {
+  // Aperta una finestrella d'accesso dalla scheda: le pagine che mostra e chi la chiude dicono alla chiusura se
+  // l'accesso è riuscito (services/esitoFinestrella.js).
+  _finestrellaAperta(tab, win) {
     const wc = tab && tab.view && tab.view.webContents;
     const url = String((tab && tab.url) || '');
-    if (!wc || wc.isDestroyed() || !/^https?:/i.test(url)) return null;
+    const pwc = win && win.webContents;
+    if (!wc || wc.isDestroyed() || !pwc || !/^https?:/i.test(url)) return null;
     const sito = Cookies.registrableOf(url);
     if (!sito) return null;
-    return { wc, sito, prima: cookieDAccesso(wc.session, url, sito) };
+    const seguita = { wc, sito, allApertura: wc.getURL(), pagine: [], daSola: true };
+    pwc.on('did-navigate', (_e, u) => { seguita.pagine.push(String(u || '')); });
+    pwc.on('did-navigate-in-page', (_e, u, principale) => { if (principale) seguita.pagine.push(String(u || '')); });
+    // La croce della finestra (e Filo) la chiudono da qui; window.close() della pagina passa da ipc.js, che lo segna.
+    win.on('close', () => { if (!win._chiusaDallaPagina) seguita.daSola = false; });
+    return seguita;
   },
 
-  // Chiusa la finestrella d'accesso aperta dalla scheda: il sito della scheda potrebbe averla appena usata.
+  // Chiusa la finestrella d'accesso aperta dalla scheda. Un esito solo per la ricarica e per la proposta.
   _accessoDopoFinestrella(tab, seguita = null) {
-    if (!tab || !this.tabs.includes(tab)) return;
+    if (!tab || !this.tabs.includes(tab) || !seguita || !Finestrella.accessoRiuscito(seguita)) return;
     const sito = this._propostaSito(tab);
     if (sito) this._accessoSegna(tab, sito, { dopoCarico: true });
-    if (seguita) this._ricaricaDopoFinestrella(tab, seguita).catch(() => {});
+    this._ricaricaDopoFinestrella(tab, seguita).catch(() => {});
   },
 
-  // Accesso riuscito nella finestrella (un cookie d'accesso che prima non c'era: un valore rinnovato lo dà anche il
-  // sito che rinnova la sessione da sé): la scheda che
-  // l'ha aperta si ricarica e il sito la vede dentro. Non se la pagina ha già reagito da sé, se è passata ad altro,
-  // o se ha qualcosa da perdere.
+  // La scheda che ha aperto la finestrella si ricarica e il sito la vede dentro. Non se la pagina ha già reagito da
+  // sé (prima o dopo la chiusura), se è passata a un altro sito che non sia la pagina d'accesso, o se ha qualcosa
+  // da perdere.
   async _ricaricaDopoFinestrella(tab, seguita) {
     const { wc, sito } = seguita;
     const valida = () => this.tabs.includes(tab) && tab.view && tab.view.webContents === wc && !wc.isDestroyed();
     if (!valida()) return;
     const allaChiusura = wc.getURL();
-    const prima = await seguita.prima;
+    if (allaChiusura !== seguita.allApertura && !Finestrella.suIdentita(allaChiusura)) return;
     await new Promise((r) => { const t = setTimeout(r, REAZIONE_MS); if (t.unref) t.unref(); });
-    if (!valida() || wc.isLoading() || wc.getURL() !== allaChiusura) return;
-    const url = wc.getURL();
-    const ora = /^https?:/i.test(url) ? Cookies.registrableOf(url) : null;
-    const AP = globalThis.SN_AUTH_POPUP;
-    const stesso = ora === sito || (Google.diGoogle(ora) && Google.diGoogle(sito)) || !!(AP && AP.isIdentityAuthSurface(url));
-    if (!stesso || this._qualcosaDaPerdere(tab)) return;
-    const dopo = await cookieDAccesso(wc.session, tab.url, sito);
-    if (![...dopo].some((k) => !prima.has(k))) return;
     if (!valida() || wc.isLoading() || wc.getURL() !== allaChiusura || this._qualcosaDaPerdere(tab)) return;
+    const url = wc.getURL();
+    if (!Finestrella.stessoContenitore(Finestrella.sitoDi(url), sito) && !Finestrella.suIdentita(url)) return;
     try { wc.reload(); } catch (_) {}
   },
 
-  // Riuscito vuol dire: nessun campo password in vista sul sito, e il sito si è segnato un accesso.
+  // Riuscito vuol dire: nessun campo password in vista sul sito, e il sito si è segnato un accesso (dopo una
+  // finestrella lo dice già come si è chiusa).
   async _accessoVerifica(tab) {
     const a = tab && tab._accesso;
     if (!a || !this.tabs.includes(tab)) return;
@@ -363,9 +374,11 @@ const restaConnessoMethods = {
     let pagina = null;
     try { pagina = await wc.executeJavaScriptInIsolatedWorld(1001, [{ code: GUARDA_PAGINA }]); } catch (_) { return; }
     if (!pagina || pagina.pw || pagina.codice || passoIntermedio(wc.getURL()) || await moduloNeiRiquadri(wc)) return;
-    let cookies = [];
-    try { cookies = await wc.session.cookies.get({ url: tab.url }); } catch (_) {}
-    if (!pagina.chiave && !cookies.some(looksLikeLoginCookie)) return;
+    if (!a.dopoCarico) {
+      let cookies = [];
+      try { cookies = await wc.session.cookies.get({ url: tab.url }); } catch (_) {}
+      if (!pagina.chiave && !cookies.some(looksLikeLoginCookie)) return;
+    }
     if (tab._accesso !== a || proposti.has(a.sito) || this._propostaSito(tab) !== a.sito) return;
     tab._accesso = null;
     proposti.add(a.sito);
@@ -382,13 +395,13 @@ const restaConnessoMethods = {
     ricordaNo().segna(chiaveNo(sito)).catch(() => {});
     try {
       this.win.webContents.send('shell:toast', {
-        text: `Hai fatto l'accesso a ${nomeLeggibile(sito)}. Vuoi restare connesso anche quando chiudi la scheda o riapri Filo?`,
+        text: `Hai fatto l'accesso a ${nomeLeggibile(sito)}. Lo tengo anche quando chiudi la scheda o riapri Filo?`,
         opts: {
           durationSec: 15,
           sound: false,
           key: `resta-connesso:${sito}`,
           tipo: 'resta_connesso_proposta',
-          actions: [{ label: 'Resta connesso', restaConnesso: sito }],
+          actions: [{ label: 'Tieni l\'accesso', restaConnesso: sito }],
         },
       });
     } catch (_) {}
@@ -488,7 +501,7 @@ const restaConnessoMethods = {
     if (!this.tabs.includes(tab) || this._jarDi(tab) !== r.sito || !this._needsRepartition(tab, tab.url)) { ricarica(); return; }
     // Il jar d'arrivo si richiede adesso: quello effimero può essere già alla generazione dopo.
     inFila(() => {
-      const dest = Cookies.ensureSiteSession(Cookies.partitionForSite(r.sito, this._fidato(r.sito)), { gpc: true });
+      const dest = Cookies.ensureSiteSession(Cookies.partitionForSite(r.sito, this._fidato(r.sito)));
       return this._passaScheda(tab, r.sito, dest, { rinviato: true });
     }).then((persi) => {
       if (persi > 0) avvisaRientro(this, r.sito, this._fidato(r.sito));
@@ -501,9 +514,11 @@ const restaConnessoMethods = {
     const s = tab && tab._semina;
     if (!s) return null;
     if (Date.now() - s.at > SEMINA_MS) { tab._semina = null; return null; }
-    let origin = '';
-    try { origin = new URL(href).origin; } catch (_) { return null; }
-    if (origin !== s.origin) return null;
+    // Vale l'indirizzo del frame che chiede e quello della cornice principale, non quello che dichiara il messaggio (#1527).
+    const origineDi = (u) => { try { return new URL(String(u || '')).origin; } catch (_) { return ''; } };
+    let principale = '';
+    try { principale = (wc.mainFrame && wc.mainFrame.url) || wc.getURL(); } catch (_) { principale = ''; }
+    if (origineDi(href) !== s.origin || origineDi(principale) !== s.origin) return null;
     tab._semina = null;
     return { locale: s.locale, sessione: s.sessione, database: s.database || [] };
   },

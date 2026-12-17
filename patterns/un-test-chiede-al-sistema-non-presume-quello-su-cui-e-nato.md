@@ -91,11 +91,14 @@ Nel contenitore delle routine la shell porta l'identità della sessione (`FILO_R
 a volte il suo transcript), e uno script del canale lanciato da un test la crede sua:
 misura il consumo vero, lo mette nel corpo che la prova confronta e scrive il suo stato
 nella cartella di prova. Il lanciatore toglie quell'identità a tutti i test
-(`ambientePerITest`, `scripts/run-unit-tests.mjs`); un file lanciato da solo con
-`node --test` non passa da lui, quindi una prova che confronta il corpo spedito da uno
-di quegli script, o lo stato della sua cartella, passa al figlio
-`ambientePerITest(process.env)` e non `process.env`. Sentinelle:
-`tests/unit/unitRunner.test.mjs` e `tests/unit/routineChannelRilascio.test.mjs`.
+(`ambientePerITest`, `scripts/run-unit-tests.mjs`, sentinelle
+`tests/unit/unitRunner.test.mjs` e `tests/unit/routineChannelRilascio.test.mjs`); un
+file lanciato da solo con `node --test` non passa da lui. La regola: chi prova il canale,
+il rapporto di fine sessione o il consumo importa **per primo**
+`tests/helpers/senzaSessione.mjs`, che toglie l'identità al processo della prova
+stesso, e così a ciò che gira dentro di lei e ai figli che ne ereditano l'ambiente.
+Sentinella: `tests/unit/proveSenzaSessione.test.mjs`. Un figlio a cui la prova passa un
+ambiente costruito a mano lo ripulisce con `senzaSessione()` di `tests/helpers/sessione.mjs`.
 
 ## La macchina dell'owner (#563)
 
@@ -314,10 +317,8 @@ Gli strumenti delle routine misurano la sessione in cui girano: il suo nome
 (`FILO_ROUTINE`, `FILO_TRANSCRIPT`…), o, con un biglietto nella radice del repo, il
 transcript più recente della cartella. Una prova che li esegue misurava così la
 sessione che la lanciava: consumo vero nei corpi confrontati, il suo conto nella copia di
-prova, rossi solo in una routine. Il lanciatore toglie ai test nome e cartella dei
-transcript (`ambientePerITest`, sentinella in `tests/unit/unitRunner.test.mjs`); un
-figlio che una prova lancia da sé prende l'ambiente da lì, così un `node --test` a mano
-dà lo stesso esito del lanciatore.
+prova, rossi solo in una routine. Come una prova se ne tiene fuori, anche lanciata a mano
+con `node --test`, lo dice «La sessione che li lancia» qui sopra.
 
 ## La pagina nascosta che Playwright tiene sveglia (#1494)
 

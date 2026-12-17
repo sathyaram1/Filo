@@ -12,7 +12,9 @@ module.exports = function register(on, ctx) {
     const win = winOf(sender);
     const tabId = sender?.tab?.id;
     if (!win || !win._filoTabs || !tabId) return { ok: true, level: 'safe', message: null };
-    const ctxPage = { hasPassword: !!msg.hasPassword, hasPayment: !!msg.hasPayment, insecureForm: !!msg.insecureForm };
+    const SB = globalThis.SN_SAFEBROWSE;
+    const insecureForm = SB ? SB.moduloInChiaro(msg, sender?.frame) : !!msg.insecureForm;
+    const ctxPage = { hasPassword: !!msg.hasPassword, hasPayment: !!msg.hasPayment, insecureForm, chiaveApi: !!msg.chiaveApi };
     // #758 — un campo password nella PAGINA (non in un riquadro, che nominerebbe un sito non suo) è una pagina di
     // accesso: il sito vale quello della scheda.
     if (msg.hasPassword) {
@@ -48,6 +50,11 @@ module.exports = function register(on, ctx) {
     await globalThis.SN_DELICATE?.segnaCampi(sender.url, { incognito: !!win._filoTabs.incognito })?.catch?.(() => {});
     return { ok: true };
   });
+
+  on(MSG.SAFEBROWSE_GIUDIZIO_STATO, soloFilo(async () => {
+    const SB = globalThis.SN_SAFEBROWSE;
+    return { ok: true, ...(SB && SB.controllaFermo ? await SB.controllaFermo() : { fermo: false }) };
+  }));
 
   on(MSG.PAGINE_DELICATE_CAMPI, soloFilo(async () => {
     const D = globalThis.SN_DELICATE;
@@ -92,11 +99,11 @@ module.exports = function register(on, ctx) {
   }));
 
   // Geo-block accettato: instrada la tab dal paese indicato; il tabId arriva dal sender.
-  on(MSG.GEO_PROPOSE_ACCEPT, async (msg, sender) => {
+  on(MSG.GEO_PROPOSE_ACCEPT, async (msg, sender, origin) => {
     const win = winOf(sender);
     const tabId = sender?.tab?.id;
     if (!win || !win._filoTabs || !tabId) return { ok: false };
-    return win._filoTabs.geoProposeAccept(tabId, msg.country);
+    return win._filoTabs.geoProposeAccept(tabId, msg.country, { soloProposta: require('./origine').daUnSito(origin, sender) });
   });
 
   // Geo-block: proposta rifiutata o chiusa → non riproporla per questo dominio nel tab.
@@ -127,7 +134,10 @@ module.exports = function register(on, ctx) {
     const win = winOf(sender);
     const hold = !!(win && win._filoTabs && sender.tab && win._filoTabs.cookieHold(sender.tab.id));
     const off = hold || Cookies.isBannerSiteIn(Cookies.getBannerSites(settings), topUrl);
-    const res = { ok: true, mode, off, topUrl };
+    // Dove la rete devia gli embed di YouTube (#755) la pagina non li riscrive: ricaricherebbe un riquadro già partito.
+    let rete = false;
+    try { rete = Cookies.deviaInRete(sender && sender.wc && sender.wc.session); } catch (_) {}
+    const res = { ok: true, mode, off, topUrl, rete };
     if (off) return res;
     res.seen = win && win._filoTabs ? win._filoTabs.cookieSeen(topUrl) : null;
     res.index = require('../consentRules').detectIndex(topUrl);

@@ -100,25 +100,23 @@ test('scheda del manutentore: fra le attese che bloccano solo le non fuse, col l
   assert.deepEqual(A.atteseDellaScheda({}, () => undefined), { aspetta: [], aspettava: [] });
 });
 
-test('in Gestione chi aspetta un non fuso sta fra quelli che aspettano; fusi tutti, torna In coda', () => {
+// #3114: Aspettano tiene i lavori fermi sull'owner; un'attesa fra feedback resta in fila al suo posto (SPEC-FILA § 2.6).
+test('in Gestione chi aspetta un altro feedback resta nella Fila, non in Aspettano', () => {
   const b = { _id: 'b', status: 'todo', seq: 12 };
   const a = { _id: 'a', status: 'todo', seq: 903, waitsFor: [{ id: 'b', num: '12' }] };
   const trova = (lista) => (id) => lista.find((f) => f._id === id);
-  assert.equal(MR.manageTabFor(a, { trovaAtteso: trova([a, b]) }), 'waiting');
-  assert.equal(MR.manageTabFor(a), 'waiting', 'un aspettato mai letto si aspetta, come per la coda');
-  assert.equal(MR.manageTabFor(a, { trovaAtteso: trova([a, { ...b, status: 'done' }]) }), 'queue');
-  // Già preso da una routine: resta fra quelli in lavorazione.
+  assert.equal(MR.manageTabFor(a, { trovaAtteso: trova([a, b]) }), 'queue');
+  assert.equal(MR.manageTabFor(a), 'queue');
   assert.equal(MR.manageTabFor({ ...a, status: 'working' }, { trovaAtteso: trova([a, b]) }), 'queue');
   // Nei Ricevuti resta nei Ricevuti: aspetta comunque una decisione dell'owner.
   assert.equal(MR.manageTabFor({ ...a, status: 'design' }, { trovaAtteso: trova([a, b]) }), 'inbox');
   const counts = MR.manageTabCounts([a, b], { trovaAtteso: trova([a, b]) });
-  assert.equal(counts.waiting, 1);
-  assert.equal(counts.queue, 1);
-  assert.deepEqual(MR.listForManageTab([a, b], 'waiting', { trovaAtteso: trova([a, b]) }).map((f) => f._id), ['a']);
+  assert.equal(counts.waiting, 0);
+  assert.equal(counts.queue, 2);
+  assert.deepEqual(MR.listForManageTab([a, b], 'waiting', { trovaAtteso: trova([a, b]) }).map((f) => f._id), []);
   assert.deepEqual(MR.ownerActions(a, { trovaAtteso: trova([a, b]) }).map((x) => x.key), ['resolve', 'archive']);
-  // Il segno dei lavori server non ha più una scheda sua (#1575): chi aspetta sta fra quelli che aspettano anche col segno.
   const server = { ...a, localOnly: { by: 'routine', at: 1790000000000 } };
-  assert.equal(MR.manageTabFor(server, { trovaAtteso: trova([server, b]) }), 'waiting');
+  assert.equal(MR.manageTabFor(server, { trovaAtteso: trova([server, b]) }), 'queue');
 });
 
 test('le regole ammettono il campo solo come elenco da 1 a 20, nel ramo admin e alla creazione admin', () => {
@@ -127,7 +125,10 @@ test('le regole ammettono il campo solo come elenco da 1 a 20, nel ramo admin e 
   assert.match(rules, /allow create: if isAdmin\(\)[^;]*waitsForValido\(request\.resource\.data\)/);
   const blocco = rules.slice(rules.indexOf("'localApproval',"), rules.indexOf("'capabilityGapId'])"));
   assert.match(blocco, /'waitsFor',/);
-  assert.equal(rules.match(/&& waitsForValido\(request\.resource\.data\)/g).length, 2, 'creazione admin e aggiornamento admin');
+  assert.equal(rules.match(/&& waitsForValido\(request\.resource\.data\)/g).length, 1, 'creazione admin');
+  // L'update la controlla quando la scrittura tocca il campo (#3093): forme fuori dal tetto di espressioni.
+  assert.match(rules, /\(!\('waitsFor' in toccati\) \|\| waitsForValido\(d\)\)/);
+  assert.match(rules, /formeToccateValide\(request\.resource\.data, resource\.data\)/);
   assert.equal(A.MAX, 20);
 });
 
@@ -610,4 +611,26 @@ test('--aspetta senza --sostituisci che dopo la rilettura toglierebbe l\'attesa 
     assert.deepEqual(r.vive.map((w) => w.num), ['1741']);
     assert.deepEqual(rete.scritte, []);
   } finally { rete.ripristina(); }
+});
+
+test('le unite che la frase di un pacchetto raggiunge: a ogni livello, senza giri, e chi non si legge si dice', async () => {
+  const A = globalThis.SN_FB_ATTESE;
+  const fatto = (id, extra = {}) => ({ _id: id, status: 'done', statusReason: 'pacchetto', waitsFor: [], ...extra });
+  const docs = {
+    Q: fatto('Q', { waitsFor: [{ id: 'P', num: '900' }], unisce: [{ id: 'U', num: '902' }, { id: 'P', num: '900' }] }),
+    U: fatto('U', { waitsFor: [{ id: 'Q', num: '901' }] }),
+    T: fatto('T', { status: 'todo' }),
+    S: fatto('S', { status: '' }),
+  };
+  const letture = [];
+  const leggi = async (ids) => { letture.push(ids); return ids.map((id) => docs[id]).filter(Boolean); };
+  const r = await A.uniteDellaFrase({ id: 'P', unisce: [{ id: 'Q', num: '#901' }, { id: 'T', num: '903' }, { id: 'S', num: '904' }, { id: 'N', num: '905' }] }, leggi);
+  assert.deepEqual(r.unite, [{ id: 'Q', num: '901' }, { id: 'U', num: '902' }], 'Q aspetta P, U aspetta Q: tutte e due');
+  assert.deepEqual(r.illeggibili, [{ id: 'S', num: '904' }]);
+  assert.deepEqual(letture, [['Q', 'T', 'S', 'N'], ['U']], 'P dentro Q non si rilegge: un giro non gira');
+  // Una catena più lunga del tetto si ferma al tetto, come la chiusura sul server.
+  const catena = {};
+  for (let i = 1; i <= A.PROFONDITA_PACCHETTI + 2; i += 1) catena[`L${i}`] = fatto(`L${i}`, { unisce: [{ id: `L${i + 1}`, num: String(i + 1) }] });
+  const lunga = await A.uniteDellaFrase({ id: 'L0', unisce: [{ id: 'L1', num: '1' }] }, async (ids) => ids.map((id) => catena[id]).filter(Boolean));
+  assert.equal(lunga.unite.length, A.PROFONDITA_PACCHETTI);
 });

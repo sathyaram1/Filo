@@ -511,6 +511,11 @@
   const CAP_MIN = 0;
   const CAP_MAX = 10;
   const CAP_KEYS = ['cap3', 'cap2', 'cap1'];
+  // Il tetto totale delle verifiche di un lavoro (`tettoVerifiche`, #2338): intervallo e valore di partenza stanno qui,
+  // il server li incorpora e l'app li ripete in constants.js sotto sentinella (tettoVerificheGestione.test.mjs).
+  const TETTO_MIN = 1;
+  const TETTO_MAX = 50;
+  const TETTO_PARTENZA = 6;
 
   /** I bilanci che mancano (né in `caps` né in `defaults`): [] se ci sono tutti. PURA. */
   function missingCaps(caps, defaults) {
@@ -847,6 +852,37 @@
   const FORMA_MOTIVO = 'Scrivilo così: --motivo "conflitto: <file in conflitto, separati da virgole>" (o "conflitto: nessuno" '
     + 'se il riallineamento non ne ha trovati), "prove rosse: <prove>", "ripresa", oppure "altro: <cosa è successo>".';
 
+  // Una voce fra virgolette (dritte, tipografiche, apici, «», backtick) resta intera anche con virgole o spazi dentro.
+  const VOCE_MOTIVO = /("[^"]*"|«[^»]*»|`[^`]*`|“[^”]*”|‘[^’]*’|'[^']*')|([,;])|(\s+)|([^\s,;"«`“‘']+|.)/g;
+
+  /** Virgole e punti e virgola separano; gli spazi solo se `spazi` e nessun separatore fuori dalle virgolette. */
+  function vociMotivo(resto, spazi) {
+    const pezzi = [...String(resto).matchAll(VOCE_MOTIVO)];
+    const spaziSeparano = spazi && !pezzi.some((m) => m[2]);
+    const voci = [];
+    let cur = '';
+    let citata = false;
+    const chiudi = () => {
+      // Il punto in coda è della frase («nessuno.»), non del nome; dentro le virgolette resta.
+      const v = citata ? cur.trim() : cur.trim().replace(/\.+$/, '');
+      if (v) voci.push(v);
+      cur = '';
+      citata = false;
+    };
+    for (const m of pezzi) {
+      if (m[2] || (m[3] && spaziSeparano)) chiudi();
+      else if (m[1]) { citata = !cur.trim(); cur += m[1].slice(1, -1); }
+      else { if (m[4] && citata) citata = false; cur += m[0]; }
+    }
+    chiudi();
+    return voci;
+  }
+
+  /** Il nome di un file come lo scrive git: barre dritte, senza `./` davanti. */
+  function percorsoGit(f) {
+    return String(f == null ? '' : f).trim().replace(/\\/g, '/').replace(/^(\.\/)+/, '');
+  }
+
   /**
    * `--motivo` del correttore → { ok: true, motivo: { tipo, file? | prove? | testo? } } o { ok: false, errore } con la
    * forma giusta: senza motivo il biglietto non si chiude (regola 4).
@@ -867,7 +903,6 @@
       if (lunga) return { ok: false, errore: `Una voce del motivo supera i 300 caratteri: "${lunga.slice(0, 40)}…".` };
       return { ok: true, motivo: { tipo, [campo]: voci } };
     };
-    const pezzi = (sep, da = resto) => da.split(sep).map((s) => s.trim()).filter(Boolean);
     if (MOTIVI_CORRETTORE[tipo] === 'file') {
       // Fra parentesi c'è una nota, non dei file: «a, b (ramo del server)» contava tre file di codice in più, e un giro
       // di verifica che non serviva (#2498). La nota resta nel motivo.
@@ -875,11 +910,12 @@
       const nomi = resto.replace(/\(([^()]*)(?:\)|$)/g, (_, n) => { if (n.trim()) note.push(n.trim()); return ' '; }).trim();
       const nota = note.join('; ');
       if (nota.length > MAX_TESTO_MOTIVO) return { ok: false, errore: `La nota del motivo è lunga ${nota.length} caratteri, il massimo è ${MAX_TESTO_MOTIVO}.` };
-      const r = /^nessuno$/i.test(nomi) ? { ok: true, motivo: { tipo, file: [] } } : elenco('file', pezzi(/[,\s]+/, nomi));
+      const voci = vociMotivo(nomi, true).map(percorsoGit).filter(Boolean);
+      const r = voci.length === 1 && /^nessuno$/i.test(voci[0]) ? { ok: true, motivo: { tipo, file: [] } } : elenco('file', voci);
       if (r.ok && nota) r.motivo.testo = nota;
       return r;
     }
-    if (MOTIVI_CORRETTORE[tipo] === 'prove') return elenco('prove', pezzi(/\s*,\s*/));
+    if (MOTIVI_CORRETTORE[tipo] === 'prove') return elenco('prove', vociMotivo(resto, false));
     if (resto.length > MAX_TESTO_MOTIVO) return { ok: false, errore: `Il motivo è lungo ${resto.length} caratteri, il massimo è ${MAX_TESTO_MOTIVO}.` };
     if (MOTIVI_CORRETTORE[tipo] === 'testo' && !resto) return { ok: false, errore: `«altro» vuole due parole su cosa è successo. ${FORMA_MOTIVO}` };
     return { ok: true, motivo: resto ? { tipo, testo: resto } : { tipo } };
@@ -889,8 +925,10 @@
   function testoMotivo(m) {
     if (!m || !m.tipo) return '';
     const nome = m.tipo === 'prove-rosse' ? 'prove rosse' : m.tipo;
-    if (Array.isArray(m.file)) return `${nome}: ${m.file.length ? m.file.join(', ') : 'nessuno'}${m.testo ? ` (${m.testo})` : ''}`;
-    if (Array.isArray(m.prove)) return `${nome}: ${m.prove.join(', ')}`;
+    // Fra virgolette solo i nomi che senza si spezzerebbero: un separatore dentro, o lo spazio in un nome solo.
+    const cita = (v, soloSpazio) => (/[,;]/.test(v) || (soloSpazio && /\s/.test(v)) ? (v.includes('"') ? `«${v}»` : `"${v}"`) : v);
+    if (Array.isArray(m.file)) return `${nome}: ${!m.file.length ? 'nessuno' : m.file.map((v) => cita(v, m.file.length === 1)).join(', ')}${m.testo ? ` (${m.testo})` : ''}`;
+    if (Array.isArray(m.prove)) return `${nome}: ${m.prove.map((v) => cita(v, false)).join(', ')}`;
     return m.testo ? `${nome}: ${m.testo}` : nome;
   }
 
@@ -904,7 +942,7 @@
     const conflitti = opz && opz.conflitti !== undefined ? opz.conflitti : [];
     const rosse = riallineamentoPerProveRosse(opz && opz.motivo);
     if (!Array.isArray(fileRiscritti) || !Array.isArray(conflitti)) return Object.assign({ giro: 'pieno', codice: null }, rosse ? { proveRosse: true } : {});
-    const codice = [...new Set([...fileRiscritti, ...conflitti].map((f) => String(f || '').replace(/\\/g, '/').replace(/^\.\//, '')))]
+    const codice = [...new Set([...fileRiscritti, ...conflitti].map(percorsoGit))]
       .filter((f) => f && !FILE_DI_SERVIZIO.includes(f)).sort();
     if (rosse) return { giro: 'pieno', codice, proveRosse: true };
     return { giro: codice.length ? 'pieno' : 'nessuno', codice };
@@ -918,14 +956,55 @@
     return !!(motivo && motivo.tipo === 'prove-rosse');
   }
 
+  // ── Gli incroci fra una richiesta e un lavoro vivo (#2680.1) ──
+  // Una regola sola per il server (le priorità 3 che si aspettano) e per il manutentore (`incroci`): due conti diversi
+  // lasciavano partire insieme sugli stessi file due lavori che l'altro teneva separati.
+  const PROVE_GIRO = 'tests/verifica/';
+  const PROVA_GIRO_SERVER = /^functions\/test\/verifica-\d+(?:[.-]\d+)?-giro\d+(?:-r[1-9]\d*)+(?:-[^/]*)?\.test\.js$/;
+  // Un file di filo-security nelle schede: `filo-security:functions/x.js`, o con la barra.
+  const delServer = (v) => v.startsWith('filo-security:') || v.startsWith('filo-security/');
+  const senzaRepo = (v) => (delServer(v) ? v.slice('filo-security:'.length) : v);
+  const percorsoPulito = (p) => String(p == null ? '' : p).replace(/\\/g, '/').replace(/^\.\//, '');
+
+  /** Le prove dei giri dell'app e del server: le scrive chi verifica e se ne vanno prima della fusione. PURA. */
+  function dentroProveGiro(p) {
+    const s = percorsoPulito(p);
+    return s.startsWith(PROVE_GIRO) && s.split('/').indexOf('..') < 0;
+  }
+  const dentroProveServer = (p) => PROVA_GIRO_SERVER.test(percorsoPulito(p));
+
+  /** I file di servizio li tocca ogni ramo e li accorda la fusione, le prove dei giri se ne vanno: non sono un incrocio. PURA. */
+  function contaPerIncrocio(f) {
+    const p = senzaRepo(percorsoPulito(f));
+    return !!p && FILE_DI_SERVIZIO.indexOf(p) < 0 && !dentroProveGiro(p) && !dentroProveServer(p);
+  }
+
+  /** Uguali, o una cartella («/» in fondo) che contiene l'altro. PURA. */
+  const toccaFile = (a, b) => a === b || (a.endsWith('/') && b.startsWith(a)) || (b.endsWith('/') && a.startsWith(b));
+
+  /**
+   * I file del lavoro `l` ({ repo: 'app' | 'server', file, fileNuovi }) che le voci di una richiesta toccano. Un file nuovo
+   * del ramo ha il nome scelto da chi lavora (#2337): conta solo uguale a una voce. Le voci col prefisso filo-security
+   * valgono solo per un lavoro del server, che prende anche quelle nude (le schede non sempre lo scrivono). PURA.
+   */
+  function fileComuni(voci, l) {
+    const server = !!l && l.repo === 'server';
+    const elenco = (Array.isArray(voci) ? voci : []).map(percorsoPulito).filter((v) => v && contaPerIncrocio(v))
+      .filter((v) => server || !delServer(v)).map(senzaRepo);
+    const suoi = (k) => (l && Array.isArray(l[k]) ? l[k] : []).map(percorsoPulito).filter(contaPerIncrocio);
+    const out = [...suoi('file').filter((f) => elenco.some((v) => toccaFile(v, f))), ...suoi('fileNuovi').filter((f) => elenco.indexOf(f) >= 0)];
+    return out.filter((f, i) => out.indexOf(f) === i);
+  }
+
   global.SN_VERIFIER_ROUND = {
     LEVELS, SEDI, SPIEGAZIONE_SEDE, SPIEGAZIONE_SEGNO, SPIEGAZIONE_ZERO, SPIEGAZIONE_VICINO, SPIEGAZIONE_ESTERNO, SPIEGAZIONE_INTERNO,
-    MAX_FINDINGS, MAX_FINDING_TEXT, CAP_KEYS, CAP_MIN, CAP_MAX,
+    MAX_FINDINGS, MAX_FINDING_TEXT, CAP_KEYS, CAP_MIN, CAP_MAX, TETTO_MIN, TETTO_MAX, TETTO_PARTENZA,
     capKeyOf, countKeyOf, normalizeCritique, parseFindings, unparsedLevelLines, testoRilieviNonRiconosciuti, normalizeFindings, maxLevel, primaFrase,
     sedeDi, livelloLetto, livelloMostrato, motivoScalaVecchia, livelloDegliInterni, decisioneFerma, destinatarioDelFermo, bloccaSuUnRilievo, missingCaps, normalizeCaps, normalizeCounts,
     livelloCheLoPaga, decideRound, RILIEVI_CHE_FERMANO, dueDaParteRiga, bilancioPagato, derivedGroups, groupLabel,
     findingTag, formatFinding, formatFindings, hasDecision, roundNote, domandeMancanti, titoloDelDerivato,
     FILE_DI_SERVIZIO, MOTIVI_CORRETTORE, FORMA_MOTIVO, leggiMotivoCorrettore, testoMotivo, giroDopoRiallineamento, riallineamentoPerProveRosse,
+    PROVE_GIRO, dentroProveGiro, dentroProveServer, contaPerIncrocio, toccaFile, fileComuni,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);

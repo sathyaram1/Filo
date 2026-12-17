@@ -22,16 +22,19 @@
     // Un'immagine creata: i modelli che disegnano la contano come circa 1.300 token d'uscita al prezzo delle immagini.
     generazione: { prompt: 400, completion: 100, immagini: 1300 },
     voce: null,
+    // Scacchissimi: regole del gioco più stato della partita e mosse possibili; i modelli ragionano prima di muovere.
+    mossa: { prompt: 8000, completion: 2500 },
   });
 
   const U = (s, p) => ({ s, p });
   const FUNZIONI = {
     [A.FILO_CHAT]: ['conversazione', U('messaggio', 'messaggi')],
     [A.DECKS_CHAT]: ['documento', U('messaggio', 'messaggi')],
+    // Senza il contesto di Filo: la conversazione sola, come un documento.
+    [A.CHAT_PURA]: ['documento', U('risposta', 'risposte')],
+    [A.SCACCHISSIMI]: ['mossa', U('mossa', 'mosse')],
     [A.HELP]: ['documento', U('passo', 'passi')],
     [A.FILO_DASHBOARD]: ['documento', U('aggiornamento', 'aggiornamenti')],
-    [A.FILO_LESSON]: ['documento', U('conversazione', 'conversazioni')],
-    [A.FILO_COMPACT]: ['documento', U('riordino', 'riordini')],
     [A.FILO_COMPATTAZIONE]: ['compattazione', U('compattazione', 'compattazioni')],
     [A.FILO_TAB_TRIAGE]: ['documento', U('riordino', 'riordini')],
     [A.FILO_TAB_SUMMARY]: ['documento', U('scheda', 'schede')],
@@ -49,7 +52,6 @@
     [A.HELP_INTENT_JUDGE]: ['testo', U('controllo', 'controlli')],
     [A.FILO_TAB_SEARCH]: ['testo', U('ricerca', 'ricerche')],
     [A.MANAGE_SEARCH]: ['testo', U('ricerca', 'ricerche')],
-    [A.CATEGORIZE]: ['breve', U('pagina', 'pagine')],
     [A.FILO_CHAT_TRIAGE]: ['breve', U('chat', 'chat')],
     [A.EDITOR_TITLE]: ['breve', U('titolo', 'titoli')],
     [A.FEEDBACK_TITLE]: ['breve', U('segnalazione', 'segnalazioni')],
@@ -59,16 +61,22 @@
     [A.DECKS_SEARCH_FILTER]: ['breve', U('giro', 'giri')],
     [A.SAFEBROWSE_JUDGE]: ['breve', U('sito', 'siti')],
     [A.GEOBLOCK_CLASSIFY]: ['breve', U('pagina', 'pagine')],
+    [A.CATEGORIA_SITI]: ['breve', U('categoria', 'categorie')],
+    [A.CATEGORIA_PAGINA]: ['breve', U('sito', 'siti')],
     [A.PROVIDER_TEST]: ['breve', U('prova', 'prove')],
     [A.MANAGE_SEARCH_CLASSIFY]: ['breve', U('giro', 'giri')],
+    [A.FILO_CHAT_CORSIA]: ['breve', U('messaggio', 'messaggi')],
     [A.DESCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.TRANSCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.FILE_NAME]: ['immagine', U('file', 'file')],
+    [A.BT_DISPOSITIVO]: ['breve', U('dispositivo', 'dispositivi')],
+    [A.WIFI_RETE]: ['breve', U('rete', 'reti')],
     [A.EMBED_COOKIE_CHECK]: ['immagine', U('riquadro', 'riquadri')],
     [A.IMAGE_GEN]: ['generazione', U('immagine', 'immagini')],
     [A.ARCHIVE_EMBED]: ['vettori', U('scheda', 'schede')],
     [A.TTS]: ['voce', U('lettura', 'letture')],
     [A.TRANSCRIBE_AUDIO]: ['voce', U('dettatura', 'dettature')],
+    [A.DICTATION_CLEANUP]: ['breve', U('frase', 'frasi')],
   };
   const FUNZIONE_IGNOTA = ['testo', U('uso', 'usi')];
 
@@ -206,11 +214,32 @@
     const r = Number(v.toPrecision(2));
     return { testo: `${it(r, 6)} $`, circa: true };
   }
+  // Una stima per uso moltiplicata per gli usi di un mese, nella sua moneta: «circa 0,12 $ al mese». null senza stima.
+  function alMese(s, usi) {
+    if (!s || !s.ok || !(Number(usi) > 0)) return null;
+    const v = Number(s.valore) * Number(usi);
+    const c = s.modo === 'dollari' ? cifraDollari(v) : cifraCrediti(v);
+    return `${c.circa ? 'circa ' : ''}${c.testo} al mese`;
+  }
   // Quanti usi: interi sotto i cento, poi due cifre significative per difetto (1.234 → 1.200).
   function quanti(n) {
     if (n < 100) return Math.floor(n);
     const mag = Math.pow(10, Math.floor(Math.log10(n)) - 1);
     return Math.floor(n / mag) * mag;
+  }
+
+  // Coi crediti un modello fuori dalla loro regola non parte (#830.3), con gli stessi giudizi dell'avviso sotto la catena
+  // (#1694.1): `modo` 'crediti' vuol dire che paga Filo, deciso nel main da modelloParte.pagaFiloPer; i pesi valgono
+  // se il registro condiviso li conferma (SN_CONST.pesiConfermati); `catalogoPesi` è il catalogo letto dal main.
+  let catalogoVisto = null;
+  function creditiNonPagano(entry, c) {
+    const C = global.SN_CONST;
+    if (c.modo !== 'crediti' || !C || typeof C.creditsAllowModel !== 'function') return false;
+    if (Array.isArray(c.catalogoPesi) && c.catalogoPesi !== catalogoVisto && typeof C.registraCatalogoPesi === 'function') {
+      C.registraCatalogoPesi(c.catalogoPesi);
+      catalogoVisto = c.catalogoPesi;
+    }
+    return !C.creditsAllowModel(entry.model, C.pesiConfermati(entry, c.pesiCondivisi));
   }
 
   // ── La stima ─────────────────────────────────────────────────────────────
@@ -226,6 +255,9 @@
     const nonNota = (motivo, testo) => ({ ok: false, motivo, unita, breve: BREVI[motivo] || 'prezzo non noto', testo });
     if (!model) return null;
     if (provider !== 'openrouter') return nonNota('fornitore', 'Questo fornitore non pubblica un listino: Filo non stima il costo.');
+    if (creditiNonPagano(entry, c)) {
+      return { ok: false, motivo: 'crediti', unita, breve: 'solo con la tua chiave', testo: 'Con la chiave di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo.' };
+    }
     let usd = null;
     let fonte = '';
     if (aConsumo(action)) {
@@ -295,7 +327,7 @@
     const nick = String(ref == null ? '' : ref).trim();
     if (!nick) return null;
     const e = registry && Object.prototype.hasOwnProperty.call(registry, nick) ? registry[nick] : null;
-    if (e && e.provider && e.model) return { provider: String(e.provider), model: String(e.model) };
+    if (e && e.provider && e.model) return { provider: String(e.provider), model: String(e.model), ...(e.weights != null ? { weights: String(e.weights) } : {}) };
     if (e && e.openrouter) return { provider: 'openrouter', model: String(e.openrouter) };
     if (!e && /[/:]/.test(nick)) return { provider: 'openrouter', model: nick };
     return null;
@@ -311,9 +343,28 @@
     return { ...s, avviso: avviso({ scelta: s, predefinita: p, soglia: c.soglia, saldo: c.saldo, nome }) };
   }
 
+  // Il modello nuovo contro quello che la funzione usa adesso, per il primo della catena (#1346): la frase che l'OK
+  // della chat mostra. `nuovo` e `adesso` sono { ref, registry }. '' se sono lo stesso modello.
+  const PARI = 0.1;
+  function confronto(action, nuovo, adesso, ctx) {
+    const voceN = nuovo ? voceDi(nuovo.ref, nuovo.registry) : null;
+    const voceA = adesso ? voceDi(adesso.ref, adesso.registry) : null;
+    if (!voceA) return 'Adesso questa funzione non ha un modello: non c\'è un costo con cui confrontarlo.';
+    if (voceN && voceN.model === voceA.model) return '';
+    const sN = voceN ? stima(action, voceN, ctx) : null;
+    const sA = stima(action, voceA, ctx);
+    const chi = `quello che usa adesso («${String(adesso.ref).trim()}»)`;
+    if (!sN || !sN.ok || !sA || !sA.ok || !(sA.usd > 0)) return `Non so dire se costa più o meno di ${chi}: manca il prezzo di uno dei due.`;
+    const volte = sN.usd / sA.usd;
+    const cifre = `${sN.perUso} contro ${sA.perUso}`;
+    if (Math.abs(volte - 1) <= PARI) return `Costa più o meno come ${chi}: ${cifre}.`;
+    if (volte > 1) return `Costa di più di ${chi}${volte >= 2 ? `, circa ${it(Math.round(volte), 0)} volte` : ''}: ${cifre}.`;
+    return `Costa di meno di ${chi}${volte <= 0.5 ? `, circa ${it(Math.round(1 / volte), 0)} volte meno` : ''}: ${cifre}.`;
+  }
+
   global.SN_STIMA_COSTO = {
     TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX,
     funzione, aConsumo, listinoDaCatalogo, prezzoDaCatalogo, prezzoDi, prezzoPer, aggiungiCampione, tokenTipici, costoUsd,
-    stima, soglia, avviso, voceDi, valuta,
+    stima, soglia, avviso, voceDi, valuta, confronto, alMese,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

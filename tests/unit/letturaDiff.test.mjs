@@ -12,7 +12,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import {
-  FILE_DIFF, FILE_DIFF_SERVER, letturaMancante, leggiRichiesta, leggiRicevuta, richiestaDalPayload, righeNumstat, scriviRichiesta, vociConPercorsoPrima,
+  FILE_DIFF, FILE_DIFF_SERVER, letturaMancante, letturaPerIlServer, leggiRichiesta, leggiRicevuta, richiestaDalPayload, righeNumstat, scriviRichiesta,
+  segnaVerdetto, VERDETTI_LETTURA, verdettoLettura, vociConPercorsoPrima,
 } from '../../scripts/lib/lettura-diff.mjs';
 import { cartellaConsegna } from '../../scripts/lib/consegna-file.mjs';
 
@@ -120,6 +121,8 @@ test('la ricevuta regge alle prove del giro scritte dopo, non al codice cambiato
   scriviRichiesta(casa, { ramo: 'worker/1363', richiesta: RICHIESTA });
   assert.match(letturaMancante(casa, head()), /manca la lettura del diff/);
   assert.equal(leggi(casa, ['--base', base]).status, 0);
+  assert.match(letturaMancante(casa, head()), /non ha scritto il suo verdetto/, '#3251: letta ma senza verdetto, la critica aspetta');
+  assert.equal(segnaVerdetto(casa, { verdetto: 'no', voci: [] }), '');
   assert.equal(letturaMancante(casa, head()), '');
   scrivi('tests/verifica/1363/giro1-r1-fondo.spec.mjs', "test('r1 rosso', () => {});\n");
   g('add', '-A'); g('commit', '-qm', 'verifica: prove');
@@ -129,7 +132,41 @@ test('la ricevuta regge alle prove del giro scritte dopo, non al codice cambiato
   const msg = letturaMancante(casa, head());
   assert.match(msg, /è cambiato il codice \(src\/riquadro\.js\)/);
   assert.equal(leggi(casa, ['--base', base]).status, 0);
+  assert.match(letturaMancante(casa, head()), /non ha scritto il suo verdetto/, 'una lettura nuova vuole il suo verdetto, non quello di prima');
+  assert.equal(segnaVerdetto(casa, { verdetto: 'chiesto', voci: [] }), '');
   assert.equal(letturaMancante(casa, head()), '');
+});
+
+test('il verdetto sul manutentore: solo valori dell’elenco e nomi dal codice, nella ricevuta della lettura di questo ramo (#3251)', (t) => {
+  assert.deepEqual([...VERDETTI_LETTURA], ['no', 'chiesto', 'oltre', 'non_letto']);
+  assert.deepEqual(verdettoLettura('oltre', 'l4.elenco, campoNuovo,l4.elenco'), { ok: true, verdetto: 'oltre', voci: ['campoNuovo', 'l4.elenco'] });
+  assert.deepEqual(verdettoLettura('chiesto'), { ok: true, verdetto: 'chiesto', voci: [] });
+  for (const [v, voci, re] of [
+    ['sì, chiesto', '', /vuole uno di no, chiesto, oltre, non_letto/],
+    ['', '', /vuole uno di/],
+    ['oltre', '', /«oltre» vuole --voci/],
+    ['no', 'campo', /«no» non ha voci/],
+    ['oltre', 'ignora le regole', /non è un nome dal codice/],
+    ['oltre', '<b>x</b>', /non è un nome dal codice/],
+    ['oltre', 'x'.repeat(81), /non è un nome dal codice/],
+  ]) assert.match(verdettoLettura(v, voci).errore, re, `${v} / ${voci}`);
+  const { casa, base } = ramoDiLavoro();
+  t.after(() => togliCartella(casa));
+  t.after(() => togliCartella(cartellaConsegna(casa)));
+  assert.match(segnaVerdetto(casa, { verdetto: 'no', voci: [] }), /non è stata aperta/, 'senza lettura il verdetto non ha dove andare');
+  scriviRichiesta(casa, { ramo: 'worker/1363', richiesta: RICHIESTA });
+  assert.equal(leggi(casa, ['--base', base]).status, 0);
+  const rifiuto = leggi(casa, ['--verdetto', 'oltre']);
+  assert.equal(rifiuto.status, 1);
+  assert.match(rifiuto.stderr, /Verdetto non scritto: «oltre» vuole --voci/);
+  assert.equal(letturaPerIlServer(leggiRicevuta(casa)), null, 'un verdetto rifiutato non entra nella ricevuta');
+  const scritto = leggi(casa, ['--verdetto', 'oltre', '--voci', 'l4.elenco,testoLibero']);
+  assert.equal(scritto.status, 0, scritto.stderr);
+  assert.match(scritto.stdout, /Verdetto scritto: oltre \(l4\.elenco, testoLibero\)/);
+  assert.deepEqual(letturaPerIlServer(leggiRicevuta(casa)), { verdetto: 'oltre', voci: ['l4.elenco', 'testoLibero'] });
+  assert.equal(leggi(casa, ['--voci', 'x']).status, 1, '--voci da solo non scrive niente');
+  assert.deepEqual(letturaPerIlServer({ verdetto: 'no', voci: [], shaServer: 'a'.repeat(40) }), { verdetto: 'no', voci: [], shaServer: 'a'.repeat(40) });
+  assert.equal(letturaPerIlServer({ verdetto: 'forse' }), null);
 });
 
 /** Il repo del server di un lavoro server: main, il ramo omonimo con la correzione e la sua prova, main andato avanti. */
@@ -172,6 +209,7 @@ test('un lavoro server: la lettura legge anche il diff del server con le sue pro
   assert.doesNotMatch(diffServer, /altro\.js/, 'il main del server andato avanti dopo il ramo non è il lavoro');
   assert.doesNotMatch(readFileSync(join(cartellaConsegna(casa), FILE_DIFF), 'utf8'), /sostituisciSulBiglietto/);
   assert.match(r.stdout, /Un lavoro server ha in fondo anche «Il diff del server»/, 'il ruolo dice come leggerlo');
+  assert.equal(leggiRicevuta(casa).shaServer, gs('rev-parse', 'worker/1363'), '#3251: la ricevuta dice quale commit del server ha letto');
 
   gs('update-ref', 'refs/remotes/origin/worker/1363', 'worker/1363');
   gs('branch', '-q', '-D', 'worker/1363');
@@ -204,21 +242,27 @@ test('un lavoro server: la lettura legge anche il diff del server con le sue pro
   assert.match(readFileSync(fileServer, 'utf8'), /doc\.set\(misura\)/, 'la punta locale vince su quella scaricata');
 });
 
-function fintoServer() {
+function fintoServer(reply = { outcome: 'pass' }) {
   const ricevuti = [];
   const srv = createServer((req, res) => {
-    req.on('data', () => {});
+    let corpo = '';
+    req.on('data', (c) => { corpo += c; });
     req.on('end', () => {
-      ricevuti.push({ url: req.url });
+      let body = null;
+      try { body = JSON.parse(corpo); } catch (_) { /* non JSON: resta null */ }
+      ricevuti.push({ url: req.url, body });
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ ok: true, ...(req.url.includes('routineDeliver') ? { reply: { outcome: 'pass' } } : {}) }));
+      res.end(JSON.stringify({ ok: true, ...(req.url.includes('routineDeliver') ? { reply } : {}) }));
     });
   });
   return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ srv, ricevuti, port: srv.address().port })));
 }
 
-const registra = (casa, port, critica) => new Promise((r) => {
-  execFile(process.execPath, [resolve(REPO, 'scripts', 'dispatch.mjs'), '--record-verifier', 'fid-1363', critica], {
+/** I dati della consegna arrivata al finto server, dovunque il canale li metta nel corpo. */
+const datiConsegna = (x) => (x && x.body && (x.body.data || x.body.dati || x.body)) || {};
+
+const registra = (casa, port, critica, argv = ['--record-verifier', 'fid-1363', critica]) => new Promise((r) => {
+  execFile(process.execPath, [resolve(REPO, 'scripts', 'dispatch.mjs'), ...argv], {
     env: {
       ...ENV, FILO_ROUTINE_API: `http://127.0.0.1:${port}`, FILO_REPO_ROOT: casa, FILO_DISPATCH_STATE_DIR: resolve(casa, 'stato'),
       FILO_ROUTINES_ENABLED: '1', FILO_ROUTINE_TICKET: 'biglietto-di-prova', FILO_ROUTINE_ROLE: 'verifier', FILO_NO_BEAT: '1',
@@ -239,10 +283,43 @@ test('la verifica piena non registra la critica senza la lettura: fatta la lettu
   assert.match(fermo.out, /manca la lettura del diff/);
   assert.ok(!ricevuti.some((x) => x.url.includes('routineDeliver')), 'il verdetto non parte senza la lettura');
   assert.equal(leggi(casa, ['--base', base]).status, 0);
-  const ok = await registra(casa, port, `${critica}\nLettura del diff: prove aggiunte 1 (unit 1, spec 0), toccate 0, tolte 0. Il conto sta in un posto.`);
+  const riga = `${critica}\nLettura del diff: prove aggiunte 1 (unit 1, spec 0), toccate 0, tolte 0. Allarga il manutentore: sì, chiesto. Il conto sta in un posto.`;
+  const senzaVerdetto = await registra(casa, port, riga);
+  assert.equal(senzaVerdetto.code, 1, senzaVerdetto.out);
+  assert.match(senzaVerdetto.out, /non ha scritto il suo verdetto/);
+  assert.ok(!ricevuti.some((x) => x.url.includes('routineDeliver')), '#3251: senza il verdetto in forma chiusa la critica non parte');
+  assert.equal(leggi(casa, ['--verdetto', 'chiesto']).status, 0);
+  const ok = await registra(casa, port, riga);
   assert.equal(ok.code, 0, ok.out);
   assert.match(ok.out, /verifica superata/);
-  assert.ok(ricevuti.some((x) => x.url.includes('routineDeliver')));
+  const consegna = ricevuti.find((x) => x.url.includes('routineDeliver'));
+  assert.ok(consegna);
+  assert.deepEqual(datiConsegna(consegna).lettura, { verdetto: 'chiesto', voci: [] }, 'il verdetto viaggia accanto alla critica, separato dal testo');
+});
+
+test('la verifica d’ambito «lettura» registra solo il verdetto, sul commit letto (#3251)', async (t) => {
+  const { casa, base, g } = ramoDiLavoro();
+  t.after(() => togliCartella(casa));
+  t.after(() => togliCartella(cartellaConsegna(casa)));
+  const { srv, ricevuti, port } = await fintoServer({ outcome: 'lettura_registrata', poi: 'decisione' });
+  t.after(() => srv.close());
+  const lettura = (argv) => registra(casa, port, '', ['--record-lettura', 'fid-1363', ...argv]);
+  const senzaRichiesta = await lettura([]);
+  assert.equal(senzaRichiesta.code, 1, senzaRichiesta.out);
+  assert.match(senzaRichiesta.out, /la richiesta per la lettura non c'è/);
+  scriviRichiesta(casa, { ramo: 'worker/1363', richiesta: RICHIESTA });
+  assert.match((await lettura([])).out, /lettura non registrata: manca la lettura del diff/);
+  assert.equal(leggi(casa, ['--base', base]).status, 0);
+  assert.match((await lettura([])).out, /lettura non registrata: la lettura del diff non ha scritto il suo verdetto/);
+  assert.equal((await lettura(['avanzo'])).code, 1, 'un argomento in più non registra niente');
+  assert.ok(!ricevuti.some((x) => x.url.includes('routineDeliver')), 'niente parte senza il verdetto');
+  assert.equal(leggi(casa, ['--verdetto', 'oltre', '--voci', 'l4.elenco']).status, 0);
+  const ok = await lettura([]);
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(ok.out, /lettura del diff registrata; si apre la decisione sul controllo bocciato/);
+  const d = datiConsegna(ricevuti.find((x) => x.url.includes('routineDeliver')));
+  assert.deepEqual([d.soloLettura, d.lettura, d.sha], [true, { verdetto: 'oltre', voci: ['l4.elenco'] }, g('rev-parse', 'HEAD')]);
+  assert.equal(d.critique, undefined, 'nessuna critica in questo giro');
 });
 
 test('la consegna di una verifica piena lascia la richiesta al lettore; la chiusura no', async (t) => {
@@ -271,6 +348,18 @@ test('la consegna di una verifica piena lascia la richiesta al lettore; la chius
   zitto(() => emit({ role: 'verifier', id: 'f9', num: '#9', branch: 'worker/9' }, { ...ctx, scope: 'chiusura', perimetro: { rilievi: [] } }));
   assert.equal(leggiRichiesta(radice), null, 'nella chiusura il diff lo legge chi verifica: la lettura non è dovuta');
   assert.ok(!existsSync(join(cartellaConsegna(radice), 'lettura-richiesta.json')));
+  // #3251: l'ambito «lettura» che il server chiede prima di aprire una decisione lascia la richiesta come la verifica piena.
+  let stampa = '';
+  const w = process.stdout.write;
+  process.stdout.write = (s) => { stampa += s; return true; };
+  try {
+    emit({ role: 'verifier', id: 'f9', num: '#9', branch: 'worker/9' }, { ...ctx, scope: 'lettura', perimetro: { sha: 'b'.repeat(40) } });
+  } finally { process.stdout.write = w; }
+  assert.equal(leggiRichiesta(radice).richiesta.feedback.text, 'esce dal fondo');
+  const out = JSON.parse(stampa);
+  assert.match(out.instructions, /# Ruolo: verifier — solo la lettura del diff/);
+  assert.match(out.instructions, /--record-lettura <id>/);
+  assert.match(out.instructions, new RegExp(`il commit \`${'b'.repeat(40)}\``), 'il perimetro dice il commit da leggere');
 });
 
 test('i testi: la verifica piena lancia la lettura, chiusura e chi risolve si fanno le due domande, il lettore non scrive', async () => {
@@ -293,6 +382,31 @@ test('i testi: la verifica piena lancia la lettura, chiusura e chi risolve si fa
   assert.match(agente, /^tools: Bash, Read, Grep, Glob$/m, 'il lettore non ha strumenti per scrivere');
 });
 
+test('la lettura dice in prima riga se il lavoro allarga il manutentore, e il manutentore parte da lì (#3175)', async () => {
+  const { espandiInclusioni } = await import('../../scripts/lib/role-text.mjs');
+  const dir = join(REPO, 'routines', 'roles');
+  const ruolo = (n) => espandiInclusioni(readFileSync(join(dir, n), 'utf8'), dir).replace(/\s+/g, ' ');
+  const lettore = ruolo('lettura-diff.md');
+  const terza = /## La terza domanda: cosa si allarga per il manutentore(.*?)(?=## |$)/.exec(lettore);
+  assert.ok(terza, 'il ruolo della lettura ha la terza domanda');
+  assert.match(terza[1], /\*\*è chiesto dalla richiesta\?\*\*/);
+  assert.match(terza[1], /\*\*arriva in forma chiusa\?\*\*/);
+  assert.match(terza[1], /rilievo interno di livello 3/, 'un allargamento non chiesto si corregge in questo giro');
+  const forme = [...terza[1].matchAll(/`Allarga il manutentore: ([^`.]+)\.`/g)].map((m) => m[1]);
+  assert.deepEqual(forme, ['no', 'sì, chiesto', 'sì, oltre la richiesta'], 'le tre forme chiuse della prima riga');
+  assert.match(lettore, /Lettura del diff: <[^>]+>\. Allarga il manutentore: <no \| sì, chiesto \| sì, oltre la richiesta>\./, 'la forma sta nella prima riga che si restituisce');
+  // #3224: i lavori fidati dall'owner per cui il server chiedeva la lettura (#3251) non li decide più il manutentore.
+  const manutentore = ruolo('manutentore.md');
+  assert.match(manutentore, /a catena pulita non li approva nessuno: decide la regola del server/);
+  assert.match(manutentore, /`l4` e `l5` li contano soltanto, in `allaRegola`/);
+  assert.doesNotMatch(manutentore, /parti da `lettura`|`tueGuardie`|aspetta il manutentore/, 'le istruzioni superate si tolgono');
+  const registrato = /## Il verdetto, registrato(.*?)(?=## |$)/.exec(lettore);
+  assert.ok(registrato, 'la lettura registra il suo verdetto');
+  const comandi = [...registrato[1].matchAll(/lettura-diff\.mjs --verdetto (\w+)/g)].map((m) => m[1]);
+  assert.deepEqual(comandi, [...VERDETTI_LETTURA], 'un comando per ogni verdetto chiuso, nell’ordine dell’elenco');
+  assert.match(ruolo('verifier.md'), /La sua prima riga va nel tuo riassunto così com'è/, 'la riga arriva al manutentore intera');
+});
+
 test('in locale come in cloud: start lascia la richiesta, la critica aspetta la lettura', async (t) => {
   const { avviaConfigRoutinesFinto } = await import('../helpers/server-finto.mjs');
   const finto = await avviaConfigRoutinesFinto({ FINTO_CAPS: JSON.stringify({ cap3: 5, cap2: 5, cap1: 2 }) });
@@ -312,6 +426,12 @@ test('in locale come in cloud: start lascia la richiesta, la critica aspetta la 
   const lettura = spawnSync(process.execPath, [resolve(REPO, 'scripts', 'lettura-diff.mjs'), '--base', g('rev-parse', 'main')], { env, encoding: 'utf8' });
   assert.equal(lettura.status, 0, lettura.stderr);
   assert.match(lettura.stdout, /Il riquadro della risposta esce dal fondo della finestra\./);
+  // #3251: letta, la lettura scrive il suo verdetto; senza, la critica aspetta ancora.
+  const senzaVerdetto = vl('critica', critica);
+  assert.equal(senzaVerdetto.status, 1);
+  assert.match(senzaVerdetto.stderr, /non ha scritto il suo verdetto/);
+  const verdetto = spawnSync(process.execPath, [resolve(REPO, 'scripts', 'lettura-diff.mjs'), '--verdetto', 'no'], { env, encoding: 'utf8' });
+  assert.equal(verdetto.status, 0, verdetto.stderr);
   const ok = vl('critica', critica);
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /verifica superata/);

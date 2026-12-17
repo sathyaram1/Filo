@@ -1063,27 +1063,6 @@
     return Object.assign(out, { attrCount });
   }
 
-  function pageMeta() {
-    const og = (name) => document.querySelector(`meta[property="og:${name}"]`)?.content || '';
-    const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content || '';
-    return {
-      url: location.href,
-      title: document.title,
-      description: meta('description') || og('description'),
-    };
-  }
-
-  // ~500 caratteri di estratto del contenuto principale, per categorizer.
-  function pageExcerpt(maxChars = 500) {
-    const nodes = extractMainTextNodes();
-    let acc = '';
-    for (const n of nodes) {
-      acc += (acc ? ' ' : '') + n.text;
-      if (acc.length >= maxChars) break;
-    }
-    return acc.slice(0, maxChars);
-  }
-
   // Outline per l'agente «Aiuto»: con lo screenshot della viewport ha anche ciò che sta
   // fuori scroll o dentro <details> chiusi.
 
@@ -1177,7 +1156,7 @@
 
   // Le regole dei campi segreti stanno in src/shared/campiSegreti.js, le stesse che il main porta nei riquadri.
   const Segreti = global.SN_CAMPI_SEGRETI.crea(window, (t) => !!global.SN_GUARDIANO_STATICO?.cartaValida?.(t),
-    { ricorda: true, nomeCvv: global.SN_GUARDIANO_STATICO?.NOME_CVV });
+    { ricorda: true, etichette: global.SN_CAMPI_SEGRETI.etichette?.() || '' });
   const { campoSegreto, etichettaCollegata, etichettaVicina } = Segreti;
   const CAMPO_CON_VALORE = /^(INPUT|TEXTAREA|SELECT)$/;
 
@@ -1333,8 +1312,6 @@
     isHiddenFromUser,
     clippedExtent,
     isFiloOwnUi,
-    pageMeta,
-    pageExcerpt,
     extractInteractiveOutline,
     nomeElemento,
     campoSegreto,

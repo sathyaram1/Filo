@@ -90,8 +90,6 @@ const SEGRETI = [
   { nome: 'la password resa visibile dal sito', campo: '<label for="c">Password</label> <input id="c" type="text">', valore: 'Gatto.Rosso.77', etichetta: 'Password', avviso: true },
   { nome: 'il numero di carta senza segnaposto', campo: '<label for="c">Numero della carta</label> <input id="c" autocomplete="cc-number" inputmode="numeric">', valore: '4111 1111 1111 1111', etichetta: 'Numero della carta', avviso: true },
   { nome: 'il codice di sicurezza nella sua etichetta', campo: '<label>CVV <input id="c" inputmode="numeric"></label>', valore: '8264', etichetta: 'CVV', avviso: true },
-  // #2686: il nome del CVV in un'altra lingua, senza autocomplete né «CVV» da nessuna parte.
-  { nome: 'il codice di sicurezza con l’etichetta francese', campo: '<label>Cryptogramme visuel <input id="c" inputmode="numeric"></label>', valore: '8264', etichetta: 'Cryptogramme visuel' },
   { nome: 'un codice che il sito copre coi puntini', campo: '<label for="c">Codice</label> <input id="c" style="-webkit-text-security:disc">', valore: 'Zq7Kp2xW', etichetta: 'Codice' },
   { nome: 'il numero di carta in un campo che il sito chiama solo «cc-number»', campo: '<div>Numero della carta</div><input id="c" name="cc-number">', valore: '4111 1111 1111 1111', etichetta: '' },
   { nome: 'il numero di carta in un campo dal nome qualunque', campo: '<input id="c" name="q">', valore: '5500 0000 0000 0004', etichetta: '' },
@@ -118,6 +116,73 @@ for (const caso of SEGRETI) {
     expect(rigaDelCampo(testo), 'il campo deve restare nell’elenco').toContain(':: #c');
   });
 }
+
+// #1403.19: la pagina di un router mostra la chiave del wifi in chiaro, con l'etichetta nella lingua del sito. Nel
+// testo un campo con un nome non porta il valore: lo portava l'immagine, dove il campo arrivava scoperto.
+test('la chiave del wifi in chiaro con l’etichetta in russo, polacco, olandese, cinese, giapponese o coreano non si legge nell’immagine', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const etichette = ['Пароль Wi-Fi', 'Ключ сети', 'Hasło', 'Potwierdzenie hasła', 'Wachtwoord', 'Netwerksleutel', '无线密码', '无线网络密钥',
+    'パスワード', '暗号化キー', '비밀번호', '네트워크 보안 키', 'SSID'];
+  const stile = 'width:260px;font-size:18px;outline:0;caret-color:transparent';
+  const righe = etichette.map((e, i) => `<div><label for="w${i}">${e}</label> <input id="w${i}" type="text" style="${stile}"></div>`);
+  const page = await testServer.openReady(openTab, modulo(righe.join('')));
+  await superaAvviso(app, { obbligatorio: false });
+  await preparaModelli(app);
+  await modelloFinto(app, [['', JSON.stringify({ text: 'Premi «Accedi».', status: 'done' })]]);
+  const aiuto = await apriAiuto(app, shell, page);
+  const immagini = [];
+  for (const [giro, valore] of ['Gatto.Rosso.77', 'Mela.Verde.42'].entries()) {
+    for (const i of etichette.keys()) await page.fill(`#w${i}`, `${valore}${i}`);
+    await page.locator('body').click({ position: { x: 5, y: 5 } });
+    await scriviAllAiuto(aiuto, 'aiutami a cambiare la rete');
+    immagini.push(await fotoDelTurno(app, 'aiutami a cambiare la rete', giro));
+  }
+  expect(immagini[1], 'al modello deve arrivare l’immagine della pagina').toMatch(/^data:image\//);
+  const testo = await arrivato(app, page);
+  expect(testo, 'una chiave è arrivata al modello nel testo').not.toMatch(/Gatto\.Rosso|Mela\.Verde/);
+  for (const [i, etichetta] of etichette.entries()) {
+    const b = await page.locator(`#w${i}`).boundingBox();
+    const diversi = await pixelDiversi(page, immagini, { left: b.x + 3, top: b.y + 3, width: b.width - 6, height: b.height - 6 });
+    // SSID è il campo qualunque: se lì l'immagine non cambia, la prova non vede niente.
+    if (etichetta === 'SSID') expect(diversi, 'il nome della rete deve restare leggibile').toBeGreaterThan(0);
+    else expect(diversi, `la chiave sotto «${etichetta}» si legge nell’immagine`).toBe(0);
+  }
+});
+
+// #2681.1: il CVV col nome nella lingua del sito, senza autocompletamento della carta, arrivava al modello nel testo e
+// scoperto nell'immagine. Il codice postale è il campo qualunque che deve restare leggibile.
+test('il CVV chiamato in francese, spagnolo, portoghese, tedesco, olandese o polacco non arriva al modello, né nel testo né nell’immagine', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const etichette = ['Cryptogramme visuel', 'Code de sécurité', 'Código de seguridad', 'Código de segurança', 'Kartenprüfnummer',
+    'Sicherheitscode', 'Beveiligingscode', 'Kod bezpieczeństwa', 'Code postal'];
+  const stile = 'width:260px;font-size:18px;outline:0;caret-color:transparent';
+  const righe = etichette.map((e, i) => `<div><label for="v${i}">${e}</label> <input id="v${i}" inputmode="numeric" style="${stile}"></div>`);
+  const page = await testServer.openReady(openTab, modulo(righe.join('')));
+  await superaAvviso(app, { obbligatorio: false });
+  await preparaModelli(app);
+  await modelloFinto(app, [['', JSON.stringify({ text: 'Premi «Paga».', status: 'done' })]]);
+  const aiuto = await apriAiuto(app, shell, page);
+  const valori = (giro) => etichette.map((_e, i) => (giro ? `5${i}9${i}` : `7${i}3${i}`));
+  const immagini = [];
+  for (const giro of [0, 1]) {
+    for (const [i, v] of valori(giro).entries()) await page.fill(`#v${i}`, v);
+    await page.locator('body').click({ position: { x: 5, y: 5 } });
+    await scriviAllAiuto(aiuto, 'aiutami a pagare');
+    immagini.push(await fotoDelTurno(app, 'aiutami a pagare', giro));
+  }
+  expect(immagini[1], 'al modello deve arrivare l’immagine della pagina').toMatch(/^data:image\//);
+  const testo = await arrivato(app, page);
+  for (const [i, etichetta] of etichette.entries()) {
+    const b = await page.locator(`#v${i}`).boundingBox();
+    const diversi = await pixelDiversi(page, immagini, { left: b.x + 3, top: b.y + 3, width: b.width - 6, height: b.height - 6 });
+    if (etichetta === 'Code postal') {
+      expect(diversi, 'il codice postale deve restare leggibile').toBeGreaterThan(0);
+      continue;
+    }
+    for (const giro of [0, 1]) expect(testo, `il CVV sotto «${etichetta}» è arrivato al modello nel testo`).not.toContain(valori(giro)[i]);
+    expect(diversi, `il CVV sotto «${etichetta}» si legge nell’immagine`).toBe(0);
+  }
+});
 
 test('un campo qualunque senza nome continua a farsi riconoscere da quello che c’è scritto', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
@@ -421,7 +486,7 @@ test('nell’immagine è coperto il numero di carta del componente chiuso anche 
 // accanto non è legata né dice «password» in una lingua che Filo conosce.
 test('la password resa visibile dal sito non arriva al modello, né nella descrizione né nell’immagine', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
-  const page = await testServer.openReady(openTab, modulo('<div>Hasło</div><input id="c" name="haslo" type="password" '
+  const page = await testServer.openReady(openTab, modulo('<div>Chiave</div><input id="c" name="chiave" type="password" '
     + 'style="width:300px;font-size:18px;outline:0;caret-color:transparent"> '
     + '<button type="button" id="occhio" onclick="c.type = c.type === \'password\' ? \'text\' : \'password\'">Mostra</button>'));
   await superaAvvisoSeCe(app);
@@ -440,7 +505,7 @@ test('la password resa visibile dal sito non arriva al modello, né nella descri
   }
   const testo = await arrivato(app, page);
   expect(testo, 'la password è arrivata al modello').not.toMatch(/Gatto\.Rosso|Mela\.Verde/);
-  expect(rigaDelCampo(testo), 'il modello deve sapere quale campo è').toContain('"Hasło"');
+  expect(rigaDelCampo(testo), 'il modello deve sapere quale campo è').toContain('"Chiave"');
   expect(immagini[1]).toMatch(/^data:image\//);
   const b = await page.locator('#c').boundingBox();
   expect(await pixelDiversi(page, immagini, { left: b.x + 3, top: b.y + 3, width: b.width - 6, height: b.height - 6 }),

@@ -137,12 +137,30 @@ test('una home vuota non si ricorda; una home con cronologia, una pagina di Filo
   assert.equal(SchedeChiuse.daRicordare('https://a.example/', vuota), true);
 });
 
-test('una voce d\'archivio diventa una voce da riaprire con scroll, paese e colore', () => {
+test('una voce d\'archivio diventa una voce da riaprire con scroll, paese, colore, titolo e icona', () => {
   const v = SchedeChiuse.daArchivio(arch('x', 'https://a.example/', '2026-10-22T10:00:00Z', {
     scrollPosition: 40, proxy: { country: 'us', tier: 'residential' }, identityColor: 'rgb(1,2,3)',
+    title: 'Pagina A', favicon: 'data:image/png;base64,AAAA',
   }));
-  assert.deepEqual(v, { url: 'https://a.example/', scroll: 40, proxy: { country: 'us', tier: 'residential' }, colore: 'rgb(1,2,3)' });
-  assert.deepEqual(SchedeChiuse.daArchivio({ url: 'https://b.example/' }), { url: 'https://b.example/', scroll: null, proxy: null, colore: null });
+  assert.deepEqual(v, {
+    url: 'https://a.example/', scroll: 40, proxy: { country: 'us', tier: 'residential' }, colore: 'rgb(1,2,3)',
+    titolo: 'Pagina A', icona: 'data:image/png;base64,AAAA',
+  });
+  assert.deepEqual(SchedeChiuse.daArchivio({ url: 'https://b.example/' }), { url: 'https://b.example/', scroll: null, proxy: null, colore: null, titolo: '' });
+  // Un titolo tagliato non si spaccia per intero, e un'icona che non è un'immagine in linea non passa.
+  const t = SchedeChiuse.daArchivio({ url: 'https://c.example/', title: 'Lungo…', titleTagliato: true, favicon: 'filo://icone/x' });
+  assert.equal(t.titolo, '');
+  assert.equal('icona' in t, false);
+});
+
+// #2886.3 — riaperta dall'archivio (chat, pagine di Filo, dopo un riavvio) la scheda ha Indietro come con la pila.
+test('una voce d\'archivio porta con sé la cronologia di Indietro e Avanti, ripulita', () => {
+  const storia = { prima: [{ url: 'https://a.example/1', titolo: 'Uno' }, { url: 'javascript:alert(1)', titolo: 'no' }], dopo: [{ url: 'https://a.example/3' }] };
+  const v = SchedeChiuse.daArchivio(arch('x', 'https://a.example/2', '2026-10-22T10:00:00Z', { storia }));
+  assert.deepEqual(v.storia, { prima: [{ url: 'https://a.example/1', titolo: 'Uno' }], dopo: [{ url: 'https://a.example/3', titolo: '' }] });
+  for (const rotta of [null, 'x', { prima: 'a', dopo: [] }, { prima: [], dopo: [] }, { prima: [{ url: 'chrome://settings' }], dopo: [] }]) {
+    assert.equal('storia' in SchedeChiuse.daArchivio({ url: 'https://b.example/', storia: rotta }), false, JSON.stringify(rotta));
+  }
 });
 
 test('#1686: la musica chiusa si sceglie con la regola di Ctrl+Shift+T, dalla più recente a suonare', () => {
@@ -152,12 +170,45 @@ test('#1686: la musica chiusa si sceglie con la regola di Ctrl+Shift+T, dalla pi
     arch('prima', 'https://radio.example/', '2026-10-22T11:00:00Z', { audioAt: '2026-10-22T10:59:00Z' }),
     arch('dopo', 'https://musica.example/', '2026-10-22T10:00:00Z', { audioAt: '2026-10-22T11:30:00Z' }),
     arch('tagliata', 'https://lunga.example/', '2026-10-22T10:00:00Z', { audioAt: '2026-10-22T11:40:00Z', urlTagliato: true }),
+    arch('pagina', 'about:blank', '2026-10-22T10:00:00Z', { audioAt: '2026-10-22T11:55:00Z' }),
     arch('file', 'file:///musica.mp3', '2026-10-22T10:00:00Z', { audioAt: '2026-10-22T11:50:00Z' }),
   ];
   assert.equal(p.dallArchivio(voci).id, 'muta');
+  assert.equal(p.dallArchivio(voci, { suonata: true }).id, 'file', 'un file del computer che suonava si riapre (#1905.1)');
+  p.segnaRiaperta('file');
   assert.equal(p.dallArchivio(voci, { suonata: true }).id, 'dopo');
   p.segnaRiaperta('dopo');
   assert.equal(p.dallArchivio(voci, { suonata: true }).id, 'prima');
+});
+
+test('#1905.1: finita la pila, l\'archivio ridà anche la scheda di un file del computer, e non una pagina interna', () => {
+  const p = SchedeChiuse.crea();
+  const voci = [
+    arch('interna', 'filo://history/', '2026-10-22T12:00:00Z'),
+    arch('report', 'file:///home/u/Scaricati/report.html', '2026-10-22T11:00:00Z'),
+    arch('sito', 'https://a.example/', '2026-10-22T10:00:00Z'),
+  ];
+  assert.equal(p.dallArchivio(voci).id, 'report');
+  p.segnaRiaperta('report');
+  assert.equal(p.dallArchivio(voci).id, 'sito');
+});
+
+// #1905.11 — il capitolo riaperto dall'archivio riprende la cartella dell'indice da cui l'aveva.
+test('#1905.11: la voce d\'archivio di un file porta la base della sua concessione', () => {
+  const base = 'file:///home/u/libro/indice.html';
+  assert.equal(SchedeChiuse.daArchivio(arch('c', 'file:///home/u/libro/capitoli/uno.html', '2026-10-22T11:00:00Z', { fileBase: base })).fileBase, base);
+  assert.equal('fileBase' in SchedeChiuse.daArchivio(arch('s', 'https://a.example/', '2026-10-22T11:00:00Z')), false);
+});
+
+// #1905.9 — quali indirizzi tornano è scritto in un posto: la scelta di Ctrl+Shift+T e REOPEN_ARCHIVED_TAB lo chiedono qui.
+test('#1905.9: una regola sola per le schede riapribili, anche per la riapertura chiesta dalle pagine di Filo', () => {
+  for (const u of ['https://a.example/', 'http://a.example/x', 'file:///home/u/r.html']) assert.equal(SchedeChiuse.riapribile(u), true, u);
+  for (const u of ['filo://history/', 'about:blank', 'data:text/html,x', 'javascript:alert(1)', '', null]) assert.equal(SchedeChiuse.riapribile(u), false, String(u));
+  const fs = require('node:fs');
+  const handler = fs.readFileSync(require.resolve('../../src/main/services/handlers/tabs.js'), 'utf8');
+  const porta = handler.slice(handler.indexOf('MSG.REOPEN_ARCHIVED_TAB'));
+  assert.match(porta.slice(0, 2000), /riapribile\(url\)/, 'REOPEN_ARCHIVED_TAB chiede a riapribile');
+  assert.doesNotMatch(porta.slice(0, 2000), /https\?\|file|file\|https/, 'nessuna copia dell\'elenco degli schemi');
 });
 
 test('#1686: una riapertura segnata e non riuscita rende la voce di nuovo riapribile, da ogni porta', () => {
@@ -170,6 +221,119 @@ test('#1686: una riapertura segnata e non riuscita rende la voce di nuovo riapri
   assert.equal(p.dallArchivio(voci).id, 'a');
   assert.equal(p.dallArchivio(voci, { suonata: true }).id, 'a');
   assert.equal(p.eRiaperta('a'), false);
+});
+
+test('#1476.3: una voce d\'archivio col segno di tornata non torna, anche da una pila nuova (dopo un riavvio)', () => {
+  const segno = SchedeChiuse.segnoTornata(Date.parse('2026-10-22T11:00:00Z'));
+  assert.equal(segno.riapertaAt, '2026-10-22T11:00:00.000Z');
+  const voci = [
+    arch('a', 'https://a.example/', '2026-10-22T10:00:00Z'),
+    arch('b', 'https://b.example/', '2026-10-22T10:01:00Z', { ...segno, audioAt: '2026-10-22T10:00:30Z' }),
+  ];
+  const dopoIlRiavvio = SchedeChiuse.crea();
+  assert.equal(dopoIlRiavvio.dallArchivio(voci).id, 'a');
+  assert.equal(dopoIlRiavvio.dallArchivio(voci, { suonata: true }), null);
+  // Un segno illeggibile non nasconde la voce.
+  assert.equal(dopoIlRiavvio.dallArchivio([arch('c', 'https://c.example/', '2026-10-22T10:00:00Z', { riapertaAt: 'x' })]).id, 'c');
+});
+
+// Chiude in blocco `via` (nell'ordine della fila) e le riapre a ritroso come fa tabs.js: in fondo, poi al posto
+// ricordato, entro la fila. Una home vuota (`H…`) esce senza voce, come in daRicordare.
+function chiudiERiapri(fila, via, { nuova = null } = {}) {
+  const uscita = new Set();
+  const pila = [];
+  for (const s of fila) {
+    if (!via.includes(s)) continue;
+    const indice = SchedeChiuse.posto(fila, s, (t) => uscita.has(t));
+    uscita.add(s);
+    if (!s.startsWith('H')) pila.push({ s, indice });
+  }
+  const resta = fila.filter((s) => !uscita.has(s));
+  if (!resta.length && nuova) resta.push(nuova);
+  while (pila.length) {
+    const { s, indice } = pila.pop();
+    resta.push(s);
+    const to = Math.max(0, Math.min(resta.length - 1, indice));
+    resta.splice(resta.length - 1, 1);
+    resta.splice(to, 0, s);
+  }
+  return resta;
+}
+
+test('#1476.4: dopo una chiusura in blocco, le riaperture a ritroso rimettono le schede nel loro ordine', () => {
+  // «Chiudi tutte» con la home in testa: tornano X, Y, Z (prima del fix X, Z, Y).
+  assert.deepEqual(chiudiERiapri(['H', 'X', 'Y', 'Z'], ['H', 'X', 'Y', 'Z'], { nuova: 'H2' }), ['X', 'Y', 'Z', 'H2']);
+  assert.deepEqual(chiudiERiapri(['X', 'Y', 'Z', 'H'], ['X', 'Y', 'Z', 'H'], { nuova: 'H2' }), ['X', 'Y', 'Z', 'H2']);
+  // In blocco ma non tutte (la chat, le bloccate che restano): ognuna fra le sue vicine.
+  assert.deepEqual(chiudiERiapri(['A', 'X', 'B', 'Y', 'C'], ['X', 'Y']), ['A', 'X', 'B', 'Y', 'C']);
+  assert.deepEqual(chiudiERiapri(['P', 'X', 'Y', 'Z'], ['X', 'Y', 'Z']), ['P', 'X', 'Y', 'Z']);
+});
+
+test('#1476.4: chiusa da sola, il posto è quello nella fila intera, come prima', () => {
+  const fila = ['A', 'B', 'C'];
+  assert.equal(SchedeChiuse.posto(fila, 'B', () => false), 1);
+  assert.equal(SchedeChiuse.posto(fila, 'D', () => false), -1);
+});
+
+test('#2376: un gruppo chiuso con un gesto solo esce dalla pila intero, le chiusure singole una per volta', () => {
+  const p = SchedeChiuse.crea();
+  p.ricorda(voce('https://prima.example/'));
+  const g = (n, seq) => ({ gruppo: { id: 'g1', n, posto: 0, seq } });
+  p.ricorda(voce('https://x.example/', g(0, 3)));
+  p.ricorda(voce('https://y.example/', g(1, 7)));
+  p.ricorda(voce('https://z.example/', g(2, 5)));
+  p.ricorda(voce('https://sola.example/'));
+  assert.deepEqual(p.prendiGruppo().map((v) => v.url), ['https://sola.example/']);
+  const gruppo = p.prendiGruppo();
+  assert.deepEqual(gruppo.map((v) => v.url), ['https://z.example/', 'https://y.example/', 'https://x.example/']);
+  assert.ok(gruppo.every((v) => v.riaperta));
+  // Davanti torna quella guardata per ultima.
+  assert.equal(SchedeChiuse.davantiFra(gruppo).url, 'https://y.example/');
+  assert.deepEqual(p.prendiGruppo().map((v) => v.url), ['https://prima.example/']);
+  assert.deepEqual(p.prendiGruppo(), []);
+});
+
+test('#2376: due gruppi di fila restano due pressioni, e un gruppo senza l\'id non lega niente', () => {
+  const p = SchedeChiuse.crea();
+  p.ricorda(voce('https://a.example/', { gruppo: { id: 'g1', n: 0 } }));
+  p.ricorda(voce('https://b.example/', { gruppo: { id: 'g1', n: 1 } }));
+  p.ricorda(voce('https://c.example/', { gruppo: { id: 'g2', n: 0 } }));
+  p.ricorda(voce('https://d.example/', { gruppo: { id: 'g2', n: 1 } }));
+  p.ricorda(voce('https://e.example/', { gruppo: { n: 0 } }));
+  p.ricorda(voce('https://f.example/', { gruppo: { n: 1 } }));
+  assert.equal(p.prendiGruppo().length, 1);
+  assert.equal(p.prendiGruppo().length, 1);
+  assert.deepEqual(p.prendiGruppo().map((v) => v.url), ['https://d.example/', 'https://c.example/']);
+  assert.deepEqual(p.prendiGruppo().map((v) => v.url), ['https://b.example/', 'https://a.example/']);
+});
+
+test('#2376: dopo un riavvio la discesa nell\'archivio ridà il gruppo intero, nei suoi posti, senza quelle già tornate', () => {
+  const p = SchedeChiuse.crea();
+  const g = (n, posto, seq) => ({ gruppo: { id: 'g9', n, posto, seq } });
+  const voci = [
+    arch('vecchia', 'https://vecchia.example/', '2026-10-21T10:00:00Z'),
+    arch('x', 'https://x.example/', '2026-10-22T10:00:00.001Z', g(0, 0, 4)),
+    arch('y', 'https://y.example/', '2026-10-22T10:00:00.002Z', g(1, 0, 9)),
+    arch('z', 'https://z.example/', '2026-10-22T10:00:00.002Z', g(2, 0, 2)),
+    arch('tornata', 'https://t.example/', '2026-10-22T10:00:00.002Z', { ...g(3, 0, 1), riapertaAt: '2026-10-22T11:00:00Z' }),
+    arch('pagina', 'filo://history/', '2026-10-22T10:00:00.002Z', g(4, 0, 1)),
+  ];
+  const scelta = p.dallArchivio(voci);
+  const gruppo = p.gruppoDallArchivio(voci, scelta);
+  assert.deepEqual(gruppo.map((v) => v.id), ['z', 'y', 'x']);
+  assert.equal(SchedeChiuse.davantiFra(gruppo).id, 'y');
+  assert.equal(SchedeChiuse.daArchivio(gruppo[0]).indice, 0);
+  // Una voce senza gruppo torna da sola, e non porta un posto inventato.
+  assert.deepEqual(p.gruppoDallArchivio(voci, voci[0]).map((v) => v.id), ['vecchia']);
+  assert.equal('indice' in SchedeChiuse.daArchivio(voci[0]), false);
+  assert.deepEqual(p.gruppoDallArchivio(voci, null), []);
+});
+
+test('#2376: il gruppo si legge solo se ben fatto', () => {
+  assert.equal(SchedeChiuse.gruppoDi({ gruppo: { id: '' } }), null);
+  assert.equal(SchedeChiuse.gruppoDi({ gruppo: { id: 'x'.repeat(65) } }), null);
+  assert.equal(SchedeChiuse.gruppoDi({}), null);
+  assert.deepEqual(SchedeChiuse.gruppoDi({ gruppo: { id: 'g', n: 'a', posto: -3, seq: 2.5, altro: 1 } }), { id: 'g', n: -1, posto: -1, seq: 0 });
 });
 
 test('Ctrl+Shift+T è descritto come «riapre l\'ultima scheda chiusa» su ogni sistema', () => {

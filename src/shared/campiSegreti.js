@@ -5,23 +5,73 @@
 (function (global) {
   'use strict';
 
-  // `cartaValida(testo)`: il riconoscimento del numero di carta, quello di SN_GUARDIANO_STATICO. `nomeCvv`: i nomi del
-  // CVV in tutte le lingue, il NOME_CVV di SN_GUARDIANO_STATICO passato come testo (#2686). `ricorda`: solo chi resta
-  // nella pagina (il content script), non la misura usa e getta del main.
-  function crea(win, cartaValida, { ricorda = false, nomeCvv = '' } = {}) {
+  // `cartaValida(testo)`: il riconoscimento del numero di carta, quello di SN_GUARDIANO_STATICO. `ricorda`: solo chi
+  // resta nella pagina (il content script), non la misura usa e getta del main. `etichette`: i nomi della password,
+  // della chiave del wifi e del CVV in tutte le lingue, quelli del testo (vedi etichette() qui sotto): `crea` gira anche dove
+  // pavimento.js non c'è, e li riceve come testo.
+  function crea(win, cartaValida, { ricorda = false, etichette = '' } = {}) {
     const doc = win.document;
     // Da qui prende i nomi anche la ricerca del main nei componenti chiusi: un campo nuovo va aggiunto solo qui.
     const NOMI_DEI_CAMPI = ['input', 'textarea', 'select'];
     const CAMPO_CON_VALORE = new RegExp(`^(${NOMI_DEI_CAMPI.join('|')})$`, 'i');
     const INPUT_BOTTONE = /^(button|submit|reset|image|checkbox|radio|hidden|file|range|color)$/i;
     const AUTOCOMPLETE_SEGRETO = /(^|\s)(current-password|new-password|one-time-code|cc-[a-z-]+)(\s|$)/i;
-    const NOME_CVV = (() => { try { return nomeCvv ? new RegExp(nomeCvv, 'i') : null; } catch (_) { return null; } })();
-    const PAROLE_SEGRETE = new RegExp(['pass ?word', 'passwd', 'pwd', 'passcode', 'pass_code', 'passwort', 'kennwort',
-      'contrase[ñn]a', 'mot de passe', '\\bsenha\\b', 'parola d.ordine', '(^|[^a-z])(pin|otp)([^a-z]|$)',
-      '(^|[^a-z])cc[-_ ]?(num|number|no|csc|cvv|cvc)', 'codice (di )?verifica',
+    // Le etichette della password fuori dall'alfabeto latino, per i campi, per il testo e per la chat (pavimento.js e
+    // urlExfil.js le prendono da qui: una lingua nuova si aggiunge solo qui). \b non vede quelle lettere: il confine lo
+    // dice LETTERA, senza il punto di domanda greco (U+037E) e la ano teleia (U+0387) che chiudono la parola. Russo,
+    // ucraino, bulgaro e serbo declinano troppo: lì vale la radice. In greco «κωδικός» è anche ogni altro codice: il
+    // postale, d'errore, d'ordine o del prodotto restano.
+    const LETTERA = '[A-Za-z0-9\\u00C0-\\u024F\\u0370-\\u037D\\u037F-\\u0386\\u0388-\\u03FF\\u0400-\\u052F\\u1E00-\\u1FFF]';
+    const ETICHETTE_NON_LATINE = `(?<!${LETTERA})(?:(?:парол|лозинк)${LETTERA}*|(?:құпия\\s+сөз|нууц\\s+үг|сырсөз)(?!${LETTERA}))`
+      + `|(?<!${LETTERA})(?<!ταχυδρομικ\\S{0,3}\\s+)κωδικ(?:[ωώ]ν|[οό][υύιί]?[ςσ]?)(?!${LETTERA})`
+      + '(?!\\s+(?:προ[ϊι][οό]ντ|πελ[αά]τ|παραγγελ|κρ[αά]τησ|αποστολ|παρακολο[υύ]θ|εκπτ|[εέ]κπτ|κουπον|προσφορ|ταχυδρομ|αφμ|ειδ|σφ[αά]λμ))'
+      + `|(?<!${LETTERA})συνθηματικ[οόάαύυ]{1,2}(?!${LETTERA})`
+      // In arabo «e», «con», «per», «come» e «quindi» si attaccano alla parola: «وكلمة المرور» è «e la password».
+      + '|(?<![\\u0600-\\u06FF])[وفبلك]{0,2}(?:(?:كلمة|رمز)\\s+(?:ال)?(?:مرور|سر|عبور)|گذرواژه|پاس\\s?ورڈ)(?![\\u0600-\\u06FF])'
+      + '|סיסמ[הא]|पासवर्ड|รหัสผ่าน|密[码碼](?![学學])|口令|パスワード|パスフレーズ|暗証番号|비밀\\s*번호|패스워드|암호(?!화)'
+      + '|পাসও(?:\\u09DF|\\u09AF\\u09BC)ার্ড|પાસવર્ડ|கடவுச்சொல்|పాస్\\u200C?వర్డ్|ಪಾಸ್\\u200C?ವರ್ಡ್|പാസ്\\u200C?വേഡ്|මුරපදය'
+      + '|პაროლი|գաղտնաբառ|የይለፍ\\s?ቃል|စကားဝှက်|ពាក្យសម្ងាត់|ລະຫັດຜ່ານ';
+    // I codici che aprono un accesso (OTP, verifica, SMS, 2FA, TAN), in sei lingue: li leggono questo elenco e l'avviso dei
+    // siti (safebrowseHints.js), una lingua nuova si aggiunge solo qui. Le sigle corte solo come parola intera, «2FA» e
+    // «MFA» solo accanto a «codice» o da sole; un codice «ricevuto» o «a 6 cifre» conta, uno sconto o una spedizione no
+    // (tests/unit/safebrowseCodiciOtp.test.mjs).
+    const S = '[\\s_.-]*';
+    const PAROLA_CODICE = '(?:code|codice|c[óo]digo|pin)(?![a-z])';
+    const NON_ACCESSO = '^(?![\\s\\S]*(?:promo|sconto|discount|coupon|voucher|gift|regalo|postal|fiscal|zip|referral|invit|tracking|spedizion|envío|envio|livraison|sendung|ordine|order|pedido|commande|booking|prenotazion|reserva|r[ée]servation))[\\s\\S]*';
+    const CODICI_ACCESSO = [
+      '(?:^|[^a-z0-9])t?otp(?:code|pin)?(?:[^a-z0-9]|$)', '^\\W*(?:2fa|mfa)\\W*$',
+      `(?:^|[^a-z0-9])(?:2fa|mfa)${S}(?:code|codice|c[óo]digo|pin|token)`, `${PAROLA_CODICE}${S}(?:2fa|mfa)(?:[^a-z0-9]|$)`,
+      `one${S}time${S}(?:code|pin|passcode|password)`, `two${S}(?:factor|step)`,
+      `(?:verification|authentication|authenticator|confirmation|sms|login)${S}code`,
+      `codice${S}(?:di${S}|della${S}|dell.)?(?:verifica|conferma|accesso|sms|otp|monouso|temporaneo|autenticazione|app(?![a-z]))`,
+      `c[óo]digo${S}(?:de${S})?(?:verificaci[óo]n|confirmaci[óo]n|verifica[çc][ãa]o|confirma[çc][ãa]o|acceso|acesso|autenticaci[óo]n|autentica[çc][ãa]o|sms|un${S}solo${S}uso|uso${S}[úu]nico)`,
+      `code${S}(?:de${S})?(?:v[ée]rification|confirmation|validation|connexion|sms)`, `code${S}(?:à|a)${S}usage${S}unique`,
+      `(?:best[äa]tigungs|verifizierungs|anmelde|einmal)${S}code`, `einmal${S}(?:passwort|kennwort)`,
+      `(?:^|[^a-z])(?:m|sms|push|chip)${S}tan(?:[^a-z]|$)`,
+      // Il codice che il sito ha appena mandato: «il codice che ti abbiamo inviato», «Code reçu par SMS», «6-digit code».
+      `${NON_ACCESSO}${PAROLA_CODICE}[^\\n]{0,40}?(?:sent|texted|we\\s+sent|inviat|ricevut|enviad|recibid|recebid|re[çc]u|envoy|erhalten|gesendet|zugeschickt|\\bsms\\b)`,
+      `${NON_ACCESSO}(?:\\d|six|sei|seis|sechs)[\\s-]*(?:digit|cifre|d[íi]gitos|chiffres|stellig)[^\\n]{0,20}?${PAROLA_CODICE}`,
+      `${NON_ACCESSO}${PAROLA_CODICE}[^\\n]{0,20}?(?:\\d|six|sei|seis|sechs)[\\s-]*(?:digit|cifre|d[íi]gitos|chiffres|stellig)`,
+    ].join('|');
+    // Dopo l'etichetta, il verbo che annuncia il valore come «è» attaccato alle parole, in cinese, giapponese, coreano e
+    // thai (#1403.8). Quelli che sono una parola, in ogni alfabeto, stanno in SN_GUARDIANO_STATICO.ANNUNCI.
+    const ANNUNCI_ATTACCATI = '是|为|為|は|는|은|คือ';
+    // Cinese, giapponese, coreano e thai, coi loro segni larghi, non fanno mai parte di una password: chiudono il valore,
+    // che in quelle lingue nessuno spazio separa dalla frase (#1403.8). Corpo di una classe di caratteri.
+    const FINE_VALORE = '\\u0E00-\\u0E7F\\u1100-\\u11FF\\u3000-\\u303F\\u3040-\\u30FF\\u3130-\\u318F\\u3400-\\u4DBF'
+      + '\\u4E00-\\u9FFF\\uAC00-\\uD7AF\\uF900-\\uFAFF\\uFF01-\\uFF0F\\uFF1A-\\uFF20\\uFF5B-\\uFF65';
+    // Fra quei segni le virgolette ad angolo che aprono il valore («password: 「Mela!Verde77」»): chi taglia il valore le
+    // stacca prima, o il valore resta vuoto. Corpo di una classe di caratteri.
+    const APRE_VALORE = '「『';
+    // In più, le forme dei nomi di campo: «pass word», «pass_code», «parola d'ordine» con un apostrofo qualunque.
+    const PAROLE_SEGRETE = new RegExp([...(etichette ? [etichette] : []), 'pass ?word', 'passwd', 'pwd', 'passcode', 'pass_code',
+      'passwort', 'kennwort', 'contrase[ñn]a', 'mot de passe', '\\bsenha\\b', 'parola d.ordine',
+      '(^|[^a-z])(pin|otp|cvv2?|cvc2?|csc)([^a-z]|$)', ETICHETTE_NON_LATINE, CODICI_ACCESSO,
+      '(^|[^a-z])cc[-_ ]?(num|number|no|csc|cvv|cvc)', 'codice (di )?(sicurezza|verifica)', 'security code',
       'verification code', 'carta di (credito|debito)', 'numero (della |di )?carta', 'credit ?card', 'debit ?card',
       'card ?number', 'card_number', 'cardnumber', 'n[uú]mero de (la )?tarjeta', 'tarjeta de (cr[eé]dito|d[eé]bito)',
-      'num[eé]ro de (la )?carte', 'carte (bancaire|de cr[eé]dit)', 'kartennummer', 'kreditkarte'].join('|'), 'i');
+      'num[eé]ro de (la )?carte', 'carte (bancaire|de cr[eé]dit)', 'kartennummer', 'kreditkarte',
+      '(^|[^a-z])pass([^a-z]|$)', '(^|[^a-z])iban([^a-z]|$)', 'expir', 'scadenza (della )?carta'].join('|'), 'i');
 
     // Il testo di un'etichetta senza i campi che contiene: un <select> dentro la <label> porterebbe tutte le voci.
     function testoSenzaCampi(nodo) {
@@ -127,10 +177,7 @@
       if (AUTOCOMPLETE_SEGRETO.test(String(el.getAttribute('autocomplete') || ''))) return true;
       const nomi = ['aria-label', 'placeholder', 'name', 'id', 'title'].map((a) => el.getAttribute(a) || '');
       nomi.push(etichettaCollegata(el), etichettaVicina(el));
-      const testo = nomi.join(' ').replace(/([a-z])([A-Z])/g, '$1 $2');
-      if (PAROLE_SEGRETE.test(testo)) return true;
-      // Un nome di campo come «codigo_de_seguridad» si legge come l'etichetta che il pavimento conosce.
-      if (NOME_CVV && NOME_CVV.test(testo.normalize('NFC').replace(/[_-]+/g, ' '))) return true;
+      if (PAROLE_SEGRETE.test(nomi.join(' ').replace(/([a-z])([A-Z])/g, '$1 $2'))) return true;
       return formaDiCarta(el.value);
     }
 
@@ -203,7 +250,16 @@
       return out;
     }
 
-    return { campoSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, NOMI_DEI_CAMPI };
+    return { campoSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
+      CODICI_ACCESSO, LETTERA, ANNUNCI_ATTACCATI, FINE_VALORE, APRE_VALORE };
+  }
+
+  // Il testo delle regole delle etichette e dei nomi del CVV del pavimento, da passare a `crea`: una lista sola per
+  // campi e testo.
+  function etichette() {
+    if (!global.SN_PAVIMENTO && typeof require === 'function') { try { require('./pavimento.js'); } catch (_) {} }
+    const P = global.SN_PAVIMENTO || {};
+    return [P.ETICHETTE, P.NOMI_CVV, P.CVV_ALTRE_LINGUE].filter(Boolean).join('|');
   }
 
   // Il testo a schermo che ripete il valore di un campo segreto (#810.16), come l'anteprima della carta che si compone
@@ -298,5 +354,5 @@
     return out;
   }
 
-  global.SN_CAMPI_SEGRETI = { crea, rettangoliRipetuti };
+  global.SN_CAMPI_SEGRETI = { crea, rettangoliRipetuti, etichette };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -3,7 +3,7 @@
 
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const { broadcastLiveUpdate } = require('../broadcast');
-const { timerRefOf, describeTimerEntry, cleanLabel } = require('../porteUscita');
+const { timerRefOf, describeTimerEntry, cleanLabel, bersagliMostrati } = require('../porteUscita');
 
 async function azioneTimer(action, { chatId }) {
   const seconds = Number(action.seconds || action.secondi || 0);
@@ -67,10 +67,31 @@ async function azioneEventoCalendario(action) {
   return { executed: false, kept: true, output: { proposta: true, evento: v.evento } };
 }
 
+// Preparazione (tabellaAzioni.js). Il livello dipende da QUANTE sveglie o timer il riferimento dell'utente prende
+// davvero, cosa che solo il main sa: `_targets` (le voci in chiaro, per il popup) e `_targetIds` (su cui agire dopo la
+// conferma: all'OK valgono quelli mostrati, vedi bersagliMostrati). Mai calcolati dall'LLM.
+async function preparaSveglieToccate(action, { sender, confirmed }) {
+  try {
+    const list = await FiloMem.listTimers();
+    const visti = confirmed ? bersagliMostrati(sender, action) : null;
+    const targets = visti && Array.isArray(visti.targetIds)
+      ? list.filter((t) => visti.targetIds.includes(t.id))
+      : FiloMem.resolveTimerRefs(list, timerRefOf(action));
+    action._targets = targets.map(describeTimerEntry);
+    action._targetIds = targets.map((t) => t.id);
+  } catch (_) {}
+}
+
+const PREPARA = {
+  CANCELLA_SVEGLIA: preparaSveglieToccate,
+  MODIFICA_SVEGLIA: preparaSveglieToccate,
+};
+
 module.exports = {
   TIMER: azioneTimer,
   SVEGLIA: azioneSveglia,
   CANCELLA_SVEGLIA: azioneCancellaSveglia,
   MODIFICA_SVEGLIA: azioneModificaSveglia,
   EVENTO_CALENDARIO: azioneEventoCalendario,
+  prepara: PREPARA,
 };

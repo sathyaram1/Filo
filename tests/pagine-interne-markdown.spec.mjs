@@ -102,7 +102,8 @@ for (const [nome, url] of [['Editor', 'filo://editor/'], ['Gestione', 'filo://ma
 
     const { menu, corpo } = await selezionaEApriMenu(page);
     await expect(corpo.locator('strong')).toHaveText('grassetto');
-    await expect(corpo.locator('a.filo-md-link')).toHaveAttribute('href', 'https://example.com/guida');
+    // Nello strato sopra la scheda (#1055.1) il collegamento arriva senza indirizzo: lo apre la pagina, che lo tiene.
+    await expect(corpo.locator('a.filo-md-link')).toHaveCount(1);
     await expect(corpo).not.toContainText('**');
     // Fra il paragrafo e l'elenco nessuna riga vuota: si legge come un testo solo.
     const stacco = await corpo.evaluate((el) => {

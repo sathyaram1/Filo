@@ -1,5 +1,5 @@
 // Proxy per-tab — infrastruttura "Apri da un altro paese" (#147, spec in
-// proxy-per-tab-spec.md). I test usano un SOCKS5 locale come provider di test
+// docs/proxy-per-tab-spec.md). I test usano un SOCKS5 locale come provider di test
 // (l'astrazione ProxyProvider è pensata per questo: endpoint configurabile,
 // nessun provider commerciale integrato) e asseriscono il COMPORTAMENTO:
 //

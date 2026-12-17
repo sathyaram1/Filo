@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 
 const require = createRequire(import.meta.url);
+require('../../src/shared/limiteSettimanale.js');
 require('../../src/shared/wallet.js');
 require('../../src/shared/chatErrors.js');
 const W = globalThis.SN_WALLET;
@@ -26,7 +27,7 @@ test('402 è «crediti finiti», in tutte le forme in cui arriva; 429 e 500 no',
 test('402 in chat diventa una frase che dice cosa fare, senza il codice nudo', () => {
   const e = Object.assign(new Error('OpenRouter 402: {"error":{"message":"Insufficient credits"}}'), { status: 402, provider: 'openrouter' });
   const out = CE.friendly(e);
-  assert.match(out, /crediti/i);
+  assert.match(out, /limite di questa settimana\. Si riparte/i);
   assert.match(out, /chiave OpenRouter/i);
   assert.ok(!/402/.test(out), `il codice HTTP è passato: ${out}`);
   assert.ok(!/Insufficient/.test(out), `il messaggio grezzo è passato: ${out}`);
@@ -62,17 +63,16 @@ test('la riga del registro ha SOLO i campi del contratto, nell\'ordine, con tipi
   assert.equal(W.usageRow({ pseudonym: 'p', costUsd: 'boh' }).costUsd, 0);
 });
 
-test('la riga del registro sta nei tetti di lunghezza della regola, e i tetti sono quelli di firestore.rules', () => {
-  const regole = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
-  const blocco = regole.slice(regole.indexOf('match /wallet-usage/{id}'));
-  for (const [campo, tetto] of Object.entries(W.USAGE_LIMITS)) {
-    const m = blocco.match(new RegExp(`request\\.resource\\.data\\.${campo}\\.size\\(\\) <= (\\d+)`));
-    assert.ok(m, `la regola non ha più il tetto su ${campo}`);
-    assert.equal(Number(m[1]), tetto, `tetto di ${campo}`);
-  }
-  const row = W.usageRow({ pseudonym: 'abcdef0123456789', action: 'A'.repeat(300), model: 'm'.repeat(500), servedBy: 's'.repeat(300) });
-  for (const [campo, tetto] of Object.entries(W.USAGE_LIMITS)) assert.ok(row[campo].length <= tetto, `${campo} lungo ${row[campo].length}`);
-  assert.equal(row.model, 'm'.repeat(200));
+// #3147: col limite settimanale il registro d'uso non si scrive più. Un'app di prima riceve il rifiuto delle regole e
+// scarta la riga, senza ritentarla per sempre.
+test('il registro d\'uso è chiuso: la regola rifiuta ogni scrittura, e l\'app tratta il rifiuto come una riga scartata', () => {
+  const regole = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replace(/\/\/[^\n]*/g, '');
+  const inizio = regole.indexOf('match /wallet-usage/{id}');
+  const blocco = regole.slice(inizio, regole.indexOf('}', inizio + 'match /wallet-usage/{id}'.length));
+  assert.match(blocco, /allow write: if false;/);
+  assert.doesNotMatch(blocco, /allow (create|update)/);
+  assert.equal(W.rifiutoDellaRigaUso(403, '{"error":{"code":403,"message":"Missing or insufficient permissions.","status":"PERMISSION_DENIED"}}'), true);
+  assert.match(regole, /match \/wallet-attesa\/\{uid\} \{\s*allow read, write: if false;/, 'la lista d\'attesa la tocca solo il server');
 });
 
 test('una riga che il server rifiuta non ferma le altre: il lotto si divide finché resta sola (#1601)', async () => {
@@ -132,13 +132,12 @@ test('la riga della pagina Crediti sui consumi non registrati: numero, motivo, s
   assert.equal(misto, '7 consumi non sono stati registrati: 1 rifiutato dal server, 2 di un portafoglio di prima, 4 persi perché ce n\'erano troppi in attesa.');
 });
 
-test('il messaggio di crediti finiti distingue chiave di Filo e chiave propria', () => {
+test('il messaggio del 402 distingue chiave di Filo (limite della settimana) e chiave propria (#3148)', () => {
   assert.match(W.outOfCreditsMessage({ usingOwnKey: true }), /tua chiave OpenRouter/);
-  assert.match(W.outOfCreditsMessage({ usingOwnKey: true }), /togli la chiave/);
-  const mine = W.outOfCreditsMessage({ dailyCredits: 100 });
-  assert.match(mine, /crediti di Filo sono finiti/);
-  assert.match(mine, /100/);
-  assert.match(W.outOfCreditsMessage({}), /domani/);
+  assert.match(W.outOfCreditsMessage({ usingOwnKey: true }), /toglila/);
+  const mine = W.outOfCreditsMessage({ ora: Date.parse('2026-12-15T10:00:00Z') });
+  assert.match(mine, /^hai raggiunto il limite di questa settimana\. Si riparte \S+\./);
+  assert.doesNotMatch(mine, /crediti|domani/);
 });
 
 test('ogni esito del server ha una frase; uno sconosciuto cade su quella generica', () => {
@@ -176,26 +175,14 @@ test('il codice si estrae da quello che si incolla: riga intera, spazi, minuscol
   assert.equal(W.extractCode(''), '');
 });
 
-// #1138: il conteggio locale non passa al portafoglio, e la frase non lo nomina
-// qualunque cosa il server rimandi (un server ancora col tetto vecchio compreso).
-test('la frase del riscatto riuscito dice solo i crediti d’ingresso, mai quelli di prima', () => {
-  const casi = [
-    { migrated: 0, localRequested: 0, cutReason: null },
-    { migrated: 0, localRequested: 1000, cutReason: 'migrate_cap' },
-    { migrated: 0, localRequested: 300, cutReason: 'global_cap' },
-    { migrated: 0, localRequested: 12000 },
-    { migrated: 1010, localRequested: 1010, cutReason: null },
-    { migrated: 952, localRequested: 1500, cutReason: 'global_cap' },
-  ];
-  for (const c of casi) {
-    const frase = W.redeemOkMessage({ entryCredits: 5000, ...c });
-    assert.equal(frase, 'Invito riscattato: hai 5.000 crediti d’ingresso.', JSON.stringify(c));
-    assert.doesNotMatch(frase, /avevi|nessuno|oltre|posto|1\.000|1\.010|12\.000|300|952/);
+// #3148: il riscatto riuscito dice che Filo è pronto, mai una cifra, qualunque cosa il server rimandi.
+test('la frase del riscatto riuscito dice che Filo è pronto, senza cifre né crediti', () => {
+  for (const c of [{}, { entryCredits: 5000 }, { migrated: 952, localRequested: 1500, cutReason: 'global_cap' }]) {
+    const frase = W.redeemOkMessage(c);
+    assert.equal(frase, 'Invito riscattato: Filo è pronto.', JSON.stringify(c));
+    assert.doesNotMatch(frase, /credit|\d/);
   }
-  // Senza il numero d'ingresso: la frase di sempre, senza cifre.
-  assert.equal(W.redeemOkMessage({ entryCredits: 0, migrated: 0, localRequested: 1000 }), W.REDEEM_MESSAGES.ok);
   assert.equal(W.redeemOkMessage(), W.REDEEM_MESSAGES.ok);
-  assert.match(W.redeemOkMessage({ entryCredits: 12345 }), /12\.345 crediti d’ingresso/);
 });
 
 // ── Link d'invito (#651) ────────────────────────────────────────────────────
@@ -423,8 +410,8 @@ test('un invito si legge a posti: «entrati N su M», e i vecchi valgono un post
 
 test('un codice storto non arriva nemmeno al server: lo dice la frase', () => {
   assert.match(W.redeemMessage('bad_code'), /otto caratteri/);
-  assert.match(W.entryNoticeText({ credits: 5000 }), /5\.000 crediti/);
-  assert.match(W.entryNoticeText({}), /crediti sono pronti/);
+  assert.equal(W.entryNoticeText({ credits: 5000 }), 'L’invito ha funzionato: Filo è pronto.');
+  assert.equal(W.entryNoticeText({}), W.entryNoticeText({ credits: 5000 }));
 });
 
 // #652 — i movimenti del portafoglio. Il `why` che arriva dal server è un
@@ -440,42 +427,6 @@ test('un movimento del portafoglio si legge in italiano, anche con l’id attacc
   assert.equal(W.grantLabel('qualcosa_di_nuovo'), 'Crediti ricevuti', 'un motivo sconosciuto non lascia la riga vuota');
   assert.equal(W.grantLabel(''), 'Crediti ricevuti');
   assert.equal(W.grantLabel(null), 'Crediti ricevuti');
-});
-
-// #652 — le manopole della pagina dell'owner. La tabella sta qui perché
-// la usano sia la pagina (per disegnare i campi) sia il main (per rifiutare un
-// numero storto prima di scriverlo): se divergessero, il main accetterebbe
-// quello che la pagina rifiuta.
-test('le manopole dei crediti sono undici, hanno un nome e limiti sensati', () => {
-  assert.equal(W.OWNER_KNOBS.length, 11);
-  assert.deepEqual(W.OWNER_KNOB_KEYS, [
-    'entryCredits', 'dailyCredits', 'invitesPerUser', 'invitesMaxUses', 'invitesRemaining',
-    'maxGrantCredits', 'rewardFeedbackSent', 'rewardSentPerDay', 'rewardFeedbackClosed', 'redeemsPerNetwork', 'redeemsPerNetworkHours',
-  ]);
-  // #1077 — il tetto giornaliero dei premi d'invio si può chiudere (zero) e aprire a molti.
-  assert.equal(W.knobOf('rewardSentPerDay').min, 0);
-  assert.ok(W.knobOf('rewardSentPerDay').max >= 1000);
-  for (const k of W.OWNER_KNOBS) {
-    assert.ok(k.etichetta && k.etichetta.length > 2, `${k.chiave}: serve un nome leggibile`);
-    assert.ok(k.aiuto && k.aiuto.length > 10, `${k.chiave}: serve una spiegazione`);
-    assert.ok(Number.isInteger(k.min) && k.min >= 0, `${k.chiave}: niente valori negativi`);
-    assert.ok(k.max > k.min, `${k.chiave}: il tetto deve stare sopra il minimo`);
-  }
-  // Un invito per zero persone non è un invito: quella manopola parte da 1.
-  assert.equal(W.knobOf('invitesMaxUses').min, 1);
-  assert.equal(W.knobOf('non-esiste'), null);
-  // #854 — gli ingressi con invito si possono chiudere (zero) e aprire a molti: il tetto ferma un errore di
-  // battitura, non un lancio.
-  const ingressi = W.knobOf('invitesRemaining');
-  assert.equal(ingressi.etichetta, 'Ingressi con invito rimasti');
-  assert.equal(ingressi.aiuto, 'Quante persone possono ancora entrare con un invito, in tutto. A zero nessun invito funziona più.');
-  assert.equal(ingressi.min, 0);
-  assert.ok(ingressi.max >= 1000000);
-  // #1120 — il tetto per rete si spegne a zero; la finestra dura almeno un'ora e arriva a un anno.
-  assert.equal(W.knobOf('redeemsPerNetwork').min, 0);
-  assert.match(W.knobOf('redeemsPerNetwork').aiuto, /A zero nessun limite/);
-  assert.equal(W.knobOf('redeemsPerNetworkHours').min, 1);
-  assert.ok(W.knobOf('redeemsPerNetworkHours').max >= 24 * 365);
 });
 
 // #1120 — chi trova il tetto per rete deve sapere quando riprovare, coi numeri del server, e che il codice resta buono.
@@ -496,20 +447,6 @@ test('tetto per rete: la frase dice quante persone, in quante ore, e l\'ora in c
   }
   assert.match(W.REDEEM_MESSAGES.network_cap, /resta valido/);
   assert.match(W.redeemMessage('inviter_not_linked'), /Google/);
-});
-
-// #854 — il main rifà il controllo della pagina con la stessa tabella: un numero storto per gli ingressi
-// non arriva a config/credits nemmeno se la pagina venisse saltata.
-test('gli ingressi con invito si rifiutano come le altre manopole: negativi, decimali e parole no', () => {
-  require('../../src/shared/campoNumero.js');
-  const CN = globalThis.SN_CAMPO_NUMERO;
-  const k = W.knobOf('invitesRemaining');
-  const regole = { min: k.min, max: k.max, intero: true, etichetta: k.etichetta };
-  assert.deepEqual(CN.controlla('20', regole), { ok: true, valore: 20 });
-  assert.deepEqual(CN.controlla('0', regole), { ok: true, valore: 0 });
-  assert.equal(CN.controlla('-1', regole).testo, 'Ingressi con invito rimasti: non può essere negativo.');
-  assert.equal(CN.controlla('2,5', regole).testo, 'Ingressi con invito rimasti: un numero intero, senza virgola.');
-  assert.equal(CN.controlla('venti', regole).testo, 'Ingressi con invito rimasti: ci vuole un numero.');
 });
 
 // ── #816: le cifre dette fuori dalla pagina Crediti ─────────────────────────
@@ -598,12 +535,10 @@ test('premio d\'invio: oltre il tetto del giorno non si promette, e la frase dic
   assert.equal(W.premioInvioEsauritoTesto(0), 'Per ora i feedback inviati non ricevono premi.');
 });
 
-// #1077 — la chat risponde dal manifesto: se non sa del tetto dei premi d'invio, non sa spiegare un premio mancato.
-test('il manifesto delle capacità dice che i premi d\'invio hanno un tetto al giorno, e quelli di risoluzione no', () => {
+// #3148 — la chat risponde dal manifesto: le segnalazioni non hanno più premi, e il manifesto non deve prometterne.
+test('il manifesto delle capacità non promette premi per le segnalazioni', () => {
   require('../../src/shared/capabilities.js');
   const C = globalThis.SN_CAPABILITIES;
-  const crediti = C.get('credits').desc;
-  assert.match(crediti, /solo per le prime del giorno/);
-  assert.match(crediti, /risolta non ha questo tetto/);
-  assert.match(C.get('feedback').desc, /solo per le prime segnalazioni del giorno/);
+  for (const id of ['credits', 'feedback']) assert.doesNotMatch(C.get(id).desc, /premi|ricompens/i, id);
+  assert.match(C.get('feedback').desc, /ti ringrazia/);
 });

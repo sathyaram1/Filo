@@ -10,7 +10,6 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { broadcastToTabs } = require('./broadcast');
 const { contaSe, winOf } = require('./handlersComuni');
 const { applySettingsUpdate } = require('./impostazioniEffettive');
-const { maybeRunLessonAgent, maybeRunCompactor } = require('./chiamateModello');
 
 // Ogni scrittura dello stato dell'intervista viene ANNUNCIATA a tutte le schede: di schede
 // nuove se ne aprono quante si vuole, e senza annuncio la seconda resterebbe indietro.
@@ -40,7 +39,7 @@ async function ricominciaIntervista({ riprendi = false } = {}) {
 async function ripristinaImpostazioni() {
   const correnti = await Storage.getSettings();
   await Storage.setSettings(globalThis.SN_PULSANTI_PREFERENZE.impostazioniDiSerie(correnti));
-  return applySettingsUpdate({});
+  return applySettingsUpdate({}, { ripristino: true });
 }
 // Cosa cambierebbe il ripristino, letto con la regola del registro dei cambi: le sue frasi e il livello del suo annullo.
 async function anteprimaRipristino() {
@@ -121,25 +120,17 @@ async function contaScelteIntervista() {
   }
 }
 
-// La chiusura dell'intervista, in un posto solo. L'ordine non è un dettaglio:
-// prima l'agente-lezioni estrae quello che l'ultimo turno ha insegnato, POI la
-// compattazione lo porta dentro PROFILO/PREFERENZE (forzata: senza aspettare la
-// soglia), e solo allora Filo scrive il primo messaggio della home personale — che è
-// l'ultimo atto dell'accoglienza, al posto di un "fatto".
-// Vale per tutte e tre le strade che la chiudono: il modello che dichiara
-// `fine`, la parola di stop riconosciuta dall'app, il pulsante «Salta».
-function finishOnboarding({ userMessage = '', filoReply = '', stateText = '', lessons = true, fonti = [] } = {}) {
+// La chiusura dell'intervista, in un posto solo: Filo scrive il primo messaggio della home personale, l'ultimo atto
+// dell'accoglienza al posto di un "fatto". Quello che ha imparato è già in memoria: memoria(scrivi) scrive subito (#1565).
+// Vale per tutte e tre le strade che la chiudono: il modello che dichiara `fine`, la parola di stop riconosciuta
+// dall'app, il pulsante «Salta».
+function finishOnboarding() {
   const done = (d) => broadcastToTabs({
     type: MSG.FILO_ONBOARDING_DONE,
     message: d?.message || '', suggestions: d?.suggestions || [], ts: d?.ts || new Date().toISOString(),
   });
-  const first = lessons
-    ? maybeRunLessonAgent({ userMessage, filoReply, stateText, fonti })
-    : Promise.resolve();
-  first
-    .then(() => maybeRunCompactor())
-    // Il primo messaggio della home personale è il primo turno di Filo nel filo (#869), dopo l'accoglienza.
-    .then(() => FiloParla.giro({ subito: [{ tipo: 'accoglienza' }] }))
+  // Il primo messaggio della home personale è il primo turno di Filo nel filo (#869), dopo l'accoglienza.
+  FiloParla.giro({ subito: [{ tipo: 'accoglienza' }] })
     .then(done)
     .catch((e) => {
       console.warn('[Filo] chiusura onboarding', e);

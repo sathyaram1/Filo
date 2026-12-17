@@ -10,9 +10,18 @@ const inizioModuli = Date.now();
 const { app, BrowserWindow, nativeTheme, session } = require('electron');
 const path = require('node:path');
 
+// Prima di ogni altra cosa: nel pacchetto il debug remoto comanderebbe le pagine collegate dell'utente (#1540).
+if (require('./debugRemoto').debugRemotoDaFermare({
+  argv: process.argv, haSwitch: (o) => app.commandLine.hasSwitch(o), impacchettato: app.isPackaged,
+})) {
+  app.exit(1);
+  return;
+}
+
+const { variabileDiProva } = require('./variabiliDiProva');
 // Anche userData (cookie, cache) va nella temp, o l'isolamento non è completo.
-if (process.env.FILO_USER_DATA) {
-  try { app.setPath('userData', process.env.FILO_USER_DATA); } catch (_) {}
+if (variabileDiProva('FILO_USER_DATA')) {
+  try { app.setPath('userData', variabileDiProva('FILO_USER_DATA')); } catch (_) {}
 }
 
 // Il lucchetto vale per la cartella dei dati, quindi dopo userData e prima di ogni require pesante: la seconda copia
@@ -25,6 +34,11 @@ if (!app.requestSingleInstanceLock()) {
 // Dopo userData, prima di ogni altro require: un modulo caricato prima non passa dalla cache (#2118).
 const cacheCodice = require('./cacheCodice');
 cacheCodice.accendi(app);
+// I contatori del banco (#3182), prima di ogni ipcMain.handle; spenti senza FILO_BANCO.
+require('./misure').installa(require('electron'));
+
+// Gli errori del main dall'avvio, per il feedback che li allega (#2117).
+try { require('./services/diagnosiFeedback').installa(); } catch (_) {}
 
 // «Cancella tutti i dati di Filo» chiesto prima del riavvio (#850): prima che chiunque apra un file della cartella dei dati.
 try { require('./cancellaTutto').allAvvio(app); } catch (e) { console.error('[Filo] cancella tutto:', e?.message || e); }
@@ -32,10 +46,9 @@ try { require('./cancellaTutto').allAvvio(app); } catch (e) { console.error('[Fi
 // Prima di qualsiasi sessione, che caricherebbe subito i dizionari del correttore scaricandoli da Google (#1084).
 try { require('./services/dizionari').prepara(app); } catch (_) {}
 
-// Su Windows serve un AppUserModelID esplicito perché la taskbar mostri
-// l'icona giusta (e non quella di Electron di default).
+// Su Windows serve un AppUserModelID esplicito perché la taskbar mostri l'icona giusta; Mac e Linux non ne hanno uno.
 if (process.platform === 'win32') {
-  try { app.setAppUserModelId('ai.filo.desktop'); } catch (_) {}
+  try { app.setAppUserModelId(require('./idApp').idApp(app)); } catch (_) {}
 }
 
 // UA pulita (il perché in src/main/userAgent.js). `userAgentFallback` è quella
@@ -46,8 +59,10 @@ try {
   const cleaned = stripEmbeddedUaTokens(app.userAgentFallback || '', app.getName());
   if (cleaned) app.userAgentFallback = cleaned;
 } catch (_) { /* best-effort: in peggio resta la UA di default */ }
-// In OGNI sessione, anche incognito e proxy: senza client hints Google respinge l'accesso (#1616). Il GPC resta spento finché la modalità non lo accende.
-app.on('session-created', (ses) => { try { require('./services/cookies').ensureHeaderHook(ses); } catch (_) {} });
+// Prima di ogni sessione: ognuna nasce con le protezioni del punto di nascita (#753), client hints compresi (#1616).
+// cookies.js le registra appena caricato, e la prima sessione lo carica: le riceve anche lei, nello stesso evento.
+require('./services/sessioni').installa();
+app.on('session-created', () => { try { require('./services/cookies'); } catch (_) {} });
 app.on('session-created', (ses) => configureSpellchecker(ses));
 
 // Il portachiavi si sceglie solo prima di `ready`: senza, su sway/i3 l'accesso
@@ -76,10 +91,13 @@ if (process.env.NODE_ENV === 'test') {
   // Niente browser né gestore file aperti dal sistema durante i test: su un contenitore
   // senza desktop l'apertura non torna mai e l'app non si chiude più.
   try { require('./test-window-mode').silenziaApertureDiSistema(require('electron').shell); } catch (_) {}
+  // Né notifiche del sistema sullo schermo di chi lavora (#453): vanno nel registro dei test.
+  try { require('./test-window-mode').silenziaNotificheDiSistema(require('electron').Notification); } catch (_) {}
   try {
     globalThis.__filoHandlers = require('./services/handlers');
     globalThis.__filoDefaults = require('./services/defaultsStore');
     globalThis.__filoCookies = require('./services/cookies');
+    globalThis.__filoSessioni = require('./services/sessioni');
     globalThis.__filoAdblock = require('./services/adblock');
     globalThis.__filoBloccoYouTube = require('./services/bloccoYouTube');
     globalThis.__filoCookieBanners = require('./services/cookieBanners');
@@ -95,6 +113,7 @@ if (process.env.NODE_ENV === 'test') {
     globalThis.__filoUpdater = require('./updater');
     globalThis.__filoAlarmWatcher = require('./services/alarmWatcher');
     globalThis.__filoAvvisoSistema = require('./services/avvisoSistema');
+    globalThis.__filoNotificheDiProva = require('./test-window-mode').notificheDiProva;
     globalThis.__filoCancellaTutto = require('./cancellaTutto');
   } catch (_) {}
 }
@@ -180,13 +199,30 @@ app.on('open-url', (event, url) => {
   apriLinkFilo(url);
 });
 
+// I file che il sistema dà a Filo («Apri con», programma predefinito, #1435) vanno nella vista codice dell'Editor. Su
+// Mac arrivano con `open-file`, anche prima che la finestra ci sia; su Windows e Linux fra gli argomenti.
+let fileInAttesa = [];
+let fileSiAprono = false;
+function apriFileDelSistema(percorsi) {
+  const lista = (percorsi || []).filter(Boolean);
+  if (!lista.length) return;
+  if (!fileSiAprono) { fileInAttesa.push(...lista); return; }
+  const win = ridaiFinestraNormale();
+  if (!win) { fileInAttesa.push(...lista); return; }
+  require('./services/fileCodice').apriInSchede(lista, win).catch(() => {});
+}
+app.on('open-file', (event, percorso) => {
+  event.preventDefault();
+  apriFileDelSistema([percorso]);
+});
+
 // Filo si dichiara al sistema come chi apre i `filo://`. In sviluppo l'exe è
 // quello di Electron e va passato il percorso del progetto, altrimenti il
 // sistema aprirebbe Electron a mani vuote. Durante i test non si tocca: la
 // registrazione cambia il sistema di chi lancia la prova, e non è una cosa
 // che una prova ha il diritto di fare.
 function dichiaraProtocolloInvito() {
-  if (process.env.NODE_ENV === 'test' || process.env.FILO_SMOKE) return;
+  if (process.env.NODE_ENV === 'test' || variabileDiProva('FILO_SMOKE')) return;
   try {
     if (process.defaultApp && process.argv.length >= 2) {
       app.setAsDefaultProtocolClient('filo', process.execPath, [path.resolve(process.argv[1])]);
@@ -227,6 +263,8 @@ app.whenReady().then(async () => {
   try { await require('./services/interruttoreAiuto').migra(); } catch (e) { console.warn('[Filo] interruttore dell\'Aiuto:', e?.message || e); }
   try { await require('./services/correttoreMigrazione').migra(); } catch (e) { console.warn('[Filo] correttore a due segni:', e?.message || e); }
   try { await require('./services/privacyMigrazione').migra(); } catch (e) { console.warn('[Filo] livelli di privacy:', e?.message || e); }
+  try { await require('./services/suoneriaMigrazione').migra(); } catch (e) { console.warn('[Filo] suoneria di serie:', e?.message || e); }
+  try { await globalThis.SN_FILO_MEMORY.migraLezioni(); } catch (e) { console.warn('[Filo] lezioni nelle memorie:', e?.message || e); }
   let impostazioniAvvio = {};
   try { impostazioniAvvio = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
   passo('impostazioni_lette', t);
@@ -246,7 +284,9 @@ app.whenReady().then(async () => {
   try { s = (await globalThis.SN_STORAGE.getSettings()) || impostazioniAvvio; } catch (_) {}
   try {
     syncNativeTheme(s.theme);
+    try { require('./sfondoDelTema').segui(s); } catch (_) {}
     try { require('./movimento').segui(s); } catch (_) {}
+    try { require('./popup-menu').segui(s); } catch (_) {}
     // Gestione cookie: emetti GPC sulla sessione di default secondo la modalità.
     require('./services/cookies').configureFromSettings(s);
     // Cookie dei contenuti incorporati di terzi (#758): va agganciato prima della prima scheda, è lui che vede
@@ -260,24 +300,36 @@ app.whenReady().then(async () => {
     // Blocco apertura siti in blacklist (#170.3): legge la config dalle
     // impostazioni (riusa le liste dell'ad-blocker + la blacklist dell'utente).
     try { require('./services/siteBlock').configureFromSettings(s); } catch (_) {}
+    try { require('./services/eccezioniSiti').configureFromSettings(s); } catch (_) {}
+    try { require('./services/riquadriBloccati'); } catch (_) {}
     // Le scorciatoie scelte dall'utente (#842) valgono dal primo tasto premuto.
     try { require('./shortcuts').configura(s); } catch (_) {}
     require('./shortcuts').seguiPannelli().catch(() => {});
+    try { require('./strumentiSviluppo').avvia(); } catch (_) {}
+    // #1435 — Filo programma per i file di codice solo se l'utente l'ha scelto: spento non tocca il sistema.
+    try { require('./associazioniCodice').avvia(); } catch (_) {}
     // #588 — conferma prima di scaricare/aprire un programma: la config va
     // letta PRIMA del primo will-download, che è sincrono e non può attenderla.
     try { require('./services/downloads').configureFromSettings(s); } catch (_) {}
     try { require('./services/filoParla').configura(s); } catch (_) {}
+    // #779 — il componente delle altre applicazioni segue l'impostazione: in sottofondo, l'avvio non lo aspetta.
+    try { require('./services/altreApp').seguiImpostazioni(s); } catch (_) {}
     // Le miniature grandi di «Aperti per dopo» (#839), qualche secondo dopo: l’avvio non le aspetta.
     setTimeout(() => { globalThis.SN_SAVED_PAGES?.rimpicciolisciMiniature?.().catch(() => {}); }, 3000);
     // Le icone delle voci rimaste senza copia (#1273), una volta sola e dopo l'avvio.
     try { require('./services/iconeVecchie').avvio(); } catch (_) {}
     // La cronologia AI di storage.json passa ai suoi file subito, non alla prima richiesta: fino ad allora ogni scrittura la ripaga.
     setTimeout(() => { globalThis.SN_HISTORY?.prepara().catch(() => {}); }, 2000);
+    // Così anche appunti e cache delle risposte (#1258).
+    setTimeout(() => { globalThis.SN_AI_CACHE?.prepara(); }, 2000);
+    setTimeout(() => { require('./services/cronologiaAppunti').prepara().catch(() => {}); }, 2000);
   } catch (_) {}
 
   // Le due identità: entrambe leggono solo file, niente rete all'avvio.
   try { require('./auth/google-auth').restore(); } catch (_) {}
   try { require('./auth/anon-auth').restore(); } catch (_) {}
+  // Prima della lettura di rete qui sotto, che può cambiarla davvero (#663).
+  try { require('./services/impostazioniEffettive').seminaProntezza().catch(() => {}); } catch (_) {}
 
   // I due in background non bloccano l'avvio: finché la config remota non
   // arriva valgono i default del codice, e senza chiavi resta l'analisi locale.
@@ -327,6 +379,12 @@ app.whenReady().then(async () => {
     // Appunti → editor: sposta una-tantum i vecchi appunti dell'archivio in un
     // file "Appunti" dell'editor (fine dell'archivio separato). Idempotente.
     try { require('./services/editorFiles').migrateNotesToEditor().catch(() => {}); } catch (_) {}
+    // #2373 — una registrazione rimasta a metà da una chiusura brusca va nei Download.
+    setTimeout(() => { require('./registrazione').recupera().catch(() => {}); }, 4000).unref?.();
+    // #1072.3 — i dischi di rete già collegati all'avvio sono dell'utente, salvo quelli che Filo ricorda come suoi.
+    setTimeout(() => { require('./services/unitaDiRete').avvia().catch(() => {}); }, 3000).unref?.();
+    // #1982 — la tastiera su schermo lasciata aperta si riapre dov'era.
+    require('./tastieraSchermo').ripristina(mainWindow).catch(() => {});
   });
   try { require('./cancellaTutto').annuncia(); } catch (_) {}
   // Chi è entrato in Filo quando l'accesso passava dal browser trova una volta l'invito a collegare YouTube, Gmail e
@@ -341,6 +399,8 @@ app.whenReady().then(async () => {
   dichiaraProtocolloInvito();
   if (invitoInAttesa) { const a = invitoInAttesa; invitoInAttesa = null; apriInvito(a.code); }
   else apriInvitoDaArgv(process.argv);
+  fileSiAprono = true;
+  apriFileDelSistema([...fileInAttesa.splice(0), ...require('./services/fileCodice').fileDaArgv(process.argv)]);
 
   // #525 — le chat lasciate a metà da una sessione finita di colpo: si
   // chiudono e prendono titolo e tipo adesso. Chiudere Filo è il modo normale
@@ -361,144 +421,8 @@ app.whenReady().then(async () => {
   // Controlla le GitHub Releases e scarica in sottofondo; quando installare lo dice updater.js (no-op in dev/test).
   initAutoUpdater(impostazioniAvvio);
 
-  // Smoke: l'ORDINE è la regola. Il sentinel è l'unica cosa che lo script fuori aspetta e va
-  // scritto PRIMA delle catture: dopo, una cattura lenta sembra un'app che non parte.
-  if (process.env.FILO_SMOKE) {
-    const fs = require('node:fs');
-    const path = require('node:path');
-    // Nessuna attesa dello smoke può durare per sempre: l'app resterebbe
-    // appesa senza dire niente.
-    const entro = (promessa, ms, cosa) => Promise.race([
-      promessa,
-      new Promise((r) => setTimeout(() => { console.log(`[smoke] ${cosa}: scaduti ${ms}ms, proseguo`); r(null); }, ms)),
-    ]);
-    const checkReady = async () => {
-      const tabs = mainWindow?._filoTabs;
-      const ready = tabs && tabs.tabs.length > 0 && tabs.tabs.some((t) => !t.loading);
-      if (!ready) { setTimeout(checkReady, 250); return; }
-      // did-stop-loading non vuol dire dipinto: un attimo al renderer.
-      await new Promise((r) => setTimeout(r, 800));
-      const outDir = path.dirname(process.env.FILO_SMOKE);
-      // Il verdetto, subito: da qui in poi è tutta diagnostica.
-      try {
-        fs.writeFileSync(process.env.FILO_SMOKE, JSON.stringify({
-          ts: new Date().toISOString(),
-          tabs: tabs.snapshot(),
-        }));
-        console.log('[smoke] sentinel scritto:', process.env.FILO_SMOKE);
-      } catch (e) { console.log('[smoke] sentinel non scritto:', e?.message || String(e)); }
-      // Senza una composizione visibile capturePage fallisce con "display
-      // surface not available", e da Node Windows non la mostra da sé.
-      try {
-        mainWindow.show();
-        mainWindow.moveTop();
-        mainWindow.focus();
-        mainWindow.setAlwaysOnTop(true);
-        console.log('[smoke] window state', JSON.stringify({
-          visible: mainWindow.isVisible(),
-          minimized: mainWindow.isMinimized(),
-          focused: mainWindow.isFocused(),
-          bounds: mainWindow.getBounds(),
-        }));
-      } catch (e) { console.log('[smoke] show/focus error', e.message); }
-      await new Promise((r) => setTimeout(r, 800));
-      const dump = async (label, wc) => {
-        console.log(`[smoke] dump:${label} start`);
-        try {
-          const img = await entro(wc.capturePage(), 15_000, `cattura ${label}`);
-          console.log(`[smoke] dump:${label} capturePage resolved, img=`, !!img, 'empty=', img?.isEmpty?.());
-          if (!img) { console.log(`[smoke] dump:${label} no img`); return; }
-          const png = img.toPNG();
-          const sz = img.getSize();
-          const file = path.join(outDir, `screenshot-${label}.png`);
-          fs.writeFileSync(file, png);
-          console.log(`[smoke] capture ${label}: ${sz.width}x${sz.height}, ${png.length} bytes → ${file}`);
-        } catch (e) {
-          console.log(`[smoke] capture ${label} threw:`, e?.stack || e?.message || String(e));
-        }
-      };
-      await dump('shell', mainWindow.webContents);
-      // Aggiro electron#24694: capturePage su una WebContentsView torna
-      // un'immagine vuota, quindi l'URL si riapre in una finestra dedicata.
-      const captureUrl = async (label, url, preloadName) => {
-        try {
-          const captureWin = new BrowserWindow({
-            width: 1280, height: 800, show: true,
-            webPreferences: {
-              // Come le schede: la pagina web col preload impacchettato, in sandbox; quella interna col suo.
-              preload: preloadName === 'page-preload.js' ? require('./preloadPacchetto').percorsoDelPreload() : path.join(__dirname, '..', 'preload', preloadName),
-              contextIsolation: preloadName !== 'internal-preload.js',
-              sandbox: preloadName !== 'internal-preload.js', nodeIntegration: false,
-            },
-          });
-          // Non è una scheda: senza il segno la pagina interna parlerebbe ai servizi come un sito (#1506).
-          captureWin.webContents._filoVistaInterna = preloadName === 'internal-preload.js';
-          captureWin.loadURL(url);
-          await entro(
-            new Promise((res) => captureWin.webContents.once('did-stop-loading', res)),
-            15_000, `attesa caricamento ${label}`,
-          );
-          captureWin.show(); captureWin.moveTop(); captureWin.focus();
-          captureWin.setAlwaysOnTop(true);
-          await new Promise((r) => setTimeout(r, 900));
-          await dump(label, captureWin.webContents);
-          return captureWin;
-        } catch (e) { console.log(`[smoke] capture ${label} failed`, e.message); return null; }
-      };
-
-      const active = tabs.tabs.find((t) => t.id === tabs.activeId);
-      if (active) {
-        const tabCaptureWin = await captureUrl('tab', active.url, 'internal-preload.js');
-        if (tabCaptureWin) tabCaptureWin.close();
-      }
-
-      // Una pagina che NON è filo://: è l'unico modo di provare i content script.
-      const testPageUrl = 'file:///' + path.join(__dirname, '..', '..', 'tests', 'fixtures', 'test-page.html').replace(/\\/g, '/');
-      const csWin = await captureUrl('test-page', testPageUrl, 'page-preload.js');
-      if (csWin) {
-        try {
-          const csDiag = await entro(csWin.webContents.executeJavaScript(
-            "({ href: location.href," +
-            " filoReady: document.documentElement.dataset.filoReady," +
-            " filoModules: document.documentElement.dataset.filoModules," +
-            " filoTheme: document.documentElement.dataset.snTheme," +
-            " filoStyleInjected: !!document.querySelector('link[href*=\"filo://style/\"]')," +
-            " linkCount: document.querySelectorAll('link[rel=stylesheet]').length })"
-          ), 10_000, 'diagnostica content-script');
-          console.log('[smoke] content-script diag:', JSON.stringify(csDiag, null, 2));
-
-          // Seleziona e fa un tasto destro come l'utente: uno fabbricato dallo script il menu lo ignora (#589.8).
-          const punto = await entro(csWin.webContents.executeJavaScript(`(() => {
-            const span = document.querySelector('.selectable');
-            if (!span) return null;
-            const range = document.createRange();
-            range.selectNodeContents(span);
-            const sel = window.getSelection();
-            sel.removeAllRanges();
-            sel.addRange(range);
-            const rect = span.getBoundingClientRect();
-            return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) };
-          })()`), 10_000, 'tasto destro simulato');
-          if (punto) {
-            for (const type of ['mouseDown', 'mouseUp']) {
-              csWin.webContents.sendInputEvent({ type, x: punto.x, y: punto.y, button: 'right', clickCount: 1 });
-            }
-          }
-          await new Promise((r) => setTimeout(r, 500));
-          const menuDiag = await entro(csWin.webContents.executeJavaScript(
-            "({ menu: !!document.querySelector('.sn-menu')," +
-            " menuItems: document.querySelectorAll('.sn-menu .sn-menu-item, .sn-menu button').length," +
-            " menuHtml: (document.querySelector('.sn-menu')?.outerHTML || '').slice(0,300) })"
-          ), 10_000, 'diagnostica menu');
-          console.log('[smoke] right-click menu diag:', JSON.stringify(menuDiag, null, 2));
-          await dump('menu', csWin.webContents);
-        } catch (e) { console.log('[smoke] content-script diag failed', e.message); }
-        csWin.close();
-      }
-      setTimeout(() => app.quit(), 200);
-    };
-    setTimeout(checkReady, 500);
-  }
+  // La prova a fumo (tests/smoke.mjs): fuori da FILO_SMOKE non fa niente.
+  require('./provaAFumo').avvia({ app, BrowserWindow, finestra: () => mainWindow });
 
   // Su Mac la riapertura di Filo acceso arriva qui, non come seconda copia: stessa regola (#1606.1).
   app.on('activate', (_e, visibili) => { riaperturaDaSistema(visibili !== false); });
@@ -508,6 +432,10 @@ app.whenReady().then(async () => {
 // chi esce subito dopo aver aperto una scheda la perderebbe.
 app.on('before-quit', () => {
   try { contatori()?.inizioChiusura(); } catch (_) {}
+  // Il driver delle altre applicazioni è un figlio di Filo: esce con lui, e uno scaricamento a metà si ferma.
+  try { require('./services/altreApp').allUscita(); } catch (_) {}
+  // La scorciatoia dello stop è del sistema finché la striscia è a schermo: si restituisce uscendo.
+  try { require('./strisciaLavoro').allUscita(); } catch (_) {}
   try {
     // Chi scrive e cosa (la finestra ancora da riaprire, quella già chiusa) lo decide tabs.js.
     const stato = mainWindow?._filoTabs?.statoPerLUscita?.() || null;
@@ -532,6 +460,18 @@ app.on('will-quit', () => {
 // Uscire distrugge le schede senza chiudere le loro pagine: chi aveva caselle da spedire perdeva l'ultima modifica.
 // Si aspetta come alla chiusura di una scheda (chiusuraConCaselle), una volta sola.
 let congedoUscitaFatto = false;
+// Il tetto è largo (una scrittura in coda dura millisecondi): passato, l'uscita prosegue e il log lo dice.
+const TETTO_FILO_MS = 10_000;
+function filoSulDisco() {
+  for (const w of BrowserWindow.getAllWindows()) { try { w._filoTabs?.visite?.scriviTutte(); } catch (_) {} }
+  const F = globalThis.SN_IL_FILO;
+  if (!F || typeof F.quandoFermo !== 'function') return Promise.resolve();
+  let timer;
+  const tetto = new Promise((r) => { timer = setTimeout(() => { console.warn(`[Filo] uscita: il filo non ha finito di scrivere in ${TETTO_FILO_MS} ms`); r(); }, TETTO_FILO_MS); });
+  // Un giro dopo: la visita entra nella coda del filo da un .then, e quandoFermo deve mettersi dietro di lei.
+  const fermo = Promise.resolve().then(() => F.quandoFermo()).catch(() => {});
+  return Promise.race([fermo, tetto]).finally(() => clearTimeout(timer));
+}
 app.on('before-quit', (e) => {
   if (congedoUscitaFatto) return;
   congedoUscitaFatto = true;
@@ -545,6 +485,8 @@ app.on('before-quit', (e) => {
     const contatori = globalThis.SN_CONTATORI_MAIN?.congeda?.();
     if (contatori) attese.push(Promise.race([contatori, new Promise((r) => setTimeout(r, 1500))]));
   } catch (_) {}
+  // Le pagine ancora in caricamento sono già visite, e il filo esce solo dopo averle scritte (#866.2).
+  try { attese.push(filoSulDisco()); } catch (_) {}
   if (!attese.length) return;
   e.preventDefault();
   const esci = () => { try { app.quit(); } catch (_) {} };
@@ -600,4 +542,5 @@ app.on('second-instance', (_event, argv) => {
   // (in sviluppo il secondo argomento è `.`, nei test `.` è l'ultimo):
   // l'indirizzo si CERCA, mai si prende per indice.
   apriInvitoDaArgv(argv);
+  apriFileDelSistema(require('./services/fileCodice').fileDaArgv(argv));
 });

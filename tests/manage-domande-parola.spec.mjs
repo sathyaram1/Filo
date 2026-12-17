@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const PAROLA = 'cavallo-blu-7Qx2-ottobre-lampione';
 const DUE_RIGHE = `Parola d'ordine: ${PAROLA}\nDiscutiamo la domanda D-8`;
@@ -30,7 +31,7 @@ test('salvata in Automazioni, «Discutiamone» e il tasto destro copiano la paro
   await aspettaAvvio(page);
   const userData = await app.evaluate(() => process.env.FILO_USER_DATA);
   const cifra = await app.evaluate(({ safeStorage }) => { try { return safeStorage.isEncryptionAvailable(); } catch (_) { return false; } });
-  const menu = page.locator('.mg-ctxmenu').last();
+  const menu = menuDi(page);
   const tasto = dq(page, 'D-8').locator('button[data-fai="discuti"]');
 
   // Senza parola: la riga sola, e l'hover lo dice.
@@ -107,10 +108,10 @@ test('salvata in Automazioni, «Discutiamone» e il tasto destro copiano la paro
   // Il tasto destro della domanda fa lo stesso.
   await svuota(app);
   await riga(page, 'D-8').click({ button: 'right' });
-  const voce = menu.locator('.sn-select-option', { hasText: 'Discutiamo la domanda D-8' });
-  await expect(voce).toHaveText('Copia parola d’ordine e «Discutiamo la domanda D-8»');
-  await expect(voce).toHaveAttribute('title', /parola d’ordine «owner non fidato»/);
-  await voce.click();
+  // A icone (#2555): la voce col suo nome intero; il fumetto che spiegava la parola nel menu non c'è più.
+  await expect(menu.principale).toBeVisible();
+  expect(await menu.vociScritte()).toContain('Copia parola d’ordine e «Discutiamo la domanda D-8»');
+  await menu.scegli('Copia parola d’ordine e «Discutiamo la domanda D-8»');
   await expect.poll(() => appunti(app)).toBe(DUE_RIGHE);
 
   // Tolta, con la conferma sullo stesso tasto: torna la riga sola, anche nell'hover e nel tasto destro.
@@ -134,7 +135,10 @@ test('salvata in Automazioni, «Discutiamone» e il tasto destro copiano la paro
   await expect.poll(() => appunti(app)).toBe('Discutiamo la domanda D-8');
   await expect(dq(page, 'D-8').locator('.mg-dq-msg')).toHaveText('Copiato: «Discutiamo la domanda D-8»');
   await riga(page, 'D-8').click({ button: 'right' });
-  await expect(menu.locator('.sn-select-option', { hasText: 'Discutiamo la domanda D-8' })).toHaveText('Copia «Discutiamo la domanda D-8»');
+  await expect(menu.principale).toBeVisible();
+  const voci = await menu.vociScritte();
+  expect(voci).toContain('Copia «Discutiamo la domanda D-8»');
+  expect(voci.filter((v) => v.includes('parola d’ordine'))).toEqual([]);
 });
 
 test('appunti che non rispondono: «Discutiamone» lo dice e mostra la riga da ricopiare, non un «Copiato» falso', async ({ app, openTab }) => {

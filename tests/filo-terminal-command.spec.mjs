@@ -122,9 +122,13 @@ test('#390 — i git che scartano lavoro non salvato chiedono la conferma forte,
     'git checkout -- src/app.js', 'git checkout README.md',
     'git stash drop', 'git stash "drop"', "git stash d''rop", 'git stash clear',
   ]) {
-    const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando });
+    // Buttare via per sempre è costo 4 (#1313): la parola a conversazione pulita, e dopo una lettura un no, come rm.
+    const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando }, {});
     expect(r.executed, comando).toBe(false);
     expect(r.needsConfirm, comando).toBe(3);
+    const letto = await execAction(app, { type: 'ESEGUI_COMANDO', comando });
+    expect(letto.executed, comando).toBe(false);
+    expect(letto.no, comando).toBe(true);
   }
   // Cambio/creazione ramo e salvataggio stash: nessun lavoro perso → popup OK.
   for (const comando of ['git checkout main', 'git checkout "main"', 'git checkout -b nuovo origin/main', 'git stash', 'git stash pop']) {

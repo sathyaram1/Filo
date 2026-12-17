@@ -7,6 +7,7 @@ const { randomUUID } = require('node:crypto');
 const { TabManager } = require('./tabs');
 const { collegaScorciatoie } = require('./shortcuts');
 const { registerFiloProtocolForSession } = require('./protocol');
+const SfondoDelTema = require('./sfondoDelTema');
 
 const SHELL_HEIGHT = 88;
 
@@ -143,19 +144,10 @@ function wireWindowCommon(win, tabs) {
   win.on('closed', () => {
     try { require('./services/handlers').broadcastLiveUpdate(); } catch (_) {}
   });
-  // Se la finestra va a tutto schermo per una strada che non è quella di Filo
-  // (gesto o scorciatoia del sistema, gestore finestre), adottiamo la modalità
-  // invece di limitarci al layout: altrimenti resterebbe uno schermo intero che
-  // Filo non sa di avere, e l'Esc non avrebbe niente da spegnere. Le due cose
-  // sono la stessa cosa nei due versi — l'uscita era già simmetrica qui sotto.
-  win.on('enter-full-screen', () => {
-    if (!tabs.contentFullscreen) tabs.setContentFullscreen(true);
-    else tabs.layout();
-  });
-  win.on('leave-full-screen', () => {
-    if (tabs.contentFullscreen) tabs.setContentFullscreen(false);
-    else tabs.layout();
-  });
+  // Uno schermo intero preso per una strada che non è quella di Filo (gesto del sistema, gestore finestre) si adotta,
+  // nei due versi: altrimenti l'Esc non avrebbe niente da spegnere. L'eco di una richiesta di Filo no (tabs.js).
+  win.on('enter-full-screen', () => tabs.finestraCambiata(true));
+  win.on('leave-full-screen', () => tabs.finestraCambiata(false));
   // Massimizzata o a schermo intero la fila tocca il bordo alto dello schermo: lì la fascia sopra le schede non
   // sposta la finestra, è delle schede (#2382.1).
   const diBordo = () => {
@@ -165,6 +157,8 @@ function wireWindowCommon(win, tabs) {
   };
   for (const ev of ['maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen']) win.on(ev, diBordo);
   win.webContents.on('did-finish-load', diBordo);
+  // Un clic sulla fila che il sistema prende per un trascinamento della finestra (#3059).
+  try { require('./clicNellaCornice').collega(win, tabs); } catch (_) {}
 
   // #514 — a tutto schermo la barra è nascosta ma può tenere il fuoco, e da lì l'Esc non passa
   // dal before-input-event di nessuna scheda. La regola sta in tabs.js, qui non si decide.
@@ -179,6 +173,8 @@ function wireWindowCommon(win, tabs) {
 
   // Il menu a comparsa nasce con la barra pronta: il primo clic lo trova carico (#1090). Il setTimeout fa partire prima il ripristino delle schede.
   win.webContents.once('did-finish-load', () => {
+    // I valori di Chromium per gli hint dettagliati (#1616.3), prima che una pagina di accesso li chieda.
+    try { require('./services/clientHints').leggiValoriNativi(win.webContents); } catch (_) {}
     setTimeout(() => {
       try { require('./popup-menu').preparaMenu(win); } catch (_) {}
       // Il fumetto, uno per l'app, nasce con la prima barra pronta: il primo suggerimento è come i successivi (#871.4).
@@ -240,8 +236,7 @@ function createMainWindow() {
     height: 840,
     minWidth: 720,
     minHeight: 500,
-    // Diverso dal cream della shell: se la WebContentsView non rende si vede.
-    backgroundColor: '#222222',
+    backgroundColor: SfondoDelTema.colore(),
     title: 'Filo',
     icon: path.join(__dirname, '..', '..', 'assets', 'icons', 'icon-128.png'),
     ...(HIDDEN ? { ...posizioneFuoriSchermo(), show: false, skipTaskbar: true } : {}),
@@ -306,16 +301,15 @@ function createMainWindow() {
 function createIncognitoWindow() {
   // SENZA prefisso 'persist:': è quello che la rende una sessione in memoria.
   const partition = 'filo-incognito-' + randomUUID();
-  const ses = session.fromPartition(partition);
+  const ses = require('./services/sessioni').diIncognito(() => session.fromPartition(partition), partition);
   registerFiloProtocolForSession(ses);
-  try { require('./services/cookies').coverAdblock(ses); } catch (_) {}
 
   const win = new BrowserWindow({
     width: 1180,
     height: 800,
     minWidth: 720,
     minHeight: 500,
-    backgroundColor: '#1f1b2e',
+    backgroundColor: SfondoDelTema.SFONDO_FINESTRA_INCOGNITO,
     title: 'Filo — Incognito',
     icon: path.join(__dirname, '..', '..', 'assets', 'icons', 'icon-128.png'),
     ...(HIDDEN ? { ...posizioneFuoriSchermo(), show: false, skipTaskbar: true } : {}),
@@ -351,12 +345,15 @@ function createIncognitoWindow() {
   // lo stesso overlay in RAM.
   win.on('closed', () => {
     try { require('./services/downloads').forgetScope(partition); } catch (_) {}
+    try { require('./services/cookies').chiudiIncognito(partition); } catch (_) {}
     const stillOpen = BrowserWindow.getAllWindows().some((w) => w !== win && w._filoIncognito && w._filoTabs);
     if (!stillOpen) {
       try { require('./shim/storage').resetIncognito(); } catch (_) {}
       try { require('./services/ilFilo').resetIncognito(); } catch (_) {}
       try { require('./services/contestoFilo').dimenticaIncognito(); } catch (_) {}
       try { globalThis.SN_HISTORY.resetIncognito(); } catch (_) {}
+      try { require('./services/cronologiaAppunti').resetIncognito(); } catch (_) {}
+      try { globalThis.SN_AI_CACHE.resetIncognito(); } catch (_) {}
       try { require('./services/cookies').resetIncognito(); } catch (_) {}
       try { require('./services/fingerprint').resetIncognito(); } catch (_) {}
     }

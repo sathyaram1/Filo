@@ -5,10 +5,12 @@
 const storage = require('./storage');
 
 // La finestra con le schede, non la prima della lista: menu, suggerimento e carta d'anteprima sono finestre figlie
-// senza schede e possono stare in testa (con loro chrome.tabs rispondeva «nessuna scheda»).
+// senza schede e possono stare in testa (con loro chrome.tabs rispondeva «nessuna scheda»). Del tipo di chi chiede
+// (la richiesta che gira in incognito, #1523): una chat normale non vede le schede incognito, né il contrario.
 function finestraConSchede() {
   const wins = require('electron').BrowserWindow.getAllWindows();
-  return wins.find((w) => w._filoTabs && !w.isDestroyed()) || null;
+  const incognito = storage.inIncognito();
+  return wins.find((w) => w._filoTabs && !w.isDestroyed() && !!w._filoIncognito === incognito) || null;
 }
 
 // `globalThis.chrome` ci dà un namespace simile a quello di MV3.
@@ -24,6 +26,8 @@ const chromeShim = {
         await globalThis.SN_ARCHIVED_TABS?.clear();
         await globalThis.SN_HISTORY?.clear();
         await globalThis.SN_SEGNALAZIONI_MIE?.svuota();
+        await require('../services/cronologiaAppunti').svuota();
+        await globalThis.SN_AI_CACHE?.clear();
         // Le copie delle icone delle voci appena cancellate (#1273).
         if (!storage.inIncognito()) await require('../services/copieIcone').pulisci();
       },
@@ -104,6 +108,8 @@ const chromeShim = {
         // #1397 — chi suona e chi ha suonato: «rimettimi la musica» riprende quella, non ne cerca una nuova.
         audible: !!t.audible,
         audioAt: t.audioAt || null,
+        // #2092.1 — «sblocca quella che avevo bloccato» trova la scheda solo se la chat sa quali sono bloccate.
+        bloccata: !!t.bloccata,
       }));
     },
     async remove(id) {

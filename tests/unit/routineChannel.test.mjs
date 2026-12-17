@@ -92,7 +92,7 @@ test('una risposta non interpretabile è un guasto, non un successo vuoto', asyn
   assert.equal(readTicketReply(r.status, r.body).outcome, 'fault');
 });
 
-// ── Guasto dichiarato (SPEC-RIDISEGNO-MAX.md §12) ───────────────────────────
+// ── Guasto dichiarato (docs/SPEC-RIDISEGNO-MAX.md §12) ───────────────────────────
 
 test('guasto dichiarato da un worker → la richiesta di biglietto esce con GUASTO (il giro si ferma)', () => {
   // Il server risponde fault_declared quando un worker ha dichiarato un guasto

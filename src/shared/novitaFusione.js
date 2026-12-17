@@ -253,11 +253,22 @@
 
   // ── Le righe del ramo unite al registro di main ──
 
-  // Una riga che si sposta è un dato e solo un dato: una stringa su una riga, o { testo, segnalazione }. Il server
-  // scrive su main quello che questa regola produce, quindi niente che, eseguito, possa fare altro (#2543).
+  // Una riga che si sposta è un dato e solo un dato: una stringa su una riga, o { testo, segnalazione } col numero o
+  // l'elenco di numeri di un pacchetto. Il server scrive su main quello che questa regola produce, quindi niente che,
+  // eseguito, possa fare altro (#2543).
   const STRINGA = String.raw`(?:'(?:[^'\\\n\r]|\\[^\n\r])*'|"(?:[^"\\\n\r]|\\[^\n\r])*")`;
-  const RIGA_DATI = new RegExp(String.raw`^(?:${STRINGA}|\{\s*testo\s*:\s*${STRINGA}\s*(?:,\s*segnalazione\s*:\s*\d{1,9}\s*)?,?\s*\})$`);
+  const NUMERO = String.raw`\d{1,9}`;
+  const SEGNALAZIONE = String.raw`(?:${NUMERO}|\[\s*${NUMERO}(?:\s*,\s*${NUMERO})*\s*,?\s*\])`;
+  const RIGA_DATI = new RegExp(String.raw`^(?:${STRINGA}|\{\s*testo\s*:\s*${STRINGA}\s*(?:,\s*segnalazione\s*:\s*${SEGNALAZIONE}\s*)?,?\s*\})$`);
   const rigaDiDati = (t) => RIGA_DATI.test(String(t));
+
+  // Il motivo di un rifiuto finisce anche nella nota fidata con cui il server ferma una ripresa (#2909): dice dove,
+  // con versioni a.b.c e nomi noti, mai un testo scritto dal ramo.
+  const NOMI_NOTI = ['version', 'date', ...CHIAVI];
+  const doppieSenzaTesti = (doppie) => doppie.map((d) => ({
+    version: A_B_C.test(d.version) ? d.version : 'senza versione leggibile',
+    chiave: NOMI_NOTI.includes(d.chiave) ? d.chiave : 'una proprietà',
+  }));
 
   /** Blocchi del sorgente, ognuno con la sua versione e i testi delle sue righe (null per un elenco che non c'è). Lancia. */
   function vociDi(src) {
@@ -317,6 +328,24 @@
     return aggiunteSottoUscite(dati(main), dati(fuso), uscita, String).map(({ version, chiave, riga }) => ({ version, chiave, riga }));
   }
 
+  /**
+   * Se la fusione di prova unisce il registro con uniscaNovita, e cosa resta se non la si fa o non riesce: la chiamano la
+   * prova degli unit dell'app e la fila del server, che così provano la base che main riceverà (#2959.1).
+   * `conflitto`: i file in conflitto, `true` se chi fonde non sa quali (un conflitto anche altrove resta alla fusione
+   * rifatta), falso o vuoto se la fusione è pulita; lì contano i registri `main` e `fuso` (null se mancano) e `uscita`,
+   * la versione di main. → { unisci, altrimenti: 'git' | 'conflitto' }
+   */
+  function decidiUnione({ conflitto = false, main = null, fuso = null, uscita = '' } = {}) {
+    if (conflitto === true || (Array.isArray(conflitto) && conflitto.length)) {
+      const soloRegistro = conflitto === true || (conflitto.length === 1 && conflitto[0] === FILE);
+      return { unisci: soloRegistro, altrimenti: 'conflitto' };
+    }
+    if (main == null || fuso == null) return { unisci: false, altrimenti: 'git' };
+    let sotto = [];
+    try { sotto = sottoUscite({ main, fuso, uscita }); } catch (_) { /* un registro o una versione illeggibili: resta git */ }
+    return { unisci: sotto.length > 0, altrimenti: 'git' };
+  }
+
   const scheletro = (s) => String(s).replace(/[\s,]/g, '');
 
   /**
@@ -334,26 +363,34 @@
     let R;
     try { B = vociDi(String(base)); } catch (e) { return no(`non leggo il registro della base: ${e.message}`); }
     try { M = vociDi(String(main)); } catch (e) { return no(`non leggo il registro di main: ${e.message}`); }
+    let doppieRamo = [];
+    try { doppieRamo = chiaviDoppie(String(ramo)); } catch (_) { /* il motivo lo dà la lettura qui sotto */ }
+    if (doppieRamo.length) return no(`non leggo il registro del ramo: ${testoChiaviDoppie(doppieSenzaTesti(doppieRamo))}`);
     try { R = vociDi(String(ramo)); } catch (e) { return no(`non leggo il registro del ramo: ${e.message}`); }
     for (const b of B.blocchi) {
       if (!R.blocchi.some((x) => x.version === b.version)) return no(`il ramo ha tolto il blocco ${b.version}`);
     }
     const tagli = [];
     const aggiunte = [];
+    const strane = [];
+    const aggiungi = (version, chiave, riga) => {
+      aggiunte.push({ chiave, riga });
+      if (!rigaDiDati(riga)) strane.push({ version, chiave });
+    };
     for (let k = 0; k < R.blocchi.length; k++) {
       const rb = R.blocchi[k];
       const blocco = R.mappa.blocchi[k];
       const bb = B.blocchi.find((x) => x.version === rb.version);
       if (!bb) {
         tagli.push(tagliaElemento(ramo, blocco, R.mappa.blocchi));
-        for (const c of CHIAVI) for (const riga of rb.voci[c] || []) aggiunte.push({ chiave: c, riga });
+        for (const c of CHIAVI) for (const riga of rb.voci[c] || []) aggiungi(rb.version, c, riga);
         continue;
       }
       for (const c of CHIAVI) {
         const { nuove, tolte } = differenza(rb.voci[c] || [], bb.voci[c] || []);
         if (tolte.length) return no(`nel blocco ${rb.version} il ramo ha tolto o riscritto righe che c'erano: va unito a mano`);
         if (!nuove.length) continue;
-        for (const i of nuove) aggiunte.push({ chiave: c, riga: rb.voci[c][i] });
+        for (const i of nuove) aggiungi(rb.version, c, rb.voci[c][i]);
         const e = blocco.elenchi[c];
         if (!bb.voci[c]) tagli.push(tagliaElemento(ramo, e.prop, blocco.props));
         else for (const i of nuove) tagli.push(tagliaElemento(ramo, e.elementi[i], e.elementi));
@@ -363,8 +400,11 @@
     let resto;
     try { resto = applica(String(ramo), tagli); } catch (e) { return no(e.message); }
     if (scheletro(resto) !== scheletro(base)) return no('il ramo ha cambiato il registro anche fuori dalle righe aggiunte: va unito a mano');
-    const strana = aggiunte.find((a) => !rigaDiDati(a.riga));
-    if (strana) return no(`una riga del ramo non è un semplice testo (${strana.riga.slice(0, 80)}): va unita a mano`);
+    if (strane.length) {
+      const s = strane[0];
+      return no(`una riga che il ramo aggiunge a «${s.chiave}» nel blocco ${s.version} non è un semplice testo `
+        + '(una stringa, o { testo, segnalazione } col numero o l\'elenco di numeri): va unita a mano');
+    }
 
     const giaSuMain = new Set(M.blocchi.flatMap((b) => CHIAVI.flatMap((c) => b.voci[c] || [])));
     const viste = new Set();
@@ -407,6 +447,6 @@
     FILE, CAMPO, CHIAVI,
     confrontaVersioni, prossimaVersione,
     chiaviDoppie, testoChiaviDoppie, mappaSorgente, tagliaElemento, applica, rientro, modificheInCima,
-    rigaDiDati, aggiunteSottoUscite, sottoUscite, uniscaNovita,
+    rigaDiDati, aggiunteSottoUscite, sottoUscite, decidiUnione, uniscaNovita,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

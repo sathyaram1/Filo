@@ -16,25 +16,34 @@
 
   // Cosa fare di un errore di un classificatore che gira su tanti lavori insieme (decideAll). `risposto`: il modello
   // ha già risposto almeno una volta, quindi un 400 è colpa di quella richiesta e non del modello. Prima della prima
-  // risposta, con nessun'altra richiesta in volo, un guasto passeggero (server, rete) ha UN nuovo tentativo ad attesa
+  // risposta, con nessun'altra richiesta mai caduta in volo, un guasto passeggero (server, rete) ha UN nuovo tentativo ad attesa
   // corta: un servizio giù ripiega in un attimo. Un 429 invece è un servizio che risponde: aspetta quanto chiede e si
   // riprova come sempre (#1118). Prove: tests/unit/cancelloDecisioni.test.mjs.
   const TENTATIVI_PRIMA_RISPOSTA = 1;
   const ATTESA_PRIMA_RISPOSTA_MS = 1500;
-  function esitoDecisione(err, risposto, tentativo = 0, altriInVolo = false) {
+
+  // La regola unica «riprovo o mi fermo» per un errore del fornitore, di ogni coda che chiama modelli (anche l'indice
+  // delle schede chiuse): 'lento' (troppe richieste), 'passeggero' (server, rete giù), 'fatale' (il resto).
+  function tipoErrore(err) {
     const s = Number(err && err.status);
     if (err && (err.name === 'AbortError' || err.code === 'ABORT_ERR')) return 'fatale';
-    if (s === 400) return risposto ? 'scarta' : 'fatale';
-    let tipo = 'fatale';
-    if (s === 429) tipo = 'lento';
-    else if (s >= 500 || s === 408) tipo = 'passeggero';
-    else if (!s) {
+    if (s === 429) return 'lento';
+    if (s >= 500 || s === 408) return 'passeggero';
+    if (!s) {
       const W = global.SN_WALLET;
       const rete = W && typeof W.isNetworkError === 'function'
         ? W.isNetworkError(err)
         : /fetch failed|ENOTFOUND|ECONN|ETIMEDOUT|socket hang up/i.test(String((err && err.message) || ''));
-      if (rete) tipo = 'passeggero';
+      if (rete) return 'passeggero';
     }
+    return 'fatale';
+  }
+
+  function esitoDecisione(err, risposto, tentativo = 0, altriInVolo = false) {
+    const s = Number(err && err.status);
+    if (err && (err.name === 'AbortError' || err.code === 'ABORT_ERR')) return 'fatale';
+    if (s === 400) return risposto ? 'scarta' : 'fatale';
+    const tipo = tipoErrore(err);
     if (tipo === 'passeggero' && !risposto && !altriInVolo && tentativo >= TENTATIVI_PRIMA_RISPOSTA) return 'fatale';
     return tipo;
   }
@@ -98,6 +107,25 @@
     const violation = Boolean(servedBy && C && typeof C.servedViolationOf === 'function'
       && C.servedViolationOf(settings, result));
     return { servedBy, violation };
+  }
+
+  function normalizza(lista) {
+    return (Array.isArray(lista) ? lista : [])
+      .map((x) => (typeof x === 'string' ? { valore: x, tipo: '' } : { valore: String((x && x.valore) || ''), tipo: String((x && x.tipo) || ''), password: !!(x && x.password) }))
+      .filter((x) => x.valore);
+  }
+  function segretiFuori(valore, lista) {
+    const G = global.SN_GUARDIANO_STATICO;
+    return G && typeof G.oscuraSegreti === 'function' && lista.length ? G.oscuraSegreti(valore, lista) : valore;
+  }
+  // Il filtro di quello che esce verso un modello, e degli errori allegati a un feedback (#2117): prima i segreti che
+  // Filo custodisce (#810), poi il pavimento della privacy (#1589: password, carte, codici, chiavi e token), letto in
+  // un thread perché il processo non si fermi (#2844). `tolti` si chiama se è sparito un segreto custodito.
+  async function filtro(valore, segreti, tolti = null) {
+    const lista = normalizza(segreti);
+    const fuori = segretiFuori(valore, lista);
+    if (fuori !== valore && typeof tolti === 'function') tolti();
+    return require('./pavimentoIsolato').oscuraTutto(fuori);
   }
 
   function create(deps = {}) {
@@ -203,28 +231,14 @@
     // contiene diventano letti, e la porta delle uscite li ferma (#810).
     async function senzaSegreti(messages, action) {
       try { ricordaEsterni(messages); } catch (_) {}
-      return pavimento(await custoditiFuori(messages, action));
-    }
-    async function custoditiFuori(messages, action) {
-      const G = global.SN_GUARDIANO_STATICO;
-      if (!G || typeof G.oscuraSegreti !== 'function') return messages;
       const lista = await custoditi();
-      const fuori = G.oscuraSegreti(messages, lista);
-      if (fuori !== messages) contaTolti(action, lista, (valori) => G.oscuraSegreti(messages, valori) !== messages);
-      return fuori;
-    }
-    // Il pavimento della privacy (#1589): password, carte, codici usa e getta, chiavi e token non arrivano a nessun
-    // modello, da qualunque strada vengano, anche scritti dall'utente.
-    function pavimento(valore) {
-      return (global.SN_PAVIMENTO || require('../../shared/pavimento.js')).oscuraTutto(valore);
+      return filtro(messages, lista, () => contaTolti(action, lista, (valori) => segretiFuori(messages, valori) !== messages));
     }
 
     async function custoditi() {
       let lista = [];
       try { lista = await segreti(); } catch (_) { lista = []; }
-      return (Array.isArray(lista) ? lista : [])
-        .map((x) => (typeof x === 'string' ? { valore: x, tipo: '' } : { valore: String((x && x.valore) || ''), tipo: String((x && x.tipo) || ''), password: !!(x && x.password) }))
-        .filter((x) => x.valore);
+      return normalizza(lista);
     }
 
     // Chiamata solo quando qualcosa è sparito, cioè quasi mai: `toglie(valori)` rifà l'oscuramento per un tipo (#1474).
@@ -249,10 +263,11 @@
       if (await costs.isOverLimit(settings && settings.monthlyLimitEur)) throw limitError();
     }
 
-    async function recordCost(settings, action, provider, model, usage) {
+    // `servedBy` a parte: solo testo e streaming lo mettono dentro usage, e la riga del registro d'uso senza resta «non detto» (#542).
+    async function recordCost(settings, action, provider, model, usage, servedBy) {
       try {
         const eur = await costs.record({
-          action, provider, model, usage: usage || {},
+          action, provider, model, usage: usage || {}, servedBy: servedBy || (usage && usage.servedBy) || '',
           pricing: (settings.pricing && settings.pricing[model]) || null,
           usdToEur: settings.usdToEur,
         });
@@ -284,7 +299,7 @@
       const provider = res.provider || (chain[0] && chain[0].provider);
       const model = res.model || (chain[0] && chain[0].model);
       const { servedBy, violation } = noteServed(s, action, { ...res, model });
-      const costEur = await recordCost(s, action, provider, model, res.usage);
+      const costEur = await recordCost(s, action, provider, model, res.usage, servedBy);
       // Una risposta tornata senza conto (interrotta dopo aver scritto, #1302) si è pagata: il costo lo dice il router dopo.
       if (res.generationId && !carriesCost(res.usage)) {
         const keySource = (res.usage && res.usage.keySource) || '';
@@ -387,7 +402,7 @@
         try { r = await P.lookupServedBy({ apiKey, generationId }); } catch (_) { r = null; }
         if (r && !costDone && Number.isFinite(r.costUsd) && r.costUsd > 0) {
           costDone = true;
-          const eur = await recordCost(s, action, provider, model, { costUsd: r.costUsd, keySource: keySource || '' });
+          const eur = await recordCost(s, action, provider, model, { costUsd: r.costUsd, keySource: keySource || '' }, r.servedBy);
           m.tardiva(model, r.costUsd);
           if (typeof onCosto === 'function' && eur > 0) { try { onCosto(eur); } catch (_) {} }
         }
@@ -445,9 +460,10 @@
       const { servedBy, violation } = noteServed(s, action, { ...r, model: r.model || a.model });
       const later = !servedBy && Boolean(r.generationId);
       const costNow = carriesCost(usage) || (!later && Boolean(usage));
-      const costEur = costNow ? await recordCost(s, action, a.provider, a.model, usage) : 0;
-      m.chiamata(chiamataDi(r, r.model || a.model, { spesa: costNow ? spesaDi(s, a.model, usage) : null }));
       const keySourceUsata = r.keySource || (usage && usage.keySource) || '';
+      // Chi ha pagato decide se il costo conta per il limite di spesa (#591.4): la voce lo dice fuori da `usage`.
+      const costEur = costNow ? await recordCost(s, action, a.provider, a.model, { ...usage, keySource: keySourceUsata }, servedBy) : 0;
+      m.chiamata(chiamataDi(r, r.model || a.model, { spesa: costNow ? spesaDi(s, a.model, usage) : null }));
       contaServizio('servita', action, { modello: r.model || a.model, provider: a.provider, keySource: keySourceUsata, ignota: !servedBy && !later });
       if (later) {
         auditLater({
@@ -492,31 +508,31 @@
       const Coda = global.SN_CODA_ADATTIVA;
       if (!Coda) throw codeError('Coda dei lavori non caricata', 'GATE_METHOD');
       const lista = await custoditi();
-      const G = global.SN_GUARDIANO_STATICO;
-      const oscura = (v, valori = lista) => (G && typeof G.oscuraSegreti === 'function' ? G.oscuraSegreti(v, valori) : v);
       const prima = (Array.isArray(requests) ? requests : []).map((r) => ({ state: r && r.state, questions: r && r.questions }));
-      const senzaCustoditi = prima.map((r) => ({ state: oscura(r.state), questions: oscura(r.questions) }));
-      const toglie = (valori) => prima.some((r) => oscura(r.state, valori) !== r.state || oscura(r.questions, valori) !== r.questions);
-      if (senzaCustoditi.some((r, i) => r.state !== prima[i].state || r.questions !== prima[i].questions)) contaTolti(action, lista, toglie);
-      const richieste = senzaCustoditi.map((r) => ({ state: pavimento(r.state), questions: pavimento(r.questions) }));
+      const toglie = (valori) => prima.some((r) => segretiFuori(r.state, valori) !== r.state || segretiFuori(r.questions, valori) !== r.questions);
+      if (toglie(lista)) contaTolti(action, lista, toglie);
+      const richieste = await Promise.all(prima.map(async (r) => ({ state: await filtro(r.state, lista), questions: await filtro(r.questions, lista) })));
       let ultimo = null;
       for (const [indice, a] of usable.entries()) {
         const P = providerOf(a.provider);
         const somma = { promptTokens: 0, completionTokens: 0, costUsd: 0, keySource: '' };
         let risposte = 0;
-        let inVolo = 0;
+        // Conta come «altra in volo» solo una richiesta mai caduta: con un servizio giù cadono tutte insieme, e
+        // ognuna vedeva le altre in volo, già cadute, e riprovava ancora (#2962).
+        const inVolo = new Set();
+        const cadute = new Set();
         let servedBy = null;
         // I numeri di ogni richiesta servita, per i contatori: partono insieme alla fine del giro.
         const servite = [];
-        const fai = async (req) => {
-          inVolo++;
+        const fai = async (req, i) => {
+          inVolo.add(i);
           let r;
           try {
             r = (await P.decisions({
               apiKey: a.apiKey, model: a.model, state: req.state, questions: req.questions,
               providerRouting: a.providerRouting !== undefined ? a.providerRouting : routing(s, a), signal,
             })) || {};
-          } finally { inVolo--; }
+          } catch (e) { cadute.add(i); throw e; } finally { inVolo.delete(i); }
           risposte++;
           servite.push(chiamataDi(r, r.model || a.model, { tentativo: indice + 1, spesa: spesaDi(s, a.model, r.usage) }));
           const u = r.usage || {};
@@ -531,7 +547,7 @@
         const esito = await Coda.esegui(richieste, fai, {
           parallelo: parallel, signal,
           classifica: (err, tentativo) => {
-            const tipo = esitoDecisione(err, risposte > 0, tentativo, inVolo > 0);
+            const tipo = esitoDecisione(err, risposte > 0, tentativo, [...inVolo].some((j) => !cadute.has(j)));
             contaServizio('ripiego', action, tipo);
             return tipo;
           },
@@ -547,7 +563,7 @@
         let costEur = 0;
         if (risposte) {
           seen = noteServed(s, action, { servedBy, model: a.model, keySource: somma.keySource });
-          costEur = await recordCost(s, action, a.provider, a.model, somma);
+          costEur = await recordCost(s, action, a.provider, a.model, somma, seen.servedBy);
         }
         if (esito.fermo) conLaFrase(esito.fermo, s, action, 'decisions');
         if (esito.fermo && fineCrediti(esito.fermo) && !risposte) throw esito.fermo;
@@ -567,5 +583,5 @@
     return { complete, stream, text, call, decideAll, ensureUnderLimit, supports, hasProvider, keyInfo, hostVerdict };
   }
 
-  global.SN_MODEL_GATE = { create, hasProvider, supports, keyInfo, hostVerdict, limitError, PAID, CAMPI_TESTO };
+  global.SN_MODEL_GATE = { create, filtro, hasProvider, supports, keyInfo, hostVerdict, limitError, tipoErrore, PAID, CAMPI_TESTO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

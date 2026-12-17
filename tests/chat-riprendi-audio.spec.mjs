@@ -293,6 +293,35 @@ test('la musica chiusa e riaperta con la scorciatoia riparte lei, senza una seco
   await ripristina(app);
 });
 
+// Come i siti di musica che montano il lettore da script: titolo e <audio> arrivano qualche secondo dopo il caricamento.
+const MUSICA_LENTA = MUSICA.replace('<title>Musica</title><audio id="a" loop></audio>', '')
+  .replace('<script>', '<script>setTimeout(() => {\n  document.title = \'Musica\';\n  document.body.insertAdjacentHTML(\'afterbegin\', \'<audio id="a" loop></audio>\');')
+  .replace('</script>', '}, 3000);</script>');
+
+test('riaperta e chiesta subito, la musica che si prepara piano riparte col suo titolo, non col suo indirizzo', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const chat = await home(app);
+  const musica = await openTab(testServer.html(MUSICA_LENTA));
+  const url = musica.url();
+  await musica.waitForFunction(() => !!document.getElementById('a'), null, { timeout: 10_000 });
+  await musica.evaluate(() => document.getElementById('a').play());
+  await expect.poll(() => lettoreInCorsa(app)).toBe(true);
+  await suona(app, 'Musica', true);
+  await shell.evaluate((x) => window.filoShell.tabs.close(x), (await schede(shell)).tabs.find((t) => t.url === url).id);
+  await expect.poll(() => app.evaluate(async (_e, u) => (await globalThis.SN_ARCHIVED_TABS.listMeta()).some((t) => t.url === u), url), { timeout: 10_000 }).toBe(true);
+  await modelloFinto(app, [
+    { text: '', toolCalls: [{ id: 'r11', name: 'RIPRENDI_AUDIO', arguments: '{}' }] },
+    { text: 'Questa frase arriva solo da un secondo giro.' },
+  ]);
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.riapriChiusa());
+  await tornaAllaHome(shell);
+  // Chiesta prima che la pagina riaperta abbia dato il suo titolo.
+  await chiedi(chat, 'rimettimi la musica');
+  await expect(chat.locator('.dash-activity').last()).toContainText('Ripartita Musica', { timeout: 20_000 });
+  expect((await schede(shell)).tabs.filter((t) => t.url === url).length).toBe(1);
+  await ripristina(app);
+});
+
 test('«metti in pausa la musica» ferma la scheda che suona, senza chiuderla; «rimettimi la musica e portamici» la fa ripartire davanti', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const chat = await home(app);

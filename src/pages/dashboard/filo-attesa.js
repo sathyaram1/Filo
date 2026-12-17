@@ -14,19 +14,30 @@
     GENERA_IMMAGINE: ['Disegnata un\'immagine', (k) => `Disegnate ${n(k)} immagini`, 'disegno'],
     CERCA_CHAT: ['Cercato nel filo', (k) => `Fatte ${n(k)} ricerche nel filo`, 'filo'],
     ESPANDI_FILO: ['Riletto il filo', (k) => `Riletto ${n(k)} volte il filo`, 'filo'],
+    LEGGI_ESITO: ['Letto il seguito di un esito', (k) => `Letti ${n(k)} seguiti di esiti lunghi`, 'filo'],
     RICORDO_FILO: ['Ricordato dal filo', (k) => `Ricordati ${n(k)} pezzi del filo`, 'ricordo'],
     LEGGI_FILE: ['Letto un file', (k) => `Letti ${n(k)} file`, 'file'],
     LEGGI_DOCUMENTO: ['Letto un documento', (k) => `Letti ${n(k)} documenti`, 'documento'],
     LEGGI_PAGINA: ['Letta una pagina', (k) => `Lette ${n(k)} pagine`, 'pagina web'],
+    ELEMENTI_PAGINA: ['Guardata una pagina', (k) => `Guardata una pagina ${n(k)} volte`, 'pagina web'],
+    CLICCA: ['Cliccato nella pagina', (k) => `Fatti ${n(k)} clic nella pagina`, 'clic'],
+    SCRIVI_NELLA_PAGINA: ['Scritto in un campo', (k) => `Scritto in ${n(k)} campi`, 'campo'],
+    TRASCRIVI_MEDIA: ['Trascritto un audio', (k) => `Trascritti ${n(k)} audio`, 'audio'],
+    RITAGLIA_VIDEO: ['Tagliate delle clip', (k) => `Tagliate clip da ${n(k)} video`, 'clip'],
     VEDI_SCHERMO: ['Guardato lo schermo', (k) => `Guardato lo schermo ${n(k)} volte`, 'schermo'],
+    USA_COMPUTER: ['Usata un\'altra applicazione', (k) => `Fatti ${n(k)} gesti in altre applicazioni`, 'gesto'],
     CERCA_DOCUMENTI: ['Cercato fra i documenti', (k) => `Fatte ${n(k)} ricerche fra i documenti`, 'documenti'],
     CERCA_SALVATE: ['Cercato fra le pagine salvate', (k) => `Fatte ${n(k)} ricerche fra le pagine salvate`, 'pagine salvate'],
     APRI_SALVATA: ['Aperta una pagina salvata', (k) => `Aperte ${n(k)} pagine salvate`, 'pagina salvata'],
+    TOGLI_SALVATA: ['Cambiata «Aperti per dopo»', (k) => `Cambiata ${n(k)} volte «Aperti per dopo»`, 'pagina salvata'],
     SCHEDE_CHIUSE: ['Cercato fra le schede chiuse', (k) => `Fatte ${n(k)} ricerche fra le schede chiuse`, 'schede chiuse'],
     RIAPRI_SCHEDA: ['Riaperta una scheda chiusa', (k) => `Riaperte ${n(k)} schede chiuse`, 'scheda chiusa'],
     RIPRENDI_AUDIO: ['Fatta ripartire la musica', (k) => `Fatta ripartire la musica ${n(k)} volte`, 'musica'],
     PAUSA_AUDIO: ['Messa in pausa la musica', (k) => `Messa in pausa la musica ${n(k)} volte`, 'musica'],
     MOSTRA_SCHEDA: ['Portato su una scheda', (k) => `Portato su una scheda ${n(k)} volte`, 'scheda'],
+    BLOCCA_SCHEDA: ['Bloccata una scheda', (k) => `Bloccate ${n(k)} schede`, 'scheda bloccata'],
+    SBLOCCA_SCHEDA: ['Sbloccata una scheda', (k) => `Sbloccate ${n(k)} schede`, 'scheda sbloccata'],
+    OSSERVA_SCHEDA: ['Osservazione di una scheda', (k) => `Osservazione di ${n(k)} schede`, 'osservazione'],
     SALVA_PER_DOPO: ['Salvata una pagina per dopo', (k) => `Salvate ${n(k)} pagine per dopo`, 'pagina salvata'],
     CERCA_IMMAGINE: ['Cercata un\'immagine', (k) => `Cercate ${n(k)} immagini`, 'immagine'],
     LEGGI_TRASPARENZA: ['Riletta la trasparenza', (k) => `Rilette ${n(k)} pagine di trasparenza`, 'trasparenza'],
@@ -50,6 +61,7 @@
     LEGGI_MEMORIA: ['Riletta la memoria', (k) => `Riletta la memoria ${n(k)} volte`, 'memoria'],
     CANCELLA_MEMORIA: ['Cancellata la memoria', (k) => `Cancellata la memoria ${n(k)} volte`, 'memoria'],
     CANCELLA_PAGINE: ['Cancellate pagine visitate', (k) => `Cancellate pagine visitate ${n(k)} volte`, 'pagine visitate'],
+    SVUOTA_CACHE: ['Svuotata la cache', (k) => `Svuotata la cache ${n(k)} volte`, 'cache'],
     IMPOSTA_PREFERENZA: ['Cambiata un\'impostazione', (k) => `Cambiate ${n(k)} impostazioni`, 'impostazione'],
     IMPOSTA_ESTETICA: ['Cambiato l\'aspetto', (k) => `Cambiati ${n(k)} dettagli dell'aspetto`, 'aspetto'],
     ANNULLA_CAMBIO: ['Rimesso com\'era', (k) => `Rimessi com'erano ${n(k)} cambi`, 'annullo'],
@@ -60,6 +72,8 @@
     CANCELLA_ARCHIVIO: ['Eliminate schede dall\'archivio', (k) => `Eliminate schede dall'archivio ${n(k)} volte`, 'archivio'],
     INVIA_FEEDBACK: ['Preparata una segnalazione', (k) => `Preparate ${n(k)} segnalazioni`, 'segnalazione'],
     ONBOARDING: ['Proseguita l\'accoglienza', (k) => `Proseguita l'accoglienza ${n(k)} volte`, 'accoglienza'],
+    // #533 — il nodo non la mostra (è conto del motore), ma un titolo lo ha come ogni azione registrata.
+    DICHIARA_USCITE: ['Detto cosa potrà fare', (k) => `Detto ${n(k)} volte cosa potrà fare`, 'dichiarazione'],
     PROXY_TAB: ['Aperta la scheda da un altro paese', (k) => `Aperte ${n(k)} schede da un altro paese`, 'paese'],
     RIMUOVI_PROXY: ['Riportata la scheda in Italia', (k) => `Riportate ${n(k)} schede in Italia`, 'paese'],
     RIMUOVI_PROXY_TUTTE: ['Riportate le schede in Italia', (k) => `Riportate le schede in Italia ${n(k)} volte`, 'paese'],
@@ -70,11 +84,12 @@
     COMANDO_FINESTRA: ['Azionata la finestra', (k) => `Azionata la finestra ${n(k)} volte`, 'finestra'],
     ACCOUNT: ['Sistemato l\'accesso', (k) => `Sistemato l'accesso ${n(k)} volte`, 'accesso'],
     CARTA_HOME: ['Sistemata una carta della home', (k) => `Sistemate ${n(k)} carte della home`, 'carta'],
-    BARRA_SITI: ['Sistemata la barra dei siti', (k) => `Sistemata la barra dei siti ${n(k)} volte`, 'barra dei siti'],
+    BARRA_SITI: ['Sistemati i collegamenti della home', (k) => `Sistemati i collegamenti della home ${n(k)} volte`, 'collegamenti'],
     SPOSTA_ICONA: ['Spostata un\'icona', (k) => `Spostate ${n(k)} icone`, 'icona'],
     PANNELLO_APP: ['Sistemato il pannello degli strumenti', (k) => `Sistemato il pannello degli strumenti ${n(k)} volte`, 'pannello'],
     STILE_PAGINA: ['Cambiato l\'aspetto della pagina', (k) => `Cambiato l'aspetto della pagina ${n(k)} volte`, 'aspetto della pagina'],
     RIPRISTINA_STILE_PAGINA: ['Rimessa la pagina com\'era', (k) => `Rimesse ${n(k)} pagine com'erano`, 'aspetto della pagina'],
+    DIMENTICA_SITO: ['Dimenticato un sito', (k) => `Dimenticati ${n(k)} siti`, 'cookie'],
     ZOOM_PAGINA: ['Cambiato lo zoom', (k) => `Cambiato lo zoom ${n(k)} volte`, 'zoom'],
     TRADUCI_PAGINA: ['Comandata la traduzione della pagina', (k) => `Comandata la traduzione della pagina ${n(k)} volte`, 'traduzione'],
     VOLUME: ['Cambiato il volume', (k) => `Cambiato il volume ${n(k)} volte`, 'volume'],
@@ -82,9 +97,23 @@
     WIFI: ['Comandato il Wi-Fi', (k) => `Comandato il Wi-Fi ${n(k)} volte`, 'Wi-Fi'],
     ORDINA_DESKTOP: ['Sistemate le icone del desktop', (k) => `Sistemate le icone del desktop ${n(k)} volte`, 'desktop'],
     BLOCCA_PC: ['Bloccato il computer', (k) => `Bloccato il computer ${n(k)} volte`, 'computer'],
+    REGISTRA_SCHERMO: ['Registrato lo schermo', (k) => `Registrato lo schermo ${n(k)} volte`, 'schermo'],
     PULSANTE_PREFERENZE: ['Usato un pulsante delle Preferenze', (k) => `Usati ${n(k)} pulsanti delle Preferenze`, 'Preferenze'],
     RIMEDIO_CREDITI: ['Lavorato sui crediti', (k) => `Lavorato sui crediti ${n(k)} volte`, 'crediti'],
     INSTALLA_AGGIORNAMENTO: ['Avviato l\'aggiornamento', (k) => `Avviato l'aggiornamento ${n(k)} volte`, 'aggiornamento'],
+    // Gli strumenti della chat dei Mazzi (#1372): src/main/services/chatDeiMazziStrumenti.js.
+    CERCA_CARTE: ['Cercate carte', (k) => `Fatte ${n(k)} ricerche di carte`, 'ricerca di carte'],
+    CARTE_DEI_MAZZI: ['Scelte carte dagli altri mazzi', (k) => `Scelte carte dagli altri mazzi ${n(k)} volte`, 'altri mazzi'],
+    IMPOSTA_COMMANDER: ['Impostato il commander', (k) => `Impostato il commander ${n(k)} volte`, 'commander'],
+    IMPORTA_LISTA: ['Riconosciuta una lista', (k) => `Riconosciute ${n(k)} liste`, 'lista'],
+    AGGIUNGI_CARTE: ['Aggiunte carte al mazzo', (k) => `Aggiunte carte al mazzo ${n(k)} volte`, 'aggiunte'],
+    IMPOSTA_BUDGET: ['Cambiato il budget', (k) => `Cambiato il budget ${n(k)} volte`, 'budget'],
+    CALCOLA_PROBABILITA: ['Calcolata una probabilità', (k) => `Calcolate ${n(k)} probabilità`, 'probabilità'],
+    TAGGA_CARTE: ['Taggate le carte', (k) => `Taggate le carte ${n(k)} volte`, 'tag'],
+    VALUTA_CARTE: ['Valutate le carte', (k) => `Valutate le carte ${n(k)} volte`, 'pareri'],
+    ORDINA_LISTA: ['Riordinata la lista', (k) => `Riordinata la lista ${n(k)} volte`, 'ordine'],
+    SVUOTA_CHAT: ['Chiesto di svuotare la chat', (k) => `Chiesto ${n(k)} volte di svuotare la chat`, 'chat'],
+    CARTE_MOSTRATE: ['Riletta una lista', (k) => `Rilette ${n(k)} liste`, 'liste'],
   };
   const MAX_DETTAGLI = 3;
 
@@ -215,14 +244,6 @@
     return Math.hypot(p[0], p[1] / 0.86);
   }
 
-  function ms(v, base) {
-    const t = String(v || '').trim();
-    const m = t.match(/^(\d+(?:\.\d+)?)(ms|s)$/);
-    if (!m) return base;
-    const x = Number(m[1]) * (m[2] === 's' ? 1000 : 1);
-    return Number.isFinite(x) ? Math.min(10000, Math.max(0, x)) : base;
-  }
-
   // Un titolo a pezzi: le parole di Filo come testo, il testo altrui nel suo riquadro (lo stile sta in dashboard.css).
   function scriviAPezzi(el, parti) {
     el.replaceChildren();
@@ -246,7 +267,10 @@
     }
     const r = el.getBoundingClientRect();
     if (Array.isArray(testo)) scriviAPezzi(hint, testo); else hint.textContent = testo;
-    hint.style.left = `${r.left + r.width / 2}px`;
+    // Centrato sul nodo ma dentro la vista: un titolo intero è largo, e il filo sta sul bordo sinistro della chat.
+    const w = hint.offsetWidth;
+    const vw = document.documentElement.clientWidth;
+    hint.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - w / 2, vw - w - 8))}px`;
     hint.style.top = `${r.top}px`;
     hint.classList.add('dash-filo-hint-vis');
   }
@@ -265,12 +289,14 @@
     wrap.appendChild(piano);
 
     const calmo = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
-    // Token `motion`: ogni tempo del filo si moltiplica; a 0 il filo sta fermo come col movimento ridotto.
+    // Token `motion`: ogni tempo del filo si moltiplica; a 0 e col movimento ridotto nodi e gomitolo sono istantanei.
     const motion = () => (global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.motionFactor(document) : 1);
+    // L'onda dice «sto lavorando»: a 0 e col movimento ridotto rallenta di 2,5 volte come le rotelle, non si ferma (#1270).
+    const lentezzaOnda = () => (motion() || 2.5) * (calmo ? 2.5 : 1);
     const durata = (nome, base) => {
-      let v = base;
-      try { v = ms(getComputedStyle(wrap).getPropertyValue(nome), base); } catch (_) {}
-      return Math.round(v * motion());
+      let v = '';
+      try { v = getComputedStyle(wrap).getPropertyValue(nome); } catch (_) {}
+      return global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.durataAnimazione(v, base, document) : base;
     };
 
     const nodi = [];
@@ -344,7 +370,7 @@
       const k = motion();
       onda.amp += (onda.ampA - onda.amp) * (calmo || !k ? 1 : 0.06);
       onda.vel += (onda.velA - onda.vel) * 0.08;
-      if (!calmo && k) onda.fase += onda.vel / k;
+      onda.fase += onda.vel / lentezzaOnda();
 
       if (avv.m !== avv.a) {
         const t = avv.durata > 0 && !calmo ? Math.min(1, (ora - avv.t0) / avv.durata) : 1;
@@ -426,8 +452,8 @@
       el: piano,
       sveglia,
       // Mentre il modello ragiona il filo ondeggia pieno; mentre uno strumento lavora si tende, il lavoro è altrove.
-      pensa() { onda.ampA = calmo || !motion() ? 0 : 3.2; onda.velA = 0.065; sveglia(); },
-      agisce() { onda.ampA = calmo || !motion() ? 0 : 0.3; onda.velA = 0.014; sveglia(); },
+      pensa() { onda.ampA = 3.2; onda.velA = 0.065; sveglia(); },
+      agisce() { onda.ampA = 0.3; onda.velA = 0.014; sveglia(); },
       // Fermato dall'utente: il filo si taglia e la punta si affloscia di lato.
       taglia() { onda.tagliato = true; onda.ampA = 0; onda.coda = 2; finito = true; sveglia(); },
       // Lavoro chiuso: quello che è già successo sta fermo.
@@ -499,5 +525,5 @@
     };
   }
 
-  global.SN_FILO_ATTESA = { titoloNodo, dettaglioDi, scriviAPezzi, TITOLI, crea, raggioGomitolo, puntoSpirale, SPIRALE_MAX, ms };
+  global.SN_FILO_ATTESA = { titoloNodo, dettaglioDi, scriviAPezzi, TITOLI, crea, raggioGomitolo, puntoSpirale, SPIRALE_MAX };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

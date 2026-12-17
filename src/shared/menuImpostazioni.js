@@ -159,7 +159,7 @@
     const S = global.SN_SIDEBAR;
     if (aiutoAcceso && S && typeof S.chiediDaPagina === 'function') {
       voci.push({ type: 'item', icon: icona('question'), label: 'Spiega cosa fa', onClick: () => S.chiediDaPagina(`Cosa fa l'impostazione «${nome}»?`, { invia: true }) });
-      voci.push({ type: 'item', icon: icona('sparkles'), label: 'Chiedi a Filo', onClick: () => S.chiediDaPagina(`Sull'impostazione «${nome}»:`) });
+      voci.push({ type: 'item', icon: icona('filoLogo'), label: 'Chiedi a Filo', onClick: () => S.chiediDaPagina(`Sull'impostazione «${nome}»:`) });
     }
     return voci;
   }

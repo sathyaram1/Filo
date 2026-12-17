@@ -3,6 +3,7 @@
 // (#14); la scrittura dell'owner trova il documento cambiato, rilegge, e l'attesa della routine resta.
 import { test, expect } from './fixtures/electron.mjs';
 import { resolve } from 'node:path';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MAIN = resolve('src/main/main.js');
 const MANAGE = 'filo://manage/manage.html';
@@ -121,9 +122,10 @@ test('l\'owner aggiunge #13 mentre una routine aggiunge #14: restano tutte e tre
 test('«Non aspettare più» toglie quelle che l\'owner vede, non quella scritta intanto dalla routine', async ({ app, openTab }) => {
   const page = await apri(app, openTab);
   await routineScrive(app, 14);
-  await page.locator('.mg-tab[data-tab="waiting"]').click();
+  // Chi aspetta un altro feedback resta nella Fila al suo posto (#3114).
+  await page.locator('.mg-tab[data-tab="queue"]').click();
   await page.locator('.mg-item[data-id="f903"]').click({ button: 'right' });
-  await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Non aspettare più' }).click();
+  await menuDi(page).scegli('Non aspettare più');
   await expect(page.locator('#mgManageMsg')).toHaveText(/Da ora #903 aspetta #14/);
   expect(await sulServer(app)).toEqual(['14']);
 });

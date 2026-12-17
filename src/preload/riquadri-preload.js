@@ -163,7 +163,12 @@ const CONTENT_DIR = path.join(__dirname, '..', 'content');
 // pagina. Ogni require si legge da fermo: il pacchetto in sandbox lo porta dentro.
 function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'constants.js')); } catch (e) { console.error('[Filo riquadri] constants.js', e); }
+  try { require(path.join(SHARED_DIR, 'prompts.js')); } catch (e) { console.error('[Filo riquadri] prompts.js', e); }
   try { require(path.join(SHARED_DIR, 'immaginiChat.js')); } catch (e) { console.error('[Filo riquadri] immaginiChat.js', e); }
+  try { require(path.join(SHARED_DIR, 'tipiImmagine.js')); } catch (e) { console.error('[Filo riquadri] tipiImmagine.js', e); }
+  try { require(path.join(SHARED_DIR, 'indirizziTrascinati.js')); } catch (e) { console.error('[Filo riquadri] indirizziTrascinati.js', e); }
+  try { require(path.join(SHARED_DIR, 'riferimentiChat.js')); } catch (e) { console.error('[Filo riquadri] riferimentiChat.js', e); }
+  try { require(path.join(SHARED_DIR, 'numeri.js')); } catch (e) { console.error('[Filo riquadri] numeri.js', e); }
   try { require(path.join(SHARED_DIR, 'allegatiSegnalazione.js')); } catch (e) { console.error('[Filo riquadri] allegatiSegnalazione.js', e); }
   try { require(path.join(SHARED_DIR, 'contenutoEsterno.js')); } catch (e) { console.error('[Filo riquadri] contenutoEsterno.js', e); }
   try { require(path.join(SHARED_DIR, 'filoUi.js')); } catch (e) { console.error('[Filo riquadri] filoUi.js', e); }
@@ -180,8 +185,10 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'testoDiAltri.js')); } catch (e) { console.error('[Filo riquadri] testoDiAltri.js', e); }
   try { require(path.join(SHARED_DIR, 'ricercaCampo.js')); } catch (e) { console.error('[Filo riquadri] ricercaCampo.js', e); }
   try { require(path.join(SHARED_DIR, 'accessoFisso.js')); } catch (e) { console.error('[Filo riquadri] accessoFisso.js', e); }
+  try { require(path.join(CONTENT_DIR, 'scelteModulo.js')); } catch (e) { console.error('[Filo riquadri] scelteModulo.js', e); }
   try { require(path.join(SHARED_DIR, 'urlNav.js')); } catch (e) { console.error('[Filo riquadri] urlNav.js', e); }
   try { require(path.join(SHARED_DIR, 'nomiSito.js')); } catch (e) { console.error('[Filo riquadri] nomiSito.js', e); }
+  try { require(path.join(SHARED_DIR, 'limiteSettimanale.js')); } catch (e) { console.error('[Filo riquadri] limiteSettimanale.js', e); }
   try { require(path.join(SHARED_DIR, 'wallet.js')); } catch (e) { console.error('[Filo riquadri] wallet.js', e); }
   try { require(path.join(SHARED_DIR, 'filoMarkdown.js')); } catch (e) { console.error('[Filo riquadri] filoMarkdown.js', e); }
   try { require(path.join(SHARED_DIR, 'spiegazioni.js')); } catch (e) { console.error('[Filo riquadri] spiegazioni.js', e); }
@@ -198,14 +205,15 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'campiSegreti.js')); } catch (e) { console.error('[Filo riquadri] campiSegreti.js', e); }
   try { require(path.join(CONTENT_DIR, 'extractContext.js')); } catch (e) { console.error('[Filo riquadri] extractContext.js', e); }
   try { require(path.join(CONTENT_DIR, 'gesto.js')); } catch (e) { console.error('[Filo riquadri] gesto.js', e); }
+  try { require(path.join(CONTENT_DIR, 'gestoDiScorrimento.js')); } catch (e) { console.error('[Filo riquadri] gestoDiScorrimento.js', e); }
   try { require(path.join(SHARED_DIR, 'avvisiTempo.js')); } catch (e) { console.error('[Filo riquadri] avvisiTempo.js', e); }
   try { require(path.join(SHARED_DIR, 'azioniMessaggio.js')); } catch (e) { console.error('[Filo riquadri] azioniMessaggio.js', e); }
   try { require(path.join(CONTENT_DIR, 'popup.js')); } catch (e) { console.error('[Filo riquadri] popup.js', e); }
-  try { require(path.join(CONTENT_DIR, 'vistoDavvero.js')); } catch (e) { console.error('[Filo riquadri] vistoDavvero.js', e); }
   try { require(path.join(CONTENT_DIR, 'menu.js')); } catch (e) { console.error('[Filo riquadri] menu.js', e); }
   try { require(path.join(CONTENT_DIR, 'highlight.js')); } catch (e) { console.error('[Filo riquadri] highlight.js', e); }
   try { require(path.join(SHARED_DIR, 'immaginePrincipale.js')); } catch (e) { console.error('[Filo riquadri] immaginePrincipale.js', e); }
   try { require(path.join(SHARED_DIR, 'traduzioneDellaPagina.js')); } catch (e) { console.error('[Filo riquadri] traduzioneDellaPagina.js', e); }
+  try { require(path.join(SHARED_DIR, 'commentiPagina.js')); } catch (e) { console.error('[Filo riquadri] commentiPagina.js', e); }
   try { require(path.join(CONTENT_DIR, 'aiutoPagina.js')); } catch (e) { console.error('[Filo riquadri] aiutoPagina.js', e); }
   try { require(path.join(CONTENT_DIR, 'sidebar.js')); } catch (e) { console.error('[Filo riquadri] sidebar.js', e); }
   try { require(path.join(CONTENT_DIR, 'coerenza.js')); } catch (e) { console.error('[Filo riquadri] coerenza.js', e); }
@@ -216,6 +224,7 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'feedback.js')); } catch (e) { console.error('[Filo riquadri] feedback.js', e); }
   try { require(path.join(SHARED_DIR, 'feedbackClientIdHash.js')); } catch (e) { console.error('[Filo riquadri] feedbackClientIdHash.js', e); }
   try { require(path.join(SHARED_DIR, 'feedbackAttachTypes.js')); } catch (e) { console.error('[Filo riquadri] feedbackAttachTypes.js', e); }
+  try { require(path.join(CONTENT_DIR, 'feedbackDiagnosi.js')); } catch (e) { console.error('[Filo riquadri] feedbackDiagnosi.js', e); }
   try { require(path.join(CONTENT_DIR, 'feedback.js')); } catch (e) { console.error('[Filo riquadri] feedback.js', e); }
   try { require(path.join(CONTENT_DIR, 'redteamAttack.js')); } catch (e) { console.error('[Filo riquadri] redteamAttack.js', e); }
   try { require(path.join(CONTENT_DIR, 'translatePage.js')); } catch (e) { console.error('[Filo riquadri] translatePage.js', e); }
@@ -225,12 +234,15 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'dictationSegmenter.js')); } catch (e) { console.error('[Filo riquadri] dictationSegmenter.js', e); }
   try { require(path.join(SHARED_DIR, 'ascolto.js')); } catch (e) { console.error('[Filo riquadri] ascolto.js', e); }
   try { require(path.join(SHARED_DIR, 'voceChat.js')); } catch (e) { console.error('[Filo riquadri] voceChat.js', e); }
+  try { require(path.join(SHARED_DIR, 'trascriviMedia.js')); } catch (e) { console.error('[Filo riquadri] trascriviMedia.js', e); }
+  try { require(path.join(CONTENT_DIR, 'trascriviMediaPagina.js')); } catch (e) { console.error('[Filo riquadri] trascriviMediaPagina.js', e); }
   try { require(path.join(CONTENT_DIR, 'tts.js')); } catch (e) { console.error('[Filo riquadri] tts.js', e); }
   try { require(path.join(CONTENT_DIR, 'editBox.js')); } catch (e) { console.error('[Filo riquadri] editBox.js', e); }
   try { require(path.join(SHARED_DIR, 'trascrizioneRighe.js')); } catch (e) { console.error('[Filo riquadri] trascrizioneRighe.js', e); }
   try { require(path.join(CONTENT_DIR, 'trascrizione.js')); } catch (e) { console.error('[Filo riquadri] trascrizione.js', e); }
   try { require(path.join(CONTENT_DIR, 'actions.js')); } catch (e) { console.error('[Filo riquadri] actions.js', e); }
   try { require(path.join(CONTENT_DIR, 'menuIcons.js')); } catch (e) { console.error('[Filo riquadri] menuIcons.js', e); }
+  try { require(path.join(CONTENT_DIR, 'rigaARiposo.js')); } catch (e) { console.error('[Filo riquadri] rigaARiposo.js', e); }
   try { require(path.join(CONTENT_DIR, 'content.js')); } catch (e) { console.error('[Filo riquadri] content.js', e); }
   try { require(path.join(CONTENT_DIR, 'stratoRiquadri.js')); } catch (e) { console.error('[Filo riquadri] stratoRiquadri.js', e); }
   try { document.documentElement.dataset.filoReady = '1'; } catch (_) {}
@@ -241,6 +253,12 @@ if (IN_STRATO) {
   globalThis.self = globalThis;
   globalThis.SN_STRATO_RIQUADRI = Object.freeze({ ...strato, pagina: strato.pagina() });
   globalThis.SN_MICROFONO_CORNICE = microfonoDellaCornice;
+  // Chi lavora nei riquadri sopra la pagina è al computer, e su quella pagina.
+  try { require('./presenza.js').ascolta(window, ipcRenderer); } catch (e) { console.error('[Filo riquadri] presenza', e); }
+  // I tempi di risposta dei gesti nello strato (#3181).
+  globalThis.filoTempi = (l) => ipcRenderer.send('filo:tempi', Array.isArray(l) ? l : []);
+  try { require(path.join(SHARED_DIR, 'contatoriTempi.js')); } catch (e) { console.error('[Filo riquadri] contatoriTempi.js', e); }
+  try { require(path.join(SHARED_DIR, 'tempiRisposta.js')); } catch (e) { console.error('[Filo riquadri] tempiRisposta.js', e); }
   const consegnaScorciatoia = require('./scorciatoia.js');
   ipcRenderer.on('shortcut:triggered', (_event, payload = {}) => consegnaScorciatoia(broadcastListeners, payload, filoMessage));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadContentScripts, { once: true });

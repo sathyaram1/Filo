@@ -2,7 +2,8 @@
 // dell'impostazione chiede. Decidono la pubblicazione; si lanciano con `npm run test:importanti`, che ne misura il tetto.
 // L'elenco lo cambiano solo l'owner e il manutentore (i titoli: CAMMINI in scripts/test-importanti.mjs, che li confronta).
 
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { writeFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, resolve, dirname } from 'node:path';
