@@ -94,6 +94,8 @@ class FilaSchermoIntero {
     if (!vista || vista.webContents.isDestroyed()) return;
     let aveva = false;
     try { aveva = require('electron').webContents.getFocusedWebContents() === vista.webContents; } catch (_) {}
+    // Il nome di un tasto della fila non resta a galleggiare sulla pagina.
+    if (this.mostrata()) { try { require('./popup-tooltip').hideTooltip(); } catch (_) {} }
     vista.setVisible(false);
     vista.setBounds({ x: 0, y: 0, width: 0, height: 0 });
     if (aveva) this.restituisciTastiera();
