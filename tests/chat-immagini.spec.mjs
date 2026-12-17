@@ -5,35 +5,9 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { NEWTAB, preparaImmagini, stubModello, chiedi, fotoInRisposta } from './helpers/chatImmagini.mjs';
 
-const NEWTAB = 'filo://newtab/';
-
-// Foto finte ma vere (PNG che il browser disegna), di colori diversi, scaricate «dal web» dal main.
-async function preparaImmagini(app, quante, { w = 320, h = 220 } = {}) {
-  await app.evaluate(({ nativeImage }, { quante, w, h }) => {
-    const png = (k) => {
-      const buf = Buffer.alloc(w * h * 4);
-      for (let i = 0; i < w * h; i++) { buf[i * 4] = (40 * k) % 255; buf[i * 4 + 1] = 120; buf[i * 4 + 2] = 200 - 20 * k; buf[i * 4 + 3] = 255; }
-      return nativeImage.createFromBitmap(buf, { width: w, height: h }).toPNG();
-    };
-    const C = globalThis.__filoImmaginiDelleRisposte;
-    C._dip.tavily = async () => [];
-    C._dip.commons = async () => Array.from({ length: quante }, (_, k) => ({
-      immagine: `https://upload.wikimedia.org/antilope-${k}.png`, titolo: `Antilope ${k + 1}`, sito: 'commons.wikimedia.org',
-      pagina: `https://commons.wikimedia.org/wiki/File:Antilope_${k + 1}.png`,
-    }));
-    globalThis.__scaricate = [];
-    C._dip.scarica = async (url) => {
-      globalThis.__scaricate.push(url);
-      const k = Number((/antilope-(\d+)/.exec(url) || [])[1]);
-      return new Response(png(k), { status: 200 });
-    };
-  }, { quante, w, h });
-}
-
-// Il modello finto: al primo giro chiama lo strumento dato, poi risponde col testo, dove $ID0, $ID1… sono gli id
-// che l'esito gli ha dato.
-async function stubModello(app, { chiamata, finale, conPittore = true }) {
+async function vecchioStub(app, { chiamata, finale, conPittore = true }) {
   await app.evaluate(async ({ nativeImage }, { chiamata, finale, conPittore }) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
