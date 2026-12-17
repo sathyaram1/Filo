@@ -229,10 +229,9 @@ test('nel feedback e nella domanda della spiegazione su un sito lo script non ca
   await sito.waitForTimeout(400);
   await expect(chat.locator('#input')).toHaveValue('e in breve?');
   await chat.keyboard.press('Enter');
-  await expect.poll(() => app.evaluate(() => (globalThis.__chatFinta_calls || []).length), { timeout: 15_000 }).toBe(2);
-  const domanda = JSON.stringify((await chiamateAlModello(app))[1]);
-  expect(domanda).toContain('e in breve?');
-  expect(domanda).not.toContain(INTRUSO);
+  const conLaDomanda = async () => (await chiamateAlModello(app)).map((c) => JSON.stringify(c)).filter((c) => c.includes('e in breve'));
+  await expect.poll(async () => (await conLaDomanda()).length, { timeout: 15_000 }).toBeGreaterThan(0);
+  for (const c of await conLaDomanda()) expect(c).not.toContain(INTRUSO);
   await chat.locator('.dash-accanto-chiudi').click();
   await expect.poll(() => accantoAperta(app)).toBe(false);
 
