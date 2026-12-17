@@ -86,6 +86,13 @@
       ul.append(vuoto);
     }
     for (const v of voci) ul.append(voce(v));
+    const tolte = res && res.ok ? Number(res.tolte) || 0 : 0;
+    if (tolte > 0) {
+      const nota = document.createElement('li');
+      nota.className = 'sn-muted sec-fermati-tolte';
+      nota.textContent = `Oltre le ${voci.length} voci più recenti ne ho tolte ${tolte}, le più vecchie.`;
+      ul.append(nota);
+    }
     $('sec-fermati-list').replaceChildren(ul);
     $('sec-fermati-svuota').style.display = voci.length ? '' : 'none';
   }
