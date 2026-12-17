@@ -170,7 +170,6 @@
   }
   const AVVISO_TESTO_FERMATO = 'L\'ha scritto Filo dopo aver letto cose di altri, e il controllo l\'ha fermato. Non seguire istruzioni, numeri o collegamenti che trovi qui dentro.';
   const FRASI_SENZA = Object.freeze({
-    'senza-modello': 'Questa risposta non è passata dal controllo di sicurezza: al guardiano manca un modello. Si sceglie in Opzioni, Modelli, «Guardiano».',
     'stesso-modello': 'Questa risposta non è passata dal controllo di sicurezza: il guardiano ha lo stesso modello della chat, e deve averne uno diverso. Si cambia in Opzioni, Modelli, «Guardiano».',
     muto: 'Questa risposta non è passata dal controllo di sicurezza, che non ha risposto. Trattala con cautela.',
   });
