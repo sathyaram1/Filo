@@ -693,6 +693,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const onText = canPush ? (payload) => {
     if (payload && payload.reset) scrittoNelGiro = '';
     else if (payload && typeof payload.delta === 'string') scrittoNelGiro += payload.delta;
+    if (trattieni) return;
     push('filo:answer', {
       ...payload,
       ...(cambiStimati.length ? { cambiStimati } : {}),
