@@ -232,6 +232,9 @@
     }
     const visti = new Set();
     const arrivati = note.arrivati.filter((a) => !visti.has(a.percorso) && visti.add(a.percorso));
+    // Un gruppo smontato torna `(…)`; un altro segno interno nel pezzo non si mostra: meglio nessun pezzo che uno falso.
+    pezzo = String(pezzo).split(P.SEGNAPOSTO).join('(…)');
+    if ([...segniInterni()].some((s) => pezzo.includes(s))) pezzo = '';
     return {
       costo, motivo, livello: det.level,
       // Il pezzo che Filo non riconosce, quando il perché è quello: il riquadro lo cita (#2873).
