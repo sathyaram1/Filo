@@ -23,7 +23,7 @@
   const OGNI_MS = 60 * 1000;
   const el = {
     stato: $('mgCpStato'), apri: $('mgCpNuovoApri'), form: $('mgCpNuovo'), titolo: $('mgCpTitolo'),
-    istruzioni: $('mgCpIstruzioni'), urgenza: $('mgCpUrgenza'), modello: $('mgCpModello'), sforzo: $('mgCpSforzo'),
+    istruzioni: $('mgCpIstruzioni'), urgenza: $('mgCpUrgenza'), quando: $('mgCpQuando'), modello: $('mgCpModello'), sforzo: $('mgCpSforzo'),
     ambito: $('mgCpAmbito'), crea: $('mgCpCrea'), chiudi: $('mgCpChiudi'), msg: $('mgCpMsg'), carica: $('mgCpCarica'),
     negato: $('mgCpNegato'), parti: $('mgCpParti'), altri: $('mgCpAltri'),
   };
