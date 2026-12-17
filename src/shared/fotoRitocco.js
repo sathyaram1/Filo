@@ -41,11 +41,13 @@
   function ascolta(f) { ascoltatori.add(f); return () => ascoltatori.delete(f); }
 
   // Una foto del web incollata nell'Editor non si legge dalla pagina (il sito non lo permette): i byte li scarica il main.
+  // La pagina legge da sé solo le copie locali (data:, blob:, filo:); il web passa dal main.
   async function byteDi(src) {
-    try {
+    if (/^(data|blob|filo):/i.test(src)) {
       const r = await fetch(src);
-      if (r.ok) return await r.blob();
-    } catch (_) {}
+      if (!r.ok) throw new Error('foto non leggibile');
+      return r.blob();
+    }
     const MSG = global.SN_MSG && global.SN_MSG.MSG;
     if (!/^https?:/i.test(src) || !MSG || !MSG.IMAGE_BYTES) throw new Error('foto non leggibile');
     const r = await chrome.runtime.sendMessage({ type: MSG.IMAGE_BYTES, url: src });
