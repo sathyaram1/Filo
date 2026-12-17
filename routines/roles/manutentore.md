@@ -218,7 +218,7 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
 - a una **sveglia del server**, al segnale: guasto dichiarato, deploy del server rosso, suite rossa su main,
   accensione nata morta di qualunque voce (la voce nel dettaglio: A, B, serverA, reteAperta, riservatiB…; `causa`
   `quota` se all'accensione l'account era oltre il 100% della settimana, `non_quota` se no, con `pct` e `rinnovoMs`:
-  la pausa finisce al più al rinnovo, quindi una `quota` non chiede niente; `sessioni` dà ogni sessione accesa in quel
+  una `quota` si riprova da sola ogni 2 ore fino al rinnovo e non chiede niente; `sessioni` dà ogni sessione accesa in quel
   giro, con `creazione` (`id`, `senza_id`, `errore` col testo), `stato` letto alla dichiarazione (`mai_arrivata` = mai
   chiesto un biglietto, `biglietto_negato`/`biglietto_preso` con l'ultima `risposta` e `richiestaDopoMin`; `preso` vale
   anche quando l'ultima richiesta ha avuto «niente» dopo il biglietto, con `bigliettoDopoMin`; `mai_creata`…) e
@@ -226,7 +226,8 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   `mai_arrivata` che ha chiesto il biglietto dopo porta lo stato nuovo, `richiestaDopoMin` e `allaDichiarazione`: è un
   avvio lento, non una morta. Una `mai_arrivata` che resta tale non si sa se sia partita e morta prima di chiedere o
   mai partita: da qui non si legge, e le sessioni remote non le apri con lo strumento delle sessioni, che porta titoli e
-  riassunti nati dal testo dei feedback (#2995.1). Lo scrivi così, senza dedurne niente), domanda di
+  riassunti nati dal testo dei feedback (#2995.1). Lo scrivi così, senza dedurne niente), una misura della quota che ha
+  spostato la taratura di un account di oltre il 20% (`taratura`, con `verso`, `usd` e `prima`: dillo nel recap), domanda di
   processo di un worker (o `processo_all_owner`, quando è già andata all'owner), richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
   (`approvazione`), a fila spenta l'ordine scritto vuoto o senza voci pronte (`ordine_senza_pronti`: il server
   ripiega sulla coda per urgenza, e tu porti avanti la migrazione), e dopo la loro raccolta una cosa nuova
@@ -306,11 +307,15 @@ Gestione → Automazioni.
 
 ## Spesa, account e compiti
 
-**Spesa e account.** Si dosa sulla settimana, con N: più lavoro all'inizio, meno vicino al rinnovo; il limite delle 5
-ore non c'è più. Usa prima B, poi A: non c'è riserva su A, perché anche a quote finite Filo resta usabile coi crediti
-API dell'account. Conta il consumo dell'account, non la somma dei biglietti (che ne vede circa il 60%). La spesa della
+**Spesa e account.** Si dosa sulla settimana, con N: più lavoro all'inizio, meno vicino al rinnovo. Sugli account
+dell'owner il limite delle 5 ore non c'è: una sessione che non parte non si spiega mai così. Usa prima B, poi A: non c'è
+riserva su A (era per l'owner, che a quota finita usa Filo coi crediti API; le routine invece a quota finita si fermano,
+su A come su B). Conta il consumo dell'account, non la somma dei biglietti (che ne vede circa il 60%). La spesa della
 settimana nel contesto (o `spesa`) dà per account dollari e percentuale, quanto resta, le ultime 24 ore, le accensioni e
-se è fermo: un account fermo non accende fino al rinnovo o al giorno dopo.
+se è fermo: un account fermo non accende fino al rinnovo o al giorno dopo. Fra il 100% stimato e la soglia dell'owner
+(170% di partenza) un account tiene un solo lavoro in corso, e si mostra al 99% «oltre la stima»: la quota vera la misura il
+server dai lavori che non partono, e la taratura misurata compare nella spesa. Quando l'owner ti dice che ha resettato
+la settimana di un account su claude.ai: `reset <A|B>` (`reset <A|B> annulla` per qualche minuto, se era sbagliato).
 
 **Compiti.** Una revisione, un censimento, una verifica sistematica è un compito senza feedback: `compito "<titolo>" -`
 lo apre e risponde col suo id (`C-12`). Un feedback può aspettare un compito (`attesa <N> C-12`): l'attesa si scioglie
@@ -544,6 +549,7 @@ npm run manutentore -- domanda <file.json>         # una domanda all'owner, coi 
 npm run manutentore -- domanda-fine <ruolo> - | --togli   # la domanda di fine turno di un ruolo, da stdin: scritta da te fidato fuori dai riservati non sporca nessuno; scritta dai riservati, se eri sporco, o se ti sporchi dopo, chi la riceve al rilascio esce non fidato e chiude la sua sessione
 npm run manutentore -- registro <parole>           # i principi delle domande chiuse, prima di chiedere
 npm run manutentore -- spesa                       # la spesa della settimana per account
+npm run manutentore -- reset <A|B> [annulla]       # l'owner ha resettato la settimana dell'account su claude.ai
 npm run manutentore -- fermi                       # i lavori fermi sull'owner, per tipo ed età, uno per uno
 npm run manutentore -- costi                       # la spesa a consumo (OpenRouter, Google Cloud), il tetto, il costo di un risveglio
 npm run manutentore -- posti                       # posti, lista d'attesa, credito Anthropic, freno comune, chi passa il 50/90/100%

@@ -95,7 +95,10 @@ Può, da solo e senza passare dall'owner:
   un lavoro fermo per guasto** (§ 7);
 - **spegnere e riaccendere** un account o le routine, e scegliere quale account
   usare prima (di norma B, poi A: non c'è più la riserva del 10% su A, perché
-  anche a quote finite Filo resta usabile con i crediti API dell'account);
+  a quota finita l'owner usa l'app Filo coi crediti API dell'account; le
+  routine invece a quota finita si fermano, su A come su B);
+- dire al server che l'owner ha **resettato** la settimana di un account
+  (`reset <A|B>`, lo stesso gesto di Gestione → Crediti, #2884);
 - fare **esperimenti** dal vivo entro i paletti del § 6;
 - chiedere ai worker **dati nuovi** (registrazioni al rilascio), via feedback;
 - riscrivere le **novità** prima di un rilascio (§ 8);
@@ -333,8 +336,10 @@ guasto si chiude con un lavoro che lo cura, e questo lo curerebbe il
 manutentore stesso. Lo decide il server, non le istruzioni di un agente.
 
 **Account.** Il manutentore spegne e riaccende; usa prima B; niente riserva
-su A. La spesa si dosa sulla settimana, più piena all'inizio; il limite delle
-5 ore non esiste più.
+su A. La spesa si dosa sulla settimana, più piena all'inizio; sugli account
+dell'owner il limite delle 5 ore non c'è, e una sessione che non parte non si
+spiega mai così. Sopra il 100% stimato un account fa un lavoro alla volta
+finché la quota non si misura (#2884).
 
 ## 8. Le novità (patch notes)
 

@@ -1250,13 +1250,18 @@ export function righeSpesa(spesa) {
   // #1787: un numero che il server non ha dato (conto delle accensioni partito dopo, storia corta) non compare, mai uno zero.
   const num = (v) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
   const righe = Object.entries(spesa.accounts).sort(([a], [b]) => a.localeCompare(b)).map(([a, x]) => {
-    const p = x && Number.isFinite(Number(x.pct)) ? `, ${Math.round(Number(x.pct))}% della quota` : '';
     const s = x || {};
-    const resta = num(s.pct) !== null && num(s.limite) !== null ? `, resta ${Math.max(0, Math.round(num(s.limite) - num(s.pct)))}%` : '';
+    // #2884: vivo oltre il 100% stimato il server dà 99; la stima intera dice di quanto.
+    const p = num(s.pct) === null ? '' : s.oltreStima === true
+      ? `, oltre la stima (${num(s.pctStimata) === null ? '?' : Math.round(num(s.pctStimata))}% contato)` : `, ${Math.round(num(s.pct))}% della quota`;
+    const resta = num(s.pct) !== null && num(s.limite) !== null && s.oltreStima !== true ? `, resta ${Math.max(0, Math.round(num(s.limite) - num(s.pct)))}%` : '';
     const giorno = num(s.usd24h) !== null ? `, ultime 24 ore ${usd(s.usd24h)}` : '';
     const acc = [num(s.accensioniSettimana) !== null ? `${num(s.accensioniSettimana)} in settimana` : '',
       num(s.accensioni24h) !== null ? `${num(s.accensioni24h)} nelle ultime 24 ore` : ''].filter(Boolean).join(', ');
-    return `- ${unaRiga(a)}: ${usd(x && x.usdSettimana)} dal ${quando(x && x.settimanaDaMs)}${p}${resta}${giorno}${acc ? `, accensioni: ${acc}` : ''}, rinnovo ${quando(x && x.rinnovoAtMs)}${x && x.fermo ? `, fermo: ${unaRiga(x.fermo)}` : ''}.`;
+    const prova = s.prova === true ? ', un lavoro alla volta' : '';
+    const misura = s.misura && num(s.misura.usd) !== null ? `, taratura misurata ${usd(s.misura.usd)} il ${quando(s.misura.atMs)}` : '';
+    const reset = num(s.resetAtMs) !== null ? `, resettato il ${quando(s.resetAtMs)}` : '';
+    return `- ${unaRiga(a)}: ${usd(s.usdSettimana)} dal ${quando(s.settimanaDaMs)}${p}${resta}${prova}${giorno}${acc ? `, accensioni: ${acc}` : ''}, rinnovo ${quando(s.rinnovoAtMs)}${reset}${misura}${s.fermo ? `, fermo: ${unaRiga(s.fermo)}` : ''}.`;
   });
   if (spesa.freni === 'numeri_assenti') righe.push('Senza riserva di A né tetto di B i crediti non frenano: dosa tu sulla settimana.');
   return righe;
@@ -1642,7 +1647,7 @@ export const SOTTOCOMANDI = Object.freeze([
   'contesto', 'sveglia', 'stato', 'schede', 'leggi', 'rapporti', 'rami', 'incroci', 'ordine', 'accendi', 'parallelo', 'giro',
   'priorita', 'attesa', 'pacchetto', 'nota', 'sblocca', 'archivia', 'taccuino', 'indicazione', 'sveglia-tra',
   'sveglia-togli', 'segnali-letti', 'account', 'routine', 'recap', 'novita', 'chat', 'transizione',
-  'feedback', 'compito', 'domanda', 'domanda-fine', 'registro', 'spesa', 'l5', 'l4', 'bilanci', 'passa', 'quanto',
+  'feedback', 'compito', 'domanda', 'domanda-fine', 'registro', 'spesa', 'reset', 'l5', 'l4', 'bilanci', 'passa', 'quanto',
   'fermi', 'costi', 'interventi', 'posti', 'fila', 'modelli',
 ]);
 
@@ -1725,7 +1730,7 @@ const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
   novita | novita consegna <file.json> | chat [--stampa]
   feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> | domanda-fine <ruolo> - | --togli
-  registro [parole] | spesa
+  registro [parole] | spesa | reset <A|B> [annulla]   (l'owner ha resettato la settimana dell'account su claude.ai)
   fermi | costi | interventi [--giorni G]   (fermi sull'owner per tipo ed età; spesa a consumo e costo di un risveglio; cosa ha fatto l'owner)
   posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
   l5 | l5 approva <id> | l4 | l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
@@ -2161,6 +2166,12 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
       const r = await chiama(cred, 'interventi', g.giorni ? { giorni: g.giorni } : {});
       return esito(r, (x) => righeInterventi(x).join('\n'));
     }
+    // Lo stesso «Ho resettato» di Gestione → Crediti (#2884); `annulla` lo disfa per qualche minuto.
+    case 'reset': {
+      const r = await chiama(cred, 'crediti.reset', { account: arg, annulla: argv[2] === 'annulla' });
+      return esito(r, (x) => [argv[2] === 'annulla' ? `Reset di ${arg} annullato: torna il conto di prima.` : `Reset di ${arg} registrato: i dollari ripartono da zero, le pause per quota sono finite.`,
+        ...righeSpesa(x.spesa)].join('\n'));
+    }
     // L4, L5 e giri finiti (#2338): il server li accetta solo da un biglietto pulito, su un lavoro fidato a catena pulita.
     case 'l5': {
       if (arg === 'approva') {
@@ -2242,6 +2253,7 @@ export function controlliLocali(cmd, argv) {
       return (a === 'scrivi' || a === 'sezione') && !versione ? `taccuino ${a} vuole --versione <V>, il numero che hai letto col taccuino: senza, un'indicazione dell'owner scritta in mezzo sparirebbe` : '';
     }
     case 'sveglia-tra': return Number(a) >= 5 ? '' : 'la sveglia più vicina è fra 5 minuti';
+    case 'reset': return ['A', 'B'].includes(a) && (b === undefined || b === 'annulla') ? '' : 'reset <A|B> [annulla]';
     case 'account': return a === 'primo' ? (['A', 'B', 'alterna'].includes(b) ? '' : 'account primo A, B o alterna')
       : (['A', 'B'].includes(a) && ['spento', 'acceso'].includes(b) ? '' : 'account <A|B> spento|acceso');
     case 'routine': return ['spente', 'accese'].includes(a) ? '' : 'routine spente oppure accese';

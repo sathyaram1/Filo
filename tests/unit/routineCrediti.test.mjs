@@ -43,8 +43,34 @@ test('rinnovo: il campo data nell ora di questo computer va e torna in milliseco
 });
 
 test('leggiNumeri: un numero assente è null, non zero', () => {
-  assert.deepEqual(RC.leggiNumeri({ riservaA: 10, usdPer100: 2150 }), { riservaA: 10, tettoB: null, usdPer100: 2150, rinnovoA: null, rinnovoB: null });
-  assert.deepEqual(RC.leggiNumeri(null), { riservaA: null, tettoB: null, usdPer100: null, rinnovoA: null, rinnovoB: null });
+  assert.deepEqual(RC.leggiNumeri({ riservaA: 10, usdPer100: 2150 }), { riservaA: 10, tettoB: null, usdPer100: 2150, rinnovoA: null, rinnovoB: null, provaFino: null });
+  assert.deepEqual(RC.leggiNumeri(null), { riservaA: null, tettoB: null, usdPer100: null, rinnovoA: null, rinnovoB: null, provaFino: null });
+});
+
+// #2884: la soglia della prova è un numero dell'owner, coi limiti del server.
+test('valida: «Prova fino a» fra 100 e 1000; vuoto torna al 170%', () => {
+  assert.deepEqual(RC.valida({ provaFino: '150' }), { ok: true, valori: { provaFino: 150 } });
+  assert.deepEqual(RC.valida({ provaFino: '' }), { ok: true, valori: { provaFino: null } });
+  assert.match(RC.valida({ provaFino: '99' }).testo, /Prova fino a: da 100 a 1\.000\. Non salvato\./);
+  assert.equal(RC.PROVA_FINO_PREDEFINITA, 170);
+});
+
+test('rigaAccount: vivo oltre la stima al 99% coi dollari contati, un lavoro alla volta, e l’ora del reset', () => {
+  const reset = new Date(2026, 11, 5, 15, 10).getTime();
+  const oltre = piana('B', { pct: 99, oltreStima: true, pctStimata: 100.5, prova: true, usdSettimana: 2613, limite: null, resetAtMs: reset, rinnovoAtMs: reset + 4 * 86400e3 });
+  assert.match(oltre, /^99% della settimana, oltre la stima \(≈ 2\.613 \$\) · un lavoro alla volta · rinnova .* · resettato sab 5 dic, 15:10$/);
+  assert.doesNotMatch(oltre, /resta/, 'oltre la stima non resta un numero inventato');
+  assert.doesNotMatch(piana('B', { pct: 40 }), /resettato|oltre la stima|alla volta/);
+});
+
+test('testoMisure: la taratura misurata per account, accanto al numero dell’owner', () => {
+  const at = new Date(2026, 11, 5, 15, 0).getTime();
+  assert.equal(RC.testoMisure({ A: { misura: { usd: 2667, atMs: at } }, B: { misura: null } }).replace(/ /g, ' '), 'Misurata: A ≈ 2.667 $ il 05/12.');
+  assert.equal(RC.testoMisure({ A: {}, B: { misura: { usd: 0, atMs: at } } }), '');
+  assert.equal(RC.testoMisure(null), '');
+  assert.equal(RC.resetAnnullabile({ annullabileFinoMs: at + 1 }, at), true);
+  assert.equal(RC.resetAnnullabile({ annullabileFinoMs: at }, at), false);
+  assert.equal(RC.resetAnnullabile({}, at), false);
 });
 
 test('rigaAccount: percentuale, limite, passo di oggi, rinnovo, e perché è fermo; un numero mancante è un trattino', () => {
@@ -158,7 +184,7 @@ test('lettura: op stato, alla pagina numeri, account e freni; le sessioni restan
   const r = await chiama({ type: MSG.ROUTINE_CREDITI_GET });
   assert.equal(ricevute[0].path, '/ownerCrediti');
   assert.deepEqual(ricevute[0].data, { op: 'stato' });
-  assert.deepEqual(r.numeri, { riservaA: 10, tettoB: null, usdPer100: 2150, rinnovoA: null, rinnovoB: null });
+  assert.deepEqual(r.numeri, { riservaA: 10, tettoB: null, usdPer100: 2150, rinnovoA: null, rinnovoB: null, provaFino: null });
   assert.equal(r.accounts.A.passo.quotaPct, 12);
   assert.deepEqual([r.accounts.A.usdSettimana, r.accounts.A.usd24h, r.accounts.A.accensioniSettimana, r.accounts.A.accensioni24h], [1000, 80, 9, 2]);
   assert.equal(r.freni, 'attivi');
@@ -178,6 +204,25 @@ test('scrittura: al server va il solo campo toccato, già controllato; null togl
   assert.equal(storto.ok, false);
   assert.match(storto.error, /Tetto di B: da 0 a 100/);
   assert.equal(ricevute.length, 0, 'il server non si chiama');
+});
+
+test('reset: al server l’account e l’annulla, alla pagina lo stato nuovo coi campi del reset; un account storto non parte', async () => {
+  const dopo = { ok: true, riserva: 'attivi', numeri: { usdPer100: 2600 },
+    accounts: { B: { pct: 0, usdSettimana: 0, resetAtMs: 5, annullabileFinoMs: 905, misura: { usd: 2667, atMs: 1 }, prova: false, oltreStima: undefined } } };
+  rispondi = () => ({ status: 200, body: { result: dopo } });
+  const r = await chiama({ type: MSG.ROUTINE_CREDITI_RESET, account: 'B' });
+  assert.equal(r.ok, true);
+  assert.deepEqual(ricevute[0].data, { op: 'reset', account: 'B', annulla: false });
+  assert.deepEqual([r.accounts.B.pct, r.accounts.B.resetAtMs, r.accounts.B.annullabileFinoMs, r.accounts.B.misura.usd], [0, 5, 905, 2667]);
+  await chiama({ type: MSG.ROUTINE_CREDITI_RESET, account: 'B', annulla: true });
+  assert.deepEqual(ricevute[0].data, { op: 'reset', account: 'B', annulla: true });
+  const storto = await chiama({ type: MSG.ROUTINE_CREDITI_RESET, account: 'C' });
+  assert.equal(storto.ok, false);
+  assert.equal(ricevute.length, 0);
+  rispondi = () => ({ status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'il reset si annulla per 15 minuti: è passato', details: { reason: 'annulla_scaduto' } } } });
+  assert.deepEqual(await chiama({ type: MSG.ROUTINE_CREDITI_RESET, account: 'A', annulla: true }), { ok: false, error: 'il reset si annulla per 15 minuti: è passato' });
+  rispondi = () => ({ status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'lettura, stato o imposta', details: { reason: 'op_sconosciuta' } } } });
+  assert.match((await chiama({ type: MSG.ROUTINE_CREDITI_RESET, account: 'A' })).error, /prossimo aggiornamento del server/);
 });
 
 test('errori: il rifiuto del server con la sua spiegazione; una funzione non pubblicata si dice', async () => {

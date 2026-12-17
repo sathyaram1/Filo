@@ -61,7 +61,7 @@ const { erroreSegno, erroreDomande, erroreCrediti, erroreCompiti, fraseAccesso }
 // Dallo stato dei crediti la scheda usa questi campi per account; le sessioni restano sul server.
 const CREDITI_CAMPI_ACCOUNT = Object.freeze(['pct', 'lettura', 'stima', 'fonte', 'limite', 'taratura', 'taraturaDa',
   'letturaAtMs', 'usdSettimana', 'settimanaDaMs', 'rinnovoAtMs', 'passo', 'fermo', 'basseAperte',
-  'usd24h', 'accensioniSettimana', 'accensioni24h']);
+  'usd24h', 'accensioniSettimana', 'accensioni24h', 'prova', 'oltreStima', 'pctStimata', 'misura', 'resetAtMs', 'annullabileFinoMs']);
 function accountsCrediti(r) {
   const out = {};
   for (const a of ['A', 'B']) {
@@ -834,10 +834,12 @@ module.exports = function register(on, ctx) {
   // I numeri dell'owner sui crediti delle routine (#1356): il main fa da tramite verso ownerCrediti e rifà i
   // controlli della pagina (SN_ROUTINE_CREDITI). Si scrive solo il campo toccato; `numeri` torna sempre intero
   // dalla scrittura, lo stato per account solo se la rilettura riesce.
-  async function statoCreditiRoutine() {
-    const r = await callSecurityFunction('ownerCrediti', { op: 'stato' });
+  function creditiDaStato(r) {
     const freni = r && (r.riserva === 'attivi' || r.riserva === 'numeri_assenti') ? r.riserva : '';
     return { numeri: globalThis.SN_ROUTINE_CREDITI.leggiNumeri(r && r.numeri), accounts: accountsCrediti(r), freni };
+  }
+  async function statoCreditiRoutine() {
+    return creditiDaStato(await callSecurityFunction('ownerCrediti', { op: 'stato' }));
   }
   on(MSG.ROUTINE_CREDITI_GET, ownerOnly(async () => {
     try {
@@ -845,6 +847,19 @@ module.exports = function register(on, ctx) {
     } catch (e) {
       return { ok: false, error: erroreCrediti(e) };
     }
+  }));
+  // «Ho resettato» su un account, o il suo annulla (#2884): il server azzera il conto da adesso e risponde con lo stato.
+  on(MSG.ROUTINE_CREDITI_RESET, ownerOnly(async (msg) => {
+    const account = msg && (msg.account === 'A' || msg.account === 'B') ? msg.account : '';
+    if (!account) return { ok: false, error: 'Quale account? A o B.' };
+    let r;
+    try {
+      r = await callSecurityFunction('ownerCrediti', { op: 'reset', account, annulla: msg.annulla === true });
+    } catch (e) {
+      if (e?.reason === 'op_sconosciuta') return { ok: false, error: 'Il server non conosce ancora il reset: arriva col prossimo aggiornamento del server.' };
+      return { ok: false, error: erroreCrediti(e) };
+    }
+    return Object.assign({ ok: true }, creditiDaStato(r));
   }));
   on(MSG.ROUTINE_CREDITI_SET, ownerOnly(async (msg) => {
     const RC = globalThis.SN_ROUTINE_CREDITI;
