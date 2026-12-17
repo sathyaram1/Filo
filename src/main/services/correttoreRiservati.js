@@ -106,7 +106,8 @@ const CONFRONTO = /^(?:[!=]==?|<=?|>=?)$/u;
 // Il nome della password ripetuto non è il valore («prompt('Scrivi la password')»), salvo subito dopo l'annuncio.
 const UN_NOME = /^(?:password|passwd|pwd|pw|pass|passwort|contraseña|passcode|pin)$/u;
 const ARTICOLO_PRIMA = /(?:^|[\s'’])(?:la|mia|tua|sua|nostra|vostra|questa|nuova|vecchia|my|your|the|new|old|come|as)\s*$/u;
-const IN_CODA = /^(?:grazie|thanks|thx|please|pls|plz|pure|ok|okay|mille|per|favore)$/u;
+// Le parole che chiudono la frase dopo il valore: l'elenco della lettura degli indirizzi (urlExfil.js).
+const IN_CODA = { test: (w) => (globalThis.SN_URL_EXFIL || (require('../../shared/urlExfil.js'), globalThis.SN_URL_EXFIL)).IN_CODA.test(w) };
 // Gli avverbi di modo e di tempo che chiudono la frase: «va reimpostata subito».
 const DI_MODO = /^(?:subito|presto|tardi|spesso|insieme|davvero|ormai|appena|soon|later|immediately|together|anymore|anyway|\p{L}{4,}mente|\p{L}{4,}ly)$/u;
 // La fila del valore dopo l'annuncio finisce a una congiunzione o a una subordinata: «è gattonero e poi entra». Lo stesso
