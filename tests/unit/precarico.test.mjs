@@ -169,7 +169,7 @@ test('i tetti restano larghi abbastanza e dentro quelli di Chromium', () => {
 
 // D-284 di #1985: elenco di parole E giudizio del modello.
 test('un link parte da solo solo se il modello l\'ha giudicato pagina; alla pressione basta che non sia un\'azione', () => {
-  for (const modo of ['schermo', 'passaggio']) {
+  for (const modo of ['schermo', 'passaggio', 'tocco']) {
     assert.equal(P.puoPartire('pagina', modo), true, modo);
     assert.equal(P.puoPartire(null, modo), false, `${modo}: un link non giudicato aspetta la pressione`);
     assert.equal(P.puoPartire('azione', modo), false, modo);
@@ -177,6 +177,17 @@ test('un link parte da solo solo se il modello l\'ha giudicato pagina; alla pres
   assert.equal(P.puoPartire(null, 'pressione'), true);
   assert.equal(P.puoPartire('pagina', 'pressione'), true);
   assert.equal(P.puoPartire('azione', 'pressione'), false, 'un\'azione non parte nemmeno alla pressione');
+});
+
+// #1985 giro 15: col dito l'appoggio può essere uno scorrimento o il menu; la pressione vale quando il tocco è un clic.
+test('un tocco vale clic solo se il dito si alza presto e quasi fermo, con le soglie del gesto', () => {
+  require('../../src/content/gesto.js');
+  const G = globalThis.SN_GESTO;
+  assert.equal(P.toccoDiventaClic({ durata: 120, spostamento: 4 }, G), true);
+  assert.equal(P.toccoDiventaClic({ durata: 120, spostamento: G.SPOSTAMENTO_PX.dito + 1 }, G), false, 'il dito che scorre');
+  assert.equal(P.toccoDiventaClic({ durata: G.PRESSIONE_LUNGA_MS, spostamento: 0 }, G), false, 'la pressione lunga apre il menu');
+  assert.equal(P.toccoDiventaClic({ durata: 120, spostamento: 0 }, undefined), false, 'senza le soglie del gesto nessun tocco parte');
+  assert.equal(P.toccoDiventaClic({ durata: NaN, spostamento: 0 }, G), false);
 });
 
 test('il giudizio non parte con l\'interruttore spento, in incognito né da una scheda dietro', () => {
