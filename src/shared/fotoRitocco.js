@@ -40,8 +40,8 @@
   function annuncia() { for (const f of ascoltatori) { try { f(attiva); } catch (_) {} } }
   function ascolta(f) { ascoltatori.add(f); return () => ascoltatori.delete(f); }
 
-  // Una foto del web incollata nell'Editor non si legge dalla pagina (il sito non lo permette): i byte li scarica il main.
-  // La pagina legge da sé solo le copie locali (data:, blob:, filo:); il web passa dal main.
+  // La pagina legge da sé solo le copie locali (data:, blob:, filo:); una foto del web (incollata nell'Editor) la scarica
+  // il main, che il sito non respinge come farebbe con la pagina.
   async function byteDi(src) {
     if (/^(data|blob|filo):/i.test(src)) {
       const r = await fetch(src);
