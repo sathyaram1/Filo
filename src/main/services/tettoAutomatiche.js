@@ -50,7 +50,17 @@ function crea({ ora = () => Date.now(), avvisa = avvisoDelTetto } = {}) {
     return null;
   }
 
-  return { passa };
+  // Come `passa`, e in più avvisa una volta per pausa: torna null o la risposta di rifiuto da dare a chi chiedeva.
+  function ferma(msg, wc) {
+    const fermo = passa(msg, wc);
+    if (!fermo) return null;
+    const I18n = globalThis.SN_I18N;
+    const frase = I18n ? I18n.t(`toast_tetto_${fermo.gruppo}`, fermo.tetto) : `${fermo.gruppo}: ${fermo.tetto}`;
+    if (fermo.primo) avvisa(wc, fermo, frase);
+    return { ok: false, code: 'TROPPE_AUTOMATICHE', error: frase };
+  }
+
+  return { passa, ferma };
 }
 
 module.exports = { crea, FINESTRA_MS, GRUPPI, TETTI };
