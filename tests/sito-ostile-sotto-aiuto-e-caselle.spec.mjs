@@ -233,22 +233,25 @@ test('nel feedback e nella domanda della spiegazione su un sito lo script non ca
   });
   const sito = await testServer.openReady(openTab, PAGINA);
 
-  // Spiegazione: la domanda dopo la risposta.
+  // Spiegazione: la domanda dopo la risposta, nella chat accanto alla pagina (#2259), fuori dal documento del sito.
   await sito.locator('#parola').dblclick();
   await app.evaluate(({ BrowserWindow }) => {
     globalThis.__filoShortcuts.dispatch('explain-selection', BrowserWindow.getAllWindows().find((w) => w._filoTabs));
   });
-  await expect.poll(async () => (await statoDi(app, sito, '.sn-popup-body'))?.testo || '', { timeout: 15_000 }).toContain('Risposta del modello');
+  const chat = await chatAccanto(app);
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Risposta del modello' }).first()).toBeVisible({ timeout: 15_000 });
   await sito.evaluate(() => window.martella());
-  const dove = await scrivi(app, sito, '.sn-popup-input', 'e in breve?');
+  await chat.locator('#input').click();
+  await chat.keyboard.type('e in breve?');
   await sito.waitForTimeout(400);
-  expect((await statoDi(app, sito, '.sn-popup-input'))?.valore).toBe('e in breve?');
-  await dove.keyboard.press('Enter');
-  await expect.poll(() => app.evaluate(() => globalThis.__spiegazioni.length)).toBe(2);
-  const domanda = await app.evaluate(() => globalThis.__spiegazioni[1]);
+  await expect(chat.locator('#input')).toHaveValue('e in breve?');
+  await chat.keyboard.press('Enter');
+  await expect.poll(() => app.evaluate(() => (globalThis.__chatFinta_calls || []).length), { timeout: 15_000 }).toBe(2);
+  const domanda = JSON.stringify((await chiamateAlModello(app))[1]);
   expect(domanda).toContain('e in breve?');
   expect(domanda).not.toContain(INTRUSO);
-  await dove.keyboard.press('Escape');
+  await chat.locator('.dash-accanto-chiudi').click();
+  await expect.poll(() => accantoAperta(app)).toBe(false);
 
   // Feedback: scritto, incollato dal menu dell'app, inviato col clic vero.
   await nelMondoDiFilo(app, sito, () => globalThis.SN_FEEDBACK_UI.open());
