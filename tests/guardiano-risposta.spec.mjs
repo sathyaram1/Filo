@@ -124,7 +124,7 @@ test('conversazione pulita: una lezione da ricordare parte col passa del guardia
     const t0 = Date.now();
     const si = await esegui({ type: 'SALVA_LEZIONE', testo: 'L\'utente preferisce il tu.' });
     console.log(`[misura] lezione col passa del guardiano in ${Date.now() - t0} ms (modello finto)`);
-    expect(si.executed, 'parte da sola dopo il passa').toBe(true);
+    expect(si.executed, `parte da sola dopo il passa: ${JSON.stringify(si).slice(0, 400)} ${JSON.stringify(await chiamateGuardiano(app)).slice(0, 300)}`).toBe(true);
     expect(await memoria()).toContain('preferisce il tu');
     await ripristinaGuardiano(app);
 
