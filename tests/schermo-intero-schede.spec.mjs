@@ -35,17 +35,19 @@ test('a schermo intero, col puntatore fermo in alto le schede compaiono; portand
   await muovi(page, 400, 0);
   await expect.poll(async () => (await stato(app)).visibili, { timeout: 4000 }).toBe(true);
   const s = await stato(app);
-  expect(s.alto, 'la pagina scende sotto la fila delle schede').toBe(s.fila);
+  // #2097 — le schede scendono in una vista sopra la pagina, che non si sposta.
+  expect(s.alto, 'la pagina resta in cima').toBe(0);
   expect(s.barraY, 'la barra laterale comincia sotto le schede').toBe(s.fila);
-  await expect(shell.locator('.tab').first()).toBeVisible();
+  const fila = await vistaDellaFila(app);
+  await expect(fila.locator('.tab').first()).toBeVisible();
   // Sulla fila il puntatore la tiene giù.
-  await shell.mouse.move(200, 10);
+  await fila.mouse.move(200, 10);
   await pausa(700);
   expect((await stato(app)).visibili).toBe(true);
 
   await muovi(page, 400, 300);
-  await expect.poll(async () => (await stato(app)).alto, { timeout: 4000 }).toBe(0);
-  expect((await stato(app)).visibili).toBe(false);
+  await expect.poll(async () => (await stato(app)).visibili, { timeout: 4000 }).toBe(false);
+  expect((await stato(app)).alto).toBe(0);
   expect((await stato(app)).schermoIntero, 'resta a schermo intero').toBe(true);
 });
 
