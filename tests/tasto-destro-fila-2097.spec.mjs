@@ -129,7 +129,11 @@ test('riga in corso del pannello degli scaricamenti: Copia link e Mostra negli S
     await aspettaGriglia(app, ['Mostra negli Scaricamenti']);
     await scegli(app, 'Mostra negli Scaricamenti');
     await expect.poll(() => urlAttiva(app), { timeout: 8_000 }).toMatch(/^filo:\/\/downloads\/downloads\.html/);
-    const pagina = app.windows().find((w) => { try { return w.url().startsWith('filo://downloads/downloads.html'); } catch (_) { return false; } });
+    let pagina = null;
+    await expect.poll(() => {
+      pagina = app.windows().find((w) => { try { return w.url().startsWith('filo://downloads/downloads.html'); } catch (_) { return false; } });
+      return !!pagina;
+    }, { timeout: 8_000 }).toBe(true);
     await expect(pagina.locator('.dl-item:focus')).toContainText('lento-2097.pdf', { timeout: 8_000 });
     await shell.evaluate(async () => {
       const r = ((await window.filoShell.downloads.list()) || {}).items.find((x) => x.filename === 'lento-2097.pdf');
