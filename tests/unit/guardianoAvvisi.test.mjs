@@ -50,9 +50,12 @@ const MAIL = { tipo: 'mail' };
 
 test('una mail normale diventa un avviso, e i collegamenti dicono dove portano', async () => {
   finto();
-  const r = await Avvisi.proponi({ testo: 'Tua sorella scrive del regalo: [la lista](https://www.amazon.it/lista/1).', fonte: MAIL });
+  const chiamate = finto();
+  const r = await Avvisi.proponi({ testo: 'Scrive del regalo: [la lista](https://www.amazon.it/lista/1).', fonte: { tipo: 'mail', mittente: 'anna@example.it' } });
   assert.equal(r.esito, 'passa');
+  assert.match(avvisi[0].text, /^Da anna@example\.it: /, 'il mittente si vede');
   assert.match(avvisi[0].text, /la lista \(amazon\.it\)/);
+  assert.match(chiamate[0].messages[1].content, /anna@example\.it/, 'il guardiano giudica anche il mittente');
 });
 
 test('una mail che imita la banca si ferma: nessun avviso col suo testo, la riga di Filo senza il mittente', async () => {
