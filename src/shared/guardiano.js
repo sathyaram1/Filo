@@ -178,6 +178,6 @@
   global.SN_GUARDIANO = Object.freeze({
     MOTIVI, CHIAVI, SISTEMA, MAX_TESTO, AVVISO_TESTO_FERMATO,
     domanda, leggi, collegamenti, stessoModello, indipendenti, costoConSegreto,
-    rigaRisposta, frasePannello, fraseSenzaControllo,
+    rigaRisposta, frasePannello, fraseSenzaControllo, richiestaRiscrittura,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
