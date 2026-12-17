@@ -8,6 +8,7 @@ import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as B from './biglietto-locale.mjs';
+import { URL_SERVER } from './git-server.mjs';
 import { cartellaDelServer } from './ramo-server.mjs';
 
 // Gli strumenti di Claude Code che non portano dentro niente da fuori. Elenco chiuso: uno che non c'è, anche nuovo o
