@@ -10,6 +10,10 @@ non si misura:
 - un costo che non si stima perché manca il dato (uso previsto ignoto, prezzo
   non disponibile).
 
+Il gusto ha un'eccezione: estetica, disposizione o movimento con due forme che
+costano poco e convivono non si chiedono, si mettono in prova (CLAUDE.md
+§ Iniziativa, «Gusto che si prova»), al massimo due per pacchetto.
+
 Scrivi la domanda in un file JSON **fuori dal repo**
 (per esempio `../domanda-<numero>.json`), coi campi e le regole della sezione
 «Una domanda per l'owner si scrive per lui» (titolo e priorità compresi), e
