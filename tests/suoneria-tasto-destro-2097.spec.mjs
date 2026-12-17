@@ -99,7 +99,7 @@ test('a parole e dalla carta della home: posponi e ripeti fanno la stessa cosa d
   await scaduti(app, [{ id: 't-te', label: 'Tè', durataMs: 3 * MIN }]);
   const home = app.windows().find((w) => { try { return w.url().startsWith('filo://newtab'); } catch (_) { return false; } });
   const carta = home.locator('#accade .dash-carta[data-tipo="timer"]');
-  await expect(carta).toBeVisible({ timeout: 10_000 });
+  await expect(carta).toHaveAttribute('data-suona', '1', { timeout: 10_000 });
   await carta.click({ button: 'right', position: { x: 30, y: 12 } });
   const menu = menuDi(home);
   await expect(menu.voce('Posponi di 5 minuti')).toHaveCount(1);
