@@ -1201,7 +1201,7 @@ export function righeStato(st) {
   ];
 }
 
-export { righeCorseFerme, pezzoAnnullo, righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAttese, righeCompitiAttese };
+export { righeCorseFerme, pezzoAnnullo, righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAvvii, righeAttese, righeCompitiAttese };
 
 const testoTaccuino = (t) => (t && typeof t.testo === 'string'
   ? [`Versione ${Number(t.versione) || 0} (la passi a «taccuino sezione <nome> --versione», o a «taccuino scrivi --versione» per riscriverlo intero).`, '',
