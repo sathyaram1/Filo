@@ -184,6 +184,9 @@ let ripresaInAttesa = null;
 // #867 — il segno sulla bolla dell'utente per i cambi di stato che il suo messaggio ha chiesto.
 const Cambi = self.SN_DASH_CAMBI;
 Cambi.init({ send });
+// #536 — la riga del guardiano di uscita sotto una risposta, e il testo fermato a un clic.
+const Guardiano = self.SN_DASH_GUARDIANO;
+Guardiano.init({ send });
 // Le conversazioni delle altre app, righe ripiegate del filo a schermo (#974).
 const Righe = self.SN_DASH_RIGHE;
 Righe.init({
