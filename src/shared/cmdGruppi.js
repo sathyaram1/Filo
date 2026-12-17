@@ -647,7 +647,8 @@
       // La lettura di cmd stesso: un `^"` è testo, e le stringhe chiuse si contano senza.
       return [...new Set([programmiC, interni, l, comeCmd(cmd, VIRGOLETTE_TESTO)])];
     }
-    return [cmd.replace(/[\u201C-\u201F]/g, '"')
+    // ‟ (U+201F) per PowerShell è una lettera (#2986.1): l'elenco è quello di virgoletteShell.js, la sentinella li confronta.
+    return [cmd.replace(/[\u201C-\u201E]/g, '"')
       .replace(/[\u2018-\u201B]/g, "'")
       .replace(/(^|[\s(,;|&{=])[\u2013-\u2015]/g, '$1-')];
   }
