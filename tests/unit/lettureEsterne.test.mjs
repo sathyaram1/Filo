@@ -194,6 +194,35 @@ test('classificatore: un sotto-agente sporca solo se gira fuori dal computer; To
   }
 });
 
+test('classificatore: agganciare un repo in cloud non sporca; caricarne istruzioni e abilità solo se è del proprietario (#2026)', () => {
+  const remoto = (n, tool_input = {}) => L.motivoLettura({ tool_name: `mcp__Claude_Code_Remote__${n}`, tool_input });
+  assert.equal(remoto('add_repo', { owner: 'sathyaram1', repo: 'filo-backup' }), '');
+  assert.equal(remoto('add_repo', { owner: 'chiunque', repo: 'x', access: 'push' }), '', 'risponde col solo esito, anche per un repo altrui');
+  for (const n of ['unsubscribe_pr_activity', 'request_credential']) assert.equal(remoto(n, { owner: 'o', repo: 'r', pullNumber: 1, host: 'api.x.it' }), '', n);
+  for (const owner of ['sathyaram1', 'Sathyaram1']) {
+    assert.equal(remoto('register_repo_root', { owner, repo: 'filo-backup', directory: '/home/user/filo-backup' }), '', owner);
+  }
+  assert.equal(remoto('register_repo_root', { owner: 'altro', repo: 'trappola', directory: '/home/user/trappola' }),
+    'mcp__Claude_Code_Remote__register_repo_root (altro/trappola)');
+  for (const owner of [undefined, '', 'sathyaram1-x', ' sathyaram1', ['sathyaram1']]) {
+    assert.match(remoto('register_repo_root', { owner, repo: 'r' }), /^mcp__Claude_Code_Remote__register_repo_root/, JSON.stringify(owner));
+  }
+  // Le letture dello stesso server restano sporche: sessioni, repo, ambienti, documentazione, e le iscrizioni che
+  // portano dopo testo di altri (commenti di una PR, chiamate a un indirizzo).
+  for (const n of ['get_session', 'list_sessions', 'list_repos', 'list_environments', 'get_environment', 'read_documentation',
+    'subscribe_pr_activity', 'watch_url', 'create_session', 'get_trigger', 'list_triggers']) {
+    assert.equal(remoto(n, { owner: 'sathyaram1' }), `mcp__Claude_Code_Remote__${n}`, n);
+  }
+  // Il nome è esatto: un altro server con gli stessi strumenti, o un'altra grafia, sporca.
+  for (const n of ['mcp__claude-code-remote__add_repo', 'mcp__claude_code_remote__add_repo', 'mcp__Claude_Code_Remote__add_repo_x']) {
+    assert.equal(L.motivoLettura({ tool_name: n, tool_input: { owner: 'sathyaram1' } }), n);
+  }
+  const cerca = (query) => L.motivoLettura({ tool_name: 'ToolSearch', tool_input: { query } });
+  assert.equal(cerca('select:mcp__Claude_Code_Remote__add_repo'), '');
+  assert.equal(cerca('select:mcp__Claude_Code_Remote__add_repo,mcp__Claude_Code_Remote__register_repo_root'), '');
+  assert.equal(cerca('select:mcp__Claude_Code_Remote__add_repo,mcp__Claude_Code_Remote__list_repos'), 'ToolSearch');
+});
+
 test('classificatore: Read sporca solo fuori dal repo, dal checkout del server accanto e dalla cartella di Claude; LOCAL.md sopra il repo no', () => {
   assert.equal(leggi('/casa/Filo/src/main/index.js'), '');
   assert.equal(leggi('/casa/Filo'), '');
