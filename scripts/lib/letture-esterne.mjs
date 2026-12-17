@@ -228,7 +228,8 @@ function canonicoVero(p) {
 
 /**
  * Le cartelle temporanee di Claude Code per i progetti `radici` (`<tmp>/claude[-uid]/<progetto>`): ci tiene le uscite
- * dei comandi in sottofondo e gli appunti, e leggerle è leggere la shell, che non sporca. PURA.
+ * dei comandi in sottofondo e gli appunti, e leggerle è leggere la shell, che non sporca. Gli appunti dell'app del PC
+ * (`<tmp>/claude/s/<n>/scratchpad`) no: da qui non si sa quali sono di questa sessione (#3293). PURA.
  */
 export function cartelleTemporaneeDiClaude(radici, { env = {}, tmp = [], uid = null, win = false } = {}) {
   const P = win ? path.win32 : path.posix;
