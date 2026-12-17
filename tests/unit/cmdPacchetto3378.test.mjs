@@ -101,7 +101,7 @@ test('#2986.1 comprimere una cartella con «del» o «rm» nel nome non cancella
     assert.equal(C.cancellaPerSempre(cmd, LINUX), false, cmd);
   }
   // Con le opzioni che lanciano un programma le parole restano da guardare.
-  for (const cmd of ['tar -I "rm -rf x" -xf a.tar', 'tar -xf a.tar --to-command="rm x"', 'zip -T -TT "rm x" a.zip b']) {
+  for (const cmd of ['tar -I "rm -rf x" -xf a.tar', 'tar -xf a.tar --to-command "rm x"', 'zip -T -TT "rm x" a.zip b']) {
     assert.equal(C.cancellaPerSempre(cmd, LINUX), true, cmd);
   }
 });
