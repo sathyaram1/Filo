@@ -96,7 +96,7 @@ async function prepare(app, explainRef) {
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: '' },
-      models: { [C.ACTIONS.EXPLAIN]: ref, [C.ACTIONS.EXPLAIN_DEEP]: ref },
+      models: { [C.ACTIONS.EXPLAIN]: ref, [C.ACTIONS.EXPLAIN_DEEP]: ref, [C.ACTIONS.FILO_CHAT]: ref },
       modelRegistry: { ...globalThis.SN_TEST_MODELS.registry, gpt: { provider: 'openrouter', model: chiuso }, aura: { provider: 'openrouter', model: 'deepgram/aura-2' } },
     });
   }, { ref: explainRef, chiuso: CHIUSO });
