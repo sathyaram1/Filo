@@ -66,6 +66,14 @@
       const img = e.target && e.target.closest ? e.target.closest('img') : null;
       if (img && docEl.contains(img)) scegli(img);
     });
+    // «Modifica» dal tasto destro sulla foto: si sceglie e gli strumenti si aprono qui, la modifica resta nel documento.
+    docEl.addEventListener('filo-ritocca', (e) => {
+      const img = e.target;
+      if (!img || img.tagName !== 'IMG' || !docEl.contains(img)) return;
+      e.preventDefault();
+      scegli(img);
+      pannello.apri('tasto');
+    });
     // Un clic altrove nel foglio, o una battuta, lasciano la foto: gli strumenti tornano quelli del testo.
     document.addEventListener('mousedown', (e) => {
       if (!scelta || e.button !== 0) return;
