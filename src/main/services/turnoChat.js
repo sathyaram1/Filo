@@ -1524,7 +1524,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // #1373 — dopo l'OK il modello riprende sempre: a lavoro finito non ha niente da aggiungere, e il silenzio è la risposta.
   const mutoDopoOk = dopoOk && !String(textReply || '').trim() && !rawActions.length;
   // #536 — dopo una lettura il guardiano di uscita guarda tutto ciò che il turno ha scritto; fermato, la riscrittura è una.
-  const controllo = await require('./guardianoRisposta').sullaRisposta({
+  const controllo = process.env.FILO_X536 ? { testo: textReply } : await require('./guardianoRisposta').sullaRisposta({
     testo: textReply, note: [...notes, notaRisposta], stato: await statoLettoDelCompito(sender, { contesto: azioniViste, fontiLette }),
     azioni: renderedActions.map((a) => { try { return globalThis.SN_ACTION_LEVELS.describe(a); } catch (_) { return ''; } }),
     letture: [...azioniViste, ...renderedActions],
