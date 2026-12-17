@@ -100,7 +100,7 @@
     },
     MODIFICA_SVEGLIA: (a) => {
       const list = (a._output && Array.isArray(a._output.updated)) ? a._output.updated : [];
-      const come = a.stessa_durata === true ? 'Ripartita · ' : Number(a.posponi_minuti) > 0 ? 'Posposta · ' : 'Spostata · ';
+      const come = a.riparti === true ? 'Ripartita · ' : Number(a.posponi) > 0 ? 'Posposta · ' : 'Spostata · ';
       return aPezzi('⏰', [come, ...nomiSveglie(list, a)]);
     },
     // Nel calendario l'evento ci entra col bottone: qui si racconta la
