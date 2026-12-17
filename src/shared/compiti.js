@@ -187,9 +187,59 @@
     return Number.isFinite(n) && n > adessoMs ? `non prima di ${quandoRoma(n)}` : '';
   }
 
+  // Oltre un anno è quasi sempre un anno scritto male, e il compito resterebbe fermo senza che nessuno lo veda.
+  const NON_PRIMA_MAX_GIORNI = 366;
+  const ORA_MS = 60 * 60 * 1000;
+  const NON_PRIMA_USO = 'una data e ora (2026-12-20 09:00, 20/12/2026 09:00, ora italiana; o ISO con la zona) o un ritardo (+2h, +1d)';
+  const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?)?(Z|[+-]\d{2}:?\d{2})?$/i;
+  const IT_RE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2})[:.](\d{2}))?$/;
+
+  function ricorrenti() {
+    if (!global.SN_RICORRENTI && typeof require === 'function') { try { require('./ricorrenti.js'); } catch (_) {} }
+    return global.SN_RICORRENTI || null;
+  }
+
+  /** L'istante di un giorno e un'ora scritti, nella zona data o in ora italiana; null se il giorno o l'ora non esistono. */
+  function istanteDi(anno, mese, giorno, ora, minuto, secondo, zona) {
+    const utc = Date.UTC(anno, mese - 1, giorno, ora, minuto, secondo);
+    const d = new Date(utc);
+    if (d.getUTCFullYear() !== anno || d.getUTCMonth() !== mese - 1 || d.getUTCDate() !== giorno || ora > 23 || minuto > 59 || secondo > 59) return null;
+    if (zona) {
+      if (/^z$/i.test(zona)) return utc;
+      const m = /^([+-])(\d{2}):?(\d{2})$/.exec(zona);
+      return utc - (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) * 60 * 1000;
+    }
+    const R = ricorrenti();
+    return R ? R.daOraRoma(anno, mese, giorno, ora, minuto) + secondo * 1000 : null;
+  }
+
+  /**
+   * «non prima di» scritto da chi crea un compito: `+2h`, `+1d`, una data con l'ora (senza zona è ora italiana) o ISO
+   * con la zona. Rifiuta un giorno che non esiste, un istante già passato e uno oltre un anno, dicendo cosa ha letto.
+   * @returns {{ ok:true, ms:number } | { ok:false, testo:string }}
+   */
+  function leggiNonPrimaDi(v, adessoMs = Date.now()) {
+    const t = testo(v).trim();
+    if (!t) return { ok: false, testo: `«Non prima di» vuole ${NON_PRIMA_USO}.` };
+    let ms = null;
+    const rel = /^\+\s*(\d{1,5})\s*([hd])$/i.exec(t);
+    const iso = ISO_RE.exec(t);
+    const it = IT_RE.exec(t);
+    if (rel) ms = Number(rel[1]) > 0 ? adessoMs + Number(rel[1]) * ORA_MS * (rel[2].toLowerCase() === 'd' ? 24 : 1) : null;
+    else if (iso) ms = istanteDi(Number(iso[1]), Number(iso[2]), Number(iso[3]), Number(iso[4] || 0), Number(iso[5] || 0), Number(iso[6] || 0), iso[7] || '');
+    else if (it) ms = istanteDi(Number(it[3]), Number(it[2]), Number(it[1]), Number(it[4] || 0), Number(it[5] || 0), 0, '');
+    else return { ok: false, testo: `«${t.slice(0, 40)}» non è ${NON_PRIMA_USO}.` };
+    if (ms === null || !Number.isFinite(ms)) return { ok: false, testo: `«${t.slice(0, 40)}» non è un giorno o un'ora che esiste.` };
+    if (ms <= adessoMs) return { ok: false, testo: `«${t.slice(0, 40)}» è già passato (${quandoRoma(ms)}): senza «non prima di» il compito parte al suo turno.` };
+    if (ms - adessoMs > NON_PRIMA_MAX_GIORNI * 24 * ORA_MS) {
+      return { ok: false, testo: `«${t.slice(0, 40)}» è fra più di ${NON_PRIMA_MAX_GIORNI} giorni (${quandoRoma(ms)}): controlla l'anno.` };
+    }
+    return { ok: true, ms };
+  }
+
   global.SN_COMPITI = Object.freeze({
-    NOME_FASE, NOME_STATO, MODELLI, SFORZI, AMBITI, TETTI, URGENZA,
+    NOME_FASE, NOME_STATO, MODELLI, SFORZI, AMBITI, TETTI, URGENZA, NON_PRIMA_MAX_GIORNI,
     etichetta, nomeStato, modelloTesto, costoTotale, costoParziale, costoTesto, durataTesto, urgenzaTesto, urgenzaAiuto, dividi,
-    ambitiAttivi, frase, validaScelte, validaNuovo, attesaTesto,
+    ambitiAttivi, frase, validaScelte, validaNuovo, attesaTesto, leggiNonPrimaDi,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
