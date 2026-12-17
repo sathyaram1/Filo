@@ -83,6 +83,20 @@ test('la copia su disco scritta dalla lettura buona fa rispondere la chat a rete
     return { ud: a.getPath('userData'), env: process.env.FILO_USER_DATA, fonte: globalThis.__filoDefaults.fonteModelli(), chat: r && r.models && Object.keys(r.models).length };
   });
   console.log('DOVE', JSON.stringify(dove));
+  const diag = await app.evaluate(async (_e, radice) => {
+    const req = (typeof require === 'function') ? require : process.mainModule.require;
+    const A = req(radice + '/src/main/services/configModelliArrivo.js');
+    let cart = '';
+    let errCart = '';
+    try { cart = req(radice + '/src/main/services/datiFilo.js').cartella(); } catch (e) { errCart = String(e && e.stack || e); }
+    const doc = { models: { filo_chat: 'x' }, modelRegistry: { x: { model: 'a/b' } } };
+    let ok; let err = '';
+    try { ok = await A.salvaCopia(doc); } catch (e) { err = String(e); }
+    let errScr = '';
+    try { await req(radice + '/src/main/services/scritturaAtomica.js').scrivi(cart + '/prova-scrittura.json', '{}'); } catch (e) { errScr = String(e && e.stack || e); }
+    return { cart, errCart, ok, err, errScr, valida: globalThis.SN_CONFIG_MODELLI.copiaValida(doc) };
+  }, process.cwd());
+  console.log('DIAG', JSON.stringify(diag));
   await expect.poll(() => existsSync(join(dove.ud, 'config-modelli.json')), { timeout: 10_000 }).toBe(true);
   stato.modo = 'giu';
   // Come al riavvio: la memoria è vuota, resta solo la copia su disco.
