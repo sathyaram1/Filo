@@ -34,9 +34,6 @@
     GIUDIZIO_AL_PASSAGGIO_MS: 150,
     TESTO_GIUDIZIO: 200,
     INDIRIZZO_GIUDIZIO: 600,
-    // Un tocco è un clic se il dito si alza prima della pressione lunga (il menu) e quasi dove si era appoggiato.
-    TOCCO_MAX_MS: 500,
-    TOCCO_SPOSTAMENTO_PX: 10,
   });
 
   // Le parole d'azione stanno coi link sospetti (src/shared/linkSospetto.js). L'elenco non si allunga più a ogni caso
