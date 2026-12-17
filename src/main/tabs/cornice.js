@@ -132,6 +132,7 @@ class CorniceSchede {
     if (this.contentFullscreen === on) return on;
     this.contentFullscreen = on;
     this.schedeInAlto.azzera();
+    if (on && this.filaSchermoIntero) this.filaSchermoIntero.prepara();
     this.strato.nascondi();
     Finestrelle.chiudiTutte(this.win);
     this.layout();
