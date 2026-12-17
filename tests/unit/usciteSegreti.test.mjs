@@ -1024,7 +1024,7 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
       if (viste.has(n)) continue;
       viste.add(n);
       if (n === ingresso) continue;
-      assert.ok(!chiama(fuori.replace(/^\s+USA_COMPUTER: \w+,$/m, ''), n), `${n} manda gesti al driver ed è esportata fuori da USA_COMPUTER`);
+      assert.ok(!chiama(fuori, n), `${n} manda gesti al driver e ci si arriva da fuori USA_COMPUTER`);
       const chi = [...funzioni].filter(([m, corpo]) => m !== n && chiama(corpo, n)).map(([m]) => m);
       assert.ok(chi.length > 0, `${n} manda gesti al driver ma non la chiama USA_COMPUTER`);
       coda.push(...chi);
