@@ -58,6 +58,10 @@
   const mgCostiTetto     = document.getElementById('mgCostiTetto');
   const mgCostiTettoSave = document.getElementById('mgCostiTettoSave');
   const mgCostiTettoMsg  = document.getElementById('mgCostiTettoMsg');
+  // Quanto una priorità 3 fuori dall'ordine aspetta il manutentore (#2970).
+  const mgTreAttesa     = document.getElementById('mgTreAttesa');
+  const mgTreAttesaSave = document.getElementById('mgTreAttesaSave');
+  const mgTreAttesaMsg  = document.getElementById('mgTreAttesaMsg');
   const mgFixInstructions     = document.getElementById('mgFixInstructions');
   const mgFixInstructionsSave = document.getElementById('mgFixInstructionsSave');
   const mgFixInstructionsMsg  = document.getElementById('mgFixInstructionsMsg');
@@ -404,6 +408,7 @@
   const CAP1_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_CAP1) || 'filo_automation_cap1';
   const TETTO_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_TETTO_VERIFICHE) || 'filo_automation_tetto_verifiche';
   const AUTOMATION = window.SN_CONST?.AUTOMATION || { CAP_MIN: 0, CAP_MAX: 10 };
+  const TRE_ATTESA = window.SN_FB_TRANSITIONS?.TRE_ATTESA || { minuti: 30, min: 0, max: 1440 };
   // Nessun default dei bilanci nel codice: i numeri stanno solo nel documento del server; un
   // campo che lì non c'è si mostra vuoto, e lo si dice.
 
@@ -732,7 +737,7 @@
     if (mgLavoriServerSwitch) mgLavoriServerSwitch.classList.toggle('mg-switch--disabled', !isAdmin);
     if (mgRiservatiSwitch) mgRiservatiSwitch.classList.toggle('mg-switch--disabled', !isAdmin);
     for (const el of [mgCap3, mgCap3Save, mgCap2, mgCap2Save, mgCap1, mgCap1Save, mgTettoVerifiche, mgTettoVerificheSave, mgCostiTetto, mgCostiTettoSave,
-      mgFixInstructions, mgFixInstructionsSave, mgLavoriServer, mgMaxSessions, mgMaxSessionsSave,
+      mgTreAttesa, mgTreAttesaSave, mgFixInstructions, mgFixInstructionsSave, mgLavoriServer, mgMaxSessions, mgMaxSessionsSave,
       mgRiservati, mgRiservatiTetto, mgRiservatiTettoSave,
       mgAccountA, mgAccountB, mgManutentoreAcceso, ...mgPriorityRadios, ...mgUnitWindowsRadios, ...roleSelects.values(), ...classiCampi.values(), mgJudgeTimeout, mgJudgeTimeoutSave, ...Object.values(mgAutoApprove),
       ...Object.values(mgJudgeCampi).flatMap(([input, salva, rimetti]) => [input, salva, rimetti])]) {
@@ -775,6 +780,11 @@
     costiTettoGiorno: {
       input: mgCostiTetto, save: mgCostiTettoSave, msg: mgCostiTettoMsg, cacheKey: 'filo_automation_costi_tetto',
       min: AUTOMATION.COSTI_TETTO_MIN, max: AUTOMATION.COSTI_TETTO_MAX, facoltativo: true,
+    },
+    // Facoltativo anche lui (#2970): vuoto vale la partenza del server, che il segnaposto mostra.
+    treAttesaMinuti: {
+      input: mgTreAttesa, save: mgTreAttesaSave, msg: mgTreAttesaMsg, cacheKey: 'filo_automation_tre_attesa',
+      min: TRE_ATTESA.min, max: TRE_ATTESA.max, facoltativo: true, tolto: `Tolto: vale la partenza, ${TRE_ATTESA.minuti} minuti.`,
     },
   };
 
@@ -839,7 +849,7 @@
         try { r = await sendToMain({ type: CAPS_SET, [field]: false }); } catch (err) { console.error(`[manage] salvataggio ${field} fallito:`, err); }
         if (r && r.ok) chrome.storage.local.remove(f.cacheKey).catch(() => {});
         if (!ultima()) return;
-        if (r && r.ok) setCapMsg(field, 'Tolto: nessun tetto.', 'ok');
+        if (r && r.ok) setCapMsg(field, f.tolto || 'Tolto: nessun tetto.', 'ok');
         else setCapMsg(field, 'Salvataggio fallito.', 'err');
       });
     }
@@ -897,6 +907,8 @@
     });
   }
 
+  // Il segnaposto è la partenza del server: vuoto vale quella (#2970).
+  if (mgTreAttesa) Object.assign(mgTreAttesa, { placeholder: String(TRE_ATTESA.minuti), min: String(TRE_ATTESA.min), max: String(TRE_ATTESA.max) });
   for (const [field, f] of Object.entries(CAP_FIELDS)) {
     if (f.save) f.save.addEventListener('click', () => saveCap(field));
     // Digitando si azzera l'esito precedente; Invio salva come il pulsante.
@@ -2622,6 +2634,10 @@
       const reset = p === n ? ' (clic per azzerare)' : '';
       return `<button type="button" class="mg-dot${on}" data-prio-id="${esc(fb._id)}" data-prio-n="${n}" ${titolo(`Priorità ${n}${reset}`)} aria-label="Priorità ${n}"></button>`;
     }).join('');
+    // Mai assegnata non è lo 0 scelto (#2970): un trattino al posto dei pallini, che tornano sotto il puntatore.
+    if (MR.prioritaMaiScritta(fb)) {
+      return `<span class="mg-priority mg-priority--mai" data-prio="0" ${titolo('Priorità: mai assegnata')}><span class="mg-prio-trattino" aria-hidden="true">–</span>${dots}</span>`;
+    }
     return `<span class="mg-priority" data-prio="${p || 0}" ${titolo(`Priorità: ${p || '—'}`)}>${dots}</span>`;
   }
 

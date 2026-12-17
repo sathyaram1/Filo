@@ -1085,7 +1085,8 @@ export function rigaSchedaServer(s, locale = null) {
   if (s && s.illeggibile) return `#${unaRiga(s.num)} · illeggibile sul server`;
   const pezzi = [
     `#${unaRiga(s.num)}`,
-    Number.isInteger(s.priorita) ? `p${s.priorita}${s.prioritaOwner ? ' (owner)' : ''}` : 'p?',
+    // Mai assegnata non è lo 0 scelto né un'illeggibile (#2970): va assegnata.
+    Number.isInteger(s.priorita) ? `p${s.priorita}${s.prioritaOwner ? ' (owner)' : ''}` : s.prioritaMaiScritta ? 'p– (mai assegnata)' : 'p?',
     unaRiga(s.stato) || '?',
     s.fermo ? testoFermo(s.fermo) : '',
     s.attesa ? `aspetta il server (${unaRiga(s.attesa)})` : '',
@@ -1137,6 +1138,15 @@ export function conAtteseLocali(indiceServer, indiceLocale) {
   return (indiceServer || []).map((f) => ({ ...f, attese: attese.get(String(f.num)) || [] }));
 }
 
+/** Gli aperti senza priorità, deposito compreso (#2970): da assegnare a ogni giro. Nessuno, nessuna riga. PURA. */
+export function rigaSenzaPriorita(sp) {
+  if (!sp || typeof sp !== 'object') return [];
+  if (sp.errore) return [`Senza priorità: non letti (${unaRiga(sp.errore).slice(0, 200)}).`];
+  const numeri = Array.isArray(sp.numeri) ? sp.numeri : [];
+  if (!numeri.length) return [];
+  return [`Senza priorità (${numeri.length}${sp.altri ? ' e altri' : ''}), da assegnare: ${numeri.map((n) => `#${unaRiga(n)}`).join(', ')}.`];
+}
+
 /** Lo stato del server in poche righe: accensione, ordine, N sotto il freno, account, sveglia, guasto, segnali. PURA. */
 export function righeStato(st) {
   const s = st || {};
@@ -1147,6 +1157,7 @@ export function righeStato(st) {
   return [
     // Il primo numero (#3116): i lavori fermi sull'owner, per tipo ed età.
     rigaFermiStato(s.fermiOwner),
+    ...rigaSenzaPriorita(s.senzaPriorita),
     `Accensione: ${s.accensione ? unaRiga(JSON.stringify(s.accensione)) : 'nessuna registrata'}.`,
     `Parallelismo: N ${s.parallelismo ?? 'non scritto'}, vale ${s.parallelismoEffettivo ?? '?'} sotto il freno dell'owner (${s.freno ?? '?'}).`,
     ...(s.pronti === undefined ? [] : [rigaPronti(s.pronti)]),
@@ -1197,7 +1208,8 @@ export function testoIntero({
   const senzaTimbro = (locali || []).filter((s) => s[TIMBRATA] === false).map((s) => `#${unaRiga(s.numero).replace(/^#/, '')}`);
   const perNum = new Map((locali || []).filter((s) => s[TIMBRATA] !== false).map((s) => [String(s.numero).replace(/^#/, ''), s]));
   const elenco = [...(schede || [])].sort((a, b) => Number(String(a.num).split('.')[0]) - Number(String(b.num).split('.')[0]));
-  const conteggio = [3, 2, 1, 0].map((p) => `${elenco.filter((s) => s.priorita === p).length} a ${p}`).join(', ');
+  const conteggio = [3, 2, 1, 0].map((p) => `${elenco.filter((s) => s.priorita === p).length} a ${p}`)
+    .concat(elenco.some((s) => s.prioritaMaiScritta) ? [`${elenco.filter((s) => s.prioritaMaiScritta).length} mai assegnate`] : []).join(', ');
   const giro = schedeDelGiro(elenco.map((s) => ({ ...s, numero: s.num, urgente: (perNum.get(String(s.num)) || {}).urgente === true })),
     new Map(elenco.map((s) => [String(s.num), { priorita: s.priorita }])), filtro);
   const testa = [

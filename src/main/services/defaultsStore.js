@@ -675,9 +675,20 @@ async function setLavoriServer(on, idToken) {
 const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 /** La forma di risposta coi bilanci tutti a `null`: un campo che nel documento non c'è resta vuoto. */
 function capsVuoti() {
-  const out = { fixInstructions: '', tettoVerifiche: null, costiTettoGiorno: null };
+  const out = { fixInstructions: '', tettoVerifiche: null, costiTettoGiorno: null, treAttesaMinuti: null };
   for (const k of CAP_KEYS) out[k] = null;
   return out;
+}
+
+/**
+ * I minuti che una priorità 3 fuori dall'ordine aspetta il manutentore (#2970), nell'intervallo di
+ * SN_FB_TRANSITIONS.TRE_ATTESA; null se non è un numero. Assente sul server vale la partenza: lo dice la pagina.
+ */
+function clampTreAttesa(n) {
+  const T = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.TRE_ATTESA) || { min: 0, max: 1440 };
+  const v = Math.round(Number(n));
+  if (n === '' || n === null || n === undefined || typeof n === 'boolean' || !Number.isFinite(v)) return null;
+  return Math.min(T.max, Math.max(T.min, v));
 }
 
 /** Il tetto giornaliero della spesa a consumo in dollari interi (#3116), nel suo intervallo; null se non è un numero. */
@@ -729,6 +740,7 @@ async function getRoutineCaps(idToken) {
   }
   if (doc && doc.tettoVerifiche != null) out.tettoVerifiche = clampTetto(doc.tettoVerifiche);
   if (doc && typeof doc.costiTettoGiorno === 'number' && doc.costiTettoGiorno > 0) out.costiTettoGiorno = clampCostiTetto(doc.costiTettoGiorno);
+  if (doc && doc.treAttesaMinuti != null) out.treAttesaMinuti = clampTreAttesa(doc.treAttesaMinuti);
   if (doc && typeof doc.fixInstructions === 'string') out.fixInstructions = doc.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX);
   return out;
 }
@@ -761,6 +773,14 @@ async function setRoutineCaps(patch, idToken) {
     fields.costiTettoGiorno = toFsValue(v);
     mask.push('costiTettoGiorno');
   }
+  // Come il tetto: `false` lo toglie e torna la partenza del server (#2970).
+  if (p.treAttesaMinuti === false) mask.push('treAttesaMinuti');
+  else if (p.treAttesaMinuti != null) {
+    const v = clampTreAttesa(p.treAttesaMinuti);
+    if (v === null) throw new Error(`treAttesaMinuti: serve un numero di minuti, non «${String(p.treAttesaMinuti)}».`);
+    fields.treAttesaMinuti = toFsValue(v);
+    mask.push('treAttesaMinuti');
+  }
   if (typeof p.fixInstructions === 'string') {
     fields.fixInstructions = toFsValue(p.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX));
     mask.push('fixInstructions');
@@ -774,7 +794,8 @@ async function setRoutineCaps(patch, idToken) {
     const scritto = capsVuoti();
     for (const k of mask) {
       scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : k === 'tettoVerifiche' ? clampTetto(p[k])
-        : k === 'costiTettoGiorno' ? (p[k] === false ? null : clampCostiTetto(p[k])) : clampCap(p[k]);
+        : k === 'costiTettoGiorno' ? (p[k] === false ? null : clampCostiTetto(p[k]))
+          : k === 'treAttesaMinuti' ? (p[k] === false ? null : clampTreAttesa(p[k])) : clampCap(p[k]);
     }
     return scritto;
   }

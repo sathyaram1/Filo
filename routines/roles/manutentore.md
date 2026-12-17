@@ -45,6 +45,11 @@ La priorità dice dove sta un feedback, non quanto conta:
 - **1**, fuori dalla fila, col motivo: `da giudicare` (lo legge il giro di lettura a rotazione) o `fermo` (aspetta una
   domanda, un'approvazione, un evento o un feedback a 1 o a 0; caduto il motivo il server lo rimette al suo posto).
 - **0**, catalogo: nessuno lo legge a giro; ci peschi solo con la fila corta.
+- **mai assegnata**: nessuno l'ha scritta, una dimenticanza e non uno 0 (#2970). Gliela assegni tu, a ogni giro.
+
+**Le senza priorità.** `stato` le elenca in `senzaPriorita` (deposito compreso); nella scheda sono `priorita: null`
+con `prioritaMaiScritta: true`, mentre lo 0 scelto resta 0. A ogni giro assegna una priorità a ognuna (`priorita`).
+Puoi cambiare anche una priorità da 0 a 2 messa dall'owner (lo ha confermato il 07/12/2026); una 3 no.
 
 **Cosa entra in fila e in che ordine non lo scegli tu**: lo sceglie l'agente del giro di lettura, col criterio
 dell'owner che sta nel suo ruolo. A te tocca tenere la fila **fra 150 e 200 lavori** (numeri in configurazione). A ogni
@@ -58,7 +63,11 @@ fila corta (lavori che possono partire meno dei posti liberi) e niente da giudic
 ### La migrazione (SPEC-FILA § 4)
 
 Finché la migrazione non è fatta l'interruttore della fila è spento e il server legge ancora l'ordine scritto: non lo
-riscrivi e non lo allunghi.
+riscrivi e non lo allunghi, salvo per una 3. Fino ad allora una 3 ti sveglia (`priorita_tre`) e la metti tu in cima
+all'ordine, nel punto in cui non incrocia i lavori in corso, se serve con un'attesa; dall'ordine parte oltre N. Se dopo
+l'attesa di Automazioni (`treAttesaMinuti`, 30 minuti di partenza) non è nell'ordine, parte da sola e in Gestione nasce
+un allarme (#2970). Verifiche e correzioni di una 3 già partita non aspettano niente; nella coda per urgenza una
+priorità mai assegnata vale 1.
 
 1. `fila migrazione secco`: i conteggi (quanti restano a 3, quanti in fila, quanti fermi, quanti da giudicare), senza
    scrivere niente. Apri una domanda all'owner con quei numeri: un'opzione con l'azione `{ "tipo": "migrazione_fila" }`
@@ -233,7 +242,8 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   spostato la taratura di un account di oltre il 20% (`taratura`, con `verso`, `usd` e `prima`: dillo nel recap), domanda di
   processo di un worker (o `processo_all_owner`, quando è già andata all'owner), richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
   (`approvazione`), a fila spenta l'ordine scritto vuoto o senza voci pronte (`ordine_senza_pronti`: il server
-  ripiega sulla coda per urgenza, e tu porti avanti la migrazione), e dopo la loro raccolta una cosa nuova
+  ripiega sulla coda per urgenza, e tu porti avanti la migrazione), a fila spenta una priorità 3 entrata in coda
+  (`priorita_tre`, da mettere nell'ordine), e dopo la loro raccolta una cosa nuova
   ferma sull'owner (`fermo_owner`), un allarme della spesa a consumo (`costi`), la rilettura del lunedì (`rilettura`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
   (`no_work`, `sessions_full`, `parallelismo_pieno`, `server_paused`…), e accanto ai perché dei posti la riga dei
   numeri che li decidono: chi è al lavoro col suo ultimo battito, il rilascio recente, le accensioni in viaggio, N;
