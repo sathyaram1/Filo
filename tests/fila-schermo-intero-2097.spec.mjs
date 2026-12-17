@@ -92,7 +92,7 @@ test('a schermo intero la fila scende sopra la pagina: la pagina non si sposta, 
   const su = await stato(app);
   expect(su.schermoIntero).toBe(true);
   expect(su.visibili).toBe(false);
-  expect(su.pagina).toEqual(fermo.pagina);
+  expect(su.pagina).toEqual(tutta(su));
 });
 
 test('dalla fila a schermo intero: + apre una scheda, la X la chiude, il quadrato esce e la fila sparisce', async ({ app, openTab, testServer }) => {
