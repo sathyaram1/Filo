@@ -864,6 +864,11 @@
   const power =
     `<path d="M12 3.5v8"/>` +
     `<path d="M7 6.5a7.5 7.5 0 1 0 10 0"/>`;
+  // Esci da Filo (#2097): la porta socchiusa e la freccia che ne esce.
+  const esci =
+    `<path d="M13 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H13"/>` +
+    `<path d="M10 12h10"/>` +
+    `<path d="M16.5 8.5L20 12l-3.5 3.5"/>`;
   const remove =
     `<circle cx="12" cy="12" r="8.5"/>` +
     `<path d="M8 12h8"/>`;
