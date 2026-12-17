@@ -131,7 +131,9 @@ test('annullato: il tasto destro del pannello ha le voci della pagina Scaricamen
     await expect(riga).toBeVisible({ timeout: 10000 });
     await expect(riga.locator('.dl-row-btn')).toHaveText(['Ri-scarica', 'Rimuovi']);
     await riga.click({ button: 'right' });
-    expect((await aspettaGriglia(app, ATTESE)).map((c) => c.nome)).toEqual(ATTESE);
+    // In più, dal pannello: l'indirizzo e la sua riga nella pagina Scaricamenti (#2097).
+    expect((await aspettaGriglia(app, ATTESE)).map((c) => c.nome))
+      .toEqual(['Apri cartella', 'Copia link', 'Copia percorso', 'Ri-scarica', 'Mostra negli Scaricamenti', 'Rimuovi']);
     await fotoDelMenu(app, join(SHOTS, 'scaricamenti-pannello-menu-annullato.png'));
     await scegli(app, 'Copia percorso');
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(rec.savePath);
