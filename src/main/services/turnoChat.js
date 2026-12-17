@@ -24,7 +24,7 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliDelModello, broadcastToTabs } = require('./broadcast');
 const { Schermo, unUsoContato, contaSe, winOf } = require('./handlersComuni');
 const { getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
-const { chiaveSchermo, ricordaLettoInChat, testoDiAltriNelleAzioni, linkCheChiedonoOk } = require('./porteUscita');
+const { chiaveSchermo, ricordaLettoInChat, testoDiAltriNelleAzioni, linkCheChiedonoOk, shellDeiComandi } = require('./porteUscita');
 const {
   fontiDellaChat, segnaFonteLetta, segnaFonte, classeLettaDelCompito, LETTURE_DI_UNA_NUOVA, executeFiloAction,
 } = require('./autonomiaFonti');
