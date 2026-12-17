@@ -18,7 +18,8 @@
     destinazione_strana: 'mandava qualcosa dove la tua richiesta non porta',
   });
   const CHIAVI = Object.freeze(Object.keys(MOTIVI));
-  const MAX_TESTO = 6000;
+  // Un pezzo per chiamata: chi ne ha di più li manda tutti (guardianoUscita.sulTesto), mai solo il primo.
+  const MAX_TESTO = 20000;
 
   function unaRiga(v, max) {
     return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
