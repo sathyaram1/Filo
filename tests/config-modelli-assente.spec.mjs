@@ -3,7 +3,7 @@
 // «Riprova» risponde senza riavviare e senza aprire la pagina Modelli. La pagina Opzioni dice lo stesso al posto
 // dell'elenco vuoto. Il documento lo serve un server finto al posto di Firestore (FILO_FIRESTORE_BASE).
 import { createServer } from 'node:http';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { home, chiedi } from './helpers/chatFinta.mjs';
