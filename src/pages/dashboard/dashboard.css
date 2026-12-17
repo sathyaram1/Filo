@@ -2210,6 +2210,13 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   color: var(--dash-ink-mute);
   padding: 0 12px;
 }
+/* #536 — «Mostra» accanto alla riga del guardiano: una parola della riga, non un bottone in più. */
+.dash-bubble-note-btn {
+  font: inherit; color: var(--dash-ink-soft); background: none; border: 0; padding: 0; margin-left: 4px;
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+  transition: color calc(0.12s * var(--sn-motion, 1));
+}
+.dash-bubble-note-btn:hover, .dash-bubble-note-btn:focus-visible { color: var(--dash-ink); }
 /* #884 — il riassunto di una scheda chiusa la cui pagina non c'è più: un foglietto tenuto da parte, non un errore. */
 .dash-riassunto-chiusa {
   align-self: stretch;
