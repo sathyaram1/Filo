@@ -11,7 +11,7 @@
     {
       version: '0.3.18', date: '2026-12-17',
       features: [
-        { testo: 'Quando Filo ha letto una pagina o un testo di altri, un secondo modello può controllare la sua risposta prima che resti: se prova a farti dare password, pagare o aprire un collegamento ingannevole, Filo la ferma, te lo dice e la riscrive. Lo stesso controllo lascia partire da sole le cose che durano solo quando sono a posto. Lavora quando il «Guardiano» ha un modello nella pagina Modelli; quello che ha fermato lo rileggi in Sicurezza.', segnalazione: 536 },
+        { testo: 'Quando Filo ha letto una pagina o un testo di altri, la sua risposta compare solo dopo un controllo, in chat, nell’Aiuto sopra un sito e nel tasto destro: se prova a farti dare password, pagare o aprire un collegamento ingannevole, Filo la ferma, te lo dice e in chat la riscrive. I controlli sui codici e sui collegamenti travestiti funzionano anche senza rete; il secondo modello lavora quando il «Guardiano» ha un modello nella pagina Modelli. Quello che ha fermato lo rileggi in Sicurezza.', segnalazione: 536 },
       ],
     },
     {
