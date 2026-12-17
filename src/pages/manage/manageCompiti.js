@@ -423,13 +423,15 @@
     if (!r || r.ok === false) { el.msg.textContent = (r && r.error) || 'Il server non ha risposto.'; return; }
     el.titolo.value = '';
     el.istruzioni.value = '';
+    el.quando.value = '';
     el.msg.textContent = '';
     if (r.id) stato.aperte.add(r.id);
     apriForm(false);
     await carica();
     const nuova = root.querySelector(`.mg-cp-riga[data-id="${CSS.escape(String(r.id || ''))}"]`);
     if (nuova) nuova.focus();
-    else avvisa(`Creato ${r.id || 'il compito'}: non lo vedo ancora nell'elenco.`);
+    if (r.avviso) avvisa(`${r.id || 'Il compito'}: ${r.avviso}`);
+    else if (!nuova) avvisa(`Creato ${r.id || 'il compito'}: non lo vedo ancora nell'elenco.`);
   }
 
   function trovaCompito(id) {
