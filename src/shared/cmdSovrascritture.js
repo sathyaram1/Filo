@@ -514,6 +514,9 @@
   // valere niente tolte (`--out$1put=x` è `--output=x`), le graffe di bash aperte, gli elenchi di PowerShell spezzati.
   // Le opzioni si cercano anche lì, e vale la lettura peggiore (#1994). Ciò che non si sa riprodurre (una variabile di
   // cmd tagliata) è ignoto e chiede (`nomiVariabili`). cmd toglie i suoi `^` prima, in `comeLaShell`.
+  // Ricomposta, una parola col separatore dentro (`a|b`, il modello di Select-String) torna fra virgolette: è un dato
+  // per il programma, e la forma della riga l'ha già misurata il primo passaggio (#2986.1).
+  const comeArgomento = (p) => (!/[|;&<>]/.test(p) ? p : !p.includes('"') ? `"${p}"` : !p.includes("'") ? `'${p}'` : p);
   function classifyOneLetto(raw, c) {
     const base = classifyOneDettaglio(raw, c.shell, c);
     if (base.level === 3 || c.shell === 'cmd' || !/[\\${,]/.test(raw)) return base;
