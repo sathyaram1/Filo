@@ -89,6 +89,24 @@ test('identità che non arriva (rete, persa, risposta storta): il feedback parte
   }
 });
 
+test('identità che non risponde: dopo quindici secondi il feedback parte senza uid, non prima e non mai', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  globalThis.SN_FEEDBACK_IDENTITA = { ottieni: () => new Promise(() => {}) };
+  const scritture = firestoreFinto();
+  const invio = FB.submit({ text: 'rete lenta', clientId: 'cli-1', submissionId: 'uid-prova-aaaa-0006' });
+  const lascia = async () => { for (let i = 0; i < 50; i++) await new Promise((ok) => setImmediate(ok)); };
+  await lascia();
+  t.mock.timers.tick(14_999);
+  await lascia();
+  assert.equal(scritture.length, 0, 'prima dei quindici secondi aspetta ancora l’identità');
+  t.mock.timers.tick(1);
+  const r = await invio;
+  assert.ok(r.id);
+  assert.equal(scritture.length, 1);
+  assert.equal('authUid' in scritture[0].campi, false);
+  assert.equal(scritture[0].headers.Authorization, undefined);
+});
+
 test('il cammino dell’owner col token admin non porta authUid', async () => {
   let chiesta = false;
   globalThis.SN_FEEDBACK_IDENTITA = { ottieni: async () => { chiesta = true; return { idToken: 'tok', uid: 'u' }; } };
