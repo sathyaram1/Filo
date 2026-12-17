@@ -104,14 +104,16 @@ test('a schermo intero le schede scoperte non portano giù il pannello dei downl
     await scopriSchede(app, page);
     const s = await stato(app);
     await foto(app, 'schermo-intero-scaricamenti-2387-schede.png');
-    expect(s.alto, 'sotto le schede c’è subito la pagina, non un riquadro vuoto col pannello').toBe(s.fila);
+    // #2097 — le schede scendono sopra la pagina, che resta in cima: nessun riquadro vuoto col pannello.
+    expect(s.alto, 'la pagina resta in cima, non scende per il pannello').toBe(0);
     await expect(shell.locator('#dl-panel')).toBeHidden();
-    await expect(shell.locator('.tab').first()).toBeVisible();
+    expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+      .find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.filaSchermoIntero.mostrata()), 'le schede sono in vista').toBe(true);
 
     // Ancora uno sguardo, e uscendo dallo schermo intero il pannello non ricompare.
     await nascondiSchede(app, page);
     await scopriSchede(app, page);
-    expect((await stato(app)).alto).toBe((await stato(app)).fila);
+    expect((await stato(app)).alto).toBe(0);
     await schermoIntero(app, false);
     await expect.poll(async () => (await stato(app)).schermoIntero).toBe(false);
     await expect.poll(async () => { const x = await stato(app); return x.alto === x.fila; }).toBe(true);
