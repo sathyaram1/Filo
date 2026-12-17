@@ -551,7 +551,7 @@ npm run manutentore -- giro                        # giro di lettura (SPEC-FILA 
 npm run manutentore -- giro lancia [--migrazione | --catalogo] [--solo-lettura]   # fa nascere il compito del giro; giro applica <id>: applica un esito consegnato
 npm run manutentore -- fila migrazione [stato | secco | applica | ritorno | accendi]   # SPEC-FILA § 4; applica e ritorno in sottofondo, a lotti
 npm run manutentore -- attesa <B> <A|C-12> [--togli]   # B aspetta A, o il compito C-12
-npm run manutentore -- compito "<titolo>" - [--urgenza U] [--alle ISO] [--ambito A]   # un compito senza feedback, istruzioni da stdin: risponde col suo id
+npm run manutentore -- compito "<titolo>" - [--non-prima-di +2h|+1d|"2026-12-20 09:00"] [--urgenza U] [--modello M] [--sforzo S] [--ambito A]   # un compito senza feedback, istruzioni da stdin: risponde col suo id
 npm run manutentore -- pacchetto <N,M,…> [--server]   # nasce un feedback nuovo che assorbe gli originali non iniziati
 npm run manutentore -- nota <N> -                  # testo da stdin; su un lavoro fermo è la risposta che lo sblocca
 npm run manutentore -- sblocca <N|C-n> [nota]      # un lavoro (o un compito) fermo per guasto riparte
