@@ -314,17 +314,23 @@ for (const [nome, dove] of [['di una scheda', '.tab:has-text("Prima")'], ['della
   });
 }
 
-test('la barra laterale aperta dalla linguetta nella fila resta ferma sotto il puntatore (#1343)', async ({ app, shell, openTab, testServer }) => {
+// #2097 — scese sopra la pagina, la fila apre la barra laterale dal suo tasto destro (la linguetta sta nella shell).
+test('la barra laterale aperta dalla fila resta ferma sotto il puntatore (#1343)', async ({ app, openTab, testServer }) => {
   await scopri(app, openTab, testServer);
-  const maniglia = shell.locator('#barra-maniglia');
-  const box = await maniglia.boundingBox();
-  await shell.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await maniglia.click();
+  const fila = await vistaDellaFila(app);
+  const vuoto = fila.locator('.vuoto');
+  const box = await vuoto.boundingBox();
+  await fila.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await vuoto.click({ button: 'right' });
+  await aspettaGriglia(app, ['Barra laterale']);
+  await scegli(app, 'Barra laterale');
   const barra = await barraPage(app);
   await expect.poll(async () => (await statoBarra(app)).aperta).toBe(true);
   await pausa(400);
   const prima = await statoBarra(app);
-  await allaShell(app, { type: 'mouseLeave', x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height + 4) });
+  await app.evaluate(({ BrowserWindow }, e) => {
+    BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.filaSchermoIntero.vista.webContents.sendInputEvent(e);
+  }, { type: 'mouseLeave', x: 20, y: Math.round(box.y + box.height + 4) });
   const home = await barra.locator('#nav .ico[data-id="home"]').boundingBox();
   const x = home.x + home.width / 2;
   const y = home.y + home.height / 2;
