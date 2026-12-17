@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.21', date: '2026-12-18',
+      features: [
+        { testo: 'A schermo intero le schede scendono sopra la pagina senza spostarla. Quando un timer suona, il tasto destro sul suo avviso lo pospone di 5 o 10 minuti o lo fa ripartire con la stessa durata, e il tasto destro funziona anche sul resto della fila delle schede.', segnalazione: 2097 },
+      ],
       fixes: [
         { testo: 'Nella Bacheca i Risolti restano al loro posto finché qualcuno non scrive davvero che un fix è ancora rotto: «Ancora rotto?» toglie la scheda solo insieme alla sua segnalazione. Votare e riaprire chiedono il tuo posto in Filo, e ogni voto pesa uguale.', segnalazione: 1076 },
       ],
