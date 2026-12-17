@@ -133,7 +133,7 @@ test('#1909.4 npm, yarn, dotnet, docker e brew: «format» o «rm» fra le parol
     'brew rm node', 'docker volume ls', 'npm test -- --format']) {
     assert.equal(C.cancellaPerSempre(cmd, LINUX), false, cmd);
   }
-  for (const cmd of ['npm exec rm -rf x', 'npm x -- rimraf dist', 'yarn exec rm x', 'yarn dlx rimraf dist', 'dotnet exec rm x',
+  for (const cmd of ['npm exec rm -rf x', 'npm exe rm -rf x', 'npm run x --script-shell=rm', 'npm x -- rimraf dist', 'yarn exec rm x', 'yarn dlx rimraf dist', 'dotnet exec rm x',
     'docker run -v /:/h alpine rm -rf /h/x', 'docker exec box rm -rf /dati', 'brew sh -c "rm x"', 'pnpm exec format x']) {
     assert.equal(C.cancellaPerSempre(cmd, LINUX), true, cmd);
   }
