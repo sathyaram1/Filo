@@ -148,12 +148,10 @@ test('«spiega» con un modello chiuso pagato coi crediti: la frase lo dice e il
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'tests/.shots/830-spiega-menu.png' }).catch(() => {});
   await page.keyboard.press('Escape');
-  // La scorciatoia: il riquadro.
-  await spiega(app, page);
-  await expect.poll(() => testoDi(app, page, '.sn-popup'), { timeout: 30000 }).toContain(frase('Approfondisci'));
-  // Il tasto sotto la frase porta dove la frase manda per prima: la pagina Uso di Filo.
-  expect(await testoDi(app, page, '.sn-popup .sn-msg-rimedio')).toBe('Apri Uso di Filo');
-  await page.screenshot({ path: 'tests/.shots/830-spiega-riquadro.png' }).catch(() => {});
+  // La scorciatoia: la chat accanto.
+  const chat = await spiega(app, page);
+  await expect(chat.locator('#messages, body').first()).toContainText(FRASE_CHAT, { timeout: 30000 });
+  await chat.screenshot({ path: 'tests/.shots/830-spiega-chat-accanto.png' }).catch(() => {});
   expect(seen.completions.filter((c) => c.model === CHIUSO)).toEqual([]);
 
   // Il «Prova» della riga, pagato coi crediti: la stessa frase, senza la funzione.
