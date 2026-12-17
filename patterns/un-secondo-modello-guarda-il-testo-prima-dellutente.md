@@ -13,7 +13,12 @@ tabella di #530 non aprirebbe col suo passa.
   motivi chiusi, la regola dei modelli (`indipendenti`), le righe che scrive Filo.
 - `src/main/services/guardianoUscita.js`: la chiamata (`giudica`), il registro di ciò che ha fermato, e
   `sullAzione`, che `eseguiAzioneFilo` chiama dopo la decisione di #530.
-- `src/main/services/guardianoRisposta.js`: la risposta della chat della home (`turnoChat.js`), con la riscrittura.
+- `src/main/services/guardianoRisposta.js`: la risposta della chat della home (`turnoChat.js`), con la riscrittura, e
+  `sopraUnSito` per ogni risposta di `AI_REQUEST` scritta sopra un sito (Aiuto, tasto destro), in `handlers/ai.js`.
+  Prima del modello girano sempre i controlli fissi di `guardianoStatico.controlla`.
+- `src/main/services/guardianoAvvisi.js`: il passaggio unico degli avvisi nati da letture (`proponi`), con la coda «in
+  attesa del controllo»; la sentinella in `tests/unit/guardianoAvvisi.test.mjs` tiene chiuso l'elenco di chi chiama
+  `addNotification`.
 - Il modello è la funzione `NOTICE_GUARD` (Modelli, «Guardiano»); l'interruttore è `security.guardianoUscita`, in
   Sicurezza accanto al registro.
 
