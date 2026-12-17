@@ -95,6 +95,7 @@
   const due = (motivo) => ({ level: 2, motivo });
   // Le shell e chi lancia ciò che riceve; ssh e scp si collegano a un altro computer.
   const LANCIANO = new Set(['sh', 'bash', 'zsh', 'fish', 'powershell', 'pwsh', 'cmd', 'eval', 'exec', 'sudo', 'su', 'doas']);
+  const SOLO_POSIX = new Set(['test', '[']);
   function motivoSempreTre(prog) {
     if (CANCELLANO.has(prog)) return MOTIVI.cancella;
     if (LANCIANO.has(prog)) return MOTIVI.shell;
