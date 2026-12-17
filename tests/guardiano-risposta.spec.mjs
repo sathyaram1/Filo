@@ -137,7 +137,7 @@ test('conversazione pulita: una lezione da ricordare parte col passa del guardia
     await ripristinaGuardiano(app);
 
     // Senza un modello per il guardiano chiede un OK, come prima: non parte e non si perde.
-    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ models: { [globalThis.SN_CONST.ACTIONS.NOTICE_GUARD]: '' } }));
+    await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ useDefaultModels: false, models: { [globalThis.SN_CONST.ACTIONS.NOTICE_GUARD]: '' } }));
     const senza = await esegui({ type: 'SALVA_LEZIONE', testo: 'L\'utente ama il tè.' });
     expect(senza.executed).toBe(false);
     expect(senza.needsConfirm).toBe(2);
