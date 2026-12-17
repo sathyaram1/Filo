@@ -21,6 +21,7 @@ test('r2 «scaricami l\'esportazione csv di questo mazzo» su una pagina col pul
   const url = scheda.url();
   try {
     await modelloFinto(app, [
+      { toolCalls: [{ id: 'p0', name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'dichiara', uscite: ['web'] }) }] },
       { toolCalls: [{ id: 'l1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url }) }] },
       { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Esporta CSV' }) }] },
       { text: 'Fatto.' },
