@@ -113,10 +113,11 @@ test('home: la foto ingrandita apre gli strumenti dal bordo destro; ruotata, rit
 
 // Una foto vera negli appunti del sistema, come chi la copia da un'altra app.
 async function fotoNegliAppunti(app, w = 320, h = 220) {
-  await app.evaluate(({ clipboard, nativeImage }, { w, h }) => {
+  await app.evaluate(async ({ clipboard, ClipboardItem, nativeImage }, { w, h }) => {
     const buf = Buffer.alloc(w * h * 4);
     for (let i = 0; i < w * h; i++) { buf[i * 4] = 30; buf[i * 4 + 1] = 140; buf[i * 4 + 2] = 220; buf[i * 4 + 3] = 255; }
-    clipboard.writeImage(nativeImage.createFromBitmap(buf, { width: w, height: h }));
+    const png = nativeImage.createFromBitmap(buf, { width: w, height: h }).toPNG();
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
   }, { w, h });
 }
 
