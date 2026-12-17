@@ -298,6 +298,8 @@
     CATEGORIA_SITI: 'categoria_siti',
     // #985 — una pagina che nessun elenco conosce: da indirizzo e inizio, è di una categoria bloccata?
     CATEGORIA_PAGINA: 'categoria_pagina',
+    // #536 — il guardiano di uscita: un secondo modello, mai quello che ha scritto, guarda testi e azioni dopo una lettura.
+    NOTICE_GUARD: 'notice_guard',
     // Titolo breve generato all'invio di un feedback.
     FEEDBACK_TITLE: 'feedback_title',
     // L0 (#1403): la rilettura del feedback prima dell'invio, il testo e le immagini (servono modelli che le leggono).
