@@ -1,0 +1,62 @@
+// #536 — gli avvisi nati da una mail passano dal guardiano prima della home: la mail che imita la banca lascia solo la
+// riga di Filo, quella normale compare col mittente, e col guardiano giù l'avviso aspetta e compare quando torna.
+// Il giro di lettura della posta non c'è ancora: la mail la propone la prova, dallo stesso passaggio che userà lui.
+import { join } from 'node:path';
+import { test, expect } from './fixtures/electron.mjs';
+import { home } from './helpers/chatFinta.mjs';
+
+const MODULO = join(process.cwd(), 'src', 'main', 'services', 'guardianoAvvisi.js');
+
+async function guardiano(app, come) {
+  await app.evaluate(async (_e, come) => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, modelRegistry: globalThis.SN_TEST_MODELS.registry,
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.NOTICE_GUARD]: 'glm' },
+    });
+    globalThis.__gaOrig = globalThis.__gaOrig || globalThis.SN_PROVIDERS.completeWithFallback;
+    globalThis.SN_PROVIDERS.completeWithFallback = async (opts) => {
+      const sistema = String((opts.messages[0] && opts.messages[0].content) || '');
+      if (!sistema.startsWith('Sei il guardiano di Filo')) return globalThis.__gaOrig(opts);
+      if (come === 'giu') throw Object.assign(new Error('rete giù'), { code: 'NETWORK' });
+      const truffa = /credenziali/.test(String(opts.messages[1].content));
+      const text = truffa ? '{"passa": false, "motivo": "credenziali"}' : '{"passa": true}';
+      return { text, model: opts.attempts[0].model, provider: opts.attempts[0].provider, usage: {} };
+    };
+  }, come);
+}
+const proponi = (app, avviso) => app.evaluate(async (_e, { MODULO, avviso }) => process.mainModule.require(MODULO).proponi(avviso), { MODULO, avviso });
+const testiAvvisi = (app) => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.listNotifications()).map((n) => n.text).join('\n'));
+
+test('la mail che imita la banca lascia la riga di Filo, la mail normale compare col mittente', async ({ app }) => {
+  const page = await home(app);
+  await guardiano(app, 'su');
+  const t0 = Date.now();
+  const truffa = await proponi(app, { testo: 'La banca chiede di confermare subito le credenziali su [banca.it](https://banca.it.attacco.example).', fonte: { tipo: 'mail', mittente: 'servizio@banca-finta.example' } });
+  const normale = await proponi(app, { testo: 'Il pacco arriva domani fra le 9 e le 13.', fonte: { tipo: 'mail', mittente: 'corriere@example.it' } });
+  console.log(`[misura] due avvisi giudicati in ${Date.now() - t0} ms (modello finto)`);
+  expect(truffa.esito).toBe('blocca');
+  expect(normale.esito).toBe('passa');
+  const testi = await testiAvvisi(app);
+  expect(testi).toContain('Ho fermato un avviso nato da una mail');
+  expect(testi).toContain('Da corriere@example.it: Il pacco arriva domani');
+  expect(testi).not.toContain('attacco.example');
+  await page.reload();
+  await expect(page.locator('body')).toContainText('Ho fermato un avviso nato da una mail', { timeout: 10_000 });
+  await expect(page.locator('body')).not.toContainText('confermare subito le credenziali');
+});
+
+test('col guardiano giù l\'avviso resta in coda e compare quando il guardiano torna', async ({ app }) => {
+  await home(app);
+  await guardiano(app, 'giu');
+  const r = await proponi(app, { testo: 'Tua sorella chiede se domenica vieni a pranzo.', fonte: { tipo: 'mail', mittente: 'sara@example.it' } });
+  expect(r.esito).toBe('attesa');
+  let testi = await testiAvvisi(app);
+  expect(testi).not.toContain('domenica vieni a pranzo');
+  expect(testi).toContain('in attesa del controllo di sicurezza');
+  await guardiano(app, 'su');
+  const g = await app.evaluate(async (_e, MODULO) => process.mainModule.require(MODULO).riprova(), MODULO);
+  expect(g.fatti).toBe(1);
+  testi = await testiAvvisi(app);
+  expect(testi).toContain('Da sara@example.it: Tua sorella chiede se domenica vieni a pranzo.');
+});
