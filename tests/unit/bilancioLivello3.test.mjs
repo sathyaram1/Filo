@@ -229,8 +229,8 @@ test('sentinella: i nomi dei bilanci sono gli stessi nella regola, nelle tabelle
   assert.deepEqual(chiavi, R.CAP_KEYS, 'i campi guidati da CAP_FIELDS, nello stesso ordine');
   // Il blocco da non-owner è una lista scritta a mano fuori da CAP_FIELDS: un
   // campo che ci manca resta scrivibile a chiunque.
-  const gate = /function applyAutoModeGate\(\) \{([\s\S]*?)\n  \}/.exec(js);
-  assert.ok(gate, 'applyAutoModeGate in manage.js');
+  const gate = /function applyAutoModeGate\(\) \{([\s\S]*?)\n {4}\}/.exec(js);
+  assert.ok(gate, 'applyAutoModeGate in manageAutomazioni.js');
   for (const k of R.CAP_KEYS) {
     const K = k.replace('cap', 'Cap');
     assert.match(gate[1], new RegExp(`\\bmg${K}\\b`), `mg${K} manca dal blocco da non-owner`);
