@@ -74,7 +74,7 @@ module.exports = function register(on, ctx) {
         try { require('../contatoriSicurezza').misura('tetto', `automatiche_${fermo.gruppo}`); } catch (_) {}
         const I18n = globalThis.SN_I18N;
         const frase = I18n ? I18n.t('toast_tetto_precarico', fermo.tetto) : '';
-        if (frase) try { spingiAllaScheda(sender.wc, { type: MSG.SHOW_TOAST, text: frase, duration: 9000 }, { inVista: true }); } catch (_) {}
+        if (frase) try { spingiAllaScheda(sender.wc, { type: MSG.SHOW_TOAST, text: frase, duration: 9000, tipo: 'tetto_automatiche' }, { inVista: true }); } catch (_) {}
       }
       return !fermo;
     };
