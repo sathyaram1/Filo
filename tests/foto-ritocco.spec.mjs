@@ -24,6 +24,19 @@ const misure = (img) => img.evaluate(async (el) => {
 });
 const strumento = (p, id) => p.locator(`.pd-pannello .pd-elemento[data-elemento="${id}"]`);
 
+test('home: la foto ingrandita a pannello chiuso ha solo la striscia sul bordo destro, che col clic apre gli strumenti', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const { page, imgs } = await fotoInRisposta(app, openTab);
+  await imgs.first().click();
+  await expect(page.locator('#lightbox.open img')).toBeVisible();
+  await page.mouse.move(400, 300);
+  await page.screenshot({ path: `${SHOTS}/foto-ritocco-home-chiuso.png` });
+  await expect(page.locator('.pd-striscia')).toBeVisible();
+  await page.locator('.pd-striscia').click();
+  await expect.poll(() => aperto(page)).toBe(true);
+  await expect(strumento(page, 'ritaglia')).toBeVisible();
+});
+
 test('home: la foto ingrandita apre gli strumenti dal bordo destro; ruotata, ritagliata, copiata; Esc chiude prima il pannello', async ({ app, openTab }) => {
   test.setTimeout(150_000);
   const { page, imgs } = await fotoInRisposta(app, openTab);
