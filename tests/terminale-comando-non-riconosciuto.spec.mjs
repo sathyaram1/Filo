@@ -68,9 +68,10 @@ test('#2873 un comando distruttivo riconosciuto dopo una lettura tiene «non è 
   test.setTimeout(90_000);
   const page = await compitoDopoUnaRicerca(app);
   try {
-    await modelloFinto(app, [{ text: 'Ripristino.', toolCalls: [comando('r1', 'git reset --hard', 'Ripristino il progetto')] }, { text: 'Aspetto il tuo OK.' }]);
-    await chiedi(page, 'butta via le modifiche');
-    const testo = await riquadroDelComando(page, 'Ripristino il progetto');
+    // chmod Filo lo riconosce: cambia i permessi, costo 3 e non «per sempre» (quello dopo una lettura è un no).
+    await modelloFinto(app, [{ text: 'Cambio i permessi.', toolCalls: [comando('r1', 'chmod 600 appunti.txt', 'Cambio i permessi')] }, { text: 'Aspetto il tuo OK.' }]);
+    await chiedi(page, 'rendi privati gli appunti');
+    const testo = await riquadroDelComando(page, 'Cambio i permessi');
     expect((await confirmState(page)).hasInput).toBe(true);
     expect(testo).toContain(VECCHIA);
     expect(testo).not.toContain(NUOVA);
