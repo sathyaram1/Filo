@@ -385,7 +385,12 @@
   }
   // Ogni strumento si ridisegna da solo quando la sessione o il suo stato cambiano: spento senza una foto pronta.
   function vivo(host, aggiorna) {
+    let visto = false;
+    let smetti = null;
     const fai = () => {
+      // Il pannello ha tolto il nodo (strumento levato, app cambiata): smette di ascoltare.
+      if (host.isConnected) visto = true;
+      else if (visto) { if (smetti) smetti(); return; }
       const s = attiva && attiva.pronta() ? attiva : null;
       host.classList.toggle('fr-spento', !s);
       for (const el of host.querySelectorAll('button, input')) el.disabled = !s;
