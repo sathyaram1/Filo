@@ -2171,7 +2171,7 @@ test('#2986 — restano 3: separatori veri, stringhe ambigue e programmi che ese
   for (const [nome, ctx] of [...Object.entries(SHELL_2986), ['nessuno', undefined]]) {
     for (const cmd of ['git grep "a" | rm x', 'echo "a`"|b"', 'git grep "a$(x)|b"', 'bash -c "ls|rm x"',
       'powershell -Command "dir; del x"', 'cmd /c "dir & del x"', 'Invoke-Expression "ls; rm x"', 'ssh host "ls; rm x"',
-      'xargs "a|b"', 'git config alias.x "!ls|rm x"', 'git config --global core.editor "code;touch x"',
+      'xargs "a|b"', 'git config alias.log "!ls|rm x"', 'git config --global core.editor "code;touch x"',
       'git grep "a\\"|rm x"', 'git grep "a""|rm x"', 'git grep "a|b', 'git grep \\"a|rm x\\"', 'git grep "a${x}|b"',
       'tar -xf a.tar --to-command="sh -c x"', 'tar -xf a.tar --checkpoint=1 --checkpoint-action=exec="rm x;y"',
       'zip -T -TT "rm x;y" a.zip b', 'git grep "a" "b" > out.txt', 'git grep "a\r\n|b"', 'git --% grep "a|b"']) {
