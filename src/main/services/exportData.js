@@ -577,6 +577,7 @@ const REGOLE_IMPORT = {
   // #536 — quello che il guardiano ha fermato su QUESTO profilo: testo dettato da altri, un backup non lo riscrive.
   FILO_TESTI_FERMATI: 'stato',
   FILO_TESTI_FERMATI_TOLTE: 'stato',
+  FILO_AVVISI_IN_ATTESA: 'stato',
   FILO_NOTES: 'contenuto',
   FILO_TIMERS: 'sveglie',
   FILO_NOTIFICATIONS: 'stato',
