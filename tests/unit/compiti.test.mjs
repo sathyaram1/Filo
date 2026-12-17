@@ -78,6 +78,21 @@ test('«non prima di» (#2014): ritardi, date in ora italiana, ISO con la zona; 
     assert.match(r.testo, attesa, v);
   }
   assert.equal(K.leggiNonPrimaDi(undefined, adesso).ok, false);
+  assert.equal(ms(adesso + H), adesso + H, 'in ms, come la manda la pagina al main');
+  assert.match(K.leggiNonPrimaDi(adesso - H, adesso).testo, /già passato/);
+  assert.match(K.leggiNonPrimaDi(Number.NaN, adesso).testo, /non è un giorno/);
+});
+
+test('un compito nuovo porta «non prima di» in ms; vuoto parte al suo turno; storto non passa', () => {
+  const adesso = Date.UTC(2026, 11, 17, 21, 0);
+  const base = { titolo: 'Revisione di sicurezza', istruzioni: 'Leggi i canali.', urgenza: 45 };
+  assert.equal(K.validaNuovo(Object.assign({ nonPrimaDi: '+2h' }, base), undefined, adesso).compito.nonPrimaDi, adesso + 2 * 60 * 60 * 1000);
+  for (const vuoto of [undefined, null, '', '   ']) {
+    const v = K.validaNuovo(Object.assign({ nonPrimaDi: vuoto }, base), undefined, adesso);
+    assert.equal(v.ok, true);
+    assert.equal('nonPrimaDi' in v.compito, false, String(vuoto));
+  }
+  assert.match(K.validaNuovo(Object.assign({ nonPrimaDi: 'dopodomani' }, base), undefined, adesso).testo, /non è una data e ora/);
 });
 
 test('ambiti di un compito: quelli attivi del server; senza, quelli attivi del codice', () => {
