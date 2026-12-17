@@ -84,8 +84,14 @@ test('home: la foto ingrandita apre gli strumenti dal bordo destro; ruotata, rit
   await expect.poll(async () => misure(grande)).toEqual(ritagliata);
 
   // Copia: negli appunti c'è la foto modificata.
-  await strumento(page, 'esporta').locator('button', { hasText: 'Copia' }).click();
-  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readImage().getSize())).toEqual({ width: ritagliata.w, height: ritagliata.h });
+  await strumento(page, 'esporta').locator('button[aria-label="Copia la foto modificata"]').click();
+  await expect.poll(() => app.evaluate(async ({ clipboard, nativeImage }) => {
+    for (const v of await clipboard.read()) {
+      if (!v.types.includes('image/png')) continue;
+      return nativeImage.createFromBuffer(Buffer.from(await (await v.getType('image/png')).arrayBuffer())).getSize();
+    }
+    return null;
+  })).toEqual({ width: ritagliata.w, height: ritagliata.h });
 
   // Esc: prima il pannello, poi la foto; chiusa la foto la striscia se ne va.
   await page.mouse.move(200, 200);
