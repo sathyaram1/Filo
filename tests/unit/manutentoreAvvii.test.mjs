@@ -21,7 +21,7 @@ test('il quadro del manutentore porta i tempi d\'avvio per routine sotto le paus
   assert.deepEqual(righe.slice(da + 1, da + 4), [
     '- A: accese 40, arrivate 38, mediana 4.5 min, massimo 9 min, oltre la soglia 0',
     '- riservati: accese 12, arrivate 10, mediana 8 min, massimo 23.4 min, oltre la soglia 1',
-    '- serverB: accese 2, arrivate 0, mediana - min, massimo - min, oltre la soglia 0'.replace(/- min/g, '-'),
+    '- serverB: accese 2, arrivate 0, mediana -, massimo -, oltre la soglia 0',
   ]);
 });
 
