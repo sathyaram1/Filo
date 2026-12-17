@@ -13,7 +13,8 @@ const incognito = () => { try { return require('../shim/storage').inIncognito();
 // Un giudizio sta in poche centinaia di token: oltre questo il modello non risponde più, non sta pensando.
 const ATTESA_MS = 20000;
 const TENTATIVI = 2;
-// Il registro serve a capire se il guardiano grida al lupo: largo, mesi d'uso. Oltre, la Preferenza dice quanti ne ha tolti.
+// Il registro serve a capire se il guardiano grida al lupo: largo, mesi d'uso. Oltre, la pagina Sicurezza dice quante
+// voci vecchie ha tolto (`tolte`).
 const CAP = 1000;
 
 // Le dipendenze vere arrivano al primo uso: impostazioniEffettive carica handlers, che carica questo modulo.
