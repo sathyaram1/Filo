@@ -7,6 +7,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { confirmText, clickConfirm } from './helpers/confirm.mjs';
+import { chatAccanto } from './helpers/chatAccanto.mjs';
 
 const OSTILE = 'filo-853.invalid';
 const RISPOSTA_BELLA = 'Il **grassetto** resta.\n\n- la [guida](https://example.com/guida) si apre\n- secondo punto';
