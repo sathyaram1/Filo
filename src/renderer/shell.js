@@ -2438,6 +2438,15 @@
             const url = a.apriFilo;
             return { label: a.label, onClick: () => api.tabs.open(url) };
           }
+          // #1509 — «Segnala» su un avviso di Filo: la segnalazione già scritta si apre in una home nuova.
+          if (a && typeof a.segnala === 'string' && a.segnala && !a.onClick && MSG_FILO.AVVISO_SEGNALA) {
+            const testo = a.segnala;
+            const fallito = (r) => NOTIFS.show((r && r.error) || 'Non sono riuscito ad aprire la segnalazione', { tipo: 'segnalazione_non_aperta' });
+            return {
+              label: a.label,
+              onClick: () => api.message({ type: MSG_FILO.AVVISO_SEGNALA, testo }).then((r) => { if (!r || r.ok === false) fallito(r); }, () => fallito(null)),
+            };
+          }
           // #1357.2 — il nome che Filo non ha saputo dare: la casella per scriverlo, nella pagina Download.
           if (a && a.rinominaDownloadId && !a.onClick) {
             const id = a.rinominaDownloadId;

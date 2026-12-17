@@ -632,6 +632,8 @@
     // I riquadri di Filo su un sito nello strato sopra la scheda (#1509.1). Aperto ai siti: chi apre è il content script
     // della scheda, e il riquadro nasce dove il sito non lo vede.
     RIQUADRO_APRI: 'riquadro_apri',                  // { tipo: feedback|modifica|redteam|risposta|aiuto, dati } → { ok, id }
+    // Un tasto destro o una selezione dell'utente su un sito (#1509.2): lo strato nasce prima del riquadro. {} → { ok }
+    RIQUADRI_PREPARA: 'riquadri_prepara',
     RIQUADRO_SOSTITUISCI: 'riquadro_sostituisci',    // main → content script { id, testo }: Sostituisci della Modifica
     // L'Aiuto di un sito sta nello strato (#1509.3) e lavora sulla pagina sotto: lo strato chiede, il frame principale
     // della pagina fa e risponde; la pagina gli manda i gesti dell'utente sui passi indicati.
@@ -687,9 +689,9 @@
     // Broadcast main→content per un toast di sistema (es. esito differito di un invio).
     // Lo mostra solo la scheda in primo piano. { text, duration? }
     SHOW_TOAST: 'show_toast',                      // { text, duration?, rimedio?, segnala? (testo già scritto per «Invia feedback»), avviso? (id in coda) }
-    // Un avviso in coda nel main (#1478.1, `avviso` di SHOW_TOAST) lo prende la pagina che lo mostra adesso; senza `id`
-    // tutti quelli in coda. Solo il frame principale della scheda attiva. { id? } → { ok, avvisi: [SHOW_TOAST…] }
-    AVVISI_IN_CODA: 'avvisi_in_coda',
+    // «Segnala» su un avviso di Filo nella barra (#1478, #1509): la segnalazione già scritta si apre in una home nuova.
+    // Solo dalle superfici di Filo. { testo } → { ok }
+    AVVISO_SEGNALA: 'avviso_segnala',
     // F4 — l'avviso della segnalazione automatica (#784.6): la segnalazione aspetta che si chiuda. «Annulla» la ferma
     // (partita, la ritira solo l'owner; `frase` dice perché no); chiuso senza Annulla, parte. Solo dalle superfici di
     // Filo e solo per un `id` che questo Filo ha messo nell'avviso (#784.3). { id } → { ok, frase? }

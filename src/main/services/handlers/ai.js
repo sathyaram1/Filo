@@ -4,7 +4,7 @@
 module.exports = function register(on, ctx) {
   const {
     MSG, handleAIRequest, getEffectiveSettings, modelForAction, buildAttemptChain,
-    providerRouting, openWeightsBlockReason, modelGate, avvisiFuoriPolitica,
+    providerRouting, openWeightsBlockReason, modelGate,
     Defaults, isAdmin, broadcastToTabs, controllaUscita: portaUscite, ricordaLettoDallAiuto, segnaLetturaAiuto, winOf,
     segnaPaginaDiFiloNellAiuto,
   } = ctx;
@@ -16,7 +16,6 @@ module.exports = function register(on, ctx) {
   const ContatoriServizio = require('../contatoriServizio');
   const { daPaginaNonDiFilo, daUnSito } = require('./origine');
   const { richiestaAIDaUnSito } = require('../impostazioniPerOrigine');
-  const { mittenteDavanti } = require('../davantiAgliOcchi');
   // Ogni blocco della porta si conta fra le uscite fermate (#1474), qualunque porta arrivi da ctx.
   const controllaUscita = ContatoriSicurezza.contaUscite(portaUscite);
 
@@ -206,17 +205,6 @@ module.exports = function register(on, ctx) {
       return chiedi(senzaFoto);
     }
   }
-
-  // Gli avvisi fuori politica in coda (#1478.1) li prende solo la pagina davanti agli occhi, nel suo frame principale:
-  // un riquadro, una scheda dietro o la home pronta in riserva li toglierebbero a chi li deve vedere.
-  on(MSG.AVVISI_IN_CODA, async (msg, sender) => {
-    const principale = !(sender && sender.frame && sender.frame.parent);
-    const davanti = !!sender && !sender.strato && principale && mittenteDavanti(sender, msg && msg.fuoco);
-    if (!davanti || !avvisiFuoriPolitica) return { ok: true, avvisi: [] };
-    const id = typeof (msg && msg.id) === 'string' ? msg.id : '';
-    // La scheda che li chiede è davanti: un avviso che lei dice già in un altro modo (la riga del ripiego) non esce.
-    return { ok: true, avvisi: avvisiFuoriPolitica.prendi(id, { scheda: sender.wc }) };
-  });
 
   const tettoAutomatiche = require('../tettoAutomatiche').crea();
   const { spingiAllaScheda } = require('../impostazioniPerOrigine');

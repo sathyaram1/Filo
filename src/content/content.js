@@ -377,13 +377,6 @@
       onRuntimeMessage(msg, sender, sendResponse);
       return true; // mantieni il canale aperto per sendResponse asincrono
     });
-    // Tornati su Filo da un'altra applicazione, o arrivati in una scheda dopo un sito spento: gli avvisi rimasti in coda
-    // arrivano qui (#1478.1).
-    if (!IS_SUBFRAME) {
-      window.addEventListener('focus', () => { prendiAvvisiInCoda(); });
-      prendiAvvisiInCoda();
-    }
-
     // Marker per i test: `filoReady` dice solo che i moduli sono caricati, questo che i
     // listener sono attivi, spellcheck compreso. Innocuo a runtime.
     try { document.documentElement.dataset.filoContentReady = '1'; } catch (_) {}
@@ -1106,17 +1099,6 @@
     Popup?.showToast?.(String(msg.text || ''), {
       duration: Number(msg.duration) || 2800, rimedio: msg.rimedio || null, segnala: typeof msg.segnala === 'string' ? msg.segnala : '',
     });
-  }
-
-  // Un avviso che il main tiene in coda (#1478.1) si prende prima di mostrarlo: chi lo prende l'ha davanti, e nessun'altra
-  // pagina lo ripete. Senza `id` quelli rimasti in coda. Se la finestra è davanti lo dice il main: il fuoco può stare sulla barra.
-  async function prendiAvvisiInCoda(id) {
-    if (IS_SUBFRAME || document.visibilityState !== 'visible' || isBlocked()) return;
-    let r = null;
-    try { r = await chrome.runtime.sendMessage({ type: MSG.AVVISI_IN_CODA, fuoco: document.hasFocus(), ...(id ? { id } : {}) }); } catch (_) { return; }
-    for (const m of (r && Array.isArray(r.avvisi) ? r.avvisi : [])) {
-      try { mostraAvviso(m); } catch (_) {}
-    }
   }
 
   // Il segno che legge il ponte del tasto destro (page-preload.js) a ogni clic, rifatto a ogni cambio dell'elenco.
@@ -3204,13 +3186,10 @@
       return;
     }
     if (msg?.type === MSG.SHOW_TOAST) {
-      // Gli avvisi di sistema appartengono alla pagina: mostrarli anche dentro
-      // ogni riquadro incorporato li duplicherebbe (#405).
+      // Solo gli avvisi su questa pagina: quelli di Filo vanno nella barra della finestra, che il sito non legge (#1509).
+      // Mostrarli anche dentro ogni riquadro incorporato li duplicherebbe (#405).
       if (IS_SUBFRAME) return;
-      try {
-        if (typeof msg.avviso === 'string' && msg.avviso) prendiAvvisiInCoda(msg.avviso);
-        else if (inVistaAdesso()) mostraAvviso(msg);
-      } catch (_) {}
+      try { if (inVistaAdesso()) mostraAvviso(msg); } catch (_) {}
       return;
     }
     // Stato della lettura condiviso fra le schede: «Interrompi lettura» deve esserci anche

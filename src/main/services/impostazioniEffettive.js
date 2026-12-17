@@ -354,10 +354,12 @@ function noteServedProvider(settings, action, result) {
   return { servedBy, violation };
 }
 
-// Un avviso per host e motivo, in coda finché la pagina in vista lo prende: la pausa di dieci minuti parte da lì (#1478.1).
+// Un avviso per host e motivo, in coda finché una finestra di Filo davanti lo mostra nella sua barra: la pausa di dieci
+// minuti parte da lì (#1478.1). Mai nel documento della pagina, che lo leggerebbe (#1509).
 const { componiFuoriPolitica, crea: creaAvvisiFuoriPolitica } = require('./avvisiFuoriPolitica');
-const AvvisiFuoriPolitica = creaAvvisiFuoriPolitica({ manda: (m) => broadcastToTabs(m) });
-// Tornati su Filo dalla barra delle schede, o su una scheda scelta da lì, la pagina non riceve il fuoco: li si ripropone.
+const { avvisoDiFilo } = require('./avvisoFinestra');
+const AvvisiFuoriPolitica = creaAvvisiFuoriPolitica({ manda: (m) => avvisoDiFilo(m, { soloDavanti: true }) });
+// Tornati su Filo da un'altra applicazione: quelli rimasti in coda si offrono di nuovo.
 globalThis.SN_AVVISI_FUORI_POLITICA = AvvisiFuoriPolitica;
 try { require('electron').app.on('browser-window-focus', () => AvvisiFuoriPolitica.riproponi()); } catch (_) {}
 function avvisaFuoriPolitica(settings, why, servedBy, model, action) {
@@ -458,7 +460,7 @@ async function riportaSceltePerse() {
   const text = perse.length === 1
     ? `Il modello che avevi scelto per ${nomi} non c'è più: torna quello predefinito.`
     : `I modelli che avevi scelto per ${nomi} non ci sono più: tornano quelli predefiniti.`;
-  broadcastToTabs({ type: MSG.SHOW_TOAST, text, duration: 8000 });
+  avvisoDiFilo({ text, duration: 8000, tipo: 'modello_scelto_perso' });
   return perse;
 }
 

@@ -1,6 +1,6 @@
 // Su un sito i riquadri di Filo (spiegazione, Modifica, feedback, attacco red-team) non entrano nel suo documento: li
-// apre il main nello strato sopra la scheda (#1509.1). Qui si chiede l'apertura e si fa sulla pagina quello che il
-// riquadro decide (Sostituisci). Regole: patterns/i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md
+// apre il main nello strato sopra la scheda (#1509.1). Qui si chiede l'apertura (e lo strato prima, #1509.2) e si fa
+// sulla pagina quello che il riquadro decide (Sostituisci). Regole: patterns/i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md
 
 (function (global) {
   'use strict';
@@ -48,5 +48,29 @@
     });
   } catch (_) {}
 
-  global.SN_RIQUADRI_SOPRA = { apri };
+  // Il menu del tasto destro aperto (menuNelloStrato.js) o una selezione dell'utente dicono che un riquadro sta per
+  // arrivare: lo strato nasce adesso e il primo riquadro non aspetta la sua nascita (#1509.2).
+  const PREPARA_OGNI_MS = 5000;
+  let preparatoAlle = 0;
+  function prepara() {
+    if (inPaginaDiFilo || global.SN_FILO_UI?.nelloStrato || global.__snFiloSpento === true) return;
+    const ora = Date.now();
+    if (ora - preparatoAlle < PREPARA_OGNI_MS || !MSG.RIQUADRI_PREPARA || !global.chrome?.runtime?.sendMessage) return;
+    preparatoAlle = ora;
+    Promise.resolve(global.chrome.runtime.sendMessage({ type: MSG.RIQUADRI_PREPARA })).catch(() => {});
+  }
+  // Solo una selezione fatta dall'utente: una fatta dal sito non costa memoria.
+  function dopoUnGesto(e) {
+    if (!e || !e.isTrusted) return;
+    let sel = null;
+    try { sel = global.getSelection(); } catch (_) { sel = null; }
+    if (sel && !sel.isCollapsed && String(sel).trim()) prepara();
+  }
+  if (!inPaginaDiFilo) {
+    for (const tipo of ['mouseup', 'keyup']) {
+      try { global.addEventListener(tipo, dopoUnGesto, { capture: true, passive: true }); } catch (_) {}
+    }
+  }
+
+  global.SN_RIQUADRI_SOPRA = { apri, prepara };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
