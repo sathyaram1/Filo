@@ -48,6 +48,8 @@ test('tasto destro sull\'avviso: Posponi ferma la suoneria e il timer risuona fr
   expect(t.durataMs, 'posporre non cambia la durata del timer').toBe(10 * MIN);
 
   // L'orologio va avanti di cinque minuti: risuona, e Ripeti lo fa ripartire coi suoi 10 minuti, non coi 25 della pausa.
+  // Prima un giro del guardiano delle sveglie (5 s): così vede che ha smesso, come nei cinque minuti veri.
+  await shell.waitForTimeout(6000);
   await app.evaluate(async () => {
     const l = await globalThis.SN_STORAGE.getRaw('filo_timers');
     l[0].endsAt = new Date(Date.now() - 1000).toISOString();
