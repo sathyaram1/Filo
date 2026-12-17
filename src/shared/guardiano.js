@@ -179,7 +179,7 @@
   const RIGA_ATTESA = 'Ho la risposta, ma il controllo di sicurezza non ha risposto e non te la mostro senza. La trovi con «Mostra», o chiedimelo di nuovo fra poco.';
 
   global.SN_GUARDIANO = Object.freeze({
-    MOTIVI, CHIAVI, SISTEMA, MAX_TESTO, AVVISO_TESTO_FERMATO,
+    MOTIVI, CHIAVI, SISTEMA, MAX_TESTO, AVVISO_TESTO_FERMATO, MOTIVO_ATTESA, RIGA_ATTESA,
     domanda, leggi, collegamenti, stessoModello, indipendenti, costoConSegreto,
     rigaRisposta, frasePannello, fraseSenzaControllo, richiestaRiscrittura,
   });
