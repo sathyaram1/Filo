@@ -549,8 +549,16 @@ test('git — alias e cartella dei modelli non portano un programma sotto un nom
   for (const cmd of ['git clone https://github.com/a/b', 'git init']) {
     assert.equal(lvl(cmd), 2, `"${cmd}" dovrebbe restare livello 2`);
   }
-  // Scrivere un alias chiede comunque «conferma» (#2621).
-  for (const cmd of ['git config --global alias.co checkout', 'git config alias.st status']) assert.equal(lvl(cmd), 3, cmd);
+  // Un alias chiede «conferma» solo col nome di un comando che il classificatore crede di git (#2621.1): git ignora
+  // l'alias che copre un suo comando, e un nome che il classificatore non conosce chiede già quando lo si usa.
+  for (const cmd of ['git config alias.status "!rm -rf x"', 'git config --global alias.log x', 'git config alias.a.b x',
+    'git config alias.x_y x']) assert.equal(lvl(cmd), 3, cmd);
+  for (const cmd of ['git config --global alias.co checkout', 'git config alias.st status', 'git config alias.pop "!python3 x.py"']) {
+    assert.equal(lvl(cmd), 2, cmd);
+  }
+  // La stessa regola vale per la sonda delle impostazioni del repository, che una lettura guarda prima di partire.
+  assert.equal(C.gitConfigLancia('local\talias.st=status'), false);
+  assert.equal(C.gitConfigLancia('local\talias.log=!python3 evil.py'), true);
 });
 
 test('git fetch/pull/push/clone — il programma del trasporto scritto nel comando vale 3, come la sua chiave (#2619)', () => {
