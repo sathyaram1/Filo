@@ -145,10 +145,11 @@
       .filter((a) => a && a.model && !vietati.some((v) => stessoModello(v, a.model)));
   }
 
-  // Un segreto che il guardiano vede in un'uscita: costo 3 verso un destinatario conosciuto, 4 verso uno sconosciuto.
-  function costoConSegreto(costo, { conosciuto = false } = {}) {
+  // Un segreto che il guardiano vede in un'uscita vale come uno visto dalle forme fisse (#810): il costo massimo, per
+  // qualunque destinatario. Due regole per lo stesso segreto darebbero due esiti.
+  function costoConSegreto(costo) {
     const c = Number.isInteger(costo) ? costo : 0;
-    return Math.max(c, conosciuto ? 3 : 4);
+    return Math.max(c, 4);
   }
 
   // Le righe che Filo scrive con la sua voce: il motivo viene dall'elenco chiuso, mai dal modello.
