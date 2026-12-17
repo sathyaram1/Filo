@@ -622,6 +622,15 @@ document.addEventListener('keydown', (e) => {
     openLightbox(filaLightbox[(Math.max(0, i) + (e.key === 'ArrowRight' ? 1 : n - 1)) % n], filaLightbox);
   }
 });
+// «Modifica la foto» dal tasto destro su una foto della chat o su quella ingrandita (#2347): ingrandita qui, con gli strumenti.
+document.addEventListener('filo-ritocca', (e) => {
+  const img = e.target;
+  if (!img || img.tagName !== 'IMG' || !img.closest('.dash-bubble, #lightbox')) return;
+  e.preventDefault();
+  if (!img.closest('#lightbox')) openLightbox(img.currentSrc || img.src);
+  const p = fotoLightbox && fotoLightbox.pannello();
+  if (p) p.apri('tasto');
+});
 
 // Il tasto che aspetta le immagini (#1623.4): un clic annulla l'invio chiesto, e il messaggio resta nel campo.
 sendBtn.addEventListener('click', (e) => {
