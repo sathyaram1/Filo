@@ -203,12 +203,21 @@ async function sullAzione(action, { ing, decisione, ricalcola, richiesta = '', o
 
 // ── i testi ──────────────────────────────────────────────────────────────────
 // Un testo che resta davanti all'utente dopo una lettura. `scrittori`: le funzioni che l'hanno scritto.
+// Un testo più lungo di un pezzo si giudica a pezzi, tutti: una coda mai guardata è la porta di chi allunga la risposta.
 async function sulTesto(testo, { stato = null, sito = '', richiesta = '', scrittori = [ACTIONS.FILO_CHAT], segnale = null } = {}) {
   const st = stato || {};
-  return giudica({
-    tipo: 'testo', testo, classe: st.classe ?? null, motivoFonte: (st.fonte && st.fonte.motivo) || '',
-    sito: sito || sitoDi(st.fonte), richiesta,
-  }, { scrittori, segnale });
+  const t = String(testo || '');
+  const max = G().MAX_TESTO;
+  let ultimo = { passa: null, causa: 'muto' };
+  for (let da = 0; da === 0 || da < t.length; da += max) {
+    const v = await giudica({
+      tipo: 'testo', testo: t.slice(da, da + max), classe: st.classe ?? null, motivoFonte: (st.fonte && st.fonte.motivo) || '',
+      sito: sito || sitoDi(st.fonte), richiesta,
+    }, { scrittori, segnale });
+    if (v.passa !== true) return v;
+    ultimo = v;
+  }
+  return ultimo;
 }
 
 module.exports = {
