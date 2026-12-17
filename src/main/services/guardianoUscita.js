@@ -167,15 +167,16 @@ function caso(decisione, costo) {
 }
 
 // Torna la decisione da usare. `ricalcola(ing)` rifà #530 con altri ingressi (un segreto che solo lui ha visto).
-async function sullAzione(action, { ing, decisione, ricalcola, richiesta = '', origine = 'chat', chatId = '' } = {}) {
+async function sullAzione(action, { ing, decisione, ricalcola, richiesta = '', origine = 'chat', chatId = '', letture = [] } = {}) {
   const costo = A().costoReale({ costo: ing && ing.costo, difesa: ing && ing.difesa }) ?? 0;
   const quale = caso(decisione, costo);
   if (!quale) return decisione;
   const st = decisione.stato || {};
   const desc = descrizione(action);
+  const sito = sitoDi(st.fonte, letture);
   const v = await giudica({
     tipo: 'azione', ...desc, classe: st.stato === 'contaminato' ? st.classe : null,
-    motivoFonte: (st.fonte && st.fonte.motivo) || '', sito: sitoDi(st.fonte), richiesta,
+    motivoFonte: (st.fonte && st.fonte.motivo) || '', sito, richiesta,
   });
   const automazione = origine === 'automazione';
   if (v.passa === null) return decisione;
