@@ -6,6 +6,8 @@ import { test, expect } from './fixtures/electron.mjs';
 import { join } from 'node:path';
 import { rmSync } from 'node:fs';
 import { paginaDelloStrato, nelMondoDiFilo, neiRiquadri, statoDi, scrivi, clicca } from './helpers/riquadri.mjs';
+import { chatAccanto, accantoAperta } from './helpers/chatAccanto.mjs';
+import { modelloFinto, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { confermaSopraPagina, clickConfirm } from './helpers/confirm.mjs';
 import { cartellaDellaProva, BOLLETTA_MARZO } from './helpers/documentiFinti.mjs';
 import * as Gesti from './helpers/gestiVeri.mjs';
