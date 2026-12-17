@@ -393,6 +393,16 @@ test('il gancio vero: sporca per pagine web, MCP e file fuori dal repo; per i fi
     assert.deepEqual(prova('Read', { file_path: join(ROOT, 'package.json') }), [], 'dentro il progetto');
     assert.deepEqual(prova('Read', { file_path: join(dir, 'x.txt') }), [], 'dentro il repo della sessione');
     assert.deepEqual(prova('Read', { file_path: join(dirname(ROOT), 'LOCAL.md') }), []);
+    // #3293: le regole dei sotto-agenti accanto a LOCAL.md e il compito di verify-local nel repo non sporcano; gli appunti
+    // di una sessione dell'app del PC sì, perché da qui non si sa di quale sessione sono.
+    assert.deepEqual(prova('Read', { file_path: join(dirname(ROOT), 'SOTTOAGENTI-LOCALI.md') }), []);
+    assert.deepEqual(prova('Read', { file_path: join(ROOT, '.claude', 'verify-local-compito.md') }), []);
+    assert.deepEqual(prova('Read', { file_path: join(tmpdir(), 'claude', 's', '4821', 'scratchpad', 'compito.md') }), ['Read fuori dal repo (compito.md)']);
+    // #2026: agganciare filo-backup in cloud non sporca; caricare le istruzioni di un repo altrui sì.
+    assert.deepEqual(prova('mcp__Claude_Code_Remote__add_repo', { owner: 'sathyaram1', repo: 'filo-backup' }), []);
+    assert.deepEqual(prova('mcp__Claude_Code_Remote__register_repo_root', { owner: 'sathyaram1', repo: 'filo-backup', directory: '/home/user/filo-backup' }), []);
+    assert.deepEqual(prova('ToolSearch', { query: 'select:mcp__Claude_Code_Remote__add_repo,mcp__Claude_Code_Remote__register_repo_root' }), []);
+    assert.deepEqual(prova('mcp__Claude_Code_Remote__register_repo_root', { owner: 'altro', repo: 'r', directory: '/home/user/r' }), ['mcp__Claude_Code_Remote__register_repo_root (altro/r)']);
     assert.deepEqual(prova('Read', { file_path: join(casa, '.claude', 'plans', 'p.md') }, { env: { HOME: casa, USERPROFILE: casa } }), []);
     // #1211.3: nella cartella di Claude i resoconti delle altre sessioni e i cataloghi di terzi sporcano, le impostazioni no.
     const conCasa = { env: { HOME: casa, USERPROFILE: casa } };
