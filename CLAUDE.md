@@ -129,10 +129,9 @@ Mac o un Linux vero: nel report si dichiara.
 
 ## Limiti: abbondanti, e mai un taglio silenzioso
 
-Un tetto troppo stretto è già costato due volte. Prima di scriverne uno:
-**qual è il problema di un tetto ampio?** e **quanto spesso ci si
-avvicinerebbe?** Se serve una volta su cento e costa qualche credito, vince il
-tetto ampio: dimensiona sul caso peggiore realistico, con margine. Un
+Prima di scrivere un tetto: **qual è il problema di uno ampio?** e **quanto
+spesso ci si avvicinerebbe?** Se serve una volta su cento e costa qualche
+credito, vince l'ampio, dimensionato sul caso peggiore realistico con margine. Un
 troncamento silenzioso e irreversibile è quasi sempre sbagliato: chi manda deve
 saperlo (rifiuto col numero, o un avviso) e scegliere lui cosa tenere.
 
