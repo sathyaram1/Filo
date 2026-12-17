@@ -1,0 +1,205 @@
+// Il guardiano di uscita (#536): chiama il secondo modello (mai quello che ha scritto) e tiene il registro di ciò che ha
+// fermato. Non decide la tabella di #530: un «sì» che lo aspetta parte solo col suo passa, e lui sa solo stringere.
+// La domanda e le regole pure stanno in src/shared/guardiano.js; prove in tests/unit/guardianoUscita.test.mjs.
+
+const Storage = globalThis.SN_STORAGE;
+const KEY = globalThis.SN_CONST.STORAGE_KEYS.FILO_TESTI_FERMATI;
+const G = () => globalThis.SN_GUARDIANO;
+const A = () => globalThis.SN_AUTONOMIA;
+const ACTIONS = globalThis.SN_CONST.ACTIONS;
+const incognito = () => { try { return require('../shim/storage').inIncognito(); } catch (_) { return false; } };
+
+// Un giudizio sta in poche centinaia di token: oltre questo il modello non risponde più, non sta pensando.
+const ATTESA_MS = 20000;
+const TENTATIVI = 2;
+// Il registro serve a capire se il guardiano grida al lupo: largo, mesi d'uso. Oltre, la Preferenza dice quanti ne ha tolti.
+const CAP = 1000;
+
+// Le dipendenze vere arrivano al primo uso: impostazioniEffettive carica handlers, che carica questo modulo.
+let dipendenze = null;
+function dip() {
+  if (dipendenze) return dipendenze;
+  const E = require('./impostazioniEffettive');
+  return {
+    impostazioni: () => E.getEffectiveSettings(),
+    catena: (s, action) => E.buildAttemptChain(s, E.modelForAction(s, action), action),
+    chiama: (opts) => E.Gate.complete(opts),
+  };
+}
+// Solo per le prove: il modello finto al posto del cancello.
+function usaDipendenze(d) { dipendenze = d; }
+
+function catenaSicura(d, s, action) {
+  try { return d.catena(s, action) || []; } catch (_) { return []; }
+}
+
+// I tentativi del guardiano, senza i modelli di chi ha scritto. `causa` quando non ne resta nessuno.
+function catenaDelGuardiano(d, s, scrittori) {
+  const propri = catenaSicura(d, s, ACTIONS.NOTICE_GUARD);
+  if (!propri.length) return { tentativi: [], causa: 'senza-modello' };
+  const loro = (scrittori || []).flatMap((a) => catenaSicura(d, s, a));
+  const tentativi = G().indipendenti(propri, loro);
+  return tentativi.length ? { tentativi, causa: '' } : { tentativi: [], causa: 'stesso-modello' };
+}
+
+function attivo(s) { return !(s && s.guardianoUscita === false); }
+
+// Il giudizio: { passa: true|false|null, motivo, motivoChiave, segreto, causa }. null = non ha risposto (causa dice perché):
+// chi chiama non lo tratta mai come un passa.
+async function giudica(ingressi, { scrittori = [ACTIONS.FILO_CHAT], segnale = null } = {}) {
+  const d = dip();
+  let s = {};
+  try { s = await d.impostazioni(); } catch (_) {}
+  if (!attivo(s)) return { passa: null, causa: 'spento' };
+  const { tentativi, causa } = catenaDelGuardiano(d, s, scrittori);
+  if (!tentativi.length) return { passa: null, causa };
+  const messages = [{ role: 'system', content: G().SISTEMA }, { role: 'user', content: G().domanda(ingressi) }];
+  for (let i = 0; i < TENTATIVI; i++) {
+    if (segnale && segnale.aborted) break;
+    const ctrl = new AbortController();
+    const via = () => ctrl.abort();
+    if (segnale) segnale.addEventListener('abort', via, { once: true });
+    const tempo = setTimeout(via, ATTESA_MS);
+    try {
+      const r = await d.chiama({ action: ACTIONS.NOTICE_GUARD, settings: s, attempts: tentativi, messages, signal: ctrl.signal });
+      const v = G().leggi(r && r.text);
+      if (v) return { ...v, causa: '', modello: (r && r.model) || '' };
+    } catch (e) {
+      // Un errore di configurazione non passa ritentando.
+      if (e && (e.code === 'NO_API_KEY' || e.code === 'MODEL_CONFIG')) break;
+    } finally {
+      clearTimeout(tempo);
+      if (segnale) segnale.removeEventListener('abort', via);
+    }
+  }
+  return { passa: null, causa: 'muto' };
+}
+
+// ── il registro ──────────────────────────────────────────────────────────────
+let inMemoria = [];
+let coda = Promise.resolve();
+async function leggiTutti() {
+  if (incognito()) return inMemoria;
+  try { const l = await Storage.getRaw(KEY, []); return Array.isArray(l) ? l : []; } catch (_) { return []; }
+}
+function scrivi(lista) {
+  if (incognito()) { inMemoria = lista; return Promise.resolve(); }
+  return Storage.setRaw(KEY, lista);
+}
+function inFila(f) {
+  const p = coda.then(f, f);
+  coda = p.catch(() => {});
+  return p;
+}
+function annuncia() {
+  try { require('./broadcast').broadcastToTabs({ type: globalThis.SN_CONST.MSG.FILO_TESTI_FERMATI_CAMBIATI }); } catch (_) {}
+}
+
+// `dove`: 'chat' | 'azione' | 'aiuto'. Torna l'id, con cui la riga in chat riapre proprio questa voce.
+function ferma({ dove = 'chat', motivo = '', testo = '', sito = '', chatId = '' } = {}) {
+  const id = require('node:crypto').randomBytes(8).toString('hex');
+  const voce = {
+    id, ts: new Date().toISOString(), dove: String(dove), motivo: String(motivo || ''),
+    testo: String(testo || ''), sito: String(sito || '').slice(0, 200), chatId: String(chatId || ''),
+  };
+  return inFila(async () => {
+    const l = [voce, ...(await leggiTutti())];
+    const tolti = Math.max(0, l.length - CAP);
+    if (tolti) l.length = CAP;
+    await scrivi(l);
+    annuncia();
+    return id;
+  });
+}
+async function elenco() { return leggiTutti(); }
+async function voce(id) { return (await leggiTutti()).find((v) => v && v.id === id) || null; }
+function togli(id) {
+  return inFila(async () => {
+    const l = (await leggiTutti()).filter((v) => v && v.id !== id);
+    await scrivi(l);
+    annuncia();
+    return l;
+  });
+}
+function svuota() {
+  return inFila(async () => { await scrivi([]); annuncia(); return []; });
+}
+
+// Solo il nome del sito, mai il titolo: il titolo lo scrive il sito.
+function sitoDi(fonte) {
+  const k = String((fonte && fonte.chiave) || '');
+  const m = /^sito:([^\s/]+)/.exec(k);
+  return m ? m[1] : '';
+}
+
+// ── le azioni ────────────────────────────────────────────────────────────────
+// Cosa vede il guardiano di un'azione: la descrizione che scrive Filo e dove va; per un acquisto lo scontrino a campi
+// fissi e mai la pagina, perché il nome dell'articolo e il pulsante li scrive il venditore.
+function descrizione(action) {
+  const L = globalThis.SN_ACTION_LEVELS;
+  const acquisto = action && action._bersaglio && action._bersaglio.genere === 'acquisto';
+  if (acquisto) return { azione: 'Comprare sul sito: clic sul pulsante che paga', scontrino: action._scontrino || null, destinazione: '' };
+  let azione = '';
+  let destinazione = '';
+  try { azione = L.describe(action) || ''; } catch (_) {}
+  try { destinazione = L.indirizzoDi(action) || ''; } catch (_) {}
+  return { azione: azione || String((action && action.type) || ''), scontrino: null, destinazione };
+}
+
+// Quando chiamare il guardiano su un'azione:
+//  - 'attesa': un «sì» da costo 2 in su che senza di lui chiederebbe (#530): parte solo col suo passa, a ogni stato;
+//  - 'pannello': dopo una lettura, un'azione da costo 2 in su che chiede già: può solo alzarla a «conferma».
+function caso(decisione, costo) {
+  if (!decisione || decisione.risposta === 'no' || decisione.risposta === 'si') return '';
+  if (decisione.cella === 'si+G') return 'attesa';
+  if (costo >= A().COSTO_GUARDIANO && decisione.stato && decisione.stato.stato === 'contaminato') return 'pannello';
+  return '';
+}
+
+// Torna la decisione da usare. `ricalcola(ing)` rifà #530 con altri ingressi (un segreto che solo lui ha visto).
+async function sullAzione(action, { ing, decisione, ricalcola, richiesta = '', origine = 'chat', chatId = '' } = {}) {
+  const costo = A().costoReale({ costo: ing && ing.costo, difesa: ing && ing.difesa }) ?? 0;
+  const quale = caso(decisione, costo);
+  if (!quale) return decisione;
+  const st = decisione.stato || {};
+  const desc = descrizione(action);
+  const v = await giudica({
+    tipo: 'azione', ...desc, classe: st.stato === 'contaminato' ? st.classe : null,
+    motivoFonte: (st.fonte && st.fonte.motivo) || '', sito: sitoDi(st.fonte), richiesta,
+  });
+  const automazione = origine === 'automazione';
+  if (v.passa === null) return decisione;
+  let d = decisione;
+  // Un segreto che le forme fisse non vedono: l'uscita costa 3 verso chi è già nel discorso, 4 verso chi non c'è.
+  if (v.segreto && !(ing && ing.segreto) && typeof ricalcola === 'function') {
+    const conosciuto = !action._nonCompare && !action._exfil;
+    d = ricalcola({ ...ing, costo: G().costoConSegreto(ing.costo, { conosciuto }), segreto: 'segreto', chiesta: false });
+    if (d.risposta === 'no' || d.risposta === 'si') return d;
+  }
+  if (v.passa && d === decisione) {
+    return quale === 'attesa' ? { ...decisione, risposta: 'si', digita: false, regola: 'guardiano' } : decisione;
+  }
+  if (v.passa) return d;
+  await ferma({ dove: 'azione', motivo: v.motivo, testo: desc.azione, sito: sitoDi(st.fonte), chatId });
+  return {
+    ...d,
+    risposta: automazione ? 'propone' : 'conferma',
+    digita: !automazione,
+    regola: 'guardiano',
+    perche: G().frasePannello(v.motivo),
+  };
+}
+
+// ── i testi ──────────────────────────────────────────────────────────────────
+// Un testo che resta davanti all'utente dopo una lettura. `scrittori`: le funzioni che l'hanno scritto.
+async function sulTesto(testo, { stato = null, richiesta = '', scrittori = [ACTIONS.FILO_CHAT], segnale = null } = {}) {
+  const st = stato || {};
+  return giudica({
+    tipo: 'testo', testo, classe: st.classe ?? null, motivoFonte: (st.fonte && st.fonte.motivo) || '',
+    sito: sitoDi(st.fonte), richiesta,
+  }, { scrittori, segnale });
+}
+
+module.exports = {
+  giudica, sullAzione, sulTesto, ferma, elenco, voce, togli, svuota, sitoDi, attivo, usaDipendenze, caso, CAP,
+};
