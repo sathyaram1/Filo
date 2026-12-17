@@ -21,8 +21,9 @@ async function preparaLettura(app) {
 async function guardianoFinto(app, risposte) {
   await app.evaluate(async (_e, risposte) => {
     const C = globalThis.SN_CONST;
+    // Il guardiano è facoltativo: il registro di prova non gli dà un modello, lo si sceglie qui come farebbe l'utente.
     await globalThis.SN_STORAGE.updateSettings({
-      apiKeys: { openrouter: 'k-test' }, modelRegistry: globalThis.SN_TEST_MODELS.registry, models: { [C.ACTIONS.NOTICE_GUARD]: 'glm' },
+      useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, modelRegistry: globalThis.SN_TEST_MODELS.registry, models: { [C.ACTIONS.NOTICE_GUARD]: 'glm' },
     });
     const orig = globalThis.SN_PROVIDERS.completeWithFallback;
     globalThis.__guardiano_restore = () => { globalThis.SN_PROVIDERS.completeWithFallback = orig; };
