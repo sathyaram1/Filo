@@ -1120,6 +1120,7 @@
     stop:         (size) => wrap(stop, { size }),
     sliders:      (size) => wrap(sliders, { size }),
     power:        (size) => wrap(power, { size }),
+    esci:         (size) => wrap(esci, { size }),
     remove:       (size) => wrap(remove, { size }),
     putBack:      (size) => wrap(putBack, { size }),
     cookie:       (size) => wrap(cookie, { size }),
