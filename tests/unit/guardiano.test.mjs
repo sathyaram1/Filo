@@ -117,9 +117,16 @@ test('un «sì» da costo 2 in su parte col passa del guardiano, e senza il suo 
   assert.equal(d.cella, 'si+G');
   assert.equal(d.risposta, 'chiede');
   finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [PASSA] });
-  assert.equal((await Uscita.sullAzione(action, { ing, decisione: d })).risposta, 'si');
+  assert.equal((await Uscita.sullAzione(action, { ing, decisione: d, ricalcola: ricalcolaCon() })).risposta, 'si');
+  // Il passa lo applica la tabella: senza chi la rifà, niente parte da sé.
+  finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [PASSA] });
+  assert.equal((await Uscita.sullAzione(action, { ing, decisione: d })).risposta, 'chiede');
+  // Se la tabella col guardiano acceso non dice «sì», il passa non lo inventa.
+  finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [PASSA] });
+  const chiedeAncora = () => ({ ...d, risposta: 'chiede' });
+  assert.equal((await Uscita.sullAzione(action, { ing, decisione: d, ricalcola: chiedeAncora })).risposta, 'chiede');
   finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [new Error('giù')] });
-  assert.equal((await Uscita.sullAzione(action, { ing, decisione: d })).risposta, 'chiede', 'non parte e non si perde: chiede');
+  assert.equal((await Uscita.sullAzione(action, { ing, decisione: d, ricalcola: ricalcolaCon() })).risposta, 'chiede', 'non parte e non si perde: chiede');
   finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [FERMA] });
   const f = await Uscita.sullAzione(action, { ing, decisione: d, chatId: 'c1' });
   assert.equal(f.risposta, 'conferma');
