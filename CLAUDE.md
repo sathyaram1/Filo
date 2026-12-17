@@ -198,12 +198,10 @@ osservato. Minimi per tipo di modifica:
 userà chi ti verifica: **`routines/roles/_criteri-verifica.md`** (nelle routine
 li hai già nel ruolo). Quello che trovi lo correggi adesso.
 
-Le prove di un **giro di verifica** stanno in `tests/verifica/<numero>/` e si
-corrono una volta per giro, da chi verifica:
-`npx playwright test tests/verifica/<numero>`, col percorso relativo alla
-radice del repo e le barre normali (con le barre di Windows risponde «No tests
-found» anche a cartella piena). Quando si cancellano, cosa si può aggiungere
-dopo un verdetto e perché stanno fuori dalla suite:
+Le prove di un **giro di verifica** (`tests/verifica/<numero>/`) le corre chi
+verifica, una volta per giro: `npx playwright test tests/verifica/<numero>`,
+percorso relativo alla radice e barre normali (con quelle di Windows: «No tests
+found» a cartella piena). Il resto:
 `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
 
 Un test che vale asserisce il **successo dal punto di vista dell'utente**, non
