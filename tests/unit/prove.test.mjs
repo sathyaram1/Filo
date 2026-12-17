@@ -134,9 +134,11 @@ test('la regola per chi lavora: il gusto che si prova non è una domanda, e il m
   const claude = piatto(readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8'));
   const ini = claude.slice(claude.indexOf('## Iniziativa'), claude.indexOf('## Verifica'));
   assert.match(ini, /\*\*Gusto che si prova\*\*: un dubbio di estetica, disposizione o movimento/);
-  assert.match(ini, /aggiungi la prova a `src\/shared\/prove\.js`/);
-  assert.match(ini, /Restano domande i dubbi sui dati dell'utente, sulla sicurezza, sulla direzione del prodotto/);
-  assert.match(ini, /Al massimo due prove per pacchetto/);
+  assert.match(ini, /patterns\/il-gusto-che-costa-poco-si-mette-in-prova\.md/);
+  const regola = piatto(readFileSync(join(ROOT, 'patterns', 'il-gusto-che-costa-poco-si-mette-in-prova.md'), 'utf8'));
+  assert.match(regola, /aggiungi la prova a `src\/shared\/prove\.js`/);
+  assert.match(regola, /Restano domande i dubbi sui dati dell'utente, sulla sicurezza, sulla direzione del prodotto/);
+  assert.match(regola, /Al massimo due prove per pacchetto/);
   const { readRoleInstructions } = await import('../../scripts/dispatch.mjs');
   for (const [ruolo, opts] of [['new-work', {}], ['fixer', {}], ['verifier', { scope: 'pieno' }]]) {
     assert.match(piatto(readRoleInstructions(ruolo, opts)), /Gusto che si prova/, `${ruolo}: manca il rimando alla regola`);
