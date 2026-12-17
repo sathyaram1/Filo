@@ -21,6 +21,8 @@ const stato = (app) => app.evaluate(({ BrowserWindow }) => {
     fila: f && f.mostrata() ? f.vista.getBounds() : null,
     activeId: tm.activeId,
     ids: tm.tabs.map((x) => x.id),
+    finestra: w.getContentSize(),
+    diSistema: w.isFullScreen(),
   };
 });
 const schermoIntero = (app, on) => app.evaluate(({ BrowserWindow }, v) => {
