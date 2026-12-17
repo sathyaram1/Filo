@@ -112,7 +112,10 @@
   const peggiore = (a, b) => {
     const l = b.level > a.level ? b : a;
     const k = costoDi(b) > costoDi(a) ? b : a;
-    return costoDi(k) === costoDi(l) ? l : { ...l, costo: costoDi(k), motivoCosto: k.motivoCosto || k.motivo };
+    if (costoDi(k) === costoDi(l)) return l;
+    // Il pezzo non riconosciuto segue il suo perché (#2873).
+    const pezzoCosto = k.motivoCosto ? k.pezzoCosto : k.pezzo;
+    return { ...l, costo: costoDi(k), motivoCosto: k.motivoCosto || k.motivo, ...(pezzoCosto ? { pezzoCosto } : {}) };
   };
 
   // Variabili che portano percorsi, nomi o valori della shell, non segreti: la
