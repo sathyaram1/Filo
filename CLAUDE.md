@@ -273,7 +273,7 @@ npm run test:shoot         # cattura visiva della finestra reale
   in `patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`.
 - **I rossi d'ambiente noti** stanno in `tests/rossi-noti.json`: un rosso che
   non è lì dentro è una regressione.
-- **Nel contenitore delle routine** (Linux senza schermo) `npx playwright test` si accende da solo uno schermo virtuale con la sandbox spenta (uno per lavoratore con `--workers` > 1), o si ferma subito dicendo cosa manca (`scripts/lib/schermo-virtuale.mjs`, dal globalSetup); lo stesso fanno da sé `test:smoke`, `test:shoot`, `test:explore` e `test:prova`.
+- **Nel contenitore delle routine** (Linux senza schermo) spec e script che aprono Filo si accendono da soli lo schermo virtuale, o dicono cosa manca (`scripts/lib/schermo-virtuale.mjs`).
 - Modelli per `test:explore`: open via OpenRouter, chiave in
   `tests/agent/.env`, MAI chiavi del produttore dei pesi (politica modelli).
 
