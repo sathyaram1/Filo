@@ -46,16 +46,17 @@ class FilaSchermoIntero {
     let a = null;
     try { a = this.tm._areaPagina(); } catch (_) { a = null; }
     if (!a || !(a.width > 0)) { this._togli(); return; }
+    const entra = !this.mostrata();
     // Il tema si rilegge a ogni discesa: un cambio in Preferenze vale dalla prossima.
-    if (!this.mostrata()) this._leggiTema().then(() => this.aggiorna()).catch(() => {});
+    if (entra) this._leggiTema().then(() => this.aggiorna()).catch(() => {});
     vista.setBounds({ x: a.x, y: a.y, width: a.width, height: Math.min(ALTEZZA, Math.max(0, a.height)) });
     this._inCima();
     vista.setVisible(true);
-    this.aggiorna();
+    this.aggiorna({ entra });
   }
 
   // Le schede sono cambiate (sessione.js, _broadcast): la fila in vista si ridisegna.
-  aggiorna() {
+  aggiorna({ entra = false } = {}) {
     if (!this.mostrata() || !this.pronta) return;
     const tm = this.tm;
     const schede = (tm.tabs || []).map((t) => ({
