@@ -367,3 +367,39 @@ test('istanze dei ricorrenti e unioni col loro nome; chi aspetta dice perché; g
   const crea = await page.evaluate(() => window.__cp.inviati.find((m) => m.type === 'compito_crea'));
   expect(crea.compito.ambito).toBe('notizie');
 });
+
+test('#2014: un compito si programma con «non prima di»: si rifiuta storto, parte con l’ora e la riga la dice', async ({ openTab }) => {
+  const page = await apri(openTab);
+  await page.locator('#mgCpNuovoApri').click();
+  await expect(page.locator('#mgCpQuando')).toHaveAttribute('placeholder', 'al suo turno');
+  await page.locator('#mgCpTitolo').fill('Revisione di sicurezza');
+  await page.locator('#mgCpIstruzioni').fill('Rileggi i canali delle routine.');
+  for (const [storto, motivo] of [['domani', /«domani» non è una data e ora/], ['30/02/2027 10:00', /non è un giorno o un'ora che esiste/], ['01/01/2020 09:00', /è già passato/]]) {
+    await page.locator('#mgCpQuando').fill(storto);
+    await page.locator('#mgCpCrea').click();
+    await expect(page.locator('#mgCpMsg')).toContainText(motivo);
+  }
+  expect(await page.evaluate(() => window.__cp.inviati.filter((m) => m.type === 'compito_crea').length)).toBe(0);
+
+  await page.locator('#mgCpQuando').fill('+2h');
+  await page.screenshot({ path: 'tests/.shots/manage-compiti-non-prima-di.png' });
+  const prima = Date.now();
+  await page.locator('#mgCpQuando').press('Enter');
+  await expect(page.locator('#mgCpNuovo')).toBeHidden();
+  const crea = await page.evaluate(() => window.__cp.inviati.find((m) => m.type === 'compito_crea'));
+  expect(crea.compito.nonPrimaDi).toBeGreaterThanOrEqual(prima + 2 * 60 * MIN);
+  expect(crea.compito.nonPrimaDi).toBeLessThanOrEqual(Date.now() + 2 * 60 * MIN);
+  const quando = await page.evaluate((ms) => window.SN_RICORRENTI.quandoTesto(ms), crea.compito.nonPrimaDi);
+  const nuovo = page.locator('.mg-cp-riga[data-id="C-9"]');
+  await expect(nuovo).toContainText(`non prima di ${quando}`);
+  await expect(nuovo.locator('.mg-cp-chiamata')).toHaveText(`Nessuna chiamata: non prima di ${quando}.`);
+  await page.locator('#mgCpNuovoApri').click();
+  await expect(page.locator('#mgCpQuando')).toHaveValue('', { timeout: 1000 });
+
+  // Un server che non registra l'ora non resta muto.
+  await page.evaluate(() => { window.__cp.avviso = 'Il server non ha confermato «non prima di»: il compito parte al suo turno.'; });
+  await page.locator('#mgCpTitolo').fill('Censimento');
+  await page.locator('#mgCpQuando').fill('+1d');
+  await page.locator('#mgCpCrea').click();
+  await expect(page.locator('#mgCpStato')).toHaveText('C-9: Il server non ha confermato «non prima di»: il compito parte al suo turno.');
+});
