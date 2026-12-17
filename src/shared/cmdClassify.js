@@ -206,7 +206,8 @@
     const det = classifyDetail(testo, ctx, note);
     let costo = P.costoDi(det);
     let motivo = costo === 0 ? '' : det.motivoCosto || det.motivo;
-    const sale = (r) => { if (r.costo > costo) { costo = r.costo; motivo = r.motivo; } };
+    let pezzo = (det.motivoCosto ? det.pezzoCosto : det.pezzo) || '';
+    const sale = (r) => { if (r.costo > costo) { costo = r.costo; motivo = r.motivo; pezzo = r.pezzo || ''; } };
     sale(P.redirezioni(testo, c, note));
     sale(P.scrittureNet(testo, c, note));
     sale(P.costoScaricaELancia(testo, c));
