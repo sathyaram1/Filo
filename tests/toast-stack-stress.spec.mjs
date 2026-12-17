@@ -87,7 +87,7 @@ test('il menu del tasto destro resta aperto mentre gli avvisi compaiono e scadon
 test('gli avvisi continuano ad apparire dopo che la pagina rifà il proprio DOM', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGE);
 
-  await runLinkAction(page, 'Copia URL', { exclude: 'immagine' });
+  await runLinkAction(page, 'Condividi link');
   await expect(page.locator('.sn-toast')).toHaveCount(1);
 
   // Una SPA che rimpiazza il contenuto può portarsi via il contenitore degli
@@ -95,7 +95,7 @@ test('gli avvisi continuano ad apparire dopo che la pagina rifà il proprio DOM'
   await page.evaluate(() => { document.querySelectorAll('.sn-toasts').forEach((n) => n.remove()); });
   await expect(page.locator('.sn-toast')).toHaveCount(0);
 
-  await runLinkAction(page, 'Copia URL', { exclude: 'immagine' });
+  await runLinkAction(page, 'Condividi link');
   await expect(page.locator('.sn-toast'), 'dopo che la pagina ha rifatto il DOM gli avvisi non compaiono più').toHaveCount(1);
 
   const boxes = await overlayBoxes(page);
