@@ -1,78 +1,32 @@
-/* Pagina Crediti (profilo). Saldo + grafico a torta del consumo per tipo d'uso.
-   Riusa i token di tema (--sn-*); nessun colore hardcoded tranne la palette
-   delle fette del grafico, che deve restare distinguibile su entrambi i temi. */
+/* Pagina dell'uso (#3148) e, sotto, le parti del portafoglio che usa anche Gestione → Utenti (manage.html).
+   Solo token di tema (--sn-*): la barra prende l'accento, e il colore degli errori quando il limite è raggiunto. */
 
-.sn-credits-hero {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: 8px 0 4px;
+/* La settimana: il numero grande, l'azzeramento accanto, la barra per tutta la larghezza della pagina. */
+.sn-uso-misura {
+  margin: 4px 0 0; padding: 10px 12px 14px; margin-left: -12px; margin-right: -12px;
+  border-radius: 12px; cursor: context-menu;
+  transition: background-color calc(.15s * var(--sn-motion, 1)) ease;
 }
-.sn-credits-coin {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  color: var(--sn-accent);
+.sn-uso-misura:hover { background: rgba(var(--sn-accent-rgb), 0.06); }
+.sn-uso-misura:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--sn-accent); }
+.sn-uso-cifre { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.sn-uso-pct { font-size: 44px; font-weight: 700; line-height: 1; color: var(--sn-fg); font-variant-numeric: tabular-nums; }
+.sn-uso-azzera { font-size: 15px; }
+.sn-uso-copiato { margin-left: auto; font-size: 13px; color: var(--sn-accent); }
+.sn-uso-barra {
+  position: relative; height: 12px; margin-top: 14px; border-radius: 6px; overflow: hidden;
+  background: rgba(var(--sn-accent-rgb), 0.14);
 }
-.sn-credits-coin svg { width: 48px; height: 48px; }
-.sn-credits-balance {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+.sn-uso-pieno {
+  display: block; height: 100%; width: 0; border-radius: 6px; background: var(--sn-accent);
+  transition: width calc(.4s * var(--sn-motion, 1)) ease;
 }
-.sn-credits-amount {
-  font-size: 44px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--sn-fg);
-}
-.sn-credits-unit { color: var(--sn-muted); font-size: 16px; }
+.sn-uso-barra[data-stato="limite"] .sn-uso-pieno { background: var(--sn-error); }
+.sn-uso-stato { margin: 14px 0 0; font-size: 15px; color: var(--sn-fg); max-width: 720px; }
+.sn-uso-stato[data-stato="limite"] { color: var(--sn-error); }
+#riprova { margin-top: 10px; }
+.sn-uso .sn-wallet-redeem { margin-top: 24px; }
 
-.sn-credits-usage, .sn-credits-moves { margin-top: 28px; }
-
-.sn-credits-chart-row {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  flex-wrap: wrap;
-  margin-top: 12px;
-}
-.sn-credits-chart { width: 200px; height: 200px; flex: 0 0 auto; }
-
-.sn-credits-legend { list-style: none; padding: 0; margin: 0; min-width: 200px; }
-.sn-credits-legend li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 0;
-  font-size: 14px;
-}
-.sn-credits-swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  flex: 0 0 auto;
-}
-.sn-credits-legend .sn-credits-label { flex: 1 1 auto; }
-.sn-credits-legend .sn-credits-value { color: var(--sn-muted); font-variant-numeric: tabular-nums; }
-
-.sn-credits-moves-list { list-style: none; padding: 0; margin: 12px 0 0; }
-.sn-credits-moves-list li {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--sn-border);
-  font-size: 14px;
-}
-.sn-credits-moves-list li:last-child { border-bottom: none; }
-.sn-credits-move-gain { color: var(--sn-accent); font-weight: 600; font-variant-numeric: tabular-nums; }
-.sn-credits-move-label { flex: 1 1 auto; }
-.sn-credits-move-date { color: var(--sn-muted); font-size: 12px; }
-
-.sn-wallet { margin-top: 20px; }
 .sn-wallet-redeem label { display: block; font-weight: 600; margin-bottom: 6px; }
 .sn-wallet-redeem-row { display: flex; gap: 8px; align-items: center; max-width: 420px; }
 .sn-wallet-redeem-row input {
@@ -93,6 +47,7 @@
 .sn-wallet-msg.is-ok { color: var(--sn-accent); }
 .sn-wallet-note { margin-top: 8px; }
 
+
 /* Un invito è un LINK da dare (#651): il link intero in evidenza, il codice
    accanto per chi lo detta a voce, i posti rimasti e chi è già entrato. */
 .sn-wallet-invites { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
@@ -109,7 +64,7 @@
   background: transparent;
   color: var(--sn-fg);
   cursor: pointer;
-  transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
+  transition: background-color calc(.15s * var(--sn-motion, 1)) ease, border-color calc(.15s * var(--sn-motion, 1)) ease, transform calc(.15s * var(--sn-motion, 1)) ease;
 }
 .sn-wallet-invite-link { font-size: 14px; letter-spacing: 0; border-style: solid; }
 .sn-wallet-code:hover:not(:disabled),
@@ -124,6 +79,23 @@
 .sn-wallet-invite-uses { list-style: none; margin: 0; padding: 0 0 0 4px; display: flex; flex-direction: column; gap: 2px; }
 .sn-wallet-invite-uses li { display: flex; align-items: baseline; gap: 10px; font-size: 12px; color: var(--sn-muted); }
 .sn-wallet-invite-who { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+/* Senza Google collegato (#1120) i codici non ci sono: al loro posto, tratteggiato come un posto da riempire, l'accesso. */
+.sn-wallet-invites-locked { margin-top: 10px; }
+.sn-wallet-link-google {
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 14px;
+  border: 1px dashed var(--sn-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sn-fg);
+  cursor: pointer;
+  transition: background-color calc(.15s * var(--sn-motion, 1)) ease, border-color calc(.15s * var(--sn-motion, 1)) ease, transform calc(.15s * var(--sn-motion, 1)) ease;
+}
+.sn-wallet-link-google:hover:not(:disabled) { background: var(--sn-hover, rgba(0,0,0,.05)); border-color: var(--sn-accent); color: var(--sn-accent); }
+.sn-wallet-link-google:active:not(:disabled) { transform: scale(.97); }
+.sn-wallet-link-google:disabled { opacity: .6; cursor: progress; }
+.sn-wallet-link-google + .sn-wallet-link-google { margin-left: 8px; }
 
 /* I numeri che il server calcola (#652): si guardano, non si toccano. Valore
    grande, nome sotto, nessun bordo che li faccia sembrare campi. */
@@ -139,6 +111,30 @@
   background: var(--sn-hover, rgba(0,0,0,.08)); overflow: hidden;
 }
 .sn-wallet-numero-barra > span { display: block; height: 100%; background: var(--sn-accent); }
+.sn-wallet-numero-nota { font-size: 12px; color: var(--sn-muted); }
+.sn-wallet-installazioni { margin-top: 14px; }
+.sn-wallet-numero.is-allarme .sn-wallet-numero-valore,
+.sn-wallet-numero.is-allarme .sn-wallet-numero-nome { color: var(--sn-error); }
+/* Un numero che apre le persone contate (#820): si capisce dal puntatore e dal fondo al passaggio, e resta acceso
+   finché la tabella mostra solo loro. */
+.sn-wallet-numero.is-apribile {
+  cursor: pointer; border-radius: 8px; padding: 2px 8px; margin: -2px -8px;
+  transition: background-color calc(120ms * var(--sn-motion, 1)) ease, box-shadow calc(120ms * var(--sn-motion, 1)) ease;
+}
+.sn-wallet-numero.is-apribile:hover { background: rgba(var(--sn-accent-rgb), 0.12); }
+.sn-wallet-numero.is-apribile:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--sn-accent); }
+.sn-wallet-numero.is-apribile:active { transform: scale(.98); }
+.sn-wallet-numero.is-attivo { background: rgba(var(--sn-accent-rgb), 0.18); }
+.sn-wallet-numero.is-attivo .sn-wallet-numero-valore { color: var(--sn-accent); }
+/* Il conto che non regge: la prima cosa della pagina, nel colore degli errori che l'utente può cambiare. */
+.sn-wallet-allarme {
+  margin: 4px 0 14px; padding: 10px 14px; border-radius: 8px; border-left: 3px solid var(--sn-error);
+  background: color-mix(in srgb, var(--sn-error) 9%, transparent); color: var(--sn-error); font-weight: 600;
+}
+.sn-page button.sn-btn.sn-wallet-allarme-ricarica { display: block; margin-top: 8px; font-weight: 600; }
+.sn-wallet-conto-nota { margin: 6px 0 0; }
+.sn-wallet-filtro { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 0; }
+.sn-wallet-table tr.is-fuori { display: none; }
 
 /* Le manopole vanno in griglia, tante per riga quante ce ne stanno: in colonna lasciavano vuoti due terzi
    di finestra e spingevano la tabella degli utenti sotto la piega. */
@@ -161,11 +157,29 @@
   box-shadow: 0 0 0 3px rgba(var(--sn-accent-rgb), 0.16);
 }
 .sn-manopola-msg { margin: 0; font-size: 13px; }
+.sn-manopola-unita { color: var(--sn-muted); font-size: 13px; }
+/* Il valore della formula accanto al limite (#3148): un'informazione che si può prendere, non un secondo tasto pieno. */
+.sn-page button.sn-manopola-formula {
+  border: 0; background: none; padding: 2px 6px; border-radius: 6px; font: inherit; font-size: 13px;
+  color: var(--sn-muted); cursor: pointer; transition: background-color calc(120ms * var(--sn-motion, 1)) ease, color calc(120ms * var(--sn-motion, 1)) ease;
+}
+.sn-page button.sn-manopola-formula:hover { background: rgba(var(--sn-accent-rgb), 0.12); color: var(--sn-accent); }
+.sn-page button.sn-manopola-formula:active { transform: scale(.97); }
+.sn-manopola-chiave { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sn-page .sn-manopola-chiave input[type="number"] { width: 5em; }
+/* La settimana di un posto nella tabella: il numero e una barra sottile, come i riquadri in cima. */
+.sn-wallet-settimana { display: inline-flex; flex-direction: column; gap: 3px; min-width: 4em; }
+.sn-wallet-settimana .sn-wallet-numero-barra { margin-top: 0; }
+.sn-wallet-scheda-limite { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sn-page .sn-wallet-scheda-limite input[type="number"] {
+  padding: 6px 10px; border: 1px solid var(--sn-border); border-radius: 8px;
+  background: var(--sn-bg-elev, var(--sn-bg)); color: var(--sn-fg); width: 9em;
+}
 
 /* Il menu del tasto destro su una persona riusa il popup di Filo (.sn-select-pop in theme.css), che però
    nasce ancorato al suo campo: qui si posa dove ha cliccato il cursore. */
 .sn-wallet-ctx { position: fixed; left: 0; top: 0; right: auto; min-width: 190px; }
-.sn-wallet-ctx .sn-select-option { transition: background-color 120ms ease; }
+.sn-wallet-ctx .sn-select-option { transition: background-color calc(120ms * var(--sn-motion, 1)) ease; }
 .sn-wallet-ctx .sn-select-option:hover,
 .sn-wallet-ctx .sn-select-option:focus-visible {
   background-color: rgba(var(--sn-accent-rgb), 0.18);
@@ -193,12 +207,14 @@
 .sn-wallet-table .sn-wallet-pseudonym { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; cursor: pointer; }
 .sn-wallet-table .is-flagged { color: var(--sn-danger, #c45a3b); font-weight: 600; }
 .sn-wallet-table tr.is-used td { opacity: .55; }
-#reissueBtn { margin-top: 8px; }
+#reissueBtn, #walletRetryBtn { margin-top: 8px; }
 
 /* L attributo hidden vince sul display delle sezioni flex/grid. */
 .sn-page [hidden] { display: none !important; }
 
 .sn-wallet-sub { margin: 14px 0 0; font-size: 14px; color: var(--sn-muted); font-weight: 600; }
+.sn-wallet-anonimi-pulizia { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; }
+.sn-wallet-anonimi-pulizia:empty { display: none; }
 .sn-wallet-user { cursor: pointer; }
 .sn-wallet-user.is-open td { background: var(--sn-hover, rgba(0,0,0,.04)); }
 .sn-wallet-user-detail td { white-space: normal; padding: 8px 10px 12px; }
@@ -213,13 +229,17 @@
 .sn-wallet-scheda-blocco h4 { margin: 0 0 4px; font-size: 13px; color: var(--sn-muted); font-weight: 600; }
 .sn-wallet-scheda-elenco { list-style: none; margin: 0; padding: 0; font-size: 13px; }
 .sn-wallet-scheda-elenco li { display: flex; justify-content: space-between; gap: 16px; padding: 1px 0; }
+.sn-wallet-router li > span:first-child { overflow-wrap: anywhere; }
+.sn-wallet-router li > span:last-child { white-space: nowrap; }
+.sn-wallet-router .is-flagged { color: var(--sn-danger, #c45a3b); font-weight: 600; }
+.sn-wallet-router-visto { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .sn-wallet-scheda-attesa { margin: 6px 0 0; font-size: 13px; }
 .sn-wallet-chiamate { font-size: 12px; }
 .sn-wallet-chiamate th, .sn-wallet-chiamate td { padding: 3px 8px; }
 .sn-wallet-scheda .sn-wallet-invites { gap: 10px; }
 .sn-wallet-scheda .sn-wallet-invite-link { font-size: 12px; }
 .sn-wallet-scheda .sn-wallet-code { font-size: 13px; }
-#resetIdentityBtn { margin-top: 8px; }
+#resetIdentityBtn, #resetIdentityConfirm { margin-top: 8px; }
 
 /* Il campo della chiave OpenRouter ha la stessa riga del codice d'invito, ma è una chiave e non un codice:
    niente maiuscole né spaziatura. */

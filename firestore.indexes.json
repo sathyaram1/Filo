@@ -10,12 +10,58 @@
       ]
     },
     {
-      "//": "Percorsi condivisi dell'Aiuto (#584): l'assistente chiede al server SOLO i percorsi riusciti di un sito, dal più recente (where success == true and orderBy createdAt desc). Uguaglianza su un campo più ordinamento su un altro vuole un indice composto. Senza questo indice la lettura filtrata viene rifiutata e il client ripiega sulla query semplice, filtrando in casa: funziona lo stesso, ma su un sito con tanti pollice in giù recenti l'assistente resta senza percorsi da riusare. Si pubblica insieme alle regole: npm run deploy:regole.",
+      "//": "Percorsi condivisi dell'Aiuto (#584): l'assistente chiede al server SOLO i percorsi riusciti di un sito, dal più recente (where success == true and orderBy createdAt desc). Uguaglianza su un campo più ordinamento su un altro vuole un indice composto. Senza questo indice la lettura filtrata viene rifiutata e il client ripiega sulla query semplice, filtrando in casa: funziona lo stesso, ma su un sito con tanti pollice in giù recenti l'assistente resta senza percorsi da riusare. Si pubblica insieme alle regole: npm run regole:pubblica.",
       "collectionGroup": "entries",
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "success", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "//": "Registro d'uso dei crediti (#2060, filo-security): le righe di uno pseudonimo dopo un'ora, sommate e contate dalla riconciliazione dopo una nuova chiave (where pseudonym == X and at > R). Uguaglianza più intervallo su campi diversi vuole un indice composto.",
+      "collectionGroup": "wallet-usage",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "pseudonym", "order": "ASCENDING" },
+        { "fieldPath": "at", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "//": "Registro d'uso dei crediti (#2060, filo-security): le ultime 200 righe di una persona nella sua scheda in Gestione (where pseudonym == X orderBy at desc limit 200). Senza questo indice il server rilegge tutte le righe della persona e le ordina lui.",
+      "collectionGroup": "wallet-usage",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "pseudonym", "order": "ASCENDING" },
+        { "fieldPath": "at", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "//": "Elenco di default delle fusioni in Gestione (#2468, filo-security): le sole richieste mai usate e non ancora scadute (where used == false and expiresAtMs > adesso). Le scadute mai decise non escono mai da used == false, e senza la scadenza nella query si rileggerebbero tutte a ogni chiamata. Senza questo indice la query viene rifiutata e il server ripiega sull'elenco intero.",
+      "collectionGroup": "routine-merge-approvals",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "used", "order": "ASCENDING" },
+        { "fieldPath": "expiresAtMs", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "//": "Le richieste vive delle fusioni (#2854, filo-security): come sopra, senza le scartate della settimana (where used == false and discarded == false and expiresAtMs > adesso). Senza questo indice il server ripiega sull'elenco intero.",
+      "collectionGroup": "routine-merge-approvals",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "used", "order": "ASCENDING" },
+        { "fieldPath": "discarded", "order": "ASCENDING" },
+        { "fieldPath": "expiresAtMs", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "//": "Le ultime fusioni fatte senza chiedere, per l'elenco della Gestione (#2854, filo-security): where preapproved == true order by createdAtMs desc. Senza questo indice la prima lettura di un'istanza ripiega sull'elenco intero.",
+      "collectionGroup": "routine-merge-approvals",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "preapproved", "order": "ASCENDING" },
+        { "fieldPath": "createdAtMs", "order": "DESCENDING" }
       ]
     }
   ],

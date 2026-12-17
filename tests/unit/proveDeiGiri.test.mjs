@@ -7,59 +7,12 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, resolve, posix } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { importRelativi, asserisceQualcosa, siDichiaraTemporanea, scorri } from '../helpers/proveDeiGiri.mjs';
+import { importRelativi, asserisceQualcosa, siDichiaraTemporanea, scorri, registraProve } from '../helpers/proveDeiGiri.mjs';
+import {
+  ROOT, nelRepo, configRaccoglitore, regexDi, combacia, appartieneAllaSuite, specDellaSuite,
+} from '../helpers/suite.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-
-// Il raccoglitore si legge una volta sola, all'import: qui si guarda il caso
-// normale, non quello in cui chi lancia ha chiesto anche la memoria dei giri.
 delete process.env.FILO_TEST_VERIFICA;
-
-// Anche i file non ancora committati: chi scrive una prova nel posto sbagliato
-// deve trovarla rossa subito, non al primo salvataggio automatico.
-function nelRepo(sotto = '') {
-  const out = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', ...(sotto ? [sotto] : [])], {
-    cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26,
-  });
-  return [...new Set(out.split('\0').filter(Boolean).map((f) => f.replace(/\\/g, '/')))];
-}
-
-// Le regole del raccoglitore si riusano tali e quali: un elenco di estensioni
-// riscritto qui lascia fuori il file battezzato in un modo non previsto.
-let cfgCache;
-async function configRaccoglitore() {
-  if (!cfgCache) {
-    const href = new URL(`file://${resolve(ROOT, 'playwright.config.js').replace(/\\/g, '/')}`).href;
-    cfgCache = (await import(href)).default;
-  }
-  return cfgCache;
-}
-
-const regexDi = (v) => (Array.isArray(v) ? v : [v]).filter((r) => r instanceof RegExp);
-const combacia = (r, s) => { r.lastIndex = 0; return r.test(s); };
-
-async function appartieneAllaSuite() {
-  const cfg = await configRaccoglitore();
-  const radice = ROOT.replace(/\\/g, '/');
-  const dir = `${resolve(ROOT, cfg.testDir || '.').replace(/\\/g, '/')}/`;
-  const match = regexDi(cfg.testMatch);
-  const ignora = regexDi(cfg.testIgnore);
-  assert.ok(match.length, 'il raccoglitore non dice più con quali nomi riconosce una prova: senza quello'
-    + ' questa sentinella guarderebbe il vuoto e passerebbe sempre');
-  return (relativo) => {
-    const assoluto = `${radice}/${relativo}`;
-    return assoluto.startsWith(dir) && match.some((r) => combacia(r, assoluto))
-      && !ignora.some((r) => combacia(r, assoluto));
-  };
-}
-
-async function specDellaSuite() {
-  const dentro = await appartieneAllaSuite();
-  const fuori = nelRepo('tests').filter(dentro);
-  assert.ok(fuori.length, 'nessuna prova raccolta: la sentinella si sta guardando allo specchio');
-  return fuori;
-}
 
 const RIMEDIO = 'Spostala in tests/verifica/<numero>/ (git mv, e gli import relativi risalgono di due'
   + ' cartelle: ../../fixtures/…), oppure cancellala se era solo esplorazione. Se invece è copertura'
@@ -117,6 +70,38 @@ test('la suite di default non raccoglie le prove dei giri', async () => {
     'l\'esclusione deve valere solo per tests/verifica/');
 });
 
+// Nominando la cartella l'esclusione si spegne, e decide solo testMatch: chiesto al raccoglitore.
+test('ogni prova di un giro ha un nome che il raccoglitore raccoglie', async () => {
+  const cfg = await configRaccoglitore();
+  const dir = `${resolve(ROOT, cfg.testDir || '.').replace(/\\/g, '/')}/`;
+  const raccolta = (rel) => {
+    const assoluto = `${ROOT.replace(/\\/g, '/')}/${rel}`;
+    return assoluto.startsWith(dir) && regexDi(cfg.testMatch).some((r) => combacia(r, assoluto));
+  };
+  const perse = nelRepo('tests/verifica')
+    .filter((f) => /\.(m?js|cjs)$/.test(f) && !raccolta(f))
+    .filter((f) => registraProve(readFileSync(resolve(ROOT, f), 'utf8')));
+  assert.deepEqual(perse.map((f) => `${f} → ${f.replace(/(\.test)?\.(mjs|cjs|js)$/, '.spec.mjs')}`), [],
+    '`npx playwright test tests/verifica/<numero>` raccoglie solo i file *.spec.mjs: queste prove non'
+    + ' girerebbero mai, e sparirebbero in silenzio. Rinominale come indicato (git mv).');
+});
+
+test('il riconoscitore distingue una prova da un aiuto e da uno script', () => {
+  assert.equal(registraProve("import { test, expect } from '../../fixtures/electron.mjs';\ntest('x', async () => {});"), true);
+  assert.equal(registraProve("import { test } from 'node:test';\ntest.describe('y', () => {});"), true);
+  assert.equal(registraProve("import { expect } from '../../fixtures/electron.mjs';\nexport function aiuto() {}"), false);
+  assert.equal(registraProve("// test('commentato')\nconst s = \"test('in stringa')\";\nawait prova();"), false);
+});
+
+// La pulizia riconosce la prova di un rilievo solo da giro<k>-r<n>-<cosa>: un numero scritto in un'altra forma la
+// lascerebbe dentro per sempre, senza che nessuno sappia perché.
+test('una prova del giro che porta il numero di un rilievo lo porta nella forma che la pulizia legge', async () => {
+  const { nomeNumeratoStorto } = await import('../../scripts/lib/prove-tolte.mjs');
+  const storte = nelRepo('tests/verifica').filter((f) => /\.spec\.m?js$/.test(f) && nomeNumeratoStorto(f));
+  assert.deepEqual(storte, [], 'rinominale (git mv) come giro<k>-r<n>-<cosa>.spec.mjs, coi numeri subito dopo il'
+    + ' giro, minuscoli e da 1 in su: più rilievi in fila (giro2-r1-r3-salva.spec.mjs)');
+});
+
 // Le prove di un giro sono la memoria di quel giro: il giro dopo le rilancia
 // nominando il numero della segnalazione, e una cartella senza numero è persa.
 test('ogni cartella di prove di un giro porta il numero che la farà ritrovare', () => {
@@ -126,28 +111,6 @@ test('ogni cartella di prove di un giro porta il numero che la farà ritrovare',
   assert.deepEqual(senzaNome, [],
     'chi verifica il giro dopo nomina il numero della segnalazione: da una cartella che nessun numero'
     + ' nomina non riapre niente, e rifà da capo le porte già chiuse una volta');
-});
-
-// Chi deve decidere se vale la pena ripulire ancora parte dal numero scritto
-// nei documenti: se resta indietro, decide su una suite che non esiste più.
-test('ogni documento che dichiara quanto è grande la suite dice il numero vero', async () => {
-  const vero = (await specDellaSuite()).length;
-  const sbagliati = [];
-  const casi = new Set();
-  for (const doc of ['CLAUDE.md', 'README.md']) {
-    const testo = readFileSync(resolve(ROOT, doc), 'utf8');
-    for (const m of testo.matchAll(/~\s*([\d.]+)\s+spec/g)) {
-      const dichiarato = Number(m[1].replace(/\./g, ''));
-      if (Math.abs(vero - dichiarato) / vero >= 0.05) sbagliati.push(`${doc}: ~${m[1]} spec`);
-    }
-    for (const m of testo.matchAll(/~\s*([\d.]+)\s+casi/g)) casi.add(m[1]);
-  }
-  assert.deepEqual(sbagliati, [],
-    `la suite raccoglie ${vero} file di prove: un documento che ne dichiara molti di più nasconde il`
-    + ' tempo che la pulizia ha restituito, e il prossimo che deve decidere parte da un numero vecchio');
-  assert.ok(casi.size <= 1,
-    `i documenti non dicono lo stesso numero di casi (${[...casi].join(', ')}): correggerne uno solo è`
-    + ' come non correggerne nessuno');
 });
 
 // Quali file NASCONO testo lo dicono le regole del repo, non un elenco di
@@ -238,6 +201,25 @@ test('la dichiarazione di passaggio si legge solo dove un file dice cos\'è', ()
     '// Prova usa-e-getta: va cancellata dopo il giro.',
   ].join('\n')), true);
   assert.equal(siDichiaraTemporanea('// Questa prova è temporanea: serve solo a guardare.'), true);
+});
+
+// #1324: chi si dichiara di passaggio lo scrive anche sotto gli import o accanto al controllo.
+test('la dichiarazione di passaggio si legge in tutto il file, non solo in cima', () => {
+  const sotto = "import { test } from './fixtures/electron.mjs';\n// Prova usa-e-getta del giro 2.\ntest('x', () => {});";
+  assert.equal(siDichiaraTemporanea(sotto), true);
+  const accanto = "import { test } from './x.mjs';\ntest('x', () => {\n  expect(1).toBe(1); // spec temporanea, poi via\n});";
+  assert.equal(siDichiaraTemporanea(accanto), true);
+  assert.equal(siDichiaraTemporanea("import x from 'y';\n/* AUDIT (routine, throwaway) */\n"), true);
+});
+
+test('una prova vera che parla di cose temporanee non si accusa', () => {
+  for (const src of [
+    "import x from 'y';\n// La partizione usa-e-getta non tiene i cookie delle letture finite.",
+    "import x from 'y';\n// Il test crea una cartella temporanea e la cancella alla fine.",
+    "import x from 'y';\n// Lancia il comando su un repo usa-e-getta.",
+    "import x from 'y';\n// temp dir di sistema, la cartella di lavoro del test",
+    "import x from 'y';\nconst nota = 'questa prova è temporanea';",
+  ]) assert.equal(siDichiaraTemporanea(src), false, src);
 });
 
 test('lo scorrimento non perde né inventa pezzi di codice', () => {

@@ -36,6 +36,9 @@ const SESSIONE = {
   success: true,
 };
 
+// La porta delle uscite qui lascia passare: il suo giudizio si prova in usciteSegreti.test.mjs (#810.5).
+const porta = async () => ({ blocca: false });
+
 // I due LLM della pipeline: il primo propone l'intento, il secondo lo approva.
 function invokeAIFinto({ risposteGuess = 'disdire l’abbonamento', judgeOk = true } = {}) {
   const visti = [];
@@ -63,6 +66,9 @@ function withFetch(fn) {
   };
   Collector._reset();
   Collector._setAuto(false);
+  // La pipeline si prova com'è a raccolta accesa: spenta, si ferma prima di
+  // tutto (#897, raccoltaPercorsiSpenta.test.mjs).
+  Collector._setAccesa(true);
   return fn(calls).finally(() => { globalThis.fetch = orig; Collector._reset(); });
 }
 
@@ -77,7 +83,7 @@ async function spedisci() {
 
 test('quello che parte è il percorso e basta: nessun identificativo del mittente', async () => {
   await withFetch(async (calls) => {
-    const r = await Collector.collectAndSave({ session: SESSIONE, invokeAI: invokeAIFinto() });
+    const r = await Collector.collectAndSave({ session: SESSIONE, invokeAI: invokeAIFinto(), porta });
     assert.equal(r.saved, true, r.reason);
     assert.equal(calls.length, 0, 'il percorso non deve partire nell’istante in cui viene raccolto');
     await spedisci();
@@ -109,7 +115,7 @@ test('quello che parte è il percorso e basta: nessun identificativo del mittent
 
 test('della pagina esce il percorso, non la query: token e frammento restano a casa', async () => {
   await withFetch(async (calls) => {
-    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invokeAIFinto() });
+    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invokeAIFinto(), porta });
     await spedisci();
     const { body } = calls[0];
     assert.equal(body.data.initialUrl, '/account/ordini');
@@ -119,7 +125,7 @@ test('della pagina esce il percorso, non la query: token e frammento restano a c
 
 test('i selettori che portano dati personali arrivano redatti', async () => {
   await withFetch(async (calls) => {
-    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invokeAIFinto() });
+    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invokeAIFinto(), porta });
     await spedisci();
     const grezzo = JSON.stringify(calls[0].body);
     assert.ok(!grezzo.includes('mario.rossi@x.it'), 'un indirizzo email è finito nel percorso condiviso');
@@ -130,7 +136,7 @@ test('i selettori che portano dati personali arrivano redatti', async () => {
 test('se il giudice dice no, non parte niente', async () => {
   await withFetch(async (calls) => {
     const r = await Collector.collectAndSave({
-      session: SESSIONE, invokeAI: invokeAIFinto({ judgeOk: false }),
+      session: SESSIONE, invokeAI: invokeAIFinto({ judgeOk: false }), porta,
     });
     assert.equal(r.saved, false);
     assert.equal(calls.length, 0);
@@ -140,7 +146,7 @@ test('se il giudice dice no, non parte niente', async () => {
 test('una sessione senza dominio valido non scrive da nessuna parte', async () => {
   await withFetch(async (calls) => {
     const r = await Collector.collectAndSave({
-      session: { ...SESSIONE, rawUrl: 'non-un-url' }, invokeAI: invokeAIFinto(),
+      session: { ...SESSIONE, rawUrl: 'non-un-url' }, invokeAI: invokeAIFinto(), porta,
     });
     assert.equal(r.saved, false);
     assert.equal(calls.length, 0);
@@ -150,7 +156,7 @@ test('una sessione senza dominio valido non scrive da nessuna parte', async () =
 test('il giudice vede i messaggi grezzi, chi propone l’intento no', async () => {
   await withFetch(async () => {
     const invoke = invokeAIFinto();
-    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invoke });
+    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invoke, porta });
     const guess = invoke.visti.find((v) => v.action === ACTIONS.HELP_INTENT_GUESS);
     const judge = invoke.visti.find((v) => v.action === ACTIONS.HELP_INTENT_JUDGE);
     assert.ok(!JSON.stringify(guess.payload).includes('come disdico'),
@@ -171,6 +177,7 @@ test('dall’indirizzo di partenza spariscono nome utente e numero di conto', as
     await Collector.collectAndSave({
       session: { ...SESSIONE, rawUrl: 'https://forum-esempio.it/u/mario.rossi/ordini/847362' },
       invokeAI: invokeAIFinto(),
+      porta,
     });
     await spedisci();
     const partenza = calls[0].body.data.initialUrl;
@@ -404,7 +411,7 @@ test('un nome di host più lungo del massimo si rifiuta, non si taglia', () => {
 test('il giudice vede quello che verrebbe pubblicato, non solo la frase', async () => {
   await withFetch(async () => {
     const invoke = invokeAIFinto();
-    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invoke });
+    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invoke, porta });
     const judge = invoke.visti.find((v) => v.action === ACTIONS.HELP_INTENT_JUDGE);
     assert.equal(judge.payload.initialUrl, '/account/ordini',
       'senza l’indirizzo davanti, il giudice approva un percorso che dice chi sei');
@@ -569,6 +576,7 @@ test('una sessione su un sito che non è di nessuno non spende nemmeno una chiam
     const r = await Collector.collectAndSave({
       session: { ...SESSIONE, rawUrl: 'http://localhost:3000/admin/utenti' },
       invokeAI: invoke,
+      porta,
     });
     assert.equal(r.saved, false);
     assert.match(r.reason, /privato o locale/);
@@ -584,6 +592,7 @@ test('e nemmeno una pagina interna di Filo, dove l’Aiuto si apre con lo stesso
     const r = await Collector.collectAndSave({
       session: { ...SESSIONE, rawUrl: 'filo://options/options.html' },
       invokeAI: invoke,
+      porta,
     });
     assert.equal(r.saved, false, 'da lì il percorso rientrerebbe nelle istruzioni dell’assistente dentro Filo');
     assert.equal(invoke.visti.length, 0);
@@ -594,7 +603,7 @@ test('e nemmeno una pagina interna di Filo, dove l’Aiuto si apre con lo stesso
 test('il giudice si trova davanti anche il nome del sito, non solo la pagina', async () => {
   await withFetch(async () => {
     const invoke = invokeAIFinto();
-    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invoke });
+    await Collector.collectAndSave({ session: SESSIONE, invokeAI: invoke, porta });
     const judge = invoke.visti.find((v) => v.action === ACTIONS.HELP_INTENT_JUDGE);
     assert.equal(judge.payload.domain, 'esempio.it',
       'senza il nome del sito il giudice approva alla cieca proprio il campo che non si può ripulire');

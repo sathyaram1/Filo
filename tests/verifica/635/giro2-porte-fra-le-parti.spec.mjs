@@ -105,7 +105,7 @@ test('la posta delle segnalazioni segue chi è entrato, e si richiude quando esc
   await expect(ultimaBolla).toContainText('li vede chi li gestisce', { timeout: 8_000 });
   await input.fill('/help');
   await input.press('Enter');
-  await expect(ultimaBolla).not.toContainText('posta delle segnalazioni', { timeout: 8_000 });
+  await expect(ultimaBolla).not.toContainText('apri la Gestione', { timeout: 8_000 });
 
   // ── Entra il proprietario ────────────────────────────────────────────────
   await annuncia(app, {
@@ -118,15 +118,15 @@ test('la posta delle segnalazioni segue chi è entrato, e si richiude quando esc
     await input.fill('/help');
     await input.press('Enter');
     return page.locator('#bubbles .dash-bubble').last().innerText();
-  }, { timeout: 8_000 }).toContain('posta delle segnalazioni');
+  }, { timeout: 8_000 }).toContain('apri la Gestione');
 
-  // Adesso il comando apre davvero la posta invece di spiegare.
+  // Adesso il comando apre davvero Gestione invece di spiegare (la posta è tolta, #1051).
   await input.fill('/feedback');
   await input.press('Enter');
   await expect.poll(async () => app.evaluate(({ webContents }) => webContents
     .getAllWebContents()
     .map((wc) => { try { return wc.getURL(); } catch (_) { return ''; } })
-    .some((u) => u.includes('feedback/feedback.html'))), { timeout: 10_000 }).toBe(true);
+    .some((u) => u.includes('manage/manage.html'))), { timeout: 10_000 }).toBe(true);
   await expect(page.locator('#bubbles .dash-bubble').last())
     .not.toContainText('li vede chi li gestisce');
 
@@ -141,7 +141,7 @@ test('la posta delle segnalazioni segue chi è entrato, e si richiude quando esc
   await input.fill('/help');
   await input.press('Enter');
   await expect(page.locator('#bubbles .dash-bubble').last())
-    .not.toContainText('posta delle segnalazioni');
+    .not.toContainText('apri la Gestione');
 });
 
 test('finita l’accoglienza la home si riempie: il messaggio in mezzo e i suggerimenti', async ({ app, openTab }) => {

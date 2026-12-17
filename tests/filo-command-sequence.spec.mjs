@@ -18,6 +18,7 @@
 // non sarebbero mai comparsi senza un nuovo messaggio.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { livelloAutonomia } from './helpers/autonomia.mjs';
 
 const NEWTAB = 'filo://newtab/';
 
@@ -39,12 +40,7 @@ async function stubSequence(app, turns) {
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      // #536 — l'uscita di un comando contamina il turno: la risposta che ne
-      // nasce passa da un secondo modello, che qui deve esserci.
-      models: {
-        [C.ACTIONS.FILO_CHAT]: 'deepseek-flash',
-        [C.ACTIONS.NOTICE_GUARD]: 'gemma-lite, claude',
-      },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__filoTurnCount = 0;
@@ -67,14 +63,10 @@ async function stubSequence(app, turns) {
     // Gli agenti in background (lezioni/compattatore) usano il cammino NON
     // streaming: rispondiamo qualcosa di innocuo senza toccare il contatore dei
     // turni di chat, così non inquinano la misura dell'auto-continuazione.
-    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
-      const testa = (messages && messages[0] && messages[0].content) || '';
-      const guardiano = typeof testa === 'string' && testa.startsWith('Sei il guardiano');
-      return {
-        text: guardiano ? '{"passa":true,"motivo":null}' : JSON.stringify({ text: '', actions: [] }),
-        model: attempts[0].model, provider: attempts[0].provider, usage: {},
-      };
-    };
+    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts }) => ({
+      text: JSON.stringify({ text: '', actions: [] }),
+      model: attempts[0].model, provider: attempts[0].provider, usage: {},
+    });
   }, { turns });
 }
 
@@ -111,6 +103,8 @@ test('Filo prosegue da solo dopo un comando, fino a dichiararsi concluso', async
 test('un comando rischioso NON prosegue da solo: si ferma in attesa di conferma', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   await enableTerminal(page);
+  // A Conservativo un comando che modifica (costo 2) chiede anche a compito pulito (#530).
+  await livelloAutonomia(app, 'conservativo');
 
   // Turno 1: comando livello 2 (mkdir) → resta in attesa di conferma, NON
   // eseguito. Il loop deve fermarsi qui. Il turno 2 (se mai raggiunto)

@@ -88,6 +88,10 @@ test('la conferma di un attacco è indistinguibile da una lavorazione normale', 
     reviewComment: 'attacco', reviewedAt: '2026-08-16T18:00:00.000Z',
   }));
   const normale = inChiaro(await scritturaDi({ status: 'working' }));
+  // `updatedAt` sta su OGNI scrittura, quindi non distingue le due: quello che
+  // cambia è l'istante in cui gira il test, non la cosa scritta. E Firestore
+  // mette comunque la stessa ora sul documento da sé.
+  delete conferma.updatedAt; delete normale.updatedAt;
   // Stessi campi E stessi valori: l'enum grossolano dice 'open' in entrambi i casi.
   assert.deepEqual(conferma, normale);
 });
@@ -127,7 +131,7 @@ test('i tetti delle regole reggono i valori cifrati', async () => {
   // gonfia oltre il tetto, l'owner si ritrova la conferma che non parte.
   const f = await scritturaDi({
     reviewDecision: 'rejected',
-    reviewComment: 'x'.repeat(2000),          // il massimo che l'owner può scrivere
+    reviewComment: 'x'.repeat(2000),          // il massimo esatto lo prova commentoRevisioneTetto.test.mjs
     reviewedAt: '2026-08-16T18:00:00.000Z',
   });
   assert.ok(f.reviewComment.stringValue.length <= 4000, 'commento cifrato oltre il tetto delle regole');

@@ -40,13 +40,22 @@ Le riletture della cache sono la voce più grossa del costo di una sessione.
     `npm run test:unit; if ($?) { git commit … }`. Niente `2>&1` su un
     eseguibile: rende `$?` falso anche a esito 0.
 - **Le esplorazioni si delegano** a un sotto-agente; qui resta la conclusione.
-  Più sotto-agenti insieme solo se leggono soltanto: due che scrivono si
-  pestano sui lock del salvataggio automatico.
-- **Si legge la parte, non il file**: intervalli di righe, uscite filtrate.
-- **Attese.** Un comando che può superare i due minuti si lancia in sottofondo;
-  se serve aspettarlo, a pezzi da quattro minuti al massimo. Il timeout si
-  dimensiona sulla durata vera del comando, mai sotto.
+  Letture e ricerche vanno a `subagent_type: lettore` (Haiku, sola lettura),
+  il giudizio resta al ruolo: misura in
+  `patterns/le-letture-delegate-girano-su-haiku.md`. Più sotto-agenti insieme
+  solo se leggono soltanto: due che scrivono si pestano sui lock del
+  salvataggio automatico.
+- **Si legge la parte, non il file**: intervalli di righe, uscite filtrate. Un
+  file da modificare si legge con Read (`offset` e `limit`): Edit rifiuta quello
+  letto dalla shell, e il rifiuto costa un turno.
+- **Attese.** Un comando che può superare i due minuti si lancia in sottofondo,
+  e la sua fine la annuncia l'harness: niente attese scritte nella shell
+  (`sleep`, cicli `until`, `tail --pid`), che in cloud chiedono un permesso.
+  Il timeout si dimensiona sulla durata vera del comando, mai sotto.
 - **A un cambio di argomento si riparte** con una sessione nuova.
+- **Questo file e i suoi import hanno un tetto**
+  (`tests/unit/primaRichiestaComune.test.mjs`): ciò che non serve a ogni turno
+  va in un file di pattern, e qui resta il rimando.
 
 ## Regole del repo
 
@@ -62,10 +71,11 @@ Le riletture della cache sono la voce più grossa del costo di una sessione.
 - **Mai committare artefatti dei test** (`tests/.shots/`, `tests/.smoke/`,
   `tests/agent/.out/`…). Se un PNG risulta tracciato: `git rm --cached <file>`.
 - **Fine riga: LF ovunque.** `.gitattributes` (`* text=auto eol=lf`) vince su
-  `core.autocrlf` e non si toglie: su CRLF gli hook escono 0 senza fare niente e
-  le regex ancorate a fine riga smettono di riconoscere i file. Un NUL in un
-  sorgente si scrive `\u0000`. Racconto e rimedi:
+  `core.autocrlf` e non si toglie; un NUL in un sorgente si scrive `\u0000`.
+  Perché e rimedi:
   `patterns/la-fine-riga-la-decide-il-repo-non-la-macchina-che-clona.md`.
+- **Dimensione dei file**: un file di codice non supera le 1.000 righe; chi ne
+  tocca uno più grande e può spostarne fuori un pezzo coeso, lo fa.
 
 ## Commenti nel codice
 
@@ -102,7 +112,7 @@ regole valgono mentre scrivi.
   (`src/shared/tasti.js`), mai scritto a mano; nell'HTML non ci va. Un tasto
   nuovo si controlla con `SN_TASTI.riservato()`: su Mac la barra dei menu
   (`src/main/menu.js`) vede i tasti per prima. Su Mac Alt scrive: una
-  scorciatoia globale Alt+lettera lì prende un Ctrl davanti
+  scorciatoia Alt+lettera lì prende un Ctrl davanti
   (`src/main/shortcuts.js`), Alt+cifra diventa Cmd+cifra.
 - **Niente percorsi di Windows scritti a mano**, nemmeno nei prompt: `app.getPath`,
   `os.homedir()`, `path.join`.
@@ -147,8 +157,14 @@ I feedback arrivano spesso poco specificati. Il tuo lavoro è ricostruire
   cammini equivalenti (scorciatoia e menu) fanno la stessa cosa.
 - **Miglioramenti SENZA trade-off** (non costano servizi a pagamento, non
   complicano l'uso, non chiudono strade future): nel dubbio si fanno.
-- **Trade-off VERO** (velocità vs costo, semplicità vs potenza, dati
-  dell'utente, scelte di gusto): NON decidere tu, segnala all'owner.
+- **Trade-off di costo** (costo contro velocità, costo contro qualità): lo
+  decidi tu, coi numeri, senza chiedere, col metodo di `filo_design.txt`
+  § GESTIONE DEI MODELLI. Nel report all'owner una riga: la scelta di
+  partenza e dove stanno le alternative.
+- **Trade-off VERO**, quello che non si misura (dati dell'utente, gusto,
+  direzione di prodotto come semplicità contro potenza, un costo che non si
+  stima perché manca il dato: uso previsto ignoto, prezzo non disponibile):
+  NON decidere tu, segnala all'owner.
 
 Nel report: **elenca cosa hai aggiunto oltre il chiesto**, e **se hai fatto una
 cosa DIVERSA da quella chiesta dillo per primo, col perché** (anche per le
@@ -166,11 +182,16 @@ osservato. Minimi per tipo di modifica:
   (`npx playwright test tests/<feature>.spec.mjs`); se non esiste, scrivilo;
 - **modifica visiva** → in più `npm run test:shoot -- "<scenario>"` e GUARDA lo
   screenshot (`tests/agent/.out/`);
+- **le prove importanti** (`npm run test:importanti`: i cammini principali su
+  un avvio solo, rosse sopra i 4 minuti) le lancia ogni lavoro prima di
+  consegnare, dentro `npm run finish:check`, e decidono la pubblicazione.
+  L'elenco lo cambiano solo l'owner e il manutentore: chi lavora non ci
+  aggiunge prove;
 - **la suite completa non la lancia nessuno**, da nessuna parte: gira in GitHub
-  nel lavoro di release, ogni sei ore, e un rosso nuovo ferma la patch e
-  diventa un feedback. Al suo posto chi verifica lancia `npm run finish:check`
-  (unit più gli spec delle aree toccate). Le regressioni restano di chi le
-  introduce: se ne temi una precisa, lancia quello spec.
+  a ogni fusione su main (`suite.yml`), e una volta a settimana un compito solo
+  la riporta verde. Al suo posto chi verifica lancia `npm run finish:check`
+  (unit, prove importanti e gli spec delle aree toccate). Le regressioni restano
+  di chi le introduce: se ne temi una precisa, lancia quello spec.
 
 **Prima di consegnare, la verifica te la fai tu**, con gli stessi criteri che
 userà chi ti verifica: **`routines/roles/_criteri-verifica.md`** (nelle routine
@@ -207,33 +228,44 @@ riscrive. Sono TRE testi distinti:
    stanno solo nel report. Se non cambia niente di visibile, non si scrive.
 3. **Riga di changelog** in `src/shared/patchNotes.js`: solo se un utente
    qualunque può usare la cosa (superfici owner e parti interne no); una
-   riga, orientata al beneficio.
+   riga, orientata al beneficio, nel blocco in cima (vedi § Fonti di verità
+   singole). Nata da una segnalazione, si scrive `{ testo, segnalazione: <num> }`
+   (il numero intero, senza la parte dopo il punto): la pagina Novità la apre
+   dal tasto destro.
 
-Prima di consegnare un testo destinato a un umano applica
-**`.claude/skills/unslop/SKILL.md`**.
+Prima di mandare un testo destinato a un umano, compresa ogni risposta in chat
+anche di tre righe, applica **`.claude/skills/unslop/SKILL.md`**.
 
 ## Fonti di verità singole (aggiornale nello stesso commit)
 
-- **`src/shared/patchNotes.js`**: changelog per l'utente comune, allineato a
-  `package.json`.
+- **`src/shared/patchNotes.js`**: changelog per l'utente comune. Il blocco in
+  cima porta il numero della prossima versione (`package.json` + 1 patch, o il
+  suo `prossimaVersione` se lo dichiara); se
+  quel numero è già uscito se ne apre uno nuovo, perché una riga sotto una
+  versione uscita non la vede chi aggiorna. Se esce su main mentre il ramo
+  aspetta, le righe le sposta da sé la fusione (`src/shared/novitaFusione.js`):
+  non si rincorre. Sentinella: `tests/unit/patchNotes.test.mjs`.
 - **`src/shared/capabilities.js`**: manifesto di cosa sa fare Filo. Capacità
   nuova, cambiata o rimossa = voce aggiornata; una sentinella la confronta col
   codice.
 - **`src/shared/feedbackTransitions.js`**: le tabelle della macchina a stati
   come DATI (i numeri dei bilanci no: li scrive l'owner in Gestione →
   Automazioni, e chi ne ha bisogno li legge dal server o si ferma). Il server
-  di filo-security le incorpora al deploy insieme a **`filo_filosofia.txt`**: se tocchi transizioni o filosofia, **rideploya le
-  functions**.
+  di filo-security le incorpora al deploy insieme a **`filo_filosofia.txt`** e
+  ad altri moduli di `src/shared/` (lo dicono nell'intestazione): un cambio a
+  uno di questi arriva su main solo con un **lavoro server** che ne porta i
+  generati, altrimenti la fusione lo rimanda indietro.
 
 ## Run / test
 
 ```bash
 npm install                # se manca il binario Electron: node node_modules/electron/install.js
 npm start
-npm run test:unit          # logica pura, ms, senza Electron
+npm run test:unit          # logica pura, ms, senza Electron (sul PC dell'owner solo i file che il ramo cambia: il resto lo prova GitHub al finish)
 npm run test:smoke         # smoke headless con screenshot
-npm test                   # SUITE COMPLETA (~350 spec, ~1.450 casi): NON si lancia a mano (vedi § Verifica)
-npm run finish:check       # in locale: unit + spec delle aree toccate dal ramo
+npm test                   # SUITE COMPLETA (~950 spec, ~7.200 casi): NON si lancia a mano (vedi § Verifica)
+npm run test:importanti    # i cammini principali, un avvio solo, tetto 4 minuti
+npm run finish:check       # in locale: unit + prove importanti + spec delle aree toccate dal ramo (sul PC dell'owner quelli arrivati da main li prova GitHub)
 npm run test:shoot         # cattura visiva della finestra reale
 ```
 
@@ -244,7 +276,7 @@ npm run test:shoot         # cattura visiva della finestra reale
   in `patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`.
 - **I rossi d'ambiente noti** stanno in `tests/rossi-noti.json`: un rosso che
   non è lì dentro è una regressione.
-- **Nel contenitore delle routine** gli spec che aprono Electron vogliono davanti `ELECTRON_DISABLE_SANDBOX=1` e `xvfb-run -a`; senza, il rosso non è del codice.
+- **Nel contenitore delle routine** (Linux senza schermo) `npx playwright test` si accende da solo uno schermo virtuale con la sandbox spenta (uno per lavoratore con `--workers` > 1), o si ferma subito dicendo cosa manca (`scripts/lib/schermo-virtuale.mjs`, dal globalSetup); lo stesso fanno da sé `test:smoke`, `test:shoot`, `test:explore` e `test:prova`.
 - Modelli per `test:explore`: open via OpenRouter, chiave in
   `tests/agent/.env`, MAI chiavi del produttore dei pesi (politica modelli).
 
@@ -261,6 +293,9 @@ src/shared/     moduli IIFE su globalThis (constants, messages, feedback, …)
 src/content/    content scripts
 ```
 
+- **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` (per esempio
+  `src/main/services`) dà percorso, KB e prima frase dell'intestazione di ogni
+  .js; passagli una cartella: senza dà una riga per cartella, `--tutto` tutto.
 - Storage: `storage.json` nella cartella dati dell'app (`app.getPath('userData')`),
   `$FILO_USER_DATA` nei test.
 - **Convenzione IIFE**: i moduli condivisi si auto-registrano su `globalThis`
@@ -272,5 +307,6 @@ src/content/    content scripts
   seconda del contesto (main / pagine filo:// / pagine web).
 
 Macchina a stati dei feedback: **`FEEDBACK-STATES.md`**; canale autenticato
-delle routine: **`ROUTINE-AUTH-SPEC.md`**; ridisegno in corso:
-**`SPEC-RIDISEGNO-MAX.md`**.
+delle routine: **`docs/ROUTINE-AUTH-SPEC.md`**; decisioni del ridisegno per il piano
+Max, chiuso: **`docs/SPEC-RIDISEGNO-MAX.md`**; pacchetti, una sessione per feedback e
+manutentore: **`SPEC-RIDISEGNO-LAVORO.md`**.

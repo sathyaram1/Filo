@@ -8,11 +8,10 @@
 // voci del sistema operativo). La voce/velocità/tono del fallback arrivano da
 // settings.tts (Preferenze).
 //
-// Dettatura — il microfono viene ascoltato a blocchi e spezzato in frasi
-// (SN_DICTATION_SEGMENTER): ogni frase chiusa da una pausa va al modello di
-// trascrizione e il testo entra nel campo; nel frattempo la frase in corso si
-// vede, provvisoria, nel riquadro rosso. Nessuna registrazione da fermare e
-// aspettare: si parla, e il testo arriva.
+// Dettatura — l'ascolto è di SN_ASCOLTO (src/shared/ascolto.js): ogni frase
+// chiusa da una pausa entra nel campo; nel frattempo la frase in corso si vede,
+// provvisoria, nel riquadro rosso. Nella casella di una chat di Filo «Detta» è
+// il tasto microfono della chat (SN_VOCE_CHAT).
 //
 // Estratto da content.js — viene caricato prima di lui dai preload. content.js
 // chiama init() passando le dipendenze che restano sue (settings correnti,
@@ -25,7 +24,7 @@
   const { MSG } = global.SN_MSG;
   const I18n = global.SN_I18N;
   const Popup = global.SN_POPUP;
-  const Chunk = global.SN_TTS_CHUNK;
+  const Chunk = () => global.SN_TTS_CHUNK; // letto alla prima lettura: la pagina lo carica su richiesta
 
   // Dipendenze iniettate da content.js (vedi init in fondo).
   let deps = {
@@ -40,18 +39,13 @@
       && typeof window.SpeechSynthesisUtterance === 'function';
   }
 
-  // ─── Evidenziazione della parola letta (CSS Custom Highlight API) ──────────
-  //
-  // Usiamo la Highlight API (CSS.highlights + ::highlight()) invece di avvolgere
-  // le parole in <span>: NON modifica il DOM della pagina (niente layout rotto,
-  // niente reflow, funziona anche su pagine React). Registriamo un Range sulla
-  // parola corrente sotto il nome 'filo-reading' e lo stiliamo via CSS.
+  // Evidenziazione con la CSS Custom Highlight API, non avvolgendo le parole in <span>: non
+  // tocca il DOM, quindi niente layout rotto nemmeno sulle pagine React.
   const HL_NAME = 'filo-reading';
   const hlSupported = typeof CSS !== 'undefined'
     && CSS.highlights && typeof window.Highlight === 'function';
 
-  // Token (parole) della lettura corrente: { text, start, end, range }.
-  // start/end sono offset di carattere nel testo letto; range è il Range DOM.
+  // Token della lettura: {text, start, end, range}, con start/end offset nel testo letto.
   let readTokens = [];
   let hlIndex = -1;
   let lastScrollMs = 0;
@@ -62,9 +56,8 @@
     const st = document.createElement('style');
     st.id = 'sn-read-style';
     global.SN_FILO_UI?.mark(st);
-    // color-mix con l'accent del tema (con fallback letterale se il token manca,
-    // es. pagine senza theme.css). ::highlight accetta solo poche proprietà:
-    // background-color/color/text-decoration sono tra queste.
+    // ::highlight accetta poche proprietà (background-color, color, text-decoration);
+    // il ripiego letterale serve alle pagine senza theme.css.
     st.textContent =
       `::highlight(${HL_NAME}){background-color:color-mix(in srgb,var(--sn-accent,#c45a3b) 32%,transparent);border-radius:2px;}`;
     (document.head || document.documentElement).appendChild(st);
@@ -84,8 +77,7 @@
     if (hlSupported) { try { CSS.highlights.delete(HL_NAME); } catch (_) {} }
   }
 
-  // Se la parola corrente è fuori dallo schermo, scorri (con parsimonia: al più
-  // ogni 400ms, e solo 'nearest' per non strappare la pagina sotto l'utente).
+  // Al più ogni 400ms e solo 'nearest': scorrere di più strapperebbe la pagina sotto l'utente.
   function maybeScrollIntoView(range) {
     try {
       const rect = range.getBoundingClientRect();
@@ -100,10 +92,8 @@
     } catch (_) {}
   }
 
-  // Costruisce il "modello di lettura" dalla selezione corrente: il testo da
-  // leggere + i token-parola con i loro Range DOM (per l'evidenziazione).
-  // Cattura i Range AL MOMENTO della costruzione del menu, quando la selezione
-  // esiste ancora. Ritorna null se non c'è una selezione testuale.
+  // I Range si catturano QUI, alla costruzione del menu, perché lì la selezione esiste
+  // ancora; null se non c'è selezione testuale.
   function buildReadModel() {
     if (!hlSupported) return null;
     const sel = window.getSelection();
@@ -136,9 +126,8 @@
       if (node === selRange.endContainer) e = selRange.endOffset;
       if (e <= s) continue;
       const piece = node.data.slice(s, e);
-      // Separatore tra nodi adiacenti così parole di blocchi diversi non si
-      // fondono ("Ciao"+"mondo"). Lo spazio non appartiene ad alcuno span:
-      // i token (run di non-spazi) non lo includono mai.
+      // Separatore fra nodi adiacenti, o parole di blocchi diversi si fonderebbero; lo spazio
+      // non appartiene a nessuno span e i token non lo includono mai.
       if (text.length && !/\s$/.test(text) && !/^\s/.test(piece)) text += ' ';
       spans.push({ node, nodeStart: s, globalStart: text.length, len: piece.length });
       text += piece;
@@ -146,7 +135,7 @@
     if (!text.trim()) return null;
 
     const tokens = [];
-    for (const t of Chunk.tokenize(text)) {
+    for (const t of Chunk().tokenize(text)) {
       const sp = spans.find((x) => t.start >= x.globalStart && t.start < x.globalStart + x.len);
       if (!sp) continue;
       const range = document.createRange();
@@ -161,9 +150,8 @@
     return { text, tokens };
   }
 
-  // Sessione di lettura: ogni readAloud ne apre una nuova; stopReading marca
-  // cancellata quella corrente. Gli step async controllano sessionAlive() per
-  // non continuare una lettura che l'utente ha fermato (o sostituito).
+  // stopReading marca cancellata la sessione corrente: gli step async guardano sessionAlive()
+  // per non proseguire una lettura fermata o sostituita.
   let session = null;
   function newSession() {
     session = { id: ((session && session.id) || 0) + 1, cancelled: false };
@@ -171,8 +159,7 @@
   }
   function sessionAlive(s) { return session === s && !s.cancelled; }
 
-  // Audio in riproduzione dalla sintesi vocale a modello. A livello di modulo
-  // così stopReading() può fermarlo e il menu sa se sta "leggendo".
+  // A livello di modulo così stopReading() può fermarlo e il menu sa se sta leggendo.
   let ttsAudio = null;
 
   function ttsBusy() {
@@ -181,12 +168,8 @@
     return !!(synth && (synth.speaking || synth.pending));
   }
 
-  // ─── Stato lettura condiviso tra le schede ────────────────────────────────
-  // La lettura suona nella scheda dove è partita, ma l'utente vuole poterla
-  // fermare anche stando in un'altra scheda. Per questo segnaliamo al main
-  // l'avvio/arresto (reportReadingState) e riceviamo da lui un flag globale
-  // (globalReading) che dice se QUALCHE scheda sta leggendo. Il menu usa
-  // isAnyReading() = lettura locale OPPURE lettura altrove.
+  // La lettura suona dov'è partita ma si deve poter fermare da un'altra scheda: avvio e
+  // arresto si segnalano al main, che rimanda indietro un flag globale.
   let reportedReading = false; // ultimo stato segnalato al main (dedup)
   let globalReading = false;   // qualche scheda (anche un'altra) sta leggendo
   function reportReadingState(active) {
@@ -194,25 +177,54 @@
     reportedReading = active;
     try { chrome.runtime.sendMessage({ type: MSG.TTS_READING_STATE, reading: active }); } catch (_) {}
   }
-  // Lettura attiva dal punto di vista del menu: locale o in un'altra scheda.
   function isAnyReading() {
     return ttsBusy() || globalReading;
   }
-  // Ferma la lettura ovunque sia: quella locale subito, e — se sta leggendo
-  // un'altra scheda — chiede al main di inoltrare lo stop a tutte le schede.
   function requestStopReading() {
     stopReading();
     try { chrome.runtime.sendMessage({ type: MSG.TTS_STOP_READING }); } catch (_) {}
   }
-  // Broadcast in arrivo dal main (instradati da content.js).
+  // Broadcast in arrivo dal main, instradati da content.js.
   function handleBroadcast(msg) {
     if (!msg) return false;
     if (msg.type === MSG.TTS_GLOBAL_READING) { globalReading = !!msg.active; return true; }
     if (msg.type === MSG.TTS_STOP) { stopReading(); return true; }
+    // La prova di una voce chiesta in chat (#1619): la manda il main solo alla pagina della chat.
+    if (msg.type === MSG.TTS_PROVA) {
+      readAloud(msg.testo, null, { voce: typeof msg.voce === 'string' ? msg.voce : '', sistema: msg.sistema === true });
+      return true;
+    }
     return false;
   }
 
+  // Una lettura si conta una volta, quando finisce o si ferma (#1467): con che voce, perché il ripiego, fin dove.
+  // Escono il codice del guasto e la quota letta, mai il testo.
+  // Finché legge, il main ne tiene l'ultimo stato e la conta lui se la scheda si chiude (chiudere non dà eventi).
+  function datiLettura(s, finita) {
+    const r = s.ripiego && s.ripiego.res;
+    return {
+      misura: 'lettura', voce: !s.ripiego ? 'modello' : s.pezziModello > 0 ? 'mista' : 'browser', ripiego: !!s.ripiego,
+      codice: String((r && r.errorCode) || ''), chiaveRifiutata: !!(r && r.keyRefused), senzaModello: !!(r && r.error === 'no_tts_model'),
+      // Finita senza che si sia sentito niente (l'audio rifiutato) non è letta fino in fondo.
+      quota: Math.min(1, (s.letti || 0) / s.totale), finita: finita === true && (s.letti || 0) > 0, id: s.idConto,
+    };
+  }
+  function contaLettura(s, finita) {
+    if (!s || s.contata || !s.totale) return;
+    s.contata = true;
+    try { Popup.conta(datiLettura(s, finita)); } catch (_) {}
+  }
+  function segnaLettura(s, subito = false) {
+    if (!s || s.contata || !s.totale) return;
+    const ora = Date.now();
+    if (!subito && ora - (s.segnata || 0) < 1000) return;
+    s.segnata = ora;
+    try { Popup.conta({ ...datiLettura(s, false), misura: 'in-corso', cosa: 'lettura' }); } catch (_) {}
+  }
+  try { window.addEventListener('pagehide', () => { if (session && !session.cancelled) contaLettura(session, false); }); } catch (_) {}
+
   function stopReading() {
+    if (session && !session.cancelled) contaLettura(session, false);
     if (session) session.cancelled = true;
     if (ttsAudio) {
       const a = ttsAudio;
@@ -226,9 +238,8 @@
     reportReadingState(false);
   }
 
-  // Incapsula PCM 16-bit little-endian mono (quello che torna il modello di
-  // lettura, audio/pcm;rate=24000) in un WAV riproducibile da <audio>. Ritorna
-  // un blob URL.
+  // Il modello torna PCM 16-bit little-endian mono (audio/pcm;rate=24000): qui diventa un
+  // WAV che <audio> sa suonare.
   function pcmBase64ToWavUrl(base64, sampleRate) {
     const bin = atob(base64);
     const n = bin.length;
@@ -251,11 +262,10 @@
     return m ? parseInt(m[1], 10) : 24000;
   }
 
-  // Fallback voce-del-browser per una porzione di testo. `utterText` è il testo
-  // pronunciato; `baseChar` è l'offset di quel testo nel testo letto completo
-  // (per mappare l'onboundary ai token globali quando il fallback parte a metà).
+  // `baseChar` è l'offset di `utterText` nel testo completo: mappa l'onboundary sui token
+  // globali quando il ripiego parte a metà.
   function playBrowserChunk(s, utterText, baseChar) {
-    if (!ttsSupported()) { Popup.showToast(I18n.t('tts_not_supported')); clearHighlight(); reportReadingState(false); return; }
+    if (!ttsSupported()) { Popup.toastErrore('tts_not_supported'); clearHighlight(); reportReadingState(false); contaLettura(s, false); return; }
     const synth = window.speechSynthesis;
     synth.cancel();
     const u = new SpeechSynthesisUtterance(utterText);
@@ -270,28 +280,22 @@
       const v = voices.find((vo) => vo.voiceURI === tts.voice || vo.name === tts.voice);
       if (v) { u.voice = v; u.lang = v.lang; }
     }
-    // La voce del browser dà tempi ESATTI per parola (onboundary) → evidenzia
-    // con precisione, a differenza dell'audio del modello (solo stima).
-    if (readTokens.length) {
-      u.onboundary = (e) => {
-        if (!sessionAlive(s)) return;
-        if (e.name && e.name !== 'word') return;
-        setHighlight(Chunk.charIndexToToken(readTokens, baseChar + (e.charIndex || 0)));
-      };
-    }
-    u.onend = () => { if (sessionAlive(s)) { clearHighlight(); reportReadingState(false); } };
-    // Se la voce del browser fallisce, la lettura finisce comunque: non lasciamo
-    // lo stato "sta leggendo" appeso (le altre schede mostrerebbero uno stop
-    // morto). NON azzeriamo l'evidenziazione qui: in ambienti senza voci di
-    // sistema 'error' scatta subito e cancellerebbe l'evidenziazione della prima
-    // parola appena impostata (che è il segnale visibile che la lettura è
-    // partita) — la pulizia avviene comunque allo stop o alla fine reale.
-    u.onerror = () => { if (sessionAlive(s)) reportReadingState(false); };
+    // La voce del browser dà tempi esatti per parola (onboundary): evidenziazione precisa, e fin dove è arrivata.
+    u.onboundary = (e) => {
+      if (!sessionAlive(s)) return;
+      s.letti = Math.max(s.letti || 0, baseChar + (e.charIndex || 0));
+      segnaLettura(s);
+      if (!readTokens.length || (e.name && e.name !== 'word')) return;
+      setHighlight(Chunk().charIndexToToken(readTokens, baseChar + (e.charIndex || 0)));
+    };
+    u.onend = () => { if (sessionAlive(s)) { clearHighlight(); reportReadingState(false); contaLettura(s, true); } };
+    // Se la voce del browser fallisce la lettura finisce comunque: uno stato «sta leggendo»
+    // appeso darebbe alle altre schede uno stop morto. L'evidenziazione qui NON si azzera.
+    u.onerror = () => { if (sessionAlive(s)) { reportReadingState(false); contaLettura(s, false); } };
     synth.speak(u);
   }
 
-  // Riproduce un chunk già sintetizzato dal modello. Durante la riproduzione
-  // stima la parola corrente (frazione di durata → token) e la evidenzia.
+  // Con l'audio del modello la parola corrente è solo una stima (frazione di durata → token).
   function playModelChunk(s, res, chunk) {
     return new Promise((resolve) => {
       let url;
@@ -309,6 +313,14 @@
       };
       audio.onended = () => finish(true);
       audio.onerror = () => finish(false);
+      audio.addEventListener('timeupdate', () => {
+        const d = audio.duration;
+        if (!sessionAlive(s) || !d || !isFinite(d)) return;
+        s.letti = Math.max(s.letti || 0, chunk.start + (chunk.end - chunk.start) * (audio.currentTime / d));
+        segnaLettura(s);
+      });
+      // La voce del modello conta da quando si sente, non da quando l'audio è arrivato.
+      audio.addEventListener('playing', () => { if (!chunk.sentito && sessionAlive(s)) { chunk.sentito = true; s.pezziModello += 1; } });
       // Se l'utente ferma (stopReading mette in pausa), sblocca la pipeline.
       audio.onpause = () => { if (!sessionAlive(s)) finish(true); };
       if (chunk.from >= 0 && readTokens.length) {
@@ -316,19 +328,15 @@
           if (!sessionAlive(s)) return;
           const d = audio.duration;
           if (!d || !isFinite(d)) return;
-          setHighlight(Chunk.tokenIndexAtFraction(readTokens, chunk.from, chunk.to, audio.currentTime / d));
+          setHighlight(Chunk().tokenIndexAtFraction(readTokens, chunk.from, chunk.to, audio.currentTime / d));
         };
       }
       audio.play().catch(() => finish(false));
     });
   }
 
-  // Avvisa (una sola volta per sessione dell'app — la deduplica vive nel main,
-  // via `firstFallback`) che la lettura a voce naturale del modello non è
-  // disponibile e sta subentrando la voce del browser. Serve a spiegare
-  // "modello impostato ma lettura automatica": il ripiego resta silenzioso e
-  // grazioso (la lettura parte comunque), ma la PRIMA volta diciamo perché, così
-  // l'utente sa se deve intervenire (es. manca la chiave per la voce a modello).
+  // La PRIMA volta che la voce del modello manca si dice perché: senza, «modello impostato»
+  // resta un mistero e l'utente non sa che (per dire) manca la chiave. Dedup nel main.
   function notifyModelFallback(res) {
     if (!res || !res.firstFallback) return;      // deduplicato dal main
     if (!ttsSupported()) return;                 // playBrowserChunk mostrerà già tts_not_supported
@@ -337,29 +345,34 @@
     // imposta — mostrarlo com'è vale molto più di una frase generica.
     // Stesso trattamento quando il modello c'è ma pretende il nome di una voce
     // che Filo non conosce: il messaggio dice dove scriverlo.
-    const spiegato = ['NO_MODEL_FOR_ACTION', 'TTS_VOICE_REQUIRED', 'TTS_VOICE_UNKNOWN'];
-    if (spiegato.includes(res.errorCode) && res.error) {
-      try { Popup.showToast(I18n.t('tts_model_fallback_reason', String(res.error))); } catch (_) {}
+    // E quando nessun fornitore ammesso serve il modello, o manca l'invito: la richiesta non è partita.
+    // L'avviso porta il tasto della pagina che la frase nomina (#663, #1344.1).
+    // La chiave rifiutata (crediti finiti compresi): il perché in italiano, non «non disponibile ora». La frase la
+    // compone sintesiNonRiuscita, la stessa del tasto «Ascolta» delle Preferenze.
+    const CE = global.SN_CHAT_ERRORS;
+    const { frase, rimedio } = CE ? CE.sintesiNonRiuscita(res) : { frase: '', rimedio: null };
+    if (frase) {
+      try { Popup.toastErrore('tts_model_fallback_reason', { duration: 9000, rimedio }, frase); } catch (_) {}
       return;
     }
     const key = res.error === 'no_tts_model' ? 'tts_model_fallback_nokey' : 'tts_model_fallback';
-    try { Popup.showToast(I18n.t(key)); } catch (_) {}
+    try { Popup.toastErrore(key); } catch (_) {}
   }
 
-  // Lettura ad alta voce. Strategia anti-attesa: il testo viene spezzato in
-  // frasi (chunk); la prima — corta — viene sintetizzata e suonata subito,
-  // mentre le successive si preparano in parallelo. Così il tempo prima della
-  // PRIMA parola crolla rispetto a sintetizzare tutto in un colpo solo. La
-  // parola in corso viene evidenziata sulla pagina (se `tokens` è presente).
-  async function readAloud(text, tokens) {
+  // Anti-attesa: la prima frase, corta, suona subito mentre le altre si preparano in
+  // parallelo; il tempo prima della prima parola crolla.
+  // `voce`: una voce naturale da provare al posto di quella scelta, senza salvarla. `sistema`: solo la voce di riserva.
+  async function readAloud(text, tokens, { voce = '', sistema = false } = {}) {
     const full = String(text == null ? '' : text);
     if (!full.trim()) return;
-    // Ferma un'eventuale lettura in corso: due letture sovrapposte sono
-    // incomprensibili (stopReading apre la strada e azzera lo stato).
+    // Due letture sovrapposte sono incomprensibili: prima si ferma quella in corso.
     stopReading();
     const s = newSession();
-    // Segnala al main che questa scheda sta leggendo: le altre schede mostreranno
-    // "Interrompi lettura" finché non arriva il reading:false (sotto).
+    Object.assign(s, {
+      totale: full.length, letti: 0, pezziModello: 0, ripiego: null, contata: false,
+      idConto: `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+    });
+    segnaLettura(s, true);
     reportReadingState(true);
     readTokens = Array.isArray(tokens) ? tokens.slice() : [];
     ensureReadStyle();
@@ -369,14 +382,13 @@
       document.dispatchEvent(new CustomEvent('filo:read-aloud', { detail: { text: full.trim() } }));
     } catch (_) {}
 
-    // Chunk in base ai token (frasi); senza token, un chunk unico (niente
-    // evidenziazione, from=-1).
+    if (sistema) { playBrowserChunk(s, full, 0); return; }
+    // Senza token non c'è evidenziazione possibile: un chunk unico, from=-1.
     const chunks = readTokens.length
-      ? Chunk.chunkTokens(readTokens, {})
+      ? Chunk().chunkTokens(readTokens, {})
       : [{ from: -1, to: -1, start: 0, end: full.length }];
 
-    // Prefetch dell'audio del modello per chunk (al più corrente + successivo
-    // in volo). La cache nel main rende istantanei i chunk già letti.
+    // Al più il chunk corrente e il successivo in volo; i già letti li serve la cache del main.
     const fetches = new Array(chunks.length);
     const startFetch = (ci) => {
       if (ci < 0 || ci >= chunks.length || fetches[ci]) return;
@@ -385,7 +397,10 @@
       // Teniamo l'intero esito (non solo null): quando il modello non è
       // disponibile ci serve `error`/`firstFallback` per spiegare all'utente
       // perché la lettura passa alla voce del browser (vedi notifyModelFallback).
-      fetches[ci] = chrome.runtime.sendMessage({ type: MSG.TTS_SYNTH, text: ctext, lang: pageLang() })
+      // Una lettura è un uso: lo conta il primo pezzo, gli altri solo se si guastano (#969).
+      fetches[ci] = chrome.runtime.sendMessage({
+        type: MSG.TTS_SYNTH, text: ctext, lang: pageLang(), ...(voce ? { voice: voce } : {}), ...(ci > 0 ? { parteDiUnUso: true } : {}),
+      })
         .then((res) => res || null)
         .catch(() => null);
     };
@@ -398,30 +413,25 @@
       if (!sessionAlive(s)) return;
       if (res && res.ok && res.audioBase64) {
         startFetch(ci + 1); // mantieni il successivo in volo mentre si suona
-        await playModelChunk(s, res, chunks[ci]);
+        const suonato = await playModelChunk(s, res, chunks[ci]);
         if (!sessionAlive(s)) return;
+        if (suonato && chunks[ci].sentito) s.letti = Math.max(s.letti, chunks[ci].end);
+        segnaLettura(s, true);
       } else {
-        // Modello non disponibile/fallito da qui in poi → voce del browser per
-        // tutto il testo rimanente (un'unica utterance con onboundary). Se
-        // l'utente aveva un modello di lettura impostato, glielo diciamo: senza
-        // avviso "modello impostato ma lettura automatica" resta un mistero.
+        // Dal chunk fallito in poi la voce del browser legge tutto il resto, in un'unica
+        // utterance con onboundary.
+        s.ripiego = { res };
+        segnaLettura(s, true);
         notifyModelFallback(res);
         playBrowserChunk(s, full.slice(chunks[ci].start), chunks[ci].start);
         return;
       }
     }
-    if (sessionAlive(s)) { clearHighlight(); reportReadingState(false); }
+    if (sessionAlive(s)) { clearHighlight(); reportReadingState(false); contaLettura(s, true); }
   }
 
-  // Voce di menu "Leggi ad alta voce" sul testo selezionato. Mentre una
-  // lettura è in corso non la riproponiamo qui: lo stop è una voce globale
-  // presente in QUALSIASI menu (vedi buildStopReadingItem in buildMenuItems),
-  // così "ferma" è sempre raggiungibile, anche senza selezione.
-  //
-  // Cattura QUI il modello di lettura (testo + Range delle parole) perché la
-  // selezione esiste ancora alla costruzione del menu; al click potrebbe non
-  // esserci più. Se la cattura fallisce, si legge comunque il testo (senza
-  // evidenziazione).
+  // Mentre si legge questa voce non si ripropone: lo stop è una voce globale di ogni menu.
+  // Il modello di lettura si cattura qui perché al click la selezione può non esserci più.
   function buildReadAloudItem(text) {
     if (ttsBusy()) return null;
     const Icons = global.SN_ICONS;
@@ -431,22 +441,21 @@
     const readWords = (model && model.tokens) || null;
     return {
       type: 'item',
+      azione: 'read-aloud',
       icon: Icons.readAloud(18),
       label: I18n.t('menu_read_aloud'),
       onClick: () => readAloud(readText, readWords),
     };
   }
 
-  // Voce "Interrompi lettura": compare in ogni menu mentre la sintesi vocale
-  // sta riproducendo, indipendentemente dal contesto cliccato.
+  // Compare in ogni menu mentre la sintesi riproduce, qualunque cosa sia stata cliccata.
   function buildStopReadingItem() {
     const Icons = global.SN_ICONS;
     return { type: 'item', icon: Icons.stopReading(18), label: I18n.t('menu_stop_reading'), onClick: () => requestStopReading() };
   }
 
-  // Lingua del testo che si legge: quella dichiarata dalla pagina, altrimenti
-  // quella dell'app. Sceglie la voce del modello (salvo una voce fissata in
-  // Preferenze).
+  // Lingua: quella dichiarata dalla pagina, altrimenti quella dell'app; sceglie la voce del
+  // modello, salvo una voce fissata in Preferenze.
   function pageLang() {
     try {
       const l = document.documentElement && document.documentElement.lang;
@@ -455,21 +464,21 @@
   }
 
   function dictationSupported() {
-    return typeof window !== 'undefined'
-      && Boolean(navigator?.mediaDevices?.getUserMedia)
-      && Boolean(window.AudioContext || window.webkitAudioContext)
-      && Boolean(global.SN_DICTATION_SEGMENTER);
+    return Boolean(global.SN_ASCOLTO && global.SN_ASCOLTO.supportato());
   }
 
   // Item "Detta": ascolto del microfono + trascrizione in diretta con un
   // modello di dettatura. La freccetta apre la scelta modello, popolata dai
   // modelli del registro che dichiarano di ascoltare un audio.
-  function buildDictateItem() {
+  // Nella casella di una chat di Filo «Detta» è il suo tasto microfono: ne mostra anche la scorciatoia.
+  function buildDictateItem(target) {
     const supported = dictationSupported();
+    const Voce = global.SN_VOCE_CHAT;
     return {
       type: 'split',
       icon: '🎤',
       label: I18n.t('menu_dictate'),
+      shortcut: Voce && Voce.gestisce(target) ? Voce.etichettaTasto() : undefined,
       onClick: () => startDictation(),
       disabled: !supported,
       arrowTitle: I18n.t('menu_dictate_model_select'),
@@ -492,18 +501,15 @@
     // mostrerebbe scelte che l'app non userebbe mai.
     const registry = (settings && settings.modelRegistry) || {};
     const currentRaw = (settings && settings.models && settings.models[C.ACTIONS.TRANSCRIBE_AUDIO]) || '';
-    // Il campo può contenere più nickname (fallback): il "corrente" mostrato
-    // come selezionato è il primario (il primo della lista).
+    // Più nickname di fallback nel campo: il «corrente» è il primario, cioè il primo.
     const current = C.parseModelRefs ? (C.parseModelRefs(currentRaw)[0] || currentRaw) : currentRaw;
     const Caps = global.SN_MODEL_CAPS;
     const items = [];
     for (const [nickname, entry] of Object.entries(registry)) {
       if (!entry) continue;
       const checked = nickname === current;
-      // Solo i modelli che dichiarano di ascoltare un audio (la voce del
-      // registro lo dice, o il nome lo lascia capire: whisper, asr…). Un
-      // modello di chat qui non funzionerebbe. Quello scelto resta in lista
-      // comunque, così si vede cos'è impostato.
+      // Solo i modelli che dichiarano di ascoltare un audio: uno di chat qui non funzionerebbe.
+      // Quello scelto resta in lista comunque, così si vede cos'è impostato.
       if (!checked) {
         const provider = entry.provider || 'openrouter';
         const model = entry.model || entry.openrouter || '';
@@ -530,74 +536,43 @@
         type: MSG.UPDATE_SETTINGS,
         settings: { models: { [ACTIONS.TRANSCRIBE_AUDIO]: nickname } },
       });
-      Popup.showToast(I18n.t('menu_dictate_model_set'));
     } catch (_) {
-      Popup.showToast(I18n.t('err_provider_failed'));
+      Popup.toastErrore('err_provider_failed');
+      return;
     }
+    // Lo stesso avviso delle Opzioni (#1141): il modello resta scelto, ma si sa subito che con lui non parte.
+    let avviso = '';
+    try {
+      const entry = ((deps.getSettings() || {}).modelRegistry || {})[nickname] || {};
+      const r = await chrome.runtime.sendMessage({
+        type: MSG.AUDIO_HOST_CHECK, action: ACTIONS.TRANSCRIBE_AUDIO, nickname, label: entry.label || nickname,
+      });
+      avviso = (r && typeof r.warning === 'string' && r.warning) || '';
+    } catch (_) {}
+    if (avviso) Popup.showToast(`${I18n.t('menu_dictate_model_set')}. ${avviso}`, { duration: 8000 });
+    else Popup.showToast(I18n.t('menu_dictate_model_set'));
   }
 
-  // Stato modulo per la dettatura in corso (al più una alla volta).
+  // La dettatura in corso col suo riquadro (al più una alla volta): l'ascolto vero è di SN_ASCOLTO.
   let _dictateState = null;
-  // Sicurezza: il microfono non resta aperto oltre questo tempo.
-  const DICTATE_MAX_MS = 5 * 60 * 1000;
-  // Frequenza a cui si manda l'audio al modello: per la voce basta e tiene
-  // gli spezzoni piccoli (~32 KB al secondo).
-  const DICTATE_RATE = 16000;
-  // Quanti caratteri della frase provvisoria si vedono nel riquadro (la coda:
-  // è quella che cambia mentre si parla).
+  // Quanti caratteri della frase provvisoria si vedono nel riquadro (la coda: è quella che cambia mentre si parla).
   const DICTATE_LIVE_CHARS = 140;
-
-  // Perché la dettatura non è partita, detto all'utente. Un errore di
-  // CONFIGURAZIONE dei modelli (nessun modello per questa funzione, o «solo
-  // pesi aperti» senza un modello che ascolti) arriva già spiegato e va
-  // mostrato com'è: dice cosa fare per rimetterla in piedi.
-  function explainDictationFailure(res) {
-    const spiegato = (res?.code === 'NO_MODEL_FOR_ACTION' || res?.code === 'NO_OPEN_WEIGHTS_MODEL')
-      && res.error;
-    if (spiegato) Popup.showToast(res.error, { duration: 9000 });
-    else Popup.showToast(I18n.t('err_provider_failed'));
-  }
 
   async function startDictation() {
     if (_dictateState) { stopDictation(); return; }
     if (!dictationSupported()) {
-      Popup.showToast(I18n.t('menu_dictate_not_supported'));
+      Popup.toastErrore('menu_dictate_not_supported');
       return;
     }
     if (!deps.restorePasteContext()) {
-      Popup.showToast(I18n.t('err_provider_failed'));
+      Popup.toastErrore('err_provider_failed');
       return;
     }
-    let stream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch (_) {
-      Popup.showToast(I18n.t('menu_dictate_no_mic'));
-      return;
-    }
-    const Seg = global.SN_DICTATION_SEGMENTER;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    let ctx; let source; let proc;
-    try {
-      ctx = new Ctx();
-      source = ctx.createMediaStreamSource(stream);
-      // ScriptProcessor: deprecato ma disponibile ovunque e senza file esterni
-      // (un AudioWorklet vorrebbe un modulo caricato da un URL, che un content
-      // script non ha). 4096 campioni ≈ 85 ms a 48 kHz: latenza trascurabile.
-      proc = ctx.createScriptProcessor(4096, 1, 1);
-      // Un contesto audio può nascere "sospeso" (politica di autoplay): senza
-      // resume non arriverebbe nessun campione.
-      try { if (ctx.state === 'suspended' && ctx.resume) ctx.resume(); } catch (_) {}
-    } catch (_) {
-      try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
-      try { if (ctx) ctx.close(); } catch (_) {}
-      Popup.showToast(I18n.t('err_provider_failed'));
-      return;
-    }
-    const lang = navigator.language || 'it-IT';
+    // Nella casella di una chat di Filo dettare è parlare a Filo: stessa strada del tasto microfono, stesso invio.
+    const Voce = global.SN_VOCE_CHAT;
+    if (Voce && Voce.gestisce(document.activeElement)) { Voce.premi(document.activeElement); return; }
 
-    // Riquadro cliccabile: dice che ascolta, mostra la frase in corso, e al
-    // click ferma (il toast non è cliccabile).
+    // Riquadro cliccabile: dice che ascolta, mostra la frase in corso, e al click ferma (il toast non è cliccabile).
     const pill = document.createElement('button');
     pill.type = 'button';
     pill.className = 'sn-dictate-pill';
@@ -608,21 +583,9 @@
     live.className = 'sn-dictate-pill-live';
     live.hidden = true;
     pill.append(label, live);
-    // Non rubare il focus/caret al campo quando l'utente clicca la pill per
-    // fermare: così il cursore resta dove l'utente stava scrivendo e il testo
-    // dettato ci atterra sopra (vale soprattutto per gli editor contenteditable,
-    // dove la selezione viva va persa se il focus passa a un bottone).
+    // Il fuoco resta al campo anche cliccando la pill: il testo dettato atterra dove stava il cursore
+    // (negli editor contenteditable la selezione viva si perde se il fuoco passa a un bottone).
     pill.addEventListener('mousedown', (e) => e.preventDefault());
-    // Nello stack degli avvisi in pagina (#409), così non finisce sotto o sopra
-    // un toast che arriva nel frattempo. `sticky`: è l'unico comando per
-    // fermare la dettatura, il tetto dello stack non deve poterlo sfrattare.
-    Popup.mountToast(pill, { sticky: true });
-
-    const state = {
-      stream, ctx, pill, stopped: false, interimBusy: false, finals: 0, failed: false,
-      queue: Promise.resolve(),
-    };
-    _dictateState = state;
 
     const showLive = (text) => {
       const t = String(text || '').trim();
@@ -630,96 +593,40 @@
       live.textContent = t.length > DICTATE_LIVE_CHARS ? '…' + t.slice(-DICTATE_LIVE_CHARS) : t;
       live.hidden = false;
     };
-
-    const toWavBase64 = (seg) =>
-      Seg.bytesToBase64(Seg.pcm16ToWav(Seg.floatToInt16(seg.samples), seg.sampleRate));
-
-    const transcribe = (seg, interim) => chrome.runtime.sendMessage({
-      type: MSG.AI_REQUEST,
-      action: ACTIONS.TRANSCRIBE_AUDIO,
-      payload: { audioBase64: toWavBase64(seg), format: 'wav', lang, interim },
-    });
-
-    const segmenter = Seg.createSegmenter({
-      sampleRate: DICTATE_RATE,
-      // Frase in corso: trascrizione provvisoria, solo nel riquadro. Una alla
-      // volta: se la precedente è ancora in volo, si salta questo giro.
-      onInterim: (seg) => {
-        if (state.interimBusy || state.stopped || state.failed) return;
-        state.interimBusy = true;
-        transcribe(seg, true)
-          .then((res) => { if (res?.ok && !state.stopped) showLive(res.text); })
-          .catch(() => {})
-          .finally(() => { state.interimBusy = false; });
-      },
-      // Frase chiusa da una pausa: trascrizione definitiva, nel campo. In
-      // coda, una alla volta, così il testo entra nell'ordine in cui è stato
-      // detto anche se una risposta è più lenta dell'altra.
-      onFinal: (seg) => {
-        state.queue = state.queue.then(async () => {
-          if (state.failed) return;
-          let res = null;
-          try { res = await transcribe(seg, false); } catch (_) { res = null; }
-          if (!res?.ok) {
-            state.failed = true;
-            explainDictationFailure(res);
-            stopDictation();
-            return;
-          }
-          const text = (res.text || '').trim();
-          if (!text) return;
-          state.finals++;
-          showLive('');
-          // Inserisci dove il cursore si trova ADESSO, non dove era all'apertura
-          // del menu: mentre si detta l'utente può aver continuato a scrivere
-          // o spostato il cursore nello stesso campo.
-          deps.insertDictatedText(text + ' ');
-        });
-      },
-    });
-
-    proc.onaudioprocess = (e) => {
-      if (state.stopped) return;
-      try {
-        const input = e.inputBuffer.getChannelData(0);
-        segmenter.push(Seg.downsample(input, ctx.sampleRate, DICTATE_RATE));
-      } catch (_) {}
-    };
-    source.connect(proc);
-    // Lo ScriptProcessor lavora solo se è collegato all'uscita; non scrivendo
-    // nulla nel buffer di uscita, dalle casse non esce niente.
-    proc.connect(ctx.destination);
-
-    state.stop = async () => {
-      if (state.stopped) return;
-      state.stopped = true;
-      try { proc.disconnect(); source.disconnect(); } catch (_) {}
-      try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
-      try { await ctx.close(); } catch (_) {}
-      // L'ultima frase, se c'è, è definitiva anche senza pausa.
-      try { segmenter.flush(); } catch (_) {}
-      label.textContent = I18n.t('menu_dictate_transcribing');
-      await state.queue;
+    const state = { pill, sessione: null };
+    _dictateState = state;
+    const chiudi = () => {
       if (pill.parentNode) Popup.unmountToast(pill);
-      if (!state.finals && !state.failed) Popup.showToast(I18n.t('menu_dictate_empty'));
       if (_dictateState === state) _dictateState = null;
     };
-
+    const sessione = await global.SN_ASCOLTO.avvia({
+      provvisorie: true,
+      suProvvisoria: showLive,
+      // Dove il cursore si trova ADESSO: mentre si detta si può continuare a scrivere o spostarsi nel campo.
+      suFrase: (text) => deps.insertDictatedText(text + ' '),
+      ripulisci: () => (typeof deps.campoDellaDettatura === 'function' ? deps.campoDellaDettatura() : null),
+      suStato: (st) => { if (st === 'trascrive') label.textContent = I18n.t('menu_dictate_transcribing'); },
+      // Nel campo di una pagina il testo resta dov'è: non c'è un invio da contare.
+      suFine: (esito) => { chiudi(); global.SN_ASCOLTO.contaSessione(esito, 'nessuno'); },
+    });
+    if (!sessione) { chiudi(); return; }
+    state.sessione = sessione;
+    // Nello stack degli avvisi in pagina (#409), `sticky` perché è l'unico comando per fermare: il tetto
+    // dello stack non deve sfrattarlo. Chiuderla è fermare: un microfono acceso senza pill non si fermerebbe più.
+    if (_dictateState === state) Popup.mountToast(pill, { sticky: true, chiudi: () => stopDictation() });
     pill.addEventListener('click', () => stopDictation());
-    setTimeout(() => { if (_dictateState === state) stopDictation(); }, DICTATE_MAX_MS);
   }
 
   function stopDictation() {
-    if (!_dictateState || typeof _dictateState.stop !== 'function') return;
-    _dictateState.stop().catch(() => {});
+    const st = _dictateState;
+    if (!st || !st.sessione) return;
+    st.sessione.ferma('utente');
   }
 
   function init(d) {
     deps = { ...deps, ...d };
-    // Una scheda appena aperta potrebbe non aver mai ricevuto il broadcast
-    // "sta leggendo" (la lettura era già partita altrove prima che esistesse):
-    // chiediamo lo stato corrente al main così il menu mostra subito "Interrompi
-    // lettura" anche qui.
+    // Una scheda appena aperta può non aver ricevuto il broadcast: si chiede lo stato al main,
+    // così il menu mostra subito «Interrompi lettura» anche qui.
     try {
       const p = chrome.runtime.sendMessage({ type: MSG.TTS_READING_STATUS });
       if (p && typeof p.then === 'function') {

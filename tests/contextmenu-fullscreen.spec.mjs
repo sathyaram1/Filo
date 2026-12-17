@@ -11,6 +11,7 @@
 // il fix sarebbe figlio di <html> e l'assert sarebbe rosso).
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi, statoDelloStrato } from './helpers/menuContestuale.mjs';
 
 const HTML = `<!doctype html><html><body style="margin:0">
   <div id="stage" style="width:480px;height:320px;background:#000;position:relative">
@@ -39,10 +40,20 @@ test('col contenuto a tutto schermo il tasto destro apre il menu Filo nel top la
   await page.locator('#player').click({ button: 'right' });
 
   // Il menu Filo compare…
-  await expect(page.locator('.sn-menu')).toBeVisible({ timeout: 8_000 });
-  // …ed è montato DENTRO l'elemento fullscreen (altrimenti sarebbe nel sottoalbero
+  await expect(menuDi(page).locator('.sn-menu')).toBeVisible({ timeout: 8_000 });
+  // …nello strato sopra la scheda (#1055), a schermo e sopra tutte le viste…
+  if (menuDi(page).superficie !== page) {
+    const s = await statoDelloStrato(app);
+    expect(s.aperto && s.visibile && s.inCima).toBe(true);
+    expect(s.bounds).toEqual(await app.evaluate(({ BrowserWindow }, tabId) => {
+      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+      return win._filoTabs.tabs.find((t) => t.id === tabId).view.getBounds();
+    }, id));
+    return;
+  }
+  // …o, col menu nella pagina, montato DENTRO l'elemento fullscreen (altrimenti sarebbe nel sottoalbero
   // sbagliato e invisibile sotto al video).
-  const insideFs = await page.evaluate(() => {
+  const insideFs = await menuDi(page).valuta(() => {
     const m = document.querySelector('.sn-menu');
     const fs = document.fullscreenElement;
     return !!(m && fs && fs.contains(m));

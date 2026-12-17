@@ -1,21 +1,8 @@
-// Push delle issue trovate dagli agenti nella collezione `feedback` di Firestore
-// (stesso DB dei feedback alpha), in una "categoria" dedicata.
-//
-// Le Firestore rules accettano in CREATE solo i campi:
-//   text, url, title, userAgent, clientId, images, createdAt
-// quindi NON possiamo aggiungere campi nuovi (source/model/…) senza toccare le
-// rules (che vivono nell'extension, congelata). Codifichiamo perciò la
-// provenienza dentro i campi consentiti:
-//   clientId = "agent:<model>"           → categoria + modello
-//   title    = "<severity>|<area>|<titolo>"
-//   text     = dettaglio
-//   url      = dove è stato trovato (filo://…)
-//   images   = [screenshot]
-// La pagina feedback riconosce il prefisso "agent:" e mostra tutto come categoria
-// dedicata con badge del modello. Vedi src/pages/feedback/feedback.js.
+// Le issue dell'agente esploratore diventano feedback `agent:<model>`, titolo «severità|area|titolo».
+// Si creano solo con la credenziale admin e la prova del mittente (#912): da anonimo l'esploratore sarebbe un utente,
+// quindi senza credenziale non parte niente. Testo, indirizzo e mittente viaggiano cifrati come dall'app (#602).
 
 import { readFileSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -30,6 +17,9 @@ const __repoRoot = join(__agentDir, '..', '..');
 const __require = createRequire(import.meta.url);
 __require(join(__repoRoot, 'src', 'shared', 'feedbackPublicKey.js'));
 const CRYPTO = __require(join(__repoRoot, 'src', 'shared', 'feedbackCrypto.js'));
+// Nome e tipo dell'allegato dalla stessa fonte dell'app: storage.rules ammette solo quelli (#1518).
+__require(join(__repoRoot, 'src', 'shared', 'feedback.js'));
+const FB = globalThis.SN_FEEDBACK;
 
 // Stessi valori (pubblici) di src/shared/feedback.js.
 const PROJECT_ID = 'filo-8b9cb';
@@ -54,12 +44,10 @@ function toFsValue(v) {
 }
 
 // Il nome NON è libero: storage.rules concede la creazione solo su
-// `<etichetta_>?<millisecondi>_<uuid>.<estensione>` (l'uuid è ciò che rende il
-// percorso non indovinabile, #582). La forma canonica è
-// `SN_FEEDBACK.attachmentPath`; qui è ricopiata perché questo file è un
-// utensile a sé, e la sentinella tests/unit/storageRulesAllegati.test.mjs prova
-// anche la variante con etichetta.
-async function uploadImage(buffer, mime = 'image/png') {
+// `<etichetta_>?<millisecondi>_<uuid>.octetstream` (l'uuid è ciò che rende il
+// percorso non indovinabile, #582; estensione e tipo fissi, #1518). La sentinella
+// tests/unit/storageRulesAllegati.test.mjs prova questo caricamento.
+async function uploadImage(buffer) {
   // Cifratura obbligatoria, come nell'app (#602): se non si può cifrare non si
   // carica. Chi chiama (`pushIssue`) tratta l'errore come «niente immagine» e
   // la segnalazione parte lo stesso, senza lo screenshot.
@@ -70,15 +58,13 @@ async function uploadImage(buffer, mime = 'image/png') {
   if (!CRYPTO.isEncryptedBytes(sealed)) {
     throw new Error('cifratura non riuscita: lo screenshot non risulta cifrato');
   }
-  // Il contenuto cifrato è opaco: viaggia come octet-stream (è il tipo che
-  // storage.rules ammette per i blob cifrati) e la dashboard ne indovina il
-  // formato dai primi byte dopo averlo decifrato.
-  const ext = (mime.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, '');
-  const name = `${COLLECTION}/agent_${Date.now()}_${randomUUID()}.${ext}`;
+  // Il contenuto cifrato è opaco: la dashboard ne indovina il formato dai primi
+  // byte dopo averlo decifrato.
+  const name = FB.attachmentPath('agent');
   const url = `${STORAGE_BASE}?uploadType=media&name=${encodeURIComponent(name)}`;
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/octet-stream' },
+    headers: { 'Content-Type': FB.ATTACHMENT_CONTENT_TYPE },
     body: sealed,
   });
   if (!res.ok) throw new Error(`upload storage ${res.status}: ${(await res.text().catch(() => '')).slice(0, 160)}`);
@@ -100,8 +86,35 @@ async function uploadImage(buffer, mime = 'image/png') {
   return `${STORAGE_BASE}/${encodeURIComponent(name)}?alt=media&token=${token}`;
 }
 
-// Crea un documento feedback per una issue d'agente.
-export async function pushIssue({ model, severity, area, title, detail, foundAt, screenshotPath }) {
+/**
+ * Il token admin dell'owner: { idToken } oppure { idToken: '', motivo }. Oggetto, non funzione: i test lo
+ * sostituiscono. Stessa strada di scripts/claude-feedback.mjs.
+ */
+export const credenziale = {
+  async ottieni() {
+    const { findAdminRefreshToken, mintIdToken } = await import('../../scripts/lib/firestore-auth.mjs');
+    const rt = findAdminRefreshToken();
+    if (!rt) return { idToken: '', motivo: 'nessuna credenziale admin su questa macchina (node scripts/admin-login.mjs)' };
+    try {
+      return { idToken: await mintIdToken(rt) };
+    } catch (e) {
+      return { idToken: '', motivo: String((e && e.message) || e) };
+    }
+  },
+};
+
+async function cifra(testo) {
+  if (!CRYPTO.isEnabled()) throw new Error('cifratura non disponibile: la segnalazione non parte in chiaro');
+  return CRYPTO.encryptForOwner(String(testo));
+}
+
+// Crea un documento feedback per una issue d'agente. `idToken` assente: lo chiede a `credenziale`.
+export async function pushIssue({ model, severity, area, title, detail, foundAt, screenshotPath, idToken = '' }) {
+  if (!idToken) {
+    const c = await credenziale.ottieni();
+    if (!c.idToken) throw new Error(`manca il token admin (${c.motivo}): senza la prova del mittente l'esploratore sarebbe un utente, non invio`);
+    idToken = c.idToken;
+  }
   let images = [];
   if (screenshotPath) {
     try {
@@ -113,17 +126,24 @@ export async function pushIssue({ model, severity, area, title, detail, foundAt,
   const encTitle = `${severity || 'low'}|${(area || '?').replace(/\|/g, '/')}|${(title || '(senza titolo)').replace(/\|/g, '/')}`.slice(0, 500);
   const doc = {
     fields: {
-      text: toFsValue((detail || '').slice(0, 10000)),
-      url: toFsValue((foundAt || '').slice(0, 2000)),
+      text: toFsValue(await cifra((detail || '').slice(0, 10000))),
+      url: toFsValue(await cifra((foundAt || '').slice(0, 2000))),
       title: toFsValue(encTitle),
       userAgent: toFsValue('filo-agent'),
-      clientId: toFsValue(`agent:${(model || 'unknown')}`.slice(0, 100)),
+      clientId: toFsValue(await cifra(`agent:${(model || 'unknown')}`.slice(0, 100))),
       images: toFsValue(images),
+      statusPublic: toFsValue('open'),
+      senderProof: toFsValue('admin'),
       createdAt: { timestampValue: new Date().toISOString() },
     },
   };
   const endpoint = `${FIRESTORE_BASE}/${COLLECTION}?key=${API_KEY}`;
-  const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(doc) });
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+    body: JSON.stringify(doc),
+  });
+  // Un token rifiutato non ripiega sull'anonimo: sarebbe di nuovo un utente che si firma esploratore.
   if (!res.ok) throw new Error(`firestore create ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`);
   const json = await res.json();
   return { id: json.name?.split('/').pop() || '', images };

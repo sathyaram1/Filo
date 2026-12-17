@@ -1,100 +1,42 @@
-## Il livello e la sede di ogni rilievo
-
-Ogni rilievo porta DUE cose indipendenti: il **livello** (quanto è grave) e
-la **sede** (a chi tocca: a questo lavoro o a un altro). Si scrivono insieme
-fra quadre, prima la cifra e poi la lettera: `[3i]`, `[2e]`, `[1i?]`, `[0e]`.
-La lettera è obbligatoria: un rilievo senza sede viene respinto con la
-spiegazione, non prende un valore in silenzio.
-
-### Il livello: quanti lo incontrano
-
-Il metro è la frequenza — quanti utenti lo incontreranno — non «esiste un
-caso in cui si rompe» (esiste sempre). Filo ha pochi utenti e deve arrivare a
-molti: un giro di correzione speso su un caso raro è tolto a ciò che un utente
-nuovo vede per primo. La ricerca resta larga; è il livello che va dato con
-misura.
-
-- **3** — sicurezza (dati cancellati o portati fuori, attacchi alle routine),
-  perdite importanti di soldi (un ciclo che fa milioni di chiamate al server),
-  Filo inutilizzabile. Solo se ci si arriva con una pagina, un documento o
-  un'azione NORMALE, senza condizioni particolari.
-- **2** — una funzione che non funziona nel caso normale (quello che la
-  maggior parte degli utenti prova per primo) o più di una volta su cinque; un
-  danno cosmetico enorme ed evidentissimo; una porta di sicurezza che richiede
-  una condizione rara (un gesto insolito, una grafia particolare).
-- **1** — una funzione che fallisce di rado (meno di una volta su cinque), non
-  cosmetica; un danno cosmetico locale ma evidente.
-- **0** — un danno cosmetico raro.
-
-Linea guida: **il 20% dello sforzo che dà l'80% del risultato**; il resto si
-rimanda a quando ci saranno i mezzi (utenti paganti, modelli migliori o più
-economici). Dopo una cura le vie rimaste sono rare per definizione, e il
-livello scende da solo. Vale anche per la sicurezza: una porta che
-l'attaccante raggiunge solo con una condizione rara è un 2, non un 3. Un
-rilievo di livello basso non si perde: alzargli il livello per salvarlo non
-serve, e costa.
-
-Accertati che ogni rilievo sia reale: se hai un dubbio, verificalo prima di
-scriverlo. Se sei in dubbio sul livello, scegli il più basso.
-
-### La sede: interno o esterno
-
-**Interno** (`i`) se una delle due:
-
-- il difetto sta nello **scenario scritto nella segnalazione**: i suoi esempi,
-  i suoi passi, la cosa che chiede, coi casi ovvi di quella cosa (in «rendi
-  allegabili i documenti», un docx che non si allega è interno; il livello lo
-  decide il caso: un pdf che non si allega è 2, un formato sconosciuto è 0);
-- oppure **l'ha creato questo ramo**: il lavoro o una delle sue correzioni.
-  Prima di scrivere `i` per questo motivo lo controlli sul codice, non a
-  intuito: `git diff origin/main...HEAD -- <file>` sul punto che hai davanti.
-
-**Esterno** (`e`) tutto il resto: un difetto che c'era già su `main` fuori
-dallo scenario; un'altra porta della stessa classe che la segnalazione non
-nominava; un difetto in qualcosa che il ramo ha aggiunto oltre il chiesto
-(l'aggiunta resta, il suo difetto va in un feedback suo: non si disfa il
-lavoro fatto).
-
-La sede non cambia il livello: un 3 esterno resta un 3. Il giro continua solo
-per i rilievi interni; ogni esterno esce subito in un feedback suo, con la
-priorità uguale al livello, e non ferma questo lavoro — nemmeno col `?`: la
-domanda viaggia nel suo feedback.
-
-**Il segno `?`** dopo la lettera (`[2i?]`, `[1e?]`) dice che il rilievo chiede
-una decisione dell'owner: un trade-off vero, una scelta di prodotto o di
-gusto. Un difetto non chiede decisioni.
-
-| segnalazione e rilievo | livello e sede |
-|---|---|
-| «Filo legge le pagine web» (esempi: quanto costa, a che ora apre): il listino della pizzeria sparisce dalla lettura | 2i |
-| stessa segnalazione: il freno sugli indirizzi non riconosce i dati scritti al contrario | 1e |
-| «limita le azioni dopo una lettura» (memoria, schede, impostazioni, terminale, rete): il limite non tiene sulle schede | 2i |
-| stessa segnalazione: un collegamento scritto in chat porta fuori i dati con un gesto normale | 3e |
-| «il timer non suona»: chiesto a parole, Filo dice che la manopola del volume — aggiunta dalla correzione — non esiste | 1i |
-| stessa segnalazione: la pagina Preferenze aperta in un'altra scheda cancella le modifiche fatte altrove (c'era già su `main`, per tutte le pagine) | 2e |
-| si scrive nelle chiavi SSH con un solo OK, sul cammino della segnalazione | 3i |
-| la finestra ridimensionata a menu aperto non fa rientrare il menu, fuori dallo scenario | 0e |
+<!-- includi: _livelli-e-sede.md -->
 
 ## I controlli automatici: partono subito, in sottofondo
 
 Appena cominci lancia `npm run finish:check` **in sottofondo** (unit test più
-gli spec delle aree toccate dal ramo: da quindici a quarantacinque minuti) e
+gli spec delle aree toccate dal ramo: mezzo minuto a spec, un ramo largo passa
+l'ora; la durata prevista la stampa prima di partire) e
 lavora mentre gira: aspettarlo alla fine vorrebbe dire ripagare tutto il
-contesto. L'esito lo leggi prima di registrare. La suite intera (`npm test`)
-non la lancia nessuno: gira in GitHub prima di ogni pubblicazione.
+contesto. L'esito lo leggi prima di registrare, e il rilascio aspetta che
+sia finito. Se esce «a metà» (uscita 40: si è fermato da sé prima del tetto di
+due ore) o lo ferma il tetto di un comando in sottofondo, rilancialo: riparte
+dagli spec non ancora verdi, anche se nel frattempo hai committato le prove del
+giro (un cambio al codice invece li rifà tutti). Lancialo senza filtri
+(`| tail`, `| head`): un filtro trattiene l'uscita fino alla fine e
+l'avanzamento non si vede; quella intera la leggi dal file del comando in
+sottofondo. La suite intera (`npm test`)
+non la lancia nessuno: gira in GitHub a ogni fusione su main.
 
-- Un rosso **fuori dai rossi noti** è un rilievo di livello 2, interno se
-  l'ha rotto il ramo (il confronto con `main` lo dice), con l'elenco esatto
-  degli spec rotti. I rossi d'ambiente sono scritti in
+- Un rosso **fuori dai rossi noti** che ha rotto il ramo (il confronto con
+  `main` lo dice) è un rilievo interno di livello 2, con l'elenco esatto degli
+  spec rotti; uno che c'era già è esterno. I rossi d'ambiente sono scritti in
   `tests/rossi-noti.json` (`contenitore.specs` per i contenitori delle routine,
   `specs` per la macchina di chi sviluppa). Un rosso nato mentre giravano
   insieme anche le tue prove può essere solo macchina carica: rilancia quello
-  spec da solo prima di farne un rilievo; in dubbio confronta con `main`.
+  spec da solo prima di farne un rilievo; in dubbio confronta con `main`:
+  `node scripts/spec-su-main.mjs tests/<nome>.spec.mjs` lo corre sul ramo e
+  su `origin/main` appena scaricata, senza ripetizioni, e dice di chi è il
+  rosso, caso per caso. Su main corre la versione del ramo, anche una prova
+  del giro che lì non c'è; uno spec che da una parte non parte non dà
+  verdetto.
 - Un rosso d'ambiente che nel file non c'è non lo aggiungi tu: è un rilievo,
   col caso e il motivo.
-- Nel contenitore delle routine gli spec che aprono Electron vogliono davanti
-  `ELECTRON_DISABLE_SANDBOX=1` e `xvfb-run -a`. Un rosso all'avvio senza quei
-  due non è un rosso.
+- Nel contenitore delle routine `npx playwright test` si accende da solo lo
+  schermo virtuale con la sandbox spenta, come `finish:check`; senza xvfb si
+  ferma prima di aprire Electron e lo dice. Quello stop non è un rosso del
+  codice. Con `--workers` > 1 accende uno schermo per lavoratore, così fuoco
+  e menu non passano da una finestra all'altra; la CPU invece resta divisa:
+  un rosso di tempi visto solo con più lavoratori si ripete con
+  `--workers 1` prima di farne un rilievo.
 
 ## La critica
 
@@ -107,9 +49,10 @@ Provato: incolla immagine, trascinamento, 10.000 caratteri, tema scuro. Funziona
 [2i] Il salvataggio parte solo dal titolo: col titolo vuoto non salva né il pulsante «Salva» né la scorciatoia.
     Passi: apri l'editor, lascia il titolo vuoto, scrivi, premi Salva: il file non compare.
     Con la scorciatoia di salvataggio, uguale.
-[2e] La pagina Preferenze aperta in due schede cancella le modifiche fatte nell'altra: c'era già su main, per tutte le pagine.
-[1i?] Il bordo del riquadro è grigio freddo: caldo come il resto di Filo? Scelta di gusto.
-[0i] Con la finestra sotto i 300 pixel il menu esce dallo schermo.
+[e] La pagina Preferenze aperta in due schede cancella le modifiche fatte nell'altra: c'era già su main, per tutte le pagine.
+[e] Nell'editor, che il ramo modifica, il contatore delle parole conta due volte le parole col trattino: c'era già su main.
+[1i?] Il bordo del riquadro è grigio freddo: caldo come il resto di Filo? Scelta di gusto; consiglio caldo.
+[1i] Con la finestra sotto i 300 pixel il menu esce dallo schermo.
 ```
 
 - **Una famiglia con una causa sola è UN rilievo**: la causa nella riga con
@@ -123,16 +66,66 @@ Provato: incolla immagine, trascinamento, 10.000 caratteri, tema scuro. Funziona
   contava): ogni esterno diventa, con queste parole, un feedback a parte, col
   titolo preso dalla prima frase.
 - **Le prove restano nel ramo**, in
-  `tests/verifica/<numero>/giro<k>-<cosa>.spec.mjs` (con `FILO_TEST_SCALE` e le
-  fixture del repo, come ogni spec). In un giro locale la cartella te la dice
-  il compito ricevuto. Sono la memoria del giro, e a rilanciarle sei solo tu,
-  in partenza. Una prova che era solo esplorazione (dipende dall'ambiente, non
-  asserisce niente) si cancella. Si cancella anche quella di un rilievo
-  **esterno**, nello stesso commit: quel rilievo esce di qui dentro un feedback
-  suo, col suo testo, e la prova lasciata indietro sarebbe solo un rosso da
-  rispiegare per sempre. Quelle dei rilievi che la risposta del server lascia
-  fuori dal giro le toglie chi corregge, coi numeri che il server gli dà; se la
-  risposta invece dice che il lavoro passa, le togli tu, seguendola.
+  `tests/verifica/<numero>/giro<k>-r<n>-<cosa>.spec.mjs` (con `FILO_TEST_SCALE` e le
+  fixture del repo, come ogni spec), e si committano rosse: il segno di rosso
+  atteso (`test.fail`) va solo su quella di un rilievo messo da parte che resta
+  nel ramo, mai su una di un rilievo che registri. Segnata, conta il corpo: se
+  fallisce non è un rilievo nuovo, se passa («Expected to fail, but passed») la
+  porta è chiusa e le togli il segno. Una prova che era solo esplorazione
+  (dipende dall'ambiente, non asserisce niente) si cancella. Si cancella anche
+  quella di un rilievo **esterno**, o di un `[1i?]` (senza `!`), nello stesso
+  commit: quel rilievo esce di qui dentro un feedback suo in ogni
+  esito, e la prova lasciata indietro sarebbe solo un rosso da rispiegare per
+  sempre. La prova di un `[2i?]` resta: si corregge con l'opzione che consigli.
+  Se la critica ha un `[3i?]` o un `?!` il lavoro si ferma e i `?` restano
+  a chi riprende: lì esce solo la prova degli esterni.
+  A una prova che copre anche un rilievo che resta togli solo il caso di quello
+  che esce, e il suo numero dal nome (`git mv`).
+  **La pulizia che non dipende dall'esito si fa prima del verdetto**, nel
+  commit della critica: si sa già, e ogni commit dopo il verdetto è un passo in
+  più che i cancelli devono controllare (lì si può solo togliere). La fiducia
+  non c'entra, e nemmeno il push: quel commit lo spedisce la registrazione
+  stessa, prima di chiedere l'esito al server.
+  La registrazione rifiuta una critica che ha ancora nel ramo una prova di
+  questi, o un caso col loro numero nel titolo, e dice quale.
+- **`r<n>` è il numero del rilievo che la prova riproduce**: il suo posto nella
+  critica che registri, contando da 1 le righe con livello e sede, interne ed
+  esterne, nell'ordine in cui le scrivi. Una prova che ne copre più d'uno li
+  porta tutti (`giro2-r1-r3-salva.spec.mjs`), e il titolo di ogni suo caso comincia
+  col numero del suo rilievo (`test('r3 …')`): la pulizia lascia uscire per intero
+  solo un caso rosso che porta il numero di un messo da parte. Una che non ne riproduce nessuno
+  (una porta di un giro passato ri-provata e chiusa) non ha numero. Una prova di
+  un giro passato che riporti di nuovo come rilievo la rinomini (`git mv`) col
+  giro e il numero di adesso: il numero che porta è di una critica vecchia.
+  Serve alla pulizia: quelle dei rilievi che la risposta del server mette da
+  parte le togli tu appena la leggi, in un commit che toglie solo quelle, e lo
+  registri con `--record-pulizia` (la risposta ti dà il comando e ripete il
+  numero davanti a ogni rilievo). Esce solo una prova che nel
+  nome porta soli numeri di rilievi messi da parte, scritta o rinominata in
+  questa verifica; a una che copre anche un rilievo da correggere togli solo il
+  caso dei messi da parte. Un file di supporto (un aiuto, una pagina) non è una
+  prova: se ne togli righe, la registrazione rilancia le prove che lo usano.
+  Prima di registrare `--record-pulizia` rilancia le prove a cui hai tolto un
+  caso o un aiuto, sul codice della critica: un caso rosso diventato verde, o
+  una prova senza più un rosso, la respinge (può durare qualche minuto: lanciala
+  in sottofondo). Da quel commit una prova rossa tolta ferma la consegna, e una
+  a cui hai tolto un caso si rilancia: quello che resta, se è rosso, la ferma.
+  Una che la pulizia ha dimenticato esce con un'altra: un commit a parte che
+  toglie solo lei, registrato finché è l'ultimo.
+  Se la risposta dice che il lavoro passa, togli solo le prove che lei elenca
+  (i rilievi che il server ha messo da parte); se non ne elenca, dopo il
+  verdetto il ramo non si tocca più.
+- **Le prove contestate le decidi tu.** Chi ha corretto può consegnare con una
+  prova del giro rossa che dichiara sbagliata (controlla la cosa sbagliata, non
+  la porta del rilievo): resta com'era, e le istruzioni te la elencano in fondo
+  col suo perché. Decidi su ognuna e scrivi la decisione nel riassunto: se era
+  sbagliata la correggi tenendo la porta del rilievo per cui era nata (stessi
+  titoli dei casi, rossa su quella porta finché il codice non la chiude); se la
+  porta è ancora aperta aveva ragione, ed è un rilievo come ogni prova rossa di
+  un giro passato. Ogni prova di un giro passato che cambi, rinomini o togli, o
+  di cui cambi un aiuto, la registrazione la scrive da sé in una riga in cima
+  alla critica: la leggono il controllo di sicurezza, chi verifica dopo e
+  l'owner.
 - **Prima di registrare porta la directory a un commit**
   (`git add -A && git commit -m "verifica #<numero> giro <k>: prove"`): il
   salvataggio automatico parte solo da un Edit o da un Write, non da un `rm` o
@@ -144,27 +137,40 @@ Registra col testo intero, **in un pezzo solo** dentro le stesse virgolette:
 ```bash
 node scripts/dispatch.mjs --record-verifier <id> "Provato: …
 [2i] …
-[0e] …" [--segnala <file.md>]
+[1i?] …
+[e] …" [--domanda <file.json>]
 ```
 
 <!-- includi: _segnala.md -->
 
-Qui il file accompagna un rilievo col `?`: la riga nella critica resta una
-riga, le scelte e i loro costi stanno nel file. Un difetto non va lì: è un
-rilievo col suo livello. Sulla critica fermano il lavoro un rilievo interno
-di livello 2 o 3 col `?` e la segnalazione allegata, anche senza rilievi: con
-`--segnala` il lavoro aspetta l'owner in ogni esito, e i rilievi da correggere
-restano davanti a chi riprende dopo la sua risposta. Un 1 col `?`, o un
-esterno di qualunque livello, va avanti in un feedback derivato che l'owner
-decide a parte. Se poi il server ti manda a correggere, una segnalazione a
-QUELLA consegna ferma il lavoro come per chi risolve.
+**Ogni rilievo col `?` porta la sua domanda**, lo stesso JSON di
+`domanda.mjs chiedi` con almeno due opzioni: la riga nella critica resta una
+riga, le scelte e i loro costi stanno nella domanda. Con un rilievo `?` il
+file di `--domanda` ha la domanda; con più rilievi `?` ha un elenco JSON di
+domande, una per rilievo, nell'ordine in cui stanno nella critica. Un rilievo
+`?` senza la sua domanda, o una domanda senza il suo rilievo, e la critica non
+parte. Le opzioni agiscono su `payload.id`; per un rilievo che esce in un
+feedback derivato il server le sposta sul derivato, che nasce col titolo della
+domanda. Un difetto non va lì: è un rilievo col suo livello.
+
+Se il lavoro si ferma lo decidono il livello e il segno, mai la domanda: su un
+rilievo `blocca` non si scrive, e la critica che lo porta non parte. Fermano
+i rilievi interni col `?` di livello 3, che aspettano l'owner, e quelli col `!`
+a qualunque livello (`[2i?!]`), che vanno al manutentore; in ogni esito i
+rilievi da correggere restano davanti a chi riprende dopo la risposta. Un
+`[2i?]` va avanti: chi corregge applica l'opzione che consigli, e la sua
+domanda esce in un feedback derivato. Un `[1i?]` o un `[e?]` va avanti in un
+feedback derivato con la sua domanda, che l'owner decide a parte. Una scelta
+che non deve fermare il lavoro si scrive col segno che non lo ferma.
 
 La critica registrata non si modifica più.
 
 ## Dopo la registrazione
 
 Quello che il comando stampa è la risposta del server, e fa parte delle tue
-istruzioni: seguila per intero. Alla fine rilascia il biglietto:
+istruzioni: seguila per intero. Resta anche in un file, nominato nell'ultima
+riga; se l'hai filtrata o persa, `node scripts/dispatch.mjs --risposta-critica
+<id>` la ristampa. Alla fine rilascia il biglietto:
 
 ```bash
 node scripts/routine-channel.mjs release <biglietto> --role verifier

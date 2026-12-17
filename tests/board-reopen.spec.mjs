@@ -1,4 +1,4 @@
-// Spec Playwright per la riapertura a pagamento dalla bacheca (DC4): IPC
+// Spec Playwright per la riapertura dalla bacheca (DC4, gratuita dal #3148): IPC
 // BOARD_REOPEN verso il main.
 //
 // Assert di COMPORTAMENTO, non solo "non crasha":
@@ -109,7 +109,7 @@ test('riapertura non riuscita: il testo resta e il secondo tentativo passa', asy
         if (window.__tentativi.length === 1) {
           return { ok: false, error: 'Invio non riuscito: la connessione è caduta.' };
         }
-        return { ok: true, feedbackId: 'fb-figlio', balance: 90 };
+        return { ok: true, feedbackId: 'fb-figlio' };
       }
       return vero(msg);
     };
@@ -137,10 +137,10 @@ test('riapertura non riuscita: il testo resta e il secondo tentativo passa', asy
   const invia = card.locator('.bd-reopen-actions button', { hasText: 'Invia' });
   await expect(invia).toBeEnabled();
 
-  // Secondo tentativo: passa. Il fix esce dalla bacheca (è tornato in
-  // lavorazione), che è il modo in cui chi riapre vede che è arrivata.
+  // Secondo tentativo: passa, e la scheda resta lì a dirlo (#678.1): prima
+  // spariva senza una parola e chi aveva pagato doveva indovinare.
   await invia.click();
-  await expect(page.locator('.bd-card')).toHaveCount(0, { timeout: 10_000 });
+  await expect(card.locator('.bd-reopen-ok')).toContainText('Segnalazione inviata', { timeout: 10_000 });
   const tentativi = await page.evaluate(() => window.__tentativi.slice());
   expect(tentativi, 'la stessa spiegazione, mandata due volte').toEqual([testo, testo]);
 });

@@ -23,9 +23,10 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ATTRIBUTI = join(ROOT, '.gitattributes');
@@ -45,6 +46,21 @@ const TESTO = ['.mjs', '.js', '.cjs', '.md', '.json', '.html', '.css', '.yml',
   '.yaml', '.txt', '.sh', '.rules', '.gitignore', '.gitattributes', '.firebaserc'];
 
 const diTesto = (f) => TESTO.some((e) => f.endsWith(e)) || f.split('/').pop().startsWith('.git');
+
+// Il NUL si cerca per cartella, non per estensione: un `.dat` con un NUL sotto src/ è opaco nei diff quanto un `.js`.
+// Dei dizionari sono binari solo i `.bdic`; le sorgenti GPL sono testo, anche se Latin-1 e CRLF.
+const CARTELLE_SENZA_NUL = ['src/', 'scripts/', '.github/'];
+const daControllarePerNul = (f) => diTesto(f)
+  || CARTELLE_SENZA_NUL.some((c) => f.startsWith(c))
+  || (f.startsWith('assets/dizionari/') && !f.endsWith('.bdic'));
+
+function conNul(root, files) {
+  return files.filter((f) => {
+    if (!daControllarePerNul(f)) return false;
+    const p = join(root, f);
+    return existsSync(p) && readFileSync(p).includes(0x00);
+  });
+}
 
 // La cura per una copia di lavoro che è GIÀ storta.
 //
@@ -71,22 +87,46 @@ function elenco(nomi) {
   return `${primi} … e altri ${nomi.length - 8} (${nomi.length} in tutto)`;
 }
 
+// Gli attributi che `.gitattributes` dà a uno schema, come li legge git: in qualunque ordine, e
+// una riga più in basso per lo stesso schema vince su quella sopra (#1324).
+function attributi(testo, schema) {
+  const valori = new Map();
+  for (const riga of String(testo).split(/\r?\n/)) {
+    const [s, ...attr] = riga.trim().split(/\s+/);
+    if (!s || s.startsWith('#') || s !== schema) continue;
+    for (const a of attr) {
+      if (a.startsWith('-')) valori.set(a.slice(1), false);
+      else if (a.startsWith('!')) valori.delete(a.slice(1));
+      else if (a.includes('=')) valori.set(a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1));
+      else valori.set(a, true);
+    }
+  }
+  return valori;
+}
+const tuttoLf = (testo) => { const a = attributi(testo, '*'); return a.get('text') === 'auto' && a.get('eol') === 'lf'; };
+const shLf = (testo) => { const a = attributi(testo, '*.sh'); return a.get('text') === true && a.get('eol') === 'lf'; };
+
 describe('fine riga: LF in ogni copia di lavoro', () => {
   test('.gitattributes impone LF a tutto, e agli .sh per nome', () => {
     assert.ok(existsSync(ATTRIBUTI),
       '.gitattributes non c\'è: senza, su Windows ogni file di testo esce con CRLF '
       + 'e il salvataggio automatico smette di funzionare in silenzio');
     const testo = readFileSync(ATTRIBUTI, 'utf8');
-    const righe = testo.split(/\r?\n/).map((r) => r.trim()).filter((r) => r && !r.startsWith('#'));
-    assert.ok(
-      righe.some((r) => /^\*\s+text=auto\s+eol=lf$/.test(r)),
+    assert.ok(tuttoLf(testo),
       'manca la regola generale `* text=auto eol=lf`: è quella che vince su core.autocrlf '
-      + `qualunque cosa abbia configurato chi clona. Righe trovate: ${JSON.stringify(righe)}`,
-    );
-    assert.ok(
-      righe.some((r) => /^\*\.sh\s+text\s+eol=lf$/.test(r)),
-      'manca `*.sh text eol=lf`: gli hook vengono eseguiti da bash, lì un CRLF è uno script che non parte',
-    );
+      + `qualunque cosa abbia configurato chi clona. Attributi di \`*\`: ${JSON.stringify([...attributi(testo, '*')])}`);
+    assert.ok(shLf(testo),
+      'manca `*.sh text eol=lf`: gli hook vengono eseguiti da bash, lì un CRLF è uno script che non parte');
+  });
+
+  test('la regola si riconosce dagli attributi, non dall\'ordine in cui sono scritti', () => {
+    assert.equal(tuttoLf('* eol=lf text=auto\n'), true, 'per git è la stessa regola');
+    assert.equal(tuttoLf('# commento\n*   text=auto   eol=lf  \n'), true);
+    assert.equal(shLf('*.sh eol=lf text\n'), true);
+    assert.equal(tuttoLf('* text=auto\n'), false, 'senza eol=lf su Windows esce CRLF');
+    assert.equal(tuttoLf('*.js text=auto eol=lf\n'), false, 'vale solo per i .js');
+    assert.equal(tuttoLf('* text=auto eol=lf\n* -eol\n'), false, 'una riga sotto la toglie');
+    assert.equal(tuttoLf('# * text=auto eol=lf\n'), false, 'commentata non vale');
   });
 
   test('nessun file di testo tracciato contiene un ritorno carrello', () => {
@@ -124,15 +164,33 @@ describe('fine riga: LF in ogni copia di lavoro', () => {
     // quindi si tiene i suoi CRLF mentre tutto il resto è a posto. È l'unica
     // via d'uscita dalla regola generale, ed è capitata davvero (uno spec
     // scriveva il carattere invece dell'escape `\u0000`).
-    const colpevoli = [];
-    for (const f of fileTracciati()) {
-      if (!diTesto(f)) continue;
-      const p = join(ROOT, f);
-      if (!existsSync(p)) continue;
-      if (readFileSync(p).includes(0x00)) colpevoli.push(f);
-    }
+    const colpevoli = conNul(ROOT, fileTracciati());
     assert.equal(colpevoli.length, 0,
       `sorgenti con un NUL vero dentro: ${elenco(colpevoli)}. Scrivilo come escape `
       + '(`\\u0000`), altrimenti git li tratta da binari e la regola di fine riga non li tocca');
+  });
+
+  test('il NUL si cerca in ogni file sotto src/, scripts/ e .github/ e nelle sorgenti dei dizionari', () => {
+    const dir = cartellaTemporanea('nul-');
+    try {
+      const file = {
+        'src/dati/tabella.dat': Buffer.from([0x61, 0x00, 0x62]),
+        'scripts/lib/senza-estensione': Buffer.from([0x00]),
+        '.github/workflows/x.bin': Buffer.from([0x00]),
+        'assets/dizionari/sorgenti/it_IT.dic': Buffer.from([0x63, 0x00]),
+        'assets/dizionari/it-IT-3-0.bdic': Buffer.from([0x00]),
+        'assets/icone/logo.png': Buffer.from([0x00]),
+        'src/pulito.dat': Buffer.from('niente'),
+      };
+      for (const [f, b] of Object.entries(file)) {
+        mkdirSync(dirname(join(dir, f)), { recursive: true });
+        writeFileSync(join(dir, f), b);
+      }
+      assert.deepEqual(conNul(dir, Object.keys(file)).sort(), [
+        '.github/workflows/x.bin', 'assets/dizionari/sorgenti/it_IT.dic', 'scripts/lib/senza-estensione', 'src/dati/tabella.dat',
+      ]);
+    } finally {
+      togliCartella(dir);
+    }
   });
 });

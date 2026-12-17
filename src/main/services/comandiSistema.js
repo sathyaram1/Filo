@@ -1,0 +1,1398 @@
+// Volume, Bluetooth e Wi-Fi del computer, a comando: uno script FISSO per piattaforma, e i parametri solo nell'ambiente.
+// Non è una riga di shell libera (non chiede la modalità terminale); il livello di ogni azione sta in actionLevels.js.
+// Regole: patterns/il-computer-si-comanda-con-script-fissi.md; prove: tests/unit/comandiSistema.test.mjs.
+
+'use strict';
+
+const terminale = require('./terminal');
+
+const PIATTAFORME = ['win32', 'linux', 'darwin'];
+const PASSO_VOLUME = 10;
+// Un SSID sta in 32 byte e un nome Bluetooth in 248: oltre non è un nome, e si dice invece di tagliare.
+const NOME_MAX = 256;
+// Il nome che l'utente dà a un dispositivo nella home (#2395): un'etichetta da riga, rifiutata col numero se più lunga.
+if (!globalThis.SN_CONST) require('../../shared/constants.js');
+const NOME_DATO_MAX = globalThis.SN_CONST.NOME_DISPOSITIVO_MAX;
+
+// ── Le parti comuni degli script ─────────────────────────────────────────────
+
+// Ogni riga di Filo comincia con «FILO:»; quello che un programma stampa di suo arriva con «| » davanti, così un
+// nome di rete o di dispositivo non può fingersi una riga di Filo.
+const SH_INIZIO = String.raw`dice() { printf 'FILO:%s=%s\n' "$1" "$2"; }
+grezzo() { sed 's/^/| /'; }
+`;
+
+const PS_INIZIO = String.raw`$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+function Dice([string]$k, [string]$v) {
+  $s = [regex]::Replace($v, '[^ -~]|\\', { param($m) '\u{0:x4}' -f [int][char]$m.Value })
+  [Console]::Out.WriteLine('FILO:' + $k + '=' + $s)
+}
+`;
+
+const PS_ATTESA = String.raw`Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation?1' } | Select-Object -First 1
+function Attendi($op, [Type]$tipo) {
+  $t = $asTask.MakeGenericMethod($tipo).Invoke($null, @($op))
+  if (-not $t.Wait(10000)) { throw 'Windows non ha risposto' }
+  $t.Result
+}
+`;
+
+const PS_RADIO_TIPI = String.raw`$null = [Windows.Devices.Radios.Radio,Windows.System.Devices,ContentType=WindowsRuntime]
+$null = [Windows.Devices.Radios.RadioState,Windows.System.Devices,ContentType=WindowsRuntime]
+$null = [Windows.Devices.Radios.RadioAccessStatus,Windows.System.Devices,ContentType=WindowsRuntime]
+`;
+
+// I dispositivi abbinati in una ricerca sola, con indirizzo, collegamento e contenitore chiesti insieme (niente
+// FromIdAsync, che costava un'attesa per dispositivo): lo usano lo script dell'elenco e il lettore della home
+// (statoSistema.js), che lo tiene già caricato. Vuole `$asTask`. AccesoRadio è la sola regola di acceso e spento
+// delle radio, anche per il giro del lettore: «Unknown» resta null, non è spento.
+const PS_ELENCO_BT = String.raw`try {
+  $null = [Windows.Devices.Radios.Radio,Windows.System.Devices,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Bluetooth.BluetoothLEDevice,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Enumeration.DeviceInformation,Windows.Devices.Enumeration,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Enumeration.DeviceInformationKind,Windows.Devices.Enumeration,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Bluetooth.BluetoothDevice,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Bluetooth.BluetoothCacheMode,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Bluetooth.Rfcomm.RfcommDeviceServicesResult,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Bluetooth.GenericAttributeProfile.GattDeviceServicesResult,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
+} catch {}
+# #2395 — le date del registro di BTHPORT: SYSTEMTIME (16 byte) o FILETIME (8 byte, o un numero). ISO in UTC, o null.
+function DataRegistro($v) {
+  try {
+    if ($v -is [byte[]]) {
+      if ($v.Length -ge 16) {
+        $u = { param($i) [int][BitConverter]::ToUInt16($v, $i) }
+        return ([DateTime]::new((& $u 0), (& $u 2), (& $u 6), (& $u 8), (& $u 10), (& $u 12), [DateTimeKind]::Utc)).ToString('o')
+      }
+      if ($v.Length -eq 8) { return [DateTime]::FromFileTimeUtc([BitConverter]::ToInt64($v, 0)).ToString('o') }
+    } elseif ($null -ne $v) { return [DateTime]::FromFileTimeUtc([int64]$v).ToString('o') }
+  } catch {}
+  return $null
+}
+function AccesoRadio($radio) {
+  if (@($radio | Where-Object { [string]$_.State -eq 'On' }).Count -gt 0) { return $true }
+  if (@($radio | Where-Object { @('Off', 'Disabled') -contains [string]$_.State }).Count -gt 0) { return $false }
+  return $null
+}
+function AttendiElenco($op, [Type]$tipo, [int]$ms) {
+  $t = $asTask.MakeGenericMethod($tipo).Invoke($null, @($op))
+  if ($t.Wait($ms)) { $t.Result } else { $null }
+}
+function ElencoBt {
+  $esito = [ordered]@{ acceso = $null; dispositivi = $null; errore = $null }
+  $tutte = AttendiElenco ([Windows.Devices.Radios.Radio]::GetRadiosAsync()) ([System.Collections.Generic.IReadOnlyList[Windows.Devices.Radios.Radio]]) 5000
+  if ($null -eq $tutte) { $esito.errore = 'tempo-comando'; return $esito }
+  $bt = @($tutte | Where-Object { [string]$_.Kind -eq 'Bluetooth' })
+  if ($bt.Count -eq 0) { $esito.errore = 'nessuna-radio'; return $esito }
+  $esito.acceso = AccesoRadio $bt
+  $classico = 'e0cbf06c-cd8b-4647-bb8a-263b43f0f974'
+  $basso = 'bb7bb05e-5972-42b5-94fc-76eaa7084d49'
+  $proprieta = [string[]]@('System.Devices.Aep.DeviceAddress', 'System.Devices.Aep.IsConnected', 'System.Devices.Aep.ContainerId', 'System.Devices.Aep.ProtocolId')
+  $tipo = [Windows.Devices.Enumeration.DeviceInformationKind]::AssociationEndpoint
+  $abbinati = 'System.Devices.Aep.IsPaired:=System.StructuredQueryType.Boolean#True'
+  $q = [string][char]34
+  $protocollo = { param($id) 'System.Devices.Aep.ProtocolId:=' + $q + '{' + $id + '}' + $q }
+  $insieme = [Windows.Devices.Enumeration.DeviceInformationCollection]
+  $trovati = $null
+  try {
+    $filtro = '(' + (& $protocollo $classico) + ' OR ' + (& $protocollo $basso) + ') AND ' + $abbinati
+    $trovati = AttendiElenco ([Windows.Devices.Enumeration.DeviceInformation]::FindAllAsync($filtro, $proprieta, $tipo)) $insieme 8000
+    if ($null -eq $trovati) { $esito.errore = 'tempo-comando'; return $esito }
+  } catch {
+    # Una ricerca per protocollo, se Windows non accetta l'OR.
+    $trovati = @()
+    foreach ($p in @($classico, $basso)) {
+      $parte = AttendiElenco ([Windows.Devices.Enumeration.DeviceInformation]::FindAllAsync(((& $protocollo $p) + ' AND ' + $abbinati), $proprieta, $tipo)) $insieme 8000
+      if ($null -eq $parte) { $esito.errore = 'tempo-comando'; return $esito }
+      $trovati += @($parte)
+    }
+  }
+  $lista = New-Object System.Collections.ArrayList
+  $cercati = 0
+  foreach ($d in @($trovati)) {
+    $ind = ''
+    try { $ind = ([string]$d.Properties['System.Devices.Aep.DeviceAddress']) -replace '[^0-9A-Fa-f]', '' } catch {}
+    if ($ind.Length -ne 12) {
+      $m = [regex]::Match([string]$d.Id, '([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$')
+      if ($m.Success) { $ind = $m.Value -replace '[:-]', '' }
+    }
+    if ($ind.Length -ne 12) { continue }
+    $le = ([string]$d.Id) -like 'BluetoothLE#*'
+    try { if (([string]$d.Properties['System.Devices.Aep.ProtocolId']).Trim('{}').ToLower() -eq $basso) { $le = $true } } catch {}
+    $collegato = $null
+    try { $c = $d.Properties['System.Devices.Aep.IsConnected']; if ($null -ne $c) { $collegato = [bool]$c } } catch {}
+    $contenitore = ''
+    try { $contenitore = ([string]$d.Properties['System.Devices.Aep.ContainerId']).Trim('{}').ToLower() } catch {}
+    $nome = [string]$d.Name
+    if ((-not $nome.Trim()) -and $le -and $cercati -lt 3) {
+      $cercati += 1
+      try {
+        $dev = AttendiElenco ([Windows.Devices.Bluetooth.BluetoothLEDevice]::FromIdAsync($d.Id)) ([Windows.Devices.Bluetooth.BluetoothLEDevice]) 2000
+        if ($null -ne $dev) { $nome = [string]$dev.Name }
+      } catch {}
+    }
+    # #2395 — classe dichiarata e ultima volta visto e collegato, dal registro (solo i classici ci stanno).
+    $classe = $null; $visto = $null; $collegatoIl = $null
+    if (-not $le) {
+      try {
+        $reg = Get-ItemProperty -Path ('HKLM:\SYSTEM\CurrentControlSet\Services\BTHPORT\Parameters\Devices\' + $ind.ToLower()) -ErrorAction Stop
+        if ($null -ne $reg.COD) { $classe = [int64]$reg.COD }
+        $visto = DataRegistro $reg.LastSeen
+        $collegatoIl = DataRegistro $reg.LastConnected
+      } catch {}
+    }
+    $null = $lista.Add([ordered]@{ indirizzo = $ind.ToLower(); nome = $nome; collegato = $collegato; le = $le; contenitore = $contenitore; classe = $classe; visto = $visto; collegatoIl = $collegatoIl })
+  }
+  $esito.dispositivi = @($lista)
+  return $esito
+}
+`;
+
+// Core Audio dell'uscita predefinita (C# 5: lo compila il PowerShell 5.1 di Windows). Lo legge anche statoSistema.js.
+const CS_VOLUME = String.raw`using System;
+using System.Runtime.InteropServices;
+namespace FiloSistema {
+  [Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioEndpointVolume {
+    int f(); int g(); int h(); int i();
+    int SetMasterVolumeLevelScalar(float livello, Guid contesto);
+    int j();
+    int GetMasterVolumeLevelScalar(out float livello);
+    int k(); int l(); int m(); int n();
+    int SetMute([MarshalAs(UnmanagedType.Bool)] bool muto, Guid contesto);
+    int GetMute([MarshalAs(UnmanagedType.Bool)] out bool muto);
+  }
+  [Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDevice {
+    int Activate(ref Guid iid, int contesto, int parametri, out IAudioEndpointVolume volume);
+  }
+  [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDeviceEnumerator {
+    int f();
+    int GetDefaultAudioEndpoint(int flusso, int ruolo, out IMMDevice uscita);
+  }
+  [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class EnumeratoreAudio { }
+  public static class Volume {
+    static IAudioEndpointVolume Uscita() {
+      IMMDeviceEnumerator e = new EnumeratoreAudio() as IMMDeviceEnumerator;
+      IMMDevice d = null;
+      Marshal.ThrowExceptionForHR(e.GetDefaultAudioEndpoint(0, 1, out d));
+      IAudioEndpointVolume v = null;
+      Guid iid = typeof(IAudioEndpointVolume).GUID;
+      Marshal.ThrowExceptionForHR(d.Activate(ref iid, 23, 0, out v));
+      return v;
+    }
+    public static int Livello() {
+      float x = -1;
+      Marshal.ThrowExceptionForHR(Uscita().GetMasterVolumeLevelScalar(out x));
+      return (int)Math.Round(x * 100);
+    }
+    public static void Imposta(int livello) {
+      Marshal.ThrowExceptionForHR(Uscita().SetMasterVolumeLevelScalar(livello / 100f, Guid.Empty));
+    }
+    public static bool EMuto() {
+      bool m;
+      Marshal.ThrowExceptionForHR(Uscita().GetMute(out m));
+      return m;
+    }
+    public static void ImpostaMuto(bool m) {
+      Marshal.ThrowExceptionForHR(Uscita().SetMute(m, Guid.Empty));
+    }
+  }
+}
+`;
+
+// Collegare e scollegare cuffie e casse: è la stessa richiesta che fa il tasto «Connetti» di Windows, rivolta al
+// driver audio Bluetooth del dispositivo (KSPROPSETID_BtAudio). Gli altri dispositivi Windows li collega da sé.
+const CS_CUFFIE = String.raw`using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+namespace FiloCuffie {
+  [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class EnumeratoreDispositivi { }
+  [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDeviceEnumerator {
+    int EnumAudioEndpoints(int flusso, int stati, out IMMDeviceCollection elenco);
+    int GetDefaultAudioEndpoint(int flusso, int ruolo, out IMMDevice uscita);
+    int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice dispositivo);
+  }
+  [Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDeviceCollection {
+    int GetCount(out int quanti);
+    int Item(int indice, out IMMDevice dispositivo);
+  }
+  [Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDevice {
+    int Activate(ref Guid iid, int contesto, IntPtr parametri, [MarshalAs(UnmanagedType.IUnknown)] out object oggetto);
+  }
+  [Guid("2A07407E-6497-4A18-9787-32F79BD0D98F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IDeviceTopology {
+    int GetConnectorCount(out int quanti);
+    int GetConnector(int indice, out IConnector connettore);
+  }
+  [Guid("9C2C4058-23F5-41DE-877A-DF3AF236A09E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IConnector {
+    int GetConnectorType(out int tipo);
+    int GetDataFlow(out int flusso);
+    int ConnectTo(IntPtr altro);
+    int Disconnect();
+    int IsConnected(out int collegato);
+    int GetConnectedTo(out IntPtr altro);
+    int GetConnectorIdConnectedTo([MarshalAs(UnmanagedType.LPWStr)] out string id);
+    int GetDeviceIdConnectedTo([MarshalAs(UnmanagedType.LPWStr)] out string id);
+  }
+  [StructLayout(LayoutKind.Sequential)]
+  struct ProprietaKs { public Guid Insieme; public int Id; public int Opzioni; }
+  [Guid("28F54685-06FD-11D2-B27A-00A0C9223196"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IKsControl {
+    int KsProperty(ref ProprietaKs proprieta, int lunghezza, IntPtr dati, int lunghezzaDati, out int letti);
+  }
+  public static class Cuffie {
+    static readonly Guid AudioBluetooth = new Guid("7FA06C40-B8F6-4C7E-8556-E8C33A12E54D");
+    // -1: nessuna uscita audio di quel dispositivo; altrimenti quante hanno accettato la richiesta.
+    public static int Comanda(string indirizzo, bool collega) {
+      IMMDeviceEnumerator e = (IMMDeviceEnumerator)(new EnumeratoreDispositivi());
+      IMMDeviceCollection tutti;
+      Marshal.ThrowExceptionForHR(e.EnumAudioEndpoints(2, 15, out tutti));
+      int n;
+      Marshal.ThrowExceptionForHR(tutti.GetCount(out n));
+      string cerca = indirizzo.ToLowerInvariant();
+      List<string> visti = new List<string>();
+      int riusciti = 0;
+      for (int i = 0; i < n; i++) {
+        try {
+          IMMDevice d;
+          if (tutti.Item(i, out d) != 0) continue;
+          Guid iidTopologia = typeof(IDeviceTopology).GUID;
+          object o;
+          if (d.Activate(ref iidTopologia, 23, IntPtr.Zero, out o) != 0) continue;
+          IConnector c;
+          if (((IDeviceTopology)o).GetConnector(0, out c) != 0) continue;
+          string filtro;
+          if (c.GetDeviceIdConnectedTo(out filtro) != 0 || filtro == null) continue;
+          string basso = filtro.ToLowerInvariant();
+          if (basso.IndexOf("bth") < 0 || basso.IndexOf(cerca) < 0 || visti.Contains(basso)) continue;
+          visti.Add(basso);
+          IMMDevice ks;
+          if (e.GetDevice(filtro, out ks) != 0) continue;
+          Guid iidKs = typeof(IKsControl).GUID;
+          object k;
+          if (ks.Activate(ref iidKs, 23, IntPtr.Zero, out k) != 0) continue;
+          ProprietaKs p = new ProprietaKs();
+          p.Insieme = AudioBluetooth;
+          p.Id = collega ? 0 : 1;
+          p.Opzioni = 1;
+          int letti;
+          if (((IKsControl)k).KsProperty(ref p, Marshal.SizeOf(typeof(ProprietaKs)), IntPtr.Zero, 0, out letti) == 0) riusciti++;
+        } catch { }
+      }
+      return visti.Count == 0 ? -1 : riusciti;
+    }
+  }
+}
+`;
+
+// Le reti Wi-Fi (#2400): CS_WLAN, gli script e le letture stanno in wifiSistema.js.
+const Wifi = require('./wifiSistema');
+const { CS_WLAN } = Wifi;
+
+const psCompila = (cs) => `try {\nAdd-Type -TypeDefinition @'\n${cs}'@\n} catch { Dice 'errore' 'compilazione'; Dice 'dettaglio' $_.Exception.Message; exit 0 }\n`;
+
+// ── Gli script, uno per comando e per piattaforma ────────────────────────────
+// Nessuno contiene un parametro: lo leggono dall'ambiente (FILO_SIS_*), e lo citano sempre fra virgolette.
+
+const SCRIPT = {
+  win32: {
+    volume: PS_INIZIO + psCompila(CS_VOLUME) + String.raw`try {
+  $l = [string]$env:FILO_SIS_LIVELLO
+  $p = [string]$env:FILO_SIS_PASSO
+  $m = [string]$env:FILO_SIS_MUTO
+  if ($l -notmatch '^[0-9]{1,3}$') { $l = '' }
+  if ($p -notmatch '^-?[0-9]{1,3}$') { $p = '' }
+  $prima = [FiloSistema.Volume]::Livello()
+  Dice 'prima' $prima
+  $t = $null
+  if ($l -ne '') { $t = [int]$l } elseif ($p -ne '') { $t = $prima + [int]$p }
+  if ($null -ne $t) {
+    if ($t -lt 0) { $t = 0 }
+    if ($t -gt 100) { $t = 100 }
+    [FiloSistema.Volume]::Imposta($t)
+  }
+  if ($m -eq '1') { [FiloSistema.Volume]::ImpostaMuto($true) }
+  elseif ($m -eq '0') { [FiloSistema.Volume]::ImpostaMuto($false) }
+  elseif (($null -ne $t) -and ($t -gt 0) -and (($l -ne '') -or ([int]$p -gt 0))) { [FiloSistema.Volume]::ImpostaMuto($false) }
+  Dice 'volume' ([FiloSistema.Volume]::Livello())
+  Dice 'muto' ([int][FiloSistema.Volume]::EMuto())
+} catch { Dice 'errore' 'nessuna-uscita'; Dice 'dettaglio' $_.Exception.Message }
+`,
+    radio: PS_INIZIO + String.raw`$quale = 'Bluetooth'
+if ($env:FILO_SIS_RADIO -eq 'wifi') { $quale = 'WiFi' }
+$voglio = 'Off'
+if ($env:FILO_SIS_ACCESO -eq '1') { $voglio = 'On' }
+try {
+` + PS_ATTESA + PS_RADIO_TIPI + String.raw`} catch { Dice 'errore' 'winrt'; Dice 'dettaglio' $_.Exception.Message; exit 0 }
+try {
+  $accesso = [string](Attendi ([Windows.Devices.Radios.Radio]::RequestAccessAsync()) ([Windows.Devices.Radios.RadioAccessStatus]))
+  if ($accesso -ne 'Allowed') { Dice 'errore' ('accesso-' + $accesso); exit 0 }
+  $tutte = Attendi ([Windows.Devices.Radios.Radio]::GetRadiosAsync()) ([System.Collections.Generic.IReadOnlyList[Windows.Devices.Radios.Radio]])
+  $radio = @($tutte | Where-Object { [string]$_.Kind -eq $quale })
+  if ($radio.Count -eq 0) { Dice 'errore' 'nessuna-radio'; exit 0 }
+  foreach ($r in $radio) {
+    $esito = [string](Attendi ($r.SetStateAsync([Windows.Devices.Radios.RadioState]$voglio)) ([Windows.Devices.Radios.RadioAccessStatus]))
+    if ($esito -ne 'Allowed') { Dice 'errore' ('accesso-' + $esito); exit 0 }
+  }
+  # Una radio ci mette un attimo a cambiare: si rilegge finché è arrivata, o finché un interruttore la tiene ferma.
+  $dopo = @()
+  for ($i = 0; $i -lt 12; $i++) {
+    Start-Sleep -Milliseconds 250
+    $ora = Attendi ([Windows.Devices.Radios.Radio]::GetRadiosAsync()) ([System.Collections.Generic.IReadOnlyList[Windows.Devices.Radios.Radio]])
+    $dopo = @($ora | Where-Object { [string]$_.Kind -eq $quale } | ForEach-Object { [string]$_.State })
+    if (@($dopo | Where-Object { $_ -ne $voglio }).Count -eq 0) { break }
+    if (@($dopo | Where-Object { $_ -eq 'Disabled' }).Count -gt 0) { break }
+  }
+  Dice 'stato' ($dopo -join ',')
+  Dice 'acceso' ([int](@($dopo | Where-Object { $_ -eq 'On' }).Count -gt 0))
+} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
+`,
+    // La strada di riserva: di solito l'elenco lo dà il lettore della home, già acceso (statoSistema.js).
+    'bt-elenco': PS_INIZIO + String.raw`try { Remove-TypeData System.Array } catch {}
+try {
+` + PS_ATTESA + String.raw`} catch { Dice 'errore' 'winrt'; Dice 'dettaglio' $_.Exception.Message; exit 0 }
+` + PS_ELENCO_BT + String.raw`try {
+  $e = ElencoBt
+  if ($e.errore) { Dice 'errore' $e.errore; exit 0 }
+  Dice 'elenco' (ConvertTo-Json -InputObject $e -Compress -Depth 5)
+} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
+`,
+    'bt-collega': PS_INIZIO + String.raw`$indirizzo = [string]$env:FILO_SIS_INDIRIZZO
+if ($indirizzo -notmatch '^[0-9a-f]{12}$') { Dice 'errore' 'indirizzo'; exit 0 }
+$collega = ($env:FILO_SIS_COLLEGA -eq '1')
+` + psCompila(CS_CUFFIE) + String.raw`try {
+  $n = [FiloCuffie.Cuffie]::Comanda($indirizzo, $collega)
+} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message; exit 0 }
+if ($n -lt 0) { Dice 'errore' 'non-audio'; exit 0 }
+if ($n -eq 0) { Dice 'errore' 'rifiutato'; exit 0 }
+try {
+` + PS_ATTESA + String.raw`  $null = [Windows.Devices.Bluetooth.BluetoothDevice,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
+  $numero = [Convert]::ToUInt64($indirizzo, 16)
+  $fine = (Get-Date).AddSeconds(12)
+  $stato = ''
+  while ((Get-Date) -lt $fine) {
+    try {
+      $dev = Attendi ([Windows.Devices.Bluetooth.BluetoothDevice]::FromBluetoothAddressAsync($numero)) ([Windows.Devices.Bluetooth.BluetoothDevice])
+      if ($null -ne $dev) { $stato = [string]$dev.ConnectionStatus }
+    } catch {}
+    if ($collega -and $stato -eq 'Connected') { break }
+    if ((-not $collega) -and $stato -eq 'Disconnected') { break }
+    Start-Sleep -Milliseconds 500
+  }
+  Dice 'collegato' ([int]($stato -eq 'Connected'))
+} catch { Dice 'collegato' '' }
+`,
+    // #2096 — dimenticare un dispositivo abbinato: Pairing.UnpairAsync di WinRT; lo stato che torna dice com'è andata.
+    'bt-dimentica': PS_INIZIO + String.raw`$indirizzo = [string]$env:FILO_SIS_INDIRIZZO
+if ($indirizzo -notmatch '^[0-9a-f]{12}$') { Dice 'errore' 'indirizzo'; exit 0 }
+try {
+` + PS_ATTESA + String.raw`  $null = [Windows.Devices.Bluetooth.BluetoothDevice,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Bluetooth.BluetoothLEDevice,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Enumeration.DeviceUnpairingResult,Windows.Devices.Enumeration,ContentType=WindowsRuntime]
+} catch { Dice 'errore' 'winrt'; Dice 'dettaglio' $_.Exception.Message; exit 0 }
+try {
+  $numero = [Convert]::ToUInt64($indirizzo, 16)
+  $dev = $null
+  try { $dev = Attendi ([Windows.Devices.Bluetooth.BluetoothDevice]::FromBluetoothAddressAsync($numero)) ([Windows.Devices.Bluetooth.BluetoothDevice]) } catch {}
+  if ($null -eq $dev) { try { $dev = Attendi ([Windows.Devices.Bluetooth.BluetoothLEDevice]::FromBluetoothAddressAsync($numero)) ([Windows.Devices.Bluetooth.BluetoothLEDevice]) } catch {} }
+  if ($null -eq $dev) { Dice 'errore' 'nessun-dispositivo'; exit 0 }
+  $esito = Attendi ($dev.DeviceInformation.Pairing.UnpairAsync()) ([Windows.Devices.Enumeration.DeviceUnpairingResult])
+  Dice 'stato' ([string]$esito.Status)
+} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
+`,
+  },
+
+  linux: {
+    volume: SH_INIZIO + String.raw`L="$FILO_SIS_LIVELLO"; P="$FILO_SIS_PASSO"; M="$FILO_SIS_MUTO"
+case "$L" in ''|*[!0-9]*) L= ;; esac
+case "$P" in ''|-|*[!0-9-]*|?*-*) P= ;; esac
+case "$M" in 0|1) ;; *) M= ;; esac
+if command -v wpctl >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then T_=wpctl
+elif command -v pactl >/dev/null 2>&1 && pactl get-sink-volume @DEFAULT_SINK@ >/dev/null 2>&1; then T_=pactl
+elif command -v amixer >/dev/null 2>&1 && amixer get Master >/dev/null 2>&1; then T_=amixer
+else dice errore manca-audio; exit 0; fi
+dice strumento "$T_"
+leggi() {
+  case "$T_" in
+    wpctl) wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{ printf "%d", $2 * 100 + 0.5 }' ;;
+    pactl) pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | grep -o '[0-9]*%' | head -n 1 | tr -d '%' ;;
+    amixer) amixer -M get Master 2>/dev/null | grep -o '\[[0-9]*%\]' | head -n 1 | tr -d '[]%' ;;
+  esac
+}
+muto() {
+  case "$T_" in
+    wpctl) if wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -q MUTED; then echo 1; else echo 0; fi ;;
+    pactl) if pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | grep -qi yes; then echo 1; else echo 0; fi ;;
+    amixer) if amixer get Master 2>/dev/null | grep -q '\[off\]'; then echo 1; else echo 0; fi ;;
+  esac
+}
+imposta() {
+  case "$T_" in
+    wpctl) wpctl set-volume @DEFAULT_AUDIO_SINK@ "$1%" ;;
+    pactl) pactl set-sink-volume @DEFAULT_SINK@ "$1%" ;;
+    amixer) amixer -q -M set Master "$1%" ;;
+  esac
+}
+silenzia() {
+  case "$T_" in
+    wpctl) wpctl set-mute @DEFAULT_AUDIO_SINK@ "$1" ;;
+    pactl) pactl set-sink-mute @DEFAULT_SINK@ "$1" ;;
+    amixer) if [ "$1" = 1 ]; then amixer -q set Master mute; else amixer -q set Master unmute; fi ;;
+  esac
+}
+PRIMA=$(leggi)
+case "$PRIMA" in ''|*[!0-9]*) PRIMA= ;; esac
+dice prima "$PRIMA"
+T=
+if [ -n "$L" ]; then T=$L
+elif [ -n "$P" ] && [ -n "$PRIMA" ]; then T=$((PRIMA + P)); fi
+if [ -n "$T" ]; then
+  [ "$T" -lt 0 ] && T=0
+  [ "$T" -gt 100 ] && T=100
+  imposta "$T" || dice errore comando
+fi
+if [ -n "$M" ]; then silenzia "$M" || dice errore comando
+elif [ -n "$T" ] && [ "$T" -gt 0 ] && { [ -n "$L" ] || [ "$P" -gt 0 ]; }; then silenzia 0; fi
+dice volume "$(leggi)"
+dice muto "$(muto)"
+`,
+    radio: SH_INIZIO + String.raw`A="$FILO_SIS_ACCESO"
+case "$A" in 0|1) ;; *) dice errore parametro; exit 0 ;; esac
+hard() {
+  for r in /sys/class/rfkill/rfkill*; do
+    [ -r "$r/type" ] || continue
+    [ "$(cat "$r/type" 2>/dev/null)" = "$1" ] || continue
+    [ "$(cat "$r/hard" 2>/dev/null)" = 1 ] && { echo 1; return; }
+  done
+  echo 0
+}
+if [ "$FILO_SIS_RADIO" = wifi ]; then
+  command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
+  nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi || { dice errore nessuna-radio; exit 0; }
+  dice bloccata "$(hard wlan)"
+  if [ "$A" = 1 ]; then nmcli radio wifi on 2>&1 | grezzo; else nmcli radio wifi off 2>&1 | grezzo; fi
+  sleep 1
+  if [ "$(nmcli radio wifi 2>/dev/null)" = enabled ]; then dice acceso 1; else dice acceso 0; fi
+else
+  dice bloccata "$(hard bluetooth)"
+  if [ "$A" = 1 ] && command -v rfkill >/dev/null 2>&1; then rfkill unblock bluetooth 2>&1 | grezzo; fi
+  if command -v bluetoothctl >/dev/null 2>&1; then
+    if [ "$A" = 1 ]; then timeout 10 bluetoothctl power on 2>&1 | grezzo; else timeout 10 bluetoothctl power off 2>&1 | grezzo; fi
+    if timeout 5 bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; then dice acceso 1
+    elif timeout 5 bluetoothctl show 2>/dev/null | grep -q 'Powered:'; then dice acceso 0
+    else dice errore nessuna-radio; fi
+  elif command -v rfkill >/dev/null 2>&1; then
+    if [ "$A" = 0 ]; then rfkill block bluetooth 2>&1 | grezzo; fi
+    if rfkill list bluetooth 2>/dev/null | grep -q 'Soft blocked: yes'; then dice acceso 0
+    elif rfkill list bluetooth 2>/dev/null | grep -q 'Soft blocked: no'; then dice acceso 1
+    else dice errore nessuna-radio; fi
+  else dice errore manca-bluetoothctl; fi
+fi
+`,
+    'bt-elenco': SH_INIZIO + String.raw`command -v bluetoothctl >/dev/null 2>&1 || { dice errore manca-bluetoothctl; exit 0; }
+if timeout 5 bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; then dice acceso 1
+elif timeout 5 bluetoothctl show 2>/dev/null | grep -q 'Powered:'; then dice acceso 0
+else dice errore nessuna-radio; exit 0; fi
+timeout 8 bluetoothctl devices 2>/dev/null | while read -r tipo ind resto; do
+  [ "$tipo" = Device ] || continue
+  case "$ind" in [0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]) ;; *) continue ;; esac
+  INFO=$(timeout 5 bluetoothctl info "$ind" 2>/dev/null </dev/null)
+  printf '%s\n' "$INFO" | grep -q 'Paired: yes' || continue
+  dice dispositivo "$ind"
+  printf '%s\n' "$INFO" | grep -E '^[[:space:]]*(Alias|Name|Connected|Class|Icon):' | grezzo
+done
+`,
+    'bt-collega': SH_INIZIO + String.raw`I="$FILO_SIS_INDIRIZZO"
+case "$I" in [0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]) ;; *) dice errore indirizzo; exit 0 ;; esac
+command -v bluetoothctl >/dev/null 2>&1 || { dice errore manca-bluetoothctl; exit 0; }
+if [ "$FILO_SIS_COLLEGA" = 1 ]; then timeout 25 bluetoothctl connect "$I" 2>&1 | grezzo; else timeout 15 bluetoothctl disconnect "$I" 2>&1 | grezzo; fi
+if timeout 5 bluetoothctl info "$I" 2>/dev/null | grep -q 'Connected: yes'; then dice collegato 1; else dice collegato 0; fi
+`,
+    'bt-dimentica': SH_INIZIO + String.raw`I="$FILO_SIS_INDIRIZZO"
+case "$I" in [0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]) ;; *) dice errore indirizzo; exit 0 ;; esac
+command -v bluetoothctl >/dev/null 2>&1 || { dice errore manca-bluetoothctl; exit 0; }
+timeout 15 bluetoothctl remove "$I" 2>&1 | grezzo
+if timeout 5 bluetoothctl info "$I" 2>/dev/null | grep -q 'Paired: yes'; then dice dimenticato 0; else dice dimenticato 1; fi
+`,
+  },
+
+  darwin: {
+    volume: SH_INIZIO + String.raw`osascript <<'FINE_APPLESCRIPT'
+on numero(t)
+  try
+    return t as integer
+  on error
+    return missing value
+  end try
+end numero
+set L to my numero(system attribute "FILO_SIS_LIVELLO")
+set P to my numero(system attribute "FILO_SIS_PASSO")
+set M to system attribute "FILO_SIS_MUTO"
+set s to get volume settings
+set prima to output volume of s
+if prima is missing value then return "FILO:errore=nessuna-uscita"
+set T to missing value
+if L is not missing value then
+  set T to L
+else if P is not missing value then
+  set T to prima + P
+end if
+if T is not missing value then
+  if T < 0 then set T to 0
+  if T > 100 then set T to 100
+  set volume output volume T
+end if
+if M is "1" then
+  set volume output muted true
+else if M is "0" then
+  set volume output muted false
+else if T is not missing value then
+  if T > 0 and (L is not missing value or P > 0) then set volume output muted false
+end if
+set s to get volume settings
+set m to 0
+if output muted of s then set m to 1
+return "FILO:prima=" & prima & linefeed & "FILO:volume=" & (output volume of s) & linefeed & "FILO:muto=" & m
+FINE_APPLESCRIPT
+`,
+    radio: SH_INIZIO + String.raw`A="$FILO_SIS_ACCESO"
+case "$A" in 0|1) ;; *) dice errore parametro; exit 0 ;; esac
+if [ "$FILO_SIS_RADIO" = wifi ]; then
+  D=$(networksetup -listallhardwareports 2>/dev/null | awk '/^Hardware Port: (Wi-Fi|AirPort)$/ { getline; print $2; exit }')
+  [ -n "$D" ] || { dice errore nessuna-radio; exit 0; }
+  if [ "$A" = 1 ]; then networksetup -setairportpower "$D" on 2>&1 | grezzo; else networksetup -setairportpower "$D" off 2>&1 | grezzo; fi
+  if networksetup -getairportpower "$D" 2>/dev/null | grep -q ': On$'; then dice acceso 1; else dice acceso 0; fi
+else
+  B=
+  for c in "$(command -v blueutil 2>/dev/null)" /opt/homebrew/bin/blueutil /usr/local/bin/blueutil; do
+    if [ -n "$c" ] && [ -x "$c" ]; then B=$c; break; fi
+  done
+  [ -n "$B" ] || { dice errore manca-blueutil; exit 0; }
+  OUT=$("$B" --power "$A" 2>&1); RC=$?
+  printf '%s\n' "$OUT" | grezzo
+  dice uscita "$RC"
+  dice acceso "$("$B" --power 2>/dev/null)"
+fi
+`,
+    'bt-elenco': SH_INIZIO + String.raw`B=
+for c in "$(command -v blueutil 2>/dev/null)" /opt/homebrew/bin/blueutil /usr/local/bin/blueutil; do
+  if [ -n "$c" ] && [ -x "$c" ]; then B=$c; break; fi
+done
+[ -n "$B" ] || { dice errore manca-blueutil; exit 0; }
+OUT=$("$B" --power 2>&1); RC=$?
+dice uscita "$RC"
+dice acceso "$OUT"
+dice blocco dispositivi
+"$B" --paired --format json 2>/dev/null | grezzo
+`,
+    'bt-collega': SH_INIZIO + String.raw`I="$FILO_SIS_INDIRIZZO"
+case "$I" in [0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]) ;; *) dice errore indirizzo; exit 0 ;; esac
+B=
+for c in "$(command -v blueutil 2>/dev/null)" /opt/homebrew/bin/blueutil /usr/local/bin/blueutil; do
+  if [ -n "$c" ] && [ -x "$c" ]; then B=$c; break; fi
+done
+[ -n "$B" ] || { dice errore manca-blueutil; exit 0; }
+if [ "$FILO_SIS_COLLEGA" = 1 ]; then OUT=$("$B" --connect "$I" 2>&1); RC=$?; else OUT=$("$B" --disconnect "$I" 2>&1); RC=$?; fi
+printf '%s\n' "$OUT" | grezzo
+dice uscita "$RC"
+dice collegato "$("$B" --is-connected "$I" 2>/dev/null)"
+`,
+    'bt-dimentica': SH_INIZIO + String.raw`I="$FILO_SIS_INDIRIZZO"
+case "$I" in [0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]) ;; *) dice errore indirizzo; exit 0 ;; esac
+B=
+for c in "$(command -v blueutil 2>/dev/null)" /opt/homebrew/bin/blueutil /usr/local/bin/blueutil; do
+  if [ -n "$c" ] && [ -x "$c" ]; then B=$c; break; fi
+done
+[ -n "$B" ] || { dice errore manca-blueutil; exit 0; }
+OUT=$("$B" --unpair "$I" 2>&1); RC=$?
+printf '%s\n' "$OUT" | grezzo
+dice uscita "$RC"
+if "$B" --paired --format json 2>/dev/null | grep -qi "$I"; then dice dimenticato 0; else dice dimenticato 1; fi
+`,
+  },
+};
+
+// #2396 — cercare e abbinare i dispositivi mai abbinati: gli script stanno in bluetoothNuovi.js, con le parti di qui.
+// #2400 — le reti Wi-Fi: in wifiSistema.js.
+{
+  const nuovi = require('./bluetoothNuovi').script({ PS_INIZIO, PS_ATTESA, SH_INIZIO, psCompila });
+  const reti = Wifi.script({ PS_INIZIO, SH_INIZIO, psCompila });
+  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p], reti[p]);
+  // #2398 — l'uscita audio sul dispositivo appena collegato: uscitaAudio.js.
+  const uscita = require('./uscitaAudio').script({ PS_INIZIO, SH_INIZIO, psCompila });
+  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], uscita[p]);
+}
+
+// ── Richiesta → script + ambiente ────────────────────────────────────────────
+
+const AMBIENTE = {
+  volume: ['LIVELLO', 'PASSO', 'MUTO'],
+  radio: ['RADIO', 'ACCESO'],
+  'bt-elenco': [],
+  'bt-collega': ['INDIRIZZO', 'COLLEGA'],
+  'wifi-elenco': [],
+  'wifi-collega': ['RETE', 'UUID'],
+  'bt-dimentica': ['INDIRIZZO'],
+  'wifi-dimentica': ['RETE', 'UUID'],
+  'wifi-nuova': ['RETE', 'PAROLA', 'SICUREZZA'],
+  'bt-cerca': [],
+  'bt-abbina': ['INDIRIZZO', 'LE'],
+  'bt-uscita': ['INDIRIZZO', 'NOME'],
+};
+
+const INDIRIZZO = {
+  win32: /^[0-9a-f]{12}$/,
+  linux: /^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/,
+  darwin: /^[0-9a-f]{2}(-[0-9a-f]{2}){5}$/,
+};
+
+// Un indirizzo scritto a mano («00:11:22:33:44:55», «00-11-…», dodici cifre, maiuscole o no) nella forma che il sistema
+// dà nell'elenco dei dispositivi: è quella che i preferiti confrontano. null se non sono sei byte.
+function normalizzaIndirizzo(v, piattaforma = process.platform) {
+  const cifre = String(v == null ? '' : v).trim().replace(/[\s:.-]/g, '');
+  if (!/^[0-9A-Fa-f]{12}$/.test(cifre)) return null;
+  const coppie = cifre.match(/../g);
+  if (piattaforma === 'win32') return cifre.toLowerCase();
+  if (piattaforma === 'darwin') return coppie.join('-').toLowerCase();
+  return coppie.join(':').toUpperCase();
+}
+
+// Un nome che arriva al sistema: niente caratteri di controllo (un a capo non sta in nessun nome di rete) e un tetto.
+function nomeValido(v) {
+  if (typeof v !== 'string' || !v.length) return 'vuoto';
+  if (/[\u0000-\u001f\u007f]/.test(v)) return 'caratteri di controllo';
+  if (Array.from(v).length > NOME_MAX) return `più lungo di ${NOME_MAX} caratteri`;
+  return null;
+}
+
+// I parametri si controllano qui e di nuovo nello script: un valore che non passa non arriva al sistema.
+function parametri(comando, p, piattaforma) {
+  const q = p || {};
+  const fuori = {};
+  if (comando === 'volume') {
+    if (q.livello != null) {
+      const n = Number(q.livello);
+      if (!Number.isInteger(n) || n < 0 || n > 100) throw new Error('livello del volume fuori da 0-100');
+      fuori.LIVELLO = String(n);
+    }
+    if (q.passo != null) {
+      const n = Number(q.passo);
+      if (!Number.isInteger(n) || n < -100 || n > 100 || n === 0) throw new Error('passo del volume non valido');
+      fuori.PASSO = String(n);
+    }
+    if (q.muto != null) {
+      if (typeof q.muto !== 'boolean') throw new Error('muto dev\'essere sì o no');
+      fuori.MUTO = q.muto ? '1' : '0';
+    }
+    if (!Object.keys(fuori).length) throw new Error('niente da cambiare nel volume');
+  } else if (comando === 'radio') {
+    if (q.radio !== 'bluetooth' && q.radio !== 'wifi') throw new Error('radio sconosciuta');
+    if (typeof q.acceso !== 'boolean') throw new Error('acceso dev\'essere sì o no');
+    fuori.RADIO = q.radio;
+    fuori.ACCESO = q.acceso ? '1' : '0';
+  } else if (comando === 'bt-collega') {
+    const ind = String(q.indirizzo || '');
+    if (!INDIRIZZO[piattaforma].test(ind)) throw new Error('indirizzo Bluetooth non valido');
+    if (typeof q.collega !== 'boolean') throw new Error('collega dev\'essere sì o no');
+    fuori.INDIRIZZO = ind;
+    fuori.COLLEGA = q.collega ? '1' : '0';
+  } else if (comando === 'bt-dimentica' || comando === 'bt-abbina' || comando === 'bt-uscita') {
+    const ind = String(q.indirizzo || '');
+    if (!INDIRIZZO[piattaforma].test(ind)) throw new Error('indirizzo Bluetooth non valido');
+    fuori.INDIRIZZO = ind;
+    // Su Mac l'uscita audio si sceglie per nome: quello vero del dispositivo, che macOS dà anche all'uscita.
+    if (comando === 'bt-uscita' && piattaforma === 'darwin' && q.nome != null) {
+      const errore = nomeValido(q.nome);
+      if (errore) throw new Error(`nome del dispositivo ${errore}`);
+      fuori.NOME = q.nome;
+    }
+    // Windows cerca un LE e un classico con due chiamate diverse; altrove l'indirizzo basta.
+    if (comando === 'bt-abbina' && q.le != null && piattaforma === 'win32') {
+      if (typeof q.le !== 'boolean') throw new Error('le dev\'essere sì o no');
+      fuori.LE = q.le ? '1' : '0';
+    }
+  } else if (comando === 'wifi-collega' || comando === 'wifi-dimentica') {
+    if (piattaforma === 'linux') {
+      const u = String(q.uuid || '');
+      if (!/^[0-9a-fA-F-]{8,64}$/.test(u)) throw new Error('rete senza identificativo');
+      fuori.UUID = u;
+    } else {
+      const errore = nomeValido(q.rete);
+      if (errore) throw new Error(`nome di rete ${errore}`);
+      fuori.RETE = q.rete;
+    }
+  } else if (comando === 'wifi-nuova') {
+    // #2400 — una rete mai usata: il nome, la protezione e, se ce l'ha, la password (che solo lo script legge).
+    const errore = nomeValido(q.rete);
+    if (errore) throw new Error(`nome di rete ${errore}`);
+    if (!['aperta', 'personale', 'wpa3'].includes(q.sicurezza)) throw new Error('protezione della rete non gestita');
+    const pw = Wifi.passwordValida(q.password, q.sicurezza);
+    if (pw) throw new Error(`password ${pw}`);
+    fuori.RETE = q.rete;
+    fuori.SICUREZZA = q.sicurezza;
+    if (q.sicurezza !== 'aperta') fuori.PAROLA = q.password;
+  }
+  const ammessi = AMBIENTE[comando];
+  for (const k of Object.keys(fuori)) if (!ammessi.includes(k)) throw new Error(`parametro ${k} non previsto`);
+  return fuori;
+}
+
+// `shell` è quella da chiedere: quale gira davvero lo decide resolveShell (fuori da Windows, la shell di sistema).
+function costruisci(comando, p, piattaforma = process.platform) {
+  if (!PIATTAFORME.includes(piattaforma)) throw new Error(`piattaforma non prevista: ${piattaforma}`);
+  const script = SCRIPT[piattaforma][comando];
+  if (!script) throw new Error(`comando sconosciuto: ${comando}`);
+  const env = {};
+  for (const [k, v] of Object.entries(parametri(comando, p, piattaforma))) env[`FILO_SIS_${k}`] = v;
+  return { shell: piattaforma === 'win32' ? 'powershell' : 'sh', script, env };
+}
+
+
+// ── Uscita → dati ────────────────────────────────────────────────────────────
+
+const { decodifica, leggiUscita, intero, bit, jsonDi, elencoPs } = require('./uscitaScript');
+
+function interpretaVolume(u) {
+  const errore = u.primo('errore');
+  const volume = intero(u.primo('volume'));
+  if (volume == null) return { ok: false, errore: errore || 'sconosciuto' };
+  return { ok: true, volume: Math.max(0, Math.min(150, volume)), muto: bit(u.primo('muto')) === true, prima: intero(u.primo('prima')) };
+}
+
+function interpretaRadio(u, piattaforma, radio, voluto) {
+  const errore = u.primo('errore');
+  if (errore) return { ok: false, errore };
+  const acceso = bit(u.primo('acceso'));
+  const testo = u.grezze.join('\n');
+  if (piattaforma === 'linux' && /not authorized|non autorizzat/i.test(testo)) return { ok: false, errore: 'polkit' };
+  if (piattaforma === 'darwin' && radio === 'wifi' && /root|administrator|amministrator/i.test(testo)) return { ok: false, errore: 'admin-wifi' };
+  if (acceso === null) {
+    if (piattaforma === 'darwin' && radio === 'bluetooth') return { ok: false, errore: 'permesso-bluetooth' };
+    return { ok: false, errore: 'sconosciuto' };
+  }
+  if (acceso !== voluto) {
+    const bloccata = bit(u.primo('bloccata')) === true || /disabled/i.test(String(u.primo('stato') || '')) || /blocked/i.test(testo);
+    if (voluto && bloccata) return { ok: false, errore: 'bloccata' };
+    if (piattaforma === 'darwin' && radio === 'bluetooth') return { ok: false, errore: 'permesso-bluetooth' };
+    return { ok: false, errore: 'non-cambiato' };
+  }
+  return { ok: true, acceso };
+}
+
+// bluetoothctl info: «Alias:» è il nome che l'utente vede (rinominato o no); «Name:» il ripiego.
+function dispositiviDaVoci(u, piattaforma) {
+  const out = [];
+  let cur = null;
+  for (const { k, v, righe } of u.voci) {
+    if (k === 'dispositivo') {
+      cur = { indirizzo: v, nome: '', collegato: null };
+      out.push(cur);
+      if (piattaforma === 'linux') {
+        const campo = (nome) => { const r = righe.find((x) => new RegExp(`^\\s*${nome}:`).test(x)); return r ? r.replace(/^\s*\w+:\s?/, '') : ''; };
+        cur.nome = campo('Alias') || campo('Name') || v;
+        cur.collegato = /yes/.test(campo('Connected')) ? true : (campo('Connected') ? false : null);
+        // #2395 — classe dichiarata e icona che BlueZ ne ricava: il ripiego dell'icona finché non sceglie il modello.
+        const classe = /^0x([0-9a-f]{1,6})$/i.exec(campo('Class').trim());
+        if (classe) cur.classe = parseInt(classe[1], 16);
+        if (/^[a-z-]{2,40}$/.test(campo('Icon').trim())) cur.iconaSistema = campo('Icon').trim();
+      }
+    } else if (cur && k === 'nome') cur.nome = v;
+    else if (cur && k === 'collegato') cur.collegato = bit(v);
+  }
+  return out;
+}
+
+// blueutil 2.7 e seguenti scrivono JSON; le versioni prima una riga per dispositivo, col nome fra virgolette.
+function dispositiviMac(righe) {
+  let j;
+  try { j = JSON.parse(righe.join('\n')); } catch (_) { j = null; }
+  if (!Array.isArray(j)) {
+    const testo = righe.filter((r) => /^address:/.test(r));
+    if (!testo.length) return righe.join('').trim() ? null : [];
+    return testo.map((r) => {
+      const ind = /^address:\s*([0-9a-fA-F:-]{17})/.exec(r);
+      const nome = /name:\s*"(.*)"/.exec(r);
+      return ind ? { indirizzo: ind[1].toLowerCase().replace(/:/g, '-'), nome: nome ? nome[1] : ind[1], collegato: !/not connected/.test(r) && /connected/.test(r) } : null;
+    }).filter(Boolean);
+  }
+  return j.filter((d) => d && typeof d.address === 'string').map((d) => ({
+    indirizzo: d.address.toLowerCase().replace(/:/g, '-'),
+    nome: typeof d.name === 'string' && d.name ? d.name : d.address,
+    collegato: typeof d.connected === 'boolean' ? d.connected : null,
+  }));
+}
+
+// `parziale`: lo script è stato fermato a tempo scaduto dopo aver già scritto qualche dispositivo (#2394).
+function interpretaBtElenco(u, piattaforma) {
+  const errore = u.primo('errore');
+  if (errore) return { ok: false, errore };
+  if (piattaforma === 'win32') return elencoBtWindows(jsonDi(u.primo('elenco')));
+  let dispositivi;
+  if (piattaforma === 'darwin') {
+    if (intero(u.primo('uscita')) > 0) return { ok: false, errore: 'permesso-bluetooth' };
+    dispositivi = dispositiviMac(u.blocco('dispositivi'));
+    if (!dispositivi) return { ok: false, errore: 'sconosciuto' };
+  } else dispositivi = dispositiviDaVoci(u, piattaforma);
+  return validaElencoBt({ ok: true, acceso: bit(u.primo('acceso')), dispositivi, ...(u.tempoScaduto ? { parziale: true } : {}) }, piattaforma);
+}
+
+function validaElencoBt(r, piattaforma) {
+  const valide = r.dispositivi.filter((d) => d.indirizzo && INDIRIZZO[piattaforma].test(normalizzaIndirizzo(d.indirizzo, piattaforma)));
+  for (const d of valide) d.indirizzo = normalizzaIndirizzo(d.indirizzo, piattaforma);
+  return { ...r, dispositivi: valide };
+}
+
+// #2395 — classe dichiarata e date del registro di Windows, solo se hanno la forma giusta.
+function datiRegistro(d) {
+  const out = {};
+  const classe = Number(d.classe);
+  if (Number.isInteger(classe) && classe > 0 && classe < 0x1000000) out.classe = classe;
+  for (const k of ['visto', 'collegatoIl']) if (typeof d[k] === 'string' && Number.isFinite(Date.parse(d[k]))) out[k] = d[k];
+  return out;
+}
+
+// L'elenco di ElencoBt (PS_ELENCO_BT), dallo script o dal lettore della home: una lettura sola per le due strade.
+function elencoBtWindows(o) {
+  if (!o || typeof o !== 'object') return { ok: false, errore: 'sconosciuto' };
+  if (o.errore) return { ok: false, errore: String(o.errore) };
+  const lista = elencoPs(o.dispositivi);
+  if (!lista) return { ok: false, errore: 'sconosciuto' };
+  const dispositivi = lista.filter((d) => d && typeof d === 'object').map((d) => ({
+    indirizzo: String(d.indirizzo || ''),
+    nome: typeof d.nome === 'string' ? d.nome : '',
+    collegato: typeof d.collegato === 'boolean' ? d.collegato : null,
+    le: d.le === true,
+    contenitore: typeof d.contenitore === 'string' && d.contenitore ? d.contenitore : null,
+    ...datiRegistro(d),
+  }));
+  return validaElencoBt({ ok: true, acceso: typeof o.acceso === 'boolean' ? o.acceso : null, dispositivi }, 'win32');
+}
+
+const indirizzoLeggibile = (ind) => {
+  const cifre = String(ind || '').replace(/[^0-9A-Fa-f]/g, '');
+  return cifre.length === 12 ? cifre.toUpperCase().match(/../g).join(':') : String(ind || '');
+};
+// Windows lascia senza nome molti dispositivi LE abbinati: si chiamano come li chiama lui, mai «».
+const nomeDiRiserva = (d) => `Dispositivo Bluetooth${d.le ? ' LE' : ''} ${indirizzoLeggibile(d.indirizzo)}`;
+// Contenitore tutto zeri: Windows non sa a quale apparecchio appartiene.
+const contenitoreVero = (c) => (typeof c === 'string' && /[1-9a-f]/i.test(c) ? c.toLowerCase() : null);
+
+// Le cuffie che parlano classico e LE sono due voci abbinate nello stesso contenitore di Windows: una sola riga,
+// con l'indirizzo classico (quello che collega l'audio), il nome di chi ce l'ha e il collegamento del classico.
+function unisciIdentita(a, b) {
+  const [base, altra] = a.le && !b.le ? [b, a] : [a, b];
+  return {
+    ...base,
+    nome: base.nome && base.nome.trim() ? base.nome : altra.nome,
+    collegato: typeof base.collegato === 'boolean' ? base.collegato : altra.collegato,
+    ...(base.classe == null && altra.classe != null ? { classe: altra.classe } : {}),
+  };
+}
+
+// Su ogni piattaforma e per ogni strada (computer vero o delle prove): nessuna riga senza nome, una per apparecchio.
+function rifinisciDispositivi(lista) {
+  const out = [];
+  const perContenitore = new Map();
+  for (const d of Array.isArray(lista) ? lista : []) {
+    if (!d || typeof d !== 'object') continue;
+    const c = contenitoreVero(d.contenitore);
+    const i = c && perContenitore.has(c) ? perContenitore.get(c) : -1;
+    if (i >= 0) { out[i] = unisciIdentita(out[i], d); continue; }
+    if (c) perContenitore.set(c, out.length);
+    out.push({ ...d });
+  }
+  return out.map((d) => {
+    const vero = typeof d.nome === 'string' && d.nome.trim();
+    const x = { ...d, nome: vero ? d.nome : nomeDiRiserva(d) };
+    // Il lettore della home non vede chi il sistema lascia senza nome: la sua storia la decide solo l'elenco (#2395).
+    if (!vero) x.senzaNome = true;
+    delete x.contenitore;
+    return x;
+  });
+}
+
+function interpretaBtCollega(u, piattaforma, collega) {
+  const errore = u.primo('errore');
+  if (errore) return { ok: false, errore };
+  const collegato = bit(u.primo('collegato'));
+  if (piattaforma === 'darwin' && intero(u.primo('uscita')) > 128) return { ok: false, errore: 'permesso-bluetooth' };
+  if (collegato === null) return piattaforma === 'win32' ? { ok: true, collegato: null } : { ok: false, errore: 'sconosciuto' };
+  if (collegato !== collega) return { ok: false, errore: collega ? 'bt-non-collegato' : 'bt-non-scollegato' };
+  return { ok: true, collegato };
+}
+
+// #2096 — dimenticato: su Windows lo dice lo stato di UnpairAsync, altrove la rilettura dopo il comando.
+function interpretaBtDimentica(u, piattaforma) {
+  const errore = u.primo('errore');
+  if (errore) return { ok: false, errore };
+  if (piattaforma === 'win32') {
+    const stato = String(u.primo('stato') || '');
+    if (stato === 'Unpaired' || stato === 'AlreadyUnpaired') return { ok: true };
+    if (stato === 'AccessDenied') return { ok: false, errore: 'bt-negato' };
+    return { ok: false, errore: 'bt-non-dimenticato' };
+  }
+  if (piattaforma === 'darwin' && intero(u.primo('uscita')) > 128) return { ok: false, errore: 'permesso-bluetooth' };
+  return bit(u.primo('dimenticato')) === true ? { ok: true } : { ok: false, errore: 'bt-non-dimenticato' };
+}
+
+const { interpretaWifiElenco, elencoWifiWindows, erroreWlan, interpretaWifiCollega, interpretaWifiNuova, interpretaWifiDimentica, campiNmcli } = Wifi;
+
+// ── Cosa dire quando non riesce, e l'esito per il modello: frasiSistema.js ──
+
+const { IMPOSTAZIONI, PANNELLI, FRASE_RISERVA, spiega, perModello } = require('./frasiSistema');
+// Le prove su Linux fingono Windows o Mac per attraversare la strada vera dalla voce del menu all'indirizzo aperto.
+let piattaformaPannelli = null;
+function pannelliImpostazioni(piattaforma = piattaformaPannelli || process.platform) {
+  return { ...(PANNELLI[piattaforma] || {}) };
+}
+
+const { piega, scegliNome, scegliDispositivo } = require('./nomiDetti');
+
+// ── Eseguire: uno alla volta, dalla via del terminale ───────────────────────
+
+const TEMPI_MS = {
+  volume: 30000, radio: 30000, 'bt-elenco': 40000, 'bt-collega': 60000, 'wifi-elenco': 30000, 'wifi-collega': 60000, 'wifi-nuova': 60000,
+  // Due ricerche da 25 s su Windows (classici e LE); su Mac l'abbinamento aspetta la conferma nella finestra di macOS.
+  'bt-cerca': 70000, 'bt-abbina': 120000, 'bt-uscita': 30000,
+};
+
+let computerFinto = null;
+let coda = Promise.resolve();
+let comandiFiniti = 0;
+
+function inFila(fn) {
+  const giro = coda.then(fn, fn).finally(() => { comandiFiniti += 1; });
+  coda = giro.catch(() => {});
+  return giro;
+}
+
+// Leggere un elenco non cambia niente: non fa la fila dei comandi (un riquadro aperto non fa aspettare il gesto dopo),
+// e due letture uguali in volo sono una, finché nel frattempo non è finito un comando che può averlo cambiato.
+const lettureInVolo = new Map();
+function inLettura(cosa, fn) {
+  const c = lettureInVolo.get(cosa);
+  if (c && c.giro === comandiFiniti) return c.p;
+  const voce = { giro: comandiFiniti, p: null };
+  voce.p = Promise.resolve().then(fn).finally(() => { if (lettureInVolo.get(cosa) === voce) lettureInVolo.delete(cosa); });
+  lettureInVolo.set(cosa, voce);
+  return voce.p;
+}
+
+async function eseguiScript(comando, p) {
+  const piattaforma = process.platform;
+  const { shell, script, env } = costruisci(comando, p, piattaforma);
+  // Fuori da Windows i messaggi dei programmi si leggono in inglese; i nomi restano in UTF-8.
+  const lingua = piattaforma === 'linux' ? { LC_ALL: 'C.UTF-8' } : {};
+  // Senza preludio UTF-8 (chcp costa un secondo): le righe «FILO:» sono tutte ASCII, gli script le scrivono già così.
+  const r = await terminale.runCommand(script, {
+    shell: terminale.resolveShell(shell),
+    env: { ...process.env, ...lingua, ...env },
+    timeoutMs: TEMPI_MS[comando],
+    preludio: false,
+  });
+  const u = leggiUscita(r.stdout);
+  if (r.timedOut) {
+    // Un elenco fermato a metà vale per quello che è arrivato, e lo dice; un comando a metà non è riuscito.
+    if (ELENCHI.has(comando) && u.voci.length && !u.primo('errore')) u.tempoScaduto = true;
+    else if (!u.primo('errore')) u.voci.unshift({ k: 'errore', v: 'tempo-comando', righe: [] });
+  }
+  if (r.truncated) u.troncato = true;
+  const errore = u.primo('errore');
+  if (errore || u.tempoScaduto) {
+    const dettaglio = u.primo('dettaglio') || String(r.stderr || '').trim().slice(0, 500);
+    console.warn('[Filo] comando del sistema:', comando, errore || 'elenco a metà', dettaglio || '');
+  }
+  return u;
+}
+const ELENCHI = new Set(['bt-elenco', 'wifi-elenco', 'bt-cerca']);
+
+// Il computer vero, oppure quello delle prove: stessa forma, dati già interpretati.
+const COMPUTER = {
+  async volume(p) { return interpretaVolume(await eseguiScript('volume', p)); },
+  async radio(p) { return interpretaRadio(await eseguiScript('radio', p), process.platform, p.radio, p.acceso); },
+  async btElenco() {
+    const o = await dalLettore('bluetooth');
+    if (o) return o.tempo ? { ok: false, errore: 'tempo-comando' } : elencoBtWindows(o);
+    return interpretaBtElenco(await eseguiScript('bt-elenco', {}), process.platform);
+  },
+  async btCollega(p) { return interpretaBtCollega(await eseguiScript('bt-collega', p), process.platform, p.collega); },
+  async wifiElenco() {
+    const o = await dalLettore('wifi');
+    if (o) return o.tempo ? { ok: false, errore: 'tempo-comando' } : elencoWifiWindows(o);
+    return interpretaWifiElenco(await eseguiScript('wifi-elenco', {}), process.platform);
+  },
+  async wifiCollega(p) { return interpretaWifiCollega(await eseguiScript('wifi-collega', p), process.platform, p.rete); },
+  async btDimentica(p) { return interpretaBtDimentica(await eseguiScript('bt-dimentica', p), process.platform); },
+  async wifiDimentica(p) { return interpretaWifiDimentica(await eseguiScript('wifi-dimentica', p), process.platform); },
+  // #2400 — una rete mai usata, con la password se ce l'ha; e la pagina d'accesso di una rete aperta.
+  async wifiNuova(p) { return interpretaWifiNuova(await eseguiScript('wifi-nuova', p), process.platform, p.rete); },
+  portale: () => Wifi.cercaPortale(),
+  apriPortale: (url) => Wifi.apriPortale(url),
+  // #2396 — `aiuti.chiedi({ tipo, pin })` porta la domanda del codice alla home e ne aspetta la risposta.
+  async btCerca() { return require('./bluetoothNuovi').cercaSulComputer(); },
+  async btAbbina(p, aiuti) { return require('./bluetoothNuovi').abbinaSulComputer(p, aiuti); },
+  async btUscita(p) { return require('./uscitaAudio').interpretaUscita(await eseguiScript('bt-uscita', p)); },
+};
+const computer = () => computerFinto || COMPUTER;
+
+const sistemaMain = () => globalThis.SN_SISTEMA_MAIN || null;
+
+// Su Windows gli elenchi li legge il PowerShell del lettore della home, già acceso e con WinRT caricato: un PowerShell
+// nuovo costa da solo secondi (#2394). null: il lettore non può, e si passa allo script.
+async function dalLettore(cosa) {
+  const M = sistemaMain();
+  if (process.platform !== 'win32' || !M || typeof M.elencoDalLettore !== 'function') return null;
+  try { return await M.elencoDalLettore(cosa); } catch (_) { return null; }
+}
+
+// L'acceso letto con l'elenco è una lettura vera della radio: il lettore della home la usa (#2394).
+function radioLetta(voce, acceso) {
+  const M = sistemaMain();
+  try { if (M && typeof M.radioLetta === 'function') M.radioLetta(voce, acceso); } catch (_) {}
+}
+
+// Quello che il comando ha appena cambiato si vede subito nella home, senza aspettare il giro del lettore.
+function annunciaCambio(parziale) {
+  const M = sistemaMain();
+  try { if (M && typeof M.dopoComando === 'function') M.dopoComando(parziale); } catch (_) {}
+}
+
+function fallito(errore, contesto) {
+  return { ok: false, cosa: contesto.cosa, ...spiega(errore, contesto) };
+}
+
+const vero = (v) => v === true || v === 1 || /^(true|1|si|sì|yes|on|acceso|accendi)$/i.test(String(v ?? '').trim());
+const falso = (v) => v === false || v === 0 || /^(false|0|no|off|spento|spegni)$/i.test(String(v ?? '').trim());
+const booleano = (v) => (vero(v) ? true : falso(v) ? false : null);
+
+// Una richiesta (dalla chat o da un tasto) nella forma unica che i due cammini condividono.
+function normalizzaRichiesta(r) {
+  const q = r && typeof r === 'object' ? r : {};
+  const cosa = String(q.cosa || '').toLowerCase();
+  const testo = (v) => (typeof v === 'string' ? v.trim() : v == null ? '' : String(v).trim());
+  if (cosa === 'volume') {
+    const out = { cosa };
+    const livello = q.livello ?? q.percentuale ?? q.valore;
+    if (livello != null && livello !== '') {
+      const n = Number(String(livello).replace('%', '').trim());
+      if (!Number.isFinite(n)) return { errore: 'livello del volume non capito: un numero da 0 a 100' };
+      out.livello = Math.round(Math.max(0, Math.min(100, n)));
+      out.limitato = n < 0 || n > 100;
+    }
+    const verso = testo(q.verso ?? q.direzione).toLowerCase();
+    if (verso) {
+      if (!['su', 'giu', 'giù', 'alza', 'abbassa'].includes(verso)) return { errore: 'verso del volume non capito: su o giu' };
+      out.passo = /^(su|alza)$/.test(verso) ? PASSO_VOLUME : -PASSO_VOLUME;
+    }
+    if (q.passo != null && out.passo == null) {
+      const n = Number(q.passo);
+      if (Number.isInteger(n) && n !== 0 && Math.abs(n) <= 100) out.passo = n;
+    }
+    if (q.muto != null && q.muto !== '') {
+      const b = booleano(q.muto);
+      if (b === null) return { errore: 'muto non capito: true o false' };
+      out.muto = b;
+    }
+    if (out.livello == null && out.passo == null && out.muto == null) return { errore: 'niente da cambiare: passa livello, verso o muto' };
+    if (out.livello != null) delete out.passo;
+    return out;
+  }
+  if (cosa === 'bluetooth' || cosa === 'wifi') {
+    const out = { cosa };
+    if (vero(q.elenca)) { out.elenca = true; if (q.precarica === true) out.precarica = true; return out; }
+    // #2396 — i dispositivi mai abbinati che il computer vede adesso.
+    if (cosa === 'bluetooth' && vero(q.cerca)) { out.cerca = true; return out; }
+    const nome = testo(cosa === 'wifi' ? (q.rete ?? q.nome ?? q.ssid) : (q.dispositivo ?? q.nome));
+    // Riquadro e tasto destro passano anche l'indirizzo: trova il dispositivo anche senza nome, e fra due nomi uguali.
+    const indirizzo = cosa === 'bluetooth' && normalizzaIndirizzo(q.indirizzo, 'win32') ? String(q.indirizzo).trim() : null;
+    if (nome || indirizzo) {
+      if (nome) {
+        const errore = nomeValido(nome);
+        if (errore) return { errore: `nome ${errore}` };
+      }
+      out.nome = nome;
+      if (indirizzo) out.indirizzo = indirizzo;
+      // #2096 — dimenticare il dispositivo abbinato o la rete conosciuta: chi la chiede la conferma prima.
+      if (vero(q.dimentica)) { out.dimentica = true; return out; }
+      // #2396 — abbinare (e collegare) uno dei dispositivi nuovi in vista.
+      if (cosa === 'bluetooth' && vero(q.abbina)) { out.abbina = true; return out; }
+      // #2096 — fra i preferiti (in cima all'elenco della home) o fuori.
+      if (cosa === 'bluetooth' && q.preferito != null && q.preferito !== '') {
+        const b = booleano(q.preferito);
+        if (b === null) return { errore: 'preferito non capito: true o false' };
+        out.preferito = b;
+        return out;
+      }
+      // #2395, #2400 — il nome con cui la home lo mostra; vuoto ridà quello scelto da Filo.
+      if (q.rinomina != null) {
+        const n = testo(q.rinomina).replace(/\s+/g, ' ');
+        if (n.length > NOME_DATO_MAX) return { errore: `rinomina troppo lungo: al più ${NOME_DATO_MAX} caratteri` };
+        if (/[\u0000-\u001f\u007f]/.test(n)) return { errore: 'rinomina non valido: niente caratteri di controllo' };
+        out.rinomina = n;
+        return out;
+      }
+      // #2398 — cosa fa Filo quando il dispositivo si accende; «predefinita» torna alla scelta per tutti.
+      if (cosa === 'bluetooth' && q.accensione != null && q.accensione !== '') {
+        const v = testo(q.accensione).toLowerCase();
+        const scelte = Object.values(globalThis.SN_CONST.ACCESI_BT);
+        if (v === 'predefinita') out.accensione = null;
+        else if (scelte.includes(v)) out.accensione = v;
+        else return { errore: `accensione non capita: ${scelte.join(', ')} o predefinita` };
+        return out;
+      }
+      if (cosa === 'bluetooth') {
+        // «Spegni le cuffie» arriva come acceso:false col nome: vuol dire scollegarle, non collegarle.
+        const c = q.collega == null || q.collega === '' ? booleano(q.acceso) !== false : booleano(q.collega);
+        if (c === null) return { errore: 'collega non capito: true o false' };
+        out.collega = c;
+      }
+      // #2400 — la password di una rete nuova, scritta nell'app Wi-Fi: com'è, spazi compresi; la regola (lunghezza,
+      // caratteri) è una sola, in wifiSistema.js, e dice il motivo all'utente.
+      if (cosa === 'wifi' && typeof q.password === 'string' && q.password !== '') out.password = q.password;
+      return out;
+    }
+    if (q.acceso != null && q.acceso !== '') {
+      const b = booleano(q.acceso);
+      if (b === null) return { errore: 'acceso non capito: true o false' };
+      out.acceso = b;
+      return out;
+    }
+    return { errore: cosa === 'wifi' ? 'niente da fare: passa acceso, rete o elenca' : 'niente da fare: passa acceso, dispositivo o elenca' };
+  }
+  return { errore: 'comando del sistema sconosciuto' };
+}
+
+async function volume(q) {
+  const r = await computer().volume({ livello: q.livello, passo: q.passo, muto: q.muto });
+  if (!r.ok) return fallito(r.errore, q);
+  annunciaCambio({ volume: { livello: r.volume, muto: r.muto } });
+  return { ok: true, cosa: 'volume', volume: r.volume, muto: r.muto, prima: r.prima, limitato: !!q.limitato };
+}
+
+async function radio(q) {
+  const r = await computer().radio({ radio: q.cosa, acceso: q.acceso });
+  if (!r.ok) return fallito(r.errore, q);
+  annunciaCambio(q.cosa === 'wifi' ? { wifi: { acceso: r.acceso } } : { bluetooth: { acceso: r.acceso } });
+  return { ok: true, cosa: q.cosa, acceso: r.acceso };
+}
+
+// #2096 — i preferiti sono un'impostazione (bluetoothPreferiti): si scrive dalla porta di tutte le impostazioni, che la
+// fa diventare un cambio del filo. Un dispositivo dimenticato ci resta: toglierlo da qui darebbe al filo un Annulla che
+// rimette fra i preferiti un dispositivo che il computer non conosce più; riabbinato, torna in cima da sé.
+const { preferitiDi, nomiDi } = require('./dispositiviVicini');
+async function segnaPreferito(d, si) {
+  const prima = preferitiDi(await globalThis.SN_STORAGE.getSettings());
+  const senza = prima.filter((x) => x !== d.indirizzo);
+  if (!si && senza.length === prima.length) return;
+  const dopo = si ? [...senza, d.indirizzo] : senza;
+  await require('./handlers').applySettingsUpdate({ bluetoothPreferiti: dopo });
+}
+
+// #2395 — i nomi dati dall'utente (bluetoothNomi, per indirizzo): un'impostazione come i preferiti, quindi un cambio
+// del filo con il suo Annulla. Vuoto toglie il nome dato, e torna quello scelto da Filo.
+async function segnaNome(d, nome) {
+  const prima = nomiDi(await globalThis.SN_STORAGE.getSettings());
+  const dopo = { ...prima };
+  if (nome) dopo[d.indirizzo] = nome;
+  else delete dopo[d.indirizzo];
+  if (JSON.stringify(dopo) === JSON.stringify(prima)) return;
+  await require('./handlers').applySettingsUpdate({ bluetoothNomi: dopo });
+}
+
+// Il computer e le regole di qui, per bluetoothNuovi.js: lui non richiede questo file, che lo richiede.
+const aiutiNuovi = () => ({ computer: computer(), fallito, annunciaCambio, rifinisci: rifinisciDispositivi, normalizzaIndirizzo, scegliDispositivo });
+
+async function bluetooth(q) {
+  if (q.acceso != null) return radio(q);
+  if (q.cerca) return require('./bluetoothNuovi').cerca(q, aiutiNuovi());
+  if (q.abbina) return require('./bluetoothNuovi').abbina(q, aiutiNuovi());
+  const letto = await computer().btElenco();
+  if (!letto.ok) return fallito(letto.errore, { ...q, elenca: true });
+  radioLetta('bluetooth', letto.acceso);
+  const grezzi = rifinisciDispositivi(letto.dispositivi);
+  // Ordine, gruppo, nome mostrato e icona (#2395): un guasto lì non toglie l'elenco.
+  let dispositivi = grezzi;
+  try {
+    const V = require('./dispositiviVicini');
+    await V.elencoLetto(grezzi, { acceso: letto.acceso });
+    dispositivi = await V.decoraElenco(grezzi, { acceso: letto.acceso });
+  } catch (e) { console.warn('[Filo] elenco Bluetooth senza ordine:', e && e.message ? e.message : e); }
+  const elenco = { ...letto, dispositivi };
+  const parziale = elenco.parziale ? { parziale: true } : {};
+  if (q.elenca) return { ok: true, cosa: 'bluetooth', elenco: elenco.dispositivi, acceso: elenco.acceso, ...parziale };
+  const nomi = elenco.dispositivi.map((d) => d.mostrato || d.nome);
+  const stesso = (a, b) => a === b || (!!normalizzaIndirizzo(a) && normalizzaIndirizzo(a) === normalizzaIndirizzo(b));
+  let d = q.indirizzo ? elenco.dispositivi.find((x) => stesso(x.indirizzo, q.indirizzo)) : null;
+  if (!d) {
+    const s = q.nome ? scegliDispositivo(q.nome, elenco.dispositivi) : {};
+    if (!s.d) {
+      const errore = s.candidati ? 'ambiguo' : elenco.parziale ? 'elenco-parziale' : 'nessun-dispositivo';
+      return { ...fallito(errore, { ...q, nome: q.nome, nomi }), candidati: s.candidati || nomi, chiesto: q.nome || '' };
+    }
+    d = s.d;
+  }
+  if (q.preferito != null) {
+    await segnaPreferito(d, q.preferito);
+    return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, preferito: q.preferito };
+  }
+  if (q.rinomina != null) {
+    await segnaNome(d, q.rinomina);
+    return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, rinominato: q.rinomina, prima: d.mostrato || d.nome };
+  }
+  if (q.accensione !== undefined) {
+    // Filo collega da sé solo l'audio (bluetoothAccesi.js), e si accorge delle accensioni solo dove sonda.
+    if (!d.accensione) {
+      const errore = require('./bluetoothAccesi').tipo(d.icona) === 'audio' ? 'non-supportato' : 'accensione-non-audio';
+      return { ...fallito(errore, { ...q, nome: d.nome }), dispositivo: d.nome };
+    }
+    await require('./bluetoothAccesi').segnaScelta(d, q.accensione);
+    return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, accensione: q.accensione };
+  }
+  if (q.dimentica) {
+    const r = await computer().btDimentica({ indirizzo: d.indirizzo });
+    if (!r.ok) return { ...fallito(r.errore, { ...q, nome: d.nome }), dispositivo: d.nome };
+    annunciaCambio({ bluetooth: {} });
+    return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, dimenticato: true };
+  }
+  if (d.collegato === q.collega) return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, collegato: q.collega, gia: true };
+  // Per collegare serve il Bluetooth acceso: chi chiede le cuffie lo vuole acceso, e lo si accende prima.
+  let acceso = false;
+  if (q.collega && elenco.acceso === false) {
+    const on = await computer().radio({ radio: 'bluetooth', acceso: true });
+    if (!on.ok) return fallito(on.errore, { ...q, cosa: 'bluetooth' });
+    annunciaCambio({ bluetooth: { acceso: true } });
+    acceso = true;
+  }
+  const r = await computer().btCollega({ indirizzo: d.indirizzo, collega: q.collega });
+  if (!r.ok) return { ...fallito(r.errore, { ...q, nome: d.nome }), dispositivo: d.nome, accesoPrima: acceso };
+  annunciaCambio({ bluetooth: {} });
+  // #2398 — collegato un dispositivo che suona, l'audio va lì se il sistema non ce l'ha portato da sé.
+  let audio = null;
+  if (q.collega && r.collegato !== false && require('./bluetoothAccesi').tipo(d.icona) === 'audio' && typeof computer().btUscita === 'function') {
+    try {
+      audio = require('./uscitaAudio').audioSpostato(await computer().btUscita({ indirizzo: d.indirizzo, nome: d.nome }));
+    } catch (_) { audio = null; }
+  }
+  return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, collegato: r.collegato, accesoPrima: acceso, ...(audio !== null ? { audio } : {}) };
+}
+
+// #2400 — il nome dato a una rete nella home (wifiNomi, per nome vero): come per i dispositivi, un cambio del filo.
+async function segnaNomeRete(rete, nome) {
+  const prima = require('./retiWifi').nomiDi(await globalThis.SN_STORAGE.getSettings());
+  const dopo = { ...prima };
+  if (nome) dopo[rete] = nome;
+  else delete dopo[rete];
+  if (JSON.stringify(dopo) === JSON.stringify(prima)) return;
+  await require('./handlers').applySettingsUpdate({ wifiNomi: dopo });
+}
+
+const statoLetto = () => (sistemaMain() && typeof sistemaMain().stato === 'function' ? sistemaMain().stato() : null);
+const wifi = (q) => Wifi.wifi(q, { computer, fallito, radio, radioLetta, annunciaCambio, statoLetto, scegliDispositivo, segnaNome: segnaNomeRete });
+
+// La porta unica dei due cammini (chat e tasti): stessa richiesta, stesso risultato.
+// Ogni comando (non le letture degli elenchi) entra nel filo da qui, da qualunque strada arrivi (#1561).
+function nelFilo(richiesta, r) {
+  try { require('./accaduti').comandoSistema(richiesta, r); } catch (_) {}
+  return r;
+}
+
+// #2394 — dove la home legge gli abbinati prima del clic: solo dove leggerli non chiede un permesso (su Mac blueutil
+// passa dal permesso del Bluetooth, che si chiede solo a un gesto dell'utente). #2400 — le reti in vista: su Linux
+// sempre; su Windows vogliono la posizione, e la home le legge prima solo se una lettura chiesta dall'utente è riuscita.
+const PRECARICABILE = { bluetooth: ['win32', 'linux'], wifi: ['linux'] };
+async function precaricabile(cosa, piattaforma = process.platform) {
+  if ((PRECARICABILE[cosa] || []).includes(piattaforma)) return true;
+  return cosa === 'wifi' && piattaforma === 'win32' && require('./retiWifi').lettaPrima();
+}
+
+function comanda(richiesta) {
+  const q = normalizzaRichiesta(richiesta);
+  if (q.errore) {
+    const { password, ...detta } = richiesta && typeof richiesta === 'object' ? richiesta : {};
+    return Promise.resolve(nelFilo(detta, { ok: false, cosa: String(detta.cosa || ''), errore: 'richiesta', frase: q.errore }));
+  }
+  if (q.precarica) {
+    return precaricabile(q.cosa).then((si) => (si ? comanda({ ...q, precarica: false }) : { ok: false, cosa: q.cosa, saltato: true }));
+  }
+  const esegui = async () => {
+    try {
+      // Una prova che si è dimenticata il computer finto non cambia il volume o la rete di chi la lancia.
+      if (!computerFinto && process.env.NODE_ENV === 'test') return fallito('prove', q);
+      if (!computerFinto && !PIATTAFORME.includes(process.platform)) return fallito('non-supportato', q);
+      if (q.cosa === 'volume') return await volume(q);
+      if (q.cosa === 'bluetooth') return await bluetooth(q);
+      return await wifi(q);
+    } catch (e) {
+      console.warn('[Filo] comando del sistema non riuscito', q.cosa, e && e.message ? e.message : e);
+      return fallito('sconosciuto', q);
+    }
+  };
+  if (q.cerca) return inLettura('bt-cerca', esegui);
+  // La password di una rete nuova serve allo script e basta: nel filo non entra.
+  const { password, ...detta } = q;
+  return q.elenca ? inLettura(q.cosa, esegui) : inFila(esegui).then((r) => nelFilo(detta, r));
+}
+
+// Il nome vero di una rete o di un dispositivo detto a parole, letto prima di chiedere conferma: { nome, gia } se ce
+// n'è uno solo (`gia`: è già come lo si chiede; per il Bluetooth anche `indirizzo`, che la conferma fissa), { esito }
+// (l'errore con l'elenco) se nessuno o più d'uno, {} se l'elenco non si legge.
+async function risolviNome(richiesta) {
+  const q = normalizzaRichiesta(richiesta);
+  if (q.errore || !q.nome || (q.cosa !== 'wifi' && q.cosa !== 'bluetooth')) return {};
+  // #2396 — da abbinare è uno dei nuovi in vista, non degli abbinati.
+  if (q.abbina) {
+    const t = await require('./bluetoothNuovi').trovaNuovo(q, aiutiNuovi());
+    if (t.esito) return t.esito.ok ? {} : { esito: t.esito };
+    if (t.d) return { nome: t.d.nome, gia: false, indirizzo: t.d.indirizzo, ...(t.d.mostrato && t.d.mostrato !== t.d.nome ? { mostrato: t.d.mostrato } : {}) };
+    return { esito: { ...fallito(t.candidati ? 'ambiguo' : 'nessun-nuovo', { ...q, nomi: t.nomi }), candidati: t.candidati || t.nomi, chiesto: q.nome } };
+  }
+  const r = await comanda({ cosa: q.cosa, elenca: true });
+  if (!r.ok || !Array.isArray(r.elenco) || r.parziale) return {};
+  // #2400 — una rete nuova in vista si nomina anche lei, per collegarsi o per darle un nome; dimenticare no.
+  const nuove = q.cosa === 'wifi' && !q.dimentica && Array.isArray(r.nuove) ? r.nuove : [];
+  const nomi = [...r.elenco, ...nuove].map((x) => x.mostrato || x.nome);
+  const s = q.cosa === 'wifi' ? Wifi.scegliRete(q.nome, r.elenco, nuove, { dimentica: !!q.dimentica, scegliDispositivo })
+    : scegliDispositivo(q.nome, r.elenco);
+  if (s.d) {
+    const x = s.d;
+    // Dimenticare non è mai «già fatto»: quello che si legge nell'elenco è ancora abbinato o conosciuto.
+    const gia = q.dimentica || q.rinomina != null ? false
+      : q.cosa === 'wifi' ? x.attiva === true : typeof x.collegato === 'boolean' && x.collegato === q.collega;
+    // Il nome della riga della home accanto al vero: due omonimi si distinguono anche nella conferma (#2395 r4).
+    const mostrato = x.mostrato && x.mostrato !== x.nome ? { mostrato: x.mostrato } : {};
+    return { nome: x.nome, gia, ...mostrato, ...(q.cosa === 'bluetooth' && x.indirizzo ? { indirizzo: x.indirizzo } : {}) };
+  }
+  const errore = s.candidati ? 'ambiguo' : q.cosa === 'wifi' ? 'nessuna-rete' : 'nessun-dispositivo';
+  return { esito: { ...fallito(errore, { ...q, nomi }), candidati: s.candidati || nomi, chiesto: q.nome } };
+}
+
+function uriImpostazioni(chiave) {
+  return Object.prototype.hasOwnProperty.call(IMPOSTAZIONI, chiave) ? IMPOSTAZIONI[chiave] : null;
+}
+
+const _perProve = {
+  // Un computer finto con la forma di COMPUTER: le prove vedono chat, tasti e home veri sopra un sistema inventato.
+  usaComputer(finto) { computerFinto = finto && typeof finto === 'object' ? finto : null; },
+  usaPiattaformaPannelli(p) { piattaformaPannelli = p || null; },
+};
+
+const api = { comanda, normalizzaRichiesta, risolviNome, uriImpostazioni, pannelliImpostazioni, normalizzaIndirizzo, _perProve };
+globalThis.SN_COMANDI_SISTEMA = api;
+
+module.exports = {
+  ...api,
+  PIATTAFORME, PASSO_VOLUME, NOME_MAX, NOME_DATO_MAX, scegliDispositivo, datiRegistro, dispositiviDaVoci, dispositiviMac, SCRIPT, AMBIENTE, IMPOSTAZIONI, INDIRIZZO,
+  costruisci, parametri, nomeValido, leggiUscita, decodifica, spiega, perModello, scegliNome, piega, FRASE_RISERVA,
+  interpretaVolume, interpretaRadio, interpretaBtElenco, interpretaBtCollega, interpretaWifiElenco, interpretaWifiCollega,
+  interpretaBtDimentica, interpretaWifiDimentica, interpretaWifiNuova, PANNELLI, elencoBtWindows, elencoWifiWindows, rifinisciDispositivi,
+  campiNmcli, erroreWlan, eseguiScript, precaricabile,
+  _interni: { CS_VOLUME, CS_CUFFIE, CS_WLAN, PS_INIZIO, PS_ATTESA, PS_RADIO_TIPI, PS_ELENCO_BT, SH_INIZIO, psCompila },
+};

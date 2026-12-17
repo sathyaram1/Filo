@@ -6,6 +6,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { clickConfirm } from './helpers/confirm.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 // Rinomina il mazzo aperto nel Builder passando dallo switcher (§8.2):
 // click sul nome → "Rinomina…" → campo di modifica → Invio.
@@ -42,18 +43,18 @@ test('creare, rinominare, duplicare ed eliminare un mazzo dalla libreria', async
 
   // Duplica dal menu contestuale (tasto destro sulla card).
   await card.click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Duplica' }).click();
+  await menuDi(page).scegli('Duplica');
   await expect(page.locator('[data-deck-id]')).toHaveCount(2);
   await expect(page.locator('[data-deck-id]', { hasText: 'Izzet Spellslinger (copia)' })).toHaveCount(1);
 
   // Elimina la copia (conferma nel popup di Filo, mai window.confirm nativo).
   await page.locator('[data-deck-id]', { hasText: '(copia)' }).click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Elimina' }).click();
+  await menuDi(page).scegli('Elimina');
   await clickConfirm(page, 'ok');
   await expect(page.locator('[data-deck-id]')).toHaveCount(1);
 });
 
-test('routing: il click su una card apre il suo mazzo; Partita è uno stub raggiungibile', async ({ openTab }) => {
+test('routing: il click su una card apre il suo mazzo; Partita, ancora stub, non ha porte', async ({ openTab }) => {
   const page = await openTab('filo://decks/decks.html');
   await page.waitForLoadState('domcontentloaded');
 
@@ -68,12 +69,26 @@ test('routing: il click su una card apre il suo mazzo; Partita è uno stub raggi
   await expect(page.locator('#screenBuilder')).toBeVisible();
   await expect(page.locator('#deckNameText')).toHaveText('Nuovo mazzo');
 
-  // Schermata Partita: stub con ritorno alla libreria.
+  // Partita è un segnaposto (#391): la libreria non offre un pulsante che porta a un vicolo cieco,
+  // e un #/game da link o cronologia riporta ai mazzi invece che alla pagina vuota.
   await page.click('#backToLibrary');
-  await page.click('#openGame');
-  await expect(page.locator('#screenGame')).toBeVisible();
-  await page.click('#gameBack');
   await expect(page.locator('#screenLibrary')).toBeVisible();
+  await expect(page.locator('#newDeck')).toBeVisible();
+  await expect(page.locator('#openGame')).toBeHidden();
+  await page.evaluate(() => { location.hash = '#/game'; });
+  await expect(page.locator('#screenLibrary')).toBeVisible();
+  await expect(page.locator('[data-deck-id]')).toHaveCount(1);
+  await expect(page.locator('#screenGame')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/');
+});
+
+test('una scheda aperta su #/game atterra sui mazzi, non sul segnaposto della Partita', async ({ openTab }) => {
+  const page = await openTab('filo://decks/decks.html#/game');
+  await page.waitForLoadState('domcontentloaded');
+  await expect(page.locator('#screenLibrary')).toBeVisible();
+  await expect(page.locator('#deckEmpty')).toBeVisible();
+  await expect(page.locator('#screenGame')).toBeHidden();
+  await expect(page.locator('#openGame')).toBeHidden();
 });
 
 test('i mazzi sopravvivono alla riapertura della pagina (storage locale)', async ({ openTab }) => {

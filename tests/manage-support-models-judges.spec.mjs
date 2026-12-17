@@ -35,7 +35,7 @@ test('editor giudici: chiave, registro e datalist nickname si popolano dai dati'
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.renderSupportModelsEditor);
 
-  await page.evaluate(() => window.__mgTest.setTab("models"));
+  await page.evaluate(() => window.__mgTest.setTab("automation"));
 
   await page.evaluate((m) => window.__mgTest.renderSupportModelsEditor(m), FAKE_MODELS);
 
@@ -59,9 +59,9 @@ test('editor giudici: chiave, registro e datalist nickname si popolano dai dati'
   });
   expect(hasNick).toBe(true);
 
-  // I 7 slot per-giudice sono renderizzati (catena per ciascuno).
+  // Gli 8 slot del server sono renderizzati (catena per ciascuno): i giudici, priorità e riassunto (#3226).
   const slotCount = await page.evaluate(() => document.querySelectorAll('#mgSmSlots .mg-sm-chain-host .sn-chain').length);
-  expect(slotCount).toBe(7);
+  expect(slotCount).toBe(8);
 });
 
 test('il registro raccoglie le righe (anche quelle aggiunte) come voci OpenRouter', async ({ openTab }) => {
@@ -69,7 +69,7 @@ test('il registro raccoglie le righe (anche quelle aggiunte) come voci OpenRoute
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.renderSupportModelsEditor);
 
-  await page.evaluate(() => window.__mgTest.setTab("models"));
+  await page.evaluate(() => window.__mgTest.setTab("automation"));
 
   await page.evaluate((m) => window.__mgTest.renderSupportModelsEditor(m), FAKE_MODELS);
   await expect(page.locator('#mgSmEditor')).toBeVisible();
