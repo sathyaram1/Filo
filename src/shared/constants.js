@@ -105,8 +105,10 @@
     // li scrive solo src/main/services/perimetroCompiti.js.
     FILO_COMPITI: 'filo_compiti',
     // #536 — quello che il guardiano ha fermato: { id, ts, dove, motivo, testo, sito, chatId }, dal più recente.
-    // Lo scrive solo src/main/services/guardianoUscita.js; si rilegge dalla riga in chat e in Preferenze.
+    // Lo scrive solo src/main/services/guardianoUscita.js; si rilegge dalla riga in chat e in Sicurezza.
     FILO_TESTI_FERMATI: 'filo_testi_fermati',
+    // Quante voci più vecchie il registro qui sopra ha tolto oltre il suo tetto: la pagina Sicurezza lo dice.
+    FILO_TESTI_FERMATI_TOLTE: 'filo_testi_fermati_tolte',
     // Archivio appunti a cui nessuno scrive più: la chiave resta solo perché la migrazione
     // una-tantum (services/editorFiles.js) deve poterla leggere e svuotare.
     FILO_NOTES: 'filo_notes',
