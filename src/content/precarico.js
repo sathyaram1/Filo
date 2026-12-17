@@ -236,7 +236,8 @@
     const t = tocco;
     if (!t || e.pointerId !== t.id) return;
     tocco = null;
-    if (R.toccoDiventaClic({ durata: e.timeStamp - t.t, spostamento: Math.hypot(e.clientX - t.x, e.clientY - t.y) })) precarica(t.a, 'pressione');
+    const mosso = { durata: e.timeStamp - t.t, spostamento: Math.hypot(e.clientX - t.x, e.clientY - t.y) };
+    if (R.toccoDiventaClic(mosso, global.SN_GESTO)) precarica(t.a, 'pressione');
   }
 
   function suAnnullato(e) {
