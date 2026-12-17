@@ -93,7 +93,7 @@ test('senza un modello suo, o col modello della chat, il guardiano non chiama ne
   assert.equal(v.passa, true);
   assert.deepEqual(chiamate[0].attempts.map((a) => a.model), [GUARDIA], 'il ripiego sul modello della chat esce dalla catena');
   assert.equal(chiamate[0].action, ACT.NOTICE_GUARD);
-  finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [PASSA], impostazioni: { guardianoUscita: false } });
+  finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [PASSA], impostazioni: { security: { guardianoUscita: false } } });
   assert.equal((await Uscita.giudica({ testo: 'x' })).causa, 'spento');
 });
 
