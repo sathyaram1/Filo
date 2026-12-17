@@ -7,6 +7,8 @@ const SEGNAPOSTO = '[dato riservato]';
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const GRUPPI_DI_CARTA = /(?<![\p{L}\p{N}])\d{4}(?: \d{4})+(?![\p{L}\p{N}])/gu;
+// Le parole che fanno di un numero a gruppi una data: «arrivato il 4-8-2021», «entro il …», «since 12/03/2024».
+const DATA_DAVANTI = /^(?:il|l['’]|nel|dal|del|al|entro|dopo|fino|since|on|from|until|before|after|by)$/u;
 // Il testo sopra il campo che si legge: la domanda a cui il campo risponde sta lì (riservatiNelTesto.js, richiestaAperta).
 const SOPRA_MAX = 1500;
 
