@@ -582,7 +582,7 @@ async function aggiornaDashboardInSilenzio() {
   const giro = giroDashboard;
   const r = await send({ type: MSG.FILO_GENERATE_DASHBOARD });
   if (giro !== giroDashboard || !r?.ok) return;
-  mostraSenzaModello(r.senzaChiave ? r.message : '', r.spiega);
+  mostraSenzaModello(r.senzaChiave ? r.message : '', r.spiega, r.configAssente);
   const nuovi = Array.isArray(r.suggestions) ? r.suggestions : [];
   if (JSON.stringify(nuovi) === JSON.stringify(suggestions)) return;
   suggestions = nuovi;
