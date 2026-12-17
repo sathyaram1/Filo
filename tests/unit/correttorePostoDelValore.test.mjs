@@ -280,3 +280,40 @@ test('lontano da «password» il complemento, il comando e il seguito della fras
     assert.ok(!alCorrettore(f).includes(v), `${f} -> ${alCorrettore(f)}`);
   }
 });
+
+test('in fondo alla frase, dopo un verbo, un intercalare o un nome sconosciuto, la password resta fuori (#2776 giro 5)', () => {
+  for (const f of ['come password ho messo gattonero', 'come password ho scelto gattonero', 'come password metti gattonero',
+    'per la password ho messo gattonero', 'la password ho messo gattonero', 'la password uso gattonero', 'la password scrivi gattonero',
+    'as password I used gattonero', 'for the password I chose gattonero', 'la password tipo gattonero', 'la password cioè gattonero',
+    'la password però gattonero', 'la password come sempre gattonero', 'la password come al solito gattonero',
+    'la password del wifi tipo gattonero', 'la password corrente gattonero', 'la password condivisa gattonero',
+    'la password comune gattonero', 'la password principale gattonero', 'la password funzionante gattonero',
+    'password wifi corrente gattonero', 'la password è qualcosa come gattonero', 'la password è simile a gattonero',
+    'the password like gattonero', 'the password as usual gattonero', 'Qual è la password?\nper il wifi gattonero',
+    'Qual è la password?\nCome sempre gattonero', 'password netflix gattonero', 'password gmail gattonero',
+    'password spotify gattonero grazie', 'la password e gattonero per il wifi', 'la password e gattonero ma con la G maiuscola',
+    'la password e gattonero ora', 'la password del wifi e gattonero adesso']) {
+    assert.ok(!alCorrettore(f).includes('gattonero'), `${f} -> ${alCorrettore(f)}`);
+  }
+  // Due parole sconosciute, un pronome o una parola che spiega restano il discorso.
+  intere(['quando metto la password mi dice errore', 'la password è troppo corta secondo il sito', 'Mi dai la password? Sì, appena arrivo',
+    'le mot de passe est trop court', 'la password la conosce Marco']);
+});
+
+test('un PIN scritto come una data resta fuori, salvo dove la frase dice che è una data (#2776 giro 5)', () => {
+  for (const f of ['il pin del bancomat 12-05-1990', 'il mio pin 12-05-1990', 'il pin attuale 12-05-1990', 'il pin nuovo 12-05-1990',
+    'il pin è stato 12-05-1990', 'il pin che uso 12-05-1990', 'il pin è la mia data di nascita 12-05-1990', 'il pin è il 12-05-1990']) {
+    assert.ok(!alCorrettore(f).includes('12-05-1990'), `${f} -> ${alCorrettore(f)}`);
+  }
+  assert.ok(!alCorrettore('il pin del bancomat 12/05/1990').includes('12/05/1990'));
+  intere(['Il pin della carta è arrivato il 4-8-2021', 'il pin è arrivato per posta il 12/03/2024', 'il pin vale dal 12-05-1990']);
+});
+
+test('sotto il titolo dei passi col «passcode» il primo passo arriva intero, al correttore e al cancello dei modelli (#2776 giro 5)', () => {
+  for (const h of ['Per cambiare il passcode:', 'Change your passcode:', 'Cambia il passcode:', 'Reimposta il passcode:']) {
+    const f = `${h}\n- Apri Impostazioni`;
+    assert.equal(alCorrettore(f), f, f);
+    assert.equal(P.oscura(f), f, f);
+    assert.ok(!P.oscura(`${h}\nNyckel2024`).includes('Nyckel2024'), h);
+  }
+});
