@@ -52,7 +52,12 @@
           nome: nomeDa(src, nome),
           avviso,
           bersaglio: () => voce.img,
-          mostra: (url) => { if (voce.img && voce.img.dataset.originale === src) voce.img.src = url; },
+          mostra: (url) => {
+            const img = voce.img;
+            if (!img || img.dataset.originale !== src) return;
+            const voluto = url || src;
+            if (img.getAttribute('src') !== voluto) img.src = voluto;
+          },
         });
         sessioni.set(src, voce);
         while (sessioni.size > TETTO_SESSIONI) {
