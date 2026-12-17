@@ -487,7 +487,7 @@ test('#1265: F1 per l\'Aiuto si accetta e apre l\'Aiuto; F5 si rifiuta dicendo c
   const page = await testServer.openReady(openTab, TESTO);
   await page.locator('#testo').click();
   await premi(app, 'F1');
-  await expect((await paginaDellAiuto(app, page)).locator('.sn-sidebar')).toBeVisible({ timeout: 8000 });
+  await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
 
   const rifiutata = await chiedi(app, 'Spiega: F12');
   expect(rifiutata.executed).toBe(false);
