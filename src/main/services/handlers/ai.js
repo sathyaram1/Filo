@@ -446,22 +446,11 @@ module.exports = function register(on, ctx) {
     const r = await (msg && msg.parteDiUnUso === true && Cont && Cont.parteDiUnUso ? Cont.parteDiUnUso(msg.action, conRipiego) : conRipiego());
     // `anticipo`: la risposta preparata prima che la persona la chieda è pronta; se la apre lo dice la pagina (#1461).
     if (msg && msg.anticipo === true && r && typeof r.text === 'string' && Cont && Cont.anticipoPronto) Cont.anticipoPronto(msg.action);
-    // #536 — l'Aiuto è una conversazione sopra una pagina: dopo la lettura la risposta passa dal guardiano di uscita.
-    let guardiano = null;
-    if (msg && msg.action === SN_CONST.ACTIONS.HELP && r && typeof r.text === 'string' && r.text.trim()) {
-      const { statoLettoDelCompito } = require('../autonomiaFonti');
-      const c = await require('../guardianoRisposta').sullaRisposta({
-        testo: r.text, dove: 'aiuto', scrittori: [SN_CONST.ACTIONS.HELP, SN_CONST.ACTIONS.FILO_CHAT],
-        stato: await statoLettoDelCompito(sender, { assistente: true }), richiesta: String((msg.payload && msg.payload.userMessage) || ''),
-      });
-      guardiano = c.guardiano || null;
-      if (guardiano) r.text = guardiano.esito === 'senza' ? `${c.testo}\n\n*${guardiano.nota}*` : `${c.testo} ${globalThis.SN_GUARDIANO.DOVE_RILEGGERLO}`;
-    }
     if (lettura) {
       await lettura;
       if (r && typeof r.text === 'string') require('../risposteAiuto').ricorda(sender && sender.wc, r.text);
     }
-    return { ok: true, ...r, ...(guardiano ? { guardiano: { esito: guardiano.esito } } : {}), ...(senzaContesto ? { senzaContesto: true } : {}) };
+    return { ok: true, ...r, ...(senzaContesto ? { senzaContesto: true } : {}) };
   }
 
   // ─── Classificatore della ricerca fra i feedback (#1118) ──────────────────
