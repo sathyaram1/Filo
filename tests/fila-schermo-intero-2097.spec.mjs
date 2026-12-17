@@ -56,9 +56,9 @@ test('a schermo intero la fila scende sopra la pagina: la pagina non si sposta, 
   await expect.poll(async () => {
     await new Promise((r) => setTimeout(r, 400));
     const ora = await stato(app);
-    const ugualе = JSON.stringify(ora.pagina) === JSON.stringify(fermo.pagina);
+    const stabile = JSON.stringify(ora.pagina) === JSON.stringify(fermo.pagina);
     fermo = ora;
-    return ugualе;
+    return stabile;
   }, { timeout: 8000 }).toBe(true);
   const alta = await page.evaluate(() => window.innerHeight);
   // Ogni ridimensionamento della pagina dopo l'entrata è un salto che l'utente vede.
