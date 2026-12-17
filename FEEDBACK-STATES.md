@@ -66,7 +66,9 @@ segnalato`, `ruolo`), un trade-off vero che decide l'owner, arrivata con
 scritto sempre, anche su pass, col testo di cosa è stato controllato; `saltato`
 lo mette l'owner (`by: owner`) quando, letto il fail, decide di andare avanti,
 e conserva il testo del fail; `non_richiesto` (`by: regola`, #2508) il server sul lavoro fidato che non tocca
-zone delicate, e il cancello lo ricontrolla alla fusione; `perche` (in chiaro, un codice) dice perché il controllo
+zone delicate (l'elenco che ferma anche il fidato e le zone dell'irreparabile, #2505) e non è di classe irreparabile,
+e il cancello lo ricontrolla alla fusione; un esito vuoto col `perche` è un controllo chiesto e non ancora fatto
+(anche il non richiesto che il cancello rimanda); `perche` (in chiaro, un codice) dice perché il controllo
 si è fatto o no; `testo` è cifrato come `notes`; in dashboard sono
 il rombo e il pentagono della fila delle forme; un attacco o spam segnato dal worker
 scrive `l3` con `esito: attacco|spam`), `domandaId` (dal #1358: `D-<n>`, la domanda
