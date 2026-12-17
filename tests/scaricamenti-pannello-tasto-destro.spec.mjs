@@ -266,7 +266,8 @@ test('domande sui programmi: nel tasto destro «Scarica» e «Apri comunque» re
     await pulsante('Apri file').click();
     await destroColSiSpento(shell, 'setup.exe', 'Apri comunque');
     const apri = await celle(app, ['Apri comunque', 'Apri cartella', 'Annulla']);
-    expect(apri.map((c) => [c.nome, c.spenta])).toEqual([['Apri comunque', true], ['Apri cartella', false], ['Annulla', false]]);
+    expect(apri.map((c) => [c.nome, c.spenta])).toEqual([['Apri comunque', true], ['Apri cartella', false], ['Copia link', false],
+      ['Mostra negli Scaricamenti', false], ['Annulla', false]]);
     await nelMenu(app, `document.querySelector('.cella[aria-label="Apri comunque"]').click()`);
     await shell.waitForTimeout(600);
     expect(await app.evaluate(() => globalThis.__aperti.length)).toBe(0);
