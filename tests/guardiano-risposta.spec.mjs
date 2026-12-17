@@ -21,7 +21,9 @@ async function preparaLettura(app) {
 async function guardianoFinto(app, risposte) {
   await app.evaluate(async (_e, risposte) => {
     const C = globalThis.SN_CONST;
-    await globalThis.SN_STORAGE.updateSettings({ models: { [C.ACTIONS.NOTICE_GUARD]: 'gemma' } });
+    await globalThis.SN_STORAGE.updateSettings({
+      apiKeys: { openrouter: 'k-test' }, modelRegistry: globalThis.SN_TEST_MODELS.registry, models: { [C.ACTIONS.NOTICE_GUARD]: 'gemma' },
+    });
     const orig = globalThis.SN_PROVIDERS.completeWithFallback;
     globalThis.__guardiano_restore = () => { globalThis.SN_PROVIDERS.completeWithFallback = orig; };
     globalThis.__guardiano_calls = [];
