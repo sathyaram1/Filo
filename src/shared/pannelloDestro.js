@@ -52,7 +52,8 @@
     striscia.className = 'pd-striscia';
     const pannello = document.createElement('aside');
     pannello.className = 'pd-pannello';
-    pannello.setAttribute('aria-label', `Strumenti dell'${cat.nome}`);
+    const etichetta = () => cat.etichetta || `Strumenti dell'${cat.nome}`;
+    pannello.setAttribute('aria-label', etichetta());
     pannello.innerHTML = `
       <div class="pd-testa">
         <button type="button" class="pd-lucchetto"></button>
