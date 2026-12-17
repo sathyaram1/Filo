@@ -60,6 +60,7 @@
   };
   // Il pannello di destra, creato all'avvio (più sotto).
   let pannello = null;
+  let fotoScelta = null;
   // I file del computer nel menu dei documenti e il rilascio sul foglio (editor-file.js), creati all'avvio.
   let fileDelComputer = null;
 
