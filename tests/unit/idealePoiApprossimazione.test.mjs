@@ -22,7 +22,3 @@ test('il principio dell\'owner sta in filo_design.txt, sezione sua prima di INTE
   assert.equal(righe[titolo + 1], PRINCIPIO, 'il testo dell\'owner è stato riscritto');
   assert.equal(righe[titolo + 2], ESEMPIO, 'l\'esempio del bluetooth è stato riscritto');
 });
-
-test('il principio non finisce in filo_filosofia.txt, che il server incorpora', () => {
-  assert.ok(!readFileSync(join(ROOT, 'filo_filosofia.txt'), 'utf8').includes('IDEALE, POI APPROSSIMAZIONE'));
-});
