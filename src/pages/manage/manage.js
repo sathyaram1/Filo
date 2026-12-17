@@ -14,92 +14,7 @@
   const mgBanner     = document.getElementById('mgBanner');
   const mgSignInBtn  = document.getElementById('mgSignIn');
 
-  const mgAutoSwitch = document.getElementById('mgAutoSwitch');
-  const mgAutoToggle = document.getElementById('mgAutoToggle');
-  const mgAutoState  = document.getElementById('mgAutoState');
-  const mgAutoMsg    = document.getElementById('mgAutoMsg');
-  // Un interruttore per livello di fiducia (SPEC-DOMANDE.md §10: il mittente non dà permessi): la chiave è il gruppo
-  // di SN_FEEDBACK_THREAD.AUTO_APPROVE_GROUPS.
-  const mgAutoApprove = {
-    fidato:     document.getElementById('mgAutoApproveFidato'),
-    non_fidato: document.getElementById('mgAutoApproveNonFidato'),
-  };
-  const mgRoutinesSwitch = document.getElementById('mgRoutinesSwitch');
-  const mgRoutinesToggle = document.getElementById('mgRoutinesToggle');
-  const mgRoutinesState  = document.getElementById('mgRoutinesState');
-  const mgRoutinesMsg    = document.getElementById('mgRoutinesMsg');
   const mgLavoriServer       = document.getElementById('mgLavoriServer');
-  const mgLavoriServerSwitch = document.getElementById('mgLavoriServerSwitch');
-  const mgLavoriServerMsg    = document.getElementById('mgLavoriServerMsg');
-  // La routine riservati (#2069): accesa o spenta, quante sessioni sue, e lo stato che scrive il pacemaker.
-  const mgRiservati          = document.getElementById('mgRiservati');
-  const mgRiservatiSwitch    = document.getElementById('mgRiservatiSwitch');
-  const mgRiservatiMsg       = document.getElementById('mgRiservatiMsg');
-  const mgRiservatiTetto     = document.getElementById('mgRiservatiTetto');
-  const mgRiservatiTettoSave = document.getElementById('mgRiservatiTettoSave');
-  const mgRiservatiTettoMsg  = document.getElementById('mgRiservatiTettoMsg');
-  // I bilanci dei giri di correzione, uno per livello (feedback #561): cap3 =
-  // giri per i rilievi di livello 3, cap2 = per i 2, cap1 = per gli 1; più il
-  // testo in coda alla risposta (fixInstructions).
-  const mgCap3     = document.getElementById('mgCap3');
-  const mgCap3Save = document.getElementById('mgCap3Save');
-  const mgCap3Msg  = document.getElementById('mgCap3Msg');
-  const mgCap2     = document.getElementById('mgCap2');
-  const mgCap2Save = document.getElementById('mgCap2Save');
-  const mgCap2Msg  = document.getElementById('mgCap2Msg');
-  const mgCap1     = document.getElementById('mgCap1');
-  const mgCap1Save = document.getElementById('mgCap1Save');
-  const mgCap1Msg  = document.getElementById('mgCap1Msg');
-  // Il tetto totale delle verifiche di un lavoro (#2338): superato, decide il manutentore come coi bilanci finiti.
-  const mgTettoVerifiche     = document.getElementById('mgTettoVerifiche');
-  const mgTettoVerificheSave = document.getElementById('mgTettoVerificheSave');
-  const mgTettoVerificheMsg  = document.getElementById('mgTettoVerificheMsg');
-  // Il tetto giornaliero della spesa a consumo (#3116): sopra, il server sveglia il manutentore.
-  const mgCostiTetto     = document.getElementById('mgCostiTetto');
-  const mgCostiTettoSave = document.getElementById('mgCostiTettoSave');
-  const mgCostiTettoMsg  = document.getElementById('mgCostiTettoMsg');
-  // Quanto una priorità 3 fuori dall'ordine aspetta il manutentore (#2970).
-  const mgTreAttesa     = document.getElementById('mgTreAttesa');
-  const mgTreAttesaSave = document.getElementById('mgTreAttesaSave');
-  const mgTreAttesaMsg  = document.getElementById('mgTreAttesaMsg');
-  const mgFixInstructions     = document.getElementById('mgFixInstructions');
-  const mgFixInstructionsSave = document.getElementById('mgFixInstructionsSave');
-  const mgFixInstructionsMsg  = document.getElementById('mgFixInstructionsMsg');
-  // Per classe di rischio (#2506): i campi li crea buildClassi, uno per `${classe}.${campo}`.
-  const mgClassi          = document.getElementById('mgClassi');
-  const mgClassiMsg       = document.getElementById('mgClassiMsg');
-  const classiCampi       = new Map();
-  const classiStime       = new Map();
-  // Come partono le sessioni delle routine: quante insieme, da quale account
-  // per prima, quali account sono esclusi.
-  const mgMaxSessions     = document.getElementById('mgMaxSessions');
-  const mgMaxSessionsSave = document.getElementById('mgMaxSessionsSave');
-  const mgMaxSessionsMsg  = document.getElementById('mgMaxSessionsMsg');
-  const mgPriorityAccountMsg = document.getElementById('mgPriorityAccountMsg');
-  const mgPriorityRadios  = Array.from(document.querySelectorAll('input[name="mgPriorityAccount"]'));
-  const mgUnitWindowsMsg  = document.getElementById('mgUnitWindowsMsg');
-  const mgUnitWindowsRadios = Array.from(document.querySelectorAll('input[name="mgUnitWindows"]'));
-  const mgAccountA        = document.getElementById('mgAccountA');
-  const mgAccountB        = document.getElementById('mgAccountB');
-  const mgAccountsMsg     = document.getElementById('mgAccountsMsg');
-  const mgManutentoreAcceso = document.getElementById('mgManutentoreAcceso');
-  const mgManutentoreMsg  = document.getElementById('mgManutentoreMsg');
-  const mgAccountsWarn    = document.getElementById('mgAccountsWarn');
-  const mgPriorityWarn    = document.getElementById('mgPriorityWarn');
-  // Modello e sforzo per fase: le tendine le crea buildRoleModels, una per `${ruolo}.${campo}`.
-  const mgRoleModels      = document.getElementById('mgRoleModels');
-  const mgRoleModelsMsg   = document.getElementById('mgRoleModelsMsg');
-  const roleSelects       = new Map();
-  const roleStime         = new Map();
-  const mgJudgeTimeout     = document.getElementById('mgJudgeTimeout');
-  const mgJudgeTimeoutSave = document.getElementById('mgJudgeTimeoutSave');
-  const mgJudgeTimeoutMsg  = document.getElementById('mgJudgeTimeoutMsg');
-  // Tetto di spesa e lunghezza dei giudici per i non fidati (#1515): un campo per chiave della risposta del main.
-  const mgJudgeCampi = {
-    tettoUsd: ['mgJudgeBudget', 'mgJudgeBudgetSave', 'mgJudgeBudgetRimetti', 'mgJudgeBudgetMsg'],
-    maxCaratteri: ['mgJudgeChars', 'mgJudgeCharsSave', 'mgJudgeCharsRimetti', 'mgJudgeCharsMsg'],
-  };
-  for (const k of Object.keys(mgJudgeCampi)) mgJudgeCampi[k] = mgJudgeCampi[k].map((id) => document.getElementById(id));
 
   const mgLogLoading = document.getElementById('mgLogLoading');
   const mgLogDenied  = document.getElementById('mgLogDenied');
@@ -287,10 +202,7 @@
   const mgFiduciaFiltro = document.getElementById('mgFiduciaFiltro');
   const mgDomandeFiduciaFiltro = document.getElementById('mgDomandeFiduciaFiltro');
   const DOMANDE_TABS = (MR.SEZIONI.find((s) => s.id === 'domande') || { schede: [] }).schede;
-  const AUTO_MODE_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTO_MODE) || 'filo_auto_mode';
   const SORT_MODE_KEY = 'filo_manage_sort';
-  const AUTOMATION_GET = (window.SN_MSG?.MSG?.AUTOMATION_GET) || 'automation_get';
-  const AUTOMATION_SET = (window.SN_MSG?.MSG?.AUTOMATION_SET) || 'automation_set';
 
   // Icona d'autore: qui solo la resa visiva, la classificazione sta in TH.authorKind. Le tre
   // automazioni restano separate: conta se un ritrovamento nasce esplorando o verificando.
@@ -401,14 +313,6 @@
     }
     return arr;
   }
-  const CAP3_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_CAP3) || 'filo_automation_cap3';
-  const CAP2_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_CAP2) || 'filo_automation_cap2';
-  const CAP1_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_CAP1) || 'filo_automation_cap1';
-  const TETTO_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_TETTO_VERIFICHE) || 'filo_automation_tetto_verifiche';
-  const AUTOMATION = window.SN_CONST?.AUTOMATION || { CAP_MIN: 0, CAP_MAX: 10 };
-  const TRE_ATTESA = window.SN_FB_TRANSITIONS?.TRE_ATTESA || { minuti: 30, min: 0, max: 1440 };
-  // Nessun default dei bilanci nel codice: i numeri stanno solo nel documento del server; un
-  // campo che lì non c'è si mostra vuoto, e lo si dice.
 
   // Canale main process
   function sendToMain(msg) {
@@ -441,8 +345,8 @@
   let impostazioniAvviate = false;
   function caricaImpostazioni() {
     // Le pause non trattengono gli altri controlli «in lettura»: sono una riga in più, non un valore da scegliere.
-    loadPause();
-    return Promise.allSettled([loadAutoMode(), loadCaps(), loadSessions(), loadRoleModels(), loadClassi(), loadJudgeTimeout(), loadJudgeBudget(), loadMergeApprovals()])
+    AUTOMAZIONI.loadPause();
+    return Promise.allSettled([AUTOMAZIONI.loadAutoMode(), AUTOMAZIONI.loadCaps(), AUTOMAZIONI.loadSessions(), FASI.loadRoleModels(), FASI.loadClassi(), FASI.loadJudgeTimeout(), FASI.loadJudgeBudget(), FUSIONI.loadMergeApprovals()])
       .finally(fineLetturaAutomazioni);
   }
 
@@ -464,7 +368,7 @@
     }
     mgBanner.hidden = isAdmin;
     // Un accesso fatto dal banner deve sbloccare i controlli senza riaprire la pagina.
-    applyAutoModeGate();
+    AUTOMAZIONI.applyAutoModeGate();
     // Sbloccati, i campi mostrerebbero ciò che si è letto da non owner (cioè niente): si rilegge dal server.
     if (isAdmin && !eraAdmin && impostazioniAvviate) await caricaImpostazioni();
     // Stessa pagina, stessa regola: i Modelli di supporto rifiutati da non owner si rileggono anche loro.
@@ -497,1238 +401,22 @@
     mostraAccesso('ko', (r && typeof r.error === 'string' && r.error.trim()) || window.SN_CONST.FRASE_ACCESSO_FALLITO);
   });
 
-  // Una fila per impostazione: due scelte sulla stessa arrivano al server
-  // nell'ordine in cui sono state fatte, senza trattenere le altre (#675).
-  const fileSalvataggi = new Map();
-  function inFila(chiave, fn) {
-    const giro = (fileSalvataggi.get(chiave) || Promise.resolve()).then(fn, fn);
-    fileSalvataggi.set(chiave, giro.catch(() => {}));
-    return giro;
-  }
-
-  // Campi dell'automazione: una lettura vale per un campo solo se nessun suo salvataggio era per strada né è
-  // partito o arrivato nel frattempo; la risposta di un salvataggio superato da una scelta più nuova dello stesso
-  // campo tace (`ultima()` falsa), parla solo l'ultima. `fila` separata dalla chiave per i campi che il server
-  // rilegge insieme (#675.1).
-  const mosseAuto = { enabled: 0, routinesEnabled: 0, autoApprove: 0, lavoriServer: 0 };
-  const inVoloAuto = {};
-  const scelteAuto = {};
-  function nuovaScelta(chiave) {
-    const mia = (scelteAuto[chiave] || 0) + 1;
-    scelteAuto[chiave] = mia;
-    return () => scelteAuto[chiave] === mia;
-  }
-  function salvaAuto(chiave, fn, fila = chiave) {
-    const ultima = nuovaScelta(chiave);
-    mosseAuto[chiave] = (mosseAuto[chiave] || 0) + 1;
-    inVoloAuto[chiave] = (inVoloAuto[chiave] || 0) + 1;
-    return inFila(fila, () => fn(ultima)).finally(() => {
-      mosseAuto[chiave] += 1;
-      inVoloAuto[chiave] -= 1;
-    });
-  }
-  const fotoAuto = () => Object.fromEntries(Object.keys(mosseAuto).map((k) => [k, inVoloAuto[k] ? -1 : mosseAuto[k]]));
-  const ancoraVera = (foto, k) => foto[k] !== -1 && (foto[k] || 0) === (mosseAuto[k] || 0);
-
-  // ── Switch "Routine autonome" (interruttore master) ───────────────────────
-  // Vive nel doc Firestore config/routines, che le routine leggono SENZA
-  // credenziali: è l'unico modo perché "spento" arrivi davvero alle loro
-  // macchine (le altre impostazioni stavano in un documento che loro non
-  // possono leggere, e infatti non le hanno mai viste — vedi #451).
-  //
-  // Spento non è "meno lavoro": è nessun lavoro. Le impostazioni che valgono
-  // solo per le routine restano modificabili: si preparano prima di riaccendere.
-  function reflectRoutines(on) {
-    if (mgRoutinesToggle) mgRoutinesToggle.checked = !!on;
-    if (mgRoutinesState)  mgRoutinesState.textContent = on ? 'On' : 'Off';
-  }
-
-  function setRoutinesMsg(text, kind) {
-    if (!mgRoutinesMsg) return;
-    mgRoutinesMsg.textContent = text || '';
-    mgRoutinesMsg.classList.toggle('mg-ok', kind === 'ok');
-    mgRoutinesMsg.classList.toggle('mg-err', kind === 'err');
-  }
-
-  let routinesScelte = 0;
-  if (mgRoutinesToggle) {
-    mgRoutinesToggle.addEventListener('change', () => {
-      const on = mgRoutinesToggle.checked;
-      const mia = ++routinesScelte;
-      reflectRoutines(on);
-      setRoutinesMsg('', null);
-      return salvaAuto('routinesEnabled', async () => {
-        try {
-          const r = await sendToMain({ type: AUTOMATION_SET, routinesEnabled: on });
-          if (!r || r.ok === false) throw new Error(r?.error || 'errore sconosciuto');
-          // Un clic più nuovo è in fila: lo schermo lo dice già, e parlerà lui.
-          if (mia !== routinesScelte) return;
-          reflectRoutines(r.routinesEnabled !== false);
-          // Spegnere vale dal prossimo giro: chi sta già lavorando finisce il suo
-          // compito. Senza dirlo, sembrerebbe non aver fatto niente.
-          setRoutinesMsg(on ? 'Salvato.' : 'Salvato. Un lavoro già in corso arriva in fondo, poi non ne parte nessun altro.', 'ok');
-        } catch (err) {
-          console.error('[manage] salvataggio interruttore routine fallito:', err);
-          if (mia !== routinesScelte) return;
-          // Non scritto = non cambiato: lo switch non deve dire il contrario.
-          reflectRoutines(!on);
-          setRoutinesMsg('Salvataggio fallito: le routine NON sono cambiate.', 'err');
-        }
-      });
-    });
-  }
-
-  // Switch «Modalità automatica». Fonte di verità: config/automation (`enabled`), letto dal
-  // backend dei giudici; chrome.storage.local è solo cache e ripiego se l'IPC tace.
-  function reflectAutoMode(on) {
-    mgAutoToggle.checked = !!on;
-    mgAutoState.textContent = on ? 'On' : 'Off';
-  }
-
-  function setAutoModeMsg(text, kind) {
-    if (!mgAutoMsg) return;
-    mgAutoMsg.textContent = text || '';
-    mgAutoMsg.classList.toggle('mg-ok', kind === 'ok');
-    mgAutoMsg.classList.toggle('mg-err', kind === 'err');
-  }
-
-  async function loadAutoMode() {
-    try {
-      const data = await chrome.storage.local.get(AUTO_MODE_KEY);
-      reflectAutoMode(!!data[AUTO_MODE_KEY]);
-    } catch (_) {
-      reflectAutoMode(false);
-    }
-    try {
-      const foto = fotoAuto();
-      const r = await sendToMain({ type: AUTOMATION_GET });
-      if (r && r.ok) {
-        if (ancoraVera(foto, 'enabled')) {
-          reflectAutoMode(Boolean(r.enabled));
-          chrome.storage.local.set({ [AUTO_MODE_KEY]: Boolean(r.enabled) }).catch(() => {});
-        }
-        if (ancoraVera(foto, 'autoApprove')) reflectAutoApprove(r.autoApprove);
-        if (ancoraVera(foto, 'routinesEnabled')) reflectRoutines(r.routinesEnabled !== false);
-        if (mgLavoriServer && ancoraVera(foto, 'lavoriServer') && mgLavoriServer.checked !== (r.lavoriServer === true)) {
-          mgLavoriServer.checked = r.lavoriServer === true;
-          if (dataLoaded) renderList();
-        }
-      }
-    } catch (_) { /* resta la cache */ }
-  }
-
-  let autoScelte = 0;
-  mgAutoToggle.addEventListener('change', () => {
-    const on = mgAutoToggle.checked;
-    const mia = ++autoScelte;
-    reflectAutoMode(on);
-    setAutoModeMsg('', null);
-    return salvaAuto('enabled', async () => {
-      try {
-        const foto = fotoAuto();
-        const r = await sendToMain({ type: AUTOMATION_SET, enabled: on });
-        if (!r || r.ok === false) throw new Error(r?.error || 'errore sconosciuto');
-        if (ancoraVera(foto, 'autoApprove')) reflectAutoApprove(r.autoApprove);
-        if (mia !== autoScelte) return;
-        reflectAutoMode(Boolean(r.enabled));
-        chrome.storage.local.set({ [AUTO_MODE_KEY]: Boolean(r.enabled) }).catch(() => {});
-        // Accendere l'automatica vale da ORA in avanti: agisce al momento del
-        // giudizio, quindi i feedback già in attesa restano dove sono. Senza
-        // dirlo, accendere lo switch sembra di nuovo non fare niente — e i già in
-        // attesa hanno il loro pulsante, due righe più in là.
-        const pending = r.enabled ? alignedFeedbacks(true).length : 0;
-        setAutoModeMsg(
-          pending
-            ? `Salvato. I ${pending} già in attesa restano nei Ricevuti: usa «Approva tutti gli allineati».`
-            : 'Salvato.',
-          'ok',
-        );
-      } catch (err) {
-        console.error('[manage] salvataggio modalità automatica fallito:', err);
-        if (mia !== autoScelte) return;
-        // Ripristina lo stato precedente: se non è stato scritto su Firestore, non
-        // è attivo — e lo switch non deve dire il contrario.
-        reflectAutoMode(!on);
-        setAutoModeMsg('Salvataggio fallito: la modalità automatica NON è cambiata.', 'err');
-      }
-    });
+  // Le impostazioni delle automazioni (#634): manageAutomazioni.js.
+  const AUTOMAZIONI = window.SN_MANAGE_AUTOMAZIONI.init({
+    mgLavoriServer, TH, sendToMain, renderList, alignedFeedbacks,
+    get isAdmin() { return isAdmin; },
+    get dataLoaded() { return dataLoaded; },
+    get FASI() { return FASI; },
   });
 
-  // ── Auto-approvazione per fiducia (#446, §10) ─────────────────────────────
-  // Con l'automatica accesa, questi decidono quale fiducia basta per entrare in
-  // coda senza passare dall'owner. Spenta non contano, ma si possono preparare:
-  // valgono solo al giudizio, scriverli non muove niente.
-  // Il main rilegge e riscrive la mappa intera: i salvataggi stanno in una fila
-  // sola, e le scelte ancora in fila stanno sopra ogni mappa che arriva prima.
-  let autoApproveServer = null;
-  const autoApproveInAttesa = [];
-  function reflectAutoApprove(map) {
-    if (map !== undefined) autoApproveServer = map;
-    // Il ripiego sulla mappa per mittente vive nel modulo condiviso: una mappa
-    // salvata prima non deve mostrare acceso ciò che l'owner aveva spento.
-    const base = autoApproveServer;
-    const resolved = (TH && TH.resolveAutoApprove) ? TH.resolveAutoApprove(base) : null;
-    const m = Object.assign({}, resolved || ((base && typeof base === 'object') ? base : {}));
-    for (const s of autoApproveInAttesa) m[s.group] = s.want;
-    for (const [group, el] of Object.entries(mgAutoApprove)) {
-      if (el) el.checked = m[group] !== false;
-    }
-  }
-
-  for (const [group, el] of Object.entries(mgAutoApprove)) {
-    if (!el) continue;
-    el.addEventListener('change', () => {
-      const scelta = { group, want: el.checked };
-      autoApproveInAttesa.push(scelta);
-      setAutoModeMsg('', null);
-      return salvaAuto('autoApprove', async () => {
-        let r = null;
-        let errore = null;
-        try { r = await sendToMain({ type: AUTOMATION_SET, autoApprove: { [group]: scelta.want } }); } catch (err) { errore = err; }
-        autoApproveInAttesa.splice(autoApproveInAttesa.indexOf(scelta), 1);
-        if (r && r.ok !== false) return reflectAutoApprove(r.autoApprove);
-        // Non scritto = non cambiato. Mai letta la mappa: l'unico stato noto è quello di prima del clic.
-        if (autoApproveServer !== null) reflectAutoApprove();
-        else if (!autoApproveInAttesa.some((s) => s.group === group)) el.checked = !scelta.want;
-        setAutoModeMsg('Salvataggio fallito: l\'impostazione NON è cambiata.', 'err');
-        console.error('[manage] salvataggio auto-approvazione fallito:', errore || r?.error);
-      });
-    });
-  }
-
-  // ── Lavori server alle routine (#1159) ─────────────────────────────────────
-  // Spento (o mai scritto): i lavori server restano alle sessioni locali, come prima.
-  let lavoriServerScelte = 0;
-  if (mgLavoriServer) {
-    mgLavoriServer.addEventListener('change', () => {
-      const want = mgLavoriServer.checked;
-      const mia = ++lavoriServerScelte;
-      if (mgLavoriServerMsg) { mgLavoriServerMsg.textContent = ''; mgLavoriServerMsg.classList.remove('mg-err'); }
-      return salvaAuto('lavoriServer', async () => {
-        try {
-          const r = await sendToMain({ type: AUTOMATION_SET, lavoriServer: want });
-          if (!r || r.ok === false) throw new Error(r?.error || 'errore sconosciuto');
-          if (mia !== lavoriServerScelte) return;
-          mgLavoriServer.checked = r.lavoriServer === true;
-          // Le schede dei lavori server dicono chi li porta avanti: le routine o una sessione.
-          renderList();
-        } catch (err) {
-          console.error('[manage] salvataggio lavori server fallito:', err);
-          if (mia !== lavoriServerScelte) return;
-          mgLavoriServer.checked = !want;
-          if (mgLavoriServerMsg) {
-            mgLavoriServerMsg.textContent = 'Salvataggio fallito: l\'impostazione NON è cambiata.';
-            mgLavoriServerMsg.classList.add('mg-err');
-          }
-        }
-      });
-    });
-  }
-
-  function applyAutoModeGate() {
-    mgAutoToggle.disabled = !isAdmin;
-    mgAutoSwitch.classList.toggle('mg-switch--disabled', !isAdmin);
-    if (mgRoutinesToggle) mgRoutinesToggle.disabled = !isAdmin;
-    if (mgRoutinesSwitch) mgRoutinesSwitch.classList.toggle('mg-switch--disabled', !isAdmin);
-    // Solo l'essere owner decide: nessuna impostazione dipende da un'altra
-    // accesa, perché si preparano prima di riaccendere (richiesta owner).
-    if (mgLavoriServerSwitch) mgLavoriServerSwitch.classList.toggle('mg-switch--disabled', !isAdmin);
-    if (mgRiservatiSwitch) mgRiservatiSwitch.classList.toggle('mg-switch--disabled', !isAdmin);
-    for (const el of [mgCap3, mgCap3Save, mgCap2, mgCap2Save, mgCap1, mgCap1Save, mgTettoVerifiche, mgTettoVerificheSave, mgCostiTetto, mgCostiTettoSave,
-      mgTreAttesa, mgTreAttesaSave, mgFixInstructions, mgFixInstructionsSave, mgLavoriServer, mgMaxSessions, mgMaxSessionsSave,
-      mgRiservati, mgRiservatiTetto, mgRiservatiTettoSave,
-      mgAccountA, mgAccountB, mgManutentoreAcceso, ...mgPriorityRadios, ...mgUnitWindowsRadios, ...roleSelects.values(), ...classiCampi.values(), mgJudgeTimeout, mgJudgeTimeoutSave, ...Object.values(mgAutoApprove),
-      ...Object.values(mgJudgeCampi).flatMap(([input, salva, rimetti]) => [input, salva, rimetti])]) {
-      if (el) el.disabled = !isAdmin;
-    }
-    bloccaInutili();
-  }
-
-  // ── I bilanci dei giri di correzione, uno per livello (tab Automazioni) ──
-  // Quattro campi sul doc Firestore config/routines (feedback #561, §4; #2339):
-  //   cap3/cap2/cap1  giri per i rilievi di livello 3/2/1 (come si
-  //         spendono: decideRound in verifierRound.js);
-  //   fixInstructions  il testo che il server aggiunge in coda alla risposta
-  //         a una critica (vuoto = il testo del server).
-  // Li applica il SERVER quando registra la critica; chrome.storage.local è
-  // solo una CACHE per mostrare subito un valore (e un ripiego offline).
-  // Nel range, o null se non è un numero (un campo vuoto non è uno zero).
-  function clampCap(n, min = AUTOMATION.CAP_MIN, max = AUTOMATION.CAP_MAX) {
-    if (n === '' || n === null || n === undefined) return null;
-    n = Math.round(Number(n));
-    if (!Number.isFinite(n)) return null;
-    return Math.min(max, Math.max(min, n));
-  }
-
-  const CAPS_GET = (window.SN_MSG?.MSG?.AUTOMATION_CAPS_GET) || 'automation_caps_get';
-  const CAPS_SET = (window.SN_MSG?.MSG?.AUTOMATION_CAPS_SET) || 'automation_caps_set';
-
-  // I bilanci condividono il meccanismo: descrizione una volta sola. L'ordine
-  // e i nomi sono quelli di VERIFIER_CAP_KEYS (una sentinella li confronta).
-  const CAP_FIELDS = {
-    cap3: { input: mgCap3, save: mgCap3Save, msg: mgCap3Msg, cacheKey: CAP3_KEY, min: AUTOMATION.CAP_MIN },
-    cap2: { input: mgCap2, save: mgCap2Save, msg: mgCap2Msg, cacheKey: CAP2_KEY, min: AUTOMATION.CAP_MIN },
-    cap1: { input: mgCap1, save: mgCap1Save, msg: mgCap1Msg, cacheKey: CAP1_KEY, min: AUTOMATION.CAP_MIN },
-    // Il tetto totale accanto ai bilanci (#2338): stesso meccanismo, intervallo suo.
-    tettoVerifiche: {
-      input: mgTettoVerifiche, save: mgTettoVerificheSave, msg: mgTettoVerificheMsg, cacheKey: TETTO_KEY,
-      min: AUTOMATION.TETTO_VERIFICHE_MIN, max: AUTOMATION.TETTO_VERIFICHE_MAX,
-    },
-    // Facoltativo (#3116): vuoto vuol dire nessun tetto, e salvarlo vuoto lo toglie.
-    costiTettoGiorno: {
-      input: mgCostiTetto, save: mgCostiTettoSave, msg: mgCostiTettoMsg, cacheKey: 'filo_automation_costi_tetto',
-      min: AUTOMATION.COSTI_TETTO_MIN, max: AUTOMATION.COSTI_TETTO_MAX, facoltativo: true,
-    },
-    // Facoltativo anche lui (#2970): vuoto vale la partenza del server, che il segnaposto mostra.
-    treAttesaMinuti: {
-      input: mgTreAttesa, save: mgTreAttesaSave, msg: mgTreAttesaMsg, cacheKey: 'filo_automation_tre_attesa',
-      min: TRE_ATTESA.min, max: TRE_ATTESA.max, facoltativo: true, tolto: `Tolto: vale la partenza, ${TRE_ATTESA.minuti} minuti.`,
-    },
-  };
-
-  function setCapMsg(field, text, kind) {
-    const el = field === 'fixInstructions' ? mgFixInstructionsMsg : CAP_FIELDS[field]?.msg;
-    if (!el) return;
-    el.textContent = text || '';
-    el.classList.toggle('mg-ok', kind === 'ok');
-    el.classList.toggle('mg-err', kind === 'err');
-  }
-
-  async function loadCaps() {
-    const remote = {};
-    // Sorgente autorevole: Firestore via main. Se la lettura riesce vale quello che dice il
-    // server anche quando un campo MANCA; la cache serve solo a chi non ha potuto leggere.
-    let lettoDalServer = false;
-    const foto = fotoAuto();
-    try {
-      const r = await sendToMain({ type: CAPS_GET });
-      if (r && r.ok) {
-        lettoDalServer = true;
-        for (const k of Object.keys(CAP_FIELDS)) if (r[k] != null) remote[k] = r[k];
-        if (typeof r.fixInstructions === 'string') remote.fixInstructions = r.fixInstructions;
-      }
-    } catch (_) {}
-    for (const [field, f] of Object.entries(CAP_FIELDS)) {
-      if (!f.input) continue;
-      let val = null;
-      if (remote[field] != null) {
-        val = clampCap(remote[field], f.min, f.max);
-        if (val !== null) chrome.storage.local.set({ [f.cacheKey]: val }).catch(() => {});
-      } else if (!lettoDalServer) {
-        // Ripiego sulla cache locale (non admin / offline).
-        try {
-          const data = await chrome.storage.local.get(f.cacheKey);
-          if (data[f.cacheKey] != null) val = clampCap(data[f.cacheKey], f.min, f.max);
-        } catch (_) {}
-      }
-      if (!ancoraVera(foto, field)) continue;
-      // Sul server manca: si mostra vuoto e si dice. Senza questo numero la
-      // verifica (server e locale) si ferma con un errore, non usa un default.
-      f.input.value = val === null ? '' : String(val);
-      if (val === null && lettoDalServer && f.facoltativo) setCapMsg(field, '', null);
-      else if (val === null && lettoDalServer) setCapMsg(field, `Non impostato sul server: scrivi un numero${f.min === 0 ? ' (0 compreso)' : ''} e salva.`, 'err');
-      else if (val !== null) setCapMsg(field, '', null);
-    }
-    if (mgFixInstructions && typeof remote.fixInstructions === 'string' && ancoraVera(foto, 'fixInstructions')) mgFixInstructions.value = remote.fixInstructions;
-    // I bilanci generali sono il valore di una casella vuota per classe: la sua scritta grigia li segue.
-    aggiornaSegnaposto();
-  }
-
-  async function saveCap(field) {
-    const f = CAP_FIELDS[field];
-    if (!f.input) return;
-    // Un campo vuoto non è uno zero (per il livello 3 lo 0 ferma il lavoro
-    // al primo rilievo) e non è nemmeno «torno al default»: un default non
-    // c'è più (2026-09-16). Vuoto = non si salva, e la scritta lo dice.
-    const val = clampCap(f.input.value, f.min, f.max);
-    if (val === null && f.facoltativo && !String(f.input.value).trim()) {
-      return salvaAuto(field, async (ultima) => {
-        let r = null;
-        try { r = await sendToMain({ type: CAPS_SET, [field]: false }); } catch (err) { console.error(`[manage] salvataggio ${field} fallito:`, err); }
-        if (r && r.ok) chrome.storage.local.remove(f.cacheKey).catch(() => {});
-        if (!ultima()) return;
-        if (r && r.ok) setCapMsg(field, f.tolto || 'Tolto: nessun tetto.', 'ok');
-        else setCapMsg(field, 'Salvataggio fallito.', 'err');
-      });
-    }
-    if (val === null) {
-      // Anche un rifiuto è la scelta più nuova: un salvataggio di prima ancora per strada non lo copre.
-      nuovaScelta(field);
-      setCapMsg(field, `Vuoto o non numerico: non salvato. Scrivi un numero${f.min === 0 ? ', 0 compreso' : ''}.`, 'err');
-      return;
-    }
-    f.input.value = String(val); // normalizza eventuali fuori-range
-    return salvaAuto(field, async (ultima) => {
-      // Scrive su Firestore (la config che il server della critica legge); il main applica il gate
-      // admin e ri-clampa, quindi si usa il valore confermato.
-      let r = null;
-      try { r = await sendToMain({ type: CAPS_SET, [field]: val }); } catch (err) { console.error(`[manage] salvataggio ${field} fallito:`, err); }
-      if (!r || !r.ok) {
-        if (r?.error) console.error(`[manage] salvataggio ${field}:`, r.error);
-        if (ultima()) setCapMsg(field, 'Salvataggio fallito.', 'err');
-        return;
-      }
-      const confermato = clampCap(r[field] != null ? r[field] : val, f.min, f.max);
-      const saved = confermato === null ? val : confermato;
-      if (!ultima()) return;
-      chrome.storage.local.set({ [f.cacheKey]: saved }).catch(() => {});
-      // Un numero riscritto dopo il clic resta di chi lo scrive.
-      if (f.input.value === String(val)) f.input.value = String(saved);
-      setCapMsg(field, 'Salvato.', 'ok');
-      aggiornaSegnaposto();
-    });
-  }
-
-  async function saveFixInstructions() {
-    if (!mgFixInstructions) return;
-    const text = String(mgFixInstructions.value || '');
-    // Oltre il tetto il server taglia: meglio dirlo che salvare un testo mozzato con un
-    // «Salvato.».
-    const max = Number(AUTOMATION.FIX_INSTRUCTIONS_MAX) || 8000;
-    if (text.length > max) {
-      nuovaScelta('fixInstructions');
-      setCapMsg('fixInstructions', `Troppo lungo: ${text.length.toLocaleString('it-IT', { useGrouping: true })} caratteri, il massimo è ${max.toLocaleString('it-IT', { useGrouping: true })}. Non salvato.`, 'err');
-      return;
-    }
-    return salvaAuto('fixInstructions', async (ultima) => {
-      let r = null;
-      try { r = await sendToMain({ type: CAPS_SET, fixInstructions: text }); } catch (err) { console.error('[manage] salvataggio fixInstructions fallito:', err); }
-      if (!r || !r.ok) {
-        if (r?.error) console.error('[manage] salvataggio fixInstructions:', r.error);
-        if (ultima()) setCapMsg('fixInstructions', 'Salvataggio fallito.', 'err');
-        return;
-      }
-      if (!ultima()) return;
-      // Un testo ripreso dopo il clic resta di chi lo scrive.
-      if (typeof r.fixInstructions === 'string' && mgFixInstructions.value === text) mgFixInstructions.value = r.fixInstructions;
-      setCapMsg('fixInstructions', text.trim() ? 'Salvato.' : 'Salvato: vale il testo del server.', 'ok');
-    });
-  }
-
-  // Il segnaposto è la partenza del server: vuoto vale quella (#2970).
-  if (mgTreAttesa) Object.assign(mgTreAttesa, { placeholder: String(TRE_ATTESA.minuti), min: String(TRE_ATTESA.min), max: String(TRE_ATTESA.max) });
-  for (const [field, f] of Object.entries(CAP_FIELDS)) {
-    if (f.save) f.save.addEventListener('click', () => saveCap(field));
-    // Digitando si azzera l'esito precedente; Invio salva come il pulsante.
-    if (f.input) {
-      f.input.addEventListener('input', () => setCapMsg(field, '', null));
-      f.input.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter' || f.input.disabled) return;
-        e.preventDefault();
-        saveCap(field);
-      });
-    }
-  }
-  // ── Per classe di rischio (config/routines.classiVerifica, #2506) ─────────
-  // Cosa parte dopo la consegna e i bilanci di ogni classe. Ogni campo salva la sua sola foglia appena cambia; un
-  // campo non letto dal server resta senza scelta, e un salvataggio fallito torna al valore di prima, e lo dice.
-  const CLASSI_GET = (window.SN_MSG?.MSG?.AUTOMATION_CLASSI_GET) || 'automation_classi_get';
-  const CLASSI_SET = (window.SN_MSG?.MSG?.AUTOMATION_CLASSI_SET) || 'automation_classi_set';
-  const CN = window.SN_CONSEGNA;
-  const NOMI_CLASSE = { visibile: 'Visibile', nascosto: 'Nascosto', irreparabile: 'Irreparabile' };
-  let classiLette = null;
-  const CAMPI_CLASSE = (CN && CN.CAMPI_CLASSE) || [];
-  const classiInAttesa = new Map();
-
-  function setClassiMsg(testo, kind) {
-    if (!mgClassiMsg) return;
-    mgClassiMsg.textContent = testo || '';
-    mgClassiMsg.classList.toggle('mg-ok', kind === 'ok');
-    mgClassiMsg.classList.toggle('mg-err', kind === 'err');
-  }
-
-  function buildClassi() {
-    if (!mgClassi || !CN || !RM) return;
-    const cella = (cls, testo) => {
-      const s = document.createElement('span');
-      s.className = cls;
-      s.textContent = testo;
-      return s;
-    };
-    mgClassi.append(cella('mg-role-head', 'Cosa parte'), ...CN.CAP_CLASSE.map((k) => cella('mg-role-head', `Liv. ${k.slice(3)}`)));
-    for (const classe of CN.CLASSI) {
-      mgClassi.append(cella('mg-role-name', NOMI_CLASSE[classe] || classe));
-      const sel = document.createElement('select');
-      Object.assign(sel.dataset, { classe, campo: 'parte' });
-      sel.setAttribute('aria-label', `Cosa parte: classe ${NOMI_CLASSE[classe]}`);
-      for (const p of CN.PARTI) sel.append(new Option(RM.NOMI_PARTI[p], p));
-      sel.selectedIndex = -1;
-      sel.disabled = !isAdmin;
-      sel.addEventListener('change', () => saveClasse(classe, 'parte', sel.value));
-      mgClassi.append(sel);
-      classiCampi.set(`${classe}.parte`, sel);
-      for (const k of CN.CAP_CLASSE) {
-        const inp = document.createElement('input');
-        Object.assign(inp, { type: 'number', min: String(CN.CAP_MIN), max: String(CN.CAP_MAX), step: '1', className: 'mg-auto-number', disabled: !isAdmin });
-        inp.inputMode = 'numeric';
-        Object.assign(inp.dataset, { classe, campo: k });
-        inp.setAttribute('aria-label', `Correzioni di livello ${k.slice(3)}: classe ${NOMI_CLASSE[classe]}`);
-        inp.addEventListener('change', () => saveClasse(classe, k, inp.value));
-        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
-        mgClassi.append(inp);
-        classiCampi.set(`${classe}.${k}`, inp);
-      }
-      const s = cella('mg-role-stima', '');
-      mgClassi.append(s);
-      classiStime.set(classe, s);
-    }
-    aggiornaSegnaposto();
-  }
-
-  // La casella vuota vale il bilancio generale: lo mostra in grigio, o il trattino se non si conosce.
-  function aggiornaSegnaposto() {
-    if (!CN) return;
-    for (const classe of CN.CLASSI) {
-      for (const k of CN.CAP_CLASSE) {
-        const inp = classiCampi.get(`${classe}.${k}`);
-        const generale = CAP_FIELDS[k]?.input?.value;
-        if (inp) inp.placeholder = generale === undefined || generale === '' ? '–' : String(generale);
-      }
-    }
-  }
-
-  function mostraClassi() {
-    if (!CN) return;
-    for (const classe of CN.CLASSI) {
-      const letta = classiLette ? classiLette[classe] : null;
-      // Una scelta ancora per strada sta sopra ciò che il server ha detto prima di riceverla.
-      let r = letta;
-      for (const campo of CAMPI_CLASSE) {
-        const att = classiInAttesa.get(`${classe}.${campo}`);
-        if (att) r = Object.assign({}, r, { [campo]: att.valore });
-      }
-      const sel = classiCampi.get(`${classe}.parte`);
-      if (sel) { if (r) sel.value = r.parte; else sel.selectedIndex = -1; }
-      for (const k of CN.CAP_CLASSE) {
-        const inp = classiCampi.get(`${classe}.${k}`);
-        if (inp) inp.value = r && r[k] !== null && r[k] !== undefined ? String(r[k]) : '';
-      }
-      const s = classiStime.get(classe);
-      const stima = r && RM ? RM.stimaParte(classe, r.parte) : null;
-      if (s) { s.textContent = stima ? stima.testo : ''; s.title = stima ? stima.perche : ''; }
-    }
-    bloccaInutili();
-    aggiornaStime();
-  }
-
-  // Una manopola che non cambia niente resta al suo posto, grigia, col motivo nell'hover: un campo che ogni fase
-  // sostituisce con la sua partenza.
-  function bloccaInutili() {
-    if (!RM) return;
-    for (const [k, sel] of roleSelects) {
-      const [ruolo, campo] = k.split('.');
-      const motivo = RM.sostituitoDalleFasi(ruolo, campo);
-      if (motivo) { sel.disabled = true; sel.title = motivo; }
-    }
-  }
-
-  /** Cosa parte per la classe di una fase della verifica, per la sua stima ('' se la fase non ha classe o non è letta). */
-  const parteDellaFase = (id) => {
-    const r = RM && RM.RUOLI.find((x) => x.id === id);
-    return r && r.classe && classiLette && classiLette[r.classe] ? classiLette[r.classe].parte : '';
-  };
-
-  async function loadClassi() {
-    if (!CN || !mgClassi) return;
-    let r = null;
-    const foto = fotoAuto();
-    try { r = await sendToMain({ type: CLASSI_GET }); } catch (_) { /* come una lettura fallita */ }
-    if (r && r.ok && r.classi) {
-      // Una casella salvata mentre la lettura era per strada tiene ciò che ha detto il suo salvataggio.
-      const lette = CN.regoleClassi(r.classi);
-      const unite = {};
-      for (const classe of CN.CLASSI) {
-        unite[classe] = Object.assign({}, lette[classe]);
-        for (const campo of CAMPI_CLASSE) {
-          if (!ancoraVera(foto, `classe:${classe}.${campo}`) && classiLette && classiLette[classe]) unite[classe][campo] = classiLette[classe][campo];
-        }
-      }
-      classiLette = CN.regoleClassi(unite);
-      if (mgClassiMsg?.classList.contains('mg-err')) setClassiMsg('', null);
-    } else if (isAdmin) {
-      setClassiMsg(SESSIONS_NON_LETTO, 'err');
-    }
-    mostraClassi();
-  }
-
-  function saveClasse(classe, campo, valore) {
-    const esito = CN.validaSceltaClasse({ classe, campo, valore });
-    const casella = `${classe}.${campo}`;
-    if (!esito.ok) {
-      // Il rifiuto è la scelta più nuova della casella: un salvataggio di prima ancora per strada non lo copre.
-      if (classiInAttesa.has(casella)) nuovaScelta(`classe:${casella}`);
-      mostraClassi();
-      setClassiMsg(esito.testo, 'err');
-      return Promise.resolve(false);
-    }
-    setClassiMsg('Salvo…', null);
-    const nome = NOMI_CLASSE[classe];
-    // La fila è una per tutta la griglia: il server risponde con tutte le classi rilette dopo la sua scrittura.
-    const attesa = { valore: esito.valore };
-    classiInAttesa.set(casella, attesa);
-    return salvaAuto(`classe:${casella}`, async (ultima) => {
-      let r = null;
-      try { r = await sendToMain({ type: CLASSI_SET, classe, campo, valore: esito.valore }); } catch (err) { console.error('[manage] salvataggio classe:', err); }
-      if (classiInAttesa.get(casella) === attesa) classiInAttesa.delete(casella);
-      if (!r || !r.ok) {
-        if (r?.error) console.error('[manage] salvataggio classe:', r.error);
-        mostraClassi();
-        if (ultima()) setClassiMsg(`${nome}: salvataggio fallito, la scelta NON è cambiata.`, 'err');
-        return false;
-      }
-      if (r.letto && r.classi) classiLette = CN.regoleClassi(r.classi);
-      else classiLette = CN.regoleClassi(Object.assign({}, classiLette, { [classe]: Object.assign({}, classiLette && classiLette[classe], { [campo]: esito.valore }) }));
-      mostraClassi();
-      if (ultima()) setClassiMsg(r.letto ? `${nome}: salvato.` : `${nome}: salvato. Il resto non l'ho potuto rileggere dal server.`, 'ok');
-      return true;
-    }, 'classi');
-  }
-
-  if (mgFixInstructionsSave) mgFixInstructionsSave.addEventListener('click', saveFixInstructions);
-  if (mgFixInstructions) mgFixInstructions.addEventListener('input', () => setCapMsg('fixInstructions', '', null));
-
-  // ── Come partono le sessioni delle routine ────────────────────────────────
-  // Quattro campi su config/routines che legge il server quando accende le
-  // sessioni. Restano manovrabili a routine spente: escludere un account è una
-  // cosa che si decide PRIMA di riaccendere.
-  const SESSIONS_GET = (window.SN_MSG?.MSG?.AUTOMATION_SESSIONS_GET) || 'automation_sessions_get';
-  const SESSIONS_SET = (window.SN_MSG?.MSG?.AUTOMATION_SESSIONS_SET) || 'automation_sessions_set';
-  const RS = window.SN_ROUTINE_SESSIONI;
-  // I limiti del campo vengono dal registro, non dall'HTML: scritti in due
-  // posti divergono e vince quello sbagliato.
-  if (mgMaxSessions && RS) {
-    const { min, max } = RS.limiti();
-    mgMaxSessions.min = String(min);
-    mgMaxSessions.max = String(max);
-  }
-
-  let sessionsState = RS ? RS.leggiDoc({}) : null;
-  // Campi che vengono dal server: gli altri sono valori di partenza e non si
-  // mostrano per veri (campo vuoto, nessuna pillola, nessun avviso).
-  const sessionsNoti = new Set();
-  const SESSIONS_NON_LETTO = 'Non ho potuto leggere dal server: quello che vedi qui non viene da lì.';
-  // Orologio delle richieste: un documento intero vale solo se è partito dopo
-  // l'ultimo accolto, e mai sopra un campo confermato da una scrittura arrivata
-  // dopo la sua partenza (può averlo letto prima di quella scrittura).
-  let sessionsTick = 0;
-  let sessionsAccolto = 0;
-  const sessionsFermo = {};
-  // Scelte partite e non ancora confermate: stanno sopra ogni risposta che le precede.
-  const sessionsInAttesa = [];
-  // Numero scritto e non ancora salvato: una risposta su un altro campo non lo cancella.
-  let maxInScrittura = false;
-  let tettoInScrittura = false;
-
-  // Righe che dicono di non aver riletto il resto, col testo che resta quando
-  // un documento intero arriva: da lì in poi l'avviso sarebbe falso (#675).
-  const avvisiLettura = new Map();
-  const righeSessions = [[mgMaxSessionsMsg, ['maxSessions']], [mgPriorityAccountMsg, ['priorityAccount']], [mgAccountsMsg, ['accountAOff', 'accountBOff']], [mgManutentoreMsg, ['manutentoreAcceso']],
-    [mgRiservatiMsg, ['riservatiOff']], [mgRiservatiTettoMsg, ['riservatiTetto']], [mgUnitWindowsMsg, ['unitWindows']]];
-  // Ultimo esito di ogni riga; l'avviso «non letto» non è un esito: lo decide mostraSessionsMsg.
-  const esitiSessions = new Map();
-  const sceltePendenti = () => Object.assign({}, ...sessionsInAttesa.map((s) => s.valori));
-  const notoSessions = (...chiavi) => {
-    const scelte = sceltePendenti();
-    return chiavi.every((k) => sessionsNoti.has(k) || k in scelte);
-  };
-
-  // Regola unica (#675): una riga con un campo mai letto dal server lo dice
-  // sempre, anche accanto a un fallimento; tace solo davanti a un esito riuscito o in corso.
-  function mostraSessionsMsg(el) {
-    const riga = righeSessions.find(([e]) => e === el);
-    const esito = esitiSessions.get(el) || { testo: '', kind: null };
-    const avvisa = Boolean(riga) && !notoSessions(...riga[1]) && (!esito.testo || esito.kind === 'err');
-    el.textContent = avvisa ? [esito.testo, SESSIONS_NON_LETTO].filter(Boolean).join(' ') : esito.testo;
-    el.classList.toggle('mg-ok', !avvisa && esito.kind === 'ok');
-    el.classList.toggle('mg-err', avvisa || esito.kind === 'err');
-  }
-
-  function setSessionsMsg(el, text, kind, dopoLettura) {
-    if (!el) return;
-    if (dopoLettura === undefined) avvisiLettura.delete(el);
-    else avvisiLettura.set(el, dopoLettura);
-    esitiSessions.set(el, { testo: text || '', kind: kind || null });
-    mostraSessionsMsg(el);
-  }
-
-  /** Solo i campi scritti da una richiesta: sono veri anche se il resto della risposta non lo è più. */
-  function accogliCampiSessions(valori, scritti) {
-    for (const k of scritti) {
-      sessionsState[k] = valori[k];
-      sessionsNoti.add(k);
-      sessionsFermo[k] = ++sessionsTick;
-    }
-  }
-
-  // Campi confermati da una scrittura arrivata dopo la partenza della richiesta `nato`.
-  const fermiDopo = (nato) => RS.CHIAVI.filter((k) => (sessionsFermo[k] || 0) > nato);
-
-  /** Un documento intero dal server: da qui in poi niente sullo schermo è «non letto». */
-  function accogliSessions(raw, nato, scritti = []) {
-    const doc = RS.leggiDoc(raw);
-    if (nato < sessionsAccolto) return accogliCampiSessions(doc, scritti);
-    sessionsAccolto = nato;
-    for (const k of fermiDopo(nato)) doc[k] = sessionsState[k];
-    sessionsState = doc;
-    for (const k of RS.CHIAVI) sessionsNoti.add(k);
-    accogliCampiSessions(doc, scritti);
-    for (const [el, resta] of [...avvisiLettura]) setSessionsMsg(el, resta, 'ok');
-  }
-
-  function reflectSessions() {
-    if (!RS) return;
-    const vista = RS.leggiDoc(Object.assign({}, sessionsState, sceltePendenti()));
-    const noto = notoSessions;
-    if (mgMaxSessions && !maxInScrittura) mgMaxSessions.value = noto('maxSessions') ? String(vista.maxSessions) : '';
-    for (const r of mgPriorityRadios) r.checked = noto('priorityAccount') && r.value === vista.priorityAccount;
-    for (const r of mgUnitWindowsRadios) r.checked = noto('unitWindows') && r.value === vista.unitWindows;
-    if (mgAccountA) mgAccountA.checked = !vista.accountAOff;
-    if (mgAccountB) mgAccountB.checked = !vista.accountBOff;
-    if (mgManutentoreAcceso) mgManutentoreAcceso.checked = noto('manutentoreAcceso') && vista.manutentoreAcceso;
-    if (mgRiservati) mgRiservati.checked = !vista.riservatiOff;
-    if (mgRiservatiTetto && !tettoInScrittura) mgRiservatiTetto.value = noto('riservatiTetto') ? String(vista.riservatiTetto) : '';
-    // Esclusi tutti e due non parte niente; escluso il solo prioritario si
-    // lavora sull'altro. Due stati che a guardare gli interruttori non si
-    // capiscono, quindi si scrivono.
-    const resta = RS.prioritarioIgnorato(vista);
-    if (mgAccountsWarn) mgAccountsWarn.hidden = !noto('accountAOff', 'accountBOff') || !RS.nessunAccount(vista);
-    if (mgPriorityWarn) {
-      mgPriorityWarn.hidden = !noto(...RS.CHIAVI) || !resta;
-      if (resta) mgPriorityWarn.textContent = `L'account ${vista.priorityAccount} è escluso: le sessioni partono da ${resta}.`;
-    }
-    for (const [el] of righeSessions) if (el) mostraSessionsMsg(el);
-  }
-
-  function sessionsNonLette(nato) {
-    const fermi = fermiDopo(nato);
-    const tenuti = {};
-    for (const k of fermi) tenuti[k] = sessionsState[k];
-    sessionsState = RS.leggiDoc(tenuti);
-    sessionsNoti.clear();
-    for (const k of fermi) sessionsNoti.add(k);
-    // L'esito di prima parlava di valori che adesso non sono più letti.
-    for (const [el, chiavi] of righeSessions) if (el && !notoSessions(...chiavi)) setSessionsMsg(el, '', null);
-    reflectSessions();
-  }
-
-  function loadSessions() {
-    if (!RS) return Promise.resolve();
-    const nato = ++sessionsTick;
-    return (async () => {
-      let r = null;
-      try { r = await sendToMain({ type: SESSIONS_GET }); } catch (_) { /* come una lettura fallita */ }
-      // Un documento più nuovo è già sullo schermo: questa lettura non ha niente da aggiungere.
-      if (nato < sessionsAccolto) return;
-      if (!r || !r.ok) return sessionsNonLette(nato);
-      accogliSessions(r, nato);
-      reflectSessions();
-    })();
-  }
-
-  function saveSessions(patch, msgEl) {
-    const esito = RS.valida(patch);
-    if (!esito.ok) {
-      setSessionsMsg(msgEl, esito.testo, 'err');
-      return Promise.resolve(false);
-    }
-    if ('maxSessions' in esito.valori) maxInScrittura = false;
-    if ('riservatiTetto' in esito.valori) tettoInScrittura = false;
-    const scelta = { valori: esito.valori, msgEl };
-    sessionsInAttesa.push(scelta);
-    // In coda dietro un'altra richiesta può aspettare: si vede che è partita.
-    setSessionsMsg(msgEl, 'Salvo…', null);
-    // «Salvato.» parla del valore che si vede: non se una scelta più nuova sulla
-    // stessa riga è ancora per strada, né accanto a un numero riscritto dopo Salva.
-    const confermaSessions = (testo, dopoLettura) => {
-      if (sessionsInAttesa.some((s) => s.msgEl === msgEl)) return;
-      if ('maxSessions' in esito.valori && mgMaxSessions && mgMaxSessions.value !== String(esito.valori.maxSessions)) return;
-      if ('riservatiTetto' in esito.valori && mgRiservatiTetto && mgRiservatiTetto.value !== String(esito.valori.riservatiTetto)) return;
-      setSessionsMsg(msgEl, testo, 'ok', dopoLettura);
-    };
-    const scritti = Object.keys(esito.valori);
-    return inFila(`sessioni:${scritti.join(',')}`, async () => {
-      const nato = ++sessionsTick;
-      let r = null;
-      let errore = null;
-      try { r = await sendToMain(Object.assign({ type: SESSIONS_SET }, esito.valori)); } catch (err) { errore = err; }
-      sessionsInAttesa.splice(sessionsInAttesa.indexOf(scelta), 1);
-      if (!r || !r.ok) {
-        // Non scritto = non cambiato: la pagina rimette quello che c'è sul
-        // server invece di mostrare una scelta che non è mai arrivata.
-        reflectSessions();
-        setSessionsMsg(msgEl, 'Salvataggio fallito: l\'impostazione NON è cambiata.', 'err');
-        const motivo = errore || r?.error;
-        if (motivo) console.error('[manage] salvataggio sessioni:', motivo);
-        return false;
-      }
-      if (r.letto === false) {
-        // Scritto sì, riletto no: quello che è appena partito ora è noto, il
-        // resto no. Rimettere i valori di partenza spegnerebbe una scelta salvata.
-        accogliCampiSessions(esito.valori, scritti);
-        reflectSessions();
-        // Un documento partito dopo questa richiesta è già sullo schermo: il resto è letto.
-        if (nato < sessionsAccolto) confermaSessions('Salvato.');
-        else confermaSessions('Salvato. Il resto non l\'ho potuto rileggere dal server.', 'Salvato.');
-        return true;
-      }
-      accogliSessions(r, nato, scritti);
-      reflectSessions();
-      confermaSessions('Salvato.');
-      return true;
-    });
-  }
-
-  if (mgMaxSessions) {
-    // Un campo numerico che contiene qualcosa che numero non è risponde
-    // `value === ''`: senza `badInput` si direbbe «vuoto» a chi ha scritto «tre».
-    const letto = () => (mgMaxSessions.validity && mgMaxSessions.validity.badInput ? 'NaN' : mgMaxSessions.value);
-    const salva = () => saveSessions({ maxSessions: letto() }, mgMaxSessionsMsg);
-    if (mgMaxSessionsSave) mgMaxSessionsSave.addEventListener('click', salva);
-    mgMaxSessions.addEventListener('input', () => {
-      maxInScrittura = true;
-      setSessionsMsg(mgMaxSessionsMsg, '', null);
-    });
-    mgMaxSessions.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' || mgMaxSessions.disabled) return;
-      e.preventDefault();
-      salva();
-    });
-  }
-
-  for (const radio of mgPriorityRadios) {
-    radio.addEventListener('change', () => {
-      if (!radio.checked) return;
-      saveSessions({ priorityAccount: radio.value }, mgPriorityAccountMsg);
-    });
-  }
-
-  for (const radio of mgUnitWindowsRadios) {
-    radio.addEventListener('change', () => {
-      if (!radio.checked) return;
-      saveSessions({ unitWindows: radio.value }, mgUnitWindowsMsg);
-    });
-  }
-
-  if (mgManutentoreAcceso) {
-    mgManutentoreAcceso.addEventListener('change', () => saveSessions({ manutentoreAcceso: mgManutentoreAcceso.checked }, mgManutentoreMsg));
-  }
-
-  for (const [el, campo, msg] of [[mgAccountA, 'accountAOff', mgAccountsMsg], [mgAccountB, 'accountBOff', mgAccountsMsg], [mgRiservati, 'riservatiOff', mgRiservatiMsg]]) {
-    if (!el) continue;
-    el.addEventListener('change', () => {
-      // Acceso = in uso, quindi l'interruttore e il campo dicono l'opposto.
-      saveSessions({ [campo]: !el.checked }, msg);
-    });
-  }
-
-  if (mgRiservatiTetto) {
-    const letto = () => (mgRiservatiTetto.validity && mgRiservatiTetto.validity.badInput ? 'NaN' : mgRiservatiTetto.value);
-    const salva = () => saveSessions({ riservatiTetto: letto() }, mgRiservatiTettoMsg);
-    if (mgRiservatiTettoSave) mgRiservatiTettoSave.addEventListener('click', salva);
-    mgRiservatiTetto.addEventListener('input', () => {
-      tettoInScrittura = true;
-      setSessionsMsg(mgRiservatiTettoMsg, '', null);
-    });
-    mgRiservatiTetto.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' || mgRiservatiTetto.disabled) return;
-      e.preventDefault();
-      salva();
-    });
-  }
-
-  // ── Le pause in corso (#996) ───────────────────────────────────────────────
-  // Sola lettura dal server: A, B, le routine server o quelle riservati fermi dopo un'accensione rifiutata, col
-  // motivo. Nessun tetto giornaliero: è la pausa a fermare un account, quindi si vede qui, accanto a chi la subisce.
-  const PAUSE_GET = (window.SN_MSG?.MSG?.AUTOMATION_PAUSE_GET) || 'automation_pause_get';
-  const mgAccountsPausa = document.getElementById('mgAccountsPausa');
-  const mgServerPausa = document.getElementById('mgServerPausa');
-  const mgRiservatiPausa = document.getElementById('mgRiservatiPausa');
-  const mgRiservatiStato = document.getElementById('mgRiservatiStato');
-  // null = non chiesto o non per te; { errore } = non letto; { pause, voci, scartoMs } = letto (scarto: orologio locale − server).
-  let pauseLette = null;
-  let pauseTick = 0;
-  let pauseTimer = null;
-
-  function rigaPausa(classe, testo, dettaglio) {
-    const p = document.createElement('p');
-    p.className = classe;
-    p.textContent = testo;
-    if (dettaglio) p.title = dettaglio;
-    return p;
-  }
-
-  function reflectPause() {
-    if (!RS) return;
-    clearTimeout(pauseTimer);
-    const ora = Date.now();
-    const righe = [];
-    const righeServer = [];
-    const righeRiservati = [];
-    let prossima = Infinity;
-    const leggi = (chi, voce, opzioni) => {
-      if (!voce || typeof voce !== 'object') return null;
-      const v = Object.assign({}, voce, { finoMs: Number(voce.finoMs) + pauseLette.scartoMs });
-      const p = RS.pausaInParole(chi, v, ora, opzioni);
-      if (p) prossima = Math.min(prossima, v.finoMs);
-      return p;
-    };
-    if (pauseLette && pauseLette.errore) {
-      righe.push(rigaPausa('mg-auto-block-desc', 'Non ho potuto leggere dal server se un account è in pausa.'));
-    } else if (pauseLette) {
-      for (const k of ['A', 'B']) {
-        const p = leggi(`Account ${k}`, pauseLette.pause[k]);
-        if (p) righe.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
-      }
-      // Una routine server per account (#1426): ognuna ha la sua pausa.
-      for (const k of ['A', 'B']) {
-        const p = leggi(`La routine server dell'account ${k}`, pauseLette.pause[`server${k}`]);
-        if (p) righeServer.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
-      }
-      // Una routine riservati per account (#2069): conta le accensioni sue, manutentore compreso.
-      for (const k of ['A', 'B']) {
-        const p = leggi(`La routine riservati dell'account ${k}`, pauseLette.pause[`riservati${k}`], { contoDi: 'routine' });
-        if (p) righeRiservati.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
-      }
-    }
-    // Cosa ha deciso il pacemaker su di lei all'ultimo giro: senza, «accesa» sull'interruttore non dice se parte.
-    if (mgRiservatiStato) {
-      const stato = pauseLette && !pauseLette.errore ? RS.statoRiservati(pauseLette.voci.riservati) : '';
-      mgRiservatiStato.textContent = stato;
-      mgRiservatiStato.hidden = !stato;
-    }
-    if (mgAccountsPausa) {
-      mgAccountsPausa.replaceChildren(...righe);
-      mgAccountsPausa.hidden = righe.length === 0;
-    }
-    if (mgServerPausa) {
-      mgServerPausa.replaceChildren(...righeServer);
-      mgServerPausa.hidden = righeServer.length === 0;
-    }
-    if (mgRiservatiPausa) {
-      mgRiservatiPausa.replaceChildren(...righeRiservati);
-      mgRiservatiPausa.hidden = righeRiservati.length === 0;
-    }
-    // Una pausa che scade sparisce da sola, senza ricaricare la pagina.
-    if (prossima < Infinity) pauseTimer = setTimeout(reflectPause, Math.min(Math.max(0, prossima - ora) + 1000, 2 ** 31 - 1));
-  }
-
-  function loadPause() {
-    const nato = ++pauseTick;
-    return (async () => {
-      let r = null;
-      try { r = await sendToMain({ type: PAUSE_GET }); } catch (_) { /* come una lettura fallita */ }
-      if (nato !== pauseTick) return;
-      if (r && (r.code === 'forbidden' || r.code === 'not_admin')) pauseLette = null;
-      else if (!r || !r.ok) {
-        pauseLette = { errore: true };
-        if (r && r.error) console.error('[manage] pause delle routine:', r.error);
-      } else {
-        const oraServer = Number(r.oraMs);
-        pauseLette = {
-          pause: r.pause && typeof r.pause === 'object' ? r.pause : {},
-          voci: r.voci && typeof r.voci === 'object' ? r.voci : {},
-          scartoMs: Number.isFinite(oraServer) && oraServer > 0 ? Date.now() - oraServer : 0,
-        };
-      }
-      reflectPause();
-    })();
-  }
-
-  // A ogni apertura di Automazioni: una pausa nasce e scade mentre la pagina resta aperta.
-  document.addEventListener('mg-scheda', (e) => {
-    if (e.detail.tab === 'automation') loadPause();
+  // Per classe di rischio, modello e sforzo per fase, i giudici (#634): manageFasi.js.
+  const FASI = window.SN_MANAGE_FASI.init({
+    mgFixInstructions: AUTOMAZIONI.mgFixInstructions, mgFixInstructionsSave: AUTOMAZIONI.mgFixInstructionsSave, classiCampi: AUTOMAZIONI.classiCampi, roleSelects: AUTOMAZIONI.roleSelects, mgJudgeTimeout: AUTOMAZIONI.mgJudgeTimeout, mgJudgeTimeoutSave: AUTOMAZIONI.mgJudgeTimeoutSave,
+    mgJudgeCampi: AUTOMAZIONI.mgJudgeCampi, AUTOMATION: AUTOMAZIONI.AUTOMATION, sendToMain, inFila: AUTOMAZIONI.inFila, nuovaScelta: AUTOMAZIONI.nuovaScelta, salvaAuto: AUTOMAZIONI.salvaAuto, fotoAuto: AUTOMAZIONI.fotoAuto, ancoraVera: AUTOMAZIONI.ancoraVera, CAP_FIELDS: AUTOMAZIONI.CAP_FIELDS, setCapMsg: AUTOMAZIONI.setCapMsg,
+    saveFixInstructions: AUTOMAZIONI.saveFixInstructions,
+    get isAdmin() { return isAdmin; },
+    get SESSIONS_NON_LETTO() { return AUTOMAZIONI.SESSIONS_NON_LETTO; },
   });
-
-  // ── Modello e sforzo per fase (config/routines.roleModels, #1193) ──────────
-  // Ogni tendina salva la sua sola foglia appena cambia. Stesse regole delle sessioni qui sopra: mai un valore
-  // non letto sullo schermo, e una risposta partita prima non riscrive una scelta confermata dopo (#675).
-  const ROLE_GET = (window.SN_MSG?.MSG?.AUTOMATION_ROLE_MODELS_GET) || 'automation_role_models_get';
-  const ROLE_SET = (window.SN_MSG?.MSG?.AUTOMATION_ROLE_MODELS_SET) || 'automation_role_models_set';
-  const RM = window.SN_ROUTINE_MODELLI;
-  const roleState = {};
-  const roleNoti = new Set();
-  const roleFermo = {};
-  const roleInAttesa = [];
-  let roleTick = 0;
-  let roleAccolto = 0;
-  // Prima della prima risposta la pagina non sa ancora niente, e non è il caso di dire «non letto».
-  let roleTentato = false;
-  let roleEsito = { testo: '', kind: null };
-
-  function buildRoleModels() {
-    if (!mgRoleModels || !RM) return;
-    const cella = (cls, testo) => {
-      const s = document.createElement('span');
-      s.className = cls;
-      s.textContent = testo;
-      return s;
-    };
-    mgRoleModels.append(...RM.CAMPI.map((c) => cella('mg-role-head', RM.NOME_CAMPO[c])));
-    for (const r of RM.RUOLI) {
-      mgRoleModels.append(cella('mg-role-name', r.nome));
-      for (const campo of RM.CAMPI) {
-        const sel = document.createElement('select');
-        sel.dataset.ruolo = r.id;
-        sel.dataset.campo = campo;
-        sel.setAttribute('aria-label', `${RM.NOME_CAMPO[campo]}: ${r.nome}`);
-        sel.append(new Option(RM.vuotoDi(r.id, campo), ''));
-        for (const s of RM.SCELTE[campo]) sel.append(new Option(s.nome, s.id));
-        sel.disabled = !isAdmin;
-        sel.addEventListener('change', () => saveRoleModel(r.id, campo, sel.value));
-        mgRoleModels.append(sel);
-        // Non letto finché il server non risponde: la prima voce sarebbe già una risposta.
-        sel.selectedIndex = -1;
-        roleSelects.set(`${r.id}.${campo}`, sel);
-      }
-      // Una fase con un costo da scegliere porta la stima accanto alla scelta (#2344).
-      if (RM.stimaDi(r.id, '')) {
-        const s = cella('mg-role-stima', '');
-        s.dataset.ruolo = r.id;
-        mgRoleModels.append(s);
-        roleStime.set(r.id, s);
-      }
-    }
-    aggiornaStime();
-  }
-
-  function aggiornaStime() {
-    for (const [id, s] of roleStime) {
-      // Non letta, la scelta non ha ancora un costo da mostrare: sarebbe già una risposta.
-      const v = roleScelta(`${id}.effort`);
-      const stima = v === null ? null : RM.stimaDi(id, v, parteDellaFase(id));
-      s.textContent = stima ? stima.testo : '';
-      s.title = stima ? stima.perche : '';
-    }
-  }
-
-  const roleScelta = (chiave) => {
-    for (let i = roleInAttesa.length - 1; i >= 0; i--) if (roleInAttesa[i].chiave === chiave) return roleInAttesa[i].valore;
-    return roleNoti.has(chiave) ? roleState[chiave] : null;
-  };
-
-  function mostraRoleMsg() {
-    if (!mgRoleModelsMsg) return;
-    const ignoti = roleTentato && [...roleSelects.keys()].some((k) => roleScelta(k) === null);
-    const avvisa = ignoti && (!roleEsito.testo || roleEsito.kind === 'err');
-    mgRoleModelsMsg.textContent = avvisa ? [roleEsito.testo, SESSIONS_NON_LETTO].filter(Boolean).join(' ') : roleEsito.testo;
-    mgRoleModelsMsg.classList.toggle('mg-ok', !avvisa && roleEsito.kind === 'ok');
-    mgRoleModelsMsg.classList.toggle('mg-err', avvisa || roleEsito.kind === 'err');
-  }
-
-  function setRoleMsg(testo, kind) {
-    roleEsito = { testo: testo || '', kind: kind || null };
-    mostraRoleMsg();
-  }
-
-  function reflectRoleModels() {
-    for (const [chiave, sel] of roleSelects) {
-      const v = roleScelta(chiave);
-      for (const o of [...sel.options]) if (o.dataset.fuori && o.value !== v) o.remove();
-      // Non letto: nessuna voce scelta, nemmeno «definizione dell'agente», che sarebbe già una risposta.
-      if (v === null) { sel.selectedIndex = -1; continue; }
-      if (![...sel.options].some((o) => o.value === v)) {
-        // Scritto a mano nel documento: si mostra com'è, e non si può riscegliere.
-        const o = new Option(`${v} (fuori elenco)`, v);
-        o.dataset.fuori = '1';
-        o.disabled = true;
-        sel.append(o);
-      }
-      sel.value = v;
-    }
-    aggiornaStime();
-    mostraRoleMsg();
-  }
-
-  /** Una tabella intera dal server: vale se nessuna lettura partita dopo è già sullo schermo. */
-  function accogliRuoli(tabella, nato) {
-    if (nato < roleAccolto) return;
-    roleAccolto = nato;
-    const doc = RM.leggiDoc({ [RM.CAMPO]: tabella });
-    for (const r of RM.RUOLI) {
-      for (const campo of RM.CAMPI) {
-        const k = `${r.id}.${campo}`;
-        // Confermato da una scrittura arrivata dopo la partenza di questa lettura, che può averlo letto prima.
-        if ((roleFermo[k] || 0) > nato) continue;
-        roleState[k] = doc[r.id][campo];
-        roleNoti.add(k);
-      }
-    }
-  }
-
-  function loadRoleModels() {
-    if (!RM) return Promise.resolve();
-    const nato = ++roleTick;
-    return (async () => {
-      let r = null;
-      try { r = await sendToMain({ type: ROLE_GET }); } catch (_) { /* come una lettura fallita */ }
-      if (nato < roleAccolto) return;
-      roleTentato = true;
-      if (r && r.ok) {
-        accogliRuoli(r.roleModels, nato);
-      } else {
-        // Restano note solo le foglie confermate da una scrittura arrivata dopo la partenza di questa lettura.
-        for (const k of [...roleNoti]) if ((roleFermo[k] || 0) <= nato) roleNoti.delete(k);
-        if (roleEsito.kind === 'ok') roleEsito = { testo: '', kind: null };
-      }
-      reflectRoleModels();
-    })();
-  }
-
-  function saveRoleModel(ruolo, campo, valore) {
-    const esito = RM.valida({ ruolo, campo, valore });
-    if (!esito.ok) {
-      reflectRoleModels();
-      setRoleMsg(esito.testo, 'err');
-      return Promise.resolve(false);
-    }
-    const chiave = `${ruolo}.${campo}`;
-    const scelta = { chiave, valore };
-    roleInAttesa.push(scelta);
-    aggiornaStime();
-    setRoleMsg('Salvo…', null);
-    const nome = RM.nomeRuolo(ruolo);
-    // Una fila sola per tutte le tendine: le risposte arrivano nell'ordine delle scelte.
-    return inFila('roleModels', async () => {
-      const nato = ++roleTick;
-      let r = null;
-      let errore = null;
-      try { r = await sendToMain({ type: ROLE_SET, ruolo, campo, valore }); } catch (err) { errore = err; }
-      roleInAttesa.splice(roleInAttesa.indexOf(scelta), 1);
-      if (!r || !r.ok) {
-        reflectRoleModels();
-        setRoleMsg(`${nome}: salvataggio fallito, la scelta NON è cambiata.`, 'err');
-        const motivo = errore || r?.error;
-        if (motivo) console.error('[manage] salvataggio modello per fase:', motivo);
-        return false;
-      }
-      roleState[chiave] = valore;
-      roleNoti.add(chiave);
-      roleFermo[chiave] = ++roleTick;
-      if (r.letto && r.roleModels) accogliRuoli(r.roleModels, nato);
-      reflectRoleModels();
-      // «Salvato» parla di quello che si vede: non mentre un'altra scelta è ancora per strada.
-      if (!roleInAttesa.length) {
-        setRoleMsg(r.letto ? `${nome}: salvato.` : `${nome}: salvato. Il resto non l'ho potuto rileggere dal server.`, 'ok');
-      }
-      return true;
-    });
-  }
-
-  buildRoleModels();
-  buildClassi();
-
-  // Timeout dei giudici. Fonte: config/supportModels (`judgeTimeoutMs`, in MS), letto dal
-  // backend a ogni chiamata; la UI lavora in SECONDI (PATCH per-campo: non tocca i modelli).
-  const JT_DEF = AUTOMATION.JUDGE_TIMEOUT_DEFAULT_S || 60;
-  const JT_MIN = AUTOMATION.JUDGE_TIMEOUT_MIN_S || 10;
-  const JT_MAX = AUTOMATION.JUDGE_TIMEOUT_MAX_S || 300;
-  // I limiti del campo vengono dal registro, non dall'HTML: scritti in due posti, alzare il tetto
-  // in uno solo lascia il campo a rifiutare il valore nuovo.
-  if (mgJudgeTimeout) {
-    mgJudgeTimeout.min = String(JT_MIN);
-    mgJudgeTimeout.max = String(JT_MAX);
-  }
-  for (const f of Object.values(CAP_FIELDS)) {
-    if (!f.input) continue;
-    f.input.min = String(Number.isFinite(f.min) ? f.min : AUTOMATION.CAP_MIN);
-    f.input.max = String(Number.isFinite(f.max) ? f.max : AUTOMATION.CAP_MAX);
-  }
-  function clampJudgeTimeoutS(n) {
-    const v = Math.round(Number(n));
-    if (!Number.isFinite(v)) return JT_DEF;
-    return Math.min(JT_MAX, Math.max(JT_MIN, v));
-  }
-  function setJudgeTimeoutMsg(text, kind) {
-    if (!mgJudgeTimeoutMsg) return;
-    mgJudgeTimeoutMsg.textContent = text || '';
-    mgJudgeTimeoutMsg.classList.toggle('mg-ok', kind === 'ok');
-    mgJudgeTimeoutMsg.classList.toggle('mg-err', kind === 'err');
-  }
-  async function loadJudgeTimeout() {
-    if (!mgJudgeTimeout) return;
-    let seconds = JT_DEF;
-    try {
-      const r = await sendToMain({ type: 'support_models_get' });
-      const ms = r && r.ok !== false && r.models ? r.models.judgeTimeoutMs : null;
-      if (ms != null && Number.isFinite(Number(ms))) seconds = clampJudgeTimeoutS(Number(ms) / 1000);
-    } catch (_) { /* offline → resta il default */ }
-    mgJudgeTimeout.value = String(seconds);
-  }
-  async function saveJudgeTimeout() {
-    if (!mgJudgeTimeout) return;
-    const seconds = clampJudgeTimeoutS(mgJudgeTimeout.value);
-    mgJudgeTimeout.value = String(seconds); // normalizza i fuori-range
-    try {
-      const r = await sendToMain({ type: 'support_models_update', judgeTimeoutMs: seconds * 1000 });
-      if (!r || r.ok === false) { setJudgeTimeoutMsg('Salvataggio fallito.', 'err'); return; }
-      const savedMs = r.models && r.models.judgeTimeoutMs;
-      if (savedMs != null && Number.isFinite(Number(savedMs))) {
-        mgJudgeTimeout.value = String(clampJudgeTimeoutS(Number(savedMs) / 1000));
-      }
-      setJudgeTimeoutMsg('Salvato.', 'ok');
-    } catch (err) {
-      setJudgeTimeoutMsg('Salvataggio fallito.', 'err');
-      console.error('[manage] salvataggio timeout giudici fallito:', err);
-    }
-  }
-  if (mgJudgeTimeoutSave) mgJudgeTimeoutSave.addEventListener('click', saveJudgeTimeout);
-  if (mgJudgeTimeout) mgJudgeTimeout.addEventListener('input', () => setJudgeTimeoutMsg('', null));
-
-  // Tetto di spesa e lunghezza dei giudici per i non fidati (#1515). Regole in SN_SPESA_GIUDICI, comportamento del
-  // campo (Invio, uscita dal campo, «Rimetti com'era») in SN_CAMPO_NUMERO; la spesa di oggi la scrive solo il server.
-  const JUDGE_BUDGET_GET = (window.SN_MSG?.MSG?.AUTOMATION_JUDGE_BUDGET_GET) || 'automation_judge_budget_get';
-  const JUDGE_BUDGET_SET = (window.SN_MSG?.MSG?.AUTOMATION_JUDGE_BUDGET_SET) || 'automation_judge_budget_set';
-  const SG = window.SN_SPESA_GIUDICI;
-  const giudiciCampi = new Map();
-  let giudiciLetto = null; // l'ultima risposta del main: { tettoUsd, maxCaratteri, spesa, oraMs }
-
-  function mostraSpesaGiudici() {
-    const box = document.getElementById('mgJudgeSpesa');
-    if (!box || !SG) return;
-    const r = giudiciLetto;
-    const riga = SG.rigaSpesa(r ? r.spesa : null, r ? r.tettoUsd : null, (r && r.oraMs) || Date.now());
-    const nota = document.getElementById('mgJudgeSpesaNota');
-    const barra = document.getElementById('mgJudgeSpesaBarra');
-    document.getElementById('mgJudgeSpesaTesto').textContent = riga.testo;
-    box.title = riga.dettaglio;
-    box.classList.toggle('is-pieno', riga.pieno);
-    // Il motivo si legge senza hover quando cambia qualcosa per l'owner: tetto pieno o spesa ignota.
-    nota.textContent = riga.pieno || riga.quota === null ? riga.dettaglio : '';
-    nota.hidden = !nota.textContent;
-    barra.hidden = riga.quota === null;
-    document.getElementById('mgJudgeSpesaQuota').style.width = `${Math.round((riga.quota || 0) * 100)}%`;
-  }
-
-  async function salvaGiudici(chiave, valore) {
-    const r = await sendToMain({ type: JUDGE_BUDGET_SET, [chiave]: valore });
-    if (!r || r.ok === false) return { ok: false, errore: String((r && r.error) || 'il server non ha risposto').replace(/\.\s*$/, '') };
-    giudiciLetto = r.letto === false ? Object.assign({}, giudiciLetto, r) : r;
-    mostraSpesaGiudici();
-    return { ok: true, valore: r[chiave] };
-  }
-
-  if (SG && window.SN_CAMPO_NUMERO) {
-    for (const [chiave, [input, salvaBtn, rimetti, msg]] of Object.entries(mgJudgeCampi)) {
-      if (!input) continue;
-      const regole = chiave === 'tettoUsd' ? SG.REGOLE_CAMPO.tetto : SG.REGOLE_CAMPO.caratteri;
-      giudiciCampi.set(chiave, window.SN_CAMPO_NUMERO.collega({
-        input, salvaBtn, rimetti, msg, regole, salva: (valore) => salvaGiudici(chiave, valore),
-      }));
-    }
-  }
-
-  async function loadJudgeBudget() {
-    let r = null;
-    try { r = await sendToMain({ type: JUDGE_BUDGET_GET }); } catch (_) { r = null; }
-    giudiciLetto = r && r.ok !== false ? r : null;
-    mostraSpesaGiudici();
-    for (const [chiave, campo] of giudiciCampi) {
-      // Un numero scritto e non ancora partito resta sotto le dita di chi lo scrive.
-      if (!campo.stato().pulito) continue;
-      if (giudiciLetto) campo.mostra(giudiciLetto[chiave], { daCapo: true });
-      else campo.dillo(`Non letto: ${String((r && r.error) || 'il server non ha risposto').replace(/\.\s*$/, '')}.`, 'is-error');
-    }
-  }
 
   // Tab «Log»: gli ultimi worker spawnati. Fonte config/automation.workerLog, scritto dal
   // server al rilascio di ogni biglietto; sola lettura via main (owner-gated).
@@ -1817,12 +505,9 @@
   // Canale autenticato delle routine: rifiuti e confronti vivono in collezioni che nessun
   // client legge, si passa dalla callable owner-only. Registri vuoti → blocco nascosto.
   const ROUTINE_LOG_GET = (window.SN_MSG?.MSG?.ROUTINE_LOG_GET) || 'routine_log_get';
-  const MERGE_APPROVALS_GET = (window.SN_MSG?.MSG?.MERGE_APPROVALS_GET) || 'merge_approvals_get';
   const FIDUCIA_SEGNA = (window.SN_MSG?.MSG?.FIDUCIA_SEGNA) || 'fiducia_segna';
   const FIDUCIA_DICHIARA = (window.SN_MSG?.MSG?.FIDUCIA_DICHIARA) || 'fiducia_dichiara';
   const FIDUCIA_RADICI = (window.SN_MSG?.MSG?.FIDUCIA_RADICI) || 'fiducia_radici';
-  const MERGE_APPROVAL_APPROVE = (window.SN_MSG?.MSG?.MERGE_APPROVAL_APPROVE) || 'merge_approval_approve';
-  const MERGE_APPROVAL_DISCARD = (window.SN_MSG?.MSG?.MERGE_APPROVAL_DISCARD) || 'merge_approval_discard';
   const MERGE_APPROVALS_CHANGED = (window.SN_MSG?.MSG?.MERGE_APPROVALS_CHANGED) || 'merge_approvals_changed';
   const FEEDBACK_SENDER_FLAG = (window.SN_MSG?.MSG?.FEEDBACK_SENDER_FLAG) || 'feedback_sender_flag';
 
@@ -1951,91 +636,19 @@
     mgChannelSection.hidden = false;
   }
 
-  // ── Fusioni in attesa del via libera (docs/SPEC-RIDISEGNO-MAX.md §10) ─────────
-  //
-  // UNA FUSIONE FERMA È UNA SEGNALAZIONE COL QUADRATO ROSSO (contratto
-  // 2026-09-13). Prima viveva in un riquadro suo, in cima ai Ricevuti: due
-  // posti per la stessa pratica — la scheda del feedback da una parte, il ramo
-  // che ne è uscito dall'altra — e nessuno dei due diceva dell'altro. Adesso
-  // la richiesta si apre dal quadrato della scheda, coi tasti Approva/Scarta
-  // di sempre (il disegno resta del modulo condiviso, src/shared/mergeApprovals.js).
-  //
-  // Restano fuori le richieste che non nascono da una segnalazione — un ramo
-  // locale chiuso con `npm run finish`, che un numero non ce l'ha: non hanno
-  // una scheda dove vivere, e finiscono in Automazioni con gli stessi tasti.
-  // Nasconderle sarebbe un ramo fermo per sempre senza dirlo.
-  //
-  // Le decisioni già prese restano elencate nel Log: un'eccezione ai controlli
-  // di sicurezza deve lasciare una traccia che si può guardare. In Automazioni
-  // costringevano a scorrere prima delle impostazioni (#1110).
-  const mgMergeApprovalsOrphans = document.getElementById('mgMergeApprovalsOrphans');
-  const mgMergeApprovalsRecent = document.getElementById('mgMergeApprovalsRecent');
-  const mgMergeApprovalsPreapproved = document.getElementById('mgMergeApprovalsPreapproved');
-  const mgFusioniSection = document.getElementById('mgFusioniSection');
-  const mgFusioniEmpty = document.getElementById('mgFusioniEmpty');
-
-  // La colonna delle fusioni decise si mostra solo con un elenco letto davvero:
-  // prima, o a lettura fallita, un «nessuna» sarebbe un dato inventato.
-  function aggiornaSezioneFusioni(letto) {
-    if (!mgFusioniSection) return;
-    mgFusioniSection.hidden = !letto;
-    if (!mgFusioniEmpty) return;
-    const vuota = [mgMergeApprovalsRecent, mgMergeApprovalsPreapproved].every((el) => !el || el.hidden);
-    mgFusioniEmpty.hidden = !vuota;
-  }
-
-  // Gli elenchi del server come sono arrivati: quadrati e bordi li leggono da qui, così una
-  // scheda aperta ridisegna senza rileggere.
-  let fusioni = { pending: [], failed: [], recent: [], preapproved: [] };
-  let fusioniLette = false;
-  let fusioniOk = false;      // l'ultima lettura delle fusioni è riuscita: senza, Routine non dice numeri
-  // L'esito di quel tentativo, per richiesta: il riquadro in basso e la riga
-  // del dettaglio sono un posto solo, e chi arriva dopo cancella chi c'era.
-  const esitiTentati = new Map();
-  // Al più un'approvazione in volo per richiesta: tasto, segno e segno da fuori aspettano la
-  // stessa, e una card disegnata nel frattempo la mostra coi tasti spenti (#702).
-  const approvazioniInVolo = new Map();
-  const IN_VOLO = { kind: 'wait', text: 'Fusione già in corso: il server ci sta lavorando…' };
-  function approvaUnaVolta(req, attesa) {
-    const gia = approvazioniInVolo.get(req.id);
-    if (gia) return gia.risposta;
-    const UI = window.SN_MERGE_APPROVALS;
-    const risposta = Promise.resolve()
-      .then(() => sendToMain({ type: MERGE_APPROVAL_APPROVE, id: req.id }))
-      .catch((e) => ({ ok: false, error: e?.message || String(e) }));
-    // L'istante del sì: una card ridisegnata a metà volo conta il tempo da qui (#2250).
-    const volo = { risposta, attesa, daMs: Date.now() };
-    approvazioniInVolo.set(req.id, volo);
-    // Registrata per prima: chi aspetta la stessa risposta trova già l'esito al suo posto.
-    risposta.then((reply) => {
-      approvazioniInVolo.delete(req.id);
-      if (UI) esitiTentati.set(req.id, UI.outcomeMessage(reply, req));
-      statoFusioniCambiato();
-    });
-    if (UI) UI.seguiSulPosto(document, req.id, volo);
-    statoFusioniCambiato();
-    return risposta;
-  }
-
-  // Dove sta una richiesta ferma, per le frasi che dicono se aspetta l'owner: in volo, già
-  // decisa (fusa, scartata, sostituita) in attesa della rilettura, o ferma davvero (null).
-  function statoRichiesta(req) {
-    if (!req) return null;
-    if (approvazioniInVolo.has(req.id)) return 'volo';
-    const UI = window.SN_MERGE_APPROVALS;
-    return UI && UI.richiestaChiusa(esitiTentati.get(req.id)) ? 'decisa' : null;
-  }
-  function opzioniLivelli(fb) {
-    return { fusioni, fusioniLette: fusioniOk, dettaglioLetto: !FB.soloLista(fb), statoRichiesta };
-  }
-  // Una richiesta che parte, arriva o viene decisa cambia lista, quadrato in cima e testo del pannello insieme: un
-  // segno rimasto indietro direbbe «bloccato» su una fusione in volo.
-  function statoFusioniCambiato() {
-    if (dataLoaded) ridisegnaListaAlSuoPosto();
-    const fb = selectedId && allFeedbacks.find((f) => f._id === selectedId);
-    if (fb) LIVELLI.renderLivelliRow(fb);
-    LIVELLI.aggiornaTestoQuadrato();
-  }
+  // Le fusioni in attesa del via libera (#634): manageFusioni.js.
+  const FUSIONI = window.SN_MANAGE_FUSIONI.init({
+    mgSideBody, FB, MR, sendToMain, descriviFeedbackDi, apriFeedbackDi, updateSezioniCounts, segnaArrivi,
+    ridisegnaListaAlSuoPosto,
+    get isAdmin() { return isAdmin; },
+    get allFeedbacks() { return allFeedbacks; },
+    get dataLoaded() { return dataLoaded; },
+    get selectedId() { return selectedId; },
+    get livelloAperto() { return livelloAperto; },
+    get LIVELLI() { return LIVELLI; },
+    get LIVE() { return LIVE; },
+    get live() { return live; },
+  });
 
   // Dall'etichetta al feedback vero, già in questa dashboard. Per id quando c'è: un numero può essere di più documenti
   // (#1517), e il sì dell'owner vale per l'id. Senza id vale il numero, solo se è di uno. Se non è in lista, nulla.
@@ -2082,154 +695,6 @@
     else if (!LIST_TABS.includes(schedaAttiva())) selectTab(currentTab);
     openDetail(fb._id);
     return true;
-  }
-
-  // `already` è l'elenco già pronto quando ad avvisare è il main: una pagina aperta deve
-  // accorgersi di una richiesta nuova. Le opzioni sono del modulo condiviso: stesso esito.
-  function opzioniFusioni(extra) {
-    const UI = window.SN_MERGE_APPROVALS;
-    return Object.assign({
-      onDone: () => { setTimeout(() => loadMergeApprovals(null, { fresco: true }), 1200); },
-      esitoIniziale: (req) => esitiTentati.get(req.id) || null,
-      inVolo: (req) => approvazioniInVolo.get(req.id) || null,
-      // L'esito resta scritto anche se la card si ridisegna appena la conferma è finita.
-      onApprove: (req) => approvaUnaVolta(req, null),
-      onDiscard: (req) => decidiFusione(MERGE_APPROVAL_DISCARD, req),
-      onFeedback: (req) => apriFeedbackDi(req.feedbackId, UI ? UI.feedbackNum(req) : ''),
-      descriviFeedback: (req) => descriviFeedbackDi(req.feedbackId, UI ? UI.feedbackNum(req) : ''),
-    }, extra || {});
-  }
-
-  // Uno scarto in volo è una decisione già presa: il segno arrivato intanto non la fonde.
-  const scartiInVolo = new Set();
-  async function decidiFusione(type, req) {
-    const UI = window.SN_MERGE_APPROVALS;
-    scartiInVolo.add(req.id);
-    let reply;
-    try { reply = await sendToMain({ type, id: req.id }); } finally { scartiInVolo.delete(req.id); }
-    if (UI) esitiTentati.set(req.id, UI.outcomeMessage(reply, req));
-    statoFusioniCambiato();
-    return reply;
-  }
-
-  // Il segno manda a fondere solo ciò che aspetta davvero: in volo o già decisa da qui, il
-  // server la rifiuterebbe e la pagina direbbe un esito falso (#702).
-  function daDecidere(req) {
-    return !scartiInVolo.has(req.id) && statoRichiesta(req) !== 'decisa';
-  }
-
-  // I ridisegni automatici del pannello aspettano che una conferma a metà finisca (#550).
-  function quandoPannelloLibero(fn) {
-    const UI = window.SN_MERGE_APPROVALS;
-    if (UI && mgSideBody) UI.quandoLibera(mgSideBody, fn);
-    else fn();
-  }
-
-  // Le richieste ferme che NON hanno una scheda in questa lista. Finché i
-  // feedback non sono arrivati la lista è vuota e ci finiscono tutte: meglio
-  // mostrarle due volte per un istante che perderne una.
-  function fusioniOrfane() {
-    const ferme = (fusioni.pending || []).concat(fusioni.failed || []);
-    return MR.fusioniSenzaFeedback(ferme, allFeedbacks);
-  }
-
-  function renderFusioniOrfane() {
-    const UI = window.SN_MERGE_APPROVALS;
-    if (!mgMergeApprovalsOrphans || !UI) return 0;
-    const orfane = fusioniOrfane();
-    const inAttesa = orfane.filter((r) => !r.used);
-    const fallite = orfane.filter((r) => r.used);
-    return UI.render(mgMergeApprovalsOrphans, opzioniFusioni({
-      requests: inAttesa, failed: fallite,
-    }));
-  }
-
-  // `fresco`: dopo una decisione, che cambia gli elenchi; senza, il main risponde con la copia letta da poco (#2470).
-  let fusioniRiletturaTimer = null;
-  async function loadMergeApprovals(already, { fresco = false, dalGiro = false } = {}) {
-    const UI = window.SN_MERGE_APPROVALS;
-    if (!UI) return 0;
-    const spegni = () => {
-      fusioni = { pending: [], failed: [], recent: [], preapproved: [] };
-      fusioniOk = false;
-      if (mgMergeApprovalsOrphans) {
-        mgMergeApprovalsOrphans.replaceChildren();
-        mgMergeApprovalsOrphans.hidden = true;
-      }
-      if (mgMergeApprovalsRecent) {
-        mgMergeApprovalsRecent.replaceChildren();
-        mgMergeApprovalsRecent.hidden = true;
-      }
-      if (mgMergeApprovalsPreapproved) {
-        mgMergeApprovalsPreapproved.replaceChildren();
-        mgMergeApprovalsPreapproved.hidden = true;
-      }
-      aggiornaSezioneFusioni(false);
-      riflettiFusioni();
-      return 0;
-    };
-    if (!isAdmin) return spegni();
-    let r = already || null;
-    try {
-      if (!r) r = await sendToMain({ type: MERGE_APPROVALS_GET, ...(fresco ? { fresco: true } : {}) });
-    } catch (err) {
-      console.error('[manage] fusioni in attesa:', err);
-      return spegni();
-    }
-    if (!r || r.ok === false) return spegni();
-    // Un cambio di stato visto dal giro può voler dire una richiesta appena aperta dal server, che la copia del main
-    // non ha ancora: la si richiede quando la copia scade.
-    if (dalGiro && r.daCopia && Number(r.scadeTraMs) > 0 && !fusioniRiletturaTimer) {
-      fusioniRiletturaTimer = setTimeout(() => { fusioniRiletturaTimer = null; loadMergeApprovals(); }, Number(r.scadeTraMs) + 500);
-    }
-    // Una richiesta nuova sposta la pratica nei Ricevuti: quello è un arrivo come un cambio di stato.
-    // Non alla prima lettura, dove niente è «arrivato» mentre la pagina era aperta.
-    const primaDelleFusioni = fusioniLette ? live.fotoSezioni() : null;
-    fusioni = LIVE.fusioniDa(r, fusioni);
-    fusioniLette = true;
-    fusioniOk = true;
-    if (primaDelleFusioni && dataLoaded) segnaArrivi(primaDelleFusioni, allFeedbacks);
-    // Una richiesta che non c'è più non ha un esito da raccontare.
-    const vive = new Set(fusioni.pending.concat(fusioni.failed).map((req) => req.id));
-    for (const id of Array.from(esitiTentati.keys())) if (!vive.has(id)) esitiTentati.delete(id);
-    const n = renderFusioniOrfane();
-    // Una richiesta nuova deve vedersi subito, senza riaprire la pagina.
-    riflettiFusioni();
-    updateSezioniCounts();
-    UI.renderRecent(mgMergeApprovalsRecent, { recent: r.recent || [] });
-    // Le fuse senza chiedere: il controllo a posteriori del lavoro fidato e dei rami di prima. Quando il main avvisa
-    // di un cambiamento manda solo l'elenco in attesa: quello che c'era resta finché non si rilegge.
-    if (mgMergeApprovalsPreapproved && (Array.isArray(r.preapproved) || !already)) {
-      UI.renderPreapproved(mgMergeApprovalsPreapproved, {
-        preapproved: r.preapproved || [],
-        preapprovedTotal: r.preapprovedTotal,
-        onFeedback: (req) => apriFeedbackDi(req.feedbackId, UI.feedbackNum(req)),
-        descriviFeedback: (req) => descriviFeedbackDi(req.feedbackId, UI.feedbackNum(req)),
-      });
-    }
-    aggiornaSezioneFusioni(true);
-    return n;
-  }
-
-  // Un cambiamento nelle fusioni si vede in due posti insieme: il quadrato della scheda aperta e
-  // le card della lista (una fusione ferma le colora come un blocco).
-  function riflettiFusioni() {
-    if (selectedId && allFeedbacks.some((f) => f._id === selectedId)) {
-      const fb = allFeedbacks.find((f) => f._id === selectedId);
-      LIVELLI.renderLivelliRow(fb);
-      ridisegnaPannelloAperto();
-    }
-    if (dataLoaded) ridisegnaListaAlSuoPosto();
-  }
-
-  // Il pannello aperto su un livello si riempie di nuovo: se era il quadrato,
-  // dentro c'è una richiesta che potrebbe non esistere più, o che sta fondendo.
-  function ridisegnaPannelloAperto() {
-    if (!livelloAperto) return;
-    quandoPannelloLibero(() => {
-      const ora = selectedId && allFeedbacks.find((f) => f._id === selectedId);
-      if (ora && livelloAperto) LIVELLI.openSidebarLivello(ora, livelloAperto);
-    });
   }
 
   async function loadChannelLog() {
@@ -2392,7 +857,7 @@
     if (!fb) return;
     if (soloNonFidate && MR.isFidato(fb)) impostaSoloNonFidate(false);
     if (!livelliScelti.length || MR.manageTabFor(fb, opzSezioni()) !== 'inbox') return;
-    if (!MR.filtraLivelli([fb], livelliScelti, { releasedVersion, fusioni }).length) livelliScelti = [];
+    if (!MR.filtraLivelli([fb], livelliScelti, { releasedVersion, fusioni: FUSIONI.fusioni }).length) livelliScelti = [];
   }
 
   // ── «Solo non fidate» (#1575): un tasto nella testa della lista e uno in quella delle Domande, uno stato ─────
@@ -2427,7 +892,7 @@
     const show = currentTab === 'inbox' && !searchMode && sezioniAttendibili();
     mgLivelliFiltro.hidden = !show;
     if (!show) return;
-    const n = dataLoaded ? MR.contaLivelliRicevuti(allFeedbacks, { releasedVersion, fusioni, soloNonFidate }) : null;
+    const n = dataLoaded ? MR.contaLivelliRicevuti(allFeedbacks, { releasedVersion, fusioni: FUSIONI.fusioni, soloNonFidate }) : null;
     mgLivelliFiltro.querySelectorAll('.mg-livello-btn').forEach((b) => {
       const l = b.dataset.livello;
       b.setAttribute('aria-pressed', livelliScelti.includes(l) ? 'true' : 'false');
@@ -3016,7 +1481,7 @@
 
     // Routine: le fusioni senza segnalazione che aspettano il via libera in Automazioni. Zero non si scrive:
     // la sezione non è vuota, contiene le automazioni.
-    const orfane = fusioniOk && dataLoaded ? fusioniOrfane().filter((r) => !r.used).length : 0;
+    const orfane = FUSIONI.fusioniOk && dataLoaded ? FUSIONI.fusioniOrfane().filter((r) => !r.used).length : 0;
     scrivi('routine', orfane ? `(${orfane})` : '', orfane ? `${orfane} fusioni aspettano il tuo via libera in Automazioni` : '');
     const tabAuto = mgTabs.querySelector('.mg-tab[data-tab="automation"]');
     if (tabAuto) {
@@ -3061,7 +1526,7 @@
       setListHead(SENZA_SEZIONI_LABEL, dataLoaded ? currentList.length : null);
       updateTabCounts();
       renderListBody();
-      renderFusioniOrfane();
+      FUSIONI.renderFusioniOrfane();
       return;
     }
 
@@ -3127,7 +1592,7 @@
     renderListBody();
     // Chi è «senza feedback» dipende da quali feedback ci sono: quando la lista cambia,
     // l'elenco in Automazioni si rifà, o una richiesta si leggerebbe due volte.
-    renderFusioniOrfane();
+    FUSIONI.renderFusioniOrfane();
     caricaAttesiFuori();
   }
 
@@ -3289,7 +1754,7 @@
     openDetail(fb._id);
     const livello = fermo === 'L4' || fermo === 'L5' ? fermo.toLowerCase() : '';
     const ora = allFeedbacks.find((f) => f._id === fb._id) || fb;
-    if (livello && MR.livelloPer(ora, livello, opzioniLivelli(ora))) LIVELLI.openSidebarLivello(ora, livello);
+    if (livello && MR.livelloPer(ora, livello, FUSIONI.opzioniLivelli(ora))) LIVELLI.openSidebarLivello(ora, livello);
   }
 
   // La domanda si apre nella sua sezione; se non si trova si apre il feedback, che lo dice, invece di non fare niente.
@@ -3346,7 +1811,7 @@
     const m = fb && fb.localOnly;
     if (!m) return '';
     const quando = Number(m.at) > 0 ? ` il ${formatDateTime(new Date(Number(m.at)).toISOString())}` : '';
-    const aperto = !MR.praticaChiusa(fb, { releasedVersion, fusioni });
+    const aperto = !MR.praticaChiusa(fb, { releasedVersion, fusioni: FUSIONI.fusioni });
     // Le routine prendono un lavoro server solo fidato (#2217): a uno non fidato la riga non promette niente.
     const cosa = aperto && !MR.isFidato(fb) ? 'Lavoro server non fidato: nessuna routine lo prende finché non lo segni fidato.'
       : aperto ? 'Lavoro server. Lo prendono le routine se in Automazioni i lavori server sono accesi, altrimenti una sessione locale.'
@@ -4274,7 +2739,7 @@
     const domandeGiaDisegnate = ridisegno && attesaDisegnata === fb._id;
     attesaDisegnata = rispostaOfferta(fb) ? fb._id : null;
     if (ridisegno && livelloAperto) {
-      quandoPannelloLibero(() => {
+      FUSIONI.quandoPannelloLibero(() => {
         if (selectedId !== fb._id || !livelloAperto) return;
         riapriPannelloLivello(allFeedbacks.find((f) => f._id === fb._id) || fb);
       });
@@ -4306,7 +2771,7 @@
   // azzurri nati prima, dove il sì dell'owner vale anche alla fusione: un segnalato si guarda prima.
   const TITOLO_LAVORO_LOCALE = `Diventa un lavoro server e torna nella ${TAB_LABELS.queue}. Lo lavorano le routine se in Automazioni i lavori server sono accesi, altrimenti una sessione. La fusione non aspetta il tuo sì.`;
   function titoloLavoroLocale(fb) {
-    const c = MR.localApprovalCheck(fb, { releasedVersion, fusioni });
+    const c = MR.localApprovalCheck(fb, { releasedVersion, fusioni: FUSIONI.fusioni });
     return c.segnalato ? `${TITOLO_LAVORO_LOCALE} Attenzione: ${c.segnalato}, guardalo prima.` : TITOLO_LAVORO_LOCALE;
   }
 
@@ -4522,7 +2987,7 @@
     return allFeedbacks.find((f) => f._id === id) || attesiFuori.get(id);
   }
   function opzSezioni(extra) {
-    return Object.assign({ releasedVersion, fusioni, fusioniLette: fusioniOk, statoRichiesta, trovaAtteso }, extra);
+    return Object.assign({ releasedVersion, fusioni: FUSIONI.fusioni, fusioniLette: FUSIONI.fusioniOk, statoRichiesta: FUSIONI.statoRichiesta, trovaAtteso }, extra);
   }
   // Gli aspettati più vecchi della finestra caricata: una lettura, poi la lista si ridisegna con il loro stato.
   function caricaAttesiFuori() {
@@ -5867,7 +4332,7 @@
   // La fila dei livelli e i loro pannelli laterali (#634): manageLivelli.js.
   const LIVELLI = window.SN_MANAGE_LIVELLI.init({
     mgForme, mgClasse, mgSideBody, FORME_SVG, TAB_LABELS, FB, MR, senderLabel, sendToMain, formatDateTime,
-    opzioniLivelli, feedbacksColNumero, apriFeedbackDi, opzioniFusioni, loadMergeApprovals, ridisegnaPannelloAperto,
+    opzioniLivelli: FUSIONI.opzioniLivelli, feedbacksColNumero, apriFeedbackDi, opzioniFusioni: FUSIONI.opzioniFusioni, loadMergeApprovals: FUSIONI.loadMergeApprovals, ridisegnaPannelloAperto: FUSIONI.ridisegnaPannelloAperto,
     formatDate, daysAgo, apriMenu, statoLeggibile, segnoFermataHtml, fiduciaSegnoHtml, startCardEvaluating,
     stopCardEvaluating, openDetail, opzSezioni, ACTION_TITLE, TITOLO_CORREZIONE, applyAction, leggiSegno,
     disegnaSegnoMittente, setManageMsg, rispostaOfferta, pannelloRisposta, verdictByName, openSidebar, closeSidebar,
@@ -6396,7 +4861,7 @@
       // statistiche seguono anche questo giro (feedback #496).
       if (giro && live.inVista()) STATISTICHE.fsSegueLive([], []).catch(() => {});
     },
-    rileggiFusioni: () => { if (isAdmin) loadMergeApprovals(null, { dalGiro: true }); },
+    rileggiFusioni: () => { if (isAdmin) FUSIONI.loadMergeApprovals(null, { dalGiro: true }); },
     avvisi: (testo) => segnaAvvisoGiro(testo),
     segno: () => { aggiornaSegnoFerma(); domandeDalVivo(); },
     quandoInVista: () => domandeDalVivo(),
@@ -6665,21 +5130,21 @@
       }
     },
     isLiveOn() { return live.acceso(); },
-    setAdmin(v) { setIsAdmin(!!v); applyAutoModeGate(); },
+    setAdmin(v) { setIsAdmin(!!v); AUTOMAZIONI.applyAutoModeGate(); },
     // Ri-legge i contatori del verificatore dalla fonte (IPC) — per i test.
-    loadCaps,
-    loadClassi,
+    loadCaps: AUTOMAZIONI.loadCaps,
+    loadClassi: FASI.loadClassi,
     // Ri-legge le scelte sulle sessioni delle routine (IPC) — per i test.
-    loadSessions,
+    loadSessions: AUTOMAZIONI.loadSessions,
     // Ri-legge le pause in corso degli account e della routine server (IPC) — per i test.
-    loadPause,
+    loadPause: AUTOMAZIONI.loadPause,
     // Ri-legge modello e sforzo per fase (IPC) — per i test.
-    loadRoleModels,
+    loadRoleModels: FASI.loadRoleModels,
     // Ri-legge il timeout dei giudici (IPC) — usato dai test dopo lo stub.
-    loadJudgeTimeout,
+    loadJudgeTimeout: FASI.loadJudgeTimeout,
     // Ri-legge la config dell'automatica (IPC): interruttore master, mappa dei
     // mittenti auto-approvati, lavori server — usato dai test.
-    loadAutoMode,
+    loadAutoMode: AUTOMAZIONI.loadAutoMode,
     setTab(tab) { selectTab(tab); },
     setSezione(sezione) { if (schedaPerSezione[sezione]) selectTab(schedaPerSezione[sezione]); },
     sezioneAttiva() { return sezioneAttiva; },
@@ -6731,7 +5196,7 @@
   // richiesta già decisa o appena arrivata renderebbe la sezione una
   // fotografia vecchia.
   document.addEventListener('mg-scheda', (e) => {
-    if (['automation', 'inbox', 'log'].includes(e.detail.tab)) loadMergeApprovals();
+    if (['automation', 'inbox', 'log'].includes(e.detail.tab)) FUSIONI.loadMergeApprovals();
   });
 
   // Scheda «Statistiche feedback» (#496, #998): manageStatistiche.js.
@@ -6761,7 +5226,7 @@
   // `npm run finish`, o decisa da un'altra finestra).
   if (window.filo?.onBroadcast) {
     window.filo.onBroadcast((m) => {
-      if (m && m.type === MERGE_APPROVALS_CHANGED) loadMergeApprovals(m);
+      if (m && m.type === MERGE_APPROVALS_CHANGED) FUSIONI.loadMergeApprovals(m);
     });
   }
 
@@ -6774,11 +5239,11 @@
   window.__mgTest.loadWorkerLog = loadWorkerLog;
   window.__mgTest.renderChannelLog = renderChannelLog;
   // Rilettura via IPC dopo lo stub (in test non c'è né sessione proprietario né server).
-  window.__mgTest.loadMergeApprovals = loadMergeApprovals;
+  window.__mgTest.loadMergeApprovals = FUSIONI.loadMergeApprovals;
   // Quale forma è aperta e quali richieste di fusione la pagina ha in mano (per gli spec).
   window.__mgTest.openSidebarLivello = LIVELLI.openSidebarLivello;
   window.__mgTest.livelloAperto = () => livelloAperto;
-  window.__mgTest.getFusioni = () => fusioni;
+  window.__mgTest.getFusioni = () => FUSIONI.fusioni;
 
   // Icone iniettate da JS così restano nel tema di Filo (SVG outline, currentColor) invece di un
   // glifo emoji.
@@ -6821,7 +5286,7 @@
     injectSearchIcons();
     await colonne.carica();
     await refreshAuth();
-    applyAutoModeGate();
+    AUTOMAZIONI.applyAutoModeGate();
     // In parallelo e senza che una fallita fermi le altre (ognuna gestisce già
     // il proprio errore; allSettled è la cintura).
     impostazioniAvviate = true;
