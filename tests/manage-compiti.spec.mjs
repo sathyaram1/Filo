@@ -66,7 +66,7 @@ async function apri(openTab, { owner = true, elenco = null, falliscono = false, 
         cp.inviati.push(msg);
         const c = Object.assign({ id: 'C-9', numero: 9, tipo: 'manuale', stato: 'aperto', aperto: true, fiducia: 'fidato', creatoIl: Date.now(), biglietti: [] }, msg.compito);
         cp.aperti = cp.aperti.concat([c]).sort((a, b) => b.urgenza - a.urgenza);
-        return { ok: true, id: 'C-9' };
+        return Object.assign({ ok: true, id: 'C-9' }, cp.avviso ? { avviso: cp.avviso } : {});
       }
       if (msg && msg.type === 'compito_annulla') {
         cp.inviati.push(msg);
