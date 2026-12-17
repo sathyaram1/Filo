@@ -143,6 +143,7 @@ require(path.join(SHARED, 'cmdClassify.js')); // #2493 — carica da sé le sue 
 require(path.join(SHARED, 'targetClassify.js')); // #780 — il livello di un gesto sulle altre applicazioni, dal bersaglio
 require(path.join(SHARED, 'urlNav.js'));  // #398 — testo→indirizzo (normalizeUrl/looksLikeAddress), condiviso main+dashboard
 require(path.join(SHARED, 'guardianoStatico.js')); // #810 — forme dei segreti: prima della porta delle uscite
+require(path.join(SHARED, 'guardiano.js')); // #536 — la domanda del guardiano di uscita e la regola del modello diverso
 require(path.join(SHARED, 'campiSegreti.js')); // #810.7 — campi che non vanno al modello: il main li cerca anche nei riquadri
 require(path.join(SHARED, 'indirizziDelComando.js')); // #2293 — gli indirizzi di un comando: prima della porta delle uscite
 require(path.join(SHARED, 'urlExfil.js'));
