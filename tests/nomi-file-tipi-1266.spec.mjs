@@ -13,6 +13,7 @@ import { confirmText } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { pdf } from './helpers/documentiFinti.mjs';
+import { movHevc } from './fixtures/nomi-file/movHevc.mjs';
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 
