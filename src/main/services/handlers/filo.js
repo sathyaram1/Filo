@@ -951,7 +951,6 @@ module.exports = function register(on, ctx) {
   // #2097 — dalla suoneria (tasto destro sull'avviso, carta della home). Le stesse strade a parole: MODIFICA_SVEGLIA.
   on(MSG.FILO_SNOOZE_TIMER, soloFilo(async (msg) => {
     const minuti = Math.round(Number(msg.minuti) || 0);
-    if (!(minuti > 0 && minuti <= 24 * 60)) return { ok: false, error: 'minuti' };
     const r = await FiloMem.ripartiTimer(String(msg.id || ''), { ms: minuti * 60_000 });
     broadcastLiveUpdate();
     return { ok: !!r.timer, timers: r.list };
