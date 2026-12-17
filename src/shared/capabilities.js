@@ -48,7 +48,7 @@
     {
       id: 'new-tab', title: 'Apri una nuova scheda', category: 'navigation',
       desc: 'Apre una nuova scheda sulla home di Filo. Ogni finestra ne tiene una già caricata, quindi compare subito.',
-      invoke: 'Pulsante "+" nella barra delle schede, l\'icona «Nuova scheda» della barra laterale, oppure la scorciatoia Ctrl+T (Cmd+T su Mac) — che funziona anche mentre stai guardando un sito. Su Mac, con Filo acceso e nessuna sua finestra aperta, Cmd+T ridà la finestra con le sue schede e una scheda nuova davanti.',
+      invoke: 'Pulsante "+" nella barra delle schede, il tasto destro sulla parte vuota della fila (che ha anche «Riapri scheda chiusa» e la barra laterale; lo stesso menu si apre da ogni punto della fila senza un menu suo), l\'icona «Nuova scheda» della barra laterale, oppure la scorciatoia Ctrl+T (Cmd+T su Mac) — che funziona anche mentre stai guardando un sito. Su Mac, con Filo acceso e nessuna sua finestra aperta, Cmd+T ridà la finestra con le sue schede e una scheda nuova davanti.',
     },
     {
       id: 'close-tab', title: 'Chiudi le schede', category: 'navigation',
