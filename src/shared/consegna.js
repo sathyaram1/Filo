@@ -51,7 +51,9 @@
     { chiave: 'fusione', nome: 'chi può fondere o è fidato',
       app: [r('^src/shared/(mergeApprovals|mittenti|ambiti)\\.js$'), r('^src/main/services/(mergeApprovalSignal|cancelloOwner)\\.js$'),
         r('^scripts/(fiducia-[^/]*|finish-local|branch-integrity|merge-gate)\\.mjs$'), r('^\\.github/workflows/')],
-      server: [r('^functions/src/(fiducia[^/]*|fermoFiducia|autoApprove|ambitiApprovati)\\.js$'), r('^functions/src/l5/'),
+      // Anche chi decide la fiducia di un feedback o di una risposta: alla nascita, dalle radici, dalla conferma (#2508).
+      server: [r('^functions/src/(fiducia[^/]*|fermoFiducia|autoApprove|ambitiApprovati|nascita|mittente|fidatoDallOwner|radici[^/]*)\\.js$'),
+        r('^functions/src/domande/(modello|fiduciaAperte|conferma)\\.js$'), r('^functions/src/l5/'),
         r('^functions/src/routine/(mergeGate|ownerMerge|mergeApprovals|fusioneServer|ownerFiducia|fiduciaSessione)\\.js$'),
         r('^\\.github/workflows/')] },
   ].map((z) => Object.freeze(z)));
