@@ -6,7 +6,7 @@
 
   const REGOLAZIONI = Object.freeze(['luce', 'contrasto', 'saturazione', 'calore']);
   const FILTRI = Object.freeze([
-    Object.freeze({ id: 'nessuno', nome: 'Originale', css: '' }),
+    Object.freeze({ id: 'nessuno', nome: 'Nessuno', css: '' }),
     Object.freeze({ id: 'bn', nome: 'Bianco e nero', css: 'grayscale(1)' }),
     Object.freeze({ id: 'seppia', nome: 'Seppia', css: 'sepia(0.85)' }),
     Object.freeze({ id: 'vivido', nome: 'Vivido', css: 'saturate(1.45) contrast(1.08)' }),
