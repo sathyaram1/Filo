@@ -34,7 +34,7 @@
     const elenco = Array.isArray(s.schede) ? s.schede : [];
     const nomi = s.nomi || {};
     nomina(nuova, String(nomi.nuova || 'Nuova scheda'));
-    nomina(esci, String(nomi.esci || 'Esci da schermo intero'));
+    nomina(esci, String(nomi.esci || ''));
     const frammento = document.createDocumentFragment();
     for (const t of elenco) {
       const el = document.createElement('div');
