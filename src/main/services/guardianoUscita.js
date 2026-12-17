@@ -137,7 +137,7 @@ function sitoDi(fonte, azioni = []) {
     if (!f || f.chiave !== k) continue;
     let u = '';
     try { u = L.indirizzoDi(a) || a.url || ''; } catch (_) { u = (a && a.url) || ''; }
-    try { return new URL(String(u)).hostname; } catch (_) { /* senza indirizzo si guarda la prima prima */ }
+    try { return new URL(String(u)).hostname; } catch (_) { /* senza indirizzo si guarda quella prima */ }
   }
   return '';
 }
