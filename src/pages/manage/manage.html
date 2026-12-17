@@ -998,6 +998,7 @@
     .mg-sort-btn--active { color: var(--sn-accent); }
     /* Menu contestuale di ordinamento (sn-select-pop appeso al body). */
     .mg-ctxmenu { position: fixed; right: auto; top: auto; min-width: 180px; }
+    .mg-ctxmenu-nota { max-width: 320px; padding: 6px 10px 4px; font-size: 12px; color: var(--sn-muted); border-top: 1px solid var(--sn-border); }
     .mg-col-body {
       flex: 1 1 0; overflow-y: auto; padding: 8px;
     }
@@ -1799,7 +1800,13 @@
     }
     .mg-crediti > .mg-cr-avviso { grid-column: 1 / -1; margin: 0; }
     .mg-cr-riga { font-size: 12px; color: var(--sn-muted); margin: 0 0 14px; min-height: 1.4em; }
-    .mg-cr-campo + .mg-cr-campo { margin-top: 16px; }
+    .mg-cr-campo + .mg-cr-campo, .mg-auto-field-row + .mg-cr-campo { margin-top: 16px; }
+    /* «Ho resettato» accanto al nome dell'account: la riga sotto cambia lunghezza, il tasto non si sposta. */
+    .mg-crediti .mg-cr-testa { margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--sn-border); align-items: center; }
+    .mg-crediti .mg-cr-testa h2 { margin: 0; padding: 0; border: 0; }
+    .sn-page .mg-cr-testa button.sn-btn { margin-left: auto; padding: 2px 10px; font-size: 11.5px; }
+    .mg-cr-reset-msg { display: block; margin: 0 0 6px; }
+    .mg-cr-reset-msg:empty { display: none; }
     .mg-cr-account .mg-auto-field-label { font-size: 13px; }
     .mg-crediti .mg-auto-field-row { flex-wrap: wrap; }
     .mg-cr-account .mg-cr-campo .mg-auto-field-row { margin-top: 6px; }
@@ -2720,7 +2727,12 @@
     <section class="mg-panel" id="panel-crediti" data-panel="crediti">
       <div class="mg-crediti" id="mgCrRoot">
         <section class="mg-auto-block mg-cr-account" data-account="A">
-          <h2>Account A</h2>
+          <div class="mg-auto-field-row mg-cr-testa">
+            <h2>Account A</h2>
+            <button type="button" class="sn-btn" id="mgCrResetA" data-account="A"
+              title="Hai resettato su claude.ai la settimana di A: i dollari ripartono da zero da adesso">Ho resettato</button>
+          </div>
+          <p class="mg-action-msg mg-cr-reset-msg" id="mgCrResetAMsg" role="status"></p>
           <p class="mg-cr-riga" id="mgCrRigaA" role="status"></p>
           <div class="mg-cr-campo" data-campo="riservaA">
             <label class="mg-auto-field-label" for="mgCrRiservaA"
@@ -2744,7 +2756,12 @@
           </div>
         </section>
         <section class="mg-auto-block mg-cr-account" data-account="B">
-          <h2>Account B</h2>
+          <div class="mg-auto-field-row mg-cr-testa">
+            <h2>Account B</h2>
+            <button type="button" class="sn-btn" id="mgCrResetB" data-account="B"
+              title="Hai resettato su claude.ai la settimana di B: i dollari ripartono da zero da adesso">Ho resettato</button>
+          </div>
+          <p class="mg-action-msg mg-cr-reset-msg" id="mgCrResetBMsg" role="status"></p>
           <p class="mg-cr-riga" id="mgCrRigaB" role="status"></p>
           <div class="mg-cr-campo" data-campo="tettoB">
             <label class="mg-auto-field-label" for="mgCrTettoB"
@@ -2769,14 +2786,25 @@
         </section>
         <section class="mg-auto-block mg-cr-campo" data-campo="usdPer100">
           <h2 id="mgCrTaraturaTitolo"
-            title="Quanti dollari di listino valgono una settimana intera di un account: senza una lettura della barra di stato la percentuale si stima così. Vuoto: 2.150 $.">Taratura</h2>
-          <p class="mg-cr-riga">Dollari per una settimana intera, su A e su B.</p>
+            title="Quanti dollari di listino valgono una settimana intera di un account: senza una lettura della barra di stato la percentuale si stima così. Una quota finita o superata la misura da sé; il tuo numero vince finché non arriva una misura nuova. Vuoto: 2.150 $.">Taratura</h2>
+          <p class="mg-cr-riga" id="mgCrTaraturaRiga">Dollari per una settimana intera, su A e su B.</p>
           <div class="mg-auto-field-row">
             <input type="text" id="mgCrTaratura" class="mg-auto-number" inputmode="decimal" autocomplete="off"
               placeholder="2150" aria-labelledby="mgCrTaraturaTitolo" aria-describedby="mgCrTaraturaMsg" />
             <span class="mg-cr-unita">$</span>
             <button type="button" class="sn-btn" id="mgCrTaraturaSave">Salva</button>
             <span class="mg-action-msg" id="mgCrTaraturaMsg" role="status"></span>
+          </div>
+          <div class="mg-cr-campo" data-campo="provaFino">
+            <label class="mg-auto-field-label" for="mgCrProvaFino"
+              title="Sopra il 100% stimato un account fa un lavoro alla volta, finché un lavoro che non parte dice che la quota è finita. Oltre questa percentuale la stima è sbagliata e l'account torna all'uso normale. Vuoto: 170%.">Prova fino a</label>
+            <div class="mg-auto-field-row">
+              <input type="text" id="mgCrProvaFino" class="mg-auto-number" inputmode="decimal" autocomplete="off"
+                placeholder="170" aria-describedby="mgCrProvaFinoMsg" />
+              <span class="mg-cr-unita">%</span>
+              <button type="button" class="sn-btn" id="mgCrProvaFinoSave">Salva</button>
+              <span class="mg-action-msg" id="mgCrProvaFinoMsg" role="status"></span>
+            </div>
           </div>
         </section>
         <p class="mg-action-msg mg-cr-avviso" id="mgCrAvviso" role="status" hidden></p>
