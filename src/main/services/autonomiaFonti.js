@@ -210,7 +210,9 @@ function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = 
   const st = statoPer(costo);
   const ingressi = {
     livello, stato: st.stato, costo: ing.costo, campo: ing.campo, manopole: aut.manopole,
-    difesa: ing.difesa, chiesta: chiesta && ing.chiesta !== false, parola: !!ing.parola, origine, dentroPerimetro, guardiano: false,
+    difesa: ing.difesa, chiesta: chiesta && ing.chiesta !== false, parola: !!ing.parola, origine, dentroPerimetro,
+    // Acceso solo dal passa del guardiano di uscita (#536, services/guardianoUscita.js), che rifà qui la decisione.
+    guardiano: ing.guardiano === true,
   };
   const d = A.decideDettaglio(ingressi);
   let nuovaUguale = false;
