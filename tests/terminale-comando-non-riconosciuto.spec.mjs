@@ -48,6 +48,9 @@ test('#2873 un comando non riconosciuto dopo una lettura: il riquadro cita il pe
     await chiedi(page, 'lancia pippo');
     const testo = await riquadroDelComando(page, 'Lancio pippo');
     console.log(`[2873] riquadro aperto in ${Date.now() - prima} ms`);
+    // La foto prima delle prove: su main mostra il riquadro di prima, per il confronto.
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: join(SHOTS, '2873-comando-non-riconosciuto.png') });
     expect((await confirmState(page)).hasInput, 'dopo una lettura un costo 3 vuole la parola').toBe(true);
     const perche = testo.slice(testo.indexOf('Perché te lo chiedo'));
     expect(perche).toContain('non riconosco');
