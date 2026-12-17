@@ -239,7 +239,10 @@ class TabManager {
       sottoIlVuoto: () => this.vistaSottoIlVuoto(),
       zoneSopra: () => (this.strato ? this.strato.zone() : []),
     });
-    this.barra = new BarraLaterale(window, this, { alto: () => this._altezzaCornice() });
+    // A schermo intero, con le schede scese sopra la pagina, la barra laterale si apre sotto di loro (#1343, #2097).
+    this.barra = new BarraLaterale(window, this, {
+      alto: () => this._altezzaCornice() + (this.filaSchermoIntero ? this.filaSchermoIntero.altezza() : 0),
+    });
     this.chatAccanto = new ChatAccanto(window, this);
     this.schedeInAlto = new SchedeInAlto(window, this);
     // #2097 — scese dal bordo alto a schermo intero, le schede stanno sopra la pagina: sotto conferme, barra e menu.
