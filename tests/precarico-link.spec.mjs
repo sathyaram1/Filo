@@ -865,6 +865,11 @@ test('oltre sessanta giudizi al minuto da una scheda il modello non viene chiama
     const r = await app.evaluate(async ({ webContents }, url) => {
       const M = globalThis.SN_MSG.MSG;
       const wc = webContents.getAllWebContents().find((w) => w.getURL() === url);
+      // L'avviso del tetto dei link si conta fra quelli visti, come quello delle spiegazioni.
+      const C = globalThis.SN_CONTATORI_MAIN;
+      const visti = [];
+      const vero = C.erroreVisto;
+      C.erroreVisto = (k, ...resto) => { visti.push(k); return vero.call(C, k, ...resto); };
       const esiti = [];
       for (let n = 0; n < 61; n += 1) {
         esiti.push(await globalThis.__filoHandlers.handleMessage(
