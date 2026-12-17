@@ -20,7 +20,7 @@ test('vuoto della fila: Nuova scheda, Riapri scheda chiusa (la stessa del «+»)
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const n = await quante(app);
   const spazio = await shell.locator('.tab-drag-spacer').boundingBox();
-  await tastoDestro(shell, '.tab-drag-spacer');
+  await shell.locator('.tab-drag-spacer').click({ button: 'right' });
   await aspettaGriglia(app, ['Nuova scheda', 'Riapri scheda chiusa', 'Barra laterale']);
   await fotoDelMenu(app, join(SHOTS, 'tasto-destro-fila-vuoto-2097.png'));
   await scegli(app, 'Nuova scheda');
