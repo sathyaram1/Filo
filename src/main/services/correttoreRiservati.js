@@ -291,6 +291,8 @@ const inFondo = (p, k) => p.slice(k + 1).every((x) => !x || IN_CODA.test(x));
 const AUSILIARE = /^(?:ho|hai|ha|abbiamo|avete|hanno|avevo|avevi|aveva|io|tu|noi|voi|i|we|you|have|had|ve)$/u;
 function dopoUnaParola(p, j, k, spiegate) {
   if (!inFondo(p, k)) return false;
+  // Il pronome anche prima, dove sembra un articolo: «la password la conosce Marco».
+  if (p.slice(0, j).some((x, i) => CLITICO.test(x) && !DI_COSA.test(p[i + 1] || '') && !COM_E.test(p[i + 1] || ''))) return false;
   let ignote = 0;
   for (let i = j; i < k; i++) {
     // Una parola che spiega dice com'è, e dopo viene il discorso: «la password funziona benissimo». Il verbo che la mette
