@@ -759,6 +759,15 @@
       campo: null,
       describe: (a) => {
         const list = targetList(a);
+        // #2097 — Posponi e Ripeti: un numero e un sì, mai testo del modello.
+        const min = Math.round(Number(a.posponi_minuti) || 0);
+        const ripartire = a.stessa_durata === true ? ' con la stessa durata' : min > 0 ? ` di ${min} minuti` : '';
+        if (ripartire) {
+          const verbo = a.stessa_durata === true ? 'far ripartire' : 'posporre';
+          return list.length > 1
+            ? [`Filo sta per ${verbo}${ripartire} queste ${list.length} voci:\n`, elenco(list)]
+            : [verbo.charAt(0).toUpperCase() + verbo.slice(1), ' ', timerRefLabel(a), ripartire];
+        }
         const when = String(a.orario ?? a.time ?? a.at ?? '').trim();
         const rip = repeatLabel(a);
         const dove = when ? ` alle ${when}` : '';
