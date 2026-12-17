@@ -7,50 +7,6 @@ import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { NEWTAB, preparaImmagini, stubModello, chiedi, fotoInRisposta } from './helpers/chatImmagini.mjs';
 
-async function vecchioStub(app, { chiamata, finale, conPittore = true }) {
-  await app.evaluate(async ({ nativeImage }, { chiamata, finale, conPittore }) => {
-    const C = globalThis.SN_CONST;
-    await globalThis.SN_STORAGE.updateSettings({
-      useDefaultModels: false,
-      apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.IMAGE_GEN]: conPittore ? 'pittore' : '' },
-      modelRegistry: globalThis.SN_TEST_MODELS.registry,
-    });
-    globalThis.__chiamate = 0;
-    globalThis.__disegni = [];
-    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, modalities, messages }) => {
-      if (Array.isArray(modalities) && modalities.includes('image')) {
-        globalThis.__disegni.push({ modello: attempts[0].model, testo: messages.map((m) => m.content).join('\n') });
-        const w = 256; const h = 256;
-        const buf = Buffer.alloc(w * h * 4, 180);
-        return { text: '', images: [`data:image/png;base64,${nativeImage.createFromBitmap(buf, { width: w, height: h }).toPNG().toString('base64')}`], model: attempts[0].model, provider: attempts[0].provider, usage: {} };
-      }
-      return { text: JSON.stringify({ text: '', actions: [] }), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
-    };
-    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta, onToolCall }) => {
-      const n = globalThis.__chiamate++;
-      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
-      if (n === 0) {
-        const c = { id: 'c0', name: 'web', arguments: JSON.stringify(chiamata) };
-        try { onToolCall && onToolCall({ id: c.id, name: c.name }); } catch (_) {}
-        return { ...base, text: '', toolCalls: [c], finishReason: 'tool_calls' };
-      }
-      const esiti = messages.filter((m) => m.role !== 'system').map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
-      globalThis.__vistoDalModello = esiti;
-      const ids = [...new Set(esiti.match(/\b[ig]\d+\b(?=:|,|\))/g) || [])];
-      let text = finale;
-      ids.forEach((id, k) => { text = text.split(`$ID${k}`).join(id); });
-      for (let i = 0; i < text.length; i += 9) { try { onDelta && onDelta(text.slice(i, i + 9)); } catch (_) {} }
-      return { ...base, text, toolCalls: [], finishReason: 'stop' };
-    };
-  }, { chiamata, finale, conPittore });
-}
-
-async function chiedi(page, testo) {
-  await page.locator('#input').fill(testo);
-  await page.locator('#sendBtn').click();
-}
-
 test('«antilope immagine»: le foto stanno nella risposta, fra un pezzo di testo e l\'altro, e il carosello scorre', async ({ app, openTab }) => {
   test.setTimeout(150_000);
   await preparaImmagini(app, 7);
