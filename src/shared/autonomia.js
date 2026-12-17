@@ -23,9 +23,8 @@
     home: 'Lì conta chi ha scritto il comando, non quello che Filo ha letto: scritto da te vale come in una conversazione che non ha letto niente; incollato o trascinato conta come scritto da altri, ma un comando che cancella senza cestino chiede la parola «conferma» invece di non partire.',
   });
 
-  // Il guardiano dei registri e quello di uscita non esistono ancora (#536): finché mancano, yolo non si sceglie
-  // e ogni «sì» da costo 2 in su chiede invece di partire. Quando arrivano diventano veri qui, e solo qui: allora
-  // vanno riscritte anche le frasi dei livelli, che oggi descrivono la tabella senza guardiano.
+  // Il guardiano dei registri non esiste ancora: finché manca, yolo non si sceglie. Quello di uscita (#536) sta in
+  // services/guardianoUscita.js: qui la tabella resta senza di lui ('si+G' chiede), e il suo passa la apre dopo.
   const GUARDIANO_REGISTRI = false;
 
   const CLASSI = Object.freeze({
