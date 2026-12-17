@@ -2393,6 +2393,8 @@
     const v = !!valore;
     if (v === soloNonFidate) return;
     soloNonFidate = v;
+    const esitoFidati = document.getElementById('mgFidatiMsg');
+    if (esitoFidati) esitoFidati.textContent = '';
     renderList();
     if (DOMANDE && typeof DOMANDE.ridisegna === 'function') DOMANDE.ridisegna();
   }
@@ -3141,6 +3143,7 @@
     updateReevalBar();
     // È QUI che l'owner mette in coda in blocco i blu (scrive `todo` su ciascuno).
     updateAlignedBar();
+    updateFidatiBar();
 
     // Svuota SEMPRE: se la lista torna vuota non deve restare la card vecchia in un contenitore
     // nascosto.
@@ -3526,6 +3529,107 @@
     renderList();
   }
   if (mgAlignedBtn) mgAlignedBtn.addEventListener('click', approveAllAligned);
+
+  // «Segna fidati» in blocco (#1926): sulla lista che l'owner ha filtrato, i non fidati, con un secondo clic per
+  // confermare. La fiducia la scrive il server, uno per uno; quelli che rifiuta restano non fidati col motivo.
+  const mgFidatiBar = document.getElementById('mgFidatiBar');
+  const mgFidatiBtn = document.getElementById('mgFidatiBtn');
+  const mgFidatiMsg = document.getElementById('mgFidatiMsg');
+  const FIDUCIA_SEGNA_BLOCCO = (window.SN_MSG?.MSG?.FIDUCIA_SEGNA_BLOCCO) || 'fiducia_segna_blocco';
+  let fidatiConferma = null;
+  let fidatiInCorso = false;
+  // La regola del tasto della singola scheda (fiduciaCheck): una chiusa non si segna, e una segnalata come attacco o
+  // spam si segna solo dopo averla guardata, quindi resta fuori dal blocco.
+  // Quello che il server ha appena scritto, detto subito dalla pagina: la rilettura porterà lo stesso. Chi aspettava
+  // la fiducia per il server è ripartito nello stesso gesto, come lavoro server (#1358). Una per scheda e blocco.
+  function fiduciaScritta(fb, fidato, r) {
+    const esito = r || {};
+    fb.fiducia = esito.fiducia === 'fidato' || esito.fiducia === 'non_fidato' ? esito.fiducia : (fidato ? 'fidato' : 'non_fidato');
+    RAD.invalida();
+    fb.fiduciaDa = { by: 'owner', at: Date.now() };
+    fb.fidatoDallOwner = fidato && fb.fiducia === 'fidato';
+    if (esito.rimessoInCoda) Object.assign(fb, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
+    // Dai Ricevuti fidato vuol dire in coda, nello stesso gesto (#2617, #3225).
+    if (esito.inCoda) Object.assign(fb, { status: 'todo', statusReason: '' });
+  }
+  function nonFidatiInLista() {
+    return (currentList || []).filter((fb) => {
+      if (!fb || !fb._id) return false;
+      const c = MR.fiduciaCheck(fb);
+      return c.ok && !c.segnalato;
+    });
+  }
+  function fuoriDalBlocco() {
+    const s = (currentList || []).filter((fb) => fb && fb._id && MR.fiduciaCheck(fb).segnalato).length;
+    if (!s) return '';
+    return s === 1
+      ? '1 segnalato come attacco, spam o file sospetto resta fuori: guardalo e segnalo dalla sua scheda.'
+      : `${s} segnalati come attacco, spam o file sospetto restano fuori: guardali e segnali dalla loro scheda.`;
+  }
+  function updateFidatiBar() {
+    if (!mgFidatiBar || !mgFidatiBtn) return;
+    const n = nonFidatiInLista().length;
+    const show = isAdmin && soloNonFidate && !searchMode && (n > 0 || fidatiInCorso || !!(mgFidatiMsg && mgFidatiMsg.textContent));
+    mgFidatiBar.hidden = !show;
+    if (fidatiInCorso) return;
+    if (!n) { annullaConfermaFidati(); mgFidatiBtn.hidden = true; return; }
+    mgFidatiBtn.hidden = false;
+    mgFidatiBtn.textContent = fidatiConferma ? `Confermi? Sono ${n}` : `Segna fidati tutti (${n})`;
+    mgFidatiBtn.title = fidatiConferma ? 'Clicca di nuovo per segnarli fidati' : 'Segna fidati i feedback di questa lista: chiede conferma';
+  }
+  function annullaConfermaFidati() {
+    if (fidatiConferma) clearTimeout(fidatiConferma);
+    fidatiConferma = null;
+  }
+  async function segnaFidatiInBlocco() {
+    const lista = nonFidatiInLista();
+    if (!lista.length || fidatiInCorso) return;
+    if (!fidatiConferma) {
+      if (mgFidatiMsg) mgFidatiMsg.textContent = fuoriDalBlocco();
+      // La conferma cade dove è caduto il primo clic: il tasto non cambia misura (PATTERNS: conferma sul posto). La
+      // misura è quella frazionaria: offsetWidth arrotonda, e con lo schermo al 125% il tasto si stringerebbe.
+      mgFidatiBtn.style.minWidth = `${mgFidatiBtn.getBoundingClientRect().width}px`;
+      fidatiConferma = setTimeout(() => { fidatiConferma = null; updateFidatiBar(); }, 6000);
+      updateFidatiBar();
+      return;
+    }
+    annullaConfermaFidati();
+    fidatiInCorso = true;
+    mgFidatiBtn.disabled = true;
+    mgFidatiBtn.textContent = `Segno fidati ${lista.length}…`;
+    const r = await sendToMain({ type: FIDUCIA_SEGNA_BLOCCO, feedbackIds: lista.map((fb) => fb._id) })
+      .catch((err) => ({ ok: false, error: err && err.message }));
+    fidatiInCorso = false;
+    mgFidatiBtn.disabled = false;
+    if (!r || r.ok === false) {
+      if (mgFidatiMsg) mgFidatiMsg.textContent = `Non riuscito: ${(r && r.error) || 'il server non ha risposto'}.`;
+      updateFidatiBar();
+      return;
+    }
+    const perId = new Map(lista.map((fb) => [fb._id, fb]));
+    const falliti = [];
+    let fatti = 0;
+    let ripartiti = 0;
+    for (const e of Array.isArray(r.esiti) ? r.esiti : []) {
+      const fb = perId.get(e && e.feedbackId);
+      if (!fb) continue;
+      if (!e.ok) { falliti.push(e); continue; }
+      fiduciaScritta(fb, true, e);
+      fatti += 1;
+      if (e.rimessoInCoda) ripartiti += 1;
+    }
+    if (mgFidatiMsg) {
+      const coda = ripartiti ? `, ${ripartiti === 1 ? '1 è ripartito' : `${ripartiti} sono ripartiti`} nella ${TAB_LABELS.queue} come lavoro server` : '';
+      const fuori = fuoriDalBlocco();
+      mgFidatiMsg.textContent = (falliti.length
+        ? `${fatti} segnati fidati${coda}, ${falliti.length} no: ${String(falliti[0].error || 'rifiutato dal server').replace(/[.\s]+$/, '')}.`
+        : `${fatti} segnati fidati${coda}.`) + (fuori ? ` ${fuori}` : '');
+    }
+    if (ripartiti && selectedId && perId.has(selectedId)) openDetail(selectedId, { ridisegno: true });
+    renderList();
+    updateTabCounts();
+  }
+  if (mgFidatiBtn) mgFidatiBtn.addEventListener('click', segnaFidatiInBlocco);
   function startCardEvaluating(id) {
     const card = mgList.querySelector(`.mg-item[data-id="${cssSel(id)}"]`);
     if (!card) return null;
@@ -4288,16 +4392,8 @@
     try {
       const r = await sendToMain(valore ? { type: FIDUCIA_SEGNA, feedbackId: id } : { type: FIDUCIA_SEGNA, feedbackId: id, fidato: false });
       if (!r || r.ok === false) throw new Error((r && r.error) || 'il server non ha risposto');
-      // Il server l'ha scritto: la rilettura porterà lo stesso valore, intanto la pagina lo dice subito.
       const ora = allFeedbacks.find((f) => f._id === id) || fb;
-      ora.fiducia = r.fiducia === 'fidato' || r.fiducia === 'non_fidato' ? r.fiducia : (valore ? 'fidato' : 'non_fidato');
-      RAD.invalida();
-      ora.fiduciaDa = { by: 'owner', at: Date.now() };
-      ora.fidatoDallOwner = valore && ora.fiducia === 'fidato';
-      // Chi aspettava la fiducia per il server è ripartito nello stesso gesto, come lavoro server (#1358).
-      if (r.rimessoInCoda) Object.assign(ora, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
-      // Dai Ricevuti fidato vuol dire in coda, nello stesso gesto (#2617, #3225).
-      if (r.inCoda) Object.assign(ora, { status: 'todo', statusReason: '' });
+      fiduciaScritta(ora, valore, r);
       if (selectedId === id) { if (r.rimessoInCoda || r.inCoda) openDetail(id, { ridisegno: true }); else reflectManage(ora); }
       renderList();
       updateTabCounts();
@@ -4926,7 +5022,7 @@
         if (!MR.isFidato(fb)) {
           const f = await sendToMain({ type: FIDUCIA_SEGNA, feedbackId: id }).catch((err) => ({ ok: false, error: err.message }));
           // Il server può lasciarlo non fidato anche col sì dell'owner (una radice che nessun timbro toglie): vale la sua risposta.
-          if (f && f.ok && f.fiducia !== 'non_fidato') { fb.fiducia = 'fidato'; fb.fiduciaDa = { by: 'owner', at: Date.now() }; }
+          if (f && f.ok && f.fiducia !== 'non_fidato') fiduciaScritta(fb, true, null);
           else if (f && f.ok) fiducia = ' Resta non fidato: porta una radice che nessun timbro toglie, e alla fusione ti chiederà il via libera.';
           else fiducia = ` Non segnato fidato: ${(f && f.error) || 'il server non ha risposto'}.`;
         }
@@ -4978,11 +5074,7 @@
       return;
     }
     const ora = allFeedbacks.find((f) => f._id === id) || fb;
-    ora.fiducia = r.fiducia === 'non_fidato' ? 'non_fidato' : 'fidato';
-    ora.fiduciaDa = { by: 'owner', at: Date.now() };
-    RAD.invalida();
-    if (r.rimessoInCoda) Object.assign(ora, { status: 'todo', statusReason: '', localOnly: { by: 'owner', at: Date.now() } });
-    if (r.inCoda) Object.assign(ora, { status: 'todo', statusReason: '' });
+    fiduciaScritta(ora, true, r);
     setActionsBusy(false);
     renderList();
     updateTabCounts();

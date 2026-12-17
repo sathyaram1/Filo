@@ -31,6 +31,7 @@ import '../src/shared/feedbackAttese.js';
 import '../src/shared/prioritaTre.js';
 import '../src/shared/patchNotes.js';
 import '../src/shared/filoContesto.js';
+import '../src/shared/manutentoreOrdine.js';
 
 const PRIORITA_TRE = globalThis.SN_PRIORITA_TRE;
 const PN = globalThis.SN_PATCH_NOTES;
@@ -39,23 +40,8 @@ const QUI = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Dalla copia fissata degli strumenti git e i marcatori del giro stanno nel progetto che la copia ricorda (#2340.2).
 const ROOT = repoDelLavoro();
 
-// Lo stesso tetto del server (functions/src/routine/manutentoreRegole.js, ORDINE_MAX, #2823): oltre si rifiuta col numero.
-export const ORDINE_MAX = 200;
-
-/**
- * «812, #815,C-12,815.2» → { ok, numeri } senza doppioni nell'ordine dato, o { ok:false, motivo }: numeri di feedback e,
- * con `compiti`, id di compiti (#2269; l'ordine sì, un pacchetto no). PURA.
- */
-export function leggiOrdine(testo, { compiti = true } = {}) {
-  const pezzi = String(testo || '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
-  if (!pezzi.length) return { ok: false, motivo: 'accendi vuole i numeri in ordine (accendi 812,C-12,815) o --niente per svuotare l\'ordine' };
-  const voce = (x) => (compiti ? voceDi(x) : numeroDi(x));
-  const storti = pezzi.filter((x) => !voce(x));
-  if (storti.length) return { ok: false, motivo: `non sono numeri di feedback${compiti ? ' né id di compiti (C-12)' : ''}: ${storti.slice(0, 5).join(', ')}` };
-  const numeri = [...new Set(pezzi.map(voce))];
-  if (numeri.length > ORDINE_MAX) return { ok: false, motivo: `${numeri.length} numeri, il massimo è ${ORDINE_MAX}` };
-  return { ok: true, numeri };
-}
+// Tetto e lettura dell'ordine sono gli stessi di Gestione → Automazioni.
+export const { ORDINE_MAX, leggiOrdine } = globalThis.SN_MANUTENTORE_ORDINE;
 
 // Ogni campo di una scheda viene dal testo di un feedback: una riga per scheda è ciò che lo tiene un dato.
 const unaRiga = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
