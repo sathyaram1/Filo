@@ -686,6 +686,39 @@ test('col modello che non risponde nessun link parte da solo, né a schermo né 
   } finally { await sito.chiudi(); }
 });
 
+// #1985 giro 15: col dito, appoggiarsi su un link è anche l'inizio di uno scorrimento; il clic arriva solo col tocco breve.
+test('col dito, scorrere partendo da un link non giudicato non lo scarica; il tocco che diventa clic sì', async ({ app, openTab }) => {
+  const sito = await sitoCheConta();
+  try {
+    await modelloFinto(app, { muto: true });
+    const page = await openTab(`${sito.origin}/indice`);
+    await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
+    await expect.poll(() => giudiziChiesti(app), { timeout: 15_000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(2000);
+    const cdp = await page.context().newCDPSession(page);
+    const centro = async (sel) => { const b = await page.locator(sel).boundingBox(); return { x: b.x + 20, y: b.y + b.height / 2 }; };
+
+    const p = await centro('#l10');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] });
+    for (let i = 1; i <= 10; i += 1) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p.x, y: p.y - i * 20 }] });
+      await page.waitForTimeout(16);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(50);
+    await page.waitForTimeout(1500);
+    expect(page.url()).toBe(`${sito.origin}/indice`);
+    expect(sito.precarichi()).toEqual([]);
+
+    // Il tocco breve è un clic: il link parte. La pagina trattiene la navigazione, così si vede solo il precarico.
+    await page.evaluate(() => document.addEventListener('click', (e) => e.preventDefault()));
+    const q = await centro('#l12');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [q] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => sito.precarichi(), { timeout: 5000 }).toEqual(['/p/12']);
+  } finally { await sito.chiudi(); }
+});
+
 test('su una pagina della sanità i link non vanno al modello: nessun link parte da solo, la pressione sì', async ({ app, openTab }) => {
   const sito = await sitoCheConta();
   try {
