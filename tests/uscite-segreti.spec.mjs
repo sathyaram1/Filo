@@ -1113,7 +1113,9 @@ test('riaperta dalla Cronologia, la chat racconta come fermata l’azione fermat
   await expect(riaperta.locator('.dash-bubble-filo', { hasText: 'No, non l’ho aperta.' })).toBeVisible({ timeout: 20_000 });
   // Il turno di allora torna col suo giro, l'esito dello strumento compreso, o senza il giro in memoria come risposta
   // sola con la nota delle fermate (#1562).
-  const domanda = (await app.evaluate(() => globalThis.__visti)).filter((m) => JSON.stringify(m).includes('l’hai aperta la pagina?')).pop();
+  // La domanda alla chat, non quella al guardiano di uscita (#536), che dopo una lettura guarda la risposta.
+  const domanda = (await app.evaluate(() => globalThis.__visti))
+    .filter((m) => JSON.stringify(m).includes('l’hai aperta la pagina?') && !JSON.stringify(m).includes('Sei il guardiano di Filo')).pop();
   expect(JSON.stringify(domanda)).toMatch(/NON fatte, fermate da Filo|scheda\(apri\) NON eseguita, e non si può eseguire: non ho aperto l'indirizzo/);
 });
 
