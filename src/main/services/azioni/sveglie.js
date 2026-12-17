@@ -41,14 +41,12 @@ async function azioneCancellaSveglia(action) {
   };
 }
 
-// Una settimana: oltre, «posponi» non è più una pausa della suoneria ma una sveglia nuova da chiedere.
-const POSPONI_MAX_MIN = 7 * 24 * 60;
-
-// #2097 — Posponi e Ripeti, le stesse voci del tasto destro sulla suoneria (FILO_SNOOZE_TIMER, FILO_REPEAT_TIMER).
+// #2097 — Posponi e Ripeti, le stesse voci del tasto destro sulla suoneria (FILO_SNOOZE_TIMER, FILO_REPEAT_TIMER); il
+// tetto dei minuti lo tiene ripartiTimer.
 async function ripartiDaParole(action, ids) {
-  const min = Math.round(Number(action.posponi_minuti) || 0);
-  const ripeti = action.stessa_durata === true;
-  if (!ripeti && !(min > 0 && min <= POSPONI_MAX_MIN)) return [];
+  const min = Math.round(Number(action.posponi) || 0);
+  const ripeti = action.riparti === true;
+  if (!ripeti && !(min > 0)) return [];
   const bersagli = ids || FiloMem.resolveTimerRefs(await FiloMem.listTimers(), timerRefOf(action)).map((t) => t.id);
   const updated = [];
   for (const id of bersagli) {
