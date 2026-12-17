@@ -14,7 +14,15 @@ const GRUPPI = Object.freeze({
 });
 const TETTI = Object.freeze({ spiegazioni: 120, correttore: 300, precarico: 60 });
 
-function crea({ ora = () => Date.now() } = {}) {
+// Il tetto toccato si dice nella scheda e si conta qui, per ogni gruppo: due copie avevano già smesso di coincidere (#1985).
+function avvisoDelTetto(wc, fermo, frase) {
+  const M = globalThis.SN_MSG && globalThis.SN_MSG.MSG;
+  try { require('./impostazioniPerOrigine').spingiAllaScheda(wc, { type: M.SHOW_TOAST, text: frase, duration: 9000, tipo: 'tetto_automatiche' }, { inVista: true }); } catch (_) {}
+  try { globalThis.SN_CONTATORI_MAIN?.erroreVisto('avviso:tetto_automatiche'); } catch (_) {}
+  try { require('./contatoriSicurezza').misura('tetto', `automatiche_${fermo.gruppo}`); } catch (_) {}
+}
+
+function crea({ ora = () => Date.now(), avvisa = avvisoDelTetto } = {}) {
   const perScheda = new Map(); // id del webContents → { gruppo: [istanti] }
   const avvisate = new Set();  // `${id}|${gruppo}` già avvisate in questa pausa
 
