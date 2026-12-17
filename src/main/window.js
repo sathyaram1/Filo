@@ -107,6 +107,19 @@ function scaricamentiTrattengono(win) {
 }
 
 function wireWindowCommon(win, tabs) {
+  // #2097 — il tasto destro sulla zona di trascinamento della fila: su Windows e Linux il sistema la tiene per sé e
+  // aprirebbe il menu della finestra; si apre quello della fila. Su Mac l'evento non c'è e il tasto arriva alla shell.
+  try {
+    win.on('system-context-menu', (e, punto) => {
+      e.preventDefault();
+      try {
+        const cb = win.getContentBounds();
+        const x = Math.round(Number(punto && punto.x) - cb.x);
+        const y = Math.round(Number(punto && punto.y) - cb.y);
+        if (!win.webContents.isDestroyed()) win.webContents.send('shell:menu-da-fuori', { cosa: 'fila', x, y });
+      } catch (_) {}
+    });
+  } catch (_) {}
   // Le impostazioni di sicurezza vanno applicate PRIMA del primo tab: policy
   // WebRTC e blocco dei popup devono valere già sul newtab.
   try {
