@@ -477,7 +477,7 @@ test('regole toccate: avviso per la pubblicazione a Filo chiuso, il lavoro si ch
   const q = (await cloud.motore.avvia()).pratiche[7];
   assert.equal(q.fase, 'fuso');
   const avviso = q.avvisi.find((a) => a.startsWith('regole'));
-  assert.match(avviso, /le pubblica GitHub entro un’ora/);
+  assert.match(avviso, /le pubblica GitHub subito dopo la fusione/);
   assert.match(avviso, /se la corsa è rossa, npm run regole:pubblica/);
 });
 
