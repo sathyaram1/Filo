@@ -453,3 +453,36 @@ test('compito.mjs: la sessione si dichiara col suo biglietto, rifiuta prima di c
   assert.match(stampa, /#1196 · verifica/);
   assert.doesNotMatch(stampa, /\u001b/, 'i caratteri di controllo si vedono, non agiscono');
 });
+
+test('compito.mjs (#2014): crea --non-prima-di manda l’istante, conferma l’ora o avvisa; elenco la mostra', async () => {
+  const { esegui, leggiArgomenti, formattaElenco } = await import('../../scripts/compito.mjs');
+  const ADESSO = Date.UTC(2026, 11, 17, 21, 0);
+  const H = 60 * 60 * 1000;
+  assert.deepEqual(leggiArgomenti(['crea', '--titolo', 'Rev', '--non-prima-di', '+2h']).compito, { urgenza: 45, titolo: 'Rev', nonPrimaDi: '+2h' });
+  assert.equal(leggiArgomenti(['crea', '--titolo', 'Rev', '--non-prima-di=20/12/2026 09:00']).compito.nonPrimaDi, '20/12/2026 09:00');
+  const chiamate = [];
+  const out = [];
+  const io = (risposta) => ({
+    chiama: async (d) => { chiamate.push(d); return risposta; }, bigliettoLocale: async () => 'segreto', stdin: async () => '',
+    scrivi: (s) => out.push(s), errore: (s) => out.push(`E:${s}`), adesso: () => ADESSO,
+  });
+  assert.equal(await esegui(['crea', '--titolo', 'Revisione di sicurezza', '--non-prima-di', '+2h'], io({ ok: true, id: 'C-5', fiducia: 'fidato', nonPrimaDi: ADESSO + 2 * H })), 0);
+  assert.equal(chiamate.pop().compito.nonPrimaDi, ADESSO + 2 * H);
+  assert.equal(out.pop(), 'OK: compito C-5 creato (fidato), non prima di gio 17/12 00:00.'.replace('gio 17/12 00:00', 'ven 18/12 00:00'));
+  // Un server che non lo registra non resta muto.
+  assert.equal(await esegui(['crea', '--titolo', 'Rev', '--non-prima-di', '+1d'], io({ ok: true, id: 'C-6', fiducia: 'fidato' })), 0);
+  assert.match(out.pop(), /^E:ATTENZIONE: il server non ha confermato «non prima di ven 18\/12 22:00»: il compito parte al suo turno\. .*annulla C-6/);
+  // Una data storta non parte.
+  const n = chiamate.length;
+  for (const storta of ['2026-02-30 10:00', 'ieri', '2026-12-01 09:00']) {
+    assert.equal(await esegui(['crea', '--titolo', 'Rev', '--non-prima-di', storta], io({})), 1, storta);
+    assert.match(out.pop(), /^E:RIFIUTATO: «.*» (non è|è già passato).*Non ho mandato niente\./, storta);
+  }
+  assert.equal(chiamate.length, n);
+  // Senza, il corpo resta quello di prima.
+  await esegui(['crea', '--titolo', 'Rev'], io({ ok: true, id: 'C-7', fiducia: 'fidato' }));
+  assert.equal('nonPrimaDi' in chiamate.pop().compito, false);
+  assert.equal(out.pop(), 'OK: compito C-7 creato (fidato).');
+  const stampa = formattaElenco({ aperti: [{ id: 'C-5', tipo: 'manuale', titolo: 'Rev', fiducia: 'fidato', stato: 'aperto', aperto: true, urgenza: 45, nonPrimaDi: ADESSO + 2 * H, biglietti: [] }], storico: [] }, ADESSO);
+  assert.match(stampa, /C-5 · Rev  \[u 45 · modello dell’agente · in attesa, non prima di ven 18\/12 00:00\]/);
+});
