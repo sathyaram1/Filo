@@ -216,6 +216,35 @@ test('fetch di Node fermo su un certificato: si riprova con la rete del sistema,
   });
 });
 
+test('un tempo scaduto non si ripete sulla rete del sistema: l\'attesa resta quella di una lettura', async () => {
+  let viaSistema = 0;
+  const rete = { fn: () => new Promise(() => {}) };
+  await scena({ rete, ripiego: async () => { viaSistema += 1; return risposta(200, DOC); } }, async () => {
+    const t0 = Date.now();
+    await Defaults.refresh();
+    assert.equal(viaSistema, 0);
+    assert.ok(Date.now() - t0 < 380, `una lettura sola col suo tetto, non due (${Date.now() - t0} ms)`);
+    assert.ok(Defaults.configNonArrivata());
+  });
+});
+
+test('senza percorsi dati a mano la copia va nella cartella dati di Filo, e da lì si rilegge', async () => {
+  const DatiFilo = require(join(ROOT, 'src', 'main', 'services', 'datiFilo.js'));
+  const dir = cartellaTemporanea('filo-cartella-dati-');
+  try {
+    DatiFilo._perLeProve.cartella(dir);
+    Arrivo._setPercorsi(null);
+    assert.equal(await Arrivo.salvaCopia(DOC), true);
+    assert.ok(existsSync(join(dir, Arrivo.NOME_COPIA)), 'la copia sta nella cartella dati');
+    const c = Arrivo.caricaCopia();
+    assert.equal(c && c.fonte, 'disco');
+    assert.deepEqual(c.doc, DOC);
+  } finally {
+    DatiFilo._perLeProve.cartella(null);
+    togliCartella(dir);
+  }
+});
+
 test('il motivo di una lettura fallita sta nell\'elenco chiuso e si dice a parole', () => {
   const casi = [
     [{ cause: { code: 'ENOTFOUND' } }, 'nome'],
