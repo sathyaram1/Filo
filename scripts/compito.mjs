@@ -123,7 +123,7 @@ async function leggiStdin() {
 export async function esegui(argv, io = {}) {
   const {
     chiama = chiamaOwner, bigliettoLocale = segretoLocale, bigliettoLettura = segretoLettura, sporca = sporcaSessione, stdin = leggiStdin,
-    scrivi = (s) => console.log(s), errore = (s) => console.error(s),
+    scrivi = (s) => console.log(s), errore = (s) => console.error(s), adesso = () => Date.now(),
   } = io;
   if (argv.some((x) => x === '--help' || x === '-h')) { scrivi(USO); return 0; }
   const a = leggiArgomenti(argv);
