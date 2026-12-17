@@ -256,13 +256,35 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
       || COM_E.test(p[j]) || /\d/.test(p[j]) || (S && S.inizio.test(p[j]))) j += 1;
     else break;
   }
-  if (j < k) return true;
   // Una congiunzione, un dubbio, il verbo dopo un pronome o dopo «non» non sono il valore: «la password la conosce solo
   // lui», «con questa password non riesco», «dimmi la password quando arrivi».
   if (FERMA.test(w) || DUBBIO.test(w) || (k === 1 && CLITICO.test(p[0])) || p.slice(0, k).some((x) => NEGA.test(x))) return true;
-  // Subito dopo il nome (e di cosa è) una parola che nessun elenco riconosce come discorso è il valore, qualunque cosa la
-  // segua: «la password giraffa la uso ovunque» come «… e premi invio» (#2776 giro 3). Il prezzo: un verbo sconosciuto lì.
-  return false;
+  if (j < k) return !dopoUnaParola(p, j, k, spiegate);
+  // Una parola sola fra virgolette subito dopo il nome è il valore; due o più sono una voce («password «Gestisci account»»).
+  if (/^[«“„"'‘]/u.test(parole[k]) && /[»”"'’]$/u.test(parole[k])) return false;
+  return !seguitoDiValore(p, k);
+}
+// Subito dopo il nome, senza annuncio, la parola è il valore se chiude la frase o se dopo di lei la frase dice com'è, dove
+// sta o lega altro: «la password gattonero vale per 30 giorni», «… e premi invio». Se la frase continua altrimenti è il
+// discorso e si controlla: «la password arriva per sms» (scelta dell'owner, D-345 opzione 2).
+function seguitoDiValore(p, k) {
+  const poi = p[k + 1] || '';
+  return inFondo(p, k) || STATO.test(poi) || LUOGO.test(poi) || FERMA.test(poi) || RT().PRESENTA_DATO.has(poi)
+    || /^(?:vale|valgono|dura|serve)$/u.test(poi);
+}
+const inFondo = (p, k) => p.slice(k + 1).every((x) => !x || IN_CODA.test(x));
+// In fondo alla frase, dopo una parola sola che nessun elenco legge, c'è il valore: «la password ho messo gattonero»,
+// «password netflix gattonero», «la password tipo gattonero». Ausiliari, soggetti e intercalari non contano; due parole
+// sconosciute, un pronome, un «non» o un comando sono il discorso («quando metto la password mi dice errore»).
+const AUSILIARE = /^(?:ho|hai|ha|abbiamo|avete|hanno|avevo|avevi|aveva|io|tu|noi|voi|i|we|you|have|had|ve)$/u;
+function dopoUnaParola(p, j, k, spiegate) {
+  if (!inFondo(p, k)) return false;
+  let ignote = 0;
+  for (let i = j; i < k; i++) {
+    if (CLITICO.test(p[i]) || NEGA.test(p[i]) || COMANDO.test(p[i])) return false;
+    if (!AUSILIARE.test(p[i]) && !INTERCALARE.test(p[i]) && !DI_COSA.test(p[i]) && !DETERMINA.test(p[i]) && !AVVERBIO().test(p[i])) ignote += 1;
+  }
+  return ignote <= 1 && !spiegate.slice(j, k).some(Boolean) || ignote === 0;
 }
 function spiega(parole, k, posto) {
   if (!PAV().SPIEGA || !RT().PRESENTA_DATO) return false;
