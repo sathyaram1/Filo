@@ -26,6 +26,7 @@ const { ConfermeSopraPagina, registraFinestraDelSito } = require('./confermeSopr
 const { BarraLaterale } = require('./barraLaterale');
 const { ChatAccanto } = require('./chatAccanto');
 const { SchedeInAlto } = require('./schedeInAlto');
+const { FilaSchermoIntero } = require('./filaSchermoIntero');
 const { AnteprimeSchede } = require('./tabs/anteprime');
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./tabs/riservaNuovaScheda');
 const VociMenuUsate = require('./services/vociMenuUsate');
