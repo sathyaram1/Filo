@@ -587,7 +587,7 @@ test('nel benvenuto lungo, il cursore fermo su un livello non fa saltare la scel
   const bottone = scelta.locator('.dash-autonomia-livello', { hasText: 'Conservativo' });
   for (const nome of ['Conservativo', 'Automatico']) {
     await scelta.locator('.dash-autonomia-livello', { hasText: nome }).hover();
-    await expect(scelta.locator('.dash-autonomia-frase')).not.toHaveText(/quando il secondo controllo lo lascia passare; ti chiede prima di ciò che non si disfa/);
+    await expect(scelta.locator('.dash-autonomia-frase')).not.toHaveText(/se il secondo controllo lo lascia passare; ti chiede prima di ciò che non si disfa/);
     expect(await altezza(), `il passaggio su ${nome} non cambia l'altezza della scelta`).toBe(ferma);
   }
 
