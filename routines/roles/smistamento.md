@@ -75,7 +75,10 @@ risponde.
   risposta automatica compresi).
 - **Serve davvero l'owner** (una fiducia da dare a un lavoro, un permesso da
   scrivere, una chiave da sostituire): il lavoro va nei Ricevuti con la
-  richiesta giusta, e la domanda si chiude lo stesso.
+  richiesta giusta, e la domanda si chiude lo stesso. Il no del classificatore
+  della modalità automatica («auto mode classifier») non è un permesso da
+  scrivere: cambia da una sessione all'altra, e tre di fila sono un guasto che
+  cura un lavoro (#3331).
 
   ```bash
   node scripts/domanda.mjs smista ricevuti --richiesta fiducia --testo "<cosa serve e perché, per l'owner>"
