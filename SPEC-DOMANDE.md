@@ -1397,6 +1397,13 @@ Gli agenti in cloud non hanno credenziali del database. Il biglietto porta un
   privati da qui vanno ingannati due agenti di fila, chi apre il feedback e
   chi lo lavora. L'owner ha scartato sia la lettura in Ricevuti di quei
   feedback sia i rami su un repo privato: non è un difetto da segnalare.
+- **Limite accettato dall'owner (16/12, D-386):** il manutentore legge il
+  testo di ogni feedback fidato col segno riservato, chiunque l'abbia messo
+  (anche la posta dell'addetto). Un dato privato può finire in una sua nota e
+  da lì, tramite chi lavora il feedback, nel repo pubblico: è lo stesso tipo
+  di limite del punto sopra, e non è un difetto da segnalare. Restano chiusi
+  i feedback non fidati, la casella, le domande, i rapporti e il taccuino
+  dell'addetto; quello che il manutentore scrive porta il segno riservato.
 - **Decisione dell'owner (01/11, #2011):** la chiave `owner-non-fidato` è
   l'owner da una sede cloud che legge testo di chiunque. Ha i poteri del
   manutentore e in più legge le domande per l'owner (tranne quelle
