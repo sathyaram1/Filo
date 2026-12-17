@@ -875,10 +875,12 @@ test('oltre sessanta giudizi al minuto da una scheda il modello non viene chiama
         esiti.push(await globalThis.__filoHandlers.handleMessage(
           { type: M.PRECARICO_GIUDICA, links: [{ url: new URL(`/p/tetto-${n}`, url).href, testo: `link ${n}` }] }, { wc, url }));
       }
-      return { chiamate: globalThis.__giudizi.length, ultimo: esiti[60], primo: esiti[0] };
+      C.erroreVisto = vero;
+      return { chiamate: globalThis.__giudizi.length, ultimo: esiti[60], primo: esiti[0], visti };
     }, page.url());
     expect(r.primo.giudizi).toEqual(['pagina']);
     expect(r.chiamate).toBe(60);
+    expect(r.visti).toEqual(['avviso:tetto_automatiche']);
     expect(r.ultimo).toMatchObject({ ok: true, motivo: 'tetto', giudizi: [null] });
     const avviso = page.locator('.sn-toast');
     await expect(avviso).toHaveCount(1, { timeout: 5000 });
