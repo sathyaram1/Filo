@@ -170,10 +170,18 @@
 
   // Un link che ha passato le regole fisse parte da solo (a schermo, al passaggio del mouse) solo col giudizio «pagina»
   // del modello; alla pressione del tasto il clic arriva comunque, e basta che il modello non l'abbia detto un'azione.
-  // `giudizio`: 'pagina' | 'azione' | null; `modo`: 'schermo' | 'passaggio' | 'pressione'.
+  // `giudizio`: 'pagina' | 'azione' | null; `modo`: 'schermo' | 'passaggio' | 'tocco' | 'pressione'. Il dito appoggiato
+  // ('tocco') può essere l'inizio di uno scorrimento: vale «pressione» solo quando il tocco diventa un clic.
   function puoPartire(giudizio, modo) {
     if (giudizio === 'azione') return false;
     return modo === 'pressione' || giudizio === 'pagina';
+  }
+
+  // Se il dito alzato chiude un tocco che diventa clic: né scorrimento né pressione lunga. `durata` in ms, `spostamento` in px.
+  function toccoDiventaClic({ durata, spostamento } = {}) {
+    const d = Number(durata);
+    const s = Number(spostamento);
+    return Number.isFinite(d) && d >= 0 && d < LIMITI.TOCCO_MAX_MS && Number.isFinite(s) && s <= LIMITI.TOCCO_SPOSTAMENTO_PX;
   }
 
   // Perché il main ferma i link a schermo adesso, '' se possono partire.
