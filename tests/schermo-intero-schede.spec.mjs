@@ -288,6 +288,8 @@ test('il quadrato fra le schede si chiama come l\'azione che esce dallo schermo 
   const max = shell.locator('#win-max');
   await expect(max).toHaveAttribute('aria-label', 'Torna alla finestra');
   await expect(max).toHaveAttribute('data-tip', 'Torna alla finestra');
+  const esci = (await vistaDellaFila(app)).locator('#esci');
+  await expect(esci).toHaveAttribute('aria-label', 'Torna alla finestra');
 });
 
 // #2097 — scese, le schede stanno nella vista sopra la pagina: i menu si aprono da lì.
