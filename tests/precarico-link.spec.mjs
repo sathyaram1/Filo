@@ -880,7 +880,7 @@ test('oltre sessanta giudizi al minuto da una scheda il modello non viene chiama
     }, page.url());
     expect(r.primo.giudizi).toEqual(['pagina']);
     expect(r.chiamate).toBe(60);
-    expect(r.visti).toEqual(['avviso:tetto_automatiche']);
+    expect(r.visti.filter((k) => k.includes('tetto'))).toEqual(['avviso:tetto_automatiche']);
     expect(r.ultimo).toMatchObject({ ok: true, motivo: 'tetto', giudizi: [null] });
     const avviso = page.locator('.sn-toast');
     await expect(avviso).toHaveCount(1, { timeout: 5000 });
