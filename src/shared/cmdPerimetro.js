@@ -56,7 +56,7 @@
   const ELENCHI = new Set([
     'ls', 'dir', 'tree', 'gci', 'get-childitem', 'get-item', 'gi', 'get-itemproperty', 'gp',
     'get-itempropertyvalue', 'stat', 'du', 'file', 'wc', 'test-path', 'resolve-path',
-    'convert-path', 'md5sum', 'sha1sum', 'sha256sum', 'cksum', 'get-filehash', 'find',
+    'convert-path', 'md5sum', 'sha1sum', 'sha256sum', 'cksum', 'get-filehash', 'find', 'test', '[',
   ]);
   // Fra gli elenchi, quelli che stampano anche testo scritto dentro il file (#2987): il tipo di `file` può portare titolo
   // e autore di un documento, le proprietà di PowerShell la descrizione di un programma. La loro uscita non è di soli nomi.
