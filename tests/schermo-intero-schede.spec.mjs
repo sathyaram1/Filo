@@ -3,6 +3,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { barraPage, comandaBarra, menuAperto, statoBarra } from './helpers/barra.mjs';
+import { aspettaGriglia, scegli } from './helpers/menuLinguetta.mjs';
 
 const PAGINA = `<!doctype html><html><body style="margin:0;padding:40px;font:16px sans-serif;height:1400px">
   <h1>Schermo intero</h1><p id="p">Pagina di prova.</p></body></html>`;
