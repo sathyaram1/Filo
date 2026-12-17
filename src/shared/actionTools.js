@@ -316,7 +316,7 @@
     },
     MODIFICA_SVEGLIA: {
       via: ['promemoria', 'modifica'],
-      description: 'sposta una sveglia (orario "HH:MM", ripeti) o cambia la durata di un timer (secondi); se suona: posponi (minuti), riparti (timer).',
+      description: 'sposta una sveglia (orario "HH:MM", ripeti) o cambia la durata di un timer (secondi); posponi (minuti) o riparti chi suona.',
       properties: { etichetta: S(), orario: S(), secondi: I(), ripeti: RIPETI, posponi: I(), riparti: B() }, required: [],
       unoDi: ['orario', 'secondi', 'ripeti', 'posponi', 'riparti'],
     },
