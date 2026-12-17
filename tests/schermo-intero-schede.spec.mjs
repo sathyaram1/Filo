@@ -288,17 +288,21 @@ test('il quadrato fra le schede si chiama come l\'azione che esce dallo schermo 
   await expect(max).toHaveAttribute('data-tip', 'Torna alla finestra');
 });
 
-for (const [nome, dove] of [['di una scheda', '.tab:has-text("Prima")'], ['della linguetta della barra', '#barra-maniglia']]) {
-  test(`col menu ${nome} aperto dalla fila le schede restano finché il menu è aperto (#1343)`, async ({ app, shell, openTab, testServer }) => {
+// #2097 — scese, le schede stanno nella vista sopra la pagina: i menu si aprono da lì.
+for (const [nome, dove] of [['di una scheda', '.tab:has-text("Prima")'], ['della fila', '.vuoto']]) {
+  test(`col menu ${nome} aperto dalla fila le schede restano finché il menu è aperto (#1343)`, async ({ app, openTab, testServer }) => {
     await scopri(app, openTab, testServer);
-    const bersaglio = shell.locator(dove).first();
+    const fila = await vistaDellaFila(app);
+    const bersaglio = fila.locator(dove).first();
     const box = await bersaglio.boundingBox();
-    await shell.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await fila.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await bersaglio.click({ button: 'right' });
     const menu = await menuAperto(app);
     expect(menu, 'il menu si apre').not.toBeNull();
-    // Il puntatore scende nel menu: la shell sotto lo sente uscire.
-    await allaShell(app, { type: 'mouseLeave', x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height + 20) });
+    // Il puntatore scende nel menu: la fila sotto lo sente uscire.
+    await app.evaluate(({ BrowserWindow }, e) => {
+      BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.filaSchermoIntero.vista.webContents.sendInputEvent(e);
+    }, { type: 'mouseLeave', x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height + 20) });
     await menu.mouse.move(20, 20);
     await menu.mouse.move(30, 40, { steps: 3 });
     await pausa(1200);
