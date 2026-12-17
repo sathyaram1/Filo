@@ -45,7 +45,9 @@ test('start scrive il compito che stampa in un file del repo, ne dice il percors
     const file = resolve(work, '.claude', 'verify-local-compito.md');
     assert.ok(existsSync(file), r.stderr);
     const scritto = readFileSync(file, 'utf8');
-    assert.equal(scritto.trim(), String(r.stdout).trim(), 'il file è il compito stampato, intero');
+    // Prima del compito start può stampare l'esito del riallineamento: quello non va a chi verifica.
+    assert.ok(String(r.stdout).trim().endsWith(scritto.trim()), 'il file è il compito stampato, intero');
+    assert.match(scritto, /^Sei la VERIFICA/);
     assert.match(scritto, /la richiesta vera dell’owner/);
     assert.ok(String(r.stderr).includes(file), 'start dice dove sta il file');
     // Il verificatore che lo legge con Read resta pulito, dalla cartella del repo.
