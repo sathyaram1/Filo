@@ -216,7 +216,7 @@
   }
 
   // Col dito l'appoggio è anche l'inizio di uno scorrimento o del menu: un link non giudicato parte quando il tocco
-  // diventa un clic, uno giudicato pagina già all'appoggio.
+  // diventa un clic, uno giudicato pagina già all'appoggio. La penna scorre la pagina come il dito.
   let tocco = null;
   const dito = (e) => e.pointerType === 'touch' || e.pointerType === 'pen';
 
