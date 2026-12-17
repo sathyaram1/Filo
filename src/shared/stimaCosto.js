@@ -63,6 +63,7 @@
     [A.GEOBLOCK_CLASSIFY]: ['breve', U('pagina', 'pagine')],
     [A.CATEGORIA_SITI]: ['breve', U('categoria', 'categorie')],
     [A.CATEGORIA_PAGINA]: ['breve', U('sito', 'siti')],
+    [A.NOTICE_GUARD]: ['breve', U('controllo', 'controlli')],
     [A.PROVIDER_TEST]: ['breve', U('prova', 'prove')],
     [A.MANAGE_SEARCH_CLASSIFY]: ['breve', U('giro', 'giri')],
     [A.FILO_CHAT_CORSIA]: ['breve', U('messaggio', 'messaggi')],
