@@ -55,7 +55,5 @@ girava sul modello che aveva scritto il testo. `indipendenti` confronta i tentat
 
 ## Cosa resta fuori, per ora
 
-Le risposte dell'Aiuto sopra un sito escono come JSON strutturato che la pagina interpreta: il guardiano lì va
-messo dopo la lettura del JSON, non sul testo grezzo. Le azioni dell'Aiuto passano già da `eseguiAzioneFilo`, quindi
-dal guardiano. Il riquadro del tasto destro (spiega, traduci) e la chat dell'editor non sono conversazioni
-contaminate nel senso di #530, e non passano.
+La chat dell'editor: il documento è dell'utente per #530, e non passa. Il ragionamento dell'Aiuto scorre ancora mentre
+lavora (#578.1). L'Aiuto fermato torna come JSON con la sola riga: le sue azioni sulla pagina cadono con lui.
