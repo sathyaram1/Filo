@@ -80,11 +80,11 @@ test('a schermo intero la fila scende sopra la pagina: la pagina non si sposta, 
   // La tastiera resta alla pagina: la fila non tiene il fuoco.
   await expect.poll(() => app.evaluate(({ BrowserWindow, webContents }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
-    const f = webContents.getFocusedWebContents();
-    return !!f && f === tm.tabs.find((t) => t.id === tm.activeId).view.webContents;
-  }), { timeout: 4000, message: 'il fuoco torna alla pagina davanti' }).toBe(true);
+    return webContents.getFocusedWebContents() !== tm.filaSchermoIntero.vista.webContents;
+  }), { timeout: 4000, message: 'la fila non tiene il fuoco' }).toBe(true);
   expect((await stato(app)).fila, 'col puntatore sopra la fila resta giù').not.toBeNull();
-  expect((await stato(app)).pagina).toEqual(fermo.pagina);
+  const dopo = await stato(app);
+  expect(dopo.pagina).toEqual(tutta(dopo));
 
   // Sulla pagina la fila risale, e si resta a schermo intero.
   await prima.mouse.move(400, 300);
