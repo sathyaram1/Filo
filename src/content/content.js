@@ -2602,6 +2602,7 @@
     const a = azioniDellImmagine(imgEl);
     suOggetto(azioni, 'save', 'immagine', { label: I18n.t('menu_save_image_as'), onClick: a.save, azione: 'copy-download-image' });
     suOggetto(azioni, 'copy', 'immagine', { label: I18n.t('menu_copy_image'), onClick: a.copy, azione: 'copy-download-image' });
+    suOggetto(azioni, 'edit', 'immagine', { label: I18n.t('menu_edit_image'), onClick: a.edit, azione: 'foto-ritocco' });
     suOggetto(azioni, 'share', 'indirizzoImmagine', { label: I18n.t('menu_share_image_link'), onClick: a.shareLink, azione: 'share-copy-link' });
     suOggetto(azioni, 'search', 'immagine', { label: I18n.t('menu_search_image'), onClick: a.search, azione: 'search-image' });
     suOggetto(azioni, 'transcribe', 'immagine', { label: I18n.t('menu_transcribe'), onClick: a.transcribe, azione: 'ocr' });
