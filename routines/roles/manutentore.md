@@ -263,7 +263,9 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   anche quando l'ultima richiesta ha avuto «niente» dopo il biglietto, con `bigliettoDopoMin`; `mai_creata`…) e
   `minuti` dall'accensione; le stesse sessioni stanno in `stato`, una per riga sotto la pausa della voce, dove una
   `mai_arrivata` che ha chiesto il biglietto dopo porta lo stato nuovo, `richiestaDopoMin` e `allaDichiarazione`: è un
-  avvio lento, non una morta. Una `mai_arrivata` che resta tale non si sa se sia partita e morta prima di chiedere o
+  avvio lento, non una morta, e il server toglie da sé la pausa della sua voce e il colpo (#3368). `stato` porta anche i
+  tempi d'avvio della settimana per routine contro la soglia della nata morta: un massimo vicino alla soglia, o
+  arrivate oltre, si segnala per rialzarla. Una `mai_arrivata` che resta tale non si sa se sia partita e morta prima di chiedere o
   mai partita: da qui non si legge, e le sessioni remote non le apri con lo strumento delle sessioni, che porta titoli e
   riassunti nati dal testo dei feedback (#2995.1). Lo scrivi così, senza dedurne niente), una misura della quota che ha
   spostato la taratura di un account di oltre il 20% (`taratura`, con `verso`, `usd` e `prima`: dillo nel recap), domanda di
