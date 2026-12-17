@@ -64,11 +64,8 @@ test('pulsanti della finestra: Minimizza, Massimizza, Chiudi la finestra, Esci d
   await expect.poll(() => app.evaluate(() => globalThis.__ridotta)).toBe(1);
   await expect.poll(() => menuInVista(app)).toBe(false);
 
-  // Il fondo della fila fra le schede (non una scheda) e la fila stessa: il menu della fila, non il silenzio.
-  await shell.evaluate(() => {
-    const el = document.querySelector('.tab-row');
-    el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 2, clientY: 2 }));
-  });
+  // Il bordo della fila sopra le schede, che non ha un menu suo: quello della fila, non il silenzio.
+  await shell.mouse.click(300, 2, { button: 'right' });
   await aspettaGriglia(app, ['Nuova scheda', 'Barra laterale']);
 });
 
