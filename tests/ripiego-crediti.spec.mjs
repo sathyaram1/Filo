@@ -835,20 +835,15 @@ test('(P) le strade che non scrivono la riga del ripiego lo dicono con un avviso
   await strato.keyboard.press('Escape');
   await expect(strato.locator('.sn-tr-overlay')).toHaveCount(0);
 
-  // «spiega» dopo: la riga sta nel riquadro, e la frase non torna in un secondo avviso.
-  await page.evaluate(() => {
+  // «spiega» dopo: la riga sta nella chat accanto alla pagina (#2259), e la frase non torna in un secondo avviso.
+  const chat = await spiegaNellaChat(app, () => page.evaluate(() => {
     const r = document.createRange();
     r.selectNodeContents(document.querySelector('#t'));
     const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-  });
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
-  });
-  await expect.poll(() => testoDi(app, page, '.sn-popup .sn-key-fallback'), { timeout: 30000 }).toBe(RIGA);
+  }));
+  await expect(chat.locator('.dash-bubble-note').first()).toContainText(RIGA, { timeout: 30000 });
   await page.waitForTimeout(1500);
   expect((await avvisi()).split(RIGA).length - 1).toBe(1);
-  await clicca(app, page, '.sn-popup .sn-popup-close');
 });
 
 // La riga sotto la risposta e l'avviso sono la stessa frase: le chiamate che accompagnano la
