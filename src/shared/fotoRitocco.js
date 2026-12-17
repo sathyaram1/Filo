@@ -396,7 +396,7 @@
       for (const el of host.querySelectorAll('button, input')) el.disabled = !s;
       if (s) aggiorna(s);
     };
-    ascolta(fai);
+    smetti = ascolta(fai);
     fai();
   }
 
