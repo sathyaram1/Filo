@@ -233,17 +233,17 @@ test('cambiare nelle Opzioni il modello di una riga dichiarata a pesi aperti: la
   expect((await salvata()).weights).toBeUndefined();
 
   const page = await testServer.openReady(openTab, PAGINA);
-  await spiega(app, page);
-  await expect.poll(() => testoDi(app, page, '.sn-popup'), { timeout: 30000 }).toContain(frase('Approfondisci'));
+  const chat = await spiega(app, page);
+  const frasi = () => chat.locator('#messages, body').first().innerText().then((t) => t.split(FRASE_CHAT).length - 1);
+  await expect.poll(frasi, { timeout: 30000 }).toBeGreaterThan(0);
+  const prima = await frasi();
 
   // La riga salvata prima della regola, su «spiega»: la stessa frase.
-  await clicca(app, page, '.sn-popup .sn-popup-close');
-  await expect.poll(() => conta(app, page, '.sn-popup')).toBe(0);
   await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
-    await globalThis.SN_STORAGE.updateSettings({ models: { [C.ACTIONS.EXPLAIN]: 'vecchia', [C.ACTIONS.EXPLAIN_DEEP]: 'vecchia' } });
+    await globalThis.SN_STORAGE.updateSettings({ models: { [C.ACTIONS.EXPLAIN]: 'vecchia', [C.ACTIONS.EXPLAIN_DEEP]: 'vecchia', [C.ACTIONS.FILO_CHAT]: 'vecchia' } });
   });
   await spiega(app, page);
-  await expect.poll(() => testoDi(app, page, '.sn-popup'), { timeout: 30000 }).toContain(frase('Approfondisci'));
+  await expect.poll(frasi, { timeout: 30000 }).toBeGreaterThan(prima);
   expect(seen.completions.filter((c) => c.model === CHIUSO)).toEqual([]);
 });
