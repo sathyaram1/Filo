@@ -342,7 +342,7 @@ const DUBBIO = /^(?:forse|credo|magari|probabilmente|prova|provare|maybe|perhaps
 // Né il valore né il discorso: l'intercalare davanti al valore («tipo gattonero», «come sempre gattonero») e di cosa è la
 // password («per il wifi gattonero»). Qui nella risposta e dopo il nome nel correttore.
 const INTERCALARE = /^(?:come|tipo|cioè|cioe|ossia|ovvero|però|pero|sempre|solito|al|as|like|usual|always)$/u;
-const DI_COSA = /^(?:wi-?fi|wlan|router|rete|modem|casa|home|ufficio|account|e-?mail|mail|admin|root|utente|user|sito|app|pc|computer|telefono|cellulare|banca|bancomat|carta|conto|nuov[ao]|vecchi[ao]|attuale|temporane[ao]|provvisori[ao]|iniziale|new|old|current|temporary|initial)$/u;
+const DI_COSA_PAROLA = /^(?:wi-?fi|wlan|router|rete|modem|casa|home|ufficio|account|e-?mail|mail|admin|root|utente|user|sito|app|pc|computer|telefono|cellulare|banca|bancomat|carta|conto|nuov[ao]|vecchi[ao]|attuale|temporane[ao]|provvisori[ao]|iniziale|new|old|current|temporary|initial)$/u;
 // Una parola con un articolo o una preposizione dopo è una frase («Chiedi a Marco», «Controlla la mail»), e il pronome in
 // testa pure («Te la mando dopo»): il discorso, fino alla punteggiatura.
 const COMPLEMENTO = /^(?:a|ad|al|allo|alla|ai|agli|alle|da|dal|dallo|dalla|dai|su|sul|sulla|il|lo|la|i|gli|le|un|uno|una|to|the|at|on)$/u;
