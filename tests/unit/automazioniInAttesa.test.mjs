@@ -9,9 +9,7 @@ import { join } from 'node:path';
 import { ATTIVI, IN_ATTESA, nomiYaml } from '../helpers/workflowInVigore.mjs';
 
 // Nome → SHA-256 dell'attiva (fine riga LF) quando la copia è stata preparata. Spostata la copia, la voce si toglie.
-const BASI = {
-  'release.yml': 'de0a302efb19e1e14aa623a4e897c35d7059811c46033439ba5e2d796e0365ba',
-};
+const BASI = {};
 
 const impronta = (p) => createHash('sha256').update(readFileSync(p, 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 
