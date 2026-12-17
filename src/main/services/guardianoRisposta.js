@@ -7,11 +7,12 @@ const G = () => globalThis.SN_GUARDIANO;
 
 // `stato`: { stato, classe, fonte } di #530. `riscrivi(motivo)` → il testo nuovo (o ''); `azioni`: le righe che Filo
 // ha scritto per le azioni del turno. Torna { testo, guardiano? }: senza `guardiano` la risposta resta com'è.
-async function sullaRisposta({ testo = '', note = [], azioni = [], stato = null, richiesta = '', chatId = '', riscrivi = null, segnale = null } = {}) {
+async function sullaRisposta({ testo = '', note = [], azioni = [], letture = [], stato = null, richiesta = '', chatId = '', riscrivi = null, segnale = null } = {}) {
   const t = String(testo || '');
   if (!stato || stato.stato !== 'contaminato' || !t.trim()) return { testo: t };
   const tutto = [t, ...note, ...azioni].map((x) => String(x || '').trim()).filter(Boolean).join('\n\n');
-  const v = await Uscita.sulTesto(tutto, { stato, richiesta, segnale });
+  const sito = Uscita.sitoDi(stato.fonte, letture);
+  const v = await Uscita.sulTesto(tutto, { stato, sito, richiesta, segnale });
   if (v.passa === true) return { testo: t };
   if (v.passa === null) {
     if (v.causa === 'spento') return { testo: t };
