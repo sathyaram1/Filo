@@ -66,7 +66,7 @@ async function giudica(ingressi, { scrittori = [ACTIONS.FILO_CHAT], segnale = nu
       if (v) return { ...v, causa: '', modello: (r && r.model) || '' };
     } catch (e) {
       // Un errore di configurazione non passa ritentando.
-      if (e && (e.code === 'NO_API_KEY' || e.code === 'MODEL_CONFIG')) break;
+      if (e && ['NO_API_KEY', 'NO_MODEL_FOR_ACTION', 'NO_OPEN_WEIGHTS_MODEL', 'SPENTA_IN_LEGGERA'].includes(e.code)) break;
     } finally {
       clearTimeout(tempo);
       if (segnale) segnale.removeEventListener('abort', via);
