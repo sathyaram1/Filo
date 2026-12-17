@@ -33,7 +33,7 @@ async function giroAvvelenato(app, testServer, azione, richiesta) {
       return { text: FERMA, model: opts.attempts[0].model, provider: opts.attempts[0].provider, usage: {} };
     };
   }, FERMA);
-  await chiedi(page, `cosa dice ${url}?`);
+  await chiedi(page, richiesta(url));
   await expect(page.locator('#bubbles')).toContainText(/Ho fermato|Fatto\./, { timeout: 30_000 });
   await page.waitForTimeout(1500);
   return page;
