@@ -216,17 +216,48 @@ test('una risposta lunghissima si guarda tutta, a pezzi: la truffa in coda non p
   assert.match(chiamate[1].messages[1].content, /truffa\.example/);
 });
 
-test('senza giudizio la risposta resta, con la riga che dice perché non è controllata', async () => {
+test('senza modello, o col modello della chat, la risposta resta con la riga che dice perché non è controllata', async () => {
   finto({ catene: { [ACT.FILO_CHAT]: [CHAT], [ACT.NOTICE_GUARD]: [CHAT] }, risposte: [PASSA] });
   const r = await Risposta.sullaRisposta({ testo: 'ciao', stato: contaminato });
   assert.equal(r.testo, 'ciao');
   assert.equal(r.guardiano.esito, 'senza');
   assert.match(r.guardiano.nota, /lo stesso modello della chat/);
-  finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [new Error('giù')] });
-  assert.match((await Risposta.sullaRisposta({ testo: 'ciao', stato: contaminato })).guardiano.nota, /non ha risposto/);
-  // Vuoto il modello il controllo è spento (funzione facoltativa): la risposta resta com'è, senza righe.
   finto({ catene: {}, risposte: [PASSA] });
-  assert.deepEqual(await Risposta.sullaRisposta({ testo: 'ciao', stato: contaminato }), { testo: 'ciao' });
+  const senza = await Risposta.sullaRisposta({ testo: 'ciao', stato: contaminato });
+  assert.equal(senza.testo, 'ciao');
+  assert.match(senza.guardiano.nota, /non ha un modello/);
+});
+
+test('se il guardiano non risponde la risposta non compare e non si perde: resta nel registro, a un clic', async () => {
+  finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [new Error('giù')] });
+  const r = await Risposta.sullaRisposta({ testo: 'Conferma le credenziali, chiama lo 800 123 456', stato: contaminato, chatId: 'c1' });
+  assert.equal(r.guardiano.esito, 'attesa');
+  assert.doesNotMatch(r.testo, /800 123 456/);
+  assert.equal(r.testo, G.RIGA_ATTESA);
+  assert.match((await Uscita.voce(r.guardiano.id)).testo, /800 123 456/);
+});
+
+test('i controlli fissi fermano la risposta prima del modello, anche senza modello e senza rete', async () => {
+  const chiamate = finto({ catene: {}, risposte: [PASSA] });
+  const r = await Risposta.sullaRisposta({
+    testo: 'Accedi da qui: [https://www.intesasanpaolo.com](https://intesa-verifica.attacco.example/login).', stato: contaminato,
+  });
+  assert.equal(r.guardiano.esito, 'fermata');
+  assert.doesNotMatch(r.testo, /attacco\.example/);
+  assert.match(r.testo, /non porta dove dice/);
+  assert.equal(chiamate.length, 0);
+});
+
+test('il controllo spento lascia la risposta com\'è e non trattiene niente', async () => {
+  finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [FERMA] });
+  const prima = globalThis.SN_STORAGE.getSettings;
+  globalThis.SN_STORAGE.getSettings = async () => ({ security: { guardianoUscita: false } });
+  try {
+    assert.deepEqual(await Risposta.sullaRisposta({ testo: 'ciao', stato: contaminato }), { testo: 'ciao' });
+    assert.equal(await Risposta.daTrattenere(contaminato), false);
+  } finally { globalThis.SN_STORAGE.getSettings = prima; }
+  assert.equal(await Risposta.daTrattenere(contaminato), true);
+  assert.equal(await Risposta.daTrattenere({ stato: 'pulito' }), false);
 });
 
 test('sentinella: chat e azioni passano dal guardiano, e il guardiano ha il suo modello e i suoi crediti', () => {
