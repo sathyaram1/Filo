@@ -179,7 +179,8 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (secondoValore(parole, p, k, { nome, prima })) return false;
   let r = 0;
   while (r < k && CLITICO.test(p[r])) r++;
-  if (r > 0 && r < k && ((k === r + 1 && METTE.test(p[r])) || (k <= r + 2 && METTE_IN.test(p[r]) && (k === r + 1 || VERSO.test(p[r + 1]))))) {
+  // Il pronome che riprende la password, non chi riceve: «mi dice errore» è il discorso.
+  if (r > 0 && r < k && p.slice(0, r).some((x) => /^(?:la|lo|le|li)$/u.test(x)) && ((k === r + 1 && METTE.test(p[r])) || (k <= r + 2 && METTE_IN.test(p[r]) && (k === r + 1 || VERSO.test(p[r + 1]))))) {
     return MODO.test(w) || DETERMINA.test(w) || DI_MODO.test(w) || FERMA.test(w) || DUBBIO.test(w) || NEGA.test(w) || QUANDO.test(w) || STATO.test(w);
   }
   const cambiata = (i) => p.slice(0, i).some((x) => CAMBIO().test(x))
