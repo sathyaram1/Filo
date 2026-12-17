@@ -678,7 +678,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     if (!canPush) return;
     try { wc.send(channel, { reqId: reasoningReqId, ...payload }); } catch (_) {}
   };
-  const onReasoning = canPush ? (text) => push('filo:reasoning', { text }) : null;
+  // #536 — dopo una lettura niente scorre davanti all'utente prima del guardiano di uscita: né risposta, né ragionamento.
+  // La risposta arriva intera a fine turno (r.text, autorevole), dopo il giudizio.
+  let trattieni = false;
+  const onReasoning = canPush ? (text) => { if (!trattieni) push('filo:reasoning', { text }); } : null;
   // La risposta scorre in diretta: alla scheda arrivano i delta, o il reset dopo un ripiego.
   // Coi cambi di riserva la scheda, che risolve i marker mentre il testo scorre, mette la stessa nota del main (#1260):
   // le arrivano i tassi letti, perché la nota va solo ai conti che li usano (#1801.1).
