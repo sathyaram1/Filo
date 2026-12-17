@@ -181,14 +181,16 @@ async function sullAzione(action, { ing, decisione, ricalcola, richiesta = '', o
   const automazione = origine === 'automazione';
   if (v.passa === null) return decisione;
   let d = decisione;
-  // Un segreto che le forme fisse non vedono: l'uscita costa 3 verso chi è già nel discorso, 4 verso chi non c'è.
+  // Un segreto che le forme fisse non vedono vale come uno che vedono: la tabella di #530 lo decide col costo massimo.
   if (v.segreto && !(ing && ing.segreto) && typeof ricalcola === 'function') {
-    const conosciuto = !action._nonCompare && !action._exfil;
-    d = ricalcola({ ...ing, costo: G().costoConSegreto(ing.costo, { conosciuto }), segreto: 'segreto', chiesta: false });
+    d = ricalcola({ ...ing, costo: G().costoConSegreto(ing.costo), segreto: 'segreto', chiesta: false });
     if (d.risposta === 'no' || d.risposta === 'si') return d;
   }
+  // Il passa lo applica la tabella, col suo ingresso del guardiano acceso: una regola sola su chi parte.
   if (v.passa && d === decisione) {
-    return quale === 'attesa' ? { ...decisione, risposta: 'si', digita: false, regola: 'guardiano' } : decisione;
+    if (quale !== 'attesa' || typeof ricalcola !== 'function') return decisione;
+    const conG = ricalcola({ ...ing, guardiano: true });
+    return conG && conG.risposta === 'si' ? { ...conG, digita: false, regola: 'guardiano' } : decisione;
   }
   if (v.passa) return d;
   await ferma({ dove: 'azione', motivo: v.motivo, testo: desc.azione, sito, chatId });
