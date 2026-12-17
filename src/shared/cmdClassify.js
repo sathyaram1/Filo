@@ -363,7 +363,9 @@
         || (lanciaSolo && !tok.slice(1).some((x) => lanciaSolo.test(x)));
       if (inerte && prog === tok[0]) continue;
       if (CANCELLA_SENZA_PARENTESI.test(testo.slice(tok[0].length))) return true;
-      for (let i = 1; i < tok.length; i++) if (cancellaDa(tok, i)) return true;
+      // Il programma può stare nel valore di un'opzione: `--script-shell=rm`, `--to-command=rm`.
+      const parole = tok.flatMap((x, i) => (i && /^-[^=]*=./.test(x) ? [x, x.slice(x.indexOf('=') + 1)] : [x]));
+      for (let i = 1; i < parole.length; i++) if (cancellaDa(parole, i)) return true;
     }
     return false;
   }
