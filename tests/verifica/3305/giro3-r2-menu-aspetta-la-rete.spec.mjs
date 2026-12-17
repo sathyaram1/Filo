@@ -40,6 +40,9 @@ test('r2 il tasto destro apre il menu subito anche senza configurazione dei mode
   await h.waitForTimeout(2500);
   const t0 = Date.now();
   await bolla.click({ button: 'right' });
-  await expect(menuDi(h).locator('.sn-menu').first()).toBeVisible({ timeout: 2500 });
-  test.info().annotations.push({ type: 'tempo', description: `tasto destro → menu in ${Date.now() - t0} ms` });
+  // Il menu arriva comunque: si misura quando.
+  await stratoConMenu(h, { timeout: 20_000 });
+  const ms = Date.now() - t0;
+  test.info().annotations.push({ type: 'tempo', description: `tasto destro → menu in ${ms} ms` });
+  expect(ms, `il menu è arrivato dopo ${ms} ms`).toBeLessThan(2000);
 });
