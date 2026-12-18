@@ -1033,7 +1033,8 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
           const f = finestreAgent.find((x) => x.id === b.tool_use_id);
           if (f) f.fine = ms;
         }
-        const inizio = inCorso.get(b.tool_use_id);
+        const lancio = inCorso.get(b.tool_use_id);
+        const inizio = lancio === undefined ? undefined : perMessaggio.misura(chiamataDi.msg, lancio, ms);
         const spostata = RISULTATO_SPOSTATO.test(testoDi(b.content).split('\n')[0]);
         tratto.risultati.push({ nome: chiamataDi.nome, cosa: rigaConSegno(chiamataDi.etichetta, RIGA_CONTESTO_MAX, spostata, chiamataDi.aspetta), s: inizio !== undefined && Number.isFinite(ms) ? (ms - inizio) / 1000 : 0 });
         if (inizio !== undefined) {
