@@ -76,6 +76,13 @@ try {
   });
   if (scelto) app.commandLine.appendSwitch('password-store', scelto);
 } catch (_) {}
+// Un link a schermo precaricato e cliccato a metà: Chromium aspetta il precarico «immediate» solo 1 s, poi lo butta e
+// riscarica, e su un sito lento la pagina si paga due volte. Si aspetta come per il passaggio del mouse (#1985).
+try {
+  const prima = app.commandLine.getSwitchValue('enable-features');
+  const nostra = 'PrefetchUseContentRefactor:block_until_head_timeout_immediate_prefetch/0';
+  app.commandLine.appendSwitch('enable-features', prima ? `${prima},${nostra}` : nostra);
+} catch (_) {}
 require('./test-window-mode').disegnaAncheFuoriSchermo(app);
 require('./test-window-mode').webglAncheSenzaScheda(app);
 
@@ -328,6 +335,8 @@ app.whenReady().then(async () => {
   // Le due identità: entrambe leggono solo file, niente rete all'avvio.
   try { require('./auth/google-auth').restore(); } catch (_) {}
   try { require('./auth/anon-auth').restore(); } catch (_) {}
+  // Il mittente dei feedback (#1075): si chiede solo spedendone uno.
+  globalThis.SN_FEEDBACK_IDENTITA = { ottieni: () => require('./auth/anon-auth').perFeedback() };
   // Prima della lettura di rete qui sotto, che può cambiarla davvero (#663).
   try { require('./services/impostazioniEffettive').seminaProntezza().catch(() => {}); } catch (_) {}
 

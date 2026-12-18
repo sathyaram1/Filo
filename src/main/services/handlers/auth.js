@@ -56,7 +56,7 @@ async function callSecurityFunction(name, data = {}) {
   return body && body.result;
 }
 
-const { erroreSegno, erroreDomande, erroreCrediti, erroreCompiti, fraseAccesso } = require('../erroriChiamate');
+const { erroreSegno, erroreDomande, erroreCrediti, erroreCompiti, erroreOwner, fraseAccesso } = require('../erroriChiamate');
 
 // Dallo stato dei crediti la scheda usa questi campi per account; le sessioni restano sul server.
 const CREDITI_CAMPI_ACCOUNT = Object.freeze(['pct', 'lettura', 'stima', 'fonte', 'limite', 'taratura', 'taraturaDa',
@@ -531,6 +531,8 @@ module.exports = function register(on, ctx) {
       // Anche la scelta generale degli host: senza, una pagina non sa a cosa rimanda «Automatico».
       return {
         ok: true, modelRegistry: d.modelRegistry || {}, models: d.models || {},
+        // #3305 — l'elenco vuoto perché la configurazione non è arrivata: la pagina lo dice invece di restare bianca.
+        configNonArrivata: d.configNonArrivata ? globalThis.SN_CONFIG_MODELLI.avviso(d.configNonArrivata.motivo) : null,
         providerSort: d.providerSort || '',
         // La lista e i suoi tipi: le Opzioni chiedono a SN_CONST.ownKeyFreedProviders se l'interruttore della chiave propria toglie qualcuno.
         excludedProviders: d.excludedProviders || [], excludedProviderReasons: d.excludedProviderReasons || [],
@@ -611,7 +613,8 @@ module.exports = function register(on, ctx) {
   // quando registra la critica: cambiarli qui ha effetto sul prossimo giro.
   const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
   const capsReply = (caps) => {
-    const out = { ok: true, fixInstructions: caps.fixInstructions, tettoVerifiche: caps.tettoVerifiche ?? null, costiTettoGiorno: caps.costiTettoGiorno ?? null };
+    const out = { ok: true, fixInstructions: caps.fixInstructions, tettoVerifiche: caps.tettoVerifiche ?? null, costiTettoGiorno: caps.costiTettoGiorno ?? null,
+      treAttesaMinuti: caps.treAttesaMinuti ?? null };
     for (const k of CAP_KEYS) out[k] = caps[k];
     return out;
   };
@@ -630,7 +633,8 @@ module.exports = function register(on, ctx) {
     try {
       const idToken = await auth.getIdToken();
       if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
-      const patch = { fixInstructions: msg.fixInstructions, tettoVerifiche: msg.tettoVerifiche, costiTettoGiorno: msg.costiTettoGiorno };
+      const patch = { fixInstructions: msg.fixInstructions, tettoVerifiche: msg.tettoVerifiche, costiTettoGiorno: msg.costiTettoGiorno,
+        treAttesaMinuti: msg.treAttesaMinuti };
       for (const k of CAP_KEYS) patch[k] = msg[k];
       return capsReply(await Defaults.setRoutineCaps(patch, idToken));
     } catch (e) {
@@ -711,7 +715,97 @@ module.exports = function register(on, ctx) {
       .map((f) => ({ giorno: String(f.giorno), testo: f.testo, at: typeof f.at === 'string' ? f.at : null }));
     const s = stato.status === 'fulfilled' && stato.value && stato.value.ok !== false ? stato.value : null;
     const intero = (v) => (Number.isInteger(v) ? v : null);
-    return { ok: true, recap: fogli, stato: s ? { parallelismo: intero(s.parallelismo), parallelismoEffettivo: intero(s.parallelismoEffettivo), freno: intero(s.freno) } : null };
+    const ordine = s && Array.isArray(s.ordine) ? s.ordine.map(String) : null;
+    return { ok: true, recap: fogli, stato: s ? { parallelismo: intero(s.parallelismo), parallelismoEffettivo: intero(s.parallelismoEffettivo), freno: intero(s.freno), ordine } : null };
+  }));
+
+  // Gli strumenti dell'owner che vivevano solo da terminale col token admin (#1926). Il main fa da tramite e rifà i
+  // controlli della pagina (src/shared); l'ultima parola resta al server, che li riserva al token dell'owner.
+  async function chiamaOwner(nome, data, { cosa, nonAncora } = {}) {
+    try {
+      const r = await callSecurityFunction(nome, data);
+      if (r && r.ok === false) return { ok: false, error: String(r.detail || r.message || r.reason || 'Il server ha rifiutato.') };
+      return { ok: true, r: r || {} };
+    } catch (e) {
+      return { ok: false, error: erroreOwner(e, { cosa, nonAncora }) };
+    }
+  }
+
+  on(MSG.MANUTENTORE_ORDINE_SET, ownerOnly(async (msg) => {
+    const grezzo = Array.isArray(msg?.ordine) ? msg.ordine.join(',') : '';
+    let ordine = [];
+    if (grezzo.trim()) {
+      const v = globalThis.SN_MANUTENTORE_ORDINE.leggiOrdine(grezzo);
+      if (!v.ok) return { ok: false, error: v.motivo };
+      ordine = v.numeri;
+    }
+    const x = await chiamaOwner('ownerManutentore', { op: 'ordine', ordine }, {
+      cosa: 'ordine del manutentore',
+      nonAncora: 'Il server non sa ancora prendere l’ordine da qui: arriva col prossimo aggiornamento del server.',
+    });
+    if (!x.ok) return x;
+    return { ok: true, ordine: Array.isArray(x.r.ordine) ? x.r.ordine.map(String) : ordine };
+  }));
+
+  const CHIAVI_NON_ANCORA = 'Il server non conosce ancora questa operazione sulle parole d’ordine: arriva col prossimo aggiornamento del server.';
+  on(MSG.ROUTINE_CHIAVI_ELENCO, ownerOnly(async () => {
+    const x = await chiamaOwner('routineKeys', { op: 'list' }, { cosa: 'parole d’ordine' });
+    if (!x.ok) return x;
+    return { ok: true, keys: globalThis.SN_ROUTINE_CHIAVI.ordina(x.r.keys) };
+  }));
+  on(MSG.ROUTINE_CHIAVE_CREA, ownerOnly(async (msg) => {
+    const v = globalThis.SN_ROUTINE_CHIAVI.validaNuova(msg);
+    if (!v.ok) return { ok: false, error: v.testo };
+    const x = await chiamaOwner('routineKeys', Object.assign({ op: 'issue' }, v.dati), { cosa: 'parole d’ordine', nonAncora: CHIAVI_NON_ANCORA });
+    if (!x.ok) return x;
+    const passphrase = typeof x.r.passphrase === 'string' ? x.r.passphrase : '';
+    if (!passphrase) return { ok: false, error: 'Il server non ha restituito la parola d’ordine.' };
+    return { ok: true, slug: String(x.r.slug || v.dati.slug), scope: String(x.r.scope || v.dati.scope), passphrase };
+  }));
+  on(MSG.ROUTINE_CHIAVE_REVOCA, ownerOnly(async (msg) => {
+    const slug = String(msg?.slug || '').trim();
+    if (!slug) return { ok: false, error: 'Manca la parola d’ordine da revocare.' };
+    const x = await chiamaOwner('routineKeys', { op: 'revoke', slug }, { cosa: 'parole d’ordine' });
+    return x.ok ? { ok: true } : x;
+  }));
+  on(MSG.ROUTINE_CHIAVE_IMPOSTA, ownerOnly(async (msg) => {
+    const v = globalThis.SN_ROUTINE_CHIAVI.validaImpostazione(msg);
+    if (!v.ok) return { ok: false, error: v.testo };
+    const x = await chiamaOwner('routineKeys', v.dati, { cosa: 'parole d’ordine', nonAncora: CHIAVI_NON_ANCORA });
+    return x.ok ? { ok: true } : x;
+  }));
+
+  on(MSG.ROUTINE_CHIUSURA_GET, ownerOnly(async () => {
+    const CH = globalThis.SN_ROUTINE_CHIUSURA;
+    const cosa = 'domanda di fine sessione';
+    const [domande, risposte] = await Promise.all([
+      chiamaOwner('routineClosingAdmin', { op: 'get' }, { cosa }),
+      chiamaOwner('routineClosingAdmin', { op: 'answers', limit: 50 }, { cosa }),
+    ]);
+    if (!domande.ok) return domande;
+    const out = Object.assign({ ok: true, risposte: risposte.ok ? CH.vociRisposte(risposte.r) : [] }, CH.domandeImpostate(domande.r));
+    if (!risposte.ok) out.erroreRisposte = risposte.error;
+    return out;
+  }));
+  on(MSG.ROUTINE_CHIUSURA_SET, ownerOnly(async (msg) => {
+    const slot = String(msg?.slot || '').trim();
+    if (!globalThis.SN_ROUTINE_CHIUSURA.slotValido(slot)) return { ok: false, error: `«${slot || 'vuoto'}» non è uno slot: ${globalThis.SN_ROUTINE_CHIUSURA.SLOT.join(', ')} o compito:<ricorrente>.` };
+    const testo = typeof msg?.testo === 'string' ? msg.testo.trim() : '';
+    const data = testo ? { op: 'set', slot, text: testo } : { op: 'clear', slot };
+    const x = await chiamaOwner('routineClosingAdmin', data, { cosa: 'domanda di fine sessione' });
+    return x.ok ? { ok: true } : x;
+  }));
+
+  // Lo storico dei giri (#795) lo legge solo l'owner, da qui: nessuna regola Firestore lo apre a un client.
+  on(MSG.STORICO_GIRI_GET, ownerOnly(async (msg) => {
+    const da = Number(msg?.da); const a = Number(msg?.a);
+    if (!Number.isFinite(da) || !Number.isFinite(a) || a <= da) return { ok: false, error: 'La fine della finestra deve venire dopo l’inizio.' };
+    const x = await chiamaOwner('routineStateAdmin', { op: 'giri', da, a }, {
+      cosa: 'storico dei giri',
+      nonAncora: 'Il server non ha ancora lo storico dei giri: arriva col prossimo aggiornamento del server.',
+    });
+    if (!x.ok) return x;
+    return { ok: true, lavori: Array.isArray(x.r.lavori) ? x.r.lavori : [], troncato: x.r.troncato === true };
   }));
 
   // Quanto manca a ogni aperto (SPEC-FILA § 2.10) e lo stato della fila (perché un lavoro non parte, incagliati): due
@@ -1408,14 +1502,10 @@ module.exports = function register(on, ctx) {
         await FB.unpublishPublicCard(key, { idToken });
         schedeInMano.tolta(key);
       } else {
-        // Voti e riaperture stanno sulla scheda: la maschera non li tocca, ma quelli rimasti sul
-        // documento vanno portati dentro come fa il giro generale.
-        let before = null;
-        try { before = await FB.getPublic(key, { idToken }); } catch (_) {}
-        const carry = V.carryUserFields(fb, before);
-        const scritta = Object.keys(carry).length ? { ...card, ...carry } : card;
-        await FB.publishPublicCard(key, scritta, { idToken });
-        schedeInMano.scritta(key, { ...(before || {}), ...scritta });
+        // Voti e riaperture stanno solo sulla scheda: la maschera di publishPublicCard non li tocca, e dal documento
+        // non si portano (#1076). `scritta` fonde con quella in mano, che li tiene.
+        await FB.publishPublicCard(key, card, { idToken });
+        schedeInMano.scritta(key, card);
       }
       if (typeof FB.forgetAllPublic === 'function') FB.forgetAllPublic();
     } catch (e) {
@@ -1787,15 +1877,23 @@ module.exports = function register(on, ctx) {
     return { ok: true, esiti: Array.isArray(r.esiti) ? r.esiti : [] };
   }));
 
-  for (const [tipo, op] of [[MSG.DOMANDA_ARCHIVIA, 'archivia'], [MSG.DOMANDA_RIAPRI, 'riapri']]) {
+  // «Annulla» (#1926) vale per una risposta registrata da una sessione: il server la riapre e rimette i feedback
+  // che aveva toccato com'erano prima.
+  const ANNULLA_NON_ANCORA = 'Il server non sa ancora annullare una risposta: arriva col prossimo aggiornamento del server. Intanto puoi riaprirla.';
+  for (const [tipo, op] of [[MSG.DOMANDA_ARCHIVIA, 'archivia'], [MSG.DOMANDA_RIAPRI, 'riapri'], [MSG.DOMANDA_ANNULLA, 'annulla']]) {
     on(tipo, ownerOnly(async (msg) => {
       const id = String(msg?.id || '').trim();
       if (!id) return { ok: false, error: 'Manca la domanda.' };
-      const r = await chiamaDomande({ op, id });
+      const r = await chiamaDomande({ op, id }, op === 'annulla' ? ANNULLA_NON_ANCORA : undefined);
       if (!r.ok) return r;
       // Riaprire una risposta disfa quello che ha applicato dove si può (§3.6): il resto lo dice il server, e si legge.
       const resoconto = typeof r.resoconto === 'string' ? r.resoconto.trim() : '';
-      return resoconto ? { ok: true, domanda: r.domanda || null, resoconto } : { ok: true, domanda: r.domanda || null };
+      const out = resoconto ? { ok: true, domanda: r.domanda || null, resoconto } : { ok: true, domanda: r.domanda || null };
+      if (op !== 'annulla') return out;
+      out.ripristino = (Array.isArray(r.ripristino) ? r.ripristino : []).map((x) => ({ ok: x?.ok === true, num: String(x?.num || '') }));
+      // Il compito nato dalla risposta non lo disfa «annulla»: la pagina lo deve dire.
+      if (/^C-\d{1,9}$/.test(String(r.compito || ''))) out.compito = String(r.compito);
+      return out;
     }));
   }
 
@@ -1836,10 +1934,7 @@ module.exports = function register(on, ctx) {
       return { error: e?.detail || e?.message || 'Non riuscito.' };
     }
   }
-  on(MSG.FIDUCIA_SEGNA, ownerOnly(async (msg) => {
-    const feedbackId = String(msg?.feedbackId || '').trim();
-    const radice = typeof msg?.radice === 'string' ? msg.radice.trim() : '';
-    const togli = msg?.fidato === false;
+  async function segnaFidato(feedbackId, togli, radice = '') {
     if (!feedbackId && !radice) return { ok: false, error: 'Manca il feedback da segnare fidato.' };
     const { r, error } = await chiamaFiducia(Object.assign({ op: togli ? 'togli' : 'segna' }, radice ? { radice } : { feedbackId }));
     if (error) return { ok: false, error };
@@ -1851,6 +1946,30 @@ module.exports = function register(on, ctx) {
     if (radice) return { ok: true, radice: String(r.radice || radice), timbrata: r.timbrata === true, cambiati: r.cambiati || {} };
     const fiducia = r.fiducia === 'fidato' || r.fiducia === 'non_fidato' ? r.fiducia : (togli ? 'non_fidato' : 'fidato');
     return Object.assign({ ok: true, fiducia }, r.rimessoInCoda === true ? { rimessoInCoda: true } : {}, r.inCoda === true ? { inCoda: true } : {});
+  }
+  on(MSG.FIDUCIA_SEGNA, ownerOnly(async (msg) => segnaFidato(String(msg?.feedbackId || '').trim(), msg?.fidato === false,
+    typeof msg?.radice === 'string' ? msg.radice.trim() : '')));
+
+  // «Segna fidati» in blocco sui feedback filtrati in Gestione (#1926): uno per uno, come il tasto sulla scheda, e
+  // un esito per ognuno. Pochi alla volta: il server tiene un limite di richieste.
+  const BLOCCO_MAX = 2000;
+  on(MSG.FIDUCIA_SEGNA_BLOCCO, ownerOnly(async (msg) => {
+    const ids = [...new Set((Array.isArray(msg?.feedbackIds) ? msg.feedbackIds : []).map((x) => String(x || '').trim()).filter(Boolean))];
+    if (!ids.length) return { ok: false, error: 'Nessun feedback da segnare fidato.' };
+    if (ids.length > BLOCCO_MAX) return { ok: false, error: `${ids.length} feedback, il massimo in una volta è ${BLOCCO_MAX}: stringi il filtro.` };
+    const esiti = new Array(ids.length);
+    let prossimo = 0;
+    const lavora = async () => {
+      while (prossimo < ids.length) {
+        const i = prossimo++;
+        const r = await segnaFidato(ids[i], false);
+        esiti[i] = Object.assign({ feedbackId: ids[i], ok: !!r.ok }, r.ok
+          ? Object.assign({}, r.rimessoInCoda ? { rimessoInCoda: true } : {}, r.inCoda ? { inCoda: true } : {})
+          : { error: r.error });
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, ids.length) }, lavora));
+    return { ok: true, esiti };
   }));
 
   // Le radici di un feedback o di una domanda per il cartellino della fiducia (#1918): le legge solo il server.
@@ -1984,11 +2103,13 @@ module.exports = function register(on, ctx) {
     return out;
   }));
   on(MSG.COMPITO_CREA, ownerOnly(async (msg) => {
-    const v = globalThis.SN_COMPITI.validaNuovo(msg?.compito);
+    const K = globalThis.SN_COMPITI;
+    const v = K.validaNuovo(msg?.compito);
     if (!v.ok) return { ok: false, error: v.testo };
     const r = await chiamaCompiti({ op: 'crea', compito: v.compito });
     if (!r.ok) return r;
-    return { ok: true, id: String(r.id || '') };
+    const q = K.confermaNonPrimaDi(v.compito.nonPrimaDi, r.nonPrimaDi);
+    return Object.assign({ ok: true, id: String(r.id || '') }, q.ok ? {} : { avviso: K.frase(q.testo) });
   }));
   on(MSG.COMPITO_ANNULLA, ownerOnly(async (msg) => {
     const id = String(msg?.id || '').trim();

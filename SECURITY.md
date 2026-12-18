@@ -277,7 +277,8 @@ I feedback non sono l'unica cosa che arriva al server. Ci sono anche:
   (`src/main/services/handlers/wallet.js`, regole `wallet-usage` in
   `firestore.rules`);
 - i **voti** e le richieste di riapertura che lasci sulla bacheca
-  (`firestore.rules`, `feedback-public`);
+  (`firestore.rules`, `feedback-public`; la riapertura passa dal server, nella
+  funzione `bachecaRiapri`);
 - se partecipi al **red team**, i tuoi tentativi
   (`src/main/services/handlers/redteam.js`);
 - se accedi con Google, **email e nome** dell'account e quanto usi ogni
@@ -324,9 +325,12 @@ Le regole (Firebase Security Rules) dicono:
   **gestire** i feedback: cambiarne lo stato, la priorità, le note, o
   cancellarli. Gli agenti autorizzati possono solo farli avanzare di stato e
   scriverci le note di lavorazione: niente priorità, niente archivio, niente
-  cancellazioni. Un utente qualunque, su un feedback altrui, può solo
-  aggiungere il proprio voto o chiedere che un problema risolto venga
-  riaperto; lo stato lo cambia solo chi gestisce i feedback.
+  cancellazioni. Chi ha il suo posto in Filo, su un feedback altrui, può solo
+  aggiungere il proprio voto, con un peso uguale per tutti, o chiedere che un
+  problema risolto venga riaperto: la richiesta la scrive il server, insieme
+  alla segnalazione collegata, al più dieci volte in 24 ore per posto. Un
+  account anonimo senza posto non scrive niente sulla bacheca (può solo
+  ritirare un voto che porta il suo nome); lo stato lo cambia solo chi gestisce i feedback.
 - La lista degli amministratori è una raccolta dedicata sul server: per
   aggiungere un collaboratore basta aggiungere la sua email, senza modificare
   il codice dell'app.
@@ -377,9 +381,12 @@ server, l'app la riceve e la conserva cifrata come le credenziali di accesso
 ### Le regole cambiano solo quando le pubblichi
 
 Se le regole sono l'unico confine, il confine si sposta quando le regole
-arrivano sul progetto Firebase, non quando il file cambia nel repo. Nessun
-automatismo le pubblica: si fa a mano, da main allineato a origin/main (la
-guardia rifiuta un ramo o una modifica non fusa), con
+arrivano sul progetto Firebase, non quando il file cambia nel repo. Le
+pubblica GitHub (regole.yml di filo-security) subito dopo ogni fusione su main
+che le tocca: il server lo accende, rimanda il segnale se dopo un'ora non sono
+uscite, e alle sei ore apre l'allarme in Gestione; l'orario della corsa fa da
+rete. A mano resta il rimedio, da main allineato a origin/main (la guardia
+rifiuta un ramo o una modifica non fusa):
 
 ```bash
 npm run regole:pubblica    # regole e indici di Firestore, regole dello storage, pagina delle approvazioni

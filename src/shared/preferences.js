@@ -3219,6 +3219,19 @@
         return { partial: { spiegaAnticipata: { enabled: b } }, label: `Spiegazione preparata alla selezione → ${b ? 'attiva' : 'spenta'}` };
       },
     },
+    // ── #1985: i link preparati prima del clic (la pressione del tasto resta sempre) ──
+    {
+      scrive: ['precarico.visibili'],
+      aiuto: 'true | false (un modello dice quali link a schermo fanno un\'azione, e gli altri Filo li scarica in anticipo, a schermo e al passaggio del mouse: circa 2 $ al mese; spento, al modello non va niente e un link si scarica solo quando si preme il tasto)',
+      costo: 1,
+      keys: ['precarico_link_visibili', 'precarico dei link', 'precarica i link', 'precaricamento dei link', 'precarico delle pagine',
+        'precarica le pagine', 'link precaricati', 'prefetch', 'precarico.visibili'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { precarico: { visibili: b } }, label: `Link preparati prima del clic → ${b ? 'attivo' : 'spento'}` };
+      },
+    },
     {
       scrive: ['feedbackRilettura.enabled'],
       aiuto: 'true | false (prima che un feedback parta, Filo lo rilegge in cerca di dati sensibili e cose mandate per sbaglio e, se trova qualcosa, lo mostra prima di mandarlo; spenta, il feedback parte com\'è)',

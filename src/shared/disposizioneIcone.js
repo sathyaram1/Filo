@@ -187,9 +187,10 @@
       { copy: SEL, translate: SEL, search: SEL, readAloud: SEL }),
     // Copia solo quando la cosa stessa va negli appunti; prenderne l'indirizzo è Condividi (#3069.5). «Chiedi a Filo»
     // su un'immagine è l'Aiuto con l'immagine allegata: un'icona sola, l'Aiuto senza immagine fra le sue varianti.
-    immagine: contesto('su un\'immagine', ['redeemInvite', 'save', 'copy', 'openTab', 'search'], ['transcribe', 'saveForLater', 'share'],
+    // Modifica apre gli strumenti della foto (#2347).
+    immagine: contesto('su un\'immagine', ['redeemInvite', 'save', 'copy', 'edit', 'openTab', 'search'], ['transcribe', 'saveForLater', 'share'],
       { ...DEL_LINK, save: ['immagine', 'file'], copy: ['immagine'], share: ['link', 'indirizzoImmagine'], openTab: ['link'],
-        help: ['immagine', 'elemento'], search: ['immagine'], transcribe: ['immagine'] }),
+        help: ['immagine', 'elemento'], search: ['immagine'], transcribe: ['immagine'], edit: ['immagine'] }),
     link: contesto('su un collegamento', ['redeemInvite', 'openTab', 'save', 'saveForLater', 'share'], [],
       { ...DEL_LINK, openTab: ['link'], save: ['file'] }),
     media: contesto('su un filmato o un audio', ['playPause', 'mute', 'speed', 'transcribe', 'save', 'openTab', 'share'],

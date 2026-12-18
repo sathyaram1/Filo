@@ -68,7 +68,7 @@
 
   // I tetti del codice che, toccati, fermano o tagliano qualcosa: chi li conta li nomina da qui.
   const TETTI_CODICE = Object.freeze(['automatiche_spiegazioni', 'automatiche_correttore', 'riquadri_visioni', 'geo_budget',
-    'safebrowse_approfondimenti', 'link_accorciati', 'segreti_saturo', 'contatori_combinazioni']);
+    'safebrowse_approfondimenti', 'link_accorciati', 'segreti_saturo', 'contatori_combinazioni', 'automatiche_precarico']);
 
   // Il nome di una funzione contata (#969) come lo tengono le regole: l'elenco lo tiene l'app, e cresce.
   const FORMA_FUNZIONE = '[a-z][a-z0-9-]{0,39}';

@@ -5,6 +5,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { spiaAvvisiDellaBarra } from './helpers/avvisiDellaBarra.mjs';
 
 const CHIAVE = 'sk-or-v1-SPINTA-589-' + Date.now();
 const PROXY = 'socks5://utente-{country}:parolasegreta589@gate.provider.example:7000';
@@ -302,9 +303,9 @@ test('un campo nuovo dentro una sezione ammessa non arriva al sito', async ({ ap
   expect(JSON.stringify(arrivate), 'un campo mai dichiarato è arrivato al sito').not.toContain('SEGRETO-DENTRO-LA-VOCE-589');
 });
 
-// Un avviso di sistema lo mostra solo la scheda in primo piano: il sito sullo
-// sfondo non ne riceve il testo, quello davanti sì.
-test('un avviso di sistema arriva al sito in primo piano e non a quello sullo sfondo', async ({ app, openTab, testServer }) => {
+// Un avviso di Filo (i crediti finiti) sta nella barra della finestra (#1509): non ne riceve il testo né il sito sullo
+// sfondo né quello davanti.
+test('un avviso di Filo va nella barra, e non arriva né al sito in primo piano né a quello sullo sfondo', async ({ app, openTab, testServer }) => {
   const spia = `
     globalThis.__spia589t = [];
     chrome.runtime.onMessage.addListener((m) => { if (m && m.type === 'show_toast') globalThis.__spia589t.push(m.text); });
@@ -318,7 +319,9 @@ test('un avviso di sistema arriva al sito in primo piano e non a quello sullo sf
   await pagina.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   await nelContentScript(app, davanti, spia);
 
+  const barra = await spiaAvvisiDellaBarra(app);
   await app.evaluate(() => globalThis.SN_WALLET_MAIN.outOfCreditsNotice({ keySource: 'own' }));
-  await expect.poll(() => nelContentScript(app, davanti, 'globalThis.__spia589t.length'), { timeout: 8000 }).toBe(1);
+  await expect.poll(async () => (await barra.testi()).length, { timeout: 8000 }).toBe(1);
+  expect(await nelContentScript(app, davanti, 'globalThis.__spia589t'), 'l\'avviso è arrivato al sito davanti').toEqual([]);
   expect(await nelContentScript(app, testServer.origin, 'globalThis.__spia589t'), 'l\'avviso è arrivato al sito sullo sfondo').toEqual([]);
 });

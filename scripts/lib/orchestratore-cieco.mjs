@@ -48,10 +48,14 @@ export const MATCHER_PRIMA = 'Agent|Task|PushNotification|SendUserFile';
 export const MATCHER_FERMATA = 'TaskStop';
 // Il server sceglie il modello e il gancio lo mette; opus resta il default di chi lancia senza dirlo, perché senza un
 // sotto-agente girerebbe sul modello della sessione principale. Profondità fissata: Claude Code l'ha già cambiata tre volte.
+// Oltre i 400 mila token ogni turno rilegge il doppio (#2792: #2555 a 784 mila, 112 $ in un sotto-agente): si compatta lì.
+// Per i sotto-agenti vale anche autoCompactWindow nelle loro intestazioni (tests/unit/compattazioneRoutine.test.mjs).
+export const SOGLIA_COMPATTAZIONE = 400000;
 export const AMBIENTE = Object.freeze({
   CLAUDE_CODE_SUBAGENT_MODEL: 'opus',
   CLAUDE_CODE_FORK_SUBAGENT: '0',
   CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: '3',
+  CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(SOGLIA_COMPATTAZIONE),
 });
 // Con FORCE acceso Claude Code ignora il modello del lancio e della definizione. Dalle impostazioni si toglie; dall'ambiente
 // del processo (le variabili dell'ambiente cloud) no, nemmeno con un "0" nei settings: lì lo dice modelloForzato (#2553).

@@ -57,6 +57,13 @@
   // ── Stato ──────────────────────────────────────────────────────────────
   let signedIn = false;
   let uid = null;               // uid Firebase REALE (claim id token), per votes.<uid>
+  // L'account Google con cui si votava prima di #1076: il suo voto è ancora tuo finché il main non lo ritira.
+  let uidAccount = null;
+  const mioVoto = (votes) => (uid && FB.userVote(votes, uid)) || (uidAccount && FB.userVote(votes, uidAccount)) || null;
+  // Se questa installazione può votare e riaprire (#1076): null finché il main non l'ha detto.
+  let portafoglio = null;
+  let motivoSenzaPortafoglio = '';
+  const SENZA_POSTO = 'Per segnalare serve il tuo posto in Filo, e non è ancora pronto.';
   let allFeedbacks = [];
   // Dove riprendere lo scorrimento, se c'è altro, e se una pagina è in volo.
   let cursore = null;
@@ -112,7 +119,8 @@
   // `uid` è il claim Firebase REALE (request.auth.uid nelle Firestore rules),
   // non l'email: è la chiave con cui i voti sono salvati in `votes.<uid>` (DB4).
   // Senza questo, dopo un reload "il mio voto" non si riconoscerebbe più
-  // (i voti salvati sono sempre per uid reale, mai per email).
+  // (i voti salvati sono sempre per uid reale, mai per email). Si vota con
+  // l'identità dell'installazione (#1076), che il main dice con board_identita.
   const CODICI_ACCESSO = new Set(['auth', 'accesso', 'accesso-ko', 'lasciato']);
   async function refreshAuth() {
     try {
@@ -121,6 +129,19 @@
       uid = (r && r.uid) || null;
     } catch (_) {
       signedIn = false; uid = null;
+    }
+    portafoglio = null;
+    uidAccount = null;
+    if (signedIn) {
+      try {
+        const b = await sendToMain({ type: 'board_identita' });
+        if (b && b.ok) {
+          if (b.uid) uid = b.uid;
+          if (typeof b.uidAccount === 'string' && b.uidAccount !== uid) uidAccount = b.uidAccount;
+          portafoglio = typeof b.portafoglio === 'boolean' ? b.portafoglio : null;
+          motivoSenzaPortafoglio = typeof b.motivo === 'string' ? b.motivo : '';
+        }
+      } catch (_) { /* decide il main al gesto */ }
     }
     if (signedIn) {
       for (const [id, a] of avvisi) if (CODICI_ACCESSO.has(a.code)) avvisi.delete(id);
@@ -136,7 +157,10 @@
     bdAuthLascia.hidden = !inCorso;
     bdAuthMsg.classList.toggle('bd-auth-ko', !!fallito);
     if (signedIn) {
-      bdAuthMsg.textContent = 'Accesso fatto: vota i miglioramenti qui sotto.';
+      // Senza il posto votare non riuscirebbe, e la riga lo dice al posto dell'invito a votare (#1076).
+      bdAuthMsg.textContent = portafoglio === false && motivoSenzaPortafoglio
+        ? motivoSenzaPortafoglio
+        : 'Accesso fatto: vota i miglioramenti qui sotto.';
       bdSignIn.hidden = true;
       return;
     }
@@ -392,7 +416,7 @@
     if (!a) return null;
     const p = document.createElement('p');
     // Un fix ritirato non è un errore di chi ha votato: tono neutro.
-    p.className = a.code === 'gone' || a.code === 'accesso' || a.code === 'lasciato' ? 'bd-card-msg bd-card-msg-info' : 'bd-card-msg';
+    p.className = ['gone', 'accesso', 'lasciato', 'portafoglio'].includes(a.code) ? 'bd-card-msg bd-card-msg-info' : 'bd-card-msg';
     p.setAttribute('role', 'status');
     p.textContent = a.testo;
     return p;
@@ -514,10 +538,18 @@
     link.addEventListener('click', () => {
       if (!signedIn || !uid) {
         accedi(fb._id, 'modulo', 'poi scrivi qui cosa non va', (ok) => {
-          if (ok) openReopenAfterLogin = fb._id;
+          if (ok && portafoglio === false) {
+            avvisi.set(fb._id, { testo: motivoSenzaPortafoglio || SENZA_POSTO, code: 'portafoglio' });
+          } else if (ok) openReopenAfterLogin = fb._id;
           renderList();
           openReopenAfterLogin = null;
         });
+        return;
+      }
+      // Senza il posto la segnalazione non può partire: lo si dice prima che la scriva.
+      if (portafoglio === false) {
+        avvisi.set(fb._id, { testo: motivoSenzaPortafoglio || SENZA_POSTO, code: 'portafoglio' });
+        renderList();
         return;
       }
       form.hidden = !form.hidden;
@@ -592,7 +624,7 @@
 
   function renderVote(fb) {
     const tally = FB.tallyVotes(fb.votes);
-    const mine = uid ? FB.userVote(fb.votes, uid) : null;
+    const mine = mioVoto(fb.votes);
     const busy = pending.has(fb._id);
 
     const wrap = document.createElement('div');
@@ -646,10 +678,11 @@
     // ripreso dopo l'accesso no: da anonimo il proprio voto non si vedeva, e
     // quel pollice chiedeva di votare, mai di togliere.
     const prevVotes = (fb.votes && typeof fb.votes === 'object') ? fb.votes : {};
-    const current = FB.userVote(prevVotes, uid);
+    const current = mioVoto(prevVotes);
     if (dopoAccesso && current === vote) return;
     const clearing = current === vote;
     const optimistic = { ...prevVotes };
+    if (uidAccount) delete optimistic[uidAccount];
     if (clearing) {
       delete optimistic[uid];
     } else {

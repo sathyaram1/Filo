@@ -63,6 +63,18 @@ progetto, intero: al suo posto c'è `[nel file <percorso>, N caratteri: …]`, e
 `fileEsterni` elenca quali campi sono usciti e dove. Leggi quel file per intero
 come leggeresti il campo: non è un riassunto, è il contenuto.
 
+## Dopo una compattazione
+
+Le sessioni delle routine compattano il contesto a circa 400 mila token (#2792):
+oltre, ogni turno rilegge il doppio. Il riassunto può perdere il testo di questo
+ruolo o del payload. Se dopo una compattazione non li hai più interi, non andare
+avanti a memoria: `node scripts/fascicolo.mjs --ticket <biglietto>` (accanto a
+`dispatch.mjs`) dice cartella e ramo del lavoro e dove stanno
+ruolo e fascicolo, scritti interi a ogni consegna. Rileggili tutti e due per
+intero. Le tue decisioni stanno nel piano che hai consegnato e nei commit del
+ramo: in un lavoro grosso il piano si aggiorna a ogni parte chiusa anche per
+questo. I file da modificare si rileggono prima di Edit.
+
 ## Gli strumenti che ti vengono nominati
 
 I comandi di queste istruzioni hanno un percorso INTERO, fuori dal progetto:
@@ -122,7 +134,8 @@ decidere, scrivere o lanciarne altri.
 chiamata: senza, lo strumento li manda in sottofondo. Quando sono indipendenti
 ne lanci più d'uno nello stesso messaggio: girano insieme, e la tua chiamata
 resta aperta finché finiscono tutti, un'attesa che non costa turni e che la
-veglia riconosce. In sottofondo solo se nel frattempo hai davvero altro da
+veglia riconosce. Non vale per `aspetta`: quello sta da solo nel suo messaggio
+(§ Comandi lunghi). In sottofondo solo se nel frattempo hai davvero altro da
 fare; un comando lungo da far girare intanto non è un motivo, lo lanci in
 sottofondo nello stesso messaggio dei sotto-agenti in primo piano.
 
@@ -179,10 +192,13 @@ l'avviso non arriva più. Quando resta solo da aspettare, l'attesa in primo
 piano è `node scripts/routine-channel.mjs aspetta <biglietto>`: sta sotto il
 timeout predefinito della chiamata, esce 0 quando nessun tuo processo lavora
 più nella cartella e nessun tuo sotto-agente è al lavoro, 5 quando lavorano
-ancora (rilancialo, subito, in una chiamata nuova). Ogni rilancio è un turno
+ancora (rilancialo, subito, in un messaggio nuovo). Ogni rilancio è un turno
 che rilegge la cache invece di riscriverla: è il turno di controllo che la
-tiene viva. Due `aspetta` nella stessa chiamata (`||`, `;`, un ciclo) sommano
-le attese oltre il tetto qui sotto, e il gancio li rifiuta (#3247).
+tiene viva. **Un `aspetta` per messaggio**, da solo, mai insieme ad altre
+chiamate `aspetta`: le chiamate di un messaggio girano una dopo l'altra e
+sommano le attese oltre il tetto qui sotto, come due `aspetta` nella stessa
+chiamata (`||`, `;`, un ciclo). Il gancio rifiuta l'uno e l'altro (#3247,
+#3262).
 
 Le prove si lanciano **sempre in sottofondo**, poi `aspetta`:
 `npm run finish:check`, `npm run test:unit` (da quattro a otto minuti),

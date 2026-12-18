@@ -25,12 +25,15 @@ import { righeAttese, righeCompitiAttese } from './lib/stato-attese.mjs';
 import { giorniInterventi, rigaFermiStato, righeCosti, righeFermi, righeInterventi } from './lib/manutentore-fermi-costi.mjs';
 import { righePosti } from './lib/manutentore-posti.mjs';
 import { USO_MODELLI, comandoModelli } from './lib/manutentoreModelli.mjs';
+import { OPZIONI_COMPITO, USO_COMPITO, richiestaCompito, rigaCompito } from './lib/manutentore-compito.mjs';
 import { RAPPORTI_PAGINE_MAX, tutteLePagine } from './lib/rapporti-pagine.mjs';
 import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICATO, CAUSE_NON_LETTO, ELENCO_MAX_VOCI, famigliaPrezzo, leggiNotaContestoIniziale, leggiNotaModelli, leggiNotaRifiuti, NOMI_TARIFFA, NOTA_CONTESTO_INIZIALE, NOTA_MODELLI, NOTA_RIFIUTI, PREZZI,RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S, SEGNO_SPOSTATA } from './session-report.mjs';
+import { cosaDelBlocco } from './lib/attese-messaggio.mjs';
 import '../src/shared/feedbackAttese.js';
 import '../src/shared/prioritaTre.js';
 import '../src/shared/patchNotes.js';
 import '../src/shared/filoContesto.js';
+import '../src/shared/manutentoreOrdine.js';
 
 const PRIORITA_TRE = globalThis.SN_PRIORITA_TRE;
 const PN = globalThis.SN_PATCH_NOTES;
@@ -39,23 +42,8 @@ const QUI = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Dalla copia fissata degli strumenti git e i marcatori del giro stanno nel progetto che la copia ricorda (#2340.2).
 const ROOT = repoDelLavoro();
 
-// Lo stesso tetto del server (functions/src/routine/manutentoreRegole.js, ORDINE_MAX, #2823): oltre si rifiuta col numero.
-export const ORDINE_MAX = 200;
-
-/**
- * «812, #815,C-12,815.2» → { ok, numeri } senza doppioni nell'ordine dato, o { ok:false, motivo }: numeri di feedback e,
- * con `compiti`, id di compiti (#2269; l'ordine sì, un pacchetto no). PURA.
- */
-export function leggiOrdine(testo, { compiti = true } = {}) {
-  const pezzi = String(testo || '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
-  if (!pezzi.length) return { ok: false, motivo: 'accendi vuole i numeri in ordine (accendi 812,C-12,815) o --niente per svuotare l\'ordine' };
-  const voce = (x) => (compiti ? voceDi(x) : numeroDi(x));
-  const storti = pezzi.filter((x) => !voce(x));
-  if (storti.length) return { ok: false, motivo: `non sono numeri di feedback${compiti ? ' né id di compiti (C-12)' : ''}: ${storti.slice(0, 5).join(', ')}` };
-  const numeri = [...new Set(pezzi.map(voce))];
-  if (numeri.length > ORDINE_MAX) return { ok: false, motivo: `${numeri.length} numeri, il massimo è ${ORDINE_MAX}` };
-  return { ok: true, numeri };
-}
+// Tetto e lettura dell'ordine sono gli stessi di Gestione → Automazioni.
+export const { ORDINE_MAX, leggiOrdine } = globalThis.SN_MANUTENTORE_ORDINE;
 
 // Ogni campo di una scheda viene dal testo di un feedback: una riga per scheda è ciò che lo tiene un dato.
 const unaRiga = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
@@ -415,7 +403,8 @@ async function domandeFerme(cred, indice, ordine = []) {
   }
 }
 
-const CON_VALORE = ['--cartella', '--clone-server', '--giorni', '--ticket', '--versione', '--giorno', '--priorita', '--perche', '--da', '--a', '--cursore', '--limite', '--urgenza', '--alle', '--ambito', '--turno'];
+const CON_VALORE = ['--cartella', '--clone-server', '--giorni', '--ticket', '--versione', '--giorno', '--priorita', '--perche', '--da', '--a', '--cursore', '--limite', '--turno', ...OPZIONI_COMPITO];
+const titoloDelCompito = (argv) => senzaOpzioni(argv.slice(1)).filter((a) => a !== '-').join(' ');
 
 /** Gli argomenti senza le opzioni né i loro valori: un `--ticket X` non deve finire in un testo scritto. PURA. */
 export function senzaOpzioni(args) {
@@ -451,7 +440,7 @@ function opzione(argv, nome) {
 // Il segno «lavoro server» lo mette chi apre (#2217): dice dove sta il codice, non la fiducia, che resta dell'owner.
 export const OPZIONI_SERVER = Object.freeze(['--server', '--lavoro-server']);
 const OPZIONI_DI = Object.freeze({
-  feedback: ['--priorita', '--ticket', ...OPZIONI_SERVER], pacchetto: ['--ticket', ...OPZIONI_SERVER], compito: ['--urgenza', '--alle', '--ambito', '--ticket'],
+  feedback: ['--priorita', '--ticket', ...OPZIONI_SERVER], pacchetto: ['--ticket', ...OPZIONI_SERVER], compito: [...OPZIONI_COMPITO, '--ticket'],
   interventi: ['--giorni', '--ticket'],
 });
 export const vuoleServer = (argv) => (argv || []).some((a) => OPZIONI_SERVER.includes(String(a)));
@@ -858,7 +847,11 @@ export function contoSessioni(rapporti) {
     perModello: [], senzaDettaglio: { usd: 0, parti: 0 },
     falliti: { elencati: 0, dichiarati: 0, biglietti: 0, perCausa: [], perStrumento: [] },
     lente: [], attese: 0, contestoIniziale: [],
+    // #3262: i messaggi dove più chiamate in fila hanno sommato le attese, e i biglietti le cui attese sommate superano
+    // la loro durata (lo stesso tempo contato più volte). Solo numeri: il nome lo rifà cosaDelBlocco.
+    fermi: [], fermiTotali: 0, oltreDurata: 0,
   };
+  const fermi = [];
   const modelli = new Map();
   const cause = new Map();
   const strumenti = new Map();
@@ -932,7 +925,20 @@ export function contoSessioni(rapporti) {
       if (String(a.cosa || '').startsWith(`${ATTESA_FORNITORE}:`)) continue;
       lente.push({ secondi: Math.round(Number(a.secondi)), ruolo, num, cosa: unaRiga(a.cosa), quando: Number(b.createdAtMs) || 0 });
     }
+    if (!rep || b.nonFidato === true) return;
+    const sommaAttese = (Array.isArray(b.attese) ? b.attese : [])
+      .filter((a) => a && !String(a.cosa || '').startsWith(`${ATTESA_FORNITORE}:`)).reduce((t, a) => t + (Number(a.secondi) || 0), 0);
+    if (Number(rep.durationS) > 0 && sommaAttese > Number(rep.durationS)) out.oltreDurata += 1;
+    for (const x of Array.isArray(rep.blocchiMessaggio) ? rep.blocchiMessaggio : []) {
+      const secondi = Math.round(Number(x && x.s));
+      const chiamate = Math.round(Number(x && x.chiamate));
+      if (!(secondi > 0) || !(chiamate > 1)) continue;
+      const aspetta = Math.min(chiamate, Math.max(0, Math.round(Number(x.aspetta)) || 0));
+      fermi.push({ secondi, ruolo, num, chiamate, aspetta, quando: Number(b.createdAtMs) || 0 });
+    }
   });
+  out.fermiTotali = fermi.length;
+  out.fermi = fermi.sort((x, y) => y.secondi - x.secondi || y.quando - x.quando).slice(0, SESSIONI_RIGHE_MAX);
   const chiudi = (g) => Object.assign({}, g, { biglietti: g.biglietti.size, ruoli: [...g.ruoli].sort() });
   out.usd = arrotondaUsd(out.usd);
   out.senzaDettaglio.usd = arrotondaUsd(out.senzaDettaglio.usd);
@@ -985,6 +991,10 @@ export function righeSessioni(conto, finestra = null) {
   out.push(`Le ${SESSIONI_RIGHE_MAX} chiamate più lente (su ${c.attese} attese oltre ${ATTESA_MIN_S} s):`);
   out.push(...c.lente.map((x) => `  ${durata(x.secondi)} · ${x.ruolo}${x.num ? ` ${x.num}` : ''} · ${x.cosa.slice(0, 80)}`));
   if (!c.lente.length) out.push('  nessuna');
+  const fermi = Array.isArray(c.fermi) ? c.fermi : [];
+  out.push(`Messaggi fermi per più chiamate in fila, i più lunghi (su ${Number(c.fermiTotali) || 0}; biglietti con attese sommate oltre la loro durata: ${Number(c.oltreDurata) || 0}):`);
+  out.push(...fermi.map((x) => `  ${durata(x.secondi)} · ${x.ruolo}${x.num ? ` ${x.num}` : ''} · ${cosaDelBlocco(x)}`));
+  if (!fermi.length) out.push('  nessuno');
   const misura = (m) => (m ? `${ktok(m.media)} su ${m.n}${m.primaMeta !== undefined ? ` (${ktok(m.primaMeta)} → ${ktok(m.secondaMeta)})` : ''}` : '-');
   out.push('Contesto iniziale per ruolo, media in token (metà più vecchia → più nuova della finestra):');
   out.push(...c.contestoIniziale.map((x) => `  ${x.ruolo}: prima richiesta ${misura(x.primo)} · dopo le istruzioni del ruolo ${misura(x.conIlRuolo)}`));
@@ -1099,7 +1109,8 @@ export function rigaSchedaServer(s, locale = null) {
   if (s && s.illeggibile) return `#${unaRiga(s.num)} · illeggibile sul server`;
   const pezzi = [
     `#${unaRiga(s.num)}`,
-    Number.isInteger(s.priorita) ? `p${s.priorita}${s.prioritaOwner ? ' (owner)' : ''}` : 'p?',
+    // Mai assegnata non è lo 0 scelto né un'illeggibile (#2970): va assegnata.
+    Number.isInteger(s.priorita) ? `p${s.priorita}${s.prioritaOwner ? ' (owner)' : ''}` : s.prioritaMaiScritta ? 'p– (mai assegnata)' : 'p?',
     unaRiga(s.stato) || '?',
     s.fermo ? testoFermo(s.fermo) : '',
     s.attesa ? `aspetta il server (${unaRiga(s.attesa)})` : '',
@@ -1151,6 +1162,15 @@ export function conAtteseLocali(indiceServer, indiceLocale) {
   return (indiceServer || []).map((f) => ({ ...f, attese: attese.get(String(f.num)) || [] }));
 }
 
+/** Gli aperti senza priorità, deposito compreso (#2970): da assegnare a ogni giro. Nessuno, nessuna riga. PURA. */
+export function rigaSenzaPriorita(sp) {
+  if (!sp || typeof sp !== 'object') return [];
+  if (sp.errore) return [`Senza priorità: non letti (${unaRiga(sp.errore).slice(0, 200)}).`];
+  const numeri = Array.isArray(sp.numeri) ? sp.numeri : [];
+  if (!numeri.length) return [];
+  return [`Senza priorità (${numeri.length}${sp.altri ? ' e altri' : ''}), da assegnare: ${numeri.map((n) => `#${unaRiga(n)}`).join(', ')}.`];
+}
+
 /** Lo stato del server in poche righe: accensione, ordine, N sotto il freno, account, sveglia, guasto, segnali. PURA. */
 export function righeStato(st) {
   const s = st || {};
@@ -1161,6 +1181,7 @@ export function righeStato(st) {
   return [
     // Il primo numero (#3116): i lavori fermi sull'owner, per tipo ed età.
     rigaFermiStato(s.fermiOwner),
+    ...rigaSenzaPriorita(s.senzaPriorita),
     `Accensione: ${s.accensione ? unaRiga(JSON.stringify(s.accensione)) : 'nessuna registrata'}.`,
     `Parallelismo: N ${s.parallelismo ?? 'non scritto'}, vale ${s.parallelismoEffettivo ?? '?'} sotto il freno dell'owner (${s.freno ?? '?'}).`,
     ...(s.pronti === undefined ? [] : [rigaPronti(s.pronti)]),
@@ -1211,7 +1232,8 @@ export function testoIntero({
   const senzaTimbro = (locali || []).filter((s) => s[TIMBRATA] === false).map((s) => `#${unaRiga(s.numero).replace(/^#/, '')}`);
   const perNum = new Map((locali || []).filter((s) => s[TIMBRATA] !== false).map((s) => [String(s.numero).replace(/^#/, ''), s]));
   const elenco = [...(schede || [])].sort((a, b) => Number(String(a.num).split('.')[0]) - Number(String(b.num).split('.')[0]));
-  const conteggio = [3, 2, 1, 0].map((p) => `${elenco.filter((s) => s.priorita === p).length} a ${p}`).join(', ');
+  const conteggio = [3, 2, 1, 0].map((p) => `${elenco.filter((s) => s.priorita === p).length} a ${p}`)
+    .concat(elenco.some((s) => s.prioritaMaiScritta) ? [`${elenco.filter((s) => s.prioritaMaiScritta).length} mai assegnate`] : []).join(', ');
   const giro = schedeDelGiro(elenco.map((s) => ({ ...s, numero: s.num, urgente: (perNum.get(String(s.num)) || {}).urgente === true })),
     new Map(elenco.map((s) => [String(s.num), { priorita: s.priorita }])), filtro);
   const testa = [
@@ -1721,7 +1743,8 @@ const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
                                            (app e filo-security; incroci senza N: i file in comune fra i rami in corso)
   ordine | accendi <N,C-12,M,…>|--niente | parallelo <N>
   priorita <N> <0|1|2|3> [--fermo "<su cosa>"] | attesa <B> <A|C-12> [--togli] | pacchetto <N,M,…> [--server]
-  compito "<titolo>" - [--urgenza U] [--alle ISO] [--ambito A]   (istruzioni da stdin; risponde con l'id C-n)
+  ${USO_COMPITO}
+                                           (istruzioni da stdin; data senza zona in ora italiana; risponde con l'id C-n)
   nota <N> - | sblocca <N> [nota] | archivia <N> <originale>
   taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V>
   indicazione "<testo>" | indicazione togli <id>   (con la chiave; --owner: dal canale dell'owner, il suo token a mano da stdin)
@@ -2019,14 +2042,10 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
     case 'compito': {
       const istruzioni = (await leggiStdin()).trim();
       if (!istruzioni) { console.error('RIFIUTATO: il compito vuole le istruzioni da stdin (compito "<titolo>" - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
-      const u = opzione(argv, '--urgenza');
-      const alle = opzione(argv, '--alle');
-      const ambito = opzione(argv, '--ambito');
-      const r = await chiama(cred, 'compito', {
-        titolo: senzaOpzioni(argv.slice(1)).filter((a) => a !== '-').join(' '), istruzioni,
-        ...(u !== undefined ? { urgenza: Number(u) } : {}), ...(alle ? { alle } : {}), ...(ambito ? { ambito } : {}),
-      });
-      return esito(r, (x) => `Aperto il compito ${x.compito}${x.fiducia ? ` (${x.fiducia})` : ''}${x.alle ? `, non prima delle ${x.alle}` : ''}: mettilo nell'ordine (accendi …,${x.compito},…) per dargli il suo posto, o lascia che lo prenda la coda per urgenza.`);
+      const q = richiestaCompito(argv, { titolo: titoloDelCompito(argv), istruzioni });
+      if (!q.ok) { console.error(`RIFIUTATO: ${q.motivo}. Non ho scritto niente.`); return 1; }
+      const r = await chiama(cred, 'compito', q.dati);
+      return esito(r, (x) => rigaCompito(x, q.dati));
     }
     case 'pacchetto': {
       const server = vuoleServer(argv);
@@ -2237,11 +2256,8 @@ export function controlliLocali(cmd, argv) {
     case 'priorita': return num(a, cmd) || (PRIORITA_TRE.leggi(b) === null ? 'la priorità è 0, 1, 2 o 3' : '');
     case 'attesa': return num(a, cmd) || (voceDi(b) ? '' : `attesa: chi aspetta: «${String(b ?? '').slice(0, 20)}» non è un numero di feedback né l'id di un compito (C-12)`);
     case 'compito': {
-      const u = opzione(argv, '--urgenza');
-      if (u !== undefined && !/^\d{1,2}$/.test(String(u))) return `--urgenza: «${String(u).slice(0, 20)}» non è un intero da 0 a 99`;
-      const alle = opzione(argv, '--alle');
-      if (alle !== undefined && !Number.isFinite(Date.parse(String(alle)))) return `--alle: «${String(alle).slice(0, 30)}» non è una data ISO`;
-      return ignote(cmd) || (senzaOpzioni(argv.slice(1)).filter((x) => x !== '-').join(' ').trim() ? '' : 'compito vuole il titolo, poi - e le istruzioni da stdin');
+      const q = richiestaCompito(argv);
+      return ignote(cmd) || (q.ok ? '' : q.motivo) || (titoloDelCompito(argv).trim() ? '' : 'compito vuole il titolo, poi - e le istruzioni da stdin');
     }
     case 'archivia': return num(a, cmd) || num(b, 'archivia: l\'originale');
     case 'pacchetto': return ignote(cmd) || datiDelPacchetto(argv.slice(1)).motivo || '';

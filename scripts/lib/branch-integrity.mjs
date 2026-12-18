@@ -551,6 +551,7 @@ export const SESSION_MARKERS = Object.freeze([
   '.claude/routine-role.json',
   '.claude/branch-expect.json',
   '.claude/verify-local.json',
+  '.claude/verify-local-compito.md',
   '.claude/routine-state/',
   '.claude/biglietti/',
   '.claude/filo-worker.json',

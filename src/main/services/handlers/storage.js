@@ -523,6 +523,8 @@ module.exports = function register(on, ctx) {
   on(MSG.CLEAR_HISTORY, async (msg, sender, origin) => {
     if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
     await History.clear();
+    // I giudizi del precarico portano i link delle pagine visitate (#1985).
+    try { await require('../precaricoGiudizio').dimentica(); } catch (_) {}
     return { ok: true };
   });
 

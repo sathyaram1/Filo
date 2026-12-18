@@ -222,15 +222,15 @@ test('sentinella: i nomi dei bilanci sono gli stessi nella regola, nelle tabelle
     const K = k.replace('cap', 'Cap');
     for (const suffix of ['', 'Save', 'Msg']) assert.ok(html.includes(`id="mg${K}${suffix}"`), `manca mg${K}${suffix} in manage.html`);
   }
-  const js = readFileSync(resolve(ROOT, 'src', 'pages', 'manage', 'manage.js'), 'utf8');
-  const blocco = /const CAP_FIELDS = \{([\s\S]*?)\n  \};/.exec(js);
-  assert.ok(blocco, 'CAP_FIELDS in manage.js');
+  const js = readFileSync(resolve(ROOT, 'src', 'pages', 'manage', 'manageAutomazioni.js'), 'utf8');
+  const blocco = /const CAP_FIELDS = \{([\s\S]*?)\n {4}\};/.exec(js);
+  assert.ok(blocco, 'CAP_FIELDS in manageAutomazioni.js');
   const chiavi = [...blocco[1].matchAll(/^\s*(cap\d):/gm)].map((m) => m[1]);
   assert.deepEqual(chiavi, R.CAP_KEYS, 'i campi guidati da CAP_FIELDS, nello stesso ordine');
   // Il blocco da non-owner è una lista scritta a mano fuori da CAP_FIELDS: un
   // campo che ci manca resta scrivibile a chiunque.
-  const gate = /function applyAutoModeGate\(\) \{([\s\S]*?)\n  \}/.exec(js);
-  assert.ok(gate, 'applyAutoModeGate in manage.js');
+  const gate = /function applyAutoModeGate\(\) \{([\s\S]*?)\n {4}\}/.exec(js);
+  assert.ok(gate, 'applyAutoModeGate in manageAutomazioni.js');
   for (const k of R.CAP_KEYS) {
     const K = k.replace('cap', 'Cap');
     assert.match(gate[1], new RegExp(`\\bmg${K}\\b`), `mg${K} manca dal blocco da non-owner`);
@@ -240,7 +240,7 @@ test('sentinella: i nomi dei bilanci sono gli stessi nella regola, nelle tabelle
   // routine o automatica spente. Solo l'essere owner accende o spegne un controllo.
   const condizioni = [...gate[1].matchAll(/\.disabled\s*=\s*([^;]+);/g)].map((m) => m[1].trim());
   assert.ok(condizioni.length > 0, 'applyAutoModeGate non spegne più niente');
-  for (const c of condizioni) assert.equal(c, '!isAdmin', `un controllo dipende da altro che l'essere owner: ${c}`);
+  for (const c of condizioni) assert.equal(c, '!pagina.isAdmin', `un controllo dipende da altro che l'essere owner: ${c}`);
 });
 
 test('le stampe del giro locale e delle routine dicono i tre bilanci e i 2 messi da parte', async () => {

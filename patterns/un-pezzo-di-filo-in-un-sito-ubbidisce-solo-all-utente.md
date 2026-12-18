@@ -57,7 +57,7 @@ Restano qui, valide anche lì:
   origine. Le pagine di Filo tengono la loro, che a un sito non arriva.
 - **Il riquadro chiuso nel documento è il ripiego**: se lo strato non si può fare, `SN_POPUP.riquadro(contenuto)`
   (`src/content/popup.js`) lo mette in uno shadow root chiuso coi fogli adottati e le sole famiglie generiche, e le
-  regole di prima tornano tutte: `SN_FILO_UI.bersaglio(e)` per il nodo vero, `SN_FILO_UI.tastoNelRiquadro` per i tasti,
+  regole di prima tornano tutte: `SN_FILO_UI.bersaglio(e)` per il nodo vero, `SN_FILO_UI.eventoNelRiquadro` per tasti e inserimenti,
   `SN_FILO_UI.nostro(ev)` per gli eventi che fabbrica Filo.
 
 **Le caselle e i bottoni dell'Aiuto non hanno una guardia loro** (#1340). Nel documento il sito spostava la selezione
@@ -122,9 +122,11 @@ mentre l'utente scrive, e il velo sopra microfono e documento dell'Aiuto spostat
 ## Limite noto
 
 Lo shadow chiuso non nasconde il **testo**: `window.find` trova anche quello scritto in una casella dentro un riquadro
-chiuso, la selezione allargata da `getSelection().modify()` lo restituisce, e gli inserimenti escono dallo shadow verso
-la finestra del sito (#1071, #1071.1). Per i riquadri la porta l'ha chiusa lo strato sopra la scheda (#1509.1); resta
-aperta solo nel ripiego, quando lo strato non si può fare.
+chiuso, e la selezione allargata da `getSelection().modify()` lo restituisce (#1071, #1071.1). Per i riquadri la porta
+l'ha chiusa lo strato sopra la scheda (#1509.1); resta aperta solo nel ripiego, quando lo strato non si può fare. Nel
+ripiego gli eventi della casella (tasti, inserimenti, composizione, incolla, trascinamento) non escono più dallo shadow:
+li ferma il ponte a document_start, `SN_FILO_UI.eventoNelRiquadro`, e al campo arriva una copia `nostro` (#1509); chi
+ascolta quei tipi in un riquadro accetta la copia con `veroONostro`.
 
 ## Il permesso del sito non è di Filo (#586)
 

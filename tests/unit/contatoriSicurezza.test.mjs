@@ -164,7 +164,7 @@ test('scelte, categorie, lavori, tipi, regole, verbi e tetti sono quelli del cod
 
   const automatiche = [...new Set(Object.values(Tetto.GRUPPI))].map((g) => `automatiche_${g}`);
   assert.deepEqual(S.TETTI_CODICE.filter((t) => t.startsWith('automatiche_')).sort(), automatiche.sort());
-  const sorgenti = ['src/main/services/handlers/ai.js', 'src/main/services/riquadriRotti.js', 'src/main/services/geoBlockClassifier.js',
+  const sorgenti = ['src/main/services/tettoAutomatiche.js', 'src/main/services/handlers/ai.js', 'src/main/services/riquadriRotti.js', 'src/main/services/geoBlockClassifier.js',
     'src/main/services/safebrowse/index.js', 'src/main/services/segretiLetti.js', 'src/shared/contatoriGiornalieri.js',
     'src/main/services/schermo.js', ...percorsiDelleSchede(), ...percorsiDiHandlers()].map(leggi).join('\n');
   assert.match(sorgenti, /misura\('tetto', `automatiche_\$\{fermo\.gruppo\}`\)/);

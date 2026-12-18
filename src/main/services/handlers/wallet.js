@@ -9,6 +9,7 @@ const walletStore = require('../../auth/wallet-store');
 const Defaults = require('../defaultsStore');
 const Disco = require('../../shim/storage');
 const { creaCallable } = require('../callableConRinnovo');
+const { avvisoDiFilo } = require('../avvisoFinestra');
 
 const FUNCTIONS_BASE = require('../../variabiliDiProva').variabileDiProva('FILO_FUNCTIONS_BASE')
   ||'https://europe-west1-filo-8b9cb.cloudfunctions.net';
@@ -30,7 +31,7 @@ module.exports = function register(on, ctx) {
     try {
       const r = await ctx.handleFiloGenerateDashboard({ openTabsCount: 0 });
       if (!r || !r.message || r.cached) return;
-      broadcastToTabs({ type: MSG.FILO_DASHBOARD_UPDATED, message: r.message, suggestions: r.suggestions, ts: r.ts });
+      broadcastToTabs({ type: MSG.FILO_DASHBOARD_UPDATED, message: r.message, spiega: r.spiega || null, configAssente: r.configAssente === true, suggestions: r.suggestions, ts: r.ts });
     } catch (_) { /* la home resta com'è: non è un motivo per fallire un riscatto */ }
   }
 
@@ -125,7 +126,7 @@ module.exports = function register(on, ctx) {
     const { status } = avvisoSospeso;
     avvisoSospeso = null;
     if (!CODA || Date.now() - ultimoAvvisoRipiego < FINESTRA_RIPIEGO_MS) return;
-    const messaggio = { type: MSG.SHOW_TOAST, text: W.ownKeyFallbackLine(status), duration: 8000 };
+    const messaggio = { type: MSG.SHOW_TOAST, text: W.ownKeyFallbackLine(status), duration: 8000, tipo: 'ripiego_chiave' };
     CODA.avvisa(AVVISO_RIPIEGO, () => ({ messaggio, alMostrare: ripiegoMostrato, dettoAltrove: rigaDavanti }));
   }
   function ripiegoMostrato() {
@@ -432,7 +433,7 @@ module.exports = function register(on, ctx) {
 
   // Il limite della settimana (#3148): percentuale e modalità leggera, per le pagine e per lo strato dei modelli.
   const Limite = require('../limiteSettimanaleMain').crea({
-    MSG, broadcastToFiloPages, coda: CODA, mandaAvviso: (m) => broadcastToTabs(m),
+    MSG, broadcastToFiloPages, coda: CODA, mandaAvviso: (m) => avvisoDiFilo(m),
     chiavePropria: ownKeySet,
     inAttesa: () => Ingresso.posto().stato === 'attesa',
     rileggiServer: () => readState(),
@@ -857,8 +858,9 @@ module.exports = function register(on, ctx) {
     const now = Date.now();
     if (now - lastNoticeAt < 10 * 60 * 1000) return;
     lastNoticeAt = now;
-    // La strada della chiave propria: l'avviso porta il tasto per la pagina dove si mette (#663).
-    try { broadcastToTabs({ type: MSG.SHOW_TOAST, text: text.charAt(0).toUpperCase() + text.slice(1), duration: 8000, rimedio: { keyRefused: true } }); } catch (_) {}
+    // La strada della chiave propria: l'avviso porta il tasto per la pagina dove si mette (#663). Nella barra, non nella
+    // pagina davanti (#1509).
+    try { avvisoDiFilo({ text: text.charAt(0).toUpperCase() + text.slice(1), duration: 8000, rimedio: { keyRefused: true }, tipo: 'crediti_finiti' }); } catch (_) {}
     try { globalThis.SN_CONTATORI_MAIN?.erroreVisto('avviso:crediti_finiti'); } catch (_) {}
     require('../contatoriServizio').misura('avviso', 'finiti', 'mostrato');
     try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
@@ -879,6 +881,8 @@ module.exports = function register(on, ctx) {
     haPortafoglio, saldoPerChat, notaInvio,
     // L'avviso prima che i crediti finiscano (#818) legge l'ultimo stato senza chiederne uno nuovo.
     ultimaLettura: () => ultimaLettura,
+    // Le funzioni del server che vogliono il posto, con l'identità dell'installazione: la riapertura (#1076).
+    chiama: (name, data) => callable(name, data),
     redeemedAt: () => { try { return (walletStore.load() || {}).redeemedAt || null; } catch (_) { return null; } },
     // Lo pseudonimo di questa installazione, letto dal deposito locale (niente
     // rete): lo scrive chi manda un feedback, così il server sa a chi

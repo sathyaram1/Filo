@@ -24,7 +24,7 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliDelModello, broadcastToTabs } = require('./broadcast');
 const { Schermo, unUsoContato, contaSe, winOf } = require('./handlersComuni');
 const { getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
-const { chiaveSchermo, ricordaLettoInChat, testoDiAltriNelleAzioni, linkCheChiedonoOk } = require('./porteUscita');
+const { chiaveSchermo, ricordaLettoInChat, testoDiAltriNelleAzioni, linkCheChiedonoOk, shellDeiComandi } = require('./porteUscita');
 const {
   fontiDellaChat, segnaFonteLetta, segnaFonte, classeLettaDelCompito, LETTURE_DI_UNA_NUOVA, executeFiloAction,
 } = require('./autonomiaFonti');
@@ -279,10 +279,11 @@ async function handleFiloChat(richiesta) {
 }
 
 // La shell vera e le regole del livello, solo a modalità terminale accesa (#2986): il livello lo calcola sempre il main,
-// le regole servono al modello per scegliere la forma.
-function terminaleDelPrompt(settings) {
+// le regole servono al modello per scegliere la forma. La shell è quella che eseguirà i comandi, chiesta a chi la dà a
+// loro (#2986.1): un ripiego lì vale anche per il prompt.
+async function terminaleDelPrompt(settings) {
   if (!settings || !settings.terminal || !settings.terminal.enabled) return null;
-  const shell = require('./terminal').resolveShell(settings.terminal.shell);
+  const shell = await shellDeiComandi();
   const C = globalThis.SN_CMD_CLASSIFY;
   return { shell, regole: C && C.regoleInBreve ? C.regoleInBreve(shell) : '' };
 }
@@ -726,7 +727,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     let diario = '';
     try { diario = await Compattazione.sezione(incognitoTurno); } catch (e) { console.warn('[Filo] diario del filo non letto:', e?.message || e); }
     let terminale = null;
-    try { terminale = terminaleDelPrompt(await getEffectiveSettings()); } catch (_) {}
+    try { terminale = await terminaleDelPrompt(await getEffectiveSettings()); } catch (_) {}
     return TV.sezioniUtente({
       sistema: process.platform, capacita, stile: (settingsChat && settingsChat.agentStyle) || '', modelName: nomeModello,
       profilo, preferenze, espansioni, statoSezioni: sezioniDelTurno, cambi, files: fileSummaries, filesList: fileList, filo: diario,

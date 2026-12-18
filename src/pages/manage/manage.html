@@ -57,6 +57,10 @@
   <script src="filo://shared/confermaSulPosto.js"></script>
   <script src="filo://shared/routineSessioni.js"></script>
   <script src="filo://shared/routineCrediti.js"></script>
+  <script src="filo://shared/routineChiavi.js"></script>
+  <script src="filo://shared/storicoGiri.js"></script>
+  <script src="filo://shared/routineChiusura.js"></script>
+  <script src="filo://shared/manutentoreOrdine.js"></script>
   <script src="filo://shared/routineModelli.js"></script>
   <!-- Per Utenti e Impostazioni predefinite (#1414): gli stessi moduli e lo stesso foglio delle pagine da cui vengono. -->
   <script src="filo://shared/storage.js"></script>
@@ -1139,6 +1143,15 @@
     .mg-priority[data-prio="3"] .mg-dot--on { background: var(--mg-prio-3); border-color: var(--mg-prio-3); }
     .mg-priority[data-prio="2"] .mg-dot--on { background: var(--mg-prio-2); border-color: var(--mg-prio-2); }
     .mg-priority[data-prio="1"] .mg-dot--on { background: var(--mg-prio-1); border-color: var(--mg-prio-1); }
+    /* Mai assegnata (#2970): un trattino al posto dei pallini, nello stesso spazio; sotto il puntatore tornano per sceglierla. */
+    .mg-priority--mai { position: relative; }
+    .mg-prio-trattino {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: var(--sn-muted); pointer-events: none;
+    }
+    .mg-priority--mai .mg-dot { opacity: 0; }
+    .mg-priority--mai:is(:hover, :focus-within) .mg-dot { opacity: 1; }
+    .mg-priority--mai:is(:hover, :focus-within) .mg-prio-trattino { opacity: 0; }
     /* A fila accesa il posto prende il posto dei pallini (#3114): parole piccole nel grigio di servizio, l'emergenza
        nel colore della priorità alta. In Aspettano lo stesso posto dice da quanto il lavoro è fermo. */
     .mg-posto {
@@ -1206,6 +1219,11 @@
     }
     .mg-reeval-bar[hidden] { display: none; }
     .mg-reeval-msg { font-size: 12px; color: var(--sn-muted); }
+    /* «Segna fidati tutti»: l'avviso va sotto, così fra il primo e il secondo clic il tasto non si stringe. */
+    #mgFidatiBar { flex-wrap: wrap; }
+    #mgFidatiBtn { flex: 0 0 auto; }
+    #mgFidatiMsg { flex: 1 0 100%; }
+    #mgFidatiMsg:empty { display: none; }
     .mg-star-filter {
       display: inline-flex; align-items: center; gap: 6px;
       font-size: 12.5px; color: var(--sn-muted); cursor: pointer; user-select: none;
@@ -1830,6 +1848,7 @@
       font-size: 12px; font-weight: 400; color: var(--sn-muted);
     }
     .sn-page .mg-cp-scelta input.mg-auto-number { width: 64px; }
+    .sn-page .mg-cp-scelta input.mg-cp-quando { width: 140px; }
     .mg-cp-parti { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 8px 28px; align-items: start; }
     .mg-cp-parti[hidden] { display: none; }
     .mg-cp-parte h2 { font-size: 15px; font-weight: 700; margin: 0 0 6px; color: var(--sn-fg); }
@@ -1938,6 +1957,48 @@
     .mg-rc-nonpuo b, .mg-rc-usato b { font-weight: 600; }
     .sn-page .mg-rc-ambito-testa button.sn-btn { margin-left: auto; padding: 2px 10px; font-size: 11.5px; }
     .mg-rc-ambito-esito { margin: 4px 0 0; }
+    /* Gli strumenti dell'owner (#1926): parole d'ordine, domanda di fine sessione, ordine, giri. Una riga per voce. */
+    .mg-ac[hidden], .mg-gi[hidden] { display: none; }
+    .mg-ac { margin-top: 8px; }
+    .mg-ac-lista { list-style: none; margin: 0; padding: 0; }
+    .mg-ac-riga {
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 7px 8px; border-radius: 6px;
+      font-size: 13px; transition: background calc(0.1s * var(--sn-motion, 1));
+    }
+    .mg-ac-riga:hover { background: var(--sn-hover); }
+    .mg-ac-nome { font-weight: 600; color: var(--sn-fg); overflow-wrap: anywhere; }
+    .mg-ac-info { font-size: 12px; color: var(--sn-muted); overflow-wrap: anywhere; }
+    .mg-ac-riga[data-revocata="true"] .mg-ac-nome { color: var(--sn-muted); text-decoration: line-through; }
+    .mg-ac-azioni { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .sn-page .mg-ac-azioni button.sn-btn { padding: 4px 11px; font-size: 12px; }
+    .mg-ac-azioni .sn-select-wrap { display: inline-block; width: auto; }
+    .mg-ac-azioni .sn-select-button { padding: 4px 8px; font-size: 12px; }
+    .mg-ac-nuova { margin-top: 14px; }
+    .mg-ac-largo { flex: 1 1 260px; }
+    .sn-page .mg-ac-largo .mg-cp-campo { width: 100%; box-sizing: border-box; }
+    .mg-ac-testo { min-height: 44px; resize: vertical; }
+    /* La parola appena nata: in evidenza finché non si copia, selezionabile con un clic. */
+    .mg-ac-nata { margin-top: 14px; padding: 10px 12px; border-radius: 8px; border-left: 3px solid var(--sn-accent); background: var(--sn-hover); }
+    .mg-ac-nata[hidden] { display: none; }
+    .mg-ac-parola {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; padding: 5px 9px;
+      border-radius: 6px; background: var(--sn-bg); border: 1px solid var(--sn-border); color: var(--sn-fg);
+      user-select: all; overflow-wrap: anywhere;
+    }
+    .mg-ac-domanda, .mg-ac-risposta, .mg-gi-giro {
+      flex: 1 0 100%; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; color: var(--sn-fg);
+    }
+    .mg-ac-risposta { padding-left: 8px; border-left: 2px solid color-mix(in srgb, var(--sn-accent) 45%, transparent); }
+    .mg-gi-giro { color: var(--sn-muted); font-variant-numeric: tabular-nums; }
+    .mg-ac-sotto { font-size: 13px; font-weight: 600; margin: 18px 0 4px; color: var(--sn-fg); }
+    .mg-ac-risposte { max-height: 480px; overflow: auto; }
+    .mg-gi .mg-cp-scelte { margin: 0 0 12px; }
+    .mg-gi-testa { margin: 0 0 6px; font-size: 13px; color: var(--sn-fg); }
+    .mg-gi-avviso { margin: 0 0 6px; font-size: 12px; color: var(--sn-accent); }
+    .mg-gi-tabella { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; margin: 4px 0 6px; }
+    .mg-gi-tabella th, .mg-gi-tabella td { padding: 2px 12px 2px 0; text-align: left; }
+    .mg-gi-tabella th { font-weight: 600; color: var(--sn-muted); }
+    .mg-gi-esiti { margin: 0 0 12px; font-size: 12px; color: var(--sn-muted); }
     .mg-automation h2 {
       font-size: 15px; font-weight: 700; margin: 0 0 12px; color: var(--sn-fg);
     }
@@ -2343,6 +2404,11 @@
           <div class="mg-reeval-bar" id="mgAlignedBar" hidden>
             <button type="button" class="sn-btn" id="mgAlignedBtn">Approva tutti gli allineati</button>
             <span class="mg-reeval-msg" id="mgAlignedMsg"></span>
+          </div>
+          <!-- «Segna fidati» in blocco (#1926) sulla lista filtrata con «Solo non fidate»: il secondo clic conferma. -->
+          <div class="mg-reeval-bar" id="mgFidatiBar" hidden>
+            <button type="button" class="sn-btn sn-btn-secondary" id="mgFidatiBtn">Segna fidati tutti</button>
+            <span class="mg-reeval-msg" id="mgFidatiMsg" role="status"></span>
           </div>
           <div class="mg-col-body" id="mgListBody">
             <div class="mg-loading" id="mgListLoading">Caricamento…</div>
@@ -2770,6 +2836,9 @@
             <label class="mg-cp-scelta" title="Più alta passa prima">Urgenza
               <input type="number" id="mgCpUrgenza" class="mg-auto-number" min="0" max="99" step="1" value="45" />
             </label>
+            <label class="mg-cp-scelta" title="Quando può partire: +2h, +1d, 20/12/2026 09:00 (ora italiana). Vuoto: al suo turno">Non prima di
+              <input type="text" id="mgCpQuando" class="mg-auto-number mg-cp-quando" placeholder="al suo turno" spellcheck="false" />
+            </label>
             <label class="mg-cp-scelta">Modello <select id="mgCpModello"></select></label>
             <label class="mg-cp-scelta">Sforzo <select id="mgCpSforzo"></select></label>
             <label class="mg-cp-scelta" title="Cosa può fare l’agente: il dettaglio di ogni ambito sta in Compiti ricorrenti">Ambito <select id="mgCpAmbito"></select></label>
@@ -2926,6 +2995,14 @@
                     title="Se ieri OpenRouter o Google Cloud hanno speso più di così, il manutentore viene svegliato e cerca il perché. Vuoto: nessun tetto, resta l'allarme quando la spesa cresce molto sulla settimana prima." />
                   <button type="button" class="sn-btn" id="mgCostiTettoSave">Salva</button>
                   <span class="mg-action-msg" id="mgCostiTettoMsg" role="status"></span>
+                </div>
+                <!-- #2970: una 3 aspetta che il manutentore la metta nell'ordine; oltre, parte da sola e nasce un allarme. -->
+                <div class="mg-auto-field-row">
+                  <label class="mg-auto-sub-label" for="mgTreAttesa">Attesa di una 3, minuti</label>
+                  <input type="number" id="mgTreAttesa" class="mg-auto-number" step="1" inputmode="numeric"
+                    title="Una priorità 3 aspetta che il manutentore la metta nell'ordine, dove non incrocia i lavori in corso. Se dopo questi minuti non c'è, parte da sola e in Gestione compare un allarme. Vuoto: il valore di partenza." />
+                  <button type="button" class="sn-btn" id="mgTreAttesaSave">Salva</button>
+                  <span class="mg-action-msg" id="mgTreAttesaMsg" role="status"></span>
                 </div>
               </section>
 
@@ -3250,6 +3327,63 @@
               </section>
             </div>
           </div>
+
+        <!-- Gli strumenti dell'owner che vivevano solo da terminale (#1926): manageStrumenti.js. Le risposte di fine
+           sessione sono testo di sessioni che leggono testo di chiunque: entrano solo come testo. -->
+        <div class="mg-ac" id="mgAccessi" hidden>
+          <h2 id="mgChiaviTitolo">Parole d’ordine</h2>
+          <section class="mg-auto-block" id="mgChiavi" aria-labelledby="mgChiaviTitolo">
+            <ul class="mg-ac-lista" id="mgChiaviLista"></ul>
+            <p class="mg-auto-block-desc" id="mgChiaviStato" role="status"></p>
+            <form class="mg-cp-scelte mg-ac-nuova" id="mgChiaveNuova" autocomplete="off" novalidate>
+              <label class="mg-cp-scelta">Nome
+                <input type="text" id="mgChiaveNome" class="mg-cp-campo" spellcheck="false" placeholder="pc-di-casa" /></label>
+              <label class="mg-cp-scelta">A cosa serve <select id="mgChiavePotere"></select></label>
+              <label class="mg-cp-scelta mg-ac-largo">Descrizione
+                <input type="text" id="mgChiaveDescr" class="mg-cp-campo" placeholder="facoltativa" /></label>
+              <button type="submit" class="sn-btn" id="mgChiaveCrea">Crea</button>
+              <span class="mg-action-msg" id="mgChiaveMsg" role="status"></span>
+            </form>
+            <div class="mg-ac-nata" id="mgChiaveNata" hidden>
+              <p class="mg-auto-field-label" id="mgChiaveNataTitolo"></p>
+              <div class="mg-auto-field-row">
+                <code class="mg-ac-parola" id="mgChiaveParola"></code>
+                <button type="button" class="sn-btn" id="mgChiaveCopia">Copia</button>
+                <button type="button" class="sn-btn sn-btn-secondary" id="mgChiaveFatto" title="Nascondila: non si potrà più rileggere">Fatto</button>
+              </div>
+              <p class="mg-auto-block-desc mg-ac-dove" id="mgChiaveDove"></p>
+            </div>
+          </section>
+
+          <h2 id="mgChiusuraTitolo">Domanda di fine sessione</h2>
+          <section class="mg-auto-block" id="mgChiusura" aria-labelledby="mgChiusuraTitolo">
+            <ul class="mg-ac-lista" id="mgChiusuraSlot"></ul>
+            <p class="mg-auto-block-desc mg-ac-ripiego" id="mgChiusuraRipiego"></p>
+            <form class="mg-cp-scelte mg-ac-nuova" id="mgChiusuraNuova" autocomplete="off" novalidate>
+              <label class="mg-cp-scelta">Per chi
+                <input type="text" id="mgChiusuraSlotNuovo" class="mg-cp-campo" list="mgChiusuraSlotNomi" spellcheck="false" placeholder="worker" /></label>
+              <datalist id="mgChiusuraSlotNomi"></datalist>
+              <label class="mg-cp-scelta mg-ac-largo">Domanda
+                <textarea id="mgChiusuraTesto" class="mg-cp-campo mg-ac-testo" rows="2"></textarea></label>
+              <button type="submit" class="sn-btn" id="mgChiusuraSalva">Imposta</button>
+              <span class="mg-action-msg" id="mgChiusuraMsg" role="status"></span>
+            </form>
+            <h3 class="mg-ac-sotto">Risposte</h3>
+            <ul class="mg-ac-lista mg-ac-risposte" id="mgChiusuraRisposte"></ul>
+            <p class="mg-auto-block-desc" id="mgChiusuraStato" role="status"></p>
+          </section>
+
+          <h2 id="mgOrdineTitolo">Ordine del manutentore</h2>
+          <section class="mg-auto-block" id="mgOrdine" aria-labelledby="mgOrdineTitolo">
+            <form class="mg-cp-scelte" id="mgOrdineForm" autocomplete="off" novalidate>
+              <label class="mg-cp-scelta mg-ac-largo"
+                title="I feedback che il pacemaker accende per primi, in quest’ordine. Vuoto: per priorità.">Numeri, in ordine
+                <input type="text" id="mgOrdineNumeri" class="mg-cp-campo" spellcheck="false" placeholder="812, 815, 815.2" /></label>
+              <button type="submit" class="sn-btn" id="mgOrdineSalva">Salva</button>
+              <span class="mg-action-msg" id="mgOrdineMsg" role="status"></span>
+            </form>
+          </section>
+        </div>
         </div>
 
         <!-- Un selettore a catena per ciascuno slot di supporto. La scelta va nel doc Firestore config/supportModels,
@@ -3447,6 +3581,19 @@
           <!-- Fusioni avvenute SENZA chiedere, perché l'owner aveva messo il segno sulla pratica: è il controllo a
              posteriori, con l'elenco intero. -->
           <div class="mg-merge-approvals-recent" id="mgMergeApprovalsPreapproved" hidden></div>
+        </div>
+
+        <!-- Lo storico dei giri di verifica dei lavori chiusi (#795, #1926): solo numeri, mai il testo dei rilievi. -->
+        <div class="mg-log-col mg-gi" id="mgGiri" hidden>
+          <h2>Giri di verifica</h2>
+          <form class="mg-cp-scelte" id="mgGiriForm" autocomplete="off" novalidate>
+            <label class="mg-cp-scelta">Dal <input type="date" id="mgGiriDa" class="mg-cr-data" /></label>
+            <label class="mg-cp-scelta">Al <input type="date" id="mgGiriA" class="mg-cr-data" /></label>
+            <button type="submit" class="sn-btn sn-btn-secondary" id="mgGiriLeggi">Leggi</button>
+            <span class="mg-action-msg" id="mgGiriMsg" role="status"></span>
+          </form>
+          <div class="mg-gi-totali" id="mgGiriTotali"></div>
+          <ul class="mg-ac-lista" id="mgGiriLavori"></ul>
         </div>
       </div>
     </section>
@@ -3684,11 +3831,19 @@
   <script src="manageDomande.js"></script>
   <script src="manageFila.js"></script>
   <script src="manageChiave.js"></script>
+  <script src="manageStatisticheDisegni.js"></script>
+  <script src="manageStatistiche.js"></script>
+  <script src="manageModelli.js"></script>
+  <script src="manageLivelli.js"></script>
+  <script src="manageAutomazioni.js"></script>
+  <script src="manageFasi.js"></script>
+  <script src="manageFusioni.js"></script>
   <script src="manage.js"></script>
   <script src="manageRedteam.js"></script>
   <script src="manageInPausa.js"></script>
   <script src="manageCrediti.js"></script>
   <script src="manageManutentore.js"></script>
+  <script src="manageStrumenti.js"></script>
   <script src="manageFilaAuto.js"></script>
   <script src="filo://shared/limiteSettimanale.js"></script>
   <script src="filo://shared/manopoleLimite.js"></script>

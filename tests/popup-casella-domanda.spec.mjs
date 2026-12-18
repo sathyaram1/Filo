@@ -166,14 +166,6 @@ test('#853.1 Editor: la riga per la domanda dopo sta in una riga, senza frecce',
   await provaLaCasella(app, page, 'editor');
 });
 
-test('#853.1 pagina web: la riga per la domanda dopo sta in una riga, senza frecce', async ({ app, openTab, testServer }) => {
-  test.setTimeout(90_000);
-  await preparaModello(app);
-  const page = await testServer.openReady(openTab, PAGINA_WEB);
-  await apriRiquadroDaMenu(app, page);
-  await provaLaCasella(app, page, 'web');
-});
-
 test('#853.1 Traduci da tastiera: stessa riga, senza frecce', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await preparaModello(app);

@@ -329,7 +329,7 @@
     filo_chat_corsia: 'filo-chat-corsia', filo_tab_triage: 'tab-triage', filo_tab_summary: 'tab-summary',
     archive_embed: 'archive-embed', filo_tab_search: 'tab-search', editor_title: 'editor-title',
     editor_summary: 'editor-summary', file_name: 'file-name', bluetooth_device: 'bluetooth-device',
-    wifi_network: 'wifi-network', image_gen: 'image-gen', chat_pura_ai: 'chat-pura', scacchissimi_ai: 'scacchissimi',
+    wifi_network: 'wifi-network', prefetch_link_judge: 'prefetch-link-judge', image_gen: 'image-gen', chat_pura_ai: 'chat-pura', scacchissimi_ai: 'scacchissimi',
     decks_chat_ai: 'decks-chat', decks_opinion_ai: 'decks-opinion', decks_autotag_ai: 'decks-autotag',
     decks_search_filter_ai: 'decks-search-filter', safebrowse_judge: 'safebrowse-judge',
     geoblock_classify: 'geoblock-classify', categoria_siti: 'categoria-siti', categoria_pagina: 'categoria-pagina',

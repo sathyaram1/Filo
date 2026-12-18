@@ -488,7 +488,7 @@ const { PULISCI, TRAVESTI } = require('./sembraNativa.js');
 const PROPAGAZIONE = `
   var CORNICI = ${JSON.stringify(V.CORNICI)}, GETTER_FINESTRA = ${JSON.stringify(V.GETTER_FINESTRA)};
   var VIE_NODI = ${JSON.stringify(V.VIE_NODI)}, VIE_TESTO = ${JSON.stringify(V.VIE_TESTO)};
-  var CONTANO = ${JSON.stringify(V.CONTANO_FINESTRE)};
+  var CONTANO = ${JSON.stringify(V.CONTANO_FINESTRE)}, foto = ${V.sorgenteFoto()};
   var RISCRIVONO = ${JSON.stringify(Object.fromEntries(V.RISCRIVONO.map((n) => [n, 1])))};
   var inArrivo = ${V.sorgenteInArrivo()}, senzaPreload = ${V.sorgenteSenzaPreload()};
   var TAG = { __proto__: null, IFRAME: 1, FRAME: 1, OBJECT: 1, EMBED: 1 };
@@ -757,7 +757,8 @@ const PROPAGAZIONE = `
   var perNome = Document.prototype.getElementsByTagName, quantiC = gOPD(HTMLCollection.prototype, 'length').get;
   var raccolte = new WeakMap(), CON_FINESTRA = ['iframe', 'frame', 'object'];
   function figlie(v) {
-    var d = v.document, r = R(wmGet, raccolte, [d]);
+    var prese = { __proto__: null, length: 0 }, d, r;
+    try { d = v.document; r = R(wmGet, raccolte, [d]); } catch (e) { return prese; }
     if (!r) {
       r = { __proto__: null };
       for (var q = 0; q < CON_FINESTRA.length; q++) r[q] = R(perNome, d, [CON_FINESTRA[q]]);
@@ -765,9 +766,16 @@ const PROPAGAZIONE = `
     }
     for (var k = 0; k < CON_FINESTRA.length; k++) {
       for (var i = 0, l = r[k], n = R(quantiC, l, []); i < n; i++) {
-        try { var el = l[i]; if (anticipabile(el)) prepara(finestraDi(el, tagName(el))); } catch (e) {}
+        try {
+          var el = l[i];
+          if (!anticipabile(el)) continue;
+          var cw = finestraDi(el, tagName(el));
+          if (cw) prese[prese.length++] = cw;
+          prepara(cw);
+        } catch (e) {}
       }
     }
+    return prese;
   }
   function perIndice(w) {
     for (var i = 0; i < CONTANO.length; i++) {
@@ -779,7 +787,7 @@ const PROPAGAZIONE = `
   function contaPrima(orig, nome) {
     return mask(function () {
       var r = R(orig, this, arguments);
-      try { figlie(this); } catch (e) {}
+      try { foto.attuale(r, this, figlie); } catch (e) {}
       return r;
     }, orig, 'get ' + nome);
   }

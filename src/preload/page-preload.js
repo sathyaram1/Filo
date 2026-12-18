@@ -165,15 +165,17 @@ try {
   }, { capture: true });
 } catch (_) { /* il bridge non deve MAI impedire il caricamento della pagina */ }
 
-// Un tasto scritto in un riquadro chiuso di Filo lo prende Filo prima di ogni script del sito, anche in cattura (#1071):
-// per questo l'ascolto nasce qui, a document_start. Lo smista SN_FILO_UI.tastoNelRiquadro (src/shared/filoUi.js).
+// Un tasto, un inserimento, un incolla o un trascinamento in un riquadro chiuso di Filo li prende Filo prima di ogni
+// script del sito, anche in cattura (#1071, #1509): per questo l'ascolto nasce qui, a document_start. Li smista
+// SN_FILO_UI.eventoNelRiquadro; i tipi sono i suoi EVENTI_DEL_RIQUADRO (sentinella in tests/unit/filoUi.test.mjs).
 try {
-  for (const tipo of ['keydown', 'keypress', 'keyup']) {
+  for (const tipo of ['keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionupdate',
+    'compositionend', 'paste', 'dragstart', 'drop', 'textInput']) {
     const ascolto = (e) => {
       const UI = globalThis.SN_FILO_UI;
       // L'Esc va prima a ogni ascolto di Filo: un sito che lo ferma sulla finestra lasciava aperto il riquadro (#859).
       if (tipo === 'keydown' && e.key === 'Escape') { escPrimaAFilo(e, ascolto, UI); return; }
-      if (UI && typeof UI.tastoNelRiquadro === 'function') UI.tastoNelRiquadro(e);
+      if (UI && typeof UI.eventoNelRiquadro === 'function') UI.eventoNelRiquadro(e);
     };
     window.addEventListener(tipo, ascolto, { capture: true });
   }
@@ -1129,6 +1131,7 @@ function loadScripts() {
   try { require(path.join(CONTENT_DIR, 'spellcheck.js')); } catch (e) { console.error('[Filo CS] spellcheck', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'safebrowse.js')); } catch (e) { console.error('[Filo CS] safebrowse', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'geoProposal.js')); } catch (e) { console.error('[Filo CS] geoProposal', e); }
+  if (PAGE_ONLY) try { require(path.join(SHARED_DIR, 'precarico.js')); require(path.join(CONTENT_DIR, 'precarico.js')); } catch (e) { console.error('[Filo CS] precarico', e); } // #1985 — PRIMA di content.js, che lo avvia
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieRules.js')); } catch (e) { console.error('[Filo CS] cookieRules', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieBanners.js')); } catch (e) { console.error('[Filo CS] cookieBanners', e); }
   if (PAGE_ONLY) try { require(path.join(SHARED_DIR, 'youtubeNocookie.js')); } catch (e) { console.error('[Filo CS] youtubeNocookie', e); }

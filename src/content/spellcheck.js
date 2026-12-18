@@ -127,8 +127,11 @@
           suggestions: Array.isArray(m.suggestions) ? m.suggestions : [],
           ts: Date.now(),
         };
-        // Per i test: la parola di cui sono arrivati i suggerimenti nativi, invece di un'attesa fissa.
-        try { document.documentElement.dataset.filoNativeWord = lastNative.word; } catch (_) {}
+        // Il segno che gli spec aspettano, solo quando il main lo chiede (in prova): sull'html del sito è la parola
+        // sbagliata scritta dall'utente, e da un riquadro di Filo il sito non la deve leggere (#1509).
+        if (m.segnoPerLeProve === true && !global.SN_FILO_UI?.inside?.(document.activeElement)) {
+          try { document.documentElement.dataset.filoNativeWord = lastNative.word; } catch (_) {}
+        }
         for (const fn of [...nativeWaiters]) { try { fn(lastNative); } catch (_) {} }
       });
     } catch (_) {}

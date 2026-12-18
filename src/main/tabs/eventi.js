@@ -810,6 +810,8 @@ class EventiSchede {
             type: '_spell:native',
             word: params.misspelledWord,
             suggestions: (params.dictionarySuggestions || []).slice(0, 5),
+            // Fuori dalle prove la pagina non si segna la parola (spellcheck.js, #1509).
+            segnoPerLeProve: process.env.NODE_ENV === 'test',
           });
         } catch (_) {}
       }

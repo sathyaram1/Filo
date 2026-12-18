@@ -438,8 +438,10 @@
 
   async function loadDefaultModels() {
     let registry = {};
+    let assente = null;
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.DEFAULT_MODELS_PUBLIC });
+      assente = (r && r.ok && r.configNonArrivata) || null;
       if (r && r.ok && r.modelRegistry) {
         registry = r.modelRegistry;
         defaultModelsPublic = {
@@ -449,7 +451,7 @@
         sceltaGeneraleHost = r.providerSort || '';
       }
     } catch (_) {}
-    renderDefaultModels(registry);
+    renderDefaultModels(registry, assente);
     // Le righe delle funzioni cambiate confrontano col predefinito, e la tendina propone i suoi soprannomi.
     renderScelte(ultimeScelte);
     // L'effetto si calcola sulla config VERA: ora che è arrivata, ricalcolalo.
@@ -481,10 +483,29 @@
     }
   }
 
-  function renderDefaultModels(registry) {
+  // `assente`: la configurazione dei modelli non è arrivata (#3305). Al posto dell'elenco vuoto la frase della chat,
+  // col perché al passaggio e «Riprova», che la richiede subito.
+  function renderDefaultModels(registry, assente = null) {
     const host = $('defaultModelsList');
     host.innerHTML = '';
     const entries = Object.entries(registry || {});
+    if (!entries.length && assente) {
+      const frase = document.createElement('p');
+      frase.id = 'configModelliAssente';
+      frase.appendChild(window.SN_SPIEGAZIONI.testoCon(document, assente.frase, { parola: assente.parola, testo: assente.spiegazione }));
+      const riprova = document.createElement('button');
+      riprova.type = 'button';
+      riprova.className = 'sn-btn sn-btn-secondary';
+      riprova.textContent = 'Riprova';
+      riprova.title = 'Scarica di nuovo l\'elenco dei modelli';
+      riprova.addEventListener('click', () => {
+        if (riprova.disabled) return;
+        riprova.disabled = true;
+        loadDefaultModels().finally(() => { riprova.disabled = false; });
+      });
+      host.append(frase, riprova);
+      return;
+    }
     if (!entries.length) return;
 
     const head = document.createElement('div');

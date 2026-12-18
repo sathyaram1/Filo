@@ -7,6 +7,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { confirmText, clickConfirm } from './helpers/confirm.mjs';
+import { chatAccanto } from './helpers/chatAccanto.mjs';
 
 const OSTILE = 'filo-853.invalid';
 const RISPOSTA_BELLA = 'Il **grassetto** resta.\n\n- la [guida](https://example.com/guida) si apre\n- secondo punto';
@@ -113,6 +114,12 @@ for (const [nome, url] of [['Editor', 'filo://editor/'], ['Gestione', 'filo://ma
     });
     expect(stacco).toBeLessThan(14);
 
+    // In Gestione l'approfondimento è la chat della home accanto alla pagina (#2259); nell'Editor resta il riquadro.
+    if (nome === 'Gestione') {
+      await menu.locator('.sn-menu-inline-arrow').click();
+      await chatAccanto(app);
+      return;
+    }
     const riquadro = await apriRiquadro(page, menu);
     await expect(page.locator('.sn-popup .sn-popup-meta')).toContainText('€', { timeout: 30_000 });
     await expect(riquadro.locator('strong')).toHaveText('grassetto');
@@ -128,9 +135,10 @@ for (const [nome, url] of [['Editor', 'filo://editor/'], ['Gestione', 'filo://ma
   });
 }
 
-test('#853 Gestione: un tag HTML del modello si legge come testo e non chiede niente fuori', async ({ app, openTab }) => {
+// Nell'Editor, dove l'approfondimento è ancora il riquadro (in Gestione è la chat accanto, #2259).
+test('#853 Editor: un tag HTML del modello si legge come testo e non chiede niente fuori', async ({ app, openTab }) => {
   test.setTimeout(90_000);
-  const page = await apriPagina(openTab, 'filo://manage/manage.html');
+  const page = await apriPagina(openTab, 'filo://editor/');
   const richieste = [];
   page.on('request', (r) => { if (r.url().includes(OSTILE)) richieste.push(r.url()); });
   await sorvegliaPagina(page);

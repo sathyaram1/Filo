@@ -184,7 +184,7 @@
       strato = { host, radice: host.attachShadow({ mode: 'closed' }) };
     }
     const { host, radice } = strato;
-    // I tasti scritti qui dentro il sito non li vede: SN_FILO_UI.tastoNelRiquadro.
+    // Tasti, inserimenti, incolla e rilasci fatti qui dentro il sito non li vede: SN_FILO_UI.eventoNelRiquadro.
     UI?.soloGestiVeri(contenuto);
     radice.appendChild(contenuto);
     return host;

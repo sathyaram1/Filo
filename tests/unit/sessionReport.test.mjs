@@ -1476,6 +1476,54 @@ test('#3247 un\'attesa con più aspetta in una chiamata porta il loro numero nel
   assert.ok(attese.some((a) => a.secondi === 401 && /aspetta ×4/.test(a.cosa)), 'il numero arriva fino al biglietto');
 });
 
+// #3262: quattro aspetta paralleli nello stesso messaggio girano uno dopo l'altro, 100 s ciascuno. Misurati
+// dall'inizio del messaggio uscivano 100, 200, 300 e 400 s: 1.000 s di attese in una sessione di 400.
+const USO_3262 = (cw, cr) => ({ input_tokens: 10, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: 10 });
+const ASP_3262 = 'cd /tmp/filo-lavori/1 && node "/tmp/filo-strumenti-1/scripts/routine-channel.mjs" aspetta abc';
+const usoAspetta = (msg, id, ts) => assistant(msg, 'claude-opus-5-5', USO_3262(0, 90000), [{ type: 'tool_use', id, name: 'Bash', input: { command: ASP_3262, description: `Wait ${id}` } }], ts);
+const RIGHE_3262 = [
+  assistant('m0', 'claude-opus-5-5', USO_3262(90000, 0), [{ type: 'text', text: 'aspetto' }], T('00:00')),
+  usoAspetta('m1', 'w1', T('00:05')), usoAspetta('m1', 'w2', T('00:05')), usoAspetta('m1', 'w3', T('00:06')), usoAspetta('m1', 'w4', T('00:06')),
+  result('w1', 'Lavorano ancora.', T('01:45')),
+  result('w2', 'Lavorano ancora.', T('03:25')),
+  result('w3', 'Lavorano ancora.', T('05:05')),
+  result('w4', 'Nessun processo al lavoro.', T('06:45')),
+  assistant('m2', 'claude-opus-5-5', USO_3262(90000, 0), [{ type: 'text', text: 'fatto' }], T('06:50')),
+];
+
+test('#3262 quattro aspetta nello stesso messaggio: quattro attese da 100 s e il fermo del messaggio da 400 s a parte', async () => {
+  const rep = await analizzaRighe(RIGHE_3262);
+  const mie = rep.attese.filter((a) => /^Wait w/.test(a.cosa)).map((a) => a.s);
+  assert.equal(mie.length, 4, JSON.stringify(rep.attese));
+  for (const s of mie) assert.ok(s >= 99 && s <= 101, `ogni attesa conta dalla fine della prima: ${mie}`);
+  const somma = rep.attese.reduce((t, a) => t + a.s, 0);
+  assert.ok(somma <= rep.durationS, `la somma delle attese (${somma} s) non supera la sessione (${rep.durationS} s)`);
+  assert.equal(rep.longestToolS, 100);
+  assert.deepEqual(rep.blocchiMessaggio, [{ cosa: 'aspetta ×4 nello stesso messaggio', chiamate: 4, aspetta: 4, s: 400 }]);
+  assert.match(riassunto(rep).join('\n'), /messaggi fermi 1 \(il più lungo 400s, aspetta ×4 nello stesso messaggio\)/);
+  // Il fermo resta nel rapporto, fuori dalle attese del biglietto: lì sommato alle quattro contava lo stesso tempo due volte.
+  const corpo = registrazioniDelRapporto(rep);
+  assert.equal(corpo.report.blocchiMessaggio[0].s, 400);
+  assert.ok(!corpo.attese.some((a) => a.secondi >= 200), JSON.stringify(corpo.attese));
+});
+
+test('#3262 nessun fermo di messaggio dove nessuna attesa si è sommata: una chiamata lunga e una breve, o due in parallelo', async () => {
+  const rep = await analizzaRighe([
+    assistant('p1', 'claude-opus-5-5', USO_3262(90000, 0), [{ type: 'tool_use', id: 'r1', name: 'Read', input: { file_path: '/x' } }], T('00:00')),
+    assistant('p1', 'claude-opus-5-5', USO_3262(90000, 0), [{ type: 'tool_use', id: 'c1', name: 'Bash', input: { command: ASP_3262, description: 'Wait solo' } }], T('00:00')),
+    result('r1', 'testo', T('00:01')),
+    result('c1', 'Nessun processo al lavoro.', T('01:41')),
+    assistant('p2', 'claude-opus-5-5', USO_3262(0, 90000), [{ type: 'tool_use', id: 'g1', name: 'Agent', input: { description: 'Leggi A' } }], T('01:45')),
+    assistant('p2', 'claude-opus-5-5', USO_3262(0, 90000), [{ type: 'tool_use', id: 'g2', name: 'Agent', input: { description: 'Leggi B' } }], T('01:45')),
+    result('g1', 'A', T('03:00')),
+    result('g2', 'B', T('03:10')),
+    assistant('p3', 'claude-opus-5-5', USO_3262(0, 90000), [{ type: 'text', text: 'fine' }], T('03:15')),
+  ]);
+  assert.deepEqual(rep.blocchiMessaggio, []);
+  assert.equal(rep.attese.find((a) => a.cosa === 'Wait solo').s, 100, 'la chiamata lunga dopo una breve conta dalla fine di quella');
+  assert.doesNotMatch(riassunto(rep).join('\n'), /messaggi fermi/);
+});
+
 // #2123: la spesa per modello e il contesto iniziale, che `manutentore rapporti --sessioni` somma sull'insieme.
 const USO_DI = (input, cw, cr, out) => ({ input_tokens: input, cache_creation_input_tokens: cw, cache_read_input_tokens: cr, output_tokens: out });
 const RIGHE_RUOLO = [

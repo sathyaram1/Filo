@@ -1,0 +1,17 @@
+/* La pagina delle foto (#2347): la foto al centro, grande quanto la finestra, e niente altro; gli strumenti bloccati
+   aperti le fanno posto. */
+html, body { margin: 0; height: 100%; background: var(--sn-bg); color: var(--sn-fg); font-family: var(--sn-font); }
+.ft-foglio {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px calc(24px + var(--pd-spinta, 0px)) 24px 24px;
+  box-sizing: border-box;
+}
+.ft-foto {
+  max-width: 100%; max-height: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, calc(0.14 * var(--sn-ombra, 1)));
+}
+.ft-foto[hidden], .ft-assente[hidden] { display: none; }
+.ft-assente { max-width: 420px; text-align: center; color: var(--sn-muted); font-size: 15px; line-height: 1.5; }

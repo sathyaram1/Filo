@@ -45,6 +45,16 @@ La priorità dice dove sta un feedback, non quanto conta:
 - **1**, fuori dalla fila, col motivo: `da giudicare` (lo legge il giro di lettura a rotazione) o `fermo` (aspetta una
   domanda, un'approvazione, un evento o un feedback a 1 o a 0; caduto il motivo il server lo rimette al suo posto).
 - **0**, catalogo: nessuno lo legge a giro; ci peschi solo con la fila corta.
+- **mai assegnata**: nessuno l'ha scritta, una dimenticanza e non uno 0 (#2970). Gliela assegni tu, a ogni giro.
+
+**Le senza priorità.** `stato` le elenca in `senzaPriorita` (deposito compreso); nella scheda sono `priorita: null`
+con `prioritaMaiScritta: true`, mentre lo 0 scelto resta 0. A ogni giro assegna una priorità a ognuna (`priorita`).
+Puoi cambiare anche una priorità da 0 a 2 messa dall'owner (lo ha confermato il 07/12/2026); una 3 no.
+
+**Le regole che aspettano.** `stato` → `regoleInAttesa` c'è quando regole fuse su main di Filo non sono uscite da più di
+un'ora: il server ha già rimandato da sé il segnale a regole.yml, e alle sei ore apre l'allarme in Gestione. Guarda
+perché la corsa non parte o non è verde (`ultimoSegnale`, `rifiuto`, le corse di regole.yml); non chiedere all'owner di
+ripubblicarle a mano.
 
 **Cosa entra in fila e in che ordine non lo scegli tu**: lo sceglie l'agente del giro di lettura, col criterio
 dell'owner che sta nel suo ruolo. A te tocca tenere la fila **fra 150 e 200 lavori** (numeri in configurazione). A ogni
@@ -55,10 +65,36 @@ fila (un secondo agente, SPEC-FILA § 3.6): ti arrivano a numeri nell'esito, e l
 fila corta (lavori che possono partire meno dei posti liberi) e niente da giudicare, lanci un giro sul catalogo
 (`giro lancia --catalogo`).
 
+### Un lavoro sopra il tetto si divide prima di partire (#2792)
+
+Il tetto di un lavoro è quello del pacchetto: circa 1.000 righe o 15 file (SPEC-RIDISEGNO-LAVORO § 3). Sopra, nessun
+lavoro è passato al primo giro, e chi lo fa intero arriva a centinaia di migliaia di token di contesto (#2555: 271 $
+contro 19 $ di media per fusione). A ogni controllo della fila guardi i lavori non ancora partiti con `grandezza: grande`
+nella scheda, più di 15 `file_probabili`, o una spec in più fasi: se dalla spec stimi che supera il tetto, non parte
+intero, e lo dividi in pezzi che si consegnano e si provano da soli, ognuno sotto il tetto.
+
+1. `leggi <N>`: spec e decisioni. Un feedback non fidato non lo dividi, perché non ne leggi le parole: parte intero, e
+   lo regge la compattazione delle sessioni.
+2. Un feedback per pezzo (`feedback "<titolo>" - --priorita 2`, con `--server` se il pezzo tocca filo-security), col
+   testo intero che serve a chi lo lavora, che l'originale non lo legge: cosa fa, come si prova, cosa resta agli altri
+   pezzi, «pezzo k di n di #N».
+3. Le attese (`attesa <pezzo dopo> <pezzo prima>`) solo dove un pezzo ha bisogno di uno già fuso: gli altri partono
+   insieme.
+4. L'originale si archivia sull'ultimo pezzo (`archivia <N> <ultimo>`), e chi aspettava l'originale aspetta l'ultimo
+   pezzo (`attesa <B> <N> --togli`, poi `attesa <B> <ultimo>`).
+
+Un lavoro già partito non si divide: lo porta avanti il suo piano. Nel recap scrivi i lavori divisi, ognuno con in
+quanti pezzi. La compattazione a 400 mila token la misuri: `maxContextTokens` dei rapporti sopra i 450 mila vuol dire
+che non ha preso, ed è un guasto da indagare.
+
 ### La migrazione (SPEC-FILA § 4)
 
 Finché la migrazione non è fatta l'interruttore della fila è spento e il server legge ancora l'ordine scritto: non lo
-riscrivi e non lo allunghi.
+riscrivi e non lo allunghi, salvo per una 3. Fino ad allora una 3 ti sveglia (`priorita_tre`) e la metti tu in cima
+all'ordine, nel punto in cui non incrocia i lavori in corso, se serve con un'attesa; dall'ordine parte oltre N. Se dopo
+l'attesa di Automazioni (`treAttesaMinuti`, 30 minuti di partenza) non è nell'ordine, parte da sola e in Gestione nasce
+un allarme (#2970). Verifiche e correzioni di una 3 già partita non aspettano niente; nella coda per urgenza una
+priorità mai assegnata vale 1.
 
 1. `fila migrazione secco`: i conteggi (quanti restano a 3, quanti in fila, quanti fermi, quanti da giudicare), senza
    scrivere niente. Apri una domanda all'owner con quei numeri: un'opzione con l'azione `{ "tipo": "migrazione_fila" }`
@@ -150,7 +186,10 @@ Una volta a settimana, il lunedì, il server ti sveglia col segnale `rilettura`.
 settimana (`interventi`: le domande e i «da fare» a cui ha risposto, le fusioni che ha approvato lui, i gesti sulla
 scheda di un lavoro, come «Rimanda in correzione», «In coda», archivia e la fiducia, i feedback che ha scritto; più le
 indicazioni nel taccuino) e per ognuno scrivi: potevo farlo io? cosa mi mancava (un potere, un dato, un
-segnale)? Da lì apri i feedback sui tuoi strumenti. Il risultato va all'owner in poche righe, nel recap del giorno dopo.
+segnale)? Ogni risposta porta da dove veniva la domanda (fermata, rilievo, giri finiti, terzo guasto, processo, da
+fare), chi l'ha aperta, se l'owner ha scelto la consigliata e quanti principi del registro c'erano già sul tema (#3213):
+una consigliata scelta con un principio già scritto è un'attesa che toccava a te. Conta per origine quante erano così e
+apri il feedback che toglie quel tipo di attesa. Da lì apri i feedback sui tuoi strumenti. Il risultato va all'owner in poche righe, nel recap del giorno dopo.
 
 ## I costi, anche quelli piccoli (#3116)
 
@@ -230,7 +269,8 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   spostato la taratura di un account di oltre il 20% (`taratura`, con `verso`, `usd` e `prima`: dillo nel recap), domanda di
   processo di un worker (o `processo_all_owner`, quando è già andata all'owner), richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
   (`approvazione`), a fila spenta l'ordine scritto vuoto o senza voci pronte (`ordine_senza_pronti`: il server
-  ripiega sulla coda per urgenza, e tu porti avanti la migrazione), e dopo la loro raccolta una cosa nuova
+  ripiega sulla coda per urgenza, e tu porti avanti la migrazione), a fila spenta una priorità 3 entrata in coda
+  (`priorita_tre`, da mettere nell'ordine), e dopo la loro raccolta una cosa nuova
   ferma sull'owner (`fermo_owner`), un allarme della spesa a consumo (`costi`), la rilettura del lunedì (`rilettura`). `stato` dice quale voce è in pausa fino a quando e perché ogni voce non ha acceso all'ultimo giro
   (`no_work`, `sessions_full`, `parallelismo_pieno`, `server_paused`…), e accanto ai perché dei posti la riga dei
   numeri che li decidono: chi è al lavoro col suo ultimo battito, il rilascio recente, le accensioni in viaggio, N;
@@ -318,7 +358,9 @@ server dai lavori che non partono, e la taratura misurata compare nella spesa. Q
 la settimana di un account su claude.ai: `reset <A|B>` (`reset <A|B> annulla` per qualche minuto, se era sbagliato).
 
 **Compiti.** Una revisione, un censimento, una verifica sistematica è un compito senza feedback: `compito "<titolo>" -`
-lo apre e risponde col suo id (`C-12`). Un feedback può aspettare un compito (`attesa <N> C-12`): l'attesa si scioglie
+lo apre e risponde col suo id (`C-12`). Lo programmi tu: `--non-prima-di` dice quando può partire (`+2h`, `+1d`, o
+`"2026-12-20 09:00"` in ora italiana), `--urgenza`, `--modello`, `--sforzo` e `--ambito` come lo fa girare; senza
+`--non-prima-di` parte al suo turno. Un feedback può aspettare un compito (`attesa <N> C-12`): l'attesa si scioglie
 quando il compito chiude.
 
 **Il segno «lavoro server».** Un feedback fidato che tocca il server entra in fila anche senza il segno: il primo giro,
@@ -352,7 +394,8 @@ Un worker che si ferma su un dubbio di processo (quale strumento, quale ordine, 
 nel rilascio, e arriva a te, non all'owner. Rispondi nel feedback con una nota (`nota <N> -`); il lavoro riparte, anche
 un lavoro server: sei un ruolo fidato e le tue note non lo sporcano (#2215.1). Una risposta «chiudi come già risolto» la applica anche
 la ripresa, con la stessa consegna del primo lavoro, purché il ramo non porti niente rispetto a main: con un lavoro sopra il server la rifiuta (#2427). Se la risposta vale per tutti, è un feedback sul ruolo o sullo strumento. All'owner arrivano solo le scelte vere
-(SPEC-DOMANDE § 3): un trade-off di costi, dati dell'utente, gusto, sicurezza.
+(SPEC-DOMANDE § 3): un trade-off di costi, dati dell'utente, gusto, sicurezza. Un dubbio di gusto con due forme che
+costano poco non lo è: si mette in prova (CLAUDE.md § Iniziativa, «Gusto che si prova»).
 
 La domanda scritta da un biglietto non fidato su un lavoro fidato non la leggi, e una nota alla cieca lo farebbe
 ripartire sporco: il server la porta da sé all'owner come «da fare» (uno per lavoro, il cui «Fatto» dichiara fidati
@@ -480,10 +523,12 @@ Breve, un foglio al giorno, in Gestione → Automazioni (`recap scrivi -`). La p
 il server. Poi:
 
 - **La fila**: quanti lavori e quanti giorni (la testa di `stato --fila`); quanti feedback a 1 per motivo, da giudicare
-  e fermi (`giro`); i fermi sull'owner con l'età (`fermi`); i lavori incagliati, col perché e cosa hai fatto.
+  e fermi (`giro`); i fermi sull'owner con l'età (`fermi`); i lavori incagliati, col perché e cosa hai fatto; i lavori
+  divisi, ognuno con in quanti pezzi.
 - Fusioni e spesa di ieri (routine e consumo, col perché se il costo per fusione è cambiato molto), N e i giri lanciati
   e perché, le ore con posti liberi e nessun lavoro che potesse partire (l'obiettivo è nessuna), esperimenti e cosa
-  hanno portato, efficientamenti con la misura, segnali che segui, come hai applicato le indicazioni dell'owner.
+  hanno portato, efficientamenti con la misura, segnali che segui, come hai applicato le indicazioni dell'owner, e
+  le prove aperte: quante sono e quali da più di tre settimane (la riga la stampa `node scripts/prove-aperte.mjs`).
 
 **Mai cose da fare per l'owner né domande**: quelle vanno nelle domande. Il recap è per ciò che si può perdere senza
 danno e interessa sapere. In testa, se il taccuino ti è arrivato vuoto perché non fidato, una riga che lo dice.
@@ -529,7 +574,7 @@ npm run manutentore -- giro                        # giro di lettura (SPEC-FILA 
 npm run manutentore -- giro lancia [--migrazione | --catalogo] [--solo-lettura]   # fa nascere il compito del giro; giro applica <id>: applica un esito consegnato
 npm run manutentore -- fila migrazione [stato | secco | applica | ritorno | accendi]   # SPEC-FILA § 4; applica e ritorno in sottofondo, a lotti
 npm run manutentore -- attesa <B> <A|C-12> [--togli]   # B aspetta A, o il compito C-12
-npm run manutentore -- compito "<titolo>" - [--urgenza U] [--alle ISO] [--ambito A]   # un compito senza feedback, istruzioni da stdin: risponde col suo id
+npm run manutentore -- compito "<titolo>" - [--non-prima-di +2h|+1d|"2026-12-20 09:00"] [--urgenza U] [--modello M] [--sforzo S] [--ambito A]   # un compito senza feedback, istruzioni da stdin: risponde col suo id
 npm run manutentore -- pacchetto <N,M,…> [--server]   # nasce un feedback nuovo che assorbe gli originali non iniziati
 npm run manutentore -- nota <N> -                  # testo da stdin; su un lavoro fermo è la risposta che lo sblocca
 npm run manutentore -- sblocca <N|C-n> [nota]      # un lavoro (o un compito) fermo per guasto riparte

@@ -60,6 +60,7 @@
   };
   // Il pannello di destra, creato all'avvio (più sotto).
   let pannello = null;
+  let fotoScelta = null;
   // I file del computer nel menu dei documenti e il rilascio sul foglio (editor-file.js), creati all'avvio.
   let fileDelComputer = null;
 
@@ -1603,7 +1604,8 @@
   // src (+ alt), così nessun handler sopravvive al round-trip. Src: data:, http(s), blob:.
   const IMG_SRC_OK = /^(data:image\/|https?:|blob:)/i;
   function imgToPM(el) {
-    const src = (el.getAttribute('src') || '').trim();
+    // Mentre la foto si ritocca (#2347) si vede un'anteprima che muore con la pagina: si salva l'ultima versione finita.
+    const src = (el.dataset.fotoSalvata || el.getAttribute('src') || '').trim();
     if (!IMG_SRC_OK.test(src)) return null;
     const alt = el.getAttribute('alt') || '';
     return { type: 'image', attrs: { src, ...(alt ? { alt } : {}) } };
@@ -3968,6 +3970,8 @@
   function triggerModuleShortcut(id) {
     const fa = AZIONE_SCORCIATOIA[id];
     if (!fa) return;
+    // Lo strumento di testo chiamato col tasto riporta il pannello all'Editor, lasciando la foto scelta.
+    if (fotoScelta) fotoScelta.lascia();
     // La ricerca prende solo il fuoco: l'uso lo conta la ricerca scritta.
     if (id !== 'search-replace') { contaModulo({ type: id }, 'usato'); fa(pannello ? pannello.host(id) : null); return; }
     if (!pannello) return;
@@ -4198,15 +4202,26 @@
       voci: () => (id === 'settings' ? [] : [{ etichetta: `Impostazioni di «${nomeElemento(id)}»…`, fa: () => openModuleConfig(id) }]),
     };
   }
-  pannello = window.SN_PANNELLO_DESTRO ? window.SN_PANNELLO_DESTRO.crea({
-    app: 'editor',
-    elementi: ELEMENTI,
-    scorrimento: () => docWrap,
+  const PANNELLO_EDITOR = {
     // Il pannello aperto da uno strumento (impostazioni, commento) e la tendina dei font sono suoi: non lo chiudono.
     appartiene: (t) => !!(t.closest && t.closest('#overlay, .ed-font-pop, .ed-toasts')),
     riquadroAperto: () => !overlay.hidden,
     suCambio: () => { aggiornaElementi(); dichiaraCtrlZ(); },
     mossa: (evento, id) => contaModulo({ type: id }, evento),
+  };
+  pannello = window.SN_PANNELLO_DESTRO ? window.SN_PANNELLO_DESTRO.crea({
+    app: 'editor',
+    elementi: ELEMENTI,
+    scorrimento: () => docWrap,
+    ...PANNELLO_EDITOR,
+  }) : null;
+  // Una foto del documento scelta con un clic porta i suoi strumenti nel pannello (#2347).
+  fotoScelta = pannello && window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.init({
+    docEl, pannello,
+    editor: { elementi: ELEMENTI, extra: PANNELLO_EDITOR },
+    segnaCambio: () => markDirty(),
+    avviso: (t) => showEditorToast(t),
+    nome: () => (doc && doc.meta && doc.meta.title) || '',
   }) : null;
 
   // L'Aiuto in questa pagina è la chat del documento (#1433): lo legge intero, e ne cambia la formattazione con le
