@@ -121,7 +121,7 @@ test('«Valuta» apre l’Aiuto col testo del campo, col modello della chat, e l
   expect(prima.model, 'risponde il modello della chat, non quello dell’Aiuto').toBe(MODELLO_CHAT);
   expect(testoDi(prima.messages[0])).toContain('# Valutare il testo di un campo');
   expect(testoDi(prima.messages[0]), 'il contesto dell’utente arriva al modello').toContain('Scrive ai clienti tedeschi');
-  expect(testoDi(prima.messages[prima.messages.length - 1]), 'il testo intero del campo arriva al modello').toContain(TESTO);
+  expect(turnoDellUtente(prima), 'il testo intero del campo arriva al modello').toContain(TESTO);
 
   const correzione = A.locator('.sn-sidebar-correzione');
   await expect(correzione).toHaveCount(1);
