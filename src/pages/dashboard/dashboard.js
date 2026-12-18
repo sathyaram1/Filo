@@ -570,8 +570,12 @@ const portaFile = (dt) => Array.from(dt?.types || []).includes('Files') || daCha
 // per un collegamento il campo non si accende.
 const forseDaPagina = (dt) => !!self.SN_INDIRIZZI_TRASCINATI?.forseImmagine(dt);
 const spegniBersaglio = () => inputForm.classList.remove('dash-input-bersaglio');
+// Un riferimento lasciato sulla conversazione (il gomitolo di un'altra chat, #1394) va nel campo come lasciato lì; quello
+// partito da questa chat no: porterebbe la chat dentro sé stessa.
+const rifSullaChat = (e) => !!self.SN_TRASCINO_INTERNO?.porta(e.dataTransfer, 'riferimento') && !self.SN_DASH_GOMITOLO.inMano()
+  && !!(e.target && e.target.closest && e.target.closest('.dash-bubbles'));
 document.addEventListener('dragover', (e) => {
-  const file = portaFile(e.dataTransfer);
+  const file = portaFile(e.dataTransfer) || rifSullaChat(e);
   if (!file && !forseDaPagina(e.dataTransfer)) return;
   if (file) inputForm.classList.add('dash-input-bersaglio');
   if (e.defaultPrevented) return;
