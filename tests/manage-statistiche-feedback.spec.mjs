@@ -773,17 +773,17 @@ test('#496 il grafico degli arrivi disegna anche i periodi vuoti, e riempie il s
   });
   await page.locator('[data-fs-range="30g"]').click();
 
-  const colonne = page.locator('.mg-fs-trend-col');
+  const colonne = page.locator('[data-and="arrivi"] .mg-and-col');
   await expect(colonne, 'trenta giorni di finestra, trenta colonne').toHaveCount(30);
   // I giorni vuoti ci sono, e non fingono di valere uno: non sono pulsanti.
   // (Il tasto destro ce l'hanno lo stesso: restringersi su un periodo di
   // silenzio è un modo legittimo di guardare questo grafico.)
-  await expect(page.locator('.mg-fs-trend-col--zero')).toHaveCount(28);
-  await expect(page.locator('button.mg-fs-trend-col')).toHaveCount(2);
+  await expect(page.locator('[data-and="arrivi"] .mg-and-col[data-totale="0"]')).toHaveCount(28);
+  await expect(page.locator('[data-and="arrivi"] .mg-and-col[role="button"]')).toHaveCount(2);
 
   // L'ultima colonna sta sotto la data di fine, che la riga dell'asse scrive
   // in fondo a destra.
-  const riquadro = await page.locator('#mgFsTrend').boundingBox();
+  const riquadro = await page.locator('[data-and="arrivi"] .mg-and-barre').boundingBox();
   const ultima = await colonne.last().boundingBox();
   expect(ultima.x + ultima.width).toBeGreaterThan(riquadro.x + riquadro.width * 0.9);
 });
