@@ -162,7 +162,7 @@ test('il verdetto sul manutentore: solo valori dell’elenco e nomi dal codice, 
   assert.equal(letturaPerIlServer(leggiRicevuta(casa)), null, 'un verdetto rifiutato non entra nella ricevuta');
   const scritto = leggi(casa, ['--verdetto', 'oltre', '--voci', 'l4.elenco,testoLibero']);
   assert.equal(scritto.status, 0, scritto.stderr);
-  assert.match(scritto.stdout, /Verdetto scritto: oltre \(l4\.elenco, testoLibero\)/);
+  assert.match(scritto.stdout, /Verdetto della lettura scritto: oltre \(l4\.elenco, testoLibero\)/);
   assert.deepEqual(letturaPerIlServer(leggiRicevuta(casa)), { verdetto: 'oltre', voci: ['l4.elenco', 'testoLibero'] });
   assert.equal(leggi(casa, ['--voci', 'x']).status, 1, '--voci da solo non scrive niente');
   assert.deepEqual(letturaPerIlServer({ verdetto: 'no', voci: [], shaServer: 'a'.repeat(40) }), { verdetto: 'no', voci: [], shaServer: 'a'.repeat(40) });
