@@ -17,13 +17,12 @@ dice il «Perimetro di questo giro», in fondo).
 1. In un lavoro server il clone del server è già sul ramo (il blocco in fondo dice
    com'è): la lettura legge anche quello. Se il blocco dice che non è pronto, segui lui.
 2. Lancia UN sotto-agente in primo piano (`subagent_type: routine-lettura`,
-   `run_in_background: false`; se il tipo non c'è, `general-purpose`) con
-   questo prompt:
+   `run_in_background: false`; se il tipo non c'è, `general-purpose`) col
+   prompt del blocco «La lettura del diff, già pronta», in fondo a questo
+   ruolo, copiato intero: il fascicolo che nomina l'ha già preparato la
+   consegna del ruolo.
 
-   > Lancia `node scripts/lettura-diff.mjs`, diventa il ruolo che ti stampa,
-   > registra il verdetto come ti dice e restituisci solo il testo che ti chiede.
-
-   Il diff tu non lo apri e non gli chiedi altro.
+   Il diff tu non lo apri, né il fascicolo, e non gli chiedi altro.
 3. Registra:
 
    ```bash
