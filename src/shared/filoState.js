@@ -444,7 +444,7 @@
           return `- Timer "${t.label}": ${t.paused ? '(in pausa)' : `${resto} rimanenti`}`;
         });
         righe.push(salvati(voci));
-        if (state.timers.some((t) => t.suona)) righe.push('«Posponi» e «rifallo partire» detti senza un nome valgono per chi sta suonando: modifica_sveglia con posponi (minuti) o riparti, senza etichetta.');
+        if (state.timers.some((t) => t.suona)) righe.push('«Posponi» e «rifallo partire» detti senza un nome valgono per chi sta suonando: promemoria(modifica) con posponi (minuti) o riparti, senza etichetta.');
       }
       aggiungi('PROCESSI ATTIVI', righe, null, daFuori(pulite(voci), 'dai nomi di timer e sveglie'));
     }
