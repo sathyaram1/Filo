@@ -324,6 +324,61 @@ test('in un lavoro server la prova rifatta dopo un commit di codice tiene la par
   } finally { togliCartella(app.root); togliCartella(srv.root); }
 });
 
+// #2505.1: un .md che un file provato legge (la sentinella dei criteri) cambia l'esito; la prova di prima non vale più.
+test('l\'esito salvato non si riprende dopo un .md che un test della prova nomina; dopo un altro .md sì', () => {
+  const { root } = ramoDiProva();
+  const g = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).trim();
+  const vecchio = process.env.FILO_SERVER_CLONE;
+  process.env.FILO_SERVER_CLONE = join(root, 'nessun-server');
+  try {
+    g('update-ref', 'refs/remotes/origin/main', 'main');
+    writeFileSync(join(root, 'REGOLE.md'), 'uno\n');
+    writeFileSync(join(root, 'ALTRO.md'), 'altro\n');
+    writeFileSync(join(root, 'tests', 'unit', 'regole.test.mjs'), "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { readFileSync } from 'node:fs';\ntest('le regole dicono uno', () => { assert.match(readFileSync(new URL('../../REGOLE.md', import.meta.url), 'utf8'), /uno/); });\n");
+    g('add', '-A'); g('commit', '-qm', 'regole');
+    provaDelRamo(root, { log: () => {} });
+    writeFileSync(join(root, 'ALTRO.md'), 'altro cambiato\n');
+    g('add', '-A'); g('commit', '-qm', 'altro');
+    assert.ok(esitoSalvato(root), 'un .md che nessuna prova nomina: si riprende');
+    writeFileSync(join(root, 'REGOLE.md'), 'due\n');
+    g('add', '-A'); g('commit', '-qm', 'regole cambiate');
+    assert.equal(esitoSalvato(root), null, 'il .md che la prova legge: si rifà');
+  } finally {
+    if (vecchio === undefined) delete process.env.FILO_SERVER_CLONE; else process.env.FILO_SERVER_CLONE = vecchio;
+    togliCartella(root);
+  }
+});
+
+// #3157: le prove del server che leggono il checkout di Filo si saltano senza FILO_PUBLIC_REPO; la prova glielo passa.
+test('in un lavoro server le prove del server ricevono il checkout dell\'app in FILO_PUBLIC_REPO', () => {
+  const app = ramoDiProva();
+  const srv = ramoDiProva();
+  const ga = (...a) => execFileSync('git', a, { cwd: app.root, encoding: 'utf8' }).trim();
+  const gs = (...a) => execFileSync('git', a, { cwd: srv.root, encoding: 'utf8' }).trim();
+  const vecchio = process.env.FILO_PUBLIC_REPO;
+  delete process.env.FILO_PUBLIC_REPO;
+  try {
+    ga('update-ref', 'refs/remotes/origin/main', 'main');
+    gs('checkout', '-q', 'main');
+    mkdirSync(join(srv.root, 'functions', 'src'), { recursive: true });
+    mkdirSync(join(srv.root, 'functions', 'test'), { recursive: true });
+    writeFileSync(join(srv.root, 'functions', 'package.json'), '{ "name": "f", "private": true }\n');
+    writeFileSync(join(srv.root, 'functions', 'src', 'filo.js'), "module.exports = () => false;\n");
+    gs('add', '-A'); gs('commit', '-qm', 'base del server');
+    gs('update-ref', 'refs/remotes/origin/main', 'main');
+    gs('checkout', '-q', 'lavoro');
+    gs('merge', '-q', 'main', '-m', 'main');
+    writeFileSync(join(srv.root, 'functions', 'src', 'filo.js'), "const { existsSync } = require('node:fs');\nconst { join } = require('node:path');\nmodule.exports = (repo) => existsSync(join(repo, 'src', 'somma.mjs'));\n");
+    writeFileSync(join(srv.root, 'functions', 'test', 'filo.test.js'), "const { test } = require('node:test');\nconst assert = require('node:assert/strict');\ntest('vede il sorgente di Filo', { skip: !process.env.FILO_PUBLIC_REPO && 'senza FILO_PUBLIC_REPO' }, () => { assert.equal(require('../src/filo')(process.env.FILO_PUBLIC_REPO), true); });\n");
+    gs('add', '-A'); gs('commit', '-qm', 'il server legge Filo');
+    const e = provaDelRamo(app.root, { server: srv.root, log: () => {} });
+    assert.deepEqual(e.server.casi.map((c) => [c.caso, c.senza, c.con]), [['vede il sorgente di Filo', 'rosso', 'verde']]);
+  } finally {
+    if (vecchio === undefined) delete process.env.FILO_PUBLIC_REPO; else process.env.FILO_PUBLIC_REPO = vecchio;
+    togliCartella(app.root); togliCartella(srv.root);
+  }
+});
+
 test('i rapporti: TAP di node --test e JSON di Playwright, saltati esclusi', () => {
   const tap = ['ok 1 - uno', 'not ok 2 - due', 'ok 3 - tre # SKIP manca', '    not ok 1 - dentro'].join('\n');
   assert.deepEqual([...esitiDaTap(tap)], [['uno', 'verde'], ['due', 'rosso'], ['dentro', 'rosso']]);
