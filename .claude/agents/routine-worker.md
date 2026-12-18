@@ -3,6 +3,7 @@ name: routine-worker
 description: Worker delle routine di Filo per verifica, correzione e riallineamento: diventa il ruolo che dispatch gli stampa. Opus a sforzo high (decisione owner 2026-10-02: a xhigh trovava quasi gli stessi rilievi a costo doppio).
 model: opus
 effort: high
+autoCompactWindow: 400000
 hooks:
   PreToolUse:
     - matcher: SubagentHandback
