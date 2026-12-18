@@ -628,15 +628,14 @@
       // Nome e numero della cosa sotto il dito, pronti da incollare altrove.
       const testo = fsTestoRiga(el, src);
       if (testo) voci.push({ label: 'Copia riga e numero', run: () => fsCopia(testo) });
-      const punto = el.closest('[data-fs-punto]');
-      if (punto && fsStat) {
-        const p = (fsStat.ricevuti.serie.punti || []).find((x) => x.chiave === punto.dataset.fsPunto);
-        if (p) {
-          voci.push({
-            label: 'Restringi la finestra a questo periodo',
-            run: () => fsRestringi(p),
-          });
+      const arrivo = el.closest('[data-and-arrivo]');
+      if (arrivo) {
+        // Sopra un'origine, il giorno intero resta a un passo; e anche un giorno vuoto si guarda da vicino.
+        const giorno = src && src.gruppo ? fsRisolvi({ tipo: 'arrivo', chiave: arrivo.dataset.andArrivo, gruppo: '' }) : null;
+        if (giorno) {
+          voci.push({ label: `Mostra tutte le arrivate quel giorno (${DISEGNI.fsNum(giorno.ids.length)})`, run: () => fsApriDrill(giorno) });
         }
+        voci.push({ label: 'Restringi la finestra a questo giorno', run: () => fsRestringi(arrivo.dataset.andArrivo) });
       }
       return voci;
     }
