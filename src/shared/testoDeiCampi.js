@@ -79,12 +79,12 @@
   const corto = (s) => String(s == null ? '' : s).slice(0, TESTO_FIRMA);
   const intero = (n) => (Number.isSafeInteger(n) && n >= 0 && n < 100000 ? n : 0);
 
-  // { tag: 'input'|'textarea', tipo, id, nome, etichetta, ordine }; null se non descrive un campo di testo.
+  // { tag: 'input'|'textarea'|'editor', tipo, id, nome, etichetta, ordine }; null se non descrive un campo di testo.
   function firmaPulita(f) {
     if (!f || typeof f !== 'object') return null;
     const tag = String(f.tag || '').toLowerCase();
-    if (tag !== 'input' && tag !== 'textarea') return null;
-    const tipo = tag === 'textarea' ? '' : String(f.tipo || 'text').toLowerCase();
+    if (tag !== 'input' && tag !== 'textarea' && tag !== EDITOR) return null;
+    const tipo = tag !== 'input' ? '' : String(f.tipo || 'text').toLowerCase();
     if (tag === 'input' && !TIPI.test(tipo)) return null;
     return { tag, tipo, id: corto(f.id), nome: corto(f.nome), etichetta: corto(f.etichetta), ordine: intero(f.ordine) };
   }
