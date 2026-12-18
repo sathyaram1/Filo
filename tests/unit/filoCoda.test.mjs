@@ -159,6 +159,19 @@ test('#869.2 un messaggio trovato porta l\'estratto per la riga e il testo inter
   assert.equal(r.intero, lungo);
 });
 
+test('#2388.1 una risposta con parole spiegate si trova, si mostra e si copia come si legge: senza graffe', () => {
+  const risposta = 'Il {{DNS|Traduce il nome di un sito nel suo {{indirizzo IP|Il numero del computer.}}.}} risponde subito.';
+  const chats = [chat('a', [m('user', 'come funziona?', fa(4)), m('filo', risposta, fa(3))])];
+  const [r] = C.cerca({ chats }, 'risponde').messaggi;
+  assert.equal(r.testo, 'Il DNS risponde subito.');
+  assert.equal(r.intero, 'Il DNS risponde subito.');
+  assert.equal(C.cerca({ chats }, 'Traduce').messaggi.length, 0, 'la spiegazione nascosta non è il testo letto');
+  // Il titolo di ripiego e l'anteprima di una conversazione che comincia con Filo.
+  const A = globalThis.SN_CHAT_ARCHIVE;
+  assert.equal(A.fallbackTitle([m('filo', risposta, fa(3))]), 'Il DNS risponde subito.');
+  assert.equal(A.excerptOf([m('filo', risposta, fa(3))], 'Altro titolo'), 'Il DNS risponde subito.');
+});
+
 test('nei passi allargati una parola corta vale da inizio parola (#1295)', () => {
   const chats = [
     chat('z', [m('user', 'Parliamo di Zen e del respiro', fa(30))]),
