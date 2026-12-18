@@ -78,7 +78,7 @@ test('gli arrivi portano gli id di chi è arrivato, quelli che il clic sulla bar
 
 test('un anno sotto il cento resta quello scritto: giorni, etichette e arrivi', () => {
   assert.deepEqual(A.giorniFra('0042-03-01', '0042-03-03'), ['0042-03-01', '0042-03-02', '0042-03-03']);
-  assert.equal(A.etichettaGiorno('0042-03-02'), '2/3/0042');
+  assert.equal(A.etichettaGiorno('0042-03-02'), '2/3/42');
   assert.equal(A.etichettaGiorno('2026-12-09'), '9/12/2026');
   const t = new Date(0);
   t.setFullYear(42, 2, 2);
