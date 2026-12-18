@@ -101,7 +101,7 @@ test('paste history: rimuovi una singola voce e svuota tutta la cronologia', asy
 
     // (4) "Svuota cronologia" è presente e, essendo distruttivo, chiede conferma.
     expect(stato.svuota).toBeTruthy();
-    await page.mouse.click(stato.svuota.x, stato.svuota.y);
+    await cliccaNellaCronologia(page, stato.svuota);
     // Compare il dialogo di conferma di Filo: sopra la scheda, fuori dal documento del sito (#592.6).
     const sopra = await confermaSopraPagina(app);
     await expect(sopra.locator(CONFIRM_HOST)).toBeVisible();
