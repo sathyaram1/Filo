@@ -25,6 +25,7 @@ import { righeAttese, righeCompitiAttese } from './lib/stato-attese.mjs';
 import { giorniInterventi, rigaFermiStato, righeCosti, righeFermi, righeInterventi } from './lib/manutentore-fermi-costi.mjs';
 import { righePosti } from './lib/manutentore-posti.mjs';
 import { USO_MODELLI, comandoModelli } from './lib/manutentoreModelli.mjs';
+import { OPZIONI_COMPITO, USO_COMPITO, richiestaCompito, rigaCompito } from './lib/manutentore-compito.mjs';
 import { RAPPORTI_PAGINE_MAX, tutteLePagine } from './lib/rapporti-pagine.mjs';
 import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICATO, CAUSE_NON_LETTO, ELENCO_MAX_VOCI, famigliaPrezzo, leggiNotaContestoIniziale, leggiNotaModelli, leggiNotaRifiuti, NOMI_TARIFFA, NOTA_CONTESTO_INIZIALE, NOTA_MODELLI, NOTA_RIFIUTI, PREZZI,RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S, SEGNO_SPOSTATA } from './session-report.mjs';
 import '../src/shared/feedbackAttese.js';
@@ -401,7 +402,8 @@ async function domandeFerme(cred, indice, ordine = []) {
   }
 }
 
-const CON_VALORE = ['--cartella', '--clone-server', '--giorni', '--ticket', '--versione', '--giorno', '--priorita', '--perche', '--da', '--a', '--cursore', '--limite', '--urgenza', '--alle', '--ambito', '--turno'];
+const CON_VALORE = ['--cartella', '--clone-server', '--giorni', '--ticket', '--versione', '--giorno', '--priorita', '--perche', '--da', '--a', '--cursore', '--limite', '--turno', ...OPZIONI_COMPITO];
+const titoloDelCompito = (argv) => senzaOpzioni(argv.slice(1)).filter((a) => a !== '-').join(' ');
 
 /** Gli argomenti senza le opzioni né i loro valori: un `--ticket X` non deve finire in un testo scritto. PURA. */
 export function senzaOpzioni(args) {
@@ -437,7 +439,7 @@ function opzione(argv, nome) {
 // Il segno «lavoro server» lo mette chi apre (#2217): dice dove sta il codice, non la fiducia, che resta dell'owner.
 export const OPZIONI_SERVER = Object.freeze(['--server', '--lavoro-server']);
 const OPZIONI_DI = Object.freeze({
-  feedback: ['--priorita', '--ticket', ...OPZIONI_SERVER], pacchetto: ['--ticket', ...OPZIONI_SERVER], compito: ['--urgenza', '--alle', '--ambito', '--ticket'],
+  feedback: ['--priorita', '--ticket', ...OPZIONI_SERVER], pacchetto: ['--ticket', ...OPZIONI_SERVER], compito: [...OPZIONI_COMPITO, '--ticket'],
   interventi: ['--giorni', '--ticket'],
 });
 export const vuoleServer = (argv) => (argv || []).some((a) => OPZIONI_SERVER.includes(String(a)));
@@ -1719,7 +1721,8 @@ const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
                                            (app e filo-security; incroci senza N: i file in comune fra i rami in corso)
   ordine | accendi <N,C-12,M,…>|--niente | parallelo <N>
   priorita <N> <0|1|2|3> [--fermo "<su cosa>"] | attesa <B> <A|C-12> [--togli] | pacchetto <N,M,…> [--server]
-  compito "<titolo>" - [--urgenza U] [--alle ISO] [--ambito A]   (istruzioni da stdin; risponde con l'id C-n)
+  ${USO_COMPITO}
+                                           (istruzioni da stdin; data senza zona in ora italiana; risponde con l'id C-n)
   nota <N> - | sblocca <N> [nota] | archivia <N> <originale>
   taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V>
   indicazione "<testo>" | indicazione togli <id>   (con la chiave; --owner: dal canale dell'owner, il suo token a mano da stdin)
@@ -2017,14 +2020,10 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
     case 'compito': {
       const istruzioni = (await leggiStdin()).trim();
       if (!istruzioni) { console.error('RIFIUTATO: il compito vuole le istruzioni da stdin (compito "<titolo>" - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
-      const u = opzione(argv, '--urgenza');
-      const alle = opzione(argv, '--alle');
-      const ambito = opzione(argv, '--ambito');
-      const r = await chiama(cred, 'compito', {
-        titolo: senzaOpzioni(argv.slice(1)).filter((a) => a !== '-').join(' '), istruzioni,
-        ...(u !== undefined ? { urgenza: Number(u) } : {}), ...(alle ? { alle } : {}), ...(ambito ? { ambito } : {}),
-      });
-      return esito(r, (x) => `Aperto il compito ${x.compito}${x.fiducia ? ` (${x.fiducia})` : ''}${x.alle ? `, non prima delle ${x.alle}` : ''}: mettilo nell'ordine (accendi …,${x.compito},…) per dargli il suo posto, o lascia che lo prenda la coda per urgenza.`);
+      const q = richiestaCompito(argv, { titolo: titoloDelCompito(argv), istruzioni });
+      if (!q.ok) { console.error(`RIFIUTATO: ${q.motivo}. Non ho scritto niente.`); return 1; }
+      const r = await chiama(cred, 'compito', q.dati);
+      return esito(r, (x) => rigaCompito(x, q.dati));
     }
     case 'pacchetto': {
       const server = vuoleServer(argv);
@@ -2235,11 +2234,8 @@ export function controlliLocali(cmd, argv) {
     case 'priorita': return num(a, cmd) || (PRIORITA_TRE.leggi(b) === null ? 'la priorità è 0, 1, 2 o 3' : '');
     case 'attesa': return num(a, cmd) || (voceDi(b) ? '' : `attesa: chi aspetta: «${String(b ?? '').slice(0, 20)}» non è un numero di feedback né l'id di un compito (C-12)`);
     case 'compito': {
-      const u = opzione(argv, '--urgenza');
-      if (u !== undefined && !/^\d{1,2}$/.test(String(u))) return `--urgenza: «${String(u).slice(0, 20)}» non è un intero da 0 a 99`;
-      const alle = opzione(argv, '--alle');
-      if (alle !== undefined && !Number.isFinite(Date.parse(String(alle)))) return `--alle: «${String(alle).slice(0, 30)}» non è una data ISO`;
-      return ignote(cmd) || (senzaOpzioni(argv.slice(1)).filter((x) => x !== '-').join(' ').trim() ? '' : 'compito vuole il titolo, poi - e le istruzioni da stdin');
+      const q = richiestaCompito(argv);
+      return ignote(cmd) || (q.ok ? '' : q.motivo) || (titoloDelCompito(argv).trim() ? '' : 'compito vuole il titolo, poi - e le istruzioni da stdin');
     }
     case 'archivia': return num(a, cmd) || num(b, 'archivia: l\'originale');
     case 'pacchetto': return ignote(cmd) || datiDelPacchetto(argv.slice(1)).motivo || '';

@@ -336,7 +336,9 @@ server dai lavori che non partono, e la taratura misurata compare nella spesa. Q
 la settimana di un account su claude.ai: `reset <A|B>` (`reset <A|B> annulla` per qualche minuto, se era sbagliato).
 
 **Compiti.** Una revisione, un censimento, una verifica sistematica è un compito senza feedback: `compito "<titolo>" -`
-lo apre e risponde col suo id (`C-12`). Un feedback può aspettare un compito (`attesa <N> C-12`): l'attesa si scioglie
+lo apre e risponde col suo id (`C-12`). Lo programmi tu: `--non-prima-di` dice quando può partire (`+2h`, `+1d`, o
+`"2026-12-20 09:00"` in ora italiana), `--urgenza`, `--modello`, `--sforzo` e `--ambito` come lo fa girare; senza
+`--non-prima-di` parte al suo turno. Un feedback può aspettare un compito (`attesa <N> C-12`): l'attesa si scioglie
 quando il compito chiude.
 
 **Il segno «lavoro server».** Un feedback fidato che tocca il server entra in fila anche senza il segno: il primo giro,
@@ -549,7 +551,7 @@ npm run manutentore -- giro                        # giro di lettura (SPEC-FILA 
 npm run manutentore -- giro lancia [--migrazione | --catalogo] [--solo-lettura]   # fa nascere il compito del giro; giro applica <id>: applica un esito consegnato
 npm run manutentore -- fila migrazione [stato | secco | applica | ritorno | accendi]   # SPEC-FILA § 4; applica e ritorno in sottofondo, a lotti
 npm run manutentore -- attesa <B> <A|C-12> [--togli]   # B aspetta A, o il compito C-12
-npm run manutentore -- compito "<titolo>" - [--urgenza U] [--alle ISO] [--ambito A]   # un compito senza feedback, istruzioni da stdin: risponde col suo id
+npm run manutentore -- compito "<titolo>" - [--non-prima-di +2h|+1d|"2026-12-20 09:00"] [--urgenza U] [--modello M] [--sforzo S] [--ambito A]   # un compito senza feedback, istruzioni da stdin: risponde col suo id
 npm run manutentore -- pacchetto <N,M,…> [--server]   # nasce un feedback nuovo che assorbe gli originali non iniziati
 npm run manutentore -- nota <N> -                  # testo da stdin; su un lavoro fermo è la risposta che lo sblocca
 npm run manutentore -- sblocca <N|C-n> [nota]      # un lavoro (o un compito) fermo per guasto riparte

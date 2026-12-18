@@ -1025,6 +1025,54 @@ test('i comandi scrivono le operazioni del server coi campi suoi', async (t) => 
   assert.equal(s.corpi.length, n);
 });
 
+test('#2014: compito con «non prima di», modello e sforzo: il corpo per il server e i rifiuti prima di chiamare', async (t) => {
+  const { richiestaCompito, rigaCompito } = await import('../../scripts/lib/manutentore-compito.mjs');
+  const ADESSO = Date.UTC(2026, 11, 17, 21, 0);
+  const H = 60 * 60 * 1000;
+  const dati = (argv) => { const q = richiestaCompito(['compito', 'x', '-', ...argv], { titolo: 'x', istruzioni: 'y', adessoMs: ADESSO }); assert.equal(q.ok, true, q.motivo); return q.dati; };
+  assert.deepEqual(dati(['--non-prima-di', '+2h', '--urgenza', '30', '--modello', 'opus', '--sforzo', 'high', '--ambito', 'server']), {
+    titolo: 'x', istruzioni: 'y', urgenza: 30, alle: new Date(ADESSO + 2 * H).toISOString(), modello: 'opus', sforzo: 'high', ambito: 'server',
+  });
+  assert.equal(dati(['--non-prima-di=+1d']).alle, new Date(ADESSO + 24 * H).toISOString());
+  assert.equal(dati(['--non-prima-di', '2026-12-20 09:00']).alle, '2026-12-20T08:00:00.000Z', 'senza zona è ora italiana, anche su una macchina in UTC');
+  assert.equal(dati(['--alle', '2026-12-20T09:00:00Z']).alle, '2026-12-20T09:00:00.000Z', 'il nome di prima vale ancora');
+  assert.deepEqual(dati([]), { titolo: 'x', istruzioni: 'y' }, 'senza opzioni parte al suo turno, col modello dell’agente');
+  for (const [argv, motivo] of [
+    [['--non-prima-di', 'domani'], /^--non-prima-di: «domani» non è una data e ora/],
+    [['--non-prima-di', '2026-02-30 10:00'], /non è un giorno o un'ora che esiste/],
+    [['--alle', '2026-12-01T09:00Z'], /^--alle: .*già passato/],
+    [['--non-prima-di', '+2h', '--alle', '2026-12-20T09:00Z'], /scrivine una/],
+    [['--modello', 'gpt-5'], /^--modello fra opus/], [['--sforzo', 'tanto'], /^--sforzo fra low/], [['--urgenza', 'alta'], /intero da 0 a 99/],
+  ]) {
+    const q = richiestaCompito(['compito', 'x', '-', ...argv], { adessoMs: ADESSO });
+    assert.equal(q.ok, false, argv.join(' '));
+    assert.match(q.motivo, motivo, argv.join(' '));
+  }
+  const conOra = { titolo: 'x', istruzioni: 'y', alle: new Date(ADESSO + 2 * H).toISOString() };
+  assert.match(rigaCompito({ compito: 'C-14', fiducia: 'fidato', alle: conOra.alle }, conOra), /^Aperto il compito C-14 \(fidato\), non prima di ven 18\/12 00:00: mettilo nell'ordine/);
+  assert.match(rigaCompito({ compito: 'C-14', fiducia: 'fidato' }, conOra), /\nATTENZIONE: il server non ha confermato «non prima di ven 18\/12 00:00»: il compito parte al suo turno\./);
+  assert.doesNotMatch(rigaCompito({ compito: 'C-15' }, { titolo: 'x' }), /non prima|ATTENZIONE/);
+
+  // Dal comando: le opzioni non finiscono nel titolo, e una data storta non parte.
+  const s = serverFinto(t, { compito: (b) => [200, { ok: true, compito: 'C-16', fiducia: 'fidato', ...(b.dati.alle ? { alle: b.dati.alle } : {}) }] });
+  const { Readable } = await import('node:stream');
+  const stdin = Object.getOwnPropertyDescriptor(process, 'stdin');
+  t.after(() => Object.defineProperty(process, 'stdin', stdin));
+  const conStdin = () => Object.defineProperty(process, 'stdin', { configurable: true, value: Object.assign(Readable.from([Buffer.from('Rileggi i canali.\n')]), { isTTY: false }) });
+  conStdin();
+  const prima = Date.now();
+  assert.equal(await M.main(['compito', 'Revisione', 'di', 'sicurezza', '-', '--non-prima-di', '+2h', '--modello', 'opus', '--sforzo', 'high'], CHIAVE), 0, s.err.join('\n'));
+  const corpo = s.corpi.pop().dati;
+  assert.deepEqual([corpo.titolo, corpo.istruzioni, corpo.modello, corpo.sforzo], ['Revisione di sicurezza', 'Rileggi i canali.', 'opus', 'high']);
+  const alle = Date.parse(corpo.alle);
+  assert.ok(alle >= prima + 2 * H && alle <= Date.now() + 2 * H, corpo.alle);
+  assert.match(s.out.join('\n'), /Aperto il compito C-16 \(fidato\), non prima di /);
+  conStdin();
+  assert.equal(await M.main(['compito', 'x', '-', '--non-prima-di', '31/02/2027 10:00'], CHIAVE), 1);
+  assert.match(s.err.join('\n'), /--non-prima-di: «31\/02\/2027 10:00» non è un giorno/);
+  assert.equal(s.corpi.length, 0);
+});
+
 test('#2269: l\'ordine e le attese portano gli id dei compiti, e compito ne apre uno con le istruzioni da stdin', async (t) => {
   const s = serverFinto(t, {
     ordine: (b) => [200, { ok: true, ...b.dati, parallelismoEffettivo: 2, pronti: { pronti: ['812'], servono: 4 } }],
