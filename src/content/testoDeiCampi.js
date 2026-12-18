@@ -25,6 +25,8 @@
   const PASSO_EDITOR_MS = 500;
   // Un editor che il sito svuota dopo la scrittura si riprova poche volte: oltre è una lotta col sito.
   const TENTATIVI = 3;
+  // Un cambio dell'editor entro tanto da un tasto o un clic dell'utente è opera sua.
+  const MANO_MS = 1500;
 
   let Segreti = null;
   try {
