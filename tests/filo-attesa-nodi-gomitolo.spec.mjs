@@ -147,4 +147,15 @@ test('il gomitolo trascinato porta la conversazione intera in un\'altra chat, e 
   await expect(ed.locator('#doc')).toContainText('Cosa ha fatto Filo in «metti il tema scuro', { timeout: 5_000 });
   await expect(ed.locator('#doc')).toContainText(/[Tt]ema/);
   await ed.screenshot({ path: 'tests/.shots/filo-attesa-gomitolo-editor.png' });
+
+  // La Chat pura è un'altra chat: lo stesso gomitolo ci entra col suo gettone.
+  const cp = await openTab('filo://chatpura/chatpura.html');
+  await expect(cp.locator('#domanda')).toBeVisible();
+  await cp.evaluate(({ gettone, testo }) => {
+    const dt = new DataTransfer();
+    dt.setData('application/x-filo-riferimento', gettone);
+    dt.setData('text/plain', testo);
+    document.querySelector('.cp-scrivi').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  }, preso);
+  await expect(cp.locator('#riferimenti')).toContainText(/· \d+ messaggi · 3 azioni/, { timeout: 5_000 });
 });
