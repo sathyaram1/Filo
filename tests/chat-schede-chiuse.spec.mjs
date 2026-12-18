@@ -50,6 +50,7 @@ async function modelloCheRiapre(app, giri) {
         }
         calls = [{ id: giro.call.id, name: giro.call.name, arguments: JSON.stringify(args) }];
       }
+      if (giro.dichiara) calls.unshift(dichiara);
       if (giro.text) { try { onDelta && onDelta(giro.text); } catch (_) {} }
       return {
         model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [],
