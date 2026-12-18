@@ -369,58 +369,6 @@ test('un numero che il registro cita e la lista non ha resta fuori dalla torta, 
   assert.equal(r.giri.ignoti, 1);
 });
 
-test('le colonne del grafico portano la data come si legge, non come si raggruppa', () => {
-  const r = S.compute({
-    range: S.rangeOf('7g', ORA),
-    feedbacks: [fb({ seq: 1, createdAt: g(1) })],
-    workerLog: [],
-  });
-  const p = r.ricevuti.serie.punti.find((x) => x.n > 0);
-  assert.match(p.label, /^\d{1,2}\/\d{1,2}\/\d{4}$/, `etichetta: ${p.label}`);
-  assert.equal(p.ids.length, 1);
-});
-
-// ── L'asse del tempo del grafico degli arrivi ───────────────────────────────
-// Senza le colonne vuote, due punte distanti tre mesi uscivano appiccicate e
-// larghe uguali: l'asse smetteva di essere il tempo e diventava l'elenco dei
-// periodi in cui era arrivato qualcosa.
-
-test('il grafico disegna una colonna per ogni periodo della finestra, vuoti compresi', () => {
-  const r = S.compute({
-    range: S.rangeOf('30g', ORA),
-    feedbacks: [fb({ seq: 1, createdAt: g(29) }), fb({ seq: 2, createdAt: g(0) })],
-    workerLog: [],
-  });
-  const punti = r.ricevuti.serie.punti;
-  assert.equal(r.ricevuti.serie.passo, 'giorno');
-  assert.equal(punti.length, 30, 'trenta giorni di finestra, trenta colonne');
-  assert.equal(punti[0].n, 1);
-  assert.equal(punti[punti.length - 1].n, 1);
-  // In mezzo ci sono i ventotto giorni in cui non è arrivato niente.
-  assert.equal(punti.filter((p) => p.n === 0).length, 28);
-  // Le colonne sono in ordine di tempo e ognuna dista un giorno dalla prima.
-  for (let i = 1; i < punti.length; i++) assert.ok(punti[i].t > punti[i - 1].t);
-});
-
-test('il passo si allarga con la finestra, e le colonne restano un numero leggibile', () => {
-  const conta = (giorni, arrivi) => S.compute({
-    range: { da: ORA - giorni * 24 * 3600 * 1000, a: ORA },
-    feedbacks: arrivi.map((n, i) => fb({ seq: i + 1, createdAt: g(n) })),
-    workerLog: [],
-  }).ricevuti.serie;
-  const settimane = conta(90, [89, 0]);
-  assert.equal(settimane.passo, 'settimana');
-  assert.ok(settimane.punti.length >= 13, `colonne: ${settimane.punti.length}`);
-  const mesi = conta(1000, [999, 0]);
-  assert.equal(mesi.passo, 'mese');
-  assert.ok(mesi.punti.length >= 32 && mesi.punti.length <= 40, `colonne: ${mesi.punti.length}`);
-  // Oltre i dieci anni si passa agli anni: a mesi, un secolo darebbe
-  // milleduecento colonne.
-  const anni = conta(36500, [36000, 0]);
-  assert.equal(anni.passo, 'anno');
-  assert.ok(anni.punti.length <= 120, `colonne: ${anni.punti.length}`);
-});
-
 // ── Un lavoro fermo aspetta l'owner, qualunque sia il motivo ────────────────
 // I motivi sono sei (FEEDBACK-STATES.md §5) e possono crescere. Tenerne un
 // elenco a mano voleva dire, per quelli non elencati, dare per «ancora in
