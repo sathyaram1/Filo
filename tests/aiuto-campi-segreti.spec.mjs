@@ -558,7 +558,9 @@ for (const [nome, extra] of PAGINA_GRANDE) {
         <form><input name="q" value="scarpe da corsa"> <textarea>una nota</textarea></form>${extra(altro.url)}
         <script>document.write('<div><p>testo <b>uno</b> <i>due</i></p><ul><li>a</li><li>b</li></ul></div>'.repeat(13000));</script>
         ${riquadri.map((u) => `<iframe src="${u}" width="200" height="100"></iframe>`).join('')}</body></html>`);
-      await expect.poll(() => page.frames().length, { timeout: 30_000 }).toBeGreaterThan(15);
+      // Si misura la ricerca, non il caricamento: con i riquadri ancora a metà la prima misura pagava anche quello.
+      await expect.poll(() => Promise.all(page.frames().map((f) => f.evaluate(() => document.readyState).catch(() => '')))
+        .then((stati) => stati.length > riquadri.length && stati.every((s) => s === 'complete')), { timeout: 30_000 }).toBe(true);
       await apriAiuto(app, shell, page);
       const esito = await misuraLaRicerca(app, new URL(page.url()).pathname);
       console.log('DIAG', nome, JSON.stringify(esito), JSON.stringify(await app.evaluate(async ({ webContents }, percorso) => {
