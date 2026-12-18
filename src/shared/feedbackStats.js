@@ -884,7 +884,7 @@
     CREATORE_ILLEGGIBILE, ETICHETTA_ILLEGGIBILE,
     presetOf, rangeOf, inRange, giornoDi, dataBreve, durata, mediana,
     normNum, numeroDi, numeroPadre, normalizeLog,
-    creatoreDi, ruoloDi, mittenteDi, categoriaDi, fermato, passato, statoIlleggibile, esitoAudit, fettaGiri, serieTemporale,
+    creatoreDi, ruoloDi, mittenteDi, categoriaDi, fermato, passato, statoIlleggibile, esitoAudit, fettaGiri,
     ETICHETTE_FETTE, ORDINE_FETTE,
     compute,
   };
