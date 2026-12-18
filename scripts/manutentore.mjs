@@ -844,7 +844,11 @@ export function contoSessioni(rapporti) {
     perModello: [], senzaDettaglio: { usd: 0, parti: 0 },
     falliti: { elencati: 0, dichiarati: 0, biglietti: 0, perCausa: [], perStrumento: [] },
     lente: [], attese: 0, contestoIniziale: [],
+    // #3262: i messaggi dove più chiamate in fila hanno sommato le attese, e i biglietti le cui attese sommate superano
+    // la loro durata (lo stesso tempo contato più volte). Solo numeri: il nome lo rifà cosaDelBlocco.
+    fermi: [], fermiTotali: 0, oltreDurata: 0,
   };
+  const fermi = [];
   const modelli = new Map();
   const cause = new Map();
   const strumenti = new Map();
