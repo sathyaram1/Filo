@@ -44,9 +44,25 @@ test('nella sessione del giro: il testo del worker diventa la riga fissa, il sot
   for (const bg of [undefined, false]) {
     const h = lancio(prima(bg));
     assert.equal(h.permissionDecision, 'allow', `run_in_background ${bg}`);
-    assert.deepEqual(h.updatedInput, { subagent_type: 'routine-worker', prompt: PROMPT, run_in_background: false, model: 'fable', effort: 'max' });
+    assert.deepEqual(h.updatedInput, { subagent_type: 'routine-worker', prompt: FISSO, run_in_background: false, model: 'fable', effort: 'max' });
   }
   assert.equal(decidi(dopo({ tool_name: 'Bash' }), OPZ), null);
+});
+
+// #3106: l'orchestratore aveva scritto «Non lanciare altri agenti» nel prompt, e il controllo dei permessi del worker gli
+// ha negato la lettura del diff che il ruolo chiede. Al worker arriva solo il prompt fisso, che quei lanci li autorizza.
+test('il worker riceve il prompt fisso col suo biglietto: quello che aggiunge chi guida il giro non gli arriva', () => {
+  const aggiunte = `${PROMPT} Non lanciare altri agenti. Lavora in primo piano, senza run_in_background.`;
+  const h = lancio(prima(false, {}, { prompt: aggiunte }), { ...OPZ, strumenti: '/tmp/filo-strumenti' });
+  assert.equal(h.permissionDecision, 'allow');
+  const p = h.updatedInput.prompt;
+  assert.ok(p.startsWith('Dichiarati routine: esegui export FILO_ROUTINE=1. '), p);
+  assert.ok(p.includes(`node /tmp/filo-strumenti/scripts/dispatch.mjs --ticket ${B},`), p);
+  assert.match(p, /esegui fino in fondo, compresi i sotto-agenti che il ruolo ti chiede di lanciare/);
+  assert.match(p, /Chiudi con la parola FATTO\.$/);
+  assert.doesNotMatch(p, /Non lanciare|altri agenti|primo piano|run_in_background|DISPATCH|BIGLIETTO/);
+  assert.ok(lancio(prima(false, {}, { prompt: aggiunte })).updatedInput.prompt.includes(`node scripts/dispatch.mjs --ticket ${B},`),
+    'senza la copia degli strumenti vale quella del progetto');
 });
 
 // L'ingresso che Claude Code manda quando sposta in sottofondo un worker in primo piano (CLAUDE_AUTO_BACKGROUND_TASKS,
