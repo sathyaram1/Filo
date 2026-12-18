@@ -76,7 +76,7 @@ export function esitoSalvato(root) {
   const e = esitoGrezzo(root);
   const ora = punta(root);
   if (!e || e.versione !== VERSIONE || !e.app || !e.app.punta) return null;
-  if (e.app.punta !== ora && !soloTestiDopo(root, e.app.punta, ora)) return null;
+  if (e.app.punta !== ora && !soloTestiDopo(root, e.app.punta, ora, e)) return null;
   if (e.server && e.server.clone && e.server.punta && punteDelServer(e.server.clone, ramoCorrente(root)) !== e.server.punta) return null;
   if (!e.server && serverDelLavoro(root)) return null;
   return e;
