@@ -46,6 +46,7 @@ async function avvia(items) {
     });
     const shell = await primaFinestra(app);
     await shell.waitForLoadState('domcontentloaded');
+    for (const s of [app.process().stdout, app.process().stderr]) s?.on('data', (b) => { const t = String(b); if (/strato|menu|guast/i.test(t)) console.log('MAIN3094', t.slice(0, 400)); });
     return { app, shell };
   };
   const ctx = {
