@@ -158,6 +158,6 @@ test('il gomitolo trascinato porta la conversazione intera in un\'altra chat, e 
     dt.setData('application/x-filo-riferimento', gettone);
     dt.setData('text/plain', testo);
     document.querySelector('.cp-scrivi').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
-  }, preso);
+  }, await prendi());
   await expect(cp.locator('#riferimenti')).toContainText(/· \d+ messaggi · 3 azioni/, { timeout: 5_000 });
 });
