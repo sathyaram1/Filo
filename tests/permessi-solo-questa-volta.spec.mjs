@@ -120,6 +120,23 @@ test('il tasto destro sulla domanda ha anche Non consentire e Consenti sempre, c
   await expect(barra).toBeHidden();
 });
 
+test('«Consenti sempre» dal tasto destro concede e si ricorda: la pagina ricaricata non chiede più', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const barra = shell.locator('#permesso-bar');
+  const page = await openTab(testServer.html(MICROFONO));
+  await expect(barra).toBeVisible({ timeout: 10_000 });
+  await expect(barra.getByRole('button', { name: 'Solo questa volta', exact: true })).toBeEnabled();
+  await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
+  const menu = await popupCon(app, 'Il microfono serve per');
+  await premi(menu, 'Consenti sempre');
+  await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['concesso']);
+  await expect(barra).toBeHidden();
+  await expect.poll(async () => (await scelteDi(shell, await attiva(shell))).length, { message: 'il sì sta fra le scelte del sito' }).toBeGreaterThan(0);
+  await page.reload();
+  await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['concesso']);
+  await expect(barra).toBeHidden();
+});
+
 test('la voce del tasto destro non concede mentre i pulsanti della striscia sono spenti dall\'armamento', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const barra = shell.locator('#permesso-bar');
