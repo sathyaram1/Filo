@@ -17,13 +17,6 @@ const dueTimer = (app) => app.evaluate(async () => {
 });
 const restano = (app) => app.evaluate(async () => Object.fromEntries(((await globalThis.SN_STORAGE.getRaw('filo_timers')) || [])
   .map((t) => [t.id, { suona: !!t.ringing, ms: new Date(t.endsAt).getTime() - Date.now() }])));
-// Quello che il modello legge di timer e sveglie: dice quale suona, e come si chiama?
-const ilModelloVedeChiSuona = (app) => app.evaluate(async () => {
-  const S = globalThis.SN_FILO_STATE;
-  const a = await S.assemble();
-  const testo = S.renderForPrompt(a && a.time ? a : (a.state || a));
-  return testo.split('\n').some((r) => r.includes('Pasta') && /suona|scadut|squill/i.test(r));
-});
 
 test('r1 «posponi di 5 minuti» detto mentre un timer suona pospone quello, e il timer che conta resta com\'era', async ({ app, shell }) => {
   test.setTimeout(60_000);
