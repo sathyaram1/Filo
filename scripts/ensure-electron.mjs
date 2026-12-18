@@ -20,11 +20,13 @@
 //      (committato dall'owner dal suo PC; in cloud arriva col fetch git → nessun
 //      download esterno). È la via consigliata quando la network policy blocca
 //      github (osservato 2026-07-09: github.com/releases → 403 anche con curl).
-//   4. `FILO_ELECTRON_URL=https://…` — un mirror esplicito dell'owner.
-//   5. Mirror npmmirror (Alibaba, default di rete; override con ELECTRON_MIRROR):
-//      github.com/releases/download è negato dallo *scope GitHub* della sessione,
-//      npmmirror invece è raggiungibile con accesso di rete pieno.
-//   6. URL ufficiale su github.com (curl). Funziona SOLO se scope/policy lo consentono.
+//   4. La cache dell'ambiente cloud: `/opt/filo-cache/<zip>` (FILO_CACHE_DIR nelle prove), riempita dallo
+//      script di configurazione dell'ambiente col binario della versione di main. Il nome porta la versione:
+//      uno zip di un'altra versione non si usa mai (#2127).
+//   5. `FILO_ELECTRON_URL=https://…` — un mirror esplicito dell'owner.
+//   6. URL ufficiale su github.com (curl): nell'ambiente «filo» passa, e lo usa anche la cache.
+//   7. Mirror npmmirror (override con ELECTRON_MIRROR), per un ambiente che nega github: qui il proxy lo
+//      respinge con 403, e provato prima costava un tentativo a ogni sessione (#3406).
 //
 //   Il criterio di "già installato" (dist/version == versione del package,
 //   path.txt ESATTO, binario presente) sta in scripts/lib/motore-electron.mjs.
