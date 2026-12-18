@@ -80,7 +80,7 @@ intero, e lo dividi in pezzi che si consegnano e si provano da soli, ognuno sott
    pezzi, «pezzo k di n di #N».
 3. Le attese (`attesa <pezzo dopo> <pezzo prima>`) solo dove un pezzo ha bisogno di uno già fuso: gli altri partono
    insieme.
-4. L'originale si archiviano sull'ultimo pezzo (`archivia <N> <ultimo>`), e chi aspettava l'originale aspetta l'ultimo
+4. L'originale si archivia sull'ultimo pezzo (`archivia <N> <ultimo>`), e chi aspettava l'originale aspetta l'ultimo
    pezzo (`attesa <B> <N> --togli`, poi `attesa <B> <ultimo>`).
 
 Un lavoro già partito non si divide: lo porta avanti il suo piano. Nel recap scrivi i lavori divisi, ognuno con in
