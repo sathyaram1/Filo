@@ -489,6 +489,11 @@ class StratoDelMenu {
   // `dopo`: l'azione scelta, consegnata quando la tastiera è già tornata alla scheda e prima che il menu si dica chiuso.
   // `gesto`: quando l'utente ha chiesto la chiusura (Esc, un clic fuori o su una voce); senza, la chiusura non l'ha
   // chiesta lui (fuoco perso, schermo intero, un'altra scheda) e non è un'attesa da misurare (#3181).
+  // Decide solo dove va Esc: con una spiegazione aperta allo strato, che chiude lei (e, se non c'è più, il menu).
+  _spiegazione(dati) {
+    this.spiegazioneAperta = !!(dati && dati.aperta === true && this.aperto && Number(dati.seq) === this.aperto.seq);
+  }
+
   nascondi({ dopo = null, gesto = 0 } = {}) {
     const m = this.menu;
     this.menu = null;
