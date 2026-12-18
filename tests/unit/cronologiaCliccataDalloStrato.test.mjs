@@ -1,4 +1,4 @@
-// Sentinella (#3094): i punti del pannello della cronologia degli appunti (`.rimuovi`, `.incolla`, `.svuota`) stanno
+// Sentinella (#3094): i punti del pannello della cronologia degli appunti (`.rimuovi`, `.incolla`, `.svuota`, `.cerca.centro`) stanno
 // nei px dello strato del menu, e una prova li clicca solo con `cliccaNellaCronologia` di
 // tests/helpers/cronologiaAppunti.mjs. Un clic dato alla scheda non arriva allo strato e la prova resta rossa per finta.
 
