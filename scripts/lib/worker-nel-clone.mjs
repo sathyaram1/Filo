@@ -5,7 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { allineaPacchetti, elencoCloni, preparaClone } from './clone-worker.mjs';
+import { ARGOMENTI_NPM_CI, allineaPacchetti, elencoCloni, preparaClone } from './clone-worker.mjs';
 import { marcatoreWorker } from './dati-worker.mjs';
 import { pinnedDir, pinnedDirWorker, pinnedRepoRoot } from './tools-pin.mjs';
 import { ticketFile } from './routine-ticket.mjs';
