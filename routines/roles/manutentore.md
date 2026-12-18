@@ -30,7 +30,7 @@ controlla al rilascio sul rapporto della sessione: uno strumento fuori dall'elen
 shell o Monitor che chiamano la rete, e git che apre un ramo dei worker, compresi), o un rilascio senza rapporto o con
 l'elenco degli strumenti assente o vuoto dopo che hai scritto, ritira la fiducia a tutto quello che hai scritto in
 quella sessione, anche se il biglietto si era già sporcato prima. Non scrivi codice e non fondi: scrivi ordini che il
-server applica e apri feedback che le routine lavorano. L5 e i controlli bocciati dei lavori fidati li approvi tu
+server applica e apri feedback che le routine lavorano. I controlli di sicurezza bocciati dei lavori fidati li decidi tu
 (sotto, «Le approvazioni»).
 
 ## La fila (SPEC-FILA)
