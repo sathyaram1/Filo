@@ -253,8 +253,7 @@
     // Barre, nota, riquadri, torta, andamento e tempi: manageStatisticheDisegni.js.
     const DISEGNI = window.SN_MANAGE_STATISTICHE_DISEGNI.init({
       pagina, roleLabel, esc, FS, FS_COLORI, mgFsRangeBar, mgFsCustom, mgFsFinestra, mgFsFrom, mgFsTo, mgFsCreators,
-      mgFsNota, mgFsTiles, mgFsPie, mgFsPieMid, mgFsPieHint, mgFsPieVuoto, mgFsLegend, mgFsEsiti, mgFsTrend,
-      mgFsTrendAxis, mgFsTrendHint, mgFsAltro,
+      mgFsNota, mgFsTiles, mgFsPie, mgFsPieMid, mgFsPieHint, mgFsPieVuoto, mgFsLegend, mgFsEsiti, mgFsAltro,
       get fsRangeKey() { return fsRangeKey; },
       get fsCustom() { return fsCustom; },
       get fsCreators() { return fsCreators; },
