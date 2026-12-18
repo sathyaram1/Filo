@@ -52,9 +52,15 @@ async function avvia(items) {
     ...(await lancia()),
     userData,
     url: `http://127.0.0.1:${server.address().port}/p`,
+    aperte: 0,
+    // Un indirizzo nuovo a ogni apertura: riaperta Filo ripristina le schede di prima, e il tasto destro dato a una di
+    // quelle, dietro, non apre nessun menu.
     async web() {
-      await ctx.shell.evaluate((u) => window.filoShell.tabs.open(u), ctx.url);
-      const w = await findTabPage(ctx.app, '127.0.0.1');
+      const u = `${ctx.url}?n=${++ctx.aperte}`;
+      ctx.ultima = u;
+      await ctx.shell.evaluate((x) => window.filoShell.tabs.open(x), u);
+      await expect.poll(() => ctx.app.windows().some((p) => p.url() === u), { timeout: 20000 }).toBe(true);
+      const w = ctx.app.windows().find((p) => p.url() === u);
       await w.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 20000 });
       return w;
     },
