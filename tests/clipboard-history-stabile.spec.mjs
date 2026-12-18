@@ -16,7 +16,7 @@
 import { test, expect, argomentiScala } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
-import { apriCronologia, statoCronologia } from './helpers/cronologiaAppunti.mjs';
+import { apriCronologia, cliccaNellaCronologia, statoCronologia, tastieraDellaCronologia } from './helpers/cronologiaAppunti.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
