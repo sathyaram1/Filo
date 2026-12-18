@@ -26,33 +26,38 @@
     + 'funziona funzionano funzionante correttamente regolarmente va vanno nessun nessuno problema problemi errore errori '
     + 'manualmente già anche sempre come atteso previsto passa passano verde verdi').split(' '));
 
-  // Le sei zone dell'irreparabile, riconosciute da ciò che il ramo tocca: elenco STRETTO, le prove non contano mai.
+  // Le sei zone dell'irreparabile, riconosciute da ciò che il ramo tocca: elenco STRETTO, le prove non contano mai. Una voce
+  // per file (o famiglia): la sentinella vuole un file vero per ognuna, nell'app e nel clone del server (#2505.1).
   const r = (s) => new RegExp(s);
+  const nomi = (prima, elenco, dopo) => elenco.map((n) => r(`${prima}${n}${dopo}`));
   const ZONE = Object.freeze([
     { chiave: 'dati', nome: 'formato dei dati salvati e migrazioni',
-      app: [r('^src/(shared|main/shim)/storage\\.js$'), r('^src/main/services/scritturaAtomica\\.js$'), r('(^|/)[^/]*Migrazione\\.js$'),
-        r('^scripts/[^/]*-migra\\.mjs$'), r('^src/main/cancellaTutto\\.js$'), r('^(firestore|storage)\\.rules$')],
-      server: [r('(^|/)[^/]*Migrazione\\.js$'), r('(^|/)(firestore|storage)\\.rules$')] },
+      app: [...nomi('^src/', ['shared/storage', 'main/shim/storage', 'main/services/scritturaAtomica', 'main/cancellaTutto'], '\\.js$'),
+        r('(^|/)[^/]*Migrazione\\.js$'), r('^scripts/[^/]*-migra\\.mjs$'), ...nomi('^', ['firestore', 'storage'], '\\.rules$')],
+      server: [r('(^|/)[^/]*Migrazione\\.js$')] },
+    // Il classificatore dei comandi è diviso in parti (cmdClassify le carica): ogni parte decide livelli e conferme.
     { chiave: 'conferme', nome: 'conferme prima di un\'azione o di un comando',
-      app: [r('^src/shared/(autonomia|cmdClassify|actionLevels|confirmUi|confermaSulPosto|eseguibili)\\.js$'),
+      app: [...nomi('^src/shared/', ['autonomia', 'cmd[A-Z]\\w*', 'actionLevels', 'confirmUi', 'confermaSulPosto', 'eseguibili'], '\\.js$'),
         r('^src/main/confermeSopraPagina\\.js$')],
       server: [] },
     { chiave: 'uscite', nome: 'cosa esce dalla macchina',
-      app: [r('^src/shared/(urlExfil|livelliPrivacy|campiSegreti|feedbackSanitizer|feedbackCrypto|feedbackPublicKey)\\.js$'),
-        r('^src/main/services/(segretiCustoditi|segretiLetti|testoInviato|safe-fetch)\\.js$'), r('^src/main/services/segreto/')],
-      server: [r('^functions/src/feedback(Crypto|Decrypt)\\.js$')] },
+      app: [...nomi('^src/shared/', ['urlExfil', 'livelliPrivacy', 'campiSegreti', 'feedbackSanitizer', 'feedbackCrypto', 'feedbackPublicKey'], '\\.js$'),
+        ...nomi('^src/main/services/', ['segretiCustoditi', 'segretiLetti', 'testoInviato', 'safe-fetch'], '\\.js$'), r('^src/main/services/segreto/')],
+      server: nomi('^functions/src/', ['feedbackCrypto', 'feedbackDecrypt'], '\\.js$') },
+    // L'identità dell'installazione porta crediti e chiave personale: se non si rilegge, quelli di prima non tornano.
     { chiave: 'crediti', nome: 'crediti',
-      app: [r('^src/shared/wallet\\.js$'), r('^src/main/services/(creditStore|costTracker)\\.js$')],
+      app: [...nomi('^src/', ['shared/wallet', 'main/services/creditStore', 'main/services/costTracker', 'main/auth/anon-auth', 'main/auth/wallet-store'], '\\.js$')],
       server: [r('^functions/src/wallet/'), r('^functions/src/routine/crediti\\.js$')] },
     { chiave: 'aggiornamento', nome: 'aggiornamento e installatore',
-      app: [r('^src/main/(updater|aggiornamentoRegole|ancoraRilascio)\\.js$'), r('^scripts/(after-pack[^/]*\\.js|release-[^/]*\\.mjs)$'),
-        r('^electron-builder\\.'), r('^build/'), r('^\\.github/workflows/release[^/]*\\.ya?ml$')],
+      app: [...nomi('^src/main/', ['updater', 'aggiornamentoRegole', 'ancoraRilascio'], '\\.js$'), r('^scripts/after-pack[^/]*\\.js$'),
+        r('^scripts/release-[^/]*\\.mjs$'), r('^build/'), r('^\\.github/workflows/release[^/]*\\.ya?ml$')],
       server: [] },
     { chiave: 'fusione', nome: 'chi può fondere o è fidato',
-      app: [r('^src/shared/(mergeApprovals|mittenti|ambiti)\\.js$'), r('^src/main/services/(mergeApprovalSignal|cancelloOwner)\\.js$'),
-        r('^scripts/(fiducia-[^/]*|finish-local|branch-integrity|merge-gate)\\.mjs$'), r('^\\.github/workflows/')],
-      server: [r('^functions/src/(fiducia[^/]*|fermoFiducia|autoApprove|ambitiApprovati)\\.js$'), r('^functions/src/l5/'),
-        r('^functions/src/routine/(mergeGate|ownerMerge|mergeApprovals|fusioneServer|ownerFiducia|fiduciaSessione)\\.js$'),
+      app: [...nomi('^src/shared/', ['mergeApprovals', 'mittenti', 'ambiti'], '\\.js$'),
+        ...nomi('^src/main/services/', ['mergeApprovalSignal', 'cancelloOwner'], '\\.js$'),
+        ...nomi('^scripts/', ['fiducia-[^/]*', 'finish-local', 'lib/branch-integrity', 'lib/owner-merge'], '\\.mjs$'), r('^\\.github/workflows/')],
+      server: [...nomi('^functions/src/', ['fiducia[^/]*', 'fermoFiducia', 'autoApprove', 'ambitiApprovati'], '\\.js$'), r('^functions/src/l5/'),
+        ...nomi('^functions/src/routine/', ['mergeGate', 'ownerMerge', 'mergeApprovals', 'fusioneServer', 'ownerFiducia', 'fiduciaSessione'], '\\.js$'),
         r('^\\.github/workflows/')] },
   ].map((z) => Object.freeze(z)));
 
