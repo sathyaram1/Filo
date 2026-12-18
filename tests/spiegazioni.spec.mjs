@@ -27,6 +27,8 @@ const RISPOSTA = 'Quando scrivi un indirizzo, il {{DNS|Traduce il nome di un sit
 const parola = (page, testo) => page.locator('.dash-bubble-md .filo-spiega', { hasText: testo }).last();
 const riquadri = (page) => page.locator('.filo-spiega-riquadro');
 const stile = (loc, prop) => loc.evaluate((el, p) => getComputedStyle(el)[p], prop);
+// I testi della cronologia degli appunti di Filo, letti dal main.
+const inCronologia = (app) => app.evaluate(async () => ((await globalThis.__filoAppunti.leggi()) || []).map((v) => v && v.text));
 
 test('una risposta con due termini spiegati: passaggio, annidati, clic, Esc, tasto destro', async ({ app }) => {
   await modelloFinto(app, [{ text: RISPOSTA }, { text: 'Il DNS è la rubrica di internet.' }]);
