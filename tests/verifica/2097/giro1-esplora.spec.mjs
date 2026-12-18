@@ -20,7 +20,9 @@ test('parole: con un timer che suona, «posponi di 5 minuti» arriva a lui', asy
   await expect(shell.locator('#ring-indicator')).toBeVisible({ timeout: 10_000 });
   const testo = await app.evaluate(async () => {
     const S = globalThis.SN_FILO_STATE;
-    return S.renderForPrompt(await S.assemble());
+    const a = await S.assemble();
+    const st = a && a.time ? a : (a.state || a);
+    return st.time ? S.renderForPrompt(st) : `CHIAVI ${Object.keys(a).join(',')}`;
   });
   console.log('CONTESTO-TIMER', testo.split('\n').filter((r) => /Pasta|Forno|PROCESSI|suona|scadut/i.test(r)).join('\n'));
   const r = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'MODIFICA_SVEGLIA', posponi: 5 }));
