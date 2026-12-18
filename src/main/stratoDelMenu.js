@@ -699,6 +699,7 @@ class StratoDelMenu {
       if (canale === 'strato:disegnato') { this.disegnato(dati); return; }
       if (canale === 'strato:fuori') { this._fuori(dati); return; }
       if (canale === 'strato:spiegazione') { this._spiegazione(dati); return; }
+      if (canale === 'strato:zone') { this._pannelli(dati); return; }
       // Le ricerche nel menu e nella cronologia degli appunti, per i contatori (#1461): solo numeri ed esiti, per la
       // finestra di questo strato. Lo strato nomina solo questi due pannelli.
       if (canale === 'strato:conta') {
