@@ -248,6 +248,9 @@ test('la riga si toglie dal filo col tasto destro, e la ricerca del filo la trov
   await menu.getByText('Copia lo scambio', { exact: true }).click();
   await expect(riga.locator('.dash-riga-app-ora')).toHaveText('copiato');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain('Tu: Mi riassumi i licheni?');
+  const copiato = await app.evaluate(({ clipboard }) => clipboard.readText());
+  expect(copiato).toContain('Filo: Il capitolo sui licheni va accorciato di metà.');
+  expect(copiato).not.toContain('{{');
   await riga.locator('.dash-riga-app-testa').click({ button: 'right' });
   await menu.getByText('Cancella dal filo per sempre', { exact: true }).click();
   await clickConfirm(casa, 'ok');
