@@ -176,7 +176,7 @@ test('svuotata dal menu, la cosa ancora negli appunti non rientra al primo «Inc
     await expect.poll(() => c.disco()).toEqual(['password-due', 'vecchia']);
 
     const { svuota } = await apriCronologia(c.app, web, '#ta');
-    await web.mouse.click(svuota.x, svuota.y);
+    await cliccaNellaCronologia(web, svuota);
     await confermaWeb(c.app);
     await expect.poll(() => c.disco()).toEqual([]);
 
