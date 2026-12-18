@@ -131,7 +131,8 @@ test('a parole senza nome «posponi» va al timer che suona e lascia quello che 
   await expect(shell.locator('#ring-indicator')).toBeVisible({ timeout: 10_000 });
   const contesto = await app.evaluate(async () => {
     const S = globalThis.SN_FILO_STATE;
-    return S.renderForPrompt(await S.assemble());
+    const a = await S.assemble();
+    return S.renderForPrompt(a.state || a);
   });
   expect(contesto, 'Filo sa chi suona').toMatch(/Timer "Pasta": STA SUONANDO/);
   const resto = async () => Object.fromEntries((await timers(app)).map((t) => [t.id, { suona: !!t.ringing, ms: new Date(t.endsAt).getTime() - Date.now() }]));
