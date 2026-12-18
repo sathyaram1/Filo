@@ -276,7 +276,8 @@ export function cartelleTemporaneeDiClaude(radici, { env = {}, tmp = [], uid = n
 
 // I file dell'owner sopra il repo che la sessione locale e i suoi sotto-agenti devono leggere (#3293). Nient'altro di
 // quella cartella: ci stanno anche report e laboratori.
-export const FILE_FIDATI_SOPRA_IL_REPO = Object.freeze(['LOCAL.md', 'SOTTOAGENTI-LOCALI.md']);
+export const REGOLE_DEI_SOTTOAGENTI = 'SOTTOAGENTI-LOCALI.md';
+export const FILE_FIDATI_SOPRA_IL_REPO = Object.freeze(['LOCAL.md', REGOLE_DEI_SOTTOAGENTI]);
 
 /**
  * Dove si legge senza sporcarsi: il repo (anche da una sua worktree, e la cartella del progetto), il checkout del
