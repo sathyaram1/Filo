@@ -93,7 +93,7 @@ test('paste history: rimuovi una singola voce e svuota tutta la cronologia', asy
 
     // (3) Persistenza: chiudi il menu e riaprilo — la cronologia riletta dallo
     // storage NON contiene più la voce sensibile (la rimozione è stata salvata).
-    await page.keyboard.press('Escape');
+    await tastieraDellaCronologia(page).press('Escape');
     await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
     expect(await statoCronologia(app, page)).toBeNull();
     stato = await apriCronologia(app, page, '#ta');
