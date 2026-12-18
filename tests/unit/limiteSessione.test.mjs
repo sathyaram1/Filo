@@ -212,13 +212,13 @@ test('una sessione alla fine non prende un biglietto nuovo: niente da fare, senz
   assert.equal(sessioneAllaFine({ restantiMin: Infinity }), '');
   assert.match(sessioneAllaFine({ restantiMin: 40 }), /^niente da fare: .*fra circa 40 minuti/);
   const tmp = temporanea();
-  writeFileSync(join(tmp, 'filo-limite-sessione.json'), JSON.stringify({ inizio: Date.now() - 2 * 60 * MIN }), 'utf8');
-  // Il canale prende l'inizio più vecchio, e il contenitore vero può avere più delle due ore memorizzate (#3193): la
-  // durata si misura sull'età che vedrà lui, così restano sempre circa 25 minuti.
-  const etaMin = Math.max(120, etaContenitoreS() / 60);
+  // Il canale prende l'inizio più vecchio fra memorizzato ed età del contenitore vero (#3193): un inizio di un anno fa
+  // vince su qualunque macchina, e la durata di un anno più 25 minuti non dipende da dove gira la prova.
+  const annoMin = 365 * 24 * 60;
+  writeFileSync(join(tmp, 'filo-limite-sessione.json'), JSON.stringify({ inizio: Date.now() - annoMin * MIN }), 'utf8');
   const r = spawnSync(process.execPath, [resolve(ROOT, 'scripts', 'routine-channel.mjs'), 'ticket', 'parola-finta'], {
     cwd: temporanea(), encoding: 'utf8',
-    env: { ...process.env, CLAUDE_CODE_REMOTE: 'true', [VAR_DURATA]: String(Math.ceil(etaMin) + 25), TMPDIR: tmp, TEMP: tmp, TMP: tmp },
+    env: { ...process.env, CLAUDE_CODE_REMOTE: 'true', [VAR_DURATA]: String(annoMin + 25), TMPDIR: tmp, TEMP: tmp, TMP: tmp },
   });
   assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
   assert.match(r.stderr, /la sessione cloud si spegne da sola fra circa 2\d minuti/);
