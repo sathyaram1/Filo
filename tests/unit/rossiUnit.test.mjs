@@ -175,7 +175,7 @@ test('il file scritto accanto al rosso è quello della chiave con cui il feedbac
 
 test('i workflow leggono i rossi degli unit dallo script, non da un filtro che butta via i messaggi', () => {
   for (const wf of ['importanti.yml', 'release.yml']) {
-    const testo = readFileSync(join(RADICE, '.github', 'workflows', wf), 'utf8');
+    const testo = leggiWorkflow(wf);
     assert.doesNotMatch(testo, /grep[^\n]*not ok\|location/, `${wf}: il filtro teneva solo nome e posizione`);
     assert.match(testo, /node scripts\/rossi-unit\.mjs (esiti-unit\/)?unit\.log/, wf);
   }
