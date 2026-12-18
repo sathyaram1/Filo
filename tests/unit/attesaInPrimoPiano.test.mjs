@@ -276,6 +276,8 @@ test('#3262: in un sotto-agente cerca la chiamata nel suo transcript, sotto quel
   const terzo = lanciaGancio(chiamataAspetta(sessione, 'toolu_z', { agent_id: 'a05bb7e6' }));
   assert.match(JSON.parse(terzo.stdout).hookSpecificOutput.permissionDecisionReason, /numero 3 dei 3/);
   assert.equal(lanciaGancio(chiamataAspetta(sessione, 'toolu_x', { agent_id: 'a05bb7e6' })).stdout, '');
+  const senzaId = lanciaGancio(chiamataAspetta(sessione, 'toolu_y'));
+  assert.match(JSON.parse(senzaId.stdout).hookSpecificOutput.permissionDecisionReason, /numero 2 dei 3/, 'senza agent_id lo trova fra i transcript recenti');
   assert.deepEqual(A.transcriptDaLeggere({ transcript_path: '/p/s.jsonl', agent_id: '../x' }), ['/p/s.jsonl'], 'un id storto non apre percorsi');
 });
 
