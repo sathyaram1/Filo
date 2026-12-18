@@ -8,8 +8,7 @@
   function init(scheda) {
     const {
       pagina, roleLabel, esc, FS, FS_COLORI, mgFsRangeBar, mgFsCustom, mgFsFinestra, mgFsFrom, mgFsTo, mgFsCreators,
-      mgFsNota, mgFsTiles, mgFsPie, mgFsPieMid, mgFsPieHint, mgFsPieVuoto, mgFsLegend, mgFsEsiti, mgFsTrend,
-      mgFsTrendAxis, mgFsTrendHint, mgFsAltro,
+      mgFsNota, mgFsTiles, mgFsPie, mgFsPieMid, mgFsPieHint, mgFsPieVuoto, mgFsLegend, mgFsEsiti, mgFsAltro,
     } = scheda;
 
     // ── La barra della finestra e quella dei mittenti ────────────────────────
