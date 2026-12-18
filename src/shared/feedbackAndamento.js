@@ -35,7 +35,7 @@
   /** 'AAAA-MM-GG' locale da un istante. PURA. */
   function giornoDi(t) {
     var d = new Date(t);
-    return d.getFullYear() + '-' + dueCifre(d.getMonth() + 1) + '-' + dueCifre(d.getDate());
+    return String(d.getFullYear()).padStart(4, '0') + '-' + dueCifre(d.getMonth() + 1) + '-' + dueCifre(d.getDate());
   }
 
   function msDi(v) {
