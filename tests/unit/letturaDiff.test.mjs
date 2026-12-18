@@ -418,16 +418,16 @@ test('in locale come in cloud: start lascia la richiesta, la critica aspetta la 
   t.after(() => togliCartella(cartellaConsegna(casa)));
   const env = { ...ENV, FILO_REPO_ROOT: casa, FILO_ROUTINE_CONFIG_URL: finto.url, FILO_ADMIN_ID_TOKEN: 'finto-id-token' };
   const vl = (...a) => spawnSync(process.execPath, [resolve(REPO, 'scripts', 'verify-local.mjs'), ...a], { cwd: casa, env, encoding: 'utf8' });
+  g('remote', 'add', 'origin', casa);
   const avvio = vl('start', 'Il riquadro della risposta esce dal fondo della finestra.');
   assert.equal(avvio.status, 0, avvio.stderr);
   assert.equal(leggiRichiesta(casa, { ramo: 'worker/1363' }).richiesta, 'Il riquadro della risposta esce dal fondo della finestra.');
+  // #3416: start prepara anche il fascicolo, e il compito dà il prompt del lettore che lo nomina.
+  const fascicolo = join(cartellaConsegna(casa), FILE_FASCICOLO);
+  assert.match(avvio.stdout, /## La lettura del diff, già pronta/);
+  assert.ok(avvio.stdout.includes(fascicolo), avvio.stdout.slice(-800));
+  assert.match(readFileSync(fascicolo, 'utf8'), /Il riquadro della risposta esce dal fondo della finestra\./);
   const critica = 'Provato il riquadro in fondo alla finestra, da tasto destro e scorciatoia, con risposte lunghe: resta dentro.';
-  const fermo = vl('critica', critica);
-  assert.equal(fermo.status, 1);
-  assert.match(fermo.stderr, /manca la lettura del diff/);
-  const lettura = spawnSync(process.execPath, [resolve(REPO, 'scripts', 'lettura-diff.mjs'), '--base', g('rev-parse', 'main')], { env, encoding: 'utf8' });
-  assert.equal(lettura.status, 0, lettura.stderr);
-  assert.match(lettura.stdout, /Il riquadro della risposta esce dal fondo della finestra\./);
   // #3251: letta, la lettura scrive il suo verdetto; senza, la critica aspetta ancora.
   const senzaVerdetto = vl('critica', critica);
   assert.equal(senzaVerdetto.status, 1);
