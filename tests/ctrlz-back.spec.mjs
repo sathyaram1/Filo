@@ -156,11 +156,13 @@ const urlAttiva = (app) => app.evaluate(({ BrowserWindow }) => {
   const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
   return t.view.webContents.getURL();
 });
-const premiTasto = (app, keyCode, modifiers) => app.evaluate(({ BrowserWindow }, arg) => {
+// Il tasto va dove va quello dell'utente, alla vista col fuoco: a ricerca aperta è lo strato del menu, non la scheda.
+const premiTasto = (app, keyCode, modifiers) => app.evaluate(({ BrowserWindow, webContents }, arg) => {
   const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
   const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
-  t.view.webContents.sendInputEvent({ type: 'keyDown', keyCode: arg.keyCode, modifiers: arg.modifiers });
-  t.view.webContents.sendInputEvent({ type: 'keyUp', keyCode: arg.keyCode, modifiers: arg.modifiers });
+  const dove = webContents.getFocusedWebContents() || t.view.webContents;
+  dove.sendInputEvent({ type: 'keyDown', keyCode: arg.keyCode, modifiers: arg.modifiers });
+  dove.sendInputEvent({ type: 'keyUp', keyCode: arg.keyCode, modifiers: arg.modifiers });
 }, { keyCode, modifiers });
 
 for (const [nome, tasto, mod, mac] of [['Cmd+freccia sinistra su Mac', 'Left', ['meta'], true], ['Ctrl+Z', 'z', ['control'], false]]) {
