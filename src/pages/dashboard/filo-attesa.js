@@ -219,7 +219,7 @@
   // I segni della serie scelta dall'owner (D-411, serie A), disegnati attorno a (0,0) sul filo verticale; `u` è quanto
   // il fiocco è tirato (0 legato, 1 sciolto). A otto pixel un nodo vero è una piega: i segni sono stilizzati, e gli
   // incroci si fanno ripassando una guaina del colore della carta (lezioni del banco in patterns/il-filo-dell-attesa.md).
-  const f2 = (x) => x.toFixed(2);
+  const f2 = (x) => Math.round(x * 100) / 100;
   const tratto = (d) => `<path class="dash-segno-g" d="${d}"/>`;
   function piega(u) {
     if (u < 0.6) return '';
