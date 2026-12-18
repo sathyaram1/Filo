@@ -70,6 +70,7 @@ require(path.join(SHARED, 'piattaformeCondivise.js')); // #1427 — chi ospita i
 require(path.join(SHARED, 'stessoSito.js')); // #876 — «stesso sito» e Public Suffix List: prima di eseguibili e preferences
 require(path.join(SHARED, 'dominiGoogle.js')); // #1123 — i domini di Google sono un accesso solo (dopo stessoSito)
 require(path.join(SHARED, 'youtubeNocookie.js')); // #755 — gli embed di YouTube verso youtube-nocookie.com
+require(path.join(SHARED, 'precarico.js')); // #1985 — quali link si precaricano e quando (dopo stessoSito)
 require(path.join(SHARED, 'accessoFisso.js')); // #1808 — la password dell'accesso fisso, per la pulizia delle schede
 require(path.join(SHARED, 'nomiSito.js')); // #590 — quando un dominio scritto a mano è valido, e come si legge (prima di eseguibili)
 require(path.join(SHARED, 'categorieSiti.js')); // #984 — le categorie di siti bloccate a parole (prima di preferences)

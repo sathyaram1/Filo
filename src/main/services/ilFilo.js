@@ -545,7 +545,12 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
       const siti = new Set();
       for (const v of voci) {
         const k = v.pagine.sito || `|${v.pagine.da}|${v.pagine.a}`;
-        if (!siti.has(k)) { siti.add(k); try { await globalThis.SN_DELICATE?.dimentica(v.pagine); } catch (_) {} }
+        if (!siti.has(k)) {
+          siti.add(k);
+          try { await globalThis.SN_DELICATE?.dimentica(v.pagine); } catch (_) {}
+          // I giudizi del precarico portano indirizzi e testi dei link di quelle pagine (#1985).
+          try { await globalThis.SN_PRECARICO_GIUDIZIO?.dimentica(v.pagine); } catch (_) {}
+        }
         if (schedeChiuse) {
           try {
             const n = await globalThis.SN_ARCHIVED_TABS?.dimenticaPagine({ ...v.pagine, url: v.url });

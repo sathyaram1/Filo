@@ -394,6 +394,8 @@
       'Da questa pagina sono partite più di %s spiegazioni automatiche in un minuto. Le fermo per un minuto, col tasto destro funzionano sempre.',
     toast_tetto_correttore:
       'Da questa pagina sono partiti più di %s controlli del correttore in un minuto. Li fermo per un minuto, col tasto destro le correzioni funzionano sempre.',
+    toast_tetto_precarico:
+      'Da questa pagina sono partiti più di %s controlli dei link in un minuto. Li fermo per un minuto: i link si aprono lo stesso, appena li clicchi.',
     toast_pasted_image: 'Immagine incollata',
     toast_image_saved: 'Immagine salvata',
     toast_image_save_failed: 'Non sono riuscito a salvare l\'immagine',
@@ -548,6 +550,7 @@
     options_action_wifi_network: 'Icona e nome delle reti Wi-Fi (una volta per rete)',
     options_action_embed_cookie_check: 'Contenuti incorporati rotti dai cookie (guarda il riquadro)',
     options_action_image_gen: 'Immagini create in chat (serve un modello che disegna)',
+    options_action_prefetch_link_judge: 'Link che fanno un\'azione, da non precaricare (una volta per link)',
     // Elenco (di sola lettura) degli altri punti in cui Filo usa un modello:
     // quelli che girano sui server di Filo e quelli che un modello non lo usano.
     options_h_model_usage: 'Dove altro Filo usa un modello',
