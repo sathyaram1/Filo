@@ -371,11 +371,11 @@ test('nella spiegazione del menu del tasto destro la parola in corsivo apre la s
   await expect(menu.locator('.filo-spiega-riquadro')).toContainText('Un\'assemblea di vescovi.');
   mkdirSync(SHOTS, { recursive: true });
   await superficieDelMenu(page).screenshot({ path: join(SHOTS, 'spiegazioni-menu-riquadro.png') });
-  // Esc chiude il riquadro, non il menu: un secondo Esc chiude il menu.
-  await page.keyboard.press('Escape');
+  // Esc, premuto sulla scheda come dall'utente (passa dal main), chiude il riquadro e non il menu; il secondo il menu.
+  await tastoSullaScheda(app, page, 'Escape');
   await expect(menu.locator('.filo-spiega-riquadro')).toHaveCount(0);
   await expect(menu.locator('.sn-menu-inline-explain')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await tastoSullaScheda(app, page, 'Escape');
   await expect(menu.locator('.sn-menu-inline-explain')).toHaveCount(0);
 
   // Tasto destro sulla parola: le due voci; «Copia la spiegazione» la mette negli appunti e nella cronologia di Filo.
