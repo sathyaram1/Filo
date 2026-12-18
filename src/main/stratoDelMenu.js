@@ -505,7 +505,9 @@ class StratoDelMenu {
     this._rispondi(m, { ok: false, chiuso: true });
     if (this.aperto) {
       const sotto = this.aperto.wc;
+      const aveva = this.aperto.pannelli.length > 0;
       this.aperto = null;
+      if (aveva) this._avvisaZone();
       const vista = this.vista;
       if (vista && !vista.webContents.isDestroyed()) {
         const aveva = this._haTastiera();
