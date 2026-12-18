@@ -547,11 +547,10 @@
     if (!prossimo) prossimo = setTimeout(rimetti, 150);
   }
 
-  function unico(el, firma) {
-    const k = chiaveEditor(firma);
-    let n = 0;
-    for (const x of tuttiICampi(document)) if (eEditor(x) && chiaveEditor(firmaDi(x)) === k && ++n > 1) return false;
-    return n === 1;
+  // Nel frattempo è comparso un altro editor uguale (un secondo commento aperto): non si sa più quale fosse.
+  function unico(el, chiave) {
+    for (const x of tuttiICampi(document)) if (x !== el && eEditor(x) && chiaveEditor(firmaDi(x)) === chiave) return false;
+    return true;
   }
 
   function veglia(el, nostro, c) {
