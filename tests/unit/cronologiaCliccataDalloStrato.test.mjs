@@ -40,5 +40,6 @@ test('i punti della cronologia degli appunti si cliccano solo con cliccaNellaCro
 test('la sentinella vede un clic a mano sulla scheda, e lascia passare quello dato all\'aiuto', () => {
   assert.equal(puntiCliccatiAMano('await page.mouse.click(v.rimuovi.x, v.rimuovi.y);').length, 1);
   assert.equal(puntiCliccatiAMano('await web.mouse.click(stato.svuota.x, stato.svuota.y);').length, 1);
+  assert.equal(puntiCliccatiAMano('await page.mouse.click(stato.cerca.centro.x, stato.cerca.centro.y);').length, 1);
   assert.equal(puntiCliccatiAMano('await cliccaNellaCronologia(page, v.rimuovi);').length, 0);
 });
