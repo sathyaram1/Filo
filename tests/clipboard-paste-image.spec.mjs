@@ -51,7 +51,7 @@ test('Incolla → cronologia → immagine allega l\'immagine nella barra home (p
   await page.locator('#input').focus();
   const stato = await apriCronologia(app, page, '#input');
   expect(stato.voci[0]?.testo).toBe('png 1x1 di test');
-  await page.mouse.click(stato.voci[0].incolla.x, stato.voci[0].incolla.y);
+  await cliccaNellaCronologia(page, stato.voci[0].incolla);
 
   // Successo: la dashboard deve mostrare l'anteprima dell'immagine allegata,
   // identica al risultato di un Ctrl+V su immagine.
