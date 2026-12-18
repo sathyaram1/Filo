@@ -1362,12 +1362,16 @@ if (isMain) {
     const scope = ambitoLocale(capsStart, state[b]);
     // Come in cloud (#1363): la verifica piena lascia la richiesta al lettore del diff, la chiusura la toglie. Col ramo
     // omonimo nel server anche il checkout del server, che la lettura legge insieme all'app (#2049).
+    const conLettura = verifierScope(scope).scope === 'pieno';
     try {
-      if (verifierScope(scope).scope === 'pieno') scriviRichiesta(ROOT, { ramo: b, richiesta: request, radiceServer: srvStart && srvStart.sha ? srvStart.radice : '' });
-      else togliRichiesta(ROOT);
-    } catch (e) { console.error(`La richiesta per la lettura del diff non si scrive (${e.message}): la lettura non si potrà fare.`); }
+      if (conLettura) {
+        scriviRichiesta(ROOT, { ramo: b, richiesta: request, radiceServer: srvStart && srvStart.sha ? srvStart.radice : '' });
+        const pronta = preparaLettura(ROOT);
+        if (!pronta.ok) console.error(`Il fascicolo della lettura del diff non si prepara: ${pronta.errore}`);
+      } else togliRichiesta(ROOT);
+    } catch (e) { console.error(`La lettura del diff non si prepara (${e.message}): la lettura non si potrà fare.`); }
     const compito = compitoDelGiro(state[b], { branch: b, recipe: readRecipe(ROOT, scope), scope, server: srvStart });
-    console.log(compito);
+    console.log(conLettura ? `${compito.replace(/\s+$/, '')}\n\n${testoLetturaPronta(ROOT)}` : compito);
     // Come in cloud: le prove contestate da chi ha corretto le decide questa verifica (#1553).
     const contese = testoContestatePerChiVerifica(contestazioniNelGiro(cartellaProveGiro(b).slice(PROVE_GIRO.length), ROOT, riferimentoPrincipale(ROOT)));
     if (contese) console.log(`\n${contese}`);
