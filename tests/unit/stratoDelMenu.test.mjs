@@ -317,6 +317,10 @@ test('#2388: con una spiegazione aperta nello strato Esc va a lei senza chiudere
   assert.equal(s.tasto(esc), true);
   assert.deepEqual(eventi, ['fuoco', 'keyDown:Escape', 'keyUp:Escape']);
   assert.deepEqual(ordine, [], 'il menu resta');
+  // Lo stesso Esc torna dallo strato: lì lo decide lui, e il main non lo ripassa né chiude.
+  assert.equal(s.tasto(esc), false);
+  assert.equal(eventi.length, 3);
+  assert.deepEqual(ordine, []);
   // Il secondo Esc chiude il menu.
   assert.equal(s.tasto(esc), true);
   assert.deepEqual(ordine, ['chiuso']);
