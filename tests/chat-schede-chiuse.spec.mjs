@@ -57,7 +57,7 @@ async function modelloCheRiapre(app, giri) {
         text: giro.text || '', toolCalls: calls, finishReason: calls.length ? 'tool_calls' : 'stop',
       };
     };
-  }, giri);
+  }, [giri, DICHIARA]);
 }
 
 test('si ritrovano per chi le ha chiuse e per contenuto, e si riaprono com\'erano', async ({ app, shell, openTab, testServer }) => {
