@@ -656,5 +656,5 @@
     };
   }
 
-  global.SN_FILO_ATTESA = { titoloNodo, dettaglioDi, scriviAPezzi, TITOLI, crea, raggioGomitolo, puntoSpirale, SPIRALE_MAX };
+  global.SN_FILO_ATTESA = { titoloNodo, tipoNodo, NOMI_TIPO, dettaglioDi, scriviAPezzi, TITOLI, crea, raggioGomitolo, puntoSpirale, SPIRALE_MAX };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
