@@ -169,7 +169,7 @@ test('una scheda chiusa trovata con la ricerca nel filo si riapre com\'era, col 
   await expect.poll(async () => (await archivio(app)).some((t) => t.url === orche.url), { timeout: 10_000 }).toBe(true);
 
   await modelloCheRiapre(app, [
-    { call: { id: 'f1', name: 'CERCA_CHAT', args: { query: 'orche' } } },
+    { call: { id: 'f1', name: 'CERCA_CHAT', args: { query: 'orche' } }, dichiara: true },
     { call: { id: 'f2', name: 'RIAPRI_SCHEDA' }, riapri: true },
     { text: 'Ho riaperto la pagina sulle orche.' },
   ]);
