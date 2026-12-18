@@ -101,10 +101,32 @@ describe('rifaiSullaPunta', () => {
 });
 
 // Il cancello rifà i rossi sulla punta senza chiavi e lascia l'esito in file; `avviso-cancello`, con la parola
-// d'ordine, li legge da quei file e apre il feedback (#1139.1). Qui i due passi girano uno dopo l'altro nella stessa
-// cartella, come se il registro fosse passato da una macchina all'altra.
+// d'ordine, li legge da quei file e apre il feedback (#1139.1). Qui i due passi girano in due cartelle, e il registro
+// passa dall'una all'altra solo come lo dicono il caricamento e lo scaricamento dell'archivio nel workflow.
 const PASSO_PUNTA = /-\s+name:\s*I rossi sono gia' verdi sulla punta di main\?\s*\n/;
 const PASSO_AVVISO = /-\s+name:\s*Controlli falliti - apri un feedback\s*\n/;
+const PASSO_CARICA = /-\s+name:\s*Conserva il registro del cancello per l'avviso[^\n]*\n/;
+const PASSO_SCARICA = /-\s+name:\s*Registro del cancello\s*\n/;
+
+function withDelPasso(nome) {
+  const at = YML.search(nome);
+  assert.ok(at >= 0, `manca il passo ${nome}: il registro del cancello non arriverebbe all'avviso`);
+  const blocco = YML.slice(at).split(/\n\s{6}-\s+name:/)[0];
+  const valore = (k) => blocco.match(new RegExp(`^\\s{10}${k}:\\s*(\\S+)\\s*$`, 'm'))?.[1];
+  return { uses: blocco.match(/^\s{8}uses:\s*(\S+)/m)?.[1] ?? '', name: valore('name'), path: valore('path') };
+}
+
+// Come fa GitHub: l'archivio scaricato è quello caricato solo se il nome coincide (altrimenti lo scaricamento fallisce
+// e il passo prosegue); il contenuto della cartella caricata finisce nella cartella dello scaricamento.
+function viaggioDelRegistro(s) {
+  const su = withDelPasso(PASSO_CARICA);
+  const giu = withDelPasso(PASSO_SCARICA);
+  assert.match(su.uses, /^actions\/upload-artifact@/);
+  assert.match(giu.uses, /^actions\/download-artifact@/);
+  const da = join(s.lavoro, su.path ?? '');
+  if (!su.path || su.name !== giu.name || !existsSync(da)) return;
+  cpSync(da, join(s.avviso, giu.path ?? '.'), { recursive: true });
+}
 
 function scriptDelPasso(nome) {
   const at = YML.search(nome);
