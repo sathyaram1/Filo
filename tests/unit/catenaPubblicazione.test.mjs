@@ -165,6 +165,21 @@ describe('le prove girano dove non ci sono chiavi né permessi di scrittura', ()
     assert.deepEqual(proveScoperte(wf('permissions:\n  contents: read\n', '')), []);
   });
 
+  test('la regola vede le prove dove sono un comando, e non nel testo di un feedback', () => {
+    const conChiavi = (run) => `on: workflow_dispatch\npermissions:\n  contents: read\njobs:\n  lavoro:\n    runs-on: ubuntu-latest\n    environment: rilascio\n    steps:\n      - name: x\n        run: |\n${run.split('\n').map((r) => `          ${r}`).join('\n')}\n`;
+    for (const comando of [
+      'npm run test:unit',
+      'npm test',
+      'set -o pipefail\nELECTRON_DISABLE_SANDBOX=1 X=parte-${{ matrix.parte }}.zip xvfb-run -a npx playwright test --shard=1/4',
+      'OUT=$(node --test tests/unit/a.test.mjs)',
+      'cd app && npm run test:importanti | tee x.log',
+      'if npm test; then echo ok; fi',
+      'xvfb-run -a node scripts/test-importanti.mjs --catena',
+      'VERDI="$(node scripts/rossi-sulla-punta.mjs unit.log)"',
+    ]) assert.equal(proveScoperte(conChiavi(comando)).length, 1, `non vista: ${comando}`);
+    assert.deepEqual(proveScoperte(conChiavi('PREMESSA="Le prove importanti (i cammini di Filo, npm run test:importanti, e la catena) sono rosse"\nnode scripts/build-alarm.mjs "$PREMESSA"')), []);
+  });
+
   describe('release.yml: gli unit del cancello stanno in un job a parte', () => {
     const rel = WORKFLOW.find((w) => w.nome === 'release.yml');
     const per = Object.fromEntries(jobs(rel.testo).map((j) => [j.nome, j.testo]));
