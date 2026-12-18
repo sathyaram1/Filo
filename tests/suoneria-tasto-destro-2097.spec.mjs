@@ -125,7 +125,12 @@ const urlAttiva = (app) => app.evaluate(({ BrowserWindow }) => {
 test('premute: Posponi e Ripeti dalla carta nella home, «Apri nel filo» e «Apri i timer» dall\'avviso', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   await scaduti(app, [{ id: 't-uovo', label: 'Uovo', durataMs: 4 * MIN }]);
-  const home = app.windows().find((w) => { try { return w.url().startsWith('filo://newtab'); } catch (_) { return false; } });
+  await expect(shell.locator('#ring-indicator')).toBeVisible({ timeout: 10_000 });
+  let home = null;
+  await expect.poll(() => {
+    home = app.windows().find((w) => { try { return w.url().startsWith('filo://newtab'); } catch (_) { return false; } });
+    return !!home;
+  }, { timeout: 10_000 }).toBe(true);
   const carta = home.locator('#accade .dash-carta[data-tipo="timer"]');
   await expect(carta).toHaveAttribute('data-suona', '1', { timeout: 10_000 });
   await carta.click({ button: 'right', position: { x: 30, y: 12 } });
