@@ -5,8 +5,8 @@
 import { test, expect, argomentiScala } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
-import { apriCronologia, cliccaNellaCronologia, statoCronologia } from './helpers/cronologiaAppunti.mjs';
-import { confermaSopraPagina, clickConfirm } from './helpers/confirm.mjs';
+import { apriCronologia, cliccaNellaCronologia, confermaDellaCronologia, statoCronologia } from './helpers/cronologiaAppunti.mjs';
+import { aspettaConfermaPronta, mouseClickConfirm } from './helpers/confirm.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
 import { writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
