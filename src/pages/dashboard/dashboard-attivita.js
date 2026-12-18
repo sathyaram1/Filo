@@ -392,6 +392,8 @@
     // Un esito registrato nel nodo. `a` è l'azione, quando c'è: la stessa azione confermata dopo aggiorna la sua voce.
     function registra(voce, a = null) {
       if (inDiretta && !fermato) torna();
+      const L = global.SN_ACTION_LEVELS;
+      if (L && L.natura) voce.natura = L.natura(a || { type: voce.tipo });
       const gia = trova(a);
       let seg;
       if (gia) {
