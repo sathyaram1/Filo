@@ -100,7 +100,7 @@ test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitol
   await expect(testa).toHaveText('Avviati due timer · Pasta, Uovo', { timeout: 10_000 });
   // Il nodo si forma: il puntino, o il segno del suo tipo al suo posto (i timer si annullano: un fiocco, #1374).
   await expect.poll(async () => blocco.locator('.dash-activity-nodo').evaluate((c) => {
-    const segno = c.parentNode.querySelector('.dash-activity-segno');
+    const segno = c.nextElementSibling && c.nextElementSibling.matches('.dash-activity-segno') ? c.nextElementSibling : null;
     return Number(c.getAttribute('r')) > 2.5 || !!(segno && segno.innerHTML);
   }), { timeout: 10_000 }).toBe(true);
 
