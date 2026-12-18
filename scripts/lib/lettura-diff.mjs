@@ -228,9 +228,10 @@ export function ramoCorrente(root) {
 export function letturaMancante(root, head, { ramo = ramoCorrente(root), dir = '' } = {}) {
   if (!leggiRichiesta(root, { ramo, dir })) return '';
   const comando = 'lancia il sotto-agente della lettura (il passo «La lettura del diff» del tuo ruolo) e aspetta il suo testo';
+  const rifai = `${RIFAI_FASCICOLO[0].toUpperCase()}${RIFAI_FASCICOLO.slice(1)}, poi ${comando}`;
   const r = leggiRicevuta(root, { dir });
-  if (!r || !r.head) return `critica non registrata: manca la lettura del diff, che nella verifica piena viene dopo il tuo verdetto e prima della registrazione. ${comando}; poi rilancia lo stesso comando.`;
-  if (r.ramo && ramo && r.ramo !== ramo) return `critica non registrata: la lettura del diff è stata fatta sul ramo ${r.ramo}, non su questo. ${comando}.`;
+  if (!r || !r.head) return `critica non registrata: manca la lettura del diff, che nella verifica piena viene dopo il tuo verdetto e prima della registrazione, e il suo fascicolo non è stato preparato. ${rifai}; poi rilancia lo stesso comando.`;
+  if (r.ramo && ramo && r.ramo !== ramo) return `critica non registrata: la lettura del diff è stata preparata sul ramo ${r.ramo}, non su questo. ${rifai}.`;
   if (!letturaPerIlServer(r)) return `critica non registrata: la lettura del diff non ha scritto il suo verdetto su ciò che il lavoro allarga per il manutentore (\`node scripts/lettura-diff.mjs --verdetto …\`, il passo «Il verdetto, registrato» del suo ruolo). ${comando}.`;
   if (!head || r.head === head) return '';
   const cambiati = gitIn(root)(['diff', '--name-only', r.head, head]);
