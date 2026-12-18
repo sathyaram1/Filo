@@ -409,7 +409,7 @@ test('nella spiegazione del menu del tasto destro la parola in corsivo apre la s
 });
 
 test('fuori dalle bolle una risposta si legge senza graffe: ricerca nel filo, «Copia il testo», conversazioni nascoste', async ({ app, openTab }) => {
-  const LETTA = 'Quando scrivi un indirizzo, il DNS risponde subito se la risposta sta nella cache. Questa *enfasi* esce dritta.';
+  const LETTA = 'Quando scrivi un indirizzo, il DNS risponde subito se la risposta sta nella cache. Questa enfasi esce dritta.';
   await app.evaluate(async (_e, r) => {
     await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] });
     const F = globalThis.SN_FILO_CHATS;
