@@ -117,6 +117,49 @@ test('a parole e dalla carta della home: posponi e ripeti fanno la stessa cosa d
   expect(new Date(t.endsAt).getTime() - t1).toBeLessThan(3 * MIN + 10_000);
 });
 
+const urlAttiva = (app) => app.evaluate(({ BrowserWindow }) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+  return tm.tabs.find((t) => t.id === tm.activeId).url;
+});
+
+test('premute: Posponi e Ripeti dalla carta nella home, «Apri nel filo» e «Apri i timer» dall\'avviso', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await scaduti(app, [{ id: 't-uovo', label: 'Uovo', durataMs: 4 * MIN }]);
+  const home = app.windows().find((w) => { try { return w.url().startsWith('filo://newtab'); } catch (_) { return false; } });
+  const carta = home.locator('#accade .dash-carta[data-tipo="timer"]');
+  await expect(carta).toHaveAttribute('data-suona', '1', { timeout: 10_000 });
+  await carta.click({ button: 'right', position: { x: 30, y: 12 } });
+  let t0 = Date.now();
+  await menuDi(home).voce('Posponi di 5 minuti').first().click();
+  await expect.poll(async () => (await timers(app))[0].ringing || false).toBe(false);
+  let [t] = await timers(app);
+  expect(new Date(t.endsAt).getTime() - t0).toBeGreaterThan(5 * MIN - 10_000);
+  expect(new Date(t.endsAt).getTime() - t0).toBeLessThan(5 * MIN + 10_000);
+
+  await scaduti(app, [{ id: 't-uovo', label: 'Uovo', durataMs: 4 * MIN }]);
+  await expect(carta).toHaveAttribute('data-suona', '1', { timeout: 10_000 });
+  await carta.click({ button: 'right', position: { x: 30, y: 12 } });
+  t0 = Date.now();
+  await menuDi(home).voce('Ripeti con la stessa durata').first().click();
+  await expect.poll(async () => (await timers(app))[0].ringing || false).toBe(false);
+  [t] = await timers(app);
+  expect(new Date(t.endsAt).getTime() - t0).toBeGreaterThan(4 * MIN - 10_000);
+  expect(new Date(t.endsAt).getTime() - t0).toBeLessThan(4 * MIN + 10_000);
+
+  // Dall'avviso, con Filo su una pagina: «Apri i timer» porta alla home, «Apri nel filo» alla conversazione del timer.
+  await testServer.openReady(openTab, '<!doctype html><title>Altrove</title><p>x</p>');
+  await scaduti(app, [{ id: 't-uovo', label: 'Uovo', durataMs: 4 * MIN, chat: 'c-uovo-2097' }]);
+  await tastoDestroSullAvviso(shell);
+  await aspettaGriglia(app, ['Apri i timer']);
+  await scegli(app, 'Apri i timer');
+  await expect.poll(() => urlAttiva(app), { timeout: 8_000 }).toMatch(/^filo:\/\/newtab\//);
+  await testServer.openReady(openTab, '<!doctype html><title>Altrove ancora</title><p>x</p>');
+  await tastoDestroSullAvviso(shell);
+  await aspettaGriglia(app, ['Apri nel filo']);
+  await scegli(app, 'Apri nel filo');
+  await expect.poll(() => urlAttiva(app), { timeout: 8_000 }).toMatch(/^filo:\/\/newtab\/.*chat=c-uovo-2097/);
+});
+
 // Senza un nome, come lo dice l'utente: Filo vede chi suona, e l'azione senza etichetta va a lui. Un timer che conta
 // ancora, posposto, si sposta più avanti invece di ripartire da adesso.
 test('a parole senza nome «posponi» va al timer che suona e lascia quello che conta; posporre chi conta non gli toglie tempo', async ({ app, shell }) => {
