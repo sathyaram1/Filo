@@ -128,7 +128,7 @@ test('server muto: via modello e sforzo dell\'orchestratore, così vale la defin
   const ti = { model: 'haiku', effort: 'low' };
   const muto = lancio(prima(false, {}, ti), opz(registro(voce())));
   assert.equal(muto.permissionDecision, 'allow');
-  assert.deepEqual(muto.updatedInput, { subagent_type: 'routine-worker', prompt: FISSO, run_in_background: false });
+  assert.deepEqual(muto.updatedInput, { subagent_type: 'routine-worker', prompt: FISSO + B, run_in_background: false });
   const soloModello = lancio(prima(undefined, {}, ti), opz(registro(voce({ model: 'opus', effort: '' })))).updatedInput;
   assert.equal(soloModello.model, 'opus');
   assert.equal('effort' in soloModello, false);
