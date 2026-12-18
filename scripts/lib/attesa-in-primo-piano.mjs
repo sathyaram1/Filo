@@ -197,7 +197,9 @@ export function decidiAttesa(input, { leggi = codaDelFile } = {}) {
   const scritta = attesaScritta(ti.command);
   if (scritta) return nega(motivoAttesaScritta(scritta));
   const ripetuto = aspettaRipetuto(ti.command);
-  return ripetuto ? nega(motivoAspettaRipetuto(ripetuto)) : null;
+  if (ripetuto) return nega(motivoAspettaRipetuto(ripetuto));
+  const nelMessaggio = aspettaNelComando(ti.command) ? aspettaNelMessaggio(input, leggi) : null;
+  return nelMessaggio ? nega(motivoAspettaNelMessaggio(nelMessaggio)) : null;
 }
 
 const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.meta.url));
