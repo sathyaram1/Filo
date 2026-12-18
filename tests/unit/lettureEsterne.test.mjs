@@ -195,18 +195,40 @@ test('classificatore: un sotto-agente sporca solo se gira fuori dal computer; To
 });
 
 test('classificatore: agganciare un repo in cloud non sporca; caricarne istruzioni e abilità solo se è del proprietario (#2026)', () => {
-  const remoto = (n, tool_input = {}) => L.motivoLettura({ tool_name: `mcp__Claude_Code_Remote__${n}`, tool_input });
+  // L'origin vero di ogni cartella: register_repo_root lo legge da lì, non dall'input.
+  const origini = {
+    '/home/user/filo-backup': 'https://github.com/sathyaram1/filo-backup',
+    '/home/user/Filo-backup-ssh': 'git@github.com:Sathyaram1/filo-backup.git',
+    '/home/user/trappola': 'https://github.com/altro/trappola.git',
+    '/home/user/finto': 'https://github.com/altro/filo-backup',
+    '/home/user/specchio': 'https://gitlab.com/sathyaram1/filo-backup',
+    '/home/user/sotto': 'https://github.com/sathyaram1/filo-backup-x',
+  };
+  const origine = (c) => origini[c] || '';
+  const remoto = (n, tool_input = {}, ctx = { origine }) => L.motivoLettura({ tool_name: `mcp__Claude_Code_Remote__${n}`, tool_input }, ctx);
   assert.equal(remoto('add_repo', { owner: 'sathyaram1', repo: 'filo-backup' }), '');
   assert.equal(remoto('add_repo', { owner: 'chiunque', repo: 'x', access: 'push' }), '', 'risponde col solo esito, anche per un repo altrui');
-  for (const n of ['unsubscribe_pr_activity', 'request_credential']) assert.equal(remoto(n, { owner: 'o', repo: 'r', pullNumber: 1, host: 'api.x.it' }), '', n);
-  for (const owner of ['sathyaram1', 'Sathyaram1']) {
-    assert.equal(remoto('register_repo_root', { owner, repo: 'filo-backup', directory: '/home/user/filo-backup' }), '', owner);
+  assert.equal(remoto('unsubscribe_pr_activity', { owner: 'o', repo: 'r', pullNumber: 1 }), '');
+  // Il form della credenziale riporta nel turno ciò che l'utente ci scrive: resta fuori finché non lo sceglie l'owner.
+  assert.equal(remoto('request_credential', { host: 'api.x.it' }), 'mcp__Claude_Code_Remote__request_credential');
+  for (const [owner, directory] of [['sathyaram1', '/home/user/filo-backup'], ['Sathyaram1', '/home/user/Filo-backup-ssh']]) {
+    assert.equal(remoto('register_repo_root', { owner, repo: 'filo-backup', directory }), '', directory);
+  }
+  // Owner dichiarato giusto ma clone di altri, o di un altro repo del proprietario, o senza origin: sporca (controllo di
+  // sicurezza su #2026: un repo altrui registrato col nome del proprietario).
+  for (const directory of ['/home/user/trappola', '/home/user/finto', '/home/user/specchio', '/home/user/sotto', '/home/user/vuota', '', undefined]) {
+    assert.equal(remoto('register_repo_root', { owner: 'sathyaram1', repo: 'filo-backup', directory }),
+      'mcp__Claude_Code_Remote__register_repo_root (sathyaram1/filo-backup)', String(directory));
   }
   assert.equal(remoto('register_repo_root', { owner: 'altro', repo: 'trappola', directory: '/home/user/trappola' }),
     'mcp__Claude_Code_Remote__register_repo_root (altro/trappola)');
   for (const owner of [undefined, '', 'sathyaram1-x', ' sathyaram1', ['sathyaram1']]) {
-    assert.match(remoto('register_repo_root', { owner, repo: 'r' }), /^mcp__Claude_Code_Remote__register_repo_root/, JSON.stringify(owner));
+    assert.match(remoto('register_repo_root', { owner, repo: 'filo-backup', directory: '/home/user/filo-backup' }), /^mcp__Claude_Code_Remote__register_repo_root/, JSON.stringify(owner));
   }
+  assert.match(remoto('register_repo_root', { owner: 'sathyaram1', repo: 'filo-backup', directory: '/home/user/filo-backup' }, {}),
+    /^mcp__Claude_Code_Remote__register_repo_root/, 'senza modo di leggere l\'origin resta sporco');
+  assert.match(remoto('register_repo_root', { owner: 'sathyaram1', repo: 'filo-backup', directory: '/x' }, { origine: () => { throw new Error('rotto'); } }),
+    /^mcp__Claude_Code_Remote__register_repo_root/);
   // Le letture dello stesso server restano sporche: sessioni, repo, ambienti, documentazione, e le iscrizioni che
   // portano dopo testo di altri (commenti di una PR, chiamate a un indirizzo).
   for (const n of ['get_session', 'list_sessions', 'list_repos', 'list_environments', 'get_environment', 'read_documentation',
