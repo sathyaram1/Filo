@@ -963,7 +963,9 @@ i fidati dall'owner vale la regola qui sopra; per gli altri fidati un controllo 
 aspetta l'owner qualunque file tocchi il lavoro (il server non sveglia il manutentore e gli rifiuta salto e rimando),
 un rilievo lo decide il manutentore (`l4 salta`), e dopo il salto la fusione non chiede altro. Le
 richieste L5 già aperte su lavori fidati a catena pulita ripartono al giro del pacemaker. Il recap del giorno elenca a
-parte questi lavori («aperti dalle routine»), coi file protetti toccati. Il manutentore non ha più `l5`.
+parte questi lavori («aperti dalle routine»), coi file protetti toccati, anche quando la fusione parte dal PC (la voce
+la scrive la fusione stessa, una per lavoro e giorno). Il manutentore non ha più `l5`. Il rischio che resta, un
+allargamento che L4 non riconosce fuso senza che un umano lo veda prima, l'owner l'ha accettato con la decisione.
 
 **Le attese con la loro domanda (#1358, SPEC-DOMANDE §3.8).** Ogni fermata dei casi (2),
 (2b), (3), (5), (6), `attesa_chiusa`, `locale` con la domanda, e `aligned` con `origine_chiusa`
