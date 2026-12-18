@@ -131,11 +131,27 @@ test('web: tasto destro su un\'immagine, «Modifica la foto», la scheda nuova h
     return nativeImage.createFromBitmap(buf, { width: w, height: h }).toPNG().toString('base64');
   });
   const src = testServer.asset(Buffer.from(png, 'base64'), 'image/png');
-  const sito = await testServer.openReady(openTab, `<title>Gita</title><p>La gita</p><img id="f" src="${src}" alt="Gita" width="300" height="200">`);
+  const sito = await testServer.openReady(openTab, `<title>Gita</title><p>La gita</p><a href="${src}"><picture><source srcset="${src}" type="image/png"><img id="f" src="${src}" alt="Gita" width="300" height="200"></picture></a>`, { pubblico: true });
+  await sito.waitForFunction(() => document.getElementById('f').complete);
   await sito.locator('#f').click({ button: 'right' });
   await menuDi(sito).scegli('Modifica la foto');
-  const foto = await app.waitForEvent('window').catch(() => null);
-  void foto;
+  const foto = await aspettaFinestra(app, (w) => w.url().startsWith('filo://foto/'), 'la pagina delle foto non si è aperta');
+  await foto.waitForLoadState('domcontentloaded');
+  const img = foto.locator('#foto');
+  await expect(img).toBeVisible();
+  await expect.poll(() => aperto(foto)).toBe(true);
+  await foto.screenshot({ path: `${SHOTS}/v2347-pagina-foto.png` });
+  await premi(app, 'Z', ['control']);
+  await strumento(foto, 'orienta').locator('button[aria-label="Ruota a destra"]').click();
+  await expect.poll(() => misure(img)).toEqual({ w: 200, h: 300 });
+  await premi(app, 'Z', ['control']);
+  await expect.poll(() => misure(img)).toEqual({ w: 300, h: 200 });
+  await premi(app, 'Y', ['control']);
+  await expect.poll(() => misure(img)).toEqual({ w: 200, h: 300 });
+  // Tema scuro: la pagina e il pannello.
+  await foto.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }));
+  await foto.waitForTimeout(800);
+  await foto.screenshot({ path: `${SHOTS}/v2347-pagina-foto-scuro.png` });
 });
 
 test('scheda con la sola immagine: il bordo destro apre gli strumenti', async ({ app, openTab, testServer }) => {
