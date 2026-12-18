@@ -867,3 +867,62 @@ test('un riquadro vuoto entrato in un menu a tendina con un\'opzione assegnata p
     expect.soft(off[k].chrome, `${k}: Filo c'è anche lì, con Off`).toBe(true);
   }
 });
+
+// #1883.1: chi conta le finestre ripassa i riquadri solo se ne è entrata o uscita una. Anche quando ne esce una ed
+// entra l'altra nella stessa riga, e il conto resta uguale, la nuova presa per indice ha il rumore della pagina.
+function unaEsceUnaEntra() {
+  const fnv = (s) => { let a = 2166136261; for (let i = 0; i < s.length; i++) a = Math.imul(a ^ s.charCodeAt(i), 16777619) >>> 0; return a.toString(16); };
+  const c = document.createElement('canvas'); c.width = 80; c.height = 40;
+  const x = c.getContext('2d'); x.fillStyle = '#1e90ff'; x.fillRect(0, 0, 80, 40); x.fillStyle = '#000'; x.font = '16px sans-serif'; x.fillText('filo', 4, 24);
+  const opzione = () => { const o = document.createElement('option'); o.appendChild(document.createElement('iframe')); return o; };
+  const menu = () => { const s = document.createElement('select'); document.body.appendChild(s); return s; };
+  const leggi = (W) => ({ px: fnv(W.HTMLCanvasElement.prototype.toDataURL.call(c)), chrome: typeof W.chrome === typeof window.chrome });
+  const out = { pagina: fnv(c.toDataURL()) };
+  { const s = menu(); s.appendChild(opzione()); const n = self.length; s.options[0] = opzione(); out.sostituita = leggi(self[n - 1]); }
+  {
+    const f = document.createElement('iframe'); document.body.appendChild(f);
+    const n = frames.length; f.remove();
+    const s = menu(); s.options[0] = opzione(); out.toltaEAggiunta = leggi(frames[n - 1]);
+  }
+  {
+    const f = document.createElement('iframe'); document.body.appendChild(f);
+    const W = f.contentWindow, n = W.parent.length;
+    const s = menu(); s.options[0] = opzione(); out.dalRiquadro = leggi(W.parent[n]);
+  }
+  return out;
+}
+
+test('un riquadro che esce e uno che entra nella stessa riga: quello nuovo, preso per indice, ha il rumore della pagina', async ({ openTab, testServer }) => {
+  const { on, off } = await protettaPoiOff(openTab, testServer, unaEsceUnaEntra);
+  expect(on.pagina).not.toBe(off.pagina);
+  for (const k of ['sostituita', 'toltaEAggiunta', 'dalRiquadro']) {
+    expect.soft(on[k].px, `${k}: col rumore della pagina`).toBe(on.pagina);
+    expect.soft(off[k].px, `${k}: con Off come la pagina`).toBe(off.pagina);
+    expect.soft(on[k].chrome, `${k}: Filo c'è anche lì`).toBe(true);
+    expect.soft(off[k].chrome, `${k}: Filo c'è anche lì, con Off`).toBe(true);
+  }
+});
+
+// Leggere self o parent è il modo in cui molti siti raggiungono la finestra, anche mentre la pagina si carica a pezzi:
+// deve costare quanto senza Filo. Su main prima di #1883: circa 10 ms il primo ciclo, 3 ms il secondo.
+function tempiDelleLetture() {
+  const box = document.createElement('div'); document.body.appendChild(box);
+  for (let i = 0; i < 3000; i++) box.appendChild(document.createElement('span'));
+  for (let i = 0; i < 5; i++) document.body.appendChild(document.createElement('iframe'));
+  let t = performance.now();
+  for (let i = 0; i < 2000; i++) { box.appendChild(document.createElement('b')); if (!self.document || parent !== window || !frames.length) break; }
+  const mutando = performance.now() - t;
+  t = performance.now();
+  let n = 0;
+  for (let i = 0; i < 200000; i++) if (self && parent) n++;
+  return { mutando: Math.round(mutando), letture: Math.round(performance.now() - t), n };
+}
+
+test('leggere self, parent e frames non rallenta la pagina, con la protezione accesa e con Off', async ({ openTab, testServer }) => {
+  const { on, off } = await protettaPoiOff(openTab, testServer, tempiDelleLetture);
+  for (const [stato, r] of [['accesa', on], ['Off', off]]) {
+    expect(r.n).toBe(200000);
+    expect.soft(r.mutando, `${stato}: 2000 letture mentre il documento cresce`).toBeLessThan(100);
+    expect.soft(r.letture, `${stato}: 400.000 letture di self e parent`).toBeLessThan(150);
+  }
+});
