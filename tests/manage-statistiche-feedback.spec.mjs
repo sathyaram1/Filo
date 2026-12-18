@@ -555,7 +555,7 @@ test('#496 — le date sotto il grafico si leggono come tutte le altre della sch
   const page = await openTab(URL);
   await apri(page, { feedbacks: [fb({ seq: 1, createdAt: g(2) }), fb({ seq: 2, createdAt: g(0) })], workerLog: [] });
   await page.locator('[data-fs-range="7g"]').click();
-  const testo = await page.locator('#mgFsTrendAxis').innerText();
+  const testo = await page.locator('[data-and="arrivi"] .mg-and-asse').innerText();
   expect(testo).toMatch(/\d{1,2}\/\d{1,2}\/\d{4}/);
   expect(testo, 'la forma tecnica 2026-08-25 non è una data da leggere').not.toMatch(/\d{4}-\d{2}-\d{2}/);
 });
