@@ -199,14 +199,7 @@ async function incolla(web, dove) {
   else await web.locator(dove).evaluate((el) => { el.innerHTML = ''; });
   await web.locator(dove).click({ button: 'right' });
   // Appena riaperta Filo lo strato può nascere dopo il tasto destro: il menu si cerca dove si è aperto.
-  let s;
-  try { s = await stratoConMenu(web); } catch (e) {
-    const pagine = web.context().pages().map((p) => p.url());
-    const dentro = await web.evaluate(() => ({ menu: !!document.querySelector('.sn-menu'), att: document.activeElement && document.activeElement.id, focus: document.hasFocus() }));
-    console.log('DEBUG3094', JSON.stringify({ pagine, dentro }));
-    throw e;
-  }
-  await menuDi(s).incolla.click();
+  await menuDi(await stratoConMenu(web)).incolla.click();
 }
 
 test('la segnalazione, riapertura: tolta dalla Sicurezza, chiusa e riaperta Filo, la password ancora negli appunti non rientra', async () => {
