@@ -194,7 +194,7 @@ test.describe('il menu nello strato', () => {
 
     // La voce scelta finisce nel campo.
     const voce = (await statoCronologia(app, page)).voci.find((v) => v.testo === 'codice-banca-1054');
-    await strato.mouse.click(voce.incolla.x, voce.incolla.y);
+    await cliccaNellaCronologia(page, voce.incolla);
     await chiusoLoStrato(app);
     await expect(page.locator('#campo')).toHaveValue('codice-banca-1054');
     await fuocoNelCampo(page, '#campo');
