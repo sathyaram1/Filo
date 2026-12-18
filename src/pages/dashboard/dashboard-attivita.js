@@ -349,7 +349,7 @@
       mostraTesta();
       wrap.dataset.filo = 'gomitolo';
       head.setAttribute('aria-expanded', 'false');
-      head.title = 'Mostra cosa ha fatto Filo';
+      head.title = 'Mostra cosa ha fatto Filo, o trascinalo in un\'altra chat';
       const dur = filo.avvolgi(1);
       tendi(false, dur);
     }
