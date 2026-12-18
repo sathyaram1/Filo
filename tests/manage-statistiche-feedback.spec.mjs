@@ -1531,7 +1531,7 @@ test('#496 anche i suggerimenti e gli avvisi scrivono i numeri all\'italiana', a
 
   await expect(page.locator('#mgFsLegend .mg-fs-legend-n').first()).toHaveText('1.200');
   expect(await page.locator('#mgFsPie title').first().evaluate((n) => n.textContent)).toContain('1.200');
-  expect(await page.locator('#mgFsTrend [data-fs-punto]').first().getAttribute('title')).toContain('1.200');
+  expect(await page.locator('[data-and="arrivi"] .mg-and-seg').first().getAttribute('title')).toContain('1.200');
 
   const senzaData = [];
   for (let i = 0; i < 1200; i++) senzaData.push(fb({ _id: 'sd' + i, seq: 5000 + i, createdAt: 'data storta' }));
