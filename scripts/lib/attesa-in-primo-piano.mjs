@@ -2,7 +2,7 @@
 // oltre la vita della cache (timeout oltre il tetto, attesa scritta nella shell, aspetta ripetuto nella chiamata o nel
 // messaggio). Non esce mai diverso da 0. Regole: tests/unit/attesaInPrimoPiano.test.mjs; il gancio è .claude/hooks/attesa-in-primo-piano.sh.
 
-import { closeSync, fstatSync, openSync, readFileSync, readSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
