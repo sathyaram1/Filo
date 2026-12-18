@@ -302,3 +302,41 @@ test('il punto resta dentro la scheda, e senza area o numeri non c\'è punto', (
   assert.equal(Strato.puntoNellArea({ x: 1, y: 1 }, null), null);
   assert.equal(Strato.puntoNellArea(null, area), null);
 });
+
+test('#2388: con una spiegazione aperta nello strato Esc va a lei, senza chiude il menu; uno strato vecchio non la apre', () => {
+  const eventi = [];
+  const wc = { id: 1, isDestroyed: () => false };
+  const { s, ordine } = stratoAperto(wc);
+  s.vista = { webContents: { isDestroyed: () => false, focus: () => eventi.push('fuoco'), sendInputEvent: (e) => eventi.push(`${e.type}:${e.keyCode}`) } };
+  const esc = { type: 'keyDown', key: 'Escape', code: 'Escape' };
+  s._vista = () => s.vista;
+  // Lo strato dice che la spiegazione è aperta: il canale lo sente solo per il menu di adesso.
+  const ipc = (canale, dati) => s._ipcDelloStrato(canale, dati);
+  ipc('strato:spiegazione', { seq: 2, aperta: true });
+  assert.equal(s.spiegazioneAperta, false, 'seq di un menu passato');
+  ipc('strato:spiegazione', { seq: 3, aperta: true });
+  assert.equal(s.spiegazioneAperta, true);
+  assert.equal(s.tasto(esc), true);
+  assert.deepEqual(eventi, ['fuoco', 'keyDown:Escape', 'keyUp:Escape']);
+  assert.deepEqual(ordine, [], 'il menu resta');
+  // Il secondo Esc chiude il menu.
+  assert.equal(s.tasto(esc), true);
+  assert.deepEqual(ordine, ['chiuso']);
+});
+
+test('#2388: «Spiegami di più» dallo strato arriva al content script col termine, solo dopo un clic e entro il tetto', async () => {
+  const mandati = [];
+  const s = new Strato.StratoDelMenu(null);
+  const frame = { detached: false, send: (_c, d) => mandati.push(d) };
+  s.menu = { id: 'm1', pronto: true, frame };
+  s.aperto = { seq: 4 };
+  globalThis.SN_MSG = { MSG: { STRATO_MENU_ESEGUI: 'esegui' } };
+  s.gestoAlle = s.clicAlle = Date.now();
+  await s._dalloStrato('strato:esegui', { seq: 4, id: 'm1', inline: 0, piu: ' sinodo ' });
+  assert.deepEqual(mandati, [{ type: 'esegui', id: 'm1', inline: 0, piu: 'sinodo' }]);
+  await s._dalloStrato('strato:esegui', { seq: 4, id: 'm1', inline: 0, piu: 'x'.repeat(2001) });
+  await s._dalloStrato('strato:esegui', { seq: 4, id: 'm1', inline: 0, piu: '   ' });
+  s.clicAlle = 0;
+  await s._dalloStrato('strato:esegui', { seq: 4, id: 'm1', inline: 0, piu: 'sinodo' });
+  assert.equal(mandati.length, 1, 'termine troppo lungo, vuoto o senza clic: niente');
+});
