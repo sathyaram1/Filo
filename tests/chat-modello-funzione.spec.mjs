@@ -145,7 +145,8 @@ test('«metti qualcosa di più veloce sul correttore» senza nome: Filo legge i 
   const tutto = await visto(app);
   // Il modello di adesso di ogni funzione e, per ogni modello usabile, prezzo e chi lo serve.
   expect(tutto).toMatch(/Dettatura \(trascrizione audio dal microfono\): /);
-  expect(tutto).toMatch(/deepseek-flash → deepseek\/deepseek-v4-flash[^;\n]*\$0\.09 entrata[^;\n]*; servito da: host indipendenti ammessi da Filo/);
+  // I prezzi all'italiana, come ogni numero che l'utente legge (#1261).
+  expect(tutto).toMatch(/deepseek-flash → deepseek\/deepseek-v4-flash[^;\n]*0,09 \$ entrata[^;\n]*; servito da: host indipendenti ammessi da Filo/);
   await conferma(chat);
   await expect.poll(async () => { const s = await impostazioni(app); return [s.models[A.SPELLCHECK_SEMANTIC], s.models[A.SPELLCHECK_CONTEXT]]; }, { timeout: 8_000 })
     .toEqual(['deepseek-flash', 'deepseek-flash']);
