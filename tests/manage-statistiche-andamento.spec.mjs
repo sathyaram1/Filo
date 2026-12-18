@@ -226,7 +226,7 @@ test('#3115 — un giorno degli arrivi si apre sulle segnalazioni che conta: col
   const box = await colonna(oggi).boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + 4);
   await expect(righe).toHaveCount(1);
-  await expect(titolo).not.toContainText('·  ');
+  await expect(titolo).toHaveText(/^Arrivate il \d{1,2}\/\d{1,2}\/\d{4} · 1 segnalazione$/);
   await expect(page.locator('#mgFsDrillList')).toContainText('#5');
 
   // Il tasto destro sopra un'origine offre anche il giorno intero, e tutte e due le cose si aprono.
