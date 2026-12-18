@@ -407,6 +407,42 @@ test('nella spiegazione del menu del tasto destro la parola in corsivo apre la s
   await app.evaluate(() => { globalThis.SN_PROVIDER_OPENROUTER = globalThis.__origMenuSpiega; });
 });
 
+test('fuori dalle bolle una risposta si legge senza graffe: ricerca nel filo, «Copia il testo», conversazioni nascoste', async ({ app, openTab }) => {
+  const LETTA = 'Quando scrivi un indirizzo, il DNS risponde subito se la risposta sta nella cache. Questa *enfasi* esce dritta.';
+  await app.evaluate(async (_e, r) => {
+    await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] });
+    const F = globalThis.SN_FILO_CHATS;
+    await F.append('c-dns', { role: 'user', text: 'come fa il browser a trovare un sito?' });
+    await F.append('c-dns', { role: 'assistant', text: r });
+    // Una conversazione che comincia con Filo, nascosta: titolo e anteprima vengono dalla sua risposta.
+    await F.append('c-filo', { role: 'assistant', text: r });
+    await F.nascondi('c-filo');
+  }, RISPOSTA.replace(SVG, ''));
+  const page = await openTab('filo://newtab/');
+  const campo = await campoRicerca(page);
+  await campo.fill('risponde');
+  const risultati = page.locator('#cercaRisultati');
+  const msg = risultati.locator('.dash-cerca-msg').first();
+  await expect(msg).toContainText('il DNS risponde subito', { timeout: 10_000 });
+  await expect(risultati.locator('.dash-cerca-nascosta')).toContainText('il DNS risponde subito');
+  await expect(risultati).not.toContainText('{{');
+  await expect(risultati).not.toContainText('Traduce il nome');
+  await msg.click({ button: 'right' });
+  await menuDi(page).scegli('Copia il testo');
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(LETTA);
+
+  // L'elenco intero delle nascoste, dal tasto destro sul campo di ricerca.
+  await campo.fill('');
+  await campo.evaluate((el) => {
+    const v = (window.SN_VOCI_PAGINA || []).flatMap((f) => f(el) || []).find((x) => x.label === 'Mostra le conversazioni nascoste');
+    v.onClick();
+  });
+  const nascosta = risultati.locator('.dash-cerca-nascosta');
+  await expect(nascosta).toHaveCount(1, { timeout: 10_000 });
+  await expect(nascosta).toContainText('il DNS risponde subito');
+  await expect(nascosta).not.toContainText('{{');
+});
+
 test('le righe di servizio della home escono dritte, nel loro grigio', async ({ app }) => {
   const page = await home(app);
   const stili = await page.evaluate(() => {
