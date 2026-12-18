@@ -392,7 +392,7 @@ con `npm run manutentore -- contesto` più il taccuino.
 **Il recap del mattino.** Breve, in Gestione → Automazioni, un foglio al
 giorno: la lunghezza della fila in lavori e in giorni, quanti feedback a 1 per
 motivo (da giudicare, fermi), i fermi sull'owner con l'età, i lavori
-incagliati; poi fusioni e spesa di ieri, N e i giri lanciati, esperimenti e
+incagliati, i lavori divisi con in quanti pezzi; poi fusioni e spesa di ieri, N e i giri lanciati, esperimenti e
 cosa hanno portato, efficientamenti con la misura, segnali che sta seguendo,
 come ha applicato le indicazioni dell'owner. **Mai cose da fare per l'owner né
 domande**: quelle vanno nelle domande. Il recap è per ciò che si può perdere
