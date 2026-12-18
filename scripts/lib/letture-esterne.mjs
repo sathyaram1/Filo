@@ -308,6 +308,7 @@ export function contestoLettura({ cwd = process.cwd(), env = process.env, sistem
   return {
     cwd, win, casa: homedir(), cartelle: [...new Set(cartelle)], file: [...new Set(file)], canonico: canonicoVero,
     claude: [...new Set(claude.map((c) => canonicoVero(P.resolve(c))))], sessione: String(sessione || '').trim(),
+    origine: origineDelClone,
   };
 }
 
