@@ -76,6 +76,7 @@ test('tre azioni di tipo diverso fanno tre segni diversi, e tirare il fiocco ann
   await page.waitForTimeout(700);
   await blocco.screenshot({ path: 'tests/.shots/filo-attesa-segni-ingranditi.png' });
   await blocco.evaluate((el) => { el.style.zoom = ''; });
+  await page.waitForTimeout(700);
   // Un clic semplice annulla di nuovo, e il tasto destro sul fiocco offre la voce della pastiglia.
   await fiocco.click();
   await expect.poll(() => tema(app), { timeout: 10_000 }).not.toBe('dark');
