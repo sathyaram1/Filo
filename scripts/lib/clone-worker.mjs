@@ -159,8 +159,12 @@ function esegui(comando, args, cartella, env) {
   return { ok: false, why: `uscito con ${r.status === null ? r.signal || 'errore' : r.status}${motivo ? `: ${motivo}` : ''}` };
 }
 
+// --prefer-offline: la cache di npm l'ha già riempita l'ambiente cloud coi pacchetti del lock di main (#2127). Lo stesso
+// comando sta nel setup dei ruoli (routines/roles/_setup-ambiente.md): sentinella in tests/unit/setupAmbiente.test.mjs.
+export const ARGOMENTI_NPM_CI = Object.freeze(['ci', '--prefer-offline', '--no-audit', '--no-fund']);
+
 function npmCiDavvero(cartella) {
-  const ci = esegui('npm', ['ci', '--no-audit', '--no-fund'], cartella, { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: '1' });
+  const ci = esegui('npm', [...ARGOMENTI_NPM_CI], cartella, { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: '1' });
   if (!ci.ok) return { ok: false, why: `npm ci ${ci.why}` };
   const el = resolve(cartella, 'scripts', 'ensure-electron.mjs');
   if (!existsSync(el)) return { ok: true, why: '' };
