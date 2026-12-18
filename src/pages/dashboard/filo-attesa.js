@@ -592,7 +592,7 @@
         nodi.push(nd);
         onda.fine = Math.max(onda.fine, nd.y);
         sveglia();
-        const quando = (f) => { if (nd.stretta >= 1 && !nd.riaperto) f(); else if (!nd.riaperto) nd.dopo = f; };
+        const quando = (f) => { if (nd.stretta >= 1 && !nd.riaperto) f(); else if (!nd.riaperto) nd.dopo = [...(nd.dopo || []), f]; };
         return {
           titolo(t) { nd.titolo = Array.isArray(t) ? t : String(t || ''); },
           // L'esito è arrivato: un ultimo strappo, il raggio cresce di un terzo e torna.
