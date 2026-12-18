@@ -326,7 +326,10 @@ test('nell\'Aiuto sui siti la parola spiegata apre il riquadro, e «Spiegami di 
   });
 });
 
-test('nella spiegazione del menu del tasto destro la parola in corsivo apre la sua spiegazione', async ({ app, openTab, testServer }) => {
+// I testi della cronologia degli appunti di Filo, letti dal main.
+const inCronologia = (app) => app.evaluate(async () => ((await globalThis.__filoAppunti.leggi()) || []).map((v) => v && v.text));
+
+test('nella spiegazione del menu del tasto destro la parola in corsivo apre la sua spiegazione, e il tasto destro la copia o ne chiede di più', async ({ app, openTab, testServer }) => {
   await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
