@@ -213,7 +213,7 @@
       if (!voci.length) return;
       // Nel documento della pagina il menu è quello a icone di Filo (#2555), con la parola contornata; dentro un menu
       // già aperto (la spiegazione del tasto destro) quello nuovo lo sostituirebbe: lì resta il menu piccolo accanto.
-      const I = doc === global.document && !parola.closest('.sn-menu') ? global.SN_MENU_ICONS : null;
+      const I = doc === global.document && !da.closest('.sn-menu') ? global.SN_MENU_ICONS : null;
       if (I && I.apriVoci && I.apriVoci({ x, y, elemento: parola, sopra: true, voci: voci.map(([label, , fa]) => ({ label, onClick: () => { try { fa(); } catch (_) {} } })) })) return;
       menuScorso =(doc === global.document && global.SN_MENU?.fotoDelloScorrimento?.(x, y)) || (() => true);
       menu = doc.createElement('div');
