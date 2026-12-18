@@ -214,8 +214,38 @@
         },
       }),
     ].join('');
+    if (fuoco) {
+      const n = grafici.querySelector(`[data-and-arrivo="${fuoco}"][tabindex]`);
+      if (n) n.focus({ preventScroll: true });
+    }
     misura.disegnoMs = Math.round((performance.now() - t0) * 10) / 10;
   }
+
+  function scegliArrivo(n) {
+    if (!n) return;
+    for (const c of root.querySelectorAll('[data-and-arrivo][tabindex="0"]')) c.tabIndex = -1;
+    n.tabIndex = 0;
+    arrivoAttivo = n.dataset.andArrivo;
+    n.focus();
+  }
+
+  root.addEventListener('focusin', (e) => {
+    const c = e.target.closest && e.target.closest('[data-and-arrivo][tabindex]');
+    if (c && c.tabIndex !== 0) scegliArrivo(c);
+    else if (c) arrivoAttivo = c.dataset.andArrivo;
+  });
+
+  // Frecce, Inizio e Fine fra i giorni con arrivi; Invio e Spazio li apre manageStatistiche.js, come le altre colonne.
+  root.addEventListener('keydown', (e) => {
+    const c = e.target.closest && e.target.closest('[data-and-arrivo][tabindex]');
+    if (!c) return;
+    const tutte = [...root.querySelectorAll('[data-and-arrivo][tabindex]')];
+    const i = tutte.indexOf(c);
+    const dove = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tutte.length - 1 }[e.key];
+    if (dove == null || !tutte[dove]) return;
+    e.preventDefault();
+    scegliArrivo(tutte[dove]);
+  });
 
   root.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-and-pct]');
