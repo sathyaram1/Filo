@@ -44,7 +44,7 @@ test('nella sessione del giro: il testo del worker diventa la riga fissa, il sot
   for (const bg of [undefined, false]) {
     const h = lancio(prima(bg));
     assert.equal(h.permissionDecision, 'allow', `run_in_background ${bg}`);
-    assert.deepEqual(h.updatedInput, { subagent_type: 'routine-worker', prompt: FISSO, run_in_background: false, model: 'fable', effort: 'max' });
+    assert.deepEqual(h.updatedInput, { subagent_type: 'routine-worker', prompt: FISSO + B, run_in_background: false, model: 'fable', effort: 'max' });
   }
   assert.equal(decidi(dopo({ tool_name: 'Bash' }), OPZ), null);
 });
