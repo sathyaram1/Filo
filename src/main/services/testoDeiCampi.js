@@ -161,7 +161,7 @@ async function scrivi(sender, settings, campi) {
   let peso = R.pesoTotale(pagine) + R.pesoTotale({ p });
   let troppo = 0;
   let motivo = '';
-  for (const c of (Array.isArray(campi) ? campi : []).slice(0, R.CAMPI_PER_PAGINA)) {
+  for (const c of senzaEditorVietati(sender, Array.isArray(campi) ? campi : []).slice(0, R.CAMPI_PER_PAGINA)) {
     const firma = R.firmaPulita(c && c.firma);
     if (!firma || typeof c.valore !== 'string') continue;
     const vecchio = ((p && p.campi) || []).find((x) => R.stessaFirma(x.firma, firma));
