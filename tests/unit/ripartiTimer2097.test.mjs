@@ -100,6 +100,29 @@ test('una sveglia non si ripete con la durata; posposta, una che si ripete resta
   assert.ok(new Date(resta.endsAt) - Date.now() > 20 * 60 * MIN, 'suonerà domani');
 });
 
+test('posporre un timer che conta ancora lo sposta più avanti, mai più vicino; in pausa allunga quello che resta', async () => {
+  const t = await M.addTimer({ label: 'Forno', seconds: 40 * 60 });
+  await M.ripartiTimer(t.id, { ms: 5 * MIN });
+  let [x] = await M.listTimers();
+  assert.equal(new Date(x.endsAt) - Date.now(), 45 * MIN, 'da 40 a 45 minuti, non 5');
+  assert.equal(x.durataMs, 40 * MIN);
+  await M.pauseTimer(t.id);
+  await M.ripartiTimer(t.id, { ms: 10 * MIN });
+  [x] = await M.listTimers();
+  assert.equal(x.paused, true, 'resta in pausa');
+  assert.equal(x.remainingMs, 55 * MIN);
+});
+
+test('una sveglia di ogni giorno posposta prima di suonare: oggi suona più tardi una volta, e quella di sempre passa a domani', async () => {
+  const s = await M.addAlarm({ label: 'Palestra', time: '10:30', repeat: 'ogni giorno' });
+  const r = await M.ripartiTimer(s.id, { ms: 10 * MIN });
+  const lista = await M.listTimers();
+  const posposta = lista.find((x) => x.id === r.timer.id);
+  const resta = lista.find((x) => x.id === s.id);
+  assert.equal(new Date(posposta.endsAt) - new Date(s.endsAt), 10 * MIN);
+  assert.ok(new Date(resta.endsAt) - new Date(s.endsAt) >= 23 * 60 * MIN, 'non suona anche all\'orario di oggi');
+});
+
 test('un id che non c\'è, o una durata non positiva, non toccano niente', async () => {
   const t = await M.addTimer({ label: 'X', seconds: 60 });
   assert.equal((await M.ripartiTimer('nessuno', { ms: MIN })).timer, null);
