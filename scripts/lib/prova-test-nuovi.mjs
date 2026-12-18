@@ -192,8 +192,8 @@ export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = [
     try {
       for (const v of voci) {
         log(`${v.file}: ${v.casi.length} ${v.casi.length === 1 ? 'caso' : 'casi'}, senza il lavoro e con`);
-        const s = corri(senza.dir, v, { cwdRel });
-        const c = corri(con.dir, v, { cwdRel });
+        const s = corri(senza.dir, v, { cwdRel, env });
+        const c = corri(con.dir, v, { cwdRel, env });
         let questi = v.casi.map((t) => ({ file: v.file, caso: t, ...esitoDelCaso(t, s, c) }));
         if (file.moduli.length && questi.some((x) => x.senza === 'verde')) {
           log(`${v.file}: verde senza il lavoro, riprovo coi moduli di prova di main (${file.moduli.join(', ')})`);
