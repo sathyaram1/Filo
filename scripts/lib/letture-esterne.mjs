@@ -328,12 +328,12 @@ export function avviaConsegna(percorso, { env = process.env, motivo = '' } = {})
  * sessione (session_id dallo stdin) e ne lancia la consegna in sottofondo. Mai un'eccezione, mai un'attesa sul server.
  * @returns {{ esito: string, motivo?: string }}
  */
-export function gancio({ input = {}, env = process.env, nowMs = Date.now(), avvia = avviaConsegna, contesto = contestoLettura } = {}) {
+export function gancio({ input = {}, env = process.env, nowMs = Date.now(), avvia = avviaConsegna, contesto = contestoLettura, origine = origineDelClone } = {}) {
   try {
     if (env.FILO_ROUTINE) return { esito: 'routine' };
     if (!input || typeof input !== 'object' || !puoLeggereFuori(input.tool_name)) return { esito: 'nessuna lettura esterna' };
     // Le cartelle fidate (altre chiamate a git) servono solo a chi legge un percorso: per il resto il motivo si sa subito.
-    const subito = percorsoLetto(String(input.tool_name || ''), input.tool_input || {}) ? null : motivoLettura(input);
+    const subito = percorsoLetto(String(input.tool_name || ''), input.tool_input || {}) ? null : motivoLettura(input, { origine });
     if (subito === '') return { esito: 'nessuna lettura esterna' };
     const cwd = String(input.cwd || env.CLAUDE_PROJECT_DIR || process.cwd());
     const sessione = String(input.session_id || '').trim();
