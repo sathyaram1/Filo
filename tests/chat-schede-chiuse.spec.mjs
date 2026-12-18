@@ -26,7 +26,12 @@ const esitoPerIlModello = async (app, id) => {
   return '';
 };
 
-// Giri del modello; con `riapri` l'id di RIAPRI_SCHEDA lo legge dall'ultimo esito che ha ricevuto.
+// #533 — riaprire viene dopo una lettura di titoli scritti dai siti: la richiesta lo dichiara prima di leggere, come
+// chiede lo strumento al modello. Senza, la riapertura resta un bottone da premere (primo caso).
+const DICHIARA = { id: 'dich', name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'dichiara', uscite: ['scheda'] }) };
+
+// Giri del modello; con `riapri` l'id di RIAPRI_SCHEDA lo legge dall'ultimo esito che ha ricevuto; con `dichiara` il
+// giro dichiara le uscite prima della sua chiamata.
 async function modelloCheRiapre(app, giri) {
   await modelloFinto(app, [{ text: '' }]);
   await app.evaluate((_e, g) => {
