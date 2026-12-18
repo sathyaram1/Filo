@@ -79,26 +79,10 @@ export function rigaBilanci(x) {
   return x.cambi.length ? `${riga} Cambiati: ${x.cambi.join(', ')} (scritto nel recap).` : `${riga} Niente da cambiare.`;
 }
 
-/** I lavori fidati dall'owner che l4 e l5 contano soltanto: li decide la regola del server (#3224). Solo il numero. PURA. */
+/** I lavori fidati dall'owner che l4 conta soltanto: li decide la regola del server (#3224). Solo il numero. PURA. */
 function rigaAllaRegola(x) {
   const n = Number(x && x.allaRegola);
   return Number.isInteger(n) && n > 0 ? [`(${n} su lavori fidati dall'owner: li decide la regola del server, non tu)`] : [];
-}
-
-/** Le richieste L5 dei lavori fidati, una per riga coi file; quelle che restano all'owner lo dicono. PURA. */
-export function righeL5(x) {
-  const righe = [];
-  for (const r of (x && x.richieste) || []) {
-    righe.push(`${r.id}  #${String(r.numero || '').replace(/^#/, '')} (${r.repo}) ${String(r.sha || '').slice(0, 12)} ${r.ramo}: ${(r.controlli || []).join(', ')}`);
-    for (const f of r.file || []) righe.push(`    ${f}`);
-    if (r.fileOltre) righe.push(`    … e altri ${r.fileOltre}`);
-    if (r.allOwner) righe.push(`    resta all'owner: ${r.allOwner.join('; ')}`);
-    if (r.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
-  }
-  if (!righe.length) righe.push('Nessuna richiesta L5 su lavori fidati a catena pulita.');
-  if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
-  righe.push(...rigaAllaRegola(x));
-  return righe;
 }
 
 /** I controlli di sicurezza bocciati sui lavori fidati, col perché. PURA. */
@@ -145,7 +129,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   registro [parole] | spesa | reset <A|B> [annulla]   (l'owner ha resettato la settimana dell'account su claude.ai)
   fermi | costi | interventi [--giorni G]   (fermi sull'owner per tipo ed età; spesa a consumo e costo di un risveglio; cosa ha fatto l'owner)
   posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
-  l5 | l5 approva <id> | l4 | l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
+  l4 | l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (controllo bocciato: solo lavori fidati a catena pulita)
   bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N] | passa <N> [perché]   (giri finiti: fallo passare con un figlio)
   corsia <N> | corsia togli                (fusioni ferme: #N, fidato e coi controlli passati, davanti nella fila delle fusioni; uno alla volta)
   transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)
@@ -696,18 +680,7 @@ export const COMANDI = Object.freeze({
         ...righeSpesa(x.spesa)].join('\n'));
     },
   },
-  // L4, L5 e giri finiti (#2338): il server li accetta solo da un biglietto pulito, su un lavoro fidato a catena pulita.
-  l5: {
-    async esegui({ argv, arg, cred }) {
-      if (arg === 'approva') {
-        if (!argv[2]) { console.error('RIFIUTATO: l5 approva <id della richiesta> (l5 la elenca). Non ho scritto niente.'); return 1; }
-        const r = await chiama(cred, 'l5.approva', { id: String(argv[2]) });
-        return esito(r, (x) => `#${String(x.numero || '').replace(/^#/, '')} (${x.repo}): L5 approvata, esito ${x.result || x.esito || 'registrato'}.`);
-      }
-      const r = await chiama(cred, 'l5.elenco');
-      return esito(r, (x) => righeL5(x).join('\n'));
-    },
-  },
+  // L4 e giri finiti (#2338): il server li accetta solo da un biglietto pulito, su un lavoro fidato a catena pulita.
   l4: {
     async esegui({ argv, arg, cred }) {
       if (arg === 'salta') {
