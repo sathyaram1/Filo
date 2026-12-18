@@ -369,7 +369,9 @@ test('i testi: la verifica piena lancia la lettura, chiusura e chi risolve si fa
   const verifica = ruolo('verifier.md');
   assert.match(verifica, /## La lettura del diff, dopo il tuo verdetto/);
   assert.match(verifica, /`subagent_type: routine-lettura`/);
-  assert.match(verifica, /> Lancia `node scripts\/lettura-diff\.mjs`/, 'il comando si riscrive verso gli strumenti fissati');
+  assert.match(verifica, /col prompt del blocco «La lettura del diff, già pronta»/, '#3416: il prompt e il fascicolo li dà la consegna');
+  assert.doesNotMatch(verifica, /diventa il ruolo che ti stampa/, '#3416: il lettore non lancia un comando per aprire la lettura');
+  assert.match(ruolo('verifier-lettura.md'), /col prompt del blocco «La lettura del diff, già pronta»/);
   assert.match(verifica, /Il diff tu continui a non vederlo/);
   for (const n of ['verifier-chiusura.md', 'resolver.md', 'resolver-ripresa.md', 'lettura-diff.md']) {
     assert.match(ruolo(n), /\*\*Un conto, un posto\.\*\*[\s\S]*\*\*Prove che bastano\.\*\*/, n);
