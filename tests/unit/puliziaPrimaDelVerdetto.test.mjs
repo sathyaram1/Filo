@@ -78,6 +78,11 @@ test('i titoli dei casi li legge lo stesso lettore della sentinella delle frasi,
   assert.equal(stampatiDelFile, lettore.stampatiDelSorgente);
   assert.deepEqual(titoliDeiCasi("suite('r5 gruppo', () => {\n  t.test('r6 sotto', () => {});\n  test('r7 ' + x, () => {});\n  test(\n    'r8 a capo',\n    () => {},\n  );\n});"),
     ['r5 gruppo', 'r6 sotto', 'r7 ', 'r8 a capo']);
+  // Un titolo composto con una costante resta intero: il valore non diventa un caso a sé (#3161).
+  assert.deepEqual(titoliDeiCasi("const X = 'r3 il file';\ntest(`r1 ${X}`, () => {});\ntest('r1 ' + X, () => {});"), ['r1 r3 il file', 'r1 r3 il file']);
+  const prova = 'tests/verifica/42/giro1-r1-r3-misto.spec.mjs';
+  const findings = [{ level: 2, sede: 'i' }, { level: 1, sede: 'i' }, { level: 0, sede: 'e' }];
+  assert.deepEqual(proveDaToglierePrimaDelVerdetto([prova], findings, { [prova]: "const X = 'r3 il file';\ntest(`r1 ${X}`, () => {});\n" }).flatMap((f) => f.casi), []);
 });
 
 test('#1202.2 la fermata la decidono livello e segno, mai la domanda: un 2 col ?! ferma e il `?` di livello 1 resta con la sua prova', () => {

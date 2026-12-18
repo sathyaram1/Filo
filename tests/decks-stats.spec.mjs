@@ -9,6 +9,7 @@
 // la probabilità è un caso deterministico al 100%.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 const CARDS = {
   'c-bolt': {
@@ -95,6 +96,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 // Mazzo seminato: Bolt (1,50 €), Dragon (0,90 €) e una Mountain (0,10 €).

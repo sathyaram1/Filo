@@ -8,6 +8,7 @@ import { isAbsolute, resolve } from 'node:path';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { scaricaPayload, cartellaConsegna, scriviRispostaVerifica, PAYLOAD_IN_STAMPA_MAX } from '../../scripts/lib/consegna-file.mjs';
 import { rispostaSuFile } from '../../scripts/dispatch.mjs';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 
 const BASE = cartellaTemporanea('filo-consegna-test-');
 const ROOT = resolve(BASE, 'progetto');
@@ -87,7 +88,7 @@ test('la risposta di --record-verifier si salva intera nella cartella della cons
 });
 
 test('dispatch salva la risposta del verdetto dopo averla stampata', () => {
-  const src = readFileSync(resolve(import.meta.dirname, '..', '..', 'scripts', 'dispatch.mjs'), 'utf8');
+  const src = sorgenteDispatch(resolve(import.meta.dirname, '..', '..'));
   const ramo = src.slice(src.indexOf("flag === '--record-verifier'"), src.indexOf("flag === '--record-fixed'"));
   assert.match(ramo, /rispostaSuFile\(\(\) => scriviRispostaVerifica\(ROOT, risposta\)\)/);
 });

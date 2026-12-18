@@ -18,6 +18,8 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { neiRiquadri, statoDi, conta, clicca, scrivi, tastieraDi } from './helpers/riquadri.mjs';
 
+// Il tasto apre il riquadro con Traduci: quello della spiegazione estesa su un sito apre la chat della home (#2259), e
+// la posa del riquadro è la stessa.
 // Sui siti il riquadro sta nello strato sopra la scheda (#1509.1): le misure si prendono lì, nel mondo dei content
 // script, in px della vista; sulle pagine di Filo è nel documento e le stesse funzioni lo trovano lì.
 const valuta = (app, page, fn, frame = null) => neiRiquadri(app, page, fn, null, frame);
@@ -38,7 +40,7 @@ async function preparaProvider(app, attesaMs = 4000) {
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.TRANSLATE_SELECTION]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     const pezzi = Array.from({ length: 12 }, (_, i) =>
@@ -338,7 +340,7 @@ test('Alt+E su una parola in basso in una pagina vera: la riga per scrivere rest
   // Quello che fa Alt+E dopo aver riconosciuto il tasto.
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
 
   await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBeGreaterThan(0);
@@ -475,7 +477,7 @@ test('selezione che prosegue sotto la piega: il riquadro nasce dentro lo schermo
 
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
 
   await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBeGreaterThan(0);
@@ -725,7 +727,7 @@ for (const alto of [130, 180, 240]) {
 
     await app.evaluate(({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-      globalThis.__filoShortcuts.dispatch('explain-selection', win);
+      globalThis.__filoShortcuts.dispatch('translate-selection', win);
     });
 
     await expect.poll(() => conta(app, page, '.sn-popup', frame), { timeout: 10_000 }).toBeGreaterThan(0);
@@ -830,7 +832,7 @@ for (const alto of [240, 300, 340, 420]) {
 
     await app.evaluate(({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-      globalThis.__filoShortcuts.dispatch('explain-selection', win);
+      globalThis.__filoShortcuts.dispatch('translate-selection', win);
     });
 
     await expect.poll(() => conta(app, page, '.sn-popup', frame), { timeout: 10_000 }).toBeGreaterThan(0);
@@ -893,7 +895,7 @@ for (const largo of [320, 280]) {
 
     await app.evaluate(({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-      globalThis.__filoShortcuts.dispatch('explain-selection', win);
+      globalThis.__filoShortcuts.dispatch('translate-selection', win);
     });
 
     await expect.poll(() => conta(app, page, '.sn-popup', frame), { timeout: 10_000 }).toBeGreaterThan(0);
@@ -1246,7 +1248,7 @@ test('aperta con la scorciatoia: si può scrivere la domanda dopo senza toccare 
 
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
 
   await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBeGreaterThan(0);
@@ -1309,7 +1311,7 @@ test('la parola su cui hai chiesto la spiegazione resta scoperta', async ({ app,
 
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
   await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBeGreaterThan(0);
   await expect.poll(() => testoDi(app, page, '.sn-popup .sn-popup-meta'), { timeout: 20_000 }).toContain('€');
@@ -1357,7 +1359,7 @@ test('zoom al massimo con la parola in basso: la riga per scrivere sta dentro il
 
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
   await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBeGreaterThan(0);
   await expect.poll(() => testoDi(app, page, '.sn-popup .sn-popup-meta'), { timeout: 20_000 }).toContain('€');
@@ -1500,7 +1502,7 @@ for (const alto of [420, 320, 240]) {
 
     await app.evaluate(({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-      globalThis.__filoShortcuts.dispatch('explain-selection', win);
+      globalThis.__filoShortcuts.dispatch('translate-selection', win);
     });
     await expect.poll(() => conta(app, page, '.sn-popup', frame), { timeout: 10_000 }).toBeGreaterThan(0);
     await expect.poll(() => testoDi(app, page, '.sn-popup .sn-popup-meta', frame), { timeout: 20_000 }).toContain('€');

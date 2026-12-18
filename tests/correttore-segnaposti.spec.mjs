@@ -40,6 +40,7 @@ async function apri(app, openTab, testServer, opz = {}) {
       apiKeys: { openrouter: 'k-test' },
       models: { [C.ACTIONS.SPELLCHECK_SEMANTIC]: 'deepseek-flash', [C.ACTIONS.SPELLCHECK_CONTEXT]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
+      ...(opz.tema ? { theme: opz.tema } : {}),
       featureFlags: { spellcheck: true, spellcheckContext: opz.suggerimenti !== false },
       correttore: { modelloErrori: true, ripetizioni: true, pausaRagionatoMs: 1000, segnaposti: opz.segnaposti !== false, segnapostiWeb: opz.web !== false },
     });
@@ -142,7 +143,50 @@ for (const campo of ['#ta', '#ce']) {
 const RIGA_1 = 'Ieri sera a cena parlavamo di storia con gli amici di sempre, e ricordavo che ';
 const testoDi = (page) => page.locator('#ta').evaluate((el) => ({ testo: el.value, cursore: el.selectionStart }));
 
-test('sopra le parole della riga prima il valore è velato e il clic va al testo; col puntatore sulle x si sveglia e si mette', async ({ app, openTab, testServer }) => {
+// #1448.11, D-168: sopra le parole della riga prima il valore le copre e si legge come sulla prima riga.
+const ASPETTO = ['opacity', 'color', 'background-color', 'border-top-color', 'box-shadow', 'font-size', 'font-weight'];
+const FRASE_1448_11 = `${RIGA_1}l'America l'hanno scoperta nel 14xx.`;
+async function valoreSullaSecondaRiga({ app, openTab, testServer }, tema) {
+  {
+    const page = await apri(app, openTab, testServer, { ragionato: { '14xx': [COLOMBO] }, tema });
+    await page.waitForFunction((t) => document.documentElement.dataset.snTheme === t, tema, { timeout: 8000 });
+    const ta = page.locator('#ta');
+    await ta.click();
+    await page.keyboard.type("l'America l'hanno scoperta nel 14xx. ");
+    const v = valore(page, '1492');
+    await expect(v).toBeVisible({ timeout: 8000 });
+    await expect(v).not.toHaveClass(/sn-sopra-testo/);
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(400);
+    const primaRiga = await stileDelSegno(v, ASPETTO);
+    expect(Number(primaRiga.opacity)).toBe(1);
+
+    await ta.fill('');
+    await ta.click();
+    await page.keyboard.type(FRASE_1448_11);
+    await page.keyboard.press('End');
+    await expect(v).toBeVisible({ timeout: 8000 });
+    await expect(v).toHaveClass(/sn-sopra-testo/);
+    // Il puntatore lontano dalle x: il valore si legge senza passarci sopra.
+    await page.mouse.move(5, 5);
+    await expect(v).not.toHaveClass(/sn-sveglio/);
+    await page.waitForTimeout(400);
+    expect(await stileDelSegno(v, ASPETTO)).toEqual(primaRiga);
+    const [x, b] = [await riquadroDelSegno(ocra(page, '14xx')), await v.boundingBox()];
+    expect(b.y + b.height, 'sopra le x').toBeLessThanOrEqual(x.y + 2);
+    await page.screenshot({ path: `tests/.shots/1448-11-valore-seconda-riga-${tema}.png`, clip: { x: 0, y: 40, width: 820, height: 200 } }).catch(() => {});
+  }
+}
+
+test('sulla seconda riga il valore copre la parola sopra e si legge come sulla prima, subito (tema chiaro)', async ({ app, openTab, testServer }) => {
+  await valoreSullaSecondaRiga({ app, openTab, testServer }, 'light');
+});
+
+test('sulla seconda riga il valore copre la parola sopra e si legge come sulla prima, subito (tema scuro)', async ({ app, openTab, testServer }) => {
+  await valoreSullaSecondaRiga({ app, openTab, testServer }, 'dark');
+});
+
+test('sopra le parole della riga prima il valore lascia il clic al testo; col puntatore sulle x si sveglia e si mette', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, { ragionato: { '14xx': [COLOMBO] } });
   const scritto = `${RIGA_1}l'America l'hanno scoperta nel 14xx, e allora abbiamo cominciato a discutere di chi ci fosse arrivato davvero per primo. `;
   await page.locator('#ta').click();
@@ -202,7 +246,7 @@ test('sulla prima riga di un campo senza margine il valore sta dentro il campo, 
   await expect(page.locator('#ta')).toHaveValue(SCRITTO_1.replace('14xx', '1492'));
 });
 
-test('sulla prima riga con parole sotto il valore sta sotto velato; in un campo alto una riga accanto alle x: il clic resta al testo e alla pagina', async ({ app, openTab, testServer }) => {
+test('sulla prima riga con parole sotto il valore sta sotto e lascia il clic al testo; in un campo alto una riga accanto alle x: il clic resta al testo e alla pagina', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, { ragionato: { '14xx': [COLOMBO] }, html: SENZA_MARGINE });
   const scritto = "Scoperta nel 14xx dagli spagnoli.\nSotto ci sono altre parole lunghe abbastanza da stare sotto le x del segnaposto. ";
   await page.locator('#ta').click();
@@ -700,12 +744,6 @@ test('il menu aperto sulle x della regola prima della rilettura mostra la ricerc
   await ilMenuSegueLaRicerca({ app, openTab, testServer }, 'correttore-segnaposti-menu-segue');
 });
 
-test.describe('col menu disegnato nella pagina', () => {
-  test.use({ stratoDelMenu: false });
-  test('il menu aperto sulle x della regola prima della rilettura si riempie anche lì', async ({ app, openTab, testServer }) => {
-    await ilMenuSegueLaRicerca({ app, openTab, testServer }, 'correttore-segnaposti-menu-segue-pagina');
-  });
-});
 
 test('il menu aperto sulle x della regola prima della rilettura, con la ricerca fallita, offre «Cerca di nuovo» che trova il valore', async ({ app, openTab, testServer }) => {
   const { page, menu } = await menuSulleXDellaRegola(app, openTab, testServer, { reteGiu: true });

@@ -1,6 +1,6 @@
 // #1053 — lo strato del menu del tasto destro: una vista di Filo sopra la scheda, fuori dal documento del sito, che si
 // apre nel punto del tasto destro (anche con la pagina ingrandita e dentro un riquadro) e si chiude da sola.
-// Acceso di serie (#1055). Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
+// L'unico posto del menu (#1055, #1056). Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
 
 import { test, expect } from './fixtures/electron.mjs';
 import { paginaDelloStrato, statoDelloStrato } from './helpers/menuContestuale.mjs';
@@ -198,20 +198,5 @@ test.describe('strato acceso', () => {
     await apri();
     await shell.evaluate((id) => window.filoShell.tabs.close(id), primo);
     await chiuso(app);
-  });
-});
-
-test.describe('strato spento', () => {
-  test.use({ stratoDelMenu: false });
-
-  test('nessuno strato, e il tasto destro non lo apre', async ({ app, openTab, testServer }) => {
-    const { page } = await apriSito(openTab, testServer);
-    const p = await centro(page, '#bersaglio', 1);
-    await clicDestro(page, p);
-    await page.waitForTimeout(500);
-    const s = await statoDelloStrato(app);
-    expect(s.acceso).toBe(false);
-    expect(s.vista).toBe(null);
-    expect(app.windows().some((w) => w.url().startsWith('filo://menu/'))).toBe(false);
   });
 });

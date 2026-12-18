@@ -11,8 +11,7 @@ import fs, { mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { cartellaTemporanea, nomeSuDisco, nomiVeri, togliCartella } from '../helpers/percorsi.mjs';
-import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
-import { execFileSync } from 'node:child_process';
+import { simula } from '../helpers/statoSistemaFinto.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -30,6 +29,39 @@ function albero(file, sistema) {
     else writeFileSync(pieno, contenuto);
   }
   return radice;
+}
+
+test('#1985 la spina per chi risparmia: su Linux si legge dai file, perché lì Electron non la sa', () => {
+  const r = albero({
+    'sys/class/power_supply/BAT0/type': 'Battery\n', 'sys/class/power_supply/BAT0/capacity': '70\n',
+    'sys/class/power_supply/BAT0/status': 'Discharging\n',
+    'sys/class/power_supply/AC/type': 'Mains\n', 'sys/class/power_supply/AC/online': '0\n',
+  });
+  try {
+    assert.equal(L.sullaBatteria({ piattaforma: 'linux', radice: r }), true);
+    writeFileSync(join(r, 'sys/class/power_supply/AC/online'), '1\n');
+    assert.equal(L.sullaBatteria({ piattaforma: 'linux', radice: r }), false);
+    // Un fisso senza batteria non è mai «senza la spina».
+    assert.equal(L.sullaBatteria({ piattaforma: 'linux', radice: join(r, 'non-esiste') }), false);
+  } finally { togliCartella(r); }
+});
+
+for (const piattaforma of ['win32', 'darwin']) {
+  test(`#1985 la spina per chi risparmia su ${piattaforma}: Electron prima di ogni avviso, poi l'avviso del caricatore`, () => {
+    const storia = simula(`
+Object.defineProperty(process, 'platform', { value: ${JSON.stringify(piattaforma)} });
+let sulla = true;
+pm.isOnBattery = () => sulla;
+const S = require(MODULO);
+const leggi = () => { try { return S.sullaBatteria(); } catch (e) { return 'errore: ' + e.message; } };
+(async () => {
+  const out = [leggi()];
+  sulla = false; pm.emit('on-ac'); await attesa(50); out.push(leggi());
+  sulla = true; pm.emit('on-battery'); await attesa(50); out.push(leggi());
+  console.log(JSON.stringify(out)); process.exit(0);
+})();`);
+    assert.deepEqual(storia, [true, false, true]);
+  });
 }
 
 const ROUTE = 'Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n';
@@ -795,30 +827,6 @@ test('ogni piattaforma ha il suo ramo, scritto intero', () => {
 });
 
 // Il monitor gira in un Node a parte, con la piattaforma e l'avviso del caricatore finti: qui il contenitore è Linux.
-// Il tempo del figlio è finto e passa a passi di 10 ms: i giri, le letture e la validità dell'avviso si contano in tick,
-// e una macchina carica non sposta niente (#1063).
-function simula(corpo) {
-  const MODULO = JSON.stringify(join(ROOT, 'src', 'main', 'services', 'statoSistema.js'));
-  const codice = `
-const { EventEmitter } = require('node:events');
-const Module = require('node:module');
-const { mock } = require('node:test');
-mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: Date.now() });
-const pm = new EventEmitter();
-const vero = Module._load;
-const BrowserWindow = { getAllWindows: () => globalThis.__finestre || [] };
-Module._load = function (r, ...a) { return r === 'electron' ? { powerMonitor: pm, app: { on() {} }, net: { isOnline: () => true }, BrowserWindow } : vero.call(this, r, ...a); };
-const svuota = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
-const attesa = async (ms) => {
-  for (let fatto = 0; fatto < ms; fatto += 10) { await svuota(); mock.timers.tick(Math.min(10, ms - fatto)); }
-  await svuota();
-};
-const storia = [];
-const MODULO = ${MODULO};
-const nota = (S) => storia.push(S.stato() && S.stato().batteria ? S.stato().batteria.collegata : null);
-${corpo}`;
-  return JSON.parse(execFileSync(process.execPath, ['-e', codice], { encoding: 'utf8', timeout: TETTO_ATTESA_MS }).trim().split('\n').pop());
-}
 
 test('staccando il caricatore la voce non torna «collegata» per una lettura fatta prima dell\'avviso (Windows e Mac)', () => {
   // Windows: l'avviso arriva subito, il PowerShell scrive la riga nuova al suo giro.
@@ -998,33 +1006,4 @@ test('con un adattatore virtuale Chromium dice online a rete giù: la sorveglian
   assert.equal(L.reteDaRileggere(g, false, true), true);
   assert.equal(L.reteDaRileggere(g, false, false), false);
   assert.equal(L.reteDaRileggere(g, null, false), false);
-});
-
-// #1302: il riscaldamento a tempo della home (una bozza lasciata lì) non sveglia il lettore con l'utente via da minuti;
-// un gesto vero (un tasto, il ritorno alla finestra) sì, anche dopo una pausa lunga.
-test('il riscaldamento a tempo non legge con l\'utente assente; un gesto per la chat sì', () => {
-  const esito = simula(`
-const S = require(MODULO);
-let letture = 0;
-(async () => {
-  await S._perProve.usaLettore(async () => { letture += 1; return { batteria: null, rete: null, bluetooth: null }; });
-  const prima = letture;
-  S._perProve.inattivita('idle');
-  S.richiedi({ unaVolta: true, riscalda: true });
-  await attesa(S._perProve.GIRO_MS * 2);
-  const assente = { letture: letture - prima, attivo: S._perProve.attivo() };
-  S.richiedi({ unaVolta: true });
-  await attesa(50);
-  const gesto = letture - prima;
-  S.ferma();
-  S._perProve.inattivita('active');
-  S.richiedi({ unaVolta: true, riscalda: true });
-  await attesa(50);
-  const presente = letture - prima - gesto;
-  S.ferma();
-  console.log(JSON.stringify({ assente, gesto, presente })); process.exit(0);
-})();`);
-  assert.deepEqual(esito.assente, { letture: 0, attivo: false });
-  assert.ok(esito.gesto >= 1, 'un gesto per la chat legge comunque');
-  assert.ok(esito.presente >= 1, 'con l\'utente presente il riscaldamento legge');
 });

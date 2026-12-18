@@ -82,7 +82,7 @@ class ChiusuraSchede {
     return (tab) => {
       if (!tab) return '';
       if (tab.bloccata) return 'bloccata';
-      if (tab.formDirty || this._invioNonTenuto(tab)) return 'testo';
+      if (this._testoNonInviato(tab)) return 'testo';
       return this._sempreAperta(tab) ? 'sempre' : '';
     };
   }

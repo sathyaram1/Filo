@@ -4,7 +4,7 @@
 module.exports = function register(on, ctx) {
   const {
     MSG, handleAIRequest, getEffectiveSettings, modelForAction, buildAttemptChain,
-    providerRouting, openWeightsBlockReason, modelGate, avvisiFuoriPolitica,
+    providerRouting, openWeightsBlockReason, modelGate,
     Defaults, isAdmin, broadcastToTabs, controllaUscita: portaUscite, ricordaLettoDallAiuto, segnaLetturaAiuto, winOf,
     segnaPaginaDiFiloNellAiuto,
   } = ctx;
@@ -14,8 +14,8 @@ module.exports = function register(on, ctx) {
   require('../fontiSegnaposto');
   const ContatoriSicurezza = require('../contatoriSicurezza');
   const ContatoriServizio = require('../contatoriServizio');
-  const { daPaginaNonDiFilo } = require('./origine');
-  const { mittenteDavanti } = require('../davantiAgliOcchi');
+  const { daPaginaNonDiFilo, daUnSito } = require('./origine');
+  const { richiestaAIDaUnSito } = require('../impostazioniPerOrigine');
   // Ogni blocco della porta si conta fra le uscite fermate (#1474), qualunque porta arrivi da ctx.
   const controllaUscita = ContatoriSicurezza.contaUscite(portaUscite);
 
@@ -97,6 +97,12 @@ module.exports = function register(on, ctx) {
     if (msg.anticipata === true) return immagine ? 'immagine' : 'testo';
     if ((msg.action === A.EXPLAIN || DEL_CORRETTORE.has(msg.action)) && msg.suRichiesta !== true) return 'testo';
     return null;
+  }
+  // I titoli e i riassunti dell'Editor partono da soli; «Rigenera» è una richiesta (#1433).
+  const DELL_EDITOR = new Set([SN_CONST.ACTIONS.EDITOR_TITLE, SN_CONST.ACTIONS.EDITOR_SUMMARY]);
+  const precalcolo = (msg) => Boolean(partenzaDaSola(msg) || (msg && DELL_EDITOR.has(msg.action) && msg.rigenera !== true));
+  async function inLeggera() {
+    try { return require('../impostazioniEffettive').leggeraPer(await getEffectiveSettings()); } catch (_) { return false; }
   }
   const incognitoDi = (sender) => Boolean(winOf && winOf(sender)?._filoTabs?.incognito);
   const paginaDi = (sender) => String(sender?.tab?.url || sender?.url || '');
@@ -200,33 +206,8 @@ module.exports = function register(on, ctx) {
     }
   }
 
-  // Gli avvisi fuori politica in coda (#1478.1) li prende solo la pagina davanti agli occhi, nel suo frame principale:
-  // un riquadro, una scheda dietro o la home pronta in riserva li toglierebbero a chi li deve vedere.
-  on(MSG.AVVISI_IN_CODA, async (msg, sender) => {
-    const principale = !(sender && sender.frame && sender.frame.parent);
-    const davanti = !!sender && !sender.strato && principale && mittenteDavanti(sender, msg && msg.fuoco);
-    if (!davanti || !avvisiFuoriPolitica) return { ok: true, avvisi: [] };
-    const id = typeof (msg && msg.id) === 'string' ? msg.id : '';
-    // La scheda che li chiede è davanti: un avviso che lei dice già in un altro modo (la riga del ripiego) non esce.
-    return { ok: true, avvisi: avvisiFuoriPolitica.prendi(id, { scheda: sender.wc }) };
-  });
-
   const tettoAutomatiche = require('../tettoAutomatiche').crea();
-  const { spingiAllaScheda } = require('../impostazioniPerOrigine');
-  // Il tetto avvisa una volta per pausa, nella scheda che l'ha toccato: chi legge sa perché qualcosa si è fermato.
-  function fermataDalTetto(msg, sender) {
-    const wc = sender && sender.wc;
-    const fermo = tettoAutomatiche.passa(msg, wc);
-    if (!fermo) return null;
-    const I18n = globalThis.SN_I18N;
-    const frase = I18n ? I18n.t(`toast_tetto_${fermo.gruppo}`, fermo.tetto) : `${fermo.gruppo}: ${fermo.tetto}`;
-    if (fermo.primo) {
-      try { spingiAllaScheda(wc, { type: MSG.SHOW_TOAST, text: frase, duration: 9000 }, { inVista: true }); } catch (_) {}
-      try { globalThis.SN_CONTATORI_MAIN?.erroreVisto('avviso:tetto_automatiche'); } catch (_) {}
-      ContatoriSicurezza.misura('tetto', `automatiche_${fermo.gruppo}`);
-    }
-    return { ok: false, code: 'TROPPE_AUTOMATICHE', error: frase };
-  }
+  const fermataDalTetto = (msg, sender) => tettoAutomatiche.ferma(msg, sender && sender.wc);
 
   // #1448 — la ricerca di un segnaposto del correttore: le fonti le prende il main (Wikipedia e Wikidata, poi il web se
   // è acceso), il modello del controllo ragionato ne legge il valore, e la riga torna con la fonte vera. Da una pagina
@@ -355,7 +336,17 @@ module.exports = function register(on, ctx) {
     }
   });
   async function richiestaAI(msg, sender, origin, diretta) {
+    // Da un sito solo le funzioni di Filo, col prompt che compone il main e senza lo stile dell'utente (#592.3).
+    if (daUnSito(origin, sender)) {
+      const pulito = richiestaAIDaUnSito(msg && msg.action, msg && msg.payload);
+      if (!pulito) return { ok: false, code: 'forbidden', error: 'forbidden' };
+      msg = { ...msg, payload: pulito };
+      diretta = { ...diretta, daUnSito: true };
+    }
     const tipo = partenzaDaSola(msg);
+    // In modalità leggera (#3148) ciò che partirebbe da solo aspetta che l'utente lo chieda: la pagina lo tratta come
+    // il livello di privacy che chiede prima, e la stessa cosa chiesta parte.
+    if (precalcolo(msg) && await inLeggera()) return { ok: false, code: 'CHIEDI_PRIMA', motivo: 'leggera' };
     let motivo = await chiedePrima(msg, sender, tipo);
     if (tipo === 'immagine' && msg.payload && msg.payload.automatica) motivo = await immagineFerma(msg, sender, motivo);
     if (motivo) {
@@ -419,7 +410,7 @@ module.exports = function register(on, ctx) {
     // `conSeguito`: la pagina ha «Continua» sotto la risposta, e una tagliata senza testo le arriva con la nota (#1302).
     const conSeguito = !intera && msg && msg.conSeguito === true;
     const chiedi = daSola
-      ? () => AC.comeAnticipata(() => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, intera, conSeguito }))
+      ? () => AC.comeAnticipata(() => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, intera, conSeguito, daUnSito: diretta.daUnSito === true }))
       : valuta ? () => chiediValuta(msg.payload, origin, sender, diretta)
         : () => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, noCache, intera, conSeguito, ...diretta });
     const K = globalThis.SN_WALLET_MAIN;
@@ -1219,7 +1210,9 @@ module.exports = function register(on, ctx) {
         // lo fa dare al momento dell'invio, da `ottieniIdToken` (vedi l'init
         // della coda in handlers/misc.js).
         const invokeAI = ({ action, payload }) => handleAIRequest({ action, payload, origin, intera: true });
-        const r = await PathsCollector.collectAndSave({ session: msg.payload?.session, invokeAI });
+        // La porta vede ciò che l'Aiuto ha letto da questa pagina: lo stesso `sender` della sessione che si condivide.
+        const porta = (percorso) => controllaUscita(percorso, { sender });
+        const r = await PathsCollector.collectAndSave({ session: msg.payload?.session, invokeAI, porta });
         if (r?.saved) console.info('[Filo] percorso in coda:', r.id, r.intent);
       } catch (e) { console.warn('[Filo] save_path failed', e); }
     })();

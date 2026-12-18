@@ -382,7 +382,9 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
   const indirizzo = (comeApertura(tipo) || comeLettura(tipo)) ? globalThis.SN_ACTION_LEVELS.indirizzoDi(action) : '';
   const delComando = tipo === 'ESEGUI_COMANDO' ? Exfil.indirizziDelComando(action) : [];
   let memoria = '';
-  if (comeApertura(tipo) || tipo === 'CERCA_WEB' || tipo === 'IMMAGINI_WEB' || comeLettura(tipo) || delComando.length) {
+  // #783 — il testo scritto in un'altra applicazione si confronta anche con quello che Filo sa dell'utente.
+  const scriveAltrove = tipo === 'USA_COMPUTER' && !!String(action.testo ?? action.text ?? '').trim();
+  if (comeApertura(tipo) || tipo === 'CERCA_WEB' || tipo === 'IMMAGINI_WEB' || comeLettura(tipo) || delComando.length || scriveAltrove) {
     const riservato = [indirizzo, ...delComando].filter(Boolean).map((u) => PageRead.materialeRiservato(u));
     memoria = [await navExfilCorpus(), ...riservato].filter(Boolean).join('\n');
   }
@@ -646,9 +648,10 @@ async function primaVoltaDelTerminale() {
 
 // #874 — l'azione della chat nella forma che capiscono i tasti della home: il tipo dice cosa, il resto passa.
 // L'indirizzo Bluetooth no: vale solo per i tasti di Filo, e a scriverlo qui sarebbe il modello, che sceglie un
-// dispositivo mentre la conferma ne nomina un altro (#2394.1).
+// dispositivo mentre la conferma ne nomina un altro (#2394.1). Nemmeno la password di una rete (#2400): si scrive solo
+// nell'app Wi-Fi, mai nella chat che il modello legge.
 function richiestaDiSistema(type, action) {
-  const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, ...resto } = action || {};
+  const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, password, ...resto } = action || {};
   return { ...resto, cosa: type === 'VOLUME' ? 'volume' : type === 'WIFI' ? 'wifi' : 'bluetooth' };
 }
 

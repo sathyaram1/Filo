@@ -335,107 +335,6 @@ html, body {
   color: var(--sn-muted);
 }
 
-.sn-history-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-/* Le voci fuori schermo non si impaginano: ogni lettera della ricerca e ogni lotto disegnato scorrendo impaginavano
-   cento risposte lunghe per mostrarne otto. L'altezza stimata vale finché la voce non è stata vista. */
-.sn-history-item {
-  border: 1px solid var(--sn-border);
-  border-radius: var(--sn-radius);
-  padding: 12px;
-  background: var(--sn-bg);
-  content-visibility: auto;
-  contain-intrinsic-size: auto 160px;
-}
-
-.sn-history-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 11px;
-  color: var(--sn-muted);
-  margin-bottom: 6px;
-}
-
-.sn-history-meta-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-/* Richiesta servita da un fornitore escluso dalla politica sui modelli. Sta accanto al nome di chi
-   ha servito, perché è quel nome a essere il problema. */
-.sn-history-policy-warn {
-  margin-left: 8px;
-  color: var(--sn-error);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: help;
-}
-
-/* Quota di testo in ingresso riusata da una richiesta precedente: dato di servizio, discreto accanto
-   al costo, si spiega al passaggio del mouse (pagina consultata di rado). */
-.sn-history-reuse {
-  white-space: nowrap;
-  cursor: help;
-  border-bottom: 1px dotted var(--sn-border);
-}
-
-.sn-history-reuse:hover {
-  color: var(--sn-fg);
-}
-
-/* Tempi del turno: come il riuso, dato di servizio che si spiega al passaggio del mouse. */
-.sn-history-timing {
-  white-space: nowrap;
-  cursor: help;
-  border-bottom: 1px dotted var(--sn-border);
-}
-
-.sn-history-timing:hover {
-  color: var(--sn-fg);
-}
-
-.sn-history-remove {
-  border: none;
-  background: none;
-  color: var(--sn-muted);
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: var(--sn-radius);
-  opacity: 0;
-  transition: opacity calc(0.12s * var(--sn-motion, 1)) ease, color calc(0.12s * var(--sn-motion, 1)) ease, background calc(0.12s * var(--sn-motion, 1)) ease;
-}
-
-.sn-history-item:hover .sn-history-remove,
-.sn-history-remove:focus-visible {
-  opacity: 1;
-}
-
-.sn-history-remove:hover {
-  color: var(--sn-fg);
-  background: var(--sn-hover);
-}
-
-.sn-history-input {
-  font-size: 12px;
-  color: var(--sn-muted);
-  margin-bottom: 6px;
-  white-space: pre-wrap;
-}
-
-.sn-history-output {
-  font-size: 13px;
-  white-space: pre-wrap;
-}
-
 .sn-toolbar {
   display: flex;
   gap: 12px;
@@ -740,6 +639,8 @@ section:has(#rifiutateList) .sn-spell-add-row {
 /* Sotto la pillola, non dentro: il modello resta scelto ma la funzione con lui non parte. */
 .sn-chain-warn, .sn-chain-msg { color: var(--sn-error); font-size: 12px; line-height: 1.4; margin-top: 4px; }
 .sn-chain-warn p { margin: 2px 0 0; }
+/* Un avviso ripete quello che l'utente ha scritto: una riga lunga senza spazi va a capo, non allarga la pagina (#1275). */
+.sn-page [role="alert"], .sn-chain-warn { overflow-wrap: anywhere; }
 /* Il costo di un uso accanto al modello (#819): piccolo e tenue, la spiegazione sta nell'hover. */
 .sn-chain-cost { color: var(--sn-muted); font-size: 11px; white-space: nowrap; padding: 0 4px 0 2px; cursor: help; }
 /* Il campo largo quanto il nome, non quanto `size` (che conta caratteri larghi): lo spazio avanzato fa posto alla

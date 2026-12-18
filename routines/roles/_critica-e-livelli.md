@@ -51,7 +51,8 @@ Provato: incolla immagine, trascinamento, 10.000 caratteri, tema scuro. Funziona
     Con la scorciatoia di salvataggio, uguale.
 [e] La pagina Preferenze aperta in due schede cancella le modifiche fatte nell'altra: c'era già su main, per tutte le pagine.
 [e] Nell'editor, che il ramo modifica, il contatore delle parole conta due volte le parole col trattino: c'era già su main.
-[1i?] Il bordo del riquadro è grigio freddo: caldo come il resto di Filo? Scelta di gusto; consiglio caldo.
+[1i] Il bordo del riquadro è grigio freddo, il resto di Filo è caldo: le due forme costano poco, vanno costruite tutte e due e messe in prova, partendo dal caldo.
+[2i?] Le note salvate cambiano formato: quelle vecchie si convertono o restano come sono? Dati dell'utente; consiglio convertirle tenendo una copia.
 [1i] Con la finestra sotto i 300 pixel il menu esce dallo schermo.
 ```
 
@@ -115,6 +116,17 @@ Provato: incolla immagine, trascinamento, 10.000 caratteri, tema scuro. Funziona
   Se la risposta dice che il lavoro passa, togli solo le prove che lei elenca
   (i rilievi che il server ha messo da parte); se non ne elenca, dopo il
   verdetto il ramo non si tocca più.
+- **Le prove contestate le decidi tu.** Chi ha corretto può consegnare con una
+  prova del giro rossa che dichiara sbagliata (controlla la cosa sbagliata, non
+  la porta del rilievo): resta com'era, e le istruzioni te la elencano in fondo
+  col suo perché. Decidi su ognuna e scrivi la decisione nel riassunto: se era
+  sbagliata la correggi tenendo la porta del rilievo per cui era nata (stessi
+  titoli dei casi, rossa su quella porta finché il codice non la chiude); se la
+  porta è ancora aperta aveva ragione, ed è un rilievo come ogni prova rossa di
+  un giro passato. Ogni prova di un giro passato che cambi, rinomini o togli, o
+  di cui cambi un aiuto, la registrazione la scrive da sé in una riga in cima
+  alla critica: la leggono il controllo di sicurezza, chi verifica dopo e
+  l'owner.
 - **Prima di registrare porta la directory a un commit**
   (`git add -A && git commit -m "verifica #<numero> giro <k>: prove"`): il
   salvataggio automatico parte solo da un Edit o da un Write, non da un `rm` o

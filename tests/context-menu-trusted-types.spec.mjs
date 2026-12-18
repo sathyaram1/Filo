@@ -81,14 +81,15 @@ test('Trusted Types: il tasto destro dentro un riquadro della pagina apre il men
   await menuCompleto(menuDi(frame));
 });
 
-test('Trusted Types: la spiegazione di una parola si apre e mostra la risposta formattata', async ({ app, openTab, testServer }) => {
+// Il riquadro in streaming col tasto di Traduci: quello della spiegazione estesa su un sito apre la chat della home (#2259).
+test('Trusted Types: il riquadro di una parola si apre e mostra la risposta formattata', async ({ app, openTab, testServer }) => {
   const page = await apri(openTab, testServer, CSP['come accounts.google.com']);
   await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.TRANSLATE_SELECTION]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     const pezzi = ['Un **account** è ', 'il tuo profilo su un servizio.'];
@@ -107,7 +108,7 @@ test('Trusted Types: la spiegazione di una parola si apre e mostra la risposta f
     getSelection().removeAllRanges(); getSelection().addRange(r);
   });
   await app.evaluate(({ BrowserWindow }) => {
-    globalThis.__filoShortcuts.dispatch('explain-selection', BrowserWindow.getAllWindows().find((w) => w._filoTabs));
+    globalThis.__filoShortcuts.dispatch('translate-selection', BrowserWindow.getAllWindows().find((w) => w._filoTabs));
   });
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup'))?.testo ?? '', { timeout: 10_000 }).toContain('il tuo profilo su un servizio');
   const grassetto = await statoDi(app, page, '.sn-popup strong');

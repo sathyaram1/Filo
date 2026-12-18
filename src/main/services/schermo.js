@@ -465,9 +465,13 @@ function crea({ sistema = null } = {}) {
     const tutto = acceso(settings);
     const richiesta = String(action.finestra ?? action.nome ?? '').trim();
     const scegliIn = (elencate) => {
+      // #1007 — la finestra di un'applicazione segnata «mai» non si elenca e non si guarda: qui il sistema dà solo il
+      // titolo, e il nome dell'applicazione si cerca lì dentro.
+      const P = globalThis.SN_APP_PERMESSE;
+      const ammesse = P ? elencate.voci.filter((v) => v.filo || v.tipo !== 'finestra' || P.statoDi(settings, v.nome) !== 'mai') : elencate.voci;
       // «Quella che l'utente ha davanti», nell'elenco che legge il modello, è la pagina della richiesta, non il fuoco.
-      const sua = scegliFilo(elencate.voci, 'filo', da || {});
-      const voci = sua ? elencate.voci.map((v) => (v.filo ? { ...v, attiva: v === sua.voce } : v)) : elencate.voci;
+      const sua = scegliFilo(ammesse, 'filo', da || {});
+      const voci = sua ? ammesse.map((v) => (v.filo ? { ...v, attiva: v === sua.voce } : v)) : ammesse;
       if (mostrata && mostrata.id) {
         const v = voci.find((x) => x.id === String(mostrata.id));
         return { voci, scelta: v ? { voce: v } : { persa: true } };

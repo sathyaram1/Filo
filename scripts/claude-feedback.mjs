@@ -18,7 +18,8 @@
 //   Si usa la STESSA strada dell'app (`src/shared/feedback.js`), testo cifrato
 //   verso l'owner, con la create autenticata che porta `senderProof: 'admin'`:
 //   senza quella prova il prefisso `local:` lo può scrivere chiunque. Porta l'impronta del biglietto della sessione
-//   (`bigliettoLocale`, #1148): la fiducia la decide il server da lì, e senza biglietto nasce non fidato. Chi lo
+//   (`bigliettoLocale`, #1148): la fiducia la decide il server da lì, e senza biglietto nasce non fidato. Com'è nato
+//   lo rilegge dal documento e lo dice col perché, prima di uscire (#3143, lib/fiducia-alla-nascita.mjs). Chi lo
 //   lavora si sceglie ogni volta: `--locale` mette il segno `localOnly` (il
 //   lavoro di questa sessione: nessuna routine lo prende), `--non-locale` lo apre per le routine. Fidati,
 //   tutti e due saltano i giudici e vanno In coda, il primo con l'etichetta «server». Una routine non lo usa. Senza scelta
@@ -32,7 +33,11 @@
 //                                                         [--url <indirizzo>]
 //                                                         [--allega <file>]…
 //                                                         [--aspetta 676,663.2]
+//                                                         [--sostituisce 3070]
 //                                                         [--dry-run]
+//
+//   Gli allegati salgono tutti prima che il feedback nasca: uno che manca dopo tre tentativi non lo fa nascere (#3137).
+//   `--sostituisce N`: nato il nuovo, ritira N (owner-feedback.mjs --ritira) e gli passa chi aspettava N.
 //
 //   `--allega` (ripetibile, al più 5): un documento che viaggia CON il feedback,
 //   cifrato per l'owner come il testo. È la strada per una spec o un log che
@@ -59,6 +64,7 @@ import { basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PRIORITA_AMMESSE, parsePriorita } from './lib/priorita.mjs';
 import { trovaBiglietto } from './lib/biglietto-locale.mjs';
+import { avvisoDiNascita, leggiNascita } from './lib/fiducia-alla-nascita.mjs';
 // Moduli IIFE: importarli li registra su globalThis.
 import '../src/shared/feedbackThread.js';
 // La PUBBLICA va caricata PRIMA della cifratura, come in owner-feedback.mjs:
@@ -164,6 +170,22 @@ export function campiDelBiglietto(b, { nonFidato = '' } = {}) {
 }
 
 /**
+ * Gli allegati salgono tutti prima che il feedback nasca (#3137): un guasto di rete si riprova, con una pausa che cresce, e
+ * un allegato che dopo i tentativi manca non fa nascere niente. Oggetto: i test tolgono la pausa.
+ */
+export const caricamento = {
+  tentativi: 3,
+  pausa(i) { return new Promise((r) => setTimeout(r, i === 1 ? 2000 : 5000)); },
+};
+
+/** Il rifiuto di un allegato che non è salito: nome del file, motivo, tentativi. PURA. */
+export function motivoAllegatiMancanti(falliti) {
+  const elenco = (Array.isArray(falliti) ? falliti : [])
+    .map((f) => `${f.name} (${f.reason}${f.permanente ? '' : `, ${caricamento.tentativi} tentativi`})`).join(', ');
+  return `allegato non caricato: ${elenco}. Non ho aperto niente: rilancia lo stesso comando`;
+}
+
+/**
  * Deposita il feedback. Ritorna { ok, id, seq } oppure { ok:false, ... }.
  *
  * `seq` è il numero leggibile (#N): è best-effort già nell'app (se la query di
@@ -202,6 +224,7 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
       files: (Array.isArray(allegati) ? allegati : []).filter((a) => !a.type.startsWith('image/')),
     }, {
       idToken, soloAdmin: true,
+      tuttiGliAllegati: true, tentativi: caricamento.tentativi, pausa: (i) => caricamento.pausa(i),
       // Nasce col documento: il server alla nascita la vede e non la fa decidere al giudice (#914).
       ...(Number.isInteger(priorita) ? { priority: priorita } : {}),
       ...(locale ? { localOnly: { by: CLIENT_ID, at: Date.now() } } : {}),
@@ -209,19 +232,25 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
       ...campiDelBiglietto(b),
     });
   } catch (e) {
+    if (e && e.name === 'ErroreAllegati') {
+      return { ok: false, motivo: motivoAllegatiMancanti(e.allegatiFalliti), codice: e.permanente ? EXIT.RIFIUTATO : EXIT.IRRAGGIUNGIBILE };
+    }
     return { ok: false, motivo: String((e && e.message) || e), codice: exitCodeForError(e) };
   }
-  // Un allegato che non si è caricato NON è silenzioso: il feedback esiste,
-  // ma senza il documento per cui magari è stato aperto. Si riporta.
-  const falliti = Array.isArray(res && res.failed) ? res.failed : [];
   const caricati = ((res && res.files) || []).length + ((res && res.images) || []).length;
   return {
-    ok: true, id: res.id, seq: res.seq, clientId: CLIENT_ID, name, allegati: caricati, falliti,
+    ok: true, id: res.id, seq: res.seq, clientId: CLIENT_ID, name, allegati: caricati,
     senderProof: (res && res.senderProof) || '', locale: !!(res && res.localOnly), attese,
     priorita: Number.isInteger(priorita) && res && res.senderProof === 'admin' ? priorita : null,
     biglietto: b && b.fp ? (b.fiducia === 'fidato' ? 'pulito' : 'sporco') : 'assente',
+    datiBiglietto: b || null,
   };
 }
+
+/** Com'è nato il feedback, letto dal documento dopo che il server l'ha scritto. Oggetto: i test lo sostituiscono. */
+export const nascita = {
+  leggi(id, idToken) { return leggiNascita(id, idToken); },
+};
 
 /**
  * Il token admin dell'owner: { idToken } oppure { idToken: '', motivo }.
@@ -262,6 +291,36 @@ export const attese = {
     });
   },
 };
+
+/**
+ * `--sostituisce N` (#3137): il ritiro di owner-feedback.mjs, provato a vuoto prima di aprire e fatto dopo la nascita
+ * intera del nuovo. Oggetto: i test lo sostituiscono.
+ */
+export const sostituzione = {
+  async prova(rif, idToken) {
+    const of = await import('./owner-feedback.mjs');
+    const r = await of.idDelFeedback(rif, { bearer: idToken });
+    if (!r.ok) return r;
+    return { ...(await of.ritira(r.id, { bearer: idToken, dryRun: true })), id: r.id };
+  },
+  async ritira(id, idToken, nuovo) {
+    const of = await import('./owner-feedback.mjs');
+    return of.ritira(id, { bearer: idToken, sostitutoNato: nuovo });
+  },
+};
+
+/** Le righe del ritiro di chi è sostituito, a vuoto prima di aprire o dopo. PURA. */
+export function righeSostituzione(rif, r, { dryRun = false, nuovo = '' } = {}) {
+  const n = `#${String(rif).replace(/^#+/, '')}`;
+  const dip = Array.isArray(r && r.dipendenti) ? r.dipendenti : [];
+  const ATT = globalThis.SN_FB_ATTESE;
+  const righe = [dryRun
+    ? `(prova a vuoto) poi ritirerei ${n}: ${r.from} → archived, motivo «ritirato», nota «Ritirato dalla sessione che l'ha aperto, sostituito da #<nuovo>.»`
+    : `${n} ritirato: archiviato con la nota «${r.nota}». L’owner lo ritrova in Gestione, fra gli archiviati.`];
+  if (dip.length) righe.push(`${dryRun ? 'Passerebbero' : 'Passate'} al nuovo${nuovo ? ` (${nuovo})` : ''} le attese di ${ATT.testoAttese(dip)}.`);
+  if (r && r.senzaBiglietto) righe.push(`${n} non registra la sessione che l’ha aperto: lo poteva ritirare qualunque sessione locale.`);
+  return righe;
+}
 
 // Le unioni hanno una strada sola, il pacchetto del manutentore (#2270): `--pacchetto` non apre niente e lo dice.
 export const PACCHETTO_TOLTO = 'RIFIUTATO: --pacchetto non c’è più: le unioni le chiede il manutentore (npm run manutentore -- pacchetto 812,815), '
@@ -305,7 +364,8 @@ export function rigaAperto({ soloLocale = false, server = false, r = {} } = {}) 
 }
 
 function uso() {
-  console.error('Uso: node scripts/claude-feedback.mjs "<titolo>" "<testo>" --locale|--non-locale [--server] [--priorita 0..3] [--url <indirizzo>] [--allega <file>]… [--aspetta 676,663.2] [--dry-run]');
+  console.error('Uso: node scripts/claude-feedback.mjs "<titolo>" "<testo>" --locale|--non-locale [--server] [--priorita 0..3] [--url <indirizzo>] [--allega <file>]… [--aspetta 676,663.2] [--sostituisce 3070] [--dry-run]');
+  console.error('     --sostituisce N: aperto il nuovo, con tutti gli allegati, ritira N (aperto da questa sessione) e gli passa chi aspettava N.');
   console.error('     Le unioni non si aprono da qui: le chiede il manutentore (npm run manutentore -- pacchetto 812,815).');
   console.error('     --non-locale lo apre per le routine; --locale è il lavoro di questa sessione, e nessuna routine lo prende.');
   console.error('     --server (anche con --non-locale): il lavoro tocca il codice del server, e lo prendono i lavori server.');
@@ -327,8 +387,8 @@ export async function main(argvIn) {
   // riga che chi l'ha scritta considera giusta.
   const { controllaArgomenti, argomentiDaNpm, espandiUguali, opzioneStorpiata, avvisoTrattinoDaNpm } = await import('./lib/argomenti.mjs');
   const OPZ = {
-    opzioni: ['--priorita', '--url', '--allega', '--locale', '--non-locale', '--server', '--lavoro-server', '--aspetta', '--pacchetto', '--dry-run'],
-    conValore: ['--priorita', '--url', '--allega', '--aspetta', '--pacchetto'],
+    opzioni: ['--priorita', '--url', '--allega', '--locale', '--non-locale', '--server', '--lavoro-server', '--aspetta', '--pacchetto', '--sostituisce', '--dry-run'],
+    conValore: ['--priorita', '--url', '--allega', '--aspetta', '--pacchetto', '--sostituisce'],
     ripetibili: ['--allega'],
   };
   argv = espandiUguali(argv, OPZ.conValore);
@@ -419,6 +479,19 @@ export async function main(argvIn) {
     if (!v.ok) { console.error(`RIFIUTATO: --aspetta: ${v.motivo}. Non ho aperto niente.`); return v.rete ? EXIT.IRRAGGIUNGIBILE : EXIT.RIFIUTATO; }
     listaAttese = v.attese;
   }
+  // --sostituisce (#3137): chi è sostituito si controlla prima di aprire, e si ritira solo se il nuovo nasce intero.
+  let sostituito = null;
+  if (argv.includes('--sostituisce')) {
+    const raw = flag('sostituisce');
+    const letto = globalThis.SN_FB_ATTESE.leggiNumeri(raw || '');
+    if (!letto.ok || letto.numeri.length !== 1) { console.error(`RIFIUTATO: --sostituisce vuole un numero di feedback (--sostituisce 3070), non «${String(raw || '').slice(0, 30)}». Non ho aperto niente.`); return EXIT.USO; }
+    const token = cred.idToken || (await credenziale.ottieni()).idToken;
+    if (!token) { console.error('RIFIUTATO: --sostituisce legge il feedback da ritirare, e senza token admin non si legge: node scripts/admin-login.mjs. Non ho aperto niente.'); return EXIT.RIFIUTATO; }
+    let p;
+    try { p = await sostituzione.prova(letto.numeri[0], token); } catch (e) { p = { ok: false, rete: true, motivo: `lettura fallita: ${String((e && e.message) || e)}` }; }
+    if (!p.ok) { console.error(`RIFIUTATO: --sostituisce #${letto.numeri[0]}: ${p.motivo}. Non ho aperto niente.`); return p.rete ? EXIT.IRRAGGIUNGIBILE : EXIT.RIFIUTATO; }
+    sostituito = { num: letto.numeri[0], token, prova: p };
+  }
   const r = await apri({ titolo, testo, url, priorita: p.valore, allegati, dryRun, idToken: cred.idToken, locale, attese: listaAttese });
   if (!r.ok) {
     console.error(`${r.uso ? 'USO' : 'RIFIUTATO'}: ${r.motivo}`);
@@ -429,6 +502,7 @@ export async function main(argvIn) {
   }
   if (r.dryRun) {
     console.log(`(prova a vuoto) aprirei "${r.name}" come ${r.clientId}, ${soloLocale ? 'lavoro locale' : server ? 'lavoro server' : 'per le routine'}${p.valore != null ? `, priorità ${p.valore}` : ''}${r.allegati ? `, con ${r.allegati} allegati` : ''}${numeriAttesa.numeri.length ? `, che aspetta ${numeriAttesa.numeri.map((n) => `#${n}`).join(', ')}` : ''}.`);
+    if (sostituito) for (const riga of righeSostituzione(sostituito.num, sostituito.prova, { dryRun: true })) console.log(riga);
     return EXIT.FATTO;
   }
 
@@ -438,24 +512,26 @@ export async function main(argvIn) {
     ? `OK: feedback #${r.seq} aperto (${r.id}), mittente ${r.clientId}.`
     : `OK: feedback aperto (${r.id}), mittente ${r.clientId}. Numero non assegnato (la numerazione non ha risposto).`);
   console.log(rigaAperto({ soloLocale, server, r }));
-  // La fiducia la decide il server dal biglietto (#1148): pulito salta i giudici, sporco o assente ci passa.
-  console.log(r.biglietto === 'pulito' ? 'Biglietto della sessione pulito: nasce fidato, niente giudici.'
-      : r.biglietto === 'sporco' ? 'Biglietto della sessione sporco: nasce non fidato, passa dai giudici e la fusione aspetta il tuo sì.'
-        : 'Nessun biglietto della sessione: nasce non fidato (node scripts/biglietto.mjs stato).');
+  // Detto alla nascita, non al clic dell'owner su «Segna fidato» (#3143).
+  console.log(avvisoDiNascita({ nato: await nascita.leggi(r.id, cred.idToken).catch(() => null), biglietto: r.datiBiglietto }));
 
   if (r.attese && r.attese.length) console.log(`Aspetta ${globalThis.SN_FB_ATTESE.testoAttese(r.attese)}: nessuna routine lo prende finché non sono tutti fusi, poi entra in coda da solo.`);
   if (r.allegati) console.log(`Allegati caricati: ${r.allegati}.`);
-  for (const f of (r.falliti || [])) {
-    console.error(`ALLEGATO NON CARICATO: ${f.name} (${f.reason}). Il feedback esiste ma senza questo documento.`);
-  }
 
   // `!= null`, non un controllo di verità: lo 0 è una priorità da scrivere.
   if (r.priorita != null) console.log(`Priorità ${r.priorita} impostata.`);
   else if (p.valore != null) console.log(`Priorità ${p.valore} NON impostata: mettila con npm run feedback -- ${r.seq || r.id} --priorita ${p.valore}`);
   else if (!locale) console.log('Priorità: la decide il giudice di priorità, come per ogni feedback che entra in coda.');
-  // Un allegato mancante è un rifiuto parziale: chi lancia lo script deve
-  // accorgersene, perché il feedback senza il documento può non avere senso.
-  return r.falliti && r.falliti.length ? EXIT.RIFIUTATO : EXIT.FATTO;
+  if (!sostituito) return EXIT.FATTO;
+  let rr;
+  try { rr = await sostituzione.ritira(sostituito.prova.id, sostituito.token, { id: r.id, num: r.seq ? String(r.seq) : '' }); }
+  catch (e) { rr = { ok: false, motivo: String((e && e.message) || e) }; }
+  if (!rr || !rr.ok) {
+    console.error(`NON RITIRATO: #${sostituito.num} (${(rr && rr.motivo) || 'senza motivo'}). Il nuovo è aperto; ritira il vecchio con: npm run feedback -- ${sostituito.num} --ritira --sostituito-da ${r.seq || r.id}`);
+    return EXIT.RIFIUTATO;
+  }
+  for (const riga of righeSostituzione(sostituito.num, rr, { nuovo: r.seq ? `#${r.seq}` : r.id })) console.log(riga);
+  return EXIT.FATTO;
 }
 
 if (isMain) {

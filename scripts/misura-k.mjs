@@ -13,6 +13,7 @@ import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
 import { specDellElenco } from './lib/rossi-noti.mjs';
 import { repoDelLavoro, TOOLS_ROOT } from './lib/tools-pin.mjs';
 import { memoriaContenitore, statoContenitore } from './routine-channel.mjs';
+import { rigaRossaDelLanciatore } from './rossi-unit.mjs';
 
 // Per ogni N: ogni worker finisce tutti i test, nessun rosso in più di un worker solo (rossi noti esclusi), nessun
 // guasto d'infrastruttura, picco di memoria sotto l'85% del tetto, tempo medio entro 1,5 volte quello di uno solo.
@@ -145,10 +146,12 @@ export function estraiRossi(testo) {
     }
     // Il fermo del lanciatore degli unit chiude la corsa con una riga sua: il file fermo e quelli chiusi insieme
     // restano senza esito, ed è il guasto tipico di più worker sulla stessa macchina.
-    const fermo = riga.match(/^\[test:unit\] ROSSO: (?:(.+?) non è andato avanti per |per .+? non è andato avanti niente)/);
-    if (fermo) { rossi.add(fermo[1] ? file(fermo[1]) : 'test:unit fermo'); continue; }
-    const chiusi = riga.match(/^\[test:unit\] chiusi insieme, senza esito: (.+?)\.?\s*$/);
-    if (chiusi) { for (const f of chiusi[1].split(', ')) if (f.trim()) rossi.add(file(f)); continue; }
+    const delLanciatore = rigaRossaDelLanciatore(riga);
+    if (delLanciatore) {
+      if (!delLanciatore.file.length) rossi.add('test:unit fermo');
+      for (const f of delLanciatore.file) rossi.add(file(f));
+      continue;
+    }
     if (!/(✘|✖|×|^\s*\d+\)\s)/.test(riga)) continue;
     // Un tentativo caduto di un test passato a uno dopo: per Playwright e per finish:check è verde (verifica #1157 giro 5).
     if (instabili.has(testDiPlaywright(riga))) continue;

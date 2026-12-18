@@ -2,30 +2,38 @@
 // sveglie e novità, tutti verso l'endpoint del manutentore con la sua chiave (o il biglietto della sua sessione), mai col
 // token admin. Regole: tests/unit/manutentore.test.mjs; i sottocomandi in SOTTOCOMANDI, l'uso in `npm run manutentore`.
 
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cartellaCloneServer } from './lib/git-server.mjs';
-import { cartellaDelServer } from './lib/ramo-server.mjs';
-import { marcatoreWorker } from './lib/dati-worker.mjs';
+import { URL_SERVER } from './lib/git-server.mjs';
+import { aggiornaCloneServer, cloneDaLeggere } from './lib/clone-del-server.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { fileConRepo, incroci, incrociFraRami, ramiInCorso, trovaInGit, vociDiFile } from './lib/su-main.mjs';
 import { leggiTentativo } from './lib/tentativi.mjs';
-import { righeFila } from './lib/fila-stato.mjs';
+import { righeFila, righeQuanto } from './lib/fila-stato.mjs';
+import { FASI as FASI_MIGRAZIONE, USO_FILA } from './lib/fila-migrazione.mjs';
 import { CARTELLA_PREDEFINITA, TIMBRATA, leggiIndice, leggiSchede, leggiNonFidati, fileProbabiliDi, validaScheda } from './schede.mjs';
 import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.mjs';
 import { impronta, leggiNote } from './release-novita.mjs';
 import { passaIlCancello, scegliUltimoVerde, WORKFLOW_VERDE } from './ultima-suite-verde.mjs';
 import { righeCorseFerme, pezzoAnnullo } from './lib/corse-ferme.mjs';
-import { istanteIso, righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale } from './lib/stato-pause.mjs';
+import { righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale } from './lib/stato-pause.mjs';
+import { righeAttese, righeCompitiAttese } from './lib/stato-attese.mjs';
+import { giorniInterventi, rigaFermiStato, righeCosti, righeFermi, righeInterventi } from './lib/manutentore-fermi-costi.mjs';
+import { righePosti } from './lib/manutentore-posti.mjs';
+import { USO_MODELLI, comandoModelli } from './lib/manutentoreModelli.mjs';
+import { OPZIONI_COMPITO, USO_COMPITO, richiestaCompito, rigaCompito } from './lib/manutentore-compito.mjs';
+import { RAPPORTI_PAGINE_MAX, tutteLePagine } from './lib/rapporti-pagine.mjs';
 import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICATO, CAUSE_NON_LETTO, ELENCO_MAX_VOCI, famigliaPrezzo, leggiNotaContestoIniziale, leggiNotaModelli, leggiNotaRifiuti, NOMI_TARIFFA, NOTA_CONTESTO_INIZIALE, NOTA_MODELLI, NOTA_RIFIUTI, PREZZI,RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S, SEGNO_SPOSTATA } from './session-report.mjs';
+import { cosaDelBlocco } from './lib/attese-messaggio.mjs';
 import '../src/shared/feedbackAttese.js';
 import '../src/shared/prioritaTre.js';
 import '../src/shared/patchNotes.js';
 import '../src/shared/filoContesto.js';
+import '../src/shared/manutentoreOrdine.js';
 
 const PRIORITA_TRE = globalThis.SN_PRIORITA_TRE;
 const PN = globalThis.SN_PATCH_NOTES;
@@ -34,23 +42,8 @@ const QUI = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Dalla copia fissata degli strumenti git e i marcatori del giro stanno nel progetto che la copia ricorda (#2340.2).
 const ROOT = repoDelLavoro();
 
-// Lo stesso tetto del server (functions/src/routine/manutentoreRegole.js, ORDINE_MAX, #2823): oltre si rifiuta col numero.
-export const ORDINE_MAX = 200;
-
-/**
- * «812, #815,C-12,815.2» → { ok, numeri } senza doppioni nell'ordine dato, o { ok:false, motivo }: numeri di feedback e,
- * con `compiti`, id di compiti (#2269; l'ordine sì, un pacchetto no). PURA.
- */
-export function leggiOrdine(testo, { compiti = true } = {}) {
-  const pezzi = String(testo || '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
-  if (!pezzi.length) return { ok: false, motivo: 'accendi vuole i numeri in ordine (accendi 812,C-12,815) o --niente per svuotare l\'ordine' };
-  const voce = (x) => (compiti ? voceDi(x) : numeroDi(x));
-  const storti = pezzi.filter((x) => !voce(x));
-  if (storti.length) return { ok: false, motivo: `non sono numeri di feedback${compiti ? ' né id di compiti (C-12)' : ''}: ${storti.slice(0, 5).join(', ')}` };
-  const numeri = [...new Set(pezzi.map(voce))];
-  if (numeri.length > ORDINE_MAX) return { ok: false, motivo: `${numeri.length} numeri, il massimo è ${ORDINE_MAX}` };
-  return { ok: true, numeri };
-}
+// Tetto e lettura dell'ordine sono gli stessi di Gestione → Automazioni.
+export const { ORDINE_MAX, leggiOrdine } = globalThis.SN_MANUTENTORE_ORDINE;
 
 // Ogni campo di una scheda viene dal testo di un feedback: una riga per scheda è ciò che lo tiene un dato.
 const unaRiga = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
@@ -153,61 +146,12 @@ export function rigaRamo(r) {
   return `${r.ramo}${dove}${fb}, ${r.avanti} commit, ${String(r.data).slice(0, 10)}: ${r.file.map((f) => fileConRepo(r, f)).join(', ')}${nuovi}${r.file.length || nuovi ? '' : '(nessun file)'}`;
 }
 
-/**
- * Dove sta il clone di filo-security da cui leggere i rami del server: `--clone-server`, se no quello dei lavori server
- * (cartellaCloneServer), se no accanto al checkout di Filo anche da una sua worktree (cartellaDelServer, la ricerca di
- * chiusura e verifica locali), se no accanto alla cartella della sessione che il marcatore di un clone del giro nomina
- * (#2340.2). Un clone ha `.git`. → { dir } | { dir: '', cercati }. PURA rispetto a `esiste` e `marcatore`.
- */
-export function cloneDelServer({ root, env = {}, scelta = '', esiste = existsSync, marcatore = marcatoreWorker } = {}) {
-  const dato = String(scelta || '').trim();
-  const accanto = dato ? '' : cartellaDelServer(root, esiste);
-  const m = dato ? null : marcatore(root);
-  const daSessione = m ? join(dirname(resolve(m.principale)), 'filo-security') : '';
-  const cercati = dato ? [resolve(dato)] : [cartellaCloneServer(env), accanto ? dirname(accanto) : join(dirname(resolve(root)), 'filo-security'), daSessione].filter(Boolean);
-  const dir = cercati.find((d) => esiste(join(d, '.git')));
-  return dir ? { dir } : { dir: '', cercati: [...new Set(cercati)] };
-}
-
-/** Quando il clone ha visto il server l'ultima volta: l'ultimo fetch, o il clone stesso. NaN se non si sa. */
-function ultimoAggiornamentoDel(dir) {
-  for (const f of ['FETCH_HEAD', 'packed-refs', 'HEAD']) {
-    try { return statSync(join(dir, '.git', f)).mtimeMs; } catch (_) { /* il prossimo */ }
-  }
-  return NaN;
-}
-
-/** L'avviso dei rami del server letti da un clone che non si è aggiornato. PURA. */
-export function rigaCloneComEra(dir, ms, { motivo = '', corto = false } = {}) {
-  const quando = Number.isFinite(ms) ? `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC` : 'un momento che non so';
-  const parziale = corto ? ' È un clone poco profondo, come quello con cui parte una sessione cloud: probabilmente ha solo main e il ramo della sessione, e i lavori del server mancano.' : '';
-  return `Rami del server NON aggiornati${motivo ? ` (${motivo})` : ''}: sono quelli del clone ${dir} com'era alle ${quando}.${parziale}`;
-}
+export { cloneDelServer, rigaCloneComEra, rigaClonePreparazioneFallita, rigaServerAssente } from './lib/clone-del-server.mjs';
 
 /** Un lavoro in un incrocio: il ramo, dove sta e il primo feedback. PURA. */
 export function rigaLavoro(l) {
   const dove = l.repo === 'server' ? ' sul server' : l.repo === 'app e server' ? ' (app e server)' : '';
   return `${l.ramo}${dove}${l.feedback && l.feedback.length ? ` (#${l.feedback[0]})` : ''}`;
-}
-
-/**
- * Aggiorna in sola lettura tutti i rami del clone del server col git della sessione: in locale quello dell'owner, nelle
- * routine il proxy della sessione, che filo-security lo serve già (git-server al biglietto del manutentore dice no, #2340).
- * Il clone di partenza di una sessione cloud è poco profondo e ha solo main: si completa, o la base con main non si trova.
- * → l'avviso da mettere in coda se non riesce, o ''.
- */
-function aggiornaCloneServer(dir) {
-  const corto = existsSync(join(dir, '.git', 'shallow'));
-  const r = spawnSync('git', ['-C', dir, 'fetch', '--prune', '--quiet', ...(corto ? ['--unshallow'] : []), 'origin', '+refs/heads/*:refs/remotes/origin/*'],
-    { encoding: 'utf8', timeout: 300_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
-  if (r.status === 0) return '';
-  const motivo = String(r.stderr || (r.error && r.error.message) || '').trim().split('\n').filter(Boolean).pop() || `uscito con ${r.status}`;
-  return rigaCloneComEra(dir, ultimoAggiornamentoDel(dir), { motivo, corto });
-}
-
-/** La riga che dice che i rami del server mancano, e perché: senza, un elenco senza di loro sembrerebbe completo. PURA. */
-export function rigaServerAssente(cercati) {
-  return `Rami del server NON letti: nessun clone di filo-security in ${(cercati || []).join(' né in ')}. Gli incroci coi lavori del server non si vedono: passa la cartella con --clone-server <dir> o FILO_SERVER_CLONE.`;
 }
 
 /** Il titolo dei rami in corso: se mancano quelli del server lo dice, col perché (`motivoServer`). PURA. */
@@ -292,23 +236,6 @@ export function rigaPronti(p) {
     : `ORDINE CORTO: pronti ${n}, ne servono almeno ${p.servono} (2×N)${elenco}. Allungalo coi criteri del mattino.`;
 }
 
-/**
- * Perché ogni voce dell'ordine che l'ultimo giro non ha acceso non parte, come lo scrive il pacemaker con le sue regole
- * (#2768): senza, un pronto che non parte per ore è muto. Chi è al lavoro o acceso non ha una riga. PURA.
- */
-export function righeAttese(a) {
-  if (a === undefined) return ['Perché non partono: il server non lo dice ancora.'];
-  if (!a || typeof a !== 'object') return ['Perché non partono: il pacemaker non l\'ha ancora scritto.'];
-  const dal = `dal giro delle ${istanteIso(a.atMs)}`;
-  if (a.generale) return [`Perché non partono (${dal}): ${unaRiga(a.generale)}.`];
-  const voci = Array.isArray(a.voci) ? a.voci : [];
-  if (!voci.length) return [`Perché non partono (${dal}): niente, ogni voce aperta dell'ordine è al lavoro o accesa.`];
-  return [
-    `Perché non partono (${dal}):`,
-    ...voci.map((v) => `- #${unaRiga(v && v.numero)} ${unaRiga(v && v.motivo)}`),
-    ...(Number(a.oltre) > 0 ? [`- e altre ${Number(a.oltre)} voci, oltre le prime ${voci.length}`] : []),
-  ];
-}
 
 // Gli stati in cui un feedback aspetta l'owner: nessuna routine lo prende, e da sé non si muove.
 const ASPETTANO_L_OWNER = ['design', 'aligned', 'unlabeled'];
@@ -337,6 +264,16 @@ export function bloccatiNellOrdine(numeri, indice) {
     out.push({ num: n, attesi, chiusi, pacchetto: attesi.find((w) => (perNum.get(w).unisce || []).map(String).includes(n)) || '' });
   }
   return out;
+}
+
+/**
+ * I numeri che il rifiuto di «accendi» nomina: chi si muove lo decide il server (`vivi`, la sua regola dell'accensione,
+ * select.numeriCheSiMuovono); l'indice dice solo perché non si muove chi resta. Senza `vivi` vale il solo indice. PURA.
+ */
+export function rifiutatiNellOrdine(bloccati, vivi = null) {
+  if (!Array.isArray(vivi)) return bloccati || [];
+  const muove = new Set(vivi.map((n) => String(n).replace(/^#/, '')));
+  return (bloccati || []).filter((b) => !muove.has(String(b.num)));
 }
 
 /** Un numero che non può partire, in una riga, col rimedio. PURA. */
@@ -466,7 +403,8 @@ async function domandeFerme(cred, indice, ordine = []) {
   }
 }
 
-const CON_VALORE = ['--cartella', '--clone-server', '--giorni', '--ticket', '--versione', '--giorno', '--priorita', '--perche', '--da', '--a', '--cursore', '--limite', '--urgenza', '--alle', '--ambito', '--turno'];
+const CON_VALORE = ['--cartella', '--clone-server', '--giorni', '--ticket', '--versione', '--giorno', '--priorita', '--perche', '--da', '--a', '--cursore', '--limite', '--turno', ...OPZIONI_COMPITO];
+const titoloDelCompito = (argv) => senzaOpzioni(argv.slice(1)).filter((a) => a !== '-').join(' ');
 
 /** Gli argomenti senza le opzioni né i loro valori: un `--ticket X` non deve finire in un testo scritto. PURA. */
 export function senzaOpzioni(args) {
@@ -502,7 +440,8 @@ function opzione(argv, nome) {
 // Il segno «lavoro server» lo mette chi apre (#2217): dice dove sta il codice, non la fiducia, che resta dell'owner.
 export const OPZIONI_SERVER = Object.freeze(['--server', '--lavoro-server']);
 const OPZIONI_DI = Object.freeze({
-  feedback: ['--priorita', '--ticket', ...OPZIONI_SERVER], pacchetto: ['--ticket', ...OPZIONI_SERVER], compito: ['--urgenza', '--alle', '--ambito', '--ticket'],
+  feedback: ['--priorita', '--ticket', ...OPZIONI_SERVER], pacchetto: ['--ticket', ...OPZIONI_SERVER], compito: [...OPZIONI_COMPITO, '--ticket'],
+  interventi: ['--giorni', '--ticket'],
 });
 export const vuoleServer = (argv) => (argv || []).some((a) => OPZIONI_SERVER.includes(String(a)));
 /** Le opzioni di `cmd` che npm si è preso (`npm_config_*`), come le riprende lo strumento della sessione locale. */
@@ -574,8 +513,6 @@ export const voceDi = (v) => (eCompito(String(v || '').trim().toUpperCase()) ? S
 
 const GIORNO_MS = 24 * 60 * 60 * 1000;
 const DATA_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
-// Le pagine che `--tutte` segue: 500 da 200 sono centomila biglietti, anni al ritmo di oggi.
-export const RAPPORTI_PAGINE_MAX = 500;
 
 /**
  * `rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma | --cache | --rifiuti | --sessioni] [--cursore C] [--limite L] [--tutte] [--json]`
@@ -616,6 +553,8 @@ export function richiestaRapporti(argv, nowMs = Date.now()) {
   if (somma) dati.somma = true;
   if (cursore !== undefined) dati.cursore = String(cursore);
   if (limite !== undefined) dati.limite = Number(limite);
+  // La finestra intera a pagine piene (#3103): la grandezza la sceglie il server, che ne tiene il tetto.
+  if (tutte) dati.tutte = true;
   return { ok: true, dati, tutte, cache, rifiuti, sessioni, json: argv.includes('--json') };
 }
 
@@ -650,23 +589,7 @@ export function righeCosto(r, schede = []) {
   return out;
 }
 
-/** Le pagine di `rapporti --tutte`, col cursore, fino all'ultima: { ok, ...ultima, rapporti, pagine } | il rifiuto. */
-export async function tutteLePagine(chiamata, dati) {
-  let r = await chiamata(dati);
-  if (r.ok === false) return r;
-  const rapporti = [...(r.rapporti || [])];
-  let pagine = 1;
-  while (r.cursore) {
-    if (pagine >= RAPPORTI_PAGINE_MAX) return { ok: false, reason: 'troppe_pagine', detail: `oltre ${RAPPORTI_PAGINE_MAX} pagine: stringi la finestra (--da, --a)` };
-    r = await chiamata(Object.assign({}, dati, { cursore: r.cursore }));
-    if (r.ok === false) return r;
-    rapporti.push(...(r.rapporti || []));
-    pagine += 1;
-  }
-  return Object.assign({}, r, { rapporti, cursore: null, pagine });
-}
-
-export { SCADENZA_CACHE_S, ATTESA_BLOCCANTE_MAX_S };
+export { RAPPORTI_PAGINE_MAX, tutteLePagine, SCADENZA_CACHE_S, ATTESA_BLOCCANTE_MAX_S };
 
 // Le famiglie dei comandi di prova che i ruoli fanno lanciare (#2793), in ordine: vince la prima che il comando nomina.
 export const FAMIGLIE_COMANDO = Object.freeze([
@@ -924,7 +847,11 @@ export function contoSessioni(rapporti) {
     perModello: [], senzaDettaglio: { usd: 0, parti: 0 },
     falliti: { elencati: 0, dichiarati: 0, biglietti: 0, perCausa: [], perStrumento: [] },
     lente: [], attese: 0, contestoIniziale: [],
+    // #3262: i messaggi dove più chiamate in fila hanno sommato le attese, e i biglietti le cui attese sommate superano
+    // la loro durata (lo stesso tempo contato più volte). Solo numeri: il nome lo rifà cosaDelBlocco.
+    fermi: [], fermiTotali: 0, oltreDurata: 0,
   };
+  const fermi = [];
   const modelli = new Map();
   const cause = new Map();
   const strumenti = new Map();
@@ -998,7 +925,20 @@ export function contoSessioni(rapporti) {
       if (String(a.cosa || '').startsWith(`${ATTESA_FORNITORE}:`)) continue;
       lente.push({ secondi: Math.round(Number(a.secondi)), ruolo, num, cosa: unaRiga(a.cosa), quando: Number(b.createdAtMs) || 0 });
     }
+    if (!rep || b.nonFidato === true) return;
+    const sommaAttese = (Array.isArray(b.attese) ? b.attese : [])
+      .filter((a) => a && !String(a.cosa || '').startsWith(`${ATTESA_FORNITORE}:`)).reduce((t, a) => t + (Number(a.secondi) || 0), 0);
+    if (Number(rep.durationS) > 0 && sommaAttese > Number(rep.durationS)) out.oltreDurata += 1;
+    for (const x of Array.isArray(rep.blocchiMessaggio) ? rep.blocchiMessaggio : []) {
+      const secondi = Math.round(Number(x && x.s));
+      const chiamate = Math.round(Number(x && x.chiamate));
+      if (!(secondi > 0) || !(chiamate > 1)) continue;
+      const aspetta = Math.min(chiamate, Math.max(0, Math.round(Number(x.aspetta)) || 0));
+      fermi.push({ secondi, ruolo, num, chiamate, aspetta, quando: Number(b.createdAtMs) || 0 });
+    }
   });
+  out.fermiTotali = fermi.length;
+  out.fermi = fermi.sort((x, y) => y.secondi - x.secondi || y.quando - x.quando).slice(0, SESSIONI_RIGHE_MAX);
   const chiudi = (g) => Object.assign({}, g, { biglietti: g.biglietti.size, ruoli: [...g.ruoli].sort() });
   out.usd = arrotondaUsd(out.usd);
   out.senzaDettaglio.usd = arrotondaUsd(out.senzaDettaglio.usd);
@@ -1051,6 +991,10 @@ export function righeSessioni(conto, finestra = null) {
   out.push(`Le ${SESSIONI_RIGHE_MAX} chiamate più lente (su ${c.attese} attese oltre ${ATTESA_MIN_S} s):`);
   out.push(...c.lente.map((x) => `  ${durata(x.secondi)} · ${x.ruolo}${x.num ? ` ${x.num}` : ''} · ${x.cosa.slice(0, 80)}`));
   if (!c.lente.length) out.push('  nessuna');
+  const fermi = Array.isArray(c.fermi) ? c.fermi : [];
+  out.push(`Messaggi fermi per più chiamate in fila, i più lunghi (su ${Number(c.fermiTotali) || 0}; biglietti con attese sommate oltre la loro durata: ${Number(c.oltreDurata) || 0}):`);
+  out.push(...fermi.map((x) => `  ${durata(x.secondi)} · ${x.ruolo}${x.num ? ` ${x.num}` : ''} · ${cosaDelBlocco(x)}`));
+  if (!fermi.length) out.push('  nessuno');
   const misura = (m) => (m ? `${ktok(m.media)} su ${m.n}${m.primaMeta !== undefined ? ` (${ktok(m.primaMeta)} → ${ktok(m.secondaMeta)})` : ''}` : '-');
   out.push('Contesto iniziale per ruolo, media in token (metà più vecchia → più nuova della finestra):');
   out.push(...c.contestoIniziale.map((x) => `  ${x.ruolo}: prima richiesta ${misura(x.primo)} · dopo le istruzioni del ruolo ${misura(x.conIlRuolo)}`));
@@ -1126,7 +1070,8 @@ export async function chiama(cred, op, dati = {}, opts = {}) {
   const bigliettoLocale = cred && cred.passphrase ? await bigliettoDellaSessione() : '';
   const { status, body } = await call('routineManutentore', corpoManutentore(cred, op, dati, { bigliettoLocale }), opts);
   if (status === 200 && body && body.ok !== false) return body;
-  return { ok: false, reason: String((body && body.reason) || `http_${status}`), detail: String((body && body.detail) || '') };
+  const attesa = body && body.riprovaFraMs !== undefined && body.riprovaFraMs !== null ? { riprovaFraMs: Number(body.riprovaFraMs) } : {};
+  return { ok: false, reason: String((body && body.reason) || `http_${status}`), detail: String((body && body.detail) || ''), ...attesa };
 }
 
 const rifiuto = (r) => `RIFIUTATO dal server: ${r.reason}${r.detail ? `: ${r.detail}` : ''}`;
@@ -1152,13 +1097,20 @@ function testoFermo(f) {
 // Il segno riservato d'altra origine chiude il testo in ogni ambiente (#2857): riaccendere non lo apre.
 const TESTO_CHIUSO = 'testo chiuso al manutentore (segno riservato d’altra origine)';
 
+/** I lavori fidati dall'owner che l4 e l5 contano soltanto: li decide la regola del server (#3224). Solo il numero. PURA. */
+function rigaAllaRegola(x) {
+  const n = Number(x && x.allaRegola);
+  return Number.isInteger(n) && n > 0 ? [`(${n} su lavori fidati dall'owner: li decide la regola del server, non tu)`] : [];
+}
+
 /** La scheda del server in una riga, con la parte della scheda locale (area, riassunto, file) se c'è. PURA. */
 export function rigaSchedaServer(s, locale = null) {
   const numeri = (l) => (Array.isArray(l) ? l : []).map((n) => `#${unaRiga(n).replace(/^#/, '')}`).join(', ');
   if (s && s.illeggibile) return `#${unaRiga(s.num)} · illeggibile sul server`;
   const pezzi = [
     `#${unaRiga(s.num)}`,
-    Number.isInteger(s.priorita) ? `p${s.priorita}${s.prioritaOwner ? ' (owner)' : ''}` : 'p?',
+    // Mai assegnata non è lo 0 scelto né un'illeggibile (#2970): va assegnata.
+    Number.isInteger(s.priorita) ? `p${s.priorita}${s.prioritaOwner ? ' (owner)' : ''}` : s.prioritaMaiScritta ? 'p– (mai assegnata)' : 'p?',
     unaRiga(s.stato) || '?',
     s.fermo ? testoFermo(s.fermo) : '',
     s.attesa ? `aspetta il server (${unaRiga(s.attesa)})` : '',
@@ -1210,6 +1162,15 @@ export function conAtteseLocali(indiceServer, indiceLocale) {
   return (indiceServer || []).map((f) => ({ ...f, attese: attese.get(String(f.num)) || [] }));
 }
 
+/** Gli aperti senza priorità, deposito compreso (#2970): da assegnare a ogni giro. Nessuno, nessuna riga. PURA. */
+export function rigaSenzaPriorita(sp) {
+  if (!sp || typeof sp !== 'object') return [];
+  if (sp.errore) return [`Senza priorità: non letti (${unaRiga(sp.errore).slice(0, 200)}).`];
+  const numeri = Array.isArray(sp.numeri) ? sp.numeri : [];
+  if (!numeri.length) return [];
+  return [`Senza priorità (${numeri.length}${sp.altri ? ' e altri' : ''}), da assegnare: ${numeri.map((n) => `#${unaRiga(n)}`).join(', ')}.`];
+}
+
 /** Lo stato del server in poche righe: accensione, ordine, N sotto il freno, account, sveglia, guasto, segnali. PURA. */
 export function righeStato(st) {
   const s = st || {};
@@ -1218,12 +1179,16 @@ export function righeStato(st) {
   const esclusi = Object.entries(acc.esclusiDallOwner || {}).filter(([, v]) => v).map(([k]) => k);
   const segnali = Array.isArray(s.segnali) ? s.segnali : [];
   return [
+    // Il primo numero (#3116): i lavori fermi sull'owner, per tipo ed età.
+    rigaFermiStato(s.fermiOwner),
+    ...rigaSenzaPriorita(s.senzaPriorita),
     `Accensione: ${s.accensione ? unaRiga(JSON.stringify(s.accensione)) : 'nessuna registrata'}.`,
     `Parallelismo: N ${s.parallelismo ?? 'non scritto'}, vale ${s.parallelismoEffettivo ?? '?'} sotto il freno dell'owner (${s.freno ?? '?'}).`,
     ...(s.pronti === undefined ? [] : [rigaPronti(s.pronti)]),
     // Con la fila accesa l'ordine scritto a mano non si legge più: il perché lo dice la fila (#3033).
     ...(Array.isArray(s.ordine) && s.ordine.length && !(s.fila && s.fila.accesa) ? righeAttese(s.attese) : []),
     ...righeFila(s.fila),
+    ...righeCompitiAttese(s.compitiAttese),
     `Routine: ${s.routineAccese === false ? 'interruttore dell\'owner spento' : 'accese dall\'owner'}${s.routineSpente ? ', spente da te' : ''}.`,
     `Account: primo ${acc.primo || 'alternanza'}; spenti da te ${spenti.join(', ') || 'nessuno'}; esclusi dall'owner ${esclusi.join(', ') || 'nessuno'}.`,
     `Sveglia chiesta: ${s.sveglia && s.sveglia.ms ? new Date(s.sveglia.ms).toISOString() : 'nessuna'}. Mattino: ${unaRiga(JSON.stringify(s.mattino ?? null))}.`,
@@ -1235,11 +1200,26 @@ export function righeStato(st) {
   ];
 }
 
-export { righeCorseFerme, pezzoAnnullo, righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale };
+export { righeCorseFerme, pezzoAnnullo, righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAttese, righeCompitiAttese };
 
 const testoTaccuino = (t) => (t && typeof t.testo === 'string'
-  ? [`Versione ${Number(t.versione) || 0} (la passi a «taccuino sezione <nome> --versione», o a «taccuino scrivi --versione» per riscriverlo intero).`, '', t.testo.trim() || '(vuoto)']
+  ? [`Versione ${Number(t.versione) || 0} (la passi a «taccuino sezione <nome> --versione», o a «taccuino scrivi --versione» per riscriverlo intero).`, '',
+    ...(t.nonFidato ? ['TACCUINO ARRIVATO VUOTO: il testo non è fidato e non ti arriva. Riscrivilo da capo e dillo nella prima riga del recap.', ''] : []),
+    t.testo.trim() || '(vuoto)', ...righeIndicazioni(t)]
   : [String(t || 'Non letto.')]);
+
+const nomeCanale = (c) => ({ owner: 'dal canale dell\'owner', manutentore: 'dal manutentore', chiave: 'con una chiave' }[c] || 'canale non detto');
+const rigaIndicazione = (x) => `- ${x.id || '?'} (${x.giorno || '?'}, ${nomeCanale(x.canale)}${x.fiducia === 'non_fidato' ? ', non fidata' : ''}): ${unaRiga(x.testo)}`;
+
+/** Le indicazioni accanto al testo (#3016): un elenco loro, con id per toglierle, e il conto di quelle che non vedi. PURA. */
+export function righeIndicazioni(t) {
+  const lista = Array.isArray(t && t.indicazioni) ? t.indicazioni : [];
+  const nascoste = Number(t && t.indicazioniNonFidate) || 0;
+  if (!lista.length && !nascoste) return [];
+  return ['', `## Indicazioni dell'owner (${lista.length}; una superata o esaurita la togli con «indicazione togli <id>»)`, '',
+    ...lista.map(rigaIndicazione),
+    ...(nascoste ? [`${nascoste === 1 ? 'Una indicazione mandata' : `${nascoste} indicazioni mandate`} con una chiave non fidata che non vedi: l'owner le vede in Gestione.`] : [])];
+}
 
 /**
  * Il contesto intero della decisione del mattino e della chat (§ 4, § 9). PURA rispetto ai suoi ingressi. `motivoServer`:
@@ -1252,7 +1232,8 @@ export function testoIntero({
   const senzaTimbro = (locali || []).filter((s) => s[TIMBRATA] === false).map((s) => `#${unaRiga(s.numero).replace(/^#/, '')}`);
   const perNum = new Map((locali || []).filter((s) => s[TIMBRATA] !== false).map((s) => [String(s.numero).replace(/^#/, ''), s]));
   const elenco = [...(schede || [])].sort((a, b) => Number(String(a.num).split('.')[0]) - Number(String(b.num).split('.')[0]));
-  const conteggio = [3, 2, 1, 0].map((p) => `${elenco.filter((s) => s.priorita === p).length} a ${p}`).join(', ');
+  const conteggio = [3, 2, 1, 0].map((p) => `${elenco.filter((s) => s.priorita === p).length} a ${p}`)
+    .concat(elenco.some((s) => s.prioritaMaiScritta) ? [`${elenco.filter((s) => s.prioritaMaiScritta).length} mai assegnate`] : []).join(', ');
   const giro = schedeDelGiro(elenco.map((s) => ({ ...s, numero: s.num, urgente: (perNum.get(String(s.num)) || {}).urgente === true })),
     new Map(elenco.map((s) => [String(s.num), { priorita: s.priorita }])), filtro);
   const testa = [
@@ -1291,13 +1272,18 @@ export function righeSpesa(spesa) {
   // #1787: un numero che il server non ha dato (conto delle accensioni partito dopo, storia corta) non compare, mai uno zero.
   const num = (v) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
   const righe = Object.entries(spesa.accounts).sort(([a], [b]) => a.localeCompare(b)).map(([a, x]) => {
-    const p = x && Number.isFinite(Number(x.pct)) ? `, ${Math.round(Number(x.pct))}% della quota` : '';
     const s = x || {};
-    const resta = num(s.pct) !== null && num(s.limite) !== null ? `, resta ${Math.max(0, Math.round(num(s.limite) - num(s.pct)))}%` : '';
+    // #2884: vivo oltre il 100% stimato il server dà 99; la stima intera dice di quanto.
+    const p = num(s.pct) === null ? '' : s.oltreStima === true
+      ? `, oltre la stima (${num(s.pctStimata) === null ? '?' : Math.round(num(s.pctStimata))}% contato)` : `, ${Math.round(num(s.pct))}% della quota`;
+    const resta = num(s.pct) !== null && num(s.limite) !== null && s.oltreStima !== true ? `, resta ${Math.max(0, Math.round(num(s.limite) - num(s.pct)))}%` : '';
     const giorno = num(s.usd24h) !== null ? `, ultime 24 ore ${usd(s.usd24h)}` : '';
     const acc = [num(s.accensioniSettimana) !== null ? `${num(s.accensioniSettimana)} in settimana` : '',
       num(s.accensioni24h) !== null ? `${num(s.accensioni24h)} nelle ultime 24 ore` : ''].filter(Boolean).join(', ');
-    return `- ${unaRiga(a)}: ${usd(x && x.usdSettimana)} dal ${quando(x && x.settimanaDaMs)}${p}${resta}${giorno}${acc ? `, accensioni: ${acc}` : ''}, rinnovo ${quando(x && x.rinnovoAtMs)}${x && x.fermo ? `, fermo: ${unaRiga(x.fermo)}` : ''}.`;
+    const prova = s.prova === true ? ', un lavoro alla volta' : '';
+    const misura = s.misura && num(s.misura.usd) !== null ? `, taratura misurata ${usd(s.misura.usd)} il ${quando(s.misura.atMs)}` : '';
+    const reset = num(s.resetAtMs) !== null ? `, resettato il ${quando(s.resetAtMs)}` : '';
+    return `- ${unaRiga(a)}: ${usd(s.usdSettimana)} dal ${quando(s.settimanaDaMs)}${p}${resta}${prova}${giorno}${acc ? `, accensioni: ${acc}` : ''}, rinnovo ${quando(s.rinnovoAtMs)}${reset}${misura}${s.fermo ? `, fermo: ${unaRiga(s.fermo)}` : ''}.`;
   });
   if (spesa.freni === 'numeri_assenti') righe.push('Senza riserva di A né tetto di B i crediti non frenano: dosa tu sulla settimana.');
   return righe;
@@ -1374,12 +1360,19 @@ export function controlloPriorita(attuale, nuova) {
  * Le priorità di adesso dei feedback `nums`, nello stesso ordine; null se non si legge, è chiuso o non c'è. Si chiedono
  * le loro schede soltanto (#2823.1): sfogliare il deposito per una priorità crescerebbe con lui.
  */
-async function prioritaAttuali(cred, ...nums) {
+export async function prioritaAttuali(cred, ...nums) {
   const sc = await chiama(cred, 'schede', { numeri: nums });
-  return nums.map((num) => {
+  const prime = nums.map((num) => {
     const s = sc.ok === false ? null : (sc.schede || []).find((x) => String(x.num) === String(num));
     return s ? s.priorita : null;
   });
+  // Senza scheda (chiuso, in deposito, scheda mai scritta) la priorità si legge dal feedback stesso (#3016).
+  return Promise.all(prime.map(async (p, i) => {
+    if (p !== null && p !== undefined) return p;
+    const r = await chiama(cred, 'leggi', { numero: nums[i] });
+    const v = r && r.ok !== false && r.scheda ? r.scheda.priorita : null;
+    return v === undefined ? null : v;
+  }));
 }
 
 /** Il giorno in Italia (YYYY-MM-DD), come lo scrive il server. PURA. */
@@ -1387,8 +1380,29 @@ export function giornoDi(ms = Date.now()) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
 }
 
-// Dove e come l'indicazione entra nel taccuino lo decide solo il server, per l'owner e per la chiave (#2340.3).
-const indicazioneConChiave = (cred, testo) => chiama(cred, 'taccuino.indicazione', { testo });
+/**
+ * Da dove parte un'indicazione: dal canale dell'owner solo se lui lo chiede (`--owner`, token a mano sullo standard
+ * input), se no con la chiave. Il token non si cerca mai sul disco: chi lo trova lì non si firma owner (#3016). PURA.
+ */
+export function canaleIndicazione({ owner = false, cred = null } = {}) {
+  if (owner) return 'owner';
+  return cred ? 'manutentore' : '';
+}
+
+/** `indicazione togli I-3` toglie; ogni altra cosa è il testo di un'indicazione. PURA. */
+export function richiestaIndicazione(args) {
+  const parole = senzaOpzioni(args);
+  if (parole[0] === 'togli' && parole.length === 2 && /^I-\d{1,6}$/i.test(parole[1])) return { togli: parole[1].toUpperCase() };
+  return { testo: parole.join(' ').trim() };
+}
+
+/** La risposta del server in una riga: canale, fiducia dell'indicazione e del testo del taccuino. PURA. */
+export function rigaIndicazioneScritta(r) {
+  const fiducia = r.fiducia === 'fidato' ? 'fidata: il manutentore la riceve sempre'
+    : 'NON fidata: il manutentore fidato non la vede finché l\'owner non la rimette da Gestione';
+  const testo = r.taccuinoFidato === false ? 'Il testo del taccuino resta non fidato, com\'era.' : 'Il testo del taccuino è rimasto fidato.';
+  return `Indicazione ${r.id || '?'} nell'elenco, ${nomeCanale(r.canale)}, ${fiducia}. ${testo}`;
+}
 
 // ── Le novità (§ 8) ─────────────────────────────────────────────────────────
 
@@ -1652,10 +1666,11 @@ export function primoMessaggioChat(file, { classe = '' } = {}) {
 // ── La riga di comando ──────────────────────────────────────────────────────
 
 export const SOTTOCOMANDI = Object.freeze([
-  'contesto', 'sveglia', 'stato', 'schede', 'leggi', 'rapporti', 'rami', 'incroci', 'ordine', 'accendi', 'parallelo',
+  'contesto', 'sveglia', 'stato', 'schede', 'leggi', 'rapporti', 'rami', 'incroci', 'ordine', 'accendi', 'parallelo', 'giro',
   'priorita', 'attesa', 'pacchetto', 'nota', 'sblocca', 'archivia', 'taccuino', 'indicazione', 'sveglia-tra',
   'sveglia-togli', 'segnali-letti', 'account', 'routine', 'recap', 'novita', 'chat', 'transizione',
-  'feedback', 'compito', 'domanda', 'domanda-fine', 'registro', 'spesa', 'l5', 'l4', 'bilanci', 'passa',
+  'feedback', 'compito', 'domanda', 'domanda-fine', 'registro', 'spesa', 'reset', 'l5', 'l4', 'bilanci', 'passa', 'quanto',
+  'fermi', 'costi', 'interventi', 'posti', 'fila', 'modelli',
 ]);
 
 const CAMPI_BILANCI = Object.freeze({ '--cap3': 'cap3', '--cap2': 'cap2', '--cap1': 'cap1', '--tetto': 'tettoVerifiche' });
@@ -1693,6 +1708,7 @@ export function righeL5(x) {
   }
   if (!righe.length) righe.push('Nessuna richiesta L5 su lavori fidati a catena pulita.');
   if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
+  righe.push(...rigaAllaRegola(x));
   return righe;
 }
 
@@ -1702,6 +1718,7 @@ export function righeL4(x) {
   for (const b of (x && x.bocciature) || []) {
     righe.push(`#${String(b.num || '').replace(/^#/, '')} ${String(b.sha || '(senza commit)').slice(0, 40)} «${b.titolo || ''}»`);
     if (b.motivo) righe.push(...String(b.motivo).split('\n').map((l) => `    ${l}`));
+    if (b.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
   }
   if (!righe.length) righe.push('Nessun controllo bocciato su lavori fidati a catena pulita.');
   // La nota l'ha scritta un controllo non fidato: il server manda solo il fatto, e su quei lavori decide l'owner.
@@ -1709,11 +1726,15 @@ export function righeL4(x) {
     righe.push(`#${String(b.num || '').replace(/^#/, '')}${b.branch ? ` ${b.branch}` : ''}: bocciato, nota scritta da un controllo non fidato, decide l'owner`);
   }
   if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
+  righe.push(...rigaAllaRegola(x));
   return righe;
 }
 
-const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
+const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
   contesto [--priorita 2] [--turno 1/3] | sveglia | stato [--fila] | schede | leggi <N>   (stato --fila: la fila anche spenta, perché non parte ciascuno)
+  quanto [N]                               (quanto manca a #N: lavori davanti e giorni, o letti prima se da giudicare; senza N i conti)
+  giro | giro lancia [--migrazione | --catalogo] [--solo-lettura] | giro applica <id>   (giro di lettura: un compito legge i 50 da giudicare; tu vedi e applichi l'esito a scelte fisse)
+  fila migrazione [stato | secco | applica | ritorno | accendi]   (SPEC-FILA § 4: a secco i conteggi; il resto a lotti, dopo il sì dell'owner)
   rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma] [--cursore C] [--limite L] [--tutte] [--json]
   rapporti --cache [--giorni G | --da D [--a D]] [--json]   (per ruolo: cache scritta, rewarm e loro cause, rewarm dopo attese oltre 270 s per comando, attese, saldo dell'ora, token dei risultati per strumento)
   rapporti --rifiuti [--giorni G | --da D [--a D]] [--json] (per ruolo: Edit e Write rifiutati, con la causa)
@@ -1722,18 +1743,23 @@ const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
                                            (app e filo-security; incroci senza N: i file in comune fra i rami in corso)
   ordine | accendi <N,C-12,M,…>|--niente | parallelo <N>
   priorita <N> <0|1|2|3> [--fermo "<su cosa>"] | attesa <B> <A|C-12> [--togli] | pacchetto <N,M,…> [--server]
-  compito "<titolo>" - [--urgenza U] [--alle ISO] [--ambito A]   (istruzioni da stdin; risponde con l'id C-n)
+  ${USO_COMPITO}
+                                           (istruzioni da stdin; data senza zona in ora italiana; risponde con l'id C-n)
   nota <N> - | sblocca <N> [nota] | archivia <N> <originale>
-  taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V> | indicazione "<testo>"
+  taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V>
+  indicazione "<testo>" | indicazione togli <id>   (con la chiave; --owner: dal canale dell'owner, il suo token a mano da stdin)
   sveglia-tra <minuti> [--perche "…"] | sveglia-togli | segnali-letti
   account <A|B> spento|acceso | account primo <A|B|alterna> | routine spente|accese
   recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
   novita | novita consegna <file.json> | chat [--stampa]
   feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> | domanda-fine <ruolo> - | --togli
-  registro [parole] | spesa
+  registro [parole] | spesa | reset <A|B> [annulla]   (l'owner ha resettato la settimana dell'account su claude.ai)
+  fermi | costi | interventi [--giorni G]   (fermi sull'owner per tipo ed età; spesa a consumo e costo di un risveglio; cosa ha fatto l'owner)
+  posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
   l5 | l5 approva <id> | l4 | l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
   bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N] | passa <N> [perché]   (giri finiti: fallo passare con un figlio)
-  transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)`;
+  transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)
+${USO_MODELLI}`;
 
 async function leggiStdin() {
   if (process.stdin.isTTY) return '';
@@ -1744,7 +1770,8 @@ async function leggiStdin() {
 
 const stampaJson = (o) => console.log(JSON.stringify(o, null, 2));
 
-export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
+export async function main(argvIn, { root = ROOT, env = process.env, urlServer = URL_SERVER, chiamaOwner: ownerIniettato = null, stdin = leggiStdin } = {}) {
+  const proprietario = async () => ownerIniettato || (await import('./domanda.mjs')).chiamaOwner;
   // Senza il doppio trattino npm si prende le opzioni e le lascia nell'ambiente: si riprendono e si dice (#2217).
   const daNpm = await opzioniDaNpm(argvIn && argvIn[0], env);
   if (daNpm.errore) { console.error(`RIFIUTATO: ${daNpm.errore}. Non ho scritto niente.`); return 1; }
@@ -1770,11 +1797,11 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
     const fuori = {};
     const numeri = numeriDellIndice(indice);
     const app = senzaChiusi(conNumeri(ramiInCorso(root, { giorni, fuori, numeri }), indice), indice, fuori);
-    const c = cloneDelServer({ root, env, scelta: opzione(argv, '--clone-server') });
-    if (!c.dir) {
-      return { lista: app, fuori, clone: '', motivoServer: `nessun clone di filo-security in ${c.cercati.join(' né in ')}`, server: { avviso: rigaServerAssente(c.cercati) } };
-    }
-    const aggiornato = senzaFetch ? '' : aggiornaCloneServer(c.dir);
+    // Un clone che manca si prepara alla prima lettura (#3168): la sessione cloud del manutentore non ne ha uno.
+    const c = cloneDaLeggere({ root, env, scelta: opzione(argv, '--clone-server'), senzaFetch, url: urlServer });
+    if (!c.dir) return { lista: app, fuori, clone: '', motivoServer: c.motivo, server: { avviso: c.avviso } };
+    if (c.preparato) console.error(`Preparato il clone di filo-security in ${c.dir}, in sola lettura e senza file sul disco: le prossime letture lo aggiornano.`);
+    const aggiornato = senzaFetch || c.preparato ? '' : aggiornaCloneServer(c.dir);
     const fuoriServer = {};
     try {
       const delServer = senzaChiusi(conNumeri(ramiInCorso(c.dir, { giorni, fuori: fuoriServer, numeri }), indice), indice, fuoriServer);
@@ -1816,27 +1843,33 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
   // Il controllo sui numeri prima della credenziale: un comando storto si dice anche senza chiave.
   const pre = controlliLocali(cmd, argv);
   if (pre) { console.error(`RIFIUTATO: ${pre}. Non ho scritto niente.`); return 1; }
-  // Un ordine con numeri che non possono partire si rifiuta qui, prima della credenziale: lo dice l'indice locale.
+  const { readTicket } = await import('./lib/routine-ticket.mjs');
+  const { readRole } = await import('./lib/routine-role.mjs');
+  // Biglietto e ruolo dallo stesso ambiente della chiave: chi passa `env` decide tutta la credenziale (#2918).
+  const cred = credenziale({ argv, env, bigliettoDelGiro: readTicket(root, { env }), ruoloDelGiro: readRole(root, { env }) });
+  // Un ordine con numeri che non possono partire si rifiuta prima di scriverlo (rifiutatiNellOrdine).
   if (cmd === 'accendi' && arg !== '--niente') {
     const numeri = leggiOrdine(numeriDiAccendi(argv.slice(1)).join(',')).numeri;
     // Chi aspetta chi lo sa l'indice delle schede, che tiene solo le attese che fermano ancora (schede.mjs, apertiDaRighe).
     const { aperti: indice, fidato, creato } = leggiIndice(cartella);
     const indiceDel = creato ? creato.slice(0, 16).replace('T', ' ') : '';
-    const bloccati = bloccatiNellOrdine(numeri, indice);
+    const locali = bloccatiNellOrdine(numeri, indice);
+    let vivi = null;
+    if (locali.length && cred) {
+      const st = await chiama(cred, 'stato', { provaOrdine: numeri }).catch(() => null);
+      vivi = st && st.ok !== false && Array.isArray(st.viviDellaProva) ? st.viviDellaProva : null;
+    }
+    const bloccati = rifiutatiNellOrdine(locali, vivi);
     if (bloccati.length) {
       console.error([
         'RIFIUTATO: nell\'ordine ci sono feedback che non possono partire: non si accenderebbero mai, e un ordine di soli numeri fermi vale come nessun ordine.',
         ...bloccati.map((b) => `  - ${rigaBloccato(b)}`),
-        `Non ho scritto niente.${indiceDel ? ` Le attese sono quelle dell'indice del ${indiceDel}: se è vecchio, npm run feedback:schede -- elenca.` : ''}${indice && !fidato ? ' L\'indice non ha il timbro dello script: rilancia npm run feedback:schede -- elenca.' : ''}`,
+        `Non ho scritto niente.${indiceDel ? ` Le attese sono quelle dell'indice del ${indiceDel}: se è vecchio, npm run feedback:schede -- elenca.` : ''}${indice && !fidato ? ' L\'indice non ha il timbro dello script: rilancia npm run feedback:schede -- elenca.' : ''}${vivi ? '' : ' Il server non ha detto quali numeri muove: il rifiuto viene dal solo indice.'}`,
       ].join('\n'));
       return 1;
     }
     if (!indice) console.error('AVVISO: senza l\'indice delle schede non so chi aspetta chi: un feedback dell\'ordine che aspetta uno fuori non partirebbe, e fermerebbe gli altri primi lavori (npm run feedback:schede -- elenca).');
   }
-  const { readTicket } = await import('./lib/routine-ticket.mjs');
-  const { readRole } = await import('./lib/routine-role.mjs');
-  // Biglietto e ruolo dallo stesso ambiente della chiave: chi passa `env` decide tutta la credenziale (#2918).
-  const cred = credenziale({ argv, env, bigliettoDelGiro: readTicket(root, { env }), ruoloDelGiro: readRole(root, { env }) });
   // La discesa delle 2 a 1 (SPEC-MANUTENTORE § 2) è dell'owner, una volta: a secco finché non dice --applica.
   if (cmd === 'transizione') {
     const { chiamaOwner } = await import('./domanda.mjs');
@@ -1858,11 +1891,24 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
     console.log(`${q.compito || `#${q.numero}`} sbloccato: lo riprende chi arriva dopo.`);
     return 0;
   }
-  // L'indicazione dell'owner dalla chat: col suo canale se c'è, se no con la chiave (stessa riga datata).
-  if (cmd === 'indicazione' && !cred) {
-    const testo = senzaOpzioni(argv.slice(1)).join(' ').trim();
-    const { chiamaOwner } = await import('./domanda.mjs');
-    try { const r = await chiamaOwner({ op: 'indicazione', testo }, { funzione: 'ownerManutentore' }); console.log(`Nel taccuino (versione ${r.versione}).`); return 0; } catch (e) { console.error(`RIFIUTATO: ${e.message}`); return 2; }
+  if (cmd === 'indicazione') {
+    const q = richiestaIndicazione(argv.slice(1));
+    const canale = canaleIndicazione({ owner: argv.includes('--owner'), cred });
+    if (!canale) { console.error(`RIFIUTATO: ${SENZA_CREDENZIALE}. Dal canale dell'owner solo con --owner e il suo token sullo standard input. Non ho chiamato il server.`); return 1; }
+    const riga = (x) => (q.togli ? `Indicazione ${x.id || q.togli} tolta dall'elenco.` : rigaIndicazioneScritta(x));
+    if (canale === 'owner') {
+      const refreshToken = String(await stdin()).trim();
+      if (!refreshToken) { console.error('RIFIUTATO: con --owner il token dell\'owner arriva a mano sullo standard input, e non c\'è. Non ho chiamato il server.'); return 1; }
+      try {
+        const r = await (await proprietario())(q.togli ? { op: 'indicazione.togli', id: q.togli } : { op: 'indicazione', testo: q.testo }, { funzione: 'ownerManutentore', refreshToken });
+        console.log(riga(r));
+        return 0;
+      } catch (e) { console.error(`RIFIUTATO: ${e.message}`); return 2; }
+    }
+    const r = await chiama(cred, q.togli ? 'taccuino.indicazione.togli' : 'taccuino.indicazione', q.togli ? { id: q.togli } : { testo: q.testo });
+    if (r.ok === false) { console.error(rifiuto(r)); return 4; }
+    console.log(riga(r));
+    return 0;
   }
   if (!cred) { console.error(`RIFIUTATO: ${SENZA_CREDENZIALE}. Non ho chiamato il server.`); return 1; }
   const esito = (r, riga) => {
@@ -1877,6 +1923,16 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
   };
   switch (cmd) {
     case 'stato': { const r = await chiama(cred, 'stato', argv.includes('--fila') ? { fila: true } : {}); return esito(r, (x) => righeStato(x).join('\n')); }
+    case 'quanto': { const r = await chiama(cred, 'stato', { quanto: arg ? numeroDi(arg) : '' }); return esito(r, (x) => righeQuanto(x.quanto).join('\n')); }
+    case 'giro': {
+      // I testi li legge un compito col biglietto suo: da qui si lancia, si guarda l'esito e lo si applica (#3042).
+      const G = await import('./giro-lettura.mjs');
+      return G.manutentoreGiro(argv.slice(1), (op, d) => chiama(cred, op, d));
+    }
+    case 'fila': {
+      const { comandoFila } = await import('./lib/fila-migrazione.mjs');
+      return comandoFila(argv.slice(1), (op, d) => chiama(cred, op, d));
+    }
     case 'schede': {
       const deposito = argv.includes('--deposito');
       const r = await tutteLeSchede(cred, { deposito });
@@ -1986,14 +2042,10 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
     case 'compito': {
       const istruzioni = (await leggiStdin()).trim();
       if (!istruzioni) { console.error('RIFIUTATO: il compito vuole le istruzioni da stdin (compito "<titolo>" - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
-      const u = opzione(argv, '--urgenza');
-      const alle = opzione(argv, '--alle');
-      const ambito = opzione(argv, '--ambito');
-      const r = await chiama(cred, 'compito', {
-        titolo: senzaOpzioni(argv.slice(1)).filter((a) => a !== '-').join(' '), istruzioni,
-        ...(u !== undefined ? { urgenza: Number(u) } : {}), ...(alle ? { alle } : {}), ...(ambito ? { ambito } : {}),
-      });
-      return esito(r, (x) => `Aperto il compito ${x.compito}${x.fiducia ? ` (${x.fiducia})` : ''}${x.alle ? `, non prima delle ${x.alle}` : ''}: mettilo nell'ordine (accendi …,${x.compito},…) per dargli il suo posto, o lascia che lo prenda la coda per urgenza.`);
+      const q = richiestaCompito(argv, { titolo: titoloDelCompito(argv), istruzioni });
+      if (!q.ok) { console.error(`RIFIUTATO: ${q.motivo}. Non ho scritto niente.`); return 1; }
+      const r = await chiama(cred, 'compito', q.dati);
+      return esito(r, (x) => rigaCompito(x, q.dati));
     }
     case 'pacchetto': {
       const server = vuoleServer(argv);
@@ -2047,10 +2099,6 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       }
       const r = await chiama(cred, 'taccuino');
       return esito(r, (x) => testoTaccuino(x).join('\n'));
-    }
-    case 'indicazione': {
-      const r = await indicazioneConChiave(cred, senzaOpzioni(argv.slice(1)).join(' '));
-      return esito(r, (x) => `Nel taccuino, con la data (versione ${x.versione}).`);
     }
     case 'sveglia-tra': {
       const perche = opzione(argv, '--perche');
@@ -2128,6 +2176,21 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       return 0;
     }
     case 'spesa': { const r = await chiama(cred, 'spesa'); return esito(r, (x) => righeSpesa(x).join('\n')); }
+    // #3116: i lavori fermi sull'owner, la spesa a consumo col costo di un risveglio, gli interventi dell'owner.
+    case 'fermi': { const r = await chiama(cred, 'fermi'); return esito(r, (x) => righeFermi(x).join('\n')); }
+    case 'costi': { const r = await chiama(cred, 'costi'); return esito(r, (x) => righeCosti(x).join('\n')); }
+    case 'posti': { const r = await chiama(cred, 'posti'); return esito(r, (x) => righePosti(x).join('\n')); }
+    case 'interventi': {
+      const g = giorniInterventi(opzione(argv, '--giorni'));
+      const r = await chiama(cred, 'interventi', g.giorni ? { giorni: g.giorni } : {});
+      return esito(r, (x) => righeInterventi(x).join('\n'));
+    }
+    // Lo stesso «Ho resettato» di Gestione → Crediti (#2884); `annulla` lo disfa per qualche minuto.
+    case 'reset': {
+      const r = await chiama(cred, 'crediti.reset', { account: arg, annulla: argv[2] === 'annulla' });
+      return esito(r, (x) => [argv[2] === 'annulla' ? `Reset di ${arg} annullato: torna il conto di prima.` : `Reset di ${arg} registrato: i dollari ripartono da zero, le pause per quota sono finite.`,
+        ...righeSpesa(x.spesa)].join('\n'));
+    }
     // L4, L5 e giri finiti (#2338): il server li accetta solo da un biglietto pulito, su un lavoro fidato a catena pulita.
     case 'l5': {
       if (arg === 'approva') {
@@ -2167,6 +2230,7 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       const r = await chiama(cred, 'passa', { numero: numeroDi(arg), ...(testo ? { testo } : {}) });
       return esito(r, (x) => `#${x.numero} passa al controllo di sicurezza${x.figli && x.figli.length ? `; quello che resta va in ${x.figli.join(', ')}` : ''}.`);
     }
+    case 'modelli': return comandoModelli(argv, { chiama, cred, stdin, esito });
     default: console.error(USO); return 1;
   }
 }
@@ -2182,6 +2246,8 @@ export function controlliLocali(cmd, argv) {
   };
   switch (cmd) {
     case 'leggi': case 'nota': return num(a, cmd);
+    case 'quanto': return a === undefined ? '' : num(a, cmd);
+    case 'fila': return a === 'migrazione' && (b === undefined || FASI_MIGRAZIONE.includes(b)) ? '' : USO_FILA;
     case 'sblocca': { const q = richiestaSblocca(argv.slice(1)); return q.ok ? '' : q.motivo; }
     case 'rapporti': { const q = richiestaRapporti(argv); return q.ok ? '' : q.motivo; }
     case 'accendi': return a === '--niente' ? '' : (leggiOrdine(numeriDiAccendi(argv.slice(1)).join(',')).motivo || '');
@@ -2190,25 +2256,24 @@ export function controlliLocali(cmd, argv) {
     case 'priorita': return num(a, cmd) || (PRIORITA_TRE.leggi(b) === null ? 'la priorità è 0, 1, 2 o 3' : '');
     case 'attesa': return num(a, cmd) || (voceDi(b) ? '' : `attesa: chi aspetta: «${String(b ?? '').slice(0, 20)}» non è un numero di feedback né l'id di un compito (C-12)`);
     case 'compito': {
-      const u = opzione(argv, '--urgenza');
-      if (u !== undefined && !/^\d{1,2}$/.test(String(u))) return `--urgenza: «${String(u).slice(0, 20)}» non è un intero da 0 a 99`;
-      const alle = opzione(argv, '--alle');
-      if (alle !== undefined && !Number.isFinite(Date.parse(String(alle)))) return `--alle: «${String(alle).slice(0, 30)}» non è una data ISO`;
-      return ignote(cmd) || (senzaOpzioni(argv.slice(1)).filter((x) => x !== '-').join(' ').trim() ? '' : 'compito vuole il titolo, poi - e le istruzioni da stdin');
+      const q = richiestaCompito(argv);
+      return ignote(cmd) || (q.ok ? '' : q.motivo) || (titoloDelCompito(argv).trim() ? '' : 'compito vuole il titolo, poi - e le istruzioni da stdin');
     }
     case 'archivia': return num(a, cmd) || num(b, 'archivia: l\'originale');
     case 'pacchetto': return ignote(cmd) || datiDelPacchetto(argv.slice(1)).motivo || '';
     case 'taccuino': {
+      if (a !== undefined && !String(a).startsWith('--') && a !== 'scrivi' && a !== 'sezione') return `taccuino non conosce «${String(a).slice(0, 30)}»: taccuino, taccuino scrivi o taccuino sezione`;
       // La forma del nome la giudica solo il server (manutentoreRegole.validaSezione): qui basta che ci sia.
       if (a === 'sezione' && (!String(b ?? '').trim() || b === '-' || String(b).startsWith('--'))) return 'taccuino sezione vuole il nome della sezione, come nelle intestazioni del taccuino (stato, problemi…), prima del «-»';
       const versione = /^\d+$/.test(String(opzione(argv, '--versione') ?? ''));
       return (a === 'scrivi' || a === 'sezione') && !versione ? `taccuino ${a} vuole --versione <V>, il numero che hai letto col taccuino: senza, un'indicazione dell'owner scritta in mezzo sparirebbe` : '';
     }
     case 'sveglia-tra': return Number(a) >= 5 ? '' : 'la sveglia più vicina è fra 5 minuti';
+    case 'reset': return ['A', 'B'].includes(a) && (b === undefined || b === 'annulla') ? '' : 'reset <A|B> [annulla]';
     case 'account': return a === 'primo' ? (['A', 'B', 'alterna'].includes(b) ? '' : 'account primo A, B o alterna')
       : (['A', 'B'].includes(a) && ['spento', 'acceso'].includes(b) ? '' : 'account <A|B> spento|acceso');
     case 'routine': return ['spente', 'accese'].includes(a) ? '' : 'routine spente oppure accese';
-    case 'indicazione': return senzaOpzioni(argv.slice(1)).join(' ').trim() ? '' : 'l\'indicazione è un testo non vuoto';
+    case 'indicazione': return richiestaIndicazione(argv.slice(1)).togli || richiestaIndicazione(argv.slice(1)).testo ? '' : 'l\'indicazione è un testo non vuoto';
     case 'feedback': {
       const p = opzione(argv, '--priorita');
       // Una priorità storta arriverebbe al server come null, e un null vale 0: il feedback nascerebbe rimandato.
@@ -2217,6 +2282,7 @@ export function controlliLocali(cmd, argv) {
     }
     case 'domanda-fine': return /^[a-z][a-z0-9-]{1,40}$/.test(String(a)) ? '' : 'domanda-fine vuole il ruolo (per esempio verifier), poi - e il testo da stdin, o --togli';
     case 'novita': return a === 'consegna' && !b ? 'novita consegna vuole il file JSON della riscrittura' : '';
+    case 'interventi': { const g = giorniInterventi(opzione(argv, '--giorni')); return g.ok ? '' : g.motivo; }
     default: return '';
   }
 }

@@ -35,12 +35,29 @@ function mondo(n = 2000) {
     },
     conta: async () => { letture.conti += 1; letture.documenti += Math.ceil(docs.size / 1000); return docs.size; },
     leggiFile: () => disco,
-    scriviFile: (t) => { disco = t; },
+    scriviFile: (t) => { disco = t; scritture += 1; },
     togliFile: () => { disco = null; },
   };
+  let scritture = 0;
+  // Il riallineamento a versioni: id e `_updateTime` di tutti, poi i soli documenti diversi.
+  const conVersioni = {
+    ...deps,
+    leggiVersioni: async () => {
+      letture.versioni += 1;
+      return { versions: [...docs.values()].map((d) => ({ _id: d._id, _updateTime: d._updateTime })), complete: true, readTime: iso(ora) };
+    },
+    leggiRighe: async (ids, { fields }) => {
+      assert.deepEqual(fields, CAMPI);
+      letture.righe += ids.length;
+      return ids.filter((id) => docs.has(id)).map((id) => ({ ...docs.get(id) }));
+    },
+  };
+  letture.versioni = 0;
+  letture.righe = 0;
   return {
-    deps, letture, docs,
+    deps, conVersioni, letture, docs,
     disco: () => disco,
+    scritture: () => scritture,
     avanza: (ms) => { ora += ms; },
     scrivi: (id, extra = {}) => { ora += 1; docs.set(id, { ...(docs.get(id) || { _id: id }), ...extra, _updateTime: iso(ora), updatedAt: iso(ora) }); },
   };
@@ -71,7 +88,7 @@ test('la seconda apertura, anche dopo un riavvio, legge i soli cambiati più il 
   assert.ok(m.letture.documenti - prima2 <= 5, `letture all'apertura: ${m.letture.documenti - prima2}`);
 });
 
-test('un conto che non torna (cancellazione), un\'altra persona, sei ore o un conto non letto: si rilegge tutto', async () => {
+test('senza le letture per versione: un conto che non torna, un\'altra persona, sei ore o un conto non letto rileggono tutto', async () => {
   const m = mondo(50);
   const lista = LG.creaLista(m.deps);
   await lista.carica({ chi: 'owner@x', campi: CAMPI });
@@ -90,6 +107,53 @@ test('un conto che non torna (cancellazione), un\'altra persona, sei ore o un co
   const rotto = LG.creaLista({ ...m.deps, conta: async () => { throw new Error('rete'); } });
   await rotto.carica({ chi: 'altro@x', campi: CAMPI });
   assert.equal(m.letture.tutti, 5);
+});
+
+test('#3129: passate sei ore, o con un conto che non torna, si confrontano le versioni e si rileggono le sole righe diverse', async () => {
+  const m = mondo(1500);
+  const lista = LG.creaLista(m.conVersioni);
+  const prima = await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  assert.equal(m.letture.tutti, 1);
+
+  m.avanza(LG.PIENO_MS + 1);
+  m.scrivi('d10', { name: 'cambiato' });
+  m.docs.delete('d20');
+  m.scrivi('nuovo', { name: 'arrivato' });
+  const r = await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  assert.equal(m.letture.tutti, 1, 'niente lettura intera');
+  assert.equal(m.letture.versioni, 1);
+  assert.equal(m.letture.righe, 2, 'solo la cambiata e la nuova');
+  assert.equal(r.rows.length, 1500);
+  assert.equal(r.rows.find((x) => x._id === 'd10').name, 'cambiato');
+  assert.ok(!r.rows.some((x) => x._id === 'd20'), 'la sparita esce');
+  assert.ok(r.pienoAt > prima.pienoAt, 'il prossimo riallineamento si conta da qui');
+
+  m.docs.delete('d30');
+  const dopo = await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  assert.equal(m.letture.tutti, 1, 'un conto che non torna non rilegge tutto');
+  assert.equal(m.letture.versioni, 2);
+  assert.ok(!dopo.rows.some((x) => x._id === 'd30'));
+
+  const rotta = LG.creaLista({ ...m.conVersioni, leggiVersioni: async () => ({ versions: [], complete: false, readTime: '' }) });
+  m.avanza(LG.PIENO_MS + 1);
+  await rotta.carica({ chi: 'owner@x', campi: CAMPI });
+  assert.equal(m.letture.tutti, 2, 'versioni non lette per intero: si rilegge tutto');
+});
+
+test('#3129: un\'apertura senza cambi non riscrive il file della copia', async () => {
+  const m = mondo(30);
+  const lista = LG.creaLista(m.deps);
+  await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  await attendi();
+  assert.equal(m.scritture(), 1);
+  m.avanza(60e3);
+  await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  await attendi();
+  assert.equal(m.scritture(), 1, 'niente di cambiato, niente scrittura');
+  m.scrivi('d4', { name: 'nuovo nome' });
+  await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  await attendi();
+  assert.equal(m.scritture(), 2);
 });
 
 test('all\'uscita dall\'account la copia sparisce dal disco', async () => {

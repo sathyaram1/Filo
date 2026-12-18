@@ -24,6 +24,7 @@ const DOMINI = [
   () => require('./adSkip'), // #737 — pubblicità dei video da saltare
   () => require('./propostaEmail'), // #1124 — l'email dell'account nei campi di accesso dei siti
   () => require('./testoDeiCampi'), // #2378 — il testo scritto nei campi dei siti che non si perde
+  () => require('./precarico'), // #1985 — se i link a schermo si possono precaricare adesso
   () => require('./menuDelSito'), // #975 — il menu che un sito si disegna da sé
   () => require('./filoSpento'), // #843 — Filo spento o riacceso su un sito dal tasto destro
   () => require('./eccezioniSiti'), // #1813 — pubblicità, finestre, sito bloccato e riquadri nascosti per sito
@@ -36,6 +37,9 @@ const DOMINI = [
   () => require('./barraSiti'), // #1803 — la barra dei siti della nuova scheda
   () => require('./chatPura'), // #1381 — la Chat pura: conversazioni isolate coi modelli scelti
   () => require('./scacchissimi'), // #1378 — le chiamate del gioco ai modelli, dal cancello di Filo
+  () => require('./altreApp'), // #779 — il componente che fa agire Filo sulle altre applicazioni
+  () => require('./fileCodice'), // #1435 — i file del computer aperti nella vista codice dell'Editor
+  () => require('./foto'), // #2347 — la foto da ritoccare aperta dal tasto destro, dietro un gettone
 ];
 
 module.exports = function registraDomini(on, handlerCtx) {

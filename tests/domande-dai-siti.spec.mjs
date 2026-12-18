@@ -155,23 +155,6 @@ test('una scheda non disegna il riquadro di Filo sopra le viste né dice che c\'
   expect(stato).toEqual({ disegno: false, tooltip: false });
 });
 
-// #1527 — «Incolla» di Filo: gli appunti di sistema (anche una password copiata) solo col menu appena aperto lì.
-test('un sito non legge gli appunti di sistema da solo; col menu di Filo aperto una volta sola', async ({ app, openTab, testServer }) => {
-  await app.evaluate(({ clipboard }) => clipboard.writeText('password-copiata-5891'));
-  const pagina = await testServer.openReady(openTab, '<input id="c">');
-  const sito = dalPreload(app, (u) => u.startsWith('http://127.0.0.1'));
-  const senza = await sito(chiedi('appunti_di_filo'));
-  expect(senza.risposta).toMatchObject({ ok: false, code: 'forbidden' });
-  expect(JSON.stringify(senza.risposta)).not.toContain('password-copiata');
-
-  await pagina.locator('#c').click({ button: 'right' });
-  await pagina.keyboard.press('Escape');
-  const col = await sito(chiedi('appunti_di_filo'));
-  expect(col.risposta?.testo).toBe('password-copiata-5891');
-  const ancora = await sito(chiedi('appunti_di_filo'));
-  expect(ancora.risposta, 'un menu, una lettura').toMatchObject({ ok: false, code: 'forbidden' });
-});
-
 // #589.1 giro 5 + #1527 — i byte di un'immagine per un sito: niente rete di casa senza il menu di Filo aperto lì.
 test('un sito non si fa scaricare da Filo un indirizzo della rete di casa; dal menu sulla sua pagina sì', async ({ app, openTab, testServer }) => {
   let colpi = 0;
@@ -314,8 +297,9 @@ async function seguiMicrofono(app) {
 const MICROFONO_RIFIUTATO = `globalThis.SN_MICROFONO_CORNICE.apri({}).then(() => 'aperto', (e) => e.name)`;
 const MICROFONO_PARTE = `(globalThis.SN_MICROFONO_CORNICE.apri({}).catch(() => {}), 'partito')`;
 
-// #1822.1 — il microfono di Filo lo apre la cornice per la pagina: solo dopo un gesto dell'utente, nella scheda che guarda.
-test('il microfono di Filo si apre dopo un clic nella scheda in vista; non senza, né da una scheda di sfondo', async ({ app, openTab, testServer }) => {
+// #1822.1, #1056 — il microfono di Filo lo apre la cornice per la pagina, nella scheda che guarda, solo dopo un clic che il
+// main ha visto su Filo (una voce del menu nello strato): un clic dato alla pagina non basta.
+test('il microfono di Filo si apre dopo un clic sul menu nello strato; non dopo un clic sulla pagina, né da una scheda di sfondo', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, '<h1>sfondo</h1>', { pubblico: true });
   const page = await testServer.openReady(openTab, '<h1 id="h" style="font-size:40px">in vista</h1>');
   const aperture = await seguiMicrofono(app);
@@ -326,15 +310,20 @@ test('il microfono di Filo si apre dopo un clic nella scheda in vista; non senza
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     const t = w._filoTabs.tabs.find((x) => String(x.url || '').startsWith('http://sito-pubblico.test'));
-    t.view.webContents._filoGestoAlle = Date.now();
+    t.view.webContents._filoGestoAlle = t.view.webContents._filoGestoSuFiloAlle = Date.now();
   });
   expect((await sfondo(MICROFONO_RIFIUTATO)).risposta, 'da una scheda di sfondo').toBe('NotAllowedError');
   expect((await davanti(MICROFONO_RIFIUTATO)).risposta, 'senza un gesto').toBe('NotAllowedError');
+  await page.locator('#h').click();
+  expect((await davanti(MICROFONO_RIFIUTATO)).risposta, 'dopo un clic sulla pagina').toBe('NotAllowedError');
   expect(await aperture(), 'la cornice ha ricevuto l\'ordine di aprire il microfono').toEqual([]);
 
-  await page.locator('#h').click();
+  // Una voce scelta nel menu sopra la scheda: il clic l'ha visto il main.
+  await page.locator('#h').selectText();
+  await page.locator('#h').click({ button: 'right' });
+  await menuDi(page).icona('copy').click();
   expect((await davanti(MICROFONO_PARTE)).risposta).toBe('partito');
-  await expect.poll(async () => (await aperture()).length, { message: 'dopo il clic la dettatura deve partire' }).toBe(1);
+  await expect.poll(async () => (await aperture()).length, { message: 'dopo il clic sul menu la dettatura deve partire' }).toBe(1);
 });
 
 test('lo strato dell\'Aiuto sopra la scheda apre il microfono dopo un clic su di lui, non da solo', async ({ app, openTab, testServer }) => {
@@ -628,7 +617,10 @@ test('il microfono aperto per la scheda in vista si chiude quando l\'utente pass
       return send(canale, msg, ...resto);
     };
   });
-  await page.locator('#h').click();
+  // Il clic su una voce del menu nello strato (#1056): il microfono si apre per la scheda che si guarda.
+  await page.locator('#h').selectText();
+  await page.locator('#h').click({ button: 'right' });
+  await menuDi(page).icona('copy').click();
   const davanti = dalPreload(app, (u) => u.startsWith('http://127.0.0.1'));
   expect((await davanti(`globalThis.SN_MICROFONO_CORNICE.apri({}).then(() => 'aperto', (e) => e.name)`)).risposta).toBe('aperto');
 

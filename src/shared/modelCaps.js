@@ -99,7 +99,9 @@
       case A.ARCHIVE_EMBED:
         return { output: M.EMBED, inputs: [] };
       // La chat chiama le azioni come strumenti: un modello che non li regge risponde senza fare niente.
+      // La chat dei Mazzi lavora con gli stessi strumenti (#976).
       case A.FILO_CHAT:
+      case A.DECKS_CHAT:
         return { output: M.TEXT, inputs: [], tools: true };
       // Una conversazione è testo che entra: un modello che ascolta e basta non la legge.
       case A.CHAT_PURA:

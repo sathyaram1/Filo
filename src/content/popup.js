@@ -184,7 +184,7 @@
       strato = { host, radice: host.attachShadow({ mode: 'closed' }) };
     }
     const { host, radice } = strato;
-    // I tasti scritti qui dentro il sito non li vede: SN_FILO_UI.tastoNelRiquadro.
+    // Tasti, inserimenti, incolla e rilasci fatti qui dentro il sito non li vede: SN_FILO_UI.eventoNelRiquadro.
     UI?.soloGestiVeri(contenuto);
     radice.appendChild(contenuto);
     return host;
@@ -790,6 +790,9 @@
       apertoIl: Date.now(),
       primaRisposta: false,
       domande: 0,
+      // Lega in Cronologia AI i turni di questo riquadro (#847): un codice, nessun testo.
+      conversazione: (globalThis.crypto && typeof crypto.randomUUID === 'function' && window.isSecureContext)
+        ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2),
     };
 
     root.querySelector('.sn-popup-close').addEventListener('click', () => closePopup(popup));
@@ -1124,7 +1127,7 @@
           notaInterrotta(bubble.text, m.finishReason, () => continuaRisposta(popup));
           // I sottotitoli (#1815) non vengono da un modello.
           setMeta(popup, `${durata ? `${durata} • ` : ''}${m.fonte ? String(m.fonte)
-            : `${I18n.t('popup_model')}: ${popup.model} • ${I18n.t('popup_estimated_cost')}: €${eur.toFixed(4)}`}`);
+            : `${I18n.t('popup_model')}: ${popup.model} • ${I18n.t('popup_estimated_cost')}: ${globalThis.SN_NUMERI.euro(eur, 4)}`}`);
         });
         if (trascrizione) domandeSulTesto();
         // Salva la versione risolta in conversazione: i follow-up vedono i numeri,
@@ -1154,9 +1157,19 @@
     port.postMessage({
       type: 'start',
       action: popup.action,
-      payload: (opts && opts.payload) || { messages },
+      payload: { ...((opts && opts.payload) || payloadDelSeguito(popup, messages)), conversazione: popup.conversazione },
       origin: location.href,
     });
+  }
+
+  // Le domande dopo (#592.3): il primo turno lo ricompone il main dai dati della prima richiesta; da qui partono solo i
+  // turni che lo seguono, domande e risposte.
+  function payloadDelSeguito(popup, messages) {
+    const primo = messages.findIndex((m) => m && m.role === 'user');
+    const turniDopo = messages.slice(primo + 1)
+      .filter((m) => m && (m.role === 'user' || m.role === 'assistant'))
+      .map((m) => ({ role: m.role, content: String(m.content || '') }));
+    return { ...(popup.primo || {}), turniDopo };
   }
 
   function submitFollowup(popup) {
@@ -1207,6 +1220,8 @@
 
     const initialPrompt = buildInitialPrompt(action, payload);
     popup.conversation.push({ role: 'user', content: initialPrompt });
+    const daComporre = payloadDaComporreNelMain(action, payload);
+    popup.primo = action === ACTIONS.TRANSCRIBE_AUDIO ? { trascrizione: true } : daComporre;
     if (seguito) {
       const prima = appendBubble(popup, 'assistant');
       prima.text.innerHTML = renderMarkdown(resolveCalcMarkers(String(seguito)));
@@ -1218,18 +1233,15 @@
 
     startTurn(popup, popup.conversation, (assistantText) => {
       popup.conversation.push({ role: 'assistant', content: assistantText });
-    }, { payload: payloadDaComporreNelMain(action, payload) });
+    }, { payload: daComporre });
   }
 
-  // I cambi del giorno li ha solo il main: «Spiega» e «Approfondisci» gli
-  // mandano il testo selezionato e si fanno comporre il prompt da lui, come già
-  // fa la spiegazione nel menu del tasto destro. Qui il prompt si costruisce
-  // comunque, ma solo come storia da cui ripartono le domande successive
-  // finché non torna quella vera. #724
+  // Il prompt lo compone il main dai dati (#724: i cambi del giorno li ha solo lui; #592.3: da un sito un prompt già
+  // fatto non vale). Qui si costruisce comunque, solo come storia locale finché non torna quella vera.
   function payloadDaComporreNelMain(action, payload) {
     if (action === ACTIONS.TRANSCRIBE_AUDIO) return { mediaId: String(payload?.mediaId || '') };
-    if (action !== ACTIONS.EXPLAIN && action !== ACTIONS.EXPLAIN_DEEP) return null;
     const sel = payload?.selection || '';
+    if (action === ACTIONS.TRANSLATE_SELECTION) return { selection: sel };
     return { selection: sel, sentence: payload?.sentence || sel };
   }
 
@@ -1239,7 +1251,7 @@
     if (action === ACTIONS.EXPLAIN) return PROMPTS.explain({ selection: sel, sentence: sent });
     if (action === ACTIONS.EXPLAIN_DEEP) return PROMPTS.explainDeep({ selection: sel, sentence: sent });
     if (action === ACTIONS.TRANSLATE_SELECTION) return PROMPTS.translateSelection({ selection: sel });
-    if (action === ACTIONS.TRANSCRIBE_AUDIO) return I18n.t('popup_transcribe_prompt', global.SN_PAGINA_SOTTO?.url || location.href);
+    if (action === ACTIONS.TRANSCRIBE_AUDIO) return PROMPTS.domandeSullaTrascrizione(global.SN_PAGINA_SOTTO?.url || location.href);
     return sel || '';
   }
 
@@ -1247,9 +1259,25 @@
   // UN contenitore che li impila, o due avvisi ravvicinati finiscono uno sopra l'altro.
   let toastHostEl = null;
 
-  // Tetto al numero di avvisi vivi insieme: senza, una raffica riempie lo schermo e spinge i
-  // più vecchi fuori dal viewport. Teniamo i più recenti.
+  // Tetto agli avvisi a schermo insieme: senza, una raffica spinge i più vecchi fuori dal viewport. Quelli oltre il tetto
+  // aspettano dietro un «+N» (#1477.1, regola in avvisiTempo.js); gli `sticky` non contano e non aspettano.
   const MAX_TOAST_STACK = 4;
+  let codaPila = null;
+  function coda() {
+    if (!codaPila) {
+      codaPila = global.SN_AVVISI.pila({
+        max: MAX_TOAST_STACK,
+        host: () => toastHostEl,
+        vive: () => (toastHostEl ? Array.from(toastHostEl.children).filter((c) => c.dataset.snClosing !== '1'
+          && c.dataset.snSticky !== '1' && !c.classList.contains('sn-toasts-testa')) : []),
+        chiudi: (el) => { const reg = global.SN_AVVISI.avvisoSotto(el); if (reg) reg.chiudi(); else unmountToast(el); },
+        classe: 'sn-toasts',
+        vero: (e) => (global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted),
+        segna: (el) => global.SN_FILO_UI?.mark(el),
+      });
+    }
+    return codaPila;
+  }
 
   // Col puntatore su un avviso della pila i tempi di tutti aspettano (regola in avvisiTempo.js).
   let tempiPila = null;
@@ -1314,6 +1342,7 @@
       toastHostEl.className = 'sn-toasts';
       toastHostEl.classList.toggle('sn-toasts-sotto-menu', pilaSottoMenu);
       toastHostEl.classList.toggle('sn-toasts-accanto-aiuto', pilaAccantoAiuto);
+      toastHostEl.classList.toggle('sn-toasts-via', menuDiSotto);
       global.SN_FILO_UI?.mark(toastHostEl);
     }
     sopraLoSchermoIntero(toastHostEl);
@@ -1327,7 +1356,24 @@
     pilaSottoMenu = !!on;
     if (toastHostEl) toastHostEl.classList.toggle('sn-toasts-sotto-menu', pilaSottoMenu);
     segnalaZone();
+    // Un menu in un riquadro incorporato sta sotto tutto il documento che lo contiene (#1453.1): lo si dice a chi lo
+    // contiene, dal main, che lo gira solo ai documenti sopra questo.
+    if (window.top !== window) {
+      try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.MENU_IN_UN_RIQUADRO, aperto: pilaSottoMenu })).catch(() => {}); } catch (_) {}
+    }
   }
+  // Lì nessun z-index del documento di sopra lo porta sotto il menu: la pila si nasconde e i suoi tempi aspettano finché
+  // il menu è aperto, e la pila della barra lo sa dalle zone. Un nuovo tocco qui vuol dire che quel menu non c'è più.
+  let menuDiSotto = false;
+  function menuInUnRiquadro(on) {
+    on = !!on;
+    if (on === menuDiSotto) return;
+    menuDiSotto = on;
+    if (toastHostEl) toastHostEl.classList.toggle('sn-toasts-via', on);
+    tempi().ferma(on);
+    segnalaZone();
+  }
+  document.addEventListener('pointerdown', (e) => { if (menuDiSotto && e.isTrusted) menuInUnRiquadro(false); }, true);
 
   // La pila della barra sopra la pagina (#1288) non copre quello di Filo dove l'utente sta agendo: menu e riquadri le
   // stanno sopra («copre»: lì la pila si nasconde e aspetta), la riga per scrivere la spinge in su («spinge»). Le zone
@@ -1348,6 +1394,7 @@
     // nasconderebbe gli avvisi di Filo.
     if (inPaginaDiFilo) for (const el of document.querySelectorAll('[data-filo-sopra-avvisi]')) aggiungi(el, el.dataset.filoSopraAvvisi === 'spinge' ? 'spinge' : 'copre');
     if (pilaSottoMenu) for (const el of global.SN_FILO_UI?.aperti?.() || []) if (el.classList && el.classList.contains('sn-menu')) aggiungi(el, 'copre');
+    if (menuDiSotto) out.push({ x: 0, y: 0, w: innerWidth, h: innerHeight, modo: 'copre' });
     for (const el of riquadriAperti) { if (!el.isConnected) riquadriAperti.delete(el); else aggiungi(el, 'copre'); }
     return out;
   }
@@ -1389,23 +1436,6 @@
     if (toastHostEl) toastHostEl.classList.toggle('sn-toasts-accanto-aiuto', pilaAccantoAiuto);
   }
 
-  // Sfratta subito (senza attendere il timeout) gli avvisi più vecchi oltre il
-  // tetto. Gli elementi marcati `sticky` sono esenti: portano un comando che
-  // esiste solo lì (la pill che ferma la dettatura, la conferma che apre la
-  // lista), buttarli via toglierebbe all'utente l'unico modo di usarlo.
-  function enforceToastCap() {
-    const host = toastHost();
-    const live = Array.from(host.children).filter(
-      (c) => c.dataset.snClosing !== '1' && c.dataset.snSticky !== '1',
-    );
-    const over = live.length - MAX_TOAST_STACK;
-    for (let i = 0; i < over; i++) {
-      const c = live[i]; // i più vecchi stanno in cima: si appende in coda
-      if (typeof c._snDispose === 'function') { try { c._snDispose(); } catch (_) {} continue; }
-      unmountToast(c);
-    }
-  }
-
   // L'animazione d'ingresso alza l'avviso di 8px: senza tolleranza uno stack che ci sta
   // comodo sembrerebbe in overflow, e lo scroll emette un evento che chiude il tasto destro.
   const TOAST_ENTER_SHIFT_PX = 8;
@@ -1433,8 +1463,10 @@
     const host = toastHost();
     host.appendChild(el);
     if (el.dataset.snModale) sopraLoSchermoIntero(host);
+    // Nello strato alto un avviso nuovo sale sopra ciò che vi è entrato dopo la pila (il QR), mai sopra il menu aperto.
+    try { if (!pilaSottoMenu && host.matches(':popover-open')) { host.hidePopover(); host.showPopover(); } } catch (_) {}
     tempi().ripulisci();
-    enforceToastCap();
+    coda().disponi();
     syncToastOverflow();
     return el;
   }
@@ -1468,6 +1500,7 @@
     try { el?.remove(); } catch (_) {}
     if (el) tempi().lascia(el);
     if (el && el.dataset.snModale && toastHostEl) sopraLoSchermoIntero(toastHostEl);
+    coda().disponi();
     syncToastOverflow();
   }
 
@@ -1496,22 +1529,16 @@
     const pagina = opts.rimedio ? paginaDelRimedio(opts.rimedio) : null;
     let closed = false;
     let tempo = null;
-    // Rimozione immediata usata dallo sfratto per tetto: niente animazione, ma
-    // il timer va spento o continuerebbe a puntare a un elemento morto.
-    t._snDispose = () => {
-      closed = true;
-      if (tempo) { tempo.annulla(); tempo = null; }
-      unmountToast(t);
-    };
     mountToast(t);
     requestAnimationFrame(() => t.classList.add('sn-toast-visible'));
     const close = () => {
       if (closed) return;
       closed = true;
       if (tempo) { tempo.annulla(); tempo = null; }
-      // Marcato in uscita: non occupa più uno slot del tetto mentre sfuma.
+      // Marcato in uscita: lascia subito il posto a chi aspettava oltre il tetto.
       t.dataset.snClosing = '1';
       t.classList.remove('sn-toast-visible');
+      coda().disponi();
       setTimeout(() => unmountToast(t), self.SN_THEME_TOKENS?.motionMs(250) ?? 250);
     };
     // Sotto il puntatore il toast prende i clic: chiuderlo è la risposta, e l'unica strada con la durata a 0.
@@ -1548,7 +1575,13 @@
       if (durata) durata = Math.max(durata, DURATA_CON_RIMEDIO_MS);
     }
     global.SN_AVVISI.chiudibile(t, close, azioni);
-    tempo = tempoAvviso(durata, close, { pulsante: !!azioni, testo: text, azioni });
+    const avvia = () => tempoAvviso(durata, close, { pulsante: !!azioni, testo: text, azioni });
+    tempo = avvia();
+    // Dietro il «+N» il tempo è fermo, e parte intero quando l'avviso entra.
+    global.SN_AVVISI.attesa(t, {
+      ferma: () => { if (tempo) { tempo.annulla(); tempo = null; } },
+      riparti: () => { if (closed) return; if (tempo) tempo.annulla(); tempo = avvia(); },
+    });
     return { close, el: t };
   }
 
@@ -1601,6 +1634,7 @@
     mountToast,
     unmountToast,
     sottoIlMenu,
+    menuInUnRiquadro,
     accantoAllAiuto,
     tempoAvviso,
     attachZoomCompensation,

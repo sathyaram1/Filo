@@ -185,13 +185,13 @@ function crea({ cartella, scarica, platform = process.platform, arch = process.a
     return inCorso[k];
   };
 
-  // → { ytdlp, ffmpeg } (ffmpeg '' dove non c'è una build, o con `ffmpeg: false`, per chi prende solo l'audio).
-  // `avanza({ ricevuti, totale })` solo se scende qualcosa.
-  async function pronti({ forza = false, avanza = null, ffmpeg: conFfmpeg = true } = {}) {
+  // → { ytdlp, ffmpeg } (ffmpeg '' dove non c'è una build, o con `ffmpeg: false`, per chi prende solo l'audio; ytdlp ''
+  // con `ytdlp: false`, per chi taglia un video del computer). `avanza({ ricevuti, totale })` solo se scende qualcosa.
+  async function pronti({ forza = false, avanza = null, ffmpeg: conFfmpeg = true, ytdlp: conYtdlp = true } = {}) {
     if (avanza) ascolta.add(avanza);
     try {
       const [y, f] = await Promise.all([
-        uno('ytdlp', (stato, av) => ytdlp(stato, forza, av)),
+        conYtdlp ? uno('ytdlp', (stato, av) => ytdlp(stato, forza, av)) : '',
         conFfmpeg ? uno('ffmpeg', (stato, av) => ffmpeg(stato, av)) : '',
       ]);
       return { ytdlp: y, ffmpeg: f };

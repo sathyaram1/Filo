@@ -287,6 +287,8 @@ const vociDelMenu = (page) => menuDi(page).valuta(() => [...document.querySelect
     tasto: b.dataset.snTasto || '',
   })));
 const normale = (t) => t.replace(/^menu:/, '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// A menu aperto i tasti sono del menu, che sta nello strato sopra la scheda (#1055.1).
+const tasto = (page, k) => menuDi(page).tastiera.press(k);
 
 // Il giro completo del menu da tastiera, partendo dalla voce attesa.
 async function provaMenu(page, prima, tornaA) {
@@ -296,23 +298,23 @@ async function provaMenu(page, prima, tornaA) {
   const i = voci.indexOf(`menu:${prima}`);
   expect(i).toBeGreaterThanOrEqual(0);
   // A icone (#2555): nella griglia le frecce di lato passano all'icona accanto.
-  await page.keyboard.press('ArrowRight');
+  await tasto(page, 'ArrowRight');
   expect(await fuoco(page)).toBe(voci[(i + 1) % voci.length]);
-  await page.keyboard.press('ArrowLeft');
+  await tasto(page, 'ArrowLeft');
   expect(await fuoco(page)).toBe(voci[i]);
   // Il tasto singolo dell'icona col fuoco sta nella riga del nome.
   if (elenco[i].tasto) await expect(menuDi(page).nome).toContainText(elenco[i].tasto.toUpperCase());
-  await page.keyboard.press('End');
+  await tasto(page, 'End');
   expect(await fuoco(page)).toBe(voci[voci.length - 1]);
-  await page.keyboard.press('ArrowRight');
+  await tasto(page, 'ArrowRight');
   expect(await fuoco(page), 'le frecce girano in tondo').toBe(voci[0]);
-  await page.keyboard.press('Home');
+  await tasto(page, 'Home');
   expect(await fuoco(page)).toBe(voci[0]);
-  await page.keyboard.press('Tab');
+  await tasto(page, 'Tab');
   expect(await fuoco(page), 'il Tab resta nel menu').toBe(voci[1]);
-  await page.keyboard.press('Shift+Tab');
+  await tasto(page, 'Shift+Tab');
   expect(await fuoco(page)).toBe(voci[0]);
-  await page.keyboard.press('Escape');
+  await tasto(page, 'Escape');
   await expect(menuDi(page).pannelli).toHaveCount(0);
   expect(await fuoco(page), 'Esc riporta il fuoco dov’era').toBe(tornaA);
 }
@@ -357,7 +359,7 @@ test('il menu di una conversazione del filo si apre con Shift+F10 e si usa tutto
   await expect.poll(() => fuoco(home)).toBe('menu:Modifica');
   const nascondi = (await vociDelMenu(home)).find((v) => v.id === 'menu:Nascondi la conversazione');
   expect(nascondi.tasto, 'l’icona ha il suo tasto').toMatch(/^[a-z0-9]$/);
-  await home.keyboard.press(nascondi.tasto);
+  await tasto(home, nascondi.tasto);
   await expect(home.locator('.dash-nascosta')).toBeVisible({ timeout: 10_000 });
   expect((await inVista(app)).map((c) => c.id)).not.toContain('c-epicuro');
   await expect.poll(() => fuoco(home)).toMatch(/^button\.dash-nascosta-rimetti/);
@@ -379,15 +381,15 @@ test('il menu di un risultato della ricerca nel filo si apre da tastiera, e il p
   await expect(menuDi(home).pannelli).toBeVisible({ timeout: 5_000 });
   await expect.poll(() => fuoco(home)).toBe('menu:Vai a questo punto del filo');
   expect(await menuDi(home).voci.count(), 'il menu del risultato, non quello del campo').toBe(2);
-  await home.keyboard.press('ArrowRight');
+  await tasto(home, 'ArrowRight');
   expect(await fuoco(home)).toBe('menu:Copia il testo');
-  await home.keyboard.press('Escape');
+  await tasto(home, 'Escape');
   await expect(menuDi(home).pannelli).toHaveCount(0);
   await expect.poll(() => home.evaluate(() => document.activeElement && document.activeElement.id)).toBe('cercaInput');
   await expect(home.locator('#cercaRisultati')).toBeVisible();
   await home.keyboard.press('Shift+F10');
   await expect.poll(() => fuoco(home)).toBe('menu:Vai a questo punto del filo');
-  await home.keyboard.press('Enter');
+  await tasto(home, 'Enter');
   await expect(home.locator('.dash-bubble[data-chat="c-epicuro"].dash-trovato').first()).toBeVisible({ timeout: 10_000 });
 });
 
@@ -405,7 +407,7 @@ test('il menu di una scheda chiusa nel filo si usa da tastiera', async ({ app, o
   await home.keyboard.press('Shift+F10');
   await expect(menuDi(home).pannelli).toBeVisible({ timeout: 5_000 });
   await expect.poll(() => fuoco(home)).toBe('menu:Mostra le pagine');
-  await home.keyboard.press('Enter');
+  await tasto(home, 'Enter');
   await expect(home.locator('.dash-pagine-aperte')).toHaveCount(1, { timeout: 5_000 });
   const pagina = home.locator('.dash-pagina').first();
   await expect(pagina).toBeVisible();
@@ -417,9 +419,9 @@ test('il menu di una scheda chiusa nel filo si usa da tastiera', async ({ app, o
   // Invio su «Copia l’indirizzo» la copia davvero.
   await home.keyboard.press('Shift+F10');
   await expect.poll(() => fuoco(home)).toBe('menu:Riapri la pagina');
-  await home.keyboard.press('ArrowRight');
+  await tasto(home, 'ArrowRight');
   expect(await fuoco(home)).toBe('menu:Copia l’indirizzo');
-  await home.keyboard.press('Enter');
+  await tasto(home, 'Enter');
   await expect(menuDi(home).pannelli).toHaveCount(0);
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://example.com/orche');
 });

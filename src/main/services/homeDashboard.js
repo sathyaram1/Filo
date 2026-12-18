@@ -250,12 +250,19 @@ function buildNoKeyDashboard(settings, saved) {
     action: { type: 'NAVIGA', url: 'filo://options/options.html', label: 'Opzioni' },
     importance: 3,
   });
+  // Configurazione non arrivata (#3305): in Opzioni non c'è niente da scegliere. La home riparte da sola quando arriva,
+  // e accanto alla frase ha «Riprova».
+  if (motivo === 'config') {
+    const a = globalThis.SN_CONFIG_MODELLI.avviso(settings.configNonArrivata && settings.configNonArrivata.motivo);
+    const pagine = saved.length ? ' Intanto, le tue pagine salvate sono qui.' : '';
+    return { message: a.frase + pagine, spiega: { parola: a.parola, testo: a.spiegazione }, configAssente: true, suggestions };
+  }
   // La prima cosa che un utente nuovo deve fare sta a un clic, non in un menu.
   suggestions.unshift(motivo === 'chiave'
     ? {
       carta: 'crediti',
-      icon: 'credits', text: 'Apri Crediti e riscatta l\'invito',
-      action: { type: 'NAVIGA', url: 'filo://credits/credits.html', label: 'Crediti' },
+      icon: 'hourglass', text: 'Usa una tua chiave OpenRouter',
+      action: { type: 'NAVIGA', url: 'filo://credits/credits.html', label: 'Uso di Filo' },
       importance: 3,
     }
     : inOpzioni(motivo === 'pesi-aperti'
@@ -263,11 +270,12 @@ function buildNoKeyDashboard(settings, saved) {
       : 'Scegli un modello in Opzioni'));
   let message;
   if (motivo === 'chiave') {
-    message = 'Per attivare Filo serve un codice d\'invito: riscattalo nella pagina Crediti e ricevi i crediti per usare i modelli. Se preferisci, lì puoi mettere una tua chiave OpenRouter.';
+    // In lista d'attesa o con l'accesso in preparazione (#3148): la stessa frase della chat.
+    message = (globalThis.SN_INGRESSO_MAIN && globalThis.SN_INGRESSO_MAIN.fraseSenzaChiave()) || (globalThis.SN_INGRESSO_LIBERO || (require('../../shared/ingressoLibero'), globalThis.SN_INGRESSO_LIBERO)).FRASE_PREPARA;
   } else if (motivo === 'pesi-aperti') {
     message = 'I modelli che hai scelto vanno bene, ma «solo modelli a pesi aperti» li esclude tutti e nessuno di loro ha un equivalente a pesi aperti. In Opzioni puoi spegnere l\'interruttore o scegliere altri modelli.';
   } else {
-    message = 'I crediti ci sono, ma nessun modello configurato può rispondere: la configurazione dei modelli è vuota o cita modelli che non esistono più. Puoi sceglierne uno tu in Opzioni.';
+    message = 'Filo è attivo, ma nessun modello configurato può rispondere: la configurazione dei modelli è vuota o cita modelli che non esistono più. Puoi sceglierne uno tu in Opzioni.';
   }
   // Il rimando alle pagine salvate solo se ce n'è almeno una: al primo avvio
   // non ce n'è nessuna, e indicava una lista vuota (#663).
@@ -407,7 +415,8 @@ async function handleFiloGenerateDashboard({ force = false, openTabsCount = 0 } 
   }
   if (force) {
     const inputs = await gatherDashboardInputs({ openTabsCount });
-    const result = await generateDashboardFromInputs(inputs);
+    // Chiesti dall'utente: in modalità leggera partono lo stesso.
+    const result = await require('./suRichiesta').suRichiesta(() => generateDashboardFromInputs(inputs));
     return { suggestions: result.suggestions, cached: false, ts: result.ts };
   }
   const cached = await FiloMem.getDashboardCache();

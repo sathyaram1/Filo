@@ -12,6 +12,7 @@ import { cartellaDelServer } from './lib/ramo-server.mjs';
 import './lib/freno-letture.mjs';
 import '../src/shared/schede.js';
 import { RIFIUTI_DEFINITIVI } from './lib/feedback-cloud.mjs';
+import { STRUMENTI_DI_SOLA_LETTURA } from './lib/sola-lettura.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
 
 for (const m of ['filoContesto.js', 'feedbackAttese.js']) createRequire(import.meta.url)(`../src/shared/${m}`);
@@ -79,8 +80,8 @@ export function apertiDaRighe(righe, { segnalati = new Map(), soloAperti = false
 }
 
 /** I motivi per cui una scheda non è buona (vuoto = buona): la regola sola, condivisa col server e con gli incroci. PURA. */
-export function validaScheda(s, num) {
-  return SS.validaScheda(s, num);
+export function validaScheda(s, num, opzioni) {
+  return SS.validaScheda(s, num, opzioni);
 }
 
 /** La scheda va (ri)scritta? Manca, non è buona, non ha il timbro dello script o la fonte del feedback di adesso. PURA. */
@@ -105,7 +106,8 @@ export function schedaDaRisposta(testo) {
 /** Cosa non va nella scheda che l'agente ha risposto: nessuna, non buona, o una rilettura senza «riletta». PURA. */
 export function difettiDopoAgente({ scheda, num, rilettura = false }) {
   if (!scheda) return ['la risposta dell\'agente non è una scheda in JSON'];
-  return [...validaScheda(scheda, num), ...(rilettura && !String(scheda.riletta || '').trim() ? ['manca «riletta»'] : []),
+  // Chi la scrive adesso ha il ruolo coi campi della lettura (SPEC-FILA § 3.5); le schede di prima restano buone senza.
+  return [...validaScheda(scheda, num, { completa: true }), ...(rilettura && !String(scheda.riletta || '').trim() ? ['manca «riletta»'] : []),
     ...troppoGrande(scheda)];
 }
 
@@ -715,9 +717,9 @@ function diMandate(r) {
 }
 
 
-// L'agente legge testo che chiunque può scrivere: con un comando o una scrittura potrebbe falsare le schede degli altri o
-// la chiave dei timbri, anche dopo il giro (#1680.1). Testo del feedback e fusioni li raccoglie lo script; lui solo legge.
-export const STRUMENTI_SCHEDA = Object.freeze(['Read', 'Grep', 'Glob']);
+// L'agente legge testo che chiunque può scrivere (#1680.1): testo del feedback e fusioni li raccoglie lo script; lui solo
+// legge, con la lista di sola lettura che usa anche il giro di lettura.
+export const STRUMENTI_SCHEDA = STRUMENTI_DI_SOLA_LETTURA;
 
 /** Gli argomenti di `claude -p` per l'agente di una scheda: sola lettura nelle radici, il resto negato senza chiedere. PURA. */
 export function argomentiScheda(argomentiClaude, { modello, num, radiceServer = '' }) {

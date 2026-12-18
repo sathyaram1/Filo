@@ -5,6 +5,10 @@
 'use strict';
 
 const { MSG } = self.SN_MSG;
+// La home aperta come chat accanto a una pagina (#2259): niente colonne, popup dell'avvio né accoglienza (dashboard.accanto.js).
+const ACCANTO = new URLSearchParams(location.search).get('accanto') === '1';
+let fineAvvio = () => {};
+const avvioFinito = new Promise((ok) => { fineAvvio = ok; });
 
 const $ = (id) => document.getElementById(id);
 const body = document.body;
@@ -61,6 +65,8 @@ const chiudiRipresa = () => {
   if (ripresa && ripresa.tasto) {
     const riga = ripresa.tasto.parentElement;
     ripresa.tasto.remove();
+    // «Basta così» accanto al «Continua» dei 40 passi (#782): l'offerta finisce per tutti e due.
+    if (ripresa.basta) ripresa.basta.remove();
     if (riga && !riga.childElementCount) riga.remove();
   }
   ripresa = null;
@@ -122,9 +128,10 @@ const percorsiImmagini = new Map();
 //   SN_DASH_CARTE       le carte ai lati e la griglia delle app (#870, #2781)
 //   SN_DASH_BARRA_SITI  i collegamenti dell'utente nella griglia (#1803, #2711)
 //   SN_DASH_SISTEMA     ora, batteria, rete e Bluetooth come app della griglia (#873)
-//   SN_DASH_SIS_PEZZI   l'opzione, l'attesa e l'errore del riquadro di sistema e dell'app Bluetooth
+//   SN_DASH_SIS_PEZZI   l'opzione, l'attesa, l'errore e il menu delle righe del riquadro di sistema e delle app
 //   SN_DASH_COLONNA     la colonna destra presa da un'app: entrata e uscite comuni (#2396)
 //   SN_DASH_BLUETOOTH   l'app Bluetooth della colonna: abbinati, nuovi, gestione (#2396)
+//   SN_DASH_WIFI        l'app Wi-Fi della colonna: conosciute, nuove con la password, gestione (#2400)
 //   SN_DASH_TASTIERA   un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
 //
 // Lo stato che due parti condividono non si copia: si chiede a chi lo
@@ -269,6 +276,9 @@ Sistema.init({ send, MSG, ICONS: self.SN_ICONS, bozza: () => !!($('input')?.valu
 // #2396 — il Bluetooth prende la colonna destra come la ricerca; chiuso, il fuoco torna nel campo della chat.
 const Bluetooth = self.SN_DASH_BLUETOOTH;
 Bluetooth.init({ send, MSG, ICONS: self.SN_ICONS, host: $('bluetoothApp'), chat: inputEl });
+// #2400 — il Wi-Fi allo stesso modo, dalla voce della rete.
+const Wifi = self.SN_DASH_WIFI;
+Wifi.init({ ICONS: self.SN_ICONS, host: $('wifiApp'), chat: inputEl });
 Term.init({
   dashDir,
   inputEl,
@@ -596,16 +606,30 @@ let lightboxEl = null;
 let filaLightbox = [];
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && lightboxEl?.classList.contains('open')) {
+    // Esc chiude prima gli strumenti della foto aperti sopra di lei, poi la foto.
+    const p = fotoLightbox && fotoLightbox.pannello();
+    if (p && p.aperto() && !p.bloccato()) return;
     e.preventDefault();
     closeLightbox();
     return;
   }
+  // Le frecce su un cursore degli strumenti lo muovono, non cambiano foto.
+  if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
   if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && filaLightbox.length && lightboxEl?.classList.contains('open')) {
     e.preventDefault();
     const n = filaLightbox.length;
-    const i = filaLightbox.indexOf(lightboxEl.querySelector('img').getAttribute('src'));
+    const i = filaLightbox.indexOf(srcLightbox());
     openLightbox(filaLightbox[(Math.max(0, i) + (e.key === 'ArrowRight' ? 1 : n - 1)) % n], filaLightbox);
   }
+});
+// «Modifica la foto» dal tasto destro su una foto della chat o su quella ingrandita (#2347): ingrandita qui, con gli strumenti.
+document.addEventListener('filo-ritocca', (e) => {
+  const img = e.target;
+  if (!img || img.tagName !== 'IMG' || !img.closest('.dash-bubble, #lightbox')) return;
+  e.preventDefault();
+  if (!img.closest('#lightbox')) openLightbox(img.currentSrc || img.src);
+  const p = fotoLightbox && fotoLightbox.pannello();
+  if (p) p.apri('tasto');
 });
 
 // Il tasto che aspetta le immagini (#1623.4): un clic annulla l'invio chiesto, e il messaggio resta nel campo.
@@ -732,6 +756,8 @@ chrome.runtime.onMessage.addListener((msg) => {
     Sistema.aggiornato(msg.stato);
   } else if (msg?.type === MSG.SISTEMA_ELENCO) {
     Sistema.elencoArrivato(msg);
+  } else if (msg?.type === MSG.SISTEMA_WIFI_PASSWORD && typeof msg.rete === 'string') {
+    Wifi.chiediPasswordDi(msg.rete);
   } else if (msg?.type === MSG.SISTEMA_ABBINA) {
     Bluetooth.codice(msg);
   } else if (msg?.type === MSG.FILO_PARLA && msg.chat) {
@@ -799,7 +825,7 @@ chrome.runtime.onMessage.addListener((msg) => {
     giroDashboard++;
     spinteDashboard++;
     // La frase arriva solo senza un modello (handlers/wallet.js): con un modello se ne va.
-    mostraSenzaModello(msg.message || '');
+    mostraSenzaModello(msg.message || '', msg.spiega, msg.configAssente);
     suggestions = Array.isArray(msg.suggestions) ? msg.suggestions : [];
     suggerimentiDel = msg.ts || null;
     suggerimentiDelModello = !(msg.senzaChiave || msg.message);
@@ -866,7 +892,7 @@ chrome.runtime.onMessage.addListener((msg) => {
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type === MSG.TAB_IN_VISTA && msg.inVista) segnaHomeVista();
 });
-send({ type: MSG.TAB_IN_VISTA_GET }).then((r) => { if (!r || (r.inVista && !r.riserva)) segnaHomeVista(); }, () => segnaHomeVista());
+if (!ACCANTO) send({ type: MSG.TAB_IN_VISTA_GET }).then((r) => { if (!r || (r.inVista && !r.riserva)) segnaHomeVista(); }, () => segnaHomeVista());
 // Si scioglie quando questa home ha avuto risposta sull'allarme del conto: gli spec la aspettano prima di cambiare chi è owner.
 let fineAllarmeOwner = () => {};
 const allarmeOwnerChiesto = new Promise((ok) => { fineAllarmeOwner = ok; });
@@ -898,6 +924,8 @@ self.addEventListener('pagehide', () => {
   } catch (_) {}
 });
 
+if (ACCANTO) avviaAccanto();
+
 (async function init() {
   refreshAccountControl();
   await applySavedTheme();
@@ -915,13 +943,14 @@ self.addEventListener('pagehide', () => {
   // l'utente deve vedere è la conversazione, dal punto in cui era rimasta. Il
   // segno "già accolto" NON si scrive qui — si scrive quando l'intervista
   // finisce, altrimenti chi chiude la finestra adesso non la rivede più.
-  const onbState = await Accoglienza.fetchOnboarding();
+  // Accanto a una pagina l'accoglienza non si apre: è la prima conversazione, e sta nella home.
+  const onbState = ACCANTO ? null : await Accoglienza.fetchOnboarding();
   // #525 — una chat archiviata da riaprire (?chat=<id>). L'intervista di
   // benvenuto ha comunque la precedenza: è la PRIMA conversazione e va
   // finita, e durante l'intervista in archivio non c'è ancora niente.
   const reopenId = onbState ? null : chatIdFromUrl();
   const eventoId = onbState ? null : eventoFromUrl();
-  if (!onbState) contaQuandoVista();
+  if (!onbState && !ACCANTO) contaQuandoVista();
   // Suggerimenti, stato vivo e coda del filo insieme: niente di questo chiama il modello (#869).
   await Promise.all([
     onbState ? Promise.resolve() : loadDashboard().catch((e) => console.warn('[Filo] dashboard load', e)),
@@ -934,7 +963,9 @@ self.addEventListener('pagehide', () => {
   if (onbState) await Accoglienza.openOnboarding(onbState);
   // Nessuna intervista aperta: se l'ultima si era chiusa a metà, la home lo
   // dice — finché l'utente non risponde a quella riga.
-  else Accoglienza.refreshOnboardingNotice().catch(() => {});
+  else if (!ACCANTO) Accoglienza.refreshOnboardingNotice().catch(() => {});
+  fineAvvio();
+  if (ACCANTO) { fineRicompenseAvvio(); return; }
   richiestaDellAvviso(!!onbState).catch((e) => console.warn('[Filo] richiesta dall\'avviso', e));
   riprendiSeguitiOrfani().catch((e) => console.warn('[Filo] seguiti della pagina di prima', e));
   // Popup all'avvio, in sequenza per non sovrapporsi: prima il recap

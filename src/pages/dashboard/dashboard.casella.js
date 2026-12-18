@@ -271,11 +271,22 @@ function fileNelCampo(dt) {
   if (daChat(dt)) {
     const { aVista, dati } = self.SN_TRASCINO_INTERNO.arriva(dt, 'file');
     // Un percorso che il main non riconosce l'ha scritto altri (una pagina web): entra come testo, a vista.
-    dati.then((p) => { if (typeof p === 'string' && p) { addPendingFile(p); inputEl.focus(); } else testoNelCampo(aVista); });
+    dati.then(async (p) => {
+      if (typeof p !== 'string' || !p) { testoNelCampo(aVista); return; }
+      if (!(await Term.percorsiNellaRiga([p]))) addPendingFile(p);
+      inputEl.focus();
+    });
     return true;
   }
   if (!dt?.files || !dt.files.length) return immagineDaPagina(dt);
-  for (const f of dt.files) handleDroppedFile(f);
+  const files = Array.from(dt.files);
+  // #968.1 — sulla riga di un comando un file col suo percorso su disco scrive il percorso; quello che non ce l'ha
+  // (un'immagine da una pagina) e un rilascio che la riga non prende restano allegati.
+  const nellaRiga = Term.rilascioNellaRiga() ? files.filter((f) => percorsoDelFile(f)) : [];
+  for (const f of files) if (!nellaRiga.includes(f)) handleDroppedFile(f);
+  if (nellaRiga.length) {
+    Term.percorsiNellaRiga(nellaRiga.map(percorsoDelFile)).then((ok) => { if (!ok) for (const f of nellaRiga) handleDroppedFile(f); });
+  }
   inputEl.focus();
   return true;
 }
@@ -304,18 +315,29 @@ function ensureLightbox() {
   document.body.appendChild(lightboxEl);
   return lightboxEl;
 }
+// La foto ingrandita ha gli strumenti sul bordo destro (#2347): il pannello c'è finché la foto è aperta.
+let fotoLightbox = null;
 function openLightbox(src, fila = null) {
   const el = ensureLightbox();
-  el.querySelector('img').src = src;
+  const img = el.querySelector('img');
+  img.src = src;
   filaLightbox = Array.isArray(fila) && fila.length > 1 && fila.includes(src) ? fila.slice() : [];
   el.classList.add('open');
+  if (!fotoLightbox && window.SN_FOTO_VISTA) fotoLightbox = window.SN_FOTO_VISTA.crea();
+  if (fotoLightbox) fotoLightbox.apri({ src, img, nome: img.alt });
+}
+// L'indirizzo della foto aperta: quello che si vede può essere l'anteprima ritoccata.
+function srcLightbox() {
+  const img = lightboxEl && lightboxEl.querySelector('img');
+  return img ? (img.dataset.originale || img.getAttribute('src') || '') : '';
 }
 function closeLightbox() {
   if (!lightboxEl) return;
   filaLightbox = [];
   lightboxEl.classList.remove('open');
+  if (fotoLightbox) fotoLightbox.chiudi();
   const img = lightboxEl.querySelector('img');
-  if (img) img.removeAttribute('src');
+  if (img) { img.removeAttribute('src'); delete img.dataset.originale; }
 }
 function attachImageLightbox(img, src) {
   img.style.cursor = 'zoom-in';

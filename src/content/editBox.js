@@ -171,13 +171,15 @@
       }
     });
     $cancel.addEventListener('click', close);
-    $copy.addEventListener('click', (e) => {
+    // La strada delle copie del menu (SN_ACTIONS.scriviNegliAppunti): anche dove la pagina non ha gli appunti (#589.9).
+    $copy.addEventListener('click', async (e) => {
       if (!e.isTrusted) return;
-      navigator.clipboard.writeText(currentResult).then(() => {
-        Popup.showToast(I18n.t('toast_copied'));
-        fine('copiato');
-        close();
-      }, () => Popup.toastErrore('err_provider_failed'));
+      const scrivi = global.SN_ACTIONS?.scriviNegliAppunti
+        || ((t) => navigator.clipboard.writeText(t).then(() => true, () => false));
+      if (!(await scrivi(currentResult))) { Popup.toastErrore('appunti_non_scritti'); return; }
+      Popup.showToast(I18n.t('toast_copied'));
+      fine('copiato');
+      close();
     });
     $replace.addEventListener('click', (e) => {
       if (!e.isTrusted) return;

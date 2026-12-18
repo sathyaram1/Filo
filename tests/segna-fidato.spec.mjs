@@ -131,7 +131,7 @@ test('#2617: un allineato segnato fidato passa dai Ricevuti a «In coda», e il 
   await expect(page.locator(`.mg-item[data-id="${fb._id}"]`)).toBeVisible();
   await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
   await page.locator('#mgFiduciaBtn').click();
-  await expect(page.locator('#mgManageMsg')).toContainText('Da ora (#2575) è fidato, ed è In coda.');
+  await expect(page.locator('#mgManageMsg')).toContainText('Da ora (#2575) è fidato, ed è nella Fila.');
   await page.evaluate(() => window.__mgTest.setTab('queue'));
   await expect(page.locator(`.mg-item[data-id="${fb._id}"]`)).toBeVisible();
   await page.evaluate(() => window.__mgTest.setTab('inbox'));

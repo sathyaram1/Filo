@@ -97,8 +97,8 @@ test('riaperta: alla pagina arrivano l’esito col suo nome e il numero della ri
 });
 
 test('ogni esito del server arriva alla pagina col nome che lei conosce', async () => {
-  const pagina = readFileSync(join(ROOT, 'src', 'pages', 'manage', 'manage.js'), 'utf8');
-  const blocco = (pagina.match(/const RIAPRI_ESITI = \{([\s\S]*?)\n {2}\};/) || [])[1] || '';
+  const pagina = readFileSync(join(ROOT, 'src', 'pages', 'manage', 'manageLivelli.js'), 'utf8');
+  const blocco = (pagina.match(/const RIAPRI_ESITI = \{([\s\S]*?)\n {4}\};/) || [])[1] || '';
   assert.ok(blocco, 'la pagina non ha più le frasi degli esiti della riapertura');
   for (const esito of ESITI_DEL_SERVER) {
     risposta = { ok: true, esito };

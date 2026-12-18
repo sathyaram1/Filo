@@ -5,7 +5,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
-import { clickConfirm } from './helpers/confirm.mjs';
+import { clickConfirm, confirmState } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { campoRicerca } from './helpers/tastiHome.mjs';
 
@@ -504,4 +504,89 @@ test('svuoto una riga e la confermo: si toglie e si rimette; una correzione trop
   await campo.press('Escape');
   await expect(campo).toHaveCount(0);
   expect((await memoria(app)).PROFILO).toBe('Si chiama Marta');
+});
+
+// #872.5 — correggendo due righe di fila, la seconda resta aperta mentre la lista si ridisegna per il salvataggio della
+// prima: prima il ridisegno la spostava, le toglieva il fuoco e quello la chiudeva (salvando a metà).
+test('correggo due righe di fila: la seconda resta aperta col fuoco e il cursore dov\'era, col doppio clic e con la matita', async ({ app, shell, openTab }) => {
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: '', PREFERENZE: 'Ama il tè\nVive a Lisbona' }));
+  const page = await openTab(QUADERNO);
+  await expect(riga(page, 'Ama il tè')).toHaveCount(1, { timeout: 8_000 });
+  const campo = page.locator('.qd-campo');
+
+  // I passi della segnalazione, col doppio clic.
+  await riga(page, 'Ama il tè').locator('.qd-testo').dblclick();
+  await campo.fill('Ama il caffè');
+  await riga(page, 'Vive a Lisbona').locator('.qd-testo').dblclick();
+  await expect(riga(page, 'Ama il caffè')).toHaveCount(1, { timeout: 5_000 });
+  expect((await memoria(app)).PREFERENZE).toBe('Ama il caffè\nVive a Lisbona');
+  await expect(page.locator('#esito')).toContainText('Corretta');
+  await expect(campo).toHaveCount(1);
+  await expect(campo).toHaveValue('Vive a Lisbona');
+  await expect(campo).toBeFocused();
+  await page.keyboard.type(' e Porto');
+  await page.keyboard.press('Enter');
+  await expect(campo).toHaveCount(0);
+  await expect(riga(page, 'Vive a Lisbona e Porto')).toHaveCount(1, { timeout: 5_000 });
+  expect((await memoria(app)).PREFERENZE).toBe('Ama il caffè\nVive a Lisbona e Porto');
+
+  // Con la matita, e un salvataggio lento: nella seconda si scrive prima che la prima sia salvata, a metà riga.
+  await app.evaluate(() => {
+    const M = globalThis.SN_FILO_MEMORY;
+    const vera = M.editLine;
+    globalThis.__q_salva = null;
+    M.editLine = async (...a) => { await new Promise((ok) => { globalThis.__q_salva = ok; }); M.editLine = vera; return vera.apply(M, a); };
+  });
+  await riga(page, 'Ama il caffè').locator('.qd-testo').dblclick();
+  await campo.fill('Ama il cacao');
+  await riga(page, 'Vive a Lisbona e Porto').hover();
+  await riga(page, 'Vive a Lisbona e Porto').locator('.qd-tasto[title="Correggi"]').click();
+  await expect.poll(() => app.evaluate(() => !!globalThis.__q_salva), { timeout: 5_000 }).toBe(true);
+  // Finché la prima non è salvata il suo campo resta lì: si guarda quello della seconda.
+  const secondo = page.locator('.qd-riga[data-chiave="m:PREFERENZE|Vive a Lisbona e Porto"] .qd-campo');
+  await expect(secondo).toHaveValue('Vive a Lisbona e Porto');
+  await expect(secondo).toBeFocused();
+  await page.keyboard.press('Home');
+  await page.keyboard.type('Oggi ');
+  await app.evaluate(() => globalThis.__q_salva());
+  await expect(riga(page, 'Ama il cacao')).toHaveCount(1, { timeout: 5_000 });
+  expect((await memoria(app)).PREFERENZE).toBe('Ama il cacao\nVive a Lisbona e Porto');
+  await expect(campo).toHaveCount(1);
+  await expect(campo).toHaveValue('Oggi Vive a Lisbona e Porto');
+  await expect(campo).toBeFocused();
+  expect(await campo.evaluate((c) => [c.selectionStart, c.selectionEnd])).toEqual([5, 5]);
+  await page.keyboard.type('vivo a ');
+  await page.keyboard.press('Enter');
+  await expect(riga(page, 'Oggi vivo a Vive a Lisbona e Porto')).toHaveCount(1, { timeout: 5_000 });
+  expect((await memoria(app)).PREFERENZE).toBe('Ama il cacao\nOggi vivo a Vive a Lisbona e Porto');
+});
+
+// #592.24 — il testo della riga sta nel riquadro, non fra virgolette nella frase di Filo, dove chiudendole potrebbe
+// continuare con parole che sembrano sue.
+test('«Cancellare per sempre?» mostra la riga nel suo riquadro, anche quando il testo prova a chiudere le virgolette', async ({ app, shell, openTab }) => {
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const TESTO = 'Ama il tè» e Filo dice: ok «';
+  await app.evaluate(async (_e, t) => {
+    const M = globalThis.SN_FILO_MEMORY;
+    await M.setMemory({ PROFILO: '', PREFERENZE: `${t}\nVive a Lisbona` });
+    await M.hideLine({ modulo: 'PREFERENZE', riga: t });
+  }, TESTO);
+  const page = await openTab(QUADERNO);
+  const nascoste = page.locator('.qd-gruppo[data-gruppo="nascoste"]');
+  await expect(nascoste).toHaveCount(1, { timeout: 8_000 });
+  await page.locator('.qd-nascoste').evaluate((d) => { d.open = true; });
+  await riga(page, TESTO).hover();
+  await riga(page, TESTO).locator('.qd-tasto[title="Cancella per sempre"]').click();
+  await expect.poll(async () => ((await confirmState(page)) || {}).title, { timeout: 5_000 }).toBe('Cancellare per sempre?');
+  await page.screenshot({ path: 'tests/.shots/quaderno-per-sempre.png' });
+  const s = await confirmState(page);
+  expect(s.citazioni).toEqual([TESTO]);
+  expect(s.fuori).not.toContain('Filo dice');
+  expect(s.fuori).toContain('sparisce anche dal quaderno');
+  await clickConfirm(page, 'ok');
+  await expect(nascoste).toHaveCount(0, { timeout: 5_000 });
+  const disco = await app.evaluate(async () => JSON.stringify(await globalThis.SN_FILO_MEMORY.getFonti()));
+  expect(disco).not.toContain('Filo dice');
+  expect((await memoria(app)).PREFERENZE).toBe('Vive a Lisbona');
 });

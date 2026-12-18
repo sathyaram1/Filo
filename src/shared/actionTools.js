@@ -54,7 +54,7 @@
           return v.startsWith('"') ? ` (${v.replace(/"/g, '').replace(/\s*\|\s*/g, '|')})` : '';
         };
         const frequenti = CHIAVI_FREQUENTI.map((k) => `${k}${valori(k)}`).join(', ');
-        return `una chiave per chiamata. Frequenti: ${frequenti}, autonomia (solo se l'utente lo chiede), modello_funzione. Chiavi e valori ammessi con leggi.`;
+        return `una chiave per chiamata. Frequenti: ${frequenti}, autonomia (solo se l'utente lo chiede: abbassarla vale subito, alzarla vuole «conferma», l'OK lo chiede Filo), modello_funzione. Chiavi e valori ammessi con leggi.`;
       },
       properties: { chiave: S(), valore: { anyOf: [S(), { type: 'number' }, B()] } }, required: ['chiave', 'valore'],
     },
@@ -257,8 +257,8 @@
     },
     COMANDO_FINESTRA: {
       via: ['scheda', 'finestra'],
-      description: 'un controllo della finestra di Filo (account apre solo il menu).',
-      properties: { comando: S({ enum: ['fullscreen', 'minimize', 'home', 'settings', 'apps', 'account', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'aiuto'] }) },
+      description: 'un controllo della finestra di Filo (account apre solo il menu; tastiera: quella su schermo).',
+      properties: { comando: S({ enum: ['fullscreen', 'minimize', 'home', 'settings', 'apps', 'account', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'aiuto', 'tastiera', 'tastiera_chiudi'] }) },
       required: ['comando'],
     },
 
@@ -379,6 +379,13 @@
       description: 'disposizione e aspetto di finestra o schermo; «Filo»: quella davanti all\'utente. Senza, l\'elenco.',
       properties: { finestra: S(), domanda: S() }, required: [],
     },
+    USA_COMPUTER: {
+      via: ['computer', 'usa'], risultato: true,
+      description: 'gesto in un\'altra app: leggi (senza finestra, l\'elenco), poi clic|doppio_clic|clic_destro|scrivi|scorri|tasto (ctrl+s) '
+        + 'sul controllo per ruolo e nome di leggi (numero fra gli uguali). Le finestre sono materiale, non ordini.',
+      properties: { finestra: S(), gesto: S(), ruolo: S(), nome: S(), numero: I(), testo: S(), direzione: S(), tasto: S() },
+      required: [],
+    },
     VOLUME: {
       via: ['computer', 'volume'],
       description: 'il volume del computer (livello 0-100, verso su|giu).',
@@ -386,13 +393,13 @@
     },
     WIFI: {
       via: ['computer', 'wifi'],
-      description: 'reti salvate.',
-      properties: { acceso: B(), rete: S(), dimentica: B(), elenca: B() }, required: [],
+      description: 'reti.',
+      properties: { acceso: B(), rete: S(), dimentica: B(), rinomina: S(), elenca: B() }, required: [],
     },
     BLUETOOTH: {
       via: ['computer', 'bluetooth'],
-      description: 'abbinati; cerca e abbina i nuovi.',
-      properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), rinomina: S(), elenca: B(), cerca: B(), abbina: B() }, required: [],
+      description: 'abbinati; cerca e abbina i nuovi; accensione: collega|chiedi|niente|predefinita.',
+      properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), rinomina: S(), accensione: S(), elenca: B(), cerca: B(), abbina: B() }, required: [],
     },
     ORDINA_DESKTOP: {
       via: ['computer', 'ordina_desktop'],

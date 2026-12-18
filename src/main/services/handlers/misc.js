@@ -200,7 +200,7 @@ async function scegliDestinazione(wc, sender, winOf, filename) {
   const path = require('node:path');
   const fs = require('node:fs');
   const { dialog, app, BrowserWindow } = require('electron');
-  const testDir = process.env.FILO_DOWNLOAD_DIR;
+  const testDir = require('../../variabiliDiProva').variabileDiProva('FILO_DOWNLOAD_DIR');
   if (testDir) {
     try { fs.mkdirSync(testDir, { recursive: true }); } catch (_) {}
     return { filePath: path.join(testDir, filename) };
@@ -431,10 +431,8 @@ module.exports = function register(on, ctx) {
     }).catch((e) => console.warn('[Filo video] «Riprova» non riuscito:', e?.message || e));
   });
   // #3076 — «Riprova» o «Ri-scarica» su una clip la ritagliano dal video, coi suoi tempi e il suo formato.
-  require('../downloads').quandoRiprovaClip(({ id, url, scope, clip }) => {
-    require('../clipVideo').perLaChat({
-      url, pezzi: [{ da: clip.da, a: clip.a, titolo: clip.titolo }], formato: clip.formato, scope, riusa: id,
-    }).catch((e) => console.warn('[Filo video] «Riprova» della clip non riuscito:', e?.message || e));
+  require('../downloads').quandoRiprovaClip((o) => {
+    require('../clipVideo').riprova(o).catch((e) => console.warn('[Filo video] «Riprova» della clip non riuscito:', e?.message || e));
   });
 
   // #711 — le etichette di origine di un'immagine, lette dai suoi byte. Nessun

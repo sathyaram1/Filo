@@ -134,6 +134,22 @@ test('senza velo l\'editor viene davanti appena ha disegnato; un editor non anco
   pulisci();
 });
 
+// #1435 — la vista codice sta anche lei sotto filo://editor/: la bozza va al foglio, il file di codice resta com'è.
+test('una scheda della vista codice non prende la bozza: nasce un foglio', () => {
+  const { t, home } = schede();
+  const id = t.openTab('filo://editor/codice.html?f=x');
+  const codice = t.tabs.find((x) => x.id === id);
+  Object.assign(codice.view.webContents, { getURL: () => 'filo://editor/codice.html?f=x', isLoading: () => false });
+  const r = D.consegna({ tabs: t, homeTab: home, homeWc: home.view.webContents, testo: 'Caro condominio,', velo: false });
+  assert.equal(r.ok, true);
+  assert.equal(codice.url, 'filo://editor/codice.html?f=x');
+  assert.deepEqual(codice.view.webContents.mandati, []);
+  assert.ok(t.tabs.some((x) => x.url === `filo://editor/editor.html?bozza=${r.id}`));
+  D.schedaDavanti(codice, home);
+  assert.equal(home.view.webContents.mandati.at(-1).daEditor, false, 'tornando da un file di codice la home non si restringe nell\'editor');
+  pulisci();
+});
+
 test('un editor già caricato prende la bozza dove sta, senza ricaricarsi', () => {
   const { t, home } = schede();
   const id = t.openTab('filo://editor/editor.html?file=a');

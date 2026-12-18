@@ -936,6 +936,34 @@ test('tasto destro sull\'avviso: il menu di Filo sta sopra e porta alla segnalaz
     .filter((t) => t._richiestaCasa).length)).toBe(0);
 });
 
+// #3069.1: l'aeroplanino dell'avviso segue la regola di Condividi delle pagine (qui, senza riquadro del sistema, la
+// copia detta); la riga del nome segue il puntatore vero, non un passaggio finto.
+test('aeroplanino sull\'avviso: l\'indirizzo va negli appunti e la finestra lo dice; la riga del nome lascia l\'icona col puntatore', async ({ app, shell }) => {
+  await serviInCaricamento(app, { 'conto-copia.com/login': MODULO }, { gsbListed: true });
+  await apriSenzaAspettare(app, shell, 'https://conto-copia.com/login');
+  const avviso = await vistaAvviso(app);
+  await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  const menu = await menuDellAvviso(app, avviso);
+  const riga = () => menu.evaluate(() => document.querySelector('.nome').textContent);
+  const aRiposo = await riga();
+  const cella = await menu.evaluate(() => {
+    const b = [...document.querySelectorAll('button.cella')].find((x) => /indirizzo/.test(x.dataset.nome));
+    const r = b.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  await menu.mouse.move(cella.x, cella.y);
+  await expect.poll(riga).toBe('Copia l\'indirizzo · P');
+  await menu.mouse.move(-40, -40);
+  await expect.poll(riga, { message: 'la riga resta sull\'ultima icona' }).toBe(aRiposo);
+
+  await menu.mouse.move(cella.x, cella.y);
+  await menu.mouse.down();
+  await menu.mouse.up();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://conto-copia.com/login');
+  await expect(shell.locator('.shell-notif[data-unica="avviso-sito-copia"]')).toContainText('Copiato negli appunti', { timeout: 5_000 });
+});
+
 test('Alt+H sull\'avviso: l\'Aiuto, che starebbe sotto l\'avviso, diventa la domanda a Filo sul sito', async ({ app, shell }) => {
   await serviInCaricamento(app, { 'conto-aiuto.com/login': MODULO }, { gsbListed: true });
   await apriSenzaAspettare(app, shell, 'https://conto-aiuto.com/login');

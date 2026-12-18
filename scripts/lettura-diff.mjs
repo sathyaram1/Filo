@@ -1,6 +1,6 @@
-// lettura-diff.mjs — stampa il ruolo e il fascicolo del sotto-agente che legge il diff con la richiesta, dopo il
-// verdetto del verificatore (#1363), e lascia la ricevuta che la registrazione della critica pretende. Non scrive nel
-// repo. Regole: tests/unit/letturaDiff.test.mjs. Uso: node scripts/lettura-diff.mjs [--richiesta <file>] [--base <sha>] [--head <sha>] [--cartella <dir>] [--server <repo>]
+// lettura-diff.mjs — ruolo e fascicolo del sotto-agente che legge il diff con la richiesta (#1363), e la ricevuta che la
+// registrazione pretende, col verdetto sul manutentore scritto da --verdetto (#3251). Non scrive nel repo.
+// Regole: tests/unit/letturaDiff.test.mjs. Uso: in USO, qui sotto.
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -11,7 +11,7 @@ import { cartellaConsegna } from './lib/consegna-file.mjs';
 import { PROVE_SERVER, rigaDelConto, testoDelConto } from './lib/conta-prove.mjs';
 import {
   FILE_DIFF, FILE_DIFF_SERVER, FILE_RICHIESTA, FUORI_DAL_DIFF, contaDelLavoro, diffDelLavoro, estremiDelLavoro, leggiRichiesta, parteDelServer,
-  ramoCorrente, scriviRicevuta,
+  ramoCorrente, scriviRicevuta, segnaVerdetto, verdettoLettura,
 } from './lib/lettura-diff.mjs';
 
 export const RUOLO_LETTURA = 'lettura-diff.md';
@@ -75,11 +75,14 @@ function opzioni(argv) {
   const o = {};
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
-    if (!['--richiesta', '--base', '--head', '--cartella', '--server'].includes(k) || !argv[i + 1]) return { errore: `argomento non capito: ${k}` };
+    if (!['--richiesta', '--base', '--head', '--cartella', '--server', '--verdetto', '--voci'].includes(k) || !argv[i + 1]) return { errore: `argomento non capito: ${k}` };
     o[k.slice(2)] = argv[++i];
   }
+  if (o.voci !== undefined && o.verdetto === undefined) return { errore: '--voci va con --verdetto oltre' };
   return o;
 }
+
+const USO = 'Uso: node scripts/lettura-diff.mjs [--richiesta <file>] [--base <sha>] [--head <sha>] [--cartella <dir>] [--server <repo>] | --verdetto <no|chiesto|oltre|non_letto> [--voci <a,b>]';
 
 function leggiRichiestaDaFile(f) {
   const t = readFileSync(f, 'utf8');
@@ -91,9 +94,18 @@ if (isMain) {
   const root = repoDelLavoro();
   absolutizeOutput(root);
   const o = opzioni(process.argv.slice(2));
-  if (o.errore) { console.error(`${o.errore}. Uso: node scripts/lettura-diff.mjs [--richiesta <file>] [--base <sha>] [--head <sha>] [--cartella <dir>] [--server <repo>]`); process.exit(1); }
+  if (o.errore) { console.error(`${o.errore}. ${USO}`); process.exit(1); }
   const dir = o.cartella ? resolve(o.cartella) : cartellaConsegna(root);
   const ramo = ramoCorrente(root);
+  // Il verdetto sull'allargamento del manutentore, dopo la lettura: entra nella ricevuta, che la registrazione manda.
+  if (o.verdetto !== undefined) {
+    const v = verdettoLettura(o.verdetto, o.voci);
+    if (!v.ok) { console.error(`Verdetto non scritto: ${v.errore}. ${USO}`); process.exit(1); }
+    const no = segnaVerdetto(root, v, { ramo, dir });
+    if (no) { console.error(`Verdetto non scritto: ${no}.`); process.exit(1); }
+    console.log(`Verdetto scritto: ${v.verdetto}${v.voci.length ? ` (${v.voci.join(', ')})` : ''}.`);
+    process.exit(0);
+  }
   let richiesta;
   let fileRichiesta = '';
   let radiceServer = o.server || '';
@@ -126,7 +138,9 @@ if (isMain) {
   const fileServer = join(dir, FILE_DIFF_SERVER);
   if (server && server.diff !== undefined) writeFileSync(fileServer, server.diff, { encoding: 'utf8', mode: 0o600 });
   else rmSync(fileServer, { force: true });
-  scriviRicevuta(root, { ramo, base: estremi.base, head: estremi.head, prove: conta.conto.lavoro, riga: rigaDelConto(conta.conto) }, { dir });
+  scriviRicevuta(root, {
+    ramo, base: estremi.base, head: estremi.head, prove: conta.conto.lavoro, riga: rigaDelConto(conta.conto), ...(server && server.head ? { shaServer: server.head } : {}),
+  }, { dir });
   console.log([
     testoDelRuolo({ root }).replace(/\s+$/, ''),
     '',

@@ -21,6 +21,8 @@ const ESEMPI = {
   valorePriorita: 3,
   chiave: Object.keys(D.CHIAVI_AUTOMAZIONE)[0],
   valoreBooleano: true,
+  chiaveManopola: Object.keys(D.CHIAVI_MANOPOLA)[0],
+  valoreManopola: 20,
   nomeAmbito: 'lettore_code',
   operazioniAmbito: ['feedback.metadati'],
   testoAmbito: 'scrivere',

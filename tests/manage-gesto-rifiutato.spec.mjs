@@ -63,7 +63,8 @@ async function apri(page, lista) {
     };
   });
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, lista);
-  await page.evaluate(() => window.__mgTest.setTab('inbox'));
+  // Un lavoro bocciato dal controllo di sicurezza aspetta l'owner: sta in Aspettano (#3114).
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await page.evaluate((id) => window.__mgTest.openDetail(id), lista[0]._id);
 }
 
@@ -82,7 +83,7 @@ test('«Rimanda in correzione» rifiutato: sotto i tasti il motivo vero e il fee
   console.log(`[3093] motivo del rifiuto sotto i tasti in ${Date.now() - t0} ms`);
   await expect(esito).toHaveClass(/mg-err/);
   await expect(esito).not.toContainText('is not defined');
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (1)');
+  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (1)');
   const prima = await app.evaluate(() => globalThis.__scritture);
   expect(prima).toHaveLength(1);
   expect(prima[0]).toMatchObject({ id: 'fb-3033', status: 'todo', reviewDecision: 'accepted', reviewComment: 'Niente host nuovi: tieni i dati in locale.' });
@@ -92,7 +93,7 @@ test('«Rimanda in correzione» rifiutato: sotto i tasti il motivo vero e il fee
   await expect(page.locator('#mgAcceptComment')).toHaveValue('Niente host nuovi: tieni i dati in locale.');
   await app.evaluate(() => { globalThis.__rifiuta = false; });
   await tasto.click();
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (0)');
+  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (0)');
   const dopo = await app.evaluate(() => globalThis.__scritture);
   expect(dopo).toHaveLength(2);
   expect(dopo[1]).toMatchObject({ status: 'todo', reviewComment: 'Niente host nuovi: tieni i dati in locale.' });

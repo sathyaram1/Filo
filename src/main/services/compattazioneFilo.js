@@ -42,7 +42,7 @@ const _dip = {
     try { aut = (await globalThis.SN_STORAGE.getSettings()).autonomia || {}; } catch (_) {}
     return aut;
   },
-  cartella: () => path.join(process.env.FILO_USER_DATA || require('electron').app.getPath('userData'), 'filo'),
+  cartella: () => path.join(require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData'), 'filo'),
 };
 
 const lato = (incognito) => (incognito ? 'incognito' : 'normale');

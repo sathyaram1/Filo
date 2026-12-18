@@ -7,6 +7,7 @@ import { electron } from './helpers/electronAlTurno.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { paginaDellaScheda } from './helpers/schede.mjs';
+import { portachiaviFinto } from './helpers/portachiaviFinto.mjs';
 import { createServer } from 'node:http';
 import { rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -86,11 +87,15 @@ test('dopo un riavvio vero, la password scritta in una nota resta dell’utente 
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const userData = cartellaTemporanea('filo-elenco-dopo-');
-  const launch = () => electron.launch({
-    args: [...argomentiScala, '.'],
-    cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
-    env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
-  });
+  const launch = async () => {
+    const a = await electron.launch({
+      args: [...argomentiScala, '.'],
+      cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
+      env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
+    });
+    await portachiaviFinto(a);
+    return a;
+  };
   const apri = async (app, qui) => {
     const shell = await primaFinestra(app);
     const aperta = await shell.evaluate((u) => window.filoShell.tabs.open(u), qui);

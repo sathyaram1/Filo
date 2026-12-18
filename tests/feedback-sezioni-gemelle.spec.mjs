@@ -31,7 +31,7 @@ const CODA = [
 // Ricevuti 3 (unlabeled, attack, aligned) · In coda 4 (todo, working,
 // revision_capability, done-non-uscito) · Risolti 1 · Archiviati 2.
 const ATTESI = { inbox: 3, queue: 4, resolved: 1, archived: 2 };
-const NOMI = { inbox: 'Ricevuti', queue: 'In coda', resolved: 'Risolti', archived: 'Archiviati' };
+const NOMI = { inbox: 'Ricevuti', queue: 'Fila', resolved: 'Risolti', archived: 'Archiviati' };
 
 test('#509 — le sezioni si contano con la regola della macchina a stati', async ({ openTab }) => {
   const mg = await openTab(MANAGE);
@@ -192,7 +192,7 @@ test('#509 — ogni segnalazione ha le sue azioni, e l’archivio ha l’uscita'
   }
 
   // «💻 Lavoro server» c'è solo sul rombo azzurro (#1575).
-  expect(azioni.z4).toEqual(['→ In coda', 'Conferma attacco', 'Conferma spam', 'Archivia']);
+  expect(azioni.z4).toEqual(['→ Fila','Conferma attacco', 'Conferma spam', 'Archivia']);
   expect(azioni.z6).toEqual(['Archivia', 'Riapri']);
   for (const id of ['z7', 'z8', 'z9', 'zA', 'zB']) {
     expect(azioni[id], `archiviata ${id}: solo il ripristino`).toEqual(['↩ Ripristina']);
@@ -249,6 +249,10 @@ const MISTA = [
   { _id: 'x2', seq: 82, status: 'archived', name: 'archiviata leggibile', text: 'b', createdAt: '2026-08-02T10:00:00Z' },
   { _id: 'x3', seq: 83, status: 'FENC1:dddddddddddddddd', statusPublic: 'closed',
     name: 'cifrata chiusa', text: 'c', createdAt: '2026-08-03T10:00:00Z' },
+  // «Tante leggibili»: sotto la quota di illeggibili che toglie le sezioni (MR.QUOTA_ILLEGGIBILI, #1042).
+  ...Array.from({ length: 8 }, (_, i) => ({
+    _id: `x${10 + i}`, seq: 90 + i, status: 'archived', name: `archiviata ${i}`, text: 'd', createdAt: `2026-07-0${i + 1}T10:00:00Z`,
+  })),
 ];
 
 test('#509 — coda mista: della cifrata si dice solo ciò che si sa', async ({ openTab }) => {

@@ -6,6 +6,7 @@ const {
 } = require('./comuni');
 const { spingiAllaScheda } = require('../services/impostazioniPerOrigine');
 const ProxyTab = require('../services/proxyTab');
+const Cookies = require('../services/cookies');
 const FileDelComputer = require('../services/fileDelComputer');
 const IconaScheda = require('../services/iconaScheda');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
@@ -15,6 +16,7 @@ const ContatoriSicurezza = require('../services/contatoriSicurezza');
 require('../../shared/tabColor');
 const { compareRainbow } = globalThis.SN_TAB_COLOR;
 const { riquadroArrivato } = require('../services/riquadroArrivato');
+const { suRichiesta } = require('../services/suRichiesta');
 // Una pagina bloccata non risponde mai alla lettura del testo: la pulizia va avanti senza il suo estratto (#1618).
 const ESTRATTO_TETTO_MS = 1500;
 // Lettura delle pagine più giudizio del modello: oltre, il giro finisce come giudizio mancato e la pulizia si sblocca.
@@ -23,6 +25,7 @@ const COLORI_TETTO_MS = 8000;
 // Oltre, la pagina che arriva non è più la risposta all'invio di un modulo (#824).
 const INVIO_PAGINA_MS = 120_000;
 const PAGINA_DI_ACCESSO = /(?:^|[^a-z])(?:log-?in|sign-?in|accedi|accesso|auth|anmelden|connexion|iniciar-sesion)(?:[^a-z]|$)/i;
+const sitoWeb = (u) => { try { return /^https?:/i.test(String(u || '')) ? Cookies.registrableOf(u) || '' : ''; } catch (_) { return ''; } };
 // Un invio col testo dell'utente che il sito non ha tenuto: errore, rete caduta, o la pagina d'accesso di una sessione
 // scaduta. Vale per la pagina e per i riquadri. `r`: { codice, fallito, accesso, pwPrima, prima: { dove, titolo } }.
 const invioRespinto = (r) => !!r && (r.fallito || !(r.codice >= 200 && r.codice < 400) || r.accesso === true);
@@ -108,7 +111,24 @@ class RiordinoSchede {
   }
 
   _testoNonInviato(tab) {
-    return !!tab.formDirty || this._invioNonTenuto(tab);
+    return !!tab.formDirty || this._invioNonTenuto(tab) || this._bozzaLasciata(tab);
+  }
+
+  // Una bozza lasciata seguendo un collegamento vive nella pagina di prima, che Indietro rimette: protegge finché la scheda
+  // resta sullo stesso sito (#824.2, scelta B dell'owner). L'invio lo segue _dopoInvio; ricarica e ritorno lì la chiudono.
+  _bozzaDopoNavigazione(tab, prima, dopo) {
+    const invio = [tab._invioPagina, tab._uscitaModulo].some((t) => t && Date.now() - t < INVIO_PAGINA_MS);
+    tab._uscitaModulo = 0;
+    const da = sitoWeb(prima);
+    if (tab.formDirty && !invio && da && senzaAncora(prima) !== senzaAncora(dopo)) {
+      tab._bozza = { sito: da, url: senzaAncora(prima) };
+    } else if (tab._bozza && (sitoWeb(dopo) !== tab._bozza.sito || senzaAncora(dopo) === tab._bozza.url)) {
+      tab._bozza = null;
+    }
+  }
+
+  _bozzaLasciata(tab) {
+    return !!tab._bozza && sitoWeb(tab.url) === tab._bozza.sito;
   }
 
   // Una ricarica decisa da Filo, non chiesta, non tocca una scheda così: il passaggio di «Resta connesso» e la
@@ -338,7 +358,8 @@ class RiordinoSchede {
         try {
           const giudizio = (async () => {
             const input = await this._gatherTriageInput(cands);
-            const r = await decide({ tabs: input, trigger });
+            // Chiesto a mano, il giudizio parte anche in modalità leggera.
+            const r = trigger === 'manual' ? await suRichiesta(() => decide({ tabs: input, trigger })) : await decide({ tabs: input, trigger });
             if (!Array.isArray(r && r.decisions)) throw erroreDiPulizia('Il modello ha risposto senza dire quali schede tenere. Riprova, o scegli un altro modello per «Gestione schede» in Opzioni → Modelli per azione.', 'ALTRO_MODELLO');
             return r.decisions;
           })();
@@ -403,6 +424,8 @@ class RiordinoSchede {
     if (!mancato) { this._giudizioMancatoDetto = null; return; }
     console.warn(`[Filo] pulizia delle schede (${trigger}) senza giudizio del modello:`, errore ? (errore.message || errore) : 'nessuna funzione di giudizio');
     if (trigger === 'manual') return;
+    // In modalità leggera il giro da solo resta fermo di proposito: non è un guasto da segnalare.
+    if (errore && errore.code === 'SPENTA_IN_LEGGERA') return;
     const { perche, pagina } = percheGiudizioMancato(errore);
     if (this._giudizioMancatoDetto === perche) return;
     this._giudizioMancatoDetto = perche;

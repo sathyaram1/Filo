@@ -438,8 +438,10 @@
 
   async function loadDefaultModels() {
     let registry = {};
+    let assente = null;
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.DEFAULT_MODELS_PUBLIC });
+      assente = (r && r.ok && r.configNonArrivata) || null;
       if (r && r.ok && r.modelRegistry) {
         registry = r.modelRegistry;
         defaultModelsPublic = {
@@ -449,7 +451,7 @@
         sceltaGeneraleHost = r.providerSort || '';
       }
     } catch (_) {}
-    renderDefaultModels(registry);
+    renderDefaultModels(registry, assente);
     // Le righe delle funzioni cambiate confrontano col predefinito, e la tendina propone i suoi soprannomi.
     renderScelte(ultimeScelte);
     // L'effetto si calcola sulla config VERA: ora che è arrivata, ricalcolalo.
@@ -481,10 +483,29 @@
     }
   }
 
-  function renderDefaultModels(registry) {
+  // `assente`: la configurazione dei modelli non è arrivata (#3305). Al posto dell'elenco vuoto la frase della chat,
+  // col perché al passaggio e «Riprova», che la richiede subito.
+  function renderDefaultModels(registry, assente = null) {
     const host = $('defaultModelsList');
     host.innerHTML = '';
     const entries = Object.entries(registry || {});
+    if (!entries.length && assente) {
+      const frase = document.createElement('p');
+      frase.id = 'configModelliAssente';
+      frase.appendChild(window.SN_SPIEGAZIONI.testoCon(document, assente.frase, { parola: assente.parola, testo: assente.spiegazione }));
+      const riprova = document.createElement('button');
+      riprova.type = 'button';
+      riprova.className = 'sn-btn sn-btn-secondary';
+      riprova.textContent = 'Riprova';
+      riprova.title = 'Scarica di nuovo l\'elenco dei modelli';
+      riprova.addEventListener('click', () => {
+        if (riprova.disabled) return;
+        riprova.disabled = true;
+        loadDefaultModels().finally(() => { riprova.disabled = false; });
+      });
+      host.append(frase, riprova);
+      return;
+    }
     if (!entries.length) return;
 
     const head = document.createElement('div');
@@ -584,8 +605,8 @@
       const r = await chrome.runtime.sendMessage({ type: MSG.GET_COSTS });
       if (r && r.ok && Number.isFinite(Number(r.perIlLimite))) {
         const box = $('spentBox');
-        box.textContent = `€${Number(r.perIlLimite).toFixed(4)}`;
-        box.title = I18n.t('options_spent_total', `€${(Number(r.monthly && r.monthly.totalEur) || 0).toFixed(4)}`);
+        box.textContent = window.SN_NUMERI.euro(Number(r.perIlLimite), 4);
+        box.title = I18n.t('options_spent_total', window.SN_NUMERI.euro(Number(r.monthly && r.monthly.totalEur) || 0, 4));
       }
     } catch (_) {}
   }
@@ -635,6 +656,7 @@
 
     // Con la config condivisa l'effetto lo ricalcola loadDefaultModels quando il main risponde.
     renderOpenWeightsImpact();
+    mostrata = leggiPagina().partial;
   }
 
   function disegnaGriglia(models) {
@@ -1119,17 +1141,12 @@
     $('modelsStatus').textContent = errors.length ? errors.join(' · ') : `${total} modelli`;
   }
 
-  // Con `avvisi: false` (mentre si scrive) le righe scartate non si dicono ancora.
-  async function save(opts) {
-    const biglietto = caselle.spedita('pagina');
-    const avvisi = !(opts && opts.avvisi === false);
+  // La pagina come la mostra adesso. Si salvano le sole righe valide del registro: le incomplete restano ignorate,
+  // niente alert mentre si digita, ma evidenziate, e la conferma non dice «Salvato» secco.
+  function leggiPagina() {
     const apiKey = $('apiKey').value.trim();
     const apiKeyTavily = $('apiKeyTavily').value.trim();
-
-    // Si salvano le sole righe valide: le incomplete restano ignorate — niente alert mentre si
-    // digita — ma evidenziate, e la conferma non dice «Salvato» secco.
     const { registry, missingNickRows, dupRows } = collectModelRegistry();
-
     const partial = {
       useDefaultModels: $('useDefaultModels').checked,
       openWeightsOnly: $('openWeightsOnly').checked,
@@ -1145,8 +1162,25 @@
     if (soglia !== '' && Number.isFinite(Number(soglia)) && Number(soglia) >= 0) {
       partial.costoModelli = { soglia: window.SN_STIMA_COSTO.soglia({ costoModelli: { soglia: Number(soglia) } }) };
     }
+    return { partial, apiKey, registry, missingNickRows, dupRows };
+  }
 
-    await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: partial });
+  // Quello che la pagina ha mostrato o spedito l'ultima volta: si spedisce solo ciò che l'utente ha cambiato da allora,
+  // così un valore cambiato altrove (la chat, la pagina Crediti) non torna indietro col primo tocco qui (#1275).
+  let mostrata = null;
+  const cambiatiDa = (ora, prima) => Object.keys(ora).filter((k) => !prima || JSON.stringify(ora[k]) !== JSON.stringify(prima[k]));
+  // Quello che l'utente ha cambiato qui e non è ancora partito resta da spedire anche dopo un riallineamento.
+  const nonPartiti = () => (mostrata ? cambiatiDa(leggiPagina().partial, mostrata) : []);
+
+  // Con `avvisi: false` (mentre si scrive) le righe scartate non si dicono ancora.
+  async function save(opts) {
+    const biglietto = caselle.spedita('pagina');
+    const avvisi = !(opts && opts.avvisi === false);
+    const { partial: ora, apiKey, registry, missingNickRows, dupRows } = leggiPagina();
+    const partial = Object.fromEntries(cambiatiDa(ora, mostrata).map((k) => [k, ora[k]]));
+    mostrata = ora;
+
+    if (Object.keys(partial).length) await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: partial });
     // La chiave messa o tolta qui decide crediti o dollari accanto ai modelli.
     if (apiKey !== chiaveDelleStime) { chiaveDelleStime = apiKey; caricaStime(); }
 
@@ -1221,6 +1255,7 @@
       // Il saldo è cambiato (una chiamata, la quota del giorno): i messaggi che bastano si ricontano.
       if (msg && msg.type === MSG.CREDITS_CHANGED) { caricaStime(); return; }
       if (!msg || msg.type !== MSG.SETTINGS_UPDATED || !msg.settings) return;
+      const pendenti = nonPartiti();
       const toccati = window.SN_VOCI_IMPOSTAZIONI.riallineaPagina('options', msg.settings, {
         salta: (id, percorso, el) => staUsandoAdesso(el),
       });
@@ -1247,6 +1282,11 @@
         const daFuori = s.models && !(inUso && ch.el.contains(inUso)) && catena(ch.getValue()) !== catena(s.models[azione]);
         // Il modello di una riga del registro può cambiare sotto lo stesso nome: l'avviso si rifà anche così.
         if (daFuori) ch.imposta(s.models[azione]); else ch.ricontrolla();
+      }
+      if (mostrata) {
+        const prima = mostrata;
+        mostrata = leggiPagina().partial;
+        for (const k of pendenti) mostrata[k] = prima[k];
       }
     });
     chrome.runtime.onMessage.addListener((msg) => { if (msg && msg.type === MSG.DATI_IMPORTATI) caricaSpesa(); });

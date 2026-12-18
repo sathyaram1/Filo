@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const Somme = require('./contatoriSomme');
+const TempiSomme = require('./contatoriTempiSomme');
 
 const CHIAVE = 'contatoriGiornalieri';
 // Il segno dell'uscita (#1466): «aperta» all'avvio, «chiusa» con la durata della chiusura all'ultimo istante, letto
@@ -92,6 +93,7 @@ function crea(dip = {}) {
   const H = dip.contatoriHomePagina || globalThis.SN_CONTATORI_HOME_PAGINA || null;
   const R = dip.contatoriServizio || globalThis.SN_CONTATORI_SERVIZIO || null;
   const T = dip.contatoriStrade || globalThis.SN_CONTATORI_STRADE || null;
+  const M = dip.contatoriTempi || globalThis.SN_CONTATORI_TEMPI || null;
   const disco = () => require('../shim/storage');
   const storage = dip.storage || globalThis.SN_STORAGE;
   const impostazioni = dip.impostazioni || (() => storage.getSettings());
@@ -122,7 +124,7 @@ function crea(dip = {}) {
   // che ci sia una finestra, all'avvio, sì.
   const soloIncognito = dip.soloIncognito || (() => { const f = finestreDiFilo(); return f.length > 0 && f.every((w) => w._filoIncognito); });
   // Il sistema (#1466): la cartella del segno, gli eventi del disco, la memoria dei processi e le schede delle finestre normali.
-  const cartella = dip.cartella || (() => process.env.FILO_USER_DATA || require('electron').app.getPath('userData'));
+  const cartella = dip.cartella || (() => require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData'));
   const contiDisco = dip.contiDisco || (() => require('../shim/storage').contiDisco());
   const dimensioneDisco = dip.dimensioneDisco || (() => require('../shim/storage').dimensioneDisco());
   const metriche = dip.metriche || (() => require('electron').app.getAppMetrics());
@@ -1008,12 +1010,13 @@ function crea(dip = {}) {
     return conta(scrivi, { incognito }).catch(() => false);
   }
   function primaDiOgniScrittura(fn) { if (typeof fn === 'function') primaDiScrivere.push(fn); }
-  // La sicurezza (#1474), il servizio (#1472), la home e gli automatismi sulla pagina (#1473) e le strade (#1468) entrano
-  // dalla stessa porta.
+  // La sicurezza (#1474), il servizio (#1472), la home e gli automatismi sulla pagina (#1473), le strade (#1468) e i tempi
+  // di risposta (#3181) entrano dalla stessa porta.
   const sicurezza = finestra;
   const servizio = finestra;
   const homePagina = finestra;
   const strade = finestra;
+  const tempi = finestra;
   const impostazioniViste = () => ultimeImpostazioni;
 
   // ── I gesti della personalizzazione (#1471) ─────────────────────────────
@@ -1249,11 +1252,12 @@ function crea(dip = {}) {
         continue;
       }
       const accanto = giorno ? [] : documentiAccanto(k, { ...base, chiave: k });
-      const diFinestra = giorno ? null : documentoFinestra(k, { ...base, chiave: k });
-      const diSicurezza = giorno ? null : documentoSicurezza(k, { ...base, chiave: k });
-      const diServizio = giorno ? null : documentoServizio(k, { ...base, chiave: k });
-      const diHomePagina = giorno ? null : documentoHomePagina(k, { ...base, chiave: k });
-      const diStrade = giorno ? null : documentoStrade(k, { ...base, chiave: k });
+      const diFinestra = giorno ? null : documentoDi(F, k, { ...base, chiave: k }, 'la finestra');
+      const diSicurezza = giorno ? null : documentoDi(S, k, { ...base, chiave: k }, 'la sicurezza');
+      const diServizio = giorno ? null : documentoDi(R, k, { ...base, chiave: k }, 'il servizio');
+      const diHomePagina = giorno ? null : documentoDi(H, k, { ...base, chiave: k }, 'la home e gli automatismi');
+      const diStrade = giorno ? null : documentoDi(T, k, { ...base, chiave: k }, 'le strade');
+      const diTempi = giorno ? null : documentoDi(M, k, { ...base, chiave: k }, 'i tempi di risposta');
       const gesti = giorno ? null : documentoGesti(k, { ...base, chiave: k });
       const riquadri = giorno ? null : documentoRiquadri(k, { ...base, chiave: k });
       // La chat della stessa ora parte nel suo documento, dopo l'ora (#1463). Rifiutata, l'ora resta: rispedita, quella
@@ -1300,6 +1304,10 @@ function crea(dip = {}) {
         r = await spedisci(diStrade, T.COLLEZIONE);
         if (mia !== generazione) return 'spenti';
       }
+      if (r.ok && diTempi) {
+        r = await spedisci(diTempi, M.COLLEZIONE);
+        if (mia !== generazione) return 'spenti';
+      }
       if (!r.ok && r.soloQuesto) {
         stato.rifiutati[k] = oggi;
         stato.errore = r.motivo;
@@ -1342,36 +1350,15 @@ function crea(dip = {}) {
     return out;
   }
 
-  // La finestra di un'ora (#1470), se ne ha: come le chiamate, un documento fuori forma non ferma l'ora.
-  function documentoFinestra(k, base) {
-    if (!F) return null;
-    const d = F.documento(base);
-    if (F.senzaDati(d)) return null;
-    const v = F.valida(d);
+  // Il documento di un'ora in una collezione sua (finestra #1470, sicurezza #1474, servizio #1472, home #1473, strade
+  // #1468, tempi #3181), se ne ha: come le chiamate, un documento fuori forma non ferma l'ora.
+  function documentoDi(mod, k, base, cosa) {
+    if (!mod) return null;
+    const d = mod.documento(base);
+    if (mod.senzaDati(d)) return null;
+    const v = mod.valida(d);
     if (v.ok) return d;
-    log(`la finestra di ${k} non parte: ${v.motivo}`);
-    return null;
-  }
-
-  // La sicurezza di un'ora (#1474), se ne ha: come la finestra.
-  function documentoSicurezza(k, base) {
-    if (!S) return null;
-    const d = S.documento(base);
-    if (S.senzaDati(d)) return null;
-    const v = S.valida(d);
-    if (v.ok) return d;
-    log(`la sicurezza di ${k} non parte: ${v.motivo}`);
-    return null;
-  }
-
-  // Il servizio di un'ora (#1472), se ne ha: come la sicurezza.
-  function documentoServizio(k, base) {
-    if (!R) return null;
-    const d = R.documento(base);
-    if (R.senzaDati(d)) return null;
-    const v = R.valida(d);
-    if (v.ok) return d;
-    log(`il servizio di ${k} non parte: ${v.motivo}`);
+    log(`${cosa} di ${k}: non parte (${v.motivo})`);
     return null;
   }
 
@@ -1382,28 +1369,6 @@ function crea(dip = {}) {
     const v = C.validaRiquadri(d);
     if (v.ok) return d;
     log(`i riquadri di ${k} non partono: ${v.motivo}`);
-    return null;
-  }
-
-  // La home e gli automatismi di un'ora (#1473), se ne ha: come la finestra.
-  function documentoHomePagina(k, base) {
-    if (!H) return null;
-    const d = H.documento(base);
-    if (H.senzaDati(d)) return null;
-    const v = H.valida(d);
-    if (v.ok) return d;
-    log(`la home e gli automatismi di ${k} non partono: ${v.motivo}`);
-    return null;
-  }
-
-  // Le strade di un'ora (#1468), se ne ha: come la home.
-  function documentoStrade(k, base) {
-    if (!T) return null;
-    const d = T.documento(base);
-    if (T.senzaDati(d)) return null;
-    const v = T.valida(d);
-    if (v.ok) return d;
-    log(`le strade di ${k} non partono: ${v.motivo}`);
     return null;
   }
 
@@ -1537,8 +1502,11 @@ function crea(dip = {}) {
   // Le somme della scheda Contatori (#1462): i documenti di un intervallo, a pagine e coi soli campi che si sommano,
   // tenuti qualche minuto per la stessa richiesta. Alla pagina escono solo le somme di src/main/services/contatoriSomme.js.
   const letture = new Map();
+  // Da quale collezione e con quali campi: le ore (#1462) o i loro tempi di risposta (#3181).
+  const FONTE_ORE = { nome: 'somme', collezione: () => C.COLLEZIONE, campi: () => Somme.CAMPI_LETTI, da: (f) => Somme.documentoDa(f, C) };
+  const FONTE_TEMPI = { nome: 'tempi', collezione: () => M.COLLEZIONE, campi: () => TempiSomme.CAMPI_LETTI, da: (f) => TempiSomme.documentoDa(f, M) };
 
-  async function documentiFra(idToken, dal, al) {
+  async function documentiFra(idToken, dal, al, fonte = FONTE_ORE) {
     const { FIRESTORE_BASE, API_KEY } = rest();
     if (!FIRESTORE_BASE || !API_KEY) throw new Error('server non configurato');
     const docs = [];
@@ -1546,12 +1514,12 @@ function crea(dip = {}) {
     let letti = 0;
     for (let pagina = 0; pagina < TETTO_PAGINE; pagina++) {
       const structuredQuery = {
-        from: [{ collectionId: C.COLLEZIONE }],
+        from: [{ collectionId: fonte.collezione() }],
         where: { compositeFilter: { op: 'AND', filters: [
           { fieldFilter: { field: { fieldPath: 'giorno' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: dal } } },
           { fieldFilter: { field: { fieldPath: 'giorno' }, op: 'LESS_THAN_OR_EQUAL', value: { stringValue: al } } },
         ] } },
-        select: { fields: Somme.CAMPI_LETTI.map((f) => ({ fieldPath: f })) },
+        select: { fields: fonte.campi().map((f) => ({ fieldPath: f })) },
         orderBy: [{ field: { fieldPath: 'giorno' }, direction: 'ASCENDING' }, { field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
         limit: PAGINA_LETTURA,
         ...(dopo ? { startAt: { values: [{ stringValue: dopo.giorno }, { referenceValue: dopo.nome }], before: false } } : {}),
@@ -1570,24 +1538,24 @@ function crea(dip = {}) {
       const righe = ((await res.json()) || []).filter((r) => r && r.document);
       letti += righe.length;
       for (const r of righe) {
-        const d = Somme.documentoDa(r.document.fields || {}, C);
+        const d = fonte.da(r.document.fields || {});
         if (d) docs.push(d);
       }
       // Quanti documenti ci sono è quante ore le copie erano aperte: resta qui, nel registro, e non va alla pagina.
-      if (righe.length < PAGINA_LETTURA) { log(`somme: ${letti} documenti letti dal ${dal} al ${al}`); return { docs, completo: true }; }
+      if (righe.length < PAGINA_LETTURA) { log(`${fonte.nome}: ${letti} documenti letti dal ${dal} al ${al}`); return { docs, completo: true }; }
       const ultimo = righe[righe.length - 1].document;
       dopo = { nome: ultimo.name, giorno: String(Somme.daFs(ultimo.fields && ultimo.fields.giorno) || '') };
     }
-    log(`somme: ${letti} documenti letti dal ${dal} al ${al}, tetto raggiunto: lettura parziale`);
+    log(`${fonte.nome}: ${letti} documenti letti dal ${dal} al ${al}, tetto raggiunto: lettura parziale`);
     return { docs, completo: false };
   }
 
-  function lettura(idToken, dal, al, forza) {
-    const chiave = `${dal}|${al}`;
+  function lettura(idToken, dal, al, forza, fonte = FONTE_ORE) {
+    const chiave = `${fonte.nome}|${dal}|${al}`;
     const tenuta = letture.get(chiave);
     if (tenuta && !forza && (tenuta.promessa || adesso() - tenuta.at < LETTURA_VALE_MS)) return tenuta.promessa || Promise.resolve(tenuta);
     const voce = { at: 0, docs: [], completo: true };
-    voce.promessa = documentiFra(idToken, dal, al).then((r) => {
+    voce.promessa = documentiFra(idToken, dal, al, fonte).then((r) => {
       Object.assign(voce, r, { at: adesso() });
       delete voce.promessa;
       return voce;
@@ -1609,6 +1577,16 @@ function crea(dip = {}) {
     return Somme.somma(l.docs, { dal, al, app: app || '', os: os || '', completo: l.completo, lettoAlle: l.at, C });
   }
 
+  // I tempi di risposta per elemento (#3181), coi filtri della scheda più la classe del PC e una versione di confronto.
+  async function sommeTempi({ idToken, dal, al, app = '', os = '', confronto = '', classe = '', forza = false } = {}) {
+    if (!M) throw new Error('tempi non caricati');
+    const storta = TempiSomme.richiestaStorta({ dal, al, app, os, confronto, classe }, C, M);
+    if (storta) throw new Error(storta);
+    if (!idToken) throw new Error('Sessione scaduta: rifai l’accesso.');
+    const l = await lettura(idToken, dal, al, forza === true, FONTE_TEMPI);
+    return TempiSomme.somma(l.docs, { app, confronto, os, classe, completo: l.completo, lettoAlle: l.at, T: M });
+  }
+
   async function letto() { await carica(); return JSON.parse(JSON.stringify(stato)); }
 
   return {
@@ -1618,9 +1596,9 @@ function crea(dip = {}) {
     congeda, riaperta, memoriaCorretta, erroreVisto, intervista, intervistaToccata, intervistaAbbandonata, confermaDecisa,
     confermaChiesta, confermaRisposta,
     navigazione, riquadro, allUscita,
-    azioneDiFilo, cambioAnnullato, tastoAnnulla, annullatoInPagina, finestra, sicurezza, servizio, homePagina, strade, impostazioniViste, primaDiOgniScrittura, gesto, disposizioneIcone, cambioRitirato,
+    azioneDiFilo, cambioAnnullato, tastoAnnulla, annullatoInPagina, finestra, sicurezza, servizio, homePagina, strade, tempi, impostazioniViste, primaDiOgniScrittura, gesto, disposizioneIcone, cambioRitirato,
     turnoChat, reazione, copia: copiaDaBolla, chatChiusa, chatClassificata, chatInUscita, uscitaFinita, usciteInSospeso,
-    controlla, avvia, seguiImpostazioni, installazioni, somme, accesi, letto, salva, alChiudere,
+    controlla, avvia, seguiImpostazioni, installazioni, somme, sommeTempi, accesi, letto, salva, alChiudere,
     passoAvvio, passoAvvioFino, processoMorto, eccezione, ipcSincrono, aggiornamento, seguiFinestra, sessione,
     avvioProcesso, secondaIstanza, inizioChiusura, tettoChiusura, fineChiusura, perLaChiusura, salvaSubito,
     leggiFermo, sonno, avviaFermo, fermaFermo,

@@ -165,8 +165,13 @@ async function runTurnAndContinue(args) {
   // Riprendere ha senso solo nella conversazione che è ancora a schermo.
   if (r?.ok && r.stopped && activity.el.isConnected) ripresa = { nota: r._notaFermato || null, blocco: activity.el };
   else if (r?.ok && r.senzaRisposta && r._bubble && r._bubble.isConnected) {
-    offriContinua(r._bubble, activity.el, { interrotta: r.senzaRisposta.interrotta === true, motivo: String(r.senzaRisposta.motivo || '') });
+    offriContinua(r._bubble, activity.el, {
+      interrotta: r.senzaRisposta.interrotta === true, motivo: String(r.senzaRisposta.motivo || ''), tettoPassi: r.senzaRisposta.tettoPassi === true,
+    });
   }
+  // #782 — i passi nelle altre applicazioni sotto il blocco; da un turno fermato arrivano quando il main ha finito.
+  if (r && r.fuori) mostraPassiFuori(activity.el, r.fuori, { interrotto: !r.ok, dopo: r._bubble });
+  else if (r && r._chiusura) r._chiusura.then((rr) => mostraPassiFuori(activity.el, rr && rr.fuori, { interrotto: true, dopo: r._bubble })).catch(() => {});
   aggiornaTasto();
   inputEl.focus();
 
@@ -195,12 +200,15 @@ async function runTurnAndContinue(args) {
 
 // #360 — «Riprova»: rimanda lo stesso messaggio senza farlo riscrivere. La bolla d'errore
 // sparisce e lo storico è già a posto: un turno fallito non ci ha lasciato niente.
-async function retryTurn(errBubble, args) {
+async function retryTurn(errBubble, args, rileggiConfig = false) {
   if (sending) return;
   sending = true;
   contaReazione('riprova');
   chiudiRipresa();
   aggiornaTasto();
+  // Mancava la configurazione dei modelli: chiesta a mano si rilegge subito, senza il freno delle riletture automatiche
+  // che terrebbe fermo un clic appena dopo il fallimento (#3305).
+  if (rileggiConfig) await send({ type: MSG.DEFAULT_MODELS_PUBLIC }).catch(() => {});
   try { errBubble.remove(); } catch (_) {}
   await runTurnAndContinue(args);
 }
@@ -273,19 +281,21 @@ function contaCopia(...nodi) {
 // Riprendere non riesegue niente: le azioni già fatte stanno nello storico come tali, e il modello le vede.
 async function riprendi() {
   if (sending || !ripresa) return;
-  const { nota } = ripresa;
+  const { nota, continuaFuori } = ripresa;
   const testo = ripresa.messaggio || RIPRENDI;
   contaReazione(ripresa.reazione || 'riprendi');
   chiudiRipresa();
   sending = true;
   aggiornaTasto();
+  // Dopo i 40 passi (#782) riprendere, da qualunque tasto, vuol dire altri 40: il main li concede prima del turno.
+  if (continuaFuori) await send({ type: MSG.FUORI_CONTINUA, chatId: continuaFuori }).catch(() => {});
   if (nota && nota.isConnected) nota.remove();
   threadHistory.push({ role: 'user', text: testo, interno: true });
   await runTurnAndContinue({ userMessage: testo, internal: true });
 }
 // Un turno finito senza risposta (#557): la frase la scrive il main, qui il «Continua» sotto e lo stesso «riprendi»
 // di un turno fermato sul tasto d'invio e nel tasto destro del blocco.
-function offriContinua(bolla, blocco, { interrotta = false, motivo = '' } = {}) {
+function offriContinua(bolla, blocco, { interrotta = false, motivo = '', tettoPassi = false } = {}) {
   let riga = bolla.querySelector('.dash-bubble-actions');
   if (!riga) {
     riga = document.createElement('div');
@@ -302,6 +312,7 @@ function offriContinua(bolla, blocco, { interrotta = false, motivo = '' } = {}) 
   ripresa = {
     nota: null, blocco, tasto, messaggio: interrotta ? CONTINUA_RISPOSTA : CONTINUA,
     reazione: `continua_${motivo || (interrotta ? 'tagliato' : 'tetto_giri')}`,
+    ...(tettoPassi ? { continuaFuori: chatId, basta: offriBastaCosi(bolla, tasto, chatId) } : {}),
   };
 }
 // Fermare, riprendere, riprovare e scrivere mentre Filo lavora dicono che la risposta non andava (#1463): solo il nome.

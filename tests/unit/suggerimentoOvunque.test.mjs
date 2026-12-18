@@ -29,10 +29,15 @@ test('le pagine filo:// nelle schede hanno il preload interno, lo strato del men
   assert.match(leggi('src', 'main', 'tabs', 'apertura.js'), /preload: isInternal \? INTERNAL_PRELOAD :/);
   assert.match(leggi('src', 'pages', 'menu', 'menu.html'), /<script src="filo:\/\/shared\/suggerimento\.js"><\/script>/);
   assert.match(leggi('src', 'pages', 'registra', 'registra.html'), /<script src="filo:\/\/shared\/suggerimento\.js"><\/script>/);
+  assert.match(leggi('src', 'pages', 'riquadri', 'striscia.html'), /<script src="filo:\/\/shared\/suggerimento\.js"><\/script>/);
 });
 
 test('ogni pagina in src/pages è coperta: dal preload interno, dallo strato, o è un rimando senza contenuto', () => {
-  const STRATI = { 'menu/menu.html': 'script nella pagina', 'riquadri/riquadri.html': 'riquadri-preload.js', 'registra/registra.html': 'script nella pagina' };
+  const STRATI = { 'menu/menu.html': 'script nella pagina', 'riquadri/riquadri.html': 'riquadri-preload.js', 'registra/registra.html': 'script nella pagina',
+    // #1982 — la tastiera non prende il fuoco e il suo nome della X lo disegna il fumetto del main (popup-tooltip).
+    'tastiera/tastiera.html': 'tastiera:fumetto',
+    // #782 — la striscia del lavoro fuori da Filo: come l'indicatore della registrazione, il modulo nella pagina.
+    'riquadri/striscia.html': 'script nella pagina' };
   const scoperte = [];
   for (const cartella of readdirSync(join(ROOT, 'src', 'pages'))) {
     const dir = join(ROOT, 'src', 'pages', cartella);

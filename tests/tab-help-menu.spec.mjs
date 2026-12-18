@@ -36,14 +36,16 @@ test('Aiuto dal menu tab apre la sidebar sulla pagina con il contesto della tab'
   await expect(page.locator('.sn-sidebar')).toHaveCount(0);
 });
 
-test('Aiuto dal menu Filo della pagina apre la sidebar SENZA marcatura tab', async ({ app, openTab, testServer }) => {
+// #2259 — la voce del menu Filo della pagina apre la chat della home accanto alla pagina, non il pannello.
+test('Aiuto dal menu Filo della pagina apre la chat della home accanto, senza pannello', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, HTML);
   // Percorso base: tasto destro sulla pagina → menu Filo → voce «Chiedi a Filo» (era «Aiuto», #3069.7).
   await page.locator('h1').click({ button: 'right' });
   await expect(menuDi(page).locator('.sn-menu')).toBeVisible({ timeout: 8_000 });
   await menuDi(page).locator('.sn-menu').getByText('Chiedi a Filo', { exact: true }).click();
-  const aiuto = await paginaDellAiuto(app, page);
-  await expect(aiuto.locator('.sn-sidebar')).toBeVisible({ timeout: 8_000 });
-  // Nessun contesto tab in questo cammino.
-  expect(await aiuto.locator('.sn-sidebar').getAttribute('data-invoked-from')).toBeNull();
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+    const c = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.chatAccanto;
+    return !!(c.aperta && c.vista && c.vista.getVisible());
+  }), { timeout: 8_000 }).toBe(true);
+  await expect(page.locator('.sn-sidebar')).toHaveCount(0);
 });

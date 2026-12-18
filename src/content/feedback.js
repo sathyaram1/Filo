@@ -114,11 +114,6 @@
     catch (_) { return ''; }
   }
 
-  // Le monete del premio (content/feedbackMonete.js).
-  function flyCredits(originRect, amount) {
-    try { global.SN_FB_MONETE?.vola(originRect, amount); } catch (_) {}
-  }
-
   // `testo`: una segnalazione già scritta da Filo (il falso allarme dal tasto destro sull'avviso di un sito, #813.5).
   // Su un sito il box sta nello strato sopra la scheda, mai nel suo documento (#1509.1).
   function open({ testo = '' } = {}) {
@@ -160,7 +155,9 @@
         <input type="file" class="sn-fb-file" accept="${ATTACH_ACCEPT}" multiple hidden />
       </div>
     `;
-    document.documentElement.appendChild(Popup?.riquadro ? Popup.riquadro(root) : root);
+    // Nel documento (pagine di Filo, o un sito senza strato) dove si vede e si usa: sopra una finestra modale o a schermo intero (#586.2).
+    const pezzo = Popup?.riquadro ? Popup.riquadro(root) : root;
+    if (global.SN_FILO_UI?.inPrimoPiano) global.SN_FILO_UI.inPrimoPiano(pezzo); else document.documentElement.appendChild(pezzo);
     activeRoot = root;
     // Ciò che si aggancia fuori dal riquadro (window, documento, messaggi) si stacca alla chiusura (#1096): un
     // ascoltatore rimasto tiene in memoria tela, immagini e allegati di ogni apertura, e lo strato sopra un sito vive a lungo.
@@ -563,12 +560,7 @@
       aggiornaEvidenze();
     }
 
-    function humanSize(n) {
-      const b = Number(n) || 0;
-      if (b < 1024) return `${b} B`;
-      if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`;
-      return `${(b / (1024 * 1024)).toFixed(1)} MB`;
-    }
+    function humanSize(n) { return globalThis.SN_NUMERI.byte(n); }
 
     // Un allegato lasciato fuori si dice col suo nome e il perché, anche in mezzo ad altri entrati (#1681). Ritornano
     // null se l'allegato è entrato, sennò { name, reason }.
@@ -741,9 +733,9 @@
     }, true);
 
     // Paste immagini nel modal. Allegare è dell'utente: un incolla fabbricato non porta niente (il trascinamento
-    // fabbricato lo ferma soloGestiVeri, sui siti).
+    // fabbricato lo ferma soloGestiVeri, sui siti). Nel documento di un sito arriva la copia del ponte (eventoNelRiquadro).
     modal.addEventListener('paste', async (e) => {
-      if (!e.isTrusted) return;
+      if (!(global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted)) return;
       const items = e.clipboardData?.items;
       if (!items) return;
       const blobs = Array.from(items).filter((it) => it.type?.startsWith('image/')).map((it) => it.getAsFile()).filter(Boolean);
@@ -759,17 +751,21 @@
       }
     });
 
-    // Si può trascinare un'immagine OVUNQUE dentro il box, non in un riquadro dedicato.
+    // Si può trascinare un'immagine OVUNQUE dentro il box, non in un riquadro dedicato. Un testo sulla casella lo scrive
+    // il browser, e se viene da lei la parola si sposta (#1340.1): lì il box non ferma il rilascio.
+    const nellaCasella = (e) => e.target === textEl && !Array.from(e.dataTransfer?.types || []).includes('Files');
     ['dragenter', 'dragover'].forEach((ev) => modal.addEventListener(ev, (e) => {
+      if (nellaCasella(e)) { modal.classList.remove('sn-fb-drop-hover'); return; }
       e.preventDefault(); modal.classList.add('sn-fb-drop-hover');
     }));
     ['dragleave', 'drop'].forEach((ev) => modal.addEventListener(ev, (e) => {
-      e.preventDefault(); modal.classList.remove('sn-fb-drop-hover');
+      modal.classList.remove('sn-fb-drop-hover');
+      if (!nellaCasella(e)) e.preventDefault();
     }));
     modal.addEventListener('drop', async (e) => {
       const dropped = e.dataTransfer?.files;
       // Qui servono solo i file: un testo lasciato nel riquadro non va da nessuna parte (#1471).
-      if (e.isTrusted) try { Popup?.conta?.(global.SN_GESTI?.rilascio(e.dataTransfer, 'campo_feedback', !!(dropped && dropped.length))); } catch (_) {}
+      if (global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted) try { Popup?.conta?.(global.SN_GESTI?.rilascio(e.dataTransfer, 'campo_feedback', !!(dropped && dropped.length))); } catch (_) {}
       if (!dropped || !dropped.length) return;
       await allega(Array.from(dropped));
     });
@@ -876,8 +872,6 @@
           submissionId,
         };
         partito = { images: outImages.slice(), files: files.slice(), submissionId };
-        // Posizione del box PRIMA di chiuderlo: da lì partono le monete.
-        const originRect = modal.getBoundingClientRect();
         // Il riquadro si chiude subito (#1403): il feedback è al sicuro nella coda del main, e se torna indietro
         // si riapre intatto. Chiuso con Esc durante lo scatto, il riquadro aperto adesso è un altro: resta (#1681).
         if (activeRoot === root) {
@@ -902,25 +896,12 @@
           throw err;
         }
         try { attesa?.close?.(); } catch (_) {}
-        // Ricompensa C3: +5 crediti subito all'invio. Best-effort, non blocca;
-        // l'importo effettivo lo decide il main (CREDIT.FEEDBACK_SEND). Con un
-        // portafoglio (#816) il premio lo dà il server dopo i controlli: qui
-        // niente cifra e niente monete, perché adesso non arriva niente.
-        let awarded = 5;
-        let premio = null;
-        try {
-          const ar = await chrome.runtime.sendMessage({ type: MSG.CREDITS_AWARD_FEEDBACK, ref: res.id || null });
-          if (ar?.ok && ar.wallet) premio = { inArrivo: !!ar.inArrivo, senzaPremio: String(ar.senzaPremio || '') };
-          else if (ar?.ok && Number(ar.credits) > 0) awarded = Number(ar.credits);
-        } catch (_) {}
-        if (!premio) flyCredits(originRect, awarded);
+        // Una segnalazione si ringrazia e basta (#3148): nessun premio, nessuna cifra.
         // «Inviato» solo a consegna avvenuta (#1667); gli allegati saltati li dice l'avviso nella finestra.
         const detto = res.consegnato ? 'Grazie! Feedback inviato.' : 'Feedback in partenza: arriva da solo appena c’è rete.';
-        const dopo = premio?.inArrivo ? ' Il premio arriva sul tuo saldo dopo i controlli.'
-          : (premio?.senzaPremio ? ` ${premio.senzaPremio}` : '');
         const conSchermata = senzaSchermata ? ` ${senzaSchermata}` : '';
-        Popup?.showToast?.(premio ? `${detto}${dopo}${conSchermata}` : `${detto} +${awarded} crediti.${conSchermata}`,
-          { duration: (premio?.senzaPremio || senzaSchermata) ? 5500 : (premio || !res.consegnato ? 4000 : 2800) });
+        Popup?.showToast?.(`${detto}${conSchermata}`,
+          { duration: senzaSchermata ? 5500 : (!res.consegnato ? 4000 : 2800) });
       } catch (e) {
         console.error('[SN feedback] submit', e);
         root.style.visibility = '';

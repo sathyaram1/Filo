@@ -653,6 +653,7 @@ class EventiSchede {
       const cachedIdentity = this._identityColorCache.get(hostOf(url)) || null;
       tab._identitaNota = !!cachedIdentity;
       tab._moduli = null;
+      this._bozzaDopoNavigazione(tab, urlPrima, url);
       this._dopoInvio(tab, url, httpResponseCode);
       tab._improntePrima = [...(tab._impronte ? tab._impronte.values() : [])].flat().slice(-50);
       tab._impronte = null;
@@ -797,7 +798,7 @@ class EventiSchede {
     // ortografici della parola sotto lo zigzag rosso. Li spingiamo al
     // content script perché li mostri nel menu di correzione custom.
     wc.on('context-menu', (_e, params) => {
-      if (this.strato.acceso) this.strato.segnaClic(wc, params);
+      if (this.strato) this.strato.segnaClic(wc, params);
       // «Nascondi questo riquadro» da un riquadro incorporato toglie quello che sta in questo punto (#1813.1).
       segnaTastoDestro(wc, params);
       // #405 — il menu lo costruisce il content script DEL FRAME cliccato, e `wc.send` raggiunge
@@ -809,6 +810,8 @@ class EventiSchede {
             type: '_spell:native',
             word: params.misspelledWord,
             suggestions: (params.dictionarySuggestions || []).slice(0, 5),
+            // Fuori dalle prove la pagina non si segna la parola (spellcheck.js, #1509).
+            segnoPerLeProve: process.env.NODE_ENV === 'test',
           });
         } catch (_) {}
       }

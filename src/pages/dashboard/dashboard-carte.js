@@ -60,13 +60,7 @@
   }
   // La strada la sa il main (#1468): una pagina di Filo aperta da una carta.
   function apri(url) { d.send({ type: MSG.OPEN_URL, url, via: 'carta_home' }); }
-  function fmtBytes(n) {
-    n = Number(n) || 0;
-    if (n < 1024) return `${n} B`;
-    if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
-    if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
-    return `${(n / (1024 * 1024 * 1024)).toFixed(2).replace('.', ',')} GB`;
-  }
+  function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
   const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
   const hhmm = (dt) => `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
   function quando(iso) {
@@ -282,7 +276,7 @@
     };
     if (r.state === 'interrupted') {
       // #1287 — «Riprova» rifà lo stesso indirizzo nella stessa carta.
-      const riprova = /^https?:/i.test(String(r.url || ''))
+      const riprova = window.SN_AZIONI_SCARICAMENTO.rifacibile(r)
         ? { etichetta: 'Riprova', forte: true, fai: () => d.send({ type: MSG.DOWNLOAD_RIPROVA, id: r.id }).then((res) => {
           if (res && res.ok === false) avvisoErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
           caricaDownloads();
@@ -335,6 +329,11 @@
     };
     // #906 — i giudici fermi: la carta dice uno stato del server e se ne va da sola quando il server lo azzera.
     if (tipo === 'giudici-fermi') return { ...carta, secondaria: null, togli: null, etichettaTogli: null };
+    // #811 — il consiglio sul livello: chiuso può tornare fra un mese, «Non dirmelo più» lo spegne (si riaccende dalla chat).
+    if (tipo === 'consiglio-autonomia') {
+      const mai = () => d.send({ type: MSG.CONSIGLIO_AUTONOMIA_SPEGNI, id: n.id }).then(() => d.refreshLive());
+      return { ...carta, secondaria: { etichetta: 'Non dirmelo più', verbo: 'switchOff', fai: mai } };
+    }
     return n.action && n.action.tipo === 'aggiornamento-disponibile' ? cartaAggiornamento(n, carta, chiudi, annulla) : carta;
   }
   async function annullaAggiornamento(b) {
@@ -387,11 +386,11 @@
   }
   function cartaCrediti() {
     return {
-      chiave: 'crediti', tipo: 'crediti', icona: 'credits', titolo: 'Crediti',
-      stato: 'Riscatta l’invito e Filo si accende',
-      principale: { etichetta: 'Apri Crediti', forte: true, fai: () => apri(URL_CREDITI) },
+      chiave: 'crediti', tipo: 'crediti', icona: 'hourglass', titolo: 'Uso di Filo',
+      stato: 'Intanto puoi usare una tua chiave OpenRouter',
+      principale: { etichetta: 'Apri Uso di Filo', forte: true, fai: () => apri(URL_CREDITI) },
       togli: () => muovi({ tipo: 'nascondi', chiave: 'crediti' }), etichettaTogli: 'Togli dalla home',
-      filo: 'Per accendermi serve un codice d’invito: lo riscatti nella pagina Crediti, dove puoi anche mettere una tua chiave OpenRouter.',
+      filo: 'Finché il mio accesso non è pronto puoi usare una tua chiave OpenRouter: la metti nella pagina Uso di Filo.',
     };
   }
 
@@ -968,7 +967,7 @@
   // Si rifà solo quando cambia quello che mostra: il conto alla rovescia ridisegna la home ogni secondo.
   // Il «+» sta nell'ultimo posto e tiene quello che l'utente ci ha messo, le voci del computer nascoste e le carte di
   // sinistra nascoste: ognuno si rimette da solo.
-  const ICONA_SINISTRA = { crediti: 'credits', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell' };
+  const ICONA_SINISTRA = { crediti: 'hourglass', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell' };
   let formaAltro = '';
   let fuoriAperto = false;
   const Sistema = () => global.SN_DASH_SISTEMA;
@@ -1215,7 +1214,7 @@
     const l = layout || C.predefinita();
     const celle = C.vista(l).map((id) => (id ? appDi(id) : null));
     const sinistre = C.nascosteSinistra(datiSinistra(), layout).map((v) => ({
-      id: v.chiave, titolo: v.tipo === 'crediti' ? 'Crediti' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell',
+      id: v.chiave, titolo: v.tipo === 'crediti' ? 'Uso di Filo' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell',
       url: v.tipo === 'crediti' ? URL_CREDITI : null, tolta: true, sinistra: true,
     }));
     const nascoste = vociNelPiu();

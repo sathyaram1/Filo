@@ -29,9 +29,6 @@ const ICON_PATHS = {
     '<circle cx="12" cy="12" r="3"/>' +
     '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1.08z"/>',
 
-  colorPicker:
-    '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>',
-
   lock:
     '<rect x="5" y="11" width="14" height="9" rx="1.5"/>' +
     '<path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
@@ -54,8 +51,8 @@ const ICON_PATHS = {
     '<rect x="5" y="5" width="14" height="16" rx="2"/>' +
     '<path d="M9 3.5h6v3H9z"/><path d="M9 12h6"/><path d="M9 15.5h4"/>',
   readAloud:
-    '<path d="M4 9.5v5h3l4.5 3.5v-12L7 9.5H4z"/>' +
-    '<path d="M15.5 9.5a4 4 0 0 1 0 5"/><path d="M18 7a7.5 7.5 0 0 1 0 10"/>',
+    '<path d="M3.5 18L8 6l4.5 12"/><path d="M5.2 14h5.6"/>' +
+    '<path d="M16 9.5a4 4 0 0 1 0 5"/><path d="M18.8 7a7.5 7.5 0 0 1 0 10"/>',
   wifi:
     '<path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.5a9.5 9.5 0 0 1 13 0"/>' +
     '<path d="M8.75 15.75a4.75 4.75 0 0 1 6.5 0"/><path d="M12 19.25h.01"/>',
@@ -95,19 +92,18 @@ const ICON_PATHS = {
   user:
     '<circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>',
 
-  // Moneta forata col filo nel foro: COPIA di `credits` in src/shared/icons.js. Voce «Crediti» del menu Profilo.
+  // Due monete: COPIA di `credits` in src/shared/icons.js. Voce «Crediti» del menu Profilo.
   credits:
-    '<circle cx="12" cy="13.5" r="7"/>' +
-    '<rect x="9.75" y="11.25" width="4.5" height="4.5" rx="0.5"/>' +
-    '<path d="M12 11.25V5.5"/>' +
-    '<path d="M12 5.5a2 2 0 1 0 0.01 0"/>',
+    '<circle cx="9" cy="9" r="6"/>' +
+    '<path d="M17.6 10.3A6 6 0 1 1 10.3 17.6"/>' +
+    '<path d="M8 6.8h1.2v4.4"/>',
 
   incognito:
-    '<path d="M3 13h18"/>' +
-    '<path d="M6 13l1.4-3.8A2.2 2.2 0 0 1 9.5 7.8h5a2.2 2.2 0 0 1 2.1 1.4L18 13"/>' +
-    '<circle cx="8" cy="16.2" r="2.3"/>' +
-    '<circle cx="16" cy="16.2" r="2.3"/>' +
-    '<path d="M10.3 16.2h3.4"/>',
+    '<path d="M3 10.5h18"/>' +
+    '<path d="M6 10.5l1.4-4.3A2.2 2.2 0 0 1 9.5 4.7h5a2.2 2.2 0 0 1 2.1 1.5L18 10.5"/>' +
+    '<circle cx="7.8" cy="17" r="2.6"/>' +
+    '<circle cx="16.2" cy="17" r="2.6"/>' +
+    '<path d="M10.4 16.6q1.6-1 3.2 0"/>',
 
   models:
     '<circle cx="12" cy="5" r="2"/>' +
@@ -488,49 +484,79 @@ function quandoChiuso(parentWin, fn) {
 // ── Il documento ──────────────────────────────────────────────────────────
 // Il menu prende la tastiera appena si apre: Esc lo chiude, le frecce scelgono la voce e Invio la esegue.
 // Le voci arrivano dal main (popup-menu:voci); `giro` accompagna ogni scelta, così il main scarta quelle di un menu passato.
-const SCRIPT_MENU = `(() => {
+let scriptMenu = null;
+const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
   const api = window.popupApi;
   let giro = 0;
   let i = -1;
   const voci = () => [...document.querySelectorAll('button.item')];
-  // Nel menu a icone il nome dell'icona sotto il puntatore o col fuoco sta nella riga fissa, subito.
-  // Senza un'icona la riga torna a dire di cosa parla il menu (data-riposo), più tenue.
-  // Al passaggio (#3069.3) la riga compare sopra solo su un'icona, nel posto vuoto che la finestra le tiene, e si
-  // richiude con l'ultimo nome poco dopo l'uscita: lo spazio fra due icone non la fa sobbalzare.
-  let chiudiNome = null;
+  // Nel menu a icone la riga fissa dice l'icona sotto il puntatore o col fuoco; senza, la cosa cliccata (data-riposo),
+  // più tenue. Al passaggio (#3069.3) compare solo su un'icona, nel posto vuoto che la finestra le tiene. Quando
+  // mostrarla e richiuderla lo decide la regola dei menu delle pagine, portata qui col suo sorgente (#3069.1).
+  const seguiIlNome = ${disposizione().seguiIlNome.toString()};
+  let ultima = null;
+  let perRiga = null;
+  // Il menu è largo quanto le icone: un nome che non ci sta perde l'oggetto, poi il tasto, e si legge intero al passaggio.
+  const scriviNome = (r, el) => {
+    const detto = el.dataset.nome;
+    r.textContent = detto;
+    r.classList.remove('riposo');
+    r.title = '';
+    let forme = [];
+    try { forme = JSON.parse(el.dataset.forme || '[]'); } catch (_) {}
+    for (const f of forme) {
+      if (r.scrollWidth <= r.clientWidth + 0.5) break;
+      r.textContent = f;
+    }
+    if (r.textContent !== detto) r.title = detto;
+  };
   const nome = (el) => {
     const riga = document.querySelector('.nome');
     if (!riga) return;
-    const detto = (el && el.dataset && el.dataset.nome) || '';
-    const menu = riga.closest('.menu');
-    if (menu && menu.classList.contains('al-passaggio')) {
-      clearTimeout(chiudiNome);
-      if (!detto) { chiudiNome = setTimeout(() => menu.classList.remove('con-nome'), 120); return; }
-      menu.classList.add('con-nome');
+    if (riga !== ultima) {
+      ultima = riga;
+      const menu = riga.closest('.menu');
+      perRiga = seguiIlNome(!!menu && menu.classList.contains('al-passaggio'), {
+        apri: () => menu.classList.add('con-nome'),
+        chiudi: () => menu.classList.remove('con-nome'),
+        scrivi: (c) => scriviNome(riga, c),
+        riposo: () => {
+          riga.textContent = riga.dataset.riposo || '';
+          riga.classList.add('riposo');
+          riga.title = riga.dataset.riposo || '';
+        },
+      });
     }
-    riga.textContent = detto || riga.dataset.riposo || '';
-    riga.classList.toggle('riposo', !detto);
-    riga.title = detto ? '' : (riga.dataset.riposo || '');
-    // Il menu è largo quanto le icone: un nome che non ci sta perde l'oggetto, poi il tasto, e si legge intero al passaggio.
-    let forme = [];
-    try { forme = detto ? JSON.parse(el.dataset.forme || '[]') : []; } catch (_) {}
-    for (const f of forme) {
-      if (riga.scrollWidth <= riga.clientWidth + 0.5) break;
-      riga.textContent = f;
-    }
-    if (detto && riga.textContent !== detto) riga.title = detto;
+    perRiga(el && el.dataset && el.dataset.nome ? el : null);
   };
-  const segna = (n) => {
+  // La voce scelta dal puntatore (colMouse) se ne va con lui; quella scelta da tastiera resta.
+  let colMouse = false;
+  const segna = (n, daMouse = false) => {
     const v = voci();
     if (!v.length) return;
     i = n < 0 ? -1 : n % v.length;
+    colMouse = daMouse && i >= 0;
     v.forEach((b, k) => b.classList.toggle('attiva', k === i));
     if (i >= 0) { v[i].focus(); nome(v[i]); }
     else if (document.activeElement) document.activeElement.blur();
   };
-  document.addEventListener('mouseover', (e) => {
-    const c = e.target.closest && e.target.closest('[data-nome]');
-    if (c || !document.querySelector('.griglia') || i < 0) nome(c);
+  // Il nome segue il puntatore: un'icona, anche spenta, lo dice; il bordo vuoto e l'uscita dalla finestra lo tolgono.
+  let sotto;
+  const seguiIlPuntatore = (e) => {
+    const b = e.target.closest && e.target.closest('button.item');
+    const k = b ? voci().indexOf(b) : -1;
+    const c = (e.target.closest && e.target.closest('[data-nome]')) || null;
+    if (k === i && c === sotto) return;
+    sotto = c;
+    if (k !== i) segna(k, true);
+    nome(c);
+  };
+  document.addEventListener('mouseover', seguiIlPuntatore);
+  document.addEventListener('mousemove', seguiIlPuntatore);
+  document.documentElement.addEventListener('mouseleave', () => {
+    sotto = null;
+    if (colMouse) segna(-1);
+    nome(i >= 0 ? voci()[i] : null);
   });
   // Il tasto destro su un'icona con le varianti apre le sue scelte (come la freccia delle voci a due zone).
   document.addEventListener('contextmenu', (e) => {
@@ -547,11 +573,6 @@ const SCRIPT_MENU = `(() => {
     if (e.target.closest && e.target.closest('.menu')) return;
     e.preventDefault();
     if (api && api.fuori) api.fuori(giro, e.clientX, e.clientY, e.button);
-  });
-  document.addEventListener('mousemove', (e) => {
-    const b = e.target.closest && e.target.closest('button.item');
-    const k = b ? voci().indexOf(b) : -1;
-    if (k !== i) segna(k);
   });
   document.addEventListener('keydown', (e) => {
     const n = voci().length;
@@ -622,7 +643,7 @@ const SCRIPT_MENU = `(() => {
     const n = giro;
     requestAnimationFrame(() => requestAnimationFrame(() => api.vuoto(n)));
   });
-})();`;
+})();`);
 
 const ESCAPE = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' };
 const testoHTML = (v) => String(v == null ? '' : v).replace(/[<>&"']/g, (ch) => ESCAPE[ch]);
@@ -890,7 +911,7 @@ function buildHTML(entries, isDark, margin = MARGIN) {
   const html = entries && entries.length ? vociHTML(entries) : '';
   const voci = html ? `<div class="menu${html.includes('data-al-passaggio="1"') ? ' al-passaggio' : ''}">${html}</div>` : '';
   return `<!DOCTYPE html><html${isDark ? ' class="scuro"' : ''}><head><meta charset="utf-8"><style>${stile(margin)}</style></head>` +
-    `<body>${voci}<script>${SCRIPT_MENU}</script></body></html>`;
+    `<body>${voci}<script>${SCRIPT_MENU()}</script></body></html>`;
 }
 
 module.exports = { showPopupMenu, preparaMenu, buildHTML, computeMenuWidth, menuAperto, chiudiMenu, quandoChiuso, segui, conLeVarianti,

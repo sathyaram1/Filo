@@ -97,13 +97,15 @@ test('#2388 mentre arriva: un marcatore aperto in coda mostra il termine, un SVG
 });
 
 test('#2388 resta lineare con mille graffe aperte', () => {
+  // Tetto dieci volte sopra il costo visto (pattern un-test-chiede-al-sistema): le annidate ripassano il testo a ogni
+  // livello fino a PROFONDITA_MAX e costano 6-10 unità, a 10 stavano sul filo su Windows (#3206); un quadratico ne costa migliaia.
   let annidati = '';
-  for (const [nome, testo] of [
-    ['aperte', '{{a|'.repeat(20000) + 'x'],
-    ['appaiate', '{'.repeat(50000) + '|' + '}'.repeat(50000)],
-    ['annidate', '{{a|'.repeat(20000) + 'b' + '}}'.repeat(20000)],
+  for (const [nome, testo, tetto] of [
+    ['aperte', '{{a|'.repeat(20000) + 'x', 10],
+    ['appaiate', '{'.repeat(50000) + '|' + '}'.repeat(50000), 20],
+    ['annidate', '{{a|'.repeat(20000) + 'b' + '}}'.repeat(20000), 100],
   ]) {
-    const c = costoInUnita(() => { annidati = render(testo); }, { tetto: 10 });
+    const c = costoInUnita(() => { annidati = render(testo); }, { tetto });
     assert.ok(c.entro, `${nome}: ${c.come}`);
   }
   assert.equal(defsDi(annidati).length, 8);

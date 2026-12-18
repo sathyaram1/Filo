@@ -42,9 +42,11 @@ c'è del lavoro. Il numero accanto al nome toglie quel giro (#495).
   solo ciò che si sa davvero (qui l'enum grossolano in chiaro, aperta/chiusa).
   Il riconoscimento dev'essere STRETTO in due sensi. Solo il ciphertext conta
   (uno stato assente o inventato la macchina lo scioglie davvero); e il silenzio
-  scatta solo quando NON si legge nessuno stato, che è il caso vero — o hai la
-  chiave e li leggi tutti, o non ce l'hai e non ne leggi uno. Togliere le
-  sezioni a tutti per un documento storto sarebbe sproporzionato, e farebbe
+  scatta quando una parte non trascurabile degli stati non si legge (oltre il
+  10%, `QUOTA_ILLEGGIBILI`). «Nessuno», la regola di prima, non bastava: senza
+  chiave i pochi documenti vecchi in chiaro facevano disegnare schede mescolate
+  (#1042). Togliere le sezioni a tutti per un documento storto sarebbe
+  sproporzionato, e farebbe
   divergere la pagina dalla sua gemella: la divergenza che
   [Sezioni con lo stesso nome, una regola sola (e la regola è codice condiviso)](sezioni-con-lo-stesso-nome-una-regola-sola-e-la-regola.md)
   esiste per togliere.
@@ -108,6 +110,15 @@ c'è del lavoro. Il numero accanto al nome toglie quel giro (#495).
   Automazioni (#1110). Una pagina che entra in Gestione si porta i suoi vecchi
   indirizzi: li rigira il protocollo (`INDIRIZZI_SPOSTATI`), e un indirizzo
   `manage.html#<scheda o sezione>` apre quella scheda come un clic.
+- **Il numero porta dove stanno le cose contate (#1237).** È
+  [Un numero si apre su cosa ha contato](un-numero-si-apre-su-cosa-ha-contato.md)
+  applicato alla barra: col numero diverso da zero il clic sulla sezione apre la
+  scheda che contiene quelle cose (Feedback 2 apre i Ricevuti o Aspettano, la
+  ricordata se è una delle due; Routine apre Automazioni, che porta anche lei il
+  numero delle fusioni in attesa; Domande apre Da rispondere). A zero apre la
+  scheda ricordata. La scheda dove porta ogni numero la scrive chi lo calcola
+  (`updateSezioniCounts`), così numero e destinazione non divergono. Prova:
+  `tests/manage-sezioni-numeri.spec.mjs`.
 - **Una scheda si carica quando si mostra, non quando si clicca (#1150).** Con
   le sezioni una scheda si apre anche dalla sua sezione, all'apertura della
   pagina e da un salto (avviso, statistiche, lente), e nessuna di queste strade

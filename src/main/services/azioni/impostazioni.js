@@ -7,12 +7,12 @@ const { MSG } = SN_MSG;
 const Storage = globalThis.SN_STORAGE;
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const Onboarding = globalThis.SN_ONBOARDING;
-const { cancelliAperti, annunciaCarteHome, annunciaBarraSiti } = require('../broadcast');
+const { cancelliDelModello, annunciaCarteHome, annunciaBarraSiti } = require('../broadcast');
 const { winOf, bannerDellaScheda, targetWebTab } = require('../handlersComuni');
 const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli, modelliInUso } = require('../impostazioniEffettive');
 const { idDelCambio, testoDiAltriNelleAzioni } = require('../porteUscita');
 const { daPaginaNonDiFilo } = require('../handlers/origine');
-const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, eseguiAccount } = require('../autonomiaFonti');
+const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, segnalazioneSenzaPersona, eseguiAccount } = require('../autonomiaFonti');
 const {
   saveOnboarding, ricominciaIntervista, ripristinaImpostazioni, apriIntervistaRifatta, anteprimaRipristino,
 } = require('../intervista');
@@ -147,8 +147,10 @@ async function azioneInviaFeedback(action, {
       try { await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({ id: r.id, testo, titolo }); } catch (_) {}
       return { executed: true, kept: false, ...esitoAllegati };
     }
-    // #986 — scritta da Filo ma confermata dall'utente: è sua, e la ritrova con le altre.
+    // #986 — scritta da Filo ma confermata dall'utente: è sua, e la ritrova con le altre. Nel registro come quelle del
+    // riquadro (#1338): la prossima apertura della home torna a vedere se è chiusa, senza aspettare il suo turno.
     if (r && r.id) {
+      try { await globalThis.SN_FEEDBACK_MINE?.ricordaId?.(r.id); } catch (_) {}
       try {
         await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
           id: r.id, feedbackId: r.id, testo, titolo, stato: 'inviata',
@@ -202,7 +204,7 @@ async function azioneImpostaPreferenza(action, { sender }) {
   }
   const CM = built.modelloFunzione ? require('../costoModelli') : null;
   if (CM && !(partial && partial.modelliScelti && catene)) partial = CM.pezzoDelCambio(built, correnti, require('../defaultsStore').get());
-  await applySettingsUpdate(partial);
+  await applySettingsUpdate(partial, { scelta: true });
   // #1602 — la risposta dice cosa è cambiato e chi serve il modello adesso: il modello della chat lo legge dall'esito.
   const modello = CM ? CM.modelloDopoIlCambio(built.modelloFunzione, await modelliInUso()) : null;
   // Il nome leggibile serve alla riga della chat quando il valore era già quello (niente evento).
@@ -211,7 +213,8 @@ async function azioneImpostaPreferenza(action, { sender }) {
   const avviso = built.avviso ? { avviso: built.avviso } : {};
   // `campo` e `valore`: il valore scritto dal modello, che la riga chiude nel riquadro (#2648.1).
   const scritto = built.valore ? { campo: built.campo, valore: built.valore } : {};
-  return { executed: true, kept: true, output: { etichetta: built.label, ...scritto, ...(stile ? { stile } : {}), ...costo, ...avviso, ...(modello ? { modello } : {}) } };
+  const fatto = built.fatto ? { fatto: built.fatto } : {};
+  return { executed: true, kept: true, output: { etichetta: built.label, ...fatto, ...scritto, ...(stile ? { stile } : {}), ...costo, ...avviso, ...(modello ? { modello } : {}) } };
 }
 
 async function azioneImpostaEstetica(action) {
@@ -316,7 +319,7 @@ async function azioneCapacitaDettaglio(action) {
   const ids = Array.isArray(action.ids) ? action.ids
     : (action.id ? [action.id]
       : (action.capacita != null ? [].concat(action.capacita) : []));
-  const detail = Caps ? Caps.renderDetailForPrompt(ids, cancelliAperti()) : '';
+  const detail = Caps ? Caps.renderDetailForPrompt(ids, await cancelliDelModello()) : '';
   return { executed: true, kept: true, output: { capabilities: ids, detail } };
 }
 
@@ -472,12 +475,10 @@ async function azionePulsantePreferenze(action, { sender }) {
     return { executed: true, kept: false, output: { ripristinate: n } };
   }
   if (pulsante === 'ripristina_aspetto') {
-    // Il «Ripristina tutti i predefiniti» dell'aspetto: la mappa dei token si sostituisce intera, vuota.
-    const correnti = await Storage.getSettings();
-    const n = Object.keys(correnti.themeTokens || {}).length;
-    if (!n) return no('l\'aspetto è già tutto ai valori di serie', { invariato: true });
-    await applySettingsUpdate({ themeTokens: {} });
-    return { executed: true, kept: false, output: { ripristinati: n } };
+    const { partial, cambiati } = P.aspettoDiSerie(await Storage.getSettings());
+    if (!cambiati) return no('l\'aspetto, colore delle schede compreso, è già tutto ai valori di serie', { invariato: true });
+    await applySettingsUpdate(partial);
+    return { executed: true, kept: false, output: { ripristinati: cambiati } };
   }
   // #1268 — i pulsanti della pagina Sicurezza: il file lo sceglie l'utente nella finestra del sistema, mai Filo.
   if (pulsante === 'esporta_dati') {
@@ -650,6 +651,8 @@ async function preparaPulsantePreferenze(action) {
 }
 
 const PRIMA_DELL_USCITA = {
+  // #1669 — prima della porta e del riquadro: l'utente approva il testo già ripulito.
+  INVIA_FEEDBACK: async (action) => { await segnalazioneSenzaPersona(action); },
   IMPOSTA_ESTETICA: preparaImpostaEstetica,
   IMPOSTA_PREFERENZA: preparaImpostaPreferenza,
 };

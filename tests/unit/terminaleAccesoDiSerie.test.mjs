@@ -40,7 +40,8 @@ test('il livello di un comando viene solo da cmdClassify, qualunque cosa dica il
   for (const comando of ['ls -la', 'df -h', 'du -sh ~/Downloads', 'mkdir prova', 'git push', 'rm -rf build', 'Remove-Item x -Recurse', 'comandoinventato', 'ls && rm x']) {
     assert.equal(
       AL.costoFor({ type: 'ESEGUI_COMANDO', comando, ...finti }),
-      C.cancellaPerSempre(comando) ? 4 : C.classify(comando),
+      // Il costo viene dalla mappa del classificatore (#1313), mai dai campi del modello.
+      C.cancellaPerSempre(comando) ? 4 : C.costoDettaglio(comando).costo,
       `«${comando}»: il livello non è quello del classificatore`,
     );
   }
@@ -51,7 +52,7 @@ test('il livello di un comando viene solo da cmdClassify, qualunque cosa dica il
     assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando, ...finti }), 4, comando);
   }
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'comandoinventato', ...finti }), 3);
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'df -h' }), 1);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'df -h' }), 0, 'leggere resta in chat: costo 0 (#1313)');
 });
 
 test('il popup apre con la spiegazione a parole, e il comando vero resta sotto', () => {

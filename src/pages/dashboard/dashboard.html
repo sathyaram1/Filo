@@ -6,8 +6,12 @@
   <link rel="icon" href="filo://asset/icons/icon-32.png" />
   <link rel="stylesheet" href="filo://style/theme.css" />
   <link rel="stylesheet" href="dashboard.css" />
+  <link rel="stylesheet" href="filo-attesa.css" />
   <link rel="stylesheet" href="dashboard-bluetooth.css" />
+  <link rel="stylesheet" href="dashboard-wifi.css" />
   <link rel="stylesheet" href="filo://style/voce.css" />
+  <link rel="stylesheet" href="filo://style/pannelloDestro.css" />
+  <link rel="stylesheet" href="filo://style/fotoRitocco.css" />
   <script src="filo://shared/themeTokens.js"></script>
   <script src="filo://shared/aestheticRefiner.js"></script>
   <script src="filo://shared/avvisiTempo.js"></script>
@@ -32,22 +36,30 @@
   <script src="filo://shared/i18n.js"></script>
   <script src="filo://shared/tasti.js"></script>
   <script src="filo://shared/pannelliApp.js"></script>
+  <script src="filo://shared/pannelloDestro.js"></script>
+  <script src="filo://shared/fotoModifiche.js"></script>
+  <script src="filo://shared/fotoRitocco.js"></script>
+  <script src="filo://shared/fotoVista.js"></script>
   <script src="filo://shared/filoMarkdown.js"></script>
   <script src="filo://shared/fontiCitate.js"></script>
   <script src="filo://shared/immaginiRisposta.js"></script>
   <script src="filo://shared/spiegazioni.js"></script>
   <script src="filo://shared/calcMarkers.js"></script>
   <script src="filo://shared/timeFormat.js"></script>
+  <script src="filo://shared/numeri.js"></script>
   <script src="filo://shared/storage.js"></script>
   <script src="filo://shared/icons.js"></script>
   <script src="filo://shared/azioniMessaggio.js"></script>
   <script src="filo://shared/confirmUi.js"></script>
   <script src="filo://shared/nomiFile.js"></script>
+  <script src="filo://shared/azioniScaricamento.js"></script>
   <script src="filo://shared/rinominaUi.js"></script>
   <script src="filo://shared/autonomia.js"></script>
   <script src="filo://shared/pagineDelicate.js"></script>
   <script src="filo://shared/livelliPrivacy.js"></script>
   <script src="filo://shared/wallet.js"></script>
+  <script src="filo://shared/limiteSettimanale.js"></script>
+  <script src="filo://shared/manopoleLimite.js"></script>
   <script src="filo://shared/chatErrors.js"></script>
   <script src="filo://shared/creditiAvvisoUi.js"></script>
   <script src="filo://shared/onboarding.js"></script>
@@ -99,6 +111,8 @@
       <div class="dash-cerca" id="cercaFilo" hidden></div>
       <!-- L'app Bluetooth (#2396): aperta dalla sua voce, prende la colonna come la ricerca (dashboard-bluetooth.js). -->
       <div class="dash-bt" id="bluetoothApp" hidden></div>
+      <!-- L'app Wi-Fi (#2400): aperta dalla voce della rete, prende la colonna come il Bluetooth (dashboard-wifi.js). -->
+      <div class="dash-bt dash-wifi" id="wifiApp" hidden></div>
       <!-- La griglia delle app (#2781) in cima, le carte sotto. -->
       <section class="dash-altro" id="altro" aria-label="App"></section>
       <div class="dash-carte" id="tieni"></div>
@@ -148,14 +162,17 @@
   <script src="dashboard-sistema-pezzi.js"></script>
   <script src="dashboard-sistema.js"></script>
   <script src="dashboard-bluetooth.js"></script>
+  <script src="dashboard-wifi.js"></script>
   <script src="dashboard-rispondi.js"></script>
   <script src="dashboard-tastiera.js"></script>
   <!-- Le fette di dashboard.js: solo funzioni, nello scope che dashboard.js riempie subito dopo con stato e cablaggio. -->
   <script src="dashboard.chat.js"></script>
   <script src="dashboard.turno.js"></script>
   <script src="dashboard.invio.js"></script>
+  <script src="dashboard.fuori.js"></script>
   <script src="dashboard.casella.js"></script>
   <script src="dashboard.avvio.js"></script>
+  <script src="dashboard.accanto.js"></script>
   <script src="dashboard.js"></script>
 </body>
 </html>

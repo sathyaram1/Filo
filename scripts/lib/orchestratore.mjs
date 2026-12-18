@@ -2,6 +2,7 @@
 // Non lancia niente da sé: processi, istanze di Claude, carico e stato arrivano da fuori (scripts/orchestratore-locale.mjs).
 // Regole: tests/unit/orchestratore.test.mjs.
 
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { codiceNuovo, inBusta } from './busta.mjs';
 import { USCITA_A_META } from './tetto-controlli.mjs';
@@ -37,9 +38,9 @@ export const INCORPORATI_DAL_SERVER = Object.freeze([
   'src/shared/feedbackTransitions.js', 'src/shared/verifierRound.js', 'src/shared/domande.js', 'filo_filosofia.txt',
   'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js',
   'src/shared/feedbackAttese.js', 'src/shared/schede.js', 'src/shared/prioritaTre.js', 'src/shared/novitaFusione.js',
-  'src/shared/consegna.js', 'src/shared/elenchiFusione.js', 'src/shared/rigaVersioni.js',
+  'src/shared/consegna.js', 'src/shared/elenchiFusione.js', 'src/shared/rigaVersioni.js', 'src/shared/fusionePropria.js',
+  'src/shared/regolePubblicate.js',
 ]);
-export const FILE_REGOLE = Object.freeze(['firestore.rules', 'storage.rules', 'firestore.indexes.json']);
 
 const TRANSITORIO = /usciteSegreti|2FA|EBUSY|Process failed to launch|0xC0000142|ETIMEDOUT|ECONNRESET|fetch failed|socket hang up|timed? ?out|overloaded|rate.?limit|\b529\b|\b503\b/i;
 
@@ -221,7 +222,13 @@ export function classificaFinish({ code, out = '' }) {
 export function serveDeploy(p, fileApp) {
   return !!(p.fusa && p.fusa.server) || (fileApp || []).some((f) => INCORPORATI_DAL_SERVER.includes(f));
 }
-export function toccaRegole(fileApp) { return (fileApp || []).some((f) => FILE_REGOLE.includes(f)); }
+/** L'app tocca qualcosa che regole:pubblica porta in produzione? L'elenco viene da firebase.json, come per il server. */
+export function toccaRegole(fileApp, firebaseJson = null) {
+  require('../../src/shared/regolePubblicate.js');
+  const R = globalThis.SN_REGOLE_PUBBLICATE;
+  const fj = firebaseJson || JSON.parse(readFileSync(new URL('../../firebase.json', import.meta.url), 'utf8'));
+  return R.toccaIPubblicati(fileApp || [], R.vociPubblicate(fj));
+}
 
 const chiaveRilievo = (f) => `${ROUND.livelloMostrato(f) ?? ''}${ROUND.sedeDi(f.sede)}:${String(f.text).slice(0, 80)}`;
 // Una chiave registrata con la scala a quattro livelli («2e:», «1v:», «0i:») si rilegge con la regola condivisa.
@@ -736,9 +743,9 @@ export function creaMotore(dep, opzioni = {}) {
       chiusure -= 1;
     }
     if (toccaRegole(p.fileApp) && !p.avvisi.some((a) => a.startsWith('regole'))) {
-      // Con regole.yml su main di filo-security le pubblica GitHub ogni ora: al PC resta la strada per averle subito.
+      // Con regole.yml su main di filo-security le pubblica GitHub, acceso dal server alla fusione: al PC resta il rimedio.
       p.avvisi.push(dep.regoleGitHub && await dep.regoleGitHub()
-        ? 'regole cambiate: le pubblica GitHub entro un’ora (regole.yml su main di filo-security); per averle subito, o se la corsa è rossa, npm run regole:pubblica dal checkout principale su main, a Filo chiuso'
+        ? 'regole cambiate: le pubblica GitHub subito dopo la fusione (regole.yml su main di filo-security, acceso dal server); se la corsa è rossa, npm run regole:pubblica dal checkout principale su main, a Filo chiuso'
         : 'regole cambiate: npm run regole:pubblica dal checkout principale su main, a Filo chiuso');
     }
     await apriDerivati(p);

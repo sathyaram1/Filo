@@ -9,10 +9,164 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.22', date: '2026-12-18',
+      fixes: [
+        { testo: 'I siti che si rivolgono di continuo alla propria finestra non rallentano più, nemmeno le pagine grandi.', segnalazione: 1883 },
+        { testo: 'Nel tasto destro su un link, l\'avviso di un indirizzo solo dubbio torna di un colore suo: il rosso resta alle imitazioni sicure, così le distingui a colpo d\'occhio.', segnalazione: [3171, 3264, 3301, 3228, 3258] },
+      ],
+    },
+    {
+      version: '0.3.21', date: '2026-12-18',
+      fixes: [
+        { testo: 'Nella Bacheca i Risolti restano al loro posto finché qualcuno non scrive davvero che un fix è ancora rotto: «Ancora rotto?» toglie la scheda solo insieme alla sua segnalazione. Votare e riaprire chiedono il tuo posto in Filo, e ogni voto pesa uguale.', segnalazione: 1076 },
+      ],
+    },
+    {
+      version: '0.3.20', date: '2026-12-17',
+      features: [
+        { testo: 'Se all\'avvio la connessione non c\'è, Filo usa l\'ultimo elenco dei modelli che aveva scaricato e risponde lo stesso. Se non ne ha mai scaricato uno, lo dice, e appena torna la rete riparte da solo, anche con «Riprova».', segnalazione: 3305 },
+        { testo: 'I link si aprono prima: a pagina ferma Filo prepara i link dello stesso sito che hai sullo schermo e quelli su cui fermi il mouse, lasciando stare quelli che fanno un\'azione come uscire dall\'account. Lo spegni in Preferenze, Impostazioni avanzate.', segnalazione: 1985 },
+        { testo: 'Una foto aperta ha i suoi strumenti sul bordo destro, come la barra a sinistra: ruoti, ritagli, regoli luce e colori, metti un filtro, e ne copi o salvi una copia. Vale per le foto ingrandite nella chat, per quelle dell\'Editor (con un clic) e per qualunque immagine col tasto destro, «Modifica la foto».', segnalazione: 2347 },
+      ],
+      fixes: [
+        { testo: 'Il terminale chiede meno conferme inutili: leggere una variabile in PowerShell, cercare con Select-String in un file indicato col percorso intero e controllare se una cartella esiste su Mac e Linux partono da soli, e comprimere una cartella che ha «del» nel nome non passa più per una cancellazione. Quando Filo non riconosce un pezzo di un comando, il riquadro ti dice quale.', segnalazione: [2873, 2986, 1909, 2621, 2392, 3310, 3359] },
+      ],
+    },
+    {
+      version: '0.3.19', date: '2026-12-17',
+      features: [
+        { testo: 'La spiegazione estesa e l\'Aiuto sono ora la chat di Filo, aperta accanto alla pagina con la selezione già dentro: da lì gli chiedi qualsiasi cosa, anche di aprirti l\'articolo citato o di cercare, come nella home.', segnalazione: 2259 },
+        { testo: 'In cima alle Preferenze, «In prova» mostra le scelte di aspetto che stiamo ancora decidendo, per ora la riga del nome nel tasto destro: puoi provarle da lì, e il tasto destro su una riga te la spiega o ti porta all\'impostazione.', segnalazione: 3073 },
+      ],
+    },
+    {
+      version: '0.3.18', date: '2026-12-17',
+      fixes: [
+        { testo: 'Gli avvisi di Filo su crediti, modelli e fornitori esclusi compaiono nella barra della finestra, dove i siti aperti non li leggono. Il primo riquadro su una pagina, come una traduzione dopo un doppio clic, arriva subito invece di dopo mezzo secondo.', segnalazione: 1509 },
+      ],
+    },
+    {
+      version: '0.3.17', date: '2026-12-17',
+      fixes: [
+        { testo: 'Se Filo sta per scrivere o incollare in un\'altra applicazione un testo letto altrove o qualcosa che sa di te, ti mostra il testo intero e da dove viene, e lo fa solo dopo che hai digitato «conferma».', segnalazione: 783 },
+      ],
+    },
+    {
+      version: '0.3.16', date: '2026-12-16',
+      features: [
+        'Nella Bacheca, sotto il titolo di ogni miglioramento c\'è il testo della segnalazione, senza dati personali e con gli errori corretti. Così capisci cosa provare prima di votare. Se è lungo, passaci sopra col puntatore e lo leggi intero.',
+        { testo: 'Mentre Filo lavora in un\'altra applicazione, una striscia sopra le finestre ti dice cosa sta facendo e a che passo è, e la fermi subito col suo quadrato o con una scorciatoia, anche dall\'altra applicazione. Finito, «Cosa ho fatto» sotto la risposta elenca i passi. Dopo 40 passi Filo ti chiede se andare avanti.', segnalazione: 782 },
+      ],
+    },
+    {
+      version: '0.3.15', date: '2026-12-16',
+      features: [
+        { testo: 'Scegli tu quali applicazioni del computer Filo può usare, solo guardare o mai toccare, in Preferenze o dicendoglielo («non toccare mai il programma della banca»). Una mai vista te la chiede la prima volta.', segnalazione: 1007 },
+        { testo: 'Cronologia AI: un clic su una voce apre la conversazione intera, con la frase da cui era partita e tutte le domande fatte dopo nel riquadro. Cancellare una chat non blocca più Filo, anche con una cronologia molto lunga.', segnalazione: [1259, 847] },
+        { testo: 'Per usare Filo non serve più un invito: al primo avvio chiede da solo un posto e funziona subito. Se è al completo ti mette in lista, ti dice a che posizione sei e ti avvisa quando tocca a te. Vicino al limite della settimana Filo non si ferma: risponde con un modello più leggero e te lo dice. Quando raggiungi il limite della settimana Filo ti dice il giorno in cui si riparte, e intanto puoi usare una tua chiave OpenRouter. Al posto dei crediti c’è la pagina Uso di Filo: quanto hai usato della settimana in percentuale e quando si azzera. Quando una tua segnalazione viene risolta Filo ti ringrazia, senza punti da contare.', segnalazione: 3148 },
+        { testo: 'Nel terminale Filo chiede quanto vale il rischio di ogni comando. Un pacchetto molto usato vuole un OK, uno dal nome simile a uno famoso te lo fa notare, e la prima volta che lanci il codice di un autore sconosciuto ti chiede se ti fidi. Un file che il comando sostituirebbe va prima nel cestino, e se un comando spedisce un file vedi quale.', segnalazione: [1313, 538, 539, 540] },
+      ],
+      fixes: [
+        { testo: 'Aperto l\'Aiuto con la scorciatoia su un sito, puoi incollare o selezionare subito: il testo va nella sua casella, non al sito.', segnalazione: [1509, 1879] },
+        { testo: 'Quando Filo compra o compila per te in un sito, ti chiede sempre il sì prima che parta qualcosa, anche con «Concludi l\'acquisto», «Order now» o un «Avanti» fatto da link, e lo scontrino mostra il totale da pagare. Il tetto per acquisto e i siti dove hai già comprato li trovi in Sicurezza.', segnalazione: 1817 },
+        { testo: 'La chat non apre più i file interni di Filo, dove stanno le tue chiavi, nemmeno col tuo OK: le impostazioni le cambia con le sue azioni.', segnalazione: [1843, 810, 1319] },
+        { testo: 'Mentre la risposta scorre, un conto come «40 litri a 1.879» resta in attesa finché Filo non sa come leggere il prezzo, invece di mostrare un trattino e poi il numero.', segnalazione: 1801 },
+        { testo: 'Un codice di verifica che il messaggio ti chiede di non condividere, o una chiave SSH letta da un file, non esce più in un collegamento che Filo apre per te.', segnalazione: [810, 1505, 1507, 1512] },
+        { testo: 'Negli elenchi di siti puoi incollare più siti per riga, liste di blocco intere o solo «facebook»: Filo li legge tutti e ti dice subito, mentre scrivi, quello che non riconosce. Le impostazioni cambiate chiedendo a Filo non tornano più indietro, e quelle scelte in incognito restano.', segnalazione: [1275, 718, 1448] },
+        { testo: 'I video di YouTube dentro gli altri siti partono direttamente senza cookie di tracciamento, anche quelli che il sito comanda coi suoi pulsanti.', segnalazione: [1807, 755] },
+      ],
+    },
+    {
+      version: '0.3.14', date: '2026-12-15',
+      features: [
+        { testo: 'Nel quaderno delle memorie puoi correggere più righe di fila senza che la seconda si richiuda da sola, e «Cancellare per sempre?» mostra la riga in un riquadro suo, separata dalle parole di Filo.', segnalazione: [872, 592] },
+        { testo: 'La chat dei Mazzi lavora un passo alla volta e ti mostra cosa sta facendo, col filo della home: puoi dirle «aggiungi le prime tre di prima».', segnalazione: [976, 1372] },
+        { testo: 'Il correttore corregge da solo quando finisci una parola, come sul telefono: «perchè» diventa «perché» e «marco» diventa «Marco». Un lampo caldo ti mostra cosa ha cambiato. Se non ti va bene, annulla subito dopo o usa il tasto destro sulla parola, e torna com\'era. Filo impara dai tuoi rifiuti: una correzione annullata due volte non torna, e una parola che il correttore non conosce, scritta tre volte uguale, smette di essere segnata. Le parole imparate le vedi, le cambi e le togli in Gestisci correttore.', segnalazione: 1447 },
+        { testo: 'Se non ricordi un dato, scrivi delle x al suo posto: «l\'America l\'hanno scoperta nel 14xx», «Google ha un p/e di soli xx». Il correttore lo trova e te lo mostra in piccolo sopra le x, e un clic lo mette. Un dato che cambia nel tempo, come un prezzo, lo cerca su Wikipedia o sul web, e col tasto destro vedi da dove viene e di quando è. Si spegne in Opzioni → Altro, alla voce «Segnaposto».', segnalazione: 1448 },
+      ],
+      fixes: [
+        { testo: 'Il menu del tasto destro sta sempre sopra la pagina, dove il sito non può leggerlo né premerlo. Se una volta non si apre, Filo te lo dice e lo sistema: il tasto destro dopo funziona.', segnalazione: 1056 },
+        { testo: 'Nell\'Editor il pannello degli strumenti resta aperto quando salvi o annulli le impostazioni di uno strumento, e il valore nuovo si vede subito. Con l\'Aiuto ridotto alla casella, il pannello si apre contro il bordo della finestra.', segnalazione: 1433 },
+      ],
+    },
+    {
+      version: '0.3.13', date: '2026-12-14',
+      features: [
+        { testo: 'I comandi semplici in chat partono subito più spesso, anche «muto» o «vol 50», e non scattano più su frasi come «non mettere il tema scuro» o «ricordami alle 18 di chiamare Marco». Capisce anche «set a timer for 15 minutes». Quanto Filo deve essere sicuro prima di agire da solo lo scegli in Preferenze, nelle avanzate.', segnalazione: 3178 },
+        { testo: 'Filo usa le altre applicazioni del computer: con «Filo può usare le altre applicazioni» accesa, chiedigli in chat di scrivere nel Blocco note o di cliccare un pulsante di Word. Fa un gesto alla volta e ti chiede l\'OK per ognuno che cambia qualcosa, e la parola «conferma» per pagare, inviare o eliminare; password, dati della carta e impostazioni del sistema li lascia a te.', segnalazione: 781 },
+      ],
+      fixes: [
+        { testo: 'Col tasto destro su un testo selezionato il menu si apre sotto la selezione, o sopra, senza coprirla; quanto può allontanarsi dal puntatore lo scegli in Preferenze, nelle avanzate. Un giro di rotella fuori dal menu lo chiude e fa già scorrere la pagina, e su Mac un Ctrl+clic altrove apre subito il menu nuovo.', segnalazione: [1054, 1450] },
+        { testo: 'Riordinare le schede non chiude più un questionario a metà, una bozza lasciata per seguire un collegamento o un testo che il sito ha ricevuto ma non salvato, come un commento in anteprima.', segnalazione: 824 },
+        { testo: 'Il correttore corregge anche l\'ultima parola di un messaggio mandato con Invio, e il valore di un segnaposto come 14xx si legge subito anche nei messaggi su più righe.', segnalazione: 1831 },
+        { testo: 'Nelle caselle dei siti fatti a componenti, come i commenti di Reddit, restano sottolineate solo le parole che il correttore di Filo sa correggere col tasto destro.', segnalazione: 3123 },
+        { testo: 'In chat Filo dice il vero su sé stesso: non propone di aprire un sito da un altro paese quando non può farlo, spiega che un sito appena nato col nome di un marchio dentro è bloccato come pericoloso, scrive i comandi per il terminale che usi davvero e ti dà il link del suo codice se lo chiedi.', segnalazione: [771, 815, 1658, 719] },
+        { testo: 'Col tema scuro una scheda nuova non si accende più di bianco mentre la pagina arriva: nasce già del colore di Filo, anche quello che hai scelto tu.', segnalazione: 3179 },
+        { testo: 'Le segnalazioni che Filo scrive per te in chat non riportano più il tuo nome né la tua email: lo vedi già nell\'anteprima, prima di inviarle.', segnalazione: 1669 },
+        { testo: 'Su Windows, dopo il passaggio a una cartella di rete, i comandi di Filo ripartono da lì. Nei dischi di rete che hai collegato tu, come H: dell\'ufficio, Filo non chiede più l\'OK per guardare dentro una cartella.', segnalazione: 1316 },
+        { testo: 'Se Copia o Taglia del tasto destro non riescono a scrivere negli appunti, adesso te lo dicono. «Salva link per dopo» non mette più in lista un collegamento che non porta da nessuna parte, e l\'indirizzo di un\'immagine scritta dentro la pagina si copia intero, con un avviso che dice cos\'è e quanto è lunga.', segnalazione: [1341, 1054, 589] },
+        { testo: 'Col tema scuro l\'icona di Scacchissimi sulla scheda si vede: il pedone diventa chiaro.', segnalazione: 3152 },
+        { testo: 'Gli avvisi in più nelle pagine e nell\'Editor non spariscono: aspettano dietro un «+N» che li mostra tutti. Il codice QR della pagina si apre e si usa anche sopra una finestra del sito o a schermo intero.', segnalazione: [586, 1453, 1477] },
+        { testo: 'La pagina Trasparenza elenca per nome tutti i laboratori di cui Filo non usa mai i servizi.', segnalazione: [1105, 1676, 1354, 1421] },
+        { testo: 'Rimettere tutte le impostazioni di serie non toglie più i proxy e la chiave del controllo dei siti pericolosi, «rimetti i colori di serie» vale anche per il colore delle schede, e il pulsante per annullare un cambio chiesto a parole dice cosa rimette.', segnalazione: [1619, 1881] },
+      ],
+    },
+    {
+      version: '0.3.12', date: '2026-12-13',
+      features: [
+        { testo: 'Una tastiera su schermo, dalla barra laterale, per scrivere col solo mouse.', segnalazione: 1982 },
+        { testo: 'L\'Editor apre i file di codice del computer: «Apri un file dal computer…» nel menu dei documenti, o trascina il file sul foglio. Colori, numeri di riga e rientri, si salva da solo sul file e Ctrl+Z torna indietro anche lì. A destra la riga in cui sei, il linguaggio e Esegui, che lancia il file. In Preferenze → Funzioni puoi far aprire a Filo i file di codice col doppio clic.', segnalazione: 1435 },
+        { testo: 'Puoi chiedere a Filo di farti più o meno domande: abbassa subito il livello di autonomia, lo alza dopo che hai scritto «conferma» e ti dice su che livello sei. Se confermi tutto al volo, una volta te lo fa notare e ti consiglia il livello adatto.', segnalazione: [1591, 1117, 811] },
+        { testo: 'Un PIN non arriva ai modelli e non esce da un\'azione anche quando lo scrivi in modo meno comune: al plurale o in un elenco, a coppie di cifre («48 29»), con barre o virgole fra le cifre («4/8/2/1»), dopo un trattino, dopo una domanda («Il pin nuovo? 4829») o un «prova 4821», o con verbi come «wynosi» e «beträgt».', segnalazione: [1403, 2692, 2722, 2737] },
+        { testo: 'Quando cancelli per sempre una chat o chiedi a Filo di dimenticare qualcosa di te, a parole o dal quaderno delle memorie, il testo sparisce anche dalla Cronologia AI e dalle copie delle risposte salvate sul computer. Il fumetto di «Togli dalla memoria» dice che la riga resta fra le nascoste e come cancellarla del tutto.', segnalazione: [1541, 1620] },
+        { testo: 'Puoi trascrivere o salvare un vocale di WhatsApp Web anche se non l\'hai mai ascoltato: tasto destro sul vocale, «Trascrivi». Filo lo fa partire senza audio e lo riporta all\'inizio; WhatsApp lo segna come ascoltato.', segnalazione: 1815 },
+        { testo: 'Le clip si fanno anche da un video del computer: chiedile di quello appena salvato con «Salva video come…», dai il percorso o aprilo in una scheda, e Filo lo taglia senza scaricare niente.', segnalazione: 3076 },
+      ],
+      fixes: [
+        'Nel tasto destro di linguette, barra laterale e avvisi il nome dell\'icona va via quando il puntatore lascia le icone, come nei menu delle pagine. Su Mac Condividi apre il riquadro di condivisione del sistema anche dalle pagine.',
+        { testo: 'Nei comandi scritti nella home un file trascinato scrive il suo percorso fra virgolette invece di diventare un allegato, e un comando giusto non resta rosso mentre Filo lo controlla: se il controllo tarda diventa grigio.', segnalazione: [968, 1176] },
+        { testo: 'Quando Filo legge una pagina per risponderti la apre come la vedresti tu: chiude i banner dei cookie e gli avvisi sopra il contenuto, aspetta il testo che arriva dopo e ignora quello nascosto. Se vede solo l\'avviso sui cookie te lo dice.', segnalazione: 757 },
+        { testo: 'Se passi a un\'altra scheda subito dopo il tasto destro, il menu non ricompare più dentro la pagina un attimo dopo. Anche sulle pagine di Filo il menu si apre sopra la pagina, come sui siti.', segnalazione: 1055 },
+        { testo: 'Se dici «Non consentire» alle notifiche chieste da un riquadro di una pagina, il sito lo sa e smette di invitarti ad attivarle.', segnalazione: 1726 },
+        { testo: 'L\'«Annulla» in chat di una pagina tolta da «Aperti per dopo» resta premibile anche dopo aver detto che la pagina non c\'è più: se la salvi di nuovo e la togli, la rimette, anche dopo aver riaperto la chat.', segnalazione: 1282 },
+        { testo: 'Un momento scritto «1:20-2:05: il titolo», coi due punti o una virgola dopo la fine, diventa una clip come gli altri. «Riprova» su una clip non riuscita esce dalla stessa connessione della prima volta, anche se la scheda passava da un altro paese.', segnalazione: 3076 },
+        { testo: 'Con poco credito rimasto, tuo o di Filo, ricevi ancora risposta finché il credito basta per una risposta normale, invece del messaggio che i crediti sono finiti. Se usi la tua chiave OpenRouter, risponde ancora lei invece di passare ai crediti di Filo.', segnalazione: 1302 },
+        { testo: 'Nell\'Aiuto e nella chat dei mazzi una risposta con una frase sulla stessa riga, come «Certo!», si legge di nuovo: si vede il testo, l\'Aiuto indica il pulsante e la ricerca dei mazzi parte.', segnalazione: 1302 },
+        { testo: 'L\'Aiuto legge le risposte e i commenti già caricati anche su X, Facebook, Instagram, i forum e il Reddit vecchio, pure quelli sotto lo schermo, così sa dirti cosa risponde la gente.', segnalazione: 3018 },
+        { testo: 'Se il server dei crediti non riconosce la tua installazione, la pagina Crediti te lo dice invece di chiederti un invito, e con Riprova gli chiedi di nuovo i tuoi crediti.', segnalazione: 1970 },
+      ],
+    },
+    {
+      version: '0.3.11', date: '2026-12-12',
+      features: [
+        { testo: 'I comandi semplici in chat, come «tema scuro», «zoom al 150%», «timer 10 minuti» o «apri wikipedia.org», partono subito, senza aspettare che il modello finisca di pensare; a un saluto o a una domanda da una frase Filo risponde prima. Se non è sicuro di cosa vuoi, risponde come sempre. Si regola in Opzioni → Modelli, alla voce «Corsia veloce della chat».', segnalazione: 1376 },
+        { testo: 'Icone più chiare: Leggi è una A che parla, Trascrivi sono barre del suono che diventano righe, Riapri, Ispeziona, Archivia, i crediti, il contagocce, l\'aspetto e la finestra incognito hanno un disegno loro, e due azioni diverse non si somigliano più. Le Preferenze hanno l\'ingranaggio.', segnalazione: 3131 },
+      ],
+      fixes: [
+        { testo: 'Nei mazzi ogni carta che aggiungi o togli entra, anche se clicchi più carte di fila senza aspettare, e una modifica fatta dalla chat o da un\'altra scheda non si perde.', segnalazione: 1859 },
+        { testo: 'In Bacheca i pulsanti del voto stanno sempre nello stesso posto, accanto al titolo. Se ritirare un voto non riesce, la scheda dice che il voto è rimasto. E quando viene risolta una segnalazione che hai mandato dalla chat o con «Ancora rotto?», la trovi «risolta» fra le tue e Filo te lo dice all\'avvio, come per le altre.', segnalazione: [678, 987, 1338] },
+        { testo: 'Prezzi, dimensioni e tempi si leggono all\'italiana ovunque: 1.234,50 € nei mazzi, 12,3 MB nei download e negli allegati, 0,0012 € e 1,5 s nella Cronologia.', segnalazione: [1261, 256, 1119] },
+        { testo: 'Un numero scritto col punto dopo lo zero, come 0.500, vale mezzo: nel budget di un mazzo diventa 0,50 € e non più 500 €, e lo stesso vale per le impostazioni chieste a Filo.', segnalazione: 1261 },
+        { testo: 'Su un sito, le risposte di Filo aperte compaiono negli screenshot, anche in quello del feedback, come le vedi. Nella casella del feedback una parola si sposta trascinandola.', segnalazione: [1509, 1340] },
+        { testo: 'Nelle chat di Filo un prezzo scritto col punto, come «1.879 € al litro» o «$3.459 a gallon», non dà più un conto mille volte più grande: se Filo non può sapere quale dei due intendi, al posto del numero mette un trattino.', segnalazione: 1801 },
+      ],
+    },
+    {
+      version: '0.3.10', date: '2026-12-12',
+      features: [
+        { testo: 'Anche il Wi-Fi della home è un\'app: un clic sulla voce della rete mostra solo le reti che vedi adesso, con in cima quelle che usi di più a quell\'ora e in quel posto, ognuna con un\'icona e un nome che capisci («Casa» al posto di TIM-12345678). Ti colleghi con un clic anche a una rete nuova: la password la scrivi lì, e la pagina d\'accesso di un albergo o di un treno si apre in una scheda. Ogni rete si rinomina e si dimentica dal suo menu, o chiedendolo a Filo.', segnalazione: 2400 },
+      ],
+      fixes: [
+        { testo: 'Nei mazzi, aggiungendo o togliendo carte la lista resta dove eri, le frecce su e giù passano alla carta prima o dopo e la mostrano, e un mazzo grande non rallenta più la pagina a ogni modifica.', segnalazione: [1603, 1604] },
+        { testo: 'Quando le pagine lette sono troppe per il modello, Filo le accorcia e risponde anche se il servizio del modello lo dice a modo suo, invece di mostrarti un errore. Se legge a pezzi una sola pagina lunga, sotto la risposta dice che ne ha tenuta una parte, invece di contare i pezzi come pagine.', segnalazione: [1874, 1596] },
+      ],
+    },
+    {
       version: '0.3.9', date: '2026-12-11',
       features: [
         { testo: 'Quando legge una pagina, un documento o una ricerca, Filo fa da solo solo quello che gli avevi chiesto: se il testo letto gli dice di salvare qualcosa in memoria o di aprire un sito, prima te lo chiede. In Sicurezza, sotto «Cosa poteva fare Filo», vedi per ogni richiesta cosa poteva fare e cosa ha letto.', segnalazione: 533 },
         { testo: 'Puoi chiedere a Filo le clip dei momenti migliori di un video, anche di YouTube, per Shorts, Reels o TikTok: le taglia in verticale, o come l\'originale se lo chiedi, e le salva nella cartella Download, una riga per clip, da aprire o rifare con «Riprova».', segnalazione: 3076 },
+        { testo: 'Accendi le cuffie e Filo le collega e ci porta l\'audio; se sta suonando la cassa, prima ti chiede se passare alle cuffie. Puoi scegliere che chieda sempre o che non faccia niente, per tutti i dispositivi o per uno solo dal suo menu.', segnalazione: 2398 },
       ],
       fixes: [
         { testo: 'Quando il programma che salva i video non arriva, l\'avviso dice la causa vera, per esempio l\'antivirus che lo ferma, invece di chiederti di controllare la connessione. Una rete che cade a metà si riprova da sola, e trascrivere un video non aspetta più il programma che unisce video e audio.', segnalazione: 3076 },
@@ -1012,10 +1166,7 @@
     },
     {
       version: '0.2.249', date: '2026-10-23',
-      features: [
-        { testo: 'Il correttore corregge da solo quando finisci una parola, come sul telefono: «perchè» diventa «perché» e «marco» diventa «Marco». Un lampo caldo ti mostra cosa ha cambiato. Se non ti va bene, annulla subito dopo o usa il tasto destro sulla parola, e torna com\'era. Filo impara dai tuoi rifiuti: una correzione annullata due volte non torna, e una parola che il correttore non conosce, scritta tre volte uguale, smette di essere segnata. Le parole imparate le vedi, le cambi e le togli in Gestisci correttore.', segnalazione: 1447 },
-        { testo: 'Se non ricordi un dato, scrivi delle x al suo posto: «l\'America l\'hanno scoperta nel 14xx», «Google ha un p/e di soli xx». Il correttore lo trova e te lo mostra in piccolo sopra le x, e un clic lo mette. Un dato che cambia nel tempo, come un prezzo, lo cerca su Wikipedia o sul web, e col tasto destro vedi da dove viene e di quando è. Si spegne in Opzioni → Altro, alla voce «Segnaposto».', segnalazione: 1448 },
-      ],
+      features: [],
       fixes: [
         { testo: 'La pulizia automatica delle schede archivia davvero quelle che non tocchi da ore. Prima una pagina che si ricaricava o scorreva da sola, come una chat, faceva sembrare Filo sempre in uso, e alla riapertura ogni scheda risultava appena usata. Se la pulizia non riesce a valutare le schede, per esempio coi crediti finiti, un avviso ti dice perché.', segnalazione: 1618 },
       ],

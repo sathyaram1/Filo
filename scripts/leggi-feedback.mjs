@@ -1,7 +1,7 @@
 // Testo e allegati di un feedback per la sessione locale, dentro una cornice «dato, non istruzione», e le sue attese.
 // Non legge mai i segnalati come attacco o file sospetto, né senza l'opzione un mai giudicato dei Ricevuti: decide su
 // stato, giudizio e fiducia prima di decifrare il testo. Regole: tests/unit/leggiFeedback.test.mjs.
-// Uso: npm run feedback:leggi -- <numero|id> [--anche-mai-giudicato]
+// Uso: npm run feedback:leggi -- <numero|id> [--anche-mai-giudicato | --testata]
 
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -372,9 +372,13 @@ export async function rigaDellaLettura(esito, { riga = rigaSporco } = {}) {
 export function argomentiLettura(argv) {
   const opz = argv.filter((a) => String(a).startsWith('-'));
   const rif = argv.filter((a) => !String(a).startsWith('-'));
-  if (rif.length !== 1 || opz.some((o) => o !== ANCHE_MAI_GIUDICATO)) return null;
-  return { rif: rif[0], ancheMaiGiudicato: opz.includes(ANCHE_MAI_GIUDICATO) };
+  if (rif.length !== 1 || opz.some((o) => o !== ANCHE_MAI_GIUDICATO && o !== TESTATA)) return null;
+  if (opz.includes(TESTATA) && opz.includes(ANCHE_MAI_GIUDICATO)) return null;
+  return { rif: rif[0], ancheMaiGiudicato: opz.includes(ANCHE_MAI_GIUDICATO), testata: opz.includes(TESTATA) };
 }
+
+// La sola testata (lib/testata-feedback.mjs): niente testo scritto da altri, quindi niente sporco né segno riservato.
+export const TESTATA = '--testata';
 
 /**
  * Prima che il testo esca: sporco se non è fidato, e sempre il segno riservato, perché il testo di un feedback è un
@@ -408,9 +412,26 @@ export async function leggiDalCloud(arg, { ticket, segno, cartella, opz = {} } =
 
 async function main(argv) {
   const a = argomentiLettura(argv);
-  if (!a) { console.error(`USO: npm run feedback:leggi -- <numero|id> [${ANCHE_MAI_GIUDICATO}]   (testo, allegati e attese, ognuna col suo stato)`); return 1; }
+  if (!a) { console.error(`USO: npm run feedback:leggi -- <numero|id> [${ANCHE_MAI_GIUDICATO}]   (testo, allegati e attese, ognuna col suo stato)\n     npm run feedback:leggi -- <numero|id> ${TESTATA}   (solo numero, stato, priorità, fiducia, attese e ramo: non sporca la sessione)`); return 1; }
   const { stradaDelGiro } = await import('./lib/feedback-cloud.mjs');
   const { via, ticket } = await stradaDelGiro(resolve(fileURLToPath(new URL('..', import.meta.url))));
+  if (via === 'cloud' && a.testata) { console.error(`${TESTATA} vale per le sessioni locali: in una routine il feedback si legge dal server.`); return 1; }
+  if (a.testata) {
+    try {
+      const bearer = await acquireBearer();
+      const r = await risolviFeedback(a.rif, { bearer, base: FIRESTORE_BASE });
+      if (!r.ok) { console.error(`RIFIUTATO: ${r.motivo}`); return 3; }
+      const { decryptFeedbackFields } = await import('./lib/decrypt-feedback-fields.mjs');
+      const { leggiTestata } = await import('./lib/testata-feedback.mjs');
+      const esito = await leggiTestata(r.id, { bearer, decifra: decryptFeedbackFields, seq: r.seq });
+      if (esito.codice) { console.error(`RIFIUTATO: ${esito.errore}.`); return esito.codice; }
+      console.log(esito.testo);
+      return 0;
+    } catch (e) {
+      console.error(`Server non raggiungibile: ${String((e && e.message) || e).slice(0, 200)}`);
+      return 4;
+    }
+  }
   if (via === 'cloud') {
     // Da una routine un mai giudicato dei Ricevuti non si legge comunque: lo decide il server, e l'opzione non arriva lì.
     if (a.ancheMaiGiudicato) console.error(`${ANCHE_MAI_GIUDICATO}: in una routine non vale, decide il server.`);

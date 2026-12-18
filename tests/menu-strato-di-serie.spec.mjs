@@ -1,20 +1,13 @@
-// #1055 — di serie il tasto destro apre il menu nello strato sopra la scheda: un riquadro piccolo non lo taglia, un clic
-// fuori non arriva alla pagina, uno strato che non risponde lascia il posto al menu nella pagina, l'interruttore delle
-// Preferenze torna al menu di prima, una pagina di Filo col menu suo vince. Regole:
+// #1055, #1056 — il tasto destro apre il menu solo nello strato sopra la scheda: un riquadro piccolo non lo taglia, un
+// clic fuori non arriva alla pagina, uno strato che non risponde si ricrea e l'utente lo sa, senza menu nella pagina;
+// sulle pagine di Filo anche, e lì un menu proprio della pagina vince (#1055.1). Regole:
 // patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
 
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { electron } from './helpers/electronAlTurno.mjs';
-import { cartellaTemporanea } from './helpers/percorsi.mjs';
-import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { test, expect } from './fixtures/electron.mjs';
 import { menuDi, paginaDelloStrato, statoDelloStrato } from './helpers/menuContestuale.mjs';
 
-const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { MONDO } = createRequire(import.meta.url)('../src/preload/mondo-esente.js');
 const SHOTS = 'tests/.shots/1055';
 mkdirSync(SHOTS, { recursive: true });
@@ -44,7 +37,7 @@ async function strato(app) {
   return s;
 }
 
-// Nel mondo dei content script della scheda davanti: il menu nella pagina (la riserva) si guarda da lì.
+// Nel mondo dei content script della scheda davanti: lì il menu nella pagina c'era, e lì non deve tornare.
 function nelContent(app, codice) {
   return app.evaluate(({ BrowserWindow }, { mondo, codice }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
@@ -52,10 +45,10 @@ function nelContent(app, codice) {
   }, { mondo: MONDO, codice });
 }
 
-// menu-dal-sito: la prova cerca il menu nel documento della scheda, dove sta solo la riserva o il menu di prima.
+// menu-dal-sito: la prova cerca il menu nel documento della scheda, dove non deve esserci.
 const MENU_NELLA_PAGINA = `(() => {
   const el = globalThis.SN_FILO_UI && globalThis.SN_FILO_UI._test.trova('.sn-menu');
-  if (!el || !globalThis.SN_MENU.isOpen()) return null;
+  if (!el) return null;
   const b = el.getBoundingClientRect();
   return b.width > 0 && b.height > 0 ? { x: b.x, y: b.y, w: b.width, h: b.height } : null;
 })()`;
@@ -120,112 +113,140 @@ test('Shift+F10 apre il menu nello strato come il tasto destro', async ({ app, o
   await expect(menuDi(page).principale).toBeVisible();
 });
 
-test.describe('la riserva', () => {
-  test('uno strato che non risponde lascia il posto al menu nella pagina, e le sue voci funzionano', async ({ app, shell, openTab, testServer }) => {
-    await shell.evaluate(() => window.filoShell.message({ type: 'push_clipboard_entry', entry: { type: 'text', text: 'copiato prima' } }));
+// #1056 — il menu nella pagina non c'è più, nemmeno come riserva: lo strato guasto si ricrea, l'errore va nel registro
+// del main e la cornice dice all'utente che può riprovare.
+test.describe('lo strato che non risponde', () => {
+  async function seguiErrori(app) {
+    await app.evaluate(() => {
+      globalThis.__erroriStrato = [];
+      const prima = console.error;
+      console.error = (...a) => { globalThis.__erroriStrato.push(a.map(String).join(' ')); return prima.apply(console, a); };
+    });
+  }
+  const erroriStrato = (app) => app.evaluate(() => globalThis.__erroriStrato.filter((e) => e.includes('strato del menu')));
+  const AVVISO = 'Il menu del tasto destro non si è aperto';
+
+  test('non disegna: niente menu nella pagina, la vista rinasce, l\'utente lo sa, e il tasto destro dopo funziona', async ({ app, avvisi, openTab, testServer }) => {
+    test.setTimeout(60_000);
     const { page } = await sitoColRiquadro(openTab, testServer);
     await strato(app);
-    // Lo strato muto: riceve il menu e non lo disegna mai.
+    await seguiErrori(app);
+    const primaVista = (await statoDelloStrato(app)).vista;
+    // Lo strato muto: riceve il menu e non dice mai di averlo disegnato.
     await app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.strato._apri = async () => {};
+      BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.strato.disegnato = () => {};
     });
-    await page.locator('#testo').selectText();
     const t = await page.locator('#testo').boundingBox();
-    const prima = Date.now();
     await page.mouse.click(t.x + 20, t.y + 8, { button: 'right' });
-    await expect.poll(() => nelContent(app, MENU_NELLA_PAGINA), { timeout: 5000 }).not.toBeNull();
-    const dopo = Date.now() - prima;
-    expect(dopo, `la riserva è arrivata dopo ${dopo} ms`).toBeGreaterThanOrEqual(1200);
+    const vistaAvvisi = await avvisi();
+    await expect(vistaAvvisi.locator('.shell-notif', { hasText: AVVISO })).toBeVisible({ timeout: 8000 });
+    await vistaAvvisi.screenshot({ path: `${SHOTS}/strato-guasto.png` });
+    expect((await erroriStrato(app)).join('\n')).toContain('non ha disegnato il menu');
+    expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
+    expect(await nelContent(app, 'globalThis.SN_MENU.isOpen()')).toBe(false);
+    await expect.poll(async () => { const s = await statoDelloStrato(app); return !!s && s.pronta && s.vista !== null && s.vista !== primaVista; }).toBe(true);
+
+    // La vista nuova disegna: il tasto destro di nuovo apre il menu nello strato.
+    await app.evaluate(({ BrowserWindow }) => { delete BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.strato.disegnato; });
+    await page.mouse.click(t.x + 20, t.y + 8, { button: 'right' });
+    await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(true);
+    await expect(menuDi(page).principale).toBeVisible();
+    expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
+  });
+
+  test('non finisce di caricare: niente menu nella pagina e l\'avviso arriva', async ({ app, avvisi, openTab, testServer }) => {
+    const { page } = await sitoColRiquadro(openTab, testServer);
+    await strato(app);
+    await seguiErrori(app);
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.strato._pronta = async () => false;
+    });
+    const t = await page.locator('#testo').boundingBox();
+    await page.mouse.click(t.x + 20, t.y + 8, { button: 'right' });
+    await expect((await avvisi()).locator('.shell-notif', { hasText: AVVISO })).toBeVisible({ timeout: 8000 });
+    expect((await erroriStrato(app)).join('\n')).toContain('non ha finito di caricare');
+    await page.waitForTimeout(500);
+    expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
+    expect(await nelContent(app, 'globalThis.SN_MENU.isOpen()')).toBe(false);
+  });
+
+  test('un tasto destro che il main non ha visto non apre niente e non fa comparire l\'avviso', async ({ app, openTab, testServer }) => {
+    const { page } = await sitoColRiquadro(openTab, testServer);
+    await strato(app);
+    const guasti = await avvisiDelGuasto(app);
+    // Un tasto destro fabbricato: il preload lo ignora, e il content script chiamato a mano non ha il riquadro visto.
+    await nelContent(app, 'globalThis.SN_MENU.open({ x: 10, y: 10, items: [{ type: "item", label: "finta", onClick() {} }] }), true');
+    await page.waitForTimeout(1800);
     expect((await statoDelloStrato(app)).aperto).toBe(false);
-    // Anche in riserva la cronologia degli appunti non entra nella pagina: Incolla incolla, ma senza le cose copiate prima.
-    expect(await nelContent(app, 'globalThis.SN_ACTIONS.getClipboardHistory().then((v) => v.length)')).toBe(0);
-    expect(await app.evaluate(async () => (await globalThis.SN_HANDLE_MESSAGE({ type: 'get_clipboard_history' },
-      { tab: null, url: 'filo://menu/', isShell: false }))?.items?.length || 0)).toBeGreaterThan(0);
-    await page.screenshot({ path: `${SHOTS}/riserva.png` });
-    // Copia, dalla riserva: il testo scelto finisce negli appunti.
-    await app.evaluate(({ clipboard }) => clipboard.writeText(''));
-    await page.waitForTimeout(600);
-    // menu-dal-sito: l'icona Copia della riserva, nel documento della scheda.
-    const copia = await nelContent(app, `(() => {
-      const el = globalThis.SN_FILO_UI._test.trova('.sn-menu-griglia [data-sn-verbo="copy"]');
-      if (!el) return null;
-      const b = el.getBoundingClientRect();
-      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-    })()`);
-    expect(copia, 'la riserva ha l\'icona Copia').not.toBeNull();
-    await page.mouse.click(copia.x, copia.y);
-    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('testo da copiare');
-  });
-
-  test('uno strato che dice di no lascia subito il posto al menu nella pagina', async ({ app, openTab, testServer }) => {
-    const { page } = await sitoColRiquadro(openTab, testServer);
-    await strato(app);
-    await app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.strato.mostra = () => false;
-    });
-    const t = await page.locator('#testo').boundingBox();
-    const prima = Date.now();
-    await page.mouse.click(t.x + 20, t.y + 8, { button: 'right' });
-    await expect.poll(() => nelContent(app, MENU_NELLA_PAGINA), { timeout: 5000 }).not.toBeNull();
-    expect(Date.now() - prima).toBeLessThan(1200);
+    expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
+    expect(await nelContent(app, 'globalThis.SN_MENU.isOpen()')).toBe(false);
+    expect(await guasti()).toEqual([]);
   });
 });
 
-test('l\'interruttore delle Preferenze torna al menu di prima, anche sulle schede già aperte, e lo rimette sopra', async ({ app, openTab, testServer }) => {
-  test.setTimeout(60_000);
-  const { page } = await sitoColRiquadro(openTab, testServer);
-  await strato(app);
-  const pref = await openTab('filo://preferences/preferences.html');
-  await expect(pref.locator('#menuNelloStrato')).toBeChecked({ timeout: 15_000 });
-  await pref.locator('#menuNelloStrato').scrollIntoViewIfNeeded();
-  await pref.screenshot({ path: `${SHOTS}/preferenze.png` });
-  await pref.locator('#menuNelloStrato').uncheck();
-  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).menuNelloStrato.enabled)).toBe(false);
-  await expect.poll(async () => { const s = await statoDelloStrato(app); return s && !s.acceso && s.vista === null; }).toBe(true);
+// Gli avvisi di strato guasto che la cornice riceve.
+async function avvisiDelGuasto(app) {
+  await app.evaluate(({ BrowserWindow }) => {
+    globalThis.__guasti1056 = [];
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const send = w.webContents.send.bind(w.webContents);
+    w.webContents.send = (canale, d, ...resto) => {
+      if (canale === 'shell:toast' && d && d.opts && d.opts.key === 'strato-menu-guasto') globalThis.__guasti1056.push(d.text);
+      return send(canale, d, ...resto);
+    };
+  });
+  return () => app.evaluate(() => globalThis.__guasti1056.slice());
+}
 
-  // Sulla scheda aperta prima: il menu di prima, nella pagina.
-  await app.evaluate(({ BrowserWindow }, url) => {
-    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-    tm.activate(tm.tabs.find((t) => t.view.webContents.getURL() === url).id);
-  }, page.url());
-  const t = await page.locator('#testo').boundingBox();
-  await page.mouse.click(t.x + 20, t.y + 8, { button: 'right' });
-  await expect.poll(() => nelContent(app, MENU_NELLA_PAGINA)).not.toBeNull();
-  expect(app.windows().some((w) => w.url().startsWith('filo://menu/'))).toBe(false);
-  await page.keyboard.press('Escape');
-  await expect.poll(() => nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
-
-  // Rimesso sopra la pagina: lo strato rinasce e il menu ci torna.
-  await app.evaluate(({ BrowserWindow }, url) => {
-    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-    tm.activate(tm.tabs.find((t) => t.view.webContents.getURL() === url).id);
-  }, pref.url());
-  await pref.locator('#menuNelloStrato').check();
-  await expect.poll(async () => (await statoDelloStrato(app))?.pronta).toBe(true);
-  await app.evaluate(({ BrowserWindow }, url) => {
-    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-    tm.activate(tm.tabs.find((t) => t.view.webContents.getURL() === url).id);
-  }, page.url());
-  await page.mouse.click(t.x + 20, t.y + 8, { button: 'right' });
-  await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(true);
-  expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
-});
+// menu-dal-sito: il menu nel documento di una pagina di Filo, dove il mondo dei content script è la pagina stessa.
+const MENU_NEL_DOCUMENTO = `(() => {
+  const el = globalThis.SN_FILO_UI && globalThis.SN_FILO_UI._test.trova('.sn-menu');
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  return b.width > 0 && b.height > 0 ? { x: b.x, y: b.y, w: b.width, h: b.height } : null;
+})()`;
 
 test.describe('pagine di Filo', () => {
-  // Sulle pagine di Filo il menu resta nella pagina in questo passo: lì non c'è un sito che lo legga, e i menu propri
-  // delle pagine (le carte della home, Maiusc+F10) si aprono senza il tasto destro del browser.
-  test('il menu di Filo resta nella pagina; dove la pagina ha un menu suo, vince il suo', async ({ app, openTab }) => {
+  // #1055.1 — anche sulle pagine di Filo il menu sta nello strato; solo un menu che la pagina disegna da sé resta suo.
+  test('il tasto destro e Maiusc+F10 aprono il menu di Filo nello strato, e il punto è quello del clic', async ({ app, openTab }) => {
     const pref = await openTab('filo://preferences/preferences.html');
-    await expect(pref.locator('#menuNelloStrato')).toBeChecked({ timeout: 15_000 });
-    await strato(app);
+    await expect(pref.locator('#menuRigheSelezione')).toHaveValue('2', { timeout: 15_000 });
+    const vista = await strato(app);
     await pref.locator('#sec-menu-icone h2').scrollIntoViewIfNeeded();
     const h2 = await pref.locator('#sec-menu-icone h2').boundingBox();
     await pref.mouse.click(h2.x + 10, h2.y + h2.height / 2, { button: 'right' });
-    await expect(menuDi(pref).principale).toBeVisible();
-    expect(await pref.evaluate(() => globalThis.SN_MENU.isOpen())).toBe(true);
-    expect((await statoDelloStrato(app)).aperto).toBe(false);
+    await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(true);
+    const menu = menuDi(pref);
+    await expect(menu.principale).toBeVisible();
+    await expect(menu.voce('Chiedi a Filo')).toBeVisible();
+    // Il menu sta dove si è cliccato: il suo angolo vicino al punto, nei px della scheda.
+    const m = await menu.principale.boundingBox();
+    expect(Math.abs(m.x - (h2.x + 10)) < 40 || Math.abs(m.x + m.width - (h2.x + 10)) < 40, `menu a x ${m.x}, clic a ${h2.x + 10}`).toBe(true);
+    expect(await pref.evaluate(MENU_NEL_DOCUMENTO)).toBeNull();
+    await scattaFinestra(app, pref, 'pagina-di-filo');
     await pref.keyboard.press('Escape');
-    await expect(menuDi(pref).pannelli).toHaveCount(0);
+    await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
+    expect(await pref.evaluate(() => globalThis.SN_MENU.isOpen())).toBe(false);
+
+    // Da tastiera: Maiusc+F10 sul campo col fuoco.
+    await pref.locator('#menuRigheSelezione').focus();
+    await pref.keyboard.press('Shift+F10');
+    await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(true);
+    await expect(menuDi(pref).principale).toBeVisible();
+    expect(await pref.evaluate(MENU_NEL_DOCUMENTO)).toBeNull();
+    // Da tastiera il fuoco parte da una voce del menu (#1295), e Esc lo riporta dov'era.
+    await expect.poll(() => vista.evaluate(() => !!document.activeElement?.closest?.('.sn-menu'))).toBe(true);
+    await vista.keyboard.press('Escape');
+    await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
+    expect(await pref.evaluate(() => document.activeElement?.id)).toBe('menuRigheSelezione');
+  });
+
+  test('dove la pagina disegna un menu suo vince il suo; i menu a icone della pagina, dal tasto destro o da un clic, stanno nello strato', async ({ app, openTab }) => {
+    const pref = await openTab('filo://preferences/preferences.html');
+    await expect(pref.locator('#menuRigheSelezione')).toHaveValue('2', { timeout: 15_000 });
+    await strato(app);
+    await pref.locator('#sec-menu-icone h2').scrollIntoViewIfNeeded();
+    const h2 = await pref.locator('#sec-menu-icone h2').boundingBox();
 
     // Un elemento col menu suo (patterns/menu-contestuale-proprio-nelle-pagine-filo-preventdefault.md).
     await pref.evaluate(() => {
@@ -238,12 +259,102 @@ test.describe('pagine di Filo', () => {
     await pref.waitForTimeout(1800);
     expect((await statoDelloStrato(app)).aperto).toBe(false);
     expect(await pref.evaluate(() => globalThis.SN_MENU.isOpen())).toBe(false);
+
+    // Il menu a icone di un elemento della pagina (come le carte della home, col preventDefault che il browser non gira
+    // al main): sta nello strato, e la sua voce torna alla pagina.
+    await pref.evaluate(() => {
+      const el = document.querySelector('#sec-menu-icone h2');
+      window.__sceltaDelDestro = 0;
+      el.addEventListener('contextmenu', (e) => {
+        globalThis.SN_MENU.open({ x: e.clientX, y: e.clientY, items: [{ type: 'item', label: 'Voce del tasto destro', onClick: () => { window.__sceltaDelDestro += 1; } }] });
+      });
+    });
+    await pref.mouse.click(h2.x + 10, h2.y + h2.height / 2, { button: 'right' });
+    await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(true);
+    await menuDi(pref).voce('Voce del tasto destro').click();
+    await expect.poll(() => pref.evaluate(() => window.__sceltaDelDestro)).toBe(1);
+    expect(await pref.evaluate(MENU_NEL_DOCUMENTO)).toBeNull();
+    await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
+
+    // Un menu della pagina aperto da un clic (come «Altro» sulle righe di Wi-Fi e Bluetooth): nello strato anche lui,
+    // subito e al punto del clic, senza aspettare un tasto destro che non c'è.
+    await pref.evaluate(() => {
+      const el = document.querySelector('#sec-menu-icone h2');
+      window.__sceltaDellaPagina = 0;
+      el.addEventListener('click', (e) => {
+        globalThis.SN_MENU.open({ x: e.clientX, y: e.clientY, items: [{ type: 'item', label: 'Voce della pagina', onClick: () => { window.__sceltaDellaPagina += 1; } }] });
+      });
+    });
+    const prima = Date.now();
+    await pref.mouse.click(h2.x + 30, h2.y + h2.height / 2);
+    await expect(menuDi(pref).voce('Voce della pagina')).toBeVisible();
+    const dopo = Date.now() - prima;
+    expect(dopo, `il menu della pagina è comparso dopo ${dopo} ms`).toBeLessThan(800);
+    expect((await statoDelloStrato(app)).aperto).toBe(true);
+    expect(await pref.evaluate(MENU_NEL_DOCUMENTO)).toBeNull();
+    const m = await menuDi(pref).principale.boundingBox();
+    const x = h2.x + 30;
+    expect(Math.abs(m.x - x) < 40 || Math.abs(m.x + m.width - x) < 40, `menu a x ${m.x}, clic a ${x}`).toBe(true);
+    await menuDi(pref).voce('Voce della pagina').click();
+    await expect.poll(() => pref.evaluate(() => window.__sceltaDellaPagina)).toBe(1);
   });
 });
 
-// Quanto ci mette il menu dal tasto destro a comparire, nello strato e nella pagina (criterio 7 di #1055): i numeri
-// finiscono in tests/.shots/1055/ e nel pattern.
-async function misura(app, page, nelloStrato, vista) {
+// L'utente chiude il menu fra il tasto destro e il disegno (lo strato che finisce di caricare, appena aperto Filo): il
+// menu non ricompare nel documento, e non è un guasto.
+test.describe('chiuso prima di comparire', () => {
+  async function apriLento(app, page) {
+    await app.evaluate(({ BrowserWindow }) => {
+      const s = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.strato;
+      s._pronta = () => new Promise((ok) => setTimeout(() => ok(true), 800));
+    });
+    const t = await page.locator('#testo').boundingBox();
+    await page.mouse.click(t.x + 20, t.y + 8, { button: 'right' });
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+      const m = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.strato.menu;
+      return !!m && !m.pronto;
+    })).toBe(true);
+  }
+  const attiva = (app, url) => app.evaluate(({ BrowserWindow }, u) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    tm.activate(tm.tabs.find((x) => x.view.webContents.getURL() === u).id);
+  }, url);
+
+  test('con Esc', async ({ app, openTab, testServer }) => {
+    const { page } = await sitoColRiquadro(openTab, testServer);
+    await strato(app);
+    const guasti = await avvisiDelGuasto(app);
+    await apriLento(app, page);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(2500);
+    expect((await statoDelloStrato(app)).aperto).toBe(false);
+    expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
+    expect(await nelContent(app, 'globalThis.SN_MENU.isOpen()')).toBe(false);
+    expect(await guasti()).toEqual([]);
+  });
+
+  test('passando a un\'altra scheda', async ({ app, openTab, testServer }) => {
+    const altra = await testServer.openReady(openTab, '<!doctype html><body><p>altra</p></body>');
+    const { page } = await sitoColRiquadro(openTab, testServer);
+    await strato(app);
+    await apriLento(app, page);
+    await attiva(app, altra.url());
+    await page.waitForTimeout(2500);
+    expect((await statoDelloStrato(app)).aperto).toBe(false);
+    // Tornato alla scheda, niente menu nel documento.
+    await attiva(app, page.url());
+    await page.waitForTimeout(300);
+    expect(await nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
+    expect(await nelContent(app, 'globalThis.SN_MENU.isOpen()')).toBe(false);
+    expect((await statoDelloStrato(app)).aperto).toBe(false);
+  });
+});
+
+// Quanto ci mette il menu dal tasto destro a comparire nello strato (criterio 7 di #1055): i numeri finiscono in
+// tests/.shots/1055/ e nel pattern.
+test('i tempi: nello strato il menu compare ben prima del tetto del guasto', async ({ app, openTab, testServer }) => {
+  const { page } = await sitoColRiquadro(openTab, testServer);
+  const vista = await strato(app);
   const tempi = [];
   const t = await page.locator('#testo').boundingBox();
   for (let i = 0; i < 9; i++) {
@@ -253,85 +364,15 @@ async function misura(app, page, nelloStrato, vista) {
       const giu = (e) => { if (e.button === 2) { window.__t0 = Date.now(); removeEventListener('mousedown', giu, true); } };
       addEventListener('mousedown', giu, true);
     });
-    const guarda = `(() => { globalThis.__t1 = 0; const g = () => { if (globalThis.SN_MENU.isOpen()) { globalThis.__t1 = Date.now(); return; } requestAnimationFrame(g); }; requestAnimationFrame(g); })()`;
-    if (nelloStrato) await vista.evaluate(guarda); else await nelContent(app, guarda);
+    await vista.evaluate(() => { globalThis.__t1 = 0; const g = () => { if (globalThis.SN_MENU.isOpen()) { globalThis.__t1 = Date.now(); return; } requestAnimationFrame(g); }; requestAnimationFrame(g); });
     await page.mouse.click(t.x + 20 + i, t.y + 8, { button: 'right' });
-    const fine = () => (nelloStrato ? vista.evaluate('globalThis.__t1') : nelContent(app, 'globalThis.__t1'));
-    await expect.poll(fine).toBeGreaterThan(0);
-    tempi.push((await fine()) - (await page.evaluate(() => window.__t0)));
+    await expect.poll(() => vista.evaluate('globalThis.__t1')).toBeGreaterThan(0);
+    tempi.push((await vista.evaluate('globalThis.__t1')) - (await page.evaluate(() => window.__t0)));
     await page.keyboard.press('Escape');
-    if (nelloStrato) await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
-    else await expect.poll(() => nelContent(app, MENU_NELLA_PAGINA)).toBeNull();
+    await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(false);
     await page.waitForTimeout(150);
   }
-  return tempi;
-}
-
-test.describe('i tempi', () => {
-  test('nello strato il menu compare ben prima della riserva', async ({ app, openTab, testServer }) => {
-    const { page } = await sitoColRiquadro(openTab, testServer);
-    const vista = await strato(app);
-    const tempi = await misura(app, page, true, vista);
-    writeFileSync(`${SHOTS}/tempi-strato.json`, JSON.stringify({ tempi, mediana: mediana(tempi), max: Math.max(...tempi) }));
-    console.log(`[#1055] strato: mediana ${mediana(tempi)} ms, massimo ${Math.max(...tempi)} ms, ${tempi.join(' ')}`);
-    expect(Math.max(...tempi), 'la riserva (1500 ms) deve stare ben sopra il tempo dello strato').toBeLessThan(500);
-  });
-
-  test.describe('menu di prima', () => {
-    test.use({ stratoDelMenu: false });
-    test('nella pagina, per confronto', async ({ app, openTab, testServer }) => {
-      const { page } = await sitoColRiquadro(openTab, testServer);
-      const tempi = await misura(app, page, false, null);
-      writeFileSync(`${SHOTS}/tempi-pagina.json`, JSON.stringify({ tempi, mediana: mediana(tempi), max: Math.max(...tempi) }));
-      console.log(`[#1055] pagina: mediana ${mediana(tempi)} ms, massimo ${Math.max(...tempi)} ms, ${tempi.join(' ')}`);
-      expect(tempi.length).toBe(9);
-    });
-  });
-});
-
-// All'avvio la scelta salvata la legge un altro punto del main: spento resta spento anche dopo un riavvio.
-test('l\'interruttore spento resta spento dopo un riavvio', async () => {
-  test.setTimeout(120_000);
-  const userData = cartellaTemporanea('filo-strato-riavvio-');
-  const avvia = async () => {
-    const app = await electron.launch({
-      args: [...argomentiScala, '.'], cwd: APP_ROOT,
-      env: { ...process.env, FILO_USER_DATA: userData, FILO_STRATO_MENU: '', NODE_ENV: 'test' },
-    });
-    await primaFinestra(app);
-    await expect.poll(() => app.evaluate(() => typeof globalThis.SN_HANDLE_MESSAGE), { timeout: 15_000 }).toBe('function');
-    return app;
-  };
-  const server = createServer((_q, r) => {
-    r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    r.end('<!doctype html><body style="margin:0;font:16px sans-serif"><p id="testo" style="position:absolute;left:100px;top:100px">testo</p></body>');
-  });
-  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-  const sito = `http://127.0.0.1:${server.address().port}/`;
-  try {
-    let app = await avvia();
-    await expect.poll(async () => (await statoDelloStrato(app))?.acceso, { timeout: 15_000 }).toBe(true);
-    await app.evaluate(() => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: { menuNelloStrato: { enabled: false } } },
-      { tab: { id: 5, url: 'filo://preferences/preferences.html' }, url: 'filo://preferences/preferences.html' }));
-    await expect.poll(async () => (await statoDelloStrato(app))?.acceso).toBe(false);
-    await chiudiApp(app);
-
-    app = await avvia();
-    await expect.poll(() => app.evaluate(({ BrowserWindow }) => !!BrowserWindow.getAllWindows().find((w) => w._filoTabs?.strato)), { timeout: 15_000 }).toBe(true);
-    await app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u), sito);
-    let page = null;
-    await expect.poll(() => Boolean(page = app.windows().find((w) => w.url().startsWith(sito)) || null), { timeout: 15_000 }).toBe(true);
-    await page.waitForLoadState('domcontentloaded');
-    await page.waitForTimeout(500);
-    const s = await statoDelloStrato(app);
-    expect(s.acceso).toBe(false);
-    expect(s.vista).toBe(null);
-    await page.mouse.click(110, 108, { button: 'right' });
-    await expect.poll(() => nelContent(app, MENU_NELLA_PAGINA), { timeout: 5000 }).not.toBeNull();
-    expect(app.windows().some((w) => w.url().startsWith('filo://menu/'))).toBe(false);
-    await chiudiApp(app);
-  } finally {
-    try { server.close(); } catch (_) {}
-    try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
-  }
+  writeFileSync(`${SHOTS}/tempi-strato.json`, JSON.stringify({ tempi, mediana: mediana(tempi), max: Math.max(...tempi) }));
+  console.log(`[#1055] strato: mediana ${mediana(tempi)} ms, massimo ${Math.max(...tempi)} ms, ${tempi.join(' ')}`);
+  expect(Math.max(...tempi), 'il tetto del guasto (3 s) deve stare ben sopra il tempo dello strato').toBeLessThan(500);
 });

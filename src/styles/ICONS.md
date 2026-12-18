@@ -11,6 +11,15 @@ Questo documento è la fonte di verità per disegnare nuove icone o ridisegnare 
 3. **Fisico quando ha senso.** Se l'azione richiama un oggetto reale (pipetta, aeroplanino di carta, segnalibro), il disegno evoca quell'oggetto. Il "fisico" rende più memorabile dell'astratto.
 4. **Mai grigio o colore per ragioni non funzionali.** Il colore deve sempre veicolare informazione (stato attivo, errore, accent del brand). Per default l'icona è monocroma e segue `currentColor`, ereditando dal contesto. L'unico colore "di brand" è `--sn-accent`.
 
+## Regole del disegno (#3131)
+
+1. **L'icona disegna ciò che l'utente direbbe a Filo**, non il meccanismo: «leggi a voce» è una lettera che parla, non un altoparlante; «condividi» è un aeroplanino, non un indirizzo copiato negli appunti.
+2. **Due azioni diverse per l'utente hanno due disegni diversi**, in tutto Filo. La stessa azione sotto due nomi può avere lo stesso disegno, scritto come coppia voluta.
+3. **Due icone dello stesso menu non si somigliano**: chi le vede accanto non deve doverle confrontare.
+4. **Un segno aggiunto ha un significato solo in tutto Filo.** La barra obliqua vuol dire spento, bloccato o nascosto, e nient'altro; la croce al posto di un pezzo vuol dire fermo o tolto.
+
+Le regole 2 e 4 le tiene la sentinella `tests/unit/iconeDisegniUnici.test.mjs` (disegni uguali anche spostati di un'unità; la barra solo sulle icone spente). La 1 e la 3 le controlla la prova alla cieca: `node scripts/prova-icone-alla-cieca.mjs` mostra a un modello solo il disegno e gli chiede cosa farebbe il tasto, poi quali due icone dello stesso menu si scambierebbero.
+
 ## Parametri tecnici (famiglia)
 
 Tutte le icone funzionali condividono questi parametri.
@@ -83,7 +92,14 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap };
 | `reload` | Doppio arco circolare con due frecce contrapposte (ricarica) |
 | `close` | Croce X centrata |
 | `options` | Ingranaggio a 8 denti con foro centrale |
-| `colorPicker` | Pipetta diagonale con ampolla in alto a destra |
+| `colorPicker` | Contagocce: pompetta in alto, punta in basso. Solo «Contagocce»: Preferenze è l'ingranaggio |
+| `incognito` | Cappello in alto e occhiali staccati sotto: finestra incognito |
+| `readAloud` | Una «A» con le onde della voce: leggi a voce (l'altoparlante è il volume) |
+| `stopReading` | La stessa «A» con la croce al posto delle onde: ferma la lettura |
+| `transcribe` | Tre barre del suono e tre righe di testo: trascrivi |
+| `reopen` | Una finestra con la freccia che torna: riapri |
+| `credits` | Due monete, la prima con l'«1»: crediti, ricarica il conto |
+| `run` | Finestra con ">_": esegui un comando |
 | `plus` | Croce simmetrica (nuova scheda) |
 | `minimize` | Singola linea orizzontale in basso (minimizza finestra) |
 | `maximize` | Quadrato vuoto (massimizza finestra) |
@@ -103,10 +119,11 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap };
 | `readDocument` | Foglio con angolo piegato e lente in basso a destra: legge un documento |
 | `calendar` | Calendario con anelli e "+" nel foglio: evento creato |
 | `broom` | Scopa: pulisce le schede |
+| `archive` | Scatola d'archivio col coperchio e la maniglia: archivia |
 | `trash` | Cestino con coperchio: elimina definitivamente |
 | `eraser` | Gomma da cancellare: cancella la memoria |
-| `palette` | Tavolozza a fagiolo con l'incavo del pollice e tre pozzetti: estetica |
-| `terminal` | Finestra con ">_": comando nel terminale |
+| `palette` | Rullo da imbianchino: estetica, l'aspetto di Filo |
+| `terminal` | Un riquadro col puntatore sopra: ispeziona la pagina |
 | `globe` | Globo con equatore e meridiano: scheda da un altro paese |
 | `globeOff` | Globo barrato: connessione diretta |
 | `globePinned` | Globo con segnalibro nell'angolo: regola "sempre da un altro paese" |
@@ -121,6 +138,8 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap };
 | `volume` | Altoparlante a cono con due onde: il volume del computer |
 | `volumeMute` | Lo stesso altoparlante con una croce al posto delle onde: muto |
 | `dispInEar`, `dispCuffie`, `dispCassaPiccola`, `dispCassaGrande`, `dispHifi`, `dispTelefono`, `dispTablet`, `dispComputer`, `dispAuto`, `dispOrologio`, `dispTastiera`, `dispMouse`, `dispController`, `dispAltro` | La serie dei dispositivi Bluetooth nel riquadro della home (#2395): cuffiette, cuffie, cassa piccola e grande, impianto, telefono, tablet, portatile, auto, orologio, tastiera, mouse, controller; «altro» è la runa |
+| `reteCasa`, `reteUfficio`, `reteHotspot`, `retePubblico`, `reteViaggio`, `reteAltro` | La serie delle reti Wi-Fi nell'app Wi-Fi della home (#2400): casa, palazzo d'uffici, telefono che trasmette, tazza di un locale, treno visto di fronte; «altro» sono gli archi del Wi-Fi |
+| `reteSegnale(size, tacche)` | Gli archi del Wi-Fi con quelli che il segnale non raggiunge velati: la forza di una rete, da 1 a 4 |
 | `windowFrame` | Cornice con barra del titolo e due pallini: comando della finestra |
 | `desktopIcons` | Schermo col piede e piccole icone in fila: le icone del desktop messe in ordine |
 | `brush` | Pennello: stile della pagina |
@@ -143,7 +162,7 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap };
 | `strike` | La «S» tagliata da una riga: barrato |
 | `link` | Due anelli di catena: collegamento |
 | `highlight` | Evidenziatore inclinato col segno che lascia: evidenzia |
-| `cut` | Forbici aperte: taglia |
+| `cut` | Forbici coi manici a sinistra e le lame a circa 70 gradi verso destra: taglia |
 | `play` | Triangolo che punta a destra: riproduci (fila su un filmato) |
 | `pause` | Due sbarre verticali: pausa |
 | `pip` | Schermo con la finestrella nell'angolo: finestra mobile |

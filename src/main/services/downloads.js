@@ -260,7 +260,7 @@ function shortName(name, max = 44) {
 // Cartella Download di sistema (ripiego: home). Nei test un hook d'ambiente la porta sotto
 // lo userData isolato, così uno spec fa un download vero senza il dialogo nativo.
 function downloadsDir() {
-  const test = process.env.FILO_DOWNLOAD_DIR;
+  const test = require('../variabiliDiProva').variabileDiProva('FILO_DOWNLOAD_DIR');
   if (test) { try { fs.mkdirSync(test, { recursive: true }); } catch (_) {} return test; }
   try { return electron().app.getPath('downloads'); } catch (_) {}
   try { return electron().app.getPath('home'); } catch (_) { return process.cwd(); }
@@ -1509,7 +1509,7 @@ function riprova(id, scope = '') {
   // Una clip (#3076) si ritaglia dal video coi suoi tempi: riscaricare l'indirizzo darebbe la pagina del sito.
   if ((rec.via === 'streaming' || rec.via === 'clip') && !NON_TERMINAL.has(rec.state)) {
     const rifai = rec.via === 'clip' ? (rec.clip && rifaiClip) : rifaiStreaming;
-    if (!rifai || !/^https?:/i.test(String(rec.url || ''))) {
+    if (!rifai || !require('../../shared/azioniScaricamento').rifacibile(rec)) {
       return { ok: false, error: 'Questo video non ha un indirizzo da cui salvarlo di nuovo', ...elenco(scope) };
     }
     rifai({
@@ -1608,6 +1608,12 @@ async function init() {
 
 // ─── API per gli handler IPC (comandi dalla shell) ─────────────────────────
 function list(scope = '') { return listRecords(scope); }
+
+// Un file che sta scendendo adesso, in qualunque finestra: il precarico dei link a schermo gli lascia la rete (#1985).
+function scaricaInCorso() {
+  for (const r of records.values()) if (r && r.state === 'progressing') return true;
+  return false;
+}
 
 function clearCompleted(scope = '') {
   for (const [id, rec] of records) {
@@ -1869,6 +1875,7 @@ module.exports = {
   refererPer,
   marcaOrigine,
   list,
+  scaricaInCorso,
   elenco,
   clearCompleted,
   remove,

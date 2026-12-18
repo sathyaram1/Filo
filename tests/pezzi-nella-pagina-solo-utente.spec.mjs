@@ -124,7 +124,7 @@ test('il rimedio sotto un errore dell\'Aiuto: premuto dal codice della pagina no
   await strato.click('.sn-sidebar-input textarea');
   await strato.keyboard.type('aiutami');
   await strato.keyboard.press('Enter');
-  const rimedio = strato.locator('.sn-sidebar-choice', { hasText: 'Apri Crediti' });
+  const rimedio = strato.locator('.sn-sidebar-choice', { hasText: 'Apri Uso di Filo' });
   await expect(rimedio).toBeVisible({ timeout: 10_000 });
 
   expect(await page.evaluate(() => {

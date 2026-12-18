@@ -196,7 +196,7 @@ test('il menu proprio di una pagina di Filo (il titolo dell\'Editor) è a icone,
   const nome = await menu.locator('.sn-menu-nome').textContent();
   const tasto = nome.split(' · ').pop();
   expect(tasto).toMatch(/^[A-Z0-9]$/);
-  await editor.keyboard.press(tasto.toLowerCase());
+  await menu.tastiera.press(tasto.toLowerCase());
   await expect(menu.pannelli).toHaveCount(0);
   await editor.screenshot({ path: resolve(SHOTS, 'menu-a-icone-editor.png') });
 });
@@ -253,7 +253,6 @@ test('grandezza delle icone e icone per riga si cambiano dalle Preferenze, e il 
 });
 
 test.describe('col menu nello strato sopra la scheda', () => {
-  test.use({ stratoDelMenu: true });
 
   test('griglia, riga del nome, contorno sulla pagina e menu dell\'icona come nella pagina', async ({ app, openTab, testServer }) => {
     const img = testServer.asset(PNG, 'image/png');

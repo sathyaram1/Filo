@@ -9,6 +9,7 @@ const { fileDellErrore } = FileDelComputer;
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const AzioniContate = require('../services/azioniContate');
 const Strade = require('../services/contatoriStrade');
+const TempiRisposta = require('../services/contatoriTempi');
 require('../../shared/urlNav');
 const { normalizeUrl, indirizzoDaCaricare, canonicalizeFiloUrl } = globalThis.SN_URL_NAV;
 require('../../shared/tasti');
@@ -43,7 +44,8 @@ class NavigazioneSchede {
   navigate(id, url, { origine = null } = {}) {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return;
-    tab._gestoFiloAt = Date.now();
+    const t0 = Date.now();
+    tab._gestoFiloAt = t0;
     // Un indirizzo nuovo chiesto mentre «Riprova» era in volo: il suo esito non è più quello della pagina d'errore.
     tab._riprova = null;
     const target = normalizeUrl(url);
@@ -69,6 +71,7 @@ class NavigazioneSchede {
       tab.view.webContents.loadURL(target);
     }
     AzioniContate.scheda(tab.view.webContents);
+    TempiRisposta.misura('apertura', tab.view.webContents, target, { incognito: this.incognito, t0 });
     // #152 — DOPO il caricamento normale, mai prima: senza fornitore resta la
     // connessione diretta già caricata, invece di una scheda appesa.
     this._maybeApplyDomainRule(tab, target);

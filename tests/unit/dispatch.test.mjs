@@ -14,6 +14,7 @@
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname, isAbsolute } from 'node:path';
@@ -179,17 +180,17 @@ test('verifierReplyText: la risposta del server si stampa intera; pass e stop di
   const { verifierReplyText } = await import('../../scripts/dispatch.mjs');
   const fix = verifierReplyText({
     outcome: 'fix',
-    phase2: { findings: [{ level: 2, text: 'rotto' }], derived: [{ level: 0, text: 'raro' }], budgets: { cap2: { cap: 5, used: 1, left: 4 } }, instructions: 'FASE 2 — correggi' },
+    phase2: { findings: [{ level: 2, text: 'rotto' }], derived: [{ level: 0, text: 'raro' }], budgets: { cap2: { cap: 5, used: 1, left: 4 } }, instructions: 'FASE 2 — il testo del server' },
   });
   assert.match(fix, /c'è da correggere/);
   assert.match(fix, /\[2i\] rotto/);
   assert.match(fix, /\[0i\] raro/);
   assert.match(fix, /cap2: 4 giri residui su 5/);
-  assert.match(fix, /FASE 2 — correggi/);
+  assert.match(fix, /FASE 2 — il testo del server/);
   // Il testo della fase 2 è dell'owner e può tacerla: la regola che ferma la stampa lo strumento.
   assert.match(fix, /--record-fixed <id> "<report>" --domanda <file\.json>/);
   assert.doesNotMatch(fix, /--segnala/, 'il server non compone domande da un markdown (#1790)');
-  assert.ok(fix.indexOf('FERMA il lavoro') > fix.indexOf('FASE 2 — correggi'), 'dopo le istruzioni, non al loro posto');
+  assert.ok(fix.indexOf('FERMA il lavoro') > fix.indexOf('FASE 2 — il testo del server'), 'dopo le istruzioni, non al loro posto');
   assert.match(verifierReplyText({ outcome: 'pass', derived: { num: '#42.1' } }), /#42\.1/);
   assert.match(verifierReplyText({ outcome: 'stop', blocking: [{ level: 3, text: 'grave' }] }), /si ferma[\s\S]*\[3i\] grave/);
 
@@ -845,7 +846,9 @@ test('emit: un ruolo che col payload già fuori passa ancora la soglia esce inte
   // finto e corto: quello vero cresce fino alla soglia e farebbe rossa la prova per un altro motivo (#2051).
   writeFileSync(resolve(TMP, 'routines', 'roles', 'resolver.md'), '# Ruolo: resolver\n\nUn ruolo corto, che sta in stampa.\n');
   const dopo = JSON.parse(stampa({ role: 'new-work', id: 'n', num: '#5' }, { feedback: { text: 'Un difetto.' } }));
-  assert.ok(!existsSync(j.istruzioniFile), 'il file del ruolo di prima è sparito');
+  // Lo stesso file resta, per chi lo rilegge dopo una compattazione (#2792), ma col ruolo nuovo.
+  assert.ok(!readFileSync(j.istruzioniFile, 'utf8').includes('# Ruolo: verifier'), 'il ruolo di prima è sparito');
+  assert.match(readFileSync(j.istruzioniFile, 'utf8'), /^# Ruolo: resolver/);
   assert.equal(dopo.istruzioniFile, undefined);
   assert.match(dopo.instructions, /^# Ruolo: resolver\n\nUn ruolo corto, che sta in stampa\.[\s\S]*Contratto comune dei worker/);
 });
@@ -1145,7 +1148,9 @@ test('secaudit: il ruolo consegnato registra il verdetto e rilascia, la fusione 
   const istruzioni = ruoloConsegnato(JSON.parse(out));
   const t = istruzioni.replace(/\s+/g, ' ');
   assert.match(t, /Ruolo: secaudit/);
-  assert.match(t, /dispatch\.mjs"? --record-secaudit <id> <pass\|fail> --nota <file\.md>/);
+  assert.match(t, /dispatch\.mjs"? --record-secaudit <id> pass --nota <file\.md>/);
+  // #3142: un fail porta anche i motivi in forma chiusa.
+  assert.match(t, /dispatch\.mjs"? --record-secaudit <id> fail --nota <file\.md> --motivi <file\.json>/);
   assert.match(t, /La fusione non la chiedi tu, e non consegni nessuno stato/);
   assert.match(t, /Su \*\*pass\*\* il seguito è del server: fa girare gli unit sul risultato della fusione/);
   assert.match(t, /rilascio del biglietto/);
@@ -1383,7 +1388,7 @@ test('CLI #565: un esito senza motivo non si registra (e «fail» da sola non pr
 
 test('#507: il ramo lo dice il biglietto, e le fini di giro sigillano', () => {
   const qui = fileURLToPath(new URL('.', import.meta.url));
-  const dispatchSrc = readFileSync(resolve(qui, '..', '..', 'scripts', 'dispatch.mjs'), 'utf8');
+  const dispatchSrc = sorgenteDispatch(resolve(qui, '..', '..'));
   // Lo stato locale è un residuo di questa macchina: se torna a battere il ramo
   // del biglietto, un worker può essere posizionato sul ramo di un tentativo
   // precedente ignorando quello assegnato dal server.

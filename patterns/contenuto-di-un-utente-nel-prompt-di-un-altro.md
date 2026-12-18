@@ -75,6 +75,6 @@ anonima o è dichiarata col suo perché o non passa, e
 `tests/unit/percorsiCondivisi.test.mjs`, che controlla intestazione, marcature,
 promemoria e il contenuto che non riesce a forgiare la recinzione.
 
-Una cosa che questo pattern non fa da solo: le regole le pubblica una mano.
-Finché non gira `npm run regole:pubblica`, in produzione la porta
-è ancora quella di prima.
+Una cosa che questo pattern non fa da solo: le regole escono dopo la fusione,
+con la corsa di regole.yml che il server accende. Finché quella non finisce
+verde, in produzione la porta è ancora quella di prima.

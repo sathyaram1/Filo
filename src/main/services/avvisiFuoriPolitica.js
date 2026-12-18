@@ -1,7 +1,7 @@
-// Gli avvisi che contano come detti solo quando una pagina davanti agli occhi li prende (#1478.1): l'host che la politica
-// esclude (#1478), uno per host e motivo, il ripiego sui crediti di Filo (#662.1), il giudizio AI dei siti fermo dal
-// limite (#1310). Niente Electron: chi lo crea dice
-// come si spinge alle schede. Regole: tests/unit/avvisiFuoriPolitica.test.mjs.
+// Gli avvisi che contano come detti solo quando arrivano davanti agli occhi (#1478.1): l'host che la politica esclude
+// (#1478), uno per host e motivo, il ripiego sui crediti di Filo (#662.1), il giudizio AI dei siti fermo dal limite
+// (#1310). Niente Electron: chi lo crea dice dove si mostrano (la barra della finestra davanti, #1509).
+// Regole: tests/unit/avvisiFuoriPolitica.test.mjs.
 'use strict';
 
 const crypto = require('node:crypto');
@@ -9,7 +9,7 @@ const crypto = require('node:crypto');
 // Una pagina tradotta a pezzi dallo stesso host non ne impila cinquanta: la pausa parte da quando uno si è visto.
 const PAUSA_MS = 10 * 60 * 1000;
 
-// `manda(messaggio)` lo offre alle schede: lo mostra solo quella in vista, che prima lo prende.
+// `manda(messaggio)` lo mostra se c'è chi lo vede adesso, e lo dice con true; altrimenti resta in coda.
 function crea({ manda, ora = Date.now, nuovoId = () => crypto.randomUUID() } = {}) {
   const mostrati = new Map(); // chiave → quando si è visto
   const inCoda = new Map(); // chiave → { messaggio, alMostrare, dettoAltrove }
@@ -23,10 +23,13 @@ function crea({ manda, ora = Date.now, nuovoId = () => crypto.randomUUID() } = {
     return detto || inCoda.get(k) !== voce;
   }
 
-  // Lo stesso oggetto a ogni offerta: entra nel filo una volta sola (accaduti.avviso).
+  // Lo stesso oggetto a ogni offerta: entra nel filo una volta sola (accaduti.avviso). `manda` che risponde true l'ha
+  // mostrato davanti agli occhi (la barra della finestra davanti, #1509): è preso lì.
   function offri(k, voce) {
     if (giaDetto(k, voce)) return false;
-    try { manda(voce.messaggio); } catch (_) {}
+    let mostrato = false;
+    try { mostrato = manda(voce.messaggio) === true; } catch (_) {}
+    if (mostrato) prendi(voce.messaggio.avviso);
     return true;
   }
 
@@ -75,4 +78,28 @@ function crea({ manda, ora = Date.now, nuovoId = () => crypto.randomUUID() } = {
   return { avvisa, prendi, inAttesa, riproponi, ritira };
 }
 
-module.exports = { crea, PAUSA_MS };
+// Le varianti dell'avviso di una risposta fuori politica: la chiave con cui si conta fra gli errori visti → il testo.
+// Ogni avviso mostrato si conta, qualunque variante (#1461.4).
+const VARIANTI = Object.freeze({
+  pesi_aperti_violati: 'toast_open_weights_violated',
+  fornitore_escluso: 'toast_served_excluded',
+  non_dal_produttore: 'toast_served_not_producer',
+});
+function varianteDi(why, openWeightsOnly) {
+  if (why === 'not-producer') return 'non_dal_produttore';
+  return openWeightsOnly === true ? 'pesi_aperti_violati' : 'fornitore_escluso';
+}
+
+// `t` traduce, `azione` è il nome della richiesta, `produttore` chi solo vende il modello, `conta` registra l'errore visto.
+function componiFuoriPolitica({ why, openWeightsOnly, servedBy, model, azione, produttore, tipo, t, conta }) {
+  const chiave = varianteDi(why, openWeightsOnly);
+  const text = chiave === 'non_dal_produttore'
+    ? t(VARIANTI[chiave], servedBy, produttore || 'il suo produttore')
+    : t(VARIANTI[chiave], servedBy);
+  return {
+    messaggio: { type: tipo, text, duration: 8000, segnala: t('segnala_fuori_politica', azione, model || '—', servedBy), tipo: chiave },
+    alMostrare: () => conta(`avviso:${chiave}`),
+  };
+}
+
+module.exports = { crea, PAUSA_MS, VARIANTI, componiFuoriPolitica };

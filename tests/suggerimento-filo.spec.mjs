@@ -412,7 +412,6 @@ test('menu del tasto destro in una pagina di Filo: le icone hanno un fumetto sol
 });
 
 test.describe('strato del menu', () => {
-  test.use({ stratoDelMenu: true });
   test('sopra un sito le icone del menu hanno il fumetto di Filo', async ({ openTab, testServer }) => {
     const page = await testServer.openReady(openTab, '<!doctype html><body style="padding:40px"><p id="bersaglio">Una frase da cliccare col destro.</p></body>');
     await provaIconeDelMenu(page);

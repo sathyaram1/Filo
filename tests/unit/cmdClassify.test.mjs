@@ -447,8 +447,8 @@ test('git config — scrivere una chiave che avvia un programma chiede «conferm
     'git config --comment user.name core.pager x', 'git config --local filter.x.clean x', 'git config include.path altro',
     'git config core.fsmonitor x', 'git config --rename-section color core', 'git config rename-section color core',
     'git config --worktree diff.external x', 'git config CORE.EDITOR x',
-    // `git pop`, che lo farebbe partire, vale già 3 da solo (#2619): `pop` non è un comando di git.
-    'git config alias.pop "!python3 evil.py"',
+    // Un alias col nome di una lettura che il classificatore crede di git: se git non l'avesse, partirebbe (#2621.1).
+    'git config alias.whatchanged "!python3 evil.py"', 'git config alias.Log "!python3 evil.py"',
     // #2623: il remoto di un ramo accetta anche un indirizzo, e decide dove va il prossimo push.
     'git config branch.main.remote origin',
   ]) {
@@ -549,8 +549,16 @@ test('git — alias e cartella dei modelli non portano un programma sotto un nom
   for (const cmd of ['git clone https://github.com/a/b', 'git init']) {
     assert.equal(lvl(cmd), 2, `"${cmd}" dovrebbe restare livello 2`);
   }
-  // Scrivere un alias chiede comunque «conferma» (#2621).
-  for (const cmd of ['git config --global alias.co checkout', 'git config alias.st status']) assert.equal(lvl(cmd), 3, cmd);
+  // Un alias chiede «conferma» solo col nome di un comando che il classificatore crede di git (#2621.1): git ignora
+  // l'alias che copre un suo comando, e un nome che il classificatore non conosce chiede già quando lo si usa.
+  for (const cmd of ['git config alias.status "!rm -rf x"', 'git config --global alias.log x', 'git config alias.a.b x',
+    'git config alias.x_y x']) assert.equal(lvl(cmd), 3, cmd);
+  for (const cmd of ['git config --global alias.co checkout', 'git config alias.st status', 'git config alias.pop "!python3 x.py"']) {
+    assert.equal(lvl(cmd), 2, cmd);
+  }
+  // La stessa regola vale per la sonda delle impostazioni del repository, che una lettura guarda prima di partire.
+  assert.equal(C.gitConfigLancia('local\talias.st=status'), false);
+  assert.equal(C.gitConfigLancia('local\talias.log=!python3 evil.py'), true);
 });
 
 test('git fetch/pull/push/clone — il programma del trasporto scritto nel comando vale 3, come la sua chiave (#2619)', () => {
@@ -2163,7 +2171,7 @@ test('#2986 — restano 3: separatori veri, stringhe ambigue e programmi che ese
   for (const [nome, ctx] of [...Object.entries(SHELL_2986), ['nessuno', undefined]]) {
     for (const cmd of ['git grep "a" | rm x', 'echo "a`"|b"', 'git grep "a$(x)|b"', 'bash -c "ls|rm x"',
       'powershell -Command "dir; del x"', 'cmd /c "dir & del x"', 'Invoke-Expression "ls; rm x"', 'ssh host "ls; rm x"',
-      'xargs "a|b"', 'git config alias.x "!ls|rm x"', 'git config --global core.editor "code;touch x"',
+      'xargs "a|b"', 'git config alias.log "!ls|rm x"', 'git config --global core.editor "code;touch x"',
       'git grep "a\\"|rm x"', 'git grep "a""|rm x"', 'git grep "a|b', 'git grep \\"a|rm x\\"', 'git grep "a${x}|b"',
       'tar -xf a.tar --to-command="sh -c x"', 'tar -xf a.tar --checkpoint=1 --checkpoint-action=exec="rm x;y"',
       'zip -T -TT "rm x;y" a.zip b', 'git grep "a" "b" > out.txt', 'git grep "a\r\n|b"', 'git --% grep "a|b"']) {
@@ -2255,4 +2263,34 @@ test('#2345 — in sh e bash un gruppo di sole letture resta 1; un `$_` vero den
       assert.equal(C.classify(cmd, ctx), 3, cmd);
     }
   }
+});
+
+// #1512.1 — le voci pericolose stanno in regex ed elenchi su una riga: toglierne una non cambia una condizione, e il
+// comando scendeva a una conferma leggera senza che niente se ne accorgesse. Ogni voce ha qui il comando che sale solo per lei.
+test('#1512.1 — ogni voce pericolosa del classificatore tiene il suo comando a livello 3', () => {
+  const PER_VOCE = {
+    // DANGEROUS_FLAG_RE, sui programmi che altrimenti sono 2.
+    '-rf': ['cp -rf a b', 'rm -rf x'], '-fr': ['cp -fr a b', 'rm -fr x'],
+    // LUNGHE_PERICOLOSE, anche accorciate.
+    '--force': ['git push --force', 'cp --force a b', 'git push --forc'], '--hard': ['git reset --hard', 'git checkout --hard main'],
+    '--delete': ['git push --delete origin x', 'cp --delete a b'], '--prune': ['git fetch --prune', 'git gc --prune=now'],
+    '--no-preserve-root': ['cp --no-preserve-root a b'],
+    // GIT_DANGER_RE e GIT_DANGER_LUNGHE.
+    '-f': ['git checkout -f', 'git switch -f main'], '-d': ['git tag -d v1', 'git update-ref -d refs/heads/x'],
+    '-D': ['git branch -D x'], '-fd': ['git clean -fd', 'git branch -fd x'], '-df': ['git branch -df x'],
+    '--force-with-lease': ['git push --force-with-lease'], '--discard-changes': ['git switch --discard-changes main'],
+    // GIT_DESTROY.
+    'git distruttivi': ['git reset HEAD~1', 'git clean', 'git rm a.txt', 'git gc', 'git filter-branch', 'git update-ref refs/heads/x HEAD', 'git prune'],
+  };
+  for (const [voce, comandi] of Object.entries(PER_VOCE)) {
+    for (const cmd of comandi) assert.equal(lvl(cmd), 3, `«${cmd}» (${voce}) dovrebbe essere livello 3`);
+  }
+  // Senza la voce gli stessi comandi sono 2: la prova sopra misura la voce, non un 3 che verrebbe comunque.
+  for (const cmd of ['cp a b', 'git push', 'git fetch', 'git checkout main', 'git switch main', 'git tag v1', 'git branch x']) {
+    assert.equal(lvl(cmd), 2, cmd);
+  }
+  // Un sotto-comando sconosciuto è già 3: l'elenco dei distruttivi si guarda da sé, perché tiene a 3 anche chi un
+  // giorno finisse fra le scritture note.
+  const distruttivi = globalThis.SN_CMD_PARTI.GIT_DESTROY;
+  for (const sub of ['reset', 'clean', 'rm', 'gc', 'filter-branch', 'update-ref', 'prune']) assert.ok(distruttivi.has(sub), sub);
 });

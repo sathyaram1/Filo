@@ -1,5 +1,5 @@
-// Il menu del tasto destro nello strato di Filo sopra la scheda (#1054, acceso di serie da #1055): qui restano il
-// contesto e le funzioni delle voci, tenute per numero; nel documento entra solo la riserva, se lo strato non disegna.
+// Il menu del tasto destro nello strato di Filo sopra la scheda (#1054): qui restano il contesto e le funzioni delle
+// voci, tenute per numero. Nel documento del sito non entra niente del menu, nemmeno se lo strato non risponde (#1056).
 // Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
 
 (function (global) {
@@ -10,25 +10,7 @@
   const MSG = global.SN_MSG && global.SN_MSG.MSG;
   if (!Menu || !D || !MSG || typeof chrome === 'undefined' || !chrome.runtime) return;
 
-  // Lo chiede il preload al main, una volta, e di nuovo dopo un cambio delle impostazioni.
-  function acceso() {
-    try { return typeof global.SN_STRATO_MENU_ACCESO === 'function' && global.SN_STRATO_MENU_ACCESO() === true; } catch (_) { return false; }
-  }
-
-  // Lo strato disegna in qualche decina di ms (le misure stanno nel pattern in testa al file); oltre questo tempo, o a
-  // un suo no, il menu si apre nella pagina come prima del passo 4 (#1055).
-  const RISERVA_MS = 1500;
-
-  const locale = {
-    open: Menu.open,
-    close: Menu.close,
-    openLinkSubmenu: Menu.openLinkSubmenu,
-    refreshIconRow: Menu.refreshIconRow,
-    isSubMenuOpen: Menu.isSubMenuOpen,
-    isOpen: Menu.isOpen,
-    testoNascosto: Menu.testoNascosto,
-    trascinaDaFuori: Menu.trascinaDaFuori,
-  };
+  const testoNascostoNellaPagina = Menu.testoNascosto;
 
   // Le sezioni che si riempiono dopo (spiegazioni) e le righe di correzione nascono in un documento senza finestra:
   // il sito non lo raggiunge, e un'immagine scritta lì dentro non si scarica. Lo strato ne riceve una copia pulita.
@@ -79,20 +61,12 @@
     invia(MSG.STRATO_MENU_AGGIORNA, { id: m.id, cosa, ...dati });
   }
 
-  // `riserva`: il menu passa alla pagina, e chi l'ha aperto saprà della chiusura da lì.
-  function pulisci(m, { riserva = false } = {}) {
+  function pulisci(m) {
     if (!m) return;
     for (const fn of m.pulizie.splice(0)) { try { fn(); } catch (_) {} }
-    if (!riserva && typeof m.alChiudere === 'function') { try { m.alChiudere(); } catch (_) {} }
+    if (typeof m.alChiudere === 'function') { try { m.alChiudere(); } catch (_) {} }
     m.alChiudere = null;
     if (corrente === m) corrente = null;
-  }
-
-  function riserva(m, opzioni) {
-    if (corrente !== m) return;
-    invia(MSG.STRATO_MENU_CHIUDI, { id: m.id });
-    pulisci(m, { riserva: true });
-    try { locale.open(opzioni); } catch (e) { console.error(e); }
   }
 
   // Una sezione che cresce dopo: ogni cambio diventa una copia del suo HTML, spedita allo strato al fotogramma dopo.
@@ -131,6 +105,33 @@
     mo.observe(radice, { childList: true, subtree: true, characterData: true, attributes: true });
     m.pulizie.push(() => { try { mo.disconnect(); } catch (_) {} });
     return el;
+  }
+
+  // Il contorno del testo selezionato e l'altezza di una sua riga, in px di questo documento: lo strato apre il menu
+  // accanto, senza coprirlo (#1450). In un'area di testo i pezzi della selezione non si misurano: niente contorno.
+  function contornoDellaSelezione() {
+    try {
+      const campo = document.activeElement;
+      if (campo && campo.matches && campo.matches('input, textarea') && campo.selectionStart !== campo.selectionEnd) {
+        if (campo.localName !== 'input') return null;
+        const r = campo.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height, riga: r.height } : null;
+      }
+      const g = window.getSelection();
+      if (!g || g.isCollapsed || !g.rangeCount) return null;
+      let su = Infinity, giu = -Infinity, sx = Infinity, dx = -Infinity;
+      const altezze = [];
+      for (let i = 0; i < g.rangeCount; i++) {
+        for (const r of g.getRangeAt(i).getClientRects()) {
+          if (!(r.width > 0 && r.height > 0)) continue;
+          su = Math.min(su, r.top); giu = Math.max(giu, r.bottom); sx = Math.min(sx, r.left); dx = Math.max(dx, r.right);
+          altezze.push(r.height);
+        }
+      }
+      if (!altezze.length) return null;
+      altezze.sort((a, b) => a - b);
+      return { x: sx, y: su, w: dx - sx, h: giu - su, riga: altezze[Math.floor(altezze.length / 2)] };
+    } catch (_) { return null; }
   }
 
   function apri(opzioni) {
@@ -191,17 +192,19 @@
     let zoom = 1;
     try { zoom = (Number(global.SN_ZOOM_PAGINA?.percentuale?.()) || 100) / 100; } catch (_) {}
     const origine = { x: Number(opzioni && opzioni.x) || 0, y: Number(opzioni && opzioni.y) || 0, zoom };
-    // Lo strato non ha disegnato (muto, il tasto destro non visto dal main): il menu si apre nella pagina. Chiuso
-    // dall'utente prima di comparire: niente.
-    let risposto = false;
-    const attesa = setTimeout(() => { if (!risposto) riserva(m, opzioni); }, RISERVA_MS);
-    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine } })
+    // Aperto da Maiusc+F10 o dal tasto Menu: nello strato il fuoco parte dalla prima voce, come nella pagina (#1295).
+    let tastiera = false;
+    try { tastiera = Menu.daTastiera() === true; } catch (_) {}
+    const selezione = opzioni && opzioni.selezione ? contornoDellaSelezione() : null;
+    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine, tastiera, ...(selezione ? { selezione } : {}) } })
+      // Un no (chiuso prima di comparire, tasto destro non visto dal main, strato guasto che il main ricrea e dice
+      // all'utente): il menu finisce qui.
       .then((r) => {
-        risposto = true;
-        clearTimeout(attesa);
         if (corrente !== m || (r && r.ok && r.mostrato)) return;
-        if (r && r.chiuso) pulisci(m); else riserva(m, opzioni);
+        pulisci(m);
       });
+    // Dal menu del tasto destro un riquadro arriva spesso: lo strato dei riquadri nasce adesso (#1509.2).
+    try { global.SN_RIQUADRI_SOPRA?.prepara?.(); } catch (_) {}
     for (const fn of m.montaggi.splice(0)) { try { fn(); } catch (e) { console.error(e); } }
   }
 
@@ -274,45 +277,29 @@
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === MSG.STRATO_MENU_ESEGUI) { esegui(msg); return; }
     if (msg.type === MSG.STRATO_MENU_INCOLLA) { incolla(msg); return; }
-    if (msg.type === MSG.STRATO_MENU_CHIUSO && corrente && msg.id === corrente.id) { pulisci(corrente); return; }
-    // L'interruttore in Preferenze (#1055): la risposta del main si richiede, e il menu aperto dall'altra parte si chiude.
-    if (msg.type === MSG.SETTINGS_UPDATED) {
-      const prima = acceso();
-      try { global.SN_STRATO_MENU_ACCESO?.dimentica?.(); } catch (_) {}
-      if (acceso() === prima) return;
-      if (corrente) chiudi();
-      if (locale.isOpen()) locale.close();
-    }
+    if (msg.type === MSG.STRATO_MENU_CHIUSO && corrente && msg.id === corrente.id) pulisci(corrente);
   });
 
-  // Il menu nella pagina vale finché è aperto anche a strato acceso: è la riserva, o era aperto prima dell'interruttore.
-  const nellaPagina = () => !acceso() || (!corrente && locale.isOpen());
-
+  // Ogni strada del menu passa da qui: nessuna disegna nel documento del sito (#1056).
   Menu.open = (o) => { if (o) Menu.misuraLeAzioni(o.items);
-    if (!acceso()) return locale.open(o);
-    if (locale.isOpen()) locale.close();
     return apri(o);
   };
-  Menu.close = () => {
-    if (corrente) chiudi();
-    if (locale.isOpen()) locale.close();
-  };
+  Menu.close = () => { if (corrente) chiudi(); };
   // La griglia in cima e il campo del collegamento (#1434, #2555): le voci restano qui, lo strato li disegna.
   Menu.openLinkSubmenu = (ancora, opts) => {
-    if (!(ancora instanceof Ancora)) return locale.openLinkSubmenu(ancora, opts);
     const m = corrente;
-    if (!m) return;
+    if (!m || !(ancora instanceof Ancora)) return;
     aggiorna(m, 'collegamento-apri', { ancora: ancora.segno, opts: D.descrivi(opts || {}, opDi(m)) });
   };
   Menu.refreshIconRow = (items, o) => {
-    if (!corrente) return locale.refreshIconRow(items, o);
+    if (!corrente) return;
     aggiorna(corrente, 'riga', {
       items: D.descrivi(perLoStrato(items), opDi(corrente)), vuota: !!(o && o.vuota),
       altro: D.descrivi(perLoStrato(o && o.altro), opDi(corrente)),
     });
   };
-  Menu.isSubMenuOpen = () => (corrente ? false : locale.isSubMenuOpen());
-  Menu.isOpen = () => !!corrente || locale.isOpen();
+  Menu.isSubMenuOpen = () => false;
+  Menu.isOpen = () => !!corrente;
   // Il testo di un'immagine descritta nello strato è testo e basta: lì non c'è un sito che lo cerchi.
   Menu.testoNascosto = (labelEl, btnEl, s) => {
     if (labelEl && inerte && labelEl.ownerDocument === inerte) {
@@ -320,11 +307,10 @@
       if (btnEl) btnEl.setAttribute('aria-label', String(s == null ? '' : s));
       return;
     }
-    locale.testoNascosto(labelEl, btnEl, s);
+    testoNascostoNellaPagina(labelEl, btnEl, s);
   };
   // Un'icona portata dalla barra laterale sopra il menu aperto (#871, #1434): il gesto è della barra, lo strato la posa.
   Menu.trascinaDaFuori = (d) => {
-    if (nellaPagina()) return locale.trascinaDaFuori(d);
     if (!d) return false;
     // Nessun menu aperto: l'icona lasciata qui dalla barra non va da nessuna parte (#1471), come nella pagina.
     if (!corrente) {

@@ -20,7 +20,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { PULIZIA_E_CORREZIONI, SPIE_DEL_RUOLO, CHI_CORREGGE_DETTO } from '../helpers/formule-vietate.mjs';
+import { PULIZIA_E_CORREZIONI, SPIE_DEL_RUOLO, CHI_CORREGGE_DETTO, spieNelTesto } from '../helpers/formule-vietate.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RUOLI = join(ROOT, 'routines', 'roles');
@@ -45,11 +45,12 @@ test('ogni ruolo riceve un testo intero, senza richiami rimasti dentro', () => {
 // I giri stretti (chiusura, riallineamento) cambiano il PERIMETRO, non il metro:
 // livelli, formato della critica, registrazione e seguito sono gli stessi del
 // giro pieno, parola per parola, o tre verificatori danno tre livelli diversi.
-test('i tre ambiti della verifica condividono livelli, critica e registrazione', () => {
+test('gli ambiti della verifica condividono livelli, critica e registrazione', () => {
   const pieno = readRoleInstructions('verifier');
   const coda = (t) => t.slice(t.indexOf('## Il livello e la sede di ogni rilievo'));
   assert.ok(coda(pieno).includes('--record-verifier') && coda(pieno).includes('## Dopo la registrazione'));
-  for (const scope of ['chiusura', 'riallineamento']) {
+  // Il mandato corto della classe «nascosto» (#2506) cambia le domande, non il metro.
+  for (const scope of ['chiusura', 'riallineamento', 'corto']) {
     const t = readRoleInstructions('verifier', { scope });
     assert.ok(t.length > 400 && !/<!--\s*includi:/i.test(t), `testo dell'ambito ${scope} vuoto o con un richiamo dentro`);
     assert.notEqual(t, pieno, `l'ambito ${scope} riceve il testo del giro pieno`);
@@ -63,15 +64,24 @@ test('i tre ambiti della verifica condividono livelli, critica e registrazione',
   assert.equal(readRoleInstructions('verifier', { scope: 'inventato' }), pieno, 'un ambito sconosciuto vale pieno');
 });
 
-// Chi verifica dà i livelli con misura solo se non sa cosa ne seguirà: che poi
-// correggerà lui, o quanti giri restano, non deve leggerlo da nessuna parte.
-// Una pulizia collocata rispetto alle correzioni lega la critica a quello che viene dopo.
+// Chi verifica dà i livelli con misura solo se non sa cosa ne seguirà: le spie
+// stanno in tests/helpers/formule-vietate.mjs, e ogni superficie le prende da lì.
 test('ogni ambito della verifica riceve un testo che passa le spie del ruolo', () => {
+  assert.ok(SPIE_DEL_RUOLO.length > 5);
   for (const scope of ['pieno', 'chiusura', 'riallineamento']) {
     const t = readRoleInstructions('verifier', { scope });
-    SPIE_DEL_RUOLO.forEach((spia, i) => {
-      assert.ok(!spia.test(t.replace(/\s+/g, ' ')), `ambito ${scope}: frase da riscrivere (spia ${i + 1} di tests/helpers/formule-vietate.mjs)`);
-    });
+    assert.deepEqual(spieNelTesto(t), [], `ambito ${scope}: frase da riscrivere (spie di tests/helpers/formule-vietate.mjs)`);
+  }
+});
+
+// Documenti e commenti dei file di prova vanno a capo negli stessi punti: una frase presa in un posto è presa nell'altro.
+test('un paragrafo nuovo e ogni segno d\'elenco aprono una frase nuova nei documenti e nei commenti', async () => {
+  const { unisciDocumento, pezziDelFile } = await import('../helpers/formule-vietate.mjs');
+  for (const segno of ['-', '*', '>', '|', '#', '1.', '2)']) {
+    const doc = `prima riga\ncontinua\n${segno} voce\ncontinua anche lei\n\ndopo il vuoto`;
+    const blocchi = unisciDocumento(doc).split('\n');
+    const commenti = pezziDelFile(doc.split('\n').map((r) => `// ${r}`).join('\n')).map((p) => p.testo.trim()).filter(Boolean);
+    assert.deepEqual(commenti, blocchi, `segno «${segno}»`);
   }
 });
 
@@ -101,6 +111,39 @@ test('la sentinella dei file di prova legge i titoli in ogni forma e i messaggi 
   ESEMPI.corpiLegittimi.forEach((c, i) => assert.ok(!colpeDelFile('x.test.mjs', c).length, `preso per sbaglio: corpiLegittimi[${i}]`));
   const aCapo = ESEMPI.corpiVietati[3];
   assert.ok(colpeDelFile('x.test.mjs', aCapo)[0] === `x.test.mjs:2: ${aCapo.split('\'')[1]}`, 'il titolo andato a capo si legge alla sua riga');
+});
+
+// Le frasi stanno in tests/helpers/formule-vietate-esempi.mjs: qui la camminata le prenderebbe per frasi del file.
+const ESEMPI_794 = async () => (await import('../helpers/formule-vietate-esempi.mjs')).ESEMPI;
+
+test('la sentinella prende il passivo, altri verbi, il presente oltre la virgola, il nome e il tu, e lascia i ruoli in elenco', async () => {
+  const { svela } = await import('../helpers/formule-vietate.mjs');
+  const E = await ESEMPI_794();
+  assert.deepEqual(E.altreFormeVietate.map((f, i) => (svela(f).length ? null : i)).filter((i) => i !== null), [], 'altreFormeVietate non prese');
+  assert.deepEqual(E.altreFormeLegittime.map((f, i) => (svela(f).length ? i : null)).filter((i) => i !== null), [], 'altreFormeLegittime prese per sbaglio');
+});
+
+test('la regola dei titoli prende lo stesso annuncio con altri verbi e lascia le prove dei testi accorciati', async () => {
+  const { TITOLI } = await import('../helpers/formule-vietate.mjs');
+  const E = await ESEMPI_794();
+  const preso = (t) => TITOLI.some((r) => r.test(t));
+  assert.deepEqual(E.titoliConAltriVerbi.map((t, i) => (preso(t) ? null : i)).filter((i) => i !== null), [], 'titoliConAltriVerbi non presi');
+  assert.deepEqual(E.titoliDiTestiAccorciati.map((t, i) => (preso(t) ? i : null)).filter((i) => i !== null), [], 'titoliDiTestiAccorciati presi per sbaglio');
+});
+
+test('un titolo o un messaggio messo in una costante, o preso da un elenco su cui gira un ciclo, si legge come gli altri', async () => {
+  const { colpeDelFile } = await import('../helpers/formule-vietate.mjs');
+  const E = await ESEMPI_794();
+  assert.deepEqual(E.corpiConCostanti.map((c, i) => (colpeDelFile('x.spec.mjs', c).length ? null : i)).filter((i) => i !== null), [], 'corpiConCostanti non presi');
+  assert.deepEqual(E.corpiConCostantiLegittimi.map((c, i) => (colpeDelFile('x.spec.mjs', c).length ? i : null)).filter((i) => i !== null), [], 'corpiConCostantiLegittimi presi per sbaglio');
+  // La riga è quella dove il titolo si stampa, non quella della costante.
+  assert.match(colpeDelFile('x.spec.mjs', E.corpiConCostanti[0])[0], /^x\.spec\.mjs:2: /);
+});
+
+test('un commento in coda a una riga di codice che continua sotto si legge come una frase sola', async () => {
+  const { svela, pezziDelFile } = await import('../helpers/formule-vietate.mjs');
+  const E = await ESEMPI_794();
+  for (const c of E.commentiInCoda) assert.ok(pezziDelFile(c).some((p) => svela(p.testo).length), 'commentiInCoda non preso');
 });
 
 // Un documento si nomina col percorso o, per quelli in cima al repo, anche senza estensione («SPEC-DOMANDE § 3.1», #794.4).

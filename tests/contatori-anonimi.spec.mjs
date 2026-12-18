@@ -5,7 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync, unlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, davanti } from './helpers/menuContestuale.mjs';
 import { riquadroDelSegno, segniDi } from './helpers/segniDelCorrettore.mjs';
 import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
 import { barraPage, comandaBarra, menuAperto, premiNellaBarra } from './helpers/barra.mjs';
@@ -980,7 +980,8 @@ test('Cerca e Cerca immagine da una pagina di Filo contano l’attesa fino alla 
   await expect.poll(async () => (await oggi(app))?.azioni?.['search-web']?.n || 0, { timeout: 8_000 }).toBe(1);
   expect(Object.keys((await oggi(app)).azioni['search-web'].fine)).toEqual(['s5']);
 
-  await page.bringToFront();
+  // Il menu sta nello strato sopra la scheda davanti (#1055.1).
+  await davanti(app, page);
   const svg = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><rect width="120" height="80" fill="#c84"/></svg>');
   await page.evaluate((src) => {
     const img = Object.assign(document.createElement('img'), { id: 'img-prova', src, width: 120, height: 80 });

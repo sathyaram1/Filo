@@ -4,6 +4,7 @@
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
@@ -14,7 +15,8 @@ const {
   decidi, comando, installa, registraDecisione, impronta, AL_POSTO_DEL_TESTO, AL_POSTO_VIVO, VALIDITA_MS, DURATA_VOCE_MS, AMBIENTE,
   AMBIENTE_TOLTO, ETICHETTA, FILE_REGISTRO, MODELLI, SFORZI, MOTIVO_SOTTOFONDO, MOTIVO_SENZA_BIGLIETTO, MOTIVO_DUE_BIGLIETTI,
   MOTIVO_REGISTRO, MOTIVO_SCONOSCIUTO, MOTIVO_IGNOTO, MOTIVO_NOTIFICA, MATCHER_PRIMA, REGOLE_GIT, regoleGit,
-  modelloForzato, avvisoForzatura, confrontoDecisione, decisioneDelBiglietto,
+  modelloForzato, avvisoForzatura, confrontoDecisione, decisioneDelBiglietto, MOTIVO_FERMATA, FILE_FERMATA, segnaFermata,
+  decidiFermata, comandoFermata, MATCHER_FERMATA, MOTIVO_GIRO_CHIUSO, segnoDelBiglietto, STRUMENTI_SPENTI,
 } = await import('../../scripts/lib/orchestratore-cieco.mjs');
 
 const B = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
@@ -154,6 +156,157 @@ test('nella sessione del giro nessuna notifica all\'owner: PushNotification e fi
   assert.deepEqual([h.updatedInput.model, h.updatedInput.effort], ['fable', 'max']);
 });
 
+// #3107: chi guida il giro ha fermato con TaskStop un worker che la veglia dava al lavoro, e un giro di verifica è finito
+// in un guasto. Lo ferma solo dopo il segno che la veglia scrive uscendo 3 oltre il tetto di costo.
+const MIN = 60_000;
+const ferma = (extra = {}) => ({ hook_event_name: 'PreToolUse', tool_name: 'TaskStop', session_id: 's1', tool_input: { task_id: 'a1b2c3' }, ...extra });
+const segno = (extra = {}) => ({ testo: JSON.stringify({ impronta: impronta(B), ora: new Date(ADESSO - MIN).toISOString(), sessione: 's1', ...extra }) });
+const GIRO = { ...OPZ, creato: ADESSO - 30 * MIN };
+const fermato = (input, o) => { const h = decidiFermata(input, o).hookSpecificOutput; assert.equal(h.permissionDecision, 'deny'); return h.permissionDecisionReason; };
+
+test('TaskStop di chi guida il giro: rifiutato finché la veglia non lo chiede, e il rifiuto dice di rilanciare la veglia', () => {
+  assert.equal(fermato(ferma(), GIRO), MOTIVO_FERMATA);
+  assert.match(MOTIVO_FERMATA, /rilancia la veglia/);
+  assert.equal(fermato(ferma(), { ...GIRO, fermata: { errore: 'ENOENT' } }), MOTIVO_FERMATA);
+  assert.equal(decidiFermata(ferma(), { ...GIRO, fermata: segno() }), null, 'col segno della veglia passa');
+  assert.equal(decidiFermata(ferma({ tool_input: { shell_id: 'b9' } }), { ...GIRO, fermata: segno({ sessione: undefined }) }), null, 'un segno senza sessione vale');
+  const no = {
+    'segno di un altro biglietto': { fermata: segno({ impronta: impronta(ALTRO) }) },
+    'segno di prima del giro': { fermata: segno({ ora: new Date(ADESSO - 31 * MIN).toISOString() }) },
+    'segno di un altra sessione': { fermata: segno({ sessione: 's2' }) },
+    'segno senza ora': { fermata: segno({ ora: 'ieri' }) },
+    'segno rotto': { fermata: { testo: '{rotto' } },
+    'segno senza impronta': { fermata: segno({ impronta: undefined }) },
+    'registro illeggibile': { fermata: segno(), registro: { errore: 'ENOENT' } },
+    'un biglietto chiesto dopo il segno, per un altro worker': {
+      fermata: segno(), registro: registro(voce(), voce({ impronta: impronta(ALTRO), ora: new Date(ADESSO - MIN / 2).toISOString() })),
+    },
+  };
+  for (const [caso, o] of Object.entries(no)) assert.equal(fermato(ferma(), { ...GIRO, ...o }), MOTIVO_FERMATA, caso);
+  const vecchioPrima = registro(voce({ impronta: impronta(ALTRO), ora: new Date(ADESSO - 20 * MIN).toISOString() }), voce());
+  assert.equal(decidiFermata(ferma(), { ...GIRO, registro: vecchioPrima, fermata: segno() }), null, 'conta il biglietto chiesto per ultimo');
+});
+
+// #3107.1: dopo un'uscita 3 per un worker fermo il biglietto è già rilasciato; il rifiuto che diceva solo «rilancia la
+// veglia» portava a una veglia che risponde «riparti dal passo 0», e a un worker nuovo accanto a quello ancora acceso.
+test('TaskStop dopo un\'uscita 3 senza fermata: il rifiuto dice di chiudere il giro, non di rilanciare la veglia', () => {
+  const dopoTre = fermato(ferma(), { ...GIRO, fermata: segno({ ferma: false }) });
+  assert.equal(dopoTre, MOTIVO_GIRO_CHIUSO);
+  assert.match(dopoTre, /chiudi il giro/);
+  assert.match(dopoTre, /non rilanciare la veglia/);
+  assert.doesNotMatch(dopoTre, /rilancia la veglia/);
+  for (const [caso, o] of Object.entries({
+    'di un altro biglietto': segno({ ferma: false, impronta: impronta(ALTRO) }),
+    'di un altra sessione': segno({ ferma: false, sessione: 's2' }),
+    'di prima del giro': segno({ ferma: false, ora: new Date(ADESSO - 31 * MIN).toISOString() }),
+  })) assert.equal(fermato(ferma(), { ...GIRO, fermata: o }), MOTIVO_FERMATA, caso);
+  // Senza segno (non scritto, o di un altro worker) il rifiuto nomina tutti e due i casi, ognuno col suo passo.
+  assert.match(MOTIVO_FERMATA, /già uscita con 3[^.]*non rilanciarla e non fermare il worker, chiudi il giro/);
+  assert.match(MOTIVO_FERMATA, /ti ha dato 5[^.]*rilancia la veglia/);
+});
+
+test('TaskStop dei worker sui loro sotto-agenti resta libero; fuori dal giro il gancio tace', () => {
+  assert.equal(decidiFermata(ferma({ agent_id: 'w1' }), GIRO), null);
+  assert.equal(decidiFermata(ferma({ agent_id: 'w1' }), { ...GIRO, registro: { errore: 'ENOENT' } }), null);
+  assert.equal(decidiFermata(ferma({ hook_event_name: 'PostToolUse' }), GIRO), null);
+  assert.equal(decidiFermata(ferma({ session_id: 's2' }), GIRO), null);
+  assert.equal(decidiFermata(ferma(), { ...GIRO, creato: ADESSO - VALIDITA_MS - 1 }), null);
+  assert.equal(decidiFermata(prima(false), GIRO), null, 'gli altri strumenti li decide decidi');
+  assert.ok(combacia(MATCHER_FERMATA, 'TaskStop'));
+  assert.ok(!combacia(MATCHER_FERMATA, 'TaskCreate'));
+  assert.ok(!combacia(MATCHER_PRIMA, 'TaskStop'), 'TaskStop ha la sua voce, fuori dal comando di decidi');
+});
+
+// Il cancello Windows è diventato rosso quando il comando di decidi è passato da circa 8.000 a 9.600 caratteri (#3107):
+// cmd.exe regge 8.191 caratteri per riga. Il percorso è quello lungo di una cartella temporanea di Windows.
+const LIMITE_COMANDO = 8191;
+test('ogni comando del gancio sta in una riga di comando di Windows', () => {
+  const o = { sessione: '0123456789abcdef-0123456789abcdef-0123', creato: Date.now(), registro: 'C:\\Users\\agenti AI\\AppData\\Local\\Temp\\filo-cieco-giro-AbCdEf\\filo-decisioni-worker.json', strumenti: '/tmp/filo-strumenti-12' };
+  for (const [nome, c] of [['decidi', comando(o)], ['fermata', comandoFermata(o)]]) {
+    assert.ok(c.length < LIMITE_COMANDO, `${nome}: ${c.length} caratteri, oltre ${LIMITE_COMANDO}`);
+    assert.equal((c.match(/'/g) || []).length, 2, `${nome}: un apostrofo nel corpo chiude gli apici della shell`);
+    assert.ok(!c.includes('\\'), `${nome}: una barra rovesciata la mangia la riga di comando di Windows`);
+  }
+});
+
+test('dal gancio installato: la veglia scrive il segno accanto al registro e da lì TaskStop passa', () => {
+  const utente = cartellaTemporanea('filo-cieco-fermata-');
+  try {
+    assert.equal(installa({ dir: utente, sessione: 's1' }).ok, true);
+    const s = JSON.parse(readFileSync(join(utente, 'settings.json'), 'utf8'));
+    const gruppo = s.hooks.PreToolUse.find((g) => g.matcher === MATCHER_FERMATA && g.hooks[0].command.includes(ETICHETTA));
+    const corri = (input) => { const r = spawnSync('bash', ['-c', gruppo.hooks[0].command], { input: JSON.stringify(input), encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+    assert.equal(registraDecisione({ ticket: B, role: 'verifier' }, { dir: utente }).ok, true);
+    assert.equal(JSON.parse(corri(ferma())).hookSpecificOutput.permissionDecisionReason, MOTIVO_FERMATA, 'senza segno');
+    assert.equal(corri(ferma({ agent_id: 'w1' })), '', 'il worker ferma i suoi figli');
+    const scritto = segnaFermata({ ticket: B, sessione: 's1' }, { dir: utente });
+    assert.equal(scritto.ok, true);
+    assert.equal(scritto.file, join(utente, FILE_FERMATA));
+    assert.ok(!readFileSync(scritto.file, 'utf8').includes(B), 'il biglietto in chiaro non sta nel segno');
+    assert.equal(corri(ferma()), '', 'col segno della veglia passa');
+    assert.equal(registraDecisione({ ticket: ALTRO, role: 'fixer' }, { dir: utente, adesso: Date.now() + 1000 }).ok, true);
+    assert.equal(JSON.parse(corri(ferma())).hookSpecificOutput.permissionDecision, 'deny', 'un worker nuovo non eredita il segno');
+    const occupata = join(utente, 'file-non-cartella');
+    writeFileSync(occupata, 'x');
+    assert.equal(segnaFermata({ ticket: B }, { dir: occupata }).ok, false);
+  } finally { togliCartella(utente); }
+});
+
+test('dal gancio installato: dopo un\'uscita 3 per un worker fermo TaskStop resta rifiutato col passo giusto', () => {
+  const utente = cartellaTemporanea('filo-cieco-chiuso-');
+  try {
+    assert.equal(installa({ dir: utente, sessione: 's1' }).ok, true);
+    const s = JSON.parse(readFileSync(join(utente, 'settings.json'), 'utf8'));
+    const gruppo = s.hooks.PreToolUse.find((g) => g.matcher === MATCHER_FERMATA && g.hooks[0].command.includes(ETICHETTA));
+    const corri = (input) => { const r = spawnSync('bash', ['-c', gruppo.hooks[0].command], { input: JSON.stringify(input), encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+    assert.equal(registraDecisione({ ticket: B, role: 'verifier' }, { dir: utente }).ok, true);
+    assert.equal(segnoDelBiglietto(B, { dir: utente, sessione: 's1' }), '', 'prima dell\'uscita 3 nessun segno');
+    assert.equal(segnaFermata({ ticket: B, sessione: 's1', ferma: false }, { dir: utente }).ok, true);
+    const h = JSON.parse(corri(ferma())).hookSpecificOutput;
+    assert.equal(h.permissionDecision, 'deny');
+    assert.equal(h.permissionDecisionReason, MOTIVO_GIRO_CHIUSO);
+    assert.equal(segnoDelBiglietto(B, { dir: utente, sessione: 's1' }), 'chiudi');
+    assert.equal(segnoDelBiglietto(B, { dir: utente, sessione: 's2' }), '', 'un altra sessione non lo vede');
+    assert.equal(segnoDelBiglietto(ALTRO, { dir: utente, sessione: 's1' }), '', 'un altro worker non lo vede');
+    assert.equal(segnoDelBiglietto(B, { dir: utente, sessione: 's1', adesso: Date.now() + VALIDITA_MS }), '', 'scaduto');
+    assert.equal(segnaFermata({ ticket: B, sessione: 's1' }, { dir: utente }).ok, true);
+    assert.equal(segnoDelBiglietto(B, { dir: utente, sessione: 's1' }), 'ferma');
+    assert.equal(corri(ferma()), '', 'oltre il tetto TaskStop passa come prima');
+  } finally { togliCartella(utente); }
+});
+
+test('la veglia rilanciata e il rifiuto di TaskStop leggono il segno allo stesso modo, anche dove il gancio è più stretto', () => {
+  const utente = cartellaTemporanea('filo-cieco-una-lettura-');
+  try {
+    const pochiMinutiFa = Date.now() - 5 * 60_000;
+    assert.equal(registraDecisione({ ticket: B, role: 'verifier' }, { dir: utente, adesso: pochiMinutiFa }).ok, true);
+    assert.equal(segnaFermata({ ticket: B, sessione: 's1', ferma: false }, { dir: utente, adesso: pochiMinutiFa }).ok, true);
+    assert.equal(installa({ dir: utente, sessione: 's1' }).ok, true);
+    const s = JSON.parse(readFileSync(join(utente, 'settings.json'), 'utf8'));
+    const gruppo = s.hooks.PreToolUse.find((g) => g.matcher === MATCHER_FERMATA && g.hooks[0].command.includes(ETICHETTA));
+    const gancio = () => {
+      const r = spawnSync('bash', ['-c', gruppo.hooks[0].command], { input: JSON.stringify(ferma()), encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr);
+      if (!r.stdout) return 'ferma';
+      const motivo = JSON.parse(r.stdout).hookSpecificOutput.permissionDecisionReason;
+      return motivo === MOTIVO_GIRO_CHIUSO ? 'chiudi' : (assert.equal(motivo, MOTIVO_FERMATA), '');
+    };
+    const veglia = () => segnoDelBiglietto(B, { dir: utente, sessione: 's1' });
+    const stesso = (atteso, caso) => { assert.equal(gancio(), atteso, `gancio: ${caso}`); assert.equal(veglia(), atteso, `veglia: ${caso}`); };
+    stesso('', 'il segno di prima dell’inizio del giro non vale');
+    assert.equal(segnaFermata({ ticket: B, sessione: 's1', ferma: false }, { dir: utente }).ok, true);
+    stesso('chiudi', 'uscita 3 senza fermata');
+    assert.equal(segnaFermata({ ticket: B, sessione: 's1' }, { dir: utente }).ok, true);
+    stesso('ferma', 'uscita 3 oltre il tetto');
+    assert.equal(registraDecisione({ ticket: ALTRO, role: 'fixer' }, { dir: utente, adesso: Date.now() + 1000 }).ok, true);
+    stesso('', 'chiesto un biglietto dopo il segno, il worker non è più l’ultimo');
+    assert.equal(registraDecisione({ ticket: B, role: 'verifier' }, { dir: utente, adesso: Date.now() + 2000 }).ok, true);
+    stesso('ferma', 'di nuovo l’ultimo');
+    writeFileSync(join(utente, FILE_REGISTRO), 'non è JSON');
+    stesso('', 'registro illeggibile');
+  } finally { togliCartella(utente); }
+});
+
 test('fuori dal giro è inerte: altra sessione o installazione scaduta; senza sessione nota vale per tutte', () => {
   assert.equal(decidi(dopo({ session_id: 's2' }), OPZ), null);
   assert.equal(decidi(prima(false, { session_id: 's2' }, { prompt: 'niente' }), OPZ), null);
@@ -243,6 +396,7 @@ test('giro simulato: preflight, ticket e lancio del worker con modello e sforzo 
     const gruppo = s.hooks.PreToolUse.find((g) => g.hooks[0].command.includes(ETICHETTA));
     for (const nome of ['Agent', 'Task', 'PushNotification', 'SendUserFile']) assert.ok(combacia(gruppo.matcher, nome), `il gancio deve vedere ${nome}`);
     for (const nome of ['Bash', 'TaskCreate', 'Push']) assert.ok(!combacia(gruppo.matcher, nome), nome);
+    assert.ok(s.hooks.PreToolUse.some((g) => combacia(g.matcher, 'TaskStop') && g.hooks[0].command.includes(ETICHETTA)), 'il gancio deve vedere TaskStop');
     const cmd = gruppo.hooks[0].command;
     const prompt = `Dichiarati routine: \`export FILO_ROUTINE=1\`. Poi lancia \`node "/tmp/filo-strumenti/scripts/dispatch.mjs" --ticket ${JSON.parse(t.so).ticket}\`.`;
     const corri = (input) => spawnSync('bash', ['-c', cmd], { input: JSON.stringify(input), encoding: 'utf8' });
@@ -310,20 +464,42 @@ test('installa: unisce alle impostazioni utente senza toccare il resto, toglie F
   try {
     const file = join(dir, 'settings.json');
     const altrui = { matcher: 'Bash', hooks: [{ type: 'command', command: 'echo mio' }] };
-    writeFileSync(file, JSON.stringify({ permissions: { allow: ['Bash(ls)'] }, env: { MIO: '1', CLAUDE_CODE_SUBAGENT_MODEL_FORCE: '1' }, hooks: { PreToolUse: [altrui] } }));
+    writeFileSync(file, JSON.stringify({ permissions: { allow: ['Bash(ls)'], deny: ['Bash(rm:*)'] }, env: { MIO: '1', CLAUDE_CODE_SUBAGENT_MODEL_FORCE: '1' }, hooks: { PreToolUse: [altrui] } }));
     assert.equal(installa({ dir, sessione: 's1', creato: 10 }).ok, true);
     assert.equal(installa({ dir, sessione: 's2', creato: 20 }).ok, true);
     const s = JSON.parse(readFileSync(file, 'utf8'));
-    assert.deepEqual(s.permissions, { allow: ['Bash(ls)', ...REGOLE_GIT] }, 'le regole dell utente restano, quelle git una volta sola');
+    assert.deepEqual(s.permissions, { allow: ['Bash(ls)', ...REGOLE_GIT], deny: ['Bash(rm:*)', ...STRUMENTI_SPENTI] },
+      'le regole dell utente restano, quelle git e gli strumenti spenti una volta sola');
     assert.deepEqual(s.env, { MIO: '1', ...AMBIENTE }, 'FORCE farebbe ignorare a Claude Code il modello deciso dal server');
     assert.deepEqual(s.hooks.PreToolUse[0], altrui);
-    for (const [ev, matcher] of [['PreToolUse', MATCHER_PRIMA], ['PostToolUse', 'Agent|Task'], ['ConfigChange', undefined]]) {
+    const cmd = comando({ sessione: 's2', creato: 20, registro: join(dir, FILE_REGISTRO) });
+    const attese = {
+      PreToolUse: [[MATCHER_PRIMA, cmd], [MATCHER_FERMATA, comandoFermata({ sessione: 's2', creato: 20, registro: join(dir, FILE_REGISTRO) })]],
+      PostToolUse: [['Agent|Task', cmd]],
+      ConfigChange: [[undefined, cmd]],
+    };
+    for (const [ev, voci] of Object.entries(attese)) {
       const nostri = s.hooks[ev].filter((g) => g.hooks.some((h) => h.command.includes(ETICHETTA)));
-      assert.equal(nostri.length, 1, `${ev}: una voce sola anche dopo due installazioni`);
-      assert.equal(nostri[0].matcher, matcher);
-      assert.equal(nostri[0].hooks[0].command, comando({ sessione: 's2', creato: 20, registro: join(dir, FILE_REGISTRO) }));
+      assert.deepEqual(nostri.map((g) => [g.matcher, g.hooks[0].command]), voci, `${ev}: le nostre voci una volta sola anche dopo due installazioni`);
     }
   } finally { togliCartella(dir); }
+});
+
+// Un deny senza argomento toglie lo strumento a tutti i sotto-agenti del giro (#3246): solo quelli che nessun ruolo usa.
+test('strumenti spenti: nessuno serve a un ruolo, a un agente o al lavoro di tutti i giorni', () => {
+  const indispensabili = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent', 'Task', 'TaskStop', 'Skill', 'ToolSearch',
+    'Monitor', 'SubagentHandback', 'mcp__claude-code-remote__add_repo'];
+  for (const n of indispensabili) assert.ok(!STRUMENTI_SPENTI.includes(n), `${n} serve ai ruoli: non si spegne`);
+  for (const n of STRUMENTI_SPENTI) assert.match(n, /^[A-Za-z_-]+$/, `${n}: una regola senza argomento, o non toglie lo strumento`);
+  // Le notifiche i ruoli le nominano per vietarle; gli altri non li nominano affatto.
+  const nominabili = new Set(['PushNotification', 'SendUserFile']);
+  const testi = [join(RADICE, 'routines', 'roles'), join(RADICE, '.claude', 'agents')]
+    .flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => [f, readFileSync(join(d, f), 'utf8')]));
+  for (const [f, t] of testi) {
+    for (const n of STRUMENTI_SPENTI.filter((x) => !nominabili.has(x))) {
+      assert.ok(!new RegExp(`\\b${n}\\b`).test(t), `${f} nomina ${n}, che nel giro è spento: toglilo da STRUMENTI_SPENTI o dal testo`);
+    }
+  }
 });
 
 // Una regola a prefisso, come la legge Claude Code: `Bash(x:*)` vale per x e per x seguito da altro.
@@ -360,7 +536,7 @@ test('permessi git: dopo l installazione fetch, rebase e merge restano coperti a
 });
 
 test('cablaggio: il preflight passa il clone del server a chi installa i permessi, e gli strumenti fissati per la veglia', () => {
-  const src = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const src = sorgenteDispatch(RADICE);
   assert.match(src, /installaCecita\(\{[^}]*clone: cartellaCloneServer\(\)/);
   assert.match(src, /installaCecita\(\{[^}]*strumenti: tools/);
   const dir = cartellaTemporanea('filo-cieco-strumenti-');
@@ -386,8 +562,8 @@ test('installa: cartella mancante la crea; un file illeggibile non lo riscrive e
   } finally { togliCartella(base); }
 });
 
-test('variabili: niente FORCE, opus solo come default di chi lancia senza dirlo, niente copie, profondità fissata a 3', () => {
-  assert.deepEqual(AMBIENTE, { CLAUDE_CODE_SUBAGENT_MODEL: 'opus', CLAUDE_CODE_FORK_SUBAGENT: '0', CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: '3' });
+test('variabili: niente FORCE, opus solo come default di chi lancia senza dirlo, niente copie, profondità fissata a 3, compattazione a 400k', () => {
+  assert.deepEqual(AMBIENTE, { CLAUDE_CODE_SUBAGENT_MODEL: 'opus', CLAUDE_CODE_FORK_SUBAGENT: '0', CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: '3', CLAUDE_CODE_AUTO_COMPACT_WINDOW: '400000' });
   assert.deepEqual([...AMBIENTE_TOLTO], ['CLAUDE_CODE_SUBAGENT_MODEL_FORCE']);
 });
 
@@ -400,7 +576,7 @@ test('FORCE nell\'ambiente del processo: si riconosce come lo legge Claude Code,
   assert.equal(modelloForzato({}), '');
   assert.match(avvisoForzatura(env('1', 'sonnet')), /ogni sotto-agente gira su sonnet.*non si applica \(lo sforzo sì\).*variabili dell'ambiente cloud/);
   assert.equal(avvisoForzatura(env('0')), '');
-  const dispatch = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const dispatch = sorgenteDispatch(RADICE);
   const stampa = dispatch.indexOf('avvisoForzatura()');
   assert.ok(stampa > 0 && stampa < dispatch.indexOf("console.log('Le tue istruzioni:"), 'il preflight lo stampa prima delle istruzioni');
 });
@@ -445,7 +621,7 @@ test('cablaggio: il preflight installa prima di consegnare le istruzioni; nel pr
   }
   for (const [k, v] of Object.entries(AMBIENTE)) assert.equal(s.env[k], v, k);
   for (const k of AMBIENTE_TOLTO) assert.equal(k in s.env, false, `${k} nel progetto farebbe ignorare il modello deciso dal server`);
-  const dispatch = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const dispatch = sorgenteDispatch(RADICE);
   const chiamata = dispatch.indexOf('installaCecita({');
   assert.ok(chiamata > 0 && chiamata < dispatch.indexOf("console.log('Le tue istruzioni:"), 'il preflight installa prima di consegnare le istruzioni');
 });
@@ -514,7 +690,7 @@ test('i worker chiudono solo con FATTO, sia come ultimo testo sia come rapporto 
 });
 
 test('il preflight installa il gancio nelle impostazioni utente solo in cloud, mai sulla macchina dell\'owner', () => {
-  const src = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const src = sorgenteDispatch(RADICE);
   const chiamata = src.indexOf('installaCecita({');
   const guardia = src.lastIndexOf('sessioneCloud(process.env)', chiamata);
   assert.ok(chiamata > 0 && guardia > 0 && chiamata - guardia < 200, 'installaCecita deve stare dietro la guardia del cloud');

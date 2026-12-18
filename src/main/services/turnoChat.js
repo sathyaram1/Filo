@@ -6,6 +6,7 @@ const PageRead = require('./pageRead');
 const SegretiLetti = require('./segretiLetti');
 const ContatoriServizio = require('./contatoriServizio');
 const GiroAzioni = require('./giroAzioni');
+const Corsia = require('./corsiaVeloce');
 const ContestoFilo = require('./contestoFilo');
 const Compattazione = require('./compattazioneFilo');
 const RicordiFilo = require('./ricordiFilo');
@@ -14,21 +15,21 @@ const { ACTIONS, PROMPTS } = SN_CONST;
 const { MSG } = SN_MSG;
 const { TURNO_MUTO } = require('./contatori');
 const FiloChats = globalThis.SN_FILO_CHATS;       // #525 — archivio delle chat con Filo
-const ChatArchive = globalThis.SN_CHAT_ARCHIVE;   // #525 — titoli, tipi, ricerca (logica pura)
 const RispostaA = globalThis.SN_RISPOSTA_A;        // #1620 — la risposta di Filo che un messaggio cita
 const Fx = globalThis.SN_FX;
 const Calc = globalThis.SN_CALC;
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const FiloState = globalThis.SN_FILO_STATE;
 const Onboarding = globalThis.SN_ONBOARDING;
-const { cancelliAperti, broadcastToTabs } = require('./broadcast');
+const { cancelliDelModello, broadcastToTabs } = require('./broadcast');
 const { Schermo, unUsoContato, contaSe, winOf } = require('./handlersComuni');
 const { getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
-const { chiaveSchermo, ricordaLettoInChat, testoDiAltriNelleAzioni, linkCheChiedonoOk } = require('./porteUscita');
+const { chiaveSchermo, ricordaLettoInChat, testoDiAltriNelleAzioni, linkCheChiedonoOk, shellDeiComandi } = require('./porteUscita');
 const {
   fontiDellaChat, segnaFonteLetta, segnaFonte, classeLettaDelCompito, LETTURE_DI_UNA_NUOVA, executeFiloAction,
 } = require('./autonomiaFonti');
 const PerimetroCompiti = require('./perimetroCompiti');
+const LavoroFuori = require('./altreApp/lavoroFuori');
 const {
   esitoNonDisponibile, RISPOSTA_PROXY_NON_DISPONIBILE, SOLLECITO_DOPO_RIFIUTO, giroDiSoliBottoni, RISPOSTA_FRA_LE_NOTE,
   unisciTesti, ARGOMENTI_TAGLIATI, soloLetture, fraseSenzaRisposta, rilettura, lettureDeiGettoni, notaDeiGettoni,
@@ -36,6 +37,7 @@ const {
   maybeAutoFeedback, editorFileSummariesList,
 } = require('./osservazioniPerModello');
 const EsitiAPagine = require('./esitiAPagine');
+const { fileNominatiDallaRisposta, segnaSalvateNominate } = require('./nominatiDallaRisposta');
 const {
   noteProvenienzaImmagini, ricordaOrigineInChat, origineGiaLettaInChat, buildMessages, handleAIRequest,
   memoriaPerModello, compattaDaFermo, parteFissaChat, baseDellaChat,
@@ -208,107 +210,6 @@ function turnoDellaScheda(wcId, delta) {
 }
 const NOTA_SEGUITO ='[L\'utente ha scritto questo mentre lavoravi alla sua richiesta di prima.]';
 
-// I documenti trovati con CERCA_DOCUMENTI che la risposta nomina, come azioni APRI_FILE da aggiungere. Nessuna se il
-// modello ne ha già mostrato uno: la scelta è sua. Al massimo tre, nell'ordine in cui la risposta li nomina.
-// Nominato vuol dire il nome del file come parola a sé, non una parola comune che ci coincide («ricevuta» per
-// ricevuta.pdf: senza estensione vale solo un nome che non è una parola, come scan_00231), e non scartato («non X»).
-const NEGA_FILE = /(?<![\p{L}])(?:non|né|nè|ne'|not|anziché|anziche|invece di|piuttosto che)(?![\p{L}])[^.;:!?\n,(]{0,12}$/iu;
-function posizioneDelNome(testo, nome) {
-  for (let i = testo.indexOf(nome); i >= 0; i = testo.indexOf(nome, i + 1)) {
-    const prima = i > 0 ? testo[i - 1] : '';
-    const dopo = testo[i + nome.length] || '';
-    if (/[\p{L}\p{N}_]/u.test(prima) || /[\p{L}\p{N}_]/u.test(dopo)) continue;
-    const clausola = testo.slice(Math.max(0, i - 60), i).split(/[.;:!?\n,(]/).pop();
-    if (NEGA_FILE.test(clausola)) continue;
-    return i;
-  }
-  return -1;
-}
-function fileNominatiDallaRisposta(textReply, azioni) {
-  const testo = String(textReply || '').toLowerCase();
-  const lista = Array.isArray(azioni) ? azioni : [];
-  if (!testo || lista.some((x) => x && String(x.type || '').toUpperCase() === 'APRI_FILE')) return [];
-  const trovati = [];
-  for (const x of lista) {
-    if (!x || String(x.type || '').toUpperCase() !== 'CERCA_DOCUMENTI' || !x._output) continue;
-    for (const r of Array.isArray(x._output.risultati) ? x._output.risultati : []) {
-      if (!r || !r.percorso || trovati.some((o) => o.r.percorso === r.percorso)) continue;
-      const nome = String(r.nome || '').toLowerCase();
-      const senzaEstensione = nome.replace(/\.[^.]+$/, '');
-      let i = nome.length >= 3 ? posizioneDelNome(testo, nome) : -1;
-      if (i < 0 && senzaEstensione.length >= 5 && /[^\p{L}\s]/u.test(senzaEstensione)) i = posizioneDelNome(testo, senzaEstensione);
-      if (i >= 0) trovati.push({ r, i });
-    }
-  }
-  return trovati.sort((a, b) => a.i - b.i).slice(0, 3)
-    .map(({ r }, k) => ({ type: 'APRI_FILE', percorso: r.percorso, etichetta: r.nome, _callId: `trovato_${k}` }));
-}
-
-// #845 — le pagine trovate con CERCA_SALVATE che la risposta nomina diventano bottoni sotto la risposta, nell'ordine in
-// cui le nomina (`_output.nominate`). Nominata vuol dire il titolo, un suo pezzo di almeno due parole fra « - », « | » o
-// «: », l'indirizzo o una parola lunga del titolo che le altre trovate non hanno (i modelli accorciano e raccontano);
-// non scartata («non X»), né già aperta. Una sola trovata, e una risposta che non dice di no: è lei.
-function nomiDellaSalvata(p, piano) {
-  const titolo = piano(p.title);
-  const nomi = titolo.length >= 4 ? [titolo] : [];
-  for (const pezzo of titolo.split(/\s[-–—|·:]\s|:\s/)) {
-    const t = pezzo.trim();
-    if (t !== titolo && t.length >= 8 && t.includes(' ')) nomi.push(t);
-  }
-  const indirizzo = piano(String(p.url || '').replace(/^https?:\/\//i, '').replace(/\/+$/, ''));
-  if (indirizzo.length >= 6) nomi.push(indirizzo);
-  return nomi;
-}
-// Parole che una risposta sulle pagine salvate dice comunque («salvata il 3 ottobre», «eccola»): non nominano nessuna.
-const PAROLE_DELLA_RISPOSTA = new Set([
-  'salvata', 'salvato', 'salvate', 'salvati', 'pagina', 'pagine', 'trovata', 'trovato', 'trovate', 'trovati', 'aperta',
-  'aperto', 'aperte', 'ricerca', 'eccola', 'eccole', 'eccolo', 'gennaio', 'febbraio', 'aprile', 'maggio', 'giugno',
-  'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre', 'lunedi', 'martedi', 'mercoledi', 'giovedi',
-  'venerdi', 'sabato', 'domenica',
-]);
-const NEGA_RISPOSTA = /(?<![\p{L}])(?:non|nessun[aeo]?|niente|nulla)(?![\p{L}])/iu;
-function paroleSoloSue(p, pagine, cercate, piano) {
-  const parole = (s) => piano(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  const altre = new Set(pagine.filter((q) => q !== p).flatMap((q) => parole(q.title)));
-  return ChatArchive.terminiCheDistinguono(parole(p.title)).filter((w) => w.length >= 6 && !/^\d+$/.test(w)
-    && !PAROLE_DELLA_RISPOSTA.has(w) && !altre.has(w) && !cercate.some((c) => w.startsWith(c)));
-}
-function segnaSalvateNominate(textReply, azioni) {
-  const piano = (s) => ChatArchive.normalizeForSearch(String(s || '')).replace(/[«»"“”‘’*_`]/g, ' ').replace(/\s+/g, ' ').trim();
-  const testo = piano(textReply);
-  const lista = Array.isArray(azioni) ? azioni : [];
-  // Aperte o tolte nello stesso turno non sono più in lista: il loro bottone non aprirebbe niente.
-  const fuori = (x) => x && x._output && ((String(x.type || '').toUpperCase() === 'APRI_SALVATA' && x._output.aperta)
-    || (String(x.type || '').toUpperCase() === 'TOGLI_SALVATA' && x._output.tolta));
-  const aperte = new Set(lista.filter(fuori).map((x) => x._output.id));
-  // Due ricerche nello stesso turno possono trovare la stessa pagina: il bottone è uno.
-  const giaMostrate = new Set();
-  for (const x of lista) {
-    if (!x || String(x.type || '').toUpperCase() !== 'CERCA_SALVATE' || !x._output || !Array.isArray(x._output.pagine) || x._output.tolte) continue;
-    const trovate = [];
-    const pagine = x._output.pagine.filter((p) => p && p.id);
-    const cercate = (Array.isArray(x._output.cercatoCon) ? x._output.cercatoCon : String(x._output.cercato || '').split(/\s+/))
-      .map((w) => piano(w).replace(/[aeiou]$/, '')).filter((w) => w.length >= 3);
-    for (const p of pagine) {
-      if (aperte.has(p.id) || giaMostrate.has(p.id)) continue;
-      let i = -1;
-      const nomi = testo ? [...nomiDellaSalvata(p, piano), ...paroleSoloSue(p, pagine, cercate, piano)] : [];
-      for (const nome of nomi) {
-        const k = posizioneDelNome(testo, nome);
-        if (k >= 0 && (i < 0 || k < i)) i = k;
-      }
-      if (i >= 0) { trovate.push({ id: p.id, i }); giaMostrate.add(p.id); }
-    }
-    // Una pagina sola trovata con tutte le parole, e una risposta che la racconta senza nominarla né dire di no: è lei.
-    const sola = pagine.length === 1 && !x._output.allargata ? pagine[0] : null;
-    if (!trovate.length && sola && testo && !aperte.has(sola.id) && !giaMostrate.has(sola.id) && !NEGA_RISPOSTA.test(testo)) {
-      trovate.push({ id: sola.id, i: 0 });
-      giaMostrate.add(sola.id);
-    }
-    x._output.nominate = trovate.sort((a, b) => a.i - b.i).map((t) => t.id);
-  }
-}
-
 // `daModello`: il messaggio l'ha scritto un modello (un suggerimento della home), anche se parte dalla casella dell'utente.
 // #868 — quanto si aspettano i pezzi vecchi del filo: oltre, il turno parte senza (l'attesa è attrito).
 const ATTESA_RICORDI_MS = 2500;
@@ -344,18 +245,32 @@ async function handleFiloChat(richiesta) {
   // I contatori del turno (#1463): l'esito lo scrive il turno quando lo sa; un turno senza esito (il congedo
   // dell'intervista, che non chiama il modello) non si conta.
   const conto = contaSe('turnoChat', ACTIONS.FILO_CHAT) || TURNO_MUTO;
-  const volo = { accoglienza: false, turno: registraTurno(reqId, richiesta && richiesta.sender && richiesta.sender.wc), conto, esito: '' };
-  const scheda = idScheda(richiesta && richiesta.sender && richiesta.sender.wc);
+  const wc = richiesta && richiesta.sender && richiesta.sender.wc;
+  const volo = { accoglienza: false, turno: registraTurno(reqId, wc), conto, esito: '' };
+  // #782 — il compito che agisce nelle altre applicazioni: un messaggio dell'utente ne apre uno nuovo, un seguito lo continua.
+  volo.fuori = LavoroFuori.turno(LavoroFuori.chiaveDi({ chatId: richiesta && richiesta.chatId, sender: richiesta && richiesta.sender }), {
+    nuovo: !(richiesta && richiesta.internal),
+    // Fermato dalla striscia: la scheda chiude il filo come col suo quadrato, che poi rimanda lo stesso stop.
+    ferma: () => {
+      fermaFiloChat(reqId, wc);
+      try { if (wc && !wc.isDestroyed()) wc.send('filo:action', { reqId, kind: 'fermato' }); } catch (_) {}
+    },
+  });
+  const scheda = idScheda(wc);
   turnoDellaScheda(scheda, 1);
   try {
     // Un messaggio è un uso solo per le stime di costo, anche con più giri di strumenti (#819).
     const Costi = global.SN_COSTS;
     const turno = () => turnoFiloChat(richiesta, volo);
-    return await unUsoContato(ACTIONS.FILO_CHAT, () => (Costi && Costi.unUso ? Costi.unUso(ACTIONS.FILO_CHAT, turno) : turno()));
+    const r = await unUsoContato(ACTIONS.FILO_CHAT, () => (Costi && Costi.unUso ? Costi.unUso(ACTIONS.FILO_CHAT, turno) : turno()));
+    const fuori = volo.fuori.esito();
+    return fuori && r && typeof r === 'object' ? { ...r, fuori } : r;
   } catch (e) {
     volo.esito = 'errore';
+    try { const fuori = volo.fuori.esito(); if (fuori && e && typeof e === 'object') e.fuori = fuori; } catch (_) {}
     throw e;
   } finally {
+    volo.fuori.fine();
     try { conto.fine(volo.esito); } catch (_) {}
     if (volo.accoglienza) onbTurniInVolo -= 1;
     togliTurno(reqId, volo.turno);
@@ -364,10 +279,11 @@ async function handleFiloChat(richiesta) {
 }
 
 // La shell vera e le regole del livello, solo a modalità terminale accesa (#2986): il livello lo calcola sempre il main,
-// le regole servono al modello per scegliere la forma.
-function terminaleDelPrompt(settings) {
+// le regole servono al modello per scegliere la forma. La shell è quella che eseguirà i comandi, chiesta a chi la dà a
+// loro (#2986.1): un ripiego lì vale anche per il prompt.
+async function terminaleDelPrompt(settings) {
   if (!settings || !settings.terminal || !settings.terminal.enabled) return null;
-  const shell = require('./terminal').resolveShell(settings.terminal.shell);
+  const shell = await shellDeiComandi();
   const C = globalThis.SN_CMD_CLASSIFY;
   return { shell, regole: C && C.regoleInBreve ? C.regoleInBreve(shell) : '' };
 }
@@ -454,6 +370,9 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     turno.accoglienza = true;
     if (turno.fermato) onbBefore = await saveOnboarding(Onboarding.segnaFermato(onbBefore));
   }
+  // #1376 — la corsia veloce legge il messaggio mentre il turno si prepara, solo quando lo dice la sua regola.
+  const corsia = turno.ctrl && Corsia.parte({ turnoDellUtente, messaggioDaFuori, accoglienza: onbActive, gettoni, citazione })
+    ? Corsia.avvia(userMessage, { signal: turno.ctrl.signal }) : null;
   if (onbActive && !internal && Onboarding.isExitRequest(onbBefore, userMessage)) {
     turno.chiuso = true;
     // «basta così» chiude qui, senza chiedere niente a nessuno. Il congedo è un
@@ -674,6 +593,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // rifà l'ultima richiesta della scheda; il testo di un suggerimento l'ha scritto un modello.
   const ultimaDellaScheda = conversazioneScheda.filter((m) => m && m.role !== 'filo' && !m.daModello).pop();
   let domandaDiAdesso = daModello ? '' : internal ? String((ultimaDellaScheda && ultimaDellaScheda.text) || '') : String(userMessage || '');
+  // La coda partita in questo turno: a turno chiuso, anche fallito, il tratto la tiene al suo posto (#1562.1).
+  const resiCoda = [];
   for (const m of codaScheda) {
     const role = m.role === 'filo' ? 'assistant' : 'user';
     const fuori = FCx.letturaDaFuori(m);
@@ -721,6 +642,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // Un turno senza niente da dire non va al modello (#1294).
     if (!String(msg.content || '').trim()) continue;
     threadMessages.push(msg);
+    resiCoda.push({ m, msg });
   }
   const indiceDomanda = threadMessages.length;
   const giaLetta = origineGiaLettaInChat(chatId);
@@ -784,7 +706,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Indice COMPATTO delle capacità, sempre in contesto: l'agente sa SE Filo fa una cosa
   // e chiede il dettaglio on-demand con CAPACITA_DETTAGLIO (F2).
   const Caps = globalThis.SN_CAPABILITIES;
-  const capacita = Caps ? Caps.renderIndexForPrompt(cancelliAperti()) : '';
+  const capacita = Caps ? Caps.renderIndexForPrompt(await cancelliDelModello()) : '';
   const Tools = globalThis.SN_ACTION_TOOLS;
   // Gli stessi per ogni utente, sistema e ruolo: stanno in testa alla richiesta, e un byte diverso rompe la cache da lì.
   const tools = Tools ? Tools.definitions() : null;
@@ -805,7 +727,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     let diario = '';
     try { diario = await Compattazione.sezione(incognitoTurno); } catch (e) { console.warn('[Filo] diario del filo non letto:', e?.message || e); }
     let terminale = null;
-    try { terminale = terminaleDelPrompt(await getEffectiveSettings()); } catch (_) {}
+    try { terminale = await terminaleDelPrompt(await getEffectiveSettings()); } catch (_) {}
     return TV.sezioniUtente({
       sistema: process.platform, capacita, stile: (settingsChat && settingsChat.agentStyle) || '', modelName: nomeModello,
       profilo, preferenze, espansioni, statoSezioni: sezioniDelTurno, cambi, files: fileSummaries, filesList: fileList, filo: diario,
@@ -1000,13 +922,16 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       ricordi, dopo: [origineImmagini, gettoniLetti, giaLetta], immagini: imageList,
     });
     if (resa) threadMessages[indiceDomanda] = resa;
-  } else if (ricordi.length && threadMessages[indiceDomanda]) {
-    // Una domanda che il filo non ha (senza chat): i ricordi le stanno in testa lo stesso.
+  } else if (threadMessages[indiceDomanda]) {
+    // Una domanda che il filo non ha (senza chat, la ripresa dopo l'OK): i ricordi le stanno in testa lo stesso, e gli
+    // esiti cambiati dopo un turno passato si leggono senza consumarli, li fissa la domanda dopo (#1562.1).
+    const testa = [filo && filo.tardive, ricordi.length ? globalThis.SN_FILO_CONTESTO.rendiRicordi(ricordi) : ''].filter(Boolean).join('\n\n');
     const d = threadMessages[indiceDomanda];
-    const r = globalThis.SN_FILO_CONTESTO.rendiRicordi(ricordi);
-    threadMessages[indiceDomanda] = typeof d.content === 'string'
-      ? { ...d, content: `${r}\n\n${d.content}` }
-      : { ...d, content: [{ type: 'text', text: r }, ...d.content] };
+    if (testa) {
+      threadMessages[indiceDomanda] = typeof d.content === 'string'
+        ? { ...d, content: `${testa}\n\n${d.content}` }
+        : { ...d, content: [{ type: 'text', text: testa }, ...d.content] };
+    }
   }
   // #868.7 — la finestra del modello che risponde: quella detta da un rifiuto, o quella del listino di OpenRouter (il
   // modello che ha servito il giro, poi il primo della catena). Null se non si sa: vale il tetto in token.
@@ -1109,15 +1034,21 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     const eccesso = FC.eccessoNellaFinestra({ finestra, caratteri, risposta: tettoRispostaChat, margine: FC.MARGINE_PAGINE });
     if (eccesso > 0 && eccesso <= altre) lasciaFuoriPagine(eccesso);
   };
-  // Le letture rimaste fuori a fine turno, per la frase sotto la risposta: non quelle rilette poi per intero.
+  // Le letture del turno per la frase sotto la risposta: non quelle rilette poi per intero. Ci sono anche i pezzi arrivati
+  // interi (`intera`): la frase conta le pagine, e di una letta a pezzi ne è arrivata una parte (#1596.5).
   const pagineLasciate = () => {
-    const chiave = (p) => {
-      const o = p.x.res.output;
-      return `${p.tipo}|${o.url || o.pageRead || o.path || o.documentRead || o.fileRead || ''}|${Number(o.da) || 0}`;
-    };
-    const intere = new Set(pagineLette.filter((p) => !Number.isFinite(p.x.res.output.tenuti)).map(chiave));
-    return pagineLette.filter((p) => Number.isFinite(p.x.res.output.tenuti) && !intere.has(chiave(p)))
-      .map((p) => ({ url: p.tipo === 'pagina' ? (p.x.res.output.url || p.x.res.output.pageRead || '') : '', parziale: p.x.res.output.tenuti > 0, tipo: p.tipo }));
+    const origine = (p) => { const o = p.x.res.output; return String(o.url || o.pageRead || o.path || o.documentRead || o.fileRead || ''); };
+    const chiave = (p) => `${p.tipo}|${origine(p)}|${Number(p.x.res.output.da) || 0}`;
+    const intera = (p) => !Number.isFinite(p.x.res.output.tenuti);
+    const intere = new Set(pagineLette.filter(intera).map(chiave));
+    return pagineLette.filter((p) => intera(p) || !intere.has(chiave(p)))
+      .map((p) => ({
+        url: p.tipo === 'pagina' ? (p.x.res.output.url || p.x.res.output.pageRead || '') : '',
+        origine: origine(p),
+        tipo: p.tipo,
+        parziale: p.x.res.output.tenuti > 0,
+        ...(intera(p) ? { intera: true } : {}),
+      }));
   };
   // #1475.1, #2885 — un file dell'Editor o un documento oltre il tetto di una lettura: lo dice Filo sotto la risposta, non
   // il modello se vuole.
@@ -1152,9 +1083,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   };
   const stringiDopoRifiuto = async (e) => {
     const FC = globalThis.SN_FILO_CONTESTO;
-    // Un rifiuto dato dal tetto della risposta non si cura stringendo la conversazione, salvo `stringibile`: lì
-    // accorciare il tratto basta e non chiede niente all'utente.
-    const rifiuto = e?.code !== 'TETTO_RISPOSTA' || e?.stringibile ? FC.troppoLungo(e) : null;
+    const rifiuto = FC.rifiutoDaStringere(e);
     if (!rifiuto) return false;
     if (rifiuto.max) finestreNote.set(modelloChat, rifiuto.max);
     let inviati = [];
@@ -1239,6 +1168,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   let interrotta = false;
   // Il tetto ha tagliato i dati di un'azione: la risposta lo dice con la sua frase, che il modello rilegge (#1302).
   let azioneTagliata = false;
+  let tettoPassi = false;
   // Il primo giro che risponde porta nella cronologia anche l'attesa prima del modello: chi aspetta la vive (#1097.1).
   let tempiPrima = { preparazioneMs: Date.now() - inizioTurno, ...(attesePrimaDelModello || {}) };
   try {
@@ -1251,21 +1181,21 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       const prossima = filo && tettiChat ? ultimaStima : await stimaRichiesta();
       if (!globalThis.SN_FILO_CONTESTO.giroNelBudget({ spesi: tokenDelTurno, prossima, budget: budgetDelTurno(), primo: round === 1 })) break;
       tokenDelTurno += Math.max(globalThis.SN_FILO_CONTESTO.GIRO_MIN, prossima || 0);
-      if (Calc) {
-        const esempi = [SN_CONST.NUMERI_NEL_MARKER];
-        numeriScritti = [...Calc.numeriScrittiIn(paroleUtente, esempi), ...Calc.numeriLettiIn([...conversazioneScheda, ...threadMessages], esempi)];
-      }
+      if (Calc) numeriScritti = Calc.numeriDellaConversazione(paroleUtente, [...conversazioneScheda, ...threadMessages]);
       // La scheda scrive la riga del ripiego sotto la risposta: niente avviso in più (#662).
-      const giro = () => handleAIRequest({
+      const giro = (o = {}) => handleAIRequest({
         action: ACTIONS.FILO_CHAT,
         payload: { ...payloadBase, threadMessages },
         origin: 'filo:chat', conSeguito: true,
-        onReasoning, onText, onToolCall, tools, signal: turno.ctrl.signal, tempiPrima,
+        onReasoning, onText, onToolCall, tools, signal: turno.ctrl.signal, tempiPrima, ...o,
       });
       const KW = global.SN_WALLET_MAIN;
+      const conRipiego = (o) => (KW && KW.conRipiegoDetto ? KW.conRipiegoDetto(() => giro(o)) : giro(o));
       scrittoNelGiro = '';
       try {
-        r = await (KW && KW.conRipiegoDetto ? KW.conRipiegoDetto(giro) : giro());
+        r = await (round === 1 && corsia && !turno.seguiti.length
+          ? Corsia.gareggia(corsia, conRipiego, { onReasoning, onText, onToolCall, signal: turno.ctrl.signal })
+          : conRipiego());
         // Finito il giro, il suo testo è risposta o nota di lavoro: lo tiene `risposta` o `notes`.
         scrittoNelGiro = '';
       } catch (e) {
@@ -1415,6 +1345,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       });
       idChiamate.chiudiGiro();
       if (partite.fermato) { fermato = true; break; }
+      // #782 — al tetto dei passi nelle altre applicazioni il modello non riparte: decide l'utente, Continua o Basta così.
+      if (volo.fuori && volo.fuori.alTetto()) { tettoPassi = true; exhausted = false; break; }
       // Un comando secco riuscito o fermo sulla conferma parla da sé (#1130): niente secondo giro. Solo al primo giro con
       // azioni: dopo una lettura il modello ha ancora da dire cosa ha trovato. L'intervista finisce ogni turno con una battuta.
       // Un seguito (#1296) scritto durante il passo, o letto prima di una chiamata che ha risposto solo con azioni
@@ -1494,6 +1426,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   } finally {
     turno.chiuso = !fermato;
     togliTurno(reasoningReqId, turno);
+    if (filo && typeof filo.fissaCoda === 'function') filo.fissaCoda(resiCoda);
   }
   const azioniNelGiro = renderedActions.length;
   // Quello che l'ultimo giro ha letto vale per il messaggio dopo, che eredita da qui il perimetro dichiarato.
@@ -1569,7 +1502,11 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     }
     textReply = unisciTesti([...risposta, sepolta, textReply]);
   }
-  if (mutoDopoLetture) {
+  if (tettoPassi) {
+    // Per i contatori è un tetto come quello dei giri (elenco chiuso anche sul server); la scheda ci mette «Basta così».
+    senzaRisposta = { passi, motivo: 'tetto_giri', tettoPassi: true };
+    textReply = unisciTesti([textReply, LavoroFuori.fraseTetto(volo.fuori.passiFatti())]);
+  } else if (mutoDopoLetture) {
     senzaRisposta = { passi, motivo: 'muto_dopo_letture' };
     textReply = unisciTesti([textReply, fraseSenzaRisposta(passi)]);
   }
@@ -1604,7 +1541,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // scritta nella stessa bolla invece di doverla chiedere.
   let proposal = internal || sitoOsservato
     ? null // turno di prosecuzione automatica o testo di una scheda osservata: non è l'utente che chiede
-    : maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory });
+    : await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory });
   if (proposal && proposal._unaVolta) {
     let versione = '';
     try { versione = require('electron').app.getVersion(); } catch (_) {}
@@ -1618,7 +1555,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     const conContesto = { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, dentroPerimetro: false, chiesta: false, nelFilo: 'segnalazione', chatNelFilo: chatId || '', compito };
     let res = await executeFiloAction(proposal, conContesto);
     if (res.output && res.output.blocked === 'segreto') {
-      proposal = maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory, citaRisposta: false });
+      proposal = await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory, citaRisposta: false });
       res = proposal ? await executeFiloAction(proposal, conContesto) : { kept: false };
       if (res.output && res.output.blocked === 'segreto') { proposal = null; res = { kept: false }; }
     }

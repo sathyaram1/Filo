@@ -14,6 +14,8 @@
   // dello spazio; /incognito no: da quale strada parte una finestra in incognito non esce.
   const COMANDI = Object.freeze(['home', 'clear', 'clear_all', 'kill', 'newtab', 'models', 'modelli', 'sicurezza', 'preferenze',
     'editor', 'feedback', 'pulisci', 'pulizia', 'riordina', 'set', 'invito', 'users', 'gift', 'help']);
+  // Comandi tolti che restano fra i nomi ammessi: le regole già pubblicate li elencano e una versione vecchia li manda.
+  const COMANDI_RITIRATI = Object.freeze(['gift']);
   const nomeComando = (chiave) => String(chiave || '').replace(/^\//, '').replace(/ /g, '_');
   // «sito_diretto»: «/dominio»; «shell»: un comando della modalità terminale; «sconosciuto_inviato»: un «/qualcosa» rosso
   // mandato lo stesso al modello.
@@ -257,7 +259,7 @@
 
   global.SN_CONTATORI_HOME_PAGINA = {
     VERSIONE, COLLEZIONE, CAMPI, MAPPE, FORME, TETTI, CHIAVI_FORMA, PASSI_PREVISTI, FORMA_PASSO,
-    COMANDI, STRADE, NON_RISOLTO, SCELTE_NON_RISOLTO, FASCE_RISULTATI, TIPI_RISULTATO, FASCE_POSIZIONE, FASCE_TEMPO,
+    COMANDI, COMANDI_RITIRATI, STRADE, NON_RISOLTO, SCELTE_NON_RISOLTO, FASCE_RISULTATI, TIPI_RISULTATO, FASCE_POSIZIONE, FASCE_TEMPO,
     VUOTA_RIPETUTA, RIPETUTA_MS, ASSESTATA_MS, FASCE_PEZZI, RIAPERTA, COMPLETA, TIPI_PROPOSTA, ESITI_PROPOSTA, COME_EMAIL, AUTOMATISMI,
     DISFACIBILI,
     nomeComando, passi, chiaviDi, fasciaIn, chiaveComando, chiaveProposta,

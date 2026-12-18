@@ -233,7 +233,9 @@ test('#1373 un no alla conferma non richiama il modello, e al messaggio dopo il 
   await chiedi(page, 'lascia stare, dimmi l\'ora');
   await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBe(2);
   const ch = await chiamateAlModello(app);
-  expect(rispostaA(ch[1], 'accendi il terminale'), 'il modello sa del no').toMatch(/detto NO alla conferma[\s\S]*terminale/i);
+  // Il no arriva in coda, nella domanda dopo: il turno della proposta resta com'era (#1562.1).
+  const domanda = ch[1].filter((m) => m.role === 'user').at(-1);
+  expect(JSON.stringify(domanda.content), 'il modello sa del no').toMatch(/Dopo la tua risposta[\s\S]*detto NO alla conferma[\s\S]*terminale/i);
   await ripristina(app);
 });
 

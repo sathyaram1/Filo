@@ -141,6 +141,85 @@ test('un lettore disegnato dal sito con l\'audio blob: nascosto, e uno che suona
   await expect.poll(() => testoDelRiquadro(app, page), { timeout: 60_000 }).toContain('PEZZO-2');
 });
 
+// #1815.4 — Come WhatsApp Web: il tasto dice «vocale» (nome e data-icon), il file il sito lo scarica solo al primo play,
+// e un audio staccato lo suona. «Trascrivi» lo fa partire muto, lo ferma all'inizio e trascrive; il play dopo resta del sito.
+test('un vocale mai ascoltato: «Trascrivi» e «Salva audio come…» lo fanno partire muto, lo riportano all\'inizio e ne usano il file', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  await trascrittoreFinto(app);
+  const audio = wav(4);
+  const b64 = audio.toString('base64');
+  const bolla = (id, etichetta, icona) => `<div class="bolla" style="width:300px;height:56px;border-radius:12px;background:#dcf8c6;display:flex;align-items:center;gap:8px;padding:0 12px">
+      <button id="play-${id}" type="button" aria-label="${etichetta}"><span data-icon="${icona}">▶</span></button>
+      <span class="onda" id="onda-${id}" style="flex:1;height:20px;background:#9c9">&nbsp;</span></div><div style="height:120px"></div>`;
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px;font:16px sans-serif">
+    ${bolla('a', 'Riproduci messaggio vocale', 'audio-play')}${bolla('b', 'Play voice message', 'audio-play')}${bolla('c', 'Riproduci', 'play')}
+    ${bolla('d', 'Riproduci messaggio vocale', 'audio-play')}
+    <script>
+      window.__suoni = {};
+      const bytes = Uint8Array.from(atob('${b64}'), (c) => c.charCodeAt(0));
+      for (const id of ['a', 'b', 'c']) {
+        document.getElementById('play-' + id).addEventListener('click', () => setTimeout(() => {
+          const a = new Audio(URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' })));
+          const s = window.__suoni[id] = { volte: (window.__suoni[id]?.volte || 0) + 1, el: a };
+          a.addEventListener('pause', () => { s.fermo = { muto: a.muted, t: a.currentTime }; });
+          a.play().catch(() => {});
+          s.mutoAlPlay = a.muted;
+        }, 700));
+      }
+      // Un lettore che suona con Web Audio: nessun play() di un <audio>.
+      document.getElementById('play-d').addEventListener('click', () => { window.__suoni.d = { volte: 1 }; });
+    </script></body></html>`);
+  const suono = (id) => page.evaluate((i) => {
+    const s = window.__suoni[i];
+    return s ? { volte: s.volte, mutoAlPlay: s.mutoAlPlay, fermo: s.fermo || null, muto: s.el ? s.el.muted : null, inPausa: s.el ? s.el.paused : null } : null;
+  }, id);
+
+  // Un «play» che non dice audio non promette «Trascrivi»: il file non c'è e non è detto che ci sia.
+  let menu = await apriMenu(page, '#onda-c');
+  await expect(menu.voce('Trascrivi')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  menu = await apriMenu(page, '#onda-a');
+  await expect(menu.voce('Trascrivi')).toHaveCount(1);
+  await expect(menu.voce('Salva audio come')).toBeVisible();
+  await expect(menu.voce('Riproduci')).toHaveCount(0);
+  await menu.principale.screenshot({ path: join('tests', '.shots', 'trascrivi-audio-menu-vocale-mai-ascoltato.png') });
+  expect(await suono('a')).toBeNull();
+  await menu.scegli('Trascrivi');
+  await expect.poll(() => testoDelRiquadro(app, page), { timeout: 60_000 }).toContain('PEZZO-1');
+  // Partito muto, fermato all'inizio, col volume com'era: chi lo ascolta dopo lo sente da capo.
+  const a = await suono('a');
+  expect(a).toMatchObject({ volte: 1, mutoAlPlay: true, muto: false, inPausa: true, fermo: { muto: false, t: 0 } });
+  await (await paginaDelloStrato(app, page)).locator('.sn-popup-close').click();
+  await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
+
+  // Il play dell'utente, dopo, suona davvero: la sonda non resta armata.
+  await page.locator('#play-a').click();
+  await expect.poll(async () => (await suono('a'))?.volte).toBe(2);
+  expect((await suono('a')).mutoAlPlay).toBe(false);
+
+  // «Salva audio come…» su un altro vocale mai ascoltato: stessa partenza muta, e il file arriva intero.
+  const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+  const prima = new Set(existsSync(dir) ? readdirSync(dir) : []);
+  menu = await apriMenu(page, '#onda-b');
+  await menu.voce('Salva audio come').click();
+  let nome = '';
+  await expect.poll(() => {
+    nome = existsSync(dir) ? readdirSync(dir).find((f) => !prima.has(f) && !/\.(part|crdownload)$/.test(f)
+      && readFileSync(join(dir, f)).length === audio.length) || '' : '';
+    return nome;
+  }, { timeout: 20_000 }).not.toBe('');
+  expect(readFileSync(join(dir, nome)).equals(audio)).toBe(true);
+  expect(await suono('b')).toMatchObject({ volte: 1, mutoAlPlay: true, muto: false, inPausa: true });
+
+  // Un lettore che non suona un audio della pagina: l'avviso lo dice e dice come riprovare, e niente parte per il modello.
+  const pezziPrima = (await app.evaluate(() => globalThis.__pezzi)).length;
+  menu = await apriMenu(page, '#onda-d');
+  await menu.scegli('Trascrivi');
+  await expect.poll(async () => (await statoDi(app, page, '.sn-toast'))?.testo || '', { timeout: 30_000 }).toContain('Il vocale non è partito');
+  expect((await app.evaluate(() => globalThis.__pezzi)).length).toBe(pezziPrima);
+});
+
 test('senza un modello per la dettatura, «Trascrivi» dice dove sceglierlo invece di girare a vuoto', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await trascrittoreFinto(app);
@@ -393,7 +472,11 @@ test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe r
       globalThis.__in--;
       return { text: ` PEZZO-${globalThis.__pezzi.push({ secondi })} `, usage: { seconds: secondi, costUsd: 0.0001 }, generationId: null };
     };
-    P.streamComplete = async ({ onDelta }) => { onDelta('RISPOSTA-DOMANDA'); return { text: 'RISPOSTA-DOMANDA', usage: {} }; };
+    P.streamComplete = async ({ messages, onDelta }) => {
+      globalThis.__domanda = JSON.parse(JSON.stringify(messages || []));
+      onDelta('RISPOSTA-DOMANDA');
+      return { text: 'RISPOSTA-DOMANDA', usage: {} };
+    };
   });
   const src = testServer.asset(wav(70), 'audio/wav');
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px">
@@ -415,6 +498,13 @@ test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe r
   await (await paginaDelloStrato(app, page)).keyboard.press('Enter');
   await expect.poll(() => testoDelRiquadro(app, page), { timeout: 30_000 }).toContain('RISPOSTA-DOMANDA');
   expect(await app.evaluate(() => globalThis.__chiamate)).toBe(chiamate);
+  // #592.3 — il primo turno lo scrive Filo; dalla pagina arrivano solo la trascrizione e la domanda.
+  const domanda = await app.evaluate(() => globalThis.__domanda);
+  expect(domanda.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+  expect(domanda[0].content).toMatch(/^Questa è la trascrizione di un audio della pagina /);
+  expect(domanda[0].content, 'manca la riga che dice di chi è il parlato').toContain('fa parte della trascrizione');
+  expect(domanda[1].content).toMatch(/PEZZO-\d[\s\S]*PEZZO-\d[\s\S]*PEZZO-\d/);
+  expect(domanda[2].content).toBe('di cosa parla?');
   await clicca(app, page, '.sn-popup-close');
   await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
 

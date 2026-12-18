@@ -59,6 +59,13 @@ test('dalla chat: la ricetta salvata torna col suo bottone, che la apre e la tog
     expect(esito).toContain('(2 su 3)');
     await page.screenshot({ path: 'tests/.shots/salvate-chat-bottone.png' });
 
+    // «Copia link» passa da Condividi (#3069.1): l'indirizzo negli appunti, detto.
+    await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+    await bottone.click({ button: 'right' });
+    await menuDi(page).scegli('Copia link');
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(RICETTA);
+    await expect(page.locator('.sn-toast').filter({ hasText: 'Copiato negli appunti' }).last()).toBeVisible();
+
     // Tasto destro: si apre tenendola in lista, come dal menu di «Aperti per dopo».
     await bottone.click({ button: 'right' });
     await menuDi(page).scegli('Apri e tienila in lista');
@@ -295,7 +302,7 @@ test('dalla chat: tolta e poi tolta per sempre, l\'«Annulla» dice che la pagin
     await annulla.click();
     const sparita = page.locator('.dash-action-btn', { hasText: 'Questa pagina non c’è più' });
     await expect(sparita).toHaveCount(1, { timeout: 5000 });
-    await expect(sparita).toBeDisabled();
+    await expect(sparita).toBeEnabled();
     await expect(sparita).toHaveAttribute('title', /tolta per sempre/);
     await expect(page.locator('.dash-action-btn', { hasText: 'non riuscito' })).toHaveCount(0);
     await page.screenshot({ path: 'tests/.shots/salvate-chat-annulla-sparita.png' });
@@ -335,6 +342,75 @@ test('dalla chat: tolta per sempre, risalvata e ritolta, l\'«Annulla» la rimet
     await expect(page.locator('.dash-action-btn', { hasText: 'non c’è più' })).toHaveCount(0);
     expect(await salvate(app)).toEqual([nuovoId, 'p2', 'p3']);
     expect(await tolteDi(app)).toEqual([]);
+  } finally {
+    await ripristina(app);
+  }
+});
+
+// #1282.3 — «non c'è più» vale per quel clic: la stessa pagina risalvata e ritolta torna fra le tolte, e l'«Annulla»
+// la rimette, anche dalla chat riaperta. Senza il lavoro il bottone restava grigio, anche dopo la riapertura.
+const chatCon = (app, testo) => app.evaluate(async (_e, t) => (await globalThis.SN_FILO_CHATS.list())
+  .find((c) => !c.app && c.messages.some((m) => m.text === t)) || null, testo);
+async function riapri(app, page, id, testo) {
+  await app.evaluate((_e, c) => globalThis.SN_CLOSE_FILO_CHAT(c), id);
+  await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(id)}`);
+  await expect(page.locator('.dash-bubble-user', { hasText: testo })).toBeVisible({ timeout: 8_000 });
+}
+test('dalla chat: dopo «non c\'è più» la pagina risalvata e ritolta si rimette, anche dalla chat riaperta', async ({ app, rete }) => {
+  test.setTimeout(90_000);
+  const { SALVATE, RICETTA } = pagineDi(rete);
+  await semina(app, SALVATE);
+  await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
+  const domanda = 'togli dalle salvate quella della carbonara';
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p1' }) }] },
+      { text: 'Tolta.' },
+    ]);
+    const page = await home(app);
+    await chiedi(page, domanda);
+    const bottone = page.locator('.dash-bubble-filo .dash-action-btn');
+    await expect(bottone).toHaveText('↺ Annulla', { timeout: 20_000 });
+    await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    expect((await app.evaluate(async () => globalThis.SN_SAVED_PAGES.dimentica('p1'))).ok).toBe(true);
+
+    await bottone.click();
+    await expect(bottone).toHaveText('↺ Questa pagina non c’è più', { timeout: 5000 });
+    await expect(bottone).toBeEnabled();
+
+    // Riaperta, la chat non ricorda la scritta: il bottone torna «Annulla», e un clic che non trova niente lo ridice.
+    const chat = await chatCon(app, domanda);
+    expect(chat).not.toBeNull();
+    await riapri(app, page, chat.id, domanda);
+    await expect(bottone).toHaveText('↺ Annulla', { timeout: 8_000 });
+    await expect(bottone).toBeEnabled();
+    await bottone.click();
+    await expect(bottone).toHaveText('↺ Questa pagina non c’è più', { timeout: 5000 });
+    expect(await salvate(app)).toEqual(['p2', 'p3']);
+
+    // Salvata di nuovo e tolta dalla lista: è fra le tolte, con un altro id, e il clic successivo la rimette.
+    const nuovoId = await app.evaluate(async (_e, u) => {
+      const SP = globalThis.SN_SAVED_PAGES;
+      const voce = await SP.save({ url: u, title: 'Pasta alla carbonara classica romana - Cucina' });
+      await SP.remove(voce.id);
+      return voce.id;
+    }, RICETTA);
+    expect(await tolteDi(app)).toEqual([nuovoId]);
+    await riapri(app, page, chat.id, domanda);
+    await expect(bottone).toHaveText('↺ Annulla', { timeout: 8_000 });
+    await bottone.click();
+    await expect(bottone).toHaveText('↺ Rimessa in lista', { timeout: 5000 });
+    await expect(bottone).toBeDisabled();
+    expect(await salvate(app)).toEqual([nuovoId, 'p2', 'p3']);
+    expect(await tolteDi(app)).toEqual([]);
+    await page.screenshot({ path: 'tests/.shots/salvate-chat-annulla-ritrovata.png' });
+
+    // L'esito vero si ricorda: riaperta di nuovo, resta «Rimessa in lista».
+    await expect.poll(async () => {
+      await riapri(app, page, chat.id, domanda);
+      return bottone.textContent();
+    }, { timeout: 15_000 }).toBe('↺ Rimessa in lista');
+    await expect(bottone).toBeDisabled();
   } finally {
     await ripristina(app);
   }

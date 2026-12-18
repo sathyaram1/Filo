@@ -307,7 +307,7 @@
       { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
       { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html' },
       { type: 'separator' },
-      { label: 'Preferenze', icon: 'colorPicker', url: 'filo://preferences/preferences.html', predefinita: true },
+      { label: 'Preferenze', icon: 'options', url: 'filo://preferences/preferences.html', predefinita: true },
     ];
   }
 
@@ -486,7 +486,7 @@
           { label: 'Torna all\'accesso', icon: 'user', action: 'auth-signin' },
           { label: 'Lascia stare', icon: 'close', action: 'auth-lascia' },
           { type: 'separator' },
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
         ]);
         return;
@@ -503,7 +503,7 @@
           ...(authRemembered ? [] : [{ label: 'Accesso valido fino alla chiusura di Filo', disabled: true }]),
           { type: 'separator' },
           ...(googleNelleSchede ? [] : [{ label: 'Collega anche i prodotti Google', icon: 'user', action: 'collega-google' }]),
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
           { label: googleNelleSchede ? 'Esci da Filo (Google resta collegato)' : 'Esci da Filo', icon: 'close', action: 'auth-signout' },
         ]);
@@ -511,7 +511,7 @@
         showNativeMenu(accountBtn, [
           { label: 'Accedi con Google', icon: 'user', action: 'auth-signin' },
           { type: 'separator' },
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
         ]);
       }
@@ -1960,8 +1960,9 @@
     // Oltre il tetto aspettano le più vecchie: fuori vista e col tempo fermo, che parte intero quando tocca a loro.
     function disponi() {
       const live = vive();
-      if (live.length <= MAX_STACK) aperta = false;
-      const nascoste = aperta ? 0 : live.length - MAX_STACK;
+      const s = window.SN_AVVISI.inAttesa(live.length, MAX_STACK, aperta);
+      aperta = s.aperta;
+      const nascoste = s.attesa;
       live.forEach((c, i) => {
         const attesa = i < nascoste;
         if (attesa === (c.dataset.attesa === '1')) return;
@@ -2335,6 +2336,11 @@
               },
             };
           }
+          // #2398 — un dispositivo Bluetooth acceso: «Collega» o «Annulla»; esiti ed errori li dice il main con un altro avviso.
+          if (a && a.btAcceso && !a.onClick) {
+            const { id, fai } = a.btAcceso;
+            return { label: a.label, verbo: a.verbo, onClick: () => api.message({ type: 'bluetooth_acceso', id: String(id), fai: String(fai) }).catch(() => {}) };
+          }
           // #975 — la proposta del menu del sito: «Sì» lo mette al primo posto su quel sito, «Annulla» lo toglie.
           if (a && a.menuDelSito && !a.onClick) {
             const { sito, attivo } = a.menuDelSito;
@@ -2432,6 +2438,15 @@
             const url = a.apriFilo;
             return { label: a.label, onClick: () => api.tabs.open(url) };
           }
+          // #1509 — «Segnala» su un avviso di Filo: la segnalazione già scritta si apre in una home nuova.
+          if (a && typeof a.segnala === 'string' && a.segnala && !a.onClick && MSG_FILO.AVVISO_SEGNALA) {
+            const testo = a.segnala;
+            const fallito = (r) => NOTIFS.show((r && r.error) || 'Non sono riuscito ad aprire la segnalazione', { tipo: 'segnalazione_non_aperta' });
+            return {
+              label: a.label,
+              onClick: () => api.message({ type: MSG_FILO.AVVISO_SEGNALA, testo }).then((r) => { if (!r || r.ok === false) fallito(r); }, () => fallito(null)),
+            };
+          }
           // #1357.2 — il nome che Filo non ha saputo dare: la casella per scriverlo, nella pagina Download.
           if (a && a.rinominaDownloadId && !a.onClick) {
             const id = a.rinominaDownloadId;
@@ -2496,13 +2511,7 @@
     const ACTIVE = new Set(['progressing', 'paused']);
     const isActive = (r) => r && ACTIVE.has(r.state);
 
-    function fmtBytes(n) {
-      n = Number(n) || 0;
-      if (n < 1024) return `${n} B`;
-      if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-      if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-      return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-    }
+    function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
     function pct(r) {
       if (r.totalBytes > 0) return Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100));
       return null; // indeterminato (server senza Content-Length)

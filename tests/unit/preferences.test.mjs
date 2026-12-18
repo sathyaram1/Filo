@@ -122,6 +122,8 @@ test('parseItalianNumber: disambigua migliaia vs decimale', () => {
   assert.equal(p('1.5'), 1.5);      // decimale inglese (1 cifra dopo il punto)
   assert.equal(p('2.50'), 2.5);     // decimale inglese (2 cifre dopo il punto)
   assert.equal(p('42'), 42);
+  assert.equal(p('0.500'), 0.5);    // #1261.1: un primo gruppo che comincia per zero non è migliaia
+  assert.equal(p('-2.500'), -2500);
   assert.ok(Number.isNaN(p('tanto')));
   assert.ok(Number.isNaN(p('')));
 });
@@ -507,6 +509,24 @@ test('#1290 — i due valori delle sezioni chiuse stanno in un posto solo: chi l
   const da = cambi.indexOf("'traduzionePagina.nascoste'");
   const voce = cambi.slice(da, cambi.indexOf('livello', da));
   assert.doesNotMatch(voce, /\b(subito|apertura)\s*:|['"](subito|apertura)['"]/, 'il cambio delle sezioni chiuse riscrive a mano un valore');
+});
+
+test('#757 — gli accessi delle pagine che Filo legge: di serie senza, a parole e in Preferenze coi valori di constants.js', () => {
+  const C = globalThis.SN_CONST;
+  assert.equal(C.DEFAULT_SETTINGS.letturaPagineAccessi, C.ACCESSI_LETTURA.SENZA);
+  assert.equal(C.accessiLettura(undefined), 'senza');
+  assert.equal(C.accessiLettura('boh'), 'senza');
+  assert.equal(C.accessiLettura('con'), 'con');
+  assert.deepEqual(build('lettura_pagine_accessi', 'coi miei accessi').partial, { letturaPagineAccessi: 'con' });
+  assert.deepEqual(build('leggere le pagine coi miei accessi', 'no').partial, { letturaPagineAccessi: 'senza' });
+  assert.equal(build('lettura_pagine_accessi', 'boh'), null);
+  const html = readFileSync(join(__dirname, '..', '..', 'src', 'pages', 'preferences', 'preferences.html'), 'utf8');
+  const inizio = html.indexOf('id="letturaPagineAccessi"');
+  const tendina = html.slice(inizio, html.indexOf('</select>', inizio));
+  assert.doesNotMatch(tendina, /value=/);
+  assert.deepEqual([...tendina.matchAll(/data-modo="(\w+)"/g)].map((m) => m[1]).sort(), Object.keys(C.ACCESSI_LETTURA).sort());
+  // Ogni scelta porta accanto la sua stima: costo e tempo.
+  for (const o of tendina.split('<option').slice(1)) assert.match(o, /nessun costo, circa \d+ s a pagina/);
 });
 
 test('#1290.2 — il cambio delle sezioni chiuse si dice a parole per tutti e due i valori', () => {

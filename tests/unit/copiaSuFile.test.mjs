@@ -13,6 +13,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import { cartellaTemporanea, collegaCartella, collegaFile } from '../helpers/percorsi.mjs';
 
@@ -88,8 +89,13 @@ test('la copia della configurazione è UNA, condivisa dai due script che la legg
   const { join: unisci } = await import('node:path');
   const { fileURLToPath } = await import('node:url');
   const radice = fileURLToPath(new URL('../../', import.meta.url));
+  // verify-local legge i bilanci da lib/bilanci-del-giro.mjs, e la copia passa da lì.
+  const locale = () => {
+    const testo = leggi(unisci(radice, 'scripts', 'verify-local.mjs'), 'utf8');
+    return /from '\.\/lib\/bilanci-del-giro\.mjs'/.test(testo) ? leggi(unisci(radice, 'scripts', 'lib', 'bilanci-del-giro.mjs'), 'utf8') : testo;
+  };
   for (const nome of ['dispatch.mjs', 'verify-local.mjs']) {
-    assert.match(leggi(unisci(radice, 'scripts', nome), 'utf8'), /config-routine-copia/,
+    assert.match(nome === 'dispatch.mjs' ? sorgenteDispatch(radice) : locale(), /config-routine-copia/,
       `${nome} non passa dalla copia condivisa di config/routines`);
   }
 });

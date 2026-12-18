@@ -43,7 +43,7 @@
 //         il ruolo serve a chi guida per scegliere il tipo di worker PRIMA di lanciarlo. In tutte e due le forme
 //         registra la decisione per il gancio dell'orchestratore cieco, che mette modello e sforzo al lancio.
 //         Exit 0 = biglietto, 2 = niente da fare (anche: strumenti della sessione indietro rispetto a main, dal
-//         secondo biglietto in poi, senza chiamare il server), 3 = guasto (il giro si ferma).
+//         secondo biglietto in poi, o sessione cloud vicina alla fine, senza chiamare il server), 3 = guasto (il giro si ferma).
 //
 //   node scripts/routine-channel.mjs work <biglietto>
 //       → stampa il JSON del proprio lavoro { role, ... }.
@@ -71,7 +71,8 @@
 //         fetta (lib/aspetta-cartella.mjs). Exit 0 = nessun suo processo nella cartella né sotto-agente al lavoro,
 //         5 = lavorano ancora (si rilancia). Con 0 dice anche se finish:check è morto a metà (lib/corsa-controlli.mjs).
 //
-//   node scripts/routine-channel.mjs release <biglietto> --role <ruolo> [--guasto "motivo"] [--processo "domanda"] [--forza]
+//   node scripts/routine-channel.mjs release <biglietto> --role <ruolo> [--guasto "motivo"] [--processo "domanda"] [--ripresa "dove"] [--forza]
+//       → `--ripresa`: la sessione si spegne prima della fine del lavoro (#3108); il lavoro torna in coda dal ramo e dal piano.
 //       → `--processo`: un dubbio di processo (strumento, ordine, cosa fare di un rilievo) per il manutentore, non per
 //         l'owner: il lavoro resta fermo finché lui non risponde con una nota (SPEC-MANUTENTORE § 4).
 //       → exit 5, e niente rilasciato, se nella cartella lavora ancora qualcuno (#1480): per l'orchestratore un
@@ -173,7 +174,7 @@ import {
 import { accoda, chiSpinge, inviaSpinte, perAutore, rigaSpinte, spintaDi } from './lib/spinte.mjs';
 import { commitDelRamo } from './lib/biglietto-locale.mjs';
 import { copieInScena, spedibileSenzaCopie, escludiInLocale, installaControlloSpedizione, installaTraccia } from './lib/copie-di-dati.mjs';
-import { registraDecisione } from './lib/orchestratore-cieco.mjs';
+import { registraDecisione, segnaFermata, segnoDelBiglietto } from './lib/orchestratore-cieco.mjs';
 import { cloneDelBiglietto, rilancia } from './lib/worker-nel-clone.mjs';
 import { isRoutineInstance } from './lib/routine-role.mjs';
 import { leaseAtteso } from './lib/lease-atteso.mjs';
@@ -307,7 +308,7 @@ export function readTicketReply(status, body) {
     return out;
   }
   if (status === 200 && b.ok && b.work === false) return { outcome: 'nothing', reason: String(b.reason || '') };
-  return { outcome: 'fault', reason: String(b.reason || `http_${status}`) };
+  return { outcome: 'fault', reason: String(b.reason || `http_${status}`), ...fraseDelNo(b) };
 }
 
 /**
@@ -344,7 +345,7 @@ export async function probe(passphrase, opts) {
   const b = body || {};
   if (status === 200 && b.ok && b.work === true) return { outcome: 'work' };
   if (status === 200 && b.ok && b.work === false) return { outcome: 'nothing', reason: String(b.reason || '') };
-  return { outcome: 'fault', reason: String(b.reason || `http_${status}`) };
+  return { outcome: 'fault', reason: String(b.reason || `http_${status}`), ...fraseDelNo(b) };
 }
 
 /**
@@ -373,7 +374,7 @@ export async function work(t, opts) {
   }
   // Una risposta "riuscita" ma senza ruolo non è un lavoro: è una busta vuota,
   // e va trattata come guasto invece di essere consegnata a qualcuno.
-  return { ok: false, reason: String((body && body.reason) || (status === 200 ? 'busta_incompleta' : `http_${status}`)) };
+  return { ok: false, reason: String((body && body.reason) || (status === 200 ? 'busta_incompleta' : `http_${status}`)), ...fraseDelNo(body) };
 }
 
 // Gli id delle immagini del contratto #900: `sN` della segnalazione, `rK.j` della risposta K; con `uM.` davanti sono
@@ -405,7 +406,7 @@ export async function immagine(t, id, opts) {
   }
   // Un 200 senza voce è un server che non conosce la domanda (prima del deploy): non è un no.
   const outcome = classifyReply(status, body);
-  return { outcome: outcome === 'ok' ? 'fault' : outcome, reason: String((body && body.reason) || (outcome === 'ok' ? 'risposta_senza_immagine' : `http_${status}`)) };
+  return { outcome: outcome === 'ok' ? 'fault' : outcome, reason: String((body && body.reason) || (outcome === 'ok' ? 'risposta_senza_immagine' : `http_${status}`)), ...fraseDelNo(body) };
 }
 
 // I motivi per cui il battito NON va ritentato: il server ha guardato il
@@ -558,7 +559,7 @@ export async function heartbeat(t, opts = {}) {
   const { status, body } = await call('routineHeartbeat', { ticket: t, ...statoContenitore(opts), ...creditiDi(opts), ...(await attivitaDi(t, opts)) }, opts);
   if (status === 200 && body && body.ok) return { ok: true, expiresAt: body.expiresAt, avvisi: Array.isArray(body.avvisi) ? body.avvisi : [] };
   const reason = String((body && body.reason) || `http_${status}`);
-  return { ok: false, reason, final: BATTITO_FINITO.has(reason) };
+  return { ok: false, reason, final: BATTITO_FINITO.has(reason), ...fraseDelNo(body) };
 }
 
 /**
@@ -616,6 +617,13 @@ const ATTESA_SOPRA_S = 30;
 export const PROCESSO_MAX = 4000;
 // I ruoli il cui biglietto non porta un feedback (server: guasti.domandaDiProcesso lo vuole).
 export const RUOLI_SENZA_FEEDBACK = Object.freeze(['compito', 'risposta', 'smistamento', 'manutentore', 'orchestrator']);
+// Il dove-sono-arrivato di `release --ripresa` (#3108): il racconto sta nel piano, qui basta una riga per chi guarda.
+export const RIPRESA_MAX = 1000;
+
+/** La nota del rapporto per un rilascio alla fine della sessione. PURA. */
+export function notaRipresa(testo) {
+  return `ripresa: la sessione si spegne prima della fine del lavoro, rilascio senza esito per chi riprende dal ramo e dal piano. Dove sono arrivato: ${String(testo || '').trim()}`;
+}
 
 /** «131.2:120» (spesi e tetto, in dollari) → { usd, tettoUsd } per il server (#2303), o null se non si legge. PURA. */
 export function leggiOltreTetto(v) {
@@ -1142,6 +1150,19 @@ export function classifyReply(status, body) {
   return 'refused';
 }
 
+/** La frase che il server mette accanto al motivo di un no (numero e attesa di un tetto, #3166): {} se non c'è. PURA. */
+export function fraseDelNo(body) {
+  const d = body && body.detail ? String(body.detail) : '';
+  return d ? { detail: d } : {};
+}
+
+/** Motivo e frase del server in una riga: chi legge solo il motivo aspetta alla cieca (#3166). PURA. */
+export function motivoDetto(r) {
+  const reason = String((r && r.reason) || '');
+  const detail = String((r && (r.detail || (r.body && r.body.detail))) || '');
+  return detail ? `${reason}: ${detail}` : reason;
+}
+
 /** Le consegne dopo cui la punta è di chi consegna, come le conta il server (deliver.consegnaCheSpinge). PURA. */
 export function consegnaCheSpinge(intent, data) {
   return intent === 'fixed' || intent === 'verdict' || (intent === 'status' && !!data && data.status === 'revision_capability');
@@ -1387,7 +1408,7 @@ export async function sporca(t, motivo, opts) {
   const { status, body } = await call('routineSporca', { ticket: t, motivo: String(motivo || '') }, opts);
   if (status === 200 && body && body.ok) return { outcome: 'ok', fiducia: body.fiducia };
   if (status === 404) return { outcome: 'fault', reason: 'routineSporca non è ancora pubblicata sul server' };
-  return { outcome: status >= 500 || status === 0 ? 'fault' : 'refused', reason: String((body && body.reason) || `http_${status}`) };
+  return { outcome: status >= 500 || status === 0 ? 'fault' : 'refused', reason: String((body && body.reason) || `http_${status}`), ...fraseDelNo(body) };
 }
 
 /**
@@ -1418,6 +1439,29 @@ export function testoSegnalaRiuscita(body = {}) {
   return `OK: segnalazione ${dove} aperta (${body.fiducia === 'fidato' ? 'fidata' : 'non fidata'}).`;
 }
 
+/** La riga di `rapporto` riuscito: un parziale (#2303.1) lascia il compito aperto, e chi lavora deve saperlo. PURA. */
+export function testoRapportoRiuscito(body = {}) {
+  if (body.parziale) {
+    return `OK: rapporto parziale salvato${body.perIlRicorrente ? ': se la corsa si ferma, chi riparte riceve questo' : ''}. Il compito resta aperto: alla fine consegna il rapporto finale, senza --parziale.`;
+  }
+  return `OK: rapporto consegnato${body.chiuso ? `, ${body.compito} chiuso` : ''}.`;
+}
+
+/**
+ * La spesa della corsa del compito del biglietto, misurata come la misura la veglia (#2303.1), su stderr o su stdout.
+ * Best-effort: una misura che non riesce non tocca l'esito del comando. → true se c'era un tetto da dire.
+ */
+async function stampaSpesa(biglietto, { suOut = false } = {}) {
+  try {
+    const { spesaDelCompito, testoSpesa } = await import('./lib/veglia-worker.mjs');
+    const riga = testoSpesa(await spesaDelCompito({ root: ROOT, ticket: biglietto }));
+    if (riga) (suOut ? console.log : console.error)(riga);
+    return !!riga;
+  } catch (_) {
+    return false;
+  }
+}
+
 /** I dati di un'operazione dalla riga (`'{"id":"…"}'`) o da stdin; '' → {}. PURA. → { dati } | { errore } */
 export function datiOperazione(grezzo) {
   const t = String(grezzo || '').trim();
@@ -1435,11 +1479,11 @@ export async function gitToken(t, opts) {
   const { status, body } = await call('routineGitToken', { ticket: t, repo: 'server' }, opts);
   if (status === 200 && body && body.ok && body.token) return { outcome: 'ok', token: String(body.token), scadeIl: Number(body.scadeIl) || 0 };
   if (status === 404 && !(body && body.reason)) return { outcome: 'fault', reason: 'routineGitToken non è ancora pubblicata sul server' };
-  return {
+  return Object.assign({
     outcome: status >= 500 || status === 0 ? 'fault' : 'refused',
     reason: String((body && body.reason) || `http_${status}`),
     detail: String((body && body.detail) || ''),
-  };
+  }, body && body.rimedio ? { rimedio: String(body.rimedio).slice(0, 400) } : {});
 }
 
 /** Il ramo spinto su filo-security entra nel registro (routineRamoServer). → { outcome, sha?, ramoFidato?, reason? } */
@@ -1488,6 +1532,8 @@ export async function eseguiGitServer({
   if (t.outcome !== 'ok') {
     const motivo = `${t.reason}${t.detail ? `: ${t.detail}` : ''}`;
     scrivi(t.outcome === 'refused' ? `RIFIUTATO dal server: niente token per filo-security (${motivo}).` : `guasto ${motivo}`);
+    // Un no per la fiducia (#1969): la strada la dice il server, che al rilascio rimette il lavoro in coda.
+    if (t.outcome === 'refused' && t.rimedio) scrivi(`${t.rimedio.charAt(0).toUpperCase()}${t.rimedio.slice(1)}.`);
     return t.outcome === 'refused' ? 4 : 3;
   }
   // Dopo il sì del server, che dice il biglietto vivo: il ramo dell'app non si spedisce per un biglietto chiuso.
@@ -1828,7 +1874,7 @@ export const CAMPI_DELLA_RIGA = Object.freeze([
   'branch', 'sha', 'verdict', 'critique', 'summary', 'findings', 'report',
   'userNote', 'priority', 'guasto', 'loop', 'name', 'json',
   'segnala', 'senza-push', 'senza-rapporto', 'role', 'stop', 'biglietto', 'ticket', 'domanda', 'forza',
-  'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna',
+  'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'parziale',
   ...CAMPI_PERIZIA,
 ]);
 
@@ -1873,14 +1919,14 @@ if (isMain) {
   const CAMPI_TESTO = new Set([
     'notes', 'frase', 'text', 'title', 'critique', 'summary', 'report',
     'userNote', 'guasto', 'reason', 'branch', 'sha', 'status', 'segnala', 'role', 'domanda',
-    'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', ...CAMPI_PERIZIA,
+    'feedback', 'piano', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', ...CAMPI_PERIZIA,
   ]);
   // E quelli che un valore non lo vogliono MAI: sono interruttori. Senza
   // questo elenco `--json` finiva fra i campi con valore, spariva dai
   // posizionali, e chi lo cercava lì non lo trovava: il ruolo usciva vuoto,
   // chi guida leggeva «server vecchio» e lanciava sempre il worker generico —
   // col biglietto ormai ritirato, che è la cosa che non si annulla (#565).
-  const CAMPI_BANDIERA = new Set(['json', 'senza-push', 'senza-rapporto', 'stop', 'forza']);
+  const CAMPI_BANDIERA = new Set(['json', 'senza-push', 'senza-rapporto', 'stop', 'forza', 'parziale']);
   const args = [];
   const flags = [];
   const data = {};
@@ -2001,7 +2047,9 @@ if (isMain) {
         : data.fusione !== undefined && !(cmd === 'deliver' && intentoDi() === 'status') ? '--fusione vale solo con deliver status --status done --reason gia_risolto'
           : data['doppione-di'] !== undefined && !(cmd === 'deliver' && intentoDi() === 'status') ? '--doppione-di vale solo con deliver status --status done --reason gia_risolto --fusione <sha>'
             : data.prova !== undefined && !(cmd === 'deliver' && INTENTI_CON_PROVA.includes(intentoDi())) ? `--prova vale solo con deliver ${INTENTI_CON_PROVA.join(', ')}`
-              : '';
+              : data.ripresa !== undefined && cmd !== 'release' ? '--ripresa vale solo con release'
+                : data.parziale !== undefined && cmd !== 'rapporto' ? '--parziale vale solo con rapporto'
+                  : '';
     if (fuori) { console.error(`${fuori}: non ho fatto niente.`); process.exit(1); }
   }
 
@@ -2021,13 +2069,13 @@ if (isMain) {
     // la copia fissata, `scripts/…` porterebbe a quello del ramo di lavoro —
     // cioè proprio la cosa che il contratto dei worker vieta di scrivere a mano.
     const io = resolve(fileURLToPath(import.meta.url)).split('\\').join('/');
-    console.error(`Uso: node "${io}" <probe|ticket|work|immagine|heartbeat|veglia|aspetta|release|deliver|operazione|segnala|rapporto|sporca|git-server|ramo-server|compare|domanda|risposta> <segreto> [...]`);
+    console.error(`Uso: node "${io}" <probe|ticket|work|immagine|heartbeat|veglia|aspetta|release|deliver|operazione|segnala|rapporto|spesa|sporca|git-server|ramo-server|compare|domanda|risposta> <segreto> [...]`);
     process.exit(1);
   };
 
   // `heartbeat` può girare senza posizionali (il biglietto viaggia nell'ambiente);
   // `domanda` e `risposta` del worker hanno il biglietto in `--biglietto`.
-  if (!cmd || (!args[0] && !['heartbeat', 'domanda', 'risposta', 'segnala', 'rapporto'].includes(cmd))) usage();
+  if (!cmd || (!args[0] && !['heartbeat', 'domanda', 'risposta', 'segnala', 'rapporto', 'spesa'].includes(cmd))) usage();
 
   if (cmd === 'domanda' || cmd === 'risposta') {
     const a = argomentiChiusura(cmd, args, data);
@@ -2061,7 +2109,7 @@ if (isMain) {
     const r = await probe(args[0]);
     if (r.outcome === 'work') { console.log('c’è lavoro'); process.exit(0); }
     if (r.outcome === 'nothing') { console.error(`niente da fare (${r.reason})`); process.exit(2); }
-    console.error(`guasto ${r.reason}`); process.exit(3);
+    console.error(`guasto ${motivoDetto(r)}`); process.exit(3);
   } else if (cmd === 'ticket') {
     let feedback = '';
     if (data.feedback !== undefined) {
@@ -2073,12 +2121,15 @@ if (isMain) {
     const vecchia = sessioneDaChiudere(ROOT);
     if (vecchia.chiudi) { console.error(vecchia.testo); process.exit(2); }
     if (vecchia.avviso) console.error(vecchia.avviso);
+    const { limiteQui, sessioneAllaFine } = await import('./lib/limite-sessione.mjs');
+    const allaFine = sessioneAllaFine(limiteQui());
+    if (allaFine) { console.error(allaFine); process.exit(2); }
     const r = await ticket(args[0], feedback ? { feedback } : undefined);
     // Un server che non conosce la richiesta per numero dà il primo della coda: quel biglietto si restituisce subito,
     // o la sessione accesa per un feedback lavorerebbe su un altro.
     if (r.outcome === 'work' && feedback && String(r.feedback || '').replace(/^#/, '') !== feedback) {
       const reso = await release(r.ticket, '');
-      console.error(`guasto: chiesto il biglietto di #${feedback}, il server ne ha dato ${r.feedback ? `uno di #${r.feedback}` : 'uno senza dire di quale feedback'} (server che non conosce ancora la richiesta per numero?). ${reso.ok ? 'Biglietto restituito' : `Biglietto NON restituito (${reso.reason}): scade da solo`}, non ho lavorato niente.`);
+      console.error(`guasto: chiesto il biglietto di #${feedback}, il server ne ha dato ${r.feedback ? `uno di #${r.feedback}` : 'uno senza dire di quale feedback'} (server che non conosce ancora la richiesta per numero?). ${reso.ok ? 'Biglietto restituito' : `Biglietto NON restituito (${motivoDetto(reso)}): scade da solo`}, non ho lavorato niente.`);
       process.exit(3);
     }
     if (r.outcome === 'work') {
@@ -2097,10 +2148,10 @@ if (isMain) {
       process.exit(0);
     }
     if (r.outcome === 'nothing') { console.error(`niente da fare (${r.reason})`); process.exit(2); }
-    console.error(`guasto ${r.reason}`); process.exit(3);
+    console.error(`guasto ${motivoDetto(r)}`); process.exit(3);
   } else if (cmd === 'work') {
     const r = await work(args[0]);
-    if (!r.ok) { console.error(`guasto ${r.reason}`); process.exit(3); }
+    if (!r.ok) { console.error(`guasto ${motivoDetto(r)}`); process.exit(3); }
     console.log(JSON.stringify(r.payload, null, 2));
   } else if (cmd === 'immagine') {
     const a = argomentiImmagine(args, mano.ticket);
@@ -2118,10 +2169,10 @@ if (isMain) {
     if (r.outcome === 'refused') {
       console.error(r.reason === 'no_image'
         ? `Nessuna immagine «${a.id}» per il tuo lavoro: usa un id che c'è in «immagini».`
-        : `RIFIUTATO dal server (${r.reason}).`);
+        : `RIFIUTATO dal server (${motivoDetto(r)}).`);
       process.exit(4);
     }
-    if (r.outcome !== 'ok') { console.error(`guasto ${r.reason}`); process.exit(3); }
+    if (r.outcome !== 'ok') { console.error(`guasto ${motivoDetto(r)}`); process.exit(3); }
     let voce;
     try { voce = scriviImmagine(r.voce, { root: ROOT }); } catch (e) {
       console.error(`immagine ricevuta ma non scritta su disco (${e.message})`); process.exit(3);
@@ -2144,7 +2195,7 @@ if (isMain) {
     if (!flags.includes('--loop')) {
       const r = await heartbeat(biglietto);
       if (!r.ok && r.final) segnaBigliettoFinito(ROOT, biglietto, r.reason);
-      if (!r.ok) { console.error(`guasto ${r.reason}`); process.exit(3); }
+      if (!r.ok) { console.error(`guasto ${motivoDetto(r)}`); process.exit(3); }
       console.log(`OK: semaforo vivo fino a ${r.expiresAt}`);
       for (const a of r.avvisi) console.error(`misura scartata dal server (${a.campo}: ${a.reason}): ${a.detail || ''}`);
     } else {
@@ -2171,7 +2222,7 @@ if (isMain) {
           console.error(`battito finito: canale irraggiungibile da ${Math.round((ora - primoGuastoMs) / 60000)} minuti`);
           process.exit(0);
         }
-        console.error(`battito: intoppo (${r.reason}), riprovo`);
+        console.error(`battito: intoppo (${motivoDetto(r)}), riprovo`);
         await defaultSleep(RETRY_EVERY_MS);
       }
     }
@@ -2182,7 +2233,7 @@ if (isMain) {
     }
     const nelClone = cloneDelBiglietto(ROOT, args[0]);
     if (nelClone) process.exit(rilancia(nelClone.strumenti, 'routine-channel.mjs', process.argv.slice(2)));
-    const { veglia, segniDiVita, autopsiaDelWorker, FETTA_MS } = await import('./lib/veglia-worker.mjs');
+    const { veglia, segniDiVita, autopsiaDelWorker, misuraDelTetto, FETTA_MS } = await import('./lib/veglia-worker.mjs');
     const { stopBeat } = await import('./lib/routine-beat.mjs');
     const ticket = args[0];
     const fetta = Number(process.env.FILO_VEGLIA_FETTA_MS);
@@ -2202,11 +2253,10 @@ if (isMain) {
       // Il quadro del fermo va al rilascio per ambiente, non come opzione: finisce nelle note del rapporto (#2182).
       rilascia: (guasto, mio, quadro) => rilascioForzato(['--guasto', guasto], mio, { [ENV_QUADRO_FERMO]: String(quadro || '') }),
       // Il tetto di costo di un compito (#2303): i dollari dei transcript del worker dal biglietto, col listino del rapporto.
-      costo: async (s) => {
-        const { costoDeiFile } = await import('./session-report.mjs');
-        return costoDeiFile((s.tracce && s.tracce.file) || [], { since: Number.isFinite(s.dalMs) ? new Date(s.dalMs).toISOString() : '' });
-      },
+      costo: misuraDelTetto,
       rilasciaOltre: (oltre, mio) => rilascioForzato(['--oltre-tetto', `${oltre.usd}:${oltre.tettoUsd}`], mio),
+      segnaFermata: (o = {}) => segnaFermata({ ticket, ...o }),
+      giaUscita: () => segnoDelBiglietto(ticket),
     });
     console.log(esito.testo);
     process.exit(esito.uscita);
@@ -2256,6 +2306,18 @@ if (isMain) {
     // Il server lega la domanda al feedback del biglietto: da un ruolo che non ne lavora uno non sveglierebbe nessuno.
     if (processo && RUOLI_SENZA_FEEDBACK.includes(String(data.role || ''))) {
       console.error(`--processo vale per chi lavora un feedback: il ruolo ${data.role} non ne ha uno, e la domanda non arriverebbe al manutentore. Scrivila con «segnala». Non ho rilasciato niente.`);
+      process.exit(1);
+    }
+    // `--ripresa "<dove sono arrivato>"`: la sessione si spegne prima della fine del lavoro (#3108). Non è un guasto: il
+    // lavoro torna in coda dal ramo e dal piano, e il rapporto dice a chi guarda perché il rilascio è senza esito.
+    const ripresa = typeof data.ripresa === 'string' ? data.ripresa.trim() : '';
+    const erroreRipresa = data.ripresa === undefined ? ''
+      : !ripresa ? '--ripresa vuole dove sei arrivato: --ripresa "…".'
+        : ripresa.length > RIPRESA_MAX ? `--ripresa ha ${ripresa.length} caratteri, il massimo è ${RIPRESA_MAX}: accorcialo (il resto va nel piano).`
+          : guasto || processo ? '--ripresa non va con --guasto o --processo: la sessione al limite non è un guasto né una domanda.'
+            : '';
+    if (erroreRipresa) {
+      console.error(`${erroreRipresa} Non ho rilasciato niente.`);
       process.exit(1);
     }
     // `--oltre-tetto "<spesi>:<tetto>"`: la veglia ferma un compito oltre il tetto di costo della corsa (#2303).
@@ -2346,6 +2408,12 @@ if (isMain) {
         rapporto = { v: 3, role: ruolo, ticket: args[0], notes: [`rapporto non generato: ${String((e && e.message) || e)}`] };
       }
     }
+    if (ripresa) {
+      const nota = notaRipresa(ripresa);
+      rapporto = rapporto
+        ? { ...rapporto, notes: [...(Array.isArray(rapporto.notes) ? rapporto.notes : []), nota] }
+        : { v: 3, role: chiRilascia, ticket: args[0], notes: [nota] };
+    }
     const opzioniRilascio = {
       ...(chiRilascia !== 'orchestrator' && cartellaSua ? { domandaAlRilascio: true } : {}),
       ...(processo ? { processo } : {}),
@@ -2383,8 +2451,8 @@ if (isMain) {
       stopBeat(ROOT, { ticket: args[0] });
       segnaBigliettoFinito(ROOT, args[0], r.reason);
     }
-    if (r.ok) console.log(guasto ? 'OK: biglietto rilasciato, guasto dichiarato.' : 'OK: biglietto rilasciato.');
-    else console.log(`rilascio non riuscito (${r.reason})`);
+    if (r.ok) console.log(guasto ? 'OK: biglietto rilasciato, guasto dichiarato.' : ripresa ? 'OK: biglietto rilasciato per la ripresa: il lavoro torna in coda dal ramo e dal piano.' : 'OK: biglietto rilasciato.');
+    else console.log(`rilascio non riuscito (${motivoDetto(r)})`);
     const domandaDopo = r.ok ? testoDomandaAlRilascio(r.body, resolve(fileURLToPath(import.meta.url)).split('\\').join('/'), args[0]) : '';
     if (domandaDopo) console.log(`\n${domandaDopo}`);
   } else if (cmd === 'deliver') {
@@ -2677,20 +2745,28 @@ if (isMain) {
         console.error(`${cmd} vuole il testo, fra due righe FINE: … ${cmd} <<'FINE'\n  <testo>\n  FINE\nIl server non è stato chiamato.`);
         process.exit(1);
       }
-      dati = { testo: grezzo };
+      dati = { testo: grezzo, ...(data.parziale === true ? { parziale: true } : {}) };
     }
     const { readTicket } = await import('./lib/routine-ticket.mjs');
     const biglietto = mano.ticket || readTicket(ROOT);
     if (!biglietto) { console.error('NESSUN BIGLIETTO: il server non è stato chiamato. Passalo con --ticket <codice>.'); process.exit(1); }
     const r = await operazione(biglietto, nome, dati);
+    // Chi lavora un compito col tetto vede a ogni operazione quanto ha speso (#2303.1); la misura non ferma mai l'esito.
+    await stampaSpesa(biglietto);
     if (r.outcome === 'ok') {
       if (cmd === 'segnala') console.log(testoSegnalaRiuscita(r.body));
-      else if (cmd === 'rapporto') console.log(`OK: rapporto consegnato${r.body.chiuso ? `, ${r.body.compito} chiuso` : ''}.`);
+      else if (cmd === 'rapporto') console.log(testoRapportoRiuscito(r.body));
       else console.log(JSON.stringify(r.body, null, 2));
       process.exit(0);
     }
     if (r.outcome === 'refused') { console.error(`RIFIUTATO dal server: ${r.reason}${r.detail ? `: ${r.detail}` : ''}`); process.exit(4); }
     console.error(`guasto ${r.reason}`); process.exit(3);
+  } else if (cmd === 'spesa') {
+    const { readTicket } = await import('./lib/routine-ticket.mjs');
+    const biglietto = mano.ticket || args[0] || readTicket(ROOT);
+    if (!biglietto) { console.error('NESSUN BIGLIETTO: passalo con --ticket <codice>.'); process.exit(1); }
+    if (!(await stampaSpesa(biglietto, { suOut: true }))) console.log('Questa corsa non ha un tetto di costo.');
+    process.exit(0);
   } else if (cmd === 'sporca') {
     // Il biglietto è quello del giro (il marcatore lo scrive dispatch): sulla riga c'è solo il motivo.
     const motivo = args.join(' ').trim();
@@ -2700,8 +2776,8 @@ if (isMain) {
     if (!biglietto) { console.error('NESSUN BIGLIETTO: il server non è stato chiamato. Passalo con --ticket <codice>.'); process.exit(1); }
     const r = await sporca(biglietto, motivo);
     if (r.outcome === 'ok') { console.log('Biglietto sporcato: da qui ciò che scrivi nasce non fidato.'); process.exit(0); }
-    if (r.outcome === 'refused') { console.error(`RIFIUTATO dal server: ${r.reason}`); process.exit(4); }
-    console.error(`guasto ${r.reason}`); process.exit(3);
+    if (r.outcome === 'refused') { console.error(`RIFIUTATO dal server: ${motivoDetto(r)}`); process.exit(4); }
+    console.error(`guasto ${motivoDetto(r)}`); process.exit(3);
   } else if (cmd === 'git-server') {
     const { readTicket } = await import('./lib/routine-ticket.mjs');
     const [azione, cartella, ramo, ...troppi] = args;

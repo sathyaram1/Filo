@@ -34,6 +34,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 require('../../shared/urlNav.js');
+require('../../shared/numeri.js');
 
 if (!globalThis.SN_EDITOR_SUMMARY) require('../../shared/editorSummary.js');
 // Quanto ne legge la chat in una volta: il tetto dei file dell'Editor, che sta nella ripartizione della finestra del
@@ -104,8 +105,26 @@ function percorsoDiRete(percorso, { win = process.platform === 'win32', reti = n
   const C = classificatore();
   const p = C.pulisciPercorso(percorso);
   if (!p) return false;
-  const lettere = reti ? reti(p) : require('./shell').unitaDiRete(p, { win });
+  // Qui conta anche il disco che l'utente ha collegato da sé: un documento di rete si apre solo dalle sue cartelle (#1499).
+  const lettere = reti ? reti(p) : require('./shell').unitaDiRete(p, { win, diUtente: () => false });
   return C.diRete(p, { win, reti: lettere });
+}
+
+// LEGGI_DOCUMENTO punta a un altro computer in uno dei campi dove la lettura trova il percorso (#810.13): la porta delle
+// uscite lo guarda prima di ogni accesso al disco. Qui niente disco: lettere d'unità di rete comprese, è solo la regola.
+function reteDelDocumento(action, opzioni = {}) {
+  return campiDelDocumento().some((k) => typeof action?.[k] === 'string' && percorsoDiRete(action[k], opzioni));
+}
+
+// I campi dove LEGGI_DOCUMENTO trova il percorso, nell'ordine in cui la lettura li prende: li guarda anche la porta.
+function campiDelDocumento() {
+  if (!globalThis.SN_URL_EXFIL) require('../../shared/urlExfil.js');
+  return globalThis.SN_URL_EXFIL.CAMPI_DEL_DOCUMENTO;
+}
+
+function percorsoDelDocumento(action) {
+  for (const k of campiDelDocumento()) if (action && action[k] != null) return action[k];
+  return undefined;
 }
 
 /**
@@ -452,6 +471,10 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
   if (!full) return { ...base, error: 'no_path', detail: 'nessun percorso indicato' };
   base.path = full;
   base.name = path.basename(full);
+  // #810.14 — i file interni di Filo non sono documenti dell'utente: né col nome scritto né con quello ritrovato.
+  const DatiFilo = require('./datiFilo');
+  const interno = (p) => ({ ...base, path: p, error: 'dati_filo', detail: DatiFilo.FRASE });
+  if (DatiFilo.dentro(full) || DatiFilo.dentro(String(input == null ? '' : input))) return interno(full);
 
   let st;
   try {
@@ -468,17 +491,17 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
     full = alt.path;
     base.path = full;
     base.name = path.basename(full);
+    if (DatiFilo.dentro(full)) return interno(full);
   }
   if (st.isDirectory()) {
     return { ...base, error: 'is_directory', detail: 'quello è il percorso di una cartella, non di un file' };
   }
   base.bytes = st.size;
   if (st.size > MAX_FILE_BYTES) {
-    const mb = (st.size / (1024 * 1024)).toFixed(1);
     return {
       ...base,
       error: 'too_big',
-      detail: `pesa ${mb} MB e il limite è ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB`,
+      detail: `pesa ${globalThis.SN_NUMERI.byte(st.size, { perEccesso: true })} e il limite è ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB`,
     };
   }
 
@@ -558,6 +581,8 @@ module.exports = {
   // esportati per gli unit test e per chi formatta l'osservazione
   normalizePath,
   percorsoDiRete,
+  reteDelDocumento,
+  percorsoDelDocumento,
   percorsoDelFile,
   chiaveTollerante,
   nomiCombaciano,

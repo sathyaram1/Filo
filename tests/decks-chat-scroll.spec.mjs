@@ -12,6 +12,7 @@
 // farebbe l'utente, e poi lasciarla proseguire.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 async function mockScryfall(app) {
   await app.evaluate(() => {
@@ -102,6 +103,7 @@ async function mockGatedProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 // Turno di riscaldamento: una prosa lunga che fa (e tiene) la chat in overflow.
@@ -144,9 +146,9 @@ test('scrollando su mentre genera, la vista NON torna in fondo', async ({ app, o
   await page.fill('#chatInput', 'modi per dare haste alle creature');
   await page.press('#chatInput', 'Enter');
 
-  // Compare la bolla in generazione col ragionamento in diretta.
-  const cotBody = page.locator('.dk-msg-bot').last().locator('.dk-cot-body');
-  await expect(cotBody).toBeVisible();
+  // Compare la bolla in generazione col ragionamento in diretta, sulla trama del filo dell'attesa.
+  const trama = page.locator('.dk-msg-bot').last().locator('.dash-activity-trama');
+  await expect(trama).toContainText('Passo 59');
 
   // L'utente scrolla in cima per rileggere mentre Filo genera.
   await page.evaluate(() => { document.getElementById('chatLog').scrollTop = 0; });
@@ -182,8 +184,8 @@ test('restando in fondo, la vista SEGUE i nuovi contenuti mentre genera', async 
   await page.fill('#chatInput', 'modi per dare haste alle creature');
   await page.press('#chatInput', 'Enter');
 
-  const cotBody = page.locator('.dk-msg-bot').last().locator('.dk-cot-body');
-  await expect(cotBody).toBeVisible();
+  const trama = page.locator('.dk-msg-bot').last().locator('.dash-activity-trama');
+  await expect(trama).toContainText('Passo 59');
   // NON scrollo: l'utente resta in fondo. Rilascio e lascio finire.
   await app.evaluate(() => globalThis.__releaseGate());
   const list = page.locator('.dk-msg-bot').last().locator('.dk-cardlist .dk-row');

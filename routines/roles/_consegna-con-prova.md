@@ -60,3 +60,13 @@ segnalato: o la prova non prova il lavoro e la correggi, o nella riga del
 criterio 1 dici perché. Un lavoro in un modulo di prova (un pilota, un aiutante
 sotto `tests/`) lo vede da sé: un caso verde senza il lavoro si riprova coi
 moduli di prova di main, e l'esito dice con quali è rosso.
+
+### Cosa parte dopo, per classe
+
+Cosa parte dopo la consegna lo decide la classe finale, con le scelte
+dell'owner in Gestione → Automazioni (#2506). Di partenza:
+
+- `visibile` e `nascosto`: una verifica col mandato corto (la richiesta
+  funziona, nessun danno irreparabile), che legge la tua tabella; dopo una
+  correzione un controllo stretto sui rilievi.
+- `irreparabile`: la verifica piena di sempre.

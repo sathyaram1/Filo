@@ -35,17 +35,17 @@ function formatKnownPathsForPrompt(rawPaths) {
 const CONTI_RISOLTI_QUI = new Set([ACTIONS.HELP, ACTIONS.EXPLAIN, ACTIONS.EXPLAIN_DEEP]);
 // Quello che chi risolve i marker deve sapere dei messaggi che il modello ha letto: anche il riquadro che li risolve
 // mentre il testo scorre (handleStream). Le parole dell'utente sono la domanda e la storia dell'Aiuto, e in Spiega le
-// domande dopo la prima; pagina, istruzioni e risposte il modello le ha solo lette (#1801.3).
+// domande dopo la prima; pagina, istruzioni e risposte il modello le ha solo lette (#1801.3). In Spiega la prima
+// domanda è la richiesta con la pagina, anche quando davanti c'è lo stile dell'utente (#1801.4).
 function letturaDeiConti(messages, action, payload) {
   const Calc = globalThis.SN_CALC;
   const p = payload || {};
   const utente = action === ACTIONS.HELP
     ? [String(p.userMessage || ''), ...(Array.isArray(p.history) ? p.history : []).filter((m) => m && m.role === 'user')]
-    : (Array.isArray(p.messages) ? p.messages.slice(1).filter((m) => m && m.role === 'user') : []);
-  const esempi = [SN_CONST.NUMERI_NEL_MARKER];
+    : (Array.isArray(p.messages) ? p.messages.filter((m) => m && m.role === 'user').slice(1) : []);
   return {
     cambiStimati: Fx.tassiStimatiIn(messages),
-    numeriScritti: [...Calc.numeriScrittiIn(utente, esempi), ...Calc.numeriLettiIn(messages || [], esempi)],
+    numeriScritti: Calc.numeriDellaConversazione(utente, messages || []),
   };
 }
 function conIContiFatti(action, messages, text, payload) {
@@ -134,9 +134,20 @@ function testoDelTurnoAutomatico(payload) {
 }
 
 // `sender`: la scheda per conto della quale si legge quello che serve al prompt (l'llms.txt dell'Aiuto).
-async function buildMessages(action, payload, { sender = null, settings = null } = {}) {
+async function buildMessages(action, payload, { sender = null, settings = null, origin = '' } = {}) {
   if (payload && Array.isArray(payload.messages) && payload.messages.length) {
     return payload.messages;
+  }
+  // Le domande dopo una risposta del riquadro (#592.3): il primo turno lo ricompone il main dai dati, come la prima
+  // volta; dalla pagina arrivano solo i turni dopo, domande e risposte.
+  if (payload && Array.isArray(payload.turniDopo)) {
+    const { turniDopo, trascrizione, ...primo } = payload;
+    const base = trascrizione === true
+      ? [{ role: 'user', content: PROMPTS.domandeSullaTrascrizione(globalThis.SN_ESTERNO.perCanaleSistema(origin)) }]
+      : await buildMessages(action, primo, { sender, settings, origin });
+    const turni = turniDopo.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+      .map((m) => ({ role: m.role, content: m.content }));
+    return [...base, ...turni];
   }
   if (action === ACTIONS.EXPLAIN) {
     const fx = await Fx.get().catch(() => null);
@@ -507,7 +518,8 @@ async function handleAIRequest({ intera = false, conSeguito = false, ...opts }) 
   return r;
 }
 
-async function chiamaIlModello({ action, payload, origin, sender = null, onReasoning = null, onText = null, onToolCall = null, tools = null, toolChoice = null, signal = null, noCache = false, tempiPrima = null, modelloDi = null, modelloScelto = null }) {
+// `daUnSito`: la chiamata l'ha chiesta il codice di Filo dentro un sito, e lo stile dell'utente non entra (#592.3).
+async function chiamaIlModello({ action, payload, origin, sender = null, onReasoning = null, onText = null, onToolCall = null, tools = null, toolChoice = null, signal = null, noCache = false, tempiPrima = null, modelloDi = null, modelloScelto = null, senzaRagionamento = false, daUnSito = false }) {
   let settings = await settingsForOwnerAction(await getEffectiveSettings(), action);
   if (action === ACTIONS.TRANSCRIBE_AUDIO) return handleTranscription({ settings, payload, origin, signal });
   // NIENTE payload.modelOverride: il modello di una funzione viene SOLO dalla configurazione
@@ -533,8 +545,8 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   } catch (e) {
     if (e && e.code === 'NO_MODEL_FOR_ACTION') throw e;
   }
-  let messages = await buildMessages(action, { ...payload, modelName }, { sender, settings });
-  messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
+  let messages = await buildMessages(action, { ...payload, modelName }, { sender, settings, origin });
+  if (!daUnSito) messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
 
   // `noCache` salta la LETTURA, non la scrittura: serve ai ritentativi sul JSON illeggibile,
   // dove la chiave è identica. Con gli strumenti la cache si salta: conserva solo il testo.
@@ -546,7 +558,9 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
     return { text: conIContiFatti(action, messages, cached.text, payload), toolCalls: [], reasoningDetails: [], model, provider: settings.provider, costEur: 0, usage: cached.usage || {}, cached: true };
   }
 
-  const attempts = buildAttemptChain(settings, model, configurata);
+  // La corsia veloce (#1376) ha riconosciuto una risposta da una frase: lo stesso modello, senza ragionamento.
+  const catena = buildAttemptChain(settings, model, configurata);
+  const attempts = senzaRagionamento ? catena.map((a) => ({ ...a, reasoning: 'off' })) : catena;
 
   const inCronologia = action !== ACTIONS.TRANSLATE_PAGE
     && action !== ACTIONS.SPELLCHECK_SEMANTIC && action !== ACTIONS.SPELLCHECK_CONTEXT
@@ -667,13 +681,13 @@ function ripiegoDaDire(kf) {
 // e riceve delta/done/error via ipcRenderer.on('ai-stream:<requestId>', ...).
 // Il main side è in src/main/ipc.js, qui esponiamo handleStream.
 
-async function handleStream({ action, payload, origin, onDelta, onMeta, onReset, signal }) {
+async function handleStream({ action, payload, origin, onDelta, onMeta, onReset, signal, daUnSito = false }) {
   // «Trascrivi» su un audio (#1660): il riquadro della risposta riceve la trascrizione a pezzi, non una chat.
   if (action === ACTIONS.TRANSCRIBE_AUDIO) return require('./trascriviMedia').inStreaming({ payload, origin, signal, onDelta, onMeta });
   const settings = await getEffectiveSettings();
   const model = modelForAction(settings, action);
-  let messages = await buildMessages(action, payload, { settings });
-  messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
+  let messages = await buildMessages(action, payload, { settings, origin });
+  if (!daUnSito) messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
   // Quando il prompt l'ha composto il main (chi chiama ha mandato il dato
   // grezzo, non i messaggi) glielo si restituisce: è l'unico che ha i cambi del
   // giorno, e le domande successive devono partire dallo stesso testo. #724

@@ -28,6 +28,35 @@
         { id: 'underline', nome: 'Sottolineato', azione: true, parole: ['sottolinea'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
+    // La vista codice dell'Editor (#1435, src/pages/editor/codice.html): un file del computer, non un documento.
+    codice: Object.freeze({
+      nome: 'Editor di codice',
+      partenza: Object.freeze(['posizione', 'lingua', 'esegui']),
+      elementi: Object.freeze([
+        { id: 'posizione', nome: 'Riga e colonna', parole: ['riga', 'colonna', 'vai alla riga', 'posizione del cursore'] },
+        { id: 'lingua', nome: 'Linguaggio', parole: ['lingua', 'linguaggio di programmazione', 'evidenziazione', 'colori della sintassi'] },
+        { id: 'esegui', nome: 'Esegui', parole: ['esegui nel terminale', 'lancia', 'avvia', 'terminale', 'esegui il file'] },
+        { id: 'rientro', nome: 'Rientro', parole: ['indentazione', 'tab', 'spazi', 'rientri'] },
+        { id: 'search-replace', nome: 'Cerca e sostituisci', parole: ['cerca', 'sostituisci', 'trova', 'ricerca'] },
+        { id: 'undo', nome: 'Indietro', parole: ['annulla'] },
+        { id: 'redo', nome: 'Avanti', parole: ['ripeti', 'rifai'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
+    // Una foto aperta (#2347): ingrandita nella home, scelta nell'Editor, nella pagina delle foto. Disegna src/shared/fotoRitocco.js.
+    foto: Object.freeze({
+      nome: 'Foto',
+      etichetta: 'Strumenti della foto',
+      partenza: Object.freeze(['orienta', 'ritaglia', 'luce', 'colore', 'filtri', 'modifiche', 'esporta']),
+      elementi: Object.freeze([
+        { id: 'orienta', nome: 'Ruota e specchia', parole: ['ruota', 'gira', 'specchia', 'capovolgi', 'rotazione'] },
+        { id: 'ritaglia', nome: 'Ritaglia', parole: ['taglia', 'ritaglio', 'proporzioni', 'quadrato'] },
+        { id: 'luce', nome: 'Luce', parole: ['luminosità', 'contrasto', 'schiarisci', 'scurisci'] },
+        { id: 'colore', nome: 'Colore', parole: ['saturazione', 'calore', 'colori', 'più caldo', 'più freddo'] },
+        { id: 'filtri', nome: 'Filtri', parole: ['filtro', 'bianco e nero', 'seppia', 'vivido', 'sbiadito'] },
+        { id: 'modifiche', nome: 'Modifiche', parole: ['annulla', 'indietro', 'avanti', 'ripristina', 'originale'] },
+        { id: 'esporta', nome: 'Salva', parole: ['salva', 'copia', 'scarica', 'salva una copia'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
   });
 
   const lista = (v) => (Array.isArray(v) ? v : []);

@@ -56,7 +56,7 @@
   const ELENCHI = new Set([
     'ls', 'dir', 'tree', 'gci', 'get-childitem', 'get-item', 'gi', 'get-itemproperty', 'gp',
     'get-itempropertyvalue', 'stat', 'du', 'file', 'wc', 'test-path', 'resolve-path',
-    'convert-path', 'md5sum', 'sha1sum', 'sha256sum', 'cksum', 'get-filehash', 'find',
+    'convert-path', 'md5sum', 'sha1sum', 'sha256sum', 'cksum', 'get-filehash', 'find', 'test', '[',
   ]);
   // Fra gli elenchi, quelli che stampano anche testo scritto dentro il file (#2987): il tipo di `file` può portare titolo
   // e autore di un documento, le proprietà di PowerShell la descrizione di un programma. La loro uscita non è di soli nomi.
@@ -106,7 +106,17 @@
   const TRE = { level: 3, motivo: MOTIVI.forma };
   const due = (motivo) => ({ level: 2, motivo });
   const tre = (motivo) => ({ level: 3, motivo });
-  const peggiore = (a, b) => (b.level > a.level ? b : a);
+  // Il costo 0–4 di un pezzo (#1313): senza un costo suo, quello del livello. Livello e costo si uniscono ognuno per sé:
+  // vale il livello più alto (a pari livello il primo) e il costo più alto, col suo motivo.
+  const costoDi = (d) => (Number.isInteger(d && d.costo) ? d.costo : d.level === 1 ? 0 : d.level === 2 ? 2 : 3);
+  const peggiore = (a, b) => {
+    const l = b.level > a.level ? b : a;
+    const k = costoDi(b) > costoDi(a) ? b : a;
+    if (costoDi(k) === costoDi(l)) return l;
+    // Il pezzo non riconosciuto segue il suo perché (#2873).
+    const pezzoCosto = k.motivoCosto ? k.pezzoCosto : k.pezzo;
+    return { ...l, costo: costoDi(k), motivoCosto: k.motivoCosto || k.motivo, ...(pezzoCosto ? { pezzoCosto } : {}) };
+  };
 
   // Variabili che portano percorsi, nomi o valori della shell, non segreti: la
   // cartella personale, le cartelle di sistema, `$_` delle pipeline PowerShell.
@@ -114,6 +124,8 @@
     'home', 'userprofile', 'homedrive', 'homepath', 'temp', 'tmp', 'tmpdir', 'appdata', 'localappdata',
     'public', 'onedrive', 'systemroot', 'windir', 'programfiles', 'programdata', 'username', 'user',
     'computername', 'hostname', 'pwd', 'oldpwd', 'path', 'shell', 'lang', '_', 'psitem', 'true', 'false', 'null',
+    // Le automatiche di PowerShell che descrivono la shell stessa (#2873).
+    'psversiontable', 'pshome', 'pid', 'host', 'psculture', 'psuiculture', 'iswindows', 'islinux', 'ismacos',
   ]);
   const DOLLARO_RE = /\$(?:env:)?([A-Za-z_]\w*)/gi;
   // In PowerShell `$temp` non è `$env:TEMP`: è una variabile qualsiasi, che un comando di lettura della stessa riga
@@ -430,6 +442,18 @@
       .replace(/[ .]+$/, '').toLowerCase();
   }
 
+  // Un nome corto 8.3 di Windows (`AGENTI~1`, `APPLIC~1.JSO`, `GIT~1`) pu\u00f2 essere il nome lungo `nome`? Senza chiedere al
+  // disco: spazi e punti del nome lungo non entrano nel corto. Una regola sola per ogni confronto di nomi (#1843).
+  function nomeCorto(corto, nome) {
+    const m = /^([^~.\s]{1,6})~\d{1,6}(?:\.([^.]{1,3}))?$/.exec(String(corto).replace(/[ .]+$/, ''));
+    if (!m) return false;
+    const pieno = String(nome).toUpperCase().replace(/\s+/g, '');
+    const k = pieno.lastIndexOf('.');
+    const base = (k > 0 ? pieno.slice(0, k) : pieno).replace(/\./g, '');
+    if (!base.startsWith(m[1].toUpperCase())) return false;
+    return !m[2] || (k > 0 && pieno.slice(k + 1).startsWith(m[2].toUpperCase()));
+  }
+
   function cartellaDa(r) {
     if (r === MOTIVI.sistema) return { provider: true };
     if (r === MOTIVI.rete) return { rete: true };
@@ -444,6 +468,13 @@
       win: !!x.win, maiuscole: !!x.maiuscole, home: null, cwd: null, reti: new Set(reti), shell, sistemaIgnoto: x === SENZA_CONTESTO,
       esiste: typeof x.esiste === 'function' ? x.esiste : null,
       gitLancia: typeof x.gitLancia === 'function' ? x.gitLancia : null,
+      // #1313 — per il costo: cosa è arrivato da fuori (cloni, scaricati), di chi l'utente si fida, se un file ha un segreto.
+      segretoIn: typeof x.segretoIn === 'function' ? x.segretoIn : null,
+      fiducia: {
+        arrivati: Array.isArray(x.arrivati) ? x.arrivati.filter((a) => a && typeof a.percorso === 'string' && typeof a.autore === 'string') : [],
+        fidati: Array.isArray(x.fidati) ? x.fidati.filter((a) => typeof a === 'string').map((a) => a.toLowerCase()) : [],
+        scaricati: typeof x.scaricati === 'string' ? x.scaricati : '',
+      },
     };
     const h = dove(String(x.home || ''), c);
     if (h && typeof h === 'object') c.home = h;
@@ -848,10 +879,10 @@
   }
 
   Object.assign(P, {
-    MOTIVI, ELENCA_OGGETTI, LETTI_DAL_TUBO, SPOSTAMENTI, PERCORSO_DAL_TUBO, FONTI_NOTE, CALCOLANO, CERCANO_NOME,
-    PROFILO_APERTE, JOLLY, SEGNO_GRUPPO, SEGNAPOSTO, APICE_TESTO, VIRGOLETTE_TESTO, UNO, TRE, due, tre, peggiore, VAR_INNOCUE,
+    MOTIVI, ELENCA_OGGETTI, LETTI_DAL_TUBO, SPOSTAMENTI, STAMPANO, PERCORSO_DAL_TUBO, FONTI_NOTE, CALCOLANO, CERCANO_NOME,
+    PROFILO_APERTE, JOLLY, SEGNO_GRUPPO, SEGNAPOSTO, APICE_TESTO, VIRGOLETTE_TESTO, UNO, TRE, due, tre, peggiore, costoDi, VAR_INNOCUE,
     PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, nomiVariabili, shellPosix, forsePowerShell, forseDash, APICE_CHE_DASH_CHIUDE, graffe,
-    segniInterni, argomenti, pezzi, dove, dentroCasa, nomeNorm, cartellaDa, contesto, fuoriDa, valoreDuePunti, parametro, qualeFind,
+    segniInterni, argomenti, pezzi, dove, dentroCasa, nomeNorm, nomeCorto, cartellaDa, contesto, fuoriDa, valoreDuePunti, parametro, qualeFind,
     assolutoDi, perimetroDi, LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, operandiLettore, operandiGrep, operandiFindstr,
     operandiSls, operandiRg,
   });

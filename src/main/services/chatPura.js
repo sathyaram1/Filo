@@ -294,7 +294,7 @@ async function giudicaRegistro(ref, voce, x) {
 // Un modello del catalogo del router, con le stesse regole: `meta` è la sua voce del catalogo, se si è potuto leggere.
 async function giudicaCatalogo(id, meta, x) {
   if (!L().eDelCatalogo(id)) return { ok: false, motivo: NON_CONOSCIUTO };
-  if (!x.conChiave) return { ok: false, motivo: `«${id}» passa da OpenRouter, e qui non c'è una chiave OpenRouter: mettila nella pagina Crediti.` };
+  if (!x.conChiave) return { ok: false, motivo: `«${id}» passa da OpenRouter, e qui non c'è una chiave OpenRouter: mettila nella pagina Uso di Filo.` };
   const caps = capacita('openrouter', id, meta, x.action);
   if (!caps.ok) return { ok: false, motivo: `«${id}» non va bene qui: ${caps.reason}.` };
   const v = await x.Parte.verdetto({ provider: 'openrouter', model: id }, { action: x.action, eff: x.eff, filoPays: x.filoPays, hostSempre: false });

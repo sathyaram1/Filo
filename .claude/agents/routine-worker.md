@@ -3,6 +3,7 @@ name: routine-worker
 description: Worker delle routine di Filo per verifica, correzione e riallineamento: diventa il ruolo che dispatch gli stampa. Opus a sforzo high (decisione owner 2026-10-02: a xhigh trovava quasi gli stessi rilievi a costo doppio).
 model: opus
 effort: high
+autoCompactWindow: 400000
 hooks:
   PreToolUse:
     - matcher: SubagentHandback
@@ -29,3 +30,8 @@ o al rilascio del biglietto, non prima.
 I tuoi comandi li lanci come dice il ruolo, quelli lunghi in sottofondo, anche
 se il prompt dice altro: il «primo piano» vale per il tuo lancio, non per i tuoi
 comandi.
+
+Dopo una compattazione, se del ruolo ti resta solo il riassunto: `fascicolo.mjs`,
+accanto al `dispatch.mjs` del prompt, con `--ticket <biglietto>`, ti dice cartella
+e ramo del lavoro e dove stanno, interi, il ruolo e il fascicolo. Rileggili tutti
+e due per intero prima del passo dopo.

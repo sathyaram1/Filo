@@ -24,7 +24,15 @@ async function azioneEseguiComando(action, { sender }) {
   // cwd PERSISTENTE: si parte dalla cartella corrente e si cattura quella risultante, così
   // un `cd` resta valido per il comando dopo e il client aggiorna la barra.
   const cwd = getAssistantCwd(sender);
-  const out = await runCommand(cmd, { shell, cwd, trackCwd: true });
+  // Un file che il comando sostituirebbe va prima nel cestino (#1313): se non ci va, il comando non parte.
+  const Fiducia = require('../terminaleFiducia');
+  const prima = await Fiducia.primaDiLanciare(cmd, action._perimetro);
+  if (!prima.ok) return { executed: false, kept: true, output: { command: cmd, stdout: '', stderr: prima.errore, code: 1 } };
+  // Le lettere di rete che il comando collega sono di Filo e continueranno a chiedere un OK (#1072.3).
+  const out = await require('../unitaDiRete').comando(() => runCommand(cmd, { shell, cwd, trackCwd: true }));
+  try { await Fiducia.dopoIlLancio(prima.dettaglio, { riuscito: out.code === 0 }); } catch (_) {}
+  // Il modello lo dice all'utente: quel file si ritrova nel cestino del sistema.
+  if (prima.cestinati.length) out.cestinati = prima.cestinati;
   if (out.cwd) setAssistantCwd(sender, out.cwd);
   PageRead.ricordaLetturaRiservata(`${out.stdout || ''}\n${out.stderr || ''}`);
   // La classe di ciò che ha letto si misura qui, col perimetro in mano: l'azione che torna dalla pagina non lo porta (#2987).
@@ -119,7 +127,7 @@ async function azioneComandoFinestra(action, { sender }) {
   // intero, riduci a icona, menu Impostazioni/App/Account, home): prima poteva
   // solo spiegare a parole come cliccarli. "close" è escluso di proposito.
   const { COMANDI_CHAT } = require('../../barraLaterale');
-  const allowed = ['home', 'settings', 'apps', 'account', 'minimize', 'fullscreen', 'aiuto', ...Object.keys(COMANDI_CHAT)];
+  const allowed = ['home', 'settings', 'apps', 'account', 'minimize', 'fullscreen', 'aiuto', 'tastiera', 'tastiera_chiudi', ...Object.keys(COMANDI_CHAT)];
   const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim().toLowerCase();
   if (!allowed.includes(cmd)) {
     return { executed: false, kept: false, output: { window: 'invalid', command: cmd } };
@@ -154,9 +162,15 @@ async function azioneComandoFinestra(action, { sender }) {
     const r = await win._filoTabs.barra.comandoChat(cmd);
     return { executed: true, kept: false, output: { window: cmd, ...(r && r.gia ? { gia: true } : {}) } };
   }
-  // #1433 — l'Aiuto chiesto in chat si apre sulla scheda davanti come col suo tasto: nell'Editor è la chat del documento.
+  // #1982 — la tastiera su schermo, la stessa porta dell'icona della barra e della scorciatoia.
+  if (cmd === 'tastiera' || cmd === 'tastiera_chiudi') {
+    const r = await require('../../tastieraSchermo').comanda(win, { aperta: cmd === 'tastiera', via: 'chat' });
+    return { executed: !!r.ok, kept: false, output: { window: cmd, ...(r.giaCosi ? { gia: true } : {}) } };
+  }
+  // #1433 — la guida passo passo chiesta in chat si apre sulla scheda davanti: nell'Editor è la chat del documento. Il
+  // tasto dell'Aiuto apre invece la chat stessa accanto alla pagina (#2259), quindi la chat chiede la guida per nome.
   if (cmd === 'aiuto') {
-    require('../../shortcuts').dispatch('open-help-sidebar', win, dallaChat() ? 'chat' : '');
+    require('../../shortcuts').dispatch('guida-sulla-pagina', win, dallaChat() ? 'chat' : '');
     return { executed: true, kept: false, output: { window: 'aiuto' } };
   }
   // home / minimize / settings / apps / account: clicca il bottone REALE
@@ -194,6 +208,11 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente }) {
   action._perimetro.shell = await shellDeiComandi();
   // I nomi e i file della cartella Download li ha scelti chi li ha fatti: la classe dell'uscita lo sa (#2987).
   try { action._perimetro.scaricati = require('../downloads').downloadsDir() || ''; } catch (_) {}
+  // #810.14 — la cartella dati di Filo è un confine fisso: qui, prima del gate, a ogni livello e anche alla conferma.
+  const DatiFilo = require('../datiFilo');
+  if (DatiFilo.comandoLaTocca(cmd, action._perimetro)) return DatiFilo.fermo('ESEGUI_COMANDO', { command: cmd });
+  // Chi è fidato e cosa è arrivato da fuori: il costo del codice altrui (#1313).
+  await require('../terminaleFiducia').nelPerimetro(action._perimetro);
   return null;
 }
 
@@ -242,7 +261,7 @@ async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
       if (trovato.nome && trovato.nome !== q.nome) action._nomeTrovato = true;
       if (trovato.nome) nome = trovato.nome;
       if (trovato.indirizzo) indirizzo = trovato.indirizzo;
-      if (type === 'BLUETOOTH' && trovato.mostrato) action._nomeMostrato = trovato.mostrato;
+      if (trovato.mostrato) action._nomeMostrato = trovato.mostrato;
       else delete action._nomeMostrato;
       gia = trovato.gia === true;
     }

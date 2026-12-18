@@ -55,33 +55,47 @@ for (const caso of [
   { nome: 'Anthropic, ingresso più tetto oltre la finestra', listino: false, anthropic: true, rifiuti: (n) => expect(n).toBeGreaterThan(0) },
   { nome: 'Anthropic, finestra nota ma testo contato più pesante', listino: true, anthropic: true, pesante: true, rifiuti: (n) => expect(n).toBeGreaterThan(0) },
 ]) {
-  test(`tre pagine enormi nello stesso turno (${caso.nome}): la risposta arriva con la prima pagina e in chat c'è l'avviso delle altre`, async ({ app, openTab, testServer }) => {
-    test.setTimeout(120_000);
-    const page = await openTab(NEWTAB);
-    const urls = await preparaPagine(app, testServer);
-    await modello(app, { posto: POSTO, listino: caso.listino, misure: caso.misure !== false, anthropic: !!caso.anthropic, pesante: !!caso.pesante, piani: RICERCA_E_TRE_PAGINE });
+  test(`tre pagine enormi nello stesso turno (${caso.nome}): la risposta arriva con la prima pagina e in chat c'è l'avviso delle altre`, ({ app, openTab, testServer }) => trePagineEnormi({ app, openTab, testServer }, caso));
+}
 
-    await chiedi(page, 'confronta le tre guide che trovi');
+// #1596.3 — il rifiuto scritto da un fornitore in un'altra forma: Together, che prima passava per il tetto della risposta,
+// e Gemini, che conta il solo ingresso.
+test('tre pagine enormi nello stesso turno, rifiutate da Together con «inputs tokens + max_new_tokens»: la risposta arriva con l\'avviso, non col messaggio sul tetto', ({ app, openTab, testServer }) => (
+  trePagineEnormi({ app, openTab, testServer }, { listino: false, forma: 'together', rifiuti: (n) => expect(n).toBeGreaterThan(0) })));
+test('tre pagine enormi nello stesso turno, rifiutate da Gemini con «input token count exceeds»: la risposta arriva con l\'avviso, non con l\'errore generico', ({ app, openTab, testServer }) => (
+  trePagineEnormi({ app, openTab, testServer }, { listino: false, forma: 'gemini', rifiuti: (n) => expect(n).toBeGreaterThan(0) })));
 
-    const bolla = page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA PRONTA' });
-    await expect(bolla).toBeVisible({ timeout: 40_000 });
-    // La prima pagina chiesta il modello l'ha davanti intera; la terza no.
-    await expect(bolla).toContainText('visti: ALFA');
-    await expect(bolla).not.toContainText('GAMMA');
-    // L'avviso è nella bolla, coi siti, e dice che si possono rileggere.
-    await expect(bolla).toContainText('Il modello non riusciva a leggere tutto insieme');
-    await expect(bolla).toContainText(/chiedimi di rileggerl[ae]/);
-    await expect(bolla).toContainText('127.0.0.1');
-    expect(await app.evaluate(() => globalThis.__listinoPrimaDellaChat), 'il listino letto prima della prima richiesta non sa la finestra').toBe(false);
-    caso.rifiuti(await app.evaluate(() => globalThis.__rifiutate));
-
-    // Al modello le pagine tolte arrivano come rimando: titolo e indirizzo, nessun testo inventabile.
-    const ultima = (await app.evaluate(() => globalThis.__accettate)).pop();
-    expect(ultima).toContain('lasciata fuori');
-    expect(ultima).toContain('Titolo: Guida GAMMA');
-    expect(ultima).toContain(`Indirizzo: ${urls[2]}`);
-    expect(ultima).not.toContain('MARCHIO_GAMMA');
+async function trePagineEnormi({ app, openTab, testServer }, caso) {
+  test.setTimeout(120_000);
+  const page = await openTab(NEWTAB);
+  const urls = await preparaPagine(app, testServer);
+  await modello(app, {
+    posto: POSTO, listino: caso.listino, misure: caso.misure !== false, anthropic: !!caso.anthropic, forma: caso.forma || '', pesante: !!caso.pesante, piani: RICERCA_E_TRE_PAGINE,
   });
+
+  await chiedi(page, 'confronta le tre guide che trovi');
+
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA PRONTA' });
+  await expect(bolla).toBeVisible({ timeout: 40_000 });
+  await expect(bolla).toContainText('ho lasciato fuori');
+  // Né l'errore generico né quello sul tetto della risposta.
+  await expect(page.locator('.dash-bubble-filo', { hasText: /altro modello|regge risposte lunghe|tetto di/ })).toHaveCount(0);
+  // La prima pagina chiesta il modello l'ha davanti intera; la terza no.
+  await expect(bolla).toContainText('visti: ALFA');
+  await expect(bolla).not.toContainText('GAMMA');
+  // L'avviso è nella bolla, coi siti, e dice che si possono rileggere.
+  await expect(bolla).toContainText('Il modello non riusciva a leggere tutto insieme');
+  await expect(bolla).toContainText(/chiedimi di rileggerl[ae]/);
+  await expect(bolla).toContainText('127.0.0.1');
+  expect(await app.evaluate(() => globalThis.__listinoPrimaDellaChat), 'il listino letto prima della prima richiesta non sa la finestra').toBe(false);
+  caso.rifiuti(await app.evaluate(() => globalThis.__rifiutate));
+
+  // Al modello le pagine tolte arrivano come rimando: titolo e indirizzo, nessun testo inventabile.
+  const ultima = (await app.evaluate(() => globalThis.__accettate)).pop();
+  expect(ultima).toContain('lasciata fuori');
+  expect(ultima).toContain('Titolo: Guida GAMMA');
+  expect(ultima).toContain(`Indirizzo: ${urls[2]}`);
+  expect(ultima).not.toContain('MARCHIO_GAMMA');
 }
 
 test('le pagine lasciate fuori si rileggono chiedendolo, e la pagina riletta arriva al modello', async ({ app, openTab, testServer }) => {
@@ -183,4 +197,26 @@ test('una pagina sola più grande del posto rimasto: il modello ne ha davanti l\
   const seconda = page.locator('.dash-bubble-filo', { hasText: 'LETTURA_DUE' });
   await expect(seconda).toBeVisible({ timeout: 40_000 });
   await expect(seconda).toContainText('visti: ALFA');
+});
+
+// #1596.5 — una pagina sola letta in tre pezzi, con posto per un pezzo e mezzo: la frase parla di una pagina letta in
+// parte, non di «2 pagine» lasciate fuori.
+test('una pagina lunga letta a pezzi: l\'avviso conta una pagina tenuta in parte, non i pezzi', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const page = await openTab(NEWTAB);
+  const [url] = await preparaPagine(app, testServer);
+  // Il seguito che il modello ha davanti per ultimo, come farebbe lui.
+  const seguito = { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url }, daDa: 'con lo stesso url e da: (\\d+)(?![\\s\\S]*con lo stesso url e da: \\d+)' }] };
+  await modello(app, { posto: 45000, piani: [{ strumenti: [{ nome: 'LEGGI_PAGINA', args: { url } }] }, seguito, seguito, { finale: 'LETTA_A_PEZZI' }] });
+  await chiedi(page, `leggimi tutta ${url}`);
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'LETTA_A_PEZZI' });
+  await expect(bolla).toBeVisible({ timeout: 60_000 });
+  expect(await app.evaluate(() => globalThis.__rifiutate), 'i pezzi insieme non stavano nella finestra').toBeGreaterThan(0);
+  const da = (await app.evaluate(() => globalThis.__accettateMessaggi)).flat().filter((m) => m.role === 'assistant')
+    .flatMap((m) => (m.tool_calls || []).map((c) => JSON.parse(c.function.arguments).da || 0));
+  expect(new Set(da).size, 'tre pezzi diversi della stessa pagina').toBe(3);
+  await expect(bolla).toContainText('di una pagina (127.0.0.1) ho tenuto solo una parte');
+  await expect(bolla).toContainText('Se ti serve, chiedimi di rileggerla.');
+  await expect(bolla).not.toContainText('2 pagine');
+  await expect(bolla).not.toContainText('un\'altra');
 });

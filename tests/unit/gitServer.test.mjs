@@ -258,6 +258,17 @@ test('eseguiGitServer in cloud: il sì del server si chiede, il token non arriva
     assert.equal(no, 4);
     assert.equal(lanciato, false, 'col no del server git non parte, anche se il proxy lo lascerebbe passare');
     assert.match(righe.join('\n'), /RIFIUTATO dal server: niente token per filo-security \(biglietto_sporco: niente token\)/);
+    assert.doesNotMatch(righe.join('\n'), /Non è un guasto/, 'senza la strada del server nessuna riga inventata');
+
+    // #1969: il no per la fiducia porta cosa ha sporcato e la strada, che si stampano intere.
+    righe.length = 0;
+    const sporco = await eseguiGitServer({ ...base, azione: 'fetch', lancia: conta, scrivi: (r) => righe.push(r), eco: () => {},
+      token: async () => ({ outcome: 'refused', reason: 'biglietto_sporco',
+        detail: 'il biglietto si è sporcato: il biglietto si è sporcato per «ramo del server: nel registro c’è un buco» (2026-10-31 16:02 UTC)',
+        rimedio: 'non è un guasto dell’ambiente: rilascia il biglietto senza --guasto' }) });
+    assert.equal(sporco, 4);
+    assert.match(righe.join('\n'), /«ramo del server: nel registro c’è un buco» \(2026-10-31 16:02 UTC\)/);
+    assert.match(righe.join('\n'), /^Non è un guasto dell’ambiente: rilascia il biglietto senza --guasto\.$/m);
 
     for (const [stderr, atteso] of [
       ['fatal: Authentication failed for \'https://github.com/sathyaram1/filo-security.git/\'\n', /In cloud le credenziali le mette il proxy[^]*agganciati[^]*passo dell'owner/],

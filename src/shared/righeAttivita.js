@@ -126,6 +126,9 @@
       // Chi serve il modello nuovo (#1602): i nomi vengono dal registro dei modelli, quindi nel riquadro.
       const chi = o.modello && o.modello.servitoDa ? [' · ora: ', suo(o.modello.servitoDa)] : [];
       if (f.length) return aPezzi('⚙', ['Impostato · ', ...f, ...chi, coda]);
+      // Una voce senza evento nel filo (il livello di autonomia, #1591) dice da sé cosa è cambiato: non è «già così».
+      const fatto = pulito(o.fatto);
+      if (fatto) return { icon: '⚙', text: `${fatto}${coda}` };
       const valore = suo(o.valore);
       if (valore && pulito(o.campo)) return aPezzi('⚙', [`Già così · ${pulito(o.campo)} → `, valore, coda]);
       const etichetta = pulito(o.etichetta);
@@ -203,6 +206,15 @@
       if (Array.isArray(o.elenco) && !o.testo) return { icon: '🖥', text: 'Guardato quali finestre sono aperte' };
       const nome = pulito(o.finestra);
       return nome ? aPezzi('🖥', ['Ho guardato ', fra(nome)]) : { icon: '🖥', text: 'Ho guardato lo schermo' };
+    },
+    // #781 — il gesto e dove; i nomi li ha scritti l'altra applicazione.
+    USA_COMPUTER: (a) => {
+      const o = a._output || {};
+      if (Array.isArray(o.elenco)) return { icon: '🖱', text: 'Lette le finestre aperte' };
+      if (o.letta) return aPezzi('🖱', ['Letta la finestra ', fra(pulito(o.finestra))]);
+      const verbo = { clic: 'Cliccato ', doppio_clic: 'Doppio clic su ', clic_destro: 'Tasto destro su ', scrivi: 'Scritto in ', scorri: 'Scorso ', tasto: 'Premuto un tasto in ' }[o.gesto] || 'Gesto in ';
+      const nome = pulito(o.nome || o.finestra);
+      return nome ? aPezzi('🖱', [verbo, fra(nome)]) : { icon: '🖱', text: `${verbo.trim()} un'altra applicazione` };
     },
     CERCA_DOCUMENTI: (a) => aPezzi('🔎', pezziRicercaDocumenti(a)),
     CERCA_SALVATE: (a) => aPezzi('🔖', pezziRicercaSalvate(a)),
@@ -305,6 +317,9 @@
     SALVA_LEZIONE: (a) => aPezzi('🧠', ['Memorizzato · ', suo(corto(a.testo || a.text || a.lezione, 60))]),
     DIMENTICA: (a) => {
       const tolte = (a._output && Array.isArray(a._output.dimenticate)) ? a._output.dimenticate : [];
+      const via = (a._output && Number(a._output.cancellate)) || 0;
+      // Il testo cancellato per sempre non c'è più nemmeno qui (#1872): resta il conto.
+      if (via && !tolte.length) return aPezzi('🧠', [`Cancellato per sempre · ${via === 1 ? 'una riga' : `${via} righe`} della memoria`]);
       return aPezzi('🧠', ['Dimenticato · ', suo(corto(tolte.join(', ') || a.testo, 80))]);
     },
     // #1295 — una conversazione nascosta o cancellata a parole: la riga dice quale, e se si rimette.
@@ -513,6 +528,7 @@
         settings: 'Impostazioni aperte', apps: 'Menu App aperto', account: 'Menu Account aperto',
         sidebar: 'Barra laterale aperta', sidebar_close: 'Barra laterale chiusa',
         sidebar_lock: 'Barra laterale bloccata aperta', sidebar_unlock: 'Barra laterale sbloccata', aiuto: 'Aiuto aperto',
+        tastiera: 'Tastiera su schermo aperta', tastiera_chiudi: 'Tastiera su schermo chiusa',
       };
       const cmd = String(a.comando || a.command || a.cmd || '').toLowerCase();
       // La home chiesta dalla home non ricarica niente (butterebbe via lavoro e
@@ -618,6 +634,7 @@
     TRASCRIVI_MEDIA: 'Audio non trascritto',
     RITAGLIA_VIDEO: 'Clip non tagliate',
     VEDI_SCHERMO: 'Finestra non guardata',
+    USA_COMPUTER: 'Gesto non fatto',
     CERCA_DOCUMENTI: 'Ricerca nei documenti non riuscita', APRI_FILE: 'File non mostrato',
     CERCA_SALVATE: 'Ricerca fra le pagine salvate non riuscita',
     APRI_SALVATA: 'Pagina salvata non aperta',
@@ -670,6 +687,8 @@
     if (o.dimenticato || o.dimenticata) return con(o.dimenticata ? 'Rete dimenticata' : 'Dimenticato');
     if (typeof o.preferito === 'boolean') return con(o.preferito ? 'Fra i preferiti' : 'Tolto dai preferiti');
     if (o.abbinato) return con(o.collegato === true ? 'Abbinato e collegato' : 'Abbinato');
+    // #2400 — un nome dato nella home (anche a un dispositivo Bluetooth, che prima finiva fra i «Collegato»).
+    if (typeof o.rinominato === 'string') return o.rinominato ? aPezzi(icon, ['Rinominato · ', nome, ' → ', suo(o.rinominato)]) : con('Col nome di Filo');
     if (o.gia) return con('Già così');
     // Il sistema ha preso la richiesta ma non ha ancora confermato: la riga non promette di più.
     if (radio === 'Wi-Fi') return con(o.confermato === false ? 'Collegamento chiesto' : 'Collegato al Wi-Fi');

@@ -47,7 +47,8 @@ const PER_TIPO = new Map([...ATTESE_DA_FUORI.keys()].map((n) => [n.toUpperCase()
 
 // Un nipote che eredita ambiente e opzioni di node non è un file di prova della corsa.
 if (destinazione && /\.test\.mjs$/.test(file) && String(process.env.NODE_TEST_CONTEXT || '').startsWith('child')) {
-  const scrivi = (riga) => { try { appendFileSync(destinazione, `${JSON.stringify(riga)}\n`); } catch (_) { /* resta il tetto lungo */ } };
+  // `da`: il node --test che ha lanciato il file. Il lanciatore tiene solo le righe del suo (#1866).
+  const scrivi = (riga) => { try { appendFileSync(destinazione, `${JSON.stringify({ ...riga, da: process.ppid })}\n`); } catch (_) { /* resta il tetto lungo */ } };
   // L'URL con cui node ha caricato il file (dal percorso reale): con un altro URL l'import lo rieseguirebbe da capo.
   let principale = null;
   try { principale = pathToFileURL(realpathSync(file)).href; } catch (_) { /* senza, vale la coda vuota */ }

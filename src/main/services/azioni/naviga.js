@@ -33,6 +33,12 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
   let url;
   if (file) {
     if (typeof action._fileDelComputer !== 'string' || !action._fileDelComputer) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'non_giudicato' } };
+    if (action._fileCodice === true) {
+      const r = await require('../fileCodice').apriInSchede([action._fileDelComputer], winOf(sender), { avvisa: false });
+      if (r.aperti.length) return { executed: true, kept: true, output: { opened: true, vistaCodice: true, file: action._fileDelComputer } };
+      const e = r.errori[0] || {};
+      return { executed: false, kept: true, output: { blocked: 'file', motivo: e.motivo || 'tipo', percorso: action._fileDelComputer, avviso: e.frase || '' } };
+    }
     url = require('../fileDelComputer').indirizzoDi(action._fileDelComputer);
   } else {
     // Si apre quello che diventa caricandolo, come dalla barra («localhost:3000» è una pagina), e mai una ricerca data per
@@ -377,9 +383,14 @@ async function azioneTrascriviMedia(action, { sender, schedeViste }) {
 }
 
 // #3076 — le clip di un video: i momenti li sceglie il modello dalla trascrizione, il taglio è di clipVideo.js.
-async function azioneRitagliaVideo(action, { sender, schedeViste }) {
-  const { url, esito } = await indirizzoDelMedia(action, sender, schedeViste);
+async function azioneRitagliaVideo(action, { sender, schedeViste, assistente }) {
+  // Un file del computer arriva giudicato da preparaRitagliaVideo; quello di una scheda per numero lo giudica clipVideo.
+  const locale = typeof action._fileDelComputer === 'string' && action._fileDelComputer ? action._fileDelComputer : '';
+  const { url, esito } = locale ? { url: locale } : await indirizzoDelMedia(action, sender, schedeViste);
   if (esito) return esito;
+  if (assistente && url && globalThis.SN_URL_NAV.fileDiQuestoComputer(url)) {
+    return fermoDellAssistente(url, { errore: 'clip', frase: 'Dall\'assistente di una pagina i file del computer non si toccano: chiedilo nella chat di Filo.' });
+  }
   // Lo stesso fermo della lettura e della trascrizione: da un sito segnalato come pericoloso non si scarica.
   const p = url ? PageRead.pericoloso(url, require('../porteUscita').analizzaPer(sender)) : null;
   if (p) return { executed: false, kept: true, output: require('../trascriviMedia').PERICOLOSO(url, p) };
@@ -662,6 +673,13 @@ async function preparaRicercaNelSito(action, { provenienza, confirmed, soloConfe
   return ricercaNelSito(action, { provenienza, contesto, parole, sender });
 }
 
+// L'assistente sopra una pagina vive nel DOM del sito, che può scrivergli le parole e premergli i bottoni: non tocca i
+// file del computer nemmeno per guardarli, né per aprirli né per tagliarne le clip. `extra`: i campi dell'azione.
+function fermoDellAssistente(indirizzo, extra = {}) {
+  const percorso = require('../fileDelComputer').percorsoDi(indirizzo) || indirizzo;
+  return { executed: false, kept: true, output: { blocked: 'file', motivo: 'assistente', percorso, ...extra } };
+}
+
 async function preparaNaviga(action, opzioni) {
   const esito = await preparaRicercaNelSito(action, opzioni);
   if (esito) return esito;
@@ -670,13 +688,19 @@ async function preparaNaviga(action, opzioni) {
   delete action._fileDelComputer;
   delete action._fileRichiesto;
   delete action._fileNonScritto;
+  delete action._fileCodice;
   const indirizzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (!globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
   const FileDelComputer = require('../fileDelComputer');
-  // L'assistente sopra una pagina vive nel DOM del sito, che può scrivergli le parole e premergli i bottoni: non
-  // tocca nemmeno il disco per guardare.
-  if (opzioni.assistente) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'assistente', percorso: FileDelComputer.percorsoDi(indirizzo) || indirizzo } };
+  if (opzioni.assistente) return fermoDellAssistente(indirizzo);
   const g = await FileDelComputer.giudica(indirizzo);
+  // #810.14 — un file interno di Filo: fermo fisso, a ogni livello.
+  if (g.motivo === 'datiFilo') return require('../datiFilo').fermo('NAVIGA', { url: indirizzo });
+  // Un file di codice, che la scheda non mostra, si apre nella vista codice dell'Editor (#1435), con lo stesso gate.
+  if (!g.ok && FileDelComputer.diCodice(g)) {
+    g.ok = true;
+    action._fileCodice = true;
+  }
   if (!g.ok) {
     const altri = g.ambigui ? { ambigui: g.ambigui, tipoAmbigui: g.tipoAmbigui } : {};
     return { executed: false, kept: true, output: { blocked: 'file', motivo: g.motivo, percorso: g.percorso, ...altri } };
@@ -685,6 +709,32 @@ async function preparaNaviga(action, opzioni) {
   if (g.richiesto) action._fileRichiesto = g.richiesto;
   // Il nome quasi giusto l'ha scritto l'utente se ha scritto quello chiesto: il file preso è l'unico che gli somiglia.
   if (!FileDelComputer.scrittoDallUtente(g.richiesto || g.percorso, opzioni.parole)) action._fileNonScritto = true;
+  return null;
+}
+
+// Le clip di un video del computer (#3076.1): il file si giudica prima del gate, e un percorso che l'utente non ha
+// scritto né aperto in una scheda chiede il suo OK, come aprirlo (preparaNaviga). I campi li scrive solo il main.
+async function preparaRitagliaVideo(action, { assistente, parole, sender }) {
+  delete action._fileDelComputer;
+  delete action._fileNonScritto;
+  const Clip = require('../clipVideo');
+  const scritto = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
+  const errore = (frase) => ({ executed: false, kept: true, output: { errore: 'clip', frase } });
+  if (assistente) {
+    return scritto && globalThis.SN_URL_NAV.fileDiQuestoComputer(scritto)
+      ? fermoDellAssistente(scritto, { errore: 'clip', frase: 'Dall\'assistente di una pagina i file del computer non si toccano: chiedilo nella chat di Filo.' })
+      : null;
+  }
+  // Del video appena salvato la chat vede solo il nome: lo scaricamento sa dov'è (#3076.1).
+  const scaricato = Clip.videoScaricato(scritto, require('../downloads').scopeOfWindow(winOf(sender)));
+  const indirizzo = scaricato || scritto;
+  if (!indirizzo || !globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
+  const v = await Clip.videoDelComputer(indirizzo);
+  if (!v || v.frase) return errore(v ? v.frase : 'Non riesco ad aprire quel video.');
+  action._fileDelComputer = v.percorso;
+  // Un file dei Download o aperto in una scheda l'utente l'ha già davanti: non serve il suo OK.
+  const aperto = !!scaricato || !!PageRead.trovaScheda(v.url, schedeLeggibili(sender));
+  if (!aperto && !require('../fileDelComputer').scrittoDallUtente(v.richiesto || v.percorso, parole)) action._fileNonScritto = true;
   return null;
 }
 
@@ -755,6 +805,7 @@ const PRIMA_DELL_USCITA = {
   OSSERVA_SCHEDA: preparaTitoloDelleSchede,
   NAVIGA: preparaNaviga,
   LEGGI_PAGINA: preparaRicercaNelSito,
+  RITAGLIA_VIDEO: preparaRitagliaVideo,
 };
 
 const PREPARA = {

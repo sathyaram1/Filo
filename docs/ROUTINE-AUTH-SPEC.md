@@ -82,7 +82,9 @@ cifratura sta accecando i controlli, non gli estranei.**
 | **Owner da una sede non fidata** (#2011) | una parola d'ordine di classe `owner-non-fidato` | i poteri del manutentore più le domande per l'owner tranne quelle dell'addetto comunicazioni (`chiaveDomande`, il contratto di `ownerDomande`): leggere, rispondere, archiviare, riaprire. Mai fusioni, L5, chiavi, interruttori, «segna fidato», abbassare o archiviare una priorità 3, bilanci. Scrive non fidato, e la risposta porta il segno della chiave (Gestione, recap del mattino) |
 
 Una parola d'ordine **per routine schedulata**: si revoca la singola, e nel
-registro del server si vede quale ha fatto cosa.
+registro del server si vede quale ha fatto cosa. Se una macchina va persa,
+l'owner revoca la sua con `npm run routine:chiavi -- revoca <nome>`
+(`npm run routine:chiavi -- elenco` per i nomi, `crea` per la sostituta).
 
 **La parola d'ordine non è fuori portata del worker.** Sta nel prompt della
 sessione, quindi nel transcript su disco, leggibile dallo stesso utente che fa
@@ -242,10 +244,16 @@ come ultimo dei `documents`, a `new-work`, `fixer` e `verifier`; mai a
 **L'ambito della verifica.** Il payload del `verifier` porta `scope`, deciso dal
 server:
 
-- `pieno` (o assente): la verifica larga, col testo `verifier.md`;
+- `pieno` (o assente): la verifica larga, col testo `verifier.md`; è quella
+  della classe a cui l'owner ha dato «verifiche in catena» (di partenza
+  l'irreparabile, e ogni lavoro senza classe);
+- `corto`, con `perimetro: { tabella: [...], shaConsegna? }`: il mandato corto
+  della classe con la parte «verifica» (di partenza la visibile e la nascosto, #2506): la
+  richiesta funziona e nessun danno irreparabile, con la tabella dei criteri
+  della consegna davanti; testo `verifier-corto.md`;
 - `chiusura`, con `perimetro: { rilievi: [...], shaPrima? }`: il giro prima è
-  stato corretto e l'owner ha acceso `giroStretto` in `config/routines`
-  (Gestione → Automazioni, spento di serie). `rilievi` sono i rilievi corretti
+  stato corretto e la classe ha la parte «verifica» (`classiVerifica` in
+  `config/routines`, Gestione → Automazioni). `rilievi` sono i rilievi corretti
   in quel giro, `shaPrima` il commit su cui era stata scritta la critica;
 - `riallineamento`, con `perimetro: { shaVerificato?, reportRebase? }`: il
   lavoro era verificato e la base è stata rifatta su main, dopo un conflitto
@@ -258,7 +266,13 @@ testo. Nei due giri stretti il diff dal commit del perimetro a `HEAD` si
 guarda: è l'unica eccezione alla riga qui sopra. Un ambito sconosciuto vale
 `pieno`, con un avviso nel log: un valore storto non deve mai dare meno
 verifica. In locale `verify-local.mjs start` fa lo stesso per la `chiusura`,
-leggendo `giroStretto` insieme ai bilanci.
+con la parte della classe irreparabile letta insieme ai bilanci: un giro
+locale non ha una consegna con la classe.
+
+Nessun biglietto di chi lavora registra un esito che sostituisce la
+verifica: i ruoli `new-work` e `fixer` non hanno un intento che scriva un
+passaggio. Lo «sguardo» della classe visibile (#2506) è spento finché il suo
+esito non arriva da un biglietto suo, emesso dal server.
 
 La riga che conta è `secaudit`: **il controllo di sicurezza non deve leggere
 testo scritto da sconosciuti**, o il testo può convincerlo. Senza chiave sulla
@@ -559,9 +573,9 @@ nessun modo di approvarlo. La seconda superficie è una pagina statica,
 - **Le card sono quelle dell'app**: `scripts/build-approvazioni.mjs` copia
   modulo, icone e tema; una sentinella negli unit pretende le copie allineate e
   il predeploy rifiuta una copia vecchia.
-- **Si pubblica solo ciò che è fuso**: `npm run regole:pubblica` porta su
-  Firebase regole, indici e la pagina insieme, da `main` allineato a
-  `origin/main`. Il terminale del finish, a ogni blocco, nomina l'indirizzo.
+- **Si pubblica solo ciò che è fuso**: `regole:pubblica` porta su Firebase
+  regole, indici e la pagina insieme, da `main` allineato a `origin/main`; lo
+  lancia regole.yml, che il server accende dopo ogni fusione che li tocca. Il terminale del finish, a ogni blocco, nomina l'indirizzo.
 
 ### Si esamina e si fonde LO STESSO commit (2026-08-21, verifica avversariale)
 
@@ -1030,6 +1044,12 @@ token.
   non si usa: git parte con l'ambiente della sessione, aiutanti compresi.
   Clone, fetch, ls-remote e spinta di un ramo `worker/*` passano; il proxy
   rifiuta solo le cancellazioni di rami e tag.
+- **Il clone lo fa dispatch** (#3279), con lo stesso `git-server clone`, prima
+  di consegnare il ruolo, e mette il clone sul ramo del lavoro: il comando
+  lanciato da un worker lo giudica il classificatore della modalità automatica,
+  che su certi lavori lo nega a ogni tentativo. Se fallisce, un lavoro server
+  esce come guasto `filo-security` col testo di git; il no del server al
+  biglietto e un lavoro che tocca il server solo se serve arrivano al ruolo.
 - **Il passo dell'owner**: la routine dei lavori server ha fra i suoi
   repository sia Filo sia `sathyaram1/filo-security` (claude.ai/code/routines,
   impostazioni avanzate). Senza, git-server dice che manca l'aggancio.
@@ -1090,6 +1110,19 @@ di decifratura, quindi li dà il server.
   scrittura, uguale all'aggiornamento del feedback finché nessuno lo tocca.
 - **`ownerSchede` (callable owner)** `{ op: 'scheda', … }`: la stessa scrittura
   dalla macchina dell'owner.
+- **Il giro di lettura (#3042)**: `{ ticket, op: 'giro' }` dà i feedback da
+  leggere coi soli numeri, `{ ticket, op: 'giro.consegna', esito, domande, schede }`
+  salva l'esito a scelte fisse in `giriLettura`, con schede e domande cifrate
+  per l'owner. Solo un biglietto con l'ambito `giro_lettura`, mai quello del
+  manutentore, e solo nell'ambiente dei riservati. Il manutentore lo legge come
+  numeri (`giro`) e lo applica per id (`giro.applica { giro }`): le schede si
+  salvano allora, con la fiducia di chi le ha consegnate e del feedback.
+  Il compito legge i testi con `leggi`, che lo sporca al primo non fidato: da
+  lì ogni sua scheda, anche di un feedback fidato, al manutentore arriva coi
+  soli campi a scelta fissa (prova del server `giro-lettura-3042`, «nato
+  pulito»). Le due operazioni danno al manutentore il segno di chi ha letto dati privati
+  (#2027.7), perché l'esito nasce da chi ha letto i testi; il perché di un esito
+  non applicato gli arriva solo come codice da elenco.
 - **Registro**: ogni lettura con schede o testi e ogni scheda scritta vanno in
   `routine-letture` (biglietto, ruolo e tutti i numeri usciti con testo o scheda,
   senza i rifiutati), che `routineLog` rimanda in `letture`.

@@ -34,122 +34,29 @@
   <script src="filo://shared/carteHome.js"></script>
   <script src="filo://shared/doppioTocco.js"></script>
   <script src="filo://shared/doppioCtrl.js"></script>
+  <script src="filo://shared/tastieraSchermo.js"></script>
   <script src="filo://shared/vociImpostazioni.js"></script>
+  <script src="filo://shared/prove.js"></script>
   <script src="filo://shared/pagineDelicate.js"></script>
   <script src="filo://shared/livelliPrivacy.js"></script>
   <script src="filo://shared/cambi.js"></script>
   <script src="filo://shared/menuImpostazioni.js"></script>
   <script src="filo://shared/filoContesto.js"></script>
   <script src="filo://shared/lunghezzaRisposte.js"></script>
+  <script src="filo://shared/corsiaVeloce.js"></script>
   <script src="filo://shared/creditiAvviso.js"></script>
-  <style>
-    /* Le scorciatoie di Filo (#842): i tasti hanno la forma di tasti veri, e la riga in ascolto si accende. */
-    /* Colonne comuni alle righe (#1265): i ↺ stanno in fila, e il rifiuto va a capo invece di allargare i tasti. */
-    .sc-lista { display: grid; grid-template-columns: 150px minmax(140px, max-content) 28px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; max-width: 620px; }
-    .sc-riga {
-      display: grid;
-      grid-column: 1 / -1;
-      grid-template-columns: subgrid;
-      align-items: center;
-      padding: 4px 0;
-    }
-    .sc-nome { color: var(--sn-fg); }
-    .sc-riga.sc-cambiata .sc-nome { color: var(--sn-accent); font-weight: 600; }
-    .sc-tasti {
-      justify-self: start;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      min-height: 30px;
-      padding: 3px 8px;
-      border: 1px solid var(--sn-border);
-      border-radius: var(--sn-radius);
-      background: var(--sn-bg);
-      color: var(--sn-fg);
-      font: inherit;
-      cursor: pointer;
-      transition: border-color calc(120ms * var(--sn-motion, 1)), background calc(120ms * var(--sn-motion, 1)), box-shadow calc(120ms * var(--sn-motion, 1));
-    }
-    .sc-tasti:hover, .sc-tasti:focus-visible { border-color: var(--sn-accent); background: var(--sn-hover); outline: none; }
-    .sc-kbd {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-      font-size: 12px;
-      padding: 1px 7px;
-      border: 1px solid var(--sn-border);
-      border-bottom-width: 2px;
-      border-radius: 5px;
-      background: var(--sn-hover);
-    }
-    .sc-piu { color: var(--sn-muted); font-size: 11px; }
-    .sc-riga.sc-registra .sc-tasti {
-      border-color: var(--sn-accent);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--sn-accent) 22%, transparent);
-    }
-    .sc-attesa { color: var(--sn-muted); }
-    .sc-misura { grid-column: 2; flex-direction: column; align-items: start; visibility: hidden; pointer-events: none; min-height: 0; height: 0; padding-block: 0; border-block-width: 0; overflow: hidden; }
-    .sc-misura > span { display: inline-flex; align-items: center; gap: 4px; }
-    .sc-ripristina {
-      background: transparent;
-      border: none;
-      color: var(--sn-muted);
-      cursor: pointer;
-      font-size: 15px;
-      line-height: 1;
-      padding: 3px 5px;
-      border-radius: 4px;
-    }
-    .sc-ripristina:hover { color: var(--sn-fg); background: var(--sn-hover); }
-    .sc-errore { grid-column: 2 / -1; color: var(--sn-error); font-size: 12px; margin-top: 2px; }
-    .sc-ripristina { justify-self: start; }
-    /* Rifare un'intervista di benvenuto non cancella quella di prima: restano qui, rileggibili. */
-    .onb-archive { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
-    .onb-conv > summary {
-      cursor: pointer;
-      padding: 8px 10px;
-      border-radius: 8px;
-      list-style: none;
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-    }
-    .onb-conv > summary::-webkit-details-marker { display: none; }
-    .onb-conv > summary::before { content: '▸'; opacity: 0.6; transition: transform calc(0.15s * var(--sn-motion, 1)) ease; }
-    .onb-conv[open] > summary::before { content: '▾'; }
-    .onb-conv > summary:hover { background: var(--sn-hover, rgba(127, 127, 127, 0.12)); }
-    .onb-conv-when { font-weight: 600; }
-    .onb-conv-turns { opacity: 0.65; font-size: 0.9em; }
-    .onb-via { margin-left: auto; align-self: center; }
-    .onb-conv > summary:hover .onb-via { opacity: 0.85; }
-    .onb-lines { padding: 6px 10px 12px 26px; display: flex; flex-direction: column; gap: 8px; }
-    .onb-line { display: flex; gap: 8px; line-height: 1.45; }
-    .onb-who { flex: 0 0 auto; font-weight: 600; opacity: 0.75; }
-    .onb-what { white-space: pre-wrap; }
-    /* Lo stile ha un tetto: vicino si vede il conto, oltre il testo non si salva e lo si dice (#592). */
-    .agent-style-note { margin: 6px 0 0; font-size: 12px; color: var(--sn-muted); text-align: right; }
-    .agent-style-note.agent-style-over { color: var(--sn-error); text-align: left; }
-    #agentStyleText.agent-style-over { border-color: var(--sn-error); }
-    /* Righe che si tolgono una alla volta (cartelle dei documenti): la × si accende al passaggio. */
-    .mem-box { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
-    .mem-riga { display: flex; align-items: flex-start; gap: 10px; padding: 6px 8px; border-radius: 8px; transition: background calc(0.15s * var(--sn-motion, 1)) ease; }
-    .mem-riga:hover { background: var(--sn-hover, rgba(127, 127, 127, 0.12)); }
-    .mem-testo { flex: 1 1 auto; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .mem-via { flex: 0 0 auto; border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 6px; opacity: 0.35; transition: opacity calc(0.15s * var(--sn-motion, 1)) ease, background calc(0.15s * var(--sn-motion, 1)) ease; }
-    .mem-riga:hover .mem-via, .mem-via:focus-visible { opacity: 0.85; }
-    .mem-via:hover { background: var(--sn-hover, rgba(127, 127, 127, 0.18)); color: var(--sn-error); }
-    .mem-via:disabled { cursor: default; opacity: 0.2; }
-    /* Ricerca nei documenti (#947): cartelle come righe della memoria; quelle di serie tolte restano sbiadite. */
-    .doc-dove { display: block; font-size: 12px; color: var(--sn-muted); overflow-wrap: anywhere; }
-    .doc-tolta .mem-testo { opacity: 0.55; }
-    .doc-dove.doc-negata { color: var(--sn-error); }
-    .doc-rimetti { flex: 0 0 auto; border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 13px; padding: 2px 8px; border-radius: 6px; opacity: 0.6; transition: opacity calc(0.15s * var(--sn-motion, 1)) ease, background calc(0.15s * var(--sn-motion, 1)) ease; }
-    .doc-rimetti:hover, .doc-rimetti:focus-visible { opacity: 1; background: var(--sn-hover, rgba(127, 127, 127, 0.18)); }
-    .doc-cercate { margin-top: 2px; }
-    .doc-piede { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
-  </style>
+  <script src="filo://shared/appPermesse.js"></script>
+  <script src="filo://shared/precarico.js"></script>
+  <link rel="stylesheet" href="preferences.css" />
 </head>
 <body>
   <main class="sn-page" id="page">
     <h1>Preferenze</h1>
+
+    <section id="sec-in-prova" hidden>
+      <h2>In prova</h2>
+      <div id="proveAperte"></div>
+    </section>
 
     <section>
       <h2>Tema</h2>
@@ -221,6 +128,24 @@
       <p class="sn-muted">Nomi che hai dato ai dispositivi Bluetooth nella home</p>
       <div id="bluetoothNomi" class="mem-box"></div>
       <span id="bluetoothNomiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      <p class="sn-muted">Nomi che hai dato alle reti Wi-Fi nella home</p>
+      <div id="wifiNomi" class="mem-box"></div>
+      <span id="wifiNomiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      <!-- #2398 — vale per cuffie, casse e impianti abbinati: il resto il sistema lo collega da sé. Solo Windows sa
+           accorgersi che un dispositivo si è acceso: altrove queste voci non compaiono. -->
+      <div class="solo-windows">
+      <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quando accendi cuffie, una cassa o un impianto che il computer conosce, Filo se ne accorge in pochi minuti. Se nessun altro dispositivo audio è collegato lo collega e porta lì l'audio; se ne suona già un altro, prima chiede. Un toast ignorato non torna finché non lo spegni e riaccendi.">
+        <span>Quando accendi un dispositivo Bluetooth audio che conosci</span>
+        <select id="bluetoothAccesi" style="width:460px;max-width:100%;">
+          <option value="collega">Collegalo (se ne suona già un altro, chiedi prima)</option>
+          <option value="chiedi">Chiedi sempre prima di collegarlo</option>
+          <option value="niente">Non fare niente</option>
+        </select>
+      </label>
+      <p class="sn-muted">Dispositivi Bluetooth con una scelta tutta loro all'accensione</p>
+      <div id="bluetoothAccesiPer" class="mem-box"></div>
+      <span id="bluetoothAccesiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      </div>
     </section>
 
     <section>
@@ -294,7 +219,7 @@
 
     <section>
       <h2>Stile dell'agente</h2>
-      <p class="sn-muted">Come deve scrivere Filo quando ti risponde (chat, Aiuto, spiegazioni, chat dell'editor). Scegli uno stile già pronto oppure scrivine uno tuo.</p>
+      <p class="sn-muted">Come deve scrivere Filo quando ti risponde nella chat e nelle pagine di Filo. Sui siti l'Aiuto e le spiegazioni non lo usano. Scegli uno stile già pronto oppure scrivine uno tuo.</p>
       <select id="agentStylePreset"></select>
       <textarea id="agentStyleText" rows="4" placeholder="Es. Rispondi sempre in italiano, con un tono pacato e qualche esempio pratico." style="width:100%;margin-top:10px;"></textarea>
       <p id="agentStyleNote" class="agent-style-note" aria-live="polite" hidden></p>
@@ -436,6 +361,11 @@
         <option value="cmd">Prompt dei comandi (cmd)</option>
         <option value="bash">Bash (WSL)</option>
       </select>
+      <div id="terminaleFidatiBlocco" hidden>
+        <p class="sn-muted" style="margin-top:12px;">Autori a cui hai dato fiducia: il loro codice ti chiede come il tuo.</p>
+        <div id="terminaleFidati" class="mem-box"></div>
+        <span id="terminaleFidatiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      </div>
     </section>
 
     <section id="sec-schermo">
@@ -447,6 +377,30 @@
           <span>Filo può guardare lo schermo</span>
         </label>
       </div>
+    </section>
+
+    <section id="sec-altre-app" hidden>
+      <h2>Altre applicazioni</h2>
+      <p class="sn-muted">Per leggere le finestre aperte sul computer, e più avanti agire nelle altre applicazioni, Filo usa un componente esterno, Cua Driver: si scarica quando la accendi e si toglie quando la spegni.</p>
+      <div class="sn-toggle-row">
+        <label>
+          <input type="checkbox" id="altreAppEnabled" />
+          <span>Filo può usare le altre applicazioni</span>
+        </label>
+      </div>
+      <div id="altreAppStato" class="aa-stato" aria-live="polite" hidden>
+        <div class="aa-riga">
+          <span id="altreAppFrase" class="aa-frase"></span>
+          <span id="altreAppNumeri" class="aa-numeri"></span>
+        </div>
+        <div id="altreAppBarra" class="aa-barra" role="progressbar" aria-label="Installazione del componente" aria-valuemin="0" aria-valuemax="100" hidden><span></span></div>
+        <div id="altreAppPermessi" class="aa-permessi"></div>
+        <div class="aa-azioni">
+          <button type="button" class="sn-btn sn-btn-secondary" id="altreAppAnnulla" hidden>Annulla</button>
+          <button type="button" class="sn-btn sn-btn-secondary" id="altreAppRiprova" hidden>Riprova</button>
+        </div>
+      </div>
+      <div id="altreAppElenco" class="mem-box aa-app" aria-label="Cosa può fare Filo in ogni applicazione" hidden></div>
     </section>
 
     <section id="sec-nomi-file">
@@ -525,12 +479,20 @@
             <span>Aiuto nelle pagine</span>
           </label>
         </div>
-        <!-- #3018 — stima: 30 domande al mese su pagine coi commenti, 2 passi l'una, ~2.000 token di commenti a passo
-             (11.000 al tetto) a 0,95 $ per milione (Kimi K2.6 su OpenRouter, dicembre 2026). -->
+        <!-- #3018.1 — stima: 30 domande al mese coi commenti (~2.000 token a passo) e 30 col testo della pagina (~5.000,
+             11.000 al tetto), 2 passi l'una, a 0,65 $ per milione (Kimi K2.6 su OpenRouter). -->
         <div class="sn-toggle-row">
-          <label title="Su una pagina con dei commenti (un video di YouTube, un post) l'Aiuto legge anche quelli già caricati, compresi quelli fuori schermo e le risposte aperte, così può dirti cosa ne pensa la gente. Spento, vede solo la parte visibile della pagina.">
+          <label title="Su una pagina con dei commenti (un video di YouTube, un post) l'Aiuto legge anche quelli già caricati, compresi quelli fuori schermo e le risposte aperte, così può dirti cosa ne pensa la gente. Dove Filo non li riconosce (X, Facebook, Instagram, i forum) legge il testo che la pagina ha già caricato, anche fuori schermo. Spento, vede solo la parte visibile della pagina.">
             <input type="checkbox" id="aiutoCommenti" />
-            <span>L'Aiuto legge i commenti della pagina (circa 0,10 $ al mese, nessuna attesa in più)</span>
+            <span>L'Aiuto legge i commenti della pagina (circa 0,30 $ al mese, al più mezzo secondo in più)</span>
+          </label>
+        </div>
+        <!-- #1985 (D-284) — stima: 100 pagine al giorno, 1,5 giudizi a pagina da ~1.400 token in e ~600 out, Haiku 5.5 a
+             ragionamento medio (0,10/0,50 $ per milione). Il perché del medio: tests/banco/precarico.mjs. -->
+        <div class="sn-toggle-row">
+          <label title="A pagina ferma un modello legge indirizzo e testo dei link dello stesso sito che hai sullo schermo e dice quali fanno un'azione, come uscire dall'account o disdire: quelli non partono mai da soli. Gli altri Filo li scarica in anticipo, fino a venti link per pagina, più quelli su cui fermi il mouse: al clic la pagina è già arrivata. Costa circa 2 $ al mese con cento pagine al giorno, e circa mezzo mega di rete in più per pagina; i link a schermo aspettano durante uno scaricamento, con la rete a consumo e col portatile senza la spina. Spento, al modello non va niente e un link si scarica quando premi il tasto.">
+            <input type="checkbox" id="precaricoVisibili" />
+            <span>Prepara i link prima del clic (circa 2 $ al mese, le pagine arrivano subito)</span>
           </label>
         </div>
         <!-- #981 — il title coi nomi dei tasti lo scrive preferences.js (SN_TASTI). -->
@@ -538,6 +500,13 @@
           <label id="strumentiSviluppoRiga">
             <input type="checkbox" id="strumentiSviluppo" />
             <span>Strumenti per sviluppatori sui siti</span>
+          </label>
+        </div>
+        <!-- #1435 — cambia il sistema: accesa registra Filo, spenta rimette i programmi di prima (associazioniCodice.js). -->
+        <div class="sn-toggle-row">
+          <label title="I file di codice del computer (.js, .py, .json e simili) si aprono con un doppio clic nella vista codice dell'Editor di Filo. Spento, tornano ad aprirsi coi programmi di prima.">
+            <input type="checkbox" id="editorCodicePredefinito" />
+            <span>Apri i file di codice con Filo</span>
           </label>
         </div>
       </section>
@@ -594,6 +563,7 @@
         <input type="number" id="correttoreAnnulli" min="1" max="100" step="1" style="width:120px;" />
         <label for="correttoreRiscritte" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Una parola che il correttore non conosce smette di essere segnata dopo che la scrivi uguale (volte, da 1 a 100)</label>
         <input type="number" id="correttoreRiscritte" min="1" max="100" step="1" style="width:120px;" />
+        <div class="sn-toggle-row">
           <label title="Scrivi delle x al posto di un dato che non ricordi («nel 14xx», «un p/e di xx») e Filo lo trova: il valore compare sopra le x, un clic lo mette.">
             <input type="checkbox" id="correttoreSegnaposti" />
             <span>Segnaposto</span>
@@ -685,12 +655,25 @@
           <option value="sempre">Sempre</option>
           <option value="passaggio">Solo al passaggio su un'icona</option>
         </select>
-        <div class="sn-toggle-row" style="margin-top:12px;">
-          <label title="Il menu si disegna sopra la pagina, fuori dal sito: un riquadro piccolo non lo taglia e il sito non può leggerlo né premerne le voci. Spento, torna il menu di prima, disegnato dentro la pagina.">
-            <input type="checkbox" id="menuNelloStrato" />
-            <span>Menu sopra la pagina</span>
-          </label>
+        <div id="menuRigheSelezioneRiga">
+          <label for="menuRigheSelezione" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="Col tasto destro su un testo selezionato il menu si apre sotto la selezione, o sopra se sotto non c'è posto, per non coprirla. Se il bordo della selezione è più lontano di queste righe dal puntatore, il menu si apre al puntatore. Con 0 si apre sempre al puntatore.">Su un testo selezionato, distanza massima dal puntatore (righe, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
+          <input type="number" id="menuRigheSelezione" step="1" style="width:120px;" />
         </div>
+      </section>
+
+      <!-- #1982 — la tastiera su schermo: le stesse scelte del suo tasto destro, con la misura esatta dei tasti. -->
+      <section id="sec-tastiera-schermo">
+        <h2>Tastiera su schermo</h2>
+        <label for="tastieraDisposizione" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="La disposizione dei tasti. «Segue la lingua di Filo» usa quella della lingua in cui Filo ti parla.">Disposizione</label>
+        <select id="tastieraDisposizione">
+          <option value="auto">Segue la lingua di Filo</option>
+          <option value="it">Italiana</option>
+          <option value="en">Inglese</option>
+        </select>
+        <label for="tastieraTasto" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="Il lato di un tasto: la tastiera è grande quanto i suoi tasti. Piccola è 34, media 44, grande 58; tirando l'angolo della tastiera cambia anche questo numero.">Dimensione dei tasti (pixel, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
+        <input type="number" id="tastieraTasto" step="1" style="width:120px;" />
+        <label for="tastieraOpacita" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="Quanto si vede la pagina attraverso la tastiera: 100 è piena.">Opacità (percento, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
+        <input type="number" id="tastieraOpacita" step="5" style="width:120px;" />
       </section>
 
       <!-- #430.1 — l'attesa della prima carta d'anteprima: sopra resta solo l'interruttore con la misura. -->
@@ -830,6 +813,14 @@
         </div>
       </section>
 
+      <section id="sec-corsia">
+        <h2>Corsia veloce della chat</h2>
+        <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Quanto deve essere sicura la corsia veloce per eseguire da sola un comando semplice (tema, zoom, volume, timer, sveglia, un sito), senza aspettare il modello della chat. Più alta: agisce meno spesso e quasi mai a torto. Più bassa: agisce più spesso, anche su comandi capiti male. Costo e tempi di risposta non cambiano. Vuoto: quella dei predefiniti, tarata sul modello.">
+          <span>Sicurezza per agire da sola (%)</span>
+          <input type="number" id="corsiaSoglia" min="50" max="100" step="1" style="width:140px;" />
+        </label>
+      </section>
+
       <!-- D61 (#1290) — sezioni chiuse: subito in sottofondo, o quando si aprono. Stime a 3 pagine al giorno, modello da
            0,26 $ e 0,38 $ per milione di token (OpenRouter), un terzo di testo in più nelle sezioni chiuse. -->
       <section id="sec-traduzione">
@@ -843,6 +834,18 @@
         </label>
       </section>
 
+      <!-- #757 — nessun modello in più: il tempo è la media misurata da tests/leggi-pagina-resa.spec.mjs sul server di prova. -->
+      <section id="sec-lettura-pagine">
+        <h2>Pagine che Filo legge</h2>
+        <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Filo apre le pagine che legge per te in una finestra che non vedi, chiude i banner e legge quello che si vede. Senza i tuoi accessi la finestra si svuota dopo ogni lettura e una pagina di sconosciuti non trova i tuoi login; con i tuoi accessi legge anche le pagine riservate a te.">
+          <span>Accessi ai siti</span>
+          <select id="letturaPagineAccessi" style="width:460px;max-width:100%;">
+            <option data-modo="SENZA">Senza i miei accessi (nessun costo, circa 2 s a pagina, più pagine insieme)</option>
+            <option data-modo="CON">Con i miei accessi (nessun costo, circa 2 s a pagina, legge anche le pagine riservate a me)</option>
+          </select>
+        </label>
+      </section>
+
       <!-- #2395 — nessun modello: i tempi sono un giro su 8 dispositivi abbinati (pausa più una sonda, fino a 8 s). -->
       <section id="sec-bluetooth">
         <h2>Dispositivi Bluetooth</h2>
@@ -852,6 +855,16 @@
             <option data-modo="NORMALE">Controlla spesso (nessun costo, elenco aggiornato in circa 2 minuti, 8 con cuffie o casse collegate)</option>
             <option data-modo="LENTO">Controlla di rado (nessun costo, elenco aggiornato in circa 8 minuti)</option>
             <option data-modo="SPENTO">Non controllare (vale l'ultima volta che il computer li ha visti)</option>
+          </select>
+        </label>
+        <!-- #2398 — un giro accende per pochi secondi il lettore del sistema e chiama ogni dispositivo non collegato
+             (fino a 8 s l'uno): nessun costo, un po' di lavoro per il computer. Solo Windows sa chiamarli. -->
+        <label class="sn-muted solo-windows" style="display:flex;flex-direction:column;gap:4px;" title="Con la home chiusa, finché usi il computer, Filo chiama ogni tanto i dispositivi abbinati non collegati: così si accorge di quelli che accendi e li collega o chiede se collegarli. Ogni giro tiene impegnato il Bluetooth qualche secondo per dispositivo.">
+          <span>Con la home chiusa</span>
+          <select id="bluetoothSondaggioFuori" style="width:460px;max-width:100%;">
+            <option data-modo="NORMALE">Controlla ogni 2 minuti (nessun costo, cuffie accese riconosciute entro circa 2 minuti)</option>
+            <option data-modo="LENTO">Controlla ogni 10 minuti (nessun costo, entro circa 10 minuti, meno lavoro per il computer)</option>
+            <option data-modo="SPENTO">Non controllare (si accorge delle cuffie accese solo con la home aperta)</option>
           </select>
         </label>
       </section>
@@ -885,16 +898,17 @@
         </label>
       </section>
 
-      <!-- #818 — quando Filo avvisa che i crediti stanno per finire, e il pre-calcolo che li consuma senza che si veda. -->
+      <!-- #3148 — senza crediti l'avviso del saldo non può scattare: i suoi campi restano nascosti (lo script li legge
+           ancora); resta il pre-calcolo, che consuma la settimana senza che si veda. -->
       <section id="sec-crediti">
-        <h2>Crediti</h2>
-        <div class="sn-toggle-row">
+        <h2>Uso di Filo</h2>
+        <div class="sn-toggle-row" hidden style="display:none">
           <label>
             <input type="checkbox" id="avvisoCreditiAttivo" />
             <span>Avvisami prima che i crediti finiscano</span>
           </label>
         </div>
-        <div class="sn-row" style="gap:16px;flex-wrap:wrap;align-items:flex-end;margin-top:8px;">
+        <div class="sn-row" hidden style="display:none;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-top:8px;">
           <label class="sn-muted" style="display:flex;flex-direction:column;gap:4px;" title="Avvisa quando, al ritmo di questi giorni e contando la quota che arriva ogni notte, i crediti durano al più questi giorni. 0 spegne questa condizione.">
             <span>Quando durano al più (giorni)</span>
             <input type="number" id="avvisoCreditiGiorni" min="0" max="30" step="0.5" style="width:120px;" />
@@ -904,8 +918,8 @@
             <input type="number" id="avvisoCreditiPercento" min="0" max="100" step="1" style="width:120px;" />
           </label>
         </div>
-        <div class="sn-toggle-row" style="margin-top:12px">
-          <label title="Al tasto destro la spiegazione è già pronta, ma la paghi anche le volte che non la apri.">
+        <div class="sn-toggle-row">
+          <label title="Al tasto destro la spiegazione è già pronta, ma consuma la tua settimana anche le volte che non la apri.">
             <input type="checkbox" id="spiegaAnticipata" />
             <span>Prepara la spiegazione appena selezioni un testo</span>
           </label>
@@ -978,7 +992,7 @@
 
       <section id="sec-reset-all" style="margin-top:24px;border-top:1px solid var(--sn-border);padding-top:16px;">
         <h2>Ripristina tutto</h2>
-        <p class="sn-muted">Riporta <strong>tutte</strong> le impostazioni di Filo ai valori predefiniti in un colpo solo — tema, colori e token estetici, colore delle schede, dimensione del testo, notifiche, gestione delle schede e ogni altra preferenza. Le tue chiavi API restano salvate, così non perdi l'accesso ai provider AI, e l'autonomia di Filo resta quella che hai scelto.</p>
+        <p class="sn-muted">Riporta <strong>tutte</strong> le impostazioni di Filo ai valori predefiniti in un colpo solo — tema, colori e token estetici, colore delle schede, dimensione del testo, notifiche, gestione delle schede e ogni altra preferenza. Le tue chiavi API, i proxy e la chiave del controllo dei siti pericolosi restano salvati, così non perdi l'accesso ai provider AI, e l'autonomia di Filo resta quella che hai scelto.</p>
         <div class="sn-row" style="margin-top:12px;">
           <button class="sn-btn sn-btn-danger" id="resetAllSettings" type="button">Ripristina tutte le impostazioni predefinite</button>
           <span id="resetAllSavedHint" class="sn-saved-indicator">Ripristinato</span>
@@ -989,6 +1003,9 @@
     <span id="savedHint" class="sn-saved-indicator">Salvato</span>
   </main>
 
+  <script src="preferences-dispositivi.js"></script>
+  <script src="preferences-altreApp.js"></script>
+  <script src="preferences-in-prova.js"></script>
   <script src="preferences.js"></script>
 </body>
 </html>

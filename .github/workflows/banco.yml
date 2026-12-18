@@ -1,0 +1,49 @@
+# Il banco delle prestazioni (#3182) a ogni fusione su main: tempi, conteggi e memoria degli scenari fissi, scritti nel
+# registro come righe [registro-banco] (le legge scripts/banco-storico.mjs). Non blocca niente e non apre feedback.
+# Windows perché i tester sono su Windows; il repo è pubblico, i minuti dei runner standard sono gratuiti.
+
+name: Banco delle prestazioni
+
+on:
+  push:
+    branches: [main]
+  # Per provare un ramo: gh workflow run banco.yml --ref <ramo>.
+  workflow_dispatch:
+
+# Una corsa partita finisce; le fusioni arrivate intanto si raccolgono nell'ultima in attesa.
+concurrency:
+  group: banco-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  banco:
+    runs-on: windows-latest
+    # Il banco ha un tetto suo di 60 minuti (scripts/banco.mjs); questo ferma un Electron appeso.
+    timeout-minutes: 120
+    steps:
+      - name: Checkout del commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Install dipendenze
+        shell: bash
+        run: node scripts/npm-ci-ritenta.mjs
+
+      - name: Binario di Electron
+        shell: bash
+        run: node scripts/ensure-electron.mjs
+
+      # Le righe [registro-banco] di questo passo sono lo storico: un rosso (scenario rotto o non deterministico) resta
+      # rosso nella corsa, ma i numeri degli altri scenari sono già scritti.
+      - name: Banco
+        shell: bash
+        run: node scripts/banco.mjs --registro --tetto-minuti 60

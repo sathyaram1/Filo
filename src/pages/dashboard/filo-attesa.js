@@ -25,6 +25,7 @@
     TRASCRIVI_MEDIA: ['Trascritto un audio', (k) => `Trascritti ${n(k)} audio`, 'audio'],
     RITAGLIA_VIDEO: ['Tagliate delle clip', (k) => `Tagliate clip da ${n(k)} video`, 'clip'],
     VEDI_SCHERMO: ['Guardato lo schermo', (k) => `Guardato lo schermo ${n(k)} volte`, 'schermo'],
+    USA_COMPUTER: ['Usata un\'altra applicazione', (k) => `Fatti ${n(k)} gesti in altre applicazioni`, 'gesto'],
     CERCA_DOCUMENTI: ['Cercato fra i documenti', (k) => `Fatte ${n(k)} ricerche fra i documenti`, 'documenti'],
     CERCA_SALVATE: ['Cercato fra le pagine salvate', (k) => `Fatte ${n(k)} ricerche fra le pagine salvate`, 'pagine salvate'],
     APRI_SALVATA: ['Aperta una pagina salvata', (k) => `Aperte ${n(k)} pagine salvate`, 'pagina salvata'],
@@ -100,6 +101,19 @@
     PULSANTE_PREFERENZE: ['Usato un pulsante delle Preferenze', (k) => `Usati ${n(k)} pulsanti delle Preferenze`, 'Preferenze'],
     RIMEDIO_CREDITI: ['Lavorato sui crediti', (k) => `Lavorato sui crediti ${n(k)} volte`, 'crediti'],
     INSTALLA_AGGIORNAMENTO: ['Avviato l\'aggiornamento', (k) => `Avviato l'aggiornamento ${n(k)} volte`, 'aggiornamento'],
+    // Gli strumenti della chat dei Mazzi (#1372): src/main/services/chatDeiMazziStrumenti.js.
+    CERCA_CARTE: ['Cercate carte', (k) => `Fatte ${n(k)} ricerche di carte`, 'ricerca di carte'],
+    CARTE_DEI_MAZZI: ['Scelte carte dagli altri mazzi', (k) => `Scelte carte dagli altri mazzi ${n(k)} volte`, 'altri mazzi'],
+    IMPOSTA_COMMANDER: ['Impostato il commander', (k) => `Impostato il commander ${n(k)} volte`, 'commander'],
+    IMPORTA_LISTA: ['Riconosciuta una lista', (k) => `Riconosciute ${n(k)} liste`, 'lista'],
+    AGGIUNGI_CARTE: ['Aggiunte carte al mazzo', (k) => `Aggiunte carte al mazzo ${n(k)} volte`, 'aggiunte'],
+    IMPOSTA_BUDGET: ['Cambiato il budget', (k) => `Cambiato il budget ${n(k)} volte`, 'budget'],
+    CALCOLA_PROBABILITA: ['Calcolata una probabilità', (k) => `Calcolate ${n(k)} probabilità`, 'probabilità'],
+    TAGGA_CARTE: ['Taggate le carte', (k) => `Taggate le carte ${n(k)} volte`, 'tag'],
+    VALUTA_CARTE: ['Valutate le carte', (k) => `Valutate le carte ${n(k)} volte`, 'pareri'],
+    ORDINA_LISTA: ['Riordinata la lista', (k) => `Riordinata la lista ${n(k)} volte`, 'ordine'],
+    SVUOTA_CHAT: ['Chiesto di svuotare la chat', (k) => `Chiesto ${n(k)} volte di svuotare la chat`, 'chat'],
+    CARTE_MOSTRATE: ['Riletta una lista', (k) => `Rilette ${n(k)} liste`, 'liste'],
   };
   const MAX_DETTAGLI = 3;
 

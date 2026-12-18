@@ -279,12 +279,13 @@ test('domande sui programmi: nel tasto destro «Scarica» e «Apri comunque» re
   } finally { await srv.close(); }
 });
 
-test('la riga del nome a riposo nel menu della linguetta dice «la scheda», e ci torna lasciando le icone', async ({ app, shell, testServer }) => {
+// A riposo la riga dice la scheda col suo titolo (#3069.2).
+test('la riga del nome a riposo nel menu della linguetta dice la scheda, e ci torna lasciando le icone', async ({ app, shell, testServer }) => {
   const id = await apriEAspetta(app, testServer.html('<title>Una</title><p>una'));
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   await aspettaGriglia(app, ['Chiudi']);
-  expect(await rigaDelNome(app)).toEqual({ testo: 'la scheda', riposo: true });
+  expect(await rigaDelNome(app)).toEqual({ testo: 'Una', riposo: true });
   await fotoDelMenu(app, join(SHOTS, 'linguetta-menu-riposo.png'));
   expect((await rigaDelNome(app, 'Chiudi')).testo).toMatch(/^Chiudi · la scheda/);
-  expect(await rigaDelNome(app, '')).toEqual({ testo: 'la scheda', riposo: true });
+  expect(await rigaDelNome(app, '')).toEqual({ testo: 'Una', riposo: true });
 });

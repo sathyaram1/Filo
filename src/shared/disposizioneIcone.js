@@ -91,7 +91,7 @@
     setAs: v('Imposta', 'target', 'i', 'impostare', ['imposta come']),
     put: v('Metti', 'attach', 'm', 'mettere', ['metti']),
     apply: v('Applica', 'check', 'a', 'applicare', ['applica']),
-    archive: v('Archivia', 'broom', 'v', 'archiviare', ['archivia']),
+    archive: v('Archivia', 'archive', 'v', 'archiviare', ['archivia']),
     trust: v('Fiducia', 'user', 'f', 'segnare fidato', ['segna fidata', 'segna fidato']),
     narrow: v('Restringi', 'shrink', 'r', 'restringere', ['restringi', 'riduci']),
     back: v('Torna', 'back', 'b', 'tornare', ['torna']),
@@ -150,7 +150,7 @@
     // Di cosa parlano i menu a icone della finestra, nella riga del nome a riposo (#2555.7).
     scheda: 'la scheda', schedaNuova: 'la scheda nuova', icona: 'l\'icona', barra: 'la barra laterale', ora: 'l\'ora',
     avviso: 'l\'avviso', avvisi: 'gli avvisi', schermoIntero: 'lo schermo intero', email: 'l\'email proposta',
-    scaricamento: 'lo scaricamento', domandaPermesso: 'la domanda del sito',
+    scaricamento: 'lo scaricamento', domandaPermesso: 'la domanda del sito', tastiera: 'la tastiera su schermo',
   });
 
   // Su ogni elemento, quando possono servire: compaiono solo se qui si possono fare (Aiuto acceso, una lettura in corso…).
@@ -187,9 +187,10 @@
       { copy: SEL, translate: SEL, search: SEL, readAloud: SEL }),
     // Copia solo quando la cosa stessa va negli appunti; prenderne l'indirizzo è Condividi (#3069.5). «Chiedi a Filo»
     // su un'immagine è l'Aiuto con l'immagine allegata: un'icona sola, l'Aiuto senza immagine fra le sue varianti.
-    immagine: contesto('su un\'immagine', ['redeemInvite', 'save', 'copy', 'openTab', 'search'], ['transcribe', 'saveForLater', 'share'],
+    // Modifica apre gli strumenti della foto (#2347).
+    immagine: contesto('su un\'immagine', ['redeemInvite', 'save', 'copy', 'edit', 'openTab', 'search'], ['transcribe', 'saveForLater', 'share'],
       { ...DEL_LINK, save: ['immagine', 'file'], copy: ['immagine'], share: ['link', 'indirizzoImmagine'], openTab: ['link'],
-        help: ['immagine', 'elemento'], search: ['immagine'], transcribe: ['immagine'] }),
+        help: ['immagine', 'elemento'], search: ['immagine'], transcribe: ['immagine'], edit: ['immagine'] }),
     link: contesto('su un collegamento', ['redeemInvite', 'openTab', 'save', 'saveForLater', 'share'], [],
       { ...DEL_LINK, openTab: ['link'], save: ['file'] }),
     media: contesto('su un filmato o un audio', ['playPause', 'mute', 'speed', 'transcribe', 'save', 'openTab', 'share'],
@@ -409,6 +410,7 @@
     home: { icona: 'home', etichetta: 'menu_open_home', tipo: 'finestra' },
     editorApp: { icona: 'editor', etichetta: 'menu_open_editor', tipo: 'finestra' },
     feedbackApp: { icona: 'feedback', etichetta: 'menu_open_feedback', tipo: 'finestra', soloOwner: true },
+    tastiera: { icona: 'dispTastiera', etichetta: 'menu_on_screen_keyboard', tipo: 'finestra' },
   });
 
   // Le azioni sulla pagina (quelle che stavano nella riga del tasto destro) vengono dopo quelle della finestra; nella
@@ -416,7 +418,7 @@
   const DEFAULT = Object.freeze({
     bar: Object.freeze(['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
       'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']),
-    secondary: Object.freeze(['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker']),
+    secondary: Object.freeze(['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker', 'tastiera']),
     ...Object.fromEntries(Object.entries(CONTESTI).flatMap(([ctx, c]) => [
       [zonaFila(ctx), Object.freeze(c.fila.map((a) => `${ctx}:${a}`))],
       [zonaAltro(ctx), Object.freeze(c.altro.map((a) => `${ctx}:${a}`))],
@@ -446,11 +448,13 @@
   });
 
   // Nate dopo che qualcuno si era già salvato la disposizione: senza, non le vedrebbe mai.
-  const AGGIUNTE = Object.freeze(['incognito', 'qrCode', 'colorPicker', 'closeTab', 'screenshotCrop', 'transcribe', 'newTab', 'openOptions', 'home', 'editorApp', 'feedbackApp', 'help', 'registra']);
+  const AGGIUNTE = Object.freeze(['incognito', 'qrCode', 'colorPicker', 'closeTab', 'screenshotCrop', 'transcribe', 'newTab', 'openOptions', 'home', 'editorApp', 'feedbackApp', 'help', 'registra', 'tastiera']);
   // Fra le aggiunte, quelle che arrivano in cima alla barra invece che in fondo.
   const IN_CIMA = Object.freeze(['help']);
   // Fra le aggiunte, quelle che arrivano accanto a una sorella, dovunque l'utente l'abbia messa.
   const ACCANTO = Object.freeze({ registra: 'screenshot' });
+  // Fra le aggiunte, quelle che arrivano in fondo a «Altro…»: le icone che l'utente già vede lì non scendono di un posto.
+  const IN_FONDO = Object.freeze(['tastiera']);
 
   const copia = (l) => Object.fromEntries(TUTTE.map((z) => [z, [...(Array.isArray(l[z]) ? l[z] : [])]]));
   const uguali = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
@@ -576,6 +580,7 @@
       if (zonaSorella) zonaSorella.splice(zonaSorella.indexOf(sorella) + 1, 0, id);
       else if (IN_CIMA.includes(id)) barra.unshift(id);
       else if (GLOBALI.includes(id)) barra.push(id);
+      else if (IN_FONDO.includes(id)) secondary.push(id);
       else secondary.unshift(id);
     }
     // Le azioni di contesto che il salvato non ha (nate dopo, o prima volta con la fila) vanno al loro posto di partenza.
@@ -679,9 +684,27 @@
     return { fila: l[zonaFila(ctx)].filter(ok), altro: l[zonaAltro(ctx)].filter(ok) };
   }
 
+  // La riga del nome dei menu a icone, nelle pagine e nella finestra (#3069.1): `detto` è l'icona sotto il puntatore o
+  // col fuoco, vuoto quando il puntatore lascia le icone. «Solo al passaggio» richiude dopo un'attesa che copre lo spazio
+  // fra due icone; «sempre» torna subito a riposo. Senza riferimenti esterni: popup-menu.js ne porta il sorgente nella
+  // finestra. Prove: tests/unit/seguiIlNome.test.mjs.
+  function seguiIlNome(alPassaggio, { apri, chiudi, scrivi, riposo }) {
+    let attesa = null;
+    return function (detto) {
+      if (alPassaggio) {
+        clearTimeout(attesa);
+        if (!detto) { attesa = setTimeout(chiudi, 120); return; }
+        apri();
+      }
+      if (detto) scrivi(detto);
+      else riposo();
+    };
+  }
+
   global.SN_DISPOSIZIONE_ICONE = {
     ZONE, ZONE_FILA, TUTTE, GLOBALI, ICONE, AZIONI, CONTESTI, DEFAULT, RITIRATE, AGGIUNTE, IN_CIMA, DOVE, VERBI, OGGETTI, COMUNI,
     AMBIGUE, verboDellEtichetta, voceScritta, unDisegnoUnIcona, tastiUnici, voceDellIcona, cellaDelMenu, colonneDelMenu, rigaDelNome, formeDelNome, partiDelRiposo,
+    seguiIlNome,
     dettoARiposo, SOSTITUITE,
     noto, esiste, descrizione, ammessa, nome, risolvi, nomeZona, parolaDove, zonaDaDove, zonaDellAzione, doveDaZona, contestoDiZona, zonaFila, zonaAltro, filaDi,
     valida, migra, applicaPosa, aspettoAiuto, posizione, spostate, posaPer,

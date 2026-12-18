@@ -278,12 +278,8 @@ const _dip = {
 async function sottotitoli(url, wc = null) {
   const Yt = require('./trascrizioneYoutube');
   if (!Yt.idVideo(url)) return null;
-  const scaricaGet = async (u, { metodo, corpo } = {}) => {
-    const post = metodo === 'POST' ? { method: 'POST', body: corpo, headers: { 'content-type': 'application/json' } } : {};
-    const res = await _dip.scarica(u, { signal: AbortSignal.timeout(15000), ...post });
-    const { testo } = await leggiTesto(res, 30 * 1024 * 1024);
-    return { ok: res.ok, stato: res.status, testo };
-  };
+  // Le stesse intestazioni da browser della lettura della pagina: YouTube risponde ai due allo stesso modo.
+  const scaricaGet = Yt.scaricatoreRete((u, o) => _dip.scarica(u, o), { headers: require('./pageRead').intestazioni() });
   let e = null;
   try { e = wc ? await Yt.perScheda(wc, url, { scaricaRete: scaricaGet }) : await Yt.dallaRete(url, scaricaGet); } catch (_) { e = null; }
   return e && e.stato === 'ok' ? { testo: String(e.testo || ''), fonte: Yt.comeTrascrizione(e) } : null;

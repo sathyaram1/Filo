@@ -32,8 +32,10 @@
 
   // L'icona di un avviso: quella che chiede chi lo manda, se no dalla cosa che racconta.
   const ICONE = ['bell', 'warning', 'timer', 'alarm', 'download', 'globe', 'reload', 'blocked', 'check', 'sparkles'];
+  // `disp…` è la serie dei dispositivi Bluetooth (src/shared/icons.js): l'avviso di uno che si accende ha la sua (#2398).
+  const DISPOSITIVO = /^disp[A-Z][A-Za-z]{1,20}$/;
   function icona({ icona: chiesta = '', carta = '', errore = false } = {}) {
-    if (ICONE.includes(chiesta)) return chiesta;
+    if (ICONE.includes(chiesta) || DISPOSITIVO.test(String(chiesta))) return chiesta;
     if (errore) return 'warning';
     const tipo = String(carta || '').split(':')[0];
     if (tipo === 'download') return 'download';

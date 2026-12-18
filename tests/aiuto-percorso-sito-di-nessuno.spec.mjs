@@ -90,6 +90,8 @@ async function provaRaccolta(app, rawUrl) {
           ? { text: 'aprire le impostazioni avanzate' }
           : { text: '{"ok": true}' };
       },
+      // La porta vera delle uscite (#810.5), senza niente di letto: un percorso pulito passa.
+      porta: async (p) => globalThis.SN_URL_EXFIL.valutaUscita(p, {}),
     });
     const coda = C._peek();
     P.submit = submitVero;

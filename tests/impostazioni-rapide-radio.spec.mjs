@@ -127,7 +127,8 @@ test('dopo una pausa, collegati al Wi-Fi: l\'interruttore è acceso come la voce
   await expect(voce(page, 'rete')).toHaveAttribute('aria-label', /^Collegato al Wi-Fi/, { timeout: 10_000 });
   await expect(pastiglia(page, 'bluetooth')).toHaveAttribute('aria-pressed', 'mixed');
   await expect(pastiglia(page, 'wifi')).toHaveAttribute('aria-pressed', 'true');
-  await voce(page, 'rete').click();
+  // #2400 — il clic apre l'app Wi-Fi: il riquadro rapido è al tasto destro.
+  await voce(page, 'rete').click({ button: 'right' });
   await expect(page.locator('.dash-sis-box .sn-select-option', { hasText: 'Spegni il Wi-Fi' })).toBeVisible();
   await page.keyboard.press('Escape');
   await pastiglia(page, 'wifi').click();

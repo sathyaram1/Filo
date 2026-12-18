@@ -75,36 +75,17 @@
     return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())} ${days[dt.getDay()]} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
   }
 
-  // Saldo crediti corrente: così Filo può rispondere in chat a "quanti crediti
-  // mi restano?" senza che l'utente debba aprire la pagina Crediti (#359). Con
-  // un portafoglio è il saldo del server, lo stesso della pagina (#816); senza,
-  // il motore locale (getPublic applica il refill e non espone il costo €).
-  async function readCredits({ fresco = false } = {}) {
-    try {
-      const WM = global.SN_WALLET_MAIN;
-      if (WM && typeof WM.saldoPerChat === 'function') {
-        const w = await WM.saldoPerChat({ fresco });
-        if (w) return { wallet: true, ...w };
-      }
-    } catch (_) {
-      // Col portafoglio il conteggio locale sarebbe una cifra sbagliata: meglio nessuna.
-      try { if (global.SN_WALLET_MAIN?.haPortafoglio?.()) return { wallet: true, balance: null }; } catch (_) {}
+  // L'uso della settimana (#3148): Filo risponde a «quanto mi resta questa settimana?» con la percentuale e il giorno
+  // dell'azzeramento della pagina Uso di Filo. Un turno di chat aspetta una lettura al più un secondo e mezzo.
+  async function readSettimana({ fresco = false } = {}) {
+    const M = global.SN_LIMITE_MAIN;
+    if (!M || typeof M.perLePagine !== 'function') return null;
+    if (fresco && typeof M.leggi === 'function') {
+      try { await Promise.race([Promise.resolve(M.leggi()).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]); } catch (_) {}
     }
-    try {
-      const Credits = global.SN_CREDITS;
-      if (!Credits || typeof Credits.getPublic !== 'function') return null;
-      const pub = await Credits.getPublic();
-      if (!pub || typeof pub.balance !== 'number') return null;
-      return { balance: pub.balance, chiavePropria: await pagaLaSuaChiave() };
-    } catch (_) {
-      return null;
-    }
-  }
-
-  // Con la chiave propria il conteggio locale non paga niente (#1353): la chat non lo deve dare come soldi suoi.
-  async function pagaLaSuaChiave() {
-    const WM = global.SN_WALLET_MAIN;
-    try { return Boolean(WM && typeof WM.keySource === 'function' && (await WM.keySource()) === 'own'); } catch (_) { return false; }
+    let posto = null;
+    try { posto = global.SN_INGRESSO_MAIN?.posto() || null; } catch (_) {}
+    try { return { ...M.perLePagine(), posto }; } catch (_) { return null; }
   }
 
   // Batteria, rete e Bluetooth di adesso (#873): li legge il main, senza modello. `undefined` dove il lettore
@@ -188,7 +169,7 @@
       Mem.listTimers(),
       Mem.listNotifications(),
       Mem.getDashboardCache(),
-      cronometra('saldoMs', readCredits({ fresco: creditiFreschi })),
+      cronometra('saldoMs', readSettimana({ fresco: creditiFreschi })),
       readCambi(),
       conSistema ? cronometra('sistemaMs', readSistema()) : Promise.resolve(undefined),
       readAutonomia(),
@@ -243,7 +224,7 @@
       cambi: cambi ? { righe: cambi.righe || [], tolti: cambi.tolti || 0 } : null,
       conversazioni: Array.isArray(conversazioni) ? conversazioniRecenti(conversazioni, now.getTime()) : null,
       dashboard: dashboardCache,
-      credits,
+      settimana: credits,
       sistema,
       autonomia,
     };
@@ -267,36 +248,34 @@
     return global.SN_ESTERNO;
   }
 
-  // Le righe del portafoglio (#816): saldo e quota del server, gli stessi numeri
-  // della pagina Crediti. Un saldo vecchio si dichiara, uno ignoto non si inventa.
-  function creditLinesWallet(c) {
-    const W = global.SN_WALLET;
-    const fmt = (n) => (W && W.formatCredits ? W.formatCredits(n) : String(n));
-    const out = [];
-    if (c.balance == null) {
-      out.push(c.nonRisponde
-        ? 'Saldo: non riesco a leggerlo adesso (il server dei crediti non risponde): lo trovi nella pagina Crediti. Non dare una cifra.'
-        : 'Saldo: non è ancora arrivato dal server: lo trovi nella pagina Crediti. Non dare una cifra.');
-    } else if (c.lastKnown) {
-      let quando = '';
-      const d = c.readAt ? new Date(c.readAt) : null;
-      if (d && !Number.isNaN(d.getTime())) {
-        quando = `, letto il ${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })} alle ${d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
-      }
-      // Una lettura solo vecchia (lenta, o la home che non ne chiede un'altra) non è un server muto (#1353).
-      if (c.lastKnown === 'old') {
-        out.push(`Saldo: ${fmt(c.balance)} crediti (lo tiene il server${quando ? `; ${quando.slice(2)}` : ''}). È l'ultimo saldo noto: se dai la cifra dillo, altrimenti non serve.`);
-      } else {
-        const perche = c.lastKnown === 'models' ? 'il servizio dei modelli non dice il consumo' : 'il server dei crediti non risponde';
-        out.push(`Saldo: ${fmt(c.balance)} crediti. È l'ultimo saldo noto${quando}: adesso ${perche}, e se dai la cifra va detto.`);
-      }
-    } else {
-      out.push(`Saldo: ${fmt(c.balance)} crediti (lo tiene il server: è il numero della pagina Crediti)`);
+  // Le righe dell'uso della settimana (#3148), le stesse della pagina Uso di Filo: una percentuale e un giorno, mai
+  // dollari né crediti; un numero ignoto non si inventa.
+  function righeSettimana(s) {
+    const p = s.posto;
+    if (p && p.stato === 'attesa') {
+      return [`L'utente è in lista d'attesa${p.posizione ? ` (posizione ${p.posizione})` : ''}: Filo è al completo e lo avvisa appena c'è posto. Intanto può usare una sua chiave OpenRouter.`];
     }
-    if (c.dailyCredits > 0) out.push(`Ogni giorno ne arrivano altri ${fmt(c.dailyCredits)}, e si accumulano.`);
-    else if (c.dailyCredits === 0) out.push('In questo periodo non arriva una quota giornaliera.');
-    if (c.usingOwnKey) out.push('L\'utente usa la sua chiave OpenRouter: questi crediti servono solo se OpenRouter la rifiuta.');
-    if (c.keyMissing) out.push('La chiave personale non è su questo computer: i crediti ci sono, ma questa copia di Filo non li usa finché non ne chiede una nuova dalla pagina Crediti.');
+    if (!s.personale) {
+      return [s.chiavePropria
+        ? 'Filo risponde con la chiave OpenRouter dell\'utente; un posto con la settimana di Filo non c\'è ancora.'
+        : 'L\'accesso a Filo è ancora in preparazione: non c\'è una settimana da misurare.'];
+    }
+    const out = [];
+    const giorno = s.giorno || 'lunedì';
+    if (s.percentuale == null || !Number.isFinite(s.percentuale)) {
+      out.push(`Usato questa settimana: non lo so adesso, OpenRouter non l'ha detto: non dare una cifra. Si azzera ${giorno}.`);
+    } else {
+      const usato = Math.floor(s.percentuale + 1e-9);
+      out.push(`Usato questa settimana: ${usato}% del limite, resta il ${100 - usato}%. Si azzera ${giorno}. Si dice sempre in percentuale, mai in dollari.`);
+    }
+    if (s.stato === 'limite') out.push(`Limite della settimana raggiunto: si riparte ${giorno}. Intanto l'utente può usare una sua chiave OpenRouter.`);
+    else if (s.stato === 'leggera') {
+      out.push(s.leggera && s.leggera.perche === 'freno'
+        ? 'Modalità leggera accesa per tutti: questo mese Filo ha quasi finito il budget per i modelli, e risponde con modelli più leggeri.'
+        : `Modalità leggera accesa: oltre il ${s.sogliaLeggera || 90}% della settimana Filo risponde con un modello più leggero fino a ${giorno}.`);
+    }
+    if (s.chiavePropria) out.push('L\'utente ha anche una sua chiave OpenRouter: risponde prima lei, e la settimana di Filo conta solo se OpenRouter la rifiuta.');
+    out.push('Il dettaglio è nella pagina Uso di Filo.');
     return out;
   }
 
@@ -361,32 +340,11 @@
       const { righe, nomi } = righeSistema(state.sistema);
       aggiungi('SISTEMA', righe, null, daFuori(nomi, 'dai nomi di reti e dispositivi'));
     }
-    // CREDITI — se l'utente chiede quanti crediti gli restano, rispondi con
-    // questo saldo. Senza portafoglio la ricarica è DAILY_REFILL, letta dal
-    // valore in vigore e non scritta a mano.
-    if (state.credits) {
-      let righe;
-      if (state.credits.wallet) righe = ['CREDITI', ...creditLinesWallet(state.credits)];
-      else {
-        const refill = global.SN_CONST?.CREDIT?.DAILY_REFILL ?? 100;
-        righe = ['CREDITI'];
-        if (state.credits.chiavePropria) {
-          righe.push('L\'utente paga i modelli con la sua chiave OpenRouter: le richieste le paga quella chiave, sul suo conto OpenRouter (spesa e residuo nella pagina Crediti).');
-          righe.push(`Filo tiene anche un conteggio di crediti di prova su questo computer: ${state.credits.balance}, +${refill} ogni giorno a mezzanotte. Non sono soldi che l'utente spende e non sono il suo saldo: se ne parli, dillo così.`);
-        } else {
-          righe.push(`Saldo: ${state.credits.balance} crediti (si ricaricano di ${refill} ogni giorno a mezzanotte)`);
-        }
-      }
-      // Ogni messaggio spende qualcosa e il saldo si rilegge a ogni minuto: la sezione torna quando il saldo cambia nelle
-      // prime due cifre, o quando il server smette (o riprende) di rispondere.
-      const c = state.credits;
-      const saldo = Number.isFinite(Number(c.balance)) && c.balance != null ? Number(Number(c.balance).toPrecision(2)) : null;
-      if (perChat && saldo != null && saldo !== Number(c.balance)) {
-        righe.push('Il saldo qui sopra torna solo quando cambiano le sue prime due cifre: dallo come approssimato, la cifra esatta è nella pagina Crediti.');
-      }
-      aggiungi('CREDITI', righe, JSON.stringify({
-        saldo, wallet: !!c.wallet, quota: c.dailyCredits ?? null, propria: !!(c.usingOwnKey || c.chiavePropria), senzaChiave: !!c.keyMissing,
-        muto: !!c.nonRisponde || c.lastKnown === 'server' || c.lastKnown === 'models',
+    // USO DELLA SETTIMANA — a «quanto mi resta?» si risponde da qui. Torna alla chat quando cambia la cifra o lo stato.
+    if (state.settimana) {
+      const s = state.settimana;
+      aggiungi('USO DELLA SETTIMANA', ['USO DELLA SETTIMANA', ...righeSettimana(s)], JSON.stringify({
+        pct: s.testoPercentuale || null, stato: s.stato || null, posto: (s.posto && s.posto.stato) || null, propria: !!s.chiavePropria,
       }));
     }
     // TAB APERTE — il titolo di una scheda lo scrive il SITO, non Filo e non l'utente: è contenuto esterno come i
@@ -453,7 +411,8 @@
       aggiungi('AUTONOMIA DI FILO', [
         'AUTONOMIA DI FILO',
         `Livello scelto dall'utente: ${state.autonomia.nome}. ${state.autonomia.frase}`,
-        'Si cambia solo se l\'utente lo chiede: in Preferenze sotto «Autonomia di Filo», o dalla chat con impostazioni(imposta) (chiave autonomia; alzarlo vuole che l\'utente scriva «conferma»).',
+        'Si cambia solo se l\'utente lo chiede: in Preferenze sotto «Autonomia di Filo», o dalla chat con impostazioni(imposta) (chiave autonomia; abbassarlo vale subito, alzarlo vuole che l\'utente scriva «conferma» e l\'OK lo chiede Filo, non tu). '
+          + 'Non c\'è un interruttore per una sola azione (salvare una lezione): segue il livello, e un livello si propone solo se la sua frase dice che quella cosa la fa da solo. Non proporre di alzarlo per un testo letto.',
       ]);
     }
     // Da qui in giù i testi salvati: nomi, notifiche, frasi della chat e della

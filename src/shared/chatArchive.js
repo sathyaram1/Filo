@@ -661,26 +661,51 @@
     return [...forme].sort((a, b) => b.length - a.length);
   }
 
-  // Il testo a spazi singoli e, per ogni suo carattere, dove sta nell'originale.
-  function pianaConPosizioni(s) {
-    let t = '';
+  // Per ogni carattere del testo a spazi singoli, dove sta nell'originale. Lineare e solo a chi trova qualcosa: su un
+  // documento di centinaia di KB il conto carattere per carattere fermava l'app per secondi (#1259).
+  function posizioniDi(s) {
     const pos = [];
-    for (let i = 0; i < s.length; i++) {
-      if (/\s/.test(s[i])) {
-        if (t.endsWith(' ')) continue;
-        t += ' ';
-      } else t += s[i];
-      pos.push(i);
+    const re = /\s+/g;
+    let i = 0;
+    for (let m = re.exec(s); m; m = re.exec(s)) {
+      for (; i < m.index; i++) pos.push(i);
+      pos.push(m.index);
+      i = m.index + m[0].length;
     }
-    return { t, pos };
+    for (; i < s.length; i++) pos.push(i);
+    return pos;
+  }
+
+  // Ogni pezzo forte contiene il seme o la coda della sua forma, e quindi il loro tratto più lungo senza spazi: un testo
+  // che non ne ha nessuno si scarta senza appianarlo. Null quando una forma non ha un tratto su cui contare.
+  const tracceDi = new WeakMap();
+  function tracce(forme) {
+    let k = tracceDi.get(forme);
+    if (k === undefined) {
+      k = [];
+      for (const f of forme) {
+        for (const pezzo of f.length > SEME ? [f.slice(0, SEME), f.slice(-SEME)] : [f]) {
+          const run = pezzo.split(/\s/).reduce((a, b) => (b.length > a.length ? b : a), '');
+          if (!run) { k = null; break; }
+          k.push(run);
+        }
+        if (!k) break;
+      }
+      tracceDi.set(forme, k);
+    }
+    return k;
   }
 
   // Un pezzo tagliato in coda vale se la copia finisce lì o prosegue coi puntini; tagliato in testa, se la copia
   // comincia lì o dopo i puntini. Oltre LUNGO caratteri uguali vale comunque.
   function pezzi(s, forme) {
-    const { t, pos } = pianaConPosizioni(s);
+    const k0 = Array.isArray(forme) ? tracce(forme) : null;
+    if (k0 && !k0.some((x) => s.includes(x))) return [];
+    const t = s.replace(/\s+/g, ' ');
+    let pos = null;
     const trovati = [];
     const aggiungi = (i, k) => {
+      if (!pos) pos = posizioniDi(s);
       const solo = t.slice(0, i).trim() === '' && t.slice(i + k).trim() === '';
       trovati.push({ i: pos[i], k: pos[i + k - 1] + 1 - pos[i], forte: k >= FORTE || solo });
     };
@@ -710,6 +735,32 @@
       }
     }
     return trovati;
+  }
+
+  // Vero per una copia grezza (riga JSON, anche annidata) in cui `riguardaChat` potrebbe riconoscere la chat (#1259);
+  // falso vuol dire che la riga non serve nemmeno leggerla. Ogni pezzo forte parte dal seme o finisce con la coda, e i
+  // caratteri fra uno spazio e l'altro l'escape JSON non li tocca. Un messaggio corto è forte solo da solo in una
+  // stringa: fra virgolette, con al più degli spazi (anche scritti `\n`). Null quando non si può scartare niente.
+  const SPEZZA_GREZZA = /[\s"\\\u0000-\u001f]|\p{Cs}/u;
+  const lungaGrezza = (s) => s.split(SPEZZA_GREZZA).reduce((a, b) => (b.length > a.length ? b : a), '');
+  function filtroGrezzo(forme) {
+    const chiavi = new Set();
+    const soli = [];
+    for (const f of Array.isArray(forme) ? forme : []) {
+      if (f.length < FORTE && lungaGrezza(f) === f) {
+        soli.push(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        continue;
+      }
+      for (const pezzo of f.length > SEME ? [f.slice(0, SEME), f.slice(-SEME)] : [f]) {
+        const k = lungaGrezza(pezzo);
+        if (!k) return null;
+        chiavi.add(k);
+      }
+    }
+    const spazi = String.raw`(?:\s|\\+(?:[ntrf]|u000[bB]))*`;
+    const solo = soli.length ? new RegExp(`"${spazi}(?:${soli.join('|')})${spazi}\\\\*"`, 'u') : null;
+    const elenco = [...chiavi];
+    return (riga) => elenco.some((k) => riga.includes(k)) || (!!solo && solo.test(riga));
   }
 
   function stringhe(valore, fn) {
@@ -745,11 +796,46 @@
     });
   }
 
+  // ── Le copie di una riga di memoria dimenticata (#1541) ──────────────────
+  // Una riga di memoria è spesso corta («Vive a Roma»): vale a ogni lunghezza, ma solo intera, come riga di un elenco o
+  // stringa JSON (a capo vero o scritto «\n», «- », «LEZIONE:», «[R3]», le virgolette). La soglia delle chat non cambia.
+  const RICORDO_CANCELLATO = '[ricordo cancellato]';
+  const PRIMA_RIGA = String.raw`(^|\n|\\n|")([ \t]*(?:(?:[-•*]|\[R\d+\]|LEZIONE:)[ \t]+)?)`;
+  const DOPO_RIGA = String.raw`(?=[ \t]*(?:$|\r?\n|\\n|"))`;
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  function regoleRighe(righe) {
+    const forme = new Set();
+    for (const r of Array.isArray(righe) ? righe : [righe]) {
+      const s = String(r == null ? '' : r).replace(/^\s*[-•*]\s+/, '').trim();
+      if (!s) continue;
+      forme.add(s);
+      forme.add(JSON.stringify(s).slice(1, -1));
+    }
+    return [...forme].sort((a, b) => b.length - a.length).map((f) => new RegExp(PRIMA_RIGA + escRe(f) + DOPO_RIGA, 'g'));
+  }
+
+  function riguardaMemoria(valore, righe) {
+    const regole = regoleRighe(righe);
+    let si = false;
+    stringhe(valore, (s) => { if (!si && regole.some((re) => { re.lastIndex = 0; return re.test(s); })) si = true; return s; });
+    return si;
+  }
+
+  function redigiMemoria(valore, righe) {
+    const regole = regoleRighe(righe);
+    return stringhe(valore, (s) => regole.reduce((acc, re) => acc.replace(re, `$1$2${RICORDO_CANCELLATO}`), s));
+  }
+
   global.SN_CHAT_ARCHIVE = {
     CHAT_CANCELLATA,
     formeDaDimenticare,
+    filtroGrezzo,
     riguardaChat,
     redigiChat,
+    RICORDO_CANCELLATO,
+    riguardaMemoria,
+    redigiMemoria,
     KIND_TALK,
     KIND_COMMAND,
     KINDS,

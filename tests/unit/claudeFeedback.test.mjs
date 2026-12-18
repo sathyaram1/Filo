@@ -303,12 +303,18 @@ test('--allega: un allegato non caricato si dice e l\'uscita non è "fatto"', as
   const orig = console.error;
   console.error = (...a) => errori.push(a.join(' '));
   try {
-    await conSubmit(async () => ({ id: 'd1', seq: 801, files: [], failed: [{ name: 'spec.md', reason: 'caricamento non riuscito' }] }), async () => {
+    // #3137: tutti gli allegati o nessun feedback; la rete vera è in allegatiPrimaDiNascere.test.mjs.
+    const falliti = [{ name: 'spec.md', reason: 'caricamento non riuscito', permanente: false }];
+    await conSubmit(async (_p, o) => {
+      assert.equal(o.tuttiGliAllegati, true);
+      assert.equal(o.tentativi, 3);
+      throw Object.assign(new Error('allegati'), { name: 'ErroreAllegati', allegatiFalliti: falliti, permanente: false });
+    }, async () => {
       const code = await SCRIPT.main(['T', 'X', '--locale', '--allega', spec]);
-      assert.equal(code, SCRIPT.EXIT.RIFIUTATO);
+      assert.equal(code, SCRIPT.EXIT.IRRAGGIUNGIBILE);
     });
   } finally { console.error = orig; }
-  assert.ok(errori.some((r) => /ALLEGATO NON CARICATO: spec.md/.test(r)), 'l\'allegato mancante va detto');
+  assert.ok(errori.some((r) => /allegato non caricato: spec\.md .*Non ho aperto niente/.test(r)), 'l\'allegato mancante va detto, e il feedback non nasce');
 });
 
 test('--allega: una immagine va nel campo delle immagini (i giudici la guardano), un documento nei file', async () => {

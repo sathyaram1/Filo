@@ -959,17 +959,14 @@ const safebrowseMethods = {
     if (tab._sbSoloAvviso && !tab.sbAvviso) this._dropTab(tab);
   },
 
-  // Condividi come nelle pagine (#3069.5): il riquadro del sistema dove c'è (dal main solo su Mac), se no l'indirizzo
-  // negli appunti, e la copia si dice coi testi delle pagine.
-  _sbCondividi(url) {
-    const { clipboard, ShareMenu } = require('electron');
+  // Condividi con la regola delle pagine (services/condividi.js); l'esito si dice nella finestra, sopra l'avviso.
+  async _sbCondividi(url) {
+    const { clipboard } = require('electron');
     const win = this.win && !this.win.isDestroyed() ? this.win : null;
-    const riquadro = () => { try { new ShareMenu({ urls: [url] }).popup({ browserWindow: win }); return true; } catch (_) { return false; } };
-    if (process.platform === 'darwin' ? !!(ShareMenu && win) && riquadro() : false) return;
-    let fatto = false;
-    try { clipboard.writeText(url); fatto = true; } catch (_) {}
+    const scrivi = (u) => { clipboard.writeText(u); return true; };
+    const { avviso } = await require('../services/condividi').condividi(url, { win, scrivi });
     const I18n = globalThis.SN_I18N;
-    const testo = I18n ? I18n.t(fatto ? 'toast_copied' : 'appunti_non_scritti') : '';
+    const testo = avviso && I18n ? I18n.t(avviso) : '';
     try { if (testo && win) win.webContents.send('shell:toast', { text: testo, opts: { unica: 'avviso-sito-copia', tipo: 'indirizzo_copiato' } }); } catch (_) {}
   },
 
@@ -1008,9 +1005,16 @@ const safebrowseMethods = {
         + 'È davvero da evitare? Cosa mi consigli di fare?'
       : `Falso allarme: Filo ha segnalato come ${cosa} ${a.url}${titolo ? `\nAvviso: ${titolo}` : ''}`
         + `${corpo ? `\n${corpo}` : ''}\nPerché non lo è: `;
+    this.apriCasaCon(tipo, testo);
+  },
+
+  // Una home nuova che apre da sé la domanda ('chiedi') o la segnalazione già scritta ('segnala'): dall'avviso del sito
+  // pericoloso e dal «Segnala» di un avviso di Filo nella barra (#1509).
+  apriCasaCon(tipo, testo) {
     const id = this.openTab('filo://newtab/', { allowDuplicate: true });
     const nuova = this.tabs.find((t) => t.id === id);
     if (nuova) nuova._richiestaCasa = { tipo, testo };
+    return !!nuova;
   },
 
   richiestaCasa(tabId) {

@@ -208,11 +208,16 @@ test('approvato: start/finish --feedback e i passaggi del lavoro lo accettano; s
     assert.equal(r.fiducia, 'fidato');
     assert.match(r.avviso, /frase/, 'chi l’ha mandato è un utente: la frase per lui la scrive la sessione');
   });
-  await conRete(approvato, async (patch) => {
-    const r = await of.scrivi('a1', 'working', 'presa in carico', { ...OPTS, attore: 'routine', dryRun: true });
-    assert.equal(r.ok, true, r.motivo);
-    assert.equal(patch.length, 0);
-  });
+  // Col biglietto pulito: da una sessione sporca la fiducia tolta lo porterebbe nei Ricevuti (#3137, ritiroFeedback.test.mjs).
+  const veroBiglietto = of.sessione.biglietto;
+  of.sessione.biglietto = async () => ({ fp: 'f'.repeat(64), fiducia: 'fidato' });
+  try {
+    await conRete(approvato, async (patch) => {
+      const r = await of.scrivi('a1', 'working', 'presa in carico', { ...OPTS, attore: 'routine', dryRun: true });
+      assert.equal(r.ok, true, r.motivo);
+      assert.equal(patch.length, 0);
+    });
+  } finally { of.sessione.biglietto = veroBiglietto; }
   const senza = documento('n1', { clientId: 'utente-7', status: 'design', statusPublic: 'open', localOnly: mappa(SEGNO) });
   await conRete(senza, async () => {
     const r = await of.praticaPerLaSessione('n1', OPTS);

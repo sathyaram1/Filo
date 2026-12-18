@@ -33,4 +33,10 @@ Un avviso nuovo non sceglie la propria forma: passa da `avvisoNellaFinestra` (ma
 racconta una cosa che ha una carta nella home, dice quale con `carta`. Mai una `new Notification` altrove. Dal main
 un avviso a una finestra che sta ancora caricando aspetta che abbia finito (`allaCornice`): perso lì, con Filo non
 davanti non arrivava nessuna notifica.
+Un avviso di Filo che non riguarda la pagina davanti (crediti, chiave, modelli, fuori politica, indice delle schede
+chiuse) non va nel documento della pagina, dove un sito lo leggerebbe (#1509): `avvisoDiFilo` (main) lo porta alla
+finestra davanti, o a tutte se nessuna lo è, con `rimedio` e `segnala` fatti tasti della cornice («Segnala» apre la
+segnalazione già scritta in una home nuova). Gli avvisi che contano come detti solo quando si vedono (la coda di
+`avvisiFuoriPolitica.js`) aspettano una finestra davanti. Alle pagine `SHOW_TOAST` va solo per quello che riguarda
+loro (`spingiAllaScheda`). Sentinella: `tests/unit/avvisiDiFiloNellaBarra.test.mjs`.
 Sentinella: `tests/unit/formaAvviso.test.mjs`; prova d'uso: `tests/avvisi-forma.spec.mjs`.

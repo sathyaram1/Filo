@@ -100,25 +100,23 @@ test('scheda del manutentore: fra le attese che bloccano solo le non fuse, col l
   assert.deepEqual(A.atteseDellaScheda({}, () => undefined), { aspetta: [], aspettava: [] });
 });
 
-test('in Gestione chi aspetta un non fuso sta fra quelli che aspettano; fusi tutti, torna In coda', () => {
+// #3114: Aspettano tiene i lavori fermi sull'owner; un'attesa fra feedback resta in fila al suo posto (SPEC-FILA § 2.6).
+test('in Gestione chi aspetta un altro feedback resta nella Fila, non in Aspettano', () => {
   const b = { _id: 'b', status: 'todo', seq: 12 };
   const a = { _id: 'a', status: 'todo', seq: 903, waitsFor: [{ id: 'b', num: '12' }] };
   const trova = (lista) => (id) => lista.find((f) => f._id === id);
-  assert.equal(MR.manageTabFor(a, { trovaAtteso: trova([a, b]) }), 'waiting');
-  assert.equal(MR.manageTabFor(a), 'waiting', 'un aspettato mai letto si aspetta, come per la coda');
-  assert.equal(MR.manageTabFor(a, { trovaAtteso: trova([a, { ...b, status: 'done' }]) }), 'queue');
-  // Già preso da una routine: resta fra quelli in lavorazione.
+  assert.equal(MR.manageTabFor(a, { trovaAtteso: trova([a, b]) }), 'queue');
+  assert.equal(MR.manageTabFor(a), 'queue');
   assert.equal(MR.manageTabFor({ ...a, status: 'working' }, { trovaAtteso: trova([a, b]) }), 'queue');
   // Nei Ricevuti resta nei Ricevuti: aspetta comunque una decisione dell'owner.
   assert.equal(MR.manageTabFor({ ...a, status: 'design' }, { trovaAtteso: trova([a, b]) }), 'inbox');
   const counts = MR.manageTabCounts([a, b], { trovaAtteso: trova([a, b]) });
-  assert.equal(counts.waiting, 1);
-  assert.equal(counts.queue, 1);
-  assert.deepEqual(MR.listForManageTab([a, b], 'waiting', { trovaAtteso: trova([a, b]) }).map((f) => f._id), ['a']);
+  assert.equal(counts.waiting, 0);
+  assert.equal(counts.queue, 2);
+  assert.deepEqual(MR.listForManageTab([a, b], 'waiting', { trovaAtteso: trova([a, b]) }).map((f) => f._id), []);
   assert.deepEqual(MR.ownerActions(a, { trovaAtteso: trova([a, b]) }).map((x) => x.key), ['resolve', 'archive']);
-  // Il segno dei lavori server non ha più una scheda sua (#1575): chi aspetta sta fra quelli che aspettano anche col segno.
   const server = { ...a, localOnly: { by: 'routine', at: 1790000000000 } };
-  assert.equal(MR.manageTabFor(server, { trovaAtteso: trova([server, b]) }), 'waiting');
+  assert.equal(MR.manageTabFor(server, { trovaAtteso: trova([server, b]) }), 'queue');
 });
 
 test('le regole ammettono il campo solo come elenco da 1 a 20, nel ramo admin e alla creazione admin', () => {

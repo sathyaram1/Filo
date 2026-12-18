@@ -16,24 +16,17 @@ const git = (root, args) => execFileSync('git', ['-C', root, '-c', 'core.quotepa
   encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
 });
 
-/**
- * «1680», «#1680», «1680.2» → «1680» / «1680.2»; altrimenti ''. Niente zeri davanti né figlio «.0»: la forma che il
- * server accetta, e una prova del server confronta le due (#2046.2). PURA.
- */
+// La fusione propria e la forma dei numeri, condivise col server che le incorpora (#1680.10).
+const condivisa = () => globalThis.SN_FUSIONE_PROPRIA || (createRequire(import.meta.url)('../../src/shared/fusionePropria.js'), globalThis.SN_FUSIONE_PROPRIA);
+
+/** «1680», «#1680», «1680.2» → «1680» / «1680.2»; altrimenti '' (src/shared/fusionePropria.js). PURA. */
 export function numeroFeedback(raw) {
-  const s = String(raw == null ? '' : raw);
-  const m = s.length <= 20 ? /^#?([1-9]\d{0,6}(?:\.[1-9]\d{0,3})?)$/.exec(s.trim()) : null;
-  return m ? m[1] : '';
+  return condivisa().numeroFeedback(raw);
 }
 
-/**
- * L'espressione (ERE di git) che riconosce «#N» citato da solo: #1680 sì, #16800 e il figlio #1680.2 no, la fine
- * della frase («#1680.») sì. PURA.
- */
+/** L'espressione (ERE di git) che riconosce «#N» citato da solo (src/shared/fusionePropria.js). PURA. */
 export function regexCitazione(num) {
-  const n = numeroFeedback(num);
-  if (!n) throw new Error(`numero di feedback non valido: "${String(num).slice(0, 20)}"`);
-  return `#${n.replace('.', '\\.')}($|[^0-9.]|\\.($|[^0-9]))`;
+  return condivisa().regexCitazione(num);
 }
 
 /**
@@ -71,7 +64,7 @@ export function lineaPrincipale(root, ref = 'origin/main') {
 
 /** L'oggetto è la fusione del lavoro stesso di #N («merge-gate: #N …»), non di un altro che lo cita. PURA. */
 export function fusionePropria(oggetto, num) {
-  return !!numeroFeedback(num) && new RegExp(`^merge-gate: ${regexCitazione(num)}`).test(String(oggetto || ''));
+  return condivisa().delCancello(oggetto, num);
 }
 
 /**
@@ -96,16 +89,11 @@ export function fusioniSuMain(root, { ref = 'origin/main', numeri = {} } = {}) {
 
 /**
  * Segna `propria` la fusione del lavoro stesso del feedback: quella del cancello (fusionePropria) e quella approvata
- * dall'owner del suo ramo («finish: worker/<id del feedback>-<ora> …»), che il numero non lo dice. La regola sola per
- * la ricerca «già risolto» e per i tentativi superati. PURA.
+ * dall'owner del suo ramo («finish: worker/<id del feedback>-<ora> via server …»), che il numero non lo dice. La regola
+ * sola, anche del server (src/shared/fusionePropria.js), per la ricerca «già risolto» e per i tentativi superati. PURA.
  */
 export function segnaProprie(fusioni, num, id = '') {
-  const nelRamo = idNelRamo(id).replace(/[.]/g, '\\.');
-  const delRamo = nelRamo ? new RegExp(`^finish: (?:origin/)?worker/${nelRamo}-\\d{8}T\\d{6}Z\\b`) : null;
-  return (Array.isArray(fusioni) ? fusioni : []).map((f) => {
-    const oggetto = String((f && f.oggetto) || '');
-    return fusionePropria(oggetto, num) || (delRamo && delRamo.test(oggetto)) ? { ...f, propria: true } : f;
-  });
+  return (Array.isArray(fusioni) ? fusioni : []).map((f) => (condivisa().propria(String((f && f.oggetto) || ''), num, id) ? { ...f, propria: true } : f));
 }
 
 /** La data (ISO) della fusione più recente del lavoro stesso di #N (o del ramo di `id`) su `ref` (segnaProprie), '' se non c'è. */

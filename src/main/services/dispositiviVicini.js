@@ -1,5 +1,5 @@
-// I dispositivi Bluetooth e le reti Wi-Fi come li vede l'utente (#2395): chi è in vista, in che ordine, con che icona
-// e che nome. Non legge il sistema e non lo comanda (statoSistema.js, comandiSistema.js): decide sui dati che riceve,
+// I dispositivi Bluetooth come li vede l'utente (#2395): chi è in vista, in che ordine, con che icona e che nome; delle
+// reti Wi-Fi solo la storia dei collegamenti (il resto in retiWifi.js). Non legge il sistema e non lo comanda (statoSistema.js, comandiSistema.js): decide sui dati che riceve,
 // ricorda storia, sondaggi e scelte del modello. Regole: tests/unit/dispositiviVicini.test.mjs.
 'use strict';
 
@@ -133,15 +133,18 @@ const lettera = (k) => String.fromCharCode(65 + (k % 26));
 // Il nome che si vede. Quello dato dall'utente vince; poi quello del modello; poi il nome vero. Due nomi uguali non
 // restano uguali: se si sa chi è arrivato dopo (Filo li ha visti comparire in momenti diversi) il secondo prende la
 // forma «nuova» del modello, altrimenti una lettera («Cuffiette B»). L'indirizzo è unico: decide l'ordine a parità.
-function nomiMostrati(dispositivi, { nomiUtente = {}, voci = {} } = {}) {
+// La stessa regola vale per le reti Wi-Fi (retiWifi.js): `id` è la chiave (il nome vero della rete), `altro` un secondo
+// nome prima della lettera («Casa 5G»).
+function nomiMostrati(dispositivi, { nomiUtente = {}, voci = {}, id = (d) => d.indirizzo, altro = null } = {}) {
   const out = new Map();
   const gruppi = new Map();
   for (const d of Array.isArray(dispositivi) ? dispositivi : []) {
-    const utente = typeof nomiUtente[d.indirizzo] === 'string' && nomiUtente[d.indirizzo].trim() ? nomiUtente[d.indirizzo].trim() : '';
-    if (utente) { out.set(d.indirizzo, { mostrato: utente, daUtente: true }); continue; }
-    const m = voci[d.indirizzo] && voci[d.indirizzo].modello;
+    const chi = id(d);
+    const utente = typeof nomiUtente[chi] === 'string' && nomiUtente[chi].trim() ? nomiUtente[chi].trim() : '';
+    if (utente) { out.set(chi, { mostrato: utente, daUtente: true }); continue; }
+    const m = voci[chi] && voci[chi].modello;
     const base = (m && typeof m.nome === 'string' && m.nome.trim()) || d.nome;
-    out.set(d.indirizzo, { mostrato: base, daUtente: false });
+    out.set(chi, { mostrato: base, daUtente: false });
     const k = chiaveNome(base);
     if (!gruppi.has(k)) gruppi.set(k, []);
     gruppi.get(k).push(d);
@@ -150,15 +153,18 @@ function nomiMostrati(dispositivi, { nomiUtente = {}, voci = {} } = {}) {
   const presi = new Set([...out.values()].filter((x) => x.daUtente).map((x) => chiaveNome(x.mostrato)));
   for (const [k, membri] of gruppi) {
     if (membri.length < 2 && !presi.has(k)) continue;
-    const arrivo = (d) => t(voci[d.indirizzo] && voci[d.indirizzo].primaVista);
-    const ordinati = [...membri].sort((a, b) => (arrivo(a) - arrivo(b)) || String(a.indirizzo).localeCompare(String(b.indirizzo)));
+    const arrivo = (d) => t(voci[id(d)] && voci[id(d)].primaVista);
+    const ordinati = [...membri].sort((a, b) => (arrivo(a) - arrivo(b)) || String(id(a)).localeCompare(String(id(b))));
     const noto = ordinati.every((d) => arrivo(d)) && ordinati.every((d, i) => i === 0 || arrivo(d) - arrivo(ordinati[i - 1]) > 60 * 1000);
     ordinati.forEach((d, i) => {
-      const x = out.get(d.indirizzo);
+      const x = out.get(id(d));
       if (i === 0 && !presi.has(k)) return;
-      const m = voci[d.indirizzo] && voci[d.indirizzo].modello;
+      const m = voci[id(d)] && voci[id(d)].modello;
       const nuovo = m && typeof m.nomeNuovo === 'string' && m.nomeNuovo.trim() && chiaveNome(m.nomeNuovo) !== k ? m.nomeNuovo.trim() : '';
+      const secondo = altro ? altro(d, x.mostrato) : '';
+      const usati = new Set(membri.filter((o) => o !== d).map((o) => chiaveNome(out.get(id(o)).mostrato)));
       if (noto && ordinati.length === 2 && i === 1 && nuovo) x.mostrato = nuovo;
+      else if (secondo && !usati.has(chiaveNome(secondo)) && !presi.has(chiaveNome(secondo))) x.mostrato = secondo;
       else x.mostrato = `${x.mostrato} ${lettera(presi.has(k) ? i + 1 : i)}`;
     });
   }
@@ -208,15 +214,18 @@ function ordinaNuovi(lista) {
     || (segnale(b) - segnale(a)) || String(a.nome).localeCompare(String(b.nome)));
 }
 
-// La risposta del modello: icona dalla serie, nome corto su una riga. null se non serve.
-function leggiScelta(testo) {
+// Un nome dato dal modello (anche per le reti Wi-Fi): su una riga, senza markup, al più NOME_MAX caratteri.
+const pulito = (s) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NOME_MAX) : '');
+
+// La risposta del modello: icona dalla serie (`icone`: quella dei dispositivi o delle reti, retiWifi.js), nome corto su
+// una riga. null se non serve.
+function leggiScelta(testo, icone = ICONE) {
   const m = /\{[\s\S]*\}/.exec(String(testo || ''));
   if (!m) return null;
   let j;
   try { j = JSON.parse(m[0]); } catch (_) { return null; }
-  const pulito = (s) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NOME_MAX) : '');
   const nome = pulito(j && j.nome);
-  const ic = j && ICONE.includes(j.icona) ? j.icona : null;
+  const ic = j && icone.includes(j.icona) ? j.icona : null;
   if (!nome && !ic) return null;
   return { icona: ic || 'altro', nome, nomeNuovo: pulito(j.nomeNuovo) };
 }
@@ -295,7 +304,11 @@ function segnaCollegati(indirizzi, ora) {
   let cambiato = false;
   for (const ind of adesso) {
     const v = voceBt(ind);
-    if (!collegatiPrima || !collegatiPrima.has(ind)) { contaCollegamento(v, ora); cambiato = true; }
+    if (!collegatiPrima || !collegatiPrima.has(ind)) {
+      contaCollegamento(v, ora);
+      cambiato = true;
+      try { require('./bluetoothAccesi').collegatoDaSolo(ind); } catch (_) {}
+    }
     if (cambiato || ora - t(v.ultima) >= ULTIMA_OGNI_MS) { v.ultima = ora; cambiato = true; }
   }
   collegatiPrima = adesso;
@@ -360,20 +373,34 @@ async function impostazioni() {
 const preferitiDi = (s) => (Array.isArray(s && s.bluetoothPreferiti) ? s.bluetoothPreferiti.filter((x) => typeof x === 'string' && x) : []);
 const nomiDi = (s) => (s && s.bluetoothNomi && typeof s.bluetoothNomi === 'object' && !Array.isArray(s.bluetoothNomi) ? s.bluetoothNomi : {});
 
+// `accensione` (#2398): cosa fa Filo quando il dispositivo si accende, per il tasto destro della riga; `accensioneSua`
+// se è una scelta solo sua.
 async function decoraElenco(dispositivi, { acceso = null, ora = Date.now() } = {}) {
   await carica();
   const s = await impostazioni();
-  return decora(dispositivi, { preferiti: preferitiDi(s), nomiUtente: nomiDi(s), voci: archivio.bt, ora, radioSpenta: acceso === false });
+  const A = require('./bluetoothAccesi');
+  const sue = globalThis.SN_CONST ? globalThis.SN_CONST.accesiPerDispositivo(s && s.bluetoothAccesiPer) : {};
+  const siAccorge = accensioniViste();
+  return decora(dispositivi, { preferiti: preferitiDi(s), nomiUtente: nomiDi(s), voci: archivio.bt, ora, radioSpenta: acceso === false })
+    .map((d) => {
+      const accensione = siAccorge ? A.sceltaPer(s, d) : null;
+      return accensione ? { ...d, accensione, ...(sue[d.indirizzo] ? { accensioneSua: true } : {}) } : d;
+    });
 }
 
-// Le reti conosciute: la collegata in cima, poi per probabilità; l'ordine del sistema a parità. Quelle che la scansione
-// non vede (`inVista: false`) vanno in fondo, nei «lontani»; senza il dato nessuna lo è.
-async function ordinaReti(reti, ora = Date.now()) {
+// #2398 — gli abbinati come li vede chi decide all'accensione: icona e nome della home, e collegati secondo l'ultima
+// lettura (il lettore ogni pochi secondi, l'elenco se il lettore non ha ancora parlato).
+async function statoPerAccesi() {
+  if (!ultimoElenco) return { dispositivi: [] };
+  const dispositivi = await decoraElenco(ultimoElenco.dispositivi, { acceso: ultimoElenco.acceso });
+  return { dispositivi: dispositivi.map((d) => ({ ...d, collegato: collegatoAdesso(d) })) };
+}
+const collegatoAdesso = (d) => (collegatiPrima ? collegatiPrima.has(d.indirizzo) : d.collegato === true);
+
+// La storia dei collegamenti alle reti (volte, ore, ultima), per nome: l'ordine delle reti lo decide retiWifi.js (#2400).
+async function storiaReti() {
   await carica();
-  const lontana = (r) => r.inVista === false && !r.attiva;
-  return (Array.isArray(reti) ? reti : []).map((r, i) => ({ r, i, p: (r.attiva ? 2 : 0) + probabilita(archivio.reti[r.nome], ora) }))
-    .sort((a, b) => (lontana(a.r) - lontana(b.r)) || (b.p - a.p) || (a.i - b.i))
-    .map((x) => (lontana(x.r) ? { ...x.r, gruppo: 'lontani' } : x.r));
+  return archivio.reti;
 }
 
 // L'elenco ridecorato senza rileggerlo, per la home aperta: un sondaggio o un nome nuovo cambia l'ordine o la riga.
@@ -499,34 +526,98 @@ function audioCollegato() {
   return ultimoElenco.dispositivi.some((x) => adesso.has(x.indirizzo) && ICONE_AUDIO.has(icona(x, archivio.bt[x.indirizzo])));
 }
 
+// Una risposta della sonda: nell'archivio per l'ordine del riquadro, e a bluetoothAccesi.js per chi si è acceso (#2398).
+async function sondaUno(d) {
+  let esito = null;
+  try { esito = await sonda(d.indirizzo, { le: d.le === true }); } catch (_) { esito = null; }
+  if (!esito || typeof esito.presente !== 'boolean') return;
+  const v = voceBt(d.indirizzo);
+  const prima = v.sonda && v.sonda.presente;
+  v.sonda = { presente: esito.presente, quando: Date.now() };
+  salva();
+  if (prima !== esito.presente) avvisa();
+  try { require('./bluetoothAccesi').sondato(d.indirizzo, esito.presente); } catch (_) {}
+}
+const nonCollegati = () => ultimoElenco.dispositivi.map((d) => ({ ...d, collegato: collegatoAdesso(d) }));
+
 async function giroSonda() {
   if (sondando || !sonda || !ultimoElenco) return;
-  if (!inVista() || ultimoElenco.acceso === false) { programma(RICONTROLLA_MS); return; }
+  if (ultimoElenco.acceso === false) { programma(RICONTROLLA_MS); return; }
+  if (!inVista()) { programma(await giroFuori()); return; }
   const s = await impostazioni();
   const pausa = ritmo(s);
   if (pausa == null) { programma(RICONTROLLA_MS); return; }
   await carica();
-  const d = prossimo(ultimoElenco.dispositivi, archivio.bt);
+  const d = prossimo(nonCollegati(), archivio.bt);
   if (!d) { programma(RICONTROLLA_MS); return; }
   sondando = true;
-  let esito = null;
-  try { esito = await sonda(d.indirizzo, { le: d.le === true }); } catch (_) { esito = null; } finally { sondando = false; }
-  if (esito && typeof esito.presente === 'boolean') {
-    const v = voceBt(d.indirizzo);
-    const prima = v.sonda && v.sonda.presente;
-    v.sonda = { presente: esito.presente, quando: Date.now() };
-    salva();
-    if (prima !== esito.presente) avvisa();
-  }
+  try { await sondaUno(d); } finally { sondando = false; }
   programma(audioCollegato() ? Math.max(pausa, RITMI_MS.lento) : pausa);
 }
 
-// Per chi sa sondare (il lettore di Windows) e sa se la home è in vista (statoSistema.js).
+// #2398 — con la home chiusa, finché Filo è aperto e l'utente è al computer: ogni tanto un giro su tutti i non collegati,
+// col lettore acceso solo per il giro (`fuori.sveglia`/`riposa`). Il ritmo è bluetoothSondaggioFuori.
+const RITMI_FUORI_MS = { normale: 2 * 60 * 1000, lento: 10 * 60 * 1000 };
+let fuori = null;
+let ultimoGiroFuori = 0;
+function ritmoFuori(s) {
+  const C = globalThis.SN_CONST;
+  const v = C && typeof C.sondaggioBluetooth === 'function' ? C.sondaggioBluetooth(s && s.bluetoothSondaggioFuori) : RITMO_DI_SERIE;
+  return v === 'spento' ? null : RITMI_FUORI_MS[v] || RITMI_FUORI_MS.normale;
+}
+// → fra quanto riguardare.
+async function giroFuori(ora = Date.now()) {
+  if (!fuori || !fuori.utenteCe()) return RICONTROLLA_MS;
+  const pausa = ritmoFuori(await impostazioni());
+  if (pausa == null) return RICONTROLLA_MS;
+  if (ora - ultimoGiroFuori < pausa) return Math.min(RICONTROLLA_MS, ultimoGiroFuori + pausa - ora);
+  ultimoGiroFuori = ora;
+  sondando = true;
+  let sveglio = false;
+  try {
+    sveglio = await fuori.sveglia();
+    if (!sveglio) return RICONTROLLA_MS;
+    await carica();
+    const giro = nonCollegati().filter((d) => d.collegato !== true);
+    // Il più a lungo non sondato per primo; se la home torna in vista, il suo giro riprende da qui.
+    giro.sort((a, b) => t(archivio.bt[a.indirizzo] && archivio.bt[a.indirizzo].sonda && archivio.bt[a.indirizzo].sonda.quando)
+      - t(archivio.bt[b.indirizzo] && archivio.bt[b.indirizzo].sonda && archivio.bt[b.indirizzo].sonda.quando));
+    for (const d of giro) {
+      if (inVista() || !fuori.utenteCe()) break;
+      await sondaUno(d);
+    }
+  } finally {
+    sondando = false;
+    if (sveglio) { try { fuori.riposa(); } catch (_) {} }
+  }
+  return RICONTROLLA_MS;
+}
+
+// Filo si accorge che un dispositivo si accende solo dove qualcuno sonda: il lettore di Windows, o una prova che
+// finge la sonda. Altrove la scelta all'accensione non serve, e non compare.
+function accensioniViste() {
+  return !!sonda && (process.platform === 'win32' || !sondaVera || sonda !== sondaVera.fn);
+}
+
+// Per chi sa sondare (il lettore di Windows) e sa se la home è in vista (statoSistema.js). `fuori`: { utenteCe,
+// sveglia, riposa, leggiElenco } per il giro a home chiusa; senza, a home chiusa il giro dorme.
 let sondaVera = null;
-function usaSonda(fn, { homeInVista } = {}) {
-  if (!sondaVera) sondaVera = { fn, homeInVista };
+let primoElenco = null;
+function usaSonda(fn, { homeInVista, fuori: f } = {}) {
+  if (!sondaVera) sondaVera = { fn, homeInVista, fuori: f };
   sonda = typeof fn === 'function' ? fn : null;
   if (typeof homeInVista === 'function') inVista = homeInVista;
+  fuori = f && typeof f.utenteCe === 'function' && typeof f.sveglia === 'function' ? { riposa: () => {}, ...f } : null;
+  // Senza un elenco letto il giro non sa chi sondare: se la home non lo legge entro un minuto, lo legge il giro.
+  if (fuori && typeof fuori.leggiElenco === 'function' && !primoElenco) {
+    // Un computer senza Bluetooth non dà mai l'elenco: dopo cinque prove si aspetta che lo legga la home.
+    let prove = 0;
+    primoElenco = setInterval(() => {
+      if (ultimoElenco || !fuori || prove >= 5) { clearInterval(primoElenco); return; }
+      if (fuori.utenteCe()) { prove += 1; Promise.resolve().then(fuori.leggiElenco).catch(() => {}); }
+    }, 60 * 1000);
+    if (primoElenco.unref) primoElenco.unref();
+  }
 }
 function usaModello(fn) { chiamaModello = typeof fn === 'function' ? fn : null; }
 
@@ -535,11 +626,15 @@ const _perProve = {
     archivio = null; caricamento = null; ultimoElenco = null; ultimaRete = null; collegatiPrima = null; ultimiNuovi = [];
     if (timerSonda) clearTimeout(timerSonda);
     timerSonda = null;
+    ultimoGiroFuori = 0;
   },
   // La sonda e la home in vista vere, dopo una prova che le ha finte.
   ripristina() {
-    if (sondaVera) { sonda = sondaVera.fn; inVista = sondaVera.homeInVista || (() => false); }
+    if (sondaVera) { sonda = sondaVera.fn; inVista = sondaVera.homeInVista || (() => false); fuori = sondaVera.fuori || null; }
+    ultimoGiroFuori = 0;
   },
+  // Il giro a home chiusa riparte subito, senza aspettare il suo ritmo.
+  giroFuoriSubito() { ultimoGiroFuori = 0; },
   archivio: () => archivio,
   giroSonda: () => giroSonda(),
   nomina: () => nomina(),
@@ -553,12 +648,14 @@ function nomeVero(indirizzo) {
   return (m && m.nomeVero) || '';
 }
 
-const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, ordinaReti, usaSonda, usaModello, riprendiGiro, nuoviLetti, decoraNuovi, _perProve };
+const api = { nomeVero, elencoLetto, collegatiLetti, reteLetta, decoraElenco, statoPerAccesi, storiaReti, usaSonda, usaModello, riprendiGiro, nuoviLetti, decoraNuovi, _perProve };
 globalThis.SN_DISPOSITIVI_VICINI = api;
+// Chi decide all'accensione (#2398) c'è da subito: il pulsante di un toast può arrivare prima di ogni altra sua chiamata.
+require('./bluetoothAccesi');
 
 module.exports = {
   ...api,
-  ICONE, PRIMI, RITMI_MS, RITMO_DI_SERIE, NOME_MAX, NUOVI_DA_NOMINARE,
-  piega, iconaDaClasse, presenza, probabilita, ordina, nomiMostrati, decora, leggiScelta, messaggi, prossimo, ritmo,
-  preferitiDi, nomiDi, separaNuovi, ordinaNuovi,
+  ICONE, PRIMI, RITMI_MS, RITMO_DI_SERIE, NOME_MAX, NUOVI_DA_NOMINARE, RIPROVA_MODELLO_MS,
+  piega, pulito, iconaDaClasse, presenza, probabilita, ordina, nomiMostrati, decora, leggiScelta, messaggi, prossimo, ritmo,
+  ritmoFuori, RITMI_FUORI_MS, preferitiDi, nomiDi, separaNuovi, ordinaNuovi,
 };

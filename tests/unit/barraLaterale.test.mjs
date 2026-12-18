@@ -38,7 +38,8 @@ test('chi aveva la riga del tasto destro la ritrova in fondo alla barra, nel suo
   const r = D.migra(VECCHIO_DEFAULT);
   assert.equal(r.scrivi, true);
   assert.equal(r.layout.primary, undefined);
-  assert.deepEqual(r.layout.secondary, ['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker']);
+  // La Tastiera su schermo (#1982) arriva in fondo a «Altro…», senza spostare le altre.
+  assert.deepEqual(r.layout.secondary, ['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker', 'tastiera']);
   assert.deepEqual(r.layout.bar, ['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
     'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']);
   // Già con la barra: la riga le va sotto.

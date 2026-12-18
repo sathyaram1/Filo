@@ -10,6 +10,8 @@
   let campo = null;
   let pannello = null;
   let giro = 0;
+  // Il timeStamp del tasto che ha fatto partire la ricerca, per i tempi di risposta (#3181).
+  let tastoDellaRicerca = 0;
   let attesa = null;
   let voci = [];
   let scelta = -1;
@@ -346,10 +348,14 @@
   async function cerca() {
     const q = campo.value.trim();
     const mio = ++giro;
+    // Dal tasto ai risultati a schermo (#3181): solo per una ricerca nata da una battuta.
+    const t0 = tastoDellaRicerca;
+    tastoDellaRicerca = 0;
     if (q.length < 2) { svuotaRisultati(); return; }
     const res = await d.send({ type: MSG.FILO_CERCA, q });
     if (mio !== giro || !res || !res.ok) return;
     disegna(res, q);
+    if (t0 && global.SN_TEMPI_RISPOSTA) global.SN_TEMPI_RISPOSTA.attesa('barra_home', t0);
   }
 
   // Tutte le conversazioni nascoste, anche senza ricordarne una parola (#1295): dal tasto destro sul campo.
@@ -454,7 +460,8 @@
     pannello.setAttribute('role', 'listbox');
     pannello.hidden = true;
     host.append(riga, pannello);
-    campo.addEventListener('input', () => {
+    campo.addEventListener('input', (ev) => {
+      tastoDellaRicerca = ev.timeStamp || 0;
       battuta();
       clearTimeout(seguiTimer);
       clearTimeout(attesa);

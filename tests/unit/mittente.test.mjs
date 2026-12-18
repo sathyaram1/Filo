@@ -199,3 +199,22 @@ test('chrome.tabs.query: chi chiede vede le schede della sua finestra, senza fin
   const elencate = await globalThis.SN_FILO_STATE.listTabs({ windowId: null });
   assert.deepEqual(url(elencate), ['https://a.example/']);
 });
+
+// #2259 — la chat della home accanto alla pagina non è una scheda: parla per la sua finestra, anche con un'altra finestra
+// prima nella lista, e come pagina di Filo segnata.
+test('la chat accanto alla pagina parla per la finestra dove sta, non per la prima', () => {
+  const prima = finestraDiFilo({ schede: [[1, 'https://a.example/']] });
+  const sua = finestraDiFilo({ schede: [[2, 'https://b.example/']] });
+  const wc = webContents(SESSIONE_NORMALE, 'filo://newtab/?accanto=1');
+  wc._filoVistaInterna = true;
+  sua._filoTabs.chatAccanto = { possiede: (x) => x === wc };
+  finestre = [prima, sua];
+  const info = Mittente.senderInfo({ sender: wc, senderFrame: null }, dip);
+  assert.equal(info.win, sua);
+  assert.equal(info.accanto, true);
+  assert.equal(info.tab, null);
+  assert.equal(info.interna, true);
+  assert.equal(winOf(info), sua);
+  // Una scheda qualunque non diventa «accanto».
+  assert.equal(Mittente.senderInfo({ sender: prima._filoTabs.tabs[0].view.webContents, senderFrame: null }, dip).accanto, undefined);
+});

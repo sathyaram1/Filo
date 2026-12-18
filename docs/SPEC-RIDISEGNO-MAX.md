@@ -184,6 +184,10 @@ composto (dispatch inlina). MAI duplicare a mano un blocco in due posti.
   utente che si vuole lamentare" — proposta dall'owner, sospesa perché rischia
   solo rumore ("si trova sempre di che lamentarsi"): entra nel prompt SOLO se
   nel lab alza le catture sui difettosi senza alzare gli allarmi sui sani.
+  - **Misurata il 16/12/2026 (#994)**, 5 lavori a esito noto, 30 corse cieche: difetti noti presi 34% contro 33%,
+    un rilievo interno in più a corsa (+15%), più rumore. Raccomandazione: scartarla; la decisione è dell'owner.
+    Il rapporto sta allegato a #994 solo come schermata ed esito: pagina e dati grezzi erano nel contenitore
+    della corsa e non ci sono più, e il lab in `Desktop/Filo` non è stato aggiornato. Una misura nuova riparte da zero.
 - **ESITI DEL LAB (18/08, due tornate — dati in `Desktop/Filo/verifier-lab-results/`).**
   8 rami ciechi: 5 lavori genuini, 2 mutazioni da una riga costruite per
   **passare i test scritti col lavoro**, 1 caso volutamente ambiguo.

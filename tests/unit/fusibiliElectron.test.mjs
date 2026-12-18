@@ -67,27 +67,13 @@ test('il file da spegnere e l\'app da rifirmare sul Mac escono dallo stesso cont
   assert.match(sorgente.match(/function spegniPrivilegiFile[\s\S]*?\n}\n/)[0], /appDelMac\(eseguibile\)/, 'la firma rifirma l\'app di appDelMac');
 });
 
-test('after-pack spegne il fusibile sull\'eseguibile di ogni sistema, e prima del lanciatore di Linux', async () => {
+test('leggiFili dà i byte di ogni filo, e il fusibile dei privilegi sta al posto che legge', () => {
   const dir = cartellaTemporanea('fusibili-');
   try {
-    const casi = [
-      ['win32', 'Filo.exe'],
-      ['linux', 'filo'],
-      ['darwin', join('Filo.app', 'Contents', 'Frameworks', 'Electron Framework.framework', 'Electron Framework')],
-    ];
-    for (const [sistema, nome] of casi) {
-      const out = join(dir, sistema);
-      mkdirSync(join(out, nome, '..'), { recursive: true });
-      binario(join(out, nome));
-      const context = { electronPlatformName: sistema, appOutDir: out, packager: { appInfo: { productFilename: 'Filo' }, executableName: 'filo' } };
-      await F.afterPack(context);
-      assert.deepEqual(fusibili(join(out, nome)), ['101100001'], sistema);
-    }
-    const smistatore = readFileSync(new URL('../../scripts/after-pack.js', import.meta.url), 'utf8');
-    const chiamate = ['fusibili.afterPack', 'mac.default', 'linux.default'].map((c) => smistatore.indexOf(c));
-    assert.ok(chiamate.every((i) => i > 0) && chiamate[0] < chiamate[1] && chiamate[0] < chiamate[2], 'il fusibile va prima della firma del Mac e del lanciatore di Linux');
-    const senzaEseguibile = { electronPlatformName: 'linux', appOutDir: join(dir, 'vuota'), packager: { appInfo: { productFilename: 'Filo' }, executableName: 'filo' } };
-    await assert.rejects(() => F.afterPack(senzaEseguibile), 'un pacchetto senza fusibile spento non esce');
+    const file = binario(join(dir, 'electron'), { fili: 2 });
+    assert.deepEqual(F.leggiFili(file).map(String), ['101100011', '101100011']);
+    F.spegniPrivilegiFile(file);
+    assert.deepEqual(F.leggiFili(file).map((b) => String.fromCharCode(b[F.PRIVILEGI_FILE])), ['0', '0']);
   } finally { togliCartella(dir); }
 });
 

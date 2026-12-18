@@ -372,7 +372,14 @@ da dove si è messo.
 Chi scrive con un biglietto ne prende fiducia e radici con una regola sola
 (`radici.diChiScrive` in filo-security): un biglietto locale chiuso non vale
 più pulito ma tiene le sue radici; uno sparito, o non fidato senza radici, vale
-`ignota` (un feedback nuovo in quel caso è radice di sé). Ciò che il server
+`ignota`. Un feedback che una sessione locale apre non la prende mai, nemmeno
+accanto ad altre radici:
+al suo posto è radice di sé, perché l'owner ne legge il testo prima di timbrarlo
+(#3143), e chi lo apre dalla sessione locale sa subito com'è nato e se «Segna
+fidato» lo potrà fare fidato. Lo stesso per il figlio di un genitore che porta
+`ignota`, e per una nota o un cambio di stato scritti su un feedback che c'è
+già: lì la radice è del feedback e nuova a ogni scrittura, così «Segna fidato»
+la timbra e un timbro dato prima al suo testo non copre la nota (#3161). Ciò che il server
 scrive da solo a partire da un feedback (le domande di servizio, quella dopo
 tre guasti uguali) porta le radici di quel feedback. Il manutentore scrive da
 fidato (D-297); da sporco, o dalla chiave owner-non-fidato, una domanda o un
@@ -635,7 +642,10 @@ Tipi ammessi:
   solleciti con il loro testo e dopo quanti giorni lavorativi. Un sollecito
   parte solo se nella stessa conversazione non è arrivata risposta. L'owner
   può correggere il testo prima di approvare, e il testo corretto è suo);
-- `compito` (l'opzione richiede lavoro: nasce il compito della § 3.5).
+- `compito` (l'opzione richiede lavoro: nasce il compito della § 3.5);
+- `migrazione_fila` (il sì alla migrazione delle priorità nella fila,
+  SPEC-FILA § 4: il server lo registra e sveglia il manutentore, che la fa a
+  lotti; solo dal gesto dell'owner nella finestra).
 
 Le azioni di sicurezza non stanno qui: si fanno in Ricevuti (§ 2.2). Nemmeno
 l'affidare un lavoro ai lavori server: un feedback fidato col segno dei lavori
@@ -1427,6 +1437,7 @@ Gli agenti in cloud non hanno credenziali del database. Il biglietto porta un
 | `gestione_lavoro` | leggere registri, sessioni, domande passate, feedback e rami (schede e testi dei feedback da `routineFeedback`, #1785); scrivere le schede dei feedback; il suo taccuino; ricevere le segnalazioni, tranne quelle dell'addetto comunicazioni (§ 4.3), e le righe delle domande che fermano un feedback del suo ordine; far nascere per numero un feedback da una segnalazione; scrivere la curva del parallelismo (§ 4.5); anticipare riordino e potatura; lanciare esperimenti nel budget; cambiare la domanda di fine turno; spegnere, e riaccendere quello che ha spento lei; chiedere una sveglia; aprire domande e feedback | scrivere codice; cambiare feedback, priorità, criteri di verifica, prompt dei ruoli; smistare o rispondere alle domande (lo fa il compito della § 3.5); leggere dell'addetto comunicazioni altro che i numeri (domande, segnalazioni, sessioni, registri, taccuino, rapporti); riaccendere quello che ha spento l'owner |
 | `rami` | leggere rami, storia di git e feedback; aprire feedback e domande; scrivere nel taccuino della gestione del lavoro | cancellare rami: lo fa la regola del server (§ 4.7) |
 | `audit` | leggere il codice di Filo e del server, i metadati dei feedback aperti e i testi che servono; provare il codice nel contenitore; aprire feedback e domande | spingere rami, chiedere fusioni, cambiare feedback |
+| `giro_lettura` | il giro di lettura (SPEC-FILA § 3, #3042): leggere i testi dei feedback da giudicare, scrivere le loro schede, consegnare al server l'esito a scelte fisse e le domande dei fermi | cambiare priorità o archiviare (applica l'esito il manutentore, che legge solo numeri e valori da elenco), aprire feedback, spingere rami |
 | `esperimento` | lavorare dal commit indicato nell'ambiente dei riservati (§ 1.2); consegnare l'esito al server, come dati | fondere, aprire feedback o domande, spingere su GitHub, uscire in rete, leggere il `main` di oggi |
 | `giudizio` | ricevere dal server l'esito di un esperimento e quello dell'originale, senza sapere quale sia quale; consegnare il verdetto | tutto il resto, uscire in rete compreso |
 | `server` | come `lavoro`, più spingere un ramo su filo-security (§ 7) | — solo per biglietti puliti |
@@ -1498,7 +1509,9 @@ vale per tutti i compiti di quel tipo.
   ramo; da lì il rilascio non salva più niente e la risposta va al server. Il
   ramo resta scritto da un biglietto pulito e il lavoro resta fidato (§ 1.5).
   Una spinta sul ramo arrivata dopo la consegna della domanda è del biglietto
-  sporco: il lavoro diventa non fidato.
+  sporco: il lavoro diventa non fidato. Dal #2769 (D-343) la domanda di un
+  manutentore ancora fidato non sporca chi la riceve, nemmeno quando porta il
+  segno riservato: lui prende il solo segno, e la sessione resta aperta.
 - **Limite accettato dall'owner (23/10), accanto a quello dei feedback
   (§ 5.1):** la domanda della gestione del lavoro è testo riservato, e chi la
   riceve fuori dall'ambiente dei riservati può ancora scrivere un file che il
@@ -1549,7 +1562,9 @@ riservato rientra nel limite accettato dall'owner (§ 5.1). Feedback,
 domande, compiti e il perché di una sveglia nascono riservati; le novità riscritte, che
 arrivano a tutti gli utenti, da lì si rifiutano. La sua domanda di fine turno
 la stampa il rilascio, a ramo spedito, e chi la riceve prende lì il segno
-riservato e lo sporco. Cosa salva ogni sua operazione lo dice un elenco chiuso
+riservato; lo sporco solo se lui non è più fidato (D-343, #2769: un dato
+privato nella domanda lo possono leggere i lavori dopo nello stesso
+contenitore, rischio accettato dall'owner). Cosa salva ogni sua operazione lo dice un elenco chiuso
 sul server: un'operazione che non c'è si rifiuta. Il segno che mette lui (sui
 lavori che tocca, sui feedback che apre e sui loro figli) non gli toglie la
 lettura di quei lavori; un segno d'altra origine, come quello della posta,
@@ -1673,6 +1688,13 @@ Cosa garantisce la scala:
   e di A/B, e passa il parallelismo N come una 3. Senza la voce riservati i
   compiti li prendono A/B, e la sessione che passa al biglietto dopo prende
   lo smistamento per urgenza.
+- **Un compito sopra il 2** (un giro di lettura nasce a 45, #3272) prende il
+  primo posto libero sotto N prima dei lavori a 2, della sequenza e della voce
+  server: la voce riservati decide per lui subito dopo il giro urgente, senza
+  i posti che la voce server promette alla sequenza, e ne accende quanti N e il
+  freno lasciano. La sua sessione non cede il posto ai lavori a 2, e una
+  sessione su un lavoro a 2 che passa al biglietto dopo lascia il suo posto
+  sotto N quando N non ne ha altri. Non passa N: davanti ha solo le 3.
 - **Sotto il 3, un feedback iniziato** passa davanti a uno nuovo con un gradino
   di priorità in più, non con due.
 - **Fiducia e figli** non scavalcano mai una casella: fra una casella e l'altra

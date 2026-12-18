@@ -133,6 +133,8 @@
     // true dopo il primo comando che Filo propone o esegue in chat: la frase che
     // spiega il terminale si dice una volta sola, anche dopo un riavvio (#892).
     FILO_TERMINALE_SPIEGATO: 'filo_terminale_spiegato',
+    // Gli autori di cui l'utente si è fidato e ciò che è arrivato da fuori col terminale (cloni, scaricati) (#1313).
+    FILO_TERMINALE_FIDUCIA: 'filo_terminale_fiducia',
     // I siti (dominio registrabile) dove Filo ha visto un campo password o carta: restano delicati anche dopo un
     // riavvio, quando la scheda riaperta è già dentro l'area riservata e il campo non c'è più (#1004).
     SITI_CON_CAMPI: 'filo_siti_con_campi',
@@ -190,6 +192,10 @@
     // Il tetto totale delle verifiche di un lavoro (`tettoVerifiche`, #2338): almeno una; lo stesso intervallo del server.
     TETTO_VERIFICHE_MIN: 1,
     TETTO_VERIFICHE_MAX: 50,
+    // Il tetto giornaliero della spesa a consumo (`costiTettoGiorno`, #3116), in dollari: sopra, il server sveglia il
+    // manutentore. Facoltativo: vuoto vuol dire nessun tetto (resta l'allarme sulla crescita).
+    COSTI_TETTO_MIN: 1,
+    COSTI_TETTO_MAX: 100000,
     // Quante sessioni delle routine possono lavorare insieme (config/routines,
     // campo `maxSessions`). Intervallo SUO, non quello dei bilanci qui sopra:
     // uno zero sarebbe un interruttore master di nascosto, e quello esiste già.
@@ -263,6 +269,8 @@
     // ('conversazione' da rileggere oppure 'comando' di servizio). Una sola
     // chiamata a un modello economico per entrambe le cose.
     FILO_CHAT_TRIAGE: 'filo_chat_triage',
+    // #1376 — corsia veloce della chat: un classificatore a domande chiuse legge il messaggio mentre il modello pensa.
+    FILO_CHAT_CORSIA: 'filo_chat_corsia',
     // §3.2 — re-rank LLM dei top-K risultati della ricerca semantica.
     FILO_TAB_SEARCH: 'filo_tab_search',
     // Deck builder (§3-§4): traduce query secche o frasi in query Scryfall o selezione da un
@@ -314,10 +322,14 @@
     FILE_NAME: 'file_name',
     // Icona e nome leggibile di un dispositivo Bluetooth abbinato (#2395): una chiamata per dispositivo nuovo.
     BT_DISPOSITIVO: 'bluetooth_device',
+    // Icona e nome leggibile di una rete Wi-Fi (#2400): una chiamata per rete, e una seconda quando la si usa.
+    WIFI_RETE: 'wifi_network',
     // Un riquadro di terzi rotto dai cookie che le regole non riconoscono (#760): un modello guarda la sua immagine.
     EMBED_COOKIE_CHECK: 'embed_cookie_check',
     // Un'immagine creata su richiesta in chat (#2272): un modello che restituisce immagini.
     IMAGE_GEN: 'image_gen',
+    // Quali link a schermo fanno un'azione invece di aprire una pagina (#1985): una chiamata per lotto, prima del precarico.
+    PRECARICO_LINK: 'prefetch_link_judge',
   };
 
   const MODELLI = global.SN_MODELLI.crea({ ACTIONS, POLITICA });
@@ -431,6 +443,13 @@
     return out;
   }
 
+  // Chiavi di storage.json che restano al main: nessuna pagina filo:// le legge o le scrive, l'esportazione non le
+  // porta nemmeno con le chiavi (#1042: la privata dei feedback, se un vecchio Filo l'ha lasciata lì).
+  const CHIAVI_STORAGE_SOLO_MAIN = Object.freeze(['feedbackPrivateKey']);
+
+  // L'accesso non riuscito senza un perché dal main (il canale è caduto): bacheca e Gestione dicono la stessa cosa.
+  const FRASE_ACCESSO_FALLITO = 'Accesso non riuscito: riprova.';
+
   // I posti dei segreti dell'utente nelle impostazioni, come percorsi: l'esportazione li porta solo se chiesto (#905),
   // i segreti custoditi li tengono fuori da uscite e prompt (#2134), e sul disco vanno cifrati col portachiavi
   // (#905.1). Un proxy con utente e password vale quanto una chiave API. PURA.
@@ -523,12 +542,12 @@
   }
 
   // L'id del modello si scrive a mano nelle Opzioni e nella chat diventa «il tuo
-  // nome»: ci entra solo se ha la forma di un id, mai come frase (#592).
+  // nome»: ci entra solo se ha la forma di un id, mai come frase (#592), e nel suo recinto (#592.3).
   const ID_MODELLO_RE = /^[A-Za-z0-9~_][A-Za-z0-9._:\/@+~-]{0,199}$/;
   function rigaNomeModello(id) {
     const nome = typeof id === 'string' ? id.trim() : '';
     if (!ID_MODELLO_RE.test(nome)) return '';
-    return `Il modello che ti sta eseguendo è ${nome}. Se l'utente ti chiede quale modello o IA sei, rispondi con questo nome esatto — è il nome con cui il codice ti invoca — senza inventarne altri né dare soprannomi.\n\n`;
+    return `${esterno().imbusta({ tipo: 'NOME_MODELLO', testo: nome, conIntestazione: true, unaRiga: true })}\n\n`;
   }
 
   // Dove comincia, nei prompt con istruzioni di sistema, la parte che dice cosa
@@ -565,6 +584,9 @@
     // Il giorno della settimana, o '' dove il mese quel giorno non l'ha.
     giornoDellaSettimana: (n, mese, anno) => (n <= new Date(anno, mese + 1, 0).getDate() ? GIORNI_IT[new Date(anno, mese, n).getDay()] : ''),
   });
+
+  // Un feedback lo leggono giudici, routine e chi lavora sul codice (#1669): una frase sola per chat, Aiuto e strumento.
+  const SEGNALAZIONE_SENZA_PERSONA = 'Scrivi la segnalazione in terza persona, parlando dell\'«utente»: niente nome, email o città dell\'utente, niente nomi di altre persone né di dispositivi, niente percorsi o nomi di file che contengano un nome, niente contenuti di note o appunti. Descrivi il problema, non la persona.';
 
   // I tempi dei due controlli del correttore (#1446), coi loro limiti: Preferenze → Avanzate e IMPOSTA_PREFERENZA.
   const CORRETTORE_TEMPI = Object.freeze({
@@ -607,6 +629,8 @@
     provider: DEFAULT_PROVIDER,
     // #530 — quanto Filo fa da solo (src/shared/autonomia.js). Manopole e fonti spostate: solo dati, finché non arriva la posta.
     autonomia: { livello: 'default', manopole: {}, fonti: {} },
+    // #811 — il consiglio a chi conferma tutto al volo (src/shared/consiglioAutonomia.js): «Non dirmelo più» lo spegne.
+    consiglioAutonomia: { attivo: true },
     // "Usa modelli predefiniti": quando true (default), Filo funziona da subito
     // con la config e le chiavi predefinite condivise, senza che l'utente debba
     // impostare nulla. Le altre impostazioni modelli/chiavi restano nascoste
@@ -700,6 +724,9 @@
     // Il tasto destro a icone (#2555): grandezza delle icone (px) e colonne della griglia. `nome`: la riga del nome
     // sempre, o solo al passaggio su un'icona (#3069.3, una prova dell'owner).
     menuIcone: { icona: 20, colonne: 6, nome: 'sempre' },
+    // La tastiera su schermo (#1982): disposizione ('auto' segue la lingua di Filo), lato del tasto in px (la misura
+    // della tastiera) e opacità in percento. Limiti: src/shared/tastieraSchermo.js.
+    tastieraSchermo: { disposizione: 'auto', tasto: 44, opacita: 100 },
     // Quanto resta la pillola col sito che si è preso lo schermo pieno (#1526). Non si spegne: è l'unico segno che
     // quello che si vede non è più Filo. Preferenze → Avanzate e IMPOSTA_PREFERENZA.
     avvisoSchermoPieno: { durataMs: 3000 },
@@ -727,9 +754,21 @@
     // #2395 — i nomi dati dall'utente ai dispositivi nella home, per indirizzo: vincono su quello scelto dal modello.
     // La chiave è in REPLACE_KEYS: un nome tolto sparisce davvero.
     bluetoothNomi: {},
+    // #2400 — i nomi dati dall'utente alle reti Wi-Fi nella home, per nome vero della rete: vincono su quello del
+    // modello. In REPLACE_KEYS come bluetoothNomi.
+    wifiNomi: {},
+    // #757 — le pagine che Filo legge da sé si aprono senza i login dell'utente ('senza') o coi suoi ('con').
+    letturaPagineAccessi: 'senza',
     // #2395 — con la home aperta Filo chiama a turno i dispositivi abbinati per sapere chi è in vista: 'normale' (uno
     // ogni 10 s), 'lento' (uno al minuto), 'spento' (vale l'ultima volta che il sistema li ha visti).
     bluetoothSondaggio: 'normale',
+    // #2398 — lo stesso controllo con la home chiusa, finché l'utente è al computer: 'normale' (un giro ogni 2 minuti),
+    // 'lento' (ogni 10), 'spento'. Su Windows: altrove nessuno sonda.
+    bluetoothSondaggioFuori: 'normale',
+    // #2398 — un dispositivo audio abbinato che si accende: 'collega' (da solo, o chiede se ne suona già un altro),
+    // 'chiedi', 'niente'; `bluetoothAccesiPer` la scelta di un dispositivo solo, per indirizzo (in REPLACE_KEYS).
+    bluetoothAccesi: 'collega',
+    bluetoothAccesiPer: {},
     // Carta con l'anteprima della scheda al passaggio del puntatore sulla barra (#430). size: 'piccola' |
     // 'media' | 'grande' (le larghezze stanno in src/main/popup-anteprima.js). ritardoMs: l'attesa della prima carta,
     // perché attraversare la barra non ne accenda una (#430.1); poi, finché si resta sulle schede, passa subito.
@@ -793,6 +832,9 @@
     // #1097.3 — il tetto in token di una risposta, per famiglia di funzioni. Vuoto vale come nei Modelli predefiniti;
     // famiglie, valori del codice e limiti in src/shared/lunghezzaRisposte.js.
     lunghezzaRisposte: { conversazioni: null, testi: null, brevi: null },
+    // #3178 — la confidenza sopra cui la corsia veloce della chat agisce. Vuoto vale come nei Modelli predefiniti, o
+    // quella di partenza del modello; limiti in src/shared/corsiaVeloce.js.
+    corsiaVeloce: { soglia: null },
     // Notifiche/toast in basso a destra della shell (spec #170.1). È la base
     // riusata dai blocchi (#170.2/#170.3) per segnalare gli eventi.
     // - durationSec: secondi prima dell'auto-dismiss. 0 = infinita: la notifica
@@ -973,6 +1015,10 @@
     schermo: {
       guarda: false,
     },
+    // #779 — Filo può usare le altre applicazioni: accesa scarica il driver esterno (src/main/services/altreApp), spenta
+    // lo toglie. Spenta di serie: chi non la accende non scarica niente. `applicazioni` (#1007): { nome: usa|guarda|mai|chiede },
+    // vuoto di serie = ogni applicazione chiede la prima volta (src/shared/appPermesse.js).
+    altreApp: { enabled: false, applicazioni: {} },
     // Proxy per-tab — "Apri da un altro paese" (vedi docs/proxy-per-tab-spec.md).
     // Endpoint del provider come template URL con {country} sostituito dal
     // codice paese (es. 'socks5://user-{country}:pass@gate.provider.com:7000').
@@ -1012,12 +1058,17 @@
     // #818 — la spiegazione che parte appena selezioni un testo, così al tasto destro è già pronta. Spenta, parte
     // solo dal tasto destro: si aspetta un po' e si spende meno.
     spiegaAnticipata: { enabled: true },
+    // #1985 — a rete ferma Filo precarica i link a schermo della pagina. Il precarico al passaggio del mouse non si spegne.
+    precarico: { visibili: true },
     // #1403 — L0: prima che un feedback parta, un modello lo rilegge in cerca di dati sensibili e invii per sbaglio.
     feedbackRilettura: { enabled: true },
     // D73 (#981) — F12 e «Ispeziona» sui siti, mai sulle pagine di Filo: spento di serie, accenderlo allenta una difesa.
     strumentiSviluppo: { enabled: false },
-    // #1055 — il menu del tasto destro nello strato di Filo sopra la scheda; spento, torna quello nella pagina.
-    menuNelloStrato: { enabled: true },
+    // #1435 — Filo programma predefinito per i file di codice: spento di serie, cambia il sistema (associazioniCodice.js).
+    editorCodice: { predefinito: false },
+    // #1450 — `righeSelezione`: su un testo selezionato il menu si apre accanto alla selezione se il lato libero sta
+    // entro queste righe dal puntatore, se no al puntatore; 0 lo apre sempre al puntatore.
+    menuNelloStrato: { righeSelezione: 2 },
     // #3018 — l'Aiuto legge i commenti già caricati nella pagina: spento, non partono verso il modello.
     aiutoCommenti: { enabled: true },
     // D61 (#1290) — le sezioni chiuse e nascoste di una pagina: 'subito' le traduce in sottofondo dopo quel che si
@@ -1147,6 +1198,14 @@
     return { icona: n('icona'), colonne: n('colonne'), nome: MENU_ICONE_NOME.includes(o.nome) ? o.nome : d.nome };
   }
 
+  // Quante righe dal puntatore può stare il menu aperto accanto a una selezione (#1450): intero, dentro i limiti.
+  const RIGHE_SELEZIONE_LIMITI = Object.freeze([0, 20]);
+  function righeSelezione(v) {
+    const x = Math.round(Number(v));
+    const [min, max] = RIGHE_SELEZIONE_LIMITI;
+    return v !== null && v !== '' && Number.isFinite(x) ? Math.max(min, Math.min(max, x)) : DEFAULT_SETTINGS.menuNelloStrato.righeSelezione;
+  }
+
   // Il pannello di destra delle app: stessi limiti e stessa lettura della barra, più il lucchetto.
   function opzioniPannelloDestro(v) {
     const o = v && typeof v === 'object' ? v : {};
@@ -1175,12 +1234,30 @@
     return modoNascoste(settings && settings.traduzionePagina && settings.traduzionePagina.nascoste);
   }
 
+  // #757 — dove Filo apre le pagine che legge da sé: 'senza' i login dell'utente (una partizione usa-e-getta) o 'con'.
+  const ACCESSI_LETTURA = Object.freeze({ SENZA: 'senza', CON: 'con' });
+  function accessiLettura(v) {
+    return v === ACCESSI_LETTURA.CON ? v : ACCESSI_LETTURA.SENZA;
+  }
   // Il ritmo con cui la home sonda i dispositivi Bluetooth abbinati (#2395): i tre valori di `bluetoothSondaggio`,
   // scritti solo qui; ogni altro valore è il di serie. La pausa di ognuno sta in dispositiviVicini.js. Prende il valore,
   // non le impostazioni: questo file gira anche nei siti, che non devono leggerla.
   const SONDAGGIO_BT = Object.freeze({ NORMALE: 'normale', LENTO: 'lento', SPENTO: 'spento' });
   function sondaggioBluetooth(v) {
     return Object.values(SONDAGGIO_BT).includes(v) ? v : SONDAGGIO_BT.NORMALE;
+  }
+  // #2398 — un dispositivo Bluetooth abbinato che si accende: le tre scelte, per tutti e per indirizzo, scritte solo qui.
+  const ACCESI_BT = Object.freeze({ COLLEGA: 'collega', CHIEDI: 'chiedi', NIENTE: 'niente' });
+  // Come si dicono nel filo, nelle conferme e in Preferenze.
+  const ACCESI_DETTI = Object.freeze({ collega: 'Filo lo collega', chiedi: 'Filo chiede prima di collegarlo', niente: 'Filo non fa niente' });
+  function sceltaAccesi(v) {
+    return Object.values(ACCESI_BT).includes(v) ? v : ACCESI_BT.COLLEGA;
+  }
+  function accesiPerDispositivo(v) {
+    const out = {};
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+    for (const [k, s] of Object.entries(v)) if (k && Object.values(ACCESI_BT).includes(s)) out[k] = s;
+    return out;
   }
   // Il nome che l'utente dà a un dispositivo Bluetooth: il campo di Rinomina e il comando lo leggono da qui.
   const NOME_DISPOSITIVO_MAX = 60;
@@ -1314,9 +1391,9 @@
   const MS_DI = { ms: 1, s: 1000, min: 60000, h: 3600000, g: 86400000, sett: 604800000, mese: 2592000000 };
   const UNITA_DETTE = {
     ms: 'ms', msec: 'ms', millisecondo: 'ms', millisecondi: 'ms', milliseconds: 'ms',
-    s: 's', sec: 's', secs: 's', secondo: 's', secondi: 's', seconds: 's',
-    m: 'min', min: 'min', mins: 'min', minuto: 'min', minuti: 'min', minutes: 'min',
-    h: 'h', hr: 'h', hrs: 'h', ora: 'h', ore: 'h', hours: 'h',
+    s: 's', sec: 's', secs: 's', secondo: 's', secondi: 's', second: 's', seconds: 's',
+    m: 'min', min: 'min', mins: 'min', minuto: 'min', minuti: 'min', minute: 'min', minutes: 'min',
+    h: 'h', hr: 'h', hrs: 'h', ora: 'h', ore: 'h', hour: 'h', hours: 'h',
     g: 'g', gg: 'g', giorno: 'g', giorni: 'g', giornata: 'g', giornate: 'g', days: 'g',
     sett: 'sett', settimana: 'sett', settimane: 'sett', weeks: 'sett',
     mese: 'mese', mesi: 'mese', months: 'mese',
@@ -1353,7 +1430,11 @@
   function numeroInCifre(t) {
     let s = t;
     if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-    else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    else {
+      if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+      const m = global.SN_NUMERI.migliaia(s);
+      if (Number.isFinite(m)) return m;
+    }
     return parseFloat(s);
   }
   const PAROLE_DI_ALTERNATIVA = new Set(['o', 'oppure', 'a', 'fino', 'tra', 'fra', 'or', 'to']);
@@ -1590,6 +1671,9 @@
   const FILO_CHAT_TRIAGE_CHARS = 4000;
   // Risposte tenute in cache per OGNI funzione (#1097.4), non per tutte insieme.
   const AI_CACHE_MAX_PER_FUNZIONE = 200;
+  // Tetto del file della cache delle risposte (#1258): il caso peggiore realistico (circa 45 funzioni × 200 risposte
+  // × 2 KB, 18 MB) sta nelle voci vive, tre quarti del tetto; il resto è il margine per le righe da compattare.
+  const AI_CACHE_MAX_BYTES = 32 * 1024 * 1024;
   const CLIPBOARD_HISTORY_MAX = 50;
 
   const PAGES_WITHOUT_MENU_PREFIXES = [
@@ -1604,6 +1688,8 @@
   // I prompt si costruiscono alla prima lettura: chi apre una pagina o legge una chiave non li paga. In Node prompts.js
   // si carica da solo; una pagina che li usa lo include (sentinella: constantsDiviso.test).
   let prompts = null;
+  // Il codice pubblico di Filo (#1658): l'assistente lo dà a chi lo chiede e lo legge per rispondere su com'è fatto.
+  const CODICE_DI_FILO = 'https://github.com/sathyaram1/Filo';
   function promptsDiSistema() {
     if (prompts) return prompts;
     if (!global.SN_PROMPTS && typeof require === 'function') require('./prompts.js');
@@ -1611,13 +1697,24 @@
     prompts = global.SN_PROMPTS.crea({
       descriviSistema, unaRigaDiDati, esterno, SEZIONE_SICUREZZA_AIUTO, GENERE_UTENTE, INIZIO_ACCOGLIENZA, INIZIO_CONTESTO_CHAT,
       INIZIO_DA_FILO, INIZIO_MESSAGGIO_UTENTE, NUMERI_NEL_MARKER, DATE_DA_GIUDICARE, testoLeggibile, VALUTA_MAX_CARATTERI,
-      memoriaImbustata, injectAgentStyle,
+      memoriaImbustata, injectAgentStyle, CODICE_DI_FILO, SEGNALAZIONE_SENZA_PERSONA,
     });
     return prompts;
   }
 
+  // L'interruttore delle altre applicazioni si offre solo quando un'azione di Filo usa il componente: da #781 lo usa
+  // computer(usa). Spento, accenderlo scaricherebbe 35-50 MB per niente.
+  const ALTRE_APP_IN_USO = true;
+  function altreAppOfferta(env = typeof process !== 'undefined' && process ? process.env : null) {
+    if (ALTRE_APP_IN_USO) return true;
+    const prova = typeof global.SN_VARIABILE_DI_PROVA === 'function' && global.SN_VARIABILE_DI_PROVA('FILO_USER_DATA');
+    return !!(env && prova && env.FILO_ALTRE_APP_PACCHETTI);
+  }
+
   global.SN_CONST = {
-    // Chi legge i numeri della conversazione salta i suoi esempi (calcMarkers.js, numeriLettiIn).
+    altreAppOfferta,
+    CODICE_DI_FILO,
+    // Chi legge i numeri della conversazione salta i suoi esempi (calcMarkers.js, numeriDellaConversazione).
     NUMERI_NEL_MARKER,
     DATE_DA_GIUDICARE,
     STORAGE_KEYS,
@@ -1630,8 +1727,14 @@
     ...MODELLI,
     nascosteDellaTraduzione,
     NASCOSTE_TRADUZIONE,
+    ACCESSI_LETTURA,
+    accessiLettura,
     SONDAGGIO_BT,
     sondaggioBluetooth,
+    ACCESI_BT,
+    ACCESI_DETTI,
+    sceltaAccesi,
+    accesiPerDispositivo,
     NOME_DISPOSITIVO_MAX,
     TAG_SENZA_PROSA,
     ETICHETTE_TRADOTTE,
@@ -1646,6 +1749,8 @@
     credenzialiProxy,
     segretiDelProxy,
     percorsiSegreti,
+    CHIAVI_STORAGE_SOLO_MAIN,
+    FRASE_ACCESSO_FALLITO,
     CAMPO_SEGRETI_CIFRATI,
     campiSegreti,
     haSegreti,
@@ -1659,6 +1764,8 @@
     opzioniPannelloDestro,
     MENU_ICONE_LIMITI,
     opzioniMenuIcone,
+    RIGHE_SELEZIONE_LIMITI,
+    righeSelezione,
     AVVISO_SCHERMO_PIENO_LIMITI,
     opzioniAvvisoSchermoPieno,
     ZOOM_PAGINA_LIMITI,
@@ -1706,12 +1813,14 @@
     descriviSistema,
     unaRigaDiDati,
     get PROMPTS() { return promptsDiSistema(); },
+    SEGNALAZIONE_SENZA_PERSONA,
     FILO_CHAT_TRIAGE_CHARS,
     SAVED_PAGES_LIMIT,
     SAVED_PAGES_TOLTE_LIMIT,
     SAVED_PAGES_TOLTE_MINIATURE,
     EMBED_DIM,
     AI_CACHE_MAX_PER_FUNZIONE,
+    AI_CACHE_MAX_BYTES,
     CLIPBOARD_HISTORY_MAX,
     PAGES_WITHOUT_MENU_PREFIXES,
   };

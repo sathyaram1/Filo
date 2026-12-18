@@ -83,3 +83,28 @@ test('su YouTube senza commenti caricati il modello sa perché; altrove non si d
   assert.doesNotMatch(altrove, /Commenti/);
   assert.doesNotMatch(P.helpPasso({}), /Commenti/);
 });
+
+// #3018.1 — dove i commenti non si riconoscono arriva il testo già caricato della pagina, nella sua busta, a capo tenuti.
+test('senza commenti riconosciuti il modello riceve il testo della pagina, dicendogli cos\'è', () => {
+  const c = C.perModello({ commenti: [], pagina: { testo: 'Post di @anna\n\n\n\nRisposta di @bruno:   non è vero', lunghezza: 40 } });
+  assert.deepEqual(c.pagina, { testo: 'Post di @anna\n\nRisposta di @bruno: non è vero', lunghezza: 45, tagliato: false });
+  const passo = P.helpPasso({ commenti: c });
+  assert.match(passo, /Testo della pagina: Filo non vi ha riconosciuto commenti/);
+  assert.match(passo, /anche quello fuori schermo/);
+  const busta = /<<<TESTO_IN_PAGINA>>>\n([\s\S]*?)\n<<<FINE_TESTO_IN_PAGINA>>>/.exec(passo);
+  assert.ok(busta, 'il testo della pagina sta nella sua busta');
+  assert.equal(busta[1], 'Post di @anna\n\nRisposta di @bruno: non è vero');
+  assert.doesNotMatch(passo, /caratteri e qui ci sono/);
+});
+
+test('il testo della pagina oltre il tetto dice quanto ne resta fuori; coi commenti o su YouTube non parte', () => {
+  const lungo = C.perModello({ commenti: [], pagina: { testo: 'z'.repeat(500), lunghezza: 90000 } }, { tetto: 200 });
+  assert.equal(lungo.pagina.testo.length, 200);
+  assert.match(P.helpPasso({ commenti: lungo }), /La pagina ne ha 90000 caratteri e qui ci sono i primi 200/);
+  assert.equal(C.perModello({ commenti: [{ testo: 'ok' }], pagina: { testo: 'pagina' } }).pagina, null);
+  assert.equal(C.perModello({ commenti: [], pagina: { testo: 'pagina' } }, { youtube: true }).pagina, null);
+  for (const strano of [null, 'testo', { testo: 7 }, { testo: '   ' }]) {
+    assert.equal(C.perModello({ commenti: [], pagina: strano }).pagina, null);
+  }
+  assert.doesNotMatch(P.helpPasso({ commenti: C.perModello({ commenti: [], pagina: { testo: '  ' } }) }), /Testo della pagina/);
+});

@@ -42,9 +42,10 @@ const {
   compitoSenzaTestoDiAltri, ricordaSegnalazione, nuovaConversazioneAiuto, segnaLetturaAiuto, segnaTestoNellAiuto,
   segnaPaginaDiFiloNellAiuto, fileScaricato, decisioneAutonomia, decisioneAzionePagina, decisioneComandoAMano, fraseNo,
   executeFiloAction, azioneNelFilo, azioneDellAiuto, segnaChatAiuto, chatAiutoDi,
-  ingressiContati,
+  ingressiContati, segnalazioneSenzaPersona,
 } = require('./autonomiaFonti');
 const { apriPaginaSalvata } = require('./osservazioniPerModello');
+const ConsiglioAutonomia = require('./consiglioAutonomia');
 const { handleAIRequest, handleStream, riordinaMemoria, stimaSogliaCompattazione, stimaBudgetDelTurno, stimaMemoriaDelContesto } = require('./chiamateModello');
 const {
   runTabTriageDecision, affidaChat, dimenticaChat, cancellaChatPerSempre, nascondiChat, portaAllaChat,
@@ -104,7 +105,8 @@ async function eseguiAzioneFilo(action, {
     const comando = type === 'ESEGUI_COMANDO' ? { command: String(action.comando ?? action.command ?? action.cmd ?? '').trim() } : {};
     return { executed: false, kept: false, output: { blocked: 'segreto', frase: u.frase, ...(u.regola === 'guasto' ? { guasto: true } : {}), ...comando } };
   }
-  if (u.exfil) { action._exfil = true; action._exfilReason = u.reason; }
+  // `_exfilDa`: con cosa combacia e da dove veniva (#783), per chi sa il bersaglio; senza, la provenienza è ignota.
+  if (u.exfil) { action._exfil = true; action._exfilReason = u.reason; action._exfilDa = Array.isArray(u.provenienze) ? u.provenienze : null; }
   if (u.nonCompare) {
     action._nonCompare = true;
     if (u.datiReason) action._exfilReason = u.datiReason;
@@ -195,8 +197,10 @@ async function eseguiAzioneFilo(action, {
       ...(decisione.risposta === 'propone' ? { proposta: true } : {}),
       describe: decisione.perche ? `${describe}\n\n${decisione.perche}` : describe,
       parti: decisione.perche ? [...parti, `\n\n${decisione.perche}`] : parti,
-      // Il box da digitare dice «non è reversibile»: per una difesa abbassata non è vero.
-      ...(decisione.digita && decisione.regola === 'difesa' ? { avviso: 'Abbassa una difesa di Filo.' } : {}),
+      // Il box da digitare dice «non è reversibile»: per una difesa abbassata non è vero, per un comando che Filo non
+      // riconosce non si sa (#2873).
+      ...(decisione.digita && decisione.regola === 'difesa' ? { avviso: 'Abbassa una difesa di Filo.' }
+        : decisione.digita && type === 'ESEGUI_COMANDO' && Levels.avvisoDelComando(action) ? { avviso: Levels.avvisoDelComando(action) } : {}),
     };
   };
   // Solo la domanda, per l'indirizzo che il modello ha lasciato dopo il rifiuto (#553): mai eseguita da qui.
@@ -208,6 +212,8 @@ async function eseguiAzioneFilo(action, {
     // (difesa in profondità #250): registriamo il pending prima di sospendere.
     recordPendingConfirm(sender, action);
     contaSe('confermaChiesta', pendingConfirmKey(sender, action), type, contati);
+    // #811 — quanto ci mette l'utente a rispondere: chi conferma tutto al volo riceve una volta il consiglio di un livello.
+    ConsiglioAutonomia.chiesta(pendingConfirmKey(sender, action), { tipo: type, action, decisione });
     if (type === 'INVIA_FEEDBACK') ricordaSegnalazione(sender, action, compitoSenzaTestoDiAltri(sender, { contesto, fontiLette, assistente, impostazioni }));
     return sospesa();
   }
@@ -222,6 +228,7 @@ async function eseguiAzioneFilo(action, {
       return { executed: false, kept: false, rejected: true };
     }
     contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
+    ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});
     if (fuoriCompito && P.allarga(compitoVivo, vp.famiglia).ok) Perimetro.salva(compitoVivo);
   }
   if (!soloConferma && !confirmed) {
@@ -326,7 +333,8 @@ const handlerCtx = {
   handleFiloGenerateDashboard,
   contaHomeVista,
   executeFiloAction,
-  chiaveConferma: pendingConfirmKey,
+  // Il no dell'Aiuto rimanda la segnalazione come l'ha scritta il modello: la chiave è quella del testo ripulito.
+  chiaveConferma: async (sender, action) => pendingConfirmKey(sender, await segnalazioneSenzaPersona(action)),
   segretiCustoditi,
   controllaUscita,
   apriDaFilo,
@@ -393,7 +401,8 @@ async function handleMessage(msg, sender = {}) {
 }
 
 Registro.collega({
-  applicaImpostazioni: (parziale) => applySettingsUpdate(parziale),
+  // Annullare un cambio è una scelta come farlo: in incognito arriva al disco come il cambio (#590.13).
+  applicaImpostazioni: (parziale) => applySettingsUpdate(parziale, { scelta: true }),
   aggiornaVivo: () => broadcastLiveUpdate(),
   aggiornaRegoleProxy: () => refreshProxyRulesAllWindows(),
   // Lo zoom di un sito vale per la sua sessione: un annullo dell'incognito non tocca le finestre normali.
@@ -486,7 +495,7 @@ async function wireSafebrowse(settingsArg) {
 
 // #1310 — Il giudizio AI dei siti fermato dal limite di spesa del mese: l'avviso una volta, col tasto verso Opzioni dove
 // il limite si cambia; la pagina Sicurezza aperta si aggiorna. «Una volta» vale anche fra un riavvio e l'altro: per mese e
-// limite, e conta come detto solo quando una pagina davanti lo prende (all'avvio una scheda che lo mostri non c'è ancora).
+// limite, e conta come detto solo quando la finestra davanti lo mostra (all'avvio una finestra che lo mostri non c'è ancora).
 const GIUDIZIO_FERMO_DETTO = 'safebrowseGiudizioFermoDetto';
 const AVVISO_GIUDIZIO_FERMO = 'giudizio-siti-fermo';
 async function giudizioSitiCambiato(stato) {
@@ -498,7 +507,7 @@ async function giudizioSitiCambiato(stato) {
   const ora = globalThis.SN_SAFEBROWSE?.statoGiudizio?.() || {};
   if (!ora.fermo || ora.finoAl !== stato.finoAl || ora.limite !== stato.limite) return;
   AvvisiFuoriPolitica.avvisa(AVVISO_GIUDIZIO_FERMO, () => ({
-    messaggio: { type: MSG.SHOW_TOAST, text: stato.frase, duration: 10000, rimedio: { code: 'LIMIT_REACHED' } },
+    messaggio: { type: MSG.SHOW_TOAST, text: stato.frase, duration: 10000, rimedio: { code: 'LIMIT_REACHED' }, tipo: 'giudizio_siti_fermo' },
     alMostrare: () => { Storage.setRaw(GIUDIZIO_FERMO_DETTO, quale).catch(() => {}); },
   }));
 }
@@ -513,6 +522,8 @@ let geoClassifierCache = null;
 require('./riquadriRotti').usaModello((messages) => Gate.text({ action: ACTIONS.EMBED_COOKIE_CHECK, messages }));
 // #2395 — icona e nome di un dispositivo Bluetooth nuovo, una volta per dispositivo.
 require('./dispositiviVicini').usaModello((messages) => Gate.text({ action: ACTIONS.BT_DISPOSITIVO, messages }));
+// #2400 — icona e nome di una rete Wi-Fi, una volta per rete.
+require('./retiWifi').usaModello((messages) => Gate.text({ action: ACTIONS.WIFI_RETE, messages }));
 // #984, #985 — la categoria scritta e le pagine sconosciute: ognuna col suo modello, scelto fra i Modelli predefiniti.
 require('./categorieSiti').usaModello((action, messages, signal) => Gate.text({ action, messages, signal }));
 globalThis.SN_CATEGORIE_MAIN = require('./categorieSiti');

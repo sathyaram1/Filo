@@ -98,6 +98,7 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
     // Una scelta che il sito manda appena cambia è un invio: chiede come il pulsante che invia.
     const invia = A.sceltaCheInvia(r.tratti);
     action._bersaglio = invia ? { genere: 'invio', costo: invia.costo, etichetta, sito, scelta: true } : { genere: 'scrivi', costo: 0, etichetta, sito };
+    if (!confirmed) ricordaMostrato(s.wc, rif, { genere: action._bersaglio.genere, costo: action._bersaglio.costo, importo: null });
     return null;
   }
   const g = r.giudizio || { genere: 'naviga', costo: 0 };
@@ -174,7 +175,17 @@ async function azioneScrivi(action, ctx) {
   if (!rif) return errore('manca il numero del campo: lo dà scheda(guarda)');
   const s = await schedaPerAgire(action, ctx);
   if (s.errore) return errore(s.errore);
-  const r = await Motore.scrivi(s.wc, rif, String(action.testo ?? ''));
+  const b = action._bersaglio || null;
+  let costoMax = b && Number.isInteger(b.costo) ? b.costo : 0;
+  // Al sì vale quello che la domanda ha mostrato, come per il clic.
+  if (ctx.confirmed) {
+    const k = chiaveMostrata(s.wc, rif);
+    const visto = mostrati.get(k);
+    mostrati.delete(k);
+    costoMax = visto ? visto.costo : 0;
+  }
+  const r = await Motore.scrivi(s.wc, rif, String(action.testo ?? ''), { costoMax });
+  if (r.cambiata) return errore('la pagina è cambiata: quella scelta adesso chiede la tua conferma. Rileggila con scheda(guarda) e riprova', { cambiata: true });
   if (r.credenziale) {
     try { s.tm.activate(s.tab.id); } catch (_) {}
     return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta: r.etichetta || '', mostrata: true } };

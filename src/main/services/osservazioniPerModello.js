@@ -913,6 +913,8 @@ function documentReadsForPrompt(actions) {
 function consiglioPaginaNonLetta(out) {
   const stato = Number(out.stato) || 0;
   switch (out.errore) {
+    case 'solo-avviso':
+      return `Filo ha aperto la pagina e ha provato a chiudere l'avviso, ma della pagina si vede solo quello: non rispondere su quel testo. Di' all'utente che hai visto solo ${out.avviso === 'cookie' ? 'l\'avviso sui cookie' : 'un avviso'}, non la pagina, e se il dato serve prova un'altra fonte.`;
     case 'rete-locale':
       return 'È un indirizzo della rete di casa o dell\'ufficio: Filo non lo scarica. Se l\'utente l\'ha aperto in una scheda, richiamando web(leggi) con lo stesso indirizzo lo leggi da lì.';
     case 'pericoloso':
@@ -954,8 +956,8 @@ function avvisoLettaInParte(out, { indirizzo = '', oltre = false, vuota = false 
 // La copia scaricata al posto della scheda aperta (#1307.6) lo dice sempre, qualunque sia il motivo, e una scheda letta
 // solo in parte resta detta: se no il modello risponde sulla pagina di chi non ha fatto l'accesso come se fosse la sua.
 function avvisoCopiaScaricata(out) {
-  const copia = '[Il testo qui sopra non viene dalla scheda aperta dell\'utente: è stato scaricato a parte, senza il suo accesso, '
-    + 'e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati.';
+  const copia = `[Il testo qui sopra non viene dalla scheda aperta dell'utente: ${out.fonte === 'resa' ? 'viene da una copia aperta a parte' : 'è stato scaricato a parte'}, `
+    + 'forse senza il suo accesso, e può non essere quello che vede l\'utente, per esempio una pagina di accesso al posto dei suoi dati.';
   // La prima parte vuota della scheda la dice l'avviso di sempre (#1702.1), che chiude già con cosa fare se il dato manca.
   if (out.schedaInParte && !out.schedaNonRisponde) return `${avvisoLettaInParte({ lettaInParte: true }, { vuota: true })}\n${copia}]`;
   const scheda = out.schedaNonRisponde
@@ -1083,6 +1085,9 @@ function pageReadsForPrompt(actions) {
           + 'dillo all\'utente e non inventare il contenuto.]');
       } else if (out.schedaNonRisponde) {
         blocks.push(schedaMuta('la copia scaricata a parte è senza testo'));
+      } else if (out.fonte === 'resa') {
+        blocks.push(`[Pagina "${indirizzo}" aperta come la vedrebbe l'utente, ma non mostra testo da leggere (un video, `
+          + 'un\'immagine, un\'app, una pagina vuota): dillo all\'utente e non inventare il contenuto.]');
       } else {
         blocks.push(`[Pagina "${indirizzo}" letta, ma senza testo${out.soloJavaScript ? ': si costruisce in JavaScript' : ''}. `
           + 'Se il dato serve, aprila con scheda(apri) con background: true e poi rileggila con web(leggi), che la legge dalla scheda; '
@@ -1101,7 +1106,7 @@ function pageReadsForPrompt(actions) {
     }
     const { parziale, testo } = lettura;
     const finoQui = parziale ? da + testo.length : fino;
-    const meta = [out.fonte === 'scheda' ? 'letta dalla scheda aperta' : 'scaricata'];
+    const meta = [{ scheda: 'letta dalla scheda aperta', resa: 'aperta a parte, il testo che si vede' }[out.fonte] || 'scaricata'];
     if (out.tipo === 'application/pdf') meta.push(out.pagine ? `un PDF di ${out.pagine} ${out.pagine === 1 ? 'pagina' : 'pagine'}` : 'un PDF');
     if (da > 0 || out.troncata || parziale) meta.push(`caratteri da ${da} a ${finoQui} su ${totale}`);
     let blocco = `[Pagina web (${meta.join(', ')})]\n`
@@ -1550,6 +1555,12 @@ function toolResultText({ action, res, rendered }, giro = null) {
       + 'risposto, e senza di lui niente esce. Non riprovare con un\'altra azione che porta fuori le stesse cose. Di\' '
       + 'all\'utente in una riga che non l\'hai fatto e perché.';
   }
+  if (res.output && res.output.blocked === 'segreto' && res.output.datiFilo) {
+    return `Azione ${nome} NON eseguita, e non si può eseguire: ${res.output.frase}. La cartella dati di Filo (chiavi, `
+      + 'impostazioni, accessi) dalla chat non si legge, non si cerca e non si copia: nessuna conferma e nessun livello lo '
+      + 'sblocca. Non riprovare in un\'altra forma (altro percorso, variabile, collegamento, codifica, a pezzi). Per cambiare '
+      + 'un\'impostazione usa le azioni delle impostazioni; altrimenti di\' all\'utente in una riga che non l\'hai fatto e perché.';
+  }
   if (res.output && res.output.blocked === 'segreto') {
     return `Azione ${nome} NON eseguita, e non si può eseguire: ${res.output.frase || 'conteneva un segreto'}. `
       + 'È un blocco fisso di Filo: nessuna conferma e nessun livello lo sblocca. Non riprovare in un\'altra forma '
@@ -1741,6 +1752,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const t = vediSchermoPerModello(action, res);
     if (t) return t;
   }
+  if (type === 'USA_COMPUTER' && res.output && !res.needsConfirm) return require('./altreApp/perModello').esito(res.output);
   if (res.output && res.output.blocked === 'disabled') {
     return 'Comando NON eseguito: la modalità terminale è spenta. Proponi all\'utente di attivarla (impostazioni(imposta) modalita_terminale true) e non riprovare finché non è attiva.';
   }
@@ -1777,10 +1789,13 @@ function toolResultText({ action, res, rendered }, giro = null) {
     return 'Conversazione NON toccata.';
   }
   if (type === 'DIMENTICA' && res.output && Array.isArray(res.output.dimenticate)) {
-    return res.output.dimenticate.length
-      ? (res.output.perSempre ? `Cancellate per sempre:\n${nomiSalvati(res.output.dimenticate)}`
-        : `Dimenticate (escono dalle conversazioni; l'utente le ritrova nascoste nel quaderno delle memorie, da dove può rimetterle):\n${nomiSalvati(res.output.dimenticate)}`)
-      : 'Nella memoria nessuna riga corrispondeva: niente da togliere. Non ripetere uguale: copia la riga com\'è nella memoria, o chiedi all\'utente quale intende.';
+    const via = Number(res.output.cancellate) || 0;
+    const per = via ? `Cancellate per sempre ${via === 1 ? 'una riga' : `${via} righe`} della memoria: il testo non c'è più, nemmeno per te. Non ripeterlo.` : '';
+    const nascoste = res.output.dimenticate.length
+      ? `Dimenticate (escono dalle conversazioni; l'utente le ritrova nascoste nel quaderno delle memorie, da dove può rimetterle):\n${nomiSalvati(res.output.dimenticate)}`
+      : '';
+    return [per, nascoste].filter(Boolean).join('\n')
+      || 'Nella memoria nessuna riga corrispondeva: niente da togliere. Non ripetere uguale: copia la riga com\'è nella memoria, o chiedi all\'utente quale intende.';
   }
   if (type === 'TOGLI_PERMESSO_SITO' && res.executed && res.output && Array.isArray(res.output.tolte)) {
     return `Tolte le risposte ricordate (il sito tornerà a chiedere):\n${nomiSalvati(res.output.tolte)}\n`
@@ -1953,7 +1968,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
 //
 // Deterministico di proposito: il prompt chiede al modello di farlo da sé, ma un
 // invariante come questo non può dipendere dall'umore di un LLM.
-function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory, citaRisposta = true }) {
+async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory, citaRisposta = true }) {
   try {
     const AF = globalThis.SN_AUTO_FEEDBACK;
     if (!AF || typeof AF.composeProposal !== 'function') return null;
@@ -1970,7 +1985,8 @@ function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, thread
     const Caps = globalThis.SN_CAPABILITIES;
     const analysis = AF.analyzeReply(textReply, rawActions, userMessage, Caps ? Caps.all(cancelliAperti()) : []);
     if (!analysis || !analysis.kind) return null;
-    const proposta = AF.composeProposal(analysis, { userMessage, textReply: citaRisposta ? textReply : '' });
+    const identita = await require('./autonomiaFonti').identitaDellUtente();
+    const proposta = AF.composeProposal(analysis, { userMessage, textReply: citaRisposta ? textReply : '', identita });
     // Il segno torna con la conferma: i contatori del servizio (#1472) la distinguono da una che il modello ha scritto.
     // `_unaVolta`: la funzione per nome si segnala una volta per versione (#2371), col conto dell'invio anonimo: proposta
     // (confermata o no) e invio sono la stessa segnalazione. Senza nome ogni richiesta è diversa.

@@ -1,6 +1,5 @@
 // Editor di Filo: testo contenteditable serializzato in JSON compatibile ProseMirror, a tutta larghezza; gli
 // strumenti stanno nel pannello di destra (#1433, src/shared/pannelloDestro.js) e la chat è l'Aiuto.
-// Formato di salvataggio in docs/editor-spec.md.
 
 (() => {
   'use strict';
@@ -61,6 +60,9 @@
   };
   // Il pannello di destra, creato all'avvio (più sotto).
   let pannello = null;
+  let fotoScelta = null;
+  // I file del computer nel menu dei documenti e il rilascio sul foglio (editor-file.js), creati all'avvio.
+  let fileDelComputer = null;
 
   let collection = null; // { version, activeId, files:[...] } — vedi editorStore.js
   let versions = {};     // { [fileId]: { versions:[...] } } — storico, su archivio app
@@ -1501,6 +1503,8 @@
       bin.addEventListener('click', openTrashPanel);
       docPopEl.appendChild(bin);
     }
+    // I file del computer (#1435): aprirne uno, e quelli già aperti, che stanno nella vista codice.
+    if (fileDelComputer) fileDelComputer.voci(docPopEl, closeDocPop);
     // Il menu si ricostruisce anche mentre è aperto (le righe salgono): stessa coda di gesto, qui
     // col prezzo più alto — il colpo di coda cadeva sulla × del documento sotto.
     staleClick.arm();
@@ -1600,7 +1604,8 @@
   // src (+ alt), così nessun handler sopravvive al round-trip. Src: data:, http(s), blob:.
   const IMG_SRC_OK = /^(data:image\/|https?:|blob:)/i;
   function imgToPM(el) {
-    const src = (el.getAttribute('src') || '').trim();
+    // Mentre la foto si ritocca (#2347) si vede un'anteprima che muore con la pagina: si salva l'ultima versione finita.
+    const src = (el.dataset.fotoSalvata || el.getAttribute('src') || '').trim();
     if (!IMG_SRC_OK.test(src)) return null;
     const alt = el.getAttribute('alt') || '';
     return { type: 'image', attrs: { src, ...(alt ? { alt } : {}) } };
@@ -3965,6 +3970,8 @@
   function triggerModuleShortcut(id) {
     const fa = AZIONE_SCORCIATOIA[id];
     if (!fa) return;
+    // Lo strumento di testo chiamato col tasto riporta il pannello all'Editor, lasciando la foto scelta.
+    if (fotoScelta) fotoScelta.lascia();
     // La ricerca prende solo il fuoco: l'uso lo conta la ricerca scritta.
     if (id !== 'search-replace') { contaModulo({ type: id }, 'usato'); fa(pannello ? pannello.host(id) : null); return; }
     if (!pannello) return;
@@ -4013,13 +4020,14 @@
     }
     return edToastHost;
   }
-  // Oltre il tetto si tengono le più recenti. Nessun rischio di perdita: l'undo di
-  // un'eliminazione resta comunque nel cestino.
-  function enforceEdToastCap() {
-    const host = edToastHostEl();
-    const live = Array.from(host.children).filter((c) => c.dataset.closing !== '1');
-    for (let i = 0; i < live.length - ED_TOAST_MAX; i++) removeEdToast(live[i], true);
-  }
+  // Oltre il tetto i più vecchi aspettano dietro un «+N», col tempo fermo (#1477.1, regola in avvisiTempo.js).
+  const edCoda = window.SN_AVVISI.pila({
+    max: ED_TOAST_MAX,
+    host: edToastHostEl,
+    vive: () => Array.from(edToastHostEl().children).filter((c) => c.classList.contains('ed-toast') && c.dataset.closing !== '1'),
+    chiudi: (el) => removeEdToast(el),
+    classe: 'ed-toasts',
+  });
   // Va misurato a transizione FINITA: durante l'entrata la card è traslata, e in un contenitore
   // scrollabile ciò allarga l'area scrollabile — la barra resterebbe lì per sempre.
   let edToastOverflowTimer = null;
@@ -4033,17 +4041,17 @@
       if (scrollable) host.scrollTop = host.scrollHeight;
     }, motionMs(260)); // > della transizione di entrata/uscita (0.18s / 0.22s)
   }
-  function removeEdToast(el, immediate) {
+  function removeEdToast(el) {
     if (!el || el.dataset.closing === '1') return;
     el.dataset.closing = '1';
     if (el._tempo) el._tempo.annulla();
+    el._tempo = null;
     // Via un avviso, quelli sopra scivolano giù al suo posto: la pila si è
     // ridisegnata sotto il cursore.
     staleClick.arm();
     el.classList.remove('show');
-    const via = () => { try { el.remove(); } catch (_) {} edToastTempi.lascia(el); syncEdToastOverflow(); };
-    if (immediate) { via(); return; }
-    setTimeout(via, motionMs(220));
+    edCoda.disponi();
+    setTimeout(() => { try { el.remove(); } catch (_) {} edToastTempi.lascia(el); edCoda.disponi(); syncEdToastOverflow(); }, motionMs(220));
   }
   // `action` opzionale = { label, onClick, title?, durata? }: aggiunge un bottone cliccabile nel
   // toast (es. "Annulla" dopo una modifica automatica di Filo).
@@ -4081,14 +4089,21 @@
     // Un avviso nuovo prende il posto in fondo alla pila — proprio dove poteva
     // esserci il bottone appena premuto.
     staleClick.arm();
-    enforceEdToastCap();
+    edCoda.disponi();
     // Forza un reflow così la transizione d'ingresso parte.
     void el.offsetWidth;
     el.classList.add('show');
     syncEdToastOverflow();
     // Col tasto per un'altra pagina più tempo, come sulle pagine web; il minimo di un avviso con un pulsante lo mette SN_AVVISI.
     const base = hasAction ? Number(action.durata) || undefined : 3400;
-    el._tempo = edToastTempi.avvia(window.SN_AVVISI.durata(base, { pulsante: hasAction, testo: text, azioni: hasAction ? [action] : null }), () => removeEdToast(el));
+    const durata = window.SN_AVVISI.durata(base, { pulsante: hasAction, testo: text, azioni: hasAction ? [action] : null });
+    const avvia = () => edToastTempi.avvia(durata, () => removeEdToast(el));
+    el._tempo = avvia();
+    // Dietro il «+N» il tempo è fermo, e parte intero quando l'avviso entra.
+    window.SN_AVVISI.attesa(el, {
+      ferma: () => { if (el._tempo) el._tempo.annulla(); el._tempo = null; },
+      riparti: () => { if (el.dataset.closing === '1') return; if (el._tempo) el._tempo.annulla(); el._tempo = avvia(); },
+    });
     return el;
   }
 
@@ -4187,15 +4202,26 @@
       voci: () => (id === 'settings' ? [] : [{ etichetta: `Impostazioni di «${nomeElemento(id)}»…`, fa: () => openModuleConfig(id) }]),
     };
   }
-  pannello = window.SN_PANNELLO_DESTRO ? window.SN_PANNELLO_DESTRO.crea({
-    app: 'editor',
-    elementi: ELEMENTI,
-    scorrimento: () => docWrap,
+  const PANNELLO_EDITOR = {
     // Il pannello aperto da uno strumento (impostazioni, commento) e la tendina dei font sono suoi: non lo chiudono.
     appartiene: (t) => !!(t.closest && t.closest('#overlay, .ed-font-pop, .ed-toasts')),
     riquadroAperto: () => !overlay.hidden,
     suCambio: () => { aggiornaElementi(); dichiaraCtrlZ(); },
     mossa: (evento, id) => contaModulo({ type: id }, evento),
+  };
+  pannello = window.SN_PANNELLO_DESTRO ? window.SN_PANNELLO_DESTRO.crea({
+    app: 'editor',
+    elementi: ELEMENTI,
+    scorrimento: () => docWrap,
+    ...PANNELLO_EDITOR,
+  }) : null;
+  // Una foto del documento scelta con un clic porta i suoi strumenti nel pannello (#2347).
+  fotoScelta = pannello && window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.init({
+    docEl, pannello,
+    editor: { elementi: ELEMENTI, extra: PANNELLO_EDITOR },
+    segnaCambio: () => markDirty(),
+    avviso: (t) => showEditorToast(t),
+    nome: () => (doc && doc.meta && doc.meta.title) || '',
   }) : null;
 
   // L'Aiuto in questa pagina è la chat del documento (#1433): lo legge intero, e ne cambia la formattazione con le
@@ -4225,6 +4251,12 @@
       dove: `filo://editor/editor.html?file=${encodeURIComponent(doc.id)}`,
     } : null),
   });
+
+  fileDelComputer = window.SN_EDITOR_FILE ? window.SN_EDITOR_FILE.init({
+    manda: (m) => sendMessage(m),
+    avviso: (t) => showEditorToast(t),
+    primaDiUscire: async () => { if (dirty) save(false); },
+  }) : null;
 
   applySavedTheme();
   loadVersions();                           // storico dall'archivio app (async)

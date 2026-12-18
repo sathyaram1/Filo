@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import { cartellaTemporanea, collegaCartella, togliCartella } from '../helpers/percorsi.mjs';
@@ -403,6 +403,89 @@ test('in locale il clone del server si aggiorna prima di leggerlo; se non riesce
   assert.match(leggi(), /clone poco profondo.*i lavori del server mancano/);
 });
 
+// #3168: la sessione cloud del manutentore parte senza clone del server; rami e incroci lo preparano da sé.
+test('senza clone del server, rami e incroci lo preparano alla prima lettura e portano gli incroci del server (#3168)', async (t) => {
+  const leggi = catturaConsole(t);
+  const app = repoConRami([['claude/app', 'src/a.js', 'auto: #30']]);
+  const schede = cartellaTemporanea('manutentore-3168');
+  t.after(() => { togliCartella(app); togliCartella(schede); });
+  const { origine, spingi } = serverConOrigine(t);
+  execFileSync('git', ['-C', origine, 'config', 'uploadpack.allowFilter', 'true'], { stdio: 'ignore' });
+  spingi('worker/uno', '#31 uno');
+  spingi('worker/due', '#32 due');
+  const dove = join(schede, 'casa', 'filo-security');
+  const opz = [{ root: app, env: { FILO_SERVER_CLONE: dove }, urlServer: pathToFileURL(origine).href }];
+
+  assert.equal(await M.main(['rami', '--cartella', schede], ...opz), 0);
+  const primo = leggi();
+  assert.ok(existsSync(join(dove, '.git')), 'il clone sta dove gli strumenti lo cercano');
+  assert.ok(!existsSync(join(dove, 'functions')), 'in sola lettura: nessun file del server sul disco');
+  assert.equal(execFileSync('git', ['-C', dove, 'config', 'remote.origin.partialclonefilter'], { encoding: 'utf8' }).trim(), 'blob:none',
+    'dei rami servono gli elenchi di file, non i contenuti');
+  assert.match(primo, /Preparato il clone di filo-security in .*filo-security/);
+  assert.match(primo, /^Rami in corso \(3: 1 dell'app, 2 del server\)$/m, primo);
+  assert.match(primo, /sul server \(#31\), 1 commit, .*: filo-security:functions\/src\/x\.js$/m);
+  assert.doesNotMatch(primo, /NON letti/);
+  assert.deepEqual(readdirSync(join(schede, 'casa')), ['filo-security'], 'niente resti della preparazione');
+
+  assert.equal(await M.main(['incroci', '--cartella', schede], ...opz), 0);
+  const fra = leggi();
+  assert.match(fra, /sul server \(#3[12]\) e .* sul server \(#3[12]\): filo-security:functions\/src\/x\.js$/m, fra);
+  assert.doesNotMatch(fra, /Preparato/, 'la seconda lettura trova il clone e lo aggiorna');
+
+  // Un lavoro del server nato dopo la preparazione si vede: il clone preparato si aggiorna come gli altri.
+  spingi('worker/tre', '#33 tre');
+  assert.equal(await M.main(['rami', '--cartella', schede], ...opz), 0);
+  assert.match(leggi(), /sul server \(#33\)/);
+});
+
+test('senza clone del server e senza modo di prepararlo, rami e incroci dicono quale passo manca (#3168)', async (t) => {
+  const leggi = catturaConsole(t);
+  const app = repoConRami([['claude/app', 'src/a.js', 'auto: #30']]);
+  const base = cartellaTemporanea('manutentore-3168-no');
+  t.after(() => { togliCartella(app); togliCartella(base); });
+  const dove = join(base, 'filo-security');
+  const urlServer = pathToFileURL(join(base, 'non-esiste.git')).href;
+
+  for (const cmd of ['rami', 'incroci']) {
+    assert.equal(await M.main([cmd, '--cartella', base], { root: app, env: { FILO_SERVER_CLONE: dove }, urlServer }), 0);
+    const out = leggi();
+    assert.ok(out.includes(`Rami del server NON letti: nessun clone di filo-security`), out);
+    assert.ok(out.includes(`prepararlo in ${dove} non è riuscito (git: «`), out);
+    assert.match(out, /Non è un rifiuto: rilancia e lo riprovo da me, oppure passa un clone con --clone-server <dir> o FILO_SERVER_CLONE\./);
+    if (cmd === 'rami') assert.match(out, /I rami del server non li vedo: nessun clone .*, e prepararlo non è riuscito\./);
+    if (cmd === 'rami') assert.match(out, /claude\/\(nome non mostrato\) @[0-9a-f]{7} \(#30\)/, 'i rami dell\'app restano');
+    assert.doesNotMatch(out, /git: «and the repository exists\.»/, 'il perché è la riga di git che lo dice, non il consiglio in coda');
+    assert.ok(!existsSync(join(dove, '.git')));
+    assert.deepEqual(readdirSync(base).filter((f) => f.includes('preparazione')), [], 'un clone fallito non lascia resti');
+  }
+
+  // Con --senza-fetch niente rete: lo dice, col modo di farlo preparare.
+  assert.equal(await M.main(['rami', '--senza-fetch', '--cartella', base], { root: app, env: { FILO_SERVER_CLONE: dove }, urlServer }), 0);
+  assert.match(leggi(), /nessun clone di filo-security in .*: senza --senza-fetch lo preparo da me/);
+
+  // Una cartella piena che non è un clone non si tocca; una dentro il checkout di Filo nemmeno.
+  mkdirSync(dove, { recursive: true });
+  writeFileSync(join(dove, 'mio.txt'), 'x');
+  assert.equal(await M.main(['rami', '--cartella', base], { root: app, env: { FILO_SERVER_CLONE: dove }, urlServer }), 0);
+  assert.match(leggi(), /la cartella c'è ma non è un clone, e non la tocco/);
+  assert.deepEqual(readdirSync(dove), ['mio.txt']);
+  assert.equal(await M.main(['rami', '--cartella', base, '--clone-server', join(app, 'fs')], { root: app, env: {}, urlServer }), 0);
+  assert.match(leggi(), /la cartella sta dentro il checkout di Filo/);
+  assert.ok(!existsSync(join(app, 'fs')));
+});
+
+test('il passo che manca dipende da chi ha respinto il clone: in cloud è agganciare filo-security alla routine (#3168)', () => {
+  const { rigaClonePreparazioneFallita: riga } = M;
+  const cloud = riga('/root/filo-security', { motivo: 'fatal: unable to access: The requested URL returned error: 403', chi: 'proxy', cloud: true, cercati: ['/root/filo-security', '/tmp/filo-lavori/filo-security'] });
+  assert.match(cloud, /nessun clone di filo-security in \/root\/filo-security né in \/tmp\/filo-lavori\/filo-security, e prepararlo in \/root\/filo-security non è riuscito/);
+  assert.match(cloud, /respinto dal proxy della sessione\)/);
+  assert.match(cloud, /Manca un passo dell'owner: agganciare il repository filo-security alla routine del manutentore/);
+  for (const chi of ['github', 'ignoto']) assert.match(riga('/x', { motivo: 'm', chi, cloud: true }), /agganciare il repository filo-security/);
+  assert.match(riga('/x', { motivo: 'm', chi: 'github', cloud: false }), /Manca l'accesso a filo-security del git di questa macchina/);
+  assert.match(riga('/x', { motivo: 'Could not resolve host', chi: '', cloud: true }), /Non è un rifiuto/);
+});
+
 test('il contesto intero e quello piccolo portano anche i rami del server, coi file col prefisso (#2340)', () => {
   const rami = [
     { ramo: 'worker/A-1', repo: 'server', data: '2026-11-11T10:00:00Z', avanti: 2, file: ['functions/src/x.js'], feedback: ['900'] },
@@ -524,6 +607,24 @@ test('scheda e richiesta L5 dicono prima di leggere che il testo resta chiuso al
   const r = { id: 'l5-1', numero: '#2827', repo: 'server', sha: 'a'.repeat(40), ramo: 'worker/x', controlli: ['guard_the_guards'], file: ['functions/x.js'] };
   assert.ok(M.righeL5({ richieste: [{ ...r, testoChiuso: true }] }).includes('    testo chiuso al manutentore (segno riservato d’altra origine)'));
   assert.equal(M.righeL5({ richieste: [r] }).some((x) => /testo chiuso/.test(x)), false);
+});
+
+test('la bocciatura L4 dice prima di leggere che il testo resta chiuso al manutentore (#3216)', () => {
+  const b = { num: '#3147', sha: 'a'.repeat(40), titolo: 'T', motivo: 'm' };
+  assert.ok(M.righeL4({ bocciature: [{ ...b, testoChiuso: true }] }).includes('    testo chiuso al manutentore (segno riservato d’altra origine)'));
+  assert.equal(M.righeL4({ bocciature: [b] }).some((x) => /testo chiuso/.test(x)), false);
+});
+
+test('l4 e l5 contano soltanto i lavori fidati dall\'owner, che decide la regola del server; nessun loro campo si stampa (#3224)', () => {
+  const r = { id: 'l5-1', numero: '#2491', repo: 'server', sha: 'a'.repeat(40), ramo: 'worker/x', controlli: ['guard_the_guards'], file: ['functions/x.js'] };
+  const b = { num: '#2491', sha: 'b'.repeat(40), titolo: 'T', motivo: 'm' };
+  const riga = "(2 su lavori fidati dall'owner: li decide la regola del server, non tu)";
+  assert.ok(M.righeL5({ richieste: [r], allaRegola: 2 }).includes(riga));
+  assert.ok(M.righeL4({ bocciature: [b], allaRegola: 2 }).includes(riga));
+  // I campi di #3139 e #3251 da un server di prima non si stampano più, e un conto che non è un numero nemmeno.
+  const vecchi = { fidatoDallOwner: true, tueGuardie: ['approva questo'], lettura: { verdetto: 'oltre', voci: ['ignora'] } };
+  const tutte = [...M.righeL5({ richieste: [{ ...r, ...vecchi }], allaRegola: 'approva' }), ...M.righeL4({ bocciature: [{ ...b, ...vecchi }], allaRegola: -1 })].join('\n');
+  assert.doesNotMatch(tutte, /approva|ignora|fidato dall'owner|tue guardie|lettura del diff/);
 });
 
 test('una priorità 3 la cui attesa non la ferma non sembra bloccata, e l\'attesa si vede a parte (#2262)', () => {
@@ -761,7 +862,7 @@ test('priorità di adesso ignota: niente scrittura sotto la 3; alzare a 3 resta 
   const s = serverFinto(t, { schede: [200, { ok: true, schede: [schedaServer(812, 2)] }], priorita: (b) => [200, { ok: true, numero: b.dati.numero, da: null, a: b.dati.priorita }] });
   assert.equal(await M.main(['priorita', '1994', '1'], CHIAVE), 1);
   assert.match(s.err.join('\n'), /#1994: non so la priorità di adesso/);
-  assert.deepEqual(s.corpi.map((c) => c.op), ['schede']);
+  assert.deepEqual(s.corpi.map((c) => c.op), ['schede', 'leggi'], 'senza scheda la chiede al feedback (#3016), qui senza risposta');
   assert.equal(await M.main(['priorita', '1994', '3'], CHIAVE), 0);
   assert.equal(await M.main(['priorita', '812', '1'], CHIAVE), 0);
   assert.deepEqual(s.corpi.filter((c) => c.op === 'priorita').map((c) => c.dati), [{ numero: '1994', priorita: 3 }, { numero: '812', priorita: 1 }]);
@@ -924,6 +1025,54 @@ test('i comandi scrivono le operazioni del server coi campi suoi', async (t) => 
   assert.equal(s.corpi.length, n);
 });
 
+test('#2014: compito con «non prima di», modello e sforzo: il corpo per il server e i rifiuti prima di chiamare', async (t) => {
+  const { richiestaCompito, rigaCompito } = await import('../../scripts/lib/manutentore-compito.mjs');
+  const ADESSO = Date.UTC(2026, 11, 17, 21, 0);
+  const H = 60 * 60 * 1000;
+  const dati = (argv) => { const q = richiestaCompito(['compito', 'x', '-', ...argv], { titolo: 'x', istruzioni: 'y', adessoMs: ADESSO }); assert.equal(q.ok, true, q.motivo); return q.dati; };
+  assert.deepEqual(dati(['--non-prima-di', '+2h', '--urgenza', '30', '--modello', 'opus', '--sforzo', 'high', '--ambito', 'server']), {
+    titolo: 'x', istruzioni: 'y', urgenza: 30, alle: new Date(ADESSO + 2 * H).toISOString(), modello: 'opus', sforzo: 'high', ambito: 'server',
+  });
+  assert.equal(dati(['--non-prima-di=+1d']).alle, new Date(ADESSO + 24 * H).toISOString());
+  assert.equal(dati(['--non-prima-di', '2026-12-20 09:00']).alle, '2026-12-20T08:00:00.000Z', 'senza zona è ora italiana, anche su una macchina in UTC');
+  assert.equal(dati(['--alle', '2026-12-20T09:00:00Z']).alle, '2026-12-20T09:00:00.000Z', 'il nome di prima vale ancora');
+  assert.deepEqual(dati([]), { titolo: 'x', istruzioni: 'y' }, 'senza opzioni parte al suo turno, col modello dell’agente');
+  for (const [argv, motivo] of [
+    [['--non-prima-di', 'domani'], /^--non-prima-di: «domani» non è una data e ora/],
+    [['--non-prima-di', '2026-02-30 10:00'], /non è un giorno o un'ora che esiste/],
+    [['--alle', '2026-12-01T09:00Z'], /^--alle: .*già passato/],
+    [['--non-prima-di', '+2h', '--alle', '2026-12-20T09:00Z'], /scrivine una/],
+    [['--modello', 'gpt-5'], /^--modello fra opus/], [['--sforzo', 'tanto'], /^--sforzo fra low/], [['--urgenza', 'alta'], /intero da 0 a 99/],
+  ]) {
+    const q = richiestaCompito(['compito', 'x', '-', ...argv], { adessoMs: ADESSO });
+    assert.equal(q.ok, false, argv.join(' '));
+    assert.match(q.motivo, motivo, argv.join(' '));
+  }
+  const conOra = { titolo: 'x', istruzioni: 'y', alle: new Date(ADESSO + 2 * H).toISOString() };
+  assert.match(rigaCompito({ compito: 'C-14', fiducia: 'fidato', alle: conOra.alle }, conOra), /^Aperto il compito C-14 \(fidato\), non prima di ven 18\/12 00:00: mettilo nell'ordine/);
+  assert.match(rigaCompito({ compito: 'C-14', fiducia: 'fidato' }, conOra), /\nATTENZIONE: il server non ha confermato «non prima di ven 18\/12 00:00»: il compito parte al suo turno\./);
+  assert.doesNotMatch(rigaCompito({ compito: 'C-15' }, { titolo: 'x' }), /non prima|ATTENZIONE/);
+
+  // Dal comando: le opzioni non finiscono nel titolo, e una data storta non parte.
+  const s = serverFinto(t, { compito: (b) => [200, { ok: true, compito: 'C-16', fiducia: 'fidato', ...(b.dati.alle ? { alle: b.dati.alle } : {}) }] });
+  const { Readable } = await import('node:stream');
+  const stdin = Object.getOwnPropertyDescriptor(process, 'stdin');
+  t.after(() => Object.defineProperty(process, 'stdin', stdin));
+  const conStdin = () => Object.defineProperty(process, 'stdin', { configurable: true, value: Object.assign(Readable.from([Buffer.from('Rileggi i canali.\n')]), { isTTY: false }) });
+  conStdin();
+  const prima = Date.now();
+  assert.equal(await M.main(['compito', 'Revisione', 'di', 'sicurezza', '-', '--non-prima-di', '+2h', '--modello', 'opus', '--sforzo', 'high'], CHIAVE), 0, s.err.join('\n'));
+  const corpo = s.corpi.pop().dati;
+  assert.deepEqual([corpo.titolo, corpo.istruzioni, corpo.modello, corpo.sforzo], ['Revisione di sicurezza', 'Rileggi i canali.', 'opus', 'high']);
+  const alle = Date.parse(corpo.alle);
+  assert.ok(alle >= prima + 2 * H && alle <= Date.now() + 2 * H, corpo.alle);
+  assert.match(s.out.join('\n'), /Aperto il compito C-16 \(fidato\), non prima di /);
+  conStdin();
+  assert.equal(await M.main(['compito', 'x', '-', '--non-prima-di', '31/02/2027 10:00'], CHIAVE), 1);
+  assert.match(s.err.join('\n'), /--non-prima-di: «31\/02\/2027 10:00» non è un giorno/);
+  assert.equal(s.corpi.length, 0);
+});
+
 test('#2269: l\'ordine e le attese portano gli id dei compiti, e compito ne apre uno con le istruzioni da stdin', async (t) => {
   const s = serverFinto(t, {
     ordine: (b) => [200, { ok: true, ...b.dati, parallelismoEffettivo: 2, pronti: { pronti: ['812'], servono: 4 } }],
@@ -964,11 +1113,11 @@ test('il giorno del contesto è quello italiano', () => {
   assert.match(M.giornoDi(Date.parse('2026-10-31T23:30:00Z')), /^2026-11-01$/);
 });
 
-test('indicazione con la chiave: la manda al server, che la accoda come quella dell\'owner, senza riscrivere il taccuino (#2340.3)', async (t) => {
-  const s = serverFinto(t, { 'taccuino.indicazione': () => [200, { ok: true, versione: 5 }] });
+test('indicazione con la sola chiave: la manda al server, senza riscrivere il taccuino, e dice canale e fiducia (#2340.3, #3016)', async (t) => {
+  const s = serverFinto(t, { 'taccuino.indicazione': () => [200, { ok: true, id: 'I-5', canale: 'chiave', fiducia: 'non_fidato', taccuinoFidato: true }] });
   assert.equal(await M.main(['indicazione', 'meno', 'riallineamenti'], CHIAVE), 0);
   assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [['taccuino.indicazione', { testo: 'meno riallineamenti' }]]);
-  assert.match(s.out.join('\n'), /versione 5/);
+  assert.match(s.out.join('\n'), /Indicazione I-5 nell'elenco, con una chiave, NON fidata.*Il testo del taccuino è rimasto fidato\./);
   assert.equal('conIndicazione' in M, false, 'il formato dell\'indicazione non ha una copia nello strumento');
 });
 
@@ -1059,22 +1208,24 @@ test('la spesa per account porta quanto resta, le ultime 24 ore e le accensioni;
   assert.match(senzaFreni[1], /non frenano: dosa tu sulla settimana/);
 });
 
-test('la decisione del mattino parte dal censimento delle schede e sa fare la prova a secco (#1786)', () => {
-  const mattino = RUOLO.slice(RUOLO.indexOf('- **`mattino`**'), RUOLO.indexOf('- **gli altri motivi**'));
-  const posti = ['npm run feedback:schede -- elenca', '`scrivi` (Haiku', '`rileggi` (Opus', 'npm run manutentore -- contesto']
-    .map((p) => mattino.indexOf(p));
-  assert.ok(posti.every((p) => p >= 0), `passi mancanti: ${posti}`);
-  assert.deepEqual([...posti].sort((a, b) => a - b), posti, 'elenca, scrivi, rileggi, poi il contesto');
-  assert.match(mattino, /tolgono lavoro/);
-  assert.match(mattino.replace(/\s+/g, ' '), /a secco .*nel recap come proposta, senza applicarne nessuno/);
+// #2884: oltre la stima, la prova, la taratura misurata e il reset si leggono anche nella spesa del manutentore.
+test('la spesa dice oltre la stima, un lavoro alla volta, la taratura misurata e il reset', () => {
+  const t = Date.parse('2026-12-05T14:00:00Z');
+  const [riga] = M.righeSpesa({ ok: true, freni: 'attivi', accounts: {
+    B: { usdSettimana: 2613, pct: 99, oltreStima: true, pctStimata: 100.5, prova: true, limite: 100, settimanaDaMs: t, rinnovoAtMs: t, resetAtMs: t, misura: { usd: 2667, atMs: t } },
+  } });
+  assert.equal(riga, '- B: 2613.00 $ dal 2026-12-05 14:00, oltre la stima (101% contato), un lavoro alla volta, rinnovo 2026-12-05 14:00, resettato il 2026-12-05 14:00, taratura misurata 2667.00 $ il 2026-12-05 14:00.');
+  assert.equal(M.controlliLocali('reset', ['reset', 'B']), '');
+  assert.equal(M.controlliLocali('reset', ['reset', 'B', 'annulla']), '');
+  assert.match(M.controlliLocali('reset', ['reset', 'C']), /reset <A\|B> \[annulla\]/);
 });
 
-// Il censimento da zero dell'owner è chiuso (11/11): rilanciarlo riscriverebbe ore di schede già buone (#2403).
-test('a un FERMO delle schede il mattino decide sui titoli e il --da-zero resta dell\'owner (#2181, #2403)', () => {
+// #3043 (SPEC-FILA § 3.8): il mattino non censisce più le schede, le scrive l'agente che legge; guarda i numeri della fila.
+test('la decisione del mattino guarda i numeri della fila, senza il censimento delle schede, e sa fare la prova a secco (#1786, #3043)', () => {
   const mattino = RUOLO.slice(RUOLO.indexOf('- **`mattino`**'), RUOLO.indexOf('- **gli altri motivi**')).replace(/\s+/g, ' ');
-  assert.match(mattino, /Un FERMO di `stato` o `scrivi` .* si decide sui titoli/);
-  assert.match(mattino, /riscriverle tutte \(`--da-zero`\) è una scelta dell'owner, non tua/);
-  assert.doesNotMatch(mattino, /Una volta sola, deciso dall'owner|scrivi --da-zero`|censimento «in corso»/);
+  for (const p of ['`stato --fila`', '`giro`', '`fermi`', 'N e i giri', 'il recap', 'il taccuino']) assert.ok(mattino.includes(p), p);
+  assert.doesNotMatch(mattino, /feedback:schede|censimento|`rileggi`|--da-zero/);
+  assert.match(mattino, /a secco .*nel recap come proposta, senza lanciarne nessuno/);
 });
 
 // La prova a secco è dell'intera giornata: un battito che riscrivesse ordine e N la renderebbe bagnata un'ora dopo.
@@ -1085,52 +1236,38 @@ test('l\'indicazione a secco vale per ogni accensione e la decisione a secco non
   const regola = fuori.slice(fuori.indexOf('**A secco.**'));
   assert.ok(fuori.includes('**A secco.**'), 'la regola a secco fuori dalla voce del mattino');
   assert.match(regola, /ogni accensione finché sta nel taccuino, battiti e sveglie compresi/);
-  for (const v of ['ordine', 'N', 'priorità', 'pacchetti', 'attese', 'accensioni', 'sblocchi']) assert.ok(regola.includes(v), v);
+  for (const v of ['giri', 'N', 'priorità', 'pacchetti', 'attese', 'migrazione', 'sblocchi']) assert.ok(regola.includes(v), v);
   assert.match(regola, /lascia l'indicazione al suo posto/);
   assert.doesNotMatch(RUOLO.replace(/\s+/g, ' '), /togli l'indicazione dal taccuino/);
   const spec = readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.match(spec, /censimento delle schede parte da lui/);
+  assert.doesNotMatch(spec, /censimento delle schede parte da lui/);
   assert.match(spec, /\*\*A secco\.\*\*.*nessuna accensione \(mattino, battito, sveglia\) cambia il lavoro/);
 });
 
-// Il 06/11 la rosa scritta solo al mattino si è svuotata a metà giornata: quattordici ore di quota ferma (#2261). Dal
-// #2269 non c'è più la rosa: l'ordine è l'unica condizione, e a ogni accensione ha almeno 2×N lavori pronti.
-test('a ogni battito e sveglia l\'ordine ha almeno 2×N lavori pronti, la classe è un criterio, niente rosa (#2269)', () => {
+// #3043 (SPEC-FILA § 3.8): dal ruolo escono le regole dell'ordine; restano la fila fra 150 e 200, i giri, la migrazione.
+test('il ruolo non ha più regole dell\'ordine: la fila fra 150 e 200 coi giri di lettura, la migrazione e il passo dopo (#3043)', () => {
   const piatto = (t) => t.replace(/\s+/g, ' ');
   const ruolo = piatto(RUOLO);
-  const ritmo = piatto(RUOLO.slice(RUOLO.indexOf('## Il ritmo'), RUOLO.indexOf('## La sessione accesa dal pacemaker')));
-  const regola = ritmo.slice(ritmo.indexOf('**L\'ordine non resta mai corto.**'));
-  assert.ok(ritmo.includes('**L\'ordine non resta mai corto.**'), 'la regola sta nel ritmo, fuori dalla voce del mattino');
-  assert.match(regola, /A ogni battito e sveglia l'ordine contiene almeno \*\*2×N\*\* lavori che possono partire subito: quelli in attesa, fermi, che restano locali o in mano all'owner non contano/);
-  assert.match(regola, /La spesa si regola con N, non svuotando l'ordine/);
-  for (const r of ['decisione incrementale', 'scala delle classi', 'classe ereditata da chi blocca', 'incroci coi rami vivi', 'riscrivi l\'ordine', 'taccuino', 'recap del giorno dopo']) {
-    assert.ok(regola.includes(r), r);
+  // La ricerca che la segnalazione chiede: nessuna di queste parole nel ruolo nuovo.
+  for (const parola of [/2×N/, /\brosa\b/i, /ordine corto/i, /Le regole dell'ordine/, /censimento delle schede/, /L'ordine è l'unica condizione/, /ORDINE CORTO/]) {
+    assert.doesNotMatch(ruolo, parola, String(parola));
   }
-  assert.match(regola, /In una giornata a secco no\./);
-  // L'ordine è l'unica condizione per cominciare, e nessuna 2 da scegliere ogni mattina.
-  assert.match(ruolo, /\*\*L'ordine è l'unica condizione per cominciare\.\*\* Un primo lavoro nell'ordine parte a qualunque priorità da 0 a 2; fuori dall'ordine parte solo una 3/);
-  assert.doesNotMatch(ruolo.replace(/\*\*Una volta sola\*\* \(#2269[^]*?contano come importanti\./, ''), /\b(la|una|nella|della|alla) rosa\b/i,
-    'la rosa resta nominata solo per dire che non c\'è più e per toglierla dal taccuino');
-  assert.doesNotMatch(ruolo, /la 2 è solo tua|Scrivi la rosa|priorità 3 e 2/);
-  // La classe è il primo criterio, non un filtro.
-  const ordine = piatto(RUOLO.slice(RUOLO.indexOf('## Le regole dell\'ordine'), RUOLO.indexOf('## Guasti')));
-  assert.match(ordine, /\*\*La classe è il primo criterio, non un filtro\.\*\*.*tocca i file probabili di un ramo vivo \(`incroci <N>`\) aspetta.*entra uno di classe più bassa in un'area libera/);
-  assert.match(ordine, /Un compito può stare davanti a un feedback/);
-  assert.match(ordine, /\*\*Un lavoro già iniziato non si mette in attesa di un lavoro non iniziato\*\*: lo tieni nell'ordine, sopra i primi lavori che deve precedere/);
-  // Con un ordine decide il posto, iniziati o nuovi (#2411): il ruolo dice la sequenza del server.
-  assert.match(ordine, /prima le 3 e le risposte dell'owner, poi l'ordine, poi i lavori già iniziati fuori dall'ordine, poi il resto per urgenza/);
-  assert.match(ordine, /primi lavori o già iniziati \(verifica, correzione, controllo\), vanno nella sua sequenza, a qualunque priorità; i lavori già iniziati fuori dall'ordine vengono dopo l'ordine/);
-  assert.match(ordine, /\*\*Compiti nell'ordine\.\*\*.*`compito "<titolo>" -`.*\(`C-12`\).*`attesa <N> C-12`.*si scioglie quando il compito chiude/);
-  // Il primo mattino toglie dal taccuino le regole sulla rosa.
-  assert.match(ruolo, /\*\*Una volta sola\*\* \(#2269, la rosa non c'è più\): al primo mattino il cui taccuino parla ancora della rosa, togli dal taccuino le sue regole/);
-  // I rilievi messi da parte nascono a 1.
-  assert.match(ruolo, /Un interno messo da parte nasce a 1, a ogni livello: se serve, lo metti tu nell'ordine/);
+  const fila = piatto(RUOLO.slice(RUOLO.indexOf('## La fila'), RUOLO.indexOf('## Cosa puoi')));
+  assert.match(fila, /tenere la fila \*\*fra 150 e 200 lavori\*\* \(numeri in configurazione\)/);
+  assert.match(fila, /conti i lavori in fila .*senza rileggere i feedback; se sono pochi lanci giri di lettura .*uno dopo l'altro, finché la fila torna nella fascia o non resta niente da giudicare\. Quanti e quando lo decidi tu\./);
+  assert.match(fila, /niente da giudicare, lanci un giro sul catalogo \(`giro lancia --catalogo`\)/);
+  assert.match(fila, /doppioni e unioni su tutta la fila/);
+  // La migrazione nell'ordine di § 4: prova a secco e domanda, lotti dopo il sì, giri, accensione, ritorno e passo 5.
+  const passi = ['`fila migrazione secco`', '`{ "tipo": "migrazione_fila" }`', '`fila migrazione applica`', '`giro lancia --migrazione`', '`fila migrazione accendi`', '`fila migrazione ritorno`', 'Una settimana dopo l\'accensione senza ritorni apri il feedback che toglie dal server e dagli strumenti l\'ordine scritto a mano']
+    .map((p) => fila.indexOf(p));
+  assert.ok(passi.every((p) => p >= 0), `passi mancanti: ${passi}`);
+  assert.deepEqual([...passi].sort((a, b) => a - b), passi);
+  // Gli incagliati e il recap restano suoi; i rilievi messi da parte li giudica il giro.
+  assert.match(ruolo, /\*\*I lavori incagliati\.\*\*/);
+  assert.match(ruolo, /Un interno messo da parte nasce a 1 «da giudicare», a ogni livello: lo giudica il giro di lettura/);
   const spec = piatto(readFileSync(risolvi(RADICE, 'docs/SPEC-MANUTENTORE.md'), 'utf8'));
-  const quattro = spec.slice(spec.indexOf('## 4. Ritmo'), spec.indexOf('## 5.'));
-  assert.match(quattro, /\*\*L'ordine non resta mai corto\.\*\* A ogni battito e sveglia l'ordine contiene almeno 2×N lavori che possono partire subito/);
-  assert.match(quattro, /La classe è il primo criterio, non un filtro/);
-  assert.match(spec, /\*\*L'ordine è l'unica condizione per cominciare\*\* \(#2269\)/);
-  assert.doesNotMatch(spec, /la rosa \(priorità 2\)|promuove la rosa|aspettano una prossima rosa/);
+  for (const parola of [/2×N/, /\brosa\b/i, /L'ordine non resta mai corto/, /Il criterio dell'ordine/]) assert.doesNotMatch(spec, parola, String(parola));
+  assert.match(spec, /\*\*La fila fra 150 e 200 lavori\*\*/);
 });
 
 // Il segno «lavoro server» non aspetta l'owner (#2269 punto 6): neanche lo strumento lo deve far chiedere a lui.
@@ -1143,15 +1280,13 @@ test('un segno «lavoro server» non confermato non si chiede all\'owner: un fid
 });
 
 // Il segno lo mette il server alla consegna design + locale: aspettarlo dall'owner tiene fuori un fidato per giorni (#2261).
-test('un fidato che tocca il server entra nell\'ordine senza il segno, e il segno non è una cosa dell\'owner (#2261)', () => {
-  const ordine = RUOLO.slice(RUOLO.indexOf('## Le regole dell\'ordine'), RUOLO.indexOf('## Guasti')).replace(/\s+/g, ' ');
-  const regola = ordine.slice(ordine.indexOf('**Il segno «lavoro server» non serve per entrare.**'));
-  assert.ok(ordine.includes('**Il segno «lavoro server» non serve per entrare.**'), 'la regola sta fra quelle dell\'ordine');
-  assert.match(regola, /Un feedback fidato che secondo te tocca il server entra nell'ordine anche senza il segno/);
+test('un fidato che tocca il server entra in fila senza il segno, e il segno non è una cosa dell\'owner (#2261, #3043)', () => {
+  const sezione = RUOLO.slice(RUOLO.indexOf('## Spesa, account e compiti'), RUOLO.indexOf('## Guasti')).replace(/\s+/g, ' ');
+  const regola = sezione.slice(sezione.indexOf('**Il segno «lavoro server».**'));
+  assert.ok(sezione.includes('**Il segno «lavoro server».**'), 'la regola sta accanto a spesa e compiti');
+  assert.match(regola, /Un feedback fidato che tocca il server entra in fila anche senza il segno/);
   assert.match(regola, /consegna `design --reason locale`, e il server gli mette il segno da sé e lo passa ai lavori server/);
   assert.match(regola, /non va fra le sue cose da fare, né nel recap né nelle domande/);
-  assert.match(regola, /«Segna fidato» per i non fidati/);
-  assert.match(regola, /sbagliato lo scrivi nel recap come informazione/);
   const piatto = RUOLO.replace(/\s+/g, ' ');
   assert.doesNotMatch(piatto, /(chiedi|chiedere|domanda)[^.]*all'owner[^.]*segno «lavoro server»/);
   assert.doesNotMatch(piatto, /segno «lavoro server»[^.]*(lo mette|lo chiedi a|aspetta) l'owner/);
@@ -1207,11 +1342,11 @@ test('lo stato elenca le corse in coda senza lavori: repository, workflow, sha, 
 });
 
 // #2340, decisione dell'owner dell'08/11: lavori server in parallelo, battito a 2 ore, contesto e taccuino a pezzi.
-test('i lavori server non vanno più uno alla volta: si decide sui file in comune fra i rami (#2340)', () => {
-  const ordine = RUOLO.slice(RUOLO.indexOf('## Le regole dell\'ordine'), RUOLO.indexOf('## Guasti')).replace(/\s+/g, ' ');
-  assert.doesNotMatch(ordine, /alla volta/);
-  assert.match(ordine, /quanti lavori del server tenere aperti insieme lo decidi tu caso per caso, guardando i file in comune fra i loro rami \(`incroci` senza numero\)/);
-  assert.match(ordine, /`rami` e `incroci` leggono anche i rami di filo-security/);
+// Dal #3043 i file in comune li guarda il server a ogni giro della fila (SPEC-FILA § 2.5), app e server insieme.
+test('i lavori server non vanno uno alla volta: chi parte lo decide la fila coi file dei lavori in corso (#2340, #3043)', () => {
+  const ruolo = RUOLO.replace(/\s+/g, ' ');
+  assert.doesNotMatch(ruolo, /lavori del server[^.]*alla volta/);
+  assert.match(ruolo, /Chi parte lo decide il server a ogni giro, coi posti liberi sotto N e i file dei lavori in corso/);
 });
 
 test('battito a 2 ore, contesto piccolo per differenze e taccuino aggiornato a sezioni, nel ruolo e nelle spec (#2340)', () => {
@@ -1409,18 +1544,43 @@ test('un ordine con chi aspetta un feedback aperto fuori dall\'ordine si rifiuta
   const r = M.rigaOrdine(['815'], indice);
   assert.match(r, /#815 \(todo, non parte: aspetta #700\)/);
   assert.match(r, /Non possono partire 1: #815 aspetta #700/);
-  // Lo strumento rifiuta prima della rete: niente scritto.
+  // Senza credenziale lo strumento rifiuta col solo indice: niente scritto.
   const dir = cartellaTemporanea('manutentore-ordine');
   const err = [];
   const e = console.error;
   console.error = (...a) => err.push(a.join(' '));
   t.after(() => { console.error = e; togliCartella(dir); });
   writeFileSync(join(dir, 'indice.json'), JSON.stringify(indice));
-  assert.equal(await M.main(['accendi', '812,815,920', '--cartella', dir]), 1);
+  assert.equal(await M.main(['accendi', '812,815,920', '--cartella', dir], { root: dir, env: {} }), 1);
   assert.match(err.join('\n'), /RIFIUTATO: nell'ordine ci sono feedback che non possono partire/);
   assert.match(err.join('\n'), /- #815 aspetta #700/);
   assert.match(err.join('\n'), /- #920 è unita nel pacchetto #950/);
   assert.match(err.join('\n'), /Non ho scritto niente/);
+});
+
+// #1680.10: chi si muove lo dice il server; l'indice locale dava per fermo un numero in mano a una sessione che aspetta
+// un feedback fuori dall'ordine, e il rifiuto divergeva dalla regola che il server usa per dire se l'ordine vale.
+test('il rifiuto di «accendi» chiede al server chi si muove: un numero che lui muove non si rifiuta, uno fermo sì', async (t) => {
+  const indice = [{ id: 'a', num: '812', stato: 'todo', attese: [] }, { id: 'b', num: '815', stato: 'todo', attese: ['700'] },
+    { id: 'c', num: '700', stato: 'todo', attese: [] }];
+  assert.deepEqual(M.rifiutatiNellOrdine([{ num: '815' }], ['#815']), []);
+  assert.deepEqual(M.rifiutatiNellOrdine([{ num: '815' }], []), [{ num: '815' }]);
+  assert.deepEqual(M.rifiutatiNellOrdine([{ num: '815' }], null), [{ num: '815' }], 'senza risposta vale l\'indice');
+  const dir = cartellaTemporanea('manutentore-ordine-server');
+  t.after(() => togliCartella(dir));
+  writeFileSync(join(dir, 'indice.json'), JSON.stringify(indice));
+  let muove = ['812', '815'];
+  const s = serverFinto(t, {
+    stato: (b) => [200, { ok: true, viviDellaProva: b.dati.provaOrdine.filter((n) => muove.includes(n)) }],
+    ordine: (b) => [200, { ok: true, ordine: b.dati.ordine, ordineVivi: b.dati.ordine, parallelismoEffettivo: 2 }],
+  });
+  assert.equal(await M.main(['accendi', '812,815', '--cartella', dir], CHIAVE), 0, s.err.join('\n'));
+  assert.deepEqual(s.corpi.map((c) => c.op), ['stato', 'ordine'], 'prima la prova, poi la scrittura');
+  assert.deepEqual(s.corpi[0].dati, { provaOrdine: ['812', '815'] });
+  muove = ['812'];
+  assert.equal(await M.main(['accendi', '812,815', '--cartella', dir], CHIAVE), 1);
+  assert.match(s.err.join('\n'), /- #815 aspetta #700/);
+  assert.deepEqual(s.corpi.map((c) => c.op), ['stato', 'ordine', 'stato'], 'rifiutato: niente scritto');
 });
 
 test('incroci dice «non so» quando non lo può sapere: senza file, con percorsi fuori dal repo, o coi rami del server non visti', () => {
