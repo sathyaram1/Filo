@@ -104,10 +104,11 @@
   }
 
   /**
-   * Arrivi per giorno e origine. `creatori`: il filtro per mittente della scheda (vuoto = tutti). → { giorno:
-   * { origine: n } } per i soli giorni di `giorni`; un giorno senza arrivi ha {} (zero, non dato mancante). PURA.
+   * Gli arrivi per giorno e origine, con gli `_id` di chi è arrivato: il clic su una barra apre proprio quelli.
+   * `creatori`: il filtro per mittente della scheda (vuoto = tutti). → { giorno: { origine: [id] } } per i soli giorni
+   * di `giorni`; un giorno senza arrivi ha {} (zero, non dato mancante). PURA.
    */
-  function arrivi(feedbacks, giorni, creatori) {
+  function arriviIds(feedbacks, giorni, creatori) {
     var out = Object.create(null);
     (giorni || []).forEach(function (g) { out[g] = Object.create(null); });
     var filtro = Array.isArray(creatori) && creatori.length ? creatori : null;
@@ -118,9 +119,26 @@
       if (!out[g]) return;
       if (filtro && filtro.indexOf(FS().creatoreDi(f)) < 0) return;
       var o = origineDi(f);
-      out[g][o] = (out[g][o] || 0) + 1;
+      (out[g][o] = out[g][o] || []).push(f && f._id != null ? String(f._id) : '');
     });
     return out;
+  }
+
+  /** Arrivi per giorno e origine, contati: la stessa regola di arriviIds. → { giorno: { origine: n } }. PURA. */
+  function arrivi(feedbacks, giorni, creatori) {
+    var ids = arriviIds(feedbacks, giorni, creatori);
+    var out = Object.create(null);
+    Object.keys(ids).forEach(function (g) {
+      out[g] = Object.create(null);
+      Object.keys(ids[g]).forEach(function (o) { out[g][o] = ids[g][o].length; });
+    });
+    return out;
+  }
+
+  /** 'AAAA-MM-GG' → '17/12/2026', come le altre date della scheda. PURA. */
+  function etichettaGiorno(g) {
+    var p = String(g).split('-');
+    return Number(p[2]) + '/' + Number(p[1]) + '/' + p[0];
   }
 
   /**
