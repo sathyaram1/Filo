@@ -1,9 +1,9 @@
 // Il gancio PreToolUse di Bash, PowerShell e Agent (#3055): rifiuta le attese in primo piano che tengono il turno fermo
-// oltre la vita della cache (timeout oltre il tetto, attesa scritta nella shell, aspetta ripetuto). Non esce mai diverso da 0.
-// Regole: tests/unit/attesaInPrimoPiano.test.mjs; il gancio è .claude/hooks/attesa-in-primo-piano.sh.
+// oltre la vita della cache (timeout oltre il tetto, attesa scritta nella shell, aspetta ripetuto nella chiamata o nel
+// messaggio). Non esce mai diverso da 0. Regole: tests/unit/attesaInPrimoPiano.test.mjs; il gancio è .claude/hooks/attesa-in-primo-piano.sh.
 
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { closeSync, fstatSync, openSync, readFileSync, readSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Il tetto di una chiamata bloccante (#2793): oltre, il turno che segue rischia di trovare la cache scaduta. Il
