@@ -46,6 +46,13 @@ test('le azioni citate nel feedback #272 hanno la loro etichetta italiana', () =
   assert.ok(/OCR/.test(C.actionLabel(A.TRANSCRIBE_IMAGE)));
 });
 
+// Un'azione tolta da ACTIONS resta nelle cronologie già salvate: il suo nome non sparisce con lei.
+test('le azioni ritirate che restano nelle cronologie salvate hanno ancora il loro nome', () => {
+  assert.equal(C.actionLabel('filo_lesson'), 'Memoria di Filo');
+  assert.equal(C.actionLabel('filo_compact'), 'Memoria di Filo');
+  assert.equal(C.actionLabel('spellcheck_word'), 'Correttore ortografico');
+});
+
 test('un\'azione sconosciuta ricade sul suo id (fallback difensivo)', () => {
   assert.equal(C.actionLabel('azione_inesistente'), 'azione_inesistente');
 });
