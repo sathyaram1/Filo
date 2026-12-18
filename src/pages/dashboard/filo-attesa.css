@@ -25,7 +25,8 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* Tutti i nodi uguali: un puntino pieno, senza alone. La presa più larga è solo per il mouse. */
+/* Il cappio che si stringe chiude in un puntino pieno, senza alone; un nodo di tipo noto lo cambia col suo segno.
+   La presa più larga è solo per il mouse. */
 .dash-activity-nodo { fill: var(--dash-accent); }
 .dash-activity-nodo-presa { fill: transparent; pointer-events: all; cursor: pointer; }
 .dash-activity[data-filo="gomitolo"] .dash-activity-nodo-presa { pointer-events: none; }
