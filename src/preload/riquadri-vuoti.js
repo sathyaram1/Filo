@@ -89,32 +89,37 @@ function buildRiquadriVuotiSource(corpi) {
   function inVolo(t) { return !arrivati.has(t) && inArrivo(t); }
   var inGiro = false;
   function spazza() {
-    if (inGiro) return;
+    if (inGiro) return false;
     inGiro = true;
     try {
       var coda = [window], presi = new Set(coda);
       var metti = function (f) { if (!presi.has(f)) { presi.add(f); coda.push(f); } };
       sistemate = sistemate.filter(function (r) { var w = r.deref(); if (w && aperta(w)) { metti(w); return true; } return false; });
       for (var n = 0; n < coda.length && n < 4096; n++) {
-        var w = coda[n], k = 0, d = documento(w), gruppi = [], volo = false;
+        var w = coda[n], k = 0, d = documento(w), gruppi = [], volo = false, prese = { __proto__: null, length: 0 };
         try { if (d) gruppi = ospitiDi(d); } catch (e) {}
         for (var q = 0; q < gruppi.length; q++) {
           for (var j = 0, o = gruppi[q]; j < o.length && j < 4096; j++) {
             if (inVolo(o[j], d)) { volo = true; continue; }
             var g = delRiquadro(o[j]);
+            if (g) prese[prese.length++] = g;
             if (g && applica(g)) metti(g);
           }
         }
         // Per indice si vedono anche i riquadri nelle radici ombra, ma non si sa se sono in volo.
-        if (volo) continue;
-        try { k = lungo ? R(lungo, w, []) : w.length; } catch (e) {}
-        for (var i = 0; i < k && i < 4096; i++) {
-          var f = null;
-          try { f = w[i]; } catch (e) {}
-          if (f && applica(f)) metti(f);
+        if (!volo) {
+          try { k = lungo ? R(lungo, w, []) : w.length; } catch (e) {}
+          for (var i = 0; i < k && i < 4096; i++) {
+            var f = null;
+            try { f = w[i]; } catch (e) {}
+            if (f) prese[prese.length++] = f;
+            if (f && applica(f)) metti(f);
+          }
         }
+        foto.scatta(w, prese);
       }
     } catch (e) {} finally { inGiro = false; }
+    return true;
   }
   var connesso = (D(Node.prototype, 'isConnected') || {}).get;
   var cercaIn = [Element.prototype.querySelector, DocumentFragment.prototype.querySelector];
