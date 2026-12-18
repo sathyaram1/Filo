@@ -647,7 +647,7 @@ class StratoDelMenu {
         } catch (_) {}
         return;
       }
-      if (/^strato:(esegui|incolla|scegli|togli|svuota|tastiera|rotella)$/.test(canale)) this._dalloStrato(canale, dati).catch(() => {});
+      if (/^strato:(esegui|incolla|scegli|togli|svuota|tastiera|rotella|copia)$/.test(canale)) this._dalloStrato(canale, dati).catch(() => {});
     });
     try { wc.ipc.handle('strato:barra', (_e, dati) => this._versoLaBarra(dati)); } catch (_) {}
     wc.once('did-finish-load', () => {
