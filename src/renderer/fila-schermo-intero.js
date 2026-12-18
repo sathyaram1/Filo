@@ -93,7 +93,7 @@
   });
   schede.addEventListener('auxclick', (e) => {
     const tab = schedaDi(e.target);
-    if (tab && e.button === 1) { e.preventDefault(); api.chiudi(tab.dataset.id); }
+    if (tab && e.button === 1) { e.preventDefault(); api.chiudi(tab.dataset.id, 'clic_centrale'); }
   });
   nuova.addEventListener('click', () => api.nuova());
   esci.addEventListener('click', () => api.esci());
