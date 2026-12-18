@@ -23,6 +23,8 @@ const GESTO_MS = 5000;
 const MENU_MAX_BYTE = 8 * 1024 * 1024;
 const AGGIORNA_MAX_BYTE = 4 * 1024 * 1024;
 const ID_MAX = 80;
+// Una parola spiegata è qualche parola: il tetto ferma solo un messaggio che non viene da lì.
+const TERMINE_MAX = 2000;
 // Quanto un menu aspetta lo strato che finisce di caricare, appena aperta la finestra.
 const PRONTA_MS = 5000;
 // Lo strato disegna in qualche decina di ms (misure nel pattern): senza `strato:disegnato` entro questo tetto è guasto.
