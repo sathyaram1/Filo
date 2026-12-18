@@ -223,7 +223,7 @@ test('«correttore» letto da solo: arrivano anche il registro dei modelli e com
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Ecco cosa usa.' })).toBeVisible({ timeout: 20_000 });
   const tutto = await visto(app);
   expect(tutto).toMatch(/Errori del correttore \(controllo rapido\)[^\n]*: \S/);
-  expect(tutto).toMatch(/deepseek-flash → deepseek\/deepseek-v4-flash[^;\n]*\$0\.09 entrata/);
+  expect(tutto).toMatch(/deepseek-flash → deepseek\/deepseek-v4-flash[^;\n]*0,09 \$ entrata/);
   expect(tutto).toMatch(/Nella riga «registro dei modelli» qui sopra ci sono i modelli che si possono usare adesso/);
 });
 
