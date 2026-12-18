@@ -1097,7 +1097,7 @@ function testoFermo(f) {
 // Il segno riservato d'altra origine chiude il testo in ogni ambiente (#2857): riaccendere non lo apre.
 const TESTO_CHIUSO = 'testo chiuso al manutentore (segno riservato d’altra origine)';
 
-/** I lavori fidati dall'owner che l4 e l5 contano soltanto: li decide la regola del server (#3224). Solo il numero. PURA. */
+/** I lavori fidati dall'owner che l4 conta soltanto: li decide la regola del server (#3224). Solo il numero. PURA. */
 function rigaAllaRegola(x) {
   const n = Number(x && x.allaRegola);
   return Number.isInteger(n) && n > 0 ? [`(${n} su lavori fidati dall'owner: li decide la regola del server, non tu)`] : [];
