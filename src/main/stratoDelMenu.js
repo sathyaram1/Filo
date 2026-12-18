@@ -607,7 +607,7 @@ class StratoDelMenu {
   // fermi, come sotto il menu nella pagina (#1288, #1719). Le forme le controlla chi le usa.
   zone() {
     const a = this.aperto;
-    if (!a || !a.area) return [];
+    if (!conPannelli(a) || !a.area) return [];
     let z = 1;
     try { z = this.vista.webContents.getZoomFactor() || 1; } catch (_) { z = 1; }
     return a.pannelli.map((q) => ({ x: a.area.x + q.x * z, y: a.area.y + q.y * z, w: q.w * z, h: q.h * z }));
