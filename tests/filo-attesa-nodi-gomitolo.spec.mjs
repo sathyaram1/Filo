@@ -156,7 +156,8 @@ test('il gomitolo trascinato porta la conversazione intera in un\'altra chat, e 
   await expect(ed.locator('#doc')).toContainText(/[Tt]ema/);
   await ed.screenshot({ path: 'tests/.shots/filo-attesa-gomitolo-editor.png' });
 
-  // La Chat pura è un'altra chat: lo stesso gomitolo ci entra col suo gettone.
+  // La Chat pura è un'altra chat: lo stesso gomitolo ci entra col suo gettone. Ripreso dopo che la sua conversazione è
+  // stata chiusa, porta ancora lei, non quella aperta adesso.
   const cp = await openTab('filo://chatpura/chatpura.html');
   await expect(cp.locator('#domanda')).toBeVisible();
   await cp.evaluate(({ gettone, testo }) => {
