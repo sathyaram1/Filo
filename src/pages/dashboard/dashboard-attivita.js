@@ -150,7 +150,20 @@
       wrap.dataset.phase = p;
       if (p === 'done') { wrap.removeAttribute('aria-busy'); wrap.removeAttribute('aria-label'); }
     };
-    const filo = Filo.crea({ wrap, body, apri: (el) => { const s = segs.find((x) => x.el === el); if (s) apri(s); } });
+    const segDi = (el) => segs.find((x) => x.el === el || x.el.contains(el)) || null;
+    const cambiDi = (seg) => [...seg.esiti.querySelectorAll('[data-cambi]')].flatMap((r) => r.dataset.cambi.split(' ')).filter(Boolean);
+    // Il fiocco tirato fa quello che fa «annulla» sulla pastiglia dei cambi: la stessa strada, per i cambi del suo nodo.
+    const tira = (el, verso) => {
+      const s = segDi(el);
+      const C = global.SN_DASH_CAMBI;
+      return s && C && C.tiraCambi ? C.tiraCambi(wrap, cambiDi(s), verso) : Promise.resolve({ ok: false });
+    };
+    const filo = Filo.crea({ wrap, body, tira, apri: (el) => { const s = segs.find((x) => x.el === el); if (s) apri(s); } });
+    // Lo stato dei cambi del nodo arriva dal main dopo: il fiocco si scioglie, si riannoda, o torna puntino se non si annulla.
+    wrap.addEventListener('dash-cambi-stato', (e) => {
+      const s = segDi(e.target);
+      if (s && s.nodo) segnoDelNodo(s);
+    });
 
     function apri(seg, forza = null) {
       if (seg.stato === 'coda') return;
