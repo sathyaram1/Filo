@@ -281,7 +281,7 @@ test('#3262: in un sotto-agente cerca la chiamata nel suo transcript, sotto quel
 
 test('#3262: legge solo la coda del transcript, dall\'inizio di una riga', () => {
   const f = transcriptFinto(['x'.repeat(5000), rigaUso('msg_c', 'toolu_c', { command: ASP_MSG })]);
-  const coda = A.codaDelFile(f, 300);
+  const coda = A.codaDelFile(f, 1000);
   assert.ok(coda.startsWith('{"type":"assistant"'), coda.slice(0, 40));
   assert.deepEqual(A.aspettaDelMessaggio(coda, 'toolu_c'), ['toolu_c']);
   assert.equal(A.codaDelFile(join(dirname(f), 'manca.jsonl')), '');
