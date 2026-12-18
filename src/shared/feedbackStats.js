@@ -112,25 +112,6 @@
 
   function dueCifre(n) { return n < 10 ? '0' + n : String(n); }
 
-  /**
-   * Una data locale da anno/mese/giorno, per QUALUNQUE anno. PURA.
-   *
-   * `new Date(1, 0, 1)` non è il 1° gennaio dell'anno 1: il costruttore mappa
-   * gli anni da 0 a 99 sul Novecento, e dà il 1901. Scegliendo a mano una
-   * finestra che parte dall'anno 0001 la riga sopra scriveva «dal 1/1/1» e la
-   * prima colonna del grafico si chiamava «1901». `setFullYear` è l'unico modo
-   * di dire l'anno davvero.
-   */
-  function dataLocale(anno, mese, giorno) {
-    var d = new Date(2000, 0, 1);
-    d.setHours(0, 0, 0, 0);
-    // Con tre argomenti `setFullYear` fa anche il riporto (mese 12 = gennaio
-    // dell'anno dopo, giorno 0 = ultimo del mese prima), che è quello su cui
-    // contano il passo successivo e la settimana.
-    d.setFullYear(anno, mese || 0, giorno == null ? 1 : giorno);
-    return d;
-  }
-
   /** 'YYYY-MM-DD' da un istante. PURA. */
   function giornoDi(t) {
     var d = new Date(t);
