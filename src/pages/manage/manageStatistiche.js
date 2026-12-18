@@ -289,8 +289,12 @@
       if (bar) return { tipo: 'bar', chiave: bar.dataset.fsBar, gruppo: bar.dataset.fsBargroup };
       const gruppo = el.closest('[data-group]');
       if (gruppo) return { tipo: 'fetta', chiave: gruppo.dataset.group };
-      const punto = el.closest('[data-fs-punto]');
-      if (punto) return { tipo: 'punto', chiave: punto.dataset.fsPunto };
+      // Un giorno degli arrivi (manageAndamento.js): il pezzo di barra apre la sua origine, il resto il giorno intero.
+      const arrivo = el.closest('[data-and-arrivo]');
+      if (arrivo) {
+        const seg = el.closest('.mg-and-seg[data-voce]');
+        return { tipo: 'arrivo', chiave: arrivo.dataset.andArrivo, gruppo: seg ? seg.dataset.voce : '' };
+      }
       const esito = el.closest('[data-fs-esito]');
       if (esito) return { tipo: 'esito', chiave: esito.dataset.fsEsito };
       const tile = el.closest('[data-fs-id]');
