@@ -42,6 +42,8 @@ async function apri(openTab, schede) {
 
 test('ritiro del voto che non riesce: il pollice resta premuto, il conteggio com\'era, e la frase dice «non ritirato»', async ({ app, openTab }) => {
   await accessoFinto(app);
+  // Il voto si ritira con l'identità dell'installazione che ha il posto, la stessa che l'aveva dato.
+  await portafoglioFinto(app, { uid: UID });
   await app.evaluate(() => {
     globalThis.__ritiri = 0;
     globalThis.SN_FEEDBACK.clearVote = async () => {
