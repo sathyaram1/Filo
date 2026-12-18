@@ -757,7 +757,8 @@ const PROPAGAZIONE = `
   var perNome = Document.prototype.getElementsByTagName, quantiC = gOPD(HTMLCollection.prototype, 'length').get;
   var raccolte = new WeakMap(), CON_FINESTRA = ['iframe', 'frame', 'object'];
   function figlie(v) {
-    var d = v.document, r = R(wmGet, raccolte, [d]);
+    var prese = { __proto__: null, length: 0 }, d, r;
+    try { d = v.document; r = R(wmGet, raccolte, [d]); } catch (e) { return prese; }
     if (!r) {
       r = { __proto__: null };
       for (var q = 0; q < CON_FINESTRA.length; q++) r[q] = R(perNome, d, [CON_FINESTRA[q]]);
@@ -765,9 +766,16 @@ const PROPAGAZIONE = `
     }
     for (var k = 0; k < CON_FINESTRA.length; k++) {
       for (var i = 0, l = r[k], n = R(quantiC, l, []); i < n; i++) {
-        try { var el = l[i]; if (anticipabile(el)) prepara(finestraDi(el, tagName(el))); } catch (e) {}
+        try {
+          var el = l[i];
+          if (!anticipabile(el)) continue;
+          var cw = finestraDi(el, tagName(el));
+          if (cw) prese[prese.length++] = cw;
+          prepara(cw);
+        } catch (e) {}
       }
     }
+    return prese;
   }
   function perIndice(w) {
     for (var i = 0; i < CONTANO.length; i++) {
