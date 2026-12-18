@@ -175,6 +175,26 @@ test('sessione senza pacchetti: dispatch li installa nel clone, dopo aver preso 
   }
 });
 
+test('il manutentore in una sessione senza pacchetti non installa niente: ha il ruolo subito, e sa come installarli (#3406)', async () => {
+  const s = scena({ pacchetti: false });
+  const consegne = [];
+  const manutentore = { ok: true, role: 'manutentore', id: '', num: '', payload: { role: 'manutentore', manutentore: { perche: 'battito' } } };
+  const { srv, port } = await fintoServer(manutentore, consegne);
+  try {
+    const r = await lancia(s, 'dispatch.mjs', ['--ticket', BIGLIETTO], port);
+    assert.equal(r.status, 0, r.se);
+    assert.doesNotMatch(r.se, /npm ci|installo/, r.se);
+    const json = JSON.parse(r.so);
+    assert.equal(json.role, 'manutentore');
+    const clone = resolve(s.lavori, '1');
+    assert.equal(existsSync(resolve(clone, 'node_modules', MARCA_PRIVATI)), false, 'nessuna installazione nel clone');
+    assert.match(ruoloConsegnato(json).replace(/\s+/g, ' '), /di solito non servono\. Se ti servono, `cd "[^"]+" && npm ci --prefer-offline[^`]*ensure-electron\.mjs` in sottofondo/);
+  } finally {
+    srv.close();
+    togliCartella(s.base);
+  }
+});
+
 test('un clone che non si prepara ferma il worker: nella cartella della sessione non si lavora mai', async () => {
   const s = scena();
   // Al posto del clone c'è una cartella che non è un clone di worker: preparaClone non la tocca.
