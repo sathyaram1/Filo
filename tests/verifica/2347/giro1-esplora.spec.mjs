@@ -1,6 +1,6 @@
 // Verifica #2347 giro 1: una foto aperta ha gli strumenti sul bordo destro, ovunque la si apra.
 
-import { test, expect } from '../../fixtures/electron.mjs';
+import { test, expect, aspettaFinestra } from '../../fixtures/electron.mjs';
 import { fotoInRisposta } from '../../helpers/chatImmagini.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
 
