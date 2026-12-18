@@ -139,9 +139,9 @@ test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitol
   const yNodo = Number(await blocco.locator('.dash-activity-nodo').getAttribute('cy'));
   const yRiga = await nodo.evaluate((el) => el.offsetTop + 12);
   expect(Math.abs(yNodo - yRiga)).toBeLessThan(3);
-  // Il passaggio del mouse sul nodo dice il titolo esteso.
+  // Il passaggio del mouse sul nodo dice il titolo esteso, dopo il tipo (i timer si annullano: #1374).
   await blocco.locator('.dash-activity-nodo-presa').hover();
-  await expect(page.locator('.dash-filo-hint')).toHaveText('Avviati due timer · Pasta, Uovo');
+  await expect(page.locator('.dash-filo-hint')).toHaveText('Si può annullare · Avviati due timer · Pasta, Uovo');
   // Un clic riavvolge.
   await capo.click();
   await expect(body).toBeHidden({ timeout: 3_000 });
