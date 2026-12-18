@@ -46,7 +46,8 @@
   }
 
   // Le chiavi si contano sul calendario in UTC: un passo di 24 ore locale salta o ripete un giorno al cambio d'ora.
-  function chiaveMs(k) { return Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)); }
+  // `setUTCFullYear` e non Date.UTC: quello porta gli anni da 0 a 99 nel Novecento (la finestra dal 1/3/42 dava il 1942).
+  function chiaveMs(k) { var d = new Date(0); d.setUTCFullYear(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)); return d.getTime(); }
   function chiaveDa(ms) { return new Date(ms).toISOString().slice(0, 10); }
 
   /** I giorni da `dal` ad `al` inclusi. PURA. */
