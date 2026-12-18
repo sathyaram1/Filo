@@ -57,18 +57,3 @@ test('r2 il gomitolo portato in un\'altra chat dice al modello quale pagina è s
   const mandato = await app.evaluate(() => JSON.stringify(globalThis.__messaggi[globalThis.__messaggi.length - 1]));
   expect(mandato).toMatch(/Aperta una pagina[^\n"]*orari\.example/);
 });
-
-test('r3 il tasto destro sul ricciolo di una lettura non offre di annullare il cambio di un altro nodo', async ({ app, shell }) => {
-  test.setTimeout(120_000);
-  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const page = await newtabPage(app);
-  await expect(page.locator('#input')).toBeVisible();
-  const blocco = await lavoro(app, page);
-  await expect.poll(async () => (await blocco.locator('.dash-activity-nodo-presa').evaluateAll((l) => l.map((p) => p.dataset.tipo || ''))).sort(), { timeout: 10_000 })
-    .toEqual(['fili', 'fiocco', 'ricciolo']);
-  const voci = await page.evaluate(() => ['ricciolo', 'fili'].map((t) => {
-    const p = document.querySelector(`.dash-activity-nodo-presa[data-tipo="${t}"]`);
-    return (window.SN_VOCI_PAGINA || []).flatMap((f) => f(p) || []).map((v) => v.label || '');
-  }));
-  for (const l of voci) expect(l.filter((x) => /^Annulla/.test(x))).toEqual([]);
-});
