@@ -219,7 +219,7 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono fra le a
 
     // Trascinata dalla griglia nella colonna, torna dove la lascio.
     await page.locator('#altro .dash-altro-app[data-id="mazzi"]').dragTo(page.locator('#tieni .dash-carta[data-tipo="suggerimenti"]'), { targetPosition: { x: 60, y: 6 } });
-    await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'suggerimenti', 'editor', 'rapide']);
+    await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'suggerimenti', 'editor', 'rapide', ...resto]);
   } finally {
     await chiudiApp(app);
     try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
