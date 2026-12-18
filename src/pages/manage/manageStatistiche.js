@@ -665,8 +665,8 @@
         }
         if (src) return `${src.titolo}: ${DISEGNI.fsNum(src.ids.length + ((src.mancanti || []).length))}`;
       }
-      const punto = el.closest('[data-fs-punto]');
-      if (punto) return punto.getAttribute('title') || '';
+      const arrivo = el.closest('[data-and-arrivo]');
+      if (arrivo && !src) return `Arrivate il ${window.SN_FEEDBACK_ANDAMENTO.etichettaGiorno(arrivo.dataset.andArrivo)}: 0`;
       const tile = el.closest('[data-fs-id]');
       if (tile) {
         const n = tile.querySelector('.mg-tile-n');
