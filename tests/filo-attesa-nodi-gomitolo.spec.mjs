@@ -167,4 +167,6 @@ test('il gomitolo trascinato porta la conversazione intera in un\'altra chat, e 
     document.querySelector('.cp-scrivi').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
   }, await prendi());
   await expect(cp.locator('#riferimenti')).toContainText(/· \d+ messaggi · 3 azioni/, { timeout: 5_000 });
+  await expect(cp.locator('#riferimenti')).toContainText('Utente: metti il tema scuro e aprimi gli orari dei treni');
+  await expect(cp.locator('#riferimenti')).not.toContainText('riparti da qui');
 });
