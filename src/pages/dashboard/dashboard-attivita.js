@@ -256,9 +256,22 @@
     function chiudiNodo(seg) {
       if (!seg.voci.length) return;
       scrivi(seg, Filo.titoloNodo(seg.voci.map((x) => x.voce)));
+      if (seg.nodo) segnoDelNodo(seg);
       if (seg.esito || !seg.nodo) return;
       seg.esito = seg.voci.every((x) => x.voce.esito === 'fallita') ? 'cede' : 'tiene';
       if (seg.esito === 'cede') seg.nodo.cede(); else seg.nodo.tiene();
+    }
+    // #1374 — il segno dice il tipo: fiocco finché almeno un cambio del nodo si annulla o è annullato, sciolto quando
+    // lo sono tutti; un cambio che non si annulla (il valore di prima è un segreto) non fa fiocco.
+    function segnoDelNodo(seg) {
+      const righe = [...seg.esiti.querySelectorAll('[data-cambi]')];
+      const stati = righe.map((r) => r.dataset.cambiStato || 'annullabile');
+      const conFiocco = stati.some((x) => x !== 'fisso');
+      const voci = seg.voci.map((x) => ({ ...x.voce, cambi: conFiocco && !!x.voce.cambi }));
+      const tipo = Filo.tipoNodo(voci);
+      seg.nodo.tipo(tipo);
+      seg.nodo.cambi(tipo === 'fiocco' ? cambiDi(seg) : []);
+      if (tipo === 'fiocco') seg.nodo.sciolto(stati.length > 0 && stati.every((x) => x === 'annullato' || x === 'fisso') && stati.includes('annullato'));
     }
     function togliSeg(seg) {
       const i = segs.indexOf(seg);
