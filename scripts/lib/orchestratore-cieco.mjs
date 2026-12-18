@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ganciDelProgetto, unisciGanci } from './ganci-del-progetto.mjs';
 
 export const ETICHETTA = 'filo-orchestratore-cieco';
