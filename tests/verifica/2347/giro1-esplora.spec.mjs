@@ -140,8 +140,12 @@ test('web: tasto destro su un\'immagine, «Modifica la foto», la scheda nuova h
   await expect(img).toBeVisible();
   await expect.poll(() => aperto(foto)).toBe(true);
   await foto.screenshot({ path: `${SHOTS}/v2347-pagina-foto.png` });
-  await premi(app, 'Z', ['control']);
   await strumento(foto, 'orienta').locator('button[aria-label="Ruota a destra"]').click();
+  await expect.poll(() => misure(img)).toEqual({ w: 200, h: 300 });
+  console.log('FUOCO', await foto.evaluate(() => `${document.activeElement && document.activeElement.outerHTML.slice(0, 120)} hasFocus=${document.hasFocus()}`));
+  await foto.keyboard.press('Control+z');
+  await expect.poll(() => misure(img)).toEqual({ w: 300, h: 200 });
+  await foto.keyboard.press('Control+y');
   await expect.poll(() => misure(img)).toEqual({ w: 200, h: 300 });
   await premi(app, 'Z', ['control']);
   await expect.poll(() => misure(img)).toEqual({ w: 300, h: 200 });
