@@ -503,6 +503,7 @@
         if (gia && gia.voce.riga && gia.voce.riga.isConnected) gia.voce.riga.replaceWith(riga);
         else aggiungiEsito(seg, riga);
         if (a) (gia ? gia.voce : doneTypes[doneTypes.length - 1]).riga = riga;
+        if (seg.nodo && seg.esito) segnoDelNodo(seg);
         if (phase === 'done') rifaiTesta();
       },
       // Esito di un comando eseguito subito (livello 1): riga di comando e output, nel suo nodo.
