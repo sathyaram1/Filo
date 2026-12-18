@@ -18,6 +18,48 @@
   // Solo i campi dove si scrive testo libero: una data, un colore o una casella hanno il loro modo di tornare.
   const TIPI = /^(text|email|url|tel|number)$/;
 
+  // Gli editor dei siti (#2378.2), un messaggio o un commento a testo formattato, tornano come testo semplice: la firma
+  // ha un tag suo, così non si abbinano mai a una casella.
+  const EDITOR = 'editor';
+  // Qui un editor non si tocca: i documenti hanno il loro salvataggio e una forma che il testo semplice perderebbe; le
+  // chat che non dicono nell'indirizzo quale conversazione è aperta lo rimetterebbero in un'altra. Un sito che si
+  // scopre fare male si aggiunge qui.
+  const SITI_SENZA_EDITOR = [
+    'docs.google.com', 'notion.so', 'notion.site', 'officeapps.live.com', 'sharepoint.com', 'onedrive.live.com',
+    'office.com', 'cloud.microsoft', 'atlassian.net', 'paper.dropbox.com', 'quip.com', 'coda.io', 'craft.do',
+    'evernote.com', 'onenote.com', 'overleaf.com', 'slite.com', 'icloud.com', 'figma.com', 'miro.com', 'canva.com',
+    'web.whatsapp.com', 'web.telegram.org', 'teams.microsoft.com', 'teams.live.com',
+  ];
+
+  // Con un'ancora la pagina è spesso un'app che apre lì i suoi posti (#@nome, #/chat/3): la chiave, che l'ancora la
+  // toglie, non saprebbe in quale si scriveva.
+  function editorAmmesso(url) {
+    let u = null;
+    try { u = new URL(String(url == null ? '' : url)); } catch (_) { return false; }
+    if (!chiavePagina(u.href) || u.hash.length > 1) return false;
+    const host = u.hostname.toLowerCase().replace(/\.$/, '');
+    if (SITI_SENZA_EDITOR.some((d) => host === d || host.endsWith(`.${d}`))) return false;
+    return !/\/wp-admin\//i.test(u.pathname);
+  }
+
+  // Filo ha rimesso `nostro` in un editor e la pagina, senza l'utente, ne ha cambiato il testo in `adesso`: la bozza
+  // del sito vince. 'resta' niente di nuovo; 'ritenta' il sito l'ha svuotato; 'togli' { da, a } il sito ha messo la sua
+  // accanto alla nostra, che se ne va con l'a capo che le separava; 'lascia' l'ha già sostituita.
+  function dopoIlSito(nostro, adesso) {
+    const n = String(nostro == null ? '' : nostro);
+    const a = String(adesso == null ? '' : adesso);
+    if (a === n) return { esito: 'resta' };
+    if (!/\S/.test(a)) return { esito: 'ritenta' };
+    const i = n ? a.indexOf(n) : -1;
+    if (i < 0) return { esito: 'lascia' };
+    let da = i;
+    let fino = i + n.length;
+    if (a[fino] === '\n') fino++;
+    else if (da > 0 && a[da - 1] === '\n') da--;
+    if (!/\S/.test(a.slice(0, da) + a.slice(fino))) return { esito: 'resta' };
+    return { esito: 'togli', da, a: fino };
+  }
+
   // Le leggono il main e le Preferenze; sui siti nessuno: lì decide il main per ogni frame.
   function opzioni(impostazioni) {
     const t = (impostazioni && impostazioni.testoDeiCampi) || {};
