@@ -193,8 +193,12 @@ test('#1685.5 un no al pannello del riordino: il modello lo legge nella stessa s
       .toEqual(['detto no alla conferma']);
     await chiedi(page, 'lascia stare, che ore sono?');
     await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBe(3);
-    const nellaScheda = rispostaA((await chiamateAlModello(app))[2], 'riordina le schede');
-    expect(nellaScheda, 'nella stessa scheda il modello sa del no').toContain(NO);
+    // Il turno della proposta resta com'era, il no arriva in testa alla domanda dopo (#1562.1), come per il bottone.
+    const domanda = (await chiamateAlModello(app))[2].filter((m) => m.role === 'user').at(-1);
+    const nellaScheda = typeof domanda.content === 'string' ? domanda.content
+      : domanda.content.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('\n');
+    expect(nellaScheda, 'nella stessa scheda il modello sa del no').toMatch(/Dopo la tua risposta[\s\S]*NON fatta, l'utente ha detto NO alla conferma[\s\S]*Riordinare le schede/);
+    expect(nellaScheda).toContain(NO);
     const chat = await chatCon(app, 'riordina le schede');
     await dimenticaLaMemoria(app, chat.id);
     await riapri(app, page, chat.id, 'riordina le schede');
