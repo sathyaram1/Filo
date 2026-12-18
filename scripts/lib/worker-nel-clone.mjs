@@ -44,10 +44,17 @@ export function cloneDelGiro(root, { toolsDir = pinnedDir() } = {}) {
 // Il comando del worker ha di serie due minuti: tagliato a metà installazione, rilanciato aspetta quella in corso.
 const avvisoDelGiro = (m, { attesa = false } = {}) => process.stderr.write(`[dispatch] ${m}${attesa ? ' Se il comando ti torna per il tempo, rilancialo uguale con un timeout di dieci minuti.' : ''}\n`);
 
-/** Il clone pronto, con gli strumenti suoi: npm ci solo se non ci sono pacchetti da collegare (#1906). */
+/**
+ * Il clone pronto, con gli strumenti suoi e i pacchetti collegati se ci sono. Mai un'installazione: prima del biglietto
+ * il ruolo non si sa, e minuti di npm ci qui fanno sembrare nata morta la sessione (#3406). Installa, se serve, emit.
+ */
 export function preparaPerIlGiro(root, giro, { prepara = preparaClone, avvisa = avvisoDelGiro } = {}) {
-  return prepara(root, giro.indice, { strumentiDa: giro.toolsDir, basePin: giro.toolsDir, soloCollegati: true, avvisa });
+  return prepara(root, giro.indice, { strumentiDa: giro.toolsDir, basePin: giro.toolsDir, soloCollegati: true, installa: false, avvisa });
 }
+
+// Ruoli che non aprono Filo e non lanciano prove: non pagano un'installazione, e se un pacchetto serve se lo installano.
+export const RUOLI_SENZA_PACCHETTI = Object.freeze(['manutentore', 'smistamento', 'perizia', 'risposta', 'halt']);
+const COMANDO_PACCHETTI = `npm ${ARGOMENTI_NPM_CI.join(' ')} && node scripts/ensure-electron.mjs`;
 
 /** Lo stesso comando, dalla copia degli strumenti del clone. Restituisce l'exit del figlio. */
 export function rilancia(strumenti, script, args, { env = process.env, spawn = spawnSync } = {}) {
