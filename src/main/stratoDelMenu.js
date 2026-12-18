@@ -659,11 +659,7 @@ class StratoDelMenu {
       // Un clic fuori dal menu chiude e basta: lo strato copre la scheda, e alla pagina sotto non arriva.
       if (canale === 'strato:disegnato') { this.disegnato(dati); return; }
       if (canale === 'strato:fuori') { this._fuori(dati); return; }
-      // Solo dove va Esc: con la spiegazione aperta allo strato, che chiude lei e, senza, il menu.
-      if (canale === 'strato:spiegazione') {
-        this.spiegazioneAperta = !!(dati && dati.aperta === true && this.aperto && Number(dati.seq) === this.aperto.seq);
-        return;
-      }
+      if (canale === 'strato:spiegazione') { this._spiegazione(dati); return; }
       // Le ricerche nel menu e nella cronologia degli appunti, per i contatori (#1461): solo numeri ed esiti, per la
       // finestra di questo strato. Lo strato nomina solo questi due pannelli.
       if (canale === 'strato:conta') {
