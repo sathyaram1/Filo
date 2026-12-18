@@ -905,7 +905,8 @@ senza testo vale «va bene quello che è stato fatto nel frattempo»; un comment
 scritto approvando conta come risposta solo se è arrivato dopo lo stop; (4) fix bocciato
 dal **controllo di sicurezza** (`statusReason: secaudit`, con `livelli.l4.esito:
 fail`); (4b, dal 2026-09-13) fix fermato dal **cancello di fusione** L5 sul
-server (`statusReason: l5`): il controllo di sicurezza è passato, a fermare è
+server (`statusReason: l5`; dal #3314 solo un lavoro non fidato, a catena sporca o
+che tocca `.github/` di filo-security): il controllo di sicurezza è passato, a fermare è
 stato il cancello, e c'è una richiesta di fusione in attesa (#1040: un blocco la
 cui richiesta non si registra è un guasto, non un `l5`, e una consegna di `l5`
 senza richiesta viva è respinta; se la richiesta poi scade o viene scartata, il
