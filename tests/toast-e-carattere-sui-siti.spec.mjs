@@ -108,8 +108,9 @@ test.describe('il carattere dei riquadri sui siti (#1342)', () => {
 
     await apriCronologia(app, page, '#campo');
     await expect.poll(() => testiCronologia(app, page)).toContain(SEGRETO);
-    await expect.poll(() => carattereCronologia(app, page)).toBe('serif');
-    await page.keyboard.press('Escape');
+    // La cronologia sta nello strato sopra la scheda, fuori dal documento del sito: lì resta il carattere scelto.
+    await expect.poll(() => carattereCronologia(app, page)).toBe(GEORGIA.replace(/'/g, '"'));
+    await menuDi(page).tastiera.press('Escape');
     await expect(menuDi(page).pannelli).toHaveCount(0);
 
     // Dove lo strato sopra la scheda non c'è (un riquadro incorporato, una finestra senza schede) i riquadri restano nel
