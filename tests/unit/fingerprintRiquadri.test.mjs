@@ -82,7 +82,7 @@ test('le vie dei riquadri e la regola del riquadro in arrivo vivono in un posto 
   assert.deepEqual(V.CONTANO_FINESTRE, ['length', 'frames', 'self', 'parent'],'i getter con cui la pagina conta le finestre (#798.4)');
   for (const [chi, s] of Object.entries(sorgenti)) {
     for (const parte of [JSON.stringify(V.VIE_NODI), JSON.stringify(V.VIE_TESTO), JSON.stringify(V.CORNICI), V.sorgenteInArrivo(),
-      JSON.stringify(V.CONTANO_FINESTRE)]) {
+      JSON.stringify(V.CONTANO_FINESTRE), V.sorgenteFoto()]) {
       assert.ok(s.includes(parte), `${chi}: senza l'elenco condiviso`);
     }
     new Function(s);
