@@ -316,8 +316,9 @@
   function nascondiHint() { if (hint) hint.classList.remove('dash-filo-hint-vis'); }
 
   // `wrap`: il blocco (position: relative), con la riga del gomitolo in cima; `body`: le righe sotto.
-  // `apri(seg)`: cosa fa un clic su un nodo.
-  function crea({ wrap, body, apri = () => {} }) {
+  // `apri(seg)`: cosa fa un clic su un nodo. `tira(seg, 'annulla' | 'rifai')`: il fiocco tirato, con la strada del
+  // tasto Annulla; risponde `{ ok }`.
+  function crea({ wrap, body, apri = () => {}, tira = null }) {
     const piano = document.createElementNS(SVG, 'svg');
     piano.setAttribute('class', 'dash-activity-filo');
     piano.setAttribute('aria-hidden', 'true');
