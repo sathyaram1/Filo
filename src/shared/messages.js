@@ -178,15 +178,20 @@
     // la cifra è il movimento del server (0 = chiusa senza premio) e il conteggio
     // locale non si muove. La home mostra un popup e anima i crediti ricevuti.
     GET_FEEDBACK_REWARDS: 'get_feedback_rewards',
-    // Bacheca — voto funziona/non-funziona. Il main allega il SUO ID token (mai esposto al
-    // renderer). Premia UNA SOLA VOLTA per feedback per utente, anche se l'utente cambia idea.
+    // Bacheca — voto funziona/non-funziona. Vota chi ha il posto, con l'identità dell'installazione (l'owner con la
+    // sua, #1076); il token non arriva al renderer. { id, vote } → { ok, uid, votes } | { ok:false, code?, error }
+    // (`code:'portafoglio'`: manca il posto).
     BOARD_CAST_VOTE: 'board_cast_vote',
-    // Ritiro del voto. NON revoca il premio già dato (è un ritiro, non una penalità) ma
-    // rewardedVotes resta marcato, quindi un voto successivo non ripaga. { id } → { ok, votes }
+    // Ritiro del voto, con la stessa identità. { id } → { ok, votes }
     BOARD_CLEAR_VOTE: 'board_clear_vote',
-    // Riapertura a pagamento: crea un NUOVO feedback collegato (`parentId`) e scala crediti come
-    // anti-spam. `reopenRequests` sull'originale: portarlo fuori da «Risolti» resta al triage.
+    // «Ancora rotto?»: lo fa il server (callable `bachecaRiapri`, #1076), che crea il feedback collegato (`parentId`)
+    // e segna `reopenRequests.<uid>` sulla scheda insieme. L'owner riapre con la sua credenziale, firmando come lui
+    // (#953). { id, text } → { ok, feedbackId } | { ok:false, code?, error }.
     BOARD_REOPEN: 'board_reopen',
+    // BOARD_IDENTITA: con quale identità questa installazione vota e riapre, e
+    // se può farlo (#1076). La bacheca ci riconosce il proprio voto. Solo da Filo.
+    // { } → { ok, uid|null, portafoglio?, motivo? } (senza accesso Google niente `portafoglio`).
+    BOARD_IDENTITA: 'board_identita',
     // #986 — la copia locale delle segnalazioni mandate da questo computer. Testi scritti dall'utente: solo dalle
     // superfici di Filo (soloFilo), mai da un sito. {} → { ok, voci } (in incognito { ok, voci: [], incognito: true })
     SEGNALAZIONI_MIE_LIST: 'segnalazioni_mie_list',

@@ -1981,8 +1981,8 @@
     return fsDocToObject(await res.json());
   }
 
-  // La maschera elenca SOLO i campi della scheda: `votes` e `reopenRequests` li scrivono
-  // gli utenti, e una ripubblicazione non deve cancellarli.
+  // La maschera elenca SOLO i campi della scheda: `votes` (di chi vota) e `reopenRequests` (del server, #1076) una
+  // ripubblicazione non li scrive mai, né per cancellarli né portandoceli dal documento.
   async function publishPublicCard(id, card, opts = {}) {
     const key = String(id || '');
     if (!key) throw new Error('id mancante');
@@ -1998,15 +1998,6 @@
     }
     fields.publishedAt = toFsValue(new Date().toISOString());
     mask.push('publishedAt');
-    // Entrano nella maschera solo per il travaso dal documento alla scheda (carryUserFields),
-    // e lì il valore che arriva contiene già quello che c'era sulla scheda.
-    const userFields = (V && V.USER_FIELDS) ? V.USER_FIELDS : ['votes', 'reopenRequests'];
-    for (const f of userFields) {
-      const v = (card || {})[f];
-      if (!v || typeof v !== 'object') continue;
-      fields[f] = toFsValue(v);
-      mask.push(f);
-    }
     const qs = mask.map((m) => `updateMask.fieldPaths=${encodeURIComponent(m)}`).join('&');
     const url = `${FIRESTORE_BASE}/${VIEW_COLLECTION}/${encodeURIComponent(key)}?${qs}&key=${API_KEY}`;
     const headers = { 'Content-Type': 'application/json' };
@@ -2242,10 +2233,12 @@
   const VOTE_BROKEN = 'broken';
   const VOTE_VALUES = [VOTE_WORKS, VOTE_BROKEN];
 
-  // Credibilità di default 1: finché non c'è il substrato per-utente ogni voto pesa uguale.
+  // Credibilità di default 1: finché non c'è il substrato per-utente ogni voto pesa uguale. Il peso lo scrive chi
+  // vota: oltre il tetto delle regole (#1076) non conta, nemmeno nei voti scritti prima che il tetto ci fosse.
+  const CREDIBILITY_MAX = 1;
   function normalizeCredibility(v) {
     const c = Number(v);
-    return Number.isFinite(c) && c >= 0 ? c : 1;
+    return Number.isFinite(c) && c >= 0 ? Math.min(c, CREDIBILITY_MAX) : 1;
   }
 
   // Tiene solo le entry ben formate: i voti non validi si scartano.
@@ -2329,8 +2322,8 @@
     return true;
   }
 
-  // Si marca sul feedback ORIGINALE che l'uid ha chiesto la riapertura, come castVote.
-  // Un utente non può toccare `status` di un documento che non ha creato.
+  // Si marca sulla scheda che l'uid ha chiesto la riapertura. La scrive solo l'owner, col ramo admin delle regole:
+  // per tutti gli altri lo fa il server (callable `bachecaRiapri`, #1076).
   async function castReopenRequest(id, uid, opts = {}) {
     if (!id) throw new Error('id mancante');
     if (!uid) throw new Error('uid mancante');
@@ -2439,6 +2432,7 @@
     tallyVotes,
     userVote,
     VOTE_VALUES,
+    CREDIBILITY_MAX,
     // Riapertura a pagamento (DC4).
     castReopenRequest,
     clearReopenRequest,
