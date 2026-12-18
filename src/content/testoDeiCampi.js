@@ -654,13 +654,16 @@
     const fatti = R.abbina(rimasti, presenti).filter((f) => {
       const el = campi[f.indice];
       if (!eEditor(el)) return idoneo(el);
-      const k = chiaveEditor(presenti[f.indice].firma);
-      return chiaviEditor.get(k) === 1 && salvatiEditor.get(k) === 1 && idoneo(el);
+      return chiaviEditor.get(chiaveEditor(presenti[f.indice].firma)) === 1
+        && salvatiEditor.get(chiaveEditor(R.firmaPulita(rimasti[f.da].firma))) === 1 && idoneo(el);
     });
     for (const { indice, valore, da } of fatti) {
       const el = campi[indice];
       // Un editor aspetta vuoto un momento: la bozza del sito, se c'è, arriva prima e Filo non scrive.
-      if (eEditor(el)) { aspettaEditor(el, { valore, firma: R.firmaPulita(rimasti[da].firma), voce: rimasti[da], giri: 0 }); continue; }
+      if (eEditor(el)) {
+        aspettaEditor(el, { valore, firma: R.firmaPulita(rimasti[da].firma), chiave: chiaveEditor(presenti[indice].firma), voce: rimasti[da], giri: 0 });
+        continue;
+      }
       scriviNelCampo(el, valore);
       // Il testo rimesso è ancora dell'utente: resta seguito con la firma con cui è stato tenuto, che così si aggiorna.
       segue(el, String(el.value || ''), R.firmaPulita(rimasti[da].firma));
