@@ -234,7 +234,7 @@ test('menu Incolla: un doppio clic sulla × toglie UNA voce, e due immagini si d
     expect(dopo.filter((v) => !v.tolta)).toHaveLength(7);
 
     // Riaperto il menu, sul disco è sparita solo "voce-0".
-    await web.keyboard.press('Escape');
+    await tastieraDellaCronologia(web).press('Escape');
     const riaperto = (await apriCronologia(app, web, '#ta')).voci.map((v) => v.testo);
     expect(riaperto).toHaveLength(7);
     expect(riaperto).not.toContain('voce-0');
