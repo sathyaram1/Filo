@@ -799,10 +799,11 @@ test('una carta lasciata sopra un’altra ne prende il posto, in qualunque metà
   test.setTimeout(45_000);
   const page = await home(app);
   const carta = (t) => page.locator(`#tieni .dash-carta[data-tipo="${t}"]`);
+  const resto = await dopoLePrime(page);
   await trascinaSu(page, carta('mazzi'), carta('editor'), 0.75);
-  await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'editor', 'suggerimenti', 'rapide']);
+  await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'editor', 'suggerimenti', 'rapide', ...resto]);
   await trascinaSu(page, carta('mazzi'), carta('editor'), 0.25);
-  await expect.poll(() => ordineDestra(page)).toEqual(['editor', 'mazzi', 'suggerimenti', 'rapide']);
+  await expect.poll(() => ordineDestra(page)).toEqual(['editor', 'mazzi', 'suggerimenti', 'rapide', ...resto]);
 
   await app.evaluate(async () => {
     await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Pasta', seconds: 900 });
