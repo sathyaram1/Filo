@@ -245,14 +245,12 @@ test('dipendenze nella cartella sopra il repo: uno spec Playwright nuovo esce ro
   } finally { togliCartella(padre); }
 });
 
-test('le dipendenze del server si cercano risalendo da functions; senza cartella in nessun posto non si collega niente', () => {
+test('le dipendenze del server si cercano risalendo da functions, e vince la più vicina', () => {
   const padre = cartellaTemporanea('filo-prova-nuovi-cerca-');
   try {
     mkdirSync(join(padre, 'repo', 'functions'), { recursive: true });
-    assert.equal(cartellaDelleDipendenze(join(padre, 'repo'), 'functions/node_modules'), (() => {
-      // Sopra la temporanea può esserci una node_modules vera: il risultato è quella che node troverebbe.
-      try { return dirname(dirname(createRequire(join(padre, 'repo', 'functions', 'x.js')).resolve('pacchetto-che-non-esiste/package.json'))); } catch (_) { return ''; }
-    })());
+    mkdirSync(join(padre, 'node_modules'));
+    assert.equal(cartellaDelleDipendenze(join(padre, 'repo'), 'functions/node_modules'), join(padre, 'node_modules'));
     mkdirSync(join(padre, 'repo', 'node_modules'));
     assert.equal(cartellaDelleDipendenze(join(padre, 'repo'), 'functions/node_modules'), join(padre, 'repo', 'node_modules'));
     mkdirSync(join(padre, 'repo', 'functions', 'node_modules'));
