@@ -87,8 +87,9 @@ test('il gomitolo trascinato porta la conversazione intera in un\'altra chat, e 
   await expect(page.locator('#input')).toBeVisible();
   await lavoroFatto(app, page);
 
-  // Il gomitolo preso: il riferimento al main, il resoconto come testo semplice.
-  const preso = await page.evaluate(async () => {
+  // Il gomitolo preso: il riferimento al main (un gettone si legge una volta: ogni presa ne fa uno), il resoconto come
+  // testo semplice.
+  const prendi = () => page.evaluate(async () => {
     const dt = new DataTransfer();
     const h = document.querySelector('.dash-activity[data-phase="done"] > .dash-activity-head');
     h.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
