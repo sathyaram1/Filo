@@ -507,7 +507,7 @@ class StratoDelMenu {
     this._rispondi(m, { ok: false, chiuso: true });
     if (this.aperto) {
       const sotto = this.aperto.wc;
-      const aveva = this.aperto.pannelli.length > 0;
+      const aveva = conPannelli(this.aperto);
       this.aperto = null;
       if (aveva) this._avvisaZone();
       const vista = this.vista;
