@@ -157,7 +157,7 @@ test('paste history: la voce rimossa non ricompare riaprendo la cronologia nello
 
     // Rimuovi la voce sensibile.
     const sensibile = (await statoCronologia(app, page)).voci.find((v) => v.testo === SENSITIVE);
-    await page.mouse.click(sensibile.rimuovi.x, sensibile.rimuovi.y);
+    await cliccaNellaCronologia(page, sensibile.rimuovi);
     await expect.poll(async () => (await statoCronologia(app, page)).voci.filter((v) => !v.tolta).length).toBe(2);
 
     // Porta il mouse lontano: il sotto-menu si richiude da solo, il menu del
