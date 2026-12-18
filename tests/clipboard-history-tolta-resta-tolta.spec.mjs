@@ -118,7 +118,7 @@ test('la segnalazione: dal menu «Incolla» si toglie una voce e si svuota tutto
   try {
     const web = await c.web();
     let stato = await apriCronologia(c.app, web, '#ta');
-    await web.mouse.click(stato.voci[1].rimuovi.x, stato.voci[1].rimuovi.y);
+    await cliccaNellaCronologia(web, stato.voci[1].rimuovi);
     await expect.poll(() => c.disco()).toEqual(['voce-0', 'voce-2', 'voce-3']);
 
     const sec = await c.sec();
