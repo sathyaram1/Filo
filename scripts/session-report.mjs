@@ -291,6 +291,9 @@ export function rapportoVuoto({ role = '', ticket = '' } = {}) {
     falliti: [],
     attese: [],
     atteseOltre30: 0,
+    // I messaggi dove più chiamate in fila hanno sommato le attese: il fermo vero del turno, fuori da `attese` perché
+    // le sue chiamate ci sono già (#3262). { cosa, chiamate, aspetta, s }.
+    blocchiMessaggio: [],
     // La cache in dollari, ogni richiesta col suo listino: il conto della cache a un'ora (`manutentore rapporti
     // --cache`, #2121) legge questi e non riprezza i token. Ora = se le scritture a 5 minuti fossero a un'ora.
     cache: cacheVuota(),
