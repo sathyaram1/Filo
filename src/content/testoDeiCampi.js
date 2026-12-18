@@ -574,13 +574,15 @@
     clearTimeout(v.fine);
   }
 
-  // Cambiato mentre l'utente non ci scrive (un suo tasto smette di vegliare): è il sito.
+  // Cambiato mentre l'utente non ci scrive è il sito. Appena dopo un suo tasto o clic (un «Invia» che svuota l'editor)
+  // è l'utente: il testo è suo, e svuotato se ne va anche dal disco.
   function guardaVeglia(el) {
     const v = vegliati.get(el);
     if (!v || rimettendo) return;
     const d = R.dopoIlSito(v.nostro, el.isConnected ? testoEditor(el) : '');
     if (d.esito === 'resta') return;
     smettiVeglia(el);
+    if (Date.now() - ultimaMano < MANO_MS) return;
     if (d.esito === 'ritenta') {
       // Svuotato dal sito: dal disco non se ne va, e torna se l'editor resta vuoto.
       seguiti.delete(el);
