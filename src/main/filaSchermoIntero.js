@@ -116,16 +116,12 @@ class FilaSchermoIntero {
     const id = dati && typeof dati.id === 'string' ? dati.id : '';
     const scheda = id ? (tm.tabs || []).find((t) => String(t.id) === id) : null;
     if (canale === 'fila-schermo-intero:attiva') { if (scheda) tm.activate(scheda.id); return; }
+    // Le strade della fila della shell (tabs/gestiFila.js), con lo stesso `via` per la X e per il clic centrale.
     if (canale === 'fila-schermo-intero:chiudi') {
-      if (scheda) require('./services/azioniContate').azione('close-tab', () => tm.closeTab(scheda.id, { via: 'pulsante_x' }), { incognito: !!tm.incognito });
+      if (scheda) require('./tabs/gestiFila').chiudi(tm, scheda.id, dati.via === 'clic_centrale' ? 'clic_centrale' : 'pulsante_x');
       return;
     }
-    if (canale === 'fila-schermo-intero:nuova') {
-      const origine = { tipo: 'filo', gesto: tm.gestoSullaBarra() };
-      try { require('./services/contatoriStrade').misura('azione', 'newTab', 'pulsante_scheda', { incognito: !!tm.incognito }); } catch (_) {}
-      require('./services/azioniContate').azione('new-tab', () => tm.openTab('filo://newtab/', { origine }), { incognito: !!tm.incognito });
-      return;
-    }
+    if (canale === 'fila-schermo-intero:nuova') { require('./tabs/gestiFila').apri(tm, 'filo://newtab/', 'pulsante_scheda'); return; }
     if (canale === 'fila-schermo-intero:esci') { tm.setContentFullscreen(false); return; }
     if (canale === 'fila-schermo-intero:menu') { this._menu(dati, scheda); return; }
     if (canale === 'fila-schermo-intero:link') {
