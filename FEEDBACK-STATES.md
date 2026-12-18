@@ -951,6 +951,17 @@ prima su `secaudit` o `l5` ripartono al giro del pacemaker. Il recap del giorno 
 così, coi motivi e i file protetti. Gli altri lavori (non fidati, catena sporca, aperti dal manutentore o nati da
 compiti) restano come sopra.
 
+**Il cancello L5 non ferma i lavori fidati (#3314, `regolaDelServer.valeAlCancello`).** L5 è il controllo sui file
+toccati prima di una fusione, non un livello del lavoro. Al cancello (4b), dell'app, del server e del finish locale,
+qualunque lavoro fidato coi registri puliti, quello del ramo dell'app e, in un lavoro server, quello del ramo del
+server, fonde e registra: nessuna richiesta, nessun `design`/`l5`, nemmeno per `FERMA_ANCHE_IL_FIDATO`, i file
+protetti del server, i ruoli, le regole del database o le guardie del manutentore. Si fermano ancora: i file sotto
+`.github/` di filo-security, una catena sporca su uno dei due rami, i lavori non fidati. Il caso (4) non cambia: per
+i fidati dall'owner vale la regola qui sopra; per gli altri fidati un controllo bocciato per `allargamento_manutentore`
+aspetta l'owner, un rilievo lo decide il manutentore (`l4 salta`), e dopo il salto la fusione non chiede altro. Le
+richieste L5 già aperte su lavori fidati a catena pulita ripartono al giro del pacemaker. Il recap del giorno elenca a
+parte questi lavori («aperti dalle routine»), coi file protetti toccati. Il manutentore non ha più `l5`.
+
 **Le attese con la loro domanda (#1358, SPEC-DOMANDE §3.8).** Ogni fermata dei casi (2),
 (2b), (3), (5), (6), `attesa_chiusa`, `locale` con la domanda, e `aligned` con `origine_chiusa`
 o `origine_mancante` apre una domanda per l'owner e il feedback prende `domandaId`,
