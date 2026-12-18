@@ -83,7 +83,7 @@ test('paste history: rimuovi una singola voce e svuota tutta la cronologia', asy
     // (2) Rimuovi la voce sensibile cliccando il suo "×".
     const sensibile = stato.voci.find((v) => v.testo === SENSITIVE);
     expect(sensibile).toBeTruthy();
-    await page.mouse.click(sensibile.rimuovi.x, sensibile.rimuovi.y);
+    await cliccaNellaCronologia(page, sensibile.rimuovi);
 
     // La riga resta al suo posto barrata (le righe sotto non devono salire di
     // una posizione sotto la mano di chi clicca, #256 giro 4): le voci VIVE
