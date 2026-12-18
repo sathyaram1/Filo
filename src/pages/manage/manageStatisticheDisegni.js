@@ -1,5 +1,5 @@
 // I disegni della scheda «Statistiche feedback» di Gestione (#998): barre della finestra e dei mittenti, nota sulle
-// fonti, riquadri, torta dei giri, andamento e tempi, da un conto già fatto (src/shared/feedbackStats.js). Tocca il
+// fonti, riquadri, torta dei giri e tempi, da un conto già fatto (src/shared/feedbackStats.js). Tocca il
 // DOM solo dentro init(scheda), che manageStatistiche.js chiama. Prove: tests/manage-statistiche-feedback.spec.mjs.
 
 (function () {
