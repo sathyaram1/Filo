@@ -58,6 +58,20 @@ test('«l\'ho guardato» detto con altre parole non è una prova; un test, una s
   }
 });
 
+// #2505.1: una parola fuori dall'elenco delle vaghe non basta; la prova deve portare qualcosa da controllare.
+test('«l\'ho guardato» con parole comuni non è una prova; un file, un comando, un caso fra virgolette o un elenco sì', () => {
+  const con = (prova) => buona({ criteri: C.CRITERI.map((k) => ({ criterio: k.n, esito: 'fatto', prova })) });
+  for (const p of ['tutto a posto', 'l\'ho guardato con attenzione', 'controllato a fondo', 'testato in locale', 'funziona perfettamente',
+    'verificato visivamente', 'LGTM, looks good', 'tutto a posto: sì, ok']) {
+    assert.match(C.validaConsegna(con(p))[0] || '', /criterio 1 .*non è una prova/, p);
+  }
+  for (const p of ['npm run test:importanti, 3 min 10 s', 'il caso «salva col titolo vuoto» nello spec del pannello',
+    'tests/.shots/confronto', 'consegna.test.mjs, tutti i casi', 'strade: menu e tasto destro; chat',
+    '- menu della riga\n- scorciatoia da tastiera']) {
+    assert.deepEqual(C.validaConsegna(con(p)), [], p);
+  }
+});
+
 test('un lavoro sull\'interfaccia senza l\'elenco degli elementi nuovi è rifiutato; con l\'elenco o un «nessuno» motivato passa', () => {
   const ui = C.lavoroDiInterfaccia(['src/pages/manage/manage.js', 'tests/manage.spec.mjs', 'scripts/conta-prove.mjs']);
   assert.deepEqual(ui, ['src/pages/manage/manage.js']);
