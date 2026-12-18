@@ -10,7 +10,7 @@ contextBridge.exposeInMainWorld('filaSchermoIntero', {
     ipcRenderer.on('fila-schermo-intero:stato', (_event, stato) => { try { fn(stato); } catch (_) {} });
   },
   attiva: (id) => manda('fila-schermo-intero:attiva', { id: String(id || '') }),
-  chiudi: (id) => manda('fila-schermo-intero:chiudi', { id: String(id || '') }),
+  chiudi: (id, via) => manda('fila-schermo-intero:chiudi', { id: String(id || ''), via: via === 'clic_centrale' ? via : 'pulsante_x' }),
   nuova: () => manda('fila-schermo-intero:nuova'),
   esci: () => manda('fila-schermo-intero:esci'),
   menu: (cosa, id, x, y) => manda('fila-schermo-intero:menu', { cosa: String(cosa || ''), id: String(id || ''), x, y }),
