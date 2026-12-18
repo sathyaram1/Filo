@@ -88,6 +88,32 @@ test('segno dell\'incognito: Apri una finestra normale, Chiudi la finestra in in
     .filter((w) => !w.isDestroyed() && w._filoTabs && w._filoIncognito).length), { timeout: 10_000 }).toBe(0);
 });
 
+test('«Esci da Filo» dai pulsanti della finestra esce; «Apri una finestra normale» dall\'incognito la ridà anche se era chiusa', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await app.evaluate(({ app: a }) => { globalThis.__uscite = 0; a.quit = () => { globalThis.__uscite += 1; }; });
+  await shell.locator('#win-min').click({ button: 'right' });
+  await aspettaGriglia(app, ['Esci da Filo']);
+  await scegli(app, 'Esci da Filo');
+  await expect.poll(() => app.evaluate(() => globalThis.__uscite)).toBe(1);
+
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  let inc = null;
+  await expect.poll(() => {
+    inc = app.windows().find((w) => { try { return /shell\.html\?incognito=1/.test(w.url()); } catch (_) { return false; } });
+    return !!inc;
+  }, { timeout: 10_000 }).toBe(true);
+  await expect(inc.locator('#incognito-badge')).toBeVisible({ timeout: 8_000 });
+  const normali = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+    .filter((w) => !w.isDestroyed() && w._filoTabs && !w._filoIncognito).length);
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).destroy());
+  await expect.poll(normali).toBe(0);
+  await inc.locator('#incognito-badge').click({ button: 'right' });
+  await aspettaGriglia(app, ['Apri una finestra normale']);
+  await scegli(app, 'Apri una finestra normale');
+  await expect.poll(normali, { timeout: 15_000, message: 'la finestra normale è tornata' }).toBe(1);
+});
+
 // Un file che scende piano: abbastanza da restare in corso mentre lo si usa.
 async function serverLento() {
   const srv = createServer((req, res) => {
