@@ -709,12 +709,17 @@
       cleanups.push(() => { try { mo.disconnect(); } catch (_) {} });
     }
 
+    // La conferma che il menu apre (lo svuotamento della cronologia) sta nello stesso documento dello strato: i gesti
+    // fatti per risponderle non chiudono il menu, o la risposta non trova più a chi andare (#3094).
+    const inConferma = () => !!(activeMenu && activeMenu.root === root && activeMenu.inConferma);
     const onDocClick = (e) => {
+      if (inConferma()) return;
       if (root.contains(e.target)) return;
       if (nelSub(e.target)) return;
       close();
     };
     const onKey = (e) => {
+      if (inConferma()) return;
       if (e.key !== 'Escape') {
         if (activeMenu && activeMenu.root === root && tastoNelMenu(e, activeMenu)) { e.preventDefault(); e.stopPropagation(); }
         return;
