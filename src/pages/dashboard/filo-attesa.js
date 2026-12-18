@@ -454,6 +454,22 @@
           if (p >= 1) nd.strappo = 0;
         }
         r *= 1 - avv.m * 0.5;
+        if (nd.tipo && !nd.riaperto) {
+          // Il segno nasce grande (2,6 volte) e si stringe nella durata del cappio: la forma si legge mentre è grande.
+          const p = calmo || nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.segnoNato) / nd.durata);
+          nd.segnoFatto = p >= 1;
+          if (nd.u !== nd.ua) {
+            const q = calmo || !k ? 1 : Math.min(1, (ora - nd.uT0) / (500 * k));
+            nd.u = q >= 1 ? nd.ua : lerp(nd.uDa, nd.ua, q);
+          }
+          const u = nd.tiro ? Math.max(nd.u, nd.tiro) : nd.u;
+          const sc = lerp(2.6, 1, facile(p)) * (1 - avv.m * 0.5);
+          nd.g.setAttribute('transform', `translate(${cx.toFixed(2)},${(cy + nd.tiro * 3).toFixed(2)}) scale(${sc.toFixed(3)})`);
+          nd.g.setAttribute('opacity', Math.min(1, p * 3).toFixed(2));
+          const chiave = `${nd.tipo}:${u.toFixed(2)}`;
+          if (nd.chiave !== chiave) { nd.chiave = chiave; nd.g.innerHTML = SEGNI[nd.tipo](u); }
+          r *= 1 - Math.min(1, p * 3);
+        }
         nd.c.setAttribute('cx', cx.toFixed(2));
         nd.c.setAttribute('cy', cy.toFixed(2));
         nd.c.setAttribute('r', Math.max(0, r).toFixed(2));
