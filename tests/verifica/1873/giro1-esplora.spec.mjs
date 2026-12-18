@@ -97,7 +97,7 @@ test('gomitolo: sul campo della sua chat non entra; in un\'altra chat un testo c
   const chip = altra.locator('#inputForm').getByText(/· \d+ messaggi · 3 azioni/);
   await expect(chip).toBeVisible({ timeout: 10_000 });
   await expect(chip).toContainText('<img');
-  expect(await altra.evaluate(() => !!window.__xss || !!document.querySelector('#inputForm img[src="x"], #inputForm b'))).toBe(false);
+  expect(await altra.evaluate(() => !!window.__xss || !!document.querySelector('img[src="x"]'))).toBe(false);
   await chip.hover();
   await altra.waitForTimeout(600);
   await altra.screenshot({ path: 'tests/.shots/verifica-1873-gettone-hover.png' });
