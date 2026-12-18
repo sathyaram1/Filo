@@ -540,6 +540,7 @@ class StratoDelMenu {
       this.aperto.punto = puntoNellArea(this.aperto.punto, area);
       const vista = this.vista;
       if (vista && !vista.webContents.isDestroyed()) vista.setBounds(area);
+      if (this.aperto.pannelli.length) this._avvisaZone();
     }
     this.inCima();
   }
