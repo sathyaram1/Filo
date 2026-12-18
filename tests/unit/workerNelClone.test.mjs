@@ -243,9 +243,16 @@ test('nel clone: pacchetti collegati anche con un lock diverso, e il worker sa d
     writeFileSync(resolve(clone, 'package-lock.json'), '{"lockfileVersion":3,"diverso":true}\n', 'utf8');
     const chiamate = [];
     const testo = preparaIntestazione(clone, { allinea: (...a) => { chiamate.push(a); return { ok: true, pacchetti: 'collegati', lockDiverso: true }; } });
-    assert.deepEqual(chiamate, [[clone, s.sessione, { soloCollegati: true }]]);
+    assert.equal(chiamate.length, 1);
+    assert.deepEqual(chiamate[0].slice(0, 2), [clone, s.sessione]);
+    assert.equal(chiamate[0][2].soloCollegati, true);
+    assert.equal(chiamate[0][2].installa, true, 'un ruolo che apre Filo installa, se serve');
     assert.match(testo, /un clone tuo del progetto/);
-    assert.match(testo, /npm ci/);
+    assert.match(testo, /npm ci --prefer-offline/);
+    for (const ruolo of ['manutentore', 'smistamento', 'perizia', 'risposta', 'halt']) {
+      preparaIntestazione(clone, { ruolo, allinea: (...a) => { chiamate.push(a); return { ok: true }; } });
+      assert.equal(chiamate.at(-1)[2].installa, false, `${ruolo}: nessuna installazione`);
+    }
     assert.equal(preparaIntestazione(s.sessione), '', 'fuori da un clone nessuna intestazione');
     // Il rapporto di fine sessione cerca i transcript anche nella cartella della sessione.
     const cartelle = cartelleTranscript({ cwd: clone, configDir: resolve(s.base, 'cfg'), env: {} });
