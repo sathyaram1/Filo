@@ -5,10 +5,11 @@ import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import * as A from '../../scripts/lib/attesa-in-primo-piano.mjs';
 import { ganciDelProgetto } from '../../scripts/lib/ganci-del-progetto.mjs';
 
