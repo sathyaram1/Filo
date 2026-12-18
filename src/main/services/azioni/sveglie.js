@@ -41,13 +41,24 @@ async function azioneCancellaSveglia(action) {
   };
 }
 
+const ripartenza = (action) => action.posponi != null || action.riparti === true;
+
+// «Posponi» e «rifallo partire» detti senza un nome valgono per chi suona, come il tasto destro sul suo avviso (#2097).
+function bersagliDi(list, action) {
+  const ref = timerRefOf(action);
+  if (ripartenza(action) && !ref.id && !ref.label && !ref.all) {
+    return list.filter((t) => t.ringing && (!ref.kind || (t.kind === 'alarm' ? 'alarm' : 'timer') === ref.kind));
+  }
+  return FiloMem.resolveTimerRefs(list, ref);
+}
+
 // #2097 — Posponi e Ripeti, le stesse voci del tasto destro sulla suoneria (FILO_SNOOZE_TIMER, FILO_REPEAT_TIMER); il
 // tetto dei minuti lo tiene ripartiTimer.
 async function ripartiDaParole(action, ids) {
   const min = Math.round(Number(action.posponi) || 0);
   const ripeti = action.riparti === true;
   if (!ripeti && !(min > 0)) return [];
-  const bersagli = ids || FiloMem.resolveTimerRefs(await FiloMem.listTimers(), timerRefOf(action)).map((t) => t.id);
+  const bersagli = ids || bersagliDi(await FiloMem.listTimers(), action).map((t) => t.id);
   const updated = [];
   for (const id of bersagli) {
     const r = await FiloMem.ripartiTimer(id, ripeti ? { ripeti: true } : { ms: min * 60_000 });
