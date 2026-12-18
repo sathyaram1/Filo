@@ -247,8 +247,10 @@ test('#3115 — un giorno degli arrivi si apre sulle segnalazioni che conta: col
   await colonna(oggi).focus();
   await page.keyboard.press('ArrowLeft');
   await expect(colonna(ieri)).toBeFocused();
+  await page.locator('[data-and="arrivi"]').screenshot({ path: 'tests/.shots/3115-3-arrivi-fuoco.png' });
   await page.keyboard.press('Enter');
   await expect(righe).toHaveCount(4);
+  await page.locator('#mgFsDrill').screenshot({ path: 'tests/.shots/3115-3-elenco-del-giorno.png' });
   await page.keyboard.press('Escape');
   await expect(colonna(ieri)).toBeFocused();
 
