@@ -17,15 +17,6 @@ test('r1 a schermo intero, tasto destro sulla carta del timer che suona nell\'an
     const ora = Date.now();
     const fine = new Date(ora - 1000).toISOString();
     await globalThis.SN_STORAGE.setRaw('filo_timers', [
-      { id: 't-pasta', label: 'Pasta', kind: 'timer', startedAt: new Date(ora - 10 * MIN_).toISOString(), endsAt: fine, paused: false, ringing: true, suonaDa: fine, durataMs: 10 * MIN_ },
-    ].map((t) => t));
-    globalThis.SN_BROADCAST_LIVE?.();
-  }).catch(() => null);
-  // MIN_ non esiste nel main: si riscrive con i numeri.
-  await app.evaluate(async () => {
-    const ora = Date.now();
-    const fine = new Date(ora - 1000).toISOString();
-    await globalThis.SN_STORAGE.setRaw('filo_timers', [
       { id: 't-pasta', label: 'Pasta', kind: 'timer', startedAt: new Date(ora - 600000).toISOString(), endsAt: fine, paused: false, ringing: true, suonaDa: fine, durataMs: 600000 },
     ]);
     globalThis.SN_BROADCAST_LIVE?.();
