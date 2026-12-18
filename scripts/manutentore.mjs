@@ -1696,22 +1696,6 @@ export function rigaBilanci(x) {
   return x.cambi.length ? `${riga} Cambiati: ${x.cambi.join(', ')} (scritto nel recap).` : `${riga} Niente da cambiare.`;
 }
 
-/** Le richieste L5 dei lavori fidati, una per riga coi file; quelle che restano all'owner lo dicono. PURA. */
-export function righeL5(x) {
-  const righe = [];
-  for (const r of (x && x.richieste) || []) {
-    righe.push(`${r.id}  #${String(r.numero || '').replace(/^#/, '')} (${r.repo}) ${String(r.sha || '').slice(0, 12)} ${r.ramo}: ${(r.controlli || []).join(', ')}`);
-    for (const f of r.file || []) righe.push(`    ${f}`);
-    if (r.fileOltre) righe.push(`    … e altri ${r.fileOltre}`);
-    if (r.allOwner) righe.push(`    resta all'owner: ${r.allOwner.join('; ')}`);
-    if (r.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
-  }
-  if (!righe.length) righe.push('Nessuna richiesta L5 su lavori fidati a catena pulita.');
-  if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
-  righe.push(...rigaAllaRegola(x));
-  return righe;
-}
-
 /** I controlli di sicurezza bocciati sui lavori fidati, col perché. PURA. */
 export function righeL4(x) {
   const righe = [];
