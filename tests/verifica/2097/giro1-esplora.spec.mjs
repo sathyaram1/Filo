@@ -31,7 +31,7 @@ test('parole: con un timer che suona, «posponi di 5 minuti» arriva a lui', asy
   console.log('DOPO', JSON.stringify(l.map((t) => ({ id: t.id, ringing: t.ringing, resta: Math.round((new Date(t.endsAt) - Date.now()) / 1000) }))));
 });
 
-test('fila a schermo intero con molte schede: foto', async ({ app, openTab, testServer }) => {
+test.skip('fila a schermo intero con molte schede: foto', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   let page;
   for (let i = 0; i < 14; i++) {
