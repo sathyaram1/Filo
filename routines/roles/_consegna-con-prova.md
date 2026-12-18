@@ -22,8 +22,9 @@ come la domanda. Canale e server la controllano con la stessa regola
 - **`criteri`**: una riga per ognuno dei criteri qui sopra, col loro
   numero. La prova è una cosa che un altro controlla senza rifare il lavoro:
   il nome di un test e del caso, il percorso di una schermata in
-  `tests/.shots/`, un elenco (strade provate, file, input insoliti). «L'ho
-  guardato» non vale. Un criterio che non si applica si dichiara col motivo,
+  `tests/.shots/`, un comando, un elenco di almeno due voci dopo i due punti o
+  a righe (strade provate, file, input insoliti). «L'ho guardato», in
+  qualunque parola, non vale: la consegna lo rifiuta. Un criterio che non si applica si dichiara col motivo,
   non si salta.
 - **`elementi`**: in un lavoro sull'interfaccia (il ramo tocca `src/pages/`,
   `src/renderer/`, `src/content/`, `src/styles/`, un `.html` o `.css`,
