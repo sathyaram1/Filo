@@ -340,6 +340,15 @@
     ancora.hidden = true;
   });
 
+  // Con una spiegazione aperta Esc chiude lei e non il menu (#2388): il main, che vede il tasto per primo, lo passa qui.
+  let spiegazioneAperta = false;
+  new MutationObserver(() => {
+    const ora = !!(m && document.querySelector('.filo-spiega-riquadro, .filo-spiega-menu'));
+    if (ora === spiegazioneAperta) return;
+    spiegazioneAperta = ora;
+    api.chiedi('spiegazione', { seq, aperta: ora });
+  }).observe(document.body, { childList: true });
+
   // La cronologia degli appunti si cerca scrivendo, e l'indirizzo di un collegamento si scrive (#1434): aperte, lo strato
   // prende la tastiera.
   let cerca = null;
