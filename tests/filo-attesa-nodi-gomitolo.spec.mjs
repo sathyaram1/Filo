@@ -107,6 +107,10 @@ test('il gomitolo trascinato porta la conversazione intera in un\'altra chat, e 
   // Lasciato nella chat di un'altra scheda: l'anteprima col titolo e i conti, poi il modello riceve tutto.
   const altra = await openTab('filo://newtab/');
   await expect(altra.locator('#input')).toBeVisible();
+  // Una conversazione nuova: quella di prima il modello la riceve solo dal gomitolo.
+  await altra.locator('#input').fill('/clear');
+  await altra.locator('#input').press('Enter');
+  await expect(altra.locator('#input')).toHaveValue('');
   await copione(app, [{ testo: 'Riparto da lì.' }]);
   await altra.evaluate(({ gettone, testo }) => {
     const dt = new DataTransfer();
