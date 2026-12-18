@@ -218,7 +218,7 @@ test('una sessione alla fine non prende un biglietto nuovo: niente da fare, senz
   writeFileSync(join(tmp, 'filo-limite-sessione.json'), JSON.stringify({ inizio: Date.now() - anniMin * MIN }), 'utf8');
   const r = spawnSync(process.execPath, [resolve(ROOT, 'scripts', 'routine-channel.mjs'), 'ticket', 'parola-finta'], {
     cwd: temporanea(), encoding: 'utf8',
-    env: { ...process.env, CLAUDE_CODE_REMOTE: 'true', [VAR_DURATA]: String(annoMin + 25), TMPDIR: tmp, TEMP: tmp, TMP: tmp },
+    env: { ...process.env, CLAUDE_CODE_REMOTE: 'true', [VAR_DURATA]: String(anniMin + 25), TMPDIR: tmp, TEMP: tmp, TMP: tmp },
   });
   assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
   assert.match(r.stderr, /la sessione cloud si spegne da sola fra circa 2\d minuti/);
