@@ -949,8 +949,8 @@ massimo due volte (`regolaRimandi` nello stato); alla terza bocciatura `design` 
 domanda all'owner («Correggi ancora» riprende col perché del controllo, «Fondi così» è il suo salto). Il cancello,
 dell'app e del server, fonde e registra (`preapprovedBy: regola del server`), salvo i file sotto `.github/`. I fermi di
 prima su `secaudit` o `l5` ripartono al giro del pacemaker. Il recap del giorno (`fusiDallaRegola`) elenca i lavori fusi
-così, coi motivi e i file protetti. Gli altri lavori (non fidati, catena sporca, aperti dal manutentore o nati da
-compiti) restano come sopra.
+così, coi motivi e i file protetti. Sul controllo di sicurezza (4) gli altri lavori (non fidati, catena sporca,
+aperti dal manutentore o nati da compiti) restano come sopra; al cancello (4b) vale il paragrafo che segue.
 
 **Il cancello L5 non ferma i lavori fidati (#3314, `regolaDelServer.valeAlCancello`).** L5 è il controllo sui file
 toccati prima di una fusione, non un livello del lavoro. Al cancello (4b), dell'app, del server e del finish locale,
