@@ -236,6 +236,7 @@ class TabManager {
         return (t && t.view) || null;
       },
       sottoIlVuoto: () => this.vistaSottoIlVuoto(),
+      zoneSopra: () => (this.strato ? this.strato.zone() : []),
     });
     this.barra = new BarraLaterale(window, this, { alto: () => this._altezzaCornice() });
     this.chatAccanto = new ChatAccanto(window, this);
