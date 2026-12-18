@@ -17,13 +17,12 @@
   function vociDelMenu(list) {
     const voci = [{ type: 'griglia', oggetto: 'suoneria', di: testoSuoneria(list) }];
     list.forEach((t, i) => voci.push({ label: list.length > 1 ? `Ferma «${nomeDi(t)}»` : 'Ferma', verbo: 'stop', action: `suoneria:ferma:${i}` }));
-    voci.push({ label: 'Posponi di 5 minuti', verbo: 'later', action: 'suoneria:posponi:5' });
-    voci.push({ label: 'Posponi di 10 minuti', verbo: 'later', action: 'suoneria:posponi:10' });
-    // Una sveglia ha un orario, non una durata: «Ripeti» c'è solo se suona almeno un timer.
-    if (list.some((t) => t.kind !== 'alarm')) voci.push({ label: 'Ripeti con la stessa durata', verbo: 'loop', action: 'suoneria:ripeti' });
+    const voce = (c) => ({ label: c.label, verbo: c.verbo, action: `suoneria:${c.cosa}${c.minuti ? `:${c.minuti}` : ''}` });
+    const sc = g.SN_SUONERIA_TEMPI.scelte({ timer: list.some((t) => t.kind !== 'alarm') });
+    voci.push(...sc.filter((c) => c.cosa !== 'preferenze').map(voce));
     if (list.some((t) => t.chat)) voci.push({ label: 'Apri nel filo', verbo: 'openTab', action: 'suoneria:filo' });
     voci.push({ label: list.every((t) => t.kind === 'alarm') ? 'Apri le sveglie' : 'Apri i timer', verbo: 'openTab', action: 'suoneria:home' });
-    voci.push({ label: 'Cambia suoneria', verbo: 'settings', action: 'suoneria:preferenze' });
+    voci.push(...sc.filter((c) => c.cosa === 'preferenze').map(voce));
     return voci;
   }
 
