@@ -6,7 +6,8 @@
 //   2. un giorno senza fotografia non ha barra, uno con la fotografia a zero ha la tacca;
 //   3. «percentuali» porta ogni barra a 100, ripremuto torna ai numeri, e la scelta resta alla riapertura;
 //   4. una lettura fallita lo dice e «Riprova» rilegge;
-//   5. si legge su chiaro e su scuro (schermate in tests/.shots/), e il disegno si misura.
+//   5. si legge su chiaro e su scuro (schermate in tests/.shots/), e il disegno si misura;
+//   6. un giorno degli arrivi si apre sulle segnalazioni che conta (#3115.3), al posto del vecchio grafico degli arrivi.
 //
 // COME
 //   La lista dei feedback si inietta con `__mgTest.setFsData`, come nelle altre prove della scheda; le fotografie del
