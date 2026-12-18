@@ -940,6 +940,14 @@
         let arrivata = false;
         let approfondita = false;
         let staccaSpiegazioni = null;
+        // «Spiegami di più» su una parola della spiegazione (#2388) è Approfondisci su quella parola, con la spiegazione
+        // breve come frase: anche dallo strato, che la chiede per nome (menuNelloStrato.js).
+        let contesto = '';
+        const spiegaDiPiu = (termine) => {
+          try { global.SN_MENU?.close?.(); } catch (_) {}
+          triggerExplainDeep({ ...selInfo, selection: String(termine || ''), sentence: contesto }, deps.getLastMouseEvent());
+        };
+        el._filoSpiegaDiPiu = spiegaDiPiu;
         const apertaIl = Date.now();
         const mostra = (res) => {
           arrivata = true;
