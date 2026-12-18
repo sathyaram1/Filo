@@ -785,23 +785,15 @@ function registerIpcHandlers() {
   // I gesti della barra delle schede sono azioni contate (#1461): fino alla pagina visibile e caricata.
   const gesto = (win, azione, fn) => AzioniContate.azione(azione, fn, { incognito: !!(win && win._filoIncognito) });
   // `via` (#1468): la shell dice se la scheda nuova viene dal suo pulsante o dal tasto.
+  // Le stesse strade della fila a schermo intero (tabs/gestiFila.js); «aperta da Filo» lo dice solo la barra di Filo.
   ipcMain.handle('tabs:open', (event, { url, via } = {}) => {
     const win = winFor(event);
     if (!win || !win._filoTabs) return { ok: false };
-    if ((!url || url === 'filo://newtab/') && ['pulsante_scheda', 'scorciatoia'].includes(via) && finestraDellaBarra(event.sender)) {
-      Strade.misura('azione', 'newTab', via, { incognito: !!win._filoIncognito });
-    }
-    // Per il giudizio sui siti «aperta da Filo» lo dice solo la barra di Filo.
-    const daShell = Boolean(finestraDellaBarra(event.sender));
-    const origine = daShell ? { tipo: 'filo', gesto: win._filoTabs.gestoSullaBarra() } : null;
-    const apri = () => win._filoTabs.openTab(url || 'filo://newtab/', origine ? { origine } : {});
-    // Una pagina di Filo la conta l'apertura della scheda, da qualunque strada (src/main/tabs.js).
-    const id = !url || url === 'filo://newtab/' ? gesto(win, 'new-tab', apri) : apri();
-    return { ok: true, id };
+    return { ok: true, id: GestiFila.apri(win._filoTabs, url, via) };
   });
   ipcMain.handle('tabs:close', (event, { id, via } = {}) => {
     const win = winFor(event);
-    if (win?._filoTabs) gesto(win, 'close-tab', () => win._filoTabs.closeTab(id, { via: typeof via === 'string' ? via : 'altro' }));
+    if (win?._filoTabs) GestiFila.chiudi(win._filoTabs, id, via);
     return { ok: true };
   });
   ipcMain.handle('tabs:activate', (event, { id }) => {
