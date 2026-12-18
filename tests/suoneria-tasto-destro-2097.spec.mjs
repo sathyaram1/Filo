@@ -162,6 +162,9 @@ test('premute: Posponi e Ripeti dalla carta nella home, «Apri nel filo» e «Ap
   await testServer.openReady(openTab, '<!doctype html><title>Altrove ancora</title><p>x</p>');
   await scaduti(app, [{ id: 't-uovo-filo', label: 'Uovo', durataMs: 4 * MIN, chat: 'c-uovo-2097' }]);
   await tastoDestroSullAvviso(shell);
+  await shell.waitForTimeout(1500);
+  for (const w of app.windows()) { try { if (w.url().startsWith('data:')) console.log('CELLE', JSON.stringify(await w.evaluate(() => [...document.querySelectorAll('.item')].map((c) => c.getAttribute('aria-label') || c.textContent.trim())))); } catch (_) {} }
+  console.log('TIMERS', JSON.stringify(await timers(app)));
   await aspettaGriglia(app, ['Apri nel filo']);
   await scegli(app, 'Apri nel filo');
   await expect.poll(() => urlAttiva(app), { timeout: 8_000 }).toMatch(/^filo:\/\/newtab\/.*chat=c-uovo-2097/);
