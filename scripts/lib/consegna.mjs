@@ -13,6 +13,17 @@ const C = globalThis.SN_CONSEGNA;
 export const FORMA_CONSEGNA = 'un JSON con «criteri» (una riga per criterio { criterio, esito, prova } o { criterio, esito: «non si applica», motivo }), '
   + '«elementi» in un lavoro sull\'interfaccia ({ elemento, perche, clic, destro, trascina, hover }) e «classe» ({ valore, motivo })';
 
+/**
+ * La messa in revisione porta sempre la consegna, salvo quando la sua domanda (già letta dal file) ferma il lavoro: chi si
+ * ferma per chiedere all'owner non consegna la tabella. Il server decide lo stesso per conto suo. PURA.
+ */
+export function chiedeLaConsegna(intento, data) {
+  const inRevisione = intento === 'status' && !!data && data.status === 'revision_capability';
+  const d = data && data.domanda;
+  const ferma = !!d && typeof d === 'object' && d.blocca !== false;
+  return { inRevisione, chiede: (!!data && data.consegna !== undefined) || (inRevisione && !ferma) };
+}
+
 function percorsiDelRamo(root) {
   const e = estremiDelLavoro(root);
   if (e.errore) return { errore: e.errore };
