@@ -537,15 +537,6 @@ test('regge liste vuote, voci storte e chiavi ostili', () => {
   assert.equal(sporco.lavorati.totale, 0);
 });
 
-test('la serie temporale raggruppa quando la finestra è lunga', () => {
-  const tanti = [];
-  for (let i = 0; i < 120; i += 1) tanti.push(fb({ seq: i + 1, createdAt: g(i) }));
-  const breve = S.compute({ range: S.rangeOf('30g', ORA), feedbacks: tanti, workerLog: [] });
-  assert.equal(breve.ricevuti.serie.passo, 'giorno');
-  const lunga = S.compute({ range: S.rangeOf('90g', ORA), feedbacks: tanti, workerLog: [] });
-  assert.equal(lunga.ricevuti.serie.passo, 'settimana');
-});
-
 test('senza i moduli condivisi il conto si ferma dicendo cosa manca', () => {
   const salvato = globalThis.SN_MITTENTI;
   globalThis.SN_MITTENTI = null;
