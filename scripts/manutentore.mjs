@@ -2175,16 +2175,7 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
       return esito(r, (x) => [argv[2] === 'annulla' ? `Reset di ${arg} annullato: torna il conto di prima.` : `Reset di ${arg} registrato: i dollari ripartono da zero, le pause per quota sono finite.`,
         ...righeSpesa(x.spesa)].join('\n'));
     }
-    // L4, L5 e giri finiti (#2338): il server li accetta solo da un biglietto pulito, su un lavoro fidato a catena pulita.
-    case 'l5': {
-      if (arg === 'approva') {
-        if (!argv[2]) { console.error('RIFIUTATO: l5 approva <id della richiesta> (l5 la elenca). Non ho scritto niente.'); return 1; }
-        const r = await chiama(cred, 'l5.approva', { id: String(argv[2]) });
-        return esito(r, (x) => `#${String(x.numero || '').replace(/^#/, '')} (${x.repo}): L5 approvata, esito ${x.result || x.esito || 'registrato'}.`);
-      }
-      const r = await chiama(cred, 'l5.elenco');
-      return esito(r, (x) => righeL5(x).join('\n'));
-    }
+    // L4 e giri finiti (#2338): il server li accetta solo da un biglietto pulito, su un lavoro fidato a catena pulita.
     case 'l4': {
       if (arg === 'salta') {
         const num = numeroDi(argv[2]);
