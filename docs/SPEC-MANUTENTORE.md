@@ -128,8 +128,9 @@ Può, da solo e senza passare dall'owner:
 - fare **esperimenti** dal vivo entro i paletti del § 6;
 - chiedere ai worker **dati nuovi** (registrazioni al rilascio), via feedback;
 - cambiare la domanda di fine turno dei ruoli;
-- approvare **L5** e saltare un **controllo di sicurezza bocciato** (L4) su un
-  lavoro fidato a catena pulita, dal suo biglietto pulito (#2338);
+- saltare un **controllo di sicurezza bocciato** (L4) su un lavoro fidato a
+  catena pulita, dal suo biglietto pulito (#2338); dopo il salto la fusione non
+  chiede altro (#3314);
 - scrivere i **bilanci** per livello e il **tetto totale delle verifiche**
   (`tettoVerifiche` in `config/routines`, si parte da 6): ogni cambio il server
   lo scrive nel recap;
