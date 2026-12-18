@@ -14,7 +14,7 @@ import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { annotaTetto, leggiBigliettoAMano, leggiMarcatoreBiglietto, looksLikeTicket, readTicket as readRoutineTicket } from './routine-ticket.mjs';
 import { TOOLS_ROOT } from './tools-pin.mjs';
 import { strumentiIndietro } from './strumenti-vecchi.mjs';
-import { fileRuolo, immaginiSenzaByte, rimandoAlRuolo, scaricaPayload, scriviRuolo, STAMPA_MAX, STAMPA_TETTO } from './consegna-file.mjs';
+import { conservaConsegna, fileRuolo, immaginiSenzaByte, rimandoAlRuolo, scaricaPayload, scriviRuolo, STAMPA_MAX, STAMPA_TETTO } from './consegna-file.mjs';
 import { dentroLaBusta } from './busta.mjs';
 import { cartellaCloneServer, cloneDentroIlRepo } from './git-server.mjs';
 import { reteDalCanale, serverPerIlRuolo, testoServerPronto } from './server-pronto.mjs';
