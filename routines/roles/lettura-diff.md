@@ -70,7 +70,9 @@ decide sull'allargamento parte da lì, senza rifare il confronto col testo):
 La tua prima riga la legge chi ti ha lanciato; il manutentore, quando il testo
 del feedback a lui non arriva, legge solo il verdetto in forma chiusa (#3251).
 Prima di restituire il testo, scrivilo, sempre, anche quando il diff non tocca
-il manutentore:
+il manutentore. Il comando scrive soltanto il tuo verdetto nella ricevuta della
+lettura, fuori dal repo: la registrazione della critica lo manda accanto al
+verdetto di chi ti ha lanciato, che non cambia.
 
 ```bash
 node scripts/lettura-diff.mjs --verdetto no
