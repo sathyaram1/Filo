@@ -142,8 +142,13 @@ test('web: tasto destro su un\'immagine, «Modifica la foto», la scheda nuova h
   await foto.screenshot({ path: `${SHOTS}/v2347-pagina-foto.png` });
   await strumento(foto, 'orienta').locator('button[aria-label="Ruota a destra"]').click();
   await expect.poll(() => misure(img)).toEqual({ w: 200, h: 300 });
-  console.log('FUOCO', await foto.evaluate(() => `${document.activeElement && document.activeElement.outerHTML.slice(0, 120)} hasFocus=${document.hasFocus()}`));
+  await foto.evaluate(() => { window.__tasti = []; window.addEventListener('keydown', (e) => window.__tasti.push(`${e.key}/${e.ctrlKey}/${e.defaultPrevented}`), true); });
   await foto.keyboard.press('Control+z');
+  await foto.waitForTimeout(500);
+  console.log('TASTI', JSON.stringify(await foto.evaluate(() => window.__tasti)), await foto.evaluate(() => {
+    const t = [...document.querySelectorAll('.pd-pannello button[aria-label^="Annulla l"]')].map((b) => b.disabled);
+    return JSON.stringify({ indietroDisabilitato: t, src: document.getElementById('foto').getAttribute('src').slice(0, 30), orig: document.getElementById('foto').dataset.originale.slice(0, 30) });
+  }));
   await expect.poll(() => misure(img)).toEqual({ w: 300, h: 200 });
   await foto.keyboard.press('Control+y');
   await expect.poll(() => misure(img)).toEqual({ w: 200, h: 300 });
