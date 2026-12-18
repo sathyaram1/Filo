@@ -493,7 +493,9 @@
       addRow(type, rowIcon, text, failed = false, cambi = null, a = null, title = '', parti = null) {
         closeTurnReasoning();
         const gia = contaAzione(type, a, failed);
-        const seg = registra({ tipo: type, testo: text, esito: esitoDi(a, failed, type), ...(parti ? { parti } : {}) }, a);
+        const seg = registra({
+          tipo: type, testo: text, esito: esitoDi(a, failed, type), cambi: Array.isArray(cambi) && cambi.some(Boolean), ...(parti ? { parti } : {}),
+        }, a);
         const riga = makeActivityRow(rowIcon, parti || text, cambi, title);
         segnaSistema(riga, a);
         // Un'azione, una riga: la domanda o la proposta diventa la sua risposta (OK, no, guasto) nello stesso posto, come
