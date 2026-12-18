@@ -27,7 +27,10 @@ export const FIGLIO_IN_SOTTOFONDO = 'Questo sotto-agente lavora in sottofondo. I
 export const MOTIVO_SOTTOFONDO = 'Il worker si lancia in primo piano (senza run_in_background): in sottofondo il suo testo ti arriverebbe nella notifica.';
 export const MOTIVO_LANCIO = 'Worker in primo piano, con modello e sforzo decisi dal server (quelli della sua definizione se il server non ne ha detti).';
 export const MOTIVO_IMPOSTAZIONI = 'Durante il giro impostazioni e skill restano quelle di partenza: un worker non deve poter spegnere o affiancare il gancio che rende cieco chi guida il giro.';
-export const MOTIVO_SENZA_BIGLIETTO = 'Lancio rifiutato: nel prompt del worker manca il biglietto (--ticket <biglietto>), e senza non so modello e sforzo decisi dal server.';
+// Il prompt del worker è questo e solo questo, qualunque cosa scriva chi guida il giro: un suo «non lanciare altri agenti»
+// faceva negare al controllo dei permessi la lettura del diff che il ruolo chiede (#3106). Niente apostrofi né virgolette.
+export const PROMPT_WORKER = 'Dichiarati routine: esegui export FILO_ROUTINE=1. Poi lancia node DISPATCH --ticket BIGLIETTO, diventa il ruolo che ti stampa ed esegui fino in fondo, compresi i sotto-agenti che il ruolo ti chiede di lanciare. Tutto ciò che conta va registrato via script (esiti, notes, claim, guasti): il tuo testo di ritorno non viene letto. Chiudi con la parola FATTO.';
+export const MOTIVO_SENZA_BIGLIETTO ='Lancio rifiutato: nel prompt del worker manca il biglietto (--ticket <biglietto>), e senza non so modello e sforzo decisi dal server.';
 export const MOTIVO_DUE_BIGLIETTI = 'Lancio rifiutato: nel prompt ci sono biglietti diversi e non so di quale seguire la decisione del server. Lascia solo il --ticket del worker che lanci.';
 export const MOTIVO_REGISTRO = 'Lancio rifiutato: non leggo il registro delle decisioni del server, che scrive il comando ticket. Rilascia il biglietto (release <biglietto> --role orchestrator) e chiudi il giro.';
 export const MOTIVO_SCONOSCIUTO = 'Lancio rifiutato: il biglietto non risulta fra quelli chiesti al server nelle ultime 24 ore, quindi non so modello e sforzo decisi. Il biglietto si chiede col comando ticket; se lo hai, rilascialo e chiudi il giro.';
