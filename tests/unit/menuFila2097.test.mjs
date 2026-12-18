@@ -61,3 +61,28 @@ test('suoneria: Ferma per scadenza, Ripeti solo con un timer, Apri nel filo solo
     'Apri le sveglie', 'Cambia suoneria']);
   assert.equal(sveglie[0].di, '2 scadenze');
 });
+
+// Le scelte su chi suona stanno in un posto solo: l'avviso e la carta nella home le prendono di lì.
+test('avviso e carta nella home: le stesse scelte su chi suona, scritte una volta', () => {
+  const T = globalThis.SN_SUONERIA_TEMPI;
+  for (const timer of [true, false]) {
+    const avviso = S.vociDelMenu([{ id: 'x', label: 'X', kind: timer ? 'timer' : 'alarm' }]);
+    for (const c of T.scelte({ timer })) assert.ok(avviso.some((v) => v.label === c.label && v.verbo === c.verbo), `manca «${c.label}» sull'avviso`);
+  }
+  const carta = readFileSync(join(root, 'src', 'pages', 'dashboard', 'dashboard-carte.js'), 'utf8');
+  assert.match(carta, /SN_SUONERIA_TEMPI\.scelte\(/, 'la carta usa le stesse scelte');
+  assert.doesNotMatch(carta, /'Posponi di \d+ minuti'|'Ripeti con la stessa durata'/, 'nessuna copia delle voci nella carta');
+});
+
+// Aprire e chiudere dalla fila a schermo intero passa dalla strada della fila della shell, col suo conteggio.
+test('la fila a schermo intero apre e chiude dalla stessa strada della fila della shell', () => {
+  const fila = readFileSync(join(root, 'src', 'main', 'filaSchermoIntero.js'), 'utf8');
+  const ipc = readFileSync(join(root, 'src', 'main', 'ipc.js'), 'utf8');
+  for (const [nome, testo] of [['fila a schermo intero', fila], ['ipc della shell', ipc]]) {
+    assert.match(testo, /GestiFila\.apri\(|gestiFila'\)\.apri\(/, `${nome}: apre dalla strada comune`);
+    assert.match(testo, /GestiFila\.chiudi\(|gestiFila'\)\.chiudi\(/, `${nome}: chiude dalla strada comune`);
+  }
+  assert.doesNotMatch(fila, /azioniContate|contatoriStrade/, 'nessun conteggio copiato nella fila a schermo intero');
+  assert.match(readFileSync(join(root, 'src', 'renderer', 'fila-schermo-intero.js'), 'utf8'), /chiudi\([^)]*'clic_centrale'\)/,
+    'il clic centrale si chiama come nella fila della shell');
+});
