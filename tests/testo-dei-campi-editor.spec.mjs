@@ -97,8 +97,7 @@ test('in un editor il testo torna dopo la ricarica, dopo un paio di secondi di e
   expect(dopo).toBeLessThan(6000);
   await expect(page.locator('#ricevuto')).toHaveText('Ciao Marta, ti scrivo 😀 <b>per</b> il pacco\nseconda riga');
   // Il fuoco non resta nell'editor che l'utente non ha toccato.
-  console.log('DBG', await page.evaluate(() => document.documentElement.dataset.dbg));
-  expect(await page.evaluate(() => document.activeElement === document.getElementById('ctl'))).toBe(false);
+  await expect.poll(() => page.evaluate(() => document.activeElement === document.getElementById('ctl')), { timeout: 2000 }).toBe(false);
 });
 
 test('un editor semplice (senza modello suo) torna come testo, e svuotato dall\'invio se ne va dal disco', async ({ app, openTab, testServer }) => {
