@@ -212,8 +212,10 @@
           endsAt: t.endsAt,
           paused: !!t.paused,
           remainingSec: Math.max(0, Math.round((new Date(t.endsAt).getTime() - Date.now()) / 1000)),
+          // Chi suona adesso resta: «posponi», «fermalo», «rifallo partire» parlano di lui (#2097).
+          suona: !!t.ringing,
         }))
-        .filter((t) => t.paused || t.remainingSec > 0),
+        .filter((t) => t.paused || t.remainingSec > 0 || t.suona),
       notifications: notifications.map((n) => ({
         id: n.id,
         ts: n.ts,
