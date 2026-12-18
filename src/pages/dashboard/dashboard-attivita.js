@@ -266,7 +266,7 @@
     function segnoDelNodo(seg) {
       const righe = [...seg.esiti.querySelectorAll('[data-cambi]')];
       const stati = righe.map((r) => r.dataset.cambiStato || 'annullabile');
-      const conFiocco = stati.some((x) => x !== 'fisso');
+      const conFiocco = !stati.length || stati.some((x) => x !== 'fisso');
       const voci = seg.voci.map((x) => ({ ...x.voce, cambi: conFiocco && !!x.voce.cambi }));
       const tipo = Filo.tipoNodo(voci);
       seg.nodo.tipo(tipo);
