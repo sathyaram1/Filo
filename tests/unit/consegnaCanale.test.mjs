@@ -101,6 +101,46 @@ test('una consegna buona arriva intera, con la prova dei test nuovi corsa sul ra
   } finally { srv.close(); togliCartella(casa); }
 });
 
+// #2505.1: chi si ferma per chiedere all'owner non consegna la tabella; una domanda che non ferma la vuole.
+function fileDomanda(blocca) {
+  const file = join(cartellaTemporanea('filo-consegna-domanda-'), 'domanda.json');
+  const azione = { tipo: 'riprendi', feedbackId: 'fid-2505' };
+  writeFileSync(file, JSON.stringify({
+    titolo: 'Quale strada per il doppio', priorita: 'importante', blocca,
+    contesto: 'Il doppio si può calcolare in due modi, e cambia cosa vede chi usa il conto.',
+    problema: 'Le due strade danno lo stesso numero ma tempi diversi. Scegli quale tenere.',
+    opzioni: [
+      { testo: 'Moltiplicare per due', pro: 'Semplice da leggere.', contro: 'Niente di rilevante oltre al gusto.', azione },
+      { testo: 'Sommare il numero a sé stesso', pro: 'Uguale alle altre somme.', contro: 'Meno diretto da leggere.', azione },
+    ],
+    consiglio: { opzione: 0, perche: 'È la forma più chiara.' },
+  }));
+  return file;
+}
+
+test('la messa in revisione con una domanda che ferma non chiede la consegna; con una che non ferma sì', async () => {
+  const { chiedeLaConsegna } = await import('../../scripts/lib/consegna.mjs');
+  assert.deepEqual(chiedeLaConsegna('status', { status: 'revision_capability', domanda: { blocca: true } }), { inRevisione: true, chiede: false });
+  assert.deepEqual(chiedeLaConsegna('status', { status: 'revision_capability', domanda: {} }), { inRevisione: true, chiede: false }, 'senza blocca la domanda ferma');
+  assert.deepEqual(chiedeLaConsegna('status', { status: 'revision_capability', domanda: { blocca: false } }), { inRevisione: true, chiede: true });
+  assert.deepEqual(chiedeLaConsegna('status', { status: 'revision_capability' }), { inRevisione: true, chiede: true });
+  assert.deepEqual(chiedeLaConsegna('status', { status: 'design', reason: 'clarify' }), { inRevisione: false, chiede: false });
+  const { srv, ricevuti, port } = await fintoServer();
+  const casa = ramo();
+  try {
+    const ferma = await esegui('routine-channel.mjs', revisione(['--domanda', fileDomanda(true)]), port, casa);
+    const d = consegne(ricevuti).at(-1)?.body.data;
+    assert.ok(d, `la domanda che ferma deve arrivare al server senza consegna (uscita ${ferma.code}): ${ferma.se}`);
+    assert.equal(d.consegna, undefined);
+    assert.equal(d.domanda.titolo, 'Quale strada per il doppio');
+    const prima = consegne(ricevuti).length;
+    const nonFerma = await esegui('routine-channel.mjs', revisione(['--domanda', fileDomanda(false)]), port, casa);
+    assert.equal(nonFerma.code, 1);
+    assert.match(nonFerma.se, /vuole --consegna <file\.json>/);
+    assert.equal(consegne(ricevuti).length, prima);
+  } finally { srv.close(); togliCartella(casa); }
+});
+
 test('--consegna fuori dalla messa in revisione si rifiuta; dalla ripresa (--record-fixed) arriva al server', async () => {
   const { srv, ricevuti, port } = await fintoServer();
   const casa = ramo();
