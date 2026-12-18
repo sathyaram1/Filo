@@ -86,7 +86,6 @@ test('in un editor il testo torna dopo la ricarica, dopo un paio di secondi di e
   await expect(page.locator('#ricevuto')).toHaveText('Ciao Marta, ti scrivo 😀 <b>per</b> il pacco\nseconda riga');
   await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
 
-  page.on('console', (m) => { if (m.text().includes('DBG')) console.log(m.text()); });
   const pronta = await ricarica(page);
   // Aspetta: la bozza del sito, se c'è, deve poter arrivare prima.
   await page.waitForTimeout(1200);
