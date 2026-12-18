@@ -470,7 +470,6 @@
   }
 
   function lasciaFuoco(el, prima, dal) {
-    console.log('DBG lascia', ultimaMano > dal, attivo() && attivo().id, prima && prima.tagName);
     if (ultimaMano > dal) return;
     const a = attivo();
     if (a !== el && !(a && el.contains(a))) return;
