@@ -853,14 +853,10 @@ function preludio(fp, canale, esenti) {
   var masked = new WeakMap();
   ${PULISCI}
   ${TRAVESTI}
-  // Un getter caldo (self, parent) non paga gli argomenti: il nativo li ignora.
-  var NIENTE = [];
-  function mask(fn, orig, name, getter) {
+  function mask(fn, orig, name) {
     var m = fn;
     try {
-      m = getter
-        ? ({ [name]() { try { return R(fn, this, NIENTE); } catch (e) { throw pulisci(e); } } })[name]
-        : ({ [name]() { try { return R(fn, this, arguments); } catch (e) { throw pulisci(e); } } })[name];
+      m = ({ [name]() { try { return R(fn, this, arguments); } catch (e) { throw pulisci(e); } } })[name];
       travesti(m, orig);
       R(wmSet, masked, [m, 'function ' + name + '() { [native code] }']);
     } catch (e) {}
