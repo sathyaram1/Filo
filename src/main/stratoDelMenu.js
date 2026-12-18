@@ -601,6 +601,30 @@ class StratoDelMenu {
     return true;
   }
 
+  // I pannelli del menu aperto in px della finestra: la pila degli avvisi sta sotto lo strato e lì si nasconde, coi tempi
+  // fermi, come sotto il menu nella pagina (#1288, #1719). Le forme le controlla chi le usa.
+  zone() {
+    const a = this.aperto;
+    if (!a || !a.area) return [];
+    let z = 1;
+    try { z = this.vista.webContents.getZoomFactor() || 1; } catch (_) { z = 1; }
+    return a.pannelli.map((q) => ({ x: a.area.x + q.x * z, y: a.area.y + q.y * z, w: q.w * z, h: q.h * z }));
+  }
+
+  _pannelli(dati) {
+    const a = this.aperto;
+    if (!a || !dati || Number(dati.seq) !== a.seq) return;
+    const n = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
+    a.pannelli = (Array.isArray(dati.zone) ? dati.zone : []).slice(0, 32)
+      .map((q) => ({ x: n(q && q.x), y: n(q && q.y), w: n(q && q.w), h: n(q && q.h) }))
+      .filter((q) => [q.x, q.y, q.w, q.h].every(Number.isFinite) && q.w > 0 && q.h > 0);
+    this._avvisaZone();
+  }
+
+  _avvisaZone() {
+    try { this.zoneCambiate(); } catch (_) {}
+  }
+
   stato() {
     const a = this.aperto;
     return {
