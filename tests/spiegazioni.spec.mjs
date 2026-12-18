@@ -317,6 +317,11 @@ test('nell\'Aiuto sui siti la parola spiegata apre il riquadro, e «Spiegami di 
   await aiuto.keyboard.press('Escape');
   await termine.click({ button: 'right' });
   expect(await vociSpiega(aiuto)).toEqual(['Spiegami di più', 'Copia la spiegazione']);
+  // La copia passa dalla strada comune dei Copia: appunti e cronologia di Filo, senza il permesso della pagina.
+  await menuDi(aiuto).scegli('Copia la spiegazione');
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Traduce il nome di un sito.');
+  await expect.poll(() => inCronologia(app)).toContain('Traduce il nome di un sito.');
+  await termine.click({ button: 'right' });
   await menuDi(aiuto).scegli('Spiegami di più');
   await expect.poll(() => app.evaluate(() => globalThis.__aiutoSp.chiamate.length)).toBe(2);
   expect(await app.evaluate(() => globalThis.__aiutoSp.chiamate[1])).toContain('Spiegami di più su «DNS».');
