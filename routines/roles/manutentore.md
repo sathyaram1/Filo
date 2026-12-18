@@ -523,7 +523,8 @@ Breve, un foglio al giorno, in Gestione → Automazioni (`recap scrivi -`). La p
 il server. Poi:
 
 - **La fila**: quanti lavori e quanti giorni (la testa di `stato --fila`); quanti feedback a 1 per motivo, da giudicare
-  e fermi (`giro`); i fermi sull'owner con l'età (`fermi`); i lavori incagliati, col perché e cosa hai fatto.
+  e fermi (`giro`); i fermi sull'owner con l'età (`fermi`); i lavori incagliati, col perché e cosa hai fatto; i lavori
+  divisi, ognuno con in quanti pezzi.
 - Fusioni e spesa di ieri (routine e consumo, col perché se il costo per fusione è cambiato molto), N e i giri lanciati
   e perché, le ore con posti liberi e nessun lavoro che potesse partire (l'obiettivo è nessuna), esperimenti e cosa
   hanno portato, efficientamenti con la misura, segnali che segui, come hai applicato le indicazioni dell'owner, e
