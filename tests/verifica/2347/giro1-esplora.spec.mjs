@@ -22,11 +22,10 @@ const misure = (img) => img.evaluate(async (el) => {
   return { w: el.naturalWidth, h: el.naturalHeight };
 });
 const strumento = (p, id) => p.locator(`.pd-pannello .pd-elemento[data-elemento="${id}"]`);
-async function alBordoDestro(p) {
-  const { w, h } = await p.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }));
-  await p.mouse.move(w / 2, h / 2);
-  await p.mouse.move(w - 1, h / 2, { steps: 8 });
-}
+// Il bordo destro legge il puntatore del sistema, che a finestra nascosta non c'è: il tasto passa dalla stessa scheda.
+let appCorrente = null;
+async function alBordoDestro() { await premi(appCorrente, '\\', ['control']); }
+test.beforeEach(async ({ app }) => { appCorrente = app; });
 async function fotoNegliAppunti(app, w = 320, h = 220) {
   await app.evaluate(async ({ clipboard, ClipboardItem, nativeImage }, { w, h }) => {
     const buf = Buffer.alloc(w * h * 4);
