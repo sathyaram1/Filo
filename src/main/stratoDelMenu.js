@@ -83,6 +83,8 @@ function stessaArea(a, b) {
   return !!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
+const conPannelli = (a) => !!(a && Array.isArray(a.pannelli) && a.pannelli.length);
+
 // Il punto arriva dal `context-menu` della scheda: px della vista (DIP), già fuori da zoom e riquadri. Mai dalla
 // posizione del cursore sullo schermo, che su Wayland non si sa.
 function puntoNellArea(punto, area) {
