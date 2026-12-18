@@ -171,7 +171,7 @@ test('se l\'utente ci scrive prima, o due editor sono uguali, Filo non mette nie
 
 test('un documento e un editor di codice non si conservano; il commento accanto sì', async ({ app, openTab, testServer }) => {
   const html = `<!doctype html><body style="margin:0">
-    <div id="commento" contenteditable="true" aria-label="Commento" style="width:400px;height:40px"></div>
+    <main><section><div><div id="commento" contenteditable="true" aria-label="Commento" style="width:400px;height:40px"></div></div></section></main>
     <div id="doc" contenteditable="true" style="width:1000px;height:700px"></div>
     <div class="cm-editor"><div id="codice" class="cm-content" contenteditable="true" style="width:400px;height:60px"></div></div></body>`;
   const page = await testServer.openReady(openTab, html);
