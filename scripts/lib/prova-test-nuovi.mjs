@@ -198,7 +198,7 @@ export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = [
         if (file.moduli.length && questi.some((x) => x.senza === 'verde')) {
           log(`${v.file}: verde senza il lavoro, riprovo coi moduli di prova di main (${file.moduli.join(', ')})`);
           stretta = stretta || copiaSenza(root, base, head, file.prove, moduli);
-          const st = corri(stretta.dir, v, { cwdRel });
+          const st = corri(stretta.dir, v, { cwdRel, env });
           questi = questi.map((x) => esitoCoiModuli(x, esitoDelCaso(x.caso, st, c).senza));
         }
         casi.push(...questi);
