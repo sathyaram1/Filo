@@ -226,11 +226,7 @@ test('menu Incolla: un doppio clic sulla × toglie UNA voce, e due immagini si d
     expect(sorgenti[0]).not.toBe(sorgenti[1]);
 
     // Doppio clic sulla "×" della terza riga (voce-0): ne sparisce una sola.
-    const x = stato.voci[2].rimuovi;
-    await web.mouse.move(x.x, x.y);
-    await web.mouse.down(); await web.mouse.up();
-    await web.waitForTimeout(200);
-    await web.mouse.down(); await web.mouse.up();
+    await cliccaNellaCronologia(web, stato.voci[2].rimuovi, { volte: 2, pausa: 200 });
     await web.waitForTimeout(1000);
     const dopo = (await statoCronologia(app, web)).voci;
     expect(dopo[2].tolta).toBe(true);
