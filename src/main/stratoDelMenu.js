@@ -563,8 +563,11 @@ class StratoDelMenu {
   tasto(input) {
     if (!this.aperto || !input || input.type !== 'keyDown') return false;
     if (input.key === 'Escape' || input.code === 'Escape') {
+      // L'Esc passato qui sotto torna dallo strato stesso: lì lo decide lui.
+      if (this.escAlloStrato && Date.now() - this.escAlloStrato < 1000) { this.escAlloStrato = 0; return false; }
       if (this.spiegazioneAperta && this.vista && !this.vista.webContents.isDestroyed()) {
         this.spiegazioneAperta = false;
+        this.escAlloStrato = Date.now();
         try {
           const wc = this.vista.webContents;
           wc.focus();
