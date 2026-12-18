@@ -100,7 +100,8 @@ test('si ritrovano per chi le ha chiuse e per contenuto, e si riaprono com\'eran
   expect(pulizia).toMatch(/<<<DATI_PAGINA>>>[\s\S]*Notizie di ieri[\s\S]*<<<FINE_DATI_PAGINA>>>/);
   await expect(chat.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
 
-  // La conversazione ha già letto i titoli senza dichiarare di riaprire (#533): la riapertura è un bottone, che la fa.
+  // La conversazione ha già letto i titoli senza dichiarare di riaprire (#533): la riapertura è un bottone, e l'OK
+  // dice perché.
   await modelloCheRiapre(app, [
     { call: { id: 'c1', name: 'SCHEDE_CHIUSE', args: { cerca: 'orche' } } },
     { call: { id: 'c2', name: 'RIAPRI_SCHEDA' }, riapri: true },
