@@ -190,9 +190,10 @@ test('«riaprila» detto due volte non apre una seconda copia: la scheda già to
   let id = null;
   await expect.poll(async () => { id = ((await archivio(app)).find((t) => t.url === orche.url) || {}).id || null; return !!id; }, { timeout: 10_000 }).toBe(true);
 
+  // La prima riapertura legge il titolo della pagina, e il messaggio dopo ne eredita il perimetro (#533): lo dichiara.
   for (const k of [1, 2]) {
     await modelloFinto(app, [
-      { text: '', toolCalls: [{ id: `d${k}`, name: 'RIAPRI_SCHEDA', arguments: JSON.stringify({ id }) }] },
+      { text: '', toolCalls: [...(k === 1 ? [DICHIARA] : []), { id: `d${k}`, name: 'RIAPRI_SCHEDA', arguments: JSON.stringify({ id }) }] },
       { text: `fatto ${k}` },
     ]);
     await tornaAllaHome(shell);
