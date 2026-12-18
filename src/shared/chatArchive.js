@@ -52,7 +52,7 @@
     // che c'è. «Chat senza testo» su una chat piena di testo è una bugia in
     // elenco.
     const first = list.find((m) => m.role === 'user') || list[0];
-    const raw = first ? String(first.text) : '';
+    const raw = first ? leggibile(first.text) : '';
     const oneLine = raw.replace(/\s+/g, ' ').trim();
     if (!oneLine) return 'Chat senza testo';
     return clampTitle(oneLine);
