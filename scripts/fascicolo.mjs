@@ -3,6 +3,9 @@
 // lavoro (#2792). Sola lettura. Regole: scripts/lib/fascicolo.mjs.
 
 import { testoFascicolo, trovaFascicolo } from './lib/fascicolo.mjs';
+import { absolutizeOutput } from './lib/tools-pin.mjs';
+
+absolutizeOutput();
 
 const argv = process.argv.slice(2);
 const i = argv.findIndex((a) => a === '--ticket' || a === '--biglietto');
