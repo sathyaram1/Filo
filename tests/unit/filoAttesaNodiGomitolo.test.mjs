@@ -61,7 +61,9 @@ test('carico del gomitolo: la conversazione intera, coi conti nel titolo e gli e
   assert.equal(c.messaggi, 4);
   assert.equal(c.azioni, 4);
   assert.equal(c.tolti, 0);
-  assert.match(c.titolo, /^Metti il tema scuro e salvami la pagina degli orari · 4 messaggi · 4 azioni$/);
+  // Il nome nel titolo è corto perché i conti si vedano nel gettone; intero sta nel testo.
+  assert.equal(c.titolo, 'Metti il tema scuro e salvami… · 4 messaggi · 4 azioni');
+  assert.match(c.testo, /^Conversazione «Metti il tema scuro e salvami la pagina degli orari»/);
   assert.match(c.testo, /non rifarle/);
   assert.match(c.testo, /Utente: Metti il tema scuro/);
   assert.match(c.testo, /Utente: e un timer/);
