@@ -27,9 +27,15 @@ export const FIGLIO_IN_SOTTOFONDO = 'Questo sotto-agente lavora in sottofondo. I
 export const MOTIVO_SOTTOFONDO = 'Il worker si lancia in primo piano (senza run_in_background): in sottofondo il suo testo ti arriverebbe nella notifica.';
 export const MOTIVO_LANCIO = 'Worker in primo piano, con modello e sforzo decisi dal server (quelli della sua definizione se il server non ne ha detti).';
 export const MOTIVO_IMPOSTAZIONI = 'Durante il giro impostazioni e skill restano quelle di partenza: un worker non deve poter spegnere o affiancare il gancio che rende cieco chi guida il giro.';
-// Il prompt del worker è questo e solo questo, qualunque cosa scriva chi guida il giro: un suo «non lanciare altri agenti»
-// faceva negare al controllo dei permessi la lettura del diff che il ruolo chiede (#3106). Niente apostrofi né virgolette.
-export const PROMPT_WORKER = 'Dichiarati routine: esegui export FILO_ROUTINE=1. Poi lancia node DISPATCH --ticket BIGLIETTO, diventa il ruolo che ti stampa ed esegui fino in fondo, compresi i sotto-agenti che il ruolo ti chiede di lanciare. Tutto ciò che conta va registrato via script (esiti, notes, claim, guasti): il tuo testo di ritorno non viene letto. Chiudi con la parola FATTO.';
+// Il prompt del worker è questo, col biglietto in coda, qualunque cosa scriva chi guida il giro: un suo «non lanciare altri
+// agenti» faceva negare la lettura del diff che il ruolo chiede (#3106). Sta nel registro: nel comando non c'è più posto.
+export function promptWorker(dispatch = fileURLToPath(new URL('../dispatch.mjs', import.meta.url))) {
+  const d = String(dispatch).split('\\').join('/');
+  return 'Dichiarati routine (export FILO_ROUTINE=1), lancia il comando qui sotto, diventa il ruolo che ti stampa ed eseguilo '
+    + 'fino in fondo, compresi i sotto-agenti che ti chiede di lanciare. Tutto ciò che conta va registrato via script (esiti, '
+    + 'notes, claim, guasti): il tuo testo di ritorno non viene letto. Chiudi con la sola parola FATTO.\n\n'
+    + `node "${d}" --ticket `;
+}
 export const MOTIVO_SENZA_BIGLIETTO ='Lancio rifiutato: nel prompt del worker manca il biglietto (--ticket <biglietto>), e senza non so modello e sforzo decisi dal server.';
 export const MOTIVO_DUE_BIGLIETTI = 'Lancio rifiutato: nel prompt ci sono biglietti diversi e non so di quale seguire la decisione del server. Lascia solo il --ticket del worker che lanci.';
 export const MOTIVO_REGISTRO = 'Lancio rifiutato: non leggo il registro delle decisioni del server, che scrive il comando ticket. Rilascia il biglietto (release <biglietto> --role orchestrator) e chiudi il giro.';
