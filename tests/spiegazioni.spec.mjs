@@ -362,8 +362,7 @@ test('nella spiegazione del menu del tasto destro la parola in corsivo apre la s
   await termine.hover();
   await expect(menu.locator('.filo-spiega-riquadro')).toContainText('Un\'assemblea di vescovi.');
   mkdirSync(SHOTS, { recursive: true });
-  await menu.valuta(() => document.body.dataset.prova = '1');
-  await superficie(page).screenshot({ path: join(SHOTS, 'spiegazioni-menu-riquadro.png') });
+  await superficieDelMenu(page).screenshot({ path: join(SHOTS, 'spiegazioni-menu-riquadro.png') });
   // Esc chiude il riquadro, non il menu: un secondo Esc chiude il menu.
   await page.keyboard.press('Escape');
   await expect(menu.locator('.filo-spiega-riquadro')).toHaveCount(0);
