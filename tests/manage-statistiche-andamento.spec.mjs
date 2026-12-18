@@ -198,6 +198,78 @@ test('#3115 — una lettura fallita lo dice in parole sue, e «Riprova» rilegge
   await expect(hint).toBeHidden();
 });
 
+// #3115.3: il vecchio grafico «Quando sono arrivati» se n'è andato, e il suo clic è passato agli arrivi giorno per giorno.
+test('#3115 — un giorno degli arrivi si apre sulle segnalazioni che conta: col clic, da tastiera e col tasto destro', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await prepara(page);
+  await mostra(page);
+  await expect(page.locator('#mgFsTrend')).toHaveCount(0);
+  await expect(page.locator('#mgFsBody h3', { hasText: 'Quando sono arrivati' })).toHaveCount(0);
+
+  const giorno = (n) => page.evaluate((n) => window.SN_FEEDBACK_ANDAMENTO.giornoDi(Date.now() - n * 864e5), n);
+  const ieri = await giorno(1);
+  const oggi = await giorno(0);
+  const colonna = (g) => page.locator(`[data-and="arrivi"] .mg-and-col[data-giorno="${g}"]`);
+  const titolo = page.locator('#mgFsDrillTitle');
+  const righe = page.locator('#mgFsDrillList .mg-fs-drill-row');
+
+  // Il pezzo di barra apre la sua origine: ieri due utenti.
+  const t0 = await page.evaluate(() => performance.now());
+  await colonna(ieri).locator('.mg-and-seg[data-voce="utenti"]').click();
+  await expect(righe).toHaveCount(2);
+  console.log(`[3115.3] elenco aperto in ${Math.round((await page.evaluate(() => performance.now())) - t0)} ms dal clic`);
+  await expect(titolo).toContainText('· Utenti');
+  await expect(page.locator('#mgFsDrillList')).toContainText('#1');
+  await expect(page.locator('#mgFsDrillList')).toContainText('#2');
+
+  // Sopra la barra, nella colonna, si apre il giorno intero: oggi uno dell'audit.
+  const box = await colonna(oggi).boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + 4);
+  await expect(righe).toHaveCount(1);
+  await expect(titolo).not.toContainText('·  ');
+  await expect(page.locator('#mgFsDrillList')).toContainText('#5');
+
+  // Il tasto destro sopra un'origine offre anche il giorno intero, e tutte e due le cose si aprono.
+  await colonna(ieri).locator('.mg-and-seg[data-voce="owner"]').click({ button: 'right' });
+  const voci = (await menuDi(page).vociScritte()).join('\n');
+  expect(voci).toContain('Mostra la segnalazione contata');
+  expect(voci).toContain('Mostra tutte le arrivate quel giorno (4)');
+  expect(voci).toContain('Restringi la finestra a questo giorno');
+  await menuDi(page).scegli('Mostra tutte le arrivate quel giorno');
+  await expect(righe).toHaveCount(4);
+
+  // Da tastiera: una fermata sola per il grafico, le frecce fra i giorni con arrivi, Invio apre, Esc chiude e il fuoco torna.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#mgFsDrill')).toBeHidden();
+  await expect(page.locator('[data-and="arrivi"] [role="button"][tabindex="0"]')).toHaveCount(1);
+  await colonna(oggi).focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(colonna(ieri)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(righe).toHaveCount(4);
+  await page.keyboard.press('Escape');
+  await expect(colonna(ieri)).toBeFocused();
+
+  // Un giorno a zero non finge di aprirsi.
+  const vuoto = await giorno(10);
+  await colonna(vuoto).click();
+  await expect(page.locator('#mgFsDrill')).toBeHidden();
+  await expect(colonna(vuoto)).not.toHaveAttribute('role', 'button');
+});
+
+test('#3115 — il filtro per mittente vale anche per l\'elenco che apre un giorno', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await prepara(page);
+  await mostra(page);
+  await page.evaluate(() => window.__mgTest.setFsCreators && window.__mgTest.setFsCreators(['owner']));
+  await page.locator('[data-fs-creator="owner"]').click({ trial: false }).catch(() => {});
+  const ieri = await page.evaluate(() => window.SN_FEEDBACK_ANDAMENTO.giornoDi(Date.now() - 864e5));
+  await expect(page.locator(`[data-and="arrivi"] .mg-and-col[data-giorno="${ieri}"]`)).toHaveAttribute('data-totale', '1');
+  await page.locator(`[data-and="arrivi"] .mg-and-col[data-giorno="${ieri}"]`).click();
+  await expect(page.locator('#mgFsDrillList .mg-fs-drill-row')).toHaveCount(1);
+  await expect(page.locator('#mgFsDrillList')).toContainText('#3');
+});
+
 test('#3115 — i grafici giorno per giorno si leggono su scuro e su chiaro, in numeri e in percentuali', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.evaluate(() => { try { localStorage.removeItem('filo_manage_andamento_pct'); } catch (_) {} });
