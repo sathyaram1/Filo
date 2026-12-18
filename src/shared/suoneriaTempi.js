@@ -1,5 +1,6 @@
 // La suoneria di timer e sveglie che si calma da sola (#1267): suona `minuti`, poi un bip al minuto per
-// `bipMinuti`, poi tace. Le fasi e la regia che le esegue; i suoni veri li passa chi la usa (la shell).
+// `bipMinuti`, poi tace. Le fasi, la regia che le esegue e le scelte del tasto destro su chi suona; i suoni veri li
+// passa chi la usa (la shell).
 // Sentinella: tests/unit/suoneriaTempi.test.mjs.
 
 (function (global) {
