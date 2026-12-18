@@ -153,7 +153,7 @@ test('il verdetto sul manutentore: solo valori dell’elenco e nomi dal codice, 
   const { casa, base } = ramoDiLavoro();
   t.after(() => togliCartella(casa));
   t.after(() => togliCartella(cartellaConsegna(casa)));
-  assert.match(segnaVerdetto(casa, { verdetto: 'no', voci: [] }), /non è stata aperta/, 'senza lettura il verdetto non ha dove andare');
+  assert.match(segnaVerdetto(casa, { verdetto: 'no', voci: [] }), /non è stato preparato/, 'senza lettura il verdetto non ha dove andare');
   scriviRichiesta(casa, { ramo: 'worker/1363', richiesta: RICHIESTA });
   assert.equal(leggi(casa, ['--base', base]).status, 0);
   const rifiuto = leggi(casa, ['--verdetto', 'oltre']);
