@@ -54,8 +54,18 @@ test('il vecchio grafico non c\'è più e ogni giorno degli arrivi apre le sue s
   // Tre giorni fa: tre segnalazioni (anche quella delle 23:50, che resta nel suo giorno locale).
   const g3 = await giornoFa(page, 3);
   await expect(colonna(page, g3)).toHaveAttribute('data-totale', '3');
-  const box = await colonna(page, g3).boundingBox();
-  await colonna(page, g3).click({ position: { x: box.width / 2, y: 2 } });
+  // Il pezzo degli utenti apre solo la sua origine; il giorno intero arriva da tastiera e dal tasto destro.
+  await colonna(page, g3).locator('.mg-and-seg[data-voce="utenti"]').click();
+  expect(await numeriAperti(page)).toEqual([102]);
+  await expect(page.locator('#mgFsDrillTitle')).toContainText('Utenti');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#mgFsDrill')).toBeHidden();
+  await colonna(page, g3).focus();
+  await page.keyboard.press('Enter');
+  expect(await numeriAperti(page)).toEqual([102, 103, 104]);
+  await page.keyboard.press('Escape');
+  await colonna(page, g3).locator('.mg-and-seg[data-voce="owner"]').click({ button: 'right' });
+  await menuDi(page).scegli('Mostra tutte le arrivate quel giorno');
   expect(await numeriAperti(page)).toEqual([102, 103, 104]);
   await page.keyboard.press('Escape');
   await expect(page.locator('#mgFsDrill')).toBeHidden();
