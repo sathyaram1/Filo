@@ -154,17 +154,17 @@ test('premute: Posponi e Ripeti dalla carta nella home, «Apri nel filo» e «Ap
   // Dall'avviso, con Filo su una pagina: «Apri i timer» porta alla home, «Apri nel filo» alla conversazione del timer.
   await testServer.openReady(openTab, '<!doctype html><title>Altrove</title><p>x</p>');
   // Con una conversazione «Apri i timer» ha lo stesso disegno di «Apri nel filo» e sta fra le sue varianti.
-  await scaduti(app, [{ id: 't-uovo-home', label: 'Uovo', durataMs: 4 * MIN }]);
+  // Il nome nuovo sull'avviso dice che la shell ha visto la scadenza scritta qui.
+  await scaduti(app, [{ id: 't-uovo-home', label: 'Uovo sodo', durataMs: 4 * MIN }]);
+  await expect(shell.locator('#ring-ind-label')).toHaveText('Uovo sodo — scaduto', { timeout: 10_000 });
   await tastoDestroSullAvviso(shell);
   await aspettaGriglia(app, ['Apri i timer']);
   await scegli(app, 'Apri i timer');
   await expect.poll(() => urlAttiva(app), { timeout: 8_000 }).toMatch(/^filo:\/\/newtab\//);
   await testServer.openReady(openTab, '<!doctype html><title>Altrove ancora</title><p>x</p>');
-  await scaduti(app, [{ id: 't-uovo-filo', label: 'Uovo', durataMs: 4 * MIN, chat: 'c-uovo-2097' }]);
+  await scaduti(app, [{ id: 't-uovo-filo', label: 'Uovo in camicia', durataMs: 4 * MIN, chat: 'c-uovo-2097' }]);
+  await expect(shell.locator('#ring-ind-label')).toHaveText('Uovo in camicia — scaduto', { timeout: 10_000 });
   await tastoDestroSullAvviso(shell);
-  await shell.waitForTimeout(1500);
-  for (const w of app.windows()) { try { if (w.url().startsWith('data:')) console.log('CELLE', JSON.stringify(await w.evaluate(() => [...document.querySelectorAll('.item')].map((c) => c.getAttribute('aria-label') || c.textContent.trim())))); } catch (_) {} }
-  console.log('TIMERS', JSON.stringify(await timers(app)));
   await aspettaGriglia(app, ['Apri nel filo']);
   await scegli(app, 'Apri nel filo');
   await expect.poll(() => urlAttiva(app), { timeout: 8_000 }).toMatch(/^filo:\/\/newtab\/.*chat=c-uovo-2097/);
