@@ -183,7 +183,7 @@ test('paste history: la voce rimossa non ricompare riaprendo la cronologia nello
       return buono ? { x: buono[0], y: buono[1] } : null;
     }, pannello);
     expect(lontano, 'nessun angolo della pagina è fuori dal menu').toBeTruthy();
-    await page.mouse.move(lontano.x, lontano.y, { steps: 12 });
+    await menuDi(page).mouse.move(lontano.x, lontano.y, { steps: 12 });
     await expect.poll(() => statoCronologia(app, page), { timeout: 5000 }).toBeNull();
     await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
 
