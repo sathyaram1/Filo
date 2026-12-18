@@ -44,7 +44,6 @@ const pagina = ({ ritardo = -1, modo = 'sostituisce', extra = '' } = {}) => `<!d
       }
       render();
     });
-    ed.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); model = ''; render(); } });
     ed.addEventListener('paste', (e) => { e.preventDefault(); model += e.clipboardData.getData('text/plain'); render(); });
     render();
     const bozza = localStorage.getItem('bozza');
