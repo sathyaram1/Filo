@@ -87,7 +87,7 @@
     CURL_ACCESSORY_WRITE_RE, CURL_WRITE_OUT_FILE_RE, CURL_CONFIG_RE, curlCambiaIlServer, ROBOCOPY_DESTRUCTIVE_RE,
     DANGEROUS_FLAG_RE, lungaPericolosa, LUNGHE_PERICOLOSE, PS_READ, classifyDetail, fuoriDa, contesto, dove, MOTIVI,
     dentroCasa, PROFILO_APERTE, nomeNorm, CANCELLANO, GIT_READ, segniInterni, PROGRAMMI_RETE, subcommandOf, comeCmd,
-    gitChiaveInerte, gitProgrammaScritto, LEVEL1_ESEGUE, qualeFind, opzioneLunga, mascheraSeparatori, famigliaDi,
+    gitChiaveInerte, gitProgrammaScritto, gitIndiceSottoComando, LEVEL1_ESEGUE, qualeFind, opzioneLunga, mascheraSeparatori, famigliaDi,
   } = P;
 
   const UNO_ = { level: 1, motivo: '' };
@@ -95,6 +95,7 @@
   const due = (motivo) => ({ level: 2, motivo });
   // Le shell e chi lancia ciò che riceve; ssh e scp si collegano a un altro computer.
   const LANCIANO = new Set(['sh', 'bash', 'zsh', 'fish', 'powershell', 'pwsh', 'cmd', 'eval', 'exec', 'sudo', 'su', 'doas']);
+  const SOLO_POSIX = new Set(['test', '[']);
   function motivoSempreTre(prog) {
     if (CANCELLANO.has(prog)) return MOTIVI.cancella;
     if (LANCIANO.has(prog)) return MOTIVI.shell;
@@ -133,6 +134,8 @@
     if (ARBITRARY_CODE.has(prog)) return isVersionQuery(trimmed) ? UNO_ : tre(MOTIVI.codice);
 
     if (LEVEL1.has(prog)) {
+      // `test` e `[` sono letture solo in sh, bash e zsh; altrove sono un programma qualsiasi (#2392.2).
+      if (SOLO_POSIX.has(prog) && !(c && P.shellPosix(c))) return { ...tre(MOTIVI.programma), pezzo: String(raw).trim() };
       // `where` legge solo come where.exe di cmd: in PowerShell è Where-Object, che esegue il suo blocco (#2292).
       if (PS_PIPE_ONLY.has(prog) && qualeWhere(trimmed, shell) !== 'cmd') return blocco();
       // Sul Mac `arch <opzioni> programma` lancia il programma: legge solo da nudo.
@@ -170,7 +173,8 @@
     // Si passa `raw`, con le virgolette: i letterali quotati vanno riconosciuti inerti.
     if (PS_READ.has(prog)) return blocco();
 
-    return tre(MOTIVI.programma); // comando non riconosciuto → livello 3 di default
+    // Il pezzo non riconosciuto va nel riquadro, citato come il comando (#2873): da solo il perché non dice quale.
+    return { ...tre(MOTIVI.programma), pezzo: String(raw).trim() };
   }
   const classifyOne = (raw, shell, c) => classifyOneDettaglio(raw, shell, c).level;
   Object.assign(P, { classifyOne, classifyOneDettaglio });
@@ -202,7 +206,8 @@
     const det = classifyDetail(testo, ctx, note);
     let costo = P.costoDi(det);
     let motivo = costo === 0 ? '' : det.motivoCosto || det.motivo;
-    const sale = (r) => { if (r.costo > costo) { costo = r.costo; motivo = r.motivo; } };
+    let pezzo = (det.motivoCosto ? det.pezzoCosto : det.pezzo) || '';
+    const sale = (r) => { if (r.costo > costo) { costo = r.costo; motivo = r.motivo; pezzo = r.pezzo || ''; } };
     sale(P.redirezioni(testo, c, note));
     sale(P.scrittureNet(testo, c, note));
     sale(P.costoScaricaELancia(testo, c));
@@ -227,8 +232,13 @@
     }
     const visti = new Set();
     const arrivati = note.arrivati.filter((a) => !visti.has(a.percorso) && visti.add(a.percorso));
+    // Un gruppo smontato torna `(…)`; un altro segno interno nel pezzo non si mostra: meglio nessun pezzo che uno falso.
+    pezzo = String(pezzo).split(P.SEGNAPOSTO).join('(…)');
+    if ([...segniInterni()].some((s) => pezzo.includes(s))) pezzo = '';
     return {
       costo, motivo, livello: det.level,
+      // Il pezzo che Filo non riconosce, quando il perché è quello: il riquadro lo cita (#2873).
+      ...(pezzo && motivo === MOTIVI.programma ? { pezzo } : {}),
       esce: [...note.esce], cestino: [...note.cestino], arrivati,
       // Per ogni file del cestino, le sorgenti senza le quali il comando fallisce e non lo sostituisce.
       servono: Object.fromEntries([...note.servono].filter(([f]) => note.cestino.has(f))),
@@ -284,8 +294,19 @@
   const RCLONE_CANCELLA = new Set(['sync', 'bisync', 'delete', 'deletefile', 'purge', 'rmdir', 'rmdirs', 'cleanup']);
   // Perl e ruby chiamano senza parentesi (`unlink "x"`, `File.delete "x"`): si cercano solo dopo chi lancia altro.
   const CANCELLA_SENZA_PARENTESI = /(?:\.|::)(?:delete|unlink|rm_rf|rm_r|rm|rmdir|remove_entry(?:_secure)?)\b|\b(?:unlink|rmtree|remove_tree)\b/;
-  // `pwsh -EncodedCommand …` nasconde il comando: non si legge, quindi vale come uno che cancella.
-  const PS_NASCOSTO = /^-e(?:c|n|nc|ncodedcommand|ncodedc\w*)?$/;
+  // `pwsh -EncodedCommand …` nasconde il comando: non si legge, quindi vale come uno che cancella. PowerShell accetta
+  // ogni prefisso del nome (`-enco`, `-encoded`, #1909.4), `-ec`, e anche `--` o `/` davanti.
+  const PS_NASCOSTO = /^(?:--?|\/)e(?:c|n(?:c(?:o(?:d(?:e(?:d(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?)?)?)?)?)?)?)?$/;
+  // Programmi noti che lanciano un comando scritto nelle parole solo con questi sotto-comandi: altrimenti `npm run
+  // format`, `docker rm x`, `brew unlink node` non cancellano file (#1909.4). pnpm no: un nome che non conosce lo lancia.
+  // npm accetta i comandi accorciati (`exe`, `explo`) e sceglie con --script-shell il programma che lancia gli script.
+  const LANCIANO_SOLO_CON = {
+    npm: /^(?:x|exe|exec|explo|explor|explore|--script-shell(?:=.*)?)$/,
+    yarn: /^(?:exec|dlx|node)$/,
+    dotnet: /^(?:exec|tool|dnx)$/,
+    docker: /^(?:run|exec)$/,
+    brew: /^(?:sh|ruby|irb|exec)$/,
+  };
   const nomeProgramma = (tok) => String(tok || '').split(/[\\/]/).pop().replace(/\.(exe|cmd|bat|ps1|com)$/, '');
   // Il comando che parte dalla parola `i` cancella senza cestino?
   function cancellaDa(tok, i) {
@@ -294,7 +315,7 @@
     if (!/^(find|git|robocopy|rsync|rclone|foreach-object|foreach|%|powershell|pwsh)$/.test(prog)) return false;
     const resto = tok.slice(i + 1);
     if (prog === 'find' && resto.includes('-delete')) return true;
-    if (prog === 'git' && resto.find((x) => !x.startsWith('-')) === 'clean') return true;
+    if (prog === 'git' && resto[gitIndiceSottoComando(resto)] === 'clean') return true;
     if (prog === 'robocopy' && resto.some((x) => x === '/mir' || x === '/purge')) return true;
     // Gli allineamenti di cartelle del Mac e di Linux, come robocopy /MIR: tolgono dalla destinazione quello che
     // manca nella sorgente (#1909.5). rclone si guarda su ogni parola: un'opzione col valore sposta il sotto-comando.
@@ -309,12 +330,19 @@
     // Un separatore fra virgolette chiuse è un dato (#2986): resta uno spazio, perché dopo chi lancia altro ogni parola
     // può ancora essere il comando (`bash -c "ls|rm x"`), mentre dopo una lettura è testo (`Select-String "rm|del"`).
     const senzaSeparatori = mascheraSeparatori(cmd, famigliaDi(contesto(ctx))).replace(/[-]/g, ' ');
-    const t = senzaSeparatori.replace(/[‘-‟'"`^]/g, '').toLowerCase();
+    // Le virgolette di PowerShell sono queste (#2986.1); ‟ per lui è una lettera.
+    const scritto = senzaSeparatori.replace(/[‘-„'"`^]/g, '');
+    const t = scritto.toLowerCase();
     if (CANCELLA_IN_UNO_SCRIPT.test(t)) return true;
-    for (const pezzo of t.split(/[;&|(){}\r\n]|\s-(?:exec|execdir|ok|okdir)\s/)) {
+    const PEZZI = /[;&|(){}\r\n]|\s-(?:exec|execdir|ok|okdir)\s/i;
+    // Le opzioni di tar distinguono le maiuscole (`-I` lancia, `-i` no): i pezzi si guardano anche come scritti.
+    const pezziScritti = scritto.split(PEZZI);
+    const parole = (pezzo) => pezzo.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, '').trim().split(/\s+/).filter(Boolean);
+    for (const [n, pezzo] of t.split(PEZZI).entries()) {
       // `$x = Remove-Item …`: l'assegnazione davanti non cambia il comando.
       let testo = pezzo.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, '').trim();
       let tok = testo.split(/\s+/).filter(Boolean);
+      const tokScritti = parole(pezziScritti[n] || '');
       // `git rebase -x "rm …"`, `git submodule foreach rm …`: il programma che git lancia da sé si guarda al posto di git.
       while (nomeProgramma(tok[0]) === 'git') {
         const p = gitProgrammaScritto(tok.slice(1));
@@ -326,10 +354,18 @@
       if (cancellaDa(tok, 0)) return true;
       const prog = nomeProgramma(tok[0]);
       // rg e find senza le opzioni che lanciano o cancellano cercano un testo: `rg "prezzo del"` non cancella (#2986).
-      const inerte = INERTI.has(prog) || (LEVEL1_ESEGUE[prog] && !LEVEL1_ESEGUE[prog](testo));
+      // Così tar e zip: `zip -r foto.zip "Foto del mare"` non cancella (#2986.1). Dopo un comando che git lancia da sé
+      // le parole scritte non sono più quelle del pezzo: lì tar e zip restano da guardare parola per parola.
+      const comeScritto = tokScritti.length === tok.length && tokScritti.every((x, i) => x.toLowerCase() === tok[i]);
+      const archivio = ARCHIVI_ESEGUONO[prog] && comeScritto && !ARCHIVI_ESEGUONO[prog](tokScritti.slice(1));
+      const lanciaSolo = LANCIANO_SOLO_CON[prog];
+      const inerte = INERTI.has(prog) || (LEVEL1_ESEGUE[prog] && !LEVEL1_ESEGUE[prog](testo)) || archivio
+        || (lanciaSolo && !tok.slice(1).some((x) => lanciaSolo.test(x)));
       if (inerte && prog === tok[0]) continue;
       if (CANCELLA_SENZA_PARENTESI.test(testo.slice(tok[0].length))) return true;
-      for (let i = 1; i < tok.length; i++) if (cancellaDa(tok, i)) return true;
+      // Il programma può stare nel valore di un'opzione: `--script-shell=rm`, `--to-command=rm`.
+      const conValori = tok.flatMap((x, i) => (i && /^-[^=]*=./.test(x) ? [x, x.slice(x.indexOf('=') + 1)] : [x]));
+      for (let i = 1; i < conValori.length; i++) if (cancellaDa(conValori, i)) return true;
     }
     return false;
   }
@@ -432,7 +468,10 @@
     segniInterni,
     cancellaPerSempre, PROGRAMMI_RETE,
     // Fuori si vede solo il livello col suo perché: il costo e le sue note li dà costoDettaglio.
-    classify, classifyDetail: (cmd, ctx) => { const d = classifyDetail(cmd, ctx); return { level: d.level, motivo: d.motivo }; }, costoDettaglio, usaPacchettiNoti: P.usaPacchettiNoti, fuoriPerimetro, pulisciPercorso, diRete, privato, aperteDentro, programOf, subcommandOf, comeCmd,
+    classify, classifyDetail: (cmd, ctx) => {
+      const d = classifyDetail(cmd, ctx);
+      return { level: d.level, motivo: d.motivo, ...(d.pezzo && d.motivo === MOTIVI.programma ? { pezzo: d.pezzo } : {}) };
+    }, costoDettaglio, usaPacchettiNoti: P.usaPacchettiNoti, fuoriPerimetro, pulisciPercorso, diRete, privato, aperteDentro, programOf, subcommandOf, comeCmd,
     uscitaDi: P.uscitaDi,
     // Il confine della cartella dati di Filo (#810.14): il comando, o il percorso pulito come lo legge il disco.
     toccaDatiFilo: P.toccaDatiFilo,

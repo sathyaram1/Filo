@@ -56,7 +56,7 @@
   const ELENCHI = new Set([
     'ls', 'dir', 'tree', 'gci', 'get-childitem', 'get-item', 'gi', 'get-itemproperty', 'gp',
     'get-itempropertyvalue', 'stat', 'du', 'file', 'wc', 'test-path', 'resolve-path',
-    'convert-path', 'md5sum', 'sha1sum', 'sha256sum', 'cksum', 'get-filehash', 'find',
+    'convert-path', 'md5sum', 'sha1sum', 'sha256sum', 'cksum', 'get-filehash', 'find', 'test', '[',
   ]);
   // Fra gli elenchi, quelli che stampano anche testo scritto dentro il file (#2987): il tipo di `file` può portare titolo
   // e autore di un documento, le proprietà di PowerShell la descrizione di un programma. La loro uscita non è di soli nomi.
@@ -112,7 +112,10 @@
   const peggiore = (a, b) => {
     const l = b.level > a.level ? b : a;
     const k = costoDi(b) > costoDi(a) ? b : a;
-    return costoDi(k) === costoDi(l) ? l : { ...l, costo: costoDi(k), motivoCosto: k.motivoCosto || k.motivo };
+    if (costoDi(k) === costoDi(l)) return l;
+    // Il pezzo non riconosciuto segue il suo perché (#2873).
+    const pezzoCosto = k.motivoCosto ? k.pezzoCosto : k.pezzo;
+    return { ...l, costo: costoDi(k), motivoCosto: k.motivoCosto || k.motivo, ...(pezzoCosto ? { pezzoCosto } : {}) };
   };
 
   // Variabili che portano percorsi, nomi o valori della shell, non segreti: la
@@ -121,6 +124,8 @@
     'home', 'userprofile', 'homedrive', 'homepath', 'temp', 'tmp', 'tmpdir', 'appdata', 'localappdata',
     'public', 'onedrive', 'systemroot', 'windir', 'programfiles', 'programdata', 'username', 'user',
     'computername', 'hostname', 'pwd', 'oldpwd', 'path', 'shell', 'lang', '_', 'psitem', 'true', 'false', 'null',
+    // Le automatiche di PowerShell che descrivono la shell stessa (#2873).
+    'psversiontable', 'pshome', 'pid', 'host', 'psculture', 'psuiculture', 'iswindows', 'islinux', 'ismacos',
   ]);
   const DOLLARO_RE = /\$(?:env:)?([A-Za-z_]\w*)/gi;
   // In PowerShell `$temp` non è `$env:TEMP`: è una variabile qualsiasi, che un comando di lettura della stessa riga

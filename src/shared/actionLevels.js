@@ -543,6 +543,34 @@
     const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '');
     return !!(C && C.cancellaPerSempre && C.cancellaPerSempre(cmd, a && a._perimetro));
   }
+  // Il pezzo del comando che Filo non riconosce, quando il perché della conferma è quello ('' altrimenti, #2873).
+  function pezzoIgnoto(a) {
+    if (!a || a._nonCompare || a._exfil || cancellaColComando(a)) return '';
+    return dettaglioComando(a).pezzo || '';
+  }
+  // La riga «Perché te lo chiedo» di un comando, per la chat e per il terminale della home: il pezzo è testo del
+  // comando e sta citato come lui, mai fra le parole di Filo (#592.7).
+  function percheDelComando(a, motivo) {
+    const p = pezzoIgnoto(a);
+    if (p) return ['\nPerché te lo chiedo: non riconosco ', cit(p, true)];
+    return motivo ? [`\nPerché te lo chiedo: ${motivo}`] : [];
+  }
+  // «Non è reversibile» Filo non lo può dire di un comando che costa 3 solo perché non ne riconosce dei pezzi: tolti
+  // quelli (uno alla volta, al posto di ognuno un `echo`) costerebbe meno.
+  const AVVISO_NON_RICONOSCIUTO = 'Non riconosco questo comando: non so dire se si può disfare.';
+  function avvisoDelComando(a) {
+    const C = global.SN_CMD_CLASSIFY;
+    if (!C || !pezzoIgnoto(a)) return '';
+    let cmd = String(a.comando ?? a.command ?? a.cmd ?? '');
+    for (let i = 0; i < 16; i++) {
+      let d = null;
+      try { d = C.costoDettaglio(cmd, a._perimetro); } catch (_) { return ''; }
+      if (d.costo < 3) return AVVISO_NON_RICONOSCIUTO;
+      if (!d.pezzo || !cmd.includes(d.pezzo)) return '';
+      cmd = cmd.replace(d.pezzo, () => 'echo');
+    }
+    return '';
+  }
 
   function nomeLeggibile(n) {
     const N = global.SN_NOMI_FILE;
@@ -1588,7 +1616,7 @@
         // La spiegazione la scrive il modello: sta in un riquadro come il comando, mai fra le parole di Filo (#592.7).
         const sp = spiegazioneComando(a);
         return [sp === SPIEGAZIONE_DI_FILO ? sp : cit(sp, true), '\n\nIl comando, nel terminale:\n', cmd ? cit(cmd, true) : '(comando vuoto)',
-          ...(cwd ? ['\nCartella di lavoro:\n', cwd] : []), ...partiDelComando(a), perche ? `\nPerché te lo chiedo: ${perche}` : ''];
+          ...(cwd ? ['\nCartella di lavoro:\n', cwd] : []), ...partiDelComando(a), ...percheDelComando(a, perche)];
       },
     },
     // ── proxy per-tab via linguaggio naturale (#152) ──────────────────────────
@@ -2467,5 +2495,5 @@
   const LOTTO_ELIMINA = 200;
   const LOTTO_RINOMINA = 40;
 
-  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
+  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

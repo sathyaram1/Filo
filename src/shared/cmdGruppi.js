@@ -633,7 +633,7 @@
   }
 
   // Livello del comando e, se chiede conferma per il perimetro, il perché.
-  // PowerShell legge “ ” „ ‟ come `"`, ‘ ’ ‚ ‛ come `'` e – — ― in testa a una parola come `-`: i controlli
+  // PowerShell legge “ ” „ come `"`, ‘ ’ ‚ ‛ come `'` e – — ― in testa a una parola come `-`: i controlli
   // devono vedere il comando che la shell esegue, non la sua grafia (#1072). Per cmd quei segni sono testo.
   // Per cmd `'` è testo (`' \\host\x '` sono tre argomenti), per i programmi C anche `\"` (findstr); i programmi
   // MSYS (cat, ls di Git) leggono `'` come virgolette. Vale la lettura peggiore, a pari livello la prima (#1072.5).
@@ -647,7 +647,8 @@
       // La lettura di cmd stesso: un `^"` è testo, e le stringhe chiuse si contano senza.
       return [...new Set([programmiC, interni, l, comeCmd(cmd, VIRGOLETTE_TESTO)])];
     }
-    return [cmd.replace(/[\u201C-\u201F]/g, '"')
+    // ‟ (U+201F) per PowerShell è una lettera (#2986.1): l'elenco è quello di virgoletteShell.js, la sentinella li confronta.
+    return [cmd.replace(/[\u201C-\u201E]/g, '"')
       .replace(/[\u2018-\u201B]/g, "'")
       .replace(/(^|[\s(,;|&{=])[\u2013-\u2015]/g, '$1-')];
   }
@@ -661,8 +662,15 @@
     const letture = comeLaShell(cmd, c);
     if (letture == null) return TRE;
     const contesti = forseDash(c) && APICE_CHE_DASH_CHIUDE.test(cmd) ? [c, { ...c, senzaAnsi: true }] : [c];
-    const righe = psCerta(c) ? (l) => graffeSemplici(unisciRighe(l)) : (l) => l;
+    const righe = psCerta(c) ? (l) => ambitiSemplici(graffeSemplici(unisciRighe(l))) : (l) => l;
     return letture.flatMap((l) => contesti.map((cc) => classifica(righe(l), cc, 0))).reduce(peggiore);
+  }
+
+  // In una riga sola di PowerShell `$global:x` (e script, local, private, variable) legge la stessa `$x`: si misura
+  // come lei (#2873). Un'assegnazione resta com'è scritta, e così `function:` e `alias:`, che cambiano un comando.
+  const AMBITO_LETTO_RE = /'[^']*'|\$(?:global|script|local|private|variable):(?=[A-Za-z_]\w*(?!\w)(?!\s*(?:[-+*/%]?=(?!=)|\?\?=|\+\+|--)))/gi;
+  function ambitiSemplici(s) {
+    return s.replace(AMBITO_LETTO_RE, (m) => (m.startsWith("'") ? m : '$'));
   }
 
   // In PowerShell `${d}` è la variabile `$d`, scritta così per farle seguire `:` o lettere (`"${d}: …"`), e vale quanto

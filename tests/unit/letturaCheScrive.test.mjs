@@ -49,7 +49,9 @@ const FORME = {
 const INERTI = ['cd', 'chdir', 'ls', 'dir', 'pwd', 'cat', 'type', 'echo', 'whoami', 'which', 'head', 'tail', 'wc', 'ver',
   'uname', 'more', 'clear', 'cls', 'grep', 'findstr', 'stat', 'basename', 'dirname', 'realpath', 'readlink', 'du', 'df',
   'uptime', 'id', 'groups', 'whatis', 'cal', 'nproc', 'ps', 'free', 'lscpu', 'lsblk', 'lsusb', 'printenv', 'whereis',
-  'who', 'w', 'vmstat', 'lsof', 'column', 'cut', 'nl', 'md5sum', 'sha1sum', 'sha256sum', 'cksum'];
+  'who', 'w', 'vmstat', 'lsof', 'column', 'cut', 'nl', 'md5sum', 'sha1sum', 'sha256sum', 'cksum',
+  // Rispondono solo con l'esito; fuori da sh, bash e zsh restano un programma qualsiasi (#2392.2).
+  'test', '['];
 
 // Le letture di PowerShell, come quelle comuni: nome → forme che scrivono o eseguono, oltre allo scriptblock che vale per tutti.
 const FORME_PS = {};
