@@ -2,7 +2,7 @@
 // strumenti portano dentro testo che il server non vede, e il gancio PostToolUse che lo annota. Non decide la fiducia
 // (la tiene il server) e non blocca mai uno strumento. Prove: tests/unit/lettureEsterne.test.mjs.
 
-import { realpathSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { spawn as avviaProcesso } from 'node:child_process';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
