@@ -29,11 +29,9 @@ test('r1 «posponi di 5 minuti» detto mentre un timer suona pospone quello, e i
   test.setTimeout(60_000);
   await dueTimer(app);
   await expect(shell.locator('#ring-indicator')).toBeVisible({ timeout: 10_000 });
-  // Senza nome, come lo dice l'utente: se il modello non sa chi suona non può nominarlo, e allora tocca all'azione.
-  if (!(await ilModelloVedeChiSuona(app))) {
-    const r = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'MODIFICA_SVEGLIA', posponi: 5 }));
-    expect(r && r.executed, 'il modello non vede chi suona, e posponi senza nome non fa niente').toBe(true);
-  }
+  // Senza nome, come lo dice l'utente: l'azione deve arrivare a chi suona anche quando il modello non lo nomina.
+  const r = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'MODIFICA_SVEGLIA', posponi: 5 }));
+  expect(r && r.executed, 'posponi senza nome non fa niente').toBe(true);
   const t = await restano(app);
   expect(t['t-pasta'].suona).toBe(false);
   expect(t['t-pasta'].ms).toBeGreaterThan(5 * MIN - 15_000);
