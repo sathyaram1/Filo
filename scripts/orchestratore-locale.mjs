@@ -16,6 +16,7 @@ import {
 import { cartellaDelServer } from './server-fondi-pratica.mjs';
 import { ENV_FILE as ENV_BIGLIETTO, attesePcConStato, fineAttesa, fondiApp, percorsoDiChiLancia, rigaSporco } from './lib/biglietto-locale.mjs';
 import { fusioniServer } from './lib/fusioni-server.mjs';
+import { REGOLE_DEI_SOTTOAGENTI } from './lib/letture-esterne.mjs';
 import { MODELLI, SFORZI } from './lib/orchestratore-cieco.mjs';
 import { preparaCopia } from './lib/prepara-copia.mjs';
 import { VIETATI_A_CHI_LEGGE } from './lib/sola-lettura.mjs';
@@ -158,7 +159,7 @@ export function percorsi(env = process.env, root = ROOT) {
   const funzioni = cartellaDelServer(radice);
   const serverRadice = funzioni ? dirname(funzioni) : '';
   const note = resolve(env.FILO_ORCH_DIR || join(radice, '..', 'orchestratore-locale'));
-  const fileRegole = join(radice, '..', 'SOTTOAGENTI-LOCALI.md');
+  const fileRegole = join(radice, '..', REGOLE_DEI_SOTTOAGENTI);
   return {
     radice,
     serverRadice,
