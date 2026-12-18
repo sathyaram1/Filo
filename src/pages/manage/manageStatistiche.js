@@ -250,7 +250,7 @@
       return !!(p && p.classList.contains('mg-panel--active'));
     }
 
-    // Barre, nota, riquadri, torta, andamento e tempi: manageStatisticheDisegni.js.
+    // Barre, nota, riquadri, torta e tempi: manageStatisticheDisegni.js; il giorno per giorno: manageAndamento.js.
     const DISEGNI = window.SN_MANAGE_STATISTICHE_DISEGNI.init({
       pagina, roleLabel, esc, FS, FS_COLORI, mgFsRangeBar, mgFsCustom, mgFsFinestra, mgFsFrom, mgFsTo, mgFsCreators,
       mgFsNota, mgFsTiles, mgFsPie, mgFsPieMid, mgFsPieHint, mgFsPieVuoto, mgFsLegend, mgFsEsiti, mgFsAltro,
