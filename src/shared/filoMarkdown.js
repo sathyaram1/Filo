@@ -327,6 +327,31 @@
     }).join('\n\n');
   }
 
+  // Il testo salvato com'è, tranne i marcatori delle spiegazioni (#2388): resta il termine, come lo si legge in una
+  // bolla. Per chi mostra o copia una risposta fuori dal render (ricerca, titoli, anteprime); il codice resta intatto.
+  function senzaSpiegazioni(text) {
+    const s = String(text == null ? '' : text);
+    if (s.indexOf('{{') < 0) return s;
+    let inCodice = false;
+    return s.split('\n').map((riga) => {
+      if (/^\s*```/.test(riga)) { inCodice = !inCodice; return riga; }
+      if (inCodice || riga.indexOf('{{') < 0) return riga;
+      const g = graffe(riga);
+      let out = '';
+      for (let i = 0; i < riga.length;) {
+        if (riga[i] === '`') {
+          const j = riga.indexOf('`', i + 1);
+          if (j > i + 1) { out += riga.slice(i, j + 1); i = j + 1; continue; }
+        }
+        const m = marcatoreIn(riga, i, g);
+        if (!m) { out += riga[i]; i++; continue; }
+        out += m.termine;
+        i = m.fine;
+      }
+      return out;
+    }).join('\n');
+  }
+
   // Aggancio comune per il click sui link renderizzati. Ogni superficie passa il
   // proprio "opener" (nuova scheda via IPC sulle pagine filo://, window.open sui
   // content script). Un solo listener delegato sul contenitore: sopravvive ai
