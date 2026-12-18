@@ -959,7 +959,8 @@ server, fonde e registra: nessuna richiesta, nessun `design`/`l5`, nemmeno per `
 protetti del server, i ruoli, le regole del database o le guardie del manutentore. Si fermano ancora: i file sotto
 `.github/` di filo-security, una catena sporca su uno dei due rami, i lavori non fidati. Il caso (4) non cambia: per
 i fidati dall'owner vale la regola qui sopra; per gli altri fidati un controllo bocciato per `allargamento_manutentore`
-aspetta l'owner, un rilievo lo decide il manutentore (`l4 salta`), e dopo il salto la fusione non chiede altro. Le
+aspetta l'owner qualunque file tocchi il lavoro (il server non sveglia il manutentore e gli rifiuta salto e rimando),
+un rilievo lo decide il manutentore (`l4 salta`), e dopo il salto la fusione non chiede altro. Le
 richieste L5 già aperte su lavori fidati a catena pulita ripartono al giro del pacemaker. Il recap del giorno elenca a
 parte questi lavori («aperti dalle routine»), coi file protetti toccati. Il manutentore non ha più `l5`.
 
