@@ -303,7 +303,7 @@ test('il punto resta dentro la scheda, e senza area o numeri non c\'è punto', (
   assert.equal(Strato.puntoNellArea(null, area), null);
 });
 
-test('#2388: con una spiegazione aperta nello strato Esc va a lei, senza chiude il menu; uno strato vecchio non la apre', () => {
+test('#2388: con una spiegazione aperta nello strato Esc va a lei senza chiudere il menu; il segnale di un menu passato non conta', () => {
   const eventi = [];
   const wc = { id: 1, isDestroyed: () => false };
   const { s, ordine } = stratoAperto(wc);
