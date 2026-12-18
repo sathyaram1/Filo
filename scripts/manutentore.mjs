@@ -922,7 +922,20 @@ export function contoSessioni(rapporti) {
       if (String(a.cosa || '').startsWith(`${ATTESA_FORNITORE}:`)) continue;
       lente.push({ secondi: Math.round(Number(a.secondi)), ruolo, num, cosa: unaRiga(a.cosa), quando: Number(b.createdAtMs) || 0 });
     }
+    if (!rep) return;
+    const sommaAttese = (Array.isArray(b.attese) ? b.attese : [])
+      .filter((a) => a && !String(a.cosa || '').startsWith(`${ATTESA_FORNITORE}:`)).reduce((t, a) => t + (Number(a.secondi) || 0), 0);
+    if (Number(rep.durationS) > 0 && sommaAttese > Number(rep.durationS)) out.oltreDurata += 1;
+    for (const x of Array.isArray(rep.blocchiMessaggio) ? rep.blocchiMessaggio : []) {
+      const secondi = Math.round(Number(x && x.s));
+      const chiamate = Math.round(Number(x && x.chiamate));
+      if (!(secondi > 0) || !(chiamate > 1)) continue;
+      const aspetta = Math.min(chiamate, Math.max(0, Math.round(Number(x.aspetta)) || 0));
+      fermi.push({ secondi, ruolo, num, chiamate, aspetta, quando: Number(b.createdAtMs) || 0 });
+    }
   });
+  out.fermiTotali = fermi.length;
+  out.fermi = fermi.sort((x, y) => y.secondi - x.secondi || y.quando - x.quando).slice(0, SESSIONI_RIGHE_MAX);
   const chiudi = (g) => Object.assign({}, g, { biglietti: g.biglietti.size, ruoli: [...g.ruoli].sort() });
   out.usd = arrotondaUsd(out.usd);
   out.senzaDettaglio.usd = arrotondaUsd(out.senzaDettaglio.usd);
