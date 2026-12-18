@@ -470,6 +470,15 @@ sempre, non fonde e passa la pratica all'azione (`result: 'server'`,
   fidato → richiesta all'owner come prima. `mergePreapproved` non si scrive
   più: lo legge solo la decisione dei rami nati prima del registro
   (`fiduciaRamo.decisioneL5Legacy`), finché l'ultimo non si chiude.
+- **Una condizione sola al cancello** (#3314): «fidato, coi registri puliti sul
+  ramo dell'app e, in un lavoro server, su quello del server»
+  (`regolaDelServer.valeAlCancello`), letta dal cancello dell'app, da quello del
+  server, dalla richiesta unica, da «Salta il controllo» e dal finish locale. A
+  condizione vera L5 registra e non ferma, anche per `FERMA_ANCHE_IL_FIDATO` e i
+  file protetti del server (`regolaDelServer.fermanoLaFusione`): restano fermi
+  solo i file sotto `.github/` di filo-security. A condizione falsa (catena
+  sporca su uno dei due rami, lavoro non fidato) la richiesta va all'owner. Il
+  manutentore non approva più L5.
 - **Il citofono `scripts/merge-gate.mjs`** presentava il biglietto e riferiva
   l'esito; dal #1207 non c'è più: il git locale, l'L5 locale, il verdetto
   passato via ambiente e infine la prova degli unit sono spariti dalla macchina
