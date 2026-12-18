@@ -93,6 +93,7 @@ function withDefaults(settings) {
   const apiKeys = SN_CONST.effectiveApiKeys(settings.apiKeys, personalOpenrouterKey(), d.apiKeys);
   return {
     ...settings,
+    ...(d.configNonArrivata ? { configNonArrivata: d.configNonArrivata } : {}),
     provider: d.provider,
     models: SN_CONST.effectiveModels(d.models, settings.modelliScelti, d.modelRegistry),
     modelRegistry: sortPersonale ? SN_CONST.registroSenzaOrdinamento(d.modelRegistry) : d.modelRegistry,
@@ -112,7 +113,11 @@ function personalOpenrouterKey() {
 
 // Come getSettings(), ma coi default condivisi applicati se useDefaultModels è attivo.
 async function getEffectiveSettings() {
-  return withDefaults(await Storage.getSettings());
+  const s = await Storage.getSettings();
+  // Senza configurazione dei modelli la si richiede prima di arrendersi: così una chiamata o «Riprova» a rete tornata
+  // risponde senza riavviare (#3305). Con la configurazione già in mano non costa niente.
+  if (s.useDefaultModels !== false && Defaults.rileggiSeMai) await Defaults.rileggiSeMai().catch(() => {});
+  return withDefaults(s);
 }
 
 // I modelli delle funzioni come girano adesso, per chi li racconta (LEGGI_IMPOSTAZIONI, il registro per la chat): le
@@ -157,6 +162,15 @@ function doveSiSceglieIlModello(settings, action) {
 const DOVE_MODELLO_I18N = { gestione: 'err_model_where_owner', opzioni: 'err_model_where_own', predefiniti: 'err_model_where_default' };
 
 function modelConfigError(settings, action, missingRefs) {
+  // Senza configurazione non c'è nessun modello da scegliere: mandare alle Opzioni era la strada sbagliata (#3305).
+  // Il codice resta quello di «nessun modello»: chi ferma la funzione la ferma uguale; cambiano frase e rimedio.
+  if (settings && settings.configNonArrivata) {
+    const a = globalThis.SN_CONFIG_MODELLI.avviso(settings.configNonArrivata.motivo);
+    return Object.assign(new Error(a.frase), {
+      code: 'NO_MODEL_FOR_ACTION', action: action || '', missingRefs: [], configAssente: true,
+      spiega: { parola: a.parola, testo: a.spiegazione },
+    });
+  }
   const label = actionLabelForSettings(action);
   const where = I18n.t(DOVE_MODELLO_I18N[doveSiSceglieIlModello(settings, action)]);
   const missing = missingRefs || [];
@@ -449,6 +463,8 @@ async function riportaSceltePerse() {
   const settings = await Storage.getSettings();
   if (settings.useDefaultModels === false) return [];
   const d = Defaults.get();
+  // Un registro vuoto perché la configurazione non è arrivata non ha tolto niente: le scelte restano (#3305).
+  if (d.configNonArrivata) return [];
   const { perse, ripulite } = SN_CONST.scelteDaRiallineare(settings.modelliScelti, d.modelRegistry, d.models);
   if (!perse.length && !ripulite.length) return [];
   await applySettingsUpdate({ modelliScelti: Object.fromEntries([

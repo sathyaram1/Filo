@@ -1,6 +1,6 @@
 // Configurazione predefinita condivisa: provider, modelli e registro nel doc pubblico
 // config/models; le chiavi segrete da config/secrets, leggibile SOLO dagli admin (#581).
-// Precedenza: secrets > build per le chiavi, config/models > costanti per i modelli.
+// Precedenza: secrets > build per le chiavi, config/models (rete, o le copie di configModelliArrivo.js) > costanti per i modelli.
 
 const auth = require('../auth/google-auth');
 const { getBuildKeys, getBuildSafeBrowsingKey } = require('../config/default-keys');
@@ -15,9 +15,9 @@ require('../../shared/routineModelli.js');
 require('../../shared/campoNumero.js');
 require('../../shared/spesaGiudici.js');
 
-const PROJECT_ID = 'filo-8b9cb';
-const API_KEY = 'AIzaSyDN_fpshLW_K78QLV0MMiX1gd-OfO7x-CY'; // pubblica per design
-const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+const FsDoc = require('./firestoreDoc');
+const { FIRESTORE_BASE, API_KEY, toFsValue, fromFsValue, leggiDoc } = FsDoc;
+const Arrivo = require('./configModelliArrivo');
 
 const MODELS_DOC = 'config/models';
 const SECRETS_DOC = 'config/secrets';
@@ -45,85 +45,37 @@ let remoteModels = null;  // { provider?, models?, modelRegistry? }
 let remoteSecrets = null; // { apiKeys?: { openrouter?, tavily? }, safeBrowsingKey? }
 let lastFetchTs = 0;
 let adesso = () => Date.now();
-const TIMEOUT_LETTURA_MS = 8000;
-let timeoutLetturaMs = TIMEOUT_LETTURA_MS;
 
-function toFsValue(v) {
-  if (v === null || v === undefined) return { nullValue: null };
-  if (typeof v === 'string') return { stringValue: v };
-  if (typeof v === 'boolean') return { booleanValue: v };
-  if (typeof v === 'number') {
-    return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
-  }
-  if (Array.isArray(v)) return { arrayValue: { values: v.map(toFsValue) } };
-  if (typeof v === 'object') {
-    const fields = {};
-    for (const [k, vv] of Object.entries(v)) fields[k] = toFsValue(vv);
-    return { mapValue: { fields } };
-  }
-  return { stringValue: String(v) };
+// Da dove viene la copia in memoria di config/models, e com'è andata l'ultima lettura di rete (#3305).
+let fonteModelli = '';
+let copiaCaricata = false;
+let ultimaLettura = { motivo: '', fine: 0 };
+let motivoContato = '';
+let sistemaContato = false;
+
+// La copia su disco o dell'installer entra al primo uso, prima che la rete risponda: main.js chiama refresh() prima
+// della prima finestra, e get() da chiunque arrivi prima. Una lettura di rete già arrivata non si sovrascrive.
+function assicuraCopia() {
+  if (copiaCaricata) return;
+  copiaCaricata = true;
+  const c = Arrivo.caricaCopia();
+  if (c && !remoteModels) { remoteModels = c.doc; fonteModelli = c.fonte; }
 }
 
-function fromFsValue(val) {
-  if (!val) return null;
-  if ('stringValue' in val) return val.stringValue;
-  if ('integerValue' in val) return Number(val.integerValue);
-  if ('doubleValue' in val) return val.doubleValue;
-  if ('booleanValue' in val) return val.booleanValue;
-  if ('nullValue' in val) return null;
-  if ('arrayValue' in val) return (val.arrayValue.values || []).map(fromFsValue);
-  if ('mapValue' in val) {
-    const out = {};
-    for (const [k, v] of Object.entries(val.mapValue.fields || {})) out[k] = fromFsValue(v);
-    return out;
-  }
-  return null;
+// La configurazione non c'è da nessuna parte: né dalla rete, né da una copia, né (nei test) dai modelli di prova.
+function configNonArrivata() {
+  assicuraCopia();
+  return !remoteModels && Object.keys(buildModels().registry || {}).length === 0;
 }
 
-function fsDocToObject(doc) {
-  const out = {};
-  for (const [k, v] of Object.entries((doc && doc.fields) || {})) out[k] = fromFsValue(v);
-  return out;
-}
-
-// Legge un documento DICENDO com'è andata, non solo cosa ha portato (#679).
-// «Non esiste» e «non ti riguarda» sono risposte definitive del server; «non
-// ho potuto chiedere» no, e chi tiene una copia in memoria deve distinguerle:
-// contare un tentativo fallito come una lettura fatta lascia Filo con la
-// configurazione che non ha fino alla scadenza lunga.
-// `tokenMancato`: chi usa Filo è dentro ma la sessione non ha dato il token, e
-// il «non ti riguarda» detto a un anonimo non parla di lui (#679.2).
-// `campi`: solo questi percorsi del documento (la maschera di Firestore), per non scaricare il resto a ogni giro.
-async function leggiDoc(docPath, idToken, { tokenMancato = false, campi = null } = {}) {
-  const maschera = Array.isArray(campi) ? campi.map((c) => `&mask.fieldPaths=${encodeURIComponent(c)}`).join('') : '';
-  const url = `${FIRESTORE_BASE}/${docPath}?key=${API_KEY}${maschera}`;
-  const headers = {};
-  if (idToken) headers.Authorization = `Bearer ${idToken}`;
-  let res;
-  // Con la rete lenta una lettura senza tetto teneva ferme le pagine e la prima risposta (#1094).
-  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-  let tetto = null;
+function contaLettura(esito) {
+  const C = globalThis.SN_CONTATORI_MAIN;
+  if (!C || typeof C.erroreVisto !== 'function') return;
   try {
-    res = await Promise.race([
-      fetch(url, ctrl ? { headers, signal: ctrl.signal } : { headers }),
-      new Promise((_, rifiuta) => {
-        tetto = setTimeout(() => { try { ctrl && ctrl.abort(); } catch (_) {} rifiuta(new Error('timeout')); }, timeoutLetturaMs);
-      }),
-    ]);
-  } catch (_) {
-    return { risposto: false, doc: null }; // offline, rete giù o tetto scaduto → usa i fallback
-  } finally {
-    if (tetto) clearTimeout(tetto);
-  }
-  if (res.status === 404) return { risposto: true, doc: {} };
-  if (res.status === 401 || res.status === 403) return { risposto: !tokenMancato, doc: null };
-  if (!res.ok) return { risposto: false, doc: null };
-  try {
-    const json = await res.json();
-    return { risposto: true, doc: fsDocToObject(json) };
-  } catch (_) {
-    return { risposto: false, doc: null };
-  }
+    if (esito.motivo && esito.motivo !== motivoContato) C.erroreVisto(`config:${esito.motivo}`);
+    if (esito.viaSistema && !sistemaContato) { sistemaContato = true; C.erroreVisto(`config:${globalThis.SN_CONFIG_MODELLI.SOLO_SISTEMA}`); }
+  } catch (_) {}
+  motivoContato = esito.motivo || '';
 }
 
 async function fetchDoc(docPath, idToken) {
@@ -145,17 +97,22 @@ async function refresh() {
   // Letto PRIMA del token: un rinnovo che fallisce chiude la sessione, e dopo
   // l'owner sembrerebbe uno qualunque.
   const admin = isAdminUser();
-  let dentro = false;
-  try { dentro = Boolean(auth.isSignedIn()); } catch (_) {}
   let prima = null;
   try { prima = JSON.stringify(get()); } catch (_) { prima = null; }
+
+  // Pubblico, quindi senza token: un token che il server rifiuta lasciava Filo senza modelli per mezz'ora (#3305).
+  const models = await leggiDoc(MODELS_DOC, null, { pubblico: true });
+  ultimaLettura = { motivo: models.risposto ? '' : (models.motivo || 'rete'), fine: adesso() };
+  contaLettura({ motivo: ultimaLettura.motivo, viaSistema: models.viaSistema });
+  if (models.doc) {
+    remoteModels = models.doc;
+    fonteModelli = 'rete';
+    Arrivo.salvaCopia(models.doc).catch(() => {});
+  }
+  if (models.risposto) riletture.riuscita(); else riletture.fallita();
+  let risposto = models.risposto;
   let idToken = null;
   try { idToken = await auth.getIdToken(); } catch (_) {}
-  const tokenMancato = (admin || dentro) && !idToken;
-
-  const models = await leggiDoc(MODELS_DOC, idToken, { tokenMancato });
-  if (models.doc) remoteModels = models.doc;
-  let risposto = models.risposto;
 
   if (admin && !idToken) {
     // Owner senza token: le sue chiavi non si sono potute chiedere. Si tiene
@@ -208,15 +165,35 @@ const DEFAULT_MAX_AGE_MS = 30 * 60 * 1000;
 
 // Refresh "pigro": rinfresca al massimo una volta ogni `maxAgeMs`; chi arriva mentre una lettura è in volo la aspetta.
 let rinfrescoInVolo = null;
-async function refreshIfStale(maxAgeMs = DEFAULT_MAX_AGE_MS) {
-  if (adesso() - lastFetchTs < maxAgeMs) return get();
+function rinfrescaOra() {
   if (!rinfrescoInVolo) rinfrescoInVolo = refresh().finally(() => { rinfrescoInVolo = null; });
   return rinfrescoInVolo;
+}
+async function refreshIfStale(maxAgeMs = DEFAULT_MAX_AGE_MS) {
+  if (adesso() - lastFetchTs < maxAgeMs) return get();
+  return rinfrescaOra();
+}
+
+// Dopo una lettura fallita si riprova da soli, con attese crescenti e al ritorno della rete: senza, la chat restava
+// ferma anche a rete tornata finché non si apriva la pagina Modelli (#3305).
+// Solo dentro Electron: negli unit test una rilettura partita a prova finita andrebbe sulla rete vera.
+const SENZA_RILETTURE = { fallita() {}, riuscita() {} };
+let riletture = process.versions.electron ? Arrivo.creaRiletture({ rileggi: () => rinfrescaOra() }) : SENZA_RILETTURE;
+
+// Chi sta per usare un modello senza configurazione la richiede prima di arrendersi (#3305): la chat, «Riprova».
+// Il freno tiene una raffica di chiamate su una lettura sola: chi arriva subito dopo un fallimento non riaspetta.
+const FRENO_RILETTURA_MS = 2000;
+async function rileggiSeMai() {
+  if (!configNonArrivata()) return get();
+  if (rinfrescoInVolo) return rinfrescoInVolo;
+  if (ultimaLettura.fine && adesso() - ultimaLettura.fine < FRENO_RILETTURA_MS) return get();
+  return rinfrescaOra();
 }
 
 // Per chi deve rispondere adesso (pagina Modelli, chiamate AI): con una copia già letta risponde con quella e
 // rinfresca in sottofondo, e chi ascolta `onChanged` saprà del cambio (#1094). Senza copia aspetta, col tetto della lettura.
 async function getSubito(maxAgeMs = DEFAULT_MAX_AGE_MS) {
+  assicuraCopia();
   if (adesso() - lastFetchTs < maxAgeMs) return get();
   if (remoteModels) {
     refreshIfStale(maxAgeMs).catch(() => {});
@@ -244,6 +221,7 @@ function fornitoreUsabile(nome, C = globalThis.SN_CONST || {}) {
 }
 
 function get() {
+  assicuraCopia();
   const C = globalThis.SN_CONST || {};
   const out = {
     provider: C.DEFAULT_PROVIDER || 'openrouter',
@@ -320,6 +298,9 @@ function get() {
     }
   }
 
+  // Chi dice «non posso rispondere» distingue la configurazione mai arrivata da quella senza un modello (#3305).
+  if (configNonArrivata()) out.configNonArrivata = { motivo: ultimaLettura.motivo || '' };
+
   // Il perché di ogni esclusione: sta in un campo a parte, così i client che
   // leggono solo `excludedProviders` (array di nomi) restano compatibili.
   out.excludedProviderReasons = typeof C.excludedProviderReasons === 'function'
@@ -374,53 +355,8 @@ function getPublicForAdmin() {
   };
 }
 function PL() { return globalThis.SN_PROFILO_LEGGERO || null; }
-// La soglia di partenza del modello che la corsia usa coi predefiniti: è quella che vale col campo vuoto.
-function corsiaDiSerie(eff) {
-  const CV = globalThis.SN_CORSIA_VELOCE;
-  const C = globalThis.SN_CONST;
-  if (!CV || !C) return {};
-  return { soglia: CV.sogliaDiPartenzaDelRef((eff.models || {})[C.ACTIONS.FILO_CHAT_CORSIA], eff.modelRegistry) };
-}
-// Solo un numero dentro i limiti: un valore assente vuol dire «quello di partenza del modello».
-function sogliaCorsia(o) {
-  const CV = globalThis.SN_CORSIA_VELOCE;
-  const soglia = CV ? CV.sogliaIn(o && o.soglia) : null;
-  return soglia != null ? { soglia } : {};
-}
 const PD = () => globalThis.SN_PAGINE_DELICATE || null;
-
-// Solo numeri dentro i limiti: un valore assente vuol dire «quello del codice».
-function tettiContesto(o) {
-  const FC = globalThis.SN_FILO_CONTESTO;
-  const out = {};
-  for (const k of FC ? FC.NUMERI_DEI_TETTI : []) {
-    const v = FC.numeroDelTetto(k, o && o[k]);
-    if (v != null) out[k] = v;
-  }
-  const cache = FC ? FC.durataIn(o && o.cache) : null;
-  if (cache) out.cache = cache;
-  return out;
-}
-function soglieConsiglio(o) {
-  if (!globalThis.SN_CONSIGLIO_AUTONOMIA) require('../../shared/consiglioAutonomia.js');
-  return globalThis.SN_CONSIGLIO_AUTONOMIA.pulisci(o);
-}
-function contestoDiSerie() {
-  const FC = globalThis.SN_FILO_CONTESTO;
-  return FC ? { ...FC.TETTI_DI_SERIE } : {};
-}
-
-// Solo le famiglie note, coi numeri nei limiti: un valore assente vuol dire «quello del codice».
-function tettiRisposte(o) {
-  const LR = globalThis.SN_LUNGHEZZA_RISPOSTE;
-  if (!LR) return {};
-  const pulito = LR.pulisci(o);
-  return Object.fromEntries(Object.entries(pulito).filter(([, v]) => v != null));
-}
-function risposteDiSerie() {
-  const LR = globalThis.SN_LUNGHEZZA_RISPOSTE;
-  return LR ? { ...LR.DI_SERIE } : {};
-}
+const { corsiaDiSerie, sogliaCorsia, tettiContesto, soglieConsiglio, contestoDiSerie, tettiRisposte, risposteDiSerie } = require('./defaultsNumeri');
 
 async function patchDoc(docPath, fields, mask, idToken) {
   const qs = mask.map((m) => `updateMask.fieldPaths=${encodeURIComponent(m)}`).join('&');
@@ -1039,12 +975,18 @@ module.exports = {
   refresh,
   refreshIfStale,
   getSubito,
+  rileggiSeMai,
+  configNonArrivata,
+  fonteModelli: () => fonteModelli,
   DEFAULT_MAX_AGE_MS,
-  TIMEOUT_LETTURA_MS,
-  _setTimeoutLettura: (ms) => { timeoutLetturaMs = Number.isFinite(ms) && ms > 0 ? ms : TIMEOUT_LETTURA_MS; },
+  TIMEOUT_LETTURA_MS: FsDoc.TIMEOUT_LETTURA_MS,
+  _setTimeoutLettura: FsDoc._setTimeoutLettura,
   // L'orologio si sostituisce solo nei test: far scadere una mezz'ora
   // aspettandola davvero non è una prova che si possa correre.
   _setAdesso: (fn) => { adesso = typeof fn === 'function' ? fn : Date.now; },
+  // Solo i test: chi riceve gli esiti delle letture (le riletture in sottofondo), e lo stato di partenza delle copie.
+  _setRiletture: (r) => { riletture = r && typeof r.fallita === 'function' ? r : SENZA_RILETTURE; },
+  _azzeraCopie: () => { remoteModels = null; fonteModelli = ''; copiaCaricata = false; ultimaLettura = { motivo: '', fine: 0 }; lastFetchTs = 0; },
   update,
   getAutomationGate,
   setAutomationGate,

@@ -198,6 +198,8 @@ require(path.join(SHARED, 'osservaScheda.js'));  // #2876 — la scheda osservat
 require(path.join(SHARED, 'osservaChat.js'));  // #2984 — le app di messaggi osservate chat per chat (logica pura)
 require(path.join(SHARED, 'zoomPagina.js'));  // zoom della pagina: passo, limiti, livello↔percentuale (una regola sola per tasti e chat)
 require(path.join(SHARED, 'cambi.js'));  // #867 — i cambi di stato come eventi del filo: frasi, confronto, annullo (logica pura)
+require(path.join(SHARED, 'configModelli.js'));  // #3305 — la configurazione dei modelli che non arriva: motivi e frase
+require(path.join(SHARED, 'firestoreValori.js'));  // #3305 — i valori dei documenti Firestore, per l'app e la pubblicazione
 require(path.join(SHARED, 'vociImpostazioni.js'));  // #949 — le voci delle pagine delle impostazioni: cosa legge e cambia la chat
 require(path.join(SHARED, 'registroPerChat.js'));  // #1602 — il registro dei modelli come lo legge la chat
 require(path.join(SHARED, 'ttsChunk.js'));

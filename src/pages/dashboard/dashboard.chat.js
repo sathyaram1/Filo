@@ -536,16 +536,39 @@ async function refreshLive() {
 // ===== Suggerimenti, e la frase quando Filo non ha un modello =====
 // Aprendosi la home non chiama il modello (#869): i suggerimenti sono quelli dell'ultima volta che Filo ha scritto.
 // Senza un modello servibile la frase che dice perché, con la strada ai Crediti, sta in fondo al filo.
-function mostraSenzaModello(testo) {
-  homeMessageEl.textContent = testo || '';
+// `spiega`: la parola della frase che porta il perché al passaggio (la configurazione dei modelli non arrivata, #3305).
+// `configAssente`: la frase dice «riprova», quindi accanto c'è il tasto che rilegge subito la configurazione.
+function mostraSenzaModello(testo, spiega = null, configAssente = false) {
+  if (testo && spiega && self.SN_SPIEGAZIONI?.testoCon) homeMessageEl.replaceChildren(self.SN_SPIEGAZIONI.testoCon(document, testo, spiega));
+  else homeMessageEl.textContent = testo || '';
+  if (testo && configAssente) homeMessageEl.appendChild(tastoRiprovaConfigurazione());
   homeMessageEl.hidden = !testo;
+}
+function tastoRiprovaConfigurazione() {
+  const row = document.createElement('div');
+  row.className = 'dash-bubble-actions';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'dash-action-btn';
+  btn.textContent = '↻ Riprova';
+  btn.title = 'Scarica di nuovo l\'elenco dei modelli';
+  // La lettura chiesta a mano non ha il freno delle riletture automatiche: la fa la stessa richiesta della pagina Modelli.
+  btn.addEventListener('click', async () => {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try { await send({ type: MSG.DEFAULT_MODELS_PUBLIC }); } catch (_) {}
+    await aggiornaDashboardInSilenzio().catch(() => {});
+    btn.disabled = false;
+  });
+  row.appendChild(btn);
+  return row;
 }
 async function loadDashboard({ force = false } = {}) {
   const giro = ++giroDashboard;
   renderSuggestions({ pronti: false });
   const r = await send({ type: MSG.FILO_GENERATE_DASHBOARD, force });
   if (giro !== giroDashboard) return;
-  mostraSenzaModello(r?.ok && r.senzaChiave ? r.message : '');
+  mostraSenzaModello(r?.ok && r.senzaChiave ? r.message : '', r?.spiega, r?.configAssente);
   if (!force && spinteDashboard) { renderSuggestions(); return; }
   suggestions = (r?.ok && Array.isArray(r.suggestions)) ? r.suggestions : [];
   suggerimentiDel = r?.ok ? r.ts || null : null;
@@ -559,7 +582,7 @@ async function aggiornaDashboardInSilenzio() {
   const giro = giroDashboard;
   const r = await send({ type: MSG.FILO_GENERATE_DASHBOARD });
   if (giro !== giroDashboard || !r?.ok) return;
-  mostraSenzaModello(r.senzaChiave ? r.message : '');
+  mostraSenzaModello(r.senzaChiave ? r.message : '', r.spiega, r.configAssente);
   const nuovi = Array.isArray(r.suggestions) ? r.suggestions : [];
   if (JSON.stringify(nuovi) === JSON.stringify(suggestions)) return;
   suggestions = nuovi;

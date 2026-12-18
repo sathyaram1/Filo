@@ -365,6 +365,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       return r;
     }
     const err = makeBubble({ role: 'filo', text: (invito && invito.message) || r?.error || 'Errore.' });
+    // #3305 — una parola dell'errore porta il perché al passaggio (la configurazione dei modelli non arrivata).
+    if (!invito && r?.spiega && self.SN_SPIEGAZIONI?.testoCon) err.replaceChildren(self.SN_SPIEGAZIONI.testoCon(document, r.error, r.spiega));
     // #360 — la bolla d'errore dice "riprova": darglielo da fare a mano
     // (riscrivere la domanda) è attrito inutile. Il tasto rimanda LO STESSO
     // messaggio, come il "Riprova" della pagina d'errore di una scheda.
@@ -375,7 +377,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     retry.className = 'dash-action-btn';
     retry.textContent = '↻ Riprova';
     retry.title = 'Rimanda lo stesso messaggio';
-    retry.addEventListener('click', () => retryTurn(err, { userMessage, images, internal, ...(dopoOk ? { dopoOk } : {}), ...(rispostaA ? { rispostaA } : {}), composizione }));
+    retry.addEventListener('click', () => retryTurn(err, { userMessage, images, internal, ...(dopoOk ? { dopoOk } : {}), ...(rispostaA ? { rispostaA } : {}), composizione }, Boolean(r?.configAssente)));
     // #598 — senza nessuna chiave «Riprova» non porta da nessuna parte: la
     // strada è la pagina Crediti, e sta qui sotto, non in un menu. Lo stesso
     // quando il servizio ha rifiutato la chiave (#629): è lì che si cambia.
@@ -388,7 +390,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // scritto qui: un ostacolo nuovo restava col solo «Riprova», che finché
     // l'ostacolo c'è rimanda sempre la stessa risposta (#663).
     const CE = window.SN_CHAT_ERRORS;
-    const pagina = CE?.rimedioPagina ? CE.rimedioPagina({ code: r?.code, keyRefused, maxTokens: r?.maxTokens, finishReason: r?.finishReason, reason: r?.reason }) : null;
+    const pagina = CE?.rimedioPagina ? CE.rimedioPagina({ code: r?.code, keyRefused, maxTokens: r?.maxTokens, finishReason: r?.finishReason, reason: r?.reason, configAssente: r?.configAssente }) : null;
     // Il tasto in evidenza è quello che toglie l'ostacolo (#828.1): finché c'è, «Riprova» rimanda lo stesso messaggio
     // allo stesso muro, e resta accanto per dopo, quando l'ostacolo è tolto.
     // #1596 — finestra piena anche dopo i tagli: lo stesso messaggio, qui, sbatte di nuovo contro lo stesso limite; in
