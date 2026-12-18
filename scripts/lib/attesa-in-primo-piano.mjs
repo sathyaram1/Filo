@@ -168,10 +168,13 @@ export function aspettaDelMessaggio(testo, idChiamata) {
  * Se la chiamata è un aspetta che nel suo messaggio ne segue un altro: { posizione, totale }, o null. Il primo passa:
  * le chiamate di un messaggio girano una dopo l'altra, e da solo sta sotto il tetto (#3262).
  */
-export function aspettaNelMessaggio(input, leggi = codaDelFile) {
+export function aspettaNelMessaggio(input, leggi = codaDelFile, elenca = sottoAgentiRecenti) {
   const id = input && typeof input.tool_use_id === 'string' ? input.tool_use_id : '';
   if (!id) return null;
-  for (const percorso of transcriptDaLeggere(input)) {
+  const visti = new Set();
+  for (const percorso of [...transcriptDaLeggere(input), ...elenca(input)]) {
+    if (visti.has(percorso)) continue;
+    visti.add(percorso);
     const ids = aspettaDelMessaggio(leggi(percorso), id);
     if (!ids) continue;
     const posizione = ids.indexOf(id) + 1;
