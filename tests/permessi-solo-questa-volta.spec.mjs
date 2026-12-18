@@ -128,8 +128,19 @@ test('«Consenti sempre» dal tasto destro concede e si ricorda: la pagina ricar
   await expect(barra.getByRole('button', { name: 'Solo questa volta', exact: true })).toBeEnabled();
   await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
   const menu = await popupCon(app, 'Il microfono serve per');
-  console.log('VOCI', JSON.stringify(await menu.evaluate(() => [...document.querySelectorAll('button')].map((b) => [b.className, b.getAttribute('aria-label'), b.textContent.trim()]))));
-  await premi(menu, 'Consenti sempre');
+  // «Consenti sempre» ha lo stesso disegno di «Consenti solo questa volta»: sta fra le sue varianti, col tasto destro.
+  await menu.evaluate(() => document.querySelector('[aria-label="Consenti solo questa volta"]')
+    .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
+  let sub = null;
+  await expect.poll(async () => {
+    for (const w of app.windows()) {
+      try {
+        if (await w.evaluate(() => [...document.querySelectorAll('button.item')].some((b) => (b.getAttribute('aria-label') || b.textContent.trim()) === 'Consenti sempre'))) { sub = w; return true; }
+      } catch (_) {}
+    }
+    return false;
+  }, { timeout: 8000, message: 'le varianti hanno «Consenti sempre»' }).toBe(true);
+  await premi(sub, 'Consenti sempre');
   await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['concesso']);
   await expect(barra).toBeHidden();
   await expect.poll(async () => (await scelteDi(shell, await attiva(shell))).length, { message: 'il sì sta fra le scelte del sito' }).toBeGreaterThan(0);
