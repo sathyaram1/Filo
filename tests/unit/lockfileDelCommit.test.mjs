@@ -182,7 +182,7 @@ test('sporcoSoloDalLockfile: vale solo per righe tutte del lockfile in cima al p
 test('orchestratore e sessione di un feedback rimettono il lockfile dopo il setup e prima del rebase', () => {
   for (const f of ['orchestrator.md', 'sessione.md']) {
     const t = espandiInclusioni(readFileSync(join(RUOLI, f), 'utf8'), RUOLI).replace(/\s+/g, ' ');
-    const setup = t.search(/install con skip del binario Electron/);
+    const setup = t.search(/npm ci --prefer-offline/);
     const passo = t.indexOf('node scripts/dispatch.mjs --rimetti-lockfile');
     const rebase = t.indexOf('git rebase origin/main');
     const biglietto = t.indexOf('node scripts/routine-channel.mjs ticket');
