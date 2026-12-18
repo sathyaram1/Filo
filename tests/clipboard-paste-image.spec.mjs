@@ -8,7 +8,7 @@
 // quando l'utente fa Ctrl+V su un'immagine.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriCronologia } from './helpers/cronologiaAppunti.mjs';
+import { apriCronologia, cliccaNellaCronologia } from './helpers/cronologiaAppunti.mjs';
 
 async function newtabPage(app) {
   const deadline = Date.now() + 10_000;
