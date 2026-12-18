@@ -31,6 +31,13 @@
   // «Discussione sulla coscienza e…» dove ci sarebbe stato tutto.
   const TITLE_MAX = 80;
 
+  // Un messaggio come si legge fuori dalla bolla: senza i marcatori delle spiegazioni (SN_MARKDOWN, #2388).
+  function leggibile(text) {
+    if (!global.SN_MARKDOWN && typeof require === 'function') { try { require('./filoMarkdown.js'); } catch (_) {} }
+    const M = global.SN_MARKDOWN;
+    return M && typeof M.senzaSpiegazioni === 'function' ? M.senzaSpiegazioni(text) : String(text == null ? '' : text);
+  }
+
   // ── Titolo di ripiego ────────────────────────────────────────────────────
   // Quando il modello non c'è (nessuna chiave, limite di spesa raggiunto, rete
   // assente) la chat NON resta senza nome: prende il primo messaggio
