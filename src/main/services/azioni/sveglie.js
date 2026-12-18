@@ -107,7 +107,7 @@ async function preparaSveglieToccate(action, { sender, confirmed }) {
     const visti = confirmed ? bersagliMostrati(sender, action) : null;
     const targets = visti && Array.isArray(visti.targetIds)
       ? list.filter((t) => visti.targetIds.includes(t.id))
-      : FiloMem.resolveTimerRefs(list, timerRefOf(action));
+      : bersagliDi(list, action);
     action._targets = targets.map(describeTimerEntry);
     action._targetIds = targets.map((t) => t.id);
   } catch (_) {}
