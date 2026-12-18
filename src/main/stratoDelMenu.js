@@ -477,7 +477,9 @@ class StratoDelMenu {
     const vista = this._vista();
     if (!vista || !this.pronta) return false;
     this._segui(wc);
-    this.aperto = { wc, punto: p, area, seq: ++this.seq };
+    const aveva = !!(this.aperto && this.aperto.pannelli.length);
+    this.aperto = { wc, punto: p, area, seq: ++this.seq, pannelli: [] };
+    if (aveva) this._avvisaZone();
     vista.setBounds(area);
     this.inCima();
     vista.setVisible(true);
