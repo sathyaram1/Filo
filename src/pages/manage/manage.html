@@ -890,8 +890,12 @@
     .mg-and-pila { display: flex; flex-direction: column; border-radius: 3px 3px 0 0; overflow: hidden; }
     .mg-and-seg { display: block; min-height: 1px; opacity: 0.88; transition: opacity calc(0.12s * var(--sn-motion, 1)); }
     .mg-and-seg:hover { opacity: 1; filter: brightness(1.08); }
-    /* Un giorno con la fotografia ma a zero: la tacca alla base, come nel grafico degli arrivi. */
+    /* Un giorno a zero: una tacca alla base, che tiene il suo posto nella scala del tempo senza sembrare un uno. */
     .mg-and-zero { height: 2px; background: var(--sn-muted); opacity: 0.3; border-radius: 1px; }
+    /* Un giorno degli arrivi si apre sulle segnalazioni che conta; a zero non finge di farlo. */
+    .mg-and-col[data-and-arrivo][role="button"] { cursor: pointer; }
+    .mg-and-col[data-and-arrivo][role="button"]:hover .mg-and-seg { opacity: 1; }
+    .mg-and-col[data-and-arrivo]:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; border-radius: 3px; }
     .mg-and-eta { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
     .mg-and-eta polyline { fill: none; stroke: var(--sn-fg); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0.75; }
     .mg-and-asse { display: flex; justify-content: space-between; font-size: 11px; color: var(--sn-muted); margin-top: 5px; }
