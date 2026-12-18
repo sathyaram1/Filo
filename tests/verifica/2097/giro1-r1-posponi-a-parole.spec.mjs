@@ -20,7 +20,8 @@ const restano = (app) => app.evaluate(async () => Object.fromEntries(((await glo
 // Quello che il modello legge di timer e sveglie: dice quale suona, e come si chiama?
 const ilModelloVedeChiSuona = (app) => app.evaluate(async () => {
   const S = globalThis.SN_FILO_STATE;
-  const testo = S.renderForPrompt(await S.assemble());
+  const a = await S.assemble();
+  const testo = S.renderForPrompt(a && a.time ? a : (a.state || a));
   return testo.split('\n').some((r) => r.includes('Pasta') && /suona|scadut|squill/i.test(r));
 });
 
