@@ -305,6 +305,8 @@ test('#3115 — i grafici giorno per giorno si leggono su scuro e su chiaro, in 
     expect(pallino).toBe(colori[0]);
     await sezione.scrollIntoViewIfNeeded();
     await sezione.screenshot({ path: `tests/.shots/3115-andamento-numeri-${tema}.png` });
+    // La scheda intera, per contare cosa c'è prima e dopo un cambio (spec-su-main).
+    await page.locator('#mgFsBody').screenshot({ path: `tests/.shots/3115-scheda-${tema}.png` });
     await page.locator('[data-and-pct="priorita"]').click();
     await page.locator('[data-and-pct="arrivi"]').click();
     await sezione.screenshot({ path: `tests/.shots/3115-andamento-percentuali-${tema}.png` });
