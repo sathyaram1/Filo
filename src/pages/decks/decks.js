@@ -23,87 +23,28 @@
   let decks = [];        // cache della lista per la libreria
   let current = null;    // mazzo aperto nel builder
 
-  // Layout del Builder (§2): tre colonne a larghezza FISSA, nessun resize automatico.
-  // L'unico resize è il trascinamento dei divisori; le larghezze si persistono.
-  const LAYOUT_KEY = window.SN_CONST.STORAGE_KEYS.DECKS_UI;
-  // Colonne esterne FISSE (chat a sinistra, dettaglio a destra), colonna del MAZZO al
-  // centro flessibile: il dettaglio resta di dimensione sana anche a piena larghezza.
-  const LAYOUT_DEFAULT = { leftW: 340, rightW: 340, module: 'default' };
-  const LAYOUT_MIN = { leftW: 260, rightW: 280 };
-  const CENTER_MIN = 260; // il mazzo (colonna flessibile) non deve sparire
-  let layout = { ...LAYOUT_DEFAULT };
+  // Layout del Builder (§2): tre colonne a larghezza FISSA, nessun resize automatico; l'unico resize è il
+  // trascinamento dei divisori, e le larghezze si persistono. Colonne esterne fisse (chat a sinistra, dettaglio a
+  // destra), il MAZZO al centro flessibile: il dettaglio resta di dimensione sana anche a piena larghezza.
+  const colonne = window.SN_PANE_LAYOUT.colonne({
+    griglia: $('builderGrid'),
+    chiave: window.SN_CONST.STORAGE_KEYS.DECKS_UI,
+    predefinite: { leftW: 340, rightW: 340, module: 'default' },
+    minimi: { leftW: 260, rightW: 280 },
+    minCentro: 260, // il mazzo (colonna flessibile) non deve sparire
+    divisore: 6,
+    presa: { leftW: 0, rightW: 6 },
+    classeTrascina: 'dragging',
+    // Il builder ancora nascosto non ha larghezza: si misura sulla finestra.
+    larghezzaDiRiserva: () => window.innerWidth,
+    leggiAltro: (saved, l) => { if (DETAIL_MODULES[saved.module]) l.module = saved.module; },
+  });
+  const layout = colonne.layout;
+  const applyLayout = colonne.applica;
+  const loadLayout = colonne.carica;
+  const persistLayout = colonne.salva;
+  const wireDividers = () => colonne.collegaDivisori($('dividerLeft'), $('dividerRight'));
   let datiImportati = Promise.resolve();
-
-  // Le preferenze salvate ristrette allo spazio reale: il centro tiene sempre CENTER_MIN.
-  // NON tocca `layout`: riallargando la finestra tornano le misure scelte.
-  function effectiveWidths() {
-    const grid = $('builderGrid');
-    const avail = (grid && grid.clientWidth) || window.innerWidth || 0;
-    const { left, right } = window.SN_PANE_LAYOUT.fitWidths({
-      avail, gutters: 12,
-      left: layout.leftW, right: layout.rightW,
-      minLeft: LAYOUT_MIN.leftW, minRight: LAYOUT_MIN.rightW, minCenter: CENTER_MIN,
-    });
-    return { leftW: left, rightW: right };
-  }
-
-  function applyLayout() {
-    const grid = $('builderGrid');
-    if (!grid) return;
-    const { leftW, rightW } = effectiveWidths();
-    // minmax(0, 1fr) sul centro: può stringersi fino a 0 invece di forzare la larghezza
-    // minima del contenuto e far traboccare le colonne laterali fuori dal riquadro.
-    grid.style.gridTemplateColumns =
-      `${leftW}px 6px minmax(0, 1fr) 6px ${rightW}px`;
-  }
-
-  async function loadLayout() {
-    try {
-      const res = await chrome.storage.local.get(LAYOUT_KEY);
-      const saved = res && res[LAYOUT_KEY];
-      if (saved && typeof saved === 'object') {
-        layout.leftW = Math.max(LAYOUT_MIN.leftW, Number(saved.leftW) || LAYOUT_DEFAULT.leftW);
-        // Un layout salvato senza `rightW` riparte dal default.
-        layout.rightW = Math.max(LAYOUT_MIN.rightW, Number(saved.rightW) || LAYOUT_DEFAULT.rightW);
-        if (DETAIL_MODULES[saved.module]) layout.module = saved.module;
-      }
-    } catch (_) {}
-    applyLayout();
-  }
-
-  function persistLayout() {
-    chrome.storage.local.set({ [LAYOUT_KEY]: { ...layout } }).catch?.(() => {});
-  }
-
-  // Trascinamento dei divisori: larghezza live, persistita al rilascio. Oltre al minimo
-  // della colonna si clampa perché il mazzo al centro mantenga sempre CENTER_MIN.
-  function wireDivider(el, prop, computeW) {
-    el.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-      el.classList.add('dragging');
-      const move = (ev) => {
-        const rect = $('builderGrid').getBoundingClientRect();
-        const other = prop === 'leftW' ? layout.rightW : layout.leftW;
-        const maxW = Math.max(LAYOUT_MIN[prop], rect.width - 12 - other - CENTER_MIN);
-        let w = Math.round(computeW(ev, rect));
-        w = Math.min(maxW, Math.max(LAYOUT_MIN[prop], w));
-        if (w !== layout[prop]) { layout[prop] = w; applyLayout(); }
-      };
-      const up = () => {
-        el.classList.remove('dragging');
-        document.removeEventListener('mousemove', move);
-        document.removeEventListener('mouseup', up);
-        persistLayout();
-      };
-      document.addEventListener('mousemove', move);
-      document.addEventListener('mouseup', up);
-    });
-  }
-
-  function wireDividers() {
-    wireDivider($('dividerLeft'), 'leftW', (ev, rect) => ev.clientX - rect.left);
-    wireDivider($('dividerRight'), 'rightW', (ev, rect) => rect.right - ev.clientX - 6);
-  }
 
   function parseRoute() {
     const h = (location.hash || '#/').replace(/^#/, '');
