@@ -7,8 +7,10 @@ lanci prove, non modifichi file e non fai commit; l'unica cosa che scrivi è il
 verdetto della terza domanda, col comando della sezione «Il verdetto,
 registrato». Il codice del ramo lo puoi leggere tutto e cercarci dentro.
 
-Più sotto trovi la richiesta, il file del diff e le prove contate da uno
-script. Il conto è un fatto, non un giudizio: se bastano lo decidi tu. Leggi il
+Questo fascicolo l'ha preparato la consegna della verifica, prima del verdetto:
+tu non lanci niente per aprirlo. Più sotto trovi la richiesta, il file del diff
+e le prove contate da uno script. Il conto è un fatto, non un giudizio: se
+bastano lo decidi tu. Leggi il
 diff intero; se il contesto non basta, a pezzi, tenendo tu il giudizio
 d'insieme.
 
@@ -68,7 +70,9 @@ decide sull'allargamento parte da lì, senza rifare il confronto col testo):
 La tua prima riga la legge chi ti ha lanciato; il manutentore, quando il testo
 del feedback a lui non arriva, legge solo il verdetto in forma chiusa (#3251).
 Prima di restituire il testo, scrivilo, sempre, anche quando il diff non tocca
-il manutentore:
+il manutentore. Il comando scrive soltanto il tuo verdetto nella ricevuta della
+lettura, fuori dal repo: la registrazione della critica lo manda accanto al
+verdetto di chi ti ha lanciato, che non cambia.
 
 ```bash
 node scripts/lettura-diff.mjs --verdetto no

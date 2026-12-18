@@ -12,7 +12,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import {
-  FILE_DIFF, FILE_DIFF_SERVER, letturaMancante, letturaPerIlServer, leggiRichiesta, leggiRicevuta, richiestaDalPayload, righeNumstat, scriviRichiesta,
+  FILE_DIFF, FILE_DIFF_SERVER, FILE_FASCICOLO, letturaMancante, letturaPerIlServer, leggiRichiesta, leggiRicevuta, richiestaDalPayload, righeNumstat, scriviRichiesta,
   segnaVerdetto, VERDETTI_LETTURA, verdettoLettura, vociConPercorsoPrima,
 } from '../../scripts/lib/lettura-diff.mjs';
 import { cartellaConsegna } from '../../scripts/lib/consegna-file.mjs';
@@ -153,7 +153,7 @@ test('il verdetto sul manutentore: solo valori dell’elenco e nomi dal codice, 
   const { casa, base } = ramoDiLavoro();
   t.after(() => togliCartella(casa));
   t.after(() => togliCartella(cartellaConsegna(casa)));
-  assert.match(segnaVerdetto(casa, { verdetto: 'no', voci: [] }), /non è stata aperta/, 'senza lettura il verdetto non ha dove andare');
+  assert.match(segnaVerdetto(casa, { verdetto: 'no', voci: [] }), /non è stato preparato/, 'senza lettura il verdetto non ha dove andare');
   scriviRichiesta(casa, { ramo: 'worker/1363', richiesta: RICHIESTA });
   assert.equal(leggi(casa, ['--base', base]).status, 0);
   const rifiuto = leggi(casa, ['--verdetto', 'oltre']);
@@ -162,7 +162,7 @@ test('il verdetto sul manutentore: solo valori dell’elenco e nomi dal codice, 
   assert.equal(letturaPerIlServer(leggiRicevuta(casa)), null, 'un verdetto rifiutato non entra nella ricevuta');
   const scritto = leggi(casa, ['--verdetto', 'oltre', '--voci', 'l4.elenco,testoLibero']);
   assert.equal(scritto.status, 0, scritto.stderr);
-  assert.match(scritto.stdout, /Verdetto scritto: oltre \(l4\.elenco, testoLibero\)/);
+  assert.match(scritto.stdout, /Verdetto della lettura scritto: oltre \(l4\.elenco, testoLibero\)/);
   assert.deepEqual(letturaPerIlServer(leggiRicevuta(casa)), { verdetto: 'oltre', voci: ['l4.elenco', 'testoLibero'] });
   assert.equal(leggi(casa, ['--voci', 'x']).status, 1, '--voci da solo non scrive niente');
   assert.deepEqual(letturaPerIlServer({ verdetto: 'no', voci: [], shaServer: 'a'.repeat(40) }), { verdetto: 'no', voci: [], shaServer: 'a'.repeat(40) });
@@ -369,7 +369,9 @@ test('i testi: la verifica piena lancia la lettura, chiusura e chi risolve si fa
   const verifica = ruolo('verifier.md');
   assert.match(verifica, /## La lettura del diff, dopo il tuo verdetto/);
   assert.match(verifica, /`subagent_type: routine-lettura`/);
-  assert.match(verifica, /> Lancia `node scripts\/lettura-diff\.mjs`/, 'il comando si riscrive verso gli strumenti fissati');
+  assert.match(verifica, /col prompt del blocco «La lettura del diff, già pronta»/, '#3416: il prompt e il fascicolo li dà la consegna');
+  assert.doesNotMatch(verifica, /diventa il ruolo che ti stampa/, '#3416: il lettore non lancia un comando per aprire la lettura');
+  assert.match(ruolo('verifier-lettura.md'), /il prompt che trovi intero in fondo a questo ruolo, nel blocco «La lettura del diff, già pronta»/);
   assert.match(verifica, /Il diff tu continui a non vederlo/);
   for (const n of ['verifier-chiusura.md', 'resolver.md', 'resolver-ripresa.md', 'lettura-diff.md']) {
     assert.match(ruolo(n), /\*\*Un conto, un posto\.\*\*[\s\S]*\*\*Prove che bastano\.\*\*/, n);
@@ -416,16 +418,16 @@ test('in locale come in cloud: start lascia la richiesta, la critica aspetta la 
   t.after(() => togliCartella(cartellaConsegna(casa)));
   const env = { ...ENV, FILO_REPO_ROOT: casa, FILO_ROUTINE_CONFIG_URL: finto.url, FILO_ADMIN_ID_TOKEN: 'finto-id-token' };
   const vl = (...a) => spawnSync(process.execPath, [resolve(REPO, 'scripts', 'verify-local.mjs'), ...a], { cwd: casa, env, encoding: 'utf8' });
+  g('remote', 'add', 'origin', casa);
   const avvio = vl('start', 'Il riquadro della risposta esce dal fondo della finestra.');
   assert.equal(avvio.status, 0, avvio.stderr);
   assert.equal(leggiRichiesta(casa, { ramo: 'worker/1363' }).richiesta, 'Il riquadro della risposta esce dal fondo della finestra.');
+  // #3416: start prepara anche il fascicolo, e il compito dà il prompt del lettore che lo nomina.
+  const fascicolo = join(cartellaConsegna(casa), FILE_FASCICOLO);
+  assert.match(avvio.stdout, /## La lettura del diff, già pronta/);
+  assert.ok(avvio.stdout.includes(fascicolo), avvio.stdout.slice(-800));
+  assert.match(readFileSync(fascicolo, 'utf8'), /Il riquadro della risposta esce dal fondo della finestra\./);
   const critica = 'Provato il riquadro in fondo alla finestra, da tasto destro e scorciatoia, con risposte lunghe: resta dentro.';
-  const fermo = vl('critica', critica);
-  assert.equal(fermo.status, 1);
-  assert.match(fermo.stderr, /manca la lettura del diff/);
-  const lettura = spawnSync(process.execPath, [resolve(REPO, 'scripts', 'lettura-diff.mjs'), '--base', g('rev-parse', 'main')], { env, encoding: 'utf8' });
-  assert.equal(lettura.status, 0, lettura.stderr);
-  assert.match(lettura.stdout, /Il riquadro della risposta esce dal fondo della finestra\./);
   // #3251: letta, la lettura scrive il suo verdetto; senza, la critica aspetta ancora.
   const senzaVerdetto = vl('critica', critica);
   assert.equal(senzaVerdetto.status, 1);
