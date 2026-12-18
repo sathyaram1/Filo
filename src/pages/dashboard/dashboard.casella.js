@@ -315,18 +315,29 @@ function ensureLightbox() {
   document.body.appendChild(lightboxEl);
   return lightboxEl;
 }
+// La foto ingrandita ha gli strumenti sul bordo destro (#2347): il pannello c'è finché la foto è aperta.
+let fotoLightbox = null;
 function openLightbox(src, fila = null) {
   const el = ensureLightbox();
-  el.querySelector('img').src = src;
+  const img = el.querySelector('img');
+  img.src = src;
   filaLightbox = Array.isArray(fila) && fila.length > 1 && fila.includes(src) ? fila.slice() : [];
   el.classList.add('open');
+  if (!fotoLightbox && window.SN_FOTO_VISTA) fotoLightbox = window.SN_FOTO_VISTA.crea();
+  if (fotoLightbox) fotoLightbox.apri({ src, img, nome: img.alt });
+}
+// L'indirizzo della foto aperta: quello che si vede può essere l'anteprima ritoccata.
+function srcLightbox() {
+  const img = lightboxEl && lightboxEl.querySelector('img');
+  return img ? (img.dataset.originale || img.getAttribute('src') || '') : '';
 }
 function closeLightbox() {
   if (!lightboxEl) return;
   filaLightbox = [];
   lightboxEl.classList.remove('open');
+  if (fotoLightbox) fotoLightbox.chiudi();
   const img = lightboxEl.querySelector('img');
-  if (img) img.removeAttribute('src');
+  if (img) { img.removeAttribute('src'); delete img.dataset.originale; }
 }
 function attachImageLightbox(img, src) {
   img.style.cursor = 'zoom-in';

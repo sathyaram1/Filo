@@ -606,16 +606,30 @@ let lightboxEl = null;
 let filaLightbox = [];
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && lightboxEl?.classList.contains('open')) {
+    // Esc chiude prima gli strumenti della foto aperti sopra di lei, poi la foto.
+    const p = fotoLightbox && fotoLightbox.pannello();
+    if (p && p.aperto() && !p.bloccato()) return;
     e.preventDefault();
     closeLightbox();
     return;
   }
+  // Le frecce su un cursore degli strumenti lo muovono, non cambiano foto.
+  if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
   if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && filaLightbox.length && lightboxEl?.classList.contains('open')) {
     e.preventDefault();
     const n = filaLightbox.length;
-    const i = filaLightbox.indexOf(lightboxEl.querySelector('img').getAttribute('src'));
+    const i = filaLightbox.indexOf(srcLightbox());
     openLightbox(filaLightbox[(Math.max(0, i) + (e.key === 'ArrowRight' ? 1 : n - 1)) % n], filaLightbox);
   }
+});
+// «Modifica la foto» dal tasto destro su una foto della chat o su quella ingrandita (#2347): ingrandita qui, con gli strumenti.
+document.addEventListener('filo-ritocca', (e) => {
+  const img = e.target;
+  if (!img || img.tagName !== 'IMG' || !img.closest('.dash-bubble, #lightbox')) return;
+  e.preventDefault();
+  if (!img.closest('#lightbox')) openLightbox(img.currentSrc || img.src);
+  const p = fotoLightbox && fotoLightbox.pannello();
+  if (p) p.apri('tasto');
 });
 
 // Il tasto che aspetta le immagini (#1623.4): un clic annulla l'invio chiesto, e il messaggio resta nel campo.

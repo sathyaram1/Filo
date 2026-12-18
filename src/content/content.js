@@ -2605,6 +2605,7 @@
     const a = azioniDellImmagine(imgEl);
     suOggetto(azioni, 'save', 'immagine', { label: I18n.t('menu_save_image_as'), onClick: a.save, azione: 'copy-download-image' });
     suOggetto(azioni, 'copy', 'immagine', { label: I18n.t('menu_copy_image'), onClick: a.copy, azione: 'copy-download-image' });
+    suOggetto(azioni, 'edit', 'immagine', { label: I18n.t('menu_edit_image'), onClick: a.edit, azione: 'foto-ritocco' });
     suOggetto(azioni, 'share', 'indirizzoImmagine', { label: I18n.t('menu_share_image_link'), onClick: a.shareLink, azione: 'share-copy-link' });
     suOggetto(azioni, 'search', 'immagine', { label: I18n.t('menu_search_image'), onClick: a.search, azione: 'search-image' });
     suOggetto(azioni, 'transcribe', 'immagine', { label: I18n.t('menu_transcribe'), onClick: a.transcribe, azione: 'ocr' });
@@ -2637,7 +2638,22 @@
       ...(fuori ? { shareLink: () => Actions.copiaIndirizzoImmagine(fuori, { condividi: true }), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
       transcribe: () => Actions.transcribeImage(imgEl),
       ask: () => chiediDellImmagine(imgEl),
+      edit: () => modificaFoto(imgEl),
     };
+  }
+
+  // «Modifica» su una foto (#2347): una pagina di Filo che ha già gli strumenti per lei (la home ingrandita, l'Editor) la
+  // prende lì annullando l'evento; altrove la foto si apre nella pagina delle foto, coi suoi byte.
+  async function modificaFoto(imgEl) {
+    if (location.protocol === 'filo:' && !imgEl.dispatchEvent(new CustomEvent('filo-ritocca', { bubbles: true, cancelable: true }))) return;
+    const src = imgEl.currentSrc || imgEl.src;
+    let dataUrl = '';
+    try { dataUrl = await Actions.scaricaImmagine(src, imgEl); } catch (_) {}
+    if (!/^data:image\//i.test(dataUrl)) { Popup.showToast(I18n.t('menu_image_unreadable')); return; }
+    let nome = imgEl.getAttribute('alt') || '';
+    try { if (/^https?:|^filo:|^file:/i.test(src)) nome = nome || decodeURIComponent(new URL(src).pathname.split('/').pop() || ''); } catch (_) {}
+    const r = await chrome.runtime.sendMessage({ type: MSG.FOTO_APRI, dataUrl, nome: nome.slice(0, 200) }).catch(() => null);
+    if (!r || !r.ok) Popup.showToast((r && r.frase) || I18n.t('menu_edit_image_failed'));
   }
   function azioniDelLink(linkEl) {
     // Un collegamento scritto da un modello di Filo si apre e si scarica solo dal main, dopo la porta delle uscite (#810).

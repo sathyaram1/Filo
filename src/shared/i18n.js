@@ -182,6 +182,8 @@
     menu_record_stop: 'Ferma la registrazione',
     menu_on_screen_keyboard: 'Tastiera su schermo',
     menu_transcribe: 'Trascrivi',
+    menu_edit_image: 'Modifica la foto',
+    menu_edit_image_failed: 'Non sono riuscito ad aprire la foto: riprova dal tasto destro',
     region_select_hint: 'Trascina per selezionare una regione · Esc per annullare',
     trascrivi_leggo: 'Leggo il testo…',
     trascrivi_copia_tutto: 'Copia tutto',
