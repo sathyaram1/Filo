@@ -940,6 +940,14 @@
         let arrivata = false;
         let approfondita = false;
         let staccaSpiegazioni = null;
+        // «Spiegami di più» su una parola della spiegazione (#2388) è Approfondisci su quella parola, con la spiegazione
+        // breve come frase: anche dallo strato, che la chiede per nome (menuNelloStrato.js).
+        let contesto = '';
+        const spiegaDiPiu = (termine) => {
+          try { global.SN_MENU?.close?.(); } catch (_) {}
+          triggerExplainDeep({ ...selInfo, selection: String(termine || ''), sentence: contesto }, deps.getLastMouseEvent());
+        };
+        el._filoSpiegaDiPiu = spiegaDiPiu;
         const apertaIl = Date.now();
         const mostra = (res) => {
           arrivata = true;
@@ -968,10 +976,11 @@
             return;
           }
           body.innerHTML = daMostrare ? Popup.renderMarkdown(daMostrare) : '';
+          contesto = daMostrare && global.SN_MARKDOWN?.testo ? global.SN_MARKDOWN.testo(daMostrare) : daMostrare;
           // Le parole spiegate del riquadro si aprono qui come in ogni risposta (#2388). Nello strato il corpo nasce in un
-          // documento senza finestra, che lo strato ricopia: lì non c'è niente da collegare.
+          // documento senza finestra, che lo strato ricopia e collega da sé (src/pages/menu/menu.js).
           if (body.ownerDocument && body.ownerDocument.defaultView && !staccaSpiegazioni) {
-            staccaSpiegazioni = global.SN_SPIEGAZIONI?.attacca(body) || null;
+            staccaSpiegazioni = global.SN_SPIEGAZIONI?.attacca(body, { chiedi: (_testo, _parola, termine) => spiegaDiPiu(termine) }) || null;
           }
           Popup.notaRipiego(body, res.keyFallback);
           // «Continua» porta la spiegazione nel riquadro di Spiega, che chiede il resto (#1302); senza testo il riquadro

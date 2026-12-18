@@ -712,6 +712,8 @@
     const onDocClick = (e) => {
       if (root.contains(e.target)) return;
       if (nelSub(e.target)) return;
+      // La spiegazione di una parola del menu (#2388) si apre fuori dal suo riquadro, ma è sua.
+      if (e.target && e.target.closest && e.target.closest('.filo-spiega-riquadro, .filo-spiega-menu')) return;
       close();
     };
     const onKey = (e) => {

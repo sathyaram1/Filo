@@ -31,6 +31,13 @@
   // «Discussione sulla coscienza e…» dove ci sarebbe stato tutto.
   const TITLE_MAX = 80;
 
+  // Un messaggio come si legge fuori dalla bolla: senza i marcatori delle spiegazioni (SN_MARKDOWN, #2388).
+  function leggibile(text) {
+    if (!global.SN_MARKDOWN && typeof require === 'function') { try { require('./filoMarkdown.js'); } catch (_) {} }
+    const M = global.SN_MARKDOWN;
+    return M && typeof M.senzaSpiegazioni === 'function' ? M.senzaSpiegazioni(text) : String(text == null ? '' : text);
+  }
+
   // ── Titolo di ripiego ────────────────────────────────────────────────────
   // Quando il modello non c'è (nessuna chiave, limite di spesa raggiunto, rete
   // assente) la chat NON resta senza nome: prende il primo messaggio
@@ -45,7 +52,7 @@
     // che c'è. «Chat senza testo» su una chat piena di testo è una bugia in
     // elenco.
     const first = list.find((m) => m.role === 'user') || list[0];
-    const raw = first ? String(first.text) : '';
+    const raw = first ? leggibile(first.text) : '';
     const oneLine = raw.replace(/\s+/g, ' ').trim();
     if (!oneLine) return 'Chat senza testo';
     return clampTitle(oneLine);
@@ -188,7 +195,7 @@
     const candidati = list.slice(da);
     const base = String(title == null ? '' : title).replace(/…$/, '').trim();
     for (const m of candidati) {
-      const oneLine = String(m.text).replace(/\s+/g, ' ').trim();
+      const oneLine = leggibile(m.text).replace(/\s+/g, ' ').trim();
       // «Già detto nel titolo» si riconosce dall'inizio, non dall'uguaglianza:
       // un titolo di ripiego è il messaggio accorciato, non il messaggio.
       if (base.length >= 8 && oneLine.startsWith(base)) continue;
@@ -844,6 +851,7 @@
     clampTitle,
     clampOutput,
     fallbackTitle,
+    leggibile,
     normalizeKind,
     normalizeKindOrNull,
     parseTriage,

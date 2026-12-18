@@ -23,6 +23,8 @@ const GESTO_MS = 5000;
 const MENU_MAX_BYTE = 8 * 1024 * 1024;
 const AGGIORNA_MAX_BYTE = 4 * 1024 * 1024;
 const ID_MAX = 80;
+// Una parola spiegata è qualche parola: il tetto ferma solo un messaggio che non viene da lì.
+const TERMINE_MAX = 2000;
 // Quanto un menu aspetta lo strato che finisce di caricare, appena aperta la finestra.
 const PRONTA_MS = 5000;
 // Lo strato disegna in qualche decina di ms (misure nel pattern): senza `strato:disegnato` entro questo tetto è guasto.
@@ -356,6 +358,13 @@ class StratoDelMenu {
       // Una voce che apre una pagina di Filo la apre col clic dell'utente (handlers/origine.js, filoNegatoAllaPagina).
       if (unClic) require('./services/permessiPagine').gestoSulloStrato(m.wc);
       if (d.inline != null) {
+        // «Spiegami di più» su una parola della spiegazione (#2388): arriva il termine, la voce la fa il content script.
+        if (typeof d.piu === 'string') {
+          const piu = d.piu.trim();
+          if (!unClic || !Number.isInteger(d.inline) || !piu || piu.length > TERMINE_MAX) return;
+          this._alContent(m, { type: M.STRATO_MENU_ESEGUI, id: m.id, inline: d.inline, piu });
+          return;
+        }
         const cammino = interi(d.cammino);
         if (!unClic || !Number.isInteger(d.inline) || !cammino) return;
         this._alContent(m, { type: M.STRATO_MENU_ESEGUI, id: m.id, inline: d.inline, cammino, sfondo: d.sfondo === true });
@@ -381,8 +390,16 @@ class StratoDelMenu {
       this.nascondi({ dopo: () => this._alContent(m, incolla), gesto: this.clicAlle });
       return;
     }
-    const voce = this._voce(m, d.chiave);
     const vista = this.vista && this.vista.webContents;
+    // «Copia la spiegazione» (#2388): come il Copia del menu, negli appunti e nella cronologia, poi il menu si chiude.
+    if (canale === 'strato:copia') {
+      const testo = typeof d.testo === 'string' ? d.testo : '';
+      if (!testo.trim() || pesa(testo) > AGGIORNA_MAX_BYTE) return;
+      await comeFilo(this.win, vista, { type: M.COPY_TEXT_TO_CLIPBOARD, text: testo });
+      if (this.menu === m) this.nascondi({ gesto: this.clicAlle });
+      return;
+    }
+    const voce = this._voce(m, d.chiave);
     if (canale === 'strato:scegli' && voce) {
       await comeFilo(this.win, vista, { type: M.PUSH_CLIPBOARD_ENTRY, entry: voce });
       if (this.menu === m) this.nascondi({ dopo: () => this._alContent(m, { type: M.STRATO_MENU_INCOLLA, id: m.id, voce }), gesto: this.clicAlle });
@@ -472,9 +489,15 @@ class StratoDelMenu {
   // `dopo`: l'azione scelta, consegnata quando la tastiera è già tornata alla scheda e prima che il menu si dica chiuso.
   // `gesto`: quando l'utente ha chiesto la chiusura (Esc, un clic fuori o su una voce); senza, la chiusura non l'ha
   // chiesta lui (fuoco perso, schermo intero, un'altra scheda) e non è un'attesa da misurare (#3181).
+  // Decide solo dove va Esc: con una spiegazione aperta allo strato, che chiude lei (e, se non c'è più, il menu).
+  _spiegazione(dati) {
+    this.spiegazioneAperta = !!(dati && dati.aperta === true && this.aperto && Number(dati.seq) === this.aperto.seq);
+  }
+
   nascondi({ dopo = null, gesto = 0 } = {}) {
     const m = this.menu;
     this.menu = null;
+    this.spiegazioneAperta = false;
     this._rispondi(m, { ok: false, chiuso: true });
     if (this.aperto) {
       const sotto = this.aperto.wc;
@@ -539,7 +562,23 @@ class StratoDelMenu {
   // prende la tastiera e riceve il tasto; alla chiusura la tastiera torna alla scheda.
   tasto(input) {
     if (!this.aperto || !input || input.type !== 'keyDown') return false;
-    if (input.key === 'Escape' || input.code === 'Escape') { this.nascondi({ gesto: Date.now() }); return true; }
+    if (input.key === 'Escape' || input.code === 'Escape') {
+      // L'Esc passato qui sotto torna dallo strato stesso: lì lo decide lui.
+      if (this.escAlloStrato && Date.now() - this.escAlloStrato < 1000) { this.escAlloStrato = 0; return false; }
+      if (this.spiegazioneAperta && this.vista && !this.vista.webContents.isDestroyed()) {
+        this.spiegazioneAperta = false;
+        this.escAlloStrato = Date.now();
+        try {
+          const wc = this.vista.webContents;
+          wc.focus();
+          wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+          wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+          return true;
+        } catch (_) { /* lo strato non risponde: Esc chiude il menu, come sempre */ }
+      }
+      this.nascondi({ gesto: Date.now() });
+      return true;
+    }
     if (input.control || input.meta || input.alt) return false;
     const k = String(input.key || '');
     if (!TASTI_DEL_MENU.has(k) && !/^[a-z0-9]$/i.test(k)) return false;
@@ -628,6 +667,7 @@ class StratoDelMenu {
       // Un clic fuori dal menu chiude e basta: lo strato copre la scheda, e alla pagina sotto non arriva.
       if (canale === 'strato:disegnato') { this.disegnato(dati); return; }
       if (canale === 'strato:fuori') { this._fuori(dati); return; }
+      if (canale === 'strato:spiegazione') { this._spiegazione(dati); return; }
       // Le ricerche nel menu e nella cronologia degli appunti, per i contatori (#1461): solo numeri ed esiti, per la
       // finestra di questo strato. Lo strato nomina solo questi due pannelli.
       if (canale === 'strato:conta') {
@@ -647,7 +687,7 @@ class StratoDelMenu {
         } catch (_) {}
         return;
       }
-      if (/^strato:(esegui|incolla|scegli|togli|svuota|tastiera|rotella)$/.test(canale)) this._dalloStrato(canale, dati).catch(() => {});
+      if (/^strato:(esegui|incolla|scegli|togli|svuota|tastiera|rotella|copia)$/.test(canale)) this._dalloStrato(canale, dati).catch(() => {});
     });
     try { wc.ipc.handle('strato:barra', (_e, dati) => this._versoLaBarra(dati)); } catch (_) {}
     wc.once('did-finish-load', () => {
