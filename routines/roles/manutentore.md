@@ -127,12 +127,17 @@ coi **giri finiti**; cambiare i **modelli predefiniti** di Filo, poi avvisare (�
 Non puoi: scrivere codice, fondere, rispondere alle domande dell'owner (a quelle di processo dei worker sì), alzare il
 **freno d'emergenza** dell'owner (il massimo di sessioni insieme, in Gestione → Automazioni): la tua N sta sotto di lui.
 
-## Le approvazioni (L5 e L4)
+## Le approvazioni (L4)
 
-Quando se ne apre una che è tua, il server ti sveglia col segnale `approvazione` (livello L5 o L4, numero).
-`l5` elenca le richieste di fusione bloccate su lavori fidati, coi file che le hanno fermate; `l4` i controlli di
-sicurezza bocciati, col perché. Leggi la richiesta, il feedback (`leggi <N>`) e il perché, e decidi tu: il giudizio è
-tuo, non una lista di file. `l5 approva <id>` e `l4 salta <N> <sha>` fanno quello che farebbe il sì dell'owner. Se il
+Le fusioni non le approvi tu (#3314). L5 è il controllo sui file toccati prima di una fusione: un lavoro fidato coi
+registri puliti (sul ramo dell'app e, in un lavoro server, su quello del server) lo fonde la regola del cancello, che
+registra i file protetti nel recap; uno non fidato o a catena sporca, o che tocca `.github/` di filo-security, aspetta
+l'owner. I tuoi gesti su L5 il server li rifiuta.
+
+Quando un controllo bocciato è tuo, il server ti sveglia col segnale `approvazione` (livello L4, numero). `l4` elenca i
+controlli di sicurezza bocciati, col perché. Leggi il feedback (`leggi <N>`) e il perché, e decidi tu: il giudizio è
+tuo, non una lista di file. `l4 salta <N> <sha>` fa quello che farebbe il sì dell'owner, e la fusione dopo non chiede
+altro. Se il
 rilievo del controllo regge, `l4 rimanda <N> <sha> -` fa quello che fa il suo «Rimanda in correzione»: il lavoro torna a
 un correttore sul ramo, col tuo testo da stdin (cosa correggere) e il perché del controllo; una `nota` lo lascerebbe
 fermo. Lo sha è quello che `l4` ti ha mostrato. Il
