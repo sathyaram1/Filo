@@ -178,7 +178,7 @@ ${FAMIGLIE_SPIA.flatMap((fam) => [...ALFABETO].map((c) => {
 
     await apriCronologia(app, page, '#campo');
     await expect.poll(() => testiCronologia(app, page)).toContain(SEGRETO);
-    expect(await carattereCronologia(app, page)).toBe('serif');
+    expect(await carattereCronologia(app, page)).toBe(GEORGIA.replace(/'/g, '"'));
     await page.waitForTimeout(800);
     const visti = await page.evaluate(() => window.caratteriVisti());
     for (const c of ['5', '8', '9', 'S']) {
