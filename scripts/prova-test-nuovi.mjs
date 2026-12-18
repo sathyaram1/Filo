@@ -100,7 +100,9 @@ export function provaDelRamo(root, { base = '', server = '', log = (s) => consol
     if (s.nonLetto) out.server = { clone, nonProvato: s.nonLetto };
     else if (s.vuoto) out.server = { clone, nonProvato: s.vuoto };
     else {
-      const p = provaTestNuovi({ root: clone, base: s.base, head: s.head, prove: PROVE_SERVER, moduli: ['functions/node_modules'], cwdRel: 'functions', log });
+      // Le prove del server che leggono Filo lo cercano in FILO_PUBLIC_REPO: senza, si saltano (#3157).
+      const env = { ...process.env, FILO_PUBLIC_REPO: root };
+      const p = provaTestNuovi({ root: clone, base: s.base, head: s.head, prove: PROVE_SERVER, moduli: ['functions/node_modules'], cwdRel: 'functions', env, log });
       out.server = { clone, ...p };
     }
   }
