@@ -427,6 +427,7 @@
       if (!state.timers.length) righe.push('(nessuno)');
       else {
         voci = state.timers.map((t) => {
+          if (t.suona) return `- ${t.kind === 'alarm' ? 'Sveglia' : 'Timer'}${t.label ? ` "${t.label}"` : ''}: STA SUONANDO adesso`;
           if (t.kind === 'alarm') {
             // Le sveglie si descrivono con l'orario assoluto: a ore di distanza un countdown
             // confonde.
