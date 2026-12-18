@@ -209,12 +209,12 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono fra le a
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"] .dash-carta-togli').click({ force: true });
     await page.locator('#tieni .dash-carta[data-tipo="editor"]').click({ button: 'right' });
     await menuDi(page).scegli('Sposta giù');
-    await expect.poll(() => ordineDestra(page)).toEqual(['suggerimenti', 'editor', 'rapide']);
+    await expect.poll(() => ordineDestra(page)).toEqual(['suggerimenti', 'editor', 'rapide', ...resto]);
     await chiudiApp(app);
 
     app = await lancia();
     page = await home(app);
-    expect(await ordineDestra(page)).toEqual(['suggerimenti', 'editor', 'rapide']);
+    expect(await ordineDestra(page)).toEqual(['suggerimenti', 'editor', 'rapide', ...resto]);
     await expect(page.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeVisible();
 
     // Trascinata dalla griglia nella colonna, torna dove la lascio.
