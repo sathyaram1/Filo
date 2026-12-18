@@ -83,7 +83,9 @@ test('la consegna della verifica piena prepara fascicolo e ricevuta; il lettore 
 
   const file = join(cartellaConsegna(casa), FILE_FASCICOLO);
   const out = JSON.parse(stampa);
-  const blocco = /## La lettura del diff, già pronta([\s\S]*)$/.exec(out.instructions);
+  // Il ruolo di chi verifica è lungo: esce intero in un file, e in stampa resta il rimando.
+  const ruolo = out.istruzioniFile ? readFileSync(out.istruzioniFile, 'utf8') : out.instructions;
+  const blocco = /## La lettura del diff, già pronta([\s\S]*)$/.exec(ruolo);
   assert.ok(blocco, 'il ruolo di chi verifica porta il blocco della lettura già pronta');
   const prompt = (/\n> (.+)/.exec(blocco[1]) || [])[1] || '';
   assert.ok(prompt.includes(file), 'il prompt nomina il fascicolo');
