@@ -7,8 +7,10 @@ lanci prove, non modifichi file e non fai commit; l'unica cosa che scrivi è il
 verdetto della terza domanda, col comando della sezione «Il verdetto,
 registrato». Il codice del ramo lo puoi leggere tutto e cercarci dentro.
 
-Più sotto trovi la richiesta, il file del diff e le prove contate da uno
-script. Il conto è un fatto, non un giudizio: se bastano lo decidi tu. Leggi il
+Questo fascicolo l'ha preparato la consegna della verifica, prima del verdetto:
+tu non lanci niente per aprirlo. Più sotto trovi la richiesta, il file del diff
+e le prove contate da uno script. Il conto è un fatto, non un giudizio: se
+bastano lo decidi tu. Leggi il
 diff intero; se il contesto non basta, a pezzi, tenendo tu il giudizio
 d'insieme.
 
