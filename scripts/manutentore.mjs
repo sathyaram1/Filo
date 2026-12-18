@@ -922,7 +922,7 @@ export function contoSessioni(rapporti) {
       if (String(a.cosa || '').startsWith(`${ATTESA_FORNITORE}:`)) continue;
       lente.push({ secondi: Math.round(Number(a.secondi)), ruolo, num, cosa: unaRiga(a.cosa), quando: Number(b.createdAtMs) || 0 });
     }
-    if (!rep) return;
+    if (!rep || b.nonFidato === true) return;
     const sommaAttese = (Array.isArray(b.attese) ? b.attese : [])
       .filter((a) => a && !String(a.cosa || '').startsWith(`${ATTESA_FORNITORE}:`)).reduce((t, a) => t + (Number(a.secondi) || 0), 0);
     if (Number(rep.durationS) > 0 && sommaAttese > Number(rep.durationS)) out.oltreDurata += 1;
