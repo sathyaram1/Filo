@@ -70,6 +70,12 @@ test('tre azioni di tipo diverso fanno tre segni diversi, e tirare il fiocco ann
   await expect.poll(() => tema(app), { timeout: 10_000 }).toBe('dark');
   await expect(riga).not.toHaveClass(/dash-cambi-annullato/, { timeout: 8_000 });
   await expect(fiocco).not.toHaveAttribute('data-sciolto', '1');
+  // I tre segni ingranditi, per guardarli: a misura vera sono grandi come una lettera.
+  await page.mouse.move(5, 5);
+  await blocco.evaluate((el) => { el.style.zoom = '3'; });
+  await page.waitForTimeout(700);
+  await blocco.screenshot({ path: 'tests/.shots/filo-attesa-segni-ingranditi.png' });
+  await blocco.evaluate((el) => { el.style.zoom = ''; });
   // Un clic semplice annulla di nuovo, e il tasto destro sul fiocco offre la voce della pastiglia.
   await fiocco.click();
   await expect.poll(() => tema(app), { timeout: 10_000 }).not.toBe('dark');
