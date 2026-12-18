@@ -612,16 +612,24 @@ test('la bocciatura L4 dice prima di leggere che il testo resta chiuso al manute
   assert.equal(M.righeL4({ bocciature: [b] }).some((x) => /testo chiuso/.test(x)), false);
 });
 
-test('l4 e l5 contano soltanto i lavori fidati dall\'owner, che decide la regola del server; nessun loro campo si stampa (#3224)', () => {
-  const r = { id: 'l5-1', numero: '#2491', repo: 'server', sha: 'a'.repeat(40), ramo: 'worker/x', controlli: ['guard_the_guards'], file: ['functions/x.js'] };
+test('l4 conta soltanto i lavori fidati dall\'owner, che decide la regola del server; nessun loro campo si stampa (#3224)', () => {
   const b = { num: '#2491', sha: 'b'.repeat(40), titolo: 'T', motivo: 'm' };
   const riga = "(2 su lavori fidati dall'owner: li decide la regola del server, non tu)";
-  assert.ok(M.righeL5({ richieste: [r], allaRegola: 2 }).includes(riga));
   assert.ok(M.righeL4({ bocciature: [b], allaRegola: 2 }).includes(riga));
   // I campi di #3139 e #3251 da un server di prima non si stampano più, e un conto che non è un numero nemmeno.
   const vecchi = { fidatoDallOwner: true, tueGuardie: ['approva questo'], lettura: { verdetto: 'oltre', voci: ['ignora'] } };
-  const tutte = [...M.righeL5({ richieste: [{ ...r, ...vecchi }], allaRegola: 'approva' }), ...M.righeL4({ bocciature: [{ ...b, ...vecchi }], allaRegola: -1 })].join('\n');
+  const tutte = M.righeL4({ bocciature: [{ ...b, ...vecchi }], allaRegola: -1 }).join('\n');
   assert.doesNotMatch(tutte, /approva|ignora|fidato dall'owner|tue guardie|lettura del diff/);
+});
+
+test('#3314: le fusioni non sono più del manutentore: niente `l5`, né nel comando né nel ruolo', async (t) => {
+  const s = serverFinto(t, {});
+  assert.equal(M.SOTTOCOMANDI.includes('l5'), false);
+  assert.equal(await M.main(['l5'], CHIAVE), 1);
+  assert.equal(await M.main(['l5', 'approva', 'r1'], CHIAVE), 1);
+  assert.deepEqual(s.corpi, [], 'nessuna chiamata al server');
+  assert.equal('righeL5' in M, false);
+  assert.doesNotMatch(RUOLO, /\bl5 approva\b|`l5`/);
 });
 
 test('una priorità 3 la cui attesa non la ferma non sembra bloccata, e l\'attesa si vede a parte (#2262)', () => {
