@@ -105,6 +105,7 @@ test('si ritrovano per chi le ha chiuse e per contenuto, e si riaprono com\'eran
   await modelloCheRiapre(app, [
     { call: { id: 'c1', name: 'SCHEDE_CHIUSE', args: { cerca: 'orche' } } },
     { call: { id: 'c2', name: 'RIAPRI_SCHEDA' }, riapri: true },
+    { text: 'Eccola: un clic e torna.' },
     { text: 'Ho riaperto la pagina sulle orche.' },
   ]);
   await chiedi(chat, 'riaprimi la pagina sulle orche che ho chiuso');
