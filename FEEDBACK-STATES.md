@@ -952,7 +952,8 @@ prima su `secaudit` o `l5` ripartono al giro del pacemaker. Il recap del giorno 
 così, coi motivi e i file protetti. Sul controllo di sicurezza (4) gli altri lavori (non fidati, catena sporca,
 aperti dal manutentore o nati da compiti) restano come sopra; al cancello (4b) vale il paragrafo che segue.
 
-**Il cancello L5 non ferma i lavori fidati (#3314, `regolaDelServer.valeAlCancello`).** L5 è il controllo sui file
+**Il cancello L5 non ferma i lavori fidati (#3314, decisione dell'owner del 16/12/2026 su D-464,
+`regolaDelServer.valeAlCancello`).** L5 è il controllo sui file
 toccati prima di una fusione, non un livello del lavoro. Al cancello (4b), dell'app, del server e del finish locale,
 qualunque lavoro fidato coi registri puliti, quello del ramo dell'app e, in un lavoro server, quello del ramo del
 server, fonde e registra: nessuna richiesta, nessun `design`/`l5`, nemmeno per `FERMA_ANCHE_IL_FIDATO`, i file
