@@ -343,10 +343,17 @@
         return { ...desc, titolo: f.label, ids: f.ids, critiche: f.key === 'g3' ? f.critiche : null };
       }
 
-      if (desc.tipo === 'punto') {
-        const p = (fsStat.ricevuti.serie.punti || []).find((x) => x.chiave === chiave);
-        if (!p || !p.ids || !p.ids.length) return null;
-        return { ...desc, titolo: `Arrivate il ${p.label}`, ids: p.ids, punto: p };
+      if (desc.tipo === 'arrivo') {
+        // Lo stesso conto che disegna la barra, sulla stessa lista e lo stesso filtro.
+        const A = window.SN_FEEDBACK_ANDAMENTO;
+        const giorno = A.arriviIds(fsFeedbacks || [], [chiave], fsCreators)[chiave];
+        if (!giorno) return null;
+        const origine = A.ORIGINI.find((o) => o.key === desc.gruppo);
+        const ids = origine
+          ? (giorno[origine.key] || [])
+          : A.ORIGINI.reduce((tutti, o) => tutti.concat(giorno[o.key] || []), []);
+        if (!ids.length) return null;
+        return { ...desc, titolo: `Arrivate il ${A.etichettaGiorno(chiave)}${origine ? ` · ${origine.label}` : ''}`, ids };
       }
 
       if (desc.tipo === 'esito') {
