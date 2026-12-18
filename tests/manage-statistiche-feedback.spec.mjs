@@ -426,7 +426,7 @@ test('#496 — senza dati la scheda resta leggibile e non inventa numeri', async
   await expect(page.locator('.mg-fs-detail')).toContainText('Niente in questa finestra');
 });
 
-test('#496 — molti dati: la scheda regge e raggruppa le colonne invece di fare un pettine', async ({ openTab }) => {
+test('#496 — molti dati: la scheda regge e non scorre di lato', async ({ openTab }) => {
   const page = await openTab(URL);
   const tanti = [];
   const log = [];
