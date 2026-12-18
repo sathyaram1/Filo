@@ -482,6 +482,7 @@
     const prima = attivo();
     const dal = Date.now();
     let scritto = false;
+    console.log('DBG scrivi', prima && prima.tagName, document.hasFocus());
     try {
       for (const modo of [incolla, batti]) {
         if (ultimaMano > dal || !el.isConnected || /\S/.test(testoEditor(el))) break;
