@@ -77,8 +77,8 @@ export function aspettaRipetuto(comando) {
 export function motivoAspettaRipetuto(cosa) {
   return `Chiamata rifiutata: ${cosa} nella stessa chiamata. Ognuno aspetta fino alla sua fetta, che sta sotto il tetto `
     + `di ${ATTESA_BLOCCANTE_MAX_S} s; ripetuti si sommano oltre, la cache scade e il turno dopo riscrive il contesto `
-    + 'intero (#3247). Lancia l\'aspetta da solo, una volta per chiamata (niente ||, ; o cicli che lo rilanciano): se '
-    + 'esce 5, rilancialo nella chiamata dopo, ed è quel turno a tenere viva la cache.';
+    + 'intero (#3247). Lancia l\'aspetta da solo, una volta per chiamata (niente ||, ; o cicli che lo rilanciano) e una '
+    + 'per messaggio: se esce 5, rilancialo nel turno dopo, ed è quel turno a tenere viva la cache.';
 }
 
 // Quanto del transcript si legge, dalla coda: il messaggio della chiamata in corso sta in fondo, e il file intero di
