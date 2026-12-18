@@ -37,6 +37,14 @@ export async function cliccaNellaCronologia(page, punto, { volte = 1, pausa = 20
   }
 }
 
+// La conferma di «Svuota cronologia» si apre nello strato del menu, che è un documento di Filo e non del sito (#592.6):
+// la pagina dove risponderle.
+export async function confermaDellaCronologia(page) {
+  const strato = menuDi(page).superficie;
+  await expect(strato.locator(CONFIRM_HOST)).toBeVisible();
+  return strato;
+}
+
 // La tastiera del menu aperto: i tasti dati alla scheda dal protocollo di prova non passano dal main allo strato.
 export function tastieraDellaCronologia(page) {
   return menuDi(page).tastiera;
