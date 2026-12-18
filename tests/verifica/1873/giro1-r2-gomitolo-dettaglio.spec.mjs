@@ -1,5 +1,5 @@
-// Verifica #1873 giro 1, rilievi 2 e 3: cosa porta il gomitolo di un'azione col suo dettaglio, e il tasto destro su un
-// nodo che non si annulla. Modello finto, nessuna rete.
+// Verifica #1873 giro 1, rilievo 2: il gomitolo porta ogni azione col suo dettaglio (quale pagina), al modello della
+// chat che lo riceve e nel resoconto dell'Editor. Modello finto, nessuna rete.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { newtabPage, configureModel, copione } from '../../helpers/copione.mjs';
 
