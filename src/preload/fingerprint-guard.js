@@ -786,10 +786,10 @@ const PROPAGAZIONE = `
   }
   function contaPrima(orig, nome) {
     return mask(function () {
-      var r = R(orig, this, NIENTE);
+      var r = R(orig, this, arguments);
       try { foto.attuale(r, this, figlie); } catch (e) {}
       return r;
-    }, orig, 'get ' + nome, true);
+    }, orig, 'get ' + nome);
   }
 
   function riquadri(w) {
