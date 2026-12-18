@@ -90,8 +90,8 @@ test('carico oltre il tetto: restano fuori i messaggi più vecchi, e titolo e te
   assert.match(c.titolo, new RegExp(`senza i primi ${c.tolti}$`));
   assert.match(c.testo, new RegExp(`I primi ${c.tolti} messaggi della conversazione non entrano`));
   // L'ultimo c'è, il primo no.
-  assert.match(c.testo, /messaggio 39 /);
-  assert.doesNotMatch(c.testo, /messaggio 0 /);
+  assert.ok(c.testo.includes('Filo: messaggio 39 '));
+  assert.ok(!c.testo.includes('Utente: messaggio 0 '));
 });
 
 test('carico: un messaggio solo più grande del tetto tiene la parte finale e scrive il taglio', () => {
