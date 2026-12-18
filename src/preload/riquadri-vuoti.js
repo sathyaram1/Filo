@@ -212,6 +212,12 @@ function buildRiquadriVuotiSource(corpi) {
     var nuovo = D({ get [nome]() { spazza(); var r; try { r = R(g, this, []); } catch (e) { throw pulisci(e); } applicaA(r); return r; } }, nome).get;
     try { def(o, nome, { __proto__: null, get: comeNativo(nuovo, g, 'get ' + nome), set: x.set, enumerable: x.enumerable, configurable: true }); } catch (e) {}
   }
+  function contando(o, nome) {
+    var x = o && D(o, nome), g = campo(x, 'get');
+    if (typeof g !== 'function') return;
+    var nuovo = D({ get [nome]() { var r; try { r = R(g, this, []); } catch (e) { throw pulisci(e); } foto.attuale(r, this, spazza); return r; } }, nome).get;
+    try { def(o, nome, { __proto__: null, get: comeNativo(nuovo, g, 'get ' + nome), set: x.set, enumerable: x.enumerable, configurable: true }); } catch (e) {}
+  }
   function dopoLaScrittura(o, nome) {
     var x = o && D(o, nome);
     var s = campo(x, 'set');
