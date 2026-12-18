@@ -8,6 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
 import { paginaDellAiuto, tastoSullaScheda } from './helpers/riquadri.mjs';
+import { campoRicerca } from './helpers/tastiHome.mjs';
 import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
 
 // Le voci del menu di una parola spiegata, a icone (#2555).
