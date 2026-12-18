@@ -127,19 +127,25 @@ test('la bozza del sito che arriva prima vince: Filo non scrive niente', async (
   await expect(page.locator('#ricevuto')).toHaveText('bozza del sito');
 });
 
-for (const modo of ['sostituisce', 'aggiunge']) {
-  test(`la bozza del sito che arriva dopo toglie quella di Filo (il sito la ${modo})`, async ({ app, openTab, testServer }) => {
-    const page = await testServer.openReady(openTab, pagina({ ritardo: 5000, modo }));
-    await scriviNellEditor(page, '#ctl', ['testo di Filo']);
-    await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
-    await page.evaluate(() => localStorage.setItem('bozza', 'bozza arrivata tardi'));
-    await ricarica(page);
-    await expect.poll(() => testoDi(page, '#ctl'), { timeout: 4800 }).toBe('testo di Filo');
-    await expect.poll(() => testoDi(page, '#ctl'), { timeout: 8000 }).toBe('bozza arrivata tardi');
-    await page.waitForTimeout(1500);
-    expect(await testoDi(page, '#ctl')).toBe('bozza arrivata tardi');
-  });
+async function bozzaTardi(app, openTab, testServer, modo) {
+  const page = await testServer.openReady(openTab, pagina({ ritardo: 5000, modo }));
+  await scriviNellEditor(page, '#ctl', ['testo di Filo']);
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+  await page.evaluate(() => localStorage.setItem('bozza', 'bozza arrivata tardi'));
+  await ricarica(page);
+  await expect.poll(() => testoDi(page, '#ctl'), { timeout: 4800 }).toBe('testo di Filo');
+  await expect.poll(() => testoDi(page, '#ctl'), { timeout: 8000 }).toBe('bozza arrivata tardi');
+  await page.waitForTimeout(1500);
+  expect(await testoDi(page, '#ctl')).toBe('bozza arrivata tardi');
 }
+
+test('la bozza del sito che arriva dopo prende il posto di quella di Filo', async ({ app, openTab, testServer }) => {
+  await bozzaTardi(app, openTab, testServer, 'sostituisce');
+});
+
+test('la bozza del sito che arriva dopo accanto a quella di Filo: Filo toglie la sua', async ({ app, openTab, testServer }) => {
+  await bozzaTardi(app, openTab, testServer, 'aggiunge');
+});
 
 test('se l\'utente ci scrive prima, o due editor sono uguali, Filo non mette niente', async ({ app, openTab, testServer }) => {
   const doppio = `<!doctype html><body style="padding:24px">
