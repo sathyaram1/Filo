@@ -465,8 +465,8 @@
           const u = nd.tiro ? Math.max(nd.u, nd.tiro) : nd.u;
           const sc = lerp(2.6, 1, facile(p)) * (1 - avv.m * 0.5);
           nd.g.setAttribute('transform', `translate(${cx.toFixed(2)},${(cy + nd.tiro * 3).toFixed(2)}) scale(${sc.toFixed(3)})`);
-          nd.g.setAttribute('opacity', Math.min(1, p * 3).toFixed(2));
-          const chiave = `${nd.tipo}:${u.toFixed(2)}`;
+          nd.g.setAttribute('opacity', f2(Math.min(1, p * 3)));
+          const chiave = `${nd.tipo}:${f2(u)}`;
           if (nd.chiave !== chiave) { nd.chiave = chiave; nd.g.innerHTML = SEGNI[nd.tipo](u); }
           r *= 1 - Math.min(1, p * 3);
         }
