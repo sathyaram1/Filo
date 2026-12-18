@@ -62,7 +62,7 @@ test('il worker riceve il prompt fisso col suo biglietto: quello che aggiunge ch
   assert.ok(p.endsWith(`\n\nnode "/tmp/filo-strumenti/scripts/dispatch.mjs" --ticket ${B}`), p);
   assert.doesNotMatch(p, /Non lanciare|altri agenti|primo piano|run_in_background/);
   // La veglia trova il biglietto nel prompt che il worker ha ricevuto davvero.
-  const vivo = decidi(dopo({ tool_response: SPOSTATO, tool_input: h.updatedInput }), { ...OPZ, strumenti: '/tmp/filo-strumenti' }).hookSpecificOutput;
+  const vivo = decidi(dopo({ tool_response: { status: 'async_launched', agentId: 'a1' }, tool_input: h.updatedInput }), { ...OPZ, strumenti: '/tmp/filo-strumenti' }).hookSpecificOutput;
   assert.ok(vivo.additionalContext.endsWith(`veglia ${B}`), vivo.additionalContext);
   // Un registro scritto prima del prompt fisso lascia passare quello di chi guida il giro, come prima.
   const vecchio = { testo: JSON.stringify({ voci: [voce()] }) };
