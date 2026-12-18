@@ -163,13 +163,19 @@ test('se l\'utente ci scrive prima, o due editor sono uguali, Filo non mette nie
   expect(await testoDi(singolo, '#ctl')).toBe('nuovo');
 });
 
-test('un documento e un editor di codice non si conservano', async ({ app, openTab, testServer }) => {
+test('un documento e un editor di codice non si conservano; il commento accanto sì', async ({ app, openTab, testServer }) => {
   const html = `<!doctype html><body style="margin:0">
+    <div id="commento" contenteditable="true" aria-label="Commento" style="width:400px;height:40px"></div>
     <div id="doc" contenteditable="true" style="width:1000px;height:700px"></div>
     <div class="cm-editor"><div id="codice" class="cm-content" contenteditable="true" style="width:400px;height:60px"></div></div></body>`;
   const page = await testServer.openReady(openTab, html);
   await scriviNellEditor(page, '#doc', ['Capitolo primo, una pagina intera']);
   await scriviNellEditor(page, '#codice', ['const x = 1;']);
-  await page.waitForTimeout(2500);
-  expect(await quanti(app)).toBe(0);
+  await scriviNellEditor(page, '#commento', ['un commento']);
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+  await page.waitForTimeout(1500);
+  expect(await quanti(app)).toBe(1);
+  await ricarica(page);
+  await expect.poll(() => testoDi(page, '#commento'), { timeout: 8000 }).toBe('un commento');
+  expect(await testoDi(page, '#doc')).toBe('');
 });
