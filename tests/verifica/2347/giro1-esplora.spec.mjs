@@ -119,6 +119,8 @@ test('editor: clic sulla foto, il bordo destro dà gli strumenti della foto; Ctr
   await expect(ed.locator('.pd-pannello')).not.toHaveAttribute('aria-label', 'Strumenti della foto');
   // Ctrl+Z nel documento: la foto torna com'era (un passo dell'utente si annulla).
   await premi(app, 'Z', ['control']);
+  await ed.waitForTimeout(600);
+  console.log('EDITOR DOPO CTRL+Z', await ed.evaluate(() => document.getElementById('doc').innerText.slice(0, 80) + ' | img=' + document.querySelectorAll('#doc img').length));
   await expect.poll(() => misure(ed.locator('#doc img'))).toEqual({ w: 320, h: 220 });
 });
 
