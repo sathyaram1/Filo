@@ -1217,6 +1217,8 @@
         });
         clearBtn.addEventListener('click', async () => {
           const Ui = global.SN_CONFIRM_UI;
+          const menu = activeMenu;
+          if (menu) menu.inConferma = true;
           let ok = true;
           try {
             // La conferma dice QUANTE voci spariscono, e se la ricerca ne sta
