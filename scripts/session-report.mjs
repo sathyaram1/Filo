@@ -483,7 +483,7 @@ export const CAUSA = Object.freeze({ compattazione: 'compattazione', notifica: '
 const IMMAGINE_TOK_MAX = 1600;
 const IMMAGINE_LATO_MAX = 1568;
 // Le note sui tagli si rifanno sui conti interi: chi le trova in un rapporto da sommare le salta.
-export const NOTE_DEI_TAGLI = /^(strumenti falliti|attese oltre|rewarm elencati)/;
+export const NOTE_DEI_TAGLI = /^(strumenti falliti|attese oltre|messaggi fermi|rewarm elencati)/;
 
 // Il titolo d'apertura di un ruolo (routines/roles/*.md) in un risultato: a capo, a capo scritto in un JSON
 // (la stampa di dispatch) o dopo il numero di riga di Read.
