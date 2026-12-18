@@ -245,7 +245,7 @@ test('una pagina delicata chiusa arriva al modello solo col sito, nella ricerca 
   }, posta.url);
 
   await modelloCheRiapre(app, [
-    { call: { id: 'p1', name: 'SCHEDE_CHIUSE', args: {} } },
+    { call: { id: 'p1', name: 'SCHEDE_CHIUSE', args: {} }, dichiara: true },
     { call: { id: 'p2', name: 'RIAPRI_SCHEDA' }, riapri: true },
     { text: 'Riaperta.' },
   ]);
