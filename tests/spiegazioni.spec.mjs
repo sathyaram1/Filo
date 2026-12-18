@@ -346,21 +346,55 @@ test('nella spiegazione del menu del tasto destro la parola in corsivo apre la s
   });
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Prova</title>'
     + '<p id="t" style="font:18px sans-serif;margin:120px 40px">Il sinodo si è chiuso ieri.</p>');
-  await page.evaluate(() => {
-    const r = document.createRange();
-    r.selectNodeContents(document.querySelector('#t'));
-    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-  });
-  await page.locator('#t').click({ button: 'right' });
   const menu = menuDi(page);
   const termine = menu.locator('.sn-menu-inline-explain .filo-spiega', { hasText: 'sinodo' });
-  await expect(termine).toHaveCount(1, { timeout: 15_000 });
+  const apriMenu = async () => {
+    await page.evaluate(() => {
+      const r = document.createRange();
+      r.selectNodeContents(document.querySelector('#t'));
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    });
+    await page.locator('#t').click({ button: 'right' });
+    await expect(termine).toHaveCount(1, { timeout: 15_000 });
+  };
+  await apriMenu();
+  expect(await stile(termine, 'fontStyle')).toBe('italic');
   await termine.hover();
   await expect(menu.locator('.filo-spiega-riquadro')).toContainText('Un\'assemblea di vescovi.');
+  mkdirSync(SHOTS, { recursive: true });
+  await menu.valuta(() => document.body.dataset.prova = '1');
+  await superficie(page).screenshot({ path: join(SHOTS, 'spiegazioni-menu-riquadro.png') });
   // Esc chiude il riquadro, non il menu: un secondo Esc chiude il menu.
   await page.keyboard.press('Escape');
   await expect(menu.locator('.filo-spiega-riquadro')).toHaveCount(0);
   await expect(menu.locator('.sn-menu-inline-explain')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu.locator('.sn-menu-inline-explain')).toHaveCount(0);
+
+  // Tasto destro sulla parola: le due voci; «Copia la spiegazione» la mette negli appunti e nella cronologia di Filo.
+  await apriMenu();
+  await termine.click({ button: 'right' });
+  const voci = menu.locator('.filo-spiega-menu .filo-spiega-voce');
+  await expect(voci).toHaveText(['Spiegami di più', 'Copia la spiegazione']);
+  await superficie(page).screenshot({ path: join(SHOTS, 'spiegazioni-menu-voci.png') });
+  await voci.filter({ hasText: 'Copia la spiegazione' }).click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Un\'assemblea di vescovi.');
+  await expect.poll(() => inCronologia(app)).toContain('Un\'assemblea di vescovi.');
+  await expect(menu.locator('.sn-menu-inline-explain')).toHaveCount(0);
+
+  // «Spiegami di più» è Approfondisci sulla parola, con la spiegazione breve come frase.
+  await app.evaluate(({ BrowserWindow }) => {
+    const c = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.chatAccanto;
+    globalThis.__accantoAperta = [];
+    c.apri = ((orig) => function (o) { globalThis.__accantoAperta.push(o); return orig.call(this, o); })(c.apri);
+  });
+  await apriMenu();
+  await termine.click({ button: 'right' });
+  await voci.filter({ hasText: 'Spiegami di più' }).click();
+  await expect.poll(() => app.evaluate(() => globalThis.__accantoAperta.length)).toBe(1);
+  const aperta = (await app.evaluate(() => globalThis.__accantoAperta))[0];
+  expect(aperta.spiega).toBe(true);
+  expect(aperta.riferimento.testo).toBe('sinodo\n\nNella frase: Un sinodo che si riunisce di rado.');
   await app.evaluate(() => { globalThis.SN_PROVIDER_OPENROUTER = globalThis.__origMenuSpiega; });
 });
 
