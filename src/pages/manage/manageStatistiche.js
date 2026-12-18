@@ -700,19 +700,10 @@
       renderFs();
     }
 
-    // Dal gruppo di una colonna alla finestra scritta a mano che lo contiene.
-    function fsRestringi(p) {
-      const passo = fsStat.ricevuti.serie.passo;
-      const inizio = new Date(p.t);
-      const fine = new Date(p.t);
-      // Un passo per riga, e l'anno va scritto come gli altri: finché mancava,
-      // restringere su una colonna che valeva un anno dava il primo gennaio e
-      // basta, e le segnalazioni che la colonna aveva appena contato sparivano.
-      if (passo === 'anno') fine.setMonth(11, 31);
-      else if (passo === 'mese') fine.setMonth(fine.getMonth() + 1, 0);
-      else if (passo === 'settimana') fine.setDate(fine.getDate() + 6);
+    // Da un giorno del grafico degli arrivi alla finestra scritta a mano di quel giorno.
+    function fsRestringi(giorno) {
       fsRangeKey = 'custom';
-      fsCustom = { da: FS.giornoDi(inizio.getTime()), a: FS.giornoDi(fine.getTime()) };
+      fsCustom = { da: giorno, a: giorno };
       if (mgFsFrom) mgFsFrom.value = fsCustom.da;
       if (mgFsTo) mgFsTo.value = fsCustom.a;
       fsSalvaScelta();
