@@ -187,6 +187,79 @@ test('uno spec Playwright nuovo si trova anche dove lo spec non risolve il colle
   }
 });
 
+// #2505.15: un worktree locale e la copia del controllo di fine lavoro hanno le dipendenze nella cartella sopra il repo;
+// le due copie della prova devono trovarle come node, risalendo, o ogni caso che le usa esce «non trovato» col lavoro.
+function ramoConDipendenzeSopra() {
+  const padre = cartellaTemporanea('filo-prova-nuovi-sopra-');
+  const root = join(padre, 'repo');
+  mkdirSync(root);
+  const g = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).trim();
+  const scrivi = (f, t) => { mkdirSync(join(root, f, '..'), { recursive: true }); writeFileSync(join(root, f), t); };
+  g('init', '-q', '-b', 'main');
+  g('config', 'user.email', 'prova@example.invalid');
+  g('config', 'user.name', 'prova');
+  g('config', 'core.hooksPath', join(root, '.git', 'nessun-gancio'));
+  scrivi('src/somma.mjs', 'export const somma = (a, b) => a - b;\n');
+  g('add', '-A'); g('commit', '-qm', 'base');
+  const base = g('rev-parse', 'HEAD');
+  g('checkout', '-qb', 'lavoro');
+  scrivi('src/somma.mjs', 'export const somma = (a, b) => a + b;\n');
+  return { padre, root, base, g, scrivi };
+}
+
+test('dipendenze nella cartella sopra il repo: un unit che usa un pacchetto esce rosso senza il lavoro e verde con', () => {
+  const { padre, root, base, g, scrivi } = ramoConDipendenzeSopra();
+  try {
+    mkdirSync(join(padre, 'node_modules', 'pacchetto-finto'), { recursive: true });
+    writeFileSync(join(padre, 'node_modules', 'pacchetto-finto', 'package.json'), '{ "name": "pacchetto-finto", "main": "index.js" }\n');
+    writeFileSync(join(padre, 'node_modules', 'pacchetto-finto', 'index.js'), 'module.exports = { cinque: 5 };\n');
+    scrivi('tests/unit/somma.test.mjs', [
+      "import { test } from 'node:test';",
+      "import assert from 'node:assert/strict';",
+      "import finto from 'pacchetto-finto';",
+      "import { somma } from '../../src/somma.mjs';",
+      "test('la somma col pacchetto', () => { assert.equal(somma(2, 3), finto.cinque); });",
+      '',
+    ].join('\n'));
+    g('add', '-A'); g('commit', '-qm', 'lavoro');
+    assert.equal(cartellaDelleDipendenze(root, 'node_modules'), join(padre, 'node_modules'));
+    const p = provaTestNuovi({ root, base, head: g('rev-parse', 'HEAD') });
+    assert.deepEqual(p.casi, [{ file: 'tests/unit/somma.test.mjs', caso: 'la somma col pacchetto', senza: 'rosso', con: 'verde' }]);
+  } finally { togliCartella(padre); }
+});
+
+test('dipendenze nella cartella sopra il repo: uno spec Playwright nuovo esce rosso senza il lavoro e verde con', () => {
+  const { padre, root, base, g, scrivi } = ramoConDipendenzeSopra();
+  const { corri, uscita } = conUscita();
+  try {
+    symlinkSync(MODULI, join(padre, 'node_modules'), 'junction');
+    scrivi('tests/somma.spec.mjs', [
+      "import { test, expect } from '@playwright/test';",
+      "import { somma } from '../src/somma.mjs';",
+      "test('la somma nello spec', () => { expect(somma(2, 3)).toBe(5); });",
+      '',
+    ].join('\n'));
+    g('add', '-A'); g('commit', '-qm', 'lavoro');
+    const p = provaTestNuovi({ root, base, head: g('rev-parse', 'HEAD'), corri });
+    assert.deepEqual(p.casi, [{ file: 'tests/somma.spec.mjs', caso: 'la somma nello spec', senza: 'rosso', con: 'verde' }], uscita());
+  } finally { togliCartella(padre); }
+});
+
+test('le dipendenze del server si cercano risalendo da functions; senza cartella in nessun posto non si collega niente', () => {
+  const padre = cartellaTemporanea('filo-prova-nuovi-cerca-');
+  try {
+    mkdirSync(join(padre, 'repo', 'functions'), { recursive: true });
+    assert.equal(cartellaDelleDipendenze(join(padre, 'repo'), 'functions/node_modules'), (() => {
+      // Sopra la temporanea può esserci una node_modules vera: il risultato è quella che node troverebbe.
+      try { return dirname(dirname(createRequire(join(padre, 'repo', 'functions', 'x.js')).resolve('pacchetto-che-non-esiste/package.json'))); } catch (_) { return ''; }
+    })());
+    mkdirSync(join(padre, 'repo', 'node_modules'));
+    assert.equal(cartellaDelleDipendenze(join(padre, 'repo'), 'functions/node_modules'), join(padre, 'repo', 'node_modules'));
+    mkdirSync(join(padre, 'repo', 'functions', 'node_modules'));
+    assert.equal(cartellaDelleDipendenze(join(padre, 'repo'), 'functions/node_modules'), join(padre, 'repo', 'functions', 'node_modules'));
+  } finally { togliCartella(padre); }
+});
+
 test('la copia nasce nella forma lunga del percorso: con la temporanea corta di Windows Playwright non trova i casi', () => {
   const { root, base } = ramoDiProva();
   const copia = apriCopia(root, base);
