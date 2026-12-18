@@ -110,20 +110,17 @@ function resolveZip() {
   }
   const vendored = join(ROOT, 'vendor', 'electron', ZIP_NAME);
   if (existsSync(vendored)) { log(`uso lo zip vendored nel repo: ${vendored}`); return vendored; }
+  const cache = join(process.env.FILO_CACHE_DIR || '/opt/filo-cache', ZIP_NAME);
+  if (existsSync(cache)) { log(`uso lo zip della cache dell'ambiente: ${cache}`); return cache; }
   if (process.env.FILO_ELECTRON_URL) {
     const got = curlTo(process.env.FILO_ELECTRON_URL, tmpZip, 'FILO_ELECTRON_URL');
     if (got) return got;
   }
-  // 5. Mirror npmmirror (Alibaba) — mirror ufficiale supportato da @electron/get,
-  //    ed è il default di RETE qui: github.com/releases/download è negato dallo
-  //    *scope GitHub* della sessione (non dalla rete), mentre npmmirror è
-  //    raggiungibile con accesso di rete pieno. Override con ELECTRON_MIRROR.
-  const mirror = (process.env.ELECTRON_MIRROR || 'https://npmmirror.com/mirrors/electron/').replace(/\/*$/, '/');
-  const mirrorGot = curlTo(`${mirror}v${version}/${ZIP_NAME}`, tmpZip, 'npmmirror');
-  if (mirrorGot) return mirrorGot;
-  // 6. URL ufficiale github (solo se lo scope/policy lo consente).
   const ghUrl = `https://github.com/electron/electron/releases/download/v${version}/${ZIP_NAME}`;
-  return curlTo(ghUrl, tmpZip, 'github.com');
+  const ghGot = curlTo(ghUrl, tmpZip, 'github.com');
+  if (ghGot) return ghGot;
+  const mirror = (process.env.ELECTRON_MIRROR || 'https://npmmirror.com/mirrors/electron/').replace(/\/*$/, '/');
+  return curlTo(`${mirror}v${version}/${ZIP_NAME}`, tmpZip, 'npmmirror');
 }
 
 const zip = resolveZip();
