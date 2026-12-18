@@ -33,7 +33,7 @@ export function trovaFascicolo(ticket, { cartelle = cartelleCandidate(), base, r
 
 /** Le righe per chi ha perso il ruolo nel riassunto. PURA. */
 export function testoFascicolo(r) {
-  if (!r || !r.ok) return `Fascicolo non trovato: ${r?.why || 'motivo ignoto'}. Rilancia il dispatch del tuo prompt con lo stesso biglietto solo se il ruolo non l'hai mai ricevuto; se l'avevi, rilascia con --ripresa dicendo dove eri arrivato.`;
+  if (!r || !r.ok) return `Fascicolo non trovato: ${r?.why || 'motivo ignoto'}. Senza ruolo non si prosegue a memoria: rilascia il biglietto con --ripresa e dove eri arrivato (routine-channel.mjs, accanto a dispatch.mjs), e chi riprende parte dal tuo ramo e dal tuo piano.`;
   const manca = (f, cosa) => f || `(${cosa} non c'è: la consegna l'ha stampato senza file)`;
   return [
     `Cartella del lavoro: ${r.clone}`,
