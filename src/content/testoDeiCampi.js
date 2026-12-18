@@ -639,7 +639,8 @@
       const ordine = perRadice.get(`${tag}|${tipo}`) || 0;
       perRadice.set(`${tag}|${tipo}`, ordine + 1);
       const ed = tag === R.EDITOR;
-      const libero = !seguiti.has(el) && !inAttesa.has(el) && !vegliati.has(el) && !/\S/.test(valoreDi(el)) && (ed || valoreDi(el) === '');
+      const v = valoreDi(el);
+      const libero = !seguiti.has(el) && !inAttesa.has(el) && !vegliati.has(el) && (ed ? !/\S/.test(v) : v === '');
       if (!ed && !libero) continue;
       const firma = R.firmaPulita({ tag, tipo, id: el.id || '', nome: nomeDi(el), etichetta: etichettaDi(el), ordine });
       if (!firma) continue;
