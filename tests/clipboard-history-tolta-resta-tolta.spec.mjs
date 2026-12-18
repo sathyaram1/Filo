@@ -267,7 +267,7 @@ test('menu «Incolla»: tolta una voce, la sua gemella a schermo non resta viva 
   try {
     const web = await c.web();
     const { voci: righe } = await apriCronologia(c.app, web, '#ta');
-    await web.mouse.click(righe[0].rimuovi.x, righe[0].rimuovi.y);
+    await cliccaNellaCronologia(web, righe[0].rimuovi);
     await expect.poll(() => c.disco()).toEqual(['nota qualunque']);
     const vive = async () => (await statoCronologia(c.app, web)).voci.filter((v) => !v.tolta && v.testo.includes('password')).length;
     await expect.poll(vive, { message: 'la gemella già sparita dal disco resta viva nel menu' }).toBe(0);
