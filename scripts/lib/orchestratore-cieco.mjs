@@ -173,8 +173,8 @@ export function decidi(input, { sessione = "", creato = 0, adesso = Date.now(), 
     const visti = [...new Set([...String(ti.prompt || "").matchAll(/--ticket[^A-Za-z0-9_-]{1,3}([A-Za-z0-9_-]{32,})/g)].map((m) => m[1]))];
     if (visti.length !== 1) return nega(visti.length ? MOTIVO_DUE_BIGLIETTI : MOTIVO_SENZA_BIGLIETTO);
     const letto = registro || {};
-    let voci = null;
-    try { voci = JSON.parse(letto.testo).voci; } catch (_) { voci = null; }
+    let voci = null, fisso = "";
+    try { const r = JSON.parse(letto.testo); voci = r.voci; fisso = r.prompt; } catch (_) { voci = null; }
     if (!Array.isArray(voci)) return nega(MOTIVO_REGISTRO + " Dettaglio: " + (letto.errore || "contenuto non valido") + ".");
     const voce = vocePer(voci, typeof impronta === "function" ? impronta(visti[0]) : "", adesso);
     if (!voce) return nega(MOTIVO_SCONOSCIUTO);
