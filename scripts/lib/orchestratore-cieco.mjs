@@ -304,7 +304,7 @@ export function registraDecisione({ ticket, role = '', model = '', effort = '' }
   try {
     mkdirSync(dir, { recursive: true });
     const tmp = `${file}.${process.pid}.tmp`;
-    writeFileSync(tmp, `${JSON.stringify({ voci: [...tenute, voce] }, null, 2)}\n`);
+    writeFileSync(tmp, `${JSON.stringify({ voci: [...tenute, voce], prompt: promptWorker() }, null, 2)}\n`);
     renameSync(tmp, file);
   } catch (e) { return { ok: false, file, why: e.message }; }
   return { ok: true, file };
