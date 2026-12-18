@@ -143,7 +143,8 @@
   // #2097 — le stesse scelte del tasto destro sull'avviso della suoneria nella fila delle schede.
   const vociSuoneria = (t, sveglia) => global.SN_SUONERIA_TEMPI.scelte({ timer: !sveglia }).map((c) => ({
     etichetta: c.label,
-    verbo: c.verbo,
+    // Nella carta Posponi e Ripeti restano righe di testo: due icone uguali per 5 e 10 minuti non si distinguono.
+    ...(c.cosa === 'preferenze' ? { verbo: c.verbo } : {}),
     fai: c.cosa === 'posponi' ? posponi(t.id, c.minuti)
       : c.cosa === 'ripeti' ? timerMsg(MSG.FILO_REPEAT_TIMER, t.id)
         : () => apri(global.SN_SUONERIA_TEMPI.PREFERENZA_SUONERIA),
