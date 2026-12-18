@@ -587,6 +587,7 @@ document.addEventListener('dragend', spegniBersaglio);
 document.addEventListener('drop', (e) => {
   spegniBersaglio();
   if (e.defaultPrevented) return;
+  if (rifSullaChat(e)) { e.preventDefault(); contaNellaChat(e.dataTransfer, riferimentoNelCampo(e.dataTransfer)); return; }
   if (!portaFile(e.dataTransfer)) {
     if (forseDaPagina(e.dataTransfer) && immagineDaPagina(e.dataTransfer)) { e.preventDefault(); contaNellaChat(e.dataTransfer, true); }
     return;
