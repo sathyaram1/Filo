@@ -180,7 +180,11 @@ function scena({ sullaPunta = false } = {}) {
   g(base, 'clone', '-q', origine, lavoro);
   if (!sullaPunta) g(lavoro, 'checkout', '-q', '--detach', provato);
   writeFileSync(join(lavoro, 'unit.log'), REGISTRO_1185);
-  return { base, origine, lavoro, g, provato: provato.slice(0, 7), punta: g(origine, 'rev-parse', '--short', 'HEAD') };
+  // La macchina dell'avviso: un altro checkout dello stesso commit, senza il registro.
+  const avviso = join(base, 'avviso');
+  g(base, 'clone', '-q', origine, avviso);
+  g(avviso, 'checkout', '-q', '--detach', g(lavoro, 'rev-parse', 'HEAD'));
+  return { base, origine, lavoro, avviso, g, provato: provato.slice(0, 7), punta: g(origine, 'rev-parse', '--short', 'HEAD') };
 }
 
 /** Il passo del cancello, poi (se `avviso`) quello dell'avviso; `prima` gira fra i due, come il viaggio del registro. */
