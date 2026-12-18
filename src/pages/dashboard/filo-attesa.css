@@ -66,6 +66,8 @@
 .dash-activity[data-testa] .dash-activity-head { max-height: 26px; opacity: 1; }
 .dash-activity[data-filo="gomitolo"] .dash-activity-head { padding-left: calc(26px + var(--dash-gomitolo-spazio, 0px)); }
 .dash-activity-head:hover { color: var(--dash-ink-soft); }
+/* Il gomitolo preso per portarlo altrove (#1394): resta al suo posto, più tenue, finché non lo si lascia. */
+.dash-activity-head.dash-gomitolo-preso { opacity: 0.5; }
 .dash-activity-label {
   min-width: 0;
   line-height: 24px;
