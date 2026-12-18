@@ -338,7 +338,7 @@ già avuto testo non fidato, o la rete della routine è aperta), vale la regola 
 rapporti e taccuino si rifiutano col perché, e lavori coi soli numeri.
 
 Il testo di un feedback col segno riservato che non hai messo tu (la posta dell'addetto, o un biglietto che ha letto
-il registro delle decisioni o le code) resta chiuso in ogni ambiente, anche nei riservati: le righe di `schede`, `l5` e
+il registro delle decisioni o le code) resta chiuso in ogni ambiente, anche nei riservati: le righe di `schede` e
 `l4` lo dicono prima («testo chiuso»), e `leggi` dà la scheda senza testo. Non cambia riaccendendo né
 cambiando sede: decidi su titolo, scheda, verifica e controllo, o chiedi all'owner con una domanda.
 
