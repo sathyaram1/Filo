@@ -493,7 +493,8 @@
         let preso = false;
         rimettendo = true;
         try { preso = modo(el, c.valore); scritto = true; } catch (_) {} finally { rimettendo = false; }
-        await pausa(preso ? 400 : 150);
+        // Chi ha preso l'incolla può scrivere dopo: lo si aspetta un po' prima di battere, o il testo verrebbe doppio.
+        for (let t = 0; t < (preso ? 400 : 150) && !/\S/.test(testoEditor(el)); t += 50) await pausa(50);
         if (/\S/.test(testoEditor(el))) break;
       }
       lasciaFuoco(el, prima, dal);
