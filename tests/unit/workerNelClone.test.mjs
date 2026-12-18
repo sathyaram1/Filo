@@ -148,10 +148,15 @@ test('il worker parte nel suo clone, sul ramo del lavoro; la cartella della sess
   }
 });
 
-test('sessione senza pacchetti: dispatch li installa nel clone e il worker parte, invece di un guasto (#1906)', async () => {
+test('sessione senza pacchetti: dispatch li installa nel clone, dopo aver preso il lavoro, e il worker parte (#1906, #3406)', async () => {
   const s = scena({ pacchetti: false });
   const consegne = [];
+  const clone = resolve(s.lavori, '1');
   const { srv, port } = await fintoServer(LAVORO, consegne);
+  let installatiAlBiglietto = null;
+  srv.prependListener('request', (req) => {
+    if (req.url.endsWith('/routineWork')) installatiAlBiglietto = existsSync(resolve(clone, 'node_modules', MARCA_PRIVATI));
+  });
   try {
     const r = await lancia(s, 'dispatch.mjs', ['--ticket', BIGLIETTO], port);
     assert.equal(r.status, 0, r.se);
@@ -159,7 +164,7 @@ test('sessione senza pacchetti: dispatch li installa nel clone e il worker parte
     assert.match(r.se, /principale non ha i pacchetti[^\n]*npm ci[^\n]*timeout di dieci minuti/, 'chi lancia sa perche\' aspetta');
     // L'uscita di npm va su stderr: su stdout c'e' solo il ruolo.
     assert.equal(JSON.parse(r.so).role, 'fixer');
-    const clone = resolve(s.lavori, '1');
+    assert.equal(installatiAlBiglietto, false, 'il lavoro si prende prima di installare: minuti di npm ci prima facevano sembrare nata morta la sessione');
     assert.equal(git(clone, 'branch', '--show-current'), 'worker/1182');
     assert.ok(existsSync(resolve(clone, 'node_modules', MARCA_PRIVATI)), 'i pacchetti installati stanno nel clone');
     assert.equal(existsSync(resolve(s.sessione, 'node_modules')), false, 'la cartella della sessione non si tocca');
