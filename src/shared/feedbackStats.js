@@ -734,7 +734,6 @@
         creatori: creatoriOrdinati(perCreatore, idsPerCreatore),
         ruoliRoutine: ruoliOrdinati(perRuoloRoutine),
         creatoriTutti: creatoriOrdinati(perCreatoreTutti, idsPerCreatoreTutti),
-        serie: serieTemporale(vociRicevuti, range),
         senzaData: senzaData,
         senzaDataIds: senzaDataIds,
         // Quante segnalazioni della finestra hanno un mittente che non si è
