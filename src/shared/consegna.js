@@ -125,7 +125,7 @@
         }
         const prova = testo(riga.prova);
         if (!prova) m.push(`${chi}: manca la prova («prova»: il nome di un test, una schermata, un elenco)`);
-        else if (prova.length < MIN_PROVA || vaga(prova)) m.push(`${chi}: «${prova.slice(0, 40)}» non è una prova: scrivi cosa un altro controlla senza rifare il lavoro (il nome di un test, una schermata, un elenco)`);
+        else if (prova.length < MIN_PROVA || vaga(prova) || !controllabile(prova)) m.push(`${chi}: «${prova.slice(0, 40)}» non è una prova: scrivi cosa un altro controlla senza rifare il lavoro (il nome di un test, una schermata, un elenco)`);
       }
       const doppie = righe.filter((x, i) => x && righe.findIndex((y) => y && Number(y.criterio) === Number(x.criterio)) !== i);
       if (doppie.length) m.push(`criterio ${Number(doppie[0].criterio)}: la riga c'è due volte`);
