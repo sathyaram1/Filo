@@ -68,8 +68,8 @@ come leggeresti il campo: non è un riassunto, è il contenuto.
 Le sessioni delle routine compattano il contesto a circa 400 mila token (#2792):
 oltre, ogni turno rilegge il doppio. Il riassunto può perdere il testo di questo
 ruolo o del payload. Se dopo una compattazione non li hai più interi, non andare
-avanti a memoria: `node "/tmp/filo-strumenti-N/scripts/fascicolo.mjs" --ticket <biglietto>`
-(lo script accanto a `dispatch.mjs`) dice cartella e ramo del lavoro e dove stanno
+avanti a memoria: `node scripts/fascicolo.mjs --ticket <biglietto>` (accanto a
+`dispatch.mjs`) dice cartella e ramo del lavoro e dove stanno
 ruolo e fascicolo, scritti interi a ogni consegna. Rileggili tutti e due per
 intero. Le tue decisioni stanno nel piano che hai consegnato e nei commit del
 ramo: in un lavoro grosso il piano si aggiorna a ogni parte chiusa anche per
