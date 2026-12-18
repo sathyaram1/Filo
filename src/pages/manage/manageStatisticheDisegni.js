@@ -575,7 +575,7 @@
 
     return {
       renderFsBars, renderFsNota, fsEtichettaCreatore, fsEtichettaRuolo, fsGruppoAcceso, fsNum, fsRigaCritiche,
-      fsEspandibili, renderFsTiles, renderFsPie, renderFsEsiti, renderFsTrend, renderFsAltro,
+      fsEspandibili, renderFsTiles, renderFsPie, renderFsEsiti, renderFsAltro,
     };
   }
 
