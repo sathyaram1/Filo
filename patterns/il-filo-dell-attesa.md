@@ -87,6 +87,15 @@ animazioni.
   ripeterlo» solo se è rimasto nella bolla; finito fra le note, con qualunque
   azione nel giro, «riscrivilo per intero se era la risposta» (una volta per
   giro, in coda all'ultimo esito).
+- **Il gomitolo si trascina (#1394, D-410: copia ferma, senza scadenza).** Preso
+  dalla sua riga, porta la conversazione intera com'è in quel momento:
+  `SN_GOMITOLO.carico` (messaggi, azioni con l'esito, «non rifarle») passa dal
+  canale dei riferimenti (`SN_TRASCINO_INTERNO`), quindi entra in ogni chat che
+  li accetta come gettone col nome e i conti; il testo semplice è il resoconto
+  (`SN_GOMITOLO.resoconto`), ed è quello che scrive l'Editor. Oltre il tetto dei
+  riferimenti restano fuori i messaggi più vecchi, e titolo e testo lo dicono
+  col numero. Lasciato sulla sua stessa chat non fa niente: la conversazione
+  c'è già.
 - **Fermare.** Mentre Filo lavora il posto dell'invio lo prende un quadrato
   (`#stopBtn`, stesso posto, colore d'accento) e Invio a casella vuota fa la
   stessa cosa: fermare è urgente, e sul telefono il passaggio del mouse non
