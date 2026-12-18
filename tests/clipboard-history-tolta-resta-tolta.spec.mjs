@@ -203,8 +203,7 @@ async function incolla(web, dove) {
   if (dove === '#ta') await web.locator('#ta').fill('');
   else await web.locator(dove).evaluate((el) => { el.innerHTML = ''; });
   await web.locator(dove).click({ button: 'right' });
-  // Appena riaperta Filo lo strato può nascere dopo il tasto destro: il menu si cerca dove si è aperto.
-  await menuDi(await stratoConMenu(web)).incolla.click();
+  await menuDi(web).incolla.click();
 }
 
 test('la segnalazione, riapertura: tolta dalla Sicurezza, chiusa e riaperta Filo, la password ancora negli appunti non rientra', async () => {
