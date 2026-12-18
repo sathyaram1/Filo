@@ -103,9 +103,11 @@ export function codaDelFile(percorso, byte = CODA_TRANSCRIPT_BYTE) {
   }
 }
 
+const cartellaSottoAgenti = (tp) => join(dirname(tp), basename(tp, '.jsonl'), 'subagents');
+
 /**
- * I transcript dove cercare la chiamata, dal più probabile: in un sotto-agente `transcript_path` può essere quello della
- * sessione, e il suo sta sotto `<sessione>/subagents/agent-<id>.jsonl`. PURA.
+ * I transcript dove cercare la chiamata, dal più probabile: in un sotto-agente `transcript_path` è quello della
+ * sessione (verificato il 18/12), e il suo sta sotto `<sessione>/subagents/agent-<id>.jsonl`. PURA.
  */
 export function transcriptDaLeggere(input) {
   const i = input && typeof input === 'object' ? input : {};
@@ -113,9 +115,25 @@ export function transcriptDaLeggere(input) {
   const agente = typeof i.agent_id === 'string' && /^[\w-]{1,80}$/.test(i.agent_id) ? i.agent_id : '';
   const out = [];
   if (typeof i.agent_transcript_path === 'string' && i.agent_transcript_path) out.push(i.agent_transcript_path);
-  if (tp && agente) out.push(join(dirname(tp), basename(tp, '.jsonl'), 'subagents', `agent-${agente}.jsonl`));
+  if (tp && agente) out.push(join(cartellaSottoAgenti(tp), `agent-${agente}.jsonl`));
   if (tp) out.push(tp);
   return [...new Set(out)];
+}
+
+// Senza agent_id nell'input la chiamata di un sotto-agente sta in uno dei transcript scritti per ultimi.
+export const SOTTO_AGENTI_DA_GUARDARE = 8;
+
+/** I transcript dei sotto-agenti della sessione, dal più recente, o [] se non ce ne sono. */
+export function sottoAgentiRecenti(input) {
+  const tp = input && typeof input.transcript_path === 'string' ? input.transcript_path : '';
+  if (!tp) return [];
+  try {
+    const dir = cartellaSottoAgenti(tp);
+    return readdirSync(dir).filter((f) => /^agent-[\w-]+\.jsonl$/.test(f)).map((f) => join(dir, f))
+      .map((f) => ({ f, ms: statSync(f).mtimeMs })).sort((a, b) => b.ms - a.ms).slice(0, SOTTO_AGENTI_DA_GUARDARE).map((x) => x.f);
+  } catch (_) {
+    return [];
+  }
 }
 
 const aspettaInPrimoPiano = (b) => !!(b && b.type === 'tool_use' && STRUMENTI_SHELL.includes(b.name) && b.input
