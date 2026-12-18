@@ -488,7 +488,7 @@ const { PULISCI, TRAVESTI } = require('./sembraNativa.js');
 const PROPAGAZIONE = `
   var CORNICI = ${JSON.stringify(V.CORNICI)}, GETTER_FINESTRA = ${JSON.stringify(V.GETTER_FINESTRA)};
   var VIE_NODI = ${JSON.stringify(V.VIE_NODI)}, VIE_TESTO = ${JSON.stringify(V.VIE_TESTO)};
-  var CONTANO = ${JSON.stringify(V.CONTANO_FINESTRE)};
+  var CONTANO = ${JSON.stringify(V.CONTANO_FINESTRE)}, foto = ${V.sorgenteFoto()};
   var RISCRIVONO = ${JSON.stringify(Object.fromEntries(V.RISCRIVONO.map((n) => [n, 1])))};
   var inArrivo = ${V.sorgenteInArrivo()}, senzaPreload = ${V.sorgenteSenzaPreload()};
   var TAG = { __proto__: null, IFRAME: 1, FRAME: 1, OBJECT: 1, EMBED: 1 };
