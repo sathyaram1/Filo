@@ -14,7 +14,7 @@ import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { annotaTetto, leggiBigliettoAMano, leggiMarcatoreBiglietto, looksLikeTicket, readTicket as readRoutineTicket } from './routine-ticket.mjs';
 import { TOOLS_ROOT } from './tools-pin.mjs';
 import { strumentiIndietro } from './strumenti-vecchi.mjs';
-import { fileRuolo, immaginiSenzaByte, rimandoAlRuolo, scaricaPayload, scriviRuolo, STAMPA_MAX, STAMPA_TETTO } from './consegna-file.mjs';
+import { conservaConsegna, fileRuolo, immaginiSenzaByte, rimandoAlRuolo, scaricaPayload, scriviRuolo, STAMPA_MAX, STAMPA_TETTO } from './consegna-file.mjs';
 import { dentroLaBusta } from './busta.mjs';
 import { cartellaCloneServer, cloneDentroIlRepo } from './git-server.mjs';
 import { reteDalCanale, serverPerIlRuolo, testoServerPronto } from './server-pronto.mjs';
@@ -909,6 +909,9 @@ export function emit(bucket, ctx) {
     // no: megabyte di base64 in stampa non li legge nessuno, la voce porta il motivo.
     process.stderr.write(`[dispatch] non riesco a scrivere i pezzi grossi del payload in file (${e.message}): restano nella stampa\n`);
     payload = immaginiSenzaByte(pieno, e.message);
+  }
+  try { conservaConsegna({ root: ROOT, istruzioni: instructions, payload, giaScritto: fileIstr }); } catch (e) {
+    process.stderr.write(`[dispatch] ruolo e fascicolo non restano in file per dopo una compattazione (${e.message})\n`);
   }
   // La verifica piena lascia la sua richiesta al lettore del diff (#1363): la sua presenza rende la lettura dovuta.
   // Un lavoro server gli dice anche dove sta il clone, perché legga il server insieme all'app (#2049).

@@ -36,6 +36,18 @@ export function scriviRuolo(file, testo) {
   return file;
 }
 
+export function fileFascicolo(root, base) {
+  return join(cartellaConsegna(root, base), '00-fascicolo.json');
+}
+
+// Dopo una compattazione il worker rilegge da qui ruolo e payload interi (#2792): si scrivono sempre, non solo quando
+// sforano la stampa. `giaScritto` è il ruolo già uscito in file col rimando.
+export function conservaConsegna({ root, base, istruzioni, payload, giaScritto = '' } = {}) {
+  const ruolo = giaScritto || scriviRuolo(fileRuolo(root, base), String(istruzioni || ''));
+  const fascicolo = scriviRuolo(fileFascicolo(root, base), `${JSON.stringify(payload ?? {}, null, 2)}\n`);
+  return { ruolo, fascicolo };
+}
+
 // La risposta del server a un verdetto è lunga e non si ristampa (#2237.4): va accanto al ruolo, intera.
 export function scriviRispostaVerifica(root, testo, base) {
   return scriviRuolo(join(cartellaConsegna(root, base), 'risposta-verifica.md'), String(testo || ''));

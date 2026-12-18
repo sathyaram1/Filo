@@ -105,6 +105,13 @@ Può, da solo e senza passare dall'owner:
   abbassare una 3);
 - comporre **pacchetti** (SPEC-RIDISEGNO-LAVORO § 3.1) e mettere **attese**
   fra feedback, o di un feedback su un compito;
+- **dividere** prima che parta un lavoro fidato che dalla spec supera il tetto
+  del pacchetto (circa 1.000 righe o 15 file): un feedback per pezzo, ognuno
+  che si consegna e si prova da solo sotto il tetto, legati con le attese dove
+  uno ha bisogno dell'altro, e l'originale archiviato sull'ultimo pezzo (#2792:
+  #2555, tre volte il tetto, costò 271 $ contro 19 $ di media). Uno non fidato
+  parte intero; uno già partito lo porta avanti il suo piano. Le stime
+  sbagliano, e per questo le sessioni compattano anche a circa 400 mila token;
 - aprire feedback, compiti e domande; archiviare doppioni e mettere note; **sbloccare
   un lavoro fermo per guasto** (§ 7);
 - **spegnere e riaccendere** un account o le routine, e scegliere quale account
@@ -385,7 +392,7 @@ con `npm run manutentore -- contesto` più il taccuino.
 **Il recap del mattino.** Breve, in Gestione → Automazioni, un foglio al
 giorno: la lunghezza della fila in lavori e in giorni, quanti feedback a 1 per
 motivo (da giudicare, fermi), i fermi sull'owner con l'età, i lavori
-incagliati; poi fusioni e spesa di ieri, N e i giri lanciati, esperimenti e
+incagliati, i lavori divisi con in quanti pezzi; poi fusioni e spesa di ieri, N e i giri lanciati, esperimenti e
 cosa hanno portato, efficientamenti con la misura, segnali che sta seguendo,
 come ha applicato le indicazioni dell'owner. **Mai cose da fare per l'owner né
 domande**: quelle vanno nelle domande. Il recap è per ciò che si può perdere

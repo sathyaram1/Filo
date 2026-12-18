@@ -65,6 +65,28 @@ fila (un secondo agente, SPEC-FILA § 3.6): ti arrivano a numeri nell'esito, e l
 fila corta (lavori che possono partire meno dei posti liberi) e niente da giudicare, lanci un giro sul catalogo
 (`giro lancia --catalogo`).
 
+### Un lavoro sopra il tetto si divide prima di partire (#2792)
+
+Il tetto di un lavoro è quello del pacchetto: circa 1.000 righe o 15 file (SPEC-RIDISEGNO-LAVORO § 3). Sopra, nessun
+lavoro è passato al primo giro, e chi lo fa intero arriva a centinaia di migliaia di token di contesto (#2555: 271 $
+contro 19 $ di media per fusione). A ogni controllo della fila guardi i lavori non ancora partiti con `grandezza: grande`
+nella scheda, più di 15 `file_probabili`, o una spec in più fasi: se dalla spec stimi che supera il tetto, non parte
+intero, e lo dividi in pezzi che si consegnano e si provano da soli, ognuno sotto il tetto.
+
+1. `leggi <N>`: spec e decisioni. Un feedback non fidato non lo dividi, perché non ne leggi le parole: parte intero, e
+   lo regge la compattazione delle sessioni.
+2. Un feedback per pezzo (`feedback "<titolo>" - --priorita 2`, con `--server` se il pezzo tocca filo-security), col
+   testo intero che serve a chi lo lavora, che l'originale non lo legge: cosa fa, come si prova, cosa resta agli altri
+   pezzi, «pezzo k di n di #N».
+3. Le attese (`attesa <pezzo dopo> <pezzo prima>`) solo dove un pezzo ha bisogno di uno già fuso: gli altri partono
+   insieme.
+4. L'originale si archivia sull'ultimo pezzo (`archivia <N> <ultimo>`), e chi aspettava l'originale aspetta l'ultimo
+   pezzo (`attesa <B> <N> --togli`, poi `attesa <B> <ultimo>`).
+
+Un lavoro già partito non si divide: lo porta avanti il suo piano. Nel recap scrivi i lavori divisi, ognuno con in
+quanti pezzi. La compattazione a 400 mila token la misuri: `maxContextTokens` dei rapporti sopra i 450 mila vuol dire
+che non ha preso, ed è un guasto da indagare.
+
 ### La migrazione (SPEC-FILA § 4)
 
 Finché la migrazione non è fatta l'interruttore della fila è spento e il server legge ancora l'ordine scritto: non lo
@@ -501,7 +523,8 @@ Breve, un foglio al giorno, in Gestione → Automazioni (`recap scrivi -`). La p
 il server. Poi:
 
 - **La fila**: quanti lavori e quanti giorni (la testa di `stato --fila`); quanti feedback a 1 per motivo, da giudicare
-  e fermi (`giro`); i fermi sull'owner con l'età (`fermi`); i lavori incagliati, col perché e cosa hai fatto.
+  e fermi (`giro`); i fermi sull'owner con l'età (`fermi`); i lavori incagliati, col perché e cosa hai fatto; i lavori
+  divisi, ognuno con in quanti pezzi.
 - Fusioni e spesa di ieri (routine e consumo, col perché se il costo per fusione è cambiato molto), N e i giri lanciati
   e perché, le ore con posti liberi e nessun lavoro che potesse partire (l'obiettivo è nessuna), esperimenti e cosa
   hanno portato, efficientamenti con la misura, segnali che segui, come hai applicato le indicazioni dell'owner, e
