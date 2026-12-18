@@ -727,7 +727,13 @@ class StratoDelMenu {
       try { wc.setZoomFactor(1); } catch (_) {}
       this.pronta = true;
     });
-    wc.on('render-process-gone', () => { this.aperto = null; this._butta(); setImmediate(() => this._vista()); });
+    wc.on('render-process-gone', () => {
+      const aveva = !!(this.aperto && this.aperto.pannelli.length);
+      this.aperto = null;
+      if (aveva) this._avvisaZone();
+      this._butta();
+      setImmediate(() => this._vista());
+    });
     // Carica FUORI dalla finestra (ci entra alla prima apertura): dentro si prenderebbe la tastiera di chi scrive.
     wc.loadURL(INDIRIZZO);
     return vista;
