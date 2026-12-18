@@ -60,6 +60,18 @@ function copiaSenza(root, base, head, daPunta, moduli) {
   return copia;
 }
 
+/**
+ * La cartella di dipendenze che node userebbe per `m` (relativo a `root`), cercata risalendo da dove starebbe: un worktree
+ * locale o la copia del controllo di fine lavoro le hanno nella cartella sopra (#2505.15). '' se non c'è.
+ */
+export function cartellaDelleDipendenze(root, m) {
+  const nome = basename(m);
+  for (let d = resolve(root, dirname(m)); ; d = dirname(d)) {
+    if (existsSync(join(d, nome))) return join(d, nome);
+    if (dirname(d) === d) return '';
+  }
+}
+
 /** Una copia staccata di `sha` con le dipendenze collegate e i file generati che git ignora. { dir, chiudi } */
 export function apriCopia(root, sha, { moduli = ['node_modules'] } = {}) {
   // Forma lunga: la temporanea di Windows può essere quella corta 8.3 (RUNNER~1), e lì Playwright non trova i casi.
@@ -67,7 +79,10 @@ export function apriCopia(root, sha, { moduli = ['node_modules'] } = {}) {
   const dir = join(base, 'albero');
   mkdirSync(join(base, 'ganci'));
   git(root, ['-c', `core.hooksPath=${join(base, 'ganci')}`, 'worktree', 'add', '-q', '--detach', dir, sha]);
-  for (const m of moduli) if (existsSync(resolve(root, m))) symlinkSync(resolve(root, m), join(dir, m), 'junction');
+  for (const m of moduli) {
+    const trovata = cartellaDelleDipendenze(root, m);
+    if (trovata) symlinkSync(trovata, join(dir, m), 'junction');
+  }
   // Le chiavi predefinite e gli altri generati ignorati servono all'app quanto i sorgenti.
   for (const f of git(root, ['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--', 'src']).split('\0').filter(Boolean)) {
     mkdirSync(dirname(join(dir, f)), { recursive: true });
