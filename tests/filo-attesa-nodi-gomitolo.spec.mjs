@@ -59,7 +59,6 @@ test('tre azioni di tipo diverso fanno tre segni diversi, e tirare il fiocco ann
   await expect(page.locator('.dash-bubble-user .dash-cambi-segno').last()).toHaveClass(/dash-cambi-tutti-annullati/);
   // Il fiocco cambia aspetto: sciolto, una piega grigia.
   await expect(fiocco).toHaveAttribute('data-sciolto', '1');
-  await expect.poll(() => blocco.locator('.dash-activity-nodo-presa[data-tipo="fiocco"] ~ *').count()).toBeGreaterThanOrEqual(0);
   await expect.poll(() => fiocco.evaluate((p) => p.previousElementSibling.innerHTML), { timeout: 5_000 }).toContain('dash-segno-sciolto');
   await page.mouse.move(5, 5);
   await fiocco.hover();
