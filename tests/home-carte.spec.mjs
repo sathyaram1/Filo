@@ -203,7 +203,7 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono fra le a
     // Dal suo tasto destro si rimettono, in fondo.
     await icona.click({ button: 'right' });
     await menuDi(page).scegli('Rimetti nella home');
-    await expect.poll(() => ordineDestra(page)).toEqual(['editor', 'suggerimenti', 'rapide', 'mazzi']);
+    await expect.poll(() => ordineDestra(page)).toEqual(['editor', 'suggerimenti', 'rapide', ...resto, 'mazzi']);
 
     // E si ritolgono, e l'Editor va in fondo: dopo il riavvio è tutto com'era.
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"] .dash-carta-togli').click({ force: true });
