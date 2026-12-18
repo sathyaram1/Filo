@@ -145,6 +145,9 @@
 
   <!-- Le parti della home vanno PRIMA di dashboard.js: si registrano e restano ferme finché lui non le inizializza.
        Fra loro l'ordine non conta: nessuna tocca il DOM al caricamento. -->
+  <!-- Il registro delle azioni dice al filo dell'attesa se un'azione legge o porta fuori (#1374). -->
+  <script src="filo://shared/actionLevels.js"></script>
+  <script src="filo://shared/gomitolo.js"></script>
   <script src="filo-attesa.js"></script>
   <script src="dashboard-attivita.js"></script>
   <script src="dashboard-cambi.js"></script>
