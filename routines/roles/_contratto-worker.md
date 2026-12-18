@@ -122,7 +122,8 @@ decidere, scrivere o lanciarne altri.
 chiamata: senza, lo strumento li manda in sottofondo. Quando sono indipendenti
 ne lanci più d'uno nello stesso messaggio: girano insieme, e la tua chiamata
 resta aperta finché finiscono tutti, un'attesa che non costa turni e che la
-veglia riconosce. In sottofondo solo se nel frattempo hai davvero altro da
+veglia riconosce. Non vale per `aspetta`: quello sta da solo nel suo messaggio
+(§ Comandi lunghi). In sottofondo solo se nel frattempo hai davvero altro da
 fare; un comando lungo da far girare intanto non è un motivo, lo lanci in
 sottofondo nello stesso messaggio dei sotto-agenti in primo piano.
 
