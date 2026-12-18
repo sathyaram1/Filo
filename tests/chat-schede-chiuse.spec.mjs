@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 
 // Su un nome di rete pubblico: una pagina di 127.0.0.1 è della rete di casa, e al modello ne arriva solo il sito.
 const PUBBLICO = { pubblico: true };
