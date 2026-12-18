@@ -128,6 +128,7 @@ test('«Consenti sempre» dal tasto destro concede e si ricorda: la pagina ricar
   await expect(barra.getByRole('button', { name: 'Solo questa volta', exact: true })).toBeEnabled();
   await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
   const menu = await popupCon(app, 'Il microfono serve per');
+  console.log('VOCI', JSON.stringify(await menu.evaluate(() => [...document.querySelectorAll('button')].map((b) => [b.className, b.getAttribute('aria-label'), b.textContent.trim()]))));
   await premi(menu, 'Consenti sempre');
   await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['concesso']);
   await expect(barra).toBeHidden();
