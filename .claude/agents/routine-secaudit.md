@@ -3,6 +3,7 @@ name: routine-secaudit
 description: Controllo di sicurezza delle routine di Filo (ruolo secaudit): una lettura del diff, non un giro di lavoro. Opus a sforzo high (decisione owner 2026-10-02).
 model: opus
 effort: high
+autoCompactWindow: 400000
 hooks:
   PreToolUse:
     - matcher: SubagentHandback
