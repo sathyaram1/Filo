@@ -108,6 +108,7 @@ function buildRiquadriVuotiSource(corpi) {
         }
         // Per indice si vedono anche i riquadri nelle radici ombra, ma non si sa se sono in volo.
         if (!volo) {
+          prese = { __proto__: null, length: 0 };
           try { k = lungo ? R(lungo, w, []) : w.length; } catch (e) {}
           for (var i = 0; i < k && i < 4096; i++) {
             var f = null;
