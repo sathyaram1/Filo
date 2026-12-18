@@ -197,12 +197,13 @@ function eseguiPassi(s, { esito, verdi = '', invio = 0, prima = () => {}, punta 
     ...process.env, GITHUB_STEP_SUMMARY: riepilogo, FINTO_ALLARME: allarme, FINTO_PUNTA: lanciata,
     FINTO_ESITO: String(esito), FINTO_VERDI: verdi, FINTO_INVIO: String(invio),
   };
-  const bash = (script) => spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', script], { cwd: s.lavoro, encoding: 'utf8', env });
-  const a = punta ? bash(scriptDelPasso(PASSO_PUNTA)) : { status: 0, stdout: '', stderr: '' };
+  const bash = (script, cwd) => spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', script], { cwd, encoding: 'utf8', env });
+  const a = punta ? bash(scriptDelPasso(PASSO_PUNTA), s.lavoro) : { status: 0, stdout: '', stderr: '' };
   const copiaRimasta = existsSync(join(s.lavoro, '.punta-main'));
   const copieGit = s.g(s.lavoro, 'worktree', 'list').split('\n').length;
   prima();
-  const b = bash(scriptDelPasso(PASSO_AVVISO));
+  viaggioDelRegistro(s);
+  const b = bash(scriptDelPasso(PASSO_AVVISO), s.avviso);
   return {
     statoCancello: a.status,
     status: b.status,
