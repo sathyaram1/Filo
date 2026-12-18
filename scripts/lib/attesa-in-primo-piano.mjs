@@ -90,8 +90,9 @@ export function codaDelFile(percorso, byte = CODA_TRANSCRIPT_BYTE) {
   let fd = -1;
   try {
     fd = openSync(percorso, 'r');
-    const da = Math.max(0, fstatSync(fd).size - byte);
-    const buf = Buffer.alloc(fstatSync(fd).size - da);
+    const { size } = fstatSync(fd);
+    const da = Math.max(0, size - byte);
+    const buf = Buffer.alloc(size - da);
     readSync(fd, buf, 0, buf.length, da);
     const testo = buf.toString('utf8');
     return da > 0 ? testo.slice(testo.indexOf('\n') + 1) : testo;
