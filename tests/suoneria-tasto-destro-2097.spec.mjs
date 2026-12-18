@@ -153,7 +153,7 @@ test('premute: Posponi e Ripeti dalla carta nella home, «Apri nel filo» e «Ap
 
   // Dall'avviso, con Filo su una pagina: «Apri i timer» porta alla home, «Apri nel filo» alla conversazione del timer.
   await testServer.openReady(openTab, '<!doctype html><title>Altrove</title><p>x</p>');
-  await scaduti(app, [{ id: 't-uovo', label: 'Uovo', durataMs: 4 * MIN, chat: 'c-uovo-2097' }]);
+  await scaduti(app, [{ id: 't-uovo-filo', label: 'Uovo', durataMs: 4 * MIN, chat: 'c-uovo-2097' }]);
   await tastoDestroSullAvviso(shell);
   await aspettaGriglia(app, ['Apri i timer']);
   await scegli(app, 'Apri i timer');
