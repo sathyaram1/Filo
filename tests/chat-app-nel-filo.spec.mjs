@@ -216,7 +216,8 @@ test('con modello finto la chat della home ha davanti la riga, non lo scambio, e
   expect(trovati).toContain('licheni crostosi');
   const riletta = testo(chiamate[2].filter((m) => m.role === 'tool'));
   expect(riletta).toContain('Utente: Il capitolo sui licheni crostosi è troppo lungo?');
-  expect(riletta).toContain('Filo: Il capitolo sui licheni va accorciato di metà.');
+  // Al modello la risposta arriva com'è stata scritta, con la sua spiegazione.
+  expect(riletta).toContain('Filo: Il capitolo sui {{licheni|Funghi e alghe che vivono insieme.}} va accorciato di metà.');
 
   await casa.mouse.move(5, 790);
   mkdirSync(SHOTS, { recursive: true });
