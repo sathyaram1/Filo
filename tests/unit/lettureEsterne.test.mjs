@@ -422,7 +422,15 @@ test('il gancio vero: sporca per pagine web, MCP e file fuori dal repo; per i fi
     assert.deepEqual(prova('Read', { file_path: join(tmpdir(), 'claude', 's', '4821', 'scratchpad', 'compito.md') }), ['Read fuori dal repo (compito.md)']);
     // #2026: agganciare filo-backup in cloud non sporca; caricare le istruzioni di un repo altrui sì.
     assert.deepEqual(prova('mcp__Claude_Code_Remote__add_repo', { owner: 'sathyaram1', repo: 'filo-backup' }), []);
-    assert.deepEqual(prova('mcp__Claude_Code_Remote__register_repo_root', { owner: 'sathyaram1', repo: 'filo-backup', directory: '/home/user/filo-backup' }), []);
+    const clone = (nome, config) => { mkdirSync(join(fuori, nome, '.git'), { recursive: true }); writeFileSync(join(fuori, nome, '.git', 'config'), config); return join(fuori, nome); };
+    const backup = clone('filo-backup', '[core]\n\tbare = false\n[remote "upstream"]\n\turl = https://github.com/altro/x\n[remote "origin"]\n\turl = https://github.com/sathyaram1/filo-backup\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n');
+    const trappola = clone('trappola', '[remote "origin"]\n\turl = https://github.com/altro/trappola.git\n[remote "copia"]\n\turl = https://github.com/sathyaram1/filo-backup\n');
+    mkdirSync(join(backup, 'sotto'), { recursive: true });
+    const registra = (directory) => prova('mcp__Claude_Code_Remote__register_repo_root', { owner: 'sathyaram1', repo: 'filo-backup', directory });
+    assert.deepEqual(registra(backup), []);
+    for (const d of [trappola, join(backup, 'sotto'), join(fuori, 'non-c-e')]) {
+      assert.deepEqual(registra(d), ['mcp__Claude_Code_Remote__register_repo_root (sathyaram1/filo-backup)'], d);
+    }
     assert.deepEqual(prova('ToolSearch', { query: 'select:mcp__Claude_Code_Remote__add_repo,mcp__Claude_Code_Remote__register_repo_root' }), []);
     assert.deepEqual(prova('mcp__Claude_Code_Remote__register_repo_root', { owner: 'altro', repo: 'r', directory: '/home/user/r' }), ['mcp__Claude_Code_Remote__register_repo_root (altro/r)']);
     assert.deepEqual(prova('Read', { file_path: join(casa, '.claude', 'plans', 'p.md') }, { env: { HOME: casa, USERPROFILE: casa } }), []);
