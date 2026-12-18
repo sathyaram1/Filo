@@ -142,8 +142,8 @@ export function corriFile(dir, voce, { lancia = spawnSync, prepara = preparaLanc
   const diretto = existsSync(cli);
   const argomenti = ['test', rel, '--retries=0', '--reporter=json'];
   const l = diretto
-    ? prepara(process.execPath, ['--preserve-symlinks', '--preserve-symlinks-main', cli, ...argomenti])
-    : prepara('npx', ['playwright', ...argomenti]);
+    ? prepara(process.execPath, ['--preserve-symlinks', '--preserve-symlinks-main', cli, ...argomenti], { env: pulito })
+    : prepara('npx', ['playwright', ...argomenti], { env: pulito });
   if (!l.ok) return { esiti: new Map(), partito: false, errore: l.motivo };
   const r = lancia(l.cmd, l.args, { cwd, env: { ...senzaFirma(l.env || pulito), PLAYWRIGHT_JSON_OUTPUT_FILE: rapporto }, encoding: 'utf8', timeout: TETTO_FILE_MS, maxBuffer: 1 << 26, shell: !diretto && process.platform === 'win32' });
   if (r.error && r.error.code === 'ETIMEDOUT') return { esiti: new Map(), partito: false, errore: 'oltre il tetto di tempo' };
