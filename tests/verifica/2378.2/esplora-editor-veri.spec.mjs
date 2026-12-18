@@ -18,7 +18,7 @@ const pagina = (src, tipo, extra = '') => `<!doctype html><html><head><title>Cha
 
 const ED = '#ed [contenteditable="true"], #ed[contenteditable="true"]';
 const testoDi = (page) => page.locator(ED).first().evaluate((el) => el.innerText.replace(/\n+/g, '\n').trim());
-const modello = (page) => page.evaluate(() => window.__modello);
+const modello = (page) => page.evaluate(() => String(window.__modello).replace(/\n+/g, '\n'));
 
 async function ricarica(page) {
   await page.reload();
