@@ -94,6 +94,16 @@ function sessioneCheResta(sender) {
   return true;
 }
 
+function urlDel(sender) {
+  try { return String(sender.frame.url || ''); } catch (_) { return ''; }
+}
+
+// Un editor si tiene e torna solo dove la regola lo ammette: lo garantisce anche il main, non solo la pagina.
+function senzaEditorVietati(sender, campi) {
+  if (R.editorAmmesso(urlDel(sender))) return campi;
+  return campi.filter((c) => !c || !c.firma || String(c.firma.tag || '').toLowerCase() !== R.EDITOR);
+}
+
 // La pagina del frame che parla, se qui il testo si conserva; '' altrimenti. Le delicate per un campo password visto
 // non contano: quasi ogni sito con un accesso lo è, e lì si scrivono i messaggi.
 function paginaAmmessa(sender, settings) {
