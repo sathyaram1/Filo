@@ -69,7 +69,7 @@ export default defineConfig({
   fullyParallel: false, // 1 worker: Electron + globalShortcut non amano la concorrenza
   workers: 1,
   // La suite lancia+chiude Electron centinaia di volte in serie (misura in
-  // CLAUDE.md, § Run / test: più di mezz'ora in cloud, quasi sette ore sulla macchina di chi
+  // tests/suite-misura.json: più di mezz'ora in cloud, quasi sette ore sulla macchina di chi
   // sviluppa Filo, con un solo worker). Sotto questo
   // carico prolungato, una manciata di spec sensibili al timing falliscono in
   // modo NON deterministico (stile computato non ancora applicato, page chiusa
