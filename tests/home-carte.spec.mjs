@@ -188,10 +188,10 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono fra le a
   let app = await lancia();
   try {
     let page = await home(app);
-    expect(await ordineDestra(page)).toEqual(['editor', 'mazzi', 'suggerimenti', 'rapide']);
+    const resto = await dopoLePrime(page);
 
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').dragTo(page.locator('#tieni .dash-carta[data-tipo="editor"]'), { targetPosition: { x: 60, y: 8 } });
-    await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'editor', 'suggerimenti', 'rapide']);
+    await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'editor', 'suggerimenti', 'rapide', ...resto]);
 
     // Tolgo i Mazzi dal tasto destro: diventano un'app della griglia (#2781).
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
