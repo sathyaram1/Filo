@@ -200,6 +200,13 @@
           type: 'inline', subject: it.subject || '', content: it.content || '',
           onMount: (el) => {
             m.inline.set(n, el);
+            // Le parole spiegate della sezione (#2388): «Spiegami di più» lo fa il content script, che ha la selezione;
+            // la copia la scrive il main, appunti e cronologia come il Copia del menu.
+            const stacca = globalThis.SN_SPIEGAZIONI?.attacca(el, {
+              chiedi: (_testo, _parola, termine) => chiedi('esegui', { inline: n, piu: String(termine || '') }),
+              copia: (testo) => chiedi('copia', { testo: String(testo || '') }),
+            });
+            if (typeof stacca === 'function') spiegazioni.add(stacca);
             // La rotella e Ctrl (Cmd) su un collegamento della spiegazione lo aprono dietro, come nella pagina.
             const premuto = (e) => {
               if (e.type === 'auxclick' && e.button !== 1) return;
