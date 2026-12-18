@@ -556,7 +556,20 @@ class StratoDelMenu {
   // prende la tastiera e riceve il tasto; alla chiusura la tastiera torna alla scheda.
   tasto(input) {
     if (!this.aperto || !input || input.type !== 'keyDown') return false;
-    if (input.key === 'Escape' || input.code === 'Escape') { this.nascondi({ gesto: Date.now() }); return true; }
+    if (input.key === 'Escape' || input.code === 'Escape') {
+      if (this.spiegazioneAperta && this.vista && !this.vista.webContents.isDestroyed()) {
+        this.spiegazioneAperta = false;
+        try {
+          const wc = this.vista.webContents;
+          wc.focus();
+          wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+          wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+          return true;
+        } catch (_) { /* lo strato non risponde: Esc chiude il menu, come sempre */ }
+      }
+      this.nascondi({ gesto: Date.now() });
+      return true;
+    }
     if (input.control || input.meta || input.alt) return false;
     const k = String(input.key || '');
     if (!TASTI_DEL_MENU.has(k) && !/^[a-z0-9]$/i.test(k)) return false;
