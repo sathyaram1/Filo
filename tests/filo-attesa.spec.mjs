@@ -98,8 +98,11 @@ test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitol
   await lascia(app, 'strumenti');
   // L'esito: il titolo definitivo, calcolato dal verbo e dal conto.
   await expect(testa).toHaveText('Avviati due timer · Pasta, Uovo', { timeout: 10_000 });
-  await expect.poll(async () => Number(await blocco.locator('.dash-activity-nodo').getAttribute('r')), { timeout: 10_000 })
-    .toBeGreaterThan(2.5);
+  // Il nodo si forma: il puntino, o il segno del suo tipo al suo posto (i timer si annullano: un fiocco, #1374).
+  await expect.poll(async () => blocco.locator('.dash-activity-nodo').evaluate((c) => {
+    const segno = c.parentNode.querySelector('.dash-activity-segno');
+    return Number(c.getAttribute('r')) > 2.5 || !!(segno && segno.innerHTML);
+  }), { timeout: 10_000 }).toBe(true);
 
   // Comincia la risposta: il filo si avvolge, resta una riga col riassunto e la durata.
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Due timer partiti' })).toBeVisible({ timeout: 20_000 });
