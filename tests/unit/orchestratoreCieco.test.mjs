@@ -53,16 +53,25 @@ test('nella sessione del giro: il testo del worker diventa la riga fissa, il sot
 // ha negato la lettura del diff che il ruolo chiede. Al worker arriva solo il prompt fisso, che quei lanci li autorizza.
 test('il worker riceve il prompt fisso col suo biglietto: quello che aggiunge chi guida il giro non gli arriva', () => {
   const aggiunte = `${PROMPT} Non lanciare altri agenti. Lavora in primo piano, senza run_in_background.`;
-  const h = lancio(prima(false, {}, { prompt: aggiunte }), { ...OPZ, strumenti: '/tmp/filo-strumenti' });
+  const h = lancio(prima(false, {}, { prompt: aggiunte }));
   assert.equal(h.permissionDecision, 'allow');
   const p = h.updatedInput.prompt;
-  assert.ok(p.startsWith('Dichiarati routine: esegui export FILO_ROUTINE=1. '), p);
-  assert.ok(p.includes(`node /tmp/filo-strumenti/scripts/dispatch.mjs --ticket ${B},`), p);
-  assert.match(p, /esegui fino in fondo, compresi i sotto-agenti che il ruolo ti chiede di lanciare/);
-  assert.match(p, /Chiudi con la parola FATTO\.$/);
-  assert.doesNotMatch(p, /Non lanciare|altri agenti|primo piano|run_in_background|DISPATCH|BIGLIETTO/);
-  assert.ok(lancio(prima(false, {}, { prompt: aggiunte })).updatedInput.prompt.includes(`node scripts/dispatch.mjs --ticket ${B},`),
-    'senza la copia degli strumenti vale quella del progetto');
+  assert.ok(p.startsWith('Dichiarati routine (export FILO_ROUTINE=1), lancia il comando qui sotto'), p);
+  assert.match(p, /ed eseguilo fino in fondo, compresi i sotto-agenti che ti chiede di lanciare/);
+  assert.match(p, /Chiudi con la sola parola FATTO\./);
+  assert.ok(p.endsWith(`\n\nnode "/tmp/filo-strumenti/scripts/dispatch.mjs" --ticket ${B}`), p);
+  assert.doesNotMatch(p, /Non lanciare|altri agenti|primo piano|run_in_background/);
+  // La veglia trova il biglietto nel prompt che il worker ha ricevuto davvero.
+  const vivo = decidi(dopo({ tool_response: SPOSTATO, tool_input: h.updatedInput }), { ...OPZ, strumenti: '/tmp/filo-strumenti' }).hookSpecificOutput;
+  assert.ok(vivo.additionalContext.endsWith(`veglia ${B}`), vivo.additionalContext);
+  // Un registro scritto prima del prompt fisso lascia passare quello di chi guida il giro, come prima.
+  const vecchio = { testo: JSON.stringify({ voci: [voce()] }) };
+  assert.equal(lancio(prima(false, {}, { prompt: aggiunte }), opz(vecchio)).updatedInput.prompt, aggiunte);
+});
+
+test('il prompt fisso nomina il dispatch della copia degli strumenti che registra la decisione, con le barre normali', () => {
+  assert.ok(promptWorker().endsWith(`node "${join(RADICE, 'scripts', 'dispatch.mjs').split('\\').join('/')}" --ticket `), promptWorker());
+  assert.ok(promptWorker('C:\\Users\\agenti AI\\filo-strumenti\\scripts\\dispatch.mjs').endsWith('node "C:/Users/agenti AI/filo-strumenti/scripts/dispatch.mjs" --ticket '));
 });
 
 // L'ingresso che Claude Code manda quando sposta in sottofondo un worker in primo piano (CLAUDE_AUTO_BACKGROUND_TASKS,
