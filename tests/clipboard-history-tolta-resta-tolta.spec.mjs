@@ -179,7 +179,7 @@ test('svuotata dal menu, la cosa ancora negli appunti non rientra al primo «Inc
 
     const { svuota } = await apriCronologia(c.app, web, '#ta');
     await cliccaNellaCronologia(web, svuota);
-    await confermaWeb(c.app);
+    await confermaWeb(web);
     await expect.poll(() => c.disco()).toEqual([]);
 
     await incolla('password-due');
