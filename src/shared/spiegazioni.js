@@ -186,8 +186,11 @@
       };
     }
 
+    // La strada comune dei Copia delle chat: il main scrive appunti e cronologia, senza il permesso della pagina.
     async function copia(testo) {
       if (typeof opzioni.copia === 'function') return opzioni.copia(testo);
+      const A = global.SN_AZIONI_MESSAGGIO;
+      if (A && typeof A.copiaTesto === 'function') return A.copiaTesto(testo);
       try { await win.navigator.clipboard.writeText(testo); return; } catch (_) {}
       const ta = doc.createElement('textarea');
       ta.value = testo;
