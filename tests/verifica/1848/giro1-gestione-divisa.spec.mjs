@@ -46,7 +46,6 @@ test('le larghezze delle colonne salvate prima si rileggono uguali in Gestione e
   await decks.waitForLoadState('domcontentloaded');
   await expect.poll(() => decks.locator('#builderGrid').evaluate((el) => el.style.gridTemplateColumns))
     .toBe('400px 6px minmax(0px, 1fr) 6px 300px');
-  // Un trascinamento salva nella stessa chiave e nella stessa forma.
   const salvato = await decks.evaluate((k) => chrome.storage.local.get(k).then((r) => r[k]), chiaveD);
   expect(Object.keys(salvato).sort()).toEqual(['leftW', 'module', 'rightW']);
 });
