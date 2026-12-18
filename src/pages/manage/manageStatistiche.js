@@ -801,7 +801,6 @@
       DISEGNI.renderFsTiles(stat);
       DISEGNI.renderFsPie(stat);
       DISEGNI.renderFsEsiti(stat);
-      DISEGNI.renderFsTrend(stat);
       DISEGNI.renderFsAltro(stat);
       // Il giorno per giorno (#3115): stessa finestra e stessa lista, disegnato da manageAndamento.js.
       if (window.__mgAndamento) window.__mgAndamento.disegna({ range: fsRange(), feedbacks: fsFeedbacks || [], creatori: fsCreators.slice() });
