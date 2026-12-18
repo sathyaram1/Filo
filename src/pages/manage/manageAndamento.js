@@ -1,6 +1,6 @@
 // Giorno per giorno nelle Statistiche feedback di Gestione (#3115): aperti per priorità, arrivi per origine, fusioni e
-// fermi sull'owner, una barra al giorno. Finestra, filtro e lista li passa manage.js (renderFs); le fotografie del server
-// si chiedono al main, una lettura per giorno. Conti: src/shared/feedbackAndamento.js. Prove: tests/manage-statistiche-andamento.spec.mjs.
+// fermi sull'owner, una barra al giorno; un giorno degli arrivi si apre nell'elenco della scheda (manageStatistiche.js).
+// Finestra, filtro e lista li passa renderFs; le fotografie del server si chiedono al main, una lettura per giorno. Conti: src/shared/feedbackAndamento.js. Prove: tests/manage-statistiche-andamento.spec.mjs.
 
 (function () {
   'use strict';
