@@ -11,7 +11,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TESTS = join(ROOT, 'tests');
 const AIUTO = join(TESTS, 'helpers', 'cronologiaAppunti.mjs');
-const PUNTO_A_MANO = /\.(?:rimuovi|incolla|svuota)\.[xy]\b/;
+const PUNTO_A_MANO = /\.(?:rimuovi|incolla|svuota|cerca\.centro)\.[xy]\b/;
 
 function prove(dir, out = []) {
   for (const nome of readdirSync(dir)) {
