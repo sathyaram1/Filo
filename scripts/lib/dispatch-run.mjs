@@ -910,6 +910,9 @@ export function emit(bucket, ctx) {
     process.stderr.write(`[dispatch] non riesco a scrivere i pezzi grossi del payload in file (${e.message}): restano nella stampa\n`);
     payload = immaginiSenzaByte(pieno, e.message);
   }
+  try { conservaConsegna({ root: ROOT, istruzioni: instructions, payload, giaScritto: fileIstr }); } catch (e) {
+    process.stderr.write(`[dispatch] ruolo e fascicolo non restano in file per dopo una compattazione (${e.message})\n`);
+  }
   // La verifica piena lascia la sua richiesta al lettore del diff (#1363): la sua presenza rende la lettura dovuta.
   // Un lavoro server gli dice anche dove sta il clone, perché legga il server insieme all'app (#2049).
   if (bucket.role === 'verifier' && AMBITI_CON_LETTURA.includes(ambito.scope)) {
