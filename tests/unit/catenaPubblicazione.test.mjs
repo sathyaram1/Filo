@@ -106,7 +106,13 @@ describe('i segreti si leggono solo dentro l\'ambiente rilascio', () => {
 // #1139.1: le prove sono codice che nessuna fusione legge per intero. Dove girano possono riscrivere i file che girano
 // dopo e leggere quello che il job ha in mano, anche dalla memoria della macchina: lì niente segreti, niente ambiente,
 // niente scrittura. Chiavi e scrittura stanno in un job che le prove non le fa girare.
-const PROVE = /unit-con-riprova|run-unit-tests|rossi-sulla-punta|unit-fusione-azione|playwright test|\bnpm (?:run )?test\b|node --test\b/;
+// Gli strumenti di prova si riconoscono dal file; i comandi generici solo dove stanno come comando, non nel testo di un
+// feedback (l'avviso di importanti.yml nomina `npm run test:importanti` nella premessa, e non fa girare niente).
+const STRUMENTI_DI_PROVA = /scripts\/(?:unit-con-riprova|run-unit-tests|rossi-sulla-punta|unit-fusione-azione|test-importanti)\.mjs/;
+const COMANDO_DI_PROVA = new RegExp(String.raw`(?:^|&&|\|\||[;|(\x60!]|\b(?:then|do|else|if|while|until|exec|time)\b|\brun:)\s*` +
+  String.raw`(?:[A-Za-z_]\w*=(?:\$\{\{[^}]*\}\}|\S)*\s+)*(?:xvfb-run(?:\s+-\S+)*\s+)?(?:npx\s+)?` +
+  String.raw`(?:playwright test|npm (?:run )?test|node --test)\b`, 'm');
+const PROVE = { test: (t) => STRUMENTI_DI_PROVA.test(t) || COMANDO_DI_PROVA.test(t) };
 
 /** Le righe di permesso che un job vede: le sue se le dichiara, se no quelle del workflow; null se non le dichiara nessuno. */
 function permessi(testoWorkflow, testoJob) {
