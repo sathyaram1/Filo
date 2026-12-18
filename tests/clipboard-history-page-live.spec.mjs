@@ -15,7 +15,7 @@
 // Pre-fix: il primo assert è rosso (la password non compare mai).
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriCronologia } from './helpers/cronologiaAppunti.mjs';
+import { apriCronologia, cliccaNellaCronologia } from './helpers/cronologiaAppunti.mjs';
 
 async function push(app, text) {
   await app.evaluate(async (_e, t) => {
