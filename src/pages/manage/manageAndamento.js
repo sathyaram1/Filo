@@ -28,6 +28,14 @@
   let caricando = false;
   let errore = '';
   const misura = { disegnoMs: null, letturaMs: null, letti: null };
+  let arrivoAttivo = '';   // il giorno che tiene la fermata del Tab negli arrivi
+
+  // Il giorno scelto per ultimo, se ha ancora arrivi; se no il più recente che ne ha.
+  function tabDelGrafico(colonne) {
+    const piene = colonne.filter((c) => !c.vuota && c.totale);
+    if (!piene.length) return '';
+    return piene.some((c) => c.giorno === arrivoAttivo) ? arrivoAttivo : piene[piene.length - 1].giorno;
+  }
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (n) => (n == null ? '–' : Number(n).toLocaleString('it-IT', { useGrouping: true }));
