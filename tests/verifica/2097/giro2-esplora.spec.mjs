@@ -58,6 +58,19 @@ test('esplora: timer che suona a schermo intero, la fila scesa', async ({ app, s
   const s = await stato(app);
   const testoFila = await fila.evaluate(() => document.body.innerText + ' | ' + [...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).join(','));
   console.log('ESPLORA-SUONA', JSON.stringify({ viste: s.viste, testoFila }));
+  // La carta nell'angolo: cosa offre il suo tasto destro?
+  const angolo = app.windows().find((w) => { try { return w.url().startsWith('filo://shell/avvisi.html'); } catch (_) { return false; } });
+  const carte = await angolo.evaluate(() => [...document.querySelectorAll('.shell-notif')].map((c) => {
+    const b = c.getBoundingClientRect(); return { t: c.innerText.slice(0, 80), x: b.left + b.width / 2, y: b.top + b.height / 2 };
+  }));
+  console.log('ESPLORA-ANGOLO', JSON.stringify(carte));
+  if (carte.length) {
+    await angolo.mouse.click(carte[0].x, carte[0].y, { button: 'right' });
+    await page.waitForTimeout(1500);
+    const menu = app.windows().find((w) => { try { return w.url().startsWith('data:text/html'); } catch (_) { return false; } });
+    const voci = menu ? await menu.evaluate(() => [...document.querySelectorAll('.cella, .item')].map((e) => e.getAttribute('aria-label') || e.textContent.trim())) : null;
+    console.log('ESPLORA-ANGOLO-MENU', JSON.stringify(voci));
+  }
 });
 
 test('esplora: schermo pieno chiesto da una pagina, puntatore in alto', async ({ app, openTab, testServer }) => {
