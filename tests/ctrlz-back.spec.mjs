@@ -17,7 +17,7 @@ import { electron } from './helpers/electronAlTurno.mjs';
 import { writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { apriCronologia, statoCronologia } from './helpers/cronologiaAppunti.mjs';
+import { apriCronologia, statoCronologia, tastieraDellaCronologia } from './helpers/cronologiaAppunti.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 
