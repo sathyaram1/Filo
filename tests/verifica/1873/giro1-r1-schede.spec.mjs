@@ -16,6 +16,14 @@ test('r1 tenendo il gomitolo sopra la scheda dell\'Editor, la scheda si apre', a
   const x = b.x + b.width / 2;
   const y = b.y + b.height / 2;
   const cdp = await app.context().newCDPSession(shell);
+  // Il banco regge: un collegamento portato sulla stessa scheda la segna (eventi veri, arrivati alla fila).
+  const link = { items: [{ mimeType: 'text/uri-list', data: 'https://example.com/' }], dragOperationsMask: 7 };
+  await cdp.send('Input.dispatchDragEvent', { type: 'dragEnter', x, y, data: link });
+  await cdp.send('Input.dispatchDragEvent', { type: 'dragOver', x, y, data: link });
+  await expect(scheda).toHaveClass(/link-sopra/, { timeout: 3_000 });
+  await cdp.send('Input.dispatchDragEvent', { type: 'dragCancel', x, y, data: link }).catch(() => {});
+  await expect(scheda).not.toHaveClass(/link-sopra/, { timeout: 3_000 });
+  await expect(scheda).not.toHaveClass(/active/);
   const data = { items: [{ mimeType: 'application/x-filo-riferimento', data: 'gettone' }, { mimeType: 'text/plain', data: 'Cosa ha fatto Filo' }], dragOperationsMask: 1 };
   await cdp.send('Input.dispatchDragEvent', { type: 'dragEnter', x, y, data });
   for (let i = 0; i < 12; i++) {
