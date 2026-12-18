@@ -92,20 +92,25 @@ function sorgenteFoto() {
     var dw = function (n) { return gd(window, n) || gd(Window.prototype, n) || {}; };
     var quante = dw('length').get, chiusa = dw('closed').get;
     var foto = new WeakMap(), prendi = WeakMap.prototype.get, metti = WeakMap.prototype.set;
+    // Argomenti riusati: ogni lettura di self ne creerebbe due.
+    var NIENTE = [], UNO = [null];
     function scatta(w, prese) {
-      try { R(metti, foto, [w, { __proto__: null, n: R(quante, w, []), f: prese || { __proto__: null, length: 0 } }]); } catch (e) {}
+      try { R(metti, foto, [w, { __proto__: null, n: R(quante, w, NIENTE), f: prese || { __proto__: null, length: 0 } }]); } catch (e) {}
     }
     function uguale(w) {
       try {
-        var p = R(prendi, foto, [w]);
-        if (!p || R(quante, w, []) !== p.n) return false;
-        for (var i = 0; i < p.f.length; i++) if (R(chiusa, p.f[i], [])) return false;
+        UNO[0] = w;
+        var p = R(prendi, foto, UNO);
+        UNO[0] = null;
+        if (!p || R(quante, w, NIENTE) !== p.n) return false;
+        for (var i = 0, f = p.f, n = f.length; i < n; i++) if (R(chiusa, f[i], NIENTE)) return false;
         return true;
       } catch (e) { return false; }
     }
+    // length dà un numero e si indicizza la finestra letta; gli altri danno la finestra che si indicizzerà.
     function attuale(r, questa, ripassa) {
-      var t = r && typeof r === 'object' && r === r.window ? r : questa;
-      if (uguale(t)) return;
+      var t = typeof r === 'number' ? questa : r;
+      if (!t || typeof t !== 'object' || uguale(t)) return;
       var p = false;
       try { p = ripassa(t); } catch (e) {}
       if (p === false) return;
