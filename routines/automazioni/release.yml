@@ -499,7 +499,6 @@ jobs:
       # scrive after-pack; qui si rileggono sull'exe finito, dopo tutti i ritocchi di electron-builder, e senza la fila
       # attesa (o con un'impronta dell'archivio che fermerebbe Filo all'avvio) la bozza non si pubblica.
       - name: L'eseguibile per Windows ha le protezioni attese?
-        if: steps.check.outputs.should_release == 'true'
         shell: bash
         run: |
           if [ ! -f scripts/controlla-fusibili.mjs ]; then echo "versione senza controllo dei fusibili: niente da controllare"; exit 0; fi
