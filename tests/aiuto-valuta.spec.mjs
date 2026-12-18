@@ -52,11 +52,13 @@ async function prepara(app, { risposte, senzaFoto = false, correttore = false })
       if (dellAiuto) globalThis.__chiamate.push({ model: attempts[0].model, messages: JSON.parse(tutto), conFoto });
       if (senzaFoto && conFoto) throw Object.assign(new Error('This model does not support image input'), { status: 400 });
       // La parola si cerca nella richiesta, dopo il contesto del passo: l'outline nomina anche gli altri campi della
-      // pagina col loro testo, e una parola presa da lì sceglieva la risposta di un altro campo.
-      const u = messages[messages.length - 1].content;
-      const ultimo = typeof u === 'string' ? u : u.map((p) => p.text || '').join('\n');
+      // pagina col loro testo, e una parola presa da lì sceglieva la risposta di un altro campo. Il testo del campo
+      // di «Valuta» sta nel turno dell'utente in cronologia, subito prima del passo (#1717.1).
+      const testo = (m) => (!m ? '' : typeof m.content === 'string' ? m.content : m.content.map((p) => p.text || '').join('\n'));
+      const ultimo = testo(messages[messages.length - 1]);
       const finePasso = globalThis.SN_CONST.PROMPTS.helpPasso({}).trim().split('\n').pop();
-      const richiesta = ultimo.includes(finePasso) ? ultimo.slice(ultimo.lastIndexOf(finePasso) + finePasso.length) : ultimo;
+      const turno = messages[messages.length - 2]?.role === 'user' ? testo(messages[messages.length - 2]) : '';
+      const richiesta = `${turno}\n${ultimo.includes(finePasso) ? ultimo.slice(ultimo.lastIndexOf(finePasso) + finePasso.length) : ultimo}`;
       const scelta = risposte.find(([parola]) => richiesta.includes(parola)) || risposte[risposte.length - 1];
       return fine(scelta[1]);
     };
