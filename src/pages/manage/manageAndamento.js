@@ -182,6 +182,9 @@
       if (x && x.fermi && x.fermi.tutti.medianaOre != null) punti.push({ i, v: x.fermi.tutti.medianaOre });
     });
     const senzaFoto = 'Nessuna fotografia in questa finestra: il server ne scatta una al giorno, e prima della prima non ci sono barre.';
+    // Il ridisegno (il giro di ogni minuto, l'arrivo delle fotografie) non porta via il fuoco da un giorno degli arrivi.
+    const attivo = document.activeElement;
+    const fuoco = attivo && root.contains(attivo) && attivo.dataset ? attivo.dataset.andArrivo || '' : '';
     grafici.innerHTML = [
       grafico({
         id: 'priorita', titolo: 'Aperti, per priorità', elenco: A.PRIORITA, chip: true, percentuali: pct.priorita, vuoto: senzaFoto,
