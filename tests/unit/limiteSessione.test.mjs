@@ -213,9 +213,12 @@ test('una sessione alla fine non prende un biglietto nuovo: niente da fare, senz
   assert.match(sessioneAllaFine({ restantiMin: 40 }), /^niente da fare: .*fra circa 40 minuti/);
   const tmp = temporanea();
   writeFileSync(join(tmp, 'filo-limite-sessione.json'), JSON.stringify({ inizio: Date.now() - 2 * 60 * MIN }), 'utf8');
+  // Il canale prende l'inizio più vecchio, e il contenitore vero può avere più delle due ore memorizzate (#3193): la
+  // durata si misura sull'età che vedrà lui, così restano sempre circa 25 minuti.
+  const etaMin = Math.max(120, etaContenitoreS() / 60);
   const r = spawnSync(process.execPath, [resolve(ROOT, 'scripts', 'routine-channel.mjs'), 'ticket', 'parola-finta'], {
     cwd: temporanea(), encoding: 'utf8',
-    env: { ...process.env, CLAUDE_CODE_REMOTE: 'true', [VAR_DURATA]: '150', TMPDIR: tmp, TEMP: tmp, TMP: tmp },
+    env: { ...process.env, CLAUDE_CODE_REMOTE: 'true', [VAR_DURATA]: String(Math.ceil(etaMin) + 25), TMPDIR: tmp, TEMP: tmp, TMP: tmp },
   });
   assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
   assert.match(r.stderr, /la sessione cloud si spegne da sola fra circa 2\d minuti/);
