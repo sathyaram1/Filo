@@ -371,10 +371,6 @@ test('nella spiegazione del menu del tasto destro la parola in corsivo apre la s
   await expect(menu.locator('.filo-spiega-riquadro')).toContainText('Un\'assemblea di vescovi.');
   mkdirSync(SHOTS, { recursive: true });
   await superficieDelMenu(page).screenshot({ path: join(SHOTS, 'spiegazioni-menu-riquadro.png') });
-  console.log('DEBUG', JSON.stringify(await app.evaluate(({ BrowserWindow }) => {
-    const s = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.strato;
-    return { sp: s.spiegazioneAperta, aperto: !!s.aperto, seq: s.aperto && s.aperto.seq };
-  })), JSON.stringify(await menuDi(page).valuta(() => document.querySelectorAll('.filo-spiega-riquadro').length)));
   // Esc, premuto sulla scheda come dall'utente (passa dal main), chiude il riquadro e non il menu; il secondo il menu.
   await tastoSullaScheda(app, page, 'Escape');
   await expect(menu.locator('.filo-spiega-riquadro')).toHaveCount(0);
