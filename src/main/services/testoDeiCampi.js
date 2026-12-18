@@ -99,9 +99,7 @@ function sessioneCheResta(sender) {
 function paginaAmmessa(sender, settings) {
   if (!R.opzioni(settings).attivo || !sessioneCheResta(sender)) return '';
   if (String((sender && sender.url) || '').startsWith('filo:')) return '';
-  let url = '';
-  try { url = String(sender.frame.url || ''); } catch (_) { url = ''; }
-  const pagina = R.chiavePagina(url);
+  const pagina = R.chiavePagina(urlDel(sender));
   if (!pagina) return '';
   const host = PD.host(pagina);
   const motivo = PD.classifica(pagina, {
