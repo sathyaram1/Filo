@@ -36,14 +36,19 @@ vivo o non chiude affatto. La tenuta la prova
 `functions/test/manutentore-tenuta-2337.test.js` di filo-security, che chiama
 ogni sua operazione con dati non fidati. Non scrive codice e non fonde. Scrive
 ordini che il server applica e apre feedback che le routine lavorano. Dal #2338
-(decisione dell'owner dell'08/11) approva L5 e salta un controllo di sicurezza
-bocciato sui lavori fidati a catena pulita, solo dal suo biglietto pulito; i
+(decisione dell'owner dell'08/11) salta un controllo di sicurezza bocciato
+(L4) sui lavori fidati a catena pulita, solo dal suo biglietto pulito; i
 workflow di filo-security, i segreti e le regole dei rami, gli ambienti e i
 prompt delle sessioni, le chiavi, i lavori a catena sporca e le sue stesse
 guardie (la prova di tenuta e le regole delle sue approvazioni, elenco dei
 riservati compreso, #2338.3) restano all'owner.
-Una regola sola su chi decide, per le quattro operazioni (L5, L4, `passa`,
-bilanci e tetto) e per i loro elenchi: il biglietto pulito del manutentore, mai
+L5, il controllo sui file toccati prima di una fusione, non è più suo
+(#3314, 18/12/2026): un lavoro fidato coi registri puliti (ramo dell'app e, in
+un lavoro server, ramo del server) lo fonde la regola del cancello, che
+registra i file protetti nel recap del mattino; i non fidati, le catene sporche
+e i `.github/` di filo-security aspettano l'owner.
+Una regola sola su chi decide, per le tre operazioni (L4, `passa`, bilanci e
+tetto) e per i loro elenchi: il biglietto pulito del manutentore, mai
 un biglietto sporco né una chiave. La nota di un controllo bocciato porta la
 fiducia di chi l'ha scritta: scritta da un non fidato, al manutentore arriva il
 solo fatto (numero e ramo) e su quel lavoro decide l'owner.
