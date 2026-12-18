@@ -388,8 +388,16 @@ class StratoDelMenu {
       this.nascondi({ dopo: () => this._alContent(m, incolla), gesto: this.clicAlle });
       return;
     }
-    const voce = this._voce(m, d.chiave);
     const vista = this.vista && this.vista.webContents;
+    // «Copia la spiegazione» (#2388): come il Copia del menu, negli appunti e nella cronologia, poi il menu si chiude.
+    if (canale === 'strato:copia') {
+      const testo = typeof d.testo === 'string' ? d.testo : '';
+      if (!testo.trim() || pesa(testo) > AGGIORNA_MAX_BYTE) return;
+      await comeFilo(this.win, vista, { type: M.COPY_TEXT_TO_CLIPBOARD, text: testo });
+      if (this.menu === m) this.nascondi({ gesto: this.clicAlle });
+      return;
+    }
+    const voce = this._voce(m, d.chiave);
     if (canale === 'strato:scegli' && voce) {
       await comeFilo(this.win, vista, { type: M.PUSH_CLIPBOARD_ENTRY, entry: voce });
       if (this.menu === m) this.nascondi({ dopo: () => this._alContent(m, { type: M.STRATO_MENU_INCOLLA, id: m.id, voce }), gesto: this.clicAlle });
