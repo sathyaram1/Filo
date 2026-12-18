@@ -917,11 +917,16 @@ export function emit(bucket, ctx) {
     process.stderr.write(`[dispatch] ruolo e fascicolo non restano in file per dopo una compattazione (${e.message})\n`);
   }
   // La verifica piena lascia la sua richiesta al lettore del diff (#1363): la sua presenza rende la lettura dovuta.
-  // Un lavoro server gli dice anche dove sta il clone, perché legga il server insieme all'app (#2049).
-  if (bucket.role === 'verifier' && AMBITI_CON_LETTURA.includes(ambito.scope)) {
+  // Un lavoro server gli dice anche dove sta il clone, perché legga il server insieme all'app (#2049). Il fascicolo lo
+  // prepara qui, non un comando del lettore dopo il verdetto: quel comando il classificatore lo negava (#3416).
+  if (conLettura) {
     const radiceServer = ctx && ctx.lavoroServer ? cartellaCloneServer() : '';
-    try { scriviRichiesta(ROOT, { ramo: ramoCorrente(ROOT), richiesta: richiestaDalPayload(payload), radiceServer }); } catch (e) {
-      process.stderr.write(`[dispatch] la richiesta per la lettura del diff non si scrive (${e.message}): la lettura non si potrà fare\n`);
+    try {
+      scriviRichiesta(ROOT, { ramo: ramoCorrente(ROOT), richiesta: richiestaDalPayload(payload), radiceServer });
+      const pronta = preparaLettura(ROOT, { tools: TOOLS_ROOT });
+      if (!pronta.ok) process.stderr.write(`[dispatch] il fascicolo della lettura del diff non si prepara: ${pronta.errore}\n`);
+    } catch (e) {
+      process.stderr.write(`[dispatch] la lettura del diff non si prepara (${e.message}): la lettura non si potrà fare\n`);
     }
   }
   const out = stampaCon(payload, istr, fileIstr);
