@@ -15,6 +15,8 @@ export const FILE_RICHIESTA = 'lettura-richiesta.json';
 export const FILE_RICEVUTA = 'lettura-fatta.json';
 export const FILE_DIFF = 'lettura-diff.patch';
 export const FILE_DIFF_SERVER = 'lettura-diff-server.patch';
+// Ruolo, richiesta, diff e conto da leggere: lo prepara la consegna della verifica, il lettore lo apre con Read (#3416).
+export const FILE_FASCICOLO = 'lettura-fascicolo.md';
 // Le prove dei giri le scrive chi verifica, anche mentre la lettura gira: non sono il lavoro, e non la fanno decadere.
 export const FUORI_DAL_DIFF = 'tests/verifica/';
 
