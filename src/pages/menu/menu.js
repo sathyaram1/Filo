@@ -360,6 +360,7 @@
 
   // La pila degli avvisi della barra sta sotto lo strato: il main sa così dove sono i pannelli, per nasconderla lì e
   // fermarne i tempi (#1288, #1719). Pannelli e sottomenu si posano per qualche frame: si seguono per mezzo secondo.
+  // Un timer e non requestAnimationFrame: a strato nascosto il frame non arriva, e il giro resterebbe preso.
   let ultimeZone = '';
   let zoneFino = 0;
   let giroZone = 0;
@@ -374,9 +375,9 @@
         .map((r) => ({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }));
       const firma = `${seq}:${JSON.stringify(zone)}`;
       if (firma !== ultimeZone) { ultimeZone = firma; api.zone(seq, zone); }
-      if (Date.now() < zoneFino) giroZone = requestAnimationFrame(giro);
+      if (Date.now() < zoneFino) giroZone = setTimeout(giro, 16);
     };
-    giroZone = requestAnimationFrame(giro);
+    giroZone = setTimeout(giro, 0);
   }
   new MutationObserver(segnalaZone).observe(document.documentElement, { childList: true });
   window.addEventListener('resize', segnalaZone);
