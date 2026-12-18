@@ -377,9 +377,12 @@ server, l'app la riceve e la conserva cifrata come le credenziali di accesso
 ### Le regole cambiano solo quando le pubblichi
 
 Se le regole sono l'unico confine, il confine si sposta quando le regole
-arrivano sul progetto Firebase, non quando il file cambia nel repo. Nessun
-automatismo le pubblica: si fa a mano, da main allineato a origin/main (la
-guardia rifiuta un ramo o una modifica non fusa), con
+arrivano sul progetto Firebase, non quando il file cambia nel repo. Le
+pubblica GitHub (regole.yml di filo-security) subito dopo ogni fusione su main
+che le tocca: il server lo accende, rimanda il segnale se dopo un'ora non sono
+uscite, e alle sei ore apre l'allarme in Gestione; l'orario della corsa fa da
+rete. A mano resta il rimedio, da main allineato a origin/main (la guardia
+rifiuta un ramo o una modifica non fusa):
 
 ```bash
 npm run regole:pubblica    # regole e indici di Firestore, regole dello storage, pagina delle approvazioni

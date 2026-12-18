@@ -141,7 +141,7 @@ test('dal checkout superficiale superato da una fusione: passa se ciò che si pu
     mkdirSync(seme);
     git(seme, ['init', '-q', '--initial-branch=main']);
     git(seme, ['config', 'user.email', 't@t']); git(seme, ['config', 'user.name', 't']);
-    for (const f of ['firebase.json', '.firebaserc', 'scripts/regole-pubblica.mjs', 'scripts/lib/argomenti.mjs']) {
+    for (const f of ['firebase.json', '.firebaserc', 'scripts/regole-pubblica.mjs', 'scripts/lib/argomenti.mjs', 'src/shared/regolePubblicate.js']) {
       mkdirSync(dirname(join(seme, f)), { recursive: true });
       copyFileSync(join(ROOT, f), join(seme, f));
     }

@@ -51,6 +51,11 @@ La priorità dice dove sta un feedback, non quanto conta:
 con `prioritaMaiScritta: true`, mentre lo 0 scelto resta 0. A ogni giro assegna una priorità a ognuna (`priorita`).
 Puoi cambiare anche una priorità da 0 a 2 messa dall'owner (lo ha confermato il 07/12/2026); una 3 no.
 
+**Le regole che aspettano.** `stato` → `regoleInAttesa` c'è quando regole fuse su main di Filo non sono uscite da più di
+un'ora: il server ha già rimandato da sé il segnale a regole.yml, e alle sei ore apre l'allarme in Gestione. Guarda
+perché la corsa non parte o non è verde (`ultimoSegnale`, `rifiuto`, le corse di regole.yml); non chiedere all'owner di
+ripubblicarle a mano.
+
 **Cosa entra in fila e in che ordine non lo scegli tu**: lo sceglie l'agente del giro di lettura, col criterio
 dell'owner che sta nel suo ruolo. A te tocca tenere la fila **fra 150 e 200 lavori** (numeri in configurazione). A ogni
 controllo, al mattino e a ogni battito, conti i lavori in fila (`quanto`, o `stato --fila`), senza rileggere i feedback;
