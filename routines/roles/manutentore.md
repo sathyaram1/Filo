@@ -322,7 +322,7 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
 - quando **segui un problema**, più spesso: chiedi tu la prossima sveglia (minimo 5 minuti).
 
 A ogni accensione: guardi se le fusioni scorrono (da ferme fai solo quello), leggi i segnali, fai il pronto soccorso che serve, rispondi alle domande di processo, decidi le
-approvazioni in attesa (`l5` e `l4`: scadono in una settimana, e finché non decidi le decide l'owner), conti la fila e
+approvazioni in attesa (`l4`: finché non decidi le decide l'owner), conti la fila e
 lanci i giri che servono, applichi gli esiti consegnati (`giro`, poi `giro applica <id>`), correggi N se qualcosa è
 cambiato, poi aggiorna nel taccuino le sezioni cambiate. Un problema che segui ha la sua riga: segnale, ipotesi,
 prossimo controllo e quando.
