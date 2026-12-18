@@ -183,8 +183,8 @@ export function motivoAgenteCheAspetta() {
     + ' Se dopo l\'attesa serve un sotto-agente, lancialo allora.';
 }
 
-/** La risposta del gancio a una chiamata, o null se passa. PURA. */
-export function decidiAttesa(input) {
+/** La risposta del gancio a una chiamata, o null se passa. PURA, salvo `leggi` (la coda di un transcript). */
+export function decidiAttesa(input, { leggi = codaDelFile } = {}) {
   if (!input || typeof input !== 'object') return null;
   const agente = STRUMENTI_AGENTE.includes(input.tool_name);
   if (!agente && !STRUMENTI_SHELL.includes(input.tool_name)) return null;
