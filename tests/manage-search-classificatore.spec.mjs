@@ -194,6 +194,21 @@ for (const guasto of ['guasto', 'rete']) {
     });
     const page = await openTab(URL);
     await page.waitForFunction(() => window.filo && window.__mgTest);
+    if (process.env.DIAG_CALDO) {
+      const d = await app.evaluate(async (electron) => {
+        const { createRequire } = process.getBuiltinModule('module');
+        const path = process.getBuiltinModule('path');
+        const req = createRequire(path.join(electron.app.getAppPath(), 'package.json'));
+        const t = Date.now();
+        const I = req(path.join(electron.app.getAppPath(), 'src/main/services/pavimentoIsolato.js'));
+        const t1 = Date.now();
+        await I.prepara();
+        const t2 = Date.now();
+        await I.oscuraTutto({ a: 'mario@example.com ciao' });
+        return [t1 - t, t2 - t1, Date.now() - t2, Math.round(process.uptime() * 1000)];
+      });
+      console.log(`DIAG require ${d[0]} prepara ${d[1]} oscura ${d[2]} uptime ${d[3]}`);
+    }
     const t0 = Date.now();
     await cerca(page, 'il tasto chiudi');
     await expect(page.locator('.mg-item--result')).toHaveCount(2, { timeout: 10000 });
