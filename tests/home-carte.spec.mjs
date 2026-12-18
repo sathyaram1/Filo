@@ -46,6 +46,14 @@ async function finestraCon(app, prefisso) {
 const manda = (page, msg) => page.evaluate((m) => new Promise((ok) => chrome.runtime.sendMessage(m, (r) => ok(r))), msg);
 const MSG = (page) => page.evaluate(() => window.SN_MSG.MSG);
 const ordineDestra = (page) => page.locator('#tieni > .dash-carta').evaluateAll((ns) => ns.map((n) => n.dataset.chiave));
+// Le prime quattro carte di destra di chi non ha spostato niente, e quelle che il catalogo mette dopo: una carta nuova
+// in fondo al catalogo non cambia cosa provano gli spostamenti.
+const PRIME_QUATTRO = ['editor', 'mazzi', 'suggerimenti', 'rapide'];
+async function dopoLePrime(page) {
+  const ordine = await ordineDestra(page);
+  expect(ordine.slice(0, PRIME_QUATTRO.length)).toEqual(PRIME_QUATTRO);
+  return ordine.slice(PRIME_QUATTRO.length);
+}
 // Le carte di sinistra tolte stanno nel «+» (#2372): lo si apre come l'utente, se non è già aperto.
 async function fuoriVista(page) {
   const piu = page.locator('#altroPiu');
