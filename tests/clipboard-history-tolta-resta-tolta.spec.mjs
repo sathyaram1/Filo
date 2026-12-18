@@ -106,9 +106,11 @@ async function avvia(items) {
   return ctx;
 }
 
-// Su un sito il popup di conferma sta in una vista sopra la scheda, fuori dal suo documento (#592.6).
-async function confermaWeb(app) {
-  await clickConfirm(await confermaSopraPagina(app), 'ok');
+// La conferma dello svuotamento sta nello strato del menu, fuori dal documento del sito (#592.6): un clic vero su OK.
+async function confermaWeb(web) {
+  const strato = await confermaDellaCronologia(web);
+  await aspettaConfermaPronta(strato);
+  await mouseClickConfirm(strato, 'ok');
 }
 
 const voci = (n) => Array.from({ length: n }, (_, i) => ({ type: 'text', text: `voce-${i}`, ts: 1000 - i }));
