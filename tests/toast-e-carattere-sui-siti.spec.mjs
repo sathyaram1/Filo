@@ -99,7 +99,7 @@ test.describe('la X degli avvisi (#1677)', () => {
 });
 
 test.describe('il carattere dei riquadri sui siti (#1342)', () => {
-  test('cronologia, spiegazione, feedback e Modifica nel documento del sito prendono la generica del carattere scelto, e lo seguono senza ricaricare', async ({ app, shell, openTab, testServer }) => {
+  test('spiegazione, feedback e Modifica nel documento del sito prendono la generica del carattere scelto, la cronologia nello strato quello intero, e lo seguono senza ricaricare', async ({ app, shell, openTab, testServer }) => {
     for (const t of ['un testo qualsiasi', SEGRETO]) {
       await shell.evaluate((x) => window.filoShell.message({ type: 'push_clipboard_entry', entry: { type: 'text', text: x } }), t);
     }
