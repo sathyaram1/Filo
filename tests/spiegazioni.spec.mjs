@@ -383,6 +383,8 @@ test('nella spiegazione del menu del tasto destro la parola in corsivo apre la s
   await termine.click({ button: 'right' });
   const voci = menu.locator('.filo-spiega-menu .filo-spiega-voce');
   await expect(voci).toHaveText(['Spiegami di più', 'Copia la spiegazione']);
+  // La foto a entrata finita.
+  await menu.valuta(() => Promise.all(document.getAnimations().map((a) => a.finished)));
   await superficieDelMenu(page).screenshot({ path: join(SHOTS, 'spiegazioni-menu-voci.png') });
   await voci.filter({ hasText: 'Copia la spiegazione' }).click();
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Un\'assemblea di vescovi.');
