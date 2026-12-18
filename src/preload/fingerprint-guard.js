@@ -787,7 +787,7 @@ const PROPAGAZIONE = `
   function contaPrima(orig, nome) {
     return mask(function () {
       var r = R(orig, this, arguments);
-      try { figlie(this); } catch (e) {}
+      try { foto.attuale(r, this, figlie); } catch (e) {}
       return r;
     }, orig, 'get ' + nome);
   }
