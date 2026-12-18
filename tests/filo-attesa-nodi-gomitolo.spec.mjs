@@ -99,6 +99,7 @@ test('il gomitolo trascinato porta la conversazione intera in un\'altra chat, e 
     h.dispatchEvent(new DragEvent('dragend', { bubbles: true }));
     return out;
   });
+  const preso = await prendi();
   expect(preso.draggable).toBe(true);
   expect(preso.tipi).toContain('application/x-filo-riferimento');
   expect(preso.testo).toMatch(/^Cosa ha fatto Filo in «metti il tema scuro e aprimi gli orari dei treni»:/);
