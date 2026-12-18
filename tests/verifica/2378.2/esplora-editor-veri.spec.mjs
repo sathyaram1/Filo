@@ -63,6 +63,23 @@ for (const tipo of ['quill', 'lexical', 'lexical-rich', 'prosemirror', 'draft', 
     await expect.poll(() => modello(page)).toBe('Ciao Marta, il pacco\nseconda riga ok');
   });
 
+  test(`${tipo}: testo lungo con faccine e HTML torna intero`, async ({ app, openTab, testServer }) => {
+    const src = testServer.asset(BUNDLE, 'text/javascript');
+    const page = await testServer.openReady(openTab, pagina(src, tipo));
+    const lungo = 'Ciao 😀 <b>no</b> & "virgolette" '.repeat(120).trim();
+    await page.locator(ED).first().click();
+    await page.keyboard.insertText(lungo);
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('fine 👍');
+    const atteso = `${lungo}\nfine 👍`;
+    await expect.poll(() => modello(page)).toBe(atteso);
+    await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+    await ricarica(page);
+    await expect.poll(() => modello(page), { timeout: 10000 }).toBe(atteso);
+    await page.waitForTimeout(1500);
+    expect(await modello(page)).toBe(atteso);
+  });
+
   test(`${tipo}: la bozza del sito che arriva dopo toglie quella di Filo`, async ({ app, openTab, testServer }) => {
     const src = testServer.asset(BUNDLE, 'text/javascript');
     const extra = `<script>window.addEventListener('load', () => { const b = localStorage.getItem('bozza'); if (b) setTimeout(() => window.bozza(b), 5000); });</script>`;
