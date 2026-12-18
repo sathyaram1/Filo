@@ -1104,25 +1104,28 @@ test('#496 la riga sotto «Feedback lavorati» dice che conta la finestra, non t
   await expect(sotto).not.toContainText('in tutto');
 });
 
-// ══ Restringere la finestra su una colonna che vale un anno ════════════════
+// ══ Restringere la finestra su un giorno del grafico degli arrivi ══════════
 
-test('#496 «Restringi la finestra a questo periodo» su una colonna-anno tiene l\'anno intero', async ({ openTab }) => {
+test('#3115 «Restringi la finestra a questo giorno» tiene le arrivate di quel giorno e solo quelle', async ({ openTab }) => {
   const page = await openTab(URL);
-  const anno = new Date().getFullYear();
+  const mezzogiorno = (n) => { const d = new Date(Date.now() - n * GIORNO); d.setHours(12, 0, 0, 0); return d.toISOString(); };
   await apri(page, {
     feedbacks: [
-      fb({ seq: 1, createdAt: new Date(anno, 2, 5).toISOString() }),
-      fb({ seq: 2, createdAt: new Date(anno, 8, 5).toISOString() }),
-      fb({ seq: 3, createdAt: new Date(anno - 6, 1, 1).toISOString() }),
+      fb({ seq: 1, createdAt: mezzogiorno(3) }),
+      fb({ seq: 2, createdAt: mezzogiorno(3) }),
+      fb({ seq: 3, createdAt: mezzogiorno(1) }),
     ],
     workerLog: [],
   });
-  await page.evaluate((a) => window.__mgTest.setFsRange('custom', { da: '1990-01-01', a: `${a}-12-31` }), anno);
-  await expect(page.locator('#mgFsTrendHint')).toContainText('Una colonna per anno');
+  await page.locator('[data-fs-range="30g"]').click();
+  await expect(tile(page, 'ricevuti')).toHaveText('3');
+  const giorno = await page.evaluate(() => window.SN_FEEDBACK_ANDAMENTO.giornoDi(Date.now() - 3 * 864e5));
 
-  await page.locator(`.mg-fs-trend-col[data-fs-punto="${anno}"]`).click({ button: 'right' });
+  await page.locator(`[data-and="arrivi"] .mg-and-col[data-giorno="${giorno}"]`).click({ button: 'right' });
   await menuDi(page).scegli('Restringi');
-  await expect(tile(page, 'ricevuti'), 'restringendo a un anno le sue segnalazioni spariscono').toHaveText('2');
+  await expect(tile(page, 'ricevuti'), 'restringendo a un giorno restano le sue due').toHaveText('2');
+  await expect(page.locator('#mgFsFrom')).toHaveValue(giorno);
+  await expect(page.locator('#mgFsTo')).toHaveValue(giorno);
 });
 
 // ══ Una colonna vuota è un periodo come gli altri ══════════════════════════
@@ -1134,8 +1137,8 @@ test('#496 anche una colonna vuota del grafico si può scegliere col tasto destr
     workerLog: [],
   });
   await page.locator('[data-fs-range="30g"]').click();
-  const vuota = page.locator('.mg-fs-trend-col--zero').first();
-  await expect(vuota).toHaveAttribute('data-fs-punto', /.+/);
+  const vuota = page.locator('[data-and="arrivi"] .mg-and-col[data-totale="0"]').first();
+  await expect(vuota).toHaveAttribute('data-and-arrivo', /.+/);
   await vuota.click({ button: 'right' });
   const testo = await testoDelMenu(page);
   expect(testo).toContain('Restringi');
