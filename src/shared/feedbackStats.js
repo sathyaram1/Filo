@@ -457,7 +457,6 @@
     var idsPerCreatoreTutti = Object.create(null);
     // Le routine, per ruolo (`mittenteRuolo`): il dettaglio della classe che ne ha uno.
     var perRuoloRoutine = Object.create(null);
-    var vociRicevuti = [];
     var attesePresa = [];
     var attesePresaIds = [];
     var senzaData = 0;
