@@ -309,12 +309,10 @@ test('#2388: con una spiegazione aperta nello strato Esc va a lei, senza chiude 
   const { s, ordine } = stratoAperto(wc);
   s.vista = { webContents: { isDestroyed: () => false, focus: () => eventi.push('fuoco'), sendInputEvent: (e) => eventi.push(`${e.type}:${e.keyCode}`) } };
   const esc = { type: 'keyDown', key: 'Escape', code: 'Escape' };
-  s._vista = () => s.vista;
-  // Lo strato dice che la spiegazione è aperta: il canale lo sente solo per il menu di adesso.
-  const ipc = (canale, dati) => s._ipcDelloStrato(canale, dati);
-  ipc('strato:spiegazione', { seq: 2, aperta: true });
+  // Lo strato dice che la spiegazione è aperta: vale solo per il menu di adesso.
+  s._spiegazione({ seq: 2, aperta: true });
   assert.equal(s.spiegazioneAperta, false, 'seq di un menu passato');
-  ipc('strato:spiegazione', { seq: 3, aperta: true });
+  s._spiegazione({ seq: 3, aperta: true });
   assert.equal(s.spiegazioneAperta, true);
   assert.equal(s.tasto(esc), true);
   assert.deepEqual(eventi, ['fuoco', 'keyDown:Escape', 'keyUp:Escape']);
