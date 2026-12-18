@@ -1030,8 +1030,9 @@
     return Number.isFinite(s) && Number.isFinite(e) && e > s ? e - s : 0;
   }
 
-  // #2097 — «Posponi» (fra `ms`) e «Ripeti con la stessa durata» (`ripeti`) dalla suoneria: la scadenza riparte al suo
-  // posto e smette di suonare. Una sveglia che si ripete resta per la volta dopo, e la posposta nasce a parte, una volta.
+  // #2097 — «Posponi» (di `ms`) e «Ripeti con la stessa durata» (`ripeti`): la scadenza riparte al suo posto e smette di
+  // suonare. Chi suona risuona fra `ms`; chi conta ancora si sposta più avanti di `ms`, mai più vicino. Una sveglia che si
+  // ripete resta per la volta dopo, e la posposta nasce a parte, una volta.
   async function ripartiTimer(id, { ms = 0, ripeti = false } = {}) {
     const list = await listTimers();
     const idx = list.findIndex((t) => t.id === id);
@@ -1042,15 +1043,27 @@
     // Oltre una settimana «posponi» non è più una pausa della suoneria: è una sveglia nuova, da chiedere come tale.
     if (!(dur > 0) || (!ripeti && dur > POSPONI_MAX_MS)) return { timer: null, list };
     const now = Date.now();
-    const e = { ...t, endsAt: new Date(now + dur).toISOString(), paused: false };
+    const fine = new Date(t.endsAt).getTime();
+    const next = list.slice();
+    if (!ripeti && t.paused && !t.ringing && t.kind !== 'alarm') {
+      const resta = Number.isFinite(t.remainingMs) ? t.remainingMs : Math.max(0, fine - now);
+      const e = { ...t, remainingMs: resta + dur, durataMs: durataTimer(t) || dur };
+      next[idx] = e;
+      await setRaw(KEYS.FILO_TIMERS, next);
+      await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
+      return { timer: e, list: next };
+    }
+    const base = !ripeti && !t.ringing && Number.isFinite(fine) && fine > now ? fine : now;
+    const e = { ...t, endsAt: new Date(base + dur).toISOString(), paused: false };
     delete e.ringing;
     delete e.suonaDa;
     delete e.remainingMs;
     if (t.kind !== 'alarm') e.durataMs = ripeti ? dur : durataTimer(t) || dur;
     if (ripeti) e.startedAt = new Date(now).toISOString();
-    const next = list.slice();
     if (isRecurring(t)) {
-      const nx = new Date(t.endsAt).getTime() > now ? new Date(t.endsAt).getTime() : nextAlarmOccurrence(t, now);
+      // Posposta prima di suonare, la volta di oggi diventa la posposta: quella di sempre passa alla volta dopo.
+      const nx = !t.ringing && fine > now ? nextAlarmOccurrence(t, fine + 1000)
+        : fine > now ? fine : nextAlarmOccurrence(t, now);
       const resta = { ...t, ringing: false, ...(nx ? { endsAt: new Date(nx).toISOString() } : {}) };
       delete resta.suonaDa;
       next[idx] = resta;
