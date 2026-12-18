@@ -8,6 +8,7 @@ import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { leggiWorkflow } from '../helpers/workflowInVigore.mjs';
 import { annotazioni } from '../../scripts/annotazioni-github.mjs';
 import { rossiDelRegistro, righeDeiRossi, dovePerLaRiga, rigaRossaDelLanciatore, MAX_ERRORE } from '../../scripts/rossi-unit.mjs';
 import { chiaviDelRegistroUnit } from '../../scripts/build-alarm.mjs';
