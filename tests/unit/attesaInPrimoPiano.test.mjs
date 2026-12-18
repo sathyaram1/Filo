@@ -213,6 +213,80 @@ test('#3247: un aspetta da solo sta sotto il tetto, quindi il rilancio in una ch
   assert.ok(FETTA_MS <= TETTO_MS, `la fetta (${FETTA_MS}) sta sotto il tetto (${TETTO_MS})`);
 });
 
+// #3262: i 400 s dei verificatori di #1857 e #1716 erano più chiamate aspetta nello stesso messaggio, ognuna da sola
+// nella sua chiamata: Claude Code le esegue una dopo l'altra e il turno resta fermo per la somma.
+const ASP_MSG = 'node "/tmp/filo-strumenti-1/scripts/routine-channel.mjs" aspetta abc';
+// Un blocco per riga, come scrive Claude Code: le righe di un messaggio condividono message.id.
+const rigaUso = (msgId, id, input, name = 'Bash') => JSON.stringify({
+  type: 'assistant', timestamp: '2026-12-14T10:00:00.000Z',
+  message: { id: msgId, role: 'assistant', content: [{ type: 'tool_use', id, name, input }] },
+});
+function transcriptFinto(righe, dir = cartellaTemporanea('attesa-msg-')) {
+  const f = join(dir, 'sessione.jsonl');
+  writeFileSync(f, `${righe.join('\n')}\n`);
+  return f;
+}
+const chiamataAspetta = (transcript_path, tool_use_id, extra = {}) => ({
+  ...chiamata('Bash', { command: `cd /tmp/filo-lavori/1 && ${ASP_MSG}`, description: 'Wait for finish:check' }),
+  session_id: 's', transcript_path, tool_use_id, ...extra,
+});
+
+test('#3262: due aspetta nello stesso messaggio, il gancio vero rifiuta il secondo e lascia il primo', () => {
+  const f = transcriptFinto([
+    rigaUso('msg_prima', 'toolu_0', { command: ASP_MSG }),
+    JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_0', content: 'uscita 5' }] } }),
+    rigaUso('msg_due', 'toolu_1', { command: `cd /tmp/filo-lavori/1 && ${ASP_MSG}`, description: 'Wait 1' }),
+    rigaUso('msg_due', 'toolu_2', { command: `cd /tmp/filo-lavori/1 && ${ASP_MSG}`, description: 'Wait 2' }),
+  ]);
+  const secondo = lanciaGancio(chiamataAspetta(f, 'toolu_2'));
+  assert.equal(secondo.status, 0, secondo.stderr);
+  const esito = JSON.parse(secondo.stdout).hookSpecificOutput;
+  assert.equal(esito.permissionDecision, 'deny');
+  assert.match(esito.permissionDecisionReason, /numero 2 dei 2 dello stesso messaggio/);
+  assert.match(esito.permissionDecisionReason, /Un aspetta per messaggio/);
+  assert.match(esito.permissionDecisionReason, /turno dopo/);
+  assert.equal(lanciaGancio(chiamataAspetta(f, 'toolu_1')).stdout, '', 'il primo aspetta del messaggio passa');
+  assert.equal(lanciaGancio(chiamataAspetta(f, 'toolu_0')).stdout, '', 'quello del messaggio prima è da solo');
+});
+
+test('#3262: un aspetta solo nel suo messaggio passa, anche accanto ad altre chiamate o a un aspetta in sottofondo', () => {
+  const f = transcriptFinto([
+    rigaUso('msg_a', 'toolu_r', { file_path: '/x' }, 'Read'),
+    rigaUso('msg_a', 'toolu_b', { command: `${ASP_MSG} || true`, run_in_background: true }),
+    rigaUso('msg_a', 'toolu_g', { command: 'grep -n aspetta scripts/routine-channel.mjs' }),
+    rigaUso('msg_a', 'toolu_a', { command: `cd /tmp/filo-lavori/1 && ${ASP_MSG}` }),
+  ]);
+  assert.equal(lanciaGancio(chiamataAspetta(f, 'toolu_a')).stdout, '');
+  assert.equal(A.decidiAttesa(chiamataAspetta(f, 'toolu_a')), null);
+  // Senza transcript, o senza la chiamata dentro, il gancio non indovina: decide la regola della chiamata sola.
+  assert.equal(A.decidiAttesa(chiamataAspetta('/non/esiste.jsonl', 'toolu_a')), null);
+  assert.equal(A.decidiAttesa(chiamataAspetta(f, 'toolu_altro')), null);
+  assert.equal(A.decidiAttesa(chiamataAspetta(f, '')), null);
+});
+
+test('#3262: in un sotto-agente cerca la chiamata nel suo transcript, sotto quello della sessione', () => {
+  const dir = cartellaTemporanea('attesa-sub-');
+  const sessione = transcriptFinto([rigaUso('msg_s', 'toolu_s', { command: 'ls' })], dir);
+  mkdirSync(join(dir, 'sessione', 'subagents'), { recursive: true });
+  writeFileSync(join(dir, 'sessione', 'subagents', 'agent-a05bb7e6.jsonl'), `${[
+    rigaUso('msg_sub', 'toolu_x', { command: ASP_MSG }),
+    rigaUso('msg_sub', 'toolu_y', { command: ASP_MSG }),
+    rigaUso('msg_sub', 'toolu_z', { command: ASP_MSG }),
+  ].join('\n')}\n`);
+  const terzo = lanciaGancio(chiamataAspetta(sessione, 'toolu_z', { agent_id: 'a05bb7e6' }));
+  assert.match(JSON.parse(terzo.stdout).hookSpecificOutput.permissionDecisionReason, /numero 3 dei 3/);
+  assert.equal(lanciaGancio(chiamataAspetta(sessione, 'toolu_x', { agent_id: 'a05bb7e6' })).stdout, '');
+  assert.deepEqual(A.transcriptDaLeggere({ transcript_path: '/p/s.jsonl', agent_id: '../x' }), ['/p/s.jsonl'], 'un id storto non apre percorsi');
+});
+
+test('#3262: legge solo la coda del transcript, dall\'inizio di una riga', () => {
+  const f = transcriptFinto(['x'.repeat(5000), rigaUso('msg_c', 'toolu_c', { command: ASP_MSG })]);
+  const coda = A.codaDelFile(f, 300);
+  assert.ok(coda.startsWith('{"type":"assistant"'), coda.slice(0, 40));
+  assert.deepEqual(A.aspettaDelMessaggio(coda, 'toolu_c'), ['toolu_c']);
+  assert.equal(A.codaDelFile(join(dirname(f), 'manca.jsonl')), '');
+});
+
 test('cablaggio: il gancio parte prima di Bash e PowerShell, anche nelle routine che riportano i ganci nelle impostazioni utente', () => {
   const combacia = (matcher, nome) => matcher.split('|').includes(nome);
   const gruppi = JSON.parse(readFileSync(join(ROOT, '.claude', 'settings.local.json'), 'utf8')).hooks.PreToolUse || [];
