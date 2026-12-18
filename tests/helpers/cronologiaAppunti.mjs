@@ -25,6 +25,23 @@ export async function cronologiaPronta(app, page) {
   return statoCronologia(app, page);
 }
 
+// Il clic su un punto del pannello (`voce.rimuovi`, `voce.incolla`, `svuota`): i punti sono nei px dello strato sopra la
+// scheda, e un clic dato alla scheda non lo raggiunge (#3094). `volte: 2` è il doppio clic di una mano, fermo sul punto.
+export async function cliccaNellaCronologia(page, punto, { volte = 1, pausa = 200 } = {}) {
+  const mouse = menuDi(page).mouse;
+  await mouse.move(punto.x, punto.y);
+  for (let i = 0; i < volte; i++) {
+    if (i) await new Promise((ok) => setTimeout(ok, pausa));
+    await mouse.down();
+    await mouse.up();
+  }
+}
+
+// La tastiera del menu aperto: i tasti dati alla scheda dal protocollo di prova non passano dal main allo strato.
+export function tastieraDellaCronologia(page) {
+  return menuDi(page).tastiera;
+}
+
 // Testi delle voci visibili, null a pannello chiuso (comodo con expect.poll).
 export async function testiCronologia(app, page) {
   const s = await statoCronologia(app, page);
