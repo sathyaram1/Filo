@@ -563,18 +563,6 @@ for (const [nome, extra] of PAGINA_GRANDE) {
         .then((stati) => stati.length > riquadri.length && stati.every((s) => s === 'complete')), { timeout: 30_000 }).toBe(true);
       await apriAiuto(app, shell, page);
       const esito = await misuraLaRicerca(app, new URL(page.url()).pathname);
-      console.log('DIAG', nome, JSON.stringify(esito), JSON.stringify(await app.evaluate(async ({ webContents }, percorso) => {
-        const rq = process.mainModule.require;
-        const M = rq(rq('node:path').join(process.cwd(), 'src/main/services/campiNeiRiquadri.js'));
-        const wc = webContents.getAllWebContents().find((w) => w.getURL().includes(percorso));
-        const out = [];
-        for (let i = 0; i < 3; i++) {
-          let t = Date.now(); await M.campiSegretiNeiRiquadri(wc); const a = Date.now() - t;
-          t = Date.now(); await M.campiSegretiNeiComponentiChiusi(wc); const b = Date.now() - t;
-          out.push({ riquadri: a, chiusi: b, frames: wc.mainFrame.framesInSubtree.length });
-        }
-        return out;
-      }, new URL(page.url()).pathname)));
       expect(esito.durate.every((d) => d.campi === 0)).toBe(true);
       expect(Math.max(...esito.durate.map((d) => d.ms)), 'ogni foto dell’assistente aspetta la ricerca dei campi').toBeLessThan(1000);
       expect(esito.fermo, 'Filo resta fermo mentre cerca i campi').toBeLessThan(300);
