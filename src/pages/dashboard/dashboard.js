@@ -188,8 +188,8 @@ let ripresaInAttesa = null;
 // #867 — il segno sulla bolla dell'utente per i cambi di stato che il suo messaggio ha chiesto.
 const Cambi = self.SN_DASH_CAMBI;
 Cambi.init({ send });
-// #1394 — il gomitolo di fine risposta porta con sé la sua conversazione, intera.
-self.SN_DASH_GOMITOLO.init({ storia: () => threadHistory, chatAttuale: () => chatId || '', send });
+const Gomitolo = self.SN_DASH_GOMITOLO; // #1394: il gomitolo di fine risposta porta la sua conversazione, intera.
+Gomitolo.init({ storia: () => threadHistory, chatAttuale: () => chatId || '', send });
 // Le conversazioni delle altre app, righe ripiegate del filo a schermo (#974).
 const Righe = self.SN_DASH_RIGHE;
 Righe.init({
