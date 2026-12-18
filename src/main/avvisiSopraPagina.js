@@ -403,11 +403,14 @@ class AvvisiSopraPagina {
   }
 
   _zoneInFinestra() {
+    let menu = [];
+    try { menu = zoneValide(this.zoneSopra()); } catch (_) { menu = []; }
+    const sopra = menu.map((q) => ({ x: q.x, y: q.y, r: q.x + q.w, b: q.y + q.h, modo: 'copre' }));
     const v = this._schedaViva();
     const tutte = v ? this.zone.get(v.webContents) : null;
-    if (!tutte) return [];
+    if (!tutte) return sopra;
     const b = v.getBounds();
-    return [...tutte.pagina, ...tutte.strato].map((q) => ({ x: b.x + q.x, y: b.y + q.y, r: b.x + q.r, b: b.y + q.b, modo: q.modo }));
+    return [...tutte.pagina, ...tutte.strato].map((q) => ({ x: b.x + q.x, y: b.y + q.y, r: b.x + q.r, b: b.y + q.b, modo: q.modo })).concat(sopra);
   }
 
   _mostraSuggerimento(dati) {
