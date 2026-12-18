@@ -170,8 +170,8 @@ function conCasa(p, casa, win) {
 
 /**
  * Il motivo con cui la chiamata sporca il biglietto, '' se non porta dentro testo esterno. `input` = lo stdin del
- * gancio; `ctx` = contestoLettura (cartelle e file fidati, cartelle di Claude, `sessione`, `win`, `casa`, `canonico`). PURA
- * con un `canonico` puro.
+ * gancio; `ctx` = contestoLettura (cartelle e file fidati, cartelle di Claude, `sessione`, `win`, `casa`, `canonico`,
+ * `origine`). PURA con `canonico` e `origine` puri.
  */
 export function motivoLettura(input, ctx = {}) {
   const nome = String((input && input.tool_name) || '');
