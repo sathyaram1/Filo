@@ -85,9 +85,9 @@ async function avvia(items) {
     async mostraWeb() {
       await ctx.shell.evaluate(async (u) => {
         const s = await window.filoShell.tabs.snapshot();
-        const t = s.tabs.find((x) => String(x.url || '').startsWith(u));
+        const t = s.tabs.find((x) => String(x.url || '') === u);
         if (t) await window.filoShell.tabs.activate(t.id);
-      }, ctx.url);
+      }, ctx.ultima);
     },
     async sec() {
       await ctx.shell.evaluate((u) => window.filoShell.tabs.open(u), SEC_URL);
