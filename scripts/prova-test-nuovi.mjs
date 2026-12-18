@@ -40,14 +40,31 @@ export function serverDelLavoro(root, { clone = '' } = {}) {
   return s.head ? c : '';
 }
 
-// Dopo la prova, la riga delle novità e i testi in .md non cambiano l'esito dei test: la prova si riprende.
+// Dopo la prova, la riga delle novità e i testi in .md non cambiano l'esito dei test: la prova si riprende. Non un .md che
+// un file provato nomina (la sentinella che lo legge, #2505.1): lì l'esito di prima non è più quello della punta.
 const SOLO_TESTI = (p) => p === 'src/shared/patchNotes.js' || (/\.md$/i.test(p) && !/^tests\//.test(p));
 
-function soloTestiDopo(root, da, a) {
+/** I testi dei file di prova dell'esito salvato; null se uno non si legge (allora non si riprende). */
+function testiDelleProve(root, puntaApp, e) {
+  const lati = [[root, puntaApp, e.app], ...(e.server && e.server.clone ? [[e.server.clone, e.server.punta, e.server]] : [])];
+  const testi = [];
+  for (const [dir, rev, p] of lati) {
+    for (const f of new Set((Array.isArray(p && p.casi) ? p.casi : []).map((c) => c.file))) {
+      try { testi.push(execFileSync('git', ['show', `${rev}:${f}`], { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] })); } catch (_) { return null; }
+    }
+  }
+  return testi;
+}
+
+function soloTestiDopo(root, da, a, e) {
   try {
     execFileSync('git', ['merge-base', '--is-ancestor', da, a], { cwd: root, stdio: 'ignore' });
     const toccati = execFileSync('git', ['diff', '--name-only', '-z', da, a], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
-    return toccati.every(SOLO_TESTI);
+    if (!toccati.every(SOLO_TESTI)) return false;
+    const md = toccati.filter((p) => /\.md$/i.test(p));
+    if (!md.length) return true;
+    const testi = testiDelleProve(root, a, e);
+    return !!testi && !md.some((p) => testi.some((t) => t.includes(basename(p))));
   } catch (_) { return false; }
 }
 
