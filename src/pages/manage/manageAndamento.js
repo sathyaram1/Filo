@@ -31,7 +31,7 @@
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (n) => (n == null ? '–' : Number(n).toLocaleString('it-IT', { useGrouping: true }));
-  const data = (g) => { const [a, m, d] = String(g).split('-'); return `${Number(d)}/${Number(m)}/${a}`; };
+  const data = A.etichettaGiorno;
   const ore = (h) => (h == null ? '–' : `${Number(h).toLocaleString('it-IT', { maximumFractionDigits: 1, useGrouping: true })} h`);
 
   function send(m) {
