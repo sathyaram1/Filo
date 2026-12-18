@@ -177,11 +177,11 @@ export function esitoCoiModuli(caso, stretto) {
 /**
  * La prova di un repo: { base, punta, casi: [{ file, caso, senza, con, coiModuliDelRamo?, coiModuliDiMain? }], moduli,
  * verdiSenza, nonVerdiCon }. `prove`: le regole del repo; `moduli`: le cartelle di dipendenze da collegare; `cwdRel`: dove
- * si lanciano le prove (la cartella delle functions nel server). `corri` è iniettabile per i test.
+ * si lanciano le prove (la cartella delle functions nel server); `env`: l'ambiente delle prove. `corri` è iniettabile.
  * Senza il lavoro le prove sono quelle della punta, e anche i moduli di prova: un nuovo spec trova gli aiutanti che usa.
  * Un caso verde lì si riprova coi moduli di main, perché il lavoro può stare proprio in un modulo (#2946).
  */
-export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = ['node_modules'], cwdRel = '', corri = corriFile, log = () => {} } = {}) {
+export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = ['node_modules'], cwdRel = '', env = process.env, corri = corriFile, log = () => {} } = {}) {
   const voci = testNuoviDelRamo(root, base, head, { prove });
   const file = voci.length ? fileDiProvaDelRamo(root, base, head, { prove }) : { prove: [], moduli: [] };
   const casi = [];
