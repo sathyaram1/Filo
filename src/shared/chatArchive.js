@@ -195,7 +195,7 @@
     const candidati = list.slice(da);
     const base = String(title == null ? '' : title).replace(/…$/, '').trim();
     for (const m of candidati) {
-      const oneLine = String(m.text).replace(/\s+/g, ' ').trim();
+      const oneLine = leggibile(m.text).replace(/\s+/g, ' ').trim();
       // «Già detto nel titolo» si riconosce dall'inizio, non dall'uguaglianza:
       // un titolo di ripiego è il messaggio accorciato, non il messaggio.
       if (base.length >= 8 && oneLine.startsWith(base)) continue;
