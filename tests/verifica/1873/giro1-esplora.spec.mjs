@@ -39,6 +39,14 @@ test('annullato dalla pastiglia il fiocco si scioglie; a pagina ricaricata i seg
     await page.mouse.move(5, 5);
   }
   console.log('HINT', JSON.stringify(parole));
+  console.log('VOCI', JSON.stringify(await page.evaluate(() => ['ricciolo', 'fiocco', 'fili'].map((t) => {
+    const p = document.querySelector(`.dash-activity-nodo-presa[data-tipo="${t}"]`);
+    return [t, (window.SN_VOCI_PAGINA || []).flatMap((f) => f(p) || []).map((v) => v.label || v.type)];
+  }))));
+  console.log('VOCI-GOMITOLO', JSON.stringify(await page.evaluate(() => {
+    const p = document.querySelector('.dash-activity[data-phase="done"] > .dash-activity-head');
+    return (window.SN_VOCI_PAGINA || []).flatMap((f) => f(p) || []).map((v) => v.label || v.type);
+  })));
   await blocco.evaluate((el) => { el.style.zoom = '3'; });
   await page.waitForTimeout(700);
   await blocco.screenshot({ path: 'tests/.shots/verifica-1873-segni-scuro.png' });
