@@ -14,8 +14,15 @@
   // Una voce chiude il menu e subito dopo dice cosa fare: le due cose arrivano al main come una sola.
   let chiusoOra = false;
   let zitto = false;
+  // I riquadri delle spiegazioni stanno fuori dal menu: si chiudono con lui.
+  const spiegazioni = new Set();
+  function staccaSpiegazioni() {
+    for (const fn of spiegazioni) { try { fn(); } catch (_) {} }
+    spiegazioni.clear();
+  }
 
   Menu.allaChiusura(() => {
+    staccaSpiegazioni();
     if (zitto || !m) return;
     chiusoOra = true;
     const s = seq;
