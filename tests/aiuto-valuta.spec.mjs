@@ -157,11 +157,11 @@ test('dopo aver cambiato il campo, la domanda nell’Aiuto porta il testo com’
   const tutte = await chiamate(app);
   const seconda = tutte[tutte.length - 1];
   expect(seconda.model).toBe(MODELLO_CHAT);
-  const domanda = testoDi(seconda.messages[seconda.messages.length - 1]);
+  const domanda = turnoDellUtente(seconda);
   expect(domanda).toContain('e adesso?');
   expect(domanda).toContain('i miei amici. L\'acqua era calda.');
   // Il testo di prima resta nella cronologia, una volta: il modello vede da dove è partito.
-  const storia = seconda.messages.slice(1, -1).map(testoDi).join('\n');
+  const storia = seconda.messages.slice(1, -2).map(testoDi).join('\n');
   expect(storia.split(TESTO).length - 1).toBe(1);
 });
 
