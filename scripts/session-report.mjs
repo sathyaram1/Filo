@@ -1052,6 +1052,8 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
     }
   }
 
+  rep.blocchiMessaggio = perMessaggio.blocchi(ATTESA_MIN_S);
+
   // I conti, a fine lettura, con l'ULTIMA usage di ogni messaggio (in ordine
   // di prima comparsa: il primo turno non è mai «freddo»).
   let costo = 0;
