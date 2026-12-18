@@ -1232,6 +1232,7 @@
               ? await Ui.confirm({ title: I18n.t('menu_paste_clear'), text: testo })
               : true;
           } catch (_) { ok = false; }
+          if (menu) menu.inConferma = false;
           if (activeMenu) activeMenu.subLocked = false;
           if (!ok) return;
           try { onClear(); } catch (e) { console.error(e); }
