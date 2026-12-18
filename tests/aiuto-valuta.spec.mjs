@@ -176,7 +176,7 @@ test('in un campo modificabile su più righe il modello vede le righe e la corre
   const A = await paginaDellAiuto(app, page);
   await expect(A.locator('.sn-sidebar-correzione')).toHaveCount(1, { timeout: 20_000 });
   const [prima] = await chiamate(app);
-  expect(testoDi(prima.messages[prima.messages.length - 1])).toContain('Prima riga con un erore.\nSeconda riga.');
+  expect(turnoDellUtente(prima)).toContain('Prima riga con un erore.\nSeconda riga.');
   await A.locator('.sn-sidebar-correzione').click();
   await expect(page.locator('#ce')).toHaveText(/Prima riga con un errore\.\s*Seconda riga\./);
 });
