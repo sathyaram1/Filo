@@ -58,10 +58,7 @@
     const mgFsPieVuoto = document.getElementById('mgFsPieVuoto');
     const mgFsLegend   = document.getElementById('mgFsLegend');
     const mgFsEsiti    = document.getElementById('mgFsEsiti');
-    const mgFsTrend    = document.getElementById('mgFsTrend');
-    const mgFsTrendAxis = document.getElementById('mgFsTrendAxis');
-    const mgFsTrendHint = document.getElementById('mgFsTrendHint');
-    const mgFsAltro    = document.getElementById('mgFsAltro');
+    const mgFsAltro   = document.getElementById('mgFsAltro');
     const mgFsDrill      = document.getElementById('mgFsDrill');
     const mgFsDrillTitle = document.getElementById('mgFsDrillTitle');
     const mgFsDrillList  = document.getElementById('mgFsDrillList');
