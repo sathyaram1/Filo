@@ -11,6 +11,7 @@ const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(root, 'src', 'shared', 'disposizioneIcone.js'));
 require(join(root, 'src', 'renderer', 'menu-fila.js'));
+require(join(root, 'src', 'shared', 'suoneriaTempi.js'));
 require(join(root, 'src', 'renderer', 'suoneria.js'));
 const D = globalThis.SN_DISPOSIZIONE_ICONE;
 const F = globalThis.SN_MENU_FILA;
