@@ -507,7 +507,6 @@ jobs:
       # Gestione attività, «Apri con», mixer e firewall mostrano la descrizione del file: deve essere il nome
       # dell'app, non una frase (#3184). Si legge sugli eseguibili prodotti, perché la decide electron-builder.
       - name: Gli eseguibili per Windows si chiamano col nome dell'app?
-        if: steps.check.outputs.should_release == 'true'
         shell: pwsh
         run: |
           $atteso = (Get-Content package.json -Raw | ConvertFrom-Json).build.productName
