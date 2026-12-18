@@ -42,7 +42,7 @@
     return { x: Math.round(x), y: Math.round(y) };
   }
 
-  // opzioni: chiedi(testo, parola) manda la domanda alla chat da cui viene la parola; puoChiedere(parola) dice se lì
+  // opzioni: chiedi(testo, parola, termine) manda la domanda alla chat da cui viene la parola; puoChiedere(parola) dice se lì
   // c'è una chat; copia(testo); apriLink(url) per i collegamenti dentro il riquadro.
   function attacca(radice, opzioni = {}) {
     if (!radice || typeof radice.addEventListener !== 'function') return () => {};
