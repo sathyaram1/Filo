@@ -212,10 +212,10 @@ test('una sessione alla fine non prende un biglietto nuovo: niente da fare, senz
   assert.equal(sessioneAllaFine({ restantiMin: Infinity }), '');
   assert.match(sessioneAllaFine({ restantiMin: 40 }), /^niente da fare: .*fra circa 40 minuti/);
   const tmp = temporanea();
-  // Il canale prende l'inizio più vecchio fra memorizzato ed età del contenitore vero (#3193): un inizio di un anno fa
-  // vince su qualunque macchina, e la durata di un anno più 25 minuti non dipende da dove gira la prova.
-  const annoMin = 365 * 24 * 60;
-  writeFileSync(join(tmp, 'filo-limite-sessione.json'), JSON.stringify({ inizio: Date.now() - annoMin * MIN }), 'utf8');
+  // Il canale prende l'inizio più vecchio fra memorizzato ed età del contenitore vero (#3193): un inizio di dieci anni fa
+  // vince su qualunque macchina, e la durata di dieci anni più 25 minuti non dipende da dove gira la prova.
+  const anniMin = 10 * 365 * 24 * 60;
+  writeFileSync(join(tmp, 'filo-limite-sessione.json'), JSON.stringify({ inizio: Date.now() - anniMin * MIN }), 'utf8');
   const r = spawnSync(process.execPath, [resolve(ROOT, 'scripts', 'routine-channel.mjs'), 'ticket', 'parola-finta'], {
     cwd: temporanea(), encoding: 'utf8',
     env: { ...process.env, CLAUDE_CODE_REMOTE: 'true', [VAR_DURATA]: String(annoMin + 25), TMPDIR: tmp, TEMP: tmp, TMP: tmp },
