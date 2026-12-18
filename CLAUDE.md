@@ -111,9 +111,7 @@ regole valgono mentre scrivi.
 - **Il nome di una scorciatoia si chiede** a `SN_TASTI.etichetta()`
   (`src/shared/tasti.js`), mai scritto a mano; nell'HTML non ci va. Un tasto
   nuovo si controlla con `SN_TASTI.riservato()`: su Mac la barra dei menu
-  (`src/main/menu.js`) vede i tasti per prima. Su Mac Alt scrive: una
-  scorciatoia Alt+lettera lì prende un Ctrl davanti
-  (`src/main/shortcuts.js`), Alt+cifra diventa Cmd+cifra.
+  (`src/main/menu.js`) vede i tasti per prima.
 - **Niente percorsi di Windows scritti a mano**, nemmeno nei prompt: `app.getPath`,
   `os.homedir()`, `path.join`.
 - **Un ramo di piattaforma si scrive intero**: `if (process.platform ===
@@ -131,10 +129,9 @@ Mac o un Linux vero: nel report si dichiara.
 
 ## Limiti: abbondanti, e mai un taglio silenzioso
 
-Un tetto troppo stretto è già costato due volte. Prima di scriverne uno:
-**qual è il problema di un tetto ampio?** e **quanto spesso ci si
-avvicinerebbe?** Se serve una volta su cento e costa qualche credito, vince il
-tetto ampio: dimensiona sul caso peggiore realistico, con margine. Un
+Prima di scrivere un tetto: **qual è il problema di uno ampio?** e **quanto
+spesso ci si avvicinerebbe?** Se serve una volta su cento e costa qualche
+credito, vince l'ampio, dimensionato sul caso peggiore realistico con margine. Un
 troncamento silenzioso e irreversibile è quasi sempre sbagliato: chi manda deve
 saperlo (rifiuto col numero, o un avviso) e scegliere lui cosa tenere.
 
@@ -198,12 +195,10 @@ osservato. Minimi per tipo di modifica:
 userà chi ti verifica: **`routines/roles/_criteri-verifica.md`** (nelle routine
 li hai già nel ruolo). Quello che trovi lo correggi adesso.
 
-Le prove di un **giro di verifica** stanno in `tests/verifica/<numero>/` e si
-corrono una volta per giro, da chi verifica:
-`npx playwright test tests/verifica/<numero>`, col percorso relativo alla
-radice del repo e le barre normali (con le barre di Windows risponde «No tests
-found» anche a cartella piena). Quando si cancellano, cosa si può aggiungere
-dopo un verdetto e perché stanno fuori dalla suite:
+Le prove di un **giro di verifica** (`tests/verifica/<numero>/`) le corre chi
+verifica, una volta per giro: `npx playwright test tests/verifica/<numero>`,
+percorso relativo alla radice e barre normali (con quelle di Windows: «No tests
+found» a cartella piena). Il resto:
 `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
 
 Un test che vale asserisce il **successo dal punto di vista dell'utente**, non
@@ -265,8 +260,8 @@ npm start
 npm run test:unit          # logica pura, ms, senza Electron (sul PC dell'owner solo i file che il ramo cambia: il resto lo prova GitHub al finish)
 npm run test:smoke         # smoke headless con screenshot
 npm test                   # SUITE COMPLETA (~950 spec, ~7.200 casi): NON si lancia a mano (vedi § Verifica)
-npm run test:importanti    # i cammini principali, un avvio solo, tetto 4 minuti
-npm run finish:check       # in locale: unit + prove importanti + spec delle aree toccate dal ramo (sul PC dell'owner quelli arrivati da main li prova GitHub)
+npm run test:importanti    # vedi § Verifica
+npm run finish:check       # vedi § Verifica (sul PC dell'owner gli spec arrivati da main li prova GitHub)
 npm run test:shoot         # cattura visiva della finestra reale
 ```
 
@@ -277,7 +272,7 @@ npm run test:shoot         # cattura visiva della finestra reale
   in `patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`.
 - **I rossi d'ambiente noti** stanno in `tests/rossi-noti.json`: un rosso che
   non è lì dentro è una regressione.
-- **Nel contenitore delle routine** (Linux senza schermo) `npx playwright test` si accende da solo uno schermo virtuale con la sandbox spenta (uno per lavoratore con `--workers` > 1), o si ferma subito dicendo cosa manca (`scripts/lib/schermo-virtuale.mjs`, dal globalSetup); lo stesso fanno da sé `test:smoke`, `test:shoot`, `test:explore` e `test:prova`.
+- **Nel contenitore delle routine** (Linux senza schermo) spec e script che aprono Filo si accendono da soli lo schermo virtuale, o dicono cosa manca (`scripts/lib/schermo-virtuale.mjs`).
 - Modelli per `test:explore`: open via OpenRouter, chiave in
   `tests/agent/.env`, MAI chiavi del produttore dei pesi (politica modelli).
 
@@ -294,9 +289,9 @@ src/shared/     moduli IIFE su globalThis (constants, messages, feedback, …)
 src/content/    content scripts
 ```
 
-- **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` (per esempio
-  `src/main/services`) dà percorso, KB e prima frase dell'intestazione di ogni
-  .js; passagli una cartella: senza dà una riga per cartella, `--tutto` tutto.
+- **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` dà
+  percorso, KB e prima frase dell'intestazione di ogni .js; senza cartella una
+  riga per cartella, `--tutto` tutto.
 - Storage: `storage.json` nella cartella dati dell'app (`app.getPath('userData')`),
   `$FILO_USER_DATA` nei test.
 - **Convenzione IIFE**: i moduli condivisi si auto-registrano su `globalThis`
