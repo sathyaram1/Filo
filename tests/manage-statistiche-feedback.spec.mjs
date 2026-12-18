@@ -614,7 +614,7 @@ test('#496 — anche una fetta della torta e una colonna del grafico si aprono s
 
   // E una colonna del grafico degli arrivi. Le colonne dei giorni VUOTI non
   // sono pulsanti: dietro non hanno niente da aprire, e non fingono di averlo.
-  await page.locator('button.mg-fs-trend-col').first().click();
+  await page.locator('[data-and="arrivi"] .mg-and-col[role="button"]').first().click();
   await expect(page.locator('#mgFsDrillTitle')).toContainText('Arrivate il');
   await expect(page.locator('#mgFsDrillList .mg-fs-drill-row')).toHaveCount(2);
 });
