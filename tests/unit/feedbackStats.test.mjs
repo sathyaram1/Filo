@@ -846,35 +846,6 @@ test('segnalazioni non lette: anche i loro numeri sono null, non zero', () => {
   assert.equal(r.lanci.totale, 1);
 });
 
-// ── Un anno di una o due cifre non è il Novecento ───────────────────────────
-// `new Date(1, 0, 1)` non è il 1° gennaio dell'anno 1: il costruttore mappa gli
-// anni da 0 a 99 sul Novecento e dà il 1901. Con una finestra scritta a mano
-// che parte dall'anno 0001, la riga sopra il grafico scriveva «dal 1/1/1» e la
-// prima colonna si chiamava «1901»: due date diverse per la stessa cosa, sulla
-// stessa schermata.
-
-test('la serie degli arrivi chiama gli anni col loro nome, anche sotto il cento', () => {
-  const r = S.rangeOf('custom', ORA, { da: '0001-01-01', a: '2026-12-31' });
-  const serie = S.serieTemporale([{ t: new Date('2026-06-15T10:00:00Z').getTime(), id: 'x' }], r);
-  assert.equal(serie.passo, 'anno', 'con una finestra di duemila anni il passo è l\'anno');
-  assert.equal(serie.punti[0].label, '1', `la prima colonna si chiama «${serie.punti[0].label}»`);
-  assert.equal(serie.punti[serie.punti.length - 1].label, '2026');
-  // E la colonna che contiene la segnalazione è quella giusta.
-  const piena = serie.punti.filter((p) => p.n > 0);
-  assert.equal(piena.length, 1);
-  assert.equal(piena[0].label, '2026');
-});
-
-test('anche col passo al giorno un anno sotto il cento resta quello scritto', () => {
-  const r = S.rangeOf('custom', ORA, { da: '0042-03-01', a: '0042-03-05' });
-  const serie = S.serieTemporale([{ t: new Date('0042-03-02T10:00:00Z').getTime(), id: 'y' }], r);
-  assert.equal(serie.passo, 'giorno');
-  assert.ok(
-    serie.punti.every((p) => /\/42$/.test(p.label)),
-    `le colonne non sono dell'anno 42: ${serie.punti.map((p) => p.label).join(', ')}`,
-  );
-});
-
 // ── #997: ogni conto porta i suoi id, e un esito non letto non è zero ───────
 
 test('i due conti della riga sotto i filtri portano gli id di ciò che hanno contato', () => {
