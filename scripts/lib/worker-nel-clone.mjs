@@ -110,10 +110,13 @@ export function preparaIntestazione(root, {
     `Dove il prompt con cui sei partito e queste istruzioni dicono cose diverse, valgono queste.${copia}`,
     'Il «primo piano» che il prompt chiede vale per il tuo lancio, non per i tuoi comandi: quelli lunghi vanno in sottofondo.',
   ];
-  if (!p.ok) righe.push('', `Pacchetti non pronti (${p.why}): prima di provare, \`cd "${dir}" && npm ci\` in sottofondo.`);
-  else if (p.lockDiverso) {
+  if (!p.ok) righe.push('', `Pacchetti non pronti (${p.why}): prima di provare, \`cd "${dir}" && ${COMANDO_PACCHETTI}\` in sottofondo.`);
+  else if (p.daInstallare) {
+    righe.push('', `I pacchetti del progetto qui non sono installati: al tuo ruolo di solito non servono. Se ti servono,`,
+      `\`cd "${dir}" && ${COMANDO_PACCHETTI}\` in sottofondo.`);
+  } else if (p.lockDiverso) {
     righe.push('', `I pacchetti del clone non vengono dal package-lock di questo ramo. Se ti servono i suoi,`,
-      `\`cd "${dir}" && npm ci && node scripts/ensure-electron.mjs\` in sottofondo.`);
+      `\`cd "${dir}" && ${COMANDO_PACCHETTI}\` in sottofondo.`);
   }
   if (p.electron) righe.push('', `Il binario di Electron non è arrivato (${p.electron}): prima delle prove che aprono Filo, \`cd "${dir}" && node scripts/ensure-electron.mjs\`.`);
   return righe.join('\n');
