@@ -2620,8 +2620,9 @@ if (isMain) {
       data.piano = p.testo;
     }
     // La consegna con la prova accanto (#2505): la messa in revisione la porta sempre, tranne quando una domanda la ferma.
-    const inRevisione = intento === 'status' && data.status === 'revision_capability';
-    if (data.consegna !== undefined || (inRevisione && !(data.domanda && data.domanda.blocca !== false))) {
+    const { chiedeLaConsegna } = await import('./lib/consegna.mjs');
+    const { inRevisione, chiede } = chiedeLaConsegna(intento, data);
+    if (chiede) {
       const { FORMA_CONSEGNA, leggiConsegna } = await import('./lib/consegna.mjs');
       if (!inRevisione) { console.error('--consegna vale solo con deliver status --status revision_capability (la ripresa la porta su dispatch --record-fixed): non ho consegnato niente.'); process.exit(1); }
       if (typeof data.consegna !== 'string') { console.error(`La messa in revisione vuole --consegna <file.json>, ${FORMA_CONSEGNA}: non ho consegnato niente.`); process.exit(1); }
