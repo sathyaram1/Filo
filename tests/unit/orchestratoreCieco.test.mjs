@@ -364,6 +364,7 @@ test('il comando installato, dalla shell, acceca e mette la decisione del server
     const ok = JSON.parse(r.stdout).hookSpecificOutput;
     assert.equal(ok.permissionDecision, 'allow');
     assert.deepEqual([ok.updatedInput.model, ok.updatedInput.effort, ok.updatedInput.run_in_background], ['haiku', 'medium', false]);
+    assert.equal(ok.updatedInput.prompt, PROMPT_WORKER.replace('DISPATCH', '/tmp/filo-strumenti/scripts/dispatch.mjs').replace('BIGLIETTO', B));
     assert.equal(h(prima(false, {}, { prompt: `--ticket ${ALTRO}` })).permissionDecisionReason, MOTIVO_SCONOSCIUTO);
     assert.equal(h(prima(true)).permissionDecision, 'deny');
     assert.equal(h(avviso({ agent_id: 'w1' })).permissionDecisionReason, MOTIVO_NOTIFICA);
