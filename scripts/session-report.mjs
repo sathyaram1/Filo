@@ -659,6 +659,7 @@ export function stringiElenchi(rep) {
   if (errori > rep.falliti.length) rep.notes.push(`strumenti falliti ${errori}, elencati i primi ${rep.falliti.length}`);
   const lunghe = Math.max(Number(rep.atteseOltre30) || 0, attese.length);
   if (lunghe > rep.attese.length) rep.notes.push(`attese oltre ${ATTESA_MIN_S} s ${lunghe}, elencate le ${rep.attese.length} più lunghe`);
+  if (blocchi.length > rep.blocchiMessaggio.length) rep.notes.push(`messaggi fermi ${blocchi.length}, elencati i ${rep.blocchiMessaggio.length} più lunghi`);
   const riscaldati = Math.max(Object.values(rep.rewarm.perCausa || {}).reduce((t, g) => t + (Number(g && g.turni) || 0), 0), voci.length);
   if (riscaldati > rep.rewarm.voci.length) rep.notes.push(`rewarm elencati ${rep.rewarm.voci.length} su ${riscaldati}, dai più cari`);
   return rep;
