@@ -154,9 +154,9 @@ leggi o puoi fare lo decide l'owner anche quando il server non lo riconosce: non
 aperto tu, anche su sua indicazione da Telegram) a catena pulita non li approva nessuno: decide la regola del server
 (#3224). Un controllo bocciato solo per regole prosegue verso la fusione, uno con un rilievo torna in correzione da solo
 (due volte, poi una domanda all'owner), e il cancello li fonde registrando cosa passa, salvo `.github/`. Non ti
-arrivano: `l4` e `l5` li contano soltanto, in `allaRegola`, e i tuoi gesti su di loro il server li rifiuta. Il recap del
-giorno dice quali sono passati così, con cosa si è allargato e i file protetti toccati: rileggilo al mattino, e se uno
-non torna aprine il feedback. La prova di tenuta non si allenta mai, nemmeno con un tuo sì. Se
+arrivano: `l4` li conta soltanto, in `allaRegola`, e i tuoi gesti su di loro il server li rifiuta. Il recap del
+giorno dice quali sono passati così, con cosa si è allargato e i file protetti toccati, e a parte quelli aperti dalle
+routine fusi dalla regola del cancello: rileggilo al mattino, e se uno non torna aprine il feedback. La prova di tenuta non si allenta mai, nemmeno con un tuo sì. Se
 un sì tocca una scelta importante (sicurezza dei dati degli utenti, direzione del prodotto), chiedila all'owner con
 una domanda: poche a settimana.
 
