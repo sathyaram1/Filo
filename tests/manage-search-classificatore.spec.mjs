@@ -195,6 +195,17 @@ for (const guasto of ['guasto', 'rete']) {
     });
     const page = await openTab(URL);
     await page.waitForFunction(() => window.filo && window.__mgTest);
+    if (process.env.DIAG_CALDO) {
+      const ms = await app.evaluate(async (electron) => {
+        const { createRequire } = process.getBuiltinModule('module');
+        const path = process.getBuiltinModule('path');
+        const req = createRequire(path.join(electron.app.getAppPath(), 'package.json'));
+        const t = Date.now();
+        await req(path.join(electron.app.getAppPath(), 'src/main/services/pavimentoIsolato.js')).oscuraTutto({ a: 'mario@example.com ciao' });
+        return Date.now() - t;
+      });
+      console.log(`DIAG scaldato in ${ms} ms`);
+    }
     const t0 = Date.now();
     await cerca(page, 'il tasto chiudi');
     await expect(page.locator('.mg-item--result')).toHaveCount(2, { timeout: 10000 });
