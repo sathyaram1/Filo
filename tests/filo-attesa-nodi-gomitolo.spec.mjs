@@ -116,7 +116,9 @@ test('il gomitolo trascinato porta la conversazione intera in un\'altra chat, e 
   }, preso);
   const chip = altra.locator('#inputForm').getByText(/· \d+ messaggi · 3 azioni/);
   await expect(chip).toBeVisible({ timeout: 10_000 });
-  await expect(chip).toContainText('metti il tema scuro e aprimi gli orari dei treni');
+  await expect(chip).toContainText('metti il tema scuro e aprimi');
+  // I conti si leggono davvero: il titolo non trabocca dal gettone.
+  expect(await chip.evaluate((b) => b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1)).toBe(true);
   await altra.screenshot({ path: 'tests/.shots/filo-attesa-gomitolo-anteprima.png' });
   await altra.locator('#input').fill('riparti da qui');
   await altra.locator('#sendBtn').click();
