@@ -882,7 +882,7 @@ export function emit(bucket, ctx) {
   const contese = bucket.role === 'verifier' ? testoContestatePerChiVerifica(contestazioniNelGiro(numGiro, ROOT, riferimentoPrincipale(ROOT))) : '';
   const corpo = server || serial || compito || riparate || altrui || contese
     ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui, contese].filter(Boolean).join('\n\n') : base;
-  const cartella = preparaIntestazione(ROOT, { strumenti: TOOLS_ROOT });
+  const cartella = preparaIntestazione(ROOT, { strumenti: TOOLS_ROOT, ruolo: bucket.role });
   const instructions = cartella ? `${cartella}\n\n${corpo}` : corpo;
   const stampaCon = (payload, istr = instructions, file = '') => ({
     role: bucket.role, payload, claim: bucket.id || null, instructions: istr, ...(file ? { istruzioniFile: file } : {}),
