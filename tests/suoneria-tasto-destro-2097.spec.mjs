@@ -116,3 +116,35 @@ test('a parole e dalla carta della home: posponi e ripeti fanno la stessa cosa d
   expect(new Date(t.endsAt).getTime() - t1).toBeGreaterThan(3 * MIN - 10_000);
   expect(new Date(t.endsAt).getTime() - t1).toBeLessThan(3 * MIN + 10_000);
 });
+
+// Senza un nome, come lo dice l'utente: Filo vede chi suona, e l'azione senza etichetta va a lui. Un timer che conta
+// ancora, posposto, si sposta più avanti invece di ripartire da adesso.
+test('a parole senza nome «posponi» va al timer che suona e lascia quello che conta; posporre chi conta non gli toglie tempo', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await scaduti(app, [{ id: 't-pasta', label: 'Pasta', durataMs: 10 * MIN }]);
+  await app.evaluate(async () => {
+    const l = await globalThis.SN_STORAGE.getRaw('filo_timers');
+    const ora = Date.now();
+    l.push({ id: 't-forno', label: 'Forno', kind: 'timer', startedAt: new Date(ora).toISOString(), endsAt: new Date(ora + 40 * 60000).toISOString(), paused: false, durataMs: 40 * 60000 });
+    await globalThis.SN_STORAGE.setRaw('filo_timers', l);
+  });
+  await expect(shell.locator('#ring-indicator')).toBeVisible({ timeout: 10_000 });
+  const contesto = await app.evaluate(async () => {
+    const S = globalThis.SN_FILO_STATE;
+    return S.renderForPrompt(await S.assemble());
+  });
+  expect(contesto, 'Filo sa chi suona').toMatch(/Timer "Pasta": STA SUONANDO/);
+  const resto = async () => Object.fromEntries((await timers(app)).map((t) => [t.id, { suona: !!t.ringing, ms: new Date(t.endsAt).getTime() - Date.now() }]));
+
+  const r = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'MODIFICA_SVEGLIA', posponi: 5 }));
+  expect(r && r.executed).toBe(true);
+  let t = await resto();
+  expect(t['t-pasta'].suona).toBe(false);
+  expect(t['t-pasta'].ms).toBeGreaterThan(5 * MIN - 15_000);
+  expect(t['t-pasta'].ms).toBeLessThan(5 * MIN + 15_000);
+  expect(t['t-forno'].ms, 'il forno conta ancora i suoi 40 minuti').toBeGreaterThan(39 * MIN);
+
+  await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'MODIFICA_SVEGLIA', etichetta: 'Forno', posponi: 5 }));
+  t = await resto();
+  expect(t['t-forno'].ms, 'da 40 a 45 minuti, non 5').toBeGreaterThan(44 * MIN);
+});
