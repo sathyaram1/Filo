@@ -875,6 +875,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   const velocitaIgnote = new Map();
   // Nome, descrizione e forma di ogni chiamata, per i falliti e le attese; i falliti che aspettano la chiamata dopo.
   const chiamate = new Map();
+  const perMessaggio = contoMessaggi();
   let senzaSeguito = [];
   // Per la causa dei rifiuti di scrittura: i percorsi letti o scritti (con l'ordine dell'ultima volta) e i comandi.
   const letti = new Set();
