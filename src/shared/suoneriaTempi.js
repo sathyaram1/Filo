@@ -119,5 +119,16 @@
     return { applica, fase: () => (stato ? stato.fase : null) };
   }
 
-  global.SN_SUONERIA_TEMPI = { MINUTO, LIMITI, durate, scadutoDa, fase, faseDi, regia };
+  // Le scelte su chi suona oltre a Ferma, le stesse sull'avviso in cima alla finestra e sulla carta nella home (#2097).
+  // `cosa` la esegue chi le mostra; «Ripeti» solo se c'è un timer: una sveglia ha un orario, non una durata.
+  const PREFERENZA_SUONERIA = 'filo://preferences/preferences.html#timerRingtone';
+  function scelte({ timer = true } = {}) {
+    return [
+      ...[5, 10].map((minuti) => ({ cosa: 'posponi', minuti, label: `Posponi di ${minuti} minuti`, verbo: 'later' })),
+      ...(timer ? [{ cosa: 'ripeti', label: 'Ripeti con la stessa durata', verbo: 'loop' }] : []),
+      { cosa: 'preferenze', label: 'Cambia suoneria', verbo: 'settings' },
+    ];
+  }
+
+  global.SN_SUONERIA_TEMPI = { MINUTO, LIMITI, durate, scadutoDa, fase, faseDi, regia, scelte, PREFERENZA_SUONERIA };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
