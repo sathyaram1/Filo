@@ -851,6 +851,7 @@
     clampTitle,
     clampOutput,
     fallbackTitle,
+    leggibile,
     normalizeKind,
     normalizeKindOrNull,
     parseTriage,
