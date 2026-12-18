@@ -283,6 +283,7 @@ export function allineaPacchetti(clone, principale, {
   let perche = 'Il principale non ha i pacchetti installati, o non ha finito di installarli';
   if (diversi.length) perche = `Il principale non ha installato le versioni che il package-lock fissa (${descrivi(diversi)})`;
   else if (pronti) perche = 'Il package-lock del clone non è quello del principale';
+  if (!installa) return { ok: true, pacchetti: '', why: '', daInstallare: perche };
   return installaPrivati(clone, nm, firma, { npmCi, avvisa, perche, blocchi, ora, attendi });
 }
 
