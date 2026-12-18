@@ -179,7 +179,9 @@ export function decidi(input, { sessione = "", creato = 0, adesso = Date.now(), 
     const voce = vocePer(voci, typeof impronta === "function" ? impronta(visti[0]) : "", adesso);
     if (!voce) return nega(MOTIVO_SCONOSCIUTO);
     if ((voce.model && !MODELLI.includes(voce.model)) || (voce.effort && !SFORZI.includes(voce.effort))) return nega(MOTIVO_IGNOTO);
-    const nuovo = { ...ti, run_in_background: false };
+    const dispatch = strumenti ? strumenti + "/scripts/dispatch.mjs" : "scripts/dispatch.mjs";
+    const prompt = PROMPT_WORKER.split("DISPATCH").join(dispatch).split("BIGLIETTO").join(visti[0]);
+    const nuovo = { ...ti, prompt, run_in_background: false };
     delete nuovo.model;
     delete nuovo.effort;
     if (voce.model) nuovo.model = voce.model;
