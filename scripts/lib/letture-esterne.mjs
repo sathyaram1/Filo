@@ -47,11 +47,46 @@ export const MCP_SENZA_LETTURA = Object.freeze([
 const CCD_SENZA_LETTURA =Object.freeze(['mark_chapter']);
 const RE_CCD_SENZA_LETTURA = new RegExp(`^mcp__ccd(?:_[A-Za-z0-9-]+)+__(?:${CCD_SENZA_LETTURA.join('|')})$`);
 const mcpSenzaLettura = (nome) => MCP_SENZA_LETTURA.includes(nome) || RE_CCD_SENZA_LETTURA.test(nome);
-// Questo carica nel turno dopo CLAUDE.md, abilità ed estensioni del repo agganciato: pulito solo per un repo del
-// proprietario di Filo, perché quelli di un altro account li scrivono altri (#2026).
+// Questo carica nel turno dopo CLAUDE.md, abilità ed estensioni della cartella registrata: pulito solo se l'origin
+// git di quella cartella è il repo dichiarato e sta sotto il proprietario di Filo; owner e repo dell'input da soli li
+// scrive chi chiama (#2026, controllo di sicurezza).
 export const MCP_SOLO_DEL_PROPRIETARIO = Object.freeze(['mcp__Claude_Code_Remote__register_repo_root']);
 const PROPRIETARIO = /github\.com\/([^/]+)\//.exec(URL_SERVER)[1].toLowerCase();
-const delProprietario = (dati) => typeof dati.owner === 'string' && dati.owner.toLowerCase() === PROPRIETARIO;
+
+/** `{ owner, repo }` in minuscolo da un indirizzo git di github.com, null per ogni altra forma. PURA. */
+export function repoGithub(url) {
+  const m = /^(?:https:\/\/(?:[^@/\s]+@)?github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?\/?$/
+    .exec(String(url || '').trim());
+  return m ? { owner: m[1].toLowerCase(), repo: m[2].toLowerCase() } : null;
+}
+
+function delProprietario(dati, origine) {
+  const owner = typeof dati.owner === 'string' ? dati.owner.toLowerCase() : '';
+  const repo = typeof dati.repo === 'string' ? dati.repo.toLowerCase() : '';
+  const cartella = typeof dati.directory === 'string' ? dati.directory : '';
+  if (owner !== PROPRIETARIO || !repo || !cartella || typeof origine !== 'function') return false;
+  let vero = null;
+  try { vero = repoGithub(origine(cartella)); } catch (_) { return false; }
+  return !!vero && vero.owner === PROPRIETARIO && vero.repo.replace(/\.git$/, '') === repo.replace(/\.git$/, '');
+}
+
+/**
+ * L'url di `remote "origin"` dal `.git/config` della cartella stessa, '' se non c'è. Il file e non `git -C`: git
+ * salirebbe fino a un repo che contiene la cartella, e la cartella registrata deve essere lei il clone.
+ */
+export function origineDelClone(cartella) {
+  try {
+    if (!path.isAbsolute(String(cartella))) return '';
+    let sezione = '';
+    for (const riga of readFileSync(path.join(cartella, '.git', 'config'), 'utf8').split(/\r?\n/)) {
+      const testa = /^\s*\[\s*([^\]]+?)\s*\]\s*$/.exec(riga);
+      if (testa) { sezione = testa[1].replace(/\s+/g, ' '); continue; }
+      const url = /^\s*url\s*=\s*(.+?)\s*$/i.exec(riga);
+      if (url && sezione === 'remote "origin"') return url[1].replace(/^"(.*)"$/, '$1');
+    }
+  } catch (_) { /* niente clone */ }
+  return '';
+}
 
 const pulisci = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
 
