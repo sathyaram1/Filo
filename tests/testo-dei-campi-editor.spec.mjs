@@ -20,13 +20,28 @@ const pagina = ({ ritardo = -1, modo = 'sostituisce', extra = '' } = {}) => `<!d
       if (document.activeElement === ed) { s.removeAllRanges(); s.addRange(r); }
       document.getElementById('ricevuto').textContent = model;
     }
+    // Una posizione della pagina come posizione nel modello: un paragrafo per riga.
+    function inModello(nodo, o) {
+      let tot = 0;
+      for (const p of ed.children) {
+        if (p === nodo || p.contains(nodo)) return tot + (nodo.nodeType === 3 ? o : (o > 0 ? p.textContent.length : 0));
+        tot += p.textContent.length + 1;
+      }
+      return model.length;
+    }
     ed.addEventListener('beforeinput', (e) => {
       e.preventDefault();
       if (e.inputType === 'insertText' || e.inputType === 'insertReplacementText') model += e.data || '';
-      else if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') {
-        if (!e.shiftKey) {}
-        model += '\\n';
-      } else if (e.inputType.startsWith('delete')) model = '';
+      else if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') model += '\\n';
+      else if (e.inputType.startsWith('delete')) {
+        const s = getSelection();
+        const r = s.rangeCount ? s.getRangeAt(0) : null;
+        if (r && !r.collapsed) {
+          const da = inModello(r.startContainer, r.startOffset);
+          const a = inModello(r.endContainer, r.endOffset);
+          model = model.slice(0, da) + model.slice(a);
+        } else model = model.slice(0, -1);
+      }
       render();
     });
     ed.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); model = ''; render(); } });
