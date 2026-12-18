@@ -69,6 +69,9 @@ async function prepara(app, { risposte, senzaFoto = false, correttore = false })
 
 const chiamate = (app) => app.evaluate(() => globalThis.__chiamate);
 const testoDi = (m) => (typeof m.content === 'string' ? m.content : m.content.map((p) => p.text || '').join('\n'));
+// Il turno dell'utente col testo del campo sta in cronologia, prima del passo che apre l'ultimo messaggio (#1717.1):
+// lì non c'è l'outline della pagina, che nomina anche i campi col loro testo.
+const turnoDellUtente = (chiamata) => testoDi(chiamata.messages[chiamata.messages.length - 2]);
 
 const PAGINA = `<!doctype html><meta charset="utf-8"><title>Messaggio</title>
 <body style="margin:0;padding:20px;font:16px sans-serif">
