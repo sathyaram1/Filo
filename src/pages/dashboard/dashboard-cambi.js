@@ -180,6 +180,12 @@
       const viste = ids.map((id) => s.viste.get(id));
       const annullata = viste.every((v) => v && v.annullatoDa);
       r.classList.toggle('dash-cambi-annullato', annullata);
+      // Il fiocco del nodo (#1374) legge lo stato della riga: sciolto se annullata, puntino se non si annulla.
+      const stato = annullata ? 'annullato' : (viste.some((v) => !v || (v.annullabile && !v.annullatoDa)) ? 'annullabile' : 'fisso');
+      if (r.dataset.cambiStato !== stato) {
+        r.dataset.cambiStato = stato;
+        r.dispatchEvent(new CustomEvent('dash-cambi-stato', { bubbles: true }));
+      }
       let stato = r.querySelector('.dash-cambi-stato');
       if (annullata && !stato) {
         stato = document.createElement('span');
