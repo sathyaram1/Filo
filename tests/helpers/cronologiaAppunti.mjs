@@ -3,6 +3,7 @@
 
 import { expect } from '../fixtures/electron.mjs';
 import { menuDi, statoCronologia } from './menuContestuale.mjs';
+import { CONFIRM_HOST } from './confirm.mjs';
 
 export { statoCronologia };
 
