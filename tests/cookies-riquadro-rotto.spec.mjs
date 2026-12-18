@@ -9,7 +9,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { confermaSopraPagina, aspettaConfermaPronta, mouseClickConfirm, confirmState } from './helpers/confirm.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { davanti, menuDi } from './helpers/menuContestuale.mjs';
 
 const LARGO = 420;
 const ALTO = 300;
