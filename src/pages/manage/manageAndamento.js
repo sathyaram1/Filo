@@ -76,24 +76,31 @@
 
   /**
    * Un grafico: `cols` da A.colonne, `extra(giorno, col)` la riga in più dell'hover, `chip` il tasto delle quote,
-   * `linea` i punti dell'età mediana ({ i, v }), `vuoto` la frase quando nessun giorno ha il dato.
+   * `linea` i punti dell'età mediana ({ i, v }), `vuoto` la frase quando nessun giorno ha il dato, `apribile` le colonne
+   * che si aprono sulle segnalazioni contate (l'elenco lo apre manageStatistiche.js da `data-and-arrivo`).
    */
-  function grafico({ id, titolo, elenco, cols, percentuali = false, chip = false, extra = null, linea = null, vuoto = '' }) {
+  function grafico({ id, titolo, elenco, cols, percentuali = false, chip = false, extra = null, linea = null, vuoto = '', apribile = false }) {
     const h = A.altezze(cols, percentuali);
     const pieni = h.colonne.filter((c) => !c.vuota);
+    // Una sola fermata del Tab per grafico, le frecce fra i giorni: con mille giorni mille fermate non si attraversano.
+    const fermata = apribile ? tabDelGrafico(h.colonne) : '';
     const barre = h.colonne.map((c, i) => {
       const giorno = data(c.giorno);
       if (c.vuota) return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-vuota="1"></span>`;
       const riga = extra ? extra(c.giorno, cols[i]) : '';
+      const ancora = apribile ? ` data-and-arrivo="${esc(c.giorno)}"` : '';
       if (!c.totale) {
-        return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="0"><span class="mg-and-zero" title="${esc(`${giorno}\nNessuno${riga ? `\n${riga}` : ''}`)}"></span></span>`;
+        return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="0"${ancora}><span class="mg-and-zero" title="${esc(`${giorno}\nNessuno${riga ? `\n${riga}` : ''}`)}"></span></span>`;
       }
       const seg = c.segmenti.map((s) => {
         const quota = elenco.length > 1 ? ` (${s.quota.toLocaleString('it-IT', { useGrouping: true })}%)` : '';
         const titoloSeg = `${giorno}\n${s.label}: ${num(s.n)}${quota}${riga ? `\n${riga}` : ''}`;
         return `<span class="mg-and-seg" data-voce="${esc(s.key)}" data-n="${s.n}" style="height:${(s.n / c.totale) * 100}%" title="${esc(titoloSeg)}"></span>`;
       }).join('');
-      return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="${c.totale}">`
+      const tasto = apribile
+        ? ` role="button" tabindex="${c.giorno === fermata ? 0 : -1}" aria-label="${esc(`${giorno}: ${num(c.totale)} ${c.totale === 1 ? 'arrivata' : 'arrivate'}`)}"`
+        : '';
+      return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="${c.totale}"${ancora}${tasto}>`
         + `<span class="mg-and-pila" style="height:${c.altezza.toFixed(3)}%">${seg}</span></span>`;
     }).join('');
     let svg = '';
