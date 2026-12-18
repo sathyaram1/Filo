@@ -17,6 +17,7 @@ export const FILE_DIFF = 'lettura-diff.patch';
 export const FILE_DIFF_SERVER = 'lettura-diff-server.patch';
 // Ruolo, richiesta, diff e conto da leggere: lo prepara la consegna della verifica, il lettore lo apre con Read (#3416).
 export const FILE_FASCICOLO = 'lettura-fascicolo.md';
+const RIFAI_FASCICOLO = 'rifai il fascicolo con `node scripts/lettura-diff.mjs --prepara`, che non ti mostra il diff';
 // Le prove dei giri le scrive chi verifica, anche mentre la lettura gira: non sono il lavoro, e non la fanno decadere.
 export const FUORI_DAL_DIFF = 'tests/verifica/';
 
