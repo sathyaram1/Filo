@@ -31,6 +31,36 @@ test('la firma descrive solo i campi di testo libero', () => {
   assert.equal(R.firmaPulita({ tag: 'input', id: 'x'.repeat(5000) }).id.length, 200);
 });
 
+// #2378.2 — gli editor dei siti.
+test('un editor ha una firma sua, che non si abbina mai a una casella con la stessa etichetta', () => {
+  assert.deepEqual(R.firmaPulita({ tag: 'EDITOR', tipo: 'text', etichetta: 'Scrivi un messaggio', ordine: 1 }),
+    { tag: 'editor', tipo: '', id: '', nome: '', etichetta: 'Scrivi un messaggio', ordine: 1 });
+  const salvati = [{ firma: firma({ tag: 'editor', etichetta: 'Messaggio' }), valore: 'dall\'editor' }];
+  assert.deepEqual(R.abbina(salvati, [{ indice: 0, firma: firma({ etichetta: 'Messaggio' }) }]), []);
+  assert.deepEqual(R.abbina(salvati, [{ indice: 3, firma: firma({ tag: 'editor', etichetta: 'Messaggio', ordine: 2 }) }]).map((f) => f.indice), [3]);
+});
+
+test('un editor si tiene fuori dai documenti, dalle chat senza conversazione nell\'indirizzo e dalle pagine con l\'ancora', () => {
+  for (const u of ['https://chatgpt.com/c/123', 'https://www.youtube.com/watch?v=abc', 'https://discord.com/channels/1/2',
+    'https://www.reddit.com/r/italy/comments/x/titolo/', 'https://forum.esempio.it/discussione/7#']) assert.equal(R.editorAmmesso(u), true, u);
+  for (const u of ['https://docs.google.com/document/d/1/edit', 'https://www.notion.so/pagina', 'https://acme.atlassian.net/wiki/x',
+    'https://web.whatsapp.com/', 'https://web.telegram.org/k/', 'https://esempio.it/wp-admin/post.php', 'https://app.esempio.it/#/chat/3',
+    'https://web.telegram.org.esempio.it/#@mario', 'filo://newtab/', 'non un indirizzo', '']) assert.equal(R.editorAmmesso(u), false, u);
+  // Un dominio che finisce allo stesso modo non è quel sito.
+  assert.equal(R.editorAmmesso('https://mynotion.so/x'), true);
+});
+
+test('la bozza del sito vince su quella di Filo: la lascia, la toglie accanto alla sua, o la rimette se il sito svuota', () => {
+  assert.deepEqual(R.dopoIlSito('mio', 'mio'), { esito: 'resta' });
+  assert.deepEqual(R.dopoIlSito('mio', ' \n'), { esito: 'ritenta' });
+  assert.deepEqual(R.dopoIlSito('mio', 'del sito'), { esito: 'lascia' });
+  assert.deepEqual(R.dopoIlSito('mio testo', 'mio testo\nbozza'), { esito: 'togli', da: 0, a: 10 });
+  assert.deepEqual(R.dopoIlSito('mio testo', 'bozza\nmio testo'), { esito: 'togli', da: 5, a: 15 });
+  assert.deepEqual(R.dopoIlSito('mio', 'bozzamio'), { esito: 'togli', da: 5, a: 8 });
+  // Il sito ha aggiunto solo un a capo: niente da ritirare.
+  assert.deepEqual(R.dopoIlSito('mio', 'mio\n\n'), { esito: 'resta' });
+});
+
 test('al ritorno ogni testo va nel suo campo: per id, per nome nell\'ordine della pagina, per etichetta', () => {
   const salvati = [
     { firma: firma({ tag: 'input', id: 'oggetto', ordine: 0 }), valore: 'Oggetto' },
