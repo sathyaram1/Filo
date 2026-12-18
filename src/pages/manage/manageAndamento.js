@@ -195,7 +195,7 @@
         },
       }),
       grafico({
-        id: 'arrivi', titolo: 'Arrivati, per origine', elenco: A.ORIGINI, chip: true, percentuali: pct.arrivi,
+        id: 'arrivi', titolo: 'Arrivati, per origine', elenco: A.ORIGINI, chip: true, percentuali: pct.arrivi, apribile: true,
         cols: A.colonne(giorni, A.ORIGINI, (g) => arr[g] || null),
         extra: (g, c) => `Arrivati: ${num(c.totale)}`,
       }),
