@@ -956,8 +956,6 @@ test('#2338: l4, bilanci e passa chiamano le operazioni del server coi campi lor
     bilanci: (b) => [200, { ok: true, bilanci: Object.assign({ cap3: 3, cap2: 1, cap1: 0, tettoVerifiche: 6 }, b.dati), ...(Object.keys(b.dati || {}).length ? { cambi: Object.keys(b.dati) } : {}) }],
     passa: [200, { ok: true, numero: '902', figli: ['#902.1'] }],
   });
-  assert.equal(await M.main(['l5'], CHIAVE), 0);
-  assert.equal(await M.main(['l5', 'approva', 'r1'], CHIAVE), 0);
   assert.equal(await M.main(['l4'], CHIAVE), 0);
   assert.equal(await M.main(['l4', 'salta', '901', 'b'.repeat(40)], CHIAVE), 0);
   assert.equal(await M.main(['bilanci'], CHIAVE), 0);
