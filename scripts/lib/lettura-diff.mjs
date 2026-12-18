@@ -238,5 +238,5 @@ export function letturaMancante(root, head, { ramo = ramoCorrente(root), dir = '
   if (!cambiati.ok) return `critica non registrata: non riesco a confrontare il codice letto (${String(r.head).slice(0, 8)}) con quello di adesso (${primaRiga(cambiati.out)}). ${comando}.`;
   const fuori = cambiati.out.split('\n').filter((p) => p && !p.startsWith(FUORI_DAL_DIFF));
   if (!fuori.length) return '';
-  return `critica non registrata: la lettura del diff è stata fatta su ${String(r.head).slice(0, 8)}, e da allora è cambiato il codice (${fuori.slice(0, 5).join(', ')}${fuori.length > 5 ? ` e altri ${fuori.length - 5}` : ''}). ${comando}.`;
+  return `critica non registrata: la lettura del diff è stata fatta su ${String(r.head).slice(0, 8)}, e da allora è cambiato il codice (${fuori.slice(0, 5).join(', ')}${fuori.length > 5 ? ` e altri ${fuori.length - 5}` : ''}). ${rifai}.`;
 }
