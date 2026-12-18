@@ -4,7 +4,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { absolutizeOutput, repoDelLavoro } from './lib/tools-pin.mjs';
 import { estremiDelLavoro, parteDelServer, ramoCorrente } from './lib/lettura-diff.mjs';
