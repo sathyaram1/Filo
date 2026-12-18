@@ -1301,11 +1301,11 @@ test('#496 la data di fine del grafico sta sotto l\'ultima colonna, non dall\'al
   for (const key of ['7g', '30g']) {
     await page.locator(`[data-fs-range="${key}"]`).click();
     const m = await page.evaluate(() => {
-      const t = document.getElementById('mgFsTrend');
-      const cols = [...t.querySelectorAll('.mg-fs-trend-col')];
+      const t = document.querySelector('[data-and="arrivi"] .mg-and-barre');
+      const cols = [...t.querySelectorAll('.mg-and-col')];
       const box = t.getBoundingClientRect();
       const ultima = cols[cols.length - 1].getBoundingClientRect();
-      const spans = [...document.getElementById('mgFsTrendAxis').querySelectorAll('span')];
+      const spans = [...document.querySelectorAll('[data-and="arrivi"] .mg-and-asse span')];
       const fine = spans[spans.length - 1];
       return {
         colonne: cols.length,
