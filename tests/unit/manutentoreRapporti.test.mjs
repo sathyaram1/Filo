@@ -451,11 +451,28 @@ test('rapporti --sessioni: spesa per modello dalle note o dai campi, falliti per
 
 test('rapporti --sessioni senza niente da contare dice «nessuna» in ogni voce, e oltre dieci cause conta le altre', () => {
   const vuoto = M.righeSessioni(M.contoSessioni([]));
-  assert.equal(vuoto.filter((r) => /^ {2}nessun/.test(r)).length, 5, vuoto.join('\n'));
+  assert.equal(vuoto.filter((r) => /^ {2}nessun/.test(r)).length, 6, vuoto.join('\n'));
   const tante = Array.from({ length: 12 }, (_, i) => ({ ticket: `t${i}`, role: 'resolver', strumentiFalliti: [{ nome: `Strumento${String.fromCharCode(65 + i)}`, errore: 'rotto' }] }));
   const testo = M.righeSessioni(M.contoSessioni(tante)).join('\n');
   assert.match(testo, /\n {2}e altre 2 cause: --json per l'elenco intero/);
   assert.match(testo, /\n {2}e altre 2 voci: --json per l'elenco intero/);
+});
+
+// #3262: la misura del successo è nei rapporti: nessun messaggio fermo oltre il tetto, attese sommate entro la durata.
+test('rapporti --sessioni: i messaggi fermi per più chiamate in fila, e i biglietti con attese sommate oltre la durata', () => {
+  const c = M.contoSessioni([
+    { ticket: 'v1', role: 'verifier', num: '#1857', createdAtMs: 1, attese: [{ cosa: 'Bash: Wait (aspetta ×1)', secondi: 400 }, { cosa: 'Bash: Wait', secondi: 300 }],
+      report: { durationS: 500, blocchiMessaggio: [{ cosa: 'testo che non si legge', chiamate: 4, aspetta: 4, s: 400 }, { chiamate: 3, aspetta: 1, s: 95 }] } },
+    { ticket: 'v2', role: 'verifier', num: '#1716', createdAtMs: 2, attese: [{ cosa: 'Bash: Wait', secondi: 100 }, { cosa: 'API: attesa dichiarata dal fornitore', secondi: 900 }],
+      report: { durationS: 200, blocchiMessaggio: [{ chiamate: 1, s: 999 }, { chiamate: 'x', s: 50 }] } },
+    { ticket: 'v3', role: 'resolver', num: '#1', nonFidato: true, report: { durationS: 1, blocchiMessaggio: [{ chiamate: 2, aspetta: 2, s: 80 }] }, attese: [{ cosa: 'x', secondi: 60 }] },
+  ]);
+  assert.deepEqual(c.fermi.map((x) => [x.secondi, x.num, x.chiamate, x.aspetta]), [[400, '#1857', 4, 4], [95, '#1857', 3, 1]]);
+  assert.equal(c.fermiTotali, 2);
+  assert.equal(c.oltreDurata, 1, 'solo v1: 700 s su 500; in v2 l\'attesa del fornitore non è una chiamata');
+  const testo = M.righeSessioni(c).join('\n');
+  assert.match(testo, /\nMessaggi fermi per più chiamate in fila, i più lunghi \(su 2; biglietti con attese sommate oltre la loro durata: 1\):\n {2}6 min 40 s · verifier #1857 · aspetta ×4 nello stesso messaggio\n {2}1 min 35 s · verifier #1857 · 3 chiamate nello stesso messaggio, aspetta ×1/);
+  assert.doesNotMatch(testo, /testo che non si legge/, 'il manutentore legge numeri, non il testo del rapporto');
 });
 
 test('la causa di un errore lascia fuori percorsi, testi fra virgolette e numeri, e tiene le parole', () => {
