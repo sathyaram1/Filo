@@ -51,7 +51,6 @@ async function preparaOwner(app, { supportDoc, rispostaDecisioni = 'ok', openWei
     const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
     globalThis.fetch = async (url, init = {}) => {
       const u = String(url);
-      (g.log = g.log || []).push([Date.now(), u.slice(0, 90)]);
       const m = u.match(/documents\/(config\/[A-Za-z]+)/);
       if (m) {
         if ((init.method || 'GET') === 'PATCH') {
