@@ -27,6 +27,18 @@ async function ricarica(page) {
 
 test.describe.configure({ mode: 'parallel' });
 
+test('debug', async ({ openTab, testServer }) => {
+  const src = testServer.asset(BUNDLE, 'text/javascript');
+  const url = testServer.html(pagina(src, 'quill'));
+  const page = await openTab(url);
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  page.on('console', (m) => errs.push(m.type() + ' ' + m.text()));
+  await page.reload();
+  await page.waitForTimeout(2000);
+  console.log('DEBUG', JSON.stringify(errs), await page.evaluate(() => [typeof window.monta, document.getElementById('ed').outerHTML.slice(0, 300)]));
+});
+
 for (const tipo of ['quill', 'lexical', 'lexical-rich', 'prosemirror', 'draft', 'slate']) {
   test(`${tipo}: torna dopo la ricarica e il sito lo riceve`, async ({ app, openTab, testServer }, info) => {
     const src = testServer.asset(BUNDLE, 'text/javascript');
