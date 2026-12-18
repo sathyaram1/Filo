@@ -43,7 +43,7 @@ prompt delle sessioni, le chiavi, i lavori a catena sporca e le sue stesse
 guardie (la prova di tenuta e le regole delle sue approvazioni, elenco dei
 riservati compreso, #2338.3) restano all'owner.
 L5, il controllo sui file toccati prima di una fusione, non è più suo
-(#3314, 18/12/2026): un lavoro fidato coi registri puliti (ramo dell'app e, in
+(#3314, decisione dell'owner del 16/12/2026 su D-464): un lavoro fidato coi registri puliti (ramo dell'app e, in
 un lavoro server, ramo del server) lo fonde la regola del cancello, che
 registra i file protetti nel recap del mattino; i non fidati, le catene sporche
 e i `.github/` di filo-security aspettano l'owner.
