@@ -96,7 +96,7 @@ async function preparaOwner(app, { supportDoc, rispostaDecisioni = 'ok', openWei
       if (u.includes('openrouter.ai/api/v1/chat/completions')) {
         const body = JSON.parse(init.body || '{}');
         // Solo le chiamate della ricerca: l'app ne fa altre per conto suo (la home, per esempio).
-        if (JSON.stringify(body.messages || []).includes('motore di ricerca semantica')) g.chat.push(body.model);
+        if (JSON.stringify(body.messages || []).includes('motore di ricerca semantica')) { g.chat.push(body.model); g.tChat = Date.now(); }
         const content = JSON.stringify([{ id: 'fb-23', reason: 'dal modello' }, { id: 'fb-7', reason: 'dal modello' }]);
         return risposta(true, { id: 'x', model: body.model, choices: [{ message: { role: 'assistant', content }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1 } });
       }
