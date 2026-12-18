@@ -14,6 +14,8 @@ import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { prepareBranch, lastCheckpoint } from '../../scripts/lib/branch-integrity.mjs';
 import { codiceCambiatoDallAvvio } from '../../scripts/lib/codice-fermo.mjs';
 import { avvioDellaCritica } from '../../scripts/dispatch.mjs';
+import { cartellaConsegna } from '../../scripts/lib/consegna-file.mjs';
+import { FILE_FASCICOLO } from '../../scripts/lib/lettura-diff.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ID = 'fid-d207';
