@@ -356,6 +356,13 @@ class StratoDelMenu {
       // Una voce che apre una pagina di Filo la apre col clic dell'utente (handlers/origine.js, filoNegatoAllaPagina).
       if (unClic) require('./services/permessiPagine').gestoSulloStrato(m.wc);
       if (d.inline != null) {
+        // «Spiegami di più» su una parola della spiegazione (#2388): arriva il termine, la voce la fa il content script.
+        if (typeof d.piu === 'string') {
+          const piu = d.piu.trim();
+          if (!unClic || !Number.isInteger(d.inline) || !piu || piu.length > TERMINE_MAX) return;
+          this._alContent(m, { type: M.STRATO_MENU_ESEGUI, id: m.id, inline: d.inline, piu });
+          return;
+        }
         const cammino = interi(d.cammino);
         if (!unClic || !Number.isInteger(d.inline) || !cammino) return;
         this._alContent(m, { type: M.STRATO_MENU_ESEGUI, id: m.id, inline: d.inline, cammino, sfondo: d.sfondo === true });
