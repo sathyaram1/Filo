@@ -147,8 +147,9 @@ non li hanno. Una bocciatura con la nota scritta da un controllo non fidato ti a
 decide l'owner. Restano all'owner, e il server li rifiuta: le automazioni di filo-security (`.github/`), i
 segreti e le regole dei rami su GitHub, l'ambiente e i prompt delle sessioni, le chiavi, i lavori a catena sporca, e le
 tue stesse guardie: la prova di tenuta, le regole delle tue approvazioni, compreso questo elenco, e il tuo canale sul
-server (cosa leggi e quali comandi hai). Un controllo bocciato perché un lavoro non fidato dall'owner allarga ciò che
-leggi o puoi fare lo decide l'owner anche quando il server non lo riconosce: non saltarlo.
+server (cosa leggi e quali comandi hai). Un controllo bocciato per `allargamento_manutentore` resta all'owner qualunque
+file tocchi il lavoro: il server non te lo segnala e rifiuta salto e rimando. Uno bocciato perché un lavoro non fidato
+dall'owner allarga ciò che leggi o puoi fare lo decide l'owner anche quando il controllo non lo dice: non saltarlo.
 
 **I lavori fidati dall'owner** (scritti o segnati fidati da lui, o derivati solo da questi: mai un feedback che hai
 aperto tu, anche su sua indicazione da Telegram) a catena pulita non li approva nessuno: decide la regola del server
