@@ -5,7 +5,9 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { argomentiScala } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
-import { apriCronologia, statoCronologia, testiCronologia } from './helpers/cronologiaAppunti.mjs';
+import {
+  apriCronologia, cliccaNellaCronologia, statoCronologia, tastieraDellaCronologia, testiCronologia,
+} from './helpers/cronologiaAppunti.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 
 // Feedback: poter scorrere fra tutto ciò che è stato incollato e, in basso, una
