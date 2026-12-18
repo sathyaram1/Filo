@@ -608,7 +608,7 @@
       if (/\S/.test(testoEditor(el))) { inAttesa.delete(el); continue; }
       if (scrivendo || ora - c.dal < ATTESA_EDITOR_MS || occupato(el)) continue;
       inAttesa.delete(el);
-      if (!unico(el, c.firma)) continue;
+      if (!unico(el, c.chiave)) continue;
       scriviEditor(el, c);
     }
     for (const [el, nostro] of [...daTogliere]) {
