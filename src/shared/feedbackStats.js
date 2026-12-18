@@ -503,7 +503,6 @@
         perRuoloRoutine[ruolo].n += 1;
         if (f && f._id) perRuoloRoutine[ruolo].ids.push(f._id);
       }
-      vociRicevuti.push({ t: ms(f.createdAt), id: f && f._id });
       // Quanto è rimasto nei Ricevuti prima che l'owner lo prendesse in mano.
       var presa = ms(f && f.reviewedAt);
       var inviato = ms(f && f.createdAt);
