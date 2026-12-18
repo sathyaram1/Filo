@@ -27,7 +27,7 @@ const TETTO_PARTE_FISSA = 8650;
 // +50 per cosa fa Filo quando un dispositivo Bluetooth si accende (#2398): un parametro e i suoi valori.
 // +30 per aprire e chiudere la tastiera su schermo dalla chat (#1982): due valori di un parametro e quattro parole.
 // +255 per agire sulle altre applicazioni (#781): una riga e sei parametri nuovi, nella parte in cache.
-// +60 per posporre e far ripartire dalla chat chi suona (#2097): due parametri e sei parole, nella parte in cache.
+// +60 per posporre e far ripartire dalla chat chi suona (#2097): due parametri e quattro parole; il «senza nome vale per chi suona» sta nel CONTESTO, solo mentre suona.
 const TETTO_STRUMENTI = 10060;
 const token = (s) => FC.stimaToken(s);
 
