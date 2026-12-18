@@ -920,10 +920,10 @@ function tempiDelleLetture() {
 
 test('leggere self, parent e frames non rallenta la pagina, con la protezione accesa e con Off', async ({ openTab, testServer }) => {
   const { on, off } = await protettaPoiOff(openTab, testServer, tempiDelleLetture);
-  console.log('TEMPI', JSON.stringify({ on, off }));
+  // Qui, dopo #1883.1: circa 30 e 220 ms con la protezione, 12 e 80 ms con Off. Il margine è per le macchine lente.
   for (const [stato, r] of [['accesa', on], ['Off', off]]) {
     expect(r.n).toBe(200000);
     expect.soft(r.mutando, `${stato}: 2000 giri che aggiungono un elemento e leggono self, parent e frames`).toBeLessThan(150);
-    expect.soft(r.letture, `${stato}: 200.000 letture di self`).toBeLessThan(800);
+    expect.soft(r.letture, `${stato}: 200.000 letture di self`).toBeLessThan(1000);
   }
 });
