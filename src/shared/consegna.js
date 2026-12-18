@@ -90,6 +90,18 @@
 
   const testo = (v) => (typeof v === 'string' ? v.trim() : '');
   const vaga = (t) => t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).every((p) => PAROLE_VAGHE.has(p));
+  // Una prova porta qualcosa che un altro controlla (#2505.1): un percorso o un file, un comando, un nome fra virgolette,
+  // un elenco di almeno due voci (dopo i due punti, o a righe). Le parole comuni («tutto a posto») non bastano mai.
+  const FILE_O_PERCORSO = /[\w.-]\/[\w.-]|\b[\w-]+\.(?:[cm]?js|ts|json|png|jpe?g|webp|md|html|css|txt|ya?ml)\b/i;
+  const COMANDO = /\b(?:npm|npx|node|git)\s+\S/;
+  const NOME = /«[^»]{3,}»|"[^"]{3,}"|“[^”]{3,}”/;
+  const voci = (t) => t.split(/[,;\n]/).map((v) => v.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter((v) => v && !vaga(v));
+  const elenco = (t) => {
+    const dopo = t.indexOf(':') >= 0 ? t.slice(t.indexOf(':') + 1) : '';
+    const righe = t.split('\n').filter((r) => /^\s*(?:[-*•]|\d+[.)])\s+\S/.test(r));
+    return voci(dopo).length >= 2 || righe.length >= 2;
+  };
+  const controllabile = (t) => FILE_O_PERCORSO.test(t) || COMANDO.test(t) || NOME.test(t) || elenco(t);
 
   /**
    * I motivi per cui una consegna non è buona (vuoto = buona), ognuno con la riga che li ha. `interfaccia`: i percorsi
