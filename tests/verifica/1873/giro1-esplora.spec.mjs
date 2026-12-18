@@ -29,6 +29,20 @@ test('annullato dalla pastiglia il fiocco si scioglie; a pagina ricaricata i seg
   const blocco = await lavoro(app, page, 'metti il tema scuro');
   await expect.poll(() => tipi(blocco), { timeout: 10_000 }).toEqual(['fili', 'fiocco', 'ricciolo']);
   expect(await tema(app)).toBe('dark');
+  await blocco.locator('.dash-activity-head').click();
+  await expect(blocco).toHaveAttribute('data-filo', 'srotolato');
+  await page.waitForTimeout(1200);
+  const parole = [];
+  for (const t of ['ricciolo', 'fiocco', 'fili']) {
+    await blocco.locator(`.dash-activity-nodo-presa[data-tipo="${t}"]`).hover();
+    parole.push(await page.locator('.dash-filo-hint').innerText());
+    await page.mouse.move(5, 5);
+  }
+  console.log('HINT', JSON.stringify(parole));
+  await blocco.evaluate((el) => { el.style.zoom = '3'; });
+  await page.waitForTimeout(700);
+  await blocco.screenshot({ path: 'tests/.shots/verifica-1873-segni-scuro.png' });
+  await blocco.evaluate((el) => { el.style.zoom = ''; });
 
   // Annulla dalla pastiglia dei cambi.
   const bolla = page.locator('.dash-bubble-user').last();
