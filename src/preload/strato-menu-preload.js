@@ -29,6 +29,11 @@ contextBridge.exposeInMainWorld('strato', {
   },
   chiedi: (canale, d) => { if (CANALI.has(canale)) ipcRenderer.send(`strato:${canale}`, d); },
   disegnato: (seq) => ipcRenderer.send('strato:disegnato', { seq: Number(seq) || 0 }),
+  // Dove stanno i pannelli del menu aperto: la pila degli avvisi, sotto lo strato, lì si nasconde (#1288).
+  zone: (seq, zone) => ipcRenderer.send('strato:zone', {
+    seq: Number(seq) || 0,
+    zone: (Array.isArray(zone) ? zone : []).slice(0, 32).map((q) => ({ x: Number(q && q.x), y: Number(q && q.y), w: Number(q && q.w), h: Number(q && q.h) })),
+  }),
   // Un'icona della fila del tasto destro trascinata verso la barra laterale (#1434).
   barra: (d) => ipcRenderer.invoke('strato:barra', d),
 });
