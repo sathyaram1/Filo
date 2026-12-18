@@ -283,9 +283,10 @@
     for (const c of lista) {
       const titolo = c.title ? A.pagliaio(c.title) : null;
       c.messages.forEach((m, i) => {
-        // Un gettone (#2085) nell'estratto si legge col suo titolo, senza i segni.
+        // Un gettone (#2085) nell'estratto si legge col suo titolo, senza i segni; una parola spiegata (#2388) col solo
+        // termine: si cerca e si copia quello che si legge.
         const G = global.SN_SCHEDE_IN_CHAT;
-        const grezzo = String((m && m.text) || '');
+        const grezzo = A.leggibile((m && m.text) || '');
         const testo = G && G.RE ? grezzo.replace(G.RE, '$1') : grezzo;
         if (!testo.trim() || !contiene(testo)) return;
         messaggi.push({
