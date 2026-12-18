@@ -437,11 +437,8 @@ test('#496 — molti dati: la scheda regge e non scorre di lato', async ({ openT
   await apri(page, { feedbacks: tanti, workerLog: log });
   await page.locator('[data-fs-range="tutto"]').click();
   await expect(tile(page, 'ricevuti')).toHaveText('400');
-  // Le colonne non sono 300: oltre due mesi si raggruppa.
-  const colonne = await page.locator('.mg-fs-trend-col').count();
-  expect(colonne).toBeGreaterThan(0);
-  expect(colonne).toBeLessThan(100);
-  // E niente scorrimento laterale della pagina.
+  // Trecento giorni, trecento colonne degli arrivi: strette, ma dentro la pagina.
+  await expect(page.locator('[data-and="arrivi"] .mg-and-col')).toHaveCount(300);
   const geo = await page.evaluate(() => ({
     sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
   }));
