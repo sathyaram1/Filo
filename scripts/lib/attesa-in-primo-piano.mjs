@@ -106,8 +106,8 @@ export function codaDelFile(percorso, byte = CODA_TRANSCRIPT_BYTE) {
 const cartellaSottoAgenti = (tp) => join(dirname(tp), basename(tp, '.jsonl'), 'subagents');
 
 /**
- * I transcript dove cercare la chiamata, dal più probabile: in un sotto-agente `transcript_path` è quello della
- * sessione (verificato il 18/12), e il suo sta sotto `<sessione>/subagents/agent-<id>.jsonl`. PURA.
+ * I transcript dove cercare la chiamata, dal più probabile: le chiamate di un sotto-agente non stanno in quello della
+ * sessione ma in `<sessione>/subagents/agent-<id>.jsonl`. PURA.
  */
 export function transcriptDaLeggere(input) {
   const i = input && typeof input === 'object' ? input : {};
