@@ -6,6 +6,8 @@
 
   const ESITI = Object.freeze({ fatta: 'fatta', fallita: 'non riuscita', proposta: 'proposta, non ancora fatta' });
   const TITOLO_MAX = 80;
+  // Nel gettone il titolo ha due righe: col nome più corto i conti in coda si vedono; il nome intero è nel testo.
+  const NOME_NEL_TITOLO = 30;
   const tettoDeiRiferimenti = () => (global.SN_RIFERIMENTI_CHAT && global.SN_RIFERIMENTI_CHAT.MAX) || 90000;
   const testo = (x) => (typeof x === 'string' ? x : '');
 
