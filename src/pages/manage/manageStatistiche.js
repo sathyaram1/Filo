@@ -864,7 +864,7 @@
       // di legenda e gli esiti): stessa funzione, dalla tastiera.
       document.getElementById('mgFsRoot').addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
-        const el = e.target.closest('[data-group], [data-fs-esito]');
+        const el = e.target.closest('[data-group], [data-fs-esito], [data-and-arrivo]');
         if (!el || el.tagName === 'BUTTON') return;
         const src = fsSorgente(el);
         if (!src) return;
