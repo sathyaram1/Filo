@@ -766,7 +766,7 @@
           const verbo = a.riparti === true ? 'far ripartire' : 'posporre';
           return list.length > 1
             ? [`Filo sta per ${verbo}${ripartire} queste ${list.length} voci:\n`, elenco(list)]
-            : [verbo.charAt(0).toUpperCase() + verbo.slice(1), ' ', timerRefLabel(a), ripartire];
+            : [verbo.charAt(0).toUpperCase() + verbo.slice(1), ' ', unaVoce(list) || timerRefLabel(a), ripartire];
         }
         const when = String(a.orario ?? a.time ?? a.at ?? '').trim();
         const rip = repeatLabel(a);
