@@ -62,9 +62,8 @@ comandi lunghi il worker li manda in sottofondo, come dice il suo ruolo.
 Prompt minimo: dichiarati routine (`export
 FILO_ROUTINE=1`), lancia `node scripts/dispatch.mjs --ticket <biglietto>`,
 diventa il ruolo che ti stampa, esegui fino in fondo; tutto ciò che conta va
-registrato via script, il testo di ritorno non viene letto. Il gancio lo
-sostituisce col testo fisso dei worker e il biglietto che ci trova: quello che
-ci aggiungi al worker non arriva (#3106).
+registrato via script, il testo di ritorno non viene letto. Al worker arriva
+comunque il testo fisso del gancio, col solo biglietto preso dal tuo (#3106).
 
 <!-- includi: _veglia.md -->
 
