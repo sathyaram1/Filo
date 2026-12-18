@@ -418,7 +418,9 @@ test('#496 — senza dati la scheda resta leggibile e non inventa numeri', async
   await page.locator('[data-fs-range="tutto"]').click();
   await expect(tile(page, 'ricevuti')).toHaveText('0');
   await expect(tile(page, 'lavorati')).toHaveText('0');
-  await expect(page.locator('#mgFsTrendAxis')).toContainText('Nessuna segnalazione');
+  // Il grafico degli arrivi ha il suo giorno a zero, e niente che finga di aprirsi.
+  await expect(page.locator('[data-and="arrivi"] .mg-and-col[data-totale="0"]')).toHaveCount(1);
+  await expect(page.locator('[data-and="arrivi"] [role="button"]')).toHaveCount(0);
   // Aprire un riquadro vuoto dice che è vuoto, non lascia un buco.
   await page.locator('[data-fs-tile="ricevuti"]').click();
   await expect(page.locator('.mg-fs-detail')).toContainText('Niente in questa finestra');
