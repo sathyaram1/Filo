@@ -103,6 +103,21 @@ test('carico: un messaggio solo più grande del tetto tiene la parte finale e sc
   assert.match(c.testo, /fine$/);
 });
 
+test('gomitolo di una conversazione riaperta: le azioni vengono dagli esiti archiviati, con com\'è andata', () => {
+  const D = sandbox('src/shared/esitoAzione.js', 'src/pages/dashboard/dashboard-gomitolo.js');
+  const ms = D.SN_DASH_GOMITOLO.messaggi([
+    { role: 'user', text: 'metti il tema scuro' },
+    { role: 'user', text: 'riga interna', interno: true },
+    { role: 'filo', text: 'Fatto.', actions: [{ type: 'IMPOSTA_PREFERENZA' }, { type: 'TIMER' }, { type: 'INVIA_EMAIL' }],
+      esiti: [{ type: 'IMPOSTA_PREFERENZA', esito: 'fatto', riga: 'Impostato · tema: scuro' },
+        { type: 'TIMER', esito: 'fallito', motivo: 'niente secondi' }, { type: 'INVIA_EMAIL', esito: 'chiesto', riga: 'Mail a Giulia' }] },
+  ]);
+  assert.equal(ms.length, 2);
+  assert.deepEqual(ms[1].azioni.map((a) => a.esito), ['fatta', 'fallita', 'proposta']);
+  assert.equal(ms[1].azioni[0].testo, 'Impostato · tema: scuro');
+  assert.ok(ms[1].azioni.every((a) => a.testo.trim()));
+});
+
 test('titolo: la prima richiesta, tagliata coi puntini quando è lunga; HTML ed emoji restano testo', () => {
   const c = G.carico([{ ruolo: 'utente', testo: `<b>ciao</b> 🎉 ${'parola '.repeat(40)}` }]);
   assert.ok(c.titolo.startsWith('<b>ciao</b> 🎉 parola'));
