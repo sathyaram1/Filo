@@ -64,7 +64,7 @@
     }
     const nota = tolti ? [`[I primi ${plurale(tolti, 'messaggio', 'messaggi')} della conversazione non entrano: qui c'è il seguito.]`] : [];
     return {
-      titolo: `${nome} · ${conti}${tolti ? ` · senza i primi ${tolti}` : ''}`,
+      titolo: `${accorcia(nome, NOME_NEL_TITOLO)} · ${conti}${tolti ? ` · senza i primi ${tolti}` : ''}`,
       testo: [testa, ...nota, ...corpo].join('\n\n'),
       messaggi: ms.length,
       azioni,
