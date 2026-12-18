@@ -134,7 +134,7 @@ test('una pagina che non c\'è più si riapre dietro, sull\'errore, e in chat re
   }, [sparita, RIASSUNTO]);
 
   await modelloCheRiapre(app, [
-    { call: { id: 's1', name: 'SCHEDE_CHIUSE', args: { cerca: 'orche' } } },
+    { call: { id: 's1', name: 'SCHEDE_CHIUSE', args: { cerca: 'orche' } }, dichiara: true },
     { call: { id: 's2', name: 'RIAPRI_SCHEDA' }, riapri: true },
     { text: 'La pagina non c\'è più: parlava di come cacciano le orche.' },
   ]);
