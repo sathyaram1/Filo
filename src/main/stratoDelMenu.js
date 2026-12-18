@@ -114,15 +114,17 @@ function puntoDiUnaPaginaDiFilo(wc, frame, origine) {
 class StratoDelMenu {
   // schedaAttiva(): il webContents della scheda davanti; area(): dove sta nella finestra, null se non si vede.
   // scheda(wc): { id, url } della scheda di quel webContents; barra(): la barra laterale della finestra.
-  constructor(win, { schedaAttiva = () => null, area = () => null, scheda = () => null, barra = () => null } = {}) {
+  // zoneCambiate(): i pannelli del menu aperto si sono mossi, aperti o chiusi (la pila degli avvisi li legge con zone()).
+  constructor(win, { schedaAttiva = () => null, area = () => null, scheda = () => null, barra = () => null, zoneCambiate = () => {} } = {}) {
     this.win = win;
     this.schedaAttiva = schedaAttiva;
     this.area = area;
     this.scheda = scheda;
     this.barra = barra;
+    this.zoneCambiate = zoneCambiate;
     this.vista = null;
     this.pronta = false;
-    this.aperto = null; // { wc, punto, area, seq }
+    this.aperto = null; // { wc, punto, area, seq, pannelli }
     this.seq = 0;
     this.seguite = new WeakSet();
     this.clic = null; // l'ultimo tasto destro: { wc, punto, nodo, alle }
