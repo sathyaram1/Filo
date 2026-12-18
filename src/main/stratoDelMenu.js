@@ -730,7 +730,7 @@ class StratoDelMenu {
       this.pronta = true;
     });
     wc.on('render-process-gone', () => {
-      const aveva = !!(this.aperto && this.aperto.pannelli.length);
+      const aveva = conPannelli(this.aperto);
       this.aperto = null;
       if (aveva) this._avvisaZone();
       this._butta();
