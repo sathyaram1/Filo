@@ -647,6 +647,8 @@ export function stringiElenchi(rep) {
   const attese = (Array.isArray(rep.attese) ? rep.attese : []).slice().sort((a, b) => (Number(b.s) || 0) - (Number(a.s) || 0));
   rep.falliti = dentroBudget(falliti);
   rep.attese = dentroBudget(attese);
+  const blocchi = (Array.isArray(rep.blocchiMessaggio) ? rep.blocchiMessaggio : []).slice().sort((a, b) => (Number(b.s) || 0) - (Number(a.s) || 0));
+  rep.blocchiMessaggio = dentroBudget(blocchi);
   rep.rewarm = rep.rewarm || rewarmVuoto();
   const voci = (Array.isArray(rep.rewarm.voci) ? rep.rewarm.voci : []).slice().sort((a, b) => (Number(b.usd) || 0) - (Number(a.usd) || 0));
   rep.rewarm.voci = dentroBudget(voci, REWARM_MAX_BYTE, REWARM_MAX_VOCI);
