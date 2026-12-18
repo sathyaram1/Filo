@@ -370,6 +370,9 @@
   function targetCount(action) {
     return Array.isArray(action && action._targets) ? action._targets.length : null;
   }
+  // La sola voce presa, scritta dal main («Timer “Pasta”»): dice chi anche quando l'utente non l'ha nominato.
+  const unaVoce = (list) => (list.length === 1 && typeof list[0] === 'string' && list[0]
+    ? list[0].charAt(0).toLowerCase() + list[0].slice(1) : '');
   function wantsAll(action) {
     const v = action && (action.tutte ?? action.tutti ?? action.all);
     if (v === true) return true;
