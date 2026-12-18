@@ -401,7 +401,8 @@
       if (avv.m !== avv.a) return false;
       if (Math.abs(onda.amp) > 0.02) return false;
       const k = motion();
-      return nodi.every((nd) => nd.stretta >= 1 || (nd.riaperto && Date.now() - nd.riaperto > 400 * k)) && nodi.every((nd) => !nd.strappo);
+      return nodi.every((nd) => nd.stretta >= 1 || (nd.riaperto && Date.now() - nd.riaperto > 400 * k)) && nodi.every((nd) => !nd.strappo)
+        && nodi.every((nd) => !nd.tipo || (nd.segnoFatto && nd.u === nd.ua && !nd.tiro));
     }
 
     function disegna() {
