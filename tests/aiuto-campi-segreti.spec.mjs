@@ -361,9 +361,11 @@ test('il numero di carta selezionato nel suo campo non parte verso la spiegazion
   await page.locator('#c').click();
   await page.keyboard.press('Control+a');
   await page.locator('#c').click({ button: 'right', position: { x: 12, y: 8 } });
-  const menu = menuDi(page).locator('.sn-menu');
-  await expect(menu).toBeVisible();
-  await expect(menu.getByText('Copia', { exact: true })).toBeVisible();
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  // Il menu è a icone (#2555): Taglia e Copia si cercano per verbo, non per la scritta, che c'è anche nella riga del nome.
+  await expect(menu.icona('copy')).toBeVisible();
+  await expect(menu.icona('cut')).toHaveCount(1);
   await expect(menu.locator('.sn-menu-inline-explain')).toHaveCount(0);
   await page.keyboard.press('Escape');
 
