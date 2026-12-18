@@ -147,7 +147,7 @@
           return;
         }
         if (cosa === 'home') { apriHome(); return; }
-        if (cosa === 'preferenze') api.tabs.open('filo://preferences/preferences.html#timerRingtone');
+        if (cosa === 'preferenze') api.tabs.open(g.SN_SUONERIA_TEMPI.PREFERENZA_SUONERIA);
       });
     }
 
