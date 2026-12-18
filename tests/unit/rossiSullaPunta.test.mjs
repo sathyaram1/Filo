@@ -251,6 +251,18 @@ describe('i passi del cancello rosso in release.yml: i rossi sulla punta e il fe
     } finally { togliCartella(s.base); }
   });
 
+  test('il registro e l\'esito della punta arrivano sulla macchina dell\'avviso, dove l\'avviso li cerca', () => {
+    const s = scena();
+    try {
+      eseguiPassi(s, { esito: 1, verdi: 'tests/unit/altro.test.mjs\n' });
+      const arrivato = (f) => join(s.avviso, 'esiti-cancello', f);
+      assert.ok(existsSync(arrivato('unit.log')), 'archivio caricato e scaricato con nomi o cartelle diversi: il feedback arriverebbe senza i rossi');
+      assert.equal(readFileSync(arrivato('unit.log'), 'utf8'), REGISTRO_1185);
+      assert.equal(readFileSync(arrivato('gia-verdi'), 'utf8'), 'tests/unit/altro.test.mjs\n');
+      assert.equal(readFileSync(arrivato('punta'), 'utf8').trim(), s.punta);
+    } finally { togliCartella(s.base); }
+  });
+
   test('main fermo al commit provato: niente da rifare, il feedback si apre', () => {
     const s = scena({ sullaPunta: true });
     try {
