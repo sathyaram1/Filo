@@ -81,6 +81,94 @@ export function motivoAspettaRipetuto(cosa) {
     + 'esce 5, rilancialo nella chiamata dopo, ed è quel turno a tenere viva la cache.';
 }
 
+// Quanto del transcript si legge, dalla coda: il messaggio della chiamata in corso sta in fondo, e il file intero di
+// una sessione lunga pesa decine di MB a ogni aspetta.
+export const CODA_TRANSCRIPT_BYTE = 4 * 1024 * 1024;
+
+/** La coda di un file di testo dall'inizio di una riga, o '' se non si legge. */
+export function codaDelFile(percorso, byte = CODA_TRANSCRIPT_BYTE) {
+  let fd = -1;
+  try {
+    fd = openSync(percorso, 'r');
+    const da = Math.max(0, fstatSync(fd).size - byte);
+    const buf = Buffer.alloc(fstatSync(fd).size - da);
+    readSync(fd, buf, 0, buf.length, da);
+    const testo = buf.toString('utf8');
+    return da > 0 ? testo.slice(testo.indexOf('\n') + 1) : testo;
+  } catch (_) {
+    return '';
+  } finally {
+    if (fd >= 0) try { closeSync(fd); } catch (_) { /* già chiuso */ }
+  }
+}
+
+/**
+ * I transcript dove cercare la chiamata, dal più probabile: in un sotto-agente `transcript_path` può essere quello della
+ * sessione, e il suo sta sotto `<sessione>/subagents/agent-<id>.jsonl`. PURA.
+ */
+export function transcriptDaLeggere(input) {
+  const i = input && typeof input === 'object' ? input : {};
+  const tp = typeof i.transcript_path === 'string' ? i.transcript_path : '';
+  const agente = typeof i.agent_id === 'string' && /^[\w-]{1,80}$/.test(i.agent_id) ? i.agent_id : '';
+  const out = [];
+  if (typeof i.agent_transcript_path === 'string' && i.agent_transcript_path) out.push(i.agent_transcript_path);
+  if (tp && agente) out.push(join(dirname(tp), basename(tp, '.jsonl'), 'subagents', `agent-${agente}.jsonl`));
+  if (tp) out.push(tp);
+  return [...new Set(out)];
+}
+
+const aspettaInPrimoPiano = (b) => !!(b && b.type === 'tool_use' && STRUMENTI_SHELL.includes(b.name) && b.input
+  && typeof b.input === 'object' && b.input.run_in_background !== true && b.input.run_in_background !== 'true'
+  && aspettaNelComando(b.input.command) > 0);
+
+/**
+ * Gli id delle chiamate aspetta in primo piano del messaggio dell'assistente che contiene `idChiamata` (stesso
+ * message.id: Claude Code scrive un blocco per riga), in ordine, o null se il testo non ha quella chiamata. PURA.
+ */
+export function aspettaDelMessaggio(testo, idChiamata) {
+  if (!idChiamata || typeof testo !== 'string' || !testo.includes(idChiamata)) return null;
+  const leggi = (r) => { try { return JSON.parse(r); } catch (_) { return null; } };
+  const blocchi = (e) => (e && e.type === 'assistant' && e.message && Array.isArray(e.message.content) ? e.message.content : []);
+  const righe = testo.split('\n');
+  let casa = null;
+  for (const r of righe) {
+    if (!r.includes(idChiamata)) continue;
+    const e = leggi(r);
+    if (blocchi(e).some((b) => b && b.type === 'tool_use' && b.id === idChiamata)) { casa = e; break; }
+  }
+  if (!casa) return null;
+  const idMessaggio = typeof casa.message.id === 'string' ? casa.message.id : '';
+  const ids = [];
+  const raccogli = (e) => { for (const b of blocchi(e)) if (aspettaInPrimoPiano(b) && !ids.includes(b.id)) ids.push(b.id); };
+  if (!idMessaggio) raccogli(casa);
+  else for (const r of righe) if (r.includes(idMessaggio)) { const e = leggi(r); if (e && e.message && e.message.id === idMessaggio) raccogli(e); }
+  return ids;
+}
+
+/**
+ * Se la chiamata è un aspetta che nel suo messaggio ne segue un altro: { posizione, totale }, o null. Il primo passa:
+ * le chiamate di un messaggio girano una dopo l'altra, e da solo sta sotto il tetto (#3262).
+ */
+export function aspettaNelMessaggio(input, leggi = codaDelFile) {
+  const id = input && typeof input.tool_use_id === 'string' ? input.tool_use_id : '';
+  if (!id) return null;
+  for (const percorso of transcriptDaLeggere(input)) {
+    const ids = aspettaDelMessaggio(leggi(percorso), id);
+    if (!ids) continue;
+    const posizione = ids.indexOf(id) + 1;
+    return posizione > 1 ? { posizione, totale: ids.length } : null;
+  }
+  return null;
+}
+
+/** Il perché del rifiuto di un aspetta che ne segue un altro nello stesso messaggio. PURA. */
+export function motivoAspettaNelMessaggio({ posizione, totale }) {
+  return `Chiamata rifiutata: è l'aspetta numero ${posizione} dei ${totale} dello stesso messaggio. Le chiamate di un `
+    + 'messaggio girano una dopo l\'altra e il turno resta fermo per la somma delle loro attese, oltre la vita della '
+    + `cache (#3262). Un aspetta per messaggio, senza altri aspetta accanto: se il primo è uscito 5, rilancialo da solo `
+    + 'nel turno dopo.';
+}
+
 /** Se la chiamata di un sotto-agente è un'attesa: dalla descrizione o dal comando aspetta nel compito. PURA. */
 export function agenteCheAspetta(ti) {
   const t = ti && typeof ti === 'object' ? ti : {};
