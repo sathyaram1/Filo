@@ -203,6 +203,45 @@
     return titolo(d.length ? [`${testa} · `, ...d] : [testa]);
   }
 
+  // ===== Il tipo del nodo (#1374) =====
+  // `voci`: [{ esito, natura: 'lettura' | 'esterno' | '', cambi: bool }]. Contano le azioni successe o proposte: una
+  // fallita non ha letto né cambiato niente. Verso l'esterno vince (il fiocco non riporterebbe indietro quel che è uscito).
+  const NOMI_TIPO = { ricciolo: 'Lettura', fiocco: 'Si può annullare', fili: 'Verso l\'esterno' };
+  function tipoNodo(voci) {
+    const v = (Array.isArray(voci) ? voci : []).filter((x) => x && x.esito !== 'fallita');
+    if (!v.length) return '';
+    if (v.some((x) => x.natura === 'esterno')) return 'fili';
+    if (v.some((x) => x.cambi)) return 'fiocco';
+    if (v.every((x) => x.natura === 'lettura')) return 'ricciolo';
+    return '';
+  }
+
+  // I segni della serie scelta dall'owner (D-411, serie A), disegnati attorno a (0,0) sul filo verticale; `u` è quanto
+  // il fiocco è tirato (0 legato, 1 sciolto). A otto pixel un nodo vero è una piega: i segni sono stilizzati, e gli
+  // incroci si fanno ripassando una guaina del colore della carta (lezioni del banco in patterns/il-filo-dell-attesa.md).
+  const f2 = (x) => x.toFixed(2);
+  const tratto = (d) => `<path class="dash-segno-g" d="${d}"/>`;
+  function piega(u) {
+    if (u < 0.6) return '';
+    return `<path class="dash-segno-sciolto" opacity="${f2((u - 0.6) / 0.4)}" d="M0,-2.6 C1.6,-1.6 1.6,1.6 0,2.6"/>`;
+  }
+  const SEGNI = {
+    ricciolo: () => '<rect class="dash-segno-copri" x="-1.4" y="-5" width="2.8" height="9"/>'
+      + tratto('M0,-5 C0,-1.6 1.6,1.8 4,1.6 C6.4,1.4 6.4,-3.4 3.8,-3.4 C1.6,-3.4 0,-0.6 0,1.6 L0,4'),
+    fiocco: (u) => {
+      const k = 1 - facile(u);
+      const giu = 4 * facile(u);
+      if (k <= 0.02) return piega(u);
+      return tratto(`M0,0 C${f2(-2.6 * k)},-4 ${f2(-7.4 * k)},-3.6 ${f2(-6.8 * k)},-0.2 C${f2(-6.3 * k)},2.2 ${f2(-2.6 * k)},1.4 0,0`)
+        + tratto(`M0,0 C${f2(2.6 * k)},-4 ${f2(7.4 * k)},-3.6 ${f2(6.8 * k)},-0.2 C${f2(6.3 * k)},2.2 ${f2(2.6 * k)},1.4 0,0`)
+        + tratto(`M0,0.4 C-0.8,2.4 ${f2(-2.4 * k)},${f2(3.8 + giu)} ${f2(-3.6 * k)},${f2(6.2 + giu)}`)
+        + tratto(`M0,0.4 C0.8,2.4 ${f2(2.4 * k)},${f2(3.8 + giu)} ${f2(3.6 * k)},${f2(6.2 + giu)}`)
+        + `<circle class="dash-segno-p" cx="0" cy="0" r="${f2(1.7 * k)}"/>${piega(u)}`;
+    },
+    fili: () => '<path class="dash-segno-guaina" d="M-4.2,-5.6 C-1.6,-2.4 1.4,1.2 9.4,4.8"/>'
+      + tratto('M-4.2,-5.6 C-1.6,-2.4 1.4,1.2 9.4,4.8') + '<circle class="dash-segno-p" cx="0" cy="0" r="2.1"/>',
+  };
+
   // ===== Il disegno =====
   const X = 13; // il filo corre al centro dello spazio a sinistra del blocco
   const RIGA = 12; // metà della prima riga di una sezione: lì sta il nodo
