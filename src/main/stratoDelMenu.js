@@ -492,6 +492,7 @@ class StratoDelMenu {
   nascondi({ dopo = null, gesto = 0 } = {}) {
     const m = this.menu;
     this.menu = null;
+    this.spiegazioneAperta = false;
     this._rispondi(m, { ok: false, chiuso: true });
     if (this.aperto) {
       const sotto = this.aperto.wc;
