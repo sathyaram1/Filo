@@ -330,8 +330,9 @@ app.whenReady().then(async () => {
     // Così anche appunti e cache delle risposte (#1258).
     setTimeout(() => { globalThis.SN_AI_CACHE?.prepara(); }, 2000);
     setTimeout(() => { require('./services/cronologiaAppunti').prepara().catch(() => {}); }, 2000);
-    // Il thread che toglie i dati privati prima di ogni chiamata a un modello: scaldato qui, la prima non lo aspetta.
-    setTimeout(() => { require('./services/pavimentoIsolato').prepara().catch(() => {}); }, 2000);
+    // Il thread che toglie i dati privati prima di ogni chiamata a un modello si scalda subito, fuori dal processo
+    // principale: la prima chiamata, anche nei primi secondi, non aspetta che compili le regole (#3078).
+    try { require('./services/pavimentoIsolato').prepara().catch(() => {}); } catch (_) {}
   } catch (_) {}
 
   // Le due identità: entrambe leggono solo file, niente rete all'avvio.
