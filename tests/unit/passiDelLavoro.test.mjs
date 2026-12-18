@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { ATTIVI, IN_ATTESA, nomiYaml } from '../helpers/workflowInVigore.mjs';
 
 /** `[{ lavoro, passo, manca }]` per ogni `steps.<id>` che nel suo lavoro non ha un passo con quell'id. */
-export function passiOrfani(testo) {
+function passiOrfani(testo) {
   const righe = testo.replace(/\r\n/g, '\n').split('\n');
   const da = righe.findIndex((r) => /^jobs:\s*$/.test(r));
   if (da < 0) return [];
