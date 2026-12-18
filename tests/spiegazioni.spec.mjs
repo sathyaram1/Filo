@@ -375,7 +375,7 @@ test('nella spiegazione del menu del tasto destro la parola in corsivo apre la s
   await termine.click({ button: 'right' });
   const voci = menu.locator('.filo-spiega-menu .filo-spiega-voce');
   await expect(voci).toHaveText(['Spiegami di più', 'Copia la spiegazione']);
-  await superficie(page).screenshot({ path: join(SHOTS, 'spiegazioni-menu-voci.png') });
+  await superficieDelMenu(page).screenshot({ path: join(SHOTS, 'spiegazioni-menu-voci.png') });
   await voci.filter({ hasText: 'Copia la spiegazione' }).click();
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Un\'assemblea di vescovi.');
   await expect.poll(() => inCronologia(app)).toContain('Un\'assemblea di vescovi.');
