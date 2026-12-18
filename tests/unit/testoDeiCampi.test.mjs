@@ -282,3 +282,17 @@ test('una durata accorciata toglie subito il testo che è già oltre', async () 
   Testo.impostazioni(impostazioni);
   assert.deepEqual((await leggi(s)).campi, []);
 });
+
+test('il main non tiene né restituisce un editor dove la regola non lo ammette, e le caselle lì restano', async () => {
+  impostazioni = {};
+  Testo._test.usaFile(join(cartella, 'editor.json'));
+  const editor = (valore) => ({ firma: { tag: 'editor', etichetta: 'Messaggio', ordine: 0 }, valore });
+  const chat = mittente('https://chat.esempio.it/stanza/4');
+  await scrivi(chat, [editor('dall\'editor'), campo('dalla casella')]);
+  assert.deepEqual((await leggi(chat)).campi.map((c) => c.valore).sort(), ['dall\'editor', 'dalla casella']);
+  // La stessa pagina con un'ancora da app: l'editor non torna, la casella sì.
+  assert.deepEqual((await leggi(mittente('https://chat.esempio.it/stanza/4#/altra'))).campi.map((c) => c.valore), ['dalla casella']);
+  const wa = mittente('https://web.whatsapp.com/');
+  await scrivi(wa, [editor('a Marco'), campo('casella')]);
+  assert.deepEqual((await leggi(wa)).campi.map((c) => c.valore), ['casella']);
+});
