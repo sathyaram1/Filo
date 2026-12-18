@@ -195,24 +195,14 @@ for (const guasto of ['guasto', 'rete']) {
     });
     const page = await openTab(URL);
     await page.waitForFunction(() => window.filo && window.__mgTest);
-    if (process.env.DIAG_CALDO) {
-      const ms = await app.evaluate(async (electron) => {
-        const { createRequire } = process.getBuiltinModule('module');
-        const path = process.getBuiltinModule('path');
-        const req = createRequire(path.join(electron.app.getAppPath(), 'package.json'));
-        const t = Date.now();
-        await req(path.join(electron.app.getAppPath(), 'src/main/services/pavimentoIsolato.js')).oscuraTutto({ a: 'mario@example.com ciao' });
-        return Date.now() - t;
-      });
-      console.log(`DIAG scaldato in ${ms} ms`);
-    }
     const t0 = Date.now();
     await cerca(page, 'il tasto chiudi');
     await expect(page.locator('.mg-item--result')).toHaveCount(2, { timeout: 10000 });
     const secondi = (Date.now() - t0) / 1000;
-    const g = await app.evaluate(() => ({ t0: globalThis.__g1118.t0, n: globalThis.__g1118.decisioni.length, tChat: globalThis.__g1118.tChat, log: globalThis.__g1118.log || [] }));
-    for (const [t, u] of g.log) console.log(`DIAG fetch +${((t - t0) / 1000).toFixed(3)} ${u}`);
-    console.log(`DIAG ${guasto} totale ${secondi}s; prima decisione dopo ${(g.t0 - t0) / 1000}s; decisioni ${g.n}; chat dopo ${(g.tChat - t0) / 1000}s`);
+    // La prima domanda al classificatore parte subito: il thread che toglie i dati privati è già caldo dall'avvio (#3078).
+    const partita = ((await app.evaluate(() => globalThis.__g1118.t0)) - t0) / 1000;
+    console.log(`[#3078] ${guasto}: prima domanda dopo ${partita.toFixed(2)} s, risultati dopo ${secondi.toFixed(2)} s`);
+    expect(partita, `prima domanda al classificatore dopo ${partita.toFixed(2)} s`).toBeLessThan(0.8);
     expect(secondi, `risultati dopo ${secondi.toFixed(1)} s`).toBeLessThan(4);
     await expect(page.locator('#mgSearchMsg')).toContainText('Classificatore:');
     await expect(page.locator('#mgSearchMsg')).toContainText('Li ha ordinati il modello della ricerca.');
