@@ -82,25 +82,36 @@
 
   const TAG = new Set(['div', 'span', 'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'small', 'mark', 'code', 'pre', 'kbd',
     'sub', 'sup', 'ul', 'ol', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'table', 'thead', 'tbody',
-    'tfoot', 'tr', 'th', 'td', 'caption', 'del', 'ins', 'abbr', 'button', 'a']);
+    'tfoot', 'tr', 'th', 'td', 'caption', 'del', 'ins', 'abbr', 'button', 'a', 'img', 'template']);
+  // Le parole spiegate (#2388) portano il loro numero e la spiegazione sta in un <template>, ripulito come il resto.
   // data-tono: il giallo di un avviso dubbio sul link, che senza diventa rosso come un pericolo sicuro (#725.3).
   const ATTR = new Set(['class', 'title', 'aria-label', 'aria-hidden', 'role', 'hidden', 'data-subject', 'data-tono', 'dir', 'lang',
-    'colspan', 'rowspan']);
+    'colspan', 'rowspan', 'tabindex', 'data-spiega', 'data-spiega-def', 'data-termine', 'data-tipo']);
+  // Un disegno del modello entra solo come immagine data:, che non esegue niente e non carica indirizzi.
+  const IMG_SRC = /^data:image\/(?:png|jpeg|gif|webp|svg\+xml)[;,]/i;
   // Un elemento che non passa diventa uno span vuoto, non sparisce: i cammini dei bottoni restano quelli del content script.
-  function pulisciHtml(html) {
-    const t = document.createElement('template');
-    t.innerHTML = String(html || '');
-    for (const el of [...t.content.querySelectorAll('*')]) {
-      if (!el.isConnected && !t.content.contains(el)) continue;
+  function pulisciIn(radice) {
+    for (const el of [...radice.querySelectorAll('*')]) {
+      if (!radice.contains(el)) continue;
       const tag = el.localName;
       if (!TAG.has(tag) || el.namespaceURI !== 'http://www.w3.org/1999/xhtml') {
         const vuoto = document.createElement('span');
         el.replaceWith(vuoto);
         continue;
       }
-      for (const a of [...el.attributes]) if (!ATTR.has(a.name.toLowerCase())) el.removeAttribute(a.name);
+      for (const a of [...el.attributes]) {
+        const nome = a.name.toLowerCase();
+        if (tag === 'img' && (nome === 'alt' || (nome === 'src' && IMG_SRC.test(a.value)))) continue;
+        if (!ATTR.has(nome)) el.removeAttribute(a.name);
+      }
       if (tag === 'button') el.type = 'button';
+      if (tag === 'template') pulisciIn(el.content);
     }
+  }
+  function pulisciHtml(html) {
+    const t = document.createElement('template');
+    t.innerHTML = String(html || '');
+    pulisciIn(t.content);
     return t.content;
   }
 
