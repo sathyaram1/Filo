@@ -122,7 +122,8 @@ test('si ritrovano per chi le ha chiuse e per contenuto, e si riaprono com\'eran
   const riga = chat.locator('.dash-activity').last();
   await expect(riga).toContainText('Riaperta', { timeout: 10_000 });
   await expect(riga).toContainText('Le orche del Mediterraneo');
-  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Ho riaperto la pagina sulle orche.' })).toBeVisible({ timeout: 10_000 });
+  await expect(chat.locator('.dash-bubble-filo', { hasText: '✓ Riaperta «Le orche del Mediterraneo»' })).toBeVisible({ timeout: 10_000 });
+  await expect(chat.locator('.dash-bubble-filo').last()).toHaveText('Ho riaperto la pagina sulle orche.', { timeout: 10_000 });
   await ripristina(app);
 });
 
