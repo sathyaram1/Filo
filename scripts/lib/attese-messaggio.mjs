@@ -8,6 +8,14 @@ export function cosaDelBlocco({ chiamate, aspetta }) {
   return `${chiamate} chiamate nello stesso messaggio${aspetta ? `, aspetta ×${aspetta}` : ''}`;
 }
 
+/** Il pezzo della riga degli strumenti nel riassunto: quanti messaggi fermi e il più lungo, o '' se nessuno. PURA. */
+export function rigaBlocchi(blocchi) {
+  const xs = Array.isArray(blocchi) ? blocchi : [];
+  if (!xs.length) return '';
+  const lungo = xs.reduce((a, b) => ((Number(b.s) || 0) > (Number(a.s) || 0) ? b : a));
+  return `, messaggi fermi ${xs.length} (il più lungo ${Number(lungo.s) || 0}s, ${lungo.cosa})`;
+}
+
 /**
  * Il conto per messaggio, da riempire mentre si legge il transcript. `chiamata` alla tool_use, `misura` al suo
  * risultato (→ da quando contarla, in ms), `blocchi(minS)` a fine lettura: i messaggi fermi oltre `minS` secondi più
