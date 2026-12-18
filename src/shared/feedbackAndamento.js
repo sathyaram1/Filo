@@ -139,7 +139,7 @@
   /** 'AAAA-MM-GG' → '17/12/2026', come le altre date della scheda. PURA. */
   function etichettaGiorno(g) {
     var p = String(g).split('-');
-    return Number(p[2]) + '/' + Number(p[1]) + '/' + p[0];
+    return Number(p[2]) + '/' + Number(p[1]) + '/' + Number(p[0]);
   }
 
   /**
