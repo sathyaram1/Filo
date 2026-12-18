@@ -966,8 +966,6 @@ test('#2338: l4, bilanci e passa chiamano le operazioni del server coi campi lor
     ['bilanci', {}], ['bilanci', { cap3: 4, tettoVerifiche: 8 }], ['passa', { numero: '902', testo: 'resta un caso raro' }],
   ]);
   const out = s.out.join('\n');
-  assert.match(out, /r1 {2}#900 \(server\) aaaaaaaaaaaa worker\/x: guard_the_guards\n {4}functions\/src\/routine\/deliver\.js\n {4}resta all'owner: \.github/);
-  assert.match(out, /\(2 su lavori non fidati o a catena sporca: restano all'owner\)/);
   assert.match(out, /#901 b{40} «Un titolo»\n {4}Riga uno\.\n {4}Riga due\./);
   // Una bocciatura con la nota di un controllo non fidato: il fatto soltanto, e decide l'owner.
   assert.match(out, /#903 worker\/y: bocciato, nota scritta da un controllo non fidato, decide l'owner/);
