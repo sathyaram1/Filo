@@ -204,7 +204,7 @@ export function verdettoLettura(verdetto, voci = []) {
 /** Scrive il verdetto nella ricevuta della lettura appena fatta su questo ramo: → '' | il perché non si scrive. */
 export function segnaVerdetto(root, { verdetto, voci }, { ramo = ramoCorrente(root), dir = '' } = {}) {
   const r = leggiRicevuta(root, { dir });
-  if (!r || !r.head) return 'la lettura su questo ramo non è stata aperta: prima `node scripts/lettura-diff.mjs`, poi il verdetto';
+  if (!r || !r.head) return `il fascicolo della lettura di questo ramo non è stato preparato: ${RIFAI_FASCICOLO}, poi la lettura e il verdetto`;
   if (r.ramo && ramo && r.ramo !== ramo) return `la lettura aperta è sul ramo ${r.ramo}, non su questo`;
   writeFileSync(join(cartella(root, dir), FILE_RICEVUTA), JSON.stringify({ ...r, verdetto, voci }, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
   return '';
