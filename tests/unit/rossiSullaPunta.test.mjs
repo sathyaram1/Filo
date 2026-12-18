@@ -187,7 +187,7 @@ function scena({ sullaPunta = false } = {}) {
   return { base, origine, lavoro, avviso, g, provato: provato.slice(0, 7), punta: g(origine, 'rev-parse', '--short', 'HEAD') };
 }
 
-/** Il passo del cancello, poi (se `avviso`) quello dell'avviso; `prima` gira fra i due, come il viaggio del registro. */
+/** Il passo del cancello (se `punta`), poi quello dell'avviso sull'altra macchina; `prima` gira prima del viaggio del registro. */
 function eseguiPassi(s, { esito, verdi = '', invio = 0, prima = () => {}, punta = true } = {}) {
   const riepilogo = join(s.base, 'riepilogo.md');
   const allarme = join(s.base, 'allarme.json');
