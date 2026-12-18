@@ -199,7 +199,8 @@ for (const guasto of ['guasto', 'rete']) {
     await cerca(page, 'il tasto chiudi');
     await expect(page.locator('.mg-item--result')).toHaveCount(2, { timeout: 10000 });
     const secondi = (Date.now() - t0) / 1000;
-    const g = await app.evaluate(() => ({ t0: globalThis.__g1118.t0, n: globalThis.__g1118.decisioni.length, tChat: globalThis.__g1118.tChat, ora: Date.now() }));
+    const g = await app.evaluate(() => ({ t0: globalThis.__g1118.t0, n: globalThis.__g1118.decisioni.length, tChat: globalThis.__g1118.tChat, log: globalThis.__g1118.log || [] }));
+    for (const [t, u] of g.log) console.log(`DIAG fetch +${((t - t0) / 1000).toFixed(3)} ${u}`);
     console.log(`DIAG ${guasto} totale ${secondi}s; prima decisione dopo ${(g.t0 - t0) / 1000}s; decisioni ${g.n}; chat dopo ${(g.tChat - t0) / 1000}s`);
     expect(secondi, `risultati dopo ${secondi.toFixed(1)} s`).toBeLessThan(4);
     await expect(page.locator('#mgSearchMsg')).toContainText('Classificatore:');
