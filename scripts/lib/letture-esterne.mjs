@@ -67,7 +67,7 @@ function delProprietario(dati, origine) {
   if (owner !== PROPRIETARIO || !repo || !cartella || typeof origine !== 'function') return false;
   let vero = null;
   try { vero = repoGithub(origine(cartella)); } catch (_) { return false; }
-  return !!vero && vero.owner === PROPRIETARIO && vero.repo.replace(/\.git$/, '') === repo.replace(/\.git$/, '');
+  return !!vero && vero.owner === PROPRIETARIO && vero.repo === repo;
 }
 
 /**
