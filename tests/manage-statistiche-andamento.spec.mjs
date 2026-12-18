@@ -261,8 +261,9 @@ test('#3115 — il filtro per mittente vale anche per l\'elenco che apre un gior
   const page = await openTab(URL);
   await prepara(page);
   await mostra(page);
-  await page.evaluate(() => window.__mgTest.setFsCreators && window.__mgTest.setFsCreators(['owner']));
-  await page.locator('[data-fs-creator="owner"]').click({ trial: false }).catch(() => {});
+  // La pasticca del mittente dell'owner, qualunque nome abbia nella barra.
+  const kind = await page.evaluate((f) => window.SN_FEEDBACK_STATS.creatoreDi(f), feedbacks()[2]);
+  await page.locator(`[data-fs-creator="${kind}"]`).click();
   const ieri = await page.evaluate(() => window.SN_FEEDBACK_ANDAMENTO.giornoDi(Date.now() - 864e5));
   await expect(page.locator(`[data-and="arrivi"] .mg-and-col[data-giorno="${ieri}"]`)).toHaveAttribute('data-totale', '1');
   await page.locator(`[data-and="arrivi"] .mg-and-col[data-giorno="${ieri}"]`).click();
