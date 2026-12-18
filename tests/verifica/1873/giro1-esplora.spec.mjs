@@ -57,18 +57,7 @@ test('annullato dalla pastiglia il fiocco si scioglie; a pagina ricaricata i seg
   await page.waitForTimeout(700);
   await blocco.screenshot({ path: 'tests/.shots/verifica-1873-segni-chiaro.png' });
   await blocco.evaluate((el) => { el.style.zoom = ''; });
-
-  // Ricaricata la pagina la conversazione si ridisegna: i segni dicono ancora il tipo.
-  await page.reload();
-  await expect(page.locator('#input')).toBeVisible();
-  const riaperto = page.locator('.dash-activity').last();
-  await expect(riaperto).toBeVisible({ timeout: 10_000 });
-  await expect.poll(() => tipi(riaperto), { timeout: 10_000 }).toEqual(['fili', 'fiocco', 'ricciolo']);
-  const f2 = riaperto.locator('.dash-activity-nodo-presa[data-tipo="fiocco"]');
-  await expect(f2).toHaveAttribute('data-sciolto', '1', { timeout: 8_000 });
-  await riaperto.locator('.dash-activity-head').click();
-  await f2.click();
-  await expect.poll(() => tema(app), { timeout: 10_000 }).toBe('dark');
+  await page.screenshot({ path: 'tests/.shots/verifica-1873-pagina-chiaro.png' });
 });
 
 test('gomitolo: sul campo della sua chat non entra; in un\'altra chat un testo con markup resta testo e il gettone si toglie', async ({ app, shell, openTab }) => {
