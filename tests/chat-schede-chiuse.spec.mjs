@@ -34,7 +34,7 @@ const DICHIARA = { id: 'dich', name: 'filo_su_di_se', arguments: JSON.stringify(
 // giro dichiara le uscite prima della sua chiamata.
 async function modelloCheRiapre(app, giri) {
   await modelloFinto(app, [{ text: '' }]);
-  await app.evaluate((_e, g) => {
+  await app.evaluate((_e, [g, dichiara]) => {
     let n = 0;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
       globalThis.__chatFinta_calls.push(JSON.parse(JSON.stringify(messages)));
