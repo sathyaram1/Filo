@@ -25,9 +25,9 @@
   function titoloDi(ms) {
     const primo = ms.find((m) => m.ruolo === 'utente' && m.testo);
     const riga = primo ? primo.testo.split('\n')[0].replace(/\s+/g, ' ').trim() : '';
-    if (!riga) return 'Conversazione';
-    return riga.length > TITOLO_MAX ? `${riga.slice(0, TITOLO_MAX - 1).trimEnd()}…` : riga;
+    return riga ? accorcia(riga, TITOLO_MAX) : 'Conversazione';
   }
+  const accorcia = (s, max) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
 
   const plurale = (n, uno, tanti) => `${n} ${n === 1 ? uno : tanti}`;
   const rigaAzione = (a) => `  - ${a.testo} (${ESITI[a.esito]})`;
