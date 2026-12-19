@@ -2,7 +2,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { nelMondoDiFilo, statoDi } from './helpers/riquadri.mjs';
 
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVQImWP8z8DwnwEJMDKgAQYGAH8IBAFwbpVFAAAAAElFTkSuQmCC', 'base64');
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAfElEQVR4nAXBkQIAIAxF0T4sjuM4jsePx+PxOI7vZ3VOwzrqeCc62anO7bzesIEGPohBDmpwB280bKKJT2KSk5rcyZsNW2jhi1jkohZ38VbDNtr4Jja5qc3dvN2wgw5+iEMe6nAP7zTMkOFGGGmUcY1nDRMSLkKkKHHF0wef/nCBGwtw9wAAAABJRU5ErkJggg==', 'base64');
 
 test('diagnosi', async ({ app, openTab, testServer }) => {
   const img = testServer.asset(PNG, 'image/png');
@@ -22,7 +22,7 @@ test('diagnosi', async ({ app, openTab, testServer }) => {
       out.push('image_bytes ' + JSON.stringify(r).slice(0, 120));
     } catch (e) { out.push('ib err ' + e); }
     try {
-      const r = await chrome.runtime.sendMessage({ type: 'copy_image_to_clipboard', dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVQImWP8z8DwnwEJMDKgAQYGAH8IBAFwbpVFAAAAAElFTkSuQmCC' });
+      const r = await chrome.runtime.sendMessage({ type: 'copy_image_to_clipboard', dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAfElEQVR4nAXBkQIAIAxF0T4sjuM4jsePx+PxOI7vZ3VOwzrqeCc62anO7bzesIEGPohBDmpwB280bKKJT2KSk5rcyZsNW2jhi1jkohZ38VbDNtr4Jja5qc3dvN2wgw5+iEMe6nAP7zTMkOFGGGmUcY1nDRMSLkKkKHHF0wef/nCBGwtw9wAAAABJRU5ErkJggg==' });
       out.push('copy main ' + JSON.stringify(r));
     } catch (e) { out.push('cm err ' + e); }
     return out;
@@ -30,7 +30,7 @@ test('diagnosi', async ({ app, openTab, testServer }) => {
   console.log('PASSI', JSON.stringify(passi, null, 1));
   const main = await app.evaluate(async ({ clipboard, ClipboardItem, nativeImage }) => {
     const out = [];
-    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVQImWP8z8DwnwEJMDKgAQYGAH8IBAFwbpVFAAAAAElFTkSuQmCC', 'base64');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAfElEQVR4nAXBkQIAIAxF0T4sjuM4jsePx+PxOI7vZ3VOwzrqeCc62anO7bzesIEGPohBDmpwB280bKKJT2KSk5rcyZsNW2jhi1jkohZ38VbDNtr4Jja5qc3dvN2wgw5+iEMe6nAP7zTMkOFGGGmUcY1nDRMSLkKkKHHF0wef/nCBGwtw9wAAAABJRU5ErkJggg==', 'base64');
     const stato = async (n) => {
       let tipi = [];
       try { tipi = (await clipboard.read()).map((v) => v.types.join('+')); } catch (e) { tipi = ['readerr ' + e]; }
