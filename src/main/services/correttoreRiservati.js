@@ -91,6 +91,8 @@ const PASSIVO = /^(?:stat[oaie]|been|été|sido|worden)$/u;
 const PARTICIPIO = /^\p{L}{2,}(?:[aiu]t[oaie]|ed)$/u;
 const MODO = /^(?:fretta|tempo|anticipo|ritardo|corso|attesa|automatico|chiaro)$/u;
 let salta = null;
+// Il lessico della richiesta in corso (lessicoPer), o null: senza dizionario vale la regola stretta.
+let lessico = null;
 function fuoriDalPosto(p, out, annuncio) {
   const G = globalThis.SN_GUARDIANO_STATICO;
   if (!salta && G) salta = new RegExp(`^(?:${G.AVVERBI}|${G.AVVERBIO}|${G.MODALI})$`, 'u');
