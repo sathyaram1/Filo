@@ -47,6 +47,10 @@
     menu_chiedi_perche: 'Su questa pagina Filo manda ai modelli solo quello che chiedi',
     menu_chiedi_perche_leggera: 'Vicino al limite della settimana Filo prepara solo quello che chiedi',
     menu_chiedi_perche_campi: 'La pagina mostra un campo password o carta: le immagini partono solo se le chiedi',
+    // #3444 — quello che parte da solo e non arriva non mostra l'errore: aspetta il clic, e l'errore si vede lì.
+    menu_chiedi_perche_errore: 'Non è arrivata da sola: un clic e la chiedo',
+    msg_riprova: 'Riprova',
+    msg_riprova_hint: 'Chiedi di nuovo',
 
     // Menu — pagina
     menu_help: 'Chiedi a Filo',

@@ -815,11 +815,12 @@
         // L'errore resta la risposta intera: chi lo mostra ci legge anche dove si rimedia (#663).
         // Fermata dal tetto (#1302): la nota la dice, e già vista non torna al tasto destro dopo.
         if (res?.ok && global.SN_CHAT_ERRORS?.troncata?.(res.finishReason)) entry.tagliata = true;
-        return (res?.ok && typeof res.text === 'string')
-          ? { text: res.text, keyFallback: res.keyFallback || null, finishReason: res.finishReason || null }
-          : { errore: res || {} };
+        if (res?.ok && typeof res.text === 'string') return { text: res.text, keyFallback: res.keyFallback || null, finishReason: res.finishReason || null };
+        // Fallita, non si riusa: la richiesta dopo riparte (#3444).
+        entry.fallita = true;
+        return { errore: res || {} };
       },
-      (e) => { entry.arrivata = true; return { errore: { message: e?.message } }; },
+      (e) => { entry.arrivata = true; entry.fallita = true; return { errore: { message: e?.message } }; },
     );
     return entry;
   }
@@ -866,6 +867,7 @@
       return pre.promise.then((res) => {
         if (pre.fermata) return chiedi(primaApertura ? fermata() : '');
         if (stato) anticipo(stato);
+        if (pre.fallita) return chiedi();
         // Preparata e aperta: per i crediti non è una chiamata sprecata (#818). Una fermata non è partita.
         const primaVolta = !!pre.anticipata && !pre.usata;
         if (primaVolta) {
@@ -885,7 +887,7 @@
   }
 
   // Dove il livello di privacy chiede prima (#1589), al posto della risposta c'è il tasto che la chiede: un clic e parte.
-  function chiediPrima(el, body, etichetta, motivo, parti) {
+  function chiediPrima(el, body, etichetta, motivo, parti, attesa = 'menu_explain_loading') {
     el.classList.remove('sn-menu-inline-loading');
     el.classList.add('sn-menu-inline-chiedi');
     body.textContent = '';
@@ -893,15 +895,36 @@
     b.type = 'button';
     b.className = 'sn-menu-inline-chiedi-tasto';
     b.textContent = I18n.t(etichetta);
-    b.title = I18n.t(motivo === 'campi' ? 'menu_chiedi_perche_campi' : motivo === 'leggera' ? 'menu_chiedi_perche_leggera' : 'menu_chiedi_perche');
+    b.title = I18n.t(motivo === 'campi' ? 'menu_chiedi_perche_campi' : motivo === 'leggera' ? 'menu_chiedi_perche_leggera'
+      : motivo === 'errore' ? 'menu_chiedi_perche_errore' : 'menu_chiedi_perche');
     b.addEventListener('click', (e) => {
+      // Il clic spende: uno finto del sito non la fa partire.
+      const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
+      if (!vero) return;
       e.stopPropagation();
-      el.classList.remove('sn-menu-inline-chiedi');
+      el.classList.remove('sn-menu-inline-chiedi', 'sn-menu-inline-error');
       el.classList.add('sn-menu-inline-loading');
-      body.textContent = I18n.t('menu_explain_loading');
+      body.textContent = I18n.t(attesa);
       parti();
     });
     body.appendChild(b);
+  }
+
+  // Una sezione partita da sola che non arriva aspetta il clic, senza errore (#3444): l'errore lo vede solo chi l'ha
+  // chiesta, col tasto per rifarla. `rifai` la richiede come chiesta dall'utente.
+  function sezioneNonArrivata(el, body, res, { chiesta, etichetta, rifai, attesa = 'menu_explain_loading' }) {
+    if (!chiesta) { chiediPrima(el, body, etichetta, 'errore', rifai, attesa); return; }
+    el.classList.remove('sn-menu-inline-loading');
+    el.classList.add('sn-menu-inline-error');
+    Popup.scriviErrore(body, res || {}, {
+      dopo: chiudiMenu,
+      riprova: () => {
+        el.classList.remove('sn-menu-inline-error');
+        el.classList.add('sn-menu-inline-loading');
+        body.textContent = I18n.t(attesa);
+        rifai();
+      },
+    });
   }
 
   function buildInlineExplain(selInfo, opts = {}) {
@@ -949,25 +972,26 @@
         };
         el._filoSpiegaDiPiu = spiegaDiPiu;
         const apertaIl = Date.now();
-        const mostra = (res) => {
+        // `chiesta`: l'ha chiesta la persona col tasto, e solo allora un errore si vede (#3444).
+        const chiedila = () => { arrivata = false; getExplainPromise(selInfo).then((r) => mostra(r, true)); };
+        const mostra = (res, chiesta = false) => {
           arrivata = true;
           // Una risposta già chiesta prima (l'anticipo alla selezione) non passa dal conto delle chiamate: l'uso lo
           // conta chi la mostra, con l'attesa da quando la persona ha aperto Spiega (#969).
           if (res && res.giaChiesta) contaUso(ACTIONS.EXPLAIN, !cancelled && res.text ? Date.now() - apertaIl : null, res.anticipata);
           if (cancelled) return;
           if (res && res.chiedi) {
-            chiediPrima(el, body, 'menu_chiedi_spiega', res.chiedi, () => { arrivata = false; getExplainPromise(selInfo).then(mostra); });
+            chiediPrima(el, body, 'menu_chiedi_spiega', res.chiedi, chiedila);
             return;
           }
-          el.classList.remove('sn-menu-inline-loading');
           // Il tetto finito nel ragionamento prima di una parola (#1302): la nota e «Continua» al posto della spiegazione.
           const nota = res && !res.errore && !String(res.text || '').trim()
             ? (global.SN_CHAT_ERRORS?.rispostaInterrotta?.(res.finishReason) || '') : '';
           if (!res || res.errore || (!res.text && !nota)) {
-            el.classList.add('sn-menu-inline-error');
-            Popup.scriviErrore(body, (res && res.errore) || {}, { dopo: chiudiMenu });
+            sezioneNonArrivata(el, body, (res && res.errore) || {}, { chiesta, etichetta: 'menu_chiedi_spiega', rifai: chiedila });
             return;
           }
+          el.classList.remove('sn-menu-inline-loading');
           const daMostrare = spiegazioneDaMostrare(Popup.resolveCalcMarkers(res.text || ''));
           if (!daMostrare && !nota) {
             const prev = el.previousElementSibling;
@@ -1174,27 +1198,25 @@
               // Il tasto che la chiede è la risposta: chiuso il menu senza clic, non si è chiuso prima di lei.
               if (res && res.code === 'CHIEDI_PRIMA') {
                 arrivata = true;
-                chiediPrima(el, body, 'menu_chiedi_descrivi', res.motivo, () => { arrivata = false; descrivi(false); });
+                chiediPrima(el, body, 'menu_chiedi_descrivi', res.motivo, richiedi);
                 return;
               }
               arrivata = true;
-              el.classList.remove('sn-menu-inline-loading');
               if (!res?.ok || !res.text) {
-                el.classList.add('sn-menu-inline-error');
-                Popup.scriviErrore(body, res, { dopo: chiudiMenu });
+                sezioneNonArrivata(el, body, res, { chiesta: !anticipata, etichetta: 'menu_chiedi_descrivi', rifai: richiedi });
                 return;
               }
+              el.classList.remove('sn-menu-inline-loading');
               testoChiuso(body, res.text);
               Popup.notaRipiego(el, res.keyFallback);
               Popup.notaInterrotta(el, res.finishReason);
             } catch (e) {
               if (cancelled) return;
               arrivata = true;
-              el.classList.remove('sn-menu-inline-loading');
-              el.classList.add('sn-menu-inline-error');
-              body.textContent = I18n.t('err_provider_failed');
+              sezioneNonArrivata(el, body, { message: e?.message }, { chiesta: !anticipata, etichetta: 'menu_chiedi_descrivi', rifai: richiedi });
             }
           };
+          const richiedi = () => { arrivata = false; descrivi(false); };
           await descrivi(true);
         })();
         return () => {
@@ -1251,15 +1273,17 @@
           }
 
           // Aperto il menu parte da sola; dove il livello di privacy chiede prima (#1589), parte al clic.
+          const richiedi = () => { arrivata = false; spiega(false); };
+          const nonArrivata = (anticipata, res) => {
+            arrivata = true;
+            sezioneNonArrivata(el, body, res, { chiesta: !anticipata, etichetta: 'menu_chiedi_link', rifai: richiedi, attesa: 'menu_link_loading' });
+          };
           const spiega = (anticipata) => {
             let port;
             try {
               port = chrome.runtime.connect({ name: global.SN_MSG.PORTS.AI_STREAM });
-            } catch (_) {
-              arrivata = true;
-              el.classList.remove('sn-menu-inline-loading');
-              el.classList.add('sn-menu-inline-error');
-              body.textContent = I18n.t('err_provider_failed');
+            } catch (e) {
+              nonArrivata(anticipata, { message: e?.message });
               return;
             }
             let buf = '';
@@ -1268,7 +1292,7 @@
               if (cancelled) return;
               if (m.type === 'error' && m.code === 'CHIEDI_PRIMA') {
                 arrivata = true;
-                chiediPrima(el, body, 'menu_chiedi_link', m.motivo, () => { arrivata = false; spiega(false); });
+                chiediPrima(el, body, 'menu_chiedi_link', m.motivo, richiedi, 'menu_link_loading');
                 return;
               }
               if (m.type === 'delta') {
@@ -1291,10 +1315,7 @@
                 Popup.notaRipiego(el, m.keyFallback);
                 Popup.notaInterrotta(el, m.finishReason);
               } else if (m.type === 'error') {
-                arrivata = true;
-                el.classList.remove('sn-menu-inline-loading');
-                el.classList.add('sn-menu-inline-error');
-                Popup.scriviErrore(body, m, { dopo: chiudiMenu });
+                nonArrivata(anticipata, m);
               }
             });
             port.postMessage({

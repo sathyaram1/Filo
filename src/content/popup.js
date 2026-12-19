@@ -55,11 +55,29 @@
 
   // Un errore dell'AI mostrato in un riquadro: la frase e, sotto, la strada per togliere l'ostacolo. Viaggiano
   // insieme da qui perché ogni superficie che scriveva solo la frase lasciava l'utente senza strada (#663).
+  // `riprova`: chi l'ha chiesta la rifà da qui (#3444).
   function scriviErrore(host, res, opts) {
     if (!host) return null;
     conta({ misura: 'errore-modello', code: String((res && (res.code || res.errorCode)) || ''), status: Number(res && res.status) || 0 });
     host.textContent = frasePerLUtente(res);
-    return mostraRimedio(host, res, opts);
+    const rimedio = mostraRimedio(host, res, opts);
+    const riprova = opts && opts.riprova;
+    if (typeof riprova === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sn-msg-riprova';
+      btn.textContent = I18n ? I18n.t('msg_riprova') : 'Riprova';
+      btn.title = I18n ? I18n.t('msg_riprova_hint') : '';
+      btn.addEventListener('click', (e) => {
+        // Riprovare spende: un clic finto del sito non la rifà.
+        const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
+        if (!vero) return;
+        e.stopPropagation();
+        riprova();
+      });
+      host.appendChild(btn);
+    }
+    return rimedio;
   }
 
   // z-index iniziale e step per stacking deterministico

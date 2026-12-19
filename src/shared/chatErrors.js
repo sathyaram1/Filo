@@ -102,6 +102,33 @@
   // Dove chi usa Filo cambia il modello di una funzione. «Modelli predefiniti» è una scheda della Gestione: chi non
   // gestisce Filo non ce l'ha (#1344.1).
   const DOVE_ALTRO_MODELLO = 'in Opzioni → Modelli per azione';
+
+  // Un rifiuto del servizio che nessun codice del router nomina (#3444): il credito finito detto con un 400 (Anthropic
+  // dietro una chiave collegata), un parametro che il modello non accetta, o un altro 4xx. 401, 402, 403, 408 e 429
+  // hanno già la loro frase. Prove: tests/unit/rifiutoDelFornitore.test.mjs.
+  const CREDITO_FORNITORE_RE = /credit balance|insufficient[_ ](?:credits?|funds|balance|quota)|out of credits?|purchase (?:more )?credits|plans (?:&|and) billing|billing details|payment required/i;
+  const PARAMETRO_RIFIUTATO_RE = new RegExp([
+    '\\b(?:unsupported|unknown|unrecognized|invalid|unexpected) (?:request )?(?:parameter|param|argument|field|value)',
+    'extra inputs are not permitted', '\\bis not supported (?:with|by|for) this model', '\\bcannot be disabled',
+    '\\bis mandatory\\b', '\\bmay only be set\\b',
+    '(?:^|[\\s"\'`(])(?:reasoning|thinking|temperature|top_[pk]|tool_choice|response_format|effort|verbosity|stop|seed|'
+      + '(?:frequency|presence)_penalty|logit_bias|logprobs|parallel_tool_calls|max_completion_tokens)(?:\\.[\\w.]+)?:\\s',
+  ].join('|'), 'i');
+  const RIFIUTI_DEL_FORNITORE = Object.freeze(['CREDITO_FORNITORE', 'PARAMETRO_RIFIUTATO', 'RICHIESTA_RIFIUTATA']);
+  const STATI_CON_FRASE = new Set([401, 402, 403, 408, 429]);
+  function rifiutoDelFornitore(status, testo) {
+    const st = Number(status) || 0;
+    const t = String(testo || '');
+    if (STATI_CON_FRASE.has(st) || st >= 500 || (st && st < 400)) return '';
+    if (CREDITO_FORNITORE_RE.test(t)) return 'CREDITO_FORNITORE';
+    if (!st) return '';
+    return PARAMETRO_RIFIUTATO_RE.test(t) ? 'PARAMETRO_RIFIUTATO' : 'RICHIESTA_RIFIUTATA';
+  }
+  const FRASE_CREDITO_FORNITORE = 'l\'azienda che fa girare questo modello dice che il credito con cui Filo lo paga è finito, '
+    + `e finché non viene ricaricato non risponde. Riprova più tardi, o scegli un altro modello ${DOVE_ALTRO_MODELLO}.`;
+  const FRASE_PARAMETRO_RIFIUTATO = 'Filo ha chiesto al modello un\'opzione che il modello non accetta: è un errore di Filo, '
+    + 'non tuo. Riprova più tardi.';
+  const FRASE_NON_RIUSCITO = 'Filo non è riuscito a rispondere. Riprova tra poco.';
   const FRASE_CONTESTO_PIENO = 'c\'è più testo di quanto il modello riesca a leggere insieme: chiedimi meno pagine alla volta, '
     + 'accorcia il messaggio o ricomincia in una chat nuova.';
   // #1596.1 — la frase nomina quello che il turno ha letto davvero: `letture` è { pagine, documenti } (i file dell'Editor
@@ -302,6 +329,9 @@
       ...(err.code === 'RISPOSTA_TAGLIATA' ? { finishReason: err.finishReason || null, vuota: !!err.vuota } : {}),
       ...(err.reason === 'crediti' ? { reason: 'crediti' } : {}),
       ...(err.code === 'CONTESTO_PIENO' && err.letture ? { letture: { pagine: Number(err.letture.pagine) || 0, documenti: Number(err.letture.documenti) || 0 } } : {}),
+      // Lo status di un rifiuto del servizio: la frase e il contatore distinguono i 4xx (#3444).
+      ...(err.provider && Number(err.status) > 0 ? { status: Number(err.status), provider: String(err.provider) } : {}),
+      ...(err.modelloScelto ? { modelloScelto: true } : {}),
     };
   }
 
@@ -321,6 +351,7 @@
     if (res && typeof res.finishReason === 'string' && res.finishReason) e.finishReason = res.finishReason;
     if (res && res.vuota) e.vuota = true;
     if (res && res.letture && typeof res.letture === 'object') e.letture = res.letture;
+    if (res && res.modelloScelto) e.modelloScelto = true;
     return e;
   }
 
@@ -354,7 +385,7 @@
           : `nessun fornitore di questo modello rispetta le regole sulla privacy dei dati: scegli un altro modello ${DOVE_ALTRO_MODELLO}.`;
       }
       // #1345: non è la politica sui fornitori, è il modello che non legge quel contenuto.
-      const ingresso = e && (e.code === 'INGRESSO_NON_LETTO' || (!e.code && [400, 404, 415, 422].includes(st)))
+      const ingresso = e && (e.code === 'INGRESSO_NON_LETTO' || ((!e.code || e.code === 'RICHIESTA_RIFIUTATA') && [400, 404, 415, 422].includes(st)))
         ? (e.ingresso || ingressoRifiutato(raw)) : '';
       if (ingresso || (e && e.code === 'INGRESSO_NON_LETTO')) return FRASI_INGRESSO[ingresso] || FRASE_INGRESSO_IGNOTO;
       // #700: gli altri «nessun host» del router hanno ciascuno il suo rimedio, e nessuno riguarda gli strumenti.
@@ -421,9 +452,14 @@
         }
         return 'hai raggiunto il limite di questa settimana. Si riparte lunedì. Intanto puoi usare una tua chiave OpenRouter.';
       }
-      if (st === 429 || st >= 500) {
+      if (st === 429 || st === 408 || st >= 500) {
         return 'il servizio AI è momentaneamente sovraccarico o non disponibile. Riprova tra qualche minuto.';
       }
+      const rifiuto = e && RIFIUTI_DEL_FORNITORE.includes(e.code) ? e.code : rifiutoDelFornitore(st, raw);
+      if (rifiuto === 'CREDITO_FORNITORE') return FRASE_CREDITO_FORNITORE;
+      if (rifiuto === 'PARAMETRO_RIFIUTATO') return FRASE_PARAMETRO_RIFIUTATO;
+      // Il modello lo nomina solo chi l'ha scelto: col predefinito in uso non c'è niente da cambiare (#3444).
+      if (!(e && e.modelloScelto)) return FRASE_NON_RIUSCITO;
       return 'il servizio AI non è riuscito a rispondere: potrebbe esserci un problema con il modello scelto nelle Impostazioni. Riprova, o prova con un altro modello.';
     }
 
@@ -677,6 +713,7 @@
     friendly, sentence, fromResponse, dettagliDelTetto, isTransientNetwork, rimedio, rimedioPagina, rispostaInterrotta, troncata, motivoFine, eFraseInterrotta, fraseTagliata, erroreTagliata, erroreDelTaglio, campoDaJsonTagliato, testoDaInvolucro, involucroIntero, chiudiRecinto, recintoDaRiaprire, seguitoNelRecinto, FRASE_AZIONE_TAGLIATA, FERMATO_QUI, FERMATO_PRIMA, CHIEDI_SEGUITO, CHIEDI_SEGUITO_HOME, chiedeIlSeguito, CODICI_GIA_SCRITTI,
     fraseNessunHost, motivoHostEsclusi, motivoNessunHost, motivoProduttoreGiu, NESSUN_HOST_MOTIVO, NESSUN_HOST_ZDR, RIMEDI_NESSUN_HOST, rimedioNessunHost,
     MOTIVO_CREDITI, motivoCrediti, rimedioCrediti, DOVE_ALTRO_MODELLO, ingressoRifiutato,
+    rifiutoDelFornitore, RIFIUTI_DEL_FORNITORE,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);

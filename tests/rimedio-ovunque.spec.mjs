@@ -76,6 +76,8 @@ test('tasto destro su una parola, senza invito: sotto la spiegazione c’è «Ap
   await page.locator('#t').click({ button: 'right', position: { x: 60, y: 8 } });
   const menu = menuDi(page);
   const sezione = menu.locator('.sn-menu-inline-explain');
+  // Partita da sola, non arrivata: al suo posto il tasto che la chiede, e l'errore lo vede chi la chiede (#3444).
+  await sezione.locator('.sn-menu-inline-chiedi-tasto').click({ timeout: 30_000 });
   await expect(sezione).toHaveClass(/sn-menu-inline-error/, { timeout: 30_000 });
   await expect(sezione).toContainText(/tua chiave/);
   const tasto = sezione.locator('.sn-msg-rimedio');
@@ -100,6 +102,7 @@ test('tasto destro su un’immagine e su un link, senza invito: la spiegazione p
   const menu = menuDi(page);
 
   await page.locator('#img').click({ button: 'right' });
+  await menu.locator('.sn-menu-inline-chiedi-tasto').click({ timeout: 30_000 });
   const immagine = menu.locator('.sn-menu-inline-error');
   await expect(immagine).toBeVisible({ timeout: 30_000 });
   await expect(immagine.locator('.sn-msg-rimedio')).toHaveText('Apri Uso di Filo');
@@ -118,6 +121,7 @@ test('tasto destro su un’immagine e su un link, senza invito: la spiegazione p
   await expect.poll(() => aperta(app, 'filo://credits')).toBe(false);
   await page.bringToFront();
   await page.locator('#link').click({ button: 'right' });
+  await menu.locator('.sn-menu-inline-chiedi-tasto').click({ timeout: 30_000 });
   const link = menu.locator('.sn-menu-inline-error');
   await expect(link).toBeVisible({ timeout: 30_000 });
   await expect(link.locator('.sn-msg-rimedio')).toHaveText('Apri Uso di Filo');

@@ -914,6 +914,15 @@
     if (!err.code && [400, 415, 422].includes(res.status) && ingressoDi(errText)) err.code = 'INGRESSO_NON_LETTO';
     if (err.code === 'INGRESSO_NON_LETTO') err.ingresso = ingressoDi(errText);
     produttoreNonRisponde(err, model, errText);
+    // Credito finito detto con un 400, parametro rifiutato, altro 4xx (#3444): sul testo intero, non sui 300 caratteri.
+    const CE = global.SN_CHAT_ERRORS;
+    const rifiuto = !err.code && CE && typeof CE.rifiutoDelFornitore === 'function' ? CE.rifiutoDelFornitore(res.status, errText) : '';
+    if (rifiuto) err.code = rifiuto;
+    // La riga del servizio va nella diagnosi dei feedback anche quando chi la riceve non la scrive nei log.
+    try {
+      const D = global.SN_FEEDBACK_DIAGNOSI;
+      if (D && typeof D.erroreDelPrincipale === 'function') { D.erroreDelPrincipale(err.message); err.inDiagnosi = true; }
+    } catch (_) {}
     return err;
   }
 
