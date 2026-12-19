@@ -91,6 +91,7 @@ const PRONOME_DOPO_IL_NOME = /^(?:la|lo|le|li|l['’]\p{L}*)$/u;
 const PASSIVO = /^(?:stat[oaie]|been|été|sido|worden)$/u;
 const AUSILIARE = /^(?:has|have|had|is|was|are|were|be|being|got|gets|ha|ho|hai|hanno|abbiamo|avete|era|sono|sarà|viene|vengono|venne)$/u;
 const PARTICIPIO = /^\p{L}{2,}(?:[aiu]t[oaie]|ed)$/u;
+const CON_PRONOME = /^\p{L}{3,}(?:[aei]l[aoie]|rl[aoie])$/u;
 const MODO = /^(?:fretta|tempo|anticipo|ritardo|corso|attesa|automatico|chiaro)$/u;
 let salta = null;
 // Il lessico della richiesta in corso (lessicoPer), o null: senza dizionario vale la regola stretta.
