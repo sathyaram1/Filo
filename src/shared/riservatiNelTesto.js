@@ -611,6 +611,8 @@ function primaDelNome(testo) {
   const nomi = menzioni(l).filter((n) => n.tipo === 'password');
   const visti = new Set(nomi.map((n) => n.i));
   for (const m of l.matchAll(NOME_CORTO)) if (!visti.has(m.index)) nomi.push({ i: m.index, j: m.index + m[0].length, corto: true });
+  for (const m of l.matchAll(CODICE_DI_RETE)) nomi.push({ i: m.index, j: m.index + m[0].length });
+  const S = global.SN_PAVIMENTO && global.SN_PAVIMENTO.SPIEGA;
   for (const n of nomi) {
     if (/credenziali/u.test(l.slice(n.i, n.j)) || NOME_DI_ALTRO.test(l.slice(n.j, n.j + 40))) continue;
     const prima = l.slice(Math.max(0, n.i - 200), n.i);
