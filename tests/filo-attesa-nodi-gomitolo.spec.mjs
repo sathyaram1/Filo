@@ -143,6 +143,7 @@ test('il gomitolo trascinato porta la conversazione intera in un\'altra chat, e 
   expect(mandato).toContain('Utente: metti il tema scuro e aprimi gli orari dei treni');
   expect(mandato).toContain('Fatto: tema scuro e la pagina degli orari aperta dietro.');
   expect(mandato).toMatch(/ {2}- [^\n"]*[Tt]ema[^\n"]*\(fatta\)/);
+  expect(mandato).toMatch(/ {2}- [^\n"]*https:\/\/orari\.example\/treni[^\n"]*\(fatta\)/);
 
   // Nell'Editor il rilascio scrive il resoconto, una riga per azione.
   const ed = await openTab(EDITOR);
