@@ -107,7 +107,7 @@ test('l’Aiuto: sotto l’errore c’è «Riprova», col clic e dal tasto destr
   expect(await volteNellUltima(app, 'di cosa parla il capitolo?')).toBe(volte);
 
   // La seconda volta dal tasto destro sul messaggio d'errore.
-  await guasti(app, 1);
+  await guasti(app, 1, 'e il secondo?');
   await chiediAllAiuto(editor, 'e il secondo?');
   await expect(errore).toHaveCount(1, { timeout: 30_000 });
   await errore.click({ button: 'right' });
