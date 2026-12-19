@@ -112,6 +112,8 @@ test('il gomitolo trascinato porta la conversazione intera in un\'altra chat, e 
   expect(preso.testo).toMatch(/^Cosa ha fatto Filo in «metti il tema scuro e aprimi gli orari dei treni»:/);
   expect(preso.testo).toMatch(/\n- .*[Ii]mpostazioni/);
   expect(preso.testo).toMatch(/\n- .*[Tt]ema/);
+  // Quello che nel diario sta su un bottone (la pagina aperta) entra nel testo: chi riparte sa quale.
+  expect(preso.testo).toContain('https://orari.example/treni');
 
   // Lasciato nella chat di un'altra scheda: l'anteprima col titolo e i conti, poi il modello riceve tutto.
   const altra = await openTab('filo://newtab/');
