@@ -142,7 +142,7 @@ test('i Mazzi: «Riprova» dal tasto destro sulla bolla fallita', async ({ app, 
   await mazzi.waitForLoadState('domcontentloaded');
   await mazzi.click('#newDeck');
   await expect(mazzi.locator('#screenBuilder')).toBeVisible();
-  await guasti(app, 1);
+  await guasti(app, 1, 'che ne pensi del mazzo?');
   await mazzi.fill('#chatInput', 'che ne pensi del mazzo?');
   await mazzi.press('#chatInput', 'Enter');
   const bolla = mazzi.locator('.dk-msg-bot').last();
