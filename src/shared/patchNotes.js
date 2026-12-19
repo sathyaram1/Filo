@@ -14,7 +14,7 @@
         { testo: 'Su Windows le pagine HTML, i PDF e le immagini si aprono in Filo col doppio clic: Filo compare in «Apri con» e nelle App predefinite, e il file si apre in una scheda nuova anche con Filo già acceso. Chiedi «apri gli html con Filo» e Filo ti porta alla pagina di Windows dove sceglierlo.', segnalazione: 2871 },
       ],
       fixes: [
-        { testo: 'Le risposte dei modelli partono subito anche con un testo pieno di spazi, un file di codice lungo o una pagina piena di collegamenti nella conversazione: il controllo che toglie password e codici prima dell\'invio non le fa più aspettare.', segnalazione: [1403, 3337, 3334, 2678, 2735, 2739, 3335, 2731, 2732] },
+        { testo: 'Un testo pieno di spazi o di righe vuote, o una pagina piena di collegamenti, non fanno più aspettare le risposte dei modelli, e un file di codice lungo rallenta solo il primo messaggio: il controllo che toglie password e codici prima dell\'invio è molto più rapido.', segnalazione: [1403, 3337, 3334, 2678, 2735, 2739, 3335, 2731, 2732] },
       ],
     },
     {
