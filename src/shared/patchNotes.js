@@ -13,6 +13,9 @@
       features: [
         { testo: 'Su Windows le pagine HTML, i PDF e le immagini si aprono in Filo col doppio clic: Filo compare in «Apri con» e nelle App predefinite, e il file si apre in una scheda nuova anche con Filo già acceso. Chiedi «apri gli html con Filo» e Filo ti porta alla pagina di Windows dove sceglierlo.', segnalazione: 2871 },
       ],
+      fixes: [
+        { testo: 'Se scrivi a Filo prima di avere i crediti, appena li riscatti (o metti una tua chiave) Filo risponde da solo alla domanda che avevi lasciato, senza fartela riscrivere.', segnalazione: 1692 },
+      ],
     },
     {
       version: '0.3.25', date: '2026-12-19',
