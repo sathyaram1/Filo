@@ -351,6 +351,7 @@
     if (res && typeof res.finishReason === 'string' && res.finishReason) e.finishReason = res.finishReason;
     if (res && res.vuota) e.vuota = true;
     if (res && res.letture && typeof res.letture === 'object') e.letture = res.letture;
+    if (res && res.modelloScelto) e.modelloScelto = true;
     return e;
   }
 
