@@ -312,7 +312,11 @@
     'memory-eviction', 'altro']);
   // Il guasto che una persona legge in una risposta: i tipi delle chiamate più i rifiuti che non sono guasti di rete.
   const TIPI_ERRORE_VISTO = Object.freeze([...ERRORI, 'senza_chiave', 'limite_spesa', 'senza_modello', 'senza_pesi_aperti',
-    'dati_fornitore', 'risposta_tagliata', 'tetto_risposta', 'modello_assente', 'moderazione', 'troppe_richieste', 'altro']);
+    'dati_fornitore', 'risposta_tagliata', 'tetto_risposta', 'modello_assente', 'moderazione', 'troppe_richieste', 'altro',
+    // I rifiuti del servizio che prima finivano tutti in «fornitore» (#3444); quello generico porta lo status per seconda chiave.
+    'credito_fornitore', 'parametro_rifiutato', 'richiesta_rifiutata']);
+  // 408 e 429 non ci arrivano: sono «tempo» e «troppe_richieste».
+  const STATI_RIFIUTATI = Object.freeze(['400', '404', '413', '422', 'altro']);
   // Gli avvisi d'errore dei content script, per chiave del testo: mai il testo (tests/unit/contatoriAgganci.test.mjs).
   const AVVISI_ERRORE = Object.freeze(['toast_paste_failed', 'err_no_selection', 'toast_save_failed', 'toast_image_save_failed', 'toast_image_copy_failed',
     'toast_video_save_failed', 'toast_audio_save_failed', 'toast_file_save_failed', 'toast_pip_failed', 'err_provider_failed',
