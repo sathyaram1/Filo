@@ -62,7 +62,7 @@ test('la home: «Riprova» dal tasto destro sulla bolla d’errore rifà la doma
   test.setTimeout(90_000);
   await prepara(app);
   const page = await home(app);
-  await guasti(app, 1);
+  await guasti(app, 1, 'che tempo fa domani?');
   await page.locator('#input').fill('che tempo fa domani?');
   await page.locator('#sendBtn').click();
   const errore = page.locator('.dash-bubble-filo', { has: page.locator('.dash-bubble-actions') });
