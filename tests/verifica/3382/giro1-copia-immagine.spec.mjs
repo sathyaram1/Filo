@@ -46,7 +46,8 @@ test('una foto JPEG copiata dal tasto destro arriva negli appunti, intera', asyn
 });
 
 test('un\'immagine servita da un altro indirizzo, senza permessi di condivisione, arriva negli appunti', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, sito(testServer.asset(PNG, 'image/png')), { pubblico: true });
+  const altrove = testServer.asset(PNG, 'image/png').replace(testServer.origin, testServer.originPubblico);
+  const page = await testServer.openReady(openTab, sito(altrove));
   await copiaDalMenu(app, page);
   await expect.poll(() => misuraNegliAppunti(app), { timeout: 15_000 }).toEqual({ width: 8, height: 8 });
 });
