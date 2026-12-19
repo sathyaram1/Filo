@@ -1174,8 +1174,9 @@
         const resta = trascrizione && buf.trim();
         scrollaConservando(popup, () => {
           if (resta) { bubble.text.innerHTML = renderMarkdown(buf); tastoCopia(bubble.wrap, buf); }
-          scriviErrore(resta ? bubble.wrap.appendChild(Object.assign(document.createElement('div'), { className: 'sn-key-fallback sn-msg-error' })) : bubble.text, m);
-          if (!resta) bubble.wrap.classList.add('sn-msg-error');
+          // Una trascrizione a metà tiene il suo testo, e le domande dopo partono da lì: niente «Riprova».
+          scriviErrore(resta ? bubble.wrap.appendChild(Object.assign(document.createElement('div'), { className: 'sn-key-fallback sn-msg-error' })) : bubble.text, m, resta ? undefined : { riprova });
+          if (!resta) { bubble.wrap.classList.add('sn-msg-error'); bubble.wrap._riprova = riprova; }
         }, true);
         if (resta) { domandeSulTesto(); try { onAssistantDone && onAssistantDone(buf); } catch (_) {} }
         popup.activePort = null;
