@@ -25,23 +25,28 @@ const schede = (app) => app.evaluate(({ BrowserWindow }) => {
   return { tutte: w._filoTabs.tabs.map(url), davanti: d ? url(d) : null };
 });
 
-// Il file c'è prima che Filo parta: arriva fra gli argomenti dell'avvio, come dal doppio clic in Esplora file.
-const DIR_AVVIO = cartellaTemporanea('filo-apri-con-');
-const ALL_AVVIO = pagina(DIR_AVVIO, 'Relazione finale.html', 'Relazione finale');
-
-test.describe('all\'avvio', () => {
-  test.use({ argomentiInPiu: [ALL_AVVIO] });
-
-  test('il file .html del doppio clic si apre in una scheda di Filo, davanti, come pagina', async ({ app }) => {
-    const href = pathToFileURL(ALL_AVVIO).href;
-    const t0 = Date.now();
+// Il file arriva fra gli argomenti dell'avvio, come dal doppio clic in Esplora file. In sviluppo dopo il `.` di Filo:
+// prima, Electron lo prenderebbe per l'app da lanciare. Per questo l'avvio è suo e non della fixture.
+test('all\'avvio: il file .html del doppio clic si apre in una scheda di Filo, davanti, come pagina', async () => {
+  const dir = cartellaTemporanea('filo-apri-con-');
+  const file = pagina(dir, 'Relazione finale.html', 'Relazione finale');
+  const t0 = Date.now();
+  const app = await electron.launch({
+    args: [...argomentiScala, '.', file],
+    cwd: APP_ROOT,
+    env: { ...process.env, FILO_USER_DATA: join(dir, 'dati'), FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
+  });
+  try {
+    const href = pathToFileURL(file).href;
     const page = await aspettaFinestra(app, (w) => w.url() === href, 'la pagina data all\'avvio non si è aperta');
     await expect(page.locator('#t')).toHaveText('Relazione finale');
-    console.log(`[misura] pagina dell'avvio a schermo in ${Date.now() - t0} ms dalla finestra pronta`);
+    console.log(`[misura] pagina dell'avvio a schermo in ${Date.now() - t0} ms dal lancio di Filo`);
     await expect.poll(async () => (await schede(app)).davanti).toBe(href);
     expect((await schede(app)).tutte.some((u) => u.startsWith('filo://editor/codice.html')), 'non nella vista codice').toBe(false);
     await scatta(page, 'apri-con-filo-avvio');
-  });
+  } finally {
+    await chiudiApp(app);
+  }
 });
 
 test('con Filo acceso: la pagina va in una scheda nuova, il codice nell\'Editor, nell\'ordine dato', async ({ app }) => {
@@ -49,6 +54,7 @@ test('con Filo acceso: la pagina va in una scheda nuova, il codice nell\'Editor,
   const html = pagina(dir, 'indice.htm', 'Indice del sito');
   const js = join(dir, 'script.js');
   writeFileSync(js, 'const a = 1;\n');
+  await home(app);
   const prima = (await schede(app)).tutte.length;
   const t0 = Date.now();
   // Come Windows e Linux danno il file a un Filo già acceso: fra gli argomenti della seconda copia (in sviluppo dopo `.`).
