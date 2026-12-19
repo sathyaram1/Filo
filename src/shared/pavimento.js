@@ -1366,7 +1366,6 @@
   // (#2739). Il valore che la attraversa torna intero dal testo vero. Prova: tests/unit/pavimentoVelocita.test.mjs.
   const FILA_TENUTA = 16;
   const A_CAPO_O_FILA = new RegExp(`${RIGHE.source}|[ \\t]{${2 * FILA_TENUTA + 1}}`, 'u');
-  const UN_A_CAPO = new RegExp(`^(?:${RIGHE.source})`, 'u');
   function aCapo(vero) {
     if (!A_CAPO_O_FILA.test(vero)) return null;
     const pezzi = [];
