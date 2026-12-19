@@ -117,11 +117,13 @@ test('la chat mostra l\'icona che la home di un sito dichiara, quando /favicon.i
   await expect(riga.locator('img')).toHaveAttribute('src', dato(PNG_BLU), { timeout: 10000 });
   await expect(riga.locator('img')).toBeVisible();
   await expect(riga).toContainText('altrove.test');
-  expect((await richieste(app)).filter((r) => r.startsWith('altrove.test')))
-    .toEqual(['altrove.test/favicon.ico', 'altrove.test/', 'altrove.test/statico/logo.png']);
+  // La home arriva due volte: la seconda è la domanda su dove porta un rimando, che la fetch di Electron non dice.
+  const alSito = async () => (await richieste(app)).filter((r) => r.startsWith('altrove.test'));
+  const prime = await alSito();
+  expect([...new Set(prime)]).toEqual(['altrove.test/favicon.ico', 'altrove.test/', 'altrove.test/statico/logo.png']);
   const seconda = await rigaDiChat(home, 'riga-altrove-2', 'https://altrove.test/altro');
   await expect(seconda.locator('img')).toHaveAttribute('src', dato(PNG_BLU));
-  expect((await richieste(app)).filter((r) => r.startsWith('altrove.test')), 'trovata, non si richiede').toHaveLength(3);
+  expect(await alSito(), 'trovata, non si richiede').toEqual(prime);
   mkdirSync(SHOTS, { recursive: true });
   await riga.screenshot({ path: join(SHOTS, 'icone-dei-siti-chat-altrove.png') });
 });
