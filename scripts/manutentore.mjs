@@ -2026,7 +2026,8 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
     case 'parallelo': { const r = await chiama(cred, 'ordine', { parallelismo: Number(arg) }); return esito(r, (x) => `Parallelismo ${x.parallelismo}: ne valgono ${x.parallelismoEffettivo}, sotto il freno dell'owner.`); }
     case 'priorita': {
       const num = numeroDi(arg);
-      const c = controlloPriorita((await prioritaAttuali(cred, num))[0], argv[2]);
+      const [ora] = await prioritaAttuali(cred, num);
+      const c = controlloPriorita(ora.priorita, argv[2], ora);
       if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
       const fermo = opzione(argv, '--fermo');
       const r = await chiama(cred, 'priorita', { numero: num, priorita: c.valore, ...(fermo !== undefined ? { fermo } : {}) });
