@@ -1613,6 +1613,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         ...(cambi.length ? { cambi } : {}),
         ...(fonti.length ? { fonti } : {}),
         ...(immagini.length ? { immagini } : {}),
+        ...(rifiuto.uscita ? { uscitaRifiuto: rifiuto.uscita } : {}),
       },
       { onboarding: onbActive },
     );
