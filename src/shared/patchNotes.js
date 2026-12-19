@@ -12,6 +12,7 @@
       version: '0.3.25', date: '2026-12-19',
       features: [
         { testo: 'Chiedi a Filo di portarti a una conversazione passata, anche una fatta nell\'Aiuto o nell\'Editor: la home scorre fino a quel punto del filo e te la apre.', segnalazione: 3031 },
+        { testo: 'Se il modello della chat si rifiuta di aprire un sito per una regola sua, sotto la risposta trovi scritto che il limite è del modello e non di Filo, e un bottone per cercare su Google quello che hai scritto, o aprire l\'indirizzo che hai dato.', segnalazione: 2923 },
       ],
       fixes: [
         { testo: 'Nella home e in chat i siti che non hai mai salvato mostrano la loro icona anche quando la tengono in un posto insolito, invece del globo.', segnalazione: 2950 },

@@ -19,7 +19,8 @@ for (const m of loader.matchAll(/require\(path\.join\(SHARED, '([^']+)'\)\)/g)) 
 
 const FC = globalThis.SN_FILO_CONTESTO;
 // +150 per la segnalazione scritta senza dati dell'utente (#1669): una frase, nella parte in cache.
-const TETTO_PARTE_FISSA = 8650;
+// +210 per il rifiuto del modello (#2923): tre frasi, nella parte in cache.
+const TETTO_PARTE_FISSA = 8860;
 // +300 per guarda, clicca e scrivi nelle pagine (#575): tre righe già ridotte all'osso, nella parte in cache.
 // +100 per le chat di un'app di messaggi osservata (#2984): due parametri e mezza riga, nella parte in cache.
 // +200 per filo_su_di_se(dichiara) (#533): una riga e l'elenco delle famiglie, nella parte in cache.

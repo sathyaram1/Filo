@@ -169,7 +169,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   // I marcatori di fonti e immagini non si vedono mentre arrivano: li disegna la risposta finale, controllata (#2383, #2272).
   const senzaMarcatori = (t) => {
     const f = globalThis.SN_FONTI_CITATE ? globalThis.SN_FONTI_CITATE.nascondi(t) : String(t || '');
-    return globalThis.SN_IMMAGINI_RISPOSTA ? globalThis.SN_IMMAGINI_RISPOSTA.nascondi(f) : f;
+    const i = globalThis.SN_IMMAGINI_RISPOSTA ? globalThis.SN_IMMAGINI_RISPOSTA.nascondi(f) : f;
+    return globalThis.SN_RIFIUTO_MODELLO ? globalThis.SN_RIFIUTO_MODELLO.nascondi(i) : i;
   };
   // Coi cambi di riserva il main lo dice nei delta: la nota sulla conversione c'è già mentre scorre (#1260).
   // E come la conversazione scrive «1,879», perché il conto che lo copia lo legga allo stesso modo (#1801.3).
@@ -460,6 +461,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // di conferma da sole (autoConfirm). Solo qui (nuova risposta), mai in
     // replay storico.
     Att.renderActions(filoBubble, r.actions || [], { onAck: chiudiConversazione, autoConfirm: true, activity: pending, shown, chat: msg.chatId });
+    if (r.uscitaRifiuto) uscitaDelRifiuto(filoBubble, r.uscitaRifiuto);
     // L'ora della risposta nell'archivio: le righe nate dopo il turno la cercano, come nella chat riaperta (#1835.1).
     if (typeof r.ts === 'string' && r.ts) filoBubble.dataset.ts = r.ts;
     // Un turno di sole azioni raccontate nel blocco (un timer avviato, e

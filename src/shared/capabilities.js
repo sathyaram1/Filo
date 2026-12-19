@@ -503,6 +503,12 @@
       doesNot: 'Per una valuta che la Banca centrale europea non pubblica, Filo cerca il cambio sul web e ti dice da dove l\'ha preso.',
     },
     {
+      id: 'chat-rifiuto-modello', title: 'Un no del modello non ti ferma', category: 'assistant',
+      desc: 'Quando il modello della chat si rifiuta di aprire un sito o di fare una cosa per una regola sua (per esempio un sito di streaming non ufficiale), sotto la risposta una riga dice che il limite è del modello in uso e non di Filo, e un bottone fa la cosa da te: «Cerca su Google» con le parole che hai scritto, o «Apri» l\'indirizzo se l\'hai scritto tu. Filo di suo non vieta nessun sito: la barra, i comandi con la barra e i link aprono sempre la pagina, con gli avvisi di sicurezza di sempre e i siti che hai scelto tu di bloccare. Riaperta, la conversazione ha ancora la riga e il bottone.',
+      invoke: 'Succede da sé sotto la risposta: il bottone lo premi tu. Si spegne in Preferenze, Impostazioni avanzate, Funzioni, o chiedendolo a Filo.',
+      doesNot: 'Non fa cambiare idea al modello e non apre niente da sé. Un no che il modello scrive senza dire che è una sua regola può non essere riconosciuto: allora resta la risposta com\'è. Nella chat dell\'Editor{se:mazzi} e in quella dei Mazzi{/se} non c\'è.',
+    },
+    {
       id: 'history', title: 'Cronologia delle richieste AI', category: 'save',
       desc: 'L’elenco di tutte le richieste fatte all’AI (spiegazioni, traduzioni, aiuto…), senza un limite che tolga le più vecchie, filtrabile e ricercabile, con il costo di ogni richiesta, chi l’ha servita e quanta parte del testo mandato al modello è stata riusata da una richiesta precedente invece di essere rielaborata. Una risposta arrivata da un fornitore che Filo esclude è segnata sulla sua voce, e te lo dice subito anche un avviso sulla pagina, col tasto «Segnala» che apre «Invia feedback» già scritto; cercando il nome di chi l’ha servita trovi le sue voci. Un clic su una voce apre il dettaglio: il testo mandato intero, la frase da cui è partita una spiegazione (con la parte selezionata segnata) e, per le domande fatte dopo nello stesso riquadro, tutti i turni in ordine. Puoi rimuovere una singola voce oppure svuotarla del tutto.',
       invoke: 'Pagina filo://history/history.html. Clic (o Invio) su una voce per il dettaglio; la freccia in alto, Esc o Indietro tornano all’elenco con ricerca, filtro e posizione di prima. Passa il mouse su una voce e clicca «Rimuovi» per toglierla; tasto destro su una voce: «Apri», «Copia», «Rimuovi»; nel dettaglio, tasto destro su un turno: «Copia», «Rimuovi», e sulla riga in cima «Copia» per tutta la conversazione. Una voce, o la riga in cima al dettaglio, si trascina in una chat. «Cancella tutto» svuota l’intera cronologia.',
@@ -1184,6 +1190,7 @@
     'open-for-later': 'scheda(salvate)', archive: 'scheda(chiuse)', 'chat-archive': 'filo(cerca)',
     'visited-pages': 'filo(cancella_pagine)', 'svuota-cache': 'filo(svuota_cache)', 'filo-accaduti': 'filo(espandi)', 'chat-archive-recall': 'filo(cerca)',
     'response-length': 'impostazioni(imposta)', 'app-chats-in-filo': 'filo(cerca)', 'chat-conti-cambi': 'web(cerca)',
+    'chat-rifiuto-modello': 'impostazioni(imposta)',
     'spiegazioni-al-passaggio': SOLO_A_MANO,
     history: 'scheda(apri)', 'downloads-list': 'scheda(apri)', 'help-sidebar': 'scheda(finestra)',
     'chat-schede-trascinate': SOLO_A_MANO, 'chat-immagini-trascinate': SOLO_A_MANO, 'voice-chat': SOLO_A_MANO,

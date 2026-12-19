@@ -111,6 +111,7 @@
         filoParlaDownload: 'filoParla.downloadOgniMin',
         dimenticaSitoDopo: 'security.cookies.dimenticaDopoMin',
         descriviImmagini: 'descriviImmagini.enabled',
+        rifiutoModello: 'rifiutoModello.enabled',
         contatoriAttivi: 'contatori.attivi',
         aiutoAcceso: 'featureFlags.help',
         aiutoCommenti: 'aiutoCommenti.enabled',
