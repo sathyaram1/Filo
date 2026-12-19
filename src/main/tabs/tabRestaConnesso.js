@@ -95,6 +95,28 @@ async function moduloNeiRiquadri(wc) {
   return false;
 }
 
+const pausa = (ms) => new Promise((r) => { const t = setTimeout(r, ms); if (t.unref) t.unref(); });
+
+// Indirizzo, impronta del testo e segni d'accesso (services/esitoFinestrella.js) della pagina della scheda. Una pagina
+// che non risponde non ferma chi aspetta: i campi restano vuoti.
+async function fotoPagina(wc) {
+  const foto = { url: '', testo: null, segni: [] };
+  try {
+    if (!wc || wc.isDestroyed()) return foto;
+    foto.url = wc.getURL();
+    const [pagina, cookies] = await Promise.all([
+      Promise.race([wc.executeJavaScriptInIsolatedWorld(1001, [{ code: FOTO_PAGINA }]), pausa(3000)]).catch(() => null),
+      /^https?:/i.test(foto.url) ? wc.session.cookies.get({ url: foto.url }).catch(() => []) : [],
+    ]);
+    foto.testo = (pagina && typeof pagina.testo === 'string') ? pagina.testo : null;
+    foto.segni = [
+      ...cookies.filter(looksLikeLoginCookie).map((c) => `c:${c.name}=${c.value}`),
+      ...(pagina && Array.isArray(pagina.chiavi) ? pagina.chiavi : []),
+    ];
+  } catch (_) {}
+  return foto;
+}
+
 // Tutto quello che la pagina ha salvato e che i cookie non portano: memoria semplice, memoria della scheda e database
 // del sito (Firebase, molte app). Un database con dentro oggetti che non si possono copiare (chiavi crittografiche,
 // file) o oltre il tetto resta indietro intero, e lo si dice all'utente: una copia a metà lascerebbe l'app incoerente.
