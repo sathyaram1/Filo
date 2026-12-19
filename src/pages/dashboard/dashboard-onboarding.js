@@ -667,6 +667,7 @@
     chatInCorso = deps.chatInCorso || null;
     allApertura = deps.allApertura;
     soloRisposteSenzaCrediti = deps.soloRisposteSenzaCrediti;
+    riprovaSenzaCrediti = deps.riprovaSenzaCrediti || null;
     setSuggestions = deps.setSuggestions;
     loadDashboard = deps.loadDashboard;
     rispondi = deps.rispondi || null;
