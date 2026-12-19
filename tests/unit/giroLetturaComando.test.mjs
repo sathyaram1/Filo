@@ -256,6 +256,39 @@ test('il manutentore lancia il compito con istruzioni fisse, ne vede l\'esito a 
   assert.match(readFileSync(join(ROOT, 'routines', 'roles', 'giro-lettura.md'), 'utf8'), /Testo dell'owner \(05\/12 e 08\/12\)/);
 });
 
+test('#3321 giro: i giri lanciati coi loro stati, un giro chiuso senza esito si vede come tale', async (t) => {
+  const prima = globalThis.fetch;
+  const compiti = [
+    { compito: 'C-11883', stato: 'in_attesa', nato: '2026-12-16T21:32:00.000Z', tentativi: 0, guasti: 0, esitoGiro: 'nessuno' },
+    { compito: 'C-11882', stato: 'al_lavoro', nato: '2026-12-16T21:30:00.000Z', bigliettoDaMin: 52, battitoDaMin: 3, tentativi: 1, guasti: 0, esitoGiro: 'nessuno' },
+    { compito: 'C-11884', stato: 'fermo_guasto', nato: '2026-12-16T21:20:00.000Z', tentativi: 1, guasti: 1, esitoGiro: 'nessuno' },
+    { compito: 'C-11871', stato: 'chiuso', nato: '2026-12-16T19:00:00.000Z', chiuso: '2026-12-16T20:30:00.000Z', esito: 'rapporto', tentativi: 1, guasti: 0, esitoGiro: 'nessuno' },
+    { compito: 'C-11870', stato: 'chiuso', nato: '2026-12-16T18:00:00.000Z', chiuso: '2026-12-16T19:30:00.000Z', esito: 'rapporto', tentativi: 1, guasti: 0, esitoGiro: 'da_applicare', giro: 'g-uno' },
+  ];
+  globalThis.fetch = async () => ({ status: 200, ok: true, text: async () => JSON.stringify(prepara({ consegne: [], giriAperti: 3, compiti })) });
+  t.after(() => { globalThis.fetch = prima; });
+  const { main } = await import('../../scripts/manutentore.mjs');
+  const stato = await cattura(() => main(['giro'], { env: { FILO_MANUTENTORE_KEY: 'chiave-di-prova' }, root: ROOT }));
+  assert.equal(stato.codice, 0, stato.testo);
+  assert.match(stato.testo, /Giri aperti: 3 \(compiti del giro nati e non chiusi\)\./);
+  assert.match(stato.testo, /C-11882, nato il 2026-12-16T21:30:00\.000Z: al lavoro, biglietto preso da 52 min, ultimo battito 3 min fa; 1 tentativo; nessun esito consegnato\./);
+  assert.match(stato.testo, /C-11883, nato il [^:]+:00\.000Z: aspetta un biglietto; 0 tentativi;/);
+  assert.match(stato.testo, /C-11884, .*fermo per un guasto, finché non lo sblocchi; 1 tentativo, 1 guasto;/);
+  assert.match(stato.testo, /C-11871, .*chiuso il 2026-12-16T20:30:00\.000Z \(rapporto consegnato\); 1 tentativo; nessun esito consegnato\./);
+  assert.match(stato.testo, /C-11870, .*esito g-uno da applicare\./);
+  assert.deepEqual(G.righeLanciati({}), ['Giri aperti: - (compiti del giro nati e non chiusi).'], 'un server vecchio senza il conto: trattino, non zero');
+});
+
+test('#3338 giro applica: un originale già nel pacchetto di un altro giro; assorbito, o il comando per unirli a mano', () => {
+  const base = { fila: [], rimandati: [], catalogo: [], fermi: [], archiviati: [], doppioniArchiviati: [], doppioniNonArchiviati: [], schede: 0 };
+  const fatto = G.righeApplicato(Object.assign({}, base, { unioni: [{ numeri: ['2678.43', '2731', '2732'], pacchetto: '3336', pacchetti: [{ numero: '2678.43', pacchetto: '3334' }] }], nonUniti: [] }));
+  assert.ok(fatto.includes('Unioni fatte: #2678.43+#2731+#2732 in #3336 (#2678.43 era già nel pacchetto #3334: assorbito anche lui); doppioni archiviati: -.'), fatto.join('\n'));
+  const mano = G.righeApplicato(Object.assign({}, base, { unioni: [], nonUniti: [{ numeri: ['2678.43', '2731', '2732'], motivo: 'non_unibili', pacchetti: [{ numero: '2678.43', pacchetto: '3334' }] }] }));
+  assert.ok(mano.includes('#2678.43+#2731+#2732: unione non fatta (non_unibili); #2678.43 era già nel pacchetto #3334. Uniscili a mano quando si può: npm run manutentore -- pacchetto 3334,2731,2732.'), mano.join('\n'));
+  const senza = G.righeApplicato(Object.assign({}, base, { unioni: [], nonUniti: [{ numeri: ['1', '2'], motivo: 'non_aperti' }] }));
+  assert.ok(senza.includes('#1+#2: unione non fatta (non_aperti).'));
+});
+
 // ── #3043: migrazione, catalogo, doppioni ───────────────────────────────────
 
 /** L'agente dei doppioni: risponde col blocco ```doppioni``` e una coda che non deve arrivare a nessuno. */
