@@ -236,6 +236,7 @@ function pezziOscurati(pezzi, campo, campoDa, sopra = '') {
 
 // Il dizionario di Filo dice quali parole di una frase sulla password sono aggettivi o participi (#2695.6): una parola
 // che conosce, col superlativo («complessissima») o col verbo («cifrare») che conosce, descrive. «tramonto», «patata» no.
+// Dopo un luogo, una parola che conosce lo continua («nel foglio Excel»); una che non conosce è il valore («sul retro gattonero»).
 const NOMINA_UNA_PASSWORD = /pass|pw|parola|chiave|codice|kennwort|wort|mot de|contrase|senha|has[łl]o/i;
 const PAROLE_MAX = 2000;
 const ATTESA_MAX_MS = 300;
