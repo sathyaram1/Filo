@@ -1351,27 +1351,29 @@ async function tutteLeSchede(cred, { deposito = false } = {}) {
 // ── Priorità, taccuino, indicazioni ─────────────────────────────────────────
 
 /** Una priorità che il manutentore può scrivere: la regola sta in src/shared/prioritaTre.js. PURA. */
-export function controlloPriorita(attuale, nuova) {
-  const c = PRIORITA_TRE.scrittura(attuale, nuova);
+export function controlloPriorita(attuale, nuova, { maiScritta = false } = {}) {
+  const c = PRIORITA_TRE.scrittura(attuale, nuova, { maiScritta });
   return c.ok ? c : { ok: false, motivo: c.motivo };
 }
 
+const prioritaDellaScheda = (s) => ({ priorita: s.priorita ?? null, maiScritta: s.prioritaMaiScritta === true });
+
 /**
- * Le priorità di adesso dei feedback `nums`, nello stesso ordine; null se non si legge, è chiuso o non c'è. Si chiedono
- * le loro schede soltanto (#2823.1): sfogliare il deposito per una priorità crescerebbe con lui.
+ * Le priorità di adesso dei feedback `nums`, nello stesso ordine: `{ priorita, maiScritta }`, priorita null se non si
+ * legge, è chiuso o non c'è; `maiScritta` se il server dice che il campo manca (#3405). Si chiedono le loro schede
+ * soltanto (#2823.1): sfogliare il deposito per una priorità crescerebbe con lui.
  */
 export async function prioritaAttuali(cred, ...nums) {
   const sc = await chiama(cred, 'schede', { numeri: nums });
   const prime = nums.map((num) => {
     const s = sc.ok === false ? null : (sc.schede || []).find((x) => String(x.num) === String(num));
-    return s ? s.priorita : null;
+    return s ? prioritaDellaScheda(s) : null;
   });
   // Senza scheda (chiuso, in deposito, scheda mai scritta) la priorità si legge dal feedback stesso (#3016).
   return Promise.all(prime.map(async (p, i) => {
-    if (p !== null && p !== undefined) return p;
+    if (p && (p.priorita !== null || p.maiScritta)) return p;
     const r = await chiama(cred, 'leggi', { numero: nums[i] });
-    const v = r && r.ok !== false && r.scheda ? r.scheda.priorita : null;
-    return v === undefined ? null : v;
+    return r && r.ok !== false && r.scheda ? prioritaDellaScheda(r.scheda) : { priorita: null, maiScritta: false };
   }));
 }
 
