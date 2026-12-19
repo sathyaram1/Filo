@@ -433,7 +433,7 @@ const PREPARA = {
   LEGGI_MEMORIA: (action, { sender }) => memoriaNegataAlSito(sender),
   TOGLI_CHAT: preparaChat,
   RIMETTI_CHAT: preparaChat,
-  VAI_AL_FILO: preparaChat,
+  VAI_ALLA_CHAT: preparaChat,
   CANCELLA_PAGINE: preparaCancellaPagine,
 };
 
