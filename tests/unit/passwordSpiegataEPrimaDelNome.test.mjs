@@ -92,6 +92,9 @@ test('col dizionario la frase che spiega la password arriva intera al correttore
     'la password del wifi la sa Marco', "la password del wifi ce l'ha Giulia", "la password la gestisce l'amministratore",
     'la password ti arriva per email', 'la password si resetta dal sito', 'cambiate la password entro lunedì',
     'password dimenticata? clicca qui',
+    'my password was stolen', 'my password was hacked', 'the password got leaked!', 'the password is too simple',
+    'the password is easy to guess', 'the password is written on the fridge', 'la password è lunghissima',
+    'la password è condivisa con il team',
   ]) await intera(f);
   await senza('la password è Gattonero88 ma cambiala ogni 90 giorni', 'Gattonero88');
 });
