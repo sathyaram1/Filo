@@ -220,6 +220,7 @@ const GUASTI = Object.freeze({
   limite_spesa: 'tetto di spesa raggiunto', senza_modello: 'nessun modello scelto', senza_pesi_aperti: 'nessun modello a pesi aperti',
   dati_fornitore: 'regole sui dati del fornitore', risposta_tagliata: 'risposta tagliata', tetto_risposta: 'tetto della risposta',
   modello_assente: 'modello non disponibile', moderazione: 'moderazione', troppe_richieste: 'troppe richieste', altro: 'altro',
+  credito_fornitore: 'credito finito dal fornitore', parametro_rifiutato: 'parametro rifiutato', richiesta_rifiutata: 'richiesta rifiutata',
 });
 
 function etichettaErrore(k, t) {
