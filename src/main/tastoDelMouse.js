@@ -1,5 +1,6 @@
 // Il tasto del mouse premuto in un evento `input-event`: fino a Electron 33 stava fra i modificatori
-// (`leftbuttondown`…), dalla 44 sta in `button`, che vale 'none' quando non c'è. Prova: tests/unit/tastoDelMouse.test.mjs.
+// (`leftbuttondown`…), dalla 44 sta in `button`, che vale 'none' quando non c'è. Qui anche il gesto
+// che apre il menu di Filo. Prova: tests/unit/tastoDelMouse.test.mjs.
 
 'use strict';
 
