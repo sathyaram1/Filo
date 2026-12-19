@@ -29,13 +29,18 @@
       .replace(/[\u2018\u2019\u02bc]/g, '\'').toLowerCase().replace(/\s+/g, ' ');
   }
 
+  const HA_SEGNO = /\[\[\s*rifiuto\s*\]\]/i;
+
+  // Un testo senza il segno resta identico: le posizioni di fonti e immagini contano i caratteri.
   function nascondi(testo) {
-    return String(testo == null ? '' : testo).replace(SEGNO, ' ').replace(/[ \t]+(\n|$)/g, '$1').replace(/^[ \t]+/, '');
+    const t = String(testo == null ? '' : testo);
+    if (!HA_SEGNO.test(t)) return t;
+    return t.replace(SEGNO, ' ').replace(/[ \t]+(\n|$)/g, '$1').replace(/^[ \t]+/, '').replace(/\s+$/, '');
   }
 
   function eRifiuto(testo) {
     const t = String(testo == null ? '' : testo);
-    if (/\[\[\s*rifiuto\s*\]\]/i.test(t)) return true;
+    if (HA_SEGNO.test(t)) return true;
     const n = norma(t);
     return NEGA.test(n) && MOTIVO.test(n);
   }
