@@ -177,7 +177,7 @@ test('il riquadro: «Riprova» sotto la risposta fallita, col clic e dal tasto d
   await expect(page.locator('.sn-popup .sn-msg-assistant')).toContainText('Risposta arrivata.', { timeout: 20_000 });
   await expect(errore).toHaveCount(0);
 
-  await guasti(app, 1);
+  await guasti(app, 1, 'e poi?');
   await page.locator('.sn-popup-input').fill('e poi?');
   await page.locator('.sn-popup-input').press('Enter');
   await expect(errore).toHaveCount(1, { timeout: 20_000 });
