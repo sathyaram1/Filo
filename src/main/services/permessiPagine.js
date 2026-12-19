@@ -8,7 +8,7 @@ const { randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const Psl = require('./safebrowse/psl');
-const { tastoPremuto } = require('../tastoDelMouse');
+const { apreIlMenu, inputDelMenu: tastoDelMenu } = require('../tastoDelMouse');
 const NomiPermessi = require('../../shared/nomiPermessi.js');
 const { dentro } = require('./dentroCartella');
 
