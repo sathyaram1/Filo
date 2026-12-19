@@ -744,11 +744,10 @@
       for (let livello = 0; livello < U.GIRI_DI_DECODIFICA; livello++) {
         const d = U.giroDiDecodifica(t);
         if (d.testo === t) break;
-        const soloLettere = soloLettereAccentate(t, d);
         inizi = d.da.map((i) => inizi[i]);
         fini = d.a.map((j) => fini[j - 1]);
         t = d.testo;
-        if (soloLettere) break;
+        if (!puoDireUnRiservato(t)) continue;
         for (const x of trova(t, { giro: giro + 1 })) {
           const v = String(x.valore);
           const posti = Number.isInteger(x.inizio) && t.startsWith(v, x.inizio) ? [{ k: x.inizio, n: v.length }] : [];
@@ -766,18 +765,23 @@
     }
   }
 
-  // Un pezzo che decodificato è una parola sola e ha solo lettere latine accentate al posto dei «%xx» («Citt%C3%A0»)
-  // non dice niente di nuovo: senza separatori non c'è etichetta, e chiavi e carte sono ASCII (a parte una sequenza
-  // lunga con una cifra, che la lettera attaccata può staccare). Saltarlo tiene veloci le pagine piene di collegamenti.
-  function soloLettereAccentate(prima, d) {
-    const testo = d.testo;
-    if (!/^[\p{L}\p{M}\p{N}_.~'’-]+$/u.test(testo)) return false;
-    if ((testo.match(/[A-Za-z0-9]{12,}/g) || []).some((r) => /\d/.test(r))) return false;
-    for (let j = 0; j < testo.length; j++) {
-      if (d.a[j] - d.da[j] === 1 && prima[d.da[j]] !== '+') continue;
-      if (testo.charCodeAt(j) < 0x80 || !/\p{Script=Latin}/u.test(testo[j])) return false;
-    }
-    return true;
+  // Un pezzo decodificato si rilegge solo se può portare un dato riservato: un nome che le regole conoscono (password,
+  // codice, CVV, sblocco, accesso, rete, chiave, token), anche scritto con un refuso, o una fila che da sola lo è (una
+  // carta, una chiave lunga, l'opzione di un comando). Il resto («autunno 2026», «Relazione finale.pdf», «Città»)
+  // rileggerlo costava a una pagina piena di collegamenti dieci volte il filtro (#1403.114). Prova:
+  // tests/unit/pavimentoIndirizzoCodificato.test.mjs, che lo misura su ogni frase delle prove in cui il pavimento trova qualcosa.
+  const NOMI_DI_UN_RISERVATO = [
+    new RegExp([ETICHETTA_NUDA, NOMI_DEL_CODICE, NOME_CVV, CVV_ALTRE_LINGUE, SEGNO_FORTE.source, PER_APRIRE.source,
+      'pass|pw|psw|mdp|token|key|secret|segret|bearer|basic|auth|sig|ticket|sid|session|hook|credenzial|credential'
+        + '|login|accedi|entra|utente|user|account|wi-?fi|wlan|rete|network|ssid|router|digit|tipp|inserisci|enter|type'].join('|'), 'i'),
+    new RegExp([NOME_SBLOCCO, SBLOCCA, COSE_CHE_SI_APRONO, APPARECCHIO].join('|'), 'iu'),
+  ];
+  const FILA_RISERVATA = /\d(?:[ .\/+-]?\d){11}|[A-Za-z0-9_-]{16}|%[0-9A-Fa-f]{2}|@|(?:^|\s)-{1,2}[A-Za-z]/;
+  function puoDireUnRiservato(t) {
+    if (FILA_RISERVATA.test(t)) return true;
+    const R = riservati();
+    const letture = [t, R ? R.refusiComeNome(t) : t, nomiCvvCorretti(t)];
+    return NOMI_DI_UN_RISERVATO.some((re) => letture.some((l) => re.test(l)));
   }
 
   // Come si cerca un valore trovato: una carta, che torna di sole cifre, anche spezzata da spazi o trattini.
@@ -854,6 +858,8 @@
     const inizi = [];
     for (let i = 0, o = 0; i < righe.length; o += righe[i].length + 1, i++) inizi.push(o);
     for (let i = 0; i < righe.length; i++) {
+      // Una riga vuota non ha etichette: le migliaia di righe vuote di una pagina costavano un decimo di secondo.
+      if (!/\S/.test(righe[i])) continue;
       for (const m of righe[i].matchAll(AL_POSTO)) {
         // Una parentesi attaccata («password = input(…)») è una chiamata nel codice, non una nota dopo il valore.
         if (!DA_SOLA.test(senzaNota(m[2])) || m[2].startsWith('(')) continue;
@@ -1361,17 +1367,40 @@
   // Gli a capo di Windows e quelli col solo \r (un file di testo allegato) valgono il nostro (#2673.6): le regole leggono
   // una copia col solo \n, e `posto` riporta ogni suo carattere nel testo vero, dove torna il valore di più righe. Così
   // gli a capo di Unicode e i salti di pagina, che contano un carattere per uno (#2673.14).
-  const OGNI_A_CAPO = new RegExp(RIGHE.source, 'gu');
+  // Una fila lunga di spazi o tabulazioni la copia la tiene corta, coi suoi caratteri di testa e di coda: le regole
+  // delle etichette la rileggevano a ogni passo, e un'etichetta seguita da migliaia di spazi fermava Filo per secondi
+  // (#2739). Il valore che la attraversa torna intero dal testo vero. Prova: tests/unit/pavimentoVelocita.test.mjs.
+  const FILA_TENUTA = 16;
+  const A_CAPO_O_FILA = new RegExp(`${RIGHE.source}|[ \\t]{${2 * FILA_TENUTA + 1}}`, 'u');
   function aCapo(vero) {
-    const piano = vero.replace(OGNI_A_CAPO, '\n');
-    if (piano === vero) return null;
-    const posto = new Int32Array(piano.length + 1);
-    for (let i = 0, k = 0; i < vero.length; i++) {
-      if (vero[i] === '\r' && vero[i + 1] === '\n') continue;
-      posto[k++] = i;
+    if (!A_CAPO_O_FILA.test(vero)) return null;
+    const pezzi = [];
+    const posto = [];
+    for (let i = 0; i < vero.length;) {
+      const c = vero[i];
+      if (c === '\r' || c === '\n' || c === '\v' || c === '\f' || c === '\x85' || c === '\u2028' || c === '\u2029') {
+        const n = c === '\r' && vero[i + 1] === '\n' ? 2 : 1;
+        pezzi.push('\n');
+        posto.push(i + n - 1);
+        i += n;
+        continue;
+      }
+      if (c === ' ' || c === '\t') {
+        let j = i;
+        while (j < vero.length && (vero[j] === ' ' || vero[j] === '\t')) j++;
+        const tenuti = j - i > 2 * FILA_TENUTA ? [[i, i + FILA_TENUTA], [j - FILA_TENUTA, j]] : [[i, j]];
+        for (const [a, b] of tenuti) for (let k = a; k < b; k++) { pezzi.push(vero[k]); posto.push(k); }
+        i = j;
+        continue;
+      }
+      pezzi.push(c);
+      posto.push(i);
+      i++;
     }
-    posto[piano.length] = vero.length;
-    return { piano, posto };
+    const piano = pezzi.join('');
+    if (piano === vero) return null;
+    posto.push(vero.length);
+    return { piano, posto: Int32Array.from(posto) };
   }
   function conGliACapoVeri(x, { piano, posto }, vero) {
     const v = String(x.valore);
@@ -1613,6 +1642,36 @@
 
   // Il testo coi valori trovati al posto del segnaposto, che dice al modello che lì c'era qualcosa. Una carta scritta
   // a gruppi si trova anche spezzata da spazi o trattini.
+  // Lo stesso testo torna a ogni chiamata a un modello (la conversazione intera): per il cancello dei modelli
+  // (pavimentoIsolato.js) il risultato di un testo lungo si ricorda, e un file incollato o una pagina non si rileggono
+  // a ogni risposta (#1403.114, #2678.43). Il tetto è in caratteri, testi e risultati insieme; esce il meno usato.
+  const RICORDATI = new Map();
+  const RICORDO_DA = 2000;
+  const RICORDO_TETTO = 8_000_000;
+  let ricordoUsato = 0;
+  function oscuraRicordata(valore) {
+    const s = testo(valore);
+    if (s.length < RICORDO_DA) return oscura(valore);
+    const visto = RICORDATI.get(s);
+    if (visto !== undefined) {
+      RICORDATI.delete(s);
+      RICORDATI.set(s, visto);
+      return visto === s ? valore : visto;
+    }
+    const fuori = oscura(valore);
+    const t = fuori === valore ? s : fuori;
+    const peso = s.length + (t === s ? 0 : t.length);
+    if (peso <= RICORDO_TETTO) {
+      for (const [k, v] of RICORDATI) {
+        if (ricordoUsato + peso <= RICORDO_TETTO) break;
+        RICORDATI.delete(k);
+        ricordoUsato -= k.length + (v === k ? 0 : v.length);
+      }
+      RICORDATI.set(s, t);
+      ricordoUsato += peso;
+    }
+    return fuori;
+  }
   function oscura(valore) {
     const s = testo(valore);
     const trovati = trova(s);
@@ -1637,10 +1696,12 @@
       // Il valore si toglie come parola intera: la password «casa» non spezza «casalinga». Una lettera cinese o
       // giapponese attaccata non è della stessa parola (FINE_VALORE), e nemmeno uno spazio codificato, anche due volte
       // («%20Mela!Verde77», «%2520Mela»: codificatiNellIndirizzo).
-      const confine = /^[\p{L}\p{N}]/u.test(v) ? `(?:(?<=%(?:25){0,2}[0-9A-Fa-f]{2})|(?<!(?![${NON_LATINI.FINE_VALORE}])[\\p{L}\\p{N}]))` : '';
+      // Il confine davanti si guarda dopo il valore, all'indietro: messo in testa si provava a ogni posto del testo, e
+      // un file di codice con centinaia di valori costava secondi (#2678.43).
+      const confine = /^[\p{L}\p{N}]/u.test(v) ? `(?<=(?:(?<=%(?:25){0,2}[0-9A-Fa-f]{2})|(?<!(?![${NON_LATINI.FINE_VALORE}])[\\p{L}\\p{N}]))${forma})` : '';
       const fine = /[\p{L}\p{N}]$/u.test(v) ? `(?![\\p{L}\\p{N}](?<![${NON_LATINI.FINE_VALORE}]))` : '';
       // Un valore lunghissimo non entra in un'espressione regolare: si toglie com'è, senza confini.
-      try { t = t.replace(new RegExp(`${confine}${forma}${fine}`, 'gu'), SEGNAPOSTO); } catch (_) { t = t.split(v).join(SEGNAPOSTO); }
+      try { t = t.replace(new RegExp(`${forma}${confine}${fine}`, 'gu'), SEGNAPOSTO); } catch (_) { t = t.split(v).join(SEGNAPOSTO); }
     }
     return t;
   }
@@ -1665,8 +1726,8 @@
 
   // ETICHETTE, NOMI_CVV e CVV_ALTRE_LINGUE: il testo delle regole dei nomi della password e del CVV, per i campi dei
   // moduli (campiSegreti.js); NOMI_DEL_PIN per i segreti detti dall'utente che non devono uscire in un indirizzo
-  // (urlExfil.js); SPIEGA, le parole che spiegano la password, per il correttore.
+  // (urlExfil.js); SPIEGA, le parole che spiegano la password, per il correttore. puoDireUnRiservato per la sua prova.
   const SPIEGA = { inizio: INIZIO_SPIEGAZIONE, misura: MISURA, tempo: TEMPO, descrive: DESCRIVE, nonValore: NON_VALORE };
-  global.SN_PAVIMENTO = { SEGNAPOSTO, trova, oscura, oscuraTutto, interiFraVirgolette, SPIEGA, ETICHETTE: ETICHETTA_NUDA, NOMI_CVV, CVV_ALTRE_LINGUE, NOMI_DEL_PIN };
+  global.SN_PAVIMENTO = { SEGNAPOSTO, trova, oscura, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, ETICHETTE: ETICHETTA_NUDA, NOMI_CVV, CVV_ALTRE_LINGUE, NOMI_DEL_PIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_PAVIMENTO;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

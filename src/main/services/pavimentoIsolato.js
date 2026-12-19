@@ -18,7 +18,7 @@ const P = require(workerData.modulo);
 require(workerData.prove).scalda((s) => P.oscura(s));
 parentPort.on('message', ({ id, testi }) => {
   let fuori = null;
-  try { fuori = testi.map((s) => { const x = P.oscura(s); return x === s ? null : x; }); } catch (_) { fuori = null; }
+  try { fuori = testi.map((s) => { const x = P.oscuraRicordata(s); return x === s ? null : x; }); } catch (_) { fuori = null; }
   parentPort.postMessage({ id, fuori });
 });
 `;
@@ -91,7 +91,7 @@ async function oscuraTutto(valore, { thread = nelThread } = {}) {
   let fuori = null;
   try { fuori = await thread(elenco); } catch (_) { fuori = null; }
   const buona = Array.isArray(fuori) && fuori.length === elenco.length && fuori.every((x) => x === null || typeof x === 'string');
-  if (!buona) return P.oscuraTutto(valore);
+  if (!buona) return P.oscuraTutto(valore, P.oscuraRicordata);
   const mappa = new Map();
   elenco.forEach((s, i) => { if (fuori[i] !== null) mappa.set(s, fuori[i]); });
   if (!mappa.size) return valore;
