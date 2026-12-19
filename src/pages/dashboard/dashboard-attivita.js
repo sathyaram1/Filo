@@ -746,7 +746,7 @@
     WIFI: () => 'comandato il Wi-Fi',
     ORDINA_DESKTOP: (n) => (n > 1 ? `sistemato le icone del desktop ${n} volte` : 'sistemato le icone del desktop'),
     BLOCCA_PC: () => 'bloccato il computer',
-    PROGRAMMA_PREDEFINITO: () => 'aperte le App predefinite',
+    PROGRAMMA_PREDEFINITO: () => 'aperto le App predefinite',
     REGISTRA_SCHERMO: (n) => (n > 1 ? `registrato lo schermo ${n} volte` : 'registrato lo schermo'),
     INVIA_FEEDBACK: () => 'preparato una segnalazione',
     PULISCI_TAB: () => 'riordinato le schede',
