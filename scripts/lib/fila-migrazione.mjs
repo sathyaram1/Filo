@@ -33,7 +33,7 @@ export function righeMigrazione(fase, r) {
   return [
     `Migrazione: approvata ${t(r.approvata)}, iniziata ${t(r.inizio)}, finita ${t(r.finita)}, fila accesa ${t(r.accesa)}; ritorni ${t(r.ritorni)}${r.ritorno ? `, ritorno a metà dal ${r.ritorno}` : ''}.`,
     ...(r.conti ? [`All'inizio: ${rigaConti(r.conti)}`] : []),
-    ...(p ? [`Passaggio di lettura: ${t(p.daLeggere)} da leggere, ${t(p.giriAperti)} giri aperti.`] : []),
+    ...(p ? [`Passaggio di lettura: ${t(p.daLeggere)} da leggere, ${t(p.giriAperti)} giri aperti (compiti nati e non chiusi), ${t(p.turniPrenotati)} turni prenotati; lo stato di ognuno: giro.`] : []),
   ];
 }
 
