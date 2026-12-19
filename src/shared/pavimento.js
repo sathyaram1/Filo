@@ -748,7 +748,7 @@
         inizi = d.da.map((i) => inizi[i]);
         fini = d.a.map((j) => fini[j - 1]);
         t = d.testo;
-        if (soloLettere) break;
+        if (!PUO_DIRE_UN_RISERVATO.test(t)) continue;
         for (const x of trova(t, { giro: giro + 1 })) {
           const v = String(x.valore);
           const posti = Number.isInteger(x.inizio) && t.startsWith(v, x.inizio) ? [{ k: x.inizio, n: v.length }] : [];
