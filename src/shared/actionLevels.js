@@ -2034,6 +2034,12 @@
       campo: null,
       describe: () => 'Bloccare il computer',
     },
+    // Costo 1 (#2871): apre una pagina delle impostazioni del sistema, dove sceglie l'utente; niente cambia da solo.
+    PROGRAMMA_PREDEFINITO: {
+      costo: 1,
+      campo: null,
+      describe: () => 'Aprire la scelta del programma per le pagine HTML',
+    },
     // Costo 1 (#2373): la conferma è la scelta dello schermo, che fa sempre l'utente prima che parta qualunque traccia;
     // poi l'indicatore si vede, i file restano sul computer e «Scarta» li toglie. Fermarla non costa: si decide dopo.
     REGISTRA_SCHERMO: {
