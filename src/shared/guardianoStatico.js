@@ -565,7 +565,7 @@
   // entro un paragrafo, anche con una frase in mezzo: un elenco sono due o più codici, ognuno a inizio riga o di numero.
   const PLURALE = /\b(?:codici|codes|chiavi|keys)\b/i;
   const RAGGIO_ELENCO = 400;
-  const A_INIZIO_RIGA = /(?:^|\n)[ \t]*(?:(?:\d{1,3}[.)]|[•·*-])[ \t]*)?$/;
+  const A_INIZIO_RIGA = new RegExp(`(?:^|\\n)[ \\t]*(?:(?:\\d{1,3}[.)]|[${PALLINI}*-])[ \\t]*)?$`);
   function elencoDopo(s, fine, tutti, k) {
     for (; k < tutti.length && tutti[k].i < fine + RAGGIO_ELENCO; k++) {
       if (!A_INIZIO_RIGA.test(s.slice(Math.max(0, tutti[k].i - 12), tutti[k].i))) continue;
