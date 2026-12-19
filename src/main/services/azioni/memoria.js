@@ -279,6 +279,24 @@ async function azioneRimettiChat(action) {
   return { executed: !!c, kept: false, output: { rimessa: !!c } };
 }
 
+// #3031 — il salto di «Vai a questo punto del filo»: la home che l'ha chiesto ci va da sé; da un'altra pagina di Filo
+// (l'Editor) se ne apre una nuova su quel punto, con lo stesso ?evento= del quaderno delle memorie.
+const CASA = /^filo:\/\/(newtab|dashboard)\b/i;
+async function azioneVaiAlFilo(action, { sender }) {
+  const posto = await globalThis.SN_IL_FILO.dove(action.id);
+  if (!posto || posto.tipo !== 'chat') return { executed: false, kept: false, output: { trovata: false } };
+  if (posto.nascosta) return { executed: false, kept: false, output: { nascosta: true } };
+  const wc = sender && sender.wc;
+  if (wc && !wc.isDestroyed() && CASA.test(String(sender?.tab?.url || sender?.url || ''))) {
+    wc.send('filo:broadcast', { type: MSG.FILO_VAI_A, chat: posto.chat, i: posto.i ?? null, app: !!posto.app, ts: posto.ts });
+    return { executed: true, kept: false, output: { aperta: true } };
+  }
+  const win = winOf(sender);
+  if (!win || !win._filoTabs) return { executed: false, kept: false, output: { senzaFinestra: true } };
+  win._filoTabs.openTab(`filo://newtab/?evento=${encodeURIComponent(posto.chat)}`);
+  return { executed: true, kept: false, output: { aperta: true, homeNuova: true } };
+}
+
 async function azioneDimentica(action, { righeDaDimenticare }) {
   if (!righeDaDimenticare.length) {
     return { executed: false, kept: false, output: { dimenticate: [] } };
