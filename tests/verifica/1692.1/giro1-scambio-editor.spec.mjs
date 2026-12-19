@@ -1,5 +1,5 @@
 // Verifica #1692.1 giro 1: lo scambio dell'Editor riaperto dalla Cronologia esce dal contesto del modello con
-// «Chiudi la conversazione» e con /home, non solo con /clear.
+// «Chiudi la conversazione», non solo con /clear (dopo /home lo scambio resta aperto a schermo, e lì vederlo è giusto).
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiamateAlModello, ripristina, chiedi } from '../../helpers/chatFinta.mjs';
 
