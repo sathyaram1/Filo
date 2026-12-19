@@ -27,6 +27,7 @@
     OSSERVA_SCHEDA: ['_titolo'],
     TOGLI_CHAT: ['_titolo'],
     RIMETTI_CHAT: ['_titolo'],
+    VAI_AL_FILO: ['_titolo'],
     CARTA_HOME: ['_nelPiu'],
     BARRA_SITI: ['_nelPiu'],
   };
