@@ -82,3 +82,17 @@ test('una risposta normale non ha né la riga né il bottone', async ({ app }) =
   await expect(casa.locator('.dash-rifiuto')).toHaveCount(0);
   await ripristina(app);
 });
+
+test('spento nelle preferenze: niente riga e niente bottone, e nessuna segnalazione proposta', async ({ app }) => {
+  test.setTimeout(60_000);
+  const casa = await home(app);
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ rifiutoModello: { enabled: false } }));
+  await modelloFinto(app, [{ text: 'Non lo apro, è un sito pirata. [[rifiuto]]' }]);
+  await chiedi(casa, 'apri streamingcommunity');
+  const bolla = casa.locator('.dash-bubble-filo', { hasText: 'Non lo apro' });
+  await expect(bolla).not.toHaveClass(/dash-bubble-streaming/, { timeout: 15_000 });
+  await expect(bolla).not.toContainText('[[rifiuto]]');
+  await expect(casa.locator('.dash-rifiuto')).toHaveCount(0);
+  await expect(bolla.locator('.dash-action-btn')).toHaveCount(0);
+  await ripristina(app);
+});
