@@ -29,14 +29,16 @@
   }
 
   // La voce archiviata: la riga e com'è andata. Quello che nel diario sta su un bottone (la pagina aperta, il file) entra
-  // nel testo, o chi riparte dal gomitolo sa che è successo ma non su cosa.
+  // nel testo, o chi riparte dal gomitolo sa che è successo ma non su cosa. Accanto al bottone la riga è un verbo solo
+  // («Aperta»): fuori dal diario lo sostituisce il nome dell'azione, come nell'hover del nodo.
   function azioneArchiviata(v) {
     const E = global.SN_ESITO;
+    const tipo = String(v.type || '').toUpperCase();
     let riga = null;
     try { riga = E && E.rigaDellaVoce ? E.rigaDellaVoce(v) : null; } catch (_) { riga = null; }
-    let testo = String((riga && (Array.isArray(riga.parti) ? piatto(riga.parti) : riga.testo)) || nomeDelTipo(String(v.type || '').toUpperCase()));
+    let testo = String((riga && (Array.isArray(riga.parti) ? piatto(riga.parti) : riga.testo)) || nomeDelTipo(tipo)).trim();
     const su = (v.link && v.link.url) || (v.file && v.file.percorso) || '';
-    if (su && !testo.includes(su)) testo = `${testo} · ${su}`;
+    if (su && !testo.includes(su)) testo = `${/\s/.test(testo) ? testo : nomeDelTipo(tipo)} · ${su}`;
     const esito = E && (v.esito === E.CHIESTO || v.esito === E.PROPOSTO) ? 'proposta' : (E && v.esito === E.FALLITO ? 'fallita' : 'fatta');
     return { testo, esito };
   }
