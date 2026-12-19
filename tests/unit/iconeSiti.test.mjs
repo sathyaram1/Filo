@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
 const I = require('../../src/main/services/iconeSiti.js');
-const { iconaPer } = require('../../src/main/services/iconaScheda.js');
+const IS = require('../../src/main/services/iconaScheda.js');
+const { iconaPer } = IS;
 
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
 const DATO = `data:image/png;base64,${PNG.toString('base64')}`;
