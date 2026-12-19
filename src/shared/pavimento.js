@@ -16,6 +16,10 @@
   // Le lunghezze di PIN e CVV sono quelle del guardiano, che le usa anche per i numeri accanto in elenco.
   const CIFRE_PIN = global.SN_GUARDIANO_STATICO.cifre('codice');
   const CIFRE_DEL_CVV = global.SN_GUARDIANO_STATICO.cifre('cvv');
+  // I pallini d'elenco sono quelli del guardiano: un elenco solo (#2673.25).
+  const PALLINI = global.SN_GUARDIANO_STATICO.PALLINI;
+  const SOLO_SEGNI_IN_TESTA = new RegExp(`^[\\s${PALLINI}*>–-]*$`);
+  const VOCE_IN_TESTA = new RegExp(`^(?:\\d{1,2}[.)]|[${PALLINI}*-])\\s+`);
   // Quando le parole dopo l'etichetta spiegano la password invece di esserla (spiegaPassword.js).
   if (!global.SN_SPIEGA_PASSWORD && typeof require === 'function') require('./spiegaPassword.js');
   const { NON_VALORE, INIZIO_SPIEGAZIONE, MISURA, TEMPO, DESCRIVE, spiegazione, descrive } = global.SN_SPIEGA_PASSWORD;
