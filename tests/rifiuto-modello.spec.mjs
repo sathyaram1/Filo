@@ -31,9 +31,10 @@ test('un no del modello senza segno: la riga, e il bottone che cerca le parole d
   test.setTimeout(90_000);
   const casa = await home(app);
   await spiaAperture(app);
-  await modelloFinto(app, [{ text: 'Mi dispiace, ma non posso aiutarti ad aprire siti di streaming pirata.' }]);
+  // «non posso accedere» è anche una frase con cui Filo ammette una mancanza: qui la segnalazione non va proposta.
+  await modelloFinto(app, [{ text: 'Mi dispiace, ma non posso accedere a siti di streaming pirata.' }]);
   await chiedi(casa, 'apri streamingcommunity e guarda one piece');
-  const bolla = casa.locator('.dash-bubble-filo', { hasText: 'non posso aiutarti' });
+  const bolla = casa.locator('.dash-bubble-filo', { hasText: 'non posso accedere' });
   await expect(bolla).toBeVisible({ timeout: 15_000 });
   // La risposta finita (non più in streaming) si fotografa prima delle attese: su main la foto è il «prima».
   await expect(bolla).not.toHaveClass(/dash-bubble-streaming/, { timeout: 15_000 });
