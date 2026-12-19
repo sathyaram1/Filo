@@ -898,13 +898,33 @@
     b.title = I18n.t(motivo === 'campi' ? 'menu_chiedi_perche_campi' : motivo === 'leggera' ? 'menu_chiedi_perche_leggera'
       : motivo === 'errore' ? 'menu_chiedi_perche_errore' : 'menu_chiedi_perche');
     b.addEventListener('click', (e) => {
+      // Il clic spende: uno finto del sito non la fa partire.
+      const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
+      if (!vero) return;
       e.stopPropagation();
-      el.classList.remove('sn-menu-inline-chiedi');
+      el.classList.remove('sn-menu-inline-chiedi', 'sn-menu-inline-error');
       el.classList.add('sn-menu-inline-loading');
-      body.textContent = I18n.t('menu_explain_loading');
+      body.textContent = I18n.t(attesa);
       parti();
     });
     body.appendChild(b);
+  }
+
+  // Una sezione partita da sola che non arriva aspetta il clic, senza errore (#3444): l'errore lo vede solo chi l'ha
+  // chiesta, col tasto per rifarla. `rifai` la richiede come chiesta dall'utente.
+  function sezioneNonArrivata(el, body, res, { chiesta, etichetta, rifai, attesa = 'menu_explain_loading' }) {
+    if (!chiesta) { chiediPrima(el, body, etichetta, 'errore', rifai, attesa); return; }
+    el.classList.remove('sn-menu-inline-loading');
+    el.classList.add('sn-menu-inline-error');
+    Popup.scriviErrore(body, res || {}, {
+      dopo: chiudiMenu,
+      riprova: () => {
+        el.classList.remove('sn-menu-inline-error');
+        el.classList.add('sn-menu-inline-loading');
+        body.textContent = I18n.t(attesa);
+        rifai();
+      },
+    });
   }
 
   function buildInlineExplain(selInfo, opts = {}) {
