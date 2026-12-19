@@ -61,7 +61,9 @@ dell'owner che sta nel suo ruolo. A te tocca tenere la fila **fra 150 e 200 lavo
 controllo, al mattino e a ogni battito, conti i lavori in fila (`quanto`, o `stato --fila`), senza rileggere i feedback;
 se sono pochi lanci giri di lettura (`giro lancia`), uno dopo l'altro, finché la fila torna nella fascia o non resta
 niente da giudicare. Quanti e quando lo decidi tu. Ogni giro che promuove cerca anche doppioni e unioni su tutta la
-fila (un secondo agente, SPEC-FILA § 3.6): ti arrivano a numeri nell'esito, e li applica lo stesso `giro applica`. Con la
+fila (un secondo agente, SPEC-FILA § 3.6): ti arrivano a numeri nell'esito, e li applica lo stesso `giro applica`. Un
+originale che un altro giro ha già messo in un pacchetto entra col suo pacchetto; se il pacchetto non si può unire
+adesso, la risposta ti dà il comando per farlo tu. Con la
 fila corta (lavori che possono partire meno dei posti liberi) e niente da giudicare, lanci un giro sul catalogo
 (`giro lancia --catalogo`).
 
