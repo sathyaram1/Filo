@@ -139,4 +139,5 @@ module.exports = {
   bannerDellaScheda,
   nomeDellaScheda,
   refreshProxyRulesAllWindows,
+  apriHome,
 };
