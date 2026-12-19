@@ -66,5 +66,13 @@ test('riaperta dalla Cronologia, poi /home: la conversazione nuova non porta lo 
   await riaperta.locator('#input').fill('/home');
   await riaperta.locator('#input').press('Enter');
   await expect(riaperta.locator('#input')).toHaveValue('');
+  await riaperta.waitForTimeout(1000);
+  const aSchermo = await riaperta.evaluate((x) => {
+    const r = document.querySelector(`#bubbles .dash-riga-app[data-chat="${x}"]`);
+    return { riga: !!r, visibile: !!(r && r.offsetParent), aperta: !!(r && r.classList.contains('dash-riga-app-aperta')),
+      messaggi: [...document.querySelectorAll('.dash-riga-app-msg-filo')].filter((m) => m.offsetParent).length };
+  }, id);
+  console.log('dopo /home, lo scambio a schermo:', JSON.stringify(aSchermo));
+  await riaperta.screenshot({ path: 'tests/.shots/1692.1-dopo-home.png' });
   await nuovaNonLoPorta(app, riaperta, id);
 });
