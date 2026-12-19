@@ -94,12 +94,13 @@ test('l’Aiuto: sotto l’errore c’è «Riprova», col clic e dal tasto destr
   await chiediAllAiuto(editor, 'di cosa parla il capitolo?');
   const errore = editor.locator('.sn-sidebar-msg-assistant.sn-sidebar-msg-error');
   await expect(errore).toHaveCount(1, { timeout: 30_000 });
+  // Prima delle attese sul tasto: su main la stessa schermata, per il confronto.
+  await editor.screenshot({ path: `${SHOTS}/2750-aiuto.png` }).catch(() => {});
   const volte = await volteNellUltima(app, 'di cosa parla il capitolo?');
   const tasto = editor.locator('.sn-sidebar-riprova');
   await expect(tasto).toHaveText('Riprova');
   // Il tasto del rimedio resta, prima di «Riprova», nella stessa riga.
   await expect(editor.locator('.sn-sidebar-choices .sn-sidebar-choice').first()).toHaveText('Apri Uso di Filo');
-  await editor.screenshot({ path: `${SHOTS}/2750-aiuto.png` }).catch(() => {});
   await tasto.click();
   await expect(editor.locator('.sn-sidebar-msg-assistant', { hasText: 'Risposta arrivata.' })).toBeVisible({ timeout: 30_000 });
   await expect(errore).toHaveCount(0);
