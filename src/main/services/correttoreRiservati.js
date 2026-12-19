@@ -134,7 +134,7 @@ function fuoriDalPosto(p, out, annuncio) {
     if (ambigua && (!annunciato || dopoUnCambio)) continue;
     if (LUOGO.test(w) || PREPOSIZIONE.test(w)) { out[i] = true; luogo = 'testa'; continue; }
     const chiude = CHIUSA.test(w) || (!annunciato && PRONOME_DOPO_IL_NOME.test(w)) || (passivo && PARTICIPIO.test(w))
-      || (PARTICIPIO.test(w) && (CHIUSA.test(dopo) || LUOGO.test(dopo))) || (lessico && lessico.descrive(w));
+      || (PARTICIPIO.test(w) && (CHIUSA.test(dopo) || PREPOSIZIONE.test(dopo) || LUOGO.test(dopo))) || (lessico && lessico.descrive(w));
     if (chiude) { out[i] = true; posto = 'chiuso'; continue; }
     if (out[i] || DETERMINA.test(w) || DI.test(w) || AUSILIARE.test(w) || (salta && salta.test(w))) continue;
     if (w.length < 3) { out[i] = true; posto = 'chiuso'; continue; }
