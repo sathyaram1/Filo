@@ -895,30 +895,29 @@
   const CAMPO_IN_TESTA = /^[^\s:：]{1,30}[:：](?:\s|$)/;
   // Nelle parole anche i simboli di una password («la casa al mare 77!»), non il punto di domanda di una frase.
   const PAROLA_DI_FRASE = /^[\p{L}\p{N}'’!@#$%^&*+=~_-]+[.,;:]?$/u;
-  // `tutta`: la frase senza la nota in fondo. Le virgolette intorno («Password: «casa mia al mare»») non sono della
-  // password (#1403.27). `quoted`: il valore fra virgolette, di qualunque segno; senza, solo parole di una frase.
-  function frasePassword(tutta, { forma = false } = {}) {
+  // La frase senza la nota in fondo; le virgolette intorno («Password: «casa mia al mare»») non sono della password
+  // (#1403.27). Sulla riga sotto l'etichetta sola (`sotto`) viene spesso testo qualunque («Te la mando dopo», i passi per
+  // cambiarla): lì conta fra virgolette, con qualunque segno, o con la forma di una password (#2673.25).
+  function frasePassword(riga, sotto = false) {
+    const tutta = senzaNota(` ${riga}`).trim();
     const q = tutta.match(SOLO_FRA_VIRGOLETTE);
-    const v = q ? q[3].trim() : tutta;
-    const parole = v.split(/\s+/);
-    if (FINE_VALORE.test(v) || parole.length < 2 || v.startsWith('[') || v.includes(SEGNAPOSTO) || spiegazione(parole)) return '';
-    if (q) return parole.length <= PAROLE_FRA_VIRGOLETTE ? v : '';
-    if (parole.some((p) => !PAROLA_DI_FRASE.test(p)) || formaVicina(parole[0]) || (forma && !FORMA_FORTE(v))) return '';
+    const v = q ? q[3] : tutta;
+    const parole = v.trim().split(/\s+/);
+    if (FINE_VALORE.test(v) || parole.length < 2 || v.startsWith('[') || spiegazione(parole)) return '';
+    if (q && sotto) return parole.length <= PAROLE_FRA_VIRGOLETTE ? v : '';
+    if (parole.some((p) => !PAROLA_DI_FRASE.test(p)) || formaVicina(parole[0]) || (sotto && !FORMA_FORTE(v))) return '';
     return v.replace(/[.,;:]+$/, '');
   }
   function fraseDopo(s, out) {
     for (const m of s.matchAll(FRASE_DOPO)) {
-      const q = SOLO_FRA_VIRGOLETTE.test(senzaNota(` ${m[1]}`).trim());
-      const v = q ? '' : frasePassword(senzaNota(` ${m[1]}`).trim());
+      const v = frasePassword(m[1]);
       if (v) out.push({ valore: v, regola: 'password' });
     }
   }
-  // La frase sulla riga sotto l'etichetta sola, la stessa riga della parola (rigaSotto): lì viene spesso testo qualunque
-  // («Te la mando dopo», i passi per cambiarla), e conta solo fra virgolette o con la forma di una password (#2673.25).
+  // La riga sotto è quella della parola sola (rigaSotto), dopo le righe vuote e i bottoni.
   function fraseSotto(riga, out) {
-    const tutta = senzaNota(` ${riga}`).trim();
-    if (CAMPO_IN_TESTA.test(tutta) || NOMINA_ETICHETTA.test(tutta)) return;
-    const v = frasePassword(tutta, { forma: true });
+    if (CAMPO_IN_TESTA.test(riga.trim()) || NOMINA_ETICHETTA.test(riga)) return;
+    const v = frasePassword(riga, true);
     if (v) out.push({ valore: v, regola: 'password' });
   }
 
