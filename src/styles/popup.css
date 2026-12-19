@@ -111,7 +111,7 @@
 .sn-msg-muted .sn-msg-text { color: var(--sn-muted); }
 .sn-msg-error .sn-msg-text { color: var(--sn-error); }
 
-.sn-msg-rimedio {
+.sn-msg-rimedio, .sn-msg-riprova {
   all: unset;
   cursor: pointer;
   /* Su una riga sua: attaccato in coda alla frase sembrava una parola in più. */
