@@ -53,7 +53,7 @@ async function nuovaNonLoPorta(app, riaperta, id) {
 test('riaperta dalla Cronologia, chiusa con «Chiudi la conversazione»: la conversazione nuova non porta lo scambio dell’Editor', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   const id = 'editor-chiudi';
-  const riaperta = await riapertaERiassunta(app, openTab, id);
+  const riaperta = await riapertaERiassunta(app, openTab, id, GIA_QUI, 'Sei già qui');
   await riaperta.locator('.dash-action-btn', { hasText: 'Chiudi la conversazione' }).last().click();
   await expect(riaperta.locator('.dash-action-btn', { hasText: 'Conversazione chiusa' }).last()).toBeVisible({ timeout: 10_000 });
   await nuovaNonLoPorta(app, riaperta, id);
