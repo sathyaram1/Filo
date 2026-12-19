@@ -167,6 +167,15 @@ function dichiarateDalSito(ses, pagina) {
   }).then((r) => ({ candidati: [], ...r }));
 }
 
+// L'icona dichiarata dalla home `pagina` (con la barra finale) per chi non l'ha trovata a /favicon.ico, che non si richiede:
+// la regola sola per le voci salvate (iconeVecchie.js) e per i siti suggeriti (iconeSiti.js, #2950).
+async function iconaDallaHome(ses, pagina, { dichiarate = dichiarateDalSito, chiedi = (lista) => iconaPer(ses, lista, { cookie: false }) } = {}) {
+  const d = await dichiarate(ses, pagina);
+  const nuove = (d.candidati || []).filter((u) => u !== `${pagina}favicon.ico`);
+  const r = nuove.length ? await chiedi(nuove) : {};
+  return { dato: r.dato || '', passeggero: !!d.passeggero || !!r.passeggero };
+}
+
 // Una pagina web può dichiarare come icona un indirizzo qualunque: file: e i protocolli interni non si seguono.
 function bytesDi(ses, url, { interna, cookie, sonda }) {
   const schema = /^([a-z][a-z0-9+.-]*):/i.exec(url)?.[1]?.toLowerCase() || '';
