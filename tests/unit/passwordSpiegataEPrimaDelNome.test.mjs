@@ -94,8 +94,9 @@ test('una password di sole lettere si toglie ancora, col dizionario e senza', as
       ['ho cambiato la password in gattonero', 'gattonero'], ['la password è diventata gattonero', 'gattonero'],
       ['la password è stata cambiata in gattonero', 'gattonero'], ['the password has been changed to sunflower', 'sunflower'],
       ['la password è gattonero, segnatela', 'gattonero'], ['gattonero è la password', 'gattonero'],
-      ['usa gattonero come password', 'gattonero'],
-    ]) assert.equal(await alCorrettore(f, { dizionario }), f.replace(v, S), `${dizionario ? 'con' : 'senza'} dizionario: ${f}`);
+      ['usa gattonero come password', 'gattonero'], ['la password del wifi è sul retro gattonero', 'gattonero'],
+      ['la password scade tra 30 giorni gattonero', 'gattonero'], ['la password è in fondo gattonero', 'gattonero'],
+    ])assert.equal(await alCorrettore(f, { dizionario }), f.replace(v, S), `${dizionario ? 'con' : 'senza'} dizionario: ${f}`);
     const alternativa = await alCorrettore('la password è gattonero oppure tramonto', { dizionario });
     assert.ok(!/gattonero|tramonto/.test(alternativa), alternativa);
   }
