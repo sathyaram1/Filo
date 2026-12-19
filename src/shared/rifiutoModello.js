@@ -103,5 +103,4 @@
   }
 
   global.SN_RIFIUTO_MODELLO = { RIGA, nascondi, eRifiuto, uscita, leggi, perIlDisco, indirizzoScritto };
-  if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_RIFIUTO_MODELLO;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
