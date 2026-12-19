@@ -422,7 +422,7 @@ const restaConnessoMethods = {
   },
 
   // Riuscito vuol dire: nessun campo password in vista sul sito, e il sito si è segnato un accesso (dopo una
-  // finestrella lo dice già come si è chiusa).
+  // finestrella l'ha già detto _esitoFinestrella).
   async _accessoVerifica(tab) {
     const a = tab && tab._accesso;
     if (!a || !this.tabs.includes(tab)) return;
