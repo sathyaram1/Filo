@@ -989,6 +989,7 @@
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
       case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione($('menuRigheSelezione').value);
       case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
+      case 'rifiutoModello.enabled': return $('rifiutoModello').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
       case 'letturaPagineAccessi': return accessiLettura($('letturaPagineAccessi').value);
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
