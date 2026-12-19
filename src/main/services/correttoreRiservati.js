@@ -73,8 +73,50 @@ function coperte(parole) {
       i = fine - 1;
     }
   }
+  fuoriDalPosto(p, out, annuncio);
   coperteDi.set(parole, out);
   return out;
+}
+
+// Il posto del valore (#2695.6): dopo l'annuncio, o subito dopo il nome, la prima parola che non descrive la password.
+// Lì una preposizione, un pronome o una negazione dicono che la frase spiega («è in cucina», «la sa Marco», «ti arriva
+// per email»), e fino al prossimo annuncio nessuna parola è il valore; così un aggettivo o un participio che il
+// dizionario conosce («è complessa», «è memorizzata»). Dopo il valore una congiunzione apre un'altra frase («ma cambiala»).
+// Subito dopo il nome «in», «a», «to», «con» no: «ho cambiato la password in gattonero» lo presenta.
+const CHIUSA = /^(?:in|a|ad|to|con|with|da|entro|verso|tra|fra|at|by|via|into|within|until|from|al|allo|alla|ai|agli|alle|col|coi|ti|ci|si|mi|vi|ce|ne|te|me|se|gli|glie\p{L}*|non|not|mai|never|no)$/u;
+const AMBIGUA_DOPO_IL_NOME = /^(?:in|a|ad|to|con|with)$/u;
+const CONGIUNZIONE = /^(?:ma|però|pero|e|ed|o|oppure|but|and|or|then|poi|quindi|perché|perche|because|so)$/u;
+const PRONOME_DOPO_IL_NOME = /^(?:la|lo|le|li|l['’]\p{L}*)$/u;
+const PASSIVO = /^(?:stat[oaie]|been|été|sido|worden)$/u;
+const PARTICIPIO = /^\p{L}{2,}(?:[aiu]t[oaie]|ed)$/u;
+const MODO = /^(?:fretta|tempo|anticipo|ritardo|corso|attesa|automatico|chiaro)$/u;
+let salta = null;
+function fuoriDalPosto(p, out, annuncio) {
+  const G = globalThis.SN_GUARDIANO_STATICO;
+  if (!salta && G) salta = new RegExp(`^(?:${G.AVVERBI}|${G.AVVERBIO}|${G.MODALI})$`, 'u');
+  let posto = 'attesa';
+  let annunciato = false;
+  let passivo = false;
+  for (let i = 0; i < p.length; i++) {
+    const w = p[i];
+    if (RT().PRESENTA_DATO.has(w)) { posto = 'attesa'; annunciato = true; continue; }
+    if (annuncio(i)) { posto = 'attesa'; annunciato = true; }
+    if (posto === 'chiuso') { out[i] = true; continue; }
+    if (posto === 'valore') {
+      if (CONGIUNZIONE.test(w)) { out[i] = true; posto = 'chiuso'; }
+      continue;
+    }
+    if (/\d/.test(w)) { posto = 'valore'; continue; }
+    const dopo = p[i + 1] || '';
+    const chiude = (CHIUSA.test(w) && (annunciato || !AMBIGUA_DOPO_IL_NOME.test(w) || MODO.test(dopo)))
+      || LUOGO.test(w) || (!annunciato && PRONOME_DOPO_IL_NOME.test(w)) || (passivo && PARTICIPIO.test(w))
+      || (PARTICIPIO.test(w) && (CHIUSA.test(dopo) || LUOGO.test(dopo))) || (lessico && lessico.descrive(w));
+    if (chiude) { out[i] = true; posto = 'chiuso'; continue; }
+    if (PASSIVO.test(w)) passivo = true;
+    if (out[i] || DETERMINA.test(w) || DI.test(w) || (salta && salta.test(w))) continue;
+    if (w.length < 3) { out[i] = true; posto = 'chiuso'; continue; }
+    posto = 'valore';
+  }
 }
 function spiega(parole, k) {
   if (!PAV().SPIEGA || !RT().PRESENTA_DATO) return false;
