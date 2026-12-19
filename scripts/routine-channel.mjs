@@ -185,6 +185,7 @@ import { consegnaIgnotaPrima, dimenticaConsegnaIgnota, fileConsegneIgnote, ricor
 import { MOTIVO_IN_PROVA, serverVeroInProva } from './lib/server-vero-in-prova.mjs';
 import { INTENTI_DA_FILE, commitGiaFatti, datiDaFile } from './lib/piano-e-pagina.mjs';
 import '../src/shared/feedbackPublicView.js';
+import '../src/shared/consegna.js';
 
 // La radice del checkout, con lo stesso ripiego di dispatch: i marcatori del
 // giro (biglietto, battito) stanno lì dentro, e chi lavora in una cartella di
