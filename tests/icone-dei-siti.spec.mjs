@@ -179,6 +179,8 @@ test('la riga di un sito che si sta aprendo prende l\'icona appena la scheda la 
       if (u.hostname.replace(/^www\./, '') !== 'lento.test') return globalThis.__reteChiusa.resto(req);
       if (u.pathname === '/icona.png') return new Response(Buffer.from(blu, 'base64'), { headers: { 'content-type': 'image/png' } });
       if (u.pathname === '/favicon.ico') return new Response('no', { status: 404 });
+      // La home non dichiara l'icona (#2950): qui deve arrivare dalla scheda.
+      if (u.pathname === '/') return new Response('<!doctype html><title>Lento</title>', { headers: { 'content-type': 'text/html; charset=utf-8' } });
       // La pagina arriva dopo un attimo, come un sito vero: la riga della chat è già disegnata.
       return new Promise((ok) => setTimeout(() => ok(new Response(
         '<!doctype html><html><head><meta charset="utf-8"><title>Lento</title><link rel="icon" href="/icona.png"></head><body>s</body></html>',
