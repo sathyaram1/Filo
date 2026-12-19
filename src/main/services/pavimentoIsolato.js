@@ -72,6 +72,12 @@ function nelThread(testi) {
   });
 }
 
+// Acceso dopo l'avvio (main.js), così la prima chiamata a un modello non aspetta che le regole si compilino.
+// Risponde quando il thread ha finito di scaldarsi: i messaggi li legge solo dopo.
+function prepara() {
+  return nelThread([]);
+}
+
 const pavimento = () => globalThis.SN_PAVIMENTO || require(MODULO);
 
 // Come SN_PAVIMENTO.oscuraTutto (stesso oggetto se non c'è niente da togliere), senza tenere il processo principale.
@@ -92,4 +98,4 @@ async function oscuraTutto(valore, { thread = nelThread } = {}) {
   return P.oscuraTutto(valore, (s) => (mappa.has(s) ? mappa.get(s) : s));
 }
 
-module.exports = { oscuraTutto, TEMPO_MAX_MS };
+module.exports = { oscuraTutto, prepara, TEMPO_MAX_MS };
