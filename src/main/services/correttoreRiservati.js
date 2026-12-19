@@ -109,9 +109,10 @@ function fuoriDalPosto(p, out, annuncio) {
     if (annuncio(i)) { posto = 'attesa'; annunciato = true; }
     if (posto === 'chiuso') { out[i] = true; continue; }
     if (posto === 'valore') {
-      if (CONGIUNZIONE.test(w)) { out[i] = true; posto = 'chiuso'; }
+      if (CONGIUNZIONE.test(w)) { out[i] = true; posto = 'attesa'; }
       continue;
     }
+    if (CON_PRONOME.test(w) && CONGIUNZIONE.test(p[i - 1] || '')) { out[i] = true; posto = 'chiuso'; continue; }
     if (/\d/.test(w)) { posto = 'valore'; continue; }
     const dopo = p[i + 1] || '';
     // «è diventata gattonero», «è stata cambiata in gattonero»: il verbo di cambio annuncia il valore, non lo descrive.
