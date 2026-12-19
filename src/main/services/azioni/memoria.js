@@ -16,6 +16,8 @@ const { cancellaChatPerSempre, nascondiChat } = require('../archivioChat');
 const { saveOnboarding } = require('../intervista');
 const { finestreDeiModelli } = require('../turnoChat');
 const { daPaginaNonDiFilo } = require('../handlers/origine');
+const { winOf } = require('../handlersComuni');
+const { MSG } = globalThis.SN_MSG;
 const { bersagliMostrati, perSempreDetto, testoDiAltriNelleAzioni } = require('../porteUscita');
 
 async function azioneSalvaAppunto(action) {
