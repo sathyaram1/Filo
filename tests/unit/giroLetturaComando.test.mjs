@@ -272,7 +272,7 @@ test('#3321 giro: i giri lanciati coi loro stati, un giro chiuso senza esito si 
   assert.equal(stato.codice, 0, stato.testo);
   assert.match(stato.testo, /Giri aperti: 3 \(compiti del giro nati e non chiusi\)\./);
   assert.match(stato.testo, /C-11882, nato il 2026-12-16T21:30:00\.000Z: al lavoro, biglietto preso da 52 min, ultimo battito 3 min fa; 1 tentativo; nessun esito consegnato\./);
-  assert.match(stato.testo, /C-11883, nato il [^:]+:00\.000Z: aspetta un biglietto; 0 tentativi;/);
+  assert.match(stato.testo, /C-11883, nato il 2026-12-16T21:32:00\.000Z: aspetta un biglietto; 0 tentativi;/);
   assert.match(stato.testo, /C-11884, .*fermo per un guasto, finché non lo sblocchi; 1 tentativo, 1 guasto;/);
   assert.match(stato.testo, /C-11871, .*chiuso il 2026-12-16T20:30:00\.000Z \(rapporto consegnato\); 1 tentativo; nessun esito consegnato\./);
   assert.match(stato.testo, /C-11870, .*esito g-uno da applicare\./);
