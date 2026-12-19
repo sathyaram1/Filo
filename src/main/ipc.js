@@ -577,7 +577,8 @@ function registerIpcHandlers() {
         }));
         send('done', { ...result });
       } catch (err) {
-        if (!err || err.code !== 'CHIEDI_PRIMA') console.warn('[Filo IPC] stream error', requestId, err);
+        if (anticipata) Sospesi.fallita(action, err);
+        if (!err || (err.code !== 'CHIEDI_PRIMA' && err.code !== Sospesi.risposta().code)) console.warn('[Filo IPC] stream error', requestId, err);
         // Lo stream dice quello che dice la risposta di `filo:message`: senza
         // status, fornitore e frase già scritta chi mostra l'errore non può
         // ricomporlo e finisce per stampare la riga grezza del servizio (#663).
