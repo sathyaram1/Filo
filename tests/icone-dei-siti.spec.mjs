@@ -15,7 +15,8 @@ const PNG_ROSSO = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4Y
 const PNG_BLU = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQCDgBAAHkAUEYgvCnAAAAAElFTkSuQmCC';
 const dato = (b64) => `data:image/png;base64,${b64}`;
 
-// sito-con-icona.test ha solo /favicon.ico; scheda.test dichiara la sua icona in un altro indirizzo; senza-icona.test niente.
+// sito-con-icona.test ha solo /favicon.ico; scheda.test e altrove.test dichiarano la loro icona in un altro indirizzo;
+// senza-icona.test niente.
 async function sitiFinti(app) {
   await chiudiLaRete(app);
   await app.evaluate(({ session }, { rosso, blu }) => {
