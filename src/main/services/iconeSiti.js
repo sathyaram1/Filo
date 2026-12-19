@@ -51,7 +51,7 @@ function copieDi(voci) {
 const Vecchie = () => require('./iconeVecchie');
 
 function crea({
-  adesso = () => Date.now(), iconaPer = IconaScheda.iconaPer, leggiCopia = Copie.comeDato,
+  adesso = () => Date.now(), iconaPer = IconaScheda.iconaPer, dallaHome = IconaScheda.iconaDallaHome, leggiCopia = Copie.comeDato,
   completaVoci = () => Vecchie().completa(), daChiedere = (v) => Vecchie().daChiedere(v), regole = ProxyTab.leggiRegole,
 } = {}) {
   const ricordate = new Map();
