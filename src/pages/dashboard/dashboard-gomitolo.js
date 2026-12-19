@@ -12,21 +12,15 @@
   // Le conversazioni chiuse lette dal main, per conversazione: il gomitolo di una vecchia porta la sua, non quella aperta.
   const lette = new Map();
 
-  // Un'azione come la racconta la sua riga del diario, con com'è andata.
+  // Un'azione della conversazione aperta passa dalla stessa voce che l'archivio salva: com'è andata la decide una regola
+  // sola (src/shared/esitoAzione.js), a caldo come riaperta.
   function azione(a) {
     const tipo = String((a && a.type) || '').toUpperCase();
     if (!tipo || tipo === 'DICHIARA_USCITE') return null;
-    const Att = global.SN_DASH_ATTIVITA;
-    let row = null;
-    try { row = Att && Att.activityRowFor ? Att.activityRowFor(a) : null; } catch (_) { row = null; }
-    let testo = '';
-    if (row) testo = Array.isArray(row.parti) ? piatto(row.parti) : (Array.isArray(row.text) ? piatto(row.text) : String(row.text || ''));
-    if (!testo.trim()) testo = nomeDelTipo(tipo);
-    let esito = 'fatta';
-    if ((row && row.failed) || tipo === 'FERMATA') esito = 'fallita';
-    else if (a._confirm && a._executed !== true) esito = 'proposta';
-    else if (a._executed === false) esito = 'fallita';
-    return { testo, esito };
+    const E = global.SN_ESITO;
+    let v = null;
+    try { v = E && E.voceArchivio ? E.voceArchivio(a) : null; } catch (_) { v = null; }
+    return v ? azioneArchiviata(v) : null;
   }
   const piatto = (p) => (global.SN_ESITO && global.SN_ESITO.piatto ? global.SN_ESITO.piatto(p) : '');
   function nomeDelTipo(tipo) {
@@ -34,14 +28,17 @@
     return t ? t[0] : tipo.toLowerCase().replace(/_/g, ' ');
   }
 
-  // Una conversazione riaperta tiene gli esiti archiviati, non le azioni intere: la riga e com'è andata vengono da lì.
+  // La voce archiviata: la riga e com'è andata. Quello che nel diario sta su un bottone (la pagina aperta, il file) entra
+  // nel testo, o chi riparte dal gomitolo sa che è successo ma non su cosa.
   function azioneArchiviata(v) {
     const E = global.SN_ESITO;
     let riga = null;
     try { riga = E && E.rigaDellaVoce ? E.rigaDellaVoce(v) : null; } catch (_) { riga = null; }
-    const testo = (riga && (Array.isArray(riga.parti) ? piatto(riga.parti) : riga.testo)) || nomeDelTipo(String(v.type || '').toUpperCase());
+    let testo = String((riga && (Array.isArray(riga.parti) ? piatto(riga.parti) : riga.testo)) || nomeDelTipo(String(v.type || '').toUpperCase()));
+    const su = (v.link && v.link.url) || (v.file && v.file.percorso) || '';
+    if (su && !testo.includes(su)) testo = `${testo} · ${su}`;
     const esito = E && (v.esito === E.CHIESTO || v.esito === E.PROPOSTO) ? 'proposta' : (E && v.esito === E.FALLITO ? 'fallita' : 'fatta');
-    return { testo: String(testo || ''), esito };
+    return { testo, esito };
   }
 
   // La storia della chat (`{ role, text, actions?, esiti? }`) nella forma del carico; le righe interne non le ha scritte nessuno.
