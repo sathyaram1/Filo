@@ -61,6 +61,7 @@
     TOGLI_CHAT: 'trash',
     ELIMINA_FILE: 'trash',
     RIMETTI_CHAT: 'restore',
+    VAI_AL_FILO: 'filoLogo',
     CORREGGI_MEMORIA: 'pencil',
     LEGGI_MEMORIA: 'readDocument',
     CANCELLA_PAGINE: 'eraser',
