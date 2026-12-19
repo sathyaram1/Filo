@@ -650,10 +650,14 @@
   const tokenCasuale = (v) => /[A-Za-z]/.test(v) && (/\d/.test(v) || (/[a-z]/.test(v) && /[A-Z]/.test(v)));
   const FORMA_LETTA = { token: tokenCasuale, password: sembraPassword };
   // Il segno di una frase in coda a una parola («sbagliata!», «rubata!!», «Ciao?») non le dà la forma di una password
-  // (#2716, #2678.20): un posto solo per uscite e pavimento.
-  const senzaSegnoDiFrase = (v) => String(v || '').replace(/[!?¡¿…]+$/u, '');
+  // (#2716, #2678.20): un posto solo per uscite e pavimento. Per la forma (`forma`) vale solo dopo una parola minuscola:
+  // «Juventus!», maiuscola e segno, è la forma più comune di una password (#3353.1).
+  const senzaSegnoDiFrase = (v, { forma = false } = {}) => {
+    const s = String(v || '');
+    return forma && /\p{Lu}/u.test(s) ? s : s.replace(/[!?¡¿…]+$/u, '');
+  };
   function passwordInUscita(v) {
-    const s = senzaSegnoDiFrase(v);
+    const s = senzaSegnoDiFrase(v, { forma: true });
     // Le lettere di ogni alfabeto sono lettere: «неверный» (sbagliata) dopo l'etichetta è una parola, non una password.
     return s.length >= 4 && (/[0-9]/.test(s) || /[^\p{L}\p{N}]/u.test(s) || (/\p{Ll}/u.test(s) && /\p{Lu}/u.test(s.slice(1))));
   }
