@@ -74,7 +74,7 @@ test('spiegazione partita da sola e rifiutata: niente rosso, «Spiega» la chied
   await expect(sezione).not.toHaveClass(/sn-menu-inline-loading/, { timeout: 20_000 });
   await page.waitForTimeout(400);
   // Prima delle asserzioni: su main la stessa foto mostra il rosso di prima.
-  await page.screenshot({ path: `${SHOTS}/3444-anticipo-fallito.png` }).catch(() => {});
+  await foto(page, '3444-anticipo-fallito');
   await expect(tasto).toBeVisible();
   await expect(tasto).toHaveText('Spiega');
   await expect(sezione).not.toHaveClass(/sn-menu-inline-error/);
