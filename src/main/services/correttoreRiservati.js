@@ -100,8 +100,11 @@ function fuoriDalPosto(p, out, annuncio) {
   let posto = 'attesa';
   let annunciato = false;
   let passivo = false;
+  let cambiata = false;
   for (let i = 0; i < p.length; i++) {
     const w = p[i];
+    const dopoUnCambio = cambiata;
+    cambiata = false;
     if (RT().PRESENTA_DATO.has(w)) { posto = 'attesa'; annunciato = true; continue; }
     if (annuncio(i)) { posto = 'attesa'; annunciato = true; }
     if (posto === 'chiuso') { out[i] = true; continue; }
@@ -111,7 +114,11 @@ function fuoriDalPosto(p, out, annuncio) {
     }
     if (/\d/.test(w)) { posto = 'valore'; continue; }
     const dopo = p[i + 1] || '';
-    const chiude = (CHIUSA.test(w) && (annunciato || !AMBIGUA_DOPO_IL_NOME.test(w) || MODO.test(dopo)))
+    // «è diventata gattonero», «è stata cambiata in gattonero»: il verbo di cambio annuncia il valore, non lo descrive.
+    if (CAMBIO().test(w)) { annunciato = true; cambiata = true; continue; }
+    const ambigua = AMBIGUA_DOPO_IL_NOME.test(w) && !MODO.test(dopo);
+    if (ambigua && (!annunciato || dopoUnCambio)) continue;
+    const chiude = (CHIUSA.test(w) && !ambigua) || (CHIUSA.test(w) && annunciato)
       || LUOGO.test(w) || (!annunciato && PRONOME_DOPO_IL_NOME.test(w)) || (passivo && PARTICIPIO.test(w))
       || (PARTICIPIO.test(w) && (CHIUSA.test(dopo) || LUOGO.test(dopo))) || (lessico && lessico.descrive(w));
     if (chiude) { out[i] = true; posto = 'chiuso'; continue; }
