@@ -28,11 +28,35 @@ test('diagnosi', async ({ app, openTab, testServer }) => {
     return out;
   }, img);
   console.log('PASSI', JSON.stringify(passi, null, 1));
-  const main = await app.evaluate(async ({ clipboard, ClipboardItem }) => {
-    try {
-      await clipboard.write([new ClipboardItem({ 'image/png': new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVQImWP8z8DwnwEJMDKgAQYGAH8IBAFwbpVFAAAAAElFTkSuQmCC', 'base64')], { type: 'image/png' }) })]);
-      return 'ok ' + await clipboard.has('image/png') + ' ' + typeof ClipboardItem;
-    } catch (e) { return 'err ' + e; }
+  const main = await app.evaluate(async ({ clipboard, ClipboardItem, nativeImage }) => {
+    const out = [];
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVQImWP8z8DwnwEJMDKgAQYGAH8IBAFwbpVFAAAAAElFTkSuQmCC', 'base64');
+    const stato = async (n) => {
+      let tipi = [];
+      try { tipi = (await clipboard.read()).map((v) => v.types.join('+')); } catch (e) { tipi = ['readerr ' + e]; }
+      out.push(n + ' has=' + await clipboard.has('image/png') + ' read=' + JSON.stringify(tipi));
+    };
+    out.push('metodi ' + Object.keys(clipboard).join(','));
+    const prove = {
+      blob: () => clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]),
+      promessa: () => clipboard.write([new ClipboardItem({ 'image/png': Promise.resolve(new Blob([png], { type: 'image/png' })) })]),
+      grande: () => {
+        const img = nativeImage.createFromBuffer(png).resize({ width: 64, height: 64 });
+        return clipboard.write([new ClipboardItem({ 'image/png': new Blob([img.toPNG()], { type: 'image/png' }) })]);
+      },
+      testo: () => clipboard.write([new ClipboardItem({ 'text/plain': new Blob(['ciao'], { type: 'text/plain' }), 'text/html': new Blob(['<b>ciao</b>'], { type: 'text/html' }) })]),
+    };
+    for (const [n, f] of Object.entries(prove)) {
+      await clipboard.clear();
+      try { await f(); } catch (e) { out.push(n + ' err ' + e); }
+      await stato(n);
+    }
+    if (typeof clipboard.writeImage === 'function') {
+      await clipboard.clear();
+      clipboard.writeImage(nativeImage.createFromBuffer(png));
+      await stato('writeImage');
+    }
+    return out;
   });
   console.log('MAIN', main);
   expect(1).toBe(1);
