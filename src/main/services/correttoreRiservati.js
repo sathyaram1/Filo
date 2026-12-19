@@ -108,8 +108,8 @@ function fuoriDalPosto(p, out, annuncio) {
     const w = p[i];
     const dopoUnCambio = cambiata;
     cambiata = false;
-    if (RT().PRESENTA_DATO.has(w)) { posto = 'attesa'; annunciato = true; continue; }
-    if (annuncio(i)) { posto = 'attesa'; annunciato = true; }
+    if (RT().PRESENTA_DATO.has(w)) { posto = 'attesa'; annunciato = true; luogo = false; continue; }
+    if (annuncio(i)) { posto = 'attesa'; annunciato = true; luogo = false; }
     if (posto === 'chiuso') { out[i] = true; continue; }
     if (posto === 'valore') {
       if (CONGIUNZIONE.test(w)) { out[i] = true; posto = 'attesa'; }
