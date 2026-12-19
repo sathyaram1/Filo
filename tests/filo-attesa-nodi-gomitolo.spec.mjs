@@ -174,3 +174,100 @@ test('il gomitolo trascinato porta la conversazione intera in un\'altra chat, e 
   await expect(cp.locator('#riferimenti')).toContainText('Utente: metti il tema scuro e aprimi gli orari dei treni');
   await expect(cp.locator('#riferimenti')).not.toContainText('riparti da qui');
 });
+
+// Preso il gomitolo, lasciato `dove` nella stessa pagina (un selettore) o da nessuna parte: torna il gettone e il testo.
+const prendiELascia = (page, dove) => page.evaluate(async (dove) => {
+  const dt = new DataTransfer();
+  const h = document.querySelector('.dash-activity[data-phase="done"] > .dash-activity-head');
+  h.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+  h.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  await new Promise((r) => setTimeout(r, 300));
+  const out = { gettone: dt.getData('application/x-filo-riferimento'), testo: dt.getData('text/plain') };
+  for (const sel of dove ? [dove] : []) {
+    const t = document.querySelector(sel);
+    t.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    t.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  }
+  h.dispatchEvent(new DragEvent('dragend', { bubbles: true }));
+  return out;
+}, dove);
+const GETTONE = /· \d+ messaggi · 3 azioni/;
+
+test('il gomitolo sulla sua chat non entra; sulla conversazione di un\'altra chat sì, come sulla casella', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await lavoroFatto(app, page);
+  for (const dove of ['.dash-bubbles', '#inputForm']) await prendiELascia(page, dove);
+  await page.waitForTimeout(800);
+  await expect(page.locator('#inputForm').getByText(GETTONE)).toHaveCount(0);
+  expect(await page.locator('#input').inputValue()).toBe('');
+
+  const preso = await prendiELascia(page, null);
+  const altra = await openTab('filo://newtab/');
+  await expect(altra.locator('#input')).toBeVisible();
+  await altra.evaluate(({ gettone, testo }) => {
+    const dt = new DataTransfer();
+    dt.setData('application/x-filo-riferimento', gettone);
+    dt.setData('text/plain', testo);
+    const t = document.querySelector('.dash-bubbles');
+    t.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    t.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  }, preso);
+  await expect(altra.locator('#inputForm').getByText(GETTONE)).toBeVisible({ timeout: 10_000 });
+  expect(await altra.locator('#input').inputValue()).toBe('');
+});
+
+test('il gomitolo tenuto sopra un\'altra scheda la apre: arriva all\'Editor con una finestra sola', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const ed = await openTab(EDITOR);
+  await expect(ed.locator('#doc')).toBeVisible();
+  await shell.locator('.tab').first().click();
+  await expect(shell.locator('.tab').first()).toHaveClass(/active/);
+  const scheda = shell.locator('.tab').nth(1);
+  const b = await scheda.boundingBox();
+  const x = b.x + b.width / 2;
+  const y = b.y + b.height / 2;
+  // Eventi di trascinamento veri sulla fila delle schede (quelli costruiti da una pagina la fila li ignora).
+  const cdp = await app.context().newCDPSession(shell);
+  const drag = (type, data, dx = 0) => cdp.send('Input.dispatchDragEvent', { type, x: x + dx, y, data });
+  // Un collegamento no: sulla scheda lo porta lì al rilascio, e passandoci sopra non la apre.
+  const link = { items: [{ mimeType: 'text/uri-list', data: 'https://example.com/' }], dragOperationsMask: 7 };
+  await drag('dragEnter', link);
+  for (let i = 0; i < 6; i++) { await drag('dragOver', link, i % 2); await shell.waitForTimeout(150); }
+  await expect(scheda).toHaveClass(/link-sopra/);
+  await expect(scheda).not.toHaveClass(/active/);
+  await drag('dragCancel', link).catch(() => {});
+  const gomitolo = { items: [{ mimeType: 'application/x-filo-riferimento', data: 'gettone' }, { mimeType: 'text/plain', data: 'Cosa ha fatto Filo' }], dragOperationsMask: 1 };
+  await drag('dragEnter', gomitolo);
+  for (let i = 0; i < 12; i++) { await drag('dragOver', gomitolo, i % 2); await shell.waitForTimeout(150); }
+  await expect(scheda).toHaveClass(/active/, { timeout: 3_000 });
+  await drag('dragCancel', gomitolo).catch(() => {});
+});
+
+test('annullato dalla pastiglia dei cambi il fiocco si scioglie; un cambio che non si annulla torna puntino', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  const blocco = await lavoroFatto(app, page);
+  const fiocco = blocco.locator('.dash-activity-nodo-presa[data-tipo="fiocco"]');
+  await expect(fiocco).toHaveCount(1, { timeout: 10_000 });
+  const bolla = page.locator('.dash-bubble-user').last();
+  await bolla.locator('.dash-cambi-segno').click();
+  await bolla.locator('.dash-cambi-annulla').first().click();
+  await expect.poll(() => tema(app), { timeout: 10_000 }).not.toBe('dark');
+  await expect(fiocco).toHaveAttribute('data-sciolto', '1', { timeout: 8_000 });
+  // Lo stato che la pastiglia scrive per un cambio che non si annulla (il valore di prima era un segreto).
+  const presa = blocco.locator('.dash-activity-nodo-presa[data-cambi]');
+  const ids = await presa.getAttribute('data-cambi');
+  await blocco.evaluate((el) => {
+    const r = el.querySelector('.dash-activity-row[data-cambi]');
+    r.dataset.cambiStato = 'fisso';
+    r.dispatchEvent(new CustomEvent('dash-cambi-stato', { bubbles: true }));
+  });
+  await expect(blocco.locator(`.dash-activity-nodo-presa[data-tipo="fiocco"]`)).toHaveCount(0, { timeout: 5_000 });
+  expect(ids).toBeTruthy();
+});
