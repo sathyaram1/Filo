@@ -776,7 +776,7 @@
         + '|login|accedi|entra|utente|user|account|wi-?fi|wlan|rete|network|ssid|router|digit|tipp|inserisci|enter|type'].join('|'), 'i'),
     new RegExp([NOME_SBLOCCO, SBLOCCA, COSE_CHE_SI_APRONO, APPARECCHIO].join('|'), 'iu'),
   ];
-  const FILA_RISERVATA = /\d(?:[ .\/-]?\d){11}|[A-Za-z0-9_-]{16}|%[0-9A-Fa-f]{2}|@|(?:^|\s)-{1,2}[A-Za-z]/;
+  const FILA_RISERVATA = /\d(?:[ .\/+-]?\d){11}|[A-Za-z0-9_-]{16}|%[0-9A-Fa-f]{2}|@|(?:^|\s)-{1,2}[A-Za-z]/;
   function puoDireUnRiservato(t) {
     if (FILA_RISERVATA.test(t)) return true;
     const R = riservati();
