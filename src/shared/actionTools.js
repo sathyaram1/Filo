@@ -507,7 +507,7 @@
     // #3031 — lo stesso salto di «Vai a questo punto del filo» del campo di ricerca della home.
     VAI_ALLA_CHAT: {
       via: ['filo', 'vai'],
-      description: 'porta la home dove sta una conversazione (anche dell\'Aiuto, dell\'Editor, dei Mazzi) e la apre.',
+      description: 'porta la home alla conversazione e la apre.',
       properties: { id: S() }, required: ['id'],
     },
     CANCELLA_PAGINE: {
