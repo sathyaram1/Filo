@@ -505,7 +505,7 @@
     {
       id: 'chat-rifiuto-modello', title: 'Un no del modello non ti ferma', category: 'assistant',
       desc: 'Quando il modello della chat si rifiuta di aprire un sito o di fare una cosa per una regola sua (per esempio un sito di streaming non ufficiale), sotto la risposta una riga dice che il limite è del modello in uso e non di Filo, e un bottone fa la cosa da te: «Cerca su Google» con le parole che hai scritto, o «Apri» l\'indirizzo se l\'hai scritto tu. Filo di suo non vieta nessun sito: la barra, i comandi con la barra e i link aprono sempre la pagina, con gli avvisi di sicurezza di sempre e i siti che hai scelto tu di bloccare. Riaperta, la conversazione ha ancora la riga e il bottone.',
-      invoke: 'Succede da sé sotto la risposta: il bottone lo premi tu.',
+      invoke: 'Succede da sé sotto la risposta: il bottone lo premi tu. Si spegne in Preferenze, Impostazioni avanzate, Funzioni, o chiedendolo a Filo.',
       doesNot: 'Non fa cambiare idea al modello e non apre niente da sé. Un no che il modello scrive senza dire che è una sua regola può non essere riconosciuto: allora resta la risposta com\'è. Nella chat dell\'Editor{se:mazzi} e in quella dei Mazzi{/se} non c\'è.',
     },
     {
