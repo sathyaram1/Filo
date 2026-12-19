@@ -159,7 +159,7 @@ test('il riquadro: «Riprova» sotto la risposta fallita, col clic e dal tasto d
   await prepara(app);
   const page = await openTab('filo://newtab/');
   await page.waitForFunction(() => !!window.SN_POPUP?.openStreaming, null, { timeout: 8000 });
-  await guasti(app, 1);
+  await guasti(app, 1, 'parola dentro');
   await page.evaluate(() => {
     window.SN_POPUP.openStreaming({
       action: window.SN_CONST.ACTIONS.EXPLAIN_DEEP,
