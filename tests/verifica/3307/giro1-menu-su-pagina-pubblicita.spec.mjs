@@ -27,7 +27,8 @@ test('tasto destro dal mouse su una pagina piena di pubblicità: il menu compare
   const dest = testServer.html('<title>DEST</title>');
   const page = await testServer.openReady(openTab, `<!doctype html><body style="padding:24px"><a id="l" href="${dest}" style="font-size:28px">collegamento</a>
     <script>var AD=${JSON.stringify(ad)};${AGGRESSIVA}</script></body>`);
-  await page.waitForTimeout(1500);
+  // L'attivazione che regala ogni evaluate di Playwright scade dopo 5 s: prima la pagina passerebbe comunque.
+  await page.waitForTimeout(5600);
   const b = await page.locator('#l').boundingBox();
   const p = { x: Math.round(b.x + 10), y: Math.round(b.y + b.height / 2) };
   await inviaAllaScheda(app, [
