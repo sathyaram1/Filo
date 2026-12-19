@@ -198,7 +198,7 @@ test('la riga di un sito che si sta aprendo prende l\'icona appena la scheda la 
   });
   expect(await iconaDellaScheda(), 'la riga va disegnata prima che la scheda abbia l\'icona').toBe('');
   await riga.evaluate((el) => { el.__primaDellIcona = true; });
-  // Il sito non ha /favicon.ico: la prima ricerca torna senza niente, e il posto dell'icona si nasconde.
+  // Il sito non ha /favicon.ico né la dichiara nella home: la prima ricerca torna senza niente, e il posto dell'icona si nasconde.
   await expect(riga.locator('img')).toBeHidden({ timeout: 2500 });
 
   await expect(riga.locator('img')).toHaveAttribute('src', dato(PNG_BLU), { timeout: 15000 });
