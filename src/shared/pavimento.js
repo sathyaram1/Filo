@@ -1672,7 +1672,8 @@
     }
     return fuori;
   }
-  function oscuraSubito(valore, s) {
+  function oscura(valore) {
+    const s = testo(valore);
     const trovati = trova(s);
     if (!trovati.length) return valore;
     const alSuoPosto = (x) => x.regola === 'password' && Number.isInteger(x.inizio) && SENZA_FORMA(String(x.valore));
