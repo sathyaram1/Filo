@@ -649,8 +649,11 @@
   // che resterebbero un mese a fermare ogni uscita con quella parola; chi controlla un'uscita prende ogni valore al suo posto.
   const tokenCasuale = (v) => /[A-Za-z]/.test(v) && (/\d/.test(v) || (/[a-z]/.test(v) && /[A-Z]/.test(v)));
   const FORMA_LETTA = { token: tokenCasuale, password: sembraPassword };
+  // Il segno di una frase in coda a una parola («sbagliata!», «rubata!!», «Ciao?») non le dà la forma di una password
+  // (#2716, #2678.20): un posto solo per uscite e pavimento.
+  const senzaSegnoDiFrase = (v) => String(v || '').replace(/[!?¡¿…]+$/u, '');
   function passwordInUscita(v) {
-    const s = String(v || '');
+    const s = senzaSegnoDiFrase(v);
     // Le lettere di ogni alfabeto sono lettere: «неверный» (sbagliata) dopo l'etichetta è una parola, non una password.
     return s.length >= 4 && (/[0-9]/.test(s) || /[^\p{L}\p{N}]/u.test(s) || (/\p{Ll}/u.test(s) && /\p{Lu}/u.test(s.slice(1))));
   }
