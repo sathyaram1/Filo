@@ -35,13 +35,16 @@ test('un no del modello senza segno: la riga, e il bottone che cerca le parole d
   await chiedi(casa, 'apri streamingcommunity e guarda one piece');
   const bolla = casa.locator('.dash-bubble-filo', { hasText: 'non posso aiutarti' });
   await expect(bolla).toBeVisible({ timeout: 15_000 });
+  // La risposta finita (non più in streaming) si fotografa prima delle attese: su main la foto è il «prima».
+  await expect(bolla).not.toHaveClass(/dash-bubble-streaming/, { timeout: 15_000 });
+  await expect(casa.locator('#sendBtn')).not.toHaveClass(/stop|ferma/i, { timeout: 15_000 });
+  mkdirSync(SHOTS, { recursive: true });
+  await casa.screenshot({ path: `${SHOTS}/rifiuto-modello-cerca.png` });
   await expect(bolla.locator('.dash-rifiuto-riga')).toHaveText(RIGA);
   const btn = bolla.locator('.dash-rifiuto-btn');
   await expect(btn).toHaveText('Cerca su Google: apri streamingcommunity e guarda one piece');
   // Il no del modello non è una mancanza di Filo: nessuna segnalazione proposta.
   await expect(bolla.locator('.dash-action-btn')).toHaveCount(1);
-  mkdirSync(SHOTS, { recursive: true });
-  await casa.screenshot({ path: `${SHOTS}/rifiuto-modello-cerca.png` });
   const t0 = Date.now();
   await btn.click();
   await expect.poll(() => aperte(app), { timeout: 5000 })
