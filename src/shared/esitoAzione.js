@@ -364,7 +364,7 @@
   const SENZA_TITOLO = {
     TOGLI_CHAT: ['Togliere una conversazione dal filo', 'Conversazione tolta dal filo'],
     RIMETTI_CHAT: ['Rimettere una conversazione nel filo', 'Conversazione rimessa nel filo'],
-    VAI_AL_FILO: ['Aprire una conversazione nel filo', 'Conversazione aperta nel filo'],
+    VAI_ALLA_CHAT: ['Aprire una conversazione nel filo', 'Conversazione aperta nel filo'],
   };
   // L'evento proposto col bottone (#1685): riaperta, la chat ridisegna «Aggiungi al calendario» con questi campi. Quelli
   // dell'evento già sistemato (SN_CALENDAR.verifica) e quelli del modello, che tengono gli archivi di prima (#1685.3):
