@@ -50,7 +50,7 @@ test('PDF, SVG e immagine dati dal sistema vanno ognuno in una scheda', async ({
   await home(app);
   await secondaApertura(app, [pdf, svg, png]);
   const attesi = [pdf, svg, png].map((p) => pathToFileURL(p).href);
-  await expect.poll(async () => attesi.filter((h) => (await schede(app)).tutte.includes(h)).length, { timeout: 20_000 }).toBe(3);
+  await expect.poll(async () => { const s = (await schede(app)).tutte; return attesi.filter((h) => s.includes(h)).length; }, { timeout: 20_000 }).toBe(3);
 });
 
 test('tre pagine aperte di fila (selezione multipla in Esplora file) danno tre schede, una per file', async ({ app }) => {
