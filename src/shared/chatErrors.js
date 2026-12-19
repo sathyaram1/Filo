@@ -329,6 +329,9 @@
       ...(err.code === 'RISPOSTA_TAGLIATA' ? { finishReason: err.finishReason || null, vuota: !!err.vuota } : {}),
       ...(err.reason === 'crediti' ? { reason: 'crediti' } : {}),
       ...(err.code === 'CONTESTO_PIENO' && err.letture ? { letture: { pagine: Number(err.letture.pagine) || 0, documenti: Number(err.letture.documenti) || 0 } } : {}),
+      // Lo status di un rifiuto del servizio: la frase e il contatore distinguono i 4xx (#3444).
+      ...(err.provider && Number(err.status) > 0 ? { status: Number(err.status), provider: String(err.provider) } : {}),
+      ...(err.modelloScelto ? { modelloScelto: true } : {}),
     };
   }
 
