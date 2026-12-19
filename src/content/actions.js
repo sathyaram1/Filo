@@ -1315,10 +1315,7 @@
                 Popup.notaRipiego(el, m.keyFallback);
                 Popup.notaInterrotta(el, m.finishReason);
               } else if (m.type === 'error') {
-                arrivata = true;
-                el.classList.remove('sn-menu-inline-loading');
-                el.classList.add('sn-menu-inline-error');
-                Popup.scriviErrore(body, m, { dopo: chiudiMenu });
+                nonArrivata(anticipata, m);
               }
             });
             port.postMessage({
