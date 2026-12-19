@@ -163,15 +163,44 @@ test('scritto nella home prima che arrivi l’invito del primo avvio: poi Filo s
   await intervistaDalBenvenuto(app);
 });
 
-// #751 — chi l'intervista l'ha già fatta e resta senza crediti: riscattato il codice, «serve un codice d'invito» lascia
-// il posto alla home rifatta col modello, invece di restare davanti a lei.
+// La chat che risponde coi crediti appena arrivati; la domanda che riceve si conta.
+async function chatCheRisponde(app) {
+  await app.evaluate(() => {
+    globalThis.__domandeAlModello = [];
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+      const ultima = [...(messages || [])].reverse().find((m) => m.role === 'user');
+      globalThis.__domandeAlModello.push(JSON.stringify(ultima ? ultima.content : ''));
+      const text = 'So aprire pagine, cercare e scrivere per te.';
+      try { onDelta && onDelta(text); } catch (_) {}
+      return { text, model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
+    };
+  });
+}
+
+// #1692.1 — la domanda scritta senza crediti riceve la sua risposta appena arriva il modello, una volta sola.
+async function domandaRisposta(app, home) {
+  await expect(home.locator('#bubbles button', { hasText: 'Apri Uso di Filo' })).toHaveCount(0, { timeout: 20_000 });
+  await expect(home.locator('.dash-bubble-filo', { hasText: 'So aprire pagine' })).toBeVisible({ timeout: 20_000 });
+  await expect(home.locator('.dash-bubble-user', { hasText: 'ciao, cosa sai fare?' })).toHaveCount(1);
+  await expect(home.locator('[data-senza-crediti="1"]')).toHaveCount(0);
+  await expect(home.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+  const domande = await app.evaluate(() => globalThis.__domandeAlModello);
+  expect(domande.filter((d) => d.includes('cosa sai fare'))).toHaveLength(1);
+  await expect(home.locator('body')).not.toContainText(/preparando il tuo accesso|riscatta l.invito/i);
+  await expect(home.locator('#homeMessage')).toBeHidden();
+  await expect(home.locator('#bubbles')).not.toContainText('Ciao, sono Filo');
+}
+
+// #751 — chi l'intervista l'ha già fatta e resta senza crediti: riscattato il codice, «serve un codice d'invito» se ne
+// va e la home è quella rifatta col modello; la domanda scritta prima riceve la sua risposta (#1692.1).
 test.describe('a intervista già fatta', () => {
   test.use({ accoglienzaFatta: true });
 
-  test('scritto senza crediti, riscatto da «Apri Uso di Filo»: tornato alla home, la risposta del codice non c’è più', async ({ app, shell }) => {
+  test('scritto senza crediti, riscatto da «Apri Uso di Filo»: tornato alla home, Filo risponde alla domanda', async ({ app, shell }) => {
     test.setTimeout(120_000);
     const home = await homeCheChiedeIlCodice(app);
     await scrittoSenzaCrediti(home);
+    await chatCheRisponde(app);
     await home.locator('#bubbles button', { hasText: 'Apri Uso di Filo' }).click();
     let crediti = null;
     await expect.poll(() => { crediti = app.windows().find((w) => w.url().startsWith('filo://credits')); return !!crediti; }, { timeout: 15_000 }).toBe(true);
@@ -188,14 +217,20 @@ test.describe('a intervista già fatta', () => {
     await crediti.click('#redeemBtn');
     await expect(crediti.locator('#redeemMsg')).toContainText('riscattato', { timeout: 20_000 });
     await shell.locator('.tab').first().click();
-    await expect(home.locator('#bubbles button', { hasText: 'Apri Uso di Filo' })).toHaveCount(0, { timeout: 20_000 });
-    await expect(home.locator('body')).not.toContainText(/preparando il tuo accesso|riscatta l.invito/i);
-    await expect(home.locator('body')).toHaveAttribute('data-state', 'home');
-    await expect(home.locator('#homeMessage')).toBeHidden();
-    await expect(home.locator('#bubbles')).not.toContainText('Ciao, sono Filo');
+    await domandaRisposta(app, home);
     // Non solo lo schermo pulito: la home che il modello ha già scritto è quella che si vede.
     await expect(home.locator('.dash-carta[data-tipo="suggerimenti"] .dash-carta-voce', { hasText: 'Riprendi la tesi' })).toBeVisible({ timeout: 20_000 });
     await home.screenshot({ path: 'tests/.shots/751-home-dopo-il-riscatto.png' });
+  });
+
+  test('scritto senza crediti, poi una chiave propria nelle Impostazioni: Filo risponde alla domanda', async ({ app }) => {
+    test.setTimeout(120_000);
+    const home = await homeCheChiedeIlCodice(app);
+    await scrittoSenzaCrediti(home);
+    await chatCheRisponde(app);
+    const opzioni = { tab: { id: 5, url: 'filo://options/options.html' }, url: 'filo://options/options.html' };
+    await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: { apiKeys: { openrouter: 'sk-or-v1-mia' } } }, s), opzioni);
+    await domandaRisposta(app, home);
   });
 });
 

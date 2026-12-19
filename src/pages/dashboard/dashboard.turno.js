@@ -380,7 +380,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     retry.className = 'dash-action-btn';
     retry.textContent = '↻ Riprova';
     retry.title = 'Rimanda lo stesso messaggio';
-    retry.addEventListener('click', () => retryTurn(err, { userMessage, images, internal, ...(dopoOk ? { dopoOk } : {}), ...(rispostaA ? { rispostaA } : {}), composizione }, Boolean(r?.configAssente)));
+    const riprova = () => retryTurn(err, { userMessage, images, internal, ...(dopoOk ? { dopoOk } : {}), ...(rispostaA ? { rispostaA } : {}), composizione }, Boolean(r?.configAssente));
+    retry.addEventListener('click', riprova);
     // #598 — senza nessuna chiave «Riprova» non porta da nessuna parte: la
     // strada è la pagina Crediti, e sta qui sotto, non in un menu. Lo stesso
     // quando il servizio ha rifiutato la chiave (#629): è lì che si cambia.
@@ -427,6 +428,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     }
     row.appendChild(retry);
     if (r?.code === 'NO_API_KEY') err.dataset.senzaCrediti = '1';
+    // Arrivati i crediti, una domanda vera riparte da sola (#1692.1); un codice d'invito scritto in chat non è una domanda.
+    if (r?.code === 'NO_API_KEY' && !invito) err._riprovaConICrediti = riprova;
     // #524 — durante l'accoglienza il solo "Riprova" è un vicolo cieco: se il
     // modello non risponde (rete assente, provider giù, crediti finiti) alla
     // home non ci si arriva più. L'uscita sta qui, accanto, dove l'utente
