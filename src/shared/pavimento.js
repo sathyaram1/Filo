@@ -903,9 +903,11 @@
   const PAROLA_DI_FRASE = /^[\p{L}\p{N}'’!@#$%^&*+=~_-]+[.,;:]?$/u;
   // La frase senza la nota in fondo; le virgolette intorno («Password: «casa mia al mare»») non sono della password
   // (#1403.27). Sulla riga sotto l'etichetta sola (`sotto`) viene spesso testo qualunque («Te la mando dopo», i passi per
-  // cambiarla): lì conta fra virgolette, con qualunque segno, o con la forma di una password (#2673.25).
+  // cambiarla): lì conta fra virgolette, con qualunque segno, o con la forma di una password (#2673.25). Il segno dopo
+  // la virgoletta che chiude è della frase intorno: «"casa mia al mare".» (#3344).
+  const SEGNO_DOPO_VIRGOLETTA = /(["'»”’])[.,;:!?…]+$/u;
   function frasePassword(riga, sotto = false) {
-    const tutta = senzaNota(` ${riga}`).trim();
+    const tutta = senzaNota(` ${riga}`).trim().replace(SEGNO_DOPO_VIRGOLETTA, '$1');
     const q = tutta.match(SOLO_FRA_VIRGOLETTE);
     const v = q ? q[3] : tutta;
     const parole = v.trim().split(/\s+/);
