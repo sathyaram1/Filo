@@ -42,8 +42,39 @@ async function sitoConAccesso() {
         ${apri('google-resta', 'Accedi con Google', '')}
         ${apri('google-avvisa', 'Entra con Google', '&chiudi=1&avvisa=1')}
         <button id="google-sito" onclick="window.open('/auth/inizio', 'accesso', 'width=420,height=420')">Accedi</button>
-        <script>addEventListener('message', (e) => { if (e.data === 'dentro') location.href = '/home'; });</script>
+        <button id="gis" onclick="gis('passa')">Accedi con un clic</button>
+        <button id="gis-annulla" onclick="gis('annulla')">Accedi con un clic</button>
+        <button id="gis-memoria" onclick="gis('memoria')">Accedi con un clic</button>
+        <script>addEventListener('message', (e) => { if (e.data === 'dentro') location.href = '/home'; });
+          // L'esito passato alla pagina col messaggio (#1725.2): il fornitore sta sull'altro nome della macchina.
+          const gis = (modo) => window.open('http://' + (location.hostname === 'localhost' ? '127.0.0.1' : 'localhost') + ':' + location.port
+            + '/oauth/gis?modo=' + modo + '&torna=' + encodeURIComponent(location.origin), 'accesso', 'width=420,height=420');
+          const entra = () => { if (!document.getElementById('dentro')) document.body.insertAdjacentHTML('afterbegin', '<h1 id="dentro">Ciao Sara</h1>'); };
+          addEventListener('message', async (e) => {
+            const m = e.data && e.data.gis;
+            if (m === 'passa') { const r = await fetch('/sessione', { method: 'POST', body: 'credenziale' }); if (r.ok) entra(); }
+            // Come Firebase: l'accesso resta nella memoria della pagina, nessun cookie.
+            if (m === 'memoria') { localStorage.setItem('firebase:authUser:prova', JSON.stringify({ uid: 'sara' })); entra(); }
+          });</script>
         </body></html>`);
+      return;
+    }
+    // Il pulsante del fornitore che passa l'esito (la credenziale o l'«Annulla») alla pagina e si chiude da sé.
+    if (u.pathname === '/oauth/gis') {
+      html(`<!doctype html><title>Scegli un account</title><p>Account</p><script>setTimeout(() => {
+        try { window.opener.postMessage({ gis: ${JSON.stringify(u.searchParams.get('modo'))} }, ${JSON.stringify(u.searchParams.get('torna'))}); } catch (_) {}
+        window.close(); }, 400);</script>`);
+      return;
+    }
+    // Il server del sito apre la sessione dalla credenziale in qualche secondo.
+    if (u.pathname === '/sessione' && req.method === 'POST') {
+      req.resume();
+      setTimeout(() => {
+        const nuovo = Math.random().toString(36).slice(2);
+        sessioni.add(nuovo);
+        res.writeHead(200, { 'Content-Type': 'text/plain', 'Set-Cookie': `sid=${nuovo}; Max-Age=86400; Path=/; HttpOnly` });
+        res.end('ok');
+      }, 3000);
       return;
     }
     // Il sito passa da sé prima della pagina d'accesso e apre la sua sessione per ricordarsi la risposta che aspetta.
