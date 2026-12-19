@@ -65,7 +65,7 @@
     if (typeof riprova === 'function') {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'sn-msg-rimedio sn-msg-riprova';
+      btn.className = 'sn-msg-riprova';
       btn.textContent = I18n ? I18n.t('msg_riprova') : 'Riprova';
       btn.title = I18n ? I18n.t('msg_riprova_hint') : '';
       btn.addEventListener('click', (e) => {
