@@ -1788,7 +1788,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     if (o.rimessa) return `Rimessa nel filo, al suo posto nel tempo. Ora si rilegge con filo(cerca) e l'id ${action.id}.\n${titolo}`;
     return 'Conversazione NON toccata.';
   }
-  if (type === 'VAI_AL_FILO' && res.output && !res.needsConfirm) {
+  if (type === 'VAI_ALLA_CHAT' && res.output && !res.needsConfirm) {
     const o = res.output;
     if (o.trovata === false) return 'Nessuna conversazione con quell\'id nel filo. Se serve rifai filo(cerca) e usa un id preso da lì, mai inventato.';
     if (o.nascosta) return 'Quella conversazione è nascosta: nel filo non si vede. Se l\'utente la vuole, proponigli di rimetterla (filo(rimetti_chat)), poi riprova.';
