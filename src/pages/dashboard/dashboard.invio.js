@@ -524,6 +524,7 @@ function chiudiTurnoFermato(r, { entry, host, nota, parziale }, { pending, shown
     if (Array.isArray(r.immagini) && r.immagini.length) entry.immagini = r.immagini;
     host.hidden = false;
     setBubbleText(host, r.text, true, r.fonti, r.immagini);
+    if (r.uscitaRifiuto) uscitaDelRifiuto(host, r.uscitaRifiuto);
     nota.remove();
     if (ripresa && ripresa.nota === nota) { ripresa = null; aggiornaTasto(); }
   }
