@@ -1653,6 +1653,17 @@
   // close API legacy: chiude il topmost (compatibilità con codice che chiamava SN_POPUP.close())
   function close() { closeTopmost(); }
 
+  // «Riprova» anche dal tasto destro sulla risposta fallita (#2750), sulle pagine di Filo: sui siti il menu non legge
+  // le voci della pagina, e resta il tasto a schermo.
+  function vociRiprova(target) {
+    const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
+    const w = el && el.closest ? el.closest('.sn-msg-error') : null;
+    const A = global.SN_AZIONI_MESSAGGIO;
+    return w && A && typeof w._riprova === 'function' && !w._riprova.inCorso?.() ? [A.voceRiprova(w, w._riprova)] : [];
+  }
+  global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
+  if (!global.SN_VOCI_PAGINA.includes(vociRiprova)) global.SN_VOCI_PAGINA.push(vociRiprova);
+
   global.SN_POPUP = {
     toastErrore,
     conta,
