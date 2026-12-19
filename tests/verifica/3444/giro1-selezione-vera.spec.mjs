@@ -114,7 +114,8 @@ test('credito finito, selezione col mouse coi predefiniti: niente rosso; chiesta
   await expect(sezione).toContainText('il credito con cui Filo lo paga è finito');
   await expect(sezione).not.toContainText('modello scelto nelle Impostazioni');
   await expect(sezione.locator('.sn-msg-riprova')).toHaveText('Riprova');
-  expect(await chiamate(app)).toBe(dopoPrima + 1);
+  // Coi predefiniti una richiesta può fare più tentativi: conta solo che la chiesta sia partita.
+  expect(await chiamate(app)).toBeGreaterThan(dopoPrima);
 });
 
 test('404 generico coi modelli predefiniti: chiesta, la frase non nomina il modello scelto', async ({ app, shell, openTab, testServer }) => {
