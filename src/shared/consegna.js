@@ -155,6 +155,21 @@
     return c.con !== 'verde' ? 'non verde col lavoro' : '';
   }
 
+  // Il contratto fra strumenti e server (#2905): ogni campo che il canale attacca da sé, con la versione da cui lo manda.
+  // Il server ne pretende solo quelli scritti qui, nella copia di main che incorpora al deploy. Un campo nuovo: CONTRATTO + 1.
+  const CONTRATTO = 1;
+  const CAMPI_DEGLI_STRUMENTI = Object.freeze({ sha: 1, consegna: 1, provaTest: 1 });
+
+  /**
+   * Un campo degli strumenti che manca dalla consegna: '' se il server non lo chiede ancora, 'strumenti_vecchi' se chi
+   * consegna dichiara un contratto di prima (nessuno = 0), 'incompleta' se lo strumento sapeva mandarlo. PURA.
+   */
+  function campoMancante(campo, dichiarato) {
+    const da = Object.prototype.hasOwnProperty.call(CAMPI_DEGLI_STRUMENTI, campo) ? CAMPI_DEGLI_STRUMENTI[campo] : 0;
+    if (!da) return '';
+    return (Number.isInteger(dichiarato) && dichiarato > 0 ? dichiarato : 0) < da ? 'strumenti_vecchi' : 'incompleta';
+  }
+
   // Cosa parte dopo la consegna, per classe (#2506): una verifica col mandato corto chiusa da controlli stretti, o la
   // catena di verifiche piene di sempre. Lo sguardo è spento finché il suo esito non arriva da un biglietto che chi lavora
   // non ha: un «sì» registrabile da chi lavora è un'autoapprovazione. Lo sforzo per classe sta in routineModelli.js.
