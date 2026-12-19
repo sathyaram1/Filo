@@ -109,6 +109,23 @@ test('la home e la chat mostrano l\'icona dei siti senza chiedere niente a Googl
   }
 });
 
+// #2950 — un sito mai aperto che tiene l'icona fuori da /favicon.ico prima restava col globo.
+test('la chat mostra l\'icona che la home di un sito dichiara, quando /favicon.ico non c\'è', async ({ app, openTab }) => {
+  await sitiFinti(app);
+  const home = await openTab(NEWTAB);
+  const riga = await rigaDiChat(home, 'riga-altrove', 'https://altrove.test/una/pagina');
+  await expect(riga.locator('img')).toHaveAttribute('src', dato(PNG_BLU), { timeout: 10000 });
+  await expect(riga.locator('img')).toBeVisible();
+  await expect(riga).toContainText('altrove.test');
+  expect((await richieste(app)).filter((r) => r.startsWith('altrove.test')))
+    .toEqual(['altrove.test/favicon.ico', 'altrove.test/', 'altrove.test/statico/logo.png']);
+  const seconda = await rigaDiChat(home, 'riga-altrove-2', 'https://altrove.test/altro');
+  await expect(seconda.locator('img')).toHaveAttribute('src', dato(PNG_BLU));
+  expect((await richieste(app)).filter((r) => r.startsWith('altrove.test')), 'trovata, non si richiede').toHaveLength(3);
+  mkdirSync(SHOTS, { recursive: true });
+  await riga.screenshot({ path: join(SHOTS, 'icone-dei-siti-chat-altrove.png') });
+});
+
 test('l\'icona viene dalla scheda aperta e, chiusa la scheda, dalla copia dell\'archivio: senza nessuna richiesta', async ({ app, openTab }) => {
   await sitiFinti(app);
   // La pagina aperta scarica da sé la sua icona per il colore della scheda: quella richiesta è sua, non della riga, e su
