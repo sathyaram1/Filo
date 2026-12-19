@@ -96,3 +96,19 @@ test('spento nelle preferenze: niente riga e niente bottone, e nessuna segnalazi
   await expect(bolla.locator('.dash-action-btn')).toHaveCount(0);
   await ripristina(app);
 });
+
+test('l’interruttore sta in Preferenze, e si cambia anche a parole', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const page = await openTab('filo://preferences/preferences.html');
+  await page.locator('#sec-funzioni').scrollIntoViewIfNeeded();
+  await page.locator('#sec-funzioni').screenshot({ path: `${SHOTS}/rifiuto-modello-preferenze.png` });
+  const casella = page.locator('#rifiutoModello');
+  await expect(casella).toBeChecked();
+  await casella.click();
+  const acceso = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).rifiutoModello.enabled);
+  await expect.poll(acceso, { timeout: 10_000 }).toBe(false);
+  const esito = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', chiave: 'bottone sotto i rifiuti', valore: 'sì' }));
+  expect(JSON.stringify(esito)).toMatch(/rifiuti/i);
+  await expect.poll(acceso, { timeout: 10_000 }).toBe(true);
+  await expect(casella).toBeChecked({ timeout: 10_000 });
+});
