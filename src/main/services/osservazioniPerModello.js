@@ -1788,6 +1788,14 @@ function toolResultText({ action, res, rendered }, giro = null) {
     if (o.rimessa) return `Rimessa nel filo, al suo posto nel tempo. Ora si rilegge con filo(cerca) e l'id ${action.id}.\n${titolo}`;
     return 'Conversazione NON toccata.';
   }
+  if (type === 'VAI_AL_FILO' && res.output && !res.needsConfirm) {
+    const o = res.output;
+    if (o.trovata === false) return 'Nessuna conversazione con quell\'id nel filo. Se serve rifai filo(cerca) e usa un id preso da lì, mai inventato.';
+    if (o.nascosta) return 'Quella conversazione è nascosta: nel filo non si vede. Se l\'utente la vuole, proponigli di rimetterla (filo(rimetti_chat)), poi riprova.';
+    if (o.senzaFinestra) return 'Non c\'è una finestra di Filo dove aprire la home: niente fatto.';
+    if (o.aperta) return `${o.homeNuova ? 'Aperta una home nuova' : 'La home è andata'} al punto del filo dove sta la conversazione, ed è aperta davanti all'utente. Non riassumerla se non te lo chiede.\n${nomiSalvati([action._titolo || 'senza titolo'])}`;
+    return 'Conversazione NON aperta.';
+  }
   if (type === 'DIMENTICA' && res.output && Array.isArray(res.output.dimenticate)) {
     const via = Number(res.output.cancellate) || 0;
     const per = via ? `Cancellate per sempre ${via === 1 ? 'una riga' : `${via} righe`} della memoria: il testo non c'è più, nemmeno per te. Non ripeterlo.` : '';
