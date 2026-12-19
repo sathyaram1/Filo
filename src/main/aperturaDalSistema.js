@@ -82,8 +82,11 @@ const FRASI = {
   linux: 'Su Linux lo scegli dal gestore dei file: tasto destro su un file .html, «Apri con un\'altra applicazione», poi Filo.',
 };
 
+// Le prove della chat su un sistema diverso da quello che le corre: il registro resta comunque intatto (vedi sopra).
+let piattaformaDiProva = null;
+
 // La richiesta in chat («apri gli html con Filo»): la registrazione rifatta e la pagina di Windows dove si sceglie.
-async function portaAllaScelta({ piattaforma = process.platform } = {}) {
+async function portaAllaScelta({ piattaforma = piattaformaDiProva || process.platform } = {}) {
   if (piattaforma !== 'win32') return { ok: false, motivo: 'piattaforma', frase: FRASI[piattaforma] || FRASI.linux };
   const r = await sincronizza({ piattaforma, forza: true });
   if (!r.ok) {
