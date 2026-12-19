@@ -597,6 +597,8 @@ const NON_DOPO_E = /^(?:[^@\s]+@[^@\s]+|(?:[a-z][a-z0-9+.-]*:\/\/|www\.)\S*|(?:[
 const NOME_DI_ALTRO = new RegExp(`^[^\\S\\n]*-?[^\\S\\n]*(?:${guardiano().PROPRIETA_PASSWORD})(?![\\p{L}\\p{N}])`, 'u');
 // «pass» e «pw» da soli, che menzioni non legge come nomi: prima del nome solo per un valore con cifre o simboli.
 const NOME_CORTO = /(?<![\p{L}\p{N}])(?:pass|pw)(?![\p{L}\p{N}'’-])/gu;
+// «Gatto2024 è il codice del wifi»: il codice della rete è la sua password, come dopo il nome.
+const CODICE_DI_RETE = /(?<![\p{L}\p{N}])codice\s+(?:del(?:la)?|di|per\s+il)\s+(?:wi-?fi|wlan|rete|router|modem)(?![\p{L}\p{N}])/gu;
 // Una parola di sole lettere col verbo conta solo in testa alla frase: dopo un segno, un saluto, un «se» o un «ma».
 // «la cosa che mi manca è la password» è una frase qualunque.
 const APRE_FRASE = /^(?:se|if|ma|but|e|and|però|pero|quindi|poi|ok|sì|si|no|intanto|ricorda|ricordati|remember|nota|ciao|hey|hi|ehi|hello|senti|think|guess|believe|suppose)$/u;
