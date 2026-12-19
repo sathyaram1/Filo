@@ -1292,8 +1292,11 @@
     // Quanto costa e quanto fa aspettare una soglia di compattazione: { soglia }. Risposta: { ok, testo } (la frase
     // accanto al campo). Solo pagine filo://.
     FILO_STIMA_SOGLIA: 'filo_stima_soglia',
-    // Dov'è un evento del filo, per saltarci dalla home (#872): { id }. Risposta: { ok, dove: { tipo, chat, i, ts, app } | null }.
+    // Dov'è un evento del filo o una conversazione, per saltarci dalla home (#872, #3031): { id }. Risposta:
+    // { ok, dove: { tipo: 'messaggio' | 'chat' | 'pagina', chat, i, ts, app } | null }.
     FILO_DOVE: 'filo_dove',
+    // Main → la sola home che ha chiesto filo(vai) (#3031): { chat, i, app, ts }, come FILO_DOVE. La home ci va e apre.
+    FILO_VAI_A: 'filo_vai_a',
     // Main → sole pagine filo://: la memoria è cambiata. Porta { moduli, lezioni }
     // come FILO_MEMORY_VIEW, così chi la mostra non la richiede.
     FILO_MEMORY_CHANGED: 'filo_memory_changed',
