@@ -105,6 +105,7 @@ test.describe('dalla chat', () => {
     await chiedi(page, 'apri gli html con filo');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'accanto a .html scegli Filo' })).toBeVisible({ timeout: 10_000 });
     console.log(`[misura] risposta della chat (modello finto) in ${Date.now() - t0} ms`);
+    await expect(page.getByText('Ha aperto le App predefinite', { exact: false })).toBeVisible();
     expect(await app.evaluate(() => globalThis.__aperti2871)).toEqual(['ms-settings:defaultapps?registeredAppUser=Filo']);
     const scritto = await app.evaluate(() => {
       const rq = process.mainModule.require;
