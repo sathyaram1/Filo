@@ -216,8 +216,9 @@ test('il riquadro «Modifica»: «Riprova» sotto il motivo rifà la stessa rich
   await clicca(app, page, '.sn-editbox .sn-msg-riprova');
   await expect.poll(async () => (await statoDi(app, page, '.sn-editbox-proposed'))?.classi || '', { timeout: 30_000 })
     .not.toContain('sn-editbox-errore');
+  // La proposta è la differenza col testo di partenza: le parole nuove ci sono, mescolate alle tolte.
   await expect.poll(async () => (await statoDi(app, page, '.sn-editbox-proposed'))?.testo || '', { timeout: 30_000 })
-    .toContain('Risposta arrivata.');
+    .toContain('arrivata.');
   const ultima = await app.evaluate(() => globalThis.__chiamate.at(-1) || '');
   expect(ultima).toContain('rendilo più corto');
   expect(ultima).not.toContain('un altro ordine');
