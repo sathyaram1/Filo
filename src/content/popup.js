@@ -1074,7 +1074,8 @@
       port = chrome.runtime.connect({ name: PORTS.AI_STREAM });
     } catch (_) {
       popup.primaRisposta = true;
-      scriviErrore(bubble.text, { error: I18n.t('err_provider_failed') }, { riprova });
+      bubble.text.textContent = I18n.t('err_provider_failed');
+      tastoRiprova(bubble.text, riprova);
       bubble.wrap.classList.add('sn-msg-error');
       bubble.wrap._riprova = riprova;
       return;
