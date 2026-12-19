@@ -518,7 +518,8 @@ function registerIpcHandlers() {
     try {
       return info.isIncognito ? await DiskStorage.runIncognito(run) : await run();
     } catch (err) {
-      console.error('[Filo IPC] handler error', msg?.type, err);
+      // Un rifiuto del servizio è già nella diagnosi dei feedback (httpError): due righe uguali la riempirebbero il doppio.
+      (err && err.inDiagnosi ? console.warn : console.error)('[Filo IPC] handler error', msg?.type, err);
       return { ok: false, error: err.message || String(err), code: err.code || 'UNKNOWN', keyRefused: rifiutoDellaChiave(err), ...dettagliDelTetto(err) };
     }
   });
