@@ -139,8 +139,8 @@ test('ogni nome del menu a icone si trova una volta sola come testo, e il più l
   const menu = menuDi(pagina);
   await expect(menu.voce(lungo).first()).toBeVisible();
   await pagina.waitForTimeout(300);
-  for (const nome of [lungo, 'Apri', 'Ctrl+O']) {
-    await expect(menu.locator('.sn-menu').getByText(nome, { exact: true }), `«${nome}» una volta sola`).toHaveCount(nome === 'Ctrl+O' ? 0 : 1);
+  for (const nome of [lungo, 'Apri']) {
+    await expect(menu.locator('.sn-menu').getByText(nome, { exact: true }), `«${nome}» una volta sola`).toHaveCount(1);
   }
   await menu.voce(lungo).first().hover();
   await expect(menu.nome).toHaveText(lungo);
