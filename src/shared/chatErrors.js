@@ -452,9 +452,14 @@
         }
         return 'hai raggiunto il limite di questa settimana. Si riparte lunedì. Intanto puoi usare una tua chiave OpenRouter.';
       }
-      if (st === 429 || st >= 500) {
+      if (st === 429 || st === 408 || st >= 500) {
         return 'il servizio AI è momentaneamente sovraccarico o non disponibile. Riprova tra qualche minuto.';
       }
+      const rifiuto = e && RIFIUTI_DEL_FORNITORE.includes(e.code) ? e.code : rifiutoDelFornitore(st, raw);
+      if (rifiuto === 'CREDITO_FORNITORE') return FRASE_CREDITO_FORNITORE;
+      if (rifiuto === 'PARAMETRO_RIFIUTATO') return FRASE_PARAMETRO_RIFIUTATO;
+      // Il modello lo nomina solo chi l'ha scelto: col predefinito in uso non c'è niente da cambiare (#3444).
+      if (!(e && e.modelloScelto)) return FRASE_NON_RIUSCITO;
       return 'il servizio AI non è riuscito a rispondere: potrebbe esserci un problema con il modello scelto nelle Impostazioni. Riprova, o prova con un altro modello.';
     }
 
