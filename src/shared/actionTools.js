@@ -413,7 +413,7 @@
     },
     PROGRAMMA_PREDEFINITO: {
       via: ['computer', 'programma_predefinito'],
-      description: 'per aprire pagine HTML, PDF o immagini del computer con Filo col doppio clic: apre la pagina del sistema dove l\'utente sceglie Filo (Windows non lo lascia fare a Filo). Per i file di codice c\'è la preferenza editorCodice.predefinito.',
+      description: 'apre dove l\'utente sceglie Filo per aprire HTML, PDF e immagini col doppio clic.',
       properties: {}, required: [],
     },
     REGISTRA_SCHERMO: {
