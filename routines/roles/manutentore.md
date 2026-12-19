@@ -105,7 +105,8 @@ priorità mai assegnata vale 1.
    tiene la priorità di prima.
 3. Il primo passaggio di lettura su tutti i «da giudicare»: `giro lancia --migrazione`, più giri insieme se vuoi (ognuno
    prende un turno, e i promossi entrano nell'ordine dei turni); al più 10 promossi per giro, il tetto non vale.
-   `fila migrazione` dice quanti restano da leggere.
+   `fila migrazione` dice quanti restano da leggere e quanti giri sono aperti; `giro` dà lo stato di ognuno (biglietto
+   preso da quanti minuti, ultimo battito, chiuso con o senza esito): un giro lento non si rilancia, uno morto sì.
 4. Letti tutti, `fila migrazione accendi`: si accende l'interruttore e partono i giri normali.
 5. Se qualcosa va storto, `fila migrazione ritorno` rimette ogni priorità com'era e spegne la fila; si rifà solo con un
    nuovo sì. Una settimana dopo l'accensione senza ritorni apri il feedback che toglie dal server e dagli strumenti
