@@ -1528,7 +1528,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // per un indirizzo letto in questo turno, con la frase cercata nella pagina intera.
   // #2272 — lo stesso per le immagini: restano solo quelle trovate o create in questo turno, al posto del marcatore.
   const Immagini = globalThis.SN_IMMAGINI_RISPOSTA;
-  const Fonti = { nascondi: (t) => Immagini.nascondi(globalThis.SN_FONTI_CITATE.nascondi(t)) };
+  const Rifiuto = globalThis.SN_RIFIUTO_MODELLO;
+  const Fonti = { nascondi: (t) => Rifiuto.nascondi(Immagini.nascondi(globalThis.SN_FONTI_CITATE.nascondi(t))) };
+  // #2923 — un rifiuto del modello non è un limite di Filo: sotto la risposta la riga che lo dice e l'uscita, che si
+  // costruiscono solo dalle parole scritte dall'utente. Il segno si toglie prima delle fonti, che contano i caratteri.
+  const rifiuto = Rifiuto.leggi(textReply, { parole: internal || daModello || daFuori || sitoOsservato ? '' : userMessage });
+  textReply = rifiuto.testo;
   const citate = Immagini.controllaConFonti(textReply, renderedActions);
   const fonti = citate.fonti;
   const immagini = citate.immagini;
