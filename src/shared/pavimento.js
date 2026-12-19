@@ -854,6 +854,8 @@
     const inizi = [];
     for (let i = 0, o = 0; i < righe.length; o += righe[i].length + 1, i++) inizi.push(o);
     for (let i = 0; i < righe.length; i++) {
+      // Una riga vuota non ha etichette: le migliaia di righe vuote di una pagina costavano un decimo di secondo.
+      if (!/\S/.test(righe[i])) continue;
       for (const m of righe[i].matchAll(AL_POSTO)) {
         // Una parentesi attaccata («password = input(…)») è una chiamata nel codice, non una nota dopo il valore.
         if (!DA_SOLA.test(senzaNota(m[2])) || m[2].startsWith('(')) continue;
