@@ -498,6 +498,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // il turno non era l'ultimo.
     r._bubble = filoBubble;
   }
-  bubblesEl.scrollTop = bubblesEl.scrollHeight;
+  // Portata dal turno a un punto del filo (filo(vai), #3031), la home resta lì: tornare giù disfarebbe la richiesta.
+  if (!saltatoDopo(inizioTurno)) bubblesEl.scrollTop = bubblesEl.scrollHeight;
   return r;
 }
