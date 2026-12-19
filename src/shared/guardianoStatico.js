@@ -277,9 +277,12 @@
   const TERNE = '\\d{3}[ -]\\d{3}';
   const CANDIDATO = new RegExp(`\\b(?:${BLOCCHI}|${MISTO}|${TERNE}|${CIFRE})\\b`, 'g');
   const PEZZO_CODICE = new RegExp(`^(?:${CIFRE}|${MISTO}|[A-Za-z0-9]{4,6}(?:-[A-Za-z0-9]{4,6}){1,5})$`);
+  // I pallini tipografici che aprono una voce d'elenco («• x», «· x»), da mettere dentro una classe di caratteri: un
+  // elenco solo per gli elenchi di codici, la riga sotto un'etichetta (riservatiNelTesto.js) e la fine di un valore.
+  const PALLINI = '•·◦▪‣';
   // Fra due codici di un elenco ci sono a capo, spazi, puntini o numeri di riga: una parola
   // in mezzo vuol dire che il numero dopo parla d'altro.
-  const FRA_CODICI = /^[\s\d.,;:)(•·*-]{0,40}$/;
+  const FRA_CODICI = new RegExp(`^[\\s\\d.,;:)(${PALLINI}*-]{0,40}$`);
   // Valori diversi, non ripetizioni. Largo: una pagina onesta non ci arriva, e la memoria resta limitata anche su
   // milioni di caratteri. Oltre, il testo è costruito apposta: si smette e lo si dice (`saturo`, vedi segretiNelTesto).
   const MAX_ESTRATTI = 100000;
