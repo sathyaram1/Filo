@@ -16,6 +16,9 @@
   // Le lunghezze di PIN e CVV sono quelle del guardiano, che le usa anche per i numeri accanto in elenco.
   const CIFRE_PIN = global.SN_GUARDIANO_STATICO.cifre('codice');
   const CIFRE_DEL_CVV = global.SN_GUARDIANO_STATICO.cifre('cvv');
+  // Quando le parole dopo l'etichetta spiegano la password invece di esserla (spiegaPassword.js).
+  if (!global.SN_SPIEGA_PASSWORD && typeof require === 'function') require('./spiegaPassword.js');
+  const { NON_VALORE, INIZIO_SPIEGAZIONE, MISURA, TEMPO, DESCRIVE, spiegazione, descrive } = global.SN_SPIEGA_PASSWORD;
 
   // Il CVV al posto del valore, come la password: anche dopo una parentesi o nella cella; dopo altre parole («CVV code:»)
   // solo col separatore o il verbo davanti, perché una frase che nomina il CVV non ne è il valore.
