@@ -22,6 +22,12 @@ const SEMINA_MS = 60 * 1000;
 // Chiusa la finestrella d'accesso, una pagina che riceve l'esito da sé (OAuth col messaggio all'opener) si muove
 // entro questo: la ricarica di Filo arriva dopo, e solo se la pagina è rimasta ferma.
 const REAZIONE_MS = 1500;
+// Poi si aspetta che la pagina finisca di parlare col sito (#1725.2: il server che apre la sessione in qualche secondo):
+// senza richieste in viaggio a due controlli a questa distanza, e al più per il tetto.
+const QUIETE_MS = 300;
+const PARLA_MS = 30 * 1000;
+// Le chiavi della memoria della pagina che dicono un accesso.
+const CHIAVE_ACCESSO = '/token|auth|sess|jwt|login|logged/i';
 
 // Siti già proposti o tolti dall'utente in questa sessione: non si ripropongono. Dopo un riavvio vale il «no»
 // ricordato, che sul disco è un'impronta da cui il sito non si legge (services/noRestaConnesso.js).
