@@ -260,23 +260,16 @@ test('annullato dalla pastiglia dei cambi il fiocco si scioglie; un cambio che n
   await bolla.locator('.dash-cambi-annulla').first().click();
   await expect.poll(() => tema(app), { timeout: 10_000 }).not.toBe('dark');
   await expect(fiocco).toHaveAttribute('data-sciolto', '1', { timeout: 8_000 });
-  // Lo stato che la pastiglia scrive per un cambio che non si annulla (il valore di prima era un segreto).
-  const presa = blocco.locator('.dash-activity-nodo-presa[data-cambi]');
-  const ids = await presa.getAttribute('data-cambi');
-  const righe = await blocco.evaluate((el) => {
-    const rr = [...el.querySelectorAll('[data-cambi]')].filter((r) => !r.classList.contains('dash-activity-nodo-presa'));
-    for (const r of rr) {
-      r.dataset.cambiStato = 'fisso';
-      r.dispatchEvent(new CustomEvent('dash-cambi-stato', { bubbles: true }));
-    }
-    return rr.length;
+  // Un cambio che non si annulla (il valore di prima è un segreto): il main lo dice al giro dopo della pastiglia.
+  await app.evaluate(() => {
+    const R = globalThis.SN_REGISTRO_CAMBI;
+    const leggi = R.leggi;
+    R.leggi = async (ids) => (await leggi(ids)).map((v) => ({ ...v, annullabile: false, annullatoDa: null }));
   });
-  expect(righe).toBeGreaterThan(0);
-  await page.waitForTimeout(1000);
-  console.log('DEBUG', await blocco.evaluate((el) => JSON.stringify({
-    righe: [...el.querySelectorAll('[data-cambi]')].map((r) => [r.className, r.dataset.cambiStato, r.tagName]),
-    prese: [...el.querySelectorAll('.dash-activity-nodo-presa')].map((p) => [p.dataset.tipo, p.dataset.cambi]),
-  })));
-  await expect(blocco.locator(`.dash-activity-nodo-presa[data-tipo="fiocco"]`)).toHaveCount(0, { timeout: 5_000 });
-  expect(ids).toBeTruthy();
+  const rifai = bolla.locator('.dash-cambi-rifai').first();
+  if (!(await rifai.isVisible())) await bolla.locator('.dash-cambi-segno').click();
+  await rifai.click();
+  await expect.poll(() => tema(app), { timeout: 10_000 }).toBe('dark');
+  await expect(blocco.locator('.dash-activity-row[data-cambi]').first()).toHaveAttribute('data-cambi-stato', 'fisso', { timeout: 8_000 });
+  await expect(blocco.locator('.dash-activity-nodo-presa[data-tipo="fiocco"]')).toHaveCount(0, { timeout: 5_000 });
 });
