@@ -1190,6 +1190,7 @@
     'open-for-later': 'scheda(salvate)', archive: 'scheda(chiuse)', 'chat-archive': 'filo(cerca)',
     'visited-pages': 'filo(cancella_pagine)', 'svuota-cache': 'filo(svuota_cache)', 'filo-accaduti': 'filo(espandi)', 'chat-archive-recall': 'filo(cerca)',
     'response-length': 'impostazioni(imposta)', 'app-chats-in-filo': 'filo(cerca)', 'chat-conti-cambi': 'web(cerca)',
+    'chat-rifiuto-modello': 'impostazioni(imposta)',
     'spiegazioni-al-passaggio': SOLO_A_MANO,
     history: 'scheda(apri)', 'downloads-list': 'scheda(apri)', 'help-sidebar': 'scheda(finestra)',
     'chat-schede-trascinate': SOLO_A_MANO, 'chat-immagini-trascinate': SOLO_A_MANO, 'voice-chat': SOLO_A_MANO,
