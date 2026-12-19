@@ -79,12 +79,15 @@ function coperte(parole) {
 }
 
 // Il posto del valore (#2695.6): dopo l'annuncio, o subito dopo il nome, la prima parola che non descrive la password.
-// Lì una preposizione, un pronome o una negazione dicono che la frase spiega («è in cucina», «la sa Marco», «ti arriva
-// per email»), e fino al prossimo annuncio nessuna parola è il valore; così un aggettivo o un participio che il
-// dizionario conosce («è complessa», «è memorizzata»). Dopo il valore una congiunzione riapre il posto: un'alternativa
-// («gattonero oppure tramonto») è un valore, un verbo col pronome («ma cambiala», «e segnatela») chiude.
+// Lì un pronome o una negazione dicono che la frase spiega («la sa Marco», «ti arriva per email»), e fino al prossimo
+// annuncio nessuna parola è il valore; così un aggettivo o un participio che il dizionario conosce («è complessa»). Una
+// preposizione copre il suo luogo, una parola («è in cucina»); dopo, una parola che il dizionario conosce lo continua
+// («nel foglio Excel»), una che non conosce è il valore («sul retro gattonero», «tra 30 giorni gattonero»).
+// Dopo il valore una congiunzione riapre il posto: un'alternativa («gattonero oppure tramonto») è un valore, un verbo col
+// pronome («ma cambiala», «e segnatela») chiude.
 // Subito dopo il nome o un verbo di cambio «in», «a», «to», «con» no: «ho cambiato la password in gattonero» lo presenta.
-const CHIUSA = /^(?:in|a|ad|to|con|with|da|entro|verso|tra|fra|at|by|via|into|within|until|from|al|allo|alla|ai|agli|alle|col|coi|ti|ci|si|mi|vi|ce|ne|te|me|se|gli|glie\p{L}*|non|not|mai|never|no)$/u;
+const PREPOSIZIONE = /^(?:in|a|ad|to|con|with|da|entro|verso|tra|fra|at|by|via|into|within|until|from|al|allo|alla|ai|agli|alle|col|coi)$/u;
+const CHIUSA = /^(?:ti|ci|si|mi|vi|ce|ne|te|me|se|gli|glie\p{L}*|non|not|mai|never|no)$/u;
 const AMBIGUA_DOPO_IL_NOME = /^(?:in|a|ad|to|con|with)$/u;
 const CONGIUNZIONE = /^(?:ma|però|pero|e|ed|o|oppure|but|and|or|then|poi|quindi|perché|perche|because|so)$/u;
 const PRONOME_DOPO_IL_NOME = /^(?:la|lo|le|li|l['’]\p{L}*)$/u;
