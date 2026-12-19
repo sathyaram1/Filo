@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.25', date: '2026-12-19',
+      features: [
+        { testo: 'Chiedi a Filo di portarti a una conversazione passata, anche una fatta nell\'Aiuto o nell\'Editor: la home scorre fino a quel punto del filo e te la apre.', segnalazione: 3031 },
+      ],
+    },
+    {
       version: '0.3.24', date: '2026-12-19',
       fixes: [
         { testo: 'Il tasto destro su un riquadro che copre un video non mostra più i comandi del video nascosto sotto: il menu parla di quello che vedi.', segnalazione: 3052 },

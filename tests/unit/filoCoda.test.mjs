@@ -364,3 +364,35 @@ test('una riga tardiva si posa subito dopo la sua chat, e chi chiede le novità 
   assert.equal(CA.toStoredMessage({ role: 'filo', text: 'x', tardiva: true }).tardiva, true);
   assert.equal(CA.toStoredMessage({ role: 'user', text: 'x', tardiva: true }).tardiva, undefined);
 });
+
+// #3031 — filo(vai) e ?evento= con l'id di una conversazione: il posto è la chiave che elementi() dà a schermo.
+test('il posto di una conversazione è la chiave e l\'ora che la home le dà: il primo messaggio visibile, o la riga dell\'app', () => {
+  const casa = chat('h', [{ role: 'user', text: '', ts: fa(30) }, { role: 'user', text: 'Pane?', ts: fa(29) }, { role: 'filo', text: 'Sì.', ts: fa(28) }]);
+  const aiuto = chat('a', [{ role: 'user', text: 'Iscriviti?', ts: fa(20) }], { app: 'aiuto', soggetto: 'YouTube' });
+  const el = C.elementi({ chats: [casa, aiuto] });
+  const p = C.postoDellaChat(casa);
+  assert.deepEqual(p, { tipo: 'chat', chat: 'h', i: 1, ts: fa(29), app: null });
+  assert.ok(el.some((e) => e.key === `m:h:${p.i}` && e.ts === p.ts), 'il messaggio vuoto non si vede: il posto è il primo che si vede');
+  const q = C.postoDellaChat(aiuto);
+  assert.deepEqual(q, { tipo: 'chat', chat: 'a', app: 'aiuto', ts: el.find((e) => e.key === 'a:a').ts });
+  assert.equal(C.postoDellaChat({ ...casa, nascosta: true }).nascosta, true);
+  assert.equal(C.postoDellaChat(chat('v', [{ role: 'user', text: '', ts: fa(5) }])), null);
+  assert.equal(C.postoDellaChat(null), null);
+});
+
+test('il filo dice dove sta una conversazione per id, e un evento resta un evento', async () => {
+  const F = azzera();
+  await F.transazione(async (t) => {
+    await t.scrivi([
+      t.evento(E.TIPI.CHAT_APERTA, { chat: 'k1' }, { autore: 'utente', ts: fa(10) }),
+      t.evento(E.TIPI.MESSAGGIO, { chat: 'k1', msg: { role: 'user', text: 'Parlami di Kant' } }, { autore: 'utente', ts: fa(10) }),
+      t.evento(E.TIPI.MESSAGGIO, { chat: 'k1', msg: { role: 'filo', text: 'Volentieri.' } }, { autore: 'filo', ts: fa(9) }),
+    ]);
+  });
+  const d = await F.dove('k1');
+  assert.deepEqual({ tipo: d.tipo, chat: d.chat, i: d.i, ts: d.ts }, { tipo: 'chat', chat: 'k1', i: 0, ts: fa(10) });
+  const conIds = await F.chat('k1', { ids: true });
+  assert.equal((await F.dove(conIds.eids[1])).tipo, 'messaggio');
+  assert.equal(await F.dove('non-esiste'), null);
+  assert.equal(await F.dove(''), null);
+});

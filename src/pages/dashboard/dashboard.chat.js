@@ -149,14 +149,21 @@ function eventoFromUrl() {
   catch (_) { return null; }
 }
 
+// `?evento=` porta anche l'id di una conversazione: filo(vai) chiesto da un'altra app apre una home nuova lì (#3031).
 async function vaiAlEvento(id) {
   const r = await send({ type: MSG.FILO_DOVE, id });
   const d = r && r.ok ? r.dove : null;
-  if (!d || d.tipo !== 'messaggio') return false;
-  const trovato = await Coda.vaiA({ chat: d.chat, i: d.i, app: !!d.app, ts: d.ts });
-  if (trovato) goThread();
+  if (!d || !(d.tipo === 'messaggio' || (d.tipo === 'chat' && !d.nascosta))) return false;
+  return vaiAlPunto(d);
+}
+
+let ultimoSalto = 0;
+async function vaiAlPunto(d) {
+  const trovato = await Coda.vaiA({ chat: d.chat, i: d.i ?? null, app: !!d.app, ts: d.ts });
+  if (trovato) { ultimoSalto = Date.now(); goThread(); }
   return trovato;
 }
+const saltatoDopo = (t) => ultimoSalto >= t;
 
 // Le bolle di una serie di messaggi del filo, com'erano: testo, immagini (quelle ancora in memoria), le righe delle
 // azioni e il segno dei cambi. `storia`, se c'è, riceve lo storico che il turno dopo manda al main.

@@ -118,6 +118,14 @@ function refreshProxyRulesAllWindows() {
   } catch (_) {}
 }
 
+// Una home nuova nella finestra di chi chiede, coi parametri dati (?evento=…): una pagina di Filo, non un'uscita.
+function apriHome(sender, parametri) {
+  const win = winOf(sender);
+  if (!win || !win._filoTabs) return false;
+  win._filoTabs.openTab(`filo://newtab/?${new URLSearchParams(parametri)}`);
+  return true;
+}
+
 module.exports = {
   Schermo,
   unUsoContato,
@@ -131,4 +139,5 @@ module.exports = {
   bannerDellaScheda,
   nomeDellaScheda,
   refreshProxyRulesAllWindows,
+  apriHome,
 };

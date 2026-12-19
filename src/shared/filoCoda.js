@@ -159,6 +159,16 @@
     try { return { url: new URL(url).origin + '/', sito: true }; } catch (_) { return null; }
   }
 
+  // Dove sta una conversazione nella coda (#3031): la sua riga se è di un'altra app, se no il primo messaggio che si
+  // vede, con la stessa chiave e la stessa ora di elementi(). Null se a schermo non c'è niente.
+  function postoDellaChat(c) {
+    if (!c || !c.id || !Array.isArray(c.messages) || !c.messages.length) return null;
+    const nascosta = c.nascosta ? { nascosta: true } : {};
+    if (eApp(c)) return { tipo: 'chat', chat: c.id, app: c.app, ts: global.SN_FILO_APP.vista(c).inizio, ...nascosta };
+    const i = c.messages.findIndex((m) => Number.isFinite(ms(m && m.ts)) && haContenuto(m));
+    return i < 0 ? null : { tipo: 'chat', chat: c.id, i, ts: c.messages[i].ts, app: null, ...nascosta };
+  }
+
   // Un pezzo della coda: gli ultimi `quanti` prima di `prima` (esclusa), o da poco prima di `fino` in poi, o tutto ciò
   // che è arrivato dopo `dopo`. Due elementi con la stessa ora non finiscono in due pezzi diversi.
   function pezzo(lista, { prima = null, fino = null, dopo = null, quanti = PEZZO } = {}) {
@@ -335,7 +345,7 @@
   }
 
   global.SN_FILO_CODA = {
-    PAUSA_MS, PEZZO, ORA_GIORNATA, FUSIONE_MS, elementi, nomeDelGruppo, sito, daAprire, pezzo, chatCorrente, siFonde, serveGiornata,
-    termini, cerca,
+    PAUSA_MS, PEZZO, ORA_GIORNATA, FUSIONE_MS, elementi, nomeDelGruppo, sito, daAprire, postoDellaChat, pezzo, chatCorrente, siFonde,
+    serveGiornata, termini, cerca,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

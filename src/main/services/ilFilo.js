@@ -412,10 +412,10 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     };
   }
 
-  // Dov'è un evento (messaggio o pagina visitata), per saltarci: null se non c'è più (#872).
+  // Dov'è un evento (messaggio o pagina visitata) o una conversazione (#3031), per saltarci: null se non c'è più (#872).
   async function dove(id, opts) {
     const v = await vista(opts);
-    return E().dove(v.stato, id);
+    return E().dove(v.stato, id) || (typeof id === 'string' && id ? globalThis.SN_FILO_CODA.postoDellaChat(v.stato.chat.get(id)) : null);
   }
 
   // L'evento dell'ultimo messaggio dell'utente in una chat: la fonte di una lezione chiesta a parole.

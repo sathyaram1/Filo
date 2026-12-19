@@ -139,6 +139,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   // la sequenza dei turni (runTurnAndContinue); qui ci si scrive dentro.
   const pending = activity || Att.create(bubblesEl);
   const ownsActivity = !activity;
+  const inizioTurno = Date.now();
   // Reasoning VERO in diretta: sottoscrizione filtrata per reqId che il main usa per pushare i
   // thought summary. Se il modello non ragiona non arriva nulla.
   const reasoningReqId = `r${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -497,6 +498,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // il turno non era l'ultimo.
     r._bubble = filoBubble;
   }
-  bubblesEl.scrollTop = bubblesEl.scrollHeight;
+  // Portata dal turno a un punto del filo (filo(vai), #3031), la home resta lì: tornare giù disfarebbe la richiesta.
+  if (!saltatoDopo(inizioTurno)) bubblesEl.scrollTop = bubblesEl.scrollHeight;
   return r;
 }

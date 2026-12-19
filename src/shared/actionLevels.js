@@ -1452,6 +1452,18 @@
         return `Rimessa nel filo la conversazione «${String((a && a._titolo) || 'senza titolo').replace(/\s+/g, ' ').trim().slice(0, 80)}»`;
       },
     },
+    // #3031 — sposta solo la vista della home (o ne apre una), niente cambia e niente esce → costo 0.
+    VAI_ALLA_CHAT: {
+      costo: 0,
+      campo: null,
+      dove: 'L\'utente ci arriva a mano dal campo «Cerca nel filo» in cima alla home: tasto destro su un risultato, «Vai a questo punto del filo».',
+      describe: (a) => ['Aprire nel filo la conversazione ', cit(String((a && a._titolo) || 'senza titolo').replace(/\s+/g, ' ').trim().slice(0, 80))],
+      describeDone: (a) => {
+        const o = (a && a._output) || {};
+        if (o.trovata === false || o.nascosta) return 'Conversazione non trovata nel filo';
+        return `Aperta nel filo la conversazione «${String((a && a._titolo) || 'senza titolo').replace(/\s+/g, ' ').trim().slice(0, 80)}»`;
+      },
+    },
     CORREGGI_MEMORIA: {
       // Cambia una riga che entra in ogni prompt, come una lezione (#872): il popup mostra prima e dopo. La riga la
       // trova il main (`_righe`); nessuna, più d'una o una correzione che il tetto rifiuta → 1, il dispatch lo dice.

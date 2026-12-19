@@ -771,6 +771,8 @@ chrome.runtime.onMessage.addListener((msg) => {
     filoParla(msg);
   } else if (msg?.type === MSG.FILO_LEZIONI_IMPARATE && msg.chat) {
     lezioniImparate(msg);
+  } else if (msg?.type === MSG.FILO_VAI_A && typeof msg.chat === 'string' && msg.chat) {
+    vaiAlPunto(msg).catch(() => {});
   } else if (msg?.type === MSG.FILO_CHATS_UPDATED && msg.rimessa) {
     Coda.rimettiChat(msg.rimessa).catch(() => {});
   } else if (msg?.type === MSG.FILO_CHATS_UPDATED && msg.nascosta) {
