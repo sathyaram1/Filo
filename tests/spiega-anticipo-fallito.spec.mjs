@@ -68,12 +68,14 @@ test('spiegazione partita da sola e rifiutata: niente rosso, «Spiega» la chied
   await seleziona(page, 3, 14);
   await page.locator('#t').click({ button: 'right', position: { x: 60, y: 8 } });
   await expect.poll(() => chiamate(app), { timeout: 20_000 }).toBeGreaterThan(0);
-  await expect(tasto).toBeVisible({ timeout: 20_000 });
+  await expect(sezione).not.toHaveClass(/sn-menu-inline-loading/, { timeout: 20_000 });
+  await page.waitForTimeout(400);
+  // Prima delle asserzioni: su main la stessa foto mostra il rosso di prima.
+  await page.screenshot({ path: `${SHOTS}/3444-anticipo-fallito.png` }).catch(() => {});
+  await expect(tasto).toBeVisible();
   await expect(tasto).toHaveText('Spiega');
   await expect(sezione).not.toHaveClass(/sn-menu-inline-error/);
   await expect(sezione).not.toContainText(/credito|non è riuscito|modello scelto/);
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: `${SHOTS}/3444-anticipo-fallito.png` }).catch(() => {});
 
   // Chiesta: l'errore dice la causa vera e ha «Riprova».
   await tasto.click();
