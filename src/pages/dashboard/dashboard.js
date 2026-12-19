@@ -380,6 +380,16 @@ Accoglienza.init({
     return bolle.some((b) => b.dataset.senzaCrediti === '1')
       && bolle.every((b) => b.dataset.senzaCrediti === '1' || b.classList.contains('dash-bubble-user'));
   },
+  // Arrivato il modello, l'ultima domanda rimasta senza risposta parte come col suo «Riprova» (#1692.1): quello che
+  // l'utente ha scritto non si perde. Le altre risposte «senza crediti» non sono più vere e se ne vanno.
+  riprovaSenzaCrediti: () => {
+    const bolle = [...bubblesEl.querySelectorAll('.dash-bubble[data-senza-crediti="1"]')];
+    const ultima = bolle.filter((b) => typeof b._riprovaConICrediti === 'function').at(-1);
+    if (!ultima) return false;
+    for (const b of bolle) if (b !== ultima) b.remove();
+    ultima._riprovaConICrediti();
+    return true;
+  },
   // Arrivano col messaggio appena scritto: la loro età parte da adesso.
   setSuggestions: (list) => { suggestions = list; suggerimentiDel = new Date().toISOString(); suggerimentiDelModello = true; renderSuggestions(); },
   loadDashboard: () => loadDashboard(),
