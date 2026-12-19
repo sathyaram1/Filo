@@ -44,6 +44,8 @@ test('diagnosi', async ({ app, openTab, testServer }) => {
         const img = nativeImage.createFromBuffer(png).resize({ width: 64, height: 64 });
         return clipboard.write([new ClipboardItem({ 'image/png': new Blob([img.toPNG()], { type: 'image/png' }) })]);
       },
+      u8: () => clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(png)], { type: 'image/png' }) })]),
+      misto: () => clipboard.write([new ClipboardItem({ 'text/plain': new Blob(['x'], { type: 'text/plain' }), 'image/png': new Blob([png], { type: 'image/png' }) })]),
       testo: () => clipboard.write([new ClipboardItem({ 'text/plain': new Blob(['ciao'], { type: 'text/plain' }), 'text/html': new Blob(['<b>ciao</b>'], { type: 'text/html' }) })]),
     };
     for (const [n, f] of Object.entries(prove)) {
