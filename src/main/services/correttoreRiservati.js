@@ -117,8 +117,8 @@ function fuoriDalPosto(p, out, annuncio) {
     }
     if (CON_PRONOME.test(w) && CONGIUNZIONE.test(p[i - 1] || '')) { out[i] = true; posto = 'chiuso'; continue; }
     if (luogo) {
-      if (out[i] || DETERMINA.test(w) || DI.test(w) || /\d/.test(w)) { if (luogo === 'testa' && out[i]) luogo = 'dopo'; continue; }
-      if (luogo === 'testa') { out[i] = true; luogo = 'dopo'; continue; }
+      if (DETERMINA.test(w) || DI.test(w) || /\d/.test(w)) { out[i] = true; continue; }
+      if (luogo === 'testa' || out[i]) { out[i] = true; luogo = 'dopo'; continue; }
       if (lessico && lessico.conosce(w)) { out[i] = true; posto = 'chiuso'; continue; }
       luogo = null;
     }
