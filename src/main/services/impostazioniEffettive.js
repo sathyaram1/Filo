@@ -647,6 +647,7 @@ module.exports = {
   getEffectiveSettings,
   modelliInUso,
   modelForAction,
+  modelloSceltoDallUtente,
   buildAttemptChain,
   leggeraPer,
   providerRouting,
