@@ -58,8 +58,9 @@ const volteNellUltima = (app, testo) => app.evaluate((_, t) => {
   return c.split(t).length - 1;
 }, testo);
 
-test('la home: «Riprova» dal tasto destro sulla bolla d’errore rifà la domanda, e la risposta prende il suo posto', async ({ app }) => {
+test('la home: «Riprova» dal tasto destro sulla bolla d’errore rifà la domanda, e la risposta prende il suo posto', async ({ app, shell }) => {
   test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await prepara(app);
   const page = await home(app);
   await guasti(app, 1, 'che tempo fa domani?');
