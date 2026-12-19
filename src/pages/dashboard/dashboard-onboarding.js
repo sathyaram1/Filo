@@ -483,11 +483,11 @@
     await openOnboarding(state);
   }
 
-  // A intervista già fatta, uno schermo con solo «serve un codice d'invito» lascia il posto alla home rigenerata
-  // quando arriva il modello, come il benvenuto per chi l'intervista non l'ha ancora fatta (#751).
+  // A intervista già fatta, quando arriva il modello «serve un codice d'invito» se ne va (#751) e la domanda scritta
+  // prima riceve la sua risposta (#1692.1): sola sullo schermo, senza risposta, sembrerebbe ignorata.
   function tentativoSuperato() {
     if (!modelloPronto || onboardingActive || isSending() || !soloRisposteSenzaCrediti || !soloRisposteSenzaCrediti()) return;
-    goHome();
+    if (!(riprovaSenzaCrediti && riprovaSenzaCrediti())) goHome();
     loadDashboard().catch(() => {});
   }
 
