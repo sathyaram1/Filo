@@ -61,23 +61,24 @@
     conta({ misura: 'errore-modello', code: String((res && (res.code || res.errorCode)) || ''), status: Number(res && res.status) || 0 });
     host.textContent = frasePerLUtente(res);
     const rimedio = mostraRimedio(host, res, opts);
-    const riprova = opts && opts.riprova;
-    if (typeof riprova === 'function') {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'sn-msg-riprova';
-      btn.textContent = I18n ? I18n.t('msg_riprova') : 'Riprova';
-      btn.title = I18n ? I18n.t('msg_riprova_hint') : '';
-      btn.addEventListener('click', (e) => {
-        // Riprovare spende: un clic finto del sito non la rifà.
-        const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
-        if (!vero) return;
-        e.stopPropagation();
-        riprova();
-      });
-      host.appendChild(btn);
-    }
+    tastoRiprova(host, opts && opts.riprova);
     return rimedio;
+  }
+  function tastoRiprova(host, riprova) {
+    if (!host || typeof riprova !== 'function') return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sn-msg-riprova';
+    btn.textContent = I18n ? I18n.t('msg_riprova') : 'Riprova';
+    btn.title = I18n ? I18n.t('msg_riprova_hint') : '';
+    btn.addEventListener('click', (e) => {
+      // Riprovare spende: un clic finto del sito non la rifà.
+      const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
+      if (!vero) return;
+      e.stopPropagation();
+      riprova();
+    });
+    host.appendChild(btn);
   }
 
   // z-index iniziale e step per stacking deterministico
