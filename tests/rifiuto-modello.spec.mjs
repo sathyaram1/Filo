@@ -53,7 +53,7 @@ test('un no del modello senza segno: la riga, e il bottone che cerca le parole d
   // Riaperta, la conversazione ha ancora la riga e il bottone.
   await ripristina(app);
   await casa.reload();
-  const riaperta = casa.locator('.dash-bubble-filo', { hasText: 'non posso aiutarti' });
+  const riaperta = casa.locator('.dash-bubble-filo', { hasText: 'non posso accedere' });
   await expect(riaperta.locator('.dash-rifiuto-btn')).toHaveText('Cerca su Google: apri streamingcommunity e guarda one piece', { timeout: 15_000 });
   await expect(riaperta.locator('.dash-rifiuto-riga')).toHaveText(RIGA);
 });
