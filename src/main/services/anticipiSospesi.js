@@ -32,7 +32,5 @@ function crea() {
 }
 
 const condivisa = crea();
-// Il cuore delle chiamate la sveglia a ogni risposta riuscita, senza dipendere da questo file.
-globalThis.SN_ANTICIPI_SOSPESI = condivisa;
 
 module.exports = { crea, durevole, condivisa, CODICE };
