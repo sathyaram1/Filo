@@ -115,6 +115,7 @@ function fuoriDalPosto(p, out, annuncio) {
     if (/\d/.test(w)) { posto = 'valore'; continue; }
     const dopo = p[i + 1] || '';
     // «è diventata gattonero», «è stata cambiata in gattonero»: il verbo di cambio annuncia il valore, non lo descrive.
+    if (PASSIVO.test(w)) { passivo = true; continue; }
     if (CAMBIO().test(w)) { annunciato = true; cambiata = true; continue; }
     const ambigua = AMBIGUA_DOPO_IL_NOME.test(w) && !MODO.test(dopo);
     if (ambigua && (!annunciato || dopoUnCambio)) continue;
