@@ -61,7 +61,7 @@ test('archiviare una 3 dentro un lavoro che continua a 3 la sposta, non la togli
 });
 
 // #3405: senza il campo non c'è niente, quindi nemmeno una 3; un valore presente ma storto resta ignoto.
-test('una priorità mai scritta si assegna e si archiviа; una presente ma storta resta ignota', () => {
+test('una priorità mai scritta si assegna e si archivia; una presente ma storta resta ignota', () => {
   const mai = { maiScritta: true };
   for (const assente of [null, undefined, '']) {
     for (const nuova of [0, 1, 2]) assert.deepEqual(P.scrittura(assente, nuova, mai), { ok: true, valore: nuova });
