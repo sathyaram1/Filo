@@ -41,6 +41,9 @@
   const DATO = /^(?:codice|code|data|date|nome|name|cognome|surname|numero|number|anno|year|giorno|day|compleanno|birthday|targa|matricola|indirizzo|address|telefono|phone|e-?mail)$/i;
   const PREPOSIZIONE = /^(?:di|d['’]\S*|del|dello|della|dei|degli|delle|su|sul|sullo|sulla|sui|sugli|sulle|nel|nello|nella|of|on|from|in)$/i;
 
+  // Avviso e indicazione sono parole e basta: con cifre o simboli la frase è una password che ne contiene una
+  // («Campo Santo 88!», «Field of Dreams 1989», #3344).
+  const SEGNO_DI_PASSWORD = /[0-9!@#$%^&*+=?~_]/;
   // La prima parola che conta: un articolo in testa non dice niente («Password: la casa al mare», #2678.5).
   const spiegazione = (parole) => {
     const p = parole.map((x) => x.replace(/[.,;:]+$/, ''));
@@ -48,8 +51,9 @@
     const k = articolo ? 1 : 0;
     const prima = p[k];
     if (APRE_TEMPO.test(prima) && NUMERO.test(p[k + 1] || '')) return misuraODate(parole);
+    const soloParole = !p.some((x) => SEGNO_DI_PASSWORD.test(x.replace(/[!?]+$/, '')));
     return NON_VALORE.test(prima) || INIZIO_SPIEGAZIONE.test(prima) || (articolo && DOPO_PRONOME.test(prima)) || misuraODate(parole)
-      || avviso(p) || (DATO.test(prima) && PREPOSIZIONE.test(p[k + 1] || ''));
+      || (soloParole && (avviso(p) || (DATO.test(prima) && PREPOSIZIONE.test(p[k + 1] || ''))));
   };
 
   // Fra virgolette dopo i due punti o il verbo la descrive solo chi dice com'è («la stessa di prima», «vedi email»).
