@@ -146,17 +146,17 @@
         $replace.disabled = !!global.SN_CHAT_ERRORS?.troncata?.(res.finishReason);
         if ($replace.disabled) conta({ scorciatoia, tagliata: true });
       } catch (e) {
-        mostraErrore({ message: e?.message });
+        mostraErrore({ message: e?.message }, instruction);
       } finally {
         inFlight = false;
       }
     }
     // Il motivo prende il posto della proposta, ma non il suo aspetto né quello dell'attesa: chi legge di sfuggita
-    // non lo deve scambiare per la riscrittura (#663).
-    function mostraErrore(res) {
+    // non lo deve scambiare per la riscrittura (#663). Sotto, «Riprova» rifà la stessa richiesta (#2750).
+    function mostraErrore(res, instruction) {
       $prop.classList.remove('sn-editbox-empty');
       $prop.classList.add('sn-editbox-errore');
-      Popup.scriviErrore($prop, res);
+      Popup.scriviErrore($prop, res, { riprova: () => runEdit(instruction) });
     }
 
     $instr.addEventListener('keydown', (e) => {
