@@ -217,7 +217,10 @@ function apriFileDelSistema(percorsi) {
   if (!fileSiAprono) { fileInAttesa.push(...lista); return; }
   const win = ridaiFinestraNormale();
   if (!win) { fileInAttesa.push(...lista); return; }
-  require('./services/fileDelComputer').apriDalSistema(lista, win).catch(() => {});
+  // Dopo le schede riaperte (o la home) della finestra appena nata: il file chiesto resta quello davanti.
+  Promise.resolve(win._filoPronta)
+    .then(() => (win.isDestroyed() ? null : require('./services/fileDelComputer').apriDalSistema(lista, win)))
+    .catch(() => {});
 }
 app.on('open-file', (event, percorso) => {
   event.preventDefault();
