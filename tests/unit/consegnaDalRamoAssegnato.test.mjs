@@ -356,7 +356,7 @@ test('il contatore è quello delle registrazioni: alla soglia parte solo la sosp
     const nuove = consegne(ricevuti).slice(prima);
     assert.equal(nuove.length, 1, 'alla soglia parte la sospensione, non la consegna');
     assert.equal(nuove[0].body.intent, 'status');
-    assert.deepEqual(nuove[0].body.data, { status: 'design', reason: 'loop', notes: escalationNote() });
+    assert.deepEqual(nuove[0].body.data, { status: 'design', reason: 'loop', notes: escalationNote(), contratto: globalThis.SN_CONSEGNA.CONTRATTO });
     assert.equal(readBranchState(work, ID), null, 'come per dispatch, lo stato del lavoro sospeso si azzera');
   } finally { srv.close(); togliCartella(base); }
 });
