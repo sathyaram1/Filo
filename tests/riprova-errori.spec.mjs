@@ -123,7 +123,7 @@ test('l’Aiuto: una domanda nuova dopo l’errore spegne il «Riprova» di prim
   const editor = await openTab('filo://editor/editor.html');
   await editor.waitForSelector('#doc');
   await apriAiuto(app, editor);
-  await guasti(app, 1);
+  await guasti(app, 1, 'prima domanda');
   await chiediAllAiuto(editor, 'prima domanda');
   await expect(editor.locator('.sn-sidebar-riprova')).toHaveCount(1, { timeout: 30_000 });
   await chiediAllAiuto(editor, 'seconda domanda');
