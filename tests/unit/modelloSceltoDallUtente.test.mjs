@@ -18,7 +18,7 @@ test('il modello è dell’utente solo se l’ha scelto lui ed è quello che gir
   assert.equal(scelto({ models: { [A.EXPLAIN]: 'anthropic/claude-opus-5.5' } }, A.EXPLAIN), false, 'predefinito in uso');
   assert.equal(scelto({ models: { [A.EXPLAIN]: 'x/y' }, modelliScelti: { [A.EXPLAIN]: 'x/y' } }, A.EXPLAIN), true);
   assert.equal(scelto({ models: { [A.EXPLAIN]: 'a/b' }, modelliScelti: { [A.EXPLAIN]: 'x/y' } }, A.EXPLAIN), false, 'scelta non in uso');
-  assert.equal(scelto({ models: { [A.EXPLAIN]: 'a/b' }, modelliScelti: { [A.TRANSLATE_SEL]: 'a/b' } }, A.EXPLAIN), false, 'scelta di un’altra funzione');
+  assert.equal(scelto({ models: { [A.EXPLAIN]: 'a/b' }, modelliScelti: { translate_sel: 'a/b' } }, A.EXPLAIN), false, 'scelta di un’altra funzione');
   assert.equal(scelto({ useDefaultModels: false, models: {} }, A.EXPLAIN), true, 'senza predefiniti ogni modello è suo');
   assert.equal(scelto(null, A.EXPLAIN), false);
   assert.equal(scelto({ useDefaultModels: false }, ''), false);
