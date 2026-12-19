@@ -164,7 +164,7 @@ const giaIn = (l) => (l || []).map((p) => `#${p.numero} era già nel pacchetto #
 function unioneAMano(x) {
   const dentro = new Map((x.pacchetti || []).map((p) => [String(p.numero), String(p.pacchetto)]));
   const numeri = [...new Set((x.numeri || []).map((n) => dentro.get(String(n)) || String(n)))];
-  return `${gruppo(x.numeri)}: unione non fatta (${x.motivo}); ${giaIn(x.pacchetti)}. Uniscili a mano quando si può: npm run manutentore -- pacchetto ${numeri.join(' ')}.`;
+  return `${gruppo(x.numeri)}: unione non fatta (${x.motivo}); ${giaIn(x.pacchetti)}. Uniscili a mano quando si può: npm run manutentore -- pacchetto ${numeri.join(',')}.`;
 }
 
 /** Quello che il server ha applicato. PURA. */
