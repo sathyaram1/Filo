@@ -868,6 +868,29 @@ test('priorità di adesso ignota: niente scrittura sotto la 3; alzare a 3 resta 
   assert.deepEqual(s.corpi.filter((c) => c.op === 'priorita').map((c) => c.dati), [{ numero: '1994', priorita: 3 }, { numero: '812', priorita: 1 }]);
 });
 
+// #3405: la scheda di un feedback senza il campo dice `prioritaMaiScritta`; il controllo la rifiutava come ignota.
+test('una priorità mai scritta si assegna e si archivia; una presente ma illeggibile no', async (t) => {
+  const mai = (num) => schedaServer(num, null, { prioritaMaiScritta: true });
+  const s = serverFinto(t, {
+    schede: [200, { ok: true, schede: [mai(3271), schedaServer(1996, null), mai(3290), schedaServer(700, 1)] }],
+    leggi: (b) => [200, { ok: true, scheda: String(b.dati.numero) === '3314' ? mai(3314) : schedaServer(b.dati.numero, null) }],
+    priorita: (b) => [200, { ok: true, numero: b.dati.numero, da: 0, a: b.dati.priorita }],
+    archivia: (b) => [200, { ok: true, numero: b.dati.numero, doppioneDi: b.dati.doppioneDi }],
+  });
+  assert.equal(await M.main(['priorita', '3271', '1'], CHIAVE), 0, s.err.join('\n'));
+  assert.equal(await M.main(['priorita', '3271', '0'], CHIAVE), 0);
+  assert.equal(await M.main(['priorita', '3314', '2'], CHIAVE), 0, 'anche quando il segno arriva dalla lettura del feedback');
+  assert.equal(await M.main(['priorita', '1996', '1'], CHIAVE), 1, 'illeggibile resta ignota');
+  assert.match(s.err.join('\n'), /#1996: non so la priorità di adesso/);
+  assert.equal(await M.main(['archivia', '3290', '700'], CHIAVE), 0);
+  assert.equal(await M.main(['archivia', '1996', '700'], CHIAVE), 1);
+  assert.deepEqual(s.corpi.filter((c) => c.op === 'priorita').map((c) => c.dati),
+    [{ numero: '3271', priorita: 1 }, { numero: '3271', priorita: 0 }, { numero: '3314', priorita: 2 }]);
+  assert.deepEqual(s.corpi.filter((c) => c.op === 'archivia').map((c) => c.dati), [{ numero: '3290', doppioneDi: '700' }]);
+  assert.equal(M.controlloPriorita(null, 1, { maiScritta: true }).ok, true);
+  assert.equal(M.controlloPriorita('FENC1:rotto', 1, { maiScritta: true }).ok, false, 'un valore presente non è mai scritto');
+});
+
 test('schede illeggibili: la priorità non scende alla cieca', async (t) => {
   const s = serverFinto(t, { schede: [500, { ok: false, errore: 'interno' }], priorita: [200, { ok: true, numero: '812', da: 3, a: 1 }] });
   assert.equal(await M.main(['priorita', '812', '1'], CHIAVE), 1);
