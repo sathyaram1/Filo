@@ -546,10 +546,13 @@ function registerIpcHandlers() {
     };
     // Canale SEPARATO da filo:message, quindi l'incognito va rimesso anche qui:
     // cache AI e conteggio dei costi devono restare effimeri.
+    const anticipata = Boolean(payload && payload.anticipata === true);
+    const Sospesi = require('./services/anticipiSospesi').condivisa;
     const work = async () => {
       try {
         // La spiegazione di un link aperta dal tasto destro parte da sola: i livelli di privacy decidono se aspetta il clic (#1589).
-        if (payload && payload.anticipata === true) {
+        if (anticipata) {
+          if (Sospesi.sospesa(action)) throw Object.assign(new Error('Dopo un rifiuto la spiegazione aspetta che la chieda tu'), { code: Sospesi.risposta().code });
           // In modalità leggera (#3148) nemmeno lei si prepara: aspetta il clic.
           const IE = require('./services/impostazioniEffettive');
           if (IE.leggeraPer(await IE.getEffectiveSettings())) throw Object.assign(new Error('In modalità leggera la spiegazione aspetta che la chieda tu'), { code: 'CHIEDI_PRIMA', motivo: 'leggera' });
