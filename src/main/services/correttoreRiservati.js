@@ -82,7 +82,7 @@ function coperte(parole) {
 // Lì una preposizione, un pronome o una negazione dicono che la frase spiega («è in cucina», «la sa Marco», «ti arriva
 // per email»), e fino al prossimo annuncio nessuna parola è il valore; così un aggettivo o un participio che il
 // dizionario conosce («è complessa», «è memorizzata»). Dopo il valore una congiunzione apre un'altra frase («ma cambiala»).
-// Subito dopo il nome «in», «a», «to», «con» no: «ho cambiato la password in gattonero» lo presenta.
+// Subito dopo il nome o un verbo di cambio «in», «a», «to», «con» no: «ho cambiato la password in gattonero» lo presenta.
 const CHIUSA = /^(?:in|a|ad|to|con|with|da|entro|verso|tra|fra|at|by|via|into|within|until|from|al|allo|alla|ai|agli|alle|col|coi|ti|ci|si|mi|vi|ce|ne|te|me|se|gli|glie\p{L}*|non|not|mai|never|no)$/u;
 const AMBIGUA_DOPO_IL_NOME = /^(?:in|a|ad|to|con|with)$/u;
 const CONGIUNZIONE = /^(?:ma|però|pero|e|ed|o|oppure|but|and|or|then|poi|quindi|perché|perche|because|so)$/u;
