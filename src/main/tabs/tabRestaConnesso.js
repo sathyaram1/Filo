@@ -59,8 +59,19 @@ const STATO_MODULO = `
 
 const GUARDA_PAGINA = `(() => {${STATO_MODULO}
   let chiave = false;
-  try { chiave = Object.keys(localStorage).some((k) => /token|auth|sess|jwt|login|logged/i.test(k)); } catch (_) {}
+  try { chiave = Object.keys(localStorage).some((k) => ${CHIAVE_ACCESSO}.test(k)); } catch (_) {}
   return { pw, codice, chiave };
+})()`;
+
+// Per la finestrella: l'impronta del testo in vista e le chiavi d'accesso della memoria, col loro valore.
+const FOTO_PAGINA = `(() => {
+  const impronta = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36) + ':' + s.length; };
+  let testo = null;
+  try { testo = impronta(String(document.body ? document.body.innerText : '')); } catch (_) {}
+  const chiavi = [];
+  try { for (const [k, v] of Object.entries(localStorage)) if (${CHIAVE_ACCESSO}.test(k)) chiavi.push('m:' + k + '=' + impronta(String(v))); } catch (_) {}
+  return { testo, chiavi };
 })()`;
 
 // L'accesso fatto in un riquadro (src/content/cookies.js) segue la stessa regola nel riquadro.
