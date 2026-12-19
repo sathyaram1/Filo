@@ -116,6 +116,12 @@ function fuoriDalPosto(p, out, annuncio) {
       continue;
     }
     if (CON_PRONOME.test(w) && CONGIUNZIONE.test(p[i - 1] || '')) { out[i] = true; posto = 'chiuso'; continue; }
+    if (luogo) {
+      if (out[i] || DETERMINA.test(w) || DI.test(w) || /\d/.test(w)) { if (luogo === 'testa' && out[i]) luogo = 'dopo'; continue; }
+      if (luogo === 'testa') { out[i] = true; luogo = 'dopo'; continue; }
+      if (lessico && lessico.conosce(w)) { out[i] = true; posto = 'chiuso'; continue; }
+      luogo = null;
+    }
     if (/\d/.test(w)) { posto = 'valore'; continue; }
     const dopo = p[i + 1] || '';
     // «è diventata gattonero», «è stata cambiata in gattonero»: il verbo di cambio annuncia il valore, non lo descrive.
@@ -123,10 +129,7 @@ function fuoriDalPosto(p, out, annuncio) {
     if (CAMBIO().test(w)) { annunciato = true; cambiata = true; continue; }
     const ambigua = AMBIGUA_DOPO_IL_NOME.test(w) && !MODO.test(dopo);
     if (ambigua && (!annunciato || dopoUnCambio)) continue;
-    if (LUOGO.test(w)) { luogo = true; continue; }
-    if (out[i] && luogo) continue;
-    if (luogo && lessico && lessico.conosce(w)) { out[i] = true; posto = 'chiuso'; continue; }
-    luogo = false;
+    if (LUOGO.test(w) || PREPOSIZIONE.test(w)) { out[i] = true; luogo = 'testa'; continue; }
     const chiude = CHIUSA.test(w) || (!annunciato && PRONOME_DOPO_IL_NOME.test(w)) || (passivo && PARTICIPIO.test(w))
       || (PARTICIPIO.test(w) && (CHIUSA.test(dopo) || LUOGO.test(dopo))) || (lessico && lessico.descrive(w));
     if (chiude) { out[i] = true; posto = 'chiuso'; continue; }
