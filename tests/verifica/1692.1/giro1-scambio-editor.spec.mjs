@@ -20,7 +20,12 @@ async function chatDellEditor(app, { id, ts, messaggi }) {
   }, { id, ts, messaggi });
 }
 
-async function riapertaERiassunta(app, openTab, id) {
+const GIA_QUI = [
+  { toolCalls: [{ id: 'h1', name: 'COMANDO_FINESTRA', arguments: '{"comando":"home"}' }] },
+  { text: 'Sei già qui, nella home.' },
+];
+
+async function riapertaERiassunta(app, openTab, id, giri = [{ text: 'Parlavate del capitolo sui licheni.' }], risposta = 'Parlavate del capitolo') {
   await home(app);
   await chatDellEditor(app, {
     id, ts: new Date(Date.now() - 10 * 86400000).toISOString(),
