@@ -890,51 +890,36 @@
   // 2019»): la password con gli spazi, quante che siano le parole (#2678.5). Toglierla toglie solo quella frase, mai una
   // parola sola altrove. Una frase che comincia come una spiegazione («disponibile alla reception», «sul retro del
   // modem», «vedi email»), anche dopo un articolo («la stessa di prima»), o che misura la password («min. 8 caratteri»)
-  // dice dove trovarla o come sceglierla, e resta. Il tetto in caratteri tiene fuori un paragrafo intero. Così sulla riga
-  // sotto l'etichetta sola, se non è un altro campo né un bottone (#2673.14).
-  const FRASE_DOPO = new RegExp(`${PRIMA}${ETICHETTA}${ACCANTO}[ \\t]*[:：=][ \\t]*(${A_CAPO_SOTTO}[ \\t]*)?([^\\n|\\t]{3,160}?)[ \\t]*(?=\\n|$)`, 'gi');
+  // dice dove trovarla o come sceglierla, e resta (spiegaPassword.js). Il tetto in caratteri tiene fuori un paragrafo.
+  const FRASE_DOPO = new RegExp(`${PRIMA}${ETICHETTA}${ACCANTO}[ \\t]*[:：=][ \\t]*([^\\n|\\t]{3,160}?)[ \\t]*(?=\\n|$)`, 'gi');
   const CAMPO_IN_TESTA = /^[^\s:：]{1,30}[:：](?:\s|$)/;
-  const INIZIO_SPIEGAZIONE = /^(?:a|al|allo|alla|ai|agli|alle|da|dal|dallo|dalla|dai|dagli|dalle|in|nel|nello|nella|nei|negli|nelle|su|sul|sullo|sulla|sui|sugli|sulle|presso|tra|fra|con|senza|dentro|sotto|sopra|dietro|at|on|from|under|behind|inside|with|see|ask|check|contact|available|provided|sent|printed|same|vedi|vedere|guarda|chiedere|richiedi|richiedila|contatta|rivolgiti|disponibile|disponibili|fornita|fornito|inviata|inviato|stampata|scritta|indicata|riportata|deve|devono|può|must|should|can|minimo|min|massimo|max|stessa|stesso|quella|quello|uguale|identica|come|vuota|nessuna|nessuno|scegli|sceglila|usa|use|cambiata|cambiato|modificata|modificato|aggiornata|aggiornato|scaduta|scaduto|scade|scadrà|changed|updated|expired|expires|не|нет|должен|должна|должно|см|смотрите|спросите|минимум|максимум|от|из|на|в|у|при|без|πρέπει|δείτε)$/i;
-  const MISURA = /^(?:caratter[ei]|characters?|chars?|cifre|digits?|lettere|letters?|simboli|symbols?|символ(?:а|ов)?|знак(?:а|ов)?|цифр(?:а|ы)?|букв(?:а|ы)?|χαρακτήρες)[.,;:]?$/i;
-  // Quando è cambiata o scade («12 mar 2024», «2 mesi fa», «tra 30 giorni»): la data di una password non è la password.
-  const TEMPO = /^(?:gen(?:naio)?|feb(?:braio)?|mar(?:zo)?|apr(?:ile)?|mag(?:gio)?|giu(?:gno)?|lug(?:lio)?|ago(?:sto)?|set(?:tembre)?|ott(?:obre)?|nov(?:embre)?|dic(?:embre)?|jan(?:uary)?|february|march|april|may|june?|july?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|dec(?:ember)?|fa|ago|giorn[oi]|settiman[ae]|mes[ei]|ann[oi]|or[ae]|minut[oi]|days?|weeks?|months?|years?|hours?|minutes?|ieri|oggi|yesterday|today)[.,;:]?$/i;
-  // Misura o data solo se, oltre al numero e alla parola di tempo o di misura, ogni parola parla della password
-  // («bloccata per 30 minuti», «la devo cambiare tra due giorni», «between 8 and 64 characters»): una parola d'altro
-  // («tre anni al mare», «ci vediamo tra due giorni», «il mio cane ha tre anni») la fa frase-password (#2678.14).
-  const NUMERO = /^(?:\d+(?:[.,:/-]\d+)*(?:°|º|st|nd|rd|th|gg|\+)?|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|quindici|venti|trenta|sessanta|novanta|two|three|four|five|six|seven|eight|nine|ten|twelve|sixteen|twenty|thirty|sixty|ninety)$/i;
-  const DELLA_PASSWORD = /^(?:scad\w*|cambi\w*|modific\w*|aggiorn\w*|rinnov\w*|impost\w*|reimpost\w*|resett\w*|blocc\w*|sblocc\w*|creat[aoie]|generat[aoie]|ricevut[aoie]|inviat[aoie]|mandat[aoie]|mand[aoi]|manderò|invio|invierò|dico|dirò|diciamo|chied\w*|serv[eo]|servono|dur[ao]|durano|durata|val[eo]|valgono|valid\w*|lung[aoh]\w*|cort[ao]|dev[eio]|devono|dovrà|avere|essere|è|sono|sarà|ha|ho|hai|ultim[aoie]|nuov[aoie]|vecchi[aoe]|quell[aoie]|solit[aoie]|stess[aoie]|sempre|ancora|già|almeno|circa|minimo|massimo|min|max|oltre|meno|più|fino|entro|ogni|tra|fra|da|dal|dalla|dai|dopo|prima|per|di|del|della|il|lo|la|le|gli|l|me|te|ti|mi|ve|si|ne|non|attiv[ao]|scors[ao]|prossim[aoie]|lavorativi|esatti|password|parola|chiave|codice|pin|expir\w*|chang\w*|updat\w*|modif\w*|reset\w*|creat\w*|set|renew\w*|lock\w*|unlock\w*|block\w*|valid|lasts?|long|short|must|should|needs?|required|have|has|be|been|is|are|it|will|you|i|we|send|sent|tell|told|ask\w*|in|within|every|at|least|most|minimum|maximum|between|up|ago|last|next|since|from|on|for|after|before|of|new|old|same|than|less|only|about|around|over|lunghezza|validità|scadenza|aggiornamento|o|or|e|and|a|to|-|–)$/i;
-  const misuraODate = (parole) => {
-    const p = parole.flatMap((x) => x.replace(/[.,;:!]+$/, '').split(/['’]/)).filter(Boolean);
-    return p.some((x) => NUMERO.test(x)) && p.some((x) => MISURA.test(x) || TEMPO.test(x))
-      && p.every((x) => NUMERO.test(x) || MISURA.test(x) || TEMPO.test(x) || ARTICOLO.test(x) || DELLA_PASSWORD.test(x));
-  };
-  // «da tre anni vivo a Milano», «tra due giorni parto»: la preposizione col numero dopo apre un tempo, e decide la frase.
-  const APRE_TEMPO = /^(?:da|dal|dai|dalle|tra|fra|in|entro|dopo|for|within|since|after)$/i;
-  const ARTICOLO = /^(?:la|il|lo|i|le|gli|una?|the|an?|el|der|die|das|de|het)$/i;
-  // Davanti a un verbo «la», «lo», «le» sono un pronome, e la frase dice dove trovarla: «Password: la trovi sul modem».
-  const DOPO_PRONOME = /^(?:trov[aio]|trovate|troverai|troverete|ricevi|riceve|ricevete|riceverai|riceverete|mando|mandiamo|manderò|manderemo|invio|inviamo|invierò|invieremo|chiedi|chiedete|sai|sa|sanno|conosci|conosce|ha|hai|hanno|abbiamo|avete|cambi|cambia|cambierai|scegli|sceglierai|imposti|imposterai|scrivo|scriverò|dico|dirò|diamo|daremo|do|darò|one|ones)$/i;
-  // La prima parola che conta: un articolo in testa non dice niente («Password: la casa al mare», #2678.5).
-  const spiegazione = (parole) => {
-    const p = parole.map((x) => x.replace(/[.,;:]+$/, ''));
-    const articolo = ARTICOLO.test(p[0]) && p.length > 1;
-    const prima = articolo ? p[1] : p[0];
-    if (APRE_TEMPO.test(prima) && NUMERO.test(p[articolo ? 2 : 1] || '')) return misuraODate(parole);
-    return NON_VALORE.test(prima) || INIZIO_SPIEGAZIONE.test(prima) || (articolo && DOPO_PRONOME.test(prima)) || misuraODate(parole);
-  };
   // Nelle parole anche i simboli di una password («la casa al mare 77!»), non il punto di domanda di una frase.
   const PAROLA_DI_FRASE = /^[\p{L}\p{N}'’!@#$%^&*+=~_-]+[.,;:]?$/u;
+  // `tutta`: la frase senza la nota in fondo. Le virgolette intorno («Password: «casa mia al mare»») non sono della
+  // password (#1403.27). `quoted`: il valore fra virgolette, di qualunque segno; senza, solo parole di una frase.
+  function frasePassword(tutta, { forma = false } = {}) {
+    const q = tutta.match(SOLO_FRA_VIRGOLETTE);
+    const v = q ? q[3].trim() : tutta;
+    const parole = v.split(/\s+/);
+    if (FINE_VALORE.test(v) || parole.length < 2 || v.startsWith('[') || v.includes(SEGNAPOSTO) || spiegazione(parole)) return '';
+    if (q) return parole.length <= PAROLE_FRA_VIRGOLETTE ? v : '';
+    if (parole.some((p) => !PAROLA_DI_FRASE.test(p)) || formaVicina(parole[0]) || (forma && !FORMA_FORTE(v))) return '';
+    return v.replace(/[.,;:]+$/, '');
+  }
   function fraseDopo(s, out) {
     for (const m of s.matchAll(FRASE_DOPO)) {
-      // Le virgolette intorno alla frase («Password: «casa mia al mare»») non sono della password (#1403.27).
-      if (m[1] && (CAMPO_IN_TESTA.test(m[2]) || SOLO_BOTTONI.test(m[2]) || NOMINA_ETICHETTA.test(m[2]))) continue;
-      const tutta = senzaNota(` ${m[2]}`).trim();
-      const q = tutta.match(SOLO_FRA_VIRGOLETTE);
-      const v = q ? q[3] : tutta;
-      const parole = v.split(/\s+/);
-      if (FINE_VALORE.test(v) || parole.length < 2 || parole.some((p) => !PAROLA_DI_FRASE.test(p)) || v.startsWith('[') || formaVicina(parole[0])) continue;
-      if (spiegazione(parole)) continue;
-      out.push({ valore: v.replace(/[.,;:]+$/, ''), regola: 'password' });
+      const q = SOLO_FRA_VIRGOLETTE.test(senzaNota(` ${m[1]}`).trim());
+      const v = q ? '' : frasePassword(senzaNota(` ${m[1]}`).trim());
+      if (v) out.push({ valore: v, regola: 'password' });
     }
+  }
+  // La frase sulla riga sotto l'etichetta sola, la stessa riga della parola (rigaSotto): lì viene spesso testo qualunque
+  // («Te la mando dopo», i passi per cambiarla), e conta solo fra virgolette o con la forma di una password (#2673.25).
+  function fraseSotto(riga, out) {
+    const tutta = senzaNota(` ${riga}`).trim();
+    if (CAMPO_IN_TESTA.test(tutta) || NOMINA_ETICHETTA.test(tutta)) return;
+    const v = frasePassword(tutta, { forma: true });
+    if (v) out.push({ valore: v, regola: 'password' });
   }
 
   // Fra virgolette il valore finisce alla virgoletta che chiude, qualunque cosa segua e con gli spazi dentro (#2678):
