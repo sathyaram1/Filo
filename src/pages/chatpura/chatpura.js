@@ -721,8 +721,10 @@
       const r = t && t.risposte[cella.dataset.ref];
       const voci = [];
       if (r && r.testo) voci.push({ type: 'item', icon: icona('copy', 16), label: 'Copia la risposta', onClick: () => { navigator.clipboard.writeText(r.testo).catch(() => {}); } });
+      // Sotto un errore (o una risposta fermata) la voce è il «Riprova» della cella, e viene per prima (#2750).
+      const fallita = r && ['errore', 'fermata', 'interrotta'].includes(r.stato);
       if (r && r.stato === 'attesa') voci.push({ type: 'item', icon: icona('stop', 16), label: 'Ferma', onClick: () => ferma(t.id, cella.dataset.ref) });
-      else if (t) voci.push({ type: 'item', icon: icona('retry', 16), label: r ? 'Rifai la risposta' : 'Chiedi a questo modello', onClick: () => { riprova(t.id, cella.dataset.ref); } });
+      else if (t) voci[fallita ? 'unshift' : 'push']({ type: 'item', icon: icona('retry', 16), label: fallita ? 'Riprova' : r ? 'Rifai la risposta' : 'Chiedi a questo modello', onClick: () => { riprova(t.id, cella.dataset.ref); } });
       return voci;
     }
     const q = n.closest('.cp-turno[data-turno]');
