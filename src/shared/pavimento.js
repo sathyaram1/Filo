@@ -1190,6 +1190,9 @@
       } else if (UNA_FRECCIA.test(m[1])) v = valorePassword(m[2].trim().split(/\s+/)[0], { forma: true });
       else if (!cellaCheSpiega(m[0].slice(0, m.indices[1][0] - m.index), m[2])) v = valorePassword(m[2]);
       if (v) out.push(alPosto(v, m.indices[2][0], m[2]));
+      // Una cella che comincia spiegando («vedi Nyckel!2024», «cambiata 3 volte Nyckel!2024») e poi dice la password: il
+      // pezzo con la sua forma si toglie lo stesso (#2695.6).
+      else if (!UNA_FRECCIA.test(m[1])) for (const p of m[2].split(/\s+/).slice(1)) { const f = formaVicina(p); if (f) out.push(alPosto(f, m.indices[2][0], m[2])); }
     }
     for (const re of [ACCANTO_DEBOLE, SOTTO]) {
       for (const m of s.matchAll(re)) {
