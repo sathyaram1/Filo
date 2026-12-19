@@ -103,7 +103,7 @@ async function azioneBloccaPc(action) {
 }
 
 // #2871 — «apri gli html con Filo»: Windows sceglie il predefinito solo per mano dell'utente, la chat lo porta lì.
-async function azioneProgrammaPredefinito() {
+async function azioneProgrammaPredefinito(action) { // eslint-disable-line no-unused-vars
   const r = await require('../../aperturaDalSistema').portaAllaScelta();
   return { executed: !!r.ok, kept: false, output: r.ok ? { aperta: 'app_predefinite', frase: r.frase } : { motivo: r.motivo, frase: r.frase, error: r.frase } };
 }
