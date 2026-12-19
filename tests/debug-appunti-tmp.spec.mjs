@@ -36,7 +36,8 @@ test('diagnosi', async ({ app, openTab, testServer }) => {
       try { tipi = (await clipboard.read()).map((v) => v.types.join('+')); } catch (e) { tipi = ['readerr ' + e]; }
       out.push(n + ' has=' + await clipboard.has('image/png') + ' read=' + JSON.stringify(tipi));
     };
-    out.push('metodi ' + Object.keys(clipboard).join(','));
+    const rotta = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVQImWP8z8DwnwEJMDKgAQYGAH8IBAFwbpVFAAAAAElFTkSuQmCC', 'base64');
+    out.push('rotta vuota=' + nativeImage.createFromBuffer(rotta).isEmpty() + ' buona vuota=' + nativeImage.createFromBuffer(png).isEmpty() + ' testo vuota=' + nativeImage.createFromBuffer(Buffer.from('ciao')).isEmpty());
     const prove = {
       blob: () => clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]),
       promessa: () => clipboard.write([new ClipboardItem({ 'image/png': Promise.resolve(new Blob([png], { type: 'image/png' })) })]),
