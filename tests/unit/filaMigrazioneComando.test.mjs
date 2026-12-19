@@ -46,9 +46,9 @@ test('ritorno a lotti, stato coi numeri e un trattino per quello che non si sa; 
   assert.equal(await comandoFila(['migrazione', 'ritorno'], s.chiama, s.io), 0);
   assert.equal(s.chiamate.length, 2);
   assert.match(s.out.at(-1), /fila spenta, priorità di prima/);
-  assert.deepEqual(righeMigrazione('stato', { ok: true, approvata: '2026-12-16T09:00:00.000Z', ritorni: 0, passaggio: { daLeggere: 1200, giriAperti: 2 } }), [
+  assert.deepEqual(righeMigrazione('stato', { ok: true, approvata: '2026-12-16T09:00:00.000Z', ritorni: 0, passaggio: { daLeggere: 1200, giriAperti: 2, turniPrenotati: 0 } }), [
     'Migrazione: approvata 2026-12-16T09:00:00.000Z, iniziata -, finita -, fila accesa -; ritorni 0.',
-    'Passaggio di lettura: 1200 da leggere, 2 giri aperti.',
+    'Passaggio di lettura: 1200 da leggere, 2 giri aperti (compiti nati e non chiusi), 0 turni prenotati; lo stato di ognuno: giro.',
   ]);
   assert.equal(rigaConti(null), 'Conteggi: -.');
   const x = finto({});
