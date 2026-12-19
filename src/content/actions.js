@@ -815,11 +815,12 @@
         // L'errore resta la risposta intera: chi lo mostra ci legge anche dove si rimedia (#663).
         // Fermata dal tetto (#1302): la nota la dice, e già vista non torna al tasto destro dopo.
         if (res?.ok && global.SN_CHAT_ERRORS?.troncata?.(res.finishReason)) entry.tagliata = true;
-        return (res?.ok && typeof res.text === 'string')
-          ? { text: res.text, keyFallback: res.keyFallback || null, finishReason: res.finishReason || null }
-          : { errore: res || {} };
+        if (res?.ok && typeof res.text === 'string') return { text: res.text, keyFallback: res.keyFallback || null, finishReason: res.finishReason || null };
+        // Fallita, non si riusa: la richiesta dopo riparte (#3444).
+        entry.fallita = true;
+        return { errore: res || {} };
       },
-      (e) => { entry.arrivata = true; return { errore: { message: e?.message } }; },
+      (e) => { entry.arrivata = true; entry.fallita = true; return { errore: { message: e?.message } }; },
     );
     return entry;
   }
