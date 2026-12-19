@@ -293,9 +293,7 @@ async function azioneVaiAllaChat(action, { sender }) {
     wc.send('filo:broadcast', { type: MSG.FILO_VAI_A, chat: posto.chat, i: posto.i ?? null, app: !!posto.app, ts: posto.ts });
     return { executed: true, kept: false, output: { aperta: true } };
   }
-  const win = winOf(sender);
-  if (!win || !win._filoTabs) return { executed: false, kept: false, output: { senzaFinestra: true } };
-  win._filoTabs.openTab(`filo://newtab/?evento=${encodeURIComponent(posto.chat)}`);
+  if (!apriHome(sender, { evento: posto.chat })) return { executed: false, kept: false, output: { senzaFinestra: true } };
   return { executed: true, kept: false, output: { aperta: true, homeNuova: true } };
 }
 
