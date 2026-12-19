@@ -263,11 +263,15 @@ test('annullato dalla pastiglia dei cambi il fiocco si scioglie; un cambio che n
   // Lo stato che la pastiglia scrive per un cambio che non si annulla (il valore di prima era un segreto).
   const presa = blocco.locator('.dash-activity-nodo-presa[data-cambi]');
   const ids = await presa.getAttribute('data-cambi');
-  await blocco.evaluate((el) => {
-    const r = el.querySelector('.dash-activity-row[data-cambi]');
-    r.dataset.cambiStato = 'fisso';
-    r.dispatchEvent(new CustomEvent('dash-cambi-stato', { bubbles: true }));
+  const righe = await blocco.evaluate((el) => {
+    const rr = [...el.querySelectorAll('[data-cambi]')].filter((r) => !r.classList.contains('dash-activity-nodo-presa'));
+    for (const r of rr) {
+      r.dataset.cambiStato = 'fisso';
+      r.dispatchEvent(new CustomEvent('dash-cambi-stato', { bubbles: true }));
+    }
+    return rr.length;
   });
+  expect(righe).toBeGreaterThan(0);
   await expect(blocco.locator(`.dash-activity-nodo-presa[data-tipo="fiocco"]`)).toHaveCount(0, { timeout: 5_000 });
   expect(ids).toBeTruthy();
 });
