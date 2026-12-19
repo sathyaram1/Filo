@@ -765,19 +765,14 @@
     }
   }
 
-  // Un pezzo che decodificato è una parola sola e ha solo lettere latine accentate al posto dei «%xx» («Citt%C3%A0»)
-  // non dice niente di nuovo: senza separatori non c'è etichetta, e chiavi e carte sono ASCII (a parte una sequenza
-  // lunga con una cifra, che la lettera attaccata può staccare). Saltarlo tiene veloci le pagine piene di collegamenti.
-  function soloLettereAccentate(prima, d) {
-    const testo = d.testo;
-    if (!/^[\p{L}\p{M}\p{N}_.~'’-]+$/u.test(testo)) return false;
-    if ((testo.match(/[A-Za-z0-9]{12,}/g) || []).some((r) => /\d/.test(r))) return false;
-    for (let j = 0; j < testo.length; j++) {
-      if (d.a[j] - d.da[j] === 1 && prima[d.da[j]] !== '+') continue;
-      if (testo.charCodeAt(j) < 0x80 || !/\p{Script=Latin}/u.test(testo[j])) return false;
-    }
-    return true;
-  }
+  // Un pezzo decodificato si rilegge solo se può portare un dato riservato: un nome che le regole conoscono (password,
+  // codice, PIN, CVV, chiave, token, accesso) o una fila di cifre o di caratteri lunga come una carta o una chiave.
+  // Il resto («autunno 2026», «Relazione finale.pdf», «Città») rileggerlo costava a una pagina piena di collegamenti
+  // dieci volte il filtro (#1403.114). Prova: tests/unit/pavimentoIndirizzoCodificato.test.mjs.
+  const PUO_DIRE_UN_RISERVATO = new RegExp([ETICHETTA_NUDA, NOMI_DEL_CODICE, NOME_CVV, CVV_ALTRE_LINGUE, NOME_SBLOCCO,
+    'pass|pw|pwd|psw|mdp|token|key|secret|segret|bearer|basic|auth|sig|ticket|sid|session|hook|credenzial|credential'
+      + '|login|log\\s+in|accedi|access|entra|sign|utente|user',
+    '\\d(?:[ .\\/-]?\\d){11}', '[A-Za-z0-9_-]{16}', '%[0-9A-Fa-f]{2}', '@', '(?:^|\\s)-p\\S'].map((x) => `(?:${x})`).join('|'), 'i');
 
   // Come si cerca un valore trovato: una carta, che torna di sole cifre, anche spezzata da spazi o trattini.
   function formaDelValore(v) {
