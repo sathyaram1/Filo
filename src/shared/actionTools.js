@@ -504,6 +504,12 @@
       description: 'rimette una conversazione nascosta.',
       properties: { id: S() }, required: ['id'],
     },
+    // #3031 — lo stesso salto di «Vai a questo punto del filo» del campo di ricerca della home.
+    VAI_AL_FILO: {
+      via: ['filo', 'vai'],
+      description: 'porta la home dove sta una conversazione (anche dell\'Aiuto, dell\'Editor, dei Mazzi) e la apre.',
+      properties: { id: S() }, required: ['id'],
+    },
     CANCELLA_PAGINE: {
       via: ['filo', 'cancella_pagine'],
       description: 'cancella cronologia e schede chiuse.',
