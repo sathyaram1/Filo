@@ -1364,6 +1364,18 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (conv) conv.scrollTop = conv.scrollHeight;
   }
 
+  // Un turno nuovo spegne i «Riprova» di prima: rifatto dopo, quel turno arriverebbe fuori posto.
+  function togliRiprova() {
+    const conv = convEl();
+    if (!conv) return;
+    for (const el of conv.querySelectorAll('.sn-sidebar-msg-error')) { delete el._riprova; delete el._riprovaPronto; }
+    for (const b of conv.querySelectorAll('.sn-sidebar-riprova')) {
+      const riga = b.parentElement;
+      b.remove();
+      if (riga && !riga.children.length) riga.remove();
+    }
+  }
+
   // Render dei bottoni "choices" sotto un messaggio dell'assistente.
   // Click → invia il prompt come messaggio utente e disattiva tutti i bottoni
   // (un solo percorso per turno).
