@@ -883,6 +883,8 @@
         const v = valorePassword(sotto[0]);
         if (v) out.push(alPosto(v, inizi[j], riga));
       } else forma(sotto[0]);
+      // La frase vuole i due punti o «=»: sotto un titolo nudo («## Password») c'è un paragrafo.
+      if (sotto.length > 1 && /[:：=][ \t]*$/.test(righe[i])) fraseSotto(riga, out);
     }
   }
 
