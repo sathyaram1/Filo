@@ -1721,6 +1721,7 @@
 
   // Ogni nome nudo (senza oggetto né tasto, con la combinazione di tasti), invisibile e sovrapposto: con poche icone il
   // menu è largo quanto il più lungo, così nome e combinazione si leggono, e passare da un'icona all'altra non lo cambia.
+  // I nomi li disegna il CSS da `data-t`: come testo ogni voce si troverebbe due volte (#3127).
   function misuraDeiNomi(g, voci) {
     const misura = g.querySelector(':scope > .sn-menu-nome-misura');
     if (!misura) return;
@@ -1729,11 +1730,11 @@
     for (const x of nomi) {
       if (!x.t) continue;
       const r = document.createElement('div');
-      r.textContent = x.t;
+      r.dataset.t = String(x.t);
       if (x.nota) {
         const s = document.createElement('span');
         s.className = 'sn-menu-nome-nota';
-        s.textContent = String(x.nota);
+        s.dataset.t = String(x.nota);
         r.appendChild(s);
       }
       misura.appendChild(r);
