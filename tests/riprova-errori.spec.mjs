@@ -209,10 +209,10 @@ test('il riquadro «Modifica»: «Riprova» sotto il motivo rifà la stessa rich
   await expect.poll(async () => (await statoDi(app, page, '.sn-editbox-proposed'))?.classi || '', { timeout: 30_000 })
     .toContain('sn-editbox-errore');
   await guasti(app, 0, 'rendilo più corto');
+  await dove.screenshot({ path: `${SHOTS}/2750-modifica.png` }).catch(() => {});
   expect((await statoDi(app, page, '.sn-editbox .sn-msg-riprova'))?.testo).toBe('Riprova');
   // Il campo cambiato dopo l'errore non cambia cosa si riprova.
   await scrivi(app, page, '.sn-editbox-instruction', 'un altro ordine');
-  await dove.screenshot({ path: `${SHOTS}/2750-modifica.png` }).catch(() => {});
   await clicca(app, page, '.sn-editbox .sn-msg-riprova');
   await expect.poll(async () => (await statoDi(app, page, '.sn-editbox-proposed'))?.classi || '', { timeout: 30_000 })
     .not.toContain('sn-editbox-errore');
