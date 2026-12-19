@@ -33,9 +33,9 @@ async function riapertaERiassunta(app, openTab, id, giri = [{ text: 'Parlavate d
   });
   const riaperta = await openTab(`filo://dashboard/dashboard.html?chat=${id}`);
   await expect(riaperta.locator('.dash-riga-app-msg-filo', { hasText: 'Va accorciato di metà.' })).toBeVisible({ timeout: 10_000 });
-  await modelloFinto(app, [{ text: 'Parlavate del capitolo sui licheni.' }]);
+  await modelloFinto(app, giri);
   await chiedi(riaperta, 'riassumimi questa conversazione');
-  await expect(riaperta.locator('.dash-bubble-filo', { hasText: 'Parlavate del capitolo' })).toBeVisible({ timeout: 10_000 });
+  await expect(riaperta.locator('.dash-bubble-filo', { hasText: risposta })).toBeVisible({ timeout: 10_000 });
   expect(JSON.stringify((await chiamateAlModello(app))[0] || [])).toContain(id);
   await expect(riaperta.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
   return riaperta;
