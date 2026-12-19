@@ -41,7 +41,7 @@ test('una scheda di un altro sito, o di un\'altra porta, non presta la sua icona
   const { cercaIconaSito } = I.crea();
   const schede = [{ url: 'https://altro.it/', favicon: DATO }, { url: 'http://127.0.0.1:9000/', favicon: DATO }];
   assert.equal(await cercaIconaSito('http://127.0.0.1:8000/x', { ses, schede }), '');
-  assert.deepEqual(ses.chiesti.map((c) => c.url), ['http://127.0.0.1:8000/favicon.ico']);
+  assert.deepEqual(ses.chiesti.map((c) => c.url), ['http://127.0.0.1:8000/favicon.ico', 'http://127.0.0.1:8000/']);
 });
 
 const COPIA = 'filo://icone/0123456789abcdef0123456789abcdef01234567.png';
