@@ -1198,7 +1198,7 @@
               // Il tasto che la chiede è la risposta: chiuso il menu senza clic, non si è chiuso prima di lei.
               if (res && res.code === 'CHIEDI_PRIMA') {
                 arrivata = true;
-                chiediPrima(el, body, 'menu_chiedi_descrivi', res.motivo, () => { arrivata = false; descrivi(false); });
+                chiediPrima(el, body, 'menu_chiedi_descrivi', res.motivo, richiedi);
                 return;
               }
               arrivata = true;
