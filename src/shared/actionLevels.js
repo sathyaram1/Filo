@@ -1453,7 +1453,7 @@
       },
     },
     // #3031 — sposta solo la vista della home (o ne apre una), niente cambia e niente esce → costo 0.
-    VAI_AL_FILO: {
+    VAI_ALLA_CHAT: {
       costo: 0,
       campo: null,
       dove: 'L\'utente ci arriva a mano dal campo «Cerca nel filo» in cima alla home: tasto destro su un risultato, «Vai a questo punto del filo».',
