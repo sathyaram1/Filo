@@ -1544,7 +1544,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // #360 — Filo ha ammesso una mancanza e non ha proposto niente: la proposta di
   // segnalazione entra tra le azioni di QUESTO turno, così l'utente la trova già
   // scritta nella stessa bolla invece di doverla chiedere.
-  let proposal = internal || sitoOsservato
+  // Un rifiuto del modello non è una mancanza di Filo: niente da segnalare (#2923).
+  let proposal = internal || sitoOsservato || rifiuto.rifiuto
     ? null // turno di prosecuzione automatica o testo di una scheda osservata: non è l'utente che chiede
     : await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory });
   if (proposal && proposal._unaVolta) {
