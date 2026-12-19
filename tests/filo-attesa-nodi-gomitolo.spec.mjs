@@ -272,6 +272,11 @@ test('annullato dalla pastiglia dei cambi il fiocco si scioglie; un cambio che n
     return rr.length;
   });
   expect(righe).toBeGreaterThan(0);
+  await page.waitForTimeout(1000);
+  console.log('DEBUG', await blocco.evaluate((el) => JSON.stringify({
+    righe: [...el.querySelectorAll('[data-cambi]')].map((r) => [r.className, r.dataset.cambiStato, r.tagName]),
+    prese: [...el.querySelectorAll('.dash-activity-nodo-presa')].map((p) => [p.dataset.tipo, p.dataset.cambi]),
+  })));
   await expect(blocco.locator(`.dash-activity-nodo-presa[data-tipo="fiocco"]`)).toHaveCount(0, { timeout: 5_000 });
   expect(ids).toBeTruthy();
 });
