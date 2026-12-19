@@ -217,14 +217,20 @@ test.describe('a intervista già fatta', () => {
     await crediti.click('#redeemBtn');
     await expect(crediti.locator('#redeemMsg')).toContainText('riscattato', { timeout: 20_000 });
     await shell.locator('.tab').first().click();
-    await expect(home.locator('#bubbles button', { hasText: 'Apri Uso di Filo' })).toHaveCount(0, { timeout: 20_000 });
-    await expect(home.locator('body')).not.toContainText(/preparando il tuo accesso|riscatta l.invito/i);
-    await expect(home.locator('body')).toHaveAttribute('data-state', 'home');
-    await expect(home.locator('#homeMessage')).toBeHidden();
-    await expect(home.locator('#bubbles')).not.toContainText('Ciao, sono Filo');
+    await domandaRisposta(app, home);
     // Non solo lo schermo pulito: la home che il modello ha già scritto è quella che si vede.
     await expect(home.locator('.dash-carta[data-tipo="suggerimenti"] .dash-carta-voce', { hasText: 'Riprendi la tesi' })).toBeVisible({ timeout: 20_000 });
     await home.screenshot({ path: 'tests/.shots/751-home-dopo-il-riscatto.png' });
+  });
+
+  test('scritto senza crediti, poi una chiave propria nelle Impostazioni: Filo risponde alla domanda', async ({ app }) => {
+    test.setTimeout(120_000);
+    const home = await homeCheChiedeIlCodice(app);
+    await scrittoSenzaCrediti(home);
+    await chatCheRisponde(app);
+    const opzioni = { tab: { id: 5, url: 'filo://options/options.html' }, url: 'filo://options/options.html' };
+    await app.evaluate(async (_, s) => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: { apiKeys: { openrouter: 'sk-or-v1-mia' } } }, s), opzioni);
+    await domandaRisposta(app, home);
   });
 });
 
