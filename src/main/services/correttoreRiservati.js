@@ -313,4 +313,4 @@ function senzaRiservati(payload) {
 
 const formeLibere = (testo) => RT().formeLibere(testo);
 
-module.exports = { SEGNAPOSTO, oscura, pezziOscurati, richiestaSenzaRiservati, formeLibere };
+module.exports = { SEGNAPOSTO, oscura, pezziOscurati, richiestaSenzaRiservati, lessicoPer, formeLibere };
