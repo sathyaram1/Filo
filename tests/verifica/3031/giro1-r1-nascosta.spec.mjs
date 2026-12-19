@@ -25,6 +25,8 @@ test('r1 aprire una conversazione nascosta: la riga dell’azione dice che è na
   ]);
   await chiedi(page, 'portami alla conversazione sulla ricetta di famiglia');
   await expect(page.getByText('Va bene.')).toHaveCount(1, { timeout: 15_000 });
+  await page.getByRole('button', { name: /Come ha lavorato/ }).click();
+  await expect(page.getByText(/conversazione/i).first()).toBeVisible({ timeout: 5_000 });
   await expect(page.getByText(/nascost/i).first()).toBeVisible({ timeout: 5_000 });
   await expect(page.getByText('Conversazione non trovata nel filo')).toHaveCount(0);
 });
