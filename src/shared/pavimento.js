@@ -579,7 +579,7 @@
   const SENSO_RECUPERO = /\b(?:recupero|ripristino|backup|recovery|emergenza|emergency|monouso|one-?time|single-?use|2fa|two-?factor)\b/i;
   const PEZZO_RECUPERO = /^[A-Za-z0-9]{4,12}(?:-[A-Za-z0-9]{3,12}){0,3}$/;
   function rigaDiCodici(riga) {
-    const pezzi = riga.trim().replace(/^(?:\d{1,2}[.)]|[•·*-])\s+/, '').split(/\s+/);
+    const pezzi = riga.trim().replace(VOCE_IN_TESTA, '').split(/\s+/);
     return pezzi.length <= 4 && pezzi.every((p) => PEZZO_RECUPERO.test(p) && /\d/.test(p)) ? pezzi : null;
   }
   function codiciDiRecupero(s, out) {
