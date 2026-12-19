@@ -262,8 +262,7 @@ async function lessicoPer(payload, { sbagliate = null, attesaMaxMs = ATTESA_MAX_
   const forme = new Map();
   for (const w of new Set(tutto.toLowerCase().match(/\p{L}{4,}/gu) || [])) {
     if (forme.size >= PAROLE_MAX) break;
-    const f = formeDescrittive(w);
-    if (f.length) forme.set(w, f);
+    forme.set(w, formeDescrittive(w));
   }
   if (!forme.size) return null;
   const chiedi = [...new Set([...forme.keys(), ...[...forme.values()].flat()])];
