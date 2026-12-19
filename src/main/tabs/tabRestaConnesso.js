@@ -9,6 +9,7 @@ const Sito = require('../../shared/stessoSito');
 const Google = require('../../shared/dominiGoogle');
 const { looksLikeLoginCookie } = require('../services/geoBlockRules');
 const Finestrella = require('../services/esitoFinestrella');
+const Richieste = require('../services/richiesteDellaPagina');
 const { DB_CODIFICA, DB_TETTO } = require('../../preload/semina-database');
 
 // Un secondo fattore può prendere un paio di minuti fra la password e la pagina d'arrivo.
