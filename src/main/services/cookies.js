@@ -281,7 +281,7 @@ function ensureRequestHook(ses) {
     Promise.resolve(f).then((ferma) => (ferma ? callback({ cancel: true }) : decidi(details, callback)), () => callback({ cancel: true }));
   });
   function decidi(details, callback) {
-    if (osservatoreFn) { try { osservatoreFn(details); } catch (_) {} }
+    avvisaOsservatori('fn', details);
     if (hostChiusoFn && hostChiusoFn(details.url)) {
       callback({ cancel: true });
       return;
