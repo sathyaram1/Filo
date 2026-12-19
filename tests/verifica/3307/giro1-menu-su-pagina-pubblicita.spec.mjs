@@ -51,8 +51,8 @@ test('menu aperto da tastiera (Maiusc+F10) su una pagina che apre una pubblicit√
   const ad = testServer.html('<title>AD</title>');
   const page = await testServer.openReady(openTab, `<!doctype html><body style="padding:24px"><a id="l" href="https://example.com/x" style="font-size:28px">collegamento</a>
     <script>var AD=${JSON.stringify(ad)};${AGGRESSIVA}</script></body>`);
-  await page.waitForTimeout(1500);
   await page.evaluate(() => document.getElementById('l').focus());
+  await page.waitForTimeout(5600);
   await inviaAllaScheda(app, [
     { type: 'keyDown', keyCode: 'Shift', modifiers: ['shift'] },
     { type: 'keyDown', keyCode: 'F10', modifiers: ['shift'] },
