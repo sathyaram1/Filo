@@ -27,14 +27,15 @@
   // Davanti a un verbo «la», «lo», «le» sono un pronome, e la frase dice dove trovarla: «Password: la trovi sul modem».
   const DOPO_PRONOME = /^(?:trov[aio]|trovate|troverai|troverete|ricevi|riceve|ricevete|riceverai|riceverete|mando|mandiamo|manderò|manderemo|invio|inviamo|invierò|invieremo|chiedi|chiedete|sai|sa|sanno|conosci|conosce|ha|hai|hanno|abbiamo|avete|cambi|cambia|cambierai|scegli|sceglierai|imposti|imposterai|scrivo|scriverò|dico|dirò|diamo|daremo|do|darò|one|ones)$/i;
   // L'avviso del modulo nomina il campo o lo giudica («la password inserita non è corretta», «the field is required»,
-  // «campo obbligatorio», #2678.11). La negazione conta solo accanto a «essere» o a un giudizio: «una rondine non fa
-  // primavera» è una password.
+  // «campo obbligatorio», #2678.11). La negazione conta solo davanti a un giudizio («non è valida», «doesn't match»):
+  // «una rondine non fa primavera», «il mio cane non è mai stanco» sono password.
   const NOMINA_CAMPO = /^(?:password|passwords|passwort|campo|campi|field|fields)$/i;
   const GIUDIZIO = /^(?:obbligatori[ao]|richiest[ao]|required|errat[ao]|sbagliat[ao]|incorrect[ao]?|scorrett[ao]|wrong|invalid[ao]?)$/i;
   const NEGA = /^(?:non|not|isn['’]t|wasn['’]t|doesn['’]t|don['’]t)$/i;
-  const ACCANTO_ALLA_NEGAZIONE = /^(?:è|e['’]|era|sono|is|was|are|valid[ao]?|corrett[ao]|correct|accettat[ao]|accepted|riconosciut[ao]|recognized|match(?:es)?|coincid\w*|corrispond\w*)$/i;
+  const ESSERE = /^(?:è|e['’]|era|sono|is|was|are|be)$/i;
+  const GIUSTA = /^(?:valid[aoei]?|corrett[aoei]|correct|accettat[aoei]|accepted|riconosciut[aoei]|recognized|match(?:es)?|coincid\w*|corrispond\w*)$/i;
   const avviso = (p) => p.some((x, i) => NOMINA_CAMPO.test(x) || GIUDIZIO.test(x)
-    || (NEGA.test(x) && (ACCANTO_ALLA_NEGAZIONE.test(p[i - 1] || '') || ACCANTO_ALLA_NEGAZIONE.test(p[i + 1] || ''))));
+    || (NEGA.test(x) && (GIUSTA.test(p[i + 1] || '') || (ESSERE.test(p[i + 1] || '') && GIUSTA.test(p[i + 2] || '')))));
   // L'indicazione dice quale dato fa da password («il codice sul retro della scheda», «la data di nascita del titolare»,
   // «the name of your first pet»): il nome di un dato seguito da una preposizione.
   const DATO = /^(?:codice|code|data|date|nome|name|cognome|surname|numero|number|anno|year|giorno|day|compleanno|birthday|targa|matricola|indirizzo|address|telefono|phone|e-?mail)$/i;
