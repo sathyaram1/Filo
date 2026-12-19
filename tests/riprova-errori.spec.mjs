@@ -193,7 +193,7 @@ test('il riquadro «Modifica»: «Riprova» sotto il motivo rifà la stessa rich
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await prepara(app);
-  await guasti(app, 1);
+  await guasti(app, 1, 'rendilo più corto');
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Modulo</title>'
     + '<textarea id="campo" style="margin:120px 40px;width:400px;height:80px;font:16px sans-serif">Un testo con un erore.</textarea>');
   await page.locator('#campo').click();
