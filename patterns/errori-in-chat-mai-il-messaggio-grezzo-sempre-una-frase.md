@@ -32,8 +32,9 @@ ha funzionato e cosa fare**.
   Il tasto sta a schermo in ogni chat (home, Aiuto, Mazzi, Chat pura, riquadro,
   «Modifica») e la stessa azione sta nel tasto destro sul messaggio d'errore
   (`riprova` di `SN_AZIONI_MESSAGGIO.attacca`, solo menu: nella barra al
-  passaggio sarebbe un doppione). Vale solo per l'ultimo turno: un turno nuovo
-  spegne i «Riprova» di prima, che rifatti dopo arriverebbero fuori posto (#2750).
+  passaggio sarebbe un doppione). Dove la conversazione tiene una cronologia
+  sola (Aiuto, Mazzi, riquadro) vale per l'ultimo turno: uno nuovo spegne i
+  «Riprova» di prima, che rifatti dopo arriverebbero fuori posto (#2750).
 - **Un ostacolo che riprovare non toglie non dice «riprova»**: dice quale modello,
   quale funzione e dove se ne sceglie un altro. Il caso «nessun host ammesso» lo
   riconoscono gli host dichiarati dal catalogo, non il testo del 404 (che il router
