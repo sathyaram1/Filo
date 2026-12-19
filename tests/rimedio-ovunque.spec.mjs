@@ -102,6 +102,7 @@ test('tasto destro su un’immagine e su un link, senza invito: la spiegazione p
   const menu = menuDi(page);
 
   await page.locator('#img').click({ button: 'right' });
+  await menu.locator('.sn-menu-inline-chiedi-tasto').click({ timeout: 30_000 });
   const immagine = menu.locator('.sn-menu-inline-error');
   await expect(immagine).toBeVisible({ timeout: 30_000 });
   await expect(immagine.locator('.sn-msg-rimedio')).toHaveText('Apri Uso di Filo');
