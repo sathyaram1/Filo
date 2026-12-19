@@ -1273,15 +1273,17 @@
           }
 
           // Aperto il menu parte da sola; dove il livello di privacy chiede prima (#1589), parte al clic.
+          const richiedi = () => { arrivata = false; spiega(false); };
+          const nonArrivata = (anticipata, res) => {
+            arrivata = true;
+            sezioneNonArrivata(el, body, res, { chiesta: !anticipata, etichetta: 'menu_chiedi_link', rifai: richiedi, attesa: 'menu_link_loading' });
+          };
           const spiega = (anticipata) => {
             let port;
             try {
               port = chrome.runtime.connect({ name: global.SN_MSG.PORTS.AI_STREAM });
-            } catch (_) {
-              arrivata = true;
-              el.classList.remove('sn-menu-inline-loading');
-              el.classList.add('sn-menu-inline-error');
-              body.textContent = I18n.t('err_provider_failed');
+            } catch (e) {
+              nonArrivata(anticipata, { message: e?.message });
               return;
             }
             let buf = '';
@@ -1290,7 +1292,7 @@
               if (cancelled) return;
               if (m.type === 'error' && m.code === 'CHIEDI_PRIMA') {
                 arrivata = true;
-                chiediPrima(el, body, 'menu_chiedi_link', m.motivo, () => { arrivata = false; spiega(false); });
+                chiediPrima(el, body, 'menu_chiedi_link', m.motivo, richiedi, 'menu_link_loading');
                 return;
               }
               if (m.type === 'delta') {
