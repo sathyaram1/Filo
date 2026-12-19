@@ -1361,17 +1361,41 @@
   // Gli a capo di Windows e quelli col solo \r (un file di testo allegato) valgono il nostro (#2673.6): le regole leggono
   // una copia col solo \n, e `posto` riporta ogni suo carattere nel testo vero, dove torna il valore di più righe. Così
   // gli a capo di Unicode e i salti di pagina, che contano un carattere per uno (#2673.14).
-  const OGNI_A_CAPO = new RegExp(RIGHE.source, 'gu');
+  // Una fila lunga di spazi o tabulazioni la copia la tiene corta, coi suoi caratteri di testa e di coda: le regole
+  // delle etichette la rileggevano a ogni passo, e un'etichetta seguita da migliaia di spazi fermava Filo per secondi
+  // (#2739). Il valore che la attraversa torna intero dal testo vero. Prova: tests/unit/pavimentoVelocita.test.mjs.
+  const FILA_TENUTA = 16;
+  const A_CAPO_O_FILA = new RegExp(`${RIGHE.source}|[ \\t]{${2 * FILA_TENUTA + 1}}`, 'u');
+  const UN_A_CAPO = new RegExp(`^(?:${RIGHE.source})`, 'u');
   function aCapo(vero) {
-    const piano = vero.replace(OGNI_A_CAPO, '\n');
-    if (piano === vero) return null;
-    const posto = new Int32Array(piano.length + 1);
-    for (let i = 0, k = 0; i < vero.length; i++) {
-      if (vero[i] === '\r' && vero[i + 1] === '\n') continue;
-      posto[k++] = i;
+    if (!A_CAPO_O_FILA.test(vero)) return null;
+    const pezzi = [];
+    const posto = [];
+    for (let i = 0; i < vero.length;) {
+      const c = vero[i];
+      if (c === '\r' || c === '\n' || c === '\v' || c === '\f' || c === '\x85' || c === '\u2028' || c === '\u2029') {
+        const n = c === '\r' && vero[i + 1] === '\n' ? 2 : 1;
+        pezzi.push('\n');
+        posto.push(i + n - 1);
+        i += n;
+        continue;
+      }
+      if (c === ' ' || c === '\t') {
+        let j = i;
+        while (j < vero.length && (vero[j] === ' ' || vero[j] === '\t')) j++;
+        const tenuti = j - i > 2 * FILA_TENUTA ? [[i, i + FILA_TENUTA], [j - FILA_TENUTA, j]] : [[i, j]];
+        for (const [a, b] of tenuti) for (let k = a; k < b; k++) { pezzi.push(vero[k]); posto.push(k); }
+        i = j;
+        continue;
+      }
+      pezzi.push(c);
+      posto.push(i);
+      i++;
     }
-    posto[piano.length] = vero.length;
-    return { piano, posto };
+    const piano = pezzi.join('');
+    if (piano === vero) return null;
+    posto.push(vero.length);
+    return { piano, posto: Int32Array.from(posto) };
   }
   function conGliACapoVeri(x, { piano, posto }, vero) {
     const v = String(x.valore);
