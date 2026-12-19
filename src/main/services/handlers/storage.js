@@ -437,9 +437,10 @@ module.exports = function register(on, ctx) {
     if (!dataUrl) return { ok: false, error: 'empty' };
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, { type: 'image', dataUrl })) return vietato;
     try {
-      const { clipboard, ClipboardItem } = require('electron');
+      const { clipboard, ClipboardItem, nativeImage } = require('electron');
       const png = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
-      if (!png.length) return { ok: false, error: 'image' };
+      // Un PNG che non si decodifica, write lo accetta e lascia gli appunti vuoti: un «sì» qui sarebbe un Copiato falso.
+      if (!png.length || nativeImage.createFromBuffer(png).isEmpty()) return { ok: false, error: 'image' };
       await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
     } catch (_) { return { ok: false, error: 'clipboard' }; }
     return { ok: true };
