@@ -374,5 +374,5 @@ function diCodice(g) {
   return !!(g && !g.ok && g.motivo === 'tipo' && g.percorso && L && L.riconosci(g.percorso).codice);
 }
 
-module.exports = { PARTIZIONE, VISIBILI, percorsoDi, indirizzoDi, titoloDelFile, giudica, diCodice, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, preparaSessione, senzaConcessione,
+module.exports = { PARTIZIONE, VISIBILI, OFFERTI_AL_SISTEMA, daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diCodice, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, preparaSessione, senzaConcessione,
   concessioneDi, permesso, inSessioneDiFile, fileDellErrore, riprovaDellErrore, motivoDelFileNonCaricato, apriDaUnClic, chiave, CSP_DOCUMENTO };
