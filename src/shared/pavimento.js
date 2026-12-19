@@ -844,7 +844,7 @@
   const DOPO = `(?:${CAMBIO}|[ \\t]*(?:${FRECCIA}|[:：=|\\t]|[-–—→](?=[ \\t])|(?:[ \\t]|${VIRGOLA_CEST})${VERBO_PASSWORD}(?=[ \\t])|${ANNUNCI_NON_LATINI}))[ \\t]*([^\\s|\\t]{6,70})`;
   const DOPO_LUNGO = new RegExp(`${ETICHETTA}${ACCANTO_LUNGO}${DOPO}`, 'gi');
   const DOPO_CORTA = new RegExp(`${ETICHETTA_CORTA}${ACCANTO}[ \\t]*[:=][ \\t]*([^\\s|\\t]{6,70})`, 'gi');
-  const DA_SOLA = /^[.,;!]?[ \t]*(?:$|\(|[^\s:]{1,30}:(?:\s|$)|[·•–—-]\s)/;
+  const DA_SOLA = new RegExp(`^[.,;!]?[ \\t]*(?:$|\\(|[^\\s:]{1,30}:(?:\\s|$)|[${PALLINI}–—-]\\s)`);
   // Una nota fra parentesi o quadre o un'emoji (anche una faccina scritta) dopo il valore non è del valore: «Password: casa
   // mia al mare (tutto minuscolo).», «Password: tramonto 😊 grazie» (#2678.13). Una sola regola per la parola e per la
   // frase. Dopo la nota la riga può continuare solo dopo un segno o dopo un'emoji: in «casa (mia) al mare» è la password.
