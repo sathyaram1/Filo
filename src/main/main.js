@@ -410,6 +410,8 @@ app.whenReady().then(async () => {
   // dell'avvio a freddo (Windows e Linux lo mettono fra gli argomenti) e
   // quello arrivato da `open-url` mentre la finestra non c'era ancora.
   dichiaraProtocolloInvito();
+  // #2871 — Filo fra i programmi che aprono pagine, PDF e immagini; come il protocollo, non nelle prove.
+  if (process.env.NODE_ENV !== 'test' && !variabileDiProva('FILO_SMOKE')) require('./aperturaDalSistema').avvia();
   if (invitoInAttesa) { const a = invitoInAttesa; invitoInAttesa = null; apriInvito(a.code); }
   else apriInvitoDaArgv(process.argv);
   fileSiAprono = true;
