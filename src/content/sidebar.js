@@ -2927,8 +2927,21 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       // La bolla d'errore la legge chi ha chiesto: si conta il tipo, mai la frase (#1461).
       try { global.SN_POPUP?.conta?.({ misura: 'errore-modello', code: String((err && (err.code || err.errorCode)) || ''), status: Number(err && err.status) || 0 }); } catch (_) {}
       // La frase nomina la pagina dove si rimedia; da un sito qualunque
-      // l'utente non sa come arrivarci, quindi la strada sta qui sotto (#663).
-      mostraRimedio(assistantEl, err);
+      // l'utente non sa come arrivarci, quindi la strada sta qui sotto (#663). Accanto, «Riprova» (#2750): rifà lo
+      // stesso turno, finché dopo l'errore non è successo altro. Dopo un'estensione ricaricata rifarlo non serve.
+      const lunghezza = history.length;
+      const errEl = assistantEl;
+      if (!/context invalidated/i.test(raw)) {
+        errEl._riprovaPronto = () => errEl.isConnected && !inVolo && history.length === lunghezza;
+        errEl._riprova = () => {
+          if (!errEl._riprovaPronto()) return;
+          const riga = errEl.nextElementSibling && errEl.nextElementSibling.classList.contains('sn-sidebar-choices') ? errEl.nextElementSibling : null;
+          errEl.remove();
+          if (riga) riga.remove();
+          submit({ ...opTurno, daGesto: true, ripeti: true });
+        };
+      }
+      mostraRimedio(assistantEl, err, errEl._riprova);
       // Rifiutata una richiesta con immagini in cronologia: restando, ogni domanda dopo fallirebbe uguale.
       if (RIFIUTO.has(Number(err && err.status))) {
         const tolte = togliImmaginiDallaStoria();
