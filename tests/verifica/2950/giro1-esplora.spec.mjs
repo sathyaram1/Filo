@@ -77,6 +77,22 @@ for (const [nome, url, tipo] of [
   });
 }
 
+test('DEBUG rimando', async ({ app }) => {
+  await sitiFinti(app);
+  const esito = await app.evaluate(async ({ session }, dir) => {
+    const req = process.mainModule.require(dir + '/src/main/services/iconaScheda.js');
+    const ses = session.defaultSession;
+    const out = {};
+    try {
+      const res = await ses.fetch('https://rimando.test/', { credentials: 'omit', redirect: 'follow' });
+      out.fetch = { ok: res.ok, status: res.status, url: res.url, redirected: res.redirected, body: (await res.text()).slice(0, 200) };
+    } catch (e) { out.fetchErr = String(e && e.stack || e); }
+    try { out.dich = await req.dichiarateDalSito(ses, 'https://rimando.test/'); } catch (e) { out.dichErr = String(e); }
+    return out;
+  }, process.cwd());
+  console.log('DEBUG', JSON.stringify(esito));
+});
+
 test('un collegamento della home a un sito mai aperto prende l\'icona che la home del sito dichiara', async ({ app }) => {
   await sitiFinti(app);
   await app.evaluate(async () => {
