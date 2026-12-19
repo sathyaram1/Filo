@@ -155,12 +155,24 @@ export function righeDoppioni(dp) {
   return [`Unioni: ${u.length ? u.map(gruppo).join(', ') : '-'}. Doppioni da archiviare: ${d.length ? d.map((x) => `#${x.numero} (di #${x.doppioneDi})`).join(', ') : '-'}.`];
 }
 
+const giaIn = (l) => (l || []).map((p) => `#${p.numero} era già nel pacchetto #${p.pacchetto}`).join(', ');
+
+/**
+ * Un'unione non fatta perché un originale sta già in un pacchetto (#3338): il comando per farla a mano, col pacchetto al
+ * posto dell'originale. PURA.
+ */
+function unioneAMano(x) {
+  const dentro = new Map((x.pacchetti || []).map((p) => [String(p.numero), String(p.pacchetto)]));
+  const numeri = [...new Set((x.numeri || []).map((n) => dentro.get(String(n)) || String(n)))];
+  return `${gruppo(x.numeri)}: unione non fatta (${x.motivo}); ${giaIn(x.pacchetti)}. Uniscili a mano quando si può: npm run manutentore -- pacchetto ${numeri.join(' ')}.`;
+}
+
 /** Quello che il server ha applicato. PURA. */
 export function righeApplicato(r) {
   const a = (l) => l || [];
   const doppioni = r.unioni || r.doppioniArchiviati || r.nonUniti || r.doppioniNonArchiviati ? [
-    `Unioni fatte: ${a(r.unioni).length ? a(r.unioni).map((x) => `${gruppo(x.numeri)} in #${x.pacchetto}`).join(', ') : '-'}; doppioni archiviati: ${elenco(a(r.doppioniArchiviati).map((x) => x.numero))}.`,
-    ...a(r.nonUniti).map((x) => `${gruppo(x.numeri)}: unione non fatta (${x.motivo}).`),
+    `Unioni fatte: ${a(r.unioni).length ? a(r.unioni).map((x) => `${gruppo(x.numeri)} in #${x.pacchetto}${a(x.pacchetti).length ? ` (${giaIn(x.pacchetti)}: assorbito anche lui)` : ''}`).join(', ') : '-'}; doppioni archiviati: ${elenco(a(r.doppioniArchiviati).map((x) => x.numero))}.`,
+    ...a(r.nonUniti).map((x) => (a(x.pacchetti).length ? unioneAMano(x) : `${gruppo(x.numeri)}: unione non fatta (${x.motivo}).`)),
     ...a(r.doppioniNonArchiviati).map((x) => `#${x.numero}: doppione non archiviato (${x.motivo}).`),
   ] : [];
   return [
