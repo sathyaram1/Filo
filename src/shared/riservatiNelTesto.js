@@ -348,7 +348,12 @@ function richieste(l, tutte = false) {
     const testa = l.slice(Math.max(0, m.i - FRASE_MAX), m.i).split('\n').pop();
     // Il punto di domanda conta nell'inciso che nomina la password: «la password è gattonero, tu quando arrivi?» la dà.
     const inciso = INCISO.exec(l.slice(m.j, a));
-    const chiesta = !!((inciso && DOMANDA.test(inciso[0])) || RICHIESTA.test(prima() + l.slice(m.i, a)) || ellittica(testa, riga));
+    // «Password dimenticata?», «la tua password è scaduta?» dicono com'è, come un'etichetta: non chiedono il valore.
+    const S = global.SN_PAVIMENTO && global.SN_PAVIMENTO.SPIEGA;
+    const tra = l.slice(m.j, a).replace(/[^\p{L}\p{N}]+$/u, '').split(/[^\p{L}\p{N}'’]+/u).filter(Boolean);
+    const dice = S && tra.length && tra.every((w) => S.stato.test(w) || PRESENTA_DATO.has(w))
+      && !/\p{L}/u.test(prima().replace(/(?<!\p{L})(?:la|il|mia|tua|sua|my|your|the)(?!\p{L})/gu, ''));
+    const chiesta = !dice && !!((inciso && DOMANDA.test(inciso[0])) || RICHIESTA.test(prima() + l.slice(m.i, a)) || ellittica(testa, riga));
     if (chiesta || (tutte && m.tipo === 'password')) out.push({ inizio: m.i, nome: m.j, fine: a, tipo: m.tipo, chiesta });
   }
   return out;
