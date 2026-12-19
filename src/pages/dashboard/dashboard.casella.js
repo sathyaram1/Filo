@@ -250,6 +250,8 @@ function aggiungiRiferimento(v) {
 // Un riferimento che il main non conosce l'ha scritto altri (una pagina web): entra il suo testo, a vista.
 function riferimentoNelCampo(dt) {
   if (!self.SN_TRASCINO_INTERNO?.porta(dt, 'riferimento')) return false;
+  // Il gomitolo di questa stessa chat (#1394) lasciato sul suo campo: la conversazione c'è già.
+  if (self.SN_DASH_GOMITOLO?.inMano()) return true;
   const { aVista, dati } = self.SN_TRASCINO_INTERNO.arriva(dt, 'riferimento');
   dati.then((v) => { if (!aggiungiRiferimento(v)) testoNelCampo(aVista); });
   return true;

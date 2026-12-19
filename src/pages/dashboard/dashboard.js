@@ -188,6 +188,8 @@ let ripresaInAttesa = null;
 // #867 — il segno sulla bolla dell'utente per i cambi di stato che il suo messaggio ha chiesto.
 const Cambi = self.SN_DASH_CAMBI;
 Cambi.init({ send });
+const Gomitolo = self.SN_DASH_GOMITOLO; // #1394: il gomitolo di fine risposta porta la sua conversazione, intera.
+Gomitolo.init({ storia: () => threadHistory, chatAttuale: () => chatId || '', send });
 // Le conversazioni delle altre app, righe ripiegate del filo a schermo (#974).
 const Righe = self.SN_DASH_RIGHE;
 Righe.init({
@@ -568,8 +570,12 @@ const portaFile = (dt) => Array.from(dt?.types || []).includes('Files') || daCha
 // per un collegamento il campo non si accende.
 const forseDaPagina = (dt) => !!self.SN_INDIRIZZI_TRASCINATI?.forseImmagine(dt);
 const spegniBersaglio = () => inputForm.classList.remove('dash-input-bersaglio');
+// Un riferimento lasciato sulla conversazione (il gomitolo di un'altra chat, #1394) va nel campo come lasciato lì; quello
+// partito da questa chat no: porterebbe la chat dentro sé stessa.
+const rifSullaChat = (e) => !!self.SN_TRASCINO_INTERNO?.porta(e.dataTransfer, 'riferimento') && !Gomitolo.inMano()
+  && !!(e.target && e.target.closest && e.target.closest('.dash-bubbles'));
 document.addEventListener('dragover', (e) => {
-  const file = portaFile(e.dataTransfer);
+  const file = portaFile(e.dataTransfer) || rifSullaChat(e);
   if (!file && !forseDaPagina(e.dataTransfer)) return;
   if (file) inputForm.classList.add('dash-input-bersaglio');
   if (e.defaultPrevented) return;
@@ -581,6 +587,7 @@ document.addEventListener('dragend', spegniBersaglio);
 document.addEventListener('drop', (e) => {
   spegniBersaglio();
   if (e.defaultPrevented) return;
+  if (rifSullaChat(e)) { e.preventDefault(); contaNellaChat(e.dataTransfer, riferimentoNelCampo(e.dataTransfer)); return; }
   if (!portaFile(e.dataTransfer)) {
     if (forseDaPagina(e.dataTransfer) && immagineDaPagina(e.dataTransfer)) { e.preventDefault(); contaNellaChat(e.dataTransfer, true); }
     return;

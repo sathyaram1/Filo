@@ -2289,6 +2289,15 @@
     'LEGGI_MEMORIA', 'VEDI_SCHERMO', 'CERCA_SALVATE', 'SCHEDE_CHIUSE', 'ESPANDI_FILO', 'LEGGI_ESITO', 'IMMAGINI_WEB',
   ]);
   const diSolaLettura = (type) => LETTURE.includes(String(type || '').toUpperCase());
+  // Il segno del nodo nel filo dell'attesa (#1374): una lettura, un'azione che porta fuori qualcosa (la sua `uscita`
+  // con questi argomenti), o nessuna delle due. Un'uscita che non si sa leggere si tiene per esterna.
+  function natura(a) {
+    const t = String((a && a.type) || '').toUpperCase();
+    if (diSolaLettura(t)) return 'lettura';
+    const u = REGISTRY[t] && REGISTRY[t].uscita;
+    if (typeof u !== 'function') return '';
+    try { return String(u(a) || '').trim() ? 'esterno' : ''; } catch (_) { return 'esterno'; }
+  }
 
   // Azioni secche che, riuscite, parlano da sé (#1130): un giro fatto solo di loro chiude il turno senza richiamare il
   // modello. Per ognuna, quando l'esito è riuscito e non lascia niente da dire: un tetto toccato, un costo o un avviso li
@@ -2495,5 +2504,5 @@
   const LOTTO_ELIMINA = 200;
   const LOTTO_RINOMINA = 40;
 
-  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
+  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

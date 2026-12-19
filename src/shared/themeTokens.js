@@ -197,6 +197,14 @@
       dashCss: ['--dash-filo-nodo'],
       default: '450ms',
     },
+    // I segni dei nodi per tipo (#1374): senza scelta prendono l'accento, come il filo.
+    'filo.segno.colore': {
+      label: 'Colore dei segni sui nodi del filo in chat',
+      type: 'color',
+      css: '--sn-filo-segno',
+      dashCss: ['--dash-filo-segno'],
+      category: 'accent',
+    },
     // Il campo della home che si allarga fino a diventare l'Editor, e il ritorno (#2389): a 0 si apre senza animazione.
     'editor.campo.durata': {
       label: 'Durata del campo che diventa l\'Editor',

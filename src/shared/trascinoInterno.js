@@ -28,12 +28,14 @@
     try { return String(dt.getData(tipo) || ''); } catch (_) { return ''; }
   }
 
-  // Al dragstart: il gettone nel tipo, il contenuto al main. Torna la consegna, che i test aspettano.
+  // Al dragstart: il gettone nel tipo, il contenuto al main. Torna la consegna, che i test aspettano. `dati` può essere
+  // una promessa (un contenuto che si legge dal main mentre il trascinamento è già partito): il gettone vale da quando arriva.
   function parte(dt, cosa, dati) {
     if (!dt || !COSE.includes(cosa)) return Promise.resolve(null);
     const gettone = gettoneNuovo();
     try { dt.setData(tipoDi(cosa), gettone); } catch (_) { return Promise.resolve(null); }
-    return invia({ type: MSG().TRASCINO_INTERNO_PARTE, gettone, cosa, dati });
+    return Promise.resolve(dati).catch(() => null)
+      .then((d) => (d ? invia({ type: MSG().TRASCINO_INTERNO_PARTE, gettone, cosa, dati: d }) : null));
   }
 
   const porta = (dt, cosa) => tipi(dt).includes(tipoDi(cosa));

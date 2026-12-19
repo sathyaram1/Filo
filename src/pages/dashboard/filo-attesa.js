@@ -203,6 +203,45 @@
     return titolo(d.length ? [`${testa} · `, ...d] : [testa]);
   }
 
+  // ===== Il tipo del nodo (#1374) =====
+  // `voci`: [{ esito, natura: 'lettura' | 'esterno' | '', cambi: bool }]. Contano le azioni successe o proposte: una
+  // fallita non ha letto né cambiato niente. Verso l'esterno vince (il fiocco non riporterebbe indietro quel che è uscito).
+  const NOMI_TIPO = { ricciolo: 'Lettura', fiocco: 'Si può annullare', fili: 'Verso l\'esterno' };
+  function tipoNodo(voci) {
+    const v = (Array.isArray(voci) ? voci : []).filter((x) => x && x.esito !== 'fallita');
+    if (!v.length) return '';
+    if (v.some((x) => x.natura === 'esterno')) return 'fili';
+    if (v.some((x) => x.cambi)) return 'fiocco';
+    if (v.every((x) => x.natura === 'lettura')) return 'ricciolo';
+    return '';
+  }
+
+  // I segni della serie scelta dall'owner (D-411, serie A), disegnati attorno a (0,0) sul filo verticale; `u` è quanto
+  // il fiocco è tirato (0 legato, 1 sciolto). A otto pixel un nodo vero è una piega: i segni sono stilizzati, e gli
+  // incroci si fanno ripassando una guaina del colore della carta (lezioni del banco in patterns/il-filo-dell-attesa.md).
+  const f2 = (x) => Math.round(x * 100) / 100;
+  const tratto = (d) => `<path class="dash-segno-g" d="${d}"/>`;
+  function piega(u) {
+    if (u < 0.6) return '';
+    return `<path class="dash-segno-sciolto" opacity="${f2((u - 0.6) / 0.4)}" d="M0,-2.6 C1.6,-1.6 1.6,1.6 0,2.6"/>`;
+  }
+  const SEGNI = {
+    ricciolo: () => '<rect class="dash-segno-copri" x="-1.4" y="-5" width="2.8" height="9"/>'
+      + tratto('M0,-5 C0,-1.6 1.6,1.8 4,1.6 C6.4,1.4 6.4,-3.4 3.8,-3.4 C1.6,-3.4 0,-0.6 0,1.6 L0,4'),
+    fiocco: (u) => {
+      const k = 1 - facile(u);
+      const giu = 4 * facile(u);
+      if (k <= 0.02) return piega(u);
+      return tratto(`M0,0 C${f2(-2.6 * k)},-4 ${f2(-7.4 * k)},-3.6 ${f2(-6.8 * k)},-0.2 C${f2(-6.3 * k)},2.2 ${f2(-2.6 * k)},1.4 0,0`)
+        + tratto(`M0,0 C${f2(2.6 * k)},-4 ${f2(7.4 * k)},-3.6 ${f2(6.8 * k)},-0.2 C${f2(6.3 * k)},2.2 ${f2(2.6 * k)},1.4 0,0`)
+        + tratto(`M0,0.4 C-0.8,2.4 ${f2(-2.4 * k)},${f2(3.8 + giu)} ${f2(-3.6 * k)},${f2(6.2 + giu)}`)
+        + tratto(`M0,0.4 C0.8,2.4 ${f2(2.4 * k)},${f2(3.8 + giu)} ${f2(3.6 * k)},${f2(6.2 + giu)}`)
+        + `<circle class="dash-segno-p" cx="0" cy="0" r="${f2(1.7 * k)}"/>${piega(u)}`;
+    },
+    fili: () => '<path class="dash-segno-guaina" d="M-4.2,-5.6 C-1.6,-2.4 1.4,1.2 9.4,4.8"/>'
+      + tratto('M-4.2,-5.6 C-1.6,-2.4 1.4,1.2 9.4,4.8') + '<circle class="dash-segno-p" cx="0" cy="0" r="2.1"/>',
+  };
+
   // ===== Il disegno =====
   const X = 13; // il filo corre al centro dello spazio a sinistra del blocco
   const RIGA = 12; // metà della prima riga di una sezione: lì sta il nodo
@@ -277,8 +316,9 @@
   function nascondiHint() { if (hint) hint.classList.remove('dash-filo-hint-vis'); }
 
   // `wrap`: il blocco (position: relative), con la riga del gomitolo in cima; `body`: le righe sotto.
-  // `apri(seg)`: cosa fa un clic su un nodo.
-  function crea({ wrap, body, apri = () => {} }) {
+  // `apri(seg)`: cosa fa un clic su un nodo. `tira(seg, 'annulla' | 'rifai')`: il fiocco tirato, con la strada del
+  // tasto Annulla; risponde `{ ok }`.
+  function crea({ wrap, body, apri = () => {}, tira = null }) {
     const piano = document.createElementNS(SVG, 'svg');
     piano.setAttribute('class', 'dash-activity-filo');
     piano.setAttribute('aria-hidden', 'true');
@@ -361,7 +401,8 @@
       if (avv.m !== avv.a) return false;
       if (Math.abs(onda.amp) > 0.02) return false;
       const k = motion();
-      return nodi.every((nd) => nd.stretta >= 1 || (nd.riaperto && Date.now() - nd.riaperto > 400 * k)) && nodi.every((nd) => !nd.strappo);
+      return nodi.every((nd) => nd.stretta >= 1 || (nd.riaperto && Date.now() - nd.riaperto > 400 * k)) && nodi.every((nd) => !nd.strappo)
+        && nodi.every((nd) => !nd.tipo || (nd.segnoFatto && nd.u === nd.ua && !nd.tiro));
     }
 
     function disegna() {
@@ -394,7 +435,7 @@
           nd.stretta = 1 - 0.62 * facile(p);
         } else if (nd.stretta < 1) {
           nd.stretta = calmo || nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.nato) / nd.durata);
-          if (nd.stretta >= 1 && nd.dopo) { const f = nd.dopo; nd.dopo = null; f(); }
+          if (nd.stretta >= 1 && nd.dopo) { const fs = nd.dopo; nd.dopo = null; fs.forEach((f) => f()); }
         }
         let cx = X;
         let cy = nd.y;
@@ -413,6 +454,22 @@
           if (p >= 1) nd.strappo = 0;
         }
         r *= 1 - avv.m * 0.5;
+        if (nd.tipo && !nd.riaperto) {
+          // Il segno nasce grande (2,6 volte) e si stringe nella durata del cappio: la forma si legge mentre è grande.
+          const p = calmo || nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.segnoNato) / nd.durata);
+          nd.segnoFatto = p >= 1;
+          if (nd.u !== nd.ua) {
+            const q = calmo || !k ? 1 : Math.min(1, (ora - nd.uT0) / (500 * k));
+            nd.u = q >= 1 ? nd.ua : lerp(nd.uDa, nd.ua, q);
+          }
+          const u = nd.tiro ? Math.max(nd.u, nd.tiro) : nd.u;
+          const sc = lerp(2.6, 1, facile(p)) * (1 - avv.m * 0.5);
+          nd.g.setAttribute('transform', `translate(${cx.toFixed(2)},${(cy + nd.tiro * 3).toFixed(2)}) scale(${sc.toFixed(3)})`);
+          nd.g.setAttribute('opacity', f2(Math.min(1, p * 3)));
+          const chiave = `${nd.tipo}:${f2(u)}`;
+          if (nd.chiave !== chiave) { nd.chiave = chiave; nd.g.innerHTML = SEGNI[nd.tipo](u); }
+          r *= 1 - Math.min(1, p * 3);
+        }
         nd.c.setAttribute('cx', cx.toFixed(2));
         nd.c.setAttribute('cy', cy.toFixed(2));
         nd.c.setAttribute('r', Math.max(0, r).toFixed(2));
@@ -467,23 +524,97 @@
         const c = document.createElementNS(SVG, 'circle');
         c.setAttribute('class', 'dash-activity-nodo');
         c.setAttribute('r', '0');
-        piano.append(c, presa);
+        const g = document.createElementNS(SVG, 'g');
+        g.setAttribute('class', 'dash-activity-segno');
+        piano.append(c, g, presa);
         const nd = {
-          seg, c, presa, titolo, y: seg.offsetTop + RIGA, y0: 0, s: 0, nato: Date.now(), stretta: 0,
+          seg, c, g, presa, titolo, y: seg.offsetTop + RIGA, y0: 0, s: 0, nato: Date.now(), stretta: 0,
           durata: durata('--dash-filo-nodo', 450), riaperto: 0, strappo: 0, dopo: null,
+          tipo: '', segnoNato: 0, segnoFatto: false, chiave: '', u: 0, ua: 0, uDa: 0, uT0: 0, tiro: 0, avviso: '',
         };
-        presa.addEventListener('mouseenter', () => mostraHint(presa, nd.titolo));
+        const nomeTipo = () => (nd.tipo === 'fiocco' && nd.ua ? 'Annullata' : NOMI_TIPO[nd.tipo] || '');
+        const hintDi = () => {
+          const t = nd.avviso || nomeTipo();
+          if (!t) return nd.titolo;
+          if (!nd.titolo || !nd.titolo.length) return t;
+          return Array.isArray(nd.titolo) ? [`${t} · `, ...nd.titolo] : `${t} · ${nd.titolo}`;
+        };
+        const sciogli = (v) => {
+          const a = v ? 1 : 0;
+          if (nd.ua === a) return;
+          nd.uDa = Math.max(nd.u, nd.tiro);
+          nd.ua = a;
+          nd.uT0 = Date.now();
+          presa.dataset.sciolto = v ? '1' : '';
+          sveglia();
+        };
+        // Tirare il fiocco: un clic, o trascinarlo in giù oltre metà riga. Sciolto, lo stesso gesto lo rifà.
+        let presoA = null;
+        let mosso = false;
+        async function tiraFiocco() {
+          const verso = nd.ua ? 'rifai' : 'annulla';
+          nd.avviso = '';
+          sciogli(verso === 'annulla');
+          let r = null;
+          try { r = await tira(seg, verso); } catch (_) { r = null; }
+          if (r && r.ok) return;
+          sciogli(verso !== 'annulla');
+          if (!(r && r.rinuncia)) nd.avviso = verso === 'annulla' ? 'Annullo non riuscito: riprova' : 'Non rifatto: riprova';
+        }
+        presa.addEventListener('pointerdown', (e) => {
+          if (nd.tipo !== 'fiocco' || !tira || e.button !== 0) return;
+          presoA = e.clientY;
+          mosso = false;
+          try { presa.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        presa.addEventListener('pointermove', (e) => {
+          if (presoA == null || nd.ua) return;
+          if (Math.abs(e.clientY - presoA) >= 3) { mosso = true; nascondiHint(); }
+          nd.tiro = Math.max(0, Math.min(1, (e.clientY - presoA) / 14));
+          sveglia();
+        });
+        presa.addEventListener('pointerup', () => {
+          if (presoA == null) return;
+          presoA = null;
+          const tirato = nd.tiro > 0.5;
+          nd.uDa = nd.tiro;
+          nd.tiro = 0;
+          if (mosso && tirato) tiraFiocco();
+          sveglia();
+        });
+        presa.addEventListener('mouseenter', () => mostraHint(presa, hintDi()));
         presa.addEventListener('mouseleave', nascondiHint);
-        presa.addEventListener('click', () => { nascondiHint(); apri(seg); });
+        presa.addEventListener('click', () => {
+          nascondiHint();
+          if (nd.tipo === 'fiocco' && tira) { if (!mosso) tiraFiocco(); mosso = false; return; }
+          apri(seg);
+        });
         nodi.push(nd);
         onda.fine = Math.max(onda.fine, nd.y);
         sveglia();
-        const quando = (f) => { if (nd.stretta >= 1 && !nd.riaperto) f(); else if (!nd.riaperto) nd.dopo = f; };
+        const quando = (f) => { if (nd.stretta >= 1 && !nd.riaperto) f(); else if (!nd.riaperto) nd.dopo = [...(nd.dopo || []), f]; };
         return {
           titolo(t) { nd.titolo = Array.isArray(t) ? t : String(t || ''); },
           // L'esito è arrivato: un ultimo strappo, il raggio cresce di un terzo e torna.
           tiene() { quando(() => { nd.strappo = Date.now(); sveglia(); }); },
           cede() { quando(() => { nd.riaperto = Date.now(); sveglia(); }); },
+          // Il segno del tipo (#1374) prende il posto del puntino quando il nodo tiene; '' resta il puntino.
+          tipo(t) {
+            const tt = SEGNI[t] ? t : '';
+            if (tt === nd.tipo) return;
+            quando(() => {
+              nd.tipo = tt;
+              nd.segnoNato = Date.now();
+              nd.chiave = '';
+              if (!tt) nd.g.replaceChildren();
+              presa.dataset.tipo = tt;
+              sveglia();
+            });
+          },
+          // `cambi`: gli id dei cambi del nodo, per il tasto destro sul fiocco (le stesse voci della riga).
+          cambi(ids) { if (ids && ids.length) presa.dataset.cambi = ids.join(' '); else delete presa.dataset.cambi; },
+          sciolto(v) { nd.avviso = ''; sciogli(!!v); },
+          get tipoAttuale() { return nd.tipo; },
         };
       },
       // Il filo si avvolge: gli stessi punti, mandati sulla spirale per lunghezza. Srotolare è il contrario.
@@ -525,5 +656,5 @@
     };
   }
 
-  global.SN_FILO_ATTESA = { titoloNodo, dettaglioDi, scriviAPezzi, TITOLI, crea, raggioGomitolo, puntoSpirale, SPIRALE_MAX };
+  global.SN_FILO_ATTESA = { titoloNodo, tipoNodo, NOMI_TIPO, dettaglioDi, scriviAPezzi, TITOLI, crea, raggioGomitolo, puntoSpirale, SPIRALE_MAX };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
