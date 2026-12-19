@@ -786,12 +786,17 @@
     NO_OPEN_WEIGHTS_MODEL: 'senza_pesi_aperti', NO_ALLOWED_HOST: 'nessun_host', NO_PROVIDER_ALLOWED: 'nessun_host',
     NO_TOOL_HOST: 'nessun_host', PARAMETRI_HOST: 'nessun_host', DATA_POLICY: 'dati_fornitore', RISPOSTA_TAGLIATA: 'risposta_tagliata',
     TETTO_RISPOSTA: 'tetto_risposta', MODEL_UNAVAILABLE: 'modello_assente',
+    CREDITO_FORNITORE: 'credito_fornitore', PARAMETRO_RIFIUTATO: 'parametro_rifiutato',
   });
   function tipoErroreVisto(err) {
     if (!err) return '';
     const code = String(err.code || err.errorCode || '');
     if (err.name === 'AbortError' || code === 'ABORT_ERR') return '';
     if (has(CODICI_VISTI, code)) return CODICI_VISTI[code];
+    if (code === 'RICHIESTA_RIFIUTATA') {
+      const st = String(Number(err.status) || '');
+      return `richiesta_rifiutata:${STATI_RIFIUTATI.includes(st) ? st : ALTRO}`;
+    }
     const st = Number(err.status) || 0;
     if (st === 429) return 'troppe_richieste';
     if (/moderat/i.test(code) || /moderat/i.test(String(err.message || ''))) return 'moderazione';
