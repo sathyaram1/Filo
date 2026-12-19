@@ -766,13 +766,23 @@
   }
 
   // Un pezzo decodificato si rilegge solo se può portare un dato riservato: un nome che le regole conoscono (password,
-  // codice, PIN, CVV, chiave, token, accesso) o una fila di cifre o di caratteri lunga come una carta o una chiave.
-  // Il resto («autunno 2026», «Relazione finale.pdf», «Città») rileggerlo costava a una pagina piena di collegamenti
-  // dieci volte il filtro (#1403.114). Prova: tests/unit/pavimentoIndirizzoCodificato.test.mjs.
-  const PUO_DIRE_UN_RISERVATO = new RegExp([ETICHETTA_NUDA, NOMI_DEL_CODICE, NOME_CVV, CVV_ALTRE_LINGUE, NOME_SBLOCCO,
-    'pass|pw|pwd|psw|mdp|token|key|secret|segret|bearer|basic|auth|sig|ticket|sid|session|hook|credenzial|credential'
-      + '|login|log\\s+in|accedi|access|entra|sign|utente|user',
-    '\\d(?:[ .\\/-]?\\d){11}', '[A-Za-z0-9_-]{16}', '%[0-9A-Fa-f]{2}', '@', '(?:^|\\s)-p\\S'].map((x) => `(?:${x})`).join('|'), 'i');
+  // codice, CVV, sblocco, accesso, rete, chiave, token), anche scritto con un refuso, o una fila che da sola lo è (una
+  // carta, una chiave lunga, l'opzione di un comando). Il resto («autunno 2026», «Relazione finale.pdf», «Città»)
+  // rileggerlo costava a una pagina piena di collegamenti dieci volte il filtro (#1403.114). Prova:
+  // tests/unit/pavimentoIndirizzoCodificato.test.mjs, che lo misura su ogni frase delle prove in cui il pavimento trova qualcosa.
+  const NOMI_DI_UN_RISERVATO = [
+    new RegExp([ETICHETTA_NUDA, NOMI_DEL_CODICE, NOME_CVV, CVV_ALTRE_LINGUE, SEGNO_FORTE.source, PER_APRIRE.source,
+      'pass|pw|psw|mdp|token|key|secret|segret|bearer|basic|auth|sig|ticket|sid|session|hook|credenzial|credential'
+        + '|login|accedi|entra|utente|user|account|wi-?fi|wlan|rete|network|ssid|router|digit|tipp|inserisci|enter|type'].join('|'), 'i'),
+    new RegExp([NOME_SBLOCCO, SBLOCCA, COSE_CHE_SI_APRONO, APPARECCHIO].join('|'), 'iu'),
+  ];
+  const FILA_RISERVATA = /\d(?:[ .\/-]?\d){11}|[A-Za-z0-9_-]{16}|%[0-9A-Fa-f]{2}|@|(?:^|\s)-{1,2}[A-Za-z]/;
+  function puoDireUnRiservato(t) {
+    if (FILA_RISERVATA.test(t)) return true;
+    const R = riservati();
+    const letto = R ? R.refusiComeNome(t) : t;
+    return NOMI_DI_UN_RISERVATO.some((re) => re.test(letto) || re.test(t));
+  }
 
   // Come si cerca un valore trovato: una carta, che torna di sole cifre, anche spezzata da spazi o trattini.
   function formaDelValore(v) {
