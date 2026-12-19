@@ -246,6 +246,11 @@ stesso comando.
   detto no. La decisione NON è registrata da nessuna parte, e non c'è un altro
   posto dove depositarla. Leggi il motivo, correggi se puoi, altrimenti
   fermati. Non insistere e non aggirare.
+  Con `strumenti_vecchi` il server chiede un campo che la tua copia degli
+  strumenti non sa mandare (#2905): non è un guasto e il lavoro non c'entra.
+  Rilascia con `node scripts/routine-channel.mjs release <biglietto> --role
+  <il tuo ruolo> --guasto "strumenti_vecchi: <il campo>"`: il lavoro torna in
+  coda dal tuo ramo, per una sessione con gli strumenti nuovi.
 - **exit 3 — canale non raggiungibile**: lo script ha GIÀ ritentato e
   aspettato da solo. Non ritentare a mano in loop: fermati, il lavoro riprende
   quando il canale torna. Due casi hanno la loro ultima riga, e vale quella:
