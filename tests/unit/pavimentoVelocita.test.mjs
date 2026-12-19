@@ -42,7 +42,7 @@ test('dopo una fila lunga di spazi la password si toglie ancora, e gli spazi res
   const fila = ' '.repeat(5000);
   assert.equal(P.oscura(`Password:${fila}Mela!Verde77 fine`), `Password:${fila}${S} fine`);
   assert.equal(P.oscura(`la password è${fila}Mela!Verde77`), `la password è${fila}${S}`);
-  assert.equal(P.oscura(`Utente: mario\t\t${fila}\tPassword: Faro#Blu55`), `Utente: mario\t\t${fila}\t${S.replace(/^/, 'Password: ')}`);
+  assert.equal(P.oscura(`Utente: mario\t\t${fila}\tPassword: Faro#Blu55`), `Utente: mario\t\t${fila}\tPassword: ${S}`);
   // Una fila lunga si legge come una corta: dopo «Password:» la parola resta tolta, quanto che sia la fila dopo di lei.
   for (const n of [10, 200, 16000]) assert.ok(!P.oscura(`Password: tramonto${' '.repeat(n)}x`).includes('tramonto'), String(n));
   for (const t of [`x${' '.repeat(16000)}y`, `nessun segreto qui${'\t \n'.repeat(3000)}fine`]) assert.equal(P.oscura(t), t);
