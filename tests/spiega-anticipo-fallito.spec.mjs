@@ -88,7 +88,7 @@ test('spiegazione partita da sola e rifiutata: niente rosso, «Spiega» la chied
   const riprova = sezione.locator('.sn-msg-riprova');
   await expect(riprova).toHaveText('Riprova');
   await page.waitForTimeout(400);
-  await page.screenshot({ path: `${SHOTS}/3444-errore-chiesto.png` }).catch(() => {});
+  await foto(page, '3444-errore-chiesto');
 
   // «Riprova» rifà la richiesta e, rifiutata ancora, rimette lo stesso errore.
   const primaDiRiprova = await chiamate(app);
