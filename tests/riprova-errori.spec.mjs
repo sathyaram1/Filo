@@ -89,7 +89,7 @@ test('l’Aiuto: sotto l’errore c’è «Riprova», col clic e dal tasto destr
   const editor = await openTab('filo://editor/editor.html');
   await editor.waitForSelector('#doc');
   await apriAiuto(app, editor);
-  await guasti(app, 1);
+  await guasti(app, 1, 'di cosa parla il capitolo?');
   await chiediAllAiuto(editor, 'di cosa parla il capitolo?');
   const errore = editor.locator('.sn-sidebar-msg-assistant.sn-sidebar-msg-error');
   await expect(errore).toHaveCount(1, { timeout: 30_000 });
