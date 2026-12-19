@@ -766,7 +766,10 @@
     if (a === 'crash') return DOVE_CRASH.includes(b) && MOTIVI_CRASH.includes(c) ? s : '';
     if (a === 'bloccata') return DOVE_CRASH.includes(b) && c === undefined ? s : '';
     if (a === 'rete') return /^(-\d{1,4}|bloccato)$/.test(b || '') && c === undefined ? s : '';
-    if (a === 'chat' || a === 'modello') return TIPI_ERRORE_VISTO.includes(b) && c === undefined ? s : '';
+    if (a === 'chat' || a === 'modello') {
+      const stato = c === undefined || (b === 'richiesta_rifiutata' && STATI_RIFIUTATI.includes(c));
+      return TIPI_ERRORE_VISTO.includes(b) && stato && s.split(':').length <= 3 ? s : '';
+    }
     if (a === 'avviso') return AVVISI_ERRORE.includes(b) && c === undefined ? s : '';
     if (a === 'config') return motiviConfig().includes(b) && c === undefined ? s : '';
     return '';
