@@ -217,4 +217,4 @@ async function iconaPer(ses, candidati, { interna = false, vivo = () => true, co
   return passeggero ? { url: '', dato: '', passeggero: true } : { url: '', dato: '' };
 }
 
-module.exports = { iconaPer, dichiarateDalSito, iconeDichiarate, tipoImmagine, bytesDaDataUrl, reteVistaAlle, quandoRete, TETTO_BYTE, TIPI };
+module.exports = { iconaPer, dichiarateDalSito, iconaDallaHome, iconeDichiarate, tipoImmagine, bytesDaDataUrl, reteVistaAlle, quandoRete, TETTO_BYTE, TIPI };
