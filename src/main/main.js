@@ -217,7 +217,7 @@ function apriFileDelSistema(percorsi) {
   if (!fileSiAprono) { fileInAttesa.push(...lista); return; }
   const win = ridaiFinestraNormale();
   if (!win) { fileInAttesa.push(...lista); return; }
-  require('./services/fileCodice').apriInSchede(lista, win).catch(() => {});
+  require('./services/fileDelComputer').apriDalSistema(lista, win).catch(() => {});
 }
 app.on('open-file', (event, percorso) => {
   event.preventDefault();
