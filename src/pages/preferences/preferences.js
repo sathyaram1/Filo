@@ -2368,6 +2368,7 @@
     $('precaricoVisibili').addEventListener('change', persist);
     $('feedbackRilettura').addEventListener('change', persist);
     $('aiutoCommenti').addEventListener('change', persist);
+    $('rifiutoModello').addEventListener('change', persist);
     $('strumentiSviluppo').addEventListener('change', persist);
     $('editorCodicePredefinito').addEventListener('change', persist);
     {
