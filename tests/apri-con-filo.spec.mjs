@@ -2,12 +2,15 @@
 // all'avvio sia con Filo già acceso; un file di codice resta nell'Editor. «Apri gli html con Filo» in chat porta alle
 // App predefinite di Windows sulla pagina di Filo. Il registro: tests/unit/aperturaDalSistema.test.mjs.
 
-import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
+import { test, expect, aspettaFinestra, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { home, modelloFinto, ripristina, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { join, resolve, dirname } from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+
+const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const scatta = (page, nome) => page.screenshot({ path: `tests/.shots/${nome}.png` }).catch(() => {});
 
