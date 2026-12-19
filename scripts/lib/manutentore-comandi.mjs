@@ -436,7 +436,8 @@ export const COMANDI = Object.freeze({
     valida: ([, a, b]) => num(a, 'priorita') || (PRIORITA_TRE.leggi(b) === null ? 'la priorità è 0, 1, 2 o 3' : ''),
     async esegui({ argv, arg, cred }) {
       const num = numeroDi(arg);
-      const c = controlloPriorita((await prioritaAttuali(cred, num))[0], argv[2]);
+      const [ora] = await prioritaAttuali(cred, num);
+      const c = controlloPriorita(ora.priorita, argv[2], ora);
       if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
       const fermo = opzione(argv, '--fermo');
       const r = await chiama(cred, 'priorita', { numero: num, priorita: c.valore, ...(fermo !== undefined ? { fermo } : {}) });
@@ -503,8 +504,8 @@ export const COMANDI = Object.freeze({
       const num = numeroDi(arg);
       const originale = numeroDi(argv[2]);
       // Doppione di una 3: la 3 resta aperta nell'originale, e il server ricontrolla che quello vada avanti.
-      const [attuale, continuaA] = await prioritaAttuali(cred, num, originale);
-      const c = PRIORITA_TRE.archiviazione(attuale, { continuaA });
+      const [ora, dove] = await prioritaAttuali(cred, num, originale);
+      const c = PRIORITA_TRE.archiviazione(ora.priorita, { continuaA: dove.priorita, maiScritta: ora.maiScritta });
       if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
       const r = await chiama(cred, 'archivia', { numero: num, doppioneDi: originale });
       return esito(r, (x) => `#${x.numero} archiviato, doppione di #${x.doppioneDi}.`);
