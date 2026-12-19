@@ -98,7 +98,10 @@ animazioni.
   c'è già. **Porta la SUA conversazione**, non quella aperta: il gomitolo di una
   conversazione chiusa (riga del filo con `data-chat`) la legge dal main al
   clic, con le azioni dagli esiti archiviati; se il trascinamento parte prima,
-  il gettone vale da quando la lettura arriva.
+  il gettone vale da quando la lettura arriva. Ogni azione, viva o archiviata,
+  passa da `SN_ESITO.voceArchivio` (esito, riga, collegamento o file): una regola
+  sola con la riga del filo. Tenuto sopra un'altra scheda la apre
+  (`SN_SCHEDA_SOTTO`, solo eventi veri, non i collegamenti).
 - **Fermare.** Mentre Filo lavora il posto dell'invio lo prende un quadrato
   (`#stopBtn`, stesso posto, colore d'accento) e Invio a casella vuota fa la
   stessa cosa: fermare è urgente, e sul telefono il passaggio del mouse non
