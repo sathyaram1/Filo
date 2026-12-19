@@ -1583,7 +1583,7 @@
       const description = await describeImage(pngBlob);
       pushClipboardEntry({ type: 'image', dataUrl, description });
     } catch (_) {
-      Popup.toastErrore('appunti_non_scritti');
+      Popup.toastErrore('toast_image_copy_failed');
     }
   }
 
