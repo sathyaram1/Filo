@@ -102,6 +102,33 @@
   // Dove chi usa Filo cambia il modello di una funzione. «Modelli predefiniti» è una scheda della Gestione: chi non
   // gestisce Filo non ce l'ha (#1344.1).
   const DOVE_ALTRO_MODELLO = 'in Opzioni → Modelli per azione';
+
+  // Un rifiuto del servizio che nessun codice del router nomina (#3444): il credito finito detto con un 400 (Anthropic
+  // dietro una chiave collegata), un parametro che il modello non accetta, o un altro 4xx. 401, 402, 403, 408 e 429
+  // hanno già la loro frase. Prove: tests/unit/rifiutoDelFornitore.test.mjs.
+  const CREDITO_FORNITORE_RE = /credit balance|insufficient[_ ](?:credits?|funds|balance|quota)|out of credits?|purchase (?:more )?credits|plans (?:&|and) billing|billing details|payment required/i;
+  const PARAMETRO_RIFIUTATO_RE = new RegExp([
+    '\\b(?:unsupported|unknown|unrecognized|invalid|unexpected) (?:request )?(?:parameter|param|argument|field|value)',
+    'extra inputs are not permitted', '\\bis not supported (?:with|by|for) this model', '\\bcannot be disabled',
+    '\\bis mandatory\\b', '\\bmay only be set\\b',
+    '(?:^|[\\s"\'`(])(?:reasoning|thinking|temperature|top_[pk]|tool_choice|response_format|effort|verbosity|stop|seed|'
+      + '(?:frequency|presence)_penalty|logit_bias|logprobs|parallel_tool_calls|max_completion_tokens)(?:\\.[\\w.]+)?:\\s',
+  ].join('|'), 'i');
+  const RIFIUTI_DEL_FORNITORE = Object.freeze(['CREDITO_FORNITORE', 'PARAMETRO_RIFIUTATO', 'RICHIESTA_RIFIUTATA']);
+  const STATI_CON_FRASE = new Set([401, 402, 403, 408, 429]);
+  function rifiutoDelFornitore(status, testo) {
+    const st = Number(status) || 0;
+    const t = String(testo || '');
+    if (STATI_CON_FRASE.has(st) || st >= 500 || (st && st < 400)) return '';
+    if (CREDITO_FORNITORE_RE.test(t)) return 'CREDITO_FORNITORE';
+    if (!st) return '';
+    return PARAMETRO_RIFIUTATO_RE.test(t) ? 'PARAMETRO_RIFIUTATO' : 'RICHIESTA_RIFIUTATA';
+  }
+  const FRASE_CREDITO_FORNITORE = 'l\'azienda che fa girare questo modello dice che il credito con cui Filo lo paga è finito, '
+    + `e finché non viene ricaricato non risponde. Riprova più tardi, o scegli un altro modello ${DOVE_ALTRO_MODELLO}.`;
+  const FRASE_PARAMETRO_RIFIUTATO = 'Filo ha chiesto al modello un\'opzione che il modello non accetta: è un errore di Filo, '
+    + 'non tuo. Riprova più tardi.';
+  const FRASE_NON_RIUSCITO = 'Filo non è riuscito a rispondere. Riprova tra poco.';
   const FRASE_CONTESTO_PIENO = 'c\'è più testo di quanto il modello riesca a leggere insieme: chiedimi meno pagine alla volta, '
     + 'accorcia il messaggio o ricomincia in una chat nuova.';
   // #1596.1 — la frase nomina quello che il turno ha letto davvero: `letture` è { pagine, documenti } (i file dell'Editor
