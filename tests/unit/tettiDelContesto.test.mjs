@@ -29,7 +29,8 @@ const TETTO_PARTE_FISSA = 8860;
 // +30 per aprire e chiudere la tastiera su schermo dalla chat (#1982): due valori di un parametro e quattro parole.
 // +255 per agire sulle altre applicazioni (#781): una riga e sei parametri nuovi, nella parte in cache.
 // +30 per portare la home a una conversazione (#3031): un valore e otto parole, nella parte in cache.
-const TETTO_STRUMENTI = 10030;
+// +70 per portare l'utente alla scelta di Filo come programma delle pagine HTML (#2871): una riga, nella parte in cache.
+const TETTO_STRUMENTI = 10100;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa
