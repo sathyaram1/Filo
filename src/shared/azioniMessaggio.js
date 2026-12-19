@@ -14,6 +14,12 @@
   const AZIONI = Object.freeze({
     copia: Object.freeze({ icona: 'copy', etichetta: 'Copia', voce: 'Copia il messaggio' }),
     rispondi: Object.freeze({ icona: 'reply', etichetta: 'Rispondi', voce: 'Rispondi' }),
+    // Solo dal tasto destro: la bolla d'errore ha già il suo «Riprova» a schermo (#2750).
+    riprova: Object.freeze({ icona: 'retry', etichetta: 'Riprova', voce: 'Riprova', soloMenu: true }),
+  });
+  // La voce «Riprova» per chi non usa `attacca` (il riquadro): la stessa forma, la stessa icona.
+  const voceRiprova = (elemento, fai) => ({
+    type: 'item', icon: icona(AZIONI.riprova.icona, 16), label: AZIONI.riprova.voce, elemento, onClick: () => { fai(); },
   });
   // Le azioni che citano: con del testo selezionato nel messaggio citano quello.
   const CITANO = new Set(['rispondi', 'cita']);
