@@ -1202,23 +1202,21 @@
                 return;
               }
               arrivata = true;
-              el.classList.remove('sn-menu-inline-loading');
               if (!res?.ok || !res.text) {
-                el.classList.add('sn-menu-inline-error');
-                Popup.scriviErrore(body, res, { dopo: chiudiMenu });
+                sezioneNonArrivata(el, body, res, { chiesta: !anticipata, etichetta: 'menu_chiedi_descrivi', rifai: richiedi });
                 return;
               }
+              el.classList.remove('sn-menu-inline-loading');
               testoChiuso(body, res.text);
               Popup.notaRipiego(el, res.keyFallback);
               Popup.notaInterrotta(el, res.finishReason);
             } catch (e) {
               if (cancelled) return;
               arrivata = true;
-              el.classList.remove('sn-menu-inline-loading');
-              el.classList.add('sn-menu-inline-error');
-              body.textContent = I18n.t('err_provider_failed');
+              sezioneNonArrivata(el, body, { error: I18n.t('err_provider_failed') }, { chiesta: !anticipata, etichetta: 'menu_chiedi_descrivi', rifai: richiedi });
             }
           };
+          const richiedi = () => { arrivata = false; descrivi(false); };
           await descrivi(true);
         })();
         return () => {
