@@ -717,8 +717,10 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
     });
   } catch (e) {
     voce.fallito({ action, provider: settings.provider, model, input: payload, output: `[${(e && e.message) || 'nessuna risposta'}]`, origin });
+    if (e && typeof e === 'object' && modelloSceltoDallUtente(settings, action)) e.modelloScelto = true;
     throw e;
   }
+  AnticipiSospesi.riuscita();
   const { provider: usedProvider, model: concreteModel, servedBy, violation, costEur } = result;
 
   await voce.scrivi({
