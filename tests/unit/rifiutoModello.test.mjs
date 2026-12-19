@@ -68,6 +68,16 @@ test('riga e uscita solo su un rifiuto scritto per un messaggio dell’utente', 
   assert.deepEqual(R.leggi('Ecco fatto.', { parole: 'apri rai' }), { testo: 'Ecco fatto.', rifiuto: false, uscita: null });
 });
 
+test('l’interruttore: acceso di partenza, si spegne a parole e ha la sua casella', () => {
+  for (const m of ['constants', 'contenutoEsterno', 'storage', 'nomiSito', 'preferences', 'cambi', 'vociImpostazioni']) {
+    require(join(ROOT, 'src', 'shared', `${m}.js`));
+  }
+  assert.deepEqual(globalThis.SN_CONST.DEFAULT_SETTINGS.rifiutoModello, { enabled: true });
+  const r = globalThis.SN_PREF.buildPreferencePartial('bottone sotto i rifiuti', 'no');
+  assert.deepEqual(r.partial, { rifiutoModello: { enabled: false } });
+  assert.equal(r.costo, 1);
+});
+
 test('l’archivio e il filo tengono le parole, e niente altro', () => {
   const m = globalThis.SN_CHAT_ARCHIVE.toStoredMessage({ role: 'filo', text: 'No.', uscitaRifiuto: { parole: ' apri  x ', url: 'javascript:alert(1)' } });
   assert.deepEqual(m.uscitaRifiuto, { parole: 'apri x' });
