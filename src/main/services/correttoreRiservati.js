@@ -122,8 +122,7 @@ function fuoriDalPosto(p, out, annuncio) {
     const chiude = CHIUSA.test(w) || LUOGO.test(w) || (!annunciato && PRONOME_DOPO_IL_NOME.test(w)) || (passivo && PARTICIPIO.test(w))
       || (PARTICIPIO.test(w) && (CHIUSA.test(dopo) || LUOGO.test(dopo))) || (lessico && lessico.descrive(w));
     if (chiude) { out[i] = true; posto = 'chiuso'; continue; }
-    if (PASSIVO.test(w)) passivo = true;
-    if (out[i] || DETERMINA.test(w) || DI.test(w) || AUSILIARE.test(w) || PASSIVO.test(w) || (salta && salta.test(w))) continue;
+    if (out[i] || DETERMINA.test(w) || DI.test(w) || AUSILIARE.test(w) || (salta && salta.test(w))) continue;
     if (w.length < 3) { out[i] = true; posto = 'chiuso'; continue; }
     posto = 'valore';
   }
