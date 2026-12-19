@@ -616,6 +616,9 @@
       const immagini = IR ? IR.perIlDisco(turn.immagini, text) : [];
       if (immagini.length) out.immagini = immagini;
       if (fonti.length) out.fonti = fonti;
+      // Sotto un rifiuto del modello (#2923): le parole dell'utente, da cui chi disegna rifà riga e bottone.
+      const uscita = global.SN_RIFIUTO_MODELLO ? global.SN_RIFIUTO_MODELLO.perIlDisco(turn.uscitaRifiuto) : null;
+      if (uscita) out.uscitaRifiuto = uscita;
       // Com'è andata ogni azione del turno, comprese le fallite e quelle ferme sulla conferma (#1294, #1130.2): `actions`
       // resta il nome di quelle successe, per chi lo legge già così.
       const E = global.SN_ESITO;
