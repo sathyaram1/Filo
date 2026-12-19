@@ -2440,7 +2440,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       }
       docConversazione = letto.id;
     }
-    if (userMessage || valuta) {
+    if ((userMessage || valuta) && !ripeti) {
       fermataDetta = false;
       const bolla = valuta ? I18n.t('help_valuta_richiesta', estratto(valuta)) : scritto;
       // «Continua» chiede il seguito con parole di Filo, non dell'utente: niente bolla sua (#1302).
