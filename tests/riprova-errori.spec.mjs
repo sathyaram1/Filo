@@ -206,6 +206,7 @@ test('il riquadro «Modifica»: «Riprova» sotto il motivo rifà la stessa rich
   await dove.keyboard.press('Enter');
   await expect.poll(async () => (await statoDi(app, page, '.sn-editbox-proposed'))?.classi || '', { timeout: 30_000 })
     .toContain('sn-editbox-errore');
+  await guasti(app, 0, 'rendilo più corto');
   expect((await statoDi(app, page, '.sn-editbox .sn-msg-riprova'))?.testo).toBe('Riprova');
   // Il campo cambiato dopo l'errore non cambia cosa si riprova.
   await scrivi(app, page, '.sn-editbox-instruction', 'un altro ordine');
