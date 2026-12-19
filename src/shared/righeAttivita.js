@@ -325,6 +325,7 @@
     // #1295 — una conversazione nascosta o cancellata a parole: la riga dice quale, e se si rimette.
     TOGLI_CHAT: (a) => aPezzi('💬', [`${a.per_sempre === true ? 'Cancellata per sempre' : 'Nascosta'} · `, suo(corto(a._titolo, 80)) || 'una conversazione']),
     RIMETTI_CHAT: (a) => aPezzi('💬', ['Rimessa nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
+    VAI_AL_FILO: (a) => aPezzi('💬', ['Aperta nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
     CORREGGI_MEMORIA: (a) => aPezzi('🧠', ['Corretto · ', suo(corto((a._output && a._output.corretta) || a.nuovo, 80))]),
     // Le due azioni che l'utente conferma nel popup e poi non ritrova da
     // nessuna parte: proprio quelle che non si disfano più.
