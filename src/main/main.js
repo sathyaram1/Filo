@@ -206,8 +206,9 @@ app.on('open-url', (event, url) => {
   apriLinkFilo(url);
 });
 
-// I file che il sistema dà a Filo («Apri con», programma predefinito, #1435) vanno nella vista codice dell'Editor. Su
-// Mac arrivano con `open-file`, anche prima che la finestra ci sia; su Windows e Linux fra gli argomenti.
+// I file che il sistema dà a Filo («Apri con», programma predefinito): pagine e immagini in una scheda come dalla chat
+// (#2871), testo e codice nell'Editor (#1435). Su Mac arrivano con `open-file`, anche prima che la finestra ci sia; su
+// Windows e Linux fra gli argomenti.
 let fileInAttesa = [];
 let fileSiAprono = false;
 function apriFileDelSistema(percorsi) {
