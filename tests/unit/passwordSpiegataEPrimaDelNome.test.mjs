@@ -117,8 +117,10 @@ test('una password di sole lettere si toglie ancora, col dizionario e senza', as
 
 test('in tabella le parole che dicono com\'è la password sono le stesse della riga, e la password dopo una spiegazione esce', async () => {
   for (const c of ['Scaduta', 'Temporanea', 'Predefinita', 'Impostata', 'Generata automaticamente', 'N/A',
-    'rinnovata ogni anno', 'temporanea', 'Obbligatoria', 'Nessuna']) await intera(`| Password: | ${c} |`);
+    'rinnovata ogni anno', 'temporanea', 'Obbligatoria', 'Nessuna', 'Attiva', 'Disattivata', 'Sospesa', 'Cifrata',
+  ]) await intera(`| Password: | ${c} |`);
   await intera('Password: scaduta');
+  await intera('Password: disattivata');
   await intera('la password è temporanea');
   for (const f of ['| Password | cambiata in Nyckel!2024 |', '| Password | vedi Nyckel!2024 |', '| Password | stessa Nyckel!2024 |',
     '| Password | cambiata 3 volte Nyckel!2024 |', '| Scadenza password: | Nyckel!2024 |', '| Requisiti password: | Nyckel!2024 |',
