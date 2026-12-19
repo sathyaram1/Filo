@@ -109,8 +109,9 @@
     let inFlight = false;
     let $nota = null; // la riga del ripiego sui crediti di Filo, della proposta in vista
     let $interrotta = null; // la riga della proposta fermata dal tetto di lunghezza (#1097.3)
-    async function runEdit() {
-      const instruction = $instr.value.trim();
+    // `richiesta`: quella del «Riprova» sotto l'errore, la stessa che non è andata anche se il campo è cambiato.
+    async function runEdit(richiesta = null) {
+      const instruction = (typeof richiesta === 'string' ? richiesta : $instr.value).trim();
       if (!instruction || inFlight) return;
       inFlight = true;
       if ($nota) { $nota.remove(); $nota = null; }
