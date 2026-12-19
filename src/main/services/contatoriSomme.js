@@ -228,8 +228,9 @@ function etichettaErrore(k, t) {
   if (a === 'crash') return `${di(DOVE, b) || b} caduta: ${di(MOTIVI, c) || c}`;
   if (a === 'bloccata') return `${di(DOVE, b) || b} bloccata`;
   if (a === 'rete') return b === 'bloccato' ? 'Pagina bloccata dalla rete' : `Pagina d’errore di rete (${b})`;
-  if (a === 'chat') return `Risposta non arrivata in chat: ${di(GUASTI, b) || b}`;
-  if (a === 'modello') return `Risposta non arrivata in una pagina: ${di(GUASTI, b) || b}`;
+  const stato = c ? ` (${c})` : '';
+  if (a === 'chat') return `Risposta non arrivata in chat: ${di(GUASTI, b) || b}${stato}`;
+  if (a === 'modello') return `Risposta non arrivata in una pagina: ${di(GUASTI, b) || b}${stato}`;
   if (a === 'avviso') return `Avviso «${t(b) || String(b).replace(/_/g, ' ')}»`;
   return String(k);
 }
