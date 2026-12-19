@@ -78,7 +78,7 @@ const FRASI = {
   win32: 'Ho aperto le App predefinite di Windows sulla pagina di Filo: accanto a .html, .htm e agli altri tipi che vuoi, scegli Filo. Windows non lascia che sia un programma a sceglierlo da solo.',
   registrazione: 'Non sono riuscito a mettere Filo fra i programmi di Windows che aprono le pagine. Riprova fra poco.',
   pagina: 'Non sono riuscito ad aprire le impostazioni di Windows. Le trovi in Impostazioni, App, App predefinite, Filo.',
-  darwin: 'Su Mac lo scegli dal Finder: tasto destro su un file .html, «Apri con», «Altro…», poi Filo con «Apri sempre con».',
+  darwin: 'Su Mac lo scegli dal Finder: tasto destro su un file .html, «Apri con», «Altro…», in «Abilita» scegli «Tutte le applicazioni», poi Filo con «Apri sempre con».',
   linux: 'Su Linux lo scegli dal gestore dei file: tasto destro su un file .html, «Apri con un\'altra applicazione», poi Filo.',
 };
 
