@@ -1,5 +1,5 @@
 // #2220, #3082 — le copie del tasto destro arrivano negli appunti anche col menu nello strato, dove la pagina non ha il
-// fuoco: il testo con la sua formattazione (#1434.2) e l'immagine li scrive il main, la pagina solo se il main dice no.
+// fuoco: testo con la formattazione (#1434.2) e immagine li scrive il main, la pagina solo se il main dice no.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
