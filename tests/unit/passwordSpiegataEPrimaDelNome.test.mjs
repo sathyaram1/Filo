@@ -64,13 +64,23 @@ test('una parola comune davanti a «come password» o «è la password» resta',
 });
 
 test('una parola col solo segno di frase in coda non è una password, nei due cancelli e in uscita', async () => {
-  for (const f of ['la password è sbagliata! Riprova', 'la password è Ciao! Come stai?', 'la password è stata rubata!',
+  for (const f of ['la password è sbagliata! Riprova', 'la password è stata rubata!',
     'la mia password è stata violata!!', 'the password has been leaked!', 'ho cambiato la password in fretta!']) {
     await intera(f);
     assert.deepEqual(G.segretiInUscita(f), [], `in uscita: ${f}`);
   }
   await senza('la password è Gatto2024!', 'Gatto2024!');
   assert.ok(G.segretiInUscita('la password è Gatto2024!').some((x) => x.valore === 'Gatto2024!'));
+});
+
+test('dopo una parola con la maiuscola il punto esclamativo è della password (#3353.1)', async () => {
+  for (const [f, v] of [['la password è Gattonero!', 'Gattonero!'], ['la mia password è Juventus!', 'Juventus!'],
+    ['la password del wifi è Fragola!', 'Fragola!'], ['la nuova password è Topolino!', 'Topolino!'],
+    ['la password è Ciao! Come stai?', 'Ciao!']]) {
+    await senza(f, v);
+    assert.ok(G.segretiInUscita(f).some((x) => x.valore === v), `in uscita: ${f}`);
+  }
+  assert.ok(G.segretiInUscita('Password: Estate!').some((x) => x.valore === 'Estate!'));
 });
 
 test('col dizionario la frase che spiega la password arriva intera al correttore', async () => {
