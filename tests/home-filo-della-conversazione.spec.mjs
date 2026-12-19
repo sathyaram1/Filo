@@ -195,6 +195,16 @@ test('#974.1 la conversazione dell’Editor di dieci giorni fa, riaperta dalla C
   await expect(riaperta.locator('.dash-bubble-filo', { hasText: 'Parlavate del capitolo' })).toBeVisible({ timeout: 10_000 });
   const mandato = JSON.stringify((await chiamateAlModello(app))[0] || []);
   expect(mandato, 'il riferimento per rileggerla').toContain(id);
+  // #1692.1 — chiusa la conversazione, quella nuova della stessa scheda non porta più lo scambio dell'Editor.
+  await expect(riaperta.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+  await riaperta.locator('#input').fill('/clear');
+  await riaperta.locator('#input').press('Enter');
+  await expect(riaperta.locator('#input')).toHaveValue('');
+  await ripristina(app);
+  await modelloFinto(app, [{ text: 'È appena cominciata.' }]);
+  await chiedi(riaperta, 'riassumimi questa conversazione');
+  await expect(riaperta.locator('.dash-bubble-filo', { hasText: 'È appena cominciata.' })).toBeVisible({ timeout: 10_000 });
+  expect(JSON.stringify((await chiamateAlModello(app))[0] || []), 'dopo la chiusura').not.toContain(id);
   await ripristina(app);
 });
 
