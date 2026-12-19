@@ -744,7 +744,6 @@
       for (let livello = 0; livello < U.GIRI_DI_DECODIFICA; livello++) {
         const d = U.giroDiDecodifica(t);
         if (d.testo === t) break;
-        const soloLettere = soloLettereAccentate(t, d);
         inizi = d.da.map((i) => inizi[i]);
         fini = d.a.map((j) => fini[j - 1]);
         t = d.testo;
