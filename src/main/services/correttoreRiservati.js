@@ -88,6 +88,7 @@ const AMBIGUA_DOPO_IL_NOME = /^(?:in|a|ad|to|con|with)$/u;
 const CONGIUNZIONE = /^(?:ma|però|pero|e|ed|o|oppure|but|and|or|then|poi|quindi|perché|perche|because|so)$/u;
 const PRONOME_DOPO_IL_NOME = /^(?:la|lo|le|li|l['’]\p{L}*)$/u;
 const PASSIVO = /^(?:stat[oaie]|been|été|sido|worden)$/u;
+const AUSILIARE = /^(?:has|have|had|is|was|are|were|be|being|got|gets|ha|ho|hai|hanno|abbiamo|avete|era|sono|sarà|viene|vengono|venne)$/u;
 const PARTICIPIO = /^\p{L}{2,}(?:[aiu]t[oaie]|ed)$/u;
 const MODO = /^(?:fretta|tempo|anticipo|ritardo|corso|attesa|automatico|chiaro)$/u;
 let salta = null;
