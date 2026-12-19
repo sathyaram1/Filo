@@ -350,8 +350,13 @@ function richieste(l, tutte = false) {
     const inciso = INCISO.exec(l.slice(m.j, a));
     // «Password dimenticata?», «la tua password è scaduta?» dicono com'è, come un'etichetta: non chiedono il valore.
     const S = global.SN_PAVIMENTO && global.SN_PAVIMENTO.SPIEGA;
-    const tra = l.slice(m.j, a).replace(/[^\p{L}\p{N}]+$/u, '').split(/[^\p{L}\p{N}'’]+/u).filter(Boolean);
-    const dice = S && tra.length && tra.every((w) => S.stato.test(w) || PRESENTA_DATO.has(w))
+    const comE = (w) => S.stato.test(w) || PRESENTA_DATO.has(w);
+    // La prima parola esclude quasi ogni nome senza spezzare tutto il tratto: un testo lungo che ripete il nome costava il doppio.
+    const tratto = l.slice(m.j, a);
+    const w0 = S && (/[\p{L}\p{N}'’]+/u.exec(tratto) || [''])[0];
+    const w0n = w0 && w0.replace(/['’]+$/u, '');
+    const tra = w0 && (!w0n || comE(w0) || comE(w0n)) ? tratto.replace(/[^\p{L}\p{N}]+$/u, '').split(/[^\p{L}\p{N}'’]+/u).filter(Boolean) : [];
+    const dice = S && tra.length && tra.every(comE)
       && !/\p{L}/u.test(prima().replace(/(?<!\p{L})(?:la|il|mia|tua|sua|my|your|the)(?!\p{L})/gu, ''));
     const chiesta = !dice && !!((inciso && DOMANDA.test(inciso[0])) || RICHIESTA.test(prima() + l.slice(m.i, a)) || ellittica(testa, riga));
     if (chiesta || (tutte && m.tipo === 'password')) out.push({ inizio: m.i, nome: m.j, fine: a, tipo: m.tipo, chiesta });
