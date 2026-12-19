@@ -17,7 +17,8 @@ const Paths = globalThis.SN_PATHS;
 const LlmsTxt = globalThis.SN_LLMS_TXT;
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const { unUsoContato } = require('./handlersComuni');
-const { Gate, getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
+const { Gate, getEffectiveSettings, modelForAction, modelloSceltoDallUtente, buildAttemptChain } = require('./impostazioniEffettive');
+const AnticipiSospesi = require('./anticipiSospesi').condivisa;
 const { lettureDellAiuto, storiaAiutoConLetture, notaDeiGettoni } = require('./osservazioniPerModello');
 
 // ─── helpers (identici al background.js originale) ──────────────────────────
