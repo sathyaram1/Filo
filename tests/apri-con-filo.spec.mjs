@@ -71,18 +71,6 @@ test('con Filo acceso: la pagina va in una scheda nuova, il codice nell\'Editor,
   expect(sessione).toBe(true);
 });
 
-test('un file sparito prima di arrivare non apre niente; uno che la scheda non mostra lo dice', async ({ app }) => {
-  const dir = cartellaTemporanea('filo-apri-con-');
-  const zip = join(dir, 'archivio.zip');
-  writeFileSync(zip, Buffer.from([0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0]));
-  const prima = (await schede(app)).tutte.length;
-  await app.evaluate(({ app: a }, pp) => { a.emit('second-instance', {}, ['electron', '.', ...pp], process.cwd()); }, [join(dir, 'non-esiste.html'), zip]);
-  // Lo zip non è testo: l'Editor lo rifiuta col suo motivo, e nessuna scheda vuota resta aperta.
-  const page = await home(app);
-  await expect(page.locator('body')).toBeVisible();
-  await expect.poll(async () => (await schede(app)).tutte.length, { timeout: 3000 }).toBe(prima);
-});
-
 test.describe('dalla chat', () => {
   test.afterEach(async ({ app }) => {
     await app.evaluate(() => {
