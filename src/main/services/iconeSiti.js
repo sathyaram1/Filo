@@ -1,6 +1,6 @@
 // L'icona di un sito per la home e la chat (#848): la copia già vista in una scheda aperta, o quella che Filo tiene per le pagine
 // salvate e archiviate (#1273); solo per un sito che Filo non ha fra le sue voci, /favicon.ico o quella che dichiara la home
-// (#2950), senza cookie e mai per un sito con la regola del paese (#1273.3). Mai icone di terzi. Prove: tests/unit/iconeSiti.test.mjs.
+// (#2950), senza cookie e mai con la regola del paese (#1273.3). Mai un servizio di icone di terzi. Prove: tests/unit/iconeSiti.test.mjs.
 
 'use strict';
 
