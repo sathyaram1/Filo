@@ -1642,8 +1642,37 @@
 
   // Il testo coi valori trovati al posto del segnaposto, che dice al modello che lì c'era qualcosa. Una carta scritta
   // a gruppi si trova anche spezzata da spazi o trattini.
+  // Lo stesso testo torna a ogni chiamata a un modello (la conversazione intera): il risultato di un testo lungo si
+  // ricorda, e un file incollato o una pagina non si rileggono a ogni risposta (#1403.114, #2678.43). Il tetto è in
+  // caratteri, testi e risultati insieme; esce il meno usato di recente.
+  const RICORDATI = new Map();
+  const RICORDO_DA = 2000;
+  const RICORDO_TETTO = 8_000_000;
+  let ricordoUsato = 0;
   function oscura(valore) {
     const s = testo(valore);
+    if (s.length < RICORDO_DA) return oscuraSubito(valore, s);
+    const visto = RICORDATI.get(s);
+    if (visto !== undefined) {
+      RICORDATI.delete(s);
+      RICORDATI.set(s, visto);
+      return visto === s ? valore : visto;
+    }
+    const fuori = oscuraSubito(valore, s);
+    const t = fuori === valore ? s : fuori;
+    const peso = s.length + (t === s ? 0 : t.length);
+    if (peso <= RICORDO_TETTO) {
+      for (const [k, v] of RICORDATI) {
+        if (ricordoUsato + peso <= RICORDO_TETTO) break;
+        RICORDATI.delete(k);
+        ricordoUsato -= k.length + (v === k ? 0 : v.length);
+      }
+      RICORDATI.set(s, t);
+      ricordoUsato += peso;
+    }
+    return fuori;
+  }
+  function oscuraSubito(valore, s) {
     const trovati = trova(s);
     if (!trovati.length) return valore;
     const alSuoPosto = (x) => x.regola === 'password' && Number.isInteger(x.inizio) && SENZA_FORMA(String(x.valore));
