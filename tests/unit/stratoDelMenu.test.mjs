@@ -342,3 +342,26 @@ test('#2388: «Spiegami di più» dallo strato arriva al content script col term
   await s._dalloStrato('strato:esegui', { seq: 4, id: 'm1', inline: 0, piu: 'sinodo' });
   assert.equal(mandati.length, 1, 'termine troppo lungo, vuoto o senza clic: niente');
 });
+
+// #3215 — la pila degli avvisi sta sotto lo strato: sa dove sono i pannelli del menu aperto, in px della finestra, e
+// chiuso il menu non ne resta nessuno.
+test('i pannelli del menu aperto arrivano alla pila in px della finestra, e chiuso il menu spariscono', () => {
+  let avvisata = 0;
+  const win = { isDestroyed: () => false, webContents: { id: 'cornice' } };
+  const s = new Strato.StratoDelMenu(win, { zoneCambiate: () => { avvisata += 1; } });
+  s._vista = () => null;
+  s.vista = { webContents: { getZoomFactor: () => 1, isDestroyed: () => false } };
+  s.aperto = { wc: { id: 1 }, punto: { x: 0, y: 0 }, area: { x: 10, y: 88, width: 800, height: 600 }, seq: 4, pannelli: [] };
+  assert.deepEqual(s.zone(), []);
+  // Di un menu già chiuso: non vale.
+  s._pannelli({ seq: 3, zone: [{ x: 1, y: 1, w: 50, h: 50 }] });
+  assert.deepEqual(s.zone(), []);
+  assert.equal(avvisata, 0);
+  s._pannelli({ seq: 4, zone: [{ x: 600, y: 400, w: 190, h: 180 }, { x: 'a', y: 0, w: 5, h: 5 }, { x: 0, y: 0, w: 0, h: 9 }, null] });
+  assert.deepEqual(s.zone(), [{ x: 610, y: 488, w: 190, h: 180 }]);
+  assert.equal(avvisata, 1);
+  s.vista = null;
+  s.nascondi();
+  assert.deepEqual(s.zone(), []);
+  assert.equal(avvisata, 2);
+});

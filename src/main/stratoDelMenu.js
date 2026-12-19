@@ -83,6 +83,8 @@ function stessaArea(a, b) {
   return !!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
+const conPannelli = (a) => !!(a && Array.isArray(a.pannelli) && a.pannelli.length);
+
 // Il punto arriva dal `context-menu` della scheda: px della vista (DIP), già fuori da zoom e riquadri. Mai dalla
 // posizione del cursore sullo schermo, che su Wayland non si sa.
 function puntoNellArea(punto, area) {
@@ -114,15 +116,17 @@ function puntoDiUnaPaginaDiFilo(wc, frame, origine) {
 class StratoDelMenu {
   // schedaAttiva(): il webContents della scheda davanti; area(): dove sta nella finestra, null se non si vede.
   // scheda(wc): { id, url } della scheda di quel webContents; barra(): la barra laterale della finestra.
-  constructor(win, { schedaAttiva = () => null, area = () => null, scheda = () => null, barra = () => null } = {}) {
+  // zoneCambiate(): i pannelli del menu aperto si sono mossi, aperti o chiusi (la pila degli avvisi li legge con zone()).
+  constructor(win, { schedaAttiva = () => null, area = () => null, scheda = () => null, barra = () => null, zoneCambiate = () => {} } = {}) {
     this.win = win;
     this.schedaAttiva = schedaAttiva;
     this.area = area;
     this.scheda = scheda;
     this.barra = barra;
+    this.zoneCambiate = zoneCambiate;
     this.vista = null;
     this.pronta = false;
-    this.aperto = null; // { wc, punto, area, seq }
+    this.aperto = null; // { wc, punto, area, seq, pannelli }
     this.seq = 0;
     this.seguite = new WeakSet();
     this.clic = null; // l'ultimo tasto destro: { wc, punto, nodo, alle }
@@ -475,7 +479,9 @@ class StratoDelMenu {
     const vista = this._vista();
     if (!vista || !this.pronta) return false;
     this._segui(wc);
-    this.aperto = { wc, punto: p, area, seq: ++this.seq };
+    const aveva = conPannelli(this.aperto);
+    this.aperto = { wc, punto: p, area, seq: ++this.seq, pannelli: [] };
+    if (aveva) this._avvisaZone();
     vista.setBounds(area);
     this.inCima();
     vista.setVisible(true);
@@ -501,7 +507,9 @@ class StratoDelMenu {
     this._rispondi(m, { ok: false, chiuso: true });
     if (this.aperto) {
       const sotto = this.aperto.wc;
+      const aveva = conPannelli(this.aperto);
       this.aperto = null;
+      if (aveva) this._avvisaZone();
       const vista = this.vista;
       if (vista && !vista.webContents.isDestroyed()) {
         const aveva = this._haTastiera();
@@ -534,6 +542,7 @@ class StratoDelMenu {
       this.aperto.punto = puntoNellArea(this.aperto.punto, area);
       const vista = this.vista;
       if (vista && !vista.webContents.isDestroyed()) vista.setBounds(area);
+      if (conPannelli(this.aperto)) this._avvisaZone();
     }
     this.inCima();
   }
@@ -592,6 +601,30 @@ class StratoDelMenu {
       wc.sendInputEvent({ type: 'keyUp', keyCode, modifiers });
     } catch (_) { return false; }
     return true;
+  }
+
+  // I pannelli del menu aperto in px della finestra: la pila degli avvisi sta sotto lo strato e lì si nasconde, coi tempi
+  // fermi, come sotto il menu nella pagina (#1288, #1719). Le forme le controlla chi le usa.
+  zone() {
+    const a = this.aperto;
+    if (!conPannelli(a) || !a.area) return [];
+    let z = 1;
+    try { z = this.vista.webContents.getZoomFactor() || 1; } catch (_) { z = 1; }
+    return a.pannelli.map((q) => ({ x: a.area.x + q.x * z, y: a.area.y + q.y * z, w: q.w * z, h: q.h * z }));
+  }
+
+  _pannelli(dati) {
+    const a = this.aperto;
+    if (!a || !dati || Number(dati.seq) !== a.seq) return;
+    const n = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
+    a.pannelli = (Array.isArray(dati.zone) ? dati.zone : []).slice(0, 32)
+      .map((q) => ({ x: n(q && q.x), y: n(q && q.y), w: n(q && q.w), h: n(q && q.h) }))
+      .filter((q) => [q.x, q.y, q.w, q.h].every(Number.isFinite) && q.w > 0 && q.h > 0);
+    this._avvisaZone();
+  }
+
+  _avvisaZone() {
+    try { this.zoneCambiate(); } catch (_) {}
   }
 
   stato() {
@@ -668,6 +701,7 @@ class StratoDelMenu {
       if (canale === 'strato:disegnato') { this.disegnato(dati); return; }
       if (canale === 'strato:fuori') { this._fuori(dati); return; }
       if (canale === 'strato:spiegazione') { this._spiegazione(dati); return; }
+      if (canale === 'strato:zone') { this._pannelli(dati); return; }
       // Le ricerche nel menu e nella cronologia degli appunti, per i contatori (#1461): solo numeri ed esiti, per la
       // finestra di questo strato. Lo strato nomina solo questi due pannelli.
       if (canale === 'strato:conta') {
@@ -695,7 +729,13 @@ class StratoDelMenu {
       try { wc.setZoomFactor(1); } catch (_) {}
       this.pronta = true;
     });
-    wc.on('render-process-gone', () => { this.aperto = null; this._butta(); setImmediate(() => this._vista()); });
+    wc.on('render-process-gone', () => {
+      const aveva = conPannelli(this.aperto);
+      this.aperto = null;
+      if (aveva) this._avvisaZone();
+      this._butta();
+      setImmediate(() => this._vista());
+    });
     // Carica FUORI dalla finestra (ci entra alla prima apertura): dentro si prenderebbe la tastiera di chi scrive.
     wc.loadURL(INDIRIZZO);
     return vista;
