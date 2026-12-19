@@ -8,7 +8,6 @@ import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
 // Il menu sta nello strato sopra la scheda: la foto è sua, la pagina sotto non lo mostra.
 const foto = (page, nome) => superficieDelMenu(page).screenshot({ path: `tests/.shots/${nome}.png` }).catch(() => {});
 
-const SHOTS = 'tests/.shots';
 // Il credito del produttore finito, come lo passa il router: un 400 col corpo del produttore in metadata.raw.
 const CREDITO = JSON.stringify({
   error: {
