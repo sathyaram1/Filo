@@ -70,6 +70,8 @@ for (const [nome, url, tipo] of [
     await sitiFinti(app);
     const pagina = await openTab(NEWTAB);
     const riga = await rigaDiChat(pagina, 'riga', url);
+    await pagina.waitForTimeout(4000);
+    console.log('RICHIESTE', nome, JSON.stringify(await app.evaluate(() => globalThis.__richiesteSiti.slice())));
     await expect(riga.locator('img')).toHaveAttribute('src', tipo, { timeout: 15000 });
     await expect(riga.locator('img')).toBeVisible();
   });
