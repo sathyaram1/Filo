@@ -1330,22 +1330,35 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
   // Il tasto che porta dove si toglie l'ostacolo, sotto il messaggio d'errore.
   // Dove si rimedia lo dice SN_CHAT_ERRORS, non un elenco di casi scritto qui.
-  function mostraRimedio(afterEl, err) {
+  // `riprova`: il tasto che rifà il turno, dopo quello del rimedio, come nella chat della home (#2750).
+  function mostraRimedio(afterEl, err, riprova = null) {
     const CE = globalThis.SN_CHAT_ERRORS;
     const pagina = CE && CE.rimedioPagina ? CE.rimedioPagina(err) : null;
-    if (!afterEl || !pagina) return;
+    if (!afterEl || (!pagina && typeof riprova !== 'function')) return;
     const wrap = document.createElement('div');
     wrap.className = 'sn-sidebar-choices';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'sn-sidebar-choice';
-    btn.textContent = pagina.label;
-    if (pagina.title) btn.title = pagina.title;
-    btn.addEventListener('click', (e) => {
-      if (!gestoVero(e)) return;
-      try { chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: pagina.url }); } catch (_) {}
-    });
-    wrap.appendChild(btn);
+    if (pagina) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sn-sidebar-choice';
+      btn.textContent = pagina.label;
+      if (pagina.title) btn.title = pagina.title;
+      btn.addEventListener('click', (e) => {
+        if (!gestoVero(e)) return;
+        try { chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: pagina.url }); } catch (_) {}
+      });
+      wrap.appendChild(btn);
+    }
+    if (typeof riprova === 'function') {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-sidebar-choice sn-sidebar-riprova';
+      b.textContent = I18n.t('msg_riprova');
+      b.title = I18n.t('msg_riprova_hint');
+      // Riprovare spende: un clic finto del sito non lo rifà.
+      b.addEventListener('click', (e) => { if (gestoVero(e)) riprova(); });
+      wrap.appendChild(b);
+    }
     afterEl.insertAdjacentElement('afterend', wrap);
     const conv = convEl();
     if (conv) conv.scrollTop = conv.scrollHeight;
