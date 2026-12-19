@@ -2499,6 +2499,8 @@
         testo: (el) => (el.classList.contains('dk-msg-user') ? el.textContent : (el.querySelector('.dk-msg-text:not(.dk-msg-pending)')?.textContent || '')),
         ruolo: (el) => (el.classList.contains('dk-msg-user') ? 'user' : 'filo'),
         rispondi: (_el, testo) => A.citaNelCampo($('chatInput'), testo),
+        // Dove la bolla ha «Riprova» a schermo (l'ultima, fallita o fermata), il tasto destro fa lo stesso.
+        riprova: (el) => (el.querySelector('.dk-retry[data-retry]') ? retryLastTurn : null),
       });
       const vociMessaggio = azioniChat.vociMenu;
       window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
