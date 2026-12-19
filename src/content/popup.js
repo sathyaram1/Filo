@@ -1048,8 +1048,17 @@
     try { popup.activePort?.disconnect(); } catch (_) {}
     // «Continua» vale solo sotto l'ultima risposta: un turno nuovo spegne quelli sotto le vecchie (#1302).
     popup.root.querySelectorAll('.sn-risposta-interrotta .sn-msg-rimedio').forEach((b) => b.remove());
+    // Lo stesso per «Riprova» sotto un errore (#2750): rifatto dopo un turno nuovo, arriverebbe fuori posto.
+    popup.root.querySelectorAll('.sn-msg-riprova').forEach((b) => b.remove());
+    popup.root.querySelectorAll('.sn-msg-error').forEach((w) => { delete w._riprova; });
 
     const bubble = appendBubble(popup, 'assistant');
+    // Il turno fallito si rifà uguale: la domanda è già in conversazione, e il turno non ci ha lasciato niente.
+    const riprova = () => {
+      if (popup.activePort || !bubble.wrap.isConnected) return;
+      bubble.wrap.remove();
+      startTurn(popup, popup.conversation, onAssistantDone, opts);
+    };
     const loading = document.createElement('span');
     loading.className = 'sn-msg-loading';
     // Trascrizione (#1660): le domande sul testo, anche fermato a metà, vanno a un modello che risponde.
