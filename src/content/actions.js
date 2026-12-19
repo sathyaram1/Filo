@@ -972,25 +972,26 @@
         };
         el._filoSpiegaDiPiu = spiegaDiPiu;
         const apertaIl = Date.now();
-        const mostra = (res) => {
+        // `chiesta`: l'ha chiesta la persona col tasto, e solo allora un errore si vede (#3444).
+        const chiedila = () => { arrivata = false; getExplainPromise(selInfo).then((r) => mostra(r, true)); };
+        const mostra = (res, chiesta = false) => {
           arrivata = true;
           // Una risposta già chiesta prima (l'anticipo alla selezione) non passa dal conto delle chiamate: l'uso lo
           // conta chi la mostra, con l'attesa da quando la persona ha aperto Spiega (#969).
           if (res && res.giaChiesta) contaUso(ACTIONS.EXPLAIN, !cancelled && res.text ? Date.now() - apertaIl : null, res.anticipata);
           if (cancelled) return;
           if (res && res.chiedi) {
-            chiediPrima(el, body, 'menu_chiedi_spiega', res.chiedi, () => { arrivata = false; getExplainPromise(selInfo).then(mostra); });
+            chiediPrima(el, body, 'menu_chiedi_spiega', res.chiedi, chiedila);
             return;
           }
-          el.classList.remove('sn-menu-inline-loading');
           // Il tetto finito nel ragionamento prima di una parola (#1302): la nota e «Continua» al posto della spiegazione.
           const nota = res && !res.errore && !String(res.text || '').trim()
             ? (global.SN_CHAT_ERRORS?.rispostaInterrotta?.(res.finishReason) || '') : '';
           if (!res || res.errore || (!res.text && !nota)) {
-            el.classList.add('sn-menu-inline-error');
-            Popup.scriviErrore(body, (res && res.errore) || {}, { dopo: chiudiMenu });
+            sezioneNonArrivata(el, body, (res && res.errore) || {}, { chiesta, etichetta: 'menu_chiedi_spiega', rifai: chiedila });
             return;
           }
+          el.classList.remove('sn-menu-inline-loading');
           const daMostrare = spiegazioneDaMostrare(Popup.resolveCalcMarkers(res.text || ''));
           if (!daMostrare && !nota) {
             const prev = el.previousElementSibling;
