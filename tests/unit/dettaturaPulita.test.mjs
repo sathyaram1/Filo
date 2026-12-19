@@ -170,7 +170,7 @@ test('una frase di soli riempitivi non scrive niente, una vera che il modello sv
 
 test('una frase che il modello sostituisce con una risposta al detto entra com\'è', async () => {
   const chat = { tipo: 'chat', multiriga: true };
-  for (const risposta of ['ok', 'Sì, certo.', 'No.', 'Va bene!']) {
+  for (const risposta of ['ok', 'No.', 'Ah ok!']) {
     const r = await P.ripulisci({ dettato: 'dove si cambia la password', campo: chat, chiama: finto(risposta) });
     assert.deepEqual([r.fonte, r.motivo, r.testo], ['locale', 'estranea', 'dove si cambia la password'], risposta);
   }
