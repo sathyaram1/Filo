@@ -102,6 +102,12 @@ async function azioneBloccaPc(action) {
   return { executed: !!r.ok, kept: false, output: r.ok ? { bloccato: true } : { error: B.frase(r.errore) } };
 }
 
+// #2871 — «apri gli html con Filo»: Windows sceglie il predefinito solo per mano dell'utente, la chat lo porta lì.
+async function azioneProgrammaPredefinito() {
+  const r = await require('../../aperturaDalSistema').portaAllaScelta();
+  return { executed: !!r.ok, kept: false, output: r.ok ? { aperta: 'app_predefinite', frase: r.frase } : { motivo: r.motivo, frase: r.frase, error: r.frase } };
+}
+
 // #2373 — la stessa porta dell'icona della barra e della lettera R del doppio Ctrl.
 async function azioneRegistraSchermo(action, { sender } = {}) {
   const Reg = require('../../registrazione');
