@@ -168,7 +168,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   // I marcatori di fonti e immagini non si vedono mentre arrivano: li disegna la risposta finale, controllata (#2383, #2272).
   const senzaMarcatori = (t) => {
     const f = globalThis.SN_FONTI_CITATE ? globalThis.SN_FONTI_CITATE.nascondi(t) : String(t || '');
-    return globalThis.SN_IMMAGINI_RISPOSTA ? globalThis.SN_IMMAGINI_RISPOSTA.nascondi(f) : f;
+    const i = globalThis.SN_IMMAGINI_RISPOSTA ? globalThis.SN_IMMAGINI_RISPOSTA.nascondi(f) : f;
+    return globalThis.SN_RIFIUTO_MODELLO ? globalThis.SN_RIFIUTO_MODELLO.nascondi(i) : i;
   };
   // Coi cambi di riserva il main lo dice nei delta: la nota sulla conversione c'è già mentre scorre (#1260).
   // E come la conversazione scrive «1,879», perché il conto che lo copia lo legga allo stesso modo (#1801.3).
