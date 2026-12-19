@@ -30,18 +30,38 @@ function rifiuto(url) {
   } catch (_) { return false; }
 }
 
-// `sito`: della scheda che l'ha aperta. `pagine`: gli indirizzi che la finestrella ha mostrato, in ordine. `daSola`: non
-// l'ha chiusa l'utente né Filo, ma la pagina (window.close() a flusso finito) o la scheda che l'aveva aperta.
-function accessoRiuscito({ sito, pagine = [], daSola = false } = {}) {
+// 'si', 'no' o 'dubbio'. `sito`: della scheda che l'ha aperta. `pagine`: gli indirizzi che la finestrella ha mostrato,
+// in ordine. `daSola`: non l'ha chiusa l'utente né Filo, ma la pagina (window.close()) o la scheda che l'aveva aperta.
+// 'dubbio': chiusa da sola fuori dal sito, dove un esito e un «Annulla» passati alla pagina col messaggio si chiudono
+// uguali (#1725.2); decide nuovoAccesso.
+function esito({ sito, pagine = [], daSola = false } = {}) {
   const viste = (Array.isArray(pagine) ? pagine : []).filter((u) => sitoDi(u));
-  if (!sito || !viste.length) return false;
+  if (!sito || !viste.length) return 'no';
   const ultima = viste[viste.length - 1];
-  if (rifiuto(ultima)) return false;
-  if (daSola) return true;
-  // Chiusa dall'utente: riuscito solo se era tornata al sito dopo la pagina d'accesso.
+  if (rifiuto(ultima)) return 'no';
   const fuori = (u) => suIdentita(u) || !stessoContenitore(sitoDi(u), sito);
+  if (daSola) return fuori(ultima) ? 'dubbio' : 'si';
+  // Chiusa dall'utente: riuscito solo se era tornata al sito dopo la pagina d'accesso.
   const uscita = viste.findIndex(fuori);
-  return uscita >= 0 && !fuori(ultima);
+  return uscita >= 0 && !fuori(ultima) ? 'si' : 'no';
 }
 
-module.exports = { accessoRiuscito, stessoContenitore, sitoDi, suIdentita };
+// I segni d'accesso del sito (cookie e chiavi della memoria della pagina, come «nome=valore»): uno comparso o cambiato
+// dall'apertura della finestrella è una sessione nuova. Quelli che c'erano già, come la sessione che il negozio apre a
+// chi arriva, no.
+function nuovoAccesso(prima = [], dopo = []) {
+  const c = new Set(Array.isArray(prima) ? prima : []);
+  return (Array.isArray(dopo) ? dopo : []).some((s) => !c.has(s));
+}
+
+// La pagina ha già reagito da sé alla finestrella, da come è cambiato il suo testo: impronte all'apertura, alla chiusura
+// e adesso (null: non lette). Una pagina che cambia anche da sola conta come reazione solo se ha mandato qualcosa al
+// sito dopo la chiusura (`scritto`). Nel dubbio no: la ricarica, a pagina ferma, costa meno di un accesso che non si vede.
+function haReagito({ apertura = null, chiusura = null, adesso = null, scritto = false } = {}) {
+  if (chiusura == null || adesso == null) return false;
+  const prima = apertura == null ? chiusura : apertura;
+  if (chiusura !== adesso) return prima === chiusura || !!scritto;
+  return prima !== chiusura;
+}
+
+module.exports = { esito, nuovoAccesso, haReagito, stessoContenitore, sitoDi, suIdentita };
