@@ -1213,7 +1213,7 @@
             } catch (e) {
               if (cancelled) return;
               arrivata = true;
-              sezioneNonArrivata(el, body, { error: I18n.t('err_provider_failed') }, { chiesta: !anticipata, etichetta: 'menu_chiedi_descrivi', rifai: richiedi });
+              sezioneNonArrivata(el, body, { message: e?.message }, { chiesta: !anticipata, etichetta: 'menu_chiedi_descrivi', rifai: richiedi });
             }
           };
           const richiedi = () => { arrivata = false; descrivi(false); };
