@@ -860,8 +860,10 @@
     const k = Math.max(0, resto.length - 200);
     return resto.slice(0, k) + resto.slice(k).replace(NOTA_IN_FONDO, '');
   };
-  const SOLO_ETICHETTA = new RegExp(`^[ \\t]*${ETICHETTA}${ACCANTO}[ \\t]*[:：=]?[ \\t]*$`, 'i');
-  const TESTA_ETICHETTA = new RegExp(`^[ \\t]*${ETICHETTA}`, 'i');
+  // Con le parole davanti come SOTTO: «Wi-Fi password:», «La password del wifi è:» (#3344).
+  const DAVANTI = '[^\\n|\\t:：=.!?;,]{0,30}?';
+  const SOLO_ETICHETTA = new RegExp(`^[ \\t]*${DAVANTI}${ETICHETTA}${ACCANTO}[ \\t]*[:：=]?[ \\t]*$`, 'i');
+  const TESTA_ETICHETTA = new RegExp(`^[ \\t]*${DAVANTI}${ETICHETTA}`, 'i');
   function alPostoDelValore(s, out) {
     const righe = s.split('\n');
     const forma = (pezzo) => { const v = formaVicina(pezzo); if (v) out.push({ valore: v, regola: 'password' }); };
