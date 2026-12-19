@@ -14,9 +14,13 @@ const senzaAppuntiDellaPagina = (app, page) => nelMondoDiFilo(app, page, () => {
   return true;
 });
 
-const misuraNegliAppunti = (app) => app.evaluate(({ clipboard }) => {
-  const img = clipboard.readImage();
-  return img.isEmpty() ? null : img.getSize();
+const misuraNegliAppunti = (app) => app.evaluate(async ({ clipboard, nativeImage }) => {
+  for (const voce of await clipboard.read()) {
+    if (!voce.types.includes('image/png')) continue;
+    const img = nativeImage.createFromBuffer(Buffer.from(await (await voce.getType('image/png')).arrayBuffer()));
+    return img.isEmpty() ? null : img.getSize();
+  }
+  return null;
 });
 
 async function copiaDalMenu(app, page) {
