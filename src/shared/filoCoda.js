@@ -56,6 +56,8 @@
     if (m.role === 'filo' && Array.isArray(m.fonti) && m.fonti.length) v.fonti = m.fonti.slice();
     // Le immagini della risposta (#2272): riaperta, la bolla le rimette al loro posto.
     if (m.role === 'filo' && Array.isArray(m.immagini) && m.immagini.length) v.immagini = m.immagini.slice();
+    // Sotto un rifiuto del modello (#2923): riaperta, la bolla rimette la riga e il bottone.
+    if (m.role === 'filo' && m.uscitaRifiuto && typeof m.uscitaRifiuto.parole === 'string') v.uscitaRifiuto = { parole: m.uscitaRifiuto.parole };
     if (c.onboarding) v.onboarding = true;
     const disp = Array.isArray(c.dispositivi) ? c.dispositivi[i] : '';
     if (qui && disp && disp !== qui) v.altrove = true;
