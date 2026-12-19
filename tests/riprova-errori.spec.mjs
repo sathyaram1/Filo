@@ -172,8 +172,8 @@ test('il riquadro: «Riprova» sotto la risposta fallita, col clic e dal tasto d
   });
   const errore = page.locator('.sn-popup .sn-msg-assistant.sn-msg-error');
   await expect(errore).toHaveCount(1, { timeout: 20_000 });
-  await expect(errore.locator('.sn-msg-riprova')).toHaveText('Riprova');
   await page.screenshot({ path: `${SHOTS}/2750-riquadro.png` }).catch(() => {});
+  await expect(errore.locator('.sn-msg-riprova')).toHaveText('Riprova');
   await errore.locator('.sn-msg-riprova').click();
   await expect(page.locator('.sn-popup .sn-msg-assistant')).toHaveCount(1);
   await expect(page.locator('.sn-popup .sn-msg-assistant')).toContainText('Risposta arrivata.', { timeout: 20_000 });
