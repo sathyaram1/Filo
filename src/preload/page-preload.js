@@ -750,8 +750,9 @@ try {
     if (e.type === 'pointerdown') ultimoGesto = ora;
     const tasto = e.type === 'keydown'
       ? { key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey } : null;
-    // Il punto fa riconoscere al main il clic che Filo dà da sé (il «Salta»), senza oscurare quelli dell'utente.
-    const punto = /^(pointer|mouse)down$/.test(e.type) ? { x: e.clientX, y: e.clientY } : null;
+    // Il punto fa riconoscere al main il clic che Filo dà da sé (il «Salta»), senza oscurare quelli dell'utente; il
+    // pulsante gli dice se è quello del menu di Filo (gestoDelMenu in services/permessiPagine.js).
+    const punto = /^(pointer|mouse)down$/.test(e.type) ? { x: e.clientX, y: e.clientY, pulsante: e.button, ctrl: e.ctrlKey } : null;
     try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto); } catch (_) {}
   };
   const gestoProprio = (e) => gesto(e, true);
