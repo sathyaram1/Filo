@@ -139,6 +139,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   // la sequenza dei turni (runTurnAndContinue); qui ci si scrive dentro.
   const pending = activity || Att.create(bubblesEl);
   const ownsActivity = !activity;
+  const inizioTurno = Date.now();
   // Reasoning VERO in diretta: sottoscrizione filtrata per reqId che il main usa per pushare i
   // thought summary. Se il modello non ragiona non arriva nulla.
   const reasoningReqId = `r${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
