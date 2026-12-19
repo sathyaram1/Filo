@@ -684,7 +684,8 @@
   // Senza spazi il verbo o la particella stanno attaccati al nome («WiFi口令是12345678», «暗証番号はPass2024!です»,
   // «암호는 Pass2024!»), e il valore finisce dove ricomincia la scrittura della frase.
   const ATTACCATO = new RegExp(`(?:${NOMI_CJK})(?:(?:(?:就|也|还|還|都|一直)?(?:是|为|為)|は|が|も|는|은|이|가)[:：、，,]?|[:：=])[ \\t]*[「『“"']?([^\\s${CJK}「」『』“”"'。、，：；！？（）]{4,64})`, 'gu');
-  const FORMA_FORTE = (v) => /\p{L}/u.test(v) && (/[0-9]/.test(v) || /[!@#$%^&*+=?~_]/.test(v));
+  const SEGNO_DI_FRASE = global.SN_GUARDIANO_STATICO.senzaSegnoDiFrase;
+  const FORMA_FORTE = (grezzo) => { const v = SEGNO_DI_FRASE(grezzo); return /\p{L}/u.test(v) && (/[0-9]/.test(v) || /[!@#$%^&*+=?~_]/.test(v)); };
   const INTESTAZIONE = new RegExp(`^${ETICHETTA}[^|\\t]{0,30}$`, 'i');
   // In un CSV l'intestazione è un nome di campo, anche col prefisso delle esportazioni («login_password»): al più una
   // parola in più, perché una frase con le virgole («utente, password e premi invio») non apra una colonna.
