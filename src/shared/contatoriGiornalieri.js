@@ -864,7 +864,8 @@
     if (SENZA_HOST.has(code) && err.reason !== 'produttore') return 'nessun_host';
     const W = global.SN_WALLET;
     const st = Number(err.status) || 0;
-    if (st === 402 || (W && typeof W.isOutOfCredits === 'function' && W.isOutOfCredits(err))) return 'crediti';
+    // Il credito finito detto da chi fa girare il modello, con un 400 (#3444), è lo stesso guasto.
+    if (st === 402 || code === 'CREDITO_FORNITORE' || (W && typeof W.isOutOfCredits === 'function' && W.isOutOfCredits(err))) return 'crediti';
     if (st === 401 || (W && typeof W.keyRefusalOf === 'function' && W.keyRefusalOf(err))) return 'chiave';
     if (err.name === 'TimeoutError' || st === 408 || st === 504 || st === 524) return 'tempo';
     if (!st) {
