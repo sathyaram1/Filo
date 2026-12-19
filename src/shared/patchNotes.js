@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.24', date: '2026-12-19',
+      fixes: [
+        { testo: 'Sulle pagine che aprono una pubblicità a ogni clic, il tasto destro apre il menu di Filo e non la pubblicità: il menu resta lì e «Apri in nuova tab» apre il collegamento che volevi.', segnalazione: [3086, 3303, 3127, 3156] },
+      ],
+    },
+    {
       version: '0.3.23', date: '2026-12-18',
       features: [
         { testo: 'Nel filo che corre a sinistra mentre Filo lavora ogni nodo mostra che tipo di azione è: un ricciolo per una lettura, un fiocco per un cambio che si può annullare (tiralo, o cliccalo, e torna com\'era), due fili annodati per ciò che esce verso l\'esterno. Il gomitolo di fine risposta si trascina in un\'altra chat, e Filo riparte da lì con tutta la conversazione e le azioni già fatte, o nell\'Editor, dove diventa l\'elenco di cosa ha fatto; tenuto un attimo sopra un\'altra scheda, la apre.', segnalazione: [1374, 1394] },
