@@ -157,11 +157,13 @@ async function vaiAlEvento(id) {
   return vaiAlPunto(d);
 }
 
+let ultimoSalto = 0;
 async function vaiAlPunto(d) {
   const trovato = await Coda.vaiA({ chat: d.chat, i: d.i ?? null, app: !!d.app, ts: d.ts });
-  if (trovato) goThread();
+  if (trovato) { ultimoSalto = Date.now(); goThread(); }
   return trovato;
 }
+const saltatoDopo = (t) => ultimoSalto >= t;
 
 // Le bolle di una serie di messaggi del filo, com'erano: testo, immagini (quelle ancora in memoria), le righe delle
 // azioni e il segno dei cambi. `storia`, se c'è, riceve lo storico che il turno dopo manda al main.
