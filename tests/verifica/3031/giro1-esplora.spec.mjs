@@ -63,6 +63,26 @@ test('editor e mazzi: la riga vecchia si apre, resta in vista dopo la risposta, 
   await page.screenshot({ path: `${SHOTS}/verifica-3031-mazzi.png` });
 });
 
+test('da fuori dalla home, una riga dell’Aiuto vecchia: la home nuova la mostra aperta', async ({ app }) => {
+  test.setTimeout(120_000);
+  const AIUTO = 'aiuto-vecchio';
+  await semina(app, { chat: AIUTO, app: 'aiuto', ts: giorniFa(12), messaggi: [
+    { role: 'user', text: 'Dove sta il tasto per iscrivermi al canale?' },
+    { role: 'filo', text: 'Il pulsante Iscriviti è sotto il video.' },
+  ] });
+  await semina(app, { chat: 'c-recente', ts: giorniFa(1), messaggi: recenti(90) });
+  await home(app);
+  const r = await app.evaluate((_e, x) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'VAI_ALLA_CHAT', id: x }), AIUTO);
+  expect(r.output).toEqual({ aperta: true, homeNuova: true });
+  let nuova = null;
+  await expect.poll(async () => { nuova = await home(app); return nuova.url(); }).toContain(`evento=${AIUTO}`);
+  const riga = nuova.locator(`.dash-riga-app[data-chat="${AIUTO}"]`);
+  await expect(riga).toBeInViewport({ timeout: 15_000 });
+  await expect(riga).toHaveClass(/dash-riga-app-aperta/, { timeout: 5_000 });
+  await expect(riga.getByText('Il pulsante Iscriviti è sotto il video.')).toBeVisible();
+  await nuova.screenshot({ path: `${SHOTS}/verifica-3031-homenuova.png` });
+});
+
 test('home senza conversazioni recenti: la riga dell’Aiuto si apre lo stesso', async ({ app }) => {
   test.setTimeout(120_000);
   const AIUTO = '27eb8cf9-a5c7-4ede-8af6-0b6dac3f900e';
