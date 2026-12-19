@@ -381,9 +381,14 @@ test('il posto di una conversazione è la chiave e l\'ora che la home le dà: il
 });
 
 test('il filo dice dove sta una conversazione per id, e un evento resta un evento', async () => {
-  const F = await filo();
-  const uno = { ...chat('k1', [{ role: 'user', text: 'Parlami di Kant', ts: fa(10) }, { role: 'filo', text: 'Volentieri.', ts: fa(9) }]), startedAt: fa(10) };
-  await F.salvaChat(uno);
+  const F = azzera();
+  await F.transazione(async (t) => {
+    await t.scrivi([
+      t.evento(E.TIPI.CHAT_APERTA, { chat: 'k1' }, { autore: 'utente', ts: fa(10) }),
+      t.evento(E.TIPI.MESSAGGIO, { chat: 'k1', msg: { role: 'user', text: 'Parlami di Kant' } }, { autore: 'utente', ts: fa(10) }),
+      t.evento(E.TIPI.MESSAGGIO, { chat: 'k1', msg: { role: 'filo', text: 'Volentieri.' } }, { autore: 'filo', ts: fa(9) }),
+    ]);
+  });
   const d = await F.dove('k1');
   assert.deepEqual({ tipo: d.tipo, chat: d.chat, i: d.i, ts: d.ts }, { tipo: 'chat', chat: 'k1', i: 0, ts: fa(10) });
   const conIds = await F.chat('k1', { ids: true });
