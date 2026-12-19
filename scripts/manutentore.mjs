@@ -2080,8 +2080,8 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
       const num = numeroDi(arg);
       const originale = numeroDi(argv[2]);
       // Doppione di una 3: la 3 resta aperta nell'originale, e il server ricontrolla che quello vada avanti.
-      const [attuale, continuaA] = await prioritaAttuali(cred, num, originale);
-      const c = PRIORITA_TRE.archiviazione(attuale, { continuaA });
+      const [ora, dove] = await prioritaAttuali(cred, num, originale);
+      const c = PRIORITA_TRE.archiviazione(ora.priorita, { continuaA: dove.priorita, maiScritta: ora.maiScritta });
       if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
       const r = await chiama(cred, 'archivia', { numero: num, doppioneDi: originale });
       return esito(r, (x) => `#${x.numero} archiviato, doppione di #${x.doppioneDi}.`);
