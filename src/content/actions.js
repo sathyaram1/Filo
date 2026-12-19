@@ -1574,14 +1574,17 @@
         pngBlob = await new Promise((res) => canvas.toBlob((b) => res(b), 'image/png'));
         URL.revokeObjectURL(url);
       }
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
       const dataUrl = await blobToDataUrl(pngBlob);
+      // Dal menu nello strato la pagina non ha il fuoco (#3082): scrive il main, come per il testo.
+      if (!(await immagineNegliAppunti(dataUrl, async () => pngBlob))) throw new Error('appunti');
       // Dopo la scrittura: il main legge gli appunti per riconoscere la copia quando torna incollata.
       chrome.runtime.sendMessage({ type: MSG.IMAGE_COPIED, originale, copia: dataUrl }).catch(() => {});
+      Popup.showToast(I18n.t('toast_copied'));
       const description = await describeImage(pngBlob);
       pushClipboardEntry({ type: 'image', dataUrl, description });
-      Popup.showToast(I18n.t('toast_copied'));
-    } catch (_) {}
+    } catch (_) {
+      Popup.toastErrore('appunti_non_scritti');
+    }
   }
 
   async function downloadImage(imgEl) {
