@@ -13,6 +13,7 @@
       fixes: [
         { testo: 'Nella spiegazione del tasto destro le parole in corsivo si aprono di nuovo: col tasto destro sulla parola la copi o chiedi di più, e il primo Esc chiude solo lei. Le spiegazioni copiate finiscono anche nella cronologia degli appunti, e la ricerca nel filo, i titoli delle conversazioni e «Copia» non mostrano più le parentesi graffe delle spiegazioni.', segnalazione: [3232, 2388] },
         { testo: 'Un avviso in basso a destra coperto dal menu del tasto destro aspetta: non scade mentre il menu è aperto, e lo ritrovi quando lo chiudi.', segnalazione: 3215 },
+        { testo: 'Quello che detti entra sempre: se la ripulitura della dettatura risponde alla frase invece di sistemarla («ok», «sì»), la frase entra come l\'hai detta.', segnalazione: 3087 },
       ],
     },
     {
