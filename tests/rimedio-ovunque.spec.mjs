@@ -121,6 +121,7 @@ test('tasto destro su un’immagine e su un link, senza invito: la spiegazione p
   await expect.poll(() => aperta(app, 'filo://credits')).toBe(false);
   await page.bringToFront();
   await page.locator('#link').click({ button: 'right' });
+  await menu.locator('.sn-menu-inline-chiedi-tasto').click({ timeout: 30_000 });
   const link = menu.locator('.sn-menu-inline-error');
   await expect(link).toBeVisible({ timeout: 30_000 });
   await expect(link.locator('.sn-msg-rimedio')).toHaveText('Apri Uso di Filo');
