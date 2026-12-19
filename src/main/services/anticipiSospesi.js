@@ -28,8 +28,6 @@ function crea() {
     },
     riuscita() { sospese.clear(); },
     risposta: () => ({ ok: false, code: CODICE }),
-    // Solo per le prove.
-    azzera() { sospese.clear(); },
   };
 }
 
