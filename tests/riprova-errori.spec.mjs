@@ -26,8 +26,10 @@ async function prepara(app) {
       const tutto = JSON.stringify(messages || []);
       const sistema = String(((messages || []).find((m) => m.role === 'system') || {}).content || '');
       if (tutto.includes('preparare la dashboard')) return '{"message":"","suggestions":[]}';
-      globalThis.__chiamate.push(tutto);
-      if (globalThis.__guasti > 0) {
+      // Le chiamate di sottofondo (titoli, riassunti) non consumano i guasti: contano solo quelle con la domanda.
+      const mia = !!globalThis.__bersaglio && tutto.includes(globalThis.__bersaglio);
+      if (mia) globalThis.__chiamate.push(tutto);
+      if (mia && globalThis.__guasti > 0) {
         globalThis.__guasti -= 1;
         const e = new Error('OpenRouter 402: {"error":{"message":"Insufficient credits"}}');
         e.status = 402; e.provider = 'openrouter';
