@@ -468,6 +468,7 @@
     BLUETOOTH: (a) => rigaRadio(a, 'Bluetooth'),
     WIFI: (a) => rigaRadio(a, 'Wi-Fi'),
     BLOCCA_PC: () => ({ icon: '🔒', text: 'Computer bloccato' }),
+    PROGRAMMA_PREDEFINITO: () => ({ icon: '⚙️', text: 'Aperte le App predefinite di Windows' }),
     REGISTRA_SCHERMO: (a) => (a && a.ferma === true ? { icon: '⏹', text: 'Registrazione fermata' } : { icon: '⏺', text: 'Registrazione dello schermo avviata' }),
     // #1621 — l'ordine chiesto e quante icone Windows ha davvero spostato.
     ORDINA_DESKTOP: (a) => {
