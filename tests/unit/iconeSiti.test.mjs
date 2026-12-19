@@ -137,11 +137,11 @@ test('un\'icona trovata non si richiede; una mancata si riprova solo dopo dieci 
   await cercaIconaSito('https://ok.it/altra', { ses });
   await cercaIconaSito('https://manca.it/', { ses });
   await cercaIconaSito('https://manca.it/', { ses });
-  assert.deepEqual(ses.chiesti.map((c) => c.url), ['https://ok.it/favicon.ico', 'https://manca.it/favicon.ico']);
+  assert.deepEqual(ses.chiesti.map((c) => c.url), ['https://ok.it/favicon.ico', 'https://manca.it/favicon.ico', 'https://manca.it/']);
   ora += I.RIPROVA_MS + 1;
   await cercaIconaSito('https://manca.it/', { ses });
   await cercaIconaSito('https://ok.it/', { ses });
-  assert.deepEqual(ses.chiesti.map((c) => c.url).slice(2), ['https://manca.it/favicon.ico']);
+  assert.deepEqual(ses.chiesti.map((c) => c.url).slice(3), ['https://manca.it/favicon.ico', 'https://manca.it/']);
 });
 
 test('un indirizzo che chiede l\'OK prende solo copie già in casa: scheda, icona salvata come dato, icona già trovata; mai la rete', async () => {
