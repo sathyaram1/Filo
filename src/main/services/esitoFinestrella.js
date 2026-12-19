@@ -1,5 +1,5 @@
-// Se l'accesso nella finestrella di «Continua con Google» e simili è riuscito, da come si è chiusa (#1725.1): da sola, o
-// dall'utente dopo il ritorno sul sito che l'ha aperta. I cookie non decidono: il sito ne mette anche a chi non entra.
+// Se l'accesso nella finestrella di «Continua con Google» e simili è riuscito, da come si è chiusa (#1725.1), e se la
+// pagina ha già reagito da sé. I cookie che c'erano già non decidono: il sito ne mette anche a chi non entra.
 // Logica pura, per la ricarica della scheda e per la proposta «Resta connesso». Sentinella: tests/unit/esitoFinestrella.test.mjs.
 
 'use strict';
