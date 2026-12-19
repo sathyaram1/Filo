@@ -1642,23 +1642,23 @@
 
   // Il testo coi valori trovati al posto del segnaposto, che dice al modello che lì c'era qualcosa. Una carta scritta
   // a gruppi si trova anche spezzata da spazi o trattini.
-  // Lo stesso testo torna a ogni chiamata a un modello (la conversazione intera): il risultato di un testo lungo si
-  // ricorda, e un file incollato o una pagina non si rileggono a ogni risposta (#1403.114, #2678.43). Il tetto è in
-  // caratteri, testi e risultati insieme; esce il meno usato di recente.
+  // Lo stesso testo torna a ogni chiamata a un modello (la conversazione intera): per il cancello dei modelli
+  // (pavimentoIsolato.js) il risultato di un testo lungo si ricorda, e un file incollato o una pagina non si rileggono
+  // a ogni risposta (#1403.114, #2678.43). Il tetto è in caratteri, testi e risultati insieme; esce il meno usato.
   const RICORDATI = new Map();
   const RICORDO_DA = 2000;
   const RICORDO_TETTO = 8_000_000;
   let ricordoUsato = 0;
-  function oscura(valore) {
+  function oscuraRicordata(valore) {
     const s = testo(valore);
-    if (s.length < RICORDO_DA) return oscuraSubito(valore, s);
+    if (s.length < RICORDO_DA) return oscura(valore);
     const visto = RICORDATI.get(s);
     if (visto !== undefined) {
       RICORDATI.delete(s);
       RICORDATI.set(s, visto);
       return visto === s ? valore : visto;
     }
-    const fuori = oscuraSubito(valore, s);
+    const fuori = oscura(valore);
     const t = fuori === valore ? s : fuori;
     const peso = s.length + (t === s ? 0 : t.length);
     if (peso <= RICORDO_TETTO) {
