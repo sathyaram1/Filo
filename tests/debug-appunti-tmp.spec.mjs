@@ -61,5 +61,16 @@ test('diagnosi', async ({ app, openTab, testServer }) => {
     return out;
   });
   console.log('MAIN', main);
+  const home = await openTab('filo://options/options.html');
+  await home.bringToFront();
+  await home.locator('body').click();
+  const r = await home.evaluate(async (b64) => {
+    try {
+      const bin = atob(b64); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': new Blob([a], { type: 'image/png' }) })]);
+      return 'ok focus=' + document.hasFocus();
+    } catch (e) { return 'err ' + e + ' focus=' + document.hasFocus(); }
+  }, PNG.toString('base64'));
+  console.log('RENDERER', r, await app.evaluate(({ clipboard }) => clipboard.has('image/png')));
   expect(1).toBe(1);
 });
