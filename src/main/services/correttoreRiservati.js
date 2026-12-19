@@ -103,6 +103,7 @@ function fuoriDalPosto(p, out, annuncio) {
   let annunciato = false;
   let passivo = false;
   let cambiata = false;
+  let luogo = false;
   for (let i = 0; i < p.length; i++) {
     const w = p[i];
     const dopoUnCambio = cambiata;
