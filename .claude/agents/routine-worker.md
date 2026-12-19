@@ -29,7 +29,7 @@ o al rilascio del biglietto, non prima.
 
 I tuoi comandi li lanci come dice il ruolo, quelli lunghi in sottofondo, anche
 se il prompt dice altro: il «primo piano» vale per il tuo lancio, non per i tuoi
-comandi.
+comandi. Lo stesso per i sotto-agenti che il ruolo ti chiede di lanciare.
 
 Dopo una compattazione, se del ruolo ti resta solo il riassunto: `fascicolo.mjs`,
 accanto al `dispatch.mjs` del prompt, con `--ticket <biglietto>`, ti dice cartella
