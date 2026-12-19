@@ -632,14 +632,13 @@ function primaDelNome(testo) {
     if (!virgolette && !/[^\p{L}'’]/u.test(nudo)) {
       // Di sole lettere: una parola seguita da un segno chiude la frase («Grazie! è la password che cercavo»).
       if (n.corto || m.groups.senzaAccento || nudo !== v || /[,;:.!?…]$/u.test(m[1])) continue;
-      const testa = prima.slice(0, m.index + m[0].indexOf(m[1]));
-      const grezze = testa.split(/\s+/).filter(Boolean).slice(-2);
       const davanti = grezze.map(pulito);
       const w1 = davanti[davanti.length - 1] || '';
       if (NON_UN_VALORE.test(v) || PONTE.test(v) || AVVII.has(v) || PRESENTA_DATO.has(v) || nomeDiPassword(v)) continue;
+      // Una parola che dice com'è la password («sbagliata è la password»): l'elenco del pavimento, uno per tutti.
+      if (S && (S.stato.test(v) || S.descrive.test(v) || S.nonValore.test(v))) continue;
       if (m.groups.come ? !(METTE.test(w1) || (PONTE.test(w1) && METTE.test(davanti[0] || ''))) : davanti.some((w) => ARTICOLO.test(w))) continue;
       if (m.groups.verbo && RELATIVO.test(w1) && !/^(?:sia|fosse)$/u.test(m.groups.verbo)) continue;
-      const inTesta = !grezze.length || /[:,;.!?…]$/u.test(grezze[grezze.length - 1]) || /\n[^\S\n]*$/u.test(testa);
       if (m.groups.verbo && !inTesta && !APRE_FRASE.test(w1) && !RELATIVO.test(w1) && !AVVII.has(w1)) continue;
     }
     out.push({ valore: v, virgolette });
