@@ -250,15 +250,34 @@ function pezziOscurati(pezzi, campo, campoDa, sopra = '') {
 const NOMINA_UNA_PASSWORD = /pass|pw|parola|chiave|codice|kennwort|wort|mot de|contrase|senha|has[łl]o/i;
 const PAROLE_MAX = 2000;
 const ATTESA_MAX_MS = 300;
+// Il superlativo scritto («lunghissima») e un participio inglese irregolare («stolen») descrivono da soli; in inglese il
+// superlativo è in -est («simplest»: «gardenest» no, mentre «-er» farebbe passare «gardener»), il participio -ed ha il verbo.
+const DESCRIVE_DA_SOLA = /^(?:\p{L}{3,}issim[oaie]|stolen|written|broken|taken|given|shown|chosen|hidden|frozen|gotten|beaten|spoken|known|seen|done|gone|sent|kept|found|told|sold|held|left|made|stuck|caught|bought)$/u;
 function formeDescrittive(w) {
+  const out = DESCRIVE_DA_SOLA.test(w) ? [w] : [];
   const m = /^(\p{L}{2,})([aoie])$/u.exec(w);
-  if (!m) return [];
-  const r = m[1].endsWith('i') ? m[1].slice(0, -1) : m[1];
-  const v = m[2] === 'e' ? 'o' : m[2];
-  const out = [`${r}issim${v}`];
-  if (/[cg]$/.test(r)) out.push(`${r}hissim${v}`);
-  const p = /^(\p{L}{2,})([aiu])t[aoie]$/u.exec(w);
-  if (p) out.push(p[1] + { a: 'are', i: 'ire', u: 'ere' }[p[2]]);
+  if (m) {
+    const r = m[1].endsWith('i') ? m[1].slice(0, -1) : m[1];
+    const v = m[2] === 'e' ? 'o' : m[2];
+    out.push(`${r}issim${v}`);
+    if (/[cg]$/.test(r)) out.push(`${r}hissim${v}`);
+    const p = /^(\p{L}{2,})([aiu])t[aoie]$/u.exec(w);
+    if (p) out.push(p[1] + { a: 'are', i: 'ire', u: 'ere' }[p[2]]);
+    // Il participio in -so col verbo in -dere («condivisa», «chiusa»); «casa» e «rosa» sono troppo corte per contare.
+    const s = /^(\p{L}{3,})s[aoie]$/u.exec(w);
+    if (s && w.length >= 6) out.push(`${s[1]}dere`);
+  }
+  if (/^[a-z]+$/.test(w)) {
+    const y = /^(\p{L}{2,}[^aeiou])y$/u.exec(w);
+    out.push(y ? `${y[1]}iest` : w.endsWith('e') ? `${w}st` : `${w}est`);
+    if (/[^aeiou][aeiou][bdgmnpt]$/.test(w)) out.push(`${w}${w.slice(-1)}est`);
+    const ed = /^(\p{L}{2,})ed$/u.exec(w);
+    if (ed) {
+      out.push(ed[1], `${ed[1]}e`);
+      if (/(\p{L})\1$/u.test(ed[1])) out.push(ed[1].slice(0, -1));
+      if (ed[1].endsWith('i')) out.push(`${ed[1].slice(0, -1)}y`);
+    }
+  }
   return out;
 }
 const testiDellaRichiesta = (p) => [p.prima, p.nuovo, p.dopo, p.campo, p.sopra, p.contesto && p.contesto.prima,
