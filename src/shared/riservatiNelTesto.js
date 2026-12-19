@@ -625,6 +625,10 @@ function primaDelNome(testo) {
     const virgolette = APRE_VIRGOLETTA.test(m[1]);
     // Dopo una virgola o un punto il verbo apre spesso un'altra frase («dopo il 2024, è la password che…»).
     if (!virgolette && /[.,;:…]$/u.test(m[1]) && !formaDiPassword(nudo)) continue;
+    const testa = prima.slice(0, m.index + m[0].indexOf(m[1]));
+    const grezze = testa.split(/\s+/).filter(Boolean).slice(-2);
+    const inTesta = !grezze.length || /[:,;.!?…]$/u.test(grezze[grezze.length - 1]) || /\n[^\S\n]*$/u.test(testa);
+    if (m.groups.senzaAccento && (!inTesta || NON_DOPO_E.test(v))) continue;
     if (!virgolette && !/[^\p{L}'’]/u.test(nudo)) {
       // Di sole lettere: una parola seguita da un segno chiude la frase («Grazie! è la password che cercavo»).
       if (n.corto || m.groups.senzaAccento || nudo !== v || /[,;:.!?…]$/u.test(m[1])) continue;
