@@ -1858,8 +1858,10 @@
     // Il collegamento lo può dire il DOM (la copertina adottata sta dentro un
     // <a>) prima ancora della pila di strati.
     const linkUnder = linkEl ? null : findLinkUnder(view, target, mediaUnder || imgUnder);
-    // Un lettore disegnato dal sito (#1660): solo dove niente altro risponde, come ogni ripiego.
-    const delLettore = (mediaEl || mediaUnder || imgEl || linkEl || imgUnder || linkUnder) ? null : Actions.mediaDelLettore(target);
+    // Un lettore disegnato dal sito (#1660): solo dove niente altro risponde, come ogni ripiego, e col freno del #444:
+    // un filmato sepolto sotto un pannello opaco non è il lettore che l'utente sta guardando (#3052).
+    let delLettore = (mediaEl || mediaUnder || imgEl || linkEl || imgUnder || linkUnder) ? null : Actions.mediaDelLettore(target);
+    if (delLettore && hiddenBehindForeignPaint(delLettore, view)) delLettore = null;
     return {
       linkEl,
       imgEl,
