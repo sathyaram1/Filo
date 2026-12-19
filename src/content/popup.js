@@ -66,8 +66,8 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'sn-msg-rimedio sn-msg-riprova';
-      btn.textContent = 'Riprova';
-      btn.title = 'Chiedi di nuovo';
+      btn.textContent = I18n ? I18n.t('msg_riprova') : 'Riprova';
+      btn.title = I18n ? I18n.t('msg_riprova_hint') : '';
       btn.addEventListener('click', (e) => {
         // Riprovare spende: un clic finto del sito non la rifà.
         const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
