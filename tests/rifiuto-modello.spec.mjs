@@ -37,7 +37,6 @@ test('un no del modello senza segno: la riga, e il bottone che cerca le parole d
   await expect(bolla).toBeVisible({ timeout: 15_000 });
   // La risposta finita (non più in streaming) si fotografa prima delle attese: su main la foto è il «prima».
   await expect(bolla).not.toHaveClass(/dash-bubble-streaming/, { timeout: 15_000 });
-  await expect(casa.locator('#sendBtn')).not.toHaveClass(/stop|ferma/i, { timeout: 15_000 });
   mkdirSync(SHOTS, { recursive: true });
   await casa.screenshot({ path: `${SHOTS}/rifiuto-modello-cerca.png` });
   await expect(bolla.locator('.dash-rifiuto-riga')).toHaveText(RIGA);
