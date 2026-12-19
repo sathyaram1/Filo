@@ -93,24 +93,30 @@
   }
 
   // `o`: { messaggio (selettore), testo(el), ruolo(el) → 'user'|'filo', pronto(el)?, rispondi(el, testo)?,
-  // copia(testo, el)?, azioni(el)? → ['copia', …], extra? { id: { icona, etichetta, voce, fai(el, testo, sel) } },
-  // classi? }. Rispondi con del testo selezionato nel messaggio cita quello (#2346). Dà `voci(target)` per il tasto destro.
+  // copia(testo, el)?, riprova(el)? → la funzione che rifà il turno fallito, o null, azioni(el)? → ['copia', …],
+  // extra? { id: { icona, etichetta, voce, fai(el, testo, sel) } }, classi? }. Rispondi con del testo selezionato nel
+  // messaggio cita quello (#2346). Dà `voci(target)` per il tasto destro.
   function attacca(contenitore, o) {
     if (!contenitore || !o || !o.messaggio) return { voci: () => [] };
     const testoDi = (el) => String((o.testo ? o.testo(el) : el.textContent) || '').trim();
     const copia = typeof o.copia === 'function' ? o.copia : copiaTesto;
     const cl = { ...CLASSI, ...(o.classi || {}) };
+    const riprovaDi = (m) => (typeof o.riprova === 'function' ? o.riprova(m) : null);
     const DEF = {
       copia: AZIONI.copia,
       ...(typeof o.rispondi === 'function' ? { rispondi: { ...AZIONI.rispondi, fai: (m, t, sel) => o.rispondi(m, t, sel) } } : {}),
+      ...(typeof o.riprova === 'function' ? { riprova: { ...AZIONI.riprova, fai: (m) => { const f = riprovaDi(m); if (typeof f === 'function') f(); } } } : {}),
       ...(o.extra || {}),
     };
     let barra = null;
 
+    // «Riprova» va per primo: su un errore è la cosa che si vuole fare.
     const azioniDi = (m) => {
       const a = typeof o.azioni === 'function' ? o.azioni(m) : (testoDi(m) ? ['copia', ...(DEF.rispondi ? ['rispondi'] : [])] : []);
-      return a.filter((x) => DEF[x]);
+      const conRiprova = DEF.riprova && typeof riprovaDi(m) === 'function' ? ['riprova', ...a.filter((x) => x !== 'riprova')] : a.filter((x) => x !== 'riprova');
+      return conRiprova.filter((x) => DEF[x]);
     };
+    const nellaBarra = (m) => azioniDi(m).filter((x) => !DEF[x].soloMenu);
     const messaggioDi = (target) => {
       const el = elDi(target);
       const m = el && el.closest ? el.closest(o.messaggio) : null;
