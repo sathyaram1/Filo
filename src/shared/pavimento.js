@@ -1666,10 +1666,12 @@
       // Il valore si toglie come parola intera: la password «casa» non spezza «casalinga». Una lettera cinese o
       // giapponese attaccata non è della stessa parola (FINE_VALORE), e nemmeno uno spazio codificato, anche due volte
       // («%20Mela!Verde77», «%2520Mela»: codificatiNellIndirizzo).
-      const confine = /^[\p{L}\p{N}]/u.test(v) ? `(?:(?<=%(?:25){0,2}[0-9A-Fa-f]{2})|(?<!(?![${NON_LATINI.FINE_VALORE}])[\\p{L}\\p{N}]))` : '';
+      // Il confine davanti si guarda dopo il valore, all'indietro: messo in testa si provava a ogni posto del testo, e
+      // un file di codice con centinaia di valori costava secondi (#2678.43).
+      const confine = /^[\p{L}\p{N}]/u.test(v) ? `(?<=(?:(?<=%(?:25){0,2}[0-9A-Fa-f]{2})|(?<!(?![${NON_LATINI.FINE_VALORE}])[\\p{L}\\p{N}]))${forma})` : '';
       const fine = /[\p{L}\p{N}]$/u.test(v) ? `(?![\\p{L}\\p{N}](?<![${NON_LATINI.FINE_VALORE}]))` : '';
       // Un valore lunghissimo non entra in un'espressione regolare: si toglie com'è, senza confini.
-      try { t = t.replace(new RegExp(`${confine}${forma}${fine}`, 'gu'), SEGNAPOSTO); } catch (_) { t = t.split(v).join(SEGNAPOSTO); }
+      try { t = t.replace(new RegExp(`${forma}${confine}${fine}`, 'gu'), SEGNAPOSTO); } catch (_) { t = t.split(v).join(SEGNAPOSTO); }
     }
     return t;
   }
