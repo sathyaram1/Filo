@@ -352,6 +352,22 @@ async function apriDaUnClic(win, url) {
   return { ok: !!win._filoTabs.openTab(g.url, { fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
 }
 
+function daSistemaInScheda(percorso) {
+  const e = path.extname(String(percorso || '')).slice(1).toLowerCase();
+  return VISIBILI.has(e) && !DAL_SISTEMA_NELL_EDITOR.has(e);
+}
+
+// I file che il sistema dà a Filo, nell'ordine in cui arrivano: in una scheda con le regole della chat (#2871), o
+// nell'Editor. Chi chiama ha la finestra.
+async function apriDalSistema(percorsi, win) {
+  for (const p of Array.isArray(percorsi) ? percorsi : []) {
+    try {
+      if (daSistemaInScheda(p)) await apriDaUnClic(win, indirizzoDi(p));
+      else await require('./fileCodice').apriInSchede([p], win);
+    } catch (e) { console.warn('[Filo] file dal sistema non aperto:', e?.message || e); }
+  }
+}
+
 // Un file che la scheda non mostra ma è codice: il suo posto è la vista codice dell'Editor (#1435, fileCodice.js).
 function diCodice(g) {
   const L = globalThis.SN_LINGUAGGI_CODICE;
