@@ -1274,6 +1274,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       testo: (el) => (el.classList.contains('sn-sidebar-msg-assistant') && Md && Md.testo ? Md.testo(el._scritto || '') : el._scritto || ''),
       ruolo: (el) => (el.classList.contains('sn-sidebar-msg-user') ? 'user' : 'filo'),
       rispondi: (_el, testo) => A.citaNelCampo(root && root.querySelector('.sn-sidebar-input textarea'), testo),
+      riprova: (el) => (el._riprovaPronto && el._riprovaPronto() ? el._riprova : null),
     }));
   }
   // Le stesse azioni dal tasto destro, sulle pagine di Filo (sui siti il menu non legge le voci della pagina).
