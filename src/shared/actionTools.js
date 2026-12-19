@@ -411,6 +411,11 @@
       description: 'blocca subito il computer.',
       properties: {}, required: [],
     },
+    PROGRAMMA_PREDEFINITO: {
+      via: ['computer', 'programma_predefinito'],
+      description: 'per aprire pagine HTML, PDF o immagini del computer con Filo col doppio clic: apre la pagina del sistema dove l\'utente sceglie Filo (Windows non lo lascia fare a Filo). Per i file di codice c\'è la preferenza editorCodice.predefinito.',
+      properties: {}, required: [],
+    },
     REGISTRA_SCHERMO: {
       via: ['computer', 'registra'],
       description: 'registra schermo, microfono e telecamera; ferma: la ferma.',
