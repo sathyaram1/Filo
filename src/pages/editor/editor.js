@@ -2352,9 +2352,7 @@
     const text = cd.getData('text/plain');
     if (!text) return;
     e.preventDefault();
-    const righe = text.split(/\r\n?|\n/);
-    if (righe.length < INCOLLA_A_RIGHE) document.execCommand('insertText', false, text);
-    else incollaLungo(righe);
+    incollaTesto(text);
   });
   // Un riferimento di Filo lasciato sul foglio (il gomitolo della chat, #1394) entra come il suo testo semplice, nel punto
   // del rilascio e per la strada dell'incolla: si annulla in un passo e si salva da solo.
@@ -2367,10 +2365,14 @@
     docEl.focus();
     const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
     if (r && docEl.contains(r.startContainer)) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+    incollaTesto(text);
+  });
+  // Il testo semplice nel foglio, nel punto della selezione: una strada sola per l'incolla e per il rilascio.
+  function incollaTesto(text) {
     const righe = text.split(/\r\n?|\n/);
     if (righe.length < INCOLLA_A_RIGHE) document.execCommand('insertText', false, text);
     else incollaLungo(righe);
-  });
+  }
   // insertText paga ogni a capo e mille righe fermavano la pagina per minuti (#1475). L'incolla lungo è UN insertHTML,
   // così si annulla in un passo (#1475.2). Chrome lo paga al quadrato quando l'HTML finisce DENTRO un paragrafo (un
   // blocco vuoto, o una selezione a metà testo): ogni strada qui sotto lo fa entrare al bordo di un blocco con del testo.
