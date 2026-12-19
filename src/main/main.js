@@ -206,8 +206,9 @@ app.on('open-url', (event, url) => {
   apriLinkFilo(url);
 });
 
-// I file che il sistema dà a Filo («Apri con», programma predefinito, #1435) vanno nella vista codice dell'Editor. Su
-// Mac arrivano con `open-file`, anche prima che la finestra ci sia; su Windows e Linux fra gli argomenti.
+// I file che il sistema dà a Filo («Apri con», programma predefinito): pagine e immagini in una scheda come dalla chat
+// (#2871), testo e codice nell'Editor (#1435). Su Mac arrivano con `open-file`, anche prima che la finestra ci sia; su
+// Windows e Linux fra gli argomenti.
 let fileInAttesa = [];
 let fileSiAprono = false;
 function apriFileDelSistema(percorsi) {
@@ -216,7 +217,10 @@ function apriFileDelSistema(percorsi) {
   if (!fileSiAprono) { fileInAttesa.push(...lista); return; }
   const win = ridaiFinestraNormale();
   if (!win) { fileInAttesa.push(...lista); return; }
-  require('./services/fileCodice').apriInSchede(lista, win).catch(() => {});
+  // Dopo le schede riaperte (o la home) della finestra appena nata: il file chiesto resta quello davanti.
+  Promise.resolve(win._filoPronta)
+    .then(() => (win.isDestroyed() ? null : require('./services/fileDelComputer').apriDalSistema(lista, win)))
+    .catch(() => {});
 }
 app.on('open-file', (event, percorso) => {
   event.preventDefault();
@@ -409,6 +413,8 @@ app.whenReady().then(async () => {
   // dell'avvio a freddo (Windows e Linux lo mettono fra gli argomenti) e
   // quello arrivato da `open-url` mentre la finestra non c'era ancora.
   dichiaraProtocolloInvito();
+  // #2871 — Filo fra i programmi che aprono pagine, PDF e immagini; come il protocollo, non nelle prove.
+  if (process.env.NODE_ENV !== 'test' && !variabileDiProva('FILO_SMOKE')) require('./aperturaDalSistema').avvia();
   if (invitoInAttesa) { const a = invitoInAttesa; invitoInAttesa = null; apriInvito(a.code); }
   else apriInvitoDaArgv(process.argv);
   fileSiAprono = true;

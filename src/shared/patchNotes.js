@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.26', date: '2026-12-19',
+      features: [
+        { testo: 'Su Windows le pagine HTML, i PDF e le immagini si aprono in Filo col doppio clic: Filo compare in «Apri con» e nelle App predefinite, e il file si apre in una scheda nuova anche con Filo già acceso. Chiedi «apri gli html con Filo» e Filo ti porta alla pagina di Windows dove sceglierlo.', segnalazione: 2871 },
+      ],
+    },
+    {
       version: '0.3.25', date: '2026-12-19',
       features: [
         { testo: 'Chiedi a Filo di portarti a una conversazione passata, anche una fatta nell\'Aiuto o nell\'Editor: la home scorre fino a quel punto del filo e te la apre.', segnalazione: 3031 },
