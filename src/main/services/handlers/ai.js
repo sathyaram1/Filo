@@ -372,7 +372,9 @@ module.exports = function register(on, ctx) {
     }
     // Chiavi, password e carte scritte nel campo restano sul computer (#1446); il sito lo dice chi ha mandato, non la pagina.
     if (msg && DEL_CORRETTORE.has(msg.action) && msg.payload && typeof msg.payload === 'object') {
-      msg.payload = require('../correttoreRiservati').richiestaSenzaRiservati(msg.payload);
+      const Riservati = require('../correttoreRiservati');
+      const lessico = await Riservati.lessicoPer(msg.payload);
+      msg.payload = Riservati.richiestaSenzaRiservati(msg.payload, { lessico });
       const sito = sitoDi(String(sender?.tab?.url || sender?.url || ''));
       msg.payload.luogo = { ...(msg.payload.luogo && typeof msg.payload.luogo === 'object' ? msg.payload.luogo : {}), sito };
     }
