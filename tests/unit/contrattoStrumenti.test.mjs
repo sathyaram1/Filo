@@ -29,7 +29,9 @@ test('ogni consegna porta il contratto di questi strumenti, accanto ai dati di c
     const r = await deliver('biglietto-finto', intent, { notes: 'Fatto.' }, { fetchImpl: f.fetchImpl, atteseConsegna: [], memoriaIgnote: '' });
     assert.equal(r.outcome, 'ok');
     assert.equal(f.corpi.length, 1);
-    assert.equal(f.corpi[0].data.contratto, C.CONTRATTO, intent);
+    const dichiarato = f.corpi[0].data.contratto;
+    assert.ok(Number.isInteger(dichiarato) && dichiarato >= 1, `${intent}: contratto ${dichiarato}`);
+    assert.equal(dichiarato, C.CONTRATTO, intent);
     assert.equal(f.corpi[0].data.notes, 'Fatto.');
   }
 });
