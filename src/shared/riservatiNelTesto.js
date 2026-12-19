@@ -131,7 +131,8 @@ const STRUTTURA = `(?:(?:\`{3,}|~{3,})[ \\t]*(?:${LINGUAGGIO})?|(?:-[ \\t]*){3,}
 const RIGA_DI_STRUTTURA = new RegExp(`(\\n?)^((?=([ \\t]*${SEGNO_BLOCCO}*))\\3${STRUTTURA})$`, 'gmu');
 const BLOCCO = new RegExp(`^([ \\t]*)(${SEGNO_BLOCCO}+)`, 'gmu');
 const spazi = (s) => ' '.repeat(s.length);
-const senzaBlocchi = (s) => (/[-*+•>#`~.):=_]/.test(s)
+const HA_SEGNI = new RegExp(`[-*+${PALLINI}>#\`~.):=_]`);
+const senzaBlocchi = (s) => (HA_SEGNI.test(s)
   ? s.replace(RIGA_DI_STRUTTURA, (_, aCapo, riga) => (aCapo ? ' ' : '') + spazi(riga))
     .replace(BLOCCO, (_, rientro, segno) => rientro + spazi(segno))
   : s);
