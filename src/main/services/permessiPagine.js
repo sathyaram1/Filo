@@ -491,14 +491,16 @@ function gestoPer(wc, chiede) {
 // Il gesto per le finestre lo dice solo il preload del frame toccato, prima della pagina: il main vede
 // l'input prima di sapere se è caduto sull'interfaccia di Filo, e una pagina che chiede di continuo passerebbe in
 // mezzo (#737.1 giro 7). Un tasto che Filo si tiene non arriva al preload; uno riservato che ci arriva non conta.
-// `punto`: dove è caduto il clic, nel frame che lo riferisce.
+// `punto`: dove è caduto il clic, nel frame che lo riferisce, col pulsante. Il gesto che apre il menu di Filo resta
+// dell'utente ma non apre finestre alla pagina: la pubblicità aperta alla pressione portava via il menu (#3086).
 function gestoDellaPagina(wc, frame, tasto, punto = null) {
   try {
     const daTastiera = Boolean(tasto && typeof tasto === 'object');
     // Il clic di Filo arriva al preload come quello del mouse; un tasto premuto intanto è dell'utente.
     ricevutaDellaPagina(wc, frame);
     if (!wc || (!daTastiera && delClicDiFilo(wc, punto)) || (daTastiera && !tastoPerLaPagina(tasto))) return false;
-    segnaGestoPerFinestra(wc, originiDelFrame(frame || wc.mainFrame, wc));
+    const menu = apreIlMenu({ pulsante: punto ? punto.pulsante : null, ctrl: Boolean(punto && punto.ctrl), tasto: daTastiera ? tasto : null });
+    if (!menu) segnaGestoPerFinestra(wc, originiDelFrame(frame || wc.mainFrame, wc));
     return true;
   } catch (_) { return false; }
 }
