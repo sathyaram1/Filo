@@ -224,9 +224,56 @@ function pezziOscurati(pezzi, campo, campoDa, sopra = '') {
   return { pezzi: out, valori };
 }
 
+// Il dizionario di Filo dice quali parole di una frase sulla password sono aggettivi o participi (#2695.6): una parola
+// che conosce, col superlativo («complessissima») o col verbo («cifrare») che conosce, descrive. «tramonto», «patata» no.
+const NOMINA_UNA_PASSWORD = /pass|pw|parola|chiave|codice|kennwort|wort|mot de|contrase|senha|has[łl]o/i;
+const PAROLE_MAX = 2000;
+const ATTESA_MAX_MS = 300;
+function formeDescrittive(w) {
+  const m = /^(\p{L}{2,})([aoie])$/u.exec(w);
+  if (!m) return [];
+  const r = m[1].endsWith('i') ? m[1].slice(0, -1) : m[1];
+  const v = m[2] === 'e' ? 'o' : m[2];
+  const out = [`${r}issim${v}`];
+  if (/[cg]$/.test(r)) out.push(`${r}hissim${v}`);
+  const p = /^(\p{L}{2,})([aiu])t[aoie]$/u.exec(w);
+  if (p) out.push(p[1] + { a: 'are', i: 'ire', u: 'ere' }[p[2]]);
+  return out;
+}
+const testiDellaRichiesta = (p) => [p.prima, p.nuovo, p.dopo, p.campo, p.sopra, p.contesto && p.contesto.prima,
+  p.contesto && p.contesto.dopo, p.luogo && p.luogo.conversazione, p.luogo && p.luogo.titolo,
+  ...(Array.isArray(p.candidati) ? p.candidati.map((c) => c && c.pezzo) : [])].filter((t) => typeof t === 'string');
+// `sbagliate(parole)` → Promise di booleani (dizionarioDiFilo.js); null se il testo non nomina una password o il
+// dizionario non risponde in tempo: lì vale la regola stretta.
+async function lessicoPer(payload, { sbagliate = null, attesaMaxMs = ATTESA_MAX_MS } = {}) {
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const tutto = testiDellaRichiesta(p).join('\n');
+  if (!NOMINA_UNA_PASSWORD.test(tutto)) return null;
+  const forme = new Map();
+  for (const w of new Set(tutto.toLowerCase().match(/\p{L}{4,}/gu) || [])) {
+    if (forme.size >= PAROLE_MAX) break;
+    const f = formeDescrittive(w);
+    if (f.length) forme.set(w, f);
+  }
+  if (!forme.size) return null;
+  const chiedi = [...new Set([...forme.keys(), ...[...forme.values()].flat()])];
+  const domanda = sbagliate || ((x) => require('./dizionarioDiFilo').sbagliate(x));
+  let timer = null;
+  const scaduto = new Promise((ok) => { timer = setTimeout(() => ok(null), attesaMaxMs); if (timer.unref) timer.unref(); });
+  const r = await Promise.race([Promise.resolve().then(() => domanda(chiedi)).catch(() => null), scaduto]);
+  clearTimeout(timer);
+  if (!Array.isArray(r) || r.length !== chiedi.length) return null;
+  const nota = new Set(chiedi.filter((_, i) => !r[i]));
+  return { descrive: (w) => nota.has(w) && (forme.get(w) || []).some((f) => nota.has(f)) };
+}
+
 // Le parti di una richiesta del correttore che portano testo: quello del campo, i candidati, la pagina intorno. Il campo
-// intero e il testo sopra servono solo qui: non partono.
-function richiestaSenzaRiservati(payload) {
+// intero e il testo sopra servono solo qui: non partono. `lessico` (lessicoPer) dice quali parole descrivono.
+function richiestaSenzaRiservati(payload, { lessico: conLessico = null } = {}) {
+  lessico = conLessico;
+  try { return senzaRiservati(payload); } finally { lessico = null; }
+}
+function senzaRiservati(payload) {
   const p = payload && typeof payload === 'object' ? payload : {};
   const out = { ...p };
   delete out.campo;
