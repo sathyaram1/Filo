@@ -187,6 +187,28 @@ export function righeApplicato(r) {
   ];
 }
 
+const ESITI_COMPITO = Object.freeze({ rapporto: 'rapporto consegnato', tentativi_finiti: 'tentativi finiti senza esito', oltre_tetto: 'oltre il tetto di costo',
+  annullato: 'annullato', superato: 'superato' });
+const volte = (n, una, tante) => `${trattino(n)} ${n === 1 ? una : tante}`;
+
+/** I giri lanciati (#3321): quanti aperti, e lo stato di ogni compito del giro, da codici e numeri del server. PURA. */
+export function righeLanciati(g) {
+  const compiti = Array.isArray(g.compiti) ? g.compiti : [];
+  const righe = [`Giri aperti: ${trattino(g.giriAperti)} (compiti del giro nati e non chiusi).`];
+  for (const c of compiti) {
+    const conti = `${volte(c.tentativi, 'tentativo', 'tentativi')}${c.guasti ? `, ${volte(c.guasti, 'guasto', 'guasti')}` : ''}`;
+    const giro = c.esitoGiro === 'nessuno' ? 'nessun esito consegnato' : `esito ${trattino(c.giro)} ${c.esitoGiro === 'applicato' ? 'applicato' : 'da applicare'}`;
+    let stato;
+    if (c.stato === 'al_lavoro') stato = `al lavoro, biglietto preso da ${trattino(c.bigliettoDaMin)} min, ultimo battito ${c.battitoDaMin === null || c.battitoDaMin === undefined ? '-' : `${c.battitoDaMin} min fa`}`;
+    else if (c.stato === 'in_attesa') stato = 'aspetta un biglietto';
+    else if (c.stato === 'fermo_guasto') stato = 'fermo per un guasto, finché non lo sblocchi';
+    else if (c.stato === 'chiuso') stato = `chiuso il ${trattino(c.chiuso)} (${ESITI_COMPITO[c.esito] || trattino(c.esito)})`;
+    else stato = trattino(c.stato);
+    righe.push(`  ${c.compito}, nato il ${trattino(c.nato)}: ${stato}; ${conti}; ${giro}.`);
+  }
+  return righe;
+}
+
 /** Due consumi in uno (Opus e i controlli di Haiku). PURA. */
 export function sommaConsumi(a, b) {
   if (!a) return b || null;
