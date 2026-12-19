@@ -880,13 +880,14 @@
         if (v) out.push(alPosto(v, inizi[i] + m.indices[1][0], m[1]));
       }
       for (const re of [DOPO_LUNGO, DOPO_CORTA]) for (const m of righe[i].matchAll(re)) forma(m[1]);
-      if (!SOLO_ETICHETTA.test(righe[i])) continue;
+      const sola = SOLO_ETICHETTA.test(righe[i]);
+      if (!sola && !ETICHETTA_CHIUSA.test(righe[i])) continue;
       const { riga, j, saltate } = rigaSotto(righe, i);
       const sotto = riga.trim().split(/\s+/);
       // Oltre i bottoni o i puntini (la password mostrata coperta) la riga dopo è spesso un altro campo («Telefono»):
       // lì conta solo la forma di una password, anche coi puntini o il bottone sulla riga dell'etichetta.
       const accanto = righe[i].replace(TESTA_ETICHETTA, '').replace(/[:：]/g, '');
-      if (sotto.length === 1 && !saltate && !(accanto.trim() && SOLO_BOTTONI.test(accanto))) {
+      if (sola && sotto.length === 1 && !saltate && !(accanto.trim() && SOLO_BOTTONI.test(accanto))) {
         const v = valorePassword(sotto[0]);
         if (v) out.push(alPosto(v, inizi[j], riga));
       } else forma(sotto[0]);
