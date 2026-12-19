@@ -1532,7 +1532,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const Fonti = { nascondi: (t) => Rifiuto.nascondi(Immagini.nascondi(globalThis.SN_FONTI_CITATE.nascondi(t))) };
   // #2923 — un rifiuto del modello non è un limite di Filo: sotto la risposta la riga che lo dice e l'uscita, che si
   // costruiscono solo dalle parole scritte dall'utente. Il segno si toglie prima delle fonti, che contano i caratteri.
-  const rifiuto = Rifiuto.leggi(textReply, { parole: turnoDellUtente && !daFuori ? userMessage : '' });
+  const uscitaAccesa = !(settingsChat && settingsChat.rifiutoModello && settingsChat.rifiutoModello.enabled === false);
+  const rifiuto = Rifiuto.leggi(textReply, { parole: uscitaAccesa && turnoDellUtente && !daFuori ? userMessage : '' });
   textReply = rifiuto.testo;
   const citate = Immagini.controllaConFonti(textReply, renderedActions);
   const fonti = citate.fonti;
