@@ -76,6 +76,8 @@ test('tasto destro su una parola, senza invito: sotto la spiegazione c’è «Ap
   await page.locator('#t').click({ button: 'right', position: { x: 60, y: 8 } });
   const menu = menuDi(page);
   const sezione = menu.locator('.sn-menu-inline-explain');
+  // Partita da sola, non arrivata: al suo posto il tasto che la chiede, e l'errore lo vede chi la chiede (#3444).
+  await sezione.locator('.sn-menu-inline-chiedi-tasto').click({ timeout: 30_000 });
   await expect(sezione).toHaveClass(/sn-menu-inline-error/, { timeout: 30_000 });
   await expect(sezione).toContainText(/tua chiave/);
   const tasto = sezione.locator('.sn-msg-rimedio');
