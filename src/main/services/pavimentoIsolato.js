@@ -18,7 +18,7 @@ const P = require(workerData.modulo);
 require(workerData.prove).scalda((s) => P.oscura(s));
 parentPort.on('message', ({ id, testi }) => {
   let fuori = null;
-  try { fuori = testi.map((s) => { const x = P.oscura(s); return x === s ? null : x; }); } catch (_) { fuori = null; }
+  try { fuori = testi.map((s) => { const x = P.oscuraRicordata(s); return x === s ? null : x; }); } catch (_) { fuori = null; }
   parentPort.postMessage({ id, fuori });
 });
 `;
