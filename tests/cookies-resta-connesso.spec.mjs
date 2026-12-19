@@ -1151,6 +1151,63 @@ test('finestrella chiusa dall\'utente dopo il ritorno sul sito: la scheda si agg
   }
 });
 
+// #1725.2: il pulsante del fornitore passa l'esito alla pagina col messaggio e si chiude da sé, senza tornare al sito.
+test('Privacy massima, finestrella che passa l\'esito alla pagina: annullata resta ferma e senza proposta; riuscita, Filo lascia finire l\'accesso alla pagina e propone di restare', async ({ app, shell, avvisi }) => {
+  test.setTimeout(150_000);
+  const sito = await sitoConAccesso();
+  try {
+    await privacy(app);
+    let page = await apri(app, shell, `${sito.a}/negozio`);
+    await segna(page);
+    await finestrellaDa(app, page, '#gis-annulla');
+    await sleep(5000);
+    expect(await segnata(app, `${sito.a}/negozio`)).toBe(true);
+    expect(await proposteInVista(app)).toBe(0);
+
+    // Il server apre la sessione in tre secondi: una ricarica a metà perderebbe la richiesta e lascerebbe fuori.
+    const negozio = sito.visite('/negozio');
+    await finestrellaDa(app, page, '#gis');
+    await expect(page.locator('#dentro')).toBeVisible({ timeout: 15_000 });
+    await proposta(await avvisi(), '127.0.0.1');
+    expect(await segnata(app, `${sito.a}/negozio`)).toBe(true);
+    expect(sito.visite('/negozio')).toBe(negozio);
+    await page.reload();
+    await dentro(app, `${sito.a}/negozio`);
+
+    // Come Firebase: la pagina tiene l'accesso nella sua memoria e si aggiorna da sé, prima ancora che la finestrella sparisca.
+    page = await apri(app, shell, `${sito.b}/negozio`);
+    await segna(page);
+    await finestrellaDa(app, page, '#gis-memoria');
+    await expect(page.locator('#dentro')).toBeVisible({ timeout: 10_000 });
+    await proposta(await avvisi(), 'localhost');
+    expect(await segnata(app, `${sito.b}/negozio`)).toBe(true);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+// I due casi di #1725.1, con la proposta: senza accesso non arriva, col negozio dove entri sì.
+test('Privacy massima, il negozio: chiusa sulla pagina d\'accesso dopo il passaggio dal sito niente proposta; entrato, la scheda si aggiorna e arriva la proposta', async ({ app, shell, avvisi }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  try {
+    await privacy(app);
+    const page = await apri(app, shell, `${sito.a}/negozio`);
+    await segna(page);
+    await finestrellaDa(app, page, '#google-sito', { chiudi: true });
+    await sleep(5000);
+    expect(await segnata(app, `${sito.a}/negozio`)).toBe(true);
+    expect(await proposteInVista(app)).toBe(0);
+
+    await finestrellaDa(app, page, '#google-chiude');
+    await expect.poll(() => segnata(app, `${sito.a}/negozio`), { timeout: 15_000 }).toBe(false);
+    await expect((await pagina(app, `${sito.a}/negozio`)).locator('#dentro')).toBeVisible();
+    await proposta(await avvisi(), '127.0.0.1');
+  } finally {
+    await sito.chiudi();
+  }
+});
+
 test('«Resta connesso» con la scheda dove stai scrivendo: i cookie che il sito le manda mentre aspetta passano con lei al cambio di pagina', async ({ app, shell }) => {
   test.setTimeout(120_000);
   const sito = await sitoConAccesso();
