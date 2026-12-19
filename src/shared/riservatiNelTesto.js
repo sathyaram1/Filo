@@ -585,9 +585,15 @@ const DAVANTI_AL_NOME = "(?:(?:l['’]|(?:la|il|lo|le|the|a|an|una|un|my|your|ou
 // I verbi sono l'elenco condiviso degli annunci, coi modali davanti («dovrebbe essere»): «ecco» e «here» presentano
 // quello che segue. «e» e «sara» senza accento valgono solo per un valore con cifre, simboli o virgolette.
 const VERBI_PRIMA = ANNUNCI.filter((w) => w !== 'ecco' && w !== 'here').map(esc).join('|');
-const PRIMA_DEL_NOME = new RegExp(`(?:^|\\s)(\\S{1,128})[^\\S\\n]+(?:${AVVERBI}[^\\S\\n]+)?`
-  + `(?:(?:(?:${guardiano().MODALI})[^\\S\\n]+)?(?<verbo>${VERBI_PRIMA})(?:[^\\S\\n]+${AVVERBI})?|(?<senzaAccento>e|sara)`
-  + `|(?<come>come|as|als|comme|como))[^\\S\\n]+${DAVANTI_AL_NOME}$`, 'u');
+// Le forme che dopo il nome valgono già, anche prima (#2695.27): «Gatto2024 : è», «— è», «è anche/pure/sia la», «è
+// diventata la», la parola che dice quale («my wifi password», «das WLAN-Passwort») e «cme» per «come».
+const PRIMA_DEL_NOME = new RegExp(`(?:^|\\s)(\\S{1,128})(?:[^\\S\\n]+(?:[:—–-][^\\S\\n]+)?|[^\\S\\n]*[:—–][^\\S\\n]*)(?:${AVVERBI}[^\\S\\n]+)?`
+  + `(?:(?:(?:${guardiano().MODALI})[^\\S\\n]+)?(?<verbo>${VERBI_PRIMA})(?:[^\\S\\n]+(?:${AVVERBI}|anche|pure|sia|also|too|auch|aussi|también|tambem|${CAMBIATA}))*`
+  + `|(?<senzaAccento>e|sara)|(?<come>come|cme|as|als|comme|como))[^\\S\\n]+${DAVANTI_AL_NOME}`
+  + "(?:[\\p{L}\\p{N}][\\p{L}\\p{N}._]{1,24}(?:-|[^\\S\\n]+))?$", 'u');
+// «e» senza accento è anche la congiunzione: «l'utente è mario88 e la password …» lega due cose. Vale per «è» solo in
+// testa alla frase o alla riga, e mai per un'email, un indirizzo o un numero di telefono.
+const NON_DOPO_E = /^(?:[^@\s]+@[^@\s]+|(?:[a-z][a-z0-9+.-]*:\/\/|www\.)\S*|(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?:\/\S*)?|\+?\d[\d .-]{6,})$/u;
 const NOME_DI_ALTRO = new RegExp(`^[^\\S\\n]*-?[^\\S\\n]*(?:${guardiano().PROPRIETA_PASSWORD})(?![\\p{L}\\p{N}])`, 'u');
 // «pass» e «pw» da soli, che menzioni non legge come nomi: prima del nome solo per un valore con cifre o simboli.
 const NOME_CORTO = /(?<![\p{L}\p{N}])(?:pass|pw)(?![\p{L}\p{N}'’-])/gu;
