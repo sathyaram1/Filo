@@ -260,16 +260,19 @@ test('annullato dalla pastiglia dei cambi il fiocco si scioglie; un cambio che n
   await bolla.locator('.dash-cambi-annulla').first().click();
   await expect.poll(() => tema(app), { timeout: 10_000 }).not.toBe('dark');
   await expect(fiocco).toHaveAttribute('data-sciolto', '1', { timeout: 8_000 });
-  // Un cambio che non si annulla (il valore di prima è un segreto): il main lo dice al giro dopo della pastiglia.
-  await app.evaluate(() => {
-    const R = globalThis.SN_REGISTRO_CAMBI;
-    const leggi = R.leggi;
-    R.leggi = async (ids) => (await leggi(ids)).map((v) => ({ ...v, annullabile: false, annullatoDa: null }));
-  });
   const rifai = bolla.locator('.dash-cambi-annulla', { hasText: 'rifai' }).first();
   if (!(await rifai.isVisible())) await bolla.locator('.dash-cambi-segno').click();
   await rifai.click();
   await expect.poll(() => tema(app), { timeout: 10_000 }).toBe('dark');
+  await expect(fiocco).not.toHaveAttribute('data-sciolto', '1', { timeout: 8_000 });
+  // Un cambio che non si annulla (il valore di prima è un segreto): il main lo dice al giro dopo della pastiglia,
+  // che parte da qualunque altro cambio.
+  await app.evaluate(async () => {
+    const R = globalThis.SN_REGISTRO_CAMBI;
+    const leggi = R.leggi;
+    R.leggi = async (ids) => (await leggi(ids)).map((v) => ({ ...v, annullabile: false, annullatoDa: null }));
+    await globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' } });
+  });
   await expect(blocco.locator('.dash-activity-row[data-cambi]').first()).toHaveAttribute('data-cambi-stato', 'fisso', { timeout: 8_000 });
   await expect(blocco.locator('.dash-activity-nodo-presa[data-tipo="fiocco"]')).toHaveCount(0, { timeout: 5_000 });
 });
