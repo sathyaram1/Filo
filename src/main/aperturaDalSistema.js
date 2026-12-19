@@ -109,4 +109,8 @@ function avvia() {
   }, 5000).unref?.();
 }
 
-module.exports = { PROGID, NOME, CHIAVE, PAGINA_PREDEFINITE, FRASI, regWindows, sincronizza, portaAllaScelta, avvia, registro };
+const _perProve = {
+  usaPiattaforma(p) { if (process.env.NODE_ENV === 'test') piattaformaDiProva = p || null; },
+};
+
+module.exports = { PROGID, NOME, CHIAVE, PAGINA_PREDEFINITE, FRASI, regWindows, sincronizza, portaAllaScelta, avvia, registro, _perProve };
