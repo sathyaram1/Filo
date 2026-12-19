@@ -451,6 +451,7 @@ module.exports = {
   LEGGI_MEMORIA: azioneLeggiMemoria,
   TOGLI_CHAT: azioneTogliChat,
   RIMETTI_CHAT: azioneRimettiChat,
+  VAI_AL_FILO: azioneVaiAlFilo,
   DIMENTICA: azioneDimentica,
   primaDellUscita: PRIMA_DELL_USCITA,
   prepara: PREPARA,
