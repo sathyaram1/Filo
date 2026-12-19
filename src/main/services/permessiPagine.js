@@ -313,11 +313,6 @@ async function carica() {
   } catch (_) {}
 }
 
-function tastoDelMenu(input) {
-  const type = input.type;
-  if (type === 'mouseDown') return tastoPremuto(input) === 'right';
-  return (type === 'rawKeyDown' || type === 'keyDown') && input.key === 'ContextMenu';
-}
 
 function segnaMenu(wc, frame) {
   let nodo = null; let origine = null;
