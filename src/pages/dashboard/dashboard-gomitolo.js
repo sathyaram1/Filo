@@ -29,8 +29,8 @@
   }
 
   // La voce archiviata: la riga e com'è andata. Quello che nel diario sta su un bottone (la pagina aperta, il file) entra
-  // nel testo, o chi riparte dal gomitolo sa che è successo ma non su cosa. Accanto al bottone la riga è un verbo solo
-  // («Aperta»): fuori dal diario lo sostituisce il nome dell'azione, come nell'hover del nodo.
+  // nel testo, o chi riparte dal gomitolo sa che è successo ma non su cosa. Il verbo solo davanti al dettaglio
+  // («Aperta · …»), che nel diario regge accanto al bottone, qui diventa il nome dell'azione, come nell'hover del nodo.
   function azioneArchiviata(v) {
     const E = global.SN_ESITO;
     const tipo = String(v.type || '').toUpperCase();
@@ -38,7 +38,10 @@
     try { riga = E && E.rigaDellaVoce ? E.rigaDellaVoce(v) : null; } catch (_) { riga = null; }
     let testo = String((riga && (Array.isArray(riga.parti) ? piatto(riga.parti) : riga.testo)) || nomeDelTipo(tipo)).trim();
     const su = (v.link && v.link.url) || (v.file && v.file.percorso) || '';
-    if (su && !testo.includes(su)) testo = `${/\s/.test(testo) ? testo : nomeDelTipo(tipo)} · ${su}`;
+    if (su && !testo.includes(su)) testo = `${testo} · ${su}`;
+    const [capo, ...resto] = testo.split(' · ');
+    const titoli = global.SN_FILO_ATTESA && global.SN_FILO_ATTESA.TITOLI;
+    if (resto.length && !/\s/.test(capo) && titoli && titoli[tipo]) testo = [nomeDelTipo(tipo), ...resto].join(' · ');
     const esito = E && (v.esito === E.CHIESTO || v.esito === E.PROPOSTO) ? 'proposta' : (E && v.esito === E.FALLITO ? 'fallita' : 'fatta');
     return { testo, esito };
   }
