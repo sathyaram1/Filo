@@ -266,7 +266,7 @@ test('annullato dalla pastiglia dei cambi il fiocco si scioglie; un cambio che n
     const leggi = R.leggi;
     R.leggi = async (ids) => (await leggi(ids)).map((v) => ({ ...v, annullabile: false, annullatoDa: null }));
   });
-  const rifai = bolla.locator('.dash-cambi-rifai').first();
+  const rifai = bolla.locator('.dash-cambi-annulla', { hasText: 'rifai' }).first();
   if (!(await rifai.isVisible())) await bolla.locator('.dash-cambi-segno').click();
   await rifai.click();
   await expect.poll(() => tema(app), { timeout: 10_000 }).toBe('dark');
