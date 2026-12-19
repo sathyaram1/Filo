@@ -107,9 +107,12 @@ function crea({
     const giro = (async () => {
       await turno();
       try {
-        const { dato } = await iconaPer(ses, [`${sito.origine}/favicon.ico`], { cookie: false });
-        if (!incognito) ricorda(chiave, dato || '');
-        return dato || '';
+        const r = await iconaPer(ses, [`${sito.origine}/favicon.ico`], { cookie: false });
+        let dato = r.dato || '';
+        // Dopo un guasto passeggero la home letta potrebbe essere quella di un portale: si riprova al giro dopo.
+        if (!dato && !r.passeggero) dato = (await dallaHome(ses, `${sito.origine}/`)).dato;
+        if (!incognito) ricorda(chiave, dato);
+        return dato;
       } catch (_) {
         return '';
       } finally {
