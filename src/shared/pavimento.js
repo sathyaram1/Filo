@@ -780,8 +780,8 @@
   function puoDireUnRiservato(t) {
     if (FILA_RISERVATA.test(t)) return true;
     const R = riservati();
-    const letto = R ? R.refusiComeNome(t) : t;
-    return NOMI_DI_UN_RISERVATO.some((re) => re.test(letto) || re.test(t));
+    const letture = [t, R ? R.refusiComeNome(t) : t, nomiCvvCorretti(t)];
+    return NOMI_DI_UN_RISERVATO.some((re) => letture.some((l) => re.test(l)));
   }
 
   // Come si cerca un valore trovato: una carta, che torna di sole cifre, anche spezzata da spazi o trattini.
