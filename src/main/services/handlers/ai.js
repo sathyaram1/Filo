@@ -355,6 +355,9 @@ module.exports = function register(on, ctx) {
       return { ok: false, code: 'CHIEDI_PRIMA', motivo };
     }
     if (await descrizioneSpenta(msg)) return { ok: false, code: 'DESCRIZIONE_SPENTA' };
+    // Un anticipo dopo un rifiuto che non passa da solo non riparte: lo chiede l'utente (#3444).
+    const anticipo = Boolean(msg && (msg.anticipo === true || msg.anticipata === true));
+    if (anticipo && AnticipiSospesi.sospesa(msg.action)) return AnticipiSospesi.risposta();
     const fermata = fermataDalTetto(msg, sender);
     if (fermata) return fermata;
     const senzaContesto = await senzaPaginaDelicata(msg, sender);
