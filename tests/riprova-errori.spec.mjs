@@ -50,7 +50,8 @@ async function prepara(app) {
     };
   });
 }
-const guasti = (app, n) => app.evaluate((_, k) => { globalThis.__guasti = k; }, n);
+// Le prossime `n` chiamate che portano `testo` falliscono coi crediti finiti.
+const guasti = (app, n, testo) => app.evaluate((_, [k, t]) => { globalThis.__guasti = k; globalThis.__bersaglio = t; }, [n, testo]);
 // Quante volte la domanda arriva al modello nell'ultima chiamata: riprovare non la raddoppia.
 const volteNellUltima = (app, testo) => app.evaluate((_, t) => {
   const c = globalThis.__chiamate.at(-1) || '';
