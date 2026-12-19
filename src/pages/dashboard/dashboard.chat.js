@@ -191,6 +191,7 @@ function rendiMessaggi(messaggi, dove, { storia = null } = {}) {
         b.dataset.osservataDa = m.osservataDove ? `${m.osservataDove} · ${m.osservata}` : `da ${m.osservata}`;
       }
       if (archiviati.righe) b.appendChild(archiviati.righe);
+      if (!isUser && m.uscitaRifiuto) uscitaDelRifiuto(b, m.uscitaRifiuto);
       if (m.spontaneo) b.dataset.spontaneo = '1';
       fotoViste.forEach((src, i) => {
         const img = document.createElement('img');
