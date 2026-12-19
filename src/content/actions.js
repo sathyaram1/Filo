@@ -887,7 +887,7 @@
   }
 
   // Dove il livello di privacy chiede prima (#1589), al posto della risposta c'è il tasto che la chiede: un clic e parte.
-  function chiediPrima(el, body, etichetta, motivo, parti) {
+  function chiediPrima(el, body, etichetta, motivo, parti, attesa = 'menu_explain_loading') {
     el.classList.remove('sn-menu-inline-loading');
     el.classList.add('sn-menu-inline-chiedi');
     body.textContent = '';
