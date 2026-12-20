@@ -1407,15 +1407,30 @@
     for (const sep of [',', ';']) {
       const { celle, fine } = rigaCsv(s, i, sep);
       if (celle.length < 2 || celle.some((c) => !c.v.trim() || c.v.length > 40)) continue;
-      // Un'intestazione di soli nomi di campo («password,url») è un CSV anche a due colonne: la prima conta, e il valore
-      // non ha bisogno della forma. Con una frase («password, poi premi invio») resta la cautela.
-      const nomi = celle.every((c) => /^[\p{L}\p{N}_.()-]+$/u.test(c.v.trim()));
+      // Nomi di campo senza spazi («password,url») possono aprire un CSV di due colonne con la prima segreta; lo decidono
+      // le righe sotto (colonnaCsv). Con una frase («Ciao, password») resta la cautela.
+      const nomi = celle.every((c) => /^[\p{L}\p{N}_.()-]+$/u.test(c.v));
       const colonne = celle.map((c, i) => ({ i, tipo: colonnaSegreta(c.v, { csv: true }) }))
         .filter((c) => c.tipo && !(c.i === 0 && celle.length === 2 && !nomi));
       if (!colonne.length) continue;
-      return { sep, colonne, n: celle.length, fine, forma: celle.length < 3 && !nomi };
+      return { sep, colonne, n: celle.length, fine, nomi };
     }
     return null;
+  }
+  // A due colonne la tabella vale per intero (la prima colonna, il valore senza la forma di una password) solo con nomi di
+  // campo in testa e almeno due righe sotto: «Password,Manager» e «Bitwarden,gratis» sono due parole e una frase.
+  function righeCsv(s, tab) {
+    const righe = [];
+    let i = tab.fine;
+    while (i < s.length) {
+      const r = rigaCsv(s, i, tab.sep);
+      if (r.celle.length === 1 && !r.celle[0].v.trim()) { i = r.fine; continue; }
+      if (r.celle.length !== tab.n) break;
+      righe.push(r);
+      i = r.fine;
+    }
+    const intera = tab.n > 2 || (tab.nomi && righe.length >= 2);
+    return { righe, fine: i, intera, colonne: intera ? tab.colonne : tab.colonne.filter((c) => c.i !== 0) };
   }
   function colonnaCsv(s, out) {
     let i = 0;
