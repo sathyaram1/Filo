@@ -474,6 +474,24 @@ test('col possessivo o col nome subito dopo «code» il numero di un pacco o di 
   ]) assert.ok(!P.oscura(t).includes(t.match(/\d{4,}/)[0]), t);
 });
 
+// #1403.45 — lo stesso in italiano e in inglese: il possessivo vale l'articolo, e le sigle dei registri sono identificativi.
+test('in italiano e in inglese il numero di un pacco detto col possessivo e i codici con una sigla restano', () => {
+  for (const t of [
+    'Il codice del mio pacco è 482913', 'The code of my parcel is 482913', 'Il codice ISTAT è 058091', 'The NAICS code is 541511',
+    'Il codice del tuo pacco: 482913', 'Il codice della mia spedizione è 482913', 'Il codice dei miei pacchi è 482913',
+    'The code of the parcel is 482913', 'The code of your parcel: 482913', 'The code for my parcel is 482913',
+    'Il codice del mio corso è 4829', 'Codice ISTAT: 058091', 'NAICS code: 541511', 'The SIC code is 7372', 'Il codice HS è 851713',
+  ]) assert.equal(P.oscura(t), t, t);
+  // Quello che si apre, si sblocca o entra in un conto resta un segreto anche col possessivo; i servizi con una sigla pure.
+  for (const t of [
+    'Il codice del mio conto è 482913', 'Il codice della mia app è 482913', 'The code of my account is 482913',
+    'Il codice della mia casa è 4829', 'The code of my house is 4829', 'Il codice della mia carta è 4829',
+    'The code of my card is 4829', 'The code of the gate is 4829', 'Il codice di ritiro del mio pacco è 640385',
+    'Il codice di verifica del mio pacco è 482913', 'The code for logging in is 482913', 'Il codice del mio è 4829',
+    'Il codice OTP è 482913', 'The SMS code is 482913', 'Il codice BNL è 482913', 'The HSBC code is 482913',
+  ]) assert.ok(!P.oscura(t).includes(t.match(/\d{4,}/)[0]), t);
+});
+
 // #1403.44: il codice del proprio telefono o computer lo sblocca, anche dove «telefono» o «phone» fa pensare a un numero.
 test('il codice per sbloccare il proprio telefono o computer, detto col possessivo, non esce in nessuna lingua', () => {
   for (const t of [
