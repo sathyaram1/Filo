@@ -267,9 +267,20 @@
   // La lingua del campo nel punto `pos` (coordinate del testo del campo), per il menu e per ciò che Filo impara.
   function linguaNelCampo(el, pos) {
     try {
-      const testo = getEditableText(el);
-      return R().linguaIn(lingueDelCampo(testo), Number(pos) || 0) || '';
+      return R().linguaIn(lingueInCampo(el), Number(pos) || 0) || '';
     } catch (_) { return ''; }
+  }
+  // Le lingue sulle posizioni del testo del campo, decise sul testo coi suoi a capo: senza, i paragrafi di un campo
+  // modificabile diventano una riga sola, e una frase sola dove il punto tocca la parola dopo.
+  function lingueInCampo(el) {
+    if (campoDiTesto(el)) return lingueDelCampo(getEditableText(el));
+    const d = testoDaControllare(el);
+    const tratti = lingueDelCampo(d.testo);
+    if (d.tratti !== tratti) {
+      d.tratti = tratti;
+      d.trattiNelCampo = tratti.map((x) => ({ ...x, start: d.aCampo(x.start), end: d.aCampo(x.end) }));
+    }
+    return d.trattiNelCampo;
   }
 
   // Autocorrect
