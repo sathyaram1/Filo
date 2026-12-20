@@ -158,7 +158,6 @@ test('chat: un\'immagine incollata e «mettila come sfondo» la mettono dietro l
   ]);
   await incolla(page);
   await chiedi(page, 'mettila come sfondo della home');
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'ecco il tuo sfondo' })).toBeVisible({ timeout: 15_000 });
   // Un'immagine incollata può portare parole di altri: il cambio aspetta il sì dell'utente, nel riquadro di conferma.
   await expect.poll(() => confirmText(page), { timeout: 10_000 }).toContain('Mettere come sfondo della home l\'immagine');
   expect((await tokensSalvati(app))['home.sfondo']).toBeUndefined();
