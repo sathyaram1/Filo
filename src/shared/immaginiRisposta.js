@@ -18,8 +18,11 @@
   const TIPI = new Set(['IMMAGINI_WEB', 'GENERA_IMMAGINE']);
   const MAX_GALLERIE = 50;
   const MAX_VOCI = 24;
+  // I formati che una risposta mostra: chi scarica le foto tiene solo questi (src/main/services/immaginiDelleRisposte.js).
+  const FORMATI = Object.freeze({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/avif': 'avif' });
+  const alt = (l) => [...new Set(l)].join('|');
   // Solo quello che il main ha già scaricato e copiato: una pagina di Filo che lo mostra non contatta nessuno.
-  const SRC_SICURO = /^(?:filo:\/\/icone\/[0-9a-f]{40}\.(?:png|jpg|gif|webp|avif)|data:image\/(?:png|jpeg|gif|webp|avif);base64,[A-Za-z0-9+/=]+)$/;
+  const SRC_SICURO = new RegExp(`^(?:filo://icone/[0-9a-f]{40}\\.(?:${alt(Object.values(FORMATI))})|data:image/(?:${alt(Object.keys(FORMATI).map((t) => t.slice(6)))});base64,[A-Za-z0-9+/=]+)$`);
 
   const testo = (s) => String(s == null ? '' : s);
   const unaRiga = (s, max) => {
