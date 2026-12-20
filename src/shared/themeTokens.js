@@ -384,6 +384,8 @@
   // Moltiplicatore senza unità: finisce dentro calc(), quindi solo cifre e un punto.
   const RE_FACTOR = /^(?:\d(?:\.\d{1,3})?|\.\d{1,3})$/;
   const FACTOR_MAX = 3;
+  // Un'immagine è solo una copia di Filo (filo://icone, src/main/services/copieIcone.js): finisce dentro url("…").
+  const RE_IMMAGINE = /^filo:\/\/icone\/[0-9a-f]{40}\.(?:png|jpg|gif|webp|avif|bmp)$/;
 
   // I numeri si scrivono come li scrive un italiano («1,5») o arrivano come numero dalla chat: la forma
   // canonica col punto è l'unica che si salva e finisce nel CSS.
