@@ -5,7 +5,7 @@
 import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { gitIn } from './git-main.mjs';
-import { campoPerIlServer } from './unit-sulla-fusione.mjs';
+import { campoPerIlServer, testoProva, unitProseguono } from './unit-sulla-fusione.mjs';
 
 export const FILE_UNIT_DEL_RAMO = 'filo-unit-del-ramo.json';
 // Le prove del giro: la corsa degli unit non le raccoglie, quindi non cambiano il suo esito.
