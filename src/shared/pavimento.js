@@ -1417,8 +1417,8 @@
     }
     return null;
   }
-  // A due colonne la tabella vale per intero (la prima colonna, il valore senza la forma di una password) solo con nomi di
-  // campo in testa e almeno due righe sotto: «Password,Manager» e «Bitwarden,gratis» sono due parole e una frase.
+  // A due colonne il valore senza la forma di una password conta solo con nomi di campo in testa e almeno due righe sotto
+  // («Password,Manager» e «Bitwarden,gratis» sono due parole e una frase); la prima colonna, coi nomi di campo.
   function righeCsv(s, tab) {
     const righe = [];
     let i = tab.fine;
