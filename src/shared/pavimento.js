@@ -586,19 +586,8 @@
           if (dove >= 0) cerca = dove + frase.length;
           if (chiesto === null) chiesto = !!R && R.chiede(righe[i]);
           if ((chiesto || righe[i].trim().length <= 80) && !numeroDa(dove < 0 ? 0 : dove)) {
-            // Sotto chi chiede il codice la risposta è il primo messaggio con un numero, come per la password: i solleciti
-            // di chi chiede, i messaggi senza numero e l'intestazione di Telegram si saltano (#2692).
-            const chi = R ? R.parlaInChat(righe[i]) : null;
-            for (let j = i + 1, vuote = 0, saltate = 0; j < righe.length && vuote <= 2 && saltate <= RIGHE_SALTATE; j++) {
-              if (!righe[j].trim()) { vuote++; continue; }
-              vuote = 0;
-              if (chiesto && R.domandaSuAltro(righe[j])) break;
-              const parla = R ? R.parlaInChat(righe[j]) : null;
-              if (chi && parla && parla.chi === chi.chi) { saltate++; continue; }
-              if (chiesto && !haUnCodice(parla ? parla.resto : righe[j], nome)) { saltate++; continue; }
-              zona.push({ z: righe[j], inTesta: true, risposta: { chiesto, testa: parla ? righe[j].length - parla.resto.length : 0 } });
-              break;
-            }
+            const r = rispostaSotto(righe, i, chiesto, nome);
+            if (r) zona.push({ z: righe[r.j], inTesta: true, risposta: { chiesto, testa: r.testa } });
           }
           for (const { z, inTesta, risposta } of zona) {
             const predefinito = PREDEFINITO.test(`${frase} ${z}`);
