@@ -743,7 +743,8 @@ function trova(testo, { sotto = false } = {}) {
     const viste = new Set();
     for (const r of richieste(l)) {
       if (sotto && (r.tipo !== 'password' || !(l[r.fine - 1] === '\n' || /^[^\S\n]*\n/.test(l.slice(r.fine, r.fine + 200))))) continue;
-      const risposta = l.slice(r.fine, r.fine + RISPOSTA_MAX);
+      const sotto = l.slice(r.fine, r.fine + RISPOSTA_MAX);
+      const risposta = r.tipo === 'password' ? sotto : rispostaAlCodice(sotto);
       const k = `${r.tipo}:${risposta}`;
       if (!viste.has(k)) { viste.add(k); out.push(...valoriRisposta(risposta, r.tipo)); }
     }
