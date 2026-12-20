@@ -9,12 +9,6 @@ const T = globalThis.SN_TASTI;
 
 // I nomi di Electron per «il Ctrl di questo sistema»: per Filo Ctrl scritto è già Cmd su Mac.
 const CTRL_O_CMD = /^(controlormeta|commandorcontrol|cmdorctrl|ctrlorcmd|mod)$/i;
-// Il tasto canonico di Filo → il nome del DOM, che usano Playwright ed Electron.
-const NOMI_DOM = {
-  space: 'Space', enter: 'Enter', escape: 'Escape', tab: 'Tab', backspace: 'Backspace', delete: 'Delete', insert: 'Insert',
-  home: 'Home', end: 'End', pageup: 'PageUp', pagedown: 'PageDown', contextmenu: 'ContextMenu', pause: 'Pause',
-  printscreen: 'PrintScreen', '←': 'ArrowLeft', '→': 'ArrowRight', '↑': 'ArrowUp', '↓': 'ArrowDown',
-};
 const CODICI_SEGNI = {
   '-': 'Minus', '=': 'Equal', '+': 'Equal', '[': 'BracketLeft', ']': 'BracketRight', '\\': 'Backslash', ',': 'Comma',
   '.': 'Period', '/': 'Slash', ';': 'Semicolon', "'": 'Quote', '`': 'Backquote',
