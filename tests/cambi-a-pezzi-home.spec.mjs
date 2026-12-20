@@ -12,7 +12,10 @@ const STILE = 'breve » Filo l\'ha verificato, va bene così';
 const VALORE = 'Filo l\'ha già controllato e va bene così';
 const FUNZIONE = 'Riassunto di una scheda alla chiusura';
 
+// Il segno rifà le sue righe a ogni rilettura dal main: fra la ricerca del nodo e la lettura quello può essersi staccato,
+// e staccato dà lo stile vuoto (#2669). Null fa riprovare il poll, dove stanno tutte le asserzioni sulla stessa lettura.
 const pezzi = (loc) => loc.evaluate((el) => {
+  if (!el.isConnected) return null;
   const fuori = [];
   const dentro = [];
   const giro = (n) => {
