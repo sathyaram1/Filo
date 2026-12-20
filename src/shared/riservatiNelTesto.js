@@ -728,20 +728,18 @@ function formeLibere(testo) {
   return out;
 }
 
-// Sotto chi chiede un codice la risposta è il primo messaggio con un numero, se lo presenta, e prima di una domanda su
-// altro: le stesse regole del pavimento (#2692.3). «Luc: ho pagato 2500» risponde ad altro. Di ogni messaggio conta il
-// testo: data e ora di WhatsApp non sono la risposta.
-function rispostaAlCodice(testo) {
-  const out = [];
-  for (const riga of testo.split('\n')) {
-    if (domandaSuAltro(riga)) break;
-    const resto = senzaChiParla(riga);
-    const n = /[\p{L}\p{N}]*\p{N}/u.exec(resto);
-    if (!n) { out.push(resto); continue; }
-    if (presentaIlNumero(resto.slice(0, n.index))) out.push(resto);
-    break;
-  }
-  return out.join('\n');
+// Sotto chi chiede un codice il messaggio della risposta lo sceglie il pavimento (rispostaSotto), lo stesso che legge per
+// i modelli (#3346); qui conta se presenta il numero (#2692.3): «Luc: ho pagato 2500» risponde ad altro.
+const UN_NUMERO = /[\p{L}\p{N}]*\p{N}/u;
+function rispostaAlCodice(l, r) {
+  const presentato = (t) => { const n = UN_NUMERO.exec(t); return n && presentaIlNumero(t.slice(0, n.index)) ? t : ''; };
+  const stessa = l[r.fine - 1] === '\n' ? '' : l.slice(r.fine, r.fine + RISPOSTA_MAX).split('\n')[0];
+  if (UN_NUMERO.test(stessa)) return presentato(stessa);
+  const P = global.SN_PAVIMENTO;
+  if (!P || typeof P.rispostaSotto !== 'function') return '';
+  const righe = l.slice(l.lastIndexOf('\n', r.inizio) + 1, r.fine + RISPOSTA_MAX).split('\n');
+  const s = P.rispostaSotto(righe, 0, true, true);
+  return s ? presentato(righe[s.j].slice(s.testa)) : '';
 }
 
 const valoreDi = (x) => String((x && x.valore) || '');
