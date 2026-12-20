@@ -555,7 +555,15 @@ schede del manutentore; la scheda di P in Gestione li elenca (numero, titolo) e 
 scheda di un assorbito riporta a P. Nessun documento si cancella: l'app di chi ha segnalato
 riconosce la sua segnalazione dall'id. Chi aspettava un originale passa ad aspettare P;
 un'attesa scritta dopo su un assorbito la sposta su P la coda, invece di mandare all'owner
-chi aspetta (`attesa_chiusa`).
+chi aspetta (`attesa_chiusa`), tranne quando P aspetta già chi l'ha scritta, anche passando
+per altri lavori: lì sarebbe un giro, e va all'owner.
+
+*Assorbito* (una regola sola, `SN_FB_ATTESE.assorbito`, per Gestione, scheda pubblica e
+attese del server, #3367): un originale `archived` o `done` col rimando `unitoIn` a un P che
+lo elenca in `unisce` e non si è chiuso senza fondere (`archived`, `*_confirmed`). Il
+rimando da solo non basta: lo portano anche i genitori delle unioni del riordino, il cui
+figlio non è un pacchetto, e gli originali di un P archiviato; questi stanno negli
+Archiviati come ogni archiviato, con la scheda pubblica «chiusa».
 
 *Chi lavora P* riceve nel fascicolo, per ogni originale, titolo, testo, conversazione con le
 decisioni dell'owner e allegati, con l'intestazione che dice che fanno parte della richiesta
