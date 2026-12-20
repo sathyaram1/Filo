@@ -96,7 +96,12 @@
     const btn = el('button', 'dash-cambio-annulla');
     btn.type = 'button';
     btn.addEventListener('click', (e) => { e.stopPropagation(); annullaCambio(r).catch(() => {}); });
-    r.append(el('span', 'dash-cambio-ora'), ic, el('span', 'dash-cambio-testo'), stato, btn);
+    const testo = el('span', 'dash-cambio-testo');
+    // Tagliata coi puntini, la frase si legge intera all'hover.
+    testo.addEventListener('mouseenter', () => {
+      if (global.SN_FILO_ATTESA.tagliata(testo)) testo.title = testo.textContent; else testo.removeAttribute('title');
+    });
+    r.append(el('span', 'dash-cambio-ora'), ic, testo, stato, btn);
     statoCambio(r, v);
     return r;
   }
