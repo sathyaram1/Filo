@@ -81,6 +81,25 @@
     usa(f);
   });
 
+  // Il tasto destro sulla sezione: le stesse azioni dei suoi bottoni, più Spiega e Chiedi come le altre voci delle Preferenze.
+  function vociMenu(target) {
+    const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
+    if (!el || !sezione.contains(el)) return [];
+    const I = window.SN_ICONS || {};
+    const icona = (n) => (typeof I[n] === 'function' ? I[n](16) : '');
+    const voci = [{ type: 'item', icon: icona('image'), label: scegli.textContent, elemento: sezione, onClick: apri }];
+    if (!togli.hidden) voci.push({ type: 'item', icon: icona('trash'), label: 'Togli lo sfondo', elemento: sezione, onClick: () => togli.click() });
+    const M = window.SN_MENU_IMPOSTAZIONI;
+    const S = window.SN_SIDEBAR;
+    if (M && M.aiutoAcceso && M.aiutoAcceso() && S && typeof S.chiediDaPagina === 'function') {
+      voci.push({ type: 'item', icon: icona('question'), label: 'Spiega cosa fa', elemento: sezione, onClick: () => S.chiediDaPagina('Cosa fa l\'impostazione «Sfondo della home»?', { invia: true }) });
+      voci.push({ type: 'item', icon: icona('filoLogo'), label: 'Chiedi a Filo', elemento: sezione, onClick: () => S.chiediDaPagina('Sull\'impostazione «Sfondo della home»:') });
+    }
+    return voci;
+  }
+  window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
+  if (!window.SN_VOCI_PAGINA.includes(vociMenu)) window.SN_VOCI_PAGINA.push(vociMenu);
+
   (async () => {
     try { const r = await chrome.storage.local.get('settings'); mostra(r && r.settings && r.settings.themeTokens); } catch (_) {}
   })();
