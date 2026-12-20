@@ -48,7 +48,7 @@ test('la prova parte da un Filo già accolto e acceso: la richiesta arriva alla 
         onDelta && onDelta('Eccomi, sono Filo.');
         return risposta(attempts, 'Eccomi, sono Filo.');
       };
-      P.completeWithFallback = async ({ attempts, messages }) => {
+      P.__sperimentoSenzaFinta = async ({ attempts, messages }) => {
         globalThis.__provaChiamate.push({ via: 'complete', messaggi: JSON.parse(JSON.stringify(messages || [])) });
         return risposta(attempts, '{}');
       };
