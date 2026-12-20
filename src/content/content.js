@@ -1161,10 +1161,11 @@
   }
 
   // Token estetici scelti dall'utente per le superfici Filo nella pagina (#146.1).
-  // Idempotente, quindi innocuo anche sulle pagine filo://, dove ci pensa pageBootstrap.
+  // Idempotente, quindi innocuo anche sulle pagine filo://, dove ci pensa pageBootstrap: lì scrive come lui, coi token
+  // delle sole pagine di Filo, o toglierebbe l'immagine della home (#2649).
   function applyThemeTokens(tokens) {
     const reg = self.SN_THEME_TOKENS;
-    if (reg) reg.applyToDocument(document, tokens || {});
+    if (reg) reg.applyToDocument(document, tokens || {}, { filo: location.protocol === 'filo:' });
     // I riquadri chiusi sui siti non leggono --sn-font dal documento (lo scrive anche il sito): il carattere glielo
     // diciamo da qui, e la famiglia generica la sceglie SN_FILO_UI (#1342).
     self.SN_FILO_UI?.carattereScelto?.(tokens && tokens.font);
