@@ -38,6 +38,14 @@ test('leggi senza --breve resta la lettura intera; un server che ignora --breve 
   assert.deepEqual(s.err, []);
   assert.equal(await M.main(['leggi', '3347', '--breve'], CHIAVE), 0);
   assert.match(s.err.join('\n'), /il server non conosce ancora la lettura breve/);
-  assert.equal(await M.main(['leggi', '--breve'], CHIAVE), 1, 'senza numero: l’uso, niente richiesta');
+  assert.equal(await M.main(['leggi', '--breve'], CHIAVE), 1, 'senza numero: rifiutato, niente richiesta');
+  assert.equal(await M.main(['leggi', '3347', '--brev'], CHIAVE), 1, 'un’opzione sbagliata non dà la lettura intera di nascosto');
+  assert.match(s.err.join('\n'), /leggi non conosce --brev \(conosce --breve, --ticket\)/);
   assert.equal(s.corpi.length, 2);
+});
+
+test('npm che si prende --breve (senza il doppio trattino) non lo perde', async (t) => {
+  const s = serverFinto(t, { ok: true, scheda: { num: '3347' }, breve: { avviso: 'x' } });
+  assert.equal(await M.main(['leggi', '3347'], { ...CHIAVE, env: { ...CHIAVE.env, npm_config_breve: 'true' } }), 0);
+  assert.deepEqual(s.corpi[0].dati, { numero: '3347', breve: true });
 });
