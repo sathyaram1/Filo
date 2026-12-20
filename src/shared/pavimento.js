@@ -1355,13 +1355,15 @@
           const x = valoreDiColonna(tipo, parti[k], inizioRiga + prima, false);
           if (x) out.push(x);
         }
-        continue;
+        return;
       }
-      if (celle.length < 2 || !nominaColonna(riga)) continue;
-      const coppia = celle.filter(Boolean).length === 2;
+      const sotto = r + 1 < righe.length && /^\s*\|/.test(righe[r + 1]) === barre ? righe[r + 1] : '';
+      const intestazione = barre && sotto && separazione(celleFraBarre(sotto).map((c) => c.trim()));
+      if ((celle.length < 2 && !intestazione) || !nominaColonna(riga)) return;
+      const coppia = !intestazione && celle.filter(Boolean).length === 2;
       colonne = celle.map((c, i) => ({ i, tipo: colonnaSegreta(c) })).filter((c) => c.tipo && !(c.i === 0 && coppia));
       sep = barre ? '|' : '\t';
-    }
+    });
     colonnaCsv(s, out);
   }
 
