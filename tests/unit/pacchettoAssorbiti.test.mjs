@@ -1,5 +1,5 @@
 // #2270: in Gestione gli originali assorbiti in un pacchetto escono da liste e conteggi, e il pacchetto li elenca.
-// Una regola sola (manageReview.assorbito) per le schede, i conteggi e gli Archiviati; la transizione della fusione.
+// Una regola sola (SN_FB_ATTESE.assorbito, #3367) per schede, conteggi, Archiviati e scheda pubblica; la transizione della fusione.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,9 +9,10 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-for (const m of ['feedbackTransitions.js', 'feedbackStatus.js', 'domande.js', 'manageReview.js']) require(join(ROOT, 'src', 'shared', m));
+for (const m of ['feedbackTransitions.js', 'feedbackStatus.js', 'domande.js', 'feedbackAttese.js', 'manageReview.js']) require(join(ROOT, 'src', 'shared', m));
 const MR = globalThis.SN_MANAGE_REVIEW;
 const FS = globalThis.SN_FB_STATUS;
+const ATT = globalThis.SN_FB_ATTESE;
 
 const fb = (id, status, extra = {}) => ({ _id: id, seq: Number(id.replace(/\D/g, '')) || 1, subSeq: 0, name: `T ${id}`, status, createdAt: '2026-11-10T10:00:00Z', ...extra });
 const DATI = [
@@ -21,20 +22,56 @@ const DATI = [
   fb('z4', 'archived'),
   fb('c5', 'done', { unitoIn: 'p6', resolvedInVersion: '0.0.1' }),
   fb('q7', 'todo', { unitoIn: 'p3' }),
+  fb('p6', 'done', { unisce: [{ id: 'c5', num: '#5' }], resolvedInVersion: '0.0.1' }),
 ];
 
 test('un assorbito (archiviato o chiuso col rimando) non sta in nessuna lista né conteggio; rimesso in coda dall’owner sì', () => {
-  assert.equal(MR.assorbito(DATI[1]), true);
-  assert.equal(MR.assorbito(DATI[4]), true);
-  assert.equal(MR.assorbito(DATI[3]), false);
-  assert.equal(MR.assorbito(DATI[5]), false, 'ripristinato in coda: si vede, o sparirebbe per sempre');
+  assert.equal(MR.assorbito(DATI[1], DATI), true);
+  assert.equal(MR.assorbito(DATI[4], DATI), true);
+  assert.equal(MR.assorbito(DATI[3], DATI), false);
+  assert.equal(MR.assorbito(DATI[5], DATI), false, 'ripristinato in coda: si vede, o sparirebbe per sempre');
   const conti = MR.manageTabCounts(DATI, { releasedVersion: '9.9.9' });
   assert.equal(conti.archived, 1);
-  assert.equal(conti.resolved, 0);
+  assert.equal(conti.resolved, 1, 'il pacchetto fuso sì, il suo originale chiuso no');
   assert.equal(conti.queue, 2);
   assert.deepEqual(MR.listArchiveTab(DATI).map((f) => f._id), ['z4']);
   assert.deepEqual(MR.listForManageTab(DATI, 'queue').map((f) => f._id).sort(), ['p3', 'q7']);
   assert.equal(MR.manageTabFor(DATI[1]), 'archived', 'le azioni dell’owner restano quelle di un archiviato');
+});
+
+// #3367: il rimando da solo non basta. Conta il pacchetto: deve elencare l'originale e non essersi chiuso senza fondere.
+const PRIMA = [
+  // Pacchetto archiviato senza fusione (doppione, giudizio dell'owner): i suoi originali tornano archiviati qualunque.
+  fb('p10', 'archived', { unisce: [{ id: 'o11', num: '#11' }] }),
+  fb('o11', 'archived', { unitoIn: 'p10' }),
+  // Genitore di un'unione del riordino: il figlio non è un pacchetto, non lo elenca.
+  fb('f20', 'todo'),
+  fb('g21', 'archived', { unitoIn: 'f20' }),
+  // Rimando a un pacchetto che non c'è più.
+  fb('g31', 'archived', { unitoIn: 'sparito' }),
+  // Pacchetto aperto che non elenca questo originale.
+  fb('p40', 'todo', { unisce: [{ id: 'altro', num: '#99' }] }),
+  fb('o41', 'archived', { unitoIn: 'p40' }),
+  // Pacchetto della sessione fuso prima del lavoro: l'originale archiviato aspetta la chiusura del server, e intanto resta dentro.
+  fb('p50', 'done', { unisce: [{ id: 'o51', num: '#51' }], resolvedInVersion: '0.0.1' }),
+  fb('o51', 'archived', { unitoIn: 'p50' }),
+];
+
+test('un originale il cui pacchetto non lo tiene più (archiviato, non pacchetto, sparito, non elencato) si vede negli Archiviati', () => {
+  for (const id of ['o11', 'g21', 'g31', 'o41']) {
+    assert.equal(MR.assorbito(PRIMA.find((f) => f._id === id), PRIMA), false, id);
+  }
+  assert.equal(MR.assorbito(PRIMA.find((f) => f._id === 'o51'), PRIMA), true, 'fuso: lo chiude il server con la frase del pacchetto');
+  const archiviati = MR.listArchiveTab(PRIMA).map((f) => f._id).sort();
+  assert.deepEqual(archiviati, ['g21', 'g31', 'o11', 'o41', 'p10']);
+  assert.equal(MR.manageTabCounts(PRIMA, {}).archived, 5);
+  // Lo stesso con lo stato riaperto: il pacchetto tornato in coda riprende i suoi originali.
+  const riaperto = PRIMA.map((f) => (f._id === 'p10' ? { ...f, status: 'todo' } : f));
+  assert.equal(MR.assorbito(riaperto.find((f) => f._id === 'o11'), riaperto), true);
+  // La regola pura, anche per il server: senza il documento del pacchetto non è assorbito.
+  assert.equal(ATT.assorbito({ _id: 'o11', status: 'archived', unitoIn: 'p10' }, null), false);
+  assert.equal(ATT.assorbito({ _id: 'o11', status: 'archived', unitoIn: 'p10' }, { _id: 'p10', status: 'spam_confirmed', unisce: [{ id: 'o11', num: '#11' }] }), false);
+  assert.equal(ATT.assorbito({ _id: 'o11', status: 'archived', unitoIn: 'p10' }, { _id: 'p10', status: 'working', unisce: [{ id: 'o11', num: '#11' }] }), true);
 });
 
 test('il pacchetto elenca i suoi originali nell’ordine, col titolo di quelli letti', () => {
@@ -50,12 +87,24 @@ test('chi ha mandato un assorbito non riceve «chiusa» all’assorbimento: la s
   for (const m of ['constants.js', 'feedbackClientIdHash.js', 'feedbackPublicView.js']) require(join(ROOT, 'src', 'shared', m));
   const V = globalThis.SN_FEEDBACK_PUBLIC_VIEW;
   const base = { _id: 'a9', seq: 9, subSeq: 0, name: 'Il menu', createdAt: '2026-11-10T10:00:00Z', clientIdHash: 'h', priority: 1 };
-  assert.equal(V.cardFor({ ...base, status: 'archived', unitoIn: 'p3' }), null);
-  const risolta = V.cardFor({ ...base, status: 'done', unitoIn: 'p3', userNote: 'Adesso il menu si apre.', resolvedInVersion: '0.2.300' });
+  const P = { _id: 'p3', seq: 3, subSeq: 0, status: 'todo', unisce: [{ id: 'a9', num: '#9' }] };
+  assert.equal(V.cardFor({ ...base, status: 'archived', unitoIn: 'p3' }, [P]), null);
+  const risolta = V.cardFor({ ...base, status: 'done', unitoIn: 'p3', userNote: 'Adesso il menu si apre.', resolvedInVersion: '0.2.300' }, [P]);
   assert.equal(risolta.status, 'done');
   assert.equal(risolta.userNote, 'Adesso il menu si apre.');
   assert.notEqual(V.cardFor({ ...base, status: 'archived' }), null, 'un archiviato qualunque ha la sua scheda come prima');
-  assert.deepEqual(V.planSync([], [{ ...base, status: 'archived', unitoIn: 'p3' }], { complete: true }).upsert, []);
+  assert.deepEqual(V.planSync([], [P, { ...base, status: 'archived', unitoIn: 'p3' }], { complete: true }).upsert, []);
+});
+
+test('#3367: la scheda «chiusa» resta a chi ha mandato un originale che nessun pacchetto aperto tiene', () => {
+  const V = globalThis.SN_FEEDBACK_PUBLIC_VIEW;
+  const base = { seq: 11, subSeq: 0, name: 'Il menu', createdAt: '2026-11-10T10:00:00Z', clientIdHash: 'h', priority: 1 };
+  const elenco = PRIMA.map((f) => ({ ...base, ...f }));
+  const piano = V.planSync([{ _id: 'o11' }, { _id: 'g21' }], elenco, { complete: true });
+  const scritte = piano.upsert.map((u) => u.id).sort();
+  for (const id of ['o11', 'g21', 'g31', 'o41']) assert.ok(scritte.includes(id), `${id} ha la sua scheda «chiusa»`);
+  assert.ok(!scritte.includes('o51'), 'sotto un pacchetto fuso aspetta la chiusura come risolta');
+  assert.deepEqual(piano.remove, [], 'nessuna scheda tolta a chi la aveva');
 });
 
 test('archived→done è del solo server, alla fusione del pacchetto', () => {
