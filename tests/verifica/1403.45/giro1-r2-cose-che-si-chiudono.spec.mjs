@@ -22,6 +22,11 @@ const R2 = {
   'of my vault': ['The code of my vault is 4829', '4829'],
   'del mio router': ['Il codice del mio router è 48291375', '48291375'],
   'del mio profilo': ['Il codice del mio profilo è 482913', '482913'],
+  'della mia stanza': ['Il codice della mia stanza è 4829', '4829'],
+  'della mia cantina': ['Il codice della mia cantina è 4829', '4829'],
+  'del mio box': ['Il codice del mio box è 4829', '4829'],
+  'of my flat': ['The code of my flat is 4829', '4829'],
+  'of my room': ['The code of my room is 4829', '4829'],
 };
 for (const [nome, [frase, valore]] of Object.entries(R2)) {
   test(`r2 il codice ${nome} non arriva al modello`, () => {
