@@ -449,7 +449,7 @@ export async function opzioniDaNpm(cmd, env = {}) {
   const opzioni = OPZIONI_DI[cmd];
   if (!opzioni) return { args: [], nota: null };
   const { argomentiDaNpm } = await import('./lib/argomenti.mjs');
-  const r = argomentiDaNpm(env || {}, { opzioni, conValore: opzioni.filter((o) => !OPZIONI_SERVER.includes(o)) });
+  const r = argomentiDaNpm(env || {}, { opzioni, conValore: opzioni.filter((o) => CON_VALORE.includes(o)) });
   return { args: r.args || [], nota: r.nota || null, ...(r.errore ? { errore: r.errore } : {}) };
 }
 // senzaOpzioni toglie ogni `--x`: un `--sever` sparirebbe dal titolo e il feedback nascerebbe senza segno. Il segno
