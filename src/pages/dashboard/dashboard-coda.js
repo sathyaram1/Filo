@@ -109,7 +109,7 @@
     const dopo = ` · ${v.provenienza}`;
     // Un valore scelto dal modello o scritto dall'utente resta nel suo riquadro: ricucito, si leggeva come parola di Filo (#2657).
     const parti = v.frase && global.SN_ESITO.partiDellaRiga(v.parti, v.frase);
-    if (parti) global.SN_FILO_ATTESA.scriviAPezzi(testo, [prima, ...parti, dopo]);
+    if (parti) global.SN_FILO_ATTESA.scriviInRiga(testo, [prima, ...parti, dopo]);
     else testo.textContent = `${prima}${v.frase || 'era già così'}${dopo}`;
     const btn = r.querySelector('.dash-cambio-annulla');
     const stato = r.querySelector('.dash-cambio-stato');
