@@ -84,9 +84,10 @@ test('in un repo vero: finish:check segna, la critica legge; un commit di codice
 
 test('le due strade usano il registro: finish:check lo segna prima e dopo gli unit, la critica lo manda', () => {
   const finish = readFileSync(join(ROOT, 'scripts', 'finish-local.mjs'), 'utf8');
-  assert.match(finish, /segnaUnitDelRamo\(ROOT, shaProvato\);\s*\n\s*if \(!run\(process\.execPath, \[join\(albero\.dir, 'scripts', 'run-unit-tests\.mjs'\)\]/);
+  assert.match(finish, /segnaUnitDelRamo\(ROOT, shaProvato\);\s*\n\s*if \(run\(process\.execPath, \[join\(albero\.dir, 'scripts', 'run-unit-tests\.mjs'\)\][^\n]*\n\s*segnaUnitDelRamo\(ROOT, shaProvato, null\);/);
   assert.match(finish, /segnaUnitDelRamo\(ROOT, puntaProvata, prova\);/);
+  assert.match(finish, /if \(!schermo\.ok && !checkOnly\)/, 'coi soli controlli, senza schermo gli unit girano lo stesso');
   const record = readFileSync(join(ROOT, 'scripts', 'lib', 'dispatch-record.mjs'), 'utf8');
-  assert.match(record, /const unitRossi = unitRossiPerIlVerdetto\(ROOT, shaProvato\);/);
+  assert.match(record, /const unitRossi = unitRossiPerIlVerdetto\(ROOT, shaProvato\);\s*\n\s*if \(unitRossi && unitRossi\.inCorso\) return \{ rejected: true[^\n]*UNIT_IN_CORSO/);
   assert.match(record, /deliverToChannel\('verdict', \{[\s\S]*?\.\.\.\(unitRossi \? \{ unitRossi \} : \{\}\),\s*\}\);/);
 });
