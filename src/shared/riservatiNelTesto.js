@@ -348,7 +348,17 @@ function richieste(l, tutte = false) {
     const testa = l.slice(Math.max(0, m.i - FRASE_MAX), m.i).split('\n').pop();
     // Il punto di domanda conta nell'inciso che nomina la password: «la password è gattonero, tu quando arrivi?» la dà.
     const inciso = INCISO.exec(l.slice(m.j, a));
-    const chiesta = !!((inciso && DOMANDA.test(inciso[0])) || RICHIESTA.test(prima() + l.slice(m.i, a)) || ellittica(testa, riga));
+    // «Password dimenticata?», «la tua password è scaduta?» dicono com'è, come un'etichetta: non chiedono il valore.
+    const S = global.SN_PAVIMENTO && global.SN_PAVIMENTO.SPIEGA;
+    const comE = (w) => S.stato.test(w) || PRESENTA_DATO.has(w);
+    // La prima parola esclude quasi ogni nome senza spezzare tutto il tratto: un testo lungo che ripete il nome costava il doppio.
+    const tratto = l.slice(m.j, a);
+    const w0 = S && (/[\p{L}\p{N}'’]+/u.exec(tratto) || [''])[0];
+    const w0n = w0 && w0.replace(/['’]+$/u, '');
+    const tra = w0 && (!w0n || comE(w0) || comE(w0n)) ? tratto.replace(/[^\p{L}\p{N}]+$/u, '').split(/[^\p{L}\p{N}'’]+/u).filter(Boolean) : [];
+    const dice = S && tra.length && tra.every(comE)
+      && !/\p{L}/u.test(prima().replace(/(?<!\p{L})(?:la|il|mia|tua|sua|my|your|the)(?!\p{L})/gu, ''));
+    const chiesta = !dice && !!((inciso && DOMANDA.test(inciso[0])) || RICHIESTA.test(prima() + l.slice(m.i, a)) || ellittica(testa, riga));
     if (chiesta || (tutte && m.tipo === 'password')) out.push({ inizio: m.i, nome: m.j, fine: a, tipo: m.tipo, chiesta });
   }
   return out;
@@ -585,16 +595,24 @@ const DAVANTI_AL_NOME = "(?:(?:l['’]|(?:la|il|lo|le|the|a|an|una|un|my|your|ou
 // I verbi sono l'elenco condiviso degli annunci, coi modali davanti («dovrebbe essere»): «ecco» e «here» presentano
 // quello che segue. «e» e «sara» senza accento valgono solo per un valore con cifre, simboli o virgolette.
 const VERBI_PRIMA = ANNUNCI.filter((w) => w !== 'ecco' && w !== 'here').map(esc).join('|');
-const PRIMA_DEL_NOME = new RegExp(`(?:^|\\s)(\\S{1,128})[^\\S\\n]+(?:${AVVERBI}[^\\S\\n]+)?`
-  + `(?:(?:(?:${guardiano().MODALI})[^\\S\\n]+)?(?<verbo>${VERBI_PRIMA})(?:[^\\S\\n]+${AVVERBI})?|(?<senzaAccento>e|sara)`
-  + `|(?<come>come|as|als|comme|como))[^\\S\\n]+${DAVANTI_AL_NOME}$`, 'u');
+// Le forme che dopo il nome valgono già, anche prima (#2695.27): «Gatto2024 : è», «— è», «è anche/pure/sia la», «è
+// diventata la», la parola che dice quale («my wifi password», «das WLAN-Passwort») e «cme» per «come».
+const PRIMA_DEL_NOME = new RegExp(`(?:^|\\s)(\\S{1,128})(?:[^\\S\\n]+(?:[:—–-][^\\S\\n]+)?|[^\\S\\n]*[:—–][^\\S\\n]*)(?:${AVVERBI}[^\\S\\n]+)?`
+  + `(?:(?:(?:${guardiano().MODALI})[^\\S\\n]+)?(?<verbo>${VERBI_PRIMA})(?:[^\\S\\n]+(?:${AVVERBI}|anche|pure|sia|also|too|auch|aussi|también|tambem|${CAMBIATA}))*`
+  + `|(?<senzaAccento>e|sara)|(?<come>come|cme|as|als|comme|como))[^\\S\\n]+${DAVANTI_AL_NOME}`
+  + "(?:[\\p{L}\\p{N}][\\p{L}\\p{N}._]{1,24}(?:-|[^\\S\\n]+))?$", 'u');
+// «e» senza accento è anche la congiunzione: «l'utente è mario88 e la password …» lega due cose. Vale per «è» solo in
+// testa alla frase o alla riga, e mai per un'email, un indirizzo o un numero di telefono.
+const NON_DOPO_E = /^(?:[^@\s]+@[^@\s]+|(?:[a-z][a-z0-9+.-]*:\/\/|www\.)\S*|(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?:\/\S*)?|\+?\d[\d .-]{6,})$/u;
 const NOME_DI_ALTRO = new RegExp(`^[^\\S\\n]*-?[^\\S\\n]*(?:${guardiano().PROPRIETA_PASSWORD})(?![\\p{L}\\p{N}])`, 'u');
 // «pass» e «pw» da soli, che menzioni non legge come nomi: prima del nome solo per un valore con cifre o simboli.
 const NOME_CORTO = /(?<![\p{L}\p{N}])(?:pass|pw)(?![\p{L}\p{N}'’-])/gu;
+// «Gatto2024 è il codice del wifi»: il codice della rete è la sua password, come dopo il nome.
+const CODICE_DI_RETE = /(?<![\p{L}\p{N}])codice\s+(?:del(?:la)?|di|per\s+il)\s+(?:wi-?fi|wlan|rete|router|modem)(?![\p{L}\p{N}])/gu;
 // Una parola di sole lettere col verbo conta solo in testa alla frase: dopo un segno, un saluto, un «se» o un «ma».
 // «la cosa che mi manca è la password» è una frase qualunque.
 const APRE_FRASE = /^(?:se|if|ma|but|e|and|però|pero|quindi|poi|ok|sì|si|no|intanto|ricorda|ricordati|remember|nota|ciao|hey|hi|ehi|hello|senti|think|guess|believe|suppose)$/u;
-const NON_UN_VALORE = /^(?:quest[aoie]|quell[aoie]|quale|qual|cosa|che|chi|dove|come|non|ecco|qui|qua|ciò|cio|lei|lui|ess[ao]|tutto|niente|nulla|sol[oa]|soltanto|anche|perché|perche|quando|forse|allora|dunque|quindi|this|that|what|which|here|there|it|nothing|everything|something|who|where|how|why|then|also|only|not|mine|yours|ours|mia|tua|sua|nostra|vostra|loro|davvero|sicuro|beh|però|pero|okay|really|maybe|perhaps|probably|actually|surely|well|cuál|cual|qué|que|cómo|dónde|donde|esto|eso|esta|esa|was|wie|welche[srm]?|dies|quel|quelle|quoi|comment|où|ça|ceci|cela|\p{L}{4,}mente)$/u;
+const NON_UN_VALORE = /^(?:quest[aoie]|quell[aoie]|quale|qual|cosa|che|chi|dove|come|non|ecco|qui|qua|ciò|cio|lei|lui|ess[ao]|tutto|niente|nulla|qualcosa|qualsiasi|qualunque|anything|whatever|someone|anyone|sol[oa]|soltanto|anche|perché|perche|quando|forse|allora|dunque|quindi|this|that|what|which|here|there|it|nothing|everything|something|who|where|how|why|then|also|only|not|mine|yours|ours|mia|tua|sua|nostra|vostra|loro|davvero|sicuro|beh|però|pero|okay|really|maybe|perhaps|probably|actually|surely|well|cuál|cual|qué|que|cómo|dónde|donde|esto|eso|esta|esa|was|wie|welche[srm]?|dies|quel|quelle|quoi|comment|où|ça|ceci|cela|\p{L}{4,}mente)$/u;
 const ARTICOLO = /^(?:il|lo|la|i|gli|le|un|uno|una|del|della|dello|dei|degli|delle|di|da|dal|dalla|al|alla|nel|nella|sul|sulla|con|per|tra|fra|ogni|quel|mio|mia|tuo|tua|suo|sua|nostro|nostra|vostro|vostra|the|an|of|my|your|his|her|our|their|these|those|every|each|any|some)$|^(?:dell|nell|sull|dall|all|un|l|quell)['’]/u;
 const RELATIVO = /^(?:che|chi|cui|which|that|what|who)$/u;
 const METTE = /^(?:us[aoi]|usare|usate|usiamo|usat[aoie]|mett[iao]|mettere|mettete|mess[aoie]|impost[aoi]|impostare|impostat[aoie]|scegl[iao]|scegliere|scelt[aoie]|scriv[iao]|scrivere|inserisc[ia]|inserire|inserit[aoie]|digit[aoi]|digitare|prov[aoi]|provare|use|using|used|set|put|try|choose|chose|chosen|pick|picked|type|enter|entered|benutze|benutzen|verwende|verwenden|nimm|nehmen|setze|setzen|utilise|utiliser|utilisez|mets|mettre|mettez|choisis|choisir|usar|utiliza|utilizar|pon|poner|elige|elegir)$/u;
@@ -605,6 +623,8 @@ function primaDelNome(testo) {
   const nomi = menzioni(l).filter((n) => n.tipo === 'password');
   const visti = new Set(nomi.map((n) => n.i));
   for (const m of l.matchAll(NOME_CORTO)) if (!visti.has(m.index)) nomi.push({ i: m.index, j: m.index + m[0].length, corto: true });
+  for (const m of l.matchAll(CODICE_DI_RETE)) nomi.push({ i: m.index, j: m.index + m[0].length });
+  const S = global.SN_PAVIMENTO && global.SN_PAVIMENTO.SPIEGA;
   for (const n of nomi) {
     if (/credenziali/u.test(l.slice(n.i, n.j)) || NOME_DI_ALTRO.test(l.slice(n.j, n.j + 40))) continue;
     const prima = l.slice(Math.max(0, n.i - 200), n.i);
@@ -617,17 +637,20 @@ function primaDelNome(testo) {
     const virgolette = APRE_VIRGOLETTA.test(m[1]);
     // Dopo una virgola o un punto il verbo apre spesso un'altra frase («dopo il 2024, è la password che…»).
     if (!virgolette && /[.,;:…]$/u.test(m[1]) && !formaDiPassword(nudo)) continue;
+    const testa = prima.slice(0, m.index + m[0].indexOf(m[1]));
+    const grezze = testa.split(/\s+/).filter(Boolean).slice(-2);
+    const inTesta = !grezze.length || /[:,;.!?…]$/u.test(grezze[grezze.length - 1]) || /\n[^\S\n]*$/u.test(testa);
+    if (m.groups.senzaAccento && (!inTesta || NON_DOPO_E.test(v))) continue;
     if (!virgolette && !/[^\p{L}'’]/u.test(nudo)) {
       // Di sole lettere: una parola seguita da un segno chiude la frase («Grazie! è la password che cercavo»).
       if (n.corto || m.groups.senzaAccento || nudo !== v || /[,;:.!?…]$/u.test(m[1])) continue;
-      const testa = prima.slice(0, m.index + m[0].indexOf(m[1]));
-      const grezze = testa.split(/\s+/).filter(Boolean).slice(-2);
       const davanti = grezze.map(pulito);
       const w1 = davanti[davanti.length - 1] || '';
       if (NON_UN_VALORE.test(v) || PONTE.test(v) || AVVII.has(v) || PRESENTA_DATO.has(v) || nomeDiPassword(v)) continue;
+      // Una parola che dice com'è la password («sbagliata è la password»): l'elenco del pavimento, uno per tutti.
+      if (S && (S.stato.test(v) || S.descrive.test(v) || S.nonValore.test(v))) continue;
       if (m.groups.come ? !(METTE.test(w1) || (PONTE.test(w1) && METTE.test(davanti[0] || ''))) : davanti.some((w) => ARTICOLO.test(w))) continue;
       if (m.groups.verbo && RELATIVO.test(w1) && !/^(?:sia|fosse)$/u.test(m.groups.verbo)) continue;
-      const inTesta = !grezze.length || /[:,;.!?…]$/u.test(grezze[grezze.length - 1]) || /\n[^\S\n]*$/u.test(testa);
       if (m.groups.verbo && !inTesta && !APRE_FRASE.test(w1) && !RELATIVO.test(w1) && !AVVII.has(w1)) continue;
     }
     out.push({ valore: v, virgolette });

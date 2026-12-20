@@ -626,7 +626,7 @@ test('una password che è una parola si toglie al suo posto, non dentro le altre
   assert.equal(P.oscura('Password del wifi: casa\nLa casalinga ha le chiavi di casa.'), `Password del wifi: ${S}\nLa casalinga ha le chiavi di casa.`);
   assert.equal(P.oscura('Password: Girasole2024\nRicorda: Girasole2024 vale anche per la posta.'), `Password: ${S}\nRicorda: ${S} vale anche per la posta.`);
   assert.equal(P.oscura('Impostazioni\nPassword\nNotifiche\n\nScegli quali Notifiche ricevere.'), `Impostazioni\nPassword\n${S}\n\nScegli quali Notifiche ricevere.`);
-  assert.equal(P.oscura('Password: Attiva\nAttiva le notifiche'), `Password: ${S}\nAttiva le notifiche`);
+  assert.equal(P.oscura('Password: Leggi\nLeggi le notifiche'), `Password: ${S}\nLeggi le notifiche`);
 });
 
 // La pagina dell'account: la password a puntini è già coperta, e sotto «Modifica» viene il campo dopo.

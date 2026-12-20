@@ -13,8 +13,7 @@ const SOPRA_MAX = 1500;
 const RT = () => globalThis.SN_RISERVATI_TESTO || require('../../shared/riservatiNelTesto.js');
 const PAV = () => globalThis.SN_PAVIMENTO || require('../../shared/pavimento.js');
 
-// Com'è la password, non qual è: «scade», «è sbagliata», «deve contenere», «resta segreta». Con NON_VALORE del pavimento.
-const STATO = /^(?:scad(?:e|ono|rà|ut[aoie])|sbagliat[aoie]|errat[aoie]|corrett[aoie]|debol[ei]|fort[ei]|sicur[aoie]|valid[aoie]|bloccat[aoie]|dimenticat[aoie]|smarrit[aoie]|pers[aoie]|rinnovat[aoie]|resettat[aoie]|reimpostat[aoie]|modificat[aoie]|cambi(?:a|ano|erà|are|at[aoie])|stat[aoie]|funzion(?:a|ano|erà)|dett[aoie]|lung(?:a|o|he|hi)|cort[aoie]|troppo|spesso|essere|ricord(?:o|a|i|iamo|are)|trov(?:i|a|ate|ano)|recuper(?:a|ano|i)|prima|dopo|precedente|non|mai|va|vanno|obbligatori[aoie]|richiest[aoie]|facoltativ[aoie]|temporane[aoie]|provvisori[aoie]|segret[aoie]|divers[aoie]|salvat[aoie]|inserit[aoie]|scritt[aoie]|personal[ei]|unic[aoie]|privat[aoie]|nascost[aoie]|blocc(?:a|ano)|serv(?:e|ono|irà)|contien[ei]|conten(?:ere|gono)|avere|hanno|devono|possono|viene|vengono|rest(?:a|ano)|riman(?:e|gono)|divent(?:a|ano|erà)|entrare|accedere|inserir(?:e|la)|scriver(?:e|la)|usar(?:e|la)|sceglier(?:e|la)|digitar(?:e|la)|cambiarla|dirl[ao]|convien[ei]|tentativ[oi]|clicca|premi|tocca|click|tutto|tuttora|case|sensitive|expire[sd]?|wrong|incorrect|invalid|weak|strong|changed|forgotten|lost|works?|too|short|long|often|not|never|before|previous|required|must|contain)$/;
+// Com'è la password, non qual è («scade», «è sbagliata»): l'elenco è del pavimento (SPIEGA.stato), uno per frasi e celle.
 // I verbi di cambio («aggiornata», «rimasta», «became») sono quelli del guardiano, un elenco solo (#1403.67).
 let cambio = null;
 const CAMBIO = () => cambio || (cambio = ((G) => new RegExp(`^(?:${G.CAMBI}|${G.PARTICIPI}|${G.PASSATI})$`, 'iu'))(
@@ -64,8 +63,8 @@ function coperte(parole) {
     if (annuncio(i)) catena = -1;
     const w = p[i];
     const sola = pezzoDi[i] !== null && lunghezza.get(pezzoDi[i]) === 1;
-    if (STATO.test(w) || CAMBIO().test(w) || (S &&(S.descrive.test(w) || S.nonValore.test(w)))
-      || (!sola && (QUANDO.test(w) || (S && (S.tempo.test(w) || S.misura.test(w)))))) out[i] = true;
+    if (S.stato.test(w) || CAMBIO().test(w) || S.descrive.test(w) || S.nonValore.test(w)
+      || (!sola && (QUANDO.test(w) || S.numero.test(w) || S.tempo.test(w) || S.misura.test(w)))) out[i] = true;
     if (APOSTROFATA.test(w) && (i === catena || !/^l['’]/.test(w))) { out[i] = true; if (i === catena) catena = i + 1; continue; }
     if (LUOGO.test(w) || (DI.test(w) && (i === catena || (i > 0 && S && S.descrive.test(p[i - 1]))))) {
       out[i] = true;
@@ -74,8 +73,73 @@ function coperte(parole) {
       i = fine - 1;
     }
   }
+  fuoriDalPosto(p, out, annuncio);
   coperteDi.set(parole, out);
   return out;
+}
+
+// Il posto del valore (#2695.6): dopo l'annuncio, o subito dopo il nome, la prima parola che non descrive la password.
+// Lì un pronome o una negazione dicono che la frase spiega («la sa Marco», «ti arriva per email»), e fino al prossimo
+// annuncio nessuna parola è il valore; così un aggettivo o un participio che il dizionario conosce («è complessa»). Una
+// preposizione copre il suo luogo, una parola («è in cucina»); dopo, una parola che il dizionario conosce lo continua
+// («nel foglio Excel»), una che non conosce è il valore («sul retro gattonero», «tra 30 giorni gattonero»).
+// Dopo il valore una congiunzione riapre il posto: un'alternativa («gattonero oppure tramonto») è un valore, un verbo col
+// pronome («ma cambiala», «e segnatela») chiude.
+// Subito dopo il nome o un verbo di cambio «in», «a», «to», «con» no: «ho cambiato la password in gattonero» lo presenta.
+const PREPOSIZIONE = /^(?:in|a|ad|to|con|with|da|entro|verso|tra|fra|at|by|via|into|within|until|from|al|allo|alla|ai|agli|alle|col|coi)$/u;
+const CHIUSA = /^(?:ti|ci|si|mi|vi|ce|ne|te|me|se|gli|glie\p{L}*|non|not|mai|never|no)$/u;
+const AMBIGUA_DOPO_IL_NOME = /^(?:in|a|ad|to|con|with)$/u;
+const CONGIUNZIONE = /^(?:ma|però|pero|e|ed|o|oppure|but|and|or|then|poi|quindi|perché|perche|because|so)$/u;
+const PRONOME_DOPO_IL_NOME = /^(?:la|lo|le|li|l['’]\p{L}*)$/u;
+const PASSIVO = /^(?:stat[oaie]|been|été|sido|worden)$/u;
+const AUSILIARE = /^(?:has|have|had|is|was|are|were|be|being|got|gets|ha|ho|hai|hanno|abbiamo|avete|era|sono|sarà|viene|vengono|venne)$/u;
+const PARTICIPIO = /^\p{L}{2,}(?:[aiu]t[oaie]|ed)$/u;
+const CON_PRONOME = /^\p{L}{3,}(?:[aei]l[aoie]|rl[aoie])$/u;
+const MODO = /^(?:fretta|tempo|anticipo|ritardo|corso|attesa|automatico|chiaro)$/u;
+let salta = null;
+// Il lessico della richiesta in corso (lessicoPer), o null: senza dizionario vale la regola stretta.
+let lessico = null;
+function fuoriDalPosto(p, out, annuncio) {
+  const G = globalThis.SN_GUARDIANO_STATICO;
+  if (!salta && G) salta = new RegExp(`^(?:${G.AVVERBI}|${G.AVVERBIO}|${G.MODALI})$`, 'u');
+  let posto = 'attesa';
+  let annunciato = false;
+  let passivo = false;
+  let cambiata = false;
+  let luogo = false;
+  for (let i = 0; i < p.length; i++) {
+    const w = p[i];
+    const dopoUnCambio = cambiata;
+    cambiata = false;
+    if (RT().PRESENTA_DATO.has(w)) { posto = 'attesa'; annunciato = true; luogo = false; continue; }
+    if (annuncio(i)) { posto = 'attesa'; annunciato = true; luogo = false; }
+    if (posto === 'chiuso') { out[i] = true; continue; }
+    if (posto === 'valore') {
+      if (CONGIUNZIONE.test(w)) { out[i] = true; posto = 'attesa'; }
+      continue;
+    }
+    if (CON_PRONOME.test(w) && CONGIUNZIONE.test(p[i - 1] || '')) { out[i] = true; posto = 'chiuso'; continue; }
+    if (luogo) {
+      if (DETERMINA.test(w) || DI.test(w) || /\d/.test(w)) { out[i] = true; continue; }
+      if (luogo === 'testa' || out[i]) { out[i] = true; luogo = 'dopo'; continue; }
+      if (lessico && lessico.conosce(w)) { out[i] = true; posto = 'chiuso'; continue; }
+      luogo = null;
+    }
+    if (/\d/.test(w)) { posto = 'valore'; continue; }
+    const dopo = p[i + 1] || '';
+    // «è diventata gattonero», «è stata cambiata in gattonero»: il verbo di cambio annuncia il valore, non lo descrive.
+    if (PASSIVO.test(w)) { passivo = true; continue; }
+    if (CAMBIO().test(w)) { annunciato = true; cambiata = true; continue; }
+    const ambigua = AMBIGUA_DOPO_IL_NOME.test(w) && !MODO.test(dopo);
+    if (ambigua && (!annunciato || dopoUnCambio)) continue;
+    if (LUOGO.test(w) || PREPOSIZIONE.test(w)) { out[i] = true; luogo = 'testa'; continue; }
+    const chiude = CHIUSA.test(w) || (!annunciato && PRONOME_DOPO_IL_NOME.test(w)) || (passivo && PARTICIPIO.test(w))
+      || (PARTICIPIO.test(w) && (CHIUSA.test(dopo) || PREPOSIZIONE.test(dopo) || LUOGO.test(dopo))) || (lessico && lessico.descrive(w));
+    if (chiude) { out[i] = true; posto = 'chiuso'; continue; }
+    if (out[i] || DETERMINA.test(w) || DI.test(w) || AUSILIARE.test(w) || (salta && salta.test(w))) continue;
+    if (w.length < 3) { out[i] = true; posto = 'chiuso'; continue; }
+    posto = 'valore';
+  }
 }
 function spiega(parole, k) {
   if (!PAV().SPIEGA || !RT().PRESENTA_DATO) return false;
@@ -181,9 +245,74 @@ function pezziOscurati(pezzi, campo, campoDa, sopra = '') {
   return { pezzi: out, valori };
 }
 
+// Il dizionario di Filo dice quali parole di una frase sulla password sono aggettivi o participi (#2695.6): una parola
+// che conosce, col superlativo («complessissima») o col verbo («cifrare») che conosce, descrive. «tramonto», «patata» no.
+const NOMINA_UNA_PASSWORD = /pass|pw|parola|chiave|codice|kennwort|wort|mot de|contrase|senha|has[łl]o/i;
+const PAROLE_MAX = 2000;
+const ATTESA_MAX_MS = 300;
+// Il superlativo scritto («lunghissima») e un participio inglese irregolare («stolen») descrivono da soli; in inglese il
+// superlativo è in -est («simplest»: «gardenest» no, mentre «-er» farebbe passare «gardener»), il participio -ed ha il verbo.
+const DESCRIVE_DA_SOLA = /^(?:\p{L}{3,}issim[oaie]|stolen|written|broken|taken|given|shown|chosen|hidden|frozen|gotten|beaten|spoken|known|seen|done|gone|sent|kept|found|told|sold|held|left|made|stuck|caught|bought)$/u;
+function formeDescrittive(w) {
+  const out = DESCRIVE_DA_SOLA.test(w) ? [w] : [];
+  const m = /^(\p{L}{2,})([aoie])$/u.exec(w);
+  if (m) {
+    const r = m[1].endsWith('i') ? m[1].slice(0, -1) : m[1];
+    const v = m[2] === 'e' ? 'o' : m[2];
+    out.push(`${r}issim${v}`);
+    if (/[cg]$/.test(r)) out.push(`${r}hissim${v}`);
+    const p = /^(\p{L}{2,})([aiu])t[aoie]$/u.exec(w);
+    if (p) out.push(p[1] + { a: 'are', i: 'ire', u: 'ere' }[p[2]]);
+    // Il participio in -so col verbo in -dere («condivisa», «chiusa»); «casa» e «rosa» sono troppo corte per contare.
+    const s = /^(\p{L}{3,})s[aoie]$/u.exec(w);
+    if (s && w.length >= 6) out.push(`${s[1]}dere`);
+  }
+  if (/^[a-z]+$/.test(w)) {
+    const y = /^(\p{L}{2,}[^aeiou])y$/u.exec(w);
+    out.push(y ? `${y[1]}iest` : w.endsWith('e') ? `${w}st` : `${w}est`);
+    if (/[^aeiou][aeiou][bdgmnpt]$/.test(w)) out.push(`${w}${w.slice(-1)}est`);
+    const ed = /^(\p{L}{2,})ed$/u.exec(w);
+    if (ed) {
+      out.push(ed[1], `${ed[1]}e`);
+      if (/(\p{L})\1$/u.test(ed[1])) out.push(ed[1].slice(0, -1));
+      if (ed[1].endsWith('i')) out.push(`${ed[1].slice(0, -1)}y`);
+    }
+  }
+  return out;
+}
+const testiDellaRichiesta = (p) => [p.prima, p.nuovo, p.dopo, p.campo, p.sopra, p.contesto && p.contesto.prima,
+  p.contesto && p.contesto.dopo, p.luogo && p.luogo.conversazione, p.luogo && p.luogo.titolo,
+  ...(Array.isArray(p.candidati) ? p.candidati.map((c) => c && c.pezzo) : [])].filter((t) => typeof t === 'string');
+// `sbagliate(parole)` → Promise di booleani (dizionarioDiFilo.js); null se il testo non nomina una password o il
+// dizionario non risponde in tempo: lì vale la regola stretta.
+async function lessicoPer(payload, { sbagliate = null, attesaMaxMs = ATTESA_MAX_MS } = {}) {
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const tutto = testiDellaRichiesta(p).join('\n');
+  if (!NOMINA_UNA_PASSWORD.test(tutto)) return null;
+  const forme = new Map();
+  for (const w of new Set(tutto.toLowerCase().match(/\p{L}{4,}/gu) || [])) {
+    if (forme.size >= PAROLE_MAX) break;
+    forme.set(w, formeDescrittive(w));
+  }
+  if (!forme.size) return null;
+  const chiedi = [...new Set([...forme.keys(), ...[...forme.values()].flat()])];
+  const domanda = sbagliate || ((x) => require('./dizionarioDiFilo').sbagliate(x));
+  let timer = null;
+  const scaduto = new Promise((ok) => { timer = setTimeout(() => ok(null), attesaMaxMs); if (timer.unref) timer.unref(); });
+  const r = await Promise.race([Promise.resolve().then(() => domanda(chiedi)).catch(() => null), scaduto]);
+  clearTimeout(timer);
+  if (!Array.isArray(r) || r.length !== chiedi.length) return null;
+  const nota = new Set(chiedi.filter((_, i) => !r[i]));
+  return { descrive: (w) => nota.has(w) && (forme.get(w) || []).some((f) => nota.has(f)), conosce: (w) => nota.has(w) };
+}
+
 // Le parti di una richiesta del correttore che portano testo: quello del campo, i candidati, la pagina intorno. Il campo
-// intero e il testo sopra servono solo qui: non partono.
-function richiestaSenzaRiservati(payload) {
+// intero e il testo sopra servono solo qui: non partono. `lessico` (lessicoPer) dice quali parole descrivono.
+function richiestaSenzaRiservati(payload, { lessico: conLessico = null } = {}) {
+  lessico = conLessico;
+  try { return senzaRiservati(payload); } finally { lessico = null; }
+}
+function senzaRiservati(payload) {
   const p = payload && typeof payload === 'object' ? payload : {};
   const out = { ...p };
   delete out.campo;
@@ -223,4 +352,4 @@ function richiestaSenzaRiservati(payload) {
 
 const formeLibere = (testo) => RT().formeLibere(testo);
 
-module.exports = { SEGNAPOSTO, oscura, pezziOscurati, richiestaSenzaRiservati, formeLibere };
+module.exports = { SEGNAPOSTO, oscura, pezziOscurati, richiestaSenzaRiservati, lessicoPer, formeLibere };
