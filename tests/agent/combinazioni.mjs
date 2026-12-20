@@ -32,9 +32,9 @@ export function leggiTasto(testo, piattaforma = process.platform) {
   const c = l.tasto;
   const lettera = /^[a-z]$/.test(c);
   const cifra = /^[0-9]$/.test(c);
-  const funzione = /^f([1-9]|1[0-9]|2[0-4])$/.test(c);
-  // Un nome che Filo non riconosce (MediaPlayPause) resta scritto com'era.
-  const nome = NOMI_DOM[c] || (funzione ? c.toUpperCase() : [...c].length === 1 ? c : l.scritto);
+  // Per i tasti con un nome il codice del DOM è anche il nome di Playwright. Uno che Filo non riconosce
+  // (MediaPlayPause) resta scritto com'era.
+  const nome = T.codiceDelNome(c) || ([...c].length === 1 ? c : l.scritto);
   const key = lettera ? (mod.shift ? c.toUpperCase() : c) : nome === 'Space' ? ' ' : nome;
   const code = lettera ? `Key${c.toUpperCase()}` : cifra ? `Digit${c}` : CODICI_SEGNI[c] || nome;
   const playwright = [mod.control && 'Control', mod.meta && 'Meta', mod.alt && 'Alt', mod.shift && 'Shift', lettera ? key : nome].filter(Boolean).join('+');
