@@ -381,6 +381,7 @@ export async function run() {
     num: w.num || '',
     branch: w.branch || '',
     ramoLegato: w.role === 'new-work' && w.payload && typeof w.payload.ramoLegato === 'string' ? w.payload.ramoLegato : '',
+    daCapoMs: w.role === 'new-work' && w.payload && w.payload.daCapo ? Number(w.payload.daCapo.atMs) || 0 : 0,
   };
   if (bucket.id) {
     // Lo stato locale resta il ripiego quando il server non risponde: si
