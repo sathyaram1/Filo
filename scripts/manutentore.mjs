@@ -1939,7 +1939,17 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
       const r = await tutteLeSchede(cred, { deposito });
       return esito(r, (x) => x.schede.map((s) => rigaSchedaServer(s)).join('\n') || (deposito ? 'Nessuna scheda aperta.' : 'Nessuna scheda in programma (--deposito per tutte le aperte).'));
     }
-    case 'leggi': { const r = await chiama(cred, 'leggi', { numero: numeroDi(arg) }); if (r.ok === false) return esito(r); stampaJson(r); return 0; }
+    case 'leggi': {
+      const breve = argv.includes('--breve');
+      const numero = argv.slice(1).find((a) => !a.startsWith('--'));
+      if (!numero) { console.error(USO); return 1; }
+      const r = await chiama(cred, 'leggi', { numero: numeroDi(numero), ...(breve ? { breve: true } : {}) });
+      if (r.ok === false) return esito(r);
+      // Un server di prima di #3347 ignora la richiesta e dà tutto: lo si dice, non si spaccia per breve.
+      if (breve && !r.breve) console.error('AVVISO: il server non conosce ancora la lettura breve: questa è la lettura intera.');
+      stampaJson(r);
+      return 0;
+    }
     case 'rapporti': {
       const q = richiestaRapporti(argv);
       const r = q.tutte ? await tutteLePagine((d) => chiama(cred, 'rapporti', d), q.dati) : await chiama(cred, 'rapporti', q.dati);
