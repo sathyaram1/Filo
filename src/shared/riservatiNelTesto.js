@@ -522,7 +522,7 @@ function chiusa(l, r) {
     const chi = chiParla(riga);
     if (chi !== null && CHI_SCRIVE.has(chi)) return dopo(i + 1);
     if (chi !== null && chi === richiedente) continue;
-    const parole = (chi === null ? riga : riga.replace(PARLA, '')).split(/\s+/).filter(Boolean);
+    const parole = senzaChiParla(riga).split(/\s+/).filter(Boolean);
     if (parole.length <= 4 && parole.some((w) => formaDiPassword(pulito(w)))) return dopo(i + 1);
     const dato = portaIlDato(riga, r.tipo, true);
     if (dato === true || (dato === 'debole' && confermata(i + 1))) return dopo(i + 1);
