@@ -506,6 +506,12 @@
   const ETICHETTA_DI_UNA_SIGLA = /(?<![\p{L}])(?:modell[oi]|models?|prodott[oi]|products?|articol[oi]|seriale|serial|sku)(?![\p{L}])/iu;
   // Il PIN e il PUK detti per nome non sono mai una sigla da comprare (#3346).
   const DICE_IL_PIN = new RegExp(`^(?:pin|puk|${NOMI_DEL_PIN})`, 'i');
+  const perUnAcquisto = (riga, dove, z, m) => {
+    const dopo = z.slice(m.index + m[0].length);
+    if (DA_COMPRARE.test(dopo.slice(0, 80))) return true;
+    const fine = (dove < 0 ? 0 : dove) + m.index + m[0].length;
+    return PER_UN_ACQUISTO.test(riga.slice(fine, fine + 160)) || (dove > 0 && PER_UN_ACQUISTO.test(riga.slice(Math.max(0, dove - 160), dove)));
+  };
   const ESADECIMALE = /^0x[0-9a-f]+$/i;
   // Il blocco schermo di Android («codice di blocco schermo», «schermata di blocco») è lo stesso sblocco.
   // «Il codice del blocco try» è un pezzo di programma: il blocco conta col «di» o con lo schermo.
