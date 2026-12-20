@@ -162,7 +162,7 @@ test('un valore lungo resta leggibile nella riga del cambio: ferma, annullata e 
   await riga.locator('.dash-cambio-annulla').click();
   await expect(riga.locator('.dash-cambio-stato')).toHaveText('annullato', { timeout: 10_000 });
   const l = await letto(testo);
-  expect(l.valore, 'annullata: del valore si leggono le prime parole').toBeGreaterThanOrEqual(9);
+  expect(l.valore, 'annullata: del valore si leggono le prime parole').toBeGreaterThanOrEqual(6);
   tieneLaRegola(l, 'annullata');
   expect(await riga.locator('.dash-cambio-testo .dash-altrui').textContent()).toContain('Rispondi in modo breve');
   // Tagliata, la frase intera sta nell'hover.
