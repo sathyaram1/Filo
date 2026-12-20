@@ -4,6 +4,8 @@
 
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const { safeFetch } = require('./safe-fetch');
 const { tipoImmagine } = require('./iconaScheda');
 const Copie = require('./copieIcone');
