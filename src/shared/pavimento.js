@@ -940,7 +940,7 @@
   function valorePassword(grezzo, { forma = false } = {}) {
     const v = finoAllaFrase(testo(grezzo).trim().replace(TESTA_VALORE, '')).replace(CODA_VALORE, '');
     const prima = SEGNO_DI_FRASE(v.split(/\s/)[0]);
-    if (v.length < 3 || v.startsWith('[') || NON_VALORE.test(prima) || STATO.test(prima) || DESCRIVE.test(prima) || CODICE_SORGENTE.test(v) || NOME_DI_TIPO.test(v)) return '';
+    if (v.length < 3 || v.startsWith('[') || NON_VALORE.test(prima) || STATO.test(prima) || DESCRIVE.test(prima) || CODICE_SORGENTE.test(v) || NOME_DI_TIPO.test(v) || INTERRUTTORE.test(v)) return '';
     if (forma && SENZA_FORMA(v)) return '';
     return v;
   }
