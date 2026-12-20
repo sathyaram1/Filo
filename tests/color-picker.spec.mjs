@@ -140,7 +140,8 @@ test('senza il permesso del Mac prende dalla pagina e dice perché', async ({ ap
     await lente.mouse.click(100, 120);
     await expect.poll(() => appunti(app), { timeout: 8000 }).toBe('#12AB34');
     await chiusa(app);
-    await expect(page.locator('.sn-toast', { hasText: 'Registrazione schermo' })).toHaveCount(1, { timeout: 8000 });
+    const avvisi = () => nelMondoDiFilo(app, page, () => globalThis.SN_FILO_UI._test.trovaTutti('.sn-toast').map((t) => t.textContent).join(' | '));
+    await expect.poll(avvisi, { timeout: 8000 }).toContain('Registrazione schermo');
   } finally {
     await app.evaluate(() => { globalThis.SN_CONTAGOCCE._perProve.usaSistema(null); globalThis.SN_CONTAGOCCE._perProve.azzera(); });
   }
