@@ -105,15 +105,26 @@
     const [prima, seconda] = LINGUE.map((l) => [l, conta[l] || 0]).sort((a, b) => b[1] - a[1]);
     return prima[1] >= minimo && prima[1] >= 2 * (seconda ? seconda[1] : 0) ? prima[0] : null;
   }
-  function linguaDi(testo) {
+  function contaSpie(testo) {
     const conta = {};
     for (const { parola } of parole(testo)) {
       const p = parola.replace(/’/g, "'").toLowerCase();
       const l = LINGUE.find((x) => SPIE[x].has(p) || SEGNI[x].test(p));
       if (l) conta[l] = (conta[l] || 0) + 1;
     }
-    return vince(conta, 2);
+    return conta;
   }
+  function linguaDi(testo) {
+    return vince(contaSpie(testo), 2);
+  }
+  function somma(conti) {
+    const out = {};
+    for (const c of conti) for (const l in c) out[l] = (out[l] || 0) + c[l];
+    return out;
+  }
+  // I conti delle frasi dei testi chiesti per ultimi: a ogni tasto cambia una frase sola, e un documento di migliaia di
+  // paragrafi riletto per intero bloccava la pagina (#810.26). Tre generazioni: chi chiede alterna testi diversi.
+  let frasiViste = [];
   const base = (lingua) => {
     const l = String(lingua || '').toLowerCase().split(/[-_]/)[0];
     return LINGUE.includes(l) ? l : null;
