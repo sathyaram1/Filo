@@ -150,13 +150,13 @@
   // Le carte che non pagano e non sbloccano niente: il loro codice serve a compilare un modulo o a raccogliere punti, e
   // un PIN detto per nome resta un PIN (#2678.28). Si riconosce la carta che paga, non l'elenco delle altre (#3346):
   // «la carta», «la carta di credito», «la carta Revolut», «la carta di mia madre» pagano; «la carta Coop» no.
-  const CHE_PAGA = '(?:di\\s+(?:credito|debito|pagamento)|prepagat|bancomat|bancari|ricaricabil|contactless|virtual|fisic|nuov|vecchi'
-    + '|attual|principal|solit|stess|prima|second|altr[ae]|regalo|che|con|è|e|ed|o|non|ha|mi|ti|ci|si|ora|adesso|sempre|ancora|quando'
-    + '|se|ma|per\\s+(?:pagar|prelev)|(?:di|del|della|dello)\\s+(?:mi[oa]|tu[oa]|su[oa]|nostr|vostr|lor|banca|conto|mamma|madre|padre|pap'
-    + '|moglie|marito|figli|nonn|fratell|sorell|zi[oa]|compagn|ragazz|amic)|visa|master|maestro|amex|american|postepay|revolut|n26|hype'
-    + '|paypal|satispay|intesa|unicredit|fineco|bnl|bper|ing|widiba|mediolanum|credem|nexi|cartasi|diners|discover|jcb|unionpay|bpm|mps'
-    + '|poste|cr[ée]dit|debit)';
-  const CARTA_CHE_NON_PAGA_IT = new RegExp(`\\bcart[ae]\\s+(?!${CHE_PAGA}(?![\\p{L}]))(?:d['’]\\s*\\p{L}|(?:di|del|della|dello|dei|delle|degli|da|per)\\s+\\p{L}|\\p{L}{2,})`, 'iu');
+  const CHE_PAGA = '(?:(?:di\\s+(?:credito|debito|pagamento)|bancomat|contactless|prima|altr[ae]|regalo|che|con|è|e|ed|o|non|ha|mi|ti|ci'
+    + '|si|ora|adesso|sempre|ancora|quando|se|ma|visa|maestro|amex|postepay|revolut|n26|hype|paypal|satispay|intesa|unicredit|fineco|bnl'
+    + '|bper|ing|widiba|mediolanum|credem|nexi|cartasi|diners|discover|jcb|unionpay|bpm|mps|poste|cr[ée]dit|debit)(?![\\p{L}\\p{N}])'
+    + '|prepagat|bancari|ricaricabil|virtual|fisic|nuov|vecchi|attual|principal|solit|stess|second|master|american|per\\s+(?:pagar|prelev)'
+    + '|(?:di|del|della|dello)\\s+(?:(?:mi[oa]|tu[oa]|su[oa]|banca|conto|mamma|madre|padre|moglie|marito|zi[oa])(?![\\p{L}])|nostr|vostr'
+    + '|lor|pap|figli|nonn|fratell|sorell|compagn|ragazz|amic))';
+  const CARTA_CHE_NON_PAGA_IT = new RegExp(`\\bcart[ae]\\s+(?!${CHE_PAGA})(?:d['’]\\s*\\p{L}|(?:di|del|della|dello|dei|delle|degli|da|per)\\s+\\p{L}|\\p{L}{2,})`, 'iu');
   // «la carta di Marco» è di una persona: paga.
   const CARTA_DI_QUALCUNO = /\b[Cc]art[ae]\s+(?:di|del)\s+\p{Lu}\p{Ll}/u;
   const CARTA_CHE_NON_PAGA_EN = /\b(?:id|identity|loyalty|fidelity|playing|boarding|library|student|membership|rewards?|loyalty|fuel|club)\s+cards?\b/i;
