@@ -1,5 +1,6 @@
 // Verifica #2750, giro 1: «Riprova» con un errore di rete (non i crediti), e un Riprova che fallisce di nuovo e poi
 // riesce, nell'Aiuto, nel riquadro e nella home dal tasto destro. La risposta arriva, la domanda resta una.
+// La rete caduta si ritenta già da sola una volta: la prova la fa cadere finché non dice basta.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
@@ -15,7 +16,7 @@ async function prepara(app) {
       models: { [A.HELP]: 'deepseek-flash', [A.FILO_CHAT]: 'deepseek-flash', [A.EXPLAIN_DEEP]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
-    globalThis.__guasti = 0;
+    globalThis.__rotta = false;
     globalThis.__mie = 0;
     const risposta = (messages) => {
       const tutto = JSON.stringify(messages || []);
@@ -23,11 +24,8 @@ async function prepara(app) {
       if (tutto.includes('preparare la dashboard')) return '{"message":"","suggestions":[]}';
       const mia = !!globalThis.__bersaglio && tutto.includes(globalThis.__bersaglio);
       if (mia) globalThis.__mie += 1;
-      if (mia && globalThis.__guasti > 0) {
-        globalThis.__guasti -= 1;
-        // Rete caduta: nessuno stato HTTP, il messaggio di Node.
-        throw new TypeError('fetch failed');
-      }
+      // Rete caduta: nessuno stato HTTP, il messaggio di Node.
+      if (mia && globalThis.__rotta) throw new TypeError('fetch failed');
       if (sistema.includes('# Protocollo di risposta')) return JSON.stringify({ text: 'Eccola, finalmente.', status: 'done' });
       return 'Eccola, finalmente.';
     };
@@ -43,28 +41,27 @@ async function prepara(app) {
     };
   });
 }
-const guasti = (app, n, testo) => app.evaluate((_, [k, t]) => { globalThis.__guasti = k; globalThis.__bersaglio = t; globalThis.__mie = 0; }, [n, testo]);
+const rete = (app, rotta, testo) => app.evaluate((_, [r, t]) => { globalThis.__rotta = r; if (t) globalThis.__bersaglio = t; }, [rotta, testo]);
+const mie = (app) => app.evaluate(() => globalThis.__mie);
 
-test('Aiuto: rete caduta due volte, Riprova fallisce e il secondo Riprova risponde', async ({ app, openTab }) => {
+test('Aiuto: rete caduta, il Riprova fallisce di nuovo, il secondo dal tasto destro risponde', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   await prepara(app);
   const editor = await openTab('filo://editor/editor.html');
   await editor.waitForSelector('#doc');
   await apriAiuto(app, editor);
-  await guasti(app, 2, 'riassumi il documento');
+  await rete(app, true, 'riassumi il documento');
   await chiediAllAiuto(editor, 'riassumi il documento');
   const errore = editor.locator('.sn-sidebar-msg-assistant.sn-sidebar-msg-error');
   await expect(errore).toHaveCount(1, { timeout: 30_000 });
   await expect(editor.locator('.sn-sidebar-riprova')).toBeVisible();
+  const prima = await mie(app);
   await editor.locator('.sn-sidebar-riprova').click();
-  // Fallisce di nuovo: un errore solo a schermo, col suo Riprova nuovo.
-  await expect.poll(() => app.evaluate(() => globalThis.__guasti), { timeout: 30_000 }).toBe(0);
-  for (const ms of [1000, 5000, 15000]) {
-    await editor.waitForTimeout(ms);
-    console.log('DEBUG', ms, await app.evaluate(() => globalThis.__mie), JSON.stringify(await editor.locator('.sn-sidebar').first().innerText().catch((e) => String(e))));
-  }
+  // Rifatta e caduta di nuovo: un errore solo a schermo, col suo Riprova nuovo.
+  await expect.poll(() => mie(app), { timeout: 30_000 }).toBeGreaterThan(prima);
   await expect(errore).toHaveCount(1, { timeout: 30_000 });
   await expect(editor.locator('.sn-sidebar-riprova')).toHaveCount(1, { timeout: 30_000 });
+  await rete(app, false);
   await errore.click({ button: 'right' });
   await menuDi(editor).voce('Riprova').first().click();
   await expect(editor.locator('.sn-sidebar-msg-assistant', { hasText: 'Eccola, finalmente.' })).toBeVisible({ timeout: 30_000 });
@@ -73,12 +70,12 @@ test('Aiuto: rete caduta due volte, Riprova fallisce e il secondo Riprova rispon
   await expect(editor.locator('.sn-sidebar-msg-user')).toHaveCount(1);
 });
 
-test('riquadro: rete caduta due volte, il Riprova sotto il secondo errore risponde', async ({ app, openTab }) => {
+test('riquadro: rete caduta, il Riprova fallisce di nuovo, il secondo risponde', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await prepara(app);
   const page = await openTab('filo://newtab/');
   await page.waitForFunction(() => !!window.SN_POPUP?.openStreaming, null, { timeout: 8000 });
-  await guasti(app, 2, 'gatto nero');
+  await rete(app, true, 'gatto nero');
   await page.evaluate(() => {
     window.SN_POPUP.openStreaming({
       action: window.SN_CONST.ACTIONS.EXPLAIN_DEEP,
@@ -89,9 +86,11 @@ test('riquadro: rete caduta due volte, il Riprova sotto il secondo errore rispon
   });
   const errore = page.locator('.sn-popup .sn-msg-assistant.sn-msg-error');
   await expect(errore).toHaveCount(1, { timeout: 20_000 });
+  const prima = await mie(app);
   await errore.locator('.sn-msg-riprova').click();
-  await expect.poll(() => app.evaluate(() => globalThis.__guasti), { timeout: 20_000 }).toBe(0);
+  await expect.poll(() => mie(app), { timeout: 20_000 }).toBeGreaterThan(prima);
   await expect(errore.locator('.sn-msg-riprova')).toHaveCount(1, { timeout: 20_000 });
+  await rete(app, false);
   await errore.locator('.sn-msg-riprova').click();
   await expect(page.locator('.sn-popup .sn-msg-assistant')).toHaveCount(1);
   await expect(page.locator('.sn-popup .sn-msg-assistant')).toContainText('Eccola, finalmente.', { timeout: 20_000 });
@@ -103,11 +102,12 @@ test('home: rete caduta, Riprova dal tasto destro sulla bolla d’errore rispond
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await prepara(app);
   const page = await home(app);
-  await guasti(app, 1, 'quanto dista la luna?');
+  await rete(app, true, 'quanto dista la luna?');
   await page.locator('#input').fill('quanto dista la luna?');
   await page.locator('#sendBtn').click();
   const errore = page.locator('.dash-bubble-filo', { has: page.locator('.dash-bubble-actions') });
-  await expect(errore).toBeVisible({ timeout: 20_000 });
+  await expect(errore).toBeVisible({ timeout: 30_000 });
+  await rete(app, false);
   await errore.click({ button: 'right' });
   await menuDi(page).voce('Riprova').first().click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Eccola, finalmente.' })).toBeVisible({ timeout: 20_000 });
