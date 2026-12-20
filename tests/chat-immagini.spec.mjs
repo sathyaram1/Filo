@@ -305,15 +305,6 @@ test('una foto della risposta trascinata nel campo della chat diventa un allegat
   await page.screenshot({ path: 'tests/.shots/3358-foto-trascinata-nel-campo.png' }).catch(() => {});
 });
 
-test('un sito non legge le copie delle foto di Filo, nemmeno chiedendo l\'immagine trascinata', async ({ app }) => {
-  const r = await app.evaluate(async () => {
-    const T = require('./immagineTrascinata');
-    return T.scarica('filo://icone/' + 'a'.repeat(40) + '.png', null, { perUnSito: { credenziali: 'omit' } });
-  }).catch(async () => null);
-  // Il modulo del main si raggiunge dal processo principale: se il require relativo non c'è, lo dice la prova unitaria.
-  if (r) expect(r.ok).toBe(false);
-});
-
 test('le copie delle foto restano finché una chat le nomina, e se ne vanno con la chat cancellata', async ({ app, openTab }) => {
   test.setTimeout(150_000);
   const fs = await import('node:fs');
