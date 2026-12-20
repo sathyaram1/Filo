@@ -13,11 +13,28 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { promisify } from 'node:util';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { SEGNALAZIONI_MAX, applicaNovita, chiediNovita, impronta, leggiNote, main } from '../../scripts/release-novita.mjs';
+import { SEGNALAZIONI_MAX, segnalazioneValida, applicaNovita, chiediNovita, impronta, leggiNote, main } from '../../scripts/release-novita.mjs';
 
 const note = (testo) => (leggiNote(testo) || {}).note;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+// #3367: la pubblicazione porta una copia della forma (gira da sola sull'albero di un tag): risponde come la regola
+// del registro e del server, SN_NOVITA_FUSIONE.segnalazioneValida, su ogni forma e al tetto.
+test('la forma del numero della pubblicazione è quella della regola sola, caso per caso', () => {
+  createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'novitaFusione.js'));
+  const NF = globalThis.SN_NOVITA_FUSIONE;
+  assert.equal(SEGNALAZIONI_MAX, NF.SEGNALAZIONI_MAX);
+  const serie = (n, da = 1) => Array.from({ length: n }, (_, i) => i + da);
+  const casi = [
+    1, 1956, 0, -3, 1.5, NaN, Infinity, '12', '#12', null, undefined, true, {}, [],
+    [1], [1956, 1960], [1956, 1956], [0], [-1], [1.5], ['12'], [1, '2'], [null], [[1]],
+    serie(NF.SEGNALAZIONI_MAX), serie(NF.SEGNALAZIONI_MAX + 1), serie(NF.SEGNALAZIONI_MAX - 1, 100),
+  ];
+  for (const c of casi) assert.equal(segnalazioneValida(c), NF.segnalazioneValida(c), JSON.stringify(c));
+  createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'patchNotes.js'));
+  assert.equal(globalThis.SN_PATCH_NOTES.segnalazioneValida, NF.segnalazioneValida, 'il registro usa la regola, non una copia');
+});
 const FILE = join(ROOT, 'src', 'shared', 'patchNotes.js');
 // In cima un blocco della prova, con tre righe: quello di main appena aperto ne ha una o nessuna, e senza righe
 // già lette non c'è riscrittura parziale da provare (verifica #1959 giro 6).
