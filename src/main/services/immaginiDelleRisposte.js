@@ -169,7 +169,7 @@ async function cerca(query, { tavilyKey = '' } = {}) {
     id: nuovoId('i'), src: v.src, titolo: v.titolo, sito: v.sito, originale: v.immagine,
     ...(v.pagina ? { pagina: v.pagina } : {}),
     ...(v.larghezza ? { larghezza: Number(v.larghezza) } : {}), ...(v.altezza ? { altezza: Number(v.altezza) } : {}),
-  }));
+  })));
   WS.annota(q, provider || 'immagini', immagini.length);
   return { ok: immagini.length > 0, provider, immagini, ...(immagini.length ? {} : { reason: candidate.length ? 'immagini non scaricabili' : 'nessuna immagine trovata' }) };
 }
