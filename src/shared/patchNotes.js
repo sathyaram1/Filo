@@ -2929,7 +2929,7 @@
     }
     return out;
   }
-  const segnalazioneValida = NF.segnalazioneValida;
+  const segnalazioneValida = (s) => NF().segnalazioneValida(s);
   function riga(r) {
     if (r && typeof r === 'object') return { testo: String(r.testo || ''), segnalazioni: segnalazioniDi(r.segnalazione) };
     return { testo: String(r == null ? '' : r), segnalazioni: [] };
