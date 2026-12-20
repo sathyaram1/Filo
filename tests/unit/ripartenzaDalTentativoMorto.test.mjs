@@ -456,6 +456,35 @@ test('giro vero, tentativi nati tutti da main: la busta nomina quelli che il ram
   }
 });
 
+// #2712: il manutentore l'ha fatto rifare da capo; i tentativi di prima restano su origin per chi li vuole guardare.
+test('giro vero, rifatto da capo: si riparte da main anche coi tentativi di prima su origin, e ne nasce dopo uno che sì', async () => {
+  const base = cartellaTemporanea('filo-ripartenza-');
+  const { srv, mondo, port } = await fintoServer({ daCapo: { atMs: Date.parse('2026-11-27T10:00:00Z') } });
+  try {
+    const { casa, main } = scena(base, { ruoli: true });
+    const vecchio = tentativo(casa, ramo('20261020T090000Z'), main, 3);
+    const r = await giro(casa, port);
+    assert.equal(r.json && r.json.role, 'new-work', `il giro lavora (uscita ${r.code}): ${r.se}`);
+    assert.equal(git(casa, 'rev-parse', 'HEAD'), git(casa, 'rev-parse', 'origin/main'), 'nasce da main, non dal ramo lasciato');
+    assert.equal(r.json.payload.ripartenza, undefined, 'niente ripartenza dal tentativo di prima');
+    assert.match(r.se, /rifatto da capo dal manutentore, i tentativi nati prima di 2026-11-27T10:00:00\.000Z non fanno da base/);
+    assert.equal(git(casa, 'rev-parse', `origin/${ramo('20261020T090000Z')}`), vecchio, 'il ramo lasciato resta su origin com\'era');
+
+    // Un tentativo nato dopo il da capo e morto prima di consegnare si riprende come sempre.
+    const dopo = tentativo(casa, ramo('20261128T000000Z'), main, 1);
+    mondo.legato = '';
+    const seconda = resolve(base, 'seconda');
+    git(base, 'clone', '-q', mondo.origin || resolve(base, 'origin.git'), seconda);
+    const r2 = await giro(seconda, port);
+    assert.equal(r2.json && r2.json.role, 'new-work', `il secondo giro lavora (uscita ${r2.code}): ${r2.se}`);
+    assert.equal(git(seconda, 'rev-parse', 'HEAD'), dopo);
+    assert.deepEqual(r2.json.payload.ripartenza, { ramo: ramo('20261128T000000Z'), commit: 1 });
+  } finally {
+    srv.close();
+    togliCartella(base);
+  }
+});
+
 // #2518: dalla cloud la cancellazione su origin prende 403 a ogni partenza; i superati li toglie la potatura del server.
 test('giro vero, feedback riaperto: il tentativo superato dalla fusione non è la base, e dispatch non lo cancella', async () => {
   const base = cartellaTemporanea('filo-ripartenza-');
