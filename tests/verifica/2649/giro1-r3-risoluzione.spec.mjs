@@ -19,7 +19,7 @@ test('r3 una foto da 4000 x 3000 scelta nelle Preferenze resta abbastanza grande
     let s = 12345;
     for (let i = 0; i < d.data.length; i += 4) {
       s = (s * 1103515245 + 12345) & 0x7fffffff;
-      const n = (s % 41) - 20;
+      const n = (s % 81) - 40;
       d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n;
     }
     g.putImageData(d, 0, 0);
