@@ -209,9 +209,9 @@ test('il titolo di un passo in chat dà al valore lo spazio delle parole di Filo
     const timer = { id: 't1', name: 'TIMER', arguments: JSON.stringify({ secondi: 300, etichetta }) };
     await modelloFinto(app, [{ text: 'Avvio il timer.', toolCalls: [timer] }, { text: 'Fatto.' }]);
     await chiedi(page, 'timer di cinque minuti per la pasta');
-    await expect(page.locator('.dash-bubble-filo', { hasText: 'Avvio il timer.' })).toBeVisible({ timeout: 10_000 });
-    // Il diario srotolato, come lo apre l'utente.
+    // A lavoro finito il diario si ripiega: lo si srotola dopo, come fa l'utente.
     const diario = page.locator('.dash-activity').last();
+    await expect(diario).toHaveAttribute('data-phase', 'done', { timeout: 15_000 });
     const testaDiario = diario.locator('.dash-activity-head');
     if (await testaDiario.isVisible()) await testaDiario.click();
     const testa = diario.locator('.dash-activity-seg-label', { hasText: 'Avviato un timer' }).first();
