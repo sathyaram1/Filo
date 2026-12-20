@@ -457,10 +457,13 @@ function positionOnBranch(bucket) {
   // Un lavoro nuovo nasce dalla punta del tentativo precedente rimasto su origin, se c'è, se no dalla linea principale:
   // così non si rifà, e il ramo superato diventa antenato del nuovo e se ne va con lui alla fusione (#2152).
   // Le basi feature/N del Modello B restano abolite (docs/SPEC-RIDISEGNO-MAX.md §1).
-  const precedenti = isNew ? tentativiPrecedenti({ root: ROOT, id: bucket.id, num: bucket.num, mainBranch: MAIN_BRANCH, escludi: branch }) : { ok: true, scelto: null, altri: [] };
+  // Rifatto da capo dal manutentore (#2712): i tentativi nati prima restano su origin, ma non fanno da base.
+  const daCapoMs = isNew ? Number(bucket.daCapoMs) || 0 : 0;
+  if (daCapoMs) process.stderr.write(`[dispatch] ${bucket.id}: rifatto da capo dal manutentore, i tentativi nati prima di ${new Date(daCapoMs).toISOString()} non fanno da base\n`);
+  const precedenti = isNew ? tentativiPrecedenti({ root: ROOT, id: bucket.id, num: bucket.num, mainBranch: MAIN_BRANCH, escludi: branch, daCapoMs }) : { ok: true, scelto: null, altri: [] };
   if (!precedenti.ok) return { ok: false, kind: 'transient', message: `non riesco a chiedere a origin i tentativi precedenti di ${bucket.id}, e senza si rifarebbe da main il lavoro già spinto: ${precedenti.errore}` };
   // Il ramo legato al feedback prima della fermata (#2516): base se nessun tentativo lo supera, e se manca si dice.
-  const legato = isNew && !dalBiglietto
+  const legato = isNew && !dalBiglietto && (!daCapoMs || baseDopoIlDaCapo(bucket.ramoLegato, daCapoMs))
     ? ramoLegatoDaRiprendere({ root: ROOT, legato: bucket.ramoLegato, mainBranch: MAIN_BRANCH, escludi: branch })
     : { ok: true, stato: 'nessuno', ramo: '' };
   if (!legato.ok) return { ok: false, kind: 'transient', message: `non riesco a chiedere a origin il ramo ${bucket.ramoLegato} a cui era legato ${bucket.id}, e senza si rifarebbe da main il lavoro già spinto: ${legato.errore}` };
