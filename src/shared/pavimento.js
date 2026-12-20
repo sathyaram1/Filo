@@ -190,6 +190,12 @@
   // Quello che si chiude senza essere una porta: il suo codice resta un segreto, come «compte» e «app» in RESTA_ALTRE.
   const CHIUSO_IT_EN = /^(?:cont[oi]|accounts?|apps?|applicazion[ei]|casa|house|home|wallet|portafogli[oa]?)$/;
   const POSSESSIVO_IT_EN_SOLO = new RegExp(`^${POSSESSIVO_IT_EN}$`);
+  // Col possessivo è il codice della propria porta, del proprio lucchetto o della propria banca (#1403.45): resta
+  // nascosto. Con l'articolo queste parole sono anche identificativi («codice ufficio» della fattura, «room code»).
+  const CHIUSO_COL_POSSESSIVO = /^(?:banc[ah]e?|banks?|uffic[io]|offices?|stanz[ae]|camer[ae]|rooms?|flats?|cantin[ae]|cellars?|basements?|box|condomini[oi]|macchin[ae]|auto|cars?|moto|motorin[oi]|scooters?|vehicles?|valigi[ae]|suitcases?|luggage|bici|biciclett[ae]|bikes?|bicycles?|padlocks?|vaults?|caveau|router|routers?|modem|modems?|profil[oi]|profiles?|cassett[ae]|mailbox(?:es)?|sheds?|storage)$/;
+  const COL_POSSESSIVO = new RegExp(`(?:^|\\s)${POSSESSIVO_IT_EN}\\s+$`);
+  const chiusoColPossessivo = (etichetta, nome) => CHIUSO_COL_POSSESSIVO.test(nome)
+    && COL_POSSESSIVO.test(etichetta.slice(0, etichetta.toLowerCase().lastIndexOf(nome)));
   // Le stesse due regole nelle lingue dei nomi del codice (#1403.13): «Le code de suivi est …», «El código del pedido es …»,
   // «Kod rabatowy to …», «Der Code der Bestellung ist …». «Code» solo col complemento, perché da solo è anche inglese.
   const SEPARA_ALTRE = `(?:\\s*[:=#]|\\s+(?:${VERBO}|to)(?![\\p{L}]))?\\s*$`;
