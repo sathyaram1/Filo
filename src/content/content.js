@@ -1279,7 +1279,6 @@
 
   // `conMaiusc`: sui siti dove il tasto destro apre il loro menu, Shift porta qui (#975).
   async function onContextMenu(e, opzioni) {
-    if (Actions.tastoDestroSulContagocce?.(e)) return;
     // Il tasto destro su un'icona del menu aperto è il menu dell'icona (#2555), non un menu nuovo.
     if (Menu.tastoDestroDentro?.(e)) { e.stopPropagation(); return; }
     // Se l'utente tiene Shift premuto, lascia passare il menu nativo (escape hatch); Shift+F10 è la tastiera che chiede il nostro.
