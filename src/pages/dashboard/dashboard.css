@@ -1343,8 +1343,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
 .dash-riga-resto .dash-altrui { white-space: nowrap; }
-.dash-riga-prima, .dash-riga-resto > .dash-altrui { flex: 0 1 auto; }
-.dash-riga-resto, .dash-riga-dopo { flex: 1 1 0; max-width: max-content; }
+/* Il pixel in più: a misura esatta la larghezza del testo, arrotondata, lo faceva tagliare coi puntini pur stando intero. */
+.dash-riga-prima, .dash-riga-resto > .dash-altrui { flex: 0 1 auto; width: calc-size(max-content, size + 1px); }
+.dash-riga-resto, .dash-riga-dopo { flex: 1 1 0; max-width: calc-size(max-content, size + 1px); }
 .dash-riga-resto { display: flex; align-items: baseline; min-width: 4em; }
 /* Il modello sta giudicando le schede: niente avanzamento da stimare, una rotella. */
 .dash-delete-note[data-cerco="1"]::before {
