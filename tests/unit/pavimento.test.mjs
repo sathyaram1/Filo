@@ -493,6 +493,38 @@ test('in italiano e in inglese il numero di un pacco detto col possessivo e i co
   ]) assert.ok(!P.oscura(t).includes(t.match(/\d{4,}/)[0]), t);
 });
 
+test('il pacco ha un numero di riferimento in qualunque frase e lingua, salvo il codice che lo ritira (#1403.45)', () => {
+  for (const t of [
+    'Il codice del mio pacco è il 482913', 'Il codice del mio pacco Amazon è 482913', 'Il mio pacco ha il codice 482913',
+    'Ho un pacco con codice 482913', "Dov'è il mio pacco? Il codice è 482913", 'Il codice di tracciamento del mio pacco è 482913',
+    "My parcel's code is 482913", "My package's code is 482913", 'The code of my Amazon parcel is 482913',
+    'My parcel has the code 482913', 'Where is my parcel? The code is 482913', 'De code van mijn pakket is 482913',
+    'Der Code von meinem Paket ist 482913', 'Mon colis a le code 482913', 'Kod mojej paczki to 482913',
+  ]) assert.equal(P.oscura(t), t, t);
+  for (const t of [
+    'Il codice per ritirare il pacco al locker è 482913', 'Il codice del mio pacco al locker Amazon è 482913',
+    'The pickup code for my parcel is 482913', 'Il codice di accesso del pacco è 482913', 'Il PIN è 4829, arriva col pacco',
+    "Dov'è il mio pacco? Il codice di accesso è 482913", 'Ho ricevuto il pacco. Il PIN è 4829',
+    'Ho ricevuto il pacco. Il codice del cancello è 4829', 'Il codice del mio telefono è 4829, è nel pacco',
+  ]) assert.ok(!P.oscura(t).includes(t.match(/\d{4,}/)[0]), t);
+});
+
+test('col possessivo il codice di ciò che si chiude resta nascosto; con l\'articolo può essere un identificativo (#1403.45)', () => {
+  for (const t of [
+    'Il codice della mia banca è 482913', 'The code of my bank is 482913', 'Il codice del mio ufficio è 4829',
+    'Il codice dei miei uffici è 4829', 'The code for my office is 4829', 'Il codice del mio condominio è 4829',
+    'Il codice della mia stanza è 4829', 'Il codice della mia cantina è 4829', 'Il codice del mio box è 4829',
+    'The code of my flat is 4829', 'The code of my room is 4829', 'Il codice della mia macchina è 4829',
+    'The code of my car is 4829', 'Il codice della mia valigia è 4829', 'The code of my suitcase is 4829',
+    'Il codice della mia bici è 4829', 'The code of my padlock is 4829', 'The code of my vault is 4829',
+    'Il codice del mio router è 48291375', 'Il codice del mio profilo è 482913',
+    'The wallet code is 482913', 'Il codice del portafoglio è 482913', 'The home code is 4829',
+    "Il codice dell'applicazione è 482913",
+  ]) assert.ok(!P.oscura(t).includes(t.match(/\d{4,}/)[0]), t);
+  for (const t of ['Il codice della banca è 482913', 'The room code is 4829', 'Il codice ufficio è UF1234'])
+    assert.equal(P.oscura(t), t, t);
+});
+
 // #1403.44: il codice del proprio telefono o computer lo sblocca, anche dove «telefono» o «phone» fa pensare a un numero.
 test('il codice per sbloccare il proprio telefono o computer, detto col possessivo, non esce in nessuna lingua', () => {
   for (const t of [
