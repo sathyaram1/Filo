@@ -18,7 +18,7 @@
     + '|help|tooltip|description|desc|errors?|invalid|mismatch|required|enabled|disabled|visible|hidden|show|hide|toggle'
     + '|protected|file|path|env|var|url|uri|link|page|form|button|icon|style|mode|type|authentication'
     + '|encryption|encoding|storage|backend|scheme|method|strategy|digest|store|provider|source|sync|autocomplete|autofill'
-    + '|reveal|reuse|forgot|forgotten|reminder|settings|options|config|plugin)$');
+    + '|reveal|reuse|forgot|forgotten|reminder|settings|options|config|plugin|kdf|crypt|cipher|ciphers)$');
   // «pass» è anche altro («pass_rate», «pass_count»): dopo di lui solo una conferma o un indice dicono la password.
   const DOPO_PASS = /^(?:\d+|confirm\w*|again|repeat|new|old|current|plain\w*|clear|raw|value)$/;
   // «pwd» è anche una sigla di statistica («pwd_rate»): con una di queste parole dopo non è la password.
