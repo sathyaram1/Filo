@@ -29,7 +29,7 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'aiuto_esito', 'aiuto_ferma', 'aiuto_mostra_file', 'aiuto_stato', 'aiuto_trascina_file',
   'appunti_di_filo', 'apri_collegamento_filo', 'apri_comunque', 'audio_host_check', 'auth_signin_clic', 'auth_status',
   'avvisi_zone', 'barra_etichette', 'barra_trascina', 'campi_delicati', 'chat_accanto',
-  'capture_feedback_topbar', 'capture_visible_tab', 'clear_clipboard_history', 'close_other_menus', 'close_tab',
+  'capture_feedback_topbar', 'capture_visible_tab', 'clear_clipboard_history', 'close_other_menus', 'close_tab', 'contagocce',
   'contatori_evento', 'contatori_uso', 'controlla_campo', 'cookies_accesso', 'cookies_answer_base', 'cookies_banner_tokens',
   'cookies_config', 'cookies_frame_banner', 'cookies_outcome', 'cookies_rule', 'copy_image_to_clipboard',
   'copy_text_to_clipboard', 'correttore_impara', 'download_image', 'download_link',
@@ -63,7 +63,7 @@ const DOMANDE_WEB_SCHEDA_IN_VISTA = Object.freeze(new Set([
   'open_spellcheck_page', 'auth_signin_clic', 'filo_run_action', 'filo_confirm_action', 'feedback_annotate',
   'feedback_clear_draw', 'tts_stop_reading', 'apri_collegamento_filo', 'apri_comunque', 'wallet_invite_open',
   'aiuto_apri_file', 'aiuto_mostra_file', 'fila_finestra_esegui', 'gettone_scheda', 'strumenti_ispeziona', 'share_address',
-  'chat_accanto', 'foto_apri',
+  'chat_accanto', 'foto_apri', 'contagocce',
 ]));
 // Spegnere l'ombra e nascondere la carta di una scheda restano liberi: li chiede anche una pagina che va in secondo piano.
 const vuoleLaScheda = (type, msg) => DOMANDE_WEB_SCHEDA_IN_VISTA.has(type)
@@ -102,10 +102,12 @@ const DOMANDE_WEB_COL_GESTO = Object.freeze(new Set([
   'redteam_submit', 'download_image', 'download_media', 'download_link', 'save_streaming_video', 'geo_propose_accept',
   'save_path', 'icon_layout_drop', 'eccezione_sito', 'feedback_l0_anticipa', 'fila_finestra_esegui',
   'riquadro_nascondi', 'trascrivi_media_prepara', 'wallet_invite_open', 'strumenti_ispeziona', 'share_address',
+  // Il contagocce copre lo schermo e su un Mac chiede il permesso di registrarlo: mai senza il clic dell'utente.
+  'contagocce',
 ]));
 const CHIAVI_STORAGE_WEB_COL_GESTO = Object.freeze(['sn_personal_dict', 'sn_autocorrect']);
 // Un gesto, una scrittura: la lista tiene le ultime mille, e un «Ha funzionato?» costa due chiamate al modello.
-const DOMANDE_WEB_UNA_PER_GESTO = Object.freeze(new Set(['save_page', 'save_link', 'save_path']));
+const DOMANDE_WEB_UNA_PER_GESTO = Object.freeze(new Set(['save_page', 'save_link', 'save_path', 'contagocce']));
 
 /** La domanda di un sito vuole un gesto dell'utente? PURA. */
 function vuoleUnGesto(type, msg = null) {
