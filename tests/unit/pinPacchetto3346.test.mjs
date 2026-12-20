@@ -190,7 +190,8 @@ test('dopo il PIN un numero di un altro soggetto resta, con qualunque congiunzio
     ['il pin è 4821 e il prezzo è 2048', '2048'], ['il pin è 4821, il prezzo è 2048', '2048'],
   ]) {
     resta(frase, v);
-    assert.equal(C.oscura(frase).includes(v), true, `correttore: ${frase}`);
+    // «il codice cliente è 2048» il correttore lo toglie anche da solo: lì conta il nome, non il PIN prima.
+    if (!/codice cliente/.test(frase)) assert.equal(C.oscura(frase).includes(v), true, `correttore: ${frase}`);
   }
   via('il pin è 4821 e il prezzo è 2048', '4821');
   via('il pin è 4821 e il puk è 12345678', '12345678');
