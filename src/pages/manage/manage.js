@@ -3275,13 +3275,11 @@
     if (voci.length) {
       titolo.textContent = voci.length === 1 ? 'Unisce' : `Unisce ${voci.length} segnalazioni`;
       lista.innerHTML = voci.map((v) => chip(v.id, v.num, v.titolo, v.presente)).join('');
-    } else if (MR.assorbito(fb)) {
+    } else if (pacchetto) {
       titolo.textContent = 'Assorbita nel pacchetto';
-      lista.innerHTML = pacchetto
-        ? chip(pacchetto._id, `#${FB.formatNum(pacchetto.seq, pacchetto.subSeq)}`, pacchetto.name || '', true)
-        : chip(fb.unitoIn, 'pacchetto', '', false);
+      lista.innerHTML = chip(pacchetto._id, `#${FB.formatNum(pacchetto.seq, pacchetto.subSeq)}`, pacchetto.name || '', true);
     }
-    mgAssorbite.hidden = !voci.length && !MR.assorbito(fb);
+    mgAssorbite.hidden = !voci.length && !pacchetto;
   }
   if (mgAssorbite) {
     mgAssorbite.addEventListener('click', (e) => {
