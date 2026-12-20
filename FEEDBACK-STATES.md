@@ -588,9 +588,11 @@ unite (`merge-gate: #P via server (unisce #N, #M)`), così la ricerca «già ris
 le trova. P risolto senza la sua fusione (il «già risolto», il «Risolto» dell'owner) chiude
 lo stesso gli assorbiti, con la sua frase. Un assorbito archiviato non ha scheda
 pubblica: la prende quando si chiude risolto, così chi l'ha segnalato riceve «risolta» con la
-frase invece di un «chiusa» muto. P archiviato senza fusione: gli assorbiti restano
-archiviati; se il lavoro serve ancora li rimette in coda l'owner, da Gestione (`archived →
-todo`), e uno rimesso in coda può entrare in un pacchetto nuovo.
+frase invece di un «chiusa» muto. P archiviato senza fusione: i suoi originali non sono più
+assorbiti e tornano negli Archiviati con la scheda «chiusa»; se il lavoro serve ancora li
+rimette in coda l'owner, da Gestione (`archived → todo`), e uno rimesso in coda può entrare
+in un pacchetto nuovo. Le unite dei P fusi prima che la fusione le chiudesse, rimaste
+archiviate, le chiude una volta come risolte, con la frase di P, il pacemaker (#3367).
 
 I pacchetti nati prima restano come sono: quelli con la spec nei turni «SPEC DEL PACCHETTO»
 (#2038) la consegnano fra i documenti, se P è fidato e nato dall'owner o da una sessione.
