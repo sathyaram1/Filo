@@ -615,6 +615,9 @@
               if (nome && !chiave.apre && !inTesta && DOPO_IL_NUMERO.test(z.slice(m.index + m[0].length, m.index + m[0].length + 160))) {
                 chiave = { apre: true, solo: true };
               }
+              if (lettere && !chiave.apre && (parole || PAROLA_SCELTA.test(v)) && CODICE_DI_UNA_COSA.test(etichetta.slice(-120))) {
+                chiave = { apre: true, solo: true };
+              }
               // Il PIN conta se è lui il nome più vicino al numero: in «Codice cliente 4829, numero segreto…» il numero è del cliente.
               const ultimo = pinNellaFrase ? [...etichetta.matchAll(NOMI_CODICE)].pop() : null;
               const pin = !!ultimo && NOME_PIN.test(ultimo[0]);
