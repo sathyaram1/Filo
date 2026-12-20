@@ -4941,7 +4941,7 @@
 
   // Un originale assorbito in un pacchetto non sta in nessuna scheda (#2270): si apre dove si è.
   function sezioneDi(fb) {
-    if (!sezioniAttendibili() || !statoLeggibile(fb) || MR.assorbito(fb)) return null;
+    if (!sezioniAttendibili() || !statoLeggibile(fb) || MR.assorbito(fb, allFeedbacks)) return null;
     return MR.manageTabFor(fb, opzSezioni());
   }
 
