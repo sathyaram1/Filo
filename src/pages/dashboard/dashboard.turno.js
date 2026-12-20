@@ -382,6 +382,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     retry.title = 'Rimanda lo stesso messaggio';
     const riprova = () => retryTurn(err, { userMessage, images, internal, ...(dopoOk ? { dopoOk } : {}), ...(rispostaA ? { rispostaA } : {}), composizione }, Boolean(r?.configAssente));
     retry.addEventListener('click', riprova);
+    err._riprova = riprova;
     // #598 — senza nessuna chiave «Riprova» non porta da nessuna parte: la
     // strada è la pagina Crediti, e sta qui sotto, non in un menu. Lo stesso
     // quando il servizio ha rifiutato la chiave (#629): è lì che si cambia.
