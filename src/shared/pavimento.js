@@ -788,6 +788,33 @@
   // parola in più, perché una frase con le virgole («utente, password e premi invio») non apra una colonna.
   const INTESTAZIONE_CSV = new RegExp(`^(?:[A-Za-z0-9]{1,20}[_.\\s-])?${ETICHETTA_NUDA}(?:[_.\\s-]?[A-Za-z0-9()]{1,20})?$`, 'i');
   const NOMINA_ETICHETTA = new RegExp(ETICHETTA_NUDA, 'i');
+  // La colonna del CVV («CVV», «card_cvv», «Codice di sicurezza»), coi separatori dei nomi di campo letti come spazi.
+  // «CID» in testa a una colonna è quasi sempre il numero di un cliente.
+  const INTESTAZIONE_CVV = new RegExp(`^(?:[A-Za-z]{1,20}\\s+)?(?!cid\\b)${NOME_CVV}(?:\\s+(?:code|codice|number|numero|no|nr))?$`, 'i');
+  const NOMINA_CVV = new RegExp(NOME_CVV, 'i');
+  const NOMI_DI_CAMPO = /pass|pwd|pswd/i;
+  const SEPARATORI_DI_NOME = /[_.-]+/g;
+  // Quale valore porta la colonna sotto questa intestazione: un posto solo per le tabelle e i CSV, perché le colonne CVV o
+  // «password_login» non passino da una porta e si tolgano dall'altra (#2695.11, #2695.15). Il nome di un campo vale
+  // come nelle chiavi di configurazione (nomiDiChiave.js); `csv`: lì una frase con le virgole non apre una colonna.
+  function colonnaSegreta(cella, { csv = false } = {}) {
+    const c = testo(cella).trim();
+    if (!c) return '';
+    if (INTESTAZIONE_CVV.test(c.replace(SEPARATORI_DI_NOME, ' '))) return 'cvv';
+    if (PROPRIETA.test(c) || NOMI.descrive(c)) return '';
+    if (INTESTAZIONE_CSV.test(c) || (!csv && INTESTAZIONE.test(c))) return 'password';
+    return NOMI.composto(c) && tipoDiNome(c) === 'password' ? 'password' : '';
+  }
+  const VALORE_CVV = new RegExp(`^${CIFRE_DEL_CVV}$`);
+  // Il valore di una cella sotto una colonna segreta, col suo posto nel testo; `forma`: solo con la forma di una password.
+  function valoreDiColonna(tipo, grezzo, inizio, forma) {
+    if (tipo === 'cvv') {
+      const v = testo(grezzo).trim();
+      return VALORE_CVV.test(v) ? { valore: v, regola: 'cvv', inizio: inizio + testo(grezzo).indexOf(v) } : null;
+    }
+    const v = valorePassword(grezzo, { forma });
+    return v ? alPosto(v, inizio, grezzo) : null;
+  }
   // Com'è la password, non qual è («scaduta», «temporanea», «va cambiata», «N/A»): un elenco solo per la riga, la cella,
   // la colonna e le frasi del correttore (#2695.6), che la stessa parola non arrivi intera in un posto e tolta nell'altro.
   const STATO = /^(?:scad(?:e|ono|rà|ut[aoie])|sbagliat[aoie]|errat[aoie]|corrett[aoie]|debol[ei]|fort[ei]|sicur[aoie]|valid[aoie]|bloccat[aoie]|dimenticat[aoie]|smarrit[aoie]|pers[aoie]|rinnovat[aoie]|resettat[aoie]|reimpostat[aoie]|modificat[aoie]|impostat[aoie]|predefinit[aoie]|generat[aoie]|automatic\p{L}*|(?:dis)?attiv(?:[aoie]|at[aoie])|(?:dis)?abilitat[aoie]|sospes[aoie]|revocat[aoie]|cifrat[aoie]|criptat[aoie]|crittografat[aoie]|condivis[aoie]|memorizzat[aoie]|(?:in)?active|enabled|disabled|suspended|revoked|encrypted|hashed|locked|shared|saved|stored|pending|unset|cambi(?:a|ano|erà|are|at[aoie])|stat[aoie]|funzion(?:a|ano|erà)|dett[aoie]|lung(?:a|o|he|hi)|cort[aoie]|troppo|spesso|essere|ricord(?:o|a|i|iamo|are)|trov(?:i|a|ate|ano)|recuper(?:a|ano|i)|prima|dopo|precedente|non|mai|va|vanno|obbligatori[aoie]|necessari[aoie]|richiest[aoie]|facoltativ[aoie]|temporane[aoie]|provvisori[aoie]|segret[aoie]|divers[aoie]|salvat[aoie]|inserit[aoie]|scritt[aoie]|personal[ei]|unic[aoie]|privat[aoie]|nascost[aoie]|nessun[aoe]?|blocc(?:a|ano)|serv(?:e|ono|irà)|contien[ei]|conten(?:ere|gono)|avere|hanno|devono|possono|viene|vengono|rest(?:a|ano)|riman(?:e|gono)|divent(?:a|ano|erà)|entrare|accedere|inserir(?:e|la)|scriver(?:e|la)|usar(?:e|la)|sceglier(?:e|la)|digitar(?:e|la)|cambiarla|dirl[ao]|convien[ei]|tentativ[oi]|clicca|premi|tocca|click|tutto|tuttora|case|sensitive|expire[sd]?|wrong|incorrect|invalid|weak|strong|changed|forgotten|lost|works?|too|short|long|often|not|never|before|previous|required|must|contain|temporary|default|none|null|n\/a|n\.a\.?)$/iu;
