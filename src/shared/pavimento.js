@@ -1785,6 +1785,7 @@
     return giro(valore, 0);
   }
 
+  // rispostaSotto: il messaggio che risponde a chi chiede il codice, anche per il correttore (riservatiNelTesto.js).
   // ETICHETTE, NOMI_CVV e CVV_ALTRE_LINGUE: il testo delle regole dei nomi della password e del CVV, per i campi dei
   // moduli (campiSegreti.js); NOMI_DEL_PIN per i segreti detti dall'utente che non devono uscire in un indirizzo
   // (urlExfil.js); SPIEGA, le parole che spiegano la password, per il correttore. puoDireUnRiservato per la sua prova.
