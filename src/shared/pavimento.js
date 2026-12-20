@@ -794,6 +794,8 @@
   const NOMINA_CVV = new RegExp(NOME_CVV, 'i');
   const NOMI_DI_CAMPO = /pass|pwd|pswd/i;
   const SEPARATORI_DI_NOME = /[_.-]+/g;
+  // Una riga che non nomina niente di segreto non si legge cella per cella: le tabelle lunghe costano una prova a riga.
+  const nominaColonna = (riga) => NOMINA_ETICHETTA.test(riga) || NOMI_DI_CAMPO.test(riga) || NOMINA_CVV.test(riga.replace(SEPARATORI_DI_NOME, ' '));
   // Quale valore porta la colonna sotto questa intestazione: un posto solo per le tabelle e i CSV, perché le colonne CVV o
   // «password_login» non passino da una porta e si tolgano dall'altra (#2695.11, #2695.15). Il nome di un campo vale
   // come nelle chiavi di configurazione (nomiDiChiave.js); `csv`: lì una frase con le virgole non apre una colonna.
