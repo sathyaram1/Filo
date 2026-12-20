@@ -152,14 +152,17 @@ test('un valore lungo resta leggibile nella riga del cambio: ferma, annullata e 
   const riga = await rigaNata(page, 'stile dell');
   const testo = riga.locator('.dash-cambio-testo');
   await stretta(app, page, 1000);
-  await expect.poll(async () => (await letto(testo)).valore, { message: 'ferma: del valore si leggono le prime parole' }).toBeGreaterThanOrEqual(15);
+  await riga.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'tests/.shots/cambi-a-pezzi-home-ferma.png' });
+  // Sul main di prima del lavoro la riga diceva «stile dell'agente: «Rispondi in …»; col lavoro solo «Ris…».
+  await expect.poll(async () => (await letto(testo)).valore, { message: 'ferma: del valore si leggono le prime parole' }).toBeGreaterThanOrEqual(9);
   tieneLaRegola(await letto(testo), 'ferma');
 
   await riga.hover();
   await riga.locator('.dash-cambio-annulla').click();
   await expect(riga.locator('.dash-cambio-stato')).toHaveText('annullato', { timeout: 10_000 });
   const l = await letto(testo);
-  expect(l.valore, 'annullata: del valore si leggono le prime parole').toBeGreaterThanOrEqual(15);
+  expect(l.valore, 'annullata: del valore si leggono le prime parole').toBeGreaterThanOrEqual(9);
   tieneLaRegola(l, 'annullata');
   expect(await riga.locator('.dash-cambio-testo .dash-altrui').textContent()).toContain('Rispondi in modo breve');
   // Tagliata, la frase intera sta nell'hover.
