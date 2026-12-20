@@ -58,7 +58,7 @@ test('dalla barra prende il colore di un\'altra applicazione, fuori dalla pagina
   expect(ms).toBeLessThan(5000);
   // La foto dello schermo non entra mai nella pagina del sito.
   expect(await page.evaluate(() => document.querySelectorAll('canvas').length)).toBe(0);
-  await lente.mouse.move(150, 100, { steps: 3 });
+  await lente.mouse.move(220, 100, { steps: 3 });
   await expect(lente.locator('#codice')).toHaveText('#E05A2B');
   await lente.screenshot({ path: 'tests/.shots/color-picker-schermo.png' });
   await lente.mouse.click(80, 100);
