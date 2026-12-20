@@ -474,7 +474,7 @@ test('giro vero, rifatto da capo: si riparte da main anche coi tentativi di prim
     const dopo = tentativo(casa, ramo('20261128T000000Z'), main, 1);
     mondo.legato = '';
     const seconda = resolve(base, 'seconda');
-    git(base, 'clone', '-q', mondo.origin || resolve(base, 'origin.git'), seconda);
+    git(base, 'clone', '-q', origin, seconda);
     const r2 = await giro(seconda, port);
     assert.equal(r2.json && r2.json.role, 'new-work', `il secondo giro lavora (uscita ${r2.code}): ${r2.se}`);
     assert.equal(git(seconda, 'rev-parse', 'HEAD'), dopo);
