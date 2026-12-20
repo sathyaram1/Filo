@@ -242,7 +242,7 @@ async function azioneImpostaEstetica(action, { chatId } = {}) {
   const token = action.token ?? action.nome ?? action.name ?? action.chiave ?? action.elemento;
   const valore = action.valore ?? action.value ?? action.val ?? action.colore;
   // Il ↺ della riga nelle Preferenze, chiesto a parole (#949): il token torna al suo valore di serie.
-  if (T && T.get(token) && /^(predefinit[oa]|default|di serie|originale|ripristina(lo|la)?)$/i.test(String(valore ?? '').trim())) {
+  if (T && T.get(token) && T.chiedeIlPredefinito(valore)) {
     const correnti = await Storage.getSettings();
     const restanti = { ...(correnti.themeTokens || {}) };
     if (!Object.prototype.hasOwnProperty.call(restanti, token)) {
