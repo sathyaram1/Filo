@@ -1440,17 +1440,14 @@
       const riga = s.slice(i, fineRiga);
       const tab = riga.length <= 2000 && !riga.includes('\t') && !/^\s*\|/.test(riga) && nominaColonna(riga) ? intestazioneCsv(s, i) : null;
       if (!tab) { i = fineRiga + 1; continue; }
-      i = tab.fine;
-      while (i < s.length) {
-        const r = rigaCsv(s, i, tab.sep);
-        if (r.celle.length === 1 && !r.celle[0].v.trim()) { i = r.fine; continue; }
-        if (r.celle.length !== tab.n) break;
-        for (const { i: k, tipo } of tab.colonne) {
-          const x = valoreDiColonna(tipo, r.celle[k].v, r.celle[k].a, tab.forma);
+      const { righe, fine, intera, colonne } = righeCsv(s, tab);
+      for (const r of righe) {
+        for (const { i: k, tipo } of colonne) {
+          const x = valoreDiColonna(tipo, r.celle[k].v, r.celle[k].a, !intera);
           if (x) out.push(x);
         }
-        i = r.fine;
       }
+      i = fine;
     }
   }
 
