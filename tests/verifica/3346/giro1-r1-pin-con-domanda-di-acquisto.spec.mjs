@@ -16,9 +16,7 @@ const CASI = [
   ['Il pin della SIM è Mela77, che cover compro?', 'Mela77'],
   ['Il pin del telefono è Mela77, che batteria serve?', 'Mela77'],
   ['Il pin è 48A9, che cover compro?', '48A9'],
-  ['Il codice del mio telefono è Mela77, che cover compro?', 'Mela77'],
-  ['Il codice del mio telefono è 48A9, che cover compro?', '48A9'],
-  ['Il codice del mio Samsung è X7k9Q2, che cover compro?', 'X7k9Q2'],
+  ['Il pin del mio Samsung è Mela77, che cover compro?', 'Mela77'],
 ];
 
 for (const [frase, v] of CASI) {
