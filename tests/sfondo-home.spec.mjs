@@ -184,6 +184,8 @@ test('chat: un\'immagine incollata e «mettila come sfondo» la mettono dietro l
     { text: 'Tolto.', toolCalls: [{ id: 's2', name: 'IMPOSTA_ESTETICA', arguments: '{"token":"home.sfondo","valore":"predefinito"}' }] },
   ]);
   await chiedi(page, 'togli lo sfondo');
+  await page.waitForTimeout(3000);
+  console.log('DEBUG', JSON.stringify(await confirmText(page)), JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('.dash-bubble-filo')].slice(-2).map((b) => b.outerHTML.slice(0, 900)))));
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Tolto.' })).toBeVisible({ timeout: 15_000 });
   await expect.poll(async () => (await tokensSalvati(app))['home.sfondo']).toBeUndefined();
   await expect.poll(() => sfondoDellaHome(page)).not.toContain('filo://icone');
