@@ -1971,14 +1971,15 @@
   function aggiornaCodice(state, { senzaDisegno = false } = {}) {
     const el = state.el;
     if (!senzaDisegno && getEditableText(el).length > LUNGO) {
-      if (!state.timerCodice) {
-        state.timerCodice = setTimeout(() => {
-          state.timerCodice = null;
-          if (!state.attivo) return;
-          if (calcolaCodice(state) && state.timerRapido) programmaRapido(state, { subito: true });
-          renderOverlayContent(state);
-        }, RICALCOLO_LUNGO_MS);
-      }
+      // Su un testo lungo il ricalcolo intero aspetta la pausa: rifatto ogni tanto mentre si scrive, fermava la pagina
+      // a metà parola (#810.26).
+      if (state.timerCodice) clearTimeout(state.timerCodice);
+      state.timerCodice = setTimeout(() => {
+        state.timerCodice = null;
+        if (!state.attivo) return;
+        if (calcolaCodice(state) && state.timerRapido) programmaRapido(state, { subito: true });
+        renderOverlayContent(state);
+      }, RICALCOLO_LUNGO_MS);
       renderOverlayContent(state);
       return false;
     }
