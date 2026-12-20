@@ -41,12 +41,12 @@ test('la riga del cambio nella coda della home tiene il valore nel riquadro: nat
   const guarda = async (quando) => {
     await expect(riga(), quando).toBeVisible({ timeout: 10_000 });
     const t = riga().locator('.dash-cambio-testo');
-    await expect.poll(async () => (await pezzi(t)).dentro, { message: quando, timeout: 8_000 }).toEqual([STILE]);
-    const p = await pezzi(t);
-    // La provenienza dipende da chi scriveva prima nella stessa app: conta che sia parola di Filo, fuori dal riquadro.
-    expect(p.fuori, quando).toMatch(/^stile dell'agente: {2}· da\S* \S/);
-    expect(p.fuori, quando).not.toMatch(/verificato|»/);
-    expect(p.filo, quando).toBe('3px');
+    await expect.poll(() => pezzi(t), { message: quando, timeout: 8_000 }).toMatchObject({
+      dentro: [STILE],
+      // La provenienza dipende da chi scriveva prima nella stessa app: conta che sia parola di Filo, fuori dal riquadro.
+      fuori: expect.stringMatching(/^(?!.*(?:verificato|»))stile dell'agente: {2}· da\S* \S/),
+      filo: '3px',
+    });
   };
   await guarda('appena nato');
   id = await riga().getAttribute('data-id');
