@@ -811,17 +811,26 @@
   function colonnaSegreta(cella, { csv = false } = {}) {
     const c = testo(cella).trim();
     if (!c) return '';
-    if (INTESTAZIONE_CVV.test(c.replace(SEPARATORI_DI_NOME, ' '))) return 'cvv';
-    if (PROPRIETA.test(c) || nomeCheDescrive(c)) return '';
+    const parole = aParole(c);
+    if (INTESTAZIONE_CVV.test(parole)) return 'cvv';
+    if (INTESTAZIONE_CODICE.test(parole)) return 'codice';
+    if (PROPRIETA.test(c) || nomeCheDescrive(c) || parole.split(/\s+/).some((w) => PAROLA_DI_CAMBIO.test(w))) return '';
     if (INTESTAZIONE_CSV.test(c) || (!csv && INTESTAZIONE.test(c))) return 'password';
-    return nomeComposto(c) && tipoDiNome(c) === 'password' ? 'password' : '';
+    const tipo = nomeComposto(c) ? tipoDiNome(c) : '';
+    return tipo === 'password' || tipo === 'cvv' || tipo === 'codice' ? tipo : '';
   }
   const VALORE_CVV = new RegExp(`^${CIFRE_DEL_CVV}$`);
+  const VALORE_CODICE = new RegExp(`^${CIFRE_PIN}$`);
+  // Il CVV e il PIN sono solo cifre, nella misura del guardiano: sotto il loro nome una parola resta.
+  function cifreDelCodice(tipo, grezzo) {
+    const v = testo(grezzo).trim();
+    return (tipo === 'cvv' ? VALORE_CVV : VALORE_CODICE).test(v) ? v : '';
+  }
   // Il valore di una cella sotto una colonna segreta, col suo posto nel testo; `forma`: solo con la forma di una password.
   function valoreDiColonna(tipo, grezzo, inizio, forma) {
-    if (tipo === 'cvv') {
-      const v = testo(grezzo).trim();
-      return VALORE_CVV.test(v) ? { valore: v, regola: 'cvv', inizio: inizio + testo(grezzo).indexOf(v) } : null;
+    if (tipo === 'cvv' || tipo === 'codice') {
+      const v = cifreDelCodice(tipo, grezzo);
+      return v ? { valore: v, regola: tipo, inizio: inizio + testo(grezzo).indexOf(v) } : null;
     }
     const v = valorePassword(grezzo, { forma });
     return v ? alPosto(v, inizio, grezzo) : null;
