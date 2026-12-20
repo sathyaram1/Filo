@@ -420,12 +420,16 @@
   const UN_VERBO_PRIMA = new RegExp(`(?<![\\p{L}\\p{N}])${VERBO}(?![\\p{L}\\p{N}])`, 'iu');
   const UN_ALTRO_SOGGETTO = new RegExp(`(?:,|\\s(?:e|ed|ma|and|but))\\s+(?:il|lo|la|l['’]|i|gli|le|un[oa]?|the|an?|my|your|his|her|its)\\s*`
     + `(?!${global.SN_GUARDIANO_STATICO.ALTRO_SEGRETO})[\\p{L}-]+\\s*$`, 'iu');
+  // Anche con un numero in mezzo, se il soggetto nuovo c'è: «il pin è cambiato 2 volte e il conto è 4500» (#2678.8).
+  // Una regola sola: la legge anche il correttore (urlExfil.js, segretiDetti), dal nome del codice al numero.
   const chiusoPrima = (fra) => {
     const fine = CHIUDE_CHI_ENTRA.exec(fra);
-    if (!fine || /\d/.test(fra)) return false;
+    if (!fine) return false;
     const testa = fra.slice(0, fine.index);
     if (DOPO_CHE_SI_APRE.test(testa)) return false;
-    return UN_VERBO_PRIMA.test(testa) || UN_ALTRO_SOGGETTO.test(testa);
+    const nuovo = UN_ALTRO_SOGGETTO.test(testa);
+    if (/\d/.test(fra) && !nuovo) return false;
+    return nuovo || UN_VERBO_PRIMA.test(testa);
   };
   const NOME_POLACCO = /^(?:kod|tajn)/i;
   const FRASE_POLACCA = new RegExp(SEGNO_POLACCO, 'i');
