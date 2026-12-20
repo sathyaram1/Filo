@@ -1,6 +1,6 @@
 // Una combinazione di tasti come la scrive chi pilota Filo («Ctrl+W», «Controllo+T», «Cmd+Shift+T», «Esc») → il nome che
-// vuole Playwright e l'`input` di before-input-event (driver.mjs). La legge il lettore di Filo (SN_TASTI.letturaScritta):
-// qui si traducono solo i nomi. PURA. Prove: tests/unit/provaDaUtente.test.mjs.
+// vuole Playwright e l'`input` di before-input-event (driver.mjs). Lettore e nomi dei tasti sono quelli di Filo
+// (SN_TASTI.letturaScritta, SN_TASTI.codiceDelNome): qui niente tabelle sue. PURA. Prove: tests/unit/provaDaUtente.test.mjs.
 
 import { createRequire } from 'node:module';
 
