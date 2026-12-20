@@ -78,7 +78,7 @@ test('Preferenze: si sceglie un\'immagine, la home la mostra dietro la carta, e 
   await setTokens(shell, { 'home.sfondo': rif, 'home.sfondo.opacita': '0.9' });
   await expect.poll(() => casa.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--dash-sfondo-opacita').trim())).toBe('0.9');
   await casa.screenshot({ path: join(SHOTS, 'sfondo-home-chiaro-09.png') });
-  await setTokens(shell, { 'home.sfondo': rif, theme: undefined });
+  await setTokens(shell, { 'home.sfondo': rif });
   await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { theme: 'dark' } }));
   await expect.poll(() => casa.evaluate(() => document.documentElement.dataset.snTheme)).toBe('dark');
   await expect.poll(() => sfondoDellaHome(casa)).toContain(rif);
