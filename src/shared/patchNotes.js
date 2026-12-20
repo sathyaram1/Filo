@@ -11,7 +11,7 @@
     {
       version: '0.3.29', date: '2026-12-20',
       fixes: [
-        { testo: 'Se chiedi aiuto per il tuo pacco, Filo ora vede il numero: «Il codice del mio pacco è 482913» arriva intero ai modelli, come i codici con una sigla («codice ISTAT», «NAICS code»). Il codice del tuo conto, della tua app o di casa resta nascosto.', segnalazione: 1403 },
+        { testo: 'Se chiedi aiuto per il tuo pacco, Filo ora vede il numero, comunque lo scrivi («Il codice del mio pacco Amazon è il 482913», «My parcel\'s code is 482913»), come i codici con una sigla («codice ISTAT», «NAICS code»). Il codice del tuo conto, della tua banca, di casa, dell\'ufficio, della valigia o per ritirare il pacco resta nascosto.', segnalazione: 1403 },
       ],
     },
     {
