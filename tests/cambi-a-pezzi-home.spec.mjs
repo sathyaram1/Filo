@@ -182,17 +182,17 @@ test('con tre valori cambiati insieme il primo si legge intero e la coda si tagl
   }), tts);
   const riga = await rigaNata(page, 'voce');
   const testo = riga.locator('.dash-cambio-testo');
-  await stretta(app, page, 1000);
+  await stretta(app, page, 1400);
+  await riga.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'tests/.shots/cambi-a-pezzi-home-tre-valori.png' });
   await expect.poll(async () => (await letto(testo)).valore, { message: 'il primo valore si legge intero' })
     .toBe((await letto(testo)).valoreTot);
   const l = await letto(testo);
   tieneLaRegola(l, 'tre valori');
   expect(l.dopo, 'la coda è tagliata').toBeLessThan(l.dopoTot);
-  await riga.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'tests/.shots/cambi-a-pezzi-home-tre-valori.png' });
 
-  // Più stretta ancora: sparita la coda, si accorcia il valore, coi suoi puntini.
-  await stretta(app, page, 640);
+  // Più stretta: sparita la coda, si accorcia il valore, coi suoi puntini.
+  await stretta(app, page, 1000);
   await expect.poll(async () => (await letto(testo)).valoreTagliato).toBe(true);
   const s = await letto(testo);
   tieneLaRegola(s, 'stretta');
