@@ -2256,7 +2256,8 @@ export function controlliLocali(cmd, argv) {
     return x.length ? `${c} non conosce ${x.map((o) => o.slice(0, 30)).join(', ')} (conosce ${OPZIONI_DI[c].join(', ')})${senzaValore}` : '';
   };
   switch (cmd) {
-    case 'leggi': case 'nota': return num(a, cmd);
+    case 'leggi': return ignote(cmd) || num(senzaOpzioni(argv.slice(1))[0], cmd);
+    case 'nota': return num(a, cmd);
     case 'quanto': return a === undefined ? '' : num(a, cmd);
     case 'fila': return a === 'migrazione' && (b === undefined || FASI_MIGRAZIONE.includes(b)) ? '' : USO_FILA;
     case 'sblocca': { const q = richiestaSblocca(argv.slice(1)); return q.ok ? '' : q.motivo; }
