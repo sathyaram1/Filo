@@ -45,6 +45,9 @@
     const password = pw >= 0 && (/^pass\d*$/.test(p[pw]) ? dopo.every((x) => DOPO_PASS.test(x))
       : !descrive(nome) && !(/^pwd\d*$/.test(p[pw]) && dopo.some((x) => NON_DI_PWD.test(x))));
     if (password) return 'password';
+    for (const [re, tipo] of NOMI_DEI_CODICI) {
+      if (p.some((x) => re.test(x)) && p.every((x) => re.test(x) || ACCANTO_AL_CODICE.test(x))) return tipo;
+    }
     if (p.some((x, i) => /^(?:secrets?|tokens?|credentials?)$/.test(x) || /(?:secret|token|apikey)$/.test(x)
       || (/^keys?$/.test(x) && i > 0 && QUALIFICA_CHIAVE.test(p[i - 1])))) return 'segreto';
     return '';
