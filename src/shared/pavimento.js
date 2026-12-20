@@ -499,6 +499,13 @@
   // Il modello che si vuole comprare o un codice d'errore non aprono niente: «Il codice del mio Lenovo è 82H8, che RAM
   // compro?», «Il codice del mio Windows è 0x80070005».
   const DA_COMPRARE = /^["»”']?\s*[,;:.]?\s*(?:che|quale|quali|qual|cosa|which|what|welche\p{L}*|quel\p{L}*|qu[ée])\s+(?:[\p{L}-]+\s+){0,2}?(?:compr\p{L}*|acquist\p{L}*|prend\p{L}*|serv\p{L}*|va|vanno|cerc\p{L}*|buy|need|fits?|get|order|ordin\p{L}*|kauf\p{L}*|achet\p{L}*)(?![\p{L}])/iu;
+  // Il ricambio o l'acquisto detto con qualunque parola, prima della frase o dopo il valore, anche nella frase dopo
+  // («82H8. Che RAM compro?», «Che RAM compro? Il codice del mio Lenovo è 82H8», #3346); l'etichetta non conta.
+  const PER_UN_ACQUISTO = /(?<![\p{L}])(?:ram|memori[ae]|ssd|hdd|disco|cover|custodi[ae]|pellicol[ae]|vetro\s+temperato|batteri[ae]|caricator[ei]|alimentator[ei]|driver|ricambi[oi]?|compatibil\p{L}*|compr\p{L}*|acquist\p{L}*|usat[oa]|chargers?|batter(?:y|ies)|buy|purchase|spare|replacement)(?![\p{L}])/iu;
+  // «Il codice modello del mio iPhone è A2633»: l'etichetta dice la sigla, non lo sblocco.
+  const ETICHETTA_DI_UNA_SIGLA = /(?<![\p{L}])(?:modell[oi]|models?|prodott[oi]|products?|articol[oi]|seriale|serial|sku)(?![\p{L}])/iu;
+  // Il PIN e il PUK detti per nome non sono mai una sigla da comprare (#3346).
+  const DICE_IL_PIN = new RegExp(`^(?:pin|puk|${NOMI_DEL_PIN})`, 'i');
   const ESADECIMALE = /^0x[0-9a-f]+$/i;
   // Il blocco schermo di Android («codice di blocco schermo», «schermata di blocco») è lo stesso sblocco.
   // «Il codice del blocco try» è un pezzo di programma: il blocco conta col «di» o con lo schermo.
