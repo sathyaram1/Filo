@@ -59,6 +59,10 @@ test('Aiuto: rete caduta due volte, Riprova fallisce e il secondo Riprova rispon
   await editor.locator('.sn-sidebar-riprova').click();
   // Fallisce di nuovo: un errore solo a schermo, col suo Riprova nuovo.
   await expect.poll(() => app.evaluate(() => globalThis.__guasti), { timeout: 30_000 }).toBe(0);
+  for (const ms of [1000, 5000, 15000]) {
+    await editor.waitForTimeout(ms);
+    console.log('DEBUG', ms, await app.evaluate(() => globalThis.__mie), JSON.stringify(await editor.locator('.sn-sidebar').first().innerText().catch((e) => String(e))));
+  }
   await expect(errore).toHaveCount(1, { timeout: 30_000 });
   await expect(editor.locator('.sn-sidebar-riprova')).toHaveCount(1, { timeout: 30_000 });
   await errore.click({ button: 'right' });
