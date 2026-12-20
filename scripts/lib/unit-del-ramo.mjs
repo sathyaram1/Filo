@@ -63,9 +63,11 @@ export function giudizioRemoto({ prova, rossiQui = false }) {
 }
 
 export const FILE_UNIT_DEL_RAMO = 'filo-unit-del-ramo.json';
-// Le prove del giro: la corsa degli unit non le raccoglie, quindi non cambiano il suo esito.
-const PROVE_DEL_GIRO = 'tests/verifica/';
 const SHA = /^[0-9a-f]{40}$/;
+// Una fusione rossa senza nomi letti (corsa caduta) resta un rosso per il server: senza voce varrebbe come verde.
+export const ROSSI_SENZA_NOMI = 'unit rossi sulla fusione col ramo, senza nomi nell\'uscita dei test: si leggono rilanciando gli unit';
+export const UNIT_IN_CORSO = 'critica non registrata: finish:check sta ancora correndo gli unit di questo commit, o si è fermato a metà, e '
+  + 'il server riceverebbe la critica come se fossero verdi. Aspetta che finisca (o rilancialo), poi registra la stessa critica.';
 
 export function fileUnitDelRamo(root, git = gitIn(root)) {
   const r = git(['rev-parse', '--git-path', FILE_UNIT_DEL_RAMO]);
