@@ -1,4 +1,5 @@
-// Verifica #3344, giro 2: sotto «Password:» la frase fra virgolette seguita da altre parole arriva ai modelli.
+// Verifica #3344, giro 2: sotto «Password:» la frase fra virgolette seguita da parole, o da un segno dopo virgolette
+// diverse da quelle più comuni, arriva ai modelli.
 // Su main veniva tolta, sulla stessa riga dell'etichetta viene tolta.
 
 import { test, expect } from '@playwright/test';
