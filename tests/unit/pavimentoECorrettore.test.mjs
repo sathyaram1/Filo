@@ -66,6 +66,54 @@ test('la chiave col nome della password davanti a un\'altra parola non lascia pa
   }
 });
 
+// #2695.11, #2695.15: una regola sola per l'intestazione di una colonna, nelle tabelle e nei CSV.
+const nessunoDeiDue = (testo, valori) => {
+  const p = P.oscura(testo);
+  const c = alCorrettore(testo);
+  for (const v of valori) {
+    assert.ok(!p.includes(v) && p.includes(S), `pavimento: ${testo} -> ${p}`);
+    assert.ok(!c.includes(v) && c.includes(S), `correttore: ${testo} -> ${c}`);
+  }
+};
+const restaIntero = (testo) => {
+  assert.equal(P.oscura(testo), testo, `pavimento: ${testo}`);
+  assert.equal(alCorrettore(testo), testo, `correttore: ${testo}`);
+};
+
+test('sotto un\'intestazione CVV o col nome composto della password i valori della colonna non partono', () => {
+  nessunoDeiDue('| Nome | CVV |\n|---|---|\n| Mario | 847 |\n| Luca | 1290 |', ['847', '1290']);
+  nessunoDeiDue('| Account | login_password |\n|---|---|\n| Gmail | Nyckel!2024 |', ['Nyckel!2024']);
+  nessunoDeiDue('| Account | password_login |\n|---|---|\n| Gmail | Nyckel!2024 |', ['Nyckel!2024']);
+  nessunoDeiDue('| Sito | Admin Password |\n|---|---|\n| router | Nyckel!2024 |', ['Nyckel!2024']);
+  nessunoDeiDue('| Titolare | Codice di sicurezza | Password |\n|---|---|---|\n| Mario | 615 | Nyckel!2024 |', ['615', 'Nyckel!2024']);
+  nessunoDeiDue('Nome\tCVC\tScadenza\nMario\t847\t12/27', ['847']);
+  nessunoDeiDue('nome,card_cvv,scadenza\nMario,847,12/27\nLuca,123,01/28', ['847', '123']);
+  for (const nome of ['password_login', 'password_db', 'PASSWORD_DB', 'pwd_login', 'passwordLogin', 'login_password', 'admin_password']) {
+    nessunoDeiDue(`url,username,${nome}\nhttps://a.example,mario,Nyckel!2024\nhttps://b.example,luca,Gatto77x`, ['Nyckel!2024', 'Gatto77x']);
+  }
+  nessunoDeiDue('url;username;password_db\nhttps://a.example;mario;Nyckel!2024', ['Nyckel!2024']);
+});
+
+test('una colonna che non porta password né CVV resta intera', () => {
+  for (const testo of [
+    '| CID | Nome |\n|---|---|\n| 1234 | Mario |', 'id,cid,importo\n1,1234,50\n2,5678,70',
+    '| Nome | CVV |\n|---|---|\n| Mario | sul retro |', '| Pass | Fail |\n|---|---|\n| 12 | 3 |',
+    '| Sito | Password hint |\n|---|---|\n| router | il nome del cane |', 'sito,password_strength\na.example,strong\nb.example,weak',
+    'sito,password_encryption,utenti\ndb1,scram-sha-256,40', 'utente, password e premi invio\npoi entra',
+    '| Sito | pwd_rate |\n|---|---|\n| Roma | 0.9x |',
+  ]) restaIntero(testo);
+});
+
+test('un\'impostazione che descrive la password, o un interruttore, non è la password', () => {
+  for (const testo of ['password_encryption = scram-sha-256', 'password_storage: database', 'password_backend: ldap',
+    'password_scheme: SSHA', 'password_digest: sha256', 'password_encoding: sha256', 'password_strategy: bcrypt',
+    'password_store: keychain', 'password_provider: ldap', 'password_sync: yes', 'password_autocomplete: off',
+    'password_reuse_time: 365', 'pwd_rate: 0.9', 'password_forgotten: Hai dimenticato la password?', 'password_method: md5',
+    'password_source: vault', 'password_autofill: on', 'password_reveal: true', 'DB_PASSWORD=off']) restaIntero(testo);
+  // La password vera, sotto lo stesso genere di nome, parte lo stesso.
+  for (const testo of ['password_login: Nyckel!2024', 'pwd_admin: Nyckel!2024', 'DB_PASSWORD=Nyckel!2024']) nessunoDeiDue(testo, ['Nyckel!2024']);
+});
+
 test('la frase che spiega la password arriva intera al correttore; la password detta no', () => {
   for (const frase of ['la password va cambiata ogni 90 giorni', 'la password deve avere almeno otto caratteri',
     'Ricorda: la password va cambiata ogni 3 mesi']) {
