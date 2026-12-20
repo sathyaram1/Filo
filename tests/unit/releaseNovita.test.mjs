@@ -31,9 +31,13 @@ test('la forma del numero della pubblicazione è quella della regola sola, caso 
     [1], [1956, 1960], [1956, 1956], [0], [-1], [1.5], ['12'], [1, '2'], [null], [[1]],
     serie(NF.SEGNALAZIONI_MAX), serie(NF.SEGNALAZIONI_MAX + 1), serie(NF.SEGNALAZIONI_MAX - 1, 100),
   ];
-  for (const c of casi) assert.equal(segnalazioneValida(c), NF.segnalazioneValida(c), JSON.stringify(c));
   createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'patchNotes.js'));
-  assert.equal(globalThis.SN_PATCH_NOTES.segnalazioneValida, NF.segnalazioneValida, 'il registro usa la regola, non una copia');
+  const PN = globalThis.SN_PATCH_NOTES;
+  for (const c of casi) {
+    assert.equal(segnalazioneValida(c), NF.segnalazioneValida(c), `pubblicazione: ${JSON.stringify(c)}`);
+    assert.equal(PN.segnalazioneValida(c), NF.segnalazioneValida(c), `registro: ${JSON.stringify(c)}`);
+  }
+  assert.equal(PN.SEGNALAZIONI_MAX, NF.SEGNALAZIONI_MAX);
 });
 const FILE = join(ROOT, 'src', 'shared', 'patchNotes.js');
 // In cima un blocco della prova, con tre righe: quello di main appena aperto ne ha una o nessuna, e senza righe
