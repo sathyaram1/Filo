@@ -5,5 +5,7 @@ const { soloFilo } = require('./origine');
 
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;
-  on(MSG.SFONDO_HOME_IMPOSTA, soloFilo(async (msg) => require('../sfondoHome').imposta(msg && msg.dataUrl)));
+  // Caricato all'avvio: la pulizia delle copie orfane deve già sapere che l'immagine della home è in uso.
+  const Sfondo = require('../sfondoHome');
+  on(MSG.SFONDO_HOME_IMPOSTA, soloFilo(async (msg) => Sfondo.imposta(msg && msg.dataUrl)));
 };
