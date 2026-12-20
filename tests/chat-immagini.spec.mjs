@@ -129,6 +129,19 @@ test('una foto sola e larga (16:9) sta tutta dentro la risposta, senza parti fuo
   expect(Math.abs(m.larga / m.alta - 16 / 9), 'non deformata').toBeLessThan(0.05);
 });
 
+test('una foto sola alta e stretta (1:4) ha la cornice della foto, senza bande ai lati (#2272.2)', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const { page } = await fotoInRisposta(app, openTab, { quante: 1, w: 300, h: 1200, finale: 'Ecco il faro.\n\n[[immagine: $ID0]]\n\nAlto.' });
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Ecco il faro.' });
+  const m = await bolla.evaluate((b) => {
+    const i = b.querySelector('.filo-galleria-img').getBoundingClientRect();
+    return { larga: i.width, alta: i.height, didascalia: b.querySelector('figcaption').getBoundingClientRect().width };
+  });
+  expect(m.didascalia, 'la didascalia è più larga della foto: è il caso che allargava la cornice').toBeGreaterThan(m.larga);
+  expect(Math.abs(m.larga / m.alta - 0.25), JSON.stringify(m)).toBeLessThan(0.02);
+  await bolla.screenshot({ path: 'tests/.shots/3358-foto-alta-stretta.png' }).catch(() => {});
+});
+
 test('tasto destro su una foto trovata: salva il file, copia e cerca l\'indirizzo del web, mai quello della copia', async ({ app, openTab }) => {
   test.setTimeout(150_000);
   const fs = await import('node:fs');
