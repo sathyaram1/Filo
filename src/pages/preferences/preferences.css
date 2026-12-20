@@ -134,7 +134,7 @@
 .sfondo-home-riga { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sfondo-home-anteprima { width: 96px; height: 60px; padding: 0; border: 1px solid var(--sn-border); border-radius: var(--sn-radius); background: var(--sn-hover) center / cover no-repeat; cursor: pointer; transition: border-color calc(0.15s * var(--sn-motion, 1)) ease, transform calc(0.15s * var(--sn-motion, 1)) ease; }
 .sfondo-home-anteprima:hover, .sfondo-home-anteprima:focus-visible { border-color: var(--sn-accent); transform: scale(1.03); }
-.sfondo-home-anteprima[hidden] { display: none; }
+#sec-sfondo-home [hidden] { display: none; }
 #sfondoHomeScegli[aria-busy="true"] { cursor: progress; opacity: 0.7; }
 #sec-sfondo-home.sfondo-home-sopra { outline: 2px dashed var(--sn-accent); outline-offset: 4px; border-radius: var(--sn-radius); }
 .sfondo-home-errore { color: var(--sn-error); font-size: 12px; margin: 6px 0 0; }
