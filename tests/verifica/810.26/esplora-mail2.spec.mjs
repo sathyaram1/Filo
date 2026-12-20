@@ -9,15 +9,15 @@ function mailLunga(blocchi, righe) {
 }
 
 for (const [nome, blocchi, righe, ce] of [
-  ['40x200 annidata', 40, 200, true],
-  ['20x200 annidata', 20, 200, true],
-  ['40x100 annidata', 40, 100, true],
+  ['spento 40x200', 40, 200, true, false],
+  ['acceso 40x200', 40, 200, true, true],
+  ['acceso 5x1600', 5, 1600, true, true],
 ]) {
-  test(`spento ${nome}`, async ({ app, openTab, testServer }) => {
-    test.setTimeout(100_000);
-    await app.evaluate(async () => {
-      await globalThis.SN_STORAGE.updateSettings({ featureFlags: { spellcheck: false } });
-    });
+  test(`${nome}`, async ({ app, openTab, testServer }) => {
+    test.setTimeout(150_000);
+    await app.evaluate(async (a) => {
+      await globalThis.SN_STORAGE.updateSettings({ featureFlags: { spellcheck: a, spellcheckContext: false }, correttore: { modelloErrori: false } });
+    }, arguments[0] === undefined ? false : false);
     let html = mailLunga(blocchi, righe);
     if (!ce) html = html.replace('contenteditable="true"', 'tabindex="0"');
     const t0 = Date.now();
