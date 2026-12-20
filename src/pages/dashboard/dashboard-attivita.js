@@ -213,8 +213,7 @@
       testa.addEventListener('click', () => apri(seg));
       // Un titolo tagliato coi puntini si legge intero all'hover; un clic apre il nodo, dove sta per esteso (#2935).
       testa.addEventListener('mouseenter', () => {
-        const tagliato = [eti, ...eti.querySelectorAll('.dash-altrui')].some((x) => x.scrollWidth > x.clientWidth + 1);
-        if (tagliato) testa.title = eti.textContent.replace(/\s+/g, ' ').trim(); else testa.removeAttribute('title');
+        if (global.SN_FILO_ATTESA.tagliata(eti)) testa.title = eti.textContent.replace(/\s+/g, ' ').trim(); else testa.removeAttribute('title');
       });
       trama.addEventListener('click', () => apri(seg));
       trama.addEventListener('keydown', (e) => {
