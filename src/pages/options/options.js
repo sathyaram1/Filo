@@ -1064,20 +1064,11 @@
     populateDatalist('openrouter', byProv.openrouter);
   }
 
-  // Il catalogo OpenRouter è PUBBLICO: la chiave non serve (metadati, niente inferenza). Il
-  // catalogo «semplice» elenca i soli modelli di testo: le altre modalità si chiedono a parte.
-  const OR_CATALOG_QUERIES = ['', '?output_modalities=speech', '?output_modalities=transcription', '?output_modalities=embeddings'];
   async function fetchOpenRouterModels(key) {
-    const headers = key ? { Authorization: `Bearer ${key}` } : {};
-    const lists = await Promise.all(OR_CATALOG_QUERIES.map(async (q) => {
-      const res = await fetch('https://openrouter.ai/api/v1/models' + q, { headers });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      return (data.data || []).map((m) => ({ id: m.id, meta: m })).filter((it) => it.id);
-    }));
+    const lista = await window.SN_MODEL_CAPS.catalogoDelRouter(key ? { Authorization: `Bearer ${key}` } : {});
     // Gli avvisi di questa pagina riconoscono i pesi aperti come il main, che legge lo stesso catalogo.
-    try { window.SN_CONST.registraCatalogoPesi(lists.flat().map((it) => it.meta)); } catch (_) {}
-    return lists.flat();
+    try { window.SN_CONST.registraCatalogoPesi(lista.map((it) => it.meta)); } catch (_) {}
+    return lista;
   }
 
   // Gli id che il catalogo non conosce restano in tendina: toglierli farebbe sparire quello
