@@ -1162,8 +1162,7 @@
   const CHIAVE =/(?<![\w$.?&-])(["']?)([A-Za-z_][\w.-]{0,60})\1[ \t]*(=>|:(?!:)|=(?![=>~]))[ \t]*(?:"([^"\n]{1,256})"|'([^'\n]{1,256})'|([^\s,;"'`<>(){}[\]]{1,256}))/gd;
   const ELEMENTO = /<([A-Za-z_][\w.:-]{0,60})>([^<\n]{1,256})<\/\1>/gd;
   const ADD_KEY = /<add\b[^>\n]*?\bkey\s*=\s*"([^"\n]{1,60})"[^>\n]*?\bvalue\s*=\s*"([^"\n]{1,256})"/gid;
-  // Un interruttore («password_sync: yes», «password_autocomplete: off») non è il valore di una password.
-  const SEGNAPOSTO_DI_TIPO = /^(?:string|text|null|none|nil|undefined|true|false|yes|no|on|off|required|optional|secret|changeit|\*+|x+|\.+|<[^>]*>)$/i;
+  const SEGNAPOSTO_DI_TIPO = new RegExp(`^(?:string|text|null|none|nil|undefined|${INTERRUTTORI}|required|optional|secret|changeit|\\*+|x+|\\.+|<[^>]*>)$`, 'i');
   function valoreDiChiave(grezzo) {
     const v = testo(grezzo).trim();
     if (v.length < 3 || /^[$%{!]|^[/~]|^[A-Za-z]:\\/.test(v) || CODICE_SORGENTE.test(v) || SEGNAPOSTO_DI_TIPO.test(v) || PAROLA_CHIAVE.test(v) || v.includes(SEGNAPOSTO)) return '';
