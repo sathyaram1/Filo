@@ -1732,7 +1732,7 @@ export function righeL4(x) {
 }
 
 const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
-  contesto [--priorita 2] [--turno 1/3] | sveglia | stato [--fila] | schede | leggi <N>   (stato --fila: la fila anche spenta, perché non parte ciascuno)
+  contesto [--priorita 2] [--turno 1/3] | sveglia | stato [--fila] | schede | leggi <N> [--breve]   (stato --fila: la fila anche spenta, perché non parte ciascuno; leggi --breve: scheda, giro coi rilievi, intestazione e prima riga delle ultime 5 note, niente testo)
   quanto [N]                               (quanto manca a #N: lavori davanti e giorni, o letti prima se da giudicare; senza N i conti)
   giro | giro lancia [--migrazione | --catalogo] [--solo-lettura] | giro applica <id>   (giro di lettura: un compito legge i 50 da giudicare; tu vedi e applichi l'esito a scelte fisse)
   fila migrazione [stato | secco | applica | ritorno | accendi]   (SPEC-FILA § 4: a secco i conteggi; il resto a lotti, dopo il sì dell'owner)
