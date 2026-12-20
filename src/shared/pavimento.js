@@ -1595,8 +1595,8 @@
     }
     for (const m of s.matchAll(CODIFICATO)) if (!m[0].includes('://')) codificatiNellIndirizzo(m[0], m.index, out, giro);
     scritteAMano(s, out);
+    // L'elenco, per i codici di cifre e per quelli con le lettere, è del guardiano: il secondo PIN apre come il primo.
     if (G && typeof G.codiciInElenco === 'function') out.push(...G.codiciInElenco(s, out).map((x) => ({ ...x, elenco: true })));
-    codiciConLettereInElenco(s, out);
     continuaDopoIlSegno(s, out);
     out.push(...interiFraVirgolette(s, out));
     return out;
