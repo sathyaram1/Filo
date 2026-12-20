@@ -1103,9 +1103,7 @@
     const k = f.slice(f.indexOf('|') + 1);
     let code = '';
     // La fila delle cifre è la stessa su ogni tastiera, anche dove la cifra si scrive con Shift (la francese).
-    if (/^[0-9]$/.test(k)) code = `Digit${k}`;
-    else if (TASTO_FUNZIONE.test(k)) code = k.toUpperCase();
-    else code = Object.keys(CODICI_NOMINATI).find((c) => CODICI_NOMINATI[c] === k) || '';
+    let code = /^[0-9]$/.test(k) ? `Digit${k}` : codiceDelNome(k);
     if (!code) {
       if (!layout) return null;
       const parti = pezzi(testo);
