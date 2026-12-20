@@ -22,13 +22,37 @@ async function foto(page, colore) {
   return Buffer.from(b64, 'base64');
 }
 
-test('r4 cambiato lo sfondo, dopo la pulizia dell\'avvio «annulla» rimette l\'immagine di prima, visibile', async ({ app, openTab }) => {
+const visibile = async (app, rif) => {
+  const casa = await home(app);
+  return casa.evaluate(async (u) => { const im = new Image(); im.src = u; try { await im.decode(); } catch (_) { return 0; } return im.naturalWidth; }, rif);
+};
+
+test('r4 provate due immagini di seguito, «annulla» rimette la prima invece di togliere lo sfondo', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   const prefs = await openTab('filo://preferences/preferences.html');
   const file = prefs.locator('#sfondoHomeFile');
   await file.setInputFiles({ name: 'mare.jpg', mimeType: 'image/jpeg', buffer: await foto(prefs, '#2b6cb0') });
   await expect.poll(async () => (await tokensSalvati(app))['home.sfondo'] || '', { timeout: 10_000 }).toMatch(/^filo:\/\/icone\//);
   const prima = (await tokensSalvati(app))['home.sfondo'];
+  await file.setInputFiles({ name: 'bosco.jpg', mimeType: 'image/jpeg', buffer: await foto(prefs, '#2f855a') });
+  await expect.poll(async () => (await tokensSalvati(app))['home.sfondo'], { timeout: 10_000 }).not.toBe(prima);
+  await prefs.waitForTimeout(1000);
+  const r = await app.evaluate(() => globalThis.SN_REGISTRO_CAMBI.annulla(null, { confermato: true }));
+  expect(r && r.ok).toBe(true);
+  await expect.poll(async () => (await tokensSalvati(app))['home.sfondo'], { timeout: 10_000 }).toBe(prima);
+  expect(await visibile(app, prima)).toBe(640);
+});
+
+test('r4 cambiato lo sfondo, dopo la pulizia dell\'avvio «annulla» rimette l\'immagine di prima, visibile', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  const prefs = await openTab('filo://preferences/preferences.html');
+  const file = prefs.locator('#sfondoHomeFile');
+  await file.setInputFiles({ name: 'mare.jpg', mimeType: 'image/jpeg', buffer: await foto(prefs, '#2b6cb0') });
+  await expect.poll(async () => (await tokensSalvati(app))['home.sfondo'] || '', { timeout: 10_000 }).toMatch(/^filo:\/\/icone\//);
+  const prima = (await tokensSalvati(app))['home.sfondo'];
+  // Un altro cambio in mezzo: i due sfondi restano due cambi distinti, come a giorni di distanza.
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { theme: 'dark' } }));
+  await prefs.waitForTimeout(500);
   await file.setInputFiles({ name: 'bosco.jpg', mimeType: 'image/jpeg', buffer: await foto(prefs, '#2f855a') });
   await expect.poll(async () => (await tokensSalvati(app))['home.sfondo'], { timeout: 10_000 }).not.toBe(prima);
 
