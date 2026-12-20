@@ -1,6 +1,6 @@
 // Dal nome di un campo (una chiave di configurazione, un parametro, l'intestazione di una colonna) se il suo valore è una
 // password, un altro segreto o niente dei due. Non cerca valori: li cerca pavimento.js, e da lì il correttore.
-// Prove: tests/unit/pavimentoECorrettore.test.mjs e tests/unit/nomiDiChiave.test.mjs.
+// Prove: tests/unit/pavimentoECorrettore.test.mjs.
 
 (function (global) {
   'use strict';
