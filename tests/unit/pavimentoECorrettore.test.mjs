@@ -99,9 +99,9 @@ test('una colonna che non porta password né CVV resta intera', () => {
     '| CID | Nome |\n|---|---|\n| 1234 | Mario |', 'id,cid,importo\n1,1234,50\n2,5678,70',
     '| Nome | CVV |\n|---|---|\n| Mario | sul retro |', '| Pass | Fail |\n|---|---|\n| 12 | 3 |',
     '| Sito | Password hint |\n|---|---|\n| router | il nome del cane |', 'sito,password_strength\na.example,strong\nb.example,weak',
-    'sito,password_encryption,utenti\ndb1,scram-sha-256,40', 'utente, password e premi invio\npoi entra',
-    '| Sito | pwd_rate |\n|---|---|\n| Roma | 0.9x |',
+    'sito,password_encryption,utenti\ndb1,scram-sha-256,40', '| Sito | pwd_rate |\n|---|---|\n| Roma | 0.9x |',
   ]) restaIntero(testo);
+  assert.equal(P.oscura('utente, password e premi invio\npoi entra, esci'), 'utente, password e premi invio\npoi entra, esci');
 });
 
 test('un\'impostazione che descrive la password, o un interruttore, non è la password', () => {
