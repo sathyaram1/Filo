@@ -387,6 +387,8 @@
   const FACTOR_MAX = 3;
   // Un'immagine è solo una copia di Filo (filo://icone, src/main/services/copieIcone.js): finisce dentro url("…").
   const RE_IMMAGINE = /^filo:\/\/icone\/[0-9a-f]{40}\.(?:png|jpg|gif|webp|avif|bmp)$/;
+  // Le parole con cui la chat chiede il valore di serie (#949): le leggono l'azione e la frase della conferma.
+  const chiedeIlPredefinito = (v) => /^(predefinit[oa]|default|di serie|originale|ripristina(lo|la)?)$/i.test(String(v ?? '').trim());
 
   // I numeri si scrivono come li scrive un italiano («1,5») o arrivano come numero dalla chat: la forma
   // canonica col punto è l'unica che si salva e finisce nel CSS.
