@@ -571,8 +571,9 @@
             if (nome) {
               const gia = new Set(trovati.map((t) => t.m.index));
               for (const m of z.matchAll(CODICE_CON_LETTERE)) if (!gia.has(m.index)) trovati.push({ m, v: m[0], lettere: true, largo: true });
+              for (const m of z.matchAll(LETTERE_ATTACCATE)) trovati.push({ m, v: m[0], lettere: true, largo: true, parole: true });
             }
-            for (const { m, v, lettere, largo } of trovati) {
+            for (const { m, v, lettere, largo, parole } of trovati) {
               const prima = z.slice(Math.max(0, m.index - CODA), m.index).replace(SENZA_VIRGOLETTA, '');
               const etichetta = inTesta ? frase.slice(-CODA) : prima;
               let chiave = nome ? nomeDelCodice(etichetta) : { apre: false, solo: false };
