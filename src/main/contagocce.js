@@ -166,7 +166,8 @@ function crea({ sistema = null } = {}) {
     });
     try { require('./test-window-mode').hideForTests(w); } catch (_) {}
     w.setAlwaysOnTop(true, 'screen-saver');
-    try { w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch (_) {}
+    // Sopra anche le app a tutto schermo del Mac, senza che l'icona di Filo sparisca dal Dock per il tempo della scelta.
+    try { w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true }); } catch (_) {}
     // Su Windows uno schermo con un'altra scala sposta la finestra nata lì: la si rimette al suo posto.
     try { w.setBounds(rect); } catch (_) {}
     const wc = w.webContents;
