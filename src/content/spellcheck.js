@@ -2362,7 +2362,7 @@
       ...codice.filter((c) => c.segno === k && (c.dubbio || c.svanisce)),
     ].filter(tieni);
     return [
-      ...(erroriAttivi() ? Rg.senzaSovrapposti(ordina('errore')).map(nellaSuaLingua(testo)) : []),
+      ...(erroriAttivi() ? Rg.senzaSovrapposti(ordina('errore')).map(nellaSuaLingua(el)) : []),
       ...Rg.senzaSovrapposti(ordina('suggerimento').filter((x) => (x.tipo === 'segnaposto' ? segnapostiAttivi() : suggerimentiAttivi()))),
     ];
   }
