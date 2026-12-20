@@ -49,8 +49,6 @@
   // Un nome di campo scritto come nel codice o nelle esportazioni, di più parole attaccate («password_login», «pwdLogin»):
   // in testa a una colonna vale come nella chiave di un file di configurazione.
   const composto = (nome) => /^[A-Za-z_][\w.-]{0,60}$/.test(nome) && parti(nome).length > 1;
-  // Una parola del nome ne descrive una proprietà («Password length», «password_hint»): la colonna non porta password.
-  const descrive = (nome) => parti(nome).some((x) => DESCRIVE_PASSWORD.test(x));
 
   global.SN_NOMI_DI_CHIAVE = { PAROLA_CHIAVE, tipoDiNome, composto, descrive };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_NOMI_DI_CHIAVE;
