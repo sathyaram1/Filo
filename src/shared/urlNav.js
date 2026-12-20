@@ -373,6 +373,18 @@
     return raw;
   }
 
+  // Lo stesso indirizzo web scritto in due modi (http o https, www, barra in fondo, lettere codificate) ha la stessa
+  // chiave; '' fuori dal web. Il frammento conta solo con `frammento`: una pagina salvata con #/posta non è #/agenda.
+  function chiaveIndirizzo(url, { frammento = false } = {}) {
+    try {
+      const u = new URL(String(url == null ? '' : url).trim());
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+      let p = u.pathname;
+      try { p = decodeURIComponent(p); } catch (_) {}
+      return `${u.host.toLowerCase().replace(/^www\./, '')}${p.replace(/\/+$/, '')}${u.search}${frammento ? u.hash : ''}`;
+    } catch (_) { return ''; }
+  }
+
   // Le ricerche che apre il menu di Filo, costruite solo qui: chi le riconosce (eRicercaDi) usa lo stesso taglio (#1840).
   const TAGLIO_RICERCA = 500;
   function indirizzoRicerca(testo) {
