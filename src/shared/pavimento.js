@@ -401,7 +401,7 @@
     const nome = m && (m[1] || m[2]);
     if (nome && !UN_VERBO.test(nome)) {
       return !RESTA_UN_CODICE.test(nome) && !SEGNO_FORTE.test(nome) && !APRE.test(nome) && !/^port[ae]$/.test(nome)
-        && !APPARECCHIO_SOLO.test(nome) && !CHIUSO_IT_EN.test(nome) && !POSSESSIVO_SOLO.test(nome);
+        && !APPARECCHIO_SOLO.test(nome) && !CHIUSO_IT_EN.test(nome) && !POSSESSIVO_IT_EN_SOLO.test(nome);
     }
     const a = ETICHETTA_ALTRE.exec(prima) || ETICHETTA_DE.exec(prima);
     return !!a && !UN_VERBO.test(a[1]) && !RESTA_ALTRE.test(a[1]) && !APRE_ALTRE_SOLO.test(a[1]) && !SEGNO_FORTE.test(a[1])
