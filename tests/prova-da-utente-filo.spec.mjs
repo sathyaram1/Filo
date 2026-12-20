@@ -45,8 +45,6 @@ test('la prova parte da un Filo già accolto e acceso: la richiesta arriva alla 
       const risposta = (attempts, text) => ({ model: attempts[0].model, provider: attempts[0].provider, usage: {}, text, toolCalls: [], reasoningDetails: [], finishReason: 'stop' });
       P.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
         globalThis.__provaChiamate.push({ via: 'stream', messaggi: JSON.parse(JSON.stringify(messages)) });
-        try { await globalThis.SN_PROVIDERS.listModels?.(); } catch (_) {}
-        try { await fetch('https://openrouter.ai/api/v1/models'); } catch (_) {}
         onDelta && onDelta('Eccomi, sono Filo.');
         return risposta(attempts, 'Eccomi, sono Filo.');
       };
