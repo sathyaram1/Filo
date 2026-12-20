@@ -1447,36 +1447,46 @@
   // su cui si disegna e si corregge, e `verso` porta una posizione del campo in quel testo.
   function testoDaControllare(el) {
     if (campoDiTesto(el)) return { testo: getEditableText(el), riporta: (lista) => lista, verso: (p) => p, aCampo: (p) => p };
-    let testo = '';
+    const campo = getEditableText(el);
+    const giaLetto = lettureDelCampo.get(el);
+    if (giaLetto && giaLetto.campo === campo && !giaLetto.osserva.takeRecords().length && !giaLetto.sporco) return giaLetto.d;
+    // Pezzi in fila e l'ultimo carattere a parte: chiedere a un testo cresciuto col + come finisce lo ricopia ogni volta,
+    // e su un documento di migliaia di paragrafi ogni tasto costava secondi (#810.26).
+    const pezzi = [];
+    let lungo = 0;
+    let ultimo = '';
     let pos = 0;
     let serveACapo = false;
     const bordi = [0];
     const aCapi = new Map();
-    const aCapo = () => { testo += '\n'; bordi.push(pos); serveACapo = false; };
+    const aCapo = () => { pezzi.push('\n'); lungo++; ultimo = '\n'; bordi.push(pos); serveACapo = false; };
+    const vista = el.ownerDocument.defaultView || window;
     const visita = (n) => {
       if (n.nodeType === 3) {
         const v = n.nodeValue;
         if (!v) return;
-        if (serveACapo && testo && !testo.endsWith('\n')) aCapo();
+        if (serveACapo && lungo && ultimo !== '\n') aCapo();
         serveACapo = false;
         for (let i = 0; i < v.length; i++) { pos++; bordi.push(pos); }
-        testo += v;
+        pezzi.push(v);
+        lungo += v.length;
+        ultimo = v[v.length - 1];
         return;
       }
       if (n.nodeType !== 1) return;
       if (n.tagName === 'BR') {
-        if (serveACapo && testo && !testo.endsWith('\n')) aCapo();
-        aCapi.set(testo.length, n);
+        if (serveACapo && lungo && ultimo !== '\n') aCapo();
+        aCapi.set(lungo, n);
         aCapo();
         return;
       }
-      const blocco = !/^inline/.test((n.ownerDocument.defaultView || window).getComputedStyle(n).display);
+      const blocco = !/^inline/.test(vista.getComputedStyle(n).display);
       if (blocco) serveACapo = true;
       for (const c of n.childNodes) visita(c);
       if (blocco) serveACapo = true;
     };
     for (const c of el.childNodes) visita(c);
-    const campo = getEditableText(el);
+    const testo = pezzi.join('');
     const riporta = (lista) => lista.map((it) => {
       const start = bordi[it.start];
       const end = bordi[it.end];
