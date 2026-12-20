@@ -23,7 +23,9 @@ const RIGHE = [
   /Il grassetto solo per la cosa che l'utente deve trovare scorrendo, al massimo una per risposta/,
   /Nessun titolo: una risposta che ha bisogno di titoli è un documento, e un documento va in una pagina/,
   /Elenchi solo per cose davvero in sequenza \(passi, opzioni\); il resto in prosa/,
-  /Al massimo un'immagine nel testo, quella che è la risposta/,
+  /Al massimo un'immagine disegnata da te nel testo, quella che è la risposta/,
+  // #2272.2 — il tetto non vale per le foto trovate o create, che l'esito chiede in fila: le due frasi non si contraddicono.
+  /le foto che Filo ha trovato o creato, col marcatore \[\[immagini: …\]\], seguono le regole del loro esito, anche più d'una/,
   /lo scrivi \{\{termine\|spiegazione\}\}/,
   /per QUESTO utente/,
   /\(profilo, preferenze, memorie\)/,
