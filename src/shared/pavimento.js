@@ -793,9 +793,9 @@
   const INTESTAZIONE_CVV = new RegExp(`^(?:[A-Za-z]{1,20}\\s+)?(?!cid\\b)${NOME_CVV}(?:\\s+(?:code|codice|number|numero|no|nr))?$`, 'i');
   const NOMINA_CVV = new RegExp(NOME_CVV, 'i');
   // La colonna del PIN o del codice usa e getta («PIN», «Codice OTP», «PIN code», «Geheimzahl»), come in riga.
-  const NOME_CODICE = `(?:pin|pins|otp|totp|pincode|${NOMI_DEL_PIN})`;
-  const INTESTAZIONE_CODICE = new RegExp(`^(?:[\\p{L}]{1,20}\\s+)?${NOME_CODICE}(?:\\s+(?:code|codes|codice|number|numero|no|nr|card|carta|sim|bancomat))?$`, 'iu');
-  const NOMINA_CODICE = new RegExp(`(?<![\\p{L}\\d])${NOME_CODICE}(?![\\p{L}\\d])`, 'iu');
+  const COLONNA_CODICE = `(?:pin|pins|otp|totp|pincode|${NOMI_DEL_PIN})`;
+  const INTESTAZIONE_CODICE = new RegExp(`^(?:[\\p{L}]{1,20}\\s+)?${COLONNA_CODICE}(?:\\s+(?:code|codes|codice|number|numero|no|nr|card|carta|sim|bancomat))?$`, 'iu');
+  const NOMINA_CODICE = new RegExp(`(?<![\\p{L}\\d])${COLONNA_CODICE}(?![\\p{L}\\d])`, 'iu');
   const NOMI_DI_CAMPO = /pass|pwd|pswd/i;
   const SEPARATORI_DI_NOME = /[_.-]+/g;
   // I nomi di campo si leggono a parole: separatori e maiuscole in mezzo («card_cvv», «cardCvv») valgono uno spazio.
