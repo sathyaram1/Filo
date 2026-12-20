@@ -100,6 +100,9 @@ test('una colonna che non porta password né CVV resta intera', () => {
     '| Nome | CVV |\n|---|---|\n| Mario | sul retro |', '| Pass | Fail |\n|---|---|\n| 12 | 3 |',
     '| Sito | Password hint |\n|---|---|\n| router | il nome del cane |', 'sito,password_strength\na.example,strong\nb.example,weak',
     'sito,password_encryption,utenti\ndb1,scram-sha-256,40', '| Sito | pwd_rate |\n|---|---|\n| Roma | 0.9x |',
+    // Le stesse parole che descrivono la password in una chiave la descrivono in testa a una colonna.
+    '| Sito | Password length |\n|---|---|\n| router | sedici |', 'sito,Password expiry,utenti\nrouter,2027-01-01,4',
+    '| Sito | Password scadenza |\n|---|---|\n| router | marzo2027 |', '| Sito | Password type |\n|---|---|\n| router | WPA2 |',
   ]) restaIntero(testo);
   assert.equal(P.oscura('utente, password e premi invio\npoi entra, esci'), 'utente, password e premi invio\npoi entra, esci');
 });
