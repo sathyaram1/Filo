@@ -3,7 +3,15 @@
 
 // `loc`: il contenitore della riga (`.dash-cambio-testo`, `.dash-activity-seg-label`).
 export const letto = (loc) => loc.evaluate((t) => {
-  const taglia = (a) => getComputedStyle(a).overflowX !== 'visible' && a.scrollWidth > a.clientWidth + 1;
+  // Al pixel frazionario: a Chromium basta un centesimo di troppo per mettere i puntini, e scrollWidth arrotonda.
+  const taglia = (a) => {
+    const cs = getComputedStyle(a);
+    if (cs.overflowX === 'visible') return false;
+    const r = document.createRange();
+    r.selectNodeContents(a);
+    const bordi = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((s, k) => s + parseFloat(cs[k]), 0);
+    return r.getBoundingClientRect().width > a.getBoundingClientRect().width - bordi + 0.01;
+  };
   const primo = t.querySelector('.dash-altrui');
   const conta = { prima: 0, valore: 0, dopo: 0, primaTot: 0, valoreTot: 0, dopoTot: 0 };
   const nodi = [];
