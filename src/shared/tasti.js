@@ -465,21 +465,12 @@
     const n = String(nome || '').toLowerCase().replace(/\s+/g, ' ');
     return SINONIMI_TASTO[n] || n;
   }
+  // Letta da `letturaScritta`, l'unico lettore delle combinazioni scritte (#2507.4). Un tasto funzione da solo è una
+  // combinazione intera: F11 è lo schermo intero.
   function forma(accel) {
-    // Un «+» in ultima posizione è il TASTO più, non un separatore: «Ctrl++» si spezzerebbe
-    // in [«Ctrl»] e sparirebbe dalla lista.
-    const testo = String(accel || '').trim().replace(/\+\s*\+$/, '+Plus');
-    const parti = pezzi(testo);
-    // Un tasto funzione da solo è una combinazione intera: F11 è lo schermo intero.
-    if (parti.length === 1 && TASTO_FUNZIONE.test(parti[0].toLowerCase())) return `|${parti[0].toLowerCase()}`;
-    if (parti.length < 2) return '';
-    const finale = parti[parti.length - 1].toLowerCase();
-    const mods = parti.slice(0, -1).map((m) => m.toLowerCase());
-    const c = mods.some((m) => CTRL.test(m)) ? 'c' : '';
-    const m = conControlECmd(mods) ? 'm' : '';
-    const a = mods.some((x) => ALT.test(x)) ? 'a' : '';
-    const s = mods.some((x) => SHIFT.test(x)) ? 's' : '';
-    return `${c}${m}${a}${s}|${tastoCanonico(finale)}`;
+    const l = letturaScritta(accel);
+    if (!l || (!l.modificatori && !TASTO_FUNZIONE.test(l.tasto))) return '';
+    return `${l.ctrl ? 'c' : ''}${l.cmdECtrl ? 'm' : ''}${l.alt ? 'a' : ''}${l.shift ? 's' : ''}|${l.tasto}`;
   }
 
   // Scritti in forma canonica (Windows): `riservato` confronta per forma, e
