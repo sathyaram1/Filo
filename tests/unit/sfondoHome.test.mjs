@@ -59,3 +59,16 @@ test('il ritocco dell\'immagine è quanto si vede, e nel registro dei cambi l\'i
   assert.equal(C.valore('themeTokens.accent', '#c0662f'), '#c0662f');
   assert.match(C.voce('themeTokens.home.sfondo').nome, /immagine di sfondo della home/);
 });
+
+test('la conferma dice in parole sue cosa succede allo sfondo: mettere l\'immagine N, o toglierla', () => {
+  for (const f of ['capabilities.js', 'contenutoEsterno.js', 'preferences.js', 'cmdClassify.js', 'zoomPagina.js', 'actionLevels.js']) {
+    require(join(ROOT, 'src', 'shared', f));
+  }
+  const AL = globalThis.SN_ACTION_LEVELS;
+  assert.equal(AL.describe({ type: 'IMPOSTA_ESTETICA', token: 'home.sfondo', valore: '2' }), 'Mettere come sfondo della home l\'immagine 2 che hai allegato');
+  for (const v of ['predefinito', 'Di serie', 'default']) {
+    assert.equal(AL.describe({ type: 'IMPOSTA_ESTETICA', token: 'home.sfondo', valore: v }), 'Togliere l\'immagine di sfondo della home');
+  }
+  assert.equal(T.chiedeIlPredefinito(' ripristinalo '), true);
+  assert.equal(T.chiedeIlPredefinito('rosso'), false);
+});
