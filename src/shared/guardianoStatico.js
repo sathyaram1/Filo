@@ -980,10 +980,15 @@
   // Un soggetto nuovo con l'articolo chiude anche l'elenco di cifre: «il pin è 4821 e il prezzo è 2048» (#3346); un
   // altro segreto, una cosa che ha un PIN o il codice detto con un aggettivo («e il nuovo 1234») no.
   const HA_UN_PIN = /^(?:sim|puk|telefon\p{L}*|cellular\p{L}*|smartphone|tablet|ipad|iphone|pc|computer|portatile|laptop|cart[ae]|bancomat|card|phone)$/iu;
+  // Il codice detto dal suo aggettivo, in ogni lingua: «e il nuovo», «a nowy to 4829». Anche per il pavimento (chiusoPrima).
+  const LO_STESSO_CODICE = '(?:nuov[oa]|vecchi[oa]|altr[oa]|second[oa]?|attuale|giust[oa]|corrett[oa]|new|old|other|current|right'
+    + '|nowy|nowe|stary|stare|drug[iay]|neue[rn]?|alte[rn]?|zweite[rn]?|nouveau|nouvelle|ancien(?:ne)?|nuev[oa]|viej[oa]|novo|nova|velh[oa])(?![\\p{L}])';
+  const UN_STESSO_CODICE = new RegExp(`^${LO_STESSO_CODICE}`, 'iu');
   const unAltroSoggetto = (fra) => {
     const w = fra.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
     return w.some((x, k) => k + 1 < w.length && DETERMINANTE.test(x) && !(k > 0 && PREPOSIZIONE.test(w[k - 1]))
-      && !DETERMINANTE.test(w[k + 1]) && !LEGANO.has(w[k + 1]) && !UN_ALTRO_SEGRETO.test(w[k + 1]) && !HA_UN_PIN.test(w[k + 1]));
+      && !DETERMINANTE.test(w[k + 1]) && !LEGANO.has(w[k + 1]) && !UN_ALTRO_SEGRETO.test(w[k + 1]) && !HA_UN_PIN.test(w[k + 1])
+      && !UN_STESSO_CODICE.test(w[k + 1]));
   };
   const CHIUDE_ELENCO = new RegExp(`^["'»”)*_]{0,4}(?:[ \\t]*(?:$|[\\n.,;:!?)\\]/&]|[-–—][ \\t])|[ \\t]+${CONGIUNZIONE}(?![\\p{L}]))`, 'iu');
   function codiciInElenco(s, valori) {
