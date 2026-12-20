@@ -836,6 +836,13 @@
   // «con quella di Gmail2024»: dopo «di» c'è di chi è, non il valore.
   const DI_CHI = /^(?:di|del|della|dello|dell|of|for|per)$/i;
   const PREDEFINITO_DEL_VALORE = /(?<![\p{L}])(?:predefinit[oaie]|di\s+fabbrica|default|factory)(?![\p{L}])/iu;
+  // «e il codice cliente è 2048»: il codice detto con un nome comune è un altro dato, e chiude come il prezzo (#3346).
+  const DICE_UN_SEGRETO = /^(?:segret\p{L}*|sblocc\p{L}*|accesso|sicurezza|personale|pin|puk|unlock|secret|access|security|lock)$/iu;
+  const codiceDAltro = (t) => {
+    const w = (t || '').replace(/[.,;:!?)»”"']+$/, '');
+    return /^\p{Ll}{3,}$/u.test(w) && !NEUTRA.test(w) && !PRESENTA_VALORE.test(w) && !PREPOSIZIONE.test(w) && !DETERMINANTE.test(w)
+      && !DICE_UN_SEGRETO.test(w);
+  };
   function valoriDopoIlNome(testoIntero, { uscita = false } = {}) {
     const s = testo(testoIntero);
     const out = [];
