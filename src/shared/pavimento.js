@@ -801,9 +801,9 @@
     const c = testo(cella).trim();
     if (!c) return '';
     if (INTESTAZIONE_CVV.test(c.replace(SEPARATORI_DI_NOME, ' '))) return 'cvv';
-    if (PROPRIETA.test(c) || NOMI.descrive(c)) return '';
+    if (PROPRIETA.test(c) || nomeCheDescrive(c)) return '';
     if (INTESTAZIONE_CSV.test(c) || (!csv && INTESTAZIONE.test(c))) return 'password';
-    return NOMI.composto(c) && tipoDiNome(c) === 'password' ? 'password' : '';
+    return nomeComposto(c) && tipoDiNome(c) === 'password' ? 'password' : '';
   }
   const VALORE_CVV = new RegExp(`^${CIFRE_DEL_CVV}$`);
   // Il valore di una cella sotto una colonna segreta, col suo posto nel testo; `forma`: solo con la forma di una password.
