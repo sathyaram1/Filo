@@ -693,6 +693,7 @@
     sanitize,
     conModifica,
     defaultValue,
+    chiedeIlPredefinito,
     effectiveValue,
     toRgbTriplet,
     relativeLuminance,
