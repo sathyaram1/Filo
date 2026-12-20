@@ -994,7 +994,7 @@
         for (let n = 0; n < 40 && (m = ACCANTO_IN_ELENCO.exec(s)); n++) {
           const w = m[2];
           if (/^\d+$/.test(w)) {
-            if (w.length < misura[0] || w.length > misura[1]) break;
+            if (w.length < misura[0] || w.length > misura[1] || unAltroSoggetto(m[1])) break;
           } else if (x.regola !== 'codice' || !soloLegami(m[1]) || !CHIUDE_ELENCO.test(s.slice(m.index + m[0].length, m.index + m[0].length + 40))) break;
           const k = `${x.regola}:${w}`;
           if (!visti.has(k)) { visti.add(k); nuovi.push(x.apre ? { valore: w, regola: x.regola, apre: true } : { valore: w, regola: x.regola }); }
