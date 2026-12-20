@@ -277,9 +277,12 @@
   const TERNE = '\\d{3}[ -]\\d{3}';
   const CANDIDATO = new RegExp(`\\b(?:${BLOCCHI}|${MISTO}|${TERNE}|${CIFRE})\\b`, 'g');
   const PEZZO_CODICE = new RegExp(`^(?:${CIFRE}|${MISTO}|[A-Za-z0-9]{4,6}(?:-[A-Za-z0-9]{4,6}){1,5})$`);
+  // I pallini tipografici che aprono una voce d'elenco («• x», «· x»), da mettere dentro una classe di caratteri: un
+  // elenco solo per gli elenchi di codici, la riga sotto un'etichetta (riservatiNelTesto.js) e la fine di un valore.
+  const PALLINI = '•·◦▪‣';
   // Fra due codici di un elenco ci sono a capo, spazi, puntini o numeri di riga: una parola
   // in mezzo vuol dire che il numero dopo parla d'altro.
-  const FRA_CODICI = /^[\s\d.,;:)(•·*-]{0,40}$/;
+  const FRA_CODICI = new RegExp(`^[\\s\\d.,;:)(${PALLINI}*-]{0,40}$`);
   // Valori diversi, non ripetizioni. Largo: una pagina onesta non ci arriva, e la memoria resta limitata anche su
   // milioni di caratteri. Oltre, il testo è costruito apposta: si smette e lo si dice (`saturo`, vedi segretiNelTesto).
   const MAX_ESTRATTI = 100000;
@@ -481,7 +484,7 @@
     + `|(?:${NON_LATINI.ANNUNCI_ATTACCATI}))$`, 'i');
   const SOLO_ATTACCO = new RegExp(`^\\s*(?:[:：=]|${ANNUNCI.join('|')})?\\s*$`, 'i');
   const ALTRA_FRASE = /[.!?]\s+[A-ZÀ-Ý]/;
-  const APRE_IN_CODA = new RegExp(`(?:\\s*(?:\\d{1,3}[.)]|[•·*"«»“”(${NON_LATINI.APRE_VALORE}-]|(?<![A-Za-zÀ-ÿ])'))*\\s*$`);
+  const APRE_IN_CODA = new RegExp(`(?:\\s*(?:\\d{1,3}[.)]|[${PALLINI}*"«»“”(${NON_LATINI.APRE_VALORE}-]|(?<![A-Za-zÀ-ÿ])'))*\\s*$`);
   // `prima`: il testo fino alla parola, per i verbi di cambio (CAMBIO_VALORE), che possono stare prima di lei.
   function annunciato(fra, valore = '', { stretto = false, prima = null } = {}) {
     if (prima !== null && cambioFra(prima, fra)) return true;
@@ -562,7 +565,7 @@
   // entro un paragrafo, anche con una frase in mezzo: un elenco sono due o più codici, ognuno a inizio riga o di numero.
   const PLURALE = /\b(?:codici|codes|chiavi|keys)\b/i;
   const RAGGIO_ELENCO = 400;
-  const A_INIZIO_RIGA = /(?:^|\n)[ \t]*(?:(?:\d{1,3}[.)]|[•·*-])[ \t]*)?$/;
+  const A_INIZIO_RIGA = new RegExp(`(?:^|\\n)[ \\t]*(?:(?:\\d{1,3}[.)]|[${PALLINI}*-])[ \\t]*)?$`);
   function elencoDopo(s, fine, tutti, k) {
     for (; k < tutti.length && tutti[k].i < fine + RAGGIO_ELENCO; k++) {
       if (!A_INIZIO_RIGA.test(s.slice(Math.max(0, tutti[k].i - 12), tutti[k].i))) continue;
@@ -1212,6 +1215,6 @@
     segretiNelTesto, pezziScritti, pezziScrittiAPassi, segretiInUscita, codiciInElenco, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
     sembraPassword, senzaSegnoDiFrase, indirizzoOEmail, ANNUNCI, ANNUNCIO_LARGO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
     AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO, UNITA,
-    ELENCO: { SEPARA, CONGIUNZIONE },
+    ELENCO: { SEPARA, CONGIUNZIONE }, PALLINI,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
