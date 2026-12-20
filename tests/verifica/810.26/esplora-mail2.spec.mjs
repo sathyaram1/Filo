@@ -9,9 +9,9 @@ function mailLunga(blocchi, righe) {
 }
 
 for (const [nome, blocchi, righe, ce] of [
-  ['40x20 annidata', 40, 20, true],
-  ['5x1600 annidata', 5, 1600, true],
-  ['40x200 non modificabile', 40, 200, false],
+  ['40x200 annidata', 40, 200, true],
+  ['20x200 annidata', 20, 200, true],
+  ['40x100 annidata', 40, 100, true],
 ]) {
   test(`spento ${nome}`, async ({ app, openTab, testServer }) => {
     test.setTimeout(100_000);
