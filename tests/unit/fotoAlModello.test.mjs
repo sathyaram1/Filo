@@ -69,7 +69,6 @@ test('la foto intera e quella della barra si chiedono solo dal gestore delle ric
 // Contate per file: una richiesta intera nuova in un file già qui è un'altra eccezione da scrivere, non una gratis.
 const RICHIESTE_INTERE = {
   'src/preload/chrome-shim.js': 1, // chrome.tabs.captureVisibleTab delle pagine di Filo: nessuna la manda a un modello
-  'src/content/actions.js': 1, // il contagocce (#2651) legge i pixel nella pagina e non li manda a nessuno
 };
 test('una richiesta di foto della pagina senza la copia coperta sta solo dove la foto non va a un modello', () => {
   const chi = {};
