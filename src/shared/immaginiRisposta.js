@@ -72,11 +72,13 @@
 
   const togliId = ({ id: _id, ...resto }) => resto;
 
-  // Il testo senza i marcatori e le gallerie che reggono, ognuna col suo posto nel testo restituito. Un id che il turno
-  // non ha non diventa niente. Le immagini create e non citate vanno in coda; quelle trovate, solo se la risposta non ne
-  // cita nessuna: chi ha chiesto immagini le vede anche se il modello ha dimenticato il marcatore.
-  function controlla(text, immaginiDelTurno) {
+  // Il testo senza i marcatori e le gallerie che reggono, ognuna col suo posto nel testo restituito. Un id che né il
+  // turno né `prima` (le immagini dei turni passati che il modello ha ancora davanti) hanno non diventa niente. Le
+  // immagini create e non citate del turno vanno in coda; quelle trovate, solo se la risposta non ne cita nessuna: chi
+  // ha chiesto immagini le vede anche se il modello ha dimenticato il marcatore. Quelle di prima solo se citate.
+  function controlla(text, immaginiDelTurno, prima) {
     const mappa = immaginiDelTurno instanceof Map ? immaginiDelTurno : new Map();
+    const vecchie = prima instanceof Map ? prima : new Map();
     const src = testo(text).replace(PRIVATI, '').replace(A_META, '');
     const gallerie = [];
     const usate = new Set();
