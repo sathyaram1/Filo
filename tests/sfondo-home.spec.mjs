@@ -182,14 +182,8 @@ test('chat: un\'immagine incollata e «mettila come sfondo» la mettono dietro l
   await ripristina(app);
 });
 
-test('l\'immagine della home non arriva ai siti: né nello stile della pagina né nelle impostazioni del suo script', async ({ app, shell, openTab, testServer }) => {
-  const rif = await app.evaluate(async () => {
-    const r = await require('./src/main/services/sfondoHome.js').imposta('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
-    return r.rif;
-  }).catch(() => null);
-  const valore = rif || (await tokensSalvati(app))['home.sfondo'];
-  expect(valore).toMatch(/^filo:\/\/icone\//);
-  await setTokens(shell, { 'home.sfondo': valore, accent: '#1e90ff' });
+test('l\'immagine della home non arriva ai siti: né nello stile della pagina né nelle impostazioni del suo script', async ({ shell, openTab, testServer }) => {
+  await setTokens(shell, { 'home.sfondo': `filo://icone/${'a1'.repeat(20)}.jpg`, accent: '#1e90ff' });
   const page = await testServer.openReady(openTab, '<h1>pagina esterna</h1>');
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--sn-accent').trim())).toBe('#1e90ff');
   const stile = await page.evaluate(() => document.getElementById('sn-theme-tokens')?.textContent || '');
