@@ -289,7 +289,8 @@
       dashCss: ['--dash-sfondo'],
       soloFilo: true,
       ritocco: 'home.sfondo.opacita',
-      default: '',
+      // Il valore CSS di «nessuna immagine»: si mostra, non si scrive (validate accetta solo una copia).
+      default: 'none',
     },
     'home.sfondo.opacita': {
       label: 'Quanto si vede l\'immagine di sfondo della home',
