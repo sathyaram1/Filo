@@ -132,10 +132,12 @@ export function leggiNote(sorgente) {
   } catch (_) { return null; }
 }
 
-// La forma del numero di una riga è quella del registro: SN_NOVITA_FUSIONE.segnalazioneValida (#3367). Si carica
-// novitaFusione.js, che legge il registro come dato; patchNotes.js qui resta non eseguito.
-if (!globalThis.SN_NOVITA_FUSIONE) createRequire(import.meta.url)(resolve(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'shared', 'novitaFusione.js'));
-export const { SEGNALAZIONI_MAX, segnalazioneValida } = globalThis.SN_NOVITA_FUSIONE;
+// La forma è SN_NOVITA_FUSIONE.segnalazioneValida (#3367). Qui è una copia perché la corsa della pubblicazione porta
+// questo file da solo sull'albero di un tag che può non averla: tests/unit/releaseNovita.test.mjs la confronta con la
+// regola su ogni forma, tetto compreso. PURA.
+export const SEGNALAZIONI_MAX = 20;
+export const segnalazioneValida = (s) => (Number.isInteger(s) ? s > 0
+  : Array.isArray(s) && s.length >= 1 && s.length <= SEGNALAZIONI_MAX && s.every((n) => Number.isInteger(n) && n > 0) && new Set(s).size === s.length);
 
 /** Una riga del server com'è nel registro: testo, o { testo, segnalazione }; null se non è nessuna delle due. PURA. */
 function rigaValida(r) {
