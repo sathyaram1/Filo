@@ -1070,6 +1070,8 @@ async function main() {
     // 1. Logica pura — veloce, nessuna finestra che si apre.
     corsa.fase('controlli di logica');
     console.log(`\n▸ ${testoMemoria(letturaMemoria())}`);
+    // #3357: l'esito di questo commit, per la critica che la verifica registra; quello di un lancio prima non vale più.
+    segnaUnitDelRamo(ROOT, shaProvato);
     if (!run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs')], 'Controlli di logica', undefined, albero.dir)) {
       if (lontane) {
         rossiQui = true;
