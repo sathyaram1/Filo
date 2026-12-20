@@ -1023,8 +1023,11 @@ async function main() {
     console.log(`\n▸ ${testoMemoria(letturaMemoria())}`);
     // #3357: l'esito di questo commit, per la critica che la verifica registra; quello di un lancio prima non vale più.
     segnaUnitDelRamo(ROOT, shaProvato);
-    if (!run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs')], 'Controlli di logica', undefined, albero.dir)) {
+    if (run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs')], 'Controlli di logica', undefined, albero.dir)) {
+      segnaUnitDelRamo(ROOT, shaProvato, null);
+    } else {
       if (lontane) {
+        segnaUnitDelRamo(ROOT, shaProvato, null);
         rossiQui = true;
         console.log('\n▸ Controlli di logica non verdi sul tuo PC: li giudica la prova su GitHub, che li rifà sulla fusione con main');
       } else {
