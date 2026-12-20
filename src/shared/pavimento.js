@@ -433,7 +433,7 @@
   const UN_VERBO_PRIMA = new RegExp(`(?<![\\p{L}\\p{N}])${VERBO}(?![\\p{L}\\p{N}])`, 'iu');
   // Anche dopo «mentre», «però», «perché», «quindi» (#3346); «il nuovo», «l'altro» sono ancora il codice: non chiudono.
   const LEGA_UN_SOGGETTO = '(?:e|ed|ma|mentre|però|pero|perché|perche|poiché|poiche|quindi|poi|invece|and|but|while|whereas|because|since|so)';
-  const LO_STESSO_CODICE = '(?:nuov[oa]|vecchi[oa]|altr[oa]|second[oa]|attuale|giust[oa]|corrett[oa]|new|old|other|second|current|right)(?![\\p{L}])';
+  const LO_STESSO_CODICE = global.SN_GUARDIANO_STATICO.LO_STESSO_CODICE;
   const UN_ALTRO_SOGGETTO = new RegExp(`(?:,(?:\\s+${LEGA_UN_SOGGETTO})?|\\s${LEGA_UN_SOGGETTO})\\s+(?:il|lo|la|l['’]|i|gli|le|un[oa]?|the|an?|my|your|his|her|its)\\s*`
     + `(?!${global.SN_GUARDIANO_STATICO.ALTRO_SEGRETO}|${LO_STESSO_CODICE})[\\p{L}-]+\\s*$`, 'iu');
   // Anche con un numero in mezzo, se il soggetto nuovo c'è: «il pin è cambiato 2 volte e il conto è 4500» (#2678.8).
