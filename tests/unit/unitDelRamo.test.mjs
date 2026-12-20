@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import {
-  campoUnitRossi, fileUnitDelRamo, registroDellaProva, segnaUnitDelRamo, unitRossiPerIlVerdetto,
+  campoUnitRossi, fileUnitDelRamo, registroDellaProva, ROSSI_SENZA_NOMI, segnaUnitDelRamo, UNIT_IN_CORSO, unitRossiPerIlVerdetto,
 } from '../../scripts/lib/unit-del-ramo.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
