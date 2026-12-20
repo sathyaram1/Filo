@@ -115,8 +115,9 @@
     return false;
   }
 
-  // Null se non deve averne una. Chi chiama passa il feedback già decifrato.
-  function cardFor(fb) {
+  // Null se non deve averne una. Chi chiama passa il feedback già decifrato, e in `tutti` (elenco o indice per id) i
+  // documenti fra cui cercare il pacchetto di un originale assorbito.
+  function cardFor(fb, tutti) {
     if (isFlagged(fb)) return null;
     // #908: il lavoro locale dell'owner è una pratica interna, non un fix da mostrare (decisione owner); un utente approvato no (#913).
     if (MR().isPrivateLocalWork(fb)) return null;
