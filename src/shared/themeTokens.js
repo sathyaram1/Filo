@@ -613,11 +613,13 @@
 
   // Emette SOLO le variabili sovrascritte: i default restano in theme.css e l'eredità la fa
   // la catena var(). html[data-sn-theme] (0,1,1) vince a prescindere dall'ordine dei fogli.
-  function declsFor(overrides, { shell = false } = {}) {
+  function declsFor(overrides, { shell = false, filo = false } = {}) {
     const { clean } = sanitize(overrides);
     const decls = [];
-    for (const [name, value] of Object.entries(clean)) {
+    for (const [name, grezzo] of Object.entries(clean)) {
       const t = TOKENS[name];
+      if (t.soloFilo && (shell || !filo)) continue;
+      const value = t.type === 'immagine' ? `url("${grezzo}")` : grezzo;
       if (shell) {
         for (const v of t.shellCss || []) decls.push(`${v}: ${value};`);
         if (t.shellRgbCss) {
