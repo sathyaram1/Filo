@@ -12,6 +12,7 @@
       version: '0.3.30', date: '2026-12-20',
       fixes: [
         { testo: 'Nelle righe dei cambi della home e nei titoli dei passi in chat, un valore lungo si legge per primo: quando la riga non ci sta si accorcia prima quello che lo segue, coi puntini, e passandoci sopra leggi la riga intera.', segnalazione: 2662 },
+        { testo: 'Scrivere in fondo a un documento molto lungo nelle pagine (un wiki, una mail con tutto lo storico) non va più a scatti: le lettere compaiono subito, e il correttore riconosce la lingua di ogni paragrafo.', segnalazione: 810 },
       ],
     },
     {
