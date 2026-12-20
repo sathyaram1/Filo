@@ -297,6 +297,20 @@
       el.append(q);
     }
   }
+  // Una riga a una linea a pezzi: si accorcia prima quello che segue il primo riquadro, poi il riquadro, per ultime le
+  // parole che lo precedono, ognuno coi suoi puntini (#2662.3; le misure in dashboard.css, `.dash-riga-resto`).
+  function scriviInRiga(el, parti) {
+    const primo = parti.findIndex((p) => typeof p !== 'string' && riquadro(p));
+    if (primo < 0) { scriviAPezzi(el, parti); return; }
+    const pezzo = (cls, pp) => { const s = document.createElement('span'); s.className = cls; scriviAPezzi(s, pp); return s; };
+    const prima = parti.slice(0, primo).join('');
+    const resto = pezzo('dash-riga-resto', [parti[primo]]);
+    const dopo = parti.slice(primo + 1);
+    if (dopo.some((p) => (typeof p === 'string' ? p : riquadro(p)))) resto.append(pezzo('dash-riga-dopo', dopo));
+    el.replaceChildren(...(prima ? [pezzo('dash-riga-prima', [prima])] : []), resto);
+  }
+  // Vero se un pezzo della riga non si legge intero: allora l'intero va nell'hover.
+  const tagliata = (el) => [el, ...el.querySelectorAll('*')].some((x) => x.scrollWidth > x.clientWidth + 1);
   let hint = null;
   function mostraHint(el, testo) {
     if (!testo || (Array.isArray(testo) && !testo.length)) return;
