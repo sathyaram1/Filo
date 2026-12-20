@@ -274,12 +274,9 @@
     + `(?:\\s+(?:(?:unlock|lock|screen|access)\\s+)?|-)?${NOME_SBLOCCO})`;
   const DEL_MIO_APPARECCHIO = new RegExp(`(?<![\\p{L}])(?:${NUCLEO_COL_NOME}${DOPO_APPARECCHIO}${CHIUDE_VERO}|${NUCLEO}${CHIUDE_CORPO})\\s*$`, 'iu');
   const NON_UN_PREZZO = '(?![\\d\\p{L}]|\\s?(?:€|%|euro\\b|eur\\b|usd\\b|\\$))';
-  // Il codice che sblocca può avere lettere ed essere corto come un PIN («Il pin è 48A9», «Mela77», #1403.91), e i
-  // simboli di una password («M3l@77!»): intero, come la password con lo stesso valore. Il punto no: chiude la frase.
-  const SIMBOLI_CODICE = '!@#$%^&*+?~_\\-';
-  // Gli sguardi avanti hanno la misura del codice: senza, una riga di soli simboli costava secondi.
-  const CON_LETTERE = `(?=[\\p{L}\\p{N}${SIMBOLI_CODICE}]{0,31}\\p{N})(?=[\\p{L}\\p{N}${SIMBOLI_CODICE}]{0,31}\\p{L})[\\p{L}\\p{N}]`
-    + `[\\p{L}\\p{N}${SIMBOLI_CODICE}]{3,31}(?<![?_\\-])`;
+  // Il codice con le lettere è una forma del guardiano, la stessa del suo elenco: intero, come la password con lo stesso
+  // valore. Il punto no: chiude la frase.
+  const CON_LETTERE = global.SN_GUARDIANO_STATICO.CON_LETTERE;
   const PIN_O_LETTERE = `(${CIFRE_PIN}|${CON_LETTERE})`;
   // Il numero prima del nome: «4829 è il codice del mio telefono», «4829 is my phone code».
   const DOPO_IL_NUMERO = new RegExp(`^\\s*(?:[:=-]\\s*)?${VERBO_SBLOCCO}\\s+(?:(?:il|lo|la|the|le|el|o|der|de|het)\\s+)?${NUCLEO}(?![\\p{L}])`, 'iu');
