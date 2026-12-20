@@ -496,7 +496,17 @@
   const RIGHE_SALTATE = 8;
   function codiciVicini(s, out) {
     const righe = s.split('\n');
+    const R = riservati();
     for (let i = 0; i < righe.length; i++) {
+      // Chiesto e numeri della riga si leggono una volta per riga: per ogni frase rileggevano la riga intera, e una riga
+      // lunga di frasi sul codice fermava Filo per secondi (#2692.3).
+      let chiesto = null;
+      let numeri = null;
+      const numeroDa = (da) => {
+        if (!numeri) numeri = [...righe[i].matchAll(FORMA_CODICE)].filter((m) => numeroVero(righe[i], m)).map((m) => m.index);
+        return numeri.some((k) => k >= da);
+      };
+      let cerca = 0;
       const celle = righe[i].split(/[|\t]/);
       for (let c = 0; c < celle.length; c++) {
         // Il punto di un'abbreviazione non chiude la frase: «Codice sblocco tel. Mela77».
