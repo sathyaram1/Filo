@@ -424,7 +424,8 @@
   // «palabra clave» è la parola chiave. I controlli all'indietro dopo la parola: messi prima, a ogni posto di una fila
   // di spazi rileggerebbero tutta la fila, e una pagina con migliaia di spazi fermava Filo per secondi (#2673.10).
   const PAROLE_PASSWORD = [
-    'mot\\s+de\\s+passe', 'passwort', 'kennwort', 'contrase[ñn]as?', 'contrasenyes', 'contrasenya', 'clave(?<!palabras?\\s+clave)s?',
+    // Anche i nomi corti e i composti del tedesco: «mdp», «Wlanpasswort», «WLAN-Schlüssel» (#1403.48).
+    'mot\\s+de\\s+passe', 'mdp', `(?:${LETTERA}{2,20})?(?:passwort|kennwort)`, '(?:wlan|wi-?fi|router|netzwerk)-?schl[üu]ssel', 'contrase[ñn]as?', 'contrasenyes', 'contrasenya', 'clave(?<!palabras?\\s+clave)s?',
     'senhas?', 'palavras?-passe', 'wachtwoord(?:en)?', 'has[łl](?:o|a|em|u)', 'parol(?:ă|a\\s+de|ei)',
     'parola\\s+(?:mea|ta|noastr[ăa]|voastr[ăa]|wi-?fi|wlan|router|re[țţt]elei|contului)',
     'parola(?<=(?<![A-Za-z\\u00C0-\\u024F])(?:care\\s+(?:e|este|era)|d[ăa]-mi|trimite-mi|spune-mi|zi-mi|[șşs]tii|ai)\\s+parola)',
