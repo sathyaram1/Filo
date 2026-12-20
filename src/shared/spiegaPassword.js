@@ -5,8 +5,11 @@
 (function (global) {
   'use strict';
 
+  // Un interruttore («password: off», «password_sync: yes», la cella «off» sotto «db_password») non è una password: un
+  // elenco solo per riga, cella, colonna e chiavi dei file di configurazione.
+  const INTERRUTTORI = 'true|false|yes|no|on|off';
   // Le parole che una pagina mette accanto all'etichetta senza che siano la password.
-  const NON_VALORE = /^(?:obbligatori[ao]|richiest[ao]|required|optional|facoltativ[ao]|dimenticat[ao]|forgot(?:ten)?|забыл[аио]?|забыт[аоы]?|ξέχασα|نسيت|שכחתי|almeno|minimo|mostra|nascondi|show|hide|non|not|errat[ao]|sbagliat[ao]|incorrect|wrong|invalid[ao]?|nuova|new|attuale|current|conferma|confirm|ripeti|repeat|inserisci|enter|digita|type|scegli|choose|cambia|change|imposta|set|chiedi|chiedila|ask|la|il|lo|una|un|the|an?|your|tu[aoe]|del|della|di|per|for|e|and|o|or|не|нет|неверн(?:ый|ая|о)|неправильн(?:ый|ая|о)|обязательн(?:ый|ая|о)|изменён|изменен|скрыт|нов(?:ый|ая)|текущ(?:ий|ая)|введите|подтвердите|λάθος|λανθασμένος|υποχρεωτικός|νέος|错误|錯誤|不正确|不正確|必填|已修改|已更改|必須|필수)$/i;
+  const NON_VALORE = new RegExp('^(?:' + /obbligatori[ao]|richiest[ao]|required|optional|facoltativ[ao]|dimenticat[ao]|forgot(?:ten)?|забыл[аио]?|забыт[аоы]?|ξέχασα|نسيت|שכחתי|almeno|minimo|mostra|nascondi|show|hide|non|not|errat[ao]|sbagliat[ao]|incorrect|wrong|invalid[ao]?|nuova|new|attuale|current|conferma|confirm|ripeti|repeat|inserisci|enter|digita|type|scegli|choose|cambia|change|imposta|set|chiedi|chiedila|ask|la|il|lo|una|un|the|an?|your|tu[aoe]|del|della|di|per|for|e|and|o|or|не|нет|неверн(?:ый|ая|о)|неправильн(?:ый|ая|о)|обязательн(?:ый|ая|о)|изменён|изменен|скрыт|нов(?:ый|ая)|текущ(?:ий|ая)|введите|подтвердите|λάθος|λανθασμένος|υποχρεωτικός|νέος|错误|錯誤|不正确|不正確|必填|已修改|已更改|必須|필수/.source + ')$', 'i');
   const INIZIO_SPIEGAZIONE = /^(?:a|al|allo|alla|ai|agli|alle|da|dal|dallo|dalla|dai|dagli|dalle|in|nel|nello|nella|nei|negli|nelle|su|sul|sullo|sulla|sui|sugli|sulle|presso|tra|fra|con|senza|dentro|sotto|sopra|dietro|at|on|from|under|behind|inside|with|see|ask|check|contact|available|provided|sent|printed|same|usual|vedi|vedere|guarda|chiedere|richiedi|richiedila|contatta|rivolgiti|disponibile|disponibili|fornita|fornito|inviata|inviato|stampata|scritta|indicata|riportata|deve|devono|può|must|should|can|minimo|min|massimo|max|stessa|stesso|quella|quello|uguale|identica|solit[aoie]|come|vuota|nessuna|nessuno|scegli|sceglila|usa|use|cambiata|cambiato|modificata|modificato|aggiornata|aggiornato|scaduta|scaduto|scade|scadrà|changed|updated|expired|expires|не|нет|должен|должна|должно|см|смотрите|спросите|минимум|максимум|от|из|на|в|у|при|без|πρέπει|δείτε)$/i;
   const MISURA = /^(?:caratter[ei]|characters?|chars?|cifre|digits?|lettere|letters?|simboli|symbols?|символ(?:а|ов)?|знак(?:а|ов)?|цифр(?:а|ы)?|букв(?:а|ы)?|χαρακτήρες)[.,;:]?$/i;
   // Quando è cambiata o scade («12 mar 2024», «2 mesi fa», «tra 30 giorni»): la data di una password non è la password.
@@ -64,6 +67,6 @@
     return DESCRIVE.test(p[i]) || misuraODate(p);
   };
 
-  global.SN_SPIEGA_PASSWORD = { NON_VALORE, INIZIO_SPIEGAZIONE, MISURA, TEMPO, NUMERO, ARTICOLO, DESCRIVE, misuraODate, spiegazione, descrive };
+  global.SN_SPIEGA_PASSWORD = { INTERRUTTORI, NON_VALORE,INIZIO_SPIEGAZIONE, MISURA, TEMPO, NUMERO, ARTICOLO, DESCRIVE, misuraODate, spiegazione, descrive };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_SPIEGA_PASSWORD;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
