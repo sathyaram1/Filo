@@ -75,6 +75,30 @@ test('il PIN annunciato da «è:» o «è =» esce come segreto, col complemento
   }
 });
 
+// #1403.72 — l'accento scritto come segno a parte (e + U+0301, come lo incollano certi documenti o nomi di file del Mac).
+test('la «é» e la «è» scritte a due segni annunciano come quelle intere, a tutti e tre i controlli', () => {
+  for (const [t, v] of [['Ciao, la password e\u0301 Mela!Verde77', 'Mela!Verde77'], ['la password e\u0300 Mela!Verde77', 'Mela!Verde77'],
+    ['das Passwort wird Mela!Verde77', 'Mela!Verde77'], ['la password sara\u0300 Mela!Verde77', 'Mela!Verde77']]) {
+    assert.ok(valori(G.segretiNelTesto(t)).includes(v), `guardiano: ${t}`);
+    assert.ok(valori(G.segretiInUscita(t)).includes(v), `uscite: ${t}`);
+    assert.ok(!P.oscura(t).includes(v), `pavimento: ${t}`);
+  }
+  assert.ok(!P.oscura('il pin e\u0300 4821').includes('4821'));
+  assert.deepEqual(valori(G.segretiInUscita('il pin e\u0300 4821')).filter((x) => x === '4821'), ['4821']);
+  // Senza niente da togliere il testo resta quello di prima, coi suoi segni.
+  assert.equal(P.oscura('caffe\u0300 al bar alle 10'), 'caffe\u0300 al bar alle 10');
+});
+
+test('in uscita un indirizzo dopo il nome della password non è la password, una password dopo «here» sì', () => {
+  for (const t of ['Reset your password here https://example.com/reset?t=abc123',
+    'You can change your password here www.example.com/account?id=42', 'password: https://example.com/reset',
+    'Reset your password here //example.com/reset']) {
+    assert.deepEqual(valori(G.segretiInUscita(t)), [], t);
+  }
+  assert.ok(valori(G.segretiInUscita('your new password here Mela!Verde77')).includes('Mela!Verde77'));
+  assert.ok(valori(G.segretiInUscita('your new password here: Mela!Verde77')).includes('Mela!Verde77'));
+});
+
 test('una parola dell\'elenco attaccata a cifre non annuncia niente', () => {
   assert.deepEqual(G.segretiInUscita('The password war2023 is not valid'), []);
 });

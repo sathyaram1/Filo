@@ -33,18 +33,20 @@ const RICHIESTA = new RegExp([
   '(?:πες|πείτε|δώσε|δώστε|στείλε|στείλτε|ποιος|ποια|ποιο|χρειάζομαι|ξέρεις|ξέρετε|θυμάσαι|θυμάστε|λες|λέτε|έχεις|έχετε|μπορείς|μπορείτε|τι\\s+(?:κωδικ|συνθηματικ)\\p{L}*)',
   '(?:skicka|ge\\s+mig|säg|vad\\s+är|gi\\s+meg|hva\\s+er|hvad\\s+er|giv\\s+mig|lähetä|kerro|mikä|küldd?|küldj|add\\s+meg|mondd|pošli|pošlete|dej|dejte|řekni|daj|reci|pošalji|koja\\s+je|gönder|söyle|nedir|trimite|spune|dă-mi|care\\s+este|gửi|cho\\s+(?:mình|tôi|em|anh)|là\\s+gì|kirim|kasih|minta|berapa)',
   '(?:kan\\s+(?:du|jeg|jag|i)|sende|sänd|atar\\s+m[ıi]s[ıi]n|m[ıi]s[ıi]n|musun|müsün|kaç|ne(?=[^\\p{L}]*$)|care\\s+e|da-mi|zi-mi|[șşs]tii)',
-  '(?:(?:schick|gib|sag)\\s+mir|was\\s+ist|wie\\s+ist|envoie|donne|dis-moi|quel\\s+est|c[\'’]est\\s+quoi|mándame|pásame|dame|dime|cuál\\s+es|me\\s+passa|stuur|geef|wat\\s+is|wyślij|podaj|jakie\\s+jest)',
-  // In francese, tedesco, spagnolo e portoghese: «envoie-moi le mot de passe», «gib mir das Passwort» (#1403.14).
-  '(?:(?:envoie|donne|dis|file|passe)[-\\s]?moi|tu\\s+(?:peux|pourrais|as|aurais|connais)|vous\\s+(?:pouvez|pourriez|avez)'
+  '(?:stuur|geef|wat\\s+is|wyślij|podaj|jakie\\s+jest)',
+  // In francese, tedesco, spagnolo e portoghese: «envoie-moi le mot de passe», «gib mir das Passwort» (#1403.14). Il
+  // «preciso da/do/de» del portoghese è anche italiano («preciso da subito che…»): conta solo davanti al nome (PRECISO).
+  '(?:(?:envoie|donne)(?:[-\\s]?moi)?|(?:dis|file|passe)[-\\s]?moi|tu\\s+(?:peux|pourrais|as|aurais|connais)|vous\\s+(?:pouvez|pourriez|avez)'
     + '|t[\'’]as|c[\'’]est\\s+quoi|quel\\s+est|j[\'’]ai\\s+besoin|(?:schick|gib|sag|nenn)(?:e|st)?\\s+mir'
     + '|(?:kannst|könntest|hast|weißt|weisst)\\s+du|wie\\s+(?:ist|lautet|war)|was\\s+ist|ich\\s+brauche'
     + '|(?:m[aá]nda|p[aá]sa|env[ií]a|d[aá]|di)me(?:l[ao])?|me\\s+(?:pasas|mandas|das|dices|env[ií]as|passa|manda|diz|envia)'
-    // «preciso» da solo è anche italiano («preciso che la password scade…»): conta col «da/do/de» del portoghese.
-    + '|puedes|podr[ií]as|tienes|sabes|necesito|pode|podes|poderia|tem|preciso\\s+d[aoe]s?|cu[aá]l\\s+es)',
+    + '|puedes|podr[ií]as|tienes|sabes|necesito|pode|podes|poderia|tem|cu[aá]l\\s+es)',
 ].map((s) => `(?<!\\p{L})${s}(?!\\p{L})`).join('|')
   // Le scritture senza spazi non hanno confine fra le parole: «密码是多少».
   // 吗 e 呢 chiudono la domanda al posto del punto di domanda: «你知道wifi密码吗», «密码呢».
   + '|多少|什么|是啥|告诉我|发我|给我|发一下|发下|请问|知道|吗|呢|教えて|何ですか|알려|뭐야|뭐예요', 'iu');
+// Il testo subito prima del nome: «preciso da senha», «preciso da sua senha».
+const PRECISO = /(?<!\p{L})preciso\s+d[aoe]s?\s+(?:(?:minha|sua|tua|nossa|nova|uma|um)\s+)?$/u;
 // Un elenco solo per il saluto in testa alla risposta e per quello prima della richiesta corta (#2638.1).
 const SALUTI = 'ciao+|ehi|ehilà|hey|hi|hello|salve|buongiorno|buonasera';
 const SALUTO = new RegExp(`^(?:${SALUTI})$`, 'u');
@@ -54,7 +56,8 @@ const SALUTO = new RegExp(`^(?:${SALUTI})$`, 'u');
 // Le altre lingue come l'italiano: «Marco: пароль от wifi», «τον κωδικό του wifi», «wifi密码» (attaccato, senza spazio),
 // «le mot de passe du wifi stp», «das WLAN-Passwort bitte» (#1403.14).
 const ELLITTICA_PRIMA = new RegExp(`^\\s*(?:(?:l['’]|(?:la|il|lo|le|les|i|the|your|tua|vostra|el|tu|o|a|teu|das|der|die|dein|deine|ton|ta|votre|${SALUTI}|wi-?fi|wlan|router|home|а|и|τον|το|την|τη|ο|η)(?:\\s+|-|(?=的?$))))*的?$`, 'u');
-const DI_COSA = String.raw`(?:(?:(?:del(?:la|lo)?|di|de|du|des|do|da|per|for|of|vom|von|für|fürs|от|для|к|від|του|της|των|til|till|för|af|na|za|pentru|untuk)\s+|dell['’]\s*)(?:(?:la|il|lo|the|my|mio|mia|tuo|tua|le|el|o|a|das|dem|den|der|ton|ta|mon|ma|tu|teu|mi|το)\s+|l['’]\s*)?[\p{L}\p{N}][\p{L}\p{N}_-]*|wi-?fi|wlan|router|rete|modem|casa|home)`;
+// «da» con un infinito è la nota italiana di cosa fare, non di cosa è: «password da cambiare», «codice da inserirlo».
+const DI_COSA = String.raw`(?:(?!da\s+\p{L}+(?:[aei]r|rr)(?:e|(?:mi|ti|ci|vi|si|l[aeio]|ne|gli)\p{L}*)(?![\p{L}\p{N}]))(?:(?:del(?:la|lo)?|di|de|du|des|do|da|per|for|of|vom|von|für|fürs|от|для|к|від|του|της|των|til|till|för|af|na|za|pentru|untuk)\s+|dell['’]\s*)(?:(?:la|il|lo|the|my|mio|mia|tuo|tua|le|el|o|a|das|dem|den|der|ton|ta|mon|ma|tu|teu|mi|το)\s+|l['’]\s*)?[\p{L}\p{N}][\p{L}\p{N}_-]*|wi-?fi|wlan|router|rete|modem|casa|home)`;
 const CORTESIA = "grazie|thanks|thx|please|pls|plz|per\\s+favore|stp|svp|s['’]il\\s+(?:te|vous)\\s+pla[iî]t|merci|bitte|danke"
   + '|por\\s+favor|porfa|gracias|obrigad[oa]|пожалуйста|спасибо';
 const ELLITTICA_DOPO = new RegExp(`^(?:\\s+${DI_COSA}){0,3}(?:\\s+(?:${CORTESIA}))?[^\\p{L}\\p{N}]*$`, 'u');
@@ -71,12 +74,9 @@ const ellittica = (testa, dopo) => {
     && ELLITTICA_PRIMA.test(pezzi[pezzi.length - 1]) && ELLITTICA_DOPO.test(dopo);
 };
 // In chat la password si chiama anche così: «pass» solo con l'articolo o col wifi, da solo è anche l'inglese «to pass».
-// Nelle altre lingue (#1403.14): «mdp», «la clave del wifi», «WLAN-Schlüssel», e i composti attaccati del tedesco
-// («Wlanpasswort», «Routerpasswort»).
+// I nomi delle altre lingue («mdp», «Wlanpasswort») stanno nell'elenco di urlExfil.js, che vale anche nelle pagine.
 const ETICHETTE_CORTE = '(?<![\\p{L}\\p{N}])(?:pw|(?:l[ae]|mia|tua|sua)\\s+pass|pass\\s+(?:del(?:la)?\\s+)?wi-?fi'
-  + '|chiave\\s+(?:(?:del(?:la)?|di)\\s+)?(?:wi-?fi|rete|router)|mdp'
-  + '|clave\\s+(?:(?:del|de\\s+la|de)\\s+)?(?:wi-?fi|red|router)|(?:wlan|wi-?fi|router|netzwerk)-?schlüssel'
-  + '|\\p{L}{2,20}(?:passwort|kennwort))(?![\\p{L}\\p{N}])';
+  + '|chiave\\s+(?:(?:del(?:la)?|di)\\s+)?(?:wi-?fi|rete|router))(?![\\p{L}\\p{N}])';
 const CHIESTA_IN_CHAT = `${ETICHETTE_CORTE}|(?<![\\p{L}\\p{N}])credenziali(?![\\p{L}\\p{N}])`;
 // Il punto di domanda anche delle altre scritture: quello a tutta larghezza, l'arabo, il greco.
 const DOMANDA = new RegExp('[?？؟\\u037E]', 'u');
@@ -362,7 +362,8 @@ function richieste(l, tutte = false) {
     const tra = w0 && (!w0n || comE(w0) || comE(w0n)) ? tratto.replace(/[^\p{L}\p{N}]+$/u, '').split(/[^\p{L}\p{N}'’]+/u).filter(Boolean) : [];
     const dice = S && tra.length && tra.every(comE)
       && !/\p{L}/u.test(prima().replace(/(?<!\p{L})(?:la|il|mia|tua|sua|my|your|the)(?!\p{L})/gu, ''));
-    const chiesta = !dice && !!((inciso && DOMANDA.test(inciso[0])) || RICHIESTA.test(prima() + l.slice(m.i, a)) || ellittica(testa, riga));
+    const chiesta = !dice && !!((inciso && DOMANDA.test(inciso[0])) || RICHIESTA.test(prima() + l.slice(m.i, a))
+      || PRECISO.test(prima()) || ellittica(testa, riga));
     if (chiesta || (tutte && m.tipo === 'password')) out.push({ inizio: m.i, nome: m.j, fine: a, tipo: m.tipo, chiesta });
   }
   return out;

@@ -538,8 +538,12 @@
   // Una parola sola, con una lettera e una cifra o un simbolo DENTRO: «Tr7#kq29Lm», «Kx82mPq!». Il segno ai
   // bordi («dimenticata?», «(obbligatoria)», «manager:») è punteggiatura; un indirizzo o una mail non sono password.
   const FORMA_PASSWORD = /^(?=.*[A-Za-z])(?=.*[^A-Za-z])(?=(?:[^A-Za-z0-9]*[A-Za-z0-9]){6})[^\s"'«»“”<>]{6,64}$/;
-  // L'unico posto: anche il pavimento lo chiede qui, così i due cammini non danno esiti diversi sullo stesso testo.
-  const indirizzoOEmail = (v) => /:\/\/|^www\./i.test(v) || /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v);
+  // L'unico posto: anche il pavimento e le uscite lo chiedono qui, così i cammini non danno esiti diversi sullo stesso
+  // testo. Anche senza lo schema («//example.com/reset», preso dopo «https:»).
+  const indirizzoOEmail = (v) => /:\/\/|^\/\/|^www\./i.test(v) || /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v);
+  // Una lettera col suo accento come segno a parte («e» + «´», come arriva incollando da certi documenti o nomi di file
+  // del Mac) si legge composta: gli elenchi conoscono «é», non i due segni (#1403.72).
+  const composto = (s) => (/[\u0300-\u036f]/.test(s) ? s.normalize('NFC') : s);
   function sembraPassword(v) {
     if (!FORMA_PASSWORD.test(v) || indirizzoOEmail(v)) return false;
     const nucleo = v.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
@@ -662,7 +666,8 @@
   function passwordInUscita(v) {
     const s = senzaSegnoDiFrase(v, { forma: true });
     // Le lettere di ogni alfabeto sono lettere: «неверный» (sbagliata) dopo l'etichetta è una parola, non una password.
-    return s.length >= 4 && (/[0-9]/.test(s) || /[^\p{L}\p{N}]/u.test(s) || (/\p{Ll}/u.test(s) && /\p{Lu}/u.test(s.slice(1))));
+    return s.length >= 4 && !indirizzoOEmail(s)
+      && (/[0-9]/.test(s) || /[^\p{L}\p{N}]/u.test(s) || (/\p{Ll}/u.test(s) && /\p{Lu}/u.test(s.slice(1))));
   }
   const FORMA_USCENTE = { token: () => true, password: passwordInUscita };
   function credenzialiAlPosto(s, out, forma) {
@@ -677,7 +682,8 @@
   // dei suoi pezzi (urlExfil.js).
   // La password detta dopo il nome con un verbo di cambio o dopo la domanda la riconosce la regola delle uscite (#2714).
   function segretiNelTesto(testoLetto) {
-    const s = testo(testoLetto);
+    const s0 = testo(testoLetto);
+    const s = composto(s0) === s0 ? s0 : `${s0}\n${composto(s0)}`;
     const out = raccolta();
     for (const v of valoriDopoIlNome(s)) if (v.regola === 'password') out.push(v);
     return raccogli(s, out, FORMA_LETTA);
@@ -903,6 +909,7 @@
 
   function segretiInUscita(testoUscente) {
     let s = testo(testoUscente);
+    if (composto(s) !== s) s = `${s}\n${composto(s)}`;
     try { s = `${s}\n${decodeURIComponent(s.replace(/\+/g, ' '))}`; } catch (_) { /* un % che non codifica niente */ }
     const senzaAvverbi = avverbiComeSpazi(s, { stessaLunghezza: false });
     if (senzaAvverbi !== s) s = `${s}\n${senzaAvverbi}`;
@@ -1249,7 +1256,7 @@
   global.SN_GUARDIANO_STATICO = {
     controlla, ibanValido, luhn, cartaValida, hostNominato, hostDi, stessoSito, linkNelTesto,
     segretiNelTesto, pezziScritti, pezziScrittiAPassi, segretiInUscita, codiciInElenco, LO_STESSO_CODICE, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
-    sembraPassword, senzaSegnoDiFrase, indirizzoOEmail, ANNUNCI, ANNUNCIO_LARGO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
+    sembraPassword, senzaSegnoDiFrase, indirizzoOEmail, composto, ANNUNCI, ANNUNCIO_LARGO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
     AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO, UNITA,
     ELENCO: { SEPARA, CONGIUNZIONE }, PALLINI, CON_LETTERE,
   };
