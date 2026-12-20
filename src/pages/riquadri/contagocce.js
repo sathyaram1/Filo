@@ -77,19 +77,32 @@
     requestAnimationFrame(() => requestAnimationFrame(() => api.pronta()));
   });
 
+  // Si chiude al rilascio, non alla pressione: il rilascio arriverebbe alla finestra che resta sotto, magari un campo che
+  // invia con Invio.
+  let premuto = false;
+  let tasto = '';
   window.addEventListener('pointermove', punta);
   document.documentElement.addEventListener('mouseleave', () => { lente.hidden = true; });
   window.addEventListener('mousedown', (e) => {
     e.preventDefault();
     if (e.button !== 0) return;
+    premuto = true;
+    punta(e);
+  });
+  window.addEventListener('mouseup', (e) => {
+    if (e.button !== 0 || !premuto) return;
     punta(e);
     prendi();
   });
   window.addEventListener('contextmenu', (e) => { e.preventDefault(); rinuncia(); });
   const FRECCE = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  window.addEventListener('keyup', (e) => {
+    if (e.key !== tasto) return;
+    e.preventDefault();
+    if (tasto === 'Escape') rinuncia(); else prendi();
+  });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); rinuncia(); return; }
-    if (e.key === 'Enter') { e.preventDefault(); prendi(); return; }
+    if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); tasto = e.key; return; }
     const f = FRECCE[e.key];
     if (!f || lente.hidden) return;
     e.preventDefault();
