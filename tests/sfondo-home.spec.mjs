@@ -70,6 +70,8 @@ test('Preferenze: si sceglie un\'immagine, la home la mostra dietro la carta, e 
   await sezione.screenshot({ path: join(SHOTS, 'sfondo-home-prefs.png') });
 
   const casa = await home(app);
+  await casa.waitForTimeout(1500);
+  console.log('DEBUG', casa.url(), await casa.evaluate(() => [document.getElementById('sn-theme-tokens')?.textContent, getComputedStyle(document.documentElement).getPropertyValue('--dash-sfondo'), document.documentElement.outerHTML.slice(0, 300)]));
   await expect.poll(() => sfondoDellaHome(casa)).toContain(rif);
   await expect.poll(() => immagineCaricata(casa)).toBe(1600);
   await casa.screenshot({ path: join(SHOTS, 'sfondo-home-chiaro.png') });
