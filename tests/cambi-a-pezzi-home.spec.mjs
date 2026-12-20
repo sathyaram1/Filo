@@ -95,16 +95,17 @@ test('il segno «Cambi fatti» sulla bolla dell\'utente tiene il valore del mode
     await expect(bolla).toBeVisible({ timeout: 10_000 });
     const frase = bolla.locator('.dash-cambi-frase').first();
     const guarda = async (quando) => {
-      await expect.poll(async () => (await pezzi(frase)).dentro.join(' '), { message: quando, timeout: 8_000 }).toContain(VALORE);
-      const p = await pezzi(frase);
-      expect(p.fuori, quando).toMatch(/^modello per «[^»]+»: /);
-      expect(p.fuori, quando).not.toMatch(/controllato|fornitore-nuovo/);
-      expect(p.filo, `${quando} ${JSON.stringify(p)}`).toBe('3px');
+      await expect.poll(() => pezzi(frase), { message: quando, timeout: 8_000 }).toMatchObject({
+        dentro: expect.arrayContaining([expect.stringContaining(VALORE)]),
+        fuori: expect.stringMatching(/^(?!.*(?:controllato|fornitore-nuovo))modello per «[^»]+»: /),
+        filo: '3px',
+      });
     };
     await guarda('con la frase arrivata con l\'azione');
-    // La rilettura dal main sostituisce la frase: i pezzi arrivano con lei.
-    await page.evaluate(() => globalThis.SN_DASH_CAMBI.aggiorna());
+    // La rilettura dal main sostituisce la frase: i pezzi arrivano con lei, anche letti mentre le riletture si inseguono.
+    await page.evaluate(() => { globalThis.__rilettura = setInterval(() => globalThis.SN_DASH_CAMBI.aggiorna().catch(() => {}), 15); });
     await guarda('riletta dal main');
+    await page.evaluate(() => clearInterval(globalThis.__rilettura));
 
     await bolla.locator('.dash-cambi-segno').click();
     await expect(bolla.locator('.dash-cambi-pop')).toBeVisible();
