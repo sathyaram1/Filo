@@ -2306,29 +2306,28 @@
   // ------------------------------------------------------------
   // Color picker + QR code
   // ------------------------------------------------------------
-  // Il contagocce di sistema (EyeDropper) in Electron non c'è: risponde subito «annullato» (#2651). Si sceglie sulla foto
-  // della pagina, ferma sotto il puntatore, con una lente sui pixel. Esc o il tasto destro rinunciano senza dire niente.
+  // Il contagocce di sistema (EyeDropper) in Electron non c'è: risponde subito «annullato» (#2651). Lo apre il main su
+  // tutto lo schermo, o sulla sola pagina quando lo schermo non si fotografa (src/main/contagocce.js); qui gli appunti e
+  // gli avvisi. Esc o il tasto destro rinunciano senza dire niente.
   let contagocceAperto = false;
-  let contagocceSotto = null;
-  // Il tasto destro sul contagocce rinuncia e basta: sulle pagine web il menu di Filo lo vede per primo (#2651).
-  function tastoDestroSulContagocce(e) {
-    const o = contagocceSotto;
-    if (!o || !e || !(e.target === o || (e.composedPath?.() || []).includes(o))) return false;
-    e.preventDefault();
-    o._snRinuncia?.();
-    return true;
-  }
+  const NOTE_CONTAGOCCE = { permesso: 'toast_color_solo_pagina_permesso', schermo: 'toast_color_solo_pagina' };
 
   async function pickColor() {
     if (contagocceAperto) return;
     contagocceAperto = true;
     try {
-      const foto = await fotoDaCampionare();
-      if (!foto) { Popup.toastErrore('err_color_picker_failed', { duration: 3000 }); return; }
-      const hex = await scegliColore(foto);
-      if (!hex) return;
-      if (await scriviNegliAppunti(hex)) Popup.showToast(I18n.t('toast_color_copied') + hex);
-      else Popup.toastErrore('err_color_not_copied', { duration: 4000 }, hex);
+      // La barra o il menu appena chiusi non devono finire nella foto.
+      await attendiCompositor();
+      let r = null;
+      try { r = await chrome.runtime.sendMessage({ type: MSG.CONTAGOCCE }); } catch (_) { r = null; }
+      if (r && r.code === 'aperto') return;
+      if (r && r.code === 'permesso') { Popup.toastErrore('err_color_picker_permesso', { duration: 9000 }); return; }
+      if (!r || !r.ok) { Popup.toastErrore('err_color_picker_failed', { duration: 4000 }); return; }
+      if (r.hex) {
+        if (await scriviNegliAppunti(r.hex)) Popup.showToast(I18n.t('toast_color_copied') + r.hex);
+        else Popup.toastErrore('err_color_not_copied', { duration: 4000 }, r.hex);
+      }
+      if (NOTE_CONTAGOCCE[r.nota]) Popup.toastErrore(NOTE_CONTAGOCCE[r.nota], { duration: 9000 });
     } finally {
       contagocceAperto = false;
     }
