@@ -131,12 +131,10 @@ export function leggiNote(sorgente) {
   } catch (_) { return null; }
 }
 
-// La stessa forma di SN_PATCH_NOTES.segnalazioneValida, copiata perché qui il registro non si esegue: un intero, o un
-// elenco di interi diversi, uno per segnalazione assorbita da un pacchetto (#2270). Il tetto uguale a quello del
-// registro lo tiene tests/unit/releaseNovita.test.mjs. PURA.
-export const SEGNALAZIONI_MAX = 20;
-const segnalazioneValida = (s) => (Number.isInteger(s) ? s > 0
-  : Array.isArray(s) && s.length >= 1 && s.length <= SEGNALAZIONI_MAX && s.every((n) => Number.isInteger(n) && n > 0) && new Set(s).size === s.length);
+// La forma del numero di una riga è quella del registro: SN_NOVITA_FUSIONE.segnalazioneValida (#3367). Si carica
+// novitaFusione.js, che legge il registro come dato; patchNotes.js qui resta non eseguito.
+if (!globalThis.SN_NOVITA_FUSIONE) createRequire(import.meta.url)(resolve(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'shared', 'novitaFusione.js'));
+export const { SEGNALAZIONI_MAX, segnalazioneValida } = globalThis.SN_NOVITA_FUSIONE;
 
 /** Una riga del server com'è nel registro: testo, o { testo, segnalazione }; null se non è nessuna delle due. PURA. */
 function rigaValida(r) {
