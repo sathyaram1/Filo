@@ -73,7 +73,9 @@ test('in un repo vero: finish:check segna, la critica legge; un commit di codice
     assert.equal(unitRossiPerIlVerdetto(dir, git(dir, 'rev-parse', 'HEAD')), null, 'un commit di codice dopo la corsa la rende vecchia');
 
     segnaUnitDelRamo(dir, provato);
-    assert.equal(existsSync(fileUnitDelRamo(dir)), false, 'un lancio nuovo toglie l’esito di prima');
+    assert.deepEqual(unitRossiPerIlVerdetto(dir, provato), { inCorso: true }, 'un lancio nuovo toglie l’esito di prima, e finché corre non ce n’è uno');
+    segnaUnitDelRamo(dir, provato, null);
+    assert.equal(existsSync(fileUnitDelRamo(dir)), false, 'unit finiti senza rossi del ramo: niente registro');
     assert.equal(unitRossiPerIlVerdetto(dir, provato), null);
   } finally {
     togliCartella(dir);
