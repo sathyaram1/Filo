@@ -1430,7 +1430,7 @@
       i = r.fine;
     }
     const intera = tab.n > 2 || (tab.nomi && righe.length >= 2);
-    return { righe, fine: i, intera, colonne: intera ? tab.colonne : tab.colonne.filter((c) => c.i !== 0) };
+    return { righe, fine: i, intera, colonne: intera || tab.nomi ? tab.colonne : tab.colonne.filter((c) => c.i !== 0) };
   }
   function colonnaCsv(s, out) {
     let i = 0;
