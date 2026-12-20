@@ -898,7 +898,7 @@
   // tests/unit/pavimentoIndirizzoCodificato.test.mjs, che lo misura su ogni frase delle prove in cui il pavimento trova qualcosa.
   const NOMI_DI_UN_RISERVATO = [
     new RegExp([ETICHETTA_NUDA, NOMI_DEL_CODICE, NOME_CVV, CVV_ALTRE_LINGUE, SEGNO_FORTE.source, PER_APRIRE.source,
-      'pass|pw|psw|mdp|token|key|secret|segret|bearer|basic|auth|sig|ticket|sid|session|hook|credenzial|credential'
+      'pass|pw|psw|mdp|cvv|cvc|csc|token|key|secret|segret|bearer|basic|auth|sig|ticket|sid|session|hook|credenzial|credential'
         + '|login|accedi|entra|utente|user|account|wi-?fi|wlan|rete|network|ssid|router|digit|tipp|inserisci|enter|type'].join('|'), 'i'),
     new RegExp([NOME_SBLOCCO, SBLOCCA, COSE_CHE_SI_APRONO, APPARECCHIO].join('|'), 'iu'),
   ];
