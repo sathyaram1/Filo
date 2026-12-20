@@ -324,7 +324,10 @@ function fintoServer({ legato = '', daCapo = null } = {}) {
       if (req.url.endsWith('/routineWork')) {
         return res.end(JSON.stringify({
           ok: true, role: 'new-work', id: ID, num: '#2152', branch: mondo.legato,
-          payload: { role: 'new-work', num: '#2152', feedback: { name: 'Il ramo', text: 'Il lavoro riparte da capo.', num: '#2152' } },
+          payload: {
+            role: 'new-work', num: '#2152', feedback: { name: 'Il ramo', text: 'Il lavoro riparte da capo.', num: '#2152' },
+            ...(mondo.daCapo ? { daCapo: mondo.daCapo } : {}),
+          },
         }));
       }
       if (req.url.endsWith('/routineDeliver')) {
