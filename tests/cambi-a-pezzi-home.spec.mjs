@@ -218,7 +218,7 @@ test('il titolo di un passo in chat dà al valore lo spazio delle parole di Filo
     tieneLaRegola(l, 'titolo del passo');
     expect(l.valore).toBeGreaterThanOrEqual(20);
     await testa.hover();
-    await expect(page.locator('.dash-activity-seg-head', { has: testa })).toHaveAttribute('title', /chiamare tutti a tavola · 5 min/);
+    await expect(page.locator('[data-sn-fumetto] .tip')).toContainText('chiamare tutti a tavola · 5 min', { timeout: 5_000 });
     await page.screenshot({ path: 'tests/.shots/cambi-a-pezzi-home-passo.png' });
   } finally {
     await ripristina(app);
