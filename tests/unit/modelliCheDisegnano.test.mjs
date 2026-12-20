@@ -51,9 +51,7 @@ test('le tendine dei modelli leggono le liste della regola dei crediti, una volt
   };
   try {
     const lista = await Caps.catalogoDelRouter({});
-    assert.deepEqual(chieste.map((u) => u.split('?')[1] || ''), C.CATALOGHI_DEI_CREDITI
-      ? C.CATALOGHI_DEI_CREDITI.map((q) => q.replace(/^\?/, ''))
-      : globalThis.SN_POLITICA_MODELLI.CATALOGHI_DEI_CREDITI.map((q) => q.replace(/^\?/, '')));
+    assert.deepEqual(chieste.map((u) => u.split('?')[1] || ''), globalThis.SN_POLITICA_MODELLI.CATALOGHI_DEI_CREDITI.map((q) => q.replace(/^\?/, '')));
     assert.ok(chieste.some((u) => /output_modalities=image\b/.test(u)));
     assert.deepEqual(lista.map((it) => it.id).sort(), ['prova/immagini-e-testo', 'prova/solo-immagini', 'prova/testo']);
   } finally { globalThis.fetch = orig; }
