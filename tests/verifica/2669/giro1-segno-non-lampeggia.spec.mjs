@@ -49,8 +49,8 @@ test('il segno Cambi fatti tiene il riquadro a ogni ridisegno, dalla nascita all
 
     // Quello che l'utente apre alla fine: il valore nel riquadro, col bordo.
     await bolla.locator('.dash-cambi-segno').click();
-    const q = bolla.locator('.dash-cambi-pop .dash-cambi-frase .dash-altrui').first();
-    await expect(q).toContainText(VALORE);
+    const q = bolla.locator('.dash-cambi-pop .dash-cambi-frase .dash-altrui', { hasText: VALORE });
+    await expect(q).toBeVisible();
     expect(await q.evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe('3px');
   } finally {
     await ripristina(app);
