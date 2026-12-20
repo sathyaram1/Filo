@@ -552,6 +552,11 @@
     }
     return out;
   }
+  const numeroDAltro = (fra) => {
+    if (!global.SN_PAVIMENTO && typeof require === 'function') { try { require('./pavimento.js'); } catch (_) { /* resta senza */ } }
+    const P = global.SN_PAVIMENTO;
+    return !!P && typeof P.numeroDAltro === 'function' && P.numeroDAltro(fra);
+  };
   // `spiega(parole, k)`: la parola k della frase spiega la password («va cambiata ogni 90 giorni») e, di sole lettere, non
   // è il valore. Chi toglie il testo (correttoreRiservati.js) la passa; chi lo confronta con un URL no.
   function segretiDetti(testo, { spiega = null } = {}) {
