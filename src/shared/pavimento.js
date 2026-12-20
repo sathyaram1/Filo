@@ -1156,6 +1156,7 @@
   function valorePerNome(nome, grezzo) {
     const tipo = tipoDiNome(nome);
     if (tipo === 'password') return valoreDiChiave(grezzo);
+    if (tipo === 'cvv' || tipo === 'codice') return cifreDelCodice(tipo, grezzo);
     return tipo === 'segreto' ? formaDiSegreto(grezzo) : '';
   }
   function chiaviDiConfigurazione(s, out) {
