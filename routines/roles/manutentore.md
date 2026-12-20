@@ -591,6 +591,7 @@ npm run manutentore -- pacchetto <N,M,…> [--server]   # nasce un feedback nuov
 npm run manutentore -- nota <N> -                  # testo da stdin; su un lavoro fermo è la risposta che lo sblocca
 npm run manutentore -- sblocca <N|C-n> [nota]      # un lavoro (o un compito) fermo per guasto riparte
 npm run manutentore -- archivia <N> <originale>    # un doppione non iniziato; una 3 solo se l'originale è a 3 e avanza
+npm run manutentore -- dacapo <N>                  # un lavoro in coda per la ripresa riparte su un ramo nuovo da main
 npm run manutentore -- taccuino | taccuino sezione <nome> - --versione <V>   # una sezione da stdin, il resto com'è
 npm run manutentore -- taccuino scrivi - --versione <V>   # intero, solo per dargli le sezioni o riordinarlo
 npm run manutentore -- indicazione "<testo>" | indicazione togli <id>   # nell'elenco delle indicazioni, con la data; via una superata
