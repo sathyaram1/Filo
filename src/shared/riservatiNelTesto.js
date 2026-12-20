@@ -727,6 +727,21 @@ function formeLibere(testo) {
   return out;
 }
 
+// Sotto chi chiede un codice la risposta è il primo messaggio con un numero, se lo presenta, e prima di una domanda su
+// altro: le stesse regole del pavimento (#2692.3). «Luc: ho pagato 2500» risponde ad altro.
+function rispostaAlCodice(testo) {
+  const out = [];
+  for (const riga of testo.split('\n')) {
+    if (domandaSuAltro(riga)) break;
+    const resto = senzaChiParla(riga);
+    const n = /[\p{L}\p{N}]*\p{N}/u.exec(resto);
+    if (!n) { out.push(riga); continue; }
+    if (presentaIlNumero(resto.slice(0, n.index))) out.push(riga);
+    break;
+  }
+  return out.join('\n');
+}
+
 const valoreDi = (x) => String((x && x.valore) || '');
 const lunghi = (vs) => vs.map(valoreDi).filter((v) => v.length >= 4);
 
