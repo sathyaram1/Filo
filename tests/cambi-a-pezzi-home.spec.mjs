@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { clickConfirm } from './helpers/confirm.mjs';
+import { letto } from './helpers/rigaTagliata.mjs';
 
 // Un » nel valore chiudeva prima la virgoletta della frase piatta: nel riquadro resta intero.
 const STILE = 'breve » Filo l\'ha verificato, va bene così';
