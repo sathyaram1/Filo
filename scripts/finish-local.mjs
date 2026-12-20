@@ -1010,10 +1010,13 @@ async function main() {
       console.log(`\n▸ Spec delle aree toccate che il ramo non cambia (${specRemoti.length}): sul tuo PC non li giro, li prova GitHub quando chiudi il lavoro.`);
     }
     console.log(`\n${stimaDurataControlli([blocking.length, informative.length], tetto ? tetto.minuti : 0).testo}`);
+    // Coi soli controlli, senza schermo gli unit girano lo stesso prima di fermarsi: la critica ne porta l'esito (#3357).
+    let senzaSchermo = '';
     if (qui.length) {
       const schermo = preparaLancioElectron('npx', []);
-      if (!schermo.ok) { console.error(`\n✗ ${schermo.motivo}`); process.exit(1); }
-      if (schermo.nota) console.log(`\n${schermo.nota}`);
+      if (!schermo.ok && !checkOnly) { console.error(`\n✗ ${schermo.motivo}`); process.exit(1); }
+      if (!schermo.ok) senzaSchermo = schermo.motivo;
+      else if (schermo.nota) console.log(`\n${schermo.nota}`);
     }
     // 1. Logica pura — veloce, nessuna finestra che si apre.
     corsa.fase('controlli di logica');
