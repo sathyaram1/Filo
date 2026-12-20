@@ -280,6 +280,24 @@
       dashCss: ['--dash-lato-destra'],
       default: '14px',
     },
+    // L'immagine sotto la home (#2649): un rimando a una copia nella cartella dati, mai un indirizzo del web. Esce solo
+    // sulle pagine di Filo: sull'<html> di un sito il suo nome direbbe chi sei a ogni sito che lo legge.
+    'home.sfondo': {
+      label: 'Immagine di sfondo della home',
+      type: 'immagine',
+      css: '--sn-home-sfondo',
+      dashCss: ['--dash-sfondo'],
+      soloFilo: true,
+      ritocco: 'home.sfondo.opacita',
+      default: '',
+    },
+    'home.sfondo.opacita': {
+      label: 'Quanto si vede l\'immagine di sfondo della home',
+      type: 'opacity',
+      css: '--sn-home-sfondo-opacita',
+      dashCss: ['--dash-sfondo-opacita'],
+      default: '0.6',
+    },
     // #1448 — il valore trovato per un segnaposto, sopra le x: la sua grandezza rispetto al testo del campo.
     'correttore.segnaposti.scala': {
       label: 'Grandezza del valore che il correttore propone sopra un segnaposto, rispetto al testo',
