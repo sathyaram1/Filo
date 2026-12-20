@@ -195,7 +195,7 @@ async function genera(descrizione, { settings, gate } = {}) {
     if (src) srcs.push(src);
   }
   const titolo = unaRiga(prompt, 200);
-  const immagini = srcs.map((src) => ({ id: nuovoId('g'), src, titolo, generata: true }));
+  const immagini = ricorda(srcs.map((src) => ({ id: nuovoId('g'), src, titolo, generata: true })));
   return {
     ok: immagini.length > 0, immagini, costEur: Number(r && r.costEur) || 0,
     ...(immagini.length ? {} : { reason: 'il modello non ha restituito immagini' }),
