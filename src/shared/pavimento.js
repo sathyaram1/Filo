@@ -605,7 +605,7 @@
                 if (!sblocca && (SIGLA_DI_UN_PIN.test(v) || SIGLA_DI_UN_MODELLO.test(v) || ESADECIMALE.test(v))) continue;
                 const sigla = !sblocca && !pin && !forte && !(n && DICE_IL_PIN.test(n[0]));
                 if (sigla && n && ETICHETTA_DI_UNA_SIGLA.test(etichetta.slice(n.index))) continue;
-                if (sigla && !inTesta && perUnAcquisto(righe[i], dove, z, m)) continue;
+                if (sigla && !inTesta && !PAROLA_SCELTA.test(v) && perUnAcquisto(righe[i], dove, z, m)) continue;
                 if (largo && !(chiave.apre || pin || sblocca
                   || (!parole && PAROLA_SCELTA.test(v) && DI_UNA_COSA.test(etichetta.slice(-120))))) continue;
               }
