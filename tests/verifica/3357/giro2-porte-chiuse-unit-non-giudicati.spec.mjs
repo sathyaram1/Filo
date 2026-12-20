@@ -2,7 +2,7 @@
 // dal ramo): unit ancora in corsa e fusione rossa senza nomi non arrivano al server come unit verdi.
 import { test, expect } from './../../fixtures/electron.mjs';
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaTemporanea, togliCartella } from '../../helpers/percorsi.mjs';
 import { segnaUnitDelRamo, unitRossiPerIlVerdetto } from '../../../scripts/lib/unit-del-ramo.mjs';
