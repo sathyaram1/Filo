@@ -230,6 +230,16 @@ test('fermata a metà, la risposta tiene a schermo le foto della parte già scri
   await expect(page.getByText('Fermato a metà della risposta')).toBeVisible({ timeout: 10_000 });
   await expect(bolla.locator('.filo-galleria-img')).toHaveCount(2, { timeout: 10_000 });
   await expect(bolla).not.toContainText('[[immagin');
+  // Riaperta, la risposta fermata ha ancora le sue foto: le ha salvate il main, non le ridisegna la pagina (#2272.2).
+  await expect.poll(() => app.evaluate(async () => {
+    const chats = await globalThis.SN_FILO_CHATS.list({ nascoste: true });
+    return chats.flatMap((c) => c.messages || []).filter((m) => m.role === 'filo' && /Ecco le antilopi/.test(m.text || '')).flatMap((m) => m.immagini || []).flatMap((g) => g.voci).length;
+  }), { timeout: 10_000 }).toBe(2);
+  await page.reload();
+  const riaperta = page.locator('.dash-bubble-filo', { hasText: 'Ecco le antilopi' });
+  await expect(riaperta).toBeVisible({ timeout: 20_000 });
+  await expect(riaperta.locator('.filo-galleria-img')).toHaveCount(2);
+  await expect.poll(() => riaperta.locator('.filo-galleria-img').evaluateAll((els) => els.filter((e) => e.complete && e.naturalWidth > 0).length), { timeout: 15_000 }).toBe(2);
 });
 
 test('«rimettimi la seconda foto da sola»: al messaggio dopo la foto già mostrata torna nella risposta (#2272.1)', async ({ app, openTab }) => {
