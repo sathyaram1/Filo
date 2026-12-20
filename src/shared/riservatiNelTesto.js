@@ -469,7 +469,7 @@ function portaIlDato(riga, tipo, inTesta, dopoIlNome = false) {
   const annuncia = dopoIlNome ? PRESENTA_DATO : PRESENTA_RISPOSTA;
   const X = exfil();
   const chi = chiParla(riga);
-  const testo = chi !== null && !AVVII.has(chi) && !PRESENTA_DATO.has(chi) ? riga.replace(PARLA, '') : riga;
+  const testo = chi !== null && !AVVII.has(chi) && !PRESENTA_DATO.has(chi) ? senzaChiParla(riga) : riga;
   if (!X || !X.segretiDetti) return false;
   const parole = testo.split(/\s+/);
   const inDomanda = [];
