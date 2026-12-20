@@ -47,7 +47,7 @@ test('dacapo: un rifiuto del server arriva col suo motivo, e i numeri sbagliati 
   const s = serverFinto(t, {
     dacapo: () => [409, { ok: false, reason: 'fuori_ambito', detail: '#812 è in «revision_capability»: si rifà da capo solo un lavoro in coda per la ripresa' }],
   });
-  assert.equal(await M.main(['dacapo', '812'], CHIAVE), 1);
+  assert.equal(await M.main(['dacapo', '812'], CHIAVE), 4, 'il rifiuto del server esce con 4, come le altre scritture');
   assert.match(s.err.join('\n'), /solo un lavoro in coda per la ripresa/);
   assert.match(M.controlliLocali('dacapo', ['dacapo', 'abc']), /non è un numero di feedback/);
   assert.match(M.controlliLocali('dacapo', ['dacapo', '812', '700']), /dacapo vuole solo il numero/);
