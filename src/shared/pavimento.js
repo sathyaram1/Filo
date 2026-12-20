@@ -148,9 +148,20 @@
   const SEGNO_FORTE = /\b(?:verific\w*|verif(?:y|ied|ies|ication)\w*|autorizz\w*|authori[sz]\w*|autentic\w*|authentic\w*|sblocc\w*|unlock\w*|acced\w*|accesso|access|log-?in|log\s+in|sign-?in|sign\s+in|monouso|one-?time|usa\s+e\s+getta|otp|passcode|2fa|mfa|v[ée]rif\w*|verifizier\w*|acc[èe]s|acceso|acesso|connexion|zugang\w*|anmeld\w*|best[äa]tig\w*|toegang\w*|inlog\w*|dost[ęe]p\w*)\b/i;
   const NON_APRE = /\b(?:client[ei]|customer|client|ordin[ei]|orders?|prenotazion[ei]|booking|reservation|pratica|scont[oi]|discount|promo\w*|coupon|fiscale|postale|postal|zip|cap|prodott[oi]|products?|articol[oi]|items?|sku|tracking|spedizion[ei]|shipp?(?:ing|ment)|fattur[ae]|invoices?|riferimento|reference|tribut[oi]|civile|penale|strada|procedura|error[ei]?|errors?|status|http|abi|cab|ateco|ean|isbn|iban|swift|bic|ticket|bigliett[oi]|vol[oi]|flights?|ricetta|esenzione|destinatario|sdi|cig|cup|colore|colou?r|sorgente|source|paese|country|comune|catastale|matricola|tessera|socio|membro|member|telefono|phone|tel|numero\s+verde|chiam\w*|call|commandes?|pedidos?|encomendas?|bestellung\w*|zam[óo]wieni\w*|bestelling\w*|factures?|facturas?|faturas?|rechnung\w*|faktur\w*|produits?|articles?|productos?|produtos?|produkt\w*|erreurs?|erros?|fehler\w*|b[łl][ęe]d\w*|suivi|seguimiento|rastreo|rastreamento|sendungsverfolgung|r[ée]servations?|reservas?|reservierung\w*|buchung\w*|rezerwac\w*|boeking\w*|r[ée]duction|descuentos?|descontos?|rabatt\w*|rabat\w*|remise|gutschein\w*|cup[óo]n|cupom|pocztow\w*|postleitzahl|couleurs?|farbe|kolor\w*|barres|barras|barcode|kreskow\w*|kunde\w*|klient\w*|clientes?|banques?|guichets?|communes?|douan\w*|[ée]?tablissements?|pays|pa[íi]s|kraj\w*|naf|ape|insee|siret|siren|cpv|uai|cnae|nace|cip|iata|upc|gtin)\b/i;
   // Le carte che non pagano e non sbloccano niente: il loro codice serve a compilare un modulo o a raccogliere punti, e
-  // un PIN detto per nome resta un PIN (#2678.28).
-  const CARTA_CHE_NON_PAGA = /\bcart[ae]\s+(?:d['’]\s*identit\w*|fedelt\w*|(?:da|di|dei|del)\s+gioc\w*|igienic\w*|sanitari\w*|da\s+parati|d['’]\s*imbarco)|\b(?:id|identity|loyalty|fidelity|playing|boarding)\s+cards?\b/i;
-  const nonApreLa = (t) => NON_APRE.test(t) || CARTA_CHE_NON_PAGA.test(t);
+  // un PIN detto per nome resta un PIN (#2678.28). Si riconosce la carta che paga, non l'elenco delle altre (#3346):
+  // «la carta», «la carta di credito», «la carta Revolut», «la carta di mia madre» pagano; «la carta Coop» no.
+  const CHE_PAGA = '(?:di\\s+(?:credito|debito|pagamento)|prepagat|bancomat|bancari|ricaricabil|contactless|virtual|fisic|nuov|vecchi'
+    + '|attual|principal|solit|stess|prima|second|altr[ae]|regalo|che|con|è|e|ed|o|non|ha|mi|ti|ci|si|ora|adesso|sempre|ancora|quando'
+    + '|se|ma|per\\s+(?:pagar|prelev)|(?:di|del|della|dello)\\s+(?:mi[oa]|tu[oa]|su[oa]|nostr|vostr|lor|banca|conto|mamma|madre|padre|pap'
+    + '|moglie|marito|figli|nonn|fratell|sorell|zi[oa]|compagn|ragazz|amic)|visa|master|maestro|amex|american|postepay|revolut|n26|hype'
+    + '|paypal|satispay|intesa|unicredit|fineco|bnl|bper|ing|widiba|mediolanum|credem|nexi|cartasi|diners|discover|jcb|unionpay|bpm|mps'
+    + '|poste|cr[ée]dit|debit)';
+  const CARTA_CHE_NON_PAGA_IT = new RegExp(`\\bcart[ae]\\s+(?!${CHE_PAGA}(?![\\p{L}]))(?:d['’]\\s*\\p{L}|(?:di|del|della|dello|dei|delle|degli|da|per)\\s+\\p{L}|\\p{L}{2,})`, 'iu');
+  // «la carta di Marco» è di una persona: paga.
+  const CARTA_DI_QUALCUNO = /\b[Cc]art[ae]\s+(?:di|del)\s+\p{Lu}\p{Ll}/u;
+  const CARTA_CHE_NON_PAGA_EN = /\b(?:id|identity|loyalty|fidelity|playing|boarding|library|student|membership|rewards?|loyalty|fuel|club)\s+cards?\b/i;
+  const cartaCheNonPaga = (t) => CARTA_CHE_NON_PAGA_EN.test(t) || (CARTA_CHE_NON_PAGA_IT.test(t) && !CARTA_DI_QUALCUNO.test(t));
+  const nonApreLa = (t) => NON_APRE.test(t) || cartaCheNonPaga(t);
   // Il codice di fabbrica è scritto sul manuale: non apre niente di nessuno, nemmeno quando è un PIN.
   const PREDEFINITO = /\b(?:predefinit\w*|default|factory|fabbrica)\b/i;
   const INTRODOTTO = /\b(?:use|usa|utilizza|inserisci|immetti|digita|enter|type)\s+$/i;
