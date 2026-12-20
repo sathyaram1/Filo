@@ -529,7 +529,7 @@
   // Il PIN e il PUK detti per nome non sono mai una sigla da comprare (#3346).
   const DICE_IL_PIN = new RegExp(`^(?:pin|puk|${NOMI_DEL_PIN})`, 'i');
   // Così il codice del telefono o del computer detti per nome comune: la sigla si dice con la marca («del mio Lenovo»).
-  const UN_APPARECCHIO_COMUNE = new RegExp(`(?<![\\p{L}])${APPARECCHIO}(?![\\p{L}])`, 'iu');
+  const UN_APPARECCHIO_COMUNE = /(?<![\p{L}-])(?:telefon\p{L}*|cellular\p{L}*|smartphone|phone|tablet|computer|pc)(?![\p{L}])/iu;
   const perUnAcquisto = (riga, dove, z, m) => {
     const dopo = z.slice(m.index + m[0].length);
     if (DA_COMPRARE.test(dopo.slice(0, 80))) return true;
