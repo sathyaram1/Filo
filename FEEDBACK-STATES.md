@@ -537,7 +537,9 @@ manutentore), `coda.unione` e il biglietto d'unione del riordino.
 
 *I controlli, prima di scrivere niente.* Il server rifiuta col motivo, tutti insieme, gli
 originali che non può assorbire: non `todo`, con un ramo o un biglietto vivo, a priorità 3
-(o che non si legge), un lavoro locale, già assorbiti o già dentro un pacchetto aperto; e
+(o che non si legge), un lavoro locale, fermi su una domanda dell'owner o su un fermo del
+manutentore (la risposta cadrebbe sull'originale archiviato, #3367), già assorbiti o già
+dentro un pacchetto aperto; e
 meno di 2 o più di 20. Rifiuta anche un giro di attese: P aspetta quello che aspettavano gli
 originali, meno loro stessi, e se una di quelle attese porta, anche a catena, a un
 originale, P aspetterebbe sé stesso. Oltre le 20 attese di un feedback non nasce e lo dice
