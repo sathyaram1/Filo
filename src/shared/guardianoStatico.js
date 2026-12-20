@@ -949,7 +949,27 @@
     + '|second[oa]?|zweite[rn]?|drug[iay])[ \\t]))';
   const PAROLE_IN_MEZZO = "(?:[\\p{L}'’]{1,24}(?:[ \\t]*[:=][ \\t]*|[ \\t]+)){0,6}";
   const CIFRE_ACCANTO = `\\d{${Math.min(...Object.values(MISURE_CIFRE).map((x) => x[0]))},${Math.max(...Object.values(MISURE_CIFRE).map((x) => x[1]))}}`;
-  const ACCANTO_IN_ELENCO = new RegExp(`["'»”)*_]{0,4}${SEPARA}${PAROLE_IN_MEZZO}["'«“(*_]{0,4}(${CIFRE_ACCANTO})(?![\\d\\p{L}]|[.,/:-]\\d)`, 'uy');
+  // Il codice che sblocca può avere lettere ed essere corto come un PIN («48A9», «Mela77», #1403.91), e i simboli di una
+  // password («M3l@77!»). Gli sguardi avanti hanno la misura del codice: senza, una riga di soli simboli costava secondi.
+  // Una forma sola, per il pavimento e per l'elenco qui sotto.
+  const SIMBOLI_CODICE = '!@#$%^&*+?~_\\-';
+  const CON_LETTERE = `(?=[\\p{L}\\p{N}${SIMBOLI_CODICE}]{0,31}\\p{N})(?=[\\p{L}\\p{N}${SIMBOLI_CODICE}]{0,31}\\p{L})[\\p{L}\\p{N}]`
+    + `[\\p{L}\\p{N}${SIMBOLI_CODICE}]{3,31}(?<![?_\\-])`;
+  const SOLO_CON_LETTERE = new RegExp(`^${CON_LETTERE}$`, 'u');
+  const ACCANTO_IN_ELENCO = new RegExp(`["'»”)*_]{0,4}${SEPARA}(${PAROLE_IN_MEZZO})["'«“(*_]{0,4}(${CIFRE_ACCANTO}|${CON_LETTERE})`
+    + '(?![\\p{L}\\p{N}/@_-]|[.,/:-]\\d|\\.[\\p{L}\\p{N}])', 'iuy');
+  // Un elenco solo per i codici di cifre e per quelli con le lettere (#1403.147). Prima di un codice di cifre ogni parola,
+  // fino a sei; prima di uno con le lettere solo quelle che legano i due («e quello della SIM è», «e l'altro», «se non va
+  // prova»), e dopo di lui la fine della frase o il codice dopo: «, Wifi5 è la rete», «e domani vado a Roma2024» restano.
+  const LEGANO = new Set(['e', 'ed', 'o', 'oppure', 'nonché', 'nonche', 'ma', 'poi', 'anche', 'pure', 'forse', 'invece', 'quello',
+    'quella', 'quelli', 'quelle', 'altro', 'altra', 'l', 'il', 'lo', 'la', 'i', 'le', 'gli', 'secondo', 'seconda', 'terzo',
+    'terza', 'nuovo', 'nuova', 'vecchio', 'vecchia', 'è', 'sono', 'era', 'se', 'non', 'va', 'funziona', 'prova', 'altrimenti',
+    'and', 'or', 'then', 'also', 'maybe', 'the', 'other', 'one', 'second', 'new', 'old', 'is', 'are', 'was', 'if', 'try',
+    'otherwise']);
+  const PREPOSIZIONE = /^(?:del|della|dello|dell|dei|degli|delle|di|da|per|of|for|on|du|de|des|von|vom)$/u;
+  const soloLegami = (fra) => fra.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean)
+    .every((w, k, a) => LEGANO.has(w) || (k > 0 && PREPOSIZIONE.test(a[k - 1])));
+  const CHIUDE_ELENCO = new RegExp(`^["'»”)*_]{0,4}(?:[ \\t]*(?:$|[\\n.,;:!?)\\]/&]|[-–—][ \\t])|[ \\t]+${CONGIUNZIONE}(?![\\p{L}]))`, 'iu');
   function codiciInElenco(s, valori) {
     const nuovi = [];
     const visti = new Set((valori || []).map((x) => `${x.regola}:${x.valore}`));
@@ -957,16 +977,20 @@
     for (const x of valori || []) {
       const misura = MISURE_CIFRE[x.regola];
       const v = String(x.valore);
-      if (!misura || !/^\d+$/.test(v) || letti.has(`${x.regola}:${v}`)) continue;
+      const lettere = x.regola === 'codice' && !/^\d+$/.test(v) && SOLO_CON_LETTERE.test(v);
+      if (!misura || !(/^\d+$/.test(v) || lettere) || letti.has(`${x.regola}:${v}`)) continue;
       letti.add(`${x.regola}:${v}`);
       for (let i = s.indexOf(v); i >= 0; i = s.indexOf(v, i + 1)) {
         if (/[\p{L}\p{N}]/u.test(s[i - 1] || '') || /[\p{L}\p{N}]/u.test(s[i + v.length] || '')) continue;
         ACCANTO_IN_ELENCO.lastIndex = i + v.length;
         let m;
         for (let n = 0; n < 40 && (m = ACCANTO_IN_ELENCO.exec(s)); n++) {
-          if (m[1].length < misura[0] || m[1].length > misura[1]) break;
-          const k = `${x.regola}:${m[1]}`;
-          if (!visti.has(k)) { visti.add(k); nuovi.push({ valore: m[1], regola: x.regola }); }
+          const w = m[2];
+          if (/^\d+$/.test(w)) {
+            if (w.length < misura[0] || w.length > misura[1]) break;
+          } else if (x.regola !== 'codice' || !soloLegami(m[1]) || !CHIUDE_ELENCO.test(s.slice(m.index + m[0].length, m.index + m[0].length + 40))) break;
+          const k = `${x.regola}:${w}`;
+          if (!visti.has(k)) { visti.add(k); nuovi.push(x.apre ? { valore: w, regola: x.regola, apre: true } : { valore: w, regola: x.regola }); }
         }
       }
     }
