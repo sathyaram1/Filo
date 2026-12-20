@@ -223,7 +223,7 @@ async function impostaSfondoDallaChat(valore, chatId) {
   const AS = globalThis.SN_ALLEGATI_SEGNALAZIONE;
   const quale = { allegati: [String(valore ?? '').trim()] };
   if (!AS.richiesti(quale).immagini.length) {
-    return { executed: false, kept: false, output: { error: 'serve un\'immagine: l\'utente la incolla o la trascina nel campo della chat, oppure la sceglie nelle Preferenze, alla voce «Sfondo della home»' } };
+    return { executed: false, kept: false, output: { error: 'il valore è il numero di un\'immagine che l\'utente ha allegato in questa conversazione (1 la prima). Se non ne ha allegate, la incolla o la trascina nel campo della chat, oppure la sceglie nelle Preferenze, alla voce «Sfondo della home»' } };
   }
   const chat = chatId || (Registro.corrente() && Registro.corrente().chat) || '';
   const { voci } = await require('../allegatiDellaChat').voci(quale, chat);
