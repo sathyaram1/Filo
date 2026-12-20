@@ -5,6 +5,7 @@
 import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { gitIn } from './git-main.mjs';
+import { dentroProveGiro } from './solo-tolte.mjs';
 import { campoPerIlServer, testoProva, unitProseguono } from './unit-sulla-fusione.mjs';
 
 /**
