@@ -2233,7 +2233,7 @@
   // nel costo qualunque cosa dica il dizionario. Per il dizionario (`ripetute` falso), fra le parole trovate entrando
   // una ripetuta conta una volta: mille copie della stessa non moltiplicano la differenza.
   function soloDellUtente(state, d, { ripetute = true } = {}) {
-    if (PAGINA_DI_FILO || radiceDi(state.el) || (!state.diSito.length && !state.visti.length)) return d.testo;
+    if (PAGINA_DI_FILO || radiceDi(state.el) || (!state.diSito.length && (ripetute || !state.visti.length))) return d.testo;
     const n = d.testo.length;
     const sito = new Uint8Array(n);
     const visto = new Uint8Array(n);
