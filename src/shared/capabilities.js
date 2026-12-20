@@ -391,9 +391,9 @@
     },
     {
       id: 'color-picker', title: 'Contagocce colore', category: 'media',
-      desc: 'Preleva il colore di un punto della pagina e ne copia il codice (#RRGGBB) negli appunti. La pagina resta ferma com\'era e una lente sotto il puntatore ingrandisce i pixel e mostra il codice; un clic lo prende, le frecce spostano di un pixel (Maiusc: dieci) e Invio prende quello sotto la lente, Esc o il tasto destro rinunciano.',
-      invoke: 'Icona «Contagocce» in «Altro…» della barra laterale, anche su una pagina di Filo come la nuova scheda.',
-      doesNot: 'Non preleva fuori dalla pagina (le altre applicazioni, la barra delle schede); non parte dalla chat.',
+      desc: 'Preleva il colore di un punto qualsiasi dello schermo, anche di un\'altra applicazione, del desktop o della barra delle schede, e ne copia il codice (#RRGGBB) negli appunti. Lo schermo resta fermo com\'era (con più schermi, tutti) e una lente sotto il puntatore ingrandisce i pixel e mostra il codice; un clic lo prende, le frecce spostano di un pixel (Maiusc: dieci) e Invio prende quello sotto la lente, Esc o il tasto destro rinunciano. Su Mac la prima volta macOS chiede il permesso di registrare lo schermo; finché non c\'è, e quando lo schermo non si fotografa, preleva solo dalla pagina e lo dice. Su Linux con Wayland lo schermo si sceglie ogni volta nel selettore del sistema.',
+      invoke: 'Icona «Contagocce» in «Altro…» della barra laterale o nella fila del tasto destro, anche su una pagina di Filo come la nuova scheda.',
+      doesNot: 'Non parte dalla chat; nelle finestre che proteggono il contenuto dalle catture (alcuni lettori video) vede nero.',
     },
     {
       id: 'qr-code', title: 'QR code della pagina', category: 'media',
