@@ -726,15 +726,26 @@
     return m;
   }
 
-  // Un originale assorbito in un pacchetto (#2270): archiviato col rimando `unitoIn`, o chiuso dalla fusione del
-  // pacchetto. Il suo lavoro è il pacchetto: esce da liste e conteggi, e si apre dalla scheda del pacchetto. PURA.
-  function assorbito(fb) {
+  function ATT() {
+    if (!global.SN_FB_ATTESE && typeof require === 'function') require('./feedbackAttese.js');
+    const A = global.SN_FB_ATTESE;
+    if (!A) throw new Error('SN_FB_ATTESE mancante: carica shared/feedbackAttese.js prima di manageReview.js');
+    return A;
+  }
+  const perIdDi = (tutti) => (tutti instanceof Map ? tutti
+    : new Map((Array.isArray(tutti) ? tutti : []).filter((f) => f && f._id).map((f) => [String(f._id), f])));
+
+  // Un originale assorbito in un pacchetto (#2270): la regola è SN_FB_ATTESE.assorbito, sugli stati normalizzati; il
+  // pacchetto si cerca in `tutti` (l'elenco, o l'indice per id). Esce da liste e conteggi e si apre dal pacchetto. PURA.
+  function assorbito(fb, tutti) {
     if (!fb || typeof fb.unitoIn !== 'string' || !fb.unitoIn.trim()) return false;
-    const { status } = normalizeStatus(fb);
-    return status === 'archived' || status === 'done';
+    const p = perIdDi(tutti).get(fb.unitoIn.trim());
+    const stato = (x) => normalizeStatus(x).status;
+    return ATT().assorbito({ _id: fb._id, unitoIn: fb.unitoIn, status: stato(fb) },
+      p ? { _id: p._id, unisce: p.unisce, status: stato(p) } : null);
   }
   // La scheda in cui una riga si elenca e si conta: quella di manageTabFor, nessuna per un assorbito.
-  const schedaInElenco = (fb, opts) => (assorbito(fb) ? null : manageTabFor(fb, opts));
+  const schedaInElenco = (fb, opts, perId) => (assorbito(fb, perId) ? null : manageTabFor(fb, opts));
 
   /**
    * Gli originali che il pacchetto `fb` ha assorbito, nell'ordine di `unisce`, con quello che la scheda ne sa:
