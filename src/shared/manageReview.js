@@ -1236,8 +1236,9 @@
   function listArchiveTab(feedbacks, opts) {
     const starredOnly = !!(opts && opts.starredOnly);
     const confirmedOnly = !!(opts && opts.confirmedOnly);
+    const perId = perIdDi(feedbacks);
     let items = filtraFiducia((feedbacks || []).filter((f) =>
-      starredOnly ? isStarred(f) : schedaInElenco(f, opts) === 'archived'), opts && opts.soloNonFidate);
+      starredOnly ? isStarred(f) : schedaInElenco(f, opts, perId) === 'archived'), opts && opts.soloNonFidate);
     if (confirmedOnly) {
       items = items.filter((f) => String(normalizeStatus(f).status).endsWith('_confirmed'));
     }
