@@ -9,6 +9,7 @@ const Copie = require('./copieIcone');
 const TOKEN = 'home.sfondo';
 // Una foto del telefono pesa 3-8 MB; le pagine la riducono prima (SN_IMMAGINI_CHAT), il tetto è la rete dietro.
 const TETTO_BYTE = 12 * 1024 * 1024;
+const TIPI = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif', 'image/bmp']);
 
 const Disco = () => require('../shim/storage');
 const fuoriIncognito = (fn) => { try { return Disco().runNormale(fn); } catch (_) { return fn(); } };
