@@ -22,7 +22,8 @@ const TETTO_WEB = 6 * 1024 * 1024;
 const TETTO_CREATA = 16 * 1024 * 1024;
 // Oltre questa larghezza una foto si rimpicciolisce prima di copiarla: in chat non si vede più grande.
 const LARGHEZZA_MAX = 1280;
-const RASTER = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif']);
+if (!globalThis.SN_IMMAGINI_RISPOSTA) require('../../shared/immaginiRisposta.js');
+const formatoDaMostrare = (tipo) => Object.prototype.hasOwnProperty.call(globalThis.SN_IMMAGINI_RISPOSTA.FORMATI, tipo);
 const UA = 'Mozilla/5.0 (compatible; Filo)';
 
 let contatore = 0;
