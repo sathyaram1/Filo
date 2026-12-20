@@ -309,6 +309,7 @@ export async function recordVerifier(id, testoScritto, domande = []) {
     branch: base.branch || '',
     sha: shaProvato,
     ...(lettura ? { lettura } : {}),
+    ...(unitRossi ? { unitRossi } : {}),
   });
   if (sent.outcome === 'refused') {
     return { rejected: true, fromChannel: true, message: `critica non accettata (${motivoRifiuto(sent)})` };
