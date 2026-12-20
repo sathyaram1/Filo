@@ -1,4 +1,4 @@
-// Verifica #3346, giro 1, r1: un PIN con le lettere seguito da una domanda d'acquisto non deve passare ai modelli né ai siti.
+// Verifica #3346, giro 1, r1: un codice chiamato PIN, con le lettere e seguito da una domanda d'acquisto, non passa ai modelli né ai siti.
 // Su main queste frasi perdevano il codice; il ramo le scambia per la sigla di un modello.
 
 import { test, expect } from '@playwright/test';
