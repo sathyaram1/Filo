@@ -253,9 +253,10 @@
 
   // ── Il numero di segnalazione di una riga ──
 
-  // La forma sola (#3367) per il registro (SN_PATCH_NOTES), la pubblicazione (scripts/release-novita.mjs) e il server che
-  // accetta la riscrittura del redattore: un intero positivo, o un elenco da 1 a SEGNALAZIONI_MAX interi positivi
-  // diversi, uno per segnalazione assorbita da un pacchetto (#2270). Il tetto è quello delle unite (test del server).
+  // La forma sola (#3367): un intero positivo, o un elenco da 1 a SEGNALAZIONI_MAX interi positivi diversi, uno per
+  // segnalazione assorbita da un pacchetto (#2270). La usa il server che accetta la riscrittura del redattore; registro e
+  // pubblicazione, che non importano niente, ne portano una copia confrontata caso per caso in tests/unit/releaseNovita.test.mjs.
+  // Il tetto è quello delle unite di un pacchetto (test del server).
   const SEGNALAZIONI_MAX = 20;
   function segnalazioneValida(s) {
     if (Number.isInteger(s)) return s > 0;
