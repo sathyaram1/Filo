@@ -499,7 +499,7 @@ function portaIlDato(riga, tipo, inTesta, dopoIlNome = false) {
 // sollecito corto («dai», «sbrigati», «non va») no.
 const CONFERMA = /(?<![\p{L}\p{N}])(?:grazie|thanks|thx|ok|okay|perfetto|perfect|fatto|ricevut[ao]|entrat[oa]|connesso|connessa)(?![\p{L}\p{N}])|👍|🙏/u;
 const conferma = (riga) => {
-  const s = riga.replace(PARLA, '');
+  const s = senzaChiParla(riga);
   return !NON_VA.test(s) && (CONFERMA.test(s) || s.split(/\s+/).filter(Boolean).length >= 4);
 };
 // Chi ha chiesto dice che la password non va: la correzione che segue è ancora la risposta.
