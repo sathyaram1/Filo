@@ -1170,8 +1170,11 @@
       // Una chiamata («password = input(…)») è codice; una frase («"password_label": "Inserisci la password"») è testo.
       if (g === 6 && s[m.index + m[0].length] === '(') continue;
       if (tipo === 'password' && /\s/.test(m[g].trim())) continue;
+      // Dopo i due punti un valore seguito da altre parole è una frase, come fra virgolette: «password_weak: Troppo debole»
+      // in un file di traduzioni. Dopo l'uguale no: «DB_PASSWORD=x npm start» è un comando.
+      if (tipo === 'password' && g === 6 && sep === ':' && /^[ \t]+\p{L}/u.test(s.slice(m.index + m[0].length))) continue;
       const v = valorePerNome(nome, m[g]);
-      if (v) out.push({ ...alPosto(v, m.indices[g][0], m[g]), regola: tipo === 'password' ? 'password' : 'chiave' });
+      if (v) out.push({ ...alPosto(v, m.indices[g][0], m[g]), regola: tipo === 'password' ? 'password' : tipo === 'segreto' ? 'chiave' : tipo });
     }
     for (const re of [ELEMENTO, ADD_KEY]) {
       for (const m of s.matchAll(re)) {
