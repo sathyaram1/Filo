@@ -522,10 +522,10 @@
           const zona = [{ z: frase, inTesta: false }];
           const ultima = f === pezzi.length - 1;
           if (ultima && c + 1 < celle.length && !haGiaIlNumero(frase)) zona.push({ z: celle[c + 1], inTesta: true });
-          const dove = righe[i].indexOf(frase);
-          const R = riservati();
-          const chiesto = !!R && R.chiede(righe[i]);
-          if ((chiesto || righe[i].trim().length <= 80) && !haGiaIlNumero(righe[i].slice(dove < 0 ? 0 : dove))) {
+          const dove = righe[i].indexOf(frase, cerca);
+          if (dove >= 0) cerca = dove + frase.length;
+          if (chiesto === null) chiesto = !!R && R.chiede(righe[i]);
+          if ((chiesto || righe[i].trim().length <= 80) && !numeroDa(dove < 0 ? 0 : dove)) {
             // Sotto chi chiede il codice la risposta è il primo messaggio con un numero, come per la password: i solleciti
             // di chi chiede, i messaggi senza numero e l'intestazione di Telegram si saltano (#2692).
             const chi = R ? R.parlaInChat(righe[i]) : null;
