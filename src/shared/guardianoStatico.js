@@ -964,8 +964,8 @@
   const LEGANO = new Set(['e', 'ed', 'o', 'oppure', 'nonché', 'nonche', 'ma', 'poi', 'anche', 'pure', 'forse', 'invece', 'quello',
     'quella', 'quelli', 'quelle', 'altro', 'altra', 'l', 'il', 'lo', 'la', 'i', 'le', 'gli', 'secondo', 'seconda', 'terzo',
     'terza', 'nuovo', 'nuova', 'vecchio', 'vecchia', 'è', 'sono', 'era', 'se', 'non', 'va', 'funziona', 'prova', 'altrimenti',
-    'and', 'or', 'then', 'also', 'maybe', 'the', 'other', 'one', 'second', 'new', 'old', 'is', 'are', 'was', 'if', 'try',
-    'otherwise']);
+    'and', 'or', 'then', 'also', 'maybe', 'perhaps', 'the', 'other', 'one', 'second', 'new', 'old', 'is', 'are', 'was', 'if',
+    'try', 'otherwise', 'aussi', 'auch', 'vielleicht', 'también', 'tambien', 'também', 'tambem', 'też', 'tez', 'ook']);
   const PREPOSIZIONE = /^(?:del|della|dello|dell|dei|degli|delle|di|da|per|of|for|on|du|de|des|von|vom)$/u;
   const soloLegami = (fra) => fra.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean)
     .every((w, k, a) => LEGANO.has(w) || (k > 0 && PREPOSIZIONE.test(a[k - 1])));
