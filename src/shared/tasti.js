@@ -642,11 +642,12 @@
   // Come `pressioneScritta`, anche per un tasto da solo («Esc», «freccia giù»): chi PREME una combinazione scritta (il
   // pilota delle prove, tests/agent/combinazioni.mjs) la legge con questi nomi. `cmdECtrl`: Ctrl e Cmd scritti insieme.
   function letturaScritta(accel) {
+    // Un «+» in ultima posizione è il TASTO più: «Ctrl++» si spezzerebbe in [«Ctrl»] e il tasto sparirebbe.
     const parti = pezzi(String(accel || '').trim().replace(/\+\s*\+$/, '+Plus'));
     if (!parti.length) return null;
     const mods = parti.slice(0, -1).map((m) => m.toLowerCase());
     return {
-      ctrl: mods.some((m) => CTRL.test(m)), cmdECtrl: conControlECmd(mods),
+      modificatori: mods.length, ctrl: mods.some((m) => CTRL.test(m)), cmdECtrl: conControlECmd(mods),
       alt: mods.some((m) => ALT.test(m)), shift: mods.some((m) => SHIFT.test(m)),
       tasto: tastoCanonico(parti[parti.length - 1]), scritto: parti[parti.length - 1],
     };
