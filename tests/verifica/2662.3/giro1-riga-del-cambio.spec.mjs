@@ -76,7 +76,8 @@ test('stile scritto nelle Preferenze: a tutto schermo la riga del cambio mostra 
   await riga.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/.shots/verifica-2662.3-annullata-1000.png' });
   expect(a).not.toContain('⟂');
-  expect(a).toMatch(/^stile dell'agente: Rispondi in/);
+  // Prima del lavoro «R… · annullato»: qui il valore tiene lo spazio che la provenienza gli lasciava.
+  expect(a).toMatch(/^stile dell'agente: Rispo\S*…/);
 });
 
 test('tre impostazioni cambiate insieme: il primo valore si legge e nessuna parola è troncata senza puntini', async ({ app }) => {
