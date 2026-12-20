@@ -1510,7 +1510,28 @@
       return !testo && p === 0 ? { node: el, offset: 0 } : null;
     };
     const aCampo = (p) => bordi[Math.max(0, Math.min(p, bordi.length - 1))];
-    return { testo, riporta, verso, punto, aCampo };
+    const d = { testo, riporta, verso, punto, aCampo };
+    ricordaLettura(el, campo, d);
+    return d;
+  }
+  // La lettura vale finché il campo non cambia: a ogni tasto la chiedono in tanti (codice, controlli, lingua), e
+  // un a capo che sposta solo i paragrafi lascia uguale il testo, per questo si guarda anche l'albero.
+  const lettureDelCampo = new WeakMap();
+  function ricordaLettura(el, campo, d) {
+    let l = lettureDelCampo.get(el);
+    if (!l) {
+      try {
+        const nuova = { sporco: true };
+        nuova.osserva = new MutationObserver(() => { nuova.sporco = true; });
+        nuova.osserva.observe(el, { subtree: true, childList: true, characterData: true, attributes: true });
+        l = nuova;
+        lettureDelCampo.set(el, l);
+      } catch (_) { return; }
+    }
+    l.osserva.takeRecords();
+    l.campo = campo;
+    l.d = d;
+    l.sporco = false;
   }
 
   function renderOverlayContent(state) {
