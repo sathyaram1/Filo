@@ -1336,12 +1336,16 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   padding: 0 6px;
   overflow-wrap: anywhere;
 }
-/* In una riga a una linea tagliata coi puntini il riquadro si accorcia lui: un pezzo unico che non ci sta, la riga
-   lo nasconderebbe intero e del valore non resterebbe niente (#2662). */
-:is(.dash-cambio-testo, .dash-activity-seg-label):has(> .dash-altrui) { display: flex; align-items: baseline; white-space: pre; }
-:is(.dash-cambio-testo, .dash-activity-seg-label) > .dash-altrui {
-  flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+/* Riga a una linea a pezzi (SN_FILO_ATTESA.scriviInRiga): chi ha base 0 prende solo lo spazio avanzato, così si
+   accorcia prima ciò che segue il primo riquadro, poi il riquadro, poi le parole prima; ognuno coi puntini (#2662.3). */
+:is(.dash-cambio-testo, .dash-activity-seg-label):has(> .dash-riga-resto) { display: flex; align-items: baseline; white-space: pre; }
+:is(.dash-riga-prima, .dash-riga-resto, .dash-riga-dopo, .dash-riga-resto > .dash-altrui) {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
+.dash-riga-resto .dash-altrui { white-space: nowrap; }
+.dash-riga-prima, .dash-riga-resto > .dash-altrui { flex: 0 1 auto; }
+.dash-riga-resto, .dash-riga-dopo { flex: 1 1 0; max-width: max-content; }
+.dash-riga-resto { display: flex; align-items: baseline; min-width: 4em; }
 /* Il modello sta giudicando le schede: niente avanzamento da stimare, una rotella. */
 .dash-delete-note[data-cerco="1"]::before {
   content: '';
