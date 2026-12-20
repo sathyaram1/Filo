@@ -36,7 +36,7 @@ async function cursoreInFondo(page) {
 function mailLunga() {
   const righe = (n, k) => Array.from({ length: n }, (_, i) => `Riga ${k}.${i} del messaggio precedente, con qualche parola in più.`).join('<br>');
   let storico = '';
-  for (let k = 0; k < 5; k++) storico = `<blockquote><div>Il ${k} ha scritto:</div><div>${righe(200, k)}</div>${storico}</blockquote>`;
+  for (let k = 0; k < 5; k++) storico = `<blockquote><div>Il ${k} ha scritto:</div><div>${righe(1600, k)}</div>${storico}</blockquote>`;
   return `<div id="ed" contenteditable="true"><div>Ciao, ti rispondo qui sotto.</div>${storico}<div><br></div></div>`;
 }
 
