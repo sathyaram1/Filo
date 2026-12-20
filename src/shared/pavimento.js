@@ -552,8 +552,25 @@
   // La risposta sotto chi chiede il codice può essere quello con le lettere («Mela77»): la cerca la stessa forma.
   const UN_CON_LETTERE = new RegExp(CODICE_CON_LETTERE.source, 'u');
   const haUnCodice = (z, nome) => UN_CODICE.test(z) || (nome && (UN_ALFANUMERICO.test(z) || UN_CON_LETTERE.test(z)));
-  // I messaggi sotto la domanda che si saltano cercando la risposta: in chat ne passano parecchi senza numero.
+  // I messaggi d'altri sotto la domanda che si saltano cercando la risposta: in chat ne passano parecchi senza numero.
   const RIGHE_SALTATE = 8;
+  // Sotto chi chiede il codice la risposta è il primo messaggio d'altri con un numero, come per la password: i solleciti
+  // di chi chiede (quanti siano), i messaggi senza numero e l'intestazione di Telegram si saltano (#2692). Una lettura
+  // sola per i modelli e per il correttore (riservatiNelTesto.js, #3346): { j, testa } o null.
+  function rispostaSotto(righe, i, chiesto, nome) {
+    const R = riservati();
+    const chi = R ? R.parlaInChat(righe[i]) : null;
+    for (let j = i + 1, vuote = 0, saltate = 0; j < righe.length && vuote <= 2 && saltate <= RIGHE_SALTATE; j++) {
+      if (!righe[j].trim()) { vuote++; continue; }
+      vuote = 0;
+      if (chiesto && R.domandaSuAltro(righe[j])) return null;
+      const parla = R ? R.parlaInChat(righe[j]) : null;
+      if (chi && parla && parla.chi === chi.chi) continue;
+      if (chiesto && !haUnCodice(parla ? parla.resto : righe[j], nome)) { saltate++; continue; }
+      return { j, testa: parla ? righe[j].length - parla.resto.length : 0 };
+    }
+    return null;
+  }
   function codiciVicini(s, out) {
     const righe = s.split('\n');
     const R = riservati();
