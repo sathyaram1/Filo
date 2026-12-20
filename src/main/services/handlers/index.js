@@ -38,6 +38,7 @@ const DOMINI = [
   () => require('./chatPura'), // #1381 — la Chat pura: conversazioni isolate coi modelli scelti
   () => require('./scacchissimi'), // #1378 — le chiamate del gioco ai modelli, dal cancello di Filo
   () => require('./altreApp'), // #779 — il componente che fa agire Filo sulle altre applicazioni
+  () => require('./sfondoHome'), // #2649 — l'immagine di sfondo della home scelta nelle Preferenze
   () => require('./fileCodice'), // #1435 — i file del computer aperti nella vista codice dell'Editor
   () => require('./foto'), // #2347 — la foto da ritoccare aperta dal tasto destro, dietro un gettone
 ];

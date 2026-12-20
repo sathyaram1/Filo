@@ -47,6 +47,7 @@
   <script src="filo://shared/creditiAvviso.js"></script>
   <script src="filo://shared/appPermesse.js"></script>
   <script src="filo://shared/precarico.js"></script>
+  <script src="filo://shared/immaginiChat.js"></script>
   <link rel="stylesheet" href="preferences.css" />
 </head>
 <body>
@@ -66,6 +67,18 @@
         <option value="light">Chiaro</option>
         <option value="dark">Scuro</option>
       </select>
+    </section>
+
+    <section id="sec-sfondo-home">
+      <h2>Sfondo della home</h2>
+      <div class="sn-row sfondo-home-riga">
+        <button type="button" id="sfondoHomeAnteprima" class="sfondo-home-anteprima" title="Cambia immagine" aria-label="Cambia immagine" hidden></button>
+        <button class="sn-btn sn-btn-secondary" id="sfondoHomeScegli" type="button">Scegli un'immagine</button>
+        <button class="sn-btn sn-btn-secondary" id="sfondoHomeTogli" type="button" hidden>Togli</button>
+        <span id="sfondoHomeHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      </div>
+      <input type="file" id="sfondoHomeFile" accept="image/*" hidden />
+      <p id="sfondoHomeErrore" class="sfondo-home-errore" role="alert" hidden></p>
     </section>
 
     <section>
@@ -1012,6 +1025,7 @@
   <script src="preferences-dispositivi.js"></script>
   <script src="preferences-altreApp.js"></script>
   <script src="preferences-in-prova.js"></script>
+  <script src="preferences-sfondo.js"></script>
   <script src="preferences.js"></script>
 </body>
 </html>

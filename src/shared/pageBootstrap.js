@@ -28,7 +28,7 @@
   // questo file: guardia se una pagina non lo include.
   function applyThemeTokens(tokens) {
     const reg = window.SN_THEME_TOKENS;
-    if (reg) reg.applyToDocument(document, tokens || {});
+    if (reg) reg.applyToDocument(document, tokens || {}, { filo: true });
   }
   // Gli ultimi token arrivati dalle impostazioni, non le anteprime: chi ne ritocca uno parte da qui (#1895).
   let tokenSalvati = null;

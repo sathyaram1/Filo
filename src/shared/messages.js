@@ -589,6 +589,7 @@
     // Una foto da ritoccare (#2347): dal tasto destro di un'immagine, dopo la scelta nel menu, si apre nella pagina delle foto.
     FOTO_APRI: 'foto_apri',                         // { dataUrl, nome } → { ok, gettone } | { ok: false, frase }
     FOTO_LEGGI: 'foto_leggi',                       // solo pagine di Filo: { gettone } → { ok, dataUrl, nome }
+    SFONDO_HOME_IMPOSTA: 'sfondo_home_imposta',     // solo pagine di Filo (#2649): { dataUrl } → { ok } | { ok: false, frase }
     TOGGLE_FULLSCREEN: 'toggle_fullscreen',
     EXIT_FULLSCREEN: 'exit_fullscreen',             // idempotente (Esc)
     FULLSCREEN_CHANGED: 'fullscreen_changed',       // broadcast → { fullscreen: bool }

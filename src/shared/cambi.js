@@ -95,7 +95,8 @@
     'ctrlTab.modo': { nome: 'il tasto che passa da una scheda all\'altra', valori: { recenti: 'la scheda usata prima', barra: 'la scheda dopo nella barra', spento: 'niente' }, livello: 1 },
     'ctrlTab.elencoMs': { nome: 'attesa dell\'elenco delle schede recenti', valore: millisecondi, livello: 1 },
     'tabColor.*': { nome: (k) => `colore delle tab, ${etichettaColoreTab(k)}`, valore: numero, livello: 1 },
-    'themeTokens.*': { nome: (k) => `aspetto, ${etichettaToken(k)}`, valore: (v) => (v == null || v === '' ? 'predefinito' : String(v)), livello: 1 },
+    // L'immagine della home (#2649) è un rimando a un file: a chi legge si dice che è un'immagine, non il suo nome.
+    'themeTokens.*': { nome: (k) => `aspetto, ${etichettaToken(k)}`, valore: (v) => (v == null || v === '' ? 'predefinito' : /^filo:\/\/icone\//.test(String(v)) ? 'un\'immagine scelta' : String(v)), livello: 1 },
     agentStyle: { nome: 'stile dell\'agente', testo: true, livello: 2 },
     timerRingtone: { nome: 'suoneria del timer', valori: NOMI_TONI, livello: 1 },
     timerRingtoneVolume: { nome: 'volume della suoneria del timer', valore: (v) => `${numero(v)}%`, livello: 1 },

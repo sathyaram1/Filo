@@ -1008,6 +1008,12 @@
       invoke: 'Preferenze → Tema.',
     },
     {
+      id: 'sfondo-home', title: 'Immagine di sfondo della home', category: 'settings',
+      desc: 'Una foto o un’immagine qualunque dietro la home, con la carta di Filo sopra, velata quanto basta perché il testo si legga: quanto si vede l’immagine si regola (0,6 di serie). L’immagine resta una copia sul computer, entra nel backup e si toglie in un clic. Chiedendolo a Filo con un’immagine incollata o trascinata in chat («mettila come sfondo») la mette subito, e sotto la risposta compare il controllo per regolare quanto si vede; «togli lo sfondo» torna alla carta.',
+      invoke: 'Preferenze → Sfondo della home (anche trascinandoci sopra un’immagine), oppure chiedendolo a Filo in chat con l’immagine allegata.',
+      doesNot: 'Non cambia lo sfondo delle altre pagine di Filo né dei siti. Non cerca un’immagine sul web: va scelta o allegata. Non sceglie le icone e i disegni SVG.',
+    },
+    {
       id: 'aspetto-su-misura', title: 'Aspetto su misura: colori, font, animazioni, ombre, schede', category: 'settings',
       desc: 'Ogni dettaglio dell’aspetto di Filo si cambia: i colori (accento, sfondo, testo, bottoni, link, selezione…), il font dell’interfaccia e quello dei link, il raggio degli angoli, la durata di tutte le animazioni, l’intensità delle ombre, la larghezza massima delle schede, e sfondo, testo, bordo e attesa dei fumetti che compaiono passando col mouse su un tasto (350 millisecondi di serie; valgono sia nelle pagine sia sui tasti accanto alle schede). Il font dei link segue quello dell’interfaccia finché non lo tocchi. Una scheda è larga quanto il suo titolo fino a quel massimo (240 pixel di serie, da 110 a 1000), anche quella aperta: oltre, il titolo si accorcia e passandoci sopra si legge intero. La durata è un moltiplicatore: 0 toglie le animazioni (anche lo scorrimento morbido), 1 è quella di serie, 2 le rende due volte più lente. A 0, e col movimento ridotto del sistema, restano in moto, più lenti, solo gli indicatori che dicono che Filo sta lavorando (la rotella della scheda che carica, quella del rinomina, la barra di un download senza percentuale, i segnaposto che aspettano, il filo della chat mentre Filo pensa): una pagina che carica non sembra mai bloccata. Chiedendolo a Filo («togli le animazioni», «ombre più leggere», «metti i link con un font con grazie», «schede più strette») il cambio si applica subito e sotto la risposta compare un controllo per regolarlo; un valore che non ha senso viene rifiutato dicendo quale formato serve.',
       invoke: 'Preferenze → Impostazioni avanzate → «Aspetto: token estetici», oppure chiedendolo a Filo in chat.',
@@ -1222,7 +1228,7 @@
     'data-wipe-all': 'scheda(apri)', 'pagine-delicate': 'impostazioni(imposta)', 'auto-feedback': 'impostazioni(imposta)',
     'contatori-anonimi': 'impostazioni(imposta)', 'filo-shortcuts': 'impostazioni(imposta)', theme: 'impostazioni(imposta)',
     'strumenti-sviluppatori': 'impostazioni(imposta)',
-    'aspetto-su-misura': 'impostazioni(aspetto)', onboarding: 'impostazioni(pulsante)', credits: 'impostazioni(crediti)',
+    'aspetto-su-misura': 'impostazioni(aspetto)', 'sfondo-home': 'impostazioni(aspetto)', onboarding: 'impostazioni(pulsante)', credits: 'impostazioni(crediti)',
     invites: 'scheda(apri)', 'modalita-leggera': 'impostazioni(crediti)',
     // Dietro un cancello: valgono quando il cancello si apre.
     'deck-builder': 'scheda(apri)', 'red-team': 'scheda(apri)', board: 'scheda(apri)', scacchissimi: 'scheda(apri)',

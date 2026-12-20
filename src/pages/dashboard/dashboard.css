@@ -26,6 +26,9 @@
      sinistro perché la griglia sta verso l'angolo. */
   --dash-app-icona: 24px;
   --dash-lato-destra: 14px;
+  /* L'immagine di sfondo (#2649), token home.sfondo e home.sfondo.opacita: senza immagine resta la carta. */
+  --dash-sfondo: none;
+  --dash-sfondo-opacita: 0.6;
 }
 
 [data-sn-theme="dark"] {
@@ -53,6 +56,15 @@ html, body {
      con `zoom > 1` rubava altezza e innescava anche uno scroll verticale. */
   overflow-x: hidden;
 }
+/* La carta resta sopra l'immagine, velata quanto basta perché il testo si legga; ferma mentre la home scorre. */
+html {
+  background:
+    linear-gradient(var(--dash-sfondo-velo), var(--dash-sfondo-velo)) fixed,
+    var(--dash-sfondo) center / cover no-repeat fixed,
+    var(--dash-paper);
+  --dash-sfondo-velo: color-mix(in srgb, var(--dash-paper) calc((1 - var(--dash-sfondo-opacita)) * 100%), transparent);
+}
+body { background: transparent; }
 /* Le soglie delle colonne si misurano qui e non sulla finestra: col testo ingrandito (`zoom`) la home dispone come in
    una finestra più stretta, invece di tenere le colonne larghe e lasciare al campo una fessura (#1551.1). */
 body { container: dash-pagina / inline-size; }

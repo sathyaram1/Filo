@@ -1561,7 +1561,11 @@
             + `quasi illeggibile (colore troppo vicino allo sfondo). Applico comunque?`;
         }
         // Il valore è del modello anche quando è valido (un font può essere una frase, #592.21): sta nel riquadro.
-        return [t ? `Cambiare “${label}”` : 'Cambiare ', ...(t ? [] : [cit(label, true)]), ...(val ? [' a ', cit(val, true)] : [])];
+        if (t && t.type === 'immagine') {
+          if (!val || T.chiedeIlPredefinito(val)) return 'Togliere l\'immagine di sfondo della home';
+          return ['Mettere come sfondo della home l\'immagine ', cit(val, true), ' che hai allegato'];
+        }
+        return [t ? `Cambiare “${label}”` : 'Cambiare ',...(t ? [] : [cit(label, true)]), ...(val ? [' a ', cit(val, true)] : [])];
       },
     },
     ESEGUI_COMANDO: {
