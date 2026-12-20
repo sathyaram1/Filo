@@ -12,6 +12,7 @@
       version: '0.3.31', date: '2026-12-20',
       fixes: [
         { testo: 'Fra le app della home un sito scritto con o senza «www.», o in http invece che in https, è lo stesso: rimetterlo, a parole o trascinandone la scheda, ti mostra quello che c\'è già invece di aggiungerne un secondo uguale.', segnalazione: 1803 },
+        { testo: 'Nella chat della home una foto già mostrata torna quando la chiedi al messaggio dopo («rimettimi la seconda»), e trascinata nel campo dove scrivi diventa un allegato che Filo vede. Una foto sola alta e stretta non ha più le bande grigie ai lati.', segnalazione: [2272] },
       ],
     },
     {
