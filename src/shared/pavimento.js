@@ -1406,10 +1406,13 @@
     for (const sep of [',', ';']) {
       const { celle, fine } = rigaCsv(s, i, sep);
       if (celle.length < 2 || celle.some((c) => !c.v.trim() || c.v.length > 40)) continue;
+      // Un'intestazione di soli nomi di campo («password,url») è un CSV anche a due colonne: la prima conta, e il valore
+      // non ha bisogno della forma. Con una frase («password, poi premi invio») resta la cautela.
+      const nomi = celle.every((c) => /^[\p{L}\p{N}_.()-]+$/u.test(c.v.trim()));
       const colonne = celle.map((c, i) => ({ i, tipo: colonnaSegreta(c.v, { csv: true }) }))
-        .filter((c) => c.tipo && !(c.i === 0 && celle.length === 2));
+        .filter((c) => c.tipo && !(c.i === 0 && celle.length === 2 && !nomi));
       if (!colonne.length) continue;
-      return { sep, colonne, n: celle.length, fine };
+      return { sep, colonne, n: celle.length, fine, forma: celle.length < 3 && !nomi };
     }
     return null;
   }
