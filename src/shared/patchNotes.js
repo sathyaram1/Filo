@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.29', date: '2026-12-20',
+      fixes: [
+        { testo: 'Se chiedi aiuto per il tuo pacco, Filo ora vede il numero: «Il codice del mio pacco è 482913» arriva intero ai modelli, come i codici con una sigla («codice ISTAT», «NAICS code»). Il codice del tuo conto, della tua app o di casa resta nascosto.', segnalazione: 1403 },
+      ],
+    },
+    {
       version: '0.3.28', date: '2026-12-20',
       fixes: [
         { testo: 'Una nota come «password da cambiare» non nasconde più ai modelli il numero d\'ordine o il codice cliente scritto sotto. La password resta nascosta anche dopo una «è» incollata da un Mac e, nelle pagine, dopo nomi come «mdp» o «Wlanpasswort». Un collegamento dopo «reset your password here» non ferma più un\'azione su un sito.', segnalazione: [3389, 1403] },
