@@ -561,9 +561,15 @@
         const da = m.index + m[0].length;
         const coda = fineFrase(testo.slice(da, da + 200));
         const parole = coda.split(FRA_PAROLE).filter(Boolean).slice(0, PAROLE_DOPO);
+        let dove = 0;
         for (const [k, w] of parole.entries()) {
           const t = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
           const cifre = /\d/.test(t);
+          const at = coda.indexOf(w, dove);
+          dove = at + w.length;
+          // Dopo il nome del codice, un soggetto nuovo col suo verbo parla d'altro («il pin è giusto e la pagina è 2048»):
+          // la regola è del pavimento, la stessa per i modelli.
+          if (soloCifre && cifre && numeroDAltro(coda.slice(0, at))) break;
           const spiegata = !cifre && !!spiega && !!spiega(parole, k);
           if (cifre ? soloAlnum(t).length < 4 : (soloCifre || spiegata || t.length < MIN_TOKEN || RIEMPITIVI.has(t))) continue;
           out.push({ valore: t, regola: cifre ? 'codice' : 'password' });
