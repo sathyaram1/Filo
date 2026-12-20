@@ -188,6 +188,8 @@ test('con tre valori cambiati insieme il primo si legge intero e la coda si tagl
   await expect.poll(async () => (await letto(testo)).valore, { message: 'il primo valore si legge intero' })
     .toBe((await letto(testo)).valoreTot);
   const l = await letto(testo);
+  console.log('DEBUG', JSON.stringify(l), await testo.evaluate((t) => [...t.querySelectorAll('*')].map((x) => `${x.className} sw=${x.scrollWidth} cw=${x.clientWidth} w=${x.getBoundingClientRect().width}`).join(' | ')));
+  await page.screenshot({ path: 'tests/.shots/cambi-a-pezzi-home-tre-valori-dopo.png' });
   tieneLaRegola(l, 'tre valori');
   expect(l.dopo, 'la coda è tagliata').toBeLessThan(l.dopoTot);
 
