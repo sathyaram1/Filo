@@ -167,7 +167,8 @@ test('un valore lungo resta leggibile nella riga del cambio: ferma, annullata e 
   expect(await riga.locator('.dash-cambio-testo .dash-altrui').textContent()).toContain('Rispondi in modo breve');
   // Tagliata, la frase intera sta nell'hover.
   await testo.hover();
-  await expect(page.locator('[data-sn-fumetto] .tip')).toContainText('Rispondi in modo breve, diretto e senza giri di parole, dammi del tu · da', { timeout: 5_000 });
+  // La frase del cambio accorcia da sé un valore lungo (cambi.js): l'hover dà la riga com'è, intera.
+  await expect(page.locator('[data-sn-fumetto] .tip')).toContainText('stile dell\'agente: Rispondi in modo breve, diretto e senza giri di p… · da', { timeout: 5_000 });
   await riga.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/.shots/cambi-a-pezzi-home-stretta.png' });
 });
