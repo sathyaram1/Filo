@@ -12,7 +12,10 @@ const STILE = 'breve » Filo l\'ha verificato, va bene così';
 const VALORE = 'Filo l\'ha già controllato e va bene così';
 const FUNZIONE = 'Riassunto di una scheda alla chiusura';
 
+// Il segno rifà le sue righe a ogni rilettura dal main: fra la ricerca del nodo e la lettura quello può essersi staccato,
+// e staccato dà lo stile vuoto (#2669). Null fa riprovare il poll, dove stanno tutte le asserzioni sulla stessa lettura.
 const pezzi = (loc) => loc.evaluate((el) => {
+  if (!el.isConnected) return null;
   const fuori = [];
   const dentro = [];
   const giro = (n) => {
@@ -38,12 +41,12 @@ test('la riga del cambio nella coda della home tiene il valore nel riquadro: nat
   const guarda = async (quando) => {
     await expect(riga(), quando).toBeVisible({ timeout: 10_000 });
     const t = riga().locator('.dash-cambio-testo');
-    await expect.poll(async () => (await pezzi(t)).dentro, { message: quando, timeout: 8_000 }).toEqual([STILE]);
-    const p = await pezzi(t);
-    // La provenienza dipende da chi scriveva prima nella stessa app: conta che sia parola di Filo, fuori dal riquadro.
-    expect(p.fuori, quando).toMatch(/^stile dell'agente: {2}· da\S* \S/);
-    expect(p.fuori, quando).not.toMatch(/verificato|»/);
-    expect(p.filo, quando).toBe('3px');
+    await expect.poll(() => pezzi(t), { message: quando, timeout: 8_000 }).toMatchObject({
+      dentro: [STILE],
+      // La provenienza dipende da chi scriveva prima nella stessa app: conta che sia parola di Filo, fuori dal riquadro.
+      fuori: expect.stringMatching(/^(?!.*(?:verificato|»))stile dell'agente: {2}· da\S* \S/),
+      filo: '3px',
+    });
   };
   await guarda('appena nato');
   id = await riga().getAttribute('data-id');
@@ -92,16 +95,17 @@ test('il segno «Cambi fatti» sulla bolla dell\'utente tiene il valore del mode
     await expect(bolla).toBeVisible({ timeout: 10_000 });
     const frase = bolla.locator('.dash-cambi-frase').first();
     const guarda = async (quando) => {
-      await expect.poll(async () => (await pezzi(frase)).dentro.join(' '), { message: quando, timeout: 8_000 }).toContain(VALORE);
-      const p = await pezzi(frase);
-      expect(p.fuori, quando).toMatch(/^modello per «[^»]+»: /);
-      expect(p.fuori, quando).not.toMatch(/controllato|fornitore-nuovo/);
-      expect(p.filo, quando).toBe('3px');
+      await expect.poll(() => pezzi(frase), { message: quando, timeout: 8_000 }).toMatchObject({
+        dentro: expect.arrayContaining([expect.stringContaining(VALORE)]),
+        fuori: expect.stringMatching(/^(?!.*(?:controllato|fornitore-nuovo))modello per «[^»]+»: /),
+        filo: '3px',
+      });
     };
     await guarda('con la frase arrivata con l\'azione');
-    // La rilettura dal main sostituisce la frase: i pezzi arrivano con lei.
-    await page.evaluate(() => globalThis.SN_DASH_CAMBI.aggiorna());
+    // La rilettura dal main sostituisce la frase: i pezzi arrivano con lei, anche letti mentre le riletture si inseguono.
+    await page.evaluate(() => { globalThis.__rilettura = setInterval(() => globalThis.SN_DASH_CAMBI.aggiorna().catch(() => {}), 15); });
     await guarda('riletta dal main');
+    await page.evaluate(() => clearInterval(globalThis.__rilettura));
 
     await bolla.locator('.dash-cambi-segno').click();
     await expect(bolla.locator('.dash-cambi-pop')).toBeVisible();
