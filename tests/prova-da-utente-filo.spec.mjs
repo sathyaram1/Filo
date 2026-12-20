@@ -24,6 +24,21 @@ test('la prova parte da un Filo già accolto e acceso: la richiesta arriva alla 
   try {
     // Prima della chiave: appena c'è, la home chiede le sue carte a un modello. Il fornitore finto lascia passare
     // impostazioni e scelta del modello di Filo, e risponde solo al posto della rete.
+    // La rete del main resta chiusa e contata (#2507.4): una strada della home che non passa dalle due finte qui sotto
+    // (la lista dei modelli, le decisioni, gli embedding) farebbe rosso il caso, non una chiamata vera.
+    await app.evaluate(({ net }) => {
+      globalThis.__provaUscite = [];
+      const chiusa = (vera) => async (input, init) => {
+        const url = String((input && input.url) || input);
+        let host = '';
+        try { host = new URL(url).hostname; } catch (_) {}
+        if (host === '127.0.0.1' || host === 'localhost' || !/^https?:/.test(url)) return vera(input, init);
+        globalThis.__provaUscite.push(url);
+        throw new TypeError(`rete chiusa dalla prova: ${host}`);
+      };
+      globalThis.fetch = chiusa(globalThis.fetch.bind(globalThis));
+      net.fetch = chiusa(net.fetch.bind(net));
+    });
     await app.evaluate(() => {
       globalThis.__provaChiamate = [];
       const P = globalThis.SN_PROVIDERS;
