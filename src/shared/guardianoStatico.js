@@ -682,7 +682,8 @@
   // dei suoi pezzi (urlExfil.js).
   // La password detta dopo il nome con un verbo di cambio o dopo la domanda la riconosce la regola delle uscite (#2714).
   function segretiNelTesto(testoLetto) {
-    const s = testo(testoLetto);
+    const s0 = testo(testoLetto);
+    const s = composto(s0) === s0 ? s0 : `${s0}\n${composto(s0)}`;
     const out = raccolta();
     for (const v of valoriDopoIlNome(s)) if (v.regola === 'password') out.push(v);
     return raccogli(s, out, FORMA_LETTA);
