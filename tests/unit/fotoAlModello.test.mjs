@@ -50,7 +50,8 @@ test('Aiuto, finestra guardata dalla chat e nome dello Screenshot prendono la fo
 });
 
 // La foto intera resta chiamabile solo da chi risponde alle richieste delle pagine, che la dà a chi non chiede la copia
-// coperta: una seconda strada verso di lei è una cattura scoperta con un altro nome.
+// coperta: una seconda strada verso di lei è una cattura scoperta con un altro nome. L'eccezione è il contagocce (#2651.1),
+// che la posa in una sua finestra sopra la pagina e ne rimanda al main solo un colore.
 test('la foto intera e quella della barra si chiedono solo dal gestore delle richieste di foto', () => {
   const chi = {};
   for (const p of sorgenti(join(RADICE, 'src'))) {
