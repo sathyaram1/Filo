@@ -641,9 +641,10 @@
     return decls;
   }
 
-  // CSS per le superfici a tema --sn-* (pagine filo:// e pagine web esterne).
-  function pageCss(overrides) {
-    const decls = declsFor(overrides);
+  // CSS per le superfici a tema --sn-* (pagine filo:// e pagine web esterne). `filo`: solo le pagine di Filo, che
+  // ricevono anche i token `soloFilo`.
+  function pageCss(overrides, { filo = false } = {}) {
+    const decls = declsFor(overrides, { filo });
     if (!decls.length) return '';
     const regole = Object.keys(sanitize(overrides).clean).map((n) => TOKENS[n].regola).filter(Boolean);
     return [`html[data-sn-theme] {\n  ${decls.join('\n  ')}\n}`, ...regole].join('\n');
