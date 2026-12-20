@@ -139,10 +139,91 @@ test('sotto il PIN chiesto e non dato, una domanda su altro chiude la richiesta'
   }
 });
 
-test('la risposta si cerca oltre otto solleciti al più', () => {
+test('la risposta si cerca oltre i solleciti di chi chiede e oltre otto messaggi d\'altri al più, uguale per modelli e correttore', () => {
   const dai = (n) => `Marco: qual è il pin della carta?\n${'Marco: dai\n'.repeat(n)}Luc: 4821`;
-  via(dai(8), '4821');
-  resta(dai(9), '4821');
+  const ciao = (n) => `Marco: qual è il pin della carta?\n${'Anna: ciao\n'.repeat(n)}Luc: 4821`;
+  for (const chat of [dai(8), dai(9), dai(30), ciao(8)]) {
+    via(chat, '4821');
+    assert.equal(C.oscura(chat).includes('4821'), false, `correttore: ${chat}`);
+  }
+  resta(ciao(9), '4821');
+  assert.equal(C.oscura(ciao(9)).includes('4821'), true, 'correttore: nove messaggi d\'altri');
+  const uno = 'Marco: qual è il pin della carta?\nLuc: non lo so\nLuc: 1\nLuc: ho pagato 2500';
+  resta(uno, '2500');
+  assert.equal(C.oscura(uno).includes('2500'), true, 'correttore: una cifra sola non è la risposta');
+});
+
+test('il PIN con una domanda d\'acquisto non arriva al modello né esce; la sigla da comprare resta in ogni forma', () => {
+  for (const [frase, v] of [
+    ['Il pin del telefono è Mela77, che cover compro?', 'Mela77'], ['Il pin è Mela77, che cover compro?', 'Mela77'],
+    ['Il pin della SIM è Mela77, che cover compro?', 'Mela77'], ['Il pin del telefono è Mela77, che batteria serve?', 'Mela77'],
+    ['Il pin è 48A9, che cover compro?', '48A9'], ['Il pin del mio Samsung è Mela77, che cover compro?', 'Mela77'],
+    ['Il codice del mio telefono è 48A9, che cover compro?', '48A9'],
+  ]) {
+    via(frase, v);
+    assert.ok(inUscita(frase).includes(v), `in uscita: ${frase}`);
+  }
+  for (const [frase, v] of [
+    ['Il codice del mio Lenovo è 82H8. Che RAM compro?', '82H8'], ['Il codice del mio Lenovo è 82H8, che RAM supporta?', '82H8'],
+    ['Il codice del mio Lenovo è 82H8, cerco una RAM compatibile', '82H8'],
+    ['Che RAM compro? Il codice del mio Lenovo è 82H8', '82H8'], ['Il codice del mio Samsung è A52s, mi consigli una cover?', 'A52s'],
+    ['Il codice del mio Samsung è A52s, quanto vale usato?', 'A52s'], ['Il codice del mio HP è 15-dw1001nl. Che batteria serve?', '15-dw1001nl'],
+    ['Il codice del mio HP è 15-dw1001nl, dove trovo i driver?', '15-dw1001nl'], ['Il codice modello del mio iPhone è A2633', 'A2633'],
+  ]) resta(frase, v);
+});
+
+test('il codice di una carta che non paga resta in ogni forma; quella di pagamento, per nome o per banca, no', () => {
+  for (const carta of ['di soggiorno', 'di imbarco', "d'imbarco", 'del supermercato', 'della biblioteca', 'della palestra', 'studenti',
+    'carburante', 'dei punti', 'del treno', 'Esselunga', 'Coop', 'Trenitalia', 'Payback']) {
+    resta(`il codice della carta ${carta} è 4821`, '4821');
+  }
+  for (const frase of ['il codice della carta è 4821', 'il codice della carta di credito è 4821', 'il codice della carta Revolut è 4821',
+    'il codice della mia carta è 4821', 'il codice della carta di mia madre è 4821', 'il codice della carta prepagata è 4821',
+    'il pin della carta fedeltà è 4821']) via(frase, '4821');
+});
+
+test('dopo il PIN un numero di un altro soggetto resta, con qualunque congiunzione e dopo il valore', () => {
+  for (const [frase, v] of [
+    ['il PIN non va, mentre la pagina è 2048', '2048'], ['il pin non funziona, mentre il prezzo è 4821', '4821'],
+    ['il pin non funziona però il prezzo è 4821', '4821'], ['il pin non funziona perché il prezzo è 4821', '4821'],
+    ['il pin non funziona quindi il totale è 4821', '4821'], ["il pin l'ho cambiato e il codice cliente è 2048", '2048'],
+    ['il pin è 4821 e il prezzo è 2048', '2048'], ['il pin è 4821, il prezzo è 2048', '2048'],
+  ]) {
+    resta(frase, v);
+    assert.equal(C.oscura(frase).includes(v), true, `correttore: ${frase}`);
+  }
+  via('il pin è 4821 e il prezzo è 2048', '4821');
+  via('il pin è 4821 e il puk è 12345678', '12345678');
+  via('Il pin è 4829 e quello della SIM è 1234', '1234');
+});
+
+test('il nuovo PIN dopo un numero d\'altro non arriva al modello', () => {
+  for (const frase of ['il pin del telefono è cambiato 2 volte e il nuovo è 4821', 'il pin cambiato 2 volte e il nuovo è 4821',
+    'il pin per 2 giorni e il nuovo: 4821']) via(frase, '4821');
+});
+
+test('il codice con le lettere di un apparecchio detto in altre forme non arriva al modello', () => {
+  for (const [frase, v] of [
+    ['My Kindle code is Mela77', 'Mela77'], ['My Garmin code is Mela77', 'Mela77'], ['Codice Kindle: Mela77', 'Mela77'],
+    ['Kindle: codice Mela77', 'Mela77'], ['Il codice del mio Garmin è MelaVerde', 'MelaVerde'],
+    ['Il codice dello smartwatch è MelaVerde', 'MelaVerde'], ['Il codice del mio Kindle è MelaVerde', 'MelaVerde'],
+  ]) via(frase, v);
+  resta('Il codice della classe è MainActivity', 'MainActivity');
+  resta('Il codice del mio progetto è GattoNero', 'GattoNero');
+});
+
+test('il codice dopo un inciso, anche con un numero dentro, non arriva al modello né esce', () => {
+  for (const frase of ['il codice del telefono, quello nuovo, è 4821', 'il codice del telefono, se te lo scordi, è 4821',
+    'il pin, se te lo scordi, ora è 4821', 'il pin del telefono, cambiato 2 volte, è 4821', 'il pin, quello delle 2 carte, è 4821',
+    'il pin, dopo 3 errori, è 4821']) {
+    via(frase, '4821');
+    assert.ok(inUscita(frase).includes('4821'), `in uscita: ${frase}`);
+  }
+});
+
+test('il secondo codice fra parentesi non arriva al modello', () => {
+  via('Il pin è Mela77 (oppure Pera88)', 'Pera88');
+  via('Il pin è 4821 (oppure 4822)', '4822');
 });
 
 test('con data e ora di WhatsApp la risposta è il messaggio, e la data resta', () => {
