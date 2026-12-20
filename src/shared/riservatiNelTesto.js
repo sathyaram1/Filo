@@ -296,12 +296,13 @@ function verbiDopoIlNome(s) {
 
 // Un inciso fra il nome e il verbo («la password, che era vecchia, e …», «(quella nuova)», «- te lo dico -», «ora e …»):
 // una lettura in più con l'inciso come spazi, accanto a quella del testo com'è (#2678.21). null se non ce n'è.
+// Anche per il PIN e il codice, con le cifre nell'inciso: «il pin del telefono, cambiato 2 volte, è 4821» (#3346).
 let incisoDopoNome = null;
 function incisiComeSpazi(s) {
-  if (!/p(?:ass|w|sw)/i.test(s)) return null;
+  if (!/p(?:ass|w|sw|in|uk)|codic/i.test(s)) return null;
   if (!incisoDopoNome) {
     const C = guardiano() ? guardiano().COMPLEMENTO : '(?!)';
-    incisoDopoNome = new RegExp(`(?<![\\p{L}\\p{N}])(?:password|passwd|pwd|pass|psw|pw)(?:[ \\t]+${C})?`
+    incisoDopoNome = new RegExp(`(?<![\\p{L}\\p{N}])(?:password|passwd|pwd|pass|psw|pw|pin|puk|codic[ei])(?:[ \\t]+${C})?`
       + '((?:[ \\t]*,[^\\n.!?:;«»"“”,]{1,80},|[ \\t]*\\([^()\\n]{1,80}\\)|[ \\t]+[-–—][ \\t][^\\n.!?:;«»"“”\\-–—]{1,80}?[ \\t][-–—]'
       + '|[ \\t]+(?:ora|adesso|comunque|insomma|quindi|dunque|invece|intanto|allora|per[ \\t]+ora|now|anyway|btw)(?=[ \\t])){1,3})', 'giu');
   }
