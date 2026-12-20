@@ -17,7 +17,7 @@ async function azioneImmaginiWeb(action) {
 }
 
 async function azioneGeneraImmagine(action) {
-  const descrizione = testoDi(action, 'descrizione', 'prompt', 'testo', 'query');
+  const descrizione = globalThis.SN_ACTION_LEVELS.descrizioneImmagineDi(action);
   if (!descrizione) return { executed: false, kept: true, output: { descrizione: '', immagini: [], error: 'descrizione vuota' } };
   try {
     const settings = await getEffectiveSettings();
