@@ -419,15 +419,37 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
   return out;
 }
 
-const chiParla = (riga) => { const m = riga.match(PARLA); return m ? m[1].trim() : null; };
 // La riga di una conversazione copiata, anche con l'orario davanti come la copia WhatsApp o Telegram
-// («[15:42, 26/11/2026] Luc: …», «26/11/26, 15:42 - Luc: …»): { chi, resto } o null. Per il pavimento (#2692).
+// («[15:42, 26/11/2026] Luc: …», «26/11/26, 15:42 - Luc: …»): { chi, resto } o null. L'unica lettura di chi scrive, per
+// il pavimento e per il correttore (#2692.3).
 const ORARIO_CHAT = /^[^\S\n]*(?:\[[^\]\n]{1,40}\]|\d{1,2}[./-]\d{1,2}[./-]\d{2,4},?[^\S\n]+\d{1,2}[.:]\d{2}(?::\d{2})?(?:[^\S\n]*[-–])?)/u;
 function parlaInChat(riga) {
-  const s = String(riga || '').replace(ORARIO_CHAT, '');
-  const m = s.match(PARLA);
-  return m ? { chi: m[1].trim().toLowerCase(), resto: s.slice(m[0].length) } : null;
+  const s = String(riga || '');
+  const o = ORARIO_CHAT.exec(s);
+  const da = o ? o[0].length : 0;
+  const m = s.slice(da).match(PARLA);
+  return m ? { chi: m[1].trim().toLowerCase(), resto: s.slice(da + m[0].length) } : null;
 }
+const chiParla = (riga) => { const p = parlaInChat(riga); return p ? p.chi : null; };
+const senzaChiParla = (riga) => { const p = parlaInChat(riga); return p ? p.resto : riga; };
+// Nella risposta a chi chiede un codice il numero è il dato in testa al messaggio, alla frase o dopo i due punti, o dopo
+// parole che lo presentano («è sempre 4821», «certo, 4829»): in «ho pagato 2500» risponde ad altro (#2692.3).
+const PRESENTANO_IL_NUMERO = new Set(['sì', 'si', 'yes', 'no', 'ok', 'okay', 'il', 'lo', 'la', 'the', 'my', 'mio', 'mia',
+  'pin', 'puk', 'codice', 'code', 'quello', 'nuovo', 'new', 'credo', 'penso', 'forse', 'maybe', 'dovrebbe', 'essere']);
+let avverbioDelDato = null;
+function presentaIlNumero(prima) {
+  if (!avverbioDelDato) avverbioDelDato = new RegExp(`^${guardiano().AVVERBIO}$`, 'iu');
+  const coda = String(prima || '').toLowerCase().split(/[:：]|[.!?…]+(?=\s|$)/u).pop();
+  return coda.split(/[^\p{L}\p{N}'’]+/u).filter(Boolean).every((w) => AVVII.has(w) || PRESENTA_DATO.has(w)
+    || SALUTO.test(w) || PRESENTANO_IL_NUMERO.has(w) || avverbioDelDato.test(w));
+}
+// Sotto chi chiede il codice, una domanda su altro chiude la richiesta («quanto hai speso ieri?», «a che ora?»): la
+// risposta dopo è a lei. «Allora?», «ci sei?» sono solleciti, e una domanda che chiede di nuovo il codice lo richiede.
+const SU_ALTRO = /(?<![\p{L}])(?:quant[oaie]|quando|dove|chi|come|perch[éeè]|cosa|che|quale|quali|what|when|where|who|why|how|which|wann|wo|wer|wie|warum|quand|où|pourquoi|comment|combien|cu[áa]ndo|d[óo]nde|qui[ée]n|c[óo]mo|cu[áa]nt[oa]s?)(?![\p{L}])/iu;
+const domandaSuAltro = (riga) => {
+  const resto = senzaChiParla(riga);
+  return DOMANDA.test(resto) && SU_ALTRO.test(resto) && !chiede(resto);
+};
 // La riga chiede una password o un codice («qual è il pin?», «mandami il codice del cancello»), con le regole della
 // richiesta di questo file: il pavimento legge la risposta sotto come quella a chi chiede la password (#2692).
 function chiede(riga) {
