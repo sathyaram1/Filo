@@ -146,7 +146,8 @@
     + `|entsperr|autorisierungs|authentifizierungs|tür|toegangs|verificatie|beveiligings|bevestigings|inlog|login|activatie|${APPARECCHIO})-?codes?)\\b`;
   const NOME_CODICE = new RegExp(NOMI_DEL_CODICE, 'i');
   const SEGNO_FORTE = /\b(?:verific\w*|verif(?:y|ied|ies|ication)\w*|autorizz\w*|authori[sz]\w*|autentic\w*|authentic\w*|sblocc\w*|unlock\w*|acced\w*|accesso|access|log-?in|log\s+in|sign-?in|sign\s+in|monouso|one-?time|usa\s+e\s+getta|otp|passcode|2fa|mfa|v[ée]rif\w*|verifizier\w*|acc[èe]s|acceso|acesso|connexion|zugang\w*|anmeld\w*|best[äa]tig\w*|toegang\w*|inlog\w*|dost[ęe]p\w*)\b/i;
-  const NON_APRE = /\b(?:client[ei]|customer|client|ordin[ei]|orders?|prenotazion[ei]|booking|reservation|pratica|scont[oi]|discount|promo\w*|coupon|fiscale|postale|postal|zip|cap|prodott[oi]|products?|articol[oi]|items?|sku|tracking|spedizion[ei]|shipp?(?:ing|ment)|fattur[ae]|invoices?|riferimento|reference|tribut[oi]|civile|penale|strada|procedura|error[ei]?|errors?|status|http|abi|cab|ateco|ean|isbn|iban|swift|bic|ticket|bigliett[oi]|vol[oi]|flights?|ricetta|esenzione|destinatario|sdi|cig|cup|colore|colou?r|sorgente|source|paese|country|comune|catastale|matricola|tessera|socio|membro|member|telefono|phone|tel|numero\s+verde|chiam\w*|call|commandes?|pedidos?|encomendas?|bestellung\w*|zam[óo]wieni\w*|bestelling\w*|factures?|facturas?|faturas?|rechnung\w*|faktur\w*|produits?|articles?|productos?|produtos?|produkt\w*|erreurs?|erros?|fehler\w*|b[łl][ęe]d\w*|suivi|seguimiento|rastreo|rastreamento|sendungsverfolgung|r[ée]servations?|reservas?|reservierung\w*|buchung\w*|rezerwac\w*|boeking\w*|r[ée]duction|descuentos?|descontos?|rabatt\w*|rabat\w*|remise|gutschein\w*|cup[óo]n|cupom|pocztow\w*|postleitzahl|couleurs?|farbe|kolor\w*|barres|barras|barcode|kreskow\w*|kunde\w*|klient\w*|clientes?|banques?|guichets?|communes?|douan\w*|[ée]?tablissements?|pays|pa[íi]s|kraj\w*|naf|ape|insee|siret|siren|cpv|uai|cnae|nace|cip|iata|upc|gtin)\b/i;
+  // Le sigle brevi che sono anche parole («sic», «hs») contano solo accanto al nome del codice («SIC code», #1403.45).
+  const NON_APRE = /\b(?:client[ei]|customer|client|ordin[ei]|orders?|prenotazion[ei]|booking|reservation|pratica|scont[oi]|discount|promo\w*|coupon|fiscale|postale|postal|zip|cap|prodott[oi]|products?|articol[oi]|items?|sku|tracking|spedizion[ei]|shipp?(?:ing|ment)|fattur[ae]|invoices?|riferimento|reference|tribut[oi]|civile|penale|strada|procedura|error[ei]?|errors?|status|http|abi|cab|ateco|ean|isbn|iban|swift|bic|ticket|bigliett[oi]|vol[oi]|flights?|ricetta|esenzione|destinatario|sdi|cig|cup|colore|colou?r|sorgente|source|paese|country|comune|catastale|matricola|tessera|socio|membro|member|telefono|phone|tel|numero\s+verde|chiam\w*|call|commandes?|pedidos?|encomendas?|bestellung\w*|zam[óo]wieni\w*|bestelling\w*|factures?|facturas?|faturas?|rechnung\w*|faktur\w*|produits?|articles?|productos?|produtos?|produkt\w*|erreurs?|erros?|fehler\w*|b[łl][ęe]d\w*|suivi|seguimiento|rastreo|rastreamento|sendungsverfolgung|r[ée]servations?|reservas?|reservierung\w*|buchung\w*|rezerwac\w*|boeking\w*|r[ée]duction|descuentos?|descontos?|rabatt\w*|rabat\w*|remise|gutschein\w*|cup[óo]n|cupom|pocztow\w*|postleitzahl|couleurs?|farbe|kolor\w*|barres|barras|barcode|kreskow\w*|kunde\w*|klient\w*|clientes?|banques?|guichets?|communes?|douan\w*|[ée]?tablissements?|pays|pa[íi]s|kraj\w*|naf|ape|insee|siret|siren|cpv|uai|cnae|nace|cip|iata|upc|gtin|istat|naics|isic|unspsc|issn|sedol|(?:sic|hs|sh|nc|cpt|fips|bsb)\s+codes?|codic[ei]\s+(?:sic|hs|sh|nc|cpt|fips|bsb))\b/i;
   // Le carte che non pagano e non sbloccano niente: il loro codice serve a compilare un modulo o a raccogliere punti, e
   // un PIN detto per nome resta un PIN (#2678.28). Si riconosce la carta che paga, non l'elenco delle altre (#3346):
   // «la carta», «la carta di credito», «la carta Revolut», «la carta di mia madre» pagano; «la carta Coop» no.
@@ -163,7 +164,12 @@
   const CARTA_DI_QUALCUNO = /\b[Cc]art[ae]\s+(?:di|del)\s+\p{Lu}\p{Ll}/u;
   const CARTA_CHE_NON_PAGA_EN = /\b(?:id|identity|loyalty|fidelity|playing|boarding|library|student|membership|rewards?|loyalty|fuel|club)\s+cards?\b/i;
   const cartaCheNonPaga = (t) => CARTA_CHE_NON_PAGA_EN.test(t) || (CARTA_CHE_NON_PAGA_IT.test(t) && !CARTA_DI_QUALCUNO.test(t));
-  const nonApreLa = (t) => NON_APRE.test(t) || cartaCheNonPaga(t);
+  // Il pacco ha un numero di riferimento in ogni lingua e in ogni frase (#1403.45), salvo dove la frase dice cosa apre:
+  // «il codice per ritirare il pacco al locker» e l'«Abholcode» restano nascosti.
+  const UN_PACCO = /(?<![\p{L}])(?:pacc(?:o|hi|hett[oi])|coll[oi]|parcels?|packages?|colis|paquetes?|pacotes?|paket(?:e|es|en|s)?|pakket(?:ten|je|jes)?|paczk\p{L}*|przesy[łl]k\p{L}*)(?![\p{L}])/iu;
+  const UN_PACCO_CHE_SI_RITIRA = /\b(?:abhol\w*|ophaal\w*|retir\w*|pick-?up|collect\w*)/i;
+  const pacco = (t) => UN_PACCO.test(t) && !APRE.test(t) && !APRE_ALTRE_DENTRO.test(t) && !UN_PACCO_CHE_SI_RITIRA.test(t);
+  const nonApreLa = (t) => NON_APRE.test(t) || cartaCheNonPaga(t) || pacco(t);
   // Il codice di fabbrica è scritto sul manuale: non apre niente di nessuno, nemmeno quando è un PIN.
   const PREDEFINITO = /\b(?:predefinit\w*|default|factory|fabbrica)\b/i;
   const INTRODOTTO = /\b(?:use|usa|utilizza|inserisci|immetti|digita|enter|type)\s+$/i;
@@ -174,8 +180,22 @@
   // corso è 4829», «event code 4829»): un nome comune qualunque lo fa un identificativo, senza elencarli. Restano codici
   // il nome di un servizio («Telegram code», «codice Amazon») e le parole del monouso qui sotto.
   // Anche col verbo di cambio: «il codice del corso diventa 4829» resta un identificativo come con «è».
-  const ETICHETTA_IT = new RegExp(`\\b[Cc]odic[ei]\\s+(?:d(?:i|el|ella|ello|ei|egli|elle|ell['’])\\s*)?([a-zà-ÿ]{3,})(?:${CAMBIO}|\\s*(?:[:=#]|è|\\bn\\.?|\\bnr\\.?)?)\\s*$`);
-  const ETICHETTA_EN = new RegExp(`\\b([a-z][a-z-]{2,})\\s+codes?(?:${CAMBIO}|\\s*(?:[:=#]|\\bis\\b|\\bno\\.?)?)\\s*$`);
+  // Il possessivo vale l'articolo, come nelle altre lingue (#1403.45): «Il codice del mio pacco è …», «The code of my
+  // parcel is …». «For» solo col nome dopo: «the code for logging in» dice a cosa serve.
+  const POSSESSIVO_IT_EN = '(?:mi[oaei]|miei|tu[oaei]|tuoi|su[oaei]|suoi|nostr[oaei]|vostr[oaei]|loro|my|your|his|her|our|their)';
+  const ETICHETTA_IT = new RegExp(`\\b[Cc]odic[ei]\\s+(?:d(?:i|el|ella|ello|ei|egli|elle|ell['’])\\s*(?:${POSSESSIVO_IT_EN}\\s+)?)?([a-zà-ÿ]{3,})(?:${CAMBIO}|\\s*(?:[:=#]|è|\\bn\\.?|\\bnr\\.?)?)\\s*$`);
+  const DETERMINANTE_EN = `(?:the|a|an|this|that|${POSSESSIVO_IT_EN})`;
+  const ETICHETTA_EN = new RegExp(`\\b(?:([a-z][a-z-]{2,})\\s+codes?|[Cc]odes?\\s+(?:of\\s+(?:${DETERMINANTE_EN}\\s+)?|for\\s+${DETERMINANTE_EN}\\s+)([a-z][a-z-]{2,}))`
+    + `(?:${CAMBIO}|\\s*(?:[:=#]|\\bis\\b|\\bno\\.?)?)\\s*$`);
+  // Quello che si chiude senza essere una porta: il suo codice resta un segreto, come «compte» e «app» in RESTA_ALTRE.
+  const CHIUSO_IT_EN = /^(?:cont[oi]|accounts?|apps?|applicazion[ei]|casa|house|home|wallet|portafogli[oa]?)$/;
+  const POSSESSIVO_IT_EN_SOLO = new RegExp(`^${POSSESSIVO_IT_EN}$`);
+  // Col possessivo è il codice della propria porta, del proprio lucchetto o della propria banca (#1403.45): resta
+  // nascosto. Con l'articolo queste parole sono anche identificativi («codice ufficio» della fattura, «room code»).
+  const CHIUSO_COL_POSSESSIVO = /^(?:banc[ah]e?|banks?|uffici[o]?|offices?|stanz[ae]|camer[ae]|rooms?|flats?|cantin[ae]|cellars?|basements?|box|condomini[oi]|macchin[ae]|auto|cars?|moto|motorin[oi]|scooters?|vehicles?|valigi[ae]|suitcases?|luggage|bici|biciclett[ae]|bikes?|bicycles?|padlocks?|vaults?|caveau|router|routers?|modem|modems?|profil[oi]|profiles?|cassett[ae]|mailbox(?:es)?|sheds?|storage)$/;
+  const COL_POSSESSIVO = new RegExp(`(?:^|\\s)${POSSESSIVO_IT_EN}\\s+$`, 'i');
+  const chiusoColPossessivo = (etichetta, nome) => CHIUSO_COL_POSSESSIVO.test(nome)
+    && COL_POSSESSIVO.test(etichetta.slice(0, etichetta.toLowerCase().lastIndexOf(nome)));
   // Le stesse due regole nelle lingue dei nomi del codice (#1403.13): «Le code de suivi est …», «El código del pedido es …»,
   // «Kod rabatowy to …», «Der Code der Bestellung ist …». «Code» solo col complemento, perché da solo è anche inglese.
   const SEPARA_ALTRE = `(?:\\s*[:=#]|\\s+(?:${VERBO}|to)(?![\\p{L}]))?\\s*$`;
@@ -211,6 +231,7 @@
     + '|fechadura|cadeado|t[üu]r|tor|haust[üu]r|eingang\\p{L}*|geb[äa]ude\\p{L}*|tresors?|safe|alarm\\p{L}*|schloss\\p{L}*|schlie(?:ß|ss)fach\\p{L}*'
     + '|drzwi|bram[ay]?|furtk[ai]|wej[śs]ci\\p{L}*|sejfu?|domofonu?|gara[żz]u|deur|poort|ingang|kluis|wi-?fi|wlan)';
   const APRE_ALTRE_SOLO = new RegExp(`^${APRE_ALTRE}$`, 'iu');
+  const APRE_ALTRE_DENTRO = new RegExp(`(?<![\\p{L}])${APRE_ALTRE}(?![\\p{L}])`, 'iu');
   const NOME_ALTRE = /(?<![\p{L}])(?:code|c[óo]digo|kod)(?![\p{L}])/giu;
   const LEGAMI_ALTRE = /^(?:\s+|[dl]['’]|(?:de|du|des|del|do|da|dos|das|la|las|los|le|les|el|o|a|os|as|à|al|au|aux|pour|para|f[üu]r|vom|von|der|die|das|dem|den|zur|zum|van|het|od|ton|ta|votre|tu|su|seu|sua)(?![\p{L}]))+/iu;
   const DOPO_IL_NOME = new RegExp(`^${SEPARA_ALTRE}`, 'u');
@@ -225,7 +246,7 @@
   const PER_APRIRE = /\b(?:apri(?:re)?|apre|aprono|open(?:s|ing)?|entra(?:re)?|disattiva(?:re)?|disinseri(?:re|sci)|disarm(?:a|are)?)\b/i;
   // Il codice del proprio telefono o computer lo sblocca, in ogni lingua (#1403.44): col possessivo e l'apparecchio a
   // chiudere l'etichetta, così «il codice del telefono del cliente» e «my phone number» restano identificativi.
-  const POSSESSIVO = `(?:mi[oaei]|tu[oaei]|su[oaei]|nostr[oaei]|vostr[oaei]|loro|my|your|his|her|our|their|${POSSESSIVO_ALTRE}`
+  const POSSESSIVO = `(?:${POSSESSIVO_IT_EN}|${POSSESSIVO_ALTRE}`
     + '|(?:mein|dein|sein|ihr|unser|eur)\\p{L}*|mijn|jouw|je|uw|zijn|haar|onze?)';
   const APPARECCHIO_SOLO = new RegExp(`^${APPARECCHIO}$`, 'iu');
   // Anche attaccato all'apparecchio, come si scrive in tedesco e olandese: «Handycode», «telefooncode», «Entsperrcode».
@@ -391,9 +412,11 @@
   // Un verbo al posto dell'etichetta («Il codice sarà 4829», «El código era 4829») annuncia il valore, non lo nomina.
   const etichettaDiUnIdentificativo = (prima) => {
     const m = ETICHETTA_IT.exec(prima) || ETICHETTA_EN.exec(prima);
-    if (m && !UN_VERBO.test(m[1])) {
-      return !RESTA_UN_CODICE.test(m[1]) && !SEGNO_FORTE.test(m[1]) && !APRE.test(m[1]) && !/^port[ae]$/.test(m[1])
-        && !APPARECCHIO_SOLO.test(m[1]);
+    const nome = m && (m[1] || m[2]);
+    if (nome && !UN_VERBO.test(nome)) {
+      return !RESTA_UN_CODICE.test(nome) && !SEGNO_FORTE.test(nome) && !APRE.test(nome) && !/^port[ae]$/.test(nome)
+        && !APPARECCHIO_SOLO.test(nome) && !CHIUSO_IT_EN.test(nome) && !POSSESSIVO_IT_EN_SOLO.test(nome)
+        && !chiusoColPossessivo(m[0], nome);
     }
     const a = ETICHETTA_ALTRE.exec(prima) || ETICHETTA_DE.exec(prima);
     return !!a && !UN_VERBO.test(a[1]) && !RESTA_ALTRE.test(a[1]) && !APRE_ALTRE_SOLO.test(a[1]) && !SEGNO_FORTE.test(a[1])
@@ -613,7 +636,10 @@
           }
           for (const { z, inTesta, risposta } of zona) {
             const predefinito = PREDEFINITO.test(`${frase} ${z}`);
-            const nonApre = predefinito || nonApreLa(`${frase} ${z}`);
+            // Il pacco detto nella frase prima («Dov'è il mio pacco? Il codice è …»), se quella non parla d'altri codici.
+            const paccoPrima = f > 0 && !NOME_CODICE.test(pezzi[f - 1]) && !SEGNO_FORTE.test(pezzi[f - 1])
+              && pacco(`${pezzi[f - 1]} ${frase} ${z}`);
+            const nonApre = predefinito || nonApreLa(`${frase} ${z}`) || paccoPrima;
             const trovati = [...z.matchAll(FORMA_CODICE)].map((m) => ({ m, v: m[2] || m[4] }));
             if (nome) for (const m of z.matchAll(CODICE_ALFANUMERICO)) trovati.push({ m, v: m[0], lettere: true });
             if (nome) {
