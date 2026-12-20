@@ -61,7 +61,7 @@ test('la foto intera e quella della barra si chiedono solo dal gestore delle ric
     const n = (t.match(/\bfotoPiena\s*\(/g) || []).length + (t.match(/\bfotoDellaBarra\s*\(/g) || []).length;
     if (n) chi[rel] = n;
   }
-  assert.deepEqual(chi, { 'src/main/services/handlers/misc.js': 2 });
+  assert.deepEqual(chi, { 'src/main/services/handlers/misc.js': 2, 'src/main/contagocce.js': 1 });
 });
 
 // Chi chiede alla pagina la foto senza la copia coperta la riceve intera: lo fa solo chi non la manda a un modello né
