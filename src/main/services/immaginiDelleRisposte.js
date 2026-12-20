@@ -218,5 +218,5 @@ function registraCopie() {
 }
 registraCopie();
 
-module.exports = { cerca, genera, _dip: dip, TETTO_WEB, TETTO_CREATA, QUANTE };
+module.exports = { cerca, genera, giaViste, _dip: dip, TETTO_WEB, TETTO_CREATA, QUANTE };
 if (process.env.NODE_ENV === 'test') globalThis.__filoImmaginiDelleRisposte = module.exports;
