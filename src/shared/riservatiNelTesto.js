@@ -364,7 +364,8 @@ function richieste(l, tutte = false) {
     const tra = w0 && (!w0n || comE(w0) || comE(w0n)) ? tratto.replace(/[^\p{L}\p{N}]+$/u, '').split(/[^\p{L}\p{N}'’]+/u).filter(Boolean) : [];
     const dice = S && tra.length && tra.every(comE)
       && !/\p{L}/u.test(prima().replace(/(?<!\p{L})(?:la|il|mia|tua|sua|my|your|the)(?!\p{L})/gu, ''));
-    const chiesta = !dice && !!((inciso && DOMANDA.test(inciso[0])) || RICHIESTA.test(prima() + l.slice(m.i, a)) || ellittica(testa, riga));
+    const chiesta = !dice && !!((inciso && DOMANDA.test(inciso[0])) || RICHIESTA.test(prima() + l.slice(m.i, a))
+      || PRECISO.test(prima()) || ellittica(testa, riga));
     if (chiesta || (tutte && m.tipo === 'password')) out.push({ inizio: m.i, nome: m.j, fine: a, tipo: m.tipo, chiesta });
   }
   return out;
