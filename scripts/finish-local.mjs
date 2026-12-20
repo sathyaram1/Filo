@@ -1081,6 +1081,7 @@ async function main() {
         const puntaProvata = shaProvato;
         const prova = provaUnitSullaFusione({ root: ROOT, punta: puntaProvata, ancheContenuto: true });
         provaDelRamo = { prova, punta: puntaProvata };
+        segnaUnitDelRamo(ROOT, puntaProvata, prova);
         const esito = esitoUnitDelRamo({ checkOnly, prova });
         (esito.rosso ? console.error : console.log)(`\n${esito.messaggio}`);
         if (esito.ferma) process.exit(1);
