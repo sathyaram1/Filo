@@ -217,7 +217,25 @@ async function azioneImpostaPreferenza(action, { sender }) {
   return { executed: true, kept: true, output: { etichetta: built.label, ...fatto, ...scritto, ...(stile ? { stile } : {}), ...costo, ...avviso, ...(modello ? { modello } : {}) } };
 }
 
-async function azioneImpostaEstetica(action) {
+// L'immagine di sfondo della home (#2649): il modello dice quale immagine dell'utente in questa conversazione (1 la
+// prima), i byte li prende il main dalla conversazione, mai dal modello.
+async function impostaSfondoDallaChat(valore, chatId) {
+  const AS = globalThis.SN_ALLEGATI_SEGNALAZIONE;
+  const quale = { allegati: [String(valore ?? '').trim()] };
+  if (!AS.richiesti(quale).immagini.length) {
+    return { executed: false, kept: false, output: { error: 'serve un\'immagine: l\'utente la incolla o la trascina nel campo della chat, oppure la sceglie nelle Preferenze, alla voce «Sfondo della home»' } };
+  }
+  const chat = chatId || (Registro.corrente() && Registro.corrente().chat) || '';
+  const { voci } = await require('../allegatiDellaChat').voci(quale, chat);
+  const immagine = voci.find((v) => v && v.tipo === 'immagine' && v.dataUrl);
+  if (!immagine) {
+    return { executed: false, kept: false, output: { error: `in questa conversazione non ho più l'${quale.allegati[0].replace(/^\D*/, 'immagine ')}: chiedi all'utente di rimandarla` } };
+  }
+  const r = await require('../sfondoHome').imposta(immagine.dataUrl);
+  return r.ok ? { executed: true, kept: true } : { executed: false, kept: false, output: { error: r.frase } };
+}
+
+async function azioneImpostaEstetica(action, { chatId } = {}) {
   // Filo cambia un token estetico dalla chat, subito, e la bolla mostra un controllo per
   // raffinarlo. Il token si fonde nella mappa: themeTokens è REPLACE e azzererebbe gli altri.
   const T = globalThis.SN_THEME_TOKENS;
