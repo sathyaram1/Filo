@@ -66,6 +66,26 @@ test('le immagini trovate tornano come copie locali, nell\'ordine del motore, e 
   assert.notEqual(r.immagini[0].id, r.immagini[1].id);
 });
 
+test('i formati che si scaricano sono quelli che la risposta disegna: uno scaricato è sempre mostrabile, gli altri restano fuori', async () => {
+  require(join(ROOT, 'src', 'shared', 'immaginiRisposta.js'));
+  const I = globalThis.SN_IMMAGINI_RISPOSTA;
+  const FIRME = {
+    'image/png': PNG(41),
+    'image/jpeg': Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('jpeg-41')]),
+    'image/gif': Buffer.from('GIF89a-41'),
+    'image/webp': Buffer.concat([Buffer.from('RIFF'), Buffer.from([0, 0, 0, 0]), Buffer.from('WEBPVP8 41')]),
+    'image/avif': Buffer.concat([Buffer.from([0, 0, 0, 0x1c]), Buffer.from('ftypavif-41')]),
+    'image/svg+xml': Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>'),
+    'image/bmp': Buffer.concat([Buffer.from('BM'), Buffer.from('bmp-41')]),
+  };
+  Chat._dip.tavily = async () => [];
+  Chat._dip.commons = async () => Object.keys(FIRME).map((t) => ({ immagine: `https://upload.wikimedia.org/f.${t.slice(6)}`, titolo: t, sito: 'commons.wikimedia.org' }));
+  reteFinta(Object.fromEntries(Object.entries(FIRME).map(([t, b]) => [`https://upload.wikimedia.org/f.${t.slice(6)}`, b])));
+  const r = await Chat.cerca('formati', {});
+  assert.deepEqual(r.immagini.map((i) => i.titolo).sort(), Object.keys(I.FORMATI).sort());
+  for (const i of r.immagini) assert.ok(I.srcSicuro(i.src), `${i.titolo} scaricata ma non disegnabile: ${i.src}`);
+});
+
 test('le foto già date al modello restano citabili ai turni dopo, finché la loro copia c\'è (#2272.1)', async () => {
   require(join(ROOT, 'src', 'shared', 'immaginiRisposta.js'));
   const I = globalThis.SN_IMMAGINI_RISPOSTA;
