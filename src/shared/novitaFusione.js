@@ -460,5 +460,6 @@
     confrontaVersioni, prossimaVersione,
     chiaviDoppie, testoChiaviDoppie, mappaSorgente, tagliaElemento, applica, rientro, modificheInCima,
     rigaDiDati, aggiunteSottoUscite, sottoUscite, decidiUnione, uniscaNovita,
+    SEGNALAZIONI_MAX, segnalazioneValida,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
