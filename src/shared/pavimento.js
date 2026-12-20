@@ -1566,30 +1566,6 @@
     return out;
   }
 
-  // L'elenco del guardiano parte solo da un codice di cifre e aggiunge solo cifre: qui anche da e verso quello con le
-  // lettere («è Mela77 e Pera88», «i pin sono 4829 oppure 48A9»), coi suoi separatori e le sue congiunzioni. Fra i due
-  // codici al più un «anche»: una parola qualunque in mezzo farebbe un codice di ogni sigla della frase.
-  const { SEPARA: SEPARA_ELENCO, CONGIUNZIONE } = global.SN_GUARDIANO_STATICO.ELENCO;
-  const ANCHE = '(?:anche|pure|forse|also|maybe|perhaps|aussi|auch|vielleicht|tambi[ée]n|tamb[ée]m|te[żz]|ook)';
-  const ACCANTO_CON_LETTERE = new RegExp(`["'»”)*_]{0,4}${SEPARA_ELENCO}(?:${CONGIUNZIONE}[ \\t]+)?(?:${ANCHE}[ \\t]+)?["'«“(*_]{0,4}`
-    + `${PIN_O_LETTERE}(?![\\p{L}\\p{N}/@_-]|[.,:-]\\d|\\.[\\p{L}\\p{N}])`, 'iuy');
-  function codiciConLettereInElenco(s, out) {
-    const visti = new Set(out.map((x) => String(x.valore)));
-    // Il secondo PIN dell'elenco apre come il primo: «i pin sono 4829 oppure 48A9» non esce da un'azione con nessuno dei due.
-    const apre = new Map();
-    for (const x of out) if (x.regola === 'codice') apre.set(String(x.valore), apre.get(String(x.valore)) || !!x.apre);
-    for (const [v, apreAnche] of apre) {
-      for (let i = s.indexOf(v); i >= 0; i = s.indexOf(v, i + 1)) {
-        if (/[\p{L}\p{N}]/u.test(s[i - 1] || '') || /[\p{L}\p{N}]/u.test(s[i + v.length] || '')) continue;
-        ACCANTO_CON_LETTERE.lastIndex = i + v.length;
-        let m;
-        for (let n = 0; n < 40 && (m = ACCANTO_CON_LETTERE.exec(s)); n++) {
-          if (!visti.has(m[1])) { visti.add(m[1]); out.push(conCheApre({ valore: m[1], regola: 'codice', elenco: true }, apreAnche)); }
-        }
-      }
-    }
-  }
-
   function regole(s, giro) {
     const out = [];
     if (!global.SN_GUARDIANO_STATICO && typeof require === 'function') require('./guardianoStatico.js');
