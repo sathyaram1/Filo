@@ -2925,7 +2925,13 @@
     }
     return out;
   }
-  const segnalazioneValida = (s) => NF().segnalazioneValida(s);
+  // La forma del registro è SN_NOVITA_FUSIONE.segnalazioneValida (#3367), quella del server. Qui una copia: il registro
+  // non importa niente, perché la pubblicazione lo legge come dato; tests/unit/releaseNovita.test.mjs le confronta.
+  function segnalazioneValida(s) {
+    if (Number.isInteger(s)) return s > 0;
+    return Array.isArray(s) && s.length >= 1 && s.length <= SEGNALAZIONI_MAX && s.every((n) => Number.isInteger(n) && n > 0)
+      && new Set(s).size === s.length;
+  }
   function riga(r) {
     if (r && typeof r === 'object') return { testo: String(r.testo || ''), segnalazioni: segnalazioniDi(r.segnalazione) };
     return { testo: String(r == null ? '' : r), segnalazioni: [] };
