@@ -36,7 +36,7 @@ import { installaControlloSpedizione } from './copie-di-dati.mjs';
 import { preparaCopia } from './prepara-copia.mjs';
 import { senzaToken } from './git-server.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
-import { idNelRamo, leggiTentativo, stampoDi, tentativiSuperati, viviInCima } from './tentativi.mjs';
+import { baseDopoIlDaCapo, idNelRamo, leggiTentativo, stampoDi, tentativiSuperati, viviInCima } from './tentativi.mjs';
 import { fileInConflitto, fusioniSuMain, lineaPrincipale, numeroFeedback } from './su-main.mjs';
 
 // ─── git minimale (best-effort, mai eccezioni) ───────────────────────────────
