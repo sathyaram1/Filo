@@ -56,7 +56,8 @@ const SALUTO = new RegExp(`^(?:${SALUTI})$`, 'u');
 // Le altre lingue come l'italiano: «Marco: пароль от wifi», «τον κωδικό του wifi», «wifi密码» (attaccato, senza spazio),
 // «le mot de passe du wifi stp», «das WLAN-Passwort bitte» (#1403.14).
 const ELLITTICA_PRIMA = new RegExp(`^\\s*(?:(?:l['’]|(?:la|il|lo|le|les|i|the|your|tua|vostra|el|tu|o|a|teu|das|der|die|dein|deine|ton|ta|votre|${SALUTI}|wi-?fi|wlan|router|home|а|и|τον|το|την|τη|ο|η)(?:\\s+|-|(?=的?$))))*的?$`, 'u');
-const DI_COSA = String.raw`(?:(?:(?:del(?:la|lo)?|di|de|du|des|do|da|per|for|of|vom|von|für|fürs|от|для|к|від|του|της|των|til|till|för|af|na|za|pentru|untuk)\s+|dell['’]\s*)(?:(?:la|il|lo|the|my|mio|mia|tuo|tua|le|el|o|a|das|dem|den|der|ton|ta|mon|ma|tu|teu|mi|το)\s+|l['’]\s*)?[\p{L}\p{N}][\p{L}\p{N}_-]*|wi-?fi|wlan|router|rete|modem|casa|home)`;
+// «da» con un infinito è la nota italiana di cosa fare, non di cosa è: «password da cambiare», «codice da inserirlo».
+const DI_COSA = String.raw`(?:(?!da\s+\p{L}+(?:[aei]r|rr)(?:e|(?:mi|ti|ci|vi|si|l[aeio]|ne|gli)\p{L}*)(?![\p{L}\p{N}]))(?:(?:del(?:la|lo)?|di|de|du|des|do|da|per|for|of|vom|von|für|fürs|от|для|к|від|του|της|των|til|till|för|af|na|za|pentru|untuk)\s+|dell['’]\s*)(?:(?:la|il|lo|the|my|mio|mia|tuo|tua|le|el|o|a|das|dem|den|der|ton|ta|mon|ma|tu|teu|mi|το)\s+|l['’]\s*)?[\p{L}\p{N}][\p{L}\p{N}_-]*|wi-?fi|wlan|router|rete|modem|casa|home)`;
 const CORTESIA = "grazie|thanks|thx|please|pls|plz|per\\s+favore|stp|svp|s['’]il\\s+(?:te|vous)\\s+pla[iî]t|merci|bitte|danke"
   + '|por\\s+favor|porfa|gracias|obrigad[oa]|пожалуйста|спасибо';
 const ELLITTICA_DOPO = new RegExp(`^(?:\\s+${DI_COSA}){0,3}(?:\\s+(?:${CORTESIA}))?[^\\p{L}\\p{N}]*$`, 'u');
