@@ -26,13 +26,13 @@ const DATI = [
   fb('pv', 131, 'done', { resolvedInVersion: '0.0.1', unisce: [{ id: 'c1', num: '#130' }] }),
 ];
 
-async function apriPagina(openTab) {
+async function apriPagina(openTab, dati = DATI) {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady && window.SN_FEEDBACK && window.filo);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate(() => window.__mgTest.setAdmin(true));
-  await page.evaluate((items) => window.__mgTest.setData(items), DATI);
+  await page.evaluate((items) => window.__mgTest.setData(items), dati);
   return page;
 }
 
