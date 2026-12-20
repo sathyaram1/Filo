@@ -1390,8 +1390,7 @@
       const a = s.indexOf('\n', i);
       const fineRiga = a < 0 ? s.length : a;
       const riga = s.slice(i, fineRiga);
-      const nomina = NOMINA_ETICHETTA.test(riga) || NOMI_DI_CAMPO.test(riga) || NOMINA_CVV.test(riga.replace(SEPARATORI_DI_NOME, ' '));
-      const tab = riga.length <= 2000 && !riga.includes('\t') && !/^\s*\|/.test(riga) && nomina ? intestazioneCsv(s, i) : null;
+      const tab = riga.length <= 2000 && !riga.includes('\t') && !/^\s*\|/.test(riga) && nominaColonna(riga) ? intestazioneCsv(s, i) : null;
       if (!tab) { i = fineRiga + 1; continue; }
       i = tab.fine;
       while (i < s.length) {
