@@ -5,18 +5,18 @@
 export const letto = (loc) => loc.evaluate((t) => {
   // Al pixel frazionario: a Chromium basta un centesimo di troppo per mettere i puntini, e scrollWidth arrotonda.
   // Un contenitore flessibile guarda i suoi pezzi, non il testo dentro di loro, che li taglia già coi puntini loro.
-  const destra = (n) => {
+  const finisce = (n, scatola) => {
+    if (scatola && n.nodeType === 1) return n.getBoundingClientRect().right;
     const r = document.createRange();
-    if (n.nodeType === 3) r.selectNodeContents(n); else if (/flex/.test(getComputedStyle(n.parentElement).display)) return n.getBoundingClientRect().right;
-    else r.selectNodeContents(n);
+    r.selectNodeContents(n);
     return r.getBoundingClientRect().right;
   };
   const taglia = (a) => {
     const cs = getComputedStyle(a);
     if (cs.overflowX === 'visible') return false;
     const fine = a.getBoundingClientRect().right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth);
-    const pezzi = /flex/.test(cs.display) ? [...a.childNodes] : [a];
-    return pezzi.some((n) => (n === a ? (() => { const r = document.createRange(); r.selectNodeContents(a); return r.getBoundingClientRect().right; })() : destra(n)) > fine + 0.01);
+    const flessibile = /flex/.test(cs.display);
+    return (flessibile ? [...a.childNodes] : [a]).some((n) => finisce(n, flessibile) > fine + 0.01);
   };
   const primo = t.querySelector('.dash-altrui');
   const conta = { prima: 0, valore: 0, dopo: 0, primaTot: 0, valoreTot: 0, dopoTot: 0 };
