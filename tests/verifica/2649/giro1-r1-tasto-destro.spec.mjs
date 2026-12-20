@@ -17,8 +17,19 @@ test('r1 il tasto destro sul fondo della home offre di cambiare lo sfondo', asyn
 });
 
 test('r1 il tasto destro su un\'immagine di un sito offre di metterla come sfondo della home', async ({ openTab, testServer }) => {
-  const svg = '<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22300%22><rect width=%22400%22 height=%22300%22 fill=%22%23f60%22/></svg>';
-  const page = await testServer.openReady(openTab, `<h1>foto</h1><img id="f" width="400" height="300" src="data:image/svg+xml;utf8,${svg}">`);
+  const page = await testServer.openReady(openTab, '<h1>foto</h1><img id="f" width="400" height="300" alt="tramonto">');
+  // Una foto vera (PNG), non un disegno: è quella che si mette come sfondo.
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas');
+    c.width = 400; c.height = 300;
+    const g = c.getContext('2d');
+    const cielo = g.createLinearGradient(0, 0, 0, 300);
+    cielo.addColorStop(0, '#2b6cb0'); cielo.addColorStop(1, '#f6ad55');
+    g.fillStyle = cielo; g.fillRect(0, 0, 400, 300);
+    const im = document.getElementById('f');
+    im.src = c.toDataURL('image/png');
+    await im.decode();
+  });
   await page.locator('#f').click({ button: 'right' });
   const m = menuDi(page);
   await expect(m.principale).toBeVisible({ timeout: 8000 });
