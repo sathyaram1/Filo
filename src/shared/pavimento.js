@@ -485,7 +485,21 @@
   // conta solo al posto del codice, come i numeri, e col nome del codice nella frase.
   const CODICE_ALFANUMERICO = /(?<![\w./:-])(?:(?=[A-Z]*\d)(?=\d*[A-Z])[A-Z0-9]{5,10}|[A-Z]{4}-[A-Z]{4})(?![\w/-])/g;
   // Lo sblocco con le lettere (CON_LETTERE) solo dove il nome dice il PIN, lo sblocco o l'entrare.
-  const CODICE_CON_LETTERE = new RegExp(`(?<![\\p{L}\\p{N}./:@_-])${CON_LETTERE}(?![\\p{L}\\p{N}/@_-]|\\.[\\p{L}\\p{N}])`, 'gu');
+  // La barra fra due codici è un elenco («Lime22/Mora11», #1403.147), non un percorso: dopo, un codice solo.
+  const CODICE_CON_LETTERE = new RegExp(`(?<![\\p{L}\\p{N}./:@_-])${CON_LETTERE}(?![\\p{L}\\p{N}@_-]|\\.[\\p{L}\\p{N}]`
+    + `|/(?!${CON_LETTERE}(?![\\p{L}\\p{N}/@_.-])))`, 'gu');
+  // Le parole attaccate di una password («MelaVerde», «GattoNero»), dove il nome dice il PIN, lo sblocco o l'entrare:
+  // «Il pin del telefono è sbagliato» resta.
+  const LETTERE_ATTACCATE = /(?<![\p{L}\p{N}./:@_-])\p{Lu}?\p{Ll}{2,}(?:\p{Lu}\p{Ll}{2,})+(?![\p{L}\p{N}/@_-]|\.[\p{L}\p{N}])/gu;
+  // Il codice con le lettere di una cosa propria, qualunque nome abbia («del mio Kindle», «dello Zenfone», «del Samsung di
+  // mia madre», #1403.147), come le cifre; con la forma di una parola scelta («Mela77»), non di una sigla («82H8»).
+  const DI_UNA_COSA = new RegExp(`(?<![\\p{L}])${NOME_SBLOCCO}\\s+(?:${LEGAME_SBLOCCO}\\s+|(?:dell|d)['’]\\s*)(?:${POSSESSIVO}\\s+)?`
+    + `\\p{L}[\\p{L}\\p{N}-]*(?:\\s+[\\p{L}\\p{N}][\\p{L}\\p{N}-]*){0,2}${DI_QUALCUNO}(?:${CHIUDE_VERO}|\\s*\\?)\\s*$`, 'iu');
+  const PAROLA_SCELTA = /^\p{L}\p{Ll}{2,}/u;
+  // Il modello che si vuole comprare o un codice d'errore non aprono niente: «Il codice del mio Lenovo è 82H8, che RAM
+  // compro?», «Il codice del mio Windows è 0x80070005».
+  const DA_COMPRARE = /^["»”']?\s*[,;:.]?\s*(?:che|quale|quali|qual|cosa|which|what|welche\p{L}*|quel\p{L}*|qu[ée])\s+(?:[\p{L}-]+\s+){0,2}?(?:compr\p{L}*|acquist\p{L}*|prend\p{L}*|serv\p{L}*|va|vanno|cerc\p{L}*|buy|need|fits?|get|order|ordin\p{L}*|kauf\p{L}*|achet\p{L}*)(?![\p{L}])/iu;
+  const ESADECIMALE = /^0x[0-9a-f]+$/i;
   // Il blocco schermo di Android («codice di blocco schermo», «schermata di blocco») è lo stesso sblocco.
   // «Il codice del blocco try» è un pezzo di programma: il blocco conta col «di» o con lo schermo.
   const DI_SBLOCCO = new RegExp(`(?<![\\p{L}])(?:${SBLOCCA}|di\\s+blocco|blocco\\s+(?:dello\\s+)?schermo|schermata|lock|screen)(?![\\p{L}])`
