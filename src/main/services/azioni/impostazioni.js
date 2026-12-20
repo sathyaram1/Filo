@@ -252,6 +252,7 @@ async function azioneImpostaEstetica(action, { chatId } = {}) {
     await applySettingsUpdate({ themeTokens: restanti });
     return { executed: true, kept: true };
   }
+  if (T && T.get(token) && T.get(token).type === 'immagine') return impostaSfondoDallaChat(valore, chatId);
   if (!T || !T.validate(token, valore)) {
     return { executed: false, kept: false, ...(T ? { output: { error: T.errorMessage(token) } } : {}) };
   }
