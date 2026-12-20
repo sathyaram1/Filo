@@ -12,6 +12,7 @@
       version: '0.3.29', date: '2026-12-20',
       fixes: [
         { testo: 'Se chiedi aiuto per il tuo pacco, Filo ora vede il numero, comunque lo scrivi («Il codice del mio pacco Amazon è il 482913», «My parcel\'s code is 482913»), come i codici con una sigla («codice ISTAT», «NAICS code»). Il codice del tuo conto, della tua banca, di casa, dell\'ufficio, della valigia o per ritirare il pacco resta nascosto.', segnalazione: 1403 },
+        { testo: 'Scrivere in fondo a un documento molto lungo nelle pagine (un wiki, una mail con tutto lo storico) non va più a scatti: le lettere compaiono subito, e il correttore riconosce la lingua di ogni paragrafo.', segnalazione: 810 },
       ],
     },
     {
