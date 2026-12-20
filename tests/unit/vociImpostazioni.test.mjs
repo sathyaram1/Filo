@@ -95,7 +95,7 @@ const JS = {
   // #2400 — i preferiti Bluetooth e i nomi dati stanno in un file loro, caricato dalla stessa pagina; così il
   // componente delle altre applicazioni (#779).
   preferences: ['src/pages/preferences/preferences.js', 'src/pages/preferences/preferences-dispositivi.js',
-    'src/pages/preferences/preferences-altreApp.js'],
+    'src/pages/preferences/preferences-altreApp.js', 'src/pages/preferences/preferences-sfondo.js'],
   security: 'src/pages/security/security.js',
   options: 'src/pages/options/options.js',
   altro: 'src/pages/options/altro.js',
