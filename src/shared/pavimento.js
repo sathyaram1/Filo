@@ -386,11 +386,12 @@
   };
   // Il valore sulla riga sotto si cerca solo per un codice che non ha già il suo numero sulla sua riga, dopo di lui:
   // in «Codice evento | 739204» la riga sotto è un altro dato. Un pezzo di telefono o un anno non sono il suo numero.
-  const haGiaIlNumero = (resto) => [...resto.matchAll(FORMA_CODICE)].some((m) => {
+  const numeroVero = (resto, m) => {
     if (!m[2] && ANNO.test(m[4])) return false;
-    const prima = resto.slice(0, m.index);
+    const prima = resto.slice(Math.max(0, m.index - 80), m.index);
     return !/(?:\+|\d)[ .]?$/.test(prima) && !FINE_DI_UN_NUMERO.test(prima);
-  });
+  };
+  const haGiaIlNumero = (resto) => [...resto.matchAll(FORMA_CODICE)].some((m) => numeroVero(resto, m));
   // Il posto del codice, come quello della password: subito dopo il suo nome («Inserisci il codice 615204»), dopo il
   // separatore o il verbo che chiude l'etichetta («Telegram code: 48291», «il codice per autorizzare l'operazione è …»),
   // dopo un'etichetta breve in testa («Codice OTP 482913»), prima di «è il tuo codice», da solo in testa alla riga o alla
