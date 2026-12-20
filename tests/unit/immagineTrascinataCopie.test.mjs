@@ -30,7 +30,8 @@ const trascinamento = (dati) => ({ types: Object.keys(dati), getData: (t) => dat
 test('la copia di una foto di Filo trascinata è un\'immagine, e una pagina di Filo ne riceve i byte', async () => {
   const rif = await Copie.conserva(PNG);
   assert.match(rif, /^filo:\/\/icone\/[0-9a-f]{40}\.png$/);
-  const dt = trascinamento({ 'text/uri-list': rif, 'text/html': `<img src="${rif}">` });
+  // Senza DOMParser (qui) l'HTML non si legge: vale l'indirizzo, che col nome di un'immagine basta.
+  const dt = trascinamento({ 'text/uri-list': rif });
   assert.equal(globalThis.SN_INDIRIZZI_TRASCINATI.forseImmagine(dt), true);
   assert.equal(globalThis.SN_INDIRIZZI_TRASCINATI.immagine(dt).url, rif);
   const r = await T.scarica(rif, null, {});
