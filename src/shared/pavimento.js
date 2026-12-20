@@ -510,6 +510,14 @@
   const DI_UNA_COSA = new RegExp(`(?<![\\p{L}])${NOME_SBLOCCO}\\s+(?:${LEGAME_SBLOCCO}\\s+|(?:dell|d)['’]\\s*)(?:${POSSESSIVO}\\s+)?`
     + `\\p{L}[\\p{L}\\p{N}-]*(?:\\s+[\\p{L}\\p{N}][\\p{L}\\p{N}-]*){0,2}${DI_QUALCUNO}(?:${CHIUDE_VERO}|\\s*\\?)\\s*$`, 'iu');
   const PAROLA_SCELTA = /^\p{L}\p{Ll}{2,}/u;
+  // Il codice con le lettere di un apparecchio detto in ogni forma, anche senza possessivo e con le parole attaccate:
+  // «My Kindle code is Mela77», «Codice Kindle: Mela77», «Kindle: codice Mela77», «del Garmin è MelaVerde» (#3346).
+  const ALTRI_APPARECCHI = '(?:kindle|kobo|e-?reader|ebook|garmin|fitbit|amazfit|smartwatch|watch|orologi[oi]|console|playstation|ps[345]'
+    + '|xbox|nintendo|switch|tv|televisor[ei]|router|modem)';
+  const COSA_COL_CODICE = `(?:${IL_MIO}|${ALTRI_APPARECCHI})(?![\\p{L}])`;
+  const CODICE_DI_UNA_COSA = new RegExp(`(?<![\\p{L}])(?:${NOME_SBLOCCO}\\s+(?:${LEGAME_SBLOCCO}\\s+|(?:dell|d)['’]\\s*)*(?:${POSSESSIVO}\\s+)?`
+    + `${COSA_COL_CODICE}${DOPO_SBLOCCABILE}|(?:${POSSESSIVO}\\s+)?${COSA_COL_CODICE}(?:\\s+[\\p{L}\\p{N}-]+)?\\s+${NOME_SBLOCCO}`
+    + `|${COSA_COL_CODICE}\\s*[:–-]\\s*${NOME_SBLOCCO})(?:${CHIUDE_VERO})?\\s*$`, 'iu');
   // Il modello che si vuole comprare o un codice d'errore non aprono niente: «Il codice del mio Lenovo è 82H8, che RAM
   // compro?», «Il codice del mio Windows è 0x80070005».
   const DA_COMPRARE = /^["»”']?\s*[,;:.]?\s*(?:che|quale|quali|qual|cosa|which|what|welche\p{L}*|quel\p{L}*|qu[ée])\s+(?:[\p{L}-]+\s+){0,2}?(?:compr\p{L}*|acquist\p{L}*|prend\p{L}*|serv\p{L}*|va|vanno|cerc\p{L}*|buy|need|fits?|get|order|ordin\p{L}*|kauf\p{L}*|achet\p{L}*)(?![\p{L}])/iu;
