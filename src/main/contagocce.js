@@ -218,10 +218,7 @@ function crea({ sistema = null } = {}) {
           resolve(hex);
         },
       };
-      const scadenza = setTimeout(() => { if (attese > 0) sessione.chiudi(null); }, PRONTA_ENTRO_MS);
-      // Uno schermo che cambia sposterebbe i pixel sotto la foto: si rinuncia.
-      const cambiati = () => sessione.chiudi('');
-      const EVENTI_SCHERMI = ['display-added', 'display-removed', 'display-metrics-changed'];
+      scadenza = setTimeout(() => { if (attese > 0) sessione.chiudi(null); }, PRONTA_ENTRO_MS);
       for (const ev of EVENTI_SCHERMI) screen.on(ev, cambiati);
       // La lente parte sotto il puntatore; se il puntatore è fuori, nel primo pezzo.
       let conLente = pezzi.findIndex((p) => dentro(p.rect, cursore));
