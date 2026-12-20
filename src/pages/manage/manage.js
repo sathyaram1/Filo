@@ -3266,7 +3266,8 @@
     const lista = document.getElementById('mgAssorbiteLista');
     const titolo = document.getElementById('mgAssorbiteTitolo');
     const voci = MR.assorbitiDi(fb, allFeedbacks);
-    const pacchetto = MR.assorbito(fb) ? allFeedbacks.find((f) => f._id === fb.unitoIn) : null;
+    const dentro = MR.assorbito(fb, allFeedbacks);
+    const pacchetto = dentro ? allFeedbacks.find((f) => f._id === fb.unitoIn) : null;
     const chip = (id, num, nome, presente) => `<li class="mg-attesa" data-id="${esc(id)}">`
       + `<button type="button" class="mg-attesa-num" data-azione="apri" ${presente ? `title="Apri ${esc(num)}"` : 'disabled title="Non è fra quelli letti"'}>${esc(num)}</button>`
       + (nome ? `<span class="mg-attesa-titolo" title="${esc(nome)}">${esc(nome)}</span>` : '')
