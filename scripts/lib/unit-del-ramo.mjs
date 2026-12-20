@@ -77,29 +77,36 @@ export function fileUnitDelRamo(root, git = gitIn(root)) {
 /** Il registro da scrivere per la prova degli unit di `sha`, o null se non c'è un rosso che il cancello rifiuterebbe. PURA. */
 export function registroDellaProva(sha, prova) {
   const c = campoPerIlServer(prova);
-  if (!SHA.test(String(sha || '')) || !c || c.esito !== 'rosso_sulla_fusione' || !Array.isArray(c.rossi) || !c.rossi.length) return null;
-  return { sha: String(sha), mainSha: c.mainSha || '', rossi: c.rossi };
+  if (!SHA.test(String(sha || '')) || !c || c.esito !== 'rosso_sulla_fusione') return null;
+  const rossi = Array.isArray(c.rossi) && c.rossi.length ? c.rossi : [ROSSI_SENZA_NOMI];
+  return { sha: String(sha), mainSha: c.mainSha || '', rossi };
 }
 
-/** Lo toglie, poi lo riscrive se la prova di `sha` ha rossi del ramo. Un registro che non si scrive non ferma i controlli. */
+/**
+ * Lo toglie e riscrive l'esito degli unit di `sha`: `prova` undefined = corsa appena partita (`inCorso`), null = unit
+ * finiti senza rossi del ramo, altrimenti la prova sulla fusione. Un registro che non si scrive non ferma i controlli.
+ */
 export function segnaUnitDelRamo(root, sha, prova, { git = gitIn(root) } = {}) {
   const file = fileUnitDelRamo(root, git);
   if (!file) return;
   try { unlinkSync(file); } catch (_) { /* non c'era */ }
-  const reg = prova === undefined ? null : registroDellaProva(sha, prova);
+  const reg = prova === undefined ? (SHA.test(String(sha || '')) ? { sha: String(sha), inCorso: true } : null) : registroDellaProva(sha, prova);
   if (reg) { try { writeFileSync(file, `${JSON.stringify(reg)}\n`); } catch (_) { /* senza, la verifica passa come prima */ } }
 }
 
 /**
- * Il campo `unitRossi` del verdetto, o null. Vale se il registro è di `sha`, o di un suo antenato da cui `sha` cambia solo
- * prove del giro (`cambiati`: null se il confronto non riesce o il registro non è un antenato). PURA.
+ * Il campo `unitRossi` del verdetto, `{ inCorso: true }` se gli unit non hanno ancora un esito, o null. Vale se il registro
+ * è di `sha`, o di un suo antenato da cui `sha` cambia solo prove del giro (`cambiati`: null se il confronto non riesce o
+ * il registro non è un antenato). PURA.
  */
 export function campoUnitRossi(registro, sha, cambiati) {
   const r = registro && typeof registro === 'object' ? registro : null;
-  if (!r || !SHA.test(String(r.sha || '')) || !Array.isArray(r.rossi) || !r.rossi.length) return null;
+  if (!r || !SHA.test(String(r.sha || ''))) return null;
+  const rossi = Array.isArray(r.rossi) && r.rossi.length;
+  if (!rossi && r.inCorso !== true) return null;
   const stesso = r.sha === sha;
-  if (!stesso && !(Array.isArray(cambiati) && cambiati.every((f) => String(f).startsWith(PROVE_DEL_GIRO)))) return null;
-  return { rossi: r.rossi.map(String) };
+  if (!stesso && !(Array.isArray(cambiati) && cambiati.every(dentroProveGiro))) return null;
+  return rossi ? { rossi: r.rossi.map(String) } : { inCorso: true };
 }
 
 /** Il campo per la critica che si registra adesso su `sha`, letto dal registro di finish:check. */
