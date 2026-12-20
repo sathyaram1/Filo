@@ -1536,7 +1536,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const uscitaAccesa = !(settingsChat && settingsChat.rifiutoModello && settingsChat.rifiutoModello.enabled === false);
   const rifiuto = Rifiuto.leggi(textReply, { parole: uscitaAccesa && turnoDellUtente && !daFuori ? userMessage : '' });
   textReply = rifiuto.testo;
-  const citate = Immagini.controllaConFonti(textReply, renderedActions);
+  const citate = Immagini.controllaConFonti(textReply, renderedActions, require('./immaginiDelleRisposte').giaViste());
   const fonti = citate.fonti;
   const immagini = citate.immagini;
   textReply = citate.text || (rawActions.length || mutoDopoOk ? '' : '(vuoto)');
