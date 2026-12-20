@@ -182,6 +182,7 @@ test('chat: un\'immagine incollata e «mettila come sfondo» la mettono dietro l
 
   await modelloFinto(app, [
     { text: 'Tolto.', toolCalls: [{ id: 's2', name: 'IMPOSTA_ESTETICA', arguments: '{"token":"home.sfondo","valore":"predefinito"}' }] },
+    { text: 'Tolto.' },
   ]);
   await chiedi(page, 'togli lo sfondo');
   // La conversazione ha ancora l'immagine incollata: anche togliere chiede il sì, e lo dice in parole sue.
