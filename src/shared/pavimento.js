@@ -155,7 +155,9 @@
     + '|bper|ing|widiba|mediolanum|credem|nexi|cartasi|diners|discover|jcb|unionpay|bpm|mps|poste|cr[ée]dit|debit)(?![\\p{L}\\p{N}])'
     + '|prepagat|bancari|ricaricabil|virtual|fisic|nuov|vecchi|attual|principal|solit|stess|second|master|american|per\\s+(?:pagar|prelev)'
     + '|(?:di|del|della|dello)\\s+(?:(?:mi[oa]|tu[oa]|su[oa]|banca|conto|mamma|madre|padre|moglie|marito|zi[oa])(?![\\p{L}])|nostr|vostr'
-    + '|lor|pap|figli|nonn|fratell|sorell|compagn|ragazz|amic))';
+    + '|lor|pap|figli|nonn|fratell|sorell|compagn|ragazz|amic)'
+    // Il verbo dopo la carta non è il suo nome («Le code de ma carte est 4829»); la carta francese che paga.
+    + `|${VERBO}(?![\\p{L}])|de\\s+(?:cr[ée]dit|d[ée]bit|paiement)|bancaire|bleue)`;
   const CARTA_CHE_NON_PAGA_IT = new RegExp(`\\bcart[ae]\\s+(?!${CHE_PAGA})(?:d['’]\\s*\\p{L}|(?:di|del|della|dello|dei|delle|degli|da|per)\\s+\\p{L}|\\p{L}{2,})`, 'iu');
   // «la carta di Marco» è di una persona: paga.
   const CARTA_DI_QUALCUNO = /\b[Cc]art[ae]\s+(?:di|del)\s+\p{Lu}\p{Ll}/u;
