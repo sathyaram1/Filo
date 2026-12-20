@@ -153,6 +153,8 @@ test('chat: un\'immagine incollata e «mettila come sfondo» la mettono dietro l
 
   await modelloFinto(app, [
     { text: 'Fatto, ecco il tuo sfondo.', toolCalls: [{ id: 's1', name: 'IMPOSTA_ESTETICA', arguments: '{"token":"home.sfondo","valore":"1"}' }] },
+    // Dopo il sì la conversazione riprende da sola: è un giro del modello.
+    { text: 'Messo.' },
   ]);
   await incolla(page);
   await chiedi(page, 'mettila come sfondo della home');
