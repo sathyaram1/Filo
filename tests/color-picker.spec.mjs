@@ -18,7 +18,8 @@ const scrivi = (app, t) => app.evaluate(({ clipboard }, testo) => clipboard.writ
 const URL_LENTE = 'filo://riquadri/contagocce.html';
 const lenti = (app) => app.windows().filter((w) => { try { return w.url() === URL_LENTE; } catch (_) { return false; } });
 
-// Un'altra applicazione sullo schermo principale, a 40 px dal suo angolo: verde fino a x=120, poi arancio.
+// Un'altra applicazione sullo schermo principale, a 40 px dal suo angolo: nei punti dello schermo verde da x=40 a 160,
+// poi arancio fino a 280, fra y=40 e 200.
 async function altraApp(app) {
   await app.evaluate(({ BrowserWindow, screen }) => new Promise((ok) => {
     const d = screen.getPrimaryDisplay().bounds;
