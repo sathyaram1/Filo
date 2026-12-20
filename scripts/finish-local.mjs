@@ -82,7 +82,7 @@ import { avviaProvaRemota, attendiProvaRemota, provaRemota } from './lib/prova-r
 import { cartellaDelServer } from './server-fondi-pratica.mjs';
 import { copieDaSpedire, avvisoSpedizione, installaControlloSpedizione } from './lib/copie-di-dati.mjs';
 import { apriCorsa, corsaInterrotta, guastoDellaCorsa, PREFISSO_CORSA } from './lib/corsa-controlli.mjs';
-import { segnaUnitDelRamo } from './lib/unit-del-ramo.mjs';
+import { esitoUnitDelRamo, giudizioRemoto, segnaUnitDelRamo } from './lib/unit-del-ramo.mjs';
 import { SECONDI_PER_SPEC, MINUTI_UNIT, TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO, aLotti, apriTetto, lanciPrevisti, minutiDelTetto, uscitaAlTetto } from './lib/tetto-controlli.mjs';
 import { letturaMemoria, testoMemoria } from './lib/memoria-contenitore.mjs';
 import { limiteQui } from './lib/limite-sessione.mjs';
