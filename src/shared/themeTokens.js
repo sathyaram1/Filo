@@ -659,9 +659,9 @@
   // Idempotente: la stessa funzione serve pageBootstrap, i content script e — con
   // shell:true — la shell.
   const STYLE_ID = 'sn-theme-tokens';
-  function applyToDocument(doc, overrides, { shell = false } = {}) {
+  function applyToDocument(doc, overrides, { shell = false, filo = false } = {}) {
     try {
-      const css = shell ? shellCss(overrides) : pageCss(overrides);
+      const css = shell ? shellCss(overrides) : pageCss(overrides, { filo });
       let el = doc.getElementById(STYLE_ID);
       if (!css) { if (el) el.remove(); return; }
       if (!el) {
