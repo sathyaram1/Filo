@@ -80,21 +80,25 @@
   // Si chiude al rilascio, non alla pressione: il rilascio arriverebbe alla finestra che resta sotto, magari un campo che
   // invia con Invio.
   let premuto = false;
+  let destro = false;
   let tasto = '';
   window.addEventListener('pointermove', punta);
   document.documentElement.addEventListener('mouseleave', () => { lente.hidden = true; });
   window.addEventListener('mousedown', (e) => {
     e.preventDefault();
+    if (e.button === 2) destro = true;
     if (e.button !== 0) return;
     premuto = true;
     punta(e);
   });
   window.addEventListener('mouseup', (e) => {
+    if (e.button === 2 && destro) { rinuncia(); return; }
     if (e.button !== 0 || !premuto) return;
     punta(e);
     prendi();
   });
-  window.addEventListener('contextmenu', (e) => { e.preventDefault(); rinuncia(); });
+  // Su Windows il menu arriva dopo il rilascio, e dalla tastiera senza mouse: lì si rinuncia subito.
+  window.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!destro) rinuncia(); });
   const FRECCE = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   window.addEventListener('keyup', (e) => {
     if (e.key !== tasto) return;
