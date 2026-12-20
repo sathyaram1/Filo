@@ -2916,12 +2916,7 @@
   // numeri per la riga di un pacchetto, uno per ogni segnalazione assorbita (#2270). La pagina Novità li apre dal tasto
   // destro, uno per uno; recap e impronte vedono solo il testo. `segnalazioni` è sempre un elenco, senza doppioni; il
   // tetto (quello delle unite di un pacchetto) lo tengono la sentinella del registro e chi scrive le righe, mai un taglio.
-  // La forma scritta nel registro è SN_NOVITA_FUSIONE.segnalazioneValida, la stessa della pubblicazione e del server.
-  // Si chiede all'uso: chi esegue il registro da solo per leggerne i dati (in un contesto vuoto) non ce l'ha.
-  function NF() {
-    if (!global.SN_NOVITA_FUSIONE && typeof require === 'function') require('./novitaFusione.js');
-    return global.SN_NOVITA_FUSIONE;
-  }
+  const SEGNALAZIONI_MAX = 20;
   function segnalazioniDi(v) {
     const out = [];
     for (const x of Array.isArray(v) ? v : (v == null ? [] : [v])) {
