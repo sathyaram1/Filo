@@ -134,7 +134,7 @@ function rimpicciolita(buf, tipo) {
 
 async function copiaDa(buf, tetto) {
   const tipo = buf ? tipoImmagine(buf) : '';
-  if (!RASTER.has(tipo)) return '';
+  if (!formatoDaMostrare(tipo)) return '';
   const r = rimpicciolita(buf, tipo);
   return Copie.conserva(r.buf, { tetto });
 }
