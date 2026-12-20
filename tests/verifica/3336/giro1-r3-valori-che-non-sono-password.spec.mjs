@@ -18,6 +18,7 @@ const R3 = {
   'password: off': ['password: off', 'off'],
   'password: true': ['password: true', 'true'],
   'password: false': ['password: false', 'false'],
+  'colonna db_password con «off»': ['| Host | db_password |\n|---|---|\n| server | off |', 'off'],
   'colonna con la data del cambio di password': ['| Nome | Password cambiata il |\n|---|---|\n| Mario | 12/03/2024 |', '12/03/2024'],
 };
 for (const [nome, [testo, valore]] of Object.entries(R3)) {
