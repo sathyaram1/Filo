@@ -566,6 +566,7 @@ npm run manutentore -- stato | schede              # stato, segnali, N, pause e 
 npm run manutentore -- quanto [N]                  # con la fila accesa: quanto manca a #N (lavori davanti e giorni, o letti prima); senza N i conti
 npm run manutentore -- schede --deposito           # tutte le aperte, deposito compreso: la sola lettura che cresce con lui
 npm run manutentore -- leggi <N>                   # testi e note di un feedback, col suo costo finora
+npm run manutentore -- leggi <N> --breve           # scheda, giro coi rilievi, ultime 5 note (intestazione e prima riga), niente testo: basta a giri finiti, processo, incagliati
 npm run manutentore -- rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma] [--tutte]
 npm run manutentore -- rapporti --giorni 7 --cache  # per ruolo: cache scritta, rewarm (anche per comando, dopo attese oltre 4,5 min), saldo dell'ora
 npm run manutentore -- rapporti --giorni 7 --rifiuti  # per ruolo: Edit e Write rifiutati (non letto, modificato), con la causa
