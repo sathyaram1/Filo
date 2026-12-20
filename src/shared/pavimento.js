@@ -1330,7 +1330,7 @@
         }
         continue;
       }
-      if (celle.length < 2) continue;
+      if (celle.length < 2 || !nominaColonna(riga)) continue;
       const coppia = celle.filter(Boolean).length === 2;
       colonne = celle.map((c, i) => ({ i, tipo: colonnaSegreta(c) })).filter((c) => c.tipo && !(c.i === 0 && coppia));
       sep = barre ? '|' : '\t';
