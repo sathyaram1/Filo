@@ -169,10 +169,11 @@
     }
     const upsert = [];
     const wanted = new Set();
+    const perId = new Map((Array.isArray(feedbacks) ? feedbacks : []).filter((f) => f && f._id).map((f) => [String(f._id), f]));
     for (const fb of Array.isArray(feedbacks) ? feedbacks : []) {
       const id = fb && fb._id ? String(fb._id) : '';
       if (!id) continue;
-      const card = cardFor(fb);
+      const card = cardFor(fb, perId);
       if (!card) continue;
       wanted.add(id);
       const before = now.get(id);
