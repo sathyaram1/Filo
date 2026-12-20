@@ -26,7 +26,9 @@ async function azioneGeneraImmagine(action) {
       executed: r.ok, kept: true,
       output: {
         descrizione, immagini: r.immagini,
-        ...(r.reason ? { reason: r.reason } : {}), ...(r.senzaModello ? { senzaModello: true } : {}), ...(r.testo ? { testo: r.testo } : {}),
+        ...(r.reason ? { reason: r.reason } : {}), ...(r.testo ? { testo: r.testo } : {}),
+        // Dove si rimedia: coi modelli predefiniti la scelta non c'è, e mandarci l'utente lo lascerebbe senza strada.
+        ...(r.senzaModello ? { senzaModello: true, dove: doveSiSceglieIlModello(settings, globalThis.SN_CONST.ACTIONS.IMAGE_GEN) } : {}),
       },
     };
   } catch (e) {
