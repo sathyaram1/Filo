@@ -50,7 +50,7 @@ test('unit rossi visti su un commit, poi la verifica aggiunge solo le sue prove:
   try {
     segnaUnitDelRamo(dir, sha);
     segnaUnitDelRamo(dir, sha, { esito: 'rosso_sulla_fusione', mainSha: MAIN, rossi: ['tests/unit/x.test.mjs › caso'] });
-    execFileSync('mkdir', ['-p', join(dir, 'tests', 'verifica', '9')]);
+    mkdirSync(join(dir, 'tests', 'verifica', '9'), { recursive: true });
     writeFileSync(join(dir, 'tests', 'verifica', '9', 'giro1-r1-x.spec.mjs'), '// prova\n');
     git(dir, 'add', '-A');
     git(dir, 'commit', '-q', '-m', 'prove del giro');
