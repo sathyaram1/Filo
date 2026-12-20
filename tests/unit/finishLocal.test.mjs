@@ -679,7 +679,7 @@ test('--check: un unit rosso del ramo non salta gli spec delle aree, e l\'esito 
   const fraIDue = codice.slice(unit, spec);
   assert.match(fraIDue, /esitoUnitDelRamo\(\{ checkOnly, prova \}\)/);
   // L'altra uscita ammessa: senza schermo gli spec non partono comunque, e coi soli controlli gli unit girano prima (#3357).
-  const senzaUscite = fraIDue.replace(/if \(esito\.ferma\) process\.exit\(1\);/, '').replace(/if \(senzaSchermo\) \{[^{}]*process\.exit\(1\);\s*\}/, '');
+  const senzaUscite = fraIDue.replace(/if \(esito\.ferma\) process\.exit\(1\);/, '').replace(/if \(senzaSchermo\) \{[\s\S]*?process\.exit\(1\);\s*\}/, '');
   assert.doesNotMatch(senzaUscite, /process\.exit\(/, 'fra unit e spec l\'unica uscita è quella senza --check');
   const fineRossa = codice.indexOf('if (unitRossi)', spec);
   const verde = codice.indexOf('Controlli passati (--check');
