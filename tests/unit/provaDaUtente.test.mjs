@@ -138,6 +138,43 @@ test('una combinazione si legge coi nomi e le regole di Filo, anche in italiano 
   assert.equal(leggiTasto('Ctrl+freccia sinistra', 'win32').input.code, 'ArrowLeft');
 });
 
+// #2507.4: i nomi del DOM li dà la tabella di Filo; una copia nel pilota restava indietro al primo tasto nuovo.
+test('il nome che chi pilota preme viene dalla tabella dei tasti di Filo, anche per un tasto entrato dopo', () => {
+  const T = globalThis.SN_TASTI;
+  for (const code of ['Escape', 'Enter', 'Tab', 'Backspace', 'Delete', 'Insert', 'Home', 'End', 'PageUp', 'PageDown',
+    'ContextMenu', 'Pause', 'PrintScreen', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'F1', 'F12', 'F24']) {
+    assert.equal(T.codiceDelNome(T.letturaScritta(code).tasto), code, code);
+    assert.equal(leggiTasto(code).input.code, code, code);
+  }
+  assert.equal(T.codiceDelNome('a'), '');
+  const vero = T.codiceDelNome;
+  T.codiceDelNome = (k) => (k === 'indietro del browser' ? 'BrowserBack' : vero(k));
+  try {
+    assert.deepEqual([leggiTasto('Indietro del browser').playwright, leggiTasto('Alt+Indietro del browser', 'linux').input.code],
+      ['BrowserBack', 'BrowserBack']);
+  } finally {
+    T.codiceDelNome = vero;
+  }
+});
+
+// #2507.4: chi ascolta (pressioneScritta, via `forma`) e chi pilota (letturaScritta) hanno un lettore solo.
+test('chi ascolta e chi pilota leggono la stessa combinazione allo stesso modo', () => {
+  const T = globalThis.SN_TASTI;
+  const casi = ['Ctrl++', 'Ctrl+-', 'Cmd+Ctrl+X', 'Ctrl+Shift+T', 'Alt+freccia sinistra', 'Maiusc+Alt+F4', 'F11', 'Esc', 'w', ''];
+  for (const scritta of casi) {
+    const p = T.pressioneScritta(scritta);
+    const l = T.letturaScritta(scritta);
+    if (!p) {
+      assert.ok(!l || (!l.modificatori && !/^f\d+$/.test(l.tasto)), scritta);
+      continue;
+    }
+    assert.deepEqual([p.ctrlKey, p.metaKey, p.altKey, p.shiftKey, p.key], [l.ctrl, l.cmdECtrl, l.alt, l.shift, l.tasto], scritta);
+  }
+  assert.deepEqual(T.pressioneScritta('Ctrl++'), { ctrlKey: true, metaKey: false, altKey: false, shiftKey: false, key: '+', code: '' });
+  assert.deepEqual(T.pressioneScritta('F11'), { ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, key: 'f11', code: '' });
+  assert.equal(T.pressioneScritta('Esc'), null);
+});
+
 test('la cartella delle prove non finisce nel repo', () => {
   // check-ignore esce 1 (e execFileSync lancia) se il file non è ignorato.
   execFileSync('git', ['check-ignore', '-q', '--no-index', 'tests/agent/.out/prova-x/passo-01.png'], { cwd: ROOT, stdio: 'pipe' });

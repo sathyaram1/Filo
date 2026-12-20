@@ -465,21 +465,12 @@
     const n = String(nome || '').toLowerCase().replace(/\s+/g, ' ');
     return SINONIMI_TASTO[n] || n;
   }
+  // Letta da `letturaScritta`, l'unico lettore delle combinazioni scritte (#2507.4). Un tasto funzione da solo è una
+  // combinazione intera: F11 è lo schermo intero.
   function forma(accel) {
-    // Un «+» in ultima posizione è il TASTO più, non un separatore: «Ctrl++» si spezzerebbe
-    // in [«Ctrl»] e sparirebbe dalla lista.
-    const testo = String(accel || '').trim().replace(/\+\s*\+$/, '+Plus');
-    const parti = pezzi(testo);
-    // Un tasto funzione da solo è una combinazione intera: F11 è lo schermo intero.
-    if (parti.length === 1 && TASTO_FUNZIONE.test(parti[0].toLowerCase())) return `|${parti[0].toLowerCase()}`;
-    if (parti.length < 2) return '';
-    const finale = parti[parti.length - 1].toLowerCase();
-    const mods = parti.slice(0, -1).map((m) => m.toLowerCase());
-    const c = mods.some((m) => CTRL.test(m)) ? 'c' : '';
-    const m = conControlECmd(mods) ? 'm' : '';
-    const a = mods.some((x) => ALT.test(x)) ? 'a' : '';
-    const s = mods.some((x) => SHIFT.test(x)) ? 's' : '';
-    return `${c}${m}${a}${s}|${tastoCanonico(finale)}`;
+    const l = letturaScritta(accel);
+    if (!l || (!l.modificatori && !TASTO_FUNZIONE.test(l.tasto))) return '';
+    return `${l.ctrl ? 'c' : ''}${l.cmdECtrl ? 'm' : ''}${l.alt ? 'a' : ''}${l.shift ? 's' : ''}|${l.tasto}`;
   }
 
   // Scritti in forma canonica (Windows): `riservato` confronta per forma, e
@@ -651,11 +642,12 @@
   // Come `pressioneScritta`, anche per un tasto da solo («Esc», «freccia giù»): chi PREME una combinazione scritta (il
   // pilota delle prove, tests/agent/combinazioni.mjs) la legge con questi nomi. `cmdECtrl`: Ctrl e Cmd scritti insieme.
   function letturaScritta(accel) {
+    // Un «+» in ultima posizione è il TASTO più: «Ctrl++» si spezzerebbe in [«Ctrl»] e il tasto sparirebbe.
     const parti = pezzi(String(accel || '').trim().replace(/\+\s*\+$/, '+Plus'));
     if (!parti.length) return null;
     const mods = parti.slice(0, -1).map((m) => m.toLowerCase());
     return {
-      ctrl: mods.some((m) => CTRL.test(m)), cmdECtrl: conControlECmd(mods),
+      modificatori: mods.length, ctrl: mods.some((m) => CTRL.test(m)), cmdECtrl: conControlECmd(mods),
       alt: mods.some((m) => ALT.test(m)), shift: mods.some((m) => SHIFT.test(m)),
       tasto: tastoCanonico(parti[parti.length - 1]), scritto: parti[parti.length - 1],
     };
@@ -1009,6 +1001,12 @@
     Pause: 'pause', PrintScreen: 'printscreen',
     ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓',
   };
+  // Il verso opposto: il tasto canonico di Filo («escape», «←», «f5») → il codice del DOM, '' per i tasti che scrivono.
+  // Lo usa anche chi PREME un tasto scritto (tests/agent/combinazioni.mjs): un nome nuovo qui vale per tutti e due.
+  function codiceDelNome(k) {
+    if (TASTO_FUNZIONE.test(k)) return k.toUpperCase();
+    return Object.keys(CODICI_NOMINATI).find((c) => CODICI_NOMINATI[c] === k) || '';
+  }
   // I tasti che scrivono: cosa scrivono lo dice la tastiera di chi preme.
   const CODICI_SCRITTI = /^(Key[A-Z]|Digit[0-9]|Backquote|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash|IntlBackslash|IntlRo|IntlYen)$/;
   const TASTIERINO = { NumpadAdd: '+', NumpadSubtract: '-', NumpadMultiply: '*', NumpadDivide: '/', NumpadDecimal: '.' };
@@ -1103,11 +1101,8 @@
     const f = forma(testo);
     const mod = f.slice(0, f.indexOf('|'));
     const k = f.slice(f.indexOf('|') + 1);
-    let code = '';
     // La fila delle cifre è la stessa su ogni tastiera, anche dove la cifra si scrive con Shift (la francese).
-    if (/^[0-9]$/.test(k)) code = `Digit${k}`;
-    else if (TASTO_FUNZIONE.test(k)) code = k.toUpperCase();
-    else code = Object.keys(CODICI_NOMINATI).find((c) => CODICI_NOMINATI[c] === k) || '';
+    let code = /^[0-9]$/.test(k) ? `Digit${k}` : codiceDelNome(k);
     if (!code) {
       if (!layout) return null;
       const parti = pezzi(testo);
@@ -1194,7 +1189,7 @@
     comandoBarra, etichettaBarra, ACCEL_BARRA, comandoTastiera, etichettaTastiera, ACCEL_TASTIERA, comandoLucchettoBarra, etichettaLucchettoBarra, ACCEL_LUCCHETTO_BARRA, comandoPannello, etichettaPannello, ACCEL_PANNELLO, comandoSchermoIntero, etichettaSchermoIntero,
     accelStrumentiSviluppo, etichetteStrumentiSviluppo, comandoStrumentiSviluppo,
     tastiRiservati, riservato,
-    tastoRiconosciuto, tipoModificatore, pezzoSconosciuto, soloModificatori, combacia, pressioneScritta, letturaScritta, delSistema,
+    tastoRiconosciuto, tipoModificatore, pezzoSconosciuto, soloModificatori, combacia, pressioneScritta, letturaScritta, codiceDelNome, delSistema,
     modificatoreCheCambiaSimbolo, chiLaPrende, rifiutoScritta,
     AZIONI_FILO, usaScorciatoieFilo, usaScorciatoiePannelli, scorciatoiaFilo, scorciatoieFilo, etichettaFilo, valoreDaSalvare,
     scorciatoiaDaEvento, scorciatoiaDaScritta, rifiutoScorciatoiaFilo, applicaScorciatoieFilo, testoRifiutoFilo, combaciaFilo, azioneFiloDaTasto,
