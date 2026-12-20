@@ -78,4 +78,4 @@
   }
 
   global.SN_TESTO_SELEZIONE = { testoReso, nodoVisibile };
-})(typeof globalThis !== 'undefined' ? globalThis : this);
+})(typeof globalThis !== 'undefined' ? globalThis : self);
