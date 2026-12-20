@@ -87,7 +87,11 @@
     return out;
   }
 
-  const stessoSito = (a, b) => a.replace(/\/$/, '') === b.replace(/\/$/, '');
+  // youtube.com, www.youtube.com e http://youtube.com sono un collegamento solo (#1803.3); una pagina di Filo è sé stessa.
+  const stessoSito = (a, b) => {
+    const k = nav() ? nav().chiaveIndirizzo(a, { frammento: true }) : '';
+    return k ? k === nav().chiaveIndirizzo(b, { frammento: true }) : a.replace(/\/$/, '') === b.replace(/\/$/, '');
+  };
   const hostDi = (url) => { try { return new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch (_) { return ''; } };
 
   // La voce detta da chi chiede: l'id, poi l'indirizzo o il percorso, poi il nome esatto, il sito, un pezzo del nome.
