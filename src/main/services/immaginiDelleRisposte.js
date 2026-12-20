@@ -26,6 +26,32 @@ const UA = 'Mozilla/5.0 (compatible; Filo)';
 let contatore = 0;
 const nuovoId = (p) => `${p}${++contatore}`;
 
+// Un id dato al modello resta valido finché vive il processo, come le osservazioni che glielo rimettono davanti ai
+// turni dopo (in memoria, src/main/services/contestoFilo.js): una foto già mostrata si può rimettere (#2272.1). Le
+// copie in incognito (data: URL) no: restano in memoria solo col loro turno.
+const MAX_VISTE = 2000;
+const viste = new Map();
+function ricorda(immagini) {
+  for (const i of immagini) {
+    if (!Copie.eCopia(i.src)) continue;
+    viste.delete(i.id);
+    viste.set(i.id, i);
+  }
+  while (viste.size > MAX_VISTE) viste.delete(viste.keys().next().value);
+  return immagini;
+}
+// Le immagini dei turni passati che si possono ancora mostrare: una copia tolta (la sua chat cancellata) non torna.
+function giaViste() {
+  const I = globalThis.SN_IMMAGINI_RISPOSTA;
+  const out = new Map();
+  for (const [id, v] of viste) {
+    const nome = Copie.nomeDa(v.src);
+    const voce = I && nome && fs.existsSync(path.join(Copie.cartella(), nome)) ? I.voce(v) : null;
+    if (voce) out.set(id, { ...voce, id });
+  }
+  return out;
+}
+
 const unaRiga = (s, max) => {
   const t = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
