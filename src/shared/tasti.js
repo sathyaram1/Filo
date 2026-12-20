@@ -1001,6 +1001,12 @@
     Pause: 'pause', PrintScreen: 'printscreen',
     ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓',
   };
+  // Il verso opposto: il tasto canonico di Filo («escape», «←», «f5») → il codice del DOM, '' per i tasti che scrivono.
+  // Lo usa anche chi PREME un tasto scritto (tests/agent/combinazioni.mjs): un nome nuovo qui vale per tutti e due.
+  function codiceDelNome(k) {
+    if (TASTO_FUNZIONE.test(k)) return k.toUpperCase();
+    return Object.keys(CODICI_NOMINATI).find((c) => CODICI_NOMINATI[c] === k) || '';
+  }
   // I tasti che scrivono: cosa scrivono lo dice la tastiera di chi preme.
   const CODICI_SCRITTI = /^(Key[A-Z]|Digit[0-9]|Backquote|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash|IntlBackslash|IntlRo|IntlYen)$/;
   const TASTIERINO = { NumpadAdd: '+', NumpadSubtract: '-', NumpadMultiply: '*', NumpadDivide: '/', NumpadDecimal: '.' };
