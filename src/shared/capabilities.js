@@ -1228,7 +1228,7 @@
     'data-wipe-all': 'scheda(apri)', 'pagine-delicate': 'impostazioni(imposta)', 'auto-feedback': 'impostazioni(imposta)',
     'contatori-anonimi': 'impostazioni(imposta)', 'filo-shortcuts': 'impostazioni(imposta)', theme: 'impostazioni(imposta)',
     'strumenti-sviluppatori': 'impostazioni(imposta)',
-    'aspetto-su-misura': 'impostazioni(aspetto)', onboarding: 'impostazioni(pulsante)', credits: 'impostazioni(crediti)',
+    'aspetto-su-misura': 'impostazioni(aspetto)', 'sfondo-home': 'impostazioni(aspetto)', onboarding: 'impostazioni(pulsante)', credits: 'impostazioni(crediti)',
     invites: 'scheda(apri)', 'modalita-leggera': 'impostazioni(crediti)',
     // Dietro un cancello: valgono quando il cancello si apre.
     'deck-builder': 'scheda(apri)', 'red-team': 'scheda(apri)', board: 'scheda(apri)', scacchissimi: 'scheda(apri)',
