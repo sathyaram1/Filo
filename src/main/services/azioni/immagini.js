@@ -2,9 +2,7 @@
 // Esporta la tabella tipo -> funzione che eseguiAzioneFilo consulta; il lavoro vero sta in ../immaginiDelleRisposte.js.
 
 const ImmaginiChat = require('../immaginiDelleRisposte');
-const { getEffectiveSettings, Gate } = require('../impostazioniEffettive');
-
-const testoDi = (action, ...campi) => String(campi.map((c) => action[c]).find((v) => v != null && String(v).trim()) ?? '').trim();
+const { getEffectiveSettings, Gate, doveSiSceglieIlModello } = require('../impostazioniEffettive');
 
 async function azioneImmaginiWeb(action) {
   const query = globalThis.SN_ACTION_LEVELS.ricercaImmaginiDi(action);
