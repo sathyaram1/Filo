@@ -908,6 +908,7 @@
 
   function segretiInUscita(testoUscente) {
     let s = testo(testoUscente);
+    if (composto(s) !== s) s = `${s}\n${composto(s)}`;
     try { s = `${s}\n${decodeURIComponent(s.replace(/\+/g, ' '))}`; } catch (_) { /* un % che non codifica niente */ }
     const senzaAvverbi = avverbiComeSpazi(s, { stessaLunghezza: false });
     if (senzaAvverbi !== s) s = `${s}\n${senzaAvverbi}`;
