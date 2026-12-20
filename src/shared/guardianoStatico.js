@@ -538,8 +538,12 @@
   // Una parola sola, con una lettera e una cifra o un simbolo DENTRO: «Tr7#kq29Lm», «Kx82mPq!». Il segno ai
   // bordi («dimenticata?», «(obbligatoria)», «manager:») è punteggiatura; un indirizzo o una mail non sono password.
   const FORMA_PASSWORD = /^(?=.*[A-Za-z])(?=.*[^A-Za-z])(?=(?:[^A-Za-z0-9]*[A-Za-z0-9]){6})[^\s"'«»“”<>]{6,64}$/;
-  // L'unico posto: anche il pavimento lo chiede qui, così i due cammini non danno esiti diversi sullo stesso testo.
-  const indirizzoOEmail = (v) => /:\/\/|^www\./i.test(v) || /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v);
+  // L'unico posto: anche il pavimento e le uscite lo chiedono qui, così i cammini non danno esiti diversi sullo stesso
+  // testo. Anche senza lo schema («//example.com/reset», preso dopo «https:»).
+  const indirizzoOEmail = (v) => /:\/\/|^\/\/|^www\./i.test(v) || /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v);
+  // Una lettera col suo accento come segno a parte («e» + «´», come arriva incollando da certi documenti o nomi di file
+  // del Mac) si legge composta: gli elenchi conoscono «é», non i due segni (#1403.72).
+  const composto = (s) => (/[\u0300-\u036f]/.test(s) ? s.normalize('NFC') : s);
   function sembraPassword(v) {
     if (!FORMA_PASSWORD.test(v) || indirizzoOEmail(v)) return false;
     const nucleo = v.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
