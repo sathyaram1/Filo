@@ -197,7 +197,11 @@ function crea({ sistema = null } = {}) {
       const cursore = S().cursore();
       let fatto = false;
       let attese = pezzi.length;
+      let scadenza = null;
       const finestre = [];
+      // Uno schermo che cambia sposterebbe i pixel sotto la foto: si rinuncia.
+      const EVENTI_SCHERMI = ['display-added', 'display-removed', 'display-metrics-changed'];
+      const cambiati = () => sessione.chiudi('');
       const sessione = {
         pronta(w, pezzo) {
           if (fatto || w.isDestroyed()) return;
