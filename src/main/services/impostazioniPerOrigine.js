@@ -107,7 +107,7 @@ const DOMANDE_WEB_COL_GESTO = Object.freeze(new Set([
 ]));
 const CHIAVI_STORAGE_WEB_COL_GESTO = Object.freeze(['sn_personal_dict', 'sn_autocorrect']);
 // Un gesto, una scrittura: la lista tiene le ultime mille, e un «Ha funzionato?» costa due chiamate al modello.
-const DOMANDE_WEB_UNA_PER_GESTO = Object.freeze(new Set(['save_page', 'save_link', 'save_path']));
+const DOMANDE_WEB_UNA_PER_GESTO = Object.freeze(new Set(['save_page', 'save_link', 'save_path', 'contagocce']));
 
 /** La domanda di un sito vuole un gesto dell'utente? PURA. */
 function vuoleUnGesto(type, msg = null) {
