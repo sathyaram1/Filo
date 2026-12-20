@@ -792,10 +792,19 @@
   // «CID» in testa a una colonna è quasi sempre il numero di un cliente.
   const INTESTAZIONE_CVV = new RegExp(`^(?:[A-Za-z]{1,20}\\s+)?(?!cid\\b)${NOME_CVV}(?:\\s+(?:code|codice|number|numero|no|nr))?$`, 'i');
   const NOMINA_CVV = new RegExp(NOME_CVV, 'i');
+  // La colonna del PIN o del codice usa e getta («PIN», «Codice OTP», «PIN code», «Geheimzahl»), come in riga.
+  const NOME_CODICE = `(?:pin|pins|otp|totp|pincode|${NOMI_DEL_PIN})`;
+  const INTESTAZIONE_CODICE = new RegExp(`^(?:[\\p{L}]{1,20}\\s+)?${NOME_CODICE}(?:\\s+(?:code|codes|codice|number|numero|no|nr|card|carta|sim|bancomat))?$`, 'iu');
+  const NOMINA_CODICE = new RegExp(`(?<![\\p{L}\\d])${NOME_CODICE}(?![\\p{L}\\d])`, 'iu');
   const NOMI_DI_CAMPO = /pass|pwd|pswd/i;
   const SEPARATORI_DI_NOME = /[_.-]+/g;
+  // I nomi di campo si leggono a parole: separatori e maiuscole in mezzo («card_cvv», «cardCvv») valgono uno spazio.
+  const aParole = (c) => c.replace(SEPARATORI_DI_NOME, ' ').replace(/(?<=[a-z0-9])(?=[A-Z])/g, ' ');
   // Una riga che non nomina niente di segreto non si legge cella per cella: le tabelle lunghe costano una prova a riga.
-  const nominaColonna = (riga) => NOMINA_ETICHETTA.test(riga) || NOMI_DI_CAMPO.test(riga) || NOMINA_CVV.test(riga.replace(SEPARATORI_DI_NOME, ' '));
+  const nominaColonna = (riga) => NOMINA_ETICHETTA.test(riga) || NOMI_DI_CAMPO.test(riga) || NOMINA_CVV.test(aParole(riga)) || NOMINA_CODICE.test(aParole(riga));
+  // Il cambio della password detto da un participio («Password cambiata il», «| Password scaduta: | sì |»): la colonna
+  // o la cella dicono quando, non qual è.
+  const PAROLA_DI_CAMBIO = /^(?:(?:cambiat|modificat|aggiornat|scadut|reimpostat|resettat)[aoie]|scad(?:e|ono)|clicca|premi|click)$/i;
   // Quale valore porta la colonna sotto questa intestazione: un posto solo per le tabelle e i CSV, perché le colonne CVV o
   // «password_login» non passino da una porta e si tolgano dall'altra (#2695.11, #2695.15). Il nome di un campo vale
   // come nelle chiavi di configurazione (nomiDiChiave.js); `csv`: lì una frase con le virgole non apre una colonna.
