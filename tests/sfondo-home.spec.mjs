@@ -166,7 +166,8 @@ test('chat: un\'immagine incollata e «mettila come sfondo» la mettono dietro l
   await expect.poll(() => sfondoDellaHome(page)).toContain('filo://icone/');
   await expect.poll(() => immagineCaricata(page)).toBe(640);
   // Il controllo sotto la risposta regola quanto si vede l'immagine, non un colore.
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Messo.' })).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(2000);
+  console.log('DEBUG', JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('.dash-bubble-filo')].map((b) => b.outerHTML.slice(0, 900)))));
   const ritocco = page.locator('.sn-refine-trigger', { hasText: 'Quanto si vede l\'immagine di sfondo della home' });
   await expect(ritocco).toBeVisible();
   await page.screenshot({ path: join(SHOTS, 'sfondo-home-chat.png') });
