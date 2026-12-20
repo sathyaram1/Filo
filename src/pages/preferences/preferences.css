@@ -138,4 +138,3 @@
 #sfondoHomeScegli[aria-busy="true"] { cursor: progress; opacity: 0.7; }
 #sec-sfondo-home.sfondo-home-sopra { outline: 2px dashed var(--sn-accent); outline-offset: 4px; border-radius: var(--sn-radius); }
 .sfondo-home-errore { color: var(--sn-error); font-size: 12px; margin: 6px 0 0; }
-.sfondo-home-errore[hidden] { display: none; }
