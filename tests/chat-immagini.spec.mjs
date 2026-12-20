@@ -232,6 +232,36 @@ test('fermata a metà, la risposta tiene a schermo le foto della parte già scri
   await expect(bolla).not.toContainText('[[immagin');
 });
 
+test('«rimettimi la seconda foto da sola»: al messaggio dopo la foto già mostrata torna nella risposta (#2272.1)', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  const { page } = await fotoInRisposta(app, openTab, { quante: 3, finale: 'Ecco tre antilopi.\n\n[[immagini: $ID0, $ID1, $ID2]]' });
+  const prima = page.locator('.dash-bubble-filo', { hasText: 'Ecco tre antilopi.' });
+  await expect(prima.locator('.filo-galleria-img')).toHaveCount(3);
+  const seconda = await prima.locator('.filo-galleria-img').nth(1).getAttribute('src');
+  // Il turno dopo il modello non cerca: cita la seconda foto col codice che ha ancora davanti nella conversazione.
+  await app.evaluate(() => {
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+      const visto = messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
+      const ids = [...new Set(visto.match(/\b[ig]\d+\b(?=:|,|\))/g) || [])];
+      const text = `Eccola di nuovo.\n\n[[immagine: ${ids[1]}]]`;
+      globalThis.__citata = ids[1];
+      if (onDelta) onDelta(text);
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [], text, toolCalls: [], finishReason: 'stop' };
+    };
+  });
+  await chiedi(page, 'rimettimi la seconda foto da sola');
+  const dopo = page.locator('.dash-bubble-filo', { hasText: 'Eccola di nuovo.' });
+  await expect(dopo).toBeVisible({ timeout: 30_000 });
+  expect(await app.evaluate(() => globalThis.__citata)).toMatch(/^i\d+$/);
+  await expect(dopo.locator('.filo-galleria-img')).toHaveCount(1);
+  await expect(dopo.locator('.filo-galleria-img')).toHaveAttribute('src', seconda);
+  await expect.poll(() => dopo.locator('.filo-galleria-img').evaluate((e) => e.complete && e.naturalWidth > 0), { timeout: 10_000 }).toBe(true);
+  // Riaperta la scheda, la foto rimessa resta: si è salvata col messaggio.
+  await page.reload();
+  const riaperta = page.locator('.dash-bubble-filo', { hasText: 'Eccola di nuovo.' });
+  await expect(riaperta.locator('.filo-galleria-img')).toHaveAttribute('src', seconda, { timeout: 20_000 });
+});
+
 test('le copie delle foto restano finché una chat le nomina, e se ne vanno con la chat cancellata', async ({ app, openTab }) => {
   test.setTimeout(150_000);
   const fs = await import('node:fs');
