@@ -64,7 +64,5 @@ test('r4 cambiato lo sfondo, dopo la pulizia dell\'avvio «annulla» rimette l\'
   const r = await app.evaluate(() => globalThis.SN_REGISTRO_CAMBI.annulla(null, { confermato: true }));
   expect(r && r.ok).toBe(true);
   await expect.poll(async () => (await tokensSalvati(app))['home.sfondo'], { timeout: 10_000 }).toBe(prima);
-  const casa = await home(app);
-  const larga = await casa.evaluate(async (u) => { const im = new Image(); im.src = u; try { await im.decode(); } catch (_) { return 0; } return im.naturalWidth; }, prima);
-  expect(larga).toBe(640);
+  expect(await visibile(app, prima)).toBe(640);
 });
