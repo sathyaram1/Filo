@@ -23,6 +23,10 @@
   const DOPO_PASS = /^(?:\d+|confirm\w*|again|repeat|new|old|current|plain\w*|clear|raw|value)$/;
   // «pwd» è anche una sigla di statistica («pwd_rate»): con una di queste parole dopo non è la password.
   const NON_DI_PWD = /^(?:rate|ratio|count|counts|total|pct|percent\w*|share|num|number|avg|mean|stats?|population|pop)$/;
+  // Il CVV e il PIN in un nome composto («card_cvv», «cardCvv», «pin_code»): accanto solo parole che dicono di quale carta o
+  // di quale codice, perché «pin_count» o «cvv_required» non portano il codice.
+  const NOMI_DEI_CODICI = [[/^(?:cvv2?|cvc2?|csc)$/, 'cvv'], [/^(?:pin|pins|otp|totp|pincode)$/, 'codice']];
+  const ACCANTO_AL_CODICE = /^(?:card|carta|credit|debit|cc|code|codes|codice|number|numero|num|no|nr|value|sim|bank|atm|phone|sms|login|user|security|access|verification|new|old|current|\d+)$/;
 
   const parti = (nome) => String(nome).split(/[_.:\s-]+|(?<=[a-z0-9])(?=[A-Z])/).filter(Boolean).map((p) => p.toLowerCase());
 
