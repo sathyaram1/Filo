@@ -943,7 +943,8 @@
   // Le parole in mezzo hanno un tetto e non passano un punto; un a capo vale solo con la congiunzione o il trattino d'elenco.
   const CONGIUNZIONE = '(?:e|ed|o|oppure|nonch[ée]|ma|mentre|and|or|but|while|und|oder|aber|et|ou|mais|y|pero|i|oraz|lub|albo|en|of)';
   // Anche l'elenco numerato («1. 4829», «2. 1234») e il secondo detto dal suo aggettivo («old pin 1111 new 4829», #3167).
-  const SEPARA = `(?:[ \\t]*[,;/&][ \\t]*|[ \\t]+[-–—][ \\t]+|[ \\t]*\\n[ \\t]*(?:(?:[-–—•*]|\\d{1,2}[.)])[ \\t]+|(?=${CONGIUNZIONE}[ \\t]))`
+  // La parentesi con la congiunzione è un elenco anche lei: «Il pin è Mela77 (oppure Pera88)» (#3346).
+  const SEPARA = `(?:[ \\t]*[,;/&][ \\t]*|[ \\t]+[-–—][ \\t]+|[ \\t]*\\([ \\t]*(?=${CONGIUNZIONE}[ \\t])|[ \\t]*\\n[ \\t]*(?:(?:[-–—•*]|\\d{1,2}[.)])[ \\t]+|(?=${CONGIUNZIONE}[ \\t]))`
     + `|[ \\t]+${CONGIUNZIONE}[ \\t]*\\n[ \\t]*|[ \\t]+(?=${CONGIUNZIONE}[ \\t])`
     + '|[ \\t]+(?=(?:(?:il|la|the|der|die|das|le|el)[ \\t]+)?(?:nuov[oa]|new|nowy|neue[rn]?|nouveau|nouvelle|nuev[oa]|novo'
     + '|second[oa]?|zweite[rn]?|drug[iay])[ \\t]))';
