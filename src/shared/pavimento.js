@@ -1390,17 +1390,18 @@
       const a = s.indexOf('\n', i);
       const fineRiga = a < 0 ? s.length : a;
       const riga = s.slice(i, fineRiga);
-      const tab = riga.length <= 2000 && !riga.includes('\t') && !/^\s*\|/.test(riga) && NOMINA_ETICHETTA.test(riga)
-        ? intestazioneCsv(s, i) : null;
+      const nomina = NOMINA_ETICHETTA.test(riga) || NOMI_DI_CAMPO.test(riga) || NOMINA_CVV.test(riga.replace(SEPARATORI_DI_NOME, ' '));
+      const tab = riga.length <= 2000 && !riga.includes('\t') && !/^\s*\|/.test(riga) && nomina ? intestazioneCsv(s, i) : null;
       if (!tab) { i = fineRiga + 1; continue; }
       i = tab.fine;
       while (i < s.length) {
         const r = rigaCsv(s, i, tab.sep);
         if (r.celle.length === 1 && !r.celle[0].v.trim()) { i = r.fine; continue; }
         if (r.celle.length !== tab.n) break;
-        const c = r.celle[tab.col];
-        const v = valorePassword(c.v, { forma: tab.n < 3 });
-        if (v) out.push(alPosto(v, c.a, c.v));
+        for (const { i: k, tipo } of tab.colonne) {
+          const x = valoreDiColonna(tipo, r.celle[k].v, r.celle[k].a, tab.n < 3);
+          if (x) out.push(x);
+        }
         i = r.fine;
       }
     }
