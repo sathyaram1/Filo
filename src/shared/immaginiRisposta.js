@@ -122,10 +122,11 @@
 
   // Le fonti e le immagini della stessa risposta controllate insieme: le une e le altre tolgono marcatori, e ognuna
   // deve tenere il suo posto nel testo che resta. Qui il marcatore d'immagine diventa un posto privato prima che le fonti
-  // misurino, poi si toglie spostando le loro posizioni.
-  function controllaConFonti(text, azioni) {
+  // misurino, poi si toglie spostando le loro posizioni. `giaViste`: le immagini dei turni passati, come Map per id o
+  // come le loro azioni.
+  function controllaConFonti(text, azioni, giaViste) {
     const F = global.SN_FONTI_CITATE;
-    const prima = controlla(text, sorgenti(azioni));
+    const prima = controlla(text, sorgenti(azioni), giaViste instanceof Map ? giaViste : sorgenti(giaViste));
     let t = prima.text;
     const ordine = prima.immagini.map((g, i) => ({ g, i })).sort((a, b) => a.g.pos - b.g.pos || a.i - b.i);
     let conPosti = '';
