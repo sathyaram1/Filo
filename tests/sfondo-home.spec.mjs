@@ -118,6 +118,16 @@ test('Preferenze: un\'immagine trascinata sulla sezione diventa lo sfondo; un fi
   await expect(sezione.locator('#sfondoHomeErrore')).toBeVisible({ timeout: 10_000 });
   await expect(sezione.locator('#sfondoHomeErrore')).toContainText('non si apre');
   expect((await tokensSalvati(app))['home.sfondo']).toBe(prima);
+
+  // Il tasto destro sulla miniatura ha le azioni della sezione e la spiegazione, come le altre voci delle Preferenze.
+  await prefs.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 10_000 });
+  await sezione.locator('#sfondoHomeAnteprima').click({ button: 'right' });
+  await expect(menuDi(prefs).principale).toBeVisible({ timeout: 8_000 });
+  const voci = await menuDi(prefs).voci.evaluateAll((vs) => vs.map((v) => v.textContent.trim()));
+  for (const v of ['Cambia immagine', 'Togli lo sfondo', 'Spiega cosa fa']) expect(voci).toContain(v);
+  await menuDi(prefs).scegli('Togli lo sfondo');
+  await expect.poll(async () => (await tokensSalvati(app))['home.sfondo']).toBeUndefined();
+  await expect(sezione.locator('#sfondoHomeAnteprima')).toBeHidden();
 });
 
 // Foto vere, fatte da un canvas e incollate come dagli appunti (come in feedback-allegati-chat.spec.mjs).
