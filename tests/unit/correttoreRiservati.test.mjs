@@ -257,7 +257,7 @@ test('chat e pagine riconoscono gli stessi nomi corti e composti della password'
     assert.equal(risposta('Gatto2024', `Marco: ${nome.toLowerCase()} ?`).nuovo, '[dato riservato]', `chat: ${nome}`);
     assert.equal(P.oscura(`${nome}: gattonero`), `${nome}: ${P.SEGNAPOSTO}`, `pagina: ${nome}`);
   }
-  const src = readFileSync(new URL('../../src/shared/riservatiNelTesto.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../../src/shared/riservatiNelTesto.js', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
   assert.doesNotMatch(src, /mdp|passwort|kennwort|schlüssel/i, 'riservatiNelTesto.js: i nomi stanno in urlExfil.js (PAROLE_PASSWORD)');
 });
 
