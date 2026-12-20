@@ -164,7 +164,12 @@
   const CARTA_DI_QUALCUNO = /\b[Cc]art[ae]\s+(?:di|del)\s+\p{Lu}\p{Ll}/u;
   const CARTA_CHE_NON_PAGA_EN = /\b(?:id|identity|loyalty|fidelity|playing|boarding|library|student|membership|rewards?|loyalty|fuel|club)\s+cards?\b/i;
   const cartaCheNonPaga = (t) => CARTA_CHE_NON_PAGA_EN.test(t) || (CARTA_CHE_NON_PAGA_IT.test(t) && !CARTA_DI_QUALCUNO.test(t));
-  const nonApreLa = (t) => NON_APRE.test(t) || cartaCheNonPaga(t);
+  // Il pacco ha un numero di riferimento in ogni lingua e in ogni frase (#1403.45), salvo dove la frase dice cosa apre:
+  // «il codice per ritirare il pacco al locker» e l'«Abholcode» restano nascosti.
+  const UN_PACCO = /(?<![\p{L}])(?:pacc(?:o|hi|hett[oi])|coll[oi]|parcels?|packages?|colis|paquetes?|pacotes?|paket(?:e|es|en|s)?|pakket(?:ten|je|jes)?|paczk\p{L}*|przesy[łl]k\p{L}*)(?![\p{L}])/iu;
+  const UN_PACCO_CHE_SI_RITIRA = /\b(?:abhol\w*|ophaal\w*|retir\w*|pick-?up|collect\w*)/i;
+  const pacco = (t) => UN_PACCO.test(t) && !APRE.test(t) && !APRE_ALTRE_DENTRO.test(t) && !UN_PACCO_CHE_SI_RITIRA.test(t);
+  const nonApreLa = (t) => NON_APRE.test(t) || cartaCheNonPaga(t) || pacco(t);
   // Il codice di fabbrica è scritto sul manuale: non apre niente di nessuno, nemmeno quando è un PIN.
   const PREDEFINITO = /\b(?:predefinit\w*|default|factory|fabbrica)\b/i;
   const INTRODOTTO = /\b(?:use|usa|utilizza|inserisci|immetti|digita|enter|type)\s+$/i;
