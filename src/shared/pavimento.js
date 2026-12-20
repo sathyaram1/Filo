@@ -1304,10 +1304,10 @@
       const v = valorePassword(m[1], { forma: true });
       if (v) out.push({ valore: v, regola: 'password' });
     }
-    // La colonna «Password» di una tabella, a barre o a tabulazioni: le celle sotto l'intestazione. Una riga di due celle
-    // con «Password» in testa è una coppia nome-valore («Password | x», poi «Server | imap…»): il valore lo toglie la regola
-    // della cella, e le righe sotto sono altri campi.
-    let col = -1;
+    // Le colonne segrete di una tabella (password, CVV), a barre o a tabulazioni: le celle sotto l'intestazione. Una riga
+    // di due celle con «Password» in testa è una coppia nome-valore («Password | x», poi «Server | imap…»): il valore lo
+    // toglie la regola della cella, e le righe sotto sono altri campi.
+    let colonne = [];
     let sep = '';
     let o = 0;
     for (const riga of s.split('\n')) {
@@ -1317,20 +1317,23 @@
       const tab = !barre && riga.includes('\t');
       const celle = barre ? celleFraBarre(riga).map((c) => c.trim())
         : tab ? riga.split('\t').map((c) => c.trim()) : null;
-      if (!celle || (col >= 0 && sep !== (barre ? '|' : '\t'))) { col = -1; continue; }
-      if (col >= 0) {
+      if (!celle || (colonne.length && sep !== (barre ? '|' : '\t'))) { colonne = []; continue; }
+      if (colonne.length) {
         if (celle.every((c) => !c || /^:?-{2,}:?$/.test(c))) continue;
-        const v = valorePassword(celle[col]);
-        if (v) {
-          const parti = riga.split(barre ? BARRA_DI_CELLA : sep);
-          const k = barre ? col + 1 : col;
+        const parti = riga.split(barre ? BARRA_DI_CELLA : sep);
+        for (const { i, tipo } of colonne) {
+          const k = barre ? i + 1 : i;
+          if (k >= parti.length) continue;
           const prima = parti.slice(0, k).reduce((n, p) => n + p.length + 1, 0);
-          out.push(alPosto(v, inizioRiga + prima, parti[k]));
+          const x = valoreDiColonna(tipo, parti[k], inizioRiga + prima, false);
+          if (x) out.push(x);
         }
         continue;
       }
-      const i = celle.findIndex((c) => INTESTAZIONE.test(c));
-      if (i >= 0 && celle.length > 1 && !(i === 0 && celle.filter(Boolean).length === 2)) { col = i; sep = barre ? '|' : '\t'; }
+      if (celle.length < 2) continue;
+      const coppia = celle.filter(Boolean).length === 2;
+      colonne = celle.map((c, i) => ({ i, tipo: colonnaSegreta(c) })).filter((c) => c.tipo && !(c.i === 0 && coppia));
+      sep = barre ? '|' : '\t';
     }
     colonnaCsv(s, out);
   }
