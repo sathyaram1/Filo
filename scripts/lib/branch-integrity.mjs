@@ -135,14 +135,14 @@ export function stampoDelTentativo(ramo, id) {
  * di consegnare non è legato al feedback, e chi riparte da main lo rifà e lo lascia lì per sempre (#2152). `scelto` è
  * il più recente fra quelli che nessun altro contiene, `altri` quelli che lui non contiene; `superati` quelli che la
  * regola dei tentativi dà per morti, che non si riprendono. Un no di origin è un «non so», non un «non ce ne sono» (#1632).
- * `num`, se c'è, aggiunge alla regola la fusione del feedback letta su main.
+ * `num`, se c'è, aggiunge alla regola la fusione del feedback letta su main. `daCapoMs`: i nati prima non si guardano.
  */
-export function tentativiPrecedenti({ root, id, num = '', mainBranch = 'main', escludi = '' }) {
+export function tentativiPrecedenti({ root, id, num = '', mainBranch = 'main', escludi = '', daCapoMs = 0 }) {
   const safe = idNelRamo(id);
   if (!safe) return { ok: true, scelto: null, altri: [], superati: [] };
   const elenco = tentativiSuOrigin(root, `refs/heads/worker/${safe}-*`);
   if (!elenco.ok) return elenco;
-  const rami = elenco.rami.filter((t) => t.ramo !== escludi && stampoDelTentativo(t.ramo, id));
+  const rami = elenco.rami.filter((t) => t.ramo !== escludi && stampoDelTentativo(t.ramo, id) && baseDopoIlDaCapo(t.ramo, daCapoMs));
   if (!rami.length) return { ok: true, scelto: null, altri: [], superati: [] };
   const g = gitIn(root);
   const f = scaricaTentativi(g, mainBranch, rami);
