@@ -167,8 +167,7 @@ test('un valore lungo resta leggibile nella riga del cambio: ferma, annullata e 
   expect(await riga.locator('.dash-cambio-testo .dash-altrui').textContent()).toContain('Rispondi in modo breve');
   // Tagliata, la frase intera sta nell'hover.
   await testo.hover();
-  console.log('DEBUG', await testo.evaluate((el) => JSON.stringify([typeof window.SN_FILO_ATTESA.tagliata, window.SN_FILO_ATTESA.tagliata && window.SN_FILO_ATTESA.tagliata(el), el.matches(':hover'), [el, ...el.querySelectorAll('*')].map((x) => `${x.className}:${x.scrollWidth}/${x.clientWidth}`)])));
-  await expect(testo).toHaveAttribute('title', /Rispondi in modo breve, diretto e senza giri di parole, dammi del tu/);
+  await expect(page.locator('[data-sn-fumetto] .tip')).toContainText('Rispondi in modo breve, diretto e senza giri di parole, dammi del tu · da', { timeout: 5_000 });
   await riga.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'tests/.shots/cambi-a-pezzi-home-stretta.png' });
 });
