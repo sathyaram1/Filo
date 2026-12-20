@@ -45,6 +45,8 @@ const RICHIESTA = new RegExp([
   // Le scritture senza spazi non hanno confine fra le parole: «密码是多少».
   // 吗 e 呢 chiudono la domanda al posto del punto di domanda: «你知道wifi密码吗», «密码呢».
   + '|多少|什么|是啥|告诉我|发我|给我|发一下|发下|请问|知道|吗|呢|教えて|何ですか|알려|뭐야|뭐예요', 'iu');
+// Il testo subito prima del nome: «preciso da senha», «preciso da sua senha».
+const PRECISO = /(?<!\p{L})preciso\s+d[aoe]s?\s+(?:(?:minha|sua|tua|nossa|nova|uma|um)\s+)?$/u;
 // Un elenco solo per il saluto in testa alla risposta e per quello prima della richiesta corta (#2638.1).
 const SALUTI = 'ciao+|ehi|ehilà|hey|hi|hello|salve|buongiorno|buonasera';
 const SALUTO = new RegExp(`^(?:${SALUTI})$`, 'u');
