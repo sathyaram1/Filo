@@ -43,6 +43,7 @@ test('il campo vale per il commit provato, o per uno che cambia solo prove del g
   assert.deepEqual(campoUnitRossi(reg, B, ['tests/verifica/2714/giro3-r1-pin.spec.mjs']), { rossi: [ROSSO] });
   assert.equal(campoUnitRossi(reg, B, ['tests/verifica/2714/a.spec.mjs', 'src/shared/pavimento.js']), null, 'codice cambiato: gli unit vanno rifatti');
   assert.equal(campoUnitRossi(reg, B, null), null, 'confronto non riuscito');
+  assert.equal(campoUnitRossi(reg, B, ['tests/verifica/../src/a.js']), null, 'un percorso che esce dalla cartella non è una prova del giro');
   assert.equal(campoUnitRossi({ sha: A, rossi: [] }, A, []), null);
   assert.equal(campoUnitRossi(null, A, []), null);
 });
