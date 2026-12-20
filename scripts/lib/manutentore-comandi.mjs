@@ -134,7 +134,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   priorita <N> <0|1|2|3> [--fermo "<su cosa>"] | attesa <B> <A|C-12> [--togli] | pacchetto <N,M,…> [--server]
   ${USO_COMPITO}
                                            (istruzioni da stdin; data senza zona in ora italiana; risponde con l'id C-n)
-  nota <N> - | sblocca <N> [nota] | archivia <N> <originale>
+  nota <N> - | sblocca <N> [nota] | archivia <N> <originale> | dacapo <N>   (dacapo: un lavoro in coda per la ripresa riparte su un ramo nuovo da main)
   taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V>
   indicazione "<testo>" | indicazione togli <id>   (con la chiave; --owner: dal canale dell'owner, il suo token a mano da stdin)
   sveglia-tra <minuti> [--perche "…"] | sveglia-togli | segnali-letti
@@ -509,6 +509,14 @@ export const COMANDI = Object.freeze({
       if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
       const r = await chiama(cred, 'archivia', { numero: num, doppioneDi: originale });
       return esito(r, (x) => `#${x.numero} archiviato, doppione di #${x.doppioneDi}.`);
+    },
+  },
+  dacapo: {
+    vuoleArg: true,
+    valida: ([, a, b]) => num(a, 'dacapo') || (b === undefined ? '' : 'dacapo vuole solo il numero: il ramo nuovo nasce da main, e quello di adesso resta su GitHub'),
+    async esegui({ arg, cred }) {
+      const r = await chiama(cred, 'dacapo', { numero: numeroDi(arg) });
+      return esito(r, (x) => `#${x.numero} rifatto da capo: riparte come primo lavoro su un ramo nuovo da main${x.ramo ? `; ${x.ramo} resta su GitHub com'era` : ''}${x.fermoTolto ? ' (fermo tolto)' : ''}.`);
     },
   },
   taccuino: {
