@@ -23,9 +23,18 @@ test('il registro nasce solo da un rosso che il cancello rifiuterebbe', () => {
   assert.deepEqual(registroDellaProva(A, PROVA_ROSSA), { sha: A, mainSha: B, rossi: [ROSSO] });
   for (const prova of [
     { esito: 'verde', mainSha: B }, { esito: 'rosso_anche_su_main', mainSha: B }, { esito: 'conflitto', file: ['x'] },
-    { errore: 'rete' }, { saltata: true }, { esito: 'rosso_sulla_fusione', mainSha: B, rossi: [] },
+    { errore: 'rete' }, { saltata: true }, null,
   ]) assert.equal(registroDellaProva(A, prova), null, JSON.stringify(prova));
   assert.equal(registroDellaProva('corto', PROVA_ROSSA), null);
+  assert.deepEqual(registroDellaProva(A, { esito: 'rosso_sulla_fusione', mainSha: B, rossi: [] }), { sha: A, mainSha: B, rossi: [ROSSI_SENZA_NOMI] },
+    'una fusione rossa senza nomi resta un rosso per il server');
+});
+
+test('unit ancora senza esito: la critica non parte come se fossero verdi', () => {
+  assert.deepEqual(campoUnitRossi({ sha: A, inCorso: true }, A, []), { inCorso: true });
+  assert.deepEqual(campoUnitRossi({ sha: A, inCorso: true }, B, ['tests/verifica/3357/a.spec.mjs']), { inCorso: true });
+  assert.equal(campoUnitRossi({ sha: A, inCorso: true }, B, ['src/a.js']), null, 'un lancio su un altro codice non vale');
+  assert.match(UNIT_IN_CORSO, /^critica non registrata: finish:check sta ancora correndo gli unit/);
 });
 
 test('il campo vale per il commit provato, o per uno che cambia solo prove del giro', () => {
