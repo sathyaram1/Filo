@@ -2374,10 +2374,11 @@
     const n = [...String(scritta || '')].length;
     return !!A() && A().distanza(String(scritta || '').toLowerCase(), c.toLowerCase()) <= (n > 4 ? 2 : 1);
   };
-  function nellaSuaLingua(testo) {
-    const tratti = lingueDelCampo(testo);
+  function nellaSuaLingua(el) {
+    let tratti = null;
     return (x) => {
       if (!Array.isArray(x.correzioni) || !x.correzioni.length) return x;
+      if (!tratti) tratti = lingueInCampo(el);
       const lingua = R().linguaIn(tratti, x.start);
       const altre = R().LINGUE.filter((l) => l !== lingua);
       if (!R().LINGUE.includes(lingua)) return x;
