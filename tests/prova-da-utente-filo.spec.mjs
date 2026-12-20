@@ -61,6 +61,8 @@ test('la prova parte da un Filo già accolto e acceso: la richiesta arriva alla 
     const chat = (await app.evaluate(() => globalThis.__provaChiamate)).filter((c) => c.via === 'stream');
     expect(chat.length).toBeGreaterThan(0);
     expect(JSON.stringify(chat[0].messaggi)).toContain('ciao Filo');
+    const uscite = await app.evaluate(() => globalThis.__provaUscite);
+    expect(uscite.filter((u) => /^https?:\/\/([^/]+\.)?openrouter\.ai(\/|:|$)/.test(u))).toEqual([]);
   } finally {
     await closeFilo(app);
   }
