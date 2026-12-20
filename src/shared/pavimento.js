@@ -636,7 +636,10 @@
           }
           for (const { z, inTesta, risposta } of zona) {
             const predefinito = PREDEFINITO.test(`${frase} ${z}`);
-            const nonApre = predefinito || nonApreLa(`${frase} ${z}`);
+            // Il pacco detto nella frase prima («Dov'è il mio pacco? Il codice è …»), se quella non parla d'altri codici.
+            const paccoPrima = f > 0 && !NOME_CODICE.test(pezzi[f - 1]) && !SEGNO_FORTE.test(pezzi[f - 1])
+              && pacco(`${pezzi[f - 1]} ${frase} ${z}`);
+            const nonApre = predefinito || nonApreLa(`${frase} ${z}`) || paccoPrima;
             const trovati = [...z.matchAll(FORMA_CODICE)].map((m) => ({ m, v: m[2] || m[4] }));
             if (nome) for (const m of z.matchAll(CODICE_ALFANUMERICO)) trovati.push({ m, v: m[0], lettere: true });
             if (nome) {
