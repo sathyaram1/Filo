@@ -1101,7 +1101,6 @@
     const f = forma(testo);
     const mod = f.slice(0, f.indexOf('|'));
     const k = f.slice(f.indexOf('|') + 1);
-    let code = '';
     // La fila delle cifre è la stessa su ogni tastiera, anche dove la cifra si scrive con Shift (la francese).
     let code = /^[0-9]$/.test(k) ? `Digit${k}` : codiceDelNome(k);
     if (!code) {
