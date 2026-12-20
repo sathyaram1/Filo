@@ -100,9 +100,10 @@
       const voci = [];
       for (const pezzo of m[1].split(/[\s,;|]+/)) {
         const id = pezzo.trim().toLowerCase();
-        if (!id || !mappa.has(id) || usate.has(id) || voci.length >= MAX_VOCI) continue;
+        const v = id && (mappa.get(id) || vecchie.get(id));
+        if (!v || usate.has(id) || voci.length >= MAX_VOCI) continue;
         usate.add(id);
-        voci.push(togliId(mappa.get(id)));
+        voci.push(togliId(v));
       }
       if (voci.length && gallerie.length < MAX_GALLERIE) gallerie.push({ pos: out.length, voci });
     }
