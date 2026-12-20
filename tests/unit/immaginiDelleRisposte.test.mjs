@@ -66,6 +66,30 @@ test('le immagini trovate tornano come copie locali, nell\'ordine del motore, e 
   assert.notEqual(r.immagini[0].id, r.immagini[1].id);
 });
 
+test('le foto già date al modello restano citabili ai turni dopo, finché la loro copia c\'è (#2272.1)', async () => {
+  require(join(ROOT, 'src', 'shared', 'immaginiRisposta.js'));
+  const I = globalThis.SN_IMMAGINI_RISPOSTA;
+  Chat._dip.tavily = async () => [];
+  Chat._dip.commons = async () => [
+    { immagine: 'https://upload.wikimedia.org/c1.png', titolo: 'Gnu', sito: 'commons.wikimedia.org' },
+    { immagine: 'https://upload.wikimedia.org/c2.png', titolo: 'Kudu', sito: 'commons.wikimedia.org' },
+  ];
+  reteFinta({ 'https://upload.wikimedia.org/c1.png': PNG(31), 'https://upload.wikimedia.org/c2.png': PNG(32) });
+  const r = await Chat.cerca('gnu', {});
+  const [, seconda] = r.immagini;
+  // Il turno dopo non cerca niente: il modello cita la seconda foto di prima.
+  const c = I.controllaConFonti(`Eccola di nuovo.\n\n[[immagine: ${seconda.id}]]`, [], Chat.giaViste());
+  assert.equal(c.text, 'Eccola di nuovo.');
+  assert.equal(c.immagini.length, 1);
+  assert.equal(c.immagini[0].voci[0].src, seconda.src);
+  assert.equal(c.immagini[0].voci[0].titolo, 'Kudu');
+  // Tolta la copia (la sua chat cancellata), il codice non vale più.
+  const { rmSync } = await import('node:fs');
+  rmSync(join(Copie.cartella(), Copie.nomeDa(seconda.src)));
+  assert.equal(Chat.giaViste().has(seconda.id), false);
+  assert.equal(I.controllaConFonti(`Eccola.\n\n[[immagine: ${seconda.id}]]`, [], Chat.giaViste()).immagini.length, 0);
+});
+
 test('senza chiave di ricerca resta Wikimedia Commons; senza risultati lo dice', async () => {
   let tavilyChiesto = false;
   Chat._dip.tavily = async () => { tavilyChiesto = true; return []; };
