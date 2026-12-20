@@ -666,7 +666,8 @@
   function passwordInUscita(v) {
     const s = senzaSegnoDiFrase(v, { forma: true });
     // Le lettere di ogni alfabeto sono lettere: «неверный» (sbagliata) dopo l'etichetta è una parola, non una password.
-    return s.length >= 4 && (/[0-9]/.test(s) || /[^\p{L}\p{N}]/u.test(s) || (/\p{Ll}/u.test(s) && /\p{Lu}/u.test(s.slice(1))));
+    return s.length >= 4 && !indirizzoOEmail(s)
+      && (/[0-9]/.test(s) || /[^\p{L}\p{N}]/u.test(s) || (/\p{Ll}/u.test(s) && /\p{Lu}/u.test(s.slice(1))));
   }
   const FORMA_USCENTE = { token: () => true, password: passwordInUscita };
   function credenzialiAlPosto(s, out, forma) {
