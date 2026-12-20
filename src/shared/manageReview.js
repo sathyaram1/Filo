@@ -1257,8 +1257,9 @@
     const list = feedbacks || [];
     const counts = { inbox: 0, queue: 0, waiting: 0, resolved: 0, archived: 0 };
     const inbox = [];
+    const perId = perIdDi(list);
     for (const f of filtraFiducia(list, opts && opts.soloNonFidate)) {
-      const tab = schedaInElenco(f, opts);
+      const tab = schedaInElenco(f, opts, perId);
       if (tab === 'inbox') inbox.push(f);
       else if (tab === 'queue' || tab === 'waiting' || tab === 'resolved') counts[tab]++;
     }
