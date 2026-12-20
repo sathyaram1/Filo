@@ -1042,6 +1042,10 @@ async function main() {
         unitRossi = esito.rosso;
       }
     }
+    if (senzaSchermo) {
+      console.error(`\n✗ ${senzaSchermo}${unitRossi ? '\n  Rossi anche i controlli di logica, più sopra.' : ''}`);
+      process.exit(1);
+    }
     // 2. Spec mirati alle aree toccate. La suite completa gira SOLO in GitHub
     //    Actions, a ogni fusione su main: qui serve il segnale rapido.
     const memoria = memoriaSpecVerdi(ROOT, shaProvato);
