@@ -209,7 +209,9 @@ test('il titolo di un passo in chat dà al valore lo spazio delle parole di Filo
     await modelloFinto(app, [{ text: 'Avvio il timer.', toolCalls: [timer] }, { text: 'Fatto.' }]);
     await chiedi(page, 'timer di cinque minuti per la pasta');
     const testa = page.locator('.dash-activity-seg-label', { hasText: 'Avviato un timer' }).first();
-    await expect(testa).toBeVisible({ timeout: 10_000 });
+    await expect(testa).toBeAttached({ timeout: 10_000 });
+    await testa.evaluate((el) => { const blocco = el.closest('details'); if (blocco) blocco.open = true; el.scrollIntoView(); });
+    await expect(testa).toBeVisible();
     await stretta(app, page, 900);
     await expect.poll(async () => (await letto(testa)).valoreTagliato).toBe(true);
     const l = await letto(testa);
