@@ -63,7 +63,7 @@ const DOMANDE_WEB_SCHEDA_IN_VISTA = Object.freeze(new Set([
   'open_spellcheck_page', 'auth_signin_clic', 'filo_run_action', 'filo_confirm_action', 'feedback_annotate',
   'feedback_clear_draw', 'tts_stop_reading', 'apri_collegamento_filo', 'apri_comunque', 'wallet_invite_open',
   'aiuto_apri_file', 'aiuto_mostra_file', 'fila_finestra_esegui', 'gettone_scheda', 'strumenti_ispeziona', 'share_address',
-  'chat_accanto', 'foto_apri',
+  'chat_accanto', 'foto_apri', 'contagocce',
 ]));
 // Spegnere l'ombra e nascondere la carta di una scheda restano liberi: li chiede anche una pagina che va in secondo piano.
 const vuoleLaScheda = (type, msg) => DOMANDE_WEB_SCHEDA_IN_VISTA.has(type)
