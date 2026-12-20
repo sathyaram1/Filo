@@ -535,6 +535,7 @@
             for (let j = i + 1, vuote = 0, saltate = 0; j < righe.length && vuote <= 2 && saltate <= RIGHE_SALTATE; j++) {
               if (!righe[j].trim()) { vuote++; continue; }
               vuote = 0;
+              if (chiesto && R.domandaSuAltro(righe[j])) break;
               const parla = R ? R.parlaInChat(righe[j]) : null;
               if (chi && parla && parla.chi === chi.chi) { saltate++; continue; }
               if (chiesto && !haUnCodice(parla ? parla.resto : righe[j], nome)) { saltate++; continue; }
