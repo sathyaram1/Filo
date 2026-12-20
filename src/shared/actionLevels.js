@@ -856,7 +856,7 @@
     GENERA_IMMAGINE: {
       costo: 1,
       campo: null,
-      describe: (a) => ['Disegnare un\'immagine: ', cit(String(a.descrizione || a.prompt || ''))],
+      describe: (a) => ['Disegnare un\'immagine: ', cit(descrizioneImmagineDi(a))],
     },
     // #533 — fissa cosa la richiesta cambierà: non tocca niente dell'utente, stringe soltanto.
     DICHIARA_USCITE: {
