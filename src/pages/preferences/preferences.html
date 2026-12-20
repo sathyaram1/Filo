@@ -68,6 +68,18 @@
       </select>
     </section>
 
+    <section id="sec-sfondo-home">
+      <h2>Sfondo della home</h2>
+      <div class="sn-row sfondo-home-riga">
+        <button type="button" id="sfondoHomeAnteprima" class="sfondo-home-anteprima" title="Cambia immagine" aria-label="Cambia immagine" hidden></button>
+        <button class="sn-btn sn-btn-secondary" id="sfondoHomeScegli" type="button">Scegli un'immagine</button>
+        <button class="sn-btn sn-btn-secondary" id="sfondoHomeTogli" type="button" hidden>Togli</button>
+        <span id="sfondoHomeHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      </div>
+      <input type="file" id="sfondoHomeFile" accept="image/*" hidden />
+      <p id="sfondoHomeErrore" class="sfondo-home-errore" role="alert" hidden></p>
+    </section>
+
     <section>
       <h2>Dimensione del testo</h2>
       <p class="sn-muted">Ingrandisce o riduce il testo delle pagine di Filo (dashboard, opzioni, editor, menu).</p>
