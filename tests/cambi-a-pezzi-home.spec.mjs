@@ -208,10 +208,13 @@ test('il titolo di un passo in chat dà al valore lo spazio delle parole di Filo
     const timer = { id: 't1', name: 'TIMER', arguments: JSON.stringify({ secondi: 300, etichetta }) };
     await modelloFinto(app, [{ text: 'Avvio il timer.', toolCalls: [timer] }, { text: 'Fatto.' }]);
     await chiedi(page, 'timer di cinque minuti per la pasta');
-    const testa = page.locator('.dash-activity-seg-label', { hasText: 'Avviato un timer' }).first();
-    await expect(testa).toBeAttached({ timeout: 10_000 });
-    await testa.evaluate((el) => { const blocco = el.closest('details'); if (blocco) blocco.open = true; el.scrollIntoView(); });
-    await expect(testa).toBeVisible();
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Fatto.' })).toBeVisible({ timeout: 10_000 });
+    // Il diario srotolato, come lo apre l'utente.
+    const diario = page.locator('.dash-activity').last();
+    const testaDiario = diario.locator('.dash-activity-head');
+    if (await testaDiario.isVisible()) await testaDiario.click();
+    const testa = diario.locator('.dash-activity-seg-label', { hasText: 'Avviato un timer' }).first();
+    await expect(testa).toBeVisible({ timeout: 10_000 });
     await stretta(app, page, 900);
     await expect.poll(async () => (await letto(testa)).valoreTagliato).toBe(true);
     const l = await letto(testa);
