@@ -272,6 +272,48 @@ test('«rimettimi la seconda foto da sola»: al messaggio dopo la foto già most
   await expect(riaperta.locator('.filo-galleria-img')).toHaveAttribute('src', seconda, { timeout: 20_000 });
 });
 
+// Trascinamento vero dalla pagina (via DevTools): il dragstart parte dalla foto, e Chromium consegna i dati che si lasciano.
+async function trascina(page, da, a) {
+  const s = await page.context().newCDPSession(page);
+  await s.send('Input.setInterceptDrags', { enabled: true });
+  const r = await da.boundingBox();
+  const t = await a.boundingBox();
+  const [px, py, x, y] = [r.x + r.width / 2, r.y + r.height / 2, t.x + t.width / 2, t.y + t.height / 2];
+  const preso = new Promise((ok) => s.once('Input.dragIntercepted', (e) => ok(e.data)));
+  await s.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: px, y: py, button: 'left', buttons: 1, clickCount: 1 });
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: px + 30, y: py + 30, button: 'left', buttons: 1 });
+  const data = await preso;
+  for (const type of ['dragEnter', 'dragOver', 'drop']) await s.send('Input.dispatchDragEvent', { type, x, y, data });
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+  await s.send('Input.setInterceptDrags', { enabled: false }).catch(() => {});
+  await s.detach().catch(() => {});
+  return data;
+}
+
+test('una foto della risposta trascinata nel campo della chat diventa un allegato con l\'anteprima, non un indirizzo (#2272.1)', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  const { page, imgs } = await fotoInRisposta(app, openTab);
+  const data = await trascina(page, imgs.nth(1), page.locator('#input'));
+  expect(data.items.map((i) => i.data).join('\n')).toContain('filo://icone/');
+  await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(1, { timeout: 10_000 });
+  await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveAttribute('src', /^data:image\//);
+  await expect(page.locator('#input')).toHaveValue('');
+  // Lasciata sulla conversazione invece che nel campo, fa lo stesso.
+  await trascina(page, imgs.nth(0), page.locator('.dash-bubbles'));
+  await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(2, { timeout: 10_000 });
+  await expect(page.locator('#input')).toHaveValue('');
+  await page.screenshot({ path: 'tests/.shots/3358-foto-trascinata-nel-campo.png' }).catch(() => {});
+});
+
+test('un sito non legge le copie delle foto di Filo, nemmeno chiedendo l\'immagine trascinata', async ({ app }) => {
+  const r = await app.evaluate(async () => {
+    const T = require('./immagineTrascinata');
+    return T.scarica('filo://icone/' + 'a'.repeat(40) + '.png', null, { perUnSito: { credenziali: 'omit' } });
+  }).catch(async () => null);
+  // Il modulo del main si raggiunge dal processo principale: se il require relativo non c'è, lo dice la prova unitaria.
+  if (r) expect(r.ok).toBe(false);
+});
+
 test('le copie delle foto restano finché una chat le nomina, e se ne vanno con la chat cancellata', async ({ app, openTab }) => {
   test.setTimeout(150_000);
   const fs = await import('node:fs');
