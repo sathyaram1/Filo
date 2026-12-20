@@ -1377,9 +1377,10 @@
     for (const sep of [',', ';']) {
       const { celle, fine } = rigaCsv(s, i, sep);
       if (celle.length < 2 || celle.some((c) => !c.v.trim() || c.v.length > 40)) continue;
-      const col = celle.findIndex((c) => INTESTAZIONE_CSV.test(c.v.trim()));
-      if (col < 0 || (col === 0 && celle.length === 2)) continue;
-      return { sep, col, n: celle.length, fine };
+      const colonne = celle.map((c, i) => ({ i, tipo: colonnaSegreta(c.v, { csv: true }) }))
+        .filter((c) => c.tipo && !(c.i === 0 && celle.length === 2));
+      if (!colonne.length) continue;
+      return { sep, colonne, n: celle.length, fine };
     }
     return null;
   }
