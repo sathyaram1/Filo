@@ -1430,7 +1430,7 @@
         if (r.celle.length === 1 && !r.celle[0].v.trim()) { i = r.fine; continue; }
         if (r.celle.length !== tab.n) break;
         for (const { i: k, tipo } of tab.colonne) {
-          const x = valoreDiColonna(tipo, r.celle[k].v, r.celle[k].a, tab.n < 3);
+          const x = valoreDiColonna(tipo, r.celle[k].v, r.celle[k].a, tab.forma);
           if (x) out.push(x);
         }
         i = r.fine;
