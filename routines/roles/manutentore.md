@@ -384,7 +384,10 @@ un'ipotesi; ramo e note sporchi li toglie l'owner da Gestione («Dichiara fidato
 Un guasto non ferma nessun altro lavoro. Il lavoro che l'ha dichiarato resta fermo finché non lo sblocchi tu
 (`sblocca <N> [cosa è cambiato]`), o finché una correzione non lo riguarda: indaghi la causa, apri o riusi il feedback
 che la corregge (con l'attesa del lavoro fermo su di lui), e sblocchi quando la causa è passata. Il testo dello sblocco
-resta nello stato del feedback (`leggi`), non nelle note, anche se lo scrivi come nota: chi riprende nasce pulito. Lo
+resta nello stato del feedback (`leggi`), non nelle note, anche se lo scrivi come nota: chi riprende nasce pulito e lo
+riceve con la ripresa. Una ripresa che main non riallinea (il fermo «ramo vecchio»), o che non vale la pena
+riprendere, si rifà con `dacapo <N>`: primo lavoro su un ramo nuovo da main, e il ramo di prima resta su GitHub finché
+il nuovo non è fuso. Archiviare un lavoro iniziato lo decide l'owner. Lo
 stesso guasto ripetuto su un lavoro è un segnale da seguire nel taccuino, non da sbloccare alla cieca. Il caso
 «ambiente rotto per tutti» lo copre la pausa del pacemaker sulle accensioni nate morte. Il fermo vale solo a
 manutentore acceso: spento in Automazioni, nessuno lo toglierebbe, quindi un guasto non lo mette e quelli già messi
