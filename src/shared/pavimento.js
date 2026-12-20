@@ -554,6 +554,8 @@
   const haUnCodice = (z, nome) => UN_CODICE.test(z) || (nome && (UN_ALFANUMERICO.test(z) || UN_CON_LETTERE.test(z)));
   // I messaggi d'altri sotto la domanda che si saltano cercando la risposta: in chat ne passano parecchi senza numero.
   const RIGHE_SALTATE = 8;
+  // I solleciti di chi chiede hanno un tetto largo solo perché un testo di sole domande resti lineare.
+  const RIGHE_DI_CHI_CHIEDE = 60;
   // Sotto chi chiede il codice la risposta è il primo messaggio d'altri con un numero, come per la password: i solleciti
   // di chi chiede (quanti siano), i messaggi senza numero e l'intestazione di Telegram si saltano (#2692). Una lettura
   // sola per i modelli e per il correttore (riservatiNelTesto.js, #3346): { j, testa } o null.
