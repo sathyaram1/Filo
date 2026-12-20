@@ -259,7 +259,7 @@ module.exports = function register(on, ctx) {
     }
   }
 
-  on(MSG.CONTAGOCCE, async (_msg, sender) => require('../../contagocce').scegli(sender));
+  on(MSG.CONTAGOCCE, async (_msg, sender) => Contagocce.scegli(sender));
 
   on(MSG.CAPTURE_VISIBLE_TAB, async (msg, sender) => {
     const wc = Foto.paginaDaFotografare(sender);
