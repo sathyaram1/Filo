@@ -32,13 +32,14 @@ async function imposta(dataUrl) {
   if (byte > TETTO_BYTE) {
     return { ok: false, frase: `L'immagine è troppo grande per lo sfondo (circa ${Math.round(byte / 1048576)} MB, il massimo è ${TETTO_BYTE / 1048576} MB).` };
   }
+  // Il tipo lo dicono i byte; un'icona o un disegno svg non fanno da sfondo (la whitelist del token li rifiuta).
+  const { tipoImmagine, bytesDaDataUrl } = require('./iconaScheda');
+  if (!TIPI.has(tipoImmagine(bytesDaDataUrl(dataUrl)))) {
+    return { ok: false, frase: 'Questo formato non va bene per lo sfondo: usa una foto JPEG, PNG o WebP.' };
+  }
   const rif = await fuoriIncognito(() => Copie.conserva(dataUrl, { tetto: TETTO_BYTE }));
   const T = globalThis.SN_THEME_TOKENS;
-  if (!rif || !T.validate(TOKEN, rif)) {
-    return { ok: false, frase: Copie.eImmagine(dataUrl) || !rif
-      ? 'Non sono riuscito a salvare l\'immagine sul computer: riprova tra poco.'
-      : 'Questo formato non va bene per lo sfondo: usa una foto JPEG, PNG o WebP.' };
-  }
+  if (!rif || !T.validate(TOKEN, rif)) return { ok: false, frase: 'Non sono riuscito a salvare l\'immagine sul computer: riprova tra poco.' };
   const { applySettingsUpdate } = require('./impostazioniEffettive');
   const correnti = await globalThis.SN_STORAGE.getSettings();
   await applySettingsUpdate({ themeTokens: T.conModifica(correnti.themeTokens, { [TOKEN]: rif }) }, { scelta: true });
