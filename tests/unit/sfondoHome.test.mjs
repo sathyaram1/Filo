@@ -54,10 +54,8 @@ test('il ritocco dell\'immagine è quanto si vede, e nel registro dei cambi l\'i
   assert.equal(T.get('home.sfondo').ritocco, 'home.sfondo.opacita');
   assert.equal(T.get(T.get('home.sfondo').ritocco).type, 'opacity');
   const C = globalThis.SN_CAMBI;
-  const voce = C && typeof C.descrivi === 'function' ? C.descrivi('themeTokens.home.sfondo', undefined, RIF) : null;
-  const testo = JSON.stringify(voce || '');
-  if (voce) {
-    assert.doesNotMatch(testo, /icone/);
-    assert.match(testo, /un'immagine scelta/);
-  }
+  assert.equal(C.valore('themeTokens.home.sfondo', RIF), 'un\'immagine scelta');
+  assert.equal(C.valore('themeTokens.home.sfondo', ''), 'predefinito');
+  assert.equal(C.valore('themeTokens.accent', '#c0662f'), '#c0662f');
+  assert.match(C.voce('themeTokens.home.sfondo').nome, /immagine di sfondo della home/);
 });
