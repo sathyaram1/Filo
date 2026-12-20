@@ -298,8 +298,9 @@ function impostazioniPerWeb(settings, indirizzi = []) {
   if (own(out, 'blocklist')) out.blocklist = esclusiDelSito(out.blocklist, indirizzi);
   if (out.menuDelSito && own(out.menuDelSito, 'siti')) out.menuDelSito.siti = esclusiDelSito(out.menuDelSito.siti, indirizzi);
   // Un token delle sole pagine di Filo (l'immagine della home, #2649) non arriva ai siti: il suo nome è un segno di chi sei.
-  const T = globalThis.SN_THEME_TOKENS;
-  if (out.themeTokens && typeof out.themeTokens === 'object' && T) {
+  if (out.themeTokens && typeof out.themeTokens === 'object') {
+    if (!globalThis.SN_THEME_TOKENS) require('../../shared/themeTokens.js');
+    const T = globalThis.SN_THEME_TOKENS;
     out.themeTokens = Object.fromEntries(Object.entries(out.themeTokens).filter(([n]) => T.get(n) && !T.get(n).soloFilo));
   }
   return out;
