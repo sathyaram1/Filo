@@ -243,7 +243,7 @@
       if (seg.chiave === chiave || (!Array.isArray(t) && seg.chiave == null && seg.eti.textContent === t)) return;
       seg.chiave = chiave;
       seg.titolo = t;
-      if (Array.isArray(t)) conRiquadri(seg.eti, t); else seg.eti.textContent = t;
+      if (Array.isArray(t)) global.SN_FILO_ATTESA.scriviInRiga(seg.eti, t); else seg.eti.textContent = t;
       if (seg.nodo) seg.nodo.titolo(t);
     }
     const completa = (seg) => seg.voci.length > 0 && seg.voci.length >= seg.attese.size;
