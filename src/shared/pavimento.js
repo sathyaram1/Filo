@@ -589,8 +589,10 @@
                 // Il nome e quello che lo segue, o la parola subito prima («unlock code»).
                 const davanti = n ? /[\p{L}-]+\s*$/u.exec(etichetta.slice(0, n.index)) : null;
                 const sblocca = n && DI_SBLOCCO.test(`${davanti ? davanti[0] : ''}${etichetta.slice(n.index)}`);
-                if (!sblocca && (SIGLA_DI_UN_PIN.test(v) || SIGLA_DI_UN_MODELLO.test(v))) continue;
-                if (largo && !(chiave.apre || pin || sblocca)) continue;
+                if (!sblocca && (SIGLA_DI_UN_PIN.test(v) || SIGLA_DI_UN_MODELLO.test(v) || ESADECIMALE.test(v))) continue;
+                if (!sblocca && !pin && !forte && DA_COMPRARE.test(z.slice(m.index + m[0].length, m.index + m[0].length + 80))) continue;
+                if (largo && !(chiave.apre || pin || sblocca
+                  || (!parole && PAROLA_SCELTA.test(v) && DI_UNA_COSA.test(etichetta.slice(-120))))) continue;
               }
               if (largo && POI_UN_VALORE.test(z.slice(m.index + m[0].length, m.index + m[0].length + 60))) continue;
               if (nonApre && !(nome && entra)) continue;
