@@ -966,7 +966,6 @@
     'terza', 'nuovo', 'nuova', 'vecchio', 'vecchia', 'è', 'sono', 'era', 'se', 'non', 'va', 'funziona', 'prova', 'altrimenti',
     'and', 'or', 'then', 'also', 'maybe', 'perhaps', 'the', 'other', 'one', 'second', 'new', 'old', 'is', 'are', 'was', 'if',
     'try', 'otherwise', 'aussi', 'auch', 'vielleicht', 'también', 'tambien', 'também', 'tambem', 'też', 'tez', 'ook']);
-  const PREPOSIZIONE = /^(?:del|della|dello|dell|dei|degli|delle|di|da|per|of|for|on|du|de|des|von|vom)$/u;
   const soloLegami = (fra) => fra.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean)
     .every((w, k, a) => LEGANO.has(w) || (k > 0 && PREPOSIZIONE.test(a[k - 1])));
   const CHIUDE_ELENCO = new RegExp(`^["'»”)*_]{0,4}(?:[ \\t]*(?:$|[\\n.,;:!?)\\]/&]|[-–—][ \\t])|[ \\t]+${CONGIUNZIONE}(?![\\p{L}]))`, 'iu');
