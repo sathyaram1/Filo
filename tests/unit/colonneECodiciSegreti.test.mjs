@@ -37,6 +37,8 @@ test('la colonna segreta in prima posizione, o da sola, toglie i suoi valori', (
 test('senza la riga di separazione due celle con la password in testa restano una coppia nome-valore', () => {
   resta('| Password | gattonero |\n| Server | imap.esempio.it |', 'imap.esempio.it');
   resta('Password, poi premi invio\nciao, come stai', 'ciao');
+  resta('Password,Manager\nBitwarden,gratis', 'Bitwarden');
+  via('password,url\nGatto2024!,https://a.it', ['Gatto2024!']);
 });
 
 test('le colonne PIN e OTP si tolgono come in riga, in tabella e in CSV', () => {
