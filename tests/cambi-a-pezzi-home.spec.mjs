@@ -111,6 +111,17 @@ test('il segno «Cambi fatti» sulla bolla dell\'utente tiene il valore del mode
     await expect(bolla.locator('.dash-cambi-pop')).toBeVisible();
     await bolla.scrollIntoViewIfNeeded();
     await page.screenshot({ path: 'tests/.shots/cambi-a-pezzi-home-segno.png' });
+
+    // #2662.3: annullato dal riquadro del segno, il valore nel riquadro è barrato come il resto della frase.
+    const rigaPop = bolla.locator('.dash-cambi-pop .dash-cambi-riga').first();
+    await rigaPop.locator('.dash-cambi-annulla').click();
+    await expect(rigaPop).toHaveClass(/dash-cambi-annullato/, { timeout: 10_000 });
+    await expect(rigaPop.locator('.dash-cambi-annulla')).toHaveText('rifai');
+    const barrato = (sel) => rigaPop.locator(sel).first().evaluate((q) => getComputedStyle(q).textDecorationLine);
+    await expect.poll(() => barrato('.dash-cambi-frase')).toContain('line-through');
+    await expect.poll(() => barrato('.dash-altrui'), { message: 'il valore nel riquadro è barrato' }).toContain('line-through');
+    expect((await pezzi(rigaPop.locator('.dash-cambi-frase'))).dentro.join(' ')).toContain(VALORE);
+    await page.screenshot({ path: 'tests/.shots/cambi-a-pezzi-home-segno-annullato.png' });
   } finally {
     await ripristina(app);
   }
