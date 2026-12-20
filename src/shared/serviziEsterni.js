@@ -31,7 +31,7 @@
       occasione: 'a ogni funzione che usa un modello (chat e il classificatore della sua corsia veloce, spiegazioni, traduzione, correttore, voce, immagini), e quando scegli un modello o guardi il saldo della chiave; il listino dei prezzi per stimare il costo accanto ai modelli, senza chiave, al più ogni sei ore; quanto resta della settimana sulla chiave di Filo, all’avvio, all’azzeramento e dopo le chiamate fatte con lei, al più una volta ogni mezzo minuto',
       riceve: 'quello che serve alla funzione per rispondere: testo, immagini o audio, con la chiave dei crediti di Filo o la tua',
       frase: 'passa da OpenRouter',
-      dove: ['src/main/services/providers/openrouter.js', 'src/main/services/handlers/ai.js', 'src/pages/options/options.js', 'src/main/services/costoModelli.js', 'src/main/services/limiteSettimanaleMain.js'],
+      dove: ['src/main/services/providers/openrouter.js', 'src/main/services/handlers/ai.js', 'src/shared/modelCaps.js', 'src/main/services/costoModelli.js', 'src/main/services/limiteSettimanaleMain.js'],
     },
     {
       id: 'identita-anonima', nome: 'Firebase, per l’identità dell’installazione',
