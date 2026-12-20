@@ -480,6 +480,7 @@ test('in italiano e in inglese il numero di un pacco detto col possessivo e i co
     'Il codice del mio pacco è 482913', 'The code of my parcel is 482913', 'Il codice ISTAT è 058091', 'The NAICS code is 541511',
     'Il codice del tuo pacco: 482913', 'Il codice della mia spedizione è 482913', 'Il codice dei miei pacchi è 482913',
     'The code of the parcel is 482913', 'The code of your parcel: 482913', 'The code for my parcel is 482913',
+    'The code of my order is 482913',
     'Il codice del mio corso è 4829', 'Codice ISTAT: 058091', 'NAICS code: 541511', 'The SIC code is 7372', 'Il codice HS è 851713',
   ]) assert.equal(P.oscura(t), t, t);
   // Quello che si apre, si sblocca o entra in un conto resta un segreto anche col possessivo; i servizi con una sigla pure.
