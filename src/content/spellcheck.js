@@ -246,7 +246,6 @@
   function lingueDelCampo(testo) {
     const s = String(testo ?? '');
     if (ultimeLingue.testo === s) return ultimeLingue.tratti;
-    console.log('LINGUE', s.slice(-20), new Error().stack.split('\n').slice(2, 6).join(' | '));
     let pagina = '';
     try { pagina = document.documentElement.lang || ''; } catch (_) {}
     const tratti = R().lingueDelTesto(s, { sbagliate: sbagliateNelDizionario, pagina });
