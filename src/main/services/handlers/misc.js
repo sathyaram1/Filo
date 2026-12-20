@@ -8,6 +8,7 @@ const { avvisoNellaFinestra, avvisoQuandoPronta } = require('../avvisoFinestra')
 const { luogoDownload } = require('../contatoriFinestra');
 const Rimessa = require('../segnalazioneRimessa');
 const Foto = require('../fotoDellaPagina');
+const Contagocce = require('../../contagocce');
 const Mittente = require('../feedbackMittente');
 const Diagnosi = require('../diagnosiFeedback');
 // L'identità da allegare a un invio che il server limita per identità: la
