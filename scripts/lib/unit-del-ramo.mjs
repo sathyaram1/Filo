@@ -1,6 +1,6 @@
-// Gli unit rossi che il ramo porta sulla fusione con main, visti da finish:check, per la critica che la registra (#3357):
-// il server non lascia passare né mettere da parte una verifica che il cancello rifiuterebbe. Solo nomi di test, in
-// forma chiusa; vale per il commit provato o per uno che aggiunge solo prove del giro. Regole: tests/unit/unitDelRamo.test.mjs.
+// Gli unit rossi del ramo in finish:check: come si giudicano (sul ramo, sulla fusione, su GitHub) e il registro per la
+// critica (#3357), che il server non lascia passare né mettere da parte se il cancello la rifiuterebbe. Solo nomi di test,
+// in forma chiusa. Regole: tests/unit/unitDelRamo.test.mjs, tests/unit/finishUnitLontane.test.mjs.
 
 import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
