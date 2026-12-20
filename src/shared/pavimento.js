@@ -957,6 +957,10 @@
   // posto di un valore ma non lo è; così il nome di un tipo («password: str», «password: string»).
   const CODICE_SORGENTE = /^(?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+(?:\(\))?|[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\(.*)$/;
   const NOME_DI_TIPO = /^(?:str|string|int|integer|bool|boolean|number|bytes|any|object|char|varchar|text|unknown|void)(?:\[\])?$/i;
+  // Un interruttore («password: off», la cella «off» sotto «db_password») non è il valore di una password: in riga, in
+  // cella, in colonna e nelle chiavi, un elenco solo.
+  const INTERRUTTORI = 'true|false|yes|no|on|off';
+  const INTERRUTTORE = new RegExp(`^(?:${INTERRUTTORI})$`, 'i');
   // Un indirizzo o un'email sotto «Reset your password:» ha la forma di una password ma è il link per cambiarla.
   const INDIRIZZO_O_EMAIL = global.SN_GUARDIANO_STATICO.indirizzoOEmail;
   function formaVicina(pezzo) {
