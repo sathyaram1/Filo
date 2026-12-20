@@ -461,7 +461,7 @@ test('giro vero, rifatto da capo: si riparte da main anche coi tentativi di prim
   const base = cartellaTemporanea('filo-ripartenza-');
   const { srv, mondo, port } = await fintoServer({ daCapo: { atMs: Date.parse('2026-11-27T10:00:00Z') } });
   try {
-    const { casa, main } = scena(base, { ruoli: true });
+    const { origin, casa, main } = scena(base, { ruoli: true });
     const vecchio = tentativo(casa, ramo('20261020T090000Z'), main, 3);
     const r = await giro(casa, port);
     assert.equal(r.json && r.json.role, 'new-work', `il giro lavora (uscita ${r.code}): ${r.se}`);
