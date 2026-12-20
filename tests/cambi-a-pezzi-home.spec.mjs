@@ -96,7 +96,7 @@ test('il segno «Cambi fatti» sulla bolla dell\'utente tiene il valore del mode
       const p = await pezzi(frase);
       expect(p.fuori, quando).toMatch(/^modello per «[^»]+»: /);
       expect(p.fuori, quando).not.toMatch(/controllato|fornitore-nuovo/);
-      expect(p.filo, quando).toBe('3px');
+      expect(p.filo, `${quando} ${JSON.stringify(p)}`).toBe('3px');
     };
     await guarda('con la frase arrivata con l\'azione');
     // La rilettura dal main sostituisce la frase: i pezzi arrivano con lei.
