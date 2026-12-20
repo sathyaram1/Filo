@@ -26,12 +26,20 @@
 
   const parti = (nome) => String(nome).split(/[_.:\s-]+|(?<=[a-z0-9])(?=[A-Z])/).filter(Boolean).map((p) => p.toLowerCase());
 
+  const dovePassword = (p) => p.findIndex((x) => PAROLA_CHIAVE.test(x.replace(/\d+$/, '')) || /(?:password|passwd|passphrase)\d*$/.test(x));
+  // Una parola dopo il nome della password ne descrive una proprietà («Password length», «password_hint»).
+  function descrive(nome) {
+    const p = parti(nome);
+    const pw = dovePassword(p);
+    return pw >= 0 && p.slice(pw + 1).some((x) => DESCRIVE_PASSWORD.test(x));
+  }
+
   function tipoDiNome(nome) {
     const p = parti(nome);
-    const pw = p.findIndex((x) => PAROLA_CHIAVE.test(x.replace(/\d+$/, '')) || /(?:password|passwd|passphrase)\d*$/.test(x));
+    const pw = dovePassword(p);
     const dopo = p.slice(pw + 1);
     const password = pw >= 0 && (/^pass\d*$/.test(p[pw]) ? dopo.every((x) => DOPO_PASS.test(x))
-      : !dopo.some((x) => DESCRIVE_PASSWORD.test(x)) && !(/^pwd\d*$/.test(p[pw]) && dopo.some((x) => NON_DI_PWD.test(x))));
+      : !descrive(nome) && !(/^pwd\d*$/.test(p[pw]) && dopo.some((x) => NON_DI_PWD.test(x))));
     if (password) return 'password';
     if (p.some((x, i) => /^(?:secrets?|tokens?|credentials?)$/.test(x) || /(?:secret|token|apikey)$/.test(x)
       || (/^keys?$/.test(x) && i > 0 && QUALIFICA_CHIAVE.test(p[i - 1])))) return 'segreto';
