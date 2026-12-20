@@ -552,6 +552,11 @@
     }
     return out;
   }
+  const numeroDAltro = (fra) => {
+    if (!global.SN_PAVIMENTO && typeof require === 'function') { try { require('./pavimento.js'); } catch (_) { /* resta senza */ } }
+    const P = global.SN_PAVIMENTO;
+    return !!P && typeof P.numeroDAltro === 'function' && P.numeroDAltro(fra);
+  };
   // `spiega(parole, k)`: la parola k della frase spiega la password («va cambiata ogni 90 giorni») e, di sole lettere, non
   // è il valore. Chi toglie il testo (correttoreRiservati.js) la passa; chi lo confronta con un URL no.
   function segretiDetti(testo, { spiega = null } = {}) {
@@ -561,9 +566,15 @@
         const da = m.index + m[0].length;
         const coda = fineFrase(testo.slice(da, da + 200));
         const parole = coda.split(FRA_PAROLE).filter(Boolean).slice(0, PAROLE_DOPO);
+        let dove = 0;
         for (const [k, w] of parole.entries()) {
           const t = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
           const cifre = /\d/.test(t);
+          const at = coda.indexOf(w, dove);
+          dove = at + w.length;
+          // Dopo il nome del codice, un soggetto nuovo col suo verbo parla d'altro («il pin è giusto e la pagina è 2048»):
+          // la regola è del pavimento, la stessa per i modelli.
+          if (soloCifre && cifre && numeroDAltro(coda.slice(0, at))) break;
           const spiegata = !cifre && !!spiega && !!spiega(parole, k);
           if (cifre ? soloAlnum(t).length < 4 : (soloCifre || spiegata || t.length < MIN_TOKEN || RIEMPITIVI.has(t))) continue;
           out.push({ valore: t, regola: cifre ? 'codice' : 'password' });

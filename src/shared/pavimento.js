@@ -147,6 +147,23 @@
   const NOME_CODICE = new RegExp(NOMI_DEL_CODICE, 'i');
   const SEGNO_FORTE = /\b(?:verific\w*|verif(?:y|ied|ies|ication)\w*|autorizz\w*|authori[sz]\w*|autentic\w*|authentic\w*|sblocc\w*|unlock\w*|acced\w*|accesso|access|log-?in|log\s+in|sign-?in|sign\s+in|monouso|one-?time|usa\s+e\s+getta|otp|passcode|2fa|mfa|v[ée]rif\w*|verifizier\w*|acc[èe]s|acceso|acesso|connexion|zugang\w*|anmeld\w*|best[äa]tig\w*|toegang\w*|inlog\w*|dost[ęe]p\w*)\b/i;
   const NON_APRE = /\b(?:client[ei]|customer|client|ordin[ei]|orders?|prenotazion[ei]|booking|reservation|pratica|scont[oi]|discount|promo\w*|coupon|fiscale|postale|postal|zip|cap|prodott[oi]|products?|articol[oi]|items?|sku|tracking|spedizion[ei]|shipp?(?:ing|ment)|fattur[ae]|invoices?|riferimento|reference|tribut[oi]|civile|penale|strada|procedura|error[ei]?|errors?|status|http|abi|cab|ateco|ean|isbn|iban|swift|bic|ticket|bigliett[oi]|vol[oi]|flights?|ricetta|esenzione|destinatario|sdi|cig|cup|colore|colou?r|sorgente|source|paese|country|comune|catastale|matricola|tessera|socio|membro|member|telefono|phone|tel|numero\s+verde|chiam\w*|call|commandes?|pedidos?|encomendas?|bestellung\w*|zam[óo]wieni\w*|bestelling\w*|factures?|facturas?|faturas?|rechnung\w*|faktur\w*|produits?|articles?|productos?|produtos?|produkt\w*|erreurs?|erros?|fehler\w*|b[łl][ęe]d\w*|suivi|seguimiento|rastreo|rastreamento|sendungsverfolgung|r[ée]servations?|reservas?|reservierung\w*|buchung\w*|rezerwac\w*|boeking\w*|r[ée]duction|descuentos?|descontos?|rabatt\w*|rabat\w*|remise|gutschein\w*|cup[óo]n|cupom|pocztow\w*|postleitzahl|couleurs?|farbe|kolor\w*|barres|barras|barcode|kreskow\w*|kunde\w*|klient\w*|clientes?|banques?|guichets?|communes?|douan\w*|[ée]?tablissements?|pays|pa[íi]s|kraj\w*|naf|ape|insee|siret|siren|cpv|uai|cnae|nace|cip|iata|upc|gtin)\b/i;
+  // Le carte che non pagano e non sbloccano niente: il loro codice serve a compilare un modulo o a raccogliere punti, e
+  // un PIN detto per nome resta un PIN (#2678.28). Si riconosce la carta che paga, non l'elenco delle altre (#3346):
+  // «la carta», «la carta di credito», «la carta Revolut», «la carta di mia madre» pagano; «la carta Coop» no.
+  const CHE_PAGA = '(?:(?:di\\s+(?:credito|debito|pagamento)|bancomat|contactless|prima|altr[ae]|regalo|che|con|è|e|ed|o|non|ha|mi|ti|ci'
+    + '|si|ora|adesso|sempre|ancora|quando|se|ma|visa|maestro|amex|postepay|revolut|n26|hype|paypal|satispay|intesa|unicredit|fineco|bnl'
+    + '|bper|ing|widiba|mediolanum|credem|nexi|cartasi|diners|discover|jcb|unionpay|bpm|mps|poste|cr[ée]dit|debit)(?![\\p{L}\\p{N}])'
+    + '|prepagat|bancari|ricaricabil|virtual|fisic|nuov|vecchi|attual|principal|solit|stess|second|master|american|per\\s+(?:pagar|prelev)'
+    + '|(?:di|del|della|dello)\\s+(?:(?:mi[oa]|tu[oa]|su[oa]|banca|conto|mamma|madre|padre|moglie|marito|zi[oa])(?![\\p{L}])|nostr|vostr'
+    + '|lor|pap|figli|nonn|fratell|sorell|compagn|ragazz|amic)'
+    // Il verbo dopo la carta non è il suo nome («Le code de ma carte est 4829»); la carta francese che paga.
+    + `|${VERBO}(?![\\p{L}])|de\\s+(?:cr[ée]dit|d[ée]bit|paiement)|bancaire|bleue)`;
+  const CARTA_CHE_NON_PAGA_IT = new RegExp(`\\bcart[ae]\\s+(?!${CHE_PAGA})(?:d['’]\\s*\\p{L}|(?:di|del|della|dello|dei|delle|degli|da|per)\\s+\\p{L}|\\p{L}{2,})`, 'iu');
+  // «la carta di Marco» è di una persona: paga.
+  const CARTA_DI_QUALCUNO = /\b[Cc]art[ae]\s+(?:di|del)\s+\p{Lu}\p{Ll}/u;
+  const CARTA_CHE_NON_PAGA_EN = /\b(?:id|identity|loyalty|fidelity|playing|boarding|library|student|membership|rewards?|loyalty|fuel|club)\s+cards?\b/i;
+  const cartaCheNonPaga = (t) => CARTA_CHE_NON_PAGA_EN.test(t) || (CARTA_CHE_NON_PAGA_IT.test(t) && !CARTA_DI_QUALCUNO.test(t));
+  const nonApreLa = (t) => NON_APRE.test(t) || cartaCheNonPaga(t);
   // Il codice di fabbrica è scritto sul manuale: non apre niente di nessuno, nemmeno quando è un PIN.
   const PREDEFINITO = /\b(?:predefinit\w*|default|factory|fabbrica)\b/i;
   const INTRODOTTO = /\b(?:use|usa|utilizza|inserisci|immetti|digita|enter|type)\s+$/i;
@@ -274,12 +291,9 @@
     + `(?:\\s+(?:(?:unlock|lock|screen|access)\\s+)?|-)?${NOME_SBLOCCO})`;
   const DEL_MIO_APPARECCHIO = new RegExp(`(?<![\\p{L}])(?:${NUCLEO_COL_NOME}${DOPO_APPARECCHIO}${CHIUDE_VERO}|${NUCLEO}${CHIUDE_CORPO})\\s*$`, 'iu');
   const NON_UN_PREZZO = '(?![\\d\\p{L}]|\\s?(?:€|%|euro\\b|eur\\b|usd\\b|\\$))';
-  // Il codice che sblocca può avere lettere ed essere corto come un PIN («Il pin è 48A9», «Mela77», #1403.91), e i
-  // simboli di una password («M3l@77!»): intero, come la password con lo stesso valore. Il punto no: chiude la frase.
-  const SIMBOLI_CODICE = '!@#$%^&*+?~_\\-';
-  // Gli sguardi avanti hanno la misura del codice: senza, una riga di soli simboli costava secondi.
-  const CON_LETTERE = `(?=[\\p{L}\\p{N}${SIMBOLI_CODICE}]{0,31}\\p{N})(?=[\\p{L}\\p{N}${SIMBOLI_CODICE}]{0,31}\\p{L})[\\p{L}\\p{N}]`
-    + `[\\p{L}\\p{N}${SIMBOLI_CODICE}]{3,31}(?<![?_\\-])`;
+  // Il codice con le lettere è una forma del guardiano, la stessa del suo elenco: intero, come la password con lo stesso
+  // valore. Il punto no: chiude la frase.
+  const CON_LETTERE = global.SN_GUARDIANO_STATICO.CON_LETTERE;
   const PIN_O_LETTERE = `(${CIFRE_PIN}|${CON_LETTERE})`;
   // Il numero prima del nome: «4829 è il codice del mio telefono», «4829 is my phone code».
   const DOPO_IL_NUMERO = new RegExp(`^\\s*(?:[:=-]\\s*)?${VERBO_SBLOCCO}\\s+(?:(?:il|lo|la|the|le|el|o|der|de|het)\\s+)?${NUCLEO}(?![\\p{L}])`, 'iu');
@@ -348,7 +362,8 @@
   const UN_SBLOCCABILE = new RegExp(`(?<![\\p{L}])${SBLOCCABILE}(?![\\p{L}])`, 'giu');
   const etichettaSbloccabile = (coda) => {
     const m = ETICHETTA_SBLOCCABILE.exec(coda);
-    return !!m && !NON_APRE.test(m[0].replace(UN_SBLOCCABILE, ' ')) && !PREDEFINITO.test(m[0]) && nomeSenzaUnAltroDavanti(coda, m);
+    return !!m && !NON_APRE.test(m[0].replace(UN_SBLOCCABILE, ' ')) && !cartaCheNonPaga(m[0]) && !PREDEFINITO.test(m[0])
+      && nomeSenzaUnAltroDavanti(coda, m);
   };
   // Il nome del codice nell'etichetta prima del numero: quello che segue l'ultimo «codice», o la parola prima di «code».
   const nomeDelCodice = (prima) => {
@@ -386,11 +401,12 @@
   };
   // Il valore sulla riga sotto si cerca solo per un codice che non ha già il suo numero sulla sua riga, dopo di lui:
   // in «Codice evento | 739204» la riga sotto è un altro dato. Un pezzo di telefono o un anno non sono il suo numero.
-  const haGiaIlNumero = (resto) => [...resto.matchAll(FORMA_CODICE)].some((m) => {
+  const numeroVero = (resto, m) => {
     if (!m[2] && ANNO.test(m[4])) return false;
-    const prima = resto.slice(0, m.index);
+    const prima = resto.slice(Math.max(0, m.index - 80), m.index);
     return !/(?:\+|\d)[ .]?$/.test(prima) && !FINE_DI_UN_NUMERO.test(prima);
-  });
+  };
+  const haGiaIlNumero = (resto) => [...resto.matchAll(FORMA_CODICE)].some((m) => numeroVero(resto, m));
   // Il posto del codice, come quello della password: subito dopo il suo nome («Inserisci il codice 615204»), dopo il
   // separatore o il verbo che chiude l'etichetta («Telegram code: 48291», «il codice per autorizzare l'operazione è …»),
   // dopo un'etichetta breve in testa («Codice OTP 482913»), prima di «è il tuo codice», da solo in testa alla riga o alla
@@ -417,14 +433,21 @@
   // Il primo verbo chiude il nome del codice, anche quello di cambio: in «il pin è giusto e la pagina diventa 2048» o «il
   // pin non funziona e il prezzo diventa 4821» il numero è d'altro, salvo che il nuovo soggetto sia una cosa che si apre (#2714).
   const UN_VERBO_PRIMA = new RegExp(`(?<![\\p{L}\\p{N}])${VERBO}(?![\\p{L}\\p{N}])`, 'iu');
-  const UN_ALTRO_SOGGETTO = new RegExp(`(?:,|\\s(?:e|ed|ma|and|but))\\s+(?:il|lo|la|l['’]|i|gli|le|un[oa]?|the|an?|my|your|his|her|its)\\s*`
-    + `(?!${global.SN_GUARDIANO_STATICO.ALTRO_SEGRETO})[\\p{L}-]+\\s*$`, 'iu');
+  // Anche dopo «mentre», «però», «perché», «quindi» (#3346); «il nuovo», «l'altro» sono ancora il codice: non chiudono.
+  const LEGA_UN_SOGGETTO = '(?:e|ed|ma|mentre|però|pero|perché|perche|poiché|poiche|quindi|poi|invece|and|but|while|whereas|because|since|so)';
+  const LO_STESSO_CODICE = global.SN_GUARDIANO_STATICO.LO_STESSO_CODICE;
+  const UN_ALTRO_SOGGETTO = new RegExp(`(?:,(?:\\s+${LEGA_UN_SOGGETTO})?|\\s${LEGA_UN_SOGGETTO})\\s+(?:il|lo|la|l['’]|i|gli|le|un[oa]?|the|an?|my|your|his|her|its)\\s*`
+    + `(?!${global.SN_GUARDIANO_STATICO.ALTRO_SEGRETO}|${LO_STESSO_CODICE})[\\p{L}-]+\\s*$`, 'iu');
+  // Anche con un numero in mezzo, se il soggetto nuovo c'è: «il pin è cambiato 2 volte e il conto è 4500» (#2678.8).
+  // Una regola sola: la legge anche il correttore (urlExfil.js, segretiDetti), dal nome del codice al numero.
   const chiusoPrima = (fra) => {
     const fine = CHIUDE_CHI_ENTRA.exec(fra);
-    if (!fine || /\d/.test(fra)) return false;
+    if (!fine) return false;
     const testa = fra.slice(0, fine.index);
     if (DOPO_CHE_SI_APRE.test(testa)) return false;
-    return UN_VERBO_PRIMA.test(testa) || UN_ALTRO_SOGGETTO.test(testa);
+    const nuovo = UN_ALTRO_SOGGETTO.test(testa);
+    if (/\d/.test(fra) && !nuovo) return false;
+    return nuovo || UN_VERBO_PRIMA.test(testa);
   };
   const NOME_POLACCO = /^(?:kod|tajn)/i;
   const FRASE_POLACCA = new RegExp(SEGNO_POLACCO, 'i');
@@ -436,13 +459,15 @@
   const RELATIVA = /^\s*,\s*(?:den|die|das|der|dem|welche[nmrs]?|che|which|that|que|qui|kt[óo]r\p{L}*)\s[^,;!?\n\d]{1,40},/iu;
   const SENZA_VIRGOLETTA = new RegExp(`(?:${INTORNO_APERTE}[ \\t]*)+$`);
   const DOPO_VIRGOLETTA = new RegExp(`^(?:[ \\t]*${INTORNO_CHIUSE})+`);
-  // `risposta`: la riga sotto, dopo chi scrive (`testa`). Sotto chi chiede il codice vale ogni punto del messaggio,
-  // come per la password («Luc: è sempre 4821», #2692); sotto una riga che lo nomina e basta, solo la testa.
+  // `risposta`: la riga sotto, dopo chi scrive (`testa`). Sotto chi chiede il codice vale il numero che il messaggio
+  // presenta («Luc: è sempre 4821», #2692; non «ho pagato 2500», #2692.3); sotto una riga che lo nomina e basta, la testa.
   function alPostoDelCodice(z, m, inTesta, forte, risposta, entra) {
     const prima = z.slice(0, m.index).replace(SENZA_VIRGOLETTA, '');
     if (inTesta) {
       if (!risposta) return !prima.trim();
-      return m.index >= risposta.testa && (risposta.chiesto || !prima.slice(risposta.testa).trim());
+      if (m.index < risposta.testa) return false;
+      const R = riservati();
+      return risposta.chiesto ? !!R && R.presentaIlNumero(prima.slice(risposta.testa)) : !prima.slice(risposta.testa).trim();
     }
     if (PRIMA_DEL_NOME.test(z.slice(m.index + m[0].length).replace(DOPO_VIRGOLETTA, ''))) return true;
     const da = Math.max(0, prima.length - CODA);
@@ -476,7 +501,44 @@
   // conta solo al posto del codice, come i numeri, e col nome del codice nella frase.
   const CODICE_ALFANUMERICO = /(?<![\w./:-])(?:(?=[A-Z]*\d)(?=\d*[A-Z])[A-Z0-9]{5,10}|[A-Z]{4}-[A-Z]{4})(?![\w/-])/g;
   // Lo sblocco con le lettere (CON_LETTERE) solo dove il nome dice il PIN, lo sblocco o l'entrare.
-  const CODICE_CON_LETTERE = new RegExp(`(?<![\\p{L}\\p{N}./:@_-])${CON_LETTERE}(?![\\p{L}\\p{N}/@_-]|\\.[\\p{L}\\p{N}])`, 'gu');
+  // La barra fra due codici è un elenco («Lime22/Mora11», #1403.147), non un percorso: dopo, un codice solo.
+  const CODICE_CON_LETTERE = new RegExp(`(?<![\\p{L}\\p{N}./:@_-])${CON_LETTERE}(?![\\p{L}\\p{N}@_-]|\\.[\\p{L}\\p{N}]`
+    + `|/(?!${CON_LETTERE}(?![\\p{L}\\p{N}/@_.-])))`, 'gu');
+  // Le parole attaccate di una password («MelaVerde», «GattoNero»), dove il nome dice il PIN, lo sblocco o l'entrare:
+  // «Il pin del telefono è sbagliato» resta.
+  const LETTERE_ATTACCATE = /(?<![\p{L}\p{N}./:@_-])\p{Lu}?\p{Ll}{2,}(?:\p{Lu}\p{Ll}{2,})+(?![\p{L}\p{N}/@_-]|\.[\p{L}\p{N}])/gu;
+  // Il codice con le lettere di una cosa propria, qualunque nome abbia («del mio Kindle», «dello Zenfone», «del Samsung di
+  // mia madre», #1403.147), come le cifre; con la forma di una parola scelta («Mela77»), non di una sigla («82H8»).
+  const DI_UNA_COSA = new RegExp(`(?<![\\p{L}])${NOME_SBLOCCO}\\s+(?:${LEGAME_SBLOCCO}\\s+|(?:dell|d)['’]\\s*)(?:${POSSESSIVO}\\s+)?`
+    + `\\p{L}[\\p{L}\\p{N}-]*(?:\\s+[\\p{L}\\p{N}][\\p{L}\\p{N}-]*){0,2}${DI_QUALCUNO}(?:${CHIUDE_VERO}|\\s*\\?)\\s*$`, 'iu');
+  const PAROLA_SCELTA = /^\p{L}\p{Ll}{2,}/u;
+  // Il codice con le lettere di un apparecchio detto in ogni forma, anche senza possessivo e con le parole attaccate:
+  // «My Kindle code is Mela77», «Codice Kindle: Mela77», «Kindle: codice Mela77», «del Garmin è MelaVerde» (#3346).
+  const ALTRI_APPARECCHI = '(?:kindle|kobo|e-?reader|ebook|garmin|fitbit|amazfit|smartwatch|watch|orologi[oi]|console|playstation|ps[345]'
+    + '|xbox|nintendo|switch|tv|televisor[ei]|router|modem)';
+  const COSA_COL_CODICE = `(?:${IL_MIO}|${ALTRI_APPARECCHI})(?![\\p{L}])`;
+  const CODICE_DI_UNA_COSA = new RegExp(`(?<![\\p{L}])(?:${NOME_SBLOCCO}\\s+(?:${LEGAME_SBLOCCO}\\s+|(?:dell|d)['’]\\s*)*(?:${POSSESSIVO}\\s+)?`
+    + `${COSA_COL_CODICE}${DOPO_SBLOCCABILE}|(?:${POSSESSIVO}\\s+)?${COSA_COL_CODICE}(?:\\s+[\\p{L}\\p{N}-]+)?\\s+${NOME_SBLOCCO}`
+    + `|${COSA_COL_CODICE}\\s*[:–-]\\s*${NOME_SBLOCCO})(?:${CHIUDE_VERO})?\\s*$`, 'iu');
+  // Il modello che si vuole comprare o un codice d'errore non aprono niente: «Il codice del mio Lenovo è 82H8, che RAM
+  // compro?», «Il codice del mio Windows è 0x80070005».
+  const DA_COMPRARE = /^["»”']?\s*[,;:.]?\s*(?:che|quale|quali|qual|cosa|which|what|welche\p{L}*|quel\p{L}*|qu[ée])\s+(?:[\p{L}-]+\s+){0,2}?(?:compr\p{L}*|acquist\p{L}*|prend\p{L}*|serv\p{L}*|va|vanno|cerc\p{L}*|buy|need|fits?|get|order|ordin\p{L}*|kauf\p{L}*|achet\p{L}*)(?![\p{L}])/iu;
+  // Il ricambio o l'acquisto detto con qualunque parola, prima della frase o dopo il valore, anche nella frase dopo
+  // («82H8. Che RAM compro?», «Che RAM compro? Il codice del mio Lenovo è 82H8», #3346); l'etichetta non conta.
+  const PER_UN_ACQUISTO = /(?<![\p{L}])(?:ram|memori[ae]|ssd|hdd|disco|cover|custodi[ae]|pellicol[ae]|vetro\s+temperato|batteri[ae]|caricator[ei]|alimentator[ei]|driver|ricambi[oi]?|compatibil\p{L}*|compr\p{L}*|acquist\p{L}*|usat[oa]|chargers?|batter(?:y|ies)|buy|purchase|spare|replacement)(?![\p{L}])/iu;
+  // «Il codice modello del mio iPhone è A2633»: l'etichetta dice la sigla, non lo sblocco.
+  const ETICHETTA_DI_UNA_SIGLA = /(?<![\p{L}])(?:modell[oi]|models?|prodott[oi]|products?|articol[oi]|seriale|serial|sku)(?![\p{L}])/iu;
+  // Il PIN e il PUK detti per nome non sono mai una sigla da comprare (#3346).
+  const DICE_IL_PIN = new RegExp(`^(?:pin|puk|${NOMI_DEL_PIN})`, 'i');
+  // Così il codice del telefono o del computer detti per nome comune: la sigla si dice con la marca («del mio Lenovo»).
+  const UN_APPARECCHIO_COMUNE = /(?<![\p{L}-])(?:telefon\p{L}*|cellular\p{L}*|smartphone|phone|tablet|computer|pc)(?![\p{L}])/iu;
+  const perUnAcquisto = (riga, dove, z, m) => {
+    const dopo = z.slice(m.index + m[0].length);
+    if (DA_COMPRARE.test(dopo.slice(0, 80))) return true;
+    const fine = (dove < 0 ? 0 : dove) + m.index + m[0].length;
+    return PER_UN_ACQUISTO.test(riga.slice(fine, fine + 160)) || (dove > 0 && PER_UN_ACQUISTO.test(riga.slice(Math.max(0, dove - 160), dove)));
+  };
+  const ESADECIMALE = /^0x[0-9a-f]+$/i;
   // Il blocco schermo di Android («codice di blocco schermo», «schermata di blocco») è lo stesso sblocco.
   // «Il codice del blocco try» è un pezzo di programma: il blocco conta col «di» o con lo schermo.
   const DI_SBLOCCO = new RegExp(`(?<![\\p{L}])(?:${SBLOCCA}|di\\s+blocco|blocco\\s+(?:dello\\s+)?schermo|schermata|lock|screen)(?![\\p{L}])`
@@ -492,11 +554,41 @@
   // La risposta sotto chi chiede il codice può essere quello con le lettere («Mela77»): la cerca la stessa forma.
   const UN_CON_LETTERE = new RegExp(CODICE_CON_LETTERE.source, 'u');
   const haUnCodice = (z, nome) => UN_CODICE.test(z) || (nome && (UN_ALFANUMERICO.test(z) || UN_CON_LETTERE.test(z)));
-  // I messaggi sotto la domanda che si saltano cercando la risposta: in chat ne passano parecchi senza numero.
+  // I messaggi d'altri sotto la domanda che si saltano cercando la risposta: in chat ne passano parecchi senza numero.
   const RIGHE_SALTATE = 8;
+  // I solleciti di chi chiede hanno un tetto largo solo perché un testo di sole domande resti lineare.
+  const RIGHE_DI_CHI_CHIEDE = 60;
+  // Sotto chi chiede il codice la risposta è il primo messaggio d'altri con un numero, come per la password: i solleciti
+  // di chi chiede (quanti siano), i messaggi senza numero e l'intestazione di Telegram si saltano (#2692). Una lettura
+  // sola per i modelli e per il correttore (riservatiNelTesto.js, #3346): { j, testa } o null.
+  function rispostaSotto(righe, i, chiesto, nome) {
+    const R = riservati();
+    const chi = R ? R.parlaInChat(righe[i]) : null;
+    for (let j = i + 1, vuote = 0, saltate = 0, sue = 0; j < righe.length && vuote <= 2 && saltate <= RIGHE_SALTATE
+      && sue <= RIGHE_DI_CHI_CHIEDE; j++) {
+      if (!righe[j].trim()) { vuote++; continue; }
+      vuote = 0;
+      if (chiesto && R.domandaSuAltro(righe[j])) return null;
+      const parla = R ? R.parlaInChat(righe[j]) : null;
+      if (chi && parla && parla.chi === chi.chi) { sue++; continue; }
+      if (chiesto && !haUnCodice(parla ? parla.resto : righe[j], nome)) { saltate++; continue; }
+      return { j, testa: parla ? righe[j].length - parla.resto.length : 0 };
+    }
+    return null;
+  }
   function codiciVicini(s, out) {
     const righe = s.split('\n');
+    const R = riservati();
     for (let i = 0; i < righe.length; i++) {
+      // Chiesto e numeri della riga si leggono una volta per riga: per ogni frase rileggevano la riga intera, e una riga
+      // lunga di frasi sul codice fermava Filo per secondi (#2692.3).
+      let chiesto = null;
+      let numeri = null;
+      const numeroDa = (da) => {
+        if (!numeri) numeri = [...righe[i].matchAll(FORMA_CODICE)].filter((m) => numeroVero(righe[i], m)).map((m) => m.index);
+        return numeri.some((k) => k >= da);
+      };
+      let cerca = 0;
       const celle = righe[i].split(/[|\t]/);
       for (let c = 0; c < celle.length; c++) {
         // Il punto di un'abbreviazione non chiude la frase: «Codice sblocco tel. Mela77».
@@ -512,37 +604,31 @@
           const zona = [{ z: frase, inTesta: false }];
           const ultima = f === pezzi.length - 1;
           if (ultima && c + 1 < celle.length && !haGiaIlNumero(frase)) zona.push({ z: celle[c + 1], inTesta: true });
-          const dove = righe[i].indexOf(frase);
-          const R = riservati();
-          const chiesto = !!R && R.chiede(righe[i]);
-          if ((chiesto || righe[i].trim().length <= 80) && !haGiaIlNumero(righe[i].slice(dove < 0 ? 0 : dove))) {
-            // Sotto chi chiede il codice la risposta è il primo messaggio con un numero, come per la password: i solleciti
-            // di chi chiede, i messaggi senza numero e l'intestazione di Telegram si saltano (#2692).
-            const chi = R ? R.parlaInChat(righe[i]) : null;
-            for (let j = i + 1, vuote = 0, saltate = 0; j < righe.length && vuote <= 2 && saltate <= RIGHE_SALTATE; j++) {
-              if (!righe[j].trim()) { vuote++; continue; }
-              vuote = 0;
-              const parla = R ? R.parlaInChat(righe[j]) : null;
-              if (chi && parla && parla.chi === chi.chi) { saltate++; continue; }
-              if (chiesto && !haUnCodice(parla ? parla.resto : righe[j], nome)) { saltate++; continue; }
-              zona.push({ z: righe[j], inTesta: true, risposta: { chiesto, testa: parla ? righe[j].length - parla.resto.length : 0 } });
-              break;
-            }
+          const dove = righe[i].indexOf(frase, cerca);
+          if (dove >= 0) cerca = dove + frase.length;
+          if (chiesto === null) chiesto = !!R && R.chiede(righe[i]);
+          if ((chiesto || righe[i].trim().length <= 80) && !numeroDa(dove < 0 ? 0 : dove)) {
+            const r = rispostaSotto(righe, i, chiesto, nome);
+            if (r) zona.push({ z: righe[r.j], inTesta: true, risposta: { chiesto, testa: r.testa } });
           }
           for (const { z, inTesta, risposta } of zona) {
             const predefinito = PREDEFINITO.test(`${frase} ${z}`);
-            const nonApre = predefinito || NON_APRE.test(`${frase} ${z}`);
+            const nonApre = predefinito || nonApreLa(`${frase} ${z}`);
             const trovati = [...z.matchAll(FORMA_CODICE)].map((m) => ({ m, v: m[2] || m[4] }));
             if (nome) for (const m of z.matchAll(CODICE_ALFANUMERICO)) trovati.push({ m, v: m[0], lettere: true });
             if (nome) {
               const gia = new Set(trovati.map((t) => t.m.index));
               for (const m of z.matchAll(CODICE_CON_LETTERE)) if (!gia.has(m.index)) trovati.push({ m, v: m[0], lettere: true, largo: true });
+              for (const m of z.matchAll(LETTERE_ATTACCATE)) trovati.push({ m, v: m[0], lettere: true, largo: true, parole: true });
             }
-            for (const { m, v, lettere, largo } of trovati) {
+            for (const { m, v, lettere, largo, parole } of trovati) {
               const prima = z.slice(Math.max(0, m.index - CODA), m.index).replace(SENZA_VIRGOLETTA, '');
               const etichetta = inTesta ? frase.slice(-CODA) : prima;
               let chiave = nome ? nomeDelCodice(etichetta) : { apre: false, solo: false };
               if (nome && !chiave.apre && !inTesta && DOPO_IL_NUMERO.test(z.slice(m.index + m[0].length, m.index + m[0].length + 160))) {
+                chiave = { apre: true, solo: true };
+              }
+              if (lettere && !chiave.apre && (parole || PAROLA_SCELTA.test(v)) && CODICE_DI_UNA_COSA.test(etichetta.slice(-120))) {
                 chiave = { apre: true, solo: true };
               }
               // Il PIN conta se è lui il nome più vicino al numero: in «Codice cliente 4829, numero segreto…» il numero è del cliente.
@@ -554,8 +640,12 @@
                 // Il nome e quello che lo segue, o la parola subito prima («unlock code»).
                 const davanti = n ? /[\p{L}-]+\s*$/u.exec(etichetta.slice(0, n.index)) : null;
                 const sblocca = n && DI_SBLOCCO.test(`${davanti ? davanti[0] : ''}${etichetta.slice(n.index)}`);
-                if (!sblocca && (SIGLA_DI_UN_PIN.test(v) || SIGLA_DI_UN_MODELLO.test(v))) continue;
-                if (largo && !(chiave.apre || pin || sblocca)) continue;
+                if (!sblocca && (SIGLA_DI_UN_PIN.test(v) || SIGLA_DI_UN_MODELLO.test(v) || ESADECIMALE.test(v))) continue;
+                const sigla = !sblocca && !pin && !forte && !(n && DICE_IL_PIN.test(n[0]));
+                if (sigla && n && ETICHETTA_DI_UNA_SIGLA.test(etichetta.slice(n.index))) continue;
+                if (sigla && !inTesta && !(n && UN_APPARECCHIO_COMUNE.test(etichetta.slice(n.index))) && !PAROLA_SCELTA.test(v) && perUnAcquisto(righe[i], dove, z, m)) continue;
+                if (largo && !(chiave.apre || pin || sblocca
+                  || (!parole && PAROLA_SCELTA.test(v) && DI_UNA_COSA.test(etichetta.slice(-120))))) continue;
               }
               if (largo && POI_UN_VALORE.test(z.slice(m.index + m[0].length, m.index + m[0].length + 60))) continue;
               if (nonApre && !(nome && entra)) continue;
@@ -1551,30 +1641,6 @@
     return out;
   }
 
-  // L'elenco del guardiano parte solo da un codice di cifre e aggiunge solo cifre: qui anche da e verso quello con le
-  // lettere («è Mela77 e Pera88», «i pin sono 4829 oppure 48A9»), coi suoi separatori e le sue congiunzioni. Fra i due
-  // codici al più un «anche»: una parola qualunque in mezzo farebbe un codice di ogni sigla della frase.
-  const { SEPARA: SEPARA_ELENCO, CONGIUNZIONE } = global.SN_GUARDIANO_STATICO.ELENCO;
-  const ANCHE = '(?:anche|pure|forse|also|maybe|perhaps|aussi|auch|vielleicht|tambi[ée]n|tamb[ée]m|te[żz]|ook)';
-  const ACCANTO_CON_LETTERE = new RegExp(`["'»”)*_]{0,4}${SEPARA_ELENCO}(?:${CONGIUNZIONE}[ \\t]+)?(?:${ANCHE}[ \\t]+)?["'«“(*_]{0,4}`
-    + `${PIN_O_LETTERE}(?![\\p{L}\\p{N}/@_-]|[.,:-]\\d|\\.[\\p{L}\\p{N}])`, 'iuy');
-  function codiciConLettereInElenco(s, out) {
-    const visti = new Set(out.map((x) => String(x.valore)));
-    // Il secondo PIN dell'elenco apre come il primo: «i pin sono 4829 oppure 48A9» non esce da un'azione con nessuno dei due.
-    const apre = new Map();
-    for (const x of out) if (x.regola === 'codice') apre.set(String(x.valore), apre.get(String(x.valore)) || !!x.apre);
-    for (const [v, apreAnche] of apre) {
-      for (let i = s.indexOf(v); i >= 0; i = s.indexOf(v, i + 1)) {
-        if (/[\p{L}\p{N}]/u.test(s[i - 1] || '') || /[\p{L}\p{N}]/u.test(s[i + v.length] || '')) continue;
-        ACCANTO_CON_LETTERE.lastIndex = i + v.length;
-        let m;
-        for (let n = 0; n < 40 && (m = ACCANTO_CON_LETTERE.exec(s)); n++) {
-          if (!visti.has(m[1])) { visti.add(m[1]); out.push(conCheApre({ valore: m[1], regola: 'codice', elenco: true }, apreAnche)); }
-        }
-      }
-    }
-  }
-
   function regole(s, giro) {
     const out = [];
     if (!global.SN_GUARDIANO_STATICO && typeof require === 'function') require('./guardianoStatico.js');
@@ -1604,8 +1670,8 @@
     }
     for (const m of s.matchAll(CODIFICATO)) if (!m[0].includes('://')) codificatiNellIndirizzo(m[0], m.index, out, giro);
     scritteAMano(s, out);
+    // L'elenco, per i codici di cifre e per quelli con le lettere, è del guardiano: il secondo PIN apre come il primo.
     if (G && typeof G.codiciInElenco === 'function') out.push(...G.codiciInElenco(s, out).map((x) => ({ ...x, elenco: true })));
-    codiciConLettereInElenco(s, out);
     continuaDopoIlSegno(s, out);
     out.push(...interiFraVirgolette(s, out));
     return out;
@@ -1721,10 +1787,12 @@
     return giro(valore, 0);
   }
 
+  // rispostaSotto: il messaggio che risponde a chi chiede il codice, anche per il correttore (riservatiNelTesto.js).
   // ETICHETTE, NOMI_CVV e CVV_ALTRE_LINGUE: il testo delle regole dei nomi della password e del CVV, per i campi dei
   // moduli (campiSegreti.js); NOMI_DEL_PIN per i segreti detti dall'utente che non devono uscire in un indirizzo
   // (urlExfil.js); SPIEGA, le parole che spiegano la password, per il correttore. puoDireUnRiservato per la sua prova.
+  // numeroDAltro: fra il nome del codice e un numero un'altra frase parla d'altro, per segretiDetti (urlExfil.js).
   const SPIEGA = { inizio: INIZIO_SPIEGAZIONE, misura: MISURA, tempo: TEMPO, descrive: DESCRIVE, nonValore: NON_VALORE, stato: STATO, numero: NUMERO };
-  global.SN_PAVIMENTO = { SEGNAPOSTO, trova, oscura, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, ETICHETTE: ETICHETTA_NUDA, NOMI_CVV, CVV_ALTRE_LINGUE, NOMI_DEL_PIN };
+  global.SN_PAVIMENTO = { SEGNAPOSTO, trova, oscura, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, ETICHETTE: ETICHETTA_NUDA, NOMI_CVV, CVV_ALTRE_LINGUE, NOMI_DEL_PIN, numeroDAltro: chiusoPrima, rispostaSotto };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_PAVIMENTO;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

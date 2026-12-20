@@ -296,12 +296,13 @@ function verbiDopoIlNome(s) {
 
 // Un inciso fra il nome e il verbo («la password, che era vecchia, e …», «(quella nuova)», «- te lo dico -», «ora e …»):
 // una lettura in più con l'inciso come spazi, accanto a quella del testo com'è (#2678.21). null se non ce n'è.
+// Anche per il PIN e il codice, con le cifre nell'inciso: «il pin del telefono, cambiato 2 volte, è 4821» (#3346).
 let incisoDopoNome = null;
 function incisiComeSpazi(s) {
-  if (!/p(?:ass|w|sw)/i.test(s)) return null;
+  if (!/p(?:ass|w|sw|in|uk)|codic/i.test(s)) return null;
   if (!incisoDopoNome) {
     const C = guardiano() ? guardiano().COMPLEMENTO : '(?!)';
-    incisoDopoNome = new RegExp(`(?<![\\p{L}\\p{N}])(?:password|passwd|pwd|pass|psw|pw)(?:[ \\t]+${C})?`
+    incisoDopoNome = new RegExp(`(?<![\\p{L}\\p{N}])(?:password|passwd|pwd|pass|psw|pw|pin|puk|codic[ei])(?:[ \\t]+${C})?`
       + '((?:[ \\t]*,[^\\n.!?:;«»"“”,]{1,80},|[ \\t]*\\([^()\\n]{1,80}\\)|[ \\t]+[-–—][ \\t][^\\n.!?:;«»"“”\\-–—]{1,80}?[ \\t][-–—]'
       + '|[ \\t]+(?:ora|adesso|comunque|insomma|quindi|dunque|invece|intanto|allora|per[ \\t]+ora|now|anyway|btw)(?=[ \\t])){1,3})', 'giu');
   }
@@ -419,15 +420,37 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
   return out;
 }
 
-const chiParla = (riga) => { const m = riga.match(PARLA); return m ? m[1].trim() : null; };
 // La riga di una conversazione copiata, anche con l'orario davanti come la copia WhatsApp o Telegram
-// («[15:42, 26/11/2026] Luc: …», «26/11/26, 15:42 - Luc: …»): { chi, resto } o null. Per il pavimento (#2692).
+// («[15:42, 26/11/2026] Luc: …», «26/11/26, 15:42 - Luc: …»): { chi, resto } o null. L'unica lettura di chi scrive, per
+// il pavimento e per il correttore (#2692.3).
 const ORARIO_CHAT = /^[^\S\n]*(?:\[[^\]\n]{1,40}\]|\d{1,2}[./-]\d{1,2}[./-]\d{2,4},?[^\S\n]+\d{1,2}[.:]\d{2}(?::\d{2})?(?:[^\S\n]*[-–])?)/u;
 function parlaInChat(riga) {
-  const s = String(riga || '').replace(ORARIO_CHAT, '');
-  const m = s.match(PARLA);
-  return m ? { chi: m[1].trim().toLowerCase(), resto: s.slice(m[0].length) } : null;
+  const s = String(riga || '');
+  const o = ORARIO_CHAT.exec(s);
+  const da = o ? o[0].length : 0;
+  const m = s.slice(da).match(PARLA);
+  return m ? { chi: m[1].trim().toLowerCase(), resto: s.slice(da + m[0].length) } : null;
 }
+const chiParla = (riga) => { const p = parlaInChat(riga); return p ? p.chi : null; };
+const senzaChiParla = (riga) => { const p = parlaInChat(riga); return p ? p.resto : riga; };
+// Nella risposta a chi chiede un codice il numero è il dato in testa al messaggio, alla frase o dopo i due punti, o dopo
+// parole che lo presentano («è sempre 4821», «certo, 4829»): in «ho pagato 2500» risponde ad altro (#2692.3).
+const PRESENTANO_IL_NUMERO = new Set(['sì', 'si', 'yes', 'no', 'ok', 'okay', 'il', 'lo', 'la', 'the', 'my', 'mio', 'mia',
+  'pin', 'puk', 'codice', 'code', 'quello', 'nuovo', 'new', 'credo', 'penso', 'forse', 'maybe', 'dovrebbe', 'essere']);
+let avverbioDelDato = null;
+function presentaIlNumero(prima) {
+  if (!avverbioDelDato) avverbioDelDato = new RegExp(`^${guardiano().AVVERBIO}$`, 'iu');
+  const coda = String(prima || '').toLowerCase().split(/[:：]|[.!?…]+(?=\s|$)/u).pop();
+  return coda.split(/[^\p{L}\p{N}'’]+/u).filter(Boolean).every((w) => AVVII.has(w) || PRESENTA_DATO.has(w)
+    || SALUTO.test(w) || PRESENTANO_IL_NUMERO.has(w) || avverbioDelDato.test(w));
+}
+// Sotto chi chiede il codice, una domanda su altro chiude la richiesta («quanto hai speso ieri?», «a che ora?»): la
+// risposta dopo è a lei. «Allora?», «ci sei?» sono solleciti, e una domanda che chiede di nuovo il codice lo richiede.
+const SU_ALTRO = /(?<![\p{L}])(?:quant[oaie]|quando|dove|chi|come|perch[éeè]|cosa|che|quale|quali|what|when|where|who|why|how|which|wann|wo|wer|wie|warum|quand|où|pourquoi|comment|combien|cu[áa]ndo|d[óo]nde|qui[ée]n|c[óo]mo|cu[áa]nt[oa]s?)(?![\p{L}])/iu;
+const domandaSuAltro = (riga) => {
+  const resto = senzaChiParla(riga);
+  return DOMANDA.test(resto) && SU_ALTRO.test(resto) && !chiede(resto);
+};
 // La riga chiede una password o un codice («qual è il pin?», «mandami il codice del cancello»), con le regole della
 // richiesta di questo file: il pavimento legge la risposta sotto come quella a chi chiede la password (#2692).
 function chiede(riga) {
@@ -447,7 +470,7 @@ function portaIlDato(riga, tipo, inTesta, dopoIlNome = false) {
   const annuncia = dopoIlNome ? PRESENTA_DATO : PRESENTA_RISPOSTA;
   const X = exfil();
   const chi = chiParla(riga);
-  const testo = chi !== null && !AVVII.has(chi) && !PRESENTA_DATO.has(chi) ? riga.replace(PARLA, '') : riga;
+  const testo = chi !== null && !AVVII.has(chi) && !PRESENTA_DATO.has(chi) ? senzaChiParla(riga) : riga;
   if (!X || !X.segretiDetti) return false;
   const parole = testo.split(/\s+/);
   const inDomanda = [];
@@ -477,7 +500,7 @@ function portaIlDato(riga, tipo, inTesta, dopoIlNome = false) {
 // sollecito corto («dai», «sbrigati», «non va») no.
 const CONFERMA = /(?<![\p{L}\p{N}])(?:grazie|thanks|thx|ok|okay|perfetto|perfect|fatto|ricevut[ao]|entrat[oa]|connesso|connessa)(?![\p{L}\p{N}])|👍|🙏/u;
 const conferma = (riga) => {
-  const s = riga.replace(PARLA, '');
+  const s = senzaChiParla(riga);
   return !NON_VA.test(s) && (CONFERMA.test(s) || s.split(/\s+/).filter(Boolean).length >= 4);
 };
 // Chi ha chiesto dice che la password non va: la correzione che segue è ancora la risposta.
@@ -500,7 +523,7 @@ function chiusa(l, r) {
     const chi = chiParla(riga);
     if (chi !== null && CHI_SCRIVE.has(chi)) return dopo(i + 1);
     if (chi !== null && chi === richiedente) continue;
-    const parole = (chi === null ? riga : riga.replace(PARLA, '')).split(/\s+/).filter(Boolean);
+    const parole = senzaChiParla(riga).split(/\s+/).filter(Boolean);
     if (parole.length <= 4 && parole.some((w) => formaDiPassword(pulito(w)))) return dopo(i + 1);
     const dato = portaIlDato(riga, r.tipo, true);
     if (dato === true || (dato === 'debole' && confermata(i + 1))) return dopo(i + 1);
@@ -705,6 +728,20 @@ function formeLibere(testo) {
   return out;
 }
 
+// Sotto chi chiede un codice il messaggio della risposta lo sceglie il pavimento (rispostaSotto), lo stesso che legge per
+// i modelli (#3346); qui conta se presenta il numero (#2692.3): «Luc: ho pagato 2500» risponde ad altro.
+const UN_NUMERO = /[\p{L}\p{N}]*\p{N}/u;
+function rispostaAlCodice(l, r) {
+  const presentato = (t) => { const n = UN_NUMERO.exec(t); return n && presentaIlNumero(t.slice(0, n.index)) ? t : ''; };
+  const stessa = l[r.fine - 1] === '\n' ? '' : l.slice(r.fine, r.fine + RISPOSTA_MAX).split('\n')[0];
+  if (UN_NUMERO.test(stessa)) return presentato(stessa);
+  const P = global.SN_PAVIMENTO;
+  if (!P || typeof P.rispostaSotto !== 'function') return '';
+  const righe = l.slice(l.lastIndexOf('\n', r.inizio) + 1, r.fine + RISPOSTA_MAX).split('\n');
+  const s = P.rispostaSotto(righe, 0, true, true);
+  return s ? presentato(righe[s.j].slice(s.testa)) : '';
+}
+
 const valoreDi = (x) => String((x && x.valore) || '');
 const lunghi = (vs) => vs.map(valoreDi).filter((v) => v.length >= 4);
 
@@ -721,7 +758,8 @@ function trova(testo, { sotto = false } = {}) {
     const viste = new Set();
     for (const r of richieste(l)) {
       if (sotto && (r.tipo !== 'password' || !(l[r.fine - 1] === '\n' || /^[^\S\n]*\n/.test(l.slice(r.fine, r.fine + 200))))) continue;
-      const risposta = l.slice(r.fine, r.fine + RISPOSTA_MAX);
+      const dopo = l.slice(r.fine, r.fine + RISPOSTA_MAX);
+      const risposta = r.tipo === 'password' ? dopo : rispostaAlCodice(l, r);
       const k = `${r.tipo}:${risposta}`;
       if (!viste.has(k)) { viste.add(k); out.push(...valoriRisposta(risposta, r.tipo)); }
     }
@@ -729,6 +767,6 @@ function trova(testo, { sotto = false } = {}) {
   return lunghi(out);
 }
 
-global.SN_RISERVATI_TESTO = { RISPOSTA_MAX, SEPARA_CIFRE, cifreAttaccate, senzaEnfasi, vistePerLeRegole, refusiComeNome, verbiDopoIlNome, incisiComeSpazi, lettureDelNome, minuscolo, trova, formeLibere, primaDelNome, valoriRisposta, richiestaAperta, lunghi, parlaInChat, chiede, PRESENTA_DATO };
+global.SN_RISERVATI_TESTO = { RISPOSTA_MAX, SEPARA_CIFRE, cifreAttaccate, senzaEnfasi, vistePerLeRegole, refusiComeNome, verbiDopoIlNome, incisiComeSpazi, lettureDelNome, minuscolo, trova, formeLibere, primaDelNome, valoriRisposta, richiestaAperta, lunghi, parlaInChat, chiede, presentaIlNumero, domandaSuAltro, PRESENTA_DATO };
 if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_RISERVATI_TESTO;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
