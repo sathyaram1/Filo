@@ -1330,20 +1330,23 @@
     }
     // Le colonne segrete di una tabella (password, CVV), a barre o a tabulazioni: le celle sotto l'intestazione. Una riga
     // di due celle con «Password» in testa è una coppia nome-valore («Password | x», poi «Server | imap…»): il valore lo
-    // toglie la regola della cella, e le righe sotto sono altri campi.
+    // toglie la regola della cella, e le righe sotto sono altri campi. Con la riga di separazione sotto («|---|---|») è
+    // un'intestazione, anche di una colonna sola, e la prima colonna conta come le altre.
     let colonne = [];
     let sep = '';
     let o = 0;
-    for (const riga of s.split('\n')) {
+    const righe = s.split('\n');
+    const separazione = (celle) => celle.every((c) => !c || /^:?-{2,}:?$/.test(c)) && celle.some(Boolean);
+    righe.forEach((riga, r) => {
       const inizioRiga = o;
       o += riga.length + 1;
       const barre = /^\s*\|/.test(riga);
       const tab = !barre && riga.includes('\t');
       const celle = barre ? celleFraBarre(riga).map((c) => c.trim())
         : tab ? riga.split('\t').map((c) => c.trim()) : null;
-      if (!celle || (colonne.length && sep !== (barre ? '|' : '\t'))) { colonne = []; continue; }
+      if (!celle || (colonne.length && sep !== (barre ? '|' : '\t'))) { colonne = []; return; }
       if (colonne.length) {
-        if (celle.every((c) => !c || /^:?-{2,}:?$/.test(c))) continue;
+        if (separazione(celle)) return;
         const parti = riga.split(barre ? BARRA_DI_CELLA : sep);
         for (const { i, tipo } of colonne) {
           const k = barre ? i + 1 : i;
