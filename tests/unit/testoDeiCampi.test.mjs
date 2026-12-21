@@ -245,6 +245,60 @@ test('niente da incognito, sessioni che non restano, pagine delicate, siti dove 
   assert.equal((await scrivi(mittente('https://mio-sito.it/'), [campo('x')])).segui, false);
 });
 
+// #2378.1 — un riquadro incorporato da un altro sito (una chat d'assistenza) vale quanto la pagina che lo ospita.
+test('il riquadro di un altro sito dentro una pagina delicata o un sito spento non tiene niente; dentro una pagina qualunque sì', async () => {
+  Testo._test.usaFile(join(cartella, 'riquadri.json'));
+  const nelRiquadro = (sopra, dentro) => ({ ...mittente(sopra), frame: { url: dentro } });
+  const chat = 'https://assistenza-chat.example/widget';
+  const casi = [
+    [{}, 'https://www.intesasanpaolo.com/conto'],
+    [{}, 'https://mail.google.com/mail/u/0/'],
+    [{ security: { pagineDelicate: { siti: ['mio-negozio.it'] } } }, 'https://mio-negozio.it/ordini'],
+    [{ blocklist: ['mio-negozio.it'] }, 'https://www.mio-negozio.it/ordini'],
+  ];
+  for (const [s, sopra] of casi) {
+    impostazioni = s;
+    assert.deepEqual(await scrivi(nelRiquadro(sopra, chat), [campo('il mio numero di conto è…')]), { ok: true, segui: false }, sopra);
+    assert.equal((await leggi(nelRiquadro(sopra, chat))).segui, false);
+  }
+  impostazioni = {};
+  assert.deepEqual(await Testo.stato(), { ok: true, pagine: 0, campi: 0 });
+  assert.equal((await scrivi(nelRiquadro('https://blog.esempio.it/post', chat), [campo('domanda')])).segui, true);
+  assert.deepEqual(await Testo.stato(), { ok: true, pagine: 1, campi: 1 });
+});
+
+test('l\'elenco mostra ogni testo con la sua pagina; se ne toglie uno, e il suo annullo lo rimette', async () => {
+  impostazioni = {};
+  const f = join(cartella, 'elenco.json');
+  Testo._test.usaFile(f);
+  await scrivi(mittente('https://uno.it/a'), [campo('primo')]);
+  await new Promise((r) => setTimeout(r, 5));
+  await scrivi(mittente('https://due.it/b'), [campo('secondo'), campo('terzo', { nome: 'oggetto' })]);
+  const e = await Testo.elenco();
+  assert.equal(e.ok, true);
+  assert.deepEqual(e.campi.map((c) => [c.pagina, c.valore]).sort(), [['https://due.it/b', 'secondo'], ['https://due.it/b', 'terzo'], ['https://uno.it/a', 'primo']]);
+  assert.equal(e.campi[e.campi.length - 1].valore, 'primo', 'dal più recente');
+  const via = e.campi.find((c) => c.valore === 'secondo');
+  assert.deepEqual(await Testo.togli(via.pagina, via.firma), { ok: true, tolto: true, pagine: 2, campi: 2 });
+  assert.equal((await Testo.togli(via.pagina, via.firma)).tolto, false);
+  Testo.scriviSubito();
+  assert.doesNotMatch(readFileSync(f, 'utf8'), /secondo/);
+  assert.deepEqual((await leggi(mittente('https://due.it/b'))).campi.map((c) => c.valore), ['terzo']);
+  // L'annullo: torna com'era, ma non sopra un testo scritto dopo nello stesso campo.
+  assert.equal((await Testo.rimetti(via.pagina, via.firma, via.valore)).rimesso, true);
+  assert.deepEqual((await leggi(mittente('https://due.it/b'))).campi.map((c) => c.valore).sort(), ['secondo', 'terzo']);
+  assert.equal((await Testo.rimetti(via.pagina, via.firma, 'vecchio')).rimesso, false);
+  // Non rimette dove il testo non si tiene più, né con la voce spenta.
+  impostazioni = { blocklist: ['uno.it'] };
+  const primo = e.campi.find((c) => c.valore === 'primo');
+  await Testo.togli(primo.pagina, primo.firma);
+  assert.equal((await Testo.rimetti(primo.pagina, primo.firma, primo.valore)).ok, false);
+  impostazioni = { testoDeiCampi: { attivo: false } };
+  assert.equal((await Testo.rimetti(primo.pagina, primo.firma, primo.valore)).ok, false);
+  impostazioni = {};
+  assert.equal((await Testo.rimetti('https://uno.it/a#x', primo.firma, primo.valore)).ok, false);
+});
+
 test('cancellare li toglie tutti, dal disco; spegnere la voce li toglie già', async () => {
   impostazioni = {};
   const f = join(cartella, 'cancella.json');
