@@ -300,8 +300,33 @@
   const reasoningRefused = new Map();
   function forgetReasoningRefusals() { reasoningRefused.clear(); }
 
+  // Un modello che non lascia spegnere il ragionamento (#3445): «spento» diventa lo sforzo più basso, senza errore.
+  // Si ricorda fino al riavvio, senza scadenza: lo sforzo basso al posto dello spento costa poco, e le pagine lo mostrano.
+  const SFORZO_MINIMO = Object.freeze({ effort: 'low' });
+  const ragionaSempre = new Set();
+  function modelliCheRagionanoSempre() { return [...ragionaSempre]; }
+  const chiedeSpento = (body) => !!(body.reasoning && body.reasoning.enabled === false);
+
   // `body` arriva senza `provider`: il blocco dipende dalla chiave con cui ogni invio parte (#962).
   async function postChat(body, apiKey, signal, routing) {
+    if (chiedeSpento(body) && ragionaSempre.has(body.model)) return postChatConRagionamento({ ...body, reasoning: SFORZO_MINIMO }, apiKey, signal, routing);
+    const first = await postChatConRagionamento(body, apiKey, signal, routing);
+    if (first.res.ok || !chiedeSpento(body) || (signal && signal.aborted)) return first;
+    const detail = await first.res.clone().text().catch(() => '');
+    const CE = global.SN_CHAT_ERRORS;
+    if (!(CE && typeof CE.spegnimentoRifiutato === 'function' && CE.spegnimentoRifiutato(first.res.status, detail))) return first;
+    const second = await postChatConRagionamento({ ...body, reasoning: SFORZO_MINIMO }, first.keyUsed || apiKey, signal, routing);
+    // Il contatore del ragionamento cambiato (#1464): una richiesta in più.
+    second.ragionamentoTolto = true;
+    if (second.res.ok) ragionaSempre.add(body.model);
+    if (!second.keyFallback && first.keyFallback) {
+      second.keyFallback = first.keyFallback;
+      try { second.res.keyFallback = first.keyFallback; } catch (_) {}
+    }
+    return second;
+  }
+
+  async function postChatConRagionamento(body, apiKey, signal, routing) {
     const tools = !!body.tools;
     const send = (b, key) => fetchWithKey(ENDPOINT, key, (k, { own, tetto } = {}) => ({
       method: 'POST', headers: buildHeaders(k), body: payloadFor(tetto ? { ...b, max_tokens: tetto } : b, routing, b.model, own, { tools }), signal,
