@@ -593,7 +593,8 @@ frase invece di un «chiusa» muto. P archiviato senza fusione: i suoi originali
 assorbiti e tornano negli Archiviati con la scheda «chiusa»; se il lavoro serve ancora li
 rimette in coda l'owner, da Gestione (`archived → todo`), e uno rimesso in coda può entrare
 in un pacchetto nuovo. Le unite dei P fusi prima che la fusione le chiudesse, rimaste
-archiviate, le chiude una volta come risolte, con la frase di P, il pacemaker (#3367).
+archiviate, le chiude una volta come risolte, con la frase di P, il pacemaker (#3367), anche
+sotto un P già verificato dall'owner.
 
 I pacchetti nati prima restano come sono: quelli con la spec nei turni «SPEC DEL PACCHETTO»
 (#2038) la consegnano fra i documenti, se P è fidato e nato dall'owner o da una sessione.
