@@ -1555,7 +1555,8 @@ function ripiegaSullaPagina(rec) {
   return true;
 }
 
-async function riprova(id, scope = '') {
+// Sincrona per video e clip, che ripartono subito; una promessa per un file, che prima sceglie da dove uscire.
+function riprova(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco', ...elenco(scope) };
   // Un secondo clic mentre il primo sta già ripartendo non è un errore da dire.
