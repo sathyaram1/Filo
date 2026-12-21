@@ -208,7 +208,7 @@ function rileggi() {
 }
 
 globalThis.SN_DELICATE = {
-  segnaCampi, haCampi, mostraCampi, filtro, filtroSicuro, chiede, carica, rileggi, dimentica, elencoCampi, diCasa, versoIlModello,
+  segnaCampi, haCampi, mostraCampi, classe, filtro, filtroSicuro, chiede, carica, rileggi, dimentica, elencoCampi, diCasa, versoIlModello,
 };
 
 module.exports = globalThis.SN_DELICATE;
