@@ -962,7 +962,10 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   let primo = url;
   try { const c = item.getURLChain(); if (Array.isArray(c) && c[0]) primo = c[0]; } catch (_) {}
   // «Riprova» riempie la stessa voce: avvisi, righe e carte che la nominano seguono il nuovo tentativo.
-  const ripresa = prendiRiprova(scope, primo);
+  // Una copia di «Ri-scarica» nasce nuova, ma prende pagina e paese dalla voce da cui è rifatta.
+  const rifatto = prendiRiprova(scope, primo);
+  const ripresa = rifatto && rifatto.vecchia;
+  const origine = rifatto && rifatto.origine;
   const id = ripresa ? ripresa.id : uuid();
   const { sito, incerto } = sitoDi(primo, webContents);
   let servito = '';
