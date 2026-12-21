@@ -407,8 +407,7 @@
     if (!p || (stato !== 'archived' && stato !== 'done')) return false;
     if (!pacchetto || String(pacchetto._id || '') !== p) return false;
     if (!uniteDelCampo(pacchetto.unisce).some((u) => u.id === String(fb._id || ''))) return false;
-    const s = String(pacchetto.status || '').trim();
-    return !CHIUSI_SENZA_FUSIONE.has(s) || statoAttesa({ status: s, resolvedInVersion: pacchetto.resolvedInVersion }) === STATO.FUSO;
+    return statoAttesa({ status: pacchetto.status, resolvedInVersion: pacchetto.resolvedInVersion }) !== STATO.CHIUSO;
   }
 
   global.SN_FB_ATTESE = {
