@@ -1362,7 +1362,7 @@
     if (vuole('testoDeiCampi.attivo')) $('testoCampiAttivo').checked = testoCampi.attivo;
     if (vuole('testoDeiCampi.giorni')) $('testoCampiGiorni').value = String(testoCampi.giorni);
     $('testoCampiGiorni').disabled = !$('testoCampiAttivo').checked;
-    caricaStatoTestoCampi();
+    window.SN_PREF_TESTO_CAMPI?.aggiorna();
     if (vuole('aggiornamenti.installa')) {
       $('aggiornamentiInstalla').value = settings.aggiornamenti && settings.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
     }
