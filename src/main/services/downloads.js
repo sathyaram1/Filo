@@ -1626,12 +1626,15 @@ async function riscarica(id, scope = '') {
   const { errore, ses, indirizzo, conPagina } = await rifacimento(rec, '');
   if (errore) return { ok: false, error: errore, ...elenco(scope) };
   if (conPagina) return { ok: true, ...elenco(scope) };
-  const k = accoda(scope, indirizzo, { id: '', origine: rec });
+  const voce = { id: '', origine: rec };
+  const k = accoda(scope, indirizzo, voce);
+  // Una copia che il server non fa mai partire non deve restare in coda a marcare il prossimo clic sullo stesso file.
+  const togli = () => { const coda = riprove.get(k); const i = coda ? coda.indexOf(voce) : -1; if (i >= 0) coda.splice(i, 1); if (coda && !coda.length) riprove.delete(k); };
+  setTimeout(togli, RIPROVA_MS).unref?.();
   try {
     ses.downloadURL(indirizzo);
   } catch (_) {
-    const coda = riprove.get(k);
-    if (coda) { coda.pop(); if (!coda.length) riprove.delete(k); }
+    togli();
     return { ok: false, error: 'Non sono riuscito a riscaricarlo', ...elenco(scope) };
   }
   return { ok: true, ...elenco(scope) };
