@@ -201,7 +201,7 @@
     const v = row ? voci.find((x) => chiaveDi(x) === row.dataset.chiave) : null;
     if (!v) return [];
     const out = [
-      { type: 'item', label: 'Copia il testo', onClick: () => copiaTesto(v, row.querySelector('.tc-copia')) },
+      { type: 'item', label: 'Copia il testo', onClick: () => negliAppunti(v, row.querySelector('.tc-copia')) },
       { type: 'item', label: 'Apri la pagina', onClick: () => apriPagina(v) },
     ];
     out.push(tolte.has(chiaveDi(v))
