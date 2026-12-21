@@ -395,7 +395,6 @@
 
   function fermaAttesa() {
     if (osservatore) { try { osservatore.disconnect(); } catch (_) {} osservatore = null; }
-    if (!rimasti.length) return;
   }
 
   // Per un po' la pagina che si disegna (campi nuovi, caselle che si aprono) si guarda tutta; dopo restano il clic e il
