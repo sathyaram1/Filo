@@ -55,8 +55,7 @@
     const pagina = u ? `${u.hostname.replace(/^www\./, '')}${u.pathname === '/' ? '' : u.pathname}${u.search}` : v.pagina;
     const f = v.firma || {};
     const campo = f.etichetta || f.nome || '';
-    const quando = window.SN_AVVISI_TEMPO && typeof window.SN_AVVISI_TEMPO.fa === 'function'
-      ? window.SN_AVVISI_TEMPO.fa(v.t) : new Date(v.t).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+    const quando = Number.isFinite(v.t) ? new Date(v.t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
     return { pagina, campo, quando };
   }
 
