@@ -1,5 +1,5 @@
-// «Riprova» di uno scaricamento che conosce la sua pagina (#1684.1): i byte li prende net.request, che presenta il Referer
-// come il clic sul link, e la voce di prima li segue come un «Salva immagine come…». Anche i pezzi comuni ai byte presi
+// «Riprova» che presenta la pagina (#1684.1, #1886.1): un sito che ha rifiutato il nuovo tentativo di Chromium, o un
+// «Salva immagine come…». I byte li prende il main, e la voce di prima li segue. Anche i pezzi comuni ai byte presi
 // dal main (nome dalle intestazioni, spostamento fra dischi), che usa pure handlers/misc.js.
 
 const fs = require('node:fs');
