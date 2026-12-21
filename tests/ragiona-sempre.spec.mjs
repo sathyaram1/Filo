@@ -34,8 +34,8 @@ async function routerFinto(app) {
       }
       if (!u.includes('openrouter.ai/api/v1/chat/completions')) return vero(url, init);
       const body = JSON.parse(init.body);
-      // Solo le spiegazioni della frase: altre funzioni possono chiamare il router intanto.
-      if (String(init.body).includes('fotosintesi')) globalThis.__ragionamenti.push(body.reasoning || null);
+      // Solo il modello di Spiega: altre funzioni possono chiamare il router intanto.
+      if (body.model === voce.model) globalThis.__ragionamenti.push(body.reasoning || null);
       if (body.reasoning && body.reasoning.enabled === false) return new Response(rifiuto, { status: 400, headers: { 'content-type': 'application/json' } });
       if (body.stream) {
         const sse = `data: ${JSON.stringify({ provider: 'DeepInfra', choices: [{ delta: { content: 'Spiegazione arrivata.' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`;
