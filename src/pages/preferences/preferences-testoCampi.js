@@ -124,7 +124,7 @@
     // Le tolte restano visibili al loro posto; una rimessa altrove (lo stesso campo riscritto) torna una riga viva.
     const restano = [...tolte.values()].filter((v) => !vive.has(chiaveDi(v)));
     for (const k of [...tolte.keys()]) if (vive.has(k)) tolte.delete(k);
-    voci = [...r.campi, ...restano].sort((a, b) => b.t - a.t);
+    voci = [...r.testi, ...restano].sort((a, b) => b.t - a.t);
     scriviConto(r);
     disegna();
   }
