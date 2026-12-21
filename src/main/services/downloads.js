@@ -1114,6 +1114,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
       // 'cancelled' (annullato dall'utente) o 'interrupted' (rete caduta, 4xx/5xx,
       // spazio finito): niente silenzio.
       rec.state = state === 'cancelled' ? 'cancelled' : 'interrupted';
+      if (rec.state === 'interrupted' && ripiegaSullaPagina(rec)) return;
       persist();
       broadcast('error', rec);
       contaFine(rec);
