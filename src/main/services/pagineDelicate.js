@@ -113,12 +113,7 @@ async function filtro(settingsIn, { incognito = false, tipo = 'testo', wc = null
     try { settings = await globalThis.SN_STORAGE.getSettings(); } catch (_) { settings = null; }
   }
   const regola = LP.regola(settings);
-  const opzioni = {
-    sitiUtente: PD.sitiUtente(settings),
-    elenco: PD.elenco(elencoRemoto()),
-    campi: haCampi,
-    nonDelicati: PD.nonDelicati(settings),
-  };
+  const opzioni = opzioniDi(settings, haCampi);
   const tolto = (h) => Boolean(h) && opzioni.nonDelicati.some((d) => h === d || h.endsWith(`.${d}`));
   const inVista = wc ? campiOra(wc) : null;
   const decidi = (url, motivo) => {
