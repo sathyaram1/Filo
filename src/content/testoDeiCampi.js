@@ -87,6 +87,33 @@
     return String(t).replace(/\s+/g, ' ').trim();
   }
 
+  // Il testo che precede la casella, dal più vicino, salendo finché basta (#2378.1): fra più caselle con lo stesso nome
+  // dice a quale messaggio rispondeva. Mai il testo dei campi, dei pulsanti o di Filo.
+  const NON_CONTESTO = 'input, textarea, select, option, button, script, style, noscript, template, [data-sn-ui]';
+  function contestoDi(el) {
+    const pezzi = [];
+    let lettere = 0;
+    let ref = el;
+    for (let livello = 0; livello < 16 && lettere < R.CONTESTO_LETTERE; livello++) {
+      const su = ref.parentNode;
+      if (!su || su.nodeType === 9) break;
+      try {
+        const w = document.createTreeWalker(su, NodeFilter.SHOW_TEXT);
+        w.currentNode = ref;
+        for (let t = w.previousNode(), giri = 0; t && giri < 500 && lettere < R.CONTESTO_LETTERE; t = w.previousNode(), giri++) {
+          const p = t.parentElement;
+          const s = String(t.nodeValue || '').replace(/\s+/g, ' ').trim();
+          if (!s || !p || p.closest(NON_CONTESTO)) continue;
+          pezzi.push(s);
+          lettere += s.replace(/[^\p{L}]/gu, '').length;
+        }
+      } catch (_) {}
+      ref = su.nodeType === 11 ? su.host : su;
+      if (!ref || ref === document.documentElement) break;
+    }
+    return pezzi.reverse().join(' ');
+  }
+
   function firmaDi(el) {
     const tag = el.tagName.toLowerCase();
     const tipo = tipoDi(el);
@@ -98,7 +125,9 @@
         if (tipoDi(x) === tipo) ordine++;
       }
     } catch (_) {}
-    return R.firmaPulita({ tag, tipo, id: el.id || '', nome: el.getAttribute('name') || '', etichetta: etichettaDi(el), ordine });
+    return R.firmaPulita({
+      tag, tipo, id: el.id || '', nome: el.getAttribute('name') || '', etichetta: etichettaDi(el), ordine, contesto: contestoDi(el),
+    });
   }
 
   function bersaglio(e) {
