@@ -742,7 +742,7 @@
     const p = perIdDi(tutti).get(fb.unitoIn.trim());
     const stato = (x) => normalizeStatus(x).status;
     return ATT().assorbito({ _id: fb._id, unitoIn: fb.unitoIn, status: stato(fb) },
-      p ? { _id: p._id, unisce: p.unisce, status: stato(p) } : null);
+      p ? { _id: p._id, unisce: p.unisce, status: stato(p), resolvedInVersion: p.resolvedInVersion } : null);
   }
   // La scheda in cui una riga si elenca e si conta: quella di manageTabFor, nessuna per un assorbito.
   const schedaInElenco = (fb, opts, perId) => (assorbito(fb, perId) ? null : manageTabFor(fb, opts));
