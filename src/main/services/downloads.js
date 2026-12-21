@@ -1258,6 +1258,8 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     canPause: false,
     _scope: scope || '',
     _sessione: webContents && !webContents.isDestroyed?.() ? webContents.session : sessione,
+    ...paeseDaRicordare(webContents && !webContents.isDestroyed?.() ? webContents.session : sessione, { paese }),
+    ...(perConto ? { _perConto: perConto } : {}),
     via: via === 'streaming' || via === 'clip' ? via : '',
     ...(via === 'clip' && clip ? {
       clip: { da: Number(clip.da) || 0, a: Number(clip.a) || 0, formato: String(clip.formato || ''), titolo: String(clip.titolo || '').slice(0, 120) },
