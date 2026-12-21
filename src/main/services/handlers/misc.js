@@ -325,7 +325,8 @@ module.exports = function register(on, ctx) {
     let contesto;
     try { contesto = contestoDi(sender); } catch (_) { return { ok: false, error: 'no sender' }; }
     // «Riprova» rifà la richiesta con lo stesso contesto (#1886.1); la sessione la sceglie lui.
-    const { ses: _ses, ...daRifare } = contesto;
+    const daRifare = { ...contesto };
+    delete daRifare.ses;
     try {
       result = await fetchToFile({
         sender,
