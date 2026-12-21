@@ -45,24 +45,24 @@ test('«Riprova» di un file grosso partito da una pagina: mentre scende la riga
   let colpi = 0;
   const srv = await ascolta((req, res) => {
     const u = new URL(req.url, 'http://x');
-    if (u.pathname === '/pagina') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(pagina('/archivio.iso')); return; }
-    if (u.pathname !== '/archivio.iso') { res.writeHead(404); res.end(); return; }
+    if (u.pathname === '/pagina') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(pagina('/archivio.zip')); return; }
+    if (u.pathname !== '/archivio.zip') { res.writeHead(404); res.end(); return; }
     if (++colpi === 1) { res.writeHead(503, { 'Content-Type': 'text/plain' }); res.end('occupato'); return; }
-    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': PEZZO.length * 800, 'Content-Disposition': 'attachment; filename="archivio.iso"' });
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': PEZZO.length * 800, 'Content-Disposition': 'attachment; filename="archivio.zip"' });
     const t = setInterval(() => { if (!res.destroyed) res.write(PEZZO); }, 250);
     srv.aperte.add(t);
     res.on('close', () => { clearInterval(t); srv.aperte.delete(t); });
   });
   try {
-    await clicCaduto(shell, openTab, srv.base, 'archivio.iso');
+    await clicCaduto(shell, openTab, srv.base, 'archivio.zip');
     const dl = await openTab('filo://downloads/downloads.html');
-    const riga = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'archivio.iso' }) });
+    const riga = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'archivio.zip' }) });
     await riga.locator('.dl-btn', { hasText: 'Riprova' }).click();
-    await expect.poll(async () => (await voce(shell, (x) => x.url.endsWith('/archivio.iso')))?.receivedBytes || 0, { timeout: 20000 }).toBeGreaterThan(0);
+    await expect.poll(async () => (await voce(shell, (x) => x.url.endsWith('/archivio.zip')))?.receivedBytes || 0, { timeout: 20000 }).toBeGreaterThan(0);
     await expect(riga.locator('.dl-btn', { hasText: 'Pausa' })).toBeVisible({ timeout: 10000 });
     await riga.screenshot({ path: join(SHOTS, 'download-1886-riprova-pausa.png') });
     await riga.locator('.dl-btn', { hasText: 'Pausa' }).click();
-    await expect.poll(async () => (await voce(shell, (x) => x.url.endsWith('/archivio.iso')))?.state, { timeout: 10000 }).toBe('paused');
+    await expect.poll(async () => (await voce(shell, (x) => x.url.endsWith('/archivio.zip')))?.state, { timeout: 10000 }).toBe('paused');
     expect(colpi).toBe(2);
   } finally { await srv.close(); }
 });
