@@ -6,7 +6,8 @@ import { test, expect } from './fixtures/electron.mjs';
 import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
 import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
 
-const MODELLO = 'deepseek/deepseek-v4-flash';
+// Un modello che nessun'altra funzione usa, così le richieste si contano.
+const MODELLO = 'deepseek/deepseek-v4-pro';
 const VOCE = { provider: 'openrouter', model: MODELLO, weights: 'open', reasoning: 'off' };
 // Il rifiuto come lo inoltra il router: il corpo del produttore in metadata.raw.
 const SPENTO_RIFIUTATO = JSON.stringify({
