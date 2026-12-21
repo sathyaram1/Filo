@@ -825,7 +825,7 @@
     idIn.addEventListener('focus', () => ensureProviderModels(provSel.value));
     // Riscritto il modello, la misura di prima non riguarda più questa riga:
     // sparisce mentre si scrive, non al ricaricamento.
-    idIn.addEventListener('input', () => renderRowTest(row));
+    idIn.addEventListener('input', () => { renderRowTest(row); notaRagionaSempre(row); });
     if (window.SN_COMBOBOX) {
       window.SN_COMBOBOX.attach(idWrap, idIn, {
         readOptions: () => readProviderOptions(provSel.value),
