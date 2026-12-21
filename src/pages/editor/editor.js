@@ -2079,7 +2079,7 @@
     const riposa = () => { if (!pop.hidden) placePop(); };
     // Chiude lo scorrimento che sposta il bottone, non quello del suo elenco né uno finito prima dell'apertura (#2586).
     let scorsoDopo = () => true;
-    const scorre = (e) => { if (!(e.target instanceof Node && wrap.contains(e.target)) && scorsoDopo(e)) close(); };
+    const scorre = (e) => { if (scorsoDopo(e)) close(); };
     function open() {
       if (!pop.hidden) return;
       saveDocSelection(); // prima che il focus passi al popup
