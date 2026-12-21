@@ -90,25 +90,32 @@ function sessioneCheResta(sender) {
   return true;
 }
 
-// La pagina del frame che parla, se qui il testo si conserva; '' altrimenti. Le delicate per un campo password visto
-// non contano: quasi ogni sito con un accesso lo è, e lì si scrivono i messaggi.
+// Vero se da questa pagina non si tiene niente. Le delicate per un campo password visto non contano: quasi ogni sito
+// con un accesso lo è, e lì si scrivono i messaggi. La classe la dà il servizio delle pagine delicate.
+function esclusa(pagina, settings) {
+  const host = PD.host(pagina);
+  const motivo = Delicate().classe(pagina, settings);
+  // Una delicata dove l'utente manda tutto in anticipo ai modelli (#1589) può tenere il testo sul computer: è uscire meno.
+  const anticipo = motivo && motivo !== 'utente' && LP.regola(settings).sitiAnticipo.some((d) => host === d || host.endsWith(`.${d}`));
+  if (motivo && !anticipo) return true;
+  const spenti = Array.isArray(settings && settings.blocklist) ? settings.blocklist.filter((x) => typeof x === 'string') : [];
+  if (host && spenti.some((v) => { try { return N.copre(v, host); } catch (_) { return false; } })) return true;
+  try { if (!require('./cookies').keepsSiteData(host)) return true; } catch (_) {}
+  return false;
+}
+
+// La pagina del frame che parla, se qui il testo si conserva; '' altrimenti. Un riquadro incorporato (una chat
+// d'assistenza, un questionario) vale anche quanto la pagina che lo ospita (#2378.1), come nel resto di Filo.
 function paginaAmmessa(sender, settings) {
   if (!R.opzioni(settings).attivo || !sessioneCheResta(sender)) return '';
-  if (String((sender && sender.url) || '').startsWith('filo:')) return '';
+  const ospite = String((sender && sender.url) || '');
+  if (ospite.startsWith('filo:')) return '';
   let url = '';
   try { url = String(sender.frame.url || ''); } catch (_) { url = ''; }
   const pagina = R.chiavePagina(url);
-  if (!pagina) return '';
-  const host = PD.host(pagina);
-  const motivo = PD.classifica(pagina, {
-    sitiUtente: PD.sitiUtente(settings), elenco: PD.elenco(elencoRemoto()), campi: null,
-  });
-  // Una delicata dove l'utente manda tutto in anticipo ai modelli (#1589) può tenere il testo sul computer: è uscire meno.
-  const anticipo = motivo && motivo !== 'utente' && LP.regola(settings).sitiAnticipo.some((d) => host === d || host.endsWith(`.${d}`));
-  if (motivo && !anticipo) return '';
-  const spenti = Array.isArray(settings && settings.blocklist) ? settings.blocklist.filter((x) => typeof x === 'string') : [];
-  if (host && spenti.some((v) => { try { return N.copre(v, host); } catch (_) { return false; } })) return '';
-  try { if (!require('./cookies').keepsSiteData(host)) return ''; } catch (_) {}
+  if (!pagina || esclusa(pagina, settings)) return '';
+  const sopra = R.chiavePagina(ospite);
+  if (sopra && sopra !== pagina && esclusa(sopra, settings)) return '';
   return pagina;
 }
 
