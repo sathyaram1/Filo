@@ -385,6 +385,7 @@ test('il testo tornato mentre eri fuori dalla finestra conta per il sito quando 
   });
   await expect.poll(() => casella(page).inputValue().catch(() => ''), { timeout: 10_000 }).toBe('commento salvato');
   expect(await valoreDelSito(page), 'fuori dalla finestra il fuoco non si prende').toBe('');
+  const scorrimento = await page.evaluate(() => window.scrollY);
 
   await nelMondoDiFilo(app, page, () => {
     Document.prototype.hasFocus = globalThis.__hasFocusVero;
