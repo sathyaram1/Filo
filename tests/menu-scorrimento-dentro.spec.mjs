@@ -11,7 +11,7 @@ const fotogrammi = (page, ms = 200) => page.evaluate((t) => new Promise((ok) => 
 }), ms);
 
 // Le pagine di Filo aprono il menu a icone; il menu scritto è quello di quando le icone non ci sono, e qui è più basso
-// delle sue voci, come con un elenco lungo. La pagina sotto può scorrere: è lei che chiuderebbe il menu.
+// delle sue voci, come con un elenco lungo.
 async function menuScrittoEBasso(page) {
   await page.waitForFunction(() => !!window.SN_MENU && !!window.SN_MENU_ICONS, null, { timeout: 10_000 });
   await page.evaluate(() => {
