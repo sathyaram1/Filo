@@ -922,7 +922,7 @@
     info.dataset.testo = x.dettaglio.join('\n');
     el.appendChild(info);
     const a = punto || (() => { const r = ancora.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })();
-    const scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(a.x, a.y) || (() => true);
+    const scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(a.x, a.y, el) || (() => true);
     const questo = { el, info, voce: v, ancora, punto, scorsoDopo };
     const comandi = creaComandi(questo, x);
     if (comandi) { el.appendChild(comandi); questo.comandi = comandi; }
