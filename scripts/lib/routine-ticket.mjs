@@ -202,7 +202,7 @@ function readFreshMarker(root, now = Date.now()) {
 
   try {
     const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'],
-      { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+      { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim();
     if (common) {
       const main = readMarkerFrom(resolve(common, '..'));
       if (isFresh(main, now)) return main;

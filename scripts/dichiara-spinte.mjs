@@ -23,7 +23,7 @@ async function leggiStdin() {
 
 function origine(radice) {
   try {
-    return execFileSync('git', ['remote', 'get-url', '--push', 'origin'], { cwd: radice, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execFileSync('git', ['remote', 'get-url', '--push', 'origin'], { cwd: radice, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim();
   } catch (_) {
     return '';
   }
@@ -43,7 +43,7 @@ export async function prePush({ repo, radice, url = '', righe, env = process.env
   return n;
 }
 
-const gitIn = (radice, args) => execFileSync('git', args, { cwd: radice, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 }).trim();
+const gitIn = (radice, args) => execFileSync('git', args, { cwd: radice, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, windowsHide: true }).trim();
 
 /**
  * Da quali commit viene `sha`, se è una copia: null = nato adesso, [] = una copia di cui non si trova l'originale. Un
