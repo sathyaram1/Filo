@@ -1644,18 +1644,6 @@
     if (r.inCorso && !document.hidden) giroStato = setTimeout(caricaStatoDocumenti, 1500);
   }
 
-  // ── Il testo dei campi dei siti (#2378) ────────────────────────────────────
-  function opzioniTestoCampi() {
-    const sel = $('testoCampiGiorni');
-    sel.textContent = '';
-    for (const g of window.SN_TESTO_CAMPI.GIORNI) {
-      const o = document.createElement('option');
-      o.value = String(g);
-      o.textContent = g === 1 ? '1 giorno' : `${g} giorni`;
-      sel.appendChild(o);
-    }
-  }
-
   function opzioniOreAggiornamenti() {
     const sel = $('aggiornamentiOgniOre');
     sel.textContent = '';
