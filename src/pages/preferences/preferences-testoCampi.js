@@ -90,7 +90,7 @@
     copia.textContent = '⧉';
     copia.title = 'Copia';
     copia.setAttribute('aria-label', 'Copia il testo');
-    copia.addEventListener('click', () => copiaTesto(v, copia));
+    copia.addEventListener('click', () => negliAppunti(v, copia));
     row.appendChild(copia);
     const b = document.createElement('button');
     b.type = 'button';
