@@ -276,9 +276,9 @@ test('l\'elenco mostra ogni testo con la sua pagina; se ne toglie uno, e il suo 
   await scrivi(mittente('https://due.it/b'), [campo('secondo'), campo('terzo', { nome: 'oggetto' })]);
   const e = await Testo.elenco();
   assert.equal(e.ok, true);
-  assert.deepEqual(e.campi.map((c) => [c.pagina, c.valore]).sort(), [['https://due.it/b', 'secondo'], ['https://due.it/b', 'terzo'], ['https://uno.it/a', 'primo']]);
-  assert.equal(e.campi[e.campi.length - 1].valore, 'primo', 'dal più recente');
-  const via = e.campi.find((c) => c.valore === 'secondo');
+  assert.deepEqual(e.testi.map((c) => [c.pagina, c.valore]).sort(), [['https://due.it/b', 'secondo'], ['https://due.it/b', 'terzo'], ['https://uno.it/a', 'primo']]);
+  assert.equal(e.testi[e.testi.length - 1].valore, 'primo', 'dal più recente');
+  const via = e.testi.find((c) => c.valore === 'secondo');
   assert.deepEqual(await Testo.togli(via.pagina, via.firma), { ok: true, tolto: true, pagine: 2, campi: 2 });
   assert.equal((await Testo.togli(via.pagina, via.firma)).tolto, false);
   Testo.scriviSubito();
@@ -290,7 +290,7 @@ test('l\'elenco mostra ogni testo con la sua pagina; se ne toglie uno, e il suo 
   assert.equal((await Testo.rimetti(via.pagina, via.firma, 'vecchio')).rimesso, false);
   // Non rimette dove il testo non si tiene più, né con la voce spenta.
   impostazioni = { blocklist: ['uno.it'] };
-  const primo = e.campi.find((c) => c.valore === 'primo');
+  const primo = e.testi.find((c) => c.valore === 'primo');
   await Testo.togli(primo.pagina, primo.firma);
   assert.equal((await Testo.rimetti(primo.pagina, primo.firma, primo.valore)).ok, false);
   impostazioni = { testoDeiCampi: { attivo: false } };
