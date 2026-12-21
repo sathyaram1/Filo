@@ -341,7 +341,10 @@ module.exports = function register(on, ctx) {
           const name = downloads.safeName(filename || filenameFromUrl(url) || fallbackName, fallbackName);
           // La voce nella barra in alto: percentuale, peso e "Annulla", gli
           // stessi di un download partito da un link.
-          entry = downloads.beginManual({ url, filename: name, totalBytes, scope: downloads.scopeOfWindow(sender.win), servedFrom: servito, webContents: wc });
+          entry = downloads.beginManual({
+            url, filename: name, totalBytes, scope: downloads.scopeOfWindow(sender.win), servedFrom: servito, webContents: wc,
+            perConto: { ...daRifare, politiche, kind },
+          });
           // #1311 — un programma passa dalla domanda di Filo PRIMA del dialogo di sistema, che non dice né cos'è né da dove arriva.
           const via = entry.permesso(name);
           // Il nome da proporre lo sa solo il server (Content-Disposition):
