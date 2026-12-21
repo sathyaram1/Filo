@@ -1226,7 +1226,9 @@ function annunciaStreaming(rec, state) {
 // voce chiusa da riempire di nuovo, quella su cui l'utente ha premuto «Riprova». `pagina` e `sessione` valgono senza
 // scheda (il «Riprova» di riprovaConPagina.js); `annuncia`: via, arrivo e fallimento si dicono come per un link.
 // `via: 'clip'` (#3076): una clip tagliata da un video, con `clip` = { da, a, formato, titolo }; «Riprova» la ritaglia.
-function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents, via = '', riusa = '', pagina = '', sessione = null, annuncia = false, clip = null } = {}) {
+// `paese`: quello del lavoro rifatto, se la sessione non ne dice uno. `perConto`: il contesto della pagina con cui un
+// «Salva immagine/video come…» ha chiesto i byte (perContoDellaScheda.contestoDi, senza sessione), per rifarli uguali.
+function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents, via = '', riusa = '', pagina = '', sessione = null, annuncia = false, clip = null, paese = null, perConto = null } = {}) {
   const vecchia = riusa ? records.get(riusa) : null;
   const id = vecchia && !NON_TERMINAL.has(vecchia.state) && !liveManual.has(riusa) && !liveItems.has(riusa) ? vecchia.id : uuid();
   const nome = safeName(filename || 'download');
