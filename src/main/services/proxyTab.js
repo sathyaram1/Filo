@@ -246,27 +246,40 @@ function indirizzoPerProgramma(proxyRules, auth = null) {
 
 const paeseDi = (p) => (p && normalizeCountry(p.country) ? { country: normalizeCountry(p.country), tier: normalizeTier(p.tier) } : null);
 
-// Da dove esce un programma che scarica per conto di una scheda (#2301): dal proxy della sua sessione, dal paese già
-// scelto per quel lavoro (`paese`, per «Riprova») o dalla regola del sito. Se uno di questi vale ma non si può usare,
-// `{ rifiuto }`: mai la connessione vera al suo posto. `paese` torna solo se non viene dalla regola, che si rilegge.
-async function uscitaPerProgramma({ ses = null, url = '', paese = null, regole = leggiRegole,
+// Il paese da cui esce una sessione proxata ancora viva, o null.
+function paeseDellaSessione(ses) {
+  const v = voceDellaSessione(ses);
+  return (v && v.rete && v.paese) || null;
+}
+
+// Da dove esce chi rifà un lavoro per conto di una scheda (#2301, #2301.1): `{ voce }` dal proxy vivo della sua
+// sessione, `{ resolved }` dal paese già scelto per quel lavoro (`paese`, per «Riprova») o dalla regola del sito, `{}`
+// diretto. Se un paese vale ma non si può usare, `{ rifiuto }`: mai la connessione vera al suo posto. `paese` torna solo
+// se non viene dalla regola, che si rilegge. La usano i programmi esterni (uscitaPerProgramma) e i file rifatti.
+async function sceltaUscita({ ses = null, url = '', paese = null, regole = leggiRegole,
   impostazioni = async () => globalThis.SN_STORAGE?.getSettings?.(), sonda = sondaSchema } = {}) {
   const voce = voceDellaSessione(ses);
-  if (voce && voce.rete) {
-    const proxy = indirizzoPerProgramma(voce.rete.proxyRules, voce.auth);
-    return proxy ? { proxy, paese: voce.paese || null } : { rifiuto: true, paese: voce.paese || null };
-  }
+  if (voce && voce.rete) return { voce, paese: voce.paese || null };
   let scelta = paeseDi(paese);
   const tieni = scelta;
   if (!scelta) {
     try { scelta = paeseDi(regolaPer(url, await regole())); } catch (_) { return { rifiuto: true, paese: null }; }
   }
-  if (!scelta) return { proxy: '', paese: null };
+  if (!scelta) return { paese: null };
   let settings = null;
   try { settings = await impostazioni(); } catch (_) {}
   const resolved = await resolveSentito(scelta.country, { tier: scelta.tier, settings }, { sonda });
-  const proxy = resolved ? indirizzoPerProgramma(resolved.proxyRules, resolved.auth) : '';
-  return proxy ? { proxy, paese: tieni } : { rifiuto: true, paese: tieni };
+  return resolved ? { resolved, paese: tieni } : { rifiuto: true, paese: tieni };
+}
+
+async function uscitaPerProgramma(opzioni = {}) {
+  const u = await sceltaUscita(opzioni);
+  if (u.rifiuto) return u;
+  let proxy = '';
+  if (u.voce) proxy = indirizzoPerProgramma(u.voce.rete.proxyRules, u.voce.auth);
+  else if (u.resolved) proxy = indirizzoPerProgramma(u.resolved.proxyRules, u.resolved.auth);
+  else return { proxy: '', paese: null };
+  return proxy ? { proxy, paese: u.paese } : { rifiuto: true, paese: u.paese };
 }
 
 module.exports = {
