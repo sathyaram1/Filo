@@ -1624,10 +1624,14 @@ async function riprovaFile(rec, scope) {
 
 // «Ri-scarica»: una copia nuova, rifatta come «Riprova», nella sessione da cui era arrivato (un file dell'incognito resta
 // lì), qualunque superficie lo chieda: la shell non ha la sessione della finestra (#2817.1).
-async function riscarica(id, scope = '') {
+function riscarica(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco', ...elenco(scope) };
   if (rec.via === 'streaming' || rec.via === 'clip') return riprova(id, scope);
+  return riscaricaFile(rec, scope);
+}
+
+async function riscaricaFile(rec, scope) {
   const { errore, ses, indirizzo, conPagina } = await rifacimento(rec, '');
   if (errore) return { ok: false, error: errore, ...elenco(scope) };
   if (conPagina) return { ok: true, ...elenco(scope) };
