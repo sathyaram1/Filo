@@ -350,6 +350,13 @@
     return row;
   }
 
+  // I modelli che hanno rifiutato il ragionamento spento (#3445): li dice il main insieme alle stime.
+  let ragionaSempre = [];
+  function notaRagionaSempre(row) {
+    const c = configurazioneRiga(row);
+    window.SN_RAGIONA_SEMPRE?.aggiorna(row.querySelector('.sn-model-row-nota'), c.model, c.reasoning, ragionaSempre);
+  }
+
   async function runRowTest(nickIn, provSel, idIn, row, btn) {
     const statusEl = row.querySelector('.sn-model-row-status');
     const nickname = nickIn.value.trim();
