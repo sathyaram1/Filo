@@ -23,7 +23,10 @@ test('la pagina si ritrova senza ancora; fuori dal web non c\'è pagina', () => 
 
 test('la firma descrive solo i campi di testo libero', () => {
   assert.deepEqual(R.firmaPulita({ tag: 'INPUT', id: 'a', nome: 'n', etichetta: 'Nome', ordine: 2 }),
-    { tag: 'input', tipo: 'text', id: 'a', nome: 'n', etichetta: 'Nome', ordine: 2 });
+    { tag: 'input', tipo: 'text', id: 'a', nome: 'n', etichetta: 'Nome', ordine: 2, contesto: '' });
+  // Il contesto perde cifre, maiuscole e spazi doppi, e tiene la parte più vicina alla casella.
+  assert.equal(R.firmaPulita({ tag: 'textarea', contesto: 'Carla  · 3 min fa\nIo porto il DOLCE' }).contesto, 'carla · min fa io porto il dolce');
+  assert.equal(R.firmaPulita({ tag: 'textarea', contesto: `${'a'.repeat(500)}fine` }).contesto.slice(-4), 'fine');
   assert.equal(R.firmaPulita({ tag: 'textarea', tipo: 'qualunque' }).tipo, '');
   for (const tipo of ['password', 'date', 'checkbox', 'hidden', 'file', 'color']) assert.equal(R.firmaPulita({ tag: 'input', tipo }), null, tipo);
   assert.equal(R.firmaPulita({ tag: 'div' }), null);
