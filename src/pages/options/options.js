@@ -914,6 +914,7 @@
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_MODELLI, forzaListino: Boolean(opts && opts.forza) });
       if (r && r.ok && r.contesto) ctx = r.contesto;
+      if (mio === stimaGiro && r && Array.isArray(r.ragionaSempre)) { ragionaSempre = r.ragionaSempre.map(String); rinfrescaNoteRagionaSempre(); }
     } catch (_) { ctx = null; }
     if (mio !== stimaGiro) return;
     // Il main non ha risposto: niente stima inventata, le righe lo dicono.
