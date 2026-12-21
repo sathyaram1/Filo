@@ -232,6 +232,19 @@ function paginaDi(webContents) {
   try { return webContents && !webContents.isDestroyed?.() ? String(webContents.getURL() || '') : ''; } catch (_) { return ''; }
 }
 
+// Il paese da cui esce la sessione che scarica, o quello della voce rifatta: va su disco, e dopo un riavvio è l'unica
+// cosa che fa uscire «Riprova» di nuovo da lì (#2301.1).
+const PAESE_VALIDO = /^[a-z]{2}$/;
+function paeseValido(p) {
+  return p && PAESE_VALIDO.test(String(p.country || '')) ? { country: String(p.country), tier: p.tier === 'residential' ? 'residential' : 'datacenter' } : null;
+}
+function paeseDaRicordare(ses, origine = null) {
+  let p = null;
+  try { p = paeseValido(require('./proxyTab').paeseDellaSessione(ses)); } catch (_) {}
+  p = p || paeseValido(origine && origine.paese);
+  return p ? { paese: p } : {};
+}
+
 // La pagina il cui link o window.open ha aperto la scheda che scarica: un estratto conto servito da un altro dominio in
 // una scheda nuova viene dalla banca (#1823). Si legge prima che la scheda-ponte si chiuda.
 function apertaDa(webContents) {
