@@ -179,9 +179,8 @@ function metti(pagina, campi) {
     if (valore && !oltre) peso += valore.length;
   }
   if (p) pagine[pagina] = p;
-  if (sender.wc) padroni.set(pagina, sender.wc.id);
   programma();
-  return { ok: true, segui: true, troppo, ...(motivo ? { motivo } : {}) };
+  return { troppo, motivo };
 }
 
 // Chiudere una scheda non dà eventi alla pagina: con un testo non ancora spedito la chiusura aspetta che arrivi, col
