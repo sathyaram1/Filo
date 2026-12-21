@@ -96,25 +96,45 @@
     return out;
   }
 
+  // Fra più caselle uguali (la risposta a ogni messaggio, #2378.1) vince quella con lo stesso contesto, poi quella allo
+  // stesso posto, poi la prima libera in ordine di pagina; mai una dal contesto diverso, a meno che di quel gruppo ce ne
+  // sia una sola prima e una sola adesso. Il contesto si legge solo qui, e solo se serve: la pagina lo calcola a richiesta.
+  function scegli(s, liberi, unica) {
+    let meglio = null;
+    let punti = -1;
+    for (const p of liberi) {
+      const cs = s.firma.contesto || '';
+      const cp = p.firma.contesto || '';
+      if (!unica && !somiglia(cs, cp)) continue;
+      const v = (cs && cs === cp ? 2 : 0) + (s.firma.ordine === p.firma.ordine ? 1 : 0);
+      if (v > punti) { punti = v; meglio = p; }
+      if (v === 3) break;
+    }
+    return meglio;
+  }
+
   // `salvati` [{ firma, valore }], `presenti` [{ firma, indice }] → [{ indice, valore, da }], `da` la posizione in
-  // `salvati`. Nello stesso gruppo i campi si appaiano in ordine di pagina: due «commento» uguali restano al loro posto.
+  // `salvati`.
   function abbina(salvati, presenti) {
     let restoS = (Array.isArray(salvati) ? salvati : []).map((x, da) => (x ? { ...x, da } : null))
       .filter((x) => x && x.firma && typeof x.valore === 'string');
     let restoP = (Array.isArray(presenti) ? presenti : []).filter((x) => x && x.firma);
     const out = [];
+    const appaia = (gs, qui, usatiS, usatiP) => {
+      const unica = gs.length === 1 && qui.length === 1;
+      for (const s of gs) {
+        const p = scegli(s, qui.filter((x) => !usatiP.has(x)), unica);
+        if (!p) continue;
+        out.push({ indice: p.indice, valore: s.valore, da: s.da });
+        usatiS.add(s);
+        usatiP.add(p);
+      }
+    };
     for (const passo of PASSI) {
       const gp = gruppi(restoP, passo);
       const usatiS = new Set();
       const usatiP = new Set();
-      for (const [k, gs] of gruppi(restoS, passo)) {
-        const qui = gp.get(k) || [];
-        for (let i = 0; i < gs.length && i < qui.length; i++) {
-          out.push({ indice: qui[i].indice, valore: gs[i].valore, da: gs[i].da });
-          usatiS.add(gs[i]);
-          usatiP.add(qui[i]);
-        }
-      }
+      for (const [k, gs] of gruppi(restoS, passo)) appaia(gs, gp.get(k) || [], usatiS, usatiP);
       restoS = restoS.filter((x) => !usatiS.has(x));
       restoP = restoP.filter((x) => !usatiP.has(x));
     }
@@ -130,7 +150,7 @@
     const sp = soli(restoP);
     for (const [k, s] of soli(restoS)) {
       const p = sp.get(k);
-      if (s && p) out.push({ indice: p.indice, valore: s.valore, da: s.da });
+      if (s && p) appaia([s], [p], new Set(), new Set());
     }
     return out;
   }
