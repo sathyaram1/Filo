@@ -289,6 +289,6 @@ function impostazioni(merged) {
 }
 
 module.exports = {
-  daContenuto, stato, cancellaTutto, impostazioni, scriviSubito,
+  daContenuto, stato, elenco, togli, rimetti, cancellaTutto, impostazioni, scriviSubito,
   _test: { paginaAmmessa, sessioneCheResta, usaFile: (f) => { fileFisso = f; pagine = null; padroni.clear(); } },
 };
