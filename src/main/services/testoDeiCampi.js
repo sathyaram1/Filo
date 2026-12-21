@@ -8,6 +8,7 @@ const R = require('../../shared/testoDeiCampi.js');
 const PD = globalThis.SN_PAGINE_DELICATE || require('../../shared/pagineDelicate.js');
 const LP = globalThis.SN_LIVELLI_PRIVACY || require('../../shared/livelliPrivacy.js');
 const N = require('../../shared/nomiSito.js');
+const Delicate = () => globalThis.SN_DELICATE || require('./pagineDelicate');
 
 const NOME_FILE = 'testo-dei-campi.json';
 const RIPOSO_MS = 800;
