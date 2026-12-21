@@ -52,32 +52,35 @@ async function conFetch(impl, fn) {
 }
 const TOOLS = [{ type: 'function', function: { name: 'CERCA_WEB', parameters: { type: 'object', properties: {} } } }];
 
-for (const metodo of ['complete', 'streamComplete']) {
-  for (const conStrumenti of [false, true]) {
-    const chiama = (model = OPUS) => OR[metodo]({
-      apiKey: 'k', model, messages: [{ role: 'user', content: 'spiega «ciao»' }], reasoning: 'off',
-      ...(conStrumenti ? { tools: TOOLS } : {}),
-    });
-    test(`${metodo}${conStrumenti ? ' con gli strumenti' : ''}: lo spento rifiutato diventa sforzo basso, e la seconda volta non si ripaga`, async () => {
-      const s = servizio();
-      await conFetch(s.fetchFinto, async () => {
-        const prima = await chiama();
-        assert.equal(prima.text, 'ok', 'la chiamata riesce');
-        assert.equal(s.corpi.length, 2, 'una richiesta in più');
-        assert.deepEqual(s.corpi[0].reasoning, { enabled: false });
-        assert.deepEqual(s.corpi[1].reasoning, { effort: 'low' });
-        assert.equal(prima.ragionamentoTolto, true, 'il contatore del ragionamento cambiato la conta');
-        assert.deepEqual(OR.modelliCheRagionanoSempre(), [OPUS]);
+// Due chiamate di fila: la prima paga il rifiuto con una richiesta in più, la seconda parte già con lo sforzo basso.
+function spentoRifiutato(metodo, conStrumenti) {
+  const chiama = () => OR[metodo]({
+    apiKey: 'k', model: OPUS, messages: [{ role: 'user', content: 'spiega «ciao»' }], reasoning: 'off',
+    ...(conStrumenti ? { tools: TOOLS } : {}),
+  });
+  return async () => {
+    const s = servizio();
+    await conFetch(s.fetchFinto, async () => {
+      const prima = await chiama();
+      assert.equal(prima.text, 'ok', 'la chiamata riesce');
+      assert.equal(s.corpi.length, 2, 'una richiesta in più');
+      assert.deepEqual(s.corpi[0].reasoning, { enabled: false });
+      assert.deepEqual(s.corpi[1].reasoning, { effort: 'low' });
+      assert.equal(prima.ragionamentoTolto, true, 'il contatore del ragionamento cambiato la conta');
+      assert.deepEqual(OR.modelliCheRagionanoSempre(), [OPUS]);
 
-        const seconda = await chiama();
-        assert.equal(seconda.text, 'ok');
-        assert.equal(s.corpi.length, 3, 'la seconda selezione non ripaga il rifiuto');
-        assert.deepEqual(s.corpi[2].reasoning, { effort: 'low' });
-        assert.equal(seconda.ragionamentoTolto, undefined);
-      });
+      const seconda = await chiama();
+      assert.equal(seconda.text, 'ok');
+      assert.equal(s.corpi.length, 3, 'la seconda selezione non ripaga il rifiuto');
+      assert.deepEqual(s.corpi[2].reasoning, { effort: 'low' });
+      assert.equal(seconda.ragionamentoTolto, undefined);
     });
-  }
+  };
 }
+test('complete: lo spento rifiutato diventa sforzo basso, e la seconda volta non si ripaga', spentoRifiutato('complete', false));
+test('complete con gli strumenti: lo spento rifiutato diventa sforzo basso', spentoRifiutato('complete', true));
+test('streamComplete: lo spento rifiutato diventa sforzo basso, e la seconda volta non si ripaga', spentoRifiutato('streamComplete', false));
+test('streamComplete con gli strumenti: lo spento rifiutato diventa sforzo basso', spentoRifiutato('streamComplete', true));
 
 test('anche il «mandatory» del router vale come rifiuto dello spento', async () => {
   const s = servizio(OBBLIGATORIO);
