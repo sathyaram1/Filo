@@ -248,61 +248,112 @@
     return out;
   }
 
-  // Il testo rimesso deve contare per il sito come scritto (#2052), e per questo la regola del correttore prende il
-  // fuoco del campo. Mai a chi sta scrivendo altrove (#2052.1): uscire dal suo campo può chiuderlo o perdergli il
-  // cursore. Lì il testo si vede subito e conta come scritto al primo momento in cui nessuno scrive.
+  // Il testo rimesso deve contare per il sito come scritto (#2052): la regola del correttore prende il fuoco del campo.
+  // Lo prende subito solo se nessun elemento della pagina ce l'ha (#2052.4): chi scrive, o tiene aperto un menu, non lo
+  // perde. Altrimenti il testo si vede subito e conta come scritto al primo momento in cui il fuoco si può prestare.
   const daConfermare = new Map();
 
-  function scrivibile(a) {
-    if (!a || a === document.body || a === document.documentElement) return false;
-    if (a.isContentEditable || /^(TEXTAREA|SELECT|IFRAME|FRAME|OBJECT|EMBED)$/.test(a.tagName)) return true;
-    return a.tagName === 'INPUT' && !/^(button|submit|reset|checkbox|radio|image|file|range|color|hidden)$/i.test(a.type || '');
+  function libero() {
+    const a = document.activeElement;
+    return document.hasFocus() && (!a || a === document.body || a === document.documentElement);
   }
 
-  // Un altro riquadro col fuoco (o la finestra lasciata) non si vede da qui: vale come qualcuno che scrive.
-  function occupato(el) {
-    if (!document.hasFocus()) return true;
+  // Il fuoco si presta da nessuno, o da un elemento che non è un campo dove si scrive (la regola unica di
+  // src/shared/campoTesto.js); `forza` (il modulo che parte: chi scriveva ha finito) anche da un campo. Mai da un
+  // riquadro, da Filo o da un'ombra chiusa: lì dentro non si vede dove restituirlo.
+  function prestabile(forza) {
+    if (!forza && !document.hasFocus()) return false;
     const a = attivo();
-    return a !== el && scrivibile(a);
+    if (!a || a === document.body || a === document.documentElement) return true;
+    if (/^(IFRAME|FRAME|OBJECT|EMBED)$/.test(a.tagName) || diFilo(a)) return false;
+    if (!a.hasAttribute('tabindex') && a.tabIndex < 0 && !a.isContentEditable) return false;
+    if (forza) return true;
+    const C = global.SN_CAMPO_TESTO;
+    return !!C && C.scriveQui(document) === false;
   }
 
-  function scriviNelCampo(el, valore) {
+  // Il prestito non si vede: i suoi eventi di fuoco si fermano qui, in cattura sulla finestra prima del sito, e
+  // scorrimento e selezione tornano com'erano. Un menu che si chiude quando perde il fuoco resta aperto.
+  let prestito = false;
+  for (const tipo of ['focus', 'blur', 'focusin', 'focusout']) {
+    window.addEventListener(tipo, (e) => { if (prestito) e.stopImmediatePropagation(); }, true);
+  }
+  function conPrestito(fai) {
     const prima = attivo();
-    const fuoco = !occupato(el);
+    const x = window.scrollX;
+    const y = window.scrollY;
+    let pezzo = null;
+    try {
+      const s = document.getSelection();
+      if (prima && prima.isContentEditable && s && s.rangeCount) pezzo = s.getRangeAt(0).cloneRange();
+    } catch (_) {}
+    prestito = true;
+    try {
+      fai();
+      const ora = attivo();
+      if (prima && prima !== document.body && prima !== document.documentElement && prima.isConnected) {
+        if (ora !== prima) { try { prima.focus({ preventScroll: true }); } catch (_) {} }
+        if (pezzo) { try { const s = document.getSelection(); s.removeAllRanges(); s.addRange(pezzo); } catch (_) {} }
+      } else if (ora && ora !== document.body) { try { ora.blur(); } catch (_) {} }
+    } finally { prestito = false; }
+    if (window.scrollX !== x || window.scrollY !== y) { try { window.scrollTo(x, y); } catch (_) {} }
+  }
+
+  // Vero se il campo ha ricevuto il testo; `presta` dice se il fuoco si può prendere per farlo contare come scritto.
+  function scriviNelCampo(el, valore, presta) {
+    const qui = attivo() === el;
+    let ok = false;
     rimettendo = true;
     try {
-      if (!global.SN_SPELLCHECK?.scriviNellaCasella?.(el, { start: 0, end: String(el.value || '').length }, valore, { fuoco })) return;
+      const scrivi = (fuoco) => { ok = !!global.SN_SPELLCHECK?.scriviNellaCasella?.(el, { start: 0, end: String(el.value || '').length }, valore, { fuoco }); };
+      if (qui) scrivi(true);
+      else if (presta) conPrestito(() => scrivi(true));
+      else scrivi(false);
+      if (!ok) return false;
       el.dispatchEvent(new Event('change', { bubbles: true }));
-      if (!fuoco) { daConfermare.set(el, valore); return; }
-      daConfermare.delete(el);
-      if (attivo() !== el || prima === el) return;
-      if (prima && prima.isConnected && prima !== document.body) { try { prima.focus({ preventScroll: true }); } catch (_) {} } else el.blur();
+      if (qui || presta) daConfermare.delete(el); else daConfermare.set(el, valore);
+      return true;
     } finally { rimettendo = false; }
   }
 
   // Si riscrive da vuoto: lo stesso testo sopra sé stesso per il browser non è una battuta. Un campo che l'utente ha
   // già toccato non serve: le sue battute hanno dato al sito il testo intero.
   let confermando = false;
-  function conferma() {
-    if (confermando) return;
+  function conferma(forza = false) {
+    if (confermando || prestito || !daConfermare.size || !prestabile(forza)) return;
     confermando = true;
-    try { confermaTutti(); } finally { confermando = false; }
+    try {
+      for (const [el, valore] of daConfermare) {
+        if (!el.isConnected || String(el.value || '') !== valore) { daConfermare.delete(el); continue; }
+        try { el.setRangeText('', 0, valore.length); } catch (_) { continue; }
+        scriviNelCampo(el, valore, true);
+        if (String(el.value || '') !== valore) { el.value = valore; daConfermare.delete(el); }
+      }
+    } finally { confermando = false; }
   }
-  function confermaTutti() {
-    for (const [el, valore] of daConfermare) {
-      if (!el.isConnected || String(el.value || '') !== valore) { daConfermare.delete(el); continue; }
-      if (occupato(el)) continue;
-      try { el.setRangeText('', 0, valore.length); } catch (_) { continue; }
-      scriviNelCampo(el, valore);
-      if (String(el.value || '') !== valore) { el.value = valore; daConfermare.delete(el); }
-    }
+  // Il fuoco che arriva su un pulsante (un clic su «Invia» lo dà prima di partire), quello che esce nel vuoto (un
+  // pulsante che il fuoco non lo prende), il ritorno alla finestra, e il modulo che parte da tastiera (#2052.4).
+  document.addEventListener('focusin', () => conferma(), true);
+  document.addEventListener('focusout', (e) => { if (!e.relatedTarget) conferma(); }, true);
+  window.addEventListener('focus', (e) => { if (e.target === window && daConfermare.size) setTimeout(() => conferma(), 0); });
+
+  function onSubmit(e) {
+    conferma(true);
+    const form = e.target;
+    setTimeout(() => { if (!e.defaultPrevented) partiti(form); }, 0);
   }
-  // Sul fuoco che arriva, subito: un clic su «Invia» lo dà al pulsante prima di partire.
-  document.addEventListener('focusin', () => { if (daConfermare.size) conferma(); }, true);
-  document.addEventListener('focusout', (e) => { if (daConfermare.size && !e.relatedTarget) setTimeout(conferma, 0); }, true);
-  window.addEventListener('focus', () => { if (daConfermare.size) setTimeout(conferma, 0); });
+
+  // La casella nascosta finché non la si apre (la risposta a un messaggio) torna quando la si apre o ci si entra.
+  function suApertura(e) {
+    if (!rimasti.length || !e.isTrusted || prestito) return;
+    if (e.type === 'focusin') { rimetti(); return; }
+    if (!prossimo) prossimo = setTimeout(rimetti, 250);
+  }
+  document.addEventListener('focusin', suApertura, true);
+  document.addEventListener('click', suApertura, true);
 
   function rimetti() {
+    clearTimeout(prossimo);
     prossimo = null;
     if (!segui || !rimasti.length) { fermaAttesa(); return; }
     const presenti = [];
