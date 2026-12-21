@@ -225,6 +225,43 @@ async function stato() {
   return { ok: true, ...conta() };
 }
 
+// Tutti i testi tenuti, dal più recente, interi: le Preferenze li mostrano, li copiano e li tolgono uno per uno (#2378.1).
+async function elenco() {
+  giorniCorrenti = R.opzioni(await impostazioniAdesso()).giorni;
+  await carica();
+  const campi = [];
+  for (const [pagina, p] of Object.entries(R.pota(pagine, ora(), giorniCorrenti))) {
+    for (const c of p.campi) campi.push({ pagina, firma: c.firma, valore: c.valore, t: c.t });
+  }
+  campi.sort((a, b) => b.t - a.t);
+  return { ok: true, campi, ...conta() };
+}
+
+async function togli(pagina, firma) {
+  await carica();
+  const f = R.firmaPulita(firma);
+  const p = typeof pagina === 'string' ? pagine[pagina] : null;
+  if (!f || !p || !p.campi.some((c) => R.stessaFirma(c.firma, f))) return { ok: true, tolto: false, ...conta() };
+  const resto = R.aggiorna(p, f, '', ora());
+  if (resto) pagine[pagina] = resto; else delete pagine[pagina];
+  programma();
+  return { ok: true, tolto: true, ...conta() };
+}
+
+// L'annullo di un «Togli»: il testo torna com'era, se la pagina lo tiene ancora e il campo non ne ha già uno più nuovo.
+async function rimetti(pagina, firma, valore) {
+  const settings = await impostazioniAdesso();
+  const f = R.firmaPulita(firma);
+  const chiave = R.chiavePagina(pagina);
+  if (!R.opzioni(settings).attivo || !f || !chiave || chiave !== pagina || typeof valore !== 'string' || !/\S/.test(valore)
+    || esclusa(chiave, settings)) return { ok: false, ...conta() };
+  await carica();
+  const p = pagine[chiave];
+  if (p && p.campi.some((c) => R.stessaFirma(c.firma, f))) return { ok: true, rimesso: false, ...conta() };
+  const { troppo, motivo } = metti(chiave, [{ firma: f, valore }]);
+  return { ok: true, rimesso: !troppo, ...(motivo ? { motivo } : {}), ...conta() };
+}
+
 async function cancellaTutto() {
   await carica();
   pagine = {};
