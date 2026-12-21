@@ -1517,25 +1517,49 @@ function quandoRiprovaStreaming(fn) { rifaiStreaming = typeof fn === 'function' 
 let rifaiClip = null;
 function quandoRiprovaClip(fn) { rifaiClip = typeof fn === 'function' ? fn : null; }
 
+const PROXY_NON_DISPONIBILE_TEXT = 'Questo file arrivava da un altro paese, ma adesso quella connessione non è disponibile: per non mostrare al sito la tua, non l’ho riscaricato';
+
 // Un file si rifà come il clic che l'aveva fatto partire, per «Riprova» e «Ri-scarica»: dall'indirizzo cliccato, prima
-// dei rimandi, perché quello finale può essere firmato e scaduto (dopo un riavvio resta solo lui), con la pagina da cui
-// partiva. Con la pagina i byte li prende il main (#1684.1): a un download partito da qui Chromium toglie il Referer da
-// ogni strada, e i siti protetti rispondono 403. `riusa`: la riga che riparte, vuoto per una copia nuova.
-function rifacimento(rec, riusa) {
+// dei rimandi, perché quello finale può essere firmato e scaduto (dopo un riavvio resta solo lui), dallo stesso paese
+// (#2301.1). Lo scarica Chromium, che sa mettere in pausa e riprendere; il main prende i byte da sé solo dove serve la
+// pagina (#1684.1): per un «Salva immagine come…», che li aveva presi così, o se il sito rifiuta il nuovo tentativo
+// (ripiegaSullaPagina), perché a un download partito da qui Chromium toglie il Referer. `riusa`: la riga che riparte,
+// vuoto per una copia nuova. Torna { ses, indirizzo } per lo scaricamento normale, { conPagina } o { errore }.
+async function rifacimento(rec, riusa) {
   const indirizzo = /^https?:/i.test(String(rec._primo || '')) ? rec._primo : String(rec.url || '');
   if (!/^https?:/i.test(indirizzo)) return { errore: 'Questo file non ha un indirizzo da cui riscaricarlo' };
-  const ses = sessioneDi(rec);
+  const scope = scopeOf(rec);
+  const uscita = await require('./uscitaRifacimento').sessionePerRifare({ ses: sessioneDi(rec), url: indirizzo, paese: rec.paese || null, scope });
+  if (uscita.rifiuto) return { errore: PROXY_NON_DISPONIBILE_TEXT };
+  const ses = uscita.ses;
   if (!ses || typeof ses.downloadURL !== 'function') return { errore: 'Non sono riuscito a far ripartire lo scaricamento' };
-  if (!rec._pagina) return { ses, indirizzo };
-  require('./riprovaConPagina').riprova({ id: riusa, scope: scopeOf(rec), ses, indirizzo, pagina: rec._pagina, nome: rec.filename });
-  return { ses, indirizzo, conPagina: true };
+  if (rec._perConto) {
+    require('./riprovaConPagina').riprova({
+      id: riusa, scope, ses, indirizzo, pagina: rec._pagina, nome: rec.filename, paese: uscita.paese || rec.paese || null, perConto: rec._perConto,
+    });
+    return { conPagina: true };
+  }
+  attachSession(ses, { scope });
+  return { ses, indirizzo };
 }
 
-function riprova(id, scope = '') {
+// Il nuovo tentativo di Chromium è finito senza un byte: il sito l'ha rifiutato, e la stessa riga si rifà presentando la
+// pagina da cui partiva il clic. Una volta: se fallisce anche così, la riga dice «non riuscito» con «Riprova».
+function ripiegaSullaPagina(rec) {
+  if (!rec._rifatto || !rec._pagina || rec.receivedBytes > 0 || rec._cancelled) return false;
+  const indirizzo = /^https?:/i.test(String(rec._primo || '')) ? rec._primo : String(rec.url || '');
+  if (!/^https?:/i.test(indirizzo) || !rec._sessione) return false;
+  require('./riprovaConPagina').riprova({
+    id: rec.id, scope: scopeOf(rec), ses: rec._sessione, indirizzo, pagina: rec._pagina, nome: rec.filename, paese: rec.paese || null,
+  });
+  return true;
+}
+
+async function riprova(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco', ...elenco(scope) };
   // Un secondo clic mentre il primo sta già ripartendo non è un errore da dire.
-  if (rec._riprovaTimer || liveManual.has(rec.id) || (liveItems.has(rec.id) && rec.state === 'progressing')) return { ok: true, ...elenco(scope) };
+  if (rec._rifacendo || rec._riprovaTimer || liveManual.has(rec.id) || (liveItems.has(rec.id) && rec.state === 'progressing')) return { ok: true, ...elenco(scope) };
   // Un video in streaming non ha un file da riscaricare: si rifà il salvataggio dalla pagina (#1488), anche da una
   // voce riuscita («Ri-scarica»), che resta com'è mentre ne nasce una nuova.
   // Una clip (#3076) si ritaglia dal video coi suoi tempi: riscaricare l'indirizzo darebbe la pagina del sito.
