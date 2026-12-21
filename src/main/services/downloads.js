@@ -1578,6 +1578,10 @@ function riprova(id, scope = '') {
   if (rec.state !== 'interrupted' && rec.state !== 'cancelled') {
     return { ok: false, error: 'Questo scaricamento non è fallito', ...elenco(scope) };
   }
+  return riprovaFile(rec, scope);
+}
+
+async function riprovaFile(rec, scope) {
   rec._rifacendo = true;
   let fatto;
   try { fatto = await rifacimento(rec, rec.id); } finally { rec._rifacendo = false; }
