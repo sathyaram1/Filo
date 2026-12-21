@@ -229,12 +229,12 @@ async function stato() {
 async function elenco() {
   giorniCorrenti = R.opzioni(await impostazioniAdesso()).giorni;
   await carica();
-  const campi = [];
+  const testi = [];
   for (const [pagina, p] of Object.entries(R.pota(pagine, ora(), giorniCorrenti))) {
-    for (const c of p.campi) campi.push({ pagina, firma: c.firma, valore: c.valore, t: c.t });
+    for (const c of p.campi) testi.push({ pagina, firma: c.firma, valore: c.valore, t: c.t });
   }
-  campi.sort((a, b) => b.t - a.t);
-  return { ok: true, campi, ...conta() };
+  testi.sort((a, b) => b.t - a.t);
+  return { ok: true, testi, ...conta() };
 }
 
 async function togli(pagina, firma) {
