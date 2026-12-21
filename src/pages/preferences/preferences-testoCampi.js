@@ -160,12 +160,14 @@
     hint.hidden = !frase;
   }
 
-  async function copiaTesto(v, bottone) {
+  async function negliAppunti(v, bottone) {
     try { await navigator.clipboard.writeText(v.valore); } catch (_) { return; }
-    const prima = bottone.textContent;
+    if (!bottone || !bottone.isConnected) return;
     bottone.textContent = '✓';
     bottone.title = 'Copiato';
-    setTimeout(() => { bottone.textContent = prima; bottone.title = 'Copia'; }, 1500);
+    const torna = () => { bottone.textContent = '⧉'; bottone.title = 'Copia'; };
+    if (window.SN_AVVISI && window.SN_AVVISI.conferma) window.SN_AVVISI.conferma(bottone, torna);
+    else setTimeout(torna, 1500);
   }
 
   function apriPagina(v) {
