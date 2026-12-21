@@ -1011,7 +1011,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
     _apertaDa: apertaDa(webContents) || (origine ? origine._apertaDa || '' : ''),
     // Il nuovo tentativo di un «Riprova» o «Ri-scarica»: se il sito lo rifiuta, si rifà presentando la pagina.
     ...(rifatto ? { _rifatto: true } : {}),
-    ...paeseDaRicordare(ses || sessioneDiScheda(webContents), origine),
+    ...paeseDaRicordare(ses, origine),
     _partitoDavanti: utenteDavanti(),
     // L'indirizzo cliccato, prima dei rimandi: «Riprova» riparte da qui, perché quello finale può essere firmato e scaduto.
     _primo: primo,
