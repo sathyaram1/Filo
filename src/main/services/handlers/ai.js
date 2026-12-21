@@ -1122,14 +1122,17 @@ module.exports = function register(on, ctx) {
   }));
 
   // Le stime di costo accanto ai modelli (#819): la pagina le calcola col contesto che solo il main ha.
+  // `ragionaSempre`: i modelli che hanno rifiutato il ragionamento spento (#3445), per la nota accanto alla voce.
   on(MSG.STIMA_COSTO_MODELLI, soloFilo(async (msg) => {
+    const G = globalThis.SN_MODEL_GATE;
+    const ragionaSempre = G && typeof G.modelliCheRagionanoSempre === 'function' ? G.modelliCheRagionanoSempre() : [];
     try {
       const contesto = await require('../costoModelli').contesto({
         Defaults, forzaListino: Boolean(msg && msg.forzaListino), perPredefiniti: Boolean(msg && msg.perPredefiniti),
       });
-      return { ok: true, contesto };
+      return { ok: true, contesto, ragionaSempre };
     } catch (e) {
-      return { ok: false, error: e?.message || String(e) };
+      return { ok: false, error: e?.message || String(e), ragionaSempre };
     }
   }));
 

@@ -52,12 +52,12 @@ test('il credito del produttore finito, detto con un 400, è la frase del credit
   assert.doesNotMatch(frase, /modello scelto nelle Impostazioni/);
 });
 
-test('un parametro rifiutato è un errore di Filo: non è colpa tua, riprova più tardi', async () => {
+test('un parametro rifiutato è un guasto di Filo: non dipende da te, riprova più tardi (#3445)', async () => {
   for (const corpo of [CORPI.temperatura, CORPI.pensiero, CORPI.ragionamento]) {
     const err = await errore(corpo, 400);
     assert.equal(err.code, 'PARAMETRO_RIFIUTATO', corpo);
     const frase = allaPagina(err);
-    assert.match(frase, /è un errore di Filo, non tuo\. Riprova più tardi/);
+    assert.match(frase, /Filo ha mandato una richiesta che il servizio non accetta\. Non dipende da te: riprova più tardi\./i);
     assert.doesNotMatch(frase, /altro modello/);
   }
 });
