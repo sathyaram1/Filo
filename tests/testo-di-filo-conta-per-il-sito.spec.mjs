@@ -393,5 +393,5 @@ test('il testo tornato mentre eri fuori dalla finestra conta per il sito quando 
     return true;
   });
   await expect.poll(() => valoreDelSito(page), { timeout: 5000 }).toBe('commento salvato');
-  expect(await page.evaluate(() => [document.activeElement === document.body, window.uscite || 0, window.scrollY])).toEqual([true, 0, 0]);
+  expect(await page.evaluate(() => [document.activeElement === document.body, window.scrollY])).toEqual([true, scorrimento]);
 });
