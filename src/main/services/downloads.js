@@ -1585,7 +1585,6 @@ async function riprova(id, scope = '') {
   if (conPagina) return { ok: true, ...elenco(scope) };
   // Tolta dall'elenco mentre si sceglieva da dove uscire: niente da far ripartire.
   if (records.get(rec.id) !== rec || (rec.state !== 'interrupted' && rec.state !== 'cancelled')) return { ok: true, ...elenco(scope) };
-  rec._rifatto = true;
   const k = accoda(scope, indirizzo, { id: rec.id, origine: rec });
   // La riga riparte subito: il server può metterci un attimo a rispondere, e un clic senza effetto sembra rotto.
   Object.assign(rec, { state: 'progressing', receivedBytes: 0, totalBytes: 0, endedAt: null, paused: false, canResume: false });
