@@ -37,19 +37,41 @@
   const corto = (s) => String(s == null ? '' : s).slice(0, TESTO_FIRMA);
   const intero = (n) => (Number.isSafeInteger(n) && n >= 0 && n < 100000 ? n : 0);
 
-  // { tag: 'input'|'textarea', tipo, id, nome, etichetta, ordine }; null se non descrive un campo di testo.
+  // Il testo che precede la casella (il messaggio a cui risponde): la pagina ne raccoglie almeno CONTESTO_LETTERE
+  // lettere. Senza cifre, perché «3 minuti fa» dopo una ricarica è «5 minuti fa»; resta la parte più vicina.
+  const CONTESTO_LETTERE = 40;
+  function contestoPulito(s) {
+    return String(s == null ? '' : s).toLowerCase().replace(/\d+/g, ' ').replace(/\s+/g, ' ').trim().slice(-TESTO_FIRMA);
+  }
+  const parole = (s) => new Set(String(s || '').split(/[^\p{L}]+/u).filter((w) => w.length > 1));
+  // Due contesti sono della stessa casella se condividono almeno metà delle parole; uno che manca (un testo tenuto prima
+  // che il contesto esistesse) non esclude niente.
+  function somiglia(a, b) {
+    if (!a || !b || a === b) return true;
+    const x = parole(a);
+    const y = parole(b);
+    if (!x.size || !y.size) return true;
+    let comuni = 0;
+    for (const w of x) if (y.has(w)) comuni++;
+    return comuni / (x.size + y.size - comuni) >= 0.5;
+  }
+
+  // { tag: 'input'|'textarea', tipo, id, nome, etichetta, ordine, contesto }; null se non descrive un campo di testo.
   function firmaPulita(f) {
     if (!f || typeof f !== 'object') return null;
     const tag = String(f.tag || '').toLowerCase();
     if (tag !== 'input' && tag !== 'textarea') return null;
     const tipo = tag === 'textarea' ? '' : String(f.tipo || 'text').toLowerCase();
     if (tag === 'input' && !TIPI.test(tipo)) return null;
-    return { tag, tipo, id: corto(f.id), nome: corto(f.nome), etichetta: corto(f.etichetta), ordine: intero(f.ordine) };
+    return {
+      tag, tipo, id: corto(f.id), nome: corto(f.nome), etichetta: corto(f.etichetta), ordine: intero(f.ordine),
+      contesto: contestoPulito(f.contesto),
+    };
   }
 
   function stessaFirma(a, b) {
     return !!a && !!b && a.tag === b.tag && a.tipo === b.tipo && a.id === b.id && a.nome === b.nome
-      && a.etichetta === b.etichetta && a.ordine === b.ordine;
+      && a.etichetta === b.etichetta && a.ordine === b.ordine && (a.contesto || '') === (b.contesto || '');
   }
 
   const tipoDi = (f) => `${f.tag}|${f.tipo}`;
