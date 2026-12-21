@@ -1144,7 +1144,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
     const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati, numeriScritti }) : scrittoNelGiro).trim() : '';
     // Anche la parte già scritta porta le sue fonti e immagini controllate, mai i marcatori grezzi (#2383, #2272).
-    const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(unisciTesti(aMeta ? [...risposta, aMeta] : risposta), renderedActions);
+    const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(unisciTesti(aMeta ? [...risposta, aMeta] : risposta)), renderedActions);
     const giaScritta = citate.text;
     const verdetti = await giudicaCollegamenti(giaScritta, citate.fonti);
     if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return verdetti;
@@ -1528,7 +1528,13 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // per un indirizzo letto in questo turno, con la frase cercata nella pagina intera.
   // #2272 — lo stesso per le immagini: restano solo quelle trovate o create in questo turno, al posto del marcatore.
   const Immagini = globalThis.SN_IMMAGINI_RISPOSTA;
-  const Fonti = { nascondi: (t) => Immagini.nascondi(globalThis.SN_FONTI_CITATE.nascondi(t)) };
+  const Rifiuto = globalThis.SN_RIFIUTO_MODELLO;
+  const Fonti = { nascondi: (t) => Rifiuto.nascondi(Immagini.nascondi(globalThis.SN_FONTI_CITATE.nascondi(t))) };
+  // #2923 — un rifiuto del modello non è un limite di Filo: sotto la risposta la riga che lo dice e l'uscita, che si
+  // costruiscono solo dalle parole scritte dall'utente. Il segno si toglie prima delle fonti, che contano i caratteri.
+  const uscitaAccesa = !(settingsChat && settingsChat.rifiutoModello && settingsChat.rifiutoModello.enabled === false);
+  const rifiuto = Rifiuto.leggi(textReply, { parole: uscitaAccesa && turnoDellUtente && !daFuori ? userMessage : '' });
+  textReply = rifiuto.testo;
   const citate = Immagini.controllaConFonti(textReply, renderedActions);
   const fonti = citate.fonti;
   const immagini = citate.immagini;
@@ -1539,7 +1545,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // #360 — Filo ha ammesso una mancanza e non ha proposto niente: la proposta di
   // segnalazione entra tra le azioni di QUESTO turno, così l'utente la trova già
   // scritta nella stessa bolla invece di doverla chiedere.
-  let proposal = internal || sitoOsservato
+  // Un rifiuto del modello non è una mancanza di Filo: niente da segnalare (#2923).
+  let proposal = internal || sitoOsservato || rifiuto.rifiuto
     ? null // turno di prosecuzione automatica o testo di una scheda osservata: non è l'utente che chiede
     : await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory });
   if (proposal && proposal._unaVolta) {
@@ -1607,6 +1614,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         ...(cambi.length ? { cambi } : {}),
         ...(fonti.length ? { fonti } : {}),
         ...(immagini.length ? { immagini } : {}),
+        ...(rifiuto.uscita ? { uscitaRifiuto: rifiuto.uscita } : {}),
       },
       { onboarding: onbActive },
     );
@@ -1676,7 +1684,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // quella anonima non parte: una sola segnalazione per lo stesso buco. Nemmeno dopo
   // un'azione fermata perché portava fuori un segreto (#810): il «non ho potuto» è voluto.
   const fermata = renderedActions.some((x) => x && x._output && x._output.blocked === 'segreto');
-  if (!fermata && !sitoOsservato) maybeAutoFeedback({ textReply, rawActions, userMessage, sender, proposed: !!proposal, chatId }).catch(() => {});
+  if (!fermata && !sitoOsservato && !rifiuto.rifiuto) maybeAutoFeedback({ textReply, rawActions, userMessage, sender, proposed: !!proposal, chatId }).catch(() => {});
   volo.esito = esitoTurno;
   return {
     text: textReply, actions: renderedActions, model: r.model, provider: r.provider, costEur,
@@ -1692,6 +1700,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     ...(lettiRisposta.length ? { letti: lettiRisposta } : {}),
     ...(linkDaConfermare.length ? { linkDaConfermare } : {}),
     ...(keyFallback ? { keyFallback } : {}),
+    ...(rifiuto.uscita ? { uscitaRifiuto: rifiuto.uscita } : {}),
     // Il client lo usa per dire subito che sta preparando la home invece di
     // lasciare la chat muta finché non arriva FILO_ONBOARDING_DONE.
     ...(onboardingClosed ? { onboardingClosed: true } : {}),

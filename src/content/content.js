@@ -1161,10 +1161,11 @@
   }
 
   // Token estetici scelti dall'utente per le superfici Filo nella pagina (#146.1).
-  // Idempotente, quindi innocuo anche sulle pagine filo://, dove ci pensa pageBootstrap.
+  // Idempotente, quindi innocuo anche sulle pagine filo://, dove ci pensa pageBootstrap: lì scrive come lui, coi token
+  // delle sole pagine di Filo, o toglierebbe l'immagine della home (#2649).
   function applyThemeTokens(tokens) {
     const reg = self.SN_THEME_TOKENS;
-    if (reg) reg.applyToDocument(document, tokens || {});
+    if (reg) reg.applyToDocument(document, tokens || {}, { filo: location.protocol === 'filo:' });
     // I riquadri chiusi sui siti non leggono --sn-font dal documento (lo scrive anche il sito): il carattere glielo
     // diciamo da qui, e la famiglia generica la sceglie SN_FILO_UI (#1342).
     self.SN_FILO_UI?.carattereScelto?.(tokens && tokens.font);
@@ -1279,7 +1280,6 @@
 
   // `conMaiusc`: sui siti dove il tasto destro apre il loro menu, Shift porta qui (#975).
   async function onContextMenu(e, opzioni) {
-    if (Actions.tastoDestroSulContagocce?.(e)) return;
     // Il tasto destro su un'icona del menu aperto è il menu dell'icona (#2555), non un menu nuovo.
     if (Menu.tastoDestroDentro?.(e)) { e.stopPropagation(); return; }
     // Se l'utente tiene Shift premuto, lascia passare il menu nativo (escape hatch); Shift+F10 è la tastiera che chiede il nostro.
@@ -1858,8 +1858,10 @@
     // Il collegamento lo può dire il DOM (la copertina adottata sta dentro un
     // <a>) prima ancora della pila di strati.
     const linkUnder = linkEl ? null : findLinkUnder(view, target, mediaUnder || imgUnder);
-    // Un lettore disegnato dal sito (#1660): solo dove niente altro risponde, come ogni ripiego.
-    const delLettore = (mediaEl || mediaUnder || imgEl || linkEl || imgUnder || linkUnder) ? null : Actions.mediaDelLettore(target);
+    // Un lettore disegnato dal sito (#1660): solo dove niente altro risponde, come ogni ripiego, e col freno del #444:
+    // un filmato sepolto sotto un pannello opaco non è il lettore che l'utente sta guardando (#3052).
+    let delLettore = (mediaEl || mediaUnder || imgEl || linkEl || imgUnder || linkUnder) ? null : Actions.mediaDelLettore(target);
+    if (delLettore && hiddenBehindForeignPaint(delLettore, view)) delLettore = null;
     return {
       linkEl,
       imgEl,

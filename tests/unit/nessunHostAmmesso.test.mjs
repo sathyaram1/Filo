@@ -137,9 +137,12 @@ test('un 404 di altra natura tiene la frase di oggi', async () => {
   assert.equal(strumenti.code, 'NO_TOOL_HOST');
   assert.match(CE.sentence(strumenti), /sa usare gli strumenti/);
 
-  // Un 404 qualunque su un modello con host ammessi resta la frase generica.
+  // Un 404 qualunque su un modello con host ammessi è un rifiuto generico: senza un modello scelto dall'utente la
+  // frase non lo manda a cambiarlo (#3444), con un modello scelto resta quella di oggi.
   const qualunque = await conRouter({ chat: () => rifiuto('Not Found') }, () => fallita(cancello().complete({ action: 'explain', attempts: [tentativo(LLAMA)], messages: MESSAGGI })));
-  assert.equal(qualunque.code, undefined);
+  assert.equal(qualunque.code, 'RICHIESTA_RIFIUTATA');
+  assert.equal(CE.sentence(qualunque), 'Filo non è riuscito a rispondere. Riprova tra poco.');
+  qualunque.modelloScelto = true;
   assert.equal(CE.sentence(qualunque), OGGI_GENERICA);
 
   // Host misti: uno ammesso c'è, il 404 ha un'altra causa (per esempio i filtri dell'account).

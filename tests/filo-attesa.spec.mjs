@@ -98,8 +98,11 @@ test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitol
   await lascia(app, 'strumenti');
   // L'esito: il titolo definitivo, calcolato dal verbo e dal conto.
   await expect(testa).toHaveText('Avviati due timer · Pasta, Uovo', { timeout: 10_000 });
-  await expect.poll(async () => Number(await blocco.locator('.dash-activity-nodo').getAttribute('r')), { timeout: 10_000 })
-    .toBeGreaterThan(2.5);
+  // Il nodo si forma: il puntino, o il segno del suo tipo al suo posto (i timer si annullano: un fiocco, #1374).
+  await expect.poll(async () => blocco.locator('.dash-activity-nodo').evaluate((c) => {
+    const segno = c.nextElementSibling && c.nextElementSibling.matches('.dash-activity-segno') ? c.nextElementSibling : null;
+    return Number(c.getAttribute('r')) > 2.5 || !!(segno && segno.innerHTML);
+  }), { timeout: 10_000 }).toBe(true);
 
   // Comincia la risposta: il filo si avvolge, resta una riga col riassunto e la durata.
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Due timer partiti' })).toBeVisible({ timeout: 20_000 });
@@ -136,9 +139,9 @@ test('A — il filo, la trama, un nodo per due strumenti insieme, poi il gomitol
   const yNodo = Number(await blocco.locator('.dash-activity-nodo').getAttribute('cy'));
   const yRiga = await nodo.evaluate((el) => el.offsetTop + 12);
   expect(Math.abs(yNodo - yRiga)).toBeLessThan(3);
-  // Il passaggio del mouse sul nodo dice il titolo esteso.
+  // Il passaggio del mouse sul nodo dice il titolo esteso, dopo il tipo (i timer si annullano: #1374).
   await blocco.locator('.dash-activity-nodo-presa').hover();
-  await expect(page.locator('.dash-filo-hint')).toHaveText('Avviati due timer · Pasta, Uovo');
+  await expect(page.locator('.dash-filo-hint')).toHaveText('Si può annullare · Avviati due timer · Pasta, Uovo');
   // Un clic riavvolge.
   await capo.click();
   await expect(body).toBeHidden({ timeout: 3_000 });

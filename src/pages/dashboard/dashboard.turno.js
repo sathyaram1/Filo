@@ -62,6 +62,7 @@ const START_LABELS = {
   WIFI: 'Chiedo al Wi-Fi…',
   ORDINA_DESKTOP: 'Sistemo le icone del desktop…',
   BLOCCA_PC: 'Blocco il computer…',
+  PROGRAMMA_PREDEFINITO: 'Apro le App predefinite…',
   REGISTRA_SCHERMO: 'Preparo la registrazione…',
   INSTALLA_AGGIORNAMENTO: 'Cerco la versione nuova…',
   RIMEDIO_CREDITI: 'Guardo i crediti…',
@@ -139,6 +140,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   // la sequenza dei turni (runTurnAndContinue); qui ci si scrive dentro.
   const pending = activity || Att.create(bubblesEl);
   const ownsActivity = !activity;
+  const inizioTurno = Date.now();
   // Reasoning VERO in diretta: sottoscrizione filtrata per reqId che il main usa per pushare i
   // thought summary. Se il modello non ragiona non arriva nulla.
   const reasoningReqId = `r${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -168,7 +170,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   // I marcatori di fonti e immagini non si vedono mentre arrivano: li disegna la risposta finale, controllata (#2383, #2272).
   const senzaMarcatori = (t) => {
     const f = globalThis.SN_FONTI_CITATE ? globalThis.SN_FONTI_CITATE.nascondi(t) : String(t || '');
-    return globalThis.SN_IMMAGINI_RISPOSTA ? globalThis.SN_IMMAGINI_RISPOSTA.nascondi(f) : f;
+    const i = globalThis.SN_IMMAGINI_RISPOSTA ? globalThis.SN_IMMAGINI_RISPOSTA.nascondi(f) : f;
+    return globalThis.SN_RIFIUTO_MODELLO ? globalThis.SN_RIFIUTO_MODELLO.nascondi(i) : i;
   };
   // Coi cambi di riserva il main lo dice nei delta: la nota sulla conversione c'è già mentre scorre (#1260).
   // E come la conversazione scrive «1,879», perché il conto che lo copia lo legga allo stesso modo (#1801.3).
@@ -377,7 +380,9 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     retry.className = 'dash-action-btn';
     retry.textContent = '↻ Riprova';
     retry.title = 'Rimanda lo stesso messaggio';
-    retry.addEventListener('click', () => retryTurn(err, { userMessage, images, internal, ...(dopoOk ? { dopoOk } : {}), ...(rispostaA ? { rispostaA } : {}), composizione }, Boolean(r?.configAssente)));
+    const riprova = () => retryTurn(err, { userMessage, images, internal, ...(dopoOk ? { dopoOk } : {}), ...(rispostaA ? { rispostaA } : {}), composizione }, Boolean(r?.configAssente));
+    retry.addEventListener('click', riprova);
+    err._riprova = riprova;
     // #598 — senza nessuna chiave «Riprova» non porta da nessuna parte: la
     // strada è la pagina Crediti, e sta qui sotto, non in un menu. Lo stesso
     // quando il servizio ha rifiutato la chiave (#629): è lì che si cambia.
@@ -424,6 +429,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     }
     row.appendChild(retry);
     if (r?.code === 'NO_API_KEY') err.dataset.senzaCrediti = '1';
+    // Arrivati i crediti, una domanda vera riparte da sola (#1692.1); un codice d'invito scritto in chat non è una domanda.
+    if (r?.code === 'NO_API_KEY' && !invito) err._riprovaConICrediti = riprova;
     // #524 — durante l'accoglienza il solo "Riprova" è un vicolo cieco: se il
     // modello non risponde (rete assente, provider giù, crediti finiti) alla
     // home non ci si arriva più. L'uscita sta qui, accanto, dove l'utente
@@ -459,6 +466,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // di conferma da sole (autoConfirm). Solo qui (nuova risposta), mai in
     // replay storico.
     Att.renderActions(filoBubble, r.actions || [], { onAck: chiudiConversazione, autoConfirm: true, activity: pending, shown, chat: msg.chatId });
+    if (r.uscitaRifiuto) uscitaDelRifiuto(filoBubble, r.uscitaRifiuto);
     // L'ora della risposta nell'archivio: le righe nate dopo il turno la cercano, come nella chat riaperta (#1835.1).
     if (typeof r.ts === 'string' && r.ts) filoBubble.dataset.ts = r.ts;
     // Un turno di sole azioni raccontate nel blocco (un timer avviato, e
@@ -497,6 +505,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // il turno non era l'ultimo.
     r._bubble = filoBubble;
   }
-  bubblesEl.scrollTop = bubblesEl.scrollHeight;
+  // Portata dal turno a un punto del filo (filo(vai), #3031), la home resta lì: tornare giù disfarebbe la richiesta.
+  if (!saltatoDopo(inizioTurno)) bubblesEl.scrollTop = bubblesEl.scrollHeight;
   return r;
 }

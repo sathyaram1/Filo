@@ -341,7 +341,7 @@ module.exports = function register(on, ctx) {
         // Appunti e cache delle risposte hanno file loro (#1258): la fusione col backup è già fatta, entrano intere.
         if (scritte.has(CLIPBOARD_KEY)) await require('../cronologiaAppunti').importa(merged[CLIPBOARD_KEY]);
         if (cambiata(AI_CACHE_KEY)) await globalThis.SN_AI_CACHE.importa(merged[AI_CACHE_KEY]);
-        if (settings && typeof settings === 'object') await applySettingsUpdate(settings);
+        if (settings && typeof settings === 'object') await applySettingsUpdate(await require('../sfondoHome').daImportare(settings));
       });
       // Un backup di prima delle memorie per argomento porta lezioni: diventano preferenze come all'avvio (#1565).
       try { await globalThis.SN_FILO_MEMORY.migraLezioni(); } catch (e) { console.warn('[Filo import] lezioni del backup:', e?.message || e); }
@@ -437,9 +437,10 @@ module.exports = function register(on, ctx) {
     if (!dataUrl) return { ok: false, error: 'empty' };
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, { type: 'image', dataUrl })) return vietato;
     try {
-      const { clipboard, ClipboardItem } = require('electron');
+      const { clipboard, ClipboardItem, nativeImage } = require('electron');
       const png = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
-      if (!png.length) return { ok: false, error: 'image' };
+      // Un PNG che non si decodifica, write lo accetta e lascia gli appunti vuoti: un «sì» qui sarebbe un Copiato falso.
+      if (!png.length || nativeImage.createFromBuffer(png).isEmpty()) return { ok: false, error: 'image' };
       await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
     } catch (_) { return { ok: false, error: 'clipboard' }; }
     return { ok: true };

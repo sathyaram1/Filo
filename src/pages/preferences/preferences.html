@@ -47,6 +47,7 @@
   <script src="filo://shared/creditiAvviso.js"></script>
   <script src="filo://shared/appPermesse.js"></script>
   <script src="filo://shared/precarico.js"></script>
+  <script src="filo://shared/immaginiChat.js"></script>
   <link rel="stylesheet" href="preferences.css" />
 </head>
 <body>
@@ -66,6 +67,18 @@
         <option value="light">Chiaro</option>
         <option value="dark">Scuro</option>
       </select>
+    </section>
+
+    <section id="sec-sfondo-home">
+      <h2>Sfondo della home</h2>
+      <div class="sn-row sfondo-home-riga">
+        <button type="button" id="sfondoHomeAnteprima" class="sfondo-home-anteprima" title="Cambia immagine" aria-label="Cambia immagine" hidden></button>
+        <button class="sn-btn sn-btn-secondary" id="sfondoHomeScegli" type="button">Scegli un'immagine</button>
+        <button class="sn-btn sn-btn-secondary" id="sfondoHomeTogli" type="button" hidden>Togli</button>
+        <span id="sfondoHomeHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      </div>
+      <input type="file" id="sfondoHomeFile" accept="image/*" hidden />
+      <p id="sfondoHomeErrore" class="sfondo-home-errore" role="alert" hidden></p>
     </section>
 
     <section>
@@ -485,6 +498,12 @@
           <label title="Su una pagina con dei commenti (un video di YouTube, un post) l'Aiuto legge anche quelli già caricati, compresi quelli fuori schermo e le risposte aperte, così può dirti cosa ne pensa la gente. Dove Filo non li riconosce (X, Facebook, Instagram, i forum) legge il testo che la pagina ha già caricato, anche fuori schermo. Spento, vede solo la parte visibile della pagina.">
             <input type="checkbox" id="aiutoCommenti" />
             <span>L'Aiuto legge i commenti della pagina (circa 0,30 $ al mese, al più mezzo secondo in più)</span>
+          </label>
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Quando il modello della chat rifiuta una cosa per una regola sua, sotto la risposta compaiono una riga che dice che il limite è del modello e non di Filo e un bottone per cercare su Google quello che hai scritto, o aprire l'indirizzo che hai dato.">
+            <input type="checkbox" id="rifiutoModello" />
+            <span>Sotto un rifiuto del modello, il bottone per cercare da te</span>
           </label>
         </div>
         <!-- #1985 (D-284) — stima: 100 pagine al giorno, 1,5 giudizi a pagina da ~1.400 token in e ~600 out, Haiku 5.5 a
@@ -1006,6 +1025,7 @@
   <script src="preferences-dispositivi.js"></script>
   <script src="preferences-altreApp.js"></script>
   <script src="preferences-in-prova.js"></script>
+  <script src="preferences-sfondo.js"></script>
   <script src="preferences.js"></script>
 </body>
 </html>

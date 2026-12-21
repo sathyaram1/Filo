@@ -15,6 +15,9 @@ export const FILE_RICHIESTA = 'lettura-richiesta.json';
 export const FILE_RICEVUTA = 'lettura-fatta.json';
 export const FILE_DIFF = 'lettura-diff.patch';
 export const FILE_DIFF_SERVER = 'lettura-diff-server.patch';
+// Ruolo, richiesta, diff e conto da leggere: lo prepara la consegna della verifica, il lettore lo apre con Read (#3416).
+export const FILE_FASCICOLO = 'lettura-fascicolo.md';
+const RIFAI_FASCICOLO = 'rifai il fascicolo con `node scripts/lettura-diff.mjs --prepara`, che non ti mostra il diff';
 // Le prove dei giri le scrive chi verifica, anche mentre la lettura gira: non sono il lavoro, e non la fanno decadere.
 export const FUORI_DAL_DIFF = 'tests/verifica/';
 
@@ -202,7 +205,7 @@ export function verdettoLettura(verdetto, voci = []) {
 /** Scrive il verdetto nella ricevuta della lettura appena fatta su questo ramo: → '' | il perché non si scrive. */
 export function segnaVerdetto(root, { verdetto, voci }, { ramo = ramoCorrente(root), dir = '' } = {}) {
   const r = leggiRicevuta(root, { dir });
-  if (!r || !r.head) return 'la lettura su questo ramo non è stata aperta: prima `node scripts/lettura-diff.mjs`, poi il verdetto';
+  if (!r || !r.head) return `il fascicolo della lettura di questo ramo non è stato preparato: ${RIFAI_FASCICOLO}, poi la lettura e il verdetto`;
   if (r.ramo && ramo && r.ramo !== ramo) return `la lettura aperta è sul ramo ${r.ramo}, non su questo`;
   writeFileSync(join(cartella(root, dir), FILE_RICEVUTA), JSON.stringify({ ...r, verdetto, voci }, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
   return '';
@@ -226,14 +229,15 @@ export function ramoCorrente(root) {
 export function letturaMancante(root, head, { ramo = ramoCorrente(root), dir = '' } = {}) {
   if (!leggiRichiesta(root, { ramo, dir })) return '';
   const comando = 'lancia il sotto-agente della lettura (il passo «La lettura del diff» del tuo ruolo) e aspetta il suo testo';
+  const rifai = `${RIFAI_FASCICOLO[0].toUpperCase()}${RIFAI_FASCICOLO.slice(1)}, poi ${comando}`;
   const r = leggiRicevuta(root, { dir });
-  if (!r || !r.head) return `critica non registrata: manca la lettura del diff, che nella verifica piena viene dopo il tuo verdetto e prima della registrazione. ${comando}; poi rilancia lo stesso comando.`;
-  if (r.ramo && ramo && r.ramo !== ramo) return `critica non registrata: la lettura del diff è stata fatta sul ramo ${r.ramo}, non su questo. ${comando}.`;
+  if (!r || !r.head) return `critica non registrata: manca la lettura del diff, che nella verifica piena viene dopo il tuo verdetto e prima della registrazione, e il suo fascicolo non è stato preparato. ${rifai}; poi rilancia lo stesso comando.`;
+  if (r.ramo && ramo && r.ramo !== ramo) return `critica non registrata: la lettura del diff è stata preparata sul ramo ${r.ramo}, non su questo. ${rifai}.`;
   if (!letturaPerIlServer(r)) return `critica non registrata: la lettura del diff non ha scritto il suo verdetto su ciò che il lavoro allarga per il manutentore (\`node scripts/lettura-diff.mjs --verdetto …\`, il passo «Il verdetto, registrato» del suo ruolo). ${comando}.`;
   if (!head || r.head === head) return '';
   const cambiati = gitIn(root)(['diff', '--name-only', r.head, head]);
   if (!cambiati.ok) return `critica non registrata: non riesco a confrontare il codice letto (${String(r.head).slice(0, 8)}) con quello di adesso (${primaRiga(cambiati.out)}). ${comando}.`;
   const fuori = cambiati.out.split('\n').filter((p) => p && !p.startsWith(FUORI_DAL_DIFF));
   if (!fuori.length) return '';
-  return `critica non registrata: la lettura del diff è stata fatta su ${String(r.head).slice(0, 8)}, e da allora è cambiato il codice (${fuori.slice(0, 5).join(', ')}${fuori.length > 5 ? ` e altri ${fuori.length - 5}` : ''}). ${comando}.`;
+  return `critica non registrata: la lettura del diff è stata fatta su ${String(r.head).slice(0, 8)}, e da allora è cambiato il codice (${fuori.slice(0, 5).join(', ')}${fuori.length > 5 ? ` e altri ${fuori.length - 5}` : ''}). ${rifai}.`;
 }

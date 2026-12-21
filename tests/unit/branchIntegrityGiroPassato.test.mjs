@@ -14,6 +14,8 @@ import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { prepareBranch, lastCheckpoint } from '../../scripts/lib/branch-integrity.mjs';
 import { codiceCambiatoDallAvvio } from '../../scripts/lib/codice-fermo.mjs';
 import { avvioDellaCritica } from '../../scripts/dispatch.mjs';
+import { cartellaConsegna } from '../../scripts/lib/consegna-file.mjs';
+import { FILE_FASCICOLO } from '../../scripts/lib/lettura-diff.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ID = 'fid-d207';
@@ -149,12 +151,11 @@ describe('D-207 — la cartella riusata non riporta il ramo a un giro passato', 
       assert.equal(avvioDellaCritica(st), C);
       assert.deepEqual(codiceCambiatoDallAvvio(avvioDellaCritica(st), casa).cambiati, []);
 
-      // La verifica piena registra solo dopo la lettura del diff, sulla richiesta che il giro ha lasciato (#1363).
+      // La verifica piena registra solo dopo la lettura del diff, sulla richiesta che il giro ha lasciato (#1363); il
+      // fascicolo l'ha già preparato la consegna (#3416), e la critica aspetta il verdetto del lettore.
       const prima = await esegui(casa, dirStato, port, ['--record-verifier', ID, CRITICA_OK]);
-      assert.match(`${prima.se}${prima.so}`, /manca la lettura del diff/);
-      const l = await esegui(casa, dirStato, port, [], resolve(REPO, 'scripts', 'lettura-diff.mjs'));
-      assert.equal(l.code, 0, `la lettura si fa sulla richiesta lasciata dal giro: ${l.se}`);
-      assert.match(l.so, /La griglia non si toglie/);
+      assert.match(`${prima.se}${prima.so}`, /non ha scritto il suo verdetto/);
+      assert.match(readFileSync(resolve(cartellaConsegna(casa), FILE_FASCICOLO), 'utf8'), /La griglia non si toglie/);
       // #3251: la lettura scrive il suo verdetto in forma chiusa, che la critica porta al server.
       assert.equal((await esegui(casa, dirStato, port, ['--verdetto', 'no'], resolve(REPO, 'scripts', 'lettura-diff.mjs'))).code, 0);
       const v = await esegui(casa, dirStato, port, ['--record-verifier', ID, CRITICA_OK]);

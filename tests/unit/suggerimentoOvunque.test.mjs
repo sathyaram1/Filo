@@ -37,7 +37,9 @@ test('ogni pagina in src/pages è coperta: dal preload interno, dallo strato, o 
     // #1982 — la tastiera non prende il fuoco e il suo nome della X lo disegna il fumetto del main (popup-tooltip).
     'tastiera/tastiera.html': 'tastiera:fumetto',
     // #782 — la striscia del lavoro fuori da Filo: come l'indicatore della registrazione, il modulo nella pagina.
-    'riquadri/striscia.html': 'script nella pagina' };
+    'riquadri/striscia.html': 'script nella pagina',
+    // #2651.1 — il contagocce: la foto dello schermo e la lente, niente con un title.
+    'riquadri/contagocce.html': 'nessun title' };
   const scoperte = [];
   for (const cartella of readdirSync(join(ROOT, 'src', 'pages'))) {
     const dir = join(ROOT, 'src', 'pages', cartella);

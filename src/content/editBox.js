@@ -109,8 +109,9 @@
     let inFlight = false;
     let $nota = null; // la riga del ripiego sui crediti di Filo, della proposta in vista
     let $interrotta = null; // la riga della proposta fermata dal tetto di lunghezza (#1097.3)
-    async function runEdit() {
-      const instruction = $instr.value.trim();
+    // `richiesta`: quella del «Riprova» sotto l'errore, la stessa che non è andata anche se il campo è cambiato.
+    async function runEdit(richiesta = null) {
+      const instruction = (typeof richiesta === 'string' ? richiesta : $instr.value).trim();
       if (!instruction || inFlight) return;
       inFlight = true;
       if ($nota) { $nota.remove(); $nota = null; }
@@ -130,7 +131,7 @@
         if (!res?.ok || !res.text) {
           // Perché la riscrittura non è partita, con la strada per rimediare: la regola sta in
           // SN_CHAT_ERRORS, non un elenco di casi per riquadro (#663).
-          mostraErrore(res);
+          mostraErrore(res, instruction);
           return;
         }
         currentResult = res.text.trim();
@@ -145,17 +146,17 @@
         $replace.disabled = !!global.SN_CHAT_ERRORS?.troncata?.(res.finishReason);
         if ($replace.disabled) conta({ scorciatoia, tagliata: true });
       } catch (e) {
-        mostraErrore({ message: e?.message });
+        mostraErrore({ message: e?.message }, instruction);
       } finally {
         inFlight = false;
       }
     }
     // Il motivo prende il posto della proposta, ma non il suo aspetto né quello dell'attesa: chi legge di sfuggita
-    // non lo deve scambiare per la riscrittura (#663).
-    function mostraErrore(res) {
+    // non lo deve scambiare per la riscrittura (#663). Sotto, «Riprova» rifà la stessa richiesta (#2750).
+    function mostraErrore(res, instruction) {
       $prop.classList.remove('sn-editbox-empty');
       $prop.classList.add('sn-editbox-errore');
-      Popup.scriviErrore($prop, res);
+      Popup.scriviErrore($prop, res, { riprova: () => runEdit(instruction) });
     }
 
     $instr.addEventListener('keydown', (e) => {

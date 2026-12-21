@@ -115,6 +115,9 @@
     [ACTIONS.FILO_CHAT]: 'Chat con Filo',
     [ACTIONS.FILO_DASHBOARD]: 'Dashboard Filo',
     [ACTIONS.FILO_COMPATTAZIONE]: 'Compattazione della chat',
+    // Le due azioni della memoria prima della compattazione (#1541): le loro righe restano nella cronologia.
+    filo_lesson: 'Memoria di Filo',
+    filo_compact: 'Memoria di Filo',
     [ACTIONS.FILO_TAB_TRIAGE]: 'Gestione schede',
     [ACTIONS.FILO_TAB_SUMMARY]: 'Riassunto scheda',
     [ACTIONS.FILO_TAB_SEARCH]: 'Ricerca schede',

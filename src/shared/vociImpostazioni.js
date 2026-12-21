@@ -111,6 +111,7 @@
         filoParlaDownload: 'filoParla.downloadOgniMin',
         dimenticaSitoDopo: 'security.cookies.dimenticaDopoMin',
         descriviImmagini: 'descriviImmagini.enabled',
+        rifiutoModello: 'rifiutoModello.enabled',
         contatoriAttivi: 'contatori.attivi',
         aiutoAcceso: 'featureFlags.help',
         aiutoCommenti: 'aiutoCommenti.enabled',
@@ -148,8 +149,10 @@
       fuori: {
         doppioToccoNuova: 'la lettera di una nuova assegnazione: si salva con «Aggiungi» insieme a dove porta, in doppioTocco.lettere',
         doppioToccoDove: 'dove porta la nuova lettera: si salva con «Aggiungi» insieme alla lettera, in doppioTocco.lettere',
+        sfondoHomeFile: 'il file scelto per lo sfondo della home: diventa il token themeTokens.home.sfondo, che dalla chat si mette con un\'immagine allegata',
       },
       messaggi: {
+        SFONDO_HOME_IMPOSTA: 'IMPOSTA_ESTETICA',
         DOCUMENTI_STATO: 'CERCA_DOCUMENTI',
         DOCUMENTI_DIMENTICA: 'IMPOSTA_PREFERENZA',
         DOCUMENTI_SCEGLI_CARTELLA: 'apre la finestra del sistema per scegliere una cartella: dalla chat la cartella si dice col suo percorso (cartelle_documenti)',

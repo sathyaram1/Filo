@@ -506,6 +506,19 @@ test('una password scritta in chat come risposta a chi la chiede non parte, anch
   for (const t of await partiti()) expect(t).not.toContain('Gatto2024');
 });
 
+// #3353 — col dizionario di Filo la frase che spiega la password parte intera; la password scritta prima del nome no.
+test('la frase che spiega la password parte intera al modello, la password scritta prima del suo nome no', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer, {});
+  await expect.poll(() => app.evaluate(() => globalThis.__filoDizionarioDiFilo.stato().fase), { timeout: 20_000 }).toBe('pronto');
+  const partiti = await spiaPartiti(app);
+  await page.locator('#ta').click();
+  await batti(page, 'la password è memorizzata nel browser ');
+  await expect.poll(async () => (await partiti()).some((t) => t.includes('la password è memorizzata nel browser')), { timeout: 5000 }).toBe(true);
+  await batti(page, 'e Gatto2024 is my wifi password ');
+  await expect.poll(async () => (await partiti()).some((t) => t.includes('[dato riservato] is my wifi password')), { timeout: 5000 }).toBe(true);
+  for (const t of await partiti()) expect(t).not.toContain('Gatto2024');
+});
+
 test('nella casella di una riga il controllo chiesto col tasto destro non porta la password data in risposta', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, {});
   const partiti = await spiaPartiti(app);

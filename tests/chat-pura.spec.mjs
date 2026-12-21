@@ -183,6 +183,13 @@ test('Ferma tiene la conversazione, Riprova la completa; eliminata si ritrova e 
   await expect(page.locator('.cp-risposta')).toHaveAttribute('data-stato', 'fermata', { timeout: 10_000 });
   await expect(page.locator('#ferma')).toBeHidden();
   await app.evaluate(() => { globalThis.__cp_attesa = null; globalThis.__cp_sblocca(); });
+  // #2750 — dal tasto destro sulla risposta fermata la voce è lo stesso «Riprova» del tasto a schermo.
+  await page.locator('.cp-risposta .cp-nota').click({ button: 'right' });
+  const menu = menuDi(page);
+  await expect(menu.voce('Riprova').first()).toBeAttached();
+  await expect(menu.voce('Rifai la risposta')).toHaveCount(0);
+  await menu.tastiera.press('Escape');
+  await expect(menu.pannelli).toHaveCount(0);
   await page.locator('.cp-risposta .cp-testo-tasto', { hasText: 'Riprova' }).click();
   await expect(page.locator('.cp-risposta')).toHaveAttribute('data-stato', 'ok', { timeout: 10_000 });
   await expect(page.locator('.cp-risposta')).toContainText('Risposta di');

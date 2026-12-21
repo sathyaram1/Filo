@@ -815,11 +815,12 @@
         // L'errore resta la risposta intera: chi lo mostra ci legge anche dove si rimedia (#663).
         // Fermata dal tetto (#1302): la nota la dice, e già vista non torna al tasto destro dopo.
         if (res?.ok && global.SN_CHAT_ERRORS?.troncata?.(res.finishReason)) entry.tagliata = true;
-        return (res?.ok && typeof res.text === 'string')
-          ? { text: res.text, keyFallback: res.keyFallback || null, finishReason: res.finishReason || null }
-          : { errore: res || {} };
+        if (res?.ok && typeof res.text === 'string') return { text: res.text, keyFallback: res.keyFallback || null, finishReason: res.finishReason || null };
+        // Fallita, non si riusa: la richiesta dopo riparte (#3444).
+        entry.fallita = true;
+        return { errore: res || {} };
       },
-      (e) => { entry.arrivata = true; return { errore: { message: e?.message } }; },
+      (e) => { entry.arrivata = true; entry.fallita = true; return { errore: { message: e?.message } }; },
     );
     return entry;
   }
@@ -866,6 +867,7 @@
       return pre.promise.then((res) => {
         if (pre.fermata) return chiedi(primaApertura ? fermata() : '');
         if (stato) anticipo(stato);
+        if (pre.fallita) return chiedi();
         // Preparata e aperta: per i crediti non è una chiamata sprecata (#818). Una fermata non è partita.
         const primaVolta = !!pre.anticipata && !pre.usata;
         if (primaVolta) {
@@ -885,7 +887,7 @@
   }
 
   // Dove il livello di privacy chiede prima (#1589), al posto della risposta c'è il tasto che la chiede: un clic e parte.
-  function chiediPrima(el, body, etichetta, motivo, parti) {
+  function chiediPrima(el, body, etichetta, motivo, parti, attesa = 'menu_explain_loading') {
     el.classList.remove('sn-menu-inline-loading');
     el.classList.add('sn-menu-inline-chiedi');
     body.textContent = '';
@@ -893,15 +895,36 @@
     b.type = 'button';
     b.className = 'sn-menu-inline-chiedi-tasto';
     b.textContent = I18n.t(etichetta);
-    b.title = I18n.t(motivo === 'campi' ? 'menu_chiedi_perche_campi' : motivo === 'leggera' ? 'menu_chiedi_perche_leggera' : 'menu_chiedi_perche');
+    b.title = I18n.t(motivo === 'campi' ? 'menu_chiedi_perche_campi' : motivo === 'leggera' ? 'menu_chiedi_perche_leggera'
+      : motivo === 'errore' ? 'menu_chiedi_perche_errore' : 'menu_chiedi_perche');
     b.addEventListener('click', (e) => {
+      // Il clic spende: uno finto del sito non la fa partire.
+      const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
+      if (!vero) return;
       e.stopPropagation();
-      el.classList.remove('sn-menu-inline-chiedi');
+      el.classList.remove('sn-menu-inline-chiedi', 'sn-menu-inline-error');
       el.classList.add('sn-menu-inline-loading');
-      body.textContent = I18n.t('menu_explain_loading');
+      body.textContent = I18n.t(attesa);
       parti();
     });
     body.appendChild(b);
+  }
+
+  // Una sezione partita da sola che non arriva aspetta il clic, senza errore (#3444): l'errore lo vede solo chi l'ha
+  // chiesta, col tasto per rifarla. `rifai` la richiede come chiesta dall'utente.
+  function sezioneNonArrivata(el, body, res, { chiesta, etichetta, rifai, attesa = 'menu_explain_loading' }) {
+    if (!chiesta) { chiediPrima(el, body, etichetta, 'errore', rifai, attesa); return; }
+    el.classList.remove('sn-menu-inline-loading');
+    el.classList.add('sn-menu-inline-error');
+    Popup.scriviErrore(body, res || {}, {
+      dopo: chiudiMenu,
+      riprova: () => {
+        el.classList.remove('sn-menu-inline-error');
+        el.classList.add('sn-menu-inline-loading');
+        body.textContent = I18n.t(attesa);
+        rifai();
+      },
+    });
   }
 
   function buildInlineExplain(selInfo, opts = {}) {
@@ -940,26 +963,35 @@
         let arrivata = false;
         let approfondita = false;
         let staccaSpiegazioni = null;
+        // «Spiegami di più» su una parola della spiegazione (#2388) è Approfondisci su quella parola, con la spiegazione
+        // breve come frase: anche dallo strato, che la chiede per nome (menuNelloStrato.js).
+        let contesto = '';
+        const spiegaDiPiu = (termine) => {
+          try { global.SN_MENU?.close?.(); } catch (_) {}
+          triggerExplainDeep({ ...selInfo, selection: String(termine || ''), sentence: contesto }, deps.getLastMouseEvent());
+        };
+        el._filoSpiegaDiPiu = spiegaDiPiu;
         const apertaIl = Date.now();
-        const mostra = (res) => {
+        // `chiesta`: l'ha chiesta la persona col tasto, e solo allora un errore si vede (#3444).
+        const chiedila = () => { arrivata = false; getExplainPromise(selInfo).then((r) => mostra(r, true)); };
+        const mostra = (res, chiesta = false) => {
           arrivata = true;
           // Una risposta già chiesta prima (l'anticipo alla selezione) non passa dal conto delle chiamate: l'uso lo
           // conta chi la mostra, con l'attesa da quando la persona ha aperto Spiega (#969).
           if (res && res.giaChiesta) contaUso(ACTIONS.EXPLAIN, !cancelled && res.text ? Date.now() - apertaIl : null, res.anticipata);
           if (cancelled) return;
           if (res && res.chiedi) {
-            chiediPrima(el, body, 'menu_chiedi_spiega', res.chiedi, () => { arrivata = false; getExplainPromise(selInfo).then(mostra); });
+            chiediPrima(el, body, 'menu_chiedi_spiega', res.chiedi, chiedila);
             return;
           }
-          el.classList.remove('sn-menu-inline-loading');
           // Il tetto finito nel ragionamento prima di una parola (#1302): la nota e «Continua» al posto della spiegazione.
           const nota = res && !res.errore && !String(res.text || '').trim()
             ? (global.SN_CHAT_ERRORS?.rispostaInterrotta?.(res.finishReason) || '') : '';
           if (!res || res.errore || (!res.text && !nota)) {
-            el.classList.add('sn-menu-inline-error');
-            Popup.scriviErrore(body, (res && res.errore) || {}, { dopo: chiudiMenu });
+            sezioneNonArrivata(el, body, (res && res.errore) || {}, { chiesta, etichetta: 'menu_chiedi_spiega', rifai: chiedila });
             return;
           }
+          el.classList.remove('sn-menu-inline-loading');
           const daMostrare = spiegazioneDaMostrare(Popup.resolveCalcMarkers(res.text || ''));
           if (!daMostrare && !nota) {
             const prev = el.previousElementSibling;
@@ -968,10 +1000,11 @@
             return;
           }
           body.innerHTML = daMostrare ? Popup.renderMarkdown(daMostrare) : '';
+          contesto = daMostrare && global.SN_MARKDOWN?.testo ? global.SN_MARKDOWN.testo(daMostrare) : daMostrare;
           // Le parole spiegate del riquadro si aprono qui come in ogni risposta (#2388). Nello strato il corpo nasce in un
-          // documento senza finestra, che lo strato ricopia: lì non c'è niente da collegare.
+          // documento senza finestra, che lo strato ricopia e collega da sé (src/pages/menu/menu.js).
           if (body.ownerDocument && body.ownerDocument.defaultView && !staccaSpiegazioni) {
-            staccaSpiegazioni = global.SN_SPIEGAZIONI?.attacca(body) || null;
+            staccaSpiegazioni = global.SN_SPIEGAZIONI?.attacca(body, { chiedi: (_testo, _parola, termine) => spiegaDiPiu(termine) }) || null;
           }
           Popup.notaRipiego(body, res.keyFallback);
           // «Continua» porta la spiegazione nel riquadro di Spiega, che chiede il resto (#1302); senza testo il riquadro
@@ -1165,27 +1198,25 @@
               // Il tasto che la chiede è la risposta: chiuso il menu senza clic, non si è chiuso prima di lei.
               if (res && res.code === 'CHIEDI_PRIMA') {
                 arrivata = true;
-                chiediPrima(el, body, 'menu_chiedi_descrivi', res.motivo, () => { arrivata = false; descrivi(false); });
+                chiediPrima(el, body, 'menu_chiedi_descrivi', res.motivo, richiedi);
                 return;
               }
               arrivata = true;
-              el.classList.remove('sn-menu-inline-loading');
               if (!res?.ok || !res.text) {
-                el.classList.add('sn-menu-inline-error');
-                Popup.scriviErrore(body, res, { dopo: chiudiMenu });
+                sezioneNonArrivata(el, body, res, { chiesta: !anticipata, etichetta: 'menu_chiedi_descrivi', rifai: richiedi });
                 return;
               }
+              el.classList.remove('sn-menu-inline-loading');
               testoChiuso(body, res.text);
               Popup.notaRipiego(el, res.keyFallback);
               Popup.notaInterrotta(el, res.finishReason);
             } catch (e) {
               if (cancelled) return;
               arrivata = true;
-              el.classList.remove('sn-menu-inline-loading');
-              el.classList.add('sn-menu-inline-error');
-              body.textContent = I18n.t('err_provider_failed');
+              sezioneNonArrivata(el, body, { message: e?.message }, { chiesta: !anticipata, etichetta: 'menu_chiedi_descrivi', rifai: richiedi });
             }
           };
+          const richiedi = () => { arrivata = false; descrivi(false); };
           await descrivi(true);
         })();
         return () => {
@@ -1242,15 +1273,17 @@
           }
 
           // Aperto il menu parte da sola; dove il livello di privacy chiede prima (#1589), parte al clic.
+          const richiedi = () => { arrivata = false; spiega(false); };
+          const nonArrivata = (anticipata, res) => {
+            arrivata = true;
+            sezioneNonArrivata(el, body, res, { chiesta: !anticipata, etichetta: 'menu_chiedi_link', rifai: richiedi, attesa: 'menu_link_loading' });
+          };
           const spiega = (anticipata) => {
             let port;
             try {
               port = chrome.runtime.connect({ name: global.SN_MSG.PORTS.AI_STREAM });
-            } catch (_) {
-              arrivata = true;
-              el.classList.remove('sn-menu-inline-loading');
-              el.classList.add('sn-menu-inline-error');
-              body.textContent = I18n.t('err_provider_failed');
+            } catch (e) {
+              nonArrivata(anticipata, { message: e?.message });
               return;
             }
             let buf = '';
@@ -1259,7 +1292,7 @@
               if (cancelled) return;
               if (m.type === 'error' && m.code === 'CHIEDI_PRIMA') {
                 arrivata = true;
-                chiediPrima(el, body, 'menu_chiedi_link', m.motivo, () => { arrivata = false; spiega(false); });
+                chiediPrima(el, body, 'menu_chiedi_link', m.motivo, richiedi, 'menu_link_loading');
                 return;
               }
               if (m.type === 'delta') {
@@ -1282,10 +1315,7 @@
                 Popup.notaRipiego(el, m.keyFallback);
                 Popup.notaInterrotta(el, m.finishReason);
               } else if (m.type === 'error') {
-                arrivata = true;
-                el.classList.remove('sn-menu-inline-loading');
-                el.classList.add('sn-menu-inline-error');
-                Popup.scriviErrore(body, m, { dopo: chiudiMenu });
+                nonArrivata(anticipata, m);
               }
             });
             port.postMessage({
@@ -1565,14 +1595,17 @@
         pngBlob = await new Promise((res) => canvas.toBlob((b) => res(b), 'image/png'));
         URL.revokeObjectURL(url);
       }
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
       const dataUrl = await blobToDataUrl(pngBlob);
+      // Dal menu nello strato la pagina non ha il fuoco (#3082): scrive il main, come per il testo.
+      if (!(await immagineNegliAppunti(dataUrl, async () => pngBlob))) throw new Error('appunti');
       // Dopo la scrittura: il main legge gli appunti per riconoscere la copia quando torna incollata.
       chrome.runtime.sendMessage({ type: MSG.IMAGE_COPIED, originale, copia: dataUrl }).catch(() => {});
+      Popup.showToast(I18n.t('toast_copied'));
       const description = await describeImage(pngBlob);
       pushClipboardEntry({ type: 'image', dataUrl, description });
-      Popup.showToast(I18n.t('toast_copied'));
-    } catch (_) {}
+    } catch (_) {
+      Popup.toastErrore('toast_image_copy_failed');
+    }
   }
 
   async function downloadImage(imgEl) {
@@ -2273,168 +2306,31 @@
   // ------------------------------------------------------------
   // Color picker + QR code
   // ------------------------------------------------------------
-  // Il contagocce di sistema (EyeDropper) in Electron non c'è: risponde subito «annullato» (#2651). Si sceglie sulla foto
-  // della pagina, ferma sotto il puntatore, con una lente sui pixel. Esc o il tasto destro rinunciano senza dire niente.
+  // Il contagocce di sistema (EyeDropper) in Electron non c'è: risponde subito «annullato» (#2651). Lo apre il main su
+  // tutto lo schermo, o sulla sola pagina quando lo schermo non si fotografa (src/main/contagocce.js); qui gli appunti e
+  // gli avvisi. Esc o il tasto destro rinunciano senza dire niente.
   let contagocceAperto = false;
-  let contagocceSotto = null;
-  // Il tasto destro sul contagocce rinuncia e basta: sulle pagine web il menu di Filo lo vede per primo (#2651).
-  function tastoDestroSulContagocce(e) {
-    const o = contagocceSotto;
-    if (!o || !e || !(e.target === o || (e.composedPath?.() || []).includes(o))) return false;
-    e.preventDefault();
-    o._snRinuncia?.();
-    return true;
-  }
+  const NOTE_CONTAGOCCE = { permesso: 'toast_color_solo_pagina_permesso', schermo: 'toast_color_solo_pagina' };
 
   async function pickColor() {
     if (contagocceAperto) return;
     contagocceAperto = true;
     try {
-      const foto = await fotoDaCampionare();
-      if (!foto) { Popup.toastErrore('err_color_picker_failed', { duration: 3000 }); return; }
-      const hex = await scegliColore(foto);
-      if (!hex) return;
-      if (await scriviNegliAppunti(hex)) Popup.showToast(I18n.t('toast_color_copied') + hex);
-      else Popup.toastErrore('err_color_not_copied', { duration: 4000 }, hex);
+      // La barra o il menu appena chiusi non devono finire nella foto.
+      await attendiCompositor();
+      let r = null;
+      try { r = await chrome.runtime.sendMessage({ type: MSG.CONTAGOCCE }); } catch (_) { r = null; }
+      if (r && r.code === 'aperto') return;
+      if (r && r.code === 'permesso') { Popup.toastErrore('err_color_picker_permesso', { duration: 9000 }); return; }
+      if (!r || !r.ok) { Popup.toastErrore('err_color_picker_failed', { duration: 4000 }); return; }
+      if (r.hex) {
+        if (await scriviNegliAppunti(r.hex)) Popup.showToast(I18n.t('toast_color_copied') + r.hex);
+        else Popup.toastErrore('err_color_not_copied', { duration: 4000 }, r.hex);
+      }
+      if (NOTE_CONTAGOCCE[r.nota]) Popup.toastErrore(NOTE_CONTAGOCCE[r.nota], { duration: 9000 });
     } finally {
       contagocceAperto = false;
     }
-  }
-
-  // La foto piena della pagina in un canvas a pixel del dispositivo, o null. Decodificata qui e non come <img>: la
-  // politica dei contenuti del sito può vietare le immagini data:.
-  async function fotoDaCampionare() {
-    try {
-      await attendiCompositor();
-      const cap = await chrome.runtime.sendMessage({ type: MSG.CAPTURE_VISIBLE_TAB });
-      const dataUrl = cap && cap.ok ? String(cap.dataUrl || '') : '';
-      if (!dataUrl.startsWith('data:image/')) return null;
-      const byte = Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0));
-      const bmp = await createImageBitmap(new Blob([byte], { type: 'image/png' }));
-      if (!bmp.width || !bmp.height) return null;
-      const canvas = document.createElement('canvas');
-      canvas.width = bmp.width; canvas.height = bmp.height;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(bmp, 0, 0);
-      bmp.close?.();
-      return { canvas, ctx };
-    } catch (_) { return null; }
-  }
-
-  const esa = (n) => n.toString(16).padStart(2, '0');
-
-  // Risolve con il colore '#RRGGBB' scelto, o '' se l'utente rinuncia. Le frecce spostano di un pixel (Maiusc: dieci),
-  // Invio prende quello sotto la lente.
-  function scegliColore({ canvas, ctx }) {
-    const LATO = 11, CELLA = 11;
-    const sx = canvas.width / Math.max(1, window.innerWidth), sy = canvas.height / Math.max(1, window.innerHeight);
-    return new Promise((resolve) => {
-      const overlay = document.createElement('div');
-      overlay.className = 'sn-color-overlay';
-      global.SN_FILO_UI?.mark(overlay);
-      overlay.tabIndex = -1;
-      Object.assign(overlay.style, {
-        position: 'fixed', inset: '0', zIndex: '2147483647', cursor: CURSORE_MIRINO, userSelect: 'none', outline: 'none',
-      });
-      // La foto ferma copre la pagina: si sceglie su quello che si vede, anche se sotto un video va avanti. Sta in uno
-      // strato chiuso: ha anche i pixel dei riquadri d'altra origine, che lo script del sito non deve poter leggere.
-      const strato = global.SN_FILO_UI ? global.SN_FILO_UI.ombra(overlay, { riquadro: false }) : overlay.attachShadow({ mode: 'closed' });
-      Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', cursor: CURSORE_MIRINO });
-      strato.appendChild(canvas);
-
-      const lente = document.createElement('div');
-      Object.assign(lente.style, {
-        position: 'absolute', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px',
-        pointerEvents: 'none', left: '0', top: '0',
-      });
-      const vetro = document.createElement('canvas');
-      vetro.width = vetro.height = LATO * CELLA;
-      Object.assign(vetro.style, {
-        width: LATO * CELLA + 'px', height: LATO * CELLA + 'px', borderRadius: '50%',
-        border: '2px solid #fff', boxShadow: '0 0 0 1px rgba(0,0,0,0.5), 0 4px 14px rgba(0,0,0,0.35)', imageRendering: 'pixelated',
-      });
-      const vctx = vetro.getContext('2d');
-      vctx.imageSmoothingEnabled = false;
-      const codice = document.createElement('div');
-      Object.assign(codice.style, {
-        background: 'rgba(0,0,0,0.75)', color: '#fff', font: '12px/1.4 ui-monospace, Consolas, monospace',
-        padding: '4px 8px', borderRadius: '6px',
-      });
-      lente.append(vetro, codice);
-      strato.appendChild(lente);
-
-      const ultimo = deps.getLastMouseEvent?.() || {};
-      let px = Math.floor((Number(ultimo.clientX) || window.innerWidth / 2) * sx);
-      let py = Math.floor((Number(ultimo.clientY) || window.innerHeight / 2) * sy);
-      let hex = '';
-
-      function ridisegna() {
-        px = Math.min(canvas.width - 1, Math.max(0, px));
-        py = Math.min(canvas.height - 1, Math.max(0, py));
-        const [r, g, b] = ctx.getImageData(px, py, 1, 1).data;
-        hex = ('#' + esa(r) + esa(g) + esa(b)).toUpperCase();
-        const meta = (LATO - 1) / 2;
-        vctx.fillStyle = '#000';
-        vctx.fillRect(0, 0, vetro.width, vetro.height);
-        vctx.drawImage(canvas, px - meta, py - meta, LATO, LATO, 0, 0, LATO * CELLA, LATO * CELLA);
-        vctx.lineWidth = 2; vctx.strokeStyle = '#000';
-        vctx.strokeRect(meta * CELLA - 1, meta * CELLA - 1, CELLA + 2, CELLA + 2);
-        vctx.lineWidth = 1; vctx.strokeStyle = '#fff';
-        vctx.strokeRect(meta * CELLA + 0.5, meta * CELLA + 0.5, CELLA - 1, CELLA - 1);
-        codice.textContent = hex;
-        // In basso a destra del punto; dove non ci sta, dall'altra parte.
-        const x = px / sx, y = py / sy, w = lente.offsetWidth || LATO * CELLA, h = lente.offsetHeight || LATO * CELLA + 30;
-        const left = x + 20 + w > window.innerWidth ? x - 20 - w : x + 20;
-        const top = y + 20 + h > window.innerHeight ? y - 20 - h : y + 20;
-        lente.style.transform = `translate(${Math.max(0, left)}px, ${Math.max(0, top)}px)`;
-      }
-
-      function chiudi(scelto) {
-        overlay.remove();
-        window.removeEventListener('keydown', suTasto, true);
-        window.removeEventListener('resize', rinuncia, true);
-        document.removeEventListener('visibilitychange', suVisibilita, true);
-        if (contagocceSotto === overlay) contagocceSotto = null;
-        resolve(scelto);
-      }
-      const rinuncia = () => chiudi('');
-      const suVisibilita = () => { if (document.visibilityState !== 'visible') rinuncia(); };
-      const FRECCE = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-      function suTasto(e) {
-        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); rinuncia(); return; }
-        if (e.key === 'Enter' && gestoVero(e)) { e.preventDefault(); e.stopPropagation(); ridisegna(); chiudi(hex); return; }
-        const f = FRECCE[e.key];
-        if (!f || !gestoVero(e)) return;
-        e.preventDefault(); e.stopPropagation();
-        const passo = e.shiftKey ? 10 : 1;
-        px += f[0] * passo; py += f[1] * passo;
-        ridisegna();
-      }
-
-      overlay.addEventListener('pointermove', (e) => {
-        if (!gestoVero(e)) return;
-        px = Math.floor(e.clientX * sx); py = Math.floor(e.clientY * sy);
-        ridisegna();
-      });
-      // Il colore va negli appunti: lo sceglie solo il mouse dell'utente.
-      overlay.addEventListener('mousedown', (e) => {
-        e.preventDefault(); e.stopPropagation();
-        if (e.button !== 0 || !gestoVero(e)) return;
-        px = Math.floor(e.clientX * sx); py = Math.floor(e.clientY * sy);
-        ridisegna();
-        chiudi(hex);
-      });
-      overlay.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); rinuncia(); });
-      overlay._snRinuncia = rinuncia;
-      contagocceSotto = overlay;
-      window.addEventListener('keydown', suTasto, true);
-      window.addEventListener('resize', rinuncia, true);
-      document.addEventListener('visibilitychange', suVisibilita, true);
-
-      document.documentElement.appendChild(overlay);
-      ridisegna();
-      try { overlay.focus({ preventScroll: true }); } catch (_) {}
-    });
   }
 
   // La codifica del QR è locale (src/shared/qr.js): l'URL non va mai a servizi esterni.
@@ -2703,7 +2599,6 @@
     transcribeRegion,
     transcribeImage,
     pickColor,
-    tastoDestroSulContagocce,
     showPageQrCode,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

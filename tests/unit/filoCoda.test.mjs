@@ -159,6 +159,19 @@ test('#869.2 un messaggio trovato porta l\'estratto per la riga e il testo inter
   assert.equal(r.intero, lungo);
 });
 
+test('#2388.1 una risposta con parole spiegate si trova, si mostra e si copia come si legge: senza graffe', () => {
+  const risposta = 'Il {{DNS|Traduce il nome di un sito nel suo {{indirizzo IP|Il numero del computer.}}.}} risponde subito.';
+  const chats = [chat('a', [m('user', 'come funziona?', fa(4)), m('filo', risposta, fa(3))])];
+  const [r] = C.cerca({ chats }, 'risponde').messaggi;
+  assert.equal(r.testo, 'Il DNS risponde subito.');
+  assert.equal(r.intero, 'Il DNS risponde subito.');
+  assert.equal(C.cerca({ chats }, 'Traduce').messaggi.length, 0, 'la spiegazione nascosta non è il testo letto');
+  // Il titolo di ripiego e l'anteprima di una conversazione che comincia con Filo.
+  const A = globalThis.SN_CHAT_ARCHIVE;
+  assert.equal(A.fallbackTitle([m('filo', risposta, fa(3))]), 'Il DNS risponde subito.');
+  assert.equal(A.excerptOf([m('filo', risposta, fa(3))], 'Altro titolo'), 'Il DNS risponde subito.');
+});
+
 test('nei passi allargati una parola corta vale da inizio parola (#1295)', () => {
   const chats = [
     chat('z', [m('user', 'Parliamo di Zen e del respiro', fa(30))]),
@@ -350,4 +363,36 @@ test('una riga tardiva si posa subito dopo la sua chat, e chi chiede le novità 
   assert.deepEqual(senza.map((e) => e.text).slice(-2), ['ESITO', 'ESITO 2']);
   assert.equal(CA.toStoredMessage({ role: 'filo', text: 'x', tardiva: true }).tardiva, true);
   assert.equal(CA.toStoredMessage({ role: 'user', text: 'x', tardiva: true }).tardiva, undefined);
+});
+
+// #3031 — filo(vai) e ?evento= con l'id di una conversazione: il posto è la chiave che elementi() dà a schermo.
+test('il posto di una conversazione è la chiave e l\'ora che la home le dà: il primo messaggio visibile, o la riga dell\'app', () => {
+  const casa = chat('h', [{ role: 'user', text: '', ts: fa(30) }, { role: 'user', text: 'Pane?', ts: fa(29) }, { role: 'filo', text: 'Sì.', ts: fa(28) }]);
+  const aiuto = chat('a', [{ role: 'user', text: 'Iscriviti?', ts: fa(20) }], { app: 'aiuto', soggetto: 'YouTube' });
+  const el = C.elementi({ chats: [casa, aiuto] });
+  const p = C.postoDellaChat(casa);
+  assert.deepEqual(p, { tipo: 'chat', chat: 'h', i: 1, ts: fa(29), app: null });
+  assert.ok(el.some((e) => e.key === `m:h:${p.i}` && e.ts === p.ts), 'il messaggio vuoto non si vede: il posto è il primo che si vede');
+  const q = C.postoDellaChat(aiuto);
+  assert.deepEqual(q, { tipo: 'chat', chat: 'a', app: 'aiuto', ts: el.find((e) => e.key === 'a:a').ts });
+  assert.equal(C.postoDellaChat({ ...casa, nascosta: true }).nascosta, true);
+  assert.equal(C.postoDellaChat(chat('v', [{ role: 'user', text: '', ts: fa(5) }])), null);
+  assert.equal(C.postoDellaChat(null), null);
+});
+
+test('il filo dice dove sta una conversazione per id, e un evento resta un evento', async () => {
+  const F = azzera();
+  await F.transazione(async (t) => {
+    await t.scrivi([
+      t.evento(E.TIPI.CHAT_APERTA, { chat: 'k1' }, { autore: 'utente', ts: fa(10) }),
+      t.evento(E.TIPI.MESSAGGIO, { chat: 'k1', msg: { role: 'user', text: 'Parlami di Kant' } }, { autore: 'utente', ts: fa(10) }),
+      t.evento(E.TIPI.MESSAGGIO, { chat: 'k1', msg: { role: 'filo', text: 'Volentieri.' } }, { autore: 'filo', ts: fa(9) }),
+    ]);
+  });
+  const d = await F.dove('k1');
+  assert.deepEqual({ tipo: d.tipo, chat: d.chat, i: d.i, ts: d.ts }, { tipo: 'chat', chat: 'k1', i: 0, ts: fa(10) });
+  const conIds = await F.chat('k1', { ids: true });
+  assert.equal((await F.dove(conIds.eids[1])).tipo, 'messaggio');
+  assert.equal(await F.dove('non-esiste'), null);
+  assert.equal(await F.dove(''), null);
 });

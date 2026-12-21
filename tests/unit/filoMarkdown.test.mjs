@@ -353,3 +353,14 @@ test('#846 testo e render leggono gli stessi blocchi: ogni blocco disegnato ha l
   const blocchiDisegnati = (html.match(/<(p|h\d|ul|ol|pre)[ >]/g) || []).length;
   assert.equal(testo(sorgente).split('\n\n').length, blocchiDisegnati);
 });
+
+test('#2388.1 fuori dalla bolla il marcatore lascia il solo termine, anche annidato; il codice e le graffe senza barra restano', () => {
+  const { senzaSpiegazioni } = globalThis.SN_MARKDOWN;
+  assert.equal(senzaSpiegazioni('Il {{DNS|Traduce il nome di un sito nel suo {{indirizzo IP|…}}.}} risponde subito.'),
+    'Il DNS risponde subito.');
+  assert.equal(senzaSpiegazioni('**Il {{pagina:sinodo|Un\'assemblea.}}** e {{cache|copia}}.\nRiga due.'), '**Il sinodo** e cache.\nRiga due.');
+  assert.equal(senzaSpiegazioni('`{{a|b}}` e {{solo graffe}}'), '`{{a|b}}` e {{solo graffe}}');
+  assert.equal(senzaSpiegazioni('```\n{{a|b}}\n```\n{{a|b}}'), '```\n{{a|b}}\n```\na');
+  assert.equal(senzaSpiegazioni('una {{parola|che arriva'), 'una {{parola|che arriva', 'un marcatore aperto resta com\'è');
+  assert.equal(senzaSpiegazioni(null), '');
+});

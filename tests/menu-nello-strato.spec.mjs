@@ -4,7 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi, menuDelloStratoAperto, paginaDelloStrato, statoDelloStrato, statoCronologia } from './helpers/menuContestuale.mjs';
-import { cronologiaPronta } from './helpers/cronologiaAppunti.mjs';
+import { cliccaNellaCronologia, cronologiaPronta } from './helpers/cronologiaAppunti.mjs';
 import { barraPage, statoBarra, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 import { serviSiti } from './helpers/reteChiusa.mjs';
 
@@ -194,7 +194,7 @@ test.describe('il menu nello strato', () => {
 
     // La voce scelta finisce nel campo.
     const voce = (await statoCronologia(app, page)).voci.find((v) => v.testo === 'codice-banca-1054');
-    await strato.mouse.click(voce.incolla.x, voce.incolla.y);
+    await cliccaNellaCronologia(page, voce.incolla);
     await chiusoLoStrato(app);
     await expect(page.locator('#campo')).toHaveValue('codice-banca-1054');
     await fuocoNelCampo(page, '#campo');
@@ -206,7 +206,7 @@ test.describe('il menu nello strato', () => {
     await expect.poll(async () => ((await statoCronologia(app, page))?.voci || []).map((v) => v.testo)).toContain('codice-banca-1054');
     const s2 = await cronologiaPronta(app, page);
     const da = s2.voci.find((v) => v.testo === 'codice-banca-1054');
-    await strato.mouse.click(da.rimuovi.x, da.rimuovi.y);
+    await cliccaNellaCronologia(page, da.rimuovi);
     await expect.poll(async () => (await statoCronologia(app, page))?.voci.find((v) => v.testo === 'codice-banca-1054')?.tolta).toBe(true);
     await strato.keyboard.press('Escape');
     await chiusoLoStrato(app);

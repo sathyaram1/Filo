@@ -56,6 +56,8 @@
     if (m.role === 'filo' && Array.isArray(m.fonti) && m.fonti.length) v.fonti = m.fonti.slice();
     // Le immagini della risposta (#2272): riaperta, la bolla le rimette al loro posto.
     if (m.role === 'filo' && Array.isArray(m.immagini) && m.immagini.length) v.immagini = m.immagini.slice();
+    // Sotto un rifiuto del modello (#2923): riaperta, la bolla rimette la riga e il bottone.
+    if (m.role === 'filo' && m.uscitaRifiuto && typeof m.uscitaRifiuto.parole === 'string') v.uscitaRifiuto = { parole: m.uscitaRifiuto.parole };
     if (c.onboarding) v.onboarding = true;
     const disp = Array.isArray(c.dispositivi) ? c.dispositivi[i] : '';
     if (qui && disp && disp !== qui) v.altrove = true;
@@ -157,6 +159,16 @@
     if (!/^https?:\/\//i.test(url)) return null;
     if (!p.urlTagliato) return { url, sito: false };
     try { return { url: new URL(url).origin + '/', sito: true }; } catch (_) { return null; }
+  }
+
+  // Dove sta una conversazione nella coda (#3031): la sua riga se è di un'altra app, se no il primo messaggio che si
+  // vede, con la stessa chiave e la stessa ora di elementi(). Null se a schermo non c'è niente.
+  function postoDellaChat(c) {
+    if (!c || !c.id || !Array.isArray(c.messages) || !c.messages.length) return null;
+    const nascosta = c.nascosta ? { nascosta: true } : {};
+    if (eApp(c)) return { tipo: 'chat', chat: c.id, app: c.app, ts: global.SN_FILO_APP.vista(c).inizio, ...nascosta };
+    const i = c.messages.findIndex((m) => Number.isFinite(ms(m && m.ts)) && haContenuto(m));
+    return i < 0 ? null : { tipo: 'chat', chat: c.id, i, ts: c.messages[i].ts, app: null, ...nascosta };
   }
 
   // Un pezzo della coda: gli ultimi `quanti` prima di `prima` (esclusa), o da poco prima di `fino` in poi, o tutto ciò
@@ -283,9 +295,10 @@
     for (const c of lista) {
       const titolo = c.title ? A.pagliaio(c.title) : null;
       c.messages.forEach((m, i) => {
-        // Un gettone (#2085) nell'estratto si legge col suo titolo, senza i segni.
+        // Un gettone (#2085) nell'estratto si legge col suo titolo, senza i segni; una parola spiegata (#2388) col solo
+        // termine: si cerca e si copia quello che si legge.
         const G = global.SN_SCHEDE_IN_CHAT;
-        const grezzo = String((m && m.text) || '');
+        const grezzo = A.leggibile((m && m.text) || '');
         const testo = G && G.RE ? grezzo.replace(G.RE, '$1') : grezzo;
         if (!testo.trim() || !contiene(testo)) return;
         messaggi.push({
@@ -334,7 +347,7 @@
   }
 
   global.SN_FILO_CODA = {
-    PAUSA_MS, PEZZO, ORA_GIORNATA, FUSIONE_MS, elementi, nomeDelGruppo, sito, daAprire, pezzo, chatCorrente, siFonde, serveGiornata,
-    termini, cerca,
+    PAUSA_MS, PEZZO, ORA_GIORNATA, FUSIONE_MS, elementi, nomeDelGruppo, sito, daAprire, postoDellaChat, pezzo, chatCorrente, siFonde,
+    serveGiornata, termini, cerca,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

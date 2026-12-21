@@ -125,6 +125,29 @@ test('un avvertimento di una voce si legge intero, a capo, fuori dalla riga del 
   await pagina.keyboard.press('Escape');
 });
 
+// #3127: la misura dei nomi non ripete i nomi come testo, e il nome più lungo continua a dare la larghezza.
+test('ogni nome del menu a icone si trova una volta sola come testo, e il più lungo si legge intero', async ({ openTab }) => {
+  const pagina = await openTab('filo://downloads/downloads.html');
+  await pagina.waitForLoadState('domcontentloaded');
+  const lungo = 'Raccogli tutte le schede simili';
+  await pagina.evaluate((lungo) => {
+    window.SN_MENU_ICONS.apriVoci({ x: 200, y: 120, voci: [
+      { label: 'Apri', onClick: () => {}, tasti: 'Ctrl+O' },
+      { label: lungo, onClick: () => {} },
+    ] });
+  }, lungo);
+  const menu = menuDi(pagina);
+  await expect(menu.voce(lungo).first()).toBeVisible();
+  await pagina.waitForTimeout(300);
+  for (const nome of [lungo, 'Apri']) {
+    await expect(menu.locator('.sn-menu').getByText(nome, { exact: true }), `«${nome}» una volta sola`).toHaveCount(1);
+  }
+  await menu.voce(lungo).first().hover();
+  await expect(menu.nome).toHaveText(lungo);
+  expect(await menu.nome.evaluate((n) => n.scrollWidth <= n.clientWidth + 0.5), 'il nome più lungo non è accorciato').toBe(true);
+  await pagina.keyboard.press('Escape');
+});
+
 test('vicino al fondo della finestra l\'avvertimento sta sopra il menu, intero', async ({ openTab }) => {
   const pagina = await openTab('filo://downloads/downloads.html');
   await pagina.waitForLoadState('domcontentloaded');
