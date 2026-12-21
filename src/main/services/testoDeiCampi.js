@@ -151,6 +151,13 @@ async function scrivi(sender, settings, campi) {
   const pagina = paginaAmmessa(sender, settings);
   if (!pagina) return { ok: true, segui: false };
   await carica();
+  const { troppo, motivo } = metti(pagina, campi);
+  if (sender.wc) padroni.set(pagina, sender.wc.id);
+  return { ok: true, segui: true, troppo, ...(motivo ? { motivo } : {}) };
+}
+
+// Scrive i campi della pagina coi tetti; `troppo` quanti non si sono tenuti, `motivo` il tetto dell'ultimo.
+function metti(pagina, campi) {
   const t = ora();
   let p = pagine[pagina] || null;
   delete pagine[pagina];
