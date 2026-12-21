@@ -2342,10 +2342,9 @@
       $(id).addEventListener('change', async () => {
         $('testoCampiGiorni').disabled = !$('testoCampiAttivo').checked;
         await persist();
-        setTimeout(caricaStatoTestoCampi, 300);
+        setTimeout(() => window.SN_PREF_TESTO_CAMPI?.aggiorna(), 300);
       });
     }
-    $('testoCampiCancella').addEventListener('click', cancellaTestoCampi);
     $('contestoSoglia').addEventListener('input', stimaSoglia);
     for (const id of ['contestoBudget', 'contestoEsito']) $(id).addEventListener('input', stimaBudget);
     for (const id of ['contestoMemoria', 'contestoIndice']) $(id).addEventListener('input', stimaMemoria);
