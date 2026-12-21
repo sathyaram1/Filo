@@ -100,12 +100,13 @@
   // stesso posto, poi la prima libera in ordine di pagina; mai una dal contesto diverso, a meno che di quel gruppo ce ne
   // sia una sola prima e una sola adesso. Il contesto si legge solo qui, e solo se serve: la pagina lo calcola a richiesta.
   function scegli(s, liberi, unica) {
+    if (unica) return liberi[0] || null;
     let meglio = null;
     let punti = -1;
     for (const p of liberi) {
       const cs = s.firma.contesto || '';
       const cp = p.firma.contesto || '';
-      if (!unica && !somiglia(cs, cp)) continue;
+      if (!somiglia(cs, cp)) continue;
       const v = (cs && cs === cp ? 2 : 0) + (s.firma.ordine === p.firma.ordine ? 1 : 0);
       if (v > punti) { punti = v; meglio = p; }
       if (v === 3) break;
