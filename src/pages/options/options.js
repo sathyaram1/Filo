@@ -864,7 +864,9 @@
     row.appendChild(test);
     row.appendChild(status);
     row.appendChild(msg);
+    row.appendChild(notaVuota());
     renderRowTest(row);
+    notaRagionaSempre(row);
     return row;
   }
 
