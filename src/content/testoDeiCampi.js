@@ -372,15 +372,19 @@
       if (seguiti.has(el) || String(el.value || '') !== '') continue;
       const firma = R.firmaPulita({ tag, tipo, id: el.id || '', nome: el.getAttribute('name') || '', etichetta: etichettaDi(el), ordine });
       if (!firma) continue;
+      // Il contesto costa un giro nel testo della pagina: lo si calcola solo se l'abbinamento lo chiede.
+      let contesto = null;
+      Object.defineProperty(firma, 'contesto', { enumerable: true, get: () => (contesto ??= R.contestoPulito(contestoDi(el))) });
       presenti.push({ firma, indice: campi.length });
       campi.push(el);
     }
     if (!presenti.length) return;
-    // Solo i campi abbinati passano il controllo intero (segreti, ricerca, aspetto): è il pezzo che costa.
+    // Solo i campi abbinati passano il controllo intero (segreti, ricerca, aspetto): è il pezzo che costa. Uno nascosto
+    // resta fra i rimasti, e torna quando lo si apre.
     const fatti = R.abbina(rimasti, presenti).filter((f) => idoneo(campi[f.indice]));
     for (const { indice, valore, da } of fatti) {
       const el = campi[indice];
-      scriviNelCampo(el, valore);
+      scriviNelCampo(el, valore, libero());
       // Il testo rimesso è ancora dell'utente: resta seguito con la firma con cui è stato tenuto, che così si aggiorna.
       segue(el, String(el.value || ''), R.firmaPulita(rimasti[da].firma));
     }
@@ -391,9 +395,11 @@
 
   function fermaAttesa() {
     if (osservatore) { try { osservatore.disconnect(); } catch (_) {} osservatore = null; }
-    rimasti = [];
+    if (!rimasti.length) return;
   }
 
+  // Per un po' la pagina che si disegna (campi nuovi, caselle che si aprono) si guarda tutta; dopo restano il clic e il
+  // fuoco, che dicono quando l'utente apre una casella.
   function aspettaCampi() {
     fineAttesa = Date.now() + ATTESA_CAMPI_MS;
     try {
@@ -401,7 +407,9 @@
         if (Date.now() > fineAttesa) { fermaAttesa(); return; }
         if (!prossimo) prossimo = setTimeout(rimetti, 150);
       });
-      osservatore.observe(document.documentElement, { childList: true, subtree: true });
+      osservatore.observe(document.documentElement, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden', 'open'],
+      });
     } catch (_) {}
     setTimeout(() => { if (Date.now() >= fineAttesa) fermaAttesa(); }, ATTESA_CAMPI_MS + 50);
   }
