@@ -124,19 +124,28 @@ test('Bacheca: il menu di una propria segnalazione si scorre fino in fondo', asy
   await laPaginaLoChiude(page, menu);
 });
 
-test('Scaricamenti: il menu di una voce si scorre fino in fondo', async ({ app, openTab }) => {
-  await app.evaluate(async () => {
-    await globalThis.SN_STORAGE.addDownload({ id: 'd1', url: 'https://example.com/a.pdf', filename: 'a.pdf', path: '/nessuno/a.pdf', state: 'completed', total: 10, received: 10 });
+test('Scaricamenti: il menu di una voce si scorre fino in fondo', async ({ openTab, testServer }) => {
+  const FILE = Buffer.from('%PDF-1.4\n' + 'x'.repeat(2048));
+  const srv = createServer((_req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': FILE.length, 'Content-Disposition': 'attachment; filename="lungo.pdf"' });
+    res.end(FILE);
   });
-  const page = await openTab('filo://downloads/downloads.html');
-  const voce = page.locator('.dl-item').first();
-  await expect(voce).toBeVisible();
-  await menuScrittoEBasso(page);
-  await paginaCheScorre(page);
-  await voce.click({ button: 'right' });
-  const menu = page.locator('.dl-ctxmenu');
-  await siScorreFinoInFondo(page, menu);
-  await laPaginaLoChiude(page, menu);
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  try {
+    const sito = await testServer.openReady(openTab, `<!doctype html><body><a id="dl" href="http://127.0.0.1:${srv.address().port}/lungo.pdf">giù</a></body>`);
+    await sito.locator('#dl').click();
+    const page = await openTab('filo://downloads/downloads.html');
+    const voce = page.locator('.dl-item[data-state="completed"]').first();
+    await expect(voce).toBeVisible({ timeout: 15_000 });
+    await menuScrittoEBasso(page);
+    await paginaCheScorre(page);
+    await voce.click({ button: 'right' });
+    const menu = page.locator('.dl-ctxmenu');
+    await siScorreFinoInFondo(page, menu);
+    await laPaginaLoChiude(page, menu);
+  } finally {
+    srv.close();
+  }
 });
 
 test('Rinomina: il menu si scorre fino in fondo', async ({ openTab }) => {
