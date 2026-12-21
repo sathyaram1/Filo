@@ -1336,7 +1336,6 @@
   function openTitleMenu(x, y, { file = null } = {}) {
     closeTitleMenu();
     if (!file) closeDocPop();
-    titleMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
     const voci = [];
     const add = (label, onClick) => { voci.push({ label, onClick }); };
     if (file) {
