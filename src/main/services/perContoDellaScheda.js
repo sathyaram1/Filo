@@ -231,6 +231,28 @@ function perUnSitoDopoIlMenu(sender, menuAperto) {
   return host ? { credenziali: 'include', cookieSoloSu: host, lanSeLaPaginaCiSta: true } : { credenziali: 'omit', lanSeLaPaginaCiSta: false };
 }
 
+// Quello che della scheda serve a chiedere per lei: si legge al momento della richiesta, e chi rifà la stessa richiesta
+// più tardi («Riprova» di un «Salva immagine come…») lo tiene senza `ses` e lo ridà con la sessione da cui uscire.
+function contestoDi(sender) {
+  const wc = sender && sender.wc;
+  if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) throw new Error('no-sender');
+  const pagina = paginaDi(sender);
+  let ua = '';
+  try { ua = typeof wc.getUserAgent === 'function' ? wc.getUserAgent() : ''; } catch (_) { ua = ''; }
+  return { ses: wc.session, pagina, politica: politicaDocumento(wc.id, pagina), origine: origineDellaPagina(sender), ua };
+}
+
+// Le regole dei byte di un'immagine o di un filmato chiesti dal menu (#1272): le usano il primo tentativo e «Riprova».
+// `perUnSito`: le più strette che valgono quando a chiedere è un sito.
+function opzioniPerByte({ kind = 'image', politiche = [], perUnSito = null } = {}) {
+  const isMedia = kind === 'video' || kind === 'audio';
+  return {
+    credenziali: 'include', conReferer: true, politiche, lanSeLaPaginaCiSta: true, ...(perUnSito || {}),
+    // Un Accept che dichiara solo immagini fa rispondere 406 ad alcuni server quando l'URL è un filmato.
+    accetta: isMedia ? `${kind}/*,*/*;q=0.8` : 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+  };
+}
+
 // GET per conto della scheda di `sender`. Torna una Response; lancia su schema, rete interna, rimando rifiutato.
 //   credenziali       'omit' (anteprime, llms.txt) o 'include' (i byte di un'immagine, coi cookie che avrebbe la pagina)
 //   conReferer        presenta la pagina come la presenterebbe lei, al massimo l'origine; `politiche` la stringono
@@ -238,18 +260,22 @@ function perUnSitoDopoIlMenu(sender, menuAperto) {
 //   lanSeGiaDiPartenza  un indirizzo di casa in https si legge restando sulla sua origine (vedi safe-fetch.js)
 //   lanSeLaPaginaCiSta  la rete di casa si raggiunge solo per una pagina che ci sta già (le foto del NAS)
 //   cookieSoloSu      con 'include', i cookie vanno solo a quest'host: un rimando verso un altro parte senza
-async function perContoDellaScheda(sender, url, {
+async function perContoDellaScheda(sender, url, opzioni = {}) {
+  return perConto(contestoDi(sender), url, opzioni);
+}
+
+// La stessa richiesta col contesto già letto (contestoDi), anche a scheda chiusa.
+async function perConto(contesto, url, {
   credenziali = 'omit', accetta = '', signal, maxRedirect = 5, redirectAmmesso, conReferer = false, politiche = [],
   lanSeGiaDiPartenza = false, lanSeLaPaginaCiSta = false, cookieSoloSu = '',
 } = {}) {
-  const wc = sender && sender.wc;
-  if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) throw new Error('no-sender');
-  const ses = wc.session;
-  const pagina = paginaDi(sender);
-  const dette = [politicaDocumento(wc.id, pagina), ...[].concat(politiche || [])];
-  const origine = credenziali === 'include' ? origineDellaPagina(sender) : '';
-  let ua = '';
-  try { ua = typeof wc.getUserAgent === 'function' ? wc.getUserAgent() : ''; } catch (_) { ua = ''; }
+  const c = contesto || {};
+  const ses = c.ses;
+  if (!ses) throw new Error('no-sender');
+  const pagina = String(c.pagina || '');
+  const dette = [String(c.politica || ''), ...[].concat(politiche || [])];
+  const origine = credenziali === 'include' ? String(c.origine || '') : '';
+  const ua = String(c.ua || '');
   let paginaDiCasa = null;
   const paginaInCasa = async () => {
     if (paginaDiCasa === null) paginaDiCasa = await inReteInterna(ses, pagina);
