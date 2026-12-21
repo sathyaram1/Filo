@@ -65,6 +65,43 @@ test('un campo senza id, nome ed etichetta torna solo se di quel tipo ce n\'è u
   assert.deepEqual(R.abbina(null, null), []);
 });
 
+// #2378.1 — tre caselle «rispondi» uguali, una per messaggio: il testo torna in quella del messaggio a cui rispondeva.
+test('fra caselle con lo stesso nome il testo torna in quella del suo messaggio, o al suo posto; mai in un\'altra', () => {
+  const risposta = (ordine, contesto) => firma({ nome: 'risposta', ordine, contesto });
+  const presenti = [
+    { indice: 0, firma: risposta(0, 'Anna: ci vediamo alle otto davanti al cinema?') },
+    { indice: 1, firma: risposta(1, 'Bruno: io arrivo un po\' dopo, ho la riunione') },
+    { indice: 2, firma: risposta(2, 'Carla: porto io il dolce, qualcuno è allergico?') },
+  ];
+  const aCarla = [{ firma: risposta(2, 'Carla: porto io il dolce, qualcuno è allergico?'), valore: 'nessuno, grazie!' }];
+  assert.deepEqual(R.abbina(aCarla, presenti).map((f) => f.indice), [2]);
+  // Un messaggio nuovo in cima sposta tutti: vince il contesto, non il posto.
+  const spostati = [{ indice: 9, firma: risposta(0, 'Dario: novità per stasera') }, ...presenti.map((p) => ({ ...p, firma: { ...p.firma, ordine: p.firma.ordine + 1 } }))];
+  assert.deepEqual(R.abbina(aCarla, spostati).map((f) => f.indice), [2]);
+  // Le cifre cambiate («3 minuti fa» → «5 minuti fa») non contano.
+  const conOra = [{ firma: risposta(2, 'Carla · 3 minuti fa · porto io il dolce'), valore: 'x' }];
+  assert.deepEqual(R.abbina(conOra, [{ indice: 4, firma: risposta(0, 'Anna · 5 minuti fa · ci vediamo?') }, { indice: 5, firma: risposta(1, 'Carla · 5 minuti fa · porto io il dolce') }])
+    .map((f) => f.indice), [5]);
+  // Senza contesto (un testo tenuto prima) vale il posto.
+  assert.deepEqual(R.abbina([{ firma: risposta(1, ''), valore: 'x' }], presenti).map((f) => f.indice), [1]);
+  // La casella di Carla non c'è più, le altre sì: il testo aspetta invece di finire ad Anna.
+  assert.deepEqual(R.abbina(aCarla, presenti.slice(0, 2)), []);
+  // Una sola prima e una sola adesso (la chat con un messaggio nuovo sopra la casella): torna lo stesso.
+  assert.deepEqual(R.abbina([{ firma: firma({ nome: 'msg', contesto: 'ultimo messaggio di ieri sera' }), valore: 'x' }],
+    [{ indice: 3, firma: firma({ nome: 'msg', contesto: 'tutt\'altro arrivato adesso nella chat' }) }]).map((f) => f.indice), [3]);
+});
+
+test('il contesto si calcola solo se l\'abbinamento lo chiede', () => {
+  let letti = 0;
+  const pigro = (x) => {
+    const f = firma(x);
+    Object.defineProperty(f, 'contesto', { enumerable: true, get: () => { letti++; return ''; } });
+    return f;
+  };
+  R.abbina([{ firma: firma({ id: 'unico' }), valore: 'x' }], [{ indice: 0, firma: pigro({ id: 'unico' }) }, { indice: 1, firma: pigro({ nome: 'altro' }) }]);
+  assert.equal(letti, 0);
+});
+
 test('scaduto, vuoto o oltre il tetto non resta; il resto sì, per quanto sia', () => {
   const ora = 1_800_000_000_000;
   const pagina = (t, valore) => ({ t, campi: [{ firma: firma(), valore, t }] });
