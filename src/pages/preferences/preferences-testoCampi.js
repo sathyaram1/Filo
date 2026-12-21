@@ -120,7 +120,7 @@
     const mio = ++giro;
     const r = await send({ type: MSG.TESTO_CAMPI_ELENCO });
     if (mio !== giro || !r || !r.ok) return;
-    const vive = new Set(r.campi.map(chiaveDi));
+    const vive = new Set(r.testi.map(chiaveDi));
     // Le tolte restano visibili al loro posto; una rimessa altrove (lo stesso campo riscritto) torna una riga viva.
     const restano = [...tolte.values()].filter((v) => !vive.has(chiaveDi(v)));
     for (const k of [...tolte.keys()]) if (vive.has(k)) tolte.delete(k);
