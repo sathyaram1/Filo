@@ -154,9 +154,9 @@
   }
 
   function avviso(frase) {
-    try { window.SN_CONFIRM_UI?.toast?.(frase); } catch (_) {}
     const hint = $('testoCampiAvviso');
-    if (hint) { hint.textContent = frase; hint.hidden = false; }
+    hint.textContent = frase;
+    hint.hidden = !frase;
   }
 
   async function copiaTesto(v, bottone) {
