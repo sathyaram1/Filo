@@ -68,6 +68,12 @@
 
   function hasProvider(name) { return Boolean(providerOf(name)); }
 
+  // I modelli che hanno rifiutato il ragionamento spento (#3445), per la nota delle pagine dei modelli.
+  function modelliCheRagionanoSempre(name = 'openrouter') {
+    const P = providerOf(name);
+    try { return P && typeof P.modelliCheRagionanoSempre === 'function' ? P.modelliCheRagionanoSempre() : []; } catch (_) { return []; }
+  }
+
   function supports(name, method) {
     const P = providerOf(name);
     return Boolean(P && typeof P[method] === 'function');
