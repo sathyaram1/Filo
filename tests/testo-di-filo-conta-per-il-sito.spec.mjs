@@ -371,19 +371,26 @@ test('un pulsante d\'invio che non prende il fuoco pubblica il testo tornato men
   await expect(page.locator('#esito')).toHaveText('Pubblicato: commento salvato');
 });
 
-test('il testo tornato mentre eri fuori dalla pagina conta per il sito quando ci torni', async ({ app, openTab, testServer }) => {
+// Playwright finge il fuoco della pagina sempre presente: la finestra lasciata si fa vedere a Filo nel suo mondo, e il
+// ritorno è l'evento vero che la pagina riceve.
+test('il testo tornato mentre eri fuori dalla finestra conta per il sito quando ci torni', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   const page = await testServer.openReady(openTab, PAGINA_TARDI);
-  const url = page.url();
   await ricaricaColTesto(page, 'commento salvato');
 
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs).webContents.focus());
-  await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(false);
+  await nelMondoDiFilo(app, page, () => {
+    globalThis.__hasFocusVero = Document.prototype.hasFocus;
+    Document.prototype.hasFocus = () => false;
+    return true;
+  });
   await expect.poll(() => casella(page).inputValue().catch(() => ''), { timeout: 10_000 }).toBe('commento salvato');
-  expect(await valoreDelSito(page), 'fuori dalla pagina il fuoco non si prende').toBe('');
+  expect(await valoreDelSito(page), 'fuori dalla finestra il fuoco non si prende').toBe('');
 
-  await app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
-    .find((t) => t.view.webContents.getURL() === u).view.webContents.focus(), url);
+  await nelMondoDiFilo(app, page, () => {
+    Document.prototype.hasFocus = globalThis.__hasFocusVero;
+    window.dispatchEvent(new FocusEvent('focus'));
+    return true;
+  });
   await expect.poll(() => valoreDelSito(page), { timeout: 5000 }).toBe('commento salvato');
-  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  expect(await page.evaluate(() => [document.activeElement === document.body, window.uscite || 0, window.scrollY])).toEqual([true, 0, 0]);
 });
