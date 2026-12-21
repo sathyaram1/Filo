@@ -215,6 +215,138 @@ test('in incognito non si tiene niente, e alla ricarica il campo resta vuoto', a
   expect(await quanti(app)).toBe(0);
 });
 
+// #2378.1 — una discussione con una casella «rispondi» uguale sotto ogni messaggio.
+const DISCUSSIONE = (nascoste) => `<!doctype html><html><head><title>Discussione</title></head>
+<body style="margin:0;padding:24px;font-family:sans-serif">
+  ${[['Anna', 'Ci vediamo alle otto davanti al cinema?'], ['Bruno', 'Io arrivo un po\' dopo, ho una riunione lunga'], ['Carla', 'Porto io il dolce, qualcuno è allergico alle noci?']]
+    .map(([chi, cosa]) => `<article style="margin-bottom:16px"><p><b>${chi}</b> · 3 minuti fa</p><p>${cosa}</p>
+    ${nascoste ? '<button class="rispondi">Rispondi</button><div class="box" hidden>' : '<div class="box">'}<textarea name="risposta" style="width:420px;height:60px"></textarea></div></article>`).join('')}
+  <script>
+    for (const b of document.querySelectorAll('.rispondi')) b.addEventListener('click', () => {
+      const box = b.nextElementSibling; box.hidden = false; box.querySelector('textarea').focus();
+    });
+  </script>
+</body></html>`;
+const risposta = (page, i) => page.locator('article').nth(i).locator('textarea');
+
+test('fra tre caselle di risposta uguali il testo torna in quella del messaggio a cui rispondevi', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, DISCUSSIONE(false));
+  await risposta(page, 2).click();
+  await page.keyboard.type('Nessuno, porta pure la torta!');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
+  await expect.poll(() => risposta(page, 2).inputValue()).toBe('Nessuno, porta pure la torta!');
+  expect(await risposta(page, 0).inputValue()).toBe('');
+  expect(await risposta(page, 1).inputValue()).toBe('');
+});
+
+test('una casella di risposta che si apre col suo tasto ritrova il suo testo quando la riapri, anche dopo un po\'', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const page = await testServer.openReady(openTab, DISCUSSIONE(true));
+  await page.locator('.rispondi').nth(1).click();
+  await page.keyboard.type('Ti teniamo il posto');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
+  await page.waitForTimeout(800);
+  await page.locator('.rispondi').nth(0).click();
+  await page.waitForTimeout(800);
+  expect(await risposta(page, 0).inputValue(), 'la casella di Anna resta vuota').toBe('');
+  // Oltre l'attesa dei campi che la pagina disegna da sé: la riapre l'utente, quando vuole.
+  await page.waitForTimeout(15_500);
+  await page.locator('.rispondi').nth(1).click();
+  await expect.poll(() => risposta(page, 1).inputValue(), { timeout: 3000 }).toBe('Ti teniamo il posto');
+  await expect(risposta(page, 1)).toBeFocused();
+  expect(await risposta(page, 0).inputValue()).toBe('');
+});
+
+test('una casella minuscola o invisibile, come quelle con cui gli editor ricevono i tasti, non si conserva né si riempie', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<!doctype html><body style="padding:24px">
+    <textarea name="nota" id="nota" style="width:300px;height:60px"></textarea>
+    <textarea name="tasti" id="tasti" style="position:absolute;width:1px;height:1px;opacity:0"></textarea>
+    <textarea name="trasparente" id="trasparente" style="width:300px;height:60px;opacity:0"></textarea>
+    <script>if (localStorage.piccola) document.getElementById('nota').style.cssText = 'position:absolute;width:1px;height:1px';</script></body>`);
+  for (const id of ['#tasti', '#trasparente']) {
+    await page.locator(id).evaluate((el) => el.focus());
+    await page.keyboard.type('battute di un editor');
+  }
+  await page.waitForTimeout(1500);
+  expect(await quanti(app)).toBe(0);
+
+  await page.locator('#nota').click();
+  await page.keyboard.type('nota vera');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+  // La stessa casella, dopo la ricarica, è diventata quella minuscola di un editor: lì non si scrive.
+  await page.evaluate(() => { localStorage.piccola = '1'; });
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
+  await page.waitForTimeout(1500);
+  expect(await page.locator('#nota').inputValue()).toBe('');
+});
+
+test('un testo oltre il tetto non si conserva, e chi scrive lo sa', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, PAGINA);
+  await page.locator('#messaggio').click();
+  await page.evaluate((n) => {
+    const m = document.getElementById('messaggio');
+    m.value = 'x'.repeat(n);
+    m.dispatchEvent(new Event('input', { bubbles: true }));
+  }, 1_000_001);
+  await expect.poll(async () => (await statoDi(app, page, '.sn-toast'))?.testo || '', { timeout: 8000 })
+    .toContain('Questo testo non si conserva: supera 1.000.000 caratteri');
+  expect(await quanti(app)).toBe(0);
+});
+
+test('in Preferenze il conto si apre sui testi: si leggono, si copiano, se ne toglie uno e lo si rimette', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, PAGINA);
+  await scrivi(page, '#oggetto', 'Domanda sul reso');
+  await scrivi(page, '#messaggio', `Buongiorno, ${'vorrei restituire il pacco. '.repeat(30)}Grazie`);
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(2);
+
+  const pref = await openTab('filo://preferences/preferences.html');
+  const sezione = pref.locator('#sec-testo-campi');
+  const conto = sezione.locator('#testoCampiStato');
+  await expect(conto).toHaveText('2 campi in una pagina');
+  await expect(sezione.locator('#testoCampiElenco')).toBeHidden();
+  await conto.click();
+  const righe = sezione.locator('.tc-riga');
+  await expect(righe).toHaveCount(2);
+  const lunga = righe.filter({ hasText: 'Buongiorno' });
+  await expect(lunga.locator('.doc-dove')).toContainText(new URL(page.url()).hostname);
+  await expect(lunga.locator('.doc-dove')).toContainText('messaggio');
+  // Lungo: tagliato a tre righe, il clic lo apre intero.
+  const alta = async () => (await lunga.locator('.tc-testo').boundingBox()).height;
+  const chiusa = await alta();
+  await lunga.locator('.tc-testo').click();
+  expect(await alta()).toBeGreaterThan(chiusa);
+  await sezione.screenshot({ path: 'tests/.shots/testo-dei-campi-elenco.png' });
+
+  await lunga.locator('.tc-copia').click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain('vorrei restituire il pacco.');
+
+  const breve = righe.filter({ hasText: 'Domanda sul reso' });
+  await breve.locator('.tc-togli').click();
+  await expect(breve.locator('.doc-rimetti')).toBeVisible();
+  await expect(conto).toHaveText('Un campo in una pagina');
+  expect(await quanti(app)).toBe(1);
+  await breve.locator('.doc-rimetti').click();
+  await expect(breve.locator('.tc-togli')).toBeVisible();
+  await expect(conto).toHaveText('2 campi in una pagina');
+  expect(await quanti(app)).toBe(2);
+
+  // Il campo tolto non torna alla ricarica, quello rimasto sì.
+  await breve.locator('.tc-togli').click();
+  await expect(conto).toHaveText('Un campo in una pagina');
+  await page.bringToFront();
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
+  await expect.poll(() => valore(page, '#messaggio')).toContain('vorrei restituire');
+  expect(await valore(page, '#oggetto')).toBe('');
+});
+
 test('riavviato Filo, la scheda torna col testo che c\'era', async ({ testServer }) => {
   const url = testServer.html(PAGINA);
   const host = new URL(url).hostname;
