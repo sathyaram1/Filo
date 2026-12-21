@@ -366,8 +366,9 @@ test('riavviato Filo, la scheda torna col testo che c\'era', async ({ testServer
     let page = null;
     await expect.poll(() => Boolean(page = app.windows().find(sulPosto)), { timeout: 15000 }).toBe(true);
     await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
-    await scrivi(page, '#messaggio', 'scritto prima che Filo si chiudesse');
+    // La scheda deve essere già nella sessione; il testo no: Filo si chiude subito dopo l'ultimo tasto (#2378.1).
     await page.waitForTimeout(1300);
+    await scrivi(page, '#messaggio', 'scritto prima che Filo si chiudesse');
     await chiudiApp(app);
     app = null;
 
