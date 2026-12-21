@@ -120,7 +120,9 @@ test('«Ri-scarica» su un link protetto che rimanda a un indirizzo firmato ripa
     const copie = async () => (await elenco(shell)).filter((x) => x.id !== primo.id && /^bolletta/.test(x.filename));
     await expect.poll(async () => (await copie()).map((x) => x.state), { timeout: 20000 }).toEqual(['completed']);
     expect((await voce(shell, (x) => x.id === primo.id))?.state).toBe('completed');
-    expect(visti).toEqual([pagina, pagina]);
+    // Il nuovo tentativo è prima quello normale, senza provenienza (#1886.1): il sito lo rifiuta e si rifà con la pagina.
+    expect(visti[0]).toBe(pagina);
+    expect(visti[visti.length - 1]).toBe(pagina);
     expect(firme).toBe(2);
   } finally { await srv.close(); }
 });
