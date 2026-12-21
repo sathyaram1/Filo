@@ -143,6 +143,7 @@
   }
 
   async function rimetti(v) {
+    avviso('');
     const r = await send({ type: MSG.TESTO_CAMPI_RIMETTI, pagina: v.pagina, firma: v.firma, valore: v.valore });
     if (!r || !r.ok) {
       avviso('Non si può rimettere: la voce è spenta o questa pagina non conserva più il testo. Copialo, se ti serve.');
