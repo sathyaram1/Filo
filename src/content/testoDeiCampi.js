@@ -227,10 +227,6 @@
     }
     if (campi.length && segui) send({ fase: 'scrivi', campi });
   }
-  function onSubmit(e) {
-    const form = e.target;
-    setTimeout(() => { if (!e.defaultPrevented) partiti(form); }, 0);
-  }
   function onDatiModulo(e) { partiti(e.target); }
 
   // --- Il ritorno ---------------------------------------------------------------------------------------------------
