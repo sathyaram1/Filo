@@ -26,12 +26,12 @@ require('../../../shared/feedbackThread.js');
 // Risolve { partPath, filename, totalBytes, receivedBytes } o rigetta con un errore leggibile.
 const INATTIVITA_MS = 30000;
 
-// `perUnSito`: le regole più strette che valgono quando a chiedere è un sito (vedi IMAGE_BYTES qui sotto).
-async function fetchToFile({ sender, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null }) {
+// `perUnSito`: le regole più strette che valgono quando a chiedere è un sito (vedi IMAGE_BYTES qui sotto). `contesto`:
+// quello della scheda già letto (contestoDi), che «Riprova» riusa.
+async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null }) {
   const fs = require('node:fs');
   const { Readable, Transform } = require('node:stream');
   const { pipeline } = require('node:stream/promises');
-  const isMedia = kind === 'video' || kind === 'audio';
   // Un file da un'ora è legittimo, mezzo minuto di silenzio assoluto no.
   const ac = new AbortController();
   let fermo = null;
@@ -40,11 +40,7 @@ async function fetchToFile({ sender, url, politiche, kind = 'image', onHeaders, 
   try {
     let res;
     try {
-      res = await perContoDellaScheda(sender, url, {
-        credenziali: 'include', conReferer: true, politiche, lanSeLaPaginaCiSta: true, signal: ac.signal, ...(perUnSito || {}),
-        // Un Accept che dichiara solo immagini fa rispondere 406 ad alcuni server quando l'URL è un filmato.
-        accetta: isMedia ? `${kind}/*,*/*;q=0.8` : 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
-      });
+      res = await perConto(contesto || contestoDi(sender), url, { ...opzioniPerByte({ kind, politiche, perUnSito }), signal: ac.signal });
     } catch (e) {
       throw new Error(ac.signal.aborted ? 'timeout' : (e && e.message) || 'richiesta fallita');
     }
