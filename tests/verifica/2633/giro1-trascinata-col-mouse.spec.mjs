@@ -19,29 +19,29 @@ async function trascina(page, daId, aId) {
   await page.mouse.up();
 }
 
-test('la selezione trascinata col mouse arriva a Cerca con gli a capo diventati spazi', async ({ app, openTab, testServer }) => {
-  test.setTimeout(90_000);
-  const page = await testServer.openReady(openTab, PAGINA);
-  await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
-  await app.evaluate(async ({ webContents }, url) => {
-    const ses = webContents.getAllWebContents().find((w) => w.getURL() === url).session;
-    ses.protocol.handle('https', async (req) => (/(^|\.)google\.com$/.test(new URL(req.url).hostname)
-      ? new Response('<!doctype html><title>risultati</title><p>risultati</p>', { headers: { 'content-type': 'text/html' } })
-      : new Response('', { status: 404 })));
-  }, page.url());
-  const cercati = () => app.evaluate(({ webContents }) => webContents.getAllWebContents()
-    .map((x) => x.getURL()).filter((u) => /google\.com\/search/.test(u)).map((u) => new URL(u).searchParams.get('q')));
+for (const [daId, aId, atteso] of [['ind', 'ind', 'Via Roma 12 20121 Milano'], ['c1', 'c2', 'Lunedì chiuso']]) {
+  test(`selezione trascinata col mouse su «${atteso}»: Cerca del tasto destro la cerca con gli spazi`, async ({ app, openTab, testServer }) => {
+    test.setTimeout(60_000);
+    const page = await testServer.openReady(openTab, PAGINA);
+    await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
+    await app.evaluate(async ({ webContents }, url) => {
+      const ses = webContents.getAllWebContents().find((w) => w.getURL() === url).session;
+      ses.protocol.handle('https', async (req) => (/(^|\.)google\.com$/.test(new URL(req.url).hostname)
+        ? new Response('<!doctype html><title>risultati</title><p>risultati</p>', { headers: { 'content-type': 'text/html' } })
+        : new Response('', { status: 404 })));
+    }, page.url());
+    const cercato = () => app.evaluate(({ webContents }) => {
+      const w = webContents.getAllWebContents().find((x) => /google\.com\/search/.test(x.getURL()));
+      return w ? new URL(w.getURL()).searchParams.get('q') : null;
+    });
 
-  for (const [daId, aId, atteso] of [['ind', 'ind', 'Via Roma 12 20121 Milano'], ['c1', 'c2', 'Lunedì chiuso']]) {
-    await page.bringToFront();
     await trascina(page, daId, aId);
     const sel = await page.evaluate(() => getSelection().toString());
     expect(sel.replace(/\s+/g, ' ').trim()).toBe(atteso);
-    const box = await page.locator(`#${daId}`).boundingBox();
-    await page.mouse.click(box.x + 10, box.y + 8, { button: 'right' });
+    await page.locator(`#${daId}`).click({ button: 'right', position: { x: 10, y: 8 } });
     const menu = menuDi(page);
     await expect(menu.principale).toBeVisible({ timeout: 8_000 });
     await menu.voce('Cerca').first().click();
-    await expect.poll(cercati, { timeout: 15_000 }).toContain(atteso);
-  }
-});
+    await expect.poll(cercato, { timeout: 15_000 }).toBe(atteso);
+  });
+}
