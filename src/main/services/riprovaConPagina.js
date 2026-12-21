@@ -65,9 +65,20 @@ async function rispostaConPagina(ses, indirizzo, pagina, signal) {
   throw new Error('troppi rimandi');
 }
 
-async function riprova({ id, scope = '', ses, indirizzo, pagina, nome }) {
+// Un «Salva immagine come…» si rifà dalla stessa porta del primo tentativo, col contesto che quello aveva letto: Referer,
+// politiche della pagina, rete di casa e rimandi vagliati allo stesso modo.
+async function rispostaPerConto(ses, indirizzo, perConto, signal) {
+  const P = require('./perContoDellaScheda');
+  const risposta = await P.perConto({ ...perConto, ses }, indirizzo, {
+    ...P.opzioniPerByte({ kind: perConto.kind, politiche: perConto.politiche }), signal,
+  });
+  return { risposta, servito: risposta.url || indirizzo };
+}
+
+// `perConto`: il contesto di un «Salva immagine/video come…» (downloads.beginManual), che la voce nuova si tiene.
+async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = null, perConto = null }) {
   const D = require('./downloads');
-  const entry = D.beginManual({ url: indirizzo, filename: nome, scope, riusa: id, pagina, sessione: ses, annuncia: true });
+  const entry = D.beginManual({ url: indirizzo, filename: nome, scope, riusa: id, pagina, sessione: ses, annuncia: true, paese, perConto });
   const ac = new AbortController();
   let fermo = null;
   const riarma = () => { clearTimeout(fermo); fermo = setTimeout(() => ac.abort(), INATTIVITA_MS); };
@@ -75,7 +86,9 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome }) {
   const togliParte = async () => { if (parte) { try { await fs.promises.unlink(parte); } catch (_) {} } };
   riarma();
   try {
-    const { risposta, servito } = await rispostaConPagina(ses, indirizzo, pagina, ac.signal);
+    const { risposta, servito } = perConto
+      ? await rispostaPerConto(ses, indirizzo, perConto, ac.signal)
+      : await rispostaConPagina(ses, indirizzo, pagina, ac.signal);
     if (!risposta.ok || !risposta.body) {
       try { await risposta.body?.cancel?.(); } catch (_) {}
       throw new Error(`HTTP ${risposta.status}`);
