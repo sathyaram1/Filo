@@ -321,11 +321,17 @@ module.exports = function register(on, ctx) {
 
     let result = null;
     let downloadError = null;
+    const politiche = politicheDi(msg);
+    let contesto;
+    try { contesto = contestoDi(sender); } catch (_) { return { ok: false, error: 'no sender' }; }
+    // «Riprova» rifà la richiesta con lo stesso contesto (#1886.1); la sessione la sceglie lui.
+    const { ses: _ses, ...daRifare } = contesto;
     try {
       result = await fetchToFile({
         sender,
+        contesto,
         url,
-        politiche: politicheDi(msg),
+        politiche,
         kind,
         // Arrivati gli header sappiamo nome e peso: da qui in poi il
         // salvataggio non è più cieco.
