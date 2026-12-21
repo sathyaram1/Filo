@@ -559,9 +559,29 @@
     row.appendChild(modelEl);
     row.appendChild(testBtn);
     row.appendChild(status);
+    row.appendChild(notaVuota());
     row._test = defaultModelTests[nick] || null;
     renderRowTest(row);
+    notaRagionaSempre(row);
     return row;
+  }
+
+  // I modelli che hanno rifiutato il ragionamento spento (#3445): li dice il main insieme alle stime.
+  let ragionaSempre = [];
+  function notaVuota() {
+    const nota = document.createElement('div');
+    nota.className = 'sn-model-row-nota';
+    nota.hidden = true;
+    return nota;
+  }
+  function notaRagionaSempre(row) {
+    const c = configurazioneRiga(row);
+    window.SN_RAGIONA_SEMPRE?.aggiorna(row.querySelector('.sn-model-row-nota'), c.model, c.reasoning, ragionaSempre);
+  }
+  function rinfrescaNoteRagionaSempre() {
+    for (const id of ['defaultModelsList', 'modelRegistryList']) {
+      for (const row of $(id).querySelectorAll('.sn-model-row:not(.sn-model-row-head)')) notaRagionaSempre(row);
+    }
   }
 
   async function runDefaultModelTest(nickname, row, btn) {
