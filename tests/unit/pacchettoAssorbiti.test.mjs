@@ -74,6 +74,19 @@ test('un originale il cui pacchetto non lo tiene più (archiviato, non pacchetto
   assert.equal(ATT.assorbito({ _id: 'o11', status: 'archived', unitoIn: 'p10' }, { _id: 'p10', status: 'working', unisce: [{ id: 'o11', num: '#11' }] }), true);
 });
 
+test('un pacchetto fuso e poi verificato dall’owner (archiviato con la versione) tiene i suoi originali', () => {
+  const dati = [
+    fb('p60', 'archived', { unisce: [{ id: 'o61', num: '#61' }, { id: 'o62', num: '#62' }], resolvedInVersion: '0.0.1' }),
+    fb('o61', 'done', { unitoIn: 'p60', resolvedInVersion: '0.0.1', statusReason: 'pacchetto' }),
+    fb('o62', 'archived', { unitoIn: 'p60' }),
+  ];
+  assert.equal(MR.assorbito(dati[1], dati), true, 'risolto con la fusione: non torna fra i Risolti da verificare');
+  assert.equal(MR.assorbito(dati[2], dati), true, 'rimasto archiviato: lo chiude come risolto il server');
+  assert.equal(MR.manageTabCounts(dati, { releasedVersion: '9.9.9' }).resolved, 0);
+  assert.deepEqual(MR.listArchiveTab(dati).map((f) => f._id), ['p60']);
+  assert.equal(ATT.assorbito({ _id: 'o62', status: 'archived', unitoIn: 'p60' }, { _id: 'p60', status: 'archived', resolvedInVersion: ' ', unisce: [{ id: 'o62', num: '#62' }] }), false, 'senza versione è chiuso senza fusione');
+});
+
 test('il pacchetto elenca i suoi originali nell’ordine, col titolo di quelli letti', () => {
   assert.deepEqual(MR.assorbitiDi(DATI[0], DATI), [
     { id: 'a1', num: '#1', titolo: 'T a1', presente: true },
