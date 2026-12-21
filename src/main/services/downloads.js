@@ -982,7 +982,6 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   const ripresa = rifatto && rifatto.vecchia;
   const origine = rifatto && rifatto.origine;
   const id = ripresa ? ripresa.id : uuid();
-  console.error('[DBG1886] will-download', primo, !!rifatto, id, item.getState(), item.getReceivedBytes());
   const { sito, incerto } = sitoDi(primo, webContents);
   let servito = '';
   try { servito = ESE().servitoDa(sito, url); } catch (_) {}
