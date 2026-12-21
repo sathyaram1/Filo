@@ -466,6 +466,7 @@
     } catch (_) {}
     return function scorsoDopo(e) {
       const t = e && e.target;
+      if (suo && t && t.nodeType && suo.contains(t)) return false;
       const chi = t && t.nodeType === 1 && t !== document.documentElement && t !== document.scrollingElement ? t : document;
       if (gesti && !gesti.daGesto(chi, scattata)) return false;
       return !foto.has(chi) || foto.get(chi) !== posa(chi);
