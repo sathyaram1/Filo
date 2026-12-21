@@ -2084,7 +2084,7 @@
       if (!pop.hidden) return;
       saveDocSelection(); // prima che il focus passi al popup
       const b = button.getBoundingClientRect();
-      scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(b.left + b.width / 2, b.top + b.height / 2) || (() => true);
+      scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(b.left + b.width / 2, b.top + b.height / 2, wrap) || (() => true);
       pop.hidden = false;
       placePop();
       wrap.classList.add('sn-open');
