@@ -10,6 +10,7 @@ import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { apriEAspetta } from './helpers/menuLinguetta.mjs';
 import { paginaDellaScheda } from './helpers/schede.mjs';
 import { clickConfirm } from './helpers/confirm.mjs';
+import { statoDi } from './helpers/riquadri.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
