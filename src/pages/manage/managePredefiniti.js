@@ -325,10 +325,17 @@
     row.appendChild(del);
     row.appendChild(test);
     row.appendChild(status);
+    const nota = document.createElement('div');
+    nota.className = 'sn-model-row-nota';
+    nota.hidden = true;
+
     row.appendChild(msg);
     row.appendChild(warn);
+    row.appendChild(nota);
     idIn.addEventListener('input', () => avvisaProduttore(row));
     avvisaProduttore(row);
+    for (const [el, evento] of [[idIn, 'input'], [reasonSel, 'change']]) el.addEventListener(evento, () => notaRagionaSempre(row));
+    notaRagionaSempre(row);
 
     // Una misura parla della configurazione con cui è stata presa: toccare la
     // riga la rimette in discussione subito, non al prossimo caricamento.
