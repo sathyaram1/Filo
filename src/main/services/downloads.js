@@ -1488,7 +1488,8 @@ function riprovaRitirata(scope, item) {
   const k = chiaveRiprova(scope, url);
   const coda = riprove.get(k);
   if (!coda || !coda.length) return false;
-  const rec = records.get(coda[0]);
+  if (!coda[0].id) return false;
+  const rec = records.get(coda[0].id);
   if (rec && rec.state === 'progressing' && rec._riprovaTimer) return false;
   coda.shift();
   if (!coda.length) riprove.delete(k);
