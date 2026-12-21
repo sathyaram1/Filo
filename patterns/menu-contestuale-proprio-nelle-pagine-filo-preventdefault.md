@@ -25,8 +25,10 @@ il passo se `e.defaultPrevented` è già vero.
   voci sue deve potersi raggiungere col Tab: una lista lunga è una fermata sola, con le frecce dentro
   (le bolle del filo della home). Prove: `tests/chat-nascoste.spec.mjs`.
 - **Allo scorrimento** (#2452, #2586): il menu proprio che si chiude quando la pagina scorre chiede prima a
-  `SN_MENU.fotoDelloScorrimento(x, y)`, presa all'apertura, se lo scorrimento ha spostato qualcosa: l'evento di
-  quello finito un istante prima arriva al fotogramma dopo e chiuderebbe il menu appena aperto. Conta solo lo
+  `SN_MENU.fotoDelloScorrimento(x, y, riquadro)`, presa all'apertura, se lo scorrimento ha spostato qualcosa: l'evento
+  di quello finito un istante prima arriva al fotogramma dopo e chiuderebbe il menu appena aperto. `riquadro` è il
+  menu di chi chiede: l'elenco o il campo che scorre lì dentro non lo chiude (#2586.2), e un elenco suo che scorre
+  porta `overscroll-behavior: contain`, o in fondo la rotella passa alla pagina e lo chiude lei. Conta solo lo
   scorrimento con un gesto dell'utente davanti, dopo l'apertura (rotella, tocco, tasti, barra trascinata): quello che
   la pagina o Filo finiscono da soli lascia il menu aperto (#2798.1). Sentinella:
   `tests/unit/menuScorrimentoPrima.test.mjs`.
