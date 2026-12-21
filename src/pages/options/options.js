@@ -80,7 +80,7 @@
     // passaggio, in corsivo (patterns/il-corsivo-di-filo-e-solo-delle-spiegazioni-al-passaggio.md).
     etichettaChiave('apiKey', 'OpenRouter', 'options_api_key_openrouter_spiega');
     etichettaChiave('apiKeyTavily', 'Tavily', 'options_api_key_tavily_spiega');
-    window.SN_SPIEGAZIONI?.attacca($('sec-provider'));
+    for (const id of ['sec-provider', 'sec-default-models', 'sec-model-registry']) window.SN_SPIEGAZIONI?.attacca($(id));
 
     $('lbl-limit').textContent = I18n.t('options_monthly_limit');
     $('lbl-spent').textContent = I18n.t('options_current_spent');
