@@ -298,7 +298,7 @@
   // Scade perché gli host di un modello cambiano, e uno nuovo che regge il ragionamento va ritrovato.
   const REASONING_REFUSED_MS = 60 * 60 * 1000;
   const reasoningRefused = new Map();
-  function forgetReasoningRefusals() { reasoningRefused.clear(); }
+  function forgetReasoningRefusals() { reasoningRefused.clear(); ragionaSempre.clear(); }
 
   // Un modello che non lascia spegnere il ragionamento (#3445): «spento» diventa lo sforzo più basso, senza errore.
   // Si ricorda fino al riavvio, senza scadenza: lo sforzo basso al posto dello spento costa poco, e le pagine lo mostrano.
