@@ -302,4 +302,6 @@ module.exports = {
   reteDellaSessione,
   indirizzoPerProgramma,
   uscitaPerProgramma,
+  sceltaUscita,
+  paeseDellaSessione,
 };
