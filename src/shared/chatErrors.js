@@ -126,8 +126,16 @@
   }
   const FRASE_CREDITO_FORNITORE = 'l\'azienda che fa girare questo modello dice che il credito con cui Filo lo paga è finito, '
     + `e finché non viene ricaricato non risponde. Riprova più tardi, o scegli un altro modello ${DOVE_ALTRO_MODELLO}.`;
-  const FRASE_PARAMETRO_RIFIUTATO = 'Filo ha chiesto al modello un\'opzione che il modello non accetta: è un errore di Filo, '
-    + 'non tuo. Riprova più tardi.';
+  const FRASE_PARAMETRO_RIFIUTATO = 'Filo ha mandato una richiesta che il servizio non accetta. Non dipende da te: riprova più tardi.';
+  // Un modello che non lascia spegnere il ragionamento (#3445: Claude Opus 5.5 risponde 400 a `thinking` disabled).
+  // Lo dice il testo del rifiuto, non un elenco di modelli. Prove: tests/unit/ragionamentoSempre.test.mjs.
+  const NOMINA_RAGIONAMENTO_RE = /\b(?:reasoning|thinking)\b/i;
+  const RIFIUTA_RE = /disabl|mandatory|required|not (?:be )?(?:supported|allowed|permitted)|unsupported|cannot|can't|always on|does not match|invalid|expected|only/i;
+  function spegnimentoRifiutato(status, testo) {
+    if (![400, 404, 422].includes(Number(status))) return false;
+    const t = String(testo || '');
+    return NOMINA_RAGIONAMENTO_RE.test(t) && RIFIUTA_RE.test(t);
+  }
   const FRASE_NON_RIUSCITO = 'Filo non è riuscito a rispondere. Riprova tra poco.';
   const FRASE_CONTESTO_PIENO = 'c\'è più testo di quanto il modello riesca a leggere insieme: chiedimi meno pagine alla volta, '
     + 'accorcia il messaggio o ricomincia in una chat nuova.';
