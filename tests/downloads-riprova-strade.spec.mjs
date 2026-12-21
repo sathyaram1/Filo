@@ -96,7 +96,7 @@ test('«Riprova» che il sito rifiuta anche presentando la pagina: la riga dice 
     await expect.poll(async () => (await voce(shell, (x) => x.id === primo.id))?.state, { timeout: 20000 }).toBe('interrupted');
     await expect(riga.locator('.dl-btn', { hasText: 'Riprova' })).toBeVisible({ timeout: 10000 });
     const vista = await avvisi();
-    await expect(vista.locator('.shell-notif', { hasText: 'Scaricamento non riuscito: bolletta.pdf' }).last().locator('button', { hasText: 'Riprova' }))
+    await expect(vista.locator('.shell-notif', { hasText: 'Scaricamento non riuscito: bolletta.pdf' }).last().locator('.shell-notif-action', { hasText: 'Riprova' }))
       .toBeVisible({ timeout: 10000 });
     expect((await elenco(shell)).filter((x) => /bolletta/.test(x.filename))).toHaveLength(1);
 
