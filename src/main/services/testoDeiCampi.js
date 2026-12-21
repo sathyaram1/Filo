@@ -80,10 +80,6 @@ try {
   if (app && typeof app.on === 'function') for (const ev of ['before-quit', 'will-quit']) app.on(ev, scriviSubito);
 } catch (_) {}
 
-function elencoRemoto() {
-  try { return require('./defaultsStore').get().sitiDelicati; } catch (_) { return null; }
-}
-
 // Una sessione che non resta (incognito, i siti non fidati in Privacy) non lascia niente sul disco, nemmeno questo.
 function sessioneCheResta(sender) {
   if (!sender || sender.isIncognito) return false;
