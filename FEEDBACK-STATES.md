@@ -560,7 +560,8 @@ per altri lavori: lì sarebbe un giro, e va all'owner.
 
 *Assorbito* (una regola sola, `SN_FB_ATTESE.assorbito`, per Gestione, scheda pubblica e
 attese del server, #3367): un originale `archived` o `done` col rimando `unitoIn` a un P che
-lo elenca in `unisce` e non si è chiuso senza fondere (`archived`, `*_confirmed`). Il
+lo elenca in `unisce` e non si è chiuso senza fondere (`archived` senza versione,
+`*_confirmed`: un P verificato dall'owner, `archived` con la versione, è fuso). Il
 rimando da solo non basta: lo portano anche i genitori delle unioni del riordino, il cui
 figlio non è un pacchetto, e gli originali di un P archiviato; questi stanno negli
 Archiviati come ogni archiviato, con la scheda pubblica «chiusa».
