@@ -226,8 +226,10 @@
       <select id="testoCampiGiorni"></select>
       <div class="doc-piede">
         <button type="button" class="sn-btn sn-btn-secondary" id="testoCampiCancella">Cancella i testi conservati</button>
-        <span id="testoCampiStato" class="sn-muted" aria-live="polite"></span>
+        <button type="button" id="testoCampiStato" class="tc-conto" aria-live="polite" aria-expanded="false" aria-controls="testoCampiElenco" title="Vedi i testi" disabled></button>
       </div>
+      <p id="testoCampiAvviso" class="sn-muted" role="status" hidden></p>
+      <div id="testoCampiElenco" class="mem-box tc-elenco" hidden></div>
     </section>
 
     <section>
