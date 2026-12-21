@@ -396,9 +396,10 @@
 
   /**
    * L'originale `fb` ({ _id, status, unitoIn } in chiaro) è assorbito nel suo pacchetto (#2270, #3367)? Solo se il
-   * pacchetto del rimando (`pacchetto`: { _id, status, unisce }, null se non c'è) lo elenca fra le unite e non si è
-   * chiuso senza fondere: il rimando da solo restava anche sui genitori del riordino e sotto un pacchetto archiviato,
-   * e nessuna fusione li avrebbe più chiusi. La regola sola per Gestione, scheda pubblica e attese del server. PURA.
+   * pacchetto del rimando (`pacchetto`: { _id, status, resolvedInVersion, unisce }, null se non c'è) lo elenca fra le
+   * unite e non si è chiuso senza fondere (statoAttesa): il rimando da solo restava anche sui genitori del riordino e
+   * sotto un pacchetto archiviato, e nessuna fusione li avrebbe più chiusi. Verificato dall'owner (archived con la
+   * versione) è fuso. La regola sola per Gestione, scheda pubblica, attese e nascita dei pacchetti sul server. PURA.
    */
   function assorbito(fb, pacchetto) {
     const p = String((fb && fb.unitoIn) || '').trim();
@@ -406,7 +407,8 @@
     if (!p || (stato !== 'archived' && stato !== 'done')) return false;
     if (!pacchetto || String(pacchetto._id || '') !== p) return false;
     if (!uniteDelCampo(pacchetto.unisce).some((u) => u.id === String(fb._id || ''))) return false;
-    return !CHIUSI_SENZA_FUSIONE.has(String(pacchetto.status || '').trim());
+    const s = String(pacchetto.status || '').trim();
+    return !CHIUSI_SENZA_FUSIONE.has(s) || statoAttesa({ status: s, resolvedInVersion: pacchetto.resolvedInVersion }) === STATO.FUSO;
   }
 
   global.SN_FB_ATTESE = {
