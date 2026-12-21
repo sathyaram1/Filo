@@ -1495,17 +1495,21 @@ function riprovaRitirata(scope, item) {
   return true;
 }
 
+// Una voce della coda è { id, origine }: `id` la riga che riparte («Riprova»), vuoto per una copia («Ri-scarica»), che
+// nasce nuova ma prende pagina e paese da `origine`. Torna { vecchia, origine } o null.
 function prendiRiprova(scope, url) {
   const k = chiaveRiprova(scope, url);
   const coda = riprove.get(k);
   if (!coda || !coda.length) return null;
-  const id = coda.shift();
+  const { id, origine } = coda.shift();
   if (!coda.length) riprove.delete(k);
+  if (!id) return { vecchia: null, origine };
   const vecchia = records.get(id);
   if (!vecchia) return null;
   if (vecchia._riprovaTimer) { clearTimeout(vecchia._riprovaTimer); vecchia._riprovaTimer = null; }
-  return vecchia;
+  return { vecchia, origine: vecchia };
 }
+const accoda = (scope, url, voce) => { const k = chiaveRiprova(scope, url); riprove.set(k, (riprove.get(k) || []).concat(voce)); return k; };
 
 let rifaiStreaming = null;
 function quandoRiprovaStreaming(fn) { rifaiStreaming = typeof fn === 'function' ? fn : null; }
