@@ -270,7 +270,7 @@
   // Si chiude se scorre la pagina sotto, non se scorre il suo elenco (reti e dispositivi possono superare lo schermo) né
   // per uno scorrimento finito prima dell'apertura (#2452, #2586).
   function scorre(e) {
-    if (box && !(e.target instanceof Node && box.el.contains(e.target)) && box.scorsoDopo(e)) chiudiBox();
+    if (box && box.scorsoDopo(e)) chiudiBox();
   }
   function tasto(e) {
     if (!box) return;
