@@ -77,10 +77,18 @@ function spentoRifiutato(metodo, conStrumenti) {
     });
   };
 }
-test('complete: lo spento rifiutato diventa sforzo basso, e la seconda volta non si ripaga', spentoRifiutato('complete', false));
-test('complete con gli strumenti: lo spento rifiutato diventa sforzo basso', spentoRifiutato('complete', true));
-test('streamComplete: lo spento rifiutato diventa sforzo basso, e la seconda volta non si ripaga', spentoRifiutato('streamComplete', false));
-test('streamComplete con gli strumenti: lo spento rifiutato diventa sforzo basso', spentoRifiutato('streamComplete', true));
+test('complete: lo spento rifiutato diventa sforzo basso, e la seconda volta non si ripaga', async () => {
+  await spentoRifiutato('complete', false)();
+});
+test('complete con gli strumenti: lo spento rifiutato diventa sforzo basso', async () => {
+  await spentoRifiutato('complete', true)();
+});
+test('streamComplete: lo spento rifiutato diventa sforzo basso, e la seconda volta non si ripaga', async () => {
+  await spentoRifiutato('streamComplete', false)();
+});
+test('streamComplete con gli strumenti: lo spento rifiutato diventa sforzo basso', async () => {
+  await spentoRifiutato('streamComplete', true)();
+});
 
 test('anche il «mandatory» del router vale come rifiuto dello spento', async () => {
   const s = servizio(OBBLIGATORIO);
