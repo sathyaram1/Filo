@@ -57,7 +57,7 @@ test('un parametro rifiutato è un errore di Filo: non è colpa tua, riprova pi�
     const err = await errore(corpo, 400);
     assert.equal(err.code, 'PARAMETRO_RIFIUTATO', corpo);
     const frase = allaPagina(err);
-    assert.match(frase, /è un errore di Filo, non tuo\. Riprova più tardi/);
+    assert.match(frase, /Filo ha mandato una richiesta che il servizio non accetta\. Non dipende da te: riprova più tardi\./i);
     assert.doesNotMatch(frase, /altro modello/);
   }
 });
