@@ -1675,7 +1675,7 @@ function ritrova(rec) {
     forgetExists(esito.trovato);
     persist();
     broadcast('renamed', rec);
-    shellToast(`Trovato in ${esito.dove}: ${shortName(rec.filename)}`, { durationSec: 8, tipo: 'file_ritrovato' }, scopeOf(rec));
+    shellToast(`Trovato in ${esito.dove}: ${shortName(rec.filename)}`, { durationSec: 8, tipo: 'file_ritrovato', indirizzo: rec.url }, scopeOf(rec));
     return true;
   }, () => { rec._cercando = null; return false; });
   return rec._cercando;
