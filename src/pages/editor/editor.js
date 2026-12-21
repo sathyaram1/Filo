@@ -1365,6 +1365,7 @@
     const I = window.SN_MENU_ICONS;
     if (I && I.apriVoci && I.apriVoci({ x, y, voci })) return;
     const menu = document.createElement('div');
+    titleMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop ed-title-ctxmenu';
     menu.setAttribute('role', 'menu');
     for (const v of voci) {
