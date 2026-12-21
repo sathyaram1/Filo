@@ -1371,7 +1371,8 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     },
     // Il paese da cui il lavoro è uscito (#2301): «Riprova» esce di nuovo da lì, anche a scheda chiusa o dopo un riavvio.
     paese(p) {
-      if (p && p.country) rec.paese = { country: String(p.country), tier: String(p.tier || '') };
+      const valido = paeseValido(p);
+      if (valido) rec.paese = valido;
       else delete rec.paese;
       persist();
     },
