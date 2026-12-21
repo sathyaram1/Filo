@@ -502,11 +502,13 @@ function apriTurnoFermato({ pending, streamBubble, streamedText, grezzo = '', az
   return { entry, host, nota, parziale };
 }
 // La parte già scritta di un turno finito prima del tempo (#2272): le foto trovate o create nel turno al posto dei loro
-// marcatori, con le regole della risposta finita (src/shared/immaginiRisposta.js). null se il turno non ne ha.
+// marcatori, con le regole della risposta finita (src/shared/immaginiRisposta.js); anche quelle dei turni prima che la
+// scheda ha ancora, se citate. null se non ce n'è.
 function giaScrittaConFoto(grezzo, azioni) {
   const I = self.SN_IMMAGINI_RISPOSTA;
-  if (!I || !Array.isArray(azioni) || !azioni.length) return null;
-  const c = I.controllaConFonti(String(grezzo || ''), azioni);
+  if (!I) return null;
+  const prima = threadHistory.flatMap((m) => (m && Array.isArray(m.actions) ? m.actions : []));
+  const c = I.controllaConFonti(String(grezzo || ''), Array.isArray(azioni) ? azioni : [], prima);
   return c.immagini.length ? c : null;
 }
 // Il main ha finito il turno fermato: le azioni fatte restano (righe e bottoni) e lo storico le sa.

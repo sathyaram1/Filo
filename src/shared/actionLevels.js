@@ -856,7 +856,7 @@
     GENERA_IMMAGINE: {
       costo: 1,
       campo: null,
-      describe: (a) => ['Disegnare un\'immagine: ', cit(String(a.descrizione || a.prompt || ''))],
+      describe: (a) => ['Disegnare un\'immagine: ', cit(descrizioneImmagineDi(a))],
     },
     // #533 — fissa cosa la richiesta cambierà: non tocca niente dell'utente, stringe soltanto.
     DICHIARA_USCITE: {
@@ -2496,15 +2496,19 @@
   }
 
   // Il testo di una ricerca di immagini (#2272): chi la esegue, il freno sulle uscite e quello sui segreti leggono questo.
+  // Lo stesso per il testo di un'immagine da creare: chi la crea e chi racconta il passo leggono questo (#2272.2).
   const CAMPI_RICERCA_IMMAGINI = ['query', 'cerca', 'testo', 'q', 'text'];
-  function ricercaImmaginiDi(action) {
+  const CAMPI_DESCRIZIONE_IMMAGINE = ['descrizione', 'prompt', 'testo', 'query'];
+  function primoTesto(action, campi) {
     if (!action || typeof action !== 'object') return '';
-    for (const k of CAMPI_RICERCA_IMMAGINI) {
+    for (const k of campi) {
       const v = action[k];
       if (v != null && String(v).trim()) return String(v).trim();
     }
     return '';
   }
+  const ricercaImmaginiDi = (action) => primoTesto(action, CAMPI_RICERCA_IMMAGINI);
+  const descrizioneImmagineDi = (action) => primoTesto(action, CAMPI_DESCRIZIONE_IMMAGINE);
 
   // TRADUCI_PAGINA: le regole stanno in src/shared/traduzioneDellaPagina.js, lette anche dall'Aiuto della pagina.
   const traduzione = () => {
@@ -2526,5 +2530,5 @@
   const LOTTO_ELIMINA = 200;
   const LOTTO_RINOMINA = 40;
 
-  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
+  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

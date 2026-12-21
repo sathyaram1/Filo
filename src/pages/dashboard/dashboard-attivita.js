@@ -2091,7 +2091,7 @@
     }
     if (type === 'CERCA_DOCUMENTI') return stepTrace(`🔎 ${testoRicercaDocumenti(a)}`);
     // #2272 — le immagini stanno nella risposta: qui resta solo la traccia del passo.
-    if (type === 'IMMAGINI_WEB') return stepTrace(`🖼 Cerco immagini: ${a.query || ''}`.trim());
+    if (type === 'IMMAGINI_WEB') return stepTrace(`🖼 Cerco immagini: ${global.SN_ACTION_LEVELS.ricercaImmaginiDi(a)}`.trim());
     if (type === 'GENERA_IMMAGINE') return stepTrace('🖌 Disegno un\'immagine');
     if (type === 'LEGGI_TRASPARENZA') {
       // Traccia del passo intermedio: Filo rilegge le scelte dell'owner messe

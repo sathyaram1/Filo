@@ -185,8 +185,22 @@
     return modelMatchesAction('openrouter', nick, action, { input_modalities: ['text'], output_modalities: ['audio'] });
   }
 
+  // Il catalogo del router per le tendine dei modelli, dell'utente e dell'owner: le stesse liste che legge la regola dei
+  // crediti (anche i modelli che fanno solo immagini, #2272.1), ogni modello una volta. Pubblico: la chiave è facoltativa.
+  async function catalogoDelRouter(headers = {}) {
+    const liste = await Promise.all(global.SN_POLITICA_MODELLI.CATALOGHI_DEI_CREDITI.map(async (q) => {
+      const res = await global.fetch('https://openrouter.ai/api/v1/models' + q, { headers });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      return (data.data || []).map((m) => ({ id: m.id, meta: m })).filter((it) => it.id);
+    }));
+    const visti = new Set();
+    return liste.flat().filter((it) => !visti.has(it.id) && visti.add(it.id));
+  }
+
   global.SN_MODEL_CAPS = {
     M,
+    catalogoDelRouter,
     capabilitiesFor,
     categoryKey,
     categoryLabel,

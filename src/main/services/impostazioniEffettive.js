@@ -661,5 +661,6 @@ module.exports = {
   riportaSceltePerse,
   seminaProntezza,
   righeModelli,
+  doveSiSceglieIlModello,
   rimedioDi: (s, action, err = null) => globalThis.SN_CHAT_ERRORS.rimedioNessunHost(doveSiSceglieIlModello(s, action), err, s),
 };
