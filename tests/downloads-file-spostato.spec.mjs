@@ -9,14 +9,16 @@ import { cartellaTemporanea } from './helpers/percorsi.mjs';
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 const FILE = Buffer.from('%PDF-1.4\n% bolletta di prova\n' + 'b'.repeat(3000));
 
-async function scarica(nome, { shell, openTab, testServer }) {
+// `host`: un nome da internet (sito-pubblico.test va al loopback) per le prove che cancellano le pagine di un sito.
+async function scarica(nome, { shell, openTab, testServer }, { host = '127.0.0.1' } = {}) {
   const srv = createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': FILE.length, 'Content-Disposition': `attachment; filename="${nome}"` });
     res.end(FILE);
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  const url = `http://127.0.0.1:${srv.address().port}/${nome}`;
-  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px"><a id="dl" href="${url}">Scarica</a></body></html>`);
+  const url = `http://${host}:${srv.address().port}/${nome}`;
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px"><a id="dl" href="${url}">Scarica</a></body></html>`,
+    host === '127.0.0.1' ? undefined : { pubblico: true });
   await page.locator('#dl').click();
   let rec = null;
   await expect.poll(async () => {
