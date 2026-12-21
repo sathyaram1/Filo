@@ -455,7 +455,8 @@
   // Conta solo lo scorrimento che l'utente fa a menu aperto: quello che Filo o la pagina finiscono da soli (la colonna
   // che sale dopo il «+», la chat che segue la risposta) non ha un gesto davanti, e il menu resta; premere una voce non
   // è un gesto di scorrimento (#2798.1). Quale gesto conta lo dice src/content/gestoDiScorrimento.js.
-  function fotoDelloScorrimento(x, y) {
+  // `suo`: il riquadro di chi chiede. L'elenco o il campo che scorre lì dentro non lo chiude (#2586.2).
+  function fotoDelloScorrimento(x, y, suo = null) {
     const gesti = global.SN_SCORRIMENTO_DA_GESTO;
     const posa = (n) => (n && n.nodeType === 1 ? `${n.scrollLeft},${n.scrollTop}` : `${global.scrollX},${global.scrollY}`);
     const foto = new Map([[document, posa(document)]]);
