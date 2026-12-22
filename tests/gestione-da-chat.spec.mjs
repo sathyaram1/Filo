@@ -50,7 +50,8 @@ test.beforeAll(async () => {
         documenti[doc] = documenti[doc] || {};
         if (req.method === 'PATCH') {
           const valori = Object.fromEntries(Object.entries(JSON.parse(raw).fields || {}).map(([k, v]) => [k, daFs(v)]));
-          patch.push({ doc, valori });
+          // Il profilo dell'account l'app lo scrive da sé all'accesso: qui contano solo le impostazioni.
+          if (doc.startsWith('config/')) patch.push({ doc, valori });
           Object.assign(documenti[doc], valori);
         }
         return json(200, { name: doc, fields: Object.fromEntries(Object.entries(documenti[doc]).map(([k, v]) => [k, aFs(v)])) });
