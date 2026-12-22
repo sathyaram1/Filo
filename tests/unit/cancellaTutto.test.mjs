@@ -1,5 +1,5 @@
 // «Cancella tutti i dati di Filo» (#850): l'avvio dopo la richiesta svuota la cartella dei dati tranne ciò che non dice
-// niente di chi usa Filo e, se non si sceglie altro, l'identità dei crediti; la parola scritta è il cancello del main.
+// niente di chi usa Filo e, se non si sceglie altro, l'identità col suo posto; la parola scritta è il cancello del main.
 
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
