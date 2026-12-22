@@ -86,15 +86,9 @@ function bollaUtente(c) {
 }
 // Un messaggio riletto dal filo: i file stanno nel testo come righe «File: …» in coda, le foto ancora in memoria a parte.
 function composizioneDalFilo(m, foto) {
-  const conRif = self.SN_RIFERIMENTI_CHAT.separa(String(m.text || ''));
-  const righe = conRif.testo.split('\n');
-  const file = [];
-  while (righe.length && /^File: \S/.test(righe[righe.length - 1])) {
-    const p = righe.pop().slice(6).trim();
-    // Il percorso di una foto che torna già come immagine non diventa anche un documento.
-    if (!(foto.length && self.SN_TIPI_IMMAGINE?.mimeDi(p))) file.unshift({ percorso: p, nome: nomeDaPercorso(p) });
-  }
-  let scritto = righe.join('\n');
+  const letto = self.SN_RIFERIMENTI_CHAT.separaFile(m.text, foto.length);
+  const file = letto.file.map((p) => ({ percorso: p, nome: nomeDaPercorso(p) }));
+  let scritto = letto.testo;
   if (foto.length && scritto.trim() === DOMANDA_SOLO_IMMAGINI) scritto = '';
   const citate = Rispondi.dalFilo(m.rispostaA).filter((c) => !c.manca);
   return { scritto, incollato: false, immagini: foto.slice(), percorsi: new Map(), file, citata: citate.length ? citate : null, riferimenti: conRif.riferimenti };
