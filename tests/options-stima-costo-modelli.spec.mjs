@@ -208,7 +208,7 @@ test('Chat: «usa opus per la chat» chiede l\'OK con il costo e l\'avviso, salv
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const chat = await homeDi(app);
   await listino(app);
-  // La chiave dei test fa partire la chat; per le stime è quella di Filo, quindi si parla di crediti.
+  // La chiave dei test fa partire la chat; per le stime è quella di Filo, quindi l'avviso c'è.
   await configura(app, { chiave: 'k-test', models: { filo_chat: 'deepseek-flash' } });
   await chiaveDiFilo(app);
 
