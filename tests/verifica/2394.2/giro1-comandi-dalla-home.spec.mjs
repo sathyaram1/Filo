@@ -119,5 +119,5 @@ test('dal riquadro e in fila: Bluetooth, Wi-Fi, volume e cuffie rispondono senza
   await clic('collega', () => cuffie.click(), () => pc().collegato === true, () => expect(cuffie).toHaveAttribute('data-collegato', '1'));
   console.log(JSON.stringify(tempi));
   for (const [nome, [fatto]] of Object.entries(tempi)) expect(fatto, `«${nome}» ha aspettato un avvio`).toBeLessThan(AVVIO_MS / 2);
-  expect(aParte(), 'PowerShell accesi oltre a quello della home').toBe(0);
+  expect(aParte(), 'comandi dati a un PowerShell nuovo').toEqual([]);
 });
