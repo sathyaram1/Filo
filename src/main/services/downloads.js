@@ -1551,6 +1551,7 @@ async function rifacimento(rec, riusa) {
   if (rec._perConto) {
     require('./riprovaConPagina').riprova({
       id: riusa, scope, ses, indirizzo, pagina: rec._pagina, nome: rec.filename, paese: uscita.paese || rec.paese || null, perConto: rec._perConto,
+      eraPagina: require('./riprovaConPagina').eraPagina(rec),
     });
     return { conPagina: true };
   }
