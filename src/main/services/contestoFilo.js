@@ -414,10 +414,11 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   // Deciso alla richiesta, come fa il filo: dall'incognito si legge il filo in memoria, mai quello sul disco.
   if (incognito == null) incognito = require('../shim/storage').inIncognito();
   const visiteAlModello = FC().pagineAlModello(impostazioni, { incognito });
-  const lato = incognito ? 'incognito' : 'normale';
+  const lato = latoDi(incognito, soloQuesta);
   const chats = await F().chats({ incognito });
   const conDomanda = messaggiDi(chats);
-  const tutti = senzaDomanda(conDomanda, chatId, userMessage);
+  const senzaLaDomanda = senzaDomanda(conDomanda, chatId, userMessage);
+  const tutti = soloQuesta ? senzaLaDomanda.filter((m) => m.chat === chatId) : senzaLaDomanda;
   const laDomanda = domandaNelFilo(conDomanda, chatId, userMessage);
   const chatMsgs = chatId ? tutti.filter((m) => m.chat === chatId) : [];
   const dallaScheda = esitiDellaScheda(storia, chatMsgs);
