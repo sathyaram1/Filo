@@ -88,7 +88,9 @@
   // Due pezzi in uno. Niente di quello che dice `dopo` si perde: si toglie solo ciò che `prima` dice già.
   function unisciDue(prima, dopo, diretta) {
     if (!prima || !dopo) return prima || dopo;
-    const p = parole(prima);
+    // In diretta `prima` è lo stesso testo a ogni pezzo che arriva: le sue parole si contano una volta.
+    if (ultima.testo !== prima) ultima = { testo: prima, parole: parole(prima) };
+    const p = ultima.parole;
     let d = parole(dopo);
     if (!p.length || !d.length) return `${prima}\n\n${dopo}`;
     for (let i = 0; i < p.length; i++) {
