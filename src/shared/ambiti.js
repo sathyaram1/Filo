@@ -11,7 +11,7 @@
   // parametri: cosa accetta e cosa rende; il server li consegna a chi lavora insieme all'operazione (#2549).
   function op(descr, t) {
     const f = t || {};
-    return Object.freeze({ descr, nf: !!f.nf, pv: !!f.pv || !!f.rs, ex: !!f.ex, rs: !!f.rs, attiva: f.attiva !== false, parametri: f.parametri || '' });
+    return Object.freeze({ descr, nf: !!f.nf, pv: !!f.pv || !!f.rs, ex: !!f.ex || !!f.pb, rs: !!f.rs, pb: !!f.pb, attiva: f.attiva !== false, parametri: f.parametri || '' });
   }
   const NON_ANCORA = { attiva: false };
   const OPERAZIONI = Object.freeze({
