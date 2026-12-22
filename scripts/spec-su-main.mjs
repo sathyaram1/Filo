@@ -134,9 +134,9 @@ export function portaSpecDelRamo({ root, shaRamo, shaMain, specs, dir }) {
     const dest = join(dir, ...spec.split('/'));
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, r.stdout);
-    portati.push({ spec, motivo: diMain ? 'diverso' : 'manca' });
+    portati.push(spec);
   }
-  return { portati, mancaSulRamo };
+  return { portati, diversi, mancaSulRamo };
 }
 
 /**
