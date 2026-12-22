@@ -10,9 +10,9 @@
 //
 // Cosa si asserisce, dal punto di vista di chi usa Filo:
 //  (A) con la chiave propria rifiutata la risposta ARRIVA in chat (servita
-//      dalla chiave personale), sotto c'è la riga che lo dice, e la riga
-//      d'uso parte verso Firestore col suo pseudonimo. Senza il ripiego la
-//      chat mostrerebbe un errore: rosso.
+//      dalla chiave personale), sotto c'è la riga che lo dice, e di quel
+//      consumo non parte né resta niente (#3239). Senza il ripiego la chat
+//      mostrerebbe un errore: rosso.
 //  (B) con la chiave propria valida: una chiamata sola, nessuna riga, nessun
 //      avviso.
 //  (C) la pagina Crediti: la chiave si vede («…ultimi sei»), spesa e residuo
