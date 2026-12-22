@@ -198,7 +198,8 @@ function creaChiaro({ disco = senzaCopia(), apri = apriTutte, sogliaThread = SOG
       const tieni = new Set((Array.isArray(ids) ? ids : []).map(String));
       const tolte = [];
       for (const id of Array.from(copia.righe.keys())) if (!tieni.has(id)) { copia.righe.delete(id); tolte.push(id); }
-      if (tolte.length) salva(tolte);
+      // Per intero: una riga tolta con un'aggiunta in fondo resterebbe leggibile nel file fino alla prossima riscrittura.
+      if (tolte.length) salva(null);
     },
     dimentica: togli,
     /** Le buste aperte dall'ultima decifratura, e da sempre: le prove contano quelle. */
