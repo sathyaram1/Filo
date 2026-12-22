@@ -294,20 +294,14 @@
   function applySortMode(list) {
     const modo = ordineInVigore();
     if (modo === 'smart' || modo === 'lettura') return list;
-    const arr = list.slice();
-    if (sortMode === 'num') {
-      arr.sort((a, b) => seqKey(b) - seqKey(a));
-    } else if (sortMode === 'priority') {
-      arr.sort((a, b) => MR.priorityOf(b) - MR.priorityOf(a));
-    } else if (sortMode === 'creator') {
-      arr.sort((a, b) => {
-        const ra = AUTHOR_RANK[authorKindOf(a)] ?? 99;
-        const rb = AUTHOR_RANK[authorKindOf(b)] ?? 99;
-        if (ra !== rb) return ra - rb;
-        return senderKeyOf(a).localeCompare(senderKeyOf(b));
-      });
+    const { ordinaPer } = window.SN_MEMO_GESTIONE;
+    if (sortMode === 'num') return ordinaPer(list, seqKey, (a, b) => b - a);
+    if (sortMode === 'priority') return ordinaPer(list, MR.priorityOf, (a, b) => b - a);
+    if (sortMode === 'creator') {
+      return ordinaPer(list, (fb) => ({ rango: AUTHOR_RANK[authorKindOf(fb)] ?? 99, chi: senderKeyOf(fb) }),
+        (a, b) => (a.rango - b.rango) || a.chi.localeCompare(b.chi));
     }
-    return arr;
+    return list.slice();
   }
 
   // Canale main process
