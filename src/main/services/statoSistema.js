@@ -1277,6 +1277,15 @@ async function elencoDalLettore(cosa) {
   return w.chiedi(cosa);
 }
 
+// #2394.2 — un comando di comandiSistema.js, dallo stesso PowerShell: { uscita }, { tempo: true } o null (filaComandi).
+async function comandoDalLettore(script, ambiente, ms) {
+  if (process.platform !== 'win32' || lettoreProve) return null;
+  richiedi({ unaVolta: true });
+  const w = lettoreDiWindows();
+  w.assicura();
+  return w.comanda(script, ambiente, ms);
+}
+
 // #2395 — un dispositivo abbinato è in vista? Lo chiede il giro di dispositiviVicini.js al PowerShell già acceso, mai
 // accendendolo per questo. { presente } o null (non si sa: lettore spento, risposta che non arriva o di un altro).
 async function sondaDalLettore(indirizzo, { le = false } = {}) {
