@@ -231,7 +231,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       streamedText += data.delta;
       // Il marker del conto si vede già come numero mentre scorre: la
       // risposta finale lo avrà risolto nel main, e le due non devono differire.
-      scriviInDiretta(bollaDellaRisposta(), rispostaPrima ? `${rispostaPrima}\n\n${testoDelGiro()}` : testoDelGiro());
+      const scritto = inDiretta(rispostaPrima, testoDelGiro());
+      if (scritto || streamBubble) scriviInDiretta(bollaDellaRisposta(), scritto);
       followBottomIfNear();
     });
   }
