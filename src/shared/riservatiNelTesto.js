@@ -390,7 +390,8 @@ const COME_NON_QUALE = /^\s*(?:come|quando|perché|perche|dove|quanto|how|when|w
 // capo «gattonero»); «Premi il link.» è il discorso (#2673.31).
 function unaParola(risposta) {
   const riga = String(risposta || '').split('\n').map((r) => r.replace(/^[\s>*•·-]+/u, '').trim()).find(Boolean) || '';
-  return /^\S+$/u.test(riga);
+  // «Scrivici.» invita, non risponde.
+  return /^\S+$/u.test(riga) && !/^\p{L}{3,}[aei](?:mi|ci)\.$/u.test(riga);
 }
 // Dove finisce ogni frase che chiede una password o un codice (con `tutte`, anche ogni frase che nomina una password).
 function richieste(l, tutte = false) {
