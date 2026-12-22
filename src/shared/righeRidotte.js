@@ -26,24 +26,58 @@
     return out;
   }
 
-  /** Una copia leggera col segno `_ridotta`, o la riga stessa se era già corta. Un `pipeline` cifrato non si tocca. */
+  // I soli campi che viaggiano accorciati, ognuno col suo taglio. Chi li rimette, li chiede o li toglie passa dalle
+  // funzioni qui sotto: un elenco copiato altrove farebbe passare un estratto per il testo intero.
+  const TAGLI = {
+    text: (v) => (typeof v === 'string' && v.length > TESTO_MAX
+      ? estratto(`${v.trim().slice(0, TESTO_MAX * 8).replace(/\s+/g, ' ')} `, TESTO_MAX) : v),
+    pipeline: (v) => (v && typeof v === 'object' ? sfoltisci(v) : v),   // cifrato è una stringa, e resta com'è
+  };
+  const CAMPI = Object.freeze(Object.keys(TAGLI));
+
+  /** Una copia leggera col segno `_ridotta`, o la riga stessa se era già corta. */
   function riduci(fb) {
     if (!fb || typeof fb !== 'object') return fb;
-    const text = typeof fb.text === 'string' && fb.text.length > TESTO_MAX
-      ? estratto(`${fb.text.trim().slice(0, TESTO_MAX * 8).replace(/\s+/g, ' ')} `, TESTO_MAX) : fb.text;
-    const pipeline = fb.pipeline && typeof fb.pipeline === 'object' ? sfoltisci(fb.pipeline) : fb.pipeline;
-    return text === fb.text && pipeline === fb.pipeline ? fb : { ...fb, text, pipeline, _ridotta: true };
+    let out = fb;
+    for (const k of CAMPI) {
+      const v = TAGLI[k](fb[k]);
+      if (v === fb[k]) continue;
+      if (out === fb) out = { ...fb, _ridotta: true };
+      out[k] = v;
+    }
+    return out;
+  }
+
+  /** Quello che serve a `completa`, e niente di più: è ciò che il main manda a chi apre il dettaglio. */
+  function interi(fb) {
+    const out = { _id: fb._id, _updateTime: fb._updateTime };
+    for (const k of CAMPI) out[k] = fb[k];
+    return out;
+  }
+
+  /** Mette su `fb` i campi interi di `intera` e toglie il segno. Che siano della stessa versione lo sa chi chiama. */
+  function riporta(fb, intera) {
+    for (const k of CAMPI) if (intera[k] !== undefined) fb[k] = intera[k];
+    delete fb._ridotta;
+    return fb;
   }
 
   /** Rimette sulla riga, al suo posto, ciò che le era stato tolto. Falso se nel frattempo la riga è cambiata. */
   function completa(fb, intera) {
     if (!fb || !fb._ridotta || !intera || fb._updateTime !== intera._updateTime) return false;
-    for (const k of ['text', 'pipeline']) if (intera[k] !== undefined) fb[k] = intera[k];
-    delete fb._ridotta;
+    riporta(fb, intera);
     return true;
   }
 
-  global.SN_RIGHE_RIDOTTE = { TESTO_MAX, PARERE_MAX, riduci, completa };
+  /** Toglie da `fb` gli estratti col loro segno, per metterla sopra un documento intero. Una riga intera resta com'è. */
+  function senzaEstratti(fb) {
+    if (!fb._ridotta) return fb;
+    for (const k of CAMPI) delete fb[k];
+    delete fb._ridotta;
+    return fb;
+  }
+
+  global.SN_RIGHE_RIDOTTE = { TESTO_MAX, PARERE_MAX, CAMPI, riduci, interi, riporta, completa, senzaEstratti };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.SN_RIGHE_RIDOTTE;
