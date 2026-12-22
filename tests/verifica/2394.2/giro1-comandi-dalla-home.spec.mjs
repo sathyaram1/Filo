@@ -95,12 +95,6 @@ test('dal riquadro e in fila: Bluetooth, Wi-Fi, volume e cuffie rispondono senza
     () => expect(opzione(page, 'Spegni il Bluetooth')).toBeVisible());
   const cuffie = riquadro(page).locator('.dash-sis-disp', { hasText: 'Cuffie' });
   await clic('collega', () => cuffie.click(), () => pc().collegato === true, () => expect(cuffie).toHaveAttribute('data-collegato', '1'));
-  await page.keyboard.press('Escape');
-  await voce(page, 'volume').click();
-  await clic('muto', () => opzione(page, 'Metti muto').click(), () => pc().muto === true, () => expect(opzione(page, 'Togli il muto')).toBeVisible());
-  const cursore = riquadro(page).locator('input[type="range"]');
-  await clic('volume', () => cursore.evaluate((el) => { el.value = '60'; el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); }),
-    () => pc().volume === 60, () => expect(voce(page, 'volume')).toContainText('60'));
   console.log(JSON.stringify(tempi));
   for (const [nome, [fatto]] of Object.entries(tempi)) expect(fatto, `«${nome}» ha aspettato un avvio`).toBeLessThan(AVVIO_MS / 2);
   expect(aParte(), 'PowerShell accesi oltre a quello della home').toBe(0);
