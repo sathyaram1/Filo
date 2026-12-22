@@ -170,6 +170,11 @@ function comandiDi(s, { trova, annidato = false, sporco = false }) {
       if (!trovato || /["%\r\n]/.test(trovato) || (annidato && /[&|<>^]/.test(trovato))) { seg.tipo = 'cerca'; return; }
       scelto = trovato;
       const testo = fraVirgolette(trovato);
+      // `start` passa uno script a una `cmd /k`, che davanti ad altre virgolette o a una tonda toglie quelle del percorso.
+      if (avviato && testo[0] === '"' && /\.(?:bat|cmd)$/i.test(trovato) && (/[&()^@|<>]/.test(trovato) || s.slice(a, fine).includes('"'))) {
+        seg.tipo = 'cerca';
+        return;
+      }
       seg.modifiche.push({ da: t.da, a, testo });
       // La prima cosa fra virgolette dopo `start` è il titolo della finestra.
       if (avviato && !avviato.titolo && testo[0] === '"') seg.modifiche.push({ da: avviato.dopo, a: avviato.dopo, testo: ' ""' });
