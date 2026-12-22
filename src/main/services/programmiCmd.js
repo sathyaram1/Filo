@@ -17,9 +17,10 @@ const INTERNI = new Set(('assoc break call cd chdir cls color copy date del dir 
 const SPAZI = /[ \t,;=\v\f\u00a0\u00ff]/;
 const INCERTO = Symbol('comando che non si sa leggere');
 
-// `cd..`, `echo.`, `echo(`, `dir/b`: il nome interno finisce dove comincia il segno. `time.exe` invece è un programma.
+// `cd..`, `echo.`, `echo(`, `dir/b`: il nome interno finisce dove comincia il segno. `time.exe` e `start\x.exe` invece
+// sono programmi.
 function interno(nome) {
-  const m = /^([a-z]+)(?:$|[/\\:[\]+(]|\.(?![a-z0-9_]))/i.exec(nome);
+  const m = /^([a-z]+)(?:$|[/:[\]+(]|\.(?![a-z0-9_]))/i.exec(nome) || /^(cd|chdir|dir|md|mkdir|rd|rmdir)\\/i.exec(nome);
   return m && INTERNI.has(m[1].toLowerCase()) ? m[1].toLowerCase() : '';
 }
 
