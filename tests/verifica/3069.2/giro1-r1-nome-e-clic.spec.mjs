@@ -91,6 +91,6 @@ test('collegamento e filmato di un sito: ogni voce dell’aeroplanino fa quello 
   const page = await testServer.openReady(openTab, `<!doctype html><title>x</title><body>
     <p><a id="l" href="https://esempio.it/meta">la meta</a></p>
     <video id="v" src="https://esempio.it/film.mp4" width="300" height="200" controls></video></body>`);
-  console.log('collegamento:', await provaTutte(app, page, riquadri, page.locator('#l'), 'https://esempio.it/meta'));
-  console.log('filmato:', await provaTutte(app, page, riquadri, page.locator('#v'), 'https://esempio.it/film.mp4'));
+  await provaTutte(app, page, riquadri, page.locator('#l'), 'https://esempio.it/meta');
+  await provaTutte(app, page, riquadri, page.locator('#v'), 'https://esempio.it/film.mp4');
 });
