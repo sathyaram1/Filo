@@ -26,8 +26,12 @@
   const PASSO_EDITOR_MS = 500;
   // Un editor che il sito svuota dopo la scrittura si riprova poche volte: oltre è una lotta col sito.
   const TENTATIVI = 3;
-  // Un cambio dell'editor entro tanto da un tasto o un clic dell'utente è opera sua.
+  // Un cambio dell'editor entro tanto da un gesto dell'utente che può averlo causato è opera sua; dopo un invio di più,
+  // perché il sito svuota quando il server risponde.
   const MANO_MS = 1500;
+  const INVIO_MS = 15000;
+  // Quanto testo sopra un editor si guarda per ritrovare quello che c'era: in una chat, i messaggi arrivati dopo.
+  const SOPRA_LETTERE = 20000;
 
   let Segreti = null;
   try {
