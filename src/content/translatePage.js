@@ -1149,7 +1149,7 @@
   function hasTranslatableText(templated) {
     const bare = templated.replace(PLACEHOLDER_RE, ' ').trim();
     PLACEHOLDER_RE.lastIndex = 0;
-    return bare.length >= 2 && /\p{L}/u.test(bare);
+    return testoDaTradurre(bare);
   }
 
   function restoreOriginal(opts) {
