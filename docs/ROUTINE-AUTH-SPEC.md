@@ -785,7 +785,7 @@ e la prova la dichiarava lui al server. Adesso:
   li ha verdi, #2684), poi una parte caduta (`non_provata`), poi l'esito che
   fonde. Con la parte Windows accesa un ramo che contiene già main non si
   fonde senza la corsa (verifica e sicurezza l'hanno provato solo su Linux):
-  `linux` risponde «main contenuto», `windows` prova il ramo stesso. Un rosso
+  tutti e due provano il ramo stesso, con gli unit scelti per Windows. Un rosso
   `[Windows]` va corretto anche nel riallineamento: la verifica che segue gira
   su Linux e non lo vedrebbe. Al codice del ramo non arrivano i file dei comandi di Actions,
   in nessun passo: prove, installazione, binario di Electron, checkout e fusioni di prova
