@@ -658,7 +658,8 @@ function senzaRiservati(payload) {
   const chiavi = ['prima', 'nuovo', 'dopo'];
   const { pezzi, valori, base } = pezziOscurati(chiavi.map((k) => (typeof p[k] === 'string' ? p[k] : '')), p.campo, p.campoDa, sopra);
   chiavi.forEach((k, i) => { if (typeof p[k] === 'string') out[k] = pezzi[i]; });
-  const delCampo = (t) => oscura(oscura(t, valori));
+  // Un pezzo del campo (un candidato, una data) è già letto col campo intero; quello che viene da fuori si legge da solo.
+  const delCampo = (t) => oscura(oscura(t, valori), base.includes(t) ? numeriDi(t) : null);
   if (Array.isArray(p.candidati)) out.candidati = p.candidati.map((c) => (c && typeof c === 'object' ? { ...c, pezzo: delCampo(c.pezzo) } : c));
   if (p.luogo && typeof p.luogo === 'object') {
     out.luogo = { ...p.luogo };
