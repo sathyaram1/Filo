@@ -5,7 +5,6 @@
   'use strict';
 
   const SOGLIA_LIMITI = Object.freeze([100, 1000]);
-  const SOGLIA_DI_SERIE = 350;
   // Una per lettera: più di quante lettere abbia una tastiera non servono.
   const TETTO_LETTERE = 60;
   const TETTO_URL = 2000;
