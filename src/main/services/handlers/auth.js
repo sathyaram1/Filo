@@ -1173,7 +1173,7 @@ module.exports = function register(on, ctx) {
       return { versions: rows.map((r) => ({ _id: r._id, _updateTime: r._updateTime })), complete, readTime };
     },
     leggiRighe: async (ids, { fields }) => FEEDBACK().getMany(ids, { timeoutMs: 20000, idToken: await liveToken(), fields }),
-    ...discoDi('gestione-lista.json'),
+    disco: discoDi('gestione-lista.json'),
   });
 
   // Il chiaro di quelle righe (#3129): all'apertura si aprono le sole buste nuove o cambiate.
