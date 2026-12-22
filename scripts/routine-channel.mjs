@@ -1285,7 +1285,9 @@ export async function deliver(t, intent, data, opts) {
   for (let i = 0; i < attese.length; i++) {
     // Dopo una richiesta forse arrivata, anche un canale caduto si richiede: la risposta di allora può ancora tornare.
     if (!attesa && !(ignoto && classifyReply(status, body) === 'fault')) break;
-    const pausa = pausaNelTetto(attese[i], durataMs, entro - Date.now());
+    // La ripartenza era lontana: queste pause non ci arrivano.
+    if (limiteDiGithub(body && body.reason)) break;
+    const pausa = pausaNelTetto(attese[i], durataMs, entro + limite.fattaMs - Date.now());
     if (pausa < 0) break;
     console.error(rigaDellAttesa(attesa || 'ignoto', body, pausa));
     await (o.sleep || defaultSleep)(pausa);
