@@ -744,9 +744,18 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
     clearTimeout(r.timer);
     r.risolvi(valore);
   };
-  const consegnaTutte = () => { for (const cosa of [...richieste.keys()]) consegna(cosa, null); };
+  const comandi = filaComandi({
+    scrivi: (riga) => figlio.stdin.write(`${riga}\n`),
+    muto: () => { if (figlio) figlio.muto = true; },
+    blocca: () => ferma({ subito: true }),
+    libero: () => { if (daFermare) ferma(); },
+  });
+  // Fermarlo con un comando in volo lo lascerebbe a metà: si ferma appena il comando ha finito.
+  let daFermare = false;
+  const consegnaTutte = () => { for (const cosa of [...richieste.keys()]) consegna(cosa, null); comandi.caduto(); };
 
   function assicura() {
+    daFermare = false;
     if (figlio || guasti >= 3) return;
     let buffer = '';
     try {
