@@ -784,7 +784,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     filo = await componiFilo(tettiChat);
     sezioniUtente = await sezioniCon();
     fotografia = ContestoFilo.fotografa({
-      incognito: incognitoTurno, sezioni: sezioniUtente, ancora: filo.ancora, durata: tettiChat && tettiChat.cache,
+      incognito: incognitoTurno, soloQuesta: memoriaNascosta, sezioni: sezioniUtente, ancora: filo.ancora, durata: tettiChat && tettiChat.cache,
       segna: !!filo.haDomanda && !internal,
     });
     if (fotografia.epoca !== filo.epoca) filo = await componiFilo(tettiChat);
