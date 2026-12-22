@@ -23,7 +23,7 @@ function configureFromSettings(settings) {
 }
 
 // I siti di YouTube stanno in un elenco solo, quello del blocco delle pubblicità (#1974): services/regoleYouTube.js.
-const { hostDi, hostYouTube, hostYouTubeInScheda } = require('./regoleYouTube');
+const { hostDi, hostYouTube, hostYouTubeInScheda, IN_PUBBLICITA } = require('./regoleYouTube');
 
 /** I siti a cui Filo dà il clic vero sul «Salta». PURA. */
 function hostConClicVero(url) {
