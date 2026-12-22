@@ -375,7 +375,8 @@ function filaRotta(parole, p, a, k) {
 const REGGE_LA_FRASE = /(?:[aeàèìòé]|[aeo]no|nno|s|ed|ing)$/u;
 function seguitoDiValore(parole, p, k) {
   const poi = p[k + 1] || '';
-  if (inFondo(p, k) || /^(?:e|ed|and|ma|but)$/u.test(poi) || RT().ALTERNATIVA.test(poi) || parole[k + 1] === '/'
+  // «gattonero - utente mario», «gattonero (minuscolo)»: un trattino o una parentesi chiude il valore.
+  if (inFondo(p, k) || /^(?:[-–—|]$|\()/u.test(parole[k + 1] || '') || /^(?:e|ed|and|ma|but)$/u.test(poi) || RT().ALTERNATIVA.test(poi) || parole[k + 1] === '/'
     || RT().PRESENTA_DATO.has(poi)) return true;
   return !REGGE_LA_FRASE.test(p[k]) && (STATO.test(poi) || LUOGO.test(poi) || FERMA.test(poi) || VERSO.test(poi) || PREPOSIZIONE.test(poi)
     || /^(?:vale|valgono|dura|serve)$/u.test(poi));
