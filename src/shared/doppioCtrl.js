@@ -247,7 +247,7 @@
   }
 
   global.SN_DOPPIO_CTRL = {
-    AZIONI, SOGLIA_LIMITI, SOGLIA_DI_SERIE, TENUTA_MIN_MS,
+    AZIONI, SOGLIA_LIMITI, TENUTA_MIN_MS,
     catalogo, azione, lettera, daTasto, sogliaMs, scelte, normalizza, voci, diLettera, ordinate, assegna, risolvi,
     etichetta, descrivi, daTesto, riconoscitore,
   };
