@@ -264,7 +264,7 @@
   function creditsAllowModel(modelId, weights) {
     const id = String(modelId == null ? '' : modelId).trim().toLowerCase().replace(/^~/, '');
     if (producerOnlyRule(id)) return true;
-    if (NARROW_MODEL_PRODUCERS.some((r) => id.startsWith(r.prefix))) return true;
+    if (narrowModelRule(id)) return true;
     return isOpenWeightsEntry({ model: id, weights });
   }
   // Come creditsAllowModel, ma un modello che i nomi non riconoscono lo si cerca anche nel catalogo del router, letto
