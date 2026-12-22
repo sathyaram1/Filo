@@ -44,7 +44,8 @@ test('constants.js non definisce più i prompt né le tabelle dei modelli', () =
     'function buildModelAttempts(', 'const STILE_RISPOSTE =']) {
     assert.ok(!testo.includes(definizione), `«${definizione}» è tornato in constants.js: sta in prompts.js o modelli.js`);
   }
-  assert.match(leggi('src', 'shared', 'prompts.js'), /const PROMPTS = \{/);
+  assert.match(leggi('src', 'shared', 'prompts.js'), /const PROMPTS = \{\};[\s\S]*Object\.assign\(PROMPTS, parteDi\(nome\)/);
+  assert.match(leggi('src', 'shared', 'promptsSelezione.js'), /^ {4}explain: /m);
   assert.match(leggi('src', 'shared', 'modelli.js'), /const DEFAULT_MODELS = \{/);
 });
 
