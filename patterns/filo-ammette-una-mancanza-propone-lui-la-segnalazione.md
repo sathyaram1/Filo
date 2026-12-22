@@ -16,6 +16,10 @@ scritta**, e il popup di conferma si apre **da solo** con il testo per intero
   invio. Una voce del manifesto non è mai «non disponibile», e una voce che ha
   uno strumento della chat (mappa `STRUMENTO` del manifesto) non è mai «non sa
   azionare»: lì doveva usarlo il modello. La proposta nomina la funzione.
+- **Domanda, cortesia, lamentela** (#1830.1): «c'è una scorciatoia per…?» chiede
+  istruzioni e le riceve, senza proposta. «Fallo, se è possibile» è una
+  richiesta. «È possibile che lo zoom non funzioni mai?» è una lamentela, e la
+  proposta nasce anche se la funzione ha il suo strumento.
 - **L'assistente la vede** (#2371): nel registro la proposta e l'invio
   automatico portano l'autore «segnalazione automatica», il clic di conferma
   l'autore «utente»; il testo arriva intero al turno dopo.
