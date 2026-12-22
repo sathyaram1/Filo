@@ -53,3 +53,20 @@ test('r1 la richiesta rimessa con Modifica dopo una ricarica lascia il posto, co
   await rimetti();
   await expect(campo).toHaveValue(RIASSUMI);
 });
+
+test('r1 una richiesta più vecchia rimessa con Modifica, senza ricarica, lascia il posto a un altro suggerimento', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { page, campo, suggerimento } = await homeConSuggerimenti(app, VOCI);
+  const risposte = page.locator('#bubbles > .dash-bubble-filo', { hasText: 'Eccomi.' });
+  for (const [i, v] of VOCI.entries()) {
+    await suggerimento(v.text).click();
+    await campo.press('Enter');
+    await expect(risposte).toHaveCount(i + 1, { timeout: 15_000 });
+  }
+  const prima = page.locator('#bubbles > .dash-bubble-user', { hasText: 'esempio.test' });
+  await prima.hover();
+  await prima.getByRole('button', { name: 'Modifica' }).click();
+  await expect(campo).toHaveValue(RACCOLTA);
+  await suggerimento(VOCI[1].text).click();
+  await expect(campo).toHaveValue(RIASSUMI);
+});
