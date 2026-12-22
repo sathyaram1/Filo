@@ -148,27 +148,21 @@ test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «ris
   await bacheca.screenshot({ path: 'tests/.shots/segnalazioni-proprie-risolte.png' });
 });
 
-test('col portafoglio: l\'elenco passa a «risolta» subito, e la home ringrazia quando arriva il movimento del server', async ({ app }) => {
+// #3239: il grazie aspettava il movimento di crediti del server, che non arriva più.
+test('chi ha il posto riceve il grazie subito, senza aspettare un movimento del server', async ({ app }) => {
   const home = await laHome(app);
   await reteEAccesso(app);
   await dallaChat(app, home, 'A schermo intero resta la barra in alto');
   await expect.poll(() => stati(app)).toEqual([['Schermo intero', 'inviata']]);
 
-  // Chiusa, ma il movimento del server non è ancora arrivato: lo stato non aspetta il premio.
-  await chiuse(app, { portafoglio: { grants: [] } });
-  await home.reload();
-  await risposta(home);
-  await expect(home.locator('#thanksOverlay')).toHaveCount(0);
-  expect(await stati(app)).toEqual([['Schermo intero', 'risolta']]);
-
-  // Il movimento arriva: al controllo dopo la home ringrazia.
-  await app.evaluate(async () => {
-    globalThis.__grants = [{ at: new Date().toISOString(), credits: 50, why: `feedback_closed:${globalThis.__invii[0].id}` }];
-    const reg = await globalThis.SN_FEEDBACK_MINE.leggi();
-    await globalThis.SN_FEEDBACK_MINE.scrivi({ ...reg, checkedAt: 0 });
+  await chiuse(app);
+  await app.evaluate(() => {
+    globalThis.SN_WALLET_MAIN.haPortafoglio = () => true;
+    globalThis.SN_WALLET_MAIN.readState = async () => ({ server: { hasWallet: true, posto: 'si', cached: false } });
   });
   await home.reload();
   await risposta(home);
   await expect(home.locator('#thanksOverlay')).toBeVisible({ timeout: 15_000 });
   await expect(home.locator('.dash-thanks-item-title')).toHaveText('#1338 Schermo intero');
+  expect(await stati(app)).toEqual([['Schermo intero', 'risolta']]);
 });
