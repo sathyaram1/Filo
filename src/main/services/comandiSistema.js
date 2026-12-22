@@ -1074,7 +1074,7 @@ async function dalLettore(cosa) {
 async function dalComandoAcceso(comando, script, env) {
   const M = sistemaMain();
   if (process.platform !== 'win32' || !NEL_LETTORE.has(comando) || !M || typeof M.comandoDalLettore !== 'function') return null;
-  const e = await M.comandoDalLettore(script, env, TEMPI_MS[comando] || COMANDO_MS);
+  const e = await M.comandoDalLettore(script, env, TEMPI_MS[comando]);
   return e && { stdout: e.uscita || '', stderr: '', timedOut: e.tempo === true };
 }
 
