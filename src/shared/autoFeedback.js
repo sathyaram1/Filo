@@ -407,12 +407,40 @@
 
   // L'utente dice che una funzione non gli va, e Filo gli risponde solo a parole. Vale anche per una funzione che ha il suo
   // strumento: qui non manca lo strumento, è la funzione che non va.
-  function guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities) {
-    if (Array.isArray(actions) && actions.length) return null;
+  // La funzione la dicono le parole dell'utente, mai quelle della risposta, che per aiutarlo ne nomina altre: se dalle sue
+  // non si riconosce, la segnalazione porta la sua frase e nessun nome.
+  const PAROLE_DEL_GUASTO = new Set(stems('possibile funziona funzioni funzionano sempre ancora rotto rotta rotti rotte guasto guasta niente proprio affatto nuovo'));
+  function funzioneNominata(user, capabilities) {
+    const id = matchCapabilityByWords(user, '', capabilities);
+    if (id) return id;
+    // Una parola sola identifica solo se è di una voce sola («zoom»).
+    const nominate = new Set();
+    for (const s of stems(user)) {
+      if (PAROLE_DEL_GUASTO.has(s)) continue;
+      const voci = capabilities.filter((c) => stems(`${c.title || ''} ${String(c.id).replace(/-/g, ' ')}`).includes(s));
+      if (voci.length === 1) nominate.add(voci[0].id);
+    }
+    return nominate.size === 1 ? [...nominate][0] : null;
+  }
+  // «La lavatrice non funziona» non riguarda Filo: di quello che non va deve parlare il manifesto.
+  function parlaDiFilo(user, capabilities) {
+    const manifesto = normalize(capabilities.map((c) => `${c.title} ${c.id} ${c.desc} ${c.invoke}`).join(' ')).replace(/[^a-zà-ÿ0-9]+/g, ' ');
+    return /\bfilo\b/i.test(user) || stems(user).some((s) => !PAROLE_DEL_GUASTO.has(s) && ` ${manifesto}`.includes(` ${s}`));
+  }
+
+  function guastoDettoDallUtente(user, replyNorm, actions, capabilities) {
+    if (!Array.isArray(capabilities) || (Array.isArray(actions) && actions.length)) return null;
     if (![...MANUAL_HOWTO_PHRASES, ...NOT_CAPABLE_PHRASES, ...COMPLAINT_PHRASES].some((p) => replyNorm.includes(p))) return null;
-    const id = matchCapabilityByWords(user, reply, capabilities) || guessCapabilityId(replyNorm, capabilities);
+    if (!parlaDiFilo(user, capabilities)) return null;
+    const id = funzioneNominata(user, capabilities);
     const cap = id ? voceDi(id, capabilities) : null;
-    if (!cap) return null;
+    if (!cap) {
+      return {
+        kind: 'complaint',
+        dallUtente: true,
+        genericDesc: 'Un utente dice che una funzione di Filo non gli va. L\'assistente gli ha risposto solo a parole.',
+      };
+    }
     const titolo = String(cap.title || cap.id);
     return {
       kind: 'complaint',
