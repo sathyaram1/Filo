@@ -275,7 +275,7 @@
   };
   // Accetta il codice da solo o la risposta intera. Con la risposta si sa anche
   // se il servizio ha rifiutato la CHIAVE (credito finito compreso): lì la
-  // strada è la pagina Crediti, e il codice da solo non lo direbbe.
+  // strada è la pagina dell'uso, e il codice da solo non lo direbbe.
   function rimedio(x) {
     if (x && typeof x === 'object') {
       if (x.keyRefused) return 'crediti';
