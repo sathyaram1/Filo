@@ -548,6 +548,8 @@ function registerIpcHandlers() {
     // cache AI e conteggio dei costi devono restare effimeri.
     const anticipata = Boolean(payload && payload.anticipata === true);
     const { condivisa: Sospesi, CODICE: SOSPESO } = require('./services/anticipiSospesi');
+    // #536 — una risposta nata dal testo di un sito esce solo dopo il guardiano, tutta insieme.
+    let trattenuti = null;
     const work = async () => {
       try {
         // La spiegazione di un link aperta dal tasto destro parte da sola: i livelli di privacy decidono se aspetta il clic (#1589).
