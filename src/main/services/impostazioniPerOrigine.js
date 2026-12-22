@@ -46,7 +46,7 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'riquadro_cookie_risposta', 'riquadro_cookie_segnala', 'riquadro_cookie_stato', 'riquadro_nascondi',
   'risposta_in_attesa', 'run_in_top_frame', 'safebrowse_get', 'safebrowse_links', 'save_link', 'save_page',
   'save_path', 'save_streaming_video', 'scheda_nel_riquadro', 'set_saved_page_thumb', 'share_address', 'shell_action',
-  'shortcut_receipt', 'spiegazione_anticipata_usata', 'strato_menu_aggiorna', 'strato_menu_apri',
+  'shortcut_receipt', 'strato_menu_aggiorna', 'strato_menu_apri',
   'strato_menu_chiudi', 'strumenti_ispeziona', 'submit_feedback', 'tab_activity', 'tab_dominant_color', 'tab_identity_color', 'testo_campi',
   'toggle_fullscreen', 'translate_frames', 'trascrivi_media_prepara', 'tts_reading_state', 'tts_reading_status',
   'tts_stop_reading', 'tts_synth', 'update_clipboard_description', 'wallet_invite_open', 'web_search',
