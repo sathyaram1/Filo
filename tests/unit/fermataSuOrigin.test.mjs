@@ -11,7 +11,6 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { withCheckpoint, writeBranchState, writeExpectation } from '../../scripts/lib/branch-integrity.mjs';
 import { writeTicket } from '../../scripts/lib/routine-ticket.mjs';
-import { domandaCheFerma } from '../../scripts/routine-channel.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ID = 'fid-2516-2';
