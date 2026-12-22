@@ -62,8 +62,9 @@ test('dollari di un messaggio, anche quando paga Filo: listino × media prudente
   const t = S.TIPI.conversazione;
   const usd = t.prompt * 0.0000004 + t.completion * 0.0000008;
   assert.equal(prudente.fonte, 'prudente');
-  assert.ok(Math.abs(prudente.valore - usd * TARIFFA) < 1e-9);
-  assert.match(prudente.perUso, /^circa [\d,.]+ crediti per messaggio$/);
+  assert.ok(Math.abs(prudente.usd - usd) < 1e-12);
+  assert.match(prudente.breve, /^≈ [\d,]+ \$$/);
+  assert.match(prudente.perUso, /^circa [\d,.]+ \$ per messaggio$/);
 
   let registro = {};
   for (let i = 0; i < S.CAMPIONI_MINIMI; i++) {
