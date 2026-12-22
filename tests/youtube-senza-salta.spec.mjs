@@ -141,6 +141,7 @@ test('spento «Salta le pubblicità dei video», o fuori da YouTube, la velocit�
   await expect.poll(async () => (await leggi(page)).velocita, { timeout: 5_000, intervals: [50] }).toBe(16);
   await impostazioni(app, { security: { adSkip: { enabled: false } } });
   await expect.poll(async () => (await leggi(page)).velocita, { timeout: 5_000, intervals: [50] }).toBe(1);
+  expect((await leggi(page)).muto, 'l\'audio torna').toBe(false);
 
   await page.goto(youtube(YT, '/watch?v=d&modo=staccata'));
   await page.waitForTimeout(2500);
