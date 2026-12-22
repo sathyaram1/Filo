@@ -62,7 +62,8 @@ test('un nome di sessanta caratteri battuto in un campo del menu non lo chiude',
     const c = document.createElement('input');
     c.id = 'nomeCat';
     c.style.cssText = 'width:120px;display:block';
-    c.addEventListener('keydown', (e) => e.stopPropagation());
+    // Il menu di oggi non ha campi e prende le lettere per sé (salta alla voce): al campo aggiunto qui restano sue.
+    window.addEventListener('keydown', (e) => { if (e.target === c) e.stopPropagation(); }, true);
     m.prepend(c);
   });
   await fotogrammi(page);
