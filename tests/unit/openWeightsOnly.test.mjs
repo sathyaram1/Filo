@@ -228,23 +228,25 @@ test('l\'effetto dell\'interruttore è dichiarabile PRIMA di accenderlo', () => 
 test('i produttori ammessi dal documento sono gli stessi che l\'interruttore spegne', () => {
   const { readFileSync } = require('node:fs');
   const documento = readFileSync(join(ROOT, 'transparency', 'models.md'), 'utf8');
-  const riga = documento.split('\n').find((r) => /\*\*Ammessi oggi:\*\*/.test(r));
-  assert.ok(riga, 'il documento deve elencare i modelli stretti ammessi dopo «Ammessi oggi:»');
+  const inizio = documento.indexOf('**Ammessi oggi:**');
+  const fine = documento.indexOf('La regola non è', inizio);
+  assert.ok(inizio >= 0 && fine > inizio, 'il documento deve elencare i modelli stretti fra «Ammessi oggi:» e «La regola non è»');
 
-  // Forma attesa: «Nome (Produttore), da <mese> <anno>». Il «, da » dopo la
-  // parentesi è ciò che distingue un produttore da un inciso qualunque: senza,
-  // un «(o prima se escono equivalenti)» diventerebbe un produttore inesistente
-  // e il rosso manderebbe fuori strada chi lo legge.
-  const nelDocumento = [...riga.matchAll(/\(([^)]+)\)\s*,\s*da\s/g)].map((m) => m[1].trim());
-  assert.ok(nelDocumento.length,
-    'nessun produttore nella forma «Nome (Produttore), da <mese> <anno>»: se oggi non ne è '
-    + 'ammesso nessuno toglilo anche dall\'interruttore, altrimenti scrivilo in quella forma');
+  // Una voce per paragrafo, che comincia con «Nome (Produttore), da <mese> <anno>» o «Produttore (modello), da …».
+  const voci = documento.slice(inizio, fine).replace('**Ammessi oggi:**', '').split(/\n\s*\n/)
+    .map((p) => p.trim().match(/^([^(.]+?)\s*\(([^)]+)\)\s*,\s*da\s/)).filter(Boolean).map((m) => [m[1], m[2]]);
+  assert.ok(voci.length >= 2, `lette solo ${voci.length} voci: la forma del documento è cambiata`);
 
   const norma = (x) => C.normalizeProviderName(x);
   const spenti = C.effectiveExcludedProviders([], true).map(norma);
-  for (const produttore of nelDocumento) {
-    assert.ok(spenti.includes(norma(produttore)),
-      `il documento ammette un modello stretto di «${produttore}», ma l'interruttore non lo spegne`);
+  // Comprato fuori da Filo, per il video di presentazione: dentro l'app non c'è niente da spegnere.
+  const FUORI_DA_FILO = ['ElevenLabs'];
+  const nelDocumento = [];
+  for (const [fuori, dentro] of voci) {
+    if (FUORI_DA_FILO.includes(fuori)) continue;
+    const produttore = [fuori, dentro].find((x) => spenti.includes(norma(x)));
+    assert.ok(produttore, `il documento ammette «${fuori} (${dentro})», ma l'interruttore non ne spegne il produttore`);
+    nelDocumento.push(produttore);
   }
 
   // E al contrario: l'interruttore non spegne produttori che il documento non
