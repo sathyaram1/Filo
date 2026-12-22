@@ -3,6 +3,7 @@
 // Regole: tests/unit/tettoControlli.test.mjs.
 
 import { MARGINE_RILASCIO_MIN } from './limite-sessione.mjs';
+import { specDaRiprendere } from './spec-verdi.mjs';
 
 // Lo stesso conto della durata prevista: la stima e la fermata non devono dire cose diverse.
 export const SECONDI_PER_SPEC = [20, 30];
