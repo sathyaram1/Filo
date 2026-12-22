@@ -9,7 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as pausa } from 'node:timers/promises';
 import {
-  CARTELLA, cartellaGradle, cartellaSdk, cosaManca, fileSotto, improntaDelProgetto, installato, leggiTelefoni, leggiVersioni,
+  CARTELLA, cartellaGradle, cartellaSdk, completaImpronte, cosaManca, descrittori, fileSotto, improntaDelProgetto, installato, leggiTelefoni, leggiVersioni,
   pacchettiSdk, pausaPrimaDi, perche, senzaTelefono,
 } from './lib/android.mjs';
 
