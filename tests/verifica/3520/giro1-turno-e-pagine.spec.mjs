@@ -1,6 +1,6 @@
 // Verifica #3520: il turno della chat e i prompt, divisi in più file, fanno le stesse cose dal punto di vista di chi usa Filo.
 import { test, expect } from '../../fixtures/electron.mjs';
-import { newtabPage, configureModel, copione, ripristina, quadratoPronto, testoDellaChiamata } from '../../helpers/copione.mjs';
+import { newtabPage, configureModel, copione, ripristina, quadratoPronto, ricercaLenta, testoDellaChiamata } from '../../helpers/copione.mjs';
 
 const chatCon = (app, testo) => app.evaluate(async (_e, t) => {
   for (const c of await globalThis.SN_FILO_CHATS.list()) {
