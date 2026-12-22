@@ -18,7 +18,7 @@ test('un turno con azione, seguito e conto; poi uno fermato; poi il turno dopo s
     await configureModel(app);
     await copione(app, [
       { pensa: ['Metto il timer. '], ogni: 200, dopoStrumenti: 2_500, strumenti: [{ id: 'b1', name: 'TIMER', arguments: '{"secondi":600,"etichetta":"Pasta"}' }] },
-      { testo: 'Timer messo, e il conto fa [[calc: 1.879*2]].' },
+      { testo: 'Timer messo, e il conto fa [[calc: 1,879*2]].' },
       { pensa: ['Penso a lungo. '], ogni: 200, strumenti: [{ id: 'b2', name: 'TIMER', arguments: '{"secondi":900,"etichetta":"Forno"}' }] },
       { pensa: ['Ancora. ', 'Ancora. ', 'Ancora. ', 'Ancora. ', 'Ancora. ', 'Ancora. ', 'Ancora. ', 'Ancora. '], ogni: 1_500, testo: 'Non deve arrivare.' },
       { testo: 'Eccomi di nuovo.' },
@@ -26,7 +26,7 @@ test('un turno con azione, seguito e conto; poi uno fermato; poi il turno dopo s
     await page.locator('#input').fill('metti un timer di dieci minuti');
     await page.locator('#input').press('Enter');
     await expect(page.locator('#stopBtn')).toBeVisible({ timeout: 5_000 });
-    await page.locator('#input').fill('e quanto fa il doppio di 1.879?');
+    await page.locator('#input').fill('e quanto fa il doppio di 1,879?');
     await page.locator('#input').press('Enter');
     // Il seguito è letto dal turno in corso, e il numero che ci sta scritto si legge come lo scrive l'utente (migliaia).
     await expect(page.locator('.dash-bubble-filo', { hasText: 'il conto fa' })).toContainText(/3\.?758/, { timeout: 20_000 });
@@ -48,10 +48,10 @@ test('un turno con azione, seguito e conto; poi uno fermato; poi il turno dopo s
     await page.locator('#input').press('Enter');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Eccomi di nuovo.' })).toBeVisible({ timeout: 15_000 });
     const ultima = testoDellaChiamata(await app.evaluate(() => globalThis.__messaggi.at(-1)));
-    for (const pezzo of ['metti un timer di dieci minuti', 'e quanto fa il doppio di 1.879?', 'metti anche quello del forno', 'ci sei?']) expect(ultima).toContain(pezzo);
+    for (const pezzo of ['metti un timer di dieci minuti', 'e quanto fa il doppio di 1,879?', 'metti anche quello del forno', 'ci sei?']) expect(ultima).toContain(pezzo);
     const salvata = await chatCon(app, 'ci sei?');
     expect(salvata.filter((m) => m.role === 'user').map((m) => m.text))
-      .toEqual(['metti un timer di dieci minuti', 'e quanto fa il doppio di 1.879?', 'metti anche quello del forno', 'ci sei?']);
+      .toEqual(['metti un timer di dieci minuti', 'e quanto fa il doppio di 1,879?', 'metti anche quello del forno', 'ci sei?']);
     expect(salvata.at(-1).text).toBe('Eccomi di nuovo.');
   } finally {
     await ripristina(app);
