@@ -1804,11 +1804,16 @@
   // Con l'id della pratica il numero non conta: può essere anche di un documento estraneo (#1517), che porterebbe la
   // richiesta e il suo via libera nel dettaglio sbagliato. Il numero vale solo per le richieste che l'id non l'hanno.
   function richiestaDiQuesto(req, fb) {
-    if (!req || !fb) return false;
-    const id = String(req.feedbackId || '').trim();
-    if (id) return id === String(fb._id || '');
-    const num = String(req.num || '').trim().replace(/^#+/, '');
-    return !!num && num === numeroOf(fb);
+    return !!fb && chiaviDi(fb).includes(MEMO().chiaveRichiesta(req));
+  }
+  function chiaviDi(fb) {
+    const num = numeroOf(fb);
+    return num ? [`id:${fb._id || ''}`, `num:${num}`] : [`id:${fb._id || ''}`];
+  }
+  // Le richieste di questa pratica in un elenco di `opts.fusioni` ('pending', 'failed', 'recent', 'preapproved').
+  function richiesteDi(opts, elenco, fb) {
+    const f = opts && opts.fusioni;
+    return f && fb ? MEMO().richiesteCon(f[elenco], chiaviDi(fb)) : [];
   }
 
   // La classe del mittente detta accanto a un numero: al singolare, corta.
