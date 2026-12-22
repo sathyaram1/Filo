@@ -256,6 +256,7 @@
     s.oss.disconnect();
     // Una velocità diversa l'ha già rimessa il lettore, ed è quella giusta.
     if (v.playbackRate === VELOCE) { try { v.playbackRate = s.prima; } catch (_) {} }
+    if (finita) riportaAllInizio(v);
     // Il video che l'utente teneva muto resta muto.
     if (s.zittito) { try { v.muted = false; } catch (_) {} }
     // Se Filo ha premuto «Salta», la conta il giro del pulsante.
