@@ -245,8 +245,9 @@ export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fe
     durataMs = Date.now() - inizio;
     forseArrivata = forseArrivata || esitoDaAspettare(last.status, last.body) === 'ignoto';
     // `fault_declared` viaggia come 5xx, ma è una RISPOSTA deterministica, non un'interruzione che
-    // può passare da sola: ritentarla darebbe tre volte lo stesso no.
-    const passaDaSola = last.status === 0 || (last.status >= 500 && (last.body && last.body.reason) !== 'fault_declared');
+    // può passare da sola: ritentarla darebbe tre volte lo stesso no. Il limite di GitHub passa, ma alla sua ora.
+    const motivo = last.body && last.body.reason;
+    const passaDaSola = last.status === 0 || (last.status >= 500 && motivo !== 'fault_declared' && !limiteDiGithub(motivo));
     if (!passaDaSola || i >= attempts) break;
     if (entro && Date.now() + baseDelayMs * i + durataMs > entro) break;
     await sleep(baseDelayMs * i);
