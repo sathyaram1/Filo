@@ -61,6 +61,7 @@ const LIBERI = [
   ['start cmd /k cd /d C:\\progetto', `start ${S32}\\cmd.exe /k cd /d C:\\progetto`],
   ['start /d C:\\x git gui', `start "" /d C:\\x ${GIT} gui`],
   ['start "Git" git gui', `start "Git" ${GIT} gui`],
+  ['start npm start', 'start "" "C:\\Program Files\\nodejs\\npm.cmd" start'],
   ['start https://example.com', 'start https://example.com'],
   ['start .', 'start .'],
   // I nomi dentro `cmd /c` li cerca la cmd nuova: diventano percorsi anche quelli.
