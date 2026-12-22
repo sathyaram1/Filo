@@ -324,7 +324,7 @@ const inFondo = (p, k) => p.slice(k + 1).every((x) => !x || IN_CODA.test(x));
 // In fondo alla frase, dopo una parola sola che nessun elenco legge, c'è il valore: «la password ho messo gattonero»,
 // «password netflix gattonero», «la password tipo gattonero». Ausiliari, soggetti e intercalari non contano; due parole
 // sconosciute, un pronome, un «non» o un comando sono il discorso («quando metto la password mi dice errore»).
-const AUSILIARE = /^(?:ho|hai|ha|abbiamo|avete|hanno|avevo|avevi|aveva|io|tu|noi|voi|i|we|you|have|had|ve)$/u;
+const AUSILIARE = /^(?:ho|hai|ha|abbiamo|avete|hanno|avevo|avevi|aveva|avevamo|avevate|avevano|io|tu|noi|voi|i|we|you|have|had|ve)$/u;
 function dopoUnaParola(p, j, k, spiegate, appunto) {
   if (!inFondo(p, k)) return false;
   // Il pronome anche prima, dove sembra un articolo: «la password la conosce Marco».
