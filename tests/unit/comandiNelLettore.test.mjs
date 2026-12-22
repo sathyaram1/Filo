@@ -182,7 +182,7 @@ test('il PowerShell della home non si spegne sotto un comando: né con l\'utente
   S._perProve.inattivita('active');
   S.richiedi();
   await attesa(200);
-  setTimeout(() => pm.emit('lock-screen'), 2000);
+  setTimeout(() => pm.emit('lock-screen'), 500);
   const bloccato = await comanda({ cosa: 'bluetooth', acceso: false });
   console.log(JSON.stringify({ lontano: lontano.ok, spentoDopo, bloccato: bloccato.ok, aParte: aParte() }));
   process.exit(0);
