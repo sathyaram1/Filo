@@ -129,6 +129,7 @@ test('6.000 feedback: apertura, disegno, giro dal vivo e scorrimento di Risolti 
     let s = null;
     m['compito più lungo, scorrimento'] = await compitoMax(page, async () => { s = await scorri(page); });
     m['buco più lungo, scorrimento'] = s.buco;
+    m['fotogramma di scorrimento, mediana'] = s.fotogramma;
 
     // Un giro dal vivo con cinque righe cambiate altrove.
     const nuovi = [10, 11, 13, 14, 15].map((i) => ({ i, name: dati.cifra(`Riscritto ${i}`) }));
