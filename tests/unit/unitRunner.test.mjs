@@ -765,7 +765,7 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
       + "import { writeFileSync } from 'node:fs';\ntest('prima della richiesta', () => {});\n"
       + "const s = createServer((q, r) => { r.setHeader('connection', 'close'); r.end('ok'); s.close(); test('registrata alla richiesta', () => {}); });\n"
       + `s.listen(0, '127.0.0.1', () => writeFileSync(${JSON.stringify(portaServer)}, String(s.address().port)));\n`);
-    bussa = spawn(process.execPath, ['-e', `const fs = require('node:fs'); const t = setInterval(() => { let p = 0;`
+    bussa = figlioDiProva(['-e', `const fs = require('node:fs'); const t = setInterval(() => { let p = 0;`
       + ` try { p = Number(fs.readFileSync(${JSON.stringify(portaServer)}, 'utf8')); } catch (_) { return; } if (!p) return; clearInterval(t);`
       + ` setTimeout(() => require('node:http').get({ host: '127.0.0.1', port: p, agent: false }, (r) => r.resume()).on('error', () => {}), ${2 * margine}); }, 100);`], { stdio: 'ignore' });
     // Un server dimenticato acceso da una preparazione è un avanzo, come quello di una prova: margine breve.
