@@ -84,7 +84,7 @@ test('l\'installer non è firmato con un certificato, e il documento sulla sicur
 });
 
 test('col login Google l\'app non scrive più email, nome e consumi sul server, e il documento sulla privacy lo dice', () => {
-  const scrive = sorgenti('src/main').some((f) => /documents\/credits\b|['"`]credits\/|\/wallet-usage\//.test(readFileSync(f, 'utf8')));
+  const scrive = sorgenti('src/main').some((f) => /\/credits\/\$\{|\/wallet-usage\//.test(readFileSync(f, 'utf8')));
   legame(scrive, privacy, 'al server arrivano anche la tua email, il tuo nome', 'email e nome sul server col login');
   legame(!scrive, privacy, 'Filo non lo scrive più; lo fanno ancora solo le versioni vecchie', 'vecchio conteggio spento');
   legame(!scrive, privacy, 'I dati di Filo sul server (posto, feedback, red team) ti identificano con un codice interno', 'il server conosce solo un codice');
