@@ -46,6 +46,19 @@ tasks.withType<Test>().configureEach {
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
 }
 
+// Per android:prepara: gli ingressi delle due prove sono anche tutto ciò che i comandi scaricano, senza eseguirle.
+tasks.register("scaldaCache") {
+    dependsOn("assembleDebug", "assembleDebugAndroidTest")
+    inputs.files(provider { listOf("testDebugUnitTest", "connectedDebugAndroidTest").map { tasks.getByName(it).inputs.files } })
+}
+
+// aapt2 è un binario per sistema: chi riscrive la verifica ci mette le impronte di tutti e tre, o su Windows e su Mac la
+// costruzione si fermerebbe.
+providers.gradleProperty("aapt2PerOgniSistema").orNull?.let { versione ->
+    configurations.create("aapt2PerOgniSistema") { isCanBeConsumed = false }
+    dependencies { listOf("linux", "windows", "osx").forEach { add("aapt2PerOgniSistema", "com.android.tools.build:aapt2:$versione:$it@jar") } }
+}
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
