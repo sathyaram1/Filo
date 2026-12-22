@@ -243,6 +243,38 @@
     giro();
   }
 
+  // Il massimo di Chromium: mezzo minuto passa in due secondi. Sopra 8× Chromium tace, e il muto dell'utente non si tocca.
+  // Non un salto alla fine: con la pubblicità cucita nel flusso (SSAP) porterebbe in fondo al video.
+  const VELOCE = 16;
+  let selettorePub = '';
+  const accelerati = new Map();
+
+  function rallenta(v, finita) {
+    const s = accelerati.get(v);
+    if (!s) return;
+    accelerati.delete(v);
+    s.oss.disconnect();
+    // Una velocità diversa l'ha già rimessa il lettore, ed è quella giusta.
+    if (v.playbackRate === VELOCE) { try { v.playbackRate = s.prima; } catch (_) {} }
+    // Se Filo ha premuto «Salta», la conta il giro del pulsante.
+    if (finita && ![...seguiti.values()].some((x) => x.visibile && x.tentativi > 0)) saltata();
+  }
+
+  function suVideo(e) {
+    const v = e.target;
+    if (!attivo || !selettorePub || !v || v.tagName !== 'VIDEO') return;
+    const lettore = v.closest(selettorePub);
+    if (!lettore) { rallenta(v, true); return; }
+    if (!accelerati.has(v)) {
+      // La fine della pubblicità la dice la classe del lettore, nello stesso istante: del video vero non scorre niente.
+      const oss = new MutationObserver(() => { if (!v.closest(selettorePub)) rallenta(v, true); });
+      oss.observe(lettore, { attributes: true, attributeFilter: ['class'] });
+      accelerati.set(v, { prima: v.playbackRate, oss });
+    }
+    // Ogni pubblicità della serie riparte a velocità normale.
+    if (v.playbackRate !== VELOCE) { try { v.playbackRate = VELOCE; } catch (_) {} }
+  }
+
   // Solo i «Salta» che il lettore mostra: uno spento che tiene nel DOM non va seguito a ogni giro.
   function vegliaNascosta() {
     if (veglia) { clearTimeout(veglia); veglia = null; }
