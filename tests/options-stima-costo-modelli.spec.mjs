@@ -217,10 +217,9 @@ test('Chat: «usa opus per la chat» chiede l\'OK con il costo e l\'avviso, salv
   await modelloFinto(app, [{ toolCalls: [leggi, ...cambia('Chat con Filo: opus').toolCalls] }, { text: 'Ti chiedo conferma.' }, { text: 'Fatto.' }]);
   await scrivi(chat, 'usa opus per la chat');
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Ti chiedo conferma.' })).toBeVisible({ timeout: 10_000 });
-  const saldo = await saldoLocale(app);
-  // Prima il confronto col modello di adesso (#1346), con le due cifre; poi l'avviso dei crediti che bastano.
-  const confronto = 'Costa di più di quello che usa adesso («deepseek-flash»), circa 64 volte: circa 118 crediti per messaggio contro';
-  const riga = `Con questo modello i tuoi ${intero(saldo)} crediti bastano per circa ${Math.floor(saldo / OPUS_MSG)} messaggi.`;
+  // Prima il confronto col modello di adesso (#1346), con le due cifre; poi l'avviso del limite che finisce prima.
+  const confronto = 'Costa di più di quello che usa adesso («deepseek-flash»), circa 64 volte: circa 0,1 $ per messaggio contro circa 0,0016 $';
+  const riga = `Con questo modello ${AVVISO_OPUS}`;
   await expect.poll(() => confirmText(chat), { timeout: 8_000 }).toContain(confronto);
   expect(await confirmText(chat)).toContain(riga);
   expect((await confirmState(chat)).citazioni).toEqual(['opus']);
