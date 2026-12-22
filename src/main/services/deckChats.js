@@ -114,7 +114,7 @@
         else return { ok: true };
         await chrome.storage.local.set({ [STORAGE_KEYS.DECK_CHATS]: all });
         // Dentro la fila: uno svuotamento che arriva dopo trova la conversazione già nel filo, e la toglie.
-        await nelFilo(deck, c);
+        await nelFilo(deck, c, r.list);
         return { ok: true };
       } finally {
         // Completato o ritirato, il turno non è più atteso: DOPO la scrittura, così nessuno lo legge interrotto.
