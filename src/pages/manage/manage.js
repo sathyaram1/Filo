@@ -1569,7 +1569,7 @@
       // Il filtro "Bloccati confermati" (solo attacchi/spam confermati) è dentro
       // listArchiveTab: la stessa funzione conta la scheda, così il numero non
       // può discostarsi dalla lista.
-      base = MR.listArchiveTab(allFeedbacks, { starredOnly, confirmedOnly });
+      base = MR.listArchiveTab(allFeedbacks, opzSezioni({ starredOnly, confirmedOnly }));
       mgListEmpty.textContent = confirmedOnly
         ? 'Nessun attacco o spam confermato.'
         : starredOnly
