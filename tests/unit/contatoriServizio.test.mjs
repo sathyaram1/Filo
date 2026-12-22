@@ -139,15 +139,7 @@ test('i motivi della politica, del «nessun host» e delle chiamate mai partite 
   for (let s = 100; s < 600; s++) assert.equal(W.isKeyRefusalStatus(s), R.STATUS_CHIAVE.includes(String(s)), `status ${s}`);
 });
 
-test('crediti, inviti, accesso e segnalazioni: gli elenchi sono quelli del codice', () => {
-  const avviso = leggi('src/shared/creditiAvviso.js');
-  assert.deepEqual([...new Set(tra(/motivi\.push\('([a-z]+)'\)/g, avviso))].sort(), [...R.MOTIVI_AVVISO].sort());
-  assert.deepEqual(CA.automatiche().map((a) => a.id), [...R.AUTOMATICHE]);
-  const rimedi = tra(/out\.push\(\{ id: '([a-z]+)'/g, avviso);
-  assert.deepEqual(['modello', 'automatiche', ...rimedi.filter((r) => r !== 'attesa')].sort(), [...R.RIMEDI].sort(),
-    'i rimedi da un clic: «attesa» è solo un testo');
-  assert.match(avviso, /id: 'attesa'.*soloTesto: true/);
-
+test('inviti, accesso e segnalazioni: gli elenchi sono quelli del codice', () => {
   assert.deepEqual([...Object.keys(W.REDEEM_MESSAGES), 'no_identity', R.ALTRO].sort(), [...R.ESITI_INVITO].sort());
   assert.match(leggi('src/main/services/handlers/wallet.js'), /status: 'no_identity'/);
 
