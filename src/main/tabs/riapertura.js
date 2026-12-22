@@ -244,7 +244,7 @@ class RiaperturaSchede {
     // Dalla chiusa per ultima: ognuna rientra al posto che aveva fra quelle rimaste, e la fila torna com'era.
     for (const v of voci) {
       const opts = v === davanti ? {} : { activate: false, rinvia: true };
-      const id = dallaPila.length ? await this._riapriDallaPila(v, opts) : await this.riapriDallArchivio(v, opts);
+      const id = daPila ? await this._riapriDallaPila(v, opts) : await this.riapriDallArchivio(v, opts);
       if (!id) continue;
       ids.push(id);
       if (v === davanti) idDavanti = id;
