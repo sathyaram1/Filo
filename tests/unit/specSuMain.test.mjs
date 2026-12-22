@@ -155,7 +155,7 @@ test('#2454 giro 1: uno spec che non parte insieme agli altri si rifà da solo',
   assert.deepEqual(specDaRifareDaSoli({ 'tests/a.spec.mjs': nc }, ['tests/a.spec.mjs']), [], 'da solo non si rifà: sarebbe la stessa corsa');
 });
 
-test('#2454: su main corre lo spec del ramo, copiato se lì manca o è diverso', () => {
+test('#2454.1: su main lo spec del ramo si copia solo se lì manca, dove c\'è corre quello di main', () => {
   const dir = cartellaTemporanea('spec-su-main-');
   const repo = join(dir, 'repo');
   const g = (...a) => {
