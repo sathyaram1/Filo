@@ -104,8 +104,7 @@ export function righeStoriaDellaVoce(voce, storia, tolte = 0) {
  */
 export function righeAvvii(avvii) {
   if (avvii === undefined) return ['Tempi d\'avvio: il server non li misura ancora.'];
-  if (!avvii || typeof avvii !== 'object') return ['Tempi d\'avvio: non letti.'];
-  if (avvii.errore) return [`Tempi d'avvio: non letti (${conTetto(avvii.errore, 200)}).`];
+  if (!avvii || typeof avvii !== 'object' || avvii.nonLetti) return ['Tempi d\'avvio: non letti.'];
   const min = (x) => (x === null || x === undefined || !Number.isFinite(Number(x)) ? '-' : `${Number(x)} min`);
   const voci = Object.entries(avvii.voci || {});
   return [`Tempi d'avvio negli ultimi ${Number(avvii.giorni) || '-'} giorni, dall'accensione alla prima richiesta del biglietto (soglia della nata morta ${min(avvii.sogliaMin)}):`,
