@@ -7,9 +7,7 @@ import { gestioneGrande, avviaGrande, apriGestione } from '../../helpers/gestion
 
 const MODI = {
   adesso: '',
-  visibile: '.mg-item { content-visibility: visible !important; }',
-  contenuta: '.mg-item { content-visibility: visible !important; contain: layout style; }',
-  blocco: '.mg-item { content-visibility: visible !important; } .mg-list { display: block !important; } .mg-item + .mg-item { margin-top: 4px; }',
+  prima: '.mg-item { content-visibility: auto; contain-intrinsic-height: auto 18px; }',
 };
 
 test('modi', async () => {
