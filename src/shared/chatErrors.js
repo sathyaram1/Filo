@@ -373,12 +373,12 @@
     return `questo modello lo serve solo ${n || 'il suo produttore'}, e adesso non risponde`;
   }
   // Con la chiave di Filo girano solo i modelli della politica (#830): `ripiego` quando la chiave propria è stata
-  // rifiutata e i crediti non possono subentrare. Il rimedio offre prima la chiave, poi un altro modello.
-  const MOTIVO_CREDITI = 'con la chiave di Filo questo modello non si usa';
-  function motivoCrediti(ripiego) {
-    return ripiego ? `OpenRouter ha rifiutato la tua chiave, e ${MOTIVO_CREDITI}` : MOTIVO_CREDITI;
+  // rifiutata e quella di Filo non può subentrare. Il rimedio offre prima la chiave, poi un altro modello.
+  const MOTIVO_CHIAVE_DI_FILO = 'con la chiave di Filo questo modello non si usa';
+  function motivoChiaveDiFilo(ripiego) {
+    return ripiego ? `OpenRouter ha rifiutato la tua chiave, e ${MOTIVO_CHIAVE_DI_FILO}` : MOTIVO_CHIAVE_DI_FILO;
   }
-  const ALTRO_MODELLO_CREDITI = {
+  const ALTRO_MODELLO_CHIAVE_DI_FILO = {
     opzioni: ', o scegline un altro in Opzioni → Modelli per azione.',
     predefiniti: '; per sceglierne un altro togli «Usa modelli predefiniti» in Opzioni e impostalo in Modelli per azione.',
     gestione: ', o scegline un altro in Gestione → Automazioni, fra i Modelli di supporto.',
