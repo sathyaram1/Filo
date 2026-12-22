@@ -76,16 +76,13 @@ function siTraduceDaSola(soloAllApertura) {
     await expect(page.locator('#coda')).toHaveText(/^ZZCODA /);
     // L'originale è il testo che il sito ha scritto per ultimo, non quello corto di prima.
     await expect(page.locator('#corto')).toHaveText(/^ZZLUNGO /);
-  });
+  };
 }
+test('di serie: la sezione che il sito scrive quando la si apre si traduce da sola', siTraduceDaSola(false));
+test('solo quando apro: la sezione che il sito scrive quando la si apre si traduce da sola', siTraduceDaSola(true));
 
-for (const [nome, sel, fai] of [
-  ['il sito aggiunge da sé', '#psolo', (page) => page.evaluate(() => window.__daSolo())],
-  ['il sito scrive con un clic fabbricato', '#psubito', (page) => page.evaluate(() => document.getElementById('subito').click())],
-  ['compare mentre si scrive in un campo', '#psugg', async (page) => { await page.locator('#cerca').click(); await page.keyboard.type('abc'); }],
-  ['sta in un\'altra schermata del sito', '#protta', (page) => page.locator('#rotta').click()],
-]) {
-  test(`il testo che ${nome} non si paga da solo: lo offre l'icona`, async ({ app, openTab, testServer }) => {
+function loOffreLIcona(sel, fai) {
+  return async ({ app, openTab, testServer }) => {
     await stubTranslationProvider(app);
     const page = await testServer.openReady(openTab, SCRITTA_AL_CLIC);
     await watchToasts(page);
