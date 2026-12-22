@@ -21,7 +21,7 @@ test('stat', async () => {
     const cambia = async (stato, da) => {
       await app.evaluate((_e, { v, da }) => {
         const ora = new Date().toISOString();
-        for (let i = da; i < da + 20; i += 1) Object.assign(globalThis.__docs.find((d) => d._id === `f${i}`), { status: v, _updateTime: ora, updatedAt: ora });
+        for (let i = da; i < da + 20; i += 1) globalThis.__docs.push({ ...globalThis.__docs.find((d) => d._id === `f${i}`), _id: `n${i}`, seq: 5000 + i, status: v, createdAt: ora, _updateTime: ora, updatedAt: ora });
       }, { v: dati.cifra(stato.padEnd(22)), da });
       await page.evaluate(() => window.__mgTest.pollNow());
       await pausa(2500);
