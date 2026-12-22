@@ -61,20 +61,22 @@ export async function armaRisposta(ctx, scenario) {
   const guardate = [...[dove || []].flat(), ...pronte];
   for (const p of guardate) await p.evaluate(guardia, { selettore: e.selettore });
   if (e.attiva) {
-    await ctx.app.evaluate(({ BrowserWindow }) => {
+    await ctx.app.evaluate(({ BrowserWindow }, { nuova }) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
       const vera = tm.activate;
+      const frame = (wc) => wc.executeJavaScript('new Promise((r) => requestAnimationFrame(() => { const m = new MessageChannel(); m.port1.onmessage = () => r(performance.timeOrigin + performance.now()); m.port2.postMessage(0); }))').catch(() => null);
       globalThis.__bancoAttivata = null;
       tm.activate = function attiva(id, ...resto) {
         const r = vera.call(this, id, ...resto);
         const wc = this.tabs.find((t) => t.id === id)?.view.webContents;
-        // Una pagina che sta ancora nascendo la guarda chi si è messo nel suo documento.
-        if (wc && !wc.isLoading() && globalThis.__bancoAttivata == null) {
-          globalThis.__bancoAttivata = wc.executeJavaScript('new Promise((r) => requestAnimationFrame(() => { const m = new MessageChannel(); m.port1.onmessage = () => r(performance.timeOrigin + performance.now()); m.port2.postMessage(0); }))').catch(() => null);
-        }
+        if (!wc || globalThis.__bancoAttivata != null) return r;
+        if (!wc.isLoading()) globalThis.__bancoAttivata = frame(wc);
+        // Una pagina che sta ancora nascendo la guarda chi si è messo nel suo documento; una scheda che si ricarica
+        // (era a riposo) risponde quando il suo contenuto è tornato.
+        else if (!nuova) globalThis.__bancoAttivata = new Promise((ok) => { wc.once('dom-ready', () => ok(frame(wc))); });
         return r;
       };
-    });
+    }, { nuova: !!e.nuova });
   }
   return { e, sorgenti: [ctx.shell, ctx.pagina], dove: guardate };
 }
@@ -90,7 +92,7 @@ export async function leggiRisposta(ctx, arma) {
   return { rispostaMs: Math.round((Math.min(...fini) - Math.min(...inizi)) * 10) / 10 };
 }
 
-/** L'avvio: dalla nascita del processo al primo disegno della home. */
+/** L'avvio: dalla nascita del processo a quando la home è disegnata e la finestra può comparire, cioè a barra caricata. */
 export async function rispostaDellAvvio(ctx) {
   const nato = await ctx.app.evaluate(() => process.getCreationTime());
   const vista = await ctx.home.evaluate(() => new Promise((ok) => {
@@ -98,6 +100,7 @@ export async function rispostaDellAvvio(ctx) {
     o.observe({ type: 'paint', buffered: true });
     setTimeout(() => ok(null), 5000);
   }));
-  if (!nato || !vista) throw new Error('banco: la risposta dell\'avvio non si misura');
-  return { rispostaMs: Math.round((vista - nato) * 10) / 10 };
+  const barra = await ctx.shell.evaluate(() => { const n = performance.getEntriesByType('navigation')[0]; return n && n.loadEventEnd ? performance.timeOrigin + n.loadEventEnd : null; });
+  if (!nato || !vista || !barra) throw new Error('banco: la risposta dell\'avvio non si misura');
+  return { rispostaMs: Math.round((Math.max(vista, barra) - nato) * 10) / 10 };
 }

@@ -280,8 +280,8 @@ export const PASSI = {
     ctx.misure = { ...ctx.misure, tastoMs: quantile(tempi, 0.5), tastoLentoMs: quantile(tempi, 0.95) };
   },
 
-  /** Scorre la pagina con la rotella, `scatti` da `passo` pixel, e misura dentro la pagina l'attesa fra due frame. */
-  async scorriMisurato(ctx, { scatti = 60, passo = 120, x = 300, y = 300 } = {}) {
+  /** Scorre la pagina con la rotella, `scatti` da `pixel`, e misura dentro la pagina l'attesa fra due frame. */
+  async scorriMisurato(ctx, { scatti = 60, pixel = 120, x = 300, y = 300 } = {}) {
     const p = ctx.pagina;
     await p.mouse.move(x, y);
     await p.evaluate(() => {
@@ -291,9 +291,9 @@ export const PASSI = {
       window.__bancoGiro = requestAnimationFrame(giro);
     });
     const da = await p.evaluate(() => window.scrollY);
-    for (let i = 0; i < scatti; i += 1) { await p.mouse.wheel(0, passo); await pausa(16); }
+    for (let i = 0; i < scatti; i += 1) { await p.mouse.wheel(0, pixel); await pausa(16); }
     const frame = await p.evaluate(() => { cancelAnimationFrame(window.__bancoGiro); return window.__bancoFrame; });
-    if (!((await p.evaluate(() => window.scrollY)) > da + passo)) throw new Error('banco: la pagina non è scorsa');
+    if (!((await p.evaluate(() => window.scrollY)) > da + pixel)) throw new Error('banco: la pagina non è scorsa');
     ctx.misure = { ...ctx.misure, frameLentoMs: quantile(frame, 0.95) };
   },
 
