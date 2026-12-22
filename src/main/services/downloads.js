@@ -1953,7 +1953,6 @@ module.exports = {
   scaricamentoDi,
   rimettiNome,
   riprovaNome,
-  scaricaPerLaChat,
   attachSession,
   forgetScope,
   scopeOfWindow,
