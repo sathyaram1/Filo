@@ -18,13 +18,13 @@ const SCHEDE_PAGINE_MAX = 20;
 
 const firma = (campi) => (Array.isArray(campi) && campi.length ? campi.map(String).join(',') : '');
 
-function leggiJson(leggiFile) {
-  try {
-    const raw = leggiFile();
-    if (!raw) return null;
-    const v = JSON.parse(String(raw));
-    return v && typeof v === 'object' ? v : null;
-  } catch (_) { return null; }
+const perIdDi = (rows) => new Map((Array.isArray(rows) ? rows : []).filter((r) => r && r._id).map((r) => [String(r._id), r]));
+
+// Le copie delle versioni prima di #3413, un JSON solo con `rows`, sia la lista sia le schede.
+function daVecchio(v) {
+  if (v.v !== 1 || !Array.isArray(v.rows)) return null;
+  const { v: _v, rows, ...testa } = v;
+  return { testa, righe: perIdDi(rows) };
 }
 
 // Quanti documenti per richiesta quando si rileggono le righe cambiate per versione.
