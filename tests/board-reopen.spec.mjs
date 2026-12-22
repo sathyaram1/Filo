@@ -5,8 +5,7 @@
 //   - senza sessione (nessun login Google reale nell'ambiente di test — vedi
 //     auth-pkce.spec.mjs, non simulabile da Playwright) l'IPC risponde con un
 //     errore esplicito "Accedi per segnalare…", SENZA creare un feedback
-//     collegato né scalare crediti — stessa garanzia server-side già provata
-//     per il voto in board-vote.spec.mjs;
+//     collegato, come per il voto in board-vote.spec.mjs;
 //   - un id mancante o un testo vuoto sono rifiutati con un messaggio chiaro
 //     (niente eccezioni non gestite che farebbero apparire la pagina bloccata);
 //   - un testo eccessivamente lungo è rifiutato con un messaggio chiaro;
