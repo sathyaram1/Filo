@@ -552,7 +552,7 @@
       if (r && Array.isArray(r.ragionaSempre)) ragionaSempre = r.ragionaSempre.map(String);
     } catch (_) { ctx = null; }
     for (const row of $('modelRegistryList').querySelectorAll('.sn-model-row:not(.sn-model-row-head)')) notaRagionaSempre(row);
-    stimaCtx = { ...(ctx || { modo: 'crediti', listino: null, registro: {} }), predefiniti: {} };
+    stimaCtx = { ...(ctx || { pagaFilo: true, listino: null, registro: {} }), predefiniti: {} };
     if (modelChains) ModelChain.aggiornaCosti(modelChains);
     window.SN_PREDEFINITI_LEGGERO?.aggiornaStime();
   }
