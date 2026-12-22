@@ -348,6 +348,20 @@ export const PASSI = {
     await PASSI.cambiaScheda(ctx, { indice: 0 });
   },
 
+  /** Le schede usate in fretta diventano usate nell'arco di una giornata: una ogni `minuti`, l'ultima adesso. */
+  async passanoLeOre(ctx, { minuti = 10 } = {}) {
+    await ctx.app.evaluate(({ BrowserWindow }, ogni) => {
+      for (const w of BrowserWindow.getAllWindows()) {
+        const tm = w._filoTabs;
+        if (!tm) continue;
+        const dietro = tm.tabs.filter((t) => t.id !== tm.activeId).sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));
+        dietro.forEach((t, i) => { t.lastActiveAt = Date.now() - (i + 1) * ogni * 60_000; t.lastInteractionAt = t.lastActiveAt; });
+      }
+    }, minuti);
+    // Il giro che guarda le schede ferme passa ogni mezzo minuto.
+    await pausa(33_000);
+  },
+
   /** Un foglio dell'editor con `paragrafi` paragrafi già scritti. */
   async foglioPieno(ctx, { paragrafi = 120 } = {}) {
     const doc = ctx.pagina.locator('#doc');
