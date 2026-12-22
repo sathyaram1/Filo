@@ -822,6 +822,9 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
     pacchetto. La consigliata, data prima o dopo, lo lascia chiuso; un'altra scelta, o parole in più, prima
     della fusione gli toglie il segno e dopo la fusione parte con lei, e dopo la fusione lo rimette in coda.
     Il lavoro chiuso senza fusione lo manda all'owner come ogni attesa rotta (`attesa_chiusa`).
+    Nella verifica locale questo derivato non nasce (#1202.4): la domanda (`critica --domanda`) si apre sulla
+    pratica del lavoro quando è tutto su main, e non lo ferma. La consigliata non fa ripartire niente, un'altra
+    scelta continua in un figlio. Regole e strumenti: `scripts/lib/domande-locali.mjs`.
 
   Chi è fermo con l'origine (`design`, `origine_bloccata`) la segue anche quando l'owner la libera:
   torna ad aspettarla (`design → unlabeled`) se il lavoro riparte, entra in coda (`design → todo`) se
