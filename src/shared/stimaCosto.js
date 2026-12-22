@@ -307,11 +307,11 @@
     return Math.min(SOGLIA_MAX, n);
   }
 
-  // L'avviso accanto a una scelta: solo coi crediti di Filo, solo se il modello costa più di `soglia` volte quello
-  // predefinito per la funzione. Informa e basta: la scelta resta salvata. '' quando non c'è niente da dire.
+  // L'avviso accanto a una scelta: solo se paga Filo (il limite della settimana finisce prima), solo se il modello costa
+  // più di `soglia` volte quello predefinito per la funzione. Informa e basta: la scelta resta salvata.
   // `scelta` e `predefinita` sono esiti di `stima`; `nome` è come l'utente chiama il modello.
-  function avviso({ scelta, predefinita, soglia: s, saldo, nome } = {}) {
-    if (!scelta || !scelta.ok || scelta.modo !== 'crediti') return '';
+  function avviso({ scelta, predefinita, soglia: s, nome } = {}) {
+    if (!scelta || !scelta.ok || !scelta.pagaFilo) return '';
     if (!predefinita || !predefinita.ok || !(predefinita.usd > 0)) return '';
     const limite = Number(s);
     if (!(limite > 0)) return '';
