@@ -168,6 +168,6 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
 }
 
 /** La stessa forma senza un file: chi la usa tiene tutto in memoria. */
-const senzaCopia = () => ({ leggi: async () => null, salva() {}, togli() {}, scritto: async () => {}, scritture: () => 0 });
+const senzaCopia = () => ({ leggi: async () => null, scalda: async () => {}, salva() {}, togli() {}, scritto: async () => {}, scritture: () => 0 });
 
 module.exports = { creaCopiaRighe, senzaCopia, fetta, FETTA_MS };
