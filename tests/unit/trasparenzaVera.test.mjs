@@ -82,14 +82,11 @@ test('l\'installer non è firmato con un certificato, e il documento sulla sicur
   legame(!firmato, sicurezza, 'l\'installer non è firmato con un certificato', 'installer senza firma');
 });
 
-test('col login Google l\'app scrive email, nome e consumi sul server, e il documento sulla privacy lo dice', () => {
-  const crediti = leggi('src', 'main', 'services', 'handlers', 'credits.js');
-  const email = /fields\.email\s*=/.test(crediti) && /fields\.name\s*=/.test(crediti);
-  const consumi = /SYNC_FIELDS\s*=\s*\[[^\]]*'byAction'/.test(crediti);
-  legame(email, privacy, 'al server arrivano anche la tua email, il tuo nome', 'email e nome sul server col login');
-  legame(email, privacy, 'email e nome finiscono accanto ai tuoi consumi', 'email e nome fra i punti deboli');
-  legame(!email, privacy, 'I dati di Filo sul server (crediti, feedback, red team) ti conoscono solo', 'il server conosce solo un codice');
-  legame(consumi, privacy, 'escono i totali per funzione', 'consumi per funzione sul server');
+test('col login Google l\'app non scrive più email, nome e consumi sul server, e il documento sulla privacy lo dice', () => {
+  const scrive = sorgenti('src/main').some((f) => /documents\/credits\b|['"`]credits\/|\/wallet-usage\//.test(readFileSync(f, 'utf8')));
+  legame(scrive, privacy, 'al server arrivano anche la tua email, il tuo nome', 'email e nome sul server col login');
+  legame(!scrive, privacy, 'Filo non lo scrive più; lo fanno ancora solo le versioni vecchie', 'vecchio conteggio spento');
+  legame(!scrive, privacy, 'I dati di Filo sul server (posto, feedback, red team) ti identificano con un codice interno', 'il server conosce solo un codice');
 });
 
 test('l\'accesso Google si apre in una scheda di Filo, col browser come ripiego, e il documento sulla privacy lo dice', () => {
