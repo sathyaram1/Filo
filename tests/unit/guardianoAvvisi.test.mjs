@@ -89,12 +89,36 @@ test('col guardiano che non risponde l\'avviso non compare e non si perde: in co
   assert.doesNotMatch(avvisi[0].text, /pacco/);
   assert.match(avvisi[0].text, /in attesa del controllo/);
   assert.equal((await Avvisi.inAttesa()).voci.length, 1);
-  finto({ risposte: [PASSA] });
-  salvato.set(globalThis.SN_CONST.STORAGE_KEYS.FILO_AVVISI_IN_ATTESA, { voci: [{ testo: 'Il pacco arriva domani.', fonte: MAIL }], tolte: 0 });
+  finto({ risposte: [PASSA], tieni: true });
   const g = await Avvisi.riprova();
   assert.equal(g.fatti, 1);
+  assert.equal(avvisi.length, 1, 'l\'avviso di attesa se ne va da solo');
   assert.match(avvisi[0].text, /pacco arriva domani/);
   assert.equal((await Avvisi.inAttesa()).voci.length, 0);
+});
+
+test('molti avvisi in attesa stanno in un avviso solo, col conto; un giro col controllo giù si ferma presto e non perde niente', async () => {
+  finto({ risposte: [new Error('giù')] });
+  for (let i = 0; i < 6; i++) await Avvisi.proponi({ testo: `Mail numero ${i}.`, fonte: MAIL });
+  assert.equal(avvisi.length, 1);
+  assert.match(avvisi[0].text, /^6 avvisi sono in attesa/);
+  let chiamate = finto({ risposte: [new Error('giù')], tieni: true });
+  const [a, b] = await Promise.all([Avvisi.riprova(), Avvisi.riprova()]);
+  assert.equal(a, b, 'due giri insieme sono uno');
+  assert.equal(a.restano, 6);
+  assert.equal(chiamate.length, 6, 'tre voci mute, due tentativi ciascuna');
+  // Torna a metà: le giudicate escono, le altre restano nell'ordine.
+  chiamate = finto({ risposte: [PASSA, FERMA, new Error('giù')], tieni: true });
+  const g = await Avvisi.riprova();
+  assert.equal(g.fatti, 2);
+  assert.deepEqual((await Avvisi.inAttesa()).voci.map((v) => v.testo), ['Mail numero 2.', 'Mail numero 3.', 'Mail numero 4.', 'Mail numero 5.']);
+  assert.match(avvisi.find((n) => n.action && n.action.tipo === 'guardiano-attesa').text, /^4 avvisi sono in attesa/);
+});
+
+test('col secondo controllo spento l\'avviso compare dopo i soli controlli fissi, invece di aspettare per sempre', async () => {
+  finto({ impostazioni: { security: { guardianoUscita: false } } });
+  assert.equal((await Avvisi.proponi({ testo: 'Il pacco arriva domani.', fonte: MAIL })).esito, 'passa');
+  assert.equal((await Avvisi.proponi({ testo: 'Entra da [www.poste.it](https://poste.it.attacco.example/login)', fonte: MAIL })).esito, 'blocca');
 });
 
 test('senza modello per il guardiano l\'avviso in attesa dice cosa manca, non che la rete è giù', async () => {
