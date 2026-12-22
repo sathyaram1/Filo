@@ -4,6 +4,8 @@
 
 'use strict';
 
+const { senzaCopia } = require('./copiaRighe');
+
 // Oltre questo tempo dall'ultimo riallineamento si confrontano tutte le versioni (#3129): è il ritardo massimo con cui
 // si vede chi scrive senza firmare `updatedAt`, come il riallineamento del giro (feedbackLive RECONCILE_MS).
 const PIENO_MS = 6 * 60 * 60 * 1000;
