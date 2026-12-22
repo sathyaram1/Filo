@@ -166,13 +166,9 @@
     // Pagina Novità (#1956): tutte le versioni uscite fino a quella installata. Solo da Filo.
     // { } → { ok, current, versioni:[{ version, date, features:[{ testo, segnalazione }], fixes }] }.
     NOVITA_ELENCO: 'novita_elenco',
-    // Feedback dell'utente passati a `done` da quando non guardava (C5): il main
-    // cerca su Firestore i feedback inviati da questo client, accredita la
-    // ricompensa per priorità (50/100/200/300) una volta sola per feedback, e
-    // ritorna l'elenco da ringraziare. { } → { ok, rewards:[{num,name,explanation,
-    // status:'done'|'closed',credits}], totalCredits }. Con un portafoglio (#816)
-    // la cifra è il movimento del server (0 = chiusa senza premio) e il conteggio
-    // locale non si muove. La home mostra un popup e anima i crediti ricevuti.
+    // Feedback dell'utente chiusi da quando non guardava (C5): il main cerca su Firestore quelli inviati da qui e
+    // torna, una volta sola per ognuno, l'elenco da ringraziare nel riquadro della home.
+    // { } → { ok, rewards:[{ id, num, name, explanation, status:'done'|'closed' }] }
     GET_FEEDBACK_REWARDS: 'get_feedback_rewards',
     // Bacheca — voto funziona/non-funziona. Vota chi ha il posto, con l'identità dell'installazione (l'owner con la
     // sua, #1076); il token non arriva al renderer. { id, vote } → { ok, uid, votes } | { ok:false, code?, error }
