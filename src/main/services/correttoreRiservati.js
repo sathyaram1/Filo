@@ -449,7 +449,7 @@ function descritta(parole, k) {
   while (a >= 0 && !RT().PRESENTA_DATO.has(p[a])) a--;
   const fra = p.slice(a + 1, k);
   // Dopo una congiunzione il luogo di prima è chiuso: «gattonero per il pc e micetto» (secondoValore).
-  return a >= 0 && fra.slice(0, -1).some((x) => LUOGO.test(x) || PREPOSIZIONE.test(x)) && !fra.some((x) => UNISCE.test(x) || RT().ALTERNATIVA.test(x));
+  return a >= 0 && fra.slice(0, -1).some((x) => LUOGO.test(x) || (PREPOSIZIONE.test(x) && !/^(?:senza|without)$/u.test(x))) && !fra.some((x) => UNISCE.test(x) || RT().ALTERNATIVA.test(x));
 }
 function spiega(parole, k, posto) {
   if (!PAV().SPIEGA || !RT().PRESENTA_DATO) return false;
