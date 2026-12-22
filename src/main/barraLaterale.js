@@ -669,7 +669,8 @@ class BarraLaterale {
   // Perché l'azione `id` sulla pagina non può partire adesso ('' se può): la regola unica per l'icona e per il clic.
   _motivoAzione(id, nav) {
     if (nav.azioniFerme) return nav.azioniFerme;
-    return nav.interna && AZIONI_CON_INDIRIZZO.has(id) ? 'interna' : '';
+    if (nav.interna && AZIONI_CON_INDIRIZZO.has(id)) return 'interna';
+    return id === 'saveForLater' ? nav.nonSalvabile || '' : '';
   }
 
   _attiva() {
