@@ -42,7 +42,34 @@ async function proxy(password) {
 }
 
 export const pagina = (href) => `<!doctype html><html><body style="padding:40px"><a id="l" download href="${href}">scarica</a></body></html>`;
-export const elenco = async (shell) => ((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || [];
+
+// Un sito con /pagina e un file che risponde «occupato» finché `stato.aperto`. `biscotto`: il file vuole l'accesso preso
+// aprendo la pagina. `lento`: il file scende a pezzi, senza finire.
+export async function sitoOccupato(nome, { biscotto = false, lento = false, aperto = false } = {}) {
+  const stato = { aperto, viste: [] };
+  const srv = await ascolta((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    if (u.pathname === '/pagina') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...(biscotto ? { 'Set-Cookie': 'entrato=si; Path=/' } : {}) });
+      res.end(pagina(`/${nome}`)); return;
+    }
+    if (u.pathname !== `/${nome}`) { res.writeHead(404); res.end(); return; }
+    const cookie = String(req.headers.cookie || '');
+    stato.viste.push({ cookie, referer: String(req.headers.referer || '') });
+    if (!stato.aperto) { res.writeHead(503, { 'Content-Type': 'text/plain' }); res.end('occupato'); return; }
+    if (biscotto && !/entrato=si/.test(cookie)) { res.writeHead(401, { 'Content-Type': 'text/plain' }); res.end('entra prima'); return; }
+    const pezzo = Buffer.alloc(64 * 1024, 7);
+    res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': lento ? pezzo.length * 800 : PDF.length, 'Content-Disposition': `attachment; filename="${nome}"` });
+    if (!lento) { res.end(PDF); return; }
+    const t = setInterval(() => { if (!res.destroyed) res.write(pezzo); }, 200);
+    res.on('close', () => clearInterval(t));
+  });
+  return { ...srv, stato };
+}
+
+export const riprova = (shell, id) => shell.evaluate((i) => window.filoShell.downloads.riprova(i), id);
+export const riscarica = (shell, id) => shell.evaluate((i) => window.filoShell.downloads.riscarica(i), id);
+export const elenco =async (shell) => ((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || [];
 export const riga = async (shell, id) => (await elenco(shell)).find((x) => x.id === id) || null;
 
 export const impostaFornitore = (app, porta) => app.evaluate(async (_e, endpoint) => {
