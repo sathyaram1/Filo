@@ -155,9 +155,7 @@
     if (res && res.ok === false) flashErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
   }
   async function removeItem(r) {
-    const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_REMOVE, id: r.id });
-    items = (res && res.items) || items.filter((x) => x.id !== r.id);
-    render();
+    applica(await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_REMOVE, id: r.id }));
   }
   async function pause(r) {
     await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_PAUSE, id: r.id });
