@@ -44,10 +44,6 @@ let ownKeyLimit = 10;   // il tetto della chiave propria; null = nessun tetto
 let ownKeyUsage = 1.5;  // quanto la chiave propria ha speso, secondo OpenRouter
 let personalDelayMs = 0; // la personale risponde in ritardo: il riquadro si chiude prima
 let redeemed = false;   // il portafoglio esiste solo dopo il riscatto (ogni test riparte da zero)
-// Lo pseudonimo che il server lega a questa identità: la regola su wallet-usage prende solo righe firmate così.
-let serverPseudonym = PSEUDONYM;
-// Una riga con questa azione la regola finta la rifiuta: un rifiuto di cui l'app non sa il perché (#1601).
-const AZIONE_RIFIUTATA = 'RIFIUTATA_DAL_SERVER';
 
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json' });
