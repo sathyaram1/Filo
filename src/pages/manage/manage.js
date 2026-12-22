@@ -1347,7 +1347,34 @@
   // Quando lo stato non si legge, le sezioni non si disegnano: la regola sta in
   // MR.sectionsReliable, condivisa con la gemella — due copie divergono.
   function sezioniAttendibili() {
-    return MR.sectionsReliable(allFeedbacks);
+    const p = delPassaggio();
+    if (p.attendibili === undefined) p.attendibili = MR.sectionsReliable(allFeedbacks);
+    return p.attendibili;
+  }
+
+  // I conti di UN passaggio sincrono (#3413): indice per id, memo dei giudizi, sezioni attendibili. Valgono fino alla
+  // fine del lavoro in corso e non oltre, perché una riga si modifica anche sul posto; ogni disegno riparte da capo.
+  let passaggio = null;
+  function nuovoPassaggio() { passaggio = null; }
+  function delPassaggio() {
+    if (passaggio && passaggio.lista === allFeedbacks) return passaggio;
+    const p = { lista: allFeedbacks };
+    passaggio = p;
+    queueMicrotask(() => { if (passaggio === p) passaggio = null; });
+    return p;
+  }
+  function feedbackConId(id) {
+    const p = delPassaggio();
+    if (!p.perId) {
+      p.perId = new Map();
+      for (const f of allFeedbacks) if (f && !p.perId.has(f._id)) p.perId.set(f._id, f);
+    }
+    return p.perId.get(id);
+  }
+  function memoDelPassaggio(o) {
+    const p = delPassaggio();
+    if (!window.SN_MEMO_GESTIONE.vale(p.memo, o)) p.memo = window.SN_MEMO_GESTIONE.creaMemo(o);
+    return p.memo;
   }
 
   // Due domande separate: sezioniAttendibili() riguarda la LISTA (un documento storto non
