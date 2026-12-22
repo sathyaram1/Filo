@@ -1,6 +1,6 @@
 // #1621, #1617 — le icone del desktop in ordine (src/main/services/iconeDesktop.js): richiesta, ordine, griglia, ambiente,
 // uscita, ordine riletto, cammino intero sopra un desktop finto e annullo. Lo script del Mac gira su un Finder finto;
-// quello di Windows lo analizza PowerShell, su Windows. Che spostino le icone di un desktop vero lo dice il report.
+// quello di Windows lo analizza PowerShell in scriptPowerShell.test.mjs. Che spostino le icone di un desktop vero lo dice il report.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
