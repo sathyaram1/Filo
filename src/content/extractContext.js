@@ -129,10 +129,8 @@
   // «Traduci la pagina» vuol dire TUTTA la pagina: qualsiasi elemento con testo VISIBILE,
   // comunque il sito l'abbia scritto. Unità = elemento con un text node figlio DIRETTO.
 
-  // Sottoalberi mai traducibili: l'elenco sta in constants.js, perché lo legge anche la sonda dei componenti chiusi.
-  const TRANSLATE_SKIP_TAGS = new Set(global.SN_CONST.TAG_SENZA_PROSA);
-
-  const HAS_LETTER = /\p{L}/u;
+  // Cosa è testo da tradurre e dove ci si ferma lo dice constants.js, perché lo legge anche la sonda dei componenti chiusi.
+  const { testoDaTradurre, testoProprio, letturaTraduzione, etichetteDaTradurre } = global.SN_CONST;
 
   // Valori di overflow che TAGLIANO quel che esce dal riquadro: con uno di
   // questi, misura zero vuol dire che dentro non si vede niente.
