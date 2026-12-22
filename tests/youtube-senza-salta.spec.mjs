@@ -112,7 +112,7 @@ test('due pubblicità di fila senza «Salta», un minuto in tutto, passano in po
 });
 
 test('la pubblicità cucita nel flusso del video: finita lei il video riparte dal suo inizio, a velocità normale', async ({ openTab, youtube }) => {
-  const page = await openTab(youtube(YT, '/watch?v=b&modo=cucita'));
+  const page = await openTab(youtube(YT, '/watch?v=b&modo=cucita&muto'));
   const s = await passata(page, 'la pubblicità è ancora lì');
   expect(s.durata).toBeLessThan(6_000);
   await page.waitForTimeout(1000);
