@@ -39,7 +39,10 @@ function guardia({ inizia = '', selettore }) {
 
 function segnaInizio() {
   window.__bancoInizio = null;
-  const segna = (e) => { if (e.isTrusted && window.__bancoInizio == null) window.__bancoInizio = performance.timeOrigin + e.timeStamp; };
+  // Un gesto che cambia pagina si porta via `window`: l'ora resta nella memoria della scheda.
+  const tieni = (v) => { try { if (v == null) sessionStorage.removeItem('__bancoInizio'); else sessionStorage.setItem('__bancoInizio', v); } catch (_) {} };
+  tieni(null);
+  const segna = (e) => { if (e.isTrusted && window.__bancoInizio == null) tieni(window.__bancoInizio = performance.timeOrigin + e.timeStamp); };
   for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, segna, { capture: true });
 }
 
@@ -53,7 +56,10 @@ export async function armaRisposta(ctx, scenario) {
   for (const p of new Set([ctx.shell, ctx.pagina])) await p.evaluate(segnaInizio);
   if (e.nuova) await ctx.app.context().addInitScript(guardia, { inizia: e.nuova, selettore: e.selettore });
   const dove = e.in === '' ? ctx.pagina : e.in ? ctx.app.windows().filter((w) => w.url().startsWith(e.in)) : null;
-  for (const p of [dove || []].flat()) await p.evaluate(guardia, { selettore: e.selettore });
+  // La scheda già pronta nasce prima del gesto: la guarda il suo documento, che disegna solo quando si vede.
+  const pronte = e.nuova && e.attiva ? ctx.app.windows().filter((w) => w !== ctx.pagina && w.url().startsWith(e.nuova)) : [];
+  const guardate = [...[dove || []].flat(), ...pronte];
+  for (const p of guardate) await p.evaluate(guardia, { selettore: e.selettore });
   if (e.attiva) {
     await ctx.app.evaluate(({ BrowserWindow }) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
@@ -70,13 +76,13 @@ export async function armaRisposta(ctx, scenario) {
       };
     });
   }
-  return { e, sorgenti: [ctx.shell, ctx.pagina], dove: [dove || []].flat() };
+  return { e, sorgenti: [ctx.shell, ctx.pagina], dove: guardate };
 }
 
 /** Dopo il gesto: i millisecondi fra l'inizio e l'effetto. Un effetto atteso e non visto è un errore, non un numero che manca. */
 export async function leggiRisposta(ctx, arma) {
   if (!arma) return {};
-  const numeri = async (pagine, chiave) => (await Promise.all(pagine.map((p) => p.evaluate((k) => window[k] ?? null, chiave).catch(() => null)))).filter(Number.isFinite);
+  const numeri = async (pagine, chiave) => (await Promise.all(pagine.map((p) => p.evaluate((k) => { try { return window[k] ?? (Number(sessionStorage.getItem(k)) || null); } catch (_) { return window[k] ?? null; } }, chiave).catch(() => null)))).filter(Number.isFinite);
   const inizi = [...await numeri(arma.sorgenti, '__bancoInizio'), ...(Number.isFinite(ctx.inizioDelGesto) ? [ctx.inizioDelGesto] : [])];
   const fini = await numeri([...arma.dove, ctx.pagina], '__bancoFine');
   if (!fini.length && arma.e.attiva) { const t = await ctx.app.evaluate(() => globalThis.__bancoAttivata); if (Number.isFinite(t)) fini.push(t); }
@@ -84,7 +90,7 @@ export async function leggiRisposta(ctx, arma) {
   return { rispostaMs: Math.round((Math.min(...fini) - Math.min(...inizi)) * 10) / 10 };
 }
 
-/** L'avvio: dalla nascita del processo al primo disegno della home. */
+/** L'avvio: dalla nascita del processo a quando la home è disegnata e la finestra può comparire, cioè a barra caricata. */
 export async function rispostaDellAvvio(ctx) {
   const nato = await ctx.app.evaluate(() => process.getCreationTime());
   const vista = await ctx.home.evaluate(() => new Promise((ok) => {
@@ -92,6 +98,7 @@ export async function rispostaDellAvvio(ctx) {
     o.observe({ type: 'paint', buffered: true });
     setTimeout(() => ok(null), 5000);
   }));
-  if (!nato || !vista) throw new Error('banco: la risposta dell\'avvio non si misura');
-  return { rispostaMs: Math.round((vista - nato) * 10) / 10 };
+  const barra = await ctx.shell.evaluate(() => { const n = performance.getEntriesByType('navigation')[0]; return n && n.loadEventEnd ? performance.timeOrigin + n.loadEventEnd : null; });
+  if (!nato || !vista || !barra) throw new Error('banco: la risposta dell\'avvio non si misura');
+  return { rispostaMs: Math.round((Math.max(vista, barra) - nato) * 10) / 10 };
 }
