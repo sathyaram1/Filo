@@ -68,9 +68,14 @@
   // Un riquadro che si carica mentre il giro lavora: il giro gli aveva già passato parola prima che ci fosse (#1290).
   let riquadroNelGiro = false;
   // I riquadri a cui l'ultimo giro ha passato parola prima che finissero di caricarsi (immagini e script arrivano dopo
-  // il testo): il loro load non è un riquadro nuovo, se il giro li ha sentiti rispondere. `risposto` null finché il giro
-  // aspetta le risposte; `arrivati` quanti load sono venuti nel frattempo (#1290.2).
-  let caricoAtteso = { riquadri: new WeakSet(), risposto: null, arrivati: 0 };
+  // il testo): il load di uno che ha risposto non è un riquadro nuovo, e degli altri non dice niente (#1290.2, #1290.6).
+  // `riquadri` dà a ognuno il suo numero, che torna nella risposta; 0 a chi non lo ha potuto sentire, e di quelli si sa
+  // solo quanti hanno risposto. `sospesi`: i load venuti mentre il giro aspetta ancora le risposte.
+  const nessunCarico = () => ({
+    runId: '', riquadri: new WeakMap(), risposti: new Set(), senzaNumero: 0, rispostiSenza: 0, sospesi: [], finito: false,
+  });
+  let caricoAtteso = nessunCarico();
+  const haRisposto = (n) => (n > 0 ? caricoAtteso.risposti.has(n) : caricoAtteso.rispostiSenza >= caricoAtteso.senzaNumero);
   // Una sezione si apre o si chiude solo se la pagina cambia o se l'utente la tocca: finché nessuna delle due
   // cose succede, la risposta di prima vale ancora.
   let revealedDirty = true;
