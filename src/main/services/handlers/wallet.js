@@ -191,7 +191,7 @@ module.exports = function register(on, ctx) {
     try { await globalThis.SN_STORAGE.setRaw(REFUSAL_KEY, rec); } catch (_) {}
     if (served) avvisaRipiegoMuto(rec.status);
     console.warn(`[wallet] chiave propria rifiutata (${rec.status}): ${served ? 'ha risposto la chiave personale' : 'anche il ripiego sulla personale è caduto'}`);
-    try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
+    try { broadcastToFiloPages({ type: MSG.USO_CAMBIATO }); } catch (_) {}
   }
   async function lastOwnKeyRefusal() {
     try {
@@ -207,7 +207,7 @@ module.exports = function register(on, ctx) {
     annullaAvvisoSospeso();
     if (CODA) CODA.ritira(AVVISO_RIPIEGO);
     try { await globalThis.SN_STORAGE.setRaw(REFUSAL_KEY, null); } catch (_) {}
-    try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
+    try { broadcastToFiloPages({ type: MSG.USO_CAMBIATO }); } catch (_) {}
     rinfrescaHome();
   }
   // La chiave propria ha servito una chiamata (lo dice il provider a ogni
@@ -226,7 +226,7 @@ module.exports = function register(on, ctx) {
     const now = Date.now();
     if (!had && now - lastOwnKeyUsedAt < 3000) return;
     lastOwnKeyUsedAt = now;
-    try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED, ownKeyUsed: true }); } catch (_) {}
+    try { broadcastToFiloPages({ type: MSG.USO_CAMBIATO, ownKeyUsed: true }); } catch (_) {}
   }
 
   // ── Stato per la pagina Crediti ───────────────────────────────────────────
@@ -357,7 +357,7 @@ module.exports = function register(on, ctx) {
     }
     if (status !== 'ok') return { ok: false, status, message: W.redeemMessage(status === 'no_wallet' ? 'internal' : status) };
     walletStore.save({ key: r.key, pseudonym: r.pseudonym, redeemedAt: new Date().toISOString() });
-    try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
+    try { broadcastToFiloPages({ type: MSG.USO_CAMBIATO }); } catch (_) {}
     rinfrescaHome();
     return { ok: true, status, message: 'Nuova chiave pronta: Filo risponde di nuovo da qui.', state: await readState() };
   }));
@@ -375,7 +375,7 @@ module.exports = function register(on, ctx) {
     walletStore.metteDaParte();
     lastServer = null;
     letturaValida = letturePartite;
-    try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
+    try { broadcastToFiloPages({ type: MSG.USO_CAMBIATO }); } catch (_) {}
     rinfrescaHome();
     return { ok: true, state: await readState() };
   }));
@@ -512,7 +512,7 @@ module.exports = function register(on, ctx) {
     try { avvisoDiFilo({ text: text.charAt(0).toUpperCase() + text.slice(1), duration: 8000, rimedio: { keyRefused: true }, tipo: 'crediti_finiti' }); } catch (_) {}
     try { globalThis.SN_CONTATORI_MAIN?.erroreVisto('avviso:crediti_finiti'); } catch (_) {}
     require('../contatoriServizio').misura('avviso', 'finiti', 'mostrato');
-    try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
+    try { broadcastToFiloPages({ type: MSG.USO_CAMBIATO }); } catch (_) {}
   }
 
   globalThis.SN_WALLET_MAIN = {
