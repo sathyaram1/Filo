@@ -1324,7 +1324,7 @@
 
   // ─── Cosa sa OpenRouter di una chiave ─────────────────────────────────────
   // `GET /auth/key` con la chiave come Bearer: etichetta, tetto (null = nessun
-  // tetto), spesa, residuo. La pagina Crediti lo mostra per la chiave propria.
+  // tetto), spesa, residuo. La pagina dell'uso lo mostra per la chiave propria.
   // Nessun ripiego qui: la domanda è proprio su QUELLA chiave.
   //
   // Il tetto su una chiave è facoltativo e di solito non c'è: allora quello
