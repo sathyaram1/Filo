@@ -17,7 +17,6 @@ const FUNCTIONS_BASE = require('../../variabiliDiProva').variabileDiProva('FILO_
 module.exports = function register(on, ctx) {
   const { MSG, broadcastToTabs, broadcastToFiloPages } = ctx;
   const W = globalThis.SN_WALLET;
-  const FB = globalThis.SN_FEEDBACK;
 
   // Con cosa Filo paga le risposte è appena cambiato: portafoglio riscattato,
   // identità azzerata, chiave propria messa o tolta. La home già aperta non se
