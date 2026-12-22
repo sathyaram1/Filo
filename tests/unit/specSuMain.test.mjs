@@ -48,7 +48,7 @@ test('le corse sono senza ripetizioni e partono dal lancio preparato, come finis
   assert.match(src, /const cli = \[join\(albero\.moduli, '@playwright', 'test', 'cli\.js'\), 'test', '--retries=0', '--reporter=list,json'/);
   assert.match(src, /preparaLancioElectron\(process\.execPath, cli\)/);
   assert.match(src, /aggiornaMain\(ROOT\)/, 'main appena scaricata');
-  // #2454: l'esito si legge dal resoconto, caso per caso, non dall'uscita di Playwright; su main corre lo spec del ramo.
+  // #2454: l'esito si legge dal resoconto, caso per caso, non dall'uscita di Playwright.
   assert.match(src, /PLAYWRIGHT_JSON_OUTPUT_FILE: resoconto/);
   assert.match(src, /esitiPerSpec\(report, specs\)/);
   assert.match(src, /for \(const spec of specDaRifareDaSoli\(prima\.esiti, specs\)\)/, 'chi non parte insieme agli altri si rifà da solo, su tutti e due i lati');
