@@ -1283,7 +1283,12 @@ module.exports = function register(on, ctx) {
       const unite = await mergeCardFields(chiare, { campi: fields });
       // Leggere (#3413): il resto lo ridà `interi`. Senza la riga in mano non ci sarebbe da dove, e resta intera.
       const inMano = new Set(listaInMano.righe(unite.map((r) => r._id)).map((r) => r._id));
-      const leggere = unite.map((r) => (inMano.has(r._id) ? globalThis.SN_RIGHE_RIDOTTE.riduci(r) : r));
+      const leggere = [];
+      const f = fetta();
+      for (const r of unite) {
+        leggere.push(inMano.has(r._id) ? globalThis.SN_RIGHE_RIDOTTE.riduci(r) : r);
+        if (f.scaduta()) await f.pausa();
+      }
       return { ok: true, rows: leggere, complete, readTime };
     }
     // Il testo e il giudizio interi delle righe leggere, dalla copia in mano: niente letture (#3413).
