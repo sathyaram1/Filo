@@ -60,7 +60,8 @@ test('dalla chat: la ricetta salvata torna col suo bottone, che la apre e la tog
     expect(esito).toContain('(2 su 3)');
     await page.screenshot({ path: 'tests/.shots/salvate-chat-bottone.png' });
 
-    // «Copia link» passa da Condividi (#3069.1): l'indirizzo negli appunti, detto.
+    // «Copia link» copia e lo dice anche su Mac, senza il riquadro di condivisione (#3069.2).
+    const riquadri = await condividiComeSuMac(app);
     await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
     await bottone.click({ button: 'right' });
     await menuDi(page).scegli('Copia link');
