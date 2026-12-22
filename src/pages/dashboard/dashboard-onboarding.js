@@ -667,8 +667,8 @@
     nienteInCorso = deps.nienteInCorso;
     chatInCorso = deps.chatInCorso || null;
     allApertura = deps.allApertura;
-    soloRisposteSenzaCrediti = deps.soloRisposteSenzaCrediti;
-    riprovaSenzaCrediti = deps.riprovaSenzaCrediti || null;
+    soloRisposteSenzaChiave = deps.soloRisposteSenzaChiave;
+    riprovaSenzaChiave = deps.riprovaSenzaChiave || null;
     setSuggestions = deps.setSuggestions;
     loadDashboard = deps.loadDashboard;
     rispondi = deps.rispondi || null;
