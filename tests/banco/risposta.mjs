@@ -56,7 +56,14 @@ export async function armaRisposta(ctx, scenario) {
   if (scenario.effetto) e.selettore = scenario.effetto;
   if (!e.attiva && !e.selettore) return null;
   for (const p of new Set([ctx.shell, ctx.pagina])) await p.evaluate(segnaInizio);
-  if (e.nuova) await ctx.app.context().addInitScript(guardia, { inizia: e.nuova, selettore: e.selettore });
+  if (e.nuova) {
+    const che = { inizia: e.nuova, selettore: e.selettore };
+    // Sul contesto vale per le pagine che nasceranno; una scheda a riposo lo fa fallire prima di averle passate tutte,
+    // e la vista già nata che diventerà la pagina del gesto resterebbe senza.
+    const aRiposo = (err) => { if (!/crashed|closed/i.test(String(err?.message))) throw err; };
+    await ctx.app.context().addInitScript(guardia, che).catch(aRiposo);
+    await Promise.all(ctx.app.windows().map((w) => w.addInitScript(guardia, che).catch(aRiposo)));
+  }
   const dove = e.in === '' ? ctx.pagina : e.in ? ctx.app.windows().filter((w) => w.url().startsWith(e.in)) : null;
   // La scheda già pronta nasce prima del gesto: la guarda il suo documento, che disegna solo quando si vede.
   const pronte = e.nuova && e.attiva ? ctx.app.windows().filter((w) => w !== ctx.pagina && w.url().startsWith(e.nuova)) : [];
