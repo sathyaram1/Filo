@@ -228,8 +228,13 @@ function schede(n = 1200) {
 
 test('le schede: tutte una volta, poi le sole cambiate; le scritture del main aggiornano la copia', async () => {
   const s = schede();
-  const S = LG.creaSchede(s.deps);
+  s.carte.delete('c1199');
+  s.carte.set('c1199', { _id: 'c1199', votes: {}, publishedAt: iso(s.deps.adesso() - 1000) });
+  const file = discoRighe(LG.daVecchio);
+  const S = LG.creaSchede({ ...s.deps, disco: file.disco });
   assert.equal((await S.tutte()).length, 1200);
+  await file.scritto();
+  const intero = file.byte();
   assert.equal((await S.tutte()).length, 1200);
   assert.equal(s.letture.tutte, 1, 'la seconda domanda di fila risponde con quello che c\'è');
   s.avanza(60e3);
