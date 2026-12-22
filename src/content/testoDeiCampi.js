@@ -418,7 +418,9 @@
     const campi = [];
     // L'ordine si conta in un giro solo, per radice: un campo alla volta costerebbe un giro della pagina ciascuno.
     const contati = new Map();
-    for (const el of tuttiICampi(document)) {
+    const tutti = tuttiICampi(document);
+    let nomi = null;
+    for (const el of tutti) {
       const tag = el.tagName.toLowerCase();
       const tipo = tipoDi(el);
       let radice = null;
