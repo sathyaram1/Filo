@@ -1156,7 +1156,7 @@ test('aperto un report locale che scrive i numeri con uno script, Filo lo legge 
   }, id);
   await expect.poll(() => app.evaluate(() => globalThis.__avvisi), { timeout: 8_000 }).toContain('Per dopo si salvano solo le pagine web: questa resta aperta');
   expect(await app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).length)).toBe(0);
-  expect(await schedaFile(app, 'vendite.html').then(Boolean).catch(() => false) || await schedeFile(app) > 0, 'la scheda del file resta aperta').toBe(true);
+  expect(await schedeFile(app), 'la scheda del file resta aperta').toBe(1);
   const barra = await barraPage(app);
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
