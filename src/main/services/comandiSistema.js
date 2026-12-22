@@ -302,7 +302,7 @@ const { CS_WLAN } = Wifi;
 // Compilare costa secondi: dentro il lettore della home, che resta acceso, una classe si compila una volta sola. Due
 // sorgenti diversi vogliono quindi due nomi (CS_WLAN_ELENCO).
 const psCompila = (cs) => {
-  const classe = `${/^namespace (\w+)/m.exec(cs)[1]}.${/public static class (\w+)/.exec(cs)[1]}`;
+  const classe = `${/^namespace (\w+)/m.exec(cs)[1]}.${/^  public (?:static )?class (\w+)/m.exec(cs)[1]}`;
   return `try {\nif (-not ('${classe}' -as [type])) {\nAdd-Type -TypeDefinition @'\n${cs}'@\n}\n} catch { Dice 'errore' 'compilazione'; Dice 'dettaglio' $_.Exception.Message; exit 0 }\n`;
 };
 
