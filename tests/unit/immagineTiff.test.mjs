@@ -60,6 +60,34 @@ test('#1266 LZW a 16 bit con predittore e Deflate: la stessa sfumatura, dal ross
   assert.ok(scarto(a.data, b.data) <= 1);
 });
 
+// #1829 — nel thread a parte: gli stessi pixel, ridotti, e il thread principale libero mentre una scansione grande si apre.
+test('#1829 in un thread: una TIFF torna ridotta coi suoi colori, fax compreso, e una rotta torna col perché', async () => {
+  const I = require(join(__dirname, '..', '..', 'src', 'main', 'services', 'tiffIsolato.js'));
+  const [piccola, ridotta, fax, rotta] = await Promise.all([
+    I.leggi(tiffMM(3, 2, (x, y) => [x * 100, y * 200, 7]), 512),
+    I.leggi(tiffMM(40, 20, (x) => (x < 20 ? [250, 10, 20] : [0, 90, 200])), 10),
+    I.leggi(Buffer.from(G4, 'base64'), 512),
+    I.leggi(Buffer.from('non sono una tiff'), 512),
+  ]);
+  assert.deepEqual([...piccola.data], [0, 0, 7, 100, 0, 7, 200, 0, 7, 0, 200, 7, 100, 200, 7, 200, 200, 7]);
+  assert.deepEqual([ridotta.width, ridotta.height, ridotta.channels], [10, 5, 3]);
+  assert.deepEqual([...ridotta.data.subarray(0, 3)], [250, 10, 20]);
+  assert.deepEqual([...ridotta.data.subarray(27, 30)], [0, 90, 200]);
+  assert.deepEqual([fax.width, fax.height, fax.channels], [16, 12, 1]);
+  assert.match(rotta.errore, /TIFF/);
+});
+
+test('#1829 mentre una scansione grande si apre, il thread principale risponde', async () => {
+  const I = require(join(__dirname, '..', '..', 'src', 'main', 'services', 'tiffIsolato.js'));
+  const grande = tiffMM(3000, 2000, () => [200, 100, 50]);
+  let giri = 0;
+  const battito = setInterval(() => { giri += 1; }, 5);
+  const r = await I.leggi(grande, 2048);
+  clearInterval(battito);
+  assert.deepEqual([r.width, r.height], [1500, 1000]);
+  assert.ok(giri >= 3, `il thread principale è rimasto fermo: ${giri} battiti`);
+});
+
 test('#1266 grigi in PackBits e colori a tavolozza si leggono', () => {
   const g = leggi('packbitsGrigio');
   assert.equal(g.channels, 1);
