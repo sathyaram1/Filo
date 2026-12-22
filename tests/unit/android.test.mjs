@@ -104,7 +104,9 @@ test('le librerie: ognuna con la sua impronta, e aapt2 per ogni sistema', () => 
   const v = leggi('android/gradle/verification-metadata.xml');
   assert.match(v, /<verify-metadata>true<\/verify-metadata>/);
   assert.doesNotMatch(v, /<trust /, 'nessuna libreria ammessa senza impronta');
-  const agp = leggiVersioni(leggi('android/gradle/libs.versions.toml')).agp;
+  const { agp, robolectricAndroid } = leggiVersioni(leggi('android/gradle/libs.versions.toml'));
+  // Se manca, android:prepara dice pronto e la prova senza rete si ferma.
+  assert.ok(v.includes(`name="android-all-instrumented" version="${robolectricAndroid}"`), 'l\'archivio di Robolectric è fra le impronte');
   const blocco = v.split('<component ').find((c) => c.includes(`name="aapt2" version="${agp}-`)) || '';
   for (const s of ['linux', 'windows', 'osx']) assert.match(blocco, new RegExp(`-${s}\\.jar">\\s*<sha256 value="[0-9a-f]{64}"`), s);
   assert.match(leggi('android/gradle/wrapper/gradle-wrapper.properties'), /^distributionSha256Sum=[0-9a-f]{64}$/m);
