@@ -1131,6 +1131,8 @@ function registerIpcHandlers() {
   ipcMain.on('anteprima:mostra', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
     if (win) CartaAnteprima.mostra(win, dati);
+    // Fermarsi su una scheda di solito precede il clic: quella a riposo comincia a ricaricarsi da qui.
+    if (win && dati) win._filoTabs?.svegliaPer(dati.id);
   });
   ipcMain.on('anteprima:prepara', (event) => {
     const win = finestraDellaBarra(event.sender);

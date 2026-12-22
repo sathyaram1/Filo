@@ -64,7 +64,8 @@ function seguiCrash(contatori, C) {
   };
   const motivo = (d) => (C.MOTIVI_CRASH.includes(d && d.reason) ? d.reason : 'altro');
   app.on('render-process-gone', (_e, wc, details) => {
-    if (inChiusura || !details || details.reason === 'clean-exit') return;
+    // Una scheda messa a riposo non è un guasto (tabs/riposo.js).
+    if (inChiusura || !details || details.reason === 'clean-exit' || wc._filoRiposa) return;
     const d = doveDi(wc);
     contatori.erroreVisto(`crash:${d.dove}:${motivo(details)}`, { incognito: d.incognito });
   });

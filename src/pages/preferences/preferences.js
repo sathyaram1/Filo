@@ -908,6 +908,8 @@
       case 'tabPreview.ritardoMs': return window.SN_CONST.ritardoAnteprimaSchede({ ritardoMs: $('tabPreviewRitardo').value });
       case 'ctrlTab.modo': return window.SN_CONST.ctrlTab({ modo: $('ctrlTabModo').value }).modo;
       case 'ctrlTab.elencoMs': return window.SN_CONST.ctrlTab({ elencoMs: $('ctrlTabElenco').value }).elencoMs;
+      case 'schedeFerme.attivo': return $('schedeFermeAttivo').checked;
+      case 'schedeFerme.minuti': return window.SN_CONST.schedeFerme({ minuti: $('schedeFermeMinuti').value }).minuti;
       case 'agentStyle': return currentStyleText();
       case 'timerRingtone': return $('timerRingtone').value || SUONERIA_DI_SERIE;
       case 'timerRingtoneVolume': return volumeDa('timerRingtoneVolume');
@@ -1052,6 +1054,8 @@
       case 'tabPreview.ritardoMs': return window.SN_CONST.ritardoAnteprimaSchede(s.tabPreview);
       case 'ctrlTab.modo': return window.SN_CONST.ctrlTab(s.ctrlTab).modo;
       case 'ctrlTab.elencoMs': return window.SN_CONST.ctrlTab(s.ctrlTab).elencoMs;
+      case 'schedeFerme.attivo': return window.SN_CONST.schedeFerme(s.schedeFerme).attivo;
+      case 'schedeFerme.minuti': return window.SN_CONST.schedeFerme(s.schedeFerme).minuti;
       case 'agentStyle': return String(s.agentStyle || '').trim();
       case 'timerRingtone': return s.timerRingtone || SUONERIA_DI_SERIE;
       case 'timerRingtoneVolume': return volumeSalvato(s.timerRingtoneVolume);
@@ -1305,6 +1309,9 @@
     const ct = window.SN_CONST.ctrlTab(settings.ctrlTab);
     if (vuole('ctrlTab.modo')) $('ctrlTabModo').value = ct.modo;
     if (vuole('ctrlTab.elencoMs')) $('ctrlTabElenco').value = String(ct.elencoMs);
+    const sf = window.SN_CONST.schedeFerme(settings.schedeFerme);
+    if (vuole('schedeFerme.attivo')) $('schedeFermeAttivo').checked = sf.attivo;
+    if (vuole('schedeFerme.minuti')) $('schedeFermeMinuti').value = String(sf.minuti);
 
     if (vuole('agentStyle')) {
       $('agentStyleText').value = settings.agentStyle || '';
@@ -2279,6 +2286,7 @@
       for (const o of $('ctrlTabModo').options) o.textContent = scritte[o.value] || o.value;
     }
     $('ctrlTabModo').addEventListener('change', persist);
+    $('schedeFermeAttivo').addEventListener('change', persist);
     $('autoArchiveEnabled').addEventListener('change', persist);
     $('autoArchiveOnClose').addEventListener('change', persist);
     $('autoArchiveIdleHours').addEventListener('change', persist);
@@ -2419,7 +2427,7 @@
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniOsserva({ [chiave]: $(id).value })[chiave]); });
     }
-    for (const id of ['doppioToccoSoglia', 'doppioCtrlSoglia', 'ricercaFiloPausa', 'tabPreviewRitardo', 'ctrlTabElenco']) {
+    for (const id of ['doppioToccoSoglia', 'doppioCtrlSoglia', 'ricercaFiloPausa', 'tabPreviewRitardo', 'ctrlTabElenco', 'schedeFermeMinuti']) {
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(valoreDelCampo(CAMPO_DI[id])); });
     }

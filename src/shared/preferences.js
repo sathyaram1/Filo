@@ -2755,6 +2755,34 @@
       build: (v) => attesaElencoRecenti(v),
     },
 
+    {
+      scrive: ['schedeFerme.attivo'],
+      costo: 1,
+      aiuto: 'true | false (le schede che non guardi da un po\' lasciano la memoria e si ricaricano quando le apri; spento, restano tutte pronte e Filo occupa di più)',
+      keys: ['riposo_schede', 'riposo delle schede', 'riposo delle schede ferme', 'schede a riposo', 'schede ferme', 'sospendi le schede',
+        'sospensione delle schede', 'risparmio di memoria', 'risparmio memoria', 'schedeferme.attivo'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { schedeFerme: { attivo: b } }, label: `Riposo delle schede ferme → ${b ? 'attivo' : 'spento'}` };
+      },
+    },
+    {
+      scrive: ['schedeFerme.minuti'],
+      costo: 1,
+      aiuto: 'minuti 1-1440 (dopo quanto una scheda che non guardi lascia la memoria)',
+      keys: ['minuti_riposo_schede', 'minuti di riposo delle schede', 'minuti prima del riposo delle schede', 'riposo delle schede dopo',
+        'schedeferme.minuti'],
+      build(v) {
+        let n = durataDetta(v, 'min');
+        if (n == null || n.rifiuto) return n;
+        n = Math.round(n);
+        const [min, max] = global.SN_CONST.SCHEDE_FERME_LIMITI.minuti;
+        if (n < min || n > max) return { rifiuto: `i minuti vanno da ${cifre(min)} a ${cifre(max)}, e ${cifre(n)} è fuori` };
+        return { partial: { schedeFerme: { minuti: n } }, label: `Una scheda ferma riposa dopo ${cifre(n)} ${n === 1 ? 'minuto' : 'minuti'}` };
+      },
+    },
+
     // ── #949: le voci che mancavano. In fondo, così una chiave vaga resta di chi la prendeva prima ──
     ...PARAMETRI_COLORE_TAB.map(parametroColoreTab),
     interruttore({

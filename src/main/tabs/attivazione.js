@@ -50,6 +50,8 @@ class AttivazioneSchede {
     if (Number.isFinite(vista)) TempiRisposta.misura('cambio', tab.view.webContents, now - vista, { incognito: this.incognito });
     // Dopo layout(): la pagina si carica con le misure della scheda davanti.
     if (tab._rinviata && !this.codaRiapertura.subito(tab)) this._caricaRinviata(tab);
+    if (tab._riposa) this.sveglia(tab);
+    tab._vistaDavanti = true;
     this._tastieraAllaSchedaAttiva();
     if (tab._listaTimer) this._seguiLista(tab, { ora: true });
     if (cambiata) this._avvisaSchermoPieno();

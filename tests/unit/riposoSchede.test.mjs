@@ -1,0 +1,43 @@
+// Quali schede ferme lasciano la memoria (src/main/tabs/riposo.js): mai le ultime usate, mai le protette, mai a metà.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { daAddormentare, SVEGLIE } = require('../../src/main/tabs/riposo.js');
+require('../../src/shared/constants.js');
+const C = globalThis.SN_CONST;
+
+const ORA = Date.parse('2026-12-22T12:00:00Z');
+const MIN = 60_000;
+const scheda = (id, minutiFa, altro = {}) => ({ id, usata: ORA - minutiFa * MIN, protetta: false, maiVista: false, pronta: true, ...altro });
+const riposa = (schede, minuti = 30) => daAddormentare(schede, { ora: ORA, minuti });
+
+test('riposano le ferme da più del tempo scelto, dalla meno usata', () => {
+  const schede = [scheda('davanti', 0), scheda('a', 5), scheda('b', 10), scheda('c', 31), scheda('d', 300), scheda('e', 29)];
+  assert.deepEqual(riposa(schede), ['d', 'c']);
+  assert.deepEqual(riposa(schede, 20), ['d', 'c', 'e']);
+});
+
+test('le ultime usate restano sveglie anche se ferme da ore', () => {
+  const schede = Array.from({ length: SVEGLIE + 2 }, (_, i) => scheda(`s${i}`, 600 + i));
+  assert.deepEqual(riposa(schede), [`s${SVEGLIE + 1}`, `s${SVEGLIE}`]);
+});
+
+test('una scheda riaperta e mai guardata riposa appena è pronta, non prima', () => {
+  const sveglie = [scheda('x', 0), scheda('y', 1), scheda('z', 2)];
+  assert.deepEqual(riposa([...sveglie, scheda('mai', 3, { maiVista: true })]), ['mai']);
+  assert.deepEqual(riposa([...sveglie, scheda('mai', 3, { maiVista: true, pronta: false })]), []);
+});
+
+test('una scheda protetta non riposa mai, e non toglie il posto a una sveglia', () => {
+  const schede = [scheda('x', 0), scheda('y', 1), scheda('z', 2), scheda('testo', 900, { protetta: true, maiVista: true }), scheda('ferma', 900)];
+  assert.deepEqual(riposa(schede), ['ferma']);
+});
+
+test('l\'impostazione: accesa di serie a 30 minuti, i limiti tengono, un valore illeggibile prende quello di serie', () => {
+  assert.deepEqual(C.schedeFerme(undefined), { attivo: true, minuti: 30 });
+  assert.deepEqual(C.schedeFerme({ attivo: false, minuti: 5000 }), { attivo: false, minuti: 1440 });
+  assert.deepEqual(C.schedeFerme({ minuti: '' }), { attivo: true, minuti: 30 });
+  assert.deepEqual(C.schedeFerme({ minuti: 0 }), { attivo: true, minuti: 1 });
+});

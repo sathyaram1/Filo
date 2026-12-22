@@ -55,6 +55,7 @@ const { EventiSchede } = require('./tabs/eventi');
 const { FinestreDellaPagina } = require('./tabs/finestreDellaPagina');
 const { GuardieSchede } = require('./tabs/guardie');
 const { SessioneSchede } = require('./tabs/sessione');
+const { RiposoSchede } = require('./tabs/riposo');
 
 // #514 — la sessione è condivisa fra finestre e schede, ma "l'ultimo tasto era
 // l'Esc" è della singola scheda: il gestore dei permessi deve poter risalire.
@@ -207,7 +208,7 @@ class TabManager {
     // Ctrl+Tab per uso recente (#2376): il giro fatto tenendo Ctrl, e come lo vuole l'utente.
     this._giroRecenti = SchedeRecenti.giro();
     this._ctrlTab = null;
-    this._readSettings().then((s) => this.impostaCtrlTab(s && s.ctrlTab)).catch(() => {});
+    this._readSettings().then((s) => { this.impostaCtrlTab(s && s.ctrlTab); this.impostaRiposo(s && s.schedeFerme); }).catch(() => {});
     // Ctrl lasciato fuori da Filo non arriva mai: il giro finisce dove era arrivato, come Alt+Tab. Un clic nella fila
     // delle schede o nella pagina durante il giro è una scelta fatta col puntatore: il giro si chiude senza cambiare.
     try {
@@ -223,7 +224,7 @@ class TabManager {
     if (window && typeof window.once === 'function') {
       window.once('closed', () => {
         this.visite.scriviTutte();
-        this.chiudiSessione(); this.anteprime.chiudi(); for (const r of riserveDi(this)) r.spegni(); this.codaRiapertura.chiudi();
+        this.chiudiSessione(); this.anteprime.chiudi(); for (const r of riserveDi(this)) r.spegni(); this.codaRiapertura.chiudi(); this._fineRiposo();
         for (const t of this.tabs) FileDelComputer.revoca(t._fileConcesso);
       });
     }
@@ -399,7 +400,7 @@ function aggancia(Classe, ...moduli) {
     }
   }
 }
-aggancia(TabManager, CorniceSchede, AperturaSchede, ChiusuraSchede, RiaperturaSchede, ProxySchede, RiordinoSchede, AttivazioneSchede, NavigazioneSchede, EventiSchede, FinestreDellaPagina, GuardieSchede, SessioneSchede);
+aggancia(TabManager, CorniceSchede, AperturaSchede, ChiusuraSchede, RiaperturaSchede, ProxySchede, RiordinoSchede, AttivazioneSchede, NavigazioneSchede, EventiSchede, FinestreDellaPagina, GuardieSchede, SessioneSchede, RiposoSchede);
 
 // Installa i blocchi estratti come metodi di TabManager (mixin). Le definizioni
 // vivono in moduli separati per leggibilità; qui li agganciamo al prototype così

@@ -591,6 +591,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
       try { w._filoTabs?.barra?.destro?.impostazioni(merged.pannelloDestro); } catch (_) {}
       try { w._filoTabs?.anteprime?.impostazioni(merged.tabPreview); } catch (_) {}
       try { w._filoTabs?.impostaCtrlTab?.(merged.ctrlTab); } catch (_) {}
+      try { w._filoTabs?.impostaRiposo?.(merged.schedeFerme); } catch (_) {}
     }
   } catch (_) {}
   try { require('./fingerprint').setMode(merged); } catch (_) {}

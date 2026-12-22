@@ -207,6 +207,7 @@ class RiordinoSchede {
   async _ricontrollaModuli() {
     let chiesto = false;
     for (const tab of this.tabs) {
+      if (tab._riposa) continue;
       let frames = [];
       try { frames = tab.view.webContents.mainFrame.framesInSubtree || []; } catch (_) {}
       // Senza l'elenco dei frame non si toglie niente: nel dubbio la scheda resta protetta.
@@ -285,7 +286,7 @@ class RiordinoSchede {
     for (const d of delicate) {
       if (d) ContatoriSicurezza.misura('paginaDelicata', guasto ? 'filtro_guasto' : d, 'riordino_schede', { incognito: !!this.incognito });
     }
-    const estratti = await Promise.all(cands.map((t, i) => (delicate[i] || t._rinviata ? '' : leggiEstratto(t))));
+    const estratti = await Promise.all(cands.map((t, i) => (delicate[i] || t._rinviata ? '' : t._riposa ? String(t.contentExtract || '').slice(0, 800) : leggiEstratto(t))));
     const now = Date.now();
     const minutiDa = (ms) => (Number.isFinite(ms) && ms > 0 ? Math.max(0, Math.round((now - ms) / 60000)) : null);
     const out = [];

@@ -135,13 +135,15 @@ class SessioneSchede {
     const visioni = kept.map((t) => letturaValida(visioneNota(t)) || null);
     // #2086 — il blocco sopravvive al riavvio.
     const bloccate = kept.map((t) => (t.bloccata ? true : null));
+    // Una pagina che parla dal titolo («(2) Posta») resta sveglia anche alla prossima riapertura (tabs/riposo.js).
+    const vive = kept.map((t) => (t._titoloVivo ? true : null));
     // Il capitolo di un indice torna con la cartella dell'indice (#1905.11).
     const basi = kept.map((t) => FileDelComputer.baseDi(t._fileConcesso, t.url));
     // Indietro e Avanti tornano dopo un riavvio (#2886.3).
     const storie = kept.map((t) => this._storiaDaConservare(t));
     let activeIndex = kept.findIndex((t) => t.id === this.activeId);
     if (activeIndex < 0) activeIndex = 0;
-    return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, ...(basi.some(Boolean) ? { basi } : {}),
+    return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, ...(basi.some(Boolean) ? { basi } : {}), ...(vive.some(Boolean) ? { vive } : {}),
       ...(storie.some(Boolean) ? { storie } : {}), activeIndex };
   }
 
@@ -216,6 +218,7 @@ class SessioneSchede {
     const ignote = [];
     const basi = [];
     const storie = [];
+    const vive = [];
     let activeIndex = 0;
     try {
       const saved = await globalThis.SN_STORAGE?.getRaw?.(this._sessionKey(), null);
@@ -249,6 +252,7 @@ class SessioneSchede {
             ignote.push(savedIgnote[i] === true);
             basi.push(typeof savedBasi[i] === 'string' && /^file:/i.test(savedBasi[i]) ? savedBasi[i] : null);
             storie.push(Storia.perConservare(savedStorie[i]));
+            vive.push(Array.isArray(saved.vive) && saved.vive[i] === true);
           }
         });
         if (Number.isInteger(saved.activeIndex)) activeIndex = saved.activeIndex;
@@ -292,6 +296,7 @@ class SessioneSchede {
         nata._letturaSalvata = letture[i];
         nata._mediaSalvata = visioni[i];
         nata._dallaSessione = true;
+        nata._titoloVivo = vive[i];
         nata._arrivo = Arrivo.nuovo(url, { dal: pagine[i] || null, ignota: ignote[i] });
         nata.paginaDal = nata._arrivo.dal;
         nata.paginaIgnota = nata._arrivo.ignota;

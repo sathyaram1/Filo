@@ -471,6 +471,7 @@ class EventiSchede {
         RisposteInAttesa.dimentica(tab);
         try { this.barra.aggiornaNav(); } catch (_) {}
       }
+      if (wc._filoRiposa) return;
       const NE = globalThis.SN_NET_ERROR;
       const reason = (details && details.reason) || '';
       // clean-exit è una chiusura nostra, non un crash.
@@ -504,6 +505,7 @@ class EventiSchede {
     });
 
     // I riquadri si guardano da quando nascono: uno che non finisce mai di caricarsi mostra già il modulo (#813.1).
+    wc.on('did-start-navigation', (details) => { if (details.isMainFrame && !details.isSameDocument) this._sveglio(tab, wc); });
     wc.on('did-start-navigation', (details) => this._sbInizioNavigazione(tab, wc, details));
     wc.on('did-redirect-navigation', (_e, url, _inPagina, principale) => this._sbReindirizzata(tab, url, principale));
     wc.on('did-navigate-in-page', (_e, url, principale) => { if (principale === true && tab.view.webContents === wc) this._sbInPagina(tab, url); });
@@ -564,6 +566,8 @@ class EventiSchede {
       if (tab.view && tab.view.webContents === wc) {
         this.anteprime.caricata(tab);
         this.codaRiapertura.caricata(tab);
+        tab._caricataAlle = Date.now();
+        this._riposaDopoIlCarico(tab);
         if (tab._sessioneVista) { const vista = tab._sessioneVista; tab._sessioneVista = null; vista(); }
         Strade.misura('caricata', tab);
       }
@@ -577,6 +581,7 @@ class EventiSchede {
       try { qui = wc.getURL() || ''; } catch (_) {}
       const title = /^file:/i.test(qui) ? FileDelComputer.titoloDelFile(grezzo, qui) : grezzo;
       if (title && tab.view && tab.view.webContents === wc) tab._titoloInAttesa = false;
+      this._titoloDaDietro(tab, wc, title);
       update({ title: title || tab.title });
       this.visite.titolo(wc, title);
     });
@@ -603,6 +608,8 @@ class EventiSchede {
       // Una pagina senza titolo non lo cambia mai: vale quello del documento nuovo, cioè l'indirizzo, come negli altri browser.
       tab.contentExtract = '';
       tab._letturaTesto = null;
+      tab._caricataAlle = 0;
+      if (origineDi(url) !== origineDi(urlPrima)) tab._titoloVivo = false;
       if (/^https?:\/\//i.test(url || '')) {
         let nuovo = '';
         try { nuovo = wc.getTitle() || ''; } catch (_) {}

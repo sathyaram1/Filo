@@ -165,7 +165,8 @@ class NavigazioneSchede {
   // Sulla vista caduta ogni gesto la fa rinascere verso dove chiede, e la rimessa in piedi, che parte solo se la vista è
   // ancora quella caduta, lo lascia stare (#1868). Indirizzo, Ricarica, Indietro, Avanti ed elenco passano di qui.
   _caduta(tab) {
-    try { return tab.view.webContents.isCrashed(); } catch (_) { return false; }
+    // Una scheda a riposo non è caduta: la vista naviga e riparte da sé (tabs/riposo.js).
+    try { return !tab._riposa && tab.view.webContents.isCrashed(); } catch (_) { return false; }
   }
 
   _passoDallaCaduta(tab, passo) {
@@ -571,6 +572,7 @@ class NavigazioneSchede {
       if (!this.codaRiapertura.subito(tab)) this._caricaRinviata(tab);
       return;
     }
+    if (tab._riposa) { this.sveglia(tab); return; }
     if (this._caduta(tab) && this._passoDallaCaduta(tab, 0)) return;
     // #327 — parità di cammini: ricaricare una scheda che mostra la pagina
     // d'errore deve RITENTARE il sito fallito (come il bottone "Riprova"),
