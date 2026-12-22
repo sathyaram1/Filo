@@ -863,8 +863,7 @@
   // frattempo): una seconda lettura riscriverebbe le modifiche non ancora salvate.
   let letta = false;
   function aMostra() {
-    // Chi ha servito si rilegge a ogni ritorno sulla scheda: non tocca le modifiche, e le richieste nuove arrivano.
-    if (letta && $('sec-denied').hidden) { if (!$('editor').hidden) servito.caricaServito(); return; }
+    if (letta && $('sec-denied').hidden) return;
     letta = true;
     load().catch((e) => { letta = false; console.error('[manage/predefiniti] lettura fallita', e); });
   }
