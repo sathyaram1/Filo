@@ -8,7 +8,7 @@ for (const [come, rifiuta] of [
   ['una pagina', (res) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<html><body>Scarica dalla nostra pagina</body></html>'); }],
   ['un rimando alla sua pagina', (res) => { res.writeHead(302, { Location: '/pagina' }); res.end(); }],
 ]) {
-  test(`r3 sito che senza la provenienza risponde con ${come}: «Riprova» porta il file`, async ({ shell, openTab }) => {
+  test(`r2 sito che senza la provenienza risponde con ${come}: «Riprova» porta il file`, async ({ shell, openTab }) => {
     test.setTimeout(90_000);
     let base = '';
     let aperto = false;
