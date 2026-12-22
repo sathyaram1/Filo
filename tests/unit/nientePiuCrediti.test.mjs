@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const CREDITI = /(?<![\w\-="'.#[/])crediti(?![\w\-:])/i;
+const CREDITI = /(?<![\w\-="'.#[/])crediti(?![\w\-])/i;
 
 const FUORI = new Set([
   'src/shared/patchNotes.js',
