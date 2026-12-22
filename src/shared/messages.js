@@ -779,6 +779,8 @@
     DEFAULT_MODELS_PUBLIC: 'default_models_public',
     // Broadcast alle pagine filo:// quando la config condivisa letta in sottofondo è cambiata (#1094): si richiede la PUBLIC.
     DEFAULT_MODELS_CHANGED: 'default_models_changed',
+    // Il classificatore della corsia veloce in uso, come lo nomina la pagina sulla privacy. → { ok, nome }
+    CORSIA_NOME_IN_USO: 'corsia_nome_in_uso',
     // Config «modelli di supporto» (admin-only): un campo per slot, valore = stringa catena, più
     // `judgeRegistry`. La chiave OpenRouter dei giudici è separata: GET dice solo se c'è.
     SUPPORT_MODELS_GET: 'support_models_get',      // → { ok, models } | { ok:false, error }
