@@ -1952,6 +1952,7 @@
   const SPIEGA = {
     inizio: INIZIO_SPIEGAZIONE, misura: MISURA, tempo: TEMPO, descrive: DESCRIVE, nonValore: NON_VALORE, stato: STATO, discorso: STATO_NEL_DISCORSO,
     numero: NUMERO, interruttore: INTERRUTTORE, proprieta: PROPRIETA, codice: CODICE_SORGENTE, chiave: PAROLA_CHIAVE_SOLA,
+    tipo: NOME_DI_TIPO, titoloDiRequisito: global.SN_SPIEGA_PASSWORD.titoloDiRequisito,
   };
   global.SN_PAVIMENTO = {
     SEGNAPOSTO, trova, oscura, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, ETICHETTE: ETICHETTA_NUDA, NOMI_CVV, CVV_ALTRE_LINGUE, NOMI_DEL_PIN,
