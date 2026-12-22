@@ -62,7 +62,7 @@ async function passato(f) {
   await scrivi('vecchia', 'user', 'sono geometra, mi serve una formula per i vani di un computo', 60);
   await scrivi('vecchia', 'filo', 'Ecco: =SOMMA(A1:A9), da geometra ti torna utile.', 59);
   await azione(f, 50, 'vecchia', 'Luca è geometra');
-  await pagina(f, 45, 'Visura catasto');
+  await pagina(f, 45, 'catasto.example');
 }
 
 test('l’intervista rifatta non ha davanti né le altre chat né le cose successe prima o altrove', async () => {
