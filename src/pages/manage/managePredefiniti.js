@@ -742,7 +742,6 @@
     $('sec-denied').hidden = true;
     $('editor').hidden = false;
     applyConfig(res.config || {});
-    servito.caricaServito();
     window.SN_PREDEFINITI_CAMBI?.carica();
   }
 
