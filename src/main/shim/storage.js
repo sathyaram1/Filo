@@ -205,9 +205,9 @@ const INCOGNITO_READABLE = new Set([
   'filo_carte_home', 'filo_barra_siti',
 ]);
 
-// I conti di Filo (spesa del mese contro il limite, saldo dei crediti) valgono per tutte le finestre: in incognito si
-// leggono e si scrivono sul disco come fuori, se no il limite di spesa lì dentro non esiste (#591). Sono totali, non navigazione.
-const INCOGNITO_SHARED = new Set(['costs', 'credits']);
+// La spesa del mese contro il limite vale per tutte le finestre: in incognito si legge e si scrive sul disco come
+// fuori, se no il limite di spesa lì dentro non esiste (#591). Sono totali, non navigazione.
+const INCOGNITO_SHARED = new Set(['costs']);
 
 // Di queste chiavi l'incognito vede un segno, mai il contenuto. L'intervista in incognito non si apre: quello che vi si
 // dice sparisce alla chiusura, e ricomincerebbe a ogni finestra (#2578, #2650). Chi non è accolto lo accoglie la normale.
