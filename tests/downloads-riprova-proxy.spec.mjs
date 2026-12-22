@@ -151,7 +151,7 @@ test('in incognito, a scheda chiusa, «Ri-scarica» esce dal paese della riga da
 test('il paese di prima non è più disponibile: «Riprova» e «Ri-scarica» non portano niente al sito, la riga resta com’era e si legge perché', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await conSito(app, 'finito.pdf', 'subito', async ({ sito }) => {
-    const altro = await sitoDelFile('fermato.pdf', 'lento');
+    const altro = await sitoDelFile('fermato.pdf', 'occupato');
     try {
       const schede = [];
       for (const [s, nome, stato] of [[sito, 'finito.pdf', 'completed'], [altro, 'fermato.pdf', 'cancelled']]) {
