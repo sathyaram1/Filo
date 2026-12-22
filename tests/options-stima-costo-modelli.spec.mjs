@@ -72,9 +72,9 @@ test('Opzioni: ogni modello ha il suo costo in dollari, e un modello grande per 
 
   const chat = cellaDi(page, CHAT);
   const costo = chat.locator('.sn-chain-cost').first();
-  // DeepSeek V4 Pro: (16.000 × 0,4 + 900 × 0,8) milionesimi di dollaro, in crediti locali.
-  await expect(costo).toHaveText('≈ 8,2 crediti', { timeout: 8_000 });
-  await expect(costo).toHaveAttribute('title', /^Circa 8,2 crediti per messaggio, dal listino di OpenRouter/);
+  // DeepSeek V4 Pro: (16.000 × 0,4 + 900 × 0,8) milionesimi di dollaro.
+  await expect(costo).toHaveText('≈ 0,0071 $', { timeout: 8_000 });
+  await expect(costo).toHaveAttribute('title', /^Circa 0,0071 \$ per messaggio, dal listino di OpenRouter/);
   await expect(chat.locator('.sn-chain-costo')).toBeHidden();
 
   // Ogni modello di ogni funzione ha la sua riga: una cifra, o perché non c'è.
