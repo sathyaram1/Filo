@@ -80,7 +80,7 @@ test("la finestra di Filo si riconosce nella barra delle applicazioni", () => {
   // Senza `StartupWMClass` la finestra aperta non viene associata all'icona da
   // cui è partita: nella barra compaiono due voci, una col nome giusto e una
   // generica. È il difetto Linux più visibile e costa una riga.
-  assert.ok(pkg.build.linux.desktop?.StartupWMClass,
+  assert.equal(pkg.build.linux.desktop?.entry?.StartupWMClass, 'Filo',
     'sparito StartupWMClass: su Linux la finestra non si aggancia più alla sua icona nella barra');
   assert.ok(pkg.build.linux.category,
     'sparita la categoria: senza, Filo non compare fra le applicazioni del menu di sistema');
