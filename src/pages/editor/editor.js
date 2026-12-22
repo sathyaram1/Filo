@@ -2208,7 +2208,7 @@
         sel.addRange(r);
         document.execCommand('delete');
         // Con la freccia dentro, formatBlock spezza il titolo e il cursore finisce nel blocco dopo: la rimette onDocInput.
-        docEl.querySelectorAll('.ed-collapse-toggle').forEach((b) => { if (b.parentNode === bloccoAlCursore()) b.remove(); });
+        bloccoAlCursore()?.querySelectorAll('.ed-collapse-toggle').forEach((b) => b.remove());
         fn();
         return true;
       }
