@@ -4,7 +4,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { home } from './helpers/chatFinta.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 import { paginaDellaScheda } from './helpers/schede.mjs';
 
