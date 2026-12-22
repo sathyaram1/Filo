@@ -305,6 +305,8 @@ module.exports = function register(on, ctx) {
       onReasoning: (testo) => {
         if (!testo || controller.signal.aborted) return;
         diretta.ragionamento += String(testo);
+        // #536 — trattenuto finché il guardiano non l'ha guardato con la risposta: arriva intero insieme a lei.
+        if (diretta.trattieni) return;
         try { dest.send('filo:broadcast', { type: MSG.AIUTO_RAGIONAMENTO, turno: msg.turno, testo: String(testo) }); } catch (_) {}
       },
       fine: () => { if (turniAiuto.get(chiave) === controller) turniAiuto.delete(chiave); },
