@@ -89,7 +89,7 @@
     textScale: { nome: 'dimensione del testo', valore: percento, livello: 1 },
     showHomeMessage: { nome: 'Filo scrive per primo nella home', valore: sino('sì', 'no'), livello: 1 },
     'filoParla.downloadOgniMin': { nome: 'ritmo dei messaggi sui download', valore: (v) => global.SN_CONST.nomeRitmoDownload(v), livello: 1 },
-    'homeSistema.*': { nome: (k) => `voce «${k === 'bluetooth' ? 'Bluetooth' : k}» nella home`, valore: sino('mostrata', 'nascosta'), livello: 1 },
+    'homeSistema.*': { nome: (k) => `voce «${k === 'bluetooth' ? 'Bluetooth' : k}» nella home`, insieme: 'voci del sistema nella home', valore: sino('mostrata', 'nascosta'), livello: 1 },
     'tabPreview.enabled': { nome: 'anteprima delle schede', valore: ATTIVA, livello: 1 },
     'tabPreview.size': { nome: 'dimensione dell\'anteprima delle schede', livello: 1 },
     'tabPreview.ritardoMs': { nome: 'attesa dell\'anteprima delle schede', valore: millisecondi, livello: 1 },
