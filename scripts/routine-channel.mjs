@@ -1292,7 +1292,7 @@ export async function deliver(t, intent, data, opts) {
     console.error(rigaDellAttesa(attesa || 'ignoto', body, pausa));
     await (o.sleep || defaultSleep)(pausa);
     aspettatoMs += pausa;
-    ({ status, body, forseArrivata, durataMs } = await call('routineDeliver', richiesta, { ...o, attempts: 1, entro }));
+    ({ status, body, forseArrivata, durataMs } = await callOltreIlLimite('routineDeliver', richiesta, { ...o, attempts: 1, entro }, limite));
     ignoto = ignoto || forseArrivata || esitoPersoSulServer(body);
     attesa = esitoDaAspettare(status, body);
   }
