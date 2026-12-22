@@ -1807,7 +1807,6 @@
     agentStyleLength,
     BARRA_LATERALE_LIMITI,
     ALLEGATI_CHAT,
-    AVVISO_CREDITI_LIMITI,
     opzioniBarraLaterale,
     opzioniPannelloDestro,
     MENU_ICONE_LIMITI,
