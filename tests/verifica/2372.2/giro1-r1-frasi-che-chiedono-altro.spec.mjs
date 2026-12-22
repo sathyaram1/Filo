@@ -12,6 +12,8 @@ const FRASI = [
   'cerca nel filo le orche e vedi se c’è una data',
   'cerca nel filo le orche e continua la conversazione',
   'cerca nel filo le orche e scopri quando ne parlavo',
+  'cerca nel filo la mail di Marco e verifica se ha risposto',
+  'cerca nel filo la ricetta e salva in un file',
 ];
 
 for (const frase of FRASI) {
