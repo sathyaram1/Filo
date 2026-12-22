@@ -19,7 +19,7 @@ function mondo(n = 2000) {
   const docs = new Map();
   for (let i = 0; i < n; i += 1) docs.set(`d${i}`, { _id: `d${i}`, name: `n${i}`, _updateTime: iso(ora - 86400e3), updatedAt: iso(ora - 86400e3) });
   const letture = { tutti: 0, documenti: 0, cambiati: 0, conti: 0 };
-  let disco = null;
+  const file = discoRighe(LG.daVecchio);
   const deps = {
     adesso: () => ora,
     leggiTutti: async ({ fields }) => {
