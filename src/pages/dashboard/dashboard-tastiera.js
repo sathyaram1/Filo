@@ -20,12 +20,8 @@
     }
     return false;
   }
-  function scrivibile(n) {
-    if (!n || n.nodeType !== 1) return false;
-    if (n.isContentEditable) return true;
-    const t = n.tagName;
-    return t === 'TEXTAREA' || t === 'SELECT' || (t === 'INPUT' && !['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'color', 'file', 'image'].includes(n.type));
-  }
+  // Cos'è un campo di testo lo dice solo campoTesto.js. Un elenco a tendina non lo è, ma le lettere le usa per scegliere.
+  const tieneLeLettere = (n) => global.SN_CAMPO_TESTO.campoDiTesto(n) || n.tagName === 'SELECT';
   const libero = (a) => !a || a === document.body || a === document.documentElement;
   const selezione = () => { const s = document.getSelection(); return !!s && !s.isCollapsed; };
   const campoDi = () => (d.campo && d.campo()) || d.input;
