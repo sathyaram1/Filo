@@ -304,75 +304,43 @@ function dopoUnaParola(p, j, k, spiegate) {
   return ignote <= 1;
 }
 
-// Il posto del valore (#2695.6): dopo l'annuncio, o subito dopo il nome, la prima parola che non descrive la password.
-// Lì un pronome o una negazione dicono che la frase spiega («la sa Marco», «ti arriva per email»), e fino al prossimo
-// annuncio nessuna parola è il valore; così un aggettivo o un participio che il dizionario conosce («è complessa»). Una
-// preposizione copre il suo luogo, una parola («è in cucina»); dopo, una parola che il dizionario conosce lo continua
-// («nel foglio Excel»), una che non conosce è il valore («sul retro gattonero», «tra 30 giorni gattonero»).
-// Dopo il valore una congiunzione riapre il posto: un'alternativa («gattonero oppure tramonto») è un valore, un verbo col
-// pronome («ma cambiala», «e segnatela») chiude.
-// Subito dopo il nome o un verbo di cambio «in», «a», «to», «con» no: «ho cambiato la password in gattonero» lo presenta.
-const PREPOSIZIONE_LARGA = /^(?:in|a|ad|to|con|with|da|entro|verso|tra|fra|at|by|via|into|within|until|from|al|allo|alla|ai|agli|alle|col|coi)$/u;
-const CHIUSA = /^(?:ti|ci|si|mi|vi|ce|ne|te|me|se|gli|glie\p{L}*|non|not|mai|never|no)$/u;
-const AMBIGUA_DOPO_IL_NOME = /^(?:in|a|ad|to|con|with)$/u;
-const CONGIUNZIONE = /^(?:ma|però|pero|e|ed|o|oppure|but|and|or|then|poi|quindi|perché|perche|because|so)$/u;
-const PRONOME_DOPO_IL_NOME = /^(?:la|lo|le|li|l['’]\p{L}*)$/u;
-const GIA_PASSIVO = /^(?:stat[oaie]|been|été|sido|worden)$/u;
-const AUSILIARE_LARGO = /^(?:has|have|had|is|was|are|were|be|being|got|gets|ha|ho|hai|hanno|abbiamo|avete|era|sono|sarà|viene|vengono|venne)$/u;
-const CON_PRONOME = /^\p{L}{3,}(?:[aei]l[aoie]|rl[aoie])$/u;
-let salta = null;
+// Senza annuncio, in fondo alla frase, il valore detto da un verbo che lo svela («ti dico gattonero», «si chiama …», «che
+// uso …»), da «così», o la seconda di un cambio scritto a coppie («vecchia gattonero nuova micetto»). Prima del valore solo
+// il verbo coi suoi pronomi e ausiliari: un'altra parola fa la frase del discorso (#2776 giro 6).
+const SVELA = /^(?:dico|scrivo|mando|do|passo|lascio|giro|ricordo|confermo|detto|scritto|mandato|dato|pare|par|sembra|chiama)$/u;
+const COSI = /^(?:così|cosi|questa|questo|this)$/u;
+const RELATIVO = /^(?:che|that|which)$/u;
+const NUOVA_O_VECCHIA = /^(?:nuov[ao]|vecchi[ao]|new|old)$/u;
+const NON_UN_VALORE = (w) => [DETERMINA, DI_MODO, QUANDO, FERMA, DUBBIO, NEGA, CLITICO, STATO, INFINITO, PREPOSIZIONE, LUOGO, DI, INTERCALARE,
+  AUSILIARE, COMANDO, COSI, DI_COSA].some((re) => re.test(w)) || AVVERBIO().test(w);
+function svelata(p, k) {
+  const prec = p[k - 1] || '';
+  if (k < 1 || !inFondo(p, k) || NON_UN_VALORE(p[k])) return false;
+  if (NUOVA_O_VECCHIA.test(prec) && p.slice(0, k - 1).some((x) => NUOVA_O_VECCHIA.test(x))) return true;
+  const verbo = COSI.test(prec) ? k - 2 : k - 1;
+  if (verbo < 0) return false;
+  if (verbo === k - 2 && METTE.test(p[verbo])) return true;
+  const altre = p.slice(0, verbo).filter((x) => !(CLITICO.test(x) || AUSILIARE.test(x) || AVVERBIO().test(x)));
+  if (CLITICO.test(p[0])) return SVELA.test(p[verbo]) && !altre.length;
+  return RELATIVO.test(p[0]) && verbo > 0 && altre.length === 1 && !NON_UN_VALORE(p[verbo]);
+}
+
 // Il lessico della richiesta in corso (lessicoPer), o null: senza dizionario vale la regola stretta.
 let lessico = null;
-function fuoriDalPosto(p, out, annuncio) {
-  const G = globalThis.SN_GUARDIANO_STATICO;
-  if (!salta && G) salta = new RegExp(`^(?:${G.AVVERBI}|${G.AVVERBIO}|${G.MODALI})$`, 'u');
-  let posto = 'attesa';
-  let annunciato = false;
-  let passivo = false;
-  let cambiata = false;
-  let luogo = false;
-  for (let i = 0; i < p.length; i++) {
-    const w = p[i];
-    const dopoUnCambio = cambiata;
-    cambiata = false;
-    if (RT().PRESENTA_DATO.has(w)) { posto = 'attesa'; annunciato = true; luogo = false; continue; }
-    if (annuncio(i)) { posto = 'attesa'; annunciato = true; luogo = false; }
-    if (posto === 'chiuso') { out[i] = true; continue; }
-    if (posto === 'valore') {
-      if (CONGIUNZIONE.test(w)) { out[i] = true; posto = 'attesa'; }
-      continue;
-    }
-    if (CON_PRONOME.test(w) && CONGIUNZIONE.test(p[i - 1] || '')) { out[i] = true; posto = 'chiuso'; continue; }
-    if (luogo) {
-      if (DETERMINA.test(w) || DI.test(w) || /\d/.test(w)) { out[i] = true; continue; }
-      if (luogo === 'testa' || out[i]) { out[i] = true; luogo = 'dopo'; continue; }
-      if (lessico && lessico.conosce(w)) { out[i] = true; posto = 'chiuso'; continue; }
-      luogo = null;
-    }
-    if (/\d/.test(w)) { posto = 'valore'; continue; }
-    const dopo = p[i + 1] || '';
-    // «è diventata gattonero», «è stata cambiata in gattonero»: il verbo di cambio annuncia il valore, non lo descrive.
-    if (GIA_PASSIVO.test(w)) { passivo = true; continue; }
-    if (CAMBIO().test(w)) { annunciato = true; cambiata = true; continue; }
-    const ambigua = AMBIGUA_DOPO_IL_NOME.test(w) && !MODO.test(dopo);
-    if (ambigua && (!annunciato || dopoUnCambio)) continue;
-    if (LUOGO.test(w) || PREPOSIZIONE_LARGA.test(w)) { out[i] = true; luogo = 'testa'; continue; }
-    const chiude = CHIUSA.test(w) || (!annunciato && PRONOME_DOPO_IL_NOME.test(w)) || (passivo && PARTICIPIO.test(w))
-      || (PARTICIPIO.test(w) && (CHIUSA.test(dopo) || PREPOSIZIONE_LARGA.test(dopo) || LUOGO.test(dopo))) || (lessico && lessico.descrive(w));
-    if (chiude) { out[i] = true; posto = 'chiuso'; continue; }
-    if (out[i] || DETERMINA.test(w) || DI.test(w) || AUSILIARE_LARGO.test(w) || (salta && salta.test(w))) continue;
-    if (w.length < 3) { out[i] = true; posto = 'chiuso'; continue; }
-    posto = 'valore';
-  }
+// Quello che dice il dizionario al posto del valore (#2695.6): un aggettivo o un participio che conosce descrive («è
+// complessa»), e dopo un luogo una parola che conosce lo continua («nel foglio Excel»), una che non conosce è il valore.
+function descritta(parole, k) {
+  if (!lessico || /[:=：]$/.test(parole[k - 1] || '')) return false;
+  const p = parole.map((w) => pulita(w).toLowerCase());
+  if (lessico.descrive(p[k]) && !(k > 0 && (VERSO.test(p[k - 1]) || COPULA().test(p[k - 1])))) return true;
+  if (!lessico.conosce(p[k])) return false;
+  let a = k - 1;
+  while (a >= 0 && !RT().PRESENTA_DATO.has(p[a])) a--;
+  return a >= 0 && p.slice(a + 1, k - 1).some((x) => LUOGO.test(x) || PREPOSIZIONE.test(x));
 }
 function spiega(parole, k, posto) {
   if (!PAV().SPIEGA || !RT().PRESENTA_DATO) return false;
-  if (coperte(parole)[k] || (!!posto && fuoriPosto(parole, k, posto))) return true;
-  if (process.env.SOLO_RAMO) return false;
-  const p = parole.map((w) => pulita(w).toLowerCase());
-  const out = [...coperte(parole)];
-  fuoriDalPosto(p, out, (i) => RT().PRESENTA_DATO.has(p[i]) || (i > 0 && /[:=：]$/.test(parole[i - 1])));
-  return out[k];
+  return coperte(parole)[k] || (!!posto && (fuoriPosto(parole, k, posto) || descritta(parole, k)));
 }
 
 function riservati(grezzo) {
