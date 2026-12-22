@@ -893,6 +893,8 @@
       const v = cifreDelCodice(tipo, grezzo);
       return v ? { valore: v, regola: tipo, inizio: inizio + testo(grezzo).indexOf(v) } : null;
     }
+    // Solo la nota fra parentesi: senza, «Da Vinci 1452» comincia come una spiegazione ed è una password.
+    if (/^\s*\([^()]*\)\s*$/.test(testo(grezzo)) && cellaCheSpiega('', grezzo)) return null;
     const v = valorePassword(grezzo, { forma });
     return v ? alPosto(v, inizio, grezzo) : null;
   }
