@@ -274,7 +274,8 @@ test('#2148.1: il primo lavoro di un allarme riceve dal server il commit su cui 
 });
 
 test('#2233: un fuso riaperto da una risposta porta a chi lavora la fusione che lo chiude ancora, e il ruolo dice quando', async () => {
-  const { buildPayload: dal } = await import('../../scripts/dispatch.mjs');
+  const { buildPayload, serverCtx } = await import('../../scripts/dispatch.mjs');
+  const dal = (b, payload) => buildPayload(b, serverCtx(b, { payload: { feedback: { text: 't' }, ...payload } }));
   const { readRoleInstructions } = await import('../../scripts/lib/dispatch-payload.mjs');
   const fusoRiaperto = { domanda: 'D-262', fusione: 'c'.repeat(40) };
   const nuovo = { role: 'new-work', id: 'x', num: '#50' };
