@@ -201,6 +201,7 @@ function creaSchede({
 
   async function cambiate() {
     let since = stato.segnalibro;
+    const toccate = [];
     for (let p = 0; p < pagineMax; p += 1) {
       // eslint-disable-next-line no-await-in-loop
       const r = await leggiCambiate({ since });
