@@ -2527,34 +2527,21 @@
       inserisci(frammento(tag, { coda: true }));
       return;
     }
-    // Il blocco resterebbe vuoto: un carattere invisibile, piantato fuori dall'annulla, gli tiene il posto finché l'HTML
-    // non è entrato, poi se ne va (#1697.2). Sta in fondo al suo testo, così toglierlo non sposta niente di quello che
-    // l'annulla ricorda.
+    // Il blocco resterebbe vuoto: un carattere invisibile, in un paragrafo suo piantato prima e fuori dall'annulla, gli
+    // tiene il posto finché l'HTML non è entrato, poi se ne va (#1697.2). Il segno di «a capo» davanti stacca la prima
+    // riga da quel paragrafo.
     const z = document.createTextNode(ANCORA);
     ancorePiantate = true;
-    if (tag === 'blockquote' || /^h/.test(tag)) {
-      // Titolo e citazione non accolgono un paragrafo in coda: l'ancora sta in un paragrafo suo, prima, che poi si toglie.
-      const suo = document.createElement('p');
-      suo.appendChild(z);
-      blocco.parentNode.insertBefore(suo, blocco);
-      r.setStart(z, 1);
-      scegli(r);
-      inserisci(frammento(tag));
-      if (suo.isConnected && !suo.textContent.split(ANCORA).join('') && !suo.querySelector('img')) suo.remove();
-    } else {
-      const fine = r.cloneRange();
-      fine.collapse(false);
-      fine.insertNode(z);
-      r.setEndBefore(z);
-      scegli(r);
-      inserisci(frammento(tag, { coda: true }));
-    }
-    // Chrome travasa l'ancora nell'ultima riga e tiene il suo nodo per l'annulla, che lo rimetterebbe pieno.
+    const suo = document.createElement('p');
+    suo.appendChild(z);
+    blocco.parentNode.insertBefore(suo, blocco);
+    r.setStart(z, 1);
+    scegli(r);
+    inserisci(A_CAPO + frammento(tag));
+    if (suo.isConnected && !suo.textContent.split(ANCORA).join('') && !suo.querySelector('img')) suo.remove();
+    // Chrome tiene il nodo dell'ancora per l'annulla, che lo rimetterebbe pieno.
     if (!z.isConnected) z.data = '';
     togliAncore();
-    // L'ultima riga incollata era vuota ed è rimasto il blocco dell'ancora: senza segnaposto sarebbe alto zero.
-    const vuoto = z.isConnected && bloccoDi(z);
-    if (vuoto && !vuoto.textContent && !vuoto.querySelector('br, img')) vuoto.appendChild(document.createElement('br'));
   }
   // L'ancora che un annulla o un ripeti rimettono nel foglio se ne va al primo input. Solo in coda al suo nodo: lì
   // toglierla non sposta niente di quello che l'annulla ricorda.
