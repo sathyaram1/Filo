@@ -5287,7 +5287,7 @@
   window.__mgTest.loadWorkerLog = loadWorkerLog;
   window.__mgTest.renderChannelLog = renderChannelLog;
   // Rilettura via IPC dopo lo stub (in test non c'è né sessione proprietario né server).
-  window.__mgTest.loadMergeApprovals = FUSIONI.loadMergeApprovals;
+  window.__mgTest.loadMergeApprovals = async (...a) => { const r = await FUSIONI.loadMergeApprovals(...a); ridisegnaSeInArrivo(); return r; };
   // Quale forma è aperta e quali richieste di fusione la pagina ha in mano (per gli spec).
   window.__mgTest.openSidebarLivello = LIVELLI.openSidebarLivello;
   window.__mgTest.livelloAperto = () => livelloAperto;
