@@ -1,4 +1,4 @@
-// Un file di codice di src/ o di scripts/ non supera le 2.000 righe, salvo quelli che le superavano quando la regola è
+// Un file di codice di src/ o di scripts/, o un .kt di android/, non supera le 2.000 righe, salvo quelli che le superavano quando la regola è
 // nata (#3036, SPEC-FILA § 5.2): quell'elenco può solo accorciarsi. La regola per chi scrive (1.000 righe) sta in CLAUDE.md.
 
 import '../helpers/senzaSessione.mjs';
