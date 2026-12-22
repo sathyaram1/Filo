@@ -1593,8 +1593,8 @@ nella conversazione e il lavoro che la riceve diventa riservato, ma lo
 riprende una routine normale, che riceve la nota intera: la routine dei
 riservati non lavora feedback, e un feedback cambiato da un biglietto
 riservato rientra nel limite accettato dall'owner (§ 5.1). Feedback,
-domande, compiti e il perché di una sveglia nascono riservati; le novità riscritte, che
-arrivano a tutti gli utenti, da lì si rifiutano. La sua domanda di fine turno
+domande, compiti e il perché di una sveglia nascono riservati; le novità, che
+arrivano a tutti gli utenti, le riscrive un compito fuori di lì (§ 5.2, `novita`). La sua domanda di fine turno
 la stampa il rilascio, a ramo spedito, e chi la riceve prende lì il segno
 riservato; lo sporco solo se lui non è più fidato (D-343, #2769: un dato
 privato nella domanda lo possono leggere i lavori dopo nello stesso
