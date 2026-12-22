@@ -4,7 +4,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { sitoOccupato, proxySenzaPassword, elenco, riga, impostaFornitore, conLaScheda, dallaFrancia, riprova, riscarica } from './aiuti.mjs';
 
 for (const azione of ['Riprova', 'Ri-scarica']) {
-  test(`r2 file dietro un accesso, scheda da un altro paese chiusa: «${azione}» porta il file`, async ({ app, shell, openTab }) => {
+  test(`r1 file dietro un accesso, scheda da un altro paese chiusa: «${azione}» porta il file`, async ({ app, shell, openTab }) => {
     test.setTimeout(120_000);
     const proxy = await proxySenzaPassword();
     const gia = azione === 'Ri-scarica';
