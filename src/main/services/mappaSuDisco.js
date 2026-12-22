@@ -5,13 +5,10 @@
 
 const fsp = require('node:fs/promises');
 const fs = require('node:fs');
-const Disco = require('./scritturaAtomica');
+const Righe = require('./righeSuDisco');
 
-const riga = (o) => `${JSON.stringify(o)}\n`;
+const { riga } = Righe;
 const byte = (s) => Buffer.byteLength(s, 'utf8');
-const cedi = () => new Promise((r) => setImmediate(r));
-// Ogni tante righe lette si lascia girare il resto del processo: un file di decine di MB non ferma schede e menu.
-const RIGHE_PER_TURNO = 500;
 
 /**
  * Righe: `{k, v}` mette, `{x: [k…]}` toglie, `{u: {k: campi}}` aggiorna dei campi (l'ultimo uso). `file: null` tiene
