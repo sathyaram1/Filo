@@ -14,7 +14,7 @@ import { aspettaChe } from '../helpers/attese.mjs';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 for (const f of ['constants', 'tasti', 'modelUsage', 'capabilities', 'actionLevels', 'autonomia', 'onboarding', 'cambi',
-  'contatoriGiornalieri', 'contatoriSicurezza', 'contatoriServizio', 'wallet', 'chatErrors', 'creditiAvviso', 'autoFeedback', 'codaAdattiva']) {
+  'contatoriGiornalieri', 'contatoriSicurezza', 'contatoriServizio', 'wallet', 'chatErrors', 'autoFeedback', 'codaAdattiva']) {
   require(join(ROOT, 'src', 'shared', `${f}.js`));
 }
 require(join(ROOT, 'src', 'main', 'services', 'providers', 'openrouter.js'));
