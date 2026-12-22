@@ -105,6 +105,7 @@ let modale = null;
 const MODALE = { test: (w) => (modale || (modale = new RegExp(`^(?:${GUARDIANO().MODALI})$`, 'iu'))).test(w) };
 const INFINITO = /^\p{L}{2,}(?:are|ere|ire)$/u;
 const PASSIVO = /^(?:viene|vengono|verrà|veniva|va|vanno|andrà|stat[aoie]|was|were|been|got|gets|getting|being)$/u;
+const PARTICIPIO_IRREGOLARE = /^(?:scelt|mess|pres|pers|tolt|rimoss|decis|trasmess|lett|rott|chius|vist|espost|spes|compres|scopert)[aoie]$/u;
 const PARTICIPIO = /^(?:\p{L}{3,}(?:at|it|ut)[aoie]|\p{L}{3,}ed)$/u;
 // Il codice: dopo «=» la parola chiave di un'espressione (l'elenco del pavimento), e un confronto non assegna niente.
 const PAROLA_DI_CODICE = { test: (w) => PAV().SPIEGA.chiave.test(w) };
