@@ -57,9 +57,9 @@
     const giorni = Array.isArray(c.giorni) ? c.giorni : null;
     if (!giorni || !giorni.length) return no('giorni_mancanti', 'la cadenza ha almeno un giorno');
     if (giorni.some((g) => !Number.isInteger(g) || g < 0 || g > 6)) return no('giorni_non_validi', 'i giorni vanno da 0 (domenica) a 6 (sabato)');
-    const ora = testo(c.ora).trim();
-    if (!ORA_RE.test(ora)) return no('ora_non_valida', 'l’ora è nella forma 06:30, in ora italiana');
-    return { ok: true, cadenza: { giorni: Array.from(new Set(giorni)).sort((a, b) => a - b), ora } };
+    const ore = oreDi(c.ora);
+    if (!ore.length) return no('ora_non_valida', 'l’ora è nella forma 06:30, in ora italiana; più ore si separano con la virgola');
+    return { ok: true, cadenza: { giorni: Array.from(new Set(giorni)).sort((a, b) => a - b), ora: ore.join(', ') } };
   }
 
   /** La prossima istanza dopo `dopoMs`, strettamente dopo; 0 se la cadenza non vale. */
