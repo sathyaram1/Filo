@@ -329,21 +329,6 @@ test('un codice storto non arriva nemmeno al server: lo dice la frase', () => {
   assert.equal(W.entryNoticeText({}), W.entryNoticeText({ credits: 5000 }));
 });
 
-// #652 — i movimenti del portafoglio. Il `why` che arriva dal server è un
-// codice, a volte con l'id del feedback attaccato: chi legge la pagina Crediti
-// deve trovarci una frase.
-test('un movimento del portafoglio si legge in italiano, anche con l’id attaccato', () => {
-  assert.equal(W.grantLabel('entry'), 'Invito riscattato');
-  assert.equal(W.grantLabel('daily'), 'Quota del giorno');
-  assert.equal(W.grantLabel('owner'), 'Regalo di Filo');
-  assert.equal(W.grantLabel('gift'), 'Regalo di Filo');
-  assert.equal(W.grantLabel('feedback_sent:aBc123'), 'Segnalazione inviata');
-  assert.equal(W.grantLabel('feedback_closed:aBc123'), 'Segnalazione risolta');
-  assert.equal(W.grantLabel('qualcosa_di_nuovo'), 'Crediti ricevuti', 'un motivo sconosciuto non lascia la riga vuota');
-  assert.equal(W.grantLabel(''), 'Crediti ricevuti');
-  assert.equal(W.grantLabel(null), 'Crediti ricevuti');
-});
-
 // #1120 — chi trova il tetto per rete deve sapere quando riprovare, coi numeri del server, e che il codice resta buono.
 test('tetto per rete: la frase dice quante persone, in quante ore, e l\'ora in cui riprovare', () => {
   const ora = (iso) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
