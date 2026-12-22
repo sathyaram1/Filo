@@ -50,7 +50,7 @@ export function avvisoScheda(s, f = {}) {
 }
 
 /**
- * id → numero dalle sole voci dell'indice che hanno l'id (le schede del server e i non fidati possono non averlo): una
+ * id → numero dalle sole voci dell'indice che hanno l'id (un non fidato o una scheda illeggibile possono non averlo): una
  * chiave `undefined` darebbe l'ultimo numero a ogni ramo che non è un tentativo (#2480). PURA.
  */
 export function numeroPerId(indice) {
@@ -307,7 +307,7 @@ export function righeDomandeFerme(domande, { indice = [], ordine = [], quando = 
   const voci = [];
   for (const d of Array.isArray(domande) ? domande : []) {
     if (!d || !STATI_CHE_FERMANO[d.stato] || d.blocca === false || !d.legata) continue;
-    // Il server la manda col numero del feedback (le schede non portano l'id); l'indice resta per chi non ce l'ha.
+    // Il server la manda col numero del feedback; l'indice resta per chi non ce l'ha.
     const aperti = new Set((indice || []).map((f) => String(f.num)));
     const num = d.num && aperti.has(String(d.num).replace(/^#/, '')) ? String(d.num).replace(/^#/, '') : numDi.get(d.legata);
     if (!num) continue;
@@ -433,7 +433,7 @@ export function rigaPerizia(s) {
 /** L'indice per le funzioni sulle schede locali (rigaOrdine, conNumeri, senzaChiusi) dalle schede del server. PURA. */
 export function indiceDalServer(schede) {
   return (schede || []).filter((s) => s && s.num).map((s) => ({
-    num: String(s.num), stato: s.stato || '', priorita: Number.isInteger(s.priorita) ? s.priorita : null,
+    num: String(s.num), ...(s.id ? { id: String(s.id) } : {}), stato: s.stato || '', priorita: Number.isInteger(s.priorita) ? s.priorita : null,
     unisce: s.unisce || [], attese: s.aspetta || [], aspettava: s.aspettava || [], nonFermano: s.nonFermano || [],
   }));
 }
