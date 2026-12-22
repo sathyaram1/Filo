@@ -161,8 +161,8 @@ test('la fermata con un riallineamento a metà si rifiuta; annullato, parte', as
   });
 });
 
-test('chi corregge e si ferma con una domanda: il ramo è su origin prima del server, o la consegna non parte', async () => {
-  for (const [strada, extra] of [['correzione', []], ['correzione', ['--ticket', BIGLIETTO]], ['correzioneCanale', []], ['revisione', []]]) {
+async function domandaColRamoSuOrigin(casi) {
+  for (const [strada, extra] of casi) {
     await scena(async ({ base, origin, casa, prima, consegne, suOrigin, strade }) => {
       const nome = `${strada} ${extra.join(' ')}`;
       const punta = commit(casa, 'parte-2.js', 'due\n');
