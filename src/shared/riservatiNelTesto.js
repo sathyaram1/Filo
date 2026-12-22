@@ -379,6 +379,9 @@ const COMPLEMENTO = /^(?:a|ad|al|allo|alla|ai|agli|alle|da|dal|dallo|dalla|dai|s
 const PRONOME = /^(?:te|me|ce|ve|glie\p{L}*|mi|ti|ci|vi)$/u;
 let dimenticata = null;
 const DIMENTICATA = { test: (s) => (dimenticata || (dimenticata = new RegExp(`(?<!\\p{L})(?:${guardiano().DIMENTICATA})(?!\\p{L})`, 'u'))).test(s) };
+// «Hai ancora la password che ho perso?»: l'ha persa chi chiede, e la rivuole.
+let hoPerso = null;
+const CHE_HO_PERSO = () => hoPerso || (hoPerso = new RegExp(`(?<!\\p{L})(?:ho|abbiamo|i|we|i['’]ve|j['’]ai|he)\\s+(?:\\p{L}+\\s+)?(?:${guardiano().DIMENTICATA})(?!\\p{L})`, 'u'));
 let propDopo = null;
 const proprietaDopo = () => propDopo || (propDopo = new RegExp(`^\\s+(?:${guardiano().PROPRIETA_PASSWORD})(?!\\p{L})`, 'iu'));
 // «Come hai cambiato la password?», «Quando scade la password?»: chiedono della password, non qual è.
