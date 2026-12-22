@@ -120,7 +120,7 @@
 
         const val = document.createElement('span');
         val.className = 'rt-cell-val';
-        val.textContent = String(col.credits);
+        val.textContent = String(col.premio);
         cell.appendChild(val);
 
         if (isOn) {
