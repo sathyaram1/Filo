@@ -921,26 +921,20 @@
       const ordine = perRadice.get(`${tag}|${tipo}`) || 0;
       perRadice.set(`${tag}|${tipo}`, ordine + 1);
       if (seguiti.has(el) || inAttesa.has(el) || vegliati.has(el)) continue;
-      const v = valoreDi(el);
-      if (eEditor(el) ? /\S/.test(v) : v !== '') continue;
-      const firma = R.firmaPulita({ tag, tipo, id: el.id || '', nome: nomeDi(el), etichetta: etichettaDi(el), ordine });
+      if (eEditor(el) ? pieno(el) && !idoneo(el) : valoreDi(el) !== '') continue;
+      const firma = firmaPigra(el, ordine, pagina);
       if (!firma) continue;
-      // Contesto e gemelle costano un giro nella pagina: si calcolano solo se l'abbinamento li chiede.
-      let contesto = null;
-      let sola = null;
-      Object.defineProperty(firma, 'contesto', { enumerable: true, get: () => (contesto ??= R.contestoPulito(contestoDi(el))) });
-      Object.defineProperty(firma, 'sola', { enumerable: true, get: () => (sola ??= solaDi(el, (nomi ??= nomiDi(tutti)), false)) });
       presenti.push({ firma, indice: campi.length });
       campi.push(el);
     }
     // Solo i campi abbinati passano il controllo intero (segreti, ricerca, aspetto): è il pezzo che costa. Uno nascosto
     // resta fra i rimasti, e torna quando lo si apre.
-    const uguali = (da) => {
-      const k = chiaveEditor(R.firmaPulita(rimasti[da].firma));
-      return rimasti.filter((x) => { const f = R.firmaPulita(x.firma); return f && f.tag === R.EDITOR && chiaveEditor(f) === k; }).length;
+    const unico = (da) => {
+      const tenute = rimasti.map((x) => R.firmaPulita(x.firma));
+      return tenute.every((f, i) => i === da || !R.gemelli(f, tenute[da]));
     };
     return R.abbina(rimasti, presenti).map(({ indice, valore, da }) => ({ el: campi[indice], valore, da }))
-      .filter((f) => idoneo(f.el) && (!eEditor(f.el) || (uguali(f.da) === 1 && !haGemello(f.el))));
+      .filter((f) => idoneo(f.el) && (!eEditor(f.el) || (unico(f.da) && !haGemello(f.el, pagina))));
   }
 
   function fermaAttesa() {
