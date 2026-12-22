@@ -124,6 +124,89 @@ test('le voci segnalate l\'8 novembre che hanno uno strumento non diventano «no
   }
 });
 
+// #2371.1: chi ragiona sull'argomento non chiede niente, chi nomina una funzione senza un verbo la sta chiedendo.
+const DISCUSSIONE = [
+  'perché tutti i browser hanno ancora le schede in alto?', 'come mai nessuno ha mai messo le schede in basso?',
+  'cosa pensi delle schede in alto?', 'immagina un browser con le schede in basso: sarebbe meglio?',
+  'dimmi cosa pensi delle schede in alto', 'chi ha deciso che le schede stanno in alto?',
+  'hai mai notato che le schede stanno in alto?', 'e se le schede stessero in basso?',
+  'metti che le schede stiano in basso: cambierebbe qualcosa?', 'cosa cambierebbe con le schede in basso?',
+  'tema interessante', 'schede in alto, che noia',
+];
+const SPIEGA_INCOGNITO = 'Per aprire una finestra in incognito premi Ctrl+Shift+N oppure clicca l\'icona Nuova finestra '
+  + 'incognito nella barra laterale: lì quello che visiti non resta.';
+
+test('le domande di discussione non fanno nascere la proposta, nemmeno dopo «non è possibile in Filo»', () => {
+  const reply = 'È una convenzione dei primi browser. Al momento non è possibile spostarle in Filo, ma è un\'idea interessante.';
+  for (const u of DISCUSSIONE) {
+    const a = AF.analyzeReply(reply, [], u, CAPS);
+    assert.equal(a.kind, null, u);
+    assert.equal(AF.composeProposal(a, { userMessage: u, textReply: reply }), null, u);
+  }
+});
+
+test('una funzione nominata senza un verbo di comando è una richiesta: la proposta nasce e la nomina', () => {
+  for (const u of ['una finestra in incognito per favore', 'voglio una finestra anonima', 'finestra in incognito',
+    'Finestra in incognito, grazie!', 'mi serve una finestra in incognito']) {
+    const a = AF.analyzeReply(SPIEGA_INCOGNITO, [], u, CAPS);
+    assert.equal(a.kind, 'capability-uncommandable', u);
+    assert.match(AF.composeProposal(a, { userMessage: u, textReply: SPIEGA_INCOGNITO }).testo, /«Finestra in incognito»/);
+  }
+  for (const u of ['tema scuro', 'Tema scuro!', 'vorrei il tema scuro', 'voglio le schede in basso']) assert.equal(AF.chiedeAzione(u), true, u);
+});
+
+test('le parole d\'apertura saltate sono le stesse per tutti: «ok», «poi» e «dai» davanti a un dato', () => {
+  for (const apre of ['', 'ok ', 'poi ', 'dai ', 'Filo, ', 'ok dai ']) {
+    for (const u of ['quanti crediti mi restano', 'dimmi quante schede ho']) {
+      assert.ok(AF.chiedeInformazione(apre + u) || AF.chiedeAzione(apre + u), apre + u);
+    }
+    assert.equal(AF.chiedeAzione(`${apre}metti il tema scuro`), true, apre);
+  }
+});
+
+test('il segno del modello vince sulle parole, e senza segno restano le regole', () => {
+  const NON_SA = 'Al momento non è possibile spostarle in Filo.';
+  const tipo = (u, segnale, r = NON_SA) => AF.analyzeReply(r, [], u, CAPS, { segnale }).kind;
+  assert.equal(tipo('metti le schede in basso', ''), 'capability-gap');
+  assert.equal(tipo('metti le schede in basso', 'discusso'), null);
+  assert.equal(tipo('le schede starebbero bene in basso', ''), null);
+  assert.equal(tipo('le schede starebbero bene in basso', 'chiesto'), 'capability-gap');
+  assert.equal(tipo('qui ci vorrebbe un po\' di riservatezza', 'chiesto', SPIEGA_INCOGNITO), 'capability-uncommandable');
+});
+
+// Sbagliare per eccesso costa una chiamata, sbagliare per difetto lascia l'utente senza risposta.
+test('domandaOltreAlComando: ogni parte che non è comando né cortesia richiama l\'assistente', () => {
+  const si = [
+    'metti il tema scuro. ho letto più volte quel feedback senza capirlo',
+    'metti il tema scuro e poi vorrei sapere chi ha scritto quel feedback',
+    'metti il tema scuro e mi interessa sapere perché è comparso quel feedback',
+    'metti il tema scuro e quel feedback non si capisce',
+    'metti il tema scuro. quel feedback l\'hai scritto tu',
+    'metti il tema scuro e quel feedback l’hai scritto tu',
+    'metti il tema scuro, non lho capito',
+    'metti il tema scuro\nquel feedback è strano',
+    'metti il tema scuro vorrei sapere chi ha scritto quel feedback',
+    'tema scuro. chi ha scritto quel feedback',
+  ];
+  const no = [
+    'metti il tema scuro. grazie!', 'metti il tema scuro e basta', 'ciao, metti il tema scuro per favore',
+    'metti il tema scuro e la barra a sinistra', 'metti il volume al 30, la luminosità al 50', 'tema scuro',
+    'scrivi a Marco: arrivo tardi, non aspettarmi', 'Filo, quando puoi, metti il tema scuro',
+    'e chiudi le schede di youtube e di gmail', 'cerca romeo e giulietta', 'imposta una sveglia alle 7 e una alle 8',
+  ];
+  for (const t of si) assert.equal(AF.domandaOltreAlComando(t), true, t);
+  for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
+});
+
+test('un messaggio enorme non blocca le regole', () => {
+  const t0 = Date.now();
+  AF.domandaOltreAlComando('metti il tema scuro e '.repeat(5000));
+  AF.domandaOltreAlComando(`${'ok poi '.repeat(20000)}x`);
+  AF.chiedeInformazione('ok ok '.repeat(20000));
+  AF.chiedeAzione('grazie mille grazie '.repeat(5000));
+  assert.ok(Date.now() - t0 < 5000, `${Date.now() - t0} ms`);
+});
+
 test('invio anonimo: tre turni uguali sulla stessa voce ne mandano uno; con una versione nuova di nuovo uno', () => {
   const chiave = AF.chiaveInvio({ kind: 'capability-uncommandable', capabilityId: 'switch-tab-next-prev' });
   let registro;
