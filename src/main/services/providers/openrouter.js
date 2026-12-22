@@ -1170,8 +1170,8 @@
     throw err;
   }
 
-  // Voce, dettatura e classificatori: il controllo degli host con la lista della chiave di partenza, e il ripiego sui
-  // crediti solo se chi serve il modello lo ammette anche la loro (#962).
+  // Voce, dettatura e classificatori: il controllo degli host con la lista della chiave di partenza, e il ripiego sulla
+  // personale solo se chi serve il modello lo ammette anche la sua (#962).
   async function hostCheckedFetch(url, { apiKey, model, providerRouting, body, signal }) {
     const source = await keySourceOf(apiKey);
     // Prima degli host: un modello che i crediti non pagano non arriva a chiedere chi lo serve.
