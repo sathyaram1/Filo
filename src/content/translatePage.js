@@ -762,15 +762,7 @@
     if (contentObserver) { addWatchRoots(extraRoots); return; }
     if (typeof MutationObserver !== 'function') return;
     try {
-      contentObserver = new MutationObserver((muts) => {
-        revealedDirty = true;
-        if (newContentSeen) return;
-        for (const m of muts) {
-          for (const n of m.addedNodes) {
-            if (looksLikeNewText(n)) { newContentSeen = true; return; }
-          }
-        }
-      });
+      contentObserver = new MutationObserver(guardaEntrati);
       contentObserver.observe(document.documentElement || document, { childList: true, subtree: true });
       ascoltaRiquadri(document);
       addWatchRoots(extraRoots);
