@@ -68,7 +68,7 @@ export function verdettoAffiancato({ ramo, main, suMain = '' }) {
       return `Rosso su tutti e due, ma ${quanti} solo sul ramo, e quello è del ramo: ${elenco(soloRamo)}.${resto}`;
     }
   }
-  return `Rosso su tutti e due: c'era già su main, non è del ramo.${nota}`;
+  return `Rosso su tutti e due: c'era già su main${suMain === 'manca' ? '' : ', non è del ramo'}.${nota}`;
 }
 
 /**
