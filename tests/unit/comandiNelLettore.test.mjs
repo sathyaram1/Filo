@@ -56,6 +56,7 @@ cp.spawn = (file, args) => {
   setTimeout(() => { vivo = true; riga({ volume: { livello: 40, muto: false }, bluetooth: { acceso: true, dispositivi: [] }, wifi: { acceso: true } }); attesaRighe.splice(0).forEach(prendi); }, avvio);
   return f;
 };
+require(MODULO.replace('statoSistema.js', 'programmaIntero.js')).programmaIntero = (f) => f;
 const S = require(MODULO);
 const C = require(MODULO.replace('statoSistema.js', 'comandiSistema.js'));
 const aParte = () => processi.filter((f) => !f.lettore).length;
