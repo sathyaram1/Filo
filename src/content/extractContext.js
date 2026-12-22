@@ -147,37 +147,18 @@
   // La riga di confine è netta: si traduce ciò che l'utente LEGGE, mai ciò che
   // il sito RIMANDA INDIETRO. Perciò niente `value` (viene inviato col modulo),
   // niente `href`/`src`/`name`/`id`, niente voci di `datalist` (finiscono
-  // dentro al campo come testo digitato). Gli elenchi stanno in constants.js: li legge anche la sonda dei componenti chiusi.
-  const TRANSLATABLE_ATTRS_ANY = global.SN_CONST.ETICHETTE_TRADOTTE.ovunque;
-  const TRANSLATABLE_ATTRS_BY_TAG = global.SN_CONST.ETICHETTE_TRADOTTE.perTag;
-  const inputValueIsLabel = global.SN_CONST.valoreEtichetta;
-
-  // Valore di partenza di un attributo traducibile. Per l'etichetta di una
-  // <option> che non ce l'ha, il testo che si legge è il suo contenuto.
-  function attrSourceValue(el, attr, tag) {
-    const v = el.getAttribute(attr);
-    if (v !== null) return v;
-    if (attr === 'label' && tag === 'OPTION') return el.textContent || '';
-    return null;
-  }
+  // dentro al campo come testo digitato). Gli elenchi stanno in constants.js.
 
   // `canMirror`: l'elemento è uno di quelli in cui SCENDIAMO, quindi il suo testo verrà
   // tradotto — l'etichetta gemella si copia da lì invece di pagarla due volte.
   function attrTargetsOf(el, canMirror) {
-    if (!el.getAttribute) return null;
-    const tag = (el.tagName || '').toUpperCase();
-    const extra = TRANSLATABLE_ATTRS_BY_TAG[tag];
-    let names = extra ? TRANSLATABLE_ATTRS_ANY.concat(extra) : TRANSLATABLE_ATTRS_ANY;
-    if (tag === 'INPUT' && inputValueIsLabel(el)) names = names.concat('value');
+    const etichette = etichetteDaTradurre(el);
+    if (!etichette) return null;
     const done = (el.dataset && el.dataset.snTranslatedAttrs) || '';
     let out = null;
     let visible;
-    for (const attr of names) {
+    for (const { attr, text } of etichette) {
       if (done && done.split(',').indexOf(attr) >= 0) continue;
-      const raw = attrSourceValue(el, attr, tag);
-      if (raw === null) continue;
-      const text = raw.replace(/\s+/g, ' ').trim();
-      if (!global.SN_CONST.testoDaTradurre(text)) continue;
       // `textContent` si paga solo quando un'etichetta c'è davvero: sulla
       // stragrande maggioranza degli elementi non si arriva fin qui.
       if (canMirror && visible === undefined) visible = visibleTextOf(el);
