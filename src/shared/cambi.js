@@ -110,6 +110,7 @@
     'altreApp.enabled': { nome: 'uso delle altre applicazioni', valore: ATTIVO, livello: 2 },
     'altreApp.applicazioni.*': {
       nome: (app) => `cosa può fare Filo in «${app}»`,
+      insieme: 'cosa può fare Filo in ogni applicazione del computer',
       valore: (v) => ({ usa: 'usarla', guarda: 'solo guardarla', mai: 'niente, mai' }[v] || 'chiede la prima volta'),
       livello: 2,
     },
