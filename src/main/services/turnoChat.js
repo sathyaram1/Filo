@@ -788,6 +788,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     memoriaNascosta,
     ...(filo ? { filoTratto: filo.messaggi, indiceDomanda, chatCorrente: chatId, chatNuova: filo.nuova } : {}),
   };
+  // Il filtro dei dati privati legge le istruzioni mentre i ricordi si cercano: la richiesta, uguale, lo trova già fatto.
+  require('./pavimentoIsolato').prepara([PROMPTS.filoChatDiSistema(payloadBase.parteUtente)]).catch(() => null);
   // SPEC-CONTESTO § La compattazione: prima di ogni richiesta, anche a metà di un giro di strumenti. Oltre la soglia (o
   // fermo oltre la durata della cache, a tratto grande) il pezzo più vecchio del tratto diventa righe delle ore e la parte
   // dell'utente si rifotografa; oltre il listino, dopo, escono gli esiti dei turni passati; se non basta la richiesta parte
