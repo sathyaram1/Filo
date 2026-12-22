@@ -2501,7 +2501,9 @@
       }
       scegli(r);
       inserisci(html);
-      cursoreIndietro(indietro);
+      // Si conta dalla fine del blocco: in fondo a una riga vuota Chrome il cursore l'ha già messo un a capo prima.
+      const scritto = indietro ? bloccoDi(sel.anchorNode) : null;
+      if (scritto) { sel.collapse(scritto, scritto.childNodes.length); cursoreIndietro(indietro); }
       return;
     }
     // Quello che seguiva si legge prima dell'incolla: un Range segue il foglio, e dopo non dice più cosa seguiva. Le righe
