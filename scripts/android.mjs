@@ -161,9 +161,10 @@ function segnaPronta() {
 
 const peso = (dir) => `${(fileSotto(dir).reduce((s, f) => s + statSync(join(dir, f), { throwIfNoEntry: false })?.size || s, 0) / 1e9).toFixed(1).replace('.', ',')} GB`;
 
-// Dentro un lancio Gradle riprova da sé poche volte: di più lo terrebbe fermo sullo stesso file, mentre un lancio nuovo
-// prende intanto gli altri.
-const SCALDA = ['--continue', '-Dorg.gradle.internal.repository.max.tentatives=5', '-Dorg.gradle.internal.repository.initial.backoff=250', 'scaldaCache'];
+// Il 429 di Maven Central è della connessione, non della richiesta: sulla stessa risponde 429 a tutto, su una nuova una
+// volta su due passa. Una connessione che dura 1 ms non si riusa, così ogni tentativo di Gradle ne apre un'altra.
+const SCALDA = ['--continue', '-Dorg.gradle.internal.http.idleConnectionTimeout=1', '-Dorg.gradle.internal.repository.max.tentatives=10',
+  '-Dorg.gradle.internal.repository.initial.backoff=50', 'scaldaCache'];
 
 async function scalda(qui, extra = []) {
   const lanci = await finoARiuscire('Gradle', () => gradle(qui, [...SCALDA, ...extra]));
