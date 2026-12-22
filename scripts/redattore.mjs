@@ -66,7 +66,7 @@ const righeDi = (b) => [...((b && b.features) || []), ...((b && b.fixes) || [])]
 /** Perché non c'è niente da riscrivere, o '' se c'è. `uscita` è la versione del manifesto su main ('' se non si legge). PURA. */
 export function nienteDaRiscrivere(blocco, uscita = '') {
   const b = blocco || {};
-  if (uscita && PN.confrontaVersioni(String(b.version || ''), uscita) <= 0) return `la ${unaRiga(b.version)} è già uscita, e il blocco della prossima versione non c'è ancora`;
+  if (uscita && PN.cmpVersion(String(b.version || ''), uscita) <= 0) return `la ${unaRiga(b.version)} è già uscita, e il blocco della prossima versione non c'è ancora`;
   const n = righeDi(b).length;
   return n < RIGHE_MIN ? `la ${unaRiga(b.version)} ha ${n === 1 ? 'una riga sola' : 'nessuna riga'}` : '';
 }
