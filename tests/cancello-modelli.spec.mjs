@@ -129,7 +129,7 @@ test('in incognito il limite del mese ferma le stesse chiamate e la spesa resta 
       await Storage.runIncognito(() => chat());
       Storage.resetIncognito();
       const dopo = (await globalThis.SN_COSTS.getMonthly()).totalEur;
-      return { oltre, saldoFuori, chiamateOltre, speso: dopo - prima };
+      return { oltre, chiamateOltre, speso: dopo - prima };
     });
     expect(esito.oltre.chat).toBe('LIMIT_REACHED');
     expect(esito.oltre.geo).toBe('LIMIT_REACHED');
