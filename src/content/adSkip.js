@@ -249,6 +249,18 @@
   let selettorePub = '';
   const accelerati = new Map();
 
+  // Chromium frena in ritardo: nel flusso unico qualche secondo del video vero passa veloce, e lo si riprende.
+  // Una pubblicità col filmato suo ha già cambiato sorgente, e lì non c'è niente da riprendere.
+  const FRENATA_MS = 300;
+  function riportaAllInizio(v) {
+    const da = v.currentTime;
+    const src = v.currentSrc;
+    setTimeout(() => {
+      const oltre = v.currentTime - da;
+      if (v.currentSrc === src && !v.ended && oltre > 1 && oltre < VELOCE) { try { v.currentTime = da; } catch (_) {} }
+    }, FRENATA_MS);
+  }
+
   function rallenta(v, finita) {
     const s = accelerati.get(v);
     if (!s) return;
