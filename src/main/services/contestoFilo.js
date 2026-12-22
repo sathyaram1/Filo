@@ -623,7 +623,8 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   // quelle dopo il testo si fissano qui. Senza la domanda nel filo (un turno interno, una chat senza id) resta null.
   const domanda = ({ stato = '', epoca: ep = epoca, onboarding = '', ricordi = null, dopo = null, immagini: urls = null } = {}) => {
     if (!laDomanda) return null;
-    const memo = eventiDi(laDomanda);
+    const visti = eventiVisti(laDomanda);
+    const memo = memoDi(FC().chiave(laDomanda));
     // Rimandata con «Riprova», la domanda tiene i cambi del primo invio: il CONTESTO li dà già per detti (#1562).
     const prima = memo.stato && memo.stato.epoca === ep ? memo.stato.testo : '';
     memo.stato = prima || stato ? { epoca: ep, testo: [prima, stato].filter(Boolean).join('\n\n') } : null;
