@@ -134,7 +134,7 @@ async function handleFiloChat(richiesta) {
     try { conto.fine(volo.esito); } catch (_) {}
     if (volo.accoglienza) onbTurniInVolo -= 1;
     togliTurno(reqId, volo.turno);
-    turnoDellaScheda(scheda, -1);
+    SeguitiInAttesa.turnoDellaScheda(scheda, -1);
   }
 }
 
