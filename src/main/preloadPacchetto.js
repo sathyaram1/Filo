@@ -346,6 +346,7 @@ async function beforePack() {
     scrivi(dest, { ingresso });
     console.log(`[preload impacchettato] scritto per il pacchetto: ${dest}`);
   }
+  console.log(`[codice insieme] scritto per il pacchetto: ${require('./codiceInsieme').perIlPacchetto()} moduli`);
 }
 
 module.exports = { componi, scrivi, percorsoDelPreload, runtime, beforePack, default: beforePack, NEL_PACCHETTO, INGRESSO, PACCHETTI };
