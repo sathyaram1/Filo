@@ -54,8 +54,9 @@ function mondo(n = 2000) {
   letture.righe = 0;
   return {
     deps, conVersioni, letture, docs,
-    disco: () => disco,
-    scritture: () => scritture,
+    file,
+    disco: () => file.testo(),
+    scritture: () => file.scritture(),
     avanza: (ms) => { ora += ms; },
     scrivi: (id, extra = {}) => { ora += 1; docs.set(id, { ...(docs.get(id) || { _id: id }), ...extra, _updateTime: iso(ora), updatedAt: iso(ora) }); },
   };
