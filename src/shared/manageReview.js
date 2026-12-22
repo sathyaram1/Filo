@@ -2134,7 +2134,7 @@
   /** Le pratiche con una fusione ferma davanti, le altre nell'ordine che avevano (`sort` è stabile). PURA. */
   function fusioniFermeInCima(lista, opts) {
     const ferma = (fb) => (fusioneInAttesa(fb, opts) ? 1 : 0);
-    return (Array.isArray(lista) ? lista : []).slice().sort((a, b) => ferma(b) - ferma(a));
+    return MEMO().ordinaPer(Array.isArray(lista) ? lista : [], ferma, (a, b) => b - a);
   }
 
   // Le forme dei livelli in una griglia di 16. Nel dettaglio i giudici restano `.mg-dot`: il cerchio serve al segno in lista.
