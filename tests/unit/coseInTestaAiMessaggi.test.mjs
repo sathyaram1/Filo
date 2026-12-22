@@ -117,8 +117,7 @@ test('una pagina letta tre giorni fa a Filo riaperto non torna alla chat, ma la 
   riapri();
   const { messaggi } = await componi(ora);
   const tornata = testoDi(messaggi.find((x) => testoDi(x).includes('che si mangia')));
-  assert.match(tornata, /Pagina vicina/, 'la pagina letta non è più davanti al suo messaggio');
-  assert.doesNotMatch(tornata, /Pagina antica/);
+  assert.doesNotMatch(tornata, /Pagina (vicina|antica)/, 'torna al modello una pagina più vecchia dei giorni della chat');
   await compatta(ora);
   const { fonti } = await riga('che si mangia');
   assert.ok(fonti.includes(vicina.id) && !fonti.includes(antica.id));
