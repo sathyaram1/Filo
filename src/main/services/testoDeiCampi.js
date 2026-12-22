@@ -173,7 +173,7 @@ function metti(pagina, campi) {
     // Oltre un tetto quel campo non si tiene (nemmeno la sua versione di prima, superata) e la pagina lo dice: mai un
     // testo tagliato a metà, mai il testo di un altro campo buttato per fargli posto.
     const oltre = !valore ? '' : valore.length > R.VALORE_MAX ? 'campo' : peso + valore.length > R.TOTALE_MAX ? 'totale'
-      : !vecchio && p && p.campi.length >= R.CAMPI_PER_PAGINA ? 'pagina' : '';
+      : !vecchi.length && p && p.campi.length >= R.CAMPI_PER_PAGINA ? 'pagina' : '';
     if (oltre) { troppo++; motivo = oltre; }
     p = R.aggiorna(p, firma, oltre ? '' : valore, t);
     if (valore && !oltre) peso += valore.length;
