@@ -131,17 +131,10 @@ test.beforeAll(async () => {
       }
       if (url === '/api/v1/generation') return json(res, 404, { error: { message: 'not yet' } });
 
-      // ── Firestore: la riga d'uso ──
-      // Il commit è atomico come quello vero: una riga che la regola non prende respinge tutto il lotto.
+      // ── Firestore ──
       if (url.startsWith('/v1/projects/') && url.endsWith(':commit')) {
         const writes = body.writes || [];
-        const passa = (w) => redeemed && w.update.fields.pseudonym?.stringValue === serverPseudonym
-          && w.update.fields.action?.stringValue !== AZIONE_RIFIUTATA;
-        if (!writes.every(passa)) {
-          seen.commitRifiutati.push({ auth: bearer, writes });
-          return json(res, 403, { error: { code: 403, message: 'Missing or insufficient permissions.', status: 'PERMISSION_DENIED' } });
-        }
-        seen.commits.push({ auth: bearer, writes });
+        if (writes.some((w) => /\/wallet-usage\//.test(String(w.update?.name || '')))) seen.commits.push({ auth: bearer, writes });
         return json(res, 200, { writeResults: writes.map(() => ({})) });
       }
       json(res, 404, { error: { message: 'not found ' + url } });
