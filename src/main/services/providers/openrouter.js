@@ -121,8 +121,8 @@
       }
       if (alt && alt.key) {
         const refused = { status: res.status, detail };
-        // Il rifiuto si annota DOPO il ripiego: Crediti dice che Filo ha
-        // usato i crediti solo se la personale ha risposto davvero.
+        // Il rifiuto si annota DOPO il ripiego: la pagina dell'uso dice che ha
+        // risposto la chiave di Filo solo se la personale ha risposto davvero.
         let ripiego = null;
         keyUsed = alt.key;
         try {
