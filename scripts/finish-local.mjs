@@ -1048,10 +1048,8 @@ async function main() {
       corsa.fase('prove Android');
       const comando = (nome, label) => run(process.execPath, [strumentoAndroid, nome], label, undefined, albero.dir);
       androidRosso = !(comando('prepara', 'Android: SDK e librerie') && comando('test', 'Prove Android'));
-      if (androidRosso) {
-        console.error(`\n✗ Prove Android rosse: ${checkOnly ? 'corro lo stesso gli spec delle aree toccate, l\'esito finale resta rosso.' : 'non pubblico. Sistema e rilancia.'}`);
-        if (!checkOnly) process.exit(1);
-      }
+      if (androidRosso) console.error(`\n✗ Prove Android rosse: ${checkOnly ? 'corro lo stesso gli spec delle aree toccate, l\'esito finale resta rosso.' : 'non pubblico. Sistema e rilancia.'}`);
+      if (androidRosso && !checkOnly) process.exit(1);
     }
     // 2. Spec mirati alle aree toccate. La suite completa gira SOLO in GitHub
     //    Actions, a ogni fusione su main: qui serve il segnale rapido.
