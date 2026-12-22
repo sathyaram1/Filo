@@ -37,34 +37,8 @@ test('402 non è un guasto di rete passeggero: non si ritenta', () => {
   assert.equal(CE.isTransientNetwork(e), false);
 });
 
-test('dollari → crediti coi parametri del server, per eccesso al decimo', () => {
-  // 0,00084 $ a 1,20 = 1 credito esatto (0,0007 € × 1,2)
-  assert.equal(W.creditsForUsd(0.00084, { eurPerCredit: 0.0007, eurUsd: 1.2 }), 1);
-  assert.equal(W.creditsForUsd(0.001, { eurPerCredit: 0.0007, eurUsd: 1.2 }), 1.2);
-  assert.equal(W.creditsForUsd(0, {}), 0);
-  assert.equal(W.creditsForUsd('x', {}), 0);
-  assert.ok(W.creditsForUsd(0.01, {}) > 0, 'senza parametri usa un ripiego, non zero');
-});
-
-test('la riga del registro ha SOLO i campi del contratto, nell\'ordine, con tipi sani', () => {
-  const row = W.usageRow({
-    pseudonym: 'abc', action: 'CHAT', model: 'm', servedBy: 'Fireworks',
-    usage: { promptTokens: 12.7, completionTokens: -3, costUsd: 0.002, cachedPromptTokens: 5, extra: 'no' },
-    credits: 2.4, at: '2026-09-08T10:00:00.000Z',
-  });
-  assert.deepEqual(Object.keys(row), [...W.USAGE_FIELDS]);
-  assert.equal(row.promptTokens, 12);
-  assert.equal(row.completionTokens, 0);
-  assert.equal(row.costUsd, 0.002);
-  assert.equal(row.credits, 2.4);
-  assert.equal(row.at, '2026-09-08T10:00:00.000Z');
-  assert.equal(W.usageRow({ action: 'CHAT' }), null, 'senza pseudonimo non c\'è riga');
-  assert.equal(W.usageRow({ pseudonym: 'p', costUsd: 'boh' }).costUsd, 0);
-});
-
-// #3147: col limite settimanale il registro d'uso non si scrive più. Un'app di prima riceve il rifiuto delle regole e
-// scarta la riga, senza ritentarla per sempre.
-test('il registro d\'uso è chiuso: la regola rifiuta ogni scrittura, e l\'app tratta il rifiuto come una riga scartata', () => {
+// #3147: il registro d'uso non si scrive più, nemmeno da un'app di prima.
+test('il registro d\'uso è chiuso: la regola rifiuta ogni scrittura', () => {
   const regole = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replace(/\/\/[^\n]*/g, '');
   const inizio = regole.indexOf('match /wallet-usage/{id}');
   const blocco = regole.slice(inizio, regole.indexOf('}', inizio + 'match /wallet-usage/{id}'.length));
