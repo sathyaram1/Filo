@@ -251,19 +251,16 @@
       .map((ev, i) => ({ ev, i, t: Date.parse(ev && ev.ts) }))
       .filter((x) => x.ev && Number.isFinite(x.t) && !nelTurno(x.ev, x.t))
       .sort((a, b) => (a.t - b.t) || (a.i - b.i));
-    let prec = da == null ? -Infinity : Date.parse(da);
-    if (!Number.isFinite(prec)) prec = -Infinity;
     let k = 0;
-    while (k < ordinati.length && ordinati[k].t <= prec) k++;
-    for (const m of Array.isArray(lista) ? lista : []) {
-      if (!m || m.riga || m.role !== 'user' || m.seguito) continue;
-      const t = Date.parse(m.ts);
-      if (!Number.isFinite(t)) continue;
+    for (const { m, t, da } of portatori(lista, giorni)) {
       const presi = [];
-      while (k < ordinati.length && ordinati[k].t <= t) presi.push(ordinati[k++].ev);
-      out.set(chiave(m), presi);
+      for (; k < ordinati.length && ordinati[k].t <= t; k++) {
+        if (t < dal) continue;
+        if (ordinati[k].t <= da) saltati.add(ordinati[k].ev); else presi.push(ordinati[k].ev);
+      }
+      perMessaggio.set(chiave(m), presi);
     }
-    return out;
+    return { perMessaggio, saltati };
   }
 
   const MAX_RIGHE_EVENTI = 60;
