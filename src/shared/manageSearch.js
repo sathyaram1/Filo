@@ -281,6 +281,7 @@
     parseRanking,
     keywordSearch,
     nelTesto,
+    nelTestoAFette,
     classifierOrder,
     buildDecisionRequests,
     probabilityOf,
