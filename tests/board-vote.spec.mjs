@@ -12,12 +12,6 @@
 //   - un id mancante o un voto non valido sono rifiutati con un messaggio
 //     chiaro (niente eccezioni non gestite che farebbero apparire la pagina
 //     bloccata).
-//
-// Il percorso "voto autenticato → scrittura reale su Firestore → +10 crediti
-// una sola volta" è coperto a livello di logica pura da
-// tests/unit/creditStore.test.mjs (isVoteRewardPending/awardVoteOnce), che gira
-// senza Electron né rete: qui verifichiamo il contratto IPC end-to-end nel
-// processo main reale, dove possiamo eseguirlo senza credenziali Google.
 
 import { test, expect } from './fixtures/electron.mjs';
 
