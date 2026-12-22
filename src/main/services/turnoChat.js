@@ -746,6 +746,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // davano per fatto, una nota successiva è scritta sapendolo (#771).
   let noteAlRifiuto = -1;
   let sollecitato = false;
+  // Il modello risponde fra quadre all'avviso su dov'è finito il suo testo solo dopo averlo ricevuto (#1921.4).
+  const senzaNote = (t, o) => (notes.length || risposta.length || sollecitato ? APezzi.senzaNotaAlSistema(t, o) : t);
   let r = null;
   let textReply = '';
   let reasoningDetails = [];
