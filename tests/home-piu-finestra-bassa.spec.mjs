@@ -99,7 +99,7 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
 });
 
 // #2372.2 — il «+» è la strada di ritorno: su un portatile (1366x768, anche ingrandito al 125% come 1093x582) si vede
-// senza scorrere, coi nomi dei tasti interi, anche con tutte le carte di serie e un avviso.
+// senza scorrere, coi nomi dei tasti interi, anche con tutte le carte di serie.
 for (const [largo, alto] of [[1366, 728], [1093, 582]]) {
   test(`#2372.2 — in una finestra di ${largo}x${alto} il «+» e tutti i tasti si vedono senza scorrere`, async ({ app }) => {
     const page = await casaBassa(app, alto, largo);
