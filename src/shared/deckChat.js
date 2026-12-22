@@ -291,5 +291,6 @@
 
   global.SN_DECK_CHAT = {
     MAX_MESSAGES, SORTS, cleanMessage, cleanChat, fits, forReading, applyEdit, historyFor, cardIdsOf, sortIds, listLabel,
+    rispostaDivisa, eSeguito,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
