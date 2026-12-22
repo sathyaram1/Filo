@@ -89,7 +89,7 @@ const impostazioni = (app, settings) => app.evaluate(async (_e, s) => globalThis
   { tab: { id: 1, url: 'filo://security/security.html' }, url: 'filo://security/security.html' }), settings);
 const leggi = (dove) => dove.evaluate(() => {
   const v = document.getElementById('v');
-  return { ...window.__s, velocita: v.playbackRate, adesso: v.currentTime, fermo: v.paused, muto: v.muted, volume: window.__volume() };
+  return { ...window.__s, ora: performance.now(),velocita: v.playbackRate, adesso: v.currentTime, fermo: v.paused, muto: v.muted, volume: window.__volume() };
 });
 const passata = async (dove, message) => {
   await expect.poll(async () => (await leggi(dove)).durata, { timeout: 20_000, message }).toBeGreaterThan(0);
