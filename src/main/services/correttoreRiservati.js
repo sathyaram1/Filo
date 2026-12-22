@@ -549,9 +549,11 @@ function pezziOscurati(pezzi, campo, campoDa, sopra = '') {
   // Sopra il campo stanno la domanda a cui risponde e il messaggio che ha già detto il dato.
   const s = typeof sopra === 'string' ? sopra.slice(-SOPRA_MAX) : '';
   const aperta = s ? R.richiestaAperta(s) : null;
-  // Anche pezzo per pezzo: due pezzi incollati possono fondere due numeri in uno che non è più una carta.
+  // Anche pezzo per pezzo, ma solo per i numeri: due pezzi incollati possono fondere due numeri in uno che non è più una
+  // carta. Una parola no: «la password arriva» è una frase finita solo dove il campo finisce lì (#2776 giro 6).
   const valori = [...new Set([
-    ...[base, ...pezzi].flatMap(valoriDi),
+    ...valoriDi(base),
+    ...pezzi.flatMap(numeriDi),
     ...(s ? valoriDi(s) : []),
     ...(s ? codiciSottoLaDomanda(s, base) : []),
     ...(aperta ? R.lunghi(R.valoriRisposta(R.minuscolo(base.slice(0, R.RISPOSTA_MAX)), aperta.tipo,
