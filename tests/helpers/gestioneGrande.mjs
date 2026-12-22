@@ -39,7 +39,7 @@ export function documenti(n, cifra) {
     };
     return {
       _id: `f${i}`, _updateTime: quando, updatedAt: quando, createdAt: quando, seq: 1 + i, subSeq: 0,
-      statusPublic: stato === 'done' || stato === 'archived' ? 'closed' : 'open', branch: `worker/f${i}`,
+      statusPublic: stato === 'done' || stato === 'archived' ? 'closed' : 'open', ...(stato === 'unlabeled' || stato === 'aligned' ? {} : { branch: `worker/f${i}` }),
       name: cifra(`Feedback ${i}: ${PAROLE.slice(i % 12, (i % 12) + 6).join(' ')}`),
       text: cifra(`${testoLungo(i, 80 + ((i * 37) % 600))} ${parolaInFondo(i)}`),
       status: cifra(stato.padEnd(22)), clientId: cifra(`utente${i % 90}@example.com`),
