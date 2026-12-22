@@ -1454,6 +1454,16 @@ test('il segnale di nata morta non perde sessioni né errori a 400 caratteri: un
   assert.deepEqual(M.righeSegnale({ id: 'sg3', tipo: 'battito', atMs: 0 }), ['- sg3 battito ']);
 });
 
+test('una taratura scesa di oltre la metà in una volta si nota fra i segnali, una discesa normale no (#3388)', () => {
+  const segnale = (id, extra) => ({ id, tipo: 'taratura', atMs: FIRE_2995, dettaglio: { account: 'A', verso: 'giu', usd: 760.06, prima: 2600, variazionePct: -70.8, ...extra } });
+  const righe = M.righeStato({ ...STATO, segnali: [segnale('sg1', { crollo: true }), segnale('sg2')] });
+  const da = righe.indexOf('Segnali non letti (2):');
+  assert.match(righe[da + 1], /^- sg1 taratura .*"usd":760\.06/);
+  assert.match(righe[da + 2], /^ {2}ATTENZIONE: la taratura è scesa di oltre la metà/);
+  assert.match(righe[da + 3], /^- sg2 taratura /);
+  assert.ok(!righe.slice(da + 3).some((r) => r.includes('ATTENZIONE')));
+});
+
 test('una sessione mai arrivata resta non letta: il ruolo non apre al manutentore le letture delle sessioni remote (#2995.1)', () => {
   const ruolo = RUOLO.replace(/\s+/g, ' ');
   const i = ruolo.indexOf('Una `mai_arrivata` che resta tale');
