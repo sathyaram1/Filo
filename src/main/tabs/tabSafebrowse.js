@@ -959,8 +959,8 @@ const safebrowseMethods = {
     if (tab._sbSoloAvviso && !tab.sbAvviso) this._dropTab(tab);
   },
 
-  // Condividi con la regola delle pagine (services/condividi.js); l'esito si dice nella finestra, sopra l'avviso.
-  async _sbCondividi(url) {
+  // L'esito si dice nella finestra, sopra l'avviso.
+  async _sbCopia(url) {
     const { clipboard } = require('electron');
     const win = this.win && !this.win.isDestroyed() ? this.win : null;
     const scrivi = (u) => { clipboard.writeText(u); return true; };
