@@ -44,6 +44,7 @@ const lettore = (modo) => `<!doctype html><meta charset="utf-8"><title>Prova - Y
   var pub = wav(${PUB_S}), video = modo === 'cucita' ? null : wav(60);
   p.classList.add('ad-showing');
   s.inizio = performance.now();
+  v.muted = new URLSearchParams(location.search).has('muto');
   v.src = modo === 'cucita' ? wav(${PUB_S} + 60) : pub;
   v.addEventListener('ended', function () {
     if (!p.classList.contains('ad-showing')) return;
