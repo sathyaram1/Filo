@@ -912,8 +912,6 @@
     analyzeReply,
     compose,
     composeProposal,
-    calcAutoFeedbackBonus,
-    applyAutoFeedbackBonus,
     // Esposti per i test
     _NOT_CAPABLE_PHRASES: NOT_CAPABLE_PHRASES,
     _COMPLAINT_PHRASES: COMPLAINT_PHRASES,
