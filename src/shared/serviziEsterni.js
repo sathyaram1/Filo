@@ -57,7 +57,7 @@
       quando: 'avvio',
       occasione: 'all’avvio per lo stato del posto e, senza la chiave di Filo, per chiederne uno; in lista d’attesa ogni quarto d’ora; poi quando usi un invito o apri Uso di Filo',
       riceve: 'l’identità anonima dell’installazione, e il codice d’invito quando lo usi',
-      frase: 'lo stato dei suoi crediti',
+      frase: 'lo stato del suo posto',
       dove: ['src/main/services/handlers/wallet.js', 'src/main/services/walletIngresso.js', 'src/main/services/callableConRinnovo.js'], prova: ["callable('walletState')", "callable('walletRedeem'", "callable('walletReissue'"],
     },
     {
