@@ -193,7 +193,8 @@ async function miniatura(percorso) {
   if (dalSistema) return { immagine: dalSistema };
   if (TIFF.has(ext)) {
     if (st.size > LETTURA_MAX) return { errore: 'grande', dettaglio: `pesa ${Math.round(st.size / (1024 * 1024))} MB: per dare un nome Filo apre file fino a ${LETTURA_MAX / (1024 * 1024)} MB, scrivilo tu` };
-    const px = require('./immagineTiff').leggi(await fsp.readFile(percorso));
+    // Il doppio di ciò che si manda: l'ultima riduzione la fa nativeImage, che sfuma meglio le scritte.
+    const px = await require('./tiffIsolato').leggi(await fsp.readFile(percorso), LATO_PAGINA * 2);
     const immagine = px.jpeg ? jpegDelTiff(px.jpeg) : px.errore ? '' : dataUrlDaPixel(px, LATO_PAGINA);
     return immagine ? { immagine } : { errore: 'illeggibile', dettaglio: `Filo non riesce ad aprire questa immagine TIFF: ${px.errore || 'è rovinata'}. Scrivi tu il nome` };
   }
