@@ -399,6 +399,13 @@ export function conCommitProvato(ctx) {
   return /^[0-9a-f]{40}$/.test(c) ? { commitProvato: c } : {};
 }
 
+// Un fuso che una risposta ha riaperto (#2233): la fusione che lo chiude ancora, se la risposta chiede quello che porta.
+export function conFusoRiaperto(ctx) {
+  const r = (ctx && ctx.fusoRiaperto) || {};
+  const fusione = String(r.fusione || '').toLowerCase();
+  return /^[0-9a-f]{40}$/.test(fusione) ? { fusoRiaperto: { domanda: /^D-\d+$/.test(String(r.domanda)) ? r.domanda : '', fusione } } : {};
+}
+
 /**
  * Le fusioni su main che citano il feedback, dopo la sua nascita e la sua ultima riapertura (regola 5): quelle che il
  * server ha già trovato, o quelle che dice git qui. `propria`: la fusione del suo stesso lavoro, cioè un feedback
