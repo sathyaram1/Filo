@@ -416,6 +416,8 @@
   function allenta(v, dopo) {
     return v.allenta === 'sempre' || (v.allenta === 'acceso' && dopo === true);
   }
+  /** Il valore è un testo che non ha scritto Filo? Nelle frasi sta in un riquadro. PURA. */
+  const libera = (v) => v.tipo === 'testo' || v.tipo === 'elenco';
   /** Si può riscrivere questo valore? «Non impostato» no, dove la pagina non ha un modo di toglierlo. PURA. */
   function riscrivibile(v, x) {
     return x !== undefined && (x !== null || !!v.vuoto);
