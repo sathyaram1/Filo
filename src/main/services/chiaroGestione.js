@@ -6,7 +6,8 @@
 const crypto = require('node:crypto');
 const { decryptFeedbackObject, bustaDi } = require('./decifraFeedback');
 const { firma } = require('./listaGestione');
-const { senzaCopia, fetta } = require('./copiaRighe');
+const { senzaCopia } = require('./copiaRighe');
+const { fetta } = require('./righeSuDisco');
 
 // Oltre queste buste da aprire si va nel thread: sotto, il main le apre in meno di un decimo di secondo.
 const SOGLIA_THREAD = 150;
