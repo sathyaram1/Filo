@@ -308,6 +308,17 @@
     brew: /^(?:sh|ruby|irb|exec)$/,
   };
   const nomeProgramma = (tok) => String(tok || '').split(/[\\/]/).pop().replace(/\.(exe|cmd|bat|ps1|com)$/, '');
+  // Le parole dopo il programma sono solo dati: né lui né un'opzione scritta ne lanciano un'altra. `scritte`: le stesse
+  // parole con le maiuscole di chi le ha scritte, che per le opzioni di tar contano. Un nome non nudo non si sa cosa fa.
+  function nonLanciaAltro(tok, scritte = tok) {
+    const prog = nomeProgramma(tok[0]);
+    if (prog !== tok[0]) return false;
+    if (INERTI.has(prog)) return true;
+    if (LEVEL1_ESEGUE[prog]) return !LEVEL1_ESEGUE[prog](tok.join(' '));
+    if (ARCHIVI_ESEGUONO[prog]) return scritte.length === tok.length && scritte.every((x, i) => x.toLowerCase() === tok[i]) && !ARCHIVI_ESEGUONO[prog](scritte.slice(1));
+    const lanciaSolo = LANCIANO_SOLO_CON[prog];
+    return !!lanciaSolo && !tok.slice(1).some((x) => lanciaSolo.test(x));
+  }
   // Il comando che parte dalla parola `i` cancella senza cestino?
   function cancellaDa(tok, i) {
     const prog = nomeProgramma(tok[i]);
