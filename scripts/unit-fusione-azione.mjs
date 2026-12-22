@@ -38,6 +38,7 @@ export function leggiArgomenti(argv) {
     const v = String(a[i + 1] ?? '');
     i++;
     if (k === '--unit') out.unit = modoUnit(v);
+    else if (k === '--contenuto') out.contenuto = v === 'spento' ? v : modoUnit(v);
     else if (k === '--unisci') out.unisci = v.split(',').filter(Boolean);
     else out[k.slice(2)] = v;
   }
