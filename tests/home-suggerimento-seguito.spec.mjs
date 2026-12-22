@@ -47,10 +47,11 @@ test.afterEach(async ({ app }) => {
 test('non entra nel turno in corso come parole dell\'utente: parte dopo, come testo del modello', async ({ app }) => {
   test.setTimeout(60_000);
   const { page } = await seguitoDaSuggerimento(app, [
-    { trattieni: ['strumenti'], strumenti: [{ id: 'b1', name: 'TIMER', arguments: '{"secondi":120,"etichetta":"Pasta"}' }] },
-    { testo: 'Timer messo.' },
+    { trattieni: ['strumenti'], strumenti: [{ id: 'w1', name: 'CERCA_WEB', arguments: '{"query":"orari treni"}' }] },
+    { testo: 'Ho trovato gli orari.' },
     { testo: 'Ecco la raccolta.' },
   ], APPUNTI, RICHIESTA);
+  await ricercaLenta(app, 10);
   await lascia(app, 'strumenti');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco la raccolta.' })).toBeVisible({ timeout: 15_000 });
   const [, secondo, terzo] = await chiamate(app);
