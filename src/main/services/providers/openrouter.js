@@ -742,7 +742,7 @@
   // Errore HTTP con status e provider strutturati (come per le chat, #331).
   // Porta con sé anche da quale chiave si era partiti e se il ripiego sulla
   // personale c'è stato e ha fallito (fetchWithKey li lascia sulla risposta):
-  // un 402 «la tua chiave» e un 402 «anche i crediti di Filo» sono due frasi
+  // un 402 «la tua chiave» e un 402 «anche quella di Filo» sono due frasi
   // diverse per l'utente.
   // Quanto chiede di aspettare un 429 o un 5xx: Retry-After in secondi o come data, o l'istante in cui il tetto riparte.
   function attesaChiesta(res, ora = Date.now()) {
