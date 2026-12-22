@@ -465,21 +465,7 @@
     normalizeCode, formatCode, inviteLink, codeFromInput, codesFromInput, CODE_TRIES, tooManyCodesMessage, inviteCodeFromLink,
     isInviteDeepLink, inviteCodeFromDeepLink, filoUrlFromArgv,
     inviteView, inviteStateLine, entryNoticeText,
-    // Movimenti (#652)
-    GRANT_LABELS, grantLabel,
-    // Le cifre dette fuori dalla pagina Crediti (#816)
-    formatCredits, PREMIO_ATTESA_MS, resolutionReward, premioInvio, premioInvioEsauritoTesto,
-    // Il saldo della chat senza attese, e il conteggio locale che il riscatto sostituisce (#1353)
-    SALDO_CHAT_VALIDO_MS, saldoPerChat, rilettoreSaldo, conteggioLocaleInVista,
-    // Le pagine che si rileggono dal server ai movimenti di crediti, solo in vista (#2059)
+    // Le pagine che si rileggono dal server quando l'uso cambia, solo in vista (#2059)
     VISTA_OWNER_OGNI_MS, rilettoreVista,
-    // Chi usa Filo e se il conto OpenRouter regge (#820)
-    creditiDaUsd, usdDaCrediti, euroDaCrediti, euroDaUsd, contoOwner, allarmiDaDire,
-    // Gli avvisi all'owner nella home (#855)
-    AVVISO_OWNER, PAGINA_OWNER, SOGLIE_TETTO, INVITI_POCHI, avvisiOwner, avvisiOwnerPiano, applicaAvvisiOwner,
-    // La riconciliazione col consumo che il router dichiara per chiave (#1520)
-    MOTIVI_SCARTO, VIOLAZIONI_USO, motiviScarto, usiFuoriPolitica, consumoRouter,
-    // Chi ha servito le ultime richieste dei crediti (#542)
-    SERVITO_ULTIME, SERVITO_CAMPI, contaServito, chiHaServito,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
