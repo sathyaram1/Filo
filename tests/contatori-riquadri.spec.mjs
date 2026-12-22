@@ -52,6 +52,14 @@ async function modelliFinti(app) {
       if (/gatto/.test(tutto)) { globalThis.__spiegazioni++; return { text: 'Un felino domestico.', provider: 'test', model: m, usage: {} }; }
       return orig(args);
     };
+    // La spiegazione della selezione arriva a pezzi: la dà lo stesso finto, gli altri riquadri restano al loro.
+    const origPezzi = PS.streamCompleteWithFallback;
+    PS.streamCompleteWithFallback = async (args) => {
+      if (!JSON.stringify(args.messages).includes('Devi decidere fra tre risposte')) return origPezzi(args);
+      const r = await PS.completeWithFallback(args);
+      args.onDelta(r.text);
+      return r;
+    };
   });
 }
 

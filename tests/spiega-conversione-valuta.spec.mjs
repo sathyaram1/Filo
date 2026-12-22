@@ -209,10 +209,11 @@ test('la conversione resta anche quando non c\'è niente da spiegare', async ({ 
     globalThis.__origProviderValuta = globalThis.__origProviderValuta || globalThis.SN_PROVIDER_OPENROUTER;
     globalThis.SN_PROVIDER_OPENROUTER = {
       ...globalThis.__origProviderValuta,
-      complete: async () => ({
-        text: 'NESSUNA SPIEGAZIONE (3000 rupie = circa [[calc: 3000/92 | eur]] €)',
-        toolCalls: [], reasoningDetails: [], usage: {},
-      }),
+      streamComplete: async ({ onDelta }) => {
+        const pezzi = ['NESSUNA ', 'SPIEGAZIONE ', '(3000 rupie = circa ', '[[calc: 3000/92 | eur]]', ' €)'];
+        for (const p of pezzi) { onDelta(p); await new Promise((r) => setTimeout(r, 30)); }
+        return { text: pezzi.join(''), usage: {} };
+      },
     };
   });
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px;font:16px sans-serif">
