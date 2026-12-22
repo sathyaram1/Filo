@@ -43,7 +43,8 @@ test('r1 dopo un Maiusc+Invio, un incolla lungo che comincia con un a capo lasci
       return distanza();
     };
     const corto = await misura(10);
-    expect(Math.abs((await misura(60)) - corto), tasti.join(' ')).toBeLessThan(6);
+    // Mezza riga: il margine fra due paragrafi (11px) può esserci o no, una riga vuota (28px) no.
+    expect(corto - (await misura(60)), tasti.join(' ')).toBeLessThan(16);
     const zeri = await page.evaluate(() => [...document.querySelectorAll('#doc p')].filter((b) => !b.getBoundingClientRect().height).length);
     expect(zeri, 'paragrafi alti zero').toBe(0);
   }
