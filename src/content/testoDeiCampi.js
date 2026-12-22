@@ -157,7 +157,7 @@
     } catch (_) {}
     return R.firmaPulita({
       tag, tipo, id: el.id || '', nome: el.getAttribute('name') || '', etichetta: etichettaDi(el), ordine, contesto: contestoDi(el),
-      sola: solaDi(el, aperta(el)),
+      sola: solaDi(el, nomiDi(tuttiICampi(document)), aperta(el)),
     });
   }
 
