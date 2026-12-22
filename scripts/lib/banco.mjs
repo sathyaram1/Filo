@@ -31,6 +31,7 @@ export const NUMERI = Object.freeze([
   { chiave: 'heapPagineKB', famiglia: 'memoria', esatto: false, minimo: 256, minimoRel: 0.01, unita: 'KB', nome: 'heap JS delle pagine' },
   { chiave: 'heapMainKB', famiglia: 'memoria', esatto: false, minimo: 256, minimoRel: 0.03, unita: 'KB', nome: 'heap JS del main' },
   { chiave: 'memoriaKB', famiglia: 'memoria', esatto: false, minimo: 4096, minimoRel: 0.003, unita: 'KB', nome: 'memoria dei processi' },
+  { chiave: 'memoriaPrivataKB', famiglia: 'memoria', esatto: false, minimo: 4096, minimoRel: 0.003, unita: 'KB', nome: 'memoria che è solo di Filo' },
   { chiave: 'processi', famiglia: 'memoria', esatto: true, unita: '', nome: 'processi' },
 ]);
 const PER_CHIAVE = new Map(NUMERI.map((n) => [n.chiave, n]));

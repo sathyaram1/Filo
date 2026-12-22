@@ -18,6 +18,12 @@
       "gesto": [{ "passo": "avvio" }]
     },
     {
+      "nome": "avvio-di-ogni-giorno",
+      "descrizione": "Lo stesso avvio con un profilo che questo Filo ha già aperto: il codice è già compilato",
+      "vissuto": true,
+      "gesto": [{ "passo": "avvio" }]
+    },
+    {
       "nome": "download-prima-volta",
       "descrizione": "Dalla home, Download aperto per la prima volta dall'avvio",
       "prima": [{ "passo": "avvio" }],
