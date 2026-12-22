@@ -1483,9 +1483,10 @@ if (isMain) {
       const senzaLettura = letturaMancante(ROOT, sha, { ramo: branch });
       if (senzaLettura) { console.error(senzaLettura); process.exit(1); }
     }
+    const aggancia = await aggancioDalFile(fileDomanda);
     // I bilanci dal server, PRIMA di calcolare l'esito: nessun default.
     const caps = await bilanciOStop();
-    const r = withCritique(readState(), branch, { critique: text, sha, caps, dirtyFiles: stato.lines, server: srv });
+    const r = withCritique(readState(), branch, { critique: text, sha, caps, dirtyFiles: stato.lines, server: srv, aggancia });
     if (r.ok === false) { console.error(r.reason); process.exit(1); }
     if (!r.replayed) writeState(r.state);
     const e = r.state[branch];
