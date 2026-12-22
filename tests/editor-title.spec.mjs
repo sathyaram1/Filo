@@ -329,7 +329,7 @@ test('riscritto su un altro argomento a parità di parole, il titolo automatico 
 // chiedere da solo, una volta: il titolo segue il nuovo argomento.
 const giardino = (n) => Array.from({ length: n }, (_, i) => ['giardino', 'fiori', 'rose', 'prato', 'siepe', 'erba'][i % 6]).join(' ');
 const montagna = (n) => Array.from({ length: n }, (_, i) => ['montagna', 'neve', 'vetta', 'sentiero', 'rifugio', 'valle'][i % 6]).join(' ');
-for (const [caso, guasto] of [['arriva tagliata', 'tagliata'], ['non ha la riga del titolo', 'senzaTitolo']]) {
+for (const [caso, guasto] of [['arriva tagliata', 'tagliata'], ['arriva vuota', 'vuota'], ['non ha la riga del titolo', 'senzaTitolo']]) {
   test(`titolo da rifare e la risposta ${caso}: un ritocco dopo non richiama il modello`, async ({ openTab }) => {
     test.setTimeout(90_000);
     const page = await nuovaPagina(openTab);
