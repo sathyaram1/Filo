@@ -114,11 +114,13 @@ test('il PATH si legge come lo legge cmd, e uno script che non tocca il PATH non
     assert.equal(programmaDiCmd('npm', { env }), join(bin, 'npm.cmd'), 'il file senza estensione cmd non lo avvia');
     assert.equal(programmaDiCmd('npm.cmd', { env }), join(bin, 'npm.cmd'));
     assert.equal(programmaDiCmd('solo', { env }), null);
-    if (process.platform !== 'win32') {
-      // Un alias dello Store: c'è, ma da qui non si apre. Lo cerca cmd.
-      symlinkSync(join(base, 'manca'), join(bin, 'python.exe'));
-      assert.equal(programmaDiCmd('python', { env }), null);
-    }
+    // Un alias dello Store: c'è, ma da qui non si apre. Lo cerca cmd, invece di prendere il prossimo del PATH.
+    const dopo = join(base, 'dopo');
+    mkdirSync(dopo);
+    writeFileSync(join(dopo, 'python.exe'), '');
+    const conDopo = { ...env, Path: [env.Path, dopo].join(delimiter) };
+    assert.equal(programmaDiCmd('python', { env: conDopo }), join(dopo, 'python.exe'));
+    if (!collegaFile(join(base, 'manca'), join(bin, 'python.exe'))) assert.equal(programmaDiCmd('python', { env: conDopo }), null);
     assert.equal(perCmd('npm run lint && npm test', env).comando.match(/npm\.cmd/g).length, 2);
     assert.match(perCmd('conda activate x && npm test', env).comando, /=1& npm test\)$/);
     assert.equal(V in perCmd('npm test', env).env, false);
