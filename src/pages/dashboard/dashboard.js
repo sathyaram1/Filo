@@ -878,8 +878,7 @@ chrome.runtime.onMessage.addListener((msg) => {
     // disponibile, Filo si presenta subito invece di rimandare alla prossima
     // scheda nuova.
     if (msg.signedIn) Accoglienza.maybeOpenOnboardingLater();
-  } else if (msg?.type === MSG.CREDITS_CHANGED) {
-    if (msg.avvisoCrediti) riallineaRimediInChat().catch(() => {});
+  } else if (msg?.type === MSG.USO_CAMBIATO) {
     // Un invito riscattato da fuori (#651): il link aperto da un'altra
     // applicazione, o l'invito che aspettava questa installazione al primo
     // avvio. La spinta arriva a tutte le home: lo racconta chi lo prende.
