@@ -30,7 +30,7 @@ const REG = {
   zefiroAperto: { provider: 'openrouter', model: 'acme/zefiro-9b', weights: 'open' },
 };
 const ctx = (extra = {}) => ({
-  modo: 'crediti', creditiPerDollaro: 100, listino: S.listinoDaCatalogo(CATALOGO), registro: {}, saldo: 4300, soglia: 5,
+  pagaFilo: true, listino: S.listinoDaCatalogo(CATALOGO), registro: {}, soglia: 5,
   predefiniti: { [A.FILO_CHAT]: REG.deepseek }, ...extra,
 });
 
