@@ -65,7 +65,7 @@
   // Le opzioni dei sotto-comandi di git che parlano con un altro computer (dopo il nome del sotto-comando).
   const GIT = {
     lunghe: new Map([
-      ...per('file', 'output template separate-git-dir reference reference-if-able signed-off'),
+      ...per('file', 'output template separate-git-dir reference reference-if-able'),
       ...per('sito', 'remote repo'),
       ...per('testo', 'push-option server-option upload-pack receive-pack exec config branch bundle-uri'),
       ...per('altro', 'depth deepen jobs origin refmap shallow-since shallow-exclude negotiation-tip filter format prefix '
