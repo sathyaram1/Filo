@@ -20,7 +20,7 @@ import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.
 import { impronta, leggiNote } from './release-novita.mjs';
 import { passaIlCancello, scegliUltimoVerde, WORKFLOW_VERDE } from './ultima-suite-verde.mjs';
 import { righeCorseFerme, pezzoAnnullo } from './lib/corse-ferme.mjs';
-import { righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale } from './lib/stato-pause.mjs';
+import { righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAvvii } from './lib/stato-pause.mjs';
 import { righeAttese, righeCompitiAttese } from './lib/stato-attese.mjs';
 import { giorniInterventi, rigaFermiStato, righeCosti, righeFermi, righeInterventi } from './lib/manutentore-fermi-costi.mjs';
 import { righePosti } from './lib/manutentore-posti.mjs';
@@ -1194,13 +1194,14 @@ export function righeStato(st) {
     `Sveglia chiesta: ${s.sveglia && s.sveglia.ms ? new Date(s.sveglia.ms).toISOString() : 'nessuna'}. Mattino: ${unaRiga(JSON.stringify(s.mattino ?? null))}.`,
     `Ultimo guasto: ${s.ultimoGuasto ? `${new Date(s.ultimoGuasto.ms).toISOString()}${s.ultimoGuasto.testo ? ` ${unaRiga(s.ultimoGuasto.testo).slice(0, 300)}` : ''}` : 'nessuno'}.`,
     ...righePause(s.pause, s.voci),
+    ...righeAvvii(s.avvii),
     `Segnali non letti (${segnali.length}):`,
     ...segnali.flatMap(righeSegnale),
     ...righeCorseFerme(s.corseFerme),
   ];
 }
 
-export { righeCorseFerme, pezzoAnnullo, righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAttese, righeCompitiAttese };
+export { righeCorseFerme, pezzoAnnullo, righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAvvii, righeAttese, righeCompitiAttese };
 
 const testoTaccuino = (t) => (t && typeof t.testo === 'string'
   ? [`Versione ${Number(t.versione) || 0} (la passi a «taccuino sezione <nome> --versione», o a «taccuino scrivi --versione» per riscriverlo intero).`, '',
