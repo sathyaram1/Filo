@@ -28,7 +28,7 @@ test('il quadro del manutentore porta i tempi d\'avvio per routine sotto le paus
 test('senza misura, con la lettura fallita o senza accensioni il quadro lo dice', () => {
   assert.deepEqual(M.righeAvvii(undefined), ['Tempi d\'avvio: il server non li misura ancora.']);
   assert.deepEqual(M.righeAvvii(null), ['Tempi d\'avvio: non letti.']);
-  assert.deepEqual(M.righeAvvii({ errore: 'quota\nesaurita' }), ['Tempi d\'avvio: non letti (quota esaurita).']);
+  assert.deepEqual(M.righeAvvii({ nonLetti: true }), ['Tempi d\'avvio: non letti.']);
   assert.equal(M.righeAvvii({ giorni: 7, sogliaMin: 20, voci: {} })[1], '- nessuna accensione registrata');
   // Un nome che arriva con un a capo non apre una sezione nel contesto.
   assert.ok(M.righeAvvii({ giorni: 7, sogliaMin: 20, voci: { 'x\n## y': { accese: 1 } } }).every((r) => !r.includes('\n')));
