@@ -10,8 +10,12 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.34', date: '2026-12-22',
+      features: [
+        { testo: 'In Preferenze → Il testo che scrivi nei siti, il conto dei campi apre l\'elenco dei testi conservati con la loro pagina: li leggi interi, li copi o li togli uno per uno, anche quando la pagina non ha più il suo campo.', segnalazione: 2378 },
+      ],
       fixes: [
         { testo: 'Nella chat della home una richiesta che comincia con «cerca nel filo» ma chiede altro («cerca nel filo le orche e fammi un riassunto») riceve la risposta di Filo. Con le sole parole da cercare si apre la ricerca, come prima.', segnalazione: 2372 },
+        { testo: 'Il testo che ricompare dopo una ricarica torna nella casella giusta anche fra tante uguali, come la risposta a ogni messaggio di una discussione, e il sito lo riceve anche se invii con Invio da un altro campo; se intanto hai aperto un menu del sito, il menu resta aperto.', segnalazione: [2052, 2378] },
       ],
     },
     {

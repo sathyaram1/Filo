@@ -1070,8 +1070,11 @@
     // parla, mai dal messaggio. `segui:false` = qui non si conserva niente. `valore` vuoto toglie il campo.
     // 'sospeso': testo scritto e non ancora spedito, la chiusura della scheda lo aspetta; 'ce': c'è testo per questo frame?
     TESTO_CAMPI: 'testo_campi',                     // { fase:'leggi' } → { ok, segui, campi:[{ firma, valore }] } | { fase:'scrivi', campi:[{ firma, valore }] } → { ok, segui, troppo } | { fase:'sospeso' } → { ok, segui } | { fase:'ce' } → { ok, ce }
-    // Dalle Preferenze (solo Filo): quanti testi ci sono, e via tutti.
+    // Dalle Preferenze (solo Filo): quanti testi ci sono, quali, via uno (e il suo annullo) o tutti.
     TESTO_CAMPI_STATO: 'testo_campi_stato',         // {} → { ok, pagine, campi }
+    TESTO_CAMPI_ELENCO: 'testo_campi_elenco',       // {} → { ok, pagine, campi, testi: [{ pagina, firma, valore, t }] }
+    TESTO_CAMPI_TOGLI: 'testo_campi_togli',         // { pagina, firma } → { ok, tolto, pagine, campi }
+    TESTO_CAMPI_RIMETTI: 'testo_campi_rimetti',     // { pagina, firma, valore } → { ok, rimesso, pagine, campi }
     TESTO_CAMPI_CANCELLA: 'testo_campi_cancella',   // {} → { ok, pagine, campi }
 
     // === Il menu che un sito si disegna da sé (#975, src/preload/menu-del-sito.js) ===

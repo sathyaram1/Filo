@@ -127,6 +127,16 @@
 .doc-rimetti:hover, .doc-rimetti:focus-visible { opacity: 1; background: var(--sn-hover, rgba(127, 127, 127, 0.18)); }
 .doc-cercate { margin-top: 2px; }
 .doc-piede { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+/* Il testo dei campi (#2378.1): il conto si apre sui testi; uno lungo si vede tagliato e si apre col clic. */
+.tc-conto { border: 0; background: transparent; color: var(--sn-muted); font: inherit; padding: 2px 4px; border-radius: 6px; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; transition: color calc(0.15s * var(--sn-motion, 1)) ease, background calc(0.15s * var(--sn-motion, 1)) ease; }
+.tc-conto:hover:not(:disabled), .tc-conto:focus-visible { color: inherit; background: var(--sn-hover, rgba(127, 127, 127, 0.12)); }
+.tc-conto:disabled { cursor: default; text-decoration: none; }
+.tc-elenco { max-width: 720px; }
+.tc-elenco[hidden] { display: none; }
+.tc-testo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; cursor: text; }
+.tc-aperta .tc-testo { display: block; -webkit-line-clamp: unset; line-clamp: none; }
+.tc-riga a { color: inherit; }
+.tc-riga a:hover { color: var(--sn-accent, inherit); }
 /* In prova (#3073): la domanda e accanto lo stesso comando di Avanzate; «Vai all'impostazione» lo accende un attimo. */
 .prova-riga { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0; }
 .prova-cercata { outline: 2px solid var(--sn-accent); outline-offset: 2px; transition: outline-color calc(0.3s * var(--sn-motion, 1)) ease; }
