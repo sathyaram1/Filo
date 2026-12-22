@@ -135,6 +135,7 @@ function historyWithout(userMessage) {
 }
 
 // `composizione`: quello che l'utente aveva nella casella, per rimetterlo com'era se il messaggio non può partire.
+// `riaggancia`: il reqId di un turno già in corso nel main (#1700.1): niente parte, la diretta e la risposta sono le sue.
 async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk = null, daModello = false, daFuori = false, rispostaA = null, activity = null, composizione = null, riaggancia = '' }) {
   // Blocco di attività della domanda (#521): lo crea e lo chiude chi guida
   // la sequenza dei turni (runTurnAndContinue); qui ci si scrive dentro.
