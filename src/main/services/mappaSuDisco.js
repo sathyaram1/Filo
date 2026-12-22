@@ -24,15 +24,8 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
   let sporco = false;
   let attesa = '';
   const toccate = new Map();
-  let coda = Promise.resolve();
-  let inVolo = 0;
+  const fila = Righe.creaFila();
   let caricamento = null;
-
-  const inCoda = (fn) => {
-    const p = coda.then(async () => { inVolo++; try { return await fn(); } finally { inVolo--; } });
-    coda = p.then(() => {}, () => {});
-    return p;
-  };
 
   function mettiInMemoria(k, v, peso) {
     vivi += peso - (pesi.get(k) || 0);
