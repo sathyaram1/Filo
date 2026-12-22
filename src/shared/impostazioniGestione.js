@@ -360,7 +360,7 @@
     const e = v.valida(r.valore);
     if (!e.ok) return no(e.testo);
     // La forma che il validatore della pagina scrive: un rinnovo diventa un istante, un elenco perde i doppioni.
-    const suo = v.tipo === 'num' || !e.valori ? undefined : e.valori[v.campo];
+    const suo = ['data', 'elenco', 'chiavi'].includes(v.tipo) && e.valori ? e.valori[v.campo] : undefined;
     return { ok: true, valore: suo === undefined ? r.valore : suo };
   }
 
