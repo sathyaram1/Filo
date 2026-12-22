@@ -3,7 +3,8 @@
 // Il modello è finto e lento (helpers/copione.mjs): il seguito si scrive mentre Filo lavora.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { newtabPage, configureModel, copione, ripristina } from './helpers/copione.mjs';
+import { newtabPage, configureModel, copione, quadratoPronto, ripristina } from './helpers/copione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 
 const LENTO = { pensa: ['Ci penso. ', 'Ancora. ', 'Quasi. ', 'Ecco. '], ogni: 700, testo: 'Prima risposta.' };
