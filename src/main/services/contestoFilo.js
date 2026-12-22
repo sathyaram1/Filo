@@ -490,7 +490,9 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   };
   const pensieriPuliti = (messaggi) => !cancellati.length || !(messaggi || []).some((x) => x && nominaCancellati(x.reasoning_details));
   // Dal taglio dei giorni, non dall'inizio scelto del tratto: le cose successe prima del suo primo messaggio sono sue.
-  const { eventi, perMessaggio } = await inTestaAiMessaggi(conDomanda, { dal: FC().taglio(ora, tetti.giorni), giorni: tetti.giorni, incognito, pagine: visiteAlModello });
+  // Una pagina più vecchia di adesso meno i giorni non si riscrive a Filo riaperto: lo promette l'interruttore (#1299).
+  const dal = FC().taglio(ora, tetti.giorni);
+  const { eventi, perMessaggio } = await inTestaAiMessaggi(conDomanda, { dal, giorni: tetti.giorni, incognito, pagine: visiteAlModello, nonPrima: dal });
   let tolte = 0;
   try { tolte = await F().cancellazioni({ incognito }); } catch (_) { tolte = 0; }
   let tolto = null;
