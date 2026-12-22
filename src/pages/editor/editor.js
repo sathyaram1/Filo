@@ -2547,11 +2547,14 @@
       fine.insertNode(z);
       r.setEndBefore(z);
       scegli(r);
-      inserisci(frammento(tag, { resto }));
+      inserisci(frammento(tag, { coda: true }));
     }
     // Chrome travasa l'ancora nell'ultima riga e tiene il suo nodo per l'annulla, che lo rimetterebbe pieno.
     if (!z.isConnected) z.data = '';
     togliAncore();
+    // L'ultima riga incollata era vuota ed è rimasto il blocco dell'ancora: senza segnaposto sarebbe alto zero.
+    const vuoto = z.isConnected && bloccoDi(z);
+    if (vuoto && !vuoto.textContent && !vuoto.querySelector('br, img')) vuoto.appendChild(document.createElement('br'));
   }
   // L'ancora che un annulla o un ripeti rimettono nel foglio se ne va al primo input. Solo in coda al suo nodo: lì
   // toglierla non sposta niente di quello che l'annulla ricorda.
