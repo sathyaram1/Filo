@@ -3200,28 +3200,10 @@
         return { partial: { pagineAlModello: { enabled: b } }, label: `Pagine visitate al modello della chat → ${b ? 'mandate' : 'non mandate'}` };
       },
     },
-    // ── #818: l'avviso prima che i crediti finiscano, e il pre-calcolo della spiegazione ──
-    {
-      scrive: ['avvisoCrediti.attivo'],
-      aiuto: 'true | false (Filo avvisa, una volta per calo, quando i crediti stanno per finire e propone come farli durare)',
-      costo: 1,
-      keys: ['avviso_crediti', 'avviso crediti', 'avviso dei crediti', 'avviso prima che i crediti finiscano',
-        'avvisami quando i crediti stanno per finire', 'avvisocrediti.attivo'],
-      build(v) {
-        const b = parsePrefBool(v);
-        if (b === null) return null;
-        return { partial: { avvisoCrediti: { attivo: b } }, label: `Avviso prima che i crediti finiscano → ${b ? 'attivo' : 'spento'}` };
-      },
-    },
-    setterSogliaCrediti('giorni', 'giorni 0-30, o "predefinito" (avvisa quando, al ritmo di questi giorni e con la quota di ogni notte, i crediti durano al più tanto; 0 spegne questa condizione)',
-      ['soglia_giorni_crediti', 'giorni dell\'avviso dei crediti', 'avvisa quando i crediti durano', 'soglia in giorni dei crediti', 'avvisocrediti.giorni'],
-      (n) => `Avviso dei crediti quando durano al più → ${conVirgola(n)} ${n === 1 ? 'giorno' : 'giorni'}`),
-    setterSogliaCrediti('percento', 'percentuale 0-100, o "predefinito" (avvisa quando il saldo scende sotto questa parte dei crediti d\'ingresso; 0 spegne questa condizione)',
-      ['soglia_percento_crediti', 'percentuale dell\'avviso dei crediti', 'soglia in percentuale dei crediti', 'avvisocrediti.percento'],
-      (n) => `Avviso dei crediti sotto il → ${conVirgola(n)}% di quelli d'ingresso`),
+    // ── #818: il pre-calcolo della spiegazione ──
     {
       scrive: ['spiegaAnticipata.enabled'],
-      aiuto: 'true | false (prepara la spiegazione appena si seleziona un testo, così al tasto destro è già pronta; spenta, parte solo dal tasto destro e consuma meno crediti)',
+      aiuto: 'true | false (prepara la spiegazione appena si seleziona un testo, così al tasto destro è già pronta; spenta, parte solo dal tasto destro e consuma meno la settimana)',
       costo: 1,
       keys: ['spiegazione_anticipata', 'spiegazione anticipata', 'spiega in anticipo', 'prepara la spiegazione',
         'spiegazione alla selezione', 'pre-calcolo delle spiegazioni', 'spieganticipata', 'spiegaanticipata.enabled'],
