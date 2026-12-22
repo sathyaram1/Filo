@@ -113,7 +113,7 @@ test('il limite di spesa: la riga sotto il campo dice che vale per la tua chiave
   await expect(riga).toHaveText(/^Nessun limite/);
 });
 
-test('crediti riscattati, nessuna chiave: gpt-5 sulla chat non mostra «≈ N crediti» ma dice che coi crediti non si usa', async ({ app, shell, openTab }) => {
+test('con la chiave di Filo e nessuna propria: gpt-5 sulla chat non mostra una cifra ma dice che serve la tua chiave', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await redirectHosts(app);
