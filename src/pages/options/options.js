@@ -1293,7 +1293,7 @@
       if (toccati.includes('useDefaultModels')) applyDefaultModelsVisibility();
       mostraChiavePropria(msg.settings);
       if (toccati.length) renderOpenWeightsImpact();
-      // Una chiave messa o tolta cambia crediti e dollari; la soglia cambia gli avvisi.
+      // Una chiave messa o tolta cambia chi paga; la soglia cambia gli avvisi.
       if (toccati.includes('apiKey') || toccati.includes('useDefaultModels')) caricaStime();
       else if (toccati.includes('costWarnRatio')) ModelChain.aggiornaCosti(modelChains || {});
       if (toccati.includes('monthlyLimit')) spiegaLimite();
