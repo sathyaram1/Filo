@@ -685,26 +685,31 @@
   async function scriviEditor(el, c) {
     scrivendo = true;
     if (!(await ancoraTenuto(c))) { scrivendo = false; programmaEditor(); return; }
-    if (!scrivibileOra(el) || c.pagina !== paginaQui()) { scrivendo = false; aspettaEditor(el, c); return; }
+    if (!scrivibileOra(el, c.colFuoco) || c.pagina !== paginaQui()) { scrivendo = false; aspettaEditor(el, c); return; }
     const f = prendiFuoco(el);
     const { dal } = f;
     let scritto = false;
-    const smette = () => ultimaMano > dal || !el.isConnected || c.pagina !== paginaQui() || /\S/.test(testoEditor(el));
+    const smette = () => ultimaMano > dal || !el.isConnected || c.pagina !== paginaQui() || pieno(el);
     try {
-      for (const modo of [incolla, batti]) {
+      for (const modo of MODI) {
         if (smette()) break;
         rimettendo = true;
-        try { el.focus({ preventScroll: true }); selezionaTutto(el); } catch (_) {} finally { rimettendo = false; }
+        try { mettiFuoco(el, f); selezionaTutto(el); } catch (_) {} finally { rimettendo = false; }
         // La selezione arriva all'editor col suo evento, dopo.
         await pausa(40);
         // Una battuta va dove sta il fuoco: se la pagina l'ha spostato, finirebbe in un altro campo.
-        if (smette() || !dentro(el, attivo())) break;
+        if (smette() || !haFuoco(el, f)) break;
         let preso = false;
         rimettendo = true;
-        try { preso = modo(el, c.valore); scritto = true; } catch (_) {} finally { rimettendo = false; }
+        try {
+          // Il testo è dell'utente, come quello che Filo mette negli altri campi: il correttore lo controlla.
+          global.SN_SPELLCHECK?.scriveFilo?.(el, c.valore);
+          preso = modo(el, c.valore);
+          scritto = true;
+        } catch (_) {} finally { rimettendo = false; }
         // Chi ha preso l'incolla può scrivere dopo: lo si aspetta un po' prima di battere, o il testo verrebbe doppio.
-        for (let t = 0; t < (preso ? 400 : 150) && !/\S/.test(testoEditor(el)); t += 50) await pausa(50);
-        if (/\S/.test(testoEditor(el))) break;
+        for (let t = 0; t < (preso ? 400 : 150) && !pieno(el); t += 50) await pausa(50);
+        if (pieno(el)) break;
       }
       const adesso = el.isConnected ? testoEditor(el) : '';
       if (!scritto) {
