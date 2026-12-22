@@ -40,6 +40,7 @@ export function figlioDiProva(args, { cwd = tmpdir(), env = process.env, ...opzi
   if (!c.pid) return c;
   vivi.set(c, gruppo);
   const uscito = new Promise((ok) => c.once('exit', () => { vivi.delete(c); ok(); }));
-  after?.(() => { if (!vivi.has(c)) return undefined; uccidi(c, gruppo); return uscito; });
+  // `ref`: con un figlio `unref` la coda si svuoterebbe durante l'attesa, e la prova verde uscirebbe rossa.
+  after?.(() => { if (!vivi.has(c)) return undefined; c.ref(); uccidi(c, gruppo); return uscito; });
   return c;
 }
