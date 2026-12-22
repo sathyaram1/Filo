@@ -217,7 +217,7 @@ test('PowerShell vero: il comando gira mentre il lettore legge, coi parametri in
     assert.equal(elenco && elenco.cosa, 'wifi');
     if (process.platform !== 'win32') assert.equal(finito, false, 'l\'elenco ha aspettato il comando');
     assert.equal(letto(await lungo).primo('fatto'), '1');
-    assert.equal(await manda("Dice 'fatto' '1'", {}, 60000, { partenzaMs: -900 }), null, 'arrivato oltre la scadenza, non si esegue');
+    assert.equal(await manda("Dice 'fatto' '1'", {}, TETTO_ATTESA_MS, { partenzaMs: -900 }), null, 'arrivato oltre la scadenza, non si esegue');
     assert.deepEqual(await manda('Start-Sleep -Seconds 60', {}, 500), { tempo: true });
     assert.equal(w.attivo(), false, 'uno script che non finisce si ferma col suo processo');
   } finally { w.ferma({ subito: true }); }
