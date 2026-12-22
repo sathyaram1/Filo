@@ -17,9 +17,7 @@ const TEMPO_MAX_MS = 30_000;
 // La memoria del wasm cresce con la foto più grande e non torna indietro: il thread fermo si chiude.
 const RIPOSO_MS = 30_000;
 
-// La decodifica in wasm è sincrona e dura secondi: sul thread principale fermerebbe tutte le finestre. Il sorgente
-// entra come testo (come in provenienzaIsolata.js): un thread che legge dentro l'archivio dell'app non è garantito.
-const CORPO_THREAD = `
+// La decodifica in wasm è sincrona e dura secondi: sul thread principale fermerebbe tutte le finestre.const CORPO_THREAD = `
 const { parentPort } = require('node:worker_threads');
 ${rimpicciolisci.toString()}
 parentPort.on('message', async ({ id, byte, lato }) => {
