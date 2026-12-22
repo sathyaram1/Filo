@@ -30,7 +30,8 @@ const AVVERBIO = () => avverbio || (avverbio = ((G) => new RegExp(`^(?:${G.AVVER
 let proprieta = null;
 // Le proprietà della password, non il valore: «password manager», «Password: lunghezza» (guardiano e pavimento).
 // COMPOSTO, le sole parole che fanno col nome un nome nuovo («password reset»): dopo di loro non c'è il valore.
-const COMPOSTO = (w) => (proprieta || (proprieta = new RegExp(`^(?:${GUARDIANO().PROPRIETA_PASSWORD})$`, 'iu'))).test(w);
+// «field» solo qui: per il guardiano «Password field: …» è ancora un'etichetta.
+const COMPOSTO = (w) => (proprieta || (proprieta = new RegExp(`^(?:${GUARDIANO().PROPRIETA_PASSWORD}|fields?)$`, 'iu'))).test(w);
 const PROPRIETA = (w) => COMPOSTO(w) || !!(PAV().SPIEGA && PAV().SPIEGA.proprieta && PAV().SPIEGA.proprieta.test(w));
 // Dove sta («sul retro del router», «nel portachiavi») e di chi è («del conto», «dell'email»): una parola sola dopo,
 // così «sul retro gattonero» lascia fuori il valore. «in», «a», «con» no: «cambiata in gattonero» lo presenta.
