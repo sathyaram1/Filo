@@ -303,7 +303,7 @@ test('un campo nuovo dentro una sezione ammessa non arriva al sito', async ({ ap
   expect(JSON.stringify(arrivate), 'un campo mai dichiarato è arrivato al sito').not.toContain('SEGRETO-DENTRO-LA-VOCE-589');
 });
 
-// Un avviso di Filo (i crediti finiti) sta nella barra della finestra (#1509): non ne riceve il testo né il sito sullo
+// Un avviso di Filo (il credito della chiave finito) sta nella barra della finestra (#1509): non ne riceve il testo né il sito sullo
 // sfondo né quello davanti.
 test('un avviso di Filo va nella barra, e non arriva né al sito in primo piano né a quello sullo sfondo', async ({ app, openTab, testServer }) => {
   const spia = `
