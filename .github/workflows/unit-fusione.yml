@@ -66,9 +66,10 @@ jobs:
         working-directory: prova
         run: node ../strumenti/scripts/senza-comandi-di-actions.mjs ../strumenti/scripts/npm-ci-ritenta.mjs
 
+      # Col ramo che contiene già main prova quello che prova Windows: serve a dire se un suo rosso è solo di là (#2684).
       - name: Unit sulla fusione
         id: prova
-        run: node strumenti/scripts/unit-fusione-azione.mjs --root prova --ramo "$RAMO" --main "$MAIN" --parte linux --unit tutti
+        run: node strumenti/scripts/unit-fusione-azione.mjs --root prova --ramo "$RAMO" --main "$MAIN" --parte linux --unit tutti --contenuto "$MODO"
 
   # Di default solo gli unit che il ramo tocca (pochi minuti, dentro la corsa Linux); `tutti` costa una ventina di
   # minuti di cancello in più, `spento` toglie la parte. Lo sceglie il server nella richiesta.
