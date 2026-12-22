@@ -1,10 +1,9 @@
-// Verifica #2776, giro 7, rilievo 2: la parola col refuso vicino a «password» non arriva al controllo del correttore, e
-// l'errore resta senza correzione. Le stesse parole scritte giuste arrivano.
+// Verifica #2776, giro 7, rilievo 2: la parola col refuso vicino a «password» arriva al modello del correttore come dato
+// riservato, e resta senza segno e senza correzione. Le stesse parole scritte giuste arrivano.
 
 import { test, expect } from '../../fixtures/electron.mjs';
-import { menuDi } from '../../helpers/menuContestuale.mjs';
 import { batti } from '../../helpers/tastiera.mjs';
-import { segniDi, riquadroDelSegno } from '../../helpers/segniDelCorrettore.mjs';
+import { segniDi } from '../../helpers/segniDelCorrettore.mjs';
 
 const PAGINA = `<!doctype html><meta charset="utf-8">
 <body style="margin:0;padding:20px;font:16px sans-serif">
@@ -19,7 +18,7 @@ const CASI = [
 ];
 
 for (const [frase, sbagliata, giusta] of CASI) {
-  test(`r2 «${frase.trim()}»: il modello del correttore legge «${sbagliata}» e la corregge`, async ({ app, openTab, testServer }) => {
+  test(`r2 «${frase.trim()}»: «${sbagliata}» prende il segno del correttore`, async ({ app, openTab, testServer }) => {
     await app.evaluate(async (_e, { sbagliata, giusta }) => {
       const C = globalThis.SN_CONST;
       await globalThis.SN_STORAGE.updateSettings({
@@ -30,10 +29,8 @@ for (const [frase, sbagliata, giusta] of CASI) {
         featureFlags: { spellcheck: true, spellcheckContext: false },
         correttore: { modelloErrori: true, ripetizioni: false, automatica: false },
       });
-      globalThis.__visti = [];
       const finto = async ({ messages }) => {
         const testo = String(messages[messages.length - 1].content);
-        globalThis.__visti.push(testo);
         const text = testo.includes(sbagliata) ? `[${sbagliata}][${giusta}][battitura][errore]` : 'NIENTE';
         return { text, model: 'finto', provider: 'openrouter', costEur: 0, usage: {} };
       };
@@ -44,10 +41,6 @@ for (const [frase, sbagliata, giusta] of CASI) {
     await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
     await page.locator('#ta').click();
     await batti(page, frase, { delay: 20 });
-    await expect.poll(() => app.evaluate(() => globalThis.__visti.length), { timeout: 15_000 }).toBeGreaterThan(0);
-    await page.waitForTimeout(1500);
-    const visti = await app.evaluate(() => globalThis.__visti.join('\n---\n'));
-    console.log('SEGNI', await segniDi(page, '.sn-spell-overlay .sn-errore').count(), visti.split('\n').filter((r) => /password/i.test(r)).join(' | '));
-    expect(visti).toContain(sbagliata);
+    await expect(segniDi(page, '.sn-spell-overlay .sn-errore', { hasText: sbagliata })).toHaveCount(1, { timeout: 10_000 });
   });
 }
