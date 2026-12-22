@@ -20,10 +20,9 @@ const CATALOGO = [
   { id: 'anthropic/claude-opus-4.5', pricing: { prompt: '0.000005', completion: '0.000025' } },
 ];
 const OPUS = { label: 'Claude Opus 4.5', provider: 'openrouter', model: 'anthropic/claude-opus-4.5', inputs: ['text', 'image'], outputs: ['text'] };
-// Un messaggio in chat senza storia d'uso: 16.000 token in entrata e 900 in uscita (media prudente), crediti locali a
-// 0,92 €/$ e 0,0008 € a credito.
-const CREDITI_PER_DOLLARO = 0.92 / 0.0008;
-const OPUS_MSG = (16000 * 0.000005 + 900 * 0.000025) * CREDITI_PER_DOLLARO; // 117,875
+// Un messaggio in chat senza storia d'uso: 16.000 token in entrata e 900 in uscita (media prudente). DeepSeek V4 Pro,
+// il predefinito, viene 0,00712 $ e Opus 0,1025 $: 14 volte tanto.
+const AVVISO_OPUS = 'il limite della settimana finisce prima: ogni messaggio costa circa 14 volte quello del modello predefinito.';
 
 async function listino(app, { rotto = false, lento = 0 } = {}) {
   await app.evaluate((_e, { catalogo, rotto: giu, lento: ms }) => {
