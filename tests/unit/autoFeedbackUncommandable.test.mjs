@@ -172,7 +172,9 @@ test('#1830.1: la cortesia attorno a una richiesta non la fa diventare una doman
   }
   // Chi chiede davvero se si può, anche con un comando davanti, le istruzioni le vuole.
   for (const q of ['controlla se è possibile vedere il qr code della pagina', 'dimmi se è possibile vedere il qr code della pagina',
-    'è possibile vedere il qr code della pagina?', 'è possibile che Filo mostri il qr code della pagina?']) {
+    'è possibile vedere il qr code della pagina?', 'è possibile che Filo mostri il qr code della pagina?',
+    'mostrami se è possibile vedere il qr code della pagina', 'se è possibile vedere il qr code della pagina dimmi come',
+    'mostrami il qr code della pagina, c\'è un pulsante?', 'apri la pagina, e se c\'è un modo per vedere il qr code dimmelo']) {
     assert.equal(AF.analyzeReply(QR_A_PAROLE, [], q, CAPS).kind, null, q);
   }
 });
