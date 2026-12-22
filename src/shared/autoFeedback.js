@@ -222,17 +222,26 @@
   const MAI_RE = /\b(?:mai|sempre)(?![a-z])/;
   const DA_SOLO_RE = /\bda sol[oaie]\b|\bin automatico\b|\bautomaticamente\b|\ball'avvio\b/;
   const IPOTESI_RE = /(?<!\bda )\b(?:se|quando|qualora)\b/;
-  const DICE_DI_SI_RE = /^[\s*_]*(?:sì(?![a-zà-ÿ])|si\s*[,:.!]|certo|certamente|esatto|puoi|volendo|basta)/;
-  function siLamenta(text, reply = '') {
+  const DICE_DI_SI_RE = /^[\s*_]*(?:sì(?![a-zà-ÿ])|si\s*[,:.!]|certo|certamente|esatto|puoi(?! provare)|volendo|basta)/;
+  // Torna ciò che non va nelle parole dell'utente («lo zoom della pagina»), o null se non è una lamentela.
+  function cosaNonVa(text, reply) {
     const diSi = DICE_DI_SI_RE.test(normalize(reply));
     const azione = chiedeAzione(text);
-    return normalizzaDomanda(text).split(/[.!?;\n]+/).some((f) => {
-      if (diParere(f)) return false;
+    for (const f of normalizzaDomanda(text).split(/[.!?;\n]+/)) {
+      if (diParere(f)) continue;
       const mai = MAI_RE.test(f);
-      if (POSSIBILE_GUASTO_RE.test(f)) return mai || !diSi;
-      if (POSSIBILE_SILENZIO_RE.test(f)) return mai && !diSi && !DA_SOLO_RE.test(f);
-      return !azione && GUASTO_RE.test(f) && !IPOTESI_RE.test(f) && !APRE_DOMANDA_RE.test(f.trim()) && !/\bpossibile\b/.test(f);
-    });
+      const possibile = /\bpossibile\s{1,9}che\b/.exec(f);
+      let re = null;
+      if (POSSIBILE_GUASTO_RE.test(f)) re = mai || !diSi ? GUASTO_RE : null;
+      else if (POSSIBILE_SILENZIO_RE.test(f)) re = mai && !diSi && !DA_SOLO_RE.test(f) ? SILENZIO_RE : null;
+      else if (!possibile && !azione && !IPOTESI_RE.test(f) && !APRE_DOMANDA_RE.test(f.trim())) re = GUASTO_RE;
+      const corpo = possibile ? f.slice(possibile.index + possibile[0].length) : f;
+      const m = re && re.exec(corpo);
+      if (!m) continue;
+      const prima = corpo.slice(0, m.index).split(/[,:]/).pop().trim();
+      return prima || corpo.slice(m.index + m[0].length).split(/[,:]/)[0].trim();
+    }
+    return null;
   }
 
   // Una domanda di parere («non trovi strano…?», «secondo te…?», «…, no?») è discussione, non una richiesta (#2371).
