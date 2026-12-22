@@ -3,6 +3,7 @@
 // e ripropone «Riprova». Un «Salva immagine come…» si rifà con le regole del primo tentativo.
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
