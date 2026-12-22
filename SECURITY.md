@@ -46,11 +46,10 @@ password — la sicurezza è un requisito di design, non un'aggiunta successiva.
   (`src/pages/dashboard/dashboard.js`). L'elenco intero sta nel documento
   sulla privacy (`transparency/privacy.md`, «Gli altri servizi»).
 - **Il server di Filo riceve** i feedback che mandi, l'identità anonima
-  dell'installazione, il portafoglio dei crediti con una riga per ogni
-  chiamata ai modelli (funzione, modello, token e costo, senza il testo), i
-  voti della bacheca, il nome del sito su cui usi l'Aiuto e, se partecipi al
-  red team, i tuoi tentativi. Se accedi con Google, anche email, nome e quanto
-  usi ogni funzione (§6).
+  dell'installazione con il suo posto (pseudonimo e quanto spende in una
+  settimana, mai per cosa), i voti della bacheca, il nome del sito su cui usi
+  l'Aiuto e, se partecipi al red team, i tuoi tentativi. Se accedi con Google,
+  il servizio di accesso tiene email e nome (§6).
 - **I feedback che invii** (testo, indirizzo della pagina, allegati) partono
   cifrati per l'owner del progetto. Li leggono lui, gli agenti che lavorano
   la segnalazione e i giudici automatici, cioè dei modelli che la
