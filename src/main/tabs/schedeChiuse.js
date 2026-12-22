@@ -87,8 +87,10 @@ function crea({ tetto = TETTO } = {}) {
     for (let i = pila.length - 1; i >= 0; i--) if (prova(pila[i])) pila.splice(i, 1);
   }
 
+  // `chiave`: la voce per nome, senza aspettare l'id d'archivio (in incognito non arriva mai).
   function ricorda(voce) {
-    pila.push({ ...voce, archivio: null, voceArchivio: null, riaperta: false });
+    contate += 1;
+    pila.push({ ...voce, chiave: `pila-${contate}`, archivio: null, voceArchivio: null, riaperta: false });
     if (pila.length > tetto) pila.splice(0, pila.length - tetto);
     return pila[pila.length - 1];
   }
