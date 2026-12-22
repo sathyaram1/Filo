@@ -1,5 +1,6 @@
 // Preload della vista delle conferme sopra un sito (src/renderer/conferma.html): riceve la domanda,
-// rimanda la risposta e i tasti per il campo di chi scriveva nella pagina. Nient'altro deve poter chiedere al main.
+// rimanda la risposta e i tasti per il campo di chi scriveva nella pagina, e chiede la spiegazione del comando a schermo.
+// Nient'altro deve poter chiedere al main.
 
 const { contextBridge, ipcRenderer } = require('electron');
 
