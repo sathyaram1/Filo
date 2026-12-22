@@ -490,7 +490,8 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
     const frase = !presentata && !segni && ((accanto && COMPLEMENTO.test(parole[i + 1].t)) || PRONOME.test(t));
     // «ora sono occupato»: un participio dopo «sono» dice com'è chi scrive.
     const sonoCosi = i > 0 && /^(?:sono|sei|siamo|siete)$/u.test(parole[i - 1].t) && /^\p{L}{2,}(?:at|it|ut)[aoie]$/u.test(t);
-    const stato = STATO.test(t) || FERMA.test(t) || DUBBIO.test(t) || (QUANDO.test(t) && (accanto || dopoDubbio)) || frase || sonoCosi;
+    // «Qual è la password?» «segreto»: una parola sola, senza verbo, è la risposta anche se di solito dice com'è.
+    const stato = (STATO.test(t) && !(lettere && parole.length === 1)) || FERMA.test(t) || DUBBIO.test(t) || (QUANDO.test(t) && (accanto || dopoDubbio)) || frase || sonoCosi;
     const qualunque = tipo === 'password' && !saluto && !forte && !stato && ((!discorso && lettere && n <= PAROLE_RISPOSTA) || presentata);
     // «giraffa o leone»: subito dopo un valore l'alternativa presenta il secondo.
     const alternativa = valorePrima && !fine && ALTERNATIVA.test(t);
