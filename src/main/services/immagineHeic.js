@@ -25,7 +25,7 @@ ${rimpicciolisci.toString()}
 parentPort.on('message', async ({ id, byte, lato }) => {
   try {
     const { width, height, data } = await decodificaHeic({ buffer: byte });
-    const res = rimpicciolisci(width, height, data, lato);
+    const res = rimpicciolisci(width, height, 4, data, lato);
     parentPort.postMessage({ id, res }, [res.data.buffer]);
   } catch (e) {
     parentPort.postMessage({ id, errore: String((e && e.message) || e) });
