@@ -728,7 +728,7 @@
   }
 
   let modelPreviewAudio = null;
-  // Il tasto della pagina che la frase nomina (Crediti, Opzioni); `pagina` null lo toglie.
+  // Il tasto della pagina che la frase nomina (Uso di Filo, Opzioni); `pagina` null lo toglie.
   function mostraRimedioVoce(pagina) {
     const btn = $('ttsModelPreviewRimedio');
     if (!btn) return;
