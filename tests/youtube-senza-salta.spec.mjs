@@ -119,9 +119,10 @@ test('la pubblicità cucita nel flusso del video: finita lei il video riparte da
   const dopo = await leggi(page);
   expect(dopo.velocita).toBe(1);
   expect(dopo.muto, 'il video che l\'utente teneva muto resta muto').toBe(true);
-  // Un secondo a velocità normale, più margine: a sedici volte sarebbero sedici.
-  expect(dopo.adesso - s.posizione).toBeLessThan(4);
-  expect(dopo.adesso).toBeLessThan(PUB_S + 6);
+  // Il video vero si vede dall'inizio: niente dei suoi primi secondi è passato veloce.
+  const trascorsi = (dopo.ora - s.finita) / 1000;
+  expect(dopo.adesso - s.posizione, `in ${trascorsi} s`).toBeLessThan(trascorsi + 0.5);
+  expect(dopo.adesso).toBeGreaterThan(s.posizione);
 });
 
 test('anche nel video di YouTube incorporato in un altro sito', async ({ openTab, youtube }) => {
