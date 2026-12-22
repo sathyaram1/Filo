@@ -3045,8 +3045,15 @@
       compitiAttesiLettiMs = Date.now();
       if (!r || !r.ok || !Array.isArray(r.aperti)) return;
       const aperti = new Set(r.aperti.map((c) => String((c && c.id) || '')));
-      for (const id of ids) attesiFuori.set(id, { _id: id, compito: true, status: aperti.has(id) ? 'todo' : 'done' });
-      renderList();
+      let cambiati = false;
+      for (const id of ids) {
+        const status = aperti.has(id) ? 'todo' : 'done';
+        if ((attesiFuori.get(id) || {}).status === status) continue;
+        attesiFuori.set(id, { _id: id, compito: true, status });
+        cambiati = true;
+      }
+      if (!cambiati) return;
+      ridisegnaListaPresto();
       const aperto = selectedId && allFeedbacks.find((f) => f._id === selectedId);
       if (aperto) reflectAttese(aperto);
     })().catch(() => {}).finally(() => { compitiAttesiInLettura = false; });
