@@ -1145,6 +1145,22 @@ test('aperto un report locale che scrive i numeri con uno script, Filo lo legge 
   expect(salva.executed).toBeFalsy();
   expect(salva.output.error).toMatch(/file del computer/);
   expect(await app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.some((t) => t.id === s), sito), 'il sito resta aperto').toBe(true);
+  // Alt+S segue la stessa regola (#2371.1): la lista non riaprirebbe un file, quindi avvisa e la scheda resta.
+  await app.evaluate(({ BrowserWindow }, i) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    w._filoTabs.activate(i);
+    globalThis.__avvisi = [];
+    const vera = w.webContents.send.bind(w.webContents);
+    w.webContents.send = (canale, dati, ...r) => { if (canale === 'shell:toast') globalThis.__avvisi.push(dati.text); return vera(canale, dati, ...r); };
+    process.mainModule.require('./shortcuts').dispatch('save-for-later', w);
+  }, id);
+  await expect.poll(() => app.evaluate(() => globalThis.__avvisi), { timeout: 8_000 }).toContain('Per dopo si salvano solo le pagine web: questa resta aperta');
+  expect(await app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).length)).toBe(0);
+  expect(await schedaFile(app, 'vendite.html').then(Boolean).catch(() => false) || await schedeFile(app) > 0, 'la scheda del file resta aperta').toBe(true);
+  const barra = await barraPage(app);
+  await comandaBarra(app, 'clic');
+  await pannelloFermo(barra);
+  await expect(barra.locator('#nav .ico[data-id="saveForLater"]')).toHaveAttribute('data-sugg', 'Per dopo si salvano solo le pagine web', { timeout: 8_000 });
 
   // Un file che non è aperto in una scheda non si legge così: niente disco, niente rete.
   const nonAperto = await execAction(app, { type: 'LEGGI_PAGINA', url: pathToFileURL(join(dir, 'pagina2.html')).href }, { parole: 'leggi' });
