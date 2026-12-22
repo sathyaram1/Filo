@@ -9,7 +9,7 @@ const campi = (app) => app.evaluate(async () => {
 
 test('r3 riscritta la risposta nella stessa casella, alla ricarica torna l\'ultima', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, `<!doctype html><body style="padding:24px;font-family:sans-serif">
-    <p><b>Carla</b> · <span id="ora">adesso</span></p><p>Porto io il dolce, qualcuno è allergico alle noci oppure al cioccolato?</p>
+    <p><b>Carla</b> · <span id="ora">adesso</span></p><p>Porto io il dolce, va bene?</p>
     <button id="r">Rispondi</button><div id="posto"></div><script>
     document.getElementById('ora').textContent = localStorage.ora || 'adesso';
     document.getElementById('r').addEventListener('click', () => {
