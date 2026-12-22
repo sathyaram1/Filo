@@ -9,7 +9,7 @@ const AVVII = {
   giorni: 7, sogliaMin: 20,
   voci: {
     A: { accese: 40, arrivate: 38, mediana: 4.5, massimo: 9, oltreSoglia: 0 },
-    riservati: { accese: 12, arrivate: 10, mediana: 8, massimo: 23.4, oltreSoglia: 1 },
+    riservatiB: { accese: 12, arrivate: 10, mediana: 8, massimo: 23.4, oltreSoglia: 1 },
     serverB: { accese: 2, arrivate: 0, mediana: null, massimo: null, oltreSoglia: 0 },
   },
 };
