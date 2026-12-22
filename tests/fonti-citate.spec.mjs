@@ -4,6 +4,7 @@
 
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { condividiComeSuMac } from './helpers/condividiComeSuMac.mjs';
 
 const NEWTAB = 'filo://newtab/';
 const FRASE = 'Il ponte di Calatrava fu inaugurato il 16 giugno 2015 dopo sei anni di lavori.';
