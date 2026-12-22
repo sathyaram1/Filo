@@ -583,7 +583,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   // Il testo di altri che i preamboli davanti al modello portano, compreso quello della domanda (#2293).
   const daFuori = TV().unisciDaFuori(
     ...f.visti.map((m) => fuoriDelPreambolo.get(FC().chiave(m)) || []),
-    (laDomanda && eventiDi(laDomanda).eventi.daFuori) || [],
+    (laDomanda && eventiVisti(laDomanda).daFuori) || [],
   );
   potaFoto(f.vecchi);
   pota(f.vecchi, f.visti, incognito);
