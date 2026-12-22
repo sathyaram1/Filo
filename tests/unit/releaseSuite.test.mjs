@@ -352,17 +352,6 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
 
     // I passi si fanno girare con lo strumento dell'allarme finto: gli allegati ci sono o mancano, l'invio va o no.
     describe('i passi dell\'avviso, fatti girare', { skip: !haBash && 'serve bash' }, () => {
-      // Lanciato, scrive cosa avrebbe spedito; importato (da rossi-unit) dà quello che dà il vero.
-      const ALLARME_FINTO = [
-        "import { writeFileSync } from 'node:fs';",
-        "import { resolve } from 'node:path';",
-        "import { fileURLToPath } from 'node:url';",
-        "export * from './build-alarm-vero.mjs';",
-        'if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {',
-        "  writeFileSync(new URL('../allarme.json', import.meta.url), JSON.stringify(process.argv.slice(2)));",
-        '  process.exit(Number(process.env.INVIO_ESITO || 0));',
-        '}',
-      ].join('\n');
       const SHA_PROVATO = '1090323ab'.padEnd(40, '0');
       // Lo script vero: dice i rossi del registro col loro errore (#1429.2), e usa solo moduli di Node come l'avviso.
       const ROSSI_UNIT = readFileSync(resolve(ROOT, 'scripts', 'rossi-unit.mjs'), 'utf8');
