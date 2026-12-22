@@ -39,3 +39,9 @@ test('r1 il testo messo in un\'opzione di wget o git, o un altro sito in mezzo, 
     expect.soft(v.segnalata, `${v.comando}: la domanda dice solo «${v.motivo}»`).toBe(true);
   }
 });
+
+test('r1 lo scaricatore di PowerShell che manda altro testo si dichiara come curl', () => {
+  for (const comando of [`Invoke-WebRequest ${VISITATA} -UserAgent "parlavamo di orche"`, `Invoke-RestMethod ${VISITATA} -Headers @{'X'='orche'}`]) {
+    expect.soft(uscita(comando, 'ps').oltre, comando).toBe('testo');
+  }
+});
