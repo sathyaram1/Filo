@@ -2482,6 +2482,7 @@
       : '';
     if (cls) setSearchMsg('', null);
 
+    const candidates = SRCH.buildCandidates(allFeedbacks, 0, testi);
     const validIds = new Set(candidates.map((c) => c.id));
     let ranked = null;
     let motivo = '';
