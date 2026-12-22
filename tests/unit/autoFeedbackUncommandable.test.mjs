@@ -185,7 +185,13 @@ test('#1830.1: «è possibile che … non funzioni mai?» è una lamentela, e la
   for (const [u, r, id] of [
     ['è possibile che lo zoom non funzioni mai?', zoom, 'page-zoom'],
     ['possibile che lo zoom della pagina non vada?', zoom, 'page-zoom'],
-    ['è possibile che il qr code della pagina non si apra?', QR_A_PAROLE, 'qr-code'],
+    ['è possibile che il qr code della pagina non si apra mai?', QR_A_PAROLE, 'qr-code'],
+    // Il modo più comune di lamentarsi, e la risposta che nomina altre funzioni.
+    ['lo zoom della pagina non funziona mai', zoom, 'page-zoom'],
+    ['lo zoom non va più', 'Lo zoom si regola dal menu del tasto destro. Prova a ricaricare la pagina.', 'page-zoom'],
+    ['non mi funziona lo zoom', zoom, 'page-zoom'],
+    ['la finestra in incognito non funziona', zoom, 'incognito'],
+    ['è possibile che la finestra in incognito sia sempre rotta?', zoom, 'incognito'],
   ]) {
     const a = AF.analyzeReply(r, [], u, CAPS);
     assert.equal(a.kind, 'complaint', u);
