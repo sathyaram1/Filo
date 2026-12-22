@@ -276,9 +276,7 @@
         fonte = token.fonte;
       }
     }
-    const dollari = c.modo === 'dollari';
-    const valore = dollari ? usd : usd * (Number(c.creditiPerDollaro) || 0);
-    const cifra = dollari ? cifraDollari(valore) : cifraCrediti(valore);
+    const cifra = cifraDollari(usd);
     const perUso = `${cifra.circa ? 'circa ' : ''}${cifra.testo} per ${unita.s}`;
     const da = fonte === 'registro' ? `dal listino di OpenRouter e dai token medi dei tuoi ultimi ${unita.p}`
       : fonte === 'misura' ? 'da quanto ti è costato in media con questo modello'
