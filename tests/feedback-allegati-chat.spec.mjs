@@ -107,7 +107,7 @@ test('un\'immagine che la chat non ha non si inventa, e una tolta nel riquadro n
   expect(p.images || []).toHaveLength(0);
   expect(p.text).toContain('Lo zoom non si ingrandisce.');
   // Il modello sa che l'immagine non è partita: senza, direbbe «inviata con la tua immagine».
-  expect(await esitoAlModello(app)).toMatch(/"allegati":\s*0\b/);
+  expect(await esitoAlModello(app)).toMatch(/fatta: Segnalazione inviata[^\n]*\(partita senza allegati\)/);
   await rimetti(app);
   await ripristina(app);
 });
