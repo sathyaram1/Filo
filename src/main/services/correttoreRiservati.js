@@ -130,7 +130,9 @@ const ALMENO = /^(?:at|least|most|almeno|massimo|minimo)$/u;
 // La forma senza la parola chiave in testa vale solo senza le parole di una frase: «la password (quella nuova) è
 // Gattonero77;» è italiano. Un nome con lettere e cifre è una password anche lì («password = Gattonero77;»).
 const CODICE_IN_TESTA = /^\s*(?:(?:const|let|var)\s+[\p{L}_$][\p{L}\p{N}_$]*\s*=|def\s|(?:select|update|insert|delete)\s[^\n]*(?:\sset\s|\sfrom\s|\sinto\s|\swhere\s))/iu;
-const FORMA_DI_CODICE = /[=(][^\n]*;\s*$|!==?|===?|[\p{L}\p{N}_$]\([^)]*\)\s*(?:[;,.){]|$)|^\s*(?:if|while|for|elif)\s*\(|^\s*[\p{L}\p{N}_$]+\??:\s*(?:string|str|number|boolean|any)\s*[;,]\s*$/iu;
+const FORMA_DI_CODICE = /[=(][^\n]*;\s*$|!==?|===?|[\p{L}\p{N}_$]\([^)]*\)\s*(?:[;,.){]|$)|^\s*(?:if|while|for|elif)\s*\(/iu;
+const CAMPO_COL_TIPO = /^\s*[\p{L}_$][\p{L}\p{N}_$]*\??:\s*(\p{L}+(?:\[\])?)\s*[;,]\s*$/u;
+const haIlTipo = (riga) => { const m = CAMPO_COL_TIPO.exec(riga); return !!m && PAV().SPIEGA.tipo.test(m[1]); };
 const PROSA = /(?<![\p{L}\p{N}_$.])(?:è|la|il|lo|gli|le|di|del|della|dei|che|poi|ciao|non|per|con|una|uno|un|the|your|my|this)(?![\p{L}\p{N}_$])/iu;
 const RIGA_DI_CODICE = { test: (s) => CODICE_IN_TESTA.test(s) || (FORMA_DI_CODICE.test(s) && !PROSA.test(s.replace(/"[^"\n]*"|'[^'\n]*'|`[^`\n]*`/g, '""'))) };
 // Assegnato al nome della password senza virgolette, il valore è la password anche lì («login(password=gattonero)»): non una
