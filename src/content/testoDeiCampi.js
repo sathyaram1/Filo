@@ -745,7 +745,7 @@
       rimettendo = true;
       try { const sel = selezioneDi(el); sel.removeAllRanges(); sel.addRange(r); } catch (_) {} finally { rimettendo = false; }
       await pausa(40);
-      if (ultimaMano > dal || !el.isConnected || !dentro(el, attivo())) return;
+      if (ultimaMano > dal || !el.isConnected || !haFuoco(el, f)) return;
       rimettendo = true;
       try { (el.ownerDocument || document).execCommand('delete', false); } catch (_) {} finally { rimettendo = false; }
       await pausa(100);
