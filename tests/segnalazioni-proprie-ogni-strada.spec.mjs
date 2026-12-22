@@ -121,7 +121,7 @@ async function chiuse(app) {
 const elenco = (app) => app.evaluate(async () => (await globalThis.SN_SEGNALAZIONI_MIE.elenco()) || []);
 const stati = async (app) => (await elenco(app)).map((v) => [v.titolo, v.stato]).sort();
 
-test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «risolta» e la home le annuncia col premio', async ({ app, openTab }) => {
+test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «risolta» e la home le annuncia', async ({ app, openTab }) => {
   const home = await laHome(app);
   await reteEAccesso(app);
   await dallaChat(app, home, 'A schermo intero resta la barra in alto');
