@@ -47,10 +47,9 @@ function prendiComposizione(text) {
   const daModello = testoDelModello;
   testoDaFuori = false;
   testoDelModello = false;
-  const righeFile = [...file.map((f) => f.percorso), ...immagini.map((d) => percorsi.get(d))]
-    .filter(Boolean).map((p) => `File: ${p}`);
+  const daScrivere = [...file.map((f) => f.percorso), ...immagini.map((d) => percorsi.get(d))].filter(Boolean);
   clearImagePreviews();
-  if (righeFile.length) text = [text || (immagini.length ? DOMANDA_SOLO_IMMAGINI : ''), ...righeFile].filter(Boolean).join('\n');
+  if (daScrivere.length) text = self.SN_RIFERIMENTI_CHAT.conFile(text || (immagini.length ? DOMANDA_SOLO_IMMAGINI : ''), daScrivere);
   // #870.1 — i riferimenti in coda al messaggio: il modello li legge interi anche nei turni dopo, la bolla li disegna.
   if (rif.length) text = self.SN_RIFERIMENTI_CHAT.inCoda(text, rif);
   // Svuota subito la textarea: la bolla utente è già visibile, niente attesa.
