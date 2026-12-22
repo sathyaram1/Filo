@@ -128,9 +128,11 @@
       if (!sembraUnaCasella(el) || sembraUnDocumento(el)) return false;
       const form = el.closest('form');
       if (form && form.querySelector('input[type=password]')) return false;
+      const testo = testoEditor(el);
+      if (Segreti.editorSegreto(el, testo)) return false;
       // La regola delle caselle di ricerca, letta come per una casella di una riga.
       const Ric = global.SN_RICERCA_CAMPO;
-      if (Ric && Ric.eRicerca({ ...Ric.trattiDi(el), tag: 'INPUT', tipo: 'text', nome: '', etichetta: etichettaDi(el), lunghezza: testoEditor(el).trim().length })) return false;
+      if (Ric && Ric.eRicerca({ ...Ric.trattiDi(el), tag: 'INPUT', tipo: 'text', nome: '', etichetta: etichettaDi(el), lunghezza: testo.trim().length })) return false;
     } catch (_) { return false; }
     return !diFilo(el);
   }
