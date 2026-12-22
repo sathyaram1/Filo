@@ -555,7 +555,9 @@
     for (const v of res.elementi || []) {
       const c = conChiave(v.key);
       if (c) { aggiorna(c, v); continue; }
-      if (v.k === 'msg' && v.chat === qui && !daAltrove) { riconosci(v); continue; }
+      if (v.k === 'msg' && v.chat === qui && !daAltrove) {
+        if (riconosci(v) || !mancanti || v.role !== 'user' || !String(v.text || '').trim()) continue;
+      }
       // La riga tardiva di una chat lasciata da qui (#1295): se la sua bolla è già a schermo non se ne disegna un'altra.
       if (v.k === 'msg' && d.chatLasciata && d.chatLasciata(v.chat) && riconosci(v)) continue;
       metti(v, { scorri: false });
