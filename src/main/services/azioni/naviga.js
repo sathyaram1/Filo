@@ -329,7 +329,7 @@ async function azioneScaricaFile(action, { sender }) {
   }
   const wc = [delSito && delSito.view && delSito.view.webContents, sender && sender.wc].find((w) => w && !w.isDestroyed());
   if (!wc) return { executed: false, kept: true, output: { avviato: false, causa: 'nessuna_pagina' } };
-  const r = await require('../downloads').scaricaPerLaChat(wc, url);
+  const r = await scaricaPerLaChat(wc, url);
   return { executed: !!r.avviato, kept: true, output: { ...r, url } };
 }
 
