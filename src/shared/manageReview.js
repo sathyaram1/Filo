@@ -621,7 +621,8 @@
   // altrimenti resta visibile "In coda"; e `opts.fusioni` (vedi sotto).
   // La scheda dello STATO: «inbox» vuol dire che aspetta una decisione dell'owner, «queue» che è nel lavoro. Ne
   // derivano le azioni (ownerActions); dove la riga si elenca lo dice manageTabFor.
-  function schedaDiStato(fb, opts) {
+  function schedaDiStato(fb, opts) { return MEMO().daMemo('schedaDiStato', fb, opts, calcolaSchedaDiStato); }
+  function calcolaSchedaDiStato(fb, opts) {
     const { status } = normalizeStatus(fb);
     const shipped = status === 'done' ? isShipped(fb, opts && opts.releasedVersion) : false;
     const tab = FS().tabFor(status, { shipped });
