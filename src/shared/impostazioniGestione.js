@@ -400,7 +400,7 @@
     switch (v.tipo) {
       case 'num': {
         const r = v.regole ? v.regole(risposta) : v;
-        const f = r ? `da ${conUnita(r.min, v.unita)} a ${conUnita(r.max, v.unita)}` : 'un numero';
+        const f = r ? `da ${cifra(r.min)} a ${conUnita(r.max, v.unita)}` : 'un numero';
         return v.vuoto ? `${f}, o «togli»` : f;
       }
       case 'bool': return 'acceso o spento';
