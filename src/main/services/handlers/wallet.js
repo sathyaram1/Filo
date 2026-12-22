@@ -162,7 +162,7 @@ module.exports = function register(on, ctx) {
 
   // La riserva per la chiave con cui una chiamata è partita: la personale del
   // portafoglio, solo se si era partiti con la chiave PROPRIA. Con la
-  // personale già in uso non c'è riserva (un 402 lì sono i crediti finiti), e
+  // personale già in uso non c'è riserva (un 402 lì è il limite della settimana), e
   // con la chiave di fabbrica nemmeno.
   async function alternativeKeyFor(apiKey) {
     if (provaDiChiave.getStore()) return null;
