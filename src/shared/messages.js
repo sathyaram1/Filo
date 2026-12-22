@@ -1148,6 +1148,10 @@
     // dopo → { ok, accolto }; { reqId, id, togli: true } lo ritira se il modello non l'ha ancora letto → { ok, tolto, letto }.
     // Solo pagine di Filo, solo la scheda del turno.
     FILO_CHAT_SEGUITO: 'filo_chat_seguito',
+    // La home ricaricata mentre Filo lavora (#1700.1). { chatId } → { ok, turno: { reqId, richiesta } | null, arrivata }:
+    // il turno di questa scheda che la pagina di prima ha lasciato, o se la sua risposta è già nella conversazione.
+    // { reqId } → rimanda la diretta dall'inizio e risponde come FILO_CHAT. Solo pagine di Filo, solo la scheda del turno.
+    FILO_CHAT_RIAGGANCIA: 'filo_chat_riaggancia',
     // Filo State: assembla stato programmatico (tab aperte, tempo, processi).
     // Risposta: { ok, state: {...}, stateText: "..." }
     FILO_GET_STATE: 'filo_get_state',
