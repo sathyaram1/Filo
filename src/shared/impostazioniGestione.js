@@ -131,10 +131,19 @@
       num('filaTetto', 'Tetto della fila', 1, S.FILA_TETTO_MAX, 'Oltre questo numero di lavori in fila il manutentore non ne aggiunge altri.'),
       base('filaSogliaIncagliatoOre', 'Incagliato dopo (ore)', { tipo: 'num', intero: false, unita: 'ore', min: 0.01, max: S.FILA_SOGLIA_MAX_ORE, aiuto: 'Dopo quante ore un lavoro che blocca gli altri viene segnalato.' }),
       base('filaEsclusi', 'File esclusi dal confronto', { tipo: 'elenco', aiuto: 'Due lavori che toccano questi file partono lo stesso. Una cartella finisce con «/».' }),
-      giro('filaMinimo', 'Sotto questo numero di lavori in fila parte un giro di lettura.'),
-      giro('giroQuanti', 'Quanti feedback legge un giro.'),
-      giro('giroMaxFila', 'Quanti ne può mettere in fila un giro.'),
-      giro('giroControlloDopoGiorni', 'Dopo quanti giorni un feedback letto si ricontrolla.'),
+      giro('filaMinimo', 'Quanti lavori in fila cerca di tenere il manutentore: sotto, fa leggere altri feedback.'),
+      giro('giroQuanti', 'Quanti feedback legge un giro di lettura.'),
+      giro('giroMaxFila', 'Quanti ne può mettere in fila un giro, al massimo.'),
+      giro('giroControlloDopoGiorni', 'Un feedback nato da più giorni di così si confronta prima col codice di adesso.'),
+      {
+        gruppo: 'manutentore', sezione: 'automation', campo: 'ordine', chiave: 'ordineManutentore', nome: 'Ordine del manutentore', tipo: 'elenco', vuoto: 'per priorità',
+        aiuto: 'I numeri dei feedback che si accendono per primi, in ordine.', ...campo('MANUTENTORE_ORDINE_SET', 'ordine'), dentro: (r) => (r.stato ? r.stato.ordine : r.ordine),
+        valida: (x) => {
+          if (!x.length) return { ok: true };
+          const o = global.SN_MANUTENTORE_ORDINE.leggiOrdine(x.join(' '));
+          return o.ok ? { ok: true, valori: { ordine: o.numeri } } : { ok: false, testo: `Ordine del manutentore: ${o.motivo}` };
+        },
+      },
     ];
   }
 
