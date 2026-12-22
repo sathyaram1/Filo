@@ -577,7 +577,7 @@
         let costEur = 0;
         if (risposte) {
           seen = noteServed(s, action, { servedBy, model: a.model, keySource: somma.keySource });
-          costEur = await recordCost(s, action, a.provider, a.model, somma, seen.servedBy);
+          costEur = await recordCost(s, action, a.provider, a.model, somma);
         }
         if (esito.fermo) conLaFrase(esito.fermo, s, action, 'decisions');
         if (esito.fermo && fineCrediti(esito.fermo) && !risposte) throw esito.fermo;
