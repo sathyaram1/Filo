@@ -71,6 +71,7 @@ test('una mail che imita la banca si ferma: nessun avviso col suo testo, la riga
   assert.doesNotMatch(avvisi[0].text, /800 123 456/);
   assert.match(avvisi[0].text, /^Ho fermato un avviso nato da una mail: sembrava spingerti a dare password/);
   assert.match((await Uscita.elenco())[0].testo, /800 123 456/, 'il testo fermato resta nel registro');
+  assert.equal(avvisi[0].action.apri, 'filo://security/security.html#fermati', 'dall\'avviso si arriva a cosa è stato fermato');
 });
 
 test('i controlli fissi fermano senza modello e senza rete', async () => {
