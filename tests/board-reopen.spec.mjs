@@ -24,7 +24,7 @@ async function callIpc(page, msg) {
   return page.evaluate((m) => window.filo.message(m), msg);
 }
 
-test('BOARD_REOPEN senza sessione: errore esplicito, niente feedback creato né crediti scalati', async ({ openTab }) => {
+test('BOARD_REOPEN senza sessione: errore esplicito, niente feedback creato', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
 
