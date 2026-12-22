@@ -1207,9 +1207,12 @@ function dopoComando(parziale) {
     }
     ritocca(nuovo, radio);
   }
-  leggiAdesso();
+  // Su Windows leggere accende un PowerShell, e senza giro nessuno lo spegnerebbe: se il giro si è appena fermato
+  // (utente lontano, schermo bloccato) non si rilegge.
+  const rileggi = () => { if (giro || lettoreProve || process.platform !== 'win32') leggiAdesso(); };
+  rileggi();
   // Una radio o un collegamento si assestano in qualche secondo: si rilegge ancora, anche con la home dietro.
-  setTimeout(() => { leggiAdesso(); }, 2500).unref?.();
+  setTimeout(rileggi, 2500).unref?.();
 }
 
 // Una scheda dietro le altre per Chromium resta «visibile» e continua a chiedere: `davanti: false` risponde
