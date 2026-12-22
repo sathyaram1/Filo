@@ -137,6 +137,15 @@ fixture('il video parte senza pubblicità: la risposta nella pagina, quella chie
   await expect.poll(() => page.evaluate(() => window.__saltata), { timeout: 10_000, message: '«Salta» resta acceso da solo' }).toBe(true);
 });
 
+fixture('lo script che una regola riscrive gira davvero, anche dove la pagina chiede i Trusted Types come YouTube', async ({ app, openTab, youtube }) => {
+  await liste(app, [`${MANO}\nwww.youtube.com##+js(rpnt, script, /^window\\.__pubblicitaAccesa = false/, window.__regolaPartita = (window.__regolaPartita || 0) + 1;$&, sedCount, 1)`]);
+  const page = await apri(openTab, youtube.url('/watch?v=fidati'));
+  // Senza un TrustedScript lo script non girerebbe né nuovo né com'era: la variabile resterebbe indefinita.
+  expect(await page.evaluate(() => [window.__pubblicitaAccesa, window.__regolaPartita])).toEqual([false, 1]);
+  expect(await page.evaluate(() => { try { document.createElement('div').innerHTML = '<b>x</b>'; return 'passa'; } catch (_) { return 'fermato'; } }),
+    'la politica di Filo non apre la pagina agli altri').toBe('fermato');
+});
+
 fixture('con le regole vere scaricate da uAssets il video parte senza pubblicità, anche incorporato', async ({ app, openTab, testServer, youtube }) => {
   test.setTimeout(90_000);
   const base = 'https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/';
