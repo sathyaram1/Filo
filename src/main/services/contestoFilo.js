@@ -600,7 +600,10 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   // La riga di una conversazione di un'altra app sta all'ora d'inizio e cambia mentre l'app continua (messaggi, nome del
   // documento): resta com'era fino alla prossima fotografia, o riscriverebbe il tratto da lì.
   const nelTratto = tutti.map((m) => {
-    if (!m.riga) return m;
+    if (!m.riga) {
+      const voci = ricordi && Array.isArray(m.esiti) ? m.esiti.map(ricordi) : null;
+      return voci && voci.some((v, i) => v !== m.esiti[i]) ? { ...m, esiti: voci } : m;
+    }
     const memo = memoDi(FC().chiave(m));
     if (!memo.riga || memo.riga.epoca !== epoca) memo.riga = { epoca, testo: m.text };
     return memo.riga.testo === m.text ? m : { ...m, text: memo.riga.testo };
