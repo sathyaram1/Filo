@@ -103,8 +103,8 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
 for (const [largo, alto] of [[1366, 728], [1093, 582]]) {
   test(`#2372.2 — in una finestra di ${largo}x${alto} il «+» e tutti i tasti si vedono senza scorrere`, async ({ app }) => {
     const page = await casaBassa(app, alto, largo);
-    await app.evaluate(() => globalThis.SN_FILO_STORAGE?.addNotification?.({ text: 'Il backup è finito' }));
-    await expect(page.locator('#tieni .dash-carta[data-tipo="editor"]')).toHaveCount(1);
+    for (const id of ['editor', 'mazzi', 'suggerimenti']) await expect(page.locator(`#tieni .dash-carta[data-tipo="${id}"]`)).toHaveCount(1);
+    expect(await page.evaluate(() => innerHeight), 'la finestra è bassa davvero').toBeLessThanOrEqual(alto);
     expect(await page.locator('#right').evaluate((c) => c.scrollTop)).toBe(0);
     await page.screenshot({ path: join(SHOTS, `2372-2-portatile-${largo}.png`) });
     expect(await scoperto(page.locator('#altroPiu'))).toBe(true);
