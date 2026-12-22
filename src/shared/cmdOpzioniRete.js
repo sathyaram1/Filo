@@ -62,11 +62,32 @@
       I: 'include-directories', X: 'exclude-directories', N: 'timestamping',
     },
   };
-  const TABELLE = { curl: CURL, wget: WGET };
+  // Le opzioni dei sotto-comandi di git che parlano con un altro computer (dopo il nome del sotto-comando).
+  const GIT = {
+    lunghe: new Map([
+      ...per('file', 'output template separate-git-dir reference reference-if-able signed-off'),
+      ...per('sito', 'remote repo'),
+      ...per('testo', 'push-option server-option upload-pack receive-pack exec config branch bundle-uri'),
+      ...per('altro', 'depth deepen jobs origin refmap shallow-since shallow-exclude negotiation-tip filter format prefix '
+        + 'strategy strategy-option name'),
+    ]),
+    corte: { o: 'push-option', u: 'upload-pack', c: 'config', b: 'branch', j: 'jobs', s: 'strategy', X: 'strategy-option' },
+  };
+  const GIT_CLONE = { lunghe: GIT.lunghe, corte: { ...GIT.corte, o: 'origin' } };
+  // I file del computer negli altri programmi: il loro nome non è un sito. Gli altri valori si guardano come indirizzi.
+  const FILE_NEGLI_ALTRI = {
+    ssh: /^-[iFES]$/, scp: /^-[iFS]$/, sftp: /^-[iFSb]$/, aria2c: /^(?:-[odil]|--(?:out|dir|input-file|log|save-session|load-cookies|ca-certificate))$/,
+    rsync: /^(?:-[fT]|--(?:exclude-from|include-from|files-from|log-file|password-file|temp-dir|partial-dir|backup-dir|filter))$/,
+    http: /^(?:-o|--output|--session|--cert|--cert-key)$/, https: /^(?:-o|--output|--session|--cert|--cert-key)$/,
+    xh: /^(?:-o|--output|--session|--cert|--cert-key)$/, dig: /^-[kf]$/, socat: /^-lf$/, smbclient: /^-[AlT]$/,
+    iwr: /^-(?:outfile|infile)$/i,
+  };
+  for (const n of ['irm', 'invoke-webrequest', 'invoke-restmethod']) FILE_NEGLI_ALTRI[n] = FILE_NEGLI_ALTRI.iwr;
+  const TABELLE = { curl: CURL, wget: WGET, git: GIT, 'git clone': GIT_CLONE };
 
-  // Gli argomenti di curl o wget come li divide il programma: { nome, classe, valore } per un'opzione (classe e valore solo
-  // se ne prende uno, `i` = la parola dove sta il valore), { arg } per un indirizzo. null per gli altri programmi. Le corte
-  // si attaccano (`-fsSLo f`, `-qO f`): quella che prende un valore chiude il gruppo.
+  // Gli argomenti di curl, wget o git come li divide il programma: { nome, classe, valore } per un'opzione (classe e valore
+  // solo se ne prende uno, `i` = la parola dove sta il valore), { arg } per un indirizzo. null per gli altri programmi. Le
+  // corte si attaccano (`-fsSLo f`, `-qO f`): quella che prende un valore chiude il gruppo.
   function opzioniDiRete(prog, testi) {
     const T = TABELLE[prog];
     if (!T) return null;
