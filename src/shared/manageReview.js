@@ -1184,15 +1184,10 @@
         if (!p) return -1;
         return (p.active ? 10 : 0) + WORK_STAGES.indexOf(p.status);
       };
-      return sortReview(items)
-        .sort((a, b) => priorityOf(b) - priorityOf(a))
-        .sort((a, b) => rank(b) - rank(a));
+      return MEMO().ordinaPer(sortReview(items), (f) => ({ rank: rank(f), priorita: priorityOf(f) }),
+        (a, b) => (b.rank - a.rank) || (b.priorita - a.priorita));
     }
-    return items.slice().sort((a, b) => {
-      const ta = new Date(a.createdAt || 0).getTime();
-      const tb = new Date(b.createdAt || 0).getTime();
-      return tb - ta;
-    });
+    return MEMO().piuRecentiPrima(items);
   }
 
   // `starred` è un parcheggio, si mette su un feedback qualsiasi a prescindere dallo status:
