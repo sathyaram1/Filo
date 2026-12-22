@@ -1032,8 +1032,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   broadcast('start', rec);
   if (chiesto) {
     const dati = { id, nome: rec.filename };
-    if (attesaExe || perPiuFile) chiesto.risolvi({ avviato: true, ...dati, domanda: attesaExe ? 'programma' : 'piu_file' });
-    else rispondiAllaChat(chiesto, item, dati);
+    if (attesaExe || perPiuFile) chiesto.voce.risolvi({ avviato: true, ...dati, domanda: attesaExe ? 'programma' : 'piu_file' });
+    else rispondiAllaChat(chiesto.voce, item, dati);
   }
   if (attesaExe) chiediNellaFinestra(webContents, rec);
   else if (perPiuFile) chiediPiuFile(webContents, rec);
