@@ -307,7 +307,7 @@ test('backup rovinato e vecchio: la conferma dice cosa manca, e spesa e crediti 
     }, { timeout: 10000 }).toBe(4);
     const stored = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
     expect(stored.costs.months[mese].totalEur).toBe(4);
-    expect(stored.credits.balance).toBeLessThan(999999);
+    expect(stored.credits, 'il backup ha rimesso il vecchio saldo').toBeUndefined();
   } finally {
     try { await app.close(); } catch (_) {}
     rmSync(userData, { recursive: true, force: true });
