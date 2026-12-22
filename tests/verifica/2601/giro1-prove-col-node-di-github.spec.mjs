@@ -20,7 +20,7 @@ test('gli spec girano col Node di GitHub, e così i node che lanciano', () => {
 test('npm run test:unit lanciato dal 22 gira col Node di GitHub', () => {
   const env = { ...process.env, PATH: `${VECCHIO}:${process.env.PATH}` };
   expect(execFileSync('node', ['-v'], { env, encoding: 'utf8' })).toMatch(/^v22\./);
-  // Titolo della prova e uscita del lanciatore: `nodeDeiWorkflow` è verde su ogni Node, l'eseguibile lo dice il reporter.
+  // La prova lanciata è verde su ogni Node: con quale è girata lo scrive il reporter.
   const reporter = 'data:text/javascript,export default async function*(s){for await(const e of s);yield "GIRA "+process.version+"\\n"}';
   const r = spawnSync('npm', ['run', 'test:unit', '--', `--test-reporter=${reporter}`, '--test-reporter-destination=stdout', '--solo', 'tests/unit/nodeDeiWorkflow.test.mjs'], { cwd: ROOT, env, encoding: 'utf8' });
   expect(r.status, r.stdout + r.stderr).toBe(0);
