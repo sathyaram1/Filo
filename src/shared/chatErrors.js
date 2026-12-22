@@ -383,7 +383,7 @@
     predefiniti: '; per sceglierne un altro togli «Usa modelli predefiniti» in Opzioni e impostalo in Modelli per azione.',
     gestione: ', o scegline un altro in Gestione → Automazioni, fra i Modelli di supporto.',
   };
-  function rimedioCrediti(dove, ripiego) {
+  function rimedioChiaveDiFilo(dove, ripiego) {
     const chiave = ripiego ? 'Controlla la tua chiave nella pagina Uso di Filo' : 'Per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo';
     return chiave + (ALTRO_MODELLO_CREDITI[dove] || ALTRO_MODELLO_CREDITI.opzioni);
   }
