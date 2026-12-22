@@ -904,7 +904,9 @@
   // Nelle frasi anche queste («è facile», «ist abgelaufen», #2695.23): in una cella o dopo i due punti possono essere la
   // password («Password: easy»), e lì restano fuori. Per il correttore e per la risposta (riservatiNelTesto.js).
   const SOLO_NEL_DISCORSO = /^(?:giust[aoie]|sembr(?:a|ano)|pare|seems?|looks?|facil[ei]|difficil[ei]|semplic[ei]|complicat[aoie]|compless[aoie]|banal[ei]|impossibil[ei]|stran[aoie]|assurd[aoie]|ovvi[aoie]|ugual[ei]|identic[aoie]|simil[ei]|robust[aoie]|brev[ei]|elaborat[aoie]|compromess[aoie]|rubat[aoie]|violat[aoie]|hackerat[aoie]|scopert[aoie]|sospett[aoie]|vulnerabil[ei]|inutil[ei]|orribil[ei]|terribil[ei]|\p{L}{3,}issim[aoie]|massim[aoei]|minim[aoei]|funzionat[oa]|leaked|stolen|compromised|breached|hacked|exposed|pubblic(?:a|o|he)|not[aoe]|ridicol[aoei]|dovrebbe|potrebbe|dovrà|potrà|dovranno|potranno|expiring|outdated|weaker|stronger|blocked|working|doesn['’]?t|isn['’]?t|anymore|easy|hard|difficult|simple|complicated|complex|obvious|weird|strange|same|similar|longer|shorter|harder|simpler|safer|better|easier|caduc(?:a|ó|ad[ao])|venci(?:ó|d[ao])|expir(?:ó|ad[ao])|olvidad[ao]|bloquead[ao]|incorrect[ao]|equivocad[ao]|d[ée]bil|fuerte|segur[ao]|abgelaufen|falsch|ung[üu]ltig|ge[äa]e?ndert|gesperrt|vergessen|richtig|korrekt|schwach|stark|expir[ée]e?|oubli[ée]e?|incorrecte|fausse|faux|bloqu[ée]e?|trop|courte?|longue|faible)$/iu;
-  const STATO_NEL_DISCORSO = { test: (w) => STATO.test(w) || SOLO_NEL_DISCORSO.test(w) };
+  // I verbi come «dovrebbe» e «could» sono quelli del guardiano, un elenco solo.
+  const MODALE = new RegExp(`^(?:${global.SN_GUARDIANO_STATICO.MODALI})$`, 'iu');
+  const STATO_NEL_DISCORSO = { test: (w) => STATO.test(w) || SOLO_NEL_DISCORSO.test(w) || MODALE.test(w) };
 
   function testo(v) {
     return String(v == null ? '' : v);
