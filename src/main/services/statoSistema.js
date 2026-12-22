@@ -715,7 +715,7 @@ function elencoDaRiga(riga) {
   let j;
   try { j = JSON.parse(String(riga || '').trim()); } catch (_) { return null; }
   const e = j && typeof j === 'object' && !Array.isArray(j) ? j.elenco : null;
-  return e && typeof e === 'object' && (e.cosa === 'bluetooth' || e.cosa === 'wifi' || e.cosa === 'sonda') ? e : null;
+  return e && typeof e === 'object' && ['bluetooth', 'wifi', 'sonda', 'comando'].includes(e.cosa) ? e : null;
 }
 // Una sonda aspetta al più la ricerca del dispositivo e quella dei servizi dello script (2 + 6 s), più il margine.
 const SONDA_MS = 15 * 1000;
