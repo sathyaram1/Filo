@@ -36,7 +36,7 @@ function testoDaCatalogo(voci) {
     .map((m) => ({ id: m.id, name: m.name, created: m.created, pricing: m.pricing, architecture: m.architecture, hugging_face_id: m.hugging_face_id }));
 }
 
-// Le voci a pesi aperti del catalogo, nella forma di registraCatalogoPesi: le pagine giudicano la regola dei crediti
+// Le voci a pesi aperti del catalogo, nella forma di registraCatalogoPesi: le pagine giudicano cosa paga Filo
 // come il main (#830.3).
 function pesiDaCatalogo(voci) {
   return (Array.isArray(voci) ? voci : [])
