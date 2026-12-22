@@ -23,7 +23,7 @@ import { ramoCorrente, richiestaDalPayload, scriviRichiesta } from './lettura-di
 import { preparaLettura, testoLetturaPronta } from '../lettura-diff.mjs';
 import { fetchRoutineConfig, MAIN_BRANCH, resolveRoutinesEnabled, ROOT } from './dispatch-config.mjs';
 import { clearState, defaultState, mainAllaPresa, puntaDellaCartella, readState, segnaRamoVuoto, writeState } from './dispatch-stato.mjs';
-import { buildPayload, conBusta, conCommitProvato, esaminaShaVerificato, HALT_RAMO_PERSO, perimetroNote, puntaSuBaseVecchia, readRoleInstructions, riallineamentoMancante, serialAwarenessNote, suMainDi, testoDelCompito, testoLavoroServer } from './dispatch-payload.mjs';
+import { buildPayload, conBusta, conCommitProvato, conFusoRiaperto, esaminaShaVerificato, HALT_RAMO_PERSO, perimetroNote, puntaSuBaseVecchia, readRoleInstructions, riallineamentoMancante, serialAwarenessNote, suMainDi, testoDelCompito, testoLavoroServer } from './dispatch-payload.mjs';
 import { diffForBranch, tryGit } from './dispatch-git.mjs';
 import { deliverToChannel, esitoDellaPresa, fermataRamoSparito, haltDelRamoSparito } from './dispatch-record.mjs';
 
