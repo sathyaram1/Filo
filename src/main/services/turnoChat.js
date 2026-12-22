@@ -819,7 +819,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       try { limitiDelTurno = await Compattazione.limiti(incognitoTurno, { tetti: tettiChat }); } catch (_) { limitiDelTurno = null; }
     }
     const l = limitiDelTurno || {};
-    const motivo = LC.motivo({
+    // L'intervista rifatta il filo che si compatterebbe non ce l'ha davanti: farebbe aspettare la risposta per niente.
+    const motivo = memoriaNascosta ? '' : LC.motivo({
       token, soglia: tettiChat.soglia, base: l.base, turno: l.turno, tokenTratto: ultimoUso != null ? l.tokenTratto || 0 : 0,
       ultimoUso, cacheMs: ContestoFilo.durataMs(tettiChat.cache),
     });
