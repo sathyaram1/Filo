@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 test.skip(process.platform === 'win32', 'comandi della shell di Linux e Mac');
 
-test('r3 cancellare per sempre .env con un comando fa scrivere il nome del file', async ({ app }) => {
+test('cancellare per sempre .env con un comando fa scrivere il nome del file', async ({ app }) => {
   const dir = cartellaInCasa('filo-ver1908-punto-');
   const file = join(dir, '.env');
   writeFileSync(file, 'CHIAVE=1\n');
