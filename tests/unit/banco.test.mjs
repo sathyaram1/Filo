@@ -104,7 +104,8 @@ test('la fascia dei tempi è la più larga fra errore della mediana e distanza f
 
 test('due corse sullo stesso commit: tutto uguale, il passo non migliora niente', () => {
   const righe = confronta(esitoDa(), esitoDa());
-  assert.ok(righe.length >= NUMERI.length - 1);
+  // I numeri dei passi «Misurato» ci sono solo negli scenari che scrivono o scorrono.
+  assert.ok(righe.length >= NUMERI.length - 4);
   assert.deepEqual(righe.filter((r) => r.verdetto !== 'uguale'), []);
   assert.equal(regolaDelPasso(righe).esito, 'invariato');
 });
@@ -194,7 +195,7 @@ test('il banco gira in GitHub a ogni fusione su main, su Windows, e lo storico l
   assert.doesNotMatch(yml, /contents: write|secrets\./, 'il banco non scrive nel repo e non usa segreti');
   const storicoJs = readFileSync(fileURLToPath(new URL('../../scripts/banco-storico.mjs', import.meta.url)), 'utf8');
   assert.match(storicoJs, /workflows\/banco\.yml\/runs/);
-  assert.match(storicoJs, /\^banco\( /);
+  assert.ok(storicoJs.includes("/^banco( \\(|$)/"), "lo storico legge i registri di tutte le parti");
   assert.match(yml, /name: banco \(\$\{\{ matrix\.parte \}\}\)/);
   assert.match(yml, /--parte \$\{\{ matrix\.parte \}\}/, 'senza la parte ogni macchina correrebbe tutto');
 });

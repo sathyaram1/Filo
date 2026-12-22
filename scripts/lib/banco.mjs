@@ -20,6 +20,10 @@ export const NUMERI = Object.freeze([
   // Senza minimo: un'attività lunga in più dove non ce n'erano (il clic che blocca la pagina per 100 ms) deve vedersi.
   { chiave: 'lunghe', famiglia: 'conteggi', esatto: false, unita: '', nome: 'attività sopra i 50 ms' },
   { chiave: 'tempoMs', famiglia: 'tempi', esatto: false, minimo: 5, unita: 'ms', nome: 'dal gesto al frame' },
+  // Presi dentro la pagina dai passi «Misurato»: il tempo intero di quei gesti è il ritmo di chi scrive o scorre.
+  { chiave: 'tastoMs', famiglia: 'tempi', esatto: false, minimo: 2, unita: 'ms', nome: 'dal tasto al frame' },
+  { chiave: 'tastoLentoMs', famiglia: 'tempi', esatto: false, minimo: 4, unita: 'ms', nome: 'dal tasto al frame, i più lenti' },
+  { chiave: 'frameLentoMs', famiglia: 'tempi', esatto: false, minimo: 4, unita: 'ms', nome: 'fra due frame, i più lenti' },
   { chiave: 'scriptMs', famiglia: 'tempi', esatto: false, minimo: 5, unita: 'ms', nome: 'CPU degli script nelle pagine' },
   { chiave: 'mainCpuMs', famiglia: 'tempi', esatto: false, minimo: 10, unita: 'ms', nome: 'CPU del main' },
   { chiave: 'heapPagineKB', famiglia: 'memoria', esatto: false, minimo: 256, minimoRel: 0.01, unita: 'KB', nome: 'heap JS delle pagine' },
@@ -33,8 +37,7 @@ export const numero = (chiave) => PER_CHIAVE.get(chiave) || null;
 export const RIPETIZIONI = Object.freeze({ min: 3, max: 8, rumore: 0.05 });
 // Prima e dopo il gesto Filo deve essere fermo: nessuna richiesta né messaggio per `ms`, entro `tettoMs`. Con una
 // finestra fissa i messaggi dei timer dell'avvio cadevano dentro o fuori a caso (da 35 a 57 nello stesso scenario).
-// Il tetto lascia finire la riapertura delle venti schede: a 15 s, su una macchina lenta, il gesto partiva in mezzo.
-export const QUIETE = Object.freeze({ ms: 1500, tettoMs: 60_000 });
+export const QUIETE = Object.freeze({ ms: 1500, tettoMs: 15_000 });
 export const MARCA_REGISTRO = '[registro-banco]';
 
 // ── Scenari ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -58,6 +61,9 @@ export function erroriScenari(dati, passi) {
     else if (visti.has(s.nome)) errori.push(`${dove}: nome ripetuto`);
     visti.add(s.nome);
     if (!Array.isArray(s.gesto) || s.gesto.length === 0) errori.push(`${dove}: «gesto» vuole almeno un passo`);
+    if (s.ambiente !== undefined && !(s.ambiente && typeof s.ambiente === 'object' && Object.entries(s.ambiente).every(([k, v]) => /^FILO_[A-Z_]+$/.test(k) && typeof v === 'string'))) {
+      errori.push(`${dove}: «ambiente» vuole variabili FILO_* con un testo`);
+    }
     for (const campo of ['prima', 'gesto']) {
       if (s[campo] === undefined) continue;
       if (!Array.isArray(s[campo])) { errori.push(`${dove}: «${campo}» vuole un elenco di passi`); continue; }
@@ -150,8 +156,9 @@ const tutti = (valori) => valori.every((x) => x === valori[0]);
  * Un numero di uno scenario da due passate dello stesso commit (A e B, una lista di valori per ripetizione).
  * `fascia` è relativa: due volte l'errore della mediana, o la distanza fra le mediane delle passate se è più larga.
  */
-export function riassumiNumero(chiave, a, b) {
-  const def = numero(chiave);
+export function riassumiNumero(chiave, a, b, { subito = false } = {}) {
+  // Un gesto fatto apposta mentre Filo lavora ha conteggi che dipendono dall'attimo: si confrontano con la fascia.
+  const def = subito ? { ...numero(chiave), esatto: false } : numero(chiave);
   const va = (a || []).filter(Number.isFinite);
   const vb = (b || []).filter(Number.isFinite);
   const insieme = [...va, ...vb];
@@ -172,11 +179,11 @@ export function riassumiNumero(chiave, a, b) {
 const arrotonda = (x, cifre = 0) => { const k = 10 ** cifre; return Math.round(x * k) / k; };
 
 /** Lo scenario intero da due passate: `ripetizioniA`/`B` sono liste di { chiave: valore }. PURA. */
-export function riassumiScenario(ripetizioniA, ripetizioniB) {
+export function riassumiScenario(ripetizioniA, ripetizioniB, opzioni) {
   const numeri = {};
   const instabili = [];
   for (const { chiave } of NUMERI) {
-    const r = riassumiNumero(chiave, (ripetizioniA || []).map((x) => x[chiave]), (ripetizioniB || []).map((x) => x[chiave]));
+    const r = riassumiNumero(chiave, (ripetizioniA || []).map((x) => x[chiave]), (ripetizioniB || []).map((x) => x[chiave]), opzioni);
     if (!r) continue;
     numeri[chiave] = r;
     if (r.instabile) instabili.push(chiave);

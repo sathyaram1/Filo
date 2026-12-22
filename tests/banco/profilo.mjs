@@ -14,9 +14,19 @@ function paragrafi(i) {
     occupare qualche riga, con <a href="/pagina-${(i + j) % 40}">un collegamento</a> e qualche parola in <em>corsivo</em>.</p>`).join('\n');
 }
 
+// Una pagina lunga come un articolo vero coi suoi commenti: tabelle, codice, figure, circa novemila elementi.
+function paginaLunga() {
+  const figura = (i) => `<figure><img alt="" width="640" height="200" src="data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='640' height='200'><rect width='640' height='200' fill='hsl(${(i * 37) % 360} 60% 70%)'/></svg>`)}"><figcaption>Figura ${i}</figcaption></figure>`;
+  const tabella = (i) => `<table><tbody>${Array.from({ length: 8 }, (_, r) => `<tr>${Array.from({ length: 5 }, (_, c) => `<td>${i}.${r}.${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Pagina lunga</title><style>body{max-width:760px;margin:auto;font:16px/1.6 serif}table{border-collapse:collapse}td{border:1px solid #ccc;padding:4px 10px}pre{background:#f3f3f3;padding:12px}</style></head><body><h1>Pagina lunga</h1>
+    ${Array.from({ length: 120 }, (_, i) => `<section><h2>Sezione ${i + 1}</h2>${paragrafi(i)}${i % 3 === 0 ? tabella(i) : ''}${i % 4 === 0 ? figura(i) : ''}${i % 5 === 0 ? `<pre><code>${'const riga = 1;\n'.repeat(12)}</code></pre>` : ''}</section>`).join('\n')}</body></html>`;
+}
+
 /** Il server delle pagine delle schede: stesse pagine a ogni richiesta. */
 export async function serverDellePagine() {
+  const lunga = paginaLunga();
   const server = createServer((req, res) => {
+    if (req.url === '/lunga') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(lunga); return; }
     const m = /^\/pagina-(\d+)/.exec(req.url || '');
     if (!m) { res.writeHead(404); res.end('non c\'è'); return; }
     const i = Number(m[1]);

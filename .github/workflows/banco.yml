@@ -59,8 +59,8 @@ jobs:
           echo "elenco=[$(seq 1 "$n" | sed "s/.*/\"&\/$n\"/" | paste -sd, -)]" >> "$GITHUB_OUTPUT"
 
   banco:
-    needs: parti
     runs-on: windows-latest
+    needs: parti
     name: banco (${{ matrix.parte }})
     # Il banco ha un tetto suo di 60 minuti (scripts/banco.mjs); questo ferma un Electron appeso.
     timeout-minutes: 120

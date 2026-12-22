@@ -12,6 +12,7 @@ import { copiaDelModello } from './profilo.mjs';
 
 const TETTO = 60_000;
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+const quantile = (valori, q) => { const v = [...valori].sort((a, b) => a - b); return v.length ? Math.round(v[Math.min(v.length - 1, Math.floor(q * v.length))] * 10) / 10 : NaN; };
 
 async function finche(cosa, perche, tetto = TETTO) {
   const fine = Date.now() + tetto;
@@ -69,7 +70,7 @@ export const PASSI = {
       cwd: ctx.radiceApp,
       env: {
         ...process.env, FILO_USER_DATA: ctx.userData, FILO_DOWNLOAD_DIR: join(ctx.userData, 'downloads'),
-        NODE_ENV: 'test', FILO_BANCO: '1',
+        NODE_ENV: 'test', FILO_BANCO: '1', ...(ctx.ambiente || {}),
       },
     });
     ctx.shell = await primaFinestra(ctx.app);
@@ -251,6 +252,86 @@ export const PASSI = {
     await p.locator('#input').fill(testo);
     await p.locator('#sendBtn').click({ timeout: TETTO });
     await p.waitForFunction((n) => document.querySelectorAll('.dash-bubble-filo:not(.dash-bubble-streaming):not(.dash-bubble-pending)').length > n, prima, { timeout: TETTO, polling: 'raf' });
+  },
+
+  /** Scrive `testo` al ritmo di una persona e misura ogni tasto dentro la pagina: dall'evento al frame che lo mostra. */
+  async scriviMisurato(ctx, a) {
+    const { selettore = '#input', testo } = a;
+    const p = dove(ctx, a);
+    await p.locator(selettore).first().click({ timeout: TETTO });
+    await p.evaluate(() => {
+      const tempi = window.__bancoTasti = [];
+      const segna = (e) => requestAnimationFrame(() => { const m = new MessageChannel(); m.port1.onmessage = () => tempi.push(performance.now() - e.timeStamp); m.port2.postMessage(0); });
+      window.addEventListener('keydown', segna, { capture: true });
+      window.__bancoTastiVia = () => window.removeEventListener('keydown', segna, { capture: true });
+    });
+    await p.keyboard.type(testo, { delay: 45 });
+    await finche(() => p.evaluate((n) => window.__bancoTasti.length >= n, testo.length), 'un tasto non è arrivato alla pagina');
+    const tempi = await p.evaluate(() => { window.__bancoTastiVia(); return window.__bancoTasti; });
+    ctx.misure = { ...ctx.misure, tastoMs: quantile(tempi, 0.5), tastoLentoMs: quantile(tempi, 0.95) };
+  },
+
+  /** Scorre la pagina con la rotella, `scatti` da `passo` pixel, e misura dentro la pagina l'attesa fra due frame. */
+  async scorriMisurato(ctx, { scatti = 60, passo = 120, x = 300, y = 300 } = {}) {
+    const p = ctx.pagina;
+    await p.mouse.move(x, y);
+    await p.evaluate(() => {
+      const f = window.__bancoFrame = [];
+      let prima = null;
+      const giro = (t) => { if (prima != null) f.push(t - prima); prima = t; window.__bancoGiro = requestAnimationFrame(giro); };
+      window.__bancoGiro = requestAnimationFrame(giro);
+    });
+    const da = await p.evaluate(() => window.scrollY);
+    for (let i = 0; i < scatti; i += 1) { await p.mouse.wheel(0, passo); await pausa(16); }
+    const frame = await p.evaluate(() => { cancelAnimationFrame(window.__bancoGiro); return window.__bancoFrame; });
+    if (!((await p.evaluate(() => window.scrollY)) > da + passo)) throw new Error('banco: la pagina non è scorsa');
+    ctx.misure = { ...ctx.misure, frameLentoMs: quantile(frame, 0.95) };
+  },
+
+  /** La scheda corrente su un'altra pagina del server del banco (`percorso`), caricata. */
+  async vai(ctx, { percorso }) {
+    const url = new URL(percorso, ctx.pagina.url()).href;
+    await ctx.pagina.goto(url, { waitUntil: 'load', timeout: TETTO });
+  },
+
+  /** Clic su un collegamento della pagina, finché la pagina nuova è caricata. */
+  async seguiCollegamento(ctx, { selettore = 'nav a' } = {}) {
+    const p = ctx.pagina;
+    const meta = await p.locator(selettore).first().evaluate((a) => a.href);
+    await p.locator(selettore).first().click({ timeout: TETTO });
+    await p.waitForURL(meta, { waitUntil: 'load', timeout: TETTO });
+  },
+
+  /** Ore d'uso in fretta: altre `schede` aperte, poi `giri` su tutte, col tasto destro e con pagine cambiate. */
+  async usoLungo(ctx, { schede = 20, giri = 2 } = {}) {
+    const n = (await schedePronte(ctx.app)).ids.length;
+    await PASSI.cambiaScheda(ctx, { indice: 1 });
+    const origine = new URL(ctx.pagina.url()).origin;
+    for (let i = 0; i < schede; i += 1) await PASSI.apri(ctx, { indirizzo: `${origine}/pagina-${20 + i}`, pronta: 'h1' });
+    for (let g = 0; g < giri; g += 1) {
+      for (let i = 1; i < n + schede; i += 1) {
+        await PASSI.cambiaScheda(ctx, { indice: i });
+        if (i % 4 === 0) { await PASSI.menuPagina(ctx); await PASSI.chiudiMenuPagina(ctx); }
+        if (i % 5 === 0) await PASSI.seguiCollegamento(ctx);
+      }
+      for (const [indirizzo, pronta] of [['filo://downloads/downloads.html', '.dl-item'], ['filo://history/history.html', '.sn-history-item'], ['filo://preferences/preferences.html', '#sec-lettura']]) {
+        await PASSI.apri(ctx, { indirizzo, pronta });
+        await PASSI.chiudiScheda(ctx);
+      }
+    }
+    await PASSI.cambiaScheda(ctx, { indice: 0 });
+  },
+
+  /** Un foglio dell'editor con `paragrafi` paragrafi già scritti. */
+  async foglioPieno(ctx, { paragrafi = 120 } = {}) {
+    const doc = ctx.pagina.locator('#doc');
+    await doc.click({ timeout: TETTO });
+    await doc.evaluate((el, n) => {
+      const testo = Array.from({ length: n }, (_, i) => `Paragrafo ${i + 1}: una frase di prova abbastanza lunga da occupare due righe del foglio, con qualche parola qualunque.`).join('\n');
+      document.execCommand('insertText', false, testo);
+      el.scrollTop = 0;
+    }, paragrafi);
+    await ctx.pagina.keyboard.press('ControlOrMeta+End');
   },
 
   /** Ferma per `ms`: un riposo voluto fra due passi. */
