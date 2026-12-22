@@ -1,5 +1,5 @@
 // Il manutentore dal terminale (docs/SPEC-MANUTENTORE.md): contesto intero e piccolo, i rami coi loro file e gli incroci, i
-// corpi verso il suo endpoint, il redattore delle novità. Niente modello; la rete è finta (fetch sostituito).
+// corpi verso il suo endpoint. Niente modello; la rete è finta (fetch sostituito).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
