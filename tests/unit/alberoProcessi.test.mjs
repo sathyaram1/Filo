@@ -58,7 +58,7 @@ async function comeSuWindows(taskkill, fn) {
 const SOLO_FUORI = { skip: process.platform === 'win32' && 'il taskkill finto è uno script di sh' };
 
 async function siFerma(taskkill, opzioni) {
-  const figlio = spawn(process.execPath, ['-e', `setTimeout(() => {}, ${TETTO_ATTESA_MS})`], { stdio: 'ignore' });
+  const figlio = figlioDiProva(['-e', `setTimeout(() => {}, ${TETTO_ATTESA_MS})`], { stdio: 'ignore' });
   try {
     await new Promise((ok) => figlio.once('spawn', ok));
     await comeSuWindows(taskkill, () => fermaAlbero(figlio, opzioni));
