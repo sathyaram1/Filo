@@ -75,7 +75,7 @@ email né password, su cui poggiano il tuo posto e la sua chiave
 
 L'accesso con **"Accedi con Google"** (Google OAuth 2.0) è facoltativo. Se lo
 fai, Filo collega l'account Google all'identità della tua installazione, così
-crediti e portafoglio restano dove sono. Se quell'account è già collegato a
+posto e chiave restano dove sono. Se quell'account è già collegato a
 un'altra installazione, per esempio su un secondo computer, l'accesso riesce
 lo stesso, ma le due installazioni restano due identità distinte
 (`src/main/auth/google-auth.js`).
