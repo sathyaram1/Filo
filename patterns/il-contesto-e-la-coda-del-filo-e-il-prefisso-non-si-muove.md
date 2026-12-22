@@ -41,7 +41,9 @@ la lettura del filo e la fotografia del CONTESTO in `src/main/services/contestoF
   in ritardo, un titolo che arriva dopo, un cambio rimesso com'era entro due minuti, il limite dei giorni che passa, una
   cancellazione d'altro non le ricalcolano. Ne esce solo quella cancellata (#868.1: una pagina tolta, un accaduto di
   una chat tolta o di un periodo cancellato, `tolto` in `ilFilo.js`), e una pagina diventata delicata o della rete di
-  casa perde il titolo; l'interruttore delle pagine le rifà tutte. Una scheda mostrata col titolo che diventa delicata
+  casa perde il titolo; l'interruttore delle pagine le rifà tutte. Si contano dal messaggio prima, ma non oltre il
+  limite dei giorni di quando il messaggio è partito: il conto sta solo in `eventiPerMessaggi` (`filoTrattoVivo.js`), e
+  la chat e la compattazione lo chiamano dalla stessa funzione (#1563.9; `tests/unit/coseInTestaAiMessaggi.test.mjs`). Una scheda mostrata col titolo che diventa delicata
   rifà la fotografia: il titolo esce dal CONTESTO e dai messaggi già mandati.
 - **Quello che esce dal tratto esce compattato** (#1563, SPEC-CONTESTO fase 4; logica in `src/shared/filoCompattazione.js`,
   disco e porte in `src/main/services/compattazioneFilo.js`). Prima di ogni richiesta della chat, anche a metà di un
