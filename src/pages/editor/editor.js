@@ -1194,10 +1194,10 @@
     return true;
   }
 
-  // Fermato dal tetto, lo stesso testo si fermerebbe uguale: il riassunto automatico aspetta un cambio vero (#1302).
-  function segnaRiassuntoFallito(id, firma, r) {
-    const tetto = r && r.code === 'RISPOSTA_TAGLIATA' && r.finishReason !== 'error';
-    const f = tetto && firma ? STORE.findFile(collection, id) : null;
+  // Fermato dal tetto (#1302) o tornato vuoto (#1697.4), sullo stesso testo tornerebbe uguale e si pagherebbe a ogni
+  // pausa: il riassunto automatico aspetta un cambio vero.
+  function segnaRiassuntoFallito(id, firma) {
+    const f = firma ? STORE.findFile(collection, id) : null;
     if (!f) return false;
     if (!f.meta) f.meta = {};
     f.meta.summaryFailSig = firma;
