@@ -85,10 +85,16 @@ export function perche(uscita) {
   return 'altro';
 }
 
-/** Cosa non è ancora arrivato, dall'uscita dell'ultimo lancio, senza doppioni. PURA. */
+/** `…/maven2/org/x/nome/1.0/nome-1.0.jar` → `org.x:nome:1.0`; un indirizzo di un'altra forma resta il nome del file. PURA. */
+function nomeDallIndirizzo(url) {
+  const pezzi = url.split(/\/maven2\//)[1]?.split('/') || [];
+  return pezzi.length > 3 ? `${pezzi.slice(0, -3).join('.')}:${pezzi.at(-3)}:${pezzi.at(-2)}` : url.split('/').pop();
+}
+
+/** Le librerie non ancora arrivate, dall'uscita dell'ultimo lancio: Gradle nomina la stessa in tre righe diverse. PURA. */
 export function cosaManca(uscita) {
   const trovati = [...String(uscita || '').matchAll(/Could not (?:GET|HEAD|get resource) '([^']+)'|Could not (?:resolve|download) (?!all )([^\s'][^\n]*?)\.?$/gm)]
-    .map((m) => (m[1] ? m[1].split('/').pop() : m[2].replace(/^\S+\.(?:jar|aar|pom|module) \((.*)\)$/, '$1')));
+    .map((m) => (m[1] ? nomeDallIndirizzo(m[1]) : m[2].replace(/^\S+\.(?:jar|aar|pom|module) \((.*)\)$/, '$1')));
   return [...new Set(trovati)];
 }
 
