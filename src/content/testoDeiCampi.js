@@ -114,6 +114,33 @@
     return pezzi.reverse().join(' ');
   }
 
+  // Le caselle che la pagina aveva prima del primo gesto dell'utente, e dove stavano: una nata o spostata dopo può essere
+  // la risposta aperta sotto un messaggio, e il suo nome da solo non dice quale (#3377). Una foto sola, al primo gesto.
+  let nate = null;
+  function catena(el) {
+    const out = [];
+    for (let n = el.parentNode || el.host; n; n = n.parentNode || n.host) out.push(n);
+    return out;
+  }
+  function fotografa(e) {
+    if (nate || !e.isTrusted) return;
+    nate = new WeakMap();
+    for (const el of tuttiICampi(document)) nate.set(el, catena(el));
+  }
+  for (const tipo of ['pointerdown', 'keydown']) window.addEventListener(tipo, fotografa, true);
+  function aperta(el) {
+    if (!nate) return false;
+    const prima = nate.get(el);
+    const ora = catena(el);
+    return !prima || prima.length !== ora.length || prima.some((n, i) => n !== ora[i]);
+  }
+
+  // Quale nome della casella basta a riconoscerla, contate le altre della pagina.
+  function solaDi(el, nata) {
+    const nomi = (x) => ({ tag: x.tagName.toLowerCase(), tipo: tipoDi(x), id: x.id || '', nome: x.getAttribute('name') || '', etichetta: etichettaDi(x) });
+    return R.solaFra(nomi(el), tuttiICampi(document).filter((x) => x !== el).map(nomi), nata);
+  }
+
   function firmaDi(el) {
     const tag = el.tagName.toLowerCase();
     const tipo = tipoDi(el);
