@@ -883,7 +883,7 @@ chrome.runtime.onMessage.addListener((msg) => {
     // applicazione, o l'invito che aspettava questa installazione al primo
     // avvio. La spinta arriva a tutte le home: lo racconta chi lo prende.
     inCodaPopup(chiediBenvenuto);
-    // Con i crediti arriva anche il modo di rispondere: l'accoglienza che
+    // Con l'invito arriva anche il modo di rispondere: l'accoglienza che
     // aspettava parte adesso, come già fa all'accesso. Senza, chi entrava con
     // un invito la vedeva solo alla scheda dopo (#663).
     Accoglienza.maybeOpenOnboardingLater();
