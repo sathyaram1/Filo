@@ -122,6 +122,6 @@ export function uscitaAlTetto({ minuti, rimasti, verdi = 0, unitRossi = false, a
   const n = (rimasti || []).length;
   return {
     codice: 1,
-    testo: `✗ Controlli di logica rossi, più sopra: non pubblico. Sistema e rilancia.\n  Al tetto del lancio (${minuti} minuti) restavano ancora ${n} spec da correre: non rilancio uguale, l'esito sarebbe rosso comunque.`,
+    testo: `✗ ${unitRossi ? 'Controlli di logica rossi' : 'Prove Android rosse'}, più sopra: non pubblico. Sistema e rilancia.\n  Al tetto del lancio (${minuti} minuti) restavano ancora ${n} spec da correre: non rilancio uguale, l'esito sarebbe rosso comunque.`,
   };
 }
