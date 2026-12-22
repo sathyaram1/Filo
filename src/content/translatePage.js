@@ -792,6 +792,18 @@
     }
   }
 
+  // Un blocco tradotto che il sito riscrive intero (il paragrafo allungato da «Leggi tutto») non ha più niente di nostro:
+  // torna testo da tradurre, e l'originale messo da parte è vecchio, rimetterlo toglierebbe il testo appena aperto.
+  function dimenticaSeRiscritto(el) {
+    if (!el.dataset || !el.dataset.snTranslated) return;
+    const i = translatedUnits.findIndex((u) => u.el === el);
+    if (i < 0) return;
+    const { nostri } = translatedUnits[i];
+    if (!nostri.length || nostri.some((n) => n.parentNode === el)) return;
+    translatedUnits.splice(i, 1);
+    delete el.dataset.snTranslated;
+  }
+
   // C'è del testo nuovo. Comparso subito dopo un tocco dell'utente è la sezione che ha appena aperto, scritta dal sito in
   // quel momento, e si traduce da sola con tutte e due le scelte sulle sezioni chiuse (#1290.6).
   function segnaNuovo() {
