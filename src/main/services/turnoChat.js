@@ -444,7 +444,13 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     }
     return azioni.map((a) => esitoNelTetto(observationsForPrompt([a]), a)).filter((t) => String(t || '').trim()).join('\n\n');
   };
+  // #2536 — nell'intervista rifatta conta solo quello che l'utente dice lì: la memoria e le conversazioni di prima che il
+  // modello vedeva le citava, gliele attribuiva o le ricopiava nel profilo, anche col divieto scritto. Una decisione sola
+  // per tutto quello che Filo sa già di lui: memoria, altre chat, diario, suggerimenti della home (#2536.2), e la frase che
+  // dice al modello che c'è ma è fuori. Fuori dall'intervista torna intero.
+  const memoriaNascosta = onbActive && onbBefore.rifatta === true;
   const componiFilo = (tetti) => ContestoFilo.componi({
+    soloQuesta: memoriaNascosta,
     chatId, inVista, userMessage: internal ? null : String(userMessage || ''), storia: threadHistory, tetti,
     osserva: esitiNelTetto,
     immagini: fotoNelTratto && !modelliSenzaFoto.has(modelloChat), senzaEsiti: senzaEsitiVecchi, impostazioni: settingsChat,
