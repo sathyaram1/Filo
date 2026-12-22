@@ -338,7 +338,7 @@ module.exports = function register(on, ctx) {
       if (diretta) diretta.fine();
     }
   });
-  async function richiestaAI(msg, sender, origin, diretta) {
+  async function richiestaAI(msg, sender, origin, diretta, turno = null) {
     // Da un sito solo le funzioni di Filo, col prompt che compone il main e senza lo stile dell'utente (#592.3).
     if (daUnSito(origin, sender)) {
       const pulito = richiestaAIDaUnSito(msg && msg.action, msg && msg.payload);
