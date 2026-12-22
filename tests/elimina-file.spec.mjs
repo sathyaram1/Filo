@@ -122,7 +122,7 @@ test('«cancellalo per sempre» vuole «elimina» e il nome, e il file non finis
   }
 });
 
-test('una cartella dice quanti elementi contiene; fuori dalla cartella personale, o la cartella personale intera, non si tocca', async ({ app }) => {
+test('una cartella dice quanti file contiene; fuori dalla cartella personale, o la cartella personale intera, non si tocca', async ({ app }) => {
   const dir = cartellaInCasa('filo-cestino-cartella-');
   const sotto = join(dir, 'foto vecchie');
   mkdirSync(join(sotto, 'mare'), { recursive: true });
