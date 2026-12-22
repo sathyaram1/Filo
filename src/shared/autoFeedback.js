@@ -166,16 +166,23 @@
   ];
   // Niente «sì», «no» né «si»: un «si passa» impersonale non è un comando.
   const RIEMPITIVI = '(?:(?:ok|okay|dai|allora|ora|adesso|poi|e|ma|ecco|filo|bene|perfetto|grazie|ciao|scusa|ehi|hey|per favore|perfavore|per piacere|ti prego|subito|anche|invece|pure|mi|ci|me lo|me la|ce lo|ce la)\\s+)*';
-  const VERBO_DI_COMANDO = `(?:${VERBI_DI_COMANDO.join('|')})${ENCLITICHE}(?![a-z])`;
+  const VERBO_DI_COMANDO = `(?:${VERBI_DI_COMANDO.join('|')})(?:${PRONOMI})?(?![a-z])`;
   const COMANDO_RE = new RegExp(`^${RIEMPITIVI}${VERBO_DI_COMANDO}`);
   // La cortesia attorno a una richiesta («…, se è possibile», «se puoi ingrandisci…», «…, sai farlo?») non è una domanda.
-  // «Controlla se è possibile» invece lo chiede davvero.
-  const POTENDO = '(?:(?:ti|ci) )?(?:(?:(?:e|sarebbe|fosse) )?possibile|si puo|si potesse|puoi|potresti|riesci|(?:lo |la )?sai)';
-  const FARLO = '(?: (?:di|a))?(?: far(?:e|mi|l[aoie]|mel[aoie]|cel[aoie]))?(?: (?:tu|per favore|perfavore|per piacere|grazie|subito))*';
-  const CHI_LO_CHIEDE = '(?:vedi|vedere|guarda|guardare|controlla|controllare|verifica|verificare|dimmi|dirmi|dici|sapere|sai|so|capire|chiedo|chiedevo|chiedere|scopri|scoprire)';
+  // Lo è quella che dice cosa si può («se è possibile aprirne due», «se c'è un modo per vederlo»: un infinito, un «che»)
+  // o che dipende da chi la chiede («controlla se è possibile»).
+  const POTENDO = '(?:(?:ti|ci|per te|per voi) )?(?:(?:(?:e|sarebbe|fosse) )?possibile|si puo|si potesse|puoi|potresti|riesci|(?:lo |la )?sai)';
+  const DI_CONTORNO = '(?:tu|per te|per favore|perfavore|per piacere|grazie|subito|adesso|ora|vero|no)(?![a-z])';
+  const FARLO = `(?: (?:di |a )?far(?:e(?! (?!${DI_CONTORNO})[a-z])|${PRONOMI})(?![a-z]))?(?: ${DI_CONTORNO})*`;
+  const CHI_LO_CHIEDE = '(?:vedi|vedere|guarda|guardare|controlla|controllare|verifica|verificare|dimmi|dirmi|dire|dici|sapere|sai|so|capire|chiedo|chiedevo|chiedere'
+    + '|domando|domandavo|scopri|scoprire|mostra|mostrami|fammi|spiega|spiegami|conferma|confermami)(?: (?:anche|prima|pure|bene))?';
+  const LO_CHIEDE_DAVVERO = '(?! (?:che(?![a-z])|dimm|mi dici|spiega|insegna))';
   const CORTESIA_RE = new RegExp(
-    `(?<!\\b${CHI_LO_CHIEDE} )\\bse (?:${POTENDO}|c'?e (?:un |qualche )?(?:modo|maniera|verso))${FARLO}(?= ?(?:$|[,;:.!?\\n)])| ${VERBO_DI_COMANDO})`
-    + `|(?<=[,;:.!?\\n] ?)(?:(?:e|ma) )?${POTENDO}${FARLO}(?= ?(?:$|\\?))`, 'g');
+    `(?<!\\b${CHI_LO_CHIEDE} )\\b(?:se|quando|appena) (?:${POTENDO}${FARLO}(?! (?:di |a |ad |anche )?${INFINITO_NUDO})`
+    + `|${C_E_UN_MODO}(?!(?: [a-z']+){0,4}? (?:per|di|da|a|ad) ${INFINITO_NUDO}))${LO_CHIEDE_DAVVERO}`
+    + `|(?<=(?:^|[,;:.!?\\n]) ?)(?:(?:e|ma) )?${POTENDO}${FARLO}(?= ?(?:$|\\?))`, 'g');
+  // Accanto a un comando «c'è un pulsante ma non lo trovo» racconta, non chiede.
+  const CONSTATAZIONE_RE = new RegExp(`(?<=[,;:.!?\\n] ?)(?:(?:e|ma|so che|lo so che) )*${C_E_UN_MODO}(?![^.!?;\\n]{0,300}\\?)[^,;:.!?\\n]*`, 'g');
   // Gli spazi si riducono prima: su un incollato di soli spazi la ricerca resterebbe lineare.
   const unSoloSpazio = (norm) => norm.replace(/[^\S\n]+/g, ' ');
   const senzaCortesia = (norm) => unSoloSpazio(norm).replace(CORTESIA_RE, ' ');
