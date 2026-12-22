@@ -1076,6 +1076,7 @@
       case 'notifications.breviSec': return window.SN_AVVISI.secondiPropri(notif.breviSec);
       case 'notifications.pulsanteSec': return window.SN_AVVISI.secondiPropri(notif.pulsanteSec);
       case 'terminal.enabled': return !!(s.terminal && s.terminal.enabled === true);
+      case 'terminal.spiega': return !(s.terminal && s.terminal.spiega === false);
       case 'schermo.guarda': return !!(s.schermo && s.schermo.guarda === true);
       case 'schermo.fotoAllAssistente': return !(s.schermo && s.schermo.fotoAllAssistente === false);
       case 'nomiSensati.scaricamenti': return !!(s.nomiSensati && s.nomiSensati.scaricamenti === true);
