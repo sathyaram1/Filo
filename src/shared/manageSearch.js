@@ -33,7 +33,7 @@
       const id = fb && (fb._id || fb.id);
       if (!id) continue;
       const dalMain = testi && testi[id];
-      out.push({ id: String(id), title: titleOf(fb), text: perModello(dalMain ? dalMain.testo : fb.text, tetto) });
+      out.push({ id: String(id), title: titleOf(fb), text: dalMain ? dalMain.testo.slice(0, tetto) : perModello(fb.text, tetto) });
     }
     return out;
   }
