@@ -27,7 +27,8 @@ Gestione).
 - **Il clic fa quello che dice il nome** (#3069.2, scelta dell'owner): una voce che dice «Copia» copia sempre, su ogni
   sistema (`copyUrlToClipboard` in `src/content/actions.js`; dal main `copia` in `src/main/services/condividi.js`). Il
   riquadro del sistema, che c'è solo su Mac, lo apre solo una voce che si chiama Condividi (`condividiIndirizzo`);
-  dove non c'è, anche lei mette l'indirizzo negli appunti con l'avviso. Prove: `tests/unit/condividi.test.mjs`.
+  dove non c'è, anche lei mette l'indirizzo negli appunti con l'avviso. Un'icona che riunisce due voci porta il nome di
+  quella che riceve il clic. Prove: `tests/unit/condividi.test.mjs`, `tests/home-coda-del-filo.spec.mjs`.
 - **«Chiedi a Filo» ha la f del logo** (#3069.7): il fumetto è solo dei feedback, e nessun menu ne ha due
   (`tests/unit/tastoDestroRigaDelNome.test.mjs`). Su un'immagine è un'icona sola: il clic allega l'immagine.
 - **Il nome sta in una riga del menu** («nome · oggetto · tasto»), senza ritardo: dentro il menu niente fumetto vicino
