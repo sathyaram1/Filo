@@ -95,7 +95,7 @@ async function rispostaPerConto(ses, indirizzo, perConto, signal) {
 }
 
 // `perConto`: il contesto di un «Salva immagine/video come…» (downloads.beginManual), che la voce nuova si tiene.
-async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = null, perConto = null }) {
+async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = null, perConto = null, eraPagina: era = null }) {
   const D = require('./downloads');
   const entry = D.beginManual({ url: indirizzo, filename: nome, scope, riusa: id, pagina, sessione: ses, annuncia: true, paese, perConto });
   const ac = new AbortController();
