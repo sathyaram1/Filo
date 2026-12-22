@@ -470,6 +470,14 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     } else e.tolte = tolte;
     return memo;
   };
+  // `soloQuesta` guarda le stesse cose scritte senza toccarle: le altre chat le rimandano com'erano.
+  const primoSuo = soloQuesta ? conDomanda.find((m) => m.chat === chatId) : null;
+  const eventiVisti = (m) => {
+    const e = eventiDi(m).eventi;
+    if (!soloQuesta) return e;
+    const da = Date.parse(primoSuo && primoSuo.ts);
+    return TV().rendiEventi(e.lista.filter((ev) => Date.parse(ev.ts) >= da && (!ev.chat || ev.chat === chatId)), { rif: m.ts });
+  };
   // I ricordi ripescati per un turno restano nella sua domanda, tranne le conversazioni cancellate dopo (#868.1).
   // L'intervista solo nel suo turno: rimandata, le sue istruzioni dirigerebbero ogni chat dopo (#1297).
   const turnoDi = (memo, intervista = '') => [
