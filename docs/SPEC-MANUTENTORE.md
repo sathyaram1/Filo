@@ -470,7 +470,7 @@ Il minimo di feedback; chi li prende usa sotto-agenti per area.
 
 **App e script (Filo), dopo il server:**
 - ruolo `manutentore.md` riscritto su §§ 1–9: decisione del mattino, sveglia,
-  taccuino, esperimenti, redattore; `npm run manutentore` che parla con la
+  taccuino, esperimenti; `npm run manutentore` che parla con la
   chiave manutentore e non più col token admin; il contesto piccolo e quello
   intero;
 - la chat con lo stesso contesto (§ 9) e l'invio delle indicazioni al taccuino;
