@@ -539,7 +539,7 @@ Il contratto della callable, per chi la implementa nel backend:
 - accetta anche richieste **senza login**, così il mittente resta anonimo.
   L'identità arriva come `Authorization: Bearer <ID token>` e c'è sempre: è
   quella dell'installazione, l'account anonimo che Filo si crea da sé (lo
-  stesso di crediti e portafoglio), non il login Google, che è opzionale. Il
+  stesso del tuo posto), non il login Google, che è opzionale. Il
   server la verifica. Se per un guasto non arrivasse, restano il `clientId`
   della richiesta e l'IP, ma sono ripieghi: il primo se lo dichiara il
   mittente, il secondo cambia da solo;
