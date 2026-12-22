@@ -154,6 +154,9 @@ regola degli altri comandi, con qualche punto in più:
 
 - `src/main/services/comandiSistema.js`: script, costruttori, letture delle uscite,
   frasi, la coda.
+- `src/main/services/comandiNelLettore.js`: i comandi dentro il lettore di Windows
+  (prove in `tests/unit/comandiNelLettore.test.mjs`; l'ultima usa il PowerShell
+  vero, dove c'è).
 - `src/main/services/iconeDesktop.js`: le icone del desktop (prove in
   `tests/unit/iconeDesktop.test.mjs` e `tests/icone-desktop.spec.mjs`).
 - `src/main/services/statoSistema.js`: legge anche volume e radio del Wi-Fi.
