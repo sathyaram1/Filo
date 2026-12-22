@@ -95,6 +95,7 @@ class RiposoSchede {
   }
 
   _giroRiposo() {
+    (this._giri ||= []).push([Math.round(process.uptime() * 1000), !!this._restoring, !!this._triageRunning, schermoCondiviso()].join('/'));
     if (!this._riposo?.attivo || this._restoring || this._triageRunning || !this.win || this.win.isDestroyed() || schermoCondiviso()) return;
     const schede = this.tabs.map((t) => ({
       id: t.id,
@@ -123,7 +124,7 @@ class RiposoSchede {
 
   async addormenta(id) {
     const tab = this.tabs.find((t) => t.id === id);
-    if (!tab || tab._siAddormenta || this._protettaDalRiposo(tab)) return false;
+    if (!tab || tab._siAddormenta || this._protettaDalRiposo(tab)) { if (tab) tab._perche = 'protetta'; return false; }
     const wc = tab.view.webContents;
     const url = tab.url;
     tab._siAddormenta = true;
@@ -134,10 +135,10 @@ class RiposoSchede {
         wc.executeJavaScript(STATO_JS, false).catch(() => null),
         new Promise((r) => { setTimeout(() => r(null), DOMANDA_TETTO_MS).unref?.(); }),
       ]);
-      if (!stato || stato.suona || stato.fuori || stato.scritto) return false;
-      if (!this.tabs.includes(tab) || tab.view.webContents !== wc || tab.url !== url || tab.loading || this._protettaDalRiposo(tab)) return false;
+      if (!stato || stato.suona || stato.fuori || stato.scritto) { tab._perche = 'stato ' + JSON.stringify(stato); return false; }
+      if (!this.tabs.includes(tab) || tab.view.webContents !== wc || tab.url !== url || tab.loading || this._protettaDalRiposo(tab)) { tab._perche = 'cambiata'; return false; }
       const pid = processoSoloSuo(wc);
-      if (!pid) return false;
+      if (!pid) { tab._perche = 'processo condiviso'; return false; }
       if (typeof tab.restoreScrollPct !== 'number') tab.restoreScrollPct = stato.pct;
       // La lettura di prima vale finché l'utente non la tocca di nuovo, come per una scheda riaperta col riavvio.
       tab._letturaSalvata = letturaNota(tab);
@@ -179,6 +180,7 @@ class RiposoSchede {
   // Si risolve a pagina caricata, o passato il tetto.
   sveglia(tab) {
     if (!tab || !tab._riposa) return Promise.resolve(false);
+    tab._perche = 'svegliata ' + new Error().stack.split('\n').slice(2, 6).map((r) => r.trim().replace(/\(.*[\\/]/, '(')).join(' < ');
     const wc = tab.view.webContents;
     this._sveglio(tab, wc);
     if (this._maybeBlockNavigation(tab, tab.url)) return Promise.resolve(false);

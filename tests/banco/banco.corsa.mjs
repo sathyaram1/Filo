@@ -86,6 +86,7 @@ async function ripetizione(scenario, modello, radiceApp) {
     await ctx.app.evaluate(() => globalThis.__filoMisure.raccogli());
     const s2 = await domFermo(ctx.app);
     const processi = await processiFermi(ctx.app);
+    console.log('[banco] riposo ' + await ctx.app.evaluate(({ BrowserWindow }) => { const T = BrowserWindow.getAllWindows().map((w) => w._filoTabs).find(Boolean); const p = {}; for (const t of T.tabs) { const k = t._riposa ? 'riposa' : `${T._protettaDalRiposo(t) ? 'P' : ''}${t.loading ? 'L' : ''}${T.anteprime.tieneSveglia(t) ? 'F' : ''} ${t._perche || '-'}`; p[k] = (p[k] || 0) + 1; } return JSON.stringify({ ora: Math.round(process.uptime() * 1000), giri: T._giri, r: T._riposo, p }); }).catch((e) => String(e)));
     const z = s0 || { richieste: 0, byteScript: 0, byteCss: 0, mainCpuMs: 0, canali: {} };
     const canali = Object.fromEntries(Object.entries(s1.canali).map(([k, v]) => [k, v - (z.canali[k] || 0)]).filter(([, v]) => v));
     return {
