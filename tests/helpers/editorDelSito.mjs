@@ -11,7 +11,7 @@ export const EDITOR = (attr = 'id="box" aria-label="Scrivi un commento"', stile 
 
 // Un commento o una chat: Invio o «Invia» mandano, «Annulla» chiude. `bozza`: ms dopo cui il sito rimette la sua (-1
 // mai); `modo`: 'sostituisce' | 'aggiunge'; `lento`: ms prima che il sito confermi; `dopo`: 'svuota' | 'rimonta' |
-// 'chiude' (il riquadro sparisce e si riapre con «Commenta»); `chiusa`: nasce chiuso; `indirizzo`: all'invio la
+// 'chiude' (il riquadro sparisce e si riapre con «Commenta») | 'pagina' (porta su un'altra) | 'niente'; `chiusa`: nasce chiuso; `indirizzo`: all'invio la
 // conversazione prende il suo; `ridisegna`: ms dopo cui il sito rifà l'editor col testo dentro.
 export const pagina = ({ bozza = -1, lento = 0, dopo = 'svuota', modo = 'sostituisce', chiusa = false, indirizzo = false, ridisegna = 0 } = {}) => `<!doctype html><html><head><title>Chat</title></head>
 <body style="margin:0;padding:24px;font-family:sans-serif"><h2>Il post del giorno sulle torte di mele</h2>
