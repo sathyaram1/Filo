@@ -437,7 +437,7 @@ const nota = (w) => !!lessico && (senzaArticolo(w).length < 4 ? /^\p{L}+$/u.test
 const sconosciuta = (w) => w.length >= 4 && !nota(w);
 // Dall'avverbio che ne nasce («aziendali», «aziendalmente»): un nome non ce l'ha. Solo dove il posto è già del discorso.
 const aggettivo = (w) => !!lessico && nota(w) && lessico.aggettivo(w);
-const NOME_D_AZIONE = /(?:^|\s)(?:\p{L}{3,}(?:ione|enza|mento|tore)|cambio|reset|recupero|modifica|scelta|rinnovo|blocco)\s+(?:(?:di|della|delle)\s+)?$/iu;
+const NOME_D_AZIONE = /(?:^|\s)(?:\p{L}{3,}(?:ione|enza|mento|tore)|cambio|reset|recupero|modifica|scelta|rinnovo|blocco|politica|politiche|regole|criteri)\s+(?:(?:di|della|delle)\s+)?$/iu;
 // Quello che dice il dizionario al posto del valore (#2695.6): un aggettivo o un participio che conosce descrive («è
 // complessa»), e dopo un luogo una parola che conosce lo continua («nel foglio Excel»), una che non conosce è il valore.
 function descritta(parole, k) {
