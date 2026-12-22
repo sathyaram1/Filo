@@ -566,6 +566,114 @@
     return out;
   }
 
+  // ── il disegno, dentro il popup di SN_CONFIRM_UI ───────────────────────────
+  // Il forte (costo 4) ha il titolo nel colore dell'errore e il campo; il leggero no. La striscia è l'unica cosa tinta.
+  // Il dato si sottolinea solo dove va scritto: nel leggero non c'è niente da scrivere.
+  const STILE = `
+.sn-confirm-forte .sn-confirm-title { color: var(--sn-error, #b91c1c); }
+.sn-confirm-title { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.sn-confirm-forte .sn-confirm-dato { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.sn-confirm-fatti { display: flex; flex-direction: column; gap: 4px; }
+.sn-confirm-fatto { color: color-mix(in srgb, var(--sn-fg, #1a1918) 80%, transparent); overflow-wrap: anywhere; }
+.sn-confirm-spiega { min-height: 4.5em; display: flex; flex-direction: column; justify-content: center; }
+.sn-confirm-spiega span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.sn-confirm-spiega.sn-attende::before {
+  content: ''; width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--sn-fg, #1a1918) 25%, transparent); border-top-color: var(--sn-fg, #1a1918);
+  animation: sn-confirm-gira 0.9s linear infinite;
+}
+@keyframes sn-confirm-gira { to { transform: rotate(360deg); } }
+.sn-confirm-fatto-riga { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.sn-confirm-striscia {
+  margin-top: 12px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--sn-accent, #c45a3b) 14%, transparent);
+  border-left: 3px solid var(--sn-accent, #c45a3b);
+  border-radius: var(--sn-radius, 6px);
+}
+.sn-confirm-etichetta { display: block; margin: 0 0 6px; font-size: 13px; }
+.sn-confirm-etichetta b { font-weight: 600; }
+.sn-confirm-comando { font-family: var(--sn-font-mono, ui-monospace, monospace); font-size: 12px; }
+.sn-confirm-comando, .sn-confirm-testo {
+  margin-top: 10px;
+  padding: 8px 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--sn-fg, #1a1918) 5%, transparent);
+  border-radius: var(--sn-radius, 6px);
+}
+.sn-confirm-mostra {
+  all: unset;
+  margin-right: auto;
+  align-self: center;
+  font-size: 12px;
+  cursor: pointer;
+  color: color-mix(in srgb, var(--sn-fg, #1a1918) 65%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sn-confirm-mostra:hover, .sn-confirm-mostra:focus-visible { color: var(--sn-fg, #1a1918); }
+`;
+  // Ogni testo va nel DOM con textContent: nomi di file, siti e cartelle li scelgono altri.
+  function disegna(box, r) {
+    const doc = global.document;
+    const riga = (classe, testo) => {
+      const d = doc.createElement('div');
+      d.className = classe;
+      d.textContent = testo;
+      return d;
+    };
+    if (r.forte) box.classList.add('sn-confirm-forte');
+    const h = riga('sn-confirm-title', '');
+    for (const x of r.titolo) {
+      if (typeof x === 'string') { h.appendChild(doc.createTextNode(x)); continue; }
+      const u = doc.createElement('span');
+      u.className = 'sn-confirm-dato';
+      u.textContent = x.dato;
+      h.appendChild(u);
+    }
+    box.appendChild(h);
+    const corpo = riga('sn-confirm-text', '');
+    if (r.fatti.length || r.cartella) {
+      const fatti = riga('sn-confirm-fatti', '');
+      for (const f of r.fatti) fatti.appendChild(riga('sn-confirm-fatto', f));
+      // Il nome di una cartella lo sceglie chi l'ha fatta: una riga sola, coi puntini, intero all'hover (#1317).
+      if (r.cartella) {
+        const d = riga('sn-confirm-fatto sn-confirm-fatto-riga', r.cartella);
+        d.title = r.cartella;
+        fatti.appendChild(d);
+      }
+      corpo.appendChild(fatti);
+    }
+    const frase = fraseLetture(r);
+    if (frase) corpo.appendChild(riga('sn-confirm-striscia', frase));
+    if (r.testo) corpo.appendChild(riga('sn-confirm-testo', r.testo));
+    let comandoEl = null;
+    if (r.comando) {
+      comandoEl = riga('sn-confirm-comando', r.comando);
+      comandoEl.hidden = !r.comandoAperto;
+      corpo.appendChild(comandoEl);
+    }
+    if (!corpo.childNodes.length) corpo.style.marginBottom = '12px';
+    box.appendChild(corpo);
+    // Aperto, il comando non ha un rimando: si legge già.
+    return { comando: comandoEl && comandoEl.hidden ? comandoEl : null };
+  }
+  // «mostra il comando»: la riga tecnica sta dietro un rimando piccolo, a sinistra dei bottoni.
+  function rimandoComando(row, comandoEl, aggiorna) {
+    if (!comandoEl) return;
+    const b = global.document.createElement('button');
+    b.type = 'button';
+    b.className = 'sn-confirm-mostra';
+    b.textContent = 'mostra il comando';
+    b.addEventListener('click', () => {
+      comandoEl.hidden = !comandoEl.hidden;
+      b.textContent = comandoEl.hidden ? 'mostra il comando' : 'nascondi il comando';
+      aggiorna();
+    });
+    row.appendChild(b);
+  }
+
   global.SN_RIQUADRO = Object.freeze({
     parolaDistintiva, normalizza, paroleGiuste, nomeFonte, letture, fraseLetture, dimensione, data,
     file, conversazione, righeMemoria, memoria, archivio, pagine, livello, tetto, PROTEZIONI, protezione, fiducia,
