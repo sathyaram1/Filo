@@ -80,7 +80,7 @@ const COLLEZIONI = {
   '/feedback/{doc}': { frase: 'Quando mandi un feedback' },
   '/feedback-public/{doc}': { frase: 'Pubblici sono anche i voti' },
   '/counters/{name}': { perche: 'il numero progressivo dei feedback: quanti ne sono arrivati, niente di chi scrive' },
-  '/credits/{uid}': { frase: 'Con il login Google c\'è un secondo documento' },
+  '/credits/{uid}': { frase: 'Con il login Google c\'era un secondo documento' },
   '/wallet-usage/{id}': { frase: 'Il vecchio registro d\'uso' },
   '/wallet-attesa/{uid}': { frase: 'Se i posti sono finiti, la tua installazione entra in lista' },
   '/bacheca-riaperture/{uid}': { frase: 'le ore delle richieste di riapertura della tua installazione nelle ultime 24 ore' },
