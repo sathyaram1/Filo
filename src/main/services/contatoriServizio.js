@@ -11,10 +11,6 @@ function crea(dip = {}) {
   const R = dip.R || globalThis.SN_CONTATORI_SERVIZIO;
   const C = () => dip.C || globalThis.SN_CONTATORI;
   const adesso = dip.adesso || (() => Date.now());
-  const portafoglio = dip.portafoglio || (() => {
-    const W = globalThis.SN_WALLET_MAIN;
-    return W && typeof W.ultimaLettura === 'function' ? W.ultimaLettura() : null;
-  });
   const spesaDelMese = dip.spesaDelMese || (async () => {
     const K = globalThis.SN_COSTS;
     const m = K && typeof K.getMonthly === 'function' ? await K.getMonthly() : null;
