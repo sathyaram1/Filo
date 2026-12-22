@@ -159,7 +159,7 @@ test('nella Privacy breve le parole difficili hanno la loro glossa, alla prima v
     parola: e.textContent, prima: (e.previousSibling && e.previousSibling.textContent || '').slice(-30),
   })));
   const di = (parola) => glosse.find((g) => g.parola.toLowerCase() === parola.toLowerCase());
-  for (const parola of ['modelli di intelligenza artificiale', 'fornitori dei modelli', 'crediti di Filo', 'server', 'Aiuto', 'memorie', 'incognito', 'Tavily', 'link accorciato', 'OpenRouter']) {
+  for (const parola of ['modelli di intelligenza artificiale', 'fornitori dei modelli', 'chiave di Filo','server', 'Aiuto', 'memorie', 'incognito', 'Tavily', 'link accorciato', 'OpenRouter']) {
     expect(di(parola), `manca la glossa di «${parola}»`).toBeTruthy();
   }
   // La prima occorrenza nell'ordine di lettura, anche quando nello stesso paragrafo c'è una chiave più lunga.
