@@ -85,7 +85,7 @@ test('#1694.1 — i pesi confermati dal registro condiviso: una regola sola per 
   assert.equal('weights' in letto.b, false);
 });
 
-test('#1694.1 — la cifra accanto al modello e l\'avviso sotto la catena giudicano i crediti allo stesso modo', async () => {
+test('#1694.1 — la cifra accanto al modello e l\'avviso sotto la catena giudicano cosa paga Filo allo stesso modo', async () => {
   const { contesto } = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js'));
   const Parte = require(join(ROOT, 'src', 'main', 'services', 'modelloParte.js'));
   const condiviso = { libeccio: { provider: 'openrouter', model: 'acme/libeccio-7b', weights: 'open' } };
