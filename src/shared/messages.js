@@ -152,18 +152,12 @@
     HOST_VELOCITA: 'host_velocita',
     // La stima di una funzione col modello che usa adesso: { action } → { ok, stima } (quella di SN_STIMA_COSTO.stima).
     STIMA_COSTO_FUNZIONE: 'stima_costo_funzione',
-    // Crediti (gamification): saldo + consumo aggregato per tipo d'uso, per la
-    // pagina Crediti del profilo. NON espone mai il costo in €. Vedi creditStore.
-    GET_CREDITS: 'get_credits',
-    // Broadcast main→renderer quando il saldo cambia (consumo, refill, ricompensa): la shell
-    // aggiorna l'icona, la pagina il grafico.
-    CREDITS_CHANGED: 'credits_changed',
-    // La riga «ho usato i crediti di Filo» è a schermo (#662): l'avviso che la
+    // Broadcast main→pagine filo:// quando cambia con cosa Filo paga le risposte, o quanto resta: chi lo mostra rilegge.
+    //   { ownKeyUsed?, walletNotice?: { kind, text } }
+    USO_CAMBIATO: 'uso_cambiato',
+    // La riga «ho risposto con la chiave di Filo» è a schermo (#662): l'avviso che la
     // ripeterebbe non parte. Da ogni superficie, siti compresi. { } → { ok }.
     KEY_FALLBACK_SHOWN: 'key_fallback_shown',
-    // Ricompensa crediti per un feedback inviato (+5 subito). { } → { ok, credits, balance }.
-    // Con un portafoglio (#816) non accredita: { ok, wallet: true, credits: 0, inArrivo, senzaPremio }.
-    CREDITS_AWARD_FEEDBACK: 'credits_award_feedback',
     // Recap aggiornamento: le note delle versioni saltate dall'ultima vista.
     // Al primo avvio marca la versione come vista e non torna note: niente popup a sorpresa.
     GET_UPDATE_RECAP: 'get_update_recap',
