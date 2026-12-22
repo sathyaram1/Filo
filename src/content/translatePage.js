@@ -1083,7 +1083,7 @@
       // Le nostre righe non sono testo del sito: quelle in coda sono già state guardate, queste si buttano.
       if (contentObserver) contentObserver.takeRecords();
       unit.applied = true;
-      translatedUnits.push({ el, original });
+      translatedUnits.push({ el, original, nostri });
     } catch (_) {}
   }
 
