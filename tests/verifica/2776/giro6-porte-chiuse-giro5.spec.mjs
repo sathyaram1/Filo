@@ -1,5 +1,5 @@
-// Verifica #2776, nata al giro 5 e rinumerata al giro 6: password e PIN detti dopo una parola di discorso o come data
-// restano coperti (r1, porte del giro 5 chiuse, restano a guardia); parole lontane da «password» si perdono ancora (r3).
+// Verifica #2776, porte del giro 5 ri-provate e chiuse al giro 6: password e PIN detti dopo una parola di discorso o come
+// data restano coperti; le parole lontane da «password» arrivano intere.
 
 import { test, expect } from '@playwright/test';
 import { createRequire } from 'node:module';
