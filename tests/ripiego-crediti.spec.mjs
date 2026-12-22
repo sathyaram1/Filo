@@ -1,9 +1,9 @@
-// Chiave propria rifiutata: ripiego sui crediti di Filo, e chiave gestita dalla
-// pagina Crediti (#629).
+// Chiave propria rifiutata: ripiego sulla chiave di Filo, e chiave gestita dalla
+// pagina Uso di Filo (#629).
 //
 // Un solo HTTP locale finge tutto quello che sta fuori: OpenRouter (che
 // rifiuta la chiave PROPRIA con 401 e serve la PERSONALE), l'identità anonima
-// Firebase, le funzioni wallet* e Firestore (dove arriva la riga d'uso).
+// Firebase, le funzioni wallet* e Firestore (dove non arriva più nessuna riga d'uso).
 // Le funzioni e l'identità si spostano con le variabili d'ambiente prima
 // del lancio; OpenRouter e Firestore hanno l'indirizzo scritto nel codice, e
 // nel main si sostituisce `fetch` con uno che ridirige quei due host qui.
