@@ -33,13 +33,6 @@ function job(nome, testo = YML) {
   return fine >= 0 ? testo.slice(inizio, inizio + 1 + fine) : testo.slice(inizio);
 }
 
-/** I passi di un job: nome, corpo e id. */
-const passi = (testoJob) => testoJob.split(/^ {6}- name: /m).slice(1).map((corpo) => ({
-  nome: corpo.split('\n')[0].trim(),
-  corpo,
-  id: (corpo.match(/^ {8}id: (\S+)$/m) || [])[1] || '',
-}));
-
 const intestazione = (testo) => senzaCommenti(testo.slice(0, testo.search(/^jobs:/m)));
 
 describe('suite.yml: la suite completa a ogni fusione su main', () => {
