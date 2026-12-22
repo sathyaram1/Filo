@@ -498,7 +498,7 @@ self.SN_SPIEGAZIONI?.attacca(document.body, {
 });
 
 // L'esito del riscatto da dire in chat, o `null` se il messaggio non portava un invito: «non esiste» su una frase
-// qualsiasi («Cara Sara, come va?») vuol dire solo che non era un codice, e resta la risposta senza crediti.
+// qualsiasi («Cara Sara, come va?») vuol dire solo che non era un codice, e resta la risposta di sempre.
 const NON_ERA_UN_INVITO = new Set(['invalid_code', 'bad_code', 'not_reachable', 'no_identity', 'internal']);
 // Quello che un messaggio dell'utente aveva nel campo quando è partito: «Modifica» lo rimette lì (#2096).
 const composizioni = new WeakMap();
