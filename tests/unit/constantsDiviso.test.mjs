@@ -78,8 +78,8 @@ test('ogni pagina che carica constants.js carica prima modelli.js', () => {
 test('una pagina che usa i prompt carica prompts.js', () => {
   let viste = 0;
   for (const p of conConstants()) {
-    const usano = scriptDi(p).filter((f) => !f.endsWith(join('shared', 'constants.js')) && !f.endsWith(join('shared', 'prompts.js'))
-      && /\bPROMPTS\b/.test(senzaCommenti(readFileSync(f, 'utf8'))));
+    const usano = scriptDi(p).filter((f) => !f.endsWith(join('shared', 'constants.js')) && !fileDeiPrompt().some((x) => f.endsWith(join('shared', x)))
+      &&/\bPROMPTS\b/.test(senzaCommenti(readFileSync(f, 'utf8'))));
     if (!usano.length) continue;
     viste++;
     assert.ok(readFileSync(p, 'utf8').includes('shared/prompts.js'),
