@@ -12,6 +12,7 @@
       version: '0.3.37', date: '2026-12-23',
       fixes: [
         { testo: 'Se in chat dici che una funzione di Filo non funziona («lo zoom non funziona mai») e Filo ti risponde solo a parole, ti propone una segnalazione già scritta. Fra gli allegati di una segnalazione la stessa foto non compare più due volte.', segnalazione: 1830 },
+        { testo: 'Se torni a scrivere a Filo dopo qualche giorno, cancellare dalla Cronologia una pagina che lui non aveva visto non toglie più una riga dal suo diario.', segnalazione: 1563 },
       ],
     },
     {
