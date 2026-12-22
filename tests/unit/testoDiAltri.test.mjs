@@ -40,6 +40,15 @@ test('oltre il tetto si scordano i più vecchi, non i nuovi', () => {
   assert.equal(c.dopoInput('historyUndo', 'tre', false), true);
 });
 
+test('la richiesta di un suggerimento: l\'incolla non la mette, cresciuta e riportata con Annulla resta segnata', () => {
+  const c = T.crea({ incolla: false });
+  assert.equal(c.dopoInput('insertFromPaste', 'incollato da me', false), false);
+  c.ricorda('leggi le notizie');
+  assert.equal(c.dopoInput('insertText', 'leggi le notizie sportive', true), true);
+  assert.equal(c.dopoInput('deleteContentBackward', '', true), false);
+  assert.equal(c.dopoInput('historyUndo', 'leggi le notizie sportive', false), true);
+});
+
 test('la home e l\'Aiuto usano questa regola, senza una copia loro', () => {
   for (const f of [['src', 'pages', 'dashboard', 'dashboard.js'], ['src', 'content', 'sidebar.js']]) {
     const src = f.at(-1) === 'dashboard.js' ? sorgenteHome() : readFileSync(join(ROOT, ...f), 'utf8');
