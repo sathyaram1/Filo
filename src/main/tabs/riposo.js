@@ -9,6 +9,8 @@ const { letturaNota } = require('./comuni');
 const GIRO_MS = 30_000;
 // Una scheda riaperta con Filo e mai guardata riposa appena la pagina ha dato titolo, icona, testo e foto.
 const DOPO_CARICO_MS = 1_500;
+// Una pagina ancora occupata non risponde alla prima domanda: si riprova così, senza aspettare il giro.
+const TENTATIVI_SUBITO = 6;
 // Le ultime usate restano sveglie comunque: sono quelle a cui si torna.
 const SVEGLIE = 3;
 // Una pagina che cambia titolo da sola dopo questo tempo sta parlando all'utente («(2) Posta»): non si zittisce.
@@ -95,7 +97,8 @@ class RiposoSchede {
   }
 
   _giroRiposo() {
-    if (!this._riposo?.attivo || this._restoring || this._triageRunning || !this.win || this.win.isDestroyed() || schermoCondiviso()) return;
+    if (!this._riposo?.attivo || !this.win || this.win.isDestroyed() || schermoCondiviso()) return;
+    if (this._restoring || this._triageRunning) { this._ripassaFraPoco(); return; }
     const schede = this.tabs.map((t) => ({
       id: t.id,
       usata: t.id === this.activeId ? Infinity : uso(t),
@@ -106,8 +109,15 @@ class RiposoSchede {
     // Una foto ancora da finire tiene sveglia la pagina qualche secondo: si ripassa, non al prossimo giro.
     if (schede.some((s) => s.maiVista && !s.pronta && !s.protetta)) this._ripassaFraPoco();
     for (const id of daAddormentare(schede, { ora: Date.now(), minuti: this._riposo.minuti })) {
-      this.addormenta(id).catch(() => {});
+      this.addormenta(id).catch(() => false).then((riposa) => { if (!riposa) this._riprovaIlRiposo(id); });
     }
+  }
+
+  _riprovaIlRiposo(id) {
+    const tab = this.tabs.find((t) => t.id === id);
+    if (!tab || !tab._dallaSessione || tab._vistaDavanti || tab._riposa) return;
+    tab._provatoARiposare = (tab._provatoARiposare || 0) + 1;
+    if (tab._provatoARiposare < TENTATIVI_SUBITO) this._ripassaFraPoco();
   }
 
   // Alla fine di un caricamento dietro: durante la riapertura le schede riposano man mano, e il picco non sale.
