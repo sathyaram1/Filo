@@ -46,6 +46,14 @@ function catenaDelGuardiano(d, s, scrittori) {
 
 function attivo(s) { return !(s && s.security && s.security.guardianoUscita === false); }
 
+// C'è un guardiano che può guardare ciò che `scrittori` scrivono: acceso, con un modello che non è il loro.
+async function pronto(scrittori) {
+  const d = dip();
+  let s = {};
+  try { s = await d.impostazioni(); } catch (_) {}
+  return attivo(s) && catenaDelGuardiano(d, s, scrittori).tentativi.length > 0;
+}
+
 // Il giudizio: { passa: true|false|null, motivo, motivoChiave, segreto, causa }. null = non ha risposto (causa dice perché):
 // chi chiama non lo tratta mai come un passa.
 async function giudica(ingressi, { scrittori = [ACTIONS.FILO_CHAT], segnale = null } = {}) {
