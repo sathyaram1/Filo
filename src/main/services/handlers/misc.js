@@ -650,8 +650,7 @@ module.exports = function register(on, ctx) {
         avvisoQuandoPronta(testo, { chiave: `feedback-allegati-saltati-${String(_item?.id || '')}`, errore: 'allegati_non_caricati' });
       },
       // #602 — la coda rinuncia perché non si può cifrare. Chi ha mandato la
-      // segnalazione ha già letto «inviato» e ha già preso i crediti: se non
-      // glielo diciamo, quella segnalazione sparisce e non lo sa nessuno. Il
+      // segnalazione ha già letto «inviato»: se non glielo diciamo, quella segnalazione sparisce e non lo sa nessuno. Il
       // motivo arriva già scritto per chi legge (dice cosa manca e che non è
       // partito niente).
       //
