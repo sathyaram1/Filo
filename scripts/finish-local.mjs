@@ -1060,6 +1060,7 @@ async function main() {
         console.error('\n✗ Spec rossi: non pubblico. Sistema e rilancia.');
         if (tetto && tetto.rimasti.length) console.error(`  Al tetto del lancio (${tetto.minuti} minuti) restavano ancora ${tetto.rimasti.length} spec da correre.`);
         if (unitRossi) console.error('  Rossi anche i controlli di logica, più sopra.');
+        if (androidRosso) console.error('  Rosse anche le prove Android, più sopra.');
         process.exit(1);
       }
     }
