@@ -1206,11 +1206,7 @@
     if (confirmedOnly) {
       items = items.filter((f) => String(normalizeStatus(f).status).endsWith('_confirmed'));
     }
-    return items.slice().sort((a, b) => {
-      const ta = new Date(a.createdAt || 0).getTime();
-      const tb = new Date(b.createdAt || 0).getTime();
-      return tb - ta;
-    });
+    return MEMO().piuRecentiPrima(items);
   }
 
   // ── Quanti feedback ci sono in ogni scheda-lista (#495) ───────────────────
