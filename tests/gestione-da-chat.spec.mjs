@@ -102,8 +102,8 @@ const ultimaRichiesta = async (app) => JSON.stringify((await chiamateAlModello(a
 
 test('«alza il tetto elargibile a 15»: il riquadro dice adesso e dopo, il sì lo scrive e Gestione aperta lo mostra, annulla lo rimette', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
-  await entraOwner(app);
   const page = await home(app);
+  await entraOwner(app);
   const gestione = await openTab(`${GESTIONE}#utenti`);
   await expect(gestione.locator('#knob-limiteSettimanaleUsd')).toHaveValue('11', { timeout: 15_000 });
   await shell.locator('.tab').first().click();
