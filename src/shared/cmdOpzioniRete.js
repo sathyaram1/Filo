@@ -85,6 +85,12 @@
   for (const n of ['irm', 'invoke-webrequest', 'invoke-restmethod']) FILE_NEGLI_ALTRI[n] = FILE_NEGLI_ALTRI.iwr;
   const TABELLE = { curl: CURL, wget: WGET, git: GIT, 'git clone': GIT_CLONE };
 
+  // `--user-ag=x`: questi programmi accettano un nome accorciato. Fra più nomi possibili vale quello che esce dal computer.
+  const accorciata = (T, nome) => {
+    const classi = [...T.lunghe].filter(([n]) => n.startsWith(nome)).map(([, c]) => c);
+    return classi.find((c) => c === 'testo' || c === 'sito') || classi[0] || 'altro';
+  };
+
   // Gli argomenti di curl, wget o git come li divide il programma: { nome, classe, valore } per un'opzione (classe e valore
   // solo se ne prende uno, `i` = la parola dove sta il valore), { arg } per un indirizzo. null per gli altri programmi. Le
   // corte si attaccano (`-fsSLo f`, `-qO f`): quella che prende un valore chiude il gruppo.
