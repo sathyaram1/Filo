@@ -17,6 +17,9 @@ const PAGINE = {
     document.getElementById('voce').onclick = () => crea('mazzo.csv');</script>`,
   '/componente': `<div id="o"></div><script>${CREA} const r = document.getElementById('o').attachShadow({ mode: 'open' });
     r.innerHTML = '<button>Scarica CSV</button>'; r.querySelector('button').onclick = () => crea('mazzo.csv');</script>`,
+  '/compra': '<p>Totale: 9,99 €</p><button onclick="window.premuto = true">Acquista e scarica</button>',
+  '/modulo': `<form onsubmit="window.premuto = true; return false"><label>Email <input type="email" name="email" value="io@esempio.it"></label>
+    <button>Scarica la guida</button></form>`,
 };
 
 async function sito() {
