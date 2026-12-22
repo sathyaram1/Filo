@@ -253,7 +253,7 @@ export const PASSI = {
   async modelloFinto(ctx, { testo = 'Ecco la risposta, con **un grassetto** e un elenco:\n\n- uno\n- due' } = {}) {
     await modelloFinto(ctx.app, [{ text: testo }]);
     // Dove va il tempo prima di chiamare il modello, in ms dall'invio: finisce nel registro della corsa.
-    await ctx.app.evaluate(() => {
+    await ctx.app.evaluate(({ app }) => {
       const A = {};
       globalThis.__bancoAttese = A;
       const segna = (o, f, nome) => {
@@ -262,6 +262,7 @@ export const PASSI = {
       };
       segna(globalThis.SN_FILO_STATE, 'assemble', 'stato');
       segna(globalThis.SN_FX, 'get', 'cambi');
+      segna(process.getBuiltinModule('node:module').createRequire(`${app.getAppPath()}/`)('./src/main/services/pavimentoIsolato.js'), 'oscuraTutto', 'filtro');
       segna(globalThis.SN_PROVIDERS, 'streamCompleteWithFallback', 'modello');
     });
     ctx.attese = async () => {
@@ -346,6 +347,20 @@ export const PASSI = {
       }
     }
     await PASSI.cambiaScheda(ctx, { indice: 0 });
+  },
+
+  /** Le schede usate in fretta diventano usate nell'arco di una giornata: una ogni `minuti`, l'ultima adesso. */
+  async passanoLeOre(ctx, { minuti = 10 } = {}) {
+    await ctx.app.evaluate(({ BrowserWindow }, ogni) => {
+      for (const w of BrowserWindow.getAllWindows()) {
+        const tm = w._filoTabs;
+        if (!tm) continue;
+        const dietro = tm.tabs.filter((t) => t.id !== tm.activeId).sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));
+        dietro.forEach((t, i) => { t.lastActiveAt = Date.now() - (i + 1) * ogni * 60_000; t.lastInteractionAt = t.lastActiveAt; });
+      }
+    }, minuti);
+    // Il giro che guarda le schede ferme passa ogni mezzo minuto.
+    await pausa(33_000);
   },
 
   /** Un foglio dell'editor con `paragrafi` paragrafi già scritti. */
