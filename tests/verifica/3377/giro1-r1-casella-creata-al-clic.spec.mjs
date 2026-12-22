@@ -49,6 +49,23 @@ test('r1 la risposta scritta a Carla non compare aprendo la risposta ad Anna', a
   await expect.poll(() => casella(page, 2).inputValue(), { timeout: 4000 }).toBe('Nessuno, porta pure la torta!');
 });
 
+test('r1 con le caselle numerate in ordine, un messaggio nuovo in cima non sposta la risposta a un\'altra persona', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<!doctype html><body style="padding:24px;font-family:sans-serif"><script>
+    const m = ${JSON.stringify(MESSAGGI)};
+    if (localStorage.nuovo) m.unshift(['Dario', 'Ho trovato un ristorante aperto fino a mezzanotte in centro']);
+    m.forEach(([chi, cosa], i) => document.write('<article><p><b>' + chi + '</b></p><p>' + cosa + '</p><textarea id="risposta-' + i + '" name="risposta" style="width:420px;height:60px"></textarea></article>'));
+  </script></body>`);
+  await casella(page, 2).click();
+  await page.keyboard.type('Nessuno, porta pure la torta!');
+  await expect.poll(() => campi(app), { timeout: 8000 }).toBe(1);
+  await page.evaluate(() => { localStorage.nuovo = '1'; });
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
+  await page.waitForTimeout(1200);
+  expect(await casella(page, 2).inputValue(), 'la casella di Bruno resta vuota').toBe('');
+  expect(await casella(page, 3).inputValue()).toBe('Nessuno, porta pure la torta!');
+});
+
 test('r1 la risposta scritta a Carla non compare nel commento generale in cima, che ha lo stesso nome', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, pagina('<textarea id="" name="risposta" class="generale" style="display:block;width:420px;height:60px"></textarea>'));
   await scriviACarla(app, page);
