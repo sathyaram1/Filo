@@ -58,6 +58,16 @@
       },
       properties: { chiave: S(), valore: { anyOf: [S(), { type: 'number' }, B()] } }, required: ['chiave', 'valore'],
     },
+    LEGGI_GESTIONE: {
+      via: ['impostazioni', 'gestione_leggi'], risultato: true,
+      description: 'solo per chi gestisce Filo: chiavi, valori e limiti della pagina Gestione (limite settimanale e posti degli utenti, automazioni, routine, crediti, funzioni in pausa).',
+      properties: { cerca: S() }, required: [],
+    },
+    IMPOSTA_GESTIONE: {
+      via: ['impostazioni', 'gestione_imposta'],
+      description: 'ne cambia una; la conferma la chiede Filo.',
+      properties: { chiave: S(), valore: { anyOf: [S(), { type: 'number' }, B()] } }, required: ['chiave', 'valore'],
+    },
     IMPOSTA_ESTETICA: {
       via: ['impostazioni', 'aspetto'],
       description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie. home.sfondo: n° allegato.',
