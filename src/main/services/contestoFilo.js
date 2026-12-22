@@ -420,6 +420,14 @@ async function eventiDa(da, incognito, { pagine: conVisite = true } = {}) {
   return [...acc, ...cambi.filter((c) => c && c.id && !(Date.parse(c.agg || c.ts) <= t0)).map(dalCambio), ...pagine];
 }
 
+// Le cose successe in testa ai messaggi della lista da `dal` (ms) in poi: l'unica strada, per la chat e per la
+// compattazione. Da dove si contano lo dice SN_TRATTO_VIVO. Un millisecondo prima: gli accaduti si cercano dopo `da`, esclusa.
+async function inTestaAiMessaggi(lista, { dal, giorni, incognito, pagine = true }) {
+  const da = new Date(TV().inizioEventi(lista, { dal, giorni }) - 1).toISOString();
+  const eventi = await eventiDa(da, incognito, { pagine });
+  return { eventi, ...TV().eventiPerMessaggi(lista, eventi, { dal, giorni, chiave: FC().chiave }) };
+}
+
 // La domanda di adesso nella lista del filo (la chat si scrive prima di rispondere): l'ultimo messaggio della sua chat.
 function domandaNelFilo(lista, chatId, userMessage) {
   if (!chatId || userMessage == null) return null;
