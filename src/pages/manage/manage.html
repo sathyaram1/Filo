@@ -992,7 +992,7 @@
     }
     /* Niente `content-visibility: auto` sulle righe: con migliaia, ogni fotogramma di scorrimento le controlla tutte e
        costa dieci volte tanto (#3413). Quella che manageRighe.js non ha ancora riempito tiene il suo posto. */
-    .mg-item:empty { min-height: var(--mg-riga-attesa, 0); }
+    .mg-item:empty { box-sizing: border-box; min-height:var(--mg-riga-attesa, 0); }
     /* Le etichette vanno a capo invece di uscire dalla scheda: «fusione ferma» e «locale»
        insieme non ci stanno, e tagliate a metà parola non dicono più niente. */
     .mg-item:not(.mg-item--staged) { flex-wrap: wrap; }
