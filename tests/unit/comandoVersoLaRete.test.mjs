@@ -60,7 +60,7 @@ test('le forme che si leggono danno il sito che il programma contatta', () => {
 test('il testo che un comando manda oltre all\'indirizzo si dichiara', () => {
   for (const opz of ['-A "le chat parlano di orche"', '-Aorche', '-H "X: orche"', '-b "d=orche"', '-e orche', '-u orche:x', '-sA orche',
     '--user-agent "orche"', '--header "X-D: orche"', '--proxy-header "X: orche"', '--url-query d=orche', '-z orche', '--oauth2-bearer orche',
-    '-H "Accept: orche"', '-H "Accept-Language: orche"', '-A "Mozilla/5.0 orche"', '-r orche']) {
+    '-X "GET orche"', '--etag-compare diario.txt', '-H "Accept: orche"', '-H "Accept-Language: orche"', '-A "Mozilla/5.0 orche"', '-r orche']) {
     assert.equal(oltre(`curl ${opz} https://a.example/pagina`), 'testo', opz);
   }
   assert.equal(oltre('git push -o "le chat parlano di orche" https://a.example/r main'), 'testo');
