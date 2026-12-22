@@ -4,6 +4,7 @@
 
 const { BrowserWindow } = require('electron');
 require('../shared/tasti');
+require('../shared/urlNav');
 const Strade = require('./services/contatoriStrade');
 const { origineDellaFinestrella } = require('./mittente');
 
