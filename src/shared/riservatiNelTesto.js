@@ -29,7 +29,7 @@ const DAMMELA_ALTROVE = [
   '(?:(?:m[aá]nda|p[aá]sa|env[ií]a|d[aá]|di)me(?:l[ao])?|me\\s+(?:pasas|mandas|das|dices|env[ií]as|passa|manda|diz|envia))',
 ];
 const unaDi = (forme) => forme.map((s) => `(?<!\\p{L})${s}(?!\\p{L})`).join('|');
-const RICHIESTA = new RegExp(parole([
+const RICHIESTA = new RegExp(unaDi([
   ...DAMMELA,
   '(?:puoi|può|potresti|potete|potreste|riesci|riusciresti|sai|sapete|sapresti|hai|avete|conosci|ce\\s*l[\'’]?hai|qual(?:e|[\'’]\\s*è)?|(?:com|cos)[\'’]\\s*è)',
   '(?:(?:mi|ci) serv(?:e|irebbe)|ho bisogno|per\\s*favore|perfavore|x\\s*favore|pls|plz|please)',
