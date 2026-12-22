@@ -189,6 +189,7 @@
     // quando l'aveva aperta: proprio mentre le routine lavorano, che è quando li
     // si guarda. I documenti freschi li ha già letti il giro della pagina, quindi
     // si applicano; dalla rete si legge solo una segnalazione nuova, intera.
+    let fsIndietro = false;
     async function fsSegueLive(fresh, removed) {
       if (!fsCaricato || !Array.isArray(fsFeedbacks)) return;
       const via = new Set(Array.isArray(removed) ? removed : []);
