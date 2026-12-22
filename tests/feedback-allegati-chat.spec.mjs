@@ -140,9 +140,7 @@ test('dopo l\'invio il modello sa quanti allegati sono partiti e quale non è sa
   await expect.poll(async () => (await depositati(app)).length, { timeout: 10_000 }).toBe(1);
   const [p] = await depositati(app);
   expect(p.files.map((f) => [f.name, f.type])).toEqual([['nota.txt', 'text/plain']]);
-  const esito = await esitoAlModello(app);
-  expect(esito).toMatch(/"allegati":\s*2\b/);
-  expect(esito).toMatch(/"allegatiNonSaliti":\s*\[\s*"nota\.txt"/);
+  expect(await esitoAlModello(app)).toMatch(/fatta: Segnalazione inviata[^\n]*\(partita con 1 allegato; non caricati: nota\.txt\)/);
   await rimetti(app);
   await ripristina(app);
 });
