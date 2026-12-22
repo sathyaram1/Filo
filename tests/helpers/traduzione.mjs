@@ -109,7 +109,7 @@ export async function iconaTraduci(app) {
   });
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  return barra.locator('.barra-icona[data-id="translate"]');
+  return barra.locator('#nav .ico[data-id="translate"]');
 }
 
 export async function traduciIlTestoNuovo(app) {
