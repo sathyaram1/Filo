@@ -995,10 +995,8 @@ async function main() {
     } else if (specRemoti.length) {
       console.log(`\n▸ Spec delle aree toccate che il ramo non cambia (${specRemoti.length}): sul tuo PC non li giro, li prova GitHub quando chiudi il lavoro.`);
     }
-    // Un rilancio dopo un lancio a metà salta gli spec già verdi: la stima conta quelli che correranno (#2777.1).
     const memoria = memoriaSpecVerdi(ROOT, shaProvato);
-    const resti = [blocking, informative].map((g) => (memoria ? specDaRiprendere(g, memoria.verdi).restano : g).length);
-    console.log(`\n${stimaDurataControlli(resti, tetto ? tetto.minuti : 0, qui.length - resti[0] - resti[1]).testo}`);
+    console.log(`\n${stimaDelLancio([blocking, informative], memoria && memoria.verdi, tetto ? tetto.minuti : 0).testo}`);
     // Coi soli controlli, senza schermo gli unit girano lo stesso prima di fermarsi: la critica ne porta l'esito (#3357).
     let senzaSchermo = '';
     if (qui.length) {
