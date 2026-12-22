@@ -51,6 +51,19 @@
     return out;
   }
 
+  // Lo stesso per il main, che non può fermarsi su migliaia di testi lunghi (#3413): `fetta` è quella di righeSuDisco.js.
+  const PER_FETTA = 25;
+  async function nelTestoAFette(feedbacks, query, { maxText, fetta }) {
+    const list = Array.isArray(feedbacks) ? feedbacks : [];
+    const out = {};
+    for (let i = 0; i < list.length; i += PER_FETTA) {
+      Object.assign(out, nelTesto(list.slice(i, i + PER_FETTA), query, maxText));
+      // eslint-disable-next-line no-await-in-loop
+      if (fetta.scaduta()) await fetta.pausa();
+    }
+    return out;
+  }
+
   // Chiede una risposta SOLO JSON, così parseRanking la può leggere.
   function buildPrompt(query, candidates) {
     const q = String(query || '').trim();
