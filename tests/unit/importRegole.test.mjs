@@ -82,7 +82,7 @@ test('schede aperte, segnalazioni annunciate, registro dei cambi, code, avvisi e
     assert.ok(!(k in merged), `${k} non si importa`);
   }
   assert.deepEqual(merged[K.FILO_MEMORY], { PROFILO: 'Anna' }, 'il contenuto si importa come sempre');
-  assert.equal(stats.restano, 9);
+  assert.equal(stats.restano, 10);
   assert.equal(stats.added, 1);
 });
 
