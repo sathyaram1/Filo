@@ -614,8 +614,8 @@
   window.addEventListener('focus', (e) => { if (e.target === window && daConfermare.size) setTimeout(() => conferma(), 0); });
 
   // --- Il ritorno negli editor (#2378.2) ----------------------------------------------------------------------------
-  // Editor → { valore, firma, voce, pagina, letto, giri, dal }: abbinato, vuoto, in attesa che la bozza del sito arrivi
-  // prima.
+  // Editor → { valore, firma, voce, pagina, giri, dal, colFuoco }: abbinato, vuoto, in attesa che la bozza del sito arrivi
+  // prima. `colFuoco`: senza la finestra a fuoco non ha preso il testo.
   const inAttesa = new Map();
   // Editor → { nostro, c, oss, fine }: scritto da Filo; una bozza del sito che arriva dopo lo toglie.
   const vegliati = new Map();
