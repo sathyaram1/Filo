@@ -424,7 +424,9 @@ function descritta(parole, k) {
   if (!lessico.conosce(p[k])) return false;
   let a = k - 1;
   while (a >= 0 && !RT().PRESENTA_DATO.has(p[a])) a--;
-  return a >= 0 && p.slice(a + 1, k - 1).some((x) => LUOGO.test(x) || PREPOSIZIONE.test(x));
+  const fra = p.slice(a + 1, k);
+  // Dopo una congiunzione il luogo di prima è chiuso: «gattonero per il pc e micetto» (secondoValore).
+  return a >= 0 && fra.slice(0, -1).some((x) => LUOGO.test(x) || PREPOSIZIONE.test(x)) && !fra.some((x) => UNISCE.test(x) || RT().ALTERNATIVA.test(x));
 }
 function spiega(parole, k, posto) {
   if (!PAV().SPIEGA || !RT().PRESENTA_DATO) return false;
