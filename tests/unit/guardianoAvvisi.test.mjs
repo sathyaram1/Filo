@@ -19,7 +19,13 @@ globalThis.SN_STORAGE = {
   getSettings: async () => ({}),
 };
 const avvisi = [];
-globalThis.SN_FILO_MEMORY = { addNotification: async (n) => { avvisi.push(n); return n; } };
+let quanti = 0;
+globalThis.SN_FILO_MEMORY = {
+  addNotification: async (n) => { const v = { ...n, id: `a${++quanti}` }; avvisi.push(v); return v; },
+  listNotifications: async () => avvisi.slice(),
+  setNotificationText: async (id, text) => { const n = avvisi.find((x) => x.id === id); if (n) n.text = text; return !!n; },
+  dismissNotification: async (id) => { const i = avvisi.findIndex((x) => x.id === id); if (i >= 0) avvisi.splice(i, 1); },
+};
 const ACT = globalThis.SN_CONST.ACTIONS;
 const Uscita = require(join(ROOT, 'src', 'main', 'services', 'guardianoUscita.js'));
 const Avvisi = require(join(ROOT, 'src', 'main', 'services', 'guardianoAvvisi.js'));
