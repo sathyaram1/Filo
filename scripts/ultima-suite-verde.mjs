@@ -207,10 +207,15 @@ async function main() {
   // Un verde trovato basta; senza, un errore nel leggere i lavori può essere il motivo, e si dice.
   if (!verde && erroreLavori && !erroreApi) erroreApi = erroreLavori;
 
-  // L'avviso di importanti.yml vuole solo lo sha: da lì conta i commit entrati dopo.
-  if (process.argv.includes('--stampa')) {
+  // I due avvisi di importanti.yml: i commit sospetti del rosso, da mettere nel feedback.
+  if (process.argv.includes('--commit-dopo')) {
     if (erroreApi) console.error(`[verde] corse non lette: ${erroreApi}`);
-    if (verde) console.log(verde);
+    const dopo = `${verde}..HEAD`;
+    console.log(testoDopoIlVerde({
+      verde,
+      righe: verde ? gitForse('log', '--first-parent', `--max-count=${TETTO_COMMIT}`, '--format=%h %s', dopo).split('\n').filter(Boolean) : [],
+      totale: verde ? Number(gitForse('rev-list', '--count', '--first-parent', dopo) || 0) : 0,
+    }));
     return;
   }
 
