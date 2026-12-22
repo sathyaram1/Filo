@@ -114,7 +114,7 @@ test('anonimo: invito ad accedere; loggato (lato renderer): il voto passa dal ma
   await expect(page.locator('#bdSignIn')).toBeHidden();
 
   // Il voto reale (DC2) passa SEMPRE dall'IPC BOARD_CAST_VOTE — il main, non il
-  // renderer, scrive su Firestore con l'idToken e accredita i crediti. In questo
+  // renderer, scrive su Firestore con l'idToken. In questo
   // ambiente di test non esiste una sessione reale lato main (il login Google
   // dal vivo non è simulabile da Playwright — vedi auth-pkce.spec.mjs), quindi
   // l'IPC torna ok:false ("Accedi per votare..."): l'aggiornamento ottimistico
