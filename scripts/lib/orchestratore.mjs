@@ -246,7 +246,8 @@ export const modoDerivati = (p) => (p && p.derivati) || OPZIONI_BASE.derivati;
  */
 export function derivatiDaAprire(p, derived) {
   const fatti = new Set((p.derivatiAperti || []).flatMap((d) => (Array.isArray(d.chiavi) ? d.chiavi : String(d.chiave || '').split('|'))).map(chiaveDiOggi));
-  const nuovi = ROUND.derivedGroups(Array.isArray(derived) ? derived : []).flatMap((g) => g.findings).filter((f) => !fatti.has(chiaveRilievo(f)));
+  // Un 2 corretto con la consigliata non lascia lavoro: la sua domanda si apre sul lavoro fuso (#1202.4).
+  const nuovi = ROUND.derivedGroups(Array.isArray(derived) ? derived : []).flatMap((g) => g.findings).filter((f) => !sulLavoro(f) && !fatti.has(chiaveRilievo(f)));
   return ROUND.derivedGroups(nuovi).map((g) => {
     const chiavi = g.findings.map(chiaveRilievo);
     const chiave = chiavi.join('|');
