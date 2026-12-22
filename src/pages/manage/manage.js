@@ -2244,6 +2244,8 @@
     hideTabBars();
     mgListLoading.hidden = true;
     mgList.hidden = true;
+    RIGHE.ferma();
+    annullaRidisegno();
     mgList.innerHTML = '';
     mgListEmpty.hidden = false;
     mgListEmpty.textContent = 'Scrivi cosa cerchi e premi Invio.';
