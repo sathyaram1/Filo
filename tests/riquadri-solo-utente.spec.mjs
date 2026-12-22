@@ -160,7 +160,7 @@ async function contaChiamate(app) {
     globalThis.SN_PROVIDER_OPENROUTER = {
       ...orig,
       complete: async () => { globalThis.__chiamate1071++; return { text: 'TESTO RISCRITTO 1071', usage: {} }; },
-      streamComplete: async ({ onDelta }) => { globalThis.__chiamate1071++; globalThis.__domande1071++; onDelta('Risposta del modello.'); return { text: 'Risposta del modello.', usage: {} }; },
+      streamComplete: async ({ messages, onDelta }) => { globalThis.__chiamate1071++; if (!JSON.stringify(messages).includes('Devi decidere fra tre risposte')) globalThis.__domande1071++; onDelta('Risposta del modello.'); return { text: 'Risposta del modello.', usage: {} }; },
     };
   });
 }
@@ -177,7 +177,8 @@ async function chiamateFerme(app) {
   }
   return ora;
 }
-// Le risposte in streaming: spiegazione e domande. Il correttore, che lavora anche nella casella della domanda, no.
+// Le risposte in streaming: traduzione e domande. No il correttore, che lavora anche nella casella della domanda, né la
+// spiegazione che la selezione prepara da sé.
 const domande = (app) => app.evaluate(() => globalThis.__domande1071);
 
 test('spiegazione su un sito: lo script del sito non manda domande, la domanda dell\'utente parte', async ({ app, openTab, testServer }) => {

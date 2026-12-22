@@ -35,6 +35,14 @@ async function modelliFinti(app) {
       globalThis.__mandato.push({ tipo, testo });
       return { text: 'Riassunto finto della pagina.', provider: 'openrouter', model: 'stub', usage: {} };
     };
+    // La spiegazione della selezione arriva a pezzi: senza contarla qui, «non parte» sarebbe vero anche se partisse.
+    const aPezzi = globalThis.SN_PROVIDERS.streamCompleteWithFallback;
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async (args) => {
+      if (!JSON.stringify(args.messages).includes('Devi decidere fra tre risposte')) return aPezzi(args);
+      const r = await globalThis.SN_PROVIDERS.completeWithFallback(args);
+      args.onDelta(r.text);
+      return r;
+    };
   });
 }
 
