@@ -74,6 +74,6 @@
     return DESCRIVE.test(p[i]) || misuraODate(p);
   };
 
-  global.SN_SPIEGA_PASSWORD = { INTERRUTTORI, NON_VALORE,INIZIO_SPIEGAZIONE, MISURA, TEMPO, NUMERO, ARTICOLO, DESCRIVE, misuraODate, spiegazione, descrive };
+  global.SN_SPIEGA_PASSWORD = { INTERRUTTORI, NON_VALORE, INIZIO_SPIEGAZIONE, MISURA, TEMPO, NUMERO, ARTICOLO, DESCRIVE, misuraODate, spiegazione, descrive, diRequisito, titoloDiRequisito };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_SPIEGA_PASSWORD;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
