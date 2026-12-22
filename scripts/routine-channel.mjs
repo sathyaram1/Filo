@@ -1085,8 +1085,20 @@ export function spedisciPrimaDellaFermata(root, biglietto, { exec = execFileSync
   if (!marcatore || !marcatore.ticket || String(marcatore.ticket) !== String(biglietto || '') || bigliettoFinito(marcatore)) {
     return { ok: true, skipped: true, branch: '', reason: 'non è la cartella di un biglietto vivo', righe: [] };
   }
+  const assegnato = String((readExpectation(root) || {}).branch || '');
+  const fuoriRamo = (reason) => {
+    const punta = headSha(root);
+    const rimedio = punta && !operazioneGitInCorso(root, { exec })
+      ? ` I commit fatti qui arrivano a ${punta.slice(0, 12)}: torna sul ramo del lavoro (git checkout ${assegnato || '<ramo>'}) e, se gli mancano, portaceli (git merge ${punta.slice(0, 12)}).`
+      : ' Finisci l\'operazione di git a metà, o annullala (--abort), e controlla che la cartella sia tornata sul ramo del lavoro.';
+    return { ok: false, skipped: false, branch: '', reason: `${reason}.${rimedio}`, righe: [] };
+  };
+  const dove = checkDelivery(root, assegnato);
+  // Il lavoro in un'altra cartella ha già il suo rimedio nel motivo.
+  if (!dove.ok) return dove.cartella || dove.altrove ? { ok: false, skipped: false, branch: '', reason: dove.reason, righe: [] } : fuoriRamo(dove.reason);
   const p = spedisciAppPrimaDelServer(root, biglietto, { exec, env });
-  if (!p.ok || p.skipped) return p;
+  if (p.ok && p.skipped) return { ...fuoriRamo(p.reason), righe: p.righe };
+  if (!p.ok) return p;
   let remoto = '';
   try {
     remoto = String(exec('git', ['ls-remote', 'origin', `refs/heads/${p.branch}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) || '');
