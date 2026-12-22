@@ -69,6 +69,11 @@ test('r4 un comando che nomina un pulsante resta un comando', async ({ app }) =>
   expect(await proposta(app, 'apri una finestra in incognito, c\'è un pulsante ma non lo trovo', INCOGNITO)).toContain('incognito');
 });
 
+test('r4 «se esiste un modo» in coda a un comando è cortesia come «se c\'è un modo»', async ({ app }) => {
+  test.setTimeout(90_000);
+  expect(await proposta(app, 'apri una finestra in incognito, se esiste un modo', INCOGNITO)).toContain('incognito');
+});
+
 test('r5 una foto incollata e un\'altra allegata come file partono tutte e due', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
