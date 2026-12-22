@@ -61,9 +61,15 @@ test('X lenta con una pagina che aggiorna il titolo', async ({ app, openTab, tes
   await scendi(app, page);
   const f = await vista(app);
   let persi = 0;
-  for (let i = 0; i < 1; i++) {
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    for (let i = 0; i < 9; i++) tm.openTab('data:text/html,<title>N' + i + '</title>');
+  });
+  await f.waitForTimeout(3000);
+  for (let i = 0; i < 8; i++) {
     const n = (await stato(app)).ids.length;
-    const b = await f.locator('.tab.active .close').boundingBox();
+    const b = await f.evaluate(() => { const r = document.querySelector('.tab.active .close').getBoundingClientRect(); return { x: r.x, y: r.y }; });
+    console.log('x', JSON.stringify(b));
     await f.mouse.move(b.x + 9, b.y + 9);
     await f.mouse.down();
     await f.waitForTimeout(120);
