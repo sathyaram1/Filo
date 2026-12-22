@@ -410,7 +410,7 @@
       scelta('Ambito', ambito, 'Cosa può fare l’agente: l’elenco degli ambiti è in fondo alla scheda'),
       scelta('Urgenza', urgenza, K.urgenzaAiuto(stato.scala)),
       scelta('Modello', modello), scelta('Sforzo', sforzo),
-      scelta('Tetto a corsa ($)', tetto, stimaTesto(cur && cur.tetto, v.giorni)), stima,
+      scelta('Tetto a corsa ($)', tetto, stimaTesto(cur && cur.tetto, v)), stima,
     );
     // Uno che c'è già si accende e si spegne dalla sua levetta, subito: una seconda nel modulo varrebbe solo al salvataggio.
     if (id === NUOVO) {
