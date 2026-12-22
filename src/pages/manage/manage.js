@@ -2589,6 +2589,7 @@
       // cancellerebbe proprio il turno nuovo che si stava aspettando.
       for (const campo of (FB.CAMPI_DETTAGLIO || [])) delete resto[campo];
       allFeedbacks[i] = { ...pieno, ...resto };
+      nuovoPassaggio();
       reindexByClient();
       return allFeedbacks[i];
     })().finally(() => { dettagliInCorso.delete(key); });
