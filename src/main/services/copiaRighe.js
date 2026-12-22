@@ -66,7 +66,9 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
         } else if (v && v.v === 2 && v.testa) testa = v.testa;
         else if (v && !viste && !testa) {
           const c = daVecchio(v);
-          return c && c.righe instanceof Map && mio === giro ? c : null;
+          if (!c || !(c.righe instanceof Map) || mio !== giro) return null;
+          salva(c);   // si converte subito, o ogni avvio rileggerebbe il file vecchio in un colpo solo
+          return c;
         }
       }
       i = fine + 1;
