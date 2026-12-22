@@ -455,7 +455,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // Arrivata la chiave, una domanda vera riparte da sola (#1692.1); un codice d'invito scritto in chat non è una domanda.
     if (r?.code === 'NO_API_KEY' && !invito) err._riprovaConLaChiave = riprova;
     // #524 — durante l'accoglienza il solo "Riprova" è un vicolo cieco: se il
-    // modello non risponde (rete assente, provider giù, crediti finiti) alla
+    // modello non risponde (rete assente, provider giù, limite raggiunto) alla
     // home non ci si arriva più. L'uscita sta qui, accanto, dove l'utente
     // guarda.
     if (Accoglienza.isActive()) row.appendChild(Accoglienza.makeSkipOnboardingBtn('Salta e vai alla home'));
