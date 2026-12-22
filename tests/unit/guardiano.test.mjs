@@ -352,5 +352,7 @@ test('sentinella: chat e azioni passano dal guardiano, e il guardiano ha il suo 
   assert.match(turno, /require\('\.\/guardianoRisposta'\)\.sullaRisposta\(/);
   const handlers = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers.js'), 'utf8');
   assert.match(handlers, /require\('\.\/guardianoUscita'\)\.sullAzione\(/);
+  const pezzi = readFileSync(join(ROOT, 'src', 'main', 'ipc.js'), 'utf8');
+  assert.match(pezzi, /onDelta: \(delta\) => \(trattenuti \?/, 'il canale a pezzi ha lo stesso passaggio di AI_REQUEST');
   assert.equal(globalThis.SN_CONST.creditUsageGroup(ACT.NOTICE_GUARD), 'Controlli di sicurezza');
 });
