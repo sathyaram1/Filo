@@ -76,6 +76,28 @@ test('il riquadro del commento si chiude: inviato resta vuoto, annullato ritrova
   expect(await testo(page)).toBe('');
 });
 
+test('pubblicato, e il sito porta su un\'altra pagina con l\'editor ancora pieno: tornando è vuoto', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, pagina({ dopo: 'pagina' }));
+  const partenza = page.url();
+  await scrive(page, app, 'discussione nuova');
+  await page.locator('#invia').click();
+  await expect.poll(() => page.url(), { timeout: 5000 }).toContain('pubblicato=1');
+  await expect.poll(() => quanti(app), { timeout: 5000 }).toBe(0);
+  await page.goto(partenza);
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
+  await page.waitForTimeout(3500);
+  expect(await testo(page)).toBe('');
+});
+
+test('l\'invio non riesce e l\'utente ricarica la pagina: il testo torna', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, pagina({ dopo: 'niente' }));
+  await scrive(page, app, 'discussione nuova');
+  await page.locator('#invia').click();
+  await page.waitForTimeout(1000);
+  await ricarica(page);
+  await expect.poll(() => testo(page), { timeout: 8000 }).toBe('discussione nuova');
+});
+
 test('il sito mette e poi toglie da sé un suo testo: quello tenuto torna lo stesso', async ({ app, openTab, testServer }) => {
   const html = pagina().replace('</body>', `<script>if (localStorage.getItem('avviso')) { ed().textContent = 'Caricamento della bozza'; setTimeout(() => { ed().textContent = ''; }, 3000); }</script></body>`);
   const page = await testServer.openReady(openTab, html);
