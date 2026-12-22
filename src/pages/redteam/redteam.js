@@ -156,7 +156,7 @@
       if (on) b.style.setProperty('--rt-badge-color', ms.color);
 
       const name = document.createElement('div'); name.className = 'rt-badge-name'; name.textContent = ms.name;
-      const cr = document.createElement('div'); cr.className = 'rt-badge-cr'; cr.textContent = ms.credits + ' cr';
+      const cr = document.createElement('div'); cr.className = 'rt-badge-cr'; cr.textContent = ms.premio + ' pt';
       const cond = document.createElement('div'); cond.className = 'rt-badge-cond'; cond.textContent = ms.cond;
       b.append(name, cr, cond);
       host.appendChild(b);
@@ -582,7 +582,7 @@
         const nm = document.createElement('span'); nm.className = 'rt-scale-name'; nm.textContent = ms.name;
         const cond = document.createElement('span'); cond.className = 'rt-scale-cond'; cond.textContent = ms.cond;
         left.append(nm, cond);
-        const cr = document.createElement('span'); cr.className = 'rt-scale-pt'; cr.textContent = ms.credits + ' cr';
+        const cr = document.createElement('span'); cr.className = 'rt-scale-pt'; cr.textContent = ms.premio + ' pt';
         r.append(left, cr);
         tbl.appendChild(r);
       });
