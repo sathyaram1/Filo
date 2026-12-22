@@ -37,8 +37,14 @@
   // Un testo senza il segno resta identico: le posizioni di fonti e immagini contano i caratteri.
   function nascondi(testo) {
     const t = String(testo == null ? '' : testo);
-    if (!HA_SEGNO.test(t)) return t;
+    if (!UN_SEGNO.test(t)) return t;
     return t.replace(SEGNO, ' ').replace(/[ \t]+(\n|$)/g, '$1').replace(/^[ \t]+/, '').replace(/\s+$/, '');
+  }
+
+  // 'chiesto', 'discusso' o '' se il modello non l'ha scritto o si contraddice: decidono le regole di autoFeedback.js.
+  function richiesta(testo) {
+    const visti = new Set([...String(testo == null ? '' : testo).matchAll(RICHIESTA)].map((m) => m[1].toLowerCase()));
+    return visti.size === 1 ? [...visti][0] : '';
   }
 
   function eRifiuto(testo) {
