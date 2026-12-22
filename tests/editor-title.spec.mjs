@@ -348,7 +348,7 @@ for (const [caso, guasto] of [['arriva tagliata', 'tagliata'], ['arriva vuota', 
     await scrivi(page, `${montagna(150)} neve`);
     await page.waitForTimeout(8_500);
     expect(await unite(), 'chiamate dopo il ritocco').toBe(1);
-    expect(await soloTitolo(), 'titoli chiesti da soli').toBe(guasto === 'tagliata' ? 0 : 1);
+    expect(await soloTitolo(), 'titoli chiesti da soli').toBe(guasto === 'senzaTitolo' ? 1 : 0);
     expect(await page.evaluate(() => window.__avvisi), 'avvisi dopo il ritocco').toBe(avvisi);
     await expect(page.locator('#docTitle')).toHaveText(titolo);
   });
