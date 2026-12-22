@@ -350,6 +350,7 @@
     toast_saved_open: 'Apri la lista',
     toast_save_failed: 'Salvataggio non riuscito',
     toast_save_internal: 'Le pagine di Filo non si salvano per dopo: qui non c\'è niente da mettere da parte',
+    toast_save_not_web: 'Per dopo si salvano solo le pagine web: questa resta aperta',
     toast_link_saved: 'Link salvato',
     toast_copied: 'Copiato negli appunti',
     appunti_non_scritti: 'Gli appunti non si sono lasciati scrivere: riprova',
