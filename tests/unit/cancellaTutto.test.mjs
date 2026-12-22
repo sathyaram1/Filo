@@ -74,7 +74,7 @@ const appFinta = (dir, { lucchetto = true } = {}) => ({
   requestSingleInstanceLock: () => lucchetto,
 });
 
-test('senza la scelta, restano solo i file di servizio e l\'identità dei crediti, col suo registro d\'uso', () => {
+test('senza la scelta, restano solo i file di servizio e l\'identità: storage.json non rinasce, nemmeno per la vecchia coda delle righe d\'uso', () => {
   const dir = riempi({ ancheIdentita: false });
   const esito = C.allAvvio(appFinta(dir));
   assert.deepEqual(esito.rimasti, []);
