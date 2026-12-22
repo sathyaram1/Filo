@@ -606,6 +606,24 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
       'il registro si carica dopo gli unit e prima del passo che chiude rosso');
   });
 
+  // #2402.1: con tremila rossi il taglio col tubo falliva, e il registro diceva che non ce n'erano.
+  test('il passo che chiude rosso elenca i rossi anche a migliaia, e dice che mancano solo se mancano', { skip: !haBash && 'serve bash' }, () => {
+    const rossa = elenco.find((p) => /la corsa resta rossa/.test(p.nome));
+    const leggi = (rel) => readFileSync(resolve(ROOT, 'scripts', rel), 'utf8');
+    const gira = (registro) => eseguiPasso(`cd "$CARTELLA_PASSO"\n${scriptDelPasso(rossa.corpo)}`, {
+      env: { CARTELLA_PASSO: '{{dir}}', GITHUB_REF: 'refs/heads/main' },
+      file: { 'scripts/rossi-unit.mjs': leggi('rossi-unit.mjs'), 'scripts/build-alarm.mjs': leggi('build-alarm.mjs'), ...(registro ? { 'unit.log': registro } : {}) },
+    });
+    const tanti = gira(Array.from({ length: 3000 }, (_, i) => `not ok ${i + 1} - prova ${i} ${'y'.repeat(40)}`).join('\n'));
+    assert.equal(tanti.stato, 1, 'la corsa resta rossa');
+    assert.match(tanti.registro, /✖ \? {2}prova 0 y/);
+    assert.match(tanti.registro, /elenco tagliato: altri \d+ rossi/, 'il taglio si dice');
+    assert.doesNotMatch(tanti.registro, /nessuna riga not ok/);
+    const nessuno = gira('');
+    assert.equal(nessuno.stato, 1);
+    assert.match(nessuno.registro, /nessuna riga not ok: gli unit non sono partiti/);
+  });
+
   test('su main l\'avviso apre il feedback con le chiavi del cancello', () => {
     const allarme = passi(senzaCommenti(job('avviso', IMP_YML))).find((p) => /build-alarm\.mjs/.test(p.corpo) && /Unit test rossi su Windows/.test(p.corpo));
     assert.ok(allarme, 'un rosso che non diventa un feedback ferma la pubblicazione in silenzio');
