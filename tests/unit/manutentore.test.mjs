@@ -149,7 +149,7 @@ test('un ramo senza numero proprio resta senza numero, anche con voci dell\'indi
   const rami = [{ ramo: 'claude/determined-sagan-19q19b', feedback: [] }, { ramo: 'claude/bozze-fuori', feedback: ['1674'] },
     { ramo: 'worker/HNgzAr4lreN25OPInPXq-20261029T021625Z', feedback: [] }];
   const dalServer = M.indiceDalServer([{ num: '2470', stato: 'todo' }, { num: '2479', stato: 'unlabeled' }]);
-  assert.deepEqual(M.conNumeri(rami, dalServer).map((r) => r.feedback), [[], ['1674'], []], 'contesto: le schede del server non hanno id');
+  assert.deepEqual(M.conNumeri(rami, dalServer).map((r) => r.feedback), [[], ['1674'], []], 'schede senza id: nessun numero inventato');
   const locale = M.conNonFidati([{ id: 'HNgzAr4lreN25OPInPXq', num: '1680' }], [{ num: '#2479' }]);
   assert.deepEqual(M.conNumeri(rami, locale).map((r) => r.feedback), [[], ['1674'], ['1680']], 'rami: il non fidato senza id non va a nessuno');
   assert.deepEqual(M.numeriDellIndice(locale), { 1680: 'HNgzAr4lreN25OPInPXq' });
