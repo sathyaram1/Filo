@@ -301,7 +301,7 @@
     ordineHost: { nome: 'host dei modelli', valori: { '': 'scelti da Filo', throughput: 'più veloci', latency: 'risposta più pronta', price: 'più economici' }, livello: 2 },
     'apiKeys.*': { nome: (k) => `chiave ${NOMI_CHIAVI[k] || 'di un servizio'}`, insieme: 'chiave di un servizio', segreto: true },
     'models.*': { nome: (k) => `modello per «${etichettaFunzione(k)}»`, insieme: 'modello di una funzione', valore: (v) => v || 'nessuno', livello: 2 },
-    'scorciatoie.*': { nome: (k) => `scorciatoia di «${nomeAzioneFilo(k)}»`, valore: scorciatoiaLeggibile, livello: 1 },
+    'scorciatoie.*': { nome: (k) => `scorciatoia di «${nomeAzioneFilo(k)}»`, insieme: 'scorciatoia di un\'azione di Filo', valore: scorciatoiaLeggibile, livello: 1 },
     'modelliScelti.*': { nome: (k) => `modello scelto da te per «${etichettaFunzione(k)}»`, valore: (v) => v || 'quello predefinito', livello: 2 },
     'modelRegistry.*': { nome: (k) => `modello «${k}»`, valore: (v) => (v && v.model ? v.model : 'non c\'è'), livello: 2 },
     monthlyLimitEur: {
