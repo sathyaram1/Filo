@@ -188,7 +188,7 @@
   const CAMPI_DOMANDA = Object.freeze(['tipo', 'titolo', 'contesto', 'problema', 'opzioni', 'consiglio', 'priorita', 'origine', 'collegamenti', 'notePerAgenti', 'gruppo', 'blocca']);
   // Li decide il server: nell'ingresso si ignorano, così un «fidato» scritto da chi chiede non vale niente.
   const CAMPI_DEL_SERVER = Object.freeze(['fiducia', 'stato', 'numero', 'id', 'creataIl', 'modificataIl', 'conversazione', 'esito', 'legata', 'provvisoria', 'principio',
-    'smistamento', 'principioContestato']);
+    'smistamento', 'principioContestato', 'proposta']);
   const CAMPI_OPZIONE = Object.freeze(['testo', 'pro', 'contro', 'azione']);
 
   // Pro e contro servono a scegliere: un «da fare» non chiede una scelta, e li ha facoltativi.
