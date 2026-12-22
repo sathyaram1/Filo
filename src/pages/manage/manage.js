@@ -844,7 +844,7 @@
     if (!fb) return;
     if (soloNonFidate && MR.isFidato(fb)) impostaSoloNonFidate(false);
     if (!livelliScelti.length || MR.manageTabFor(fb, opzSezioni()) !== 'inbox') return;
-    if (!MR.filtraLivelli([fb], livelliScelti, { releasedVersion, fusioni: FUSIONI.fusioni }).length) livelliScelti = [];
+    if (!MR.filtraLivelli([fb], livelliScelti, opzSezioni()).length) livelliScelti = [];
   }
 
   // ── «Solo non fidate» (#1575): un tasto nella testa della lista e uno in quella delle Domande, uno stato ─────
