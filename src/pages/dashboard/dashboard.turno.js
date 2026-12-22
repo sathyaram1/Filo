@@ -383,7 +383,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     }
     // Un turno fallito non lascia a schermo il testo parziale del tentativo.
     if (streamBubble) { streamBubble.remove(); streamBubble = null; }
-    // Chi non ha crediti scrive alla chat l'invito che ha ricevuto: lo riscatta lei, invece di mandarlo a ricopiarlo (#664).
+    // Chi non ha una chiave scrive alla chat l'invito che ha ricevuto: lo riscatta lei, invece di mandarlo a ricopiarlo (#664).
     const invito = r?.code === 'NO_API_KEY' && !internal && !daModello ? await riscattaDallaChat(userMessage) : null;
     if (invito && invito.ok) {
       bubblesEl.appendChild(makeBubble({ role: 'filo', text: invito.message }));
