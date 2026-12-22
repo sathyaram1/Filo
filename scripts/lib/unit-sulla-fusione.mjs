@@ -469,7 +469,7 @@ export function lanciaUnit(dir, base, nome, { file = null } = {}) {
  */
 export function provaUnitSullaFusione({
   root, punta, git = gitIn(root), gitStoria = gitIn(root, TETTO_STORIA_MS), lancia = lanciaUnit, scrivi = (s) => console.log(s),
-  ancheContenuto = false, mainSha: mainDato = '', unit = 'tutti',
+  ancheContenuto = false, mainSha: mainDato = '', unit = 'tutti', unitContenuto = unit,
 } = {}) {
   const remoti = git(['remote']);
   if (!remoti.ok) return { errore: `git non risponde (${primaRiga(remoti.out)})` };
