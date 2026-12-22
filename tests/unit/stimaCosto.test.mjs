@@ -57,7 +57,7 @@ test('senza un prezzo dal listino non esce nessuna cifra, nemmeno per un modello
   assert.equal(senza.avviso, '');
 });
 
-test('crediti di un messaggio: listino × media prudente, poi × i token medi dell\'utente quando ce ne sono abbastanza', () => {
+test('dollari di un messaggio, anche quando paga Filo: listino × media prudente, poi × i token medi dell\'utente quando ce ne sono abbastanza', () => {
   const prudente = S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx());
   const t = S.TIPI.conversazione;
   const usd = t.prompt * 0.0000004 + t.completion * 0.0000008;
