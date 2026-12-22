@@ -31,8 +31,8 @@ test('#1658 — il contesto della chat porta il link del codice, dalla costante 
   const sezioni = globalThis.SN_TRATTO_VIVO.sezioniUtente({ sistema: 'win32', capacita: CAP.renderIndexForPrompt({}) });
   const capacita = sezioni.find((s) => s.chiave === 'CAPACITA').testo;
   assert.match(capacita, /codice di Filo[^.]*github\.com\/sathyaram1\/Filo[^.]*chi lo chiede[^.]*leggendolo/);
-  // Scritto una volta: prompts.js lo riceve, non lo ripete.
-  assert.doesNotMatch(leggi('src/shared/prompts.js'), /sathyaram1/);
+  // Scritto una volta: i prompt lo ricevono, non lo ripetono.
+  assert.doesNotMatch(sorgenteDeiPrompt(), /sathyaram1/);
   assert.equal((leggi('src/shared/constants.js').match(/github\.com\/sathyaram1\/Filo/g) || []).length, 1);
 });
 
