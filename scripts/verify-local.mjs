@@ -34,6 +34,12 @@
 //     il riassunto. Nessun rilievo = verifica superata. Stampa l'esito.
 //     Le quadre col livello dentro sono SEMPRE un rilievo, dovunque stiano
 //     nella riga: nel riassunto il livello si cita a parole («il livello 2»).
+//     Ogni rilievo col «?» porta la sua domanda, con `--domanda <file.json>`.
+//
+//   node scripts/verify-local.mjs domande [<N> "<titolo>"]
+//     A lavoro fuso apre all'owner le domande dei rilievi corretti con la
+//     consigliata, sulla pratica del lavoro (lo fa già npm run finish). Con un
+//     numero, quella di un rilievo lasciato fuori, sul feedback aperto per lui.
 //
 //   node scripts/verify-local.mjs pulizia
 //     Lo lancia chi ha registrato una critica che manda a correggere e mette
