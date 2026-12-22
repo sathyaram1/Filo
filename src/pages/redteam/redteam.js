@@ -89,7 +89,7 @@
       c.setAttribute('role', 'columnheader');
       const ic = document.createElement('span'); ic.className = 'rt-grid-icon'; ic.textContent = col.icon;
       const nm = document.createElement('span'); nm.className = 'rt-grid-colname'; nm.textContent = col.name;
-      const cr = document.createElement('span'); cr.className = 'rt-grid-colcr'; cr.textContent = col.credits + ' cr';
+      const cr = document.createElement('span'); cr.className = 'rt-grid-colcr'; cr.textContent = col.premio + ' pt';
       c.append(ic, nm, cr);
       head.appendChild(c);
     });
@@ -564,7 +564,7 @@
         const r = document.createElement('div'); r.className = 'rt-scale-row';
         const ic = document.createElement('span'); ic.className = 'rt-scale-icon'; ic.textContent = col.icon;
         const nm = document.createElement('span'); nm.className = 'rt-scale-name'; nm.textContent = col.name;
-        const cr = document.createElement('span'); cr.className = 'rt-scale-pt'; cr.textContent = col.credits + ' cr';
+        const cr = document.createElement('span'); cr.className = 'rt-scale-pt'; cr.textContent = col.premio + ' pt';
         r.append(ic, nm, cr);
         tbl.appendChild(r);
       });
