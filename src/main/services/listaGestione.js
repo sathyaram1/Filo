@@ -123,7 +123,9 @@ function creaLista({
     // Una riga cambiata che non torna è sparita fra le due letture: resta fuori, come una cancellata.
     const rows = ids.map((id) => lette.get(id) || (cambiate.has(id) ? null : mie.get(id))).filter(Boolean);
     const readTime = String(v.readTime);
-    metti({ ...c, readTime, pienoAt: inizio, rows });
+    const righe = perIdDi(rows);
+    const sparite = Array.from(mie.keys()).filter((id) => !righe.has(id));
+    metti({ ...c, readTime, pienoAt: inizio, righe }, [...cambiate, ...sparite]);
     return { rows, complete: true, readTime, pienoAt: inizio, daCopia: true };
   }
 
