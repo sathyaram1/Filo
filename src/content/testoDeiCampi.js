@@ -298,18 +298,25 @@
     const campi = [];
     const qui = paginaQui();
     for (const [el, s] of seguiti) {
-      if (!el.isConnected) { seguiti.delete(el); continue; }
+      if (!el.isConnected) {
+        seguiti.delete(el);
+        if (eEditor(el) && sparito(el, s, qui)) campi.push({ firma: s.firma, valore: '' });
+        continue;
+      }
       const v = valoreDi(el);
       if (v === s.ultimo) continue;
+      const vuoto = !/\S/.test(v);
+      // Il sito ha svuotato da sé quello che aveva messo da sé: il testo tenuto non c'entra, e aspetta ancora.
+      if (vuoto && s.voce && !suo(el)) { seguiti.delete(el); ritorna(s.voce); continue; }
       s.ultimo = v;
       // Svuotato da un cambio di conversazione (l'indirizzo è un altro): il testo resta alla sua, e qui non si toglie
       // quello che la nuova ha già.
-      const altrove = s.pagina !== qui;
+      const da = s.pagina;
       s.pagina = qui;
-      if (altrove && !/\S/.test(v)) continue;
+      if (vuoto && da !== qui) { if (inviato(el, true)) partitoDa(da, s.firma); continue; }
       // Un numero di carta scritto in un campo qualunque lo diventa solo a metà: il campo si riguarda a ogni spedizione.
       let segreto = true;
-      try { segreto = eEditor(el) ? Segreti.formaDiCarta(v) : Segreti.campoSegreto(el); } catch (_) {}
+      try { segreto = eEditor(el) ? Segreti.editorSegreto(el, v) : Segreti.campoSegreto(el); } catch (_) {}
       campi.push({ firma: s.firma, valore: segreto ? '' : v });
     }
     if (!seguiti.size && controllo) { clearInterval(controllo); controllo = null; }
