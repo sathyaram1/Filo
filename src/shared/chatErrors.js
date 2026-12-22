@@ -546,8 +546,8 @@
       if (st === 402) {
         if (e && typeof e.userMessage === 'string' && e.userMessage) return e.userMessage;
         const fb = e && e.keyFallback;
-        if (W && typeof W.outOfCreditsMessage === 'function') {
-          return W.outOfCreditsMessage({ usingOwnKey: (e && e.keySource) === 'own', fallbackFailed: Boolean(fb && fb.failed) });
+        if (W && typeof W.tettoRaggiuntoMessage === 'function') {
+          return W.tettoRaggiuntoMessage({ usingOwnKey: (e && e.keySource) === 'own', fallbackFailed: Boolean(fb && fb.failed) });
         }
         return 'hai raggiunto il limite di questa settimana. Si riparte lunedì. Intanto puoi usare una tua chiave OpenRouter.';
       }
