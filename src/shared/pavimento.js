@@ -1688,9 +1688,8 @@
   // «password = await chiediPassword(utente)»: la parola chiave e il nome davanti a una parentesi sono una chiamata nel
   // codice, non una password di due parole (#2776).
   // «| Password: maiuscole | sì |»: nella cella l'etichetta e una parola sola, e nella cella accanto il valore di un
-  // requisito («sì», un numero, una spunta). La parola è una di quelle dei requisiti: «| Password: gattonero | sì |» la
-  // dice. Una regola sola col correttore (#2776).
-  const DI_REQUISITO = /^(?:mai|min)uscol[aeio]$|^(?:letter[ae]|cifr[ae]|numer[oi]|simbol[oi]|caratter[ei]|special[ei]|segn[oi]|spazi[o]?|accent[oi]|tentativ[oi]|blocc[oi]|sblocco|lunghezza|durata|scadenza|validità|complessità|robustezza|cronologia|storico|riutilizzo|cambio|rinnovo|massim[aoei]|minim[aoei]|obbligatori[aoe]?|uppercase|lowercase|letters?|digits?|numbers?|symbols?|characters?|special|spaces?|attempts?|lockout|length|expiry|expiration|history|reuse|complexity|strength|minimum|maximum|required|age)$/iu;
+  // requisito («sì», un numero, una spunta). La parola è una di quelle dei requisiti (spiegaPassword.js): «| Password:
+  // gattonero | sì |» la dice. Una regola sola col correttore (#2776).
   const VALORE_DI_REQUISITO = /^\s*(?:sì|si|no|yes|true|false|obbligatori[ao]|facoltativ[ao]|required|optional|[✓✔✗✘x-]|\d+(?:[ \t]*\p{L}{0,12})?)\s*$/iu;
   function requisitoDiTabella(riga, valore) {
     if (!String(riga).includes('|') || !/^\p{L}+$/u.test(valore) || !DI_REQUISITO.test(valore)) return false;
