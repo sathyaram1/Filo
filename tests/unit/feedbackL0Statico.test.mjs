@@ -23,7 +23,7 @@ require(${JSON.stringify(FIGLIO)});
 
 function chiediAlFiglio(dati) {
   return new Promise((resolve, reject) => {
-    const f = spawn(process.execPath, ['-e', PORTA_FINTA], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+    const f = figlioDiProva(['-e', PORTA_FINTA], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
     f.on('message', (m) => { f.kill(); resolve(m); });
     f.on('error', reject);
     f.send({ id: 7, dati });
