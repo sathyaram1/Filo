@@ -96,7 +96,7 @@
     // Una richiesta che parte, arriva o viene decisa cambia lista, quadrato in cima e testo del pannello insieme: un
     // segno rimasto indietro direbbe «bloccato» su una fusione in volo.
     function statoFusioniCambiato() {
-      if (pagina.dataLoaded) ridisegnaListaAlSuoPosto();
+      if (pagina.dataLoaded) ridisegnaListaPresto();
       const fb = pagina.selectedId && pagina.allFeedbacks.find((f) => f._id === pagina.selectedId);
       if (fb) pagina.LIVELLI.renderLivelliRow(fb);
       pagina.LIVELLI.aggiornaTestoQuadrato();
