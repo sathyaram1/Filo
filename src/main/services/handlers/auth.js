@@ -1154,7 +1154,7 @@ module.exports = function register(on, ctx) {
         : FB.listPublic({ pageSize: FB.LIST_PAGE_SIZE, timeoutMs: 20000 });
     },
     leggiCambiate: async ({ since }) => FEEDBACK().listPublicChangedSince({ since, pageSize: FEEDBACK().LIST_PAGE_SIZE, timeoutMs: 20000 }),
-    ...discoDi('gestione-schede.json'),
+    disco: discoDi('gestione-schede.json'),
   });
 
   async function publicCards({ fresh = false } = {}) {
