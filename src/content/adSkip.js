@@ -366,6 +366,7 @@
 
   try {
     window.addEventListener('animationstart', suAnimazione, true);
+    for (const t of ['playing', 'timeupdate']) window.addEventListener(t, suVideo, true);
     for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'pointermove']) {
       window.addEventListener(t, suPuntatore, { capture: true, passive: true });
     }
