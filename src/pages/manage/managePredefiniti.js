@@ -507,11 +507,8 @@
     makeExcludedRow, addMissingExcluded, renderExcludedDrift,
   } = window.SN_PREDEF_ESCLUSI.crea({
     segnalaModifica,
-    // Ogni cambio della lista passa di qui: anche chi ha servito la segue, sullo schermo prima del salvataggio.
-    ricontrollaAvvisi: () => { ricontrollaAvvisi(); servito.renderServito(); },
+    ricontrollaAvvisi: () => ricontrollaAvvisi(),
   });
-  // Chi ha servito le ultime richieste dei crediti (#542): sta in managePredefinitiServito.js.
-  const servito = window.SN_PREDEF_SERVITO.crea({ segnalaModifica, makeExcludedRow, collectExcluded, renderExcludedDrift });
 
   // Modelli per azione: stesso editor a segmenti della pagina Opzioni.
   function renderModelsGrid(models) {
