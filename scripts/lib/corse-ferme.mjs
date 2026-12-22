@@ -1,5 +1,5 @@
-// Le corse di Actions in coda senza lavori nel quadro del manutentore (#2417), e il loro annullamento automatico
-// (#3023, #3081), come le manda il server. Solo testo: niente chiamate. Prove in tests/unit/manutentore.test.mjs.
+// GitHub nel quadro del manutentore: le corse di Actions in coda senza lavori (#2417), il loro annullamento automatico
+// (#3023, #3081) e le richieste che restano, come le manda il server. Solo testo: niente chiamate. Prove in tests/unit/manutentore.test.mjs.
 
 const unaRiga = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const MOTIVO_MAX = 400;
