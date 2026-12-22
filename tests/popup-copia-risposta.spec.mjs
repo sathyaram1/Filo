@@ -32,7 +32,10 @@ async function modelloFinto(app, risposte) {
     const orig = globalThis.SN_PROVIDER_OPENROUTER;
     globalThis.SN_PROVIDER_OPENROUTER = {
       ...orig,
-      streamComplete: async ({ onDelta }) => {
+      streamComplete: async (args) => {
+        const { messages, onDelta } = args;
+        // La spiegazione che la selezione prepara da sé non è una delle risposte del riquadro.
+        if (JSON.stringify(messages).includes('Devi decidere fra tre risposte')) return orig.streamComplete(args);
         const n = globalThis.__n846++;
         const t = rs[n] || 'Altra risposta.';
         const a = t.indexOf('\n') > 0 ? t.indexOf('\n') : Math.ceil(t.length / 2);
