@@ -214,6 +214,8 @@
           if (r && r.ok !== false) { fsLog = r.entries || []; fsLogOk = true; }
         } catch (_) { /* il registro resta quello di prima: la nota lo dice già */ }
       }
+      // A scheda chiusa i conti di tutti i feedback non li guarda nessuno: si rifanno all'apertura (#3413).
+      if (!fsPannelloAperto()) { fsIndietro = true; return; }
       renderFs();
       if (aperto && !fsRipiego) fsCompletaRighe().then((fatto) => { if (fatto) renderFs(); }).catch(() => {});
     }
