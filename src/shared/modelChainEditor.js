@@ -15,6 +15,7 @@
     const A = global.SN_CONST.ACTIONS;
     return [
       [A.EXPLAIN, 'options_action_explain'],
+      [A.EXPLAIN_PAGE, 'options_action_explain_page'],
       [A.EXPLAIN_DEEP, 'options_action_explain_deep'],
       [A.TRANSLATE_SELECTION, 'options_action_translate_sel'],
       [A.TRANSLATE_PAGE, 'options_action_translate_page'],

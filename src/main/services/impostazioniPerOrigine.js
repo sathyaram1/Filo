@@ -144,6 +144,8 @@ const CAMPI_WEB = Object.freeze({
   }),
   // La spiegazione che parte da sola alla selezione (#818): spenta, la pagina aspetta il tasto destro.
   spiegaAnticipata: true,
+  // Le spiegazioni preparate per la pagina che si legge: spenta, la pagina non conta nemmeno la lettura.
+  spiegaPagina: true,
   // Le sezioni nascoste della pagina: tradotte subito o quando si aprono (#1290).
   traduzionePagina: true,
   // I tasti di Spiega e Aiuto scelti dall'utente (#842): il menu del tasto destro li scrive accanto alle voci.
@@ -222,7 +224,7 @@ const AZIONI_WEB = Object.freeze(new Set(['INVIA_FEEDBACK', 'NAVIGA']));
 // già fatto non vale (ignorato su filo:message, rifiutato sul canale a pezzi), e lo stile dell'utente non entra.
 // Sentinella: tests/unit/aiDaUnSito.test.mjs (ogni azione che i content script chiedono sta qui).
 const AI_WEB = Object.freeze(new Set([
-  'explain', 'explain_deep', 'explain_link', 'translate_selection', 'translate_page', 'describe_image',
+  'explain', 'explain_page', 'explain_deep', 'explain_link', 'translate_selection', 'translate_page', 'describe_image',
   'transcribe_image', 'transcribe_audio', 'edit_text', 'help', 'spellcheck_semantic', 'spellcheck_context',
 ]));
 // La cronologia dell'Aiuto la scrive la pagina: domande e risposte, mai un messaggio di sistema. Le domande dopo una

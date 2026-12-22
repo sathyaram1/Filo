@@ -95,6 +95,7 @@ module.exports = function register(on, ctx) {
     if (!msg) return null;
     const immagine = msg.action === A.DESCRIBE_IMAGE;
     if (immagine && msg.payload && msg.payload.automatica) return 'immagine';
+    if (msg.action === A.EXPLAIN_PAGE) return 'testo';
     if (msg.anticipata === true) return immagine ? 'immagine' : 'testo';
     if ((msg.action === A.EXPLAIN || DEL_CORRETTORE.has(msg.action)) && msg.suRichiesta !== true) return 'testo';
     return null;
@@ -355,6 +356,13 @@ module.exports = function register(on, ctx) {
       msg = { ...msg, payload: pulito };
       diretta = { ...diretta, daUnSito: true };
     }
+    // Le spiegazioni preparate per la pagina: nessuno le ha chieste, quindi passano da tutti i cancelli delle automatiche.
+    const dellaPagina = msg && msg.action === SN_CONST.ACTIONS.EXPLAIN_PAGE ? require('../spiegazioniPagina') : null;
+    if (dellaPagina) {
+      const fermo = dellaPagina.motivoFermo(msg, sender, { settings: await getEffectiveSettings(), win: winOf && winOf(sender) });
+      if (fermo) return { ok: false, code: fermo };
+      msg = { type: msg.type, action: msg.action, parteDiUnUso: true, payload: { titolo: msg.payload.titolo, testo: dellaPagina.testoDaMandare(msg.payload.testo) } };
+    }
     const tipo = partenzaDaSola(msg);
     // In modalità leggera (#3148) ciò che partirebbe da solo aspetta che l'utente lo chieda: la pagina lo tratta come
     // il livello di privacy che chiede prima, e la stessa cosa chiesta parte.
@@ -368,7 +376,7 @@ module.exports = function register(on, ctx) {
     }
     if (await descrizioneSpenta(msg)) return { ok: false, code: 'DESCRIZIONE_SPENTA' };
     // Un anticipo dopo un rifiuto che non passa da solo non riparte: lo chiede l'utente (#3444).
-    const anticipo = Boolean(msg && (msg.anticipo === true || msg.anticipata === true));
+    const anticipo = Boolean(msg && (dellaPagina || msg.anticipo === true || msg.anticipata === true));
     if (anticipo && AnticipiSospesi.sospesa(msg.action)) return AnticipiSospesi.risposta();
     const fermata = fermataDalTetto(msg, sender);
     if (fermata) return fermata;
@@ -447,6 +455,7 @@ module.exports = function register(on, ctx) {
       await lettura;
       if (r && typeof r.text === 'string') require('../risposteAiuto').ricorda(sender && sender.wc, r.text);
     }
+    if (dellaPagina) return { ok: true, voci: dellaPagina.leggi(r && r.text, msg.payload.testo) };
     return { ok: true, ...r, ...(senzaContesto ? { senzaContesto: true } : {}) };
   }
 

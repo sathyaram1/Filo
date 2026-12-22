@@ -3219,6 +3219,18 @@
         return { partial: { spiegaAnticipata: { enabled: b } }, label: `Spiegazione preparata alla selezione → ${b ? 'attiva' : 'spenta'}` };
       },
     },
+    {
+      scrive: ['spiegaPagina.enabled'],
+      aiuto: 'true | false (su una pagina che stai leggendo un modello sceglie le parole che probabilmente vorrai farti spiegare e le prepara tutte insieme, così al tasto destro sono già pronte: circa 0,50 $ al mese; spenta, ogni parola si spiega quando la selezioni)',
+      costo: 1,
+      keys: ['spiegazioni_pagina', 'spiegazioni della pagina', 'spiegazioni preparate per la pagina', 'prepara le spiegazioni della pagina',
+        'parole spiegate in anticipo', 'spiegapagina', 'spiegapagina.enabled'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { spiegaPagina: { enabled: b } }, label: `Spiegazioni preparate per la pagina che leggi → ${b ? 'attive' : 'spente'}` };
+      },
+    },
     // ── #1985: i link preparati prima del clic (la pressione del tasto resta sempre) ──
     {
       scrive: ['precarico.visibili'],

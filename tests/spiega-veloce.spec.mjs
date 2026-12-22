@@ -2,7 +2,8 @@
 // mentre il resto arriva. Il modello è finto, col primo pezzo dopo 400 ms e gli altri ogni 60.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { tempiDelRiquadro, chiudi } from './helpers/tempiSpiega.mjs';
 import { modelloAPezzi, richieste, misura } from './helpers/modelloAPezzi.mjs';
 
 const SPIEGA = 'Testo selezionato';
@@ -10,32 +11,6 @@ const TESTO = 'La fotosintesi è il processo con cui le piante trasformano luce,
 const PAGINA = '<!doctype html><html lang="it"><meta charset="utf-8"><title>Piante</title><body style="font:20px sans-serif;margin:60px 40px">'
   + '<p>La <span id="a">fotosintesi</span> avviene nelle foglie. Senza <span id="b">clorofilla</span> non parte.</p>'
   + '<p>Di notte la <span id="c">fotosintesi</span> si ferma e la pianta respira soltanto.</p></body></html>';
-
-// Dal tasto destro (l'orologio è quello della macchina) alla prima parola della risposta e alla risposta intera.
-async function tempiDelRiquadro(page, id, { prima = 'La', ultima = 'ossigeno.' } = {}) {
-  const strato = superficieDelMenu(page);
-  await strato.evaluate(([p, u]) => {
-    window.__tempi = {};
-    window.__oss?.disconnect();
-    const guarda = () => {
-      const el = document.querySelector('.sn-menu-inline-explain');
-      if (!el || el.classList.contains('sn-menu-inline-loading')) return;
-      const t = el.textContent;
-      if (!window.__tempi.prima && t.includes(p)) window.__tempi.prima = Date.now();
-      if (!window.__tempi.intera && t.includes(u)) window.__tempi.intera = Date.now();
-    };
-    window.__oss = new MutationObserver(guarda);
-    window.__oss.observe(document, { childList: true, subtree: true, characterData: true, attributes: true });
-  }, [prima, ultima]);
-  await page.evaluate(() => { window.addEventListener('mousedown', (e) => { if (e.button === 2) window.__giu = Date.now(); }, { capture: true, once: true }); });
-  const quando = Date.now();
-  await page.locator(id).click({ button: 'right' });
-  await expect.poll(() => strato.evaluate(() => window.__tempi.intera || 0), { timeout: 15_000 }).toBeGreaterThan(0);
-  const t = await strato.evaluate(() => window.__tempi);
-  const giu = await page.evaluate(() => window.__giu || 0) || quando;
-  return { prima: t.prima - giu, intera: t.intera - giu };
-}
-const chiudi = async (page) => { await page.keyboard.press('Escape'); await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0); };
 
 async function apri(app, openTab, testServer, opzioni = {}) {
   await modelloAPezzi(app, { testo: TESTO, ...opzioni });

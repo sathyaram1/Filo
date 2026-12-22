@@ -16,6 +16,8 @@
     compattazione: null,
     traduzione: { prompt: 5000, completion: 5000 },
     testo: { prompt: 3000, completion: 500 },
+    // Fino a 12.000 caratteri di pagina e trenta spiegazioni brevi.
+    paginaSpiegata: { prompt: 4500, completion: 1200 },
     breve: { prompt: 1500, completion: 150 },
     immagine: { prompt: 3000, completion: 500 },
     vettori: { prompt: 2000, completion: 0 },
@@ -41,6 +43,7 @@
     [A.EDITOR_SUMMARY]: ['documento', U('riassunto', 'riassunti')],
     [A.TRANSLATE_PAGE]: ['traduzione', U('pagina', 'pagine')],
     [A.EXPLAIN]: ['testo', U('spiegazione', 'spiegazioni')],
+    [A.EXPLAIN_PAGE]: ['paginaSpiegata', U('pagina', 'pagine')],
     [A.EXPLAIN_DEEP]: ['testo', U('spiegazione', 'spiegazioni')],
     [A.EXPLAIN_LINK]: ['testo', U('spiegazione', 'spiegazioni')],
     [A.TRANSLATE_SELECTION]: ['testo', U('traduzione', 'traduzioni')],

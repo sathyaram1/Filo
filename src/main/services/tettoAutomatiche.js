@@ -8,6 +8,7 @@ const FINESTRA_MS = 60 * 1000;
 // un elenco fermandosi ogni due secondi, con un giudizio dei link a ogni fermata (#1985).
 const GRUPPI = Object.freeze({
   explain: 'spiegazioni',
+  explain_page: 'spiegazioni',
   spellcheck_semantic: 'correttore',
   spellcheck_context: 'correttore',
   prefetch_link_judge: 'precarico',

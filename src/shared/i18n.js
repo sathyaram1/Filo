@@ -480,6 +480,7 @@
     options_limit_hint_off: 'Nessun limite: con la tua chiave non c\'è un tetto. La chiave di Filo ha il suo limite della settimana.',
     options_cost_warn_ratio: 'Avviso sui modelli costosi: oltre quante volte il costo del predefinito (0 = mai)',
     options_action_explain: 'Spiega (inline)',
+    options_action_explain_page: 'Spiegazioni preparate per la pagina che leggi (una volta per pagina)',
     options_action_explain_deep: 'Approfondisci',
     options_action_translate_sel: 'Traduci selezione',
     options_action_translate_page: 'Traduci pagina',

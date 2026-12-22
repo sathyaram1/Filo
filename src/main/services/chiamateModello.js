@@ -155,6 +155,7 @@ async function buildMessages(action, payload, { sender = null, settings = null, 
     const fxLine = fx ? Fx.formatForPrompt(fx) : '';
     return [{ role: 'user', content: PROMPTS.explain({ selection: payload.selection, sentence: payload.sentence || payload.selection, fxLine }) }];
   }
+  if (action === ACTIONS.EXPLAIN_PAGE) return require('./spiegazioniPagina').domanda(payload || {});
   if (action === ACTIONS.EXPLAIN_DEEP) {
     const fx = await Fx.get().catch(() => null);
     const fxLine = fx ? Fx.formatForPrompt(fx) : '';
@@ -566,6 +567,8 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   const inCronologia = action !== ACTIONS.TRANSLATE_PAGE
     && action !== ACTIONS.SPELLCHECK_SEMANTIC && action !== ACTIONS.SPELLCHECK_CONTEXT
     && action !== ACTIONS.HELP_INTENT_GUESS && action !== ACTIONS.HELP_INTENT_JUDGE
+    // Nessuno l'ha chiesta: in cronologia sarebbe una pagina letta, non una domanda.
+    && action !== ACTIONS.EXPLAIN_PAGE
     // Passaggio interno di una ricerca, non una richiesta dell'utente: fuori dalla cronologia.
     && action !== ACTIONS.MANAGE_SEARCH
     // Il giudice delle carte è il passaggio interno di una ricerca nel deck builder, fino a venti chiamate a ricerca

@@ -61,6 +61,8 @@
   // Ordinato per area, così si legge come un indice.
   const ENTRIES = [
     user('explain', 'Spiega la selezione', 'Pagine web', A.EXPLAIN),
+    user('explain-page', 'Spiegazioni preparate per la pagina che leggi', 'Pagine web', A.EXPLAIN_PAGE,
+      'Quando resti su una pagina e la scorri, legge il suo testo una volta sola, sceglie le parole che probabilmente vorrai farti spiegare e le spiega: al tasto destro la risposta è già lì. Meglio un modello economico: legge una pagina intera ogni volta. Senza modello ogni parola si spiega quando la selezioni.'),
     user('explain-deep', 'Approfondisci la selezione', 'Pagine web', A.EXPLAIN_DEEP),
     user('explain-link', 'Spiega un link', 'Pagine web', A.EXPLAIN_LINK),
     user('translate-selection', 'Traduci la selezione', 'Pagine web', A.TRANSLATE_SELECTION),

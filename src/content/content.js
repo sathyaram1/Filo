@@ -30,6 +30,7 @@
     isBlocked: () => isBlocked(),
     isIncognito: () => inIncognito,
     getLastMouseEvent: () => lastMouseEvent,
+    spiegaPagina: () => !!(settings && settings.spiegaPagina && settings.spiegaPagina.enabled === true),
     spiegaAnticipata: () => !(settings && settings.spiegaAnticipata && settings.spiegaAnticipata.enabled === false),
   });
   MenuIcons.init({

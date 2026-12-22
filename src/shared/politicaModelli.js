@@ -319,7 +319,7 @@
   // ha il censimento dell'app, e un nome sbagliato di una lettera si scriverebbe senza cambiare niente. Uguale al
   // censimento: tests/unit/formaModelli.test.mjs.
   const FUNZIONI_DEI_MODELLI = Object.freeze({
-    explain: 'explain', explain_deep: 'explain-deep', explain_link: 'explain-link',
+    explain: 'explain', explain_page: 'explain-page', explain_deep: 'explain-deep', explain_link: 'explain-link',
     translate_selection: 'translate-selection', translate_page: 'translate-page', edit_text: 'edit-text',
     describe_image: 'describe-image', transcribe_image: 'transcribe-image',
     spellcheck_semantic: 'spellcheck-semantic', spellcheck_context: 'spellcheck-context',

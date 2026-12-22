@@ -80,6 +80,25 @@
     return !t || RINUNCIA.startsWith(inizio.trimEnd()) ? '' : String(testo);
   }
 
+  // ── le parole che la pagina ha già spiegate (spiegaPagina.js) ──────────────
+  // Il contatore della lettura si carica al primo scorrimento: una pagina guardata e chiusa non lo paga.
+  function seguiLettura() {
+    try { if (window.top !== window || !/^https?:$/.test(location.protocol)) return; } catch (_) { return; }
+    const avvia = (e) => {
+      if (!deps.spiegaPagina || !deps.spiegaPagina() || deps.isBlocked() || !deps.isIncognito || deps.isIncognito()) return;
+      window.removeEventListener('scroll', avvia, true);
+      try { require('./spiegaPagina.js'); global.SN_SPIEGA_PAGINA.avvia(deps, e); } catch (err) { console.error('[Filo CS] spiegaPagina', err); }
+    };
+    window.addEventListener('scroll', avvia, { capture: true, passive: true });
+  }
+  function dallaPagina(sel) {
+    const testo = (!sel.segreto && global.SN_SPIEGA_PAGINA?.per(sel)) || '';
+    if (!testo) return null;
+    const e = { chiave: chiaveDi(sel), selezione: pulita(sel.selection), nata: Date.now(), arrivata: true, promise: Promise.resolve({ text: testo }) };
+    tieni(e);
+    return e;
+  }
+
   // ── la spiegazione in anticipo, alla selezione ─────────────────────────────
   let timer = null;
   let rilascio = { alle: 0, attesa: 0 };
@@ -106,6 +125,7 @@
     // Già chiesta: sta lavorando o ha la risposta. Una fermata o fallita si ritenta, ma non per la stessa selezione.
     const gia = tenuta(chiaveDi(sel));
     if (gia && (gia === ultimoAnticipo || !(gia.fermata || gia.fallita))) return;
+    if (dallaPagina(sel)) return;
     // Solo il gesto che ha fatto o toccato questa selezione: un clic su un pulsante non paga il testo che la pagina
     // seleziona altrove (#1070).
     if (!Gesto.prendi('spiega', Gesto.SELEZIONA, Gesto.sullaSelezione)) return;
@@ -178,7 +198,8 @@
       segui(e);
       return e.promise;
     };
-    const pre = tenuta(chiaveDi(sel));
+    let pre = tenuta(chiaveDi(sel));
+    if (!pre || pre.fermata || pre.fallita) pre = dallaPagina(sel) || pre;
     if (!pre) {
       const cambiata = ultimoAnticipo && !ultimoAnticipo.aperta && ultimoAnticipo.selezione === pulita(sel.selection);
       return richiedi(cambiata ? 'contesto_cambiato' : 'assente');
@@ -214,7 +235,7 @@
   }
 
   global.SN_SPIEGA = {
-    init: (d) => { deps = { ...deps, ...d }; },
+    init: (d) => { deps = { ...deps, ...d }; seguiLettura(); },
     programma, spiegazione, dimentica, parzialeDaMostrare, TENUTE_MAX, ATTESE,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

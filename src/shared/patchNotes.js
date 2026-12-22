@@ -11,7 +11,8 @@
     {
       version: '0.3.35', date: '2026-12-22',
       features: [
-        { testo: 'La spiegazione del testo selezionato, nel menu del tasto destro, si legge mentre arriva: le prime parole compaiono senza aspettare la fine. Quelle già date restano pronte finché sei sulla stessa pagina.' },
+        'La spiegazione del testo selezionato, nel menu del tasto destro, si legge mentre arriva: le prime parole compaiono senza aspettare la fine. Quelle già date restano pronte finché sei sulla stessa pagina.',
+        'Sulla pagina che stai leggendo Filo prepara le spiegazioni delle parole difficili prima che tu le selezioni: al tasto destro sono già lì. Costa circa 0,50 $ al mese e si spegne da Preferenze → Impostazioni avanzate.',
       ],
       fixes: [
         { testo: 'Il blocco delle pubblicità di YouTube ne ferma di più: una delle sue regole non partiva. E se una pubblicità arriva lo stesso e non ha «Salta», passa in un paio di secondi e senza audio.', segnalazione: 2537 },

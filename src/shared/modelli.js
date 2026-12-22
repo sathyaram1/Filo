@@ -61,6 +61,7 @@
     [ACTIONS.TRANSLATE_SELECTION]: 'Traduzione',
     [ACTIONS.TRANSLATE_PAGE]: 'Traduzione',
     [ACTIONS.EXPLAIN]: 'Spiegazioni',
+    [ACTIONS.EXPLAIN_PAGE]: 'Spiegazioni',
     [ACTIONS.EXPLAIN_DEEP]: 'Spiegazioni',
     [ACTIONS.EXPLAIN_LINK]: 'Spiegazioni',
     [ACTIONS.DESCRIBE_IMAGE]: 'Immagini',
@@ -95,6 +96,7 @@
   // mostra il codice interno grezzo. Testo breve, coerente coi nomi dei menu e delle Opzioni.
   const ACTION_LABELS = {
     [ACTIONS.EXPLAIN]: 'Spiega',
+    [ACTIONS.EXPLAIN_PAGE]: 'Spiegazioni preparate per la pagina',
     [ACTIONS.EXPLAIN_DEEP]: 'Approfondisci',
     [ACTIONS.TRANSLATE_SELECTION]: 'Traduci selezione',
     [ACTIONS.TRANSLATE_PAGE]: 'Traduci pagina',
@@ -162,6 +164,7 @@
   // VUOTE: le chiavi restano perché modelUsage.js le confronta con le funzioni.
   const DEFAULT_MODELS = {
     [ACTIONS.EXPLAIN]: '',
+    [ACTIONS.EXPLAIN_PAGE]: '',
     [ACTIONS.EXPLAIN_DEEP]: '',
     [ACTIONS.TRANSLATE_SELECTION]: '',
     [ACTIONS.TRANSLATE_PAGE]: '',

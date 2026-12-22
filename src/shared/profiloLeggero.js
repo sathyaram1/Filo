@@ -45,6 +45,7 @@
     [A.DICTATION_CLEANUP]: MENO,
     [A.DECKS_SEARCH_FILTER]: MENO,
     // Partono da sole e non servono a rispondere.
+    [A.EXPLAIN_PAGE]: SPENTA,
     [A.FILO_TAB_TRIAGE]: SPENTA,
     [A.FILO_TAB_SUMMARY]: SPENTA,
     [A.ARCHIVE_EMBED]: SPENTA,

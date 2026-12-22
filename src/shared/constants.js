@@ -330,6 +330,8 @@
     IMAGE_GEN: 'image_gen',
     // Quali link a schermo fanno un'azione invece di aprire una pagina (#1985): una chiamata per lotto, prima del precarico.
     PRECARICO_LINK: 'prefetch_link_judge',
+    // Le parole di una pagina che l'utente sta leggendo, scelte e spiegate insieme prima che le selezioni: una per pagina.
+    EXPLAIN_PAGE: 'explain_page',
   };
 
   const MODELLI = global.SN_MODELLI.crea({ ACTIONS, POLITICA });
@@ -1058,6 +1060,8 @@
     // #818 — la spiegazione che parte appena selezioni un testo, così al tasto destro è già pronta. Spenta, parte
     // solo dal tasto destro: si aspetta un po' e si spende meno.
     spiegaAnticipata: { enabled: true },
+    // Le spiegazioni preparate per la pagina che stai leggendo. Accesa: con un modello economico costa meno di 1 $ al mese.
+    spiegaPagina: { enabled: true },
     // #1985 — a rete ferma Filo precarica i link a schermo della pagina. Il precarico al passaggio del mouse non si spegne.
     precarico: { visibili: true },
     // #1403 — L0: prima che un feedback parta, un modello lo rilegge in cerca di dati sensibili e invii per sbaglio.
