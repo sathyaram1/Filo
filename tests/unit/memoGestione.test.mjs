@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../src/shared/feedbackTransitions.js';
+import '../../src/shared/feedbackStatus.js';
 import '../../src/shared/memoGestione.js';
 import '../../src/shared/manageReview.js';
 
