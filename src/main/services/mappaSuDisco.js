@@ -113,7 +113,7 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
     const n = byte(testo);
     if (sporco || pesoFile + n > tetto) return rifai();
     try {
-      await fsp.appendFile(file, testo, { mode: modo });
+      await Righe.accoda(file, [testo], { mode: modo });
       pesoFile += n;
       return true;
     } catch (e) {
