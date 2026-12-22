@@ -90,7 +90,7 @@ function composizioneDalFilo(m, foto) {
   let scritto = letto.testo;
   if (foto.length && scritto.trim() === DOMANDA_SOLO_IMMAGINI) scritto = '';
   const citate = Rispondi.dalFilo(m.rispostaA).filter((c) => !c.manca);
-  return { scritto, incollato: false, immagini: foto.slice(), percorsi: new Map(), file, citata: citate.length ? citate : null, riferimenti: letto.riferimenti };
+  return { scritto, incollato: false, daModello: !!m.daModello, immagini: foto.slice(), percorsi: new Map(), file, citata: citate.length ? citate : null, riferimenti: letto.riferimenti };
 }
 // Il messaggio già nel campo (un secondo clic, un doppio clic) non si rimette una seconda volta: ci si torna sopra.
 let rimesso = null;
