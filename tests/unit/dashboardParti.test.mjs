@@ -112,8 +112,7 @@ test('l\'aggancio dei test della home non cambia forma', () => {
   // Gli spec della chat (filo-action-levels, filo-open-background-tab,
   // dashboard-command, audit-notes-visibility…) disegnano azioni da qui senza
   // pilotare l'LLM: è la superficie che la divisione doveva lasciare identica.
-  // `ricompenseAvvio` la aspetta feedback-resolved-reward al posto di un tempo fisso (#1212);
-  // `allarmeOwnerChiesto` wallet-owner-conto, prima di far diventare owner chi c'è (#820).
+  // `ricompenseAvvio` la aspetta feedback-resolved-reward al posto di un tempo fisso (#1212).
   // `scriveUtente` filo-action-levels, le parole che la conferma di un costo 4 rimanda (#1312).
   const hook = dashJs.match(/window\.__filoDashActions = \{([\s\S]*?)\};/)?.[1];
   assert.ok(hook, 'non trovo window.__filoDashActions in dashboard.js');
