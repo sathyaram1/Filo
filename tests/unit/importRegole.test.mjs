@@ -25,7 +25,7 @@ test('sentinella: ogni chiave di STORAGE_KEYS dice se si importa e come', () => 
   const orfane = Object.keys(REGOLE_IMPORT).filter((n) => !(n in K));
   assert.deepEqual(orfane, [], 'una regola per una chiave che STORAGE_KEYS non ha più');
   for (const [k, r] of Object.entries(REGOLE_ALTRE_CHIAVI)) assert.ok(REGOLE.has(r), `${k}: regola sconosciuta`);
-  assert.equal(regolaImport(K.CREDITS), 'stato');
+  assert.equal(regolaImport('credits'), 'stato', 'una chiave ritirata non torna da un backup di prima');
   assert.equal(regolaImport('chiave-mai-vista'), 'contenuto', 'una chiave che la tabella non conosce si importa come prima');
 });
 
