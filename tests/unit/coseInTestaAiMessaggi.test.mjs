@@ -101,11 +101,13 @@ async function dopoGiorniDiSilenzio({ riaperto }) {
 test('dopo giorni di silenzio la riga del diario porta le pagine che il messaggio aveva davanti, e solo quelle', () => dopoGiorniDiSilenzio({ riaperto: false }));
 test('lo stesso con Filo riaperto prima di compattare: le pagine della riga sono quelle con cui il messaggio era partito', () => dopoGiorniDiSilenzio({ riaperto: true }));
 
-test('a Filo riaperto il messaggio torna con le pagine con cui era partito, anche se il limite dei giorni le ha superate', async () => {
+test('una pagina letta tre giorni fa a Filo riaperto non torna alla chat, ma la riga del diario nata da lei la porta ancora', async () => {
   azzera();
   // Tre giorni dopo, il limite cade fra la pagina e il messaggio.
   const g = Math.floor((Date.now() - 4 * GIORNO) / PASSO) * PASSO;
-  await turno('parlato dei gatti', g - 9 * GIORNO);
+  await turno('parlato dei gatti', g - 9 * GIORNO - 5 * ORA_MS);
+  await turno('parlato dei cani', g - 9 * GIORNO);
+  await compatta(g - 9 * GIORNO + MIN);
   const antica = await visita('antica', g - 5 * GIORNO);
   const vicina = await visita('vicina', g - 5 * MIN);
   const partita = await turno('che si mangia stasera?', g + 5 * MIN);
