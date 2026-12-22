@@ -11,8 +11,8 @@ import { CONFIRM_HOST, confirmText, confirmState, clickConfirm } from './helpers
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 const comando = (id, cmd, spiegazione) => ({ id, name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: cmd, spiegazione }) });
-const NUOVA = 'Non riconosco questo comando: non so dire se si può disfare.';
-const VECCHIA = 'Questa azione non è reversibile.';
+const NUOVA = 'Non riconosco «pippo-2873 --x»: non so dire se si può disfare';
+const VECCHIA = 'non è reversibile';
 
 async function compitoDopoUnaRicerca(app) {
   await app.evaluate(() => {
