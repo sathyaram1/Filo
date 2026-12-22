@@ -2691,7 +2691,8 @@
     // che manca lo dice invece di sembrare vuota.
     // Una lettura già fallita riparte solo dal «Riprova»: altrimenti tornare
     // sulla stessa segnalazione la ricomprava a ogni clic, senza fine.
-    if (dettaglioDaRileggere(fb) && !fb._dettaglioMancato) {
+    if (fb._ridotta && !ridisegno) rimettiIntero(id).then((si) => { if (si && selectedId === id) ridisegnaRispettandoLaBozza(id); });
+    if (dettaglioDaRileggere(fb) && !fb._dettaglioMancato && !dettagliInCorso.has(id)) {
       completaDettaglio(id)
         .catch((e) => console.warn('[manage] dettaglio non completato:', e?.message || e))
         // Anche quando non è arrivato: è il ridisegno che lo fa dire.
