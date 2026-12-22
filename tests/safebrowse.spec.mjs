@@ -964,6 +964,7 @@ test('su Mac «Copia l\'indirizzo» dell\'avviso copia e la finestra lo dice; la
   await menu.mouse.up();
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://conto-copia.com/login');
   await expect(shell.locator('.shell-notif[data-unica="avviso-sito-copia"]')).toContainText('Copiato negli appunti', { timeout: 5_000 });
+  expect(await riquadri()).toEqual([]);
 });
 
 test('Alt+H sull\'avviso: l\'Aiuto, che starebbe sotto l\'avviso, diventa la domanda a Filo sul sito', async ({ app, shell }) => {
