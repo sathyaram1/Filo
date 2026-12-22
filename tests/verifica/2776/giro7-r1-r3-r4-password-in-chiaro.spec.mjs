@@ -37,6 +37,8 @@ const R1 = [
   ['What\'s the password?\nit seems butter', 'butter'],
   ['Qual è la password del router?\nadmin', 'admin'],
   ['Qual è la password del router?\nadmin, credo', 'admin'],
+  ['Qual è la password del wifi?\ngattonero al piano terra', 'gattonero'],
+  ['Qual è la password del wifi?\nè primavera con la P maiuscola', 'primavera'],
   // Il valore scambiato per un avverbio.
   ['the password is butterfly', 'butterfly'],
   ['my password is Kimberly', 'Kimberly'],
