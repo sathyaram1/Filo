@@ -27,7 +27,7 @@
       const s = String(valore || '');
       let daFuori = !!prima;
       if (!s) daFuori = false;
-      else if (inputType === 'insertFromPaste' || inputType === 'insertFromDrop') daFuori = true;
+      else if (incolla && (inputType === 'insertFromPaste' || inputType === 'insertFromDrop')) daFuori = true;
       else if ((inputType === 'historyUndo' || inputType === 'historyRedo') && impronte.has(impronta(s))) daFuori = true;
       if (daFuori && s) ricorda(s);
       return daFuori;
