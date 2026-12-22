@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, statSync, writeFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, statSync, writeFileSync, readFileSync } from 'node:fs';
 import { discoRighe } from '../helpers/discoRighe.mjs';
 
 const righeDi = (n, testo = 'x') => new Map(Array.from({ length: n }, (_, i) => [`r${i}`, { _id: `r${i}`, testo: `${testo}${i}` }]));
