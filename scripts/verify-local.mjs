@@ -1265,6 +1265,13 @@ if (isMain) {
     contestateLocali = c.contestate;
     rest.splice(0, rest.length, ...c.resto);
   }
+  let fileDomanda = '';
+  if (cmd === 'critica') {
+    const d = estraiDomanda(rest);
+    if (d.errore) { console.error(`${d.errore} — non ho toccato niente.`); process.exit(1); }
+    fileDomanda = d.file;
+    rest.splice(0, rest.length, ...d.resto);
+  }
   if (['critica', 'corretto', 'start'].includes(cmd)) {
     const { sembraOpzione, sembraOpzioneNelReport } = await import('./lib/argomenti.mjs');
     const opzione = rest.find((a) => (cmd === 'corretto' ? sembraOpzioneNelReport(a) : sembraOpzione(a)));
