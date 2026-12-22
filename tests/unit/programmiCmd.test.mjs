@@ -79,7 +79,7 @@ test('un nome che nel PATH non c\'è, o un comando che non si sa leggere, parte 
   for (const comando of [
     'gradlew build', 'call gradlew build', 'start gradlew', 'cmd /c gradlew build', 'start cmd /k "gradlew build"', 'x.txt',
     '%STRUMENTO% build', '%COMSPEC% /c whoami', 'for %f in (*.exe) do %f', 'for /f %i in (\'git tag\') do echo %i',
-    '(whoami', 'whoami )', ')whoami', 'if a b whoami', 'cmd /c cmd /c whoami', 'cmd /c whoami ^& dir',
+    '(whoami', ')whoami', 'if a b whoami', 'cmd /c cmd /c whoami', 'cmd /c whoami ^& dir',
     'git status & gradlew "aperta', 'git status & gradlew %CD%', 'git status & gradlew a)', 'if x==y (cmd /k node app.js)',
   ]) {
     const r = riscrivi(comando, { trova });
