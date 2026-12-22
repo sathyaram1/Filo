@@ -5,7 +5,14 @@ import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { home } from './helpers/chatFinta.mjs';
 
-const MODULO = join(process.cwd(), 'src', 'main', 'services', 'guardianoAvvisi.js');
+const SHOTS = 'tests/.shots';
+mkdirSync(SHOTS, { recursive: true });
+async function attendiPagina(app, prefisso) {
+  let p = null;
+  await expect.poll(() => Boolean(p = app.windows().find((w) => !w.isClosed() && w.url().startsWith(prefisso)) || null), { timeout: 10_000 }).toBe(true);
+  return p;
+}
+const MODULO =join(process.cwd(), 'src', 'main', 'services', 'guardianoAvvisi.js');
 
 async function guardiano(app, come) {
   await app.evaluate(async (_e, come) => {
