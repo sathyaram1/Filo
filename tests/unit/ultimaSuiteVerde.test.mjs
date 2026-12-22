@@ -159,6 +159,20 @@ describe('di corse e lavori si leggono solo i campi chiesti a GitHub', () => {
   });
 });
 
+// Il comando intero (`--commit-dopo`) gira nei passi di importanti.yml, in tests/unit/releaseSuite.test.mjs.
+describe('i commit entrati dopo l\'ultimo verde, per il feedback di un rosso su main', () => {
+  test('tutti se ci stanno; tagliati, dice quanti ne restano fuori e come leggerli', () => {
+    assert.equal(testoDopoIlVerde({ verde: 'c1', righe: ['c3 b', 'c2 a'], totale: 2 }),
+      'Commit entrati su main dopo l ultimo verde (c1), 2:\nc3 b\nc2 a');
+    assert.equal(testoDopoIlVerde({ verde: 'c1', righe: ['c9 z'], totale: 8 }),
+      'Commit entrati su main dopo l ultimo verde (c1), 8:\nc9 z\n… elenco tagliato: altri 7 commit, git log --first-parent c1..HEAD');
+  });
+
+  test('senza un verde lo si dice, invece di un elenco vuoto', () => {
+    assert.match(testoDopoIlVerde({ verde: '' }), /^Nessun commit verde su main/);
+  });
+});
+
 describe('la pubblicazione ferma', () => {
   test(`ferma: più di ${SOGLIA_ORE} ore, codice nuovo dopo l'ultima versione, niente di verde dopo di lei`, () => {
     assert.equal(rilascioFermo({ oreDallUltima: 49, commitDopoTag: 3, verdeDopoTag: false }), 'senza-verde');
