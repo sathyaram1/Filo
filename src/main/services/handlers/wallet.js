@@ -57,7 +57,7 @@ module.exports = function register(on, ctx) {
     } catch (_) { return 'none'; }
   }
 
-  // La chiave scritta dall'utente (Impostazioni o pagina Crediti: è lo
+  // La chiave scritta dall'utente (Impostazioni o pagina dell'uso: è lo
   // stesso campo), o ''.
   async function ownKey() {
     try {
