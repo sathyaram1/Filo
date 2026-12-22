@@ -406,9 +406,11 @@ function richieste(l, tutte = false) {
     // «Che password manager usi?»: la domanda è sulla proprietà dopo il nome, non sulla password.
     const proprieta = m.tipo === 'password' && proprietaDopo().test(l.slice(m.j, m.j + 30));
     const domanda = !!inciso && DOMANDA.test(inciso[0]) && !proprieta;
-    // «Come hai cambiato la password?» non è «hai la password?».
-    const come = domanda && COME_NON_QUALE.test(prima());
-    const dimenticata = come || (domanda && DIMENTICATA.test(prima() + l.slice(m.i, m.j + inciso.index)));
+    // Chi chiede di dargliela o com'è la chiede davvero, comunque cominci la frase; «Come hai cambiato la password?» no.
+    const nellaDomanda = domanda ? l.slice(m.j, m.j + inciso.index) : '';
+    const davvero = domanda && (CHIEDE_DI_DARLA.test(prima()) || COME_E_LA.test(prima()) || CHE_HO_PERSO().test(nellaDomanda));
+    const come = domanda && !davvero && COME_NON_QUALE.test(prima());
+    const dimenticata = come || (domanda && !davvero && DIMENTICATA.test(prima() + l.slice(m.i, m.j) + nellaDomanda));
     // «Se hai dimenticato la password:» è il titolo dei passi, non «hai la password?».
     const titolo = !domanda && /[:：]\s*$/u.test(l.slice(m.j, a)) && DIMENTICATA.test(prima() + l.slice(m.i, m.j));
     // «La tua password è scaduta?» dice com'è, come un'etichetta: non chiede il valore.
