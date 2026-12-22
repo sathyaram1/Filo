@@ -1155,8 +1155,6 @@ module.exports = function register(on, ctx) {
   require('electron').app.on('web-contents-created', (_e, wc) => {
     wc.on('did-start-navigation', (d) => {
       if (!d.isMainFrame || d.isSameDocument || !/^filo:\/\/manage\//i.test(d.url)) return;
-      if (process.env.SENZA_SCALDA) return;
-      if (process.env.SCALDA_FILA) { copieGestione.reduce((p, c) => p.then(() => c.scalda()), Promise.resolve()).catch(() => {}); return; }
       for (const c of copieGestione) c.scalda().catch(() => {});
     });
   });
