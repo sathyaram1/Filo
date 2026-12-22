@@ -291,7 +291,7 @@ async function schedaDaSalvare(action, { sender, schedeViste, mostrata = null })
 }
 
 // «Salvala per dopo» (#2371): la stessa strada di Alt+S, sulla scheda scelta da preparaSalvaPerDopo.
-async function azioneSalvaPerDopo(action, { sender }) {
+async function azioneSalvaPerDopo(action, { sender, schedeViste }) {
   // Un link scritto in chat (#845.1): come «Salva link per dopo» del menu del link, senza chiudere niente. L'indirizzo
   // l'ha già completato preparaSalvaPerDopo, e giudicato la porta delle uscite.
   const url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
