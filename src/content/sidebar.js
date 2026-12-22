@@ -83,7 +83,14 @@
   let session = null;
   let ripiegoDetto = false;
   let ripiegoDaDire = '';
+  // #536 — «non è passata dal secondo controllo», una volta per conversazione: null finché non serve, '' dopo averla detta.
+  let senzaControllo = null;
   function diciRipiego() {
+    if (senzaControllo) {
+      const nota = senzaControllo;
+      senzaControllo = '';
+      appendActionLog(nota)?.classList.add('sn-sidebar-log-intera');
+    }
     if (!ripiegoDaDire) return;
     const riga = ripiegoDaDire;
     ripiegoDaDire = '';
