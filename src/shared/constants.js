@@ -1315,6 +1315,42 @@
     if (el.getAttribute && el.getAttribute('translate') === 'no') return true;
     return !!(el.classList && el.classList.contains('notranslate'));
   }
+  // Il testo scritto direttamente in un nodo: quello più in fondo è dei suoi figli.
+  function testoProprio(nodo) {
+    var c = nodo.childNodes || [], s = '';
+    for (var k = 0; k < c.length; k++) if (c[k].nodeType === 3) s += c[k].nodeValue || '';
+    return s.replace(/\s+/g, ' ').trim();
+  }
+  // Fin dove la traduzione legge un elemento: 'niente'; 'etichette' (dentro non c'è prosa, o non è HTML: rimpiazzare i
+  // testi di un grafico o di una formula li romperebbe); 'tutto', e solo allora scende nei figli.
+  function letturaTraduzione(el) {
+    if (nonDaTradurre(el)) return 'niente';
+    if (TAG_SENZA_PROSA.indexOf(String(el.tagName || '').toUpperCase()) >= 0) return 'etichette';
+    if (el.namespaceURI && el.namespaceURI !== 'http://www.w3.org/1999/xhtml') return 'etichette';
+    return 'tutto';
+  }
+  // Le etichette di un elemento che valgono una traduzione, `{ attr, text }`, o null. Una <option> senza `label` mostra
+  // il suo testo.
+  function etichetteDaTradurre(el) {
+    if (!el.getAttribute) return null;
+    var tag = String(el.tagName || '').toUpperCase();
+    var nomi = ETICHETTE_TRADOTTE.ovunque.concat(ETICHETTE_TRADOTTE.perTag[tag] || []);
+    if (tag === 'INPUT' && valoreEtichetta(el)) nomi.push('value');
+    var out = null;
+    for (var a = 0; a < nomi.length; a++) {
+      var v = el.getAttribute(nomi[a]);
+      if (v === null && nomi[a] === 'label' && tag === 'OPTION') v = el.textContent;
+      if (!testoDaTradurre(v)) continue;
+      (out || (out = [])).push({ attr: nomi[a], text: String(v).replace(/\s+/g, ' ').trim() });
+    }
+    return out;
+  }
+  const TRADUZIONE_IN_PAGINA = Object.freeze({
+    costanti: Object.freeze({ TAG_SENZA_PROSA, ETICHETTE_TRADOTTE }),
+    funzioni: Object.freeze([
+      valoreEtichetta, testoDaTradurre, nonDaTradurre, testoProprio, letturaTraduzione, etichetteDaTradurre,
+    ]),
+  });
 
   // Stessa regola della barra: fuori dai limiti torna dentro, illeggibile prende il predefinito.
   function durataDentro(v, [min, max], predefinito) {
