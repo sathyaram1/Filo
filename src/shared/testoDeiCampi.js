@@ -152,6 +152,13 @@
     return a.ordine === b.ordine && (a.contesto || '') === (b.contesto || '');
   }
 
+  // Due editor che non si distinguono né dal nome né da quello che hanno sopra: lì Filo non rimette niente, non saprebbe
+  // in quale. Il contesto si legge per ultimo, perché la pagina lo calcola a richiesta.
+  function gemelli(a, b) {
+    return !!a && !!b && a.tag === EDITOR && b.tag === EDITOR && a.id === b.id && a.nome === b.nome
+      && a.etichetta === b.etichetta && (a.contesto || '') === (b.contesto || '');
+  }
+
   const tipoDi = (f) => `${f.tag}|${f.tipo}`;
   // Le chiavi con cui un campo si riconosce, dalla più sicura: l'id, il nome, l'etichetta. Senza nessuna delle tre resta
   // l'ordine, solo se di quel tipo c'è un campo anonimo soltanto, prima e adesso: altrimenti il testo finirebbe altrove.
