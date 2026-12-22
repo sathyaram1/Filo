@@ -153,25 +153,32 @@ test('una nota di lavoro lunga prima di una risposta corta resta nel blocco, e l
   }
 });
 
-for (const [come, finale] of [['chiude con la battuta', RITORNO], ['chiude muto', '']]) {
-  test(`dopo la risposta finita fra le note c'è un'altra nota corta, e il modello ${come}: la risposta sta nella bolla e non nel blocco`, async ({ app }) => {
-    test.setTimeout(60_000);
-    try {
-      await modelloFinto(app, [
-        { text: `${RISPOSTA}\n\nNiente di tutto questo parte senza che tu lo sappia.`, toolCalls: [lettura, timer('t1', 'privacy')] },
-        { text: 'Spunto la voce.', toolCalls: [timer('t2', 'spunta')] },
-        { text: finale },
-      ]);
-      const page = await home(app);
-      await chiedi(page, 'chi legge le mie chat?');
-      const bolla = page.locator('.dash-bubble-filo', { hasText: 'le leggi solo tu' });
-      await expect(bolla).toHaveCount(1, { timeout: 15_000 });
-      if (finale) await expect(bolla).toContainText('Torniamo a noi');
-      await expect(bolla).not.toContainText('Spunto la voce');
-      await page.locator('.dash-activity-head').click();
-      await expect(page.locator('.dash-activity-note')).toHaveText(['Spunto la voce.']);
-    } finally {
-      await ripristina(app);
-    }
-  });
+async function conUnaNotaCortaDopo(app, finale) {
+  try {
+    await modelloFinto(app, [
+      { text: `${RISPOSTA}\n\nNiente di tutto questo parte senza che tu lo sappia.`, toolCalls: [lettura, timer('t1', 'privacy')] },
+      { text: 'Spunto la voce.', toolCalls: [timer('t2', 'spunta')] },
+      { text: finale },
+    ]);
+    const page = await home(app);
+    await chiedi(page, 'chi legge le mie chat?');
+    const bolla = page.locator('.dash-bubble-filo', { hasText: 'le leggi solo tu' });
+    await expect(bolla).toHaveCount(1, { timeout: 15_000 });
+    if (finale) await expect(bolla).toContainText('Torniamo a noi');
+    await expect(bolla).not.toContainText('Spunto la voce');
+    await page.locator('.dash-activity-head').click();
+    await expect(page.locator('.dash-activity-note')).toHaveText(['Spunto la voce.']);
+  } finally {
+    await ripristina(app);
+  }
 }
+
+test('dopo la risposta finita fra le note una nota corta, poi la battuta: la risposta sta nella bolla e non nel blocco', async ({ app }) => {
+  test.setTimeout(60_000);
+  await conUnaNotaCortaDopo(app, RITORNO);
+});
+
+test('dopo la risposta finita fra le note una nota corta, poi silenzio: la risposta sta nella bolla e non nel blocco', async ({ app }) => {
+  test.setTimeout(60_000);
+  await conUnaNotaCortaDopo(app, '');
+});
