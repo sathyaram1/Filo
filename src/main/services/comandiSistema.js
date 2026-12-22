@@ -24,9 +24,11 @@ grezzo() { sed 's/^/| /'; }
 
 const PS_INIZIO = String.raw`$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# $FiloUscita c'è quando lo script gira dentro il lettore della home (comandiNelLettore.js): lì stdout è del lettore.
 function Dice([string]$k, [string]$v) {
   $s = [regex]::Replace($v, '[^ -~]|\\', { param($m) '\u{0:x4}' -f [int][char]$m.Value })
-  [Console]::Out.WriteLine('FILO:' + $k + '=' + $s)
+  $riga = 'FILO:' + $k + '=' + $s
+  if ($null -ne $FiloUscita) { $null = $FiloUscita.Add($riga) } else { [Console]::Out.WriteLine($riga) }
 }
 `;
 
@@ -297,7 +299,12 @@ namespace FiloCuffie {
 const Wifi = require('./wifiSistema');
 const { CS_WLAN } = Wifi;
 
-const psCompila = (cs) => `try {\nAdd-Type -TypeDefinition @'\n${cs}'@\n} catch { Dice 'errore' 'compilazione'; Dice 'dettaglio' $_.Exception.Message; exit 0 }\n`;
+// Compilare costa secondi: dentro il lettore della home, che resta acceso, una classe si compila una volta sola. Due
+// sorgenti diversi vogliono quindi due nomi (CS_WLAN_ELENCO).
+const psCompila = (cs) => {
+  const classe = `${/^namespace (\w+)/m.exec(cs)[1]}.${/^  public (?:static )?class (\w+)/m.exec(cs)[1]}`;
+  return `try {\nif (-not ('${classe}' -as [type])) {\nAdd-Type -TypeDefinition @'\n${cs}'@\n}\n} catch { Dice 'errore' 'compilazione'; Dice 'dettaglio' $_.Exception.Message; exit 0 }\n`;
+};
 
 // ── Gli script, uno per comando e per piattaforma ────────────────────────────
 // Nessuno contiene un parametro: lo leggono dall'ambiente (FILO_SIS_*), e lo citano sempre fra virgolette.
@@ -960,9 +967,18 @@ const { piega, scegliNome, scegliDispositivo } = require('./nomiDetti');
 
 const TEMPI_MS = {
   volume: 30000, radio: 30000, 'bt-elenco': 40000, 'bt-collega': 60000, 'wifi-elenco': 30000, 'wifi-collega': 60000, 'wifi-nuova': 60000,
+  'bt-dimentica': 60000, 'wifi-dimentica': 60000,
   // Due ricerche da 25 s su Windows (classici e LE); su Mac l'abbinamento aspetta la conferma nella finestra di macOS.
   'bt-cerca': 70000, 'bt-abbina': 120000, 'bt-uscita': 30000,
 };
+
+// Un PowerShell nuovo ha preso da solo fino a 45 secondi (#2394.2): il tempo di un comando non deve finire prima che
+// cominci a provare.
+const AVVIO_POWERSHELL_MS = 60 * 1000;
+
+// I comandi che su Windows esegue il PowerShell del lettore della home. Fuori: gli elenchi (hanno la loro strada), la
+// ricerca dei dispositivi nuovi, che per un minuto terrebbe fermi gli altri, e l'abbinamento, che parla mentre gira.
+const NEL_LETTORE = new Set(['volume', 'radio', 'bt-collega', 'bt-dimentica', 'bt-uscita', 'wifi-collega', 'wifi-nuova', 'wifi-dimentica']);
 
 let computerFinto = null;
 let coda = Promise.resolve();
@@ -992,10 +1008,10 @@ async function eseguiScript(comando, p) {
   // Fuori da Windows i messaggi dei programmi si leggono in inglese; i nomi restano in UTF-8.
   const lingua = piattaforma === 'linux' ? { LC_ALL: 'C.UTF-8' } : {};
   // Senza preludio UTF-8 (chcp costa un secondo): le righe «FILO:» sono tutte ASCII, gli script le scrivono già così.
-  const r = await terminale.runCommand(script, {
+  const r = await dalComandoAcceso(comando, script, env) || await terminale.runCommand(script, {
     shell: terminale.resolveShell(shell),
     env: { ...process.env, ...lingua, ...env },
-    timeoutMs: TEMPI_MS[comando],
+    timeoutMs: TEMPI_MS[comando] + (piattaforma === 'win32' ? AVVIO_POWERSHELL_MS : 0),
     preludio: false,
   });
   const u = leggiUscita(r.stdout);
@@ -1051,6 +1067,15 @@ async function dalLettore(cosa) {
   const M = sistemaMain();
   if (process.platform !== 'win32' || !M || typeof M.elencoDalLettore !== 'function') return null;
   try { return await M.elencoDalLettore(cosa); } catch (_) { return null; }
+}
+
+// Lo stesso per i comandi (#2394.2), nella forma di runCommand. null: di sicuro non è partito lì, e si può dare a un
+// PowerShell a parte; un comando forse partito non si ripete (un «alza il volume» varrebbe doppio).
+async function dalComandoAcceso(comando, script, env) {
+  const M = sistemaMain();
+  if (process.platform !== 'win32' || !NEL_LETTORE.has(comando) || !M || typeof M.comandoDalLettore !== 'function') return null;
+  const e = await M.comandoDalLettore(script, env, TEMPI_MS[comando]);
+  return e && { stdout: e.uscita || '', stderr: '', timedOut: e.tempo === true };
 }
 
 // L'acceso letto con l'elenco è una lettura vera della radio: il lettore della home la usa (#2394).
