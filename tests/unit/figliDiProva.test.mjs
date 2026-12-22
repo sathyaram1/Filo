@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { aspettaChe } from '../helpers/attese.mjs';
 import { figlioDiProva } from '../helpers/figliDiProva.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const REPO = resolve(import.meta.dirname, '..', '..');
 const AIUTO = pathToFileURL(join(REPO, 'tests', 'helpers', 'figliDiProva.mjs')).href;
