@@ -277,13 +277,17 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   // In un cambio la vecchia sta prima della nuova: «da gattonero a micetto».
   return !(seguitoDiValore(parole, p, k) || (VERSO.test(p[k + 1] || '') && cambiata(k)));
 }
-// Subito dopo il nome, senza annuncio, la parola è il valore se chiude la frase o se dopo di lei la frase dice com'è, dove
-// sta, lega altro o ne dà un'altra: «la password gattonero vale per 30 giorni», «… e premi invio», «giraffa anzi leone».
-// Se la frase continua altrimenti è il discorso e si controlla: «la password arriva per sms» (scelta dell'owner, D-345).
+// Subito dopo il nome, senza annuncio, la parola è il valore se chiude la frase, o se dopo di lei la frase ne lega o ne dà
+// un'altra: «… e premi invio», «giraffa anzi leone». Se la frase continua altrimenti si controlla: «la password arriva per
+// sms» (scelta dell'owner, D-345, che accetta «la password giraffa la uso ovunque» in chiaro). Una parola senza la
+// desinenza di un verbo o di un participio non può reggere quel seguito, e resta il valore: «gattonero non funziona».
+const REGGE_LA_FRASE = /(?:[aeàèìòé]|[aeo]no|nno|s|ed|ing)$/u;
 function seguitoDiValore(parole, p, k) {
   const poi = p[k + 1] || '';
-  return inFondo(p, k) || STATO.test(poi) || LUOGO.test(poi) || FERMA.test(poi) || RT().ALTERNATIVA.test(poi)
-    || parole[k + 1] === '/' || RT().PRESENTA_DATO.has(poi) || /^(?:vale|valgono|dura|serve)$/u.test(poi);
+  if (inFondo(p, k) || /^(?:e|ed|and|ma|but)$/u.test(poi) || RT().ALTERNATIVA.test(poi) || parole[k + 1] === '/'
+    || RT().PRESENTA_DATO.has(poi)) return true;
+  return !REGGE_LA_FRASE.test(p[k]) && (STATO.test(poi) || LUOGO.test(poi) || FERMA.test(poi) || VERSO.test(poi) || PREPOSIZIONE.test(poi)
+    || /^(?:vale|valgono|dura|serve)$/u.test(poi));
 }
 const inFondo = (p, k) => p.slice(k + 1).every((x) => !x || IN_CODA.test(x));
 // In fondo alla frase, dopo una parola sola che nessun elenco legge, c'è il valore: «la password ho messo gattonero»,
