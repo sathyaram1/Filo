@@ -187,7 +187,7 @@ function main() {
     process.exit(codiceUscita(campo));
   }
   // Una parte non decide la corsa: esce verde con l'esito scritto, e lo giudica il lavoro che unisce.
-  const json = JSON.stringify(campo);
+  const json = JSON.stringify(a.parte === 'linux' ? { ...campo, ...campoRossiQui(prova) } : campo);
   riassunto(sommario, `Unit sulla fusione (${a.parte}, ${a.unit})`, testo, json);
   console.log(`${MARCA_PARTE} ${a.parte} ${json}`);
   if (uscita) {
