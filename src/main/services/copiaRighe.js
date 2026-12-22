@@ -1,6 +1,6 @@
 // Una copia su disco fatta di righe con un id e una testa (#3413): le righe le tiene chi la usa, un giro aggiunge in fondo
-// le sole cambiate. Come si legge e si scrive a fette lo sa righeSuDisco.js; un thread non aiuta, passargli le righe costa
-// quanto serializzarle. Non sa cosa c'è nelle righe. Prove: tests/unit/copiaRighe.test.mjs.
+// le sole cambiate, sopra righeSuDisco.js. Niente thread: passargli le righe costa quanto serializzarle.
+// Non sa cosa c'è nelle righe. Prove: tests/unit/copiaRighe.test.mjs.
 'use strict';
 
 const fs = require('node:fs');
