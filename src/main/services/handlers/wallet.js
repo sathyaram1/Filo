@@ -495,7 +495,7 @@ module.exports = function register(on, ctx) {
   // resta sull'errore (userMessage) per la chat e per ogni altra funzione che lo racconta.
   // Senza attese prima di userMessage: chi lancia l'errore non aspetta, e una frase scritta dopo non arriva a nessuno.
   let lastNoticeAt = 0;
-  async function outOfCreditsNotice(err) {
+  async function tettoRaggiunto(err) {
     const src = err && err.keySource;
     const usingOwnKey = src ? src === 'own' : Limite.chiavePropria();
     const fallbackFailed = Boolean(err && err.keyFallback && err.keyFallback.failed);
