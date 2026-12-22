@@ -148,6 +148,18 @@ test('#3536 il token di filo-security e il registro del ramo aspettano e parlano
   }
 });
 
+test('#3536 il ritiro del lavoro aspetta una ripartenza vicina: la sessione è già pagata', async () => {
+  const { work } = await import('../../scripts/routine-channel.mjs');
+  pause.length = 0;
+  const f = fetchFinto([limite(2 * 60000), { status: 200, body: { ok: true, role: 'verifier', id: 'f1', num: '#1', branch: 'worker/x', payload: {} } }]);
+  const r = await work('biglietto', opts(f));
+  assert.deepEqual([r.ok, r.role, f.corpi.length, pause.length], [true, 'verifier', 2, 1], JSON.stringify(r));
+  assert.ok(pause[0] > 60000 && pause[0] <= 2 * 60000, String(pause));
+  const lontana = fetchFinto([limite(40 * 60000)]);
+  const no = await work('biglietto', opts(lontana));
+  assert.deepEqual([no.ok, no.reason, lontana.corpi.length], [false, 'github_limite', 1], 'una ripartenza lontana non tiene fermo nessuno');
+});
+
 test('#3536 col comando vero: la correzione fermata dal limite esce con 3 e dice di rilasciare senza guasto', async () => {
   const casa = casaSulRamo();
   const { srv, port } = await fintoServer(() => limite(40 * 60000));
