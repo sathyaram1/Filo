@@ -155,8 +155,8 @@ const stessaAncora = (prima, ora) => !prima || (!!ora && prima.ts === ora.ts && 
 
 // `segna: false`: la richiesta non ha un messaggio dell'utente che porti i cambi ai turni dopo (un «Continua», un turno
 // interno): restano da dire al prossimo messaggio, o si perderebbero (#1562).
-function fotografa({ incognito = false, sezioni, ancora = null, durata = '1h', ora = Date.now(), segna = true } = {}) {
-  const lato = incognito ? 'incognito' : 'normale';
+function fotografa({ incognito = false, soloQuesta = false, sezioni, ancora = null, durata = '1h', ora = Date.now(), segna = true } = {}) {
+  const lato = latoDi(incognito, soloQuesta);
   const f = fotografie[lato];
   const fresca = f && ora - f.usata <= durataMs(durata) && stessaAncora(f.ancora, ancora);
   if (fresca) {
