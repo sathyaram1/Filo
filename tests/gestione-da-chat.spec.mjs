@@ -153,8 +153,8 @@ test('«alza il tetto elargibile a 15»: il riquadro dice adesso e dopo, il sì 
 
 test('accendere l\'approvazione automatica vuole la parola «conferma»; leggere dà al modello i valori veri', async ({ app }) => {
   test.setTimeout(60_000);
-  await entraOwner(app);
   const page = await home(app);
+  await entraOwner(app);
   await page.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }));
   await modelloFinto(app, [
     { toolCalls: [{ id: 'l1', name: 'impostazioni', arguments: '{"azione":"gestione_leggi","cerca":"posti massimi"}' }] },
