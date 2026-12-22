@@ -2883,6 +2883,8 @@ for (const modo of ['di serie', 'solo quando apro']) {
     await clickTranslateIcon(app);
     await expect(page.locator('#psubito')).toHaveText(/^ZZSUBITO /);
     await expect(page.locator('#coda')).toHaveText(/^ZZCODA /);
+    // L'originale è il testo che il sito ha scritto per ultimo, non quello corto di prima.
+    await expect(page.locator('#corto')).toHaveText(/^ZZLUNGO /);
   });
 }
 
