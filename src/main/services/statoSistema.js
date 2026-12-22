@@ -850,7 +850,8 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
   // `ultimo` è solo la riga del processo vivo; `ultimaRiga` resta a chi disegna mentre il lettore riparte.
   // Un lettore che si è arreso non ha più niente di vero da dire: meglio una voce che sparisce che una che mente.
   return {
-    assicura, pronto, ferma, chiedi,
+    assicura, pronto, ferma, chiedi, comanda,
+    occupato: () => comandi.occupato(),
     ultimo: () => (fresco ? ultimo : null),
     ultimaRiga: () => (figlio ? ultimo : null),
     inAttesa: () => !!figlio && !fresco,
