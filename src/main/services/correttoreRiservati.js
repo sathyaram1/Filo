@@ -188,7 +188,10 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   // «il mio password manager è Bitwarden»: col nome composto il resto è il discorso, anche dopo un annuncio; la parola
   // subito dopo il composto sta al posto del valore come dopo il nome («password manager gattonero»).
   if (k > 1 && COMPOSTO(p[0])) return true;
-  if (k === 1 && COMPOSTO(p[0])) return false;
+  if (k === 1 && COMPOSTO(p[0])) return !seguitoDiValore(parole, p, k);
+  // «senza password nessuno entra», «nessuna password corrisponde»: di una password che non c'è non si dice il valore.
+  if (/(?:^|\s)(?:senza|without|nessuna|no|quale|quante)(?:\s+(?:la|una|the|a))?\s*$/u.test(prima) && !p.slice(0, k).some((x) => RT().PRESENTA_DATO.has(x))) return true;
+  if (k === 1 && p[0] === 'to' && /(?:enter|type|insert|input|need|want|requires?)\s+(?:\S+\s+)?$/u.test(prima)) return true;
   const piu = DI_PIU.exec(prima);
   if (piu && !UNA_DI.test(piu[1].toLowerCase())) return true;
   if (/^[:=：]/.test(parole[k])) return false;
