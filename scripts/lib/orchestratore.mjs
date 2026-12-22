@@ -397,14 +397,45 @@ export async function togliWorktree(dep, p) {
 
 const avvisaUnaVolta = (p, a) => { p.avvisi = p.avvisi || []; if (!p.avvisi.includes(a)) p.avvisi.push(a); };
 
+const registroDi = (dep, p) => (dep.verifica(dep.percorsi.wt(p.slug)) || {}).entry || {};
+
+async function lanciaDomande(dep, p, args) {
+  const r = await dep.esegui('node', ['scripts/verify-local.mjs', 'domande', ...args], { cwd: dep.percorsi.wt(p.slug) });
+  if (r.code === 0) return true;
+  avvisaUnaVolta(p, `domanda per l’owner non aperta${args[1] ? ` («${args[1]}», #${args[0]})` : ''}: ${coda(r.out, 2)}; da ${dep.percorsi.wt(p.slug)}: ${COMANDO_DOMANDE}${args[1] ? ` ${args[0]} "${args[1]}"` : ''}`);
+  return false;
+}
+
+/** Le domande dei feedback a parte non ancora aperte: un tentativo fallito si rifà al passo dopo. → quante mancano. */
+async function domandeAParte(dep, p, salva) {
+  let mancate = 0;
+  for (const d of (p.derivatiAperti || []).filter((x) => x.domandaDaAprire)) {
+    // Aperta a mano nel frattempo: il registro lo sa.
+    const manca = daAprire(registroDi(dep, p)).aParte.some((f) => f.domanda.titolo === d.domandaDaAprire);
+    if (!manca || await lanciaDomande(dep, p, [String(d.num), d.domandaDaAprire])) delete d.domandaDaAprire;
+    else mancate += 1;
+    salva(p);
+  }
+  return mancate;
+}
+
+/** A lavoro fuso: le domande dei rilievi corretti, sul lavoro, e quelle a parte rimaste indietro. → quante mancano. */
+export async function apriDomandeDi(dep, p, { salva = () => {} } = {}) {
+  const mancate = await domandeAParte(dep, p, salva);
+  const { corretti } = daAprire(registroDi(dep, p));
+  if (!corretti.length || await lanciaDomande(dep, p, [])) return mancate;
+  return mancate + corretti.length;
+}
+
 /**
- * Apre come feedback i rilievi esterni e messi da parte che il registro della verifica ha e la pratica non ha ancora aperto.
+ * Apre come feedback i rilievi esterni e messi da parte che il registro della verifica ha e la pratica non ha ancora aperto,
+ * ognuno con la sua domanda se ne ha una.
  * La usano il motore dopo ogni passo e togli prima di rimuovere il worktree, che quel registro se lo porta via. → quanti non aperti.
  */
 export async function apriDerivatiDi(dep, p, { derivati = OPZIONI_BASE.derivati, salva = () => {} } = {}) {
   if (derivati === 'nessuno') return 0;
   const wt = dep.percorsi.wt(p.slug);
-  const entry = (dep.verifica(wt) || {}).entry || {};
+  const entry = registroDi(dep, p);
   p.derivatiAperti = p.derivatiAperti || [];
   let falliti = 0;
   for (const d of derivatiDaAprire(p, entry.derived)) {
