@@ -289,7 +289,23 @@ async function terminaleDelPrompt(settings) {
 }
 
 // Quello che il primo messaggio aspetterebbe e che non dipende dal messaggio, fatto mentre la mano scrive.
-function scalda() { return getEffectiveSettings().then(terminaleDelPrompt).catch(() => null); }
+function scalda() {
+  Fx.get().catch(() => null);
+  scaldaIlFiltro();
+  return getEffectiveSettings().then(terminaleDelPrompt).catch(() => null);
+}
+
+// Le istruzioni uguali per tutti, lette una volta dal filtro dei dati privati: il primo messaggio lo trova caldo.
+let filtroScaldato = false;
+function scaldaIlFiltro() {
+  if (filtroScaldato) return;
+  filtroScaldato = true;
+  try {
+    const Caps = globalThis.SN_CAPABILITIES;
+    const fisso = `${globalThis.SN_CONST.PROMPTS.filoChatStatic()}${Caps ? Caps.renderIndexForPrompt() : ''}`;
+    require('./pavimentoIsolato').prepara([fisso, `${fisso}\n`]).catch(() => null);
+  } catch (_) {}
+}
 
 // La conferma che il client disegna e la voce d'archivio salva: una forma sola per i tre cammini che sospendono.
 function confermaDaEsito(res) {
