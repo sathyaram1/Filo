@@ -44,7 +44,7 @@ test.beforeEach(() => {
 });
 test.afterEach(() => togliCartella(cartella));
 
-const appunti = (app) => app.evaluate(({ clipboard }) => clipboard.readText().replace(/\r\n/g, '\n'));
+const appunti = (app) => app.evaluate(async ({ clipboard }) => (await clipboard.readText()).replace(/\r\n/g, '\n'));
 const azzera = (app) => app.evaluate(({ clipboard }) => clipboard.writeText('di prima'));
 
 async function apri(app, nome = '2026-12-11-icone.html') {
