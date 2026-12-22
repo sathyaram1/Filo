@@ -39,6 +39,8 @@ async function prepara(app) {
       }
       // La chat dei Mazzi lavora con gli strumenti (#976): risponde in testo, e il tetto lo taglia a metà frase.
       if (sistema.includes('deck builder per Magic')) {
+        if (globalThis.__guasto) throw new Error('guasto di prova');
+        (globalThis.__mazzi ||= []).push(messages.map((m) => ({ role: m.role, content: m.content })));
         return seguito ? fatto('e qualche rampa in più.')
           : fatto('Per questo mazzo servono più pescate', 'length');
       }
