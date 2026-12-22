@@ -100,6 +100,7 @@ test('Mazzi: la risposta interrotta lo dice da nota, e «Continua» chiede il se
     const c = (await globalThis.SN_IL_FILO.chats()).find((x) => x.app === 'mazzi');
     return JSON.stringify(c);
   });
+  expect(nelFilo).toContain('e le terre?');
   expect(nelFilo).not.toContain('Continua da dove');
 });
 
