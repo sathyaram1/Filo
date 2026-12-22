@@ -688,7 +688,7 @@
   }
 
   /**
-   * La domanda coi testi degli autori non fidati passati da `visibile` (#1502): titolo, contesto, opzioni e turni di una
+   * La domanda coi testi degli autori non fidati passati da `visibile` (#1502): titolo, contesto, proposta, opzioni e turni di una
    * domanda non fidata, e i turni non fidati di ogni domanda. Azioni, id e testi dell'owner restano com'erano. PURA.
    */
   function testiVisibili(domanda, visibile) {
