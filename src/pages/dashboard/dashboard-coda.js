@@ -537,13 +537,14 @@
 
   // Quello che è arrivato dopo l'ultima lettura, al suo posto. I messaggi della conversazione di questa scheda li ha già
   // disegnati il turno: tornano solo se la scheda era nascosta e a scriverli è stata un'altra (`daAltrove`).
-  function allinea({ daAltrove = false } = {}) {
+  // `mancanti`: dopo un turno ripreso a metà (#1700.1), anche quelli che la pagina ricaricata non ha fatto in tempo a vedere.
+  function allinea({ daAltrove = false, mancanti = false } = {}) {
     if (!d || ultimo == null) return Promise.resolve();
-    const p = coda.then(() => allineaOra(daAltrove), () => allineaOra(daAltrove));
+    const p = coda.then(() => allineaOra(daAltrove, mancanti), () => allineaOra(daAltrove, mancanti));
     coda = p.then(() => {}, () => {});
     return p;
   }
-  async function allineaOra(daAltrove) {
+  async function allineaOra(daAltrove, mancanti = false) {
     if (d.occupata()) return;
     const res = await d.send({ type: MSG.FILO_CODA, dopo: ultimo });
     if (!res || !res.ok) return;
