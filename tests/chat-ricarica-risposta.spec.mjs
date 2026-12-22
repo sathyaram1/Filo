@@ -155,13 +155,11 @@ const conSchedaERiferimento = async (page) => {
 const nellaCasella = async (page) => {
   await expect(page.locator('#input')).toHaveValue(/confronta ⟦.Articolo⟧/, { timeout: 10_000 });
   await expect(page.locator('#imgPreviews .dash-rif b')).toHaveText('Appunto');
-  // eslint-disable-next-line no-undef
   expect(await page.evaluate(() => Gettoni.schede().map((s) => s.url))).toEqual([SCHEDA.url]);
 };
 
 for (const [come, torna] of [
   ['ricaricata la pagina', (page) => ricarica(page)],
-  // eslint-disable-next-line no-undef
   ['con «Rimetti nella casella»', (page) => page.evaluate(() => { vociSeguito(document.querySelector('.dash-bubble-attesa'))[0].onClick(); })],
 ]) {
   test(`${come}, un seguito in attesa torna con la scheda e il riferimento che portava`, async ({ app, shell }) => {
