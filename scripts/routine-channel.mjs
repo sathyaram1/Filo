@@ -158,7 +158,7 @@ import { rigaPerGuasto } from './lib/riga-del-guasto.mjs';
 import { githubNonRisponde } from './lib/motivi-del-server.mjs';
 import {
   isProtectedBranch, headSha, guardiaConsegna, azzeraRifiuti, escalationNote, IDENTITY_REJECT_LIMIT, lavoroVivo, testoLavoroVivo,
-  USCITA_LAVORO_VIVO, SEGNI_RILASCIO_WORKER, cartelleDelLavoro,
+  USCITA_LAVORO_VIVO, SEGNI_RILASCIO_WORKER, cartelleDelLavoro, checkDelivery, readExpectation,
 } from './lib/branch-integrity.mjs';
 import { dirtyTreeText, statoDirectory, statoIllegibileText } from './lib/dirty-tree.mjs';
 import { bigliettoFinito, haFormaDiBigliettoVero, leggiBigliettoAMano, leggiMarcatoreBiglietto, looksLikeTicket, segnaBigliettoFinito } from './lib/routine-ticket.mjs';
@@ -896,10 +896,6 @@ export function pushRamoCorrente(root, { exec = execFileSync, env = process.env 
   return { ok: false, skipped: false, branch: ramo, reason: pulisciGit(push.out) };
 }
 
-/**
- * La consegna di un riallineamento: il marcatore del correttore porta in `dal` il commit verificato. Una che si ferma
- * con una domanda che blocca non riallinea niente. Regola unica per dispatch --record-fixed e deliver fixed. PURA.
- */
 /** Chi firma i commit che fanno gli strumenti: la routine col suo nome; fuori, `fuori` ({} = l'identità di git). */
 export function autoreDeiCommit(root, env = process.env, fuori = {}) {
   return isRoutineInstance(root, { env }) ? { nome: 'claude-routine', email: 'claude@routine' } : fuori;
@@ -923,9 +919,17 @@ export async function novitaPrimaDiSpedire(root, log) {
   return r;
 }
 
+/** La consegna porta una domanda che ferma il lavoro (o il vecchio --stop)? Senza `blocca` blocca. PURA. */
+export function domandaCheFerma({ ferma = false, domanda = null } = {}) {
+  return ferma === true || !!(domanda && typeof domanda === 'object' && domanda.blocca !== false);
+}
+
+/**
+ * La consegna di un riallineamento: il marcatore del correttore porta in `dal` il commit verificato. Una che si ferma
+ * con una domanda che blocca non riallinea niente. Regola unica per dispatch --record-fixed e deliver fixed. PURA.
+ */
 export function consegnaDiRiallineamento(marcatore, { ferma = false, domanda = null } = {}) {
-  const siFerma = ferma === true || !!(domanda && typeof domanda === 'object' && domanda.blocca !== false);
-  return !!(marcatore && marcatore.role === 'fixer' && marcatore.dal) && !siFerma;
+  return !!(marcatore && marcatore.role === 'fixer' && marcatore.dal) && !domandaCheFerma({ ferma, domanda });
 }
 
 /**
@@ -1071,8 +1075,9 @@ export function spedisciAppPrimaDelServer(root, biglietto, { exec = execFileSync
 }
 
 /**
- * Una fermata (`status design`) lascia il ramo a chi riparte: prima che il server la registri il ramo va su origin, alla
+ * Una fermata (`status design`, o una domanda che blocca) lascia il ramo a chi riparte: prima che il server la registri il ramo va su origin, alla
  * punta della cartella, o il piano dà per fatto quello che nessuno ritroverà (#2516). Solo nella cartella del biglietto.
+ * Fuori dal ramo del lavoro non c'è niente da spedire e i commit resterebbero qui: lì la fermata si rifiuta.
  * → { ok, skipped, branch, punta, reason, righe }: un `ok` falso ferma la consegna.
  */
 export function spedisciPrimaDellaFermata(root, biglietto, { exec = execFileSync, env = process.env } = {}) {
@@ -1080,8 +1085,20 @@ export function spedisciPrimaDellaFermata(root, biglietto, { exec = execFileSync
   if (!marcatore || !marcatore.ticket || String(marcatore.ticket) !== String(biglietto || '') || bigliettoFinito(marcatore)) {
     return { ok: true, skipped: true, branch: '', reason: 'non è la cartella di un biglietto vivo', righe: [] };
   }
+  const assegnato = String((readExpectation(root) || {}).branch || '');
+  const fuoriRamo = (reason) => {
+    const punta = headSha(root);
+    const rimedio = punta && !operazioneGitInCorso(root, { exec })
+      ? ` I commit fatti qui arrivano a ${punta.slice(0, 12)}: torna sul ramo del lavoro (git checkout ${assegnato || '<ramo>'}) e, se gli mancano, portaceli (git merge ${punta.slice(0, 12)}).`
+      : ' Finisci l\'operazione di git a metà, o annullala (--abort), e controlla che la cartella sia tornata sul ramo del lavoro.';
+    return { ok: false, skipped: false, branch: '', reason: `${reason}.${rimedio}`, righe: [] };
+  };
+  const dove = checkDelivery(root, assegnato);
+  // Il lavoro in un'altra cartella ha già il suo rimedio nel motivo.
+  if (!dove.ok) return dove.cartella || dove.altrove ? { ok: false, skipped: false, branch: '', reason: dove.reason, righe: [] } : fuoriRamo(dove.reason);
   const p = spedisciAppPrimaDelServer(root, biglietto, { exec, env });
-  if (!p.ok || p.skipped) return p;
+  if (p.ok && p.skipped) return { ...fuoriRamo(p.reason), righe: p.righe };
+  if (!p.ok) return p;
   let remoto = '';
   try {
     remoto = String(exec('git', ['ls-remote', 'origin', `refs/heads/${p.branch}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) || '');
@@ -2621,7 +2638,7 @@ if (isMain) {
     }
     // La consegna con la prova accanto (#2505): la messa in revisione la porta sempre, tranne quando una domanda la ferma.
     const inRevisione = intento === 'status' && data.status === 'revision_capability';
-    if (data.consegna !== undefined || (inRevisione && !(data.domanda && data.domanda.blocca !== false))) {
+    if (data.consegna !== undefined || (inRevisione && !domandaCheFerma({ domanda: data.domanda }))) {
       const { FORMA_CONSEGNA, leggiConsegna } = await import('./lib/consegna.mjs');
       if (!inRevisione) { console.error('--consegna vale solo con deliver status --status revision_capability (la ripresa la porta su dispatch --record-fixed): non ho consegnato niente.'); process.exit(1); }
       if (typeof data.consegna !== 'string') { console.error(`La messa in revisione vuole --consegna <file.json>, ${FORMA_CONSEGNA}: non ho consegnato niente.`); process.exit(1); }
@@ -2666,8 +2683,12 @@ if (isMain) {
     }
     const fermata = fermataSenzaDomanda(intento, data);
     if (fermata) { console.error(fermata); process.exit(1); }
-    if (intento === 'status' && data.status === 'design') {
+    const siFerma = (intento === 'status' && data.status === 'design')
+      || (['status', 'fixed'].includes(intento) && domandaCheFerma({ ferma: data.stop, domanda: data.domanda }));
+    if (siFerma) {
       const sped = spedisciPrimaDellaFermata(ROOT, biglietto);
+      // La spedizione può rifare i commit (una copia di dati tolta dalla storia): la consegna porta la punta di adesso.
+      if (data.sha && sped.ok && sped.punta) data.sha = sped.punta;
       for (const riga of sped.righe || []) console.error(riga);
       if (!sped.ok) {
         console.error(`Il ramo${sped.branch ? ` '${sped.branch}'` : ''} NON è su origin: ${sped.reason}`);

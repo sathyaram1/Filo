@@ -88,9 +88,11 @@ test('la password con lo spazio dopo il punto esclamativo arriva al modello tutt
     assert.equal(P.oscura(t), atteso, `pavimento: ${t}`);
     assert.equal(C.oscura(t), atteso, `correttore: ${t}`);
   }
-  // La parola dopo senza la forma di una password è il resto della frase.
+  // La parola dopo senza la forma di una password è il resto della frase; dopo una maiuscola il punto esclamativo è della
+  // password (#3353.1).
   assert.equal(P.oscura('la password è Mela! ricordatela'), `la password è ${S} ricordatela`);
   assert.equal(P.oscura('la password è Ciao! Come stai?'), `la password è ${S} Come stai?`);
+  assert.equal(P.oscura('la password è sbagliata! Riprova'), 'la password è sbagliata! Riprova');
 });
 
 test('la password spezzata da uno spazio non arriva al modello nemmeno a metà, dopo un saluto, un altro simbolo o un cambio', () => {

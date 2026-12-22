@@ -191,6 +191,63 @@
   // Un editor non ha un nome di modulo: lo fa il segno che il sito gli dà per ritrovarlo.
   const nomeDi = (el) => (eEditor(el) ? el.getAttribute('data-testid') || el.getAttribute('name') || '' : el.getAttribute('name') || '');
 
+  // Il testo che precede la casella, dal più vicino, salendo finché basta (#2378.1): fra più caselle con lo stesso nome
+  // dice a quale messaggio rispondeva. Mai il testo dei campi, dei pulsanti o di Filo.
+  const NON_CONTESTO = 'input, textarea, select, option, button, script, style, noscript, template, [data-sn-ui]';
+  function contestoDi(el) {
+    const pezzi = [];
+    let lettere = 0;
+    let ref = el;
+    for (let livello = 0; livello < 16 && lettere < R.CONTESTO_LETTERE; livello++) {
+      const su = ref.parentNode;
+      if (!su || su.nodeType === 9) break;
+      try {
+        const w = document.createTreeWalker(su, NodeFilter.SHOW_TEXT);
+        w.currentNode = ref;
+        for (let t = w.previousNode(), giri = 0; t && giri < 500 && lettere < R.CONTESTO_LETTERE; t = w.previousNode(), giri++) {
+          const p = t.parentElement;
+          const s = String(t.nodeValue || '').replace(/\s+/g, ' ').trim();
+          if (!s || !p || p.isContentEditable || p.closest(NON_CONTESTO)) continue;
+          pezzi.push(s);
+          lettere += s.replace(/[^\p{L}]/gu, '').length;
+        }
+      } catch (_) {}
+      ref = su.nodeType === 11 ? su.host : su;
+      if (!ref || ref === document.documentElement) break;
+    }
+    return pezzi.reverse().join(' ');
+  }
+
+  // Le caselle che la pagina aveva prima del primo gesto dell'utente, e dove stavano: una nata o spostata dopo può essere
+  // la risposta aperta sotto un messaggio, e il suo nome da solo non dice quale (#3377). Una foto sola, al primo gesto.
+  let nate = null;
+  function catena(el) {
+    const out = [];
+    for (let n = el.parentNode || el.host; n; n = n.parentNode || n.host) out.push(n);
+    return out;
+  }
+  function fotografa(e) {
+    if (nate || !e.isTrusted) return;
+    nate = new WeakMap();
+    for (const el of tuttiICampi(document)) nate.set(el, catena(el));
+  }
+  for (const tipo of ['pointerdown', 'keydown']) window.addEventListener(tipo, fotografa, true);
+  function aperta(el) {
+    if (!nate) return false;
+    const prima = nate.get(el);
+    const ora = catena(el);
+    return !prima || prima.length !== ora.length || prima.some((n, i) => n !== ora[i]);
+  }
+
+  // Quale nome della casella basta a riconoscerla, contate le altre della pagina.
+  function nomiDi(campi) {
+    return new Map(campi.map((x) => [x, { tag: tagDi(x), tipo: tipoDi(x), id: x.id || '', nome: nomeDi(x), etichetta: etichettaDi(x) }]));
+  }
+  function solaDi(el, nomi, nata) {
+    const mio = nomi.get(el);
+    return mio ? R.solaFra(mio, [...nomi.values()].filter((x) => x !== mio), nata) : '';
+  }
+
   function firmaDi(el) {
     const ed = eEditor(el);
     const tag = tagDi(el);
@@ -203,11 +260,22 @@
         if (ed ? eRadice(x) : tipoDi(x) === tipo) ordine++;
       }
     } catch (_) {}
-    return R.firmaPulita({ tag, tipo, id: el.id || '', nome: nomeDi(el), etichetta: etichettaDi(el), ordine });
+    return R.firmaPulita({
+      tag, tipo, id: el.id || '', nome: nomeDi(el), etichetta: etichettaDi(el), ordine, contesto: contestoDi(el),
+      sola: solaDi(el, nomiDi(tuttiICampi(document)), aperta(el)),
+    });
   }
 
-  // Due editor con la stessa chiave (i commenti di un elenco di post) non si distinguono: il testo non ci torna.
-  const chiaveEditor = (f) => (f ? `${f.id}|${f.nome}|${f.etichetta}` : '');
+  // Due editor uguali anche per il testo che hanno sopra non si distinguono: lì Filo non rimette niente.
+  function haGemello(el) {
+    const nomi = (x) => `${x.id || ''}|${nomeDi(x)}|${etichettaDi(x)}`;
+    const mio = nomi(el);
+    let sopra = null;
+    return tuttiICampi(document).some((x) => x !== el && eEditor(x) && nomi(x) === mio
+      && R.contestoPulito(contestoDi(x)) === (sopra ??= R.contestoPulito(contestoDi(el))));
+  }
+  const chiaveEditor = (f) => (f ? `${f.id}|${f.nome}|${f.etichetta}|${f.contesto || ''}` : '');
+  const paginaQui = () => R.chiavePagina(location.href);
 
   function bersaglio(e) {
     try {
@@ -224,10 +292,18 @@
   }
 
   function segue(el, ultimo, data = null) {
-    if (seguiti.has(el)) return seguiti.get(el);
+    const c = seguiti.get(el);
+    if (c) {
+      // Ricominciato da vuoto è un testo nuovo: in una chat, dopo l'invio, sopra ci sono altri messaggi.
+      if (typeof c.ultimo === 'string' && !/\S/.test(c.ultimo)) {
+        c.firma = firmaDi(el) || c.firma;
+        c.ultimo = null;
+      }
+      return c;
+    }
     const firma = data || firmaDi(el);
     if (!firma) return null;
-    const s = { firma, ultimo };
+    const s = { firma, ultimo, pagina: paginaQui() };
     seguiti.set(el, s);
     if (!controllo) controllo = setInterval(manda, CONTROLLO_MS);
     return s;
@@ -240,11 +316,17 @@
     const eraSospeso = sospeso;
     sospeso = false;
     const campi = [];
+    const qui = paginaQui();
     for (const [el, s] of seguiti) {
       if (!el.isConnected) { seguiti.delete(el); continue; }
       const v = valoreDi(el);
       if (v === s.ultimo) continue;
       s.ultimo = v;
+      // Svuotato da un cambio di conversazione (l'indirizzo è un altro): il testo resta alla sua, e qui non si toglie
+      // quello che la nuova ha già.
+      const altrove = s.pagina !== qui;
+      s.pagina = qui;
+      if (altrove && !/\S/.test(v)) continue;
       // Un numero di carta scritto in un campo qualunque lo diventa solo a metà: il campo si riguarda a ogni spedizione.
       let segreto = true;
       try { segreto = eEditor(el) ? Segreti.formaDiCarta(v) : Segreti.campoSegreto(el); } catch (_) {}
@@ -283,6 +365,13 @@
     clearTimeout(riposo);
     riposo = setTimeout(manda, RIPOSO_MS);
   }
+
+  // Un invio svuota la casella e molte chat, subito dopo, cambiano indirizzo: lo svuotamento si legge prima, o il testo
+  // inviato resterebbe sul disco della pagina di partenza e ci ricomparirebbe.
+  function dopoUnInvio(e) {
+    if (e.isTrusted && seguiti.size && (e.type === 'click' || e.key === 'Enter')) setTimeout(manda, 60);
+  }
+  for (const tipo of ['keydown', 'click']) window.addEventListener(tipo, dopoUnInvio, true);
 
   // Un editor scartato non si rimisura a ogni tasto: un documento ne riceve migliaia.
   const scartati = new WeakMap();
@@ -324,10 +413,6 @@
     }
     if (campi.length && segui) send({ fase: 'scrivi', campi });
   }
-  function onSubmit(e) {
-    const form = e.target;
-    setTimeout(() => { if (!e.defaultPrevented) partiti(form); }, 0);
-  }
   function onDatiModulo(e) { partiti(e.target); }
 
   // --- Il ritorno ---------------------------------------------------------------------------------------------------
@@ -336,8 +421,8 @@
   let osservatore = null;
   let fineAttesa = 0;
   let prossimo = null;
-  // Le chiavi degli editor salvati, contate una volta: due uguali non si sa a quale editor tornino.
-  const salvatiEditor = new Map();
+  // La pagina a cui appartengono i `rimasti`: una chat cambia conversazione senza ricaricare.
+  let letta = '';
 
   function tuttiICampi(radice, out = [], prof = 0) {
     try {
@@ -349,62 +434,103 @@
     return out;
   }
 
-  // Il testo rimesso deve contare per il sito come scritto (#2052), e per questo la regola del correttore prende il
-  // fuoco del campo. Mai a chi sta scrivendo altrove (#2052.1): uscire dal suo campo può chiuderlo o perdergli il
-  // cursore. Lì il testo si vede subito e conta come scritto al primo momento in cui nessuno scrive.
+  // Il testo rimesso deve contare per il sito come scritto (#2052): la regola del correttore prende il fuoco del campo.
+  // Lo prende subito solo se nessun elemento della pagina ce l'ha (#2052.4): chi scrive, o tiene aperto un menu, non lo
+  // perde. Altrimenti il testo si vede subito e conta come scritto al primo momento in cui il fuoco si può prestare.
   const daConfermare = new Map();
 
-  function scrivibile(a) {
-    if (!a || a === document.body || a === document.documentElement) return false;
-    if (a.isContentEditable || /^(TEXTAREA|SELECT|IFRAME|FRAME|OBJECT|EMBED)$/.test(a.tagName)) return true;
-    return a.tagName === 'INPUT' && !/^(button|submit|reset|checkbox|radio|image|file|range|color|hidden)$/i.test(a.type || '');
+  function libero() {
+    const a = document.activeElement;
+    return document.hasFocus() && (!a || a === document.body || a === document.documentElement);
   }
 
-  // Un altro riquadro col fuoco (o la finestra lasciata) non si vede da qui: vale come qualcuno che scrive.
-  function occupato(el) {
-    if (!document.hasFocus()) return true;
+  // Il fuoco si presta da nessuno, o da un elemento che non è un campo dove si scrive (la regola unica di
+  // src/shared/campoTesto.js); `forza` (il modulo che parte: chi scriveva ha finito) anche da un campo. Mai da un
+  // riquadro, da Filo o da un'ombra chiusa: lì dentro non si vede dove restituirlo.
+  function prestabile(forza) {
+    if (!forza && !document.hasFocus()) return false;
     const a = attivo();
-    return a !== el && !(a && el.contains(a)) && scrivibile(a);
+    if (!a || a === document.body || a === document.documentElement) return true;
+    if (/^(IFRAME|FRAME|OBJECT|EMBED)$/.test(a.tagName) || diFilo(a)) return false;
+    if (!a.hasAttribute('tabindex') && a.tabIndex < 0 && !a.isContentEditable) return false;
+    if (forza) return true;
+    const C = global.SN_CAMPO_TESTO;
+    return !!C && C.scriveQui(document) === false;
   }
 
-  function scriviNelCampo(el, valore) {
+  // Il prestito non si vede: i suoi eventi di fuoco si fermano qui, in cattura sulla finestra prima del sito, e
+  // scorrimento e selezione tornano com'erano. Un menu che si chiude quando perde il fuoco resta aperto.
+  let prestito = false;
+  // L'editor a cui il fuoco è prestato mentre Filo ci scrive: lui i suoi eventi li riceve, o il sito non prende il testo.
+  let prestatoA = null;
+  const dentro = (el, n) => !!n && !!n.nodeType && (n === el || el.contains(n));
+  for (const tipo of ['focus', 'blur', 'focusin', 'focusout']) {
+    window.addEventListener(tipo, (e) => {
+      if (prestito || (prestatoA && e.target !== window && !dentro(prestatoA, bersaglio(e)))) e.stopImmediatePropagation();
+    }, true);
+  }
+  function conPrestito(fai) {
     const prima = attivo();
-    const fuoco = !occupato(el);
+    const x = window.scrollX;
+    const y = window.scrollY;
+    let pezzo = null;
+    try {
+      const s = document.getSelection();
+      if (prima && prima.isContentEditable && s && s.rangeCount) pezzo = s.getRangeAt(0).cloneRange();
+    } catch (_) {}
+    prestito = true;
+    try {
+      fai();
+      const ora = attivo();
+      if (prima && prima !== document.body && prima !== document.documentElement && prima.isConnected) {
+        if (ora !== prima) { try { prima.focus({ preventScroll: true }); } catch (_) {} }
+        if (pezzo) { try { const s = document.getSelection(); s.removeAllRanges(); s.addRange(pezzo); } catch (_) {} }
+      } else if (ora && ora !== document.body) { try { ora.blur(); } catch (_) {} }
+    } finally { prestito = false; }
+    if (window.scrollX !== x || window.scrollY !== y) { try { window.scrollTo(x, y); } catch (_) {} }
+  }
+
+  // Vero se il campo ha ricevuto il testo; `presta` dice se il fuoco si può prendere per farlo contare come scritto.
+  function scriviNelCampo(el, valore, presta) {
+    const qui = attivo() === el;
+    let ok = false;
     rimettendo = true;
     try {
-      if (!global.SN_SPELLCHECK?.scriviNellaCasella?.(el, { start: 0, end: String(el.value || '').length }, valore, { fuoco })) return;
+      const scrivi = (fuoco) => { ok = !!global.SN_SPELLCHECK?.scriviNellaCasella?.(el, { start: 0, end: String(el.value || '').length }, valore, { fuoco }); };
+      if (qui) scrivi(true);
+      else if (presta) conPrestito(() => scrivi(true));
+      else scrivi(false);
+      if (!ok) return false;
       el.dispatchEvent(new Event('change', { bubbles: true }));
-      if (!fuoco) { daConfermare.set(el, valore); return; }
-      daConfermare.delete(el);
-      if (attivo() !== el || prima === el) return;
-      if (prima && prima.isConnected && prima !== document.body) { try { prima.focus({ preventScroll: true }); } catch (_) {} } else el.blur();
+      if (qui || presta) daConfermare.delete(el); else daConfermare.set(el, valore);
+      return true;
     } finally { rimettendo = false; }
   }
 
   // Si riscrive da vuoto: lo stesso testo sopra sé stesso per il browser non è una battuta. Un campo che l'utente ha
   // già toccato non serve: le sue battute hanno dato al sito il testo intero.
   let confermando = false;
-  function conferma() {
-    if (confermando) return;
+  function conferma(forza = false) {
+    if (confermando || prestito || prestatoA || !daConfermare.size || !prestabile(forza)) return;
     confermando = true;
-    try { confermaTutti(); } finally { confermando = false; }
+    try {
+      for (const [el, valore] of daConfermare) {
+        if (!el.isConnected || String(el.value || '') !== valore) { daConfermare.delete(el); continue; }
+        try { el.setRangeText('', 0, valore.length); } catch (_) { continue; }
+        scriviNelCampo(el, valore, true);
+        if (String(el.value || '') !== valore) { el.value = valore; daConfermare.delete(el); }
+      }
+    } finally { confermando = false; }
   }
-  function confermaTutti() {
-    for (const [el, valore] of daConfermare) {
-      if (!el.isConnected || String(el.value || '') !== valore) { daConfermare.delete(el); continue; }
-      if (occupato(el)) continue;
-      try { el.setRangeText('', 0, valore.length); } catch (_) { continue; }
-      scriviNelCampo(el, valore);
-      if (String(el.value || '') !== valore) { el.value = valore; daConfermare.delete(el); }
-    }
-  }
-  // Sul fuoco che arriva, subito: un clic su «Invia» lo dà al pulsante prima di partire.
-  document.addEventListener('focusin', () => { if (daConfermare.size) conferma(); }, true);
-  document.addEventListener('focusout', (e) => { if (daConfermare.size && !e.relatedTarget) setTimeout(conferma, 0); }, true);
-  window.addEventListener('focus', () => { if (daConfermare.size) setTimeout(conferma, 0); });
+  // Il fuoco che arriva su un pulsante (un clic su «Invia» lo dà prima di partire), quello che esce nel vuoto (un
+  // pulsante che il fuoco non lo prende), il ritorno alla finestra, e il modulo che parte da tastiera (#2052.4).
+  document.addEventListener('focusin', () => conferma(), true);
+  document.addEventListener('focusout', (e) => { if (!e.relatedTarget) conferma(); }, true);
+  window.addEventListener('focus', (e) => { if (e.target === window && daConfermare.size) setTimeout(() => conferma(), 0); });
 
   // --- Il ritorno negli editor (#2378.2) ----------------------------------------------------------------------------
-  // Editor → { valore, firma, voce, giri, dal }: abbinato, vuoto, in attesa che la bozza del sito arrivi prima.
+  // Editor → { valore, firma, voce, pagina, letto, giri, dal }: abbinato, vuoto, in attesa che la bozza del sito arrivi
+  // prima.
   const inAttesa = new Map();
   // Editor → { nostro, c, oss, fine }: scritto da Filo; una bozza del sito che arriva dopo lo toglie.
   const vegliati = new Map();
@@ -414,8 +540,10 @@
   let scrivendo = false;
   // L'ultimo tasto o clic dell'utente: una scrittura di Filo in corso si ferma, e il fuoco resta dove l'ha messo lui.
   let ultimaMano = 0;
-  const mano = (e) => { if (e.isTrusted) ultimaMano = Date.now(); };
+  let ultimaRotella = 0;
+  const mano = (e) => { if (e.isTrusted) { ultimaMano = Date.now(); prestatoA = null; } };
   for (const t of ['keydown', 'pointerdown', 'paste', 'drop', 'compositionstart']) window.addEventListener(t, mano, true);
+  window.addEventListener('wheel', () => { ultimaRotella = Date.now(); }, { capture: true, passive: true });
 
   const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -469,26 +597,65 @@
     return false;
   }
 
-  function lasciaFuoco(el, prima, dal) {
-    if (ultimaMano > dal) return;
-    const a = attivo();
-    if (a !== el && !(a && el.contains(a))) return;
-    if (prima && prima !== el && prima.isConnected && prima !== document.body) { try { prima.focus({ preventScroll: true }); } catch (_) {} } else el.blur();
+  // Il fuoco in prestito a un editor dura qualche decimo di secondo, perché l'editor risponde dopo: { prima, dal, … } dice
+  // cosa restituire. Restituito, chi aspettava (i campi da confermare) riprova.
+  function prendiFuoco(el) {
+    let pezzo = null;
+    try {
+      const s = document.getSelection();
+      if (s && s.rangeCount && !s.isCollapsed) pezzo = s.getRangeAt(0).cloneRange();
+    } catch (_) {}
+    prestatoA = el;
+    return { prima: attivo(), pezzo, x: window.scrollX, y: window.scrollY, dal: Date.now() };
+  }
+  function lasciaFuoco(el, f) {
+    try {
+      if (ultimaMano > f.dal || !dentro(el, attivo())) return;
+      if (dentro(el, f.prima)) return;
+      if (f.prima && f.prima.isConnected && f.prima !== document.body && f.prima !== document.documentElement) {
+        try { f.prima.focus({ preventScroll: true }); } catch (_) {}
+      } else el.blur();
+      if (f.pezzo) { try { const s = document.getSelection(); s.removeAllRanges(); s.addRange(f.pezzo); } catch (_) {} }
+      if (ultimaRotella < f.dal && (window.scrollX !== f.x || window.scrollY !== f.y)) window.scrollTo(f.x, f.y);
+    } finally {
+      prestatoA = null;
+      scrivendo = false;
+      conferma();
+      programmaEditor();
+    }
+  }
+
+  // Il fuoco è già lì, o si può prestare senza togliere niente a chi usa la pagina.
+  const scrivibileOra = (el) => document.hasFocus() && (dentro(el, attivo()) || prestabile(false));
+
+  // Un testo letto da un po' può essere stato tolto in Preferenze: si chiede di nuovo.
+  async function ancoraTenuto(c) {
+    if (Date.now() - c.letto < 5000) return true;
+    const r = await send({ fase: 'leggi' });
+    const v = r && Array.isArray(r.campi) && r.campi.find((x) => R.stessaFirma(x.firma, c.firma));
+    if (!v) return false;
+    c.valore = v.valore;
+    c.letto = Date.now();
+    return true;
   }
 
   async function scriviEditor(el, c) {
     scrivendo = true;
-    const prima = attivo();
-    const dal = Date.now();
+    if (!(await ancoraTenuto(c))) { scrivendo = false; programmaEditor(); return; }
+    if (!scrivibileOra(el) || c.pagina !== paginaQui()) { scrivendo = false; aspettaEditor(el, c); return; }
+    const f = prendiFuoco(el);
+    const { dal } = f;
     let scritto = false;
+    const smette = () => ultimaMano > dal || !el.isConnected || c.pagina !== paginaQui() || /\S/.test(testoEditor(el));
     try {
       for (const modo of [incolla, batti]) {
-        if (ultimaMano > dal || !el.isConnected || /\S/.test(testoEditor(el))) break;
+        if (smette()) break;
         rimettendo = true;
         try { el.focus({ preventScroll: true }); selezionaTutto(el); } catch (_) {} finally { rimettendo = false; }
         // La selezione arriva all'editor col suo evento, dopo.
         await pausa(40);
-        if (ultimaMano > dal || !el.isConnected || /\S/.test(testoEditor(el))) break;
+        // Una battuta va dove sta il fuoco: se la pagina l'ha spostato, finirebbe in un altro campo.
+        if (smette() || !dentro(el, attivo())) break;
         let preso = false;
         rimettendo = true;
         try { preso = modo(el, c.valore); scritto = true; } catch (_) {} finally { rimettendo = false; }
@@ -496,22 +663,24 @@
         for (let t = 0; t < (preso ? 400 : 150) && !/\S/.test(testoEditor(el)); t += 50) await pausa(50);
         if (/\S/.test(testoEditor(el))) break;
       }
-      lasciaFuoco(el, prima, dal);
-      const adesso = scritto && el.isConnected ? testoEditor(el) : '';
+      const adesso = el.isConnected ? testoEditor(el) : '';
+      if (!scritto) {
+        // Fermato prima di scrivere: da un clic o da un'altra conversazione si aspetta ancora, da un sito che si riprende
+        // il fuoco solo poche volte.
+        if (!/\S/.test(adesso) && (ultimaMano > dal || c.pagina !== paginaQui() || ++c.giri <= TENTATIVI)) aspettaEditor(el, c);
+        return;
+      }
       // Non l'ha preso: il testo resta sul disco per la prossima volta.
       if (!/\S/.test(adesso)) return;
       segue(el, adesso, c.firma);
       veglia(el, adesso, c);
-    } finally {
-      scrivendo = false;
-      programmaEditor();
-    }
+    } finally { lasciaFuoco(el, f); }
   }
 
   async function togliNostro(el, nostro) {
     scrivendo = true;
-    const prima = attivo();
-    const dal = Date.now();
+    const f = prendiFuoco(el);
+    const { dal } = f;
     try {
       let d = R.dopoIlSito(nostro, testoEditor(el));
       if (d.esito !== 'togli') return;
@@ -525,15 +694,11 @@
       rimettendo = true;
       try { const sel = selezioneDi(el); sel.removeAllRanges(); sel.addRange(r); } catch (_) {} finally { rimettendo = false; }
       await pausa(40);
-      if (ultimaMano > dal || !el.isConnected) return;
+      if (ultimaMano > dal || !el.isConnected || !dentro(el, attivo())) return;
       rimettendo = true;
       try { (el.ownerDocument || document).execCommand('delete', false); } catch (_) {} finally { rimettendo = false; }
       await pausa(100);
-    } finally {
-      lasciaFuoco(el, prima, dal);
-      scrivendo = false;
-      programmaEditor();
-    }
+    } finally { lasciaFuoco(el, f); }
   }
 
   function aspettaEditor(el, c) {
@@ -542,18 +707,14 @@
     programmaEditor();
   }
 
-  // Un editor sparito prima della scrittura (la pagina l'ha ridisegnato) torna fra i testi da rimettere.
+  // Un editor sparito prima della scrittura (la pagina l'ha ridisegnato), o passato a un'altra conversazione: il testo
+  // torna fra i rimasti, che prima di tornare si rileggono per la pagina di adesso.
   function ritorna(c) {
-    if (!segui || Date.now() >= fineAttesa) return;
+    if (!segui) return;
     rimasti.push(c.voce);
+    if (Date.now() >= fineAttesa) return;
     osserva();
     if (!prossimo) prossimo = setTimeout(rimetti, 150);
-  }
-
-  // Nel frattempo è comparso un altro editor uguale (un secondo commento aperto): non si sa più quale fosse.
-  function unico(el, chiave) {
-    for (const x of tuttiICampi(document)) if (x !== el && eEditor(x) && chiaveEditor(firmaDi(x)) === chiave) return false;
-    return true;
   }
 
   function veglia(el, nostro, c) {
@@ -608,32 +769,87 @@
     }
     const ora = Date.now();
     for (const [el, c] of [...inAttesa]) {
-      if (!el.isConnected) { inAttesa.delete(el); ritorna(c); continue; }
+      if (!el.isConnected || c.pagina !== paginaQui()) { inAttesa.delete(el); ritorna(c); continue; }
       // La bozza del sito, o l'utente, è arrivata prima: Filo non tocca niente.
       if (/\S/.test(testoEditor(el))) { inAttesa.delete(el); continue; }
-      if (scrivendo || ora - c.dal < ATTESA_EDITOR_MS || occupato(el)) continue;
+      if (scrivendo || ora - c.dal < ATTESA_EDITOR_MS || !scrivibileOra(el)) continue;
       inAttesa.delete(el);
-      if (!unico(el, c.chiave)) continue;
+      // Nel frattempo è comparso un altro editor uguale (un secondo commento aperto): non si sa più quale fosse.
+      if (haGemello(el)) { rimasti.push(c.voce); continue; }
       scriviEditor(el, c);
     }
     for (const [el, nostro] of [...daTogliere]) {
       if (!el.isConnected || R.dopoIlSito(nostro, testoEditor(el)).esito !== 'togli') { daTogliere.delete(el); continue; }
-      if (scrivendo || occupato(el)) continue;
+      if (scrivendo || !scrivibileOra(el)) continue;
       daTogliere.delete(el);
       togliNostro(el, nostro);
     }
     programmaEditor();
   }
 
-  function rimetti() {
+  function onSubmit(e) {
+    conferma(true);
+    const form = e.target;
+    setTimeout(() => { if (!e.defaultPrevented) partiti(form); }, 0);
+  }
+
+  // La casella nascosta finché non la si apre (la risposta a un messaggio) torna quando la si apre o ci si entra.
+  function suApertura(e) {
+    if (!rimasti.length || !e.isTrusted || prestito || prestatoA) return;
+    if (e.type === 'focusin') { rimetti(); return; }
+    if (!prossimo) prossimo = setTimeout(rimetti, 250);
+  }
+  document.addEventListener('focusin', suApertura, true);
+  document.addEventListener('click', suApertura, true);
+
+  // Un testo letto alla nascita può essere stato tolto in Preferenze mentre la casella era chiusa (#3377): prima di
+  // rimetterlo, e solo quando c'è una casella che lo aspetta, si chiede al main se c'è ancora. `subito`: letto adesso.
+  let chiedendo = false;
+  let ancora = false;
+  async function rimetti(subito) {
+    clearTimeout(prossimo);
     prossimo = null;
     if (!segui || !rimasti.length) { fermaAttesa(); return; }
+    if (chiedendo) { ancora = true; return; }
+    let fatti = abbinati();
+    if (!fatti.length) return;
+    if (subito !== true) {
+      chiedendo = true;
+      letta = paginaQui();
+      const r = await send({ fase: 'leggi' });
+      chiedendo = false;
+      if (!r) return;
+      if (r.segui === false) { smetti(); rimasti = []; fermaAttesa(); return; }
+      const vivi = Array.isArray(r.campi) ? r.campi : [];
+      rimasti = rimasti.map((x) => vivi.find((c) => R.stessaFirma(c.firma, x.firma))).filter(Boolean);
+      fatti = abbinati();
+    }
+    for (const { el, valore, da } of fatti) {
+      // Un editor aspetta vuoto un momento: la bozza del sito, se c'è, arriva prima e Filo non scrive.
+      if (eEditor(el)) {
+        aspettaEditor(el, { valore, firma: R.firmaPulita(rimasti[da].firma), voce: rimasti[da], pagina: letta, letto: Date.now(), giri: 0 });
+        continue;
+      }
+      scriviNelCampo(el, valore, libero());
+      // Il testo rimesso è ancora dell'utente: resta seguito con la firma con cui è stato tenuto, che così si aggiorna.
+      segue(el, String(el.value || ''), R.firmaPulita(rimasti[da].firma));
+    }
+    const usati = new Set(fatti.map((f) => f.da));
+    rimasti = rimasti.filter((_, i) => !usati.has(i));
+    if (!rimasti.length) fermaAttesa();
+    else if (ancora && !prossimo) prossimo = setTimeout(rimetti, 0);
+    ancora = false;
+  }
+
+  // Le caselle vuote della pagina con il testo che le aspetta: [{ el, valore, da }], `da` la posizione in `rimasti`.
+  function abbinati() {
     const presenti = [];
     const campi = [];
     // L'ordine si conta in un giro solo, per radice: un campo alla volta costerebbe un giro della pagina ciascuno.
     const contati = new Map();
-    const chiaviEditor = new Map();
-    for (const el of tuttiICampi(document)) {
+    const tutti = tuttiICampi(document);
+    let nomi = null;
+    for (const el of tutti) {
       const tag = tagDi(el);
       const tipo = tipoDi(el);
       let radice = null;
@@ -642,46 +858,35 @@
       contati.set(radice, perRadice);
       const ordine = perRadice.get(`${tag}|${tipo}`) || 0;
       perRadice.set(`${tag}|${tipo}`, ordine + 1);
-      const ed = tag === R.EDITOR;
+      if (seguiti.has(el) || inAttesa.has(el) || vegliati.has(el)) continue;
       const v = valoreDi(el);
-      const libero = !seguiti.has(el) && !inAttesa.has(el) && !vegliati.has(el) && (ed ? !/\S/.test(v) : v === '');
-      if (!ed && !libero) continue;
+      if (eEditor(el) ? /\S/.test(v) : v !== '') continue;
       const firma = R.firmaPulita({ tag, tipo, id: el.id || '', nome: nomeDi(el), etichetta: etichettaDi(el), ordine });
       if (!firma) continue;
-      if (ed) chiaviEditor.set(chiaveEditor(firma), (chiaviEditor.get(chiaveEditor(firma)) || 0) + 1);
-      if (!libero) continue;
+      // Contesto e gemelle costano un giro nella pagina: si calcolano solo se l'abbinamento li chiede.
+      let contesto = null;
+      let sola = null;
+      Object.defineProperty(firma, 'contesto', { enumerable: true, get: () => (contesto ??= R.contestoPulito(contestoDi(el))) });
+      Object.defineProperty(firma, 'sola', { enumerable: true, get: () => (sola ??= solaDi(el, (nomi ??= nomiDi(tutti)), false)) });
       presenti.push({ firma, indice: campi.length });
       campi.push(el);
     }
-    if (!presenti.length) return;
-    // Solo i campi abbinati passano il controllo intero (segreti, ricerca, aspetto): è il pezzo che costa.
-    const fatti = R.abbina(rimasti, presenti).filter((f) => {
-      const el = campi[f.indice];
-      if (!eEditor(el)) return idoneo(el);
-      return chiaviEditor.get(chiaveEditor(presenti[f.indice].firma)) === 1
-        && salvatiEditor.get(chiaveEditor(R.firmaPulita(rimasti[f.da].firma))) === 1 && idoneo(el);
-    });
-    for (const { indice, valore, da } of fatti) {
-      const el = campi[indice];
-      // Un editor aspetta vuoto un momento: la bozza del sito, se c'è, arriva prima e Filo non scrive.
-      if (eEditor(el)) {
-        aspettaEditor(el, { valore, firma: R.firmaPulita(rimasti[da].firma), chiave: chiaveEditor(presenti[indice].firma), voce: rimasti[da], giri: 0 });
-        continue;
-      }
-      scriviNelCampo(el, valore);
-      // Il testo rimesso è ancora dell'utente: resta seguito con la firma con cui è stato tenuto, che così si aggiorna.
-      segue(el, String(el.value || ''), R.firmaPulita(rimasti[da].firma));
-    }
-    const usati = new Set(fatti.map((f) => f.da));
-    rimasti = rimasti.filter((_, i) => !usati.has(i));
-    if (!rimasti.length) fermaAttesa();
+    // Solo i campi abbinati passano il controllo intero (segreti, ricerca, aspetto): è il pezzo che costa. Uno nascosto
+    // resta fra i rimasti, e torna quando lo si apre.
+    const uguali = (da) => {
+      const k = chiaveEditor(R.firmaPulita(rimasti[da].firma));
+      return rimasti.filter((x) => { const f = R.firmaPulita(x.firma); return f && f.tag === R.EDITOR && chiaveEditor(f) === k; }).length;
+    };
+    return R.abbina(rimasti, presenti).map(({ indice, valore, da }) => ({ el: campi[indice], valore, da }))
+      .filter((f) => idoneo(f.el) && (!eEditor(f.el) || (uguali(f.da) === 1 && !haGemello(f.el))));
   }
 
   function fermaAttesa() {
     if (osservatore) { try { osservatore.disconnect(); } catch (_) {} osservatore = null; }
-    rimasti = [];
   }
 
+  // Per un po' la pagina che si disegna (campi nuovi, caselle che si aprono) si guarda tutta; dopo restano il clic e il
+  // fuoco, che dicono quando l'utente apre una casella.
   function osserva() {
     if (osservatore) return;
     try {
@@ -689,23 +894,22 @@
         if (Date.now() > fineAttesa) { fermaAttesa(); return; }
         if (!prossimo) prossimo = setTimeout(rimetti, 150);
       });
-      osservatore.observe(document.documentElement, { childList: true, subtree: true });
+      osservatore.observe(document.documentElement, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden', 'open'],
+      });
     } catch (_) {}
     setTimeout(() => { if (Date.now() >= fineAttesa) fermaAttesa(); }, Math.max(0, fineAttesa - Date.now()) + 50);
   }
 
   async function nascita() {
+    letta = paginaQui();
     const r = await send({ fase: 'leggi' });
     if (!r || r.segui === false) { smetti(); return; }
     rimasti = (Array.isArray(r.campi) ? r.campi : []).filter((c) => c && c.firma && typeof c.valore === 'string' && c.valore);
     if (!rimasti.length) return;
-    for (const c of rimasti) {
-      const f = R.firmaPulita(c.firma);
-      if (f && f.tag === R.EDITOR) salvatiEditor.set(chiaveEditor(f), (salvatiEditor.get(chiaveEditor(f)) || 0) + 1);
-    }
     const parti = () => {
       fineAttesa = Date.now() + ATTESA_CAMPI_MS;
-      rimetti();
+      rimetti(true);
       if (rimasti.length) osserva();
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', parti, { once: true });

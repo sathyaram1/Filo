@@ -43,6 +43,7 @@
   <script src="filo://shared/filoMarkdown.js"></script>
   <script src="filo://shared/fontiCitate.js"></script>
   <script src="filo://shared/immaginiRisposta.js"></script>
+  <script src="filo://shared/rifiutoModello.js"></script>
   <script src="filo://shared/spiegazioni.js"></script>
   <script src="filo://shared/calcMarkers.js"></script>
   <script src="filo://shared/timeFormat.js"></script>
@@ -74,6 +75,7 @@
   <script src="filo://shared/sistema.js"></script>
   <script src="filo://shared/carteHome.js"></script>
   <script src="filo://shared/doppioTocco.js"></script>
+  <script src="filo://shared/campoTesto.js"></script>
   <script src="filo://shared/formaAvviso.js"></script>
   <script src="filo://shared/scaricamentiAvanzamento.js"></script>
   <!-- Il tasto microfono della chat: lo collega dashboard.js, prima che arrivino i content script. -->
@@ -145,9 +147,12 @@
 
   <!-- Le parti della home vanno PRIMA di dashboard.js: si registrano e restano ferme finché lui non le inizializza.
        Fra loro l'ordine non conta: nessuna tocca il DOM al caricamento. -->
+  <script src="filo://shared/actionLevels.js"></script> <!-- dice al filo dell'attesa se un'azione legge o esce (#1374) -->
+  <script src="filo://shared/gomitolo.js"></script>
   <script src="filo-attesa.js"></script>
   <script src="dashboard-attivita.js"></script>
   <script src="dashboard-cambi.js"></script>
+  <script src="dashboard-gomitolo.js"></script>
   <script src="dashboard-righe.js"></script>
   <script src="dashboard-coda.js"></script>
   <script src="dashboard-colonna.js"></script>

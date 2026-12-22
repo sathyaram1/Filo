@@ -647,9 +647,16 @@ lavoro che tocca anche il server confronta allo stesso modo la sua parte del ser
 dalla punta verificata a quella registrata dell'ultima spinta (`realign.shaVerificatoServer`):
 lì nessun file è di servizio, quindi la parte del server deve restare identica o portare
 la stessa modifica; senza una delle due punte vale `pieno`. Con `nessuno` il server
-scrive «verifica passata» sulle punte nuove (app e server) e il lavoro va al controllo
-di sicurezza; la decisione, coi file, va nel biglietto
-(`giroDopoRiallineamento`) e nelle note.
+scrive «verifica passata» sulle punte nuove (app e server); la decisione, coi file, va nel
+biglietto (`giroDopoRiallineamento`) e nelle note.
+
+*Il controllo di sicurezza dopo un giro `nessuno`.* A modifiche identiche (niente riscritto e
+niente in conflitto, per il server e per chi ha riallineato) vale quello di prima, se era
+passato o l'aveva saltato l'owner e se aveva letto quelle stesse modifiche (#2344, #2627): il
+lavoro va alla prova degli unit e al cancello. Con anche un solo file di servizio riscritto o
+in conflitto si rifà sul diff nuovo: `patchNotes.js` e `capabilities.js` sono codice che l'app
+esegue, e prima della fusione non li legge nessun altro. Per un lavoro non fidato è senza
+eccezioni (decisione dell'owner D-319): un'eccezione può valere solo per un lavoro fidato.
 
 ## 4. Tab dashboard (deriva SOLO da `status`)
 

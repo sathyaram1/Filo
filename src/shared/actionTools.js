@@ -60,7 +60,7 @@
     },
     IMPOSTA_ESTETICA: {
       via: ['impostazioni', 'aspetto'],
-      description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie.',
+      description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie. home.sfondo: n° allegato.',
       properties: { token: S(), valore: S() }, required: ['token', 'valore'],
     },
     PULSANTE_PREFERENZE: {
@@ -411,6 +411,11 @@
       description: 'blocca subito il computer.',
       properties: {}, required: [],
     },
+    PROGRAMMA_PREDEFINITO: {
+      via: ['computer', 'programma_predefinito'],
+      description: 'apre dove l\'utente sceglie Filo per aprire HTML, PDF e immagini col doppio clic.',
+      properties: {}, required: [],
+    },
     REGISTRA_SCHERMO: {
       via: ['computer', 'registra'],
       description: 'registra schermo, microfono e telecamera; ferma: la ferma.',
@@ -502,6 +507,12 @@
     RIMETTI_CHAT: {
       via: ['filo', 'rimetti_chat'],
       description: 'rimette una conversazione nascosta.',
+      properties: { id: S() }, required: ['id'],
+    },
+    // #3031 — lo stesso salto di «Vai a questo punto del filo» del campo di ricerca della home.
+    VAI_ALLA_CHAT: {
+      via: ['filo', 'vai'],
+      description: 'porta la home alla conversazione e la apre.',
       properties: { id: S() }, required: ['id'],
     },
     CANCELLA_PAGINE: {

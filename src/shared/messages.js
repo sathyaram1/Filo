@@ -178,15 +178,20 @@
     // la cifra è il movimento del server (0 = chiusa senza premio) e il conteggio
     // locale non si muove. La home mostra un popup e anima i crediti ricevuti.
     GET_FEEDBACK_REWARDS: 'get_feedback_rewards',
-    // Bacheca — voto funziona/non-funziona. Il main allega il SUO ID token (mai esposto al
-    // renderer). Premia UNA SOLA VOLTA per feedback per utente, anche se l'utente cambia idea.
+    // Bacheca — voto funziona/non-funziona. Vota chi ha il posto, con l'identità dell'installazione (l'owner con la
+    // sua, #1076); il token non arriva al renderer. { id, vote } → { ok, uid, votes } | { ok:false, code?, error }
+    // (`code:'portafoglio'`: manca il posto).
     BOARD_CAST_VOTE: 'board_cast_vote',
-    // Ritiro del voto. NON revoca il premio già dato (è un ritiro, non una penalità) ma
-    // rewardedVotes resta marcato, quindi un voto successivo non ripaga. { id } → { ok, votes }
+    // Ritiro del voto, con la stessa identità. { id } → { ok, votes }
     BOARD_CLEAR_VOTE: 'board_clear_vote',
-    // Riapertura a pagamento: crea un NUOVO feedback collegato (`parentId`) e scala crediti come
-    // anti-spam. `reopenRequests` sull'originale: portarlo fuori da «Risolti» resta al triage.
+    // «Ancora rotto?»: lo fa il server (callable `bachecaRiapri`, #1076), che crea il feedback collegato (`parentId`)
+    // e segna `reopenRequests.<uid>` sulla scheda insieme. L'owner riapre con la sua credenziale, firmando come lui
+    // (#953). { id, text } → { ok, feedbackId } | { ok:false, code?, error }.
     BOARD_REOPEN: 'board_reopen',
+    // BOARD_IDENTITA: con quale identità questa installazione vota e riapre, e
+    // se può farlo (#1076). La bacheca ci riconosce il proprio voto. Solo da Filo.
+    // { } → { ok, uid|null, portafoglio?, motivo? } (senza accesso Google niente `portafoglio`).
+    BOARD_IDENTITA: 'board_identita',
     // #986 — la copia locale delle segnalazioni mandate da questo computer. Testi scritti dall'utente: solo dalle
     // superfici di Filo (soloFilo), mai da un sito. {} → { ok, voci } (in incognito { ok, voci: [], incognito: true })
     SEGNALAZIONI_MIE_LIST: 'segnalazioni_mie_list',
@@ -347,6 +352,9 @@
     // { leggera? } → { ok, dataUrl? } (leggera: JPEG ai pixel che si vedono); { perModello } → JPEG leggero coperto, o
     // { code: 'coperture', motivo }; { copiaPerModello } → { dataUrl, perModello: PNG coperta o null }.
     CAPTURE_VISIBLE_TAB: 'capture_visible_tab',
+    // Il contagocce su tutto lo schermo, o sulla pagina che chiede quando lo schermo non si fotografa (src/main/contagocce.js).
+    // → { ok, hex ('' = rinuncia), nota? } | { ok: false, code }.
+    CONTAGOCCE: 'contagocce',
     // "Salva immagine come…" dal menu contestuale. Instradato dal main
     // (session download + will-download) perché l'attributo `download` di un
     // <a> lato pagina è onorato da Chromium SOLO per URL same-origin/blob:/
@@ -581,6 +589,7 @@
     // Una foto da ritoccare (#2347): dal tasto destro di un'immagine, dopo la scelta nel menu, si apre nella pagina delle foto.
     FOTO_APRI: 'foto_apri',                         // { dataUrl, nome } → { ok, gettone } | { ok: false, frase }
     FOTO_LEGGI: 'foto_leggi',                       // solo pagine di Filo: { gettone } → { ok, dataUrl, nome }
+    SFONDO_HOME_IMPOSTA: 'sfondo_home_imposta',     // solo pagine di Filo (#2649): { dataUrl } → { ok } | { ok: false, frase }
     TOGGLE_FULLSCREEN: 'toggle_fullscreen',
     EXIT_FULLSCREEN: 'exit_fullscreen',             // idempotente (Esc)
     FULLSCREEN_CHANGED: 'fullscreen_changed',       // broadcast → { fullscreen: bool }
@@ -1035,7 +1044,8 @@
     // Aperti alle pagine web di proposito: li chiede il content script di ogni frame, e non portano dati dell'utente.
     // `clicVero` dice se questo frame può chiedere il clic vero: il frame principale di una scheda su YouTube, o il
     // lettore di YouTube incorporato (lì il clic parte quando ogni frame sopra di lui ha confermato il punto).
-    AD_SKIP_CONFIG: 'ad_skip_config',               // {} → { ok, enabled, clicVero }
+    // `veloce` è il selettore del lettore in pubblicità, da mandare avanti veloce: solo su YouTube, altrove vuoto.
+    AD_SKIP_CONFIG: 'ad_skip_config',               // {} → { ok, enabled, clicVero, veloce }
     // Il «Salta» premuto dal main con un clic vero nel punto dato (px CSS del frame); il main ricontrolla
     // interruttore, frame e sito, e ne dà uno ogni 800 ms per scheda. Dal lettore incorporato porta anche il suo tag.
     AD_SKIP_CLICK: 'ad_skip_click',                 // { x, y, tag? } → { ok, code? }
@@ -1061,8 +1071,11 @@
     // parla, mai dal messaggio. `segui:false` = qui non si conserva niente. `valore` vuoto toglie il campo.
     // 'sospeso': testo scritto e non ancora spedito, la chiusura della scheda lo aspetta; 'ce': c'è testo per questo frame?
     TESTO_CAMPI: 'testo_campi',                     // { fase:'leggi' } → { ok, segui, campi:[{ firma, valore }] } | { fase:'scrivi', campi:[{ firma, valore }] } → { ok, segui, troppo } | { fase:'sospeso' } → { ok, segui } | { fase:'ce' } → { ok, ce }
-    // Dalle Preferenze (solo Filo): quanti testi ci sono, e via tutti.
+    // Dalle Preferenze (solo Filo): quanti testi ci sono, quali, via uno (e il suo annullo) o tutti.
     TESTO_CAMPI_STATO: 'testo_campi_stato',         // {} → { ok, pagine, campi }
+    TESTO_CAMPI_ELENCO: 'testo_campi_elenco',       // {} → { ok, pagine, campi, testi: [{ pagina, firma, valore, t }] }
+    TESTO_CAMPI_TOGLI: 'testo_campi_togli',         // { pagina, firma } → { ok, tolto, pagine, campi }
+    TESTO_CAMPI_RIMETTI: 'testo_campi_rimetti',     // { pagina, firma, valore } → { ok, rimesso, pagine, campi }
     TESTO_CAMPI_CANCELLA: 'testo_campi_cancella',   // {} → { ok, pagine, campi }
 
     // === Il menu che un sito si disegna da sé (#975, src/preload/menu-del-sito.js) ===
@@ -1287,8 +1300,11 @@
     // Quanto costa e quanto fa aspettare una soglia di compattazione: { soglia }. Risposta: { ok, testo } (la frase
     // accanto al campo). Solo pagine filo://.
     FILO_STIMA_SOGLIA: 'filo_stima_soglia',
-    // Dov'è un evento del filo, per saltarci dalla home (#872): { id }. Risposta: { ok, dove: { tipo, chat, i, ts, app } | null }.
+    // Dov'è un evento del filo o una conversazione, per saltarci dalla home (#872, #3031): { id }. Risposta:
+    // { ok, dove: { tipo: 'messaggio' | 'chat' | 'pagina', chat, i, ts, app } | null }.
     FILO_DOVE: 'filo_dove',
+    // Main → la sola home che ha chiesto filo(vai) (#3031): { chat, i, app, ts }, come FILO_DOVE. La home ci va e apre.
+    FILO_VAI_A: 'filo_vai_a',
     // Main → sole pagine filo://: la memoria è cambiata. Porta { moduli, lezioni }
     // come FILO_MEMORY_VIEW, così chi la mostra non la richiede.
     FILO_MEMORY_CHANGED: 'filo_memory_changed',

@@ -298,10 +298,35 @@
   // Scade perché gli host di un modello cambiano, e uno nuovo che regge il ragionamento va ritrovato.
   const REASONING_REFUSED_MS = 60 * 60 * 1000;
   const reasoningRefused = new Map();
-  function forgetReasoningRefusals() { reasoningRefused.clear(); }
+  function forgetReasoningRefusals() { reasoningRefused.clear(); ragionaSempre.clear(); }
+
+  // Un modello che non lascia spegnere il ragionamento (#3445): «spento» diventa lo sforzo più basso, senza errore.
+  // Si ricorda fino al riavvio, senza scadenza: lo sforzo basso al posto dello spento costa poco, e le pagine lo mostrano.
+  const SFORZO_MINIMO = Object.freeze({ effort: 'low' });
+  const ragionaSempre = new Set();
+  function modelliCheRagionanoSempre() { return [...ragionaSempre]; }
+  const chiedeSpento = (body) => !!(body.reasoning && body.reasoning.enabled === false);
 
   // `body` arriva senza `provider`: il blocco dipende dalla chiave con cui ogni invio parte (#962).
   async function postChat(body, apiKey, signal, routing) {
+    if (chiedeSpento(body) && ragionaSempre.has(body.model)) return postChatConRagionamento({ ...body, reasoning: SFORZO_MINIMO }, apiKey, signal, routing);
+    const first = await postChatConRagionamento(body, apiKey, signal, routing);
+    if (first.res.ok || !chiedeSpento(body) || (signal && signal.aborted)) return first;
+    const detail = await first.res.clone().text().catch(() => '');
+    const CE = global.SN_CHAT_ERRORS;
+    if (!(CE && typeof CE.spegnimentoRifiutato === 'function' && CE.spegnimentoRifiutato(first.res.status, detail))) return first;
+    const second = await postChatConRagionamento({ ...body, reasoning: SFORZO_MINIMO }, first.keyUsed || apiKey, signal, routing);
+    // Il contatore del ragionamento cambiato (#1464): una richiesta in più.
+    second.ragionamentoTolto = true;
+    if (second.res.ok) ragionaSempre.add(body.model);
+    if (!second.keyFallback && first.keyFallback) {
+      second.keyFallback = first.keyFallback;
+      try { second.res.keyFallback = first.keyFallback; } catch (_) {}
+    }
+    return second;
+  }
+
+  async function postChatConRagionamento(body, apiKey, signal, routing) {
     const tools = !!body.tools;
     const send = (b, key) => fetchWithKey(ENDPOINT, key, (k, { own, tetto } = {}) => ({
       method: 'POST', headers: buildHeaders(k), body: payloadFor(tetto ? { ...b, max_tokens: tetto } : b, routing, b.model, own, { tools }), signal,
@@ -914,6 +939,15 @@
     if (!err.code && [400, 415, 422].includes(res.status) && ingressoDi(errText)) err.code = 'INGRESSO_NON_LETTO';
     if (err.code === 'INGRESSO_NON_LETTO') err.ingresso = ingressoDi(errText);
     produttoreNonRisponde(err, model, errText);
+    // Credito finito detto con un 400, parametro rifiutato, altro 4xx (#3444): sul testo intero, non sui 300 caratteri.
+    const CE = global.SN_CHAT_ERRORS;
+    const rifiuto = !err.code && CE && typeof CE.rifiutoDelFornitore === 'function' ? CE.rifiutoDelFornitore(res.status, errText) : '';
+    if (rifiuto) err.code = rifiuto;
+    // La riga del servizio va nella diagnosi dei feedback anche quando chi la riceve non la scrive nei log.
+    try {
+      const D = global.SN_FEEDBACK_DIAGNOSI;
+      if (D && typeof D.erroreDelPrincipale === 'function') { D.erroreDelPrincipale(err.message); err.inDiagnosi = true; }
+    } catch (_) {}
     return err;
   }
 
@@ -1348,7 +1382,7 @@
   global.SN_PROVIDER_OPENROUTER = {
     listModels, complete, streamComplete, reasoningField, providerBlock, extractServedBy,
     cachedPromptTokens, cacheDetta, reasoningTokensOf, cacheWriteTokens, conPuntiDiCache, vuoleCacheEsplicita, synthesizeSpeech, transcribe, embed, decisions, lookupServedBy, keyInfo, fetchWithKey,
-    modelHosts, forgetModelHosts, hostVerdict, forgetReasoningRefusals, zdrApplies, zdrHostsOf,
+    modelHosts, forgetModelHosts, hostVerdict, forgetReasoningRefusals, modelliCheRagionanoSempre, zdrApplies, zdrHostsOf,
     createToolCallAccumulator, createReasoningDetailsAccumulator, toolsFields, maxTokensField, attesaChiesta, httpError,
     ENDPOINT, MODELS_ENDPOINT, SPEECH_ENDPOINT, TRANSCRIPTIONS_ENDPOINT, EMBEDDINGS_ENDPOINT, DECISIONS_ENDPOINT,
     GENERATION_ENDPOINT, AUTH_KEY_ENDPOINT, CREDITS_ENDPOINT, ZDR_ENDPOINT,

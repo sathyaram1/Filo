@@ -129,6 +129,31 @@ const funzioni = {
   startsWith: ([a, b]) => String(a ?? '').toLowerCase().startsWith(String(b ?? '').toLowerCase()),
 };
 
+/** Il testo senza i commenti, che raccontano: restano solo le righe di comando e configurazione. */
+export const senzaCommenti = (s) => s.split(/\r?\n/).filter((r) => !/^\s*#/.test(r)).join('\n');
+
+/** I passi di un lavoro (o di un workflow intero): nome, corpo e id. */
+export const passi = (testoJob) => testoJob.split(/^ {6}- name: /m).slice(1).map((corpo) => ({
+  nome: corpo.split('\n')[0].trim(),
+  corpo,
+  id: (corpo.match(/^ {8}id: (\S+)$/m) || [])[1] || '',
+}));
+
+/**
+ * Il posto di scripts/build-alarm.mjs in un passo fatto girare: lanciato scrive in `allarme.json` cosa avrebbe spedito,
+ * importato (da rossi-unit) dà quello che dà il vero, che va messo accanto come `build-alarm-vero.mjs`.
+ */
+export const ALLARME_FINTO = [
+  "import { writeFileSync } from 'node:fs';",
+  "import { resolve } from 'node:path';",
+  "import { fileURLToPath } from 'node:url';",
+  "export * from './build-alarm-vero.mjs';",
+  'if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {',
+  "  writeFileSync(new URL('../allarme.json', import.meta.url), JSON.stringify(process.argv.slice(2)));",
+  '  process.exit(Number(process.env.INVIO_ESITO || 0));',
+  '}',
+].join('\n');
+
 /** Il corpo di `run: |` di un passo (il testo dopo `- name:`), senza il rientro di dieci spazi. */
 export function scriptDelPasso(corpo) {
   const righe = String(corpo).split('\n');

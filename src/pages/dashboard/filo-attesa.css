@@ -25,10 +25,21 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* Tutti i nodi uguali: un puntino pieno, senza alone. La presa più larga è solo per il mouse. */
+/* Il cappio che si stringe chiude in un puntino pieno, senza alone; un nodo di tipo noto lo cambia col suo segno.
+   La presa più larga è solo per il mouse. */
 .dash-activity-nodo { fill: var(--dash-accent); }
 .dash-activity-nodo-presa { fill: transparent; pointer-events: all; cursor: pointer; }
 .dash-activity[data-filo="gomitolo"] .dash-activity-nodo-presa { pointer-events: none; }
+/* Il segno del tipo (#1374): ricciolo, fiocco, fili annodati. Guaina e copertura hanno il colore della carta della chat:
+   così un tratto passa sopra l'altro senza spezzare il filo. Il fiocco si tira: lo dice il cursore. */
+.dash-activity-segno { pointer-events: none; }
+.dash-segno-g { fill: none; stroke: var(--dash-filo-segno, var(--dash-accent)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.dash-segno-p { fill: var(--dash-filo-segno, var(--dash-accent)); }
+.dash-segno-guaina { fill: none; stroke: var(--dash-paper); stroke-width: 3.4; stroke-linecap: round; }
+.dash-segno-copri { fill: var(--dash-paper); }
+.dash-segno-sciolto { fill: none; stroke: var(--dash-ink-mute); stroke-width: 1.2; stroke-linecap: round; }
+.dash-activity-nodo-presa[data-tipo="fiocco"] { cursor: grab; }
+.dash-activity-nodo-presa[data-tipo="fiocco"]:active { cursor: grabbing; }
 
 /* Il gomitolo: una riga sola, il riassunto e la durata. La presa comprende il gomitolo a sinistra. */
 .dash-activity-head {
@@ -55,6 +66,8 @@
 .dash-activity[data-testa] .dash-activity-head { max-height: 26px; opacity: 1; }
 .dash-activity[data-filo="gomitolo"] .dash-activity-head { padding-left: calc(26px + var(--dash-gomitolo-spazio, 0px)); }
 .dash-activity-head:hover { color: var(--dash-ink-soft); }
+/* Il gomitolo preso per portarlo altrove (#1394): resta al suo posto, più tenue, finché non lo si lascia. */
+.dash-activity-head.dash-gomitolo-preso { opacity: 0.5; }
 .dash-activity-label {
   min-width: 0;
   line-height: 24px;

@@ -397,7 +397,7 @@ function copieFra(root, file) {
   return trovate;
 }
 
-const elencoGit = (root, args) => execFileSync('git', [...args, '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+const elencoGit = (root, args) => execFileSync('git', [...args, '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true })
   .split('\0').filter(Boolean);
 
 /** I file tracciati da git in `root` che sono copie di dati del server, fuori dalla cartella dei dati finti. */
@@ -410,7 +410,7 @@ export function copieInScena(root) {
   return copieFra(root, elencoGit(root, ['diff', '--cached', '--name-only', '--diff-filter=ACMR']));
 }
 
-const gitTesto = (root, args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+const gitTesto = (root, args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
 
 /**
  * Le copie nei commit che spedire `rif` porterebbe su origin (quelli che nessun ramo di origin conosce),
@@ -430,7 +430,7 @@ export function copieDaSpedire(root, rif = 'HEAD', { giaLa = ['--remotes=origin'
       if (!file || file.startsWith(CARTELLA_FINTI)) continue;
       const blob = meta[3];
       if (!lette.has(blob)) {
-        const byte = execFileSync('git', ['cat-file', 'blob', blob], { cwd: root, maxBuffer: 1024 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+        const byte = execFileSync('git', ['cat-file', 'blob', blob], { cwd: root, maxBuffer: 1024 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
         lette.set(blob, motivoContenuto(file, byte));
       }
       if (lette.get(blob)) trovate.push({ commit: c, file, motivo: lette.get(blob) });
@@ -461,7 +461,7 @@ export function spedibileSenzaCopie(root, { nome = 'claude-local', email = 'clau
     // Solo i file che in cima sono ancora copie tornano come alla base: uno corretto dopo resta com'è adesso.
     const restano = file.filter((f) => {
       try {
-        return motivoContenuto(f, execFileSync('git', ['show', `${testa}:${f}`], { cwd: root, maxBuffer: 1024 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }));
+        return motivoContenuto(f, execFileSync('git', ['show', `${testa}:${f}`], { cwd: root, maxBuffer: 1024 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }));
       } catch (_) { return false; }
     });
     if (restano.length) g(['reset', '-q', base, '--', ...restano]);

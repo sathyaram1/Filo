@@ -205,7 +205,8 @@ test('nel riquadro il menu sul collegamento porta le azioni del collegamento', a
   const menu = menuDi(frame).locator('.sn-menu');
   await expect(menu).toBeVisible();
   const txt = (await menu.textContent()) || '';
-  expect(txt).toContain('Copia URL');
+  // L'indirizzo del collegamento si prende con Condividi (#3069.5).
+  expect(txt).toContain('Condividi link');
   // "Apri in nuova tab" è la voce cardine del menu su un collegamento.
   expect(txt.toLowerCase()).toContain('apri in nuova tab');
 });

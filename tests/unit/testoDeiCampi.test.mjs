@@ -23,7 +23,10 @@ test('la pagina si ritrova senza ancora; fuori dal web non c\'è pagina', () => 
 
 test('la firma descrive solo i campi di testo libero', () => {
   assert.deepEqual(R.firmaPulita({ tag: 'INPUT', id: 'a', nome: 'n', etichetta: 'Nome', ordine: 2 }),
-    { tag: 'input', tipo: 'text', id: 'a', nome: 'n', etichetta: 'Nome', ordine: 2 });
+    { tag: 'input', tipo: 'text', id: 'a', nome: 'n', etichetta: 'Nome', ordine: 2, contesto: '' });
+  // Il contesto perde cifre, maiuscole e spazi doppi, e tiene la parte più vicina alla casella.
+  assert.equal(R.firmaPulita({ tag: 'textarea', contesto: 'Carla  · 3 min fa\nIo porto il DOLCE' }).contesto, 'carla · min fa io porto il dolce');
+  assert.equal(R.firmaPulita({ tag: 'textarea', contesto: `${'a'.repeat(500)}fine` }).contesto.slice(-4), 'fine');
   assert.equal(R.firmaPulita({ tag: 'textarea', tipo: 'qualunque' }).tipo, '');
   for (const tipo of ['password', 'date', 'checkbox', 'hidden', 'file', 'color']) assert.equal(R.firmaPulita({ tag: 'input', tipo }), null, tipo);
   assert.equal(R.firmaPulita({ tag: 'div' }), null);
@@ -90,6 +93,76 @@ test('un campo senza id, nome ed etichetta torna solo se di quel tipo ce n\'è u
   // Un tipo diverso non si scambia.
   assert.deepEqual(R.abbina(uno, [{ indice: 1, firma: firma({ tag: 'input', ordine: 0 }) }]), []);
   assert.deepEqual(R.abbina(null, null), []);
+});
+
+// #2378.1 — tre caselle «rispondi» uguali, una per messaggio: il testo torna in quella del messaggio a cui rispondeva.
+test('fra caselle con lo stesso nome il testo torna in quella del suo messaggio, o al suo posto; mai in un\'altra', () => {
+  const risposta = (ordine, contesto) => firma({ nome: 'risposta', ordine, contesto });
+  const presenti = [
+    { indice: 0, firma: risposta(0, 'Anna: ci vediamo alle otto davanti al cinema?') },
+    { indice: 1, firma: risposta(1, 'Bruno: io arrivo un po\' dopo, ho la riunione') },
+    { indice: 2, firma: risposta(2, 'Carla: porto io il dolce, qualcuno è allergico?') },
+  ];
+  const aCarla = [{ firma: risposta(2, 'Carla: porto io il dolce, qualcuno è allergico?'), valore: 'nessuno, grazie!' }];
+  assert.deepEqual(R.abbina(aCarla, presenti).map((f) => f.indice), [2]);
+  // Un messaggio nuovo in cima sposta tutti: vince il contesto, non il posto.
+  const spostati = [{ indice: 9, firma: risposta(0, 'Dario: novità per stasera') }, ...presenti.map((p) => ({ ...p, firma: { ...p.firma, ordine: p.firma.ordine + 1 } }))];
+  assert.deepEqual(R.abbina(aCarla, spostati).map((f) => f.indice), [2]);
+  // Le cifre cambiate («3 minuti fa» → «5 minuti fa») non contano.
+  const conOra = [{ firma: risposta(2, 'Carla · 3 minuti fa · porto io il dolce'), valore: 'x' }];
+  assert.deepEqual(R.abbina(conOra, [{ indice: 4, firma: risposta(0, 'Anna · 5 minuti fa · ci vediamo?') }, { indice: 5, firma: risposta(1, 'Carla · 5 minuti fa · porto io il dolce') }])
+    .map((f) => f.indice), [5]);
+  // Senza contesto (un testo tenuto prima) vale il posto.
+  assert.deepEqual(R.abbina([{ firma: risposta(1, ''), valore: 'x' }], presenti).map((f) => f.indice), [1]);
+  // La casella di Carla non c'è più, le altre sì: il testo aspetta invece di finire ad Anna.
+  assert.deepEqual(R.abbina(aCarla, presenti.slice(0, 2)), []);
+  // Nemmeno se in quel momento la casella è una sola: nasce al clic su «Rispondi», una alla volta (#3377).
+  assert.deepEqual(R.abbina(aCarla, presenti.slice(0, 1)), []);
+  assert.deepEqual(R.abbina(aCarla, [{ indice: 0, firma: risposta(0, '') }]), []);
+  // Il nome che basta da solo, prima e adesso (la chat con un messaggio nuovo sopra la casella): torna lo stesso.
+  const chat = (contesto, sola) => firma({ nome: 'msg', contesto, sola });
+  const ieri = [{ firma: chat('ultimo messaggio di ieri sera', 'n'), valore: 'x' }];
+  assert.deepEqual(R.abbina(ieri, [{ indice: 3, firma: chat('tutt\'altro arrivato adesso nella chat', 'n') }]).map((f) => f.indice), [3]);
+  assert.deepEqual(R.abbina(ieri, [{ indice: 3, firma: chat('tutt\'altro arrivato adesso nella chat', '') }]), []);
+});
+
+test('fra due testi per lo stesso posto torna l\'ultimo scritto, e il contesto uguale vince su quello simile', () => {
+  const f = (contesto) => firma({ nome: 'risposta', contesto, sola: '' });
+  const prima = { firma: f('carla adesso porto io il dolce va bene'), valore: 'prima', t: 1 };
+  const seconda = { firma: f('carla un minuto fa porto io il dolce va bene'), valore: 'seconda', t: 2 };
+  for (const salvati of [[prima, seconda], [seconda, prima]]) {
+    assert.deepEqual(R.abbina(salvati, [{ indice: 0, firma: seconda.firma }]).map((x) => x.valore), ['seconda']);
+    assert.deepEqual(R.abbina(salvati, [{ indice: 0, firma: f('carla poco fa porto io il dolce va bene') }]).map((x) => x.valore), ['seconda']);
+  }
+  // Il campo che si riconosce da solo resta uno: il testo nuovo prende il posto del vecchio anche se intorno è cambiato.
+  const chat = (contesto, ordine) => firma({ nome: 'msg', contesto, ordine, sola: 'n' });
+  const p = R.aggiorna(R.aggiorna(null, chat('ieri', 0), 'uno', 1), chat('tutt\'altro', 1), 'due', 2);
+  assert.deepEqual(p.campi.map((c) => c.valore), ['due']);
+});
+
+test('il nome basta da solo se nessun\'altra casella ce l\'ha, nemmeno con un altro numero, e se non è nata a un clic', () => {
+  const c = (x) => ({ tag: 'textarea', tipo: '', id: '', nome: '', etichetta: '', ...x });
+  assert.equal(R.solaFra(c({ id: 'msg', nome: 'messaggio' }), [c({ nome: 'altro' })], false), 'in');
+  assert.equal(R.solaFra(c({ id: 'risposta-2', nome: 'risposta' }), [c({ id: 'risposta-0', nome: 'risposta' })], false), '');
+  assert.equal(R.solaFra(c({ id: 'risposta-83921', nome: 'risposta' }), [c({ id: 'risposta-83920', nome: 'risposta' })], false), 'i');
+  // Nata a un clic: vale solo un numero che è di quel messaggio.
+  assert.equal(R.solaFra(c({ id: 'casella', nome: 'risposta', etichetta: 'Rispondi' }), [], true), '');
+  assert.equal(R.solaFra(c({ id: 'risposta-83921', nome: 'risposta' }), [], true), 'i');
+  // Senza nomi: da sola è riconoscibile, con una gemella o aperta da un clic no.
+  assert.equal(R.solaFra(c({}), [c({ tag: 'input', tipo: 'text' })], false), 'a');
+  assert.equal(R.solaFra(c({}), [c({})], false), '');
+  assert.equal(R.solaFra(c({}), [], true), '');
+});
+
+test('il contesto si calcola solo se l\'abbinamento lo chiede', () => {
+  let letti = 0;
+  const pigro = (x) => {
+    const f = firma(x);
+    Object.defineProperty(f, 'contesto', { enumerable: true, get: () => { letti++; return ''; } });
+    return f;
+  };
+  R.abbina([{ firma: firma({ id: 'unico' }), valore: 'x' }], [{ indice: 0, firma: pigro({ id: 'unico' }) }, { indice: 1, firma: pigro({ nome: 'altro' }) }]);
+  assert.equal(letti, 0);
 });
 
 test('scaduto, vuoto o oltre il tetto non resta; il resto sì, per quanto sia', () => {
@@ -233,6 +306,60 @@ test('niente da incognito, sessioni che non restano, pagine delicate, siti dove 
   assert.equal((await scrivi(mittente('https://mail.google.com/'), [campo('x')])).segui, true);
   impostazioni = { security: { privacy: { sitiAnticipo: ['mio-sito.it'] }, pagineDelicate: { siti: ['mio-sito.it'] } } };
   assert.equal((await scrivi(mittente('https://mio-sito.it/'), [campo('x')])).segui, false);
+});
+
+// #2378.1 — un riquadro incorporato da un altro sito (una chat d'assistenza) vale quanto la pagina che lo ospita.
+test('il riquadro di un altro sito dentro una pagina delicata o un sito spento non tiene niente; dentro una pagina qualunque sì', async () => {
+  Testo._test.usaFile(join(cartella, 'riquadri.json'));
+  const nelRiquadro = (sopra, dentro) => ({ ...mittente(sopra), frame: { url: dentro } });
+  const chat = 'https://assistenza-chat.example/widget';
+  const casi = [
+    [{}, 'https://www.intesasanpaolo.com/conto'],
+    [{}, 'https://mail.google.com/mail/u/0/'],
+    [{ security: { pagineDelicate: { siti: ['mio-negozio.it'] } } }, 'https://mio-negozio.it/ordini'],
+    [{ blocklist: ['mio-negozio.it'] }, 'https://www.mio-negozio.it/ordini'],
+  ];
+  for (const [s, sopra] of casi) {
+    impostazioni = s;
+    assert.deepEqual(await scrivi(nelRiquadro(sopra, chat), [campo('il mio numero di conto è…')]), { ok: true, segui: false }, sopra);
+    assert.equal((await leggi(nelRiquadro(sopra, chat))).segui, false);
+  }
+  impostazioni = {};
+  assert.deepEqual(await Testo.stato(), { ok: true, pagine: 0, campi: 0 });
+  assert.equal((await scrivi(nelRiquadro('https://blog.esempio.it/post', chat), [campo('domanda')])).segui, true);
+  assert.deepEqual(await Testo.stato(), { ok: true, pagine: 1, campi: 1 });
+});
+
+test('l\'elenco mostra ogni testo con la sua pagina; se ne toglie uno, e il suo annullo lo rimette', async () => {
+  impostazioni = {};
+  const f = join(cartella, 'elenco.json');
+  Testo._test.usaFile(f);
+  await scrivi(mittente('https://uno.it/a'), [campo('primo')]);
+  await new Promise((r) => setTimeout(r, 5));
+  await scrivi(mittente('https://due.it/b'), [campo('secondo'), campo('terzo', { nome: 'oggetto' })]);
+  const e = await Testo.elenco();
+  assert.equal(e.ok, true);
+  assert.deepEqual(e.testi.map((c) => [c.pagina, c.valore]).sort(), [['https://due.it/b', 'secondo'], ['https://due.it/b', 'terzo'], ['https://uno.it/a', 'primo']]);
+  assert.equal(e.testi[e.testi.length - 1].valore, 'primo', 'dal più recente');
+  const via = e.testi.find((c) => c.valore === 'secondo');
+  assert.deepEqual(await Testo.togli(via.pagina, via.firma), { ok: true, tolto: true, pagine: 2, campi: 2 });
+  assert.equal((await Testo.togli(via.pagina, via.firma)).tolto, false);
+  Testo.scriviSubito();
+  assert.doesNotMatch(readFileSync(f, 'utf8'), /secondo/);
+  assert.deepEqual((await leggi(mittente('https://due.it/b'))).campi.map((c) => c.valore), ['terzo']);
+  // L'annullo: torna com'era, ma non sopra un testo scritto dopo nello stesso campo.
+  assert.equal((await Testo.rimetti(via.pagina, via.firma, via.valore)).rimesso, true);
+  assert.deepEqual((await leggi(mittente('https://due.it/b'))).campi.map((c) => c.valore).sort(), ['secondo', 'terzo']);
+  assert.equal((await Testo.rimetti(via.pagina, via.firma, 'vecchio')).rimesso, false);
+  // Non rimette dove il testo non si tiene più, né con la voce spenta.
+  impostazioni = { blocklist: ['uno.it'] };
+  const primo = e.testi.find((c) => c.valore === 'primo');
+  await Testo.togli(primo.pagina, primo.firma);
+  assert.equal((await Testo.rimetti(primo.pagina, primo.firma, primo.valore)).ok, false);
+  impostazioni = { testoDeiCampi: { attivo: false } };
+  assert.equal((await Testo.rimetti(primo.pagina, primo.firma, primo.valore)).ok, false);
+  impostazioni = {};
+  assert.equal((await Testo.rimetti('https://uno.it/a#x', primo.firma, primo.valore)).ok, false);
 });
 
 test('cancellare li toglie tutti, dal disco; spegnere la voce li toglie già', async () => {

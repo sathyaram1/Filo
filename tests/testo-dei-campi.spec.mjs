@@ -10,6 +10,7 @@ import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { apriEAspetta } from './helpers/menuLinguetta.mjs';
 import { paginaDellaScheda } from './helpers/schede.mjs';
 import { clickConfirm } from './helpers/confirm.mjs';
+import { statoDi } from './helpers/riquadri.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -215,6 +216,250 @@ test('in incognito non si tiene niente, e alla ricarica il campo resta vuoto', a
   expect(await quanti(app)).toBe(0);
 });
 
+// #2378.1 — una discussione con una casella «rispondi» uguale sotto ogni messaggio.
+const DISCUSSIONE = (nascoste) => `<!doctype html><html><head><title>Discussione</title></head>
+<body style="margin:0;padding:24px;font-family:sans-serif">
+  ${[['Anna', 'Ci vediamo alle otto davanti al cinema?'], ['Bruno', 'Io arrivo un po\' dopo, ho una riunione lunga'], ['Carla', 'Porto io il dolce, qualcuno è allergico alle noci?']]
+    .map(([chi, cosa]) => `<article style="margin-bottom:16px"><p><b>${chi}</b> · 3 minuti fa</p><p>${cosa}</p>
+    ${nascoste ? '<button class="rispondi">Rispondi</button><div class="box" hidden>' : '<div class="box">'}<textarea name="risposta" style="width:420px;height:60px"></textarea></div></article>`).join('')}
+  <script>
+    for (const b of document.querySelectorAll('.rispondi')) b.addEventListener('click', () => {
+      const box = b.nextElementSibling; box.hidden = false; box.querySelector('textarea').focus();
+    });
+  </script>
+</body></html>`;
+const risposta = (page, i) => page.locator('article').nth(i).locator('textarea');
+
+test('fra tre caselle di risposta uguali il testo torna in quella del messaggio a cui rispondevi', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, DISCUSSIONE(false));
+  await risposta(page, 2).click();
+  await page.keyboard.type('Nessuno, porta pure la torta!');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
+  await expect.poll(() => risposta(page, 2).inputValue()).toBe('Nessuno, porta pure la torta!');
+  expect(await risposta(page, 0).inputValue()).toBe('');
+  expect(await risposta(page, 1).inputValue()).toBe('');
+});
+
+test('una casella di risposta che si apre col suo tasto ritrova il suo testo quando la riapri, anche dopo un po\'', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const page = await testServer.openReady(openTab, DISCUSSIONE(true));
+  await page.locator('.rispondi').nth(1).click();
+  await page.keyboard.type('Ti teniamo il posto');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
+  await page.waitForTimeout(800);
+  await page.locator('.rispondi').nth(0).click();
+  await page.waitForTimeout(800);
+  expect(await risposta(page, 0).inputValue(), 'la casella di Anna resta vuota').toBe('');
+  // Oltre l'attesa dei campi che la pagina disegna da sé: la riapre l'utente, quando vuole.
+  await page.waitForTimeout(15_500);
+  await page.locator('.rispondi').nth(1).click();
+  await expect.poll(() => risposta(page, 1).inputValue(), { timeout: 3000 }).toBe('Ti teniamo il posto');
+  await expect(risposta(page, 1)).toBeFocused();
+  expect(await risposta(page, 0).inputValue()).toBe('');
+});
+
+// #3377 — la casella di risposta è spesso una sola in tutta la pagina: nasce al clic su «Rispondi», o è quella dei
+// commenti che si sposta sotto il messaggio. Il suo nome non dice a chi si rispondeva.
+const MESSAGGI = [['Anna', 'Ci vediamo alle otto davanti al cinema?'], ['Bruno', 'Io arrivo un po\' dopo, ho una riunione lunga'], ['Carla', 'Porto io il dolce, va bene?']];
+const UNA_CASELLA = ({ generale = false, sposta = false } = {}) => `<!doctype html><html><head><title>Discussione</title></head>
+<body style="margin:0;padding:24px;font-family:sans-serif"><h1>Uscita di sabato sera con tutto il gruppo del corso</h1>
+  <div id="fondo">${generale || sposta ? '<div class="box"><textarea name="risposta" class="generale" style="width:420px;height:60px"></textarea></div>' : ''}</div>
+  ${MESSAGGI.map(([chi, cosa]) => `<article style="margin-bottom:16px"><p><b>${chi}</b> · <span class="ora">adesso</span></p><p>${cosa}</p><button class="rispondi">Rispondi</button></article>`).join('')}
+  <script>
+    for (const o of document.querySelectorAll('.ora')) o.textContent = localStorage.ora || 'adesso';
+    for (const b of document.querySelectorAll('.rispondi')) b.addEventListener('click', () => {
+      let box = document.querySelector(${sposta} ? '.box' : 'article .box');
+      if (!${sposta}) {
+        if (box) box.remove();
+        box = document.createElement('div'); box.className = 'box';
+        box.innerHTML = '<textarea name="risposta" style="width:420px;height:60px"></textarea><button class="annulla">Annulla</button>';
+        box.lastChild.addEventListener('click', () => box.remove());
+      }
+      b.after(box); box.querySelector('textarea').focus();
+    });
+  </script>
+</body></html>`;
+
+async function ricarica(page) {
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
+  await page.waitForTimeout(1000);
+}
+
+for (const [nome, opz] of [['creata al clic', {}], ['creata al clic, con un commento generale dallo stesso nome', { generale: true }], ['unica, che si sposta sotto il messaggio', { sposta: true }]]) {
+  test(`la risposta scritta a Carla non finisce altrove: casella ${nome}`, async ({ app, openTab, testServer }) => {
+    const page = await testServer.openReady(openTab, UNA_CASELLA(opz));
+    await page.locator('.rispondi').nth(2).click();
+    await page.keyboard.type('Certo, porta pure la torta!');
+    await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+    await ricarica(page);
+    if (opz.generale || opz.sposta) expect(await page.locator('.generale').inputValue(), 'il commento generale resta vuoto').toBe('');
+    await page.locator('.rispondi').nth(0).click();
+    await page.waitForTimeout(800);
+    expect(await risposta(page, 0).inputValue(), 'la casella di Anna resta vuota').toBe('');
+    await page.locator('.rispondi').nth(2).click();
+    await expect.poll(() => risposta(page, 2).inputValue(), { timeout: 4000 }).toBe('Certo, porta pure la torta!');
+  });
+}
+
+test('con le caselle numerate in ordine, un messaggio nuovo in cima non porta la risposta a un\'altra persona', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<!doctype html><body style="padding:24px;font-family:sans-serif"><script>
+    const m = ${JSON.stringify(MESSAGGI)};
+    if (localStorage.nuovo) m.unshift(['Dario', 'Ho trovato un ristorante aperto fino a mezzanotte in centro']);
+    m.forEach(([chi, cosa], i) => document.write('<article><p><b>' + chi + '</b></p><p>' + cosa + '</p><textarea id="risposta-' + i + '" style="width:420px;height:60px"></textarea></article>'));
+  </script></body>`);
+  await risposta(page, 1).click();
+  await page.keyboard.type('Ti teniamo il posto');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+  await page.evaluate(() => { localStorage.nuovo = '1'; });
+  await ricarica(page);
+  for (const i of [0, 1, 3]) expect(await risposta(page, i).inputValue()).toBe('');
+});
+
+test('in una chat con una casella sola il testo torna anche se intanto sono arrivati messaggi nuovi', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<!doctype html><body style="padding:24px;font-family:sans-serif"><p id="ultimo"></p>
+    <textarea name="messaggio" style="width:420px;height:60px"></textarea>
+    <script>document.getElementById('ultimo').textContent = localStorage.ultimo || 'Buonasera, come posso aiutarla con il suo ordine di ieri?';</script></body>`);
+  await page.locator('textarea').click();
+  await page.keyboard.type('Il pacco è arrivato rotto');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+  await page.evaluate(() => { localStorage.ultimo = 'È ancora lì? Fra cinque minuti questa conversazione si chiude'; });
+  await page.reload();
+  await expect.poll(() => page.locator('textarea').inputValue(), { timeout: 8000 }).toBe('Il pacco è arrivato rotto');
+});
+
+test('chiusa e riscritta la stessa risposta, alla ricarica torna l\'ultima', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, UNA_CASELLA());
+  await page.locator('.rispondi').nth(2).click();
+  await page.keyboard.type('prima bozza');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+  await page.locator('.annulla').click();
+  await page.evaluate(() => { localStorage.ora = 'un minuto fa'; for (const o of document.querySelectorAll('.ora')) o.textContent = localStorage.ora; });
+  await page.waitForTimeout(2500);
+  await page.locator('.rispondi').nth(2).click();
+  await page.keyboard.type('seconda bozza');
+  await page.waitForTimeout(1500);
+  await ricarica(page);
+  await page.locator('.rispondi').nth(2).click();
+  await expect.poll(() => risposta(page, 2).inputValue(), { timeout: 4000 }).toBe('seconda bozza');
+});
+
+for (const come of ['tolto dall\'elenco', 'cancellato con tutti gli altri']) {
+  test(`un testo ${come} non torna quando si apre la sua casella nella pagina già aperta`, async ({ app, openTab, testServer }) => {
+    const page = await testServer.openReady(openTab, DISCUSSIONE(true));
+    await page.locator('.rispondi').nth(1).click();
+    await page.keyboard.type('Ti teniamo il posto');
+    await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+    await ricarica(page);
+
+    const pref = await openTab('filo://preferences/preferences.html');
+    await expect(pref.locator('#testoCampiStato')).toHaveText('Un campo in una pagina');
+    if (come.startsWith('tolto')) {
+      await pref.locator('#testoCampiStato').click();
+      await pref.locator('.tc-togli').click();
+    } else {
+      await pref.locator('#testoCampiCancella').click();
+      await clickConfirm(pref, 'ok');
+    }
+    await expect.poll(() => quanti(app)).toBe(0);
+
+    await page.bringToFront();
+    await page.locator('.rispondi').nth(1).click();
+    await page.waitForTimeout(1200);
+    expect(await risposta(page, 1).inputValue()).toBe('');
+  });
+}
+
+test('una casella minuscola o invisibile, come quelle con cui gli editor ricevono i tasti, non si conserva né si riempie', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<!doctype html><body style="padding:24px">
+    <textarea name="nota" id="nota" style="width:300px;height:60px"></textarea>
+    <textarea name="tasti" id="tasti" style="position:absolute;width:1px;height:1px;opacity:0"></textarea>
+    <textarea name="trasparente" id="trasparente" style="width:300px;height:60px;opacity:0"></textarea>
+    <script>if (localStorage.piccola) document.getElementById('nota').style.cssText = 'position:absolute;width:1px;height:1px';</script></body>`);
+  for (const id of ['#tasti', '#trasparente']) {
+    await page.locator(id).evaluate((el) => el.focus());
+    await page.keyboard.type('battute di un editor');
+  }
+  await page.waitForTimeout(1500);
+  expect(await quanti(app)).toBe(0);
+
+  await page.locator('#nota').click();
+  await page.keyboard.type('nota vera');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+  // La stessa casella, dopo la ricarica, è diventata quella minuscola di un editor: lì non si scrive.
+  await page.evaluate(() => { localStorage.piccola = '1'; });
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
+  await page.waitForTimeout(1500);
+  expect(await page.locator('#nota').inputValue()).toBe('');
+});
+
+test('un testo oltre il tetto non si conserva, e chi scrive lo sa', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, PAGINA);
+  await page.locator('#messaggio').click();
+  await page.evaluate((n) => {
+    const m = document.getElementById('messaggio');
+    m.value = 'x'.repeat(n);
+    m.dispatchEvent(new Event('input', { bubbles: true }));
+  }, 1_000_001);
+  await expect.poll(async () => (await statoDi(app, page, '.sn-toast'))?.testo || '', { timeout: 8000 })
+    .toContain('Questo testo non si conserva: supera 1.000.000 caratteri');
+  expect(await quanti(app)).toBe(0);
+});
+
+test('in Preferenze il conto si apre sui testi: si leggono, si copiano, se ne toglie uno e lo si rimette', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, PAGINA);
+  await scrivi(page, '#oggetto', 'Domanda sul reso');
+  await scrivi(page, '#messaggio', `Buongiorno, ${'vorrei restituire il pacco. '.repeat(30)}Grazie`);
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(2);
+
+  const pref = await openTab('filo://preferences/preferences.html');
+  const sezione = pref.locator('#sec-testo-campi');
+  const conto = sezione.locator('#testoCampiStato');
+  await expect(conto).toHaveText('2 campi in una pagina');
+  await expect(sezione.locator('#testoCampiElenco')).toBeHidden();
+  await conto.click();
+  const righe = sezione.locator('.tc-riga');
+  await expect(righe).toHaveCount(2);
+  const lunga = righe.filter({ hasText: 'Buongiorno' });
+  await expect(lunga.locator('.doc-dove')).toContainText(new URL(page.url()).hostname);
+  await expect(lunga.locator('.doc-dove')).toContainText('messaggio');
+  // Lungo: tagliato a tre righe, il clic lo apre intero.
+  const alta = async () => (await lunga.locator('.tc-testo').boundingBox()).height;
+  const chiusa = await alta();
+  await lunga.locator('.tc-testo').click();
+  expect(await alta()).toBeGreaterThan(chiusa);
+  await sezione.screenshot({ path: 'tests/.shots/testo-dei-campi-elenco.png' });
+
+  await lunga.locator('.tc-copia').click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain('vorrei restituire il pacco.');
+
+  const breve = righe.filter({ hasText: 'Domanda sul reso' });
+  await breve.locator('.tc-togli').click();
+  await expect(breve.locator('.doc-rimetti')).toBeVisible();
+  await expect(conto).toHaveText('Un campo in una pagina');
+  expect(await quanti(app)).toBe(1);
+  await breve.locator('.doc-rimetti').click();
+  await expect(breve.locator('.tc-togli')).toBeVisible();
+  await expect(conto).toHaveText('2 campi in una pagina');
+  expect(await quanti(app)).toBe(2);
+
+  // Il campo tolto non torna alla ricarica, quello rimasto sì.
+  await breve.locator('.tc-togli').click();
+  await expect(conto).toHaveText('Un campo in una pagina');
+  await page.bringToFront();
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
+  await expect.poll(() => valore(page, '#messaggio')).toContain('vorrei restituire');
+  expect(await valore(page, '#oggetto')).toBe('');
+});
+
 test('riavviato Filo, la scheda torna col testo che c\'era', async ({ testServer }) => {
   const url = testServer.html(PAGINA);
   const host = new URL(url).hostname;
@@ -233,8 +478,9 @@ test('riavviato Filo, la scheda torna col testo che c\'era', async ({ testServer
     let page = null;
     await expect.poll(() => Boolean(page = app.windows().find(sulPosto)), { timeout: 15000 }).toBe(true);
     await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
-    await scrivi(page, '#messaggio', 'scritto prima che Filo si chiudesse');
+    // La scheda deve essere già nella sessione; il testo no: Filo si chiude subito dopo l'ultimo tasto (#2378.1).
     await page.waitForTimeout(1300);
+    await scrivi(page, '#messaggio', 'scritto prima che Filo si chiudesse');
     await chiudiApp(app);
     app = null;
 

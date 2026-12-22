@@ -142,6 +142,8 @@ test('«spiega» con un modello chiuso pagato coi crediti: la frase lo dice e il
   await page.locator('#t').click({ button: 'right' });
   const menu = menuDi(page);
   await expect(menu.pannelli.first()).toBeVisible({ timeout: 10000 });
+  // Partita da sola e fermata: la frase la vede chi la chiede col tasto (#3444).
+  await menu.locator('.sn-menu-inline-explain .sn-menu-inline-chiedi-tasto').click({ timeout: 30000 });
   await expect(menu.locator('.sn-menu-inline-explain')).toContainText(frase('Spiega (inline)'), { timeout: 30000 });
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'tests/.shots/830-spiega-menu.png' }).catch(() => {});

@@ -129,6 +129,19 @@ test('una foto sola e larga (16:9) sta tutta dentro la risposta, senza parti fuo
   expect(Math.abs(m.larga / m.alta - 16 / 9), 'non deformata').toBeLessThan(0.05);
 });
 
+test('una foto sola alta e stretta (1:4) ha la cornice della foto, senza bande ai lati (#2272.2)', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const { page } = await fotoInRisposta(app, openTab, { quante: 1, w: 300, h: 1200, finale: 'Ecco il faro.\n\n[[immagine: $ID0]]\n\nAlto.' });
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Ecco il faro.' });
+  const m = await bolla.evaluate((b) => {
+    const i = b.querySelector('.filo-galleria-img').getBoundingClientRect();
+    return { larga: i.width, alta: i.height, didascalia: b.querySelector('figcaption').getBoundingClientRect().width };
+  });
+  expect(m.didascalia, 'la didascalia è più larga della foto: è il caso che allargava la cornice').toBeGreaterThan(m.larga);
+  expect(Math.abs(m.larga / m.alta - 0.25), JSON.stringify(m)).toBeLessThan(0.02);
+  await bolla.screenshot({ path: 'tests/.shots/3358-foto-alta-stretta.png' }).catch(() => {});
+});
+
 test('tasto destro su una foto trovata: salva il file, copia e cerca l\'indirizzo del web, mai quello della copia', async ({ app, openTab }) => {
   test.setTimeout(150_000);
   const fs = await import('node:fs');
@@ -230,6 +243,79 @@ test('fermata a metà, la risposta tiene a schermo le foto della parte già scri
   await expect(page.getByText('Fermato a metà della risposta')).toBeVisible({ timeout: 10_000 });
   await expect(bolla.locator('.filo-galleria-img')).toHaveCount(2, { timeout: 10_000 });
   await expect(bolla).not.toContainText('[[immagin');
+  // Riaperta, la risposta fermata ha ancora le sue foto: le ha salvate il main, non le ridisegna la pagina (#2272.2).
+  await expect.poll(() => app.evaluate(async () => {
+    const chats = await globalThis.SN_FILO_CHATS.list({ nascoste: true });
+    return chats.flatMap((c) => c.messages || []).filter((m) => m.role === 'filo' && /Ecco le antilopi/.test(m.text || '')).flatMap((m) => m.immagini || []).flatMap((g) => g.voci).length;
+  }), { timeout: 10_000 }).toBe(2);
+  await page.reload();
+  const riaperta = page.locator('.dash-bubble-filo', { hasText: 'Ecco le antilopi' });
+  await expect(riaperta).toBeVisible({ timeout: 20_000 });
+  await expect(riaperta.locator('.filo-galleria-img')).toHaveCount(2);
+  await expect.poll(() => riaperta.locator('.filo-galleria-img').evaluateAll((els) => els.filter((e) => e.complete && e.naturalWidth > 0).length), { timeout: 15_000 }).toBe(2);
+});
+
+test('«rimettimi la seconda foto da sola»: al messaggio dopo la foto già mostrata torna nella risposta (#2272.1)', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  const { page } = await fotoInRisposta(app, openTab, { quante: 3, finale: 'Ecco tre antilopi.\n\n[[immagini: $ID0, $ID1, $ID2]]' });
+  const prima = page.locator('.dash-bubble-filo', { hasText: 'Ecco tre antilopi.' });
+  await expect(prima.locator('.filo-galleria-img')).toHaveCount(3);
+  const seconda = await prima.locator('.filo-galleria-img').nth(1).getAttribute('src');
+  // Il turno dopo il modello non cerca: cita la seconda foto col codice che ha ancora davanti nella conversazione.
+  await app.evaluate(() => {
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
+      const visto = messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
+      const ids = [...new Set(visto.match(/\b[ig]\d+\b(?=:|,|\))/g) || [])];
+      const text = `Eccola di nuovo.\n\n[[immagine: ${ids[1]}]]`;
+      globalThis.__citata = ids[1];
+      if (onDelta) onDelta(text);
+      return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [], text, toolCalls: [], finishReason: 'stop' };
+    };
+  });
+  await chiedi(page, 'rimettimi la seconda foto da sola');
+  const dopo = page.locator('.dash-bubble-filo', { hasText: 'Eccola di nuovo.' });
+  await expect(dopo).toBeVisible({ timeout: 30_000 });
+  expect(await app.evaluate(() => globalThis.__citata)).toMatch(/^i\d+$/);
+  await expect(dopo.locator('.filo-galleria-img')).toHaveCount(1);
+  await expect(dopo.locator('.filo-galleria-img')).toHaveAttribute('src', seconda);
+  await expect.poll(() => dopo.locator('.filo-galleria-img').evaluate((e) => e.complete && e.naturalWidth > 0), { timeout: 10_000 }).toBe(true);
+  // Riaperta la scheda, la foto rimessa resta: si è salvata col messaggio.
+  await page.reload();
+  const riaperta = page.locator('.dash-bubble-filo', { hasText: 'Eccola di nuovo.' });
+  await expect(riaperta.locator('.filo-galleria-img')).toHaveAttribute('src', seconda, { timeout: 20_000 });
+});
+
+// Trascinamento vero dalla pagina (via DevTools): il dragstart parte dalla foto, e Chromium consegna i dati che si lasciano.
+async function trascina(page, da, a) {
+  const s = await page.context().newCDPSession(page);
+  await s.send('Input.setInterceptDrags', { enabled: true });
+  const r = await da.boundingBox();
+  const t = await a.boundingBox();
+  const [px, py, x, y] = [r.x + r.width / 2, r.y + r.height / 2, t.x + t.width / 2, t.y + t.height / 2];
+  const preso = new Promise((ok) => s.once('Input.dragIntercepted', (e) => ok(e.data)));
+  await s.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: px, y: py, button: 'left', buttons: 1, clickCount: 1 });
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: px + 30, y: py + 30, button: 'left', buttons: 1 });
+  const data = await preso;
+  for (const type of ['dragEnter', 'dragOver', 'drop']) await s.send('Input.dispatchDragEvent', { type, x, y, data });
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+  await s.send('Input.setInterceptDrags', { enabled: false }).catch(() => {});
+  await s.detach().catch(() => {});
+  return data;
+}
+
+test('una foto della risposta trascinata nel campo della chat diventa un allegato con l\'anteprima, non un indirizzo (#2272.1)', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  const { page, imgs } = await fotoInRisposta(app, openTab);
+  const data = await trascina(page, imgs.nth(1), page.locator('#input'));
+  expect(data.items.map((i) => i.data).join('\n')).toContain('filo://icone/');
+  await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(1, { timeout: 10_000 });
+  await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveAttribute('src', /^data:image\//);
+  await expect(page.locator('#input')).toHaveValue('');
+  // Lasciata sulla conversazione invece che nel campo, fa lo stesso.
+  await trascina(page, imgs.nth(0), page.locator('.dash-bubbles'));
+  await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(2, { timeout: 10_000 });
+  await expect(page.locator('#input')).toHaveValue('');
+  await page.screenshot({ path: 'tests/.shots/3358-foto-trascinata-nel-campo.png' }).catch(() => {});
 });
 
 test('le copie delle foto restano finché una chat le nomina, e se ne vanno con la chat cancellata', async ({ app, openTab }) => {

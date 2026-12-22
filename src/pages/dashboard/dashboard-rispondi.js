@@ -478,6 +478,8 @@
       ruolo: (b) => (diUtente(b) ? 'user' : 'filo'),
       azioni: azioniDi,
       copia: (_testo, b) => copia(b),
+      // La bolla d'errore porta il suo «Riprova» (dashboard.turno.js): il tasto destro rifà lo stesso.
+      riprova: (b) => (typeof b._riprova === 'function' ? b._riprova : null),
       classi: { barra: 'dash-msg-azioni', tasto: 'dash-msg-azione', ok: 'dash-copiato', no: 'dash-non-copiato', destra: '' },
       extra: {
         rispondi: { ...global.SN_AZIONI_MESSAGGIO.AZIONI.rispondi, fai: (b, _t, sel) => rispondi(b, sel) },

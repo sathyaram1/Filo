@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 
 // Su un nome di rete pubblico: una pagina di 127.0.0.1 è della rete di casa, e al modello ne arriva solo il sito.
 const PUBBLICO = { pubblico: true };
@@ -26,10 +27,15 @@ const esitoPerIlModello = async (app, id) => {
   return '';
 };
 
-// Giri del modello; con `riapri` l'id di RIAPRI_SCHEDA lo legge dall'ultimo esito che ha ricevuto.
+// #533 — riaprire viene dopo una lettura di titoli scritti dai siti: la richiesta lo dichiara prima di leggere, come
+// chiede lo strumento al modello. Senza, la riapertura resta un bottone da premere (primo caso).
+const DICHIARA = { id: 'dich', name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'dichiara', uscite: ['scheda'] }) };
+
+// Giri del modello; con `riapri` l'id di RIAPRI_SCHEDA lo legge dall'ultimo esito che ha ricevuto; con `dichiara` il
+// giro dichiara le uscite prima della sua chiamata.
 async function modelloCheRiapre(app, giri) {
   await modelloFinto(app, [{ text: '' }]);
-  await app.evaluate((_e, g) => {
+  await app.evaluate((_e, [g, dichiara]) => {
     let n = 0;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
       globalThis.__chatFinta_calls.push(JSON.parse(JSON.stringify(messages)));
@@ -45,13 +51,14 @@ async function modelloCheRiapre(app, giri) {
         }
         calls = [{ id: giro.call.id, name: giro.call.name, arguments: JSON.stringify(args) }];
       }
+      if (giro.dichiara) calls.unshift(dichiara);
       if (giro.text) { try { onDelta && onDelta(giro.text); } catch (_) {} }
       return {
         model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [],
         text: giro.text || '', toolCalls: calls, finishReason: calls.length ? 'tool_calls' : 'stop',
       };
     };
-  }, giri);
+  }, [giri, DICHIARA]);
 }
 
 test('si ritrovano per chi le ha chiuse e per contenuto, e si riaprono com\'erano', async ({ app, shell, openTab, testServer }) => {
@@ -93,12 +100,21 @@ test('si ritrovano per chi le ha chiuse e per contenuto, e si riaprono com\'eran
   expect(pulizia).toMatch(/<<<DATI_PAGINA>>>[\s\S]*Notizie di ieri[\s\S]*<<<FINE_DATI_PAGINA>>>/);
   await expect(chat.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
 
+  // La conversazione ha già letto i titoli senza dichiarare di riaprire (#533): la riapertura è un bottone, e l'OK
+  // dice perché.
   await modelloCheRiapre(app, [
     { call: { id: 'c1', name: 'SCHEDE_CHIUSE', args: { cerca: 'orche' } } },
     { call: { id: 'c2', name: 'RIAPRI_SCHEDA' }, riapri: true },
+    { text: 'Eccola: un clic e torna.' },
     { text: 'Ho riaperto la pagina sulle orche.' },
   ]);
   await chiedi(chat, 'riaprimi la pagina sulle orche che ho chiuso');
+  const bottone = chat.locator('.dash-action-btn-primary', { hasText: 'Le orche del Mediterraneo' });
+  await expect(bottone).toBeVisible({ timeout: 15_000 });
+  expect((await schede(shell)).filter((t) => t.url === urlOrche).length, 'prima del clic non è riaperta').toBe(0);
+  await bottone.click();
+  await expect.poll(() => confirmText(chat), { timeout: 5_000 }).toContain('la tua richiesta non prevedeva di aprire, chiudere o usare schede e pagine');
+  await clickConfirm(chat, 'ok');
   await expect.poll(async () => (await schede(shell)).filter((t) => t.url === urlOrche).length, { timeout: 15_000 }).toBe(1);
   // La pagina c'è: riaperta davanti, come dalla ricerca del filo.
   await expect.poll(async () => { const x = await shell.evaluate(async () => window.filoShell.tabs.snapshot()); return x.tabs.find((t) => t.id === x.activeId).url; }).toBe(urlOrche);
@@ -106,7 +122,8 @@ test('si ritrovano per chi le ha chiuse e per contenuto, e si riaprono com\'eran
   const riga = chat.locator('.dash-activity').last();
   await expect(riga).toContainText('Riaperta', { timeout: 10_000 });
   await expect(riga).toContainText('Le orche del Mediterraneo');
-  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Ho riaperto la pagina sulle orche.' })).toBeVisible({ timeout: 10_000 });
+  await expect(chat.locator('.dash-bubble-filo', { hasText: '✓ Riaperta «Le orche del Mediterraneo»' })).toBeVisible({ timeout: 10_000 });
+  await expect(chat.locator('.dash-bubble-filo').last()).toHaveText('Ho riaperto la pagina sulle orche.', { timeout: 10_000 });
   await ripristina(app);
 });
 
@@ -123,7 +140,7 @@ test('una pagina che non c\'è più si riapre dietro, sull\'errore, e in chat re
   }, [sparita, RIASSUNTO]);
 
   await modelloCheRiapre(app, [
-    { call: { id: 's1', name: 'SCHEDE_CHIUSE', args: { cerca: 'orche' } } },
+    { call: { id: 's1', name: 'SCHEDE_CHIUSE', args: { cerca: 'orche' } }, dichiara: true },
     { call: { id: 's2', name: 'RIAPRI_SCHEDA' }, riapri: true },
     { text: 'La pagina non c\'è più: parlava di come cacciano le orche.' },
   ]);
@@ -158,7 +175,7 @@ test('una scheda chiusa trovata con la ricerca nel filo si riapre com\'era, col 
   await expect.poll(async () => (await archivio(app)).some((t) => t.url === orche.url), { timeout: 10_000 }).toBe(true);
 
   await modelloCheRiapre(app, [
-    { call: { id: 'f1', name: 'CERCA_CHAT', args: { query: 'orche' } } },
+    { call: { id: 'f1', name: 'CERCA_CHAT', args: { query: 'orche' } }, dichiara: true },
     { call: { id: 'f2', name: 'RIAPRI_SCHEDA' }, riapri: true },
     { text: 'Ho riaperto la pagina sulle orche.' },
   ]);
@@ -179,9 +196,10 @@ test('«riaprila» detto due volte non apre una seconda copia: la scheda già to
   let id = null;
   await expect.poll(async () => { id = ((await archivio(app)).find((t) => t.url === orche.url) || {}).id || null; return !!id; }, { timeout: 10_000 }).toBe(true);
 
+  // La prima riapertura legge il titolo della pagina, e il messaggio dopo ne eredita il perimetro (#533): lo dichiara.
   for (const k of [1, 2]) {
     await modelloFinto(app, [
-      { text: '', toolCalls: [{ id: `d${k}`, name: 'RIAPRI_SCHEDA', arguments: JSON.stringify({ id }) }] },
+      { text: '', toolCalls: [...(k === 1 ? [DICHIARA] : []), { id: `d${k}`, name: 'RIAPRI_SCHEDA', arguments: JSON.stringify({ id }) }] },
       { text: `fatto ${k}` },
     ]);
     await tornaAllaHome(shell);
@@ -234,7 +252,7 @@ test('una pagina delicata chiusa arriva al modello solo col sito, nella ricerca 
   }, posta.url);
 
   await modelloCheRiapre(app, [
-    { call: { id: 'p1', name: 'SCHEDE_CHIUSE', args: {} } },
+    { call: { id: 'p1', name: 'SCHEDE_CHIUSE', args: {} }, dichiara: true },
     { call: { id: 'p2', name: 'RIAPRI_SCHEDA' }, riapri: true },
     { text: 'Riaperta.' },
   ]);

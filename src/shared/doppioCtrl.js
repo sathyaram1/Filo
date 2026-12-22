@@ -5,7 +5,6 @@
   'use strict';
 
   const SOGLIA_LIMITI = Object.freeze([150, 1500]);
-  const SOGLIA_DI_SERIE = 400;
   // Un tocco tenuto più a lungo di così non è un tocco: è un Ctrl lasciato andare senza usarlo.
   const TENUTA_MIN_MS = 500;
 
@@ -59,10 +58,11 @@
     return m ? m[1].toLowerCase() : '';
   }
 
+  // Un valore illeggibile torna a quello di serie, che sta solo fra le impostazioni di serie (constants.js).
   function sogliaMs(v) {
     const n = Math.round(Number(v));
     const [min, max] = SOGLIA_LIMITI;
-    return Number.isFinite(n) && v !== null && v !== '' && typeof v !== 'boolean' ? Math.max(min, Math.min(max, n)) : SOGLIA_DI_SERIE;
+    return Number.isFinite(n) && v !== null && v !== '' && typeof v !== 'boolean' ? Math.max(min, Math.min(max, n)) : global.SN_CONST.DEFAULT_SETTINGS.doppioCtrl.sogliaMs;
   }
 
   // Le scelte dell'utente sono solo le differenze dalla serie, [{ azione, lettera | '' }]: un'azione nuova di serie arriva
@@ -247,7 +247,7 @@
   }
 
   global.SN_DOPPIO_CTRL = {
-    AZIONI, SOGLIA_LIMITI, SOGLIA_DI_SERIE, TENUTA_MIN_MS,
+    AZIONI, SOGLIA_LIMITI, TENUTA_MIN_MS,
     catalogo, azione, lettera, daTasto, sogliaMs, scelte, normalizza, voci, diLettera, ordinate, assegna, risolvi,
     etichetta, descrivi, daTesto, riconoscitore,
   };

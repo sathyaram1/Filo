@@ -38,25 +38,23 @@ domanda. Due punte lontane e due punte vicine escono identiche.
 
 ## Come si fa
 
-- Il passo (giorno, settimana, mese, anno) si sceglie sulla **lunghezza della
-  finestra**, così le colonne restano un numero leggibile. In `feedbackStats.js`:
-  giorni fino a due mesi, settimane fino a un anno e mezzo, mesi fino a dieci
-  anni, poi anni.
 - Le chiavi si generano **camminando dall'inizio alla fine della finestra**, non
-  leggendole dai dati (`chiaviDelPeriodo`). Un dato fuori dagli estremi
-  dichiarati allarga il disegno invece di sparire.
-- Il tetto di larghezza della colonna serve solo quando le colonne sono
-  pochissime, se no un periodo solo diventa un blocco a tutta pagina: si accende
-  con una classe sotto una certa soglia, non sempre.
-- La riga che dichiara la scala («una colonna per settimana») diventa vera, e
-  può restare.
+  leggendole dai dati. Un giorno senza niente ha il suo zero; un giorno senza il
+  dato (prima della prima fotografia del server) non ha barra, che è un'altra
+  cosa e si vede diversa.
+- Le colonne riempiono la riga, e la riga delle date ne segue gli estremi: la
+  data di fine sta sotto l'ultima colonna.
+- Se la finestra chiede più colonne di quante se ne leggono, il grafico lo dice
+  col numero e chiede una finestra più corta, invece di stringerle sotto il
+  pixel.
+
+Dal #3115.3 il grafico degli arrivi è quello giorno per giorno, con le origini
+impilate: il vecchio «Quando sono arrivati», che raggruppava per settimana, mese
+o anno, è stato tolto e il suo clic è passato qui.
 
 ## Dove guardare
 
-- `src/shared/feedbackStats.js`: `serieTemporale`, `chiaviDelPeriodo`,
-  `passoDopo`.
-- `src/pages/manage/manage.js`: `renderFsTrend`.
-- `tests/unit/feedbackStats.test.mjs`: «il grafico disegna una colonna per ogni
-  periodo della finestra, vuoti compresi».
+- `src/shared/feedbackAndamento.js`: `finestra`, `giorniFra`, `arrivi`.
+- `src/pages/manage/manageAndamento.js`: `grafico`.
 - `tests/manage-statistiche-feedback.spec.mjs`: «il grafico degli arrivi
   disegna anche i periodi vuoti, e riempie il suo riquadro».

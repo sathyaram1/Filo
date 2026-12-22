@@ -391,6 +391,9 @@
     // Token sconosciuto: openOverlay non aprirebbe nulla e resterebbe un
     // bottone che al click non fa niente (PATTERNS: in chat non deve esistere).
     if (!(Tokens.get && Tokens.get(name))) return null;
+    // Un token senza cursore (l'immagine della home, #2649) si ritocca da quello che lo regola: quanto si vede.
+    const ritocco = Tokens.get(name).ritocco;
+    if (ritocco && ritocco !== name) return buildButton({ token: ritocco }, deps);
     const btn = doc.createElement('button');
     btn.type = 'button';
     btn.className = 'dash-action-btn sn-refine-trigger';

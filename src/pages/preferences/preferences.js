@@ -989,6 +989,7 @@
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
       case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione($('menuRigheSelezione').value);
       case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
+      case 'rifiutoModello.enabled': return $('rifiutoModello').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
       case 'letturaPagineAccessi': return accessiLettura($('letturaPagineAccessi').value);
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
@@ -1131,6 +1132,7 @@
       case 'precarico.visibili': return window.SN_PRECARICO.visibiliAcceso(s);
       case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
       case 'aiutoCommenti.enabled': return !(s.aiutoCommenti && s.aiutoCommenti.enabled === false);
+      case 'rifiutoModello.enabled': return !(s.rifiutoModello && s.rifiutoModello.enabled === false);
       case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
       case 'editorCodice.predefinito': return !!(s.editorCodice && s.editorCodice.predefinito === true);
       case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione(s.menuNelloStrato && s.menuNelloStrato.righeSelezione);
@@ -1360,7 +1362,7 @@
     if (vuole('testoDeiCampi.attivo')) $('testoCampiAttivo').checked = testoCampi.attivo;
     if (vuole('testoDeiCampi.giorni')) $('testoCampiGiorni').value = String(testoCampi.giorni);
     $('testoCampiGiorni').disabled = !$('testoCampiAttivo').checked;
-    caricaStatoTestoCampi();
+    window.SN_PREF_TESTO_CAMPI?.aggiorna();
     if (vuole('aggiornamenti.installa')) {
       $('aggiornamentiInstalla').value = settings.aggiornamenti && settings.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
     }
@@ -1425,6 +1427,7 @@
     if (vuole('precarico.visibili')) $('precaricoVisibili').checked = window.SN_PRECARICO.visibiliAcceso(settings);
     if (vuole('feedbackRilettura.enabled')) $('feedbackRilettura').checked = !(settings.feedbackRilettura && settings.feedbackRilettura.enabled === false);
     if (vuole('aiutoCommenti.enabled')) $('aiutoCommenti').checked = !(settings.aiutoCommenti && settings.aiutoCommenti.enabled === false);
+    if (vuole('rifiutoModello.enabled')) $('rifiutoModello').checked = !(settings.rifiutoModello && settings.rifiutoModello.enabled === false);
     if (vuole('strumentiSviluppo.enabled')) $('strumentiSviluppo').checked = !!(settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true);
     if (vuole('editorCodice.predefinito')) $('editorCodicePredefinito').checked = !!(settings.editorCodice && settings.editorCodice.predefinito === true);
     if (vuole('menuNelloStrato.righeSelezione')) $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione(settings.menuNelloStrato && settings.menuNelloStrato.righeSelezione));
@@ -1641,18 +1644,6 @@
     if (r.inCorso && !document.hidden) giroStato = setTimeout(caricaStatoDocumenti, 1500);
   }
 
-  // ── Il testo dei campi dei siti (#2378) ────────────────────────────────────
-  function opzioniTestoCampi() {
-    const sel = $('testoCampiGiorni');
-    sel.textContent = '';
-    for (const g of window.SN_TESTO_CAMPI.GIORNI) {
-      const o = document.createElement('option');
-      o.value = String(g);
-      o.textContent = g === 1 ? '1 giorno' : `${g} giorni`;
-      sel.appendChild(o);
-    }
-  }
-
   function opzioniOreAggiornamenti() {
     const sel = $('aggiornamentiOgniOre');
     sel.textContent = '';
@@ -1662,31 +1653,6 @@
       o.textContent = h === 1 ? 'Ogni ora' : `Ogni ${h} ore`;
       sel.appendChild(o);
     }
-  }
-
-  function scriviStatoTestoCampi(r) {
-    const n = Number(r && r.campi) || 0;
-    $('testoCampiStato').textContent = !n ? 'Nessun testo conservato'
-      : `${n === 1 ? 'Un campo' : `${cifre(n)} campi`} in ${r.pagine === 1 ? 'una pagina' : `${cifre(r.pagine)} pagine`}`;
-    $('testoCampiCancella').disabled = !n;
-  }
-
-  async function caricaStatoTestoCampi() {
-    let r = null;
-    try { r = await chrome.runtime.sendMessage({ type: MSG.TESTO_CAMPI_STATO }); } catch (_) { r = null; }
-    if (r && r.ok) scriviStatoTestoCampi(r);
-  }
-
-  async function cancellaTestoCampi() {
-    const Ui = window.SN_CONFIRM_UI;
-    const text = 'Il testo scritto nei campi dei siti e non ancora inviato non ricomparirà più. Quello che hai nelle schede aperte resta dov\'è.';
-    const ok = Ui
-      ? await Ui.confirm({ title: 'Cancella i testi conservati', text, okLabel: 'Cancella' })
-      : window.confirm(text);
-    if (!ok) return;
-    let r = null;
-    try { r = await chrome.runtime.sendMessage({ type: MSG.TESTO_CAMPI_CANCELLA }); } catch (_) { r = null; }
-    if (r && r.ok) scriviStatoTestoCampi(r);
   }
 
   async function salvaCartelle(nuovo) {
@@ -2173,7 +2139,6 @@
     disegnaAutonomia();
     mostraAutonomia(settings.autonomia && settings.autonomia.livello);
     buildPresetOptions();
-    opzioniTestoCampi();
     opzioniOreAggiornamenti();
     preparaShell();
     $('aggiornamentiQuando').hidden = !shellDiWindows();
@@ -2339,10 +2304,9 @@
       $(id).addEventListener('change', async () => {
         $('testoCampiGiorni').disabled = !$('testoCampiAttivo').checked;
         await persist();
-        setTimeout(caricaStatoTestoCampi, 300);
+        setTimeout(() => window.SN_PREF_TESTO_CAMPI?.aggiorna(), 300);
       });
     }
-    $('testoCampiCancella').addEventListener('click', cancellaTestoCampi);
     $('contestoSoglia').addEventListener('input', stimaSoglia);
     for (const id of ['contestoBudget', 'contestoEsito']) $(id).addEventListener('input', stimaBudget);
     for (const id of ['contestoMemoria', 'contestoIndice']) $(id).addEventListener('input', stimaMemoria);
@@ -2365,6 +2329,7 @@
     $('precaricoVisibili').addEventListener('change', persist);
     $('feedbackRilettura').addEventListener('change', persist);
     $('aiutoCommenti').addEventListener('change', persist);
+    $('rifiutoModello').addEventListener('change', persist);
     $('strumentiSviluppo').addEventListener('change', persist);
     $('editorCodicePredefinito').addEventListener('change', persist);
     {

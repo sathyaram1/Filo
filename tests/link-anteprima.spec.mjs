@@ -192,8 +192,9 @@ test('la zona di una mappa d\'immagine verso un sosia: voci del link e dell\'imm
   await page.locator('#mappa').click({ button: 'right', position: { x: 40, y: 40 } });
   const menu = menuDi(page);
   await expect(menu.principale).toBeVisible();
-  // A icone (#2555): un'icona, o una variante nel menu dell'icona dello stesso verbo.
-  for (const v of ['Apri in nuova tab', 'Copia URL', 'Copia immagine']) expect(await menu.haVoce(v), v).toBe(true);
+  // A icone (#2555): un'icona, o una variante nel menu dell'icona dello stesso verbo. L'indirizzo del link sta in
+  // Condividi (#3069.5).
+  for (const v of ['Apri in nuova tab', 'Condividi link', 'Copia immagine']) expect(await menu.haVoce(v), v).toBe(true);
   // Le varianti si chiudono con la freccia a sinistra: l'avviso sta nel menu principale.
   const sub = menu.locator('.sn-menu-sub .sn-menu-item').first();
   if (await sub.isVisible().catch(() => false)) await sub.press('ArrowLeft');
@@ -231,7 +232,8 @@ for (const [forma, apertura] of Object.entries(SVG)) {
     if (forma === 'href') await page.screenshot({ path: 'tests/.shots/1307-link-svg.png' });
 
     await app.evaluate(({ clipboard }) => clipboard.writeText('vuoto'));
-    await menu.voce('Copia URL').click();
+    // Condividi senza riquadro del sistema mette l'indirizzo negli appunti (#3069.5).
+    await menu.scegli(menu.icona('share').first());
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://paypa1.com/login');
   });
 }

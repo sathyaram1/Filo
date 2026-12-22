@@ -2,9 +2,7 @@
 // Esporta la tabella tipo -> funzione che eseguiAzioneFilo consulta; il lavoro vero sta in ../immaginiDelleRisposte.js.
 
 const ImmaginiChat = require('../immaginiDelleRisposte');
-const { getEffectiveSettings, Gate } = require('../impostazioniEffettive');
-
-const testoDi = (action, ...campi) => String(campi.map((c) => action[c]).find((v) => v != null && String(v).trim()) ?? '').trim();
+const { getEffectiveSettings, Gate, doveSiSceglieIlModello } = require('../impostazioniEffettive');
 
 async function azioneImmaginiWeb(action) {
   const query = globalThis.SN_ACTION_LEVELS.ricercaImmaginiDi(action);
@@ -19,7 +17,7 @@ async function azioneImmaginiWeb(action) {
 }
 
 async function azioneGeneraImmagine(action) {
-  const descrizione = testoDi(action, 'descrizione', 'prompt', 'testo', 'query');
+  const descrizione = globalThis.SN_ACTION_LEVELS.descrizioneImmagineDi(action);
   if (!descrizione) return { executed: false, kept: true, output: { descrizione: '', immagini: [], error: 'descrizione vuota' } };
   try {
     const settings = await getEffectiveSettings();
@@ -28,7 +26,9 @@ async function azioneGeneraImmagine(action) {
       executed: r.ok, kept: true,
       output: {
         descrizione, immagini: r.immagini,
-        ...(r.reason ? { reason: r.reason } : {}), ...(r.senzaModello ? { senzaModello: true } : {}), ...(r.testo ? { testo: r.testo } : {}),
+        ...(r.reason ? { reason: r.reason } : {}), ...(r.testo ? { testo: r.testo } : {}),
+        // Dove si rimedia: coi modelli predefiniti la scelta non c'è, e mandarci l'utente lo lascerebbe senza strada.
+        ...(r.senzaModello ? { senzaModello: true, dove: doveSiSceglieIlModello(settings, globalThis.SN_CONST.ACTIONS.IMAGE_GEN) } : {}),
       },
     };
   } catch (e) {

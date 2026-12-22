@@ -325,10 +325,17 @@
     row.appendChild(del);
     row.appendChild(test);
     row.appendChild(status);
+    const nota = document.createElement('div');
+    nota.className = 'sn-model-row-nota';
+    nota.hidden = true;
+
     row.appendChild(msg);
     row.appendChild(warn);
+    row.appendChild(nota);
     idIn.addEventListener('input', () => avvisaProduttore(row));
     avvisaProduttore(row);
+    for (const [el, evento] of [[idIn, 'input'], [reasonSel, 'change']]) el.addEventListener(evento, () => notaRagionaSempre(row));
+    notaRagionaSempre(row);
 
     // Una misura parla della configurazione con cui è stata presa: toccare la
     // riga la rimette in discussione subito, non al prossimo caricamento.
@@ -341,6 +348,13 @@
     }
     mostraMisura(row);
     return row;
+  }
+
+  // I modelli che hanno rifiutato il ragionamento spento (#3445): li dice il main insieme alle stime.
+  let ragionaSempre = [];
+  function notaRagionaSempre(row) {
+    const c = configurazioneRiga(row);
+    window.SN_RAGIONA_SEMPRE?.aggiorna(row.querySelector('.sn-model-row-nota'), c.model, c.reasoning, ragionaSempre);
   }
 
   async function runRowTest(nickIn, provSel, idIn, row, btn) {
@@ -529,7 +543,9 @@
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_MODELLI, perPredefiniti: true });
       if (r && r.ok && r.contesto) ctx = r.contesto;
+      if (r && Array.isArray(r.ragionaSempre)) ragionaSempre = r.ragionaSempre.map(String);
     } catch (_) { ctx = null; }
+    for (const row of $('modelRegistryList').querySelectorAll('.sn-model-row:not(.sn-model-row-head)')) notaRagionaSempre(row);
     stimaCtx = { ...(ctx || { modo: 'crediti', listino: null, registro: {} }), predefiniti: {} };
     if (modelChains) ModelChain.aggiornaCosti(modelChains);
     window.SN_PREDEFINITI_LEGGERO?.aggiornaStime();

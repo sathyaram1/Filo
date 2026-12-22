@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ganciDelProgetto, unisciGanci } from './ganci-del-progetto.mjs';
 
 export const ETICHETTA = 'filo-orchestratore-cieco';
@@ -27,7 +28,16 @@ export const FIGLIO_IN_SOTTOFONDO = 'Questo sotto-agente lavora in sottofondo. I
 export const MOTIVO_SOTTOFONDO = 'Il worker si lancia in primo piano (senza run_in_background): in sottofondo il suo testo ti arriverebbe nella notifica.';
 export const MOTIVO_LANCIO = 'Worker in primo piano, con modello e sforzo decisi dal server (quelli della sua definizione se il server non ne ha detti).';
 export const MOTIVO_IMPOSTAZIONI = 'Durante il giro impostazioni e skill restano quelle di partenza: un worker non deve poter spegnere o affiancare il gancio che rende cieco chi guida il giro.';
-export const MOTIVO_SENZA_BIGLIETTO = 'Lancio rifiutato: nel prompt del worker manca il biglietto (--ticket <biglietto>), e senza non so modello e sforzo decisi dal server.';
+// Il prompt del worker è questo, col biglietto in coda, qualunque cosa scriva chi guida il giro: un suo «non lanciare altri
+// agenti» faceva negare la lettura del diff che il ruolo chiede (#3106). Sta nel registro: nel comando non c'è più posto.
+export function promptWorker(dispatch = fileURLToPath(new URL('../dispatch.mjs', import.meta.url))) {
+  const d = String(dispatch).split('\\').join('/');
+  return 'Dichiarati routine (export FILO_ROUTINE=1), lancia il comando qui sotto, diventa il ruolo che ti stampa ed eseguilo '
+    + 'fino in fondo, compresi i sotto-agenti che ti chiede di lanciare. Tutto ciò che conta va registrato via script (esiti, '
+    + 'notes, claim, guasti): il tuo testo di ritorno non viene letto. Chiudi con la sola parola FATTO.\n\n'
+    + `node "${d}" --ticket `;
+}
+export const MOTIVO_SENZA_BIGLIETTO ='Lancio rifiutato: nel prompt del worker manca il biglietto (--ticket <biglietto>), e senza non so modello e sforzo decisi dal server.';
 export const MOTIVO_DUE_BIGLIETTI = 'Lancio rifiutato: nel prompt ci sono biglietti diversi e non so di quale seguire la decisione del server. Lascia solo il --ticket del worker che lanci.';
 export const MOTIVO_REGISTRO = 'Lancio rifiutato: non leggo il registro delle decisioni del server, che scrive il comando ticket. Rilascia il biglietto (release <biglietto> --role orchestrator) e chiudi il giro.';
 export const MOTIVO_SCONOSCIUTO = 'Lancio rifiutato: il biglietto non risulta fra quelli chiesti al server nelle ultime 24 ore, quindi non so modello e sforzo decisi. Il biglietto si chiede col comando ticket; se lo hai, rilascialo e chiudi il giro.';
@@ -48,10 +58,14 @@ export const MATCHER_PRIMA = 'Agent|Task|PushNotification|SendUserFile';
 export const MATCHER_FERMATA = 'TaskStop';
 // Il server sceglie il modello e il gancio lo mette; opus resta il default di chi lancia senza dirlo, perché senza un
 // sotto-agente girerebbe sul modello della sessione principale. Profondità fissata: Claude Code l'ha già cambiata tre volte.
+// Oltre i 400 mila token ogni turno rilegge il doppio (#2792: #2555 a 784 mila, 112 $ in un sotto-agente): si compatta lì.
+// Per i sotto-agenti vale anche autoCompactWindow nelle loro intestazioni (tests/unit/compattazioneRoutine.test.mjs).
+export const SOGLIA_COMPATTAZIONE = 400000;
 export const AMBIENTE = Object.freeze({
   CLAUDE_CODE_SUBAGENT_MODEL: 'opus',
   CLAUDE_CODE_FORK_SUBAGENT: '0',
   CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: '3',
+  CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(SOGLIA_COMPATTAZIONE),
 });
 // Con FORCE acceso Claude Code ignora il modello del lancio e della definizione. Dalle impostazioni si toglie; dall'ambiente
 // del processo (le variabili dell'ambiente cloud) no, nemmeno con un "0" nei settings: lì lo dice modelloForzato (#2553).
@@ -166,13 +180,13 @@ export function decidi(input, { sessione = "", creato = 0, adesso = Date.now(), 
     const visti = [...new Set([...String(ti.prompt || "").matchAll(/--ticket[^A-Za-z0-9_-]{1,3}([A-Za-z0-9_-]{32,})/g)].map((m) => m[1]))];
     if (visti.length !== 1) return nega(visti.length ? MOTIVO_DUE_BIGLIETTI : MOTIVO_SENZA_BIGLIETTO);
     const letto = registro || {};
-    let voci = null;
-    try { voci = JSON.parse(letto.testo).voci; } catch (_) { voci = null; }
+    let voci = null, fisso = "";
+    try { const r = JSON.parse(letto.testo); voci = r.voci; fisso = r.prompt; } catch (_) { voci = null; }
     if (!Array.isArray(voci)) return nega(MOTIVO_REGISTRO + " Dettaglio: " + (letto.errore || "contenuto non valido") + ".");
     const voce = vocePer(voci, typeof impronta === "function" ? impronta(visti[0]) : "", adesso);
     if (!voce) return nega(MOTIVO_SCONOSCIUTO);
     if ((voce.model && !MODELLI.includes(voce.model)) || (voce.effort && !SFORZI.includes(voce.effort))) return nega(MOTIVO_IGNOTO);
-    const nuovo = { ...ti, run_in_background: false };
+    const nuovo = { ...ti, prompt: typeof fisso === "string" ? fisso + visti[0] : ti.prompt, run_in_background: false };
     delete nuovo.model;
     delete nuovo.effort;
     if (voce.model) nuovo.model = voce.model;
@@ -290,7 +304,7 @@ export function registraDecisione({ ticket, role = '', model = '', effort = '' }
   try {
     mkdirSync(dir, { recursive: true });
     const tmp = `${file}.${process.pid}.tmp`;
-    writeFileSync(tmp, `${JSON.stringify({ voci: [...tenute, voce] }, null, 2)}\n`);
+    writeFileSync(tmp, `${JSON.stringify({ voci: [...tenute, voce], prompt: promptWorker() }, null, 2)}\n`);
     renameSync(tmp, file);
   } catch (e) { return { ok: false, file, why: e.message }; }
   return { ok: true, file };

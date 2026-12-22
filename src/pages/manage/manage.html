@@ -47,6 +47,7 @@
   <script src="filo://shared/manageReview.js"></script>
   <script src="filo://shared/filoMarkdown.js"></script>
   <script src="filo://shared/spiegazioni.js"></script>
+  <script src="filo://shared/ragionaSempre.js"></script>
   <!-- #496 — va DOPO feedbackThread e manageReview: da lì prende la categoria d'autore e lo stato
        normalizzato, e se mancano si ferma dicendolo. -->
   <script src="filo://shared/feedbackStats.js"></script>
@@ -865,36 +866,6 @@
     .mg-fs-esito { font-size: 12.5px; color: var(--sn-muted); }
     .mg-fs-esito b { display: block; font-size: 20px; color: var(--sn-fg); font-variant-numeric: tabular-nums; }
 
-    /* Una colonna per giorno/settimana/mese, con un TETTO di larghezza: con un periodo solo, una colonna
-       elastica diventava un blocco a tutta pagina — che non è un grafico, è una macchia. */
-    .mg-fs-trend {
-      display: flex; align-items: flex-end; justify-content: flex-start; gap: 2px;
-      height: 96px; padding-top: 4px;
-      border-bottom: 1px solid var(--sn-border);
-      /* Le colonne hanno una larghezza minima, quindi una finestra lunga tre secoli ne chiede più di quante
-         ce ne stiano: il troppo scorre qui dentro, non sulla pagina di gestione. */
-      overflow-x: auto;
-    }
-    /* Allineate a sinistra, non centrate: la prima colonna sta sotto la data d'inizio scritta nella riga
-       qui sotto, e le due cose si leggono insieme. */
-    .mg-fs-trend-col {
-      flex: 1 1 0; min-width: 2px;
-      background: var(--sn-accent); border-radius: 3px 3px 0 0; opacity: 0.82;
-      appearance: none; border: 0; padding: 0; cursor: pointer;
-    }
-    .mg-fs-trend-col:hover { opacity: 1; }
-    /* Tetto per quando le colonne sono UNA o DUE; da tre in su si allargano. Col tetto acceso il JS stringe
-       alla stessa misura la riga delle date, se no la data di fine finisce lontana dalla colonna che nomina. */
-    .mg-fs-trend--poche .mg-fs-trend-col { max-width: 48px; }
-    /* Un periodo senza arrivi: una tacca sulla linea di base, che tiene il suo
-       posto nella scala del tempo senza sembrare un uno. */
-    .mg-fs-trend-col--zero {
-      height: 2px; opacity: 0.3; cursor: default; align-self: flex-end;
-      border-radius: 1px;
-    }
-    .mg-fs-trend-col:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
-    .mg-fs-trend-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--sn-muted); margin-top: 5px; }
-
     /* Giorno per giorno (#3115): quattro grafici a barre impilate, a tutta larghezza e senza riquadro. I colori
        vengono dai token del tema; una priorità ha lo stesso colore qui e nei pallini delle liste. */
     body {
@@ -920,8 +891,12 @@
     .mg-and-pila { display: flex; flex-direction: column; border-radius: 3px 3px 0 0; overflow: hidden; }
     .mg-and-seg { display: block; min-height: 1px; opacity: 0.88; transition: opacity calc(0.12s * var(--sn-motion, 1)); }
     .mg-and-seg:hover { opacity: 1; filter: brightness(1.08); }
-    /* Un giorno con la fotografia ma a zero: la tacca alla base, come nel grafico degli arrivi. */
+    /* Un giorno a zero: una tacca alla base, che tiene il suo posto nella scala del tempo senza sembrare un uno. */
     .mg-and-zero { height: 2px; background: var(--sn-muted); opacity: 0.3; border-radius: 1px; }
+    /* Un giorno degli arrivi si apre sulle segnalazioni che conta; a zero non finge di farlo. */
+    .mg-and-col[data-and-arrivo][role="button"] { cursor: pointer; }
+    .mg-and-col[data-and-arrivo][role="button"]:hover .mg-and-seg { opacity: 1; }
+    .mg-and-col[data-and-arrivo]:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; border-radius: 3px; }
     .mg-and-eta { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
     .mg-and-eta polyline { fill: none; stroke: var(--sn-fg); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0.75; }
     .mg-and-asse { display: flex; justify-content: space-between; font-size: 11px; color: var(--sn-muted); margin-top: 5px; }
@@ -2196,7 +2171,7 @@
     .mg-ct-totale b { font-size: 26px; font-weight: 650; color: var(--sn-fg); font-variant-numeric: tabular-nums; margin-right: 6px; }
     .mg-ct-sotto { color: var(--sn-muted); white-space: nowrap; }
 
-    /* Le colonne dei grafici: come «Quando sono arrivati», con il tetto di larghezza quando sono poche. */
+    /* Le colonne dei grafici, con un tetto di larghezza quando sono poche: una colonna elastica sola diventa una macchia. */
     .mg-ct-grafico {
       display: flex; align-items: flex-end; gap: 2px; height: 96px; padding-top: 4px;
       border-bottom: 1px solid var(--sn-border); overflow-x: auto;
@@ -2647,14 +2622,6 @@
                  resta qui, sotto il titolo a cui appartiene. -->
             <p class="mg-fs-empty" id="mgFsPieVuoto" hidden></p>
             <div class="mg-fs-esiti" id="mgFsEsiti"></div>
-          </section>
-
-          <!-- Andamento nel tempo -->
-          <section class="mg-fs-sec">
-            <h3>Quando sono arrivati</h3>
-            <p class="mg-fs-sec-hint" id="mgFsTrendHint"></p>
-            <div class="mg-fs-trend" id="mgFsTrend"></div>
-            <div class="mg-fs-trend-axis" id="mgFsTrendAxis"></div>
           </section>
 
           <!-- Giorno per giorno (#3115): aperti, arrivi, fusioni e fermi sull'owner. Li disegna manageAndamento.js. -->
@@ -3831,6 +3798,13 @@
   <script src="manageDomande.js"></script>
   <script src="manageFila.js"></script>
   <script src="manageChiave.js"></script>
+  <script src="manageStatisticheDisegni.js"></script>
+  <script src="manageStatistiche.js"></script>
+  <script src="manageModelli.js"></script>
+  <script src="manageLivelli.js"></script>
+  <script src="manageAutomazioni.js"></script>
+  <script src="manageFasi.js"></script>
+  <script src="manageFusioni.js"></script>
   <script src="manage.js"></script>
   <script src="manageRedteam.js"></script>
   <script src="manageInPausa.js"></script>

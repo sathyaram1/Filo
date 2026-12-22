@@ -28,6 +28,7 @@ import { USO_MODELLI, comandoModelli } from './lib/manutentoreModelli.mjs';
 import { OPZIONI_COMPITO, USO_COMPITO, richiestaCompito, rigaCompito } from './lib/manutentore-compito.mjs';
 import { RAPPORTI_PAGINE_MAX, tutteLePagine } from './lib/rapporti-pagine.mjs';
 import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICATO, CAUSE_NON_LETTO, ELENCO_MAX_VOCI, famigliaPrezzo, leggiNotaContestoIniziale, leggiNotaModelli, leggiNotaRifiuti, NOMI_TARIFFA, NOTA_CONTESTO_INIZIALE, NOTA_MODELLI, NOTA_RIFIUTI, PREZZI,RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S, SEGNO_SPOSTATA } from './session-report.mjs';
+import { cosaDelBlocco } from './lib/attese-messaggio.mjs';
 import '../src/shared/feedbackAttese.js';
 import '../src/shared/prioritaTre.js';
 import '../src/shared/patchNotes.js';
@@ -846,7 +847,11 @@ export function contoSessioni(rapporti) {
     perModello: [], senzaDettaglio: { usd: 0, parti: 0 },
     falliti: { elencati: 0, dichiarati: 0, biglietti: 0, perCausa: [], perStrumento: [] },
     lente: [], attese: 0, contestoIniziale: [],
+    // #3262: i messaggi dove più chiamate in fila hanno sommato le attese, e i biglietti le cui attese sommate superano
+    // la loro durata (lo stesso tempo contato più volte). Solo numeri: il nome lo rifà cosaDelBlocco.
+    fermi: [], fermiTotali: 0, oltreDurata: 0,
   };
+  const fermi = [];
   const modelli = new Map();
   const cause = new Map();
   const strumenti = new Map();
@@ -920,7 +925,20 @@ export function contoSessioni(rapporti) {
       if (String(a.cosa || '').startsWith(`${ATTESA_FORNITORE}:`)) continue;
       lente.push({ secondi: Math.round(Number(a.secondi)), ruolo, num, cosa: unaRiga(a.cosa), quando: Number(b.createdAtMs) || 0 });
     }
+    if (!rep || b.nonFidato === true) return;
+    const sommaAttese = (Array.isArray(b.attese) ? b.attese : [])
+      .filter((a) => a && !String(a.cosa || '').startsWith(`${ATTESA_FORNITORE}:`)).reduce((t, a) => t + (Number(a.secondi) || 0), 0);
+    if (Number(rep.durationS) > 0 && sommaAttese > Number(rep.durationS)) out.oltreDurata += 1;
+    for (const x of Array.isArray(rep.blocchiMessaggio) ? rep.blocchiMessaggio : []) {
+      const secondi = Math.round(Number(x && x.s));
+      const chiamate = Math.round(Number(x && x.chiamate));
+      if (!(secondi > 0) || !(chiamate > 1)) continue;
+      const aspetta = Math.min(chiamate, Math.max(0, Math.round(Number(x.aspetta)) || 0));
+      fermi.push({ secondi, ruolo, num, chiamate, aspetta, quando: Number(b.createdAtMs) || 0 });
+    }
   });
+  out.fermiTotali = fermi.length;
+  out.fermi = fermi.sort((x, y) => y.secondi - x.secondi || y.quando - x.quando).slice(0, SESSIONI_RIGHE_MAX);
   const chiudi = (g) => Object.assign({}, g, { biglietti: g.biglietti.size, ruoli: [...g.ruoli].sort() });
   out.usd = arrotondaUsd(out.usd);
   out.senzaDettaglio.usd = arrotondaUsd(out.senzaDettaglio.usd);
@@ -973,6 +991,10 @@ export function righeSessioni(conto, finestra = null) {
   out.push(`Le ${SESSIONI_RIGHE_MAX} chiamate più lente (su ${c.attese} attese oltre ${ATTESA_MIN_S} s):`);
   out.push(...c.lente.map((x) => `  ${durata(x.secondi)} · ${x.ruolo}${x.num ? ` ${x.num}` : ''} · ${x.cosa.slice(0, 80)}`));
   if (!c.lente.length) out.push('  nessuna');
+  const fermi = Array.isArray(c.fermi) ? c.fermi : [];
+  out.push(`Messaggi fermi per più chiamate in fila, i più lunghi (su ${Number(c.fermiTotali) || 0}; biglietti con attese sommate oltre la loro durata: ${Number(c.oltreDurata) || 0}):`);
+  out.push(...fermi.map((x) => `  ${durata(x.secondi)} · ${x.ruolo}${x.num ? ` ${x.num}` : ''} · ${cosaDelBlocco(x)}`));
+  if (!fermi.length) out.push('  nessuno');
   const misura = (m) => (m ? `${ktok(m.media)} su ${m.n}${m.primaMeta !== undefined ? ` (${ktok(m.primaMeta)} → ${ktok(m.secondaMeta)})` : ''}` : '-');
   out.push('Contesto iniziale per ruolo, media in token (metà più vecchia → più nuova della finestra):');
   out.push(...c.contestoIniziale.map((x) => `  ${x.ruolo}: prima richiesta ${misura(x.primo)} · dopo le istruzioni del ruolo ${misura(x.conIlRuolo)}`));

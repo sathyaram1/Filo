@@ -5,7 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { allineaPacchetti, elencoCloni, preparaClone } from './clone-worker.mjs';
+import { ARGOMENTI_NPM_CI, allineaPacchetti, elencoCloni, preparaClone } from './clone-worker.mjs';
 import { marcatoreWorker } from './dati-worker.mjs';
 import { pinnedDir, pinnedDirWorker, pinnedRepoRoot } from './tools-pin.mjs';
 import { ticketFile } from './routine-ticket.mjs';
@@ -44,10 +44,17 @@ export function cloneDelGiro(root, { toolsDir = pinnedDir() } = {}) {
 // Il comando del worker ha di serie due minuti: tagliato a metà installazione, rilanciato aspetta quella in corso.
 const avvisoDelGiro = (m, { attesa = false } = {}) => process.stderr.write(`[dispatch] ${m}${attesa ? ' Se il comando ti torna per il tempo, rilancialo uguale con un timeout di dieci minuti.' : ''}\n`);
 
-/** Il clone pronto, con gli strumenti suoi: npm ci solo se non ci sono pacchetti da collegare (#1906). */
+/**
+ * Il clone pronto, con gli strumenti suoi e i pacchetti collegati se ci sono. Mai un'installazione: prima del biglietto
+ * il ruolo non si sa, e minuti di npm ci qui fanno sembrare nata morta la sessione (#3406). Installa, se serve, emit.
+ */
 export function preparaPerIlGiro(root, giro, { prepara = preparaClone, avvisa = avvisoDelGiro } = {}) {
-  return prepara(root, giro.indice, { strumentiDa: giro.toolsDir, basePin: giro.toolsDir, soloCollegati: true, avvisa });
+  return prepara(root, giro.indice, { strumentiDa: giro.toolsDir, basePin: giro.toolsDir, soloCollegati: true, installa: false, avvisa });
 }
+
+// Ruoli che non aprono Filo e non lanciano prove: non pagano un'installazione, e se un pacchetto serve se lo installano.
+export const RUOLI_SENZA_PACCHETTI = Object.freeze(['manutentore', 'smistamento', 'perizia', 'risposta', 'halt']);
+const COMANDO_PACCHETTI = `npm ${ARGOMENTI_NPM_CI.join(' ')} && node scripts/ensure-electron.mjs`;
 
 /** Lo stesso comando, dalla copia degli strumenti del clone. Restituisce l'exit del figlio. */
 export function rilancia(strumenti, script, args, { env = process.env, spawn = spawnSync } = {}) {
@@ -75,14 +82,16 @@ export function cloneDelBiglietto(root, ticket, { toolsDir = pinnedDir() } = {})
 }
 
 /**
- * Nel clone, a ramo posizionato: pacchetti collegati a quelli della cartella della sessione, e le righe che aprono le
- * istruzioni del worker. '' fuori da un clone di worker.
+ * Nel clone, a ramo posizionato e biglietto preso: pacchetti collegati a quelli della cartella della sessione, o
+ * installati se il `ruolo` li usa, e le righe che aprono le istruzioni del worker. '' fuori da un clone di worker.
  */
-export function preparaIntestazione(root, { allinea = allineaPacchetti, strumenti = '', delGiro = pinnedDir() } = {}) {
+export function preparaIntestazione(root, {
+  allinea = allineaPacchetti, strumenti = '', delGiro = pinnedDir(), ruolo = '', avvisa = avvisoDelGiro,
+} = {}) {
   const m = marcatoreWorker(root);
   if (!m) return '';
   const dir = resolve(root);
-  const p = allinea(dir, m.principale, { soloCollegati: true });
+  const p = allinea(dir, m.principale, { soloCollegati: true, installa: !RUOLI_SENZA_PACCHETTI.includes(ruolo), avvisa });
   // Il prompt del lancio nomina la copia di chi guida il giro, queste istruzioni quella del worker: senza dire chi vince
   // il worker perdeva turni a capirlo (#2236).
   const copia = strumenti && resolve(strumenti) !== resolve(delGiro)
@@ -101,10 +110,13 @@ export function preparaIntestazione(root, { allinea = allineaPacchetti, strument
     `Dove il prompt con cui sei partito e queste istruzioni dicono cose diverse, valgono queste.${copia}`,
     'Il «primo piano» che il prompt chiede vale per il tuo lancio, non per i tuoi comandi: quelli lunghi vanno in sottofondo.',
   ];
-  if (!p.ok) righe.push('', `Pacchetti non pronti (${p.why}): prima di provare, \`cd "${dir}" && npm ci\` in sottofondo.`);
-  else if (p.lockDiverso) {
+  if (!p.ok) righe.push('', `Pacchetti non pronti (${p.why}): prima di provare, \`cd "${dir}" && ${COMANDO_PACCHETTI}\` in sottofondo.`);
+  else if (p.daInstallare) {
+    righe.push('', `I pacchetti del progetto qui non sono installati: al tuo ruolo di solito non servono. Se ti servono,`,
+      `\`cd "${dir}" && ${COMANDO_PACCHETTI}\` in sottofondo.`);
+  } else if (p.lockDiverso) {
     righe.push('', `I pacchetti del clone non vengono dal package-lock di questo ramo. Se ti servono i suoi,`,
-      `\`cd "${dir}" && npm ci && node scripts/ensure-electron.mjs\` in sottofondo.`);
+      `\`cd "${dir}" && ${COMANDO_PACCHETTI}\` in sottofondo.`);
   }
   if (p.electron) righe.push('', `Il binario di Electron non è arrivato (${p.electron}): prima delle prove che aprono Filo, \`cd "${dir}" && node scripts/ensure-electron.mjs\`.`);
   return righe.join('\n');

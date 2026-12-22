@@ -856,7 +856,7 @@
     GENERA_IMMAGINE: {
       costo: 1,
       campo: null,
-      describe: (a) => ['Disegnare un\'immagine: ', cit(String(a.descrizione || a.prompt || ''))],
+      describe: (a) => ['Disegnare un\'immagine: ', cit(descrizioneImmagineDi(a))],
     },
     // #533 — fissa cosa la richiesta cambierà: non tocca niente dell'utente, stringe soltanto.
     DICHIARA_USCITE: {
@@ -1341,7 +1341,7 @@
     CANCELLA_ARCHIVIO: {
       costo: 4,
       campo: null,
-      dove: 'Le schede archiviate l\'utente le toglie a mano dalla home: le trova nel campo «Cerca nel filo» in cima, e col tasto destro su ognuna «Togli dal filo».',
+      dove: 'Le schede archiviate l\'utente le toglie a mano dalla home: le trova col tasto «Cerca nel filo» fra le app a destra, e col tasto destro su ognuna «Togli dal filo».',
       describe: (a) => (a && a.tutto === true
         ? ["Svuotare l'archivio: tutte le schede chiuse.\nVengono eliminate DEFINITIVAMENTE: non si possono recuperare."]
         : ["Eliminare dall'archivio le schede su ", cit(a.query || a.testo || ''),
@@ -1423,7 +1423,7 @@
     TOGLI_CHAT: {
       costo: (a) => (a && a.per_sempre === true ? 4 : 1),
       campo: null,
-      dove: (a) => (a && a.per_sempre === true ? `Una conversazione l'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «${perCancellare(a).voce}»; una nascosta, dalle conversazioni nascoste del campo «Cerca nel filo».` : ''),
+      dove: (a) => (a && a.per_sempre === true ? `Una conversazione l'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «${perCancellare(a).voce}»; una nascosta, dal tasto «Cerca nel filo» fra le app a destra: tasto destro sul campo della ricerca, «Mostra le conversazioni nascoste».` : ''),
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         const quale = a && a._corrente ? 'questa conversazione' : 'la conversazione';
@@ -1450,6 +1450,18 @@
         const o = (a && a._output) || {};
         if (o.trovata === false) return 'Conversazione nascosta non trovata';
         return `Rimessa nel filo la conversazione «${String((a && a._titolo) || 'senza titolo').replace(/\s+/g, ' ').trim().slice(0, 80)}»`;
+      },
+    },
+    // #3031 — sposta solo la vista della home (o ne apre una), niente cambia e niente esce → costo 0.
+    VAI_ALLA_CHAT: {
+      costo: 0,
+      campo: null,
+      dove: 'L\'utente ci arriva a mano dalla home, col tasto «Cerca nel filo» fra le app a destra: tasto destro su un risultato, «Vai a questo punto del filo».',
+      describe: (a) => ['Aprire nel filo la conversazione ', cit(String((a && a._titolo) || 'senza titolo').replace(/\s+/g, ' ').trim().slice(0, 80))],
+      describeDone: (a) => {
+        const o = (a && a._output) || {};
+        if (o.trovata === false || o.nascosta) return 'Conversazione non trovata nel filo';
+        return `Aperta nel filo la conversazione «${String((a && a._titolo) || 'senza titolo').replace(/\s+/g, ' ').trim().slice(0, 80)}»`;
       },
     },
     CORREGGI_MEMORIA: {
@@ -1549,7 +1561,11 @@
             + `quasi illeggibile (colore troppo vicino allo sfondo). Applico comunque?`;
         }
         // Il valore è del modello anche quando è valido (un font può essere una frase, #592.21): sta nel riquadro.
-        return [t ? `Cambiare “${label}”` : 'Cambiare ', ...(t ? [] : [cit(label, true)]), ...(val ? [' a ', cit(val, true)] : [])];
+        if (t && t.type === 'immagine') {
+          if (!val || T.chiedeIlPredefinito(val)) return 'Togliere l\'immagine di sfondo della home';
+          return ['Mettere come sfondo della home l\'immagine ', cit(val, true), ' che hai allegato'];
+        }
+        return [t ? `Cambiare “${label}”` : 'Cambiare ',...(t ? [] : [cit(label, true)]), ...(val ? [' a ', cit(val, true)] : [])];
       },
     },
     ESEGUI_COMANDO: {
@@ -2022,6 +2038,12 @@
       campo: null,
       describe: () => 'Bloccare il computer',
     },
+    // Costo 1 (#2871): apre una pagina delle impostazioni del sistema, dove sceglie l'utente; niente cambia da solo.
+    PROGRAMMA_PREDEFINITO: {
+      costo: 1,
+      campo: null,
+      describe: () => 'Aprire la scelta del programma per le pagine HTML',
+    },
     // Costo 1 (#2373): la conferma è la scelta dello schermo, che fa sempre l'utente prima che parta qualunque traccia;
     // poi l'indicatore si vede, i file restano sul computer e «Scarta» li toglie. Fermarla non costa: si decide dopo.
     REGISTRA_SCHERMO: {
@@ -2289,6 +2311,15 @@
     'LEGGI_MEMORIA', 'VEDI_SCHERMO', 'CERCA_SALVATE', 'SCHEDE_CHIUSE', 'ESPANDI_FILO', 'LEGGI_ESITO', 'IMMAGINI_WEB',
   ]);
   const diSolaLettura = (type) => LETTURE.includes(String(type || '').toUpperCase());
+  // Il segno del nodo nel filo dell'attesa (#1374): una lettura, un'azione che porta fuori qualcosa (la sua `uscita`
+  // con questi argomenti), o nessuna delle due. Un'uscita che non si sa leggere si tiene per esterna.
+  function natura(a) {
+    const t = String((a && a.type) || '').toUpperCase();
+    if (diSolaLettura(t)) return 'lettura';
+    const u = REGISTRY[t] && REGISTRY[t].uscita;
+    if (typeof u !== 'function') return '';
+    try { return String(u(a) || '').trim() ? 'esterno' : ''; } catch (_) { return 'esterno'; }
+  }
 
   // Azioni secche che, riuscite, parlano da sé (#1130): un giro fatto solo di loro chiude il turno senza richiamare il
   // modello. Per ognuna, quando l'esito è riuscito e non lascia niente da dire: un tetto toccato, un costo o un avviso li
@@ -2465,15 +2496,19 @@
   }
 
   // Il testo di una ricerca di immagini (#2272): chi la esegue, il freno sulle uscite e quello sui segreti leggono questo.
+  // Lo stesso per il testo di un'immagine da creare: chi la crea e chi racconta il passo leggono questo (#2272.2).
   const CAMPI_RICERCA_IMMAGINI = ['query', 'cerca', 'testo', 'q', 'text'];
-  function ricercaImmaginiDi(action) {
+  const CAMPI_DESCRIZIONE_IMMAGINE = ['descrizione', 'prompt', 'testo', 'query'];
+  function primoTesto(action, campi) {
     if (!action || typeof action !== 'object') return '';
-    for (const k of CAMPI_RICERCA_IMMAGINI) {
+    for (const k of campi) {
       const v = action[k];
       if (v != null && String(v).trim()) return String(v).trim();
     }
     return '';
   }
+  const ricercaImmaginiDi = (action) => primoTesto(action, CAMPI_RICERCA_IMMAGINI);
+  const descrizioneImmagineDi = (action) => primoTesto(action, CAMPI_DESCRIZIONE_IMMAGINE);
 
   // TRADUCI_PAGINA: le regole stanno in src/shared/traduzioneDellaPagina.js, lette anche dall'Aiuto della pagina.
   const traduzione = () => {
@@ -2495,5 +2530,5 @@
   const LOTTO_ELIMINA = 200;
   const LOTTO_RINOMINA = 40;
 
-  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
+  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

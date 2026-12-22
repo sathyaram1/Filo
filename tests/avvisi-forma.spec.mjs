@@ -134,6 +134,8 @@ test('nella home un avviso senza carta: angolo, poi volo in cima alla colonna; a
   // Chiudere la carta chiude l'avviso.
   await shell.evaluate(() => window.filoNotify('Secondo avviso', { durationSec: 1 }));
   await expect(carta).toHaveCount(1, { timeout: 6_000 });
+  // La × prende il puntatore solo con la carta sotto il puntatore, come per l'utente: senza, il clic cade sul titolo.
+  await carta.hover();
   await carta.locator('.dash-carta-togli').click();
   await expect(carta).toHaveCount(0, { timeout: 5_000 });
   await expect(shell.locator('.shell-notif:not([data-closing="1"])')).toHaveCount(0);

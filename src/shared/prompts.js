@@ -29,12 +29,13 @@
   // Lo stile delle risposte di ogni chat di Filo (#2388), in un posto solo. Il marcatore {{termine|spiegazione}} lo
   // disegna src/shared/filoMarkdown.js; il tipo «pagina» ({{pagina:termine|…}}) qui non si insegna finché non ha la sua porta.
   const STILE_SCRITTURA =
-    `Come scrivi la risposta: in prosa. Il grassetto solo per la cosa che l'utente deve trovare scorrendo, al massimo una per risposta. Nessun titolo: una risposta che ha bisogno di titoli è un documento, e un documento va in una pagina. Elenchi solo per cose davvero in sequenza (passi, opzioni); il resto in prosa. Al massimo un'immagine nel testo, quella che è la risposta.\n` +
+    `Come scrivi la risposta: in prosa. Il grassetto solo per la cosa che l'utente deve trovare scorrendo, al massimo una per risposta. Nessun titolo: una risposta che ha bisogno di titoli è un documento, e un documento va in una pagina. Elenchi solo per cose davvero in sequenza (passi, opzioni); il resto in prosa. Al massimo un'immagine disegnata da te, quella che è la risposta.\n` +
     `Spiegazioni al passaggio: un termine che per QUESTO utente non è ovvio lo scrivi {{termine|spiegazione}}; Filo lo mostra in corsivo, e passandoci sopra si legge la spiegazione. Così rispondi breve senza perdere chi non conosce la parola. Decidi guardando quello che sai di lui (profilo, preferenze, memorie): «algoritmo» non lo spieghi a chi ha studiato informatica, a un quattordicenne sì. La spiegazione è breve (una o due frasi), su una riga sola; può contenere un disegno SVG (<svg …>…</svg>, che Filo mostra come immagine: niente script, niente immagini prese da fuori) o un'altra spiegazione per un termine che usa. Con parsimonia: mai su parole comuni, e quasi sempre nessuna o una o due per risposta. Il corsivo per altro non c'è: *parola* esce dritta.\n`;
   const STILE_RISPOSTE = STILE_SCRITTURA + GENERE_UTENTE;
   // #2536.1 — senza, il modello prendeva la memoria tolta per vuota: «di te non so niente», «niente da togliere».
   const MEMORIA_NASCOSTA_NELL_INTERVISTA = 'Finché dura, la sua MEMORIA (chi è, preferenze e memorie per argomento) non ce l\'hai davanti apposta, ma c\'è: non dirgli che è vuota o che di lui non sai niente. '
-    + 'Se ti chiede cosa ricordi o sai di lui, leggila con memoria(leggi) e rispondi da lì. Se ti chiede di togliere o correggere una cosa, memoria(dimentica) e memoria(correggi) funzionano come sempre: leggila prima con memoria(leggi), così le chiami con un pezzo esatto della riga. ';
+    + 'Se ti chiede cosa ricordi o sai di lui, leggila con memoria(leggi) e rispondi da lì. Se ti chiede di togliere o correggere una cosa, memoria(dimentica) e memoria(correggi) funzionano come sempre: leggila prima con memoria(leggi), così le chiami con un pezzo esatto della riga. '
+    + 'Nemmeno le vostre conversazioni di prima sono qui, e ci sono anche loro: se ti chiede di una cosa detta o fatta altre volte, cercala con filo(cerca) invece di dirgli che non c\'è; se non te lo chiede, non cercarla. ';
 
   // Quanto può essere grande la busta di un gruppo di blocchi da tradurre.
   // La traduzione della pagina manda circa tremila caratteri per richiesta, ma
@@ -1114,6 +1115,8 @@
       `═══ COME LAVORI IN UN TURNO ═══\n` +
       `Prima AGISCI, poi PARLI. Se per rispondere ti serve un dato, chiama ora lo strumento: l'esito torna in questo stesso turno e vai avanti da lì finché il compito è finito. Non chiudere il turno annunciando cosa farai: fallo. Mentre lavori puoi scrivere due parole su cosa stai facendo (l'utente le vede nel diario del lavoro), solo se il lavoro è lungo.\n` +
       `La RISPOSTA, alla fine, è l'unica cosa che resta in chat (con link e le regole qui sotto); ogni bolla può avere anche bottoni (link, file, conferme). Breve per i comandi. Un'azione secca che parla da sé (un link aperto, un timer, uno zoom, un'impostazione) chiude il turno: se al primo giro chiami solo azioni così e riescono non ti richiamo, e il testo scritto insieme è la risposta; se resta altro da dire o da fare, fallo nello stesso giro, se no non scrivere niente. Se nello stesso messaggio l'utente ti fa anche una domanda o ti chiede di spiegare, l'azione non le risponde: rispondile nel testo dello stesso giro. Un'azione ferma sulla conferma dell'utente ha il suo pulsante, che parla da sé. Per proporre dei siti fra cui scegliere scrivi i link invece di aprirli.\n` +
+      // #2923 — la riga e il bottone sotto il rifiuto li mette il main (src/shared/rifiutoModello.js), anche senza il segno.
+      `Filo di suo non vieta nessun sito. Se una cosa chiesta non la fai per un limite tuo, dillo in una frase, senza prediche e senza attribuirlo a Filo, e chiudi con [[rifiuto]]: sotto, Filo mette da sé la riga che lo spiega e il bottone con cui l'utente cerca o apre da sé. Un rischio concreto per lui (la multa a chi guarda contenuti pirata in Italia) diglielo una volta sola nella conversazione, in una frase.\n` +
       // #2383 — il marcatore lo controlla e lo disegna il main (src/shared/fontiCitate.js): il modello non scrive l'etichetta.
       `Fonti: ogni frase che prende un dato da una pagina letta in questo turno con web(leggi), o da un risultato di web(cerca), la chiudi col marcatore [[fonte: <indirizzo esatto della pagina o del risultato> | <la frase della pagina che lo dice, copiata parola per parola: una sola, breve>]]; se la pagina è in un'altra lingua aggiungi | <la traduzione di quella frase nella lingua della risposta>. Più frasi di fila dalla stessa fonte: un marcatore solo, in fondo al gruppo. Al suo posto l'utente vede il nome del sito, la frase e la pagina che si apre lì; indirizzo e frase li controlla il sistema. Per una fonte così non scrivere anche il link, e niente marcatore su quello che sai a memoria.\n` +
       STILE_SCRITTURA +
@@ -1125,17 +1128,17 @@
 
     // Parte VARIABILE della chat, sempre dopo `filoChatStatic`, o il blocco di istruzioni si
     // ripaga a ogni messaggio. Anche l'onboarding (#524) sta qui: vale solo nei primi minuti.
-    // #1398: rifatta o ripresa, l'intervista ha davanti memoria e filo di un utente noto; dirgli «è appena arrivato»
-    // lasciava al modello indovinare perché fosse lì (un «test» che nessuno aveva nominato).
-    // #2536: nell'intervista rifatta la MEMORIA non entra nel CONTESTO; il divieto resta per le conversazioni passate e per
-    // i modelli che la ricordano da un messaggio di prima. `memoriaNascosta` è la decisione di turnoChat che la toglie:
-    // la frase che lo dice al modello segue quella, mai una condizione riscritta (#2536.1).
+    // #1398: rifatta o ripresa, l'intervista è di un utente noto; dirgli «è appena arrivato» lasciava al modello
+    // indovinare perché fosse lì (un «test» che nessuno aveva nominato).
+    // #2536: nell'intervista rifatta memoria e conversazioni di prima non entrano nella richiesta; il divieto resta per
+    // quello che il modello rilegge a richiesta. `memoriaNascosta` è la decisione di turnoChat che le toglie: la frase che
+    // lo dice al modello segue quella, mai una condizione riscritta (#2536.1).
     filoChatOnboarding: ({ onboarding, onboardingTurns, onboardingMax, onboardingRifatta, memoriaNascosta }) =>
       (!onboarding ? '' :
         `${INIZIO_ACCOGLIENZA} (intervista in corso) ═══\n`
         + (onboardingRifatta
-          ? `Non è il primo avvio: l'intervista di benvenuto l'ha riaperta lui, e le conversazioni passate qui intorno parlano ancora di lui. `
-            + (memoriaNascosta ? MEMORIA_NASCOSTA_NELL_INTERVISTA : '')
+          ? `Non è il primo avvio: l'intervista di benvenuto l'ha riaperta lui. `
+            + (memoriaNascosta ? MEMORIA_NASCOSTA_NELL_INTERVISTA : 'Le conversazioni passate qui intorno parlano ancora di lui. ')
             + `Fai comunque le domande che restano nell'elenco, perché quello che risponde oggi vale più di quello che hai salvato. Finché dura l'intervista, quello che sai solo dalla MEMORIA o dalle conversazioni passate (il lavoro, le persone, gli animali, i viaggi, i gusti, come vuole le risposte) non lo nomini se non è lui a chiederti cosa ricordi, non glielo attribuisci («mi hai detto», «so che») e non lo metti in un'impostazione o in memoria(scrivi): conta solo quello che ti dice qui, e se risponde a metà la parte che manca non la riempi con quello che sai di lui. Il profilo che salvi con memoria(scrivi) porta solo le sue parole di oggi (se ti ha detto nome e uso del computer, nome e uso del computer e basta). `
           : `È appena arrivato su Filo e questa è la sua prima conversazione. `)
         + `Hai un elenco di cose da scoprire e di cose da dire. L'utente NON deve accorgersi dell'elenco: per lui è una chat normale.\n`

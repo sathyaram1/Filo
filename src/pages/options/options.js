@@ -80,7 +80,7 @@
     // passaggio, in corsivo (patterns/il-corsivo-di-filo-e-solo-delle-spiegazioni-al-passaggio.md).
     etichettaChiave('apiKey', 'OpenRouter', 'options_api_key_openrouter_spiega');
     etichettaChiave('apiKeyTavily', 'Tavily', 'options_api_key_tavily_spiega');
-    window.SN_SPIEGAZIONI?.attacca($('sec-provider'));
+    for (const id of ['sec-provider', 'sec-default-models', 'sec-model-registry']) window.SN_SPIEGAZIONI?.attacca($(id));
 
     $('lbl-limit').textContent = I18n.t('options_monthly_limit');
     $('lbl-spent').textContent = I18n.t('options_current_spent');
@@ -559,9 +559,29 @@
     row.appendChild(modelEl);
     row.appendChild(testBtn);
     row.appendChild(status);
+    row.appendChild(notaVuota());
     row._test = defaultModelTests[nick] || null;
     renderRowTest(row);
+    notaRagionaSempre(row);
     return row;
+  }
+
+  // I modelli che hanno rifiutato il ragionamento spento (#3445): li dice il main insieme alle stime.
+  let ragionaSempre = [];
+  function notaVuota() {
+    const nota = document.createElement('div');
+    nota.className = 'sn-model-row-nota';
+    nota.hidden = true;
+    return nota;
+  }
+  function notaRagionaSempre(row) {
+    const c = configurazioneRiga(row);
+    window.SN_RAGIONA_SEMPRE?.aggiorna(row.querySelector('.sn-model-row-nota'), c.model, c.reasoning, ragionaSempre);
+  }
+  function rinfrescaNoteRagionaSempre() {
+    for (const id of ['defaultModelsList', 'modelRegistryList']) {
+      for (const row of $(id).querySelectorAll('.sn-model-row:not(.sn-model-row-head)')) notaRagionaSempre(row);
+    }
   }
 
   async function runDefaultModelTest(nickname, row, btn) {
@@ -805,7 +825,7 @@
     idIn.addEventListener('focus', () => ensureProviderModels(provSel.value));
     // Riscritto il modello, la misura di prima non riguarda più questa riga:
     // sparisce mentre si scrive, non al ricaricamento.
-    idIn.addEventListener('input', () => renderRowTest(row));
+    idIn.addEventListener('input', () => { renderRowTest(row); notaRagionaSempre(row); });
     if (window.SN_COMBOBOX) {
       window.SN_COMBOBOX.attach(idWrap, idIn, {
         readOptions: () => readProviderOptions(provSel.value),
@@ -844,7 +864,9 @@
     row.appendChild(test);
     row.appendChild(status);
     row.appendChild(msg);
+    row.appendChild(notaVuota());
     renderRowTest(row);
+    notaRagionaSempre(row);
     return row;
   }
 
@@ -892,6 +914,7 @@
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_MODELLI, forzaListino: Boolean(opts && opts.forza) });
       if (r && r.ok && r.contesto) ctx = r.contesto;
+      if (mio === stimaGiro && r && Array.isArray(r.ragionaSempre)) { ragionaSempre = r.ragionaSempre.map(String); rinfrescaNoteRagionaSempre(); }
     } catch (_) { ctx = null; }
     if (mio !== stimaGiro) return;
     // Il main non ha risposto: niente stima inventata, le righe lo dicono.
@@ -1064,20 +1087,11 @@
     populateDatalist('openrouter', byProv.openrouter);
   }
 
-  // Il catalogo OpenRouter è PUBBLICO: la chiave non serve (metadati, niente inferenza). Il
-  // catalogo «semplice» elenca i soli modelli di testo: le altre modalità si chiedono a parte.
-  const OR_CATALOG_QUERIES = ['', '?output_modalities=speech', '?output_modalities=transcription', '?output_modalities=embeddings'];
   async function fetchOpenRouterModels(key) {
-    const headers = key ? { Authorization: `Bearer ${key}` } : {};
-    const lists = await Promise.all(OR_CATALOG_QUERIES.map(async (q) => {
-      const res = await fetch('https://openrouter.ai/api/v1/models' + q, { headers });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      return (data.data || []).map((m) => ({ id: m.id, meta: m })).filter((it) => it.id);
-    }));
+    const lista = await window.SN_MODEL_CAPS.catalogoDelRouter(key ? { Authorization: `Bearer ${key}` } : {});
     // Gli avvisi di questa pagina riconoscono i pesi aperti come il main, che legge lo stesso catalogo.
-    try { window.SN_CONST.registraCatalogoPesi(lists.flat().map((it) => it.meta)); } catch (_) {}
-    return lists.flat();
+    try { window.SN_CONST.registraCatalogoPesi(lista.map((it) => it.meta)); } catch (_) {}
+    return lista;
   }
 
   // Gli id che il catalogo non conosce restano in tendina: toglierli farebbe sparire quello

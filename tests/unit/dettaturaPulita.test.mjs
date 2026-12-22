@@ -168,6 +168,23 @@ test('una frase di soli riempitivi non scrive niente, una vera che il modello sv
   assert.deepEqual([vera.fonte, vera.motivo, vera.testo], ['locale', 'vuoto', 'Tipo domani.']);
 });
 
+test('una frase che il modello sostituisce con una risposta al detto entra com\'è', async () => {
+  const chat = { tipo: 'chat', multiriga: true };
+  for (const risposta of ['ok', 'No.', 'Ah ok!']) {
+    const r = await P.ripulisci({ dettato: 'dove si cambia la password', campo: chat, chiama: finto(risposta) });
+    assert.deepEqual([r.fonte, r.motivo, r.testo], ['locale', 'estranea', 'dove si cambia la password'], risposta);
+  }
+  // Quello che la ripulitura deve poter fare passa ancora: la correzione di chi parla, i numeri, le parole corte.
+  const corretta = await P.ripulisci({ dettato: 'alle tre, anzi alle quattro', campo: {}, chiama: finto('Alle quattro.') });
+  assert.deepEqual([corretta.fonte, corretta.testo], ['modello', 'Alle quattro.']);
+  const cifre = await P.ripulisci({ dettato: 'ventitré', campo: {}, chiama: finto('23') });
+  assert.deepEqual([cifre.fonte, cifre.testo], ['modello', '23']);
+  const si = await P.ripulisci({ dettato: 'si', campo: {}, chiama: finto('Sì.') });
+  assert.deepEqual([si.fonte, si.testo], ['modello', 'Sì.']);
+  const nome = await P.ripulisci({ dettato: 'satya ram', campo: {}, nomi: ['Sathyaram'], chiama: finto('Sathyaram') });
+  assert.deepEqual([nome.fonte, nome.testo], ['modello', 'Sathyaram']);
+});
+
 test('dove Filo chiede prima di mandare al modello non arriva il sito', () => {
   const [, utente] = P.messaggi({ dettato: 'ciao', campo: { host: 'banca.example', multiriga: true, riservata: true }, nomi: [] });
   assert.doesNotMatch(utente.content, /banca\.example|DATI_PAGINA/);

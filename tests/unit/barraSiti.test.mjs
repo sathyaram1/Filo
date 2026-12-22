@@ -124,6 +124,18 @@ test('aggiungi, togli e rinomina: i collegamenti cambiano come chiede la mossa',
   const gia = B.applica(r.voci, { tipo: 'aggiungi', url: 'https://youtube.com/' });
   assert.equal(gia.cambiato, false);
   assert.equal(gia.gia, true, 'lo stesso sito due volte non fa due voci');
+  // #1803.3 — il sito scritto con www, in http o come lo porta una scheda trascinata è lo stesso collegamento.
+  for (const scritto of ['www.youtube.com', 'http://youtube.com', 'https://www.youtube.com/', 'HTTP://WWW.YouTube.com']) {
+    const doppio = B.applica(r.voci, { tipo: 'aggiungi', url: scritto });
+    assert.deepEqual([doppio.gia, doppio.cambiato, doppio.voci.length, doppio.voce && doppio.voce.nome], [true, false, 2, 'YouTube'], scritto);
+  }
+  assert.equal(B.trova(r.voci, 'http://www.youtube.com/', { esatto: true }).nome, 'YouTube', 'togli e rinomina la trovano allo stesso modo');
+  const daWww = B.applica([], { tipo: 'aggiungi', url: 'https://www.youtube.com/' });
+  assert.equal(B.applica(daWww.voci, { tipo: 'aggiungi', url: 'youtube.com' }).gia, true, 'anche nell\'altro verso');
+  // Restano diversi: un'altra pagina, un'altra porta, un altro sottodominio, un altro frammento di un'app web.
+  for (const altro of ['youtube.com/feed', 'youtube.com:8080', 'm.youtube.com', 'youtube.com/#/abbonamenti']) {
+    assert.equal(B.applica(r.voci, { tipo: 'aggiungi', url: altro }).cambiato, true, altro);
+  }
   r = B.applica(r.voci, { tipo: 'aggiungi', url: 'wikipedia.org', prima: 'YouTube' });
   assert.equal(nomi(r.voci), 'wikipedia.org,YouTube,example.org');
   assert.match(B.applica(r.voci, { tipo: 'sposta', voce: 'wikipedia', verso: 'fondo' }).errore, /mossa sconosciuta/, 'il posto lo tiene la griglia');

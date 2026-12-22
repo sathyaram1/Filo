@@ -22,10 +22,10 @@ const scoperto = (loc) => loc.evaluate((b) => {
   return !!n && b.contains(n) && r.top >= c.top - 1 && r.bottom <= c.bottom + 1;
 });
 
-async function casaBassa(app, alta) {
+async function casaBassa(app, alta, larga = 1280) {
   await homeIntera(app);
   const page = await home(app);
-  await app.evaluate(({ BrowserWindow }, h) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).setContentSize(1280, h), alta);
+  await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).setContentSize(w, h), [larga, alta]);
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
   await expect(page.locator('#altroPiu')).toBeVisible({ timeout: 10_000 });
@@ -96,6 +96,21 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
   await page.mouse.move(10, 10);
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(SHOTS, '2786-1-piu-aperto-scura.png') });
+});
+
+// #2372.2 — il «+» è la strada di ritorno: su un portatile (1366x768, anche ingrandito al 125% come 1093x582) si vede
+// senza scorrere, coi nomi dei tasti interi, anche con tutte le carte di serie.
+test('#2372.2 — nella finestra di un portatile il «+» e tutti i tasti si vedono senza scorrere', async ({ app }) => {
+  for (const [largo, alto] of [[1366, 728], [1093, 582]]) {
+    const page = await casaBassa(app, alto, largo);
+    for (const id of ['editor', 'mazzi', 'suggerimenti']) await expect(page.locator(`#tieni .dash-carta[data-tipo="${id}"]`)).toHaveCount(1);
+    expect(await page.evaluate(() => innerHeight), 'la finestra è bassa davvero').toBeLessThanOrEqual(alto);
+    expect(await page.locator('#right').evaluate((c) => c.scrollTop)).toBe(0);
+    await page.screenshot({ path: join(SHOTS, `2372-2-portatile-${largo}.png`) });
+    expect(await scoperto(page.locator('#altroPiu'))).toBe(true);
+    const app_ = page.locator('.dash-altro-griglia.vista .dash-altro-app');
+    for (let i = 0; i < await app_.count(); i++) expect(await scoperto(app_.nth(i)), await app_.nth(i).getAttribute('data-id') || '').toBe(true);
+  }
 });
 
 test('#2786.1 — con la finestra alta il «+» aperto non fa scorrere la colonna', async ({ app }) => {

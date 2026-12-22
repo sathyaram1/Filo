@@ -17,7 +17,8 @@ const Paths = globalThis.SN_PATHS;
 const LlmsTxt = globalThis.SN_LLMS_TXT;
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const { unUsoContato } = require('./handlersComuni');
-const { Gate, getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
+const { Gate, getEffectiveSettings, modelForAction, modelloSceltoDallUtente, buildAttemptChain } = require('./impostazioniEffettive');
+const AnticipiSospesi = require('./anticipiSospesi').condivisa;
 const { lettureDellAiuto, storiaAiutoConLetture, notaDeiGettoni } = require('./osservazioniPerModello');
 
 // ─── helpers (identici al background.js originale) ──────────────────────────
@@ -609,8 +610,10 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   } catch (e) {
     timing.totalMs = Date.now() - t0;
     voce.fallito({ action, provider: settings.provider, model: modelName, input: payload, output: `[${(e && e.message) || 'nessuna risposta'}]`, origin, timing });
+    if (e && typeof e === 'object' && (scelta || modelloSceltoDallUtente(settings, configurata))) e.modelloScelto = true;
     throw e;
   }
+  AnticipiSospesi.riuscita();
   timing.totalMs = Date.now() - t0;
   // Quanto il turno ha aspettato prima di chiamare il modello (stato del computer, saldo, contesto): `preparazioneMs`.
   if (tempiPrima && typeof tempiPrima === 'object') Object.assign(timing, tempiPrima);
@@ -714,8 +717,10 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
     });
   } catch (e) {
     voce.fallito({ action, provider: settings.provider, model, input: payload, output: `[${(e && e.message) || 'nessuna risposta'}]`, origin });
+    if (e && typeof e === 'object' && modelloSceltoDallUtente(settings, action)) e.modelloScelto = true;
     throw e;
   }
+  AnticipiSospesi.riuscita();
   const { provider: usedProvider, model: concreteModel, servedBy, violation, costEur } = result;
 
   await voce.scrivi({

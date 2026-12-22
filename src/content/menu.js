@@ -709,12 +709,19 @@
       cleanups.push(() => { try { mo.disconnect(); } catch (_) {} });
     }
 
+    // La conferma che il menu apre (lo svuotamento della cronologia) sta nello stesso documento dello strato: i gesti
+    // fatti per risponderle non chiudono il menu, o la risposta non trova più a chi andare (#3094).
+    const inConferma = () => !!(activeMenu && activeMenu.root === root && activeMenu.inConferma);
     const onDocClick = (e) => {
+      if (inConferma()) return;
       if (root.contains(e.target)) return;
       if (nelSub(e.target)) return;
+      // La spiegazione di una parola del menu (#2388) si apre fuori dal suo riquadro, ma è sua.
+      if (e.target && e.target.closest && e.target.closest('.filo-spiega-riquadro, .filo-spiega-menu')) return;
       close();
     };
     const onKey = (e) => {
+      if (inConferma()) return;
       if (e.key !== 'Escape') {
         if (activeMenu && activeMenu.root === root && tastoNelMenu(e, activeMenu)) { e.preventDefault(); e.stopPropagation(); }
         return;
@@ -1212,6 +1219,8 @@
         });
         clearBtn.addEventListener('click', async () => {
           const Ui = global.SN_CONFIRM_UI;
+          const menu = activeMenu;
+          if (menu) menu.inConferma = true;
           let ok = true;
           try {
             // La conferma dice QUANTE voci spariscono, e se la ricerca ne sta
@@ -1225,6 +1234,7 @@
               ? await Ui.confirm({ title: I18n.t('menu_paste_clear'), text: testo })
               : true;
           } catch (_) { ok = false; }
+          if (menu) menu.inConferma = false;
           if (activeMenu) activeMenu.subLocked = false;
           if (!ok) return;
           try { onClear(); } catch (e) { console.error(e); }
@@ -1711,6 +1721,7 @@
 
   // Ogni nome nudo (senza oggetto né tasto, con la combinazione di tasti), invisibile e sovrapposto: con poche icone il
   // menu è largo quanto il più lungo, così nome e combinazione si leggono, e passare da un'icona all'altra non lo cambia.
+  // I nomi li disegna il CSS da `data-t`: come testo ogni voce si troverebbe due volte (#3127).
   function misuraDeiNomi(g, voci) {
     const misura = g.querySelector(':scope > .sn-menu-nome-misura');
     if (!misura) return;
@@ -1719,11 +1730,11 @@
     for (const x of nomi) {
       if (!x.t) continue;
       const r = document.createElement('div');
-      r.textContent = x.t;
+      r.dataset.t = String(x.t);
       if (x.nota) {
         const s = document.createElement('span');
         s.className = 'sn-menu-nome-nota';
-        s.textContent = String(x.nota);
+        s.dataset.t = String(x.nota);
         r.appendChild(s);
       }
       misura.appendChild(r);

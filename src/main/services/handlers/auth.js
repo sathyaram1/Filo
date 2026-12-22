@@ -1502,14 +1502,10 @@ module.exports = function register(on, ctx) {
         await FB.unpublishPublicCard(key, { idToken });
         schedeInMano.tolta(key);
       } else {
-        // Voti e riaperture stanno sulla scheda: la maschera non li tocca, ma quelli rimasti sul
-        // documento vanno portati dentro come fa il giro generale.
-        let before = null;
-        try { before = await FB.getPublic(key, { idToken }); } catch (_) {}
-        const carry = V.carryUserFields(fb, before);
-        const scritta = Object.keys(carry).length ? { ...card, ...carry } : card;
-        await FB.publishPublicCard(key, scritta, { idToken });
-        schedeInMano.scritta(key, { ...(before || {}), ...scritta });
+        // Voti e riaperture stanno solo sulla scheda: la maschera di publishPublicCard non li tocca, e dal documento
+        // non si portano (#1076). `scritta` fonde con quella in mano, che li tiene.
+        await FB.publishPublicCard(key, card, { idToken });
+        schedeInMano.scritta(key, card);
       }
       if (typeof FB.forgetAllPublic === 'function') FB.forgetAllPublic();
     } catch (e) {

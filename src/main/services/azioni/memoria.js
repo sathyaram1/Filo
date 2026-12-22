@@ -16,6 +16,8 @@ const { cancellaChatPerSempre, nascondiChat } = require('../archivioChat');
 const { saveOnboarding } = require('../intervista');
 const { finestreDeiModelli } = require('../turnoChat');
 const { daPaginaNonDiFilo } = require('../handlers/origine');
+const { apriHome } = require('../handlersComuni');
+const { MSG } = globalThis.SN_MSG;
 const { bersagliMostrati, perSempreDetto, testoDiAltriNelleAzioni } = require('../porteUscita');
 
 async function azioneSalvaAppunto(action) {
@@ -279,6 +281,22 @@ async function azioneRimettiChat(action) {
   return { executed: !!c, kept: false, output: { rimessa: !!c } };
 }
 
+// #3031 — il salto di «Vai a questo punto del filo»: la home che l'ha chiesto ci va da sé; da un'altra pagina di Filo
+// (l'Editor) se ne apre una nuova su quel punto, con lo stesso ?evento= del quaderno delle memorie.
+const CASA = /^filo:\/\/(newtab|dashboard)\b/i;
+async function azioneVaiAllaChat(action, { sender }) {
+  const posto = await globalThis.SN_IL_FILO.dove(action.id);
+  if (!posto || posto.tipo !== 'chat') return { executed: false, kept: false, output: { trovata: false } };
+  if (posto.nascosta) return { executed: false, kept: false, output: { nascosta: true } };
+  const wc = sender && sender.wc;
+  if (wc && !wc.isDestroyed() && CASA.test(String(sender?.tab?.url || sender?.url || ''))) {
+    wc.send('filo:broadcast', { type: MSG.FILO_VAI_A, chat: posto.chat, i: posto.i ?? null, app: !!posto.app, ts: posto.ts });
+    return { executed: true, kept: false, output: { aperta: true } };
+  }
+  if (!apriHome(sender, { evento: posto.chat })) return { executed: false, kept: false, output: { senzaFinestra: true } };
+  return { executed: true, kept: false, output: { aperta: true, homeNuova: true } };
+}
+
 async function azioneDimentica(action, { righeDaDimenticare }) {
   if (!righeDaDimenticare.length) {
     return { executed: false, kept: false, output: { dimenticate: [] } };
@@ -413,6 +431,7 @@ const PREPARA = {
   LEGGI_MEMORIA: (action, { sender }) => memoriaNegataAlSito(sender),
   TOGLI_CHAT: preparaChat,
   RIMETTI_CHAT: preparaChat,
+  VAI_ALLA_CHAT: preparaChat,
   CANCELLA_PAGINE: preparaCancellaPagine,
 };
 
@@ -430,6 +449,7 @@ module.exports = {
   LEGGI_MEMORIA: azioneLeggiMemoria,
   TOGLI_CHAT: azioneTogliChat,
   RIMETTI_CHAT: azioneRimettiChat,
+  VAI_ALLA_CHAT: azioneVaiAllaChat,
   DIMENTICA: azioneDimentica,
   primaDellUscita: PRIMA_DELL_USCITA,
   prepara: PREPARA,

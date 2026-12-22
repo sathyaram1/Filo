@@ -1,5 +1,5 @@
-// Le pubblicità dei video che si possono saltare: appena il lettore mostra «Salta», Filo lo preme (#737).
-// Non accorcia quelle senza «Salta» e non clicca altro che i pulsanti di SALTA. Gira in ogni frame http(s).
+// Le pubblicità dei video: appena il lettore mostra «Salta», Filo lo preme (#737); su YouTube scorrono veloci anche
+// quelle senza (#2537). Non clicca altro che i pulsanti di SALTA. Gira in ogni frame http(s).
 // Il clic vero lo dà il main (services/adSkip.js) dove la config lo concede, altrove un clic dello script; regole lì.
 
 (function (global) {
@@ -243,6 +243,54 @@
     giro();
   }
 
+  // Il massimo di Chromium: mezzo minuto passa in due secondi.
+  // Non un salto alla fine: con la pubblicità cucita nel flusso (SSAP) porterebbe in fondo al video.
+  const VELOCE = 16;
+  let selettorePub = '';
+  const accelerati = new Map();
+
+  // Chromium frena in ritardo: nel flusso unico qualche secondo del video vero passa veloce, e lo si riprende.
+  // Una pubblicità col filmato suo ha già cambiato sorgente, e lì non c'è niente da riprendere.
+  const FRENATA_MS = 300;
+  function riportaAllInizio(v) {
+    const da = v.currentTime;
+    const src = v.currentSrc;
+    setTimeout(() => {
+      const oltre = v.currentTime - da;
+      if (v.currentSrc === src && !v.ended && oltre > 1 && oltre < VELOCE) { try { v.currentTime = da; } catch (_) {} }
+    }, FRENATA_MS);
+  }
+
+  function rallenta(v, finita) {
+    const s = accelerati.get(v);
+    if (!s) return;
+    accelerati.delete(v);
+    s.oss.disconnect();
+    // Una velocità diversa l'ha già rimessa il lettore, ed è quella giusta.
+    if (v.playbackRate === VELOCE) { try { v.playbackRate = s.prima; } catch (_) {} }
+    if (finita) riportaAllInizio(v);
+    // Il video che l'utente teneva muto resta muto.
+    if (s.zittito) { try { v.muted = false; } catch (_) {} }
+    // Se Filo ha premuto «Salta», la conta il giro del pulsante.
+    if (finita && ![...seguiti.values()].some((x) => x.visibile && x.tentativi > 0)) saltata();
+  }
+
+  function suVideo(e) {
+    const v = e.target;
+    if (!attivo || !selettorePub || !v || v.tagName !== 'VIDEO') return;
+    const lettore = v.closest(selettorePub);
+    if (!lettore) { rallenta(v, true); return; }
+    if (!accelerati.has(v)) {
+      // La fine la dice la classe del lettore: aspettare il prossimo timeupdate mangerebbe secondi del video vero.
+      const oss = new MutationObserver(() => { if (!v.closest(selettorePub)) rallenta(v, true); });
+      oss.observe(lettore, { attributes: true, attributeFilter: ['class'] });
+      accelerati.set(v, { prima: v.playbackRate, zittito: false, oss });
+    }
+    if (!v.muted) { v.muted = true; accelerati.get(v).zittito = true; }
+    // Ogni pubblicità della serie riparte a velocità normale.
+    if (v.playbackRate !== VELOCE) { try { v.playbackRate = VELOCE; } catch (_) {} }
+  }
+
   // Solo i «Salta» che il lettore mostra: uno spento che tiene nel DOM non va seguito a ogni giro.
   function vegliaNascosta() {
     if (veglia) { clearTimeout(veglia); veglia = null; }
@@ -322,6 +370,8 @@
   function imposta(r) {
     attivo = !!(r && r.ok && r.enabled);
     clicVero = attivo && !!r.clicVero;
+    selettorePub = attivo ? String(r.veloce || '') : '';
+    if (!selettorePub) for (const v of [...accelerati.keys()]) rallenta(v, false);
     if (clicVero) presentati();
     if (attivo) { metti(); vegliaNascosta(); } else togli();
   }
@@ -332,6 +382,7 @@
 
   try {
     window.addEventListener('animationstart', suAnimazione, true);
+    for (const t of ['playing', 'timeupdate']) window.addEventListener(t, suVideo, true);
     for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'pointermove']) {
       window.addEventListener(t, suPuntatore, { capture: true, passive: true });
     }

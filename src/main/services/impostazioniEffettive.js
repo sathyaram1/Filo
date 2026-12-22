@@ -161,6 +161,15 @@ function doveSiSceglieIlModello(settings, action) {
 }
 const DOVE_MODELLO_I18N = { gestione: 'err_model_where_owner', opzioni: 'err_model_where_own', predefiniti: 'err_model_where_default' };
 
+// Il modello di questa funzione l'ha scelto l'utente (#3444): solo allora un errore può mandarlo a cambiarlo. `settings`
+// sono quelle effettive; una scelta sopra i predefiniti conta solo se è quella che gira.
+function modelloSceltoDallUtente(settings, action) {
+  if (!settings || !action || ownerSlotFor(action)) return false;
+  if (settings.useDefaultModels === false) return true;
+  const scelta = SN_CONST.parseModelRefs((settings.modelliScelti || {})[action]);
+  return scelta.length > 0 && scelta.join(', ') === SN_CONST.parseModelRefs((settings.models || {})[action]).join(', ');
+}
+
 function modelConfigError(settings, action, missingRefs) {
   // Senza configurazione non c'è nessun modello da scegliere: mandare alle Opzioni era la strada sbagliata (#3305).
   // Il codice resta quello di «nessun modello»: chi ferma la funzione la ferma uguale; cambiano frase e rimedio.
@@ -638,6 +647,7 @@ module.exports = {
   getEffectiveSettings,
   modelliInUso,
   modelForAction,
+  modelloSceltoDallUtente,
   buildAttemptChain,
   leggeraPer,
   providerRouting,
@@ -651,5 +661,6 @@ module.exports = {
   riportaSceltePerse,
   seminaProntezza,
   righeModelli,
+  doveSiSceglieIlModello,
   rimedioDi: (s, action, err = null) => globalThis.SN_CHAT_ERRORS.rimedioNessunHost(doveSiSceglieIlModello(s, action), err, s),
 };

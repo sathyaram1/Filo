@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 import { lottiPerRigaDiComando, costoArgomentoWindows } from './lib/riga-di-comando.mjs';
 import { senzaFirma } from './lib/git-senza-firma.cjs';
+import { passaAlNodeDelProgetto } from './lib/node-del-progetto.cjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -987,5 +988,6 @@ async function main() {
 
 // Solo se invocato come script, non quando importato dai test.
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
+  passaAlNodeDelProgetto(REPO_ROOT);
   main();
 }

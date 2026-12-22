@@ -47,6 +47,10 @@
     menu_chiedi_perche: 'Su questa pagina Filo manda ai modelli solo quello che chiedi',
     menu_chiedi_perche_leggera: 'Vicino al limite della settimana Filo prepara solo quello che chiedi',
     menu_chiedi_perche_campi: 'La pagina mostra un campo password o carta: le immagini partono solo se le chiedi',
+    // #3444 — quello che parte da solo e non arriva non mostra l'errore: aspetta il clic, e l'errore si vede lì.
+    menu_chiedi_perche_errore: 'Non è arrivata da sola: un clic e la chiedo',
+    msg_riprova: 'Riprova',
+    msg_riprova_hint: 'Chiedi di nuovo',
 
     // Menu — pagina
     menu_help: 'Chiedi a Filo',
@@ -221,7 +225,10 @@
     qr_link_copied: 'Link copiato',
     qr_error: 'Impossibile generare il QR code (link troppo lungo)',
     toast_color_copied: 'Colore copiato: ',
-    err_color_picker_failed: 'Non riesco a leggere i colori di questa pagina',
+    err_color_picker_failed: 'Non sono riuscito ad aprire il contagocce: riprova',
+    err_color_picker_permesso: 'Nella finestra di macOS consenti a Filo di registrare lo schermo, poi riprova: il contagocce prenderà i colori da tutto lo schermo',
+    toast_color_solo_pagina_permesso: 'Il contagocce prende solo dalla pagina: per tutto lo schermo consenti a Filo «Registrazione schermo» in Impostazioni di Sistema, poi riapri Filo',
+    toast_color_solo_pagina: 'Lo schermo non si è potuto fotografare: il contagocce ha preso solo dalla pagina',
     err_color_not_copied: 'Colore %s: non sono riuscito a copiarlo negli appunti',
     menu_global_translate: 'Traduci',
     menu_dictate_listening: '🔴 Ti ascolto… clicca per fermare',
@@ -401,6 +408,7 @@
     toast_pasted_image: 'Immagine incollata',
     toast_image_saved: 'Immagine salvata',
     toast_image_save_failed: 'Non sono riuscito a salvare l\'immagine',
+    toast_image_copy_failed: 'Non sono riuscito a copiare l\'immagine: riprova',
     toast_file_save_failed: 'Non sono riuscito a scaricare il file',
     toast_cannot_paste_image: 'Qui non si può incollare un\'immagine (campo di solo testo)',
     toast_paste_failed: 'Non riesco a incollare qui (rifocalizza il campo e riprova)',
@@ -722,7 +730,7 @@
     options_security_adskip: 'Salta le pubblicità dei video',
     options_security_adskip_desc:
       'Quando un video, per esempio su YouTube, mostra una pubblicità col pulsante «Salta», ' +
-      'Filo lo preme appena compare. Quelle che non si possono saltare restano come sono.',
+      'Filo lo preme appena compare. Su YouTube quelle senza «Salta» passano in pochi secondi, senza audio.',
     options_security_siteblock: 'Blocca l’apertura dei siti in blacklist',
     options_security_siteblock_desc:
       'Impedisce di APRIRE i siti in blacklist (non solo le loro pubblicità), anche dai ' +

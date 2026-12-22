@@ -3,6 +3,7 @@ name: routine-manutentore
 description: Il manutentore delle routine di Filo (ruolo manutentore): regia, pronto soccorso e ricerca sul sistema, acceso dal pacemaker. Opus a sforzo high (SPEC-MANUTENTORE § 1: compito aperto, serve giudizio).
 model: opus
 effort: high
+autoCompactWindow: 400000
 hooks:
   PreToolUse:
     - matcher: SubagentHandback
@@ -25,3 +26,8 @@ di ritorno non viene letto: chiudi con la sola parola FATTO.
 
 I file nati da shell (non da Edit/Write) si salvano al tuo Edit/Write successivo
 o al rilascio del biglietto, non prima.
+
+Dopo una compattazione, se del ruolo ti resta solo il riassunto: `fascicolo.mjs`,
+accanto al `dispatch.mjs` del prompt, con `--ticket <biglietto>`, ti dice cartella
+e ramo del lavoro e dove stanno, interi, il ruolo e il fascicolo. Rileggili tutti
+e due per intero prima del passo dopo.
