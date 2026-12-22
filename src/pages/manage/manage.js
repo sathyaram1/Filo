@@ -5165,7 +5165,7 @@
     avvisoGiro() { return avvisoGiro; },
     // Un giro di ridisegno da aggiornamento remoto, su richiesta: i test lo
     // usano per verificare che una bozza in corso lo trattenga (ritorna false).
-    rerenderIfIdle(id) { return rerenderAfterLive(new Set([id])); },
+    rerenderIfIdle(id) { const r = rerenderAfterLive(new Set([id])); ridisegnaSeInArrivo(); return r; },
     // Sorgenti finte. Chi passa solo `listVersions` ottiene un giro che fa il
     // riallineamento su quelle versioni (com'era prima del giro nel main).
     setLiveSources(src) {
