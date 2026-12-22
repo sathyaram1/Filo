@@ -175,7 +175,7 @@ test('alla chat ogni scheda ha il suo numero fino a cento, gli altri prompt ne v
 
 test('#413.2 — alla chat le schede arrivano nell\'ordine della barra («la seconda» è la seconda), agli altri dalla più recente', async () => {
   require(join(__dirname, '..', '..', 'src', 'shared', 'contenutoEsterno.js'));
-  const prima = { chrome: globalThis.chrome, M: globalThis.SN_FILO_MEMORY, C: globalThis.SN_CREDITS };
+  const prima = { chrome: globalThis.chrome, M: globalThis.SN_FILO_MEMORY };
   const t0 = new Date(2026, 9, 27, 14, 0).getTime();
   // Barra: home, Alfa, Beta, Gamma; usata per ultima Gamma, poi Alfa.
   const barra = [
@@ -212,7 +212,7 @@ test('#413.2 — alla chat le schede arrivano nell\'ordine della barra («la sec
 
 test('#2293 — i titoli delle schede sono testo dei siti salvo quelli delle pagine di Filo, anche su about:blank e blob:', async () => {
   require(join(__dirname, '..', '..', 'src', 'shared', 'contenutoEsterno.js'));
-  const prima = { chrome: globalThis.chrome, M: globalThis.SN_FILO_MEMORY, C: globalThis.SN_CREDITS };
+  const prima = { chrome: globalThis.chrome, M: globalThis.SN_FILO_MEMORY };
   const barra = [
     { id: 1, url: 'filo://newtab/', title: 'Nuova scheda', active: true },
     { id: 2, url: 'https://alfa.example/', title: 'Alfa detta', active: false },
@@ -239,7 +239,7 @@ test('#2293 — i titoli delle schede sono testo dei siti salvo quelli delle pag
 });
 
 test('#823.1 — fra i siti tenuti sempre aperti il modello vede anche un nome della rete di casa senza punto («nas»)', async () => {
-  const prima = { chrome: globalThis.chrome, M: globalThis.SN_FILO_MEMORY, C: globalThis.SN_CREDITS };
+  const prima = { chrome: globalThis.chrome, M: globalThis.SN_FILO_MEMORY };
   globalThis.chrome = { tabs: { query: async () => [] } };
   globalThis.SN_CREDITS = { getPublic: async () => ({ balance: 1 }) };
   globalThis.SN_FILO_MEMORY = {
