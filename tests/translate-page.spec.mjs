@@ -1130,24 +1130,6 @@ const embedPage = (src, attrs = '') => `<!doctype html><html lang="en"><body sty
 
 const inFrame = (page, sel) => page.frameLocator('#emb').locator(sel);
 
-// Un riquadro dove nessun Filo risponde alla parola di tradurre: il main non gliela consegna. Il `sandbox` senza
-// allow-scripts non basta più a farne uno: il mondo isolato con CSP propria (#1122) ne è esente.
-async function senzaFilo(app, url) {
-  await app.evaluate(({ webContents }, url) => {
-    const proto = Object.getPrototypeOf(webContents.getAllWebContents()[0].mainFrame);
-    if (!proto.__senzaFilo) {
-      const muti = proto.__senzaFilo = new Set();
-      const send = proto.send;
-      proto.send = function (canale, msg, ...resto) {
-        if (canale === 'filo:broadcast' && msg && msg.type === 'frame_translate' && muti.has(this.url)) return;
-        return send.call(this, canale, msg, ...resto);
-      };
-    }
-    proto.__senzaFilo.add(url);
-  }, url);
-  return url;
-}
-
 test('il testo dentro un riquadro incorporato viene tradotto insieme alla pagina', async ({ app, openTab, testServer }) => {
   test.setTimeout(120000);
   await stubTranslationProvider(app);
