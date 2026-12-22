@@ -1144,11 +1144,8 @@ module.exports = function register(on, ctx) {
   const fileGestione = (nome) => {
     try { return require('node:path').join(require('electron').app.getPath('userData'), nome); } catch (_) { return ''; }
   };
-  const discoDi = (nome) => ({
-    leggiFile: () => { const f = fileGestione(nome); return f ? require('../scritturaAtomica').leggiSync(f) : null; },
-    scriviFile: (testo) => { const f = fileGestione(nome); return f ? require('../scritturaAtomica').scrivi(f, testo, { mode: 0o600 }) : null; },
-    togliFile: () => { const f = fileGestione(nome); if (f) require('node:fs').rmSync(f, { force: true }); },
-  });
+  const discoDi = (nome, daVecchio = ListaGestione.daVecchio) => (
+    require('../copiaRighe').creaCopiaRighe({ percorso: () => fileGestione(nome), daVecchio }));
   const schedeInMano = ListaGestione.creaSchede({
     leggiTutte: async () => {
       const FB = FEEDBACK();
