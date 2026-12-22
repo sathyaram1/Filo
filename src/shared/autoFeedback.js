@@ -116,11 +116,8 @@
   const ARTICOLI = '(?:(?:un|uno|una|qualche|il|lo|la|dei|delle|degli|altr[oaie])\\s+|(?:un|l)\'\\s*)*';
   const NOMI_DI_MODO = '(?:mod[oi]|manier[ae]|sistem[ai]|verso|comand[oi]|tast[oi]|scorciatoi[ae]|opzion[ei]|funzion[ei]|impostazion[ei]'
     + '|pulsant[ei]|botton[ei]|voc[ei]|combinazion[ei]|possibilita)(?![a-z])';
-  // «È possibile che lo zoom non funzioni mai?» è una lamentela, non una domanda di istruzioni.
-  // Distanze col tetto: su un testo incollato lungo la ricerca non esplode.
-  const CHE_NON_VA = '\\s{1,9}che\\b[^.!?;\\n]{0,120}?\\bnon\\s{1,9}(?:(?:mi|ti|ci|vi|si|lo|la|li|le|ne|me|te|se)\\s{1,9}){0,3}'
-    + '(?:(?:funzion|vad|riesc|part[aeio]|compa[ir]|appai|rispond|apr|ved|sent|caric|muov)[a-z]*|va(?![a-z])|[^.!?;\\n]{0,80}?\\bmai(?![a-z]))';
-  const LAMENTELA_RE = new RegExp(`\\bpossibile${CHE_NON_VA}`);
+  // «C'è una scorciatoia»: chiede istruzioni se è una domanda, è cortesia dopo un «se», una constatazione dopo un comando.
+  const C_E_UN_MODO = `(?:c'?e|ci sono|esiste|esistono)\\s+${ARTICOLI}${NOMI_DI_MODO}`;
   const HOWTO_QUESTION_RE = new RegExp('(?<!\\bnon )(?:' + [
     '\\b(come|dove)\\s+(si|posso|puoi|potrei|faccio|fare|far|trovo|attivo|apro|cambio|metto|funziona|configuro|imposto)',
     'come si fa',
