@@ -487,6 +487,8 @@ test('con la fonte dei cambi bloccata la spiegazione di «3000 rupie» dice che 
       return { text: `3000 rupie = circa [[calc: 3000/${tasso} | eur]] €`, model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [] };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = risposta;
+    // La spiegazione della selezione arriva a pezzi.
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async (args) => { const r = await risposta(args); args.onDelta(r.text); return r; };
   });
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px;font:16px sans-serif">
     <p id="p">Il biglietto costa 3000 rupie.</p></body></html>`);
