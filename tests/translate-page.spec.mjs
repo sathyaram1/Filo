@@ -2825,6 +2825,8 @@ const SCRITTA_AL_CLIC = `<!doctype html><html lang="en"><body style="font:16px s
   <button id="rete">Load comments</button>
   <button id="comp">Open the panel</button>
   <p id="intro">An introduction that is cut short here. <a id="resto" href="#resto">Read the rest</a><span id="coda"></span></p>
+  <p id="corto">ZZCORTO a summary that ends with three dots...</p>
+  <button id="tutto" onclick="document.getElementById('corto').textContent = 'ZZLUNGO the whole summary, written by the site over the short one.'">Read more</button>
   <a id="rotta" href="/altra-schermata">Another screen</a>
   <input id="cerca" style="width:300px"><div id="sugg"></div>
   <div id="sez"></div><div id="sez2" style="display:none"></div><div id="sez3"></div><div id="sez4"></div>
