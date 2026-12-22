@@ -148,21 +148,30 @@
       .filter((x) => x && x.firma && typeof x.valore === 'string');
     let restoP = (Array.isArray(presenti) ? presenti : []).filter((x) => x && x.firma);
     const out = [];
-    const appaia = (gs, qui, usatiS, usatiP) => {
-      const unica = gs.length === 1 && qui.length === 1;
-      for (const s of gs) {
-        const p = scegli(s, qui.filter((x) => !usatiP.has(x)), unica);
-        if (!p) continue;
+    // Prima la coppia che sta meglio; a pari merito l'ordine della pagina, e fra due testi per lo stesso posto l'ultimo
+    // scritto.
+    const appaia = (gs, qui, usatiS, usatiP, lettera) => {
+      const coppie = [];
+      for (const s of gs) for (const p of qui) {
+        const v = punti(s, p, lettera);
+        if (v >= 0) coppie.push({ s, p, v });
+      }
+      const recente = (a, b) => (Number(b.s.t) || 0) - (Number(a.s.t) || 0);
+      const posto = (a, b) => a.s.firma.ordine - b.s.firma.ordine;
+      coppie.sort((a, b) => b.v - a.v || (qui.length === 1 ? recente(a, b) : posto(a, b) || recente(a, b))
+        || a.p.firma.ordine - b.p.firma.ordine);
+      for (const { s, p } of coppie) {
+        if (usatiS.has(s) || usatiP.has(p)) continue;
         out.push({ indice: p.indice, valore: s.valore, da: s.da });
         usatiS.add(s);
         usatiP.add(p);
       }
     };
-    for (const passo of PASSI) {
+    for (const [lettera, passo] of PASSI) {
       const gp = gruppi(restoP, passo);
       const usatiS = new Set();
       const usatiP = new Set();
-      for (const [k, gs] of gruppi(restoS, passo)) appaia(gs, gp.get(k) || [], usatiS, usatiP);
+      for (const [k, gs] of gruppi(restoS, passo)) appaia(gs, gp.get(k) || [], usatiS, usatiP, lettera);
       restoS = restoS.filter((x) => !usatiS.has(x));
       restoP = restoP.filter((x) => !usatiP.has(x));
     }
