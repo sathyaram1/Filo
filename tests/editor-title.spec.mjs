@@ -340,7 +340,7 @@ for (const [caso, guasto] of [['arriva tagliata', 'tagliata'], ['arriva vuota', 
     const unite = () => page.evaluate(() => window.__aiCalls.filter((c) => c.tipo === 'entrambi').length);
     const soloTitolo = () => page.evaluate(() => window.__aiCalls.filter((c) => c.tipo === 'titolo' && c.tema === 'La montagna').length);
     await expect.poll(unite, { timeout: 20_000 }).toBe(1);
-    const titolo = guasto === 'tagliata' ? 'Il giardino' : 'La montagna';
+    const titolo = guasto === 'senzaTitolo' ? 'La montagna' : 'Il giardino';
     await expect(page.locator('#docTitle')).toHaveText(titolo);
     await page.waitForTimeout(500);
     const avvisi = await page.evaluate(() => window.__avvisi);
