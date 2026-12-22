@@ -130,7 +130,7 @@ function creaLista({
   }
 
   async function carica({ chi = '', campi = null } = {}) {
-    const c = copiaPer(String(chi || ''), campi);
+    const c = await copiaPer(String(chi || ''), campi);
     if (c) {
       let r = null;
       const fresca = adesso() - Number(c.pienoAt) < pienoMs;
