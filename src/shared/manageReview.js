@@ -641,7 +641,8 @@
    * una richiesta di fusione), o un lavoro già iniziato (ha un ramo) fermo su una sua decisione. Le attese fra
    * feedback (#903) no: restano in fila al loro posto. → '' | 'domanda' | 'L4' | 'L5' | 'decisione'. PURA.
    */
-  function fermoSullOwner(fb, opts) {
+  function fermoSullOwner(fb, opts) { return MEMO().daMemo('fermoSullOwner', fb, opts, calcolaFermoSullOwner); }
+  function calcolaFermoSullOwner(fb, opts) {
     const base = schedaDiStato(fb, opts);
     // Un L4 o L5 dato al manutentore (#3139) lo decide lui: non è fermo sull'owner.
     if (!base || base === 'archived' || attesaDelManutentore(fb, opts)) return '';
