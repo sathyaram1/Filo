@@ -424,7 +424,7 @@ test('la nota della pagina dice che Filo ha usato la settimana solo se è succes
   assert.match(usati, /ha usato la tua settimana/);
   const vecchia = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402 });
   assert.match(vecchia, /ha usato la tua settimana/, 'i rifiuti annotati prima di #662 restano com’erano');
-  const caduto = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402, usedCredits: false });
+  const caduto = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402, haRisposto: false });
   assert.doesNotMatch(caduto, /ha usato/);
   assert.match(caduto, /rifiutato la tua chiave/);
   assert.match(caduto, /credito è finito/);
