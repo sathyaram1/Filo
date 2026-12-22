@@ -28,7 +28,7 @@ const PAGINA = `<!doctype html><html><head><meta charset="utf-8"><title>Icone</t
 ${COPIA}
 <video id="v" controls style="width:320px;height:180px;background:#000"></video><button id="pieno">Intero</button>
 <button id="micro">Microfono</button><button id="dove">Posizione</button><button id="avvisi">Avvisi</button>
-<iframe src="cornice.html" allow="clipboard-write" style="width:400px;height:120px"></iframe>
+<iframe src="cornice.html" style="width:400px;height:120px"></iframe>
 <script>
 document.getElementById('pieno').onclick = () => segna('pieno', document.getElementById('v').requestFullscreen());
 document.getElementById('micro').onclick = () => segna('micro', navigator.mediaDevices.getUserMedia({ audio: true }));
