@@ -98,7 +98,7 @@ Fuori dalle pagine parte da solo anche il nome dei file scaricati, se lo accendi
 
 ## Il server di Filo
 
-Filo ha un server, su Firebase, cioè su infrastruttura Google (ne parlo più sotto). Per chi usa l'app fa sei cose: tiene la configurazione condivisa (quale modello usa ogni funzione), riceve i feedback e i contatori, gestisce i crediti, ospita il red team, conserva i percorsi dell'Aiuto, cioè i passi che hanno funzionato su un sito, e tiene l'impronta dei file di ogni versione di Filo.
+Filo ha un server, su Firebase, cioè su infrastruttura Google (ne parlo più sotto). Per chi usa l'app fa sei cose: tiene la configurazione condivisa (quale modello usa ogni funzione), riceve i feedback e i contatori, gestisce i posti e il loro limite settimanale, ospita il red team, conserva i percorsi dell'Aiuto, cioè i passi che hanno funzionato su un sito, e tiene l'impronta dei file di ogni versione di Filo.
 
 Le parti del server non stanno tutte nello stesso posto:
 
