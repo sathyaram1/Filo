@@ -1117,6 +1117,8 @@ module.exports = function register(on, ctx) {
     }
   }));
 
+  on(MSG.CORSIA_NOME_IN_USO, soloFilo(async () => ({ ok: true, nome: await require('../corsiaVeloce').nomeInUso() })));
+
   // Le stime di costo accanto ai modelli (#819): la pagina le calcola col contesto che solo il main ha.
   // `ragionaSempre`: i modelli che hanno rifiutato il ragionamento spento (#3445), per la nota accanto alla voce.
   on(MSG.STIMA_COSTO_MODELLI, soloFilo(async (msg) => {
