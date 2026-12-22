@@ -186,8 +186,8 @@ module.exports = function register(on, ctx) {
   const REFUSAL_KEY = 'walletOwnKeyRefusal';
   async function noteOwnKeyRefusal({ status, detail, served = true } = {}) {
     const prev = await lastOwnKeyRefusal();
-    const usedCredits = Boolean(served) || Boolean(prev && prev.usedCredits !== false);
-    const rec = { at: new Date().toISOString(), status: Number(status) || 0, detail: String(detail || '').slice(0, 300), usedCredits };
+    const haRisposto = Boolean(served) || Boolean(prev && prev.haRisposto !== false);
+    const rec = { at: new Date().toISOString(), status: Number(status) || 0, detail: String(detail || '').slice(0, 300), haRisposto };
     try { await globalThis.SN_STORAGE.setRaw(REFUSAL_KEY, rec); } catch (_) {}
     if (served) avvisaRipiegoMuto(rec.status);
     console.warn(`[wallet] chiave propria rifiutata (${rec.status}): ${served ? 'ha risposto la chiave personale' : 'anche il ripiego sulla personale è caduto'}`);
