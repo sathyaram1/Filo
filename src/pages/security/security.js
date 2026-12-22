@@ -270,6 +270,8 @@
   const TASTI_DA_INDIRIZZO = {
     '#cancella-tutto': { tasto: 'sec-wipe-btn', riga: 'sec-wipe-row' },
     '#cancella-pagine': { tasto: 'sec-visite-ora', riga: 'sec-visite' },
+    // #536 — l'avviso fermato e il messaggio fermato della home: sulla sezione, dall'inizio, perché l'elenco può essere lungo.
+    '#fermati': { tasto: 'sec-fermati', riga: 'sec-fermati', blocco: 'start' },
     '#importa': { tasto: 'sec-import-btn', riga: 'sec-import-row', premi: () => { if (!$('sec-import-btn').disabled) importData(); } },
   };
   function portaAlTasto() {
