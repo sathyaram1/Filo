@@ -34,6 +34,13 @@
 
   const HA_SEGNO = /\[\[\s*rifiuto\s*\]\]/i;
 
+  // Mentre la risposta scorre il segno arriva a pezzi: «[[chies» in coda si vedrebbe per un attimo.
+  function senzaSegnoAMeta(t) {
+    const m = /[ \t]*\[\[\s*([a-z]+)\s*\]?$/i.exec(t.slice(-40));
+    if (!m || !['rifiuto', 'chiesto', 'discusso'].some((s) => s.startsWith(m[1].toLowerCase()))) return t;
+    return t.slice(0, t.length - m[0].length);
+  }
+
   // Un testo senza il segno resta identico: le posizioni di fonti e immagini contano i caratteri.
   function nascondi(testo) {
     const t = senzaSegnoAMeta(String(testo == null ? '' : testo));
