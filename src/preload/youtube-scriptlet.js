@@ -494,7 +494,8 @@ function motore(regole, W, esponi) {
       if (includi && !prova(includi, prima)) return;
       const dopo = cambia(prima);
       if (dopo == null || dopo === prima) return;
-      testo.nodeValue = dopo;
+      scritti.set(padre, dopo);
+      if (script) padre.textContent = scriptFidato(dopo); else testo.nodeValue = dopo;
       if (--resta <= 0 && oss) oss.disconnect();
     };
     oss = new W.MutationObserver((recs) => {
