@@ -165,8 +165,8 @@
       .replace(/(?<![a-z0-9+.-])(["'])\s*([a-z][a-z0-9+.-]*:\/\/[^"']*?)\s*\1/gi, (_m, _q, u) => { conSchema(u); return ' '; })
       .replace(/["']/g, '')
       .replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s<>()|;]+/gi, (m) => { conSchema(m); return ' '; });
-    if (!global.SN_CMD_CLASSIFY && typeof require === 'function') { try { require('./cmdClassify.js'); } catch (_) { /* resta la regola larga qui sotto */ } }
-    const C = global.SN_CMD_CLASSIFY && global.SN_CMD_CLASSIFY.perLaRete && global.SN_CMD_CLASSIFY.perLaRete();
+    // Il classificatore lo carica il loader prima di questo file: chiesto da qui finirebbe nel preload delle pagine web.
+    const C =global.SN_CMD_CLASSIFY && global.SN_CMD_CLASSIFY.perLaRete && global.SN_CMD_CLASSIFY.perLaRete();
     const tld = global.SN_STESSO_SITO && global.SN_STESSO_SITO.dominioDiPrimoLivello;
     // Senza il classificatore non si sa quali parole lancino un programma: ogni comando conta come uno di rete.
     if (!C) {
