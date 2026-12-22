@@ -1691,6 +1691,8 @@
         content.push({ type: tag === 'UL' ? 'bulletList' : 'orderedList', content: items });
       } else if (tag === 'DIV' || tag === 'P') {
         content.push({ type: 'paragraph', ...(align ? { attrs: { align } } : {}), content: inlineToPM(el, []) });
+      } else if (tag === 'PRE') {
+        content.push({ type: 'codeBlock', content: inlineToPM(el, []) });
       } else if (tag === 'IMG') {
         // contenteditable lascia spesso l'immagine incollata fuori da qualsiasi paragrafo:
         // incapsularla dà al modello un blocco che la contiene.
