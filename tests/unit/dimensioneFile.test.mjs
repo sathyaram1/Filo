@@ -135,6 +135,23 @@ test('un file finto di 2.001 righe è rosso, uno di 2.000 no', () => {
   }
 });
 
+test('un .kt di android/ di 2.001 righe è rosso, uno generato in build/ no', () => {
+  const dir = cartellaTemporanea('dimensione-kt-');
+  try {
+    const app = join(dir, 'android', 'app');
+    for (const d of ['src', 'build']) {
+      mkdirSync(join(app, d), { recursive: true });
+      writeFileSync(join(app, d, 'Finto.kt'), '// x\n'.repeat(2001));
+    }
+    const vuoti = { nati: [], scesi: [], dati: {}, improntaNati: impronta([]) };
+    const fuori = rilievi({ righe: misura(dir), ...vuoti });
+    assert.equal(fuori.length, 1);
+    assert.match(fuori[0], /^android\/app\/src\/Finto\.kt: 2001 righe/);
+  } finally {
+    togliCartella(dir);
+  }
+});
+
 test('l’elenco dei grandi può solo accorciarsi: una voce aggiunta è rossa, un file sceso va fra gli scesi', () => {
   assert.match(rilievi({ righe: { 'src/shared/finto.js': 2500 }, nati: [...NATI_GRANDI, 'src/shared/finto.js'] }).join('\n'), /elenco di nascita è cambiato/);
   assert.match(rilievi({ righe: {}, scesi: [...SCESI, 'src/shared/finto.js'] }).join('\n'), /fra gli scesi va solo/);
