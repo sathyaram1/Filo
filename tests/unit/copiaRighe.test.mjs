@@ -75,6 +75,22 @@ test('dimenticare durante una scrittura o una lettura: il file non torna, e quel
   assert.equal((await f.riletto()).righe.size, 2, 'senza il file si scrive intero anche chiedendo una riga');
 });
 
+test('una lettura cominciata prima la riprende chi la chiede, una volta, e chi dimentica la butta', async () => {
+  const { f } = await scritta(10);
+  const c = f.disco;
+  await c.scalda();
+  writeFileSync(f.file, '');
+  assert.equal((await c.leggi()).righe.size, 10, 'è la lettura già fatta, non una seconda');
+  await c.scalda();
+  assert.equal(await c.leggi(), null, 'dopo la prima richiesta non si tiene più niente da parte');
+
+  const { f: g } = await scritta(10);
+  const d = g.disco;
+  await d.scalda();
+  d.togli();
+  assert.equal(await d.leggi(), null, 'il chiaro dimenticato non torna dalla lettura di prima');
+});
+
 test('il file non cresce senza fine: oltre il doppio delle righe vive si riscrive', async () => {
   const { f, c, righe } = await scritta(20, { scartoMin: 20 });
   for (let i = 0; i < 100; i += 1) {
