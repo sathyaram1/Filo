@@ -109,8 +109,7 @@
   // che offre la barra in alto: chi ha chiuso l'avviso la ritrova qui.
   async function confirmExe(r, allow) {
     const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_CONFIRM, id: r.id, allow: !!allow });
-    items = (res && res.items) || items;
-    render();
+    applica(res);
     // Due clic di fretta sulla stessa voce: la seconda risposta non ha più
     // niente a cui rispondere, e dirlo è meglio che confermare due volte.
     if (res && res.ok === false) { flash(res.error || 'Risposta non registrata'); return; }
