@@ -647,7 +647,7 @@
       // Il nome di una cartella lo sceglie chi l'ha fatta: una riga sola, coi puntini, intero all'hover (#1317).
       if (r.cartella) {
         const d = riga('sn-confirm-fatto sn-confirm-fatto-riga', r.cartella);
-        d.title = r.cartella;
+        interoSeTagliato(d);
         fatti.appendChild(d);
       }
       corpo.appendChild(fatti);
