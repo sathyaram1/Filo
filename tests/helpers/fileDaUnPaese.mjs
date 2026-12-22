@@ -43,9 +43,9 @@ export async function fornitoreConPassword() {
 }
 
 // /pagina fa entrare (un cookie) e porta il link; il file vuole l'accesso. `stato.modo`: 'subito', 'lento' (scende a
-// pezzi senza finire) o 'occupato'. `viste`: le richieste del file.
+// pezzi senza finire) o 'occupato'; `senzaAccesso`: il file si dà a tutti. `viste`: i cookie di ogni richiesta del file.
 export async function sitoDelFile(nome, modo = 'subito') {
-  const stato = { modo, viste: [] };
+  const stato = { modo, senzaAccesso: false, viste: [] };
   const srv = await ascolta((req, res) => {
     const u = new URL(req.url, 'http://x');
     if (u.pathname === '/pagina') {
