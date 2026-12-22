@@ -130,7 +130,8 @@ test('la frase presa da una pagina letta porta il nome del sito: passaggio, clic
   await expect(menu.principale).toBeVisible({ timeout: 10_000 });
   for (const voce of ['Copia la citazione', 'Copia l’indirizzo', 'Apri la pagina sulla frase']) expect(await menu.haVoce(voce), voce).toBe(true);
   await page.keyboard.press('Escape');
-  // «Copia l’indirizzo» passa da Condividi (#3069.1): l'indirizzo negli appunti, detto.
+  // «Copia l’indirizzo» copia e lo dice anche su Mac, senza il riquadro di condivisione (#3069.2).
+  const riquadri = await condividiComeSuMac(app);
   await buona.click({ button: 'right' });
   await menu.scegli('Copia l’indirizzo');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8_000 }).toBe(url);
