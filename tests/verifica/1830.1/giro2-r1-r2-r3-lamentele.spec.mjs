@@ -58,7 +58,11 @@ test('r2 «lo zoom non funziona sui pdf?» con Filo che risponde che funziona no
 test('r3 la lamentela detta in un altro ordine, o con una richiesta accanto, ha la sua proposta', async ({ app }) => {
   test.setTimeout(180_000);
   const domande = ['non va lo zoom', 'lo zoom di questa pagina non funziona', 'lo zoom ha smesso di funzionare',
-    'ho provato lo zoom, non funziona', 'lo zoom non funziona, puoi sistemarlo?'];
+    'ho provato lo zoom, non funziona', 'lo zoom non funziona, puoi sistemarlo?',
+    'dopo l\'aggiornamento lo zoom non funziona'];
+  // Due riprove che la prova sa vedere una proposta, e più d'una sulla stessa funzione.
+  expect(await proposta(app, 'lo zoom non funziona mai', ZOOM)).toMatch(/^Non va: /);
+  expect(await proposta(app, 'è possibile che lo zoom non funzioni mai?', ZOOM)).toMatch(/^Non va: /);
   const e = await esiti(app, domande, ZOOM);
   expect(domande.filter((d) => !e[d])).toEqual([]);
 });
