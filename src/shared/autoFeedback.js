@@ -217,7 +217,8 @@
   const NON_RISPONDE = `${NON}(?:apr|part|rispond|caric|suon|riesc)[a-z]*`;
   const E_POSSIBILE_CHE = '\\bpossibile\\s{1,9}che\\b[^.!?;\\n]{0,120}?';
   const GUASTO_RE = new RegExp(NON_FUNZIONA);
-  const POSSIBILE_GUASTO_RE = new RegExp(E_POSSIBILE_CHE + NON_FUNZIONA);
+  const SILENZIO_RE = new RegExp(NON_RISPONDE);
+  const POSSIBILE_GUASTO_RE =new RegExp(E_POSSIBILE_CHE + NON_FUNZIONA);
   const POSSIBILE_SILENZIO_RE = new RegExp(`${E_POSSIBILE_CHE}${NON_RISPONDE}`);
   const MAI_RE = /\b(?:mai|sempre)(?![a-z])/;
   const DA_SOLO_RE = /\bda sol[oaie]\b|\bin automatico\b|\bautomaticamente\b|\ball'avvio\b/;
