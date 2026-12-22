@@ -486,8 +486,8 @@
   // A intervista già fatta, quando arriva il modello la risposta senza crediti se ne va (#751) e la domanda scritta
   // prima riceve la sua risposta (#1692.1): sola sullo schermo, senza risposta, sembrerebbe ignorata.
   function tentativoSuperato() {
-    if (!modelloPronto || onboardingActive || isSending() || !soloRisposteSenzaCrediti || !soloRisposteSenzaCrediti()) return;
-    if (!(riprovaSenzaCrediti && riprovaSenzaCrediti())) goHome();
+    if (!modelloPronto || onboardingActive || isSending() || !soloRisposteSenzaChiave || !soloRisposteSenzaChiave()) return;
+    if (!(riprovaSenzaChiave && riprovaSenzaChiave())) goHome();
     loadDashboard().catch(() => {});
   }
 
