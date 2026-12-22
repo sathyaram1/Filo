@@ -1402,7 +1402,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   let nonDisponibile = false;
   if (exhausted) {
     senzaRisposta = { passi, motivo: 'tetto_giri' };
-    textReply = unisciTesti([...risposta, textReply, fraseSenzaRisposta(passi)]);
+    textReply = unisciTesti([APezzi.unisci([...risposta, textReply]), fraseSenzaRisposta(passi)]);
   } else if (!String(textReply || '').trim() && noteAlRifiuto >= 0 && notes.length <= noteAlRifiuto) {
     nonDisponibile = true;
     // Muto anche sollecitato: prima cosa non si può, poi la frase com'era, dichiarata scritta
