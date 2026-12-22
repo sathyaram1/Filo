@@ -390,7 +390,7 @@
   // Il rimedio per dove si sceglie il modello ('opzioni' | 'predefiniti' | 'gestione'); se l'ha pagata la chiave
   // propria con l'interruttore dei fornitori esclusi spento (#962), anche la strada di accenderlo.
   function rimedioNessunHost(dove, err, effettive) {
-    if (err && err.reason === 'crediti') return rimedioCrediti(dove, !!err.chiaveRifiutata);
+    if (err && err.reason === 'crediti') return rimedioChiaveDiFilo(dove,!!err.chiaveRifiutata);
     const base = RIMEDI_NESSUN_HOST[dove] || RIMEDI_NESSUN_HOST.opzioni;
     // Il vincolo del produttore vale anche con la chiave propria: accendere i fornitori esclusi non lo scioglie. Se
     // accenderlo toglie qualcuno lo dice solo SN_CONST.ownKeyFreedProviders (#1800.1).
