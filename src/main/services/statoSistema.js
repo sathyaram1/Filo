@@ -1182,7 +1182,7 @@ function aggancia() {
     e.powerMonitor.on('lock-screen', () => { bloccato = true; if (giro) { ferma(); aspettaRitorno(); } });
     e.powerMonitor.on('unlock-screen', () => { bloccato = false; if (osservatoreInVista()) richiedi(); });
   } catch (_) {}
-  try { e.app.on('will-quit', () => { ferma(); if (guardia) clearInterval(guardia); guardia = null; }); } catch (_) {}
+  try { e.app.on('will-quit', () => { ferma({ subito: true }); if (guardia) clearInterval(guardia); guardia = null; }); } catch (_) {}
 }
 
 function ferma() {
