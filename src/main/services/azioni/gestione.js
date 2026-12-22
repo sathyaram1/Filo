@@ -16,7 +16,7 @@ function riga({ voce, risposta, valore, perche }, sola) {
   return `[${voce.chiave}] ${voce.nome}: ${corto}. Ammessi: ${G().ammessi(voce, risposta)}.${sola ? ` ${voce.aiuto || ''}${voce.nota ? ` ${voce.nota}` : ''}` : ''}`.trim();
 }
 
-async function leggiGestione(action) {
+async function azioneLeggiGestione(action) {
   if (!Gestione.porte.owner()) return no(Gestione.SOLO_OWNER);
   const cerca = cercaDi(action);
   const { voci, trovate } = await Gestione.leggi(cerca);
