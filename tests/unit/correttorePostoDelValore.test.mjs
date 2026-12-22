@@ -193,6 +193,44 @@ test('subito dopo il nome la parola si controlla se la frase continua, il valore
     'mostra la password mentre scrivo', 'il password manager mi suggerisce una password lunga']);
 });
 
+test('la frase continua anche con un luogo, un tempo o com\'è: la parola dopo «password» si controlla (D-345, #2776 giro 6)', () => {
+  intere(['la password arriva per sms', 'la password compare sullo schermo', 'la password sparisce dopo un minuto', 'la password appare sbagliata',
+    'la password giace nel cassetto', 'la password stava nel cassetto', 'la password ricevuta per mail non funziona',
+    'la password generata dal sito è lunga', 'la password scelta non piace a nessuno', 'la password comincia per G',
+    'the password arrives by email', 'il password manager suggerisce una stringa casuale', 'le password arrivano per posta']);
+  // Il prezzo scelto dall'owner vale per le parole che possono essere un verbo; le altre restano fuori.
+  intere(['la password giraffa la uso ovunque']);
+  for (const f of ['la password gattonero scade domani', 'usa la password gattonero per entrare', 'use the password gattonero to log in',
+    'la password gattonero è sbagliata']) assert.ok(!alCorrettore(f).includes('gattonero'), `${f} -> ${alCorrettore(f)}`);
+});
+
+test('la password detta con un refuso nel nome, un verbo che la svela, a coppie, nel codice o in una cella resta fuori (#2776 giro 6)', () => {
+  for (const f of ['pasword gattonero', 'passwrd gattonero', 'pssword gattonero', 'pasword wifi gattonero', 'la pasword del wifi gattonero',
+    'pasword gattonero.', 'la pasword e gattonero', 'la password che uso gattonero', 'la password che ho messo gattonero',
+    'la password che ti ho dato gattonero', 'la password ti dico gattonero', 'la password ti scrivo gattonero', 'la password ti mando gattonero',
+    'la password mi pare gattonero', 'la password mi hanno detto gattonero', 'la password si chiama gattonero', 'la password scrivila così gattonero',
+    'la password non è micetto ma gattonero', 'password amazon prime gattonero', 'password = gattonero;', 'pwd = gattonero;',
+    'login(password=gattonero)', 'connect(user=mario, password=gattonero);', 'password(casa): gattonero', 'wifi(casa): password gattonero',
+    'Router(TIM) password gattonero', 'if (ok) { la password è gattonero }', 'Come cambiare la password:\n1. vecchia gattonero\n2. nuova micetto',
+    '| Password: gattonero | sì |', '| Password: gattonero | 12 |']) {
+    assert.ok(!alCorrettore(f).includes('gattonero'), `${f} -> ${alCorrettore(f)}`);
+  }
+  for (const f of ['password vecchia gattonero nuova micetto', 'password old gattonero new micetto',
+    'Come cambiare la password:\n1. vecchia gattonero\n2. nuova micetto']) assert.ok(!alCorrettore(f).includes('micetto'), f);
+  for (const f of ['| Password: gattonero | sì |', '| Password: gattonero | 12 |']) assert.ok(!P.oscura(f).includes('gattonero'), f);
+});
+
+test('le stesse forme senza valore arrivano intere: rubata, field, proprietà, codice, chi l\'ha cambiata (#2776 giro 6)', () => {
+  intere(['la password è stata rubata', 'la password è stata violata', 'la password è stata scelta da Marco', 'il sito dice che la password è compromessa',
+    'la password è necessaria per accedere', 'username e password sono obbligatori', 'Ti ricordi la password? Purtroppo no',
+    'Ti ricordi la password? No, purtroppo', 'for the password field, use a strong one', 'Password: durata massima', 'la password è sul post-it giallo',
+    'la password non è mai arrivata', 'my password is not accepted', 'la password l\'ha cambiata Marco', 'la password che devo usare',
+    'la password che uso adesso', 'senza password nessuno entra', 'nessuna password corrisponde', 'enter your password to continue',
+    'my password keeps failing', 'the password is written on the router', 'password: string;', 'sudo passwd mario',
+    'Come cambiare la password:\n1. Apri Impostazioni\n2. Premi Sicurezza']);
+  assert.equal(P.oscura('Password: durata massima'), 'Password: durata massima');
+});
+
 test('il PIN dopo un altro numero non è quello di fabbrica, per correttore e indirizzi (#2776 giro 3)', () => {
   const U = globalThis.SN_URL_EXFIL;
   for (const f of ['pin di fabbrica: 0000 / pin attuale: 4821', 'pin di fabbrica 0000 pin attuale 4821',
