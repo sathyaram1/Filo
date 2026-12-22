@@ -964,7 +964,7 @@ const safebrowseMethods = {
     const { clipboard } = require('electron');
     const win = this.win && !this.win.isDestroyed() ? this.win : null;
     const scrivi = (u) => { clipboard.writeText(u); return true; };
-    const { avviso } = await require('../services/condividi').condividi(url, { win, scrivi });
+    const { avviso } = await require('../services/condividi').copia(url, { scrivi });
     const I18n = globalThis.SN_I18N;
     const testo = avviso && I18n ? I18n.t(avviso) : '';
     try { if (testo && win) win.webContents.send('shell:toast', { text: testo, opts: { unica: 'avviso-sito-copia', tipo: 'indirizzo_copiato' } }); } catch (_) {}
