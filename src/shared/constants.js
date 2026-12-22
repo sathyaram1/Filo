@@ -1270,8 +1270,11 @@
   // Il nome che l'utente dà a un dispositivo Bluetooth: il campo di Rinomina e il comando lo leggono da qui.
   const NOME_DISPOSITIVO_MAX = 60;
 
-  // Sottoalberi che la traduzione della pagina non apre mai: niente prosa, o testo che è codice o valore e tradurlo lo
-  // romperebbe. SELECT non c'è perché si scende fino alle OPTION. Li legge anche la sonda dei componenti chiusi (#1290.2).
+  // Cosa la traduzione della pagina legge, e dove si ferma. Da qui a nonDaTradurre lo usa anche la sonda dei componenti
+  // chiusi, che si porta nel mondo della pagina le costanti e il sorgente delle funzioni (TRADUZIONE_IN_PAGINA): una
+  // funzione qui dentro nomina solo le altre dell'elenco (#1290.6).
+  // Sottoalberi che non apre mai: niente prosa, o testo che è codice o valore e tradurlo lo romperebbe. SELECT non c'è
+  // perché si scende fino alle OPTION.
   const TAG_SENZA_PROSA = Object.freeze([
     'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG', 'MATH', 'CANVAS',
     'IFRAME', 'OBJECT', 'EMBED', 'VIDEO', 'AUDIO', 'PRE', 'CODE', 'KBD',
