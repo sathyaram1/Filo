@@ -334,6 +334,17 @@ class ConfermeSopraPagina {
     try { voce.frame.send('filo:conferma-tasto', { id: voce.idPagina, tasto }); } catch (_) {}
   }
 
+  // La riga «cosa fa» di un comando (#1908): il testo lo prende il main dalla domanda a schermo, la vista dà solo l'id.
+  async _spiega(d) {
+    const id = Number(d && d.id);
+    const voce = id && id === this.mostrata ? this.coda.find((v) => v.id === id) : null;
+    const q = voce && voce.richiesta.riquadro;
+    if (!q || !q.spiega) return;
+    const r = await require('./services/spiegaComando').attesa(q.comando);
+    if (this.mostrata !== id || !this.vista || this.vista.webContents.isDestroyed()) return;
+    try { this.vista.webContents.send('conferma:spiegato', { id, ...r }); } catch (_) {}
+  }
+
   async _invia(voce) {
     let s = {};
     try { s = (await globalThis.SN_STORAGE?.getSettings?.()) || {}; } catch (_) { s = {}; }
