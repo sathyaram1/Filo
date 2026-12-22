@@ -34,10 +34,9 @@
   // OpenRouter documenta i codici così: 401 chiave disattivata o non valida,
   // 402 credito finito, 403 permessi insufficienti, guardia sui contenuti o
   // moderazione. I primi due sono sempre la CHIAVE; il 403 lo è solo se la
-  // risposta non parla di moderazione (secondo giro di verifica del ramo: un
-  // testo segnalato dalla moderazione lo è con qualunque chiave, e rimandarlo
-  // coi crediti di Filo lo fa bloccare di nuovo mentre Crediti segna un
-  // rifiuto che non c'è stato). Solo per un rifiuto della chiave, se la
+  // risposta non parla di moderazione: un testo segnalato lo è con qualunque
+  // chiave, e rimandarlo con quella di Filo lo fa bloccare di nuovo. Solo per
+  // un rifiuto della chiave, se la
   // chiamata era partita con la chiave scritta dall'utente e c'è la chiave
   // personale del portafoglio, si ritenta la stessa richiesta con la
   // personale. Rete, 429, 5xx, errori di modello: no — non è la chiave.
