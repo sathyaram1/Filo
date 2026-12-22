@@ -56,7 +56,7 @@ test('la mail che imita la banca lascia la riga di Filo, la mail normale compare
   // Dall'avviso si arriva a cosa è stato fermato, con la sezione davanti.
   await page.getByRole('button', { name: 'Vedi cosa ho fermato' }).first().click();
   const sicurezza = await attendiPagina(app, 'filo://security/');
-  await expect(sicurezza.locator('#sec-fermati-list')).toContainText('Un avviso: sembrava spingerti a dare password', { timeout: 10_000 });
+  await expect(sicurezza.locator('#sec-fermati-list')).toContainText('Un avviso: conteneva un collegamento che non porta dove dice', { timeout: 10_000 });
   await expect(sicurezza.locator('#sec-fermati h2')).toBeInViewport();
   await sicurezza.screenshot({ path: `${SHOTS}/536-sicurezza-fermati.png` });
 });
