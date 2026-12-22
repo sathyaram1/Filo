@@ -575,11 +575,12 @@ function registerIpcHandlers() {
           action, payload, origin: senderInfo(event).url, daUnSito: daUnSitoQui,
           signal: ac.signal,
           onMeta: (m) => { Object.assign(meta, m); send('meta', m); },
-          onDelta: (delta) => send('delta', { delta }),
+          onDelta: (delta) => (trattenuti ? trattenuti.pezzo(delta) : send('delta', { delta })),
           // #273 — se il ripiego parte dopo dei delta, il renderer deve buttare
           // il testo parziale del tentativo fallito.
-          onReset: () => send('reset', {}),
+          onReset: () => (trattenuti ? trattenuti.daCapo() : send('reset', {})),
         }));
+        if (trattenuti) await trattenuti.chiudi();
         send('done', { ...result });
       } catch (err) {
         if (anticipata) Sospesi.fallita(action, err);
