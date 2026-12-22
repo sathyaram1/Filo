@@ -2,6 +2,7 @@
 // riga di Filo, quella normale compare col mittente, e col guardiano giù l'avviso aspetta e compare quando torna.
 // Il giro di lettura della posta non c'è ancora: la mail la propone la prova, dallo stesso passaggio che userà lui.
 import { join } from 'node:path';
+import { mkdirSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
 import { home } from './helpers/chatFinta.mjs';
 
