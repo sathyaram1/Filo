@@ -177,6 +177,44 @@ test('accendere l\'approvazione automatica vuole la parola «conferma»; leggere
   await expect.poll(() => patch.filter((p) => p.doc === 'config/automation').at(-1)?.valori.enabled, { timeout: 10_000 }).toBe(true);
 });
 
+test('ogni scheda di Gestione aperta rilegge le sue impostazioni quando cambiano dalla chat, e non toglie quello che si sta scrivendo', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await home(app);
+  await entraOwner(app);
+  const gestione = await openTab(`${GESTIONE}#automation`);
+  await expect(gestione.locator('#mgFixInstructions')).toBeVisible({ timeout: 15_000 });
+  const annuncia = (scheda) => app.evaluate((_e, s) => {
+    const path = process.getBuiltinModule('path');
+    process.getBuiltinModule('module').createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'))('./services/broadcast')
+      .broadcastToFiloPages({ type: globalThis.SN_MSG.MSG.GESTIONE_CAMBIATA, scheda: s });
+  }, scheda);
+  await gestione.evaluate(() => {
+    const vero = window.filo.message;
+    window.__lette = [];
+    window.filo.message = (m) => { window.__lette.push(m.type); return vero.call(window.filo, m); };
+  });
+  const lette = () => gestione.evaluate(() => window.__lette);
+  const azzera = () => gestione.evaluate(() => { window.__lette = []; });
+  for (const [scheda, attese] of [
+    ['stats', ['redteam_open_get', 'in_pausa_get']],
+    ['crediti', ['routine_crediti_get']],
+    ['automation', ['automation_get', 'automation_caps_get', 'automation_sessions_get', 'manutentore_recap_get']],
+  ]) {
+    await azzera();
+    await annuncia(scheda);
+    for (const t of attese) await expect.poll(lette, { message: `${scheda}: ${t}`, timeout: 8_000 }).toContain(t);
+  }
+
+  await gestione.locator('#mgFixInstructions').click();
+  await gestione.keyboard.type('sto scrivendo');
+  await azzera();
+  await annuncia('automation');
+  // La fila non ha campi in scrittura e si rilegge subito: quando ha risposto, l'annuncio è arrivato a tutta la pagina.
+  await expect.poll(lette, { timeout: 8_000 }).toContain('manutentore_recap_get');
+  expect(await lette()).not.toContain('automation_caps_get');
+  await expect(gestione.locator('#mgFixInstructions')).toHaveValue('sto scrivendo');
+});
+
 test('chi non gestisce Filo: nessun riquadro, nessuna scrittura, e il modello sa perché', async ({ app }) => {
   const page = await home(app);
   await modelloFinto(app, [imposta('postiMassimi', 99), { text: 'Non posso: lo cambia solo chi gestisce Filo.' }]);
