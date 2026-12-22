@@ -444,6 +444,12 @@ function soloForma(testo, valore) {
     }
     // «| Password: maiuscole | sì |»: la regola del pavimento, una sola per i due.
     if (PAV().requisitoDiTabella(riga, valore)) { altro += qui.length; continue; }
+    // «sul post-it»: parole col trattino dopo un luogo, che la forma scambia per una password coi segni.
+    if (/^\p{L}+(?:-\p{L}+)+$/u.test(valore)) {
+      const luogo = qui.filter((m) => LUOGO.test((/(\p{L}+)\s+(?:(?:il|lo|la|un|uno|una|the|a|my)\s+)?$/iu.exec(riga.slice(0, m.index)) || [])[1] || '')).length;
+      if (luogo) { altro += luogo; continue; }
+    }
+    if (VOCE_VECCHIA_O_NUOVA.test(riga)) continue;
     // Un passo di più parole sotto «Cambia la password:», «Password dimenticata:»: una password non ha spazi senza virgolette.
     const voce = /^\s*(?:[-*•]|\d+[.)])\s+(.+?)\s*$/u.exec(riga);
     if (voce && /\s/.test(voce[1]) && /^[\p{L}\s'’]+$/u.test(voce[1]) && voce[1].toLowerCase().includes(valore.toLowerCase())) {
