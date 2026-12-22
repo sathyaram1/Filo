@@ -424,6 +424,6 @@
   }
 
   global.SN_IMPOSTAZIONI_GESTIONE = Object.freeze({
-    SEZIONI, LETTURE, FUORI, voci, trova, cerca, valoreIn, normalizza, uguali, dillo, ammessi, allenta, riscrivibile, dove, indirizzo,
+    SEZIONI, LETTURE, FUORI, voci, trova, cerca, valoreIn, normalizza, uguali, dillo, ammessi, allenta, libera, riscrivibile, dove, indirizzo,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
