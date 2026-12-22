@@ -824,17 +824,19 @@
     for (const [el, v] of [...vegliati]) {
       if (el.isConnected) continue;
       smettiVeglia(el);
-      if (++v.c.giri <= TENTATIVI) ritorna(v.c);
+      if (!inviato(el) && ++v.c.giri <= TENTATIVI) ritorna(v.c.voce);
     }
     const ora = Date.now();
     for (const [el, c] of [...inAttesa]) {
-      if (!el.isConnected || c.pagina !== paginaQui()) { inAttesa.delete(el); ritorna(c); continue; }
-      // La bozza del sito, o l'utente, è arrivata prima: Filo non tocca niente.
-      if (/\S/.test(testoEditor(el))) { inAttesa.delete(el); continue; }
-      if (scrivendo || ora - c.dal < ATTESA_EDITOR_MS || !scrivibileOra(el)) continue;
+      if (!el.isConnected || c.pagina !== paginaQui()) { inAttesa.delete(el); ritorna(c.voce); continue; }
+      if (pieno(el)) { inAttesa.delete(el); adotta(el, c.voce); continue; }
+      if (scrivendo || ora - c.dal < ATTESA_EDITOR_MS || !scrivibileOra(el, c.colFuoco)) continue;
       inAttesa.delete(el);
+      const pagina = fotoPagina();
       // Nel frattempo è comparso un altro editor uguale (un secondo commento aperto): non si sa più quale fosse.
-      if (haGemello(el)) { rimasti.push(c.voce); continue; }
+      if (haGemello(el, pagina)) { rimasti.push(c.voce); continue; }
+      // O il sito ci ha aperto un'altra conversazione, senza cambiare indirizzo.
+      if (!R.abbina([c.voce], [{ indice: 0, firma: firmaPigra(el, 0, pagina) }]).length) { ritorna(c.voce); continue; }
       scriviEditor(el, c);
     }
     for (const [el, nostro] of [...daTogliere]) {
