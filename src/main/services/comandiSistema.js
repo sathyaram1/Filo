@@ -1007,10 +1007,10 @@ async function eseguiScript(comando, p) {
   // Fuori da Windows i messaggi dei programmi si leggono in inglese; i nomi restano in UTF-8.
   const lingua = piattaforma === 'linux' ? { LC_ALL: 'C.UTF-8' } : {};
   // Senza preludio UTF-8 (chcp costa un secondo): le righe «FILO:» sono tutte ASCII, gli script le scrivono già così.
-  const r = await terminale.runCommand(script, {
+  const r = await dalComandoAcceso(comando, script, env) || await terminale.runCommand(script, {
     shell: terminale.resolveShell(shell),
     env: { ...process.env, ...lingua, ...env },
-    timeoutMs: TEMPI_MS[comando],
+    timeoutMs: TEMPI_MS[comando] + (piattaforma === 'win32' ? AVVIO_POWERSHELL_MS : 0),
     preludio: false,
   });
   const u = leggiUscita(r.stdout);
