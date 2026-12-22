@@ -26,9 +26,23 @@ al bordo di un blocco con testo 20-70 ms.
 - **Voce di elenco**: la selezione prende la voce da capo fino in fondo al blocco dove finisce, e il frammento sono le
   sole `<li>`, senza `<ul>`/`<ol>` intorno. Un elenco intero passa da `InsertAsListItems`, che con altre voci dopo il
   punto d'arrivo paga al quadrato (4.000 righe: 5 s; le sole voci 0,1 s).
-- **Il blocco resterebbe vuoto**: un carattere invisibile (`ANCORA`) gli tiene il posto, piantato FUORI dall'annulla.
-  - in un paragrafo sta in coda: l'ultima riga ci si unisce, e Chrome lo travasa nel suo nodo di testo;
-  - in un titolo o in una citazione sta in un `<p>` suo, prima: un blocco così non si unisce, e il `<p>` si toglie.
+- **Il blocco resterebbe vuoto, o resta la fine di un altro blocco**: un carattere invisibile (`ANCORA`) in un `<p>` suo,
+  piantato prima e FUORI dall'annulla, tiene il posto. Il frammento comincia con una seconda ancora, che si unisce a
+  quel `<p>`: così la prima riga resta un blocco suo, e il `<p>` si toglie. Lasciare la fine di una voce di elenco dov'è
+  fa mettere a Chrome dei `<p>` dentro l'`<ul>`, e il salvataggio li perde (#1697.4).
+- **Blocco di codice** (`<pre>`): il testo entra com'è, coi suoi `\n` (4.000 righe, pochi ms; con `<br>` o `<pre>` si
+  spezza). Se la selezione finisce fuori, si riscrive tutto il blocco: l'ultima riga resterebbe fuori (#1697.5).
+
+## La riga che si unisce
+
+Quando la prima o l'ultima riga si attacca al testo che c'è, la forma decide lo stile (#1697.4):
+
+- **`<p>` in un titolo o in una citazione**: Chrome le mette addosso uno `<span style>` con la misura e il colore del
+  paragrafo, fissi anche al cambio di tema. In un titolo la riga è lo stesso `<hN>`; in una citazione è
+  `<blockquote><p>…</p></blockquote>`, perché un `<blockquote>` da solo non si unisce mai.
+- **riga vuota**: un `<p><br></p>` non si unisce, e resta una riga in più. In coda al suo posto va
+  `<br class="Apple-interchange-newline">`, il segno con cui Chrome dice «finisce con un a capo»; in testa l'ancora,
+  perché quel segno dopo una selezione fra due blocchi lascia un `<p></p>` alto zero.
 
 ## L'ancora non deve restare
 
