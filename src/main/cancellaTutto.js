@@ -55,7 +55,6 @@ function scriviSegno(dir, segno) {
 function svuota(dir, segno) {
   const ancheIdentita = segno.ancheIdentita === true;
   const soli = Array.isArray(segno.soli) ? new Set(segno.soli.map(String)) : null;
-  const portate = !ancheIdentita && !soli ? chiaviDaPortare(dir) : null;
   let nomi = [];
   try { nomi = fs.readdirSync(dir); } catch (_) { return []; }
   const rimasti = [];
