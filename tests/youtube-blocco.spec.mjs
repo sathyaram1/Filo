@@ -75,7 +75,8 @@ const fixture = test.extend({
       const m = /^\/(watch|embed\/([\w-]+))$/.exec(u.pathname);
       if (!m) { res.writeHead(404); res.end(); return; }
       servite.push(u.pathname + u.search);
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      // Come la pagina vera: uno script riscritto senza un TrustedScript Chromium non lo esegue (#2537).
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "require-trusted-types-for 'script'" });
       res.end(pagina(m[2] || u.searchParams.get('v') || 'x', u.searchParams));
     });
     await new Promise((r) => srv.listen(0, '127.0.0.1', r));
@@ -134,6 +135,15 @@ fixture('il video parte senza pubblicità: la risposta nella pagina, quella chie
   await page.waitForFunction(() => Array.isArray(window.__esiti), null, { timeout: 10_000 });
   await expect.poll(() => esiti(page), { timeout: 10_000 }).toEqual(['fetch:pubblicita', 'pagina:pubblicita', 'xhr:pubblicita']);
   await expect.poll(() => page.evaluate(() => window.__saltata), { timeout: 10_000, message: '«Salta» resta acceso da solo' }).toBe(true);
+});
+
+fixture('lo script che una regola riscrive gira davvero, anche dove la pagina chiede i Trusted Types come YouTube', async ({ app, openTab, youtube }) => {
+  await liste(app, [`${MANO}\nwww.youtube.com##+js(rpnt, script, /^window\\.__pubblicitaAccesa = false/, window.__regolaPartita = (window.__regolaPartita || 0) + 1;$&, sedCount, 1)`]);
+  const page = await apri(openTab, youtube.url('/watch?v=fidati'));
+  // Senza un TrustedScript lo script non girerebbe né nuovo né com'era: la variabile resterebbe indefinita.
+  expect(await page.evaluate(() => [window.__pubblicitaAccesa, window.__regolaPartita])).toEqual([false, 1]);
+  expect(await page.evaluate(() => { try { document.createElement('div').innerHTML = '<b>x</b>'; return 'passa'; } catch (_) { return 'fermato'; } }),
+    'la politica di Filo non apre la pagina agli altri').toBe('fermato');
 });
 
 fixture('con le regole vere scaricate da uAssets il video parte senza pubblicità, anche incorporato', async ({ app, openTab, testServer, youtube }) => {

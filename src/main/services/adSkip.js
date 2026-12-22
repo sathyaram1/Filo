@@ -23,7 +23,7 @@ function configureFromSettings(settings) {
 }
 
 // I siti di YouTube stanno in un elenco solo, quello del blocco delle pubblicità (#1974): services/regoleYouTube.js.
-const { hostDi, hostYouTube, hostYouTubeInScheda } = require('./regoleYouTube');
+const { hostDi, hostYouTube, hostYouTubeInScheda, IN_PUBBLICITA } = require('./regoleYouTube');
 
 /** I siti a cui Filo dà il clic vero sul «Salta». PURA. */
 function hostConClicVero(url) {
@@ -76,6 +76,11 @@ function modoClicVero(sender) {
 
 function mittenteConClicVero(sender) {
   return modoClicVero(sender) !== null;
+}
+
+/** Come il frame riconosce il lettore in pubblicità, da mandare avanti veloce; vuoto fuori da YouTube (#2537). */
+function pubblicitaVeloce(sender) {
+  return sender && sender.tab && hostIncorporato(urlDelFrame(sender)) ? IN_PUBBLICITA : '';
 }
 
 function numero(v) { return typeof v === 'number' && Number.isFinite(v); }
@@ -291,6 +296,6 @@ async function clicDalRiquadro(sender, msg, dove, { chiedi = chiediAlFrame, ora 
 }
 
 module.exports = {
-  SALTA_YOUTUBE, attivo, configureFromSettings, hostConClicVero, hostIncorporato, modoClicVero, mittenteConClicVero, catena,
+  SALTA_YOUTUBE, attivo, configureFromSettings, hostConClicVero, hostIncorporato, modoClicVero, mittenteConClicVero, pubblicitaVeloce, catena,
   rispostaDalFrame, clicDalRiquadro, puntoNellaVista, clicVero, clicNelRiquadro, INTERVALLO_MS, TETTO_CLIC_MS,
 };
