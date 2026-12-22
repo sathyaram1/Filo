@@ -27,7 +27,7 @@
   }
 
   // #1097.3 — un 429 o un 5xx è un servizio che risponde: prima del ripiego si riprova una volta lo stesso tentativo,
-  // dopo l'attesa che chiede (Retry-After) o una breve. Mai un 402 (crediti finiti), mai dopo che il testo ha
+  // dopo l'attesa che chiede (Retry-After) o una breve. Mai un 402 (tetto della chiave raggiunto), mai dopo che il testo ha
   // cominciato ad arrivare; un'attesa più lunga del tetto non si fa: c'è il ripiego apposta.
   const RETRY_SERVIZIO_MAX = 1;
   const ATTESA_SERVIZIO_MS = 1000;
