@@ -173,7 +173,6 @@ require(path.join(SHARED, 'ingressoLibero.js')); // #3148 — il posto chiesto s
 require(path.join(SHARED, 'wallet.js'));      // #598 — chiave personale e propria: 402, ripiego, inviti
 require(path.join(SHARED, 'manopoleLimite.js')); // #3148 — manopole dell'owner in config/credits, limiti del server
 require(path.join(SHARED, 'stimaCosto.js'));  // #819 — quanto costa un uso tipico di una funzione con un modello
-require(path.join(SHARED, 'creditiAvviso.js')); // #818 — proiezione dei crediti, soglie e rimedi
 // #652 — una manopola numerica: controllo del numero e frase di rifiuto. La
 // parte pura serve anche al main, che rifiuta gli stessi valori della pagina.
 require(path.join(SHARED, 'campoNumero.js'));
