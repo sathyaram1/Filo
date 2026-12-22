@@ -151,8 +151,7 @@
   // #1287 — uno scaricamento fallito riparte nella stessa riga, dallo stesso indirizzo.
   async function riprova(r) {
     const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_RIPROVA, id: r.id });
-    if (res && res.items) items = res.items;
-    render();
+    applica(res);
     if (res && res.ok === false) flashErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
   }
   async function removeItem(r) {
