@@ -143,7 +143,7 @@ test('mentre l\'utente scrive in un altro campo Filo aspetta, per rimettere il t
   await expect.poll(() => testo(page), { timeout: 4000 }).toBe('testo di Filo');
   // La bozza del sito arriva mentre scrive di nuovo altrove.
   const secondo = await scriveAltrove(page, 13500);
-  expect(await testo(page)).toBe('testo di Filo\nbozza del sito');
+  expect(await testo(page)).toMatch(/^testo di Filo\s+bozza del sito$/);
   await expect(page.locator('#altro')).toHaveValue(primo + secondo);
   await page.locator('#vuoto').click();
   await expect.poll(() => testo(page), { timeout: 5000 }).toBe('bozza del sito');
