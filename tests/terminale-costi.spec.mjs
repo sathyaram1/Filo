@@ -137,7 +137,8 @@ test('scritto a mano: il codice di un progetto arrivato da fuori vuole la parola
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   const st = await confirmState(page);
-  expect(`${st.text || ''}\n${st.fuori || ''}`).toMatch(/ti fidi di chi l'ha scritto\?/);
+  expect(st.title).toBe('Far partire codice di github.com/caio per la prima volta?');
+  expect(st.text).toMatch(/da lì in poi il suo codice ti chiede come il tuo/);
   expect(st.hasInput, 'la prima volta vuole la parola').toBe(true);
   await fillConfirmWords(page);
   await scrollConfirmToEnd(page);
