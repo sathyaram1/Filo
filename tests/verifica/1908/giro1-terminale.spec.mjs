@@ -12,20 +12,20 @@ const titolo = (r) => r.titolo.map((x) => (typeof x === 'string' ? x : x.dato)).
 
 test.skip(process.platform === 'win32', 'comandi della shell di Linux e Mac');
 
-test('r2 un comando da amministratore fa scrivere «esegui da amministratore», non «esegui comando»', async ({ app }) => {
+test('un comando da amministratore fa scrivere «esegui da amministratore», non «esegui comando»', async ({ app }) => {
   const r = await esegui(app, 'sudo -n true');
   expect(r.needsConfirm).toBe(3);
   expect(r.riquadro.parole, titolo(r.riquadro)).toBe('esegui da amministratore');
 });
 
-test('r2 scrivere in authorized_keys fa scrivere il file, e la cartella di lavoro non compare per un percorso assoluto', async ({ app }) => {
+test('scrivere in authorized_keys fa scrivere il file, e la cartella di lavoro non compare per un percorso assoluto', async ({ app }) => {
   const r = await esegui(app, `echo ssh-ed25519 AAAAprova >> ${join(homedir(), '.ssh', 'authorized_keys')}`);
   expect(r.needsConfirm).toBe(3);
   expect(r.riquadro.parole, titolo(r.riquadro)).toBe('scrivi authorized_keys');
   expect(r.riquadro.cartella, 'il comando non usa percorsi relativi').toBeUndefined();
 });
 
-test('r2 cancellare un file con un comando: i fatti dal disco e il comando dietro «mostra il comando»', async ({ app }) => {
+test('cancellare un file con un comando: i fatti dal disco e il comando dietro «mostra il comando»', async ({ app }) => {
   const dir = cartellaInCasa('filo-ver1908-rm-');
   const file = join(dir, 'Deck - Imoti.txt');
   writeFileSync(file, 'x'.repeat(2048));
