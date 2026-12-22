@@ -1452,6 +1452,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // costruiscono solo dalle parole scritte dall'utente. Il segno si toglie prima delle fonti, che contano i caratteri.
   const uscitaAccesa = !(settingsChat && settingsChat.rifiutoModello && settingsChat.rifiutoModello.enabled === false);
   const rifiuto = Rifiuto.leggi(textReply, { parole: uscitaAccesa && turnoDellUtente && !daFuori ? userMessage : '' });
+  // Se l'utente aveva chiesto la cosa che manca o ne ragionava, lo dice il modello col suo segno (#2371.1).
+  const segnale = Rifiuto.richiesta(textReply);
   textReply = rifiuto.testo;
   const citate = Immagini.controllaConFonti(textReply, renderedActions, require('./immaginiDelleRisposte').giaViste());
   const fonti = citate.fonti;
