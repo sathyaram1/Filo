@@ -950,7 +950,7 @@
         // Ripiegato o chiuso: si segna e si va avanti. Tradurlo adesso vorrebbe dire pagarlo per
         // una sezione che l'utente magari non aprirà mai.
         else if (skip === 'hidden' && hidden.length < MAX_HIDDEN
-                 && HAS_LETTER.test(el.textContent || '')) hidden.push(el);
+                 && testoDaTradurre(el.textContent)) hidden.push(el);
         continue;
       }
       takeAttrs(el, false, nascosto);
