@@ -39,11 +39,22 @@ const disegno = (page, tab) => page.evaluate((t) => {
   return { prima: una(), dopo: una() };
 }, tab);
 
-// Scorre da cima a fondo a passi, un passo per fotogramma, e dice il buco più lungo fra due fotogrammi.
+// Scorre da cima a fondo a passi, un passo per fotogramma, e dice il buco più lungo fra due fotogrammi. Prima, a passi
+// da una rotella, il costo mediano di un fotogramma: è ciò che separa uno scorrimento fluido da uno a scatti.
 const scorri = (page) => page.evaluate(async () => {
   let el = document.getElementById('mgList');
   while (el && el.scrollHeight <= el.clientHeight + 4) el = el.parentElement;
   const frame = () => new Promise((r) => { let fatto = false; const f = () => { if (!fatto) { fatto = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 1000); });
+  const altoPrima = el.scrollHeight;
+  const costi = [];
+  for (let i = 1; i <= 300; i += 1) {
+    const t0 = performance.now();
+    el.scrollTop = i * 150;
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((r) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); }));
+    costi.push(performance.now() - t0);
+  }
+  costi.sort((a, b) => a - b);
   let buco = 0;
   let prima = performance.now();
   const passi = 120;
