@@ -164,8 +164,10 @@
 
   // Il testo che precede la casella, dal più vicino, salendo finché basta (#2378.1): fra più caselle con lo stesso nome
   // dice a quale messaggio rispondeva. Mai il testo dei campi, dei pulsanti o di Filo.
+  // `tetto` più largo: tutto il testo che precede nel riquadro dove basta, non oltre (la lista delle altre conversazioni).
   const NON_CONTESTO = 'input, textarea, select, option, button, script, style, noscript, template, [data-sn-ui]';
-  function contestoDi(el) {
+  function contestoDi(el, tetto = R.CONTESTO_LETTERE) {
+    const nodi = tetto > R.CONTESTO_LETTERE ? 5000 : 500;
     const pezzi = [];
     let lettere = 0;
     let ref = el;
