@@ -553,9 +553,10 @@ test('dalla ricerca una pagina si toglie dal filo col tasto destro: tutte le sue
   await expect(page.locator('#cercaRisultati .dash-cerca-niente')).toBeVisible();
 });
 
-// #3069.1: «Copia l'indirizzo» della coda e della ricerca passa da Condividi: l'indirizzo arriva negli appunti, detto.
-test('«Copia l’indirizzo» dalla coda del filo e dalla ricerca: l\'indirizzo negli appunti e l\'avviso della copia', async ({ app, openTab }) => {
+// #3069.2: una voce che dice «Copia» copia anche su Mac; il riquadro del sistema lo apre solo Condividi.
+test('su Mac «Copia l’indirizzo» dalla coda del filo e dalla ricerca copia e lo dice; Condividi apre il riquadro', async ({ app, openTab }) => {
   test.setTimeout(60_000);
+  const riquadri = await condividiComeSuMac(app);
   const orche = 'https://www.youtube.com/watch?v=orche';
   const delfini = 'https://esempio.it/delfini';
   await semina(app, { pagine: [{ url: orche, titolo: 'YouTube: orche', ts: oggiFa(0.25, 1000) }, { url: delfini, titolo: 'delfini', ts: oggiFa(1 / 6, 2000) }] });
