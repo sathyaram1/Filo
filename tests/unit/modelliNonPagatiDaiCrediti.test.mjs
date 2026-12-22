@@ -123,7 +123,7 @@ test('#1694.1 — la cifra accanto al modello e l\'avviso sotto la catena giudic
       }
       assert.deepEqual(cifra, caso.nonPagati, `cifra, ${caso.fonte}${caso.predefiniti ? ' nei predefiniti' : ''}`);
       assert.deepEqual(avviso, cifra, `avviso e cifra, ${caso.fonte}${caso.predefiniti ? ' nei predefiniti' : ''}`);
-      assert.equal(ctx.modo, caso.nonPagati.length ? 'crediti' : 'dollari');
+      assert.equal(ctx.pagaFilo, caso.nonPagati.length > 0);
     }
   } finally {
     globalThis.SN_STORAGE = orig.storage; globalThis.SN_WALLET_MAIN = orig.wm; global.fetch = orig.fetch;
