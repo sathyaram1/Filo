@@ -296,6 +296,6 @@ async function clicDalRiquadro(sender, msg, dove, { chiedi = chiediAlFrame, ora 
 }
 
 module.exports = {
-  SALTA_YOUTUBE, attivo, configureFromSettings, hostConClicVero, hostIncorporato, modoClicVero, mittenteConClicVero, catena,
+  SALTA_YOUTUBE, attivo, configureFromSettings, hostConClicVero, hostIncorporato, modoClicVero, mittenteConClicVero, pubblicitaVeloce, catena,
   rispostaDalFrame, clicDalRiquadro, puntoNellaVista, clicVero, clicNelRiquadro, INTERVALLO_MS, TETTO_CLIC_MS,
 };
