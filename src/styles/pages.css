@@ -486,6 +486,13 @@ section:has(#rifiutateList) .sn-spell-add-row {
   color: var(--sn-error);
 }
 .sn-model-row-warn[hidden] { display: none; }
+/* Un modello che non lascia spegnere il ragionamento (#3445): un'informazione, non un errore. */
+.sn-model-row-nota {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--sn-muted);
+}
+.sn-model-row-nota[hidden] { display: none; }
 /* Quando una riga è stata scartata l'indicatore prende il colore d'allerta: un "Salvato" verde
    affermerebbe un salvataggio totale che non c'è stato. */
 .sn-page .sn-saved-indicator.sn-hint-warn { color: var(--sn-error); }

@@ -90,7 +90,7 @@ function crea(deps) {
     try { detta = await globalThis.SN_STORAGE.getRaw(LEGGERA_DETTA_KEY, null); } catch (_) {}
     if (detta && detta.fino === s.leggera.fino) return;
     const ricorda = () => { Promise.resolve(globalThis.SN_STORAGE.setRaw(LEGGERA_DETTA_KEY, { fino: s.leggera.fino, at: ora() })).catch(() => {}); };
-    const messaggio = { type: deps.MSG.SHOW_TOAST, text: L.fraseLeggera({ fino: s.leggera.fino, ora: ora() }), duration: 10000 };
+    const messaggio = { type: deps.MSG.SHOW_TOAST, text: L.fraseLeggera({ fino: s.leggera.fino, ora: ora() }), duration: 10000, tipo: 'limite_leggera' };
     if (deps.coda) deps.coda.avvisa('leggera', () => ({ messaggio, alMostrare: ricorda }));
     else { deps.mandaAvviso(messaggio); ricorda(); }
   }

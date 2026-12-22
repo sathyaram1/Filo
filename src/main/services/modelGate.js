@@ -68,6 +68,12 @@
 
   function hasProvider(name) { return Boolean(providerOf(name)); }
 
+  // I modelli che hanno rifiutato il ragionamento spento (#3445), per la nota delle pagine dei modelli.
+  function modelliCheRagionanoSempre(name = 'openrouter') {
+    const P = providerOf(name);
+    try { return P && typeof P.modelliCheRagionanoSempre === 'function' ? P.modelliCheRagionanoSempre() : []; } catch (_) { return []; }
+  }
+
   function supports(name, method) {
     const P = providerOf(name);
     return Boolean(P && typeof P[method] === 'function');
@@ -583,5 +589,5 @@
     return { complete, stream, text, call, decideAll, ensureUnderLimit, supports, hasProvider, keyInfo, hostVerdict };
   }
 
-  global.SN_MODEL_GATE = { create, filtro, hasProvider, supports, keyInfo, hostVerdict, limitError, tipoErrore, PAID, CAMPI_TESTO };
+  global.SN_MODEL_GATE = { create, filtro, hasProvider, supports, keyInfo, hostVerdict, limitError, tipoErrore, modelliCheRagionanoSempre, PAID, CAMPI_TESTO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

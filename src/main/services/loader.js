@@ -70,6 +70,7 @@ require(path.join(SHARED, 'piattaformeCondivise.js')); // #1427 — chi ospita i
 require(path.join(SHARED, 'stessoSito.js')); // #876 — «stesso sito» e Public Suffix List: prima di eseguibili e preferences
 require(path.join(SHARED, 'dominiGoogle.js')); // #1123 — i domini di Google sono un accesso solo (dopo stessoSito)
 require(path.join(SHARED, 'youtubeNocookie.js')); // #755 — gli embed di YouTube verso youtube-nocookie.com
+require(path.join(SHARED, 'precarico.js')); // #1985 — quali link si precaricano e quando (dopo stessoSito)
 require(path.join(SHARED, 'accessoFisso.js')); // #1808 — la password dell'accesso fisso, per la pulizia delle schede
 require(path.join(SHARED, 'nomiSito.js')); // #590 — quando un dominio scritto a mano è valido, e come si legge (prima di eseguibili)
 require(path.join(SHARED, 'categorieSiti.js')); // #984 — le categorie di siti bloccate a parole (prima di preferences)
@@ -149,10 +150,13 @@ require(path.join(SHARED, 'indirizziDelComando.js')); // #2293 — gli indirizzi
 require(path.join(SHARED, 'urlExfil.js'));
 require(path.join(SHARED, 'scritturaAltraApp.js')); // #783 — da dove viene il testo che Filo scrive in un'altra applicazione
 require(path.join(SHARED, 'riservatiNelTesto.js')); // #1589.8 — le password scritte a mano: correttore e pavimento
+require(path.join(SHARED, 'spiegaPassword.js')); // #2678.11 — quando le parole dopo il nome della password la spiegano
+require(path.join(SHARED, 'nomiDiChiave.js')); // #2695.15 — dal nome di un campo se il valore è una password o un segreto
 require(path.join(SHARED, 'pavimento.js')); // #1589 — cosa non esce mai verso un modello, a nessun livello (dopo guardianoStatico)
 require(path.join(SHARED, 'sitiComuni.js')); // #553 — gli indirizzi che il modello può scrivere a memoria
 require(path.join(SHARED, 'fontiCitate.js')); // #2383 — le fonti citate nelle risposte, controllate (dopo sitiComuni)
 require(path.join(SHARED, 'immaginiRisposta.js')); // #2272 — le immagini nelle risposte, controllate (dopo fontiCitate)
+require(path.join(SHARED, 'rifiutoModello.js')); // #2923 — il rifiuto del modello e la sua uscita (dopo urlNav)
 require(path.join(SHARED, 'netError.js'));  // #327 — pagina d'errore di rete (tabs.js + filo://error)
 require(path.join(SHARED, 'chatErrors.js'));  // #360 — errore tecnico → frase per l'utente in chat
 require(path.join(SHARED, 'codaAdattiva.js'));  // #1118 — lavori in parallelo che rallentano ai 429: prima del cancello dei modelli
@@ -168,6 +172,10 @@ require(path.join(SHARED, 'campoNumero.js'));
 // Come partono le sessioni delle routine: stesse regole in pagina e nel main.
 require(path.join(SHARED, 'routineSessioni.js'));
 require(path.join(SHARED, 'routineCrediti.js'));  // #1356 — i numeri dell'owner sui crediti: stesse regole in pagina e nel main
+require(path.join(SHARED, 'routineChiavi.js'));  // #1926 — le parole d'ordine del server: stesse regole in pagina, nel main e nello script
+require(path.join(SHARED, 'storicoGiri.js'));  // #1926 — i totali dei giri di verifica: stesse regole in pagina e nello script
+require(path.join(SHARED, 'routineChiusura.js'));  // #1926 — la domanda di fine sessione delle routine: in pagina, nel main e nello script
+require(path.join(SHARED, 'manutentoreOrdine.js'));  // #1926 — l'ordine del manutentore: in pagina, nel main e nello script
 require(path.join(SHARED, 'routineModelli.js'));  // #1193 — modello e sforzo per fase: stesse regole in pagina e nel main
 require(path.join(SHARED, 'consegna.js'));  // #2506 — cosa parte dopo la consegna, per classe: stesse regole in pagina, main e server
 require(path.join(SHARED, 'spesaGiudici.js'));  // #1515 — tetto di spesa dei giudici: stesse regole in pagina e nel main
@@ -195,6 +203,8 @@ require(path.join(SHARED, 'osservaScheda.js'));  // #2876 — la scheda osservat
 require(path.join(SHARED, 'osservaChat.js'));  // #2984 — le app di messaggi osservate chat per chat (logica pura)
 require(path.join(SHARED, 'zoomPagina.js'));  // zoom della pagina: passo, limiti, livello↔percentuale (una regola sola per tasti e chat)
 require(path.join(SHARED, 'cambi.js'));  // #867 — i cambi di stato come eventi del filo: frasi, confronto, annullo (logica pura)
+require(path.join(SHARED, 'configModelli.js'));  // #3305 — la configurazione dei modelli che non arriva: motivi e frase
+require(path.join(SHARED, 'firestoreValori.js'));  // #3305 — i valori dei documenti Firestore, per l'app e la pubblicazione
 require(path.join(SHARED, 'vociImpostazioni.js'));  // #949 — le voci delle pagine delle impostazioni: cosa legge e cambia la chat
 require(path.join(SHARED, 'registroPerChat.js'));  // #1602 — il registro dei modelli come lo legge la chat
 require(path.join(SHARED, 'ttsChunk.js'));

@@ -176,6 +176,19 @@ class StratoDeiRiquadri {
     return r;
   }
 
+  // RIQUADRI_PREPARA: un tasto destro o una selezione dell'utente (#1509.2). Lo strato nasce prima del riquadro, che così
+  // non aspetta i decimi di secondo della nascita; se non si apre niente se ne va dopo VUOTO_MS, come uno rimasto vuoto.
+  prepara(wc) {
+    if (!vivo(wc) || !this.win || this.win.isDestroyed() || !this.scheda(wc)) return false;
+    const c = this.strati.get(wc);
+    if (c && vivo(c.vista.webContents)) return false;
+    const s = this._strato(wc);
+    if (!s) return false;
+    const vuoto = () => !s.aperti && !s.aiuto && !s.coda.length;
+    s.timerVuoto = setTimeout(() => { if (vuoto() && this.strati.get(s.wc) === s) this._butta(s); }, VUOTO_MS);
+    return true;
+  }
+
   _apri(sender, d) {
     const wc = sender && sender.wc;
     if (!vivo(wc) || !this.win || this.win.isDestroyed() || !this.scheda(wc)) return { ok: false };

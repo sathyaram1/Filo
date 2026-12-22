@@ -91,15 +91,10 @@
     return src.slice(mappa[inizio], ultimo + (src.codePointAt(ultimo) > 0xffff ? 2 : 1));
   }
 
-  // Lo stesso indirizzo scritto in due modi (www, barra in fondo, frammento, lettere codificate) ha la stessa chiave.
+  // La stessa pagina scritta in due modi, frammento compreso, è una fonte sola: la regola è di urlNav.js.
   function chiave(url) {
-    try {
-      const u = new URL(testo(url).trim());
-      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
-      let p = u.pathname;
-      try { p = decodeURIComponent(p); } catch (_) {}
-      return `${u.hostname.toLowerCase().replace(/^www\./, '')}${p.replace(/\/+$/, '')}${u.search}`;
-    } catch (_) { return ''; }
+    if (!global.SN_URL_NAV && typeof require === 'function') { try { require('./urlNav.js'); } catch (_) {} }
+    return global.SN_URL_NAV ? global.SN_URL_NAV.chiaveIndirizzo(testo(url)) : '';
   }
 
   function indirizzoWeb(url) {

@@ -4,7 +4,7 @@
 module.exports = function register(on, ctx) {
   const {
     MSG, handleAIRequest, getEffectiveSettings, modelForAction, buildAttemptChain,
-    providerRouting, openWeightsBlockReason, modelGate, avvisiFuoriPolitica,
+    providerRouting, openWeightsBlockReason, modelGate,
     Defaults, isAdmin, broadcastToTabs, controllaUscita: portaUscite, ricordaLettoDallAiuto, segnaLetturaAiuto, winOf,
     segnaPaginaDiFiloNellAiuto,
   } = ctx;
@@ -14,9 +14,9 @@ module.exports = function register(on, ctx) {
   require('../fontiSegnaposto');
   const ContatoriSicurezza = require('../contatoriSicurezza');
   const ContatoriServizio = require('../contatoriServizio');
+  const AnticipiSospesi = require('../anticipiSospesi').condivisa;
   const { daPaginaNonDiFilo, daUnSito } = require('./origine');
   const { richiestaAIDaUnSito } = require('../impostazioniPerOrigine');
-  const { mittenteDavanti } = require('../davantiAgliOcchi');
   // Ogni blocco della porta si conta fra le uscite fermate (#1474), qualunque porta arrivi da ctx.
   const controllaUscita = ContatoriSicurezza.contaUscite(portaUscite);
 
@@ -207,33 +207,8 @@ module.exports = function register(on, ctx) {
     }
   }
 
-  // Gli avvisi fuori politica in coda (#1478.1) li prende solo la pagina davanti agli occhi, nel suo frame principale:
-  // un riquadro, una scheda dietro o la home pronta in riserva li toglierebbero a chi li deve vedere.
-  on(MSG.AVVISI_IN_CODA, async (msg, sender) => {
-    const principale = !(sender && sender.frame && sender.frame.parent);
-    const davanti = !!sender && !sender.strato && principale && mittenteDavanti(sender, msg && msg.fuoco);
-    if (!davanti || !avvisiFuoriPolitica) return { ok: true, avvisi: [] };
-    const id = typeof (msg && msg.id) === 'string' ? msg.id : '';
-    // La scheda che li chiede è davanti: un avviso che lei dice già in un altro modo (la riga del ripiego) non esce.
-    return { ok: true, avvisi: avvisiFuoriPolitica.prendi(id, { scheda: sender.wc }) };
-  });
-
   const tettoAutomatiche = require('../tettoAutomatiche').crea();
-  const { spingiAllaScheda } = require('../impostazioniPerOrigine');
-  // Il tetto avvisa una volta per pausa, nella scheda che l'ha toccato: chi legge sa perché qualcosa si è fermato.
-  function fermataDalTetto(msg, sender) {
-    const wc = sender && sender.wc;
-    const fermo = tettoAutomatiche.passa(msg, wc);
-    if (!fermo) return null;
-    const I18n = globalThis.SN_I18N;
-    const frase = I18n ? I18n.t(`toast_tetto_${fermo.gruppo}`, fermo.tetto) : `${fermo.gruppo}: ${fermo.tetto}`;
-    if (fermo.primo) {
-      try { spingiAllaScheda(wc, { type: MSG.SHOW_TOAST, text: frase, duration: 9000 }, { inVista: true }); } catch (_) {}
-      try { globalThis.SN_CONTATORI_MAIN?.erroreVisto('avviso:tetto_automatiche'); } catch (_) {}
-      ContatoriSicurezza.misura('tetto', `automatiche_${fermo.gruppo}`);
-    }
-    return { ok: false, code: 'TROPPE_AUTOMATICHE', error: frase };
-  }
+  const fermataDalTetto = (msg, sender) => tettoAutomatiche.ferma(msg, sender && sender.wc);
 
   // #1448 — la ricerca di un segnaposto del correttore: le fonti le prende il main (Wikipedia e Wikidata, poi il web se
   // è acceso), il modello del controllo ragionato ne legge il valore, e la riga torna con la fonte vera. Da una pagina
@@ -381,6 +356,9 @@ module.exports = function register(on, ctx) {
       return { ok: false, code: 'CHIEDI_PRIMA', motivo };
     }
     if (await descrizioneSpenta(msg)) return { ok: false, code: 'DESCRIZIONE_SPENTA' };
+    // Un anticipo dopo un rifiuto che non passa da solo non riparte: lo chiede l'utente (#3444).
+    const anticipo = Boolean(msg && (msg.anticipo === true || msg.anticipata === true));
+    if (anticipo && AnticipiSospesi.sospesa(msg.action)) return AnticipiSospesi.risposta();
     const fermata = fermataDalTetto(msg, sender);
     if (fermata) return fermata;
     const senzaContesto = await senzaPaginaDelicata(msg, sender);
@@ -394,7 +372,9 @@ module.exports = function register(on, ctx) {
     }
     // Chiavi, password e carte scritte nel campo restano sul computer (#1446); il sito lo dice chi ha mandato, non la pagina.
     if (msg && DEL_CORRETTORE.has(msg.action) && msg.payload && typeof msg.payload === 'object') {
-      msg.payload = require('../correttoreRiservati').richiestaSenzaRiservati(msg.payload);
+      const Riservati = require('../correttoreRiservati');
+      const lessico = await Riservati.lessicoPer(msg.payload);
+      msg.payload = Riservati.richiestaSenzaRiservati(msg.payload, { lessico });
       const sito = sitoDi(String(sender?.tab?.url || sender?.url || ''));
       msg.payload.luogo = { ...(msg.payload.luogo && typeof msg.payload.luogo === 'object' ? msg.payload.luogo : {}), sito };
     }
@@ -443,7 +423,13 @@ module.exports = function register(on, ctx) {
     const conRipiego = () => (msg && msg.diceRipiego === true && K && K.conRipiegoDetto ? K.conRipiegoDetto(chiedi) : chiedi());
     // `parteDiUnUso`: un anticipo o un pezzo di una richiesta già contata; per i contatori vale solo se si guasta (#969).
     const Cont = globalThis.SN_CONTATORI_MAIN;
-    const r = await (msg && msg.parteDiUnUso === true && Cont && Cont.parteDiUnUso ? Cont.parteDiUnUso(msg.action, conRipiego) : conRipiego());
+    let r;
+    try {
+      r = await (msg && msg.parteDiUnUso === true && Cont && Cont.parteDiUnUso ? Cont.parteDiUnUso(msg.action, conRipiego) : conRipiego());
+    } catch (e) {
+      if (anticipo) AnticipiSospesi.fallita(msg.action, e);
+      throw e;
+    }
     // `anticipo`: la risposta preparata prima che la persona la chieda è pronta; se la apre lo dice la pagina (#1461).
     if (msg && msg.anticipo === true && r && typeof r.text === 'string' && Cont && Cont.anticipoPronto) Cont.anticipoPronto(msg.action);
     // #536 — una risposta scritta sopra un sito ha davanti testo del sito: passa dal guardiano di uscita prima di comparire.
@@ -1127,18 +1113,8 @@ module.exports = function register(on, ctx) {
       const provider = 'openrouter';
       try { await Defaults.refreshIfStale(); } catch (_) {}
       const apiKey = await defaultKeyFor(provider, Defaults.get());
-      // Il catalogo OpenRouter è pubblico: la chiave è facoltativa. La lista semplice ha solo
-      // i modelli di testo; voce, dettatura e indicizzazione si chiedono per modalità.
-      const headers = apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
-      const queries = ['', '?output_modalities=speech', '?output_modalities=transcription', '?output_modalities=embeddings'];
-      const lists = await Promise.all(queries.map(async (q) => {
-        const res = await fetch('https://openrouter.ai/api/v1/models' + q, { headers });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        return (data.data || []).map((m) => ({ id: m.id, meta: m })).filter((it) => it.id);
-      }));
-      const raw = lists.flat();
       const Caps = globalThis.SN_MODEL_CAPS;
+      const raw = await Caps.catalogoDelRouter(apiKey ? { Authorization: `Bearer ${apiKey}` } : {});
       const items = Caps.sortByRecency(raw.map((it) => ({ ...it, provider })))
         .map((it) => ({ id: it.id, label: Caps.categoryLabel(provider, it.id, it.meta) }));
       return { ok: true, provider, items };
@@ -1148,14 +1124,17 @@ module.exports = function register(on, ctx) {
   }));
 
   // Le stime di costo accanto ai modelli (#819): la pagina le calcola col contesto che solo il main ha.
+  // `ragionaSempre`: i modelli che hanno rifiutato il ragionamento spento (#3445), per la nota accanto alla voce.
   on(MSG.STIMA_COSTO_MODELLI, soloFilo(async (msg) => {
+    const G = globalThis.SN_MODEL_GATE;
+    const ragionaSempre = G && typeof G.modelliCheRagionanoSempre === 'function' ? G.modelliCheRagionanoSempre() : [];
     try {
       const contesto = await require('../costoModelli').contesto({
         Defaults, forzaListino: Boolean(msg && msg.forzaListino), perPredefiniti: Boolean(msg && msg.perPredefiniti),
       });
-      return { ok: true, contesto };
+      return { ok: true, contesto, ragionaSempre };
     } catch (e) {
-      return { ok: false, error: e?.message || String(e) };
+      return { ok: false, error: e?.message || String(e), ragionaSempre };
     }
   }));
 

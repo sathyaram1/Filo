@@ -95,7 +95,8 @@
     'ctrlTab.modo': { nome: 'il tasto che passa da una scheda all\'altra', valori: { recenti: 'la scheda usata prima', barra: 'la scheda dopo nella barra', spento: 'niente' }, livello: 1 },
     'ctrlTab.elencoMs': { nome: 'attesa dell\'elenco delle schede recenti', valore: millisecondi, livello: 1 },
     'tabColor.*': { nome: (k) => `colore delle tab, ${etichettaColoreTab(k)}`, valore: numero, livello: 1 },
-    'themeTokens.*': { nome: (k) => `aspetto, ${etichettaToken(k)}`, valore: (v) => (v == null || v === '' ? 'predefinito' : String(v)), livello: 1 },
+    // L'immagine della home (#2649) è un rimando a un file: a chi legge si dice che è un'immagine, non il suo nome.
+    'themeTokens.*': { nome: (k) => `aspetto, ${etichettaToken(k)}`, valore: (v) => (v == null || v === '' ? 'predefinito' : /^filo:\/\/icone\//.test(String(v)) ? 'un\'immagine scelta' : String(v)), livello: 1 },
     agentStyle: { nome: 'stile dell\'agente', testo: true, livello: 2 },
     timerRingtone: { nome: 'suoneria del timer', valori: NOMI_TONI, livello: 1 },
     timerRingtoneVolume: { nome: 'volume della suoneria del timer', valore: (v) => `${numero(v)}%`, livello: 1 },
@@ -217,6 +218,7 @@
     'riassuntoSchede.enabled': { nome: 'riassunto delle schede chiuse', valore: ATTIVO, livello: 1 },
     'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
+    'precarico.visibili': { nome: 'link preparati prima del clic', valore: ATTIVI, livello: 1 },
     'feedbackRilettura.enabled': { nome: 'rilettura del feedback prima dell\'invio', valore: ATTIVA, livello: 1 },
     'menuNelloStrato.righeSelezione': {
       nome: 'distanza del tasto destro da un testo selezionato',
@@ -255,6 +257,7 @@
       livello: 1,
     },
     'descriviImmagini.enabled': { nome: 'descrizione di screenshot e immagini copiate', valore: ATTIVA, livello: 1 },
+    'rifiutoModello.enabled': { nome: 'bottone sotto i rifiuti del modello', valore: ATTIVA, livello: 1 },
     'contatori.attivi': { nome: 'contatori anonimi d\'uso', valore: ATTIVI, livello: 2 },
     'avvisoCrediti.attivo': { nome: 'avviso prima che i crediti finiscano', valore: ATTIVO, livello: 1 },
     'avvisoCrediti.giorni': { nome: 'giorni dell\'avviso dei crediti', valore: numero, livello: 1 },
@@ -740,7 +743,7 @@
   const PAGINE_FILO = {
     newtab: 'la home', dashboard: 'la home', preferences: 'le Preferenze', options: 'la pagina Modelli', altro: 'la pagina Altro',
     security: 'la pagina Sicurezza', credits: 'la pagina Uso di Filo', history: 'la Cronologia', downloads: 'i Download',
-    editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni',
+    editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni', foto: 'la pagina delle foto',
     manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
     quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
     redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',

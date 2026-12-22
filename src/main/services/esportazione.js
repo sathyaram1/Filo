@@ -35,6 +35,7 @@ async function esportaInUnFile({ win, chiavi = false } = {}) {
   for (const k of [K.SAVED_PAGES, K.SAVED_PAGES_TOLTE, K.ARCHIVED_TABS]) {
     if (Array.isArray(allData[k])) allData[k] = await conIcone(allData[k]);
   }
+  if (allData[K.SETTINGS]) allData[K.SETTINGS] = await require('./sfondoHome').perEsportare(allData[K.SETTINGS]);
   const filo = await require('./ilFilo').esporta();
   const zip = buildExportZip(allData, { filo, chiavi: chiavi === true });
 

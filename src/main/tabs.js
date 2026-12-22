@@ -24,6 +24,7 @@ require('../shared/tasti'); // nome E comportamento delle scorciatoie, per il si
 const { AvvisiSopraPagina } = require('./avvisiSopraPagina');
 const { ConfermeSopraPagina, registraFinestraDelSito } = require('./confermeSopraPagina');
 const { BarraLaterale } = require('./barraLaterale');
+const { ChatAccanto } = require('./chatAccanto');
 const { SchedeInAlto } = require('./schedeInAlto');
 const { AnteprimeSchede } = require('./tabs/anteprime');
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./tabs/riservaNuovaScheda');
@@ -235,8 +236,10 @@ class TabManager {
         return (t && t.view) || null;
       },
       sottoIlVuoto: () => this.vistaSottoIlVuoto(),
+      zoneSopra: () => (this.strato ? this.strato.zone() : []),
     });
     this.barra = new BarraLaterale(window, this, { alto: () => this._altezzaCornice() });
+    this.chatAccanto = new ChatAccanto(window, this);
     this.schedeInAlto = new SchedeInAlto(window, this);
     // L'email dell'account sotto il campo di accesso della scheda davanti (#1124): sopra gli avvisi, sotto la conferma.
     this.propostaEmail = new PropostaEmail(window, {
@@ -260,6 +263,7 @@ class TabManager {
       },
       scheda: (wc) => { const t = this.tabs.find((x) => x.view && x.view.webContents === wc); return t ? { id: t.id, url: t.url } : null; },
       barra: () => this.barra || null,
+      zoneCambiate: () => { if (this.avvisi) this.avvisi.posa(); },
     });
     // I riquadri di Filo sopra un sito (#1509.1): subito sopra la loro scheda, sotto avvisi, conferme, barra e menu.
     this.riquadri = new StratoDeiRiquadri(window, {

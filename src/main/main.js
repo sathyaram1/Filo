@@ -76,6 +76,13 @@ try {
   });
   if (scelto) app.commandLine.appendSwitch('password-store', scelto);
 } catch (_) {}
+// Un link a schermo precaricato e cliccato a metà: Chromium aspetta il precarico «immediate» solo 1 s, poi lo butta e
+// riscarica, e su un sito lento la pagina si paga due volte. Si aspetta come per il passaggio del mouse (#1985).
+try {
+  const prima = app.commandLine.getSwitchValue('enable-features');
+  const nostra = 'PrefetchUseContentRefactor:block_until_head_timeout_immediate_prefetch/0';
+  app.commandLine.appendSwitch('enable-features', prima ? `${prima},${nostra}` : nostra);
+} catch (_) {}
 require('./test-window-mode').disegnaAncheFuoriSchermo(app);
 require('./test-window-mode').webglAncheSenzaScheda(app);
 
@@ -199,8 +206,9 @@ app.on('open-url', (event, url) => {
   apriLinkFilo(url);
 });
 
-// I file che il sistema dà a Filo («Apri con», programma predefinito, #1435) vanno nella vista codice dell'Editor. Su
-// Mac arrivano con `open-file`, anche prima che la finestra ci sia; su Windows e Linux fra gli argomenti.
+// I file che il sistema dà a Filo («Apri con», programma predefinito): pagine e immagini in una scheda come dalla chat
+// (#2871), testo e codice nell'Editor (#1435). Su Mac arrivano con `open-file`, anche prima che la finestra ci sia; su
+// Windows e Linux fra gli argomenti.
 let fileInAttesa = [];
 let fileSiAprono = false;
 function apriFileDelSistema(percorsi) {
@@ -209,7 +217,10 @@ function apriFileDelSistema(percorsi) {
   if (!fileSiAprono) { fileInAttesa.push(...lista); return; }
   const win = ridaiFinestraNormale();
   if (!win) { fileInAttesa.push(...lista); return; }
-  require('./services/fileCodice').apriInSchede(lista, win).catch(() => {});
+  // Dopo le schede riaperte (o la home) della finestra appena nata: il file chiesto resta quello davanti.
+  Promise.resolve(win._filoPronta)
+    .then(() => (win.isDestroyed() ? null : require('./services/fileDelComputer').apriDalSistema(lista, win)))
+    .catch(() => {});
 }
 app.on('open-file', (event, percorso) => {
   event.preventDefault();
@@ -323,11 +334,16 @@ app.whenReady().then(async () => {
     // Così anche appunti e cache delle risposte (#1258).
     setTimeout(() => { globalThis.SN_AI_CACHE?.prepara(); }, 2000);
     setTimeout(() => { require('./services/cronologiaAppunti').prepara().catch(() => {}); }, 2000);
+    // Il thread che toglie i dati privati prima di ogni chiamata a un modello si scalda subito, fuori dal processo
+    // principale: la prima chiamata, anche nei primi secondi, non aspetta che compili le regole (#3078).
+    try { require('./services/pavimentoIsolato').prepara().catch(() => {}); } catch (_) {}
   } catch (_) {}
 
   // Le due identità: entrambe leggono solo file, niente rete all'avvio.
   try { require('./auth/google-auth').restore(); } catch (_) {}
   try { require('./auth/anon-auth').restore(); } catch (_) {}
+  // Il mittente dei feedback (#1075): si chiede solo spedendone uno.
+  globalThis.SN_FEEDBACK_IDENTITA = { ottieni: () => require('./auth/anon-auth').perFeedback() };
   // Prima della lettura di rete qui sotto, che può cambiarla davvero (#663).
   try { require('./services/impostazioniEffettive').seminaProntezza().catch(() => {}); } catch (_) {}
 
@@ -397,6 +413,8 @@ app.whenReady().then(async () => {
   // dell'avvio a freddo (Windows e Linux lo mettono fra gli argomenti) e
   // quello arrivato da `open-url` mentre la finestra non c'era ancora.
   dichiaraProtocolloInvito();
+  // #2871 — Filo fra i programmi che aprono pagine, PDF e immagini; come il protocollo, non nelle prove.
+  if (process.env.NODE_ENV !== 'test' && !variabileDiProva('FILO_SMOKE')) require('./aperturaDalSistema').avvia();
   if (invitoInAttesa) { const a = invitoInAttesa; invitoInAttesa = null; apriInvito(a.code); }
   else apriInvitoDaArgv(process.argv);
   fileSiAprono = true;

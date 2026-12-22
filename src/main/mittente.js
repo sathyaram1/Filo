@@ -73,6 +73,11 @@ function senderInfo(event, dip = dipendenze()) {
     const r = dip.riserveDi(w._filoTabs).find((x) => x.possiede(wc));
     if (r) { tab = { id: r.id, url: wc.getURL(), title: '' }; win = w; riserva = true; break; }
   }
+  // La chat della home accanto alla pagina (#2259) non è una scheda: parla per la sua finestra.
+  let accanto = false;
+  for (const w of tab ? [] : dip.finestre()) {
+    if (w._filoTabs?.chatAccanto?.possiede?.(wc)) { win = w; accanto = true; break; }
+  }
   // `finestrella`: la finestra propria di chi parla da una finestrella di accesso, per chi deve guardare lei (visibile,
   // il suo strato); `win` è la finestra di Filo da cui è nata.
   const origine = tab ? null : origineDellaFinestrella(win);
@@ -82,6 +87,7 @@ function senderInfo(event, dip = dipendenze()) {
   const { vistaInterna } = require('./services/handlers/origine');
   return {
     riserva,
+    ...(accanto ? { accanto: true } : {}),
     tab: tab ? { id: tab.id, url: tab.url, title: tab.title, openedAt: tab.openedAt || null, paginaDal: tab.paginaDal || null, paginaIgnota: tab.paginaIgnota === true } : null,
     url: wc.getURL(),
     isShell,

@@ -28,8 +28,8 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'aiuto_alla_pagina', 'aiuto_allo_strato', 'aiuto_apri_file', 'aiuto_cerca_documenti', 'aiuto_documenti_ferma',
   'aiuto_esito', 'aiuto_ferma', 'aiuto_mostra_file', 'aiuto_stato', 'aiuto_trascina_file',
   'appunti_di_filo', 'apri_collegamento_filo', 'apri_comunque', 'audio_host_check', 'auth_signin_clic', 'auth_status',
-  'avvisi_in_coda', 'avvisi_zone', 'barra_etichette', 'barra_trascina', 'campi_delicati',
-  'capture_feedback_topbar', 'capture_visible_tab', 'clear_clipboard_history', 'close_other_menus', 'close_tab',
+  'avvisi_zone', 'barra_etichette', 'barra_trascina', 'campi_delicati', 'chat_accanto',
+  'capture_feedback_topbar', 'capture_visible_tab', 'clear_clipboard_history', 'close_other_menus', 'close_tab', 'contagocce',
   'contatori_evento', 'contatori_uso', 'controlla_campo', 'cookies_accesso', 'cookies_answer_base', 'cookies_banner_tokens',
   'cookies_config', 'cookies_frame_banner', 'cookies_outcome', 'cookies_rule', 'copy_image_to_clipboard',
   'copy_text_to_clipboard', 'correttore_impara', 'download_image', 'download_link',
@@ -37,12 +37,12 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'feedback_annotate', 'feedback_clear_draw', 'feedback_diagnosi', 'feedback_l0_anticipa', 'fetch_link_meta', 'fila_finestra',
   'fila_finestra_esegui', 'filo_aiuto_nuovo', 'filo_aiuto_testo_di_altri', 'filo_confirm_action',
   'filo_confirm_rifiutata', 'filo_conversazione_app', 'filo_decidi_pagina', 'filo_run_action', 'filo_spento_imposta',
-  'frame_translate_done', 'fullscreen_state', 'geo_propose_accept', 'geo_propose_dismiss', 'get_clipboard_history',
+  'foto_apri', 'frame_translate_done', 'fullscreen_state', 'geo_propose_accept', 'geo_propose_dismiss', 'get_clipboard_history',
   'gettone_scheda', 'icon_layout_drop', 'icon_layout_get', 'icona_del_sito', 'image_bytes', 'image_copied',
   'image_provenance', 'immagine_trascinata', 'key_fallback_shown', 'link_esame', 'link_fermato', 'menu_del_sito_imposta',
   'menu_del_sito_scelto', 'menu_in_un_riquadro', 'nav_back', 'open_home', 'open_new_tab', 'open_options', 'open_spellcheck_page', 'open_url',
-  'path_collectable', 'proposta_email', 'push_clipboard_entry', 'redteam_submit', 'redteam_visibility',
-  'remove_clipboard_entry', 'replace_misspelling', 'riquadri_per_testo', 'riquadro_apri', 'riquadro_cookie_cambia',
+  'path_collectable', 'precarico_giudica', 'precarico_stato','proposta_email','push_clipboard_entry', 'redteam_submit', 'redteam_visibility',
+  'remove_clipboard_entry', 'replace_misspelling', 'riquadri_per_testo', 'riquadri_prepara', 'riquadro_apri', 'riquadro_cookie_cambia',
   'riquadro_cookie_risposta', 'riquadro_cookie_segnala', 'riquadro_cookie_stato', 'riquadro_nascondi',
   'risposta_in_attesa', 'run_in_top_frame', 'safebrowse_get', 'safebrowse_links', 'save_link', 'save_page',
   'save_path', 'save_streaming_video', 'scheda_nel_riquadro', 'set_saved_page_thumb', 'share_address', 'shell_action',
@@ -63,6 +63,7 @@ const DOMANDE_WEB_SCHEDA_IN_VISTA = Object.freeze(new Set([
   'open_spellcheck_page', 'auth_signin_clic', 'filo_run_action', 'filo_confirm_action', 'feedback_annotate',
   'feedback_clear_draw', 'tts_stop_reading', 'apri_collegamento_filo', 'apri_comunque', 'wallet_invite_open',
   'aiuto_apri_file', 'aiuto_mostra_file', 'fila_finestra_esegui', 'gettone_scheda', 'strumenti_ispeziona', 'share_address',
+  'chat_accanto', 'foto_apri', 'contagocce',
 ]));
 // Spegnere l'ombra e nascondere la carta di una scheda restano liberi: li chiede anche una pagina che va in secondo piano.
 const vuoleLaScheda = (type, msg) => DOMANDE_WEB_SCHEDA_IN_VISTA.has(type)
@@ -101,10 +102,12 @@ const DOMANDE_WEB_COL_GESTO = Object.freeze(new Set([
   'redteam_submit', 'download_image', 'download_media', 'download_link', 'save_streaming_video', 'geo_propose_accept',
   'save_path', 'icon_layout_drop', 'eccezione_sito', 'feedback_l0_anticipa', 'fila_finestra_esegui',
   'riquadro_nascondi', 'trascrivi_media_prepara', 'wallet_invite_open', 'strumenti_ispeziona', 'share_address',
+  // Il contagocce copre lo schermo e su un Mac chiede il permesso di registrarlo: mai senza il clic dell'utente.
+  'contagocce',
 ]));
 const CHIAVI_STORAGE_WEB_COL_GESTO = Object.freeze(['sn_personal_dict', 'sn_autocorrect']);
 // Un gesto, una scrittura: la lista tiene le ultime mille, e un «Ha funzionato?» costa due chiamate al modello.
-const DOMANDE_WEB_UNA_PER_GESTO = Object.freeze(new Set(['save_page', 'save_link', 'save_path']));
+const DOMANDE_WEB_UNA_PER_GESTO = Object.freeze(new Set(['save_page', 'save_link', 'save_path', 'contagocce']));
 
 /** La domanda di un sito vuole un gesto dell'utente? PURA. */
 function vuoleUnGesto(type, msg = null) {
@@ -294,6 +297,12 @@ function impostazioniPerWeb(settings, indirizzi = []) {
   const out = proietta(settings, CAMPI_WEB);
   if (own(out, 'blocklist')) out.blocklist = esclusiDelSito(out.blocklist, indirizzi);
   if (out.menuDelSito && own(out.menuDelSito, 'siti')) out.menuDelSito.siti = esclusiDelSito(out.menuDelSito.siti, indirizzi);
+  // Un token delle sole pagine di Filo (l'immagine della home, #2649) non arriva ai siti: il suo nome è un segno di chi sei.
+  if (out.themeTokens && typeof out.themeTokens === 'object') {
+    if (!globalThis.SN_THEME_TOKENS) require('../../shared/themeTokens.js');
+    const T = globalThis.SN_THEME_TOKENS;
+    out.themeTokens = Object.fromEntries(Object.entries(out.themeTokens).filter(([n]) => T.get(n) && !T.get(n).soloFilo));
+  }
   return out;
 }
 

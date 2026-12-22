@@ -21,6 +21,18 @@ test('di serie nessuna lettera fa niente, e la soglia sta nei suoi limiti', () =
   assert.equal(D.normalizza({ sogliaMs: 'boh' }).sogliaMs, 350);
 });
 
+test('una soglia illeggibile torna al valore delle impostazioni di serie, non a una copia (#2372.2)', () => {
+  require('../../src/shared/doppioCtrl.js');
+  const S = globalThis.SN_CONST.DEFAULT_SETTINGS;
+  for (const [modulo, chiave] of [[D, 'doppioTocco'], [globalThis.SN_DOPPIO_CTRL, 'doppioCtrl']]) {
+    const prima = S[chiave].sogliaMs;
+    try {
+      S[chiave].sogliaMs = 777;
+      for (const rotto of ['boh', null, '', true, undefined, {}]) assert.equal(modulo.normalizza({ sogliaMs: rotto }).sogliaMs, 777, `${chiave} ${rotto}`);
+    } finally { S[chiave].sogliaMs = prima; }
+  }
+});
+
 test('una lettera ha un’azione sola, un tasto una lettera sola; «w» si può dare', () => {
   let cfg = { lettere: [] };
   cfg = D.assegna(cfg, 'y', { url: 'youtube.com' });

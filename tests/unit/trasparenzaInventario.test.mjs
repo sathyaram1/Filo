@@ -83,6 +83,7 @@ const COLLEZIONI = {
   '/credits/{uid}': { frase: 'Con il login Google c\'è un secondo documento' },
   '/wallet-usage/{id}': { frase: 'Il vecchio registro d\'uso' },
   '/wallet-attesa/{uid}': { frase: 'Se i posti sono finiti, la tua installazione entra in lista' },
+  '/bacheca-riaperture/{uid}': { frase: 'le ore delle richieste di riapertura della tua installazione nelle ultime 24 ore' },
   '/contatori-giornalieri/{docId}': { frase: 'Ogni ora Filo manda al server i numeri dell\'ora prima' },
   '/contatori-chiamate/{docId}': { frase: 'Per ogni risposta di un modello, per funzione e modello' },
   '/contatori-finestra/{docId}': { frase: 'Della finestra di Filo, in fasce' },
@@ -133,7 +134,6 @@ const COLLEZIONI = {
 };
 const CAMPI_PUBBLICI_SCRITTI = {
   'feedback-public.votes': { frase: 'Pubblici sono anche i voti' },
-  'feedback-public.reopenRequests': { frase: 'o chiedi di riaprirla' },
   'feedback-public.vote': { frase: 'con il voto e l\'ora' },
   'feedback-public.at': { frase: 'con il voto e l\'ora' },
   'feedback-public.credibilitySnapshot': { perche: 'un numero uguale per tutti i voti' },

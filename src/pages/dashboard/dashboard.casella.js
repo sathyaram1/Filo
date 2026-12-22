@@ -250,6 +250,8 @@ function aggiungiRiferimento(v) {
 // Un riferimento che il main non conosce l'ha scritto altri (una pagina web): entra il suo testo, a vista.
 function riferimentoNelCampo(dt) {
   if (!self.SN_TRASCINO_INTERNO?.porta(dt, 'riferimento')) return false;
+  // Il gomitolo di questa stessa chat (#1394) lasciato sul suo campo: la conversazione c'è già.
+  if (self.SN_DASH_GOMITOLO?.inMano()) return true;
   const { aVista, dati } = self.SN_TRASCINO_INTERNO.arriva(dt, 'riferimento');
   dati.then((v) => { if (!aggiungiRiferimento(v)) testoNelCampo(aVista); });
   return true;
@@ -315,18 +317,29 @@ function ensureLightbox() {
   document.body.appendChild(lightboxEl);
   return lightboxEl;
 }
+// La foto ingrandita ha gli strumenti sul bordo destro (#2347): il pannello c'è finché la foto è aperta.
+let fotoLightbox = null;
 function openLightbox(src, fila = null) {
   const el = ensureLightbox();
-  el.querySelector('img').src = src;
+  const img = el.querySelector('img');
+  img.src = src;
   filaLightbox = Array.isArray(fila) && fila.length > 1 && fila.includes(src) ? fila.slice() : [];
   el.classList.add('open');
+  if (!fotoLightbox && window.SN_FOTO_VISTA) fotoLightbox = window.SN_FOTO_VISTA.crea();
+  if (fotoLightbox) fotoLightbox.apri({ src, img, nome: img.alt });
+}
+// L'indirizzo della foto aperta: quello che si vede può essere l'anteprima ritoccata.
+function srcLightbox() {
+  const img = lightboxEl && lightboxEl.querySelector('img');
+  return img ? (img.dataset.originale || img.getAttribute('src') || '') : '';
 }
 function closeLightbox() {
   if (!lightboxEl) return;
   filaLightbox = [];
   lightboxEl.classList.remove('open');
+  if (fotoLightbox) fotoLightbox.chiudi();
   const img = lightboxEl.querySelector('img');
-  if (img) img.removeAttribute('src');
+  if (img) { img.removeAttribute('src'); delete img.dataset.originale; }
 }
 function attachImageLightbox(img, src) {
   img.style.cursor = 'zoom-in';
@@ -341,12 +354,12 @@ async function comandoLocale(text, { incollato = false } = {}) {
   Comandi.lasciaNonRisolto();
   Coda.fineRisali();
   // «cerca nel filo X» apre la stessa ricerca del suo tasto (#2372), con X già scritto.
-  const cerca = !incollato && text.match(/^(?:cerca|cercami|trova|trovami|ricerca)\s+(?:nel\s+filo\b[\s:,]*(.*)|(.+?)\s+nel\s+filo[.!?]*)$/i);
-  if (cerca) {
+  const cerca = incollato ? null : self.SN_FILO_CODA.paroleDaCercare(text);
+  if (cerca != null) {
     inputEl.value = '';
     autoGrowInput();
     Comandi.updateInputClass();
-    Cerca.apri((cerca[1] || cerca[2] || '').trim());
+    Cerca.apri(cerca);
     return true;
   }
   // "/dominio.tld": non navigare DI SLANCIO verso un sito inesistente

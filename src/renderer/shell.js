@@ -17,6 +17,7 @@
   const tabsEl = document.getElementById('tabs');
   const newBtn = document.getElementById('tab-new');
   window.SN_LINK_SU_SCHEDA?.ascolta(document, { fila: tabsEl.closest('.tab-row'), schede: tabsEl, nuova: newBtn, manda: api.linkSuScheda });
+  window.SN_SCHEDA_SOTTO?.ascolta(document, { schede: tabsEl, apri: (id) => api.tabs.activate(id) });
   if (newBtn) newBtn.dataset.tip = `Nuova scheda (${tasto('Ctrl+T')})`;
   // #871 — la maniglia apre e chiude la barra laterale; un clic altrove nella fila la chiude.
   const manigliaBarra = document.getElementById('barra-maniglia');
@@ -2437,6 +2438,15 @@
           if (a && typeof a.apriFilo === 'string' && !a.onClick && /^filo:\/\/[a-z0-9-]+\/\S*$/i.test(a.apriFilo)) {
             const url = a.apriFilo;
             return { label: a.label, onClick: () => api.tabs.open(url) };
+          }
+          // #1509 — «Segnala» su un avviso di Filo: la segnalazione già scritta si apre in una home nuova.
+          if (a && typeof a.segnala === 'string' && a.segnala && !a.onClick && MSG_FILO.AVVISO_SEGNALA) {
+            const testo = a.segnala;
+            const fallito = (r) => NOTIFS.show((r && r.error) || 'Non sono riuscito ad aprire la segnalazione', { tipo: 'segnalazione_non_aperta' });
+            return {
+              label: a.label,
+              onClick: () => api.message({ type: MSG_FILO.AVVISO_SEGNALA, testo }).then((r) => { if (!r || r.ok === false) fallito(r); }, () => fallito(null)),
+            };
           }
           // #1357.2 — il nome che Filo non ha saputo dare: la casella per scriverlo, nella pagina Download.
           if (a && a.rinominaDownloadId && !a.onClick) {

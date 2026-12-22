@@ -412,10 +412,10 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     };
   }
 
-  // Dov'è un evento (messaggio o pagina visitata), per saltarci: null se non c'è più (#872).
+  // Dov'è un evento (messaggio o pagina visitata) o una conversazione (#3031), per saltarci: null se non c'è più (#872).
   async function dove(id, opts) {
     const v = await vista(opts);
-    return E().dove(v.stato, id);
+    return E().dove(v.stato, id) || (typeof id === 'string' && id ? globalThis.SN_FILO_CODA.postoDellaChat(v.stato.chat.get(id)) : null);
   }
 
   // L'evento dell'ultimo messaggio dell'utente in una chat: la fonte di una lezione chiesta a parole.
@@ -545,7 +545,12 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
       const siti = new Set();
       for (const v of voci) {
         const k = v.pagine.sito || `|${v.pagine.da}|${v.pagine.a}`;
-        if (!siti.has(k)) { siti.add(k); try { await globalThis.SN_DELICATE?.dimentica(v.pagine); } catch (_) {} }
+        if (!siti.has(k)) {
+          siti.add(k);
+          try { await globalThis.SN_DELICATE?.dimentica(v.pagine); } catch (_) {}
+          // I giudizi del precarico portano indirizzi e testi dei link di quelle pagine (#1985).
+          try { await globalThis.SN_PRECARICO_GIUDIZIO?.dimentica(v.pagine); } catch (_) {}
+        }
         if (schedeChiuse) {
           try {
             const n = await globalThis.SN_ARCHIVED_TABS?.dimenticaPagine({ ...v.pagine, url: v.url });

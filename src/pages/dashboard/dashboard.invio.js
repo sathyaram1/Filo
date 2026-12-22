@@ -200,12 +200,15 @@ async function runTurnAndContinue(args) {
 
 // #360 — «Riprova»: rimanda lo stesso messaggio senza farlo riscrivere. La bolla d'errore
 // sparisce e lo storico è già a posto: un turno fallito non ci ha lasciato niente.
-async function retryTurn(errBubble, args) {
+async function retryTurn(errBubble, args, rileggiConfig = false) {
   if (sending) return;
   sending = true;
   contaReazione('riprova');
   chiudiRipresa();
   aggiornaTasto();
+  // Mancava la configurazione dei modelli: chiesta a mano si rilegge subito, senza il freno delle riletture automatiche
+  // che terrebbe fermo un clic appena dopo il fallimento (#3305).
+  if (rileggiConfig) await send({ type: MSG.DEFAULT_MODELS_PUBLIC }).catch(() => {});
   try { errBubble.remove(); } catch (_) {}
   await runTurnAndContinue(args);
 }
@@ -499,11 +502,13 @@ function apriTurnoFermato({ pending, streamBubble, streamedText, grezzo = '', az
   return { entry, host, nota, parziale };
 }
 // La parte già scritta di un turno finito prima del tempo (#2272): le foto trovate o create nel turno al posto dei loro
-// marcatori, con le regole della risposta finita (src/shared/immaginiRisposta.js). null se il turno non ne ha.
+// marcatori, con le regole della risposta finita (src/shared/immaginiRisposta.js); anche quelle dei turni prima che la
+// scheda ha ancora, se citate. null se non ce n'è.
 function giaScrittaConFoto(grezzo, azioni) {
   const I = self.SN_IMMAGINI_RISPOSTA;
-  if (!I || !Array.isArray(azioni) || !azioni.length) return null;
-  const c = I.controllaConFonti(String(grezzo || ''), azioni);
+  if (!I) return null;
+  const prima = threadHistory.flatMap((m) => (m && Array.isArray(m.actions) ? m.actions : []));
+  const c = I.controllaConFonti(String(grezzo || ''), Array.isArray(azioni) ? azioni : [], prima);
   return c.immagini.length ? c : null;
 }
 // Il main ha finito il turno fermato: le azioni fatte restano (righe e bottoni) e lo storico le sa.
@@ -521,6 +526,7 @@ function chiudiTurnoFermato(r, { entry, host, nota, parziale }, { pending, shown
     if (Array.isArray(r.immagini) && r.immagini.length) entry.immagini = r.immagini;
     host.hidden = false;
     setBubbleText(host, r.text, true, r.fonti, r.immagini);
+    if (r.uscitaRifiuto) uscitaDelRifiuto(host, r.uscitaRifiuto);
     nota.remove();
     if (ripresa && ripresa.nota === nota) { ripresa = null; aggiornaTasto(); }
   }

@@ -102,6 +102,12 @@ async function azioneBloccaPc(action) {
   return { executed: !!r.ok, kept: false, output: r.ok ? { bloccato: true } : { error: B.frase(r.errore) } };
 }
 
+// #2871 — «apri gli html con Filo»: Windows sceglie il predefinito solo per mano dell'utente, la chat lo porta lì.
+async function azioneProgrammaPredefinito(action) {
+  const r = await require('../../aperturaDalSistema').portaAllaScelta();
+  return { executed: !!r.ok, kept: false, output: r.ok ? { aperta: 'app_predefinite', frase: r.frase } : { motivo: r.motivo, frase: r.frase, error: r.frase } };
+}
+
 // #2373 — la stessa porta dell'icona della barra e della lettera R del doppio Ctrl.
 async function azioneRegistraSchermo(action, { sender } = {}) {
   const Reg = require('../../registrazione');
@@ -167,9 +173,10 @@ async function azioneComandoFinestra(action, { sender }) {
     const r = await require('../../tastieraSchermo').comanda(win, { aperta: cmd === 'tastiera', via: 'chat' });
     return { executed: !!r.ok, kept: false, output: { window: cmd, ...(r.giaCosi ? { gia: true } : {}) } };
   }
-  // #1433 — l'Aiuto chiesto in chat si apre sulla scheda davanti come col suo tasto: nell'Editor è la chat del documento.
+  // #1433 — la guida passo passo chiesta in chat si apre sulla scheda davanti: nell'Editor è la chat del documento. Il
+  // tasto dell'Aiuto apre invece la chat stessa accanto alla pagina (#2259), quindi la chat chiede la guida per nome.
   if (cmd === 'aiuto') {
-    require('../../shortcuts').dispatch('open-help-sidebar', win, dallaChat() ? 'chat' : '');
+    require('../../shortcuts').dispatch('guida-sulla-pagina', win, dallaChat() ? 'chat' : '');
     return { executed: true, kept: false, output: { window: 'aiuto' } };
   }
   // home / minimize / settings / apps / account: clicca il bottone REALE
@@ -310,6 +317,7 @@ module.exports = {
   WIFI: azioneVolumeBluetoothWifi,
   ORDINA_DESKTOP: azioneOrdinaDesktop,
   BLOCCA_PC: azioneBloccaPc,
+  PROGRAMMA_PREDEFINITO: azioneProgrammaPredefinito,
   REGISTRA_SCHERMO: azioneRegistraSchermo,
   COMANDO_FINESTRA: azioneComandoFinestra,
   prepara: PREPARA,

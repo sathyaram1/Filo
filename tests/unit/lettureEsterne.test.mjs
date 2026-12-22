@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
@@ -194,6 +194,57 @@ test('classificatore: un sotto-agente sporca solo se gira fuori dal computer; To
   }
 });
 
+test('classificatore: agganciare un repo in cloud non sporca; caricarne istruzioni e abilità solo se è del proprietario (#2026)', () => {
+  // L'origin vero di ogni cartella: register_repo_root lo legge da lì, non dall'input.
+  const origini = {
+    '/home/user/filo-backup': 'https://github.com/sathyaram1/filo-backup',
+    '/home/user/Filo-backup-ssh': 'git@github.com:Sathyaram1/filo-backup.git',
+    '/home/user/trappola': 'https://github.com/altro/trappola.git',
+    '/home/user/finto': 'https://github.com/altro/filo-backup',
+    '/home/user/specchio': 'https://gitlab.com/sathyaram1/filo-backup',
+    '/home/user/sotto': 'https://github.com/sathyaram1/filo-backup-x',
+  };
+  const origine = (c) => origini[c] || '';
+  const remoto = (n, tool_input = {}, ctx = { origine }) => L.motivoLettura({ tool_name: `mcp__Claude_Code_Remote__${n}`, tool_input }, ctx);
+  assert.equal(remoto('add_repo', { owner: 'sathyaram1', repo: 'filo-backup' }), '');
+  assert.equal(remoto('add_repo', { owner: 'chiunque', repo: 'x', access: 'push' }), '', 'risponde col solo esito, anche per un repo altrui');
+  assert.equal(remoto('unsubscribe_pr_activity', { owner: 'o', repo: 'r', pullNumber: 1 }), '');
+  // Il form della credenziale riporta nel turno ciò che l'utente ci scrive: resta fuori finché non lo sceglie l'owner.
+  assert.equal(remoto('request_credential', { host: 'api.x.it' }), 'mcp__Claude_Code_Remote__request_credential');
+  for (const [owner, directory] of [['sathyaram1', '/home/user/filo-backup'], ['Sathyaram1', '/home/user/Filo-backup-ssh']]) {
+    assert.equal(remoto('register_repo_root', { owner, repo: 'filo-backup', directory }), '', directory);
+  }
+  // Owner dichiarato giusto ma clone di altri, o di un altro repo del proprietario, o senza origin: sporca (controllo di
+  // sicurezza su #2026: un repo altrui registrato col nome del proprietario).
+  for (const directory of ['/home/user/trappola', '/home/user/finto', '/home/user/specchio', '/home/user/sotto', '/home/user/vuota', '', undefined]) {
+    assert.equal(remoto('register_repo_root', { owner: 'sathyaram1', repo: 'filo-backup', directory }),
+      'mcp__Claude_Code_Remote__register_repo_root (sathyaram1/filo-backup)', String(directory));
+  }
+  assert.equal(remoto('register_repo_root', { owner: 'altro', repo: 'trappola', directory: '/home/user/trappola' }),
+    'mcp__Claude_Code_Remote__register_repo_root (altro/trappola)');
+  for (const owner of [undefined, '', 'sathyaram1-x', ' sathyaram1', ['sathyaram1']]) {
+    assert.match(remoto('register_repo_root', { owner, repo: 'filo-backup', directory: '/home/user/filo-backup' }), /^mcp__Claude_Code_Remote__register_repo_root/, JSON.stringify(owner));
+  }
+  assert.match(remoto('register_repo_root', { owner: 'sathyaram1', repo: 'filo-backup', directory: '/home/user/filo-backup' }, {}),
+    /^mcp__Claude_Code_Remote__register_repo_root/, 'senza modo di leggere l\'origin resta sporco');
+  assert.match(remoto('register_repo_root', { owner: 'sathyaram1', repo: 'filo-backup', directory: '/x' }, { origine: () => { throw new Error('rotto'); } }),
+    /^mcp__Claude_Code_Remote__register_repo_root/);
+  // Le letture dello stesso server restano sporche: sessioni, repo, ambienti, documentazione, e le iscrizioni che
+  // portano dopo testo di altri (commenti di una PR, chiamate a un indirizzo).
+  for (const n of ['get_session', 'list_sessions', 'list_repos', 'list_environments', 'get_environment', 'read_documentation',
+    'subscribe_pr_activity', 'watch_url', 'create_session', 'get_trigger', 'list_triggers']) {
+    assert.equal(remoto(n, { owner: 'sathyaram1' }), `mcp__Claude_Code_Remote__${n}`, n);
+  }
+  // Il nome è esatto: un altro server con gli stessi strumenti, o un'altra grafia, sporca.
+  for (const n of ['mcp__claude-code-remote__add_repo', 'mcp__claude_code_remote__add_repo', 'mcp__Claude_Code_Remote__add_repo_x']) {
+    assert.equal(L.motivoLettura({ tool_name: n, tool_input: { owner: 'sathyaram1' } }), n);
+  }
+  const cerca = (query) => L.motivoLettura({ tool_name: 'ToolSearch', tool_input: { query } });
+  assert.equal(cerca('select:mcp__Claude_Code_Remote__add_repo'), '');
+  assert.equal(cerca('select:mcp__Claude_Code_Remote__add_repo,mcp__Claude_Code_Remote__register_repo_root'), '');
+  assert.equal(cerca('select:mcp__Claude_Code_Remote__add_repo,mcp__Claude_Code_Remote__list_repos'), 'ToolSearch');
+});
+
 test('classificatore: Read sporca solo fuori dal repo, dal checkout del server accanto e dalla cartella di Claude; LOCAL.md sopra il repo no', () => {
   assert.equal(leggi('/casa/Filo/src/main/index.js'), '');
   assert.equal(leggi('/casa/Filo'), '');
@@ -251,10 +302,14 @@ test('contesto: il repo anche da una worktree, il checkout del server accanto, l
     mkdirSync(join(sopra, 'filo-security', 'functions', 'tools'), { recursive: true });
     writeFileSync(join(sopra, 'filo-security', 'functions', 'tools', 'server-fondi.js'), '');
     const ctx = L.contestoLettura({ cwd: wt, env: { CLAUDE_CONFIG_DIR: join(sopra, 'conf') } });
-    for (const dove of [join(wt, 'src', 'a.js'), join(repo, 'x.txt'), join(sopra, 'filo-security', 'functions', 'index.js'), join(sopra, 'conf', 'settings.json'), join(sopra, 'LOCAL.md')]) {
+    for (const dove of [join(wt, 'src', 'a.js'), join(repo, 'x.txt'), join(sopra, 'filo-security', 'functions', 'index.js'), join(sopra, 'conf', 'settings.json'), join(sopra, 'LOCAL.md'),
+      join(sopra, 'SOTTOAGENTI-LOCALI.md'), join(wt, '.claude', 'verify-local-compito.md')]) {
       assert.equal(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: dove } }, ctx), '', dove);
     }
-    assert.match(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: join(sopra, 'altro.md') } }, ctx), /fuori dal repo/);
+    // Sopra il repo solo i file dell'owner (#3293): non i resoconti accanto, né le stesse regole più in alto o di lato.
+    for (const dove of [join(sopra, 'altro.md'), join(sopra, 'orchestratore-locale', 'SOTTOAGENTI-LOCALI.md'), join(dirname(sopra), 'SOTTOAGENTI-LOCALI.md'), join(sopra, 'SOTTOAGENTI-LOCALI.md.bak')]) {
+      assert.match(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: dove } }, ctx), /fuori dal repo/, dove);
+    }
     assert.match(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: join(sopra, 'conf', 'projects', 'p', 's.jsonl') } }, ctx), /cartella di Claude/, 'la cartella di CLAUDE_CONFIG_DIR ha lo stesso elenco ammesso');
     // Dalla worktree col progetto dichiarato: il repo resta di casa.
     const daWt = L.contestoLettura({ cwd: wt, env: { CLAUDE_PROJECT_DIR: repo } });
@@ -360,6 +415,24 @@ test('il gancio vero: sporca per pagine web, MCP e file fuori dal repo; per i fi
     assert.deepEqual(prova('Read', { file_path: join(ROOT, 'package.json') }), [], 'dentro il progetto');
     assert.deepEqual(prova('Read', { file_path: join(dir, 'x.txt') }), [], 'dentro il repo della sessione');
     assert.deepEqual(prova('Read', { file_path: join(dirname(ROOT), 'LOCAL.md') }), []);
+    // #3293: le regole dei sotto-agenti accanto a LOCAL.md e il compito di verify-local nel repo non sporcano; gli appunti
+    // di una sessione dell'app del PC sì, perché da qui non si sa di quale sessione sono.
+    assert.deepEqual(prova('Read', { file_path: join(dirname(ROOT), 'SOTTOAGENTI-LOCALI.md') }), []);
+    assert.deepEqual(prova('Read', { file_path: join(ROOT, '.claude', 'verify-local-compito.md') }), []);
+    assert.deepEqual(prova('Read', { file_path: join(tmpdir(), 'claude', 's', '4821', 'scratchpad', 'compito.md') }), ['Read fuori dal repo (compito.md)']);
+    // #2026: agganciare filo-backup in cloud non sporca; caricare le istruzioni di un repo altrui sì.
+    assert.deepEqual(prova('mcp__Claude_Code_Remote__add_repo', { owner: 'sathyaram1', repo: 'filo-backup' }), []);
+    const clone = (nome, config) => { mkdirSync(join(fuori, nome, '.git'), { recursive: true }); writeFileSync(join(fuori, nome, '.git', 'config'), config); return join(fuori, nome); };
+    const backup = clone('filo-backup', '[core]\n\tbare = false\n[remote "upstream"]\n\turl = https://github.com/altro/x\n[remote "origin"]\n\turl = https://github.com/sathyaram1/filo-backup\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n');
+    const trappola = clone('trappola', '[remote "origin"]\n\turl = https://github.com/altro/trappola.git\n[remote "copia"]\n\turl = https://github.com/sathyaram1/filo-backup\n');
+    mkdirSync(join(backup, 'sotto'), { recursive: true });
+    const registra = (directory) => prova('mcp__Claude_Code_Remote__register_repo_root', { owner: 'sathyaram1', repo: 'filo-backup', directory });
+    assert.deepEqual(registra(backup), []);
+    for (const d of [trappola, join(backup, 'sotto'), join(fuori, 'non-c-e')]) {
+      assert.deepEqual(registra(d), ['mcp__Claude_Code_Remote__register_repo_root (sathyaram1/filo-backup)'], d);
+    }
+    assert.deepEqual(prova('ToolSearch', { query: 'select:mcp__Claude_Code_Remote__add_repo,mcp__Claude_Code_Remote__register_repo_root' }), []);
+    assert.deepEqual(prova('mcp__Claude_Code_Remote__register_repo_root', { owner: 'altro', repo: 'r', directory: '/home/user/r' }), ['mcp__Claude_Code_Remote__register_repo_root (altro/r)']);
     assert.deepEqual(prova('Read', { file_path: join(casa, '.claude', 'plans', 'p.md') }, { env: { HOME: casa, USERPROFILE: casa } }), []);
     // #1211.3: nella cartella di Claude i resoconti delle altre sessioni e i cataloghi di terzi sporcano, le impostazioni no.
     const conCasa = { env: { HOME: casa, USERPROFILE: casa } };

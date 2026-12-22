@@ -60,6 +60,7 @@
   };
   // Il pannello di destra, creato all'avvio (più sotto).
   let pannello = null;
+  let fotoScelta = null;
   // I file del computer nel menu dei documenti e il rilascio sul foglio (editor-file.js), creati all'avvio.
   let fileDelComputer = null;
 
@@ -1603,7 +1604,8 @@
   // src (+ alt), così nessun handler sopravvive al round-trip. Src: data:, http(s), blob:.
   const IMG_SRC_OK = /^(data:image\/|https?:|blob:)/i;
   function imgToPM(el) {
-    const src = (el.getAttribute('src') || '').trim();
+    // Mentre la foto si ritocca (#2347) si vede un'anteprima che muore con la pagina: si salva l'ultima versione finita.
+    const src = (el.dataset.fotoSalvata || el.getAttribute('src') || '').trim();
     if (!IMG_SRC_OK.test(src)) return null;
     const alt = el.getAttribute('alt') || '';
     return { type: 'image', attrs: { src, ...(alt ? { alt } : {}) } };
@@ -2350,10 +2352,27 @@
     const text = cd.getData('text/plain');
     if (!text) return;
     e.preventDefault();
+    incollaTesto(text);
+  });
+  // Un riferimento di Filo lasciato sul foglio (il gomitolo della chat, #1394) entra come il suo testo semplice, nel punto
+  // del rilascio e per la strada dell'incolla: si annulla in un passo e si salva da solo.
+  docEl.addEventListener('drop', (e) => {
+    const dt = e.dataTransfer;
+    if (!dt || !window.SN_TRASCINO_INTERNO || !window.SN_TRASCINO_INTERNO.porta(dt, 'riferimento')) return;
+    const text = dt.getData('text/plain');
+    if (!text) return;
+    e.preventDefault();
+    docEl.focus();
+    const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+    if (r && docEl.contains(r.startContainer)) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+    incollaTesto(text);
+  });
+  // Il testo semplice nel foglio, nel punto della selezione: una strada sola per l'incolla e per il rilascio.
+  function incollaTesto(text) {
     const righe = text.split(/\r\n?|\n/);
     if (righe.length < INCOLLA_A_RIGHE) document.execCommand('insertText', false, text);
     else incollaLungo(righe);
-  });
+  }
   // insertText paga ogni a capo e mille righe fermavano la pagina per minuti (#1475). L'incolla lungo è UN insertHTML,
   // così si annulla in un passo (#1475.2). Chrome lo paga al quadrato quando l'HTML finisce DENTRO un paragrafo (un
   // blocco vuoto, o una selezione a metà testo): ogni strada qui sotto lo fa entrare al bordo di un blocco con del testo.
@@ -3968,6 +3987,8 @@
   function triggerModuleShortcut(id) {
     const fa = AZIONE_SCORCIATOIA[id];
     if (!fa) return;
+    // Lo strumento di testo chiamato col tasto riporta il pannello all'Editor, lasciando la foto scelta.
+    if (fotoScelta) fotoScelta.lascia();
     // La ricerca prende solo il fuoco: l'uso lo conta la ricerca scritta.
     if (id !== 'search-replace') { contaModulo({ type: id }, 'usato'); fa(pannello ? pannello.host(id) : null); return; }
     if (!pannello) return;
@@ -4198,15 +4219,26 @@
       voci: () => (id === 'settings' ? [] : [{ etichetta: `Impostazioni di «${nomeElemento(id)}»…`, fa: () => openModuleConfig(id) }]),
     };
   }
-  pannello = window.SN_PANNELLO_DESTRO ? window.SN_PANNELLO_DESTRO.crea({
-    app: 'editor',
-    elementi: ELEMENTI,
-    scorrimento: () => docWrap,
+  const PANNELLO_EDITOR = {
     // Il pannello aperto da uno strumento (impostazioni, commento) e la tendina dei font sono suoi: non lo chiudono.
     appartiene: (t) => !!(t.closest && t.closest('#overlay, .ed-font-pop, .ed-toasts')),
     riquadroAperto: () => !overlay.hidden,
     suCambio: () => { aggiornaElementi(); dichiaraCtrlZ(); },
     mossa: (evento, id) => contaModulo({ type: id }, evento),
+  };
+  pannello = window.SN_PANNELLO_DESTRO ? window.SN_PANNELLO_DESTRO.crea({
+    app: 'editor',
+    elementi: ELEMENTI,
+    scorrimento: () => docWrap,
+    ...PANNELLO_EDITOR,
+  }) : null;
+  // Una foto del documento scelta con un clic porta i suoi strumenti nel pannello (#2347).
+  fotoScelta = pannello && window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.init({
+    docEl, pannello,
+    editor: { elementi: ELEMENTI, extra: PANNELLO_EDITOR },
+    segnaCambio: () => markDirty(),
+    avviso: (t) => showEditorToast(t),
+    nome: () => (doc && doc.meta && doc.meta.title) || '',
   }) : null;
 
   // L'Aiuto in questa pagina è la chat del documento (#1433): lo legge intero, e ne cambia la formattazione con le

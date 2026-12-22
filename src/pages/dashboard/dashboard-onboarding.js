@@ -36,6 +36,7 @@
   let chatInCorso = null;
   let allApertura = null;
   let soloRisposteSenzaCrediti = null;
+  let riprovaSenzaCrediti = null;
   let setSuggestions = null;
   let loadDashboard = null;
   let rispondi = null;
@@ -474,18 +475,19 @@
   }
 
   async function maybeOpenOnboardingLater() {
-    if (rimandata || onboardingActive || isSending() || !nienteDaInterrompere()) return;
+    // Nella chat accanto a una pagina (#2259) l'accoglienza non parte: la si fa nella home.
+    if ((typeof ACCANTO !== 'undefined' && ACCANTO) || rimandata || onboardingActive || isSending() || !nienteDaInterrompere()) return;
     const state = await fetchOnboarding();
     if (!state) { tentativoSuperato(); return; }
     if (onboardingActive || isSending() || !nienteDaInterrompere()) return;
     await openOnboarding(state);
   }
 
-  // A intervista già fatta, uno schermo con solo «serve un codice d'invito» lascia il posto alla home rigenerata
-  // quando arriva il modello, come il benvenuto per chi l'intervista non l'ha ancora fatta (#751).
+  // A intervista già fatta, quando arriva il modello «serve un codice d'invito» se ne va (#751) e la domanda scritta
+  // prima riceve la sua risposta (#1692.1): sola sullo schermo, senza risposta, sembrerebbe ignorata.
   function tentativoSuperato() {
     if (!modelloPronto || onboardingActive || isSending() || !soloRisposteSenzaCrediti || !soloRisposteSenzaCrediti()) return;
-    goHome();
+    if (!(riprovaSenzaCrediti && riprovaSenzaCrediti())) goHome();
     loadDashboard().catch(() => {});
   }
 
@@ -666,6 +668,7 @@
     chatInCorso = deps.chatInCorso || null;
     allApertura = deps.allApertura;
     soloRisposteSenzaCrediti = deps.soloRisposteSenzaCrediti;
+    riprovaSenzaCrediti = deps.riprovaSenzaCrediti || null;
     setSuggestions = deps.setSuggestions;
     loadDashboard = deps.loadDashboard;
     rispondi = deps.rispondi || null;

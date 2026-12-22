@@ -26,7 +26,9 @@
    con la stima e le opzioni esposte non è un rilievo. Lo è, senza `?`, se
    manca la stima (costo al mese e tempo di risposta) o non sta accanto
    all'opzione, se le opzioni non si cambiano senza codice o se quella di
-   partenza non regge i numeri. Uno che non si misura lo decide l'owner.
+   partenza non regge i numeri. Uno che non si misura lo decide l'owner,
+   salvo il gusto che si prova (CLAUDE.md § Iniziativa): due forme messe in
+   prova non sono un rilievo; lo è una terza prova nello stesso pacchetto.
 9. **Una causa, tutte le porte.** Davanti a un difetto si cerca lo stato
    sbagliato che lo produce e **tutte le strade che portano a quello stato**:
    la cura è una regola sola sulla causa, non una pezza sulla porta vista.
@@ -40,8 +42,9 @@
    o lo screenshot allegato alla segnalazione quando c'è: si fotografa con
    una prova che salva in `tests/.shots/`, e
    `node scripts/spec-su-main.mjs tests/<nome>.spec.mjs` la corre sul ramo e
-   su `main`, anche se l'hai scritta adesso, e tiene le immagini dei due lati
-   in `tests/.shots/confronto/`. Gli oggetti si contano sulle immagini, non a
+   su `main`, anche se l'hai scritta adesso (in uno spec nuovo: di uno che
+   `main` ha già, lì corre la versione di `main`), e tiene le immagini dei due
+   lati in `tests/.shots/confronto/`. Gli oggetti si contano sulle immagini, non a
    memoria.
 11. **Prove importanti.** `npm run test:importanti` è verde e sotto il suo
    tetto. L'elenco dei cammini (`tests/importanti.spec.mjs`) lo cambiano solo

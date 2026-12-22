@@ -138,7 +138,8 @@ test('con la scheda che non disegna la risposta cresce lo stesso, e un errore a 
   expect(testoErrore.trim().length).toBeGreaterThan(0);
   // Passato il timer di riserva, l'errore è ancora lì.
   await page.waitForTimeout(400);
-  await expect(errore.locator('.sn-msg-text')).toHaveText(testoErrore);
+  // Il testo letto come lo legge l'utente: sotto la frase c'è il tasto «Riprova» (#2750).
+  await expect(errore.locator('.sn-msg-text')).toHaveText(testoErrore, { useInnerText: true });
   await expect(errore.locator('.sn-msg-text')).not.toContainText('pezzo 39');
 
   await app.evaluate(() => {

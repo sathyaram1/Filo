@@ -112,14 +112,15 @@ async function cliccaUltimo(app, page, sel) {
   await (await tastieraDi(app, page)).mouse.click(r.x, r.y);
 }
 
-test('Alt+E: anche l\'approfondimento si copia senza titoli né asterischi; uno script del sito non copia niente', async ({ app, openTab, testServer }) => {
+// Su un sito Alt+E apre la chat della home accanto alla pagina (#2259): il riquadro in streaming è quello di Alt+T.
+test('Alt+T: la risposta si copia senza titoli né asterischi; uno script del sito non copia niente', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await modelloFinto(app, ['Già pronto', '## Gatto\n\nUn **felino** domestico.\n\n1. agile\n1. curioso']);
   await app.evaluate(() => { globalThis.__n846 = 1; });
   await app.evaluate(({ clipboard }) => clipboard.writeText('vecchio contenuto'));
   const page = await testServer.openReady(openTab, pagina);
   await page.locator('#parola').dblclick();
-  await comando(app, 'explain-selection');
+  await comando(app, 'translate-selection');
   await expect.poll(() => conta(app, page, '.sn-msg-copia'), { timeout: 15_000 }).toBe(1);
 
   // Il riquadro sta sopra la scheda: nel documento del sito non c'è niente da cliccare, nemmeno un host.
@@ -140,7 +141,7 @@ test('Alt+E: anche l\'approfondimento si copia senza titoli né asterischi; uno 
   await expect.poll(() => conta(app, page, '.sn-popup')).toBe(0);
   await app.evaluate(() => { globalThis.__n846 = 1; });
   await page.locator('#parola').dblclick();
-  await comando(app, 'explain-selection');
+  await comando(app, 'translate-selection');
   await expect.poll(() => conta(app, page, '.sn-msg-copia'), { timeout: 15_000 }).toBe(1);
   await clicca(app, page, '.sn-msg-copia');
   await expect.poll(async () => (await statoDi(app, page, '.sn-msg-copia'))?.classi || '').toContain('sn-copiato');

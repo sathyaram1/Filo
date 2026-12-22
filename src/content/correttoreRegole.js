@@ -105,15 +105,26 @@
     const [prima, seconda] = LINGUE.map((l) => [l, conta[l] || 0]).sort((a, b) => b[1] - a[1]);
     return prima[1] >= minimo && prima[1] >= 2 * (seconda ? seconda[1] : 0) ? prima[0] : null;
   }
-  function linguaDi(testo) {
+  function contaSpie(testo) {
     const conta = {};
     for (const { parola } of parole(testo)) {
       const p = parola.replace(/’/g, "'").toLowerCase();
       const l = LINGUE.find((x) => SPIE[x].has(p) || SEGNI[x].test(p));
       if (l) conta[l] = (conta[l] || 0) + 1;
     }
-    return vince(conta, 2);
+    return conta;
   }
+  function linguaDi(testo) {
+    return vince(contaSpie(testo), 2);
+  }
+  function somma(conti) {
+    const out = {};
+    for (const c of conti) for (const l in c) out[l] = (out[l] || 0) + c[l];
+    return out;
+  }
+  // I conti delle frasi dei testi chiesti per ultimi: a ogni tasto cambia una frase sola, e un documento di migliaia di
+  // paragrafi riletto per intero bloccava la pagina (#810.26). Tre generazioni: chi chiede alterna testi diversi.
+  let frasiViste = [];
   const base = (lingua) => {
     const l = String(lingua || '').toLowerCase().split(/[-_]/)[0];
     return LINGUE.includes(l) ? l : null;
@@ -140,16 +151,15 @@
     });
   }
   // Dentro una riga, la frase con parole grammaticali sue tiene la sua lingua: «ieri sono andatto al cinema. The ending
-  // was great…» è una frase italiana e una inglese (#2756.2). Le altre prendono quella della riga.
-  function perFrase(riga, start, lingua) {
+  // was great…» è una frase italiana e una inglese (#2756.2). Le altre prendono quella della riga. Una parola non
+  // scavalca la fine di una frase (FINE), quindi i conti della riga e del testo sono la somma di quelli delle frasi.
+  function perFrase(frasi, start, lingua) {
     const out = [];
-    let a = 0;
-    for (const f of [...finiDiFrase(riga).filter((x) => x < riga.length), riga.length]) {
-      const l = linguaDi(riga.slice(a, f)) || lingua;
+    for (const { a, f, conta } of frasi) {
+      const l = vince(conta, 2) || lingua;
       const prima = out[out.length - 1];
       if (prima && prima.lingua === l) prima.end = start + f;
       else out.push({ start: start + a, end: start + f, lingua: l });
-      a = f;
     }
     return out;
   }
@@ -158,16 +168,35 @@
   // «en-US»). `null` vuol dire le lingue di serie del dizionario.
   function lingueDelTesto(testo, { sbagliate = null, pagina = null } = {}) {
     const s = String(testo ?? '');
+    const memo = new Map();
+    const contaDi = (pezzo) => {
+      let c = memo.get(pezzo);
+      for (let i = 0; !c && i < frasiViste.length; i++) c = frasiViste[i].get(pezzo);
+      if (!c) c = contaSpie(pezzo);
+      memo.set(pezzo, c);
+      return c;
+    };
     const righe = s.split('\n');
-    const perRiga = righe.map(linguaDi);
+    const lette = righe.map((riga) => {
+      const frasi = [];
+      let a = 0;
+      for (const f of [...finiDiFrase(riga).filter((x) => x < riga.length), riga.length]) {
+        frasi.push({ a, f, conta: contaDi(riga.slice(a, f)) });
+        a = f;
+      }
+      const conta = somma(frasi.map((x) => x.conta));
+      return { frasi, conta, lingua: vince(conta, 2) };
+    });
+    frasiViste = [memo, ...frasiViste].slice(0, 3);
+    const perRiga = lette.map((r) => r.lingua);
     const aperte = righe.map((r, i) => (perRiga[i] ? '' : r));
     const dalDizionario = typeof sbagliate === 'function' && aperte.some(conContenuto) ? lingueDalDizionario(aperte, sbagliate) : [];
-    const tutto = linguaDi(s) || base(pagina);
+    const tutto = vince(somma(lette.map((r) => r.conta)), 2) || base(pagina);
     const out = [];
     let start = 0;
-    righe.forEach((riga, i) => {
-      out.push(...perFrase(riga, start, perRiga[i] || dalDizionario[i] || tutto));
-      start += riga.length + 1;
+    lette.forEach((r, i) => {
+      for (const x of perFrase(r.frasi, start, perRiga[i] || dalDizionario[i] || tutto)) out.push(x);
+      start += righe[i].length + 1;
     });
     return out;
   }

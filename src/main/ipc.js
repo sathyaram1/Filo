@@ -341,7 +341,8 @@ function registerIpcHandlers() {
 
   // Sincroni: devono arrivare prima della finestra che la pagina chiede nello stesso clic (#737.1 giri 6 e 7).
   ipcMain.on('filo:gesto-pagina', (event, tasto, proprio, punto) => {
-    const p = punto && typeof punto === 'object' ? { x: Number(punto.x), y: Number(punto.y) } : null;
+    const p = punto && typeof punto === 'object'
+      ? { x: Number(punto.x), y: Number(punto.y), pulsante: Number(punto.pulsante), ctrl: punto.ctrl === true } : null;
     const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto, p);
     if (vero) gestoVeroNelFrame(event, proprio === true);
     // Vale anche per il rilevatore dei siti pericolosi, riquadri compresi: uno scaricamento che segue l'ha chiesto l'utente (#814).
@@ -517,7 +518,8 @@ function registerIpcHandlers() {
     try {
       return info.isIncognito ? await DiskStorage.runIncognito(run) : await run();
     } catch (err) {
-      console.error('[Filo IPC] handler error', msg?.type, err);
+      // Un rifiuto del servizio è già nella diagnosi dei feedback (httpError): due righe uguali la riempirebbero il doppio.
+      (err && err.inDiagnosi ? console.warn : console.error)('[Filo IPC] handler error', msg?.type, err);
       return { ok: false, error: err.message || String(err), code: err.code || 'UNKNOWN', keyRefused: rifiutoDellaChiave(err), ...dettagliDelTetto(err) };
     }
   });
@@ -544,10 +546,13 @@ function registerIpcHandlers() {
     };
     // Canale SEPARATO da filo:message, quindi l'incognito va rimesso anche qui:
     // cache AI e conteggio dei costi devono restare effimeri.
+    const anticipata = Boolean(payload && payload.anticipata === true);
+    const { condivisa: Sospesi, CODICE: SOSPESO } = require('./services/anticipiSospesi');
     const work = async () => {
       try {
         // La spiegazione di un link aperta dal tasto destro parte da sola: i livelli di privacy decidono se aspetta il clic (#1589).
-        if (payload && payload.anticipata === true) {
+        if (anticipata) {
+          if (Sospesi.sospesa(action)) throw Object.assign(new Error('Dopo un rifiuto la spiegazione aspetta che la chieda tu'), { code: SOSPESO });
           // In modalità leggera (#3148) nemmeno lei si prepara: aspetta il clic.
           const IE = require('./services/impostazioniEffettive');
           if (IE.leggeraPer(await IE.getEffectiveSettings())) throw Object.assign(new Error('In modalità leggera la spiegazione aspetta che la chieda tu'), { code: 'CHIEDI_PRIMA', motivo: 'leggera' });
@@ -572,7 +577,8 @@ function registerIpcHandlers() {
         }));
         send('done', { ...result });
       } catch (err) {
-        if (!err || err.code !== 'CHIEDI_PRIMA') console.warn('[Filo IPC] stream error', requestId, err);
+        if (anticipata) Sospesi.fallita(action, err);
+        if (!err || (err.code !== 'CHIEDI_PRIMA' && err.code !== SOSPESO)) console.warn('[Filo IPC] stream error', requestId, err);
         // Lo stream dice quello che dice la risposta di `filo:message`: senza
         // status, fornitore e frase già scritta chi mostra l'errore non può
         // ricomporlo e finisce per stampare la riga grezza del servizio (#663).
@@ -623,7 +629,7 @@ function registerIpcHandlers() {
     for (const [g, c] of comandiDaConfermare) if (c.scade < ora) comandiDaConfermare.delete(g);
     comandiDaConfermare.set(gettone, { chi: event.sender.id, comando: command.trim(), daFuori: daFuori === true, scade: ora + CONFERMA_COMANDO_MS });
     contaSe('confermaChiesta', gettone, 'ESEGUI_COMANDO', v.contati);
-    return { ok: true, risposta: v.risposta, digita: v.digita === true, parti: v.parti, gettone };
+    return { ok: true, risposta: v.risposta, digita: v.digita === true, parti: v.parti, gettone, ...(v.avviso ? { avviso: v.avviso } : {}) };
   });
   ipcMain.on('shell:annulla', (event, { gettone } = {}) => {
     const c = comandiDaConfermare.get(gettone);

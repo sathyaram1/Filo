@@ -19,7 +19,7 @@ const ghExeFinto = (bin) => copyFileSync(process.execPath, join(bin, 'gh.exe'));
 const {
   scegliUltimoVerde, corseVerdi, rilascioFermo, testoRilascioFermo, rigaCorsa, verdePiuNuovoDelTag, SOGLIA_ORE, CHIAVE_FERMO,
   oreDalPrimoVerde, testoFermoDopoIlVerde, SOGLIA_VERDE_ORE, CHIAVE_FERMO_DOPO_VERDE, chiaveDelFermo,
-  passaIlCancello, LAVORO_UNIT_WINDOWS, CAMPI_CORSA, CAMPI_LAVORO,
+  passaIlCancello, LAVORO_UNIT_WINDOWS, CAMPI_CORSA, CAMPI_LAVORO, testoDopoIlVerde,
 } = await import('../../scripts/ultima-suite-verde.mjs');
 
 // main dal più nuovo: c5 è la punta, c1 il più vecchio.
@@ -156,6 +156,20 @@ describe('di corse e lavori si leggono solo i campi chiesti a GitHub', () => {
     const lavori = [{ id: 1, name: 'suite (1)', conclusion: 'success', steps: [] }, { id: 2, name: LAVORO_UNIT_WINDOWS, conclusion: 'success', steps: [] }];
     assert.equal(passaIlCancello(lavori.map(spia(letti))), true);
     assert.deepEqual([...letti].filter((k) => !CAMPI_LAVORO.includes(k)), []);
+  });
+});
+
+// Il comando intero (`--commit-dopo`) gira nei passi di importanti.yml, in tests/unit/releaseSuite.test.mjs.
+describe('i commit entrati dopo l\'ultimo verde, per il feedback di un rosso su main', () => {
+  test('tutti se ci stanno; tagliati, dice quanti ne restano fuori e come leggerli', () => {
+    assert.equal(testoDopoIlVerde({ verde: 'c1', righe: ['c3 b', 'c2 a'], totale: 2 }),
+      'Commit entrati su main dopo l ultimo verde (c1), 2:\nc3 b\nc2 a');
+    assert.equal(testoDopoIlVerde({ verde: 'c1', righe: ['c9 z'], totale: 8 }),
+      'Commit entrati su main dopo l ultimo verde (c1), 8:\nc9 z\n… elenco tagliato: altri 7 commit, git log --first-parent c1..HEAD');
+  });
+
+  test('senza un verde lo si dice, invece di un elenco vuoto', () => {
+    assert.match(testoDopoIlVerde({ verde: '' }), /^Nessun commit verde su main/);
   });
 });
 

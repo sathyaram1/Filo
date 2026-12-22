@@ -192,6 +192,8 @@ function doveSiScrive(parent, wc) {
   const tabs = parent._filoTabs;
   if (!tabs) return null;
   if (tabs.tabs.some((t) => t.view && t.view.webContents === wc)) return wc;
+  // La chat della home accanto alla pagina (#2259): è l'Aiuto di un sito.
+  if (tabs.chatAccanto && tabs.chatAccanto.possiede(wc)) return wc;
   try {
     const sotto = require('./stratoDeiRiquadri').paginaDelloStrato(wc);
     if (sotto && tabs.tabs.some((t) => t.view && t.view.webContents === sotto.wc)) return wc;

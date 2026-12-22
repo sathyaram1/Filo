@@ -846,7 +846,9 @@ test('emit: un ruolo che col payload già fuori passa ancora la soglia esce inte
   // finto e corto: quello vero cresce fino alla soglia e farebbe rossa la prova per un altro motivo (#2051).
   writeFileSync(resolve(TMP, 'routines', 'roles', 'resolver.md'), '# Ruolo: resolver\n\nUn ruolo corto, che sta in stampa.\n');
   const dopo = JSON.parse(stampa({ role: 'new-work', id: 'n', num: '#5' }, { feedback: { text: 'Un difetto.' } }));
-  assert.ok(!existsSync(j.istruzioniFile), 'il file del ruolo di prima è sparito');
+  // Lo stesso file resta, per chi lo rilegge dopo una compattazione (#2792), ma col ruolo nuovo.
+  assert.ok(!readFileSync(j.istruzioniFile, 'utf8').includes('# Ruolo: verifier'), 'il ruolo di prima è sparito');
+  assert.match(readFileSync(j.istruzioniFile, 'utf8'), /^# Ruolo: resolver/);
   assert.equal(dopo.istruzioniFile, undefined);
   assert.match(dopo.instructions, /^# Ruolo: resolver\n\nUn ruolo corto, che sta in stampa\.[\s\S]*Contratto comune dei worker/);
 });

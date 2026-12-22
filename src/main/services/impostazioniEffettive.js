@@ -93,6 +93,7 @@ function withDefaults(settings) {
   const apiKeys = SN_CONST.effectiveApiKeys(settings.apiKeys, personalOpenrouterKey(), d.apiKeys);
   return {
     ...settings,
+    ...(d.configNonArrivata ? { configNonArrivata: d.configNonArrivata } : {}),
     provider: d.provider,
     models: SN_CONST.effectiveModels(d.models, settings.modelliScelti, d.modelRegistry),
     modelRegistry: sortPersonale ? SN_CONST.registroSenzaOrdinamento(d.modelRegistry) : d.modelRegistry,
@@ -112,7 +113,11 @@ function personalOpenrouterKey() {
 
 // Come getSettings(), ma coi default condivisi applicati se useDefaultModels è attivo.
 async function getEffectiveSettings() {
-  return withDefaults(await Storage.getSettings());
+  const s = await Storage.getSettings();
+  // Senza configurazione dei modelli la si richiede prima di arrendersi: così una chiamata o «Riprova» a rete tornata
+  // risponde senza riavviare (#3305). Con la configurazione già in mano non costa niente.
+  if (s.useDefaultModels !== false && Defaults.rileggiSeMai) await Defaults.rileggiSeMai().catch(() => {});
+  return withDefaults(s);
 }
 
 // I modelli delle funzioni come girano adesso, per chi li racconta (LEGGI_IMPOSTAZIONI, il registro per la chat): le
@@ -156,7 +161,25 @@ function doveSiSceglieIlModello(settings, action) {
 }
 const DOVE_MODELLO_I18N = { gestione: 'err_model_where_owner', opzioni: 'err_model_where_own', predefiniti: 'err_model_where_default' };
 
+// Il modello di questa funzione l'ha scelto l'utente (#3444): solo allora un errore può mandarlo a cambiarlo. `settings`
+// sono quelle effettive; una scelta sopra i predefiniti conta solo se è quella che gira.
+function modelloSceltoDallUtente(settings, action) {
+  if (!settings || !action || ownerSlotFor(action)) return false;
+  if (settings.useDefaultModels === false) return true;
+  const scelta = SN_CONST.parseModelRefs((settings.modelliScelti || {})[action]);
+  return scelta.length > 0 && scelta.join(', ') === SN_CONST.parseModelRefs((settings.models || {})[action]).join(', ');
+}
+
 function modelConfigError(settings, action, missingRefs) {
+  // Senza configurazione non c'è nessun modello da scegliere: mandare alle Opzioni era la strada sbagliata (#3305).
+  // Il codice resta quello di «nessun modello»: chi ferma la funzione la ferma uguale; cambiano frase e rimedio.
+  if (settings && settings.configNonArrivata) {
+    const a = globalThis.SN_CONFIG_MODELLI.avviso(settings.configNonArrivata.motivo);
+    return Object.assign(new Error(a.frase), {
+      code: 'NO_MODEL_FOR_ACTION', action: action || '', missingRefs: [], configAssente: true,
+      spiega: { parola: a.parola, testo: a.spiegazione },
+    });
+  }
   const label = actionLabelForSettings(action);
   const where = I18n.t(DOVE_MODELLO_I18N[doveSiSceglieIlModello(settings, action)]);
   const missing = missingRefs || [];
@@ -354,10 +377,12 @@ function noteServedProvider(settings, action, result) {
   return { servedBy, violation };
 }
 
-// Un avviso per host e motivo, in coda finché la pagina in vista lo prende: la pausa di dieci minuti parte da lì (#1478.1).
+// Un avviso per host e motivo, in coda finché una finestra di Filo davanti lo mostra nella sua barra: la pausa di dieci
+// minuti parte da lì (#1478.1). Mai nel documento della pagina, che lo leggerebbe (#1509).
 const { componiFuoriPolitica, crea: creaAvvisiFuoriPolitica } = require('./avvisiFuoriPolitica');
-const AvvisiFuoriPolitica = creaAvvisiFuoriPolitica({ manda: (m) => broadcastToTabs(m) });
-// Tornati su Filo dalla barra delle schede, o su una scheda scelta da lì, la pagina non riceve il fuoco: li si ripropone.
+const { avvisoDiFilo } = require('./avvisoFinestra');
+const AvvisiFuoriPolitica = creaAvvisiFuoriPolitica({ manda: (m) => avvisoDiFilo(m, { soloDavanti: true }) });
+// Tornati su Filo da un'altra applicazione: quelli rimasti in coda si offrono di nuovo.
 globalThis.SN_AVVISI_FUORI_POLITICA = AvvisiFuoriPolitica;
 try { require('electron').app.on('browser-window-focus', () => AvvisiFuoriPolitica.riproponi()); } catch (_) {}
 function avvisaFuoriPolitica(settings, why, servedBy, model, action) {
@@ -447,6 +472,8 @@ async function riportaSceltePerse() {
   const settings = await Storage.getSettings();
   if (settings.useDefaultModels === false) return [];
   const d = Defaults.get();
+  // Un registro vuoto perché la configurazione non è arrivata non ha tolto niente: le scelte restano (#3305).
+  if (d.configNonArrivata) return [];
   const { perse, ripulite } = SN_CONST.scelteDaRiallineare(settings.modelliScelti, d.modelRegistry, d.models);
   if (!perse.length && !ripulite.length) return [];
   await applySettingsUpdate({ modelliScelti: Object.fromEntries([
@@ -458,7 +485,7 @@ async function riportaSceltePerse() {
   const text = perse.length === 1
     ? `Il modello che avevi scelto per ${nomi} non c'è più: torna quello predefinito.`
     : `I modelli che avevi scelto per ${nomi} non ci sono più: tornano quelli predefiniti.`;
-  broadcastToTabs({ type: MSG.SHOW_TOAST, text, duration: 8000 });
+  avvisoDiFilo({ text, duration: 8000, tipo: 'modello_scelto_perso' });
   return perse;
 }
 
@@ -620,6 +647,7 @@ module.exports = {
   getEffectiveSettings,
   modelliInUso,
   modelForAction,
+  modelloSceltoDallUtente,
   buildAttemptChain,
   leggeraPer,
   providerRouting,
@@ -633,5 +661,6 @@ module.exports = {
   riportaSceltePerse,
   seminaProntezza,
   righeModelli,
+  doveSiSceglieIlModello,
   rimedioDi: (s, action, err = null) => globalThis.SN_CHAT_ERRORS.rimedioNessunHost(doveSiSceglieIlModello(s, action), err, s),
 };

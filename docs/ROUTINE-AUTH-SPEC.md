@@ -573,9 +573,9 @@ nessun modo di approvarlo. La seconda superficie è una pagina statica,
 - **Le card sono quelle dell'app**: `scripts/build-approvazioni.mjs` copia
   modulo, icone e tema; una sentinella negli unit pretende le copie allineate e
   il predeploy rifiuta una copia vecchia.
-- **Si pubblica solo ciò che è fuso**: `npm run regole:pubblica` porta su
-  Firebase regole, indici e la pagina insieme, da `main` allineato a
-  `origin/main`. Il terminale del finish, a ogni blocco, nomina l'indirizzo.
+- **Si pubblica solo ciò che è fuso**: `regole:pubblica` porta su Firebase
+  regole, indici e la pagina insieme, da `main` allineato a `origin/main`; lo
+  lancia regole.yml, che il server accende dopo ogni fusione che li tocca. Il terminale del finish, a ogni blocco, nomina l'indirizzo.
 
 ### Si esamina e si fonde LO STESSO commit (2026-08-21, verifica avversariale)
 

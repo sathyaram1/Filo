@@ -361,9 +361,11 @@ test('il numero di carta selezionato nel suo campo non parte verso la spiegazion
   await page.locator('#c').click();
   await page.keyboard.press('Control+a');
   await page.locator('#c').click({ button: 'right', position: { x: 12, y: 8 } });
-  const menu = menuDi(page).locator('.sn-menu');
-  await expect(menu).toBeVisible();
-  await expect(menu.getByText('Copia', { exact: true })).toBeVisible();
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  // Il menu è a icone (#2555): Taglia e Copia si cercano per verbo, non per la scritta, che c'è anche nella riga del nome.
+  await expect(menu.icona('copy')).toBeVisible();
+  await expect(menu.icona('cut')).toHaveCount(1);
   await expect(menu.locator('.sn-menu-inline-explain')).toHaveCount(0);
   await page.keyboard.press('Escape');
 
@@ -556,7 +558,9 @@ for (const [nome, extra] of PAGINA_GRANDE) {
         <form><input name="q" value="scarpe da corsa"> <textarea>una nota</textarea></form>${extra(altro.url)}
         <script>document.write('<div><p>testo <b>uno</b> <i>due</i></p><ul><li>a</li><li>b</li></ul></div>'.repeat(13000));</script>
         ${riquadri.map((u) => `<iframe src="${u}" width="200" height="100"></iframe>`).join('')}</body></html>`);
-      await expect.poll(() => page.frames().length, { timeout: 30_000 }).toBeGreaterThan(15);
+      // Si misura la ricerca, non il caricamento: con i riquadri ancora a metà la prima misura pagava anche quello.
+      await expect.poll(() => Promise.all(page.frames().map((f) => f.evaluate(() => document.readyState).catch(() => '')))
+        .then((stati) => stati.length > riquadri.length && stati.every((s) => s === 'complete')), { timeout: 30_000 }).toBe(true);
       await apriAiuto(app, shell, page);
       const esito = await misuraLaRicerca(app, new URL(page.url()).pathname);
       expect(esito.durate.every((d) => d.campi === 0)).toBe(true);

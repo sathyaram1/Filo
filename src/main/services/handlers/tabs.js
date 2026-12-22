@@ -169,6 +169,9 @@ module.exports = function register(on, ctx) {
 
   on(MSG.TAB_ACTIVITY, async (msg, sender) => {
     // Segnali di attività della tab (§2.1) → merge sullo snapshot. L'ultima interazione no: la dice il gesto vero (ipc.js).
+    // Lo strato dei riquadri parla col frame della pagina sotto: il suo documento vuoto cancellerebbe la bozza della
+    // pagina (e il suo scorrimento quello di lei). Il testo di un riquadro non protegge la scheda (#824, #1832).
+    if (sender && sender.strato) return { ok: true };
     const win = winOf(sender);
     if (win && win._filoTabs && sender?.tab?.id) {
       win._filoTabs.setTabActivity(sender.tab.id, {

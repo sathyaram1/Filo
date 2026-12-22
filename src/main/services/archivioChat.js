@@ -15,6 +15,7 @@ const ChatArchive = globalThis.SN_CHAT_ARCHIVE;   // #525 — titoli, tipi, rice
 const RispostaA = globalThis.SN_RISPOSTA_A;        // #1620 — la risposta di Filo che un messaggio cita
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const { broadcastToTabs } = require('./broadcast');
+const { avvisoDiFilo } = require('./avvisoFinestra');
 const { contaSe } = require('./handlersComuni');
 const { Gate, getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
 const { extractJson } = require('./chiamateModello');
@@ -659,7 +660,7 @@ const Indice = require('./indiceArchivio').creaIndice({
   avvisa: (motivo, err, modello) => {
     console.warn('[SN] indice delle schede chiuse fermo:', motivo, (err && err.message) || err);
     if (motivo === 'crediti') { globalThis.SN_WALLET_MAIN?.outOfCreditsNotice(err); return; }
-    avvisoIndice(motivo, modello, err).then((text) => { if (text) broadcastToTabs({ type: MSG.SHOW_TOAST, text, duration: 8000 }); }).catch(() => {});
+    avvisoIndice(motivo, modello, err).then((text) => { if (text) avvisoDiFilo({ text, duration: 8000, tipo: 'indice_chiuse_fermo' }); }).catch(() => {});
   },
 });
 const reindexArchivedEmbeddings = (settings, items) => Indice.reindex(settings, items);

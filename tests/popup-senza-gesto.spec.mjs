@@ -329,8 +329,12 @@ test('«Apri in nuova tab» del menu di Filo apre il collegamento anche se la pa
   const menu = menuDi(page).locator('.sn-menu');
   await expect(menu).toBeVisible();
   await page.waitForTimeout(5600);
+  // #3086: la pressione del tasto destro chiede il menu di Filo, non la pubblicità della pagina.
+  expect(await aperteSu(app, ad), 'il tasto destro non apre la pubblicità').toBe(0);
+  await expect(menu).toBeVisible();
   await menu.locator('button', { hasText: 'Apri in nuova tab' }).first().click();
   await expect.poll(() => aperteSu(app, dest), { timeout: 6000 }).toBe(1);
+  expect(await aperteSu(app, ad), 'nemmeno la voce scelta la apre').toBe(0);
 });
 
 test('scegliere «Copia URL» nel menu di Filo non lascia alla pagina aprire la sua pubblicità', async ({ app, openTab, testServer }) => {

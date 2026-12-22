@@ -217,14 +217,32 @@ async function azioneImpostaPreferenza(action, { sender }) {
   return { executed: true, kept: true, output: { etichetta: built.label, ...fatto, ...scritto, ...(stile ? { stile } : {}), ...costo, ...avviso, ...(modello ? { modello } : {}) } };
 }
 
-async function azioneImpostaEstetica(action) {
+// L'immagine di sfondo della home (#2649): il modello dice quale immagine dell'utente in questa conversazione (1 la
+// prima), i byte li prende il main dalla conversazione, mai dal modello.
+async function impostaSfondoDallaChat(valore, chatId) {
+  const AS = globalThis.SN_ALLEGATI_SEGNALAZIONE;
+  const quale = { allegati: [String(valore ?? '').trim()] };
+  if (!AS.richiesti(quale).immagini.length) {
+    return { executed: false, kept: false, output: { error: 'il valore è il numero di un\'immagine che l\'utente ha allegato in questa conversazione (1 la prima). Se non ne ha allegate, la incolla o la trascina nel campo della chat, oppure la sceglie nelle Preferenze, alla voce «Sfondo della home»' } };
+  }
+  const chat = chatId || (Registro.corrente() && Registro.corrente().chat) || '';
+  const { voci } = await require('../allegatiDellaChat').voci(quale, chat);
+  const immagine = voci.find((v) => v && v.tipo === 'immagine' && v.dataUrl);
+  if (!immagine) {
+    return { executed: false, kept: false, output: { error: `in questa conversazione non ho più l'${quale.allegati[0].replace(/^\D*/, 'immagine ')}: chiedi all'utente di rimandarla` } };
+  }
+  const r = await require('../sfondoHome').imposta(immagine.dataUrl);
+  return r.ok ? { executed: true, kept: true } : { executed: false, kept: false, output: { error: r.frase } };
+}
+
+async function azioneImpostaEstetica(action, { chatId } = {}) {
   // Filo cambia un token estetico dalla chat, subito, e la bolla mostra un controllo per
   // raffinarlo. Il token si fonde nella mappa: themeTokens è REPLACE e azzererebbe gli altri.
   const T = globalThis.SN_THEME_TOKENS;
   const token = action.token ?? action.nome ?? action.name ?? action.chiave ?? action.elemento;
   const valore = action.valore ?? action.value ?? action.val ?? action.colore;
   // Il ↺ della riga nelle Preferenze, chiesto a parole (#949): il token torna al suo valore di serie.
-  if (T && T.get(token) && /^(predefinit[oa]|default|di serie|originale|ripristina(lo|la)?)$/i.test(String(valore ?? '').trim())) {
+  if (T && T.get(token) && T.chiedeIlPredefinito(valore)) {
     const correnti = await Storage.getSettings();
     const restanti = { ...(correnti.themeTokens || {}) };
     if (!Object.prototype.hasOwnProperty.call(restanti, token)) {
@@ -234,6 +252,7 @@ async function azioneImpostaEstetica(action) {
     await applySettingsUpdate({ themeTokens: restanti });
     return { executed: true, kept: true };
   }
+  if (T && T.get(token) && T.get(token).type === 'immagine') return impostaSfondoDallaChat(valore, chatId);
   if (!T || !T.validate(token, valore)) {
     return { executed: false, kept: false, ...(T ? { output: { error: T.errorMessage(token) } } : {}) };
   }

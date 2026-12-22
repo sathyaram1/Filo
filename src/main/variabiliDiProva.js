@@ -7,6 +7,7 @@
 const NOMI = Object.freeze([
   'FILO_IDENTITY_ENDPOINT', 'FILO_SECURE_TOKEN_ENDPOINT', 'FILO_FUNCTIONS_BASE', 'FILO_USER_DATA',
   'FILO_DOWNLOAD_DIR', 'FILO_DOCUMENTI_DIR', 'FILO_SCRIVANIA_DIR', 'FILO_SCRYFALL_BASE', 'FILO_SMOKE',
+  'FILO_FIRESTORE_BASE',
 ]);
 
 // Fuori da Electron (i test di unità in Node) non c'è un pacchetto: vale l'ambiente.

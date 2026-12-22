@@ -24,10 +24,10 @@ feedback, non scegli ruoli, non lanci merge: sei cieco per design.
    - exit 3 → guasto: chiudi subito. Nessun ritentativo (lo script ha già
      ritentato da solo). Nei log del run scrivi il motivo: lo legge l'owner,
      nessuna macchina.
-3. **Setup** (una volta, i worker lo ereditano): install con skip del binario
-   Electron + `ensure-electron.mjs`, `apt-get install -y scrot`. Finisce prima
-   del biglietto: un worker partito a installazione in corso non trova i
-   pacchetti e se li installa da capo nel suo clone.
+3. **Setup.**
+
+   <!-- includi: _setup-ambiente.md -->
+
    - I comandi che ricevi da qui in poi nominano gli strumenti con un percorso
      INTERO, fuori dal progetto: usali così come sono, non accorciarli in
      `scripts/…`. Appena il giro apre il ramo di un feedback, la cartella del
@@ -95,7 +95,8 @@ ti stampa, esegui fino in fondo. Tutto ciò che conta va REGISTRATO via script
 (esiti, notes, claim, guasti): il tuo testo di ritorno non viene letto. I file nati da
 shell si salvano al tuo Edit/Write successivo o al rilascio, non prima. Dove il
 ruolo dice altro da questo prompt (percorsi degli strumenti compresi), vale il
-ruolo.
+ruolo. Il gancio lo sostituisce col testo fisso dei worker e il biglietto che ci
+trova: quello che ci aggiungi al worker non arriva (#3106).
 
 Il worker si lancia in primo piano, mai `run_in_background`. È una regola del
 tuo lancio, non dei suoi comandi, e nel prompt non va: i comandi lunghi il

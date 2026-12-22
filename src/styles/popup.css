@@ -111,7 +111,7 @@
 .sn-msg-muted .sn-msg-text { color: var(--sn-muted); }
 .sn-msg-error .sn-msg-text { color: var(--sn-error); }
 
-.sn-msg-rimedio {
+.sn-msg-rimedio, .sn-msg-riprova {
   all: unset;
   cursor: pointer;
   /* Su una riga sua: attaccato in coda alla frase sembrava una parola in più. */
@@ -125,10 +125,10 @@
   font-size: 12px;
   transition: background calc(120ms * var(--sn-motion, 1)) ease;
 }
-.sn-msg-rimedio:hover { background: var(--sn-hover); }
+.sn-msg-rimedio:hover, .sn-msg-riprova:hover { background: var(--sn-hover); }
 /* Nell'avviso e nel menu --sn-hover è già il fondo sotto il puntatore: il tasto prende l'accento, come le voci. */
 .sn-toast .sn-msg-rimedio:hover,
-.sn-menu .sn-msg-rimedio:hover { background: rgba(var(--sn-accent-rgb), 0.35); }
+.sn-menu .sn-msg-rimedio:hover, .sn-menu .sn-msg-riprova:hover { background: rgba(var(--sn-accent-rgb), 0.35); }
 .sn-toast .sn-msg-rimedio { margin-top: 8px; }
 
 /* Comandi di una risposta finita: piccoli e quieti, l'icona allineata al bordo del testo. */

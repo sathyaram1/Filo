@@ -441,6 +441,31 @@ test('una finestra la apre solo un gesto vero di adesso, uno per finestra, anche
   } finally { orologio.mock.restore(); }
 });
 
+// #3086 — il tasto destro chiede il menu di Filo: la pubblicità che la pagina apre alla pressione non passa.
+test('il gesto che apre il menu di Filo non apre finestre alla pagina, il clic sinistro sì', () => {
+  let ora = 1_200_000;
+  const orologio = mock.method(Date, 'now', () => ora);
+  try {
+    const wc = wcFinto('https://notizie.example/');
+    wc.mainFrame = { parent: null };
+    Permessi.seguiGesti(wc);
+    const menu = [
+      ['tasto destro', null, { x: 5, y: 5, pulsante: 2, ctrl: false }],
+      ['tasto Menu', { key: 'ContextMenu' }, null],
+      ['Maiusc+F10', { key: 'F10', shiftKey: true }, null],
+    ];
+    if (process.platform === 'darwin') menu.push(['Ctrl+clic su Mac', null, { x: 5, y: 5, pulsante: 0, ctrl: true }]);
+    for (const [nome, tasto, punto] of menu) {
+      ora += 1000;
+      assert.equal(Permessi.gestoDellaPagina(wc, wc.mainFrame, tasto, punto), true, `${nome}: resta un gesto dell'utente`);
+      assert.equal(Permessi.gestoPerUnaFinestra(wc), false, `${nome}: nessuna finestra alla pagina`);
+    }
+    ora += 1000;
+    Permessi.gestoDellaPagina(wc, wc.mainFrame, null, { x: 5, y: 5, pulsante: 0, ctrl: process.platform !== 'darwin' });
+    assert.equal(Permessi.gestoPerUnaFinestra(wc), true, 'il clic sinistro apre la sua finestra (Ctrl+clic fuori dal Mac compreso)');
+  } finally { orologio.mock.restore(); }
+});
+
 // #737.8 — la finestra che la pagina tiene torna davanti con lo stesso clic delle finestre nuove, senza spenderlo.
 test('richiamare una finestra vuole il clic segnalato dalla pagina, come aprirla, e non lo spende', () => {
   let ora = 1_500_000;

@@ -205,8 +205,10 @@ async function eseguiAzioneFilo(action, {
       ...(decisione.risposta === 'propone' ? { proposta: true } : {}),
       describe: decisione.perche ? `${describe}\n\n${decisione.perche}` : describe,
       parti: decisione.perche ? [...parti, `\n\n${decisione.perche}`] : parti,
-      // Il box da digitare dice «non è reversibile»: per una difesa abbassata non è vero.
-      ...(decisione.digita && decisione.regola === 'difesa' ? { avviso: 'Abbassa una difesa di Filo.' } : {}),
+      // Il box da digitare dice «non è reversibile»: per una difesa abbassata non è vero, per un comando che Filo non
+      // riconosce non si sa (#2873).
+      ...(decisione.digita && decisione.regola === 'difesa' ? { avviso: 'Abbassa una difesa di Filo.' }
+        : decisione.digita && type === 'ESEGUI_COMANDO' && Levels.avvisoDelComando(action) ? { avviso: Levels.avvisoDelComando(action) } : {}),
     };
   };
   // Solo la domanda, per l'indirizzo che il modello ha lasciato dopo il rifiuto (#553): mai eseguita da qui.
@@ -501,7 +503,7 @@ async function wireSafebrowse(settingsArg) {
 
 // #1310 — Il giudizio AI dei siti fermato dal limite di spesa del mese: l'avviso una volta, col tasto verso Opzioni dove
 // il limite si cambia; la pagina Sicurezza aperta si aggiorna. «Una volta» vale anche fra un riavvio e l'altro: per mese e
-// limite, e conta come detto solo quando una pagina davanti lo prende (all'avvio una scheda che lo mostri non c'è ancora).
+// limite, e conta come detto solo quando la finestra davanti lo mostra (all'avvio una finestra che lo mostri non c'è ancora).
 const GIUDIZIO_FERMO_DETTO = 'safebrowseGiudizioFermoDetto';
 const AVVISO_GIUDIZIO_FERMO = 'giudizio-siti-fermo';
 async function giudizioSitiCambiato(stato) {
@@ -513,7 +515,7 @@ async function giudizioSitiCambiato(stato) {
   const ora = globalThis.SN_SAFEBROWSE?.statoGiudizio?.() || {};
   if (!ora.fermo || ora.finoAl !== stato.finoAl || ora.limite !== stato.limite) return;
   AvvisiFuoriPolitica.avvisa(AVVISO_GIUDIZIO_FERMO, () => ({
-    messaggio: { type: MSG.SHOW_TOAST, text: stato.frase, duration: 10000, rimedio: { code: 'LIMIT_REACHED' } },
+    messaggio: { type: MSG.SHOW_TOAST, text: stato.frase, duration: 10000, rimedio: { code: 'LIMIT_REACHED' }, tipo: 'giudizio_siti_fermo' },
     alMostrare: () => { Storage.setRaw(GIUDIZIO_FERMO_DETTO, quale).catch(() => {}); },
   }));
 }

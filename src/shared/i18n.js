@@ -47,6 +47,10 @@
     menu_chiedi_perche: 'Su questa pagina Filo manda ai modelli solo quello che chiedi',
     menu_chiedi_perche_leggera: 'Vicino al limite della settimana Filo prepara solo quello che chiedi',
     menu_chiedi_perche_campi: 'La pagina mostra un campo password o carta: le immagini partono solo se le chiedi',
+    // #3444 — quello che parte da solo e non arriva non mostra l'errore: aspetta il clic, e l'errore si vede lì.
+    menu_chiedi_perche_errore: 'Non è arrivata da sola: un clic e la chiedo',
+    msg_riprova: 'Riprova',
+    msg_riprova_hint: 'Chiedi di nuovo',
 
     // Menu — pagina
     menu_help: 'Chiedi a Filo',
@@ -182,6 +186,8 @@
     menu_record_stop: 'Ferma la registrazione',
     menu_on_screen_keyboard: 'Tastiera su schermo',
     menu_transcribe: 'Trascrivi',
+    menu_edit_image: 'Modifica la foto',
+    menu_edit_image_failed: 'Non sono riuscito ad aprire la foto: riprova dal tasto destro',
     region_select_hint: 'Trascina per selezionare una regione · Esc per annullare',
     trascrivi_leggo: 'Leggo il testo…',
     trascrivi_copia_tutto: 'Copia tutto',
@@ -219,7 +225,10 @@
     qr_link_copied: 'Link copiato',
     qr_error: 'Impossibile generare il QR code (link troppo lungo)',
     toast_color_copied: 'Colore copiato: ',
-    err_color_picker_failed: 'Non riesco a leggere i colori di questa pagina',
+    err_color_picker_failed: 'Non sono riuscito ad aprire il contagocce: riprova',
+    err_color_picker_permesso: 'Nella finestra di macOS consenti a Filo di registrare lo schermo, poi riprova: il contagocce prenderà i colori da tutto lo schermo',
+    toast_color_solo_pagina_permesso: 'Il contagocce prende solo dalla pagina: per tutto lo schermo consenti a Filo «Registrazione schermo» in Impostazioni di Sistema, poi riapri Filo',
+    toast_color_solo_pagina: 'Lo schermo non si è potuto fotografare: il contagocce ha preso solo dalla pagina',
     err_color_not_copied: 'Colore %s: non sono riuscito a copiarlo negli appunti',
     menu_global_translate: 'Traduci',
     menu_dictate_listening: '🔴 Ti ascolto… clicca per fermare',
@@ -394,9 +403,12 @@
       'Da questa pagina sono partite più di %s spiegazioni automatiche in un minuto. Le fermo per un minuto, col tasto destro funzionano sempre.',
     toast_tetto_correttore:
       'Da questa pagina sono partiti più di %s controlli del correttore in un minuto. Li fermo per un minuto, col tasto destro le correzioni funzionano sempre.',
+    toast_tetto_precarico:
+      'Da questa pagina sono partiti più di %s controlli dei link in un minuto. Li fermo per un minuto: i link si aprono lo stesso, appena li clicchi.',
     toast_pasted_image: 'Immagine incollata',
     toast_image_saved: 'Immagine salvata',
     toast_image_save_failed: 'Non sono riuscito a salvare l\'immagine',
+    toast_image_copy_failed: 'Non sono riuscito a copiare l\'immagine: riprova',
     toast_file_save_failed: 'Non sono riuscito a scaricare il file',
     toast_cannot_paste_image: 'Qui non si può incollare un\'immagine (campo di solo testo)',
     toast_paste_failed: 'Non riesco a incollare qui (rifocalizza il campo e riprova)',
@@ -549,6 +561,7 @@
     options_action_wifi_network: 'Icona e nome delle reti Wi-Fi (una volta per rete)',
     options_action_embed_cookie_check: 'Contenuti incorporati rotti dai cookie (guarda il riquadro)',
     options_action_image_gen: 'Immagini create in chat (serve un modello che disegna)',
+    options_action_prefetch_link_judge: 'Link che fanno un\'azione, da non precaricare (una volta per link)',
     // Elenco (di sola lettura) degli altri punti in cui Filo usa un modello:
     // quelli che girano sui server di Filo e quelli che un modello non lo usano.
     options_h_model_usage: 'Dove altro Filo usa un modello',
@@ -718,7 +731,7 @@
     options_security_adskip: 'Salta le pubblicità dei video',
     options_security_adskip_desc:
       'Quando un video, per esempio su YouTube, mostra una pubblicità col pulsante «Salta», ' +
-      'Filo lo preme appena compare. Quelle che non si possono saltare restano come sono.',
+      'Filo lo preme appena compare. Su YouTube quelle senza «Salta» passano in pochi secondi, senza audio.',
     options_security_siteblock: 'Blocca l’apertura dei siti in blacklist',
     options_security_siteblock_desc:
       'Impedisce di APRIRE i siti in blacklist (non solo le loro pubblicità), anche dai ' +

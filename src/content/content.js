@@ -148,6 +148,9 @@
       // Segnali di attività (§2.1): ultima interazione, % di scroll.
       // Servono all'LLM per decidere cosa archiviare.
       try { startTabActivityReporter(); } catch (_) {}
+
+      // #1985 — il precarico dei link: come la spiegazione anticipata, mai in incognito né dove Filo è spento.
+      try { self.SN_PRECARICO_PAGINA?.avvia({ spento: () => inIncognito || isBlocked() }); } catch (_) {}
     }
     // Il testo da inviare invece si guarda in ogni frame: editor, commenti e
     // moduli di contatto stanno spesso in un riquadro (#824).
@@ -377,13 +380,6 @@
       onRuntimeMessage(msg, sender, sendResponse);
       return true; // mantieni il canale aperto per sendResponse asincrono
     });
-    // Tornati su Filo da un'altra applicazione, o arrivati in una scheda dopo un sito spento: gli avvisi rimasti in coda
-    // arrivano qui (#1478.1).
-    if (!IS_SUBFRAME) {
-      window.addEventListener('focus', () => { prendiAvvisiInCoda(); });
-      prendiAvvisiInCoda();
-    }
-
     // Marker per i test: `filoReady` dice solo che i moduli sono caricati, questo che i
     // listener sono attivi, spellcheck compreso. Innocuo a runtime.
     try { document.documentElement.dataset.filoContentReady = '1'; } catch (_) {}
@@ -1108,17 +1104,6 @@
     });
   }
 
-  // Un avviso che il main tiene in coda (#1478.1) si prende prima di mostrarlo: chi lo prende l'ha davanti, e nessun'altra
-  // pagina lo ripete. Senza `id` quelli rimasti in coda. Se la finestra è davanti lo dice il main: il fuoco può stare sulla barra.
-  async function prendiAvvisiInCoda(id) {
-    if (IS_SUBFRAME || document.visibilityState !== 'visible' || isBlocked()) return;
-    let r = null;
-    try { r = await chrome.runtime.sendMessage({ type: MSG.AVVISI_IN_CODA, fuoco: document.hasFocus(), ...(id ? { id } : {}) }); } catch (_) { return; }
-    for (const m of (r && Array.isArray(r.avvisi) ? r.avvisi : [])) {
-      try { mostraAvviso(m); } catch (_) {}
-    }
-  }
-
   // Il segno che legge il ponte del tasto destro (page-preload.js) a ogni clic, rifatto a ogni cambio dell'elenco.
   // Spegnendosi se ne va il menu di Filo già aperto; l'Aiuto aperto resta, perché ci si sta parlando.
   function seguiSpento() {
@@ -1176,10 +1161,11 @@
   }
 
   // Token estetici scelti dall'utente per le superfici Filo nella pagina (#146.1).
-  // Idempotente, quindi innocuo anche sulle pagine filo://, dove ci pensa pageBootstrap.
+  // Idempotente, quindi innocuo anche sulle pagine filo://, dove ci pensa pageBootstrap: lì scrive come lui, coi token
+  // delle sole pagine di Filo, o toglierebbe l'immagine della home (#2649).
   function applyThemeTokens(tokens) {
     const reg = self.SN_THEME_TOKENS;
-    if (reg) reg.applyToDocument(document, tokens || {});
+    if (reg) reg.applyToDocument(document, tokens || {}, { filo: location.protocol === 'filo:' });
     // I riquadri chiusi sui siti non leggono --sn-font dal documento (lo scrive anche il sito): il carattere glielo
     // diciamo da qui, e la famiglia generica la sceglie SN_FILO_UI (#1342).
     self.SN_FILO_UI?.carattereScelto?.(tokens && tokens.font);
@@ -1294,7 +1280,6 @@
 
   // `conMaiusc`: sui siti dove il tasto destro apre il loro menu, Shift porta qui (#975).
   async function onContextMenu(e, opzioni) {
-    if (Actions.tastoDestroSulContagocce?.(e)) return;
     // Il tasto destro su un'icona del menu aperto è il menu dell'icona (#2555), non un menu nuovo.
     if (Menu.tastoDestroDentro?.(e)) { e.stopPropagation(); return; }
     // Se l'utente tiene Shift premuto, lascia passare il menu nativo (escape hatch); Shift+F10 è la tastiera che chiede il nostro.
@@ -1873,8 +1858,10 @@
     // Il collegamento lo può dire il DOM (la copertina adottata sta dentro un
     // <a>) prima ancora della pila di strati.
     const linkUnder = linkEl ? null : findLinkUnder(view, target, mediaUnder || imgUnder);
-    // Un lettore disegnato dal sito (#1660): solo dove niente altro risponde, come ogni ripiego.
-    const delLettore = (mediaEl || mediaUnder || imgEl || linkEl || imgUnder || linkUnder) ? null : Actions.mediaDelLettore(target);
+    // Un lettore disegnato dal sito (#1660): solo dove niente altro risponde, come ogni ripiego, e col freno del #444:
+    // un filmato sepolto sotto un pannello opaco non è il lettore che l'utente sta guardando (#3052).
+    let delLettore = (mediaEl || mediaUnder || imgEl || linkEl || imgUnder || linkUnder) ? null : Actions.mediaDelLettore(target);
+    if (delLettore && hiddenBehindForeignPaint(delLettore, view)) delLettore = null;
     return {
       linkEl,
       imgEl,
@@ -2407,7 +2394,7 @@
       a.help = {
         // La scorciatoia di sempre, a menu chiuso, accanto al nome: il menu la insegna.
         label: I18n.t('menu_help'), tasti: Tasti.etichettaFilo(Tasti.scorciatoiaFilo('open-help-sidebar')),
-        onClick: () => { Popup.conta({ misura: 'strada', id: 'help', via: 'tasto_destro_altro' }); openSurface('help', () => openHelpSidebar()); },
+        onClick: () => { Popup.conta({ misura: 'strada', id: 'help', via: 'tasto_destro_altro' }); openSurface('help', () => chiediAiuto()); },
       };
     }
     // «Ferma lettura» c'è in QUALSIASI menu mentre si legge: se a leggere è un'altra scheda, lo stop passa dal main.
@@ -2620,6 +2607,7 @@
     const a = azioniDellImmagine(imgEl);
     suOggetto(azioni, 'save', 'immagine', { label: I18n.t('menu_save_image_as'), onClick: a.save, azione: 'copy-download-image' });
     suOggetto(azioni, 'copy', 'immagine', { label: I18n.t('menu_copy_image'), onClick: a.copy, azione: 'copy-download-image' });
+    suOggetto(azioni, 'edit', 'immagine', { label: I18n.t('menu_edit_image'), onClick: a.edit, azione: 'foto-ritocco' });
     suOggetto(azioni, 'share', 'indirizzoImmagine', { label: I18n.t('menu_share_image_link'), onClick: a.shareLink, azione: 'share-copy-link' });
     suOggetto(azioni, 'search', 'immagine', { label: I18n.t('menu_search_image'), onClick: a.search, azione: 'search-image' });
     suOggetto(azioni, 'transcribe', 'immagine', { label: I18n.t('menu_transcribe'), onClick: a.transcribe, azione: 'ocr' });
@@ -2652,7 +2640,22 @@
       ...(fuori ? { shareLink: () => Actions.copiaIndirizzoImmagine(fuori, { condividi: true }), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
       transcribe: () => Actions.transcribeImage(imgEl),
       ask: () => chiediDellImmagine(imgEl),
+      edit: () => modificaFoto(imgEl),
     };
+  }
+
+  // «Modifica» su una foto (#2347): una pagina di Filo che ha già gli strumenti per lei (la home ingrandita, l'Editor) la
+  // prende lì annullando l'evento; altrove la foto si apre nella pagina delle foto, coi suoi byte.
+  async function modificaFoto(imgEl) {
+    if (location.protocol === 'filo:' && !imgEl.dispatchEvent(new CustomEvent('filo-ritocca', { bubbles: true, cancelable: true }))) return;
+    const src = imgEl.currentSrc || imgEl.src;
+    let dataUrl = '';
+    try { dataUrl = await Actions.scaricaImmagine(src, imgEl); } catch (_) {}
+    if (!/^data:image\//i.test(dataUrl)) { Popup.showToast(I18n.t('menu_image_unreadable')); return; }
+    let nome = imgEl.getAttribute('alt') || '';
+    try { if (/^https?:|^filo:|^file:/i.test(src)) nome = nome || decodeURIComponent(new URL(src).pathname.split('/').pop() || ''); } catch (_) {}
+    const r = await chrome.runtime.sendMessage({ type: MSG.FOTO_APRI, dataUrl, nome: nome.slice(0, 200) }).catch(() => null);
+    if (!r || !r.ok) Popup.showToast((r && r.frase) || I18n.t('menu_edit_image_failed'));
   }
   function azioniDelLink(linkEl) {
     // Un collegamento scritto da un modello di Filo si apre e si scarica solo dal main, dopo la porta delle uscite (#810).
@@ -3074,6 +3077,12 @@
     if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
     Sidebar.open(context);
   }
+  // #2259 — l'Aiuto è la chat della home accanto alla pagina; dove il main dice di no (home, Editor) resta il pannello.
+  function chiediAiuto(context) {
+    if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
+    Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CHAT_ACCANTO, op: 'apri' })).catch(() => null)
+      .then((r) => { if (!(r && r.ok)) Sidebar.open(context); });
+  }
   // Le immagini lasciate sulla pagina (#1623): il pannello vive nel frame principale, o nello strato sopra il sito, che
   // nasce solo dove Filo è acceso.
   const nelloStratoQui = self.SN_FILO_UI?.nelloStrato === true;
@@ -3204,13 +3213,10 @@
       return;
     }
     if (msg?.type === MSG.SHOW_TOAST) {
-      // Gli avvisi di sistema appartengono alla pagina: mostrarli anche dentro
-      // ogni riquadro incorporato li duplicherebbe (#405).
+      // Solo gli avvisi su questa pagina: quelli di Filo vanno nella barra della finestra, che il sito non legge (#1509).
+      // Mostrarli anche dentro ogni riquadro incorporato li duplicherebbe (#405).
       if (IS_SUBFRAME) return;
-      try {
-        if (typeof msg.avviso === 'string' && msg.avviso) prendiAvvisiInCoda(msg.avviso);
-        else if (inVistaAdesso()) mostraAvviso(msg);
-      } catch (_) {}
+      try { if (inVistaAdesso()) mostraAvviso(msg); } catch (_) {}
       return;
     }
     // Stato della lettura condiviso fra le schede: «Interrompi lettura» deve esserci anche
@@ -3311,7 +3317,7 @@
       if (selInfo) Actions.triggerExplainOrTranslate(ACTIONS.TRANSLATE_SELECTION, selInfo, anchor);
       // Senza selezione il tasto fa l'icona Traduci (#504); da un riquadro non arriva qui, lo passa prima alla pagina.
       else traduciDalTasto();
-    } else if (command === 'open-help-sidebar') {
+    } else if (command === 'open-help-sidebar' || command === 'guida-sulla-pagina') {
       openHelpSidebar(context);
     } else if (command === 'aiuto-dalla-barra') {
       aiutoPasso();

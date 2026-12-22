@@ -3,6 +3,7 @@ dist/
 # Chiavi di default incastonate dalla CI nel build (contiene segreti veri):
 # non deve mai tornare nel repo pubblico. La scrive scripts/bake-default-config.mjs.
 src/main/config/default-keys.generated.json
+src/main/config/config-modelli.generated.json
 .feedback-images/
 # Screenshot/artefatti dei test: output rigenerato, MAI committare (i PNG
 # binari generano conflitti di rebase tra sessioni locali e routine cloud).
@@ -62,6 +63,8 @@ filo-security/
 # Esito della verifica indipendente del lavoro locale: riguarda questa macchina
 # e questo momento (ramo + commit verificato), non ha senso versionarlo.
 .claude/verify-local.json
+# Il compito che start dà a chi verifica: stesso giro, stessa natura.
+.claude/verify-local-compito.md
 # La sua copia per i lavori con il server, nel checkout principale: server:fondi la legge a worktree tolto (#1062).
 .claude/verdetti-server.json
 # Ruolo dell'istanza al lavoro (esplorazione/sviluppo/verifica): stessa natura,

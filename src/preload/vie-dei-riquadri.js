@@ -82,7 +82,46 @@ function sorgenteInArrivo() {
   })()`;
 }
 
+// Chi conta le finestre (CONTANO_FINESTRE) ripassa i riquadri solo se dall'ultima foto della finestra che la pagina
+// indicizzerà ne è entrata o uscita una (#1883.1): sono letture caldissime. Un'uscita la dice `closed` delle finestre
+// prese, il conto un'entrata; per indice non si prende niente, toccherebbe un riquadro in arrivo.
+// ripassa(t): false se il giro non è partito, true se ha già fotografato, altrimenti le finestre figlie prese.
+function sorgenteFoto() {
+  return `(function () {
+    var R = Reflect.apply, gd = Object.getOwnPropertyDescriptor;
+    var dw = function (n) { return gd(window, n) || gd(Window.prototype, n) || {}; };
+    var quante = dw('length').get, chiusa = dw('closed').get;
+    var foto = new WeakMap(), prendi = WeakMap.prototype.get, metti = WeakMap.prototype.set;
+    // Argomenti riusati: ogni lettura di self ne creerebbe due.
+    var NIENTE = [], UNO = [null];
+    function scatta(w, prese) {
+      try { R(metti, foto, [w, { __proto__: null, n: R(quante, w, NIENTE), f: prese || { __proto__: null, length: 0 } }]); } catch (e) {}
+    }
+    function uguale(w) {
+      try {
+        UNO[0] = w;
+        var p = R(prendi, foto, UNO);
+        UNO[0] = null;
+        if (!p || R(quante, w, NIENTE) !== p.n) return false;
+        for (var i = 0, f = p.f, n = f.length; i < n; i++) if (R(chiusa, f[i], NIENTE)) return false;
+        return true;
+      } catch (e) { return false; }
+    }
+    // length dà un numero e si indicizza la finestra letta; gli altri danno la finestra che si indicizzerà.
+    function attuale(r, questa, ripassa) {
+      var t = typeof r === 'number' ? questa : r;
+      if (!t || typeof t !== 'object' || uguale(t)) return;
+      var p = false;
+      try { p = ripassa(t); } catch (e) {}
+      if (p === false) return;
+      if (p !== true) scatta(t, p);
+      else if (!uguale(t)) scatta(t, null);
+    }
+    return { __proto__: null, scatta: scatta, attuale: attuale };
+  })()`;
+}
+
 module.exports = {
   VIE_NODI, VIE_TESTO, RISCRIVONO, CORNICI, GETTER_FINESTRA, CON_SVG, CON_PRELOAD, RE_CON_PRELOAD, sorgenteSenzaPreload,
-  sorgenteInArrivo, CONTANO_FINESTRE,
+  sorgenteInArrivo, CONTANO_FINESTRE, sorgenteFoto,
 };

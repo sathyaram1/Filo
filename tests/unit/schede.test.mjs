@@ -246,6 +246,65 @@ test('un agente onesto: la scheda la scrive lo script dalla risposta, col timbro
   assert.doesNotMatch(err.join('\n'), /TOCCATA/);
 });
 
+// #3169: Haiku scriveva riassunti di 402 e 495 caratteri, e la scheda di un feedback lungo non si scriveva mai.
+test('una scheda scartata per i suoi campi torna all\'agente una volta, col motivo, e la risposta corretta si salva', async (t) => {
+  const dir = cartellaTemporanea('schede-correzione');
+  t.after(() => { togliCartella(dir); rmSync(S.fileChiave(dir), { force: true }); });
+  mkdirSync(dir, { recursive: true });
+  const voci = [{ id: 'a', num: '757', stato: 'todo', aggiornato: 't1' }];
+  const prompt = [];
+  const lungo = 'x'.repeat(S.RIASSUNTO_MAX + 2);
+  const agente = async ({ num, prompt: p }) => {
+    prompt.push(p);
+    return { ok: true, costo: 0.01, testo: JSON.stringify(buona(num, { ...LETTURA, riassunto: prompt.length === 1 ? lungo : 'Corto.' })) };
+  };
+  const log = []; const err = [];
+  assert.equal(await S.lanciaAgenti(voci, { cartella: dir, modello: 'haiku', paralleli: 1, rilettura: false, dryRun: false, agente, salva: salvaCome(voci), log: (m) => log.push(m), err: (m) => err.push(m) }), 0);
+  assert.equal(prompt.length, 2);
+  assert.doesNotMatch(prompt[0], /CORREZIONE/);
+  assert.match(prompt[1], new RegExp(`CORREZIONE\\. .*«riassunto» è lungo ${S.RIASSUNTO_MAX + 2} caratteri, il massimo è ${S.RIASSUNTO_MAX}`));
+  assert.ok(prompt[1].includes(lungo), 'l\'agente rivede la sua scheda, non la riscrive da capo');
+  assert.equal(JSON.parse(readFileSync(join(dir, '757.json'), 'utf8')).riassunto, 'Corto.');
+  assert.deepEqual(err, []);
+  assert.match(log.join('\n'), /1 schede su 1\. Costo dichiarato dagli agenti: 0\.02 \$/);
+});
+
+test('la correzione è una sola: se la scheda resta storta, o l\'agente fallisce, o la cartella è cambiata, resta da rifare', async (t) => {
+  const dir = cartellaTemporanea('schede-correzione-una');
+  t.after(() => { togliCartella(dir); rmSync(S.fileChiave(dir), { force: true }); });
+  mkdirSync(dir, { recursive: true });
+  const voci = ['12', '13', '14', '15'].map((num, i) => ({ id: `v${i}`, num, stato: 'todo', aggiornato: 't1' }));
+  const chiamate = {};
+  const agente = async ({ num, prompt }) => {
+    (chiamate[num] = chiamate[num] || []).push(prompt);
+    if (num === '12') return { ok: true, costo: 0, testo: JSON.stringify(buona(num, { ...LETTURA, riassunto: 'x'.repeat(S.RIASSUNTO_MAX + 95) })) };
+    if (num === '13') return { ok: false, costo: 0, errore: 'tempo scaduto' };
+    if (num === '14') return chiamate[num].length === 1 ? { ok: true, costo: 0, testo: 'non so' } : { ok: true, costo: 0, testo: JSON.stringify(buona(num, LETTURA)) };
+    writeFileSync(join(dir, 'intruso.json'), '{}');
+    return { ok: true, costo: 0, testo: 'non so' };
+  };
+  const err = [];
+  assert.equal(await S.lanciaAgenti(voci, { cartella: dir, modello: 'haiku', paralleli: 1, rilettura: false, dryRun: false, agente, salva: salvaCome(voci), log() {}, err: (m) => err.push(m) }), 3);
+  assert.deepEqual(Object.fromEntries(Object.entries(chiamate).map(([n, p]) => [n, p.length])), { 12: 2, 13: 1, 14: 2, 15: 1 });
+  assert.match(err.join('\n'), new RegExp(`#12: scheda non buona anche dopo la correzione \\(«riassunto» è lungo ${S.RIASSUNTO_MAX + 95} caratteri`));
+  assert.match(err.join('\n'), /#13: agente fallito \(tempo scaduto\): resta da rifare/);
+  assert.match(chiamate['14'][1], /CORREZIONE\. La tua risposta di prima è stata scartata\. Motivi: la risposta dell'agente non è una scheda in JSON\./);
+  assert.ok(existsSync(join(dir, '14.json')), 'una risposta senza JSON corretta al secondo giro si salva');
+  assert.match(err.join('\n'), /#15: scheda non buona \(scartata: la cartella delle schede è cambiata/);
+});
+
+test('il prompt della correzione porta i motivi e la scheda senza timbro; in rilettura ricorda «riletta»', () => {
+  const dati = { num: '12', radice: '/x/Filo' };
+  const correzione = { scheda: { ...buona(12), _fonte: { id: 'a' } }, difetti: ['«riassunto» è lungo 402 caratteri, il massimo è 400'] };
+  const p = S.promptScheda('# Ruolo', { ...dati, correzione });
+  assert.match(p, /^# Ruolo\n\nFeedback: 12\nRadice del repo: \/x\/Filo\n\nCORREZIONE\. .*Motivi: «riassunto» è lungo 402 caratteri, il massimo è 400\./s);
+  assert.match(p, /"titolo_breve": "Menu che non si apre"/);
+  assert.doesNotMatch(p, /_fonte|"riletta"/);
+  const r = S.promptScheda('# Ruolo', { ...dati, rilettura: true, attuale: buona(12), correzione });
+  assert.match(r, /"riletta" dice in una riga/);
+  assert.doesNotMatch(r, /RILETTURA\./, 'la correzione rivede la risposta, non rifà la rilettura');
+});
+
 test('i lavori partono al più N alla volta, tutti, e ognuno col suo esito', async () => {
   let vivi = 0; let massimo = 0;
   const esiti = await S.aGruppi([1, 2, 3, 4, 5, 6, 7], 3, async (n) => {

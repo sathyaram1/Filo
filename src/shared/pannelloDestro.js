@@ -23,12 +23,16 @@
   // opts: { app, elementi: { [id]: { disegna(host), icona?(size), voci?() → [{ etichetta, fa }] } }, scorrimento() → el,
   //         appartiene?(target) → bool (riquadri dell'app aperti dal pannello), riquadroAperto?() → bool, suCambio?(api),
   //         mossa?(evento: 'aggiunto' | 'tolto' | 'spostato', id) }
+  // Un pannello per pagina, ma l'app può cambiare (`cambiaApp`, #2347): una foto scelta nell'Editor porta i suoi strumenti,
+  // e l'app '' lo spegne (striscia e bordo compresi) finché non serve, come nella home senza una foto ingrandita.
   function crea(opts) {
     const P = global.SN_PANNELLI_APP;
-    const app = String(opts && opts.app || '');
-    const cat = P && P.catalogo(app);
+    let app = String(opts && opts.app || '');
+    let cat = P && P.catalogo(app);
     if (!cat) return null;
-    const definiti = opts.elementi || {};
+    let definiti = opts.elementi || {};
+    opts = { ...opts };
+    let spento = false;
     let stato = P.normalizza(app, null);
     let opzioni = opzioniDi(null);
     let aperto = false;
@@ -48,7 +52,8 @@
     striscia.className = 'pd-striscia';
     const pannello = document.createElement('aside');
     pannello.className = 'pd-pannello';
-    pannello.setAttribute('aria-label', `Strumenti dell'${cat.nome}`);
+    const etichetta = () => cat.etichetta || `Strumenti dell'${cat.nome}`;
+    pannello.setAttribute('aria-label', etichetta());
     pannello.innerHTML = `
       <div class="pd-testa">
         <button type="button" class="pd-lucchetto"></button>
@@ -382,7 +387,7 @@
 
     // ── aperto, chiuso, bloccato ────────────────────────────────────────────
     function riferisci() {
-      manda({ type: MSG().PANNELLO_APP_STATO, app, aperto, dentro, motivo, transito });
+      manda({ type: MSG().PANNELLO_APP_STATO, app: spento ? '' : app, aperto, dentro, motivo, transito });
     }
     function disegnaStato() {
       const spinge = aperto && tiene();
@@ -402,6 +407,7 @@
     }
 
     function apri(perche = 'clic') {
+      if (spento) return;
       fermaUscita();
       const gia = aperto;
       aperto = true;
@@ -538,6 +544,7 @@
         disegnaElenco();
         avvisaApp();
       } else if (msg.type === M.PANNELLO_APP_COMANDO) {
+        if (spento) return;
         if (msg.azione === 'apri') apri(String(msg.motivo || 'clic'));
         else if (msg.azione === 'commuta') commuta(String(msg.motivo || 'tasto'));
         else if (msg.azione === 'chiudi') {
@@ -550,8 +557,44 @@
       }
     });
 
+    // Gli strumenti dell'app di prima escono (i loro nodi sono suoi), quelli nuovi entrano al loro posto; aperto e
+    // lucchetto restano: chi teneva il pannello aperto vede subito gli strumenti nuovi.
+    function cambiaApp(nuova, elementi = {}, extra = {}) {
+      const n = String(nuova || '');
+      const c = n ? P.catalogo(n) : null;
+      if (n && !c) return false;
+      if (trascina) fineTrascina();
+      chiudiMenu();
+      for (const nodo of nodi.values()) nodo.remove();
+      nodi.clear();
+      espanso = false;
+      definiti = elementi || {};
+      opts = { ...opts, ...extra };
+      spento = !c;
+      html.classList.toggle('pd-spento', spento);
+      if (spento) {
+        aperto = false; motivo = ''; dentro = false;
+        disegnaStato();
+        riferisci();
+        avvisaApp();
+        return true;
+      }
+      const cambia = n !== app;
+      app = n;
+      cat = c;
+      if (cambia) stato = P.normalizza(app, null);
+      pannello.setAttribute('aria-label', etichetta());
+      disegnaElenco();
+      if (tiene() && !aperto) apri('bloccato');
+      else { disegnaStato(); posa(); riferisci(); avvisaApp(); }
+      const chiesta = app;
+      manda({ type: MSG().PANNELLO_APP_LEGGI, app }).then((r) => (app === chiesta && !spento ? applica(r) : null));
+      return true;
+    }
+
     api = {
-      app,
+      get app() { return spento ? '' : app; },
+      cambiaApp,
       apri, chiudi, commuta, aggiungi, togli, configura, rispostaInAttesa, posa,
       aperto: () => aperto,
       bloccato: () => opzioni.bloccato,

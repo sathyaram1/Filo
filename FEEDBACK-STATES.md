@@ -287,14 +287,24 @@ Rivede il § 3a dove dice altro. Il manutentore è un ruolo **fidato** (decision
 nell'ambiente dei riservati) e scrive solo ordini che il server applica. Mai fusioni, L5, codice, risposte
 all'owner, il freno.
 
-- **La scala.** 3 = urgentissimo, parte subito, fuori da ogni ordine e oltre N, salvo l'incrocio (#2680): una 3
+- **La scala.** 3 = urgentissimo: entrata in coda da primo lavoro (`treDal`, scritto dal server, #2970) sveglia subito il
+  manutentore (segnale `priorita_tre`), che la mette in cima all'ordine dove non incrocia i lavori in corso, se serve
+  con un'attesa; nell'ordine parte oltre N. Se dopo l'attesa di Gestione → Automazioni (`treAttesaMinuti`, 30 di
+  partenza; un valore che il server non legge la fa partire subito) non è nell'ordine, parte da sola fuori
+  dall'ordine come prima e in Gestione nasce un allarme. Senza manutentore acceso, o per le 3 nate prima, non aspetta.
+  Verifiche e correzioni di una 3 già partita non aspettano niente, e l'escalation di un controllo bocciato passa
+  davanti a tutto. Fra due 3 vale l'incrocio (#2680): una 3
   non ancora partita i cui file probabili (nominati nel testo, perizia, scheda fidata, i rami nei due repo) toccano
   quelli di un'altra 3 aperta, già partita o più vecchia e pronta a partire, la aspetta con un'attesa che il server scrive col segno `incrocio`. La scioglie la fusione;
   se l'aspettata si chiude senza fondere, l'attesa cade senza fermare niente, e cade anche quando, a un giro dopo,
   l'aspettata non la tratterrebbe più (ferma prima di partire, non più una 3: #2680.1). Quali file si incrociano lo dice
   la stessa regola del manutentore (`incroci`). Un fidato non aspetta un non fidato; 2 = importante; 1 = da
-  fare; 0 = rimandato a lungo. A cominciare lo decide l'ordine del manutentore (#2269): dentro un primo lavoro parte
-  a qualunque priorità da 0 a 2, fuori solo una 3; un ordine vuoto o senza lavori pronti vale come nessun ordine, e
+  fare; 0 = rimandato a lungo, una scelta. **Mai assegnata** (il campo assente) non è lo 0 (#2970): nella riga del
+  manutentore è `null` con `prioritaMaiScritta`, in Gestione un trattino, nella coda per urgenza vale 1; `stato` la
+  elenca (`senzaPriorita`, deposito compreso) e il manutentore la assegna. Chi entra in `todo` senza priorità fuori
+  dalla pipeline (Gestione, `owner-feedback.mjs`, «segna fidato») passa dal giudice come all'accettazione.
+  A cominciare lo decide l'ordine del manutentore (#2269): dentro un primo lavoro parte
+  a qualunque priorità da 0 a 2, fuori solo una 3 dopo l'attesa; un ordine vuoto o senza lavori pronti vale come nessun ordine, e
   solo in quella coda per urgenza le 0 e le 1 restano chiuse fino all'ultimo giorno prima del rinnovo. L'ordine
   porta anche i compiti senza feedback (`C-12`), e un feedback può aspettare un compito (`waitsFor` col suo id:
   l'attesa si scioglie quando il compito chiude). I giudici assegnano 3 o lasciano 1 (una 2 sola, nel pattern della priorità). Una 3 il manutentore la
@@ -306,7 +316,7 @@ all'owner, il freno.
   toglie: si sposta. Ogni scrittura lascia sul feedback chi l'ha fatta e quando (`prioritaScritta`, accanto a
   `prioritaOwner` nelle schede). Le 2 di prima scendono a 1 con l'operazione una tantum `transizione` di
   `ownerManutentore`.
-- **Quante insieme.** Niente tetti per priorità: le 3 partono sempre, il resto fino al parallelismo **N** del
+- **Quante insieme.** Niente tetti per priorità: le 3 partono oltre N (dall'ordine, o da sole dopo l'attesa), il resto fino al parallelismo **N** del
   manutentore, sotto il **freno d'emergenza** dell'owner (`config/routines.maxSessions`, 1–20, predefinito 20,
   Gestione → Automazioni). Senza N vale il freno.
 - **Guasti.** Niente fermo globale: il lavoro che dichiara un guasto resta fermo (`fermoManutentore`) finché
@@ -637,9 +647,16 @@ lavoro che tocca anche il server confronta allo stesso modo la sua parte del ser
 dalla punta verificata a quella registrata dell'ultima spinta (`realign.shaVerificatoServer`):
 lì nessun file è di servizio, quindi la parte del server deve restare identica o portare
 la stessa modifica; senza una delle due punte vale `pieno`. Con `nessuno` il server
-scrive «verifica passata» sulle punte nuove (app e server) e il lavoro va al controllo
-di sicurezza; la decisione, coi file, va nel biglietto
-(`giroDopoRiallineamento`) e nelle note.
+scrive «verifica passata» sulle punte nuove (app e server); la decisione, coi file, va nel
+biglietto (`giroDopoRiallineamento`) e nelle note.
+
+*Il controllo di sicurezza dopo un giro `nessuno`.* A modifiche identiche (niente riscritto e
+niente in conflitto, per il server e per chi ha riallineato) vale quello di prima, se era
+passato o l'aveva saltato l'owner e se aveva letto quelle stesse modifiche (#2344, #2627): il
+lavoro va alla prova degli unit e al cancello. Con anche un solo file di servizio riscritto o
+in conflitto si rifà sul diff nuovo: `patchNotes.js` e `capabilities.js` sono codice che l'app
+esegue, e prima della fusione non li legge nessun altro. Per un lavoro non fidato è senza
+eccezioni (decisione dell'owner D-319): un'eccezione può valere solo per un lavoro fidato.
 
 ## 4. Tab dashboard (deriva SOLO da `status`)
 

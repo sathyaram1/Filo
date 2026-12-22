@@ -51,6 +51,7 @@ import os from 'node:os';
 import { resolve, join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ATTESA_BLOCCANTE_MAX_S, aspettaNelComando } from './lib/attesa-in-primo-piano.mjs';
+import { contoMessaggi, rigaBlocchi } from './lib/attese-messaggio.mjs';
 import { RIGA_COSA_MAX, RISULTATO_SPOSTATO, codiceUscita, rigaConSegno, rigaDopo, rigaErrore, rigaPulita, testoDi } from './lib/righe-rapporto.mjs';
 export { RISULTATO_SPOSTATO, SEGNO_SPOSTATA, codiceUscita, rigaConSegno, rigaDopo, rigaErrore, rigaPulita, segnoAspetta } from './lib/righe-rapporto.mjs';
 import { marcatoreWorker } from './lib/dati-worker.mjs';
@@ -291,6 +292,9 @@ export function rapportoVuoto({ role = '', ticket = '' } = {}) {
     falliti: [],
     attese: [],
     atteseOltre30: 0,
+    // I messaggi dove più chiamate in fila hanno sommato le attese: il fermo vero del turno, fuori da `attese` perché
+    // le sue chiamate ci sono già (#3262). { cosa, chiamate, aspetta, s }.
+    blocchiMessaggio: [],
     // La cache in dollari, ogni richiesta col suo listino: il conto della cache a un'ora (`manutentore rapporti
     // --cache`, #2121) legge questi e non riprezza i token. Ora = se le scritture a 5 minuti fossero a un'ora.
     cache: cacheVuota(),
@@ -479,7 +483,7 @@ export const CAUSA = Object.freeze({ compattazione: 'compattazione', notifica: '
 const IMMAGINE_TOK_MAX = 1600;
 const IMMAGINE_LATO_MAX = 1568;
 // Le note sui tagli si rifanno sui conti interi: chi le trova in un rapporto da sommare le salta.
-export const NOTE_DEI_TAGLI = /^(strumenti falliti|attese oltre|rewarm elencati)/;
+export const NOTE_DEI_TAGLI = /^(strumenti falliti|attese oltre|messaggi fermi|rewarm elencati)/;
 
 // Il titolo d'apertura di un ruolo (routines/roles/*.md) in un risultato: a capo, a capo scritto in un JSON
 // (la stampa di dispatch) o dopo il numero di riga di Read.
@@ -643,6 +647,8 @@ export function stringiElenchi(rep) {
   const attese = (Array.isArray(rep.attese) ? rep.attese : []).slice().sort((a, b) => (Number(b.s) || 0) - (Number(a.s) || 0));
   rep.falliti = dentroBudget(falliti);
   rep.attese = dentroBudget(attese);
+  const blocchi = (Array.isArray(rep.blocchiMessaggio) ? rep.blocchiMessaggio : []).slice().sort((a, b) => (Number(b.s) || 0) - (Number(a.s) || 0));
+  rep.blocchiMessaggio = dentroBudget(blocchi);
   rep.rewarm = rep.rewarm || rewarmVuoto();
   const voci = (Array.isArray(rep.rewarm.voci) ? rep.rewarm.voci : []).slice().sort((a, b) => (Number(b.usd) || 0) - (Number(a.usd) || 0));
   rep.rewarm.voci = dentroBudget(voci, REWARM_MAX_BYTE, REWARM_MAX_VOCI);
@@ -653,6 +659,7 @@ export function stringiElenchi(rep) {
   if (errori > rep.falliti.length) rep.notes.push(`strumenti falliti ${errori}, elencati i primi ${rep.falliti.length}`);
   const lunghe = Math.max(Number(rep.atteseOltre30) || 0, attese.length);
   if (lunghe > rep.attese.length) rep.notes.push(`attese oltre ${ATTESA_MIN_S} s ${lunghe}, elencate le ${rep.attese.length} più lunghe`);
+  if (blocchi.length > rep.blocchiMessaggio.length) rep.notes.push(`messaggi fermi ${blocchi.length}, elencati i ${rep.blocchiMessaggio.length} più lunghi`);
   const riscaldati = Math.max(Object.values(rep.rewarm.perCausa || {}).reduce((t, g) => t + (Number(g && g.turni) || 0), 0), voci.length);
   if (riscaldati > rep.rewarm.voci.length) rep.notes.push(`rewarm elencati ${rep.rewarm.voci.length} su ${riscaldati}, dai più cari`);
   return rep;
@@ -875,6 +882,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   const velocitaIgnote = new Map();
   // Nome, descrizione e forma di ogni chiamata, per i falliti e le attese; i falliti che aspettano la chiamata dopo.
   const chiamate = new Map();
+  const perMessaggio = contoMessaggi();
   let senzaSeguito = [];
   // Per la causa dei rifiuti di scrittura: i percorsi letti o scritti (con l'ordine dell'ultima volta) e i comandi.
   const letti = new Set();
@@ -969,7 +977,8 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         try { firma = JSON.stringify(input); } catch (_) { firma = ''; }
         // Senza descrizione, la prima riga del comando: quaranta prove fallite non devono diventare quaranta «Bash» uguali.
         const comando = typeof input.command === 'string' ? input.command.split('\n')[0] : '';
-        const info = { nome, cosa: rigaPulita(typeof input.description === 'string' && input.description.trim() ? input.description : comando, RIGA_COSA_MAX), firma, etichetta: etichettaChiamata(input), aspetta: aspettaNelComando(input.command) };
+        const info = { nome, cosa: rigaPulita(typeof input.description === 'string' && input.description.trim() ? input.description : comando, RIGA_COSA_MAX), firma, etichetta: etichettaChiamata(input), aspetta: aspettaNelComando(input.command), msg: id };
+        perMessaggio.chiamata(id, ms, { aspetta: info.aspetta > 0 });
         const ordine = rep.tools.total;
         const conta = (n) => { rep.tools.byName[n] = (rep.tools.byName[n] || 0) + 1; };
         // Monitor lancia un comando come la shell, o apre un indirizzo da sé (#2337.1).
@@ -1031,7 +1040,8 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
           const f = finestreAgent.find((x) => x.id === b.tool_use_id);
           if (f) f.fine = ms;
         }
-        const inizio = inCorso.get(b.tool_use_id);
+        const lancio = inCorso.get(b.tool_use_id);
+        const inizio = lancio === undefined ? undefined : perMessaggio.misura(chiamataDi.msg, lancio, ms);
         const spostata = RISULTATO_SPOSTATO.test(testoDi(b.content).split('\n')[0]);
         tratto.risultati.push({ nome: chiamataDi.nome, cosa: rigaConSegno(chiamataDi.etichetta, RIGA_CONTESTO_MAX, spostata, chiamataDi.aspetta), s: inizio !== undefined && Number.isFinite(ms) ? (ms - inizio) / 1000 : 0 });
         if (inizio !== undefined) {
@@ -1048,6 +1058,8 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
       }
     }
   }
+
+  rep.blocchiMessaggio = perMessaggio.blocchi(ATTESA_MIN_S);
 
   // I conti, a fine lettura, con l'ULTIMA usage di ogni messaggio (in ordine
   // di prima comparsa: il primo turno non è mai «freddo»).
@@ -1306,6 +1318,7 @@ export function sommaSottoAgente(rep, sub) {
   rep.falliti = [...(rep.falliti || []), ...(Array.isArray(sub.falliti) ? sub.falliti : [])];
   rep.attese = [...(rep.attese || []), ...(Array.isArray(sub.attese) ? sub.attese : [])];
   rep.atteseOltre30 = (Number(rep.atteseOltre30) || 0) + (Number(sub.atteseOltre30) || 0);
+  rep.blocchiMessaggio = [...(rep.blocchiMessaggio || []), ...(Array.isArray(sub.blocchiMessaggio) ? sub.blocchiMessaggio : [])];
   rep.rewarm = rep.rewarm || rewarmVuoto();
   const suoiRewarm = sub.rewarm && typeof sub.rewarm === 'object' ? sub.rewarm : rewarmVuoto();
   for (const [causa, g] of Object.entries(suoiRewarm.perCausa || {})) sommaCausa(rep.rewarm.perCausa, causa, g || {});
@@ -1569,7 +1582,7 @@ export function riassunto(rep) {
     `durata ${durata}, ${rep.turns} turni (${rep.coldTurns} freddi), modelli: ${rep.models.join(', ') || '(nessuno)'}, sforzo: ${Object.entries(rep.effort || {}).map(([k, n]) => `${k} ${n}`).join(', ') || '(non dichiarato)'}`,
     `token: input ${rep.tokens.input}, cache letta ${rep.tokens.cacheRead}, cache scritta ${rep.tokens.cacheWrite}, output ${rep.tokens.output}`,
     `costo stimato: $${rep.costUsd.toFixed(4)} (listino ${rep.listino || 'non dichiarato'})${rep.orchestrator ? ` + orchestratore $${rep.orchestrator.costUsd.toFixed(4)} (${rep.orchestrator.turns} turni, contesto ${rep.orchestrator.maxContextTokens}, ${rep.orchestrator.rewarmTurns} da riscaldare, fermo ${rep.orchestrator.attesaPrimaS}s${oltreOrch ? `, oltre soglia: ${oltreOrch}` : ''})` : ''} · cache riscaldata ${rep.rewarmTurns} volte${oltre ? ` · richieste oltre la soglia del prompt: ${oltre}` : ''}`,
-    `strumenti: ${rep.tools.total} (timeout ${rep.tools.timeouts}, errori ${rep.tools.errors}, sotto-agenti ${rep.subagents}, il più lungo ${rep.longestToolS}s, attese oltre ${ATTESA_MIN_S} s ${Number(rep.atteseOltre30) || 0}) · sotto-agenti letti: ${Number(rep.subagentRuns) || 0}, il loro costo $${(Number(rep.subagentCostUsd) || 0).toFixed(4)}${rep.notes.length ? ` — note: ${rep.notes.join(' | ')}` : ''}`,
+    `strumenti: ${rep.tools.total} (timeout ${rep.tools.timeouts}, errori ${rep.tools.errors}, sotto-agenti ${rep.subagents}, il più lungo ${rep.longestToolS}s, attese oltre ${ATTESA_MIN_S} s ${Number(rep.atteseOltre30) || 0}${rigaBlocchi(rep.blocchiMessaggio)}) · sotto-agenti letti: ${Number(rep.subagentRuns) || 0}, il loro costo $${(Number(rep.subagentCostUsd) || 0).toFixed(4)}${rep.notes.length ? ` — note: ${rep.notes.join(' | ')}` : ''}`,
     rigaContesto(rep),
   ];
 }
