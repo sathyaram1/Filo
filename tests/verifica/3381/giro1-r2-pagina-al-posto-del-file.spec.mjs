@@ -1,4 +1,4 @@
-// #3381, rilievo 3: un sito che a chi non arriva dalla sua pagina risponde con una pagina (non con un errore): «Riprova»
+// #3381, rilievo 2: un sito che a chi non arriva dalla sua pagina risponde con una pagina (non con un errore): «Riprova»
 // deve portare il file, non salvare quella pagina e dirla «Scaricato».
 import { test, expect } from '../../fixtures/electron.mjs';
 import { readFileSync } from 'node:fs';
