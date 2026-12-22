@@ -2396,6 +2396,7 @@
     listChangedSince,
     listChangedDirect,
     getMany,
+    interiDalMain, cercaNelMain,
     versionsOf,
     idDelNumero, unicoDelNumero,
     submissionCount,
