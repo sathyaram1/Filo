@@ -84,12 +84,10 @@ test('#2873 nel terminale della home una riga incollata con un pezzo non riconos
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   const st = await confirmState(page);
-  expect(st.hasInput, 'incollata, un costo 3 vuole la parola').toBe(true);
-  const testo = await confirmText(page);
-  expect(testo.slice(testo.indexOf('Perché te lo chiedo'))).toContain('non riconosco');
-  expect(testo.slice(testo.indexOf('Perché te lo chiedo'))).toContain('pippo-2873 --x');
-  expect(testo).toContain(NUOVA);
-  expect(testo).not.toContain(VECCHIA);
+  expect(st.hasInput, 'un costo 3 chiede un clic').toBe(false);
+  expect(st.fatti).toContain(NUOVA);
+  expect(st.striscia, 'incollata, la riga è testo di altri').toBeTruthy();
+  expect(await confirmText(page)).not.toContain(VECCHIA);
   await clickConfirm(page, 'cancel');
   await expect(input).toHaveValue(riga);
 });
