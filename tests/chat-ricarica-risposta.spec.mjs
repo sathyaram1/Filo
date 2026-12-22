@@ -147,7 +147,6 @@ const SCHEDA = { id: 't9', titolo: 'Articolo', url: 'https://esempio.it/articolo
 const conSchedaERiferimento = async (page) => {
   await page.locator('#input').fill('confronta ');
   await page.evaluate((s) => {
-    // eslint-disable-next-line no-undef
     Gettoni.aggiungi(s); aggiungiRiferimento({ titolo: 'Appunto', testo: 'il testo dell\'appunto' });
   }, SCHEDA);
   await page.locator('#input').press('Enter');
