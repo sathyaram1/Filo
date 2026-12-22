@@ -73,3 +73,18 @@ export const apriEChiudi = (radice) => async (cartella) => {
     await chiudiApp(app, { tetto: 15_000 });
   }
 };
+
+/** Un modello che `radice` ha già aperto altre volte: il codice compilato dal giro prima c'è, come ogni giorno. Dopo un
+ * aggiornamento non c'è, ed è quello che misurano gli altri scenari. */
+export async function usatoDa(radice, modello, giri = 2) {
+  for (let g = 0; g < giri; g += 1) {
+    const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: radice, env: { ...process.env, FILO_USER_DATA: modello, NODE_ENV: 'test' } });
+    try {
+      await primaFinestra(app);
+      await schedeCaricate(app);
+      // La copia compilata si scrive 5 s dopo che l'avvio è pronto (src/main/cacheCodice.js).
+      await pausa(7000);
+    } finally { await chiudiApp(app, { tetto: 15_000 }); }
+  }
+  return modello;
+}

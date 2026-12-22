@@ -19,7 +19,7 @@ function ripetizione(over = {}, k = 0) {
   return {
     richieste: 40, byteScript: 600_000, byteCss: 120_000, messaggi: 30, nodi: 1500, layout: r(20, 0.02), stili: r(40, 0.02),
     lunghe: 0, tempoMs: r(500, 0.01), scriptMs: r(200, 0.01), mainCpuMs: r(300, 0.01), heapPagineKB: r(30_000, 0.002),
-    heapMainKB: r(40_000, 0.002), memoriaKB: r(900_000, 0.003), processi: 9, ...over,
+    heapMainKB: r(40_000, 0.002), memoriaKB: r(900_000, 0.003), memoriaPrivataKB: r(400_000, 0.003), processi: 9, ...over,
   };
 }
 const passata = (n, over, offset = 0) => Array.from({ length: n }, (_, i) => ripetizione(typeof over === 'function' ? over(i) : over, i + offset));
