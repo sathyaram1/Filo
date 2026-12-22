@@ -1,6 +1,6 @@
-// #2873 — un comando che Filo non riconosce, in un compito che ha letto cose di altri, chiede la parola «conferma»: il
-// riquadro dice quale pezzo non riconosce e non promette che l'azione non si disfa. Un comando distruttivo riconosciuto
-// tiene la frase di sempre. Modello finto, livello Normale, ricerca finta per sporcare il compito.
+// #2873 — un comando che Filo non riconosce, in un compito che ha letto cose di altri, chiede un clic (D-122): il
+// riquadro dice quale pezzo non riconosce, non promette che l'azione non si disfa e nomina la lettura. Uno riconosciuto
+// dice cosa fa. Modello finto, livello Normale, ricerca finta per sporcare il compito.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { join } from 'node:path';
