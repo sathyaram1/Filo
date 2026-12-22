@@ -112,6 +112,34 @@ test('il giro dal vivo aggiorna la stessa copia: dopo, l\'apertura non riapre la
   assert.equal(out[2].status, 'working');
 });
 
+test('#3413: il giro scrive le sole righe cambiate, non la copia intera; la copia di una versione prima si converte', async () => {
+  const { pub, priv } = chiavi();
+  const cifra = sigillatore(pub);
+  const lista = righe(120, cifra);
+  const { d, deps } = disco();
+  // Il file di prima di #3413: un JSON solo.
+  const fatto = CG.creaChiaro({});
+  const chiare = await fatto.decifra(lista, { chi: 'o@x', campi: CAMPI, priv });
+  const vecchie = Object.fromEntries(chiare.map((r) => [r._id, { u: r._updateTime, p: {
+    status: 'revision_capability    ', text: r.text, pipeline: JSON.stringify(r.pipeline), priority: String(r.priority),
+  } }]));
+  writeFileSync(d.file.file, JSON.stringify({ v: 1, chi: 'o@x', campi: CAMPI.join(','), impronta: CG.improntaDi(priv), righe: vecchie }));
+  const chiaro = CG.creaChiaro(deps);
+  assert.deepEqual(await chiaro.decifra(lista, { chi: 'o@x', campi: CAMPI, priv }), chiare);
+  assert.equal(chiaro.aperteInTutto(), 0, 'dopo l\'aggiornamento le buste non si riaprono');
+  await chiaro.scritto();
+
+  const intero = d.file.byte();
+  const vive = lista.slice(0, 5).map((r) => ({ ...r, _updateTime: '2026-12-11T12:00:00.000000Z', text: cifra('nuovo testo') }));
+  await chiaro.decifra(vive, { chi: 'o@x', campi: CAMPI, priv });
+  await chiaro.scritto();
+  assert.ok(d.file.byte() - intero < 2500, `cinque righe hanno scritto ${d.file.byte() - intero} byte su ${intero}`);
+  const riavviato = CG.creaChiaro(deps);
+  const [riletta] = await riavviato.decifra(vive, { chi: 'o@x', campi: CAMPI, priv });
+  assert.equal(riavviato.aperteUltima(), 0);
+  assert.equal(riletta.text, 'nuovo testo');
+});
+
 test('le righe arrivate da una pagina (`ricorda: false`) leggono la copia ma non la scrivono: una busta forgiata non resta', async () => {
   const { pub, priv } = chiavi();
   const cifra = sigillatore(pub);
