@@ -229,11 +229,13 @@ function dispatchOra(command, window) {
     }
     // Una pagina filo:// non va salvata né chiusa, come la sua voce del menu che lì non compare; il tasto non resta
     // muto (#1283). La pagina d'errore non è interna: salva il sito che non si è caricato.
-    if (isInternalTab(active)) {
+    // Un file del computer nemmeno: la lista non lo riaprirebbe (#2371.1).
+    const perche = nonSalvabile(active);
+    if (perche) {
       Strade.misura('aVuoto', command, 'pagina_interna', { incognito: !!win._filoIncognito });
       try {
         win.webContents.send('shell:toast', {
-          text: globalThis.SN_I18N.t('toast_save_internal'),
+          text: globalThis.SN_I18N.t(perche === 'interna' ? 'toast_save_internal' : 'toast_save_not_web'),
           opts: { durationSec: 4, unica: 'salva-pagina-interna', tipo: 'salva_pagina_interna' },
         });
       } catch (_) {}
