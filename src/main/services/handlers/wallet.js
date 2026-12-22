@@ -34,8 +34,7 @@ module.exports = function register(on, ctx) {
     } catch (_) { /* la home resta com'è: non è un motivo per fallire un riscatto */ }
   }
 
-  // Ultimi parametri del server: servono a scalare i crediti nelle righe del registro e a
-  // comporre i messaggi.
+  // L'ultimo stato letto dal server.
   let lastServer = null;
 
   // `asOwner`: le funzioni riservate vogliono il token Google, dov'è l'email in allowlist;
