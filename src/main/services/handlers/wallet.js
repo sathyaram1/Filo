@@ -377,7 +377,7 @@ module.exports = function register(on, ctx) {
     letturaValida = letturePartite;
     try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
     rinfrescaHome();
-    return { ok: true, righeTolte, state: await readState() };
+    return { ok: true, state: await readState() };
   }));
 
   // L'identità dell'installazione che non si crea è un problema diverso da «il server non
