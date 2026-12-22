@@ -12,7 +12,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
   const misura = (...a) => { try { require('./contatoriServizio').misura(...a); } catch (_) {} };
   const getRaw = async (k, d) => { try { return await globalThis.SN_STORAGE.getRaw(k, d); } catch (_) { return d; } };
   const setRaw = async (k, v) => { try { await globalThis.SN_STORAGE.setRaw(k, v); } catch (_) {} };
-  const cambiato = () => { try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {} };
+  const cambiato = () => { try { broadcastToFiloPages({ type: MSG.USO_CAMBIATO }); } catch (_) {} };
 
   // Nelle prove l'app non chiede posti al server vero: solo chi finge il server accende l'ingresso libero.
   const attivo = () => process.env.NODE_ENV !== 'test' || process.env.FILO_TEST_INGRESSO_LIBERO === '1';
@@ -52,7 +52,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
   async function setNotice(kind, text) {
     const rec = { kind, text: String(text || ''), at: new Date().toISOString(), seenHome: false, seenCredits: false };
     await inFilaAvviso(() => Disco.runNormale(() => setRaw(NOTICE_KEY, rec)));
-    try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED, walletNotice: { kind: rec.kind, text: rec.text } }); } catch (_) {}
+    try { broadcastToFiloPages({ type: MSG.USO_CAMBIATO, walletNotice: { kind: rec.kind, text: rec.text } }); } catch (_) {}
     return rec;
   }
   // Sparisce quando l'hanno visto tutte e due le superfici, e comunque dopo una settimana.
