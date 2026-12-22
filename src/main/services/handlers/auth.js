@@ -1144,8 +1144,20 @@ module.exports = function register(on, ctx) {
   const fileGestione = (nome) => {
     try { return require('node:path').join(require('electron').app.getPath('userData'), nome); } catch (_) { return ''; }
   };
-  const discoDi = (nome, daVecchio = ListaGestione.daVecchio) => (
-    require('../copiaRighe').creaCopiaRighe({ percorso: () => fileGestione(nome), daVecchio }));
+  const { creaCopiaRighe, fetta } = require('../copiaRighe');
+  const copieGestione = [];
+  const discoDi = (nome, daVecchio = ListaGestione.daVecchio) => {
+    const c = creaCopiaRighe({ percorso: () => fileGestione(nome), daVecchio });
+    copieGestione.push(c);
+    return c;
+  };
+  // Le copie si leggono mentre la pagina della Gestione si carica (#3413): quando chiede la lista sono già in memoria.
+  require('electron').app.on('web-contents-created', (_e, wc) => {
+    wc.on('did-start-navigation', (d) => {
+      if (!d.isMainFrame || d.isSameDocument || !/^filo:\/\/manage\//i.test(d.url)) return;
+      copieGestione.reduce((p, c) => p.then(() => c.scalda()), Promise.resolve()).catch(() => {});
+    });
+  });
   const schedeInMano = ListaGestione.creaSchede({
     leggiTutte: async () => {
       const FB = FEEDBACK();
