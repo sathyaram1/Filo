@@ -1019,7 +1019,6 @@ if (ACCANTO) avviaAccanto();
       if (!shown) await maybeShowFeedbackRewards();
     } catch (_) {}
   });
-  inCodaPopup(chiediAllarmeOwner);
 })();
 
 // Hook per i test Playwright: rende azioni come farebbe una bolla di chat, senza l'LLM.
