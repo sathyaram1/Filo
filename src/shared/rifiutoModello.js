@@ -36,7 +36,7 @@
 
   // Un testo senza il segno resta identico: le posizioni di fonti e immagini contano i caratteri.
   function nascondi(testo) {
-    const t = String(testo == null ? '' : testo);
+    const t = senzaSegnoAMeta(String(testo == null ? '' : testo));
     if (!UN_SEGNO.test(t)) return t;
     return t.replace(SEGNO, ' ').replace(/[ \t]+(\n|$)/g, '$1').replace(/^[ \t]+/, '').replace(/\s+$/, '');
   }
