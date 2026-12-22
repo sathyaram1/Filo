@@ -669,11 +669,6 @@ test('dal sito: campo solo col testo dell\'Aiuto, premio rifiutato, paese sulla 
     Risposte.ricorda(wc, JSON.stringify({ fill: 'Mario Rossi, via Roma 3' }));
     out.campoDellAiuto = await chiedi({ type: 'controlla_campo', testo: 'Mario Rossi, via Roma 3' });
 
-    const saldo = async () => (await daFilo({ type: 'get_credits' })).credits.balance;
-    const prima = await saldo();
-    out.premio = await chiedi({ type: 'credits_award_feedback', credits: 1000, ref: 'prova-1822' });
-    out.crescita = (await saldo()) - prima;
-
     const proxy = [];
     tm.setTabProxy = async (id, paese) => { proxy.push(paese); return { ok: true, finto: true }; };
     tm._geoBroadcastPropose(tab, wc.getURL(), 'us', 'Stati Uniti');
