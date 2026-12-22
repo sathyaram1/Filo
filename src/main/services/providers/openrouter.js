@@ -67,7 +67,7 @@
   // la rifà con la stessa chiave a N prima di qualunque ripiego: il credito regge una risposta normale (#1302.2).
   async function fetchWithKey(url, apiKey, makeInit, { ripiegoAmmesso = null, model = '', providerRouting = null, tettoPagabile = false, tettoChiesto = null } = {}) {
     const startSource = await keySourceOf(apiKey);
-    if (PAGA_FILO.has(startSource) && !(await ammessoCoiCrediti(model, providerRouting))) throw erroreCrediti(model);
+    if (PAGA_FILO.has(startSource) && !(await ammessoDallaPolitica(model, providerRouting))) throw erroreFuoriPolitica(model);
     let tettoSceso = null;
     let keyUsed = apiKey;
     // Un 401 sulla chiave personale: è stata spenta mentre Filo stava fermo. Chi tiene le chiavi ne chiede una nuova e
