@@ -1980,7 +1980,9 @@ function toolResultText({ action, res, rendered }, giro = null) {
 //
 // Deterministico di proposito: il prompt chiede al modello di farlo da sé, ma un
 // invariante come questo non può dipendere dall'umore di un LLM.
-async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory, citaRisposta = true }) {
+// `segnale`: se l'utente aveva chiesto la cosa o ne ragionava, detto dal modello (SN_RIFIUTO_MODELLO.richiesta); senza
+// il segno decidono le regole di autoFeedback.js.
+async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, segnale = '', threadHistory, citaRisposta = true }) {
   try {
     const AF = globalThis.SN_AUTO_FEEDBACK;
     if (!AF || typeof AF.composeProposal !== 'function') return null;
