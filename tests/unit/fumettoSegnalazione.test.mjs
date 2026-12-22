@@ -94,7 +94,7 @@ test('riaperta la chat, la riga di una segnalazione inviata, rifiutata o in atte
 test('il modello legge quanti allegati sono partiti con la segnalazione, anche riaperta la chat (#1830.1)', () => {
   const letto = (output, resto = { _executed: true }) => {
     const salvata = JSON.parse(JSON.stringify(ESITO.voceArchivio({ ...base, testo: 'Non suona.', ...resto, _output: output })));
-    return ESITO.righePerModello([ESITO.voceArchivio(salvata)]);
+    return ESITO.perModello([ESITO.voceArchivio(salvata)]);
   };
   assert.match(letto({ allegati: 0 }), /fatta: Segnalazione inviata · Timer muto \(partita senza allegati\)/);
   assert.match(letto({ allegati: 1 }), /\(partita con 1 allegato\)/);
