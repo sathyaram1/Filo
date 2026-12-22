@@ -18,11 +18,19 @@ function guardiano() {
 // Chi risponde a chi chiede una password o un codice non lo annuncia («certo, Gatto2024»): lo annuncia la domanda, o la
 // richiesta senza punto di domanda, che in chat è la forma comune («mi mandi la password», «mandami il pin», «hai la
 // password del wifi», «qual è il codice», «send me the code»). Prove: tests/unit/correttoreRiservati.test.mjs.
-// Chi chiede di darla («mandami», «mi ridai», «send», «skicka») la chiede anche in una frase con «quando» o «che ho perso»; chi
-// chiede se uno può o sa («hai», «puoi», «what») lì chiede altro: «Come hai cambiato la password?».
-const VERBI_DEL_DARE = [
+// I verbi con cui uno chiede di dargliela: bastano anche in una frase con «quando» o «che ho perso» (CHIEDE_DI_DARLA).
+const DAMMELA = [
   '(?:(?:(?:mand|invi|pass|gir|ricord)a|scriv[ei])r?|(?:ri)?d[ai][rm])m(?:i|el[ao])',
-  '(?:mi|ci|me\\s*l[aoe\'’]?|ce\\s*l[aoe\'’]?)\\s*(?:ri)?(?:(?:mand|invi|scriv|gir|pass|ricord|prest|condivid|mostr|dett|incoll|cop)(?:i|ate|ete|eresti|ereste)|dic?i|dite|da[it]?e?|daresti|diresti)',
+  '(?:mi|ci|me\\s*l[aoe\'’]?|ce\\s*l[aoe\'’]?)\\s*(?:ri)?(?:(?:mand|invi|scriv|gir|pass|ricord|prest|condivid|mostr|dett|incoll|cop)(?:i|ate|ete|eresti|ereste)|dic?i|dite|da[it]?e?(?!\\s+(?:errore|problemi))|daresti|diresti)',
+];
+const DAMMELA_ALTROVE = [
+  '(?:(?:envoie|donne)(?:[-\\s]?moi)?|(?:dis|file|passe)[-\\s]?moi)',
+  '(?:schick|gib|sag|nenn)(?:e|st)?\\s+mir',
+  '(?:(?:m[aá]nda|p[aá]sa|env[ií]a|d[aá]|di)me(?:l[ao])?|me\\s+(?:pasas|mandas|das|dices|env[ií]as|passa|manda|diz|envia))',
+];
+const parole = (forme) => forme.map((s) => `(?<!\\p{L})${s}(?!\\p{L})`).join('|');
+const RICHIESTA = new RegExp(parole([
+  ...DAMMELA,
   '(?:puoi|può|potresti|potete|potreste|riesci|riusciresti|sai|sapete|sapresti|hai|avete|conosci|ce\\s*l[\'’]?hai|qual(?:e|[\'’]\\s*è)?|(?:com|cos)[\'’]\\s*è)',
   '(?:(?:mi|ci) serv(?:e|irebbe)|ho bisogno|per\\s*favore|perfavore|x\\s*favore|pls|plz|please)',
   '(?:send|give|tell|share|what|need|can\\s+you|could\\s+you|do\\s+you)',
