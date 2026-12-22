@@ -73,8 +73,9 @@
     for (let d = 0; d <= 8; d++) {
       const g = new Date(Date.UTC(oggi.anno, oggi.mese - 1, oggi.giorno + d));
       if (!v.cadenza.giorni.includes(g.getUTCDay())) continue;
-      const ms = daOraRoma(g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate(), hh, mm);
-      if (ms > da) return ms;
+      // Il minimo e non la prima: quando l'ora salta, 02:30 cade dopo 03:00.
+      const dopo = ore.map(([hh, mm]) => daOraRoma(g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate(), hh, mm)).filter((ms) => ms > da);
+      if (dopo.length) return Math.min(...dopo);
     }
     return 0;
   }
