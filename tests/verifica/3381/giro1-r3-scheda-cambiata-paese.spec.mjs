@@ -1,4 +1,4 @@
-// #3381, rilievo 4: la scheda passa a un altro paese dopo lo scaricamento: il file si rifà dal paese scritto sulla riga.
+// #3381, rilievo 3: la scheda passa a un altro paese dopo lo scaricamento: il file si rifà dal paese scritto sulla riga.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { sitoOccupato, proxyConPassword, riga, impostaFornitore, conLaScheda, dallaFrancia, riprova } from './aiuti.mjs';
 
