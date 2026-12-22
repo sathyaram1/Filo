@@ -1,7 +1,6 @@
 // Il proxy per scheda e le regole per dominio.
 // Metodi nati da tabs.js: TabManager li aggancia al suo prototipo, `this` è il gestore delle schede.
 
-const { WebContentsView, Menu, MenuItem, session, shell, BrowserWindow, screen, webFrameMain, webContents } = require('electron');
 const Cookies = require('../services/cookies');
 const Sito = require('../../shared/stessoSito');
 const ProxyTab = require('../services/proxyTab');
