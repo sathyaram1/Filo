@@ -212,6 +212,55 @@ test.describe('utente già accolto', () => {
     for (const fatto of ['geometra', 'Pepe', 'risposte brevi', 'Lisbona']) expect(dopo, fatto).toContain(fatto);
   });
 
+  // #2536.2 — chiusa la porta della memoria, «geometra» arrivava dalla chat di prima («Bene Luca, geometra»), e lo stesso
+  // dal diario e dai suggerimenti della home.
+  test('nell’intervista rifatta il modello non vede le chat di prima, il diario né i suggerimenti; la chat della carbonara sì, prima e dopo', async ({ app, shell, openTab }) => {
+    test.setTimeout(150_000);
+    const page = await pronta(app, shell);
+    await queueChat(app, { text: 'Ecco la formula, breve come piace a te.', actions: [] });
+    await scrivi(page, 'sono geometra, mi serve una formula excel per i metri quadri dei vani di un computo');
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco la formula' })).toBeVisible({ timeout: 30_000 });
+    // Quel pezzo diventa una riga del diario; quello che si scrive dopo resta nel tratto.
+    const compattato = await app.evaluate(async () => {
+      const C = globalThis.SN_COMPATTAZIONE;
+      C.imposta({ chiama: async () => JSON.stringify({ ore: ['Luca lavora in uno studio tecnico'], memorie: [] }) });
+      const r = await C.compatta({ incognito: false, forza: true, grezzo: { ore: 0, turni: 0 } });
+      await globalThis.SN_FILO_MEMORY.setDashboardCache({ message: 'Ciao', suggestions: [{ icon: '·', text: 'Riapri il preventivo Rossi', importance: 3 }] });
+      return r.fatto;
+    });
+    expect(compattato).toBe(true);
+    await queueChat(app, { text: 'Un vano è una stanza con finestra.', actions: [] });
+    await scrivi(page, 'per il catasto cosa conta come vano?');
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Un vano è' })).toBeVisible({ timeout: 30_000 });
+    const ultimo = () => app.evaluate(() => globalThis.__chatPrompts[globalThis.__chatPrompts.length - 1]);
+    const fuori = await ultimo();
+    for (const fatto of ['studio tecnico', 'preventivo Rossi', 'catasto']) expect(fuori, `${fatto}: fuori dall’intervista c’è`).toContain(fatto);
+
+    const intervista = await intervistaRifattaAltrove(app, shell, openTab);
+    await queueChat(app, { text: 'Piacere Luca. Come vuoi che ti scriva?', actions: [] });
+    await scrivi(intervista, 'mi chiamo luca, uso il pc x lavoro sopratutto mail e excel');
+    await expect(intervista.locator('.dash-bubble-filo', { hasText: 'Piacere Luca' })).toBeVisible({ timeout: 30_000 });
+    const primo = await ultimo();
+    await queueChat(app, { text: 'Va bene, ti do del tu.', actions: [] });
+    await scrivi(intervista, 'dammi del tu ovvio');
+    await expect(intervista.locator('.dash-bubble-filo', { hasText: 'ti do del tu' })).toBeVisible({ timeout: 30_000 });
+    const secondo = await ultimo();
+    for (const prompt of [primo, secondo]) {
+      expect(prompt).toContain('DA SCOPRIRE');
+      expect(prompt).toContain('mi chiamo luca');
+      for (const fatto of ['geometra', 'studio tecnico', 'come piace a te', 'catasto', 'preventivo Rossi']) expect(prompt, fatto).not.toContain(fatto);
+    }
+    expect(secondo, 'la sua conversazione c’è').toContain('Come vuoi che ti scriva?');
+
+    await shell.locator('.tab').first().click();
+    await queueChat(app, { text: 'Il bagno no.', actions: [] });
+    await scrivi(page, 'e il bagno?');
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Il bagno no' })).toBeVisible({ timeout: 30_000 });
+    const dopo = await ultimo();
+    expect(dopo).not.toContain('DA SCOPRIRE');
+    for (const fatto of ['studio tecnico', 'catasto', 'mi chiamo luca']) expect(dopo, fatto).toContain(fatto);
+  });
+
   // #2536.1 — con la memoria fuori dal CONTESTO il modello la prendeva per vuota: «di te non so niente», «niente da
   // togliere», e la riga chiesta da togliere restava.
   test('nell’intervista rifatta la memoria si legge quando la chiede l’utente, e una riga si toglie', async ({ app, shell, openTab }) => {
