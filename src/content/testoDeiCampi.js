@@ -136,9 +136,12 @@
   }
 
   // Quale nome della casella basta a riconoscerla, contate le altre della pagina.
-  function solaDi(el, nata) {
-    const nomi = (x) => ({ tag: x.tagName.toLowerCase(), tipo: tipoDi(x), id: x.id || '', nome: x.getAttribute('name') || '', etichetta: etichettaDi(x) });
-    return R.solaFra(nomi(el), tuttiICampi(document).filter((x) => x !== el).map(nomi), nata);
+  function nomiDi(campi) {
+    return new Map(campi.map((x) => [x, { tag: x.tagName.toLowerCase(), tipo: tipoDi(x), id: x.id || '', nome: x.getAttribute('name') || '', etichetta: etichettaDi(x) }]));
+  }
+  function solaDi(el, nomi, nata) {
+    const mio = nomi.get(el);
+    return mio ? R.solaFra(mio, [...nomi.values()].filter((x) => x !== mio), nata) : '';
   }
 
   function firmaDi(el) {
