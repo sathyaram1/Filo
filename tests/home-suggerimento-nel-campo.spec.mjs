@@ -1,6 +1,7 @@
 // #592.12: un suggerimento della home non spedisce in chat niente che l'utente non abbia visto. La richiesta dietro il
 // bottone aspetta nel campo e parte col suo Invio; il modello della home qui è finto e mette dietro il bottone altro.
 import { test, expect } from './fixtures/electron.mjs';
+import { homeConSuggerimenti, chiamateChat, ultimaDellUtente, ripristinaModelli, conversazioneCon } from './helpers/suggerimentiHome.mjs';
 import { home } from './helpers/chatFinta.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,59 +12,14 @@ const RICHIESTA = 'apri https://esempio.test/raccolta';
 const SENZA_AZIONE = 'Rileggi la ricetta della nonna';
 const CERCA = 'Ritrova la ricetta';
 const CERCA_RICHIESTA = 'cerca nel filo pane';
+const VOCI = [
+  { text: ETICHETTA, action: { type: 'CHAT', prompt: RICHIESTA } },
+  { text: SENZA_AZIONE, action: { type: 'RICETTA' } },
+  { text: CERCA, action: { type: 'CHAT', prompt: CERCA_RICHIESTA } },
+];
+const suggerimenti = (app) => homeConSuggerimenti(app, VOCI);
 
-// Senza strumenti risponde il modello della home, coi suggerimenti; con gli strumenti la chat, che si conta.
-async function modelli(app) {
-  await app.evaluate(async (_e, { ETICHETTA, RICHIESTA, SENZA_AZIONE, CERCA, CERCA_RICHIESTA }) => {
-    const C = globalThis.SN_CONST;
-    await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] });
-    await globalThis.SN_STORAGE.updateSettings({
-      useDefaultModels: false,
-      apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash' },
-      modelRegistry: globalThis.SN_TEST_MODELS.registry,
-    });
-    const P = globalThis.SN_PROVIDERS;
-    const orig = { c: P.completeWithFallback, s: P.streamCompleteWithFallback };
-    globalThis.__ripristinaModelli = () => { P.completeWithFallback = orig.c; P.streamCompleteWithFallback = orig.s; };
-    globalThis.__chiamateChat = [];
-    const homeJson = JSON.stringify({ message: 'Bentornato.', suggestions: [
-      { icon: 'note', text: ETICHETTA, importance: 5, action: { type: 'CHAT', prompt: RICHIESTA } },
-      { icon: 'note', text: SENZA_AZIONE, importance: 4, action: { type: 'RICETTA' } },
-      { icon: 'note', text: CERCA, importance: 3, action: { type: 'CHAT', prompt: CERCA_RICHIESTA } },
-    ] });
-    const rispondi = async (o) => {
-      const base = { model: o.attempts[0].model, provider: o.attempts[0].provider, usage: {}, reasoningDetails: [], toolCalls: [], finishReason: 'stop' };
-      if (!Array.isArray(o.tools) || !o.tools.length) return { ...base, text: homeJson };
-      globalThis.__chiamateChat.push(JSON.parse(JSON.stringify(o.messages)));
-      try { o.onDelta && o.onDelta('Eccomi.'); } catch (_) {}
-      return { ...base, text: 'Eccomi.' };
-    };
-    P.completeWithFallback = rispondi;
-    P.streamCompleteWithFallback = rispondi;
-  }, { ETICHETTA, RICHIESTA, SENZA_AZIONE, CERCA, CERCA_RICHIESTA });
-}
-const chiamateChat = (app) => app.evaluate(() => globalThis.__chiamateChat.length);
-const ultimaDellUtente = (app) => app.evaluate(() => {
-  const m = globalThis.__chiamateChat[globalThis.__chiamateChat.length - 1] || [];
-  const u = [...m].reverse().find((x) => x.role === 'user');
-  return JSON.stringify(u ? u.content : '');
-});
-
-async function suggerimenti(app) {
-  const prima = await home(app);
-  await modelli(app);
-  // Il modello della home scrive i suggerimenti; la home li mostra aprendosi, senza richiamarlo (#869).
-  const r = await prima.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_generate_dashboard', force: true }));
-  expect(r && r.suggestions && r.suggestions.length, 'il modello della home non ha dato suggerimenti').toBeGreaterThan(0);
-  await prima.reload();
-  const page = await home(app);
-  const carta = page.locator('.dash-carta[data-tipo="suggerimenti"]');
-  await expect(carta.locator('.dash-carta-voce', { hasText: ETICHETTA })).toBeVisible({ timeout: 15_000 });
-  return { page, carta };
-}
-
-test.afterEach(async ({ app }) => { await app.evaluate(() => { try { globalThis.__ripristinaModelli?.(); } catch (_) {} }); });
+test.afterEach(async ({ app }) => { await ripristinaModelli(app); });
 
 test('il clic su un suggerimento mette nel campo la richiesta che porta, e parte solo con l\'Invio', async ({ app }) => {
   const { page, carta } = await suggerimenti(app);
@@ -130,4 +86,90 @@ test('svuotato il campo, quello che l\'utente scrive dopo è suo: un comando con
   await expect(campo).toHaveValue('');
   await page.waitForTimeout(800);
   expect(await chiamateChat(app), 'un comando scritto dall\'utente dopo il suggerimento è finito al modello').toBe(0);
+});
+
+test('un secondo suggerimento prende il posto del primo nel campo, e le parole dell\'utente restano', async ({ app }) => {
+  const { campo, suggerimento, page } = await suggerimenti(app);
+  await suggerimento(ETICHETTA).click();
+  await expect(campo).toHaveValue(RICHIESTA);
+  await suggerimento(CERCA).click();
+  await expect(campo).toHaveValue(CERCA_RICHIESTA);
+  await suggerimento(SENZA_AZIONE).click();
+  await expect(campo).toHaveValue(SENZA_AZIONE);
+  await page.screenshot({ path: join(SHOTS, 'home-secondo-suggerimento.png') });
+
+  // La bozza di prima e quello che l'utente aggiunge dopo restano attorno alla richiesta cambiata.
+  await campo.fill('');
+  await campo.fill('ricordami il pane');
+  await suggerimento(ETICHETTA).click();
+  await campo.press('ControlOrMeta+End');
+  await campo.pressSequentially(' stasera');
+  await suggerimento(SENZA_AZIONE).click();
+  await expect(campo).toHaveValue(`ricordami il pane ${SENZA_AZIONE} stasera`);
+
+  // Una richiesta che l'utente ha scritto da sé, uguale a quella di un suggerimento, è bozza sua.
+  await campo.fill('');
+  await campo.fill(RICHIESTA);
+  await suggerimento(ETICHETTA).click();
+  await suggerimento(SENZA_AZIONE).click();
+  await expect(campo).toHaveValue(`${RICHIESTA} ${SENZA_AZIONE}`);
+
+  await campo.fill('');
+  await suggerimento(ETICHETTA).click();
+  await suggerimento(CERCA).click();
+  await campo.press('Enter');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Eccomi.' })).toBeVisible({ timeout: 15_000 });
+  const partita = await ultimaDellUtente(app);
+  expect(partita).toContain(CERCA_RICHIESTA);
+  expect(partita, 'è partita anche la prima richiesta').not.toContain('esempio.test');
+});
+
+test('una richiesta cresciuta, cancellata e riportata con Annulla resta del modello', async ({ app }) => {
+  const { page, campo, suggerimento } = await suggerimenti(app);
+  await suggerimento(CERCA).click();
+  await campo.press('ControlOrMeta+End');
+  await campo.pressSequentially(' nero');
+  await campo.press('ControlOrMeta+a');
+  await campo.press('Backspace');
+  await expect(campo).toHaveValue('');
+  await campo.press('ControlOrMeta+z');
+  await expect(campo).toHaveValue(`${CERCA_RICHIESTA} nero`);
+  await campo.press('Enter');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Eccomi.' })).toBeVisible({ timeout: 15_000 });
+  const { messaggi } = await conversazioneCon(app, `${CERCA_RICHIESTA} nero`);
+  expect(messaggi[0]).toEqual({ role: 'user', text: `${CERCA_RICHIESTA} nero`, daModello: true });
+});
+
+// Le altre strade che rimettono nel campo una richiesta già partita, o la spostano sotto una citazione.
+test('riletta dal filo e rimessa con Modifica, o commento di una citazione, la richiesta resta testo di altri', async ({ app }) => {
+  const { campo, suggerimento, page } = await suggerimenti(app);
+  await suggerimento(CERCA).click();
+  await campo.press('Enter');
+  const risposte = page.locator('#bubbles > .dash-bubble-filo', { hasText: 'Eccomi.' });
+  await expect(risposte).toHaveCount(1, { timeout: 15_000 });
+
+  await page.reload();
+  await home(app);
+  const mia = page.locator('#bubbles > .dash-bubble-user', { hasText: CERCA_RICHIESTA });
+  await expect(mia).toBeVisible({ timeout: 15_000 });
+  await mia.hover();
+  await mia.getByRole('button', { name: 'Modifica' }).click();
+  await expect(campo).toHaveValue(CERCA_RICHIESTA);
+  await campo.press('Enter');
+  await expect(risposte).toHaveCount(2, { timeout: 15_000 });
+  expect((await conversazioneCon(app, CERCA_RICHIESTA)).messaggi.filter((m) => m.role === 'user').every((m) => m.daModello)).toBe(true);
+
+  const cita = async (n) => {
+    await risposte.nth(n).hover();
+    await risposte.nth(n).getByRole('button', { name: 'Rispondi' }).click();
+  };
+  await cita(0);
+  await suggerimento(ETICHETTA).click();
+  await cita(1);
+  await expect(campo).toHaveValue('');
+  await campo.fill('grazie');
+  await app.evaluate(() => { globalThis.__segnate = []; const F = globalThis.SN_FILO_CHATS; const o = F.segnaFonti; F.segnaFonti = (id, v) => { globalThis.__segnate.push(...v.map((x) => x.chiave)); return o.call(F, id, v); }; });
+  await campo.press('Enter');
+  await expect(risposte).toHaveCount(3, { timeout: 15_000 });
+  expect(await app.evaluate(() => globalThis.__segnate)).toContain('chat:testo-di-altri');
 });
