@@ -364,7 +364,6 @@ async function nonPartonoSubito(registry) {
 }
 const LISTINO_IN_RITARDO = 'Il listino di OpenRouter non è arrivato in tempo: Filo non stima il costo senza. Lo trovi in Opzioni, accanto al modello.';
 
-// «Circa 133 crediti per messaggio. Con questo modello i tuoi 4.300 crediti bastano per circa 32 messaggi.»
 // Frase del popup: il nome scelto dal modello sta solo nel riquadro sopra, qui il modello si chiama per posto (#592.21).
 const ORDINALI = ['primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto', 'settimo', 'ottavo', 'nono', 'decimo'];
 // `soloAvvisi`: le cifre le ha già dette il confronto col modello di adesso.
