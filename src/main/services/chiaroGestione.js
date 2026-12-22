@@ -46,9 +46,21 @@ async function aPezzi(buste, priv, avanzamento) {
   return out;
 }
 
-/** (buste, priv, { thread, avanzamento(n) }) → [chiaro | { errore }], nello stesso ordine. */
-function apriTutte(buste, priv, { thread = false, avanzamento = () => {} } = {}) {
-  if (!thread) return Promise.resolve(apriQui(buste, priv));
+/** (buste, priv, { thread, avanzamento(n) }) → [chiaro | { errore }], nello stesso ordine; `n` quante sono aperte. */
+async function apriTutte(buste, priv, { thread = false, avanzamento = () => {} } = {}) {
+  if (!thread) return apriQui(buste, priv);
+  // Un processore resta al main e alla pagina. Una parte piccola non ripaga l'avvio del suo thread.
+  const quanti = Math.max(1, Math.min(THREAD_MAX, require('node:os').availableParallelism() - 1, Math.ceil(buste.length / BUSTE_PER_THREAD)));
+  const lunga = Math.ceil(buste.length / quanti);
+  const fatte = new Array(quanti).fill(0);
+  const parti = await Promise.all(fatte.map((_, k) => nelThread(buste.slice(k * lunga, (k + 1) * lunga), priv, (n) => {
+    fatte[k] = n;
+    avanzamento(fatte.reduce((a, b) => a + b, 0));
+  })));
+  return parti.flat();
+}
+
+function nelThread(buste, priv, avanzamento) {
   return new Promise((resolve) => {
     let finito = false;
     const ripiega = () => { if (!finito) { finito = true; resolve(aPezzi(buste, priv, avanzamento)); } };
