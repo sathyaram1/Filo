@@ -95,7 +95,7 @@
     if (giorni.length === 1) return `${giorni[0] === 0 ? 'la' : 'il'} ${GIORNI[giorni[0]]} alle ${ora}`;
     // La settimana dell'owner parte dal lunedì: la domenica va in fondo all'elenco.
     const ordinati = giorni.filter((g) => g !== 0).concat(giorni.includes(0) ? [0] : []);
-    return `${elencoGiorni(ordinati)} alle ${ora}`;
+    return `${elenco(ordinati.map((g) => GIORNI[g]))} alle ${ora}`;
   }
 
   /** «lun 26/10 06:00» in ora italiana, per la scheda. */
