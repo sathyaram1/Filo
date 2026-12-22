@@ -5,7 +5,6 @@
   'use strict';
 
   const SOGLIA_LIMITI = Object.freeze([150, 1500]);
-  const SOGLIA_DI_SERIE = 400;
   // Un tocco tenuto più a lungo di così non è un tocco: è un Ctrl lasciato andare senza usarlo.
   const TENUTA_MIN_MS = 500;
 
