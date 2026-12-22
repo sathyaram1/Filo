@@ -181,6 +181,6 @@
 
   global.SN_RICORRENTI = Object.freeze({
     TZ, GIORNI, TETTI, ORA_RE, TETTO_COSTO,
-    partiRoma, daOraRoma, validaCadenza, prossimaIl, cadenzaTesto, quandoTesto, validaCampi, validaTetto, corseValide, tettoAutomatico, tettoDi,
+    partiRoma, daOraRoma, oreDi, validaCadenza, prossimaIl, cadenzaTesto, quandoTesto, validaCampi, validaTetto, corseValide, tettoAutomatico, tettoDi,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
