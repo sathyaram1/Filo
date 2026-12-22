@@ -34,7 +34,7 @@ function scriviStima(button, testo, spiegazione) {
 }
 
 // Il costo dal listino di Filo, il tempo dalle tue partite; un numero che non si conosce resta un trattino, e
-// l'hover dice perché. Un modello che i crediti non pagano resta, spento, col motivo.
+// l'hover dice perché. Un modello che la chiave di Filo non usa resta, spento, col motivo.
 async function aggiornaStime(llmMenu) {
     const F = window.filoScacchissimi;
     if (!F) return;
