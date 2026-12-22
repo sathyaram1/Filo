@@ -659,6 +659,7 @@
       ? { contesto: 'Perché serve', problema: 'Cosa fare', opzioni: 'Quando hai finito' }
       : { contesto: 'Contesto', problema: 'Problema', opzioni: 'Opzioni' };
   }
+  const NOME_PROPOSTA = 'Proposta per tutti i casi';
   function consigliata(d) {
     return d.consiglio && Number.isInteger(d.consiglio.opzione) ? (d.opzioni || [])[d.consiglio.opzione] || null : null;
   }
