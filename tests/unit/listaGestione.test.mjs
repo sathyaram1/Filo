@@ -248,6 +248,12 @@ test('le schede: tutte una volta, poi le sole cambiate; le scritture del main ag
   assert.ok(!ora.some((c) => c._id === 'c9'));
   assert.equal(ora.find((c) => c._id === 'c10').name, 'riscritta');
   assert.ok(s.letture.documenti < 1210, `letture: ${s.letture.documenti}`);
+  // #3413: ogni cartellino pubblicato riscriveva il file intero, e con migliaia in fila il main moriva di memoria.
+  await file.scritto();
+  assert.ok(file.byte() - intero < 1000, `tre cartellini toccati hanno scritto ${file.byte() - intero} byte`);
+  const riavviata = LG.creaSchede({ ...s.deps, disco: file.disco });
+  assert.equal((await riavviata.tutte()).length, 1199);
+  assert.equal(s.letture.tutte, 1, 'dopo un riavvio bastano le cambiate');
   s.avanza(LG.PIENO_MS + 1);
   await S.tutte();
   assert.equal(s.letture.tutte, 2, 'ogni sei ore tutte di nuovo');
