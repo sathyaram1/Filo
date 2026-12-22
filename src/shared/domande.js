@@ -294,6 +294,14 @@
       { campo: problemi[0].campo, campi: problemi.map((p) => p.campo) });
   }
 
+  /** Il ripensamento che la revisione propone assorbendo (§3.6), con le regole di ogni testo per l'owner. PURA. */
+  function validaProposta(proposta) {
+    const t = typeof proposta === 'string' ? proposta.trim() : '';
+    if (!t) return no('proposta_mancante', 'manca la proposta: la regola o il ripensamento che chiude insieme questa domanda e le assorbite', { campo: 'proposta' });
+    const errore = lunghezzaOk(t, 'proposta', TETTI.proposta) || controllaTestoOwner({ proposta: t });
+    return errore || { ok: true, proposta: t };
+  }
+
   // Una parola ha almeno una lettera o una cifra: «:» o «·» da soli non contano, «l'owner» e «D-186» valgono una.
   function paroleDi(testo) {
     return String(testo || '').split(/\s+/).filter((p) => /[\p{L}\p{N}]/u.test(p)).length;
