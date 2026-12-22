@@ -1155,7 +1155,7 @@ module.exports = function register(on, ctx) {
   require('electron').app.on('web-contents-created', (_e, wc) => {
     wc.on('did-start-navigation', (d) => {
       if (!d.isMainFrame || d.isSameDocument || !/^filo:\/\/manage\//i.test(d.url)) return;
-      copieGestione.reduce((p, c) => p.then(() => c.scalda()), Promise.resolve()).catch(() => {});
+      for (const c of copieGestione) c.scalda().catch(() => {});
     });
   });
   const schedeInMano = ListaGestione.creaSchede({
