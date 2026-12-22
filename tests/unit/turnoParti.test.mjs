@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileDelTurno, pezzoDelTurno } from '../helpers/sorgenteTurno.mjs';
+import { percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
 
 const senzaCommenti = (t) => t.split('\n').filter((r) => !/^\s*\/\//.test(r)).map((r) => r.replace(/\s\/\/ .*$/, '')).join('\n');
 const nomi = (blocco) => blocco.replace(/\{[^{}]*\}/g, '').split(',').map((x) => x.trim().split(':')[0].trim()).filter((x) => /^[A-Za-z]\w*$/.test(x));
