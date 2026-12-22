@@ -104,6 +104,21 @@
     for (const w of x) if (y.has(w)) comuni++;
     return comuni / (x.size + y.size - comuni) >= 0.5;
   }
+  const inFila = (s) => String(s || '').toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+  // Il testo che stava sopra un editor c'è ancora, magari più su (in una chat sono arrivati altri messaggi): metà delle
+  // sue terne di parole di fila, perché due conversazioni hanno in comune le parole, non le frasi.
+  function ritrova(contesto, sopra) {
+    const c = inFila(contesto);
+    const s = inFila(sopra);
+    if (!c.length || !s.length) return false;
+    const passo = Math.min(3, c.length);
+    const terne = (l) => l.slice(0, l.length - passo + 1).map((_, i) => l.slice(i, i + passo).join(' '));
+    const ci = new Set(terne(s));
+    const mie = terne(c);
+    return mie.filter((t) => ci.has(t)).length >= mie.length / 2;
+  }
+  // Lo stesso contesto senza guardare numeri e segni: i blocchi di un documento hanno sopra tutti la stessa cosa.
+  const stesseParole = (a, b) => inFila(a).join(' ') === inFila(b).join(' ');
 
   // Quale nome del campo basta da solo a riconoscerlo, detto da chi vede la pagina: 'i' l'id, 'n' il nome, 'e'
   // l'etichetta, 'a' un campo senza nessuna delle tre. Una casella nata a un clic, o con una gemella che cambia solo di
