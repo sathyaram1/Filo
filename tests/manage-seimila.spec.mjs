@@ -63,9 +63,9 @@ test('6.000 feedback: apertura, disegno, giro dal vivo e scorrimento di Risolti 
   const userData = cartellaTemporanea('filo-seimila-');
   const dati = gestioneGrande(N, join(userData, 'documenti-finti.json'));
   const m = {};
-  let app = await avvia(userData, dati);
+  let app = await avviaGrande(userData, dati);
   try {
-    const prima = await apri(app);
+    const prima = await apriGestione(app);
     m['prima apertura (ms)'] = prima.lista;
     m['main fermo, prima apertura'] = prima.main;
     await settle(prima.page);
