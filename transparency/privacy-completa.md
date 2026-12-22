@@ -2,7 +2,7 @@
 id: privacy-completa
 title: Privacy, tutti i dettagli
 subtitle: Ogni funzione, cosa manda, quando e a chi.
-updated: 2026-11-17
+updated: 2026-12-22
 order: 2.5
 ---
 
