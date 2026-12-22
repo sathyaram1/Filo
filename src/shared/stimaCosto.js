@@ -279,7 +279,7 @@
     const cifra = cifraDollari(usd);
     const perUso = `${cifra.circa ? 'circa ' : ''}${cifra.testo} per ${unita.s}`;
     const da = fonte === 'registro' ? `dal listino di OpenRouter e dai token medi dei tuoi ultimi ${unita.p}`
-      : fonte === 'misura' ? 'da quanto ti è costato in media con questo modello'
+      : fonte === 'misura' ? 'da quanto è costato in media con questo modello'
         : fonte === 'immagine' ? 'dal prezzo di oggi su OpenRouter'
           : 'dal listino di OpenRouter e da una media prudente per questa funzione (non l\'hai ancora usata abbastanza)';
     const s = {
