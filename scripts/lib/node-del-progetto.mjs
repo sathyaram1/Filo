@@ -35,11 +35,11 @@ export function nodeDelProgetto(root, { env = process.env, attuale = process.ver
 export const ambienteColNode = (bin, env = process.env) => ({ ...env, PATH: [dirname(bin), env.PATH].filter(Boolean).join(delimiter) });
 
 /**
- * All'avvio di uno strumento di prova: se `root` vuole un altro Node il processo diventa quello, con lo stesso pid e gli
- * stessi argomenti, e da qui non si torna. Altrimenti prosegue, con la nota su stderr se il Node giusto non c'è.
+ * All'avvio di uno strumento di prova: se l'albero di questo file vuole un altro Node il processo diventa quello, con lo
+ * stesso pid e gli stessi argomenti, e da qui non si torna. Altrimenti prosegue, con la nota su stderr se quel Node non c'è.
  */
-export function passaAlNodeDelProgetto(root) {
-  const n = nodeDelProgetto(root);
+export function passaAlNodeDelProgetto() {
+  const n = nodeDelProgetto(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..'));
   if (n.nota) console.error(n.nota);
   if (!n.cambia) return;
   if (typeof process.execve !== 'function') {
