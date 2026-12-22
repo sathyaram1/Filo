@@ -95,18 +95,11 @@ test('una risposta che non arriva lo dice; spenta in Preferenze la riga non c\'Ã
   } finally { await ripristina(app).catch(() => {}); }
 });
 
-test('sopra un sito, dall\'Aiuto, la riga arriva lo stesso', async ({ app, openTab, testServer }) => {
-  test.setTimeout(90_000);
-  await livelloAutonomia(app, 'default');
-  await spiegazioneFinta(app, { ritardo: 1000 });
+test('da un sito la spiegazione non si chiede: niente chiamata al modello', async ({ app, openTab, testServer }) => {
+  await spiegazioneFinta(app);
   const url = testServer.html('<!doctype html><title>sito</title><p>Un sito qualunque.</p>');
   await openTab(url);
-  const host = new URL(url).hostname;
-  console.log('PROVA', JSON.stringify(await nelMondoDiFilo(app, host, `chrome.runtime.sendMessage({ type: 'filo_run_action', action: ${JSON.stringify({ type: 'ESEGUI_COMANDO', comando: COMANDO })}, parole: [] })`)));
-  await nelMondoDiFilo(app, host, `
-    window.__filoSidebarTest.runFiloAction(${JSON.stringify({ type: 'ESEGUI_COMANDO', comando: COMANDO })}).catch(() => {});
-    true;`);
-  const vista = await confermaSopraPagina(app);
-  await expect.poll(() => rigaSpiega(vista), { timeout: 15_000 }).toBe(RIGA);
-  await clickConfirm(vista, 'cancel');
+  const r = await nelMondoDiFilo(app, new URL(url).hostname, `chrome.runtime.sendMessage({ type: 'comando_spiega', comando: ${JSON.stringify(COMANDO)} })`);
+  expect(r.code).toBe('forbidden');
+  expect((await arrivati(app)).length).toBe(0);
 });
