@@ -574,6 +574,17 @@ test('su Mac «Copia l’indirizzo» dalla coda del filo e dalla ricerca copia e
   await copiato(delfini);
   expect(await riquadri()).toEqual([]);
 
+  // Il clic è della voce della pagina, e la riga del nome dice lei, non l'azione generica del collegamento.
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
+  await menuDi(page).icona('openTab').first().hover();
+  await expect(menuDi(page).nome).toHaveText(/^Riapri · la pagina/);
+  await menuDi(page).icona('share').first().hover();
+  await expect(menuDi(page).nome).toHaveText(/^Copia l’indirizzo/);
+  await menuDi(page).icona('share').first().click();
+  await copiato(delfini);
+  expect(await riquadri()).toEqual([]);
+
   // Lo stesso menu ha anche «Condividi link», fra le varianti dell'aeroplanino: quella apre il riquadro e non copia.
   await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
   await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
