@@ -192,7 +192,7 @@ test('una segnalazione VECCHIA risolta oggi ringrazia chi l\'ha mandata come una
   // d'invio vecchia, quindi la sua scheda — scritta il giorno in cui viene
   // chiusa — nasceva già fuori da quella pagina e l'annuncio non la vedeva mai:
   // il fix compariva in bacheca sotto gli occhi di chi l'aveva segnalato, e a
-  // lui non arrivava né l'annuncio né i crediti. Coi numeri veri (552 schede,
+  // lui non arrivava l'annuncio. Coi numeri veri (552 schede,
   // pagina da 500) succedeva a tutto ciò che restava in coda più di due mesi.
   //
   // Qui la sorgente si comporta come Firestore: senza cursore torna la pagina
