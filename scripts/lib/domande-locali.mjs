@@ -173,7 +173,7 @@ export function comandoDomande({ args = [], ramo, root, leggi, scrivi, fuori, la
 export function dopoIlFinish({ fuso, ramo, rif, root, leggi, scrivi, lancia, log = console.log }) {
   const { corretti } = daAprire(leggi()[ramo]);
   if (!corretti.length) return 0;
-  const mancate = fuso ? apri({ rilievi: corretti, rif, ramo, root, leggi, scrivi, log, ...(lancia ? { lancia } : {}) }) : corretti.length;
+  const mancate = fuso && rif ? apri({ rilievi: corretti, rif, ramo, root, leggi, scrivi, log, ...(lancia ? { lancia } : {}) }) : corretti.length;
   if (mancate) log(`${mancate === 1 ? 'Una domanda per l\'owner aspetta' : `${mancate} domande per l'owner aspettano`}: a lavoro tutto su main, da questa cartella, ${COMANDO_DOMANDE}`);
   return mancate;
 }
