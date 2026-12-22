@@ -1,7 +1,7 @@
 // #1908 (D-122) — la riga «cosa fa» del riquadro di un comando: la scrive un modello che vede solo il comando, arriva dopo
 // nel posto già riservato, e si spegne in Preferenze.
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmWords, pointWhenConfirmAppears, nelMondoDiFilo } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, clickConfirm,pointWhenConfirmAppears, nelMondoDiFilo } from './helpers/confirm.mjs';
 import { home, modelloFinto, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { mkdirSync } from 'node:fs';
