@@ -871,8 +871,8 @@
     try { return location.pathname + (/^#!?\//.test(location.hash) ? location.hash : ''); } catch (_) { return ''; }
   }
   function stessaRotta() { return rotta() === rottaAlTocco; }
-  // I suggerimenti che compaiono mentre si scrive non sono una sezione aperta.
-  function scriveInUnCampo(e) {
+  // I suggerimenti che compaiono mentre si scrive in un campo non sono una sezione aperta.
+  function inUnCampo(e) {
     const el = (e.composedPath && e.composedPath()[0]) || e.target;
     if (!el || el.nodeType !== 1) return false;
     return el.isContentEditable || el.tagName === 'TEXTAREA'
