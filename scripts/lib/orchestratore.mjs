@@ -444,11 +444,13 @@ export async function apriDerivatiDi(dep, p, { derivati = OPZIONI_BASE.derivati,
     const aspetta = d.aspetta == null ? [] : ['--aspetta', String(d.aspetta)];
     const r = await dep.esegui('node', ['scripts/claude-feedback.mjs', d.titolo, '-', `--${derivati}`, ...priorita, ...aspetta], { cwd: wt, input: d.testo });
     const m = /#(\d+)/.exec(String(r.out || ''));
-    if (r.code === 0) p.derivatiAperti.push({ chiave: d.chiave, chiavi: d.chiavi, titolo: d.titolo, num: m ? Number(m[1]) : null });
-    else { falliti += 1; avvisaUnaVolta(p, `feedback non aperto per «${d.titolo}»: ${coda(r.out, 2)}`); }
+    if (r.code === 0) {
+      p.derivatiAperti.push({ chiave: d.chiave, chiavi: d.chiavi, titolo: d.titolo, num: m ? Number(m[1]) : null, ...(d.domanda && m ? { domandaDaAprire: d.domanda } : {}) });
+      if (d.domanda && !m) avvisaUnaVolta(p, `domanda per l’owner non aperta («${d.domanda}»): non leggo il numero del feedback di «${d.titolo}»; da ${wt}: ${COMANDO_DOMANDE} <numero> "${d.domanda}"`);
+    } else { falliti += 1; avvisaUnaVolta(p, `feedback non aperto per «${d.titolo}»: ${coda(r.out, 2)}`); }
     salva(p);
   }
-  return falliti;
+  return falliti + await domandeAParte(dep, p, salva);
 }
 
 /**
