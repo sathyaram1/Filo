@@ -916,6 +916,26 @@ function scaricaPerLaChat(wc, url, { premi = null, dopo = null } = {}) {
   });
 }
 
+// Una voce nasce anche per un file che il sito rifiuta (non trovato, link scaduto) e si interrompe subito: alla chat si
+// risponde quando il file scende davvero (#1829, giro 3). Un server lento che non ha ancora detto di no conta per partito.
+const ATTESA_BYTE_MS = 4000;
+function rispondiAllaChat(chiesto, item, dati) {
+  chiesto.preso();
+  let caduto = false;
+  const partito = () => rispondi({ avviato: true, ...dati });
+  const rifiutato = () => rispondi({ avviato: false, causa: 'rifiutato' });
+  const timer = setTimeout(() => (caduto ? rifiutato() : partito()), ATTESA_BYTE_MS);
+  const agg = (_e, state) => { caduto = state === 'interrupted'; if (!caduto && item.getReceivedBytes() > 0) partito(); };
+  const fine = (_e, state) => (state === 'completed' ? partito() : state === 'cancelled' ? rispondi({ avviato: false, causa: 'annullato' }) : rifiutato());
+  function rispondi(r) {
+    clearTimeout(timer);
+    try { item.removeListener('updated', agg); item.removeListener('done', fine); } catch (_) {}
+    chiesto.risolvi(r);
+  }
+  item.on('updated', agg);
+  item.once('done', fine);
+}
+
 // «Riprova» dell'avviso: col nome già letto se c'è, se no rilegge il file. L'esito lo dice l'avviso che ne nasce.
 async function riprovaNome(id, scope = '') {
   const rec = recordIn(id, scope);
