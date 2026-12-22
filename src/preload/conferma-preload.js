@@ -15,4 +15,13 @@ contextBridge.exposeInMainWorld('conferma', {
   },
   esito: (id, ok) => ipcRenderer.send('conferma:esito', { id, ok: ok === true }),
   tasto: (id, tasto) => ipcRenderer.send('conferma:tasto', { id, tasto: String(tasto || '') }),
+  spiega: (id) => new Promise((resolve) => {
+    const arrivato = (_event, r) => {
+      if (!r || r.id !== id) return;
+      ipcRenderer.removeListener('conferma:spiegato', arrivato);
+      resolve({ ok: r.ok === true, fa: String(r.fa || ''), tocca: String(r.tocca || '') });
+    };
+    ipcRenderer.on('conferma:spiegato', arrivato);
+    ipcRenderer.send('conferma:spiega', { id });
+  }),
 });
