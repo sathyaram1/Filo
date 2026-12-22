@@ -75,6 +75,7 @@ async function scrivi(voce, prima, dopo) {
     tipo: 'gestione',
     cambi: G().uguali(prima, valore) ? [] : [{
       chiave: `gestione:${voce.chiave}`, nome: voce.nome, prima, dopo: valore, testoPrima: G().dillo(voce, prima), testoDopo: G().dillo(voce, valore),
+      ...(G().libera(voce) ? { libero: true } : {}),
       ...(G().riscrivibile(voce, prima) ? {} : { senzaRitorno: true }),
     }],
   });
