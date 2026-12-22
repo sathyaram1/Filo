@@ -238,7 +238,7 @@ test('«annulla» rimette il valore di prima, e annullare l\'annullo rimette que
   assert.match(no.motivo, /solo chi gestisce Filo/);
 });
 
-test('annullare lo spegnimento di un controllo lo riaccende con un clic, riaprire quello che si era chiuso vuole la parola', async () => {
+test('annullare la chiusura di un automatismo lo riapre: conta come togliere un controllo, con la strada a mano per il no', async () => {
   stato.auto.enabled = true;
   await (await chiedi({ chiave: 'enabled', valore: false })).esegui();
   const chiuso = (await Registro.lista()).at(-1);
