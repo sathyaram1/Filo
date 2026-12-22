@@ -26,7 +26,8 @@ function interno(nome) {
 
 // Uno script gira dentro la stessa cmd: se tocca il PATH (activate, vcvars), i nomi dopo di lui li può cercare solo cmd.
 function scriptCambiaPath(file) {
-  if (/\.(?:exe|com)$/i.test(file)) return false;
+  const estensione = path.extname(file);
+  if (estensione && !/^\.(?:bat|cmd)$/i.test(estensione)) return false;
   if (!path.isAbsolute(file)) return true;
   let testo;
   try { testo = fs.readFileSync(file, 'latin1'); } catch (_) { return true; }
