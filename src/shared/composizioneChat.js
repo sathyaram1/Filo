@@ -32,7 +32,7 @@
     daFuori: segno,
     daModello: segno,
     incollato: segno,
-    citata: { vuoto: () => null, leggi: (v) => (v && typeof v === 'object' ? v : null) },
+    citata: { vuoto: () => null, leggi: (v) => (v && typeof v === 'object' ? copia(v) : null) },
     schede: { vuoto: () => [], leggi: (v) => lista(v).map((s) => global.SN_SCHEDE_IN_CHAT.normalizza(s)).filter(Boolean) },
     riferimenti: {
       vuoto: () => [],
