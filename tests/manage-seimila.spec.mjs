@@ -33,7 +33,9 @@ async function apri(app) {
   await shell.evaluate(() => window.filoShell.tabs.open('filo://manage/manage.html'));
   let page = null;
   await expect.poll(() => { page = app.windows().find((w) => w.url().startsWith('filo://manage')) || null; return !!page; }, { timeout: 0, intervals: [20] }).toBe(true);
-  await page.waitForSelector('#mgList .mg-item', { timeout: 240_000 });
+  await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
+  await page.evaluate(() => { window.__mgTest.setAdmin(true); window.__mgTest.setTab('inbox'); });
+  await page.waitForSelector('#mgList .mg-item', { timeout: 120_000 });
   const lista = Date.now() - t0;
   const main = await fermoMax(app);
   await page.evaluate(() => window.__mgTest.whenReady());
