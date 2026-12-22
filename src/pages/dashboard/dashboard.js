@@ -379,19 +379,19 @@ Accoglienza.init({
   // modello chiamato, la home li rilegge e basta).
   allApertura: () => { mostraSenzaModello(''); loadDashboard().catch(() => {}); },
   // Solo le bolle: nel filo ci sono anche i segni dei giorni e le righe delle azioni (#869).
-  soloRisposteSenzaCrediti: () => {
+  soloRisposteSenzaChiave: () => {
     const bolle = [...bubblesEl.querySelectorAll('.dash-bubble')];
-    return bolle.some((b) => b.dataset.senzaCrediti === '1')
-      && bolle.every((b) => b.dataset.senzaCrediti === '1' || b.classList.contains('dash-bubble-user'));
+    return bolle.some((b) => b.dataset.senzaChiave === '1')
+      && bolle.every((b) => b.dataset.senzaChiave === '1' || b.classList.contains('dash-bubble-user'));
   },
   // Arrivato il modello, l'ultima domanda rimasta senza risposta parte come col suo «Riprova» (#1692.1): quello che
-  // l'utente ha scritto non si perde. Le altre risposte «senza crediti» non sono più vere e se ne vanno.
-  riprovaSenzaCrediti: () => {
-    const bolle = [...bubblesEl.querySelectorAll('.dash-bubble[data-senza-crediti="1"]')];
-    const ultima = bolle.filter((b) => typeof b._riprovaConICrediti === 'function').at(-1);
+  // l'utente ha scritto non si perde. Le altre risposte «non posso rispondere» non sono più vere e se ne vanno.
+  riprovaSenzaChiave: () => {
+    const bolle = [...bubblesEl.querySelectorAll('.dash-bubble[data-senza-chiave="1"]')];
+    const ultima = bolle.filter((b) => typeof b._riprovaConLaChiave === 'function').at(-1);
     if (!ultima) return false;
     for (const b of bolle) if (b !== ultima) b.remove();
-    ultima._riprovaConICrediti();
+    ultima._riprovaConLaChiave();
     return true;
   },
   // Arrivano col messaggio appena scritto: la loro età parte da adesso.
