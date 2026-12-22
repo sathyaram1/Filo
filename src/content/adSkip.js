@@ -354,6 +354,8 @@
   function imposta(r) {
     attivo = !!(r && r.ok && r.enabled);
     clicVero = attivo && !!r.clicVero;
+    selettorePub = attivo ? String(r.veloce || '') : '';
+    if (!selettorePub) for (const v of [...accelerati.keys()]) rallenta(v, false);
     if (clicVero) presentati();
     if (attivo) { metti(); vegliaNascosta(); } else togli();
   }
