@@ -398,7 +398,7 @@ jobs:
           ${ROSSI:-(nessuna riga not ok: guarda la coda)}${SULLA_PUNTA}
 
 
-          ${DOPO_VERDE}
+          ${DOPO_VERDE:-(commit entrati dopo l ultimo verde non letti: guarda il registro di questa esecuzione)}
 
 
           ${CODA}"
