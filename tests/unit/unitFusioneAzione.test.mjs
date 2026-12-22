@@ -349,7 +349,8 @@ test('prova vera a parti: la parte veloce trova il test rotto del ramo, la riga 
 });
 
 // Il caso di #1718, da cui è nato il rosso di #2223: verifica e sicurezza hanno provato il ramo solo su Linux (#2225).
-test('ramo che contiene già main: Linux risponde «main contenuto», Windows prova lo stesso il test del ramo', () => {
+// Le due parti qui girano sullo stesso sistema: il rosso è di tutti e due, e non va firmato [Windows] (#2684).
+test('ramo che contiene già main: con la parte Windows accesa lo provano tutte e due, e il rosso comune esce senza firma', () => {
   const r = repoFinto();
   try {
     const main = r.git(['rev-parse', 'HEAD']);
