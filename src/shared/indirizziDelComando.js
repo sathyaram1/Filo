@@ -230,8 +230,10 @@
       const k = C.indiceGit(parole.map((p) => p.testo));
       const sub = String((parole[k] || {}).testo || '').toLowerCase();
       if (!C.git.has(sub)) return;
-      esito.rete = true;
       const args = parole.slice(k + 1);
+      // Dei sotto-comandi di submodule vanno in rete solo questi: `status` e gli altri leggono la cartella.
+      if (sub === 'submodule' && !args.some((p) => /^(?:add|update)$/.test(p.testo))) return;
+      esito.rete = true;
       let fuori = false;
       let primo = true;
       const testi = [];
