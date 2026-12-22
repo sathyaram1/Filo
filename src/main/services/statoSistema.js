@@ -1234,9 +1234,9 @@ function richiedi({ davanti = true, chi = null, segue = true, unaVolta = false, 
   if (giro) return;
   giro = setInterval(() => {
     // Con un comando in volo il giro resta, così chi lo spegne c'è ancora quando il comando ha finito.
-    if (windows && windows.occupato()) return;
-    if (Date.now() - ultimaRichiesta > vegliaMs) { ferma(); return; }
-    if (!utenteCe()) { ferma(); aspettaRitorno(); return; }
+    const occupato = !!windows && windows.occupato();
+    if (!occupato && Date.now() - ultimaRichiesta > vegliaMs) { ferma(); return; }
+    if (!occupato && !utenteCe()) { ferma(); aspettaRitorno(); return; }
     leggiAdesso();
   }, GIRO_MS);
   if (giro.unref) giro.unref();
