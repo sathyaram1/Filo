@@ -584,6 +584,8 @@ function registerIpcHandlers() {
         send('done', { ...result });
       } catch (err) {
         if (anticipata) Sospesi.fallita(action, err);
+        // Una risposta troncata resta leggibile sotto l'errore, dopo lo stesso giudizio.
+        if (trattenuti) { try { await trattenuti.chiudi(); } catch (_) {} }
         if (!err || (err.code !== 'CHIEDI_PRIMA' && err.code !== SOSPESO)) console.warn('[Filo IPC] stream error', requestId, err);
         // Lo stream dice quello che dice la risposta di `filo:message`: senza
         // status, fornitore e frase già scritta chi mostra l'errore non può
