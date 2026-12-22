@@ -78,7 +78,7 @@ test.beforeAll(async () => {
       }
       if (url === '/walletReissue') {
         if (!redeemed) return json(res, 200, { result: { status: 'no_wallet' } });
-        return json(res, 200, { result: { status: 'ok', key: PERSONAL_KEY, pseudonym: serverPseudonym } });
+        return json(res, 200, { result: { status: 'ok', key: PERSONAL_KEY, pseudonym: PSEUDONYM } });
       }
       if (url === '/walletRedeem') {
         redeemed = true;
