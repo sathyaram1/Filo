@@ -697,7 +697,7 @@
     const nonFidata = domanda.fiducia !== FIDUCIA[0];
     const out = Object.assign({}, domanda);
     if (nonFidata) {
-      for (const k of ['titolo', 'contesto', 'problema', 'notePerAgenti', 'gruppo']) if (ha(out, k)) out[k] = v(out[k]);
+      for (const k of ['titolo', 'contesto', 'problema', 'proposta', 'notePerAgenti', 'gruppo']) if (ha(out, k)) out[k] = v(out[k]);
       if (Array.isArray(domanda.opzioni)) {
         out.opzioni = domanda.opzioni.map((o) => (isOggetto(o) ? Object.assign({}, o, { testo: v(o.testo), pro: v(o.pro), contro: v(o.contro) }) : o));
       }
