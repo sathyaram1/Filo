@@ -228,8 +228,6 @@ function schede(n = 1200) {
 
 test('le schede: tutte una volta, poi le sole cambiate; le scritture del main aggiornano la copia', async () => {
   const s = schede();
-  s.carte.delete('c1199');
-  s.carte.set('c1199', { _id: 'c1199', votes: {}, publishedAt: iso(s.deps.adesso() - 1000) });
   const file = discoRighe(LG.daVecchio);
   const S = LG.creaSchede({ ...s.deps, disco: file.disco });
   assert.equal((await S.tutte()).length, 1200);
