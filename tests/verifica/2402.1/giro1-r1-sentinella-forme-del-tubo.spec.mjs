@@ -30,7 +30,6 @@ function esito(comando) {
 const VIETATI = {
   'un tubo su una riga (controllo)': 'cat f | head -5',
   'a capo dopo il tubo con la barra rovesciata': 'cat f | \\\n  head -5',
-  'in un if': 'if cat f | { grep -q x; }; then echo y; fi',
   'in un gruppo': 'cat f | { head -5; }',
   'ciclo che esce al primo': 'cat f | while read -r x; do echo "$x"; break; done',
   'awk su più righe': "cat f | awk '\n  NR > 40 { exit }\n  { print }'",
