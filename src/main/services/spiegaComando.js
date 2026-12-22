@@ -78,7 +78,7 @@ function prepara(comando, shell = '') {
   return true;
 }
 
-// Solo un comando che una domanda ha già messo in conto: da un riquadro disegnato altrove non parte una chiamata nuova.
+// Non fa partire niente: un riquadro disegnato sopra un sito legge solo quello che una domanda ha già messo in conto.
 async function attesa(comando) {
   const r = await (note.get(chiave(comando)) || null);
   return r ? { ok: true, ...r } : { ok: false };
