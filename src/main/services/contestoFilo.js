@@ -724,7 +724,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     }),
     fissaCoda,
     // Per un turno senza domanda nel filo (la ripresa dopo l'OK): le legge senza consumarle, la domanda dopo le fissa.
-    tardive: testoTardive(tardive),
+    tardive: rendiTardive(tardive).map((x) => x.testo).join('\n\n'),
     nuova: !chatMsgs.length,
     tutti,
     token: f.token,
