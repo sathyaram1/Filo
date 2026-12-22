@@ -21,7 +21,7 @@
   const SEP_RE = /\n?@@@\s*SN_SEP\s*@@@\n?/;
   const PLACEHOLDER_RE = /\[\[\s*L\s*(\d+)\s*\]\]/g;
 
-  const HAS_LETTER = /\p{L}/u;
+  const { testoDaTradurre } = global.SN_CONST;
 
   // Sotto queste misure non c'è un post incorporato ma un pixel di tracciamento: non si
   // traduce e non entra nel conto, o l'avviso manderebbe a cercare testo che non c'è (#407).
