@@ -66,8 +66,20 @@ const scorri = (page) => page.evaluate(async () => {
     if (i > 1) buco = Math.max(buco, ora - prima);
     prima = ora;
   }
-  return { buco: Math.round(buco), alto: el.scrollHeight };
+  return { buco: Math.round(buco), fotogramma: Math.round(costi[150] * 10) / 10, altoPrima, alto: el.scrollHeight };
 });
+
+// Quanto è alta la lista appena la scheda è disegnata, e quando le righe sono tutte piene.
+const altezze = (page, tab) => page.evaluate(async (t) => {
+  window.__mgTest.setTab(t);
+  const lista = document.getElementById('mgList');
+  const subito = lista.offsetHeight;
+  const vuote = lista.querySelectorAll('.mg-item:empty').length;
+  const fine = performance.now() + 20_000;
+  // eslint-disable-next-line no-await-in-loop
+  while (lista.querySelector('.mg-item:empty') && performance.now() < fine) await new Promise((r) => setTimeout(r, 50));
+  return { subito, vuote, piena: lista.offsetHeight };
+}, tab);
 
 test('6.000 feedback: apertura, disegno, giro dal vivo e scorrimento di Risolti dentro i tetti', async () => {
   test.setTimeout(600_000);
