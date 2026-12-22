@@ -27,7 +27,6 @@ const { FRASI } = require(join(ROOT, 'src', 'main', 'auth', 'esitoAccesso.js'));
 const C = globalThis.SN_CONTATORI;
 const R = globalThis.SN_CONTATORI_SERVIZIO;
 const W = globalThis.SN_WALLET;
-const CA = globalThis.SN_CREDITI_AVVISO;
 const { ACTIONS } = globalThis.SN_CONST;
 
 const leggi = (f) => readFileSync(join(ROOT, f), 'utf8');
