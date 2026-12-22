@@ -183,7 +183,8 @@
   // (basta la parola che apre un titolo), «finestra in incognito» da sola (servono due parole dello stesso titolo).
   const ARTICOLO = '(?:(?:un|uno|una|il|lo|la|i|gli|le|del|della|dei|delle)\\s+|un\'|l\')?';
   const VOGLIO_RE = new RegExp(`^${TESTA}(?:voglio|vorrei|mi serv(?:e|ono|irebbe|irebbero)|ho bisogno (?:di|del|dello|della|dei))\\s+${ARTICOLO}(.+)$`);
-  const NUDA_RE = new RegExp(`^${TESTA}${ARTICOLO}(.+?)(?:\\s+(?:${APERTURE}))*$`);
+  // «Guarda» sta in un titolo del manifesto, ma da solo è un verbo: «guarda lo schermo» non è una cosa nominata.
+  const NUDA_RE = new RegExp(`^${TESTA}(?!guarda(?![a-z]))${ARTICOLO}(.+?)(?:\\s+(?:${APERTURE}))*$`);
   const VERBO_FINITO_RE = /\b(?:e|sono|era|ha|ho|hai|hanno|non|mi|ti|si|che|perche|come)\b/;
   const radice = (w) => w.slice(0, 6).replace(/[aeiou]+$/, '');
   const paroleForti = (t) => normalizzaDomanda(t).replace(/[^a-z0-9]+/g, ' ').split(' ')
