@@ -11,7 +11,7 @@
     {
       version: '0.3.34', date: '2026-12-22',
       fixes: [
-        { testo: 'Se in chat dici che una funzione di Filo non ti va («è possibile che lo zoom non funzioni mai?») e Filo ti risponde solo a parole, ti propone una segnalazione già scritta. Fra gli allegati di una segnalazione la stessa foto non compare più due volte.', segnalazione: 1830 },
+        { testo: 'Se in chat dici che una funzione di Filo non funziona («lo zoom non funziona mai») e Filo ti risponde solo a parole, ti propone una segnalazione già scritta. Fra gli allegati di una segnalazione la stessa foto non compare più due volte.', segnalazione: 1830 },
       ],
     },
     {
