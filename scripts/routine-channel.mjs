@@ -896,10 +896,6 @@ export function pushRamoCorrente(root, { exec = execFileSync, env = process.env 
   return { ok: false, skipped: false, branch: ramo, reason: pulisciGit(push.out) };
 }
 
-/**
- * La consegna di un riallineamento: il marcatore del correttore porta in `dal` il commit verificato. Una che si ferma
- * con una domanda che blocca non riallinea niente. Regola unica per dispatch --record-fixed e deliver fixed. PURA.
- */
 /** Chi firma i commit che fanno gli strumenti: la routine col suo nome; fuori, `fuori` ({} = l'identità di git). */
 export function autoreDeiCommit(root, env = process.env, fuori = {}) {
   return isRoutineInstance(root, { env }) ? { nome: 'claude-routine', email: 'claude@routine' } : fuori;
