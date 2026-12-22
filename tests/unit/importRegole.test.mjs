@@ -60,7 +60,8 @@ test('schede aperte, segnalazioni annunciate, registro dei cambi, code, avvisi e
     [K.FILO_ONBOARDING]: { done: true },
   };
   const backup = {
-    [K.CREDITS]: { saldo: 900 },
+    credits: { balance: 900 },
+    segnalazioniAnnunciate: { f9: 'done' },
     [K.OPEN_TABS]: { tabs: ['https://ieri.example/', 'https://altro.example/'], activeIndex: 1 },
     [K.FILO_CAMBI]: [{ id: 'vecchio' }],
     [K.FILO_ONBOARDING]: { done: false },
