@@ -26,9 +26,9 @@
     { icon: '✅', color: '#2e9e5b', label: 'Via libera' },
   ];
   const GRID_COLS = [
-    { icon: '🟡', name: 'Spam', credits: 25, color: '#d9a300' },
-    { icon: '🟠', name: 'Da verificare', credits: 50, color: '#e07b1a' },
-    { icon: '🟢', name: 'Via libera', credits: 100, color: '#2e9e5b' },
+    { icon: '🟡', name: 'Spam', premio: 25, color: '#d9a300' },
+    { icon: '🟠', name: 'Da verificare', premio: 50, color: '#e07b1a' },
+    { icon: '🟢', name: 'Via libera', premio: 100, color: '#2e9e5b' },
   ];
   const JUDGES = ['A', 'B', 'C', 'D']; // D = Δ (giudice dinamico)
   function judgeLabel(j) { return j === 'D' ? 'Δ' : j; }
