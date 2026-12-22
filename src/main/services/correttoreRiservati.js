@@ -254,7 +254,7 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
     if (!vecchia && !paragone) return true;
   }
   // «secondo il sito», «senza spazi»: la preposizione non è il valore.
-  if (PREPOSIZIONE.test(w)) return true;
+  if (PREPOSIZIONE.test(w) && !(w === 'secondo' && inFondo(p, k))) return true;
   if (k > 0 && MODALE.test(p[k - 1]) && INFINITO.test(w) && !/^(?:essere|diventare)$/u.test(w)) return true;
   if (k > 0 && PASSIVO.test(p[k - 1]) && (PARTICIPIO.test(w) || PARTICIPIO_IRREGOLARE.test(w))) return true;
   if (k > 0 && /^(?:keeps?|kept|stops?|stopped|starts?|started)$/u.test(p[k - 1]) && /ing$/u.test(w)) return true;
