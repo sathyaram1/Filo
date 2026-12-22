@@ -207,7 +207,7 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   const S = PAV().SPIEGA;
   const p = parole.map((w) => pulita(w).toLowerCase());
   const w = p[k];
-  if (PROPRIETA(w)) return true;
+  if (PROPRIETA(w) || S.titoloDiRequisito(p)) return true;
   // «getPassword();»: una chiamata nel codice, con la forma del pavimento.
   if (parole[k].includes('(') && S.codice.test(parole[k].replace(/[;,]+$/, ''))) return true;
   const riga = `${prima}${nome} ${parole.join(' ')}`;
