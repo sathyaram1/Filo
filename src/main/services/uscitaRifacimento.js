@@ -12,11 +12,6 @@ function nomeSessione(scope, paese, partenza = '') {
   return `proxy:rifai-${[scope, da, paese.country, paese.tier].filter(Boolean).join('-')}`;
 }
 
-async function copiaAccessi(da, a) {
-  const { copiaCookie } = require('./cookies');
-  for (const c of await da.cookies.get({})) await copiaCookie(c, a);
-}
-
 // Uno scaricamento partito da qui non ha una scheda, e senza scheda Chromium lascia cadere la domanda della password del
 // fornitore. La si dà prima, con una richiesta che sa rispondere: l'indirizzo non esiste, nessun sito la riceve, e la
 // sessione da lì in poi la ricorda. Un fornitore che non risponde lo dirà lo scaricamento.
