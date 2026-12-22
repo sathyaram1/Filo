@@ -275,7 +275,7 @@
   // Si rilegge a ogni apertura della scheda (i numeri cambiano a ogni battito), e quando chi guarda entra o esce.
   document.addEventListener('mg-scheda', (e) => { if (e.detail && e.detail.tab === 'crediti') carica(); });
   if (window.filo && window.filo.onBroadcast) {
-    window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed')) carica(); });
+    window.filo.onBroadcast((m) => { if (m && (m.type === (MSG.AUTH_CHANGED || 'auth_changed') || (m.type === MSG.GESTIONE_CAMBIATA && m.scheda === 'crediti'))) carica(); });
   }
 
   window.__mgCrediti = { carica, salva, resetta };
