@@ -62,7 +62,10 @@
       if (restano) for (const el of vecchi) { if (!volute.has(el)) el.remove(); }
       else lista.textContent = '';
       let qui = lista.firstElementChild;
-      for (const { el } of righe) {
+      const vuote = righe.slice(subito).some((r) => !r.piena);
+      for (let i = 0; i < righe.length; i += 1) {
+        const { el } = righe[i];
+        if (i === subito && vuote) tieniIlPosto(righe.slice(0, subito));
         if (el === qui) { qui = qui.nextElementSibling; continue; }
         // Una riga sola scesa più in basso: si sposta lei, non tutte quelle che la seguivano.
         if (qui && qui.nextElementSibling === el) {
