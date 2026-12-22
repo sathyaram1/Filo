@@ -192,7 +192,7 @@ Il documento di un'ora porta uno pseudonimo, e quello che riguarda la chat parte
 
 **Si spengono** in Preferenze, fra le impostazioni avanzate («Manda i contatori anonimi»), nell'intervista di benvenuto, dove Filo te lo chiede, o chiedendolo a Filo («spegni i contatori»). Da spenti non si conta niente e non parte niente, nemmeno il fatto che li hai spenti, e quello che non era ancora partito si butta.
 
-Con il login Google, poi, escono i totali per funzione del documento descritto fra i crediti, legati alla tua email. Quelli non sono i contatori, e non si spengono con loro. Di quello che rispondi alle conferme di Filo arriva al server solo il conto dei contatori, se sono accesi: confermato, rifiutato o lasciato lì, mai cosa diceva la conferma.
+Di quello che rispondi alle conferme di Filo arriva al server solo il conto dei contatori, se sono accesi: confermato, rifiutato o lasciato lì, mai cosa diceva la conferma.
 
 Lo stesso vale per i percorsi dell'Aiuto: Filo sa già ripulire e condividere i passi di una guida riuscita su un sito, perché chi lo visita dopo ne approfitti, ma la raccolta è spenta. I tuoi percorsi non arrivano al server, e Filo non te lo chiede nemmeno.
 
