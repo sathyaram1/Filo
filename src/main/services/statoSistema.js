@@ -617,7 +617,7 @@ while ($true) {
 `;
 
 // Il volume, gli abbinati e le reti si leggono con lo stesso codice degli script di comandiSistema.js: una copia sola.
-// Delle reti solo la lettura (wifiSistema.js): collegarsi lo fanno gli script.
+// Delle reti solo la lettura (wifiSistema.js): gli script che cambiano qualcosa arrivano su stdin, uno per comando.
 function scriptWindows(pid) {
   const { CS_VOLUME, PS_ELENCO_BT } = require('./comandiSistema')._interni;
   const { CS_WLAN_ELENCO } = require('./wifiSistema');
