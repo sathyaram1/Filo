@@ -22,7 +22,7 @@ Il server sta su Google: il codice gira in Belgio, i dati per ora negli Stati Un
 
 Oltre ai feedback condividi dei conteggi: quanto aspetti, cosa si rompe, quali impostazioni cambi. Sono solo numeri, mai quello che scrivi né le pagine che apri. Filo te li chiede la prima volta che lo apri, e puoi spegnerli quando vuoi.
 
-Se usi i crediti di Filo, il server sa quanto spendi e per cosa, per esempio in chat o in traduzioni, ma non cosa chiedi. Se entri con Google, tiene anche nome ed email accanto a quanto usi ogni funzione, con o senza crediti e anche a conteggi spenti. Lo correggerò, ma oggi è così.
+Se usi la chiave di Filo, il server sa quanto hai speso in tutto nella settimana, non per cosa né cosa chiedi. Se entri con Google, il servizio di accesso tiene il tuo nome e la tua email.
 
 Quando chiedi qualcosa all'Aiuto su un sito, il server riceve il nome del sito, senza conservarlo, per sapere come Filo ci è riuscito altre volte.
 
