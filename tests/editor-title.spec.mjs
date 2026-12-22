@@ -178,7 +178,7 @@ async function stubPerTesto(page) {
     window.__aiCalls = [];
     window.__inAttesa = [];
     window.__trattieni = false;
-    // 'tagliata' o 'senzaTitolo' guastano la risposta della chiamata unica, titolo e riassunto (#1697.2).
+    // 'tagliata', 'vuota' o 'senzaTitolo' guastano la risposta della chiamata unica, titolo e riassunto (#1697.2).
     window.__unica = '';
     window.__avvisi = 0;
     new MutationObserver((ms) => {
