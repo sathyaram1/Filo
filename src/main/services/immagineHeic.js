@@ -21,25 +21,7 @@ const RIPOSO_MS = 30_000;
 // entra come testo (come in provenienzaIsolata.js): un thread che legge dentro l'archivio dell'app non è garantito.
 const CORPO_THREAD = `
 const { parentPort } = require('node:worker_threads');
-function rimpicciolisci(w, h, data, lato) {
-  const k = Math.max(1, Math.ceil(Math.max(w, h) / lato));
-  if (k === 1) return { width: w, height: h, channels: 4, data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength) };
-  const W = Math.max(1, Math.floor(w / k));
-  const H = Math.max(1, Math.floor(h / k));
-  const out = new Uint8Array(W * H * 4);
-  const n = k * k;
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      let r = 0; let g = 0; let b = 0;
-      for (let dy = 0; dy < k; dy++) {
-        for (let dx = 0, i = ((y * k + dy) * w + x * k) * 4; dx < k; dx++, i += 4) { r += data[i]; g += data[i + 1]; b += data[i + 2]; }
-      }
-      const o = (y * W + x) * 4;
-      out[o] = r / n; out[o + 1] = g / n; out[o + 2] = b / n; out[o + 3] = 255;
-    }
-  }
-  return { width: W, height: H, channels: 4, data: out };
-}
+${rimpicciolisci.toString()}
 parentPort.on('message', async ({ id, byte, lato }) => {
   try {
     const { width, height, data } = await decodificaHeic({ buffer: byte });
