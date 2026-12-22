@@ -114,11 +114,13 @@ export async function scarica(shell, page, nome, stato = 'completed') {
   return r;
 }
 
-// Come finisce la riga rifatta: la stessa per «Riprova», una nuova per «Ri-scarica».
-export async function rifatta(shell, azione, id) {
+// Preme `azione` e torna come finisce la riga rifatta: la stessa per «Riprova», una nuova per «Ri-scarica».
+export async function rifai(shell, azione, id) {
+  const gia = (await elenco(shell)).map((x) => x.id);
+  expect(await chiedi(shell, azione, id)).toMatchObject({ ok: true });
   let r = null;
   await expect.poll(async () => {
-    r = (await elenco(shell)).find((x) => (azione === 'riprova' ? x.id === id : x.id !== id)) || null;
+    r = (await elenco(shell)).find((x) => (azione === 'riprova' ? x.id === id : !gia.includes(x.id))) || null;
     return !!r && (r.state === 'completed' || r.state === 'interrupted');
   }, { timeout: 45000 }).toBe(true);
   return r;
