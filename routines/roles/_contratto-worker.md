@@ -214,6 +214,10 @@ sulla **durata vera**, mai sotto, perché uno fermato a metà va rifatto da capo
 spec delle aree toccate, più gli unit: un ramo largo passa l'ora), e gli dai il
 tetto più largo. Lunga di sicuro anche l'installazione di Electron.
 
+Un file solo di `tests/unit/` si lancia con `npm run test:unit -- --solo <file>`:
+gira col Node di GitHub, mentre `node --test` a mano usa quello del contenitore,
+più vecchio, e può dare un verde che là è rosso (#2601).
+
 Un ramo largo non sta in un lancio solo: `finish:check` si ferma da sé prima
 del tetto di due ore, fra un lotto di spec e l'altro, ed esce con 40 e «Controlli
 a metà». Non è un guasto: rilancialo subito, in sottofondo e senza cambiare il
