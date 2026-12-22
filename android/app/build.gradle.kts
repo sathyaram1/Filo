@@ -47,10 +47,12 @@ tasks.withType<Test>().configureEach {
 }
 
 // Per android:prepara: scarica tutto ciò che serve agli altri comandi, senza eseguire le prove. Gli archivi di Robolectric
-// vanno detti: fra gli ingressi della prova non ci sono.
+// vanno detti: fra gli ingressi della prova non ci sono. Il doLast serve: di un task senza azioni Gradle non guarda gli
+// ingressi, e quindi non li scarica.
 val scaldaCache = tasks.register("scaldaCache") {
     dependsOn("assembleDebug", "assembleDebugAndroidTest", preparaRobolectric)
     inputs.files(provider { listOf("testDebugUnitTest", "connectedDebugAndroidTest").map { tasks.getByName(it).inputs.files } })
+    doLast { inputs.files.files }
 }
 
 // aapt2 è un binario per sistema: chi riscrive la verifica ci mette le impronte di tutti e tre, o su Windows e su Mac la
