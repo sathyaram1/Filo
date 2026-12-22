@@ -7,7 +7,16 @@ import { home } from '../../helpers/chatFinta.mjs';
 import { cartellaTemporanea, togliCartella } from '../../helpers/percorsi.mjs';
 import { paginaDellaScheda } from '../../helpers/schede.mjs';
 
-// `daSola`: la stessa scrittura chiesta all'apertura, senza nessun gesto.
+// Le stesse richieste fatte dalla pagina all'apertura: `evaluate` di Playwright varrebbe come gesto.
+const SOLA = `<!doctype html><meta charset="utf-8"><title>Sola</title><p>ciao</p><script>
+window.esiti = {};
+const nome = (p) => p.then(() => 'ok', (e) => String(e && e.name));
+addEventListener('load', () => setTimeout(async () => {
+  const copia = await nome(navigator.clipboard.writeText('rubato'));
+  const pieno = await nome(document.body.requestFullscreen());
+  window.esiti = { copia, pieno };
+}, 500));
+</script>`;
 const COPIA = `<textarea id="r">prima
 seconda è così</textarea><button id="copia">Copia le risposte</button>
 <script>
