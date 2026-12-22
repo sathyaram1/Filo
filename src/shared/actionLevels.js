@@ -265,7 +265,7 @@
     return [...testo.matchAll(HOST_OPZIONE), ...testo.matchAll(HOST_VARIABILE), ...testo.matchAll(HOST_UTENTE)].map((m) => m[1])
       .filter((h) => h && !h.startsWith('/') && !h.startsWith('-'));
   }
-  function comandoEsce(testo) {
+  function comandoEsce(testo, a) {
     if (DNS.test(testo)) return true;
     const dagliIndirizzi = [...testo.matchAll(HOST_URL)].map((m) => m[1]).filter(Boolean);
     if (dagliIndirizzi.some((h) => !questoComputer(h))) return true;
