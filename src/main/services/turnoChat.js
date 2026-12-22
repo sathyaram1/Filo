@@ -1393,7 +1393,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // La scheda mette «Continua» sotto la frase: si riprende da qui, senza riscrivere la domanda.
   let senzaRisposta = null;
   // Muto dopo sole letture: una frase di lavoro che diventa la bolla («cerco ancora…») non è una risposta (#557).
-  const mutoDopoLetture = !exhausted && !interrotta && !String(textReply || '').trim() && rawActions.length > 0 && soloLetture(renderedActions);
+  // L'avviso chiede al modello di riscrivere la risposta finita fra le note, ma non lo garantisce (#1921.1). Vale anche
+  // muto: la nota più lunga può essere la risposta, e l'ultima una frase sul passo dopo (#1921.4).
+  const sepolta = exhausted || interrotta ? '' : GiroAzioni.rispostaFraLeNote(notes.slice(noteAllaRisposta), textReply, {
+    diLavoro: (i) => noteDiLavoro.has(noteAllaRisposta + i),
+  });
+  const mutoDopoLetture = !exhausted && !interrotta && !sepolta && !String(textReply || '').trim() && rawActions.length > 0 && soloLetture(renderedActions);
   let nonDisponibile = false;
   if (exhausted) {
     senzaRisposta = { passi, motivo: 'tetto_giri' };
