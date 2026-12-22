@@ -363,16 +363,10 @@
       }
       if (!tok.length) continue;
       if (cancellaDa(tok, 0)) return true;
-      const prog = nomeProgramma(tok[0]);
       // rg e find senza le opzioni che lanciano o cancellano cercano un testo: `rg "prezzo del"` non cancella (#2986).
       // Così tar e zip: `zip -r foto.zip "Foto del mare"` non cancella (#2986.1). Dopo un comando che git lancia da sé
       // le parole scritte non sono più quelle del pezzo: lì tar e zip restano da guardare parola per parola.
-      const comeScritto = tokScritti.length === tok.length && tokScritti.every((x, i) => x.toLowerCase() === tok[i]);
-      const archivio = ARCHIVI_ESEGUONO[prog] && comeScritto && !ARCHIVI_ESEGUONO[prog](tokScritti.slice(1));
-      const lanciaSolo = LANCIANO_SOLO_CON[prog];
-      const inerte = INERTI.has(prog) || (LEVEL1_ESEGUE[prog] && !LEVEL1_ESEGUE[prog](testo)) || archivio
-        || (lanciaSolo && !tok.slice(1).some((x) => lanciaSolo.test(x)));
-      if (inerte && prog === tok[0]) continue;
+      if (nonLanciaAltro(tok, tokScritti)) continue;
       if (CANCELLA_SENZA_PARENTESI.test(testo.slice(tok[0].length))) return true;
       // Il programma può stare nel valore di un'opzione: `--script-shell=rm`, `--to-command=rm`.
       const conValori = tok.flatMap((x, i) => (i && /^-[^=]*=./.test(x) ? [x, x.slice(x.indexOf('=') + 1)] : [x]));
