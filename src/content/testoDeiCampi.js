@@ -973,7 +973,7 @@
   }
 
   window.addEventListener('input', onInput, true);
-  window.addEventListener('beforeinput', onInput, true);
+  for (const tipo of ['beforeinput', 'paste', 'drop']) window.addEventListener(tipo, onInput, true);
   window.addEventListener('submit', onSubmit, true);
   window.addEventListener('formdata', onDatiModulo, true);
   // Una scheda chiusa o una pagina lasciata entro il riposo: l'ultimo tasto parte adesso.
