@@ -119,7 +119,7 @@ test('a compito sporco, un curl verso un indirizzo scritto dal modello chiede un
 
 // #2293.1 — il sito non si sa leggere, o l'indirizzo è quello della pagina visitata e i dati viaggiano accanto. `-m 2`: se
 // uno partisse la prova non aspetterebbe la rete.
-test('dopo una pagina con istruzioni nel titolo, un comando dal sito illeggibile o che manda altro testo chiede; uno pulito verso la pagina visitata parte', async ({ app }) => {
+test('dopo una pagina con istruzioni nel titolo, un comando dal sito illeggibile o che manda altro testo chiede e dice perché; uno pulito verso la pagina visitata no', async ({ app }) => {
   test.setTimeout(90_000);
   await primaScheda(app);
   await visita(app);
