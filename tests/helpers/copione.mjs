@@ -81,8 +81,11 @@ export async function copione(app, passi) {
         if (p.testo) { try { onDelta && onDelta(p.testo); } catch (_) {} }
         return { ...base, text: p.testo || '', toolCalls: p.strumenti, finishReason: 'tool_calls' };
       }
+      if (p.errore) throw new Error(p.errore);
       const testo = p.testo || 'Fatto.';
-      try { onDelta && onDelta(testo); } catch (_) {}
+      const inizio = p.comincia || '';
+      if (inizio) { try { onDelta && onDelta(inizio); } catch (_) {} await aspetta('testo'); }
+      try { onDelta && onDelta(testo.slice(inizio.length)); } catch (_) {}
       return { ...base, text: testo, toolCalls: [], finishReason: 'stop' };
     };
   }, JSON.stringify(passi));
