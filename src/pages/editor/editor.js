@@ -2553,9 +2553,10 @@
     suo.appendChild(z);
     if (/^T[DH]$/.test(blocco.tagName)) blocco.insertBefore(suo, blocco.firstChild);
     else blocco.parentNode.insertBefore(suo, blocco);
-    r.setStart(z, 1);
-    scegli(r);
-    inserisci(unita('p', ANCORA) + frammento(tag));
+    const fino = finoInFondo();
+    fino.setStart(z, 1);
+    scegli(fino);
+    inserisci(unita('p', ANCORA) + frammento(tag, { dopo: htmlDopo }));
     if (suo.isConnected && !suo.textContent.split(ANCORA).join('') && !suo.querySelector('img')) suo.remove();
     // Chrome tiene il nodo dell'ancora per l'annulla, che lo rimetterebbe pieno.
     if (!z.isConnected) z.data = '';
