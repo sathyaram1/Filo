@@ -107,6 +107,7 @@ async function eseguiAzioneFilo(action, {
   }
   // `_exfilDa`: con cosa combacia e da dove veniva (#783), per chi sa il bersaglio; senza, la provenienza è ignota.
   if (u.exfil) { action._exfil = true; action._exfilReason = u.reason; action._exfilDa = Array.isArray(u.provenienze) ? u.provenienze : null; }
+  if (u.uscitaComando) action._uscitaComando = u.uscitaComando;
   if (u.nonCompare) {
     action._nonCompare = true;
     if (u.datiReason) action._exfilReason = u.datiReason;
