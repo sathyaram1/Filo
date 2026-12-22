@@ -231,7 +231,7 @@ test('al classificatore vanno solo le parole scritte dall\'utente, da sole', () 
   // Il turno della chat la chiede con i suoi dati veri, e non parte per altre strade.
   const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
   assert.match(turno, /Corsia\.parte\(\{ turnoDellUtente, messaggioDaFuori, accoglienza: onbActive, gettoni, citazione \}\)/);
-  assert.equal((turno.match(/Corsia\.avvia\(/g) || []).length, 1);
+  assert.equal((sorgenteDelTurno().match(/Corsia\.avvia\(/g) || []).length, 1);
 });
 
 test('in Opzioni il campo vuoto della corsia dice che è spenta', () => {
