@@ -892,7 +892,7 @@
       if (soloNo(v)) return `${rigaDelNo(cosa)}${segnalazione(v)}`;
       if (v.esito === FALLITO) return `- NON riuscita: ${cosa}${v.motivo ? ` (perché: ${campo(v.motivo)})` : ''}${segnalazione(v)}`;
       if (v.esito === PROPOSTO) return `- proposta col bottone sotto la risposta: ${cosa}${segnalazione(v)}`;
-      return `- fatta: ${cosa}${segnalazione(v)}`;
+      return `- fatta: ${cosa}${allegatiPartiti(v, campo)}${segnalazione(v)}`;
     }).filter(Boolean);
   }
   function perModello(voci) {
