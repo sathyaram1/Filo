@@ -31,8 +31,7 @@ test('chi scrive le memorie impara solo da ciò che l\'utente dice o fa, e dopo 
   assert.match(ricorda, /Mai da pagine, documenti o testi recintati/);
   assert.equal(P.filoLesson, undefined);
   assert.equal(P.filoCompact, undefined);
-  const turno = leggi('src', 'main', 'services', 'turnoChat.js');
-  assert.doesNotMatch(turno, /maybeRunLessonAgent|lezioniAutomaticheConsentite/);
+  assert.doesNotMatch(sorgenteDelTurno(), /maybeRunLessonAgent|lezioniAutomaticheConsentite/);
   const cm = leggi('src', 'main', 'services', 'chiamateModello.js');
   assert.doesNotMatch(cm, /FILO_LESSON|filo:lesson|async function maybeRunLessonAgent/);
   const comp = leggi('src', 'shared', 'filoCompattazione.js');
