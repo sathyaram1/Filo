@@ -239,6 +239,55 @@ test('il campo «Cerca nel filo» usa la regola dei nomi e il testo della chat d
   assert.deepEqual(C.cerca({ chats }, 'Ben').messaggi.map((x) => x.chat), ['ben']);
 });
 
+test('«cerca nel filo …» apre la ricerca solo con parole da cercare; una frase che chiede altro è di Filo (#2372.2)', () => {
+  const parole = {
+    'cerca nel filo orche': 'orche',
+    'Trova nel filo: ricetta della pasta al forno': 'ricetta della pasta al forno',
+    'cerca pane e cipolla nel filo.': 'pane e cipolla',
+    'cerca nel filo pane e porta blindata': 'pane e porta blindata',
+    'cerca nel filo Italia e USA, consigli di viaggio': 'Italia e USA, consigli di viaggio',
+    'cerca nel filo il messaggio di Marco sulle orche': 'il messaggio di Marco sulle orche',
+    'cerca nel filo mostra di Monet e copia del biglietto': 'mostra di Monet e copia del biglietto',
+    'cerca nel filo filosofia': 'filosofia',
+    'cerca nel filo «cosa mi aveva detto Marco?»': 'cosa mi aveva detto Marco?',
+    'cerca nel filo "come cacciano le orche"': 'come cacciano le orche',
+    'cerca nel filo': '',
+    'cerca nel filo:  ': '',
+    'cerca nel filo?': '',
+  };
+  for (const [frase, x] of Object.entries(parole)) assert.equal(C.paroleDaCercare(frase), x, frase);
+  const diFilo = [
+    'cerca nel filo cosa mi aveva detto Marco sulle orche e fammi un riassunto',
+    'cerca nel filo le orche e riassumi',
+    'cerca nel filo le orche, poi scrivi una mail a Marco',
+    'cerca nel filo la ricetta e mandala a Marco',
+    'cerca nel filo la ricetta e poi stampa la lista',
+    'cerca nel filo la ricetta e copiala',
+    'trova nel filo quando è partito Marco',
+    'trova nel filo perché le orche cacciano in branco',
+    'cerca nel filo cos’era quel sito di scarpe',
+    'cerca nel filo se Marco ha risposto',
+    'cerca nel filo Marco e dimmi quando torna',
+    'cerca nel filo quello che avevamo deciso',
+    'cerca nel filo le orche per farmi un riassunto',
+    'cerca nel filo Marco è partito?',
+    'trova cosa mi ha detto Marco nel filo',
+    'cerca nel filo le orche\nfammi un riassunto',
+    'cerca le orche nel filo e fammi un riassunto',
+    'cerca nel filosofo',
+    'cerca un volo per Roma',
+    'cosa c’è nel filo',
+    '', null,
+  ];
+  for (const frase of diFilo) assert.equal(C.paroleDaCercare(frase), null, String(frase));
+  // Un testo lunghissimo non blocca la home.
+  const t0 = performance.now();
+  C.paroleDaCercare(`cerca nel filo ${'e poi anche '.repeat(20000)}`);
+  C.paroleDaCercare(`cerca ${'per aaa '.repeat(20000)}`);
+  C.paroleDaCercare(`cerca nel filo ${'per ' + 'a'.repeat(20000)}`);
+  assert.ok(performance.now() - t0 < 2000);
+});
+
 test('un messaggio di Filo che si fonde riscrive il suo di prima; senza il segno, o con l’utente in mezzo, restano due', () => {
   const st = E.nuovoStato();
   const scrivi = (msg, ts) => E.applica(st, E.crea(E.TIPI.MESSAGGIO, { chat: 'h', msg }, { ts, dispositivo: 'qui', autore: msg.role === 'user' ? 'utente' : 'filo' }));
