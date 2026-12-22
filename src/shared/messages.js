@@ -191,27 +191,16 @@
     SEGNALAZIONI_MIE_TOGLI: 'segnalazioni_mie_togli',
     // Segnale BROADCAST main→pagine filo:// (mai incognito): l'elenco è cambiato. Senza dati: si rilegge con LIST.
     SEGNALAZIONI_MIE_CAMBIATE: 'segnalazioni_mie_cambiate',
-    // Broadcast main→renderer: l'utente corrente ha ricevuto crediti in regalo
-    // (#210.4). { amount } → la home mostra un popup una volta sola.
-    GIFT_NOTICE: 'gift_notice',
-    // La home che vuole raccontare il regalo lo prende (#664): alla domanda
-    //   dopo non c'è più, così una home sola lo mostra. { } → { ok, amount }
-    GIFT_NOTICE_CLAIM: 'gift_notice_claim',
-    // === Crediti sul server e chiave personale (#598) =======================
+    // === Il posto sul server e la chiave personale (#598, #3148) ============
     // ORIGINE: tutti i WALLET_* sono riservati alle pagine filo:// e alla
-    // shell (leggono saldo e codici, riscattano, fanno emettere una chiave):
+    // shell (leggono stato e codici, riscattano, fanno emettere una chiave):
     // da una pagina web rispondono { ok:false, error:'forbidden' }.
-    // WALLET_STATE: stato del portafoglio dell'INSTALLAZIONE (identità anonima
-    //   Firebase, non l'account Google): saldo letto dal server (tetto della
-    //   chiave OpenRouter personale meno consumo), pseudonimo, codici d'invito
-    //   propri, se c'è la chiave personale, se l'utente usa una chiave sua.
+    // WALLET_STATE: stato del posto dell'INSTALLAZIONE (identità anonima
+    //   Firebase, non l'account Google): pseudonimo, se c'è la chiave
+    //   personale, se l'utente usa una chiave sua.
     //   { } → { ok, identity:{ok,error?}, hasPersonalKey, pseudonym, usingOwnKey,
-    //   server:{ hasWallet, balance:{credits,…}, invites:[…], dailyCredits,
-    //   canInvite, invitesLocked:'need_google'|'google_used'|null, … }|null, error? }
+    //   server:{ hasWallet, … }|null, posto, limite, error? }
     WALLET_STATE: 'wallet_state',
-    // WALLET_SALDO_PREPARA (#1353): chi scrive nella chat della home manderà presto un turno: il main rilegge il
-    //   saldo in sottofondo se l'ultima lettura ha più di un minuto. Non aspetta la lettura. { } → { ok }
-    WALLET_SALDO_PREPARA: 'wallet_saldo_prepara',
     // LIMITE_SETTIMANALE_STATO (#3148): la settimana della chiave personale, letta da OpenRouter (GET /api/v1/key) con
     //   una cache di mezzo minuto; `forza` la rilegge adesso. Solo pagine filo:// e shell.
     //   { forza? } → { ok, percentuale|null, testoPercentuale, azzeraIl, giorno, stato:'normale'|'leggera'|'limite'|
