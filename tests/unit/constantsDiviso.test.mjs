@@ -123,6 +123,6 @@ test('in una pagina senza prompts.js i prompt si fermano con un errore che lo no
 });
 
 test('in una pagina con prompts.js dopo constants.js i prompt rispondono', () => {
-  const sb = paginaCon(['politicaModelli.js', 'modelli.js', 'constants.js', 'prompts.js', 'contenutoEsterno.js']);
+  const sb = paginaCon(['politicaModelli.js', 'modelli.js', 'constants.js', ...fileDeiPrompt(), 'contenutoEsterno.js']);
   assert.match(sb.SN_CONST.PROMPTS.explain({ selection: 'gattopardo', sentence: 'il gattopardo dorme' }), /gattopardo/);
 });
