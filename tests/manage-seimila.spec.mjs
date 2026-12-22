@@ -134,6 +134,8 @@ test('6.000 feedback: apertura, disegno, giro dal vivo e scorrimento di Risolti 
 
     expect(m['compito più lungo, scorrimento'], 'scorrere Risolti non ferma la pagina').toBeLessThan(100);
     expect(m['main fermo, giro con 5 righe'], 'un giro con cinque righe non ferma il main').toBeLessThan(100);
+    // Prima di #3413 erano 1,3 secondi: la sezione di ogni riga ricontava tutte le altre.
+    expect(m['compito più lungo, giro con 5 righe'], 'né la pagina').toBeLessThan(400);
   } finally {
     await chiudiApp(app).catch(() => {});
     togliCartella(userData);
