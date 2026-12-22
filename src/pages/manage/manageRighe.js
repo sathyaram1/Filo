@@ -48,19 +48,11 @@
     /** Riempie adesso anche le righe rimaste indietro. */
     function finisci() { while (coda.length) scrivi(coda.pop()); }
 
-    // Una riga appena messa in pagina varrebbe l'altezza presunta fino al fotogramma dopo, poi quella vera sposterebbe
-    // le altre sotto il puntatore: accanto a righe rimaste si impagina subito.
-    let appenaMesse = [];
-    function misuraSubito(el) {
-      if (appenaMesse.length >= subito) return;
-      if (!appenaMesse.length) {
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          for (const e of appenaMesse) e.style.contentVisibility = '';
-          appenaMesse = [];
-        }));
-      }
-      el.style.contentVisibility = 'visible';
-      appenaMesse.push(el);
+    // Le righe ancora vuote tengono il posto di una riga media di questa lista: senza, la barra si accorcia mentre si
+    // riempiono. Si misura prima di metterle in pagina, o si impaginerebbero due volte. Il CSS è `.mg-item:empty`.
+    function tieniIlPosto(piene) {
+      const media = piene.reduce((s, { el }) => s + el.getBoundingClientRect().height, 0) / piene.length;
+      if (media) lista.style.setProperty('--mg-riga-attesa', `${media}px`);
     }
 
     function riordina(righe) {
