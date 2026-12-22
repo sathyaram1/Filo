@@ -41,7 +41,7 @@
     assistant: 'Assistente e agente di pagina',
     pages: 'Pagine interne',
     settings: 'Impostazioni',
-    credits: 'Crediti',
+    credits: 'Uso di Filo',
   };
 
   const CAPABILITIES = [
