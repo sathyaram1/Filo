@@ -419,7 +419,7 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
-  // Condividi dalle pagine e dai loro menu: la regola è quella dell'avviso del sito, in services/condividi.js.
+  // Condividi dalle pagine e dai loro menu: la regola sta in services/condividi.js.
   on(MSG.SHARE_ADDRESS, async (msg, sender, origin) => {
     const url = typeof msg.url === 'string' ? msg.url.trim() : '';
     try { new URL(url); } catch (_) { return { ok: false, error: 'not_an_address' }; }

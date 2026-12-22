@@ -1556,7 +1556,7 @@
       R.menu(x, y, [
         ['Apri', () => apriSalvataDaChat(btn, p)],
         ['Apri e tienila in lista', () => apriSalvataDaChat(btn, p, { tieni: true })],
-        ['Copia link', () => { window.SN_ACTIONS.condividiIndirizzo(p.url); }],
+        ['Copia link', () => { window.SN_ACTIONS.copyUrlToClipboard(p.url); }],
         ['Apri «Aperti per dopo»', () => send({ type: MSG.OPEN_HOME, highlight: p.id }).catch(() => {})],
       ], { ancora: btn });
     };
