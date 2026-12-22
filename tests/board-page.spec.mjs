@@ -9,9 +9,7 @@
 //     se chiuso NON compare e il suo testo/verdetti non sono nel DOM;
 //   - anonimo → invito ad accedere; loggato → il voto (DC2) passa dall'IPC
 //     BOARD_CAST_VOTE/BOARD_CLEAR_VOTE verso il main, che scrive su Firestore
-//     con l'idToken e accredita i crediti — vedi tests/board-vote.spec.mjs per
-//     il dettaglio del flusso IPC e tests/unit/creditStore.test.mjs per
-//     l'anti-doppio-premio.
+//     con l'idToken — vedi tests/board-vote.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
 
