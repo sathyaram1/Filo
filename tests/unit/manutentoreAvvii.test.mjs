@@ -14,7 +14,7 @@ const AVVII = {
   },
 };
 
-test('il quadro del manutentore porta i tempi d\'avvio per routine sotto le pause', () => {
+test('il quadro del manutentore porta i tempi d\'avvio per voce sotto le pause', () => {
   const righe = M.righeStato({ pause: {}, voci: {}, avvii: AVVII, segnali: [] });
   const da = righe.indexOf('Tempi d\'avvio negli ultimi 7 giorni, dall\'accensione alla prima richiesta del biglietto (soglia della nata morta 20 min):');
   assert.ok(da > righe.indexOf('Pause in corso (0):'), righe.join('\n'));
