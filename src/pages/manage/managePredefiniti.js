@@ -894,7 +894,6 @@
       segnalaModifica();
     });
     $('excludedDriftFix').addEventListener('click', () => { addMissingExcluded(); segnalaModifica(); });
-    $('servitoStato').addEventListener('contextmenu', (e) => servito.menuServito(e, null));
     $('providerSort').addEventListener('change', rinfrescaMisure);
     $('saveBtn').addEventListener('click', save);
   });
