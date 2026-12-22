@@ -1020,7 +1020,7 @@
       statusEl.textContent = I18n.t('options_model_no_id');
       return;
     }
-    // Senza una chiave scritta qui la prova usa quella con cui la funzione pagherebbe, i crediti di Filo (#830).
+    // Senza una chiave scritta qui la prova usa quella con cui la funzione pagherebbe, quella di Filo (#830).
     const apiKey = providerKey(providerId);
     statusEl.textContent = `${providerId} · ${modelId} — ${I18n.t('options_test_running')}`;
     btn.disabled = true;
