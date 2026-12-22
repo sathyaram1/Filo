@@ -204,6 +204,23 @@ test('#2780 — il pannello del «+» ha la sua X: la chiude col mouse e da tast
   await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('altroPiu');
 });
 
+// Con un'attesa a ogni tasto, chi scrive senza fermarsi non vedeva niente fino in fondo.
+test('i risultati arrivano mentre si scrive, senza aspettare che la mano si fermi, e alla fine sono quelli dell\'ultima parola', async ({ app }) => {
+  await semina(app);
+  const page = await casa(app);
+  await tasto(page, 'cerca').click();
+  await page.evaluate(() => {
+    const campo = document.querySelector('#cercaInput');
+    window.__alPrimo = null;
+    new MutationObserver(() => { if (window.__alPrimo === null && document.querySelector('#cercaRisultati .dash-cerca-voce')) window.__alPrimo = campo.value; })
+      .observe(document.querySelector('#cercaRisultati'), { childList: true, subtree: true });
+  });
+  await page.locator('#cercaInput').pressSequentially('riempitivo numero', { delay: 90 });
+  await expect(page.locator('#cercaRisultati .dash-cerca-voce').first()).toContainText('riempitivo', { ignoreCase: true });
+  const alPrimo = await page.evaluate(() => window.__alPrimo);
+  expect(alPrimo.length).toBeLessThan('riempitivo numero'.length);
+});
+
 test('dopo la pausa nello scrivere il centro va da solo sul risultato più probabile; scorso a mano, si ferma', async ({ app }) => {
   test.setTimeout(60_000);
   await semina(app);

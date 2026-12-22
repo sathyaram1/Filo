@@ -13,6 +13,8 @@
   // Il timeStamp del tasto che ha fatto partire la ricerca, per i tempi di risposta (#3181).
   let tastoDellaRicerca = 0;
   let attesa = null;
+  let partita = 0;
+  let ancora = false;
   let voci = [];
   let scelta = -1;
   let aperta = false;
@@ -124,6 +126,7 @@
   function chiudi() {
     if (!aperta) return;
     aperta = false;
+    ancora = false;
     clearTimeout(attesa);
     ++giro;
     svuotaRisultati();
@@ -358,6 +361,19 @@
     if (t0 && global.SN_TEMPI_RISPOSTA) global.SN_TEMPI_RISPOSTA.attesa('barra_home', t0);
   }
 
+  // Una ricerca alla volta, sempre dell'ultima cosa scritta: aspettare che la mano si fermi costava 180 ms a ogni
+  // battuta per una risposta che ne chiede una ventina. Una che non torna entro il tetto non blocca le altre.
+  const RISPOSTA_PERSA_MS = 1500;
+  const SCELTA_IN_CORSO_MS = 180;
+  async function cercaMentreScrive() {
+    if (partita && Date.now() - partita < RISPOSTA_PERSA_MS) { ancora = true; return; }
+    const mia = partita = Date.now();
+    try { await cerca(); } catch (_) {}
+    if (partita !== mia) return;
+    partita = 0;
+    if (ancora) { ancora = false; cercaMentreScrive(); }
+  }
+
   // Tutte le conversazioni nascoste, anche senza ricordarne una parola (#1295): dal tasto destro sul campo.
   async function mostraNascoste() {
     campo.focus();
@@ -468,7 +484,9 @@
       battuta();
       clearTimeout(seguiTimer);
       clearTimeout(attesa);
-      attesa = setTimeout(() => { cerca().catch(() => {}); }, 180);
+      // Col puntatore sull'elenco si sta per scegliere: cambiarlo subito porterebbe il clic su un altro risultato.
+      if (pannello.matches(':hover')) attesa = setTimeout(cercaMentreScrive, SCELTA_IN_CORSO_MS);
+      else cercaMentreScrive();
     });
     // Col pannello ancora aperto (il fuoco torna da un menu) la scelta fatta con le frecce resta dov'era.
     campo.addEventListener('focus', () => { if (pannello.hidden && campo.value.trim().length >= 2) cerca().catch(() => {}); });
