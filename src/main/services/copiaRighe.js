@@ -138,9 +138,20 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
   }
 
   return {
-    leggi,
+    leggi() {
+      chiesta = true;
+      const p = anticipata || leggi();
+      anticipata = null;
+      return p;
+    },
+    scalda() {
+      if (chiesta) return Promise.resolve();
+      if (!anticipata) anticipata = leggi();
+      return anticipata.then(() => {});
+    },
     salva,
     togli() {
+      anticipata = null;
       giro += 1;
       nelFile = -1;
       attesa = null;
