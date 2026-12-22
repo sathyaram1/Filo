@@ -63,7 +63,7 @@ test('#2873 un comando non riconosciuto dopo una lettura: il riquadro cita il pe
   }
 });
 
-// Il terminale della home: una riga incollata conta come scritta da altri, e chiede la parola come in chat (#892.1).
+// Il terminale della home: una riga incollata conta come scritta da altri, e il riquadro lo dice come in chat (#892.1).
 test('#2873 nel terminale della home una riga incollata con un pezzo non riconosciuto dice lo stesso', async ({ app }) => {
   test.setTimeout(60_000);
   let page = null;
