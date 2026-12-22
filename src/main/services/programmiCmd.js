@@ -166,7 +166,7 @@ function comandiDi(s, { trova, annidato = false, sporco = false }) {
     } else {
       const barra = nome.indexOf('/');
       if (barra > 0) { nome = nome.slice(0, barra); a = t.da + barra; }
-      const trovato = sporco ? null : trova(nome);
+      const trovato = sporco && !/^cmd(?:\.exe)?$/i.test(nome) ? null : trova(nome);
       if (!trovato || /["%\r\n]/.test(trovato) || (annidato && /[&|<>^]/.test(trovato))) { seg.tipo = 'cerca'; return; }
       scelto = trovato;
       const testo = fraVirgolette(trovato);
