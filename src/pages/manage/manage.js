@@ -5059,7 +5059,7 @@
     if (FILA && isAdmin && FILA.attiva() && touched && touched.size) FILA.chiedi({ forza: true });
     if (!searchMode) {
       if (listaOccupata()) rimandaLista();
-      else ridisegnaListaAlSuoPosto();
+      else ridisegnaListaPresto();
     }
     if (!selectedId || closeDetailIfGone()) return false;
     if (touched.has(selectedId) && !detailBeingEdited()) {
