@@ -1,4 +1,4 @@
-// #1088 — importare un backup vecchio non riavvolge la spesa del mese, i crediti né lo stato di questa installazione.
+// #1088 — importare un backup vecchio non riavvolge la spesa del mese né lo stato di questa installazione.
 // La sentinella: ogni chiave di STORAGE_KEYS ha la sua regola d'importazione; una chiave nuova senza regola fa rosso.
 
 import { test } from 'node:test';
