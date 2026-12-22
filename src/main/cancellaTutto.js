@@ -25,12 +25,9 @@ const RESTA = Object.freeze({
   [SEGNO]: 'la richiesta stessa: se ne va per ultima, quando il resto è cancellato',
 });
 
-// L'identità dei crediti e ciò che la regge: l'account anonimo, la chiave e l'ultimo stato letto, con le copie messe da
-// parte (identity.bin.<etichetta>…). Senza, i crediti sul server non si raggiungono più.
+// L'identità dell'installazione e ciò che la regge: l'account anonimo, la chiave e l'ultimo stato letto, con le copie
+// messe da parte (identity.bin.<etichetta>…). Senza, il posto sul server non si raggiunge più.
 const IDENTITA = Object.freeze(['identity.bin', 'wallet.bin', 'wallet-stato.bin']);
-// Le righe del registro d'uso non ancora scritte sul server, e il conto di quelle perse, appartengono ai crediti: se
-// l'identità resta, restano.
-const CHIAVI_IDENTITA = Object.freeze(['walletUsageQueue', 'walletUsageLog']);
 const TENTATIVI_MASSIMI = 3;
 
 const dellIdentita = (nome) => IDENTITA.some((f) => nome === f || nome.startsWith(`${f}.`));
