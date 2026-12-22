@@ -411,7 +411,7 @@ module.exports = function register(on, ctx) {
   const ownerOnly = (fn) => filoOnly(async (msg) => {
     if (!ctx.isAdmin()) return { ok: false, error: 'not_admin' };
     try { return { ok: true, ...(await fn(msg)) }; } catch (e) {
-      // Il codice di rete dice se la richiesta è partita: la pagina lo usa per sapere se un regalo può essere arrivato.
+      // Il codice di rete dice se la richiesta è partita, per chi mostra l'errore.
       const rete = e && e.cause && e.cause.code ? ` (${e.cause.code})` : '';
       return { ok: false, error: String(e?.message || e) + rete };
     }
