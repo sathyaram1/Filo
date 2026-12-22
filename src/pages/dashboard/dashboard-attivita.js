@@ -557,11 +557,11 @@
         registra({ tipo, testo, dettaglio, esito: a._confirm ? 'chiesta' : (fallita ? 'fallita' : 'ok') }, a);
       },
       // La bolla di un giro che NON era l'ultimo («Provo subito tutti e tre…») diventa una nota del suo nodo.
-      absorbBubble(bubble) {
+      absorbBubble(bubble, grezzo = '') {
         if (!bubble || !bubble.isConnected) return;
         const text = (bubble.textContent || '').trim();
         bubble.remove();
-        this.aggiungiNota(text);
+        this.aggiungiNota(text, grezzo);
       },
       // Il testo di un giro venuto dopo una parte di risposta (#1167): la bolla resta, la nota entra qui.
       aggiungiNota(testo) {
