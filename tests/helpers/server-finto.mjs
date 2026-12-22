@@ -9,7 +9,7 @@ const SERVER = fileURLToPath(new URL('./finto-config-routines.mjs', import.meta.
 
 /** { url, kill }: `env` arriva al server (FINTO_CAPS, FINTO_STATUS, FINTO_RICHIEDI_BEARER). */
 export async function avviaConfigRoutinesFinto(env = {}) {
-  const p = spawn(process.execPath, [SERVER], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const p = figlioDiProva([SERVER], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   const kill = () => { try { p.kill(); } catch (_) { /* già morto */ } };
   let scade = null;
   try {
