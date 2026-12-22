@@ -92,16 +92,6 @@ test('dal riquadro e in fila: Bluetooth, Wi-Fi, volume e cuffie rispondono senza
   };
   // Prima il volume: l'app Bluetooth prende la colonna e copre le altre voci.
   await voce(page, 'volume').click();
-  await page.evaluate(() => {
-    window.__viste = [];
-    const da = performance.now();
-    setInterval(() => {
-      const v = document.querySelector('#altro .dash-sis-voce[data-voce="volume"]');
-      const m = [...document.querySelectorAll('.dash-sis-box .sn-select-option')].map((x) => x.textContent).filter((t) => /muto/i.test(t)).join();
-      const t = `${v && v.getAttribute('aria-label')} · ${m}`;
-      if (!window.__viste.length || window.__viste.at(-1)[1] !== t) window.__viste.push([Math.round(performance.now() - da), t]);
-    }, 10);
-  });
   await clic('muto', () => opzione(page, 'Metti muto').click(), () => pc().muto === true, () => expect(opzione(page, 'Togli il muto')).toBeVisible());
   await page.waitForTimeout(3000);
   const cursore = riquadro(page).locator('input[type="range"]');
