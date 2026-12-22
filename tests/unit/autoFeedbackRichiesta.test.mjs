@@ -147,7 +147,7 @@ test('le domande di discussione non fanno nascere la proposta, nemmeno dopo «no
 
 test('una funzione nominata senza un verbo di comando è una richiesta: la proposta nasce e la nomina', () => {
   for (const u of ['una finestra in incognito per favore', 'voglio una finestra anonima', 'finestra in incognito',
-    'Finestra in incognito, grazie!', 'mi serve una finestra in incognito']) {
+    'Finestra in incognito, grazie!', 'mi serve una finestra in incognito', 'posso avere una finestra in incognito?']) {
     const a = AF.analyzeReply(SPIEGA_INCOGNITO, [], u, CAPS);
     assert.equal(a.kind, 'capability-uncommandable', u);
     assert.match(AF.composeProposal(a, { userMessage: u, textReply: SPIEGA_INCOGNITO }).testo, /«Finestra in incognito»/);
