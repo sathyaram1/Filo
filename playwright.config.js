@@ -4,7 +4,7 @@
 
 import { basename } from 'node:path';
 import { defineConfig } from '@playwright/test';
-import { passaAlNodeDelProgetto } from './scripts/lib/node-del-progetto.mjs';
+import { passaAlNodeDelProgetto } from './scripts/lib/node-del-progetto.cjs';
 import { usaSchermoDelLavoratore } from './scripts/lib/schermo-virtuale.mjs';
 import { senzaFirma } from './scripts/lib/git-senza-firma.cjs';
 
