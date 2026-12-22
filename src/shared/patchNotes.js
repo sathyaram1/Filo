@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.35', date: '2026-12-22',
+      features: [
+        { testo: 'La spiegazione del testo selezionato, nel menu del tasto destro, si legge mentre arriva: le prime parole compaiono senza aspettare la fine. Quelle già date restano pronte finché sei sulla stessa pagina.' },
+      ],
       fixes: [
         { testo: 'Il blocco delle pubblicità di YouTube ne ferma di più: una delle sue regole non partiva. E se una pubblicità arriva lo stesso e non ha «Salta», passa in un paio di secondi e senza audio.', segnalazione: 2537 },
         { testo: 'Su Windows accendere e spegnere Bluetooth e Wi-Fi, collegare o scollegare un dispositivo o una rete e cambiare il volume dalla home o in chat risponde molto prima, soprattutto sui computer lenti.', segnalazione: 2394 },

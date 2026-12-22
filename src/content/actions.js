@@ -16,6 +16,9 @@
   const I18n = global.SN_I18N;
   const Popup = global.SN_POPUP;
   const Extract = global.SN_EXTRACT;
+  // La carica chi la usa: vale per le pagine web, per quelle interne e per lo strato dei riquadri.
+  if (!global.SN_SPIEGA) require('./spiega.js');
+  const Spiega = global.SN_SPIEGA;
   // Il nome di una scorciatoia si chiede qui, mai scritto a mano: regola in CLAUDE.md § Mac.
   const Tasti = global.SN_TASTI;
   const LinkSospetto = global.SN_LINK_SOSPETTO;
@@ -735,151 +738,11 @@
     triggerExplainOrTranslate(ACTIONS.EXPLAIN_DEEP, selInfo, anchorEvent);
   }
 
-  // Sezione inline: avvia subito una richiesta EXPLAIN e mostra il risultato nel menu.
-  // La sezione si nasconde solo se il modello rinuncia E non ha lasciato altro
-  // (una conversione accanto alla rinuncia resta: #724).
-  // ------------------------------------------------------------
-  // Prefetch "Spiega" su selezione di testo (riduce latenza del menu)
-  // ------------------------------------------------------------
-  // Quando l'utente seleziona del testo, lanciamo subito la richiesta EXPLAIN in
-  // background. Quando poi apre il menu (clic destro), il risultato è in cache:
-  // il box inline lo mostra istantaneamente invece di aspettare il provider.
-  // - Debounce 400ms (selectionchange spara molto durante il drag).
-  // - Dedup per chiave selezione (no re-fetch sulla stessa selezione).
-  // - No prefetch se tab nascosto, dominio bloccato, incognito, selezione troppo corta o troppo lunga.
-  // - Una sola entry attiva: la selezione cambia velocemente, non serve cache larga.
-  // - Parte solo dietro un gesto vero che seleziona (#1070): una selezione fatta da uno script spenderebbe i crediti dell'utente.
-  let prefetchedExplain = null; // { key, sentence, promise<{text}|{errore: risposta dell'IPC}> }
-  let prefetchTimer = null;
-  // Oltre, una spiegazione «in anticipo» non vale il costo: si calcola intera al tasto destro.
-  const PREFETCH_MAX_CHARS = 2000;
-
-  function explainKey(text) { return (text || '').trim().slice(0, 2000); }
-
-  function schedulePrefetchExplain() {
-    clearTimeout(prefetchTimer);
-    prefetchTimer = setTimeout(prefetchExplainNow, 400);
-  }
-
-  function prefetchExplainNow() {
-    if (deps.isBlocked()) return;
-    // Spenta dalle Preferenze, o per far durare i crediti (#818): la spiegazione parte al tasto destro.
-    if (deps.spiegaAnticipata && !deps.spiegaAnticipata()) return;
-    // In incognito la spiegazione parte solo dal tasto destro (#591, #1004).
-    if (!deps.isIncognito || deps.isIncognito()) return;
-    if (document.hidden) return;
-    const Gesto = global.SN_GESTO;
-    if (!Gesto || !Gesto.recente(Gesto.SELEZIONA)) return;
-    const sel = Extract.getSelectionWithSentence();
-    if (!sel || sel.segreto) return;
-    if (sel.selection.length > PREFETCH_MAX_CHARS) return;
-    const key = explainKey(sel.selection);
-    if (key.length < 3) return;
-    // Stessa selezione di prima: l'entry esistente sta già lavorando (o ha il risultato).
-    if (prefetchedExplain && prefetchedExplain.key === key) return;
-    // Solo il gesto che ha fatto o toccato questa selezione: un clic su un pulsante non paga il testo che la pagina
-    // seleziona altrove (#1070).
-    if (!Gesto.prendi('spiega', Gesto.SELEZIONA, Gesto.sullaSelezione)) return;
-    prefetchedExplain = startExplainRequest(sel);
-    prefetchedExplain.anticipata = true;
-  }
-
-  // `suRichiesta`: l'ha chiesta l'utente col tasto destro, e il tetto del main sulle automatiche non la ferma.
-  // `anticipata`: parte da sola all'apertura del menu, e i livelli di privacy decidono se aspetta il clic (#1589).
-  function startExplainRequest(selInfo, { suRichiesta = false, anticipata = false } = {}) {
-    const key = explainKey(selInfo.selection);
-    const entry = { key, sentence: selInfo.sentence, fermata: false };
-    entry.promise = chrome.runtime.sendMessage({
-      type: MSG.AI_REQUEST,
-      action: ACTIONS.EXPLAIN,
-      payload: { selection: selInfo.selection, sentence: selInfo.sentence },
-      diceRipiego: true,
-      conSeguito: true,
-      // Preparata prima che la persona la chieda: l'uso lo conta l'apertura di Spiega, non questa chiamata (#969).
-      ...(suRichiesta ? { suRichiesta: true } : { parteDiUnUso: true, anticipo: true }),
-      ...(anticipata ? { anticipata: true } : {}),
-    }).then(
-      (res) => {
-        // Per i contatori (#1465): l'anticipo era già qui quando la persona ha aperto Spiega, o ancora in volo.
-        entry.arrivata = true;
-        // Fermata dal tetto o dal livello di privacy della pagina (#1274, #1589): al clic si chiede davvero.
-        if (res && (res.code === 'TROPPE_AUTOMATICHE' || res.code === 'CHIEDI_PRIMA')) entry.fermata = true;
-        if (res && res.code === 'CHIEDI_PRIMA') {
-          // Il livello di privacy nella famiglia degli anticipi (#1586): la spiegazione che la pagina non lascia preparare.
-          if (!anticipata) {
-            entry.perPrivacy = true;
-            contaRiquadro('anticipo_privacy', { funzione: 'spiega', esito: 'saltato' });
-          }
-          return { chiedi: res.motivo || 'sempre' };
-        }
-        // L'errore resta la risposta intera: chi lo mostra ci legge anche dove si rimedia (#663).
-        // Fermata dal tetto (#1302): la nota la dice, e già vista non torna al tasto destro dopo.
-        if (res?.ok && global.SN_CHAT_ERRORS?.troncata?.(res.finishReason)) entry.tagliata = true;
-        if (res?.ok && typeof res.text === 'string') return { text: res.text, keyFallback: res.keyFallback || null, finishReason: res.finishReason || null };
-        // Fallita, non si riusa: la richiesta dopo riparte (#3444).
-        entry.fallita = true;
-        return { errore: res || {} };
-      },
-      (e) => { entry.arrivata = true; entry.fallita = true; return { errore: { message: e?.message } }; },
-    );
-    return entry;
-  }
-
   function contaUso(action, attesaMs, anticipata = false) {
     try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CONTATORI_USO, action, attesaMs, anticipata })).catch(() => {}); } catch (_) {}
   }
   // I riquadri del tasto destro e del popup (#1465): nomi degli elenchi chiusi e numeri, mai il testo.
   const contaRiquadro = (cosa, campi) => Popup.conta({ misura: 'riquadro', cosa, ...campi });
-
-  // Restituisce la Promise per la spiegazione di questa selezione.
-  // Riusa il prefetch se è dello stesso testo; altrimenti parte ora.
-  // Un anticipo fermato dal tetto delle automatiche non è la risposta: al tasto destro si chiede davvero.
-  function getExplainPromise(selInfo, { anticipata = false } = {}) {
-    const key = explainKey(selInfo.selection);
-    // Com'era l'anticipo al gesto (#1465): contato alla prima apertura della selezione, una riapertura no.
-    const anticipo = (stato) => contaRiquadro('anticipo_al_gesto', { funzione: 'spiega', stato });
-    const chiedi = (stato = '') => {
-      if (stato) anticipo(stato);
-      // Con la spiegazione in anticipo spenta la chiede la persona: è il gesto che quella scelta le costa (#1461).
-      if (deps.spiegaAnticipata && !deps.spiegaAnticipata()) Popup.conta({ misura: 'chiesto', action: ACTIONS.EXPLAIN });
-      const entry = startExplainRequest(selInfo, { suRichiesta: true, anticipata });
-      // Chiesta al tasto destro, è già aperta: interrotta, il tasto destro dopo la richiede.
-      entry.aperta = true;
-      prefetchedExplain = entry;
-      return entry.promise;
-    };
-    const pre = prefetchedExplain;
-    const stessa = !!pre && pre.key === key;
-    const primaApertura = stessa && !!pre.anticipata && !pre.aperta;
-    // Fermato da una pagina delicata, l'anticipo non è del tetto: è il gesto che il livello di privacy costa, e
-    // «Chiedi» lo conta come quello dell'anticipo spento (#1586).
-    const fermata = () => {
-      if (!pre.perPrivacy) return 'fermato_tetto';
-      contaRiquadro('anticipo_privacy', { funzione: 'spiega', esito: 'chiesto' });
-      Popup.conta({ misura: 'chiesto', action: ACTIONS.EXPLAIN });
-      return '';
-    };
-    // Una spiegazione interrotta già mostrata si richiede: rimostrata, si leggerebbe la stessa metà (#1302).
-    const giaVistaTagliata = stessa && pre.tagliata && pre.aperta;
-    if (stessa) pre.aperta = true;
-    if (stessa && !pre.fermata && !giaVistaTagliata) {
-      const stato = !primaApertura ? '' : pre.sentence !== selInfo.sentence ? 'contesto_cambiato' : pre.arrivata ? 'pronto' : 'in_volo';
-      return pre.promise.then((res) => {
-        if (pre.fermata) return chiedi(primaApertura ? fermata() : '');
-        if (stato) anticipo(stato);
-        if (pre.fallita) return chiedi();
-        // Preparata e aperta: per i crediti non è una chiamata sprecata (#818). Una fermata non è partita.
-        const primaVolta = !!pre.anticipata && !pre.usata;
-        if (primaVolta) {
-          pre.usata = true;
-          Promise.resolve(chrome.runtime.sendMessage({ type: MSG.SPIEGAZIONE_ANTICIPATA_USATA })).catch(() => {});
-        }
-        // Per i contatori un anticipo è aperto una volta sola, e solo se era pronto: riaperto o fallito non conta (#1461).
-        return { ...res, giaChiesta: true, anticipata: primaVolta && !!res && !res.errore && !!res.text };
-      });
-    }
-    return chiedi(primaApertura ? fermata() : stessa ? '' : 'assente');
-  }
 
   // Il tasto del rimedio sotto una spiegazione del menu apre un'altra scheda: il menu non resta aperto sopra il sito.
   function chiudiMenu() {
@@ -927,6 +790,8 @@
     });
   }
 
+  // La sezione si nasconde solo se il modello rinuncia E non ha lasciato altro (una conversione accanto alla rinuncia
+  // resta: #724).
   function buildInlineExplain(selInfo, opts = {}) {
     const withDeepArrow = !!opts.withDeepArrow;
     return {
@@ -973,7 +838,16 @@
         el._filoSpiegaDiPiu = spiegaDiPiu;
         const apertaIl = Date.now();
         // `chiesta`: l'ha chiesta la persona col tasto, e solo allora un errore si vede (#3444).
-        const chiedila = () => { arrivata = false; getExplainPromise(selInfo).then((r) => mostra(r, true)); };
+        const chiedila = () => { arrivata = false; Spiega.spiegazione(selInfo, { suPezzi }).then((r) => mostra(r, true)); };
+        // La risposta si legge mentre arriva: il testo intero la riscrive alla fine, coi conti fatti e le note.
+        const suPezzi = (testo) => {
+          if (cancelled) return;
+          const parziale = Spiega.parzialeDaMostrare(testo);
+          el.classList.toggle('sn-menu-inline-loading', !parziale);
+          if (!parziale) { body.textContent = I18n.t('menu_explain_loading'); return; }
+          arrivata = true;
+          body.innerHTML = Popup.renderMarkdown(Popup.resolveCalcMarkers(parziale, { streaming: true }));
+        };
         const mostra = (res, chiesta = false) => {
           arrivata = true;
           // Una risposta già chiesta prima (l'anticipo alla selezione) non passa dal conto delle chiamate: l'uso lo
@@ -1020,7 +894,7 @@
             });
           });
         };
-        getExplainPromise(selInfo, { anticipata: true }).then(mostra);
+        Spiega.spiegazione(selInfo, { anticipata: true, suPezzi }).then(mostra);
         // Il menu chiuso prima della spiegazione (#1465); passare ad Approfondisci non è lasciarla lì.
         return () => {
           cancelled = true;
@@ -2520,7 +2394,7 @@
     }
   }
 
-  function init(d) { deps = { ...deps, ...d }; }
+  function init(d) { deps = { ...deps, ...d }; Spiega.init(d); }
 
   global.SN_ACTIONS = {
     init,
@@ -2549,7 +2423,6 @@
     descriptionToFilename,
     triggerExplainOrTranslate,
     triggerExplainDeep,
-    schedulePrefetchExplain,
     buildInlineExplain,
     buildInlineExplainImage,
     leggiOrigine,

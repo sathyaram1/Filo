@@ -311,6 +311,16 @@ module.exports = function register(on, ctx) {
     };
     return diretta;
   }
+  // La spiegazione di una selezione arriva alla pagina mentre il modello la scrive: gli stessi pezzi della chat, a chi l'ha
+  // chiesta. La risposta intera resta quella del messaggio, e vince lei.
+  function pezziDellaSpiegazione(msg, sender) {
+    const id = msg && msg.action === SN_CONST.ACTIONS.EXPLAIN && typeof msg.pezzi === 'string' && /^[\w-]{1,64}$/.test(msg.pezzi) ? msg.pezzi : '';
+    const dest = sender && (sender.strato || sender.frame || sender.wc);
+    if (!id || !dest) return null;
+    return ({ delta, reset }) => {
+      try { dest.send('filo:broadcast', { type: MSG.SPIEGA_PEZZO, id, ...(reset ? { reset: true } : { testo: String(delta || '') }) }); } catch (_) {}
+    };
+  }
   on(MSG.AIUTO_FERMA, async (msg, sender) => {
     const chiave = chiaveTurno(sender, msg && msg.turno);
     if (!chiave) return { ok: false, code: 'BAD_TURNO' };
@@ -330,7 +340,8 @@ module.exports = function register(on, ctx) {
     const diretta = direttaAiuto(msg, sender);
     try {
       if (diretta && diretta.signal.aborted) return { ok: false, code: 'FERMATO', error: 'fermato' };
-      const r = await richiestaAI(msg, sender, origin, diretta ? { signal: diretta.signal, onReasoning: diretta.onReasoning } : {});
+      const onText = pezziDellaSpiegazione(msg, sender);
+      const r = await richiestaAI(msg, sender, origin, diretta ? { signal: diretta.signal, onReasoning: diretta.onReasoning } : onText ? { onText } : {});
       return diretta && diretta.ragionamento && r && r.ok ? { ...r, ragionamento: diretta.ragionamento } : r;
     } finally {
       if (diretta) diretta.fine();
@@ -416,7 +427,7 @@ module.exports = function register(on, ctx) {
     // `conSeguito`: la pagina ha «Continua» sotto la risposta, e una tagliata senza testo le arriva con la nota (#1302).
     const conSeguito = !intera && msg && msg.conSeguito === true;
     const chiedi = daSola
-      ? () => AC.comeAnticipata(() => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, intera, conSeguito, daUnSito: diretta.daUnSito === true }))
+      ? () => AC.comeAnticipata(() => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, intera, conSeguito, ...diretta }))
       : valuta ? () => chiediValuta(msg.payload, origin, sender, diretta)
         : () => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, noCache, intera, conSeguito, ...diretta });
     const K = globalThis.SN_WALLET_MAIN;

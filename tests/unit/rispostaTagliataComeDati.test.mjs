@@ -89,7 +89,7 @@ test('risposta vuota fermata ragionando: nota e «Continua» dove ci sono, error
   assert.match(handlers, /erroreDelTaglio\(r, \{ intera, senzaSeguito: !conSeguito \}\)/);
   assert.match(intorno(handlers, 'action: ACTIONS.FILO_CHAT,\n        payload: { ...payloadBase, threadMessages },', 200), /conSeguito: true/);
   assert.match(intorno(src('src/main/services/chatDeiMazzi.js'), 'action: ACTIONS.DECKS_CHAT,', 900), /conSeguito: true/);
-  assert.match(intorno(src('src/content/actions.js'), 'action: ACTIONS.EXPLAIN,', 200), /conSeguito: true/);
+  assert.match(intorno(src('src/content/spiega.js'), 'action: ACTIONS.EXPLAIN,', 200), /conSeguito: true/);
   assert.match(intorno(src('src/content/sidebar.js'), 'action: ACTIONS.HELP,', 200), /conSeguito: true/);
 });
 

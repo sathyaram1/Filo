@@ -502,6 +502,8 @@
     // #578.1 — un AI_REQUEST dell'Aiuto con `turno` riceve il ragionamento in diretta e si può interrompere.
     // main → l'Aiuto che ha chiesto: { turno, testo } pezzo di ragionamento del modello.
     AIUTO_RAGIONAMENTO: 'aiuto_ragionamento',
+    // Un pezzo della spiegazione che la pagina ha chiesto con `pezzi: id`: { id, testo } o { id, reset: true }.
+    SPIEGA_PEZZO: 'spiega_pezzo',
     // { turno } → { ok }: interrompe la chiamata di quel turno; vale solo per chi l'ha chiesta, anche se arriva prima.
     AIUTO_FERMA: 'aiuto_ferma',
     // { chiave } → { ok } | { ok:false, frase }: apre il documento, lo mostra nella cartella, o ne avvia il trascinamento

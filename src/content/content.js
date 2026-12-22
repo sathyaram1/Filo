@@ -15,6 +15,7 @@
   const TTS = self.SN_TTS;
   const EditBox = self.SN_EDITBOX;
   const Actions = self.SN_ACTIONS;
+  const Spiega = self.SN_SPIEGA;
   const MenuIcons = self.SN_MENU_ICONS;
   const TranslatePage = self.SN_TRANSLATE_PAGE;
   // Come si chiama una scorciatoia lo dice SN_TASTI, mai scritta a mano: CLAUDE.md § Mac.
@@ -365,11 +366,11 @@
     }
     // Prefetch "Spiega" appena l'utente seleziona del testo, così quando apre il
     // menu il risultato è già in cache. Debounce + dedup gestiti dallo scheduler.
-    document.addEventListener('selectionchange', Actions.schedulePrefetchExplain);
+    document.addEventListener('selectionchange', Spiega.programma);
     // Chi si ferma prima di rilasciare il mouse o il dito non cambia più la selezione: il rilascio, gesto vero, la
     // prepara (#1070); la pressione lunga del dito seleziona prima del rilascio.
     for (const tipo of ['mouseup', 'touchend']) {
-      document.addEventListener(tipo, (e) => { if (e.isTrusted) Actions.schedulePrefetchExplain(); }, true);
+      document.addEventListener(tipo, (e) => { if (e.isTrusted) Spiega.programma(); }, true);
     }
     // #2084 — una scheda lasciata su un campo di testo del sito ci scrive titolo e indirizzo, anche dentro un riquadro
     // incorporato: lì la porta il main, su indicazione del frame di sopra (src/shared/schedaTrascinata.js).
