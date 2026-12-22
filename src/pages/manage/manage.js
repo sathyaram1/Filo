@@ -626,7 +626,7 @@
   // Le fusioni in attesa del via libera (#634): manageFusioni.js.
   const FUSIONI = window.SN_MANAGE_FUSIONI.init({
     mgSideBody, FB, MR, sendToMain, descriviFeedbackDi, apriFeedbackDi, updateSezioniCounts, segnaArrivi,
-    ridisegnaListaAlSuoPosto,
+    ridisegnaListaPresto,
     get isAdmin() { return isAdmin; },
     get allFeedbacks() { return allFeedbacks; },
     get dataLoaded() { return dataLoaded; },
