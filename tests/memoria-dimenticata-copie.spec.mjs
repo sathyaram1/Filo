@@ -173,6 +173,34 @@ test('«Cancella per sempre» dal quaderno toglie la riga anche dalle copie; il 
   await expect.poll(() => copie(app, RIGA), { timeout: 15_000 }).toEqual({ file: [], voci: [], cache: [], cacheChat: 1, messaggio: true });
 });
 
+// #3267 — la memoria riletta in un turno resta davanti al modello nei turni dopo: la cancellazione la toglie anche da lì,
+// da qualunque strada arrivi.
+test('una riga riletta in chat e poi cancellata dal quaderno non torna al modello al messaggio dopo; il resto della memoria sì', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configura(app, [{ toolCalls: [{ id: 'l1', name: 'LEGGI_MEMORIA', arguments: '{}' }] }, { text: 'Ecco cosa so di te.' }, { text: 'Va bene.' }]);
+  await semina(app);
+  await ascolta(app);
+  expect(await scriviEAscolta(app, page, 'cosa sai di me?', 'Ecco cosa so di te.'), 'prima il modello la vede').toContain(RIGA);
+
+  const quaderno = await openTab(QUADERNO);
+  const riga = () => quaderno.locator('.qd-riga').filter({ has: quaderno.locator('.qd-testo', { hasText: /^È vegetariano$/ }) });
+  await riga().hover();
+  await riga().locator('.qd-tasto[aria-label="Togli dalla memoria"]').click();
+  await quaderno.locator('.qd-nascoste').evaluate((d) => { d.open = true; });
+  await riga().hover();
+  await quaderno.locator('.qd-gruppo[data-gruppo="nascoste"] .qd-tasto[aria-label="Cancella per sempre"]').click();
+  await clickConfirm(quaderno, 'ok');
+  await expect(quaderno.locator('.qd-gruppo[data-gruppo="nascoste"]')).toHaveCount(0, { timeout: 5_000 });
+
+  await shell.locator('.tab').first().click();
+  const visto = await scriviEAscolta(app, page, 'E adesso?', 'Va bene.');
+  expect(visto, 'la riga cancellata non torna al modello').not.toContain(RIGA);
+  expect(visto.split('Si chiama Marta').length - 1, 'il resto resta nel CONTESTO e nella rilettura').toBeGreaterThanOrEqual(2);
+  expect(visto).toContain('[ricordo cancellato]');
+});
+
 test('«dimentica tutto»: nessuna voce tiene la memoria in chiaro e la cache perde le uscite di chi la scriveva', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
