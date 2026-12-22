@@ -194,7 +194,7 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
     pesoVivo: () => vivi,
     pesoFile: () => pesoFile,
     /** Quando le scritture chieste fin qui sono finite: true se il file è allineato alla memoria. */
-    scritto: () => inCoda(async () => !file || (scrivibile && !sporco)),
+    scritto: () => fila.metti(async () => !file || (scrivibile && !sporco)),
   };
 }
 
