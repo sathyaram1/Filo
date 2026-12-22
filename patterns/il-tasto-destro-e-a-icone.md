@@ -21,11 +21,13 @@ Gestione).
   dell'icona non ha un livello sotto.
 - **Copia è la cosa stessa, Condividi è il suo indirizzo** (#3069.5): i due fogli solo quando negli appunti va la cosa
   (un testo, un'immagine); prendere l'indirizzo di un filmato, un audio, una pagina, un collegamento o di un'immagine è
-  l'aeroplanino (`share`), anche quando una pagina lo scrive «Copia link» (le parole sono di `VERBI.share`). Il clic è
-  quello di Condividi: il riquadro del sistema dove c'è, se no l'indirizzo negli appunti con l'avviso
-  (`condividiIndirizzo` in `src/content/actions.js`, lo stesso nelle pagine di Filo; dal main, l'avviso del sito,
-  `_sbCondividi`). L'apostrofo tipografico di un'etichetta vale quello dritto. Un'azione ritirata con un'erede sta in `SOSTITUITE`: nella
+  l'aeroplanino (`share`), anche quando una pagina lo scrive «Copia link» (le parole sono di `VERBI.share`). L'apostrofo
+  tipografico di un'etichetta vale quello dritto. Un'azione ritirata con un'erede sta in `SOSTITUITE`: nella
   disposizione salvata l'erede prende il suo posto.
+- **Il clic fa quello che dice il nome** (#3069.2, scelta dell'owner): una voce che dice «Copia» copia sempre, su ogni
+  sistema (`copyUrlToClipboard` in `src/content/actions.js`; dal main `copia` in `src/main/services/condividi.js`). Il
+  riquadro del sistema, che c'è solo su Mac, lo apre solo una voce che si chiama Condividi (`condividiIndirizzo`);
+  dove non c'è, anche lei mette l'indirizzo negli appunti con l'avviso. Prove: `tests/unit/condividi.test.mjs`.
 - **«Chiedi a Filo» ha la f del logo** (#3069.7): il fumetto è solo dei feedback, e nessun menu ne ha due
   (`tests/unit/tastoDestroRigaDelNome.test.mjs`). Su un'immagine è un'icona sola: il clic allega l'immagine.
 - **Il nome sta in una riga del menu** («nome · oggetto · tasto»), senza ritardo: dentro il menu niente fumetto vicino
