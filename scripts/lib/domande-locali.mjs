@@ -19,7 +19,8 @@ export const COMANDO_DOMANDE = 'node scripts/verify-local.mjs domande';
 export const LAVORO = 'LAVORO';
 
 const chiave = (f) => ROUND.formatFinding(f);
-const sulLavoro = (f) => !!f && f.inCorrezione === true && !!f.domanda;
+/** Il rilievo è già corretto con la consigliata, e la sua domanda va sul lavoro: niente feedback suo. PURA. */
+export const sulLavoro = (f) => !!f && f.inCorrezione === true && !!f.domanda;
 
 /** `--domanda <file>` tolto dagli argomenti della critica. PURA. → { resto, file, errore } */
 export function estraiDomanda(args) {
