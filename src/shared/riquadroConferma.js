@@ -560,6 +560,7 @@
     if (r.comando) {
       out.comando = String(r.comando).slice(0, 4000);
       if (r.comandoAperto === true) out.comandoAperto = true;
+      if (r.spiega === true) out.spiega = true;
     }
     if (out.forte && !out.parole) return null;
     return out;
