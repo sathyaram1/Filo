@@ -26,7 +26,7 @@ globalThis.self = globalThis;
 globalThis.chrome = { storage: { local: { get: Disco.get, set: Disco.set, remove: Disco.remove } } };
 for (const m of ['politicaModelli', 'constants', 'messages', 'numeri', 'campoNumero', 'contenutoEsterno', 'timeFormat', 'storage', 'themeTokens',
   'tabColor', 'ttsVoices', 'filoMemory', 'preferences', 'autonomia', 'actionLevels', 'manopoleLimite', 'feedbackTransitions', 'routineSessioni',
-  'consegna', 'routineModelli', 'spesaGiudici', 'routineCrediti', 'manutentoreOrdine', 'cambi', 'filoEventi', 'impostazioniGestione']) {
+  'consegna', 'routineModelli', 'spesaGiudici', 'routineCrediti', 'feedbackAttese', 'manutentoreOrdine', 'cambi', 'filoEventi', 'impostazioniGestione']) {
   require(join(ROOT, 'src', 'shared', `${m}.js`));
 }
 const Registro = require(join(ROOT, 'src', 'main', 'services', 'registroCambi.js'));
