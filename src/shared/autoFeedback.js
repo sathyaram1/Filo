@@ -288,8 +288,8 @@
   }
 
   function isHowtoQuestion(text) {
-    const norm = normalizzaDomanda(text);
-    const nudo = norm.replace(CORTESIA_RE, ' ');
+    const norm = unSoloSpazio(normalizzaDomanda(text));
+    const nudo = senzaCortesia(norm);
     return HOWTO_QUESTION_RE.test(nudo !== norm && chiedeAzione(nudo) ? nudo : norm);
   }
 
