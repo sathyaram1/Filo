@@ -245,8 +245,8 @@ con una chiave che apre solo l'owner del progetto; se la cifratura non è
 disponibile, il feedback non parte (`src/shared/feedback.js`, `submit`).
 Accanto viaggiano l'impronta dell'identificativo (`clientIdHash`), che serve a
 riconoscere i tuoi feedback senza decifrarli, e, se questa copia di Filo ha un
-portafoglio, il suo pseudonimo, che serve a darti il premio per la
-segnalazione. Restano in chiaro anche il titolo breve, il titolo della
+posto, il suo pseudonimo, che lega la segnalazione al posto senza dire chi
+sei. Restano in chiaro anche il titolo breve, il titolo della
 pagina, lo user agent e i nomi dei file allegati. "In chiaro" vuol dire non
 cifrato, non pubblico: chi può leggere il documento lo dicono le regole del
 §7.
