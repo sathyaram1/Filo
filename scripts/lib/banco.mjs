@@ -20,6 +20,8 @@ export const NUMERI = Object.freeze([
   // Senza minimo: un'attività lunga in più dove non ce n'erano (il clic che blocca la pagina per 100 ms) deve vedersi.
   { chiave: 'lunghe', famiglia: 'conteggi', esatto: false, unita: '', nome: 'attività sopra i 50 ms' },
   { chiave: 'tempoMs', famiglia: 'tempi', esatto: false, minimo: 5, unita: 'ms', nome: 'dal gesto al frame' },
+  // Preso dentro Filo (tests/banco/risposta.mjs): il tempo qui sopra comprende Playwright che clicca e interroga l'app.
+  { chiave: 'rispostaMs', famiglia: 'tempi', esatto: false, minimo: 4, unita: 'ms', nome: 'risposta, dall\'evento al frame' },
   // Presi dentro la pagina dai passi «Misurato»: il tempo intero di quei gesti è il ritmo di chi scrive o scorre.
   { chiave: 'tastoMs', famiglia: 'tempi', esatto: false, minimo: 2, unita: 'ms', nome: 'dal tasto al frame' },
   { chiave: 'tastoLentoMs', famiglia: 'tempi', esatto: false, minimo: 4, unita: 'ms', nome: 'dal tasto al frame, i più lenti' },

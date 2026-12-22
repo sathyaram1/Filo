@@ -78,11 +78,18 @@ export const PASSI = {
     ctx.pagina = await paginaDi(ctx, s.attiva, 'filo://newtab');
     await ctx.pagina.locator('#input').waitFor({ state: 'visible', timeout: TETTO });
     ctx.home = ctx.pagina;
+    // Nel pacchetto che ha l'utente i preload sono già composti; da sorgente li compone il primo che li chiede, e quei
+    // 60 ms cadevano nel primo tasto destro.
+    await ctx.app.evaluate(({ app }) => {
+      const P = process.getBuiltinModule('node:module').createRequire(`${app.getAppPath()}/`)('./src/main/preloadPacchetto.js');
+      for (const ingresso of Object.keys(P.PACCHETTI || {})) P.percorsoDelPreload(ingresso);
+    });
   },
 
   /** Una scheda nuova su `indirizzo`, finché `pronta` (un selettore) si vede. */
   async apri(ctx, { indirizzo, pronta }) {
-    const aperta = await ctx.shell.evaluate((u) => window.filoShell.tabs.open(u), indirizzo);
+    // L'inizio si segna dove parte la richiesta: qui non c'è un clic.
+    const aperta = await ctx.shell.evaluate((u) => { window.__bancoInizio ??= performance.timeOrigin + performance.now(); return window.filoShell.tabs.open(u); }, indirizzo);
     if (!aperta?.id) throw new Error(`banco: Filo non ha aperto ${indirizzo}`);
     ctx.pagina = await paginaDi(ctx, aperta.id, indirizzo.split('/').slice(0, 3).join('/'));
     if (pronta) await ctx.pagina.locator(pronta).first().waitFor({ state: 'visible', timeout: TETTO });
@@ -228,8 +235,10 @@ export const PASSI = {
 
   /** La barra laterale aperta col suo motivo, finché il suo pannello ha le icone. */
   async barraLaterale(ctx, { motivo = 'clic' } = {}) {
-    await ctx.app.evaluate(({ BrowserWindow }, m) => {
+    ctx.inizioDelGesto = await ctx.app.evaluate(({ BrowserWindow }, m) => {
+      const ora = Date.now();
       BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.barra.apri(m);
+      return ora;
     }, motivo);
     await finche(() => ctx.app.evaluate(({ BrowserWindow }) => {
       const b = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.barra;
