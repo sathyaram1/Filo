@@ -21,6 +21,7 @@ async function avvia(userData, dati) {
     env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
   });
   await aspettaFinestraDelleSchede(app);
+  if (process.env.SEI_DEBUG) { app.process().stderr.on('data', (d) => console.log('ERR', String(d).slice(0, 1500))); app.process().stdout.on('data', (d) => console.log('OUT', String(d).slice(0, 1500))); app.process().on('exit', (c, s) => console.log('EXIT', c, s)); }
   await fingiGrande(app, dati);
   return app;
 }
