@@ -1038,7 +1038,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
     const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati, numeriScritti }) : scrittoNelGiro).trim() : '';
     // Anche la parte già scritta porta le sue fonti e immagini controllate, mai i marcatori grezzi (#2383, #2272).
-    const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(unisciTesti(aMeta ? [...risposta, aMeta] : risposta)), renderedActions, require('./immaginiDelleRisposte').giaViste());
+    const scritta = aMeta ? APezzi.unisci([...risposta, senzaNote(aMeta, { diretta: true })], { diretta: true }) : APezzi.unisci(risposta);
+    const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(scritta), renderedActions, require('./immaginiDelleRisposte').giaViste());
     const giaScritta = citate.text;
     const verdetti = await giudicaCollegamenti(giaScritta, citate.fonti);
     if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return verdetti;
