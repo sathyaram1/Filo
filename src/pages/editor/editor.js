@@ -2483,11 +2483,24 @@
     dopo.setEnd(bloccoFine, bloccoFine.childNodes.length);
     // Nel codice le righe restano codice (#1697.5): entrano come testo, coi loro a capo. L'ultimo a capo di un blocco di
     // codice non si vede: una riga vuota in fondo ne vuole uno in più, dopo il cursore.
-    if (blocco.closest('pre')) {
+    const codice = blocco.closest('pre');
+    if (codice) {
       const inFondo = !righe[ultima] && !dopo.toString();
+      let html = esc(righe.join('\n')) + (inFondo ? '\n' : '');
+      let indietro = inFondo ? 1 : 0;
+      // Una selezione che finisce fuori dal codice: si riscrive tutto, o l'ultima riga resterebbe fuori.
+      if (!codice.contains(r.endContainer)) {
+        const testa = document.createRange();
+        testa.setStart(codice, 0);
+        testa.setEnd(r.startContainer, r.startOffset);
+        indietro += dopo.toString().length;
+        html = (pieno(testa) ? htmlDi(testa) : '') + html + (pieno(dopo) ? htmlDi(dopo) : '');
+        r.setStart(codice, 0);
+        r.setEnd(bloccoFine, bloccoFine.childNodes.length);
+      }
       scegli(r);
-      inserisci(esc(righe.join('\n')) + (inFondo ? '\n' : ''));
-      if (inFondo) cursoreIndietro(1);
+      inserisci(html);
+      cursoreIndietro(indietro);
       return;
     }
     // Quello che seguiva si legge prima dell'incolla: un Range segue il foglio, e dopo non dice più cosa seguiva. Le righe
