@@ -1278,8 +1278,8 @@
       if (msg && (msg.type === MSG.IN_PAUSA_CAMBIATO || msg.type === MSG.AUTH_CHANGED)) seguiAppAperte();
     });
     chrome.runtime.onMessage.addListener((msg) => {
-      // Il saldo è cambiato (una chiamata, la quota del giorno): i messaggi che bastano si ricontano.
-      if (msg && msg.type === MSG.CREDITS_CHANGED) { caricaStime(); return; }
+      // Il posto o la chiave sono cambiati: può cambiare chi paga.
+      if (msg && msg.type === MSG.USO_CAMBIATO) { caricaStime(); return; }
       if (!msg || msg.type !== MSG.SETTINGS_UPDATED || !msg.settings) return;
       const pendenti = nonPartiti();
       const toccati = window.SN_VOCI_IMPOSTAZIONI.riallineaPagina('options', msg.settings, {
