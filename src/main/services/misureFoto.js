@@ -1,4 +1,4 @@
-// Le misure di una foto lette dai suoi byte: il main non ha un canvas, e Electron qui non apre AVIF e BMP.
+// Le misure di una foto lette dai suoi byte: il main non ha un canvas, e Electron qui non apre un AVIF.
 // Serve a dire se l'immagine di una chat è il ridisegno di un file. Non misurabile vuol dire elenco vuoto, mai un'ipotesi.
 
 'use strict';
