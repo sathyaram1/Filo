@@ -71,8 +71,7 @@ test('un elemento di una pagina aperta dal disco va a schermo intero dopo un cli
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
     return (tm.schermoPieno.parti || []).map((p) => p.t).join('');
   });
-  await expect.poll(frase, { message: 'la pillola dice come uscire' }).toMatch(/schermo intero.*Esc/);
-  console.log('PILLOLA', await frase());
+  await expect.poll(frase, { message: 'la pillola dice chi è e come uscire' }).toBe('Un file del computer è a schermo intero · Esc per uscire');
   await pagina.evaluate(() => document.exitFullscreen());
   await expect.poll(pieno).toBe(false);
 });
