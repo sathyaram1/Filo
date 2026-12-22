@@ -61,20 +61,22 @@ export async function armaRisposta(ctx, scenario) {
   const guardate = [...[dove || []].flat(), ...pronte];
   for (const p of guardate) await p.evaluate(guardia, { selettore: e.selettore });
   if (e.attiva) {
-    await ctx.app.evaluate(({ BrowserWindow }) => {
+    await ctx.app.evaluate(({ BrowserWindow }, { nuova }) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
       const vera = tm.activate;
+      const frame = (wc) => wc.executeJavaScript('new Promise((r) => requestAnimationFrame(() => { const m = new MessageChannel(); m.port1.onmessage = () => r(performance.timeOrigin + performance.now()); m.port2.postMessage(0); }))').catch(() => null);
       globalThis.__bancoAttivata = null;
       tm.activate = function attiva(id, ...resto) {
         const r = vera.call(this, id, ...resto);
         const wc = this.tabs.find((t) => t.id === id)?.view.webContents;
-        // Una pagina che sta ancora nascendo la guarda chi si è messo nel suo documento.
-        if (wc && !wc.isLoading() && globalThis.__bancoAttivata == null) {
-          globalThis.__bancoAttivata = wc.executeJavaScript('new Promise((r) => requestAnimationFrame(() => { const m = new MessageChannel(); m.port1.onmessage = () => r(performance.timeOrigin + performance.now()); m.port2.postMessage(0); }))').catch(() => null);
-        }
+        if (!wc || globalThis.__bancoAttivata != null) return r;
+        if (!wc.isLoading()) globalThis.__bancoAttivata = frame(wc);
+        // Una pagina che sta ancora nascendo la guarda chi si è messo nel suo documento; una scheda che si ricarica
+        // (era a riposo) risponde quando il suo contenuto è tornato.
+        else if (!nuova) globalThis.__bancoAttivata = new Promise((ok) => { wc.once('dom-ready', () => ok(frame(wc))); });
         return r;
       };
-    });
+    }, { nuova: !!e.nuova });
   }
   return { e, sorgenti: [ctx.shell, ctx.pagina], dove: guardate };
 }
