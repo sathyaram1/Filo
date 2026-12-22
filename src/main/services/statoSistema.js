@@ -459,6 +459,7 @@ function SondaAvanza {
   } catch { SondaFine $null }
 }
 $global:retiPronte = $false
+__COMANDI__
 function Rispondi([string]$cosa) {
   if ($cosa -eq 'bluetooth') {
     try { $e = ElencoBt } catch { $e = [ordered]@{ errore = 'eccezione' } }
