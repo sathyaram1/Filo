@@ -281,6 +281,7 @@ export function withRequest(state, branch, { request, sha, at, feedbackId, feedb
     counts: prev.counts || {},
     derived: Array.isArray(prev.derived) ? prev.derived : [],
     rounds: Array.isArray(prev.rounds) ? prev.rounds : [],
+    ...(Array.isArray(prev.domandeAperte) ? { domandeAperte: prev.domandeAperte } : {}),
   };
   // La pratica del lavoro (#908) la legge npm run finish: resta finché non se ne indica un'altra.
   const id = String(feedbackId || prev.feedbackId || '');
