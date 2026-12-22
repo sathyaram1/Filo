@@ -41,6 +41,12 @@ const DETERMINA = /^(?:il|lo|la|i|gli|le|un|uno|una|ogni|tutti|tutte|mio|mia|tuo
 const APOSTROFATA = /^(?:dell|nell|sull|dall|all|l)['’]\p{L}+$/u;
 const pulita = (w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
 
+// Una stagione, una festa o una parte del giorno dicono quando solo dopo una preposizione, un articolo o un altro tempo («a
+// Natale», «this summer», «domani mattina»): nude al posto del valore sono la password («password primavera»).
+const STAGIONE = /^(?:mattin[ao]|mattinata|pomeriggio|sera|serata|notte|morning|afternoon|evening|night|natale|pasqua|capodanno|ferragosto|carnevale|estate|inverno|primavera|autunno|christmas|easter|summer|winter|spring|autumn)$/u;
+const stagioneNuda = (p, i) => STAGIONE.test(p[i])
+  && (i === 0 || RT().PRESENTA_DATO.has(p[i - 1]) || RT().DI_COSA_PAROLA.test(p[i - 1]) || RT().DUBBIO.test(p[i - 1]));
+
 // Una parola che spiega copre solo sé stessa, non il valore accanto («è gattonero ma scade a giugno»); le vicine le
 // copre solo un luogo o il nome di chi è la password, per una parola. Una data da sola dopo l'annuncio è il valore.
 const coperteDi = new WeakMap();
