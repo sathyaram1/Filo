@@ -80,7 +80,7 @@
     return state.tokens || {};
   }
 
-  async function record({ action, provider, model, usage, servedBy, pricing, usdToEur }) {
+  async function record({ action, provider, model, usage, pricing, usdToEur }) {
     const eur = estimateCostEur({ usage, pricing, usdToEur });
     const state = await getState();
     const m = ensureMonth(state, monthKey());
