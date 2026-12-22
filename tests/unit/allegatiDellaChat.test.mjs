@@ -50,6 +50,46 @@ test('un file della conversazione parte coi suoi byte e il suo tipo; uno troppo 
   assert.deepEqual(solo.payload.files, [{ name: 'nota.txt', type: 'text/plain', dataUrl: n.dataUrl }]);
 });
 
+// #1830.1 — un'estensione ammessa domani parte già col suo tipo: nessuna seconda tabella da ricordarsi di aggiornare.
+test('ogni estensione ammessa parte col tipo dell\'elenco dei tipi ammessi, mai con quello generico', async () => {
+  const T = globalThis.SN_FEEDBACK_ATTACH;
+  const ext = [...T.IMAGE_EXT, ...T.DOC_EXT];
+  const file = ext.map((e) => join(dir, `ogni.${e}`));
+  for (const f of file) writeFileSync(f, 'x');
+  globalThis.SN_FILO_CHATS = { get: async (id) => (id === 'c1' ? chat : { id, messages: [{ role: 'user', ts: 't', text: file.map((f) => `File: ${f}`).join('\n') }] }) };
+  const { voci } = await Allegati.voci({ allegati: file }, 'c-tipi');
+  assert.deepEqual(voci.map((v) => v.type), ext.map((e) => T.mimeDaEstensione(e)));
+  for (const v of voci) assert.equal(T.classify({ name: v.nome, type: v.type }), v.tipo === 'immagine' ? 'image' : 'file', v.nome);
+  assert.doesNotMatch(readFileSync(new URL('../../src/main/services/allegatiDellaChat.js', import.meta.url), 'utf8'), /'(text|application)\//);
+});
+
+test('la stessa foto indicata come immagine e come file parte una volta; una foto che è solo un file resta', async () => {
+  const storage = require('../../src/main/shim/storage');
+  const incognito = storage.inIncognito;
+  storage.inIncognito = () => false;
+  const foto = join(dir, 'foto.png');
+  const altra = join(dir, 'altra.png');
+  const heic = join(dir, 'telefono.heic');
+  writeFileSync(foto, Buffer.from(PNG.split(',')[1], 'base64'));
+  writeFileSync(altra, Buffer.concat([Buffer.from(PNG.split(',')[1], 'base64'), Buffer.from('x')]));
+  writeFileSync(heic, 'non si apre');
+  const ALTRA = `data:image/png;base64,${Buffer.concat([Buffer.from(PNG.split(',')[1], 'base64'), Buffer.from('x')]).toString('base64')}`;
+  const messages = [{ role: 'user', ts: 'd1', text: `queste\nFile: ${foto}\nFile: ${altra}`, images: 2 }, { role: 'user', ts: 'd2', text: `e questa\nFile: ${heic}`, images: 1 }];
+  globalThis.SN_FILO_CHATS = { get: async (id) => (id === 'c1' ? chat : { id, messages }) };
+  try {
+    CF.ricordaImmagini('c-doppia', 'd1', [PNG, ALTRA]);
+    CF.ricordaImmagini('c-doppia', 'd2', [PNG]);
+    const id = async (allegati) => (await Allegati.voci({ allegati }, 'c-doppia')).voci.map((v) => v.id);
+    assert.deepEqual(await id(['1', foto]), ['immagine:1']);
+    assert.deepEqual(await id(['1', altra]), ['immagine:1', `file:${altra}`], 'l\'altra foto dello stesso messaggio non è un doppione');
+    assert.deepEqual(await id([foto]), [`file:${foto}`], 'indicata solo come file parte come file');
+    assert.deepEqual(await id(['3', heic]), ['immagine:3', `file:${heic}`], 'una foto che la chat non ha aperto non è l\'immagine 3');
+  } finally {
+    CF.dimentica('c-doppia');
+    storage.inIncognito = incognito;
+  }
+});
+
 test('le immagini e la schermata arrivano dalla memoria della chat, non da altre chat', async () => {
   // Il main tiene le foto della chat finché possono tornare al modello: qui le mette come farebbe l'archivio.
   const storage = require('../../src/main/shim/storage');
