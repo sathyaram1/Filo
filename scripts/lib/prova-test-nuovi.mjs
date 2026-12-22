@@ -8,6 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { confrontaCasi, PROVE_APP, PROVE_SERVER } from './conta-prove.mjs';
 import { preparaLancioElectron } from './schermo-virtuale.mjs';
 import { senzaFirma } from './git-senza-firma.cjs';
+import { ambienteColNode, nodeDelProgetto } from './node-del-progetto.mjs';
 import '../../src/shared/consegna.js';
 
 export const VERSIONE = 1;
