@@ -92,6 +92,25 @@ for (const [quando, monta] of [['già nella pagina', ''], ['costruito da uno scr
   });
 }
 
+// Come Slate: tiene il testo da sé, ferma ogni incolla, e senza il fuoco non scrive niente.
+test('in un riquadro, un editor che senza il fuoco non prende l\'incolla resta vuoto e si riempie al clic, col sito che ha il testo', async ({ app, openTab, testServer }) => {
+  const dentro = testServer.html(html(`${EDITOR()}<script>const b = document.getElementById('box'); window.modello = '';
+    b.addEventListener('beforeinput', (e) => { e.preventDefault(); if (e.data) { modello += e.data; b.textContent = modello; } });
+    b.addEventListener('paste', (e) => { e.preventDefault(); if (document.activeElement !== b) return; modello += e.clipboardData.getData('text/plain'); b.textContent = modello; });</script>`));
+  const page = await testServer.openReady(openTab, html(`<p>Articolo</p><iframe id="f" src="${dentro.replace('127.0.0.1', 'localhost')}" style="width:600px;height:200px"></iframe>`));
+  const box = page.frameLocator('#f').locator('#box');
+  const modello = () => box.evaluate(() => window.modello);
+  await box.click();
+  await page.keyboard.type('commento nel riquadro');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+  await ricarica(page);
+  await page.waitForTimeout(5000);
+  expect([await box.innerText(), await modello()]).toEqual(['', '']);
+  await box.click();
+  await expect.poll(modello, { timeout: 8000 }).toBe('commento nel riquadro');
+  expect(await box.innerText()).toBe('commento nel riquadro');
+});
+
 test('un messaggio lungo torna intero, senza diventare un allegato', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, html(`<div id="all"></div>${EDITOR()}<script>document.getElementById('box').addEventListener('paste', (e) => {
     const t = e.clipboardData.getData('text/plain'); e.preventDefault();
