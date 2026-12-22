@@ -184,10 +184,8 @@ test('#2454.1: su main lo spec del ramo si copia solo se lì manca, dove c\'è c
 
   const specs = ['tests/verifica/1697.2/giro3.spec.mjs', 'tests/cambiato.spec.mjs', 'tests/uguale.spec.mjs', 'tests/assente.spec.mjs'];
   const esito = portaSpecDelRamo({ root: repo, shaRamo, shaMain, specs, dir: albero });
-  assert.deepEqual(esito.portati, [
-    { spec: 'tests/verifica/1697.2/giro3.spec.mjs', motivo: 'manca' },
-    { spec: 'tests/cambiato.spec.mjs', motivo: 'diverso' },
-  ]);
+  assert.deepEqual(esito.portati, ['tests/verifica/1697.2/giro3.spec.mjs']);
+  assert.deepEqual(esito.diversi, ['tests/cambiato.spec.mjs']);
   assert.deepEqual(esito.mancaSulRamo, ['tests/assente.spec.mjs']);
   assert.equal(readFileSync(join(albero, 'tests', 'verifica', '1697.2', 'giro3.spec.mjs'), 'utf8'), 'solo sul ramo\n');
   assert.equal(readFileSync(join(albero, 'tests', 'cambiato.spec.mjs'), 'utf8'), 'sul ramo\n');
