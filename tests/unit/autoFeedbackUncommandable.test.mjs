@@ -127,6 +127,71 @@ test('#474: chi vuole la cosa fatta, anche dicendo che non ci riesce, riceve anc
   }
 });
 
+// #1830.1 — le stesse domande con altre parole, anche accanto a una richiesta («vorrei vederlo: c'è una scorciatoia?»).
+test('#1830.1: «una scorciatoia», «un\'opzione», «esiste un modo», «sai farlo» sono domande di istruzioni', () => {
+  const domande = [
+    'c\'è una scorciatoia per vedere il qr code della pagina?', 'c\'è un\'opzione per vedere il qr code della pagina?',
+    'C’è un’altra opzione per vedere il qr code della pagina?', 'c\'è una funzione per vedere il qr code della pagina?',
+    'cè una scorciatoia per vedere il qr code della pagina?', 'ci sono scorciatoie per vedere il qr code della pagina?',
+    'esiste un modo per vedere il qr code della pagina?', 'qual è l\'opzione per vedere il qr code della pagina?',
+    'sai ingrandirla?', 'sai farlo?', 'sai farmelo?', 'sai ingrandirmela?',
+  ];
+  for (const q of domande) {
+    assert.equal(AF._isHowtoQuestion(q), true, q);
+    assert.equal(AF.analyzeReply(QR_A_PAROLE, [], q, CAPS).kind, null, q);
+  }
+  for (const coda of ['c\'è una scorciatoia?', 'c\'è un\'opzione?', 'esiste un modo?', 'sai ingrandirlo?']) {
+    const q = `vorrei vedere il qr code della pagina, ${coda}`;
+    assert.equal(AF.analyzeReply(QR_A_PAROLE, [], q, CAPS).kind, null, q);
+  }
+  assert.equal(AF._isHowtoQuestion('c\'è una funzione che non va'), false);
+});
+
+test('#1830.1: la cortesia attorno a una richiesta non la fa diventare una domanda', () => {
+  const richieste = [
+    'mostrami il qr code della pagina, se è possibile', 'mostrami il qr code della pagina se è possibile',
+    'mostrami il qr code della pagina se e\' possibile, grazie', 'mostrami, se è possibile, il qr code della pagina',
+    'se è possibile mostrami il qr code della pagina', 'Se puoi mostrami il qr code della pagina',
+    'mostrami il qr code della pagina, è possibile?', 'mostrami il qr code della pagina, sai farlo?',
+    'mostrami il qr code della pagina se si può fare', 'mostrami il qr code della pagina, se c\'è un modo',
+  ];
+  for (const u of richieste) {
+    const a = AF.analyzeReply(QR_A_PAROLE, [], u, CAPS);
+    assert.equal(a.kind, 'capability-uncommandable', u);
+    assert.equal(a.capabilityId, 'qr-code', u);
+  }
+  // Chi chiede davvero se si può, anche con un comando davanti, le istruzioni le vuole.
+  for (const q of ['controlla se è possibile vedere il qr code della pagina', 'dimmi se è possibile vedere il qr code della pagina',
+    'è possibile vedere il qr code della pagina?', 'è possibile che Filo mostri il qr code della pagina?']) {
+    assert.equal(AF.analyzeReply(QR_A_PAROLE, [], q, CAPS).kind, null, q);
+  }
+});
+
+test('#1830.1: «è possibile che … non funzioni mai?» è una lamentela, e la proposta la riporta', () => {
+  const zoom = 'Per ingrandire la pagina premi Ctrl e + sulla tastiera, oppure tieni premuto Ctrl e usa la rotella del '
+    + 'mouse: la pagina si ingrandisce di un passo alla volta.';
+  for (const [u, r, id] of [
+    ['è possibile che lo zoom non funzioni mai?', zoom, 'page-zoom'],
+    ['possibile che lo zoom della pagina non vada?', zoom, 'page-zoom'],
+    ['è possibile che il qr code della pagina non si apra?', QR_A_PAROLE, 'qr-code'],
+  ]) {
+    const a = AF.analyzeReply(r, [], u, CAPS);
+    assert.equal(a.kind, 'complaint', u);
+    assert.equal(a.capabilityId, id, u);
+    const p = AF.composeProposal(a, { userMessage: u, textReply: r });
+    assert.ok(p.testo.includes(`Ho scritto a Filo: "${u}"`), p.testo);
+    assert.ok(p.testo.includes(a.capabilityTitle), p.testo);
+    assert.match(p.titolo, /^Non va: /);
+    // L'invio anonimo nomina la funzione e non porta le parole dell'utente.
+    assert.ok(AF.compose(a).text.includes(id));
+    assert.ok(!AF.compose(a).text.includes(u));
+  }
+  // Un parere, un turno in cui Filo ha agito, una risposta che non rimanda a niente: nessuna proposta.
+  assert.equal(AF.analyzeReply(zoom, [], 'secondo te è possibile che lo zoom non funzioni mai?', CAPS).kind, null);
+  assert.equal(AF.analyzeReply(zoom, [{ type: 'ZOOM' }], 'è possibile che lo zoom non funzioni mai?', CAPS).kind, null);
+  assert.equal(AF.analyzeReply('Strano, di solito va. Che cosa succede quando ci provi?', [], 'è possibile che lo zoom non funzioni mai?', CAPS).kind, null);
+});
+
 test('una risposta senza indicazioni manuali non diventa un buco', () => {
   const risposte = [
     'Lo schermo intero di Filo nasconde la barra delle schede e lascia solo la pagina: '
