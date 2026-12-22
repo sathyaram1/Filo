@@ -519,6 +519,7 @@ function formaDi(valore) {
   return new RegExp(esc(valore), 'gi');
 }
 const valoriDi = (testo) => [...new Set(riservati(testo))].sort((a, b) => b.length - a.length);
+const numeriDi = (testo) => valoriDi(testo).filter((v) => /\d/.test(v));
 
 function oscura(testo, valori = null) {
   let v = String(testo == null ? '' : testo);
