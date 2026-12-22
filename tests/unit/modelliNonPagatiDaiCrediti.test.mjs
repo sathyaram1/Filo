@@ -1,6 +1,6 @@
-// #830.3: senza chiave propria, un modello che i crediti di Filo non pagano non mostra un costo in crediti: dove si
-// sceglie (Opzioni, tendina, conferma in chat) dice che coi crediti non si usa e che serve una chiave. Il tasto
-// «Apri Crediti» dice qualcosa di vero anche a chi una chiave non ce l'ha.
+// #830.3: senza chiave propria, un modello che la chiave di Filo non usa non mostra un costo: dove si sceglie (Opzioni,
+// tendina, conferma in chat) dice che serve una chiave. Il tasto «Apri Uso di Filo» dice qualcosa di vero anche a chi
+// una chiave non ce l'ha.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
