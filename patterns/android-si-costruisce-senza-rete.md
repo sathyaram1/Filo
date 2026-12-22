@@ -1,0 +1,72 @@
+# Android si costruisce senza rete
+
+[← Tutti i pattern](../PATTERNS.md)
+
+L'app Android sta in `android/` (Kotlin e Jetpack Compose, `red.filo.app`). La
+rete da cui scaricano le routine rifiuta quasi metà delle richieste, quindi in
+rete va un comando solo, che insiste, e gli altri girano sulla cache:
+
+| Comando | Cosa fa |
+|---|---|
+| `npm run android:prepara` | installa l'SDK e scalda la cache di Gradle finché gli altri girano offline; a cache pronta esce in un secondo |
+| `npm run android:test` | prove sulla JVM (Robolectric), offline |
+| `npm run android:costruisci` | l'APK di debug, offline |
+| `npm run android:prova-telefono` | le prove su un telefono o un emulatore collegato |
+
+I nomi sono un contratto col cancello: non cambiano. Serve Java 21, anche in
+GitHub Actions. L'SDK va in `ANDROID_HOME`, o dove lo mette Android Studio; mai
+nel repo.
+
+## Una libreria nuova, o una versione che cambia
+
+Le versioni stanno solo in `android/gradle/libs.versions.toml`, SDK compreso.
+Ogni file scaricato ha la sua impronta in `gradle/verification-metadata.xml`, e
+uno non previsto ferma la costruzione. Dopo un cambio:
+
+1. `npm run android:prepara -- --aggiorna-verifica` riscrive le impronte da
+   capo, con aapt2 per tutti e tre i sistemi;
+2. il diff si guarda: entrano solo le librerie che ti aspetti;
+3. con una versione nuova di Robolectric o dell'SDK cambia anche
+   `robolectricAndroid`, l'archivio di Android che Robolectric chiede.
+
+Una dipendenza che i comandi usano ma che non è fra gli ingressi di un task
+(come gli archivi di Robolectric) si aggiunge a `scaldaCache` in
+`app/build.gradle.kts`, o `android:prepara` dice pronto e la prova offline no.
+
+## Il 429 è della connessione, non della richiesta
+
+Maven Central risponde 429 a circa il 40% delle richieste, perché l'indirizzo è
+condiviso. Provando sei connessioni da sei richieste l'una, ognuna dava o tutti
+200 o tutti 429: il rifiuto resta attaccato alla connessione. Gradle le riusa,
+quindi i suoi tentativi interni ricevevano sempre lo stesso no.
+`idleConnectionTimeout=1` gliene fa aprire una nuova ogni volta, e quasi tutto
+arriva in un lancio. Gradle tiene ciò che ha scaricato anche in un lancio
+fallito: per questo il comando rilancia e avanza.
+
+`repo1.maven.org` rispondeva sempre 429: è lì che Robolectric cercherebbe da sé
+gli archivi `android-all`. Per questo sono una dipendenza di Gradle, e
+Robolectric gira in modalità offline.
+
+## sdkmanager
+
+Gli strumenti dell'SDK sono fermi alla 20.0, con l'impronta controllata. Dalla
+23 sdkmanager è un programma nativo che contatta altri indirizzi e manda dati
+d'uso: in cloud quegli indirizzi sono chiusi.
+
+## Le misure
+
+- 10/12, prima di questo progetto: plugin Android 8.5.2, Kotlin 2.0.21,
+  Robolectric 4.14.1, compileSdk 34. Dieci lanci per il primo `assembleDebug`,
+  cache di Gradle circa 1,4 GB, SDK circa 0,5 GB, prova Robolectric a caldo 4–5 s.
+- 22/12, versioni di adesso, contenitore senza cache: MISURE_A_FREDDO.
+- L'emulatore su GitHub Actions parte in 43 s.
+
+## Cosa in routine non si verifica
+
+L'ambiente non ha KVM, quindi niente emulatore. Una prova sotto `androidTest` si
+scrive, si compila (lo fa `android:prepara`) e nel report si dichiara
+«implementata ma non verificata: manca l'emulatore». Lo screenshot che salva
+torna in `android/app/build/outputs/connected_android_test_additional_output/`.
+
+`finish:check` lancia `android:prepara` e `android:test` se il ramo tocca
+`android/` o gli strumenti che la provano; sul PC dell'owner li salta e lo dice.
