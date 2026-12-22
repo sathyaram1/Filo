@@ -49,8 +49,6 @@
     // Chat pura (#1381): { id → conversazione } (SN_CHAT_PURA). Vedi src/main/services/chatPura.js.
     CHAT_PURA: 'chatPura',
     COSTS: 'costs',
-    // Cache locale del doc Firestore `credits/<uid>`: la verità sta lì, questa è una copia.
-    CREDITS: 'credits',
     // Coda d'invio del feedback (#341): premuti «Invia» ma non ancora arrivati al server.
     // Persistiti, così i ritentativi del main sopravvivono al riavvio.
     FEEDBACK_OUTBOX: 'feedbackOutbox',
