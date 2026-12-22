@@ -170,9 +170,9 @@
     try { require('../contatoriServizio').misura('ripiegoChiave', status, esito); } catch (_) {}
   }
 
-  // Chiavi che spendono i crediti di Filo. Una chiave di provenienza ignota ('') è quella dei test senza portafoglio.
+  // Chiavi che paga Filo. Una chiave di provenienza ignota ('') è quella dei test senza portafoglio.
   const PAGA_FILO = new Set(['personal', 'factory']);
-  async function ammessoCoiCrediti(model, routing) {
+  async function ammessoDallaPolitica(model, routing) {
     const C = global.SN_CONST;
     if (!model || !C || typeof C.creditsAllowModelLetto !== 'function') return true;
     return C.creditsAllowModelLetto(model, routing && routing.weights);
