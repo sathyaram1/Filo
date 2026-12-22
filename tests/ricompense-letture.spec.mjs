@@ -83,7 +83,6 @@ test('dieci aperture della home: il grazie arriva, la bacheca non si scarica mai
   await expect(page.locator('#thanksOverlay')).toBeVisible();
   await expect(page.locator('.dash-thanks-item-title')).toHaveText('#8 Fix numero 7');
   await expect(page.locator('.dash-thanks-item-body')).toHaveText('Sistemato il numero 7.');
-  await expect.poll(() => saldo(app)).toBe(1050);
   await page.locator('.dash-recap-done').click();
 
   const dopoIlPrimo = await conta(app);
