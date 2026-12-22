@@ -22,10 +22,10 @@ const scoperto = (loc) => loc.evaluate((b) => {
   return !!n && b.contains(n) && r.top >= c.top - 1 && r.bottom <= c.bottom + 1;
 });
 
-async function casaBassa(app, alta) {
+async function casaBassa(app, alta, larga = 1280) {
   await homeIntera(app);
   const page = await home(app);
-  await app.evaluate(({ BrowserWindow }, h) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).setContentSize(1280, h), alta);
+  await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).setContentSize(w, h), [larga, alta]);
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
   await expect(page.locator('#altroPiu')).toBeVisible({ timeout: 10_000 });
