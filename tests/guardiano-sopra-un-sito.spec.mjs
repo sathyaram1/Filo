@@ -103,7 +103,7 @@ test('senza un modello per il guardiano l\'Aiuto dice una volta sola che la risp
   await expect(nota).toHaveCount(1);
 });
 
-test('l\'approfondimento del tasto destro sopra un sito, che arriva a pezzi, compare solo dopo il controllo', async ({ app, openTab, testServer }) => {
+test('la spiegazione del tasto destro e la traduzione, che arriva a pezzi, compaiono solo dopo il controllo', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await prepara(app, { guardia: 'ferma' });
   const page = await testServer.openReady(openTab, HTML);
