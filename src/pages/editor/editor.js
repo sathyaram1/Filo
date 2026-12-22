@@ -2543,10 +2543,10 @@
       inserisci(frammento(tag, { coda: tag }));
       return;
     }
-    // Il blocco resterebbe vuoto, o ne resta la fine di un altro, che chiude l'ultima riga (lasciata dov'è, in un elenco
-    // Chrome ci metteva dentro dei paragrafi, e il salvataggio li perdeva: #1697.4). Un carattere invisibile, in un paragrafo suo piantato prima e fuori dall'annulla, gli
-    // tiene il posto finché l'HTML non è entrato, poi se ne va (#1697.2). A quel paragrafo si unisce una seconda
-    // ancora, così la prima riga resta un blocco suo.
+    // Il blocco resterebbe vuoto, o resta la fine di un altro, che chiude l'ultima riga (lasciata in un elenco, Chrome ci
+    // metteva accanto dei paragrafi, e il salvataggio li perdeva: #1697.4). Un carattere invisibile, in un paragrafo suo
+    // piantato prima e fuori dall'annulla, tiene il posto finché l'HTML non è entrato, poi se ne va (#1697.2). A quel
+    // paragrafo si unisce una seconda ancora, così la prima riga resta un blocco suo.
     const z = document.createTextNode(ANCORA);
     ancorePiantate = true;
     const suo = document.createElement('p');
