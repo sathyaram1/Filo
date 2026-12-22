@@ -194,6 +194,16 @@ animazioni.
   mazzi rimanda il ragionamento intero). Prova: «A2» in
   `tests/dashboard-chat-strumenti.spec.mjs`, che trattiene gli eventi nel main
   finché la risposta è arrivata; senza la correzione la nota manca.
+- **La home ricaricata riprende il turno dov'è (#1700.1).** Il lavoro sta nel
+  main e non muore con la pagina: mentre lei non c'è gli eventi si tengono, e
+  la pagina nuova li richiede (`MSG.FILO_CHAT_RIAGGANCIA`) e li rigioca
+  passando da `runFiloTurn`, così quadrato, trama, errore e «Riprova» sono
+  quelli di sempre. Una seconda strada che scrive solo la risposta finale
+  perderebbe tutto il resto. Prove: `tests/chat-ricarica-risposta.spec.mjs`.
+- **Un seguito che aspetta ha una forma sola** (`src/shared/composizioneChat.js`):
+  un tipo di allegato nuovo si aggiunge a `CAMPI` e segue da sé ricarica,
+  chiusura e «Rimetti nella casella». Tornato nella casella, il main non lo ha
+  più: `tests/chat-seguito-ricarica.spec.mjs`.
 - **L'Aiuto sui siti segue le stesse regole, in piccolo (#578.1).** Niente
   frasi inventate: una rotella finché non c'è niente di vero, l'azione in
   corso («Leggo la pagina», «Cerco sul web»), la trama del ragionamento che un
