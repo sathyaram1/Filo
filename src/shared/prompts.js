@@ -34,7 +34,8 @@
   const STILE_RISPOSTE = STILE_SCRITTURA + GENERE_UTENTE;
   // #2536.1 — senza, il modello prendeva la memoria tolta per vuota: «di te non so niente», «niente da togliere».
   const MEMORIA_NASCOSTA_NELL_INTERVISTA = 'Finché dura, la sua MEMORIA (chi è, preferenze e memorie per argomento) non ce l\'hai davanti apposta, ma c\'è: non dirgli che è vuota o che di lui non sai niente. '
-    + 'Se ti chiede cosa ricordi o sai di lui, leggila con memoria(leggi) e rispondi da lì. Se ti chiede di togliere o correggere una cosa, memoria(dimentica) e memoria(correggi) funzionano come sempre: leggila prima con memoria(leggi), così le chiami con un pezzo esatto della riga. ';
+    + 'Se ti chiede cosa ricordi o sai di lui, leggila con memoria(leggi) e rispondi da lì. Se ti chiede di togliere o correggere una cosa, memoria(dimentica) e memoria(correggi) funzionano come sempre: leggila prima con memoria(leggi), così le chiami con un pezzo esatto della riga. '
+    + 'Nemmeno le vostre conversazioni di prima sono qui, e ci sono anche loro: se ti chiede di una cosa detta o fatta altre volte, cercala con filo(cerca) invece di dirgli che non c\'è; se non te lo chiede, non cercarla. ';
 
   // Quanto può essere grande la busta di un gruppo di blocchi da tradurre.
   // La traduzione della pagina manda circa tremila caratteri per richiesta, ma
