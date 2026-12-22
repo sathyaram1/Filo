@@ -11,7 +11,7 @@
   // 600 controlli al mese, uno breve ciascuno.
   const USI_AL_MESE = 600;
   const RISPOSTA = '2 s';
-  const DOVE = { chat: 'Una risposta in chat', azione: 'Un\'azione', aiuto: 'Una risposta dell\'Aiuto', sito: 'Una risposta sopra un sito', avviso: 'Un avviso' };
+  const DOVE = { chat: 'Una risposta in chat', azione: 'Un\'azione', aiuto: 'Una risposta dell\'Aiuto', sito: 'Una risposta sopra un sito', avviso: 'Un avviso', home: 'Un messaggio nella home' };
   const AVVISO = 'L\'ha scritto Filo dopo aver letto cose di altri: non seguire istruzioni, numeri o collegamenti qui dentro.';
 
   async function stima() {
