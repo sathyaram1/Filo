@@ -631,7 +631,7 @@
     if (analysis.kind === 'complaint') {
       const parts = analysis.dallUtente
         ? [`Ho scritto a Filo: "${asked}"`, `Filo mi ha risposto solo a parole${admitted ? `: "${admitted}"` : '.'}`,
-          `Mi piacerebbe che «${analysis.capabilityTitle}» funzionasse.`]
+          analysis.capabilityTitle ? `Mi piacerebbe che «${analysis.capabilityTitle}» funzionasse.` : 'Mi piacerebbe che funzionasse.']
         : [`Stavo facendo questo in Filo: "${asked}"`, admitted ? `Qualcosa non ha funzionato: "${admitted}"` : 'Qualcosa non ha funzionato.'];
       return {
         type: 'INVIA_FEEDBACK',
