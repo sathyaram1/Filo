@@ -178,7 +178,7 @@
     return C.creditsAllowModelLetto(model, routing && routing.weights);
   }
   // Il codice e la frase del «nessun host ammesso» (#828); chi conosce la funzione la ricompone (modelGate).
-  function erroreCrediti(model, { chiaveRifiutata = 0 } = {}) {
+  function erroreFuoriPolitica(model, { chiaveRifiutata = 0 } = {}) {
     const CE = global.SN_CHAT_ERRORS;
     const err = new Error(`NO_ALLOWED_HOST ${model}`);
     err.code = 'NO_ALLOWED_HOST';
