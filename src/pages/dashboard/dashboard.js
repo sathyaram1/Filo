@@ -212,7 +212,8 @@ Rispondi.init({
   modificabile: (b) => composizioni.has(b),
   modifica: (b) => modificaMessaggio(b),
   campoCambiato: () => aggiornaTasto(),
-  daFuori: () => testoDaFuori,
+  // La richiesta di un suggerimento spostata sotto una citazione resta testo di altri.
+  daFuori: () => testoDaFuori || testoDelModello,
   segnaDaFuori: () => { testoDaFuori = true; ricordaDaFuori(inputEl.value); },
 });
 // La coda del filo al centro (#869) e il campo per cercarci dentro.
