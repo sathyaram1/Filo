@@ -149,7 +149,7 @@
       const matched = [];
       for (const tok of tokens) {
         if (title.includes(tok)) { score += 3; if (!matched.includes(tok)) matched.push(tok); }
-        else if (text.includes(tok)) { score += 1; if (!matched.includes(tok)) matched.push(tok); }
+        else if (dalMain ? dalMain.parole.includes(tok) : text.includes(tok)) { score += 1; if (!matched.includes(tok)) matched.push(tok); }
       }
       if (score > 0) {
         scored.push({
