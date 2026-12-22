@@ -66,12 +66,12 @@ async function turno(testo, t) {
 const riga = async (testo) => (await Comp.righe(false)).ore.find((r) => r.testo.includes(testo));
 
 async function dopoGiorniDiSilenzio({ riaperto }) {
-    azzera();
-    const m = Date.now() - 5 * ORA_MS;
-    const taglio = FC.taglio(m, TETTI.giorni);
-    await turno('parlato dei gatti', m - 9 * GIORNO - 5 * ORA_MS);
-    await turno('parlato dei cani', m - 9 * GIORNO);
-    await compatta(m - 9 * GIORNO + MIN);
+  azzera();
+  const m = Date.now() - 5 * ORA_MS;
+  const taglio = FC.taglio(m, TETTI.giorni);
+  await turno('parlato dei gatti', m - 9 * GIORNO - 5 * ORA_MS);
+  await turno('parlato dei cani', m - 9 * GIORNO);
+  await compatta(m - 9 * GIORNO + MIN);
   assert.ok(await riga('gatti'));
   assert.ok(!(await riga('cani')), 'il messaggio prima del silenzio deve restare grezzo, o la prova non prova niente');
   const pagine = {
