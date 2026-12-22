@@ -76,7 +76,9 @@ test('Playwright passa al Node del progetto prima di raccogliere gli spec', conE
   const f = nodeFinto();
   const dir = albero('99', ['package.json', 'playwright.config.js']);
   cpSync(join(ROOT, 'scripts', 'lib'), join(dir, 'scripts', 'lib'), { recursive: true });
-  collegaCartella(join(ROOT, 'node_modules'), join(dir, 'node_modules'));
+  // Risolti, non sotto ROOT: nella prova sulla fusione stanno una cartella più su.
+  const moduli = resolve(dirname(createRequire(import.meta.url).resolve('@playwright/test/package.json')), '..', '..');
+  collegaCartella(moduli, join(dir, 'node_modules'));
   const cli = join(dir, 'node_modules', '@playwright', 'test', 'cli.js');
   const r = spawnSync(process.execPath, [cli, 'test', 'tests/x.spec.mjs'], { cwd: dir, env: f.env, encoding: 'utf8' });
   assert.equal(r.status, 7, `${r.stdout}\n${r.stderr}`);
