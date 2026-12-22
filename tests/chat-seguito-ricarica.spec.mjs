@@ -97,6 +97,65 @@ test('ricaricata la pagina, un seguito di sole parole torna nella casella e non 
   }
 });
 
+// #1700.1 — Un seguito tornato nella casella è di nuovo dell'utente: chiusa la scheda la conversazione non lo ha.
+const chiudiLaScheda = async (app, shell) => {
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().map((w) => w._filoTabs).find(Boolean);
+    tm.closeTab(tm.activeId);
+  });
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await new Promise((ok) => setTimeout(ok, 1_500));
+};
+const TORNA = {
+  'fermato il turno': { passo: LENTO, fai: async (page) => { await quadratoPronto(page); await page.locator('#stopBtn').click(); } },
+  'fallito il turno': { passo: { ...LENTO, errore: 'guasto di prova' }, fai: (page) => expect(page.locator('button', { hasText: 'Riprova' })).toBeVisible({ timeout: 15_000 }) },
+  'con «Rimetti nella casella»': { passo: LENTO, fai: async (page) => {
+    await page.locator('.dash-bubble-attesa').click({ button: 'right' });
+    await menuDi(page).locator('.sn-menu').getByText('Rimetti nella casella').click();
+  } },
+};
+for (const [come, { passo, fai }] of Object.entries(TORNA)) {
+  for (const foto of [false, true]) {
+    test(`${come}, il seguito ${foto ? 'con la foto ' : ''}torna nella casella e a scheda chiusa non resta nella conversazione`, async ({ app, shell, openTab }) => {
+      test.setTimeout(60_000);
+      try {
+        await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+        await configureModel(app);
+        await copione(app, [passo, { testo: 'Risposta al seguito.' }]);
+        const page = await openTab('filo://newtab/');
+        await seguitoMentreLavora(page, 'seguito ripensato', { foto });
+        await fai(page);
+        await expect(page.locator('#input')).toHaveValue('seguito ripensato', { timeout: 10_000 });
+        await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(foto ? 1 : 0);
+        await chiudiLaScheda(app, shell);
+        await expect.poll(() => messaggiDellaChat(app, 'prima domanda')).toContain('user: prima domanda');
+        expect((await messaggiDellaChat(app, 'prima domanda')).filter((m) => m.includes('seguito ripensato'))).toEqual([]);
+      } finally {
+        await ripristina(app);
+      }
+    });
+  }
+}
+
+test('un seguito tornato nella casella e rimandato sta nella conversazione una volta sola, anche a scheda chiusa', async ({ app, shell, openTab }) => {
+  test.setTimeout(60_000);
+  try {
+    await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+    await configureModel(app);
+    await copione(app, [LENTO, { testo: 'Risposta al seguito.' }]);
+    const page = await openTab('filo://newtab/');
+    await seguitoMentreLavora(page, 'seguito ripensato', { foto: true });
+    await TORNA['fermato il turno'].fai(page);
+    await expect(page.locator('#input')).toHaveValue('seguito ripensato', { timeout: 10_000 });
+    await page.locator('#input').press('Enter');
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Risposta al seguito.' })).toBeVisible({ timeout: 15_000 });
+    await chiudiLaScheda(app, shell);
+    expect((await messaggiDellaChat(app, 'prima domanda')).filter((m) => m.includes('seguito ripensato'))).toEqual(['user: seguito ripensato [1]']);
+  } finally {
+    await ripristina(app);
+  }
+});
+
 test('chiusa la scheda, il seguito resta nella conversazione dopo la risposta di prima', async ({ app, shell, openTab }) => {
   test.setTimeout(60_000);
   try {
