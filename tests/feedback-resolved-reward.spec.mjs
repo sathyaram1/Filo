@@ -15,7 +15,7 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { _electron as electron } from './helpers/electronAlTurno.mjs';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { test, expect, aspettaFinestra, chiudiApp } from './fixtures/electron.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 import { argomentiScala } from './helpers/scala.mjs';
