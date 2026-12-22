@@ -360,6 +360,7 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra } = {}) 
   const dentro = D.assorbitaIn(x);
   if (dentro) righe.push(`assorbita in ${visibile(dentro)}`);
   else if (x.stato === 'superata' && x.esito && x.esito.superataDa) righe.push(`superata da ${visibile(x.esito.superataDa)}`);
+  if (x.proposta) righe.push('', 'Proposta per tutti i casi', rientro(x.proposta));
   if (x.contesto) righe.push('', 'Contesto', rientro(x.contesto));
   if (x.problema) righe.push('', 'Problema', rientro(x.problema));
   const opzioni = Array.isArray(x.opzioni) ? x.opzioni : [];
