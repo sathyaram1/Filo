@@ -524,8 +524,8 @@
   // Il fuoco si presta da nessuno, o da un elemento che non è un campo dove si scrive (la regola unica di
   // src/shared/campoTesto.js); `forza` (il modulo che parte: chi scriveva ha finito) anche da un campo. Mai da un
   // riquadro, da Filo o da un'ombra chiusa: lì dentro non si vede dove restituirlo.
-  function prestabile(forza) {
-    if (!forza && !document.hasFocus()) return false;
+  function prestabile(forza, senzaFinestra = false) {
+    if (!forza && !senzaFinestra && !document.hasFocus()) return false;
     const a = attivo();
     if (!a || a === document.body || a === document.documentElement) return true;
     if (/^(IFRAME|FRAME|OBJECT|EMBED)$/.test(a.tagName) || diFilo(a)) return false;
