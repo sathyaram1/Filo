@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { delimiter, join } from 'node:path';
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
-import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { cartellaTemporanea, collegaFile, togliCartella } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
 const SERVIZI = join(import.meta.dirname, '..', '..', 'src', 'main', 'services');
