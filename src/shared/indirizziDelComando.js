@@ -1,5 +1,5 @@
 // Dove un comando del terminale va in rete e cosa ci porta (#2293), per la porta delle uscite (urlExfil.js) e per la classe
-// di quello che stampa. Non decide niente. I programmi e le loro opzioni stanno in cmdOpzioniRete.js.
+// di quello che stampa. Se chiedere lo decide la porta. I programmi e le loro opzioni stanno in cmdOpzioniRete.js.
 // Prove: tests/unit/comandoVersoLaRete.test.mjs, tests/unit/testoDeiSitiNelTurno.test.mjs, tests/unit/comandoFonte.test.mjs.
 (function (global) {
   'use strict';
