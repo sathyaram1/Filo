@@ -666,10 +666,8 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
 }
 
 function azzeraAncore() {
-  ancore.normale = null;
-  ancore.incognito = null;
-  fotografie.normale = null;
-  fotografie.incognito = null;
+  for (const l of Object.keys(ancore)) ancore[l] = null;
+  for (const l of Object.keys(fotografie)) fotografie[l] = null;
 }
 
 // ── Per la compattazione (src/main/services/compattazioneFilo.js) ──────────
