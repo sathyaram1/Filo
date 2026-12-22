@@ -2,7 +2,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { sitoOccupato, proxyConPassword, riga, impostaFornitore, conLaScheda, dallaFrancia, riprova } from './aiuti.mjs';
 
-test('r4 scheda passata dalla Francia alla Germania: «Riprova» esce ancora dalla Francia', async ({ app, shell, openTab }) => {
+test('r3 scheda passata dalla Francia alla Germania: «Riprova» esce ancora dalla Francia', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
   const proxy = await proxyConPassword();
   const sito = await sitoOccupato('paese.pdf');
