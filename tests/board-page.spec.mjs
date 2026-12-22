@@ -119,9 +119,7 @@ test('anonimo: invito ad accedere; loggato (lato renderer): il voto passa dal ma
   // dal vivo non è simulabile da Playwright — vedi auth-pkce.spec.mjs), quindi
   // l'IPC torna ok:false ("Accedi per votare..."): l'aggiornamento ottimistico
   // locale viene mostrato e poi RIPRISTINATO con garbo, senza crash né stato
-  // sporco. Questo è il comportamento corretto e verificabile qui; il flusso
-  // end-to-end con un account reale è verificato dall'unit test della
-  // ricompensa (creditStore) + dalla code review della scrittura idToken.
+  // sporco.
   const works = page.locator('.bd-card .bd-vote-works');
   await expect(works).toHaveAttribute('aria-pressed', 'false');
   await expect(works.locator('.bd-vote-count')).toHaveText('1');
