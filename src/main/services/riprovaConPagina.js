@@ -159,4 +159,4 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
   }
 }
 
-module.exports = { riprova, moveInto, filenameFromHeaders, filenameFromUrl };
+module.exports = { riprova, eraPagina, paginaAlPosto,moveInto, filenameFromHeaders, filenameFromUrl };
