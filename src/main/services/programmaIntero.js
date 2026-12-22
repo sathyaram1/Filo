@@ -15,6 +15,12 @@ const DI_SISTEMA = {
 
 const unFile = (p) => { try { return fs.statSync(p).isFile(); } catch (_) { return false; } };
 
+// Una voce vuota o relativa è di nuovo la cartella di lavoro.
+function cartelleDelPath(env) {
+  return String(env.PATH || env.Path || '').split(path.delimiter)
+    .map((d) => d.trim().replace(/^"(.*)"$/, '$1')).filter((d) => d && path.isAbsolute(d));
+}
+
 // null se il programma non sta in nessuna cartella del PATH né fra quelle di sistema: chi chiama non lo avvia per nome.
 function programmaIntero(nome, { env = process.env } = {}) {
   const n = String(nome || '');
