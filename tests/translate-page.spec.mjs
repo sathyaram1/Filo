@@ -44,24 +44,6 @@ const liveToastTexts = (page) => page.evaluate(() => Array.from(document.querySe
   .map((t) => t.textContent || '')
   .join(' | '));
 
-// L'icona Traduci della barra laterale agisce sulla scheda davanti (#1246).
-const clickTranslateIcon = (app) => premiNellaBarra(app, 'translate');
-
-// L'icona Traduci a barra aperta, col nome che la scheda le dà adesso: quello detto prima si dimentica, così un
-// nome vecchio non passa per buono mentre la scheda risponde.
-async function iconaTraduci(app) {
-  const barra = await barraPage(app);
-  await comandaBarra(app, 'chiudi');
-  await app.evaluate(({ BrowserWindow }) => {
-    const b = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.barra;
-    b.etichettePagina = null;
-    b._invia();
-  });
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  return barra.locator('#nav .ico[data-id="translate"]');
-}
-
 test('traduce tutta la pagina: titolo, sommario, didascalia, riquadro laterale e link', async ({ app, openTab, testServer }) => {
   await stubTranslationProvider(app);
   const page = await testServer.openReady(openTab, ARTICLE);
