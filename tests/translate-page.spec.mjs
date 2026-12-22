@@ -856,12 +856,6 @@ const foldedTexts = (page) => page.evaluate(() => ({
   details: document.getElementById('detbody').textContent || '',
 }));
 
-async function traduciIlTestoNuovo(app) {
-  const icon = await iconaTraduci(app);
-  await expect(icon).toHaveAttribute('aria-label', 'Traduci il testo nuovo');
-  await icon.click();
-}
-
 test('solo quando apro: ripiegata, schiacciata a zero o lasciata al browser, una sezione chiusa vale come le altre', async ({ app, openTab, testServer }) => {
   test.setTimeout(180000);
   await stubTranslationProvider(app);
