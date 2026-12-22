@@ -427,25 +427,17 @@
       if (seguiti.has(el) || String(el.value || '') !== '') continue;
       const firma = R.firmaPulita({ tag, tipo, id: el.id || '', nome: el.getAttribute('name') || '', etichetta: etichettaDi(el), ordine });
       if (!firma) continue;
-      // Il contesto costa un giro nel testo della pagina: lo si calcola solo se l'abbinamento lo chiede.
+      // Contesto e gemelle costano un giro nella pagina: si calcolano solo se l'abbinamento li chiede.
       let contesto = null;
+      let sola = null;
       Object.defineProperty(firma, 'contesto', { enumerable: true, get: () => (contesto ??= R.contestoPulito(contestoDi(el))) });
+      Object.defineProperty(firma, 'sola', { enumerable: true, get: () => (sola ??= solaDi(el, false)) });
       presenti.push({ firma, indice: campi.length });
       campi.push(el);
     }
-    if (!presenti.length) return;
     // Solo i campi abbinati passano il controllo intero (segreti, ricerca, aspetto): è il pezzo che costa. Uno nascosto
     // resta fra i rimasti, e torna quando lo si apre.
-    const fatti = R.abbina(rimasti, presenti).filter((f) => idoneo(campi[f.indice]));
-    for (const { indice, valore, da } of fatti) {
-      const el = campi[indice];
-      scriviNelCampo(el, valore, libero());
-      // Il testo rimesso è ancora dell'utente: resta seguito con la firma con cui è stato tenuto, che così si aggiorna.
-      segue(el, String(el.value || ''), R.firmaPulita(rimasti[da].firma));
-    }
-    const usati = new Set(fatti.map((f) => f.da));
-    rimasti = rimasti.filter((_, i) => !usati.has(i));
-    if (!rimasti.length) fermaAttesa();
+    return R.abbina(rimasti, presenti).map(({ indice, valore, da }) => ({ el: campi[indice], valore, da })).filter((f) => idoneo(f.el));
   }
 
   function fermaAttesa() {
