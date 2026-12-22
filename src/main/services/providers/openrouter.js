@@ -187,11 +187,11 @@
     err.model = model;
     err.hosts = [];
     if (chiaveRifiutata) err.chiaveRifiutata = chiaveRifiutata;
-    if (CE && typeof CE.motivoCrediti === 'function') {
-      err.motivo = CE.motivoCrediti(!!chiaveRifiutata);
-      err.message = CE.fraseNessunHost({ modello: model, motivo: err.motivo, rimedio: CE.rimedioCrediti('opzioni', !!chiaveRifiutata) });
+    if (CE && typeof CE.motivoChiaveDiFilo === 'function') {
+      err.motivo = CE.motivoChiaveDiFilo(!!chiaveRifiutata);
+      err.message = CE.fraseNessunHost({ modello: model, motivo: err.motivo, rimedio: CE.rimedioChiaveDiFilo('opzioni', !!chiaveRifiutata) });
     }
-    console.warn(`[Filo policy] "${model}" non è fra i modelli dei crediti di Filo: ${chiaveRifiutata ? 'niente ripiego dalla chiave propria' : 'richiesta non partita'}`);
+    console.warn(`[Filo policy] "${model}" non è fra i modelli che la chiave di Filo paga: ${chiaveRifiutata ? 'niente ripiego dalla chiave propria' : 'richiesta non partita'}`);
     return err;
   }
 
