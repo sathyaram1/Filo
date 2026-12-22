@@ -1424,7 +1424,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       notaRisposta = sepolta;
       notes.splice(notes.lastIndexOf(sepolta), 1);
     }
-    textReply = unisciTesti([...risposta, sepolta, textReply]);
+    textReply = APezzi.unisci([...risposta, sepolta, textReply]);
   }
   if (tettoPassi) {
     // Per i contatori è un tetto come quello dei giri (elenco chiuso anche sul server); la scheda ci mette «Basta così».
