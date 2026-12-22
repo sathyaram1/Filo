@@ -351,11 +351,21 @@
     bad_branch: 'il nome del ramo non si può riallineare',
     bad_sha: 'il commit approvato non ha la forma di uno sha',
     github_unreachable: 'GitHub non rispondeva',
+    github_limite: 'GitHub aveva finito le richieste concesse al server',
     github_no_token: 'il server non aveva la credenziale con cui scrive',
     github_404: 'GitHub non ha trovato il commit',
   };
+  // Il limite di GitHub (#3536) passa da sé, alla sua ora: '' se il no ha un altro motivo. PURA.
+  function fraseDelLimite(r) {
+    if (!r || String(r.reason || '') !== 'github_limite') return '';
+    var d = new Date(Date.parse(String(r.riparteAlle || '')) + 59999); // al minuto dopo: ripremere prima darebbe lo stesso no
+    var quando = isNaN(d) ? 'fra qualche minuto' : 'dopo le ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+    return 'GitHub ha finito le richieste concesse al server: riprova ' + quando + '.';
+  }
+
   function realignReasonText(reason) {
-    var s = String(reason == null ? '' : reason).trim();
+    // Il dettaglio del limite ripete la frase con l'ora in formato tecnico, e qui l'ora non serve: il lavoro riparte da sé.
+    var s = String(reason == null ? '' : reason).trim().replace(/\bgithub_limite \([^)]*\)/g, 'github_limite');
     if (!s) return '';
     return s.replace(/[a-z][a-z0-9_]*/g, function (tok) {
       return Object.prototype.hasOwnProperty.call(REALIGN_REASONS, tok) ? REALIGN_REASONS[tok] : tok;
