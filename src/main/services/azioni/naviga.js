@@ -725,7 +725,7 @@ async function preparaSalvaPerDopo(action, { sender, schedeViste, confirmed }) {
     action._titolo = (await nomeDellaScheda())(tab);
     return null;
   }
-  action.url = globalThis.SN_URL_NAV.indirizzoAzione(linkDaSalvare);
+  action.url = globalThis.SN_URL_NAV.indirizzoChiesto(linkDaSalvare) || linkDaSalvare;
   action._titolo = String(action.titolo || '').trim() || action.url;
 }
 
