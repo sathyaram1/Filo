@@ -211,7 +211,6 @@ test('la riapertura dalla bacheca dell’owner parte col suo nome e la sua prova
     globalThis.SN_FEEDBACK.getPublic = async (id) => ({ _id: id, name: 'Condividi non risponde', status: 'done', seq: 91 });
     globalThis.SN_FEEDBACK.castReopenRequest = async () => ({});
     globalThis.SN_MANAGE_REVIEW.canReopen = () => true;
-    globalThis.SN_CREDITS.spendIfAffordable = async () => ({ ok: true, balance: 90 });
   });
   const bacheca = await openTab('filo://board/board.html');
   const r = await bacheca.evaluate((m) => window.filo.message(m), { type: 'board_reopen', id: 'fb-91', text: 'Condividi non si apre ancora.' });
