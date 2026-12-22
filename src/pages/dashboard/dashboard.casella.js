@@ -385,16 +385,6 @@ function autoGrowInput() {
   inputEl.style.height = `${inputEl.scrollHeight}px`;
 }
 
-// Chi entra nel campo o ci scrive manderà presto un turno: il saldo dei crediti si rilegge adesso, così il turno
-// non lo aspetta (#1353). Il main non rilegge una lettura di meno di un minuto.
-let saldoChiestoAlle = 0;
-function preparaSaldo() {
-  const adesso = Date.now();
-  if (adesso - saldoChiestoAlle < 20 * 1000) return;
-  saldoChiestoAlle = adesso;
-  send({ type: MSG.WALLET_SALDO_PREPARA });
-}
-
 // ===== Bridge cambio stato live dal background =====
 // Filo ha scritto di sua iniziativa (#869): il suo turno in fondo al filo, o al posto del suo messaggio di prima.
 function filoParla(msg) {
