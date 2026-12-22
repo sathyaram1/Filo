@@ -72,10 +72,13 @@ test('6.000 feedback: apertura, disegno, giro dal vivo e scorrimento di Risolti 
     // Le copie devono essere sul disco prima di chiudere: il secondo avvio parte da lì.
     await app.evaluate(() => globalThis.__filoChiaroGestione.scritto());
     await prima.page.evaluate(() => new Promise((r) => setTimeout(r, 3000)));
+    await prima.chiudi();
     await chiudiApp(app);
 
-    app = await avvia(userData, dati);
-    const seconda = await apri(app);
+    app = await avviaGrande(userData, dati);
+    // L'avvio di Filo finisce prima: qui si misura l'apertura della Gestione, non la sua.
+    await app.evaluate(() => new Promise((r) => setTimeout(r, 2000)));
+    const seconda = await apriGestione(app);
     const { page } = seconda;
     m['apertura dopo riavvio (ms)'] = seconda.lista;
     m['main fermo, dopo riavvio'] = seconda.main;
