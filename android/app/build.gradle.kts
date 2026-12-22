@@ -56,8 +56,9 @@ val scaldaCache = tasks.register("scaldaCache") {
 // aapt2 è un binario per sistema: chi riscrive la verifica ci mette le impronte di tutti e tre, o su Windows e su Mac la
 // costruzione si fermerebbe.
 providers.gradleProperty("aapt2PerOgniSistema").orNull?.let { versione ->
-    configurations.create("aapt2PerOgniSistema") { isCanBeConsumed = false }
-    dependencies { listOf("linux", "windows", "osx").forEach { add("aapt2PerOgniSistema", "com.android.tools.build:aapt2:$versione:$it@jar") } }
+    val aapt2 = configurations.create("aapt2PerOgniSistema") { isCanBeConsumed = false }
+    scaldaCache.configure { inputs.files(aapt2) }
+    dependencies {listOf("linux", "windows", "osx").forEach { add("aapt2PerOgniSistema", "com.android.tools.build:aapt2:$versione:$it@jar") } }
 }
 
 dependencies {
