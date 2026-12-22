@@ -143,7 +143,8 @@
       const id = fb && (fb._id || fb.id);
       if (!id) continue;
       const title = titleOf(fb).toLowerCase();
-      const text = String((fb && fb.text) || '').toLowerCase();
+      const dalMain = testi && testi[id];
+      const text = dalMain ? '' : String(fb.text || '').toLowerCase();
       let score = 0;
       const matched = [];
       for (const tok of tokens) {
