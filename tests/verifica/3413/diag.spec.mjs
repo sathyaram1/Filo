@@ -1,6 +1,6 @@
 import { test } from '@playwright/test';
 import { join } from 'node:path';
-import { chiudiApp, aspettaFinestraDelleSchede, ROOT, argomentiScala } from '../../fixtures/electron.mjs';
+import { chiudiApp, aspettaFinestraDelleSchede, argomentiScala } from '../../fixtures/electron.mjs';
 import { electron } from '../../helpers/electronAlTurno.mjs';
 import { cartellaTemporanea, togliCartella } from '../../helpers/percorsi.mjs';
 
@@ -9,7 +9,7 @@ test('diag performance nel main', async () => {
   for (let i = 0; i < 25; i += 1) {
     const userData = cartellaTemporanea('filo-diag-');
     const app = await electron.launch({
-      args: [...(argomentiScala || []), '.'], cwd: ROOT || join(import.meta.dirname, '../../..'),
+      args: [...(argomentiScala || []), '.'], cwd: join(import.meta.dirname, '../../..'),
       env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
     });
     await aspettaFinestraDelleSchede(app);
