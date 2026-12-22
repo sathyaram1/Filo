@@ -49,13 +49,16 @@
 
   // Filo ha rimesso `nostro` in un editor e la pagina, senza l'utente, ne ha cambiato il testo in `adesso`: la bozza
   // del sito vince. 'resta' niente di nuovo; 'ritenta' il sito l'ha svuotato; 'togli' { da, a } il sito ha messo la sua
-  // accanto alla nostra, che se ne va con l'a capo che le separava; 'lascia' l'ha già sostituita.
+  // accanto alla nostra, che se ne va con l'a capo che le separava; 'lascia' l'ha già sostituita. La nostra si riconosce
+  // solo su righe intere: dentro una riga più lunga è la bozza del sito che la continua, e un pezzo tolto la guasta.
   function dopoIlSito(nostro, adesso) {
     const n = String(nostro == null ? '' : nostro);
     const a = String(adesso == null ? '' : adesso);
     if (a === n) return { esito: 'resta' };
     if (!/\S/.test(a)) return { esito: 'ritenta' };
-    const i = n ? a.indexOf(n) : -1;
+    const intera = (k) => (k === 0 || a[k - 1] === '\n') && (k + n.length === a.length || a[k + n.length] === '\n');
+    let i = n ? a.indexOf(n) : -1;
+    while (i >= 0 && !intera(i)) i = a.indexOf(n, i + 1);
     if (i < 0) return { esito: 'lascia' };
     let da = i;
     let fino = i + n.length;
