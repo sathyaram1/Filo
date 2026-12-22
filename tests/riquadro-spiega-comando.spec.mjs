@@ -40,7 +40,7 @@ test('la riga arriva dopo, nel suo posto: i bottoni non si muovono, e il modello
   test.setTimeout(90_000);
   await livelloAutonomia(app, 'default');
   await tema(app, 'light');
-  await spiegazioneFinta(app, { ritardo: 4000 });
+  await spiegazioneFinta(app, { ritardo: 6000 });
   const page = await home(app);
   try {
     await modelloFinto(app, giri('Pulizia innocua'));
