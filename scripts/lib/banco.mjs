@@ -33,7 +33,8 @@ export const numero = (chiave) => PER_CHIAVE.get(chiave) || null;
 export const RIPETIZIONI = Object.freeze({ min: 3, max: 8, rumore: 0.05 });
 // Prima e dopo il gesto Filo deve essere fermo: nessuna richiesta né messaggio per `ms`, entro `tettoMs`. Con una
 // finestra fissa i messaggi dei timer dell'avvio cadevano dentro o fuori a caso (da 35 a 57 nello stesso scenario).
-export const QUIETE = Object.freeze({ ms: 1500, tettoMs: 15_000 });
+// Il tetto lascia finire la riapertura delle venti schede: a 15 s, su una macchina lenta, il gesto partiva in mezzo.
+export const QUIETE = Object.freeze({ ms: 1500, tettoMs: 60_000 });
 export const MARCA_REGISTRO = '[registro-banco]';
 
 // ── Scenari ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -80,6 +81,30 @@ export function scegliScenari(dati, nomi) {
   const ignoti = chiesti.filter((n) => !tutti.some((s) => s.nome === n));
   if (ignoti.length) return { errore: `Scenario sconosciuto: ${ignoti.join(', ')}. Noti: ${tutti.map((s) => s.nome).join(', ')}` };
   return { scenari: tutti.filter((s) => chiesti.includes(s.nome)) };
+}
+
+/**
+ * La parte «i/n» degli scenari, per dividerli su più macchine: uno ogni n, così i vicini nell'elenco (i più lunghi, la
+ * Gestione) finiscono su macchine diverse. PURA.
+ */
+export function parteDegliScenari(scenari, parte) {
+  const m = /^(\d+)\/(\d+)$/.exec(String(parte || ''));
+  if (!m) return scenari;
+  return scenari.filter((_, i) => i % Number(m[2]) === Number(m[1]) - 1);
+}
+
+/** Gli esiti di più macchine, parti della stessa corsa, in uno solo nell'ordine dell'elenco. PURA. */
+export function unisciEsiti(esiti, ordine = []) {
+  const validi = (esiti || []).filter((e) => e && e.scenari);
+  if (!validi.length) return null;
+  const tutti = Object.assign({}, ...validi.map((e) => e.scenari));
+  const nomi = [...ordine.filter((n) => n in tutti), ...Object.keys(tutti).filter((n) => !ordine.includes(n))];
+  return {
+    ...validi[0],
+    durataMs: Math.max(...validi.map((e) => e.durataMs || 0)),
+    scenari: Object.fromEntries(nomi.map((n) => [n, tutti[n]])),
+    guasti: Object.assign({}, ...validi.map((e) => e.guasti || {})),
+  };
 }
 
 /** I messaggi divisi fra quelli del gesto e quelli a tempo (`delTempo`: canali o canale/tipo). PURA. */

@@ -1,33 +1,79 @@
-# Il banco delle prestazioni (#3182) a ogni fusione su main: tempi, conteggi e memoria degli scenari fissi, scritti nel
-# registro come righe [registro-banco] (le legge scripts/banco-storico.mjs). Non blocca niente e non apre feedback.
-# Windows perché i tester sono su Windows; il repo è pubblico, i minuti dei runner standard sono gratuiti.
+# Il banco delle prestazioni (#3182) su Windows: a ogni fusione su main corre gli scenari, divisi su più macchine, e scrive
+# le righe [registro-banco] (le legge scripts/banco-storico.mjs). Non blocca niente e non apre feedback. Su un ramo si
+# chiede a mano, coi soli scenari che servono e il confronto. Windows perché i tester sono su Windows; il repo è pubblico,
+# i minuti dei runner standard sono gratuiti.
 
 name: Banco delle prestazioni
 
 on:
   push:
     branches: [main]
-  # Per provare un ramo: gh workflow run banco.yml --ref <ramo>.
+  # gh api -X POST repos/<repo>/actions/workflows/banco.yml/dispatches -f ref=<ramo> -f 'inputs[scenari]=…' -f 'inputs[contro]=origin/main'
   workflow_dispatch:
+    inputs:
+      scenari:
+        description: "Gli scenari da correre, separati da spazi (vuoto: tutti)"
+        required: false
+        default: ""
+      contro:
+        description: "Il commit o ramo con cui alternare le ripetizioni (es. origin/main; vuoto: corre solo il ramo)"
+        required: false
+        default: ""
+      ripetizioni:
+        description: "«min» o «min,max» (vuoto: quelle di serie)"
+        required: false
+        default: ""
+      parti:
+        description: "Su quante macchine dividere gli scenari (da 1 a 16)"
+        required: false
+        default: "8"
 
-# Una corsa partita finisce; le fusioni arrivate intanto si raccolgono nell'ultima in attesa.
+# Una corsa di main partita finisce; le fusioni arrivate intanto si raccolgono nell'ultima in attesa. Quelle chieste a
+# mano hanno ognuna il suo gruppo: due prove dello stesso ramo corrono insieme.
 concurrency:
-  group: banco-${{ github.ref }}
+  group: banco-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
+  parti:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      elenco: ${{ steps.elenco.outputs.elenco }}
+    steps:
+      - name: Quante macchine
+        id: elenco
+        shell: bash
+        env:
+          PARTI: ${{ inputs.parti || '8' }}
+          SCENARI: ${{ inputs.scenari }}
+        run: |
+          n="$PARTI"
+          case "$n" in ''|*[!0-9]*) echo "::error::parti vuole un numero"; exit 1;; esac
+          quanti=$(echo "$SCENARI" | wc -w)
+          if [ "$quanti" -gt 0 ] && [ "$quanti" -lt "$n" ]; then n="$quanti"; fi
+          if [ "$n" -lt 1 ] || [ "$n" -gt 16 ]; then echo "::error::parti va da 1 a 16"; exit 1; fi
+          echo "elenco=[$(seq 1 "$n" | sed "s/.*/\"&\/$n\"/" | paste -sd, -)]" >> "$GITHUB_OUTPUT"
+
   banco:
+    needs: parti
     runs-on: windows-latest
+    name: banco (${{ matrix.parte }})
     # Il banco ha un tetto suo di 60 minuti (scripts/banco.mjs); questo ferma un Electron appeso.
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(needs.parti.outputs.elenco) }}
     steps:
       - name: Checkout del commit
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+          fetch-depth: ${{ inputs.contro && '0' || '1' }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -45,5 +91,70 @@ jobs:
       # Le righe [registro-banco] di questo passo sono lo storico: un rosso (scenario rotto o non deterministico) resta
       # rosso nella corsa, ma i numeri degli altri scenari sono già scritti.
       - name: Banco
+        if: ${{ !inputs.contro }}
         shell: bash
-        run: node scripts/banco.mjs --registro --tetto-minuti 60
+        env:
+          SCENARI: ${{ inputs.scenari }}
+          RIPETIZIONI: ${{ inputs.ripetizioni }}
+        run: node scripts/banco.mjs --registro --tetto-minuti 60 --parte ${{ matrix.parte }} ${RIPETIZIONI:+--ripetizioni "$RIPETIZIONI"} $SCENARI
+
+      # Qui l'uscita dice il passo di una parte sola: quello intero lo dice il lavoro «insieme».
+      - name: Banco contro un altro commit
+        if: ${{ inputs.contro }}
+        shell: bash
+        env:
+          SCENARI: ${{ inputs.scenari }}
+          CONTRO: ${{ inputs.contro }}
+          RIPETIZIONI: ${{ inputs.ripetizioni }}
+        run: |
+          esito=0
+          node scripts/banco.mjs --contro "$CONTRO" --tetto-minuti 90 --parte ${{ matrix.parte }} ${RIPETIZIONI:+--ripetizioni "$RIPETIZIONI"} $SCENARI || esito=$?
+          if [ "$esito" = 2 ]; then exit 2; fi
+
+      - name: Nome della parte
+        if: always()
+        id: nome
+        shell: bash
+        env:
+          PARTE: ${{ matrix.parte }}
+        run: echo "parte=${PARTE%%/*}" >> "$GITHUB_OUTPUT"
+
+      - name: Conserva l'esito della parte
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: banco-parte-${{ steps.nome.outputs.parte }}
+          path: tests/.banco/*.json
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
+
+  # Tutte le parti in un esito solo, nel riassunto della corsa. Il rosso di una parte resta della parte.
+  insieme:
+    needs: banco
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: banco-parte-*
+          path: esiti
+      - name: Gli esiti insieme
+        shell: bash
+        run: |
+          node scripts/banco-unisci.mjs esiti > insieme.txt || true
+          cat insieme.txt
+          { echo '```'; cat insieme.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: banco-insieme
+          path: esiti/insieme*.json
+          if-no-files-found: warn
+          retention-days: 30

@@ -42,8 +42,9 @@ export function corseDelBanco(repo, giorni) {
   const corse = [];
   for (const r of elenco) {
     const lavori = forse(() => JSON.parse(sh('gh', ['api', `repos/${repo}/actions/runs/${r.id}/jobs?per_page=100`, '--jq', '[.jobs[] | {id, name}]'])));
-    const lavoro = Array.isArray(lavori) ? lavori.find((j) => j.name === 'banco') : null;
-    const esito = lavoro ? leggiRegistro(forse(() => sh('gh', ['api', `repos/${repo}/actions/jobs/${lavoro.id}/logs`]))) : null;
+    // Una corsa è divisa su più macchine («banco (1/8)»…), quelle vecchie su una («banco»): i registri si leggono di fila.
+    const parti = Array.isArray(lavori) ? lavori.filter((j) => /^banco( \(|$)/.test(j.name)) : [];
+    const esito = leggiRegistro(parti.map((j) => forse(() => sh('gh', ['api', `repos/${repo}/actions/jobs/${j.id}/logs`]))).join('\n'));
     corse.push({ sha: esito?.commit || r.head_sha, commit: esito?.commit || r.head_sha, url: r.html_url, quando: r.created_at, esito });
   }
   forse(() => sh('git', ['fetch', '--quiet', 'origin', 'main']));

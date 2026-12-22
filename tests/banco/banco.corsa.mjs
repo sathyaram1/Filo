@@ -9,7 +9,7 @@ import { chiudiApp } from '../fixtures/electron.mjs';
 import { electron } from '../helpers/electronAlTurno.mjs';
 import { argomentiScala } from '../helpers/scala.mjs';
 import { primaFinestra } from '../helpers/primaFinestra.mjs';
-import { erroriScenari, scegliScenari, bastano, riassumiScenario, dividiMessaggi, RIPETIZIONI, QUIETE } from '../../scripts/lib/banco.mjs';
+import { erroriScenari, scegliScenari, parteDegliScenari, bastano, riassumiScenario, dividiMessaggi, RIPETIZIONI, QUIETE } from '../../scripts/lib/banco.mjs';
 import { PASSI, NOMI_DEI_PASSI } from './passi.mjs';
 import { serverDellePagine, preparaModello, PROFILO } from './profilo.mjs';
 
@@ -41,6 +41,15 @@ async function quiete(app) {
     await pausa(100);
   }
   return false;
+}
+
+// La riapertura carica le schede due alla volta dietro la home: finché non ha finito, il gesto le contende il main e i
+// messaggi delle pagine che nascono cadono nella sua misura.
+function schedeCaricate(app) {
+  return app.evaluate(({ BrowserWindow }) => Promise.race([
+    Promise.all(BrowserWindow.getAllWindows().filter((w) => w._filoTabs).map((w) => w._filoTabs.codaRiapertura.finita())),
+    new Promise((r) => setTimeout(r, 90_000)),
+  ]).then(() => {}));
 }
 
 // I processi a riposo: Chromium chiude il processo di una pagina lasciata, o ne prepara uno di scorta, qualche istante
@@ -86,7 +95,7 @@ async function ripetizione(scenario, modello, radiceApp) {
     let s0 = null;
     for (const p of scenario.prima || []) await PASSI[p.passo](ctx, p);
     let ferma = true;
-    if (ctx.app) { ferma = await quiete(ctx.app); s0 = await leggi(ctx.app); }
+    if (ctx.app) { await schedeCaricate(ctx.app); ferma = await quiete(ctx.app); s0 = await leggi(ctx.app); }
     const t0 = performance.now();
     for (const p of scenario.gesto) await PASSI[p.passo](ctx, p);
     // Il gesto è finito quando il suo effetto è disegnato: due frame dopo l'ultima condizione.
@@ -176,6 +185,7 @@ test('banco delle prestazioni', async () => {
   delTempo = dati.messaggiDelTempo || [];
   const scelti = scegliScenari(dati, String(process.env.BANCO_SCENARI || '').split(','));
   if (scelti.errore) throw new Error(scelti.errore);
+  scelti.scenari = parteDegliScenari(scelti.scenari, process.env.BANCO_PARTE);
   const quante = ripetizioni();
   const tetto = Number(process.env.BANCO_TETTO_MS) || 0;
   const server = await serverDellePagine();

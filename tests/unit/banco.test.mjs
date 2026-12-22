@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  NUMERI, erroriScenari, scegliScenari, dividiMessaggi, scenariSpaiati, mediana, erroreRelativo, bastano, riassumiNumero, riassumiScenario,
+  NUMERI, erroriScenari, scegliScenari, parteDegliScenari, unisciEsiti, dividiMessaggi, scenariSpaiati, mediana, erroreRelativo, bastano, riassumiNumero, riassumiScenario,
   verdettoNumero, confronta, regolaDelPasso, testoConfronto, testoEsito, righeRegistro, leggiRegistro, storico, testoStorico,
 } from '../../scripts/lib/banco.mjs';
 
@@ -194,7 +194,21 @@ test('il banco gira in GitHub a ogni fusione su main, su Windows, e lo storico l
   assert.doesNotMatch(yml, /contents: write|secrets\./, 'il banco non scrive nel repo e non usa segreti');
   const storicoJs = readFileSync(fileURLToPath(new URL('../../scripts/banco-storico.mjs', import.meta.url)), 'utf8');
   assert.match(storicoJs, /workflows\/banco\.yml\/runs/);
-  assert.match(storicoJs, /j\.name === 'banco'/);
+  assert.match(storicoJs, /\^banco\( /);
+  assert.match(yml, /name: banco \(\$\{\{ matrix\.parte \}\}\)/);
+  assert.match(yml, /--parte \$\{\{ matrix\.parte \}\}/, 'senza la parte ogni macchina correrebbe tutto');
+});
+
+test('le parti coprono ogni scenario una volta sola, e gli esiti di più macchine tornano uno', () => {
+  const s = Array.from({ length: 19 }, (_, i) => ({ nome: `s${i}` }));
+  const parti = [1, 2, 3, 4, 5].map((i) => parteDegliScenari(s, `${i}/5`).map((x) => x.nome));
+  assert.deepEqual(parti.flat().sort(), s.map((x) => x.nome).sort());
+  assert.equal(parteDegliScenari(s, ''), s, 'senza parte: tutti');
+  const uno = { commit: 'c', durataMs: 5, scenari: { b: 1 }, guasti: { x: 'rotto' } };
+  const due = { commit: 'c', durataMs: 9, scenari: { a: 2 } };
+  assert.deepEqual(unisciEsiti([uno, due], ['a', 'b']), { commit: 'c', durataMs: 9, scenari: { a: 2, b: 1 }, guasti: { x: 'rotto' } });
+  assert.deepEqual(Object.keys(unisciEsiti([uno, due], ['a', 'b']).scenari), ['a', 'b']);
+  assert.equal(unisciEsiti([]), null);
 });
 
 test('lo storico dice l\'andamento per scenario e quale fusione ha peggiorato cosa', () => {
