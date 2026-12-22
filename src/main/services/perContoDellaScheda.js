@@ -197,8 +197,11 @@ function richiestaDiRete(ses, url, { headers = {}, credenziali = 'omit', iniziat
       signal.addEventListener('abort', annulla, { once: true });
     }
     for (const [k, v] of Object.entries(headers)) { if (v) { try { req.setHeader(k, v); } catch (_) {} } }
+    // Una volta: a un fornitore che la rifiuta la stessa password non si ripete all'infinito.
+    let data = false;
     req.on('login', (info, rispondi) => {
-      const c = info && info.isProxy ? credenzialiProxy(ses) : null;
+      const c = info && info.isProxy && !data ? credenzialiProxy(ses) : null;
+      data = true;
       if (c) rispondi(c.username, c.password); else rispondi();
     });
     req.on('redirect', (_status, _metodo, verso) => {
