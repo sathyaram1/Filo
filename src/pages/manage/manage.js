@@ -2588,6 +2588,7 @@
       // copia vecchia, e rimetterli sopra il documento appena arrivato
       // cancellerebbe proprio il turno nuovo che si stava aspettando.
       for (const campo of (FB.CAMPI_DETTAGLIO || [])) delete resto[campo];
+      if (resto._ridotta) for (const campo of ['text', 'pipeline', '_ridotta']) delete resto[campo];
       allFeedbacks[i] = { ...pieno, ...resto };
       nuovoPassaggio();
       reindexByClient();
