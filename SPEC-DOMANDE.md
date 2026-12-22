@@ -1120,7 +1120,9 @@ fra l'addetto comunicazioni e l'owner.
 | ogni giorno, prima di ogni pubblicazione (quattro ore) | redattore delle novità (SPEC-MANUTENTORE § 8, #2184) | `novita` | 45 | Sonnet | `medium` |
 
 Lo sforzo parte da `high`, come nelle fasi di un feedback dopo il primo lavoro
-(§ 6.4), perché nessun ricorrente costruisce codice da zero. Modello e sforzo si
+(§ 6.4), perché nessun ricorrente costruisce codice da zero; il redattore riscrive
+poche righe e parte da `medium`. Una cadenza può avere più ore nello stesso
+giorno («00:15, 06:15»). Modello e sforzo si
 vedono e si cambiano su ciascuno, in Routine → Compiti ricorrenti. La gestione
 del lavoro (§ 4.3) può lanciare riordino e potatura anche fuori cadenza.
 
