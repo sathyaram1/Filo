@@ -15,7 +15,6 @@ export * from './lib/manutentore-argomenti.mjs';
 export * from './lib/manutentore-canale.mjs';
 export * from './lib/manutentore-rapporti.mjs';
 export * from './lib/manutentore-contesto.mjs';
-export * from './lib/manutentore-novita.mjs';
 export * from './lib/manutentore-comandi.mjs';
 export { cloneDelServer, rigaCloneComEra, rigaClonePreparazioneFallita, rigaServerAssente } from './lib/clone-del-server.mjs';
 export { RAPPORTI_PAGINE_MAX, tutteLePagine } from './lib/rapporti-pagine.mjs';
