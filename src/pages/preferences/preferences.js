@@ -2348,7 +2348,6 @@
     $('corsiaSoglia').addEventListener('change', persist);
     $('corsiaSoglia').addEventListener('input', (e) => caselle.cambiato('pref', e));
     $('corsiaSoglia').addEventListener('blur', canonCorsia);
-    $('avvisoCreditiAttivo').addEventListener('change', persist);
     $('spiegaAnticipata').addEventListener('change', persist);
     $('precaricoVisibili').addEventListener('change', persist);
     $('feedbackRilettura').addEventListener('change', persist);
