@@ -241,9 +241,7 @@ module.exports = function register(on, ctx) {
     const state = await leggiStato(() => mia > letturaValida);
     if (mia <= letturaValida) return state;
     letturaValida = mia;
-    ultimaLettura = { at: Date.now(), state };
     if (state && state.server) { try { Limite.dalServer(state.server); } catch (_) {} }
-    try { globalThis.SN_AVVISO_CREDITI_MAIN?.dopoLettura(state); } catch (_) {}
     return state;
   }
   async function leggiStato(piuNuova = () => true) {
