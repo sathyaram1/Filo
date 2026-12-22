@@ -80,9 +80,8 @@ test('in diretta la ripetizione che arriva non compare mai, a nessun carattere',
 
 test('una risposta lunga non rallenta la diretta', () => {
   const lunga = Array.from({ length: 1500 }, (_, i) => `La riga numero ${i} dice una cosa sua.`).join('\n');
-  const t0 = performance.now();
-  for (let i = 0; i < 10; i++) unisci([lunga, `${lunga.slice(20_000)} e poi`], { diretta: true });
-  assert.ok(performance.now() - t0 < 2000);
+  const c = costoInUnita(() => unisci([lunga, `${lunga.slice(20_000)} e poi`], { diretta: true }), { tetto: 20 });
+  assert.ok(c.entro, c.come);
 });
 
 test('riprendeDallaCoda: la coda della nota, non il suo inizio', () => {
