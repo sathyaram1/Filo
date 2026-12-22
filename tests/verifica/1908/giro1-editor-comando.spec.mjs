@@ -1,4 +1,4 @@
-// Verifica #1908 giro 1, r1: nell'Editor, «Esegui» con un comando che cancella per sempre deve aprire il riquadro
+// Verifica #1908 giro 1, porta chiusa: nell'Editor, «Esegui» con un comando che cancella per sempre deve aprire il riquadro
 // forte e, scritte le parole, cancellare; non un avviso «versione di prima» che non lascia mai partire il comando.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
