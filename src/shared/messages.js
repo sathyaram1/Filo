@@ -146,7 +146,7 @@
     SCRYFALL_SYMBOLS: 'scryfall_symbols', // {} → mappa '{U}' → svg_uri
     SCRYFALL_PRINTS: 'scryfall_prints',   // { name } → { ok, prints } (n. stampe, cache permanente)
     GET_COSTS: 'get_costs',
-    // Le stime di costo dei modelli (#819): {} → { ok, contesto } (listino, saldo, tariffa, token medi, predefiniti).
+    // Le stime di costo dei modelli (#819): {} → { ok, contesto } (listino, token medi, predefiniti).
     STIMA_COSTO_MODELLI: 'stima_costo_modelli',
     // Gli host misurati (#1371): {} → { ok, modelli: { [modello]: { tipici, ordine, contati } } }.
     HOST_VELOCITA: 'host_velocita',
