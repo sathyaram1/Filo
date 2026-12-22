@@ -438,7 +438,7 @@ test('il classificatore che cade non rompe il turno, e la Cronologia AI lo regis
 test('il turno della chat usa la corsia, con le dipendenze vere', () => {
   const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
   assert.match(turno, /Corsia\.avvia\(userMessage/);
-  assert.match(turno, /Corsia\.gareggia\(corsia, conRipiego/);
+  assert.match(pezzoDelTurno('turnoGiro.js'), /Corsia\.gareggia\(corsia, conRipiego/);
   const main = readFileSync(new URL('../../src/main/services/corsiaVeloce.js', import.meta.url), 'utf8');
   assert.match(main, /catena: Eff\.buildAttemptChain/, 'la catena vera: è lei che toglie il classificatore coi soli pesi aperti');
   assert.match(main, /gate: Eff\.Gate/, 'passa dal cancello: spesa, segreti oscurati, chi ha servito');
