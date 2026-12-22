@@ -863,8 +863,30 @@
     } catch (_) {}
   }
 
-  // «Solo quando le apro» (D61): la sezione che l'utente apre si traduce da sola appena si vede, invece di aspettare
-  // un clic su Traduci (#1290.2). Si riguarda qualche volta perché il sito la apre spesso con un'animazione.
+  // L'ultimo tocco dell'utente, e l'indirizzo di quel momento. Il testo che compare entro TOCCO_MS viene da lui: il tempo
+  // di chiedere la sezione alla rete, non quello di un sito che si aggiorna da sé.
+  const TOCCO_MS = 3000;
+  let toccoAlle = 0;
+  let rottaAlTocco = '';
+  let scrittoAlTocco = false;
+  function dopoUnTocco() { return Date.now() - toccoAlle <= TOCCO_MS; }
+  // Un tocco che cambia schermata senza ricaricare non apre una sezione: è un'altra pagina, e quella la offre il menu.
+  // Un'ancora o un parametro restano la stessa pagina.
+  function rotta() {
+    try { return location.pathname + (/^#!?\//.test(location.hash) ? location.hash : ''); } catch (_) { return ''; }
+  }
+  function stessaRotta() { return rotta() === rottaAlTocco; }
+  // I suggerimenti che compaiono mentre si scrive non sono una sezione aperta.
+  function scriveInUnCampo(e) {
+    const el = (e.composedPath && e.composedPath()[0]) || e.target;
+    if (!el || el.nodeType !== 1) return false;
+    return el.isContentEditable || el.tagName === 'TEXTAREA'
+      || (el.tagName === 'INPUT' && !/^(button|submit|reset|checkbox|radio|image|file|range|color)$/i.test(el.type));
+  }
+
+  // La sezione che l'utente apre si traduce da sola appena si vede, invece di aspettare un clic su Traduci: quella che
+  // «solo quando le apro» (D61) aveva rimandato (#1290.2), e quella che il sito scrive all'apertura. Si riguarda qualche
+  // volta perché il sito la apre spesso con un'animazione.
   const APERTURA_MS = [250, 900, 1800];
   let aperturaTimer = null;
   // Un tocco a giro in corso si riguarda a giro finito: la sezione aperta mentre si traduce non resta in inglese.
