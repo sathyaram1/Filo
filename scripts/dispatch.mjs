@@ -253,7 +253,7 @@ if (isMainModule) {
       if (!letta.ok) { console.error(letta.errore); process.exit(1); }
       const domanda = letta.domande[0] || null;
       // Senza motivo il biglietto del correttore non si chiude (SPEC-RIDISEGNO-LAVORO.md §3, regola 4).
-      const siFerma = !!(domanda && domanda.blocca !== false);
+      const siFerma = (await import('./routine-channel.mjs')).domandaCheFerma({ domanda });
       const motivo = motivoDellaConsegna(opz['--motivo'], readMarker(ROOT)?.role, { siFerma });
       if (!motivo.ok) { console.error(`${motivo.errore} Non ho consegnato niente.`); process.exit(1); }
       let consegna = null;
