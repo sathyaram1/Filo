@@ -283,7 +283,7 @@
         : fonte === 'immagine' ? 'dal prezzo di oggi su OpenRouter'
           : 'dal listino di OpenRouter e da una media prudente per questa funzione (non l\'hai ancora usata abbastanza)';
     const s = {
-      ok: true, usd, valore, modo: dollari ? 'dollari' : 'crediti', unita, fonte,
+      ok: true, usd, pagaFilo: c.pagaFilo === true, unita, fonte,
       breve: `${cifra.circa ? '≈ ' : ''}${cifra.testo}`,
       perUso,
       testo: `${perUso.charAt(0).toUpperCase()}${perUso.slice(1)}, ${da}.`,
