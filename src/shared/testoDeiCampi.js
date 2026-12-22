@@ -31,12 +31,17 @@
     'web.whatsapp.com', 'web.telegram.org', 'teams.microsoft.com', 'teams.live.com',
   ];
 
-  // Con un'ancora la pagina è spesso un'app che apre lì i suoi posti (#@nome, #/chat/3): la chiave, che l'ancora la
-  // toglie, non saprebbe in quale si scriveva.
+  // Molte app aprono i loro posti nell'ancora (#@nome, #/chat/3): la chiave, che l'ancora la toglie, non saprebbe in
+  // quale si scriveva. Il nome di un punto della pagina (#commenti) non cambia pagina.
+  const PUNTO_DELLA_PAGINA = /^#[\p{L}_][\p{L}\p{M}\p{N}_-]*$/u;
+  function ancoraDaApp(hash) {
+    if (hash.length <= 1) return false;
+    try { return !PUNTO_DELLA_PAGINA.test(decodeURIComponent(hash)); } catch (_) { return true; }
+  }
   function editorAmmesso(url) {
     let u = null;
     try { u = new URL(String(url == null ? '' : url)); } catch (_) { return false; }
-    if (!chiavePagina(u.href) || u.hash.length > 1) return false;
+    if (!chiavePagina(u.href) || ancoraDaApp(u.hash)) return false;
     const host = u.hostname.toLowerCase().replace(/\.$/, '');
     if (SITI_SENZA_EDITOR.some((d) => host === d || host.endsWith(`.${d}`))) return false;
     return !/\/wp-admin\//i.test(u.pathname);
