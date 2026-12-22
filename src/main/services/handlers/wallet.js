@@ -479,12 +479,8 @@ module.exports = function register(on, ctx) {
   })));
   on(MSG.WALLET_OWNER_LIMITE_PERSONALE, ownerOnly(async (msg) => {
     const usd = msg && msg.usd === null ? null : Number(msg && msg.usd);
-    const result = await callable('walletLimitePersonale', { pseudonym: String((msg && msg.pseudonym) || ''), usd }, { asOwner: true });
-    vistaLetta = null;
-    return { result };
+    return { result: await callable('walletLimitePersonale', { pseudonym: String((msg && msg.pseudonym) || ''), usd }, { asOwner: true }) };
   }));
-  const chiHaServito = require('../chiHaServito').crea();
-  on(MSG.WALLET_OWNER_SERVED_BY, ownerOnly(async () => ({ servito: await chiHaServito.leggi({ idToken: await auth.getIdToken() }) })));
 
   // Il giro dei posti subito: senza, una manopola scritta arriva alle chiavi solo al giro dell'ora dopo.
   async function applicaManopole() {
