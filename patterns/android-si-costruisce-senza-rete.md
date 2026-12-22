@@ -58,7 +58,11 @@ d'uso: in cloud quegli indirizzi sono chiusi.
 - 10/12, prima di questo progetto: plugin Android 8.5.2, Kotlin 2.0.21,
   Robolectric 4.14.1, compileSdk 34. Dieci lanci per il primo `assembleDebug`,
   cache di Gradle circa 1,4 GB, SDK circa 0,5 GB, prova Robolectric a caldo 4–5 s.
-- 22/12, versioni di adesso, contenitore senza cache: MISURE_A_FREDDO.
+- 22/12, plugin Android 9.5.3, Kotlin 2.4.21, Robolectric 4.18.1, compileSdk 37.2,
+  partendo da cartelle vuote: `android:prepara` 5 minuti e mezzo, un lancio e
+  nessun rilancio; cache di Gradle 1,7 GB, SDK 0,5 GB. La seconda corsa esce in
+  0,3 s. Dipende dalla rete del momento: riscaricando tutto per le impronte, la
+  stessa sera, i lanci sono stati quattro. `android:test` 25 s, `android:costruisci` 11 s.
 - L'emulatore su GitHub Actions parte in 43 s.
 
 ## Cosa in routine non si verifica
