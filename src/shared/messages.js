@@ -224,7 +224,7 @@
     //   { confermato: true } → { ok, state } | { ok:false, status:'needs_confirm'|'identity_ok'|'not_reachable' }
     WALLET_RESET_IDENTITY: 'wallet_reset_identity',
     // WALLET_OWN_KEY_INFO (#629): spesa e residuo che OpenRouter dichiara per
-    //   la chiave OpenRouter scritta dall'utente (la pagina Crediti li mostra;
+    //   la chiave OpenRouter scritta dall'utente (la pagina dell'uso li mostra;
     //   la chiave resta nel main). { } → { ok, limit|null, usage,
     //   limit_remaining|null, line } oppure { ok:false, status, message }
     WALLET_OWN_KEY_INFO: 'wallet_own_key_info',
