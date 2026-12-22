@@ -184,19 +184,15 @@
   // 'tag': niente prosa dentro, ma le etichette esposte si traducono lo stesso. 'hard': non
   // si tocca niente. 'hidden': nascosto adesso, non per sempre — si segna e basta.
   function skipSubtreeForTranslation(el) {
-    // Confronto INSENSIBILE al maiuscolo: dentro SVG o MathML inline tagName è minuscolo, e
-    // un confronto secco non farebbe mai presa.
-    if (TRANSLATE_SKIP_TAGS.has((el.tagName || '').toUpperCase())) return 'tag';
-    // Tutto ciò che sta fuori dal namespace HTML si ferma qui, anche un tag radice non
-    // previsto nella lista sopra.
-    if (el.namespaceURI && el.namespaceURI !== HTML_NS) return 'tag';
+    const lettura = letturaTraduzione(el);
+    if (lettura !== 'tutto') return lettura === 'etichette' ? 'tag' : 'hard';
     const hard = hardSkipForTranslation(el);
     if (hard === 'hidden' || hard === 'visibility') return hard;
     return hard ? 'hard' : false;
   }
 
   function hardSkipForTranslation(el) {
-    if (global.SN_CONST.nonDaTradurre(el)) return true;
+    if (letturaTraduzione(el) === 'niente') return true;
     if (isFiloOwnUi(el)) return true;
     const nascosto = isVisibilityHidden(el);
     return nascosto ? (nascosto === 'visibility' ? 'visibility' : 'hidden') : false;
