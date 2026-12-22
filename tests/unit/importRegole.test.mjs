@@ -54,7 +54,7 @@ test('la conferma dice della spesa quello che la fusione fa: resta la più alta,
 
 test('schede aperte, segnalazioni annunciate, registro dei cambi, code, avvisi e bandierine restano quelli di qui', () => {
   const qui = {
-    [K.CREDITS]: { saldo: 120 },
+    segnalazioniAnnunciate: { f1: 'done' },
     [K.OPEN_TABS]: { tabs: ['https://oggi.example/'], activeIndex: 0 },
     [K.FILO_CAMBI]: [{ id: 'c1' }],
     [K.FILO_ONBOARDING]: { done: true },
