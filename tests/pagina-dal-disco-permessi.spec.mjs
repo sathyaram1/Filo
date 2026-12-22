@@ -76,11 +76,3 @@ test('un elemento di una pagina aperta dal disco va a schermo intero dopo un cli
   await pagina.evaluate(() => document.exitFullscreen());
   await expect.poll(pieno).toBe(false);
 });
-
-test('SONDA prompt', async ({ app, openTab, testServer }) => {
-  const pagina = await apriDalDisco(app);
-  const f = () => { try { return `torna ${window.prompt('x', 'y')} ${window.prompt}`; } catch (e) { return `lancia ${e} ${window.prompt}`; } };
-  console.log('PROMPT file', await pagina.evaluate(f));
-  const web = await openTab(testServer.html('<p>x</p>'));
-  console.log('PROMPT web', await web.evaluate(f));
-});
