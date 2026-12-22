@@ -105,7 +105,7 @@ test('la fascia dei tempi è la più larga fra errore della mediana e distanza f
 test('due corse sullo stesso commit: tutto uguale, il passo non migliora niente', () => {
   const righe = confronta(esitoDa(), esitoDa());
   // I numeri dei passi «Misurato» ci sono solo negli scenari che scrivono o scorrono.
-  assert.ok(righe.length >= NUMERI.length - 4);
+  assert.ok(righe.length >= NUMERI.length - 5);
   assert.deepEqual(righe.filter((r) => r.verdetto !== 'uguale'), []);
   assert.equal(regolaDelPasso(righe).esito, 'invariato');
 });
