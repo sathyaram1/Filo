@@ -251,8 +251,9 @@ test('una pagina web non può innescare né applicare un import', async ({ app, 
 });
 
 // #1088 — un backup vecchio e ricompresso: la conferma dice cosa non si legge, le immagini perse restano vuote invece
-// di diventare il testo «images/img-N.png», e la spesa del mese e i crediti di qui non tornano indietro.
-test('backup rovinato e vecchio: la conferma dice cosa manca, e spesa e crediti restano quelli di qui', async () => {
+// di diventare il testo «images/img-N.png», la spesa del mese di qui non torna indietro e il saldo dei crediti di
+// allora non rientra (#3239).
+test('backup rovinato e vecchio: la conferma dice cosa manca, la spesa resta quella di qui e il vecchio saldo non rientra', async () => {
   const { conMetodo } = await import('./helpers/zipRovinato.mjs');
   const userData = cartellaTemporanea('filo-imp-rov-');
   const mese = new Date().toISOString().slice(0, 7);
