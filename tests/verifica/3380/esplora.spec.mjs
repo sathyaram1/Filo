@@ -1,7 +1,8 @@
 import { test } from '../../fixtures/electron.mjs';
 import { writeFileSync } from 'node:fs';
 
-const OUT = process.env.ESPLORA_OUT;
+const LATO = readFileSync('src/pages/editor/editor.js', 'utf8').includes('function unita(') ? 'ramo' : 'main';
+const OUT = `${process.env.ESPLORA_OUT}.${LATO}.json`;
 const righe = (n) => Array.from({ length: n }, (_, i) => `R${i}`);
 
 const prepara = (page, html, imposta) => page.evaluate(({ html, imposta }) => {
