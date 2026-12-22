@@ -770,6 +770,43 @@
     startWatchingReveal();
   }
 
+  function guardaEntrati(muts) {
+    if (!muts.length) return;
+    revealedDirty = true;
+    for (const m of muts) {
+      for (const n of m.addedNodes) {
+        // Già segnato: resta da sapere solo se dell'altro è comparso a un tocco dell'utente.
+        if (newContentSeen && (scrittoAlTocco || !dopoUnTocco())) return;
+        let e = null;
+        try { e = Extract.testoEntrato(n, modoUltimo); } catch (_) {}
+        if (!e) continue;
+        const prima = hiddenSkipped.length;
+        for (const s of e.nascosti) {
+          if (hiddenSkipped.length < Extract.MAX_HIDDEN && hiddenSkipped.indexOf(s) < 0) hiddenSkipped.push(s);
+        }
+        if (e.testo) segnaNuovo();
+        // Montata chiusa e aperta da un'animazione: si riguarda come una sezione che c'era già.
+        else if (hiddenSkipped.length > prima && dopoUnTocco()) forseAperta();
+      }
+    }
+  }
+
+  // C'è del testo nuovo. Comparso subito dopo un tocco dell'utente è la sezione che ha appena aperto, scritta dal sito in
+  // quel momento, e si traduce da sola con tutte e due le scelte sulle sezioni chiuse (#1290.6).
+  function segnaNuovo() {
+    newContentSeen = true;
+    if (scrittoAlTocco || !dopoUnTocco()) return;
+    scrittoAlTocco = true;
+    forseAperta();
+  }
+
+  // Ciò che Filo scrive in pagina non è testo del sito: la sentinella legge prima quello che ha in coda, poi non vede
+  // la nostra scrittura.
+  function scriviNelSito(fn) {
+    if (contentObserver) guardaEntrati(contentObserver.takeRecords());
+    try { fn(); } finally { if (contentObserver) contentObserver.takeRecords(); }
+  }
+
   // Un riquadro incorporato che si carica dopo la traduzione (scorrendo, o aggiunto dal sito) è testo nuovo come
   // gli altri (#503.1): la sentinella dei nodi non lo vede, perché il suo testo arriva col caricamento.
   const radiciAscoltate = new WeakSet();
