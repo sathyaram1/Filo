@@ -127,11 +127,11 @@ test('Opzioni con la chiave propria: costo in dollari e nessun avviso, anche col
   await expect(chat.locator('.sn-chain-costo')).toBeHidden();
   await page.screenshot({ path: 'tests/.shots/stima-costo-dollari.png' });
 
-  // Tolta la chiave, la stessa pagina torna ai crediti e l'avviso compare.
+  // Tolta la chiave paga Filo: la cifra resta e l'avviso compare.
   await page.locator('#apiKey').fill('');
   await page.locator('#apiKey').press('Tab');
-  await expect(chat.locator('.sn-chain-cost').first()).toHaveText('≈ 118 crediti', { timeout: 8_000 });
-  await expect(chat.locator('.sn-chain-costo')).toContainText('Con opus i tuoi');
+  await expect(chat.locator('.sn-chain-costo')).toHaveText(`Con opus ${AVVISO_OPUS}`, { timeout: 8_000 });
+  await expect(chat.locator('.sn-chain-cost').first()).toHaveText('≈ 0,1 $');
 });
 
 test('Opzioni senza listino: nessuna cifra inventata, la riga dice che il listino non c\'è', async ({ app, openTab }) => {
