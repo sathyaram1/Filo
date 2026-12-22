@@ -1,30 +1,17 @@
-// Una copia su disco fatta di righe con un id (#3413): un giro aggiunge in fondo le sole righe cambiate, e lettura e
-// riscrittura intera vanno a fette, perché il main non resti fermo. Un thread non aiuta: passargli le righe costa quanto
-// serializzarle. Non sa cosa c'è nelle righe. Prove: tests/unit/copiaRighe.test.mjs.
+// Una copia su disco fatta di righe con un id e una testa (#3413): le righe le tiene chi la usa, un giro aggiunge in fondo
+// le sole cambiate. Come si legge e si scrive a fette lo sa righeSuDisco.js; un thread non aiuta, passargli le righe costa
+// quanto serializzarle. Non sa cosa c'è nelle righe. Prove: tests/unit/copiaRighe.test.mjs.
 'use strict';
 
 const fs = require('node:fs');
-const fsp = require('node:fs/promises');
-const { scrivi, leggi: leggiFile } = require('./scritturaAtomica');
+const Righe = require('./righeSuDisco');
+const { togliTemporanei } = require('./scritturaAtomica');
 
-// Quanto dura al più una fetta di lavoro sul thread: mezzo fotogramma.
-const FETTA_MS = 8;
-const PEZZO = 512 * 1024;
 // Oltre il doppio delle righe vive (con un minimo, per le copie piccole) il file si riscrive senza le vecchie.
 const SCARTO_MIN = 500;
 
-const respiro = () => new Promise((r) => setImmediate(r));
-
-/** Lascia respirare il thread ogni FETTA_MS: `if (f.scaduta()) await f.pausa()` dentro un ciclo lungo. */
-function fetta(ms = FETTA_MS) {
-  let da = performance.now();
-  return {
-    scaduta: () => performance.now() - da > ms,
-    pausa: async () => { await respiro(); da = performance.now(); },
-  };
-}
-
-const testo = (v) => JSON.stringify(v);
+const { riga } = Righe;
+const rigaTesta = (testa) => riga({ v: 2, testa });
 
 /**
  * `percorso()` → dove sta il file, '' se non si sa. `daVecchio(oggetto)` converte la copia di una versione prima, che era
@@ -37,9 +24,9 @@ const testo = (v) => JSON.stringify(v);
  */
 function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scartoMin = SCARTO_MIN } = {}) {
   let giro = 0;
-  let nelFile = -1;          // righe scritte nel file; -1: il file non c'è o non è nostro, la prossima scrittura è intera
+  let nelFile = -1;          // righe scritte nel file; -1: il file non c'è o va rifatto, la prossima scrittura è intera
   let attesa = null;         // { testa, righe, ids: Set | null }
-  let coda = Promise.resolve();
+  const fila = Righe.creaFila();
   let scritture = 0;
   let anticipata = null;
   let chiesta = false;       // dopo la prima lettura le righe le tiene chi le ha chieste: riscaldare le terrebbe due volte
@@ -48,65 +35,46 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
     const f = percorso();
     if (!f) return null;
     const mio = giro;
-    let buf;
-    try { buf = await leggiFile(f); } catch (_) { return null; }
-    if (!buf || !buf.length) return null;
     const righe = new Map();
     let testa = null;
     let viste = 0;
-    const f8 = fetta();
-    for (let i = 0; i < buf.length;) {
-      let fine = buf.indexOf(10, i);
-      if (fine < 0) fine = buf.length;
-      if (fine > i) {
-        let v = null;
-        // Una riga strappata da un arresto a metà si salta: la testa di quella scrittura viene dopo le righe.
-        try { v = JSON.parse(buf.toString('utf8', i, fine)); } catch (_) { v = null; }
+    let vecchia = null;
+    let letto = null;
+    try {
+      letto = await Righe.leggi(f, (v) => {
         if (Array.isArray(v)) {
           viste += 1;
           if (v.length > 1) righe.set(String(v[0]), v[1]);
           else righe.delete(String(v[0]));
-        } else if (v && v.v === 2 && v.testa) testa = v.testa;
-        else if (v && !viste && !testa) {
-          const c = daVecchio(v);
-          if (!c || !(c.righe instanceof Map) || mio !== giro) return null;
-          salva(c);   // si converte subito, o ogni avvio rileggerebbe il file vecchio in un colpo solo
-          return c;
+          return true;
         }
-      }
-      i = fine + 1;
-      // eslint-disable-next-line no-await-in-loop
-      if (f8.scaduta()) await f8.pausa();
+        if (v.v === 2 && v.testa) { testa = v.testa; return true; }
+        if (!viste && !testa && !vecchia) vecchia = daVecchio(v);
+        return false;
+      });
+    } catch (_) { return null; }
+    if (!letto || mio !== giro) return null;
+    if (vecchia && vecchia.righe instanceof Map) {
+      salva(vecchia);   // si converte subito, o ogni avvio rileggerebbe il file vecchio in un colpo solo
+      return vecchia;
     }
-    if (!testa || mio !== giro) return null;
-    nelFile = viste;
+    if (!testa) return null;
+    nelFile = letto.guasto ? -1 : viste;
     return { testa, righe };
   }
 
-  async function* tutto({ testa, righe }) {
-    const f8 = fetta();
-    let pezzo = `${testo({ v: 2, testa })}\n`;
-    for (const [id, r] of righe) {
-      pezzo += `${testo([id, r])}\n`;
-      if (pezzo.length > PEZZO || f8.scaduta()) { yield pezzo; pezzo = ''; await f8.pausa(); }
-    }
-    if (pezzo) yield pezzo;
+  function* tutto({ testa, righe }) {
+    yield rigaTesta(testa);
+    for (const [id, r] of righe) yield riga([id, r]);
   }
 
-  async function aggiungi(f, { testa, righe, ids }) {
-    // L'a capo davanti chiude una riga strappata; la testa in fondo vale solo se le righe ci sono tutte.
-    const fh = await fsp.open(f, fs.constants.O_WRONLY | fs.constants.O_APPEND);
-    try {
-      const f8 = fetta();
-      let pezzo = '\n';
-      for (const id of ids) {
-        const r = righe.get(id);
-        pezzo += `${testo(r === undefined ? [id] : [id, r])}\n`;
-        if (pezzo.length > PEZZO || f8.scaduta()) { await fh.appendFile(pezzo); pezzo = ''; await f8.pausa(); }
-      }
-      await fh.appendFile(`${pezzo}${testo({ v: 2, testa })}\n`);
-      await fh.sync();
-    } finally { await fh.close(); }
+  // La testa in fondo: vale solo se prima ci sono tutte le righe.
+  function* soloCambiate({ testa, righe, ids }) {
+    for (const id of ids) {
+      const r = righe.get(id);
+      yield riga(r === undefined ? [id] : [id, r]);
+    }
+    yield rigaTesta(testa);
   }
 
   async function scriviAttesa(mio) {
@@ -119,11 +87,11 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
     try {
       const vive = a.righe.size;
       if (a.ids && nelFile >= 0 && nelFile + a.ids.size <= Math.max(vive * 2, vive + scartoMin)) {
-        await aggiungi(f, a);
+        await Righe.accoda(f, soloCambiate(a), { crea: false });
         nelFile += a.ids.size;
       } else {
         nelFile = -1;
-        const fatta = await scrivi(f, tutto(a), { mode, primaDiRinominare: () => mio === giro });
+        const fatta = await Righe.riscrivi(f, tutto(a), { mode, primaDiRinominare: () => mio === giro });
         if (fatta) nelFile = vive;
       }
     } catch (_) { nelFile = -1; }
@@ -137,7 +105,7 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
     attesa = { testa, righe, ids };
     if (gia) return;
     const mio = giro;
-    coda = coda.then(respiro).then(() => scriviAttesa(mio));
+    fila.metti(async () => { await Righe.respiro(); await scriviAttesa(mio); });
   }
 
   return {
@@ -159,9 +127,13 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
       nelFile = -1;
       attesa = null;
       const f = percorso();
-      if (f) { try { fs.rmSync(f, { force: true }); } catch (_) {} }
+      if (!f) return;
+      try { fs.rmSync(f, { force: true }); } catch (_) {}
+      // Anche quello che una scrittura interrotta da un arresto ha lasciato accanto: è una copia intera.
+      const pulite = togliTemporanei(f).catch(() => {});
+      fila.metti(() => pulite);
     },
-    scritto: () => coda,
+    scritto: () => fila.finita(),
     /** Quante scritture sono partite: le prove contano quelle. */
     scritture: () => scritture,
   };
@@ -170,4 +142,4 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
 /** La stessa forma senza un file: chi la usa tiene tutto in memoria. */
 const senzaCopia = () => ({ leggi: async () => null, scalda: async () => {}, salva() {}, togli() {}, scritto: async () => {}, scritture: () => 0 });
 
-module.exports = { creaCopiaRighe, senzaCopia, fetta, FETTA_MS };
+module.exports = { creaCopiaRighe, senzaCopia };
