@@ -482,7 +482,7 @@ __WLAN__'@
       if ($null -ne $w.Vicine) { $r.vicine = @($w.Vicine); $r.scansione = @($w.Scansione) }
     } catch { if ($global:retiPronte) { $r.errore = 'eccezione' } else { $r.errore = 'compilazione' } }
     $null = Scrivi ([ordered]@{ elenco = $r })
-  }
+  } elseif ($cosa.StartsWith('comando ')) { Comando $cosa.Substring(8) }
 }
 # Le richieste degli elenchi arrivano su stdin, una riga ciascuna; stdin chiuso vuol dire che Filo non c'è più.
 $ingresso = $null
