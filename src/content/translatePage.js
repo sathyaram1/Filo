@@ -200,6 +200,8 @@
       framesRunId = quiet ? null : await beginFrames(myRun, modo);
       for (let pass = 0; pass < MAX_PASSES; pass++) {
         newContentSeen = false;
+        // Il testo lo prende questo passaggio; un riquadro no, gli si passa parola solo a inizio giro.
+        scrittoAlTocco = scrittoAlTocco && riquadroNelGiro;
         result = await runPass(progress, myRun, modo, fuoriConto);
         if (aborted()) return;
         // Il sito ha allungato la pagina mentre lavoravamo: si finisce adesso, senza ricliccare
