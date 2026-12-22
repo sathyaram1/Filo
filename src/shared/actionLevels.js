@@ -2601,10 +2601,19 @@
       const via = cancellaColComando(a) ? R.bersagliDelComando(cmd) : [];
       // La cartella come nel testo della conferma (#1317): fra virgolette e su una riga, o niente.
       const cartella = cartellaInFrase(a._cwd);
-      const motivo = REGISTRY.ESEGUI_COMANDO.motivo(a);
-      const r = R.comando({
-        comando: cmd, cartella: cartella ? cartella.citazione : '', motivo: motivo ? `${motivo.charAt(0).toUpperCase()}${motivo.slice(1)}` : '',
-        bersagli: via, perSempre: cancellaColComando(a),
+      const maiuscola = (s) => (s ? `${s.charAt(0).toUpperCase()}${s.slice(1)}` : '');
+      let cancella = null;
+      if (cancellaColComando(a)) {
+        // I fatti dal disco li scrive il main (fattiDelDisco.js); senza, restano i nomi che dice il comando.
+        const nomi = () => { const b = global.SN_CMD_CLASSIFY.bersagliCancellati(comando, a._perimetro); return { voci: b.bersagli.map(({ nome }) => ({ nome })), altri: 0, completo: b.completo }; };
+        cancella = a._cancella || nomi();
+      }
+      const autore = (f) => (String(f.autore).startsWith('file:') ? { file: String(f.autore).slice(5) } : { nome: f.autore });
+      return riq().comando({
+        comando, cartella: cartella ? cartella.citazione : '', tipo: d.tipo, motivo: maiuscola(percheDelCosto(a)), avvertenza: maiuscola(percheDellaRete(a)),
+        digita: !!(ctx && ctx.digita), cancella, ingressi: a._ingressi || d.ingressi, fiducia: d.fiducia.map(autore), esce: d.esce, cestino: d.cestino,
+        installati: d.installati, clonati: d.clonati, sito: d.tipo === 'spedisceDelicato' ? destinatario(a) : '',
+        pezzo: pezzoIgnoto(a), ignotoForte: !!avvisoDelComando(a), conSpiega: !!(ctx && ctx.spiega),
       });
       // I fatti della mappa dei costi (#1313), gli stessi di partiDelComando: cosa esce, cosa va nel cestino, chi riceve fiducia.
       const d = dettaglioComando(a);
