@@ -182,7 +182,15 @@ async function domandaColRamoSuOrigin(casi) {
       assert.equal(consegne[0].originAllora, punta, `${nome}: origin ha la punta quando il server registra`);
     });
   }
-});
+}
+
+test('chi corregge e si ferma con una domanda: il ramo è su origin prima del server, o la consegna non parte', () => (
+  domandaColRamoSuOrigin([['correzione', []], ['correzione', ['--ticket', BIGLIETTO]]])
+));
+
+test('la correzione e la messa in revisione dal canale, ferme su una domanda: stessa regola', () => (
+  domandaColRamoSuOrigin([['correzioneCanale', []], ['revisione', []]])
+));
 
 test('domandaCheFerma: senza «blocca» ferma, con false no', async () => {
   const { domandaCheFerma } = await import('../../scripts/routine-channel.mjs');
