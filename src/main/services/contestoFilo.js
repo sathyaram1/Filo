@@ -583,7 +583,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     if (!memo.rese) memo.rese = new Map();
     const davanti = prima ? FC().chiave(prima) : '';
     let r = memo.rese.get(davanti);
-    if (!r || (r.giro && !valido(r.giro)) || senzaTolti(r.azioni) !== r.azioni) {
+    if (!r || (r.giro && !valido(r.giro)) || senzaTolti(r.azioni) !== r.azioni || !pensieriPuliti(r.messaggi)) {
       const e = esitoDi(m);
       const fatto = fai();
       r = { messaggi: fatto.messaggi, giro: fatto.giro, azioni: e && Array.isArray(e.azioni) ? e.azioni : [] };
