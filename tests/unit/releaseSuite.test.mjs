@@ -569,7 +569,7 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
     assert.match(allarme.corpo, /--chiave unit-windows:non-partiti/);
     assert.match(allarme.corpo, /secrets\.FILO_BUILD_PASSPHRASE/);
     assert.match(allarme.corpo, /GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/);
-    assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --stampa/);
+    assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --commit-dopo/);
     // Il tetto dell'elenco e il taglio detto stanno nello script (tests/unit/rossiUnit.test.mjs).
     assert.match(allarme.corpo, /node scripts\/rossi-unit\.mjs esiti-unit\/unit\.log --max-caratteri \d+/);
     assert.match(allarme.corpo, /node scripts\/rossi-unit\.mjs esiti-unit\/unit\.log --conta/);
