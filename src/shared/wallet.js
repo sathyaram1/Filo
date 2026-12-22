@@ -92,8 +92,8 @@
   }
 
   // Lo stato nella pagina dell'uso: l'ultimo rifiuto, e cosa succede finché la chiave resta lì. `at` è ISO.
-  // `usedCredits === false`: il ripiego non ha risposto, niente è stato speso.
-  function ownKeyRefusalNote({ at, status, usedCredits } = {}) {
+  // `haRisposto === false`: il ripiego non ha risposto, niente è stato speso.
+  function ownKeyRefusalNote({ at, status, haRisposto } = {}) {
     let quando = '';
     try {
       const d = new Date(at);
