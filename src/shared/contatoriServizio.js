@@ -35,8 +35,8 @@
   const EVENTI_RIPIEGO = Object.freeze(['spezzato', ...DECISIONI]);
   const STATUS_CHIAVE = Object.freeze(['401', '402', '403']);
   const ESITI_RIPIEGO_CHIAVE = Object.freeze(['riuscito', 'fallito', 'non_ammesso']);
-  // L'avviso prima che i crediti finiscano (#818, src/shared/creditiAvviso.js): i motivi, i rimedi da un clic, le
-  // automatiche che il rimedio «automatiche» spegne (automatiche()), e l'avviso dei crediti finiti.
+  // Le voci di `avviso_crediti`: l'app conta solo «finiti» (il 402), le altre erano dell'avviso di prima (#818) e
+  // restano perché le regole le elencano e la Gestione legge ancora i giorni passati. Lo stesso vale per il saldo.
   const MOTIVI_AVVISO = Object.freeze(['proiezione', 'percento']);
   const RIMEDI = Object.freeze(['modello', 'automatiche', 'chiave']);
   const AUTOMATICHE = Object.freeze(['spiegaAnticipata', 'riassuntoSchede', 'riordinoSchede', 'correttore', 'suggerimenti',
