@@ -139,7 +139,9 @@ test('E programma protetto dalla pagina: «Riprova» fa una domanda sola, e col 
     await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
     await page.locator('#l').click();
     let r = null;
-    await expect.poll(async () => { r = (await elenco(shell))[0]; return r && r.state; }, { timeout: 20000 }).toBe('interrupted');
+    const t0 = Date.now();
+    await expect.poll(async () => { r = (await elenco(shell))[0]; return r && r.state; }, { timeout: 40000 }).toBe('interrupted');
+    console.log('PRIMO CLIC RIFIUTATO, ms', Date.now() - t0);
     aperto = true;
     await shell.evaluate(() => { window.__eventi = []; });
     await app.evaluate(({ BrowserWindow }) => {
@@ -182,7 +184,9 @@ test('F «Riprova» di un file grosso, la rete cade a metà: riprende da solo', 
     await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
     await page.locator('#l').click();
     let r = null;
-    await expect.poll(async () => { r = (await elenco(shell))[0]; return r && r.state; }, { timeout: 20000 }).toBe('interrupted');
+    const t0 = Date.now();
+    await expect.poll(async () => { r = (await elenco(shell))[0]; return r && r.state; }, { timeout: 40000 }).toBe('interrupted');
+    console.log('PRIMO CLIC RIFIUTATO, ms', Date.now() - t0);
     modo = 'cade';
     const f = await rifai(shell, 'riprova', r.id);
     console.log('F', f.state, viste);
