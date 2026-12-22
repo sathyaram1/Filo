@@ -71,6 +71,34 @@ test('il dettaglio mostra testo e giudizio interi, anche se la lettura del resto
   for (const v of giudizio.verdicts) await expect(page.locator('#mgDetail')).toContainText(v.reasoning.trim());
 });
 
+test('le Statistiche a scheda chiusa non si ridisegnano, e alla riapertura contano quello che è arrivato intanto', async () => {
+  const ricevuti = () => page.locator('#mgFsBody [data-fs-tile="ricevuti"]');
+  await page.evaluate(() => window.__mgTest.setTab('fbstats'));
+  await expect(page.locator('#mgFsBody')).toBeVisible();
+  await expect(page.locator('#mgFsBody')).toContainText('0 Feedback ricevuti', { useInnerText: true });
+  await page.evaluate(() => window.__mgTest.setTab('resolved'));
+  await quieto();
+  await page.evaluate(() => {
+    window.__ridisegni = 0;
+    new MutationObserver((l) => { window.__ridisegni += l.length; }).observe(document.getElementById('mgFsBody'), { childList: true, subtree: true });
+  });
+  await app.evaluate(() => {
+    const ora = new Date().toISOString();
+    for (let i = 100; i < 107; i += 1) {
+      const d = globalThis.__docs.find((x) => x._id === `f${i}`);
+      globalThis.__docs.push({ ...d, _id: `n${i}`, seq: 9000 + i, createdAt: ora, _updateTime: ora, updatedAt: ora });
+    }
+  });
+  await page.evaluate(() => window.__mgTest.pollNow());
+  await expect(page.locator('#mgList .mg-item[data-id="n101"]')).toHaveCount(1);
+  await quieto();
+  expect(await page.evaluate(() => window.__ridisegni), 'nessuno le guarda').toBe(0);
+  // Subito, prima che la rilettura dell'apertura torni: i conti sono già quelli di adesso.
+  const testo = await page.evaluate(() => { window.__mgTest.setTab('fbstats'); return document.getElementById('mgFsBody').innerText.replace(/\s+/g, ' '); });
+  expect(testo).toContain('7 Feedback ricevuti');
+  await expect(ricevuti()).toContainText('7');
+});
+
 test('scorrere non cambia le altezze: una riga non ancora disegnata occupa quanto una disegnata', async () => {
   await page.evaluate(() => { window.__mgTest.setTab('resolved'); window.__mgTest.finisciRighe(); });
   const alti = await page.evaluate(async () => {
