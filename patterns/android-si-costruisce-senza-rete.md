@@ -24,7 +24,10 @@ Ogni file scaricato ha la sua impronta in `gradle/verification-metadata.xml`, e
 uno non previsto ferma la costruzione. Dopo un cambio:
 
 1. `npm run android:prepara -- --aggiorna-verifica` riscrive le impronte da
-   capo, con aapt2 per tutti e tre i sistemi;
+   capo, con aapt2 per tutti e tre i sistemi. Riscarica tutto in una cache vuota
+   (una decina di minuti): `--write-verification-metadata` di Gradle da solo
+   salta i `.pom` che aveva già letto, qui sono 183, e su una macchina che ha
+   già la cache non se ne accorge nessuno;
 2. il diff si guarda: entrano solo le librerie che ti aspetti;
 3. con una versione nuova di Robolectric o dell'SDK cambia anche
    `robolectricAndroid`, l'archivio di Android che Robolectric chiede.
