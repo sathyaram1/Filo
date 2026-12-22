@@ -301,6 +301,22 @@
     return o != null ? o : sogliaDiPartenza(modello);
   }
 
+  // Il classificatore come lo scrive la pagina sulla privacy, che si genera col pacchetto mentre il modello si cambia
+  // dalla configurazione: pagina e chat mettono al suo posto `nomeNelDocumento` dei modelli in uso (#3273). La frase del
+  // documento e il modello provato sul banco restano insieme: tests/unit/corsiaVeloce.test.mjs.
+  const NEL_DOCUMENTO = 'il modello di decisione di Perplexity';
+  const FAMIGLIA_NEL_DOCUMENTO = 'perplexity/pplx-decider';
+  function nomeNelDocumento(modelli) {
+    const K = global.SN_CONST || {};
+    const nomi = (Array.isArray(modelli) ? modelli : [modelli]).map((m) => String(m || '').trim()).filter(Boolean).map((id) => {
+      const stretto = K.narrowModelRule ? K.narrowModelRule(id) : null;
+      if (stretto && stretto.prefix === FAMIGLIA_NEL_DOCUMENTO) return NEL_DOCUMENTO;
+      const chi = stretto || (K.modelProducer ? K.modelProducer(id) : null);
+      return `il modello ${id.split('/').pop()}${chi ? ` di ${chi.nome}` : ''}`;
+    });
+    return [...new Set(nomi)].join(' o ') || NEL_DOCUMENTO;
+  }
+
   // Le risposte del classificatore → { intenzione, confidenza, chiamata | soloTesto }; `intenzione: 'nessuna'` vuol dire
   // il turno di sempre. `chiamata` ha la forma di una chiamata di strumento del modello, per il giro della chat.
   function leggi(req, answers, { soglia = SOGLIA } = {}) {
