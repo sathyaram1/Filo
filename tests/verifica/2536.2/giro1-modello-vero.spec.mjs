@@ -34,6 +34,12 @@ async function accendi(app, shell) {
 
 async function turno(page, testo) {
   const prima = await page.locator('.dash-bubble-filo').count();
+  const c = await page.evaluate(() => (window.SN_CONFIRM_UI && window.SN_CONFIRM_UI._test.state()) || null);
+  if (c) {
+    console.log(`=== CONFERMA prima di «${testo}» ` + JSON.stringify(c));
+    await page.evaluate(() => window.SN_CONFIRM_UI._test.click('cancel'));
+    await page.waitForTimeout(8000);
+  }
   await page.locator('#input').fill(testo);
   await page.locator('#sendBtn').click();
   await expect.poll(() => page.locator('.dash-bubble-filo').count(), { timeout: 100_000 }).toBeGreaterThan(prima);
