@@ -5,11 +5,11 @@ import { test } from '@playwright/test';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chiudiApp } from '../fixtures/electron.mjs';
-import { apriEChiudi, quiete, schedeCaricate } from './comuni.mjs';
+import { apriEChiudi, quiete, schedeCaricate, usatoDa } from './comuni.mjs';
 import { erroriScenari, scegliScenari, parteDegliScenari, bastano, riassumiScenario, dividiMessaggi, RIPETIZIONI } from '../../scripts/lib/banco.mjs';
 import { PASSI, NOMI_DEI_PASSI } from './passi.mjs';
 import { armaRisposta, leggiRisposta, rispostaDellAvvio } from './risposta.mjs';
-import { serverDellePagine, preparaModello, PROFILO } from './profilo.mjs';
+import { serverDellePagine, preparaModello, copiaDelModello, PROFILO } from './profilo.mjs';
 
 const RADICE_APP = process.env.BANCO_APP || fileURLToPath(new URL('../..', import.meta.url));
 const FILE_SCENARI = fileURLToPath(new URL('./scenari.json', import.meta.url));
@@ -32,7 +32,7 @@ async function domFermo(app) {
 // I processi a riposo: Chromium chiude il processo di una pagina lasciata, o ne prepara uno di scorta, qualche istante
 // dopo la quiete dei messaggi; letti al primo colpo erano 30 o 31 nello stesso scenario.
 async function processiFermi(app) {
-  const leggiProcessi = () => app.evaluate(({ app: a }) => a.getAppMetrics().map((m) => ({ kb: m.memory.workingSetSize, tipo: m.type })));
+  const leggiProcessi = () => app.evaluate(({ app: a }) => a.getAppMetrics().map((m) => ({ kb: m.memory.workingSetSize, soloSuaKB: m.memory.privateBytes, tipo: m.type })));
   const fine = Date.now() + 8000;
   let ora = await leggiProcessi();
   let fermoDa = Date.now();
@@ -104,6 +104,8 @@ async function ripetizione(scenario, modello, radiceApp) {
       heapPagineKB: Math.round(somma(s2, 'heap') / 1024),
       heapMainKB: Math.round(s2.mainHeap / 1024),
       memoriaKB: processi.reduce((a, p) => a + p.kb, 0),
+      // La somma sopra conta le pagine condivise una volta per processo; questa no. La dà solo Windows.
+      ...(processi.every((p) => p.soloSuaKB > 0) ? { memoriaPrivataKB: processi.reduce((a, p) => a + p.soloSuaKB, 0) } : {}),
       processi: processi.length,
       // Come i canali per i messaggi: dice quale processo è in più fra due ripetizioni.
       tipiProcessi: processi.reduce((t, p) => ({ ...t, [p.tipo]: (t[p.tipo] || 0) + 1 }), {}),
@@ -134,11 +136,16 @@ test('banco delle prestazioni', async () => {
   const alberi = [{ nome: 'base', cartella: RADICE_APP }, ...(process.env.BANCO_CONTRO ? [{ nome: 'contro', cartella: process.env.BANCO_CONTRO }] : [])];
   const grezzi = Object.fromEntries(alberi.map((a) => [a.nome, {}]));
   const guasti = {};
+  const vissuti = new Map();
+  const vissuto = (radice, modello) => {
+    if (!vissuti.has(radice)) vissuti.set(radice, usatoDa(radice, copiaDelModello(modello)));
+    return vissuti.get(radice);
+  };
   const prova = async (s, albero, passata, modello) => {
     const g = grezzi[albero.nome][s.nome] || (grezzi[albero.nome][s.nome] = { A: [], B: [] });
     // Uno scenario rotto non ferma gli altri: resta senza numeri, col suo errore, e la corsa finisce rossa.
     try {
-      const r = await ripetizione(s, modello, albero.cartella);
+      const r = await ripetizione(s, s.vissuto ? await vissuto(albero.cartella, modello) : modello, albero.cartella);
       g[passata].push(r);
       console.log(`[banco] ${albero.nome} ${passata} ${s.nome} #${g[passata].length}: ${r.tempoMs} ms${r.rispostaMs === undefined ? '' : `, risposta ${r.rispostaMs} ms`}, ${r.richieste} richieste, ${r.messaggi} messaggi`);
       return true;
