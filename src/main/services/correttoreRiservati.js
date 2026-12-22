@@ -180,16 +180,25 @@ const COMANDO = /^(?:premi|clicca|tocca|apri|vai|click|press|tap|open|hit)$/u;
 const TRA_DUE = (w) => AVVERBIO().test(w) || DUBBIO.test(w) || /^(?:poi|then)$/u.test(w);
 // Una seconda password dopo «o», «anzi», una barra, o dopo «e» in fondo alla frase: «giraffa o leone», «sono giraffa e
 // leone». Una parola del discorso dopo un valore non chiude il posto del valore (#2776 giro 4).
+const UNISCE = /^(?:e|ed|and)$/u;
 function secondoValore(parole, p, k, posto) {
   let c = k - 1;
   while (c > 0 && TRA_DUE(p[c])) c--;
   if (c < 1) return false;
-  const dopo = p[k + 1] || '';
-  const finale = p.slice(k + 1).every((x) => !x || IN_CODA.test(x)) || LUOGO.test(dopo) || DI.test(dopo) || /[,;.!?]$/u.test(parole[k]);
-  const lega = parole[c] === '/' || RT().ALTERNATIVA.test(p[c]) || (/^(?:e|ed|and)$/u.test(p[c]) && finale);
+  const chiude = (i) => inFondo(p, i) || LUOGO.test(p[i + 1] || '') || DI.test(p[i + 1] || '') || /[,;.!?)]$/u.test(parole[i]) || /^\(/u.test(parole[i + 1] || '');
+  // «gattonero e micetto e topolino»: la fila chiude dove chiude il suo ultimo valore.
+  let u = k;
+  while (UNISCE.test(p[u + 1] || '') && p[u + 2] && !coperte(parole)[u + 2]) u += 2;
+  const lega = parole[c] === '/' || RT().ALTERNATIVA.test(p[c]) || (UNISCE.test(p[c]) && (chiude(u) || sconosciuta(p[k])));
   if (!lega || STATO.test(p[k]) || FERMA.test(p[k]) || DUBBIO.test(p[k]) || DETERMINA.test(p[k]) || NEGA.test(p[k])) return false;
-  const v = c - 1;
-  return !!p[v] && !coperte(parole)[v] && !fuoriPosto(parole, v, posto);
+  const eIlValore = (v) => v >= 0 && !!p[v] && !coperte(parole)[v] && !fuoriPosto(parole, v, posto);
+  if (eIlValore(c - 1)) return true;
+  // Il primo può dire di cosa è («gattonero per il pc e micetto …», «gattonero (pc) e …»): si salta quel complemento solo.
+  let v = c - 1;
+  if (/^\(.*\)$/u.test(parole[v] || '')) return eIlValore(v - 1);
+  v -= 1;
+  while (v > 0 && DETERMINA.test(p[v])) v--;
+  return (LUOGO.test(p[v] || '') || DI.test(p[v] || '')) && eIlValore(v - 1);
 }
 function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   const S = PAV().SPIEGA;
