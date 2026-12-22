@@ -344,7 +344,7 @@ function dopoUnaParola(p, j, k, spiegate, appunto) {
 // uso …»), da «così», o la seconda di un cambio scritto a coppie («vecchia gattonero nuova micetto»). Prima del valore solo
 // il verbo coi suoi pronomi e ausiliari: un'altra parola fa la frase del discorso (#2776 giro 6).
 const SVELA = /^(?:dico|scrivo|mando|do|passo|lascio|giro|ricordo|confermo|detto|scritto|mandato|dato|pare|par|sembra|chiama)$/u;
-const COSI = /^(?:così|cosi|questa|questo|this)$/u;
+const COSI = /^(?:così|cosi|qui|qua|questa|questo|this|here)$/u;
 const RELATIVO = /^(?:che|that|which)$/u;
 const NUOVA_O_VECCHIA = /^(?:nuov[ao]|vecchi[ao]|new|old)$/u;
 const NON_UN_VALORE = (w) => [DETERMINA, DI_MODO, QUANDO, FERMA, DUBBIO, NEGA, CLITICO, STATO, INFINITO, PREPOSIZIONE, LUOGO, DI, INTERCALARE,
