@@ -1170,8 +1170,6 @@
       return testo.trim() ? `${testo}\n${nota}` : nota;
     },
   });
-  // Le soglie dell'avviso dei crediti (#818): 0 spegne quella condizione. Le usano la pagina, la chat e la proiezione.
-  const AVVISO_CREDITI_LIMITI = Object.freeze({ giorni: Object.freeze([0, 30]), percento: Object.freeze([0, 100]) });
   function opzioniBarraLaterale(v) {
     const d = DEFAULT_SETTINGS.barraLaterale;
     const o = v && typeof v === 'object' ? v : {};
