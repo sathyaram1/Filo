@@ -201,14 +201,20 @@
 
   // Quanto un testo sta bene in una casella dello stesso nome: -1 mai. Il contesto diverso esclude (la risposta a un
   // altro messaggio, #2378.1), anche se di caselle ce n'è una sola in quel momento (#3377): lo si passa sopra solo se il
-  // nome basta da solo, prima e adesso (la chat con un messaggio nuovo). Contesto e `sola` si leggono solo se servono: la
-  // pagina li calcola a richiesta.
+  // nome basta da solo, prima e adesso (la chat con un messaggio nuovo). A un editor il nome non basta: in una chat che
+  // non dice nell'indirizzo con chi si parla è lo stesso per tutti, e quello che c'era sopra si deve ritrovare (`sopra`,
+  // tutto il testo che lo precede nel suo riquadro). Contesto, `sola` e `sopra` si leggono solo se servono: la pagina li
+  // calcola a richiesta.
   function punti(s, p, lettera) {
     const f = s.firma;
     const posto = f.ordine === p.firma.ordine ? 1 : 0;
     const cs = f.contesto || '';
     if (!cs && typeof f.sola !== 'string') return posto;
-    if (solaDi(f).includes(lettera) && solaDi(p.firma).includes(lettera)) return 2 + posto;
+    if (solaDi(f).includes(lettera) && solaDi(p.firma).includes(lettera)) {
+      if (f.tag !== EDITOR || !cs) return 2 + posto;
+      const ora = p.firma.contesto || '';
+      return cs === ora || somiglia(cs, ora) || ritrova(cs, p.firma.sopra) ? 2 + posto : -1;
+    }
     const cp = p.firma.contesto || '';
     return cs === cp ? 2 + posto : somiglia(cs, cp) ? posto : -1;
   }
