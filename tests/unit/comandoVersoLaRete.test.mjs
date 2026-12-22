@@ -71,7 +71,7 @@ test('le intestazioni fisse, le parole dell\'utente e il computer stesso non fan
   for (const comando of ['curl https://a.example/pagina', 'curl -sSL -m 10 --retry 3 https://a.example/', 'curl -H "Accept: application/json" https://a.example/',
     'curl -H "Accept: text/html, application/xml;q=0.9, */*;q=0.8" https://a.example/', 'curl -A "Mozilla/5.0" https://a.example/',
     'curl -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" https://a.example/', 'curl -H "Accept-Language: it-IT,it;q=0.9" https://a.example/',
-    'curl -r 0-1023 https://a.example/', 'curl -C - https://a.example/', 'curl -A "orche" localhost:3000/x', 'curl -H "X: orche" [::1]:3000/',
+    'curl -X GET https://a.example/', 'curl -r 0-1023 https://a.example/', 'curl -C - https://a.example/', 'curl -A "orche" localhost:3000/x', 'curl -H "X: orche" [::1]:3000/',
     'curl -w "%{http_code}" https://a.example/', 'git pull origin main', 'git push -u origin main:main', 'git push origin v1.2:v1.2',
     'git clone -b sviluppo https://a.example/r cartella', 'git clone ../altro', 'git clone C:/repo/x', 'git submodule status', 'git fetch --depth 1 origin main',
     'cat nota.txt']) {
