@@ -141,18 +141,20 @@ function rispostaFraLeNote(note, finale, { diLavoro = () => false } = {}) {
 // Chi scrive «mancano i tempi di spedizione, leggo anche le condizioni…» sta lavorando, non rispondendo (#1921.4). Lo
 // dice il testo, che annuncia il passo dopo, o il giro, fatto solo di azioni con un esito ancora da leggere. I documenti
 // di Filo fanno eccezione: il modello li apre anche mentre risponde, per conferma.
-const VERBI_DEL_LAVORO = 'leggo|rileggo|cerco|ricerco|guardo|verifico|apro|riapro|provo|riprovo|vedo|confronto|procedo|continuo|proseguo|scarico|clicco|premo|compilo|recupero|raccolgo|approfondisco|trascrivo|calcolo|chiedo|vado|passo a|do un[’\']occhiata|controllo(?= (?:anche|se|i|il|la|le|gli|lo|un|una|cosa|come|dove|quali|quanto|che|subito|ora|adesso)(?!\\p{L})| l[’\'])';
+const VERBI_DEL_LAVORO = '(?:leggo|rileggo|cerco|guardo|controllo|verifico|apro|riapro|provo|riprovo|confronto|procedo|proseguo|scarico|clicco|premo|compilo|recupero|approfondisco|trascrivo|passo a|do un[’\']occhiata)';
 const ANNUNCIA_UN_PASSO = new RegExp(
-  `(?:^|[,;:—–(] ?|(?<!\\p{L})(?:e|ma|poi|ora|adesso|intanto|quindi|così|perciò|subito|prima|dopo|anche|mi|ti|ne|ci|li|le|lo|la) )(?:${VERBI_DEL_LAVORO})(?!\\p{L})`
-  + '|(?<!\\p{L})(?:sto \\p{L}+ndo|(?:devo|mi manca da|fammi|lasciami|vado a) (?:\\p{L}+ )?\\p{L}+(?:re|rl[oaie]))(?!\\p{L})'
-  + '|(?<!\\p{L})(?:let me|i[’\']ll|i will|i need to|now i)(?!\\p{L})', 'iu');
+  `(?<!\\p{L})(?:(?:ora|adesso|intanto|poi|subito) (?:(?:mi|ti|ne|ci|li|le|lo|la) )?${VERBI_DEL_LAVORO}`
+  + `|(?<!(?:un|il|di|sotto) )${VERBI_DEL_LAVORO} (?:anche|ancora|subito|ora|adesso|meglio)`
+  + '|(?<!non (?:\\p{L}+ )?)sto (?:leggendo|cercando|controllando|guardando|verificando|aprendo|scaricando)'
+  + '|(?:devo|mi manca da|resta da) (?:ancora )?\\p{L}+(?:re|rl[oaie])|fammi \\p{L}+re'
+  + '|let me|now i|i still need to)(?!\\p{L})', 'iu');
 const DOCUMENTI_DI_FILO = new Set(['LEGGI_TRASPARENZA', 'CAPACITA_DETTAGLIO']);
 function notaDiLavoro(testo, esiti, { daLeggere = () => false } = {}) {
-  const t = String(testo || '').trim();
-  const ultima = t.split(/(?<=[.!?…])\s+|\n+/).filter((x) => x.trim()).pop() || '';
-  // Una domanda o un'offerta all'utente («se vuoi controllo anche…») non annuncia un passo di questo turno.
+  const ultima = (String(testo || '').trim().split(/(?<=[.!?…])\s+|\n+/).filter((x) => x.trim()).pop() || '').trim();
   if (/:[*_]*$/.test(ultima)) return true;
-  if (!/\?[*_»"”)]*$/.test(ultima) && !/(?<!\p{L})(?:se vuoi|se ti serve|se preferisci|quando vuoi|if you)(?!\p{L})/iu.test(ultima) && ANNUNCIA_UN_PASSO.test(ultima.trim())) return true;
+  // Una domanda o un'offerta all'utente («se vuoi controllo anche…») non annuncia un passo di questo turno.
+  const allUtente = /\?[*_»"”)]*$/.test(ultima) || /(?<!\p{L})(?:se vuoi|se ti serve|se preferisci|quando vuoi|if you)(?!\p{L})/iu.test(ultima);
+  if (!allUtente && ANNUNCIA_UN_PASSO.test(ultima)) return true;
   const vere = (Array.isArray(esiti) ? esiti : []).filter(Boolean);
   return vere.length > 0 && vere.every((e) => !DOCUMENTI_DI_FILO.has(String((e.action && e.action.type) || '').toUpperCase())
     && (!!(e.res && e.res.rejected) || daLeggere(e)));
