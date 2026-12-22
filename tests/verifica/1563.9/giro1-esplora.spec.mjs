@@ -38,7 +38,7 @@ test('conversazione cancellata fra la pagina e il messaggio: la riga del messagg
   await modelloFinto(app, [{ text: 'Buonanotte.' }]);
   const id = await visita(app, 'delaltra', 21 * 3600000);
   await app.evaluate(async () => {
-    const t = Date.now() - 60000;
+    const t = Date.now() - 20 * 3600000;
     await globalThis.SN_FILO_CHATS.append('altra1', { role: 'user', text: 'domanda di mezzo', ts: new Date(t).toISOString() });
     await globalThis.SN_FILO_CHATS.append('altra1', { role: 'filo', text: 'ok', ts: new Date(t + 500).toISOString() });
   });
