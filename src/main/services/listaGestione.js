@@ -38,27 +38,33 @@ const RIGHE_PER_VOLTA = 100;
  *   conta()                               → intero | null
  *   leggiVersioni()                       → { versions: [{ _id, _updateTime }], complete, readTime }  (facoltativa)
  *   leggiRighe(ids, { fields })           → [riga]                                               (facoltativa)
- *   leggiFile() / scriviFile(testo) / togliFile()
+ *   disco                                 → una copiaRighe
  */
 function creaLista({
   leggiTutti, leggiCambiati, conta, leggiVersioni = null, leggiRighe = null,
-  leggiFile = () => null, scriviFile = () => {}, togliFile = () => {},
+  disco = senzaCopia(),
   adesso = () => Date.now(), pienoMs = PIENO_MS, margineMs = MARGINE_MS,
 } = {}) {
-  let copia;          // undefined = disco non ancora letto; null = niente
+  let copia;          // undefined = disco non ancora letto; null = niente. { chi, campi, readTime, pienoAt, righe: Map }
   let inVolo = null;
 
-  function copiaPer(chi, campi) {
-    if (copia === undefined) copia = leggiJson(leggiFile);
+  async function copiaPer(chi, campi) {
+    if (copia === undefined) {
+      const v = await disco.leggi();
+      if (copia === undefined) copia = v ? { ...v.testa, righe: v.righe } : null;
+    }
     const c = copia;
-    if (!c || c.chi !== chi || c.campi !== firma(campi) || !Array.isArray(c.rows) || !c.readTime) return null;
+    if (!c || c.chi !== chi || c.campi !== firma(campi) || !c.readTime) return null;
     return c;
   }
 
-  // Il file (decine di MB) si riscrive solo quando una riga è cambiata o il riallineamento si è spostato.
-  function metti(c, { scrivi = true } = {}) {
+  // `cambiate`: gli id da scrivere, null per tutti, false per non toccare il file. L'ora della lettura da sola non si
+  // scrive: al riavvio si chiede da quella di prima.
+  function metti(c, cambiate) {
     copia = c;
-    if (scrivi) Promise.resolve().then(() => scriviFile(JSON.stringify(c))).catch(() => {});
+    if (cambiate === false) return;
+    const { righe, ...testa } = c;
+    disco.salva({ testa, righe, cambiate });
   }
 
   async function daCapo(chi, campi) {
