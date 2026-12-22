@@ -28,14 +28,10 @@ function righe(n, cifra, u = ORA) {
 }
 
 function disco() {
-  const d = { testo: null, scritture: 0 };
+  const file = discoRighe(CG.daVecchio);
   return {
-    d,
-    deps: {
-      leggiFile: () => d.testo,
-      scriviFile: async (t) => { d.testo = t; d.scritture += 1; },
-      togliFile: () => { d.testo = null; },
-    },
+    d: { get testo() { return file.testo(); }, get scritture() { return file.scritture(); }, file },
+    deps: { get disco() { return file.disco; } },
   };
 }
 
