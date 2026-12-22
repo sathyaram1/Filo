@@ -1528,8 +1528,14 @@ function quandoRiprovaClip(fn) { rifaiClip = typeof fn === 'function' ? fn : nul
 
 const PROXY_NON_DISPONIBILE_TEXT = 'Questo file arrivava da un altro paese, ma adesso quella connessione non è disponibile: per non mostrare al sito la tua, non l’ho riscaricato';
 
-// Un file si rifà come il clic che l'aveva fatto partire, per «Riprova» e «Ri-scarica»: dall'indirizzo cliccato, prima
-// dei rimandi, perché quello finale può essere firmato e scaduto (dopo un riavvio resta solo lui), dallo stesso paese
+// L'indirizzo cliccato, prima dei rimandi: quello finale può essere firmato e scaduto (dopo un riavvio resta solo lui).
+// '' se non è del web.
+function indirizzoDaRifare(rec) {
+  const u = /^https?:/i.test(String(rec._primo || '')) ? rec._primo : String(rec.url || '');
+  return /^https?:/i.test(u) ? u : '';
+}
+
+// Un file si rifà come il clic che l'aveva fatto partire, per «Riprova» e «Ri-scarica»: dallo stesso indirizzo e paese
 // (#2301.1). Lo scarica Chromium, che sa mettere in pausa e riprendere; il main prende i byte da sé solo dove serve la
 // pagina (#1684.1): per un «Salva immagine come…», che li aveva presi così, o se il sito rifiuta il nuovo tentativo
 // (ripiegaSullaPagina), perché a un download partito da qui Chromium toglie il Referer. `riusa`: la riga che riparte,
