@@ -124,7 +124,9 @@ test('«alza il tetto elargibile a 15»: il riquadro dice adesso e dopo, il sì 
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
   expect(patch, 'un no non scrive niente').toEqual([]);
 
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'resta com\'è' })).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+  await modelloFinto(app, [imposta('limiteSettimanaleUsd', 15, 'g2'), { text: 'Ho portato il limite settimanale a 15 $.' }]);
   await chiedi(page, 'anzi sì, mettilo a 15');
   await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('15 $');
   await scrollConfirmToEnd(page);
