@@ -151,7 +151,7 @@ function creaLista({
     // All'uscita dall'account la copia non resta sul disco.
     dimentica() {
       copia = null;
-      try { togliFile(); } catch (_) {}
+      disco.togli();
     },
   };
 }
