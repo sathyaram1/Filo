@@ -1021,13 +1021,22 @@ test('ri-valuta i non filtrati uno alla volta (una chiamata per feedback) con an
         // Misura le card animate nell'istante della chiamata (valutazione in corso).
         const n = document.querySelectorAll('.mg-item--evaluating').length;
         if (n > window.__maxEvaluatingDuringCall) window.__maxEvaluatingDuringCall = n;
+        // La lista si ridisegna a metà valutazione, con la riga di turno cambiata: il segno animato resta suo.
+        window.__mgTest.setData(window.__whites.map((f) => ({ ...f, name: `${f.name} riletto` })));
+        window.__dopoRidisegno.push(Array.from(document.querySelectorAll('.mg-item--evaluating'), (el) => (
+          `${el.dataset.id} ${el.querySelectorAll('.mg-eval-dots').length} ${/riletto/.test(el.textContent)}`)));
         return { ok: true, reevaluated: 1, results: [{ ok: true, changed: true, recovered: 1, attempted: 1 }] };
       }
       return orig(msg);
     };
   });
 
-  await page.evaluate((fbs) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(fbs); }, whites);
+  await page.evaluate((fbs) => {
+    window.__whites = fbs;
+    window.__dopoRidisegno = [];
+    window.__mgTest.setAdmin(true);
+    window.__mgTest.setData(fbs);
+  }, whites);
   await expect(page.locator('.mg-item--unfiltered')).toHaveCount(3);
   await expect(page.locator('#mgReevalBtn')).toContainText('3');
 
