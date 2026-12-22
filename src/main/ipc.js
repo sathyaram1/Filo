@@ -564,6 +564,9 @@ function registerIpcHandlers() {
           if (motivo) throw Object.assign(new Error('La pagina aspetta che la spiegazione la chieda tu'), { code: 'CHIEDI_PRIMA', motivo });
         }
         if (payload && typeof payload === 'object') delete payload.anticipata;
+        trattenuti = await require('./services/guardianoRisposta').trattieniPezzi({
+          action, sender: senderInfo(event), payload, segnale: ac.signal, manda: (testo) => send('delta', { delta: testo }),
+        });
         const meta = {};
         // Chi legge lo stream (il riquadro di «spiega») scrive da sé la riga del ripiego (#662).
         const K = globalThis.SN_WALLET_MAIN;
