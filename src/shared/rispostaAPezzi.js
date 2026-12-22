@@ -118,8 +118,10 @@
     // In diretta la ripetizione che sta arrivando si trattiene finché non se ne stacca, o si vedrebbe comparire e sparire.
     if (diretta) {
       d = parole(resto);
+      const inizi = new Map();
+      p.forEach((w, i) => { if (w.inizio) inizi.set(w.n, [...(inizi.get(w.n) || []), i]); });
       for (let j = 0; j <= d.length - PAROLE_IN_CODA; j++) {
-        if (!d[j].inizio || !p.some((w, i) => w.inizio && uguali(p, i, d, j, true) === d.length - j)) continue;
+        if (!d[j].inizio || !(inizi.get(d[j].n) || []).some((i) => uguali(p, i, d, j, true) === d.length - j)) continue;
         resto = resto.slice(0, d[j].da).trimEnd();
         break;
       }
