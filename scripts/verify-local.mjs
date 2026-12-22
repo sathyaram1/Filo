@@ -703,7 +703,7 @@ export function codaDalServer(testoServer) {
     '- non c\'è `--segnala`, quindi qui una segnalazione non ferma niente da sola: un trade-off vero si scrive',
     '  PER PRIMO nel report, col suo livello, le strade e i loro costi, e lo porta all\'owner chi guida il giro,',
     '  che è lui a fermare il lavoro (per un 3 o una scelta difficile da disfare; con le altre applichi la scelta',
-    '  che consigli). Un rilievo col «?» dell\'elenco si corregge con l\'opzione consigliata nel suo testo;',
+    '  che consigli). Un rilievo col «?» dell\'elenco si corregge con l\'opzione consigliata della sua domanda;',
     '- la consegna è `node scripts/verify-local.mjs corretto "<report della correzione>"`, e non c\'è un biglietto',
     '  da rilasciare. Dopo serve un\'altra verifica, di un\'altra istanza: la lancia chi guida.',
   ].join('\n');
