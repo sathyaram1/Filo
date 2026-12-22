@@ -580,7 +580,7 @@
           costEur = await recordCost(s, action, a.provider, a.model, somma);
         }
         if (esito.fermo) conLaFrase(esito.fermo, s, action, 'decisions');
-        if (esito.fermo && fineCrediti(esito.fermo) && !risposte) throw esito.fermo;
+        if (esito.fermo && tettoRaggiunto(esito.fermo) && !risposte) throw esito.fermo;
         if (esito.fermo && !risposte && !esito.interrotto) {
           ultimo = esito.fermo;
           continue;
