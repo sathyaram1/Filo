@@ -169,6 +169,6 @@ function stato() {
 }
 
 module.exports = {
-  SEGNO, PAROLA, RESTA, IDENTITA, CHIAVI_IDENTITA,
+  SEGNO, PAROLA, RESTA, IDENTITA,
   allAvvio, annuncia, chiedi, stato, svuota, fraseEsito, dip,
 };
