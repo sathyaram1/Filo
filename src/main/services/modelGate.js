@@ -495,11 +495,11 @@
       return { ...r, servedBy, violation, costEur };
     }
 
-    // Crediti finiti: lo stesso avviso delle chat, una volta, e nessun altro tentativo con la stessa chiave.
-    function fineCrediti(err) {
+    // Tetto della chiave raggiunto: lo stesso avviso delle chat, una volta, e nessun altro tentativo con la stessa chiave.
+    function tettoRaggiunto(err) {
       const W = global.SN_WALLET;
-      if (!W || typeof W.isOutOfCredits !== 'function' || !W.isOutOfCredits(err)) return false;
-      try { global.SN_WALLET_MAIN?.outOfCreditsNotice(err); } catch (_) {}
+      if (!W || typeof W.isTettoRaggiunto !== 'function' || !W.isTettoRaggiunto(err)) return false;
+      try { global.SN_WALLET_MAIN?.tettoRaggiunto(err); } catch (_) {}
       return true;
     }
 
