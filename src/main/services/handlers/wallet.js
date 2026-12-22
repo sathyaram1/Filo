@@ -296,8 +296,7 @@ module.exports = function register(on, ctx) {
     return out;
   }
 
-  // La chiave personale qui non è del portafoglio che il server lega a questa identità (#1601): ogni riga
-  // del registro firmata con lo pseudonimo locale la regola la rifiuta, e la pagina Crediti lo dice.
+  // La chiave personale qui non è del posto che il server lega a questa identità (#1601): la pagina dell'uso lo dice.
   function chiaveStaccata({ hasPersonalKey, pseudonym, server }) {
     if (!hasPersonalKey || !server) return '';
     if (!server.hasWallet) return server.configured === false ? '' : 'senza_portafoglio';
