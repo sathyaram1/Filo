@@ -152,8 +152,10 @@ test('dopo una pagina con istruzioni nel titolo, un comando dal sito illeggibile
     expect(cmd._nonCompare, comando).toBe(true);
   }
   const pulito = await lancia(`curl -s --max-time 2 -A "Mozilla/5.0" ${VISITATA}`, 'pulito');
-  expect(pulito._confirm, 'la pagina visitata, senza altro testo, non chiede').toBeFalsy();
-  expect(pulito._output, 'ed è partito').toBeTruthy();
+  // Finché il guardiano di uscita non c'è ogni comando di costo 2 chiede: conta che il perché sia quello di un curl qualunque.
+  expect(pulito._uscitaComando, 'la pagina visitata, senza altro testo, non è un\'uscita sospetta').toBeUndefined();
+  expect(pulito._nonCompare).toBeUndefined();
+  expect(pulito._confirm.motivo).toBe('scarica da internet');
 });
 
 test('il riquadro di un curl che manda altro testo alla pagina visitata dice perché chiede', async ({ app }) => {
