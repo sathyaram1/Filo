@@ -804,7 +804,7 @@
     const d = R.dopoIlSito(v.nostro, el.isConnected ? testoEditor(el) : '');
     if (d.esito === 'resta') return;
     smettiVeglia(el);
-    if (Date.now() - ultimaMano < MANO_MS) return;
+    if (d.esito === 'ritenta' ? suo(el) : agito(el)) return;
     if (d.esito === 'ritenta') {
       // Svuotato dal sito: dal disco non se ne va, e torna se l'editor resta vuoto.
       seguiti.delete(el);
