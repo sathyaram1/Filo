@@ -376,10 +376,41 @@
   document.addEventListener('focusin', suApertura, true);
   document.addEventListener('click', suApertura, true);
 
-  function rimetti() {
+  // Un testo letto alla nascita può essere stato tolto in Preferenze mentre la casella era chiusa (#3377): prima di
+  // rimetterlo, e solo quando c'è una casella che lo aspetta, si chiede al main se c'è ancora. `subito`: letto adesso.
+  let chiedendo = false;
+  let ancora = false;
+  async function rimetti(subito) {
     clearTimeout(prossimo);
     prossimo = null;
     if (!segui || !rimasti.length) { fermaAttesa(); return; }
+    if (chiedendo) { ancora = true; return; }
+    let fatti = abbinati();
+    if (!fatti.length) return;
+    if (subito !== true) {
+      chiedendo = true;
+      const r = await send({ fase: 'leggi' });
+      chiedendo = false;
+      if (!r) return;
+      if (r.segui === false) { smetti(); rimasti = []; fermaAttesa(); return; }
+      const vivi = Array.isArray(r.campi) ? r.campi : [];
+      rimasti = rimasti.map((x) => vivi.find((c) => R.stessaFirma(c.firma, x.firma))).filter(Boolean);
+      fatti = abbinati();
+    }
+    for (const { el, valore, da } of fatti) {
+      scriviNelCampo(el, valore, libero());
+      // Il testo rimesso è ancora dell'utente: resta seguito con la firma con cui è stato tenuto, che così si aggiorna.
+      segue(el, String(el.value || ''), R.firmaPulita(rimasti[da].firma));
+    }
+    const usati = new Set(fatti.map((f) => f.da));
+    rimasti = rimasti.filter((_, i) => !usati.has(i));
+    if (!rimasti.length) fermaAttesa();
+    else if (ancora && !prossimo) prossimo = setTimeout(rimetti, 0);
+    ancora = false;
+  }
+
+  // Le caselle vuote della pagina con il testo che le aspetta: [{ el, valore, da }], `da` la posizione in `rimasti`.
+  function abbinati() {
     const presenti = [];
     const campi = [];
     // L'ordine si conta in un giro solo, per radice: un campo alla volta costerebbe un giro della pagina ciascuno.
