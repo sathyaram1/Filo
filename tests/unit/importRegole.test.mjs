@@ -73,7 +73,8 @@ test('schede aperte, segnalazioni annunciate, registro dei cambi, code, avvisi e
     [K.FILO_MEMORY]: { PROFILO: 'Anna' },
   };
   const { merged, stats } = mergeImportedData(qui, backup);
-  assert.deepEqual(merged[K.CREDITS], { saldo: 120 });
+  assert.ok(!('credits' in merged), 'il saldo locale di una versione vecchia non torna');
+  assert.deepEqual(merged.segnalazioniAnnunciate, { f1: 'done' });
   assert.deepEqual(merged[K.OPEN_TABS], qui[K.OPEN_TABS]);
   assert.deepEqual(merged[K.FILO_CAMBI], [{ id: 'c1' }]);
   assert.deepEqual(merged[K.FILO_ONBOARDING], { done: true });
