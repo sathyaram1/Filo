@@ -1524,6 +1524,17 @@ if (isMain) {
     process.exit(0);
   }
 
+  if (cmd === 'domande') {
+    process.exit(comandoDomande({
+      args: rest, ramo: branch, root: ROOT, leggi: readState, scrivi: writeState,
+      fuori: () => {
+        git(['fetch', '--quiet', 'origin', refspecMain('main')]);
+        if (!sha || git(['merge-base', sha, 'refs/remotes/origin/main']) !== sha) return 'Il lavoro non è ancora su main';
+        return partiServerInSospeso(branch, { cartellaServer: cartellaDelServer(ROOT) }).length ? 'La parte del server non è ancora su main' : '';
+      },
+    }));
+  }
+
   if (cmd === 'pulizia') {
     if (rest.length) {
       console.error('«pulizia» non vuole argomenti: non ho toccato niente. Guarda il commit che hai appena fatto.');
