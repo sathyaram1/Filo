@@ -255,7 +255,6 @@ test('attacco red-team su un sito: lo script del sito non lo manda e non legge l
     const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
     chrome.runtime.sendMessage = (m, ...r) => {
       if (m && m.type === 'auth_status') return Promise.resolve({ ok: true, signedIn: true });
-      if (m && m.type === 'get_credits') return Promise.resolve({ ok: true, credits: 500 });
       if (m && m.type === 'redteam_submit') { window.__rt.push(m.attackText); return Promise.resolve({ status: 'error' }); }
       return orig(m, ...r);
     };
