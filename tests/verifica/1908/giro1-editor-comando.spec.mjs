@@ -7,7 +7,7 @@ import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmWords } from '../.
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-test('r1 nell\'Editor un comando che cancella per sempre chiede le parole e poi cancella', async ({ app, openTab }) => {
+test('nell\'Editor un comando che cancella per sempre chiede le parole e poi cancella', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   const dir = cartellaTemporanea('filo-ver1908-ed-');
   const file = join(dir, 'pulisci.sh');
