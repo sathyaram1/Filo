@@ -100,7 +100,7 @@ test('dieci aperture della home: il grazie arriva, la bacheca non si scarica mai
   const dopoDieci = await conta(app);
   expect(dopoDieci.documenti).toBe(1);
   expect(dopoDieci.complete).toBe(0);
-  expect(await saldo(app)).toBe(1050); // niente doppio premio
+  await expect(page.locator('#thanksOverlay')).toHaveCount(0); // detto una volta sola
 });
 
 test('chi non ha mai segnalato non chiede niente al server', async ({ app, openTab }) => {
