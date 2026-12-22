@@ -571,6 +571,7 @@
         const note = document.createElement('div');
         note.className = 'dash-activity-note';
         note.textContent = text;
+        note._grezzo = String(grezzo || '').trim();
         const seg = viva && viva.stato === 'agisce' ? viva : bersaglio();
         seg.corpo.insertBefore(note, seg.esiti);
         filo.sveglia();
