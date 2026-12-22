@@ -20,12 +20,16 @@ con seimila la pagina resta ferma più di un secondo.
 - **Gli inneschi automatici si sommano**: quelli dello stesso fotogramma fanno un
   ridisegno solo, e uno che non cambia l'impronta dei dati mostrati non ne fa.
   Il gesto dell'utente invece disegna subito.
-- **Le prime righe subito, il resto a fette**, con `content-visibility: auto`.
-  L'altezza presunta è quella del solo contenuto: `contain-intrinsic-height` non
-  conta imbottitura e bordo, e sbagliata fa saltare la barra di scorrimento.
+- **Le prime righe subito, il resto a fette**, col nodo già al suo posto: finché è
+  vuoto è alto quanto una riga media di quella lista, o la barra di scorrimento
+  salta mentre si riempie.
+- **Niente `content-visibility: auto` su migliaia di righe.** Il browser le
+  controlla tutte a ogni fotogramma: 24 ms contro 2, per risparmiare meno di 20
+  ms all'apertura della scheda.
 - **Nel main** un file grande si legge e si scrive a fette, e un giro ci
-  aggiunge le sole righe cambiate (`src/main/services/copiaRighe.js`): il main
-  smista l'input di tutte le finestre, e mentre serializza non scorre niente.
+  aggiunge le sole righe cambiate (`copiaRighe.js` e `mappaSuDisco.js`, tutti e
+  due sopra `righeSuDisco.js`), e una ricerca nei testi interi va a fette anche
+  lei: il main smista l'input di tutte le finestre, e intanto non scorre niente.
   Un thread non aiuta: passargli le righe costa quanto serializzarle. Aiuta dove
   il lavoro è altrove, come aprire le buste cifrate.
 - **All'elenco un estratto**, al dettaglio e alla ricerca il testo intero, che il
