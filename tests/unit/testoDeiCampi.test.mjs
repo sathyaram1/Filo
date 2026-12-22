@@ -90,6 +90,20 @@ test('a un editor il nome non basta: quello che aveva sopra si deve ritrovare, m
   assert.equal(R.ritrova('due parole', 'qui ci sono due parole'), true);
 });
 
+test('un testo lungo si taglia in pezzi corti, in mezzo a una parola e mai dentro un\'emoji, senza perdere niente', () => {
+  require('../../src/content/editorDelSito.js');
+  const { aPezzi } = globalThis.SN_EDITOR_SITO;
+  assert.deepEqual(aPezzi('corto'), ['corto']);
+  for (const t of ['una frase lunga del messaggio\n'.repeat(300), '😀'.repeat(2000), `a${'😀'.repeat(2000)}`, ' '.repeat(3000), 'parola'.repeat(900)]) {
+    const p = aPezzi(t);
+    assert.equal(p.join(''), t);
+    assert.ok(p.length > 1 && p.every((x) => x && x.length <= 1000));
+    assert.ok(p.every((x) => x.isWellFormed?.() ?? true));
+  }
+  // Uno spazio o un a capo in cima a un incolla molti editor lo buttano.
+  assert.ok(aPezzi('una frase lunga del messaggio\n'.repeat(300)).every((x) => /^\p{L}/u.test(x)));
+});
+
 test('due editor sono gemelli solo se nome e contesto sono gli stessi, e il contesto si legge per ultimo', () => {
   const ed = (x) => firma({ tag: 'editor', etichetta: 'Commenta', contesto: 'la torta di mele', ...x });
   assert.equal(R.gemelli(ed({ ordine: 1 }), ed({ ordine: 4 })), true);
