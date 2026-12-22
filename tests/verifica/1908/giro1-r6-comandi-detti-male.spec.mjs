@@ -29,7 +29,7 @@ test('r6 un commento nel comando non diventa un file da cancellare', async ({ ap
 test('r6 «rm cartella/*.jpg»: il riquadro dice quanti file sono, o in quale cartella', async ({ app }) => {
   const dir = cartellaInCasa('filo-v1908-r6-');
   for (const n of ['a.jpg', 'b.jpg', 'c.jpg']) writeFileSync(join(dir, n), n);
-  const r = await esegui(app, `rm ${dir}/*.jpg`);
+  const r = await esegui(app, `rm "${dir}"/*.jpg`);
   expect(r.needsConfirm).toBe(3);
   const t = tutto(r);
   expect(/\b3\b/.test(t) || t.includes(dir.split('/').pop()) || r.riquadro.comandoAperto === true, `detto: ${t}`).toBe(true);
