@@ -51,9 +51,9 @@ test('spedire un file delicato: il riquadro dice quale file esce e vuole la paro
   const st = await confirmState(page);
   const tutto = `${st.text || ''}\n${st.fuori || ''}`;
   expect(tutto, 'il file che esce, scritto intero').toContain(chiave);
-  expect(tutto).toMatch(/Il file che esce:/);
-  expect(tutto).toMatch(/spedisce un file delicato o che contiene un segreto/i);
-  expect(st.hasInput, 'un file delicato vuole la parola «conferma»').toBe(true);
+  expect(st.title).toBe('Mandare «id_rsa» a 127.0.0.1:9?');
+  expect(tutto).toMatch(/È un file di chiavi o password, o ne contiene/);
+  expect(st.etichetta, 'le parole nominano chi lo riceve (#1908)').toBe('Scrivi manda a 127.0.0.1:9 per procedere');
   expect(attesa, `il riquadro arriva in ${attesa} ms`).toBeLessThan(5_000);
   await page.screenshot({ path: 'tests/.shots/1313-file-che-esce.png' }).catch(() => {});
   await clickConfirm(page, 'cancel');
