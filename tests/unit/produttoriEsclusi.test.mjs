@@ -36,7 +36,6 @@ function modelliDiSerie() {
   for (const [nick, e] of Object.entries(globalThis.SN_TEST_MODELS.registry)) out.push([`registro di prova «${nick}»`, e.model]);
   for (const [vecchio, nuovo] of Object.entries(C.DEPRECATED_MODELS)) out.push([`sostituto di ${vecchio}`, nuovo]);
   for (const [slot, id] of Object.entries(OWNER_SLOT_DEFAULTS)) if (id) out.push([`funzione dell'owner ${slot}`, id]);
-  for (const id of Object.keys(C.NOTIONAL_PRICING)) out.push(['listino', id]);
   for (const id of Object.keys(C.DEFAULT_SETTINGS.pricing || {})) out.push(['prezzi di serie', id]);
   out.push(...modelliDegliAgenti());
   return out;
