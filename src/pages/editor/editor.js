@@ -2561,6 +2561,7 @@
     // Chrome tiene il nodo dell'ancora per l'annulla, che lo rimetterebbe pieno.
     if (!z.isConnected) z.data = '';
     togliAncore();
+    cursoreIndietro(restoDopo);
   }
   // L'ancora che un annulla o un ripeti rimettono nel foglio se ne va al primo input. Solo in coda al suo nodo: lì
   // toglierla non sposta niente di quello che l'annulla ricorda.
