@@ -177,7 +177,12 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   let rispostaPrimaGrezza = '';
   const azioniDelTurno = [];
   let giroIniziato = false;
-  const unisci = (...parti) => parti.map((t) => String(t || '').trim()).filter(Boolean).join('\n\n');
+  // Un giro prima ha già scritto: solo allora il modello ha ricevuto l'avviso a cui può rispondere con una nota al sistema.
+  let avvisato = false;
+  const unisci = (...parti) => self.SN_RISPOSTA_A_PEZZI.unisci(parti);
+  // Come il main (turnoChat.js), ma col giro ancora a metà: una ripetizione che sta arrivando non si mostra.
+  const inDiretta = (prima, giro) => self.SN_RISPOSTA_A_PEZZI.unisci(
+    [prima, avvisato ? self.SN_RISPOSTA_A_PEZZI.senzaNotaAlSistema(giro, { diretta: true }) : giro], { diretta: true });
   // I marcatori di fonti e immagini non si vedono mentre arrivano: li disegna la risposta finale, controllata (#2383, #2272).
   const senzaMarcatori = (t) => {
     const f = globalThis.SN_FONTI_CITATE ? globalThis.SN_FONTI_CITATE.nascondi(t) : String(t || '');
