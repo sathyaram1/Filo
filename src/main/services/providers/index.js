@@ -71,12 +71,12 @@
     }
   }
 
-  // Crediti finiti: il router risponde 402 finché il tetto non sale. Non si ritenta e non si
+  // Tetto della chiave raggiunto: il router risponde 402 finché non si azzera o non sale. Non si ritenta e non si
   // passa al tentativo dopo, che userebbe la stessa chiave: si avvisa una volta e si esce.
-  function stopOnOutOfCredits(err) {
+  function fermaAlTetto(err) {
     const W = global.SN_WALLET;
-    if (!W || !W.isOutOfCredits(err)) return false;
-    try { global.SN_WALLET_MAIN?.outOfCreditsNotice(err); } catch (_) {}
+    if (!W || !W.isTettoRaggiunto(err)) return false;
+    try { global.SN_WALLET_MAIN?.tettoRaggiunto(err); } catch (_) {}
     return true;
   }
 
