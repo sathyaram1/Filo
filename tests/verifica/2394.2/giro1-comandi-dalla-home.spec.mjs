@@ -17,7 +17,9 @@ const STATO = join(CARTELLA, 'stato.json');
 const PROGRAMMA = `#!${process.execPath}
 const fs = require('node:fs');
 const lettore = process.argv.at(-1).includes('$genitore');
-fs.appendFileSync(${JSON.stringify(AVVII)}, (lettore ? 'lettore' : 'a parte') + '\\n');
+// La ricerca dei dispositivi nuovi parte da sé con l'app Bluetooth e sta apposta in un processo suo: non ha parametri.
+const comando = Object.keys(process.env).filter((k) => k.startsWith('FILO_SIS_')).join(' ');
+fs.appendFileSync(${JSON.stringify(AVVII)}, (lettore ? 'lettore' : comando ? 'a parte ' + comando : 'ricerca') + '\\n');
 const pc = () => JSON.parse(fs.readFileSync(${JSON.stringify(STATO)}, 'utf8'));
 const cambia = (f) => { const s = pc(); f(s); fs.writeFileSync(${JSON.stringify(STATO)}, JSON.stringify(s)); return s; };
 const esegui = (e) => {
