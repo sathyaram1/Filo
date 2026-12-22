@@ -166,7 +166,7 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
     attesa = '';
     vivi = 0;
     if (!file || !scrivibile) return Promise.resolve();
-    return inCoda(async () => {
+    return fila.metti(async () => {
       await fsp.rm(file, { force: true });
       pesoFile = 0;
       sporco = false;
