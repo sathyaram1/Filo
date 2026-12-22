@@ -128,6 +128,13 @@
     return vive.reduce((a, b, i) => unisciDue(a, b, diretta && i === vive.length - 1), '');
   }
 
+  // `dopo` comincia riscrivendo la coda di `prima`, non il suo inizio: da solo sarebbe una risposta senza la testa.
+  function riprendeDallaCoda(prima, dopo) {
+    const p = parole(testo(prima));
+    const d = parole(testo(dopo));
+    return p.some((w, i) => i > 0 && w.inizio && p.length - i >= PAROLE_DI_UN_PEZZO && uguali(p, i, d, 0) === p.length - i);
+  }
+
   // Con cosa il modello parla al sistema e non all'utente: della risposta, dell'avviso, dell'utente in terza persona.
   const PER_IL_SISTEMA = /(?:^|[^\p{L}])(?:rispost[ae]|riscri\p{L}*|ripet\p{L}*|avviso|not[ae] di lavoro|nota (?:interna|di sistema)|per il sistema|messaggio precedente|(?:l|all|dell)['’]utente|answer|reply|the user|system note)(?!\p{L})/iu;
   const PAROLE_DI_UNA_NOTA = 4;
