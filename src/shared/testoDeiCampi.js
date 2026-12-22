@@ -91,11 +91,29 @@
   // Le chiavi con cui un campo si riconosce, dalla più sicura: l'id, il nome, l'etichetta. Senza nessuna delle tre resta
   // l'ordine, solo se di quel tipo c'è un campo anonimo soltanto, prima e adesso: altrimenti il testo finirebbe altrove.
   const PASSI = [
-    (f) => (f.id ? `id|${tipoDi(f)}|${f.id}` : ''),
-    (f) => (f.nome ? `nome|${tipoDi(f)}|${f.nome}` : ''),
-    (f) => (f.etichetta ? `etichetta|${tipoDi(f)}|${f.etichetta}` : ''),
+    ['i', (f) => (f.id ? `id|${tipoDi(f)}|${f.id}` : '')],
+    ['n', (f) => (f.nome ? `nome|${tipoDi(f)}|${f.nome}` : '')],
+    ['e', (f) => (f.etichetta ? `etichetta|${tipoDi(f)}|${f.etichetta}` : '')],
   ];
   const anonimo = (f) => !f.id && !f.nome && !f.etichetta;
+
+  // `altri` sono le firme degli altri campi della pagina, `aperta` se la casella è nata (o si è spostata) dopo un gesto
+  // dell'utente. Torna il valore di `sola`.
+  function solaFra(firma, altri, aperta) {
+    let via = anonimo(firma) ? 'ine' : 'a';
+    if (!firma.id) via += 'i';
+    if (!firma.nome) via += 'n';
+    if (!firma.etichetta) via += 'e';
+    if (aperta) via += `a${numeroLungo(firma.id) ? '' : 'i'}${numeroLungo(firma.nome) ? '' : 'n'}e`;
+    for (const x of altri) {
+      if (!x || tipoDi(x) !== tipoDi(firma)) continue;
+      if (firma.id && scheletro(x.id) === scheletro(firma.id)) via += 'i';
+      if (firma.nome && scheletro(x.nome) === scheletro(firma.nome)) via += 'n';
+      if (firma.etichetta && scheletro(x.etichetta) === scheletro(firma.etichetta)) via += 'e';
+      if (anonimo(x)) via += 'a';
+    }
+    return SOLA.filter((l) => !via.includes(l)).join('');
+  }
 
   function gruppi(lista, chiave) {
     const out = new Map();
