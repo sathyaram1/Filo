@@ -77,7 +77,7 @@ test('le cartelle di un test rosso se ne vanno quando finisce il suo file', () =
 
 test('le cartelle di un processo ucciso restano finché sono giovani, e la corsa del giorno dopo le toglie', async () => {
   const b = banco();
-  const figlio = spawn(process.execPath, ['--input-type=module', '-e', `${crea(b.rapporto)}setInterval(() => {}, 1000);`],
+  const figlio = figlioDiProva(['--input-type=module', '-e', `${crea(b.rapporto)}setInterval(() => {}, 1000);`],
     { env: b.env, stdio: 'ignore' });
   const uscito = once(figlio, 'exit');
   try {
