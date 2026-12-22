@@ -209,7 +209,7 @@ class TabManager {
     // Ctrl+Tab per uso recente (#2376): il giro fatto tenendo Ctrl, e come lo vuole l'utente.
     this._giroRecenti = SchedeRecenti.giro();
     this._ctrlTab = null;
-    this._readSettings().then((s) => { this.impostaCtrlTab(s && s.ctrlTab); this.impostaRiposo(s && s.schedeFerme); }).catch(() => {});
+    this._readSettings().then((s) => { this.impostaCtrlTab(s && s.ctrlTab); this.impostaRiposo(s && s.schedeFerme); this.processoPronto?.imposta(s && s.processoPronto); }).catch(() => {});
     // Ctrl lasciato fuori da Filo non arriva mai: il giro finisce dove era arrivato, come Alt+Tab. Un clic nella fila
     // delle schede o nella pagina durante il giro è una scelta fatta col puntatore: il giro si chiude senza cambiare.
     try {

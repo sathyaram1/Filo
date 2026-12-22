@@ -910,6 +910,7 @@
       case 'ctrlTab.elencoMs': return window.SN_CONST.ctrlTab({ elencoMs: $('ctrlTabElenco').value }).elencoMs;
       case 'schedeFerme.attivo': return $('schedeFermeAttivo').checked;
       case 'schedeFerme.minuti': return window.SN_CONST.schedeFerme({ minuti: $('schedeFermeMinuti').value }).minuti;
+      case 'processoPronto.attivo': return $('processoProntoAttivo').checked;
       case 'agentStyle': return currentStyleText();
       case 'timerRingtone': return $('timerRingtone').value || SUONERIA_DI_SERIE;
       case 'timerRingtoneVolume': return volumeDa('timerRingtoneVolume');
@@ -1056,6 +1057,7 @@
       case 'ctrlTab.elencoMs': return window.SN_CONST.ctrlTab(s.ctrlTab).elencoMs;
       case 'schedeFerme.attivo': return window.SN_CONST.schedeFerme(s.schedeFerme).attivo;
       case 'schedeFerme.minuti': return window.SN_CONST.schedeFerme(s.schedeFerme).minuti;
+      case 'processoPronto.attivo': return (s.processoPronto || {}).attivo !== false;
       case 'agentStyle': return String(s.agentStyle || '').trim();
       case 'timerRingtone': return s.timerRingtone || SUONERIA_DI_SERIE;
       case 'timerRingtoneVolume': return volumeSalvato(s.timerRingtoneVolume);
@@ -1312,6 +1314,7 @@
     const sf = window.SN_CONST.schedeFerme(settings.schedeFerme);
     if (vuole('schedeFerme.attivo')) $('schedeFermeAttivo').checked = sf.attivo;
     if (vuole('schedeFerme.minuti')) $('schedeFermeMinuti').value = String(sf.minuti);
+    if (vuole('processoPronto.attivo')) $('processoProntoAttivo').checked = (settings.processoPronto || {}).attivo !== false;
 
     if (vuole('agentStyle')) {
       $('agentStyleText').value = settings.agentStyle || '';
@@ -2287,6 +2290,7 @@
     }
     $('ctrlTabModo').addEventListener('change', persist);
     $('schedeFermeAttivo').addEventListener('change', persist);
+    $('processoProntoAttivo').addEventListener('change', persist);
     $('autoArchiveEnabled').addEventListener('change', persist);
     $('autoArchiveOnClose').addEventListener('change', persist);
     $('autoArchiveIdleHours').addEventListener('change', persist);

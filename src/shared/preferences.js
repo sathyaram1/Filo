@@ -2783,6 +2783,19 @@
       },
     },
 
+    {
+      scrive: ['processoPronto.attivo'],
+      costo: 1,
+      aiuto: 'true | false (Filo tiene pronta una pagina vuota, così Impostazioni, Download e Cronologia si aprono prima; spento, occupa un po\' meno memoria)',
+      keys: ['pagine_pronte', 'pagine di filo pronte a partire', 'pagine di filo pronte', 'pagina vuota pronta', 'apertura veloce delle pagine di filo',
+        'processopronto.attivo'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { processoPronto: { attivo: b } }, label: `Pagine di Filo pronte a partire → ${b ? 'attivo' : 'spento'}` };
+      },
+    },
+
     // ── #949: le voci che mancavano. In fondo, così una chiave vaga resta di chi la prendeva prima ──
     ...PARAMETRI_COLORE_TAB.map(parametroColoreTab),
     interruttore({

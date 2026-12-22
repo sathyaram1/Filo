@@ -12,7 +12,14 @@ class ProcessoPronto {
     this.m = manager;
     this.vista = null;
     this.spento = process.env.FILO_PROCESSO_PRONTO === '0';
+    this.voluto = true;
     this._timer = null;
+  }
+
+  imposta(v) {
+    this.voluto = !(v && v.attivo === false);
+    if (!this.voluto) this._ferma();
+    else if (!this.vista) this.avvio();
   }
 
   // Alla riapertura il processore serve alle schede: si aspetta che siano tornate.
@@ -21,14 +28,14 @@ class ProcessoPronto {
   }
 
   prepara(fra = DOPO_USO_MS) {
-    if (this.spento || this.vista || this._timer) return;
+    if (this.spento || !this.voluto || this.vista || this._timer) return;
     this._timer = setTimeout(() => { this._timer = null; this._crea(); }, fra);
     this._timer.unref?.();
   }
 
   _crea() {
     const { m } = this;
-    if (this.spento || this.vista || !m.win || m.win.isDestroyed()) return;
+    if (this.spento || !this.voluto || this.vista || !m.win || m.win.isDestroyed()) return;
     const url = 'filo://newtab/';
     const vista = m._makeView(url, m._partitionFor(url));
     this.vista = vista;
@@ -59,6 +66,10 @@ class ProcessoPronto {
 
   spegni() {
     this.spento = true;
+    this._ferma();
+  }
+
+  _ferma() {
     clearTimeout(this._timer);
     this._timer = null;
     this._butta();

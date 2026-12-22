@@ -778,6 +778,8 @@
     ctrlTab: { modo: 'recenti', elencoMs: 200 },
     // Le schede ferme da `minuti` lasciano la memoria e si ricaricano quando le apri (src/main/tabs/riposo.js).
     schedeFerme: { attivo: true, minuti: 30 },
+    // Un processo già nato per la prossima pagina di Filo (src/main/tabs/processoPronto.js).
+    processoPronto: { attivo: true },
     // #950 — nome sensato da solo agli scaricamenti col nome che non dice niente. Spento: il contenuto del file
     // andrebbe a un modello senza che l'utente l'abbia chiesto per quel file.
     nomiSensati: { scaricamenti: false },

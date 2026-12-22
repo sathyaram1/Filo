@@ -716,11 +716,21 @@
         <div class="sn-toggle-row">
           <label title="Le ultime tre schede usate, quelle che suonano, che ti mandano notifiche o dove hai scritto qualcosa restano sempre pronte.">
             <input type="checkbox" id="schedeFermeAttivo" />
-            <span>Le schede che non guardi lasciano libera la memoria e si ricaricano quando le apri. Con 20 schede Filo occupa circa la metà; riaprirne una costa il tempo di ricaricarla, di solito da mezzo secondo a due.</span>
+            <span>Le schede che non guardi lasciano libera la memoria e si ricaricano quando le apri. Con 20 schede Filo occupa meno della metà (da 4,1 a 1,7 GB); riaprirne una costa il tempo di ricaricarla, che dipende dal sito.</span>
           </label>
         </div>
         <label for="schedeFermeMinuti" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Dopo quanto (minuti, da 1 a 1.440). Quelle riaperte con Filo e mai guardate, subito dopo il caricamento</label>
         <input type="number" id="schedeFermeMinuti" min="1" max="1440" step="5" style="width:120px;" />
+      </section>
+
+      <section id="sec-processo-pronto">
+        <h2>Pagine di Filo pronte a partire</h2>
+        <div class="sn-toggle-row">
+          <label title="La scheda nuova è pronta comunque: questo vale per le altre pagine di Filo.">
+            <input type="checkbox" id="processoProntoAttivo" />
+            <span>Filo tiene pronta una pagina vuota, così Impostazioni, Download e Cronologia si aprono circa 60 millesimi di secondo prima. Costa circa 100 MB di memoria.</span>
+          </label>
+        </div>
       </section>
 
       <section id="sec-schermo-pieno">

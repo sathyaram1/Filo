@@ -96,6 +96,7 @@
     'ctrlTab.elencoMs': { nome: 'attesa dell\'elenco delle schede recenti', valore: millisecondi, livello: 1 },
     'schedeFerme.attivo': { nome: 'riposo delle schede ferme', valore: ATTIVO, livello: 1 },
     'schedeFerme.minuti': { nome: 'minuti prima che una scheda ferma riposi', valore: (v) => `${numero(v)} min`, livello: 1 },
+    'processoPronto.attivo': { nome: 'pagine di Filo pronte a partire', valore: ATTIVO, livello: 1 },
     'tabColor.*': { nome: (k) => `colore delle tab, ${etichettaColoreTab(k)}`, valore: numero, livello: 1 },
     // L'immagine della home (#2649) è un rimando a un file: a chi legge si dice che è un'immagine, non il suo nome.
     'themeTokens.*': { nome: (k) => `aspetto, ${etichettaToken(k)}`, valore: (v) => (v == null || v === '' ? 'predefinito' : /^filo:\/\/icone\//.test(String(v)) ? 'un\'immagine scelta' : String(v)), livello: 1 },

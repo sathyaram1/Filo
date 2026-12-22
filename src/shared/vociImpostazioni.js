@@ -138,6 +138,7 @@
         ctrlTabElenco: 'ctrlTab.elencoMs',
         schedeFermeAttivo: 'schedeFerme.attivo',
         schedeFermeMinuti: 'schedeFerme.minuti',
+        processoProntoAttivo: 'processoPronto.attivo',
       },
       gruppi: {
         tokenCode: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
