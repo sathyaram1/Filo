@@ -105,6 +105,61 @@ test('#2806.1: GitHub che non risponde al server → lo strumento aspetta, poi U
   assert.deepEqual([dopo.outcome, dopo.reply.outcome, dopo.guastoGithub], ['ok', 'fix', undefined]);
 });
 
+// ── #3536: il server ha finito le richieste a GitHub ─────────────────────────────────────────────────────────────────
+
+const limite = (fraMs) => ({ status: 503, body: { ok: false, reason: 'github_limite', detail: 'GitHub ha finito le richieste concesse al server', riparteAlle: new Date(Date.now() + fraMs).toISOString() } });
+
+test('#3536 ripartenza vicina: la consegna aspetta quell\'ora e passa da sola, senza insistere prima', async () => {
+  pause.length = 0;
+  const f = fetchFinto([limite(8 * 60000), { status: 200, body: { ok: true, reply: { outcome: 'pass' } } }]);
+  const r = await deliver('biglietto', 'fixed', { riassunto: 'x' }, opts(f));
+  assert.deepEqual([r.outcome, r.reply.outcome, r.guastoGithub], ['ok', 'pass', undefined], JSON.stringify(r));
+  assert.equal(f.corpi.length, 2, 'una richiesta prima della ripartenza e una dopo');
+  assert.equal(pause.length, 1);
+  assert.ok(pause[0] > 7 * 60000 && pause[0] <= 8 * 60000, String(pause));
+  assert.equal(new Set(f.corpi.map((c) => c.consegna)).size, 1, 'è la stessa consegna');
+});
+
+test('#3536 ripartenza lontana, o un limite che torna: si rilascia senza guasto, con l\'ora', async () => {
+  pause.length = 0;
+  const lontana = limite(40 * 60000);
+  const f = fetchFinto([lontana]);
+  const r = await deliver('biglietto', 'fixed', { riassunto: 'x' }, opts(f));
+  assert.deepEqual([f.corpi.length, pause.length, r.outcome], [1, 0, 'fault'], 'niente attese inutili');
+  const t = testoConsegnaSospesa(r);
+  assert.match(t, new RegExp(`^GITHUB HA FINITO LE RICHIESTE DEL SERVER: .*Ripartono alle ${lontana.body.riparteAlle.slice(11, 16)} UTC\\.\\nRilascia il biglietto senza --guasto: `));
+  assert.doesNotMatch(t, /guasto: github|NON RISPONDE/);
+
+  const g = fetchFinto([limite(4 * 60000)]);
+  const sempre = await deliver('biglietto', 'fixed', { riassunto: 'x' }, opts(g));
+  assert.equal(sempre.guastoGithub, true);
+  assert.ok(pause.reduce((a, b) => a + b, 0) <= 15 * 60000, 'il tetto vale per tutte le attese insieme');
+  assert.match(testoConsegnaSospesa(sempre), /senza --guasto/);
+});
+
+test('#3536 il token di filo-security e il registro del ramo aspettano e parlano allo stesso modo', async () => {
+  const { gitToken, ramoServer } = await import('../../scripts/routine-channel.mjs');
+  const { testoDelLimite } = await import('../../scripts/lib/motivi-del-server.mjs');
+  for (const [nome, chiama, si] of [['gitToken', (o) => gitToken('b', o), { ok: true, token: 't' }], ['ramoServer', (o) => ramoServer('b', 'worker/x', 'a'.repeat(40), o), { ok: true, sha: 'a'.repeat(40) }]]) {
+    assert.equal((await chiama(opts(fetchFinto([limite(60000), { status: 200, body: si }])))).outcome, 'ok', nome);
+    const r = await chiama(opts(fetchFinto([limite(50 * 60000)])));
+    assert.equal(r.outcome, 'fault', nome);
+    assert.match(testoDelLimite(r), /Ripartono alle \d\d:\d\d UTC\.\nRilascia il biglietto senza --guasto/, nome);
+  }
+});
+
+test('#3536 col comando vero: la correzione fermata dal limite esce con 3 e dice di rilasciare senza guasto', async () => {
+  const casa = casaSulRamo();
+  const { srv, port } = await fintoServer(() => limite(40 * 60000));
+  try {
+    const r = await fixed(casa, port);
+    assert.equal(r.code, 3, r.se);
+    assert.match(ultimaRiga(r.se), /GITHUB HA FINITO LE RICHIESTE DEL SERVER[^\n]*\n[^\n]*senza --guasto/);
+    assert.match(r.se, /\[dispatch\] GitHub ha finito le richieste del server \(/);
+    assert.doesNotMatch(r.se, /CANALE NON RAGGIUNGIBILE|guasto: github/i);
+  } finally { srv.close(); togliCartella(casa); }
+});
+
 test('un rifiuto, il commit che GitHub non trova o un collegamento rifiutato non aspettano: l\'esito si sa', async () => {
   for (const risposta of [{ status: 409, body: { ok: false, reason: 'commit_assente', detail: 'GitHub non trova il commit' } }, { status: 401, body: { ok: false, reason: 'illegal_transition' } }, rifiutato('ECONNREFUSED')]) {
     pause.length = 0;
