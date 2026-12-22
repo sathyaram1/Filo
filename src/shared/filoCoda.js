@@ -293,7 +293,8 @@
 
   // → le parole da mettere nella ricerca ('' per aprirla vuota), o null se la frase non è per lei.
   function paroleDaCercare(testo) {
-    const s = String(testo == null ? '' : testo).trim();
+    // Gli spazi di fila valgono uno: migliaia incollati fermerebbero la home dentro la regola.
+    const s = String(testo == null ? '' : testo).trim().replace(/\s+/g, (b) => (b.includes('\n') ? '\n' : ' '));
     const m = COMANDO_CERCA.exec(s);
     if (!m) return null;
     const x = (m[1] || m[2] || '').trim();
