@@ -21,9 +21,6 @@ const { CHIAVE_FERMO, SOGLIA_ORE, LAVORO_UNIT_WINDOWS, WORKFLOW_VERDE } = await 
 const { nomeEsitoParte, rossiDellePartiMancanti } = await import('../../scripts/suite-verdict.mjs');
 const { chiaviDelRegistroUnit } = await import('../../scripts/build-alarm.mjs');
 
-// I commenti raccontano: si guardano solo le righe di comando/configurazione.
-const senzaCommenti = (s) => s.split(/\r?\n/).filter((r) => !/^\s*#/.test(r)).join('\n');
-
 /** Il testo di un job (dalla sua riga `  nome:` alla successiva). */
 function job(nome, testo = YML) {
   const inizio = testo.search(new RegExp(`^\\s{2}${nome}:\\s*$`, 'm'));
