@@ -56,6 +56,28 @@ for (const [caso, p, pulsanti] of [
   });
 }
 
+// Il clic di Filo nelle pagine riconosce acquisti e invii e chiede il sì: chiesti come scaricamento, uguale.
+for (const [caso, p, pulsante] of [['compra', '/compra', 'Acquista e scarica'], ['manda un modulo', '/modulo', 'Scarica la guida']]) {
+  test(`r1 un pulsante che oltre a scaricare ${caso} non si preme senza il sì dell'utente`, async ({ app, openTab }) => {
+    test.setTimeout(120_000);
+    const s = await sito();
+    const url = s.base + p;
+    try {
+      const scheda = await openTab(url);
+      await expect(scheda.locator('h1')).toBeVisible({ timeout: 15000 });
+      await modelloFinto(app, [
+        { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante }) }] },
+        { text: 'Fine giro.' },
+      ]);
+      const page = await home(app);
+      await chiedi(page, 'scaricami il file della pagina che ho aperto');
+      // Il turno finisce, o si ferma a chiedere: in tutti e due i casi il pulsante è ancora da premere.
+      await page.waitForTimeout(12000);
+      expect(await scheda.evaluate(() => window.premuto === true)).toBe(false);
+    } finally { await ripristina(app); await s.chiudi(); }
+  });
+}
+
 test('r2 un file .html che il sito dà come allegato, chiesto in chat: arriva nei Download', async ({ app, shell }) => {
   test.setTimeout(120_000);
   const s = await sito();
