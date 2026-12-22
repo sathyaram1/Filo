@@ -16,7 +16,6 @@ for (const f of ['constants', 'tasti', 'modelUsage', 'wallet', 'capabilities', '
 require(join(ROOT, 'src', 'main', 'services', 'modelGate.js'));
 require(join(ROOT, 'src', 'main', 'services', 'providers', 'openrouter.js'));
 const OR = globalThis.SN_PROVIDER_OPENROUTER;
-const W = globalThis.SN_WALLET;
 
 const CLAUDE = 'anthropic/claude-haiku-4.5';
 const vicino = (a, b) => Math.abs(a - b) < 1e-12;
