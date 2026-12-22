@@ -1049,7 +1049,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   let chain = [];
   try { chain = item.getURLChain(); } catch (_) {}
   setImmediate(() => notifyDownloadStarted(webContents, { url, chain, filename, exe }));
-  if (!attesa) annunciaPartenza(rec, webContents);
+  if (!attesa && !paginaInvece) annunciaPartenza(rec, webContents);
 
   // Il segnale non è il TEMPO senza byte (un server lento veniva ucciso con un errore falso)
   // ma la caduta dichiarata da Chromium: grazia alla ripresa, poi fallisce se non avanza.
