@@ -408,7 +408,9 @@ function domandaNelFilo(lista, chatId, userMessage) {
 // `domanda(...)`: la domanda di adesso resa come la renderà il tratto dei turni dopo, con le note di questo turno.
 // `senzaEsiti`: oltre il listino, anche dopo la compattazione, gli esiti dei turni passati escono (SPEC-CONTESTO).
 // `impostazioni`: quelle della chat, per l'interruttore delle pagine visitate (SN_FILO_CONTESTO.pagineAlModello).
-async function componi({ chatId = null, inVista = null, userMessage = '', storia = [], incognito = null, tetti, osserva, ora = Date.now(), immagini = true, senzaEsiti = false, impostazioni = null } = {}) {
+// `soloQuesta`: l'intervista rifatta (#2536.2) ha davanti solo la sua conversazione, tutta, anche il pezzo già compattato
+// (il diario che lo direbbe resta fuori con le altre chat); niente ricordi, né cose successe prima di lei o in altre chat.
+async function componi({ chatId = null, inVista = null, userMessage = '', storia = [], incognito = null, tetti, osserva, ora = Date.now(), immagini = true, senzaEsiti = false, impostazioni = null, soloQuesta = false } = {}) {
   // Deciso alla richiesta, come fa il filo: dall'incognito si legge il filo in memoria, mai quello sul disco.
   if (incognito == null) incognito = require('../shim/storage').inIncognito();
   const visiteAlModello = FC().pagineAlModello(impostazioni, { incognito });
