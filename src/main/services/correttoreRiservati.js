@@ -271,7 +271,7 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   // Una congiunzione, un dubbio, il verbo dopo un pronome o dopo «non» non sono il valore: «la password la conosce solo
   // lui», «con questa password non riesco», «dimmi la password quando arrivi».
   if (FERMA.test(w) || DUBBIO.test(w) || (k === 1 && CLITICO.test(p[0])) || p.slice(0, k).some((x) => NEGA.test(x))) return true;
-  if (j < k) return !dopoUnaParola(p, j, k, spiegate);
+  if (j < k) return !dopoUnaParola(p, j, k, spiegate, !prima.trim());
   // Una parola sola fra virgolette subito dopo il nome è il valore; due o più sono una voce («password «Gestisci account»»).
   if (/^[«“„"'‘]/u.test(parole[k]) && /[»”"'’]$/u.test(parole[k])) return false;
   // In un cambio la vecchia sta prima della nuova: «da gattonero a micetto».
