@@ -72,7 +72,8 @@ test('Linux e Windows provano in parallelo, e la riga per il server la scrive so
     assert.match(LAVORI[nome], /outputs:\n {6}campo: \$\{\{ steps\.prova\.outputs\.campo \}\}/);
     assert.match(LAVORI[nome], new RegExp(`id: prova\\n {8}run: node strumenti/scripts/unit-fusione-azione\\.mjs --root prova --ramo "\\$RAMO" --main "\\$MAIN" --parte ${nome} --unit `));
   }
-  assert.match(LAVORI.linux, /--parte linux --unit tutti$/m, 'su Linux la corsa intera, come prima');
+  assert.match(LAVORI.linux, /--parte linux --unit tutti --contenuto "\$MODO"$/m, 'su Linux la corsa intera, e col main già dentro gli unit di Windows (#2684)');
+  for (const nome of ['linux', 'windows']) assert.match(LAVORI[nome], /^ {6}MODO: \$\{\{ github\.event\.client_payload\.windows \}\}$/m, nome);
   assert.match(LAVORI.windows, /--parte windows --unit "\$MODO"$/m);
   assert.match(LAVORI.unit, /needs: \[linux, windows, spec\]\n {4}if: \$\{\{ !cancelled\(\) \}\}/, 'anche con una parte caduta la riga si scrive');
   for (const n of ['LINUX', 'WINDOWS', 'SPEC']) {
