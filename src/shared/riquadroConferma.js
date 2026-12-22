@@ -479,7 +479,7 @@
       }
       const copiati = lista(clonati);
       if (tipo === 'clona' && copiati.length === 1) {
-        return fai({ titolo: ['Copiare sul computer il progetto «', { dato: t(copiati[0], TETTO_NOME) }, '»?'], fatti: [motivo, 'Si toglie cancellando la sua cartella'], parole: 'copia', ok: 'Copia', annulla: 'Non copiare', cosa: 'questa copia' });
+        return fai({ titolo: ['Copiare sul computer il progetto «', { dato: t(copiati[0], TETTO_NOME) }, '»?'], fatti: [motivo, 'Si toglie cancellando la sua cartella'], parole: 'copia', ok: 'Copia', annulla: 'Non copiare', cosa: 'questa copia', spiega: false });
       }
     }
     const perche = pezzo ? `Non riconosco «${t(pezzo)}»${ignotoForte ? ': non so dire se si può disfare' : ''}` : motivo;
