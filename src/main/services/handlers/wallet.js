@@ -212,7 +212,7 @@ module.exports = function register(on, ctx) {
   }
   // La chiave propria ha servito una chiamata (lo dice il provider a ogni
   // risposta buona): il rifiuto ricordato, se c'era, è superato — il conto è
-  // stato ricaricato — e la pagina Crediti, se è aperta, richiede spesa e
+  // stato ricaricato — e la pagina dell'uso, se è aperta, richiede spesa e
   // residuo. L'avviso parte a ogni chiamata solo se c'è qualcosa da
   // aggiornare: senza rifiuto ricordato, al massimo uno ogni pochi secondi.
   let lastOwnKeyUsedAt = 0;
