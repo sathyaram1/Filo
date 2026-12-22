@@ -1,6 +1,6 @@
 // «Cancella tutti i dati di Filo» (#850): la richiesta lascia un segno nella cartella dei dati e riavvia; l'avvio dopo,
 // prima di aprire qualsiasi file, svuota la cartella. Resta solo ciò che non dice niente di chi usa Filo (RESTA) e,
-// se non si sceglie altro, l'identità dei crediti (IDENTITA). Regole: tests/unit/cancellaTutto.test.mjs.
+// se non si sceglie altro, l'identità con cui Filo risponde qui (IDENTITA). Regole: tests/unit/cancellaTutto.test.mjs.
 
 const fs = require('node:fs');
 const path = require('node:path');
