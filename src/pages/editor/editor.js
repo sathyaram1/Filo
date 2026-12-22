@@ -1761,6 +1761,8 @@
           }).join('');
           return `<${tag}>${lis}</${tag}>`;
         }
+        // Il primo a capo dopo <pre> l'HTML lo butta via: ce ne va uno, o si perderebbe quello dell'utente.
+        case 'codeBlock': return `<pre>\n${inner}</pre>`;
         default: return `<p${alignStyle}>${inner}</p>`;
       }
     }).join('') || '<p></p>';
