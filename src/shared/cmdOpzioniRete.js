@@ -91,8 +91,9 @@
         const classe = nome && T.lunghe.get(nome);
         if (!classe) { if (nome) out.push({ nome }); continue; }
         const attaccato = t.slice(k + 1);
-        if (!attaccato && i + 1 < testi.length) i += 1;
-        out.push({ nome, classe, valore: attaccato || (i < testi.length && t !== testi[i] ? String(testi[i]) : ''), i });
+        const dopo = !attaccato && i + 1 < testi.length;
+        if (dopo) i += 1;
+        out.push({ nome, classe, valore: dopo ? String(testi[i]) : attaccato, i });
         break;
       }
     }
