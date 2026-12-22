@@ -423,3 +423,16 @@ test('il main non tiene né restituisce un editor dove la regola non lo ammette,
   await scrivi(wa, [editor('a Marco'), campo('casella')]);
   assert.deepEqual((await leggi(wa)).campi.map((c) => c.valore), ['casella']);
 });
+
+test('un messaggio inviato mentre l\'indirizzo cambiava lascia la pagina di partenza; un altro sito non toglie niente', async () => {
+  impostazioni = {};
+  Testo._test.usaFile(join(cartella, 'partito.json'));
+  const firmaEd = { tag: 'editor', etichetta: 'Messaggio', ordine: 0 };
+  const nuova = mittente('https://chat.esempio.it/nuova');
+  await scrivi(nuova, [{ firma: firmaEd, valore: 'prima domanda' }]);
+  const parte = (da) => Testo.daContenuto({ fase: 'partito', pagina: 'https://chat.esempio.it/nuova', firme: [firmaEd] }, mittente(da));
+  await parte('https://altro.esempio.it/');
+  assert.equal((await leggi(nuova)).campi.length, 1);
+  await parte('https://chat.esempio.it/c/12');
+  assert.equal((await leggi(nuova)).campi.length, 0);
+});
