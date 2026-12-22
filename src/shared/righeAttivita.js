@@ -188,6 +188,8 @@
       const c = String(a.cerca || '').trim();
       return c ? aPezzi('⚙', ['Leggo come è impostato: ', suo(c)]) : { icon: '⚙', text: 'Leggo le impostazioni' };
     },
+    LEGGI_GESTIONE: () => ({ icon: '⚙', text: 'Leggo le impostazioni di Gestione' }),
+    IMPOSTA_GESTIONE: (a) => aPezzi('⚙', ['Cambiato · ', ...(pezziCambi(a).length ? pezziCambi(a) : [`Gestione, ${pulito((a._output || {}).nome) || 'un’impostazione'}`])]),
     TOGLI_PERMESSO_SITO: (a) => {
       const tolte = (a._output && Array.isArray(a._output.tolte)) ? a._output.tolte.map(pulito).filter(Boolean) : [];
       return aPezzi('⚙', ['Permesso tolto · ', tolte.length ? tolte.join('; ') : suo(a.sito)]);
