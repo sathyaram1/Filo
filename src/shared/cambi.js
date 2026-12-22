@@ -407,6 +407,7 @@
     }
     const j = jollyDi(k, VOCI);
     if (j) return { ...j.def, nome: typeof j.def.nome === 'function' ? j.def.nome(j.sotto) : j.def.nome };
+    if (k.startsWith('gestione:')) return { nome: 'un\'impostazione di Gestione', livello: 2 };
     return null;
   }
   function esclusa(chiave) {
