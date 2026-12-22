@@ -509,7 +509,6 @@ module.exports = function register(on, ctx) {
     tettoRaggiunto, readState, keySource, haPortafoglio,
     // Le funzioni del server che vogliono il posto, con l'identità dell'installazione: la riapertura (#1076).
     chiama: (name, data) => callable(name, data),
-    redeemedAt: () => { try { return (walletStore.load() || {}).redeemedAt || null; } catch (_) { return null; } },
     // Lo pseudonimo di questa installazione, letto dal deposito locale (niente
     // rete): lo scrive chi manda un feedback (#652). Vuoto senza un posto.
     pseudonym: () => { try { return walletStore.pseudonym() || ''; } catch (_) { return ''; } },
