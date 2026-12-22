@@ -229,7 +229,10 @@ test('chi aggiorna da una versione coi crediti non si rivede annunciare le segna
     credits: { balance: 940, rewardedFeedback: { fbVecchia: true }, rewards: [{ kind: 'feedback_sent' }] },
     walletUsageQueue: [{ pseudonym: 'abcd', costUsd: 0.001 }],
   }));
-  const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: process.cwd(), env: { ...process.env, FILO_USER_DATA: userDataDir, FILO_TEST: '1' } });
+  const app = await electron.launch({
+    args: [...argomentiScala, '.'], cwd: RADICE,
+    env: { ...process.env, FILO_USER_DATA: userData, FILO_DOWNLOAD_DIR: join(userData, 'downloads'), NODE_ENV: 'test' },
+  });
   try {
     const page = await laHome(app);
     await seed(app, [
