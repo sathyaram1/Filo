@@ -89,7 +89,6 @@ function banco({ impostazioni = {}, spesa = 0.5, coda = { voci: 0, piuVecchiaMs:
   });
   b.m = Misure.crea({
     contatori: b.s, adesso: () => b.t,
-    portafoglio: () => (saldo == null ? null : { state: { server: { balance: { credits: saldo } } } }),
     spesaDelMese: async () => spesa,
     coda: () => coda,
   });
