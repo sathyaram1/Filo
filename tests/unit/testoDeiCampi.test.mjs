@@ -37,7 +37,7 @@ test('la firma descrive solo i campi di testo libero', () => {
 // #2378.2 — gli editor dei siti.
 test('un editor ha una firma sua, che non si abbina mai a una casella con la stessa etichetta', () => {
   assert.deepEqual(R.firmaPulita({ tag: 'EDITOR', tipo: 'text', etichetta: 'Scrivi un messaggio', ordine: 1 }),
-    { tag: 'editor', tipo: '', id: '', nome: '', etichetta: 'Scrivi un messaggio', ordine: 1 });
+    { tag: 'editor', tipo: '', id: '', nome: '', etichetta: 'Scrivi un messaggio', ordine: 1, contesto: '' });
   const salvati = [{ firma: firma({ tag: 'editor', etichetta: 'Messaggio' }), valore: 'dall\'editor' }];
   assert.deepEqual(R.abbina(salvati, [{ indice: 0, firma: firma({ etichetta: 'Messaggio' }) }]), []);
   assert.deepEqual(R.abbina(salvati, [{ indice: 3, firma: firma({ tag: 'editor', etichetta: 'Messaggio', ordine: 2 }) }]).map((f) => f.indice), [3]);
