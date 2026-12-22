@@ -26,6 +26,18 @@ test('consegna e fusione la leggono uguale', () => {
   }
 });
 
+test('il limite si aspetta fino all\'ora che porta, se sta nel tempo dato; gli altri motivi non hanno un\'ora', () => {
+  const ora = Date.parse('2026-12-22T15:40:00Z');
+  const limite = (riparteAlle) => ({ ok: false, reason: 'github_limite', riparteAlle });
+  const min = 60000;
+  assert.equal(pausaDelLimite(limite('2026-12-22T15:48:00Z'), 15 * min, ora), 8 * min);
+  assert.equal(pausaDelLimite(limite('2026-12-22T16:07:00Z'), 15 * min, ora), -1, 'lontana: decide chi lavora');
+  assert.equal(pausaDelLimite(limite('2026-12-22T15:39:00Z'), 15 * min, ora), 5000, 'già passata, per l\'orologio di qui');
+  assert.equal(pausaDelLimite(limite(''), 15 * min, ora), min, 'senza ora: un minuto');
+  for (const reason of ['github_unreachable', 'github_403', '']) assert.equal(pausaDelLimite({ reason, riparteAlle: '2026-12-22T15:41:00Z' }, 15 * min, ora), -1, reason);
+  assert.equal(testoDelLimite({ reason: 'github_unreachable' }), '');
+});
+
 test('sentinella: negli strumenti nessuna copia della regola fuori dal suo modulo', () => {
   const copie = [];
   const giro = (dir) => {
