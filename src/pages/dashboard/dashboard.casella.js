@@ -396,50 +396,6 @@ function preparaSaldo() {
 }
 
 // ===== Bridge cambio stato live dal background =====
-// #818 — l'avviso prima che i crediti finiscano lo prende la home con una conversazione aperta, e arriva in fondo
-// alla conversazione, dopo la risposta che sta arrivando. Senza conversazione lo lascia alla notifica della finestra.
-// Un rimedio applicato altrove (pagina Crediti, o chiesto a parole) cambia anche i pulsanti sotto l'avviso in chat;
-// la frase dell'ultimo clic resta sotto il suo rimedio anche dopo il riallineamento.
-let rimediInChat = null;
-async function riallineaRimediInChat() {
-  if (!rimediInChat || !rimediInChat.isConnected) { rimediInChat = null; return; }
-  let st = null;
-  try { st = await send({ type: MSG.CREDITS_WARNING_STATE }); } catch (_) { st = null; }
-  if (!st || !st.ok || !st.mostra || !st.avviso || !rimediInChat) return;
-  // Senza la frase le soglie non dicono più niente e lo stato porta solo i rimedi applicati: gli altri in chat restano.
-  if (!st.avviso.testo) {
-    const applicati = new Map(st.avviso.rimedi.map((x) => [x.id, x]));
-    const correnti = Array.from(rimediInChat.children).map((li) => li._rimedio).filter(Boolean);
-    st.avviso = { rimedi: correnti.map((x) => applicati.get(x.id) || x) };
-  }
-  window.SN_CREDITI_AVVISO_UI.aggiorna(rimediInChat, { avviso: st.avviso, esito: esitoInChat, ...opzRimediInChat });
-}
-
-async function avvisoCrediti(id) {
-  if (body.dataset.state !== 'thread' || inRiserva === true || Accoglienza.isActive()) return;
-  let r = null;
-  try { r = await send({ type: MSG.CREDITS_WARNING_CLAIM, id }); } catch (_) { r = null; }
-  if (!r || !r.ok || !r.avviso) return;
-  const chat = chatId;
-  const fine = Date.now() + 10 * 60 * 1000;
-  while (sending && Date.now() < fine) await new Promise((ok) => setTimeout(ok, 250));
-  // Nel filo va l'avviso intero, rimedi compresi: a una risposta a parole Filo sa cosa ha proposto.
-  const perFilo = r.avviso.perFilo || r.avviso.testo;
-  archiviaRiga(perFilo, 'filo', chat);
-  // Tornata alla home mentre aspettava: la riga resta nella chat, e i rimedi nella pagina Crediti.
-  if (!inChatAperta(chat) || body.dataset.state !== 'thread') return;
-  const inFondo = bubblesEl.scrollHeight - bubblesEl.scrollTop - bubblesEl.clientHeight < 40;
-  const bolla = makeBubble({ role: 'filo', text: r.avviso.testo });
-  bolla.classList.add('dash-crediti-avviso');
-  const elenco = window.SN_CREDITI_AVVISO_UI.elenco({ avviso: r.avviso, ...opzRimediInChat });
-  bolla.appendChild(elenco);
-  rimediInChat = elenco;
-  esitoInChat = null;
-  bubblesEl.appendChild(bolla);
-  threadHistory.push({ role: 'filo', text: perFilo });
-  if (inFondo) bubblesEl.scrollTop = bubblesEl.scrollHeight;
-}
-
 // Filo ha scritto di sua iniziativa (#869): il suo turno in fondo al filo, o al posto del suo messaggio di prima.
 function filoParla(msg) {
   if (Accoglienza.isActive()) return;
