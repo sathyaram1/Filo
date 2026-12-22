@@ -90,7 +90,7 @@ test('Opzioni: ogni modello ha il suo costo in dollari, e un modello grande per 
   const pop = chat.locator('.sn-chain-seg').first().locator('.sn-chain-pop');
   await expect(pop).toBeVisible({ timeout: 4_000 });
   const opzione = pop.locator('.sn-select-option').filter({ has: page.locator('.sn-chain-opt-nick', { hasText: /^opus$/ }) });
-  await expect(opzione.locator('.sn-chain-opt-cost')).toHaveText('≈ 118 crediti');
+  await expect(opzione.locator('.sn-chain-opt-cost')).toHaveText('≈ 0,1 $');
   await page.screenshot({ path: 'tests/.shots/stima-costo-tendina.png' });
 
   await input.fill('opus');
