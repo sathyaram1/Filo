@@ -43,7 +43,7 @@ settimane nessuno se n'è accorto, perché l'unica cosa visibile era un'assenza
 - **Dove:** `canServeAction` e `PROVIDER_ORDER` in `src/shared/modelli.js`,
   usati da `gatherDashboardInputs`/`buildAttemptChain`
   (`src/main/services/handlers.js`), dalla porta dell'accoglienza
-  (`src/main/services/handlers/filo.js`) e dal risveglio su `CREDITS_CHANGED`
+  (`src/main/services/handlers/filo.js`) e dal risveglio su `USO_CAMBIATO`
   (`src/pages/dashboard/dashboard.js`). Test
   `tests/unit/filoPronto.test.mjs` (sentinella compresa: nessun cammino di
   prontezza torna a leggere `apiKeys[settings.provider]`) e
