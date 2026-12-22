@@ -455,7 +455,7 @@
       }
       const nomi = elencoCitato(voci.map((v) => v.nome));
       if (cancella.completo && n > 1) {
-        return fai({ titolo: ['Cancellare per sempre ', { dato: `${n} elementi` }, ' con un comando?'], fatti: [nomi, sudo], parole: `elimina ${n} elementi`, aperto: !uno(c) || n > 20, ...per });
+        return fai({ titolo: ['Cancellare per sempre ', { dato: `${n} elementi` }, ' con un comando?'], fatti: [nomi, sudo], parole: `elimina ${n} elementi`, chiaro: uno(c) && n <= 20, ...per });
       }
       if (cancella.completo && n === 1) {
         const p = parolaDistintiva(voci[0].nome);
