@@ -357,7 +357,7 @@
   // Voce e dettatura sanno anche quali host conservano, e se il router potrebbe sceglierne uno fra altri che no.
   function motivoNessunHost(err) {
     const reason = err && err.reason;
-    if (reason === 'crediti') return motivoCrediti(!!err.chiaveRifiutata);
+    if (reason === 'crediti') return motivoChiaveDiFilo(!!err.chiaveRifiutata);
     const { testo, quanti } = elencoNomi(err && err.hosts);
     const loro = quanti > 1 ? ['Lo servono', 'si impegnano', 'loro'] : ['Lo serve', 'si impegna', 'lui'];
     if (reason === 'zdr') return quanti ? `${NESSUN_HOST_ZDR}. ${loro[0]} solo ${testo}, che non ${loro[1]} a non conservarli` : NESSUN_HOST_ZDR;
