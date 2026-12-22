@@ -294,7 +294,7 @@
   function registraFonte(ora, funzione, keySource) {
     return piu(ora, 'chiave_fonte', `${funzioneDa(funzione)}|${fonteDa(keySource)}`);
   }
-  // 11. Il ripiego dalla chiave propria ai crediti, per lo status del rifiuto.
+  // 11. Il ripiego dalla chiave propria a quella di Filo, per lo status del rifiuto.
   function registraRipiegoChiave(ora, status, esito) {
     const s = String(Number(status) || '');
     if (!STATUS_CHIAVE.includes(s) || !ESITI_RIPIEGO_CHIAVE.includes(esito)) return false;
