@@ -301,19 +301,9 @@ async function azioneSalvaPerDopo(action, { sender }) {
     const voce = await globalThis.SN_SAVED_PAGES.save({ url, title: titolo || url });
     return { executed: true, kept: true, output: { salvata: true, link: true, id: voce.id, titolo: voce.title || url, url: voce.url } };
   }
+  const { tab, errore } = await schedaDaSalvare(action, { sender, mostrata: (action._targetIds || [])[0] ?? null });
+  if (errore) return { executed: false, kept: true, output: { error: errore } };
   const win = winOf(sender);
-  const tm = win && win._filoTabs;
-  if (!tm) return { executed: false, kept: true, output: { error: 'nessuna finestra con schede' } };
-  let tab = null;
-  if (action.scheda != null) {
-    const b = await schedaPerNumero(tm, action, schedeViste);
-    if (!b || b.errore) return { executed: false, kept: true, output: { error: (b && b.errore) || 'numero di scheda non valido' } };
-    tab = b.tab;
-  } else tab = targetWebTab(sender).tab;
-  if (!tab || tab.isInternal || !/^https?:\/\//i.test(tab.url || '')) {
-    if (schedaDiFile(tab)) return { executed: false, kept: true, output: { error: 'è un file del computer: «salva per dopo» vale per le pagine web, il file resta dov\'è' } };
-    return { executed: false, kept: true, output: { error: 'nessuna pagina web da salvare: le schermate di Filo non si salvano per dopo' } };
-  }
   const titolo = (await nomeDellaScheda())(tab);
   const r = await require('../../shortcuts').saveForLater(win, tab, { attendiConferma: false });
   if (!r) return { executed: false, kept: true, output: { error: 'salvataggio già in corso per questa scheda' } };
