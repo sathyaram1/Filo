@@ -12,6 +12,14 @@
   function $(id) { return document.getElementById(id); }
 
   let items = [];
+  // Ogni elenco che arriva passa da qui, anche quello di una risposta: uno partito prima di una rilettura già applicata
+  // non la riscrive (#2307.1). Una risposta senza elenco lascia quello che c'è.
+  const ELENCO = window.SN_ELENCO_SCARICAMENTI;
+  const statoElenco = ELENCO.crea();
+  function applica(res) {
+    if (res && Array.isArray(res.items) && ELENCO.lista(statoElenco, res)) items = Array.from(statoElenco.voci.values());
+    render();
+  }
 
   const ACTIVE = new Set(['progressing', 'paused']);
   const isActive = (r) => r && ACTIVE.has(r.state);
