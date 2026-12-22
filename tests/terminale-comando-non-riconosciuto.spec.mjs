@@ -96,7 +96,7 @@ test('#2873 un comando riconosciuto dopo una lettura dice cosa fa, non che Filo 
   test.setTimeout(90_000);
   const page = await compitoDopoUnaRicerca(app);
   try {
-    // chmod Filo lo riconosce: cambia i permessi, costo 3 e non «per sempre» (quello dopo una lettura è un no).
+    // chmod Filo lo riconosce: cambia i permessi, costo 3 e non «per sempre».
     await modelloFinto(app, [{ text: 'Cambio i permessi.', toolCalls: [comando('r1', 'chmod 600 appunti.txt', 'Cambio i permessi')] }, { text: 'Aspetto il tuo OK.' }]);
     await chiedi(page, 'rendi privati gli appunti');
     const testo = await riquadroDelComando(page, 'Cambio i permessi');
