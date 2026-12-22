@@ -83,7 +83,7 @@ let disco = () => require('../shim/storage');
 const inAttesa = new Map();
 
 // Chi è un documento: Filo, o una pagina web con la sua origine. Un blob porta l'origine del sito che l'ha creato; una pagina
-// web di cui l'origine non si legge ha origine null, e riceve no (#591, giro 20).
+// web di cui l'origine non si legge ha origine null, e ciò che si chiede all'utente riceve no (#591, giro 20).
 function classifica(url) {
   let u;
   try { u = new URL(String(url || '')); } catch (_) { return { origine: null }; }
@@ -153,6 +153,12 @@ function tipoDi(permission, details) {
 
 function senzaTipoPassa(permission) {
   return INNOCUI.has(permission) || Object.hasOwn(SECONDO_L_ACCESSO, permission);
+}
+
+// Una pagina senza origine web (un file del disco, un data:) non ha un sito a cui legare una risposta: ha solo ciò che
+// Chrome concede senza chiedere (#3128).
+function senzaOriginePassa(permission) {
+  return INNOCUI.has(permission);
 }
 
 // Il nome della cartella o del file nella domanda: chi l'ha scelto per farlo leggere riconosce cosa sta per cambiare.
@@ -840,7 +846,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
       if (chi.filo) { callback(true); return; }
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details)) { callback(false); return; }
       const origine = chi.origine;
-      if (!origine) { callback(false); return; }
+      if (!origine) { callback(senzaOriginePassa(permission)); return; }
       if (permission === 'openExternal') {
         const url = details && details.externalURL;
         // Un'app dell'elenco chiesta da un riquadro passa dalla stessa domanda della pagina, e la apre Filo (#482.1). Il clic
@@ -878,7 +884,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
       if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) return false;
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details, requestingOrigin)) return false;
       const origine = chi.origine;
-      if (!origine) return false;
+      if (!origine) return senzaOriginePassa(permission);
       // Col sì qui Chromium mette nell'elenco dei dispositivi i nomi veri di microfoni, fotocamere e uscite audio, uguali in
       // ogni sito (#1524): come in Chrome solo dopo un sì vero a quella parte. permissions.query arriva senza securityOrigin.
       if (permission === 'media' && d.securityOrigin) {
