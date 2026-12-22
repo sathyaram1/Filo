@@ -1,7 +1,7 @@
 // #1830.1, giro 2 — una foto del telefono oltre i 4 MB sta nella chat rimpicciolita e col suo percorso: indicata in tutti e
 // due i modi deve comparire una volta, come una foto piccola.
 
-import { statSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
