@@ -446,7 +446,7 @@
     isLocalHost, questoComputer, restaSulComputer, isHomeNetworkUrl, isHomeNetworkHost, isLanAddress, noteHostAddress, forgetHostAddress,
     noteHostPending, homeNetworkPending, isLocalNetworkName, isIpv4,
     normalizeUrl, indirizzoDaCaricare, indirizzoChiesto, schemaVero, hostEPorta, percorsoChiesto, sembraPercorso, pulisciPercorso, looksLikeAddress, canonicalizeFiloUrl,
-    fileDiQuestoComputer, isShareableAddress, collegamentoScritto, chiaveIndirizzo, ricercaDi, eRicercaDi,
+    fileDiQuestoComputer, isShareableAddress, nonSiSalvaPerDopo, collegamentoScritto, chiaveIndirizzo, ricercaDi, eRicercaDi,
     indirizzoRicerca, indirizzoRicercaImmagine, invioRicercaImmagine, LENS_CARICA,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
