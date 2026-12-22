@@ -11,6 +11,7 @@
     {
       version: '0.3.35', date: '2026-12-22',
       fixes: [
+        { testo: 'Il correttore controlla anche le parole scritte vicino a «password», come in «la password arriva per sms» o «uso Bitwarden come password manager»: prima le saltava come se fossero la password. Una password scritta dopo «è», dopo i due punti o in fondo alla frase resta nascosta.', segnalazione: [2673, 2678, 2691, 2692, 2695, 2696, 2714, 1403] },
         { testo: 'Il blocco delle pubblicità di YouTube ne ferma di più: una delle sue regole non partiva. E se una pubblicità arriva lo stesso e non ha «Salta», passa in un paio di secondi e senza audio.', segnalazione: 2537 },
         { testo: 'Su Windows accendere e spegnere Bluetooth e Wi-Fi, collegare o scollegare un dispositivo o una rete e cambiare il volume dalla home o in chat risponde molto prima, soprattutto sui computer lenti.', segnalazione: 2394 },
         { testo: 'Quando rifai l\'intervista di benvenuto, Filo non ti attribuisce più quello che avevi detto in un\'altra chat: parte da quello che gli dici lì. Se gli chiedi di una conversazione di prima, la cerca.', segnalazione: 2536 },
