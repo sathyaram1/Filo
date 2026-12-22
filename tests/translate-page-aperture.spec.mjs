@@ -38,11 +38,12 @@ const SCRITTA_AL_CLIC = `<!doctype html><html lang="en"><body style="font:16px s
   </script>
 </body></html>`;
 
-for (const modo of ['di serie', 'solo quando apro']) {
-  test(`${modo}: la sezione che il sito scrive quando la si apre si traduce da sola`, async ({ app, openTab, testServer }) => {
+// I titoli stanno scritti interi: composti con una variabile, lo strumento che prova i test nuovi non li ritrova.
+function siTraduceDaSola(soloAllApertura) {
+  return async ({ app, openTab, testServer }) => {
     test.setTimeout(120000);
     await stubTranslationProvider(app);
-    if (modo !== 'di serie') await soloQuandoApro(app);
+    if (soloAllApertura) await soloQuandoApro(app);
     const page = await testServer.openReady(openTab, SCRITTA_AL_CLIC);
     await watchToasts(page);
     await clickTranslateIcon(app);
