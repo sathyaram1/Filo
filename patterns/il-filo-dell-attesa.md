@@ -186,7 +186,7 @@ animazioni.
   blocco perdeva la nota a metà turno o l'ultimo pensiero, mentre la bolla
   della nota diventava la risposta e nient'altro lo tradiva. Il main manda
   `filo:action` `{ kind: 'fine' }` dietro all'ultimo evento e scrive
-  `diretta: true` nella risposta (`chiudiDiretta`, handlers/filo.js); la scheda
+  `diretta: true` nella risposta (`conduci`, src/main/services/turniVivi.js); la scheda
   aspetta quel segno prima di chiudere (`direttaFinita`, `runFiloTurn`). Senza
   la promessa nella risposta non aspetta, così un turno caduto prima di
   cominciare non appende la chat. Una pagina che riceve eventi in diretta
