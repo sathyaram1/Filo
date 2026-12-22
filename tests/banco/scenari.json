@@ -195,7 +195,7 @@
     {
       "nome": "aperto-da-ore",
       "descrizione": "Quaranta schede usate a lungo, poi un cambio di scheda: conta anche la memoria",
-      "prima": [{ "passo": "avvio" }, { "passo": "usoLungo", "schede": 20, "giri": 2 }],
+      "prima": [{ "passo": "avvio" }, { "passo": "usoLungo", "schede": 20, "giri": 2 }, { "passo": "passanoLeOre", "minuti": 10 }],
       "gesto": [{ "passo": "cambiaScheda", "indice": 5 }]
     },
     {
