@@ -55,7 +55,7 @@ async function aggiornaStime(llmMenu) {
     aggiornaSpento(llmMenu);
 }
 
-// Senza rete o senza crediti i modelli si spengono col motivo; l'AI locale resta.
+// Senza rete o senza una chiave i modelli si spengono col motivo; l'AI locale resta.
 function aggiornaSpento(llmMenu) {
     const F = window.filoScacchissimi;
     const motivo = F ? F.motivoSpento() : '';
