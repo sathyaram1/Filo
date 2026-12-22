@@ -83,10 +83,10 @@ test('i token letti dalla cache del fornitore costano il prezzo della cache, se 
   assert.ok(Math.abs(v.usd - (2000 * 0.000005 + 8000 * 0.0000005)) < 1e-12);
 });
 
-test('un modello grande per la chat: la riga dice per quanti messaggi bastano i crediti, e la scelta resta quella', () => {
+test('un modello grande per la chat pagato da Filo: la riga dice che il limite della settimana finisce prima, e quante volte costa', () => {
   const v = S.valuta(A.FILO_CHAT, 'opus', REG, ctx());
-  const n = Math.floor(4300 / v.valore);
-  assert.equal(v.avviso, `Con opus i tuoi 4.300 crediti bastano per circa ${n} messaggi.`);
+  const volte = Math.round(v.usd / S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).usd);
+  assert.equal(v.avviso, `Con opus il limite della settimana finisce prima: ogni messaggio costa circa ${volte} volte quello del modello predefinito.`);
   // Il predefinito non si avvisa da solo; sotto la soglia nemmeno.
   assert.equal(S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).avviso, '');
   assert.equal(S.valuta(A.FILO_CHAT, 'opus', REG, ctx({ soglia: 100 })).avviso, '');
