@@ -363,7 +363,7 @@ const RIPRENDE = /^(?:quindi|poi|allora|dunque|però|pero|comunque|cioè|so|then
 const INDETERMINATO = /^(?:un|uno|una|an?)$/u;
 function filaRotta(parole, p, a, k) {
   if (!lessico || k <= a + 1 || !nota(p[k])) return false;
-  if (INDETERMINATO.test(p[k - 1])) return true;
+  if (INDETERMINATO.test(p[k - 1]) || p.slice(a + 1, k).some((x) => ORDINALE.test(x))) return true;
   const spiegate = coperte(parole);
   return p.slice(a + 1, k).some((x, i) => spiegate[a + 1 + i] && !(AVVERBIO().test(x) || DETERMINA.test(x) || DI_COSA.test(x) || DUBBIO.test(x)
     || INTERCALARE.test(x) || COM_E.test(x) || CAMBIO().test(x) || NUOVA_O_VECCHIA.test(x) || RIPRENDE.test(x) || QUANDO.test(x)));
