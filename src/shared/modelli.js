@@ -218,7 +218,7 @@
   // server incorpora: qui si riprende col suo nome, per il resto del file e per chi la legge da SN_CONST.
   const {
     DEFAULT_EXCLUDED_PROVIDERS, normalizeProviderName, isProviderExcluded, matchesProviderBase, PRODUCER_ONLY_MODELS,
-    producerOnlyRule, servedPolicyViolation, NARROW_MODEL_PRODUCERS, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
+    producerOnlyRule, servedPolicyViolation, NARROW_MODEL_PRODUCERS, narrowModelRule, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
     idDiCatalogo, registraCatalogoPesi, registraCaricatoreCatalogo, aggiornaCatalogoPesi, isOpenWeightsModelId,
     isOpenWeightsEntry, creditsAllowModel, creditsAllowModelLetto, hostPolicyViolation, zdrCatalogFrom, isZdrHost,
     ritenzioneZeroRichiesta, hostSenzaRitenzione, giudizioCambioModello, imageProducerRule, QUALITA_IMMAGINI,
