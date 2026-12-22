@@ -90,6 +90,7 @@ import { limiteQui } from './lib/limite-sessione.mjs';
 import { accanto, FILE_IN_CORSO } from './lib/campione-memoria.mjs';
 import { posizioneDelRamo, testoPosizione } from './lib/posizione-ramo.mjs';
 import { testoRifiutoVerifica } from './lib/rifiuto-verifica.mjs';
+import { proveAndroid } from './lib/android.mjs';
 import mergeApprovalSignal from '../src/main/services/mergeApprovalSignal.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
