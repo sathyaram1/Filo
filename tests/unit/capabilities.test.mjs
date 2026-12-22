@@ -32,7 +32,7 @@ test('si registra su globalThis con la sua API', () => {
 // #2372.2 — la ricerca nel filo è un tasto della colonna destra: chi la descrive a Filo non manda a un campo in cima.
 test('quello che Filo sa della ricerca nel filo la indica dal suo tasto, non da un campo in cima alla home', () => {
   const VECCHIO = /campo «Cerca nel filo»|(?:dal|nel) campo in cima/;
-  for (const f of ['src/shared/capabilities.js', 'src/shared/actionLevels.js', 'src/shared/prompts.js', 'src/main/services/osservazioniPerModello.js']) {
+  for (const f of ['src/shared/capabilities.js', 'src/shared/actionLevels.js', ...fileDeiPrompt().map((p) => `src/shared/${p}`), 'src/main/services/osservazioniPerModello.js']) {
     assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8'), VECCHIO, f);
   }
   for (const id of ['archive', 'chat-archive', 'home-filo']) assert.match(CAP.get(id).invoke, /tasto «Cerca nel filo» fra le app della colonna destra/, id);
