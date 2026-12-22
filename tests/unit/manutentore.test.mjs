@@ -175,6 +175,30 @@ test('rami: un ramo claude/ senza numeri nei commit esce senza numero accanto a 
   assert.doesNotMatch(leggi(), /\(#2479/, 'incroci non fa credere che #2479 abbia già un ramo');
 });
 
+test('contesto e sveglia: il ramo di un worker porta nome e numero del suo feedback, e un tentativo superato non compare (#2607)', async (t) => {
+  const vivo = 'HNgzAr4lreN25OPInPXq'; const fuso = 'b493d90e-af97-4313-bec1-55961a7bb376'; const ignoto = 'ZZZzAr4lreN25OPInPXq';
+  const repo = repoConRami([[`worker/${vivo}-20260101T060000Z`, 'src/a.js', 'lavoro'], [`worker/${fuso}-20260101T060000Z`, 'src/b.js', 'lavoro'],
+    [`worker/${ignoto}-20260101T060000Z`, 'src/c.js', 'lavoro']], cartellaTemporanea('manutentore-2607'));
+  const delServer = repoConRami([[`worker/${vivo}-20260101T060000Z`, 'functions/src/x.js', 'lavoro']], cartellaTemporanea('manutentore-2607-server'));
+  t.after(() => { togliCartella(repo); togliCartella(delServer); });
+  const g = (...a) => execFileSync('git', ['-C', repo, ...a], { stdio: 'ignore' });
+  g('commit', '-q', '--allow-empty', '-m', 'merge-gate: #1488 via server'); g('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  const s = serverFinto(t, {
+    stato: [200, { ok: true, ordine: ['1680', '1488'], segnali: [] }], taccuino: [200, { ok: true, testo: '', versione: 1 }],
+    schede: [200, { ok: true, schede: [schedaServer(1680, 2, { id: vivo }), schedaServer(1488, 2, { id: fuso }), schedaServer(1700, 1)] }],
+    domande: [200, { ok: true, domande: [] }], spesa: [200, { ok: true }],
+  });
+  for (const cmd of ['contesto', 'sveglia']) {
+    s.out.length = 0;
+    assert.equal(await M.main([cmd, '--senza-fetch', '--giorni', '0', '--clone-server', delServer], { ...CHIAVE, root: repo }), 0, s.err.join('\n'));
+    const testo = s.out.join('\n');
+    assert.match(testo, new RegExp(`^worker/${vivo}-20260101T060000Z \\(#1680\\), 1 commit, .*: src/a\\.js$`, 'm'), cmd);
+    assert.match(testo, new RegExp(`^worker/${vivo}-20260101T060000Z sul server \\(#1680\\), 1 commit, `, 'm'), cmd);
+    assert.doesNotMatch(testo, /src\/b\.js/, `${cmd}: il tentativo più vecchio della fusione di #1488 è morto`);
+    assert.doesNotMatch(testo, new RegExp(ignoto), `${cmd}: un id che il server non ha nominato resta nascosto`);
+  }
+});
+
 test('incroci: la riga dice quale ramo tocca i file probabili della scheda, o che nessuno li tocca', async (t) => {
   const dir = cartellaTemporanea('manutentore');
   const out = []; const err = [];
