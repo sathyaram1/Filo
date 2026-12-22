@@ -1027,6 +1027,8 @@
   const montaAttese = () => attese.monta();
 
   function chatBubbleHtml(m, isLast) {
+    // Un posto vuoto, non niente: il ridisegno per differenza conta un elemento per messaggio.
+    if (Chat.eSeguito(chatMsgs(), m._i)) return '<div hidden></div>';
     // `sn-con-azioni-msg`: lo spazio sotto per Copia e Rispondi (#2096), tenuto sempre, così comparendo non spostano niente.
     if (m.who === 'user') return `<div class="dk-msg dk-msg-user sn-con-azioni-msg">${esc(m.text)}</div>`;
     if (m.pending) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}" aria-busy="true">${attesaHtml(m)}</div>`;
