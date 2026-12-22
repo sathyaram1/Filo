@@ -2418,11 +2418,11 @@
     }
   }
   function riga(r) { return r ? spaziVisibili(r) : '<br>'; }
-  // Una riga che si unisce al testo del blocco `tag`: solo in queste forme Chrome non le fissa addosso lo stile del
-  // paragrafo (#1697.4). Una riga vuota non si unisce mai, e resterebbe in più: al suo posto va il segno di «a capo».
-  function unita(tag, x) {
-    if (!x) return '<br class="Apple-interchange-newline">';
-    const t = spaziVisibili(x);
+  // Il segno con cui Chrome stesso dice che quello copiato comincia o finisce con un a capo: la riga accanto non si unisce.
+  const A_CAPO = '<br class="Apple-interchange-newline">';
+  // Una riga che si unisce al testo di un blocco `tag`: solo in queste forme Chrome non le fissa addosso lo stile del
+  // paragrafo (#1697.4).
+  function unita(tag, t) {
     return tag === 'blockquote' ? `<blockquote><p>${t}</p></blockquote>` : `<${tag}>${t}</${tag}>`;
   }
   function incollaLungo(righe) {
