@@ -1533,7 +1533,7 @@ export async function gitToken(t, opts) {
 /** Il ramo spinto su filo-security entra nel registro (routineRamoServer). → { outcome, sha?, ramoFidato?, reason? } */
 export async function ramoServer(t, ramo, sha, opts, commits) {
   const corpo = Object.assign({ ticket: t, ramo: String(ramo || ''), sha: String(sha || '') }, Array.isArray(commits) ? { commits } : {});
-  const { status, body } = await call('routineRamoServer', corpo, opts);
+  const { status, body } = await callOltreIlLimite('routineRamoServer', corpo, opts);
   if (status === 200 && body && body.ok) return { outcome: 'ok', sha: String(body.sha || ''), ramoFidato: body.ramoFidato === true, fiducia: body.fiducia, motivo: String(body.motivo || '') };
   if (status === 404 && !(body && body.reason)) return { outcome: 'fault', reason: 'routineRamoServer non è ancora pubblicata sul server' };
   return {
