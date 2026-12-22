@@ -1174,8 +1174,8 @@
   // personale solo se chi serve il modello lo ammette anche la sua (#962).
   async function hostCheckedFetch(url, { apiKey, model, providerRouting, body, signal }) {
     const source = await keySourceOf(apiKey);
-    // Prima degli host: un modello che i crediti non pagano non arriva a chiedere chi lo serve.
-    if (PAGA_FILO.has(source) && !(await ammessoCoiCrediti(model, providerRouting))) throw erroreCrediti(model);
+    // Prima degli host: un modello che la chiave di Filo non paga non arriva a chiedere chi lo serve.
+    if (PAGA_FILO.has(source) && !(await ammessoDallaPolitica(model, providerRouting))) throw erroreFuoriPolitica(model);
     const own = source === 'own' && !!providerRouting && Array.isArray(providerRouting.ownKeyIgnore);
     await ensureAllowedHost({ apiKey, model, providerRouting, ownKey: own, filoPays: source !== 'own' });
     // Il ripiego sui crediti cambia chi paga: lista intera e ritenzione zero.
