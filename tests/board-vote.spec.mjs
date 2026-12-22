@@ -21,7 +21,7 @@ async function callIpc(page, msg) {
   return page.evaluate((m) => window.filo.message(m), msg);
 }
 
-test('BOARD_CAST_VOTE senza sessione: errore esplicito, niente scrittura né crediti', async ({ openTab }) => {
+test('BOARD_CAST_VOTE senza sessione: errore esplicito, niente scrittura', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
 
