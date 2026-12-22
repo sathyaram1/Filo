@@ -947,12 +947,11 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   // cliccato; chi ha servito il file davvero va comunque nominato (#588.3).
   let primo = url;
   try { const c = item.getURLChain(); if (Array.isArray(c) && c[0]) primo = c[0]; } catch (_) {}
-  const perIndirizzo = chiestiDallaChat.get(chiaveChiesta(primo));
-  const chiesto = perIndirizzo || (webContents && !webContents.isDestroyed?.() ? chiestiDallaChat.get(chiaveScheda(webContents)) : null);
+  const chiesto = chiestoPer(primo, webContents);
   // Una pagina web non è il file che la chat cercava: niente sul disco, e lei lo sa (#426). Un pulsante che la crea sì.
-  if (perIndirizzo && /^text\/html\b/i.test(item.getMimeType() || '')) {
+  if (chiesto && chiesto.perIndirizzo && /^text\/html\b/i.test(item.getMimeType() || '')) {
     try { item.cancel(); } catch (_) {}
-    chiesto.risolvi({ avviato: false, pagina: true });
+    chiesto.voce.risolvi({ avviato: false, pagina: true });
     return;
   }
   // «Riprova» riempie la stessa voce: avvisi, righe e carte che la nominano seguono il nuovo tentativo.
