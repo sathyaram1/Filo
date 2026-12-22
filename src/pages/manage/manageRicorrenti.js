@@ -381,8 +381,10 @@
       });
       giorni.append(b);
     }
-    const oraIn = campo('input', 'ora', { type: 'time', value: String(v.ora || '') });
-    cadenza.append(scelta('Giorni', giorni), scelta('Ora', oraIn, 'Ora italiana'), prev);
+    // Testo e non type=time: un ricorrente può passare più volte al giorno, e la riga accanto dice cosa ha capito.
+    const oraIn = campo('input', 'ora', { type: 'text', placeholder: '06:30, 18:30', value: String(v.ora || '') });
+    oraIn.classList.add('mg-rc-ore');
+    cadenza.append(scelta('Giorni', giorni), scelta('Ora', oraIn, 'Ora italiana; più ore si separano con la virgola'), prev);
 
     const scelte = nodo('div', 'mg-cp-scelte');
     const ambito = campo('select', 'ambito');
