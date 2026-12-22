@@ -159,6 +159,8 @@ module.exports = function register(on, ctx) {
     return { ok: true, contata: Boolean(contatori().confermaRisposta(await chiaveConferma(sender, action), 'rifiutata')) };
   });
 
+  on(MSG.COMANDO_SPIEGA, soloFilo(async (msg) => require('../spiegaComando').attesa(msg && msg.comando)));
+
   // #867 — il segno sulla bolla chiede come stanno i suoi cambi, e il suo «annulla» li rimette com'erano.
   const Registro = require('../registroCambi');
   const { soloFilo: soloDaFilo } = require('./origine');
