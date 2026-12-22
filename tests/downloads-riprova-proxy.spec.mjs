@@ -154,7 +154,7 @@ test('il paese di prima non è più disponibile: «Riprova» e «Ri-scarica» no
     const altro = await sitoDelFile('fermato.pdf', 'occupato');
     try {
       const schede = [];
-      for (const [s, nome, stato] of [[sito, 'finito.pdf', 'completed'], [altro, 'fermato.pdf', 'cancelled']]) {
+      for (const [s, nome, stato] of [[sito, 'finito.pdf', 'completed'], [altro, 'fermato.pdf', 'interrupted']]) {
         const { tabId, page } = await apriDallaFrancia(app, openTab, s.pagina);
         await scarica(shell, page, nome, stato);
         schede.push(tabId);
