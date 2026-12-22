@@ -385,6 +385,10 @@ function dopoUnaParola(p, j, k, spiegate, appunto) {
     if (CLITICO.test(p[i]) || NEGA.test(p[i]) || COMANDO.test(p[i]) || (spiegate[i] && !CAMBIO().test(p[i]) && !INTERCALARE.test(p[i]))) return false;
     if (!(AUSILIARE.test(p[i]) || INTERCALARE.test(p[i]) || DI_COSA.test(p[i]) || DETERMINA.test(p[i]) || AVVERBIO().test(p[i]))) ignote += 1;
   }
+  // Il dizionario le conosce tutte e due e quella davanti non mette niente: è il discorso («robusta richiede fantasia»).
+  // Accanto al nome la parola davanti può dire di cosa è («password palestra giraffa»), salvo «password protected …».
+  if (nota(p[k]) && (k > 1 || PROTETTO.test(p[0])) && p.slice(j, k).some((x) => nota(x) && !mette(x) && !AUSILIARE.test(x)
+    && !INTERCALARE.test(x) && !DI_COSA.test(x) && !DETERMINA.test(x) && !AVVERBIO().test(x)) && !(appunto && j === 0 && !PROTETTO.test(p[0]))) return false;
   // Senza niente prima del nome è un appunto, e di cosa è può avere due parole: «password amazon prime gattonero».
   return ignote <= (appunto && k === 2 ? 2 : 1);
 }
