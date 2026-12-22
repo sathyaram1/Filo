@@ -2581,6 +2581,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       } else {
         ripiegoDetto = false;
       }
+      if (senzaControllo === null && res.guardiano && res.guardiano.nota) senzaControllo = String(res.guardiano.nota);
       const parsed = parseAssistantOutput(res.text, res.finishReason);
       // Una ricerca chiesta dal modello è un turno a metà: il seguito lo dice il turno dopo.
       if (session) {
