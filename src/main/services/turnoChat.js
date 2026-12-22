@@ -48,9 +48,9 @@ const {
   archiviaCongedoAccoglienza, closeAndTriageChat,
 } = require('./archivioChat');
 const { saveOnboarding, contaScelteIntervista, finishOnboarding } = require('./intervista');
-const {
-  registraTurno, togliTurno, fermaFiloChat, seguitoFiloChat, seguitoPreso, idScheda, turnoDellaScheda,
-} = require('./turniInCorso');
+const SeguitiInAttesa = require('./seguitiInAttesa');
+const TurniVivi = require('./turniVivi');
+const { registraTurno, togliTurno, fermaFiloChat, seguitoFiloChat } = require('./turniInCorso');
 const FamiglieChieste = require('./famiglieChieste');
 const ComandoSubito = require('./comandoSubito');
 
