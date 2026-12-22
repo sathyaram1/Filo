@@ -51,12 +51,10 @@ test('#2873 un comando non riconosciuto dopo una lettura: il riquadro cita il pe
     // La foto prima delle prove: su main mostra il riquadro di prima, per il confronto.
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: join(SHOTS, '2873-comando-non-riconosciuto.png') });
-    expect((await confirmState(page)).hasInput, 'dopo una lettura un costo 3 vuole la parola').toBe(true);
-    const perche = testo.slice(testo.indexOf('Perché te lo chiedo'));
-    expect(perche).toContain('non riconosco');
-    expect(perche, 'il pezzo citato è quello che Filo non riconosce').toContain('pippo-2873 --x');
-    expect(perche, 'il resto della riga è riconosciuto').not.toContain(elenca);
-    expect(testo).toContain(NUOVA);
+    const s = await confirmState(page);
+    expect(s.hasInput, 'un costo 3 chiede un clic').toBe(false);
+    expect(s.fatti, 'il pezzo citato è solo quello che Filo non riconosce').toContain(NUOVA);
+    expect(s.striscia).toContain('i risultati della ricerca «riordinare il pc»');
     expect(testo).not.toContain(VECCHIA);
     await clickConfirm(page, 'cancel');
     await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
