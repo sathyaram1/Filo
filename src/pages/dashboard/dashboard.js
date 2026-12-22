@@ -726,17 +726,9 @@ window.SN_VOCE_CHAT?.collega({
   campo: inputEl, contenitore: inputForm, prima: sendBtn, ambito: document,
   invia: () => (inputForm.requestSubmit ? inputForm.requestSubmit() : inputForm.dispatchEvent(new Event('submit'))),
 });
-let esitoInChat = null;
-const opzRimediInChat = {
-  invia: send, classeBottone: 'dash-action-btn',
-  apriChiave: () => chrome.tabs.create({ url: 'filo://credits/credits.html#chiave' }),
-  onEsito: (id, frase) => { esitoInChat = frase ? { id, frase } : null; },
-};
 
 chrome.runtime.onMessage.addListener((msg) => {
-  if (msg?.type === MSG.CREDITS_WARNING && msg.id) {
-    avvisoCrediti(String(msg.id)).catch(() => {});
-  } else if (msg?.type === MSG.CHAT_ALLEGA && msg.dove === 'casa') {
+  if (msg?.type === MSG.CHAT_ALLEGA && msg.dove === 'casa') {
     // Le immagini lasciate sulla fila delle schede o sulla barra (#1623), già lette dal main. Un lotto arriva in due
     // tempi (#1623.4): prima quante sono, che hanno subito il loro segnaposto, poi le immagini.
     const lotto = typeof msg.lotto === 'string' ? msg.lotto.slice(0, 64) : '';
