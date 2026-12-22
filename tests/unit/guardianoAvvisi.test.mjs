@@ -48,8 +48,7 @@ function finto({ catene = { [ACT.NOTICE_GUARD]: ['google/gemma-3-27b-it'] }, ris
       return { text: r, model: opts.attempts[0].model };
     },
   });
-  salvato.clear();
-  avvisi.length = 0;
+  if (!tieni) { salvato.clear(); avvisi.length = 0; }
   return chiamate;
 }
 const MAIL = { tipo: 'mail' };
