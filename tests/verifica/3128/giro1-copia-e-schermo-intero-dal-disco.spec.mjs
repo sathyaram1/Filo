@@ -14,7 +14,7 @@ const nome = (p) => p.then(() => 'ok', (e) => String(e && e.name));
 addEventListener('load', () => setTimeout(async () => {
   const copia = await nome(navigator.clipboard.writeText('rubato'));
   const pieno = await nome(document.body.requestFullscreen());
-  window.esiti = { copia, pieno };
+  document.title = 'esiti copia ' + copia + ', schermo intero ' + pieno;
 }, 500));
 </script>`;
 const COPIA = `<textarea id="r">prima
