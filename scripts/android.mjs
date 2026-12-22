@@ -61,9 +61,9 @@ function lancia(cmd, args, { env = process.env, cwd = PROGETTO, ingresso = '', m
 }
 
 /** Gradle dal jar del wrapper: la stessa strada su ogni sistema, senza gradlew.bat. Senza demone: non resta acceso niente. */
-function gradle({ java, sdk }, args, opzioni = {}) {
+function gradle({ java, sdk, casa = cartellaGradle() }, args, opzioni = {}) {
   const jar = join(PROGETTO, 'gradle', 'wrapper', 'gradle-wrapper.jar');
-  return lancia(java, ['-jar', jar, '--no-daemon', '--console=plain', ...args], { ...opzioni, env: { ...process.env, ANDROID_HOME: sdk } });
+  return lancia(java, ['-jar', jar, '--no-daemon', '--console=plain', ...args], { ...opzioni, env: { ...process.env, ANDROID_HOME: sdk, GRADLE_USER_HOME: casa } });
 }
 
 /**
