@@ -544,6 +544,5 @@ module.exports = function register(on, ctx) {
       .then(() => Ingresso.avvio())
       .catch(() => {})
       .then(() => Limite.avvia());
-    loadQueue().catch(() => {});
   }, 4000);
 };
