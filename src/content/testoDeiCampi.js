@@ -434,7 +434,7 @@
       let contesto = null;
       let sola = null;
       Object.defineProperty(firma, 'contesto', { enumerable: true, get: () => (contesto ??= R.contestoPulito(contestoDi(el))) });
-      Object.defineProperty(firma, 'sola', { enumerable: true, get: () => (sola ??= solaDi(el, false)) });
+      Object.defineProperty(firma, 'sola', { enumerable: true, get: () => (sola ??= solaDi(el, (nomi ??= nomiDi(tutti)), false)) });
       presenti.push({ firma, indice: campi.length });
       campi.push(el);
     }
