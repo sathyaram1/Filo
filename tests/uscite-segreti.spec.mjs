@@ -1433,7 +1433,7 @@ async function propostaPoiLettura(app, page, file, casa) {
 // Solo le chiamate della chat: la home in sottofondo e il riquadro di un comando (#1908) chiedono anche loro, senza strumenti.
 const chiamateDellaChat = (app) => app.evaluate(() => globalThis.__visti.filter((m) => {
   const t = JSON.stringify(m);
-  return !t.includes('preparare la dashboard') && !t.includes('scritto in un campo editabile');
+  return !t.includes('preparare la dashboard') && !t.includes('scritto in un campo editabile') && !t.includes('non conosce il terminale');
 }).length);
 
 // #1373 — dopo l'OK Filo riprende con l'esito, ma non dopo un segreto fermato: il modello cercherebbe un'altra strada.
