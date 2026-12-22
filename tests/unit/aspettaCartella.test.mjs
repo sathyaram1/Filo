@@ -89,7 +89,7 @@ const canale = (cwd, env, ...args) => new Promise((ok) => {
 test('aspetta <biglietto> sul processo vero: 5 mentre lavora, 0 quando ha finito', { skip: !LINUX && 'i processi si leggono da /proc' }, async () => {
   const dir = cartellaTemporanea('aspetta-');
   // Un comando in sottofondo del worker: un'altra sessione, la cartella di lavoro è la sua.
-  const lungo = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { cwd: dir, detached: true, stdio: 'ignore' });
+  const lungo = figlioDiProva(['-e', 'setInterval(() => {}, 1000)'], { cwd: dir, detached: true, stdio: 'ignore' });
   lungo.unref();
   try {
     const presto = await canale(dir, { FILO_ASPETTA_FETTA_MS: '1500' }, 'aspetta', T);
@@ -97,7 +97,7 @@ test('aspetta <biglietto> sul processo vero: 5 mentre lavora, 0 quando ha finito
     assert.match(presto.so, new RegExp(`processo ${lungo.pid}`));
 
     // Finisce durante l'attesa: la prima lettura lo vede ancora, una delle successive no.
-    const breve = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 900)'], { cwd: dir, detached: true, stdio: 'ignore' });
+    const breve = figlioDiProva(['-e', 'setTimeout(() => {}, 900)'], { cwd: dir, detached: true, stdio: 'ignore' });
     breve.unref();
     process.kill(lungo.pid);
     const fine = await canale(dir, { FILO_ASPETTA_FETTA_MS: '30000' }, 'aspetta', T);
@@ -114,7 +114,7 @@ test('il clone del server della macchina non è lavoro dei test: chi lo usa nel 
   const dir = cartellaTemporanea('aspetta-clone-');
   const temp = cartellaTemporanea('aspetta-temp-');
   const clone = cartellaTemporanea('filo-security-');
-  const suite = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { cwd: clone, detached: true, stdio: 'ignore' });
+  const suite = figlioDiProva(['-e', 'setInterval(() => {}, 1000)'], { cwd: clone, detached: true, stdio: 'ignore' });
   suite.unref();
   try {
     const env = ambientePerITest({ ...process.env, FILO_SERVER_CLONE: clone }, temp);
