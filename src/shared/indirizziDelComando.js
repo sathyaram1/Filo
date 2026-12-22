@@ -86,7 +86,8 @@
     let cur = '';
     let q = '';
     const chiudi = (aperta = false) => { if (cur.trim()) pezzi.push({ testo: cur, aperta }); cur = ''; };
-    const sotto = (da, fine) => { pezzi.push(...dividi(s.slice(da, fine), { posix, cmd, ps, ignota })); cur += '$_SOTTO'; };
+    // Oltre una certa profondità il pezzo non si legge più, ma la variabile al suo posto resta: chi lo usa fa chiedere.
+    const sotto = (da, fine) => { if (prof < 20) for (const p of dividi(s.slice(da, fine), come, prof + 1)) pezzi.push(p); cur += '$_SOTTO'; };
     const fineGruppo = (i) => {
       let n = 1;
       for (let k = i; k < s.length; k++) if (s[k] === '(') n += 1; else if (s[k] === ')' && !--n) return k;
