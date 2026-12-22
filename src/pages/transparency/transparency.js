@@ -121,6 +121,16 @@
     }
   }
 
+  // Il classificatore si cambia dalla configurazione, il documento no: qui si legge quello in uso (#3273).
+  async function nomeDellaCorsia(body, scritto) {
+    const punti = body.querySelectorAll('[data-corsia-nome]');
+    if (!punti.length) return;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.CORSIA_NOME_IN_USO });
+      if (r && r.ok && r.nome && r.nome !== scritto) for (const p of punti) p.textContent = r.nome;
+    } catch (_) { /* resta quello scritto nel documento */ }
+  }
+
   // I link alle fonti sono verso l'esterno: aprono una scheda, non portano via
   // la pagina interna.
   document.addEventListener('click', (e) => {
