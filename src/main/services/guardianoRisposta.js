@@ -6,9 +6,11 @@ const Uscita = require('./guardianoUscita');
 const G = () => globalThis.SN_GUARDIANO;
 
 // Il turno trattiene testo e ragionamento finché non è giudicato: dopo una lettura, con il controllo acceso.
-async function daTrattenere(stato) {
-  if (!stato || stato.stato !== 'contaminato') return false;
+async function acceso() {
   try { return Uscita.attivo(await globalThis.SN_STORAGE.getSettings()); } catch (_) { return true; }
+}
+async function daTrattenere(stato) {
+  return !!stato && stato.stato === 'contaminato' && acceso();
 }
 
 async function segretiCustoditi() {
