@@ -30,7 +30,7 @@
     return L.fraseLimite({ ora, azzeraIl });
   }
 
-  // ── Ripiego dalla chiave propria ai crediti di Filo (#629) ───────────────
+  // ── Ripiego dalla chiave propria a quella di Filo (#629) ─────────────────
   // OpenRouter documenta i codici così: 401 chiave disattivata o non valida,
   // 402 credito finito, 403 permessi insufficienti, guardia sui contenuti o
   // moderazione. I primi due sono sempre la CHIAVE; il 403 lo è solo se la
