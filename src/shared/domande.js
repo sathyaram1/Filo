@@ -35,6 +35,7 @@
     conversazioneByte: 300 * 1024,
     aperteBiglietto: 20,
     principio: 2000,
+    proposta: 6000,
     // La forma (§3.1): il titolo dice di cosa si parla, e un'opzione sola non è una domanda.
     paroleTitolo: 10,
     opzioniMinime: 2,
