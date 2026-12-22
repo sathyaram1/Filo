@@ -2670,8 +2670,12 @@ if (isMain) {
     }
     const fermata = fermataSenzaDomanda(intento, data);
     if (fermata) { console.error(fermata); process.exit(1); }
-    if (intento === 'status' && data.status === 'design') {
+    const siFerma = (intento === 'status' && data.status === 'design')
+      || (['status', 'fixed'].includes(intento) && domandaCheFerma({ ferma: data.stop, domanda: data.domanda }));
+    if (siFerma) {
       const sped = spedisciPrimaDellaFermata(ROOT, biglietto);
+      // La spedizione può rifare i commit (una copia di dati tolta dalla storia): la consegna porta la punta di adesso.
+      if (data.sha && sped.ok && sped.punta) data.sha = sped.punta;
       for (const riga of sped.righe || []) console.error(riga);
       if (!sped.ok) {
         console.error(`Il ramo${sped.branch ? ` '${sped.branch}'` : ''} NON è su origin: ${sped.reason}`);
