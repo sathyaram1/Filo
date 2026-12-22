@@ -1178,7 +1178,7 @@
     if (PAGA_FILO.has(source) && !(await ammessoDallaPolitica(model, providerRouting))) throw erroreFuoriPolitica(model);
     const own = source === 'own' && !!providerRouting && Array.isArray(providerRouting.ownKeyIgnore);
     await ensureAllowedHost({ apiKey, model, providerRouting, ownKey: own, filoPays: source !== 'own' });
-    // Il ripiego sui crediti cambia chi paga: lista intera e ritenzione zero.
+    // Il ripiego cambia chi paga: lista intera e ritenzione zero.
     const ripiegoAmmesso = source === 'own'
       ? async () => (await hostVerdict({ apiKey, model, providerRouting, ownKey: false, filoPays: true })).ok
       : null;
