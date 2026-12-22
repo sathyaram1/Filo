@@ -428,16 +428,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   if (onbActive && !accoglienza) {
     await segnaFonte(chatId, fontiLette, { classe: 5, campo: null, chiave: 'benvenuto:testo-di-altri', motivo: 'è entrato un testo che non hai scritto tu' });
   }
-  // Un'immagine incollata o trascinata in chat l'ha fatta qualcun altro: guardarla è una lettura (#1312).
-  if (imageList.length && !internal) {
-    await segnaFonte(chatId, fontiLette, { classe: 5, campo: null, chiave: 'chat:immagine', motivo: 'ho guardato un\'immagine che hai incollato' });
-  } else if (sitoOsservato) {
+  if (sitoOsservato && (internal || !imageList.length)) {
     await segnaFonte(chatId, fontiLette, globalThis.SN_OSSERVA.fonteLetta(sitoOsservato));
-  } else if (!internal && (daFuori === true || daModello === true)) {
-    // Così un testo incollato o trascinato nel campo, o un suggerimento scritto da un modello: la strada B lo conta (#1840).
-    await segnaFonte(chatId, fontiLette, daFuori === true
-      ? { classe: 5, campo: null, chiave: 'chat:testo-di-altri', motivo: 'è entrato in chat un testo che non hai scritto tu' }
-      : { classe: 5, campo: null, chiave: 'chat:suggerimento', motivo: 'hai mandato un suggerimento scritto da un modello' });
+  } else if (!internal) {
+    await segnaFonte(chatId, fontiLette, fonteDelMessaggio({ immagini: imageList, daFuori, daModello }));
   }
   // #533 — il compito di questo turno: eredita il perimetro della conversazione se aveva già letto, e da qui le uscite
   // non dichiarate prima della prima lettura chiedono. La contaminazione si fotografa prima di ogni giro.
