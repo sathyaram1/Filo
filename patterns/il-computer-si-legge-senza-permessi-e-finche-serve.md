@@ -110,9 +110,10 @@ il lettore le legge solo su richiesta, mai nel suo giro. La home le precarica
 dall'utente, aprendo l'app Wi-Fi o il riquadro, è riuscita: così la richiesta
 del sistema, se c'è, arriva a un suo gesto e non all'apertura della home
 (#2400; su Linux sempre, su Mac mai: `system_profiler` è lento). Il lettore
-incorpora solo la parte che legge (`CS_WLAN_ELENCO` in `wifiSistema.js`):
-collegarsi lo fanno gli script. La sentinella è in
-`tests/unit/statoSistema.test.mjs`.
+incorpora solo la parte che legge (`CS_WLAN_ELENCO` in `wifiSistema.js`): gli
+script che cambiano qualcosa gli arrivano su stdin, uno per comando (#2394.2,
+[Il computer si comanda con script fissi](il-computer-si-comanda-con-script-fissi.md)).
+La sentinella è in `tests/unit/statoSistema.test.mjs`.
 
 ## Su Windows lo script raccoglie, la scelta la fa il JavaScript (#1114)
 
