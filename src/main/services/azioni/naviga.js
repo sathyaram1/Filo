@@ -322,7 +322,7 @@ async function azioneScaricaFile(action, { sender }) {
       dopo: () => premiPulsante(swc, null),
     });
     if (link) {
-      const dalLink = await require('../downloads').scaricaPerLaChat(swc, link);
+      const dalLink = await scaricaPerLaChat(swc, link);
       return { executed: !!dalLink.avviato, kept: true, output: { ...dalLink, url: link, pulsante } };
     }
     return { executed: !!r.avviato, kept: true, output: { ...r, url, pulsante } };
