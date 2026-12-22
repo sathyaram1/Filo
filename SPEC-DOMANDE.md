@@ -1488,7 +1488,10 @@ compiti, e soltanto loro il testo riservato. Finché nessuna chiave lo dichiara,
 i compiti che lo leggono aspettano, e la Gestione lo dice. Il pacemaker conta il
 lavoro di ogni account con rete e ambiente delle sue chiavi: un'istanza pronta
 accende la routine dei riservati anche a coda vuota, e un feedback non la
-accende mai.
+accende mai. Il contrario vale per un compito il cui ambito pubblica testo a
+tutti gli utenti (`novita`, #2184): lo prendono solo le altre routine, anche
+quando i riservati prendono tutti i compiti, e un'operazione che pubblica è
+rifiutata a un biglietto dei riservati.
 
 L'ambiente a rete aperta (§ 1.2, #2013) lo dichiara allo stesso modo la chiave
 (`routine-keys.mjs ambiente <nome> rete_aperta`), e il segno vince su `rete` e
