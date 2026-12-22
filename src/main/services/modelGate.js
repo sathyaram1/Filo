@@ -277,11 +277,10 @@
       if (await costs.isOverLimit(settings && settings.monthlyLimitEur)) throw limitError();
     }
 
-    // `servedBy` a parte: solo testo e streaming lo mettono dentro usage, e la riga del registro d'uso senza resta «non detto» (#542).
-    async function recordCost(settings, action, provider, model, usage, servedBy) {
+    async function recordCost(settings, action, provider, model, usage) {
       try {
         const eur = await costs.record({
-          action, provider, model, usage: usage || {}, servedBy: servedBy || (usage && usage.servedBy) || '',
+          action, provider, model, usage: usage || {},
           pricing: (settings.pricing && settings.pricing[model]) || null,
           usdToEur: settings.usdToEur,
         });
