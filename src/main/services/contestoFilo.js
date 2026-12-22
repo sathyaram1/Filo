@@ -496,6 +496,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   const riservata = (ev) => !!ev && (!!ev.casa || !!ev.delicata);
   const pagineOra = new Map(eventi.filter((ev) => ev && ev.tipo === 'navigazione' && ev.id).map((ev) => [ev.id, ev]));
   const aggiornata = (ev) => {
+    if (ricordi && ev && ev.tipo === 'azione') return ricordi(ev);
     const ora = ev && ev.tipo === 'navigazione' ? pagineOra.get(ev.id) : null;
     return ora && riservata(ora) && (!!ora.casa !== !!ev.casa || !!ora.delicata !== !!ev.delicata) ? ora : ev;
   };
