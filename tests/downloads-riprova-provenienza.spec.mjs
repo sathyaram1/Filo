@@ -127,20 +127,25 @@ test('«Ri-scarica» su un link protetto che rimanda a un indirizzo firmato ripa
   } finally { await srv.close(); }
 });
 
-test('«Riprova» su un «Salva immagine come…» caduto a metà presenta la pagina di provenienza, e l’immagine arriva', async ({ shell, openTab, testServer }) => {
+test('«Riprova» su un «Salva immagine come…» caduto a metà rifà la stessa richiesta del primo tentativo, una sola, e l’immagine arriva', async ({ shell, openTab }) => {
   test.setTimeout(60_000);
-  const visti = [];
+  // Le provenienze viste dai salvataggi, non da chi mostra l'immagine: la pagina, o la riga dei Download.
+  const prima = [];
+  const dopo = [];
   let riprovando = false;
-  let salvataggiCaduti = 0;
-  const img = await ascolta((req, res) => {
+  const srv = await ascolta((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    if (u.pathname === '/articolo') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<!doctype html><html><body style="padding:40px"><img id="pic" src="/foto-protetta.png" width="64" height="64"></body></html>');
+      return;
+    }
     const ref = String(req.headers.referer || '');
-    if (riprovando) visti.push(ref);
-    if (!ref.startsWith(testServer.origin)) { res.writeHead(403, { 'Content-Type': 'text/plain' }); res.end('hotlink'); return; }
-    // Il salvataggio dal menu (i byte che Filo prende per conto della scheda) cade a metà, dopo le intestazioni: la riga
-    // nasce e resta «non riuscita». Mostrarla nella pagina e scaricarla dal «Riprova» riescono.
     const perMostrarla = req.headers['sec-fetch-dest'] === 'image';
+    if (!perMostrarla) (riprovando ? dopo : prima).push(ref);
+    if (!ref.startsWith(srv.base)) { res.writeHead(403, { 'Content-Type': 'text/plain' }); res.end('hotlink'); return; }
+    // Il primo salvataggio cade a metà, dopo le intestazioni: la riga nasce e resta «non riuscita».
     if (!riprovando && !perMostrarla) {
-      salvataggiCaduti++;
       res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': PNG.length * 10 });
       res.write(PNG);
       setTimeout(() => res.destroy(), 100);
@@ -150,9 +155,8 @@ test('«Riprova» su un «Salva immagine come…» caduto a metà presenta la pa
     res.end(PNG);
   });
   try {
-    const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px">
-      <img id="pic" src="${img.base}/foto-protetta.png" width="64" height="64"></body></html>`);
-    await page.waitForFunction(() => { const i = document.getElementById('pic'); return i && i.complete && i.naturalWidth > 0; });
+    const page = await openTab(`${srv.base}/articolo?codice=segreto`);
+    await page.waitForFunction(() => { const i = document.getElementById('pic'); return document.documentElement.dataset.filoReady === '1' && i && i.complete && i.naturalWidth > 0; }, null, { timeout: 10000 });
     await page.locator('#pic').click({ button: 'right' });
     await menuDi(page).locator('.sn-menu button', { hasText: 'Salva immagine come' }).click();
     let primo = null;
