@@ -1076,6 +1076,7 @@
       for (let k = 0; k < refs.length; k++) {
         if (!used.has(k) && refs[k]) frag.appendChild(refs[k]);
       }
+      const nostri = Array.from(frag.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
       while (el.firstChild) el.removeChild(el.firstChild);
       el.appendChild(frag);
       el.dataset.snTranslated = '1';
