@@ -34,44 +34,44 @@ function confermaDaEsito(res) {
   };
 }
 
-  // Il punto per cui passa ogni testo di risposta che resta in chat o va in archivio: finita, fermata, fallita (#868.6,
-  // #868.13). I collegamenti che il modello non avrebbe aperto senza un OK lo chiedono al clic; senza giudizio, tutti (#1505).
+// Il punto per cui passa ogni testo di risposta che resta in chat o va in archivio: finita, fermata, fallita (#868.6,
+// #868.13). I collegamenti che il modello non avrebbe aperto senza un OK lo chiedono al clic; senza giudizio, tutti (#1505).
 async function giudicaCollegamenti(T, testo, fontiDelTesto = []) {
   const { sender, azioniViste, provenienza, fontiLette, paroleUtente, domandaDiAdesso, richiesta, renderedActions } = T;
-    try {
-      const linkDaConfermare = await linkCheChiedonoOk(testo, {
-        sender, contesto: azioniViste, provenienza, fontiLette, parole: paroleUtente, domanda: domandaDiAdesso, richiesta,
-        // Il bottone di NAVIGA apre l'indirizzo caricato («localhost:3000» → http://…): il verdetto va a quello (#1318).
-        indirizzi: [...renderedActions.flatMap((a) => (a ? [a.url, a.url && globalThis.SN_URL_NAV?.indirizzoChiesto?.(String(a.url)), a.percorso, a.path, a.link, a.href] : [])), ...fontiDelTesto.map((f) => f && f.url)],
-      });
-      return linkDaConfermare.length ? { linkDaConfermare } : {};
-    } catch (e) {
-      console.warn('[Filo] collegamenti della risposta non controllati', e?.message || e);
-      return { senzaVerdetto: true };
-    }
+  try {
+    const linkDaConfermare = await linkCheChiedonoOk(testo, {
+      sender, contesto: azioniViste, provenienza, fontiLette, parole: paroleUtente, domanda: domandaDiAdesso, richiesta,
+      // Il bottone di NAVIGA apre l'indirizzo caricato («localhost:3000» → http://…): il verdetto va a quello (#1318).
+      indirizzi: [...renderedActions.flatMap((a) => (a ? [a.url, a.url && globalThis.SN_URL_NAV?.indirizzoChiesto?.(String(a.url)), a.percorso, a.path, a.link, a.href] : [])), ...fontiDelTesto.map((f) => f && f.url)],
+    });
+    return linkDaConfermare.length ? { linkDaConfermare } : {};
+  } catch (e) {
+    console.warn('[Filo] collegamenti della risposta non controllati', e?.message || e);
+    return { senzaVerdetto: true };
+  }
 }
-  // Turno finito prima del suo ultimo giro (fermato, o un guasto): nell'archivio restano le azioni successe davvero e la
-  // parte di risposta già scritta coi bottoni, come nella bolla. Riaperta, la chat racconta lo stesso. `conIlGiro`:
-  // fermato, nella bolla resta anche il pezzo del giro interrotto; fallito, la scheda lo toglie.
+// Turno finito prima del suo ultimo giro (fermato, o un guasto): nell'archivio restano le azioni successe davvero e la
+// parte di risposta già scritta coi bottoni, come nella bolla. Riaperta, la chat racconta lo stesso. `conIlGiro`:
+// fermato, nella bolla resta anche il pezzo del giro interrotto; fallito, la scheda lo toglie.
 async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
   const { chatId, sender, onbActive, azioniViste, fontiLette, renderedActions, risposta, scrittoNelGiro, cambiStimati, numeriScritti } = T;
-    const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
-    const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati, numeriScritti }) : scrittoNelGiro).trim() : '';
-    // Anche la parte già scritta porta le sue fonti e immagini controllate, mai i marcatori grezzi (#2383, #2272).
-    const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(unisciTesti(aMeta ? [...risposta, aMeta] : risposta)), renderedActions, require('./immaginiDelleRisposte').giaViste());
-    const giaScritta = citate.text;
-    const verdetti = await giudicaCollegamenti(T, giaScritta, citate.fonti);
-    if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return verdetti;
-    const cambi = successe.flatMap((x) => (x && Array.isArray(x._cambi) ? x._cambi.map((c) => c.id) : []));
-    const classeLetta = await classeLettaDelCompito(sender, { contesto: azioniViste, fontiLette });
-    const dopo = await appendToChatArchive(chatId, {
-      role: 'filo', text: giaScritta, actions: successe, esiti: renderedActions, classeLetta, ...verdetti, ...(cambi.length ? { cambi } : {}),
-      ...(citate.fonti.length ? { fonti: citate.fonti } : {}),
-      ...(citate.immagini.length ? { immagini: citate.immagini } : {}),
-    }, { onboarding: onbActive });
-    const ultimo = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
-    if (ultimo && ultimo.role === 'filo') ContestoFilo.ricordaEsiti(chatId, ultimo.ts, { azioni: successe });
-    return verdetti;
+  const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
+  const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati, numeriScritti }) : scrittoNelGiro).trim() : '';
+  // Anche la parte già scritta porta le sue fonti e immagini controllate, mai i marcatori grezzi (#2383, #2272).
+  const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(unisciTesti(aMeta ? [...risposta, aMeta] : risposta)), renderedActions, require('./immaginiDelleRisposte').giaViste());
+  const giaScritta = citate.text;
+  const verdetti = await giudicaCollegamenti(T, giaScritta, citate.fonti);
+  if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return verdetti;
+  const cambi = successe.flatMap((x) => (x && Array.isArray(x._cambi) ? x._cambi.map((c) => c.id) : []));
+  const classeLetta = await classeLettaDelCompito(sender, { contesto: azioniViste, fontiLette });
+  const dopo = await appendToChatArchive(chatId, {
+    role: 'filo', text: giaScritta, actions: successe, esiti: renderedActions, classeLetta, ...verdetti, ...(cambi.length ? { cambi } : {}),
+    ...(citate.fonti.length ? { fonti: citate.fonti } : {}),
+    ...(citate.immagini.length ? { immagini: citate.immagini } : {}),
+  }, { onboarding: onbActive });
+  const ultimo = dopo && Array.isArray(dopo.messages) ? dopo.messages[dopo.messages.length - 1] : null;
+  if (ultimo && ultimo.role === 'filo') ContestoFilo.ricordaEsiti(chatId, ultimo.ts, { azioni: successe });
+  return verdetti;
 }
 
 async function chiudiTurno(T) {
