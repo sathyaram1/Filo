@@ -929,7 +929,7 @@
     } catch (_) { ctx = null; }
     if (mio !== stimaGiro) return;
     // Il main non ha risposto: niente stima inventata, le righe lo dicono.
-    stimaCtx = ctx || { modo: 'crediti', listino: null, registro: {}, predefiniti: {}, saldo: null };
+    stimaCtx = ctx || { pagaFilo: false, listino: null, registro: {}, predefiniti: {} };
     if (modelChains) ModelChain.aggiornaCosti(modelChains);
     ModelChain.aggiornaCosti(sceltaChains);
   }
