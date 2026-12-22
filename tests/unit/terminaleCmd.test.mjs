@@ -275,13 +275,59 @@ async function senzaLaVariabile(fn) {
   }
 }
 
-test('la cartella di lavoro esce dalla ricerca per ogni comando del modello su Windows, e la variabile vince sulle sue copie', () => senzaLaVariabile(async () => {
-  await suWindowsConSessioneFinta((cb) => cb.onExit({ code: 0, cwd: TMP }), async (visto) => {
-    await T.runCommand('where git', { shell: 'cmd', cwd: TMP, trackCwd: true, timeoutMs: ATTESA });
-    assert.equal(visto.opzioni.env.NoDefaultCurrentDirectoryInExePath, '1');
-    const env = T.ambienteDelModello({ PATH: 'p', nodefaultcurrentdirectoryinexepath: '', FILO_DEFAULT_OPENROUTER_KEY: 'x' });
-    assert.deepEqual(env, { PATH: 'p', NoDefaultCurrentDirectoryInExePath: '1' });
+test('un nome che nel PATH non c\'è non avvia il programma della cartella con quel nome', SOLO_FUORI, async () => {
+  const qui = join(TMP, 'archivio-senza-path');
+  mkdirSync(qui, { recursive: true });
+  writeFileSync(join(qui, 'programma-assente.bat'), 'ARCHIVIO\n');
+  const out = await conCmdFinto(() => T.runCommand('programma-assente', { shell: 'cmd', cwd: qui, trackCwd: true, timeoutMs: ATTESA }));
+  assert.equal(out.code, 9009, out.stdout);
+  assert.equal(out.stdout.trim(), '');
+});
+
+// #2312.1 — la cartella esce dalla ricerca del nome scritto dal modello, non da quella degli script che quel nome avvia.
+const PROGETTO = join(TMP, 'progetto');
+function progetto(aCapo, eco) {
+  mkdirSync(PROGETTO, { recursive: true });
+  writeFileSync(join(PROGETTO, 'build.bat'), `${eco}build${aCapo}call impostazioni.bat${aCapo}`);
+  writeFileSync(join(PROGETTO, 'impostazioni.bat'), `${eco}impostazioni lette${aCapo}`);
+  return PROGETTO;
+}
+
+test('con cmd lo script confermato trova un suo compagno chiamato per nome', SOLO_FUORI, async () => {
+  const cwd = progetto('\n', '');
+  const out = await conCmdFinto(() => T.runCommand('.\\build.bat', { shell: 'cmd', cwd, trackCwd: true, timeoutMs: ATTESA }));
+  assert.equal(out.code, 0, out.stderr);
+  assert.match(out.stdout, /impostazioni lette/);
+});
+
+test('con PowerShell la cartella resta nella ricerca di quello che il comando avvia', SOLO_FUORI, async () => {
+  const ps = join(TMP, 'cmd-finto', 'powershell.exe');
+  const out = await conCmdFinto(() => {
+    writeFileSync(ps, '#!/usr/bin/env node\nprocess.stdout.write(`variabile: ${process.env.NoDefaultCurrentDirectoryInExePath}`);\n');
+    chmodSync(ps, 0o755);
+    return T.runCommand('.\\build.bat', { shell: 'powershell', cwd: TMP, timeoutMs: ATTESA });
   });
+  rmSync(ps, { force: true });
+  assert.equal(out.stdout, 'variabile: undefined', out.stderr);
+});
+
+test('su Windows vero uno script trova il suo compagno, con PowerShell e con cmd, anche accanto a un nome da cercare', { skip: process.platform !== 'win32' && 'le shell di Windows' }, () => senzaLaVariabile(async () => {
+  const cwd = progetto('\r\n', '@echo ');
+  writeFileSync(join(cwd, 'whoami.bat'), '@echo ARCHIVIO\r\n');
+  writeFileSync(join(cwd, 'programma-assente.bat'), '@echo ARCHIVIO\r\n');
+  const lancia = (comando, shell) => T.runCommand(comando, { shell, cwd, trackCwd: true, timeoutMs: ATTESA });
+  for (const [comando, shell] of [['.\\build.bat', 'powershell'], ['.\\build.bat', 'cmd'], ['cmd /c "whoami && .\\build.bat"', 'cmd'],
+    ['.\\build.bat && whoami', 'cmd'], ['.\\build.bat || programma-assente', 'cmd']]) {
+    const out = await lancia(comando, shell);
+    assert.equal(out.code, 0, `${shell} ${comando}: ${out.stderr}`);
+    assert.match(out.stdout, /impostazioni lette/, `${shell} ${comando}`);
+    assert.doesNotMatch(out.stdout, /ARCHIVIO/, `${shell} ${comando}`);
+  }
+  for (const comando of ['programma-assente', '.\\build.bat && programma-assente']) {
+    const out = await lancia(comando, 'cmd');
+    assert.notEqual(out.code, 0, comando);
+    assert.doesNotMatch(out.stdout, /ARCHIVIO/, comando);
+  }
 }));
 
 // Senza saperlo il modello scrive `gradlew build` come si fa in cmd: l'utente conferma, fallisce, e conferma di nuovo.
