@@ -577,7 +577,7 @@ function pezziOscurati(pezzi, campo, campoDa, sopra = '') {
     for (const [x, y] of uniti) { v += pezzo.slice(i, x) + SEGNAPOSTO; i = y; }
     return v + pezzo.slice(i);
   });
-  return { pezzi: out, valori };
+  return { pezzi: out, valori, base };
 }
 
 // Il dizionario di Filo dice quali parole di una frase sulla password sono aggettivi o participi (#2695.6): una parola
