@@ -54,8 +54,8 @@
   //              da qui se la riga d'uso va scritta;
   //   keyFallback { status } se il ripiego è avvenuto, altrimenti null.
   // Se anche la riserva rifiuta, l'errore che risale è il SUO (con la
-  // personale un 402 sono i crediti finiti), e il rifiuto della chiave
-  // propria resta comunque registrato: la pagina Crediti lo mostra.
+  // personale un 402 è il limite della settimana), e il rifiuto della chiave
+  // propria resta comunque registrato: la pagina dell'uso lo mostra.
   // La prova di una chiave non ripiega (SN_WALLET_MAIN.senzaRipiego).
   // `makeInit(chiave, { own })` riceve anche se quella chiave è la propria: con l'interruttore della chiave propria
   // (#962) il corpo cambia lista di esclusione, e il ripiego sui crediti riparte con l'intera. `ripiegoAmmesso`, se
