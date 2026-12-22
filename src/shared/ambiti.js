@@ -136,7 +136,7 @@
   function approvatoNormale(v) {
     if (!v || typeof v !== 'object' || !Array.isArray(v.operazioni)) return null;
     const puo = v.operazioni.filter((n) => typeof n === 'string' && ha(OPERAZIONI, n));
-    if (!puo.length || rompeTriade(puo, false)) return null;
+    if (!puo.length || rompeTriade(puo, false) || senzaAmbiente(puo)) return null;
     return Object.freeze({ puo: Object.freeze(puo), nonPuo: typeof v.nonPuo === 'string' ? v.nonPuo : '', attivo: true, soloPuliti: false, approvato: true });
   }
 
