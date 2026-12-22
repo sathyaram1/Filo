@@ -3,6 +3,7 @@
 
 require('../../../shared/feedbackThread.js');
 const Disco = require('../../shim/storage');
+const CHIAVI_RITIRATE = require('../chiaviRitirate');
 
 const ANNUNCIATE_KEY = 'segnalazioniAnnunciate';
 
