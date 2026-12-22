@@ -458,6 +458,7 @@ function rimettiNellaCasella(tornati) {
   const testi = tornati.map((c) => (c === conCitate ? Rispondi.rimetti(c.citata, c.scritto) : String(c.scritto || '').trim())).filter(Boolean);
   const bozza = inputEl.value.trim() ? [inputEl.value] : [];
   inputEl.value = [...testi, ...bozza].join('\n');
+  if (Gettoni) Gettoni.riporta(tornati.flatMap((c) => c.schede || []));
   if (tornati.some((c) => c.incollato)) { testoDaFuori = true; ricordaDaFuori(inputEl.value); }
   if (tornati.some((c) => c.daModello)) testoDelModello = true;
   // Gli allegati della bozza, come il suo testo, vanno dopo quelli che tornano.
