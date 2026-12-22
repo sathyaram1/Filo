@@ -72,7 +72,9 @@ export function gestioneGrande(n, file) {
   const cifra = sigillatore(pub);
   const docs = documenti(n, cifra);
   const f = fusioni(n);
-  writeFileSync(file, JSON.stringify({ docs, fusioni: f }));
+  // Le schede della bacheca nascono dal chiaro: con la bacheca vuota la sincronizzazione ne pubblicherebbe migliaia.
+  const chiari = documenti(n, (x) => x).map((d) => ({ ...d, status: d.status.trim(), pipeline: JSON.parse(d.pipeline) }));
+  writeFileSync(file, JSON.stringify({ docs, fusioni: f, chiari }));
   return { file, priv, cifra, docs, fusioni: f };
 }
 
