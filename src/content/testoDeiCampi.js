@@ -177,7 +177,7 @@
       try {
         const w = document.createTreeWalker(su, NodeFilter.SHOW_TEXT);
         w.currentNode = ref;
-        for (let t = w.previousNode(), giri = 0; t && giri < 500 && lettere < R.CONTESTO_LETTERE; t = w.previousNode(), giri++) {
+        for (let t = w.previousNode(), giri = 0; t && giri < nodi && lettere < tetto; t = w.previousNode(), giri++) {
           const p = t.parentElement;
           const s = String(t.nodeValue || '').replace(/\s+/g, ' ').trim();
           if (!s || !p || p.isContentEditable || p.closest(NON_CONTESTO)) continue;
