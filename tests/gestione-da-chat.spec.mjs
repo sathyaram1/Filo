@@ -108,14 +108,7 @@ test('«alza il tetto elargibile a 15»: il riquadro dice adesso e dopo, il sì 
   const gestione = await openTab(`${GESTIONE}#utenti`);
   await expect(gestione.locator('#knob-limiteSettimanaleUsd')).toHaveValue('11', { timeout: 15_000 });
   await shell.locator('.tab').first().click();
-  await modelloFinto(app, [
-    imposta('tetto elargibile', '15 dollari', 'g1'),
-    { text: 'Va bene, resta com\'è.' },
-    imposta('limiteSettimanaleUsd', 15, 'g2'),
-    { text: 'Ho portato il limite settimanale a 15 $.' },
-    { toolCalls: [{ id: 'u1', name: 'filo', arguments: '{"azione":"annulla"}' }] },
-    { text: 'Rimesso a 11 $.' },
-  ]);
+  await modelloFinto(app, [imposta('tetto elargibile', '15 dollari', 'g1'), { text: 'Va bene, resta com\'è.' }]);
 
   const t0 = Date.now();
   await chiedi(page, 'alza il tetto elargibile a 15 dollari');
