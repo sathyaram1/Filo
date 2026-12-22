@@ -168,7 +168,16 @@
   const ENCLITICHE = '(?:mi|ti|ci|vi|si|lo|la|li|le|ne|gli|glie(?:lo|la|li|le|ne)|me(?:lo|la|li|le|ne)|te(?:lo|la|li|le|ne)|ce(?:lo|la|li|le|ne))?';
   // Niente «sì», «no» né «si»: un «si passa» impersonale non è un comando.
   const RIEMPITIVI = '(?:(?:ok|okay|dai|allora|ora|adesso|poi|e|ma|ecco|filo|bene|perfetto|grazie|ciao|scusa|ehi|hey|per favore|perfavore|per piacere|ti prego|subito|anche|invece|pure|mi|ci|me lo|me la|ce lo|ce la)\\s+)*';
-  const COMANDO_RE = new RegExp(`^${RIEMPITIVI}(?:${VERBI_DI_COMANDO.join('|')})${ENCLITICHE}(?![a-z])`);
+  const VERBO_DI_COMANDO = `(?:${VERBI_DI_COMANDO.join('|')})${ENCLITICHE}(?![a-z])`;
+  const COMANDO_RE = new RegExp(`^${RIEMPITIVI}${VERBO_DI_COMANDO}`);
+  // La cortesia attorno a una richiesta («…, se è possibile», «se puoi ingrandisci…», «…, sai farlo?») non è una domanda.
+  // «Controlla se è possibile» invece lo chiede davvero.
+  const POTENDO = '(?:(?:ti|ci) )?(?:(?:(?:e|sarebbe|fosse) )?possibile|si puo|si potesse|puoi|potresti|riesci|(?:lo |la )?sai)';
+  const FARLO = '(?: (?:di|a))?(?: far(?:e|mi|l[aoie]|mel[aoie]|cel[aoie]))?(?: (?:tu|per favore|perfavore|per piacere|grazie|subito))*';
+  const CHI_LO_CHIEDE = '(?:vedi|vedere|guarda|guardare|controlla|controllare|verifica|verificare|dimmi|dirmi|dici|sapere|sai|so|capire|chiedo|chiedevo|chiedere|scopri|scoprire)';
+  const CORTESIA_RE = new RegExp(
+    `(?<!\\b${CHI_LO_CHIEDE}\\s+)\\bse (?:${POTENDO}|c'?e (?:un |qualche )?(?:modo|maniera|verso))${FARLO}(?=\\s*(?:$|[,;:.!?\\n)])|\\s+${VERBO_DI_COMANDO})`
+    + `|(?<=[,;:.!?\\n]\\s*)(?:(?:e|ma) )?${POTENDO}${FARLO}(?=\\s*(?:$|\\?))`, 'g');
   // Un infinito di fare, non di dire o di capire: chi chiede di spiegare vuole parole, non un'azione.
   const INFINITO_DI_FARE = '(?!(?:dir|spiegar|raccontar|descriver|chiarir|capir|saper|conoscer|pensar|parlar|discuter|rifletter|ragionar|creder|esser|aver)[a-z]*(?![a-z]))'
     + '[a-z]{2,}(?:are|ere|ire|rre|(?:ar|er|ir|ur|or|ar)(?:mi|ti|ci|vi|lo|la|li|le|ne|gli|melo|mela|meli|mele|celo|cela|glielo|gliela))(?![a-z])';
