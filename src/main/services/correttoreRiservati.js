@@ -118,7 +118,7 @@ const ARTICOLO_PRIMA = /(?:^|[\s'’])(?:la|mia|tua|sua|nostra|vostra|questa|nuo
 // Le parole che chiudono la frase dopo il valore: l'elenco della lettura degli indirizzi (urlExfil.js).
 const IN_CODA = { test: (w) => (globalThis.SN_URL_EXFIL || (require('../../shared/urlExfil.js'), globalThis.SN_URL_EXFIL)).IN_CODA.test(w) };
 // Gli avverbi di modo e di tempo che chiudono la frase: «va reimpostata subito».
-const DI_MODO = /^(?:subito|presto|tardi|spesso|insieme|davvero|ormai|appena|ovunque|dappertutto|soon|later|immediately|together|anymore|anyway|everywhere|anywhere|\p{L}{4,}mente|\p{L}{4,}ly)$/u;
+const DI_MODO = /^(?:subito|presto|tardi|spesso|insieme|davvero|ormai|appena|ovunque|dappertutto|soon|later|immediately|together|anymore|anyway|everywhere|anywhere|anyone|everyone|nobody|nessuno|qual[ei]|which|\p{L}{4,}mente|\p{L}{4,}ly)$/u;
 // La fila del valore dopo l'annuncio finisce a una congiunzione o a una subordinata: «è gattonero e poi entra». Lo stesso
 // elenco chiude il valore nella risposta (riservatiNelTesto.js).
 const FERMA = { test: (w) => RT().FERMA.test(w) };
