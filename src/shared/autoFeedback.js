@@ -417,33 +417,40 @@
 
   // L'utente dice che una funzione non gli va, e Filo gli risponde solo a parole. Vale anche per una funzione che ha il suo
   // strumento: qui non manca lo strumento, è la funzione che non va.
-  // La funzione la dicono le parole dell'utente, mai quelle della risposta, che per aiutarlo ne nomina altre: se dalle sue
-  // non si riconosce, la segnalazione porta la sua frase e nessun nome.
-  const PAROLE_DEL_GUASTO = new Set(stems('possibile funziona funzioni funzionano sempre ancora rotto rotta rotti rotte guasto guasta niente proprio affatto nuovo'));
-  function funzioneNominata(user, capabilities) {
-    const id = matchCapabilityByWords(user, '', capabilities);
-    if (id) return id;
-    // Una parola sola identifica solo se è di una voce sola («zoom»).
-    const nominate = new Set();
-    for (const s of stems(user)) {
-      if (PAROLE_DEL_GUASTO.has(s)) continue;
-      const voci = capabilities.filter((c) => stems(`${c.title || ''} ${String(c.id).replace(/-/g, ' ')}`).includes(s));
-      if (voci.length === 1) nominate.add(voci[0].id);
-    }
-    return nominate.size === 1 ? [...nominate][0] : null;
-  }
-  // «La lavatrice non funziona» non riguarda Filo: di quello che non va deve parlare il manifesto.
-  function parlaDiFilo(user, capabilities) {
-    const manifesto = normalize(capabilities.map((c) => `${c.title} ${c.id} ${c.desc} ${c.invoke}`).join(' ')).replace(/[^a-zà-ÿ0-9]+/g, ' ');
-    return /\bfilo\b/i.test(user) || stems(user).some((s) => !PAROLE_DEL_GUASTO.has(s) && ` ${manifesto}`.includes(` ${s}`));
+  // La funzione la dicono le parole dell'utente, mai quelle della risposta, che per aiutarlo ne nomina altre. Il nome si
+  // scrive solo quando è uno solo e certo: altrimenti la segnalazione porta la frase dell'utente e nessun nome.
+  const PAROLE_GENERICHE = /^(?:funzion[ei]|pulsant[ei]|botton[ei]|sempre|ancora|proprio|questo)$/;
+  const NON_DI_FILO_RE = /\b(?:mi[oae]|miei|nostr[oaie]|su[oae]|suoi|quest[oaie]|quest'|quel|quell[oaie]|quell'|quei|quegli)(?![a-z])/;
+  const paroleDi = (s) => normalizzaDomanda(s).split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 4 && !TITLE_STOPWORDS.has(w) && !PAROLE_GENERICHE.test(w));
+  const inizioComune = (a, b) => { let n = 0; while (n < a.length && a[n] === b[n]) n += 1; return n; };
+  // Singolare e plurale; sotto le cinque lettere «code» e «coda» sono parole diverse.
+  const stessaParola = (a, b) => a === b || (Math.min(a.length, b.length) >= 5 && inizioComune(a, b) >= Math.max(a.length, b.length) - 1);
+  // Torna { cap }, con cap null se la cosa è di Filo ma non si sa quale voce sia; null se non è di Filo («la lavatrice»).
+  function funzioneNominata(cosa, capabilities) {
+    if (/^(?:ma |e |pero )*filo$/.test(cosa)) return { cap: null };
+    const parole = paroleDi(cosa);
+    if (!parole.length || NON_DI_FILO_RE.test(cosa)) return null;
+    const voci = capabilities.map((cap) => {
+      const titolo = paroleDi(cap.title || '');
+      const id = paroleDi(cap.id);
+      return { cap, tutte: [...titolo, ...id], testa: [...titolo.slice(0, 1), ...id] };
+    });
+    // Una parola sola nomina la voce che ne porta il nome, non quella che la cita: «il mouse» non è l'anteprima delle schede.
+    const certe = voci.filter((v) => parole.every((p) => (parole.length > 1 ? v.tutte : v.testa).some((w) => stessaParola(p, w))));
+    if (certe.length) return { cap: certe.length === 1 ? certe[0].cap : null };
+    // «La traduzione» è di chi traduce: basta a dire che è di Filo, non quale voce sia.
+    const vicina = voci.some((v) => v.testa.some((w) => stessaParola(parole[0], w) || inizioComune(parole[0], w) >= 5));
+    return vicina ? { cap: null } : null;
   }
 
-  function guastoDettoDallUtente(user, replyNorm, actions, capabilities) {
+  function guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities) {
     if (!Array.isArray(capabilities) || (Array.isArray(actions) && actions.length)) return null;
     if (![...MANUAL_HOWTO_PHRASES, ...NOT_CAPABLE_PHRASES, ...COMPLAINT_PHRASES].some((p) => replyNorm.includes(p))) return null;
-    if (!parlaDiFilo(user, capabilities)) return null;
-    const id = funzioneNominata(user, capabilities);
-    const cap = id ? voceDi(id, capabilities) : null;
+    const cosa = cosaNonVa(user, reply);
+    const nominata = cosa && funzioneNominata(cosa, capabilities);
+    if (!nominata) return null;
+    const { cap } = nominata;
     if (!cap) {
       return {
         kind: 'complaint',
