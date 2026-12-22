@@ -141,7 +141,7 @@ Il vecchio registro d'uso, una riga per ogni chiamata ai modelli con pseudonimo,
 
 Lo pseudonimo è stabile, lo stesso per sempre per la stessa installazione. Non contiene il tuo nome, la tua email o il tuo account Google, e da lì non si risale a loro.
 
-Per i crediti non serve il login: l'identità è quella dell'installazione, un account anonimo che Filo crea da solo. Se poi fai il login con Google, Filo collega l'account a quella stessa identità, così crediti e chiave restano tuoi; se il tuo account Google è già legato a un altro computer, le due identità restano separate.
+Per il posto non serve il login: l'identità è quella dell'installazione, un account anonimo che Filo crea da solo. Se poi fai il login con Google, Filo collega l'account a quella stessa identità, così posto e chiave restano tuoi; se il tuo account Google è già legato a un altro computer, le due identità restano separate.
 
 **Con il login Google c'è un secondo documento.** Viene da un vecchio conteggio dei crediti, ancora acceso: è legato al tuo account Google e Filo lo aggiorna sul server a ogni chiamata ai modelli e quando apri la pagina Crediti. Dentro ci sono la tua email e il tuo nome, il saldo di quel conteggio, quante chiamate e quanti crediti per ogni funzione (chat, traduzione, correttore...), il costo in euro e quali tue segnalazioni sono state premiate. Il testo delle richieste non c'è. Si aggiorna anche se usi una tua chiave OpenRouter. Lo leggiamo solo tu e io; senza login non esiste. È un punto debole, e lo trovi in fondo.
 
