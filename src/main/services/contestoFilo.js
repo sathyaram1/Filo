@@ -462,8 +462,24 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   if (conPagine(candidati)) {
     try { pagina = await pagineCheCiSono(incognito); } catch (_) { pagina = () => false; }
   }
-  const vivi = { chat: (id) => ci.has(id), pagina };
+  const cancellati = await ricordiCancellati();
+  const CA = globalThis.SN_CHAT_ARCHIVE;
+  // Le stesse azioni si guardano più volte per richiesta: una memoria riletta è lunga, e si ripulisce una volta sola.
+  const ripulite = new Map();
+  const ricordi = !cancellati.length ? null : (a) => {
+    if (!ripulite.has(a)) ripulite.set(a, CA.senzaRicordi(a, cancellati));
+    return ripulite.get(a);
+  };
+  const vivi = { chat: (id) => ci.has(id), pagina, ricordi };
   const senzaTolti = (azioni) => FC().senzaCancellati(azioni, vivi);
+  // Il ragionamento non si riscrive (i fornitori lo firmano): se nomina una riga cancellata esce intero.
+  const nominati = new Map();
+  const nominaCancellati = (rd) => {
+    if (!cancellati.length || !Array.isArray(rd) || !rd.length) return false;
+    if (!nominati.has(rd)) nominati.set(rd, CA.nominaMemoria(rd, cancellati));
+    return nominati.get(rd);
+  };
+  const pensieriPuliti = (messaggi) => !cancellati.length || !(messaggi || []).some((x) => x && nominaCancellati(x.reasoning_details));
   // Dal taglio dei giorni, non dall'inizio scelto del tratto: le cose successe prima del suo primo messaggio sono sue.
   const daEventi = new Date(FC().taglio(ora, tetti.giorni)).toISOString();
   const eventi = await eventiDa(daEventi, incognito, { pagine: visiteAlModello });
