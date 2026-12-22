@@ -937,9 +937,10 @@ test('tasto destro sull\'avviso: il menu di Filo sta sopra e porta alla segnalaz
     .filter((t) => t._richiestaCasa).length)).toBe(0);
 });
 
-// #3069.1: l'aeroplanino dell'avviso segue la regola di Condividi delle pagine (qui, senza riquadro del sistema, la
-// copia detta); la riga del nome segue il puntatore vero, non un passaggio finto.
-test('aeroplanino sull\'avviso: l\'indirizzo va negli appunti e la finestra lo dice; la riga del nome lascia l\'icona col puntatore', async ({ app, shell }) => {
+// #3069.2: «Copia l'indirizzo» copia anche su Mac, dove Condividi apre il riquadro del sistema. #3069.1: la riga del
+// nome segue il puntatore vero, non un passaggio finto.
+test('su Mac «Copia l\'indirizzo» dell\'avviso copia e la finestra lo dice; la riga del nome lascia l\'icona col puntatore', async ({ app, shell }) => {
+  const riquadri = await condividiComeSuMac(app);
   await serviInCaricamento(app, { 'conto-copia.com/login': MODULO }, { gsbListed: true });
   await apriSenzaAspettare(app, shell, 'https://conto-copia.com/login');
   const avviso = await vistaAvviso(app);
