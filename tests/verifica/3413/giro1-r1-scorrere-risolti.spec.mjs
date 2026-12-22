@@ -53,7 +53,7 @@ test('r1 scorrere Risolti da cima a fondo non cambia l\'altezza della lista', as
     }
     return [alto, el.scrollHeight];
   });
-  console.log(`[r2] lista alta ${prima} px prima, ${dopo} px dopo`);
+  console.log(`[r1] lista alta ${prima} px prima, ${dopo} px dopo`);
   expect(Math.abs(dopo - prima), `lista alta ${prima} poi ${dopo}`).toBeLessThan(dopo * 0.02);
 });
 
