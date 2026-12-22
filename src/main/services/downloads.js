@@ -1095,7 +1095,11 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   liveItems.set(id, item);
   persist();
   broadcast('start', rec);
-  if (chiesto) chiesto.risolvi({ avviato: true, id, nome: rec.filename, ...(attesaExe ? { domanda: 'programma' } : perPiuFile ? { domanda: 'piu_file' } : {}) });
+  if (chiesto) {
+    const dati = { id, nome: rec.filename };
+    if (attesaExe || perPiuFile) chiesto.risolvi({ avviato: true, ...dati, domanda: attesaExe ? 'programma' : 'piu_file' });
+    else rispondiAllaChat(chiesto, item, dati);
+  }
   if (attesaExe) chiediNellaFinestra(webContents, rec);
   else if (perPiuFile) chiediPiuFile(webContents, rec);
   // #412 — chiudi la scheda "vuota" aperta apposta da un link Scarica
