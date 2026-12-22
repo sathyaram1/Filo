@@ -21,7 +21,7 @@
   const CURL = {
     lunghe: new Map([
       ...per('file', 'output output-dir cookie-jar dump-header trace trace-ascii stderr libcurl cacert capath cert key crlfile pubkey config '
-        + 'netrc-file etag-save etag-compare hsts alt-svc random-file egd-file unix-socket abstract-unix-socket proxy-cacert proxy-capath '
+        + 'netrc-file etag-save hsts alt-svc random-file egd-file unix-socket abstract-unix-socket proxy-cacert proxy-capath '
         + 'proxy-cert proxy-key proxy-crlfile knownhosts'),
       ...per('sito', 'url proxy preproxy proxy1.0 socks4 socks4a socks5 socks5-hostname doh-url dns-servers resolve connect-to ipfs-gateway'),
       ...per('testo', 'header user-agent referer cookie user data data-ascii data-binary data-raw data-urlencode json form form-string '
