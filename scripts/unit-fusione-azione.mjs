@@ -25,9 +25,12 @@ export function modoUnit(v) {
   return v === 'tutti' ? 'tutti' : 'toccati';
 }
 
-/** --root <cartella> --ramo <sha> --main <sha> [--parte <nome> --unit <modo>] | --unisci <nomi> --ramo --main. PURA. */
+/**
+ * --root <cartella> --ramo <sha> --main <sha> [--parte <nome> --unit <modo> --contenuto <modo>] | --unisci <nomi> --ramo
+ * --main. `--contenuto`: cosa prova la parte su un ramo con main già dentro; `spento` o assente, niente. PURA.
+ */
 export function leggiArgomenti(argv) {
-  const out = { root: '', ramo: '', main: '', parte: '', unit: 'tutti', unisci: [], errori: [] };
+  const out = { root: '', ramo: '', main: '', parte: '', unit: 'tutti', contenuto: 'spento', unisci: [], errori: [] };
   const a = Array.isArray(argv) ? argv : [];
   for (let i = 0; i < a.length; i++) {
     const k = String(a[i]);
