@@ -141,7 +141,7 @@ function assegnatoNudo(riga, valore) {
   if (assegnato.size > 200) assegnato.clear();
   if (!assegnato.has(valore)) assegnato.set(valore, new RegExp(`(?:pass(?:word|wd|phrase|code)?|pwd|psw|pw)\\s*[:=]\\s*(${esc(valore)})(?![\\p{L}\\p{N}_$.(\\[?]|\\s*[(?])`, 'iu'));
   const m = assegnato.get(valore).exec(riga);
-  return !!m && !NON_ASSEGNATO.test(m[1]) && !PAROLA_DI_CODICE.test(m[1]);
+  return !!m && !/[.(]/.test(m[1]) && !NON_ASSEGNATO.test(m[1]) && !PAROLA_DI_CODICE.test(m[1]);
 }
 const UN_IDENTIFICATORE = (v) => /^[\p{L}_$][\p{L}\p{N}_$.]*\(?$/u.test(v) && !(/\p{L}/u.test(v) && /\d/.test(v));
 // Il nome con davanti un altro nome e «delle» è un argomento, non una password: «il gestore delle password è Bitwarden».
