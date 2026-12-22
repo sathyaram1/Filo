@@ -227,7 +227,7 @@
   // poter far passare per aperto un modello che non lo è.
   function isOpenWeightsModelId(modelId) {
     const raw = String(modelId == null ? '' : modelId).toLowerCase().trim();
-    if (!raw) return false;
+    if (!raw || narrowModelRule(raw)) return false;
     if (apertoPerCatalogo(raw)) return true;
     const name = raw.split('/').pop();
     // Il nome può portare la versione attaccata alla famiglia: conta ciò che segue la
