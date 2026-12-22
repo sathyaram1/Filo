@@ -785,7 +785,10 @@ export function creaMotore(dep, opzioni = {}) {
         : 'regole cambiate: npm run regole:pubblica dal checkout principale su main, a Filo chiuso');
     }
     await apriDerivati(p);
-    if (!opz.tieniWorktree) await pulisci(p);
+    // Le domande non aperte stanno solo nel registro del worktree: resta finché non partono, o togli le riprova.
+    const mancate = await apriDomandeDi(dep, p, { salva });
+    if (mancate) p.avvisi.push(`worktree ${wt} lasciato: ${mancate === 1 ? 'una domanda per l’owner non si è aperta' : `${mancate} domande per l’owner non si sono aperte`}`);
+    else if (!opz.tieniWorktree) await pulisci(p);
     p.fase = 'fuso';
     p.fermo = null;
     p.risposta = '';
