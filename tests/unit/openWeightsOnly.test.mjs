@@ -171,7 +171,7 @@ test('i modelli stretti ammessi dalla politica si comprano dal produttore: l\'in
     assert.equal(C.isProviderExcluded(produttore, base), false, `${produttore}: a interruttore spento il produttore è ammesso`);
     assert.equal(C.isProviderExcluded(produttore, C.effectiveExcludedProviders(base, true)), true, produttore);
     // Anche con la chiave propria aperta a tutti i produttori (#3273).
-    assert.equal(C.isProviderExcluded(produttore, C.ownKeyExcludedProviders(base, true)), true, `${produttore}, chiave propria`);
+    assert.equal(C.isProviderExcluded(produttore, C.ownKeyExcludedProviders({ ownKeyAllProviders: true, apiKeys: { openrouter: 'k' } }, true)), true, `${produttore}, chiave propria`);
   }
 });
 
