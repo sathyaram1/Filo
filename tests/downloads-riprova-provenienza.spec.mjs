@@ -140,8 +140,9 @@ test('«Riprova» su un «Salva immagine come…» caduto a metà rifà la stess
       res.end('<!doctype html><html><body style="padding:40px"><img id="pic" src="/foto-protetta.png" width="64" height="64"></body></html>');
       return;
     }
+    if (u.pathname !== '/foto-protetta.png') { res.writeHead(404); res.end(); return; }
     const ref = String(req.headers.referer || '');
-    const perMostrarla = req.headers['sec-fetch-dest'] === 'image';
+    const perMostrarla =req.headers['sec-fetch-dest'] === 'image';
     if (!perMostrarla) (riprovando ? dopo : prima).push(ref);
     if (!ref.startsWith(srv.base)) { res.writeHead(403, { 'Content-Type': 'text/plain' }); res.end('hotlink'); return; }
     // Il primo salvataggio cade a metà, dopo le intestazioni: la riga nasce e resta «non riuscita».
