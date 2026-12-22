@@ -200,7 +200,7 @@ test('arrivati i crediti, l’accoglienza parte sulla home già aperta', async (
   await stubProviders(app);
   await app.evaluate(async () => {
     await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: 'k-test' } });
-    globalThis.SN_BROADCAST_FILO({ type: globalThis.SN_MSG.MSG.CREDITS_CHANGED });
+    globalThis.SN_BROADCAST_FILO({ type: globalThis.SN_MSG.MSG.USO_CAMBIATO });
   });
 
   await expect(page.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 20_000 });
