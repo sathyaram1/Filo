@@ -1423,7 +1423,7 @@
     TOGLI_CHAT: {
       costo: (a) => (a && a.per_sempre === true ? 4 : 1),
       campo: null,
-      dove: (a) => (a && a.per_sempre === true ? `Una conversazione l'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «${perCancellare(a).voce}»; una nascosta, dalle conversazioni nascoste del campo «Cerca nel filo».` : ''),
+      dove: (a) => (a && a.per_sempre === true ? `Una conversazione l'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «${perCancellare(a).voce}»; una nascosta, dal tasto «Cerca nel filo» fra le app a destra: tasto destro sul campo della ricerca, «Mostra le conversazioni nascoste».` : ''),
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         const quale = a && a._corrente ? 'questa conversazione' : 'la conversazione';
