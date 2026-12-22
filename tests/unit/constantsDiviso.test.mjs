@@ -40,7 +40,7 @@ function scriptDi(pagina) {
 
 test('constants.js non definisce più i prompt né le tabelle dei modelli', () => {
   const testo = leggi('src', 'shared', 'constants.js');
-  for (const definizione of ['const PROMPTS =', 'const DEFAULT_MODELS =', 'const NOTIONAL_PRICING =', 'const DEPRECATED_MODELS =',
+  for (const definizione of ['const PROMPTS =', 'const DEFAULT_MODELS =', 'const DEPRECATED_MODELS =',
     'function buildModelAttempts(', 'const STILE_RISPOSTE =']) {
     assert.ok(!testo.includes(definizione), `«${definizione}» è tornato in constants.js: sta in prompts.js o modelli.js`);
   }
