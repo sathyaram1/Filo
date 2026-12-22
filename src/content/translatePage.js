@@ -773,6 +773,7 @@
   function guardaEntrati(muts) {
     if (!muts.length) return;
     revealedDirty = true;
+    for (const m of muts) if (m.addedNodes.length) dimenticaSeRiscritto(m.target);
     for (const m of muts) {
       for (const n of m.addedNodes) {
         // Già segnato: resta da sapere solo se dell'altro è comparso a un tocco dell'utente.
