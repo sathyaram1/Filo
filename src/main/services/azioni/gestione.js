@@ -57,7 +57,7 @@ async function prepara(action, { perEsecuzione }) {
     prima: G().dillo(voce, ora.valore),
     dopo: G().dillo(voce, nuovo.valore),
     // Un testo libero sta nel suo riquadro sotto, intero: si conferma quello.
-    libero: voce.tipo === 'testo' || voce.tipo === 'elenco',
+    libero: G().libera(voce),
     aiuto: voce.aiuto || '',
     nota: voce.nota || '',
     allenta: G().allenta(voce, nuovo.valore),
