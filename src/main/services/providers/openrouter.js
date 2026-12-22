@@ -105,7 +105,7 @@
       if (W.isKeyRefusal(res.status, detail)) {
         try { alt = await K.alternativeKeyFor(apiKey); } catch (_) { alt = null; }
       }
-      if (alt && alt.key && !(await ammessoCoiCrediti(model, providerRouting))) {
+      if (alt && alt.key && !(await ammessoDallaPolitica(model, providerRouting))) {
         try { await K.noteOwnKeyRefusal({ status: res.status, detail, served: false }); } catch (_) {}
         contaRipiego(res.status, 'non_ammesso');
         throw erroreCrediti(model, { chiaveRifiutata: res.status });
