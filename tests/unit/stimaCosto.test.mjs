@@ -1,5 +1,5 @@
 // #819 — accanto a ogni modello quanto costa un uso tipico della funzione, dal listino di OpenRouter e dai token medi
-// dell'utente; un avviso se costa più di N volte il predefinito, solo coi crediti di Filo. Senza listino niente cifre.
+// dell'utente; un avviso se costa più di N volte il predefinito, solo quando paga Filo. Senza listino niente cifre.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
