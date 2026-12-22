@@ -48,7 +48,7 @@ for (const [frase, valore] of R1) {
   });
 }
 for (const frase of ['| Password: gattonero | sì |', '| Password: gattonero | 12 |']) {
-  test(`r1 «${frase}»: gattonero non arriva ai modelli`, () => {
+  test(`«${frase}»: gattonero non arriva ai modelli`, () => {
     expect(P.oscura(frase)).not.toContain('gattonero');
   });
 }
