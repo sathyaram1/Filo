@@ -562,10 +562,11 @@ function sceltiDalRamo({ git, dir, mainSha, punta }) {
   return { file: unitToccati({ cambiati: d.out.split(/\r?\n/).filter(Boolean), tutti, leggi }) };
 }
 
-function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheContenuto = false, soloToccati = false }) {
+function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheContenuto = false, unit = 'tutti', unitContenuto = unit }) {
   // Con main già dentro, il risultato della fusione è il ramo stesso: si prova lui.
   const contenuto = git(['merge-base', '--is-ancestor', mainSha, punta]).ok;
   if (contenuto && !ancheContenuto) return { esito: 'main_contenuto', mainSha };
+  const soloToccati = (contenuto ? unitContenuto : unit) === 'toccati';
   // La base del ramo va detta: chi riprova un rosso «su main da solo» partendo da lì vede main di prima (#1580.1).
   const comune = contenuto ? null : git(['merge-base', mainSha, punta]);
   const baseRamo = comune && comune.ok ? String(comune.out || '').trim() : '';
