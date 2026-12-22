@@ -1692,7 +1692,7 @@
   // gattonero | sì |» la dice. Una regola sola col correttore (#2776).
   const VALORE_DI_REQUISITO = /^\s*(?:sì|si|no|yes|true|false|obbligatori[ao]|facoltativ[ao]|required|optional|[✓✔✗✘x-]|\d+(?:[ \t]*\p{L}{0,12})?)\s*$/iu;
   function requisitoDiTabella(riga, valore) {
-    if (!String(riga).includes('|') || !/^\p{L}+$/u.test(valore) || !DI_REQUISITO.test(valore)) return false;
+    if (!String(riga).includes('|') || !/^\p{L}+$/u.test(valore) || !global.SN_SPIEGA_PASSWORD.diRequisito(valore)) return false;
     const celle = String(riga).split('|');
     // Anche il requisito di più parole: «| Password: durata massima | 90 giorni |».
     const c = celle.findIndex((x) => new RegExp(`^\\s*[^:：|]{1,30}[:：]\\s*(?:\\p{L}+\\s+){0,2}${escRe(valore)}(?:\\s+\\p{L}+){0,2}\\s*$`, 'iu').test(x));
