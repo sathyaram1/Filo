@@ -743,7 +743,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   let fotografia = null;
   if (filo) {
     fotografia = ContestoFilo.fotografa({
-      incognito: incognitoTurno, sezioni: sezioniUtente, ancora: filo.ancora, durata: tettiChat && tettiChat.cache,
+      incognito: incognitoTurno, soloQuesta: memoriaNascosta, sezioni: sezioniUtente, ancora: filo.ancora, durata: tettiChat && tettiChat.cache,
       segna: !!filo.haDomanda && !internal,
     });
     // Una fotografia nuova toglie dai messaggi passati le sezioni cambiate di quella prima: ora le ha il CONTESTO.
