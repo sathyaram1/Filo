@@ -48,8 +48,7 @@ module.exports = function register(on, ctx) {
   on(MSG.FILO_CHAT_RIAGGANCIA, soloFilo(async (msg, sender) => {
     const wc = sender && sender.wc;
     if (!(msg && msg.reqId)) return { ok: true, ...(await TurniVivi.trova(wc, msg && msg.chatId)) };
-    const CE = globalThis.SN_CHAT_ERRORS;
-    return (await TurniVivi.riprendi(msg.reqId, wc)) || { ok: false, code: 'UNKNOWN', error: CE ? CE.sentence(null) : 'Qualcosa è andato storto. Riprova.' };
+    return (await TurniVivi.riprendi(msg.reqId, wc)) || { ok: false, code: 'UNKNOWN', error: 'Qualcosa è andato storto. Riprova.' };
   }));
   async function turnoDellaChat(msg, sender) {
     let fineLavoro = () => {};
