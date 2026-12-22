@@ -33,14 +33,14 @@ test('un turno con azione, seguito e conto; poi uno fermato; poi il turno dopo s
     expect(await app.evaluate(() => globalThis.__messaggi.length)).toBe(2);
     expect(testoDellaChiamata(await app.evaluate(() => globalThis.__messaggi[1]))).toContain('mentre lavoravi alla sua richiesta di prima');
 
-    await page.locator('#input').fill('metti anche quello del forno');
+    await page.locator('#input').fill('a che ora parte il treno?');
     await page.locator('#input').press('Enter');
     await expect.poll(() => app.evaluate(() => globalThis.__messaggi.length), { timeout: 15_000 }).toBe(4);
     await quadratoPronto(page);
     await page.locator('#stopBtn').click();
     await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 8_000 });
     // Fermato: l'azione successa davvero resta nella conversazione salvata.
-    await expect.poll(async () => (await chatCon(app, 'metti anche quello del forno')).at(-1), { timeout: 10_000 })
+    await expect.poll(async () => (await chatCon(app, 'a che ora parte il treno?')).at(-1), { timeout: 10_000 })
       .toMatchObject({ role: 'filo', azioni: ['CERCA_WEB'] });
     await expect(page.locator('.dash-thread')).not.toContainText('Non deve arrivare');
 
@@ -48,10 +48,10 @@ test('un turno con azione, seguito e conto; poi uno fermato; poi il turno dopo s
     await page.locator('#input').press('Enter');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Eccomi di nuovo.' })).toBeVisible({ timeout: 15_000 });
     const ultima = testoDellaChiamata(await app.evaluate(() => globalThis.__messaggi.at(-1)));
-    for (const pezzo of ['metti un timer di dieci minuti', 'e quanto fa il doppio di 1,879?', 'metti anche quello del forno', 'ci sei?']) expect(ultima).toContain(pezzo);
+    for (const pezzo of ['metti un timer di dieci minuti', 'e quanto fa il doppio di 1,879?', 'a che ora parte il treno?', 'ci sei?']) expect(ultima).toContain(pezzo);
     const salvata = await chatCon(app, 'ci sei?');
     expect(salvata.filter((m) => m.role === 'user').map((m) => m.text))
-      .toEqual(['metti un timer di dieci minuti', 'e quanto fa il doppio di 1,879?', 'metti anche quello del forno', 'ci sei?']);
+      .toEqual(['metti un timer di dieci minuti', 'e quanto fa il doppio di 1,879?', 'a che ora parte il treno?', 'ci sei?']);
     expect(salvata.at(-1).text).toBe('Eccomi di nuovo.');
   } finally {
     await ripristina(app);
