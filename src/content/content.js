@@ -370,7 +370,7 @@
     // Chi si ferma prima di rilasciare il mouse o il dito non cambia più la selezione: il rilascio, gesto vero, la
     // prepara (#1070); la pressione lunga del dito seleziona prima del rilascio.
     for (const tipo of ['mouseup', 'touchend']) {
-      document.addEventListener(tipo, (e) => { if (e.isTrusted) Spiega.programma(); }, true);
+      document.addEventListener(tipo, (e) => { if (e.isTrusted) Spiega.programma(e); }, true);
     }
     // #2084 — una scheda lasciata su un campo di testo del sito ci scrive titolo e indirizzo, anche dentro un riquadro
     // incorporato: lì la porta il main, su indicazione del frame di sopra (src/shared/schedaTrascinata.js).

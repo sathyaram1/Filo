@@ -14,7 +14,11 @@
 
   // Oltre, una spiegazione «in anticipo» non vale il costo: si calcola intera al tasto destro.
   const PREFETCH_MAX_CHARS = 2000;
-  const PAUSA_MS = 400;
+  // Quanto si aspetta prima di chiedere: rilasciato un trascinamento, o al terzo clic, la selezione è finita; dopo un
+  // doppio clic può arrivare il terzo; con la tastiera e col dito si ritocca. Misura: tests/unit/spiegaAttesa.test.mjs.
+  const ATTESE = { rilascio: 60, doppioClic: 250, altro: 400 };
+  // Il cambio di selezione di un rilascio arriva anche dopo di lui, e non deve allungare la sua attesa.
+  const CODA_RILASCIO_MS = 100;
   // Una giornata di lettura fitta sulla stessa pagina; oltre esce quella usata meno di recente.
   const TENUTE_MAX = 500;
   // Una scheda resta aperta per giorni, e una conversione segue il cambio del giorno.
@@ -78,9 +82,12 @@
 
   // ── la spiegazione in anticipo, alla selezione ─────────────────────────────
   let timer = null;
-  function programma() {
+  let rilascio = { alle: 0, attesa: 0 };
+  function programma(e) {
+    const ora = Date.now();
+    if (e?.type === 'mouseup') rilascio = { alle: ora, attesa: e.detail === 2 ? ATTESE.doppioClic : ATTESE.rilascio };
     clearTimeout(timer);
-    timer = setTimeout(anticipa, PAUSA_MS);
+    timer = setTimeout(anticipa, ora - rilascio.alle < CODA_RILASCIO_MS ? rilascio.attesa : ATTESE.altro);
   }
 
   // Parte solo dietro un gesto vero che seleziona (#1070): una selezione fatta da uno script spenderebbe i crediti dell'utente.
@@ -208,6 +215,6 @@
 
   global.SN_SPIEGA = {
     init: (d) => { deps = { ...deps, ...d }; },
-    programma, spiegazione, dimentica, parzialeDaMostrare, TENUTE_MAX,
+    programma, spiegazione, dimentica, parzialeDaMostrare, TENUTE_MAX, ATTESE,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
