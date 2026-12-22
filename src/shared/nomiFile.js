@@ -132,6 +132,8 @@
     if (/^[0-9a-f-]{8,}$/i.test(b)) return true;
     // «… (1)»: la copia che Windows numera quando lo stesso file arriva due volte.
     if (SCREENSHOT_ANDROID.test(b.replace(/ ?\(\d{1,3}\)$/, ''))) return true;
+    // Molti siti riscrivono gli spazi: «Adobe_Scan_1_mar_2026», «New-Text-Document».
+    b = b.replace(/[\s_-]+/g, ' ');
     const serie = SERIE.find((r) => r.test(b));
     if (serie) b = b.replace(serie, '');
     const pezzi = b.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
