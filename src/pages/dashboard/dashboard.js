@@ -920,9 +920,6 @@ chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type === MSG.TAB_IN_VISTA && msg.inVista) segnaHomeVista();
 });
 if (!ACCANTO) send({ type: MSG.TAB_IN_VISTA_GET }).then((r) => { if (!r || (r.inVista && !r.riserva)) segnaHomeVista(); }, () => segnaHomeVista());
-// Si scioglie quando questa home ha avuto risposta sull'allarme del conto: gli spec la aspettano prima di cambiare chi è owner.
-let fineAllarmeOwner = () => {};
-const allarmeOwnerChiesto = new Promise((ok) => { fineAllarmeOwner = ok; });
 
 // I popup dell'avvio si incatenano, mai sovrapposti: l'avviso dell'invito
 // arriva quando arriva (quattro secondi dopo l'avvio), e può cadere in mezzo
