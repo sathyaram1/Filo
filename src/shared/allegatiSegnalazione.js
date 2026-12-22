@@ -43,10 +43,12 @@
 
   // Le immagini e i file che l'utente ha mandato nella conversazione, nell'ordine. Le immagini si contano tutte
   // (anche quelle che il main non ha più in memoria), così il numero resta quello che vede il modello.
-  // `fotoDi(m)`: i data URL ancora in memoria di quel messaggio, o null.
+  // `fotoDi(m)`: i data URL ancora in memoria di quel messaggio, o null. `foto`: i percorsi delle immagini in memoria,
+  // coi numeri delle immagini del loro messaggio (senzaDoppioni).
   function inventario(messaggi, fotoDi) {
     const immagini = [];
     const file = [];
+    const foto = [];
     let n = 0;
     for (const m of Array.isArray(messaggi) ? messaggi : []) {
       if (!m || m.role !== 'user' || m.daModello) continue;
