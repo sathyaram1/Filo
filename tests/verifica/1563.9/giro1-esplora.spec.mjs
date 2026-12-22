@@ -8,7 +8,9 @@ const diario = (app) => app.evaluate(async () => {
     ore: [...messages[1].content.matchAll(/^\[(\d+)\] \[[^\]]*\] Utente: (.*)$/gm)].map((m) => ({ testo: `10:00 ${m[2]}`, righe: [Number(m[1])] })),
     memorie: [],
   });
-  const r = await C.compatta({ incognito: false, ora: Date.now() + 5 * 3600000, forza: true });
+  console.log('PRIMA', JSON.stringify(C.compattato(false)), JSON.stringify((await globalThis.SN_IL_FILO.chats({ incognito: false })).map((c) => [c.id, c.app, c.messages.map((m) => [m.role, m.ts, m.text])])));
+  let r = null;
+  for (let i = 0; i < 5 && !(r && r.fatto); i++) r = await C.compatta({ incognito: false, ora: Date.now() + 5 * 3600000, forza: true });
   console.log('ESITO', JSON.stringify({ ...r, errore: String(r.errore) }).slice(-1500), JSON.stringify((await C.righe(false)).ore));
   return (await C.righe(false)).ore.map((r) => ({ testo: r.testo, fonti: r.fonti }));
 });
