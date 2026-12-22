@@ -233,6 +233,8 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
       && (INTERCALARE.test(p[k - 1]) || (VERSO.test(p[k - 1]) && SIMILE.test(p[k - 2] || '')))) return false;
     for (let i = a + 1; i < k; i++) {
       if (!p[i] || DETERMINA.test(p[i]) || AVVERBIO().test(p[i])) continue;
+      // «non è micetto ma gattonero»: la correzione dopo il «non» è il valore.
+      if (i === k - 1 && /^(?:ma|bensì|but)$/u.test(p[i]) && inFondo(p, k) && p.slice(0, i).some((x) => NEGA.test(x))) return false;
       if (FERMA.test(p[i]) || VERSO.test(p[i]) || MODO.test(p[i]) || ALMENO.test(p[i])) return true;
     }
     return false;
