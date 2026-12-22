@@ -154,16 +154,19 @@
     return '';
   }
 
-  // Le voci oltre i tetti del riquadro «Invia feedback»: la frase col numero, '' se ci stanno. Chi manda sceglie cosa togliere.
-  function oltreIlimiti(voci) {
-    const L = limiti();
-    const buone = (Array.isArray(voci) ? voci : []).filter((v) => !problemaDi(v));
-    const im = buone.filter((v) => v.tipo === 'immagine').length;
-    const fi = buone.filter((v) => v.tipo === 'file').length;
+  // Le voci oltre i tetti del riquadro «Invia feedback»: la frase col numero, '' se ci stanno. Chi manda sceglie cosa
+  // togliere. Il conto è uno solo: lo chiedono il riquadro di conferma, con le voci tenute, e l'invio (oltreIlimiti).
+  function fraseDeiTetti(voci, L = limiti()) {
+    const quante = (tipo) => voci.filter((v) => v.tipo === tipo).length;
+    const im = quante('immagine');
+    const fi = quante('file');
     const frasi = [];
     if (im > L.immagini) frasi.push(`${im} immagini, ne partono al massimo ${L.immagini}: togline ${im - L.immagini}`);
     if (fi > L.file) frasi.push(`${fi} file, ne partono al massimo ${L.file}: togline ${fi - L.file}`);
     return frasi.join('; ');
+  }
+  function oltreIlimiti(voci) {
+    return fraseDeiTetti((Array.isArray(voci) ? voci : []).filter((v) => !problemaDi(v)));
   }
 
   // Il payload di SN_FEEDBACK.submit con gli allegati. Mai un taglio: una voce che non può partire o un tetto superato
