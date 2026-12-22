@@ -247,6 +247,7 @@ test('chi aggiorna da una versione coi crediti non si rivede annunciare le segna
     expect(chiavi).not.toContain('walletUsageQueue');
   } finally {
     await chiudiApp(app);
+    togliCartella(userData);
   }
 });
 
