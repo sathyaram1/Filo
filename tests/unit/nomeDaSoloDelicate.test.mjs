@@ -88,6 +88,18 @@ test('un file aperto dalla banca in una scheda nuova, servito da un altro domini
   assert.deepEqual(file, ['documento.txt']);
 });
 
+// #1829 — di un video che non si apre si sa solo quando è stato girato: il nome fatto di data è quello che si chiede al
+// modello, e il nome automatico lo dà come la chat. Senza una data («Video») resta com'è.
+test('un video che non si apre prende il nome dalla sua data anche in automatico', async () => {
+  const scatola = (tipo, corpo) => { const h = Buffer.alloc(8); h.writeUInt32BE(8 + corpo.length, 0); h.write(tipo, 4, 'latin1'); return Buffer.concat([h, corpo]); };
+  const mvhd = Buffer.alloc(100);
+  mvhd.writeUInt32BE(Date.UTC(2026, 2, 1, 12) / 1000 + 2082844800, 4);
+  const contenuto = Buffer.concat([scatola('ftyp', Buffer.from('qt  \0\0\0\0qt  ', 'latin1')), scatola('moov', scatola('mvhd', mvhd))]);
+  const video = { nome: 'IMG_4521.MOV', contenuto, url: 'https://foto.esempio.net/IMG_4521.MOV' };
+  assert.deepEqual((await scarica({ ...video, risposta: 'Video 1 marzo 2026' })).file, ['Video 1 marzo 2026.MOV']);
+  assert.deepEqual((await scarica({ ...video, risposta: 'Video' })).file, ['IMG_4521.MOV']);
+});
+
 test('un file scaricato dalla rete di casa non va al modello', async () => {
   const { chiamate } = await scarica({ nome: 'download.txt', contenuto: 'config', url: 'http://192.168.1.1/backup.txt', pagina: 'http://192.168.1.1/' });
   assert.equal(chiamate.length, 0);
