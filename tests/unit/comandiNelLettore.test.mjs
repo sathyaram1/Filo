@@ -9,6 +9,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { simula } from '../helpers/statoSistemaFinto.mjs';
+import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 
 const require = createRequire(import.meta.url);
 const SERVIZI = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'main', 'services');
