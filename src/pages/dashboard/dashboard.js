@@ -105,9 +105,11 @@ let impostazioniHome = null;
 let testoDaFuori = false;
 // #592.12 — nel campo c'è la richiesta di un suggerimento: all'Invio parte come testo del modello, mai come comando.
 let testoDelModello = false;
-// Svuotato e riportato con Annulla, il campo torna del modello: si tengono le impronte, non i testi.
-const richiesteDelModello = new Set();
-// #892.5 — svuotato e riportato con Annulla, un testo incollato lo resta: la regola è dell'Aiuto e della home insieme.
+// L'ultima richiesta messa da un suggerimento: quella dopo prende il suo posto (#1705.1).
+let richiestaMessa = '';
+// #892.5 — svuotato e riportato con Annulla, un testo incollato o di un suggerimento lo resta: la regola è dell'Aiuto e
+// della home insieme.
+const richiesteDelModello = self.SN_TESTO_DI_ALTRI.crea({ incolla: false });
 const testiDiAltri = self.SN_TESTO_DI_ALTRI.crea();
 const ricordaDaFuori = (s) => testiDiAltri.ricorda(s);
 // Il testo del Ctrl+V nativo: l'evento `input` che segue non lo porta con sé (#968).
