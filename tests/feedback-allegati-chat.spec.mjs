@@ -115,7 +115,7 @@ test('oltre le 5 immagini il riquadro dice quante togliere e l\'OK aspetta la sc
   await aspettaConfermaPronta(page);
   await scrollConfirmToEnd(page);
   let s = await confirmState(page);
-  expect(s.notaAllegati).toContain('6 immagini: ne partono al massimo 5, togline 1');
+  expect(s.notaAllegati).toContain('6 immagini, ne partono al massimo 5: togline 1');
   expect(s.okDisabled).toBe(true);
   expect(await page.evaluate(() => window.SN_CONFIRM_UI._test.click('ok'))).toBe(false);
   await page.screenshot({ path: 'tests/.shots/feedback-allegati-chat-oltre.png' });
