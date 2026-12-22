@@ -19,7 +19,7 @@ test('un turno con azione, seguito e conto; poi uno fermato; poi il turno dopo s
     await copione(app, [
       { pensa: ['Metto il timer. '], ogni: 200, dopoStrumenti: 2_500, strumenti: [{ id: 'b1', name: 'TIMER', arguments: '{"secondi":600,"etichetta":"Pasta"}' }] },
       { testo: 'Timer messo, e il conto fa [[calc: 1,879*2]].' },
-      { pensa: ['Penso a lungo. '], ogni: 200, strumenti: [{ id: 'b2', name: 'TIMER', arguments: '{"secondi":900,"etichetta":"Forno"}' }] },
+      { pensa: ['Penso a lungo. '], ogni: 200, strumenti: [{ id: 'b2', name: 'CERCA_WEB', arguments: '{"query":"orari treni"}' }] },
       { pensa: ['Ancora. ', 'Ancora. ', 'Ancora. ', 'Ancora. ', 'Ancora. ', 'Ancora. ', 'Ancora. ', 'Ancora. '], ogni: 1_500, testo: 'Non deve arrivare.' },
       { testo: 'Eccomi di nuovo.' },
     ]);
