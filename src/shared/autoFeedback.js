@@ -577,7 +577,7 @@
       return {
         type: 'INVIA_FEEDBACK',
         testo: parts.join('\n').slice(0, 1500),
-        titolo: analysis.dallUtente ? shortTitle(`Non va: ${analysis.capabilityTitle}`) : shortTitle(userMessage, 'Qualcosa non funziona'),
+        titolo: analysis.dallUtente ? `Non va: ${analysis.capabilityTitle}`.slice(0, 100) : shortTitle(userMessage, 'Qualcosa non funziona'),
       };
     }
 
