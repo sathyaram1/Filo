@@ -79,7 +79,7 @@ async function azioneImpostaGestione(action, { gestione }) {
 }
 
 module.exports = {
-  LEGGI_GESTIONE: leggiGestione,
-  IMPOSTA_GESTIONE: impostaGestione,
+  LEGGI_GESTIONE: azioneLeggiGestione,
+  IMPOSTA_GESTIONE: azioneImpostaGestione,
   prepara: { IMPOSTA_GESTIONE: prepara },
 };
