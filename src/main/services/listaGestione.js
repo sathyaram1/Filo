@@ -180,17 +180,14 @@ function creaSchede({
     return s;
   }
 
-  function salva() {
-    const c = { v: 1, segnalibro: stato.segnalibro, pienoAt: stato.pienoAt, rows: Array.from(stato.perId.values()) };
-    Promise.resolve().then(() => scriviFile(JSON.stringify(c))).catch(() => {});
+  function salva(cambiate = null) {
+    disco.salva({ testa: { segnalibro: stato.segnalibro, pienoAt: stato.pienoAt }, righe: stato.perId, cambiate });
   }
 
-  function dalDisco() {
-    const c = leggiJson(leggiFile);
-    if (!c || !Array.isArray(c.rows) || !(adesso() - Number(c.pienoAt) < pienoMs)) return null;
-    const perId = new Map();
-    const segnalibro = segna(perId, c.rows, String(c.segnalibro || ''));
-    return { perId, segnalibro, pienoAt: Number(c.pienoAt), guardateAt: 0 };
+  async function dalDisco() {
+    const c = await disco.leggi();
+    if (!c || !(adesso() - Number(c.testa.pienoAt) < pienoMs)) return null;
+    return { perId: c.righe, segnalibro: String(c.testa.segnalibro || ''), pienoAt: Number(c.testa.pienoAt), guardateAt: 0 };
   }
 
   async function tutte() {
