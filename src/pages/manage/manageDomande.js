@@ -735,12 +735,23 @@
     return D.numeroDi(e.superataDa) !== null ? { id: String(e.superataDa), assorbita: false } : null;
   }
 
-  // Le domande che questa ha assorbito restano visibili dentro di lei (§3.6).
+  // Le domande che questa ha assorbito restano visibili dentro di lei (§3.6), col titolo quando si conosce.
+  function assorbiteDi(d) {
+    return (Array.isArray(d.assorbite) ? d.assorbite : []).filter((id) => D.numeroDi(id) !== null)
+      .map((id) => { const x = trova(id); return { id, titolo: x && !x.illeggibile ? String(x.titolo || '') : '' }; });
+  }
   function assorbite(d) {
-    const ids = (Array.isArray(d.assorbite) ? d.assorbite : []).filter((id) => D.numeroDi(id) !== null);
+    const ids = assorbiteDi(d);
     if (!ids.length) return null;
-    const l = el('div', 'mg-dq-legami mg-dq-assorbite');
-    for (const id of ids) l.appendChild(legame('domanda', id));
+    const l = el('ul', 'mg-dq-assorbite');
+    for (const { id, titolo } of ids) {
+      const li = el('li');
+      li.appendChild(legame('domanda', id));
+      if (titolo) li.appendChild(el('span', 'mg-dq-assorbita-titolo', titolo));
+      // Oltre il tetto dell'elenco le più vecchie non arrivano: come un principio citato, si chiede una volta.
+      else if (!trova(id)) chiediFonte(id);
+      l.appendChild(li);
+    }
     return sezione('mg-dq-assorbite-sez', ids.length === 1 ? 'Assorbe la domanda' : `Assorbe ${ids.length} domande`, l);
   }
 
