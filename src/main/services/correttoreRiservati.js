@@ -192,6 +192,9 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (k === 1 && COMPOSTO(p[0])) return !seguitoDiValore(parole, p, k);
   // «senza password nessuno entra», «nessuna password corrisponde»: di una password che non c'è non si dice il valore.
   if (/(?:^|\s)(?:senza|without|nessuna|no|quale|quante)(?:\s+(?:la|una|the|a))?\s*$/u.test(prima) && !p.slice(0, k).some((x) => RT().PRESENTA_DATO.has(x))) return true;
+  if (k > 1 && p[k - 1] === 'to' && /^(?:required|needed)$/u.test(p[k - 2])) return true;
+  // «con la mia ragazza», «with my sister»: con chi, non qual è.
+  if (k > 1 && !p.slice(0, k).some((x) => RT().PRESENTA_DATO.has(x)) && /(?:^| )(?:con|with)(?: (?:il|lo|la|i|gli|le|un|una|mi[aoe]|tu[aoe]|su[aoe]|my|your|the|his|her))+$/u.test(p.slice(0, k).join(' '))) return true;
   if (k === 1 && p[0] === 'to' && /(?:enter|type|insert|input|need|want|requires?)\s+(?:\S+\s+)?$/u.test(prima)) return true;
   const piu = DI_PIU.exec(prima);
   if (piu && !UNA_DI.test(piu[1].toLowerCase())) return true;
