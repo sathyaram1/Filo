@@ -205,8 +205,13 @@ test('«dimentica tutto»: nessuna voce tiene la memoria in chiaro e la cache pe
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
-  await configura(app, [{ toolCalls: [{ id: 'c1', name: 'CANCELLA_MEMORIA', arguments: '{}' }] }, { text: 'Fatto.' }]);
+  await configura(app, [
+    { toolCalls: [{ id: 'l1', name: 'LEGGI_MEMORIA', arguments: '{}' }] }, { text: 'Ecco cosa so di te.' },
+    { toolCalls: [{ id: 'c1', name: 'CANCELLA_MEMORIA', arguments: '{}' }] }, { text: 'Fatto.' },
+  ]);
   await semina(app);
+  await ascolta(app);
+  await scriviEAscolta(app, page, 'cosa sai di me?', 'Ecco cosa so di te.');
   await page.locator('#input').fill('dimentica tutto di me');
   await page.locator('#sendBtn').click();
   const bottone = page.locator('button.dash-action-btn', { hasText: 'Eliminare DEFINITIVAMENTE' });
