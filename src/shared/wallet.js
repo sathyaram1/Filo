@@ -451,68 +451,6 @@
     };
   }
 
-  // Il conteggio locale sta a schermo come saldo solo senza portafoglio e con una chiave che parte davvero, la
-  // propria o quella di fabbrica (#1138).
-  function conteggioLocaleInVista({ hasWallet = false, keySource = '', identityLost = false } = {}) {
-    return !hasWallet && !identityLost && (keySource === 'own' || keySource === 'factory');
-  }
-
-  // ── Il premio di una segnalazione chiusa, con un portafoglio (#816) ───────
-  // Il premio vero lo accredita il server, e solo a una segnalazione RISOLTA
-  // (`done`) mandata col portafoglio. Il riquadro annuncia la cifra del
-  // movimento `feedback_closed:<id>`; senza movimento non inventa una cifra:
-  // aspetta, finché il movimento può ancora arrivare.
-  const PREMIO_ATTESA_MS = 24 * 60 * 60 * 1000;
-
-  // { card, grants, grantsFresh, redeemedAt, now } → { announce, credits }.
-  // `grantsFresh` falso = movimenti da una lettura vecchia (server muto): ciò
-  // che c'è vale, ciò che manca può essere solo non ancora letto.
-  function resolutionReward({ card, grants, grantsFresh = false, redeemedAt = null, now = Date.now() } = {}) {
-    const c = card || {};
-    const why = `feedback_closed:${String(c._id || '')}`;
-    const g = (Array.isArray(grants) ? grants : []).find((x) => x && x.why === why && Number(x.credits) > 0);
-    if (g) return { announce: true, credits: Number(g.credits) };
-    // Archiviata, doppione: il server non la premia.
-    if (c.status && c.status !== 'done') return { announce: true, credits: 0 };
-    // Mandata prima del riscatto: sul documento non c'è lo pseudonimo, e il
-    // server non sa a chi darlo.
-    const created = Date.parse(String(c.createdAt || ''));
-    const redeemed = Date.parse(String(redeemedAt || ''));
-    if (Number.isFinite(created) && Number.isFinite(redeemed) && created < redeemed) return { announce: true, credits: 0 };
-    if (!grantsFresh) return { announce: false, credits: 0 };
-    // Manopola a zero, tetto dei regali pieno: il movimento non arriverà più.
-    const closed = Date.parse(String(c.resolvedAt || c.publishedAt || ''));
-    if (!Number.isFinite(closed) || Number(now) - closed > PREMIO_ATTESA_MS) return { announce: true, credits: 0 };
-    return { announce: false, credits: 0 };
-  }
-
-  // ── Il tetto giornaliero dei premi d'invio (#1077) ────────────────────────
-  // Il server paga al più `perDay` invii per portafoglio e giorno UTC. Prima di
-  // promettere un premio si contano i premi d'invio già arrivati oggi più gli
-  // invii di oggi il cui premio non è ancora arrivato (`feedback_sent:<id>`
-  // assente). Senza tetto noto (server vecchio, stato mai letto) non si nega.
-  // { grants, perDay, invii: [{ id, at }], now } → { esaurito, perDay }.
-  function premioInvio({ grants, perDay, invii = [], now = Date.now() } = {}) {
-    const tetto = Number.isInteger(perDay) && perDay >= 0 ? perDay : null;
-    if (tetto === null) return { esaurito: false, perDay: null };
-    const giorno = new Date(now).toISOString().slice(0, 10);
-    const diOggi = (iso) => String(iso || '').slice(0, 10) === giorno;
-    const pagati = new Set((Array.isArray(grants) ? grants : [])
-      .filter((g) => g && String(g.why || '').startsWith('feedback_sent:') && diOggi(g.at))
-      .map((g) => String(g.why)));
-    const inAttesa = (Array.isArray(invii) ? invii : []).filter((x) => x && Number.isFinite(x.at)
-      && diOggi(new Date(x.at).toISOString()) && !(x.id && pagati.has(`feedback_sent:${x.id}`))).length;
-    return { esaurito: pagati.size + inAttesa >= tetto, perDay: tetto };
-  }
-
-  // La frase del messaggio d'invio quando il tetto di oggi è pieno.
-  function premioInvioEsauritoTesto(perDay) {
-    const n = Math.max(0, Math.floor(Number(perDay) || 0));
-    if (n === 0) return 'Per ora i feedback inviati non ricevono premi.';
-    const primi = n === 1 ? 'solo per il primo feedback' : `per i primi ${n} feedback`;
-    return `Il premio vale ${primi} del giorno. Questo non ne riceve.`;
-  }
-
   // Si è appena entrati con un invito: la frase che lo dice, in home e nella pagina dell'uso. Dice che Filo è pronto,
   // mai una cifra (#3148 § 4.4).
   function entryNoticeText() {
