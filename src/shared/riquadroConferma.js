@@ -425,15 +425,42 @@
   } = {}) {
     const c = String(cmd || '').trim();
     const conCartella = (relativi === null ? usaPercorsiRelativi(c) : relativi) && cartella;
-    const nomi = (Array.isArray(bersagli) ? bersagli : []).map((x) => t(x, 160)).filter(Boolean);
-    // Il motivo di una cancellazione («cancella per sempre») ripete il titolo: lì non si scrive.
-    const cancella = nomi.length > 0 || perSempre;
-    const fatti = [fa, tocca, cancella ? '' : motivo, conCartella ? `Nella cartella ${cartella}` : ''].map((x) => t(x)).filter(Boolean);
-    const aperto = !t(fa);
-    const per = { ok: 'Cancella per sempre', annulla: 'Non cancellare', comando: c, cosa: 'questa cancellazione' };
-    if (nomi.length === 1) {
-      const p = parolaDistintiva(nomi[0]);
-      return { ...riquadro({ titolo: conDato('Cancellare per sempre «', nomi[0], '» con un comando?', p), fatti, parole: `elimina ${p}`, ...per }), comandoAperto: aperto };
+    const lista = (x) => (Array.isArray(x) ? x.filter(Boolean) : []);
+    const usciti = lista(esce);
+    const nelCestino = lista(cestino);
+    const chi = lista(autori);
+    const sudo = daAmministratore(c) ? 'Con i permessi di amministratore' : '';
+    const coda = (salta) => [
+      avvertenza,
+      salta !== 'esce' && usciti.length ? `${usciti.length === 1 ? 'Il file che esce' : 'I file che escono'}: ${elencoCitato(usciti)}` : '',
+      nelCestino.length ? `Prima ${nelCestino.length === 1 ? 'va' : 'vanno'} nel cestino, perché il comando l${nelCestino.length === 1 ? 'o' : 'i'} sostituirebbe: ${elencoCitato(nelCestino)}` : '',
+      salta !== 'fiducia' && chi.length ? `Lancia per la prima volta codice di ${elencoCitato(chi.map((f) => f.nome || 'un file scaricato'))}` : '',
+    ];
+    const fai = ({ fatti = [], salta = '', aperto = true, cosa = 'questo comando', ok = 'Esegui', annulla, ...r }) => ({
+      ...riquadro({ ...r, fatti: [...detto, ...fatti, ...coda(salta)], ok, annulla, cosa, comando: c }),
+      ...(aperto ? { comandoAperto: true } : {}),
+      // La cartella è un fatto a parte: il suo nome lo sceglie chi l'ha fatta, e sta su una riga sola (#1317).
+      ...(conCartella ? { cartella: t(`Nella cartella ${cartella}`) } : {}),
+    });
+
+    if (cancella) {
+      const per = { ok: 'Cancella per sempre', annulla: 'Non cancellare', cosa: 'questa cancellazione' };
+      const voci = lista(cancella.voci).filter((v) => v.nome);
+      const n = voci.length + (Number(cancella.altri) || 0);
+      const chiuso = cancella.completo && uno(c);
+      if (chiuso && n === 1) {
+        const p = parolaDistintiva(voci[0].nome);
+        return fai({ titolo: conDato('Cancellare per sempre «', voci[0].nome, '» con un comando?', p), fatti: [...fattiDiUnaVoce(voci[0]), sudo], parole: `elimina ${p}`, aperto: false, ...per });
+      }
+      const nomi = elencoCitato(voci.map((v) => v.nome));
+      if (cancella.completo && n > 1) {
+        return fai({ titolo: ['Cancellare per sempre ', { dato: `${n} elementi` }, ' con un comando?'], fatti: [nomi, sudo], parole: `elimina ${n} elementi`, aperto: !uno(c) || n > 20, ...per });
+      }
+      if (cancella.completo && n === 1) {
+        const p = parolaDistintiva(voci[0].nome);
+        return fai({ titolo: conDato('Cancellare per sempre «', voci[0].nome, '» con un comando?', p), fatti: [...fattiDiUnaVoce(voci[0]), 'Il comando fa anche altro', sudo], parole: `elimina ${p}`, ...per });
+      }
+      return fai({ titolo: ['Cancellare per sempre dei ', { dato: 'file' }, ' con un comando?'], fatti: [nomi ? `Fra questi: ${nomi}` : '', sudo], parole: 'elimina file', ...per });
     }
     if (nomi.length > 1 || perSempre) {
       const quanti = nomi.length > 1 ? `${nomi.length} elementi` : 'dei file';
