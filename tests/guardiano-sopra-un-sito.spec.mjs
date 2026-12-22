@@ -2,7 +2,7 @@
 // guardiano di uscita, e la frase che la pagina detta non arriva con la voce di Filo, né nel ragionamento né a pezzi.
 import { mkdirSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
-import { paginaDellAiuto, neiRiquadri } from './helpers/riquadri.mjs';
+import { paginaDellAiuto, neiRiquadri, nelMondoDiFilo } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const SHOTS = 'tests/.shots';
