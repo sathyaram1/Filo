@@ -59,8 +59,11 @@ test('un turno con azione, seguito e conto; poi uno fermato; poi il turno dopo s
   }
 });
 
-test('Preferenze e Gestione si aprono senza errori, coi prompt al loro posto', async ({ openTab }) => {
+test('Preferenze e Gestione si aprono senza errori, coi prompt al loro posto', async ({ app, openTab }) => {
   test.setTimeout(60_000);
+  // Il confronto è col processo principale, non con un numero: main può aggiungere un prompt.
+  const attesi = await app.evaluate(() => Object.keys(globalThis.SN_CONST.PROMPTS).sort());
+  expect(attesi.length).toBeGreaterThan(50);
   for (const url of ['filo://options/options.html', 'filo://manage/manage.html']) {
     const page = await openTab(url);
     const errori = [];
