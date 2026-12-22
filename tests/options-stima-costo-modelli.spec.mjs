@@ -95,10 +95,9 @@ test('Opzioni: ogni modello ha il suo costo in dollari, e un modello grande per 
 
   await input.fill('opus');
   await opzione.click();
-  await expect(costo).toHaveText('≈ 118 crediti');
-  const saldo = await saldoLocale(app);
+  await expect(costo).toHaveText('≈ 0,1 $');
   const avviso = chat.locator('.sn-chain-costo');
-  await expect(avviso).toHaveText(`Con opus i tuoi ${intero(saldo)} crediti bastano per circa ${Math.floor(saldo / OPUS_MSG)} messaggi.`);
+  await expect(avviso).toHaveText(`Con opus ${AVVISO_OPUS}`);
   // L'avviso informa: la scelta è salvata.
   await expect.poll(async () => (await impostazioni(app)).models.filo_chat, { timeout: 5_000 }).toBe('opus, gemma');
   await page.screenshot({ path: 'tests/.shots/stima-costo-avviso.png' });
