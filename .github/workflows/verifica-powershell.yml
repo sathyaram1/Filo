@@ -28,7 +28,12 @@ concurrency:
 
 jobs:
   verifica:
-    runs-on: windows-latest
+    # Le due PowerShell della prova della fusione: la 5.1 di Windows, quella che Filo lancia, e la 7 di Linux (sola sintassi).
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.sistema }}
     timeout-minutes: 20
     defaults:
       run:
