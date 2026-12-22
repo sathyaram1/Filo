@@ -1821,7 +1821,7 @@
     const m = fb && fb.localOnly;
     if (!m) return '';
     const quando = Number(m.at) > 0 ? ` il ${formatDateTime(new Date(Number(m.at)).toISOString())}` : '';
-    const aperto = !MR.praticaChiusa(fb, { releasedVersion, fusioni: FUSIONI.fusioni });
+    const aperto = !MR.praticaChiusa(fb, opzSezioni());
     // Le routine prendono un lavoro server solo fidato (#2217): a uno non fidato la riga non promette niente.
     const cosa = aperto && !MR.isFidato(fb) ? 'Lavoro server non fidato: nessuna routine lo prende finché non lo segni fidato.'
       : aperto ? 'Lavoro server. Lo prendono le routine se in Automazioni i lavori server sono accesi, altrimenti una sessione locale.'
