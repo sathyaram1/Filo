@@ -73,7 +73,7 @@ function creaLista({
     const rows = Array.isArray(r && r.rows) ? r.rows : [];
     const complete = !!(r && r.complete !== false);
     const readTime = String((r && r.readTime) || '');
-    if (complete && readTime) metti({ v: 1, chi, campi: firma(campi), readTime, pienoAt: inizio, rows });
+    if (complete && readTime) metti({ chi, campi: firma(campi), readTime, pienoAt: inizio, righe: perIdDi(rows) }, null);
     return { rows, complete, readTime, pienoAt: inizio, daCopia: false };
   }
 
