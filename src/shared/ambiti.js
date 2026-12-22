@@ -126,6 +126,12 @@
   function riservatoDi(puo) {
     return (Array.isArray(puo) ? puo : []).some((n) => OPERAZIONI[n] && OPERAZIONI[n].rs);
   }
+  /** L'ambito porta testo a tutti gli utenti: i suoi compiti girano solo fuori dall'ambiente dei riservati. */
+  function pubblicoDi(puo) {
+    return (Array.isArray(puo) ? puo : []).some((n) => OPERAZIONI[n] && OPERAZIONI[n].pb);
+  }
+  /** Riservato e pubblico insieme: nessun ambiente lo può fare girare. */
+  const senzaAmbiente = (puo) => riservatoDi(puo) && pubblicoDi(puo);
 
   function approvatoNormale(v) {
     if (!v || typeof v !== 'object' || !Array.isArray(v.operazioni)) return null;
