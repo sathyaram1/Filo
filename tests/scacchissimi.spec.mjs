@@ -327,7 +327,7 @@ test('la sfida ai modelli si riaccende da sola: chiave messa altrove, rete torna
   await expect(gioco.locator('#main-menu')).toBeVisible();
   await gioco.click('#llm-challenge-btn');
   const spento = gioco.locator('#llm-menu__spento');
-  await expect(spento).toContainText('servono i crediti di Filo');
+  await expect(spento).toContainText('serve la chiave di Filo o una tua');
   await expect(gioco.locator('#llm-menu [data-model]')).toHaveCount(1);
 
   await fornitoreFinto(app, { da: await openTab('filo://options/options.html') });
