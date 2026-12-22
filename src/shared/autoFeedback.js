@@ -196,7 +196,12 @@
   function chiedeAzione(text) {
     const norm = normalizzaDomanda(text);
     if (RICHIESTA_CORTESE_RE.test(norm) || RICHIESTA_CHE_RE.test(norm)) return true;
-    return frasiDi(text).some((f) => COMANDO_RE.test(f));
+    return frasiDi(norm.replace(CORTESIA_RE, ' ')).some((f) => COMANDO_RE.test(f));
+  }
+
+  // Chi dice che una cosa non gli va vuole che si sistemi: vale una richiesta, salvo che chieda un parere.
+  function siLamenta(text) {
+    return normalizzaDomanda(text).split(/[.!?;\n]+/).some((f) => LAMENTELA_RE.test(f) && !diParere(f));
   }
 
   // Una domanda di parere («non trovi strano…?», «secondo te…?», «…, no?») è discussione, non una richiesta (#2371).
