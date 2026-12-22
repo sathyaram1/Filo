@@ -313,45 +313,14 @@ module.exports = function register(on, ctx) {
     return server.pseudonym && pseudonym && server.pseudonym !== pseudonym ? 'altro_pseudonimo' : '';
   }
 
-  // Questa installazione ha un portafoglio (#816): i crediti veri li tiene il
-  // server, e il conteggio locale non riceve premi né si racconta in chat.
+  // Questa installazione ha un posto sul server (#816): il lavoro lo paga Filo.
   function haPortafoglio() {
     try {
       return Boolean(walletStore.personalKey() || walletStore.pseudonym() || (lastServer && lastServer.hasWallet));
     } catch (_) { return false; }
   }
 
-  // Gli invii col portafoglio di questa sessione (#1077): il premio d'invio ha
-  // un tetto al giorno e arriva dopo i giudici, quindi l'ultimo stato letto
-  // non li conta ancora tutti. Ritorna la frase da dire se il tetto è pieno.
-  let inviiSessione = [];
-  function notaInvio(id) {
-    const now = Date.now();
-    let stato = lastServer;
-    if (!stato) { try { stato = walletStore.lastServer(); } catch (_) { stato = null; } }
-    const oggi = new Date(now).toISOString().slice(0, 10);
-    inviiSessione = inviiSessione.filter((x) => new Date(x.at).toISOString().slice(0, 10) === oggi);
-    const esito = W.premioInvio({ grants: stato && stato.grants, perDay: stato && stato.sentRewardsPerDay, invii: inviiSessione, now });
-    // Oltre mille invii in un giorno il tetto è pieno comunque: la lista non cresce senza fine.
-    inviiSessione = [...inviiSessione, { id: String(id || '').slice(0, 200), at: now }].slice(-1000);
-    return esito.esaurito ? W.premioInvioEsauritoTesto(esito.perDay) : '';
-  }
-
-  // Il saldo che la chat dice (#816): quello della pagina Crediti, mai aspettato (#1353; regola in SN_WALLET.saldoPerChat).
-  // `fresco`: la domanda viene da un turno di chat, e una lettura più vecchia di un minuto si rifà in sottofondo.
-  const rilettore = W.rilettoreSaldo({ leggi: () => readState(), ultima: () => ultimaLettura });
-  function rileggiSaldo() {
-    if (haPortafoglio()) rilettore.rileggi();
-  }
-  async function saldoPerChat({ fresco = false } = {}) {
-    if (!haPortafoglio()) return null;
-    if (fresco) rilettore.rileggi();
-    let disco = null;
-    try { disco = walletStore.lastServer() || lastServer; } catch (_) { disco = lastServer; }
-    return W.saldoPerChat({ lettura: ultimaLettura, disco });
-  }
-
-  // Cancello sull'origine (pattern «nuovo tipo di messaggio»): saldo, codici
+  // Cancello sull'origine (pattern «nuovo tipo di messaggio»): stato, codici
   // d'invito, riscatto e nuova chiave leggono e muovono dati dell'utente.
   // Solo le pagine filo:// e la shell; una pagina web riceve `forbidden`.
   const isFilo = (origin) => String(origin || '').startsWith('filo://');
