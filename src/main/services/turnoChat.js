@@ -1468,7 +1468,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Un rifiuto del modello non è una mancanza di Filo: niente da segnalare (#2923).
   let proposal = internal || sitoOsservato || rifiuto.rifiuto
     ? null // turno di prosecuzione automatica o testo di una scheda osservata: non è l'utente che chiede
-    : await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory });
+    : await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, segnale, threadHistory: cleanHistory });
   if (proposal && proposal._unaVolta) {
     let versione = '';
     try { versione = require('electron').app.getVersion(); } catch (_) {}
