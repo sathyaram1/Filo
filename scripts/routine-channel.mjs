@@ -1078,7 +1078,7 @@ export function spedisciAppPrimaDelServer(root, biglietto, { exec = execFileSync
  * Una fermata (`status design`) lascia il ramo a chi riparte: prima che il server la registri il ramo va su origin, alla
  * punta della cartella, o il piano dà per fatto quello che nessuno ritroverà (#2516). Solo nella cartella del biglietto.
  * Fuori dal ramo del lavoro non c'è niente da spedire e i commit resterebbero qui: lì la fermata si rifiuta.
- * →{ ok, skipped, branch, punta, reason, righe }: un `ok` falso ferma la consegna.
+ * → { ok, skipped, branch, punta, reason, righe }: un `ok` falso ferma la consegna.
  */
 export function spedisciPrimaDellaFermata(root, biglietto, { exec = execFileSync, env = process.env } = {}) {
   const marcatore = leggiMarcatoreBiglietto(root);
