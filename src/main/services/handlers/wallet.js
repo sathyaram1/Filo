@@ -373,9 +373,7 @@ module.exports = function register(on, ctx) {
     if (!msg || msg.confermato !== true) return { ok: false, status: 'needs_confirm' };
     identity.resetIdentity();
     walletStore.metteDaParte();
-    const righeTolte = await svuotaCodaPerRicominciare();
     lastServer = null;
-    ultimaLettura = null;
     letturaValida = letturePartite;
     try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
     rinfrescaHome();
