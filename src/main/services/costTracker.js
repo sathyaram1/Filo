@@ -113,7 +113,7 @@
   }
 
   // `chiavePropria`: la chiamata la pagherebbe la chiave dell'utente. Senza, decide la chiave OpenRouter in uso: una
-  // chiamata coi crediti non si ferma per la spesa fatta con una chiave tolta a metà mese.
+  // chiamata pagata da Filo non si ferma per la spesa fatta con una chiave tolta a metà mese.
   async function isOverLimit(monthlyLimitEur, { chiavePropria } = {}) {
     if (!monthlyLimitEur || monthlyLimitEur <= 0) return false;
     const m = await getMonthly();
