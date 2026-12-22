@@ -2524,7 +2524,7 @@
     // Testo solo dopo: l'HTML entra prima del blocco, e l'ultima riga si unisce al testo che resta.
     if (pieno(dopo)) {
       scegli(r);
-      inserisci(frammento(tag, { coda: true }));
+      inserisci(frammento(tag, { coda: bloccoFine.tagName === 'BLOCKQUOTE' ? 'blockquote' : tag }));
       return;
     }
     // Il blocco resterebbe vuoto: un carattere invisibile, in un paragrafo suo piantato prima e fuori dall'annulla, gli
