@@ -116,6 +116,13 @@ Sentinelle: `tests/unit/macSupport.test.mjs` e `tests/unit/linuxSupport.test.mjs
 (una regola nuova si aggiunge lì). Nessuna prova dice che l'app si apra su un
 Mac o un Linux vero: nel report si dichiara.
 
+## Android
+
+App nativa in `android/`: `npm run android:prepara` (l'unico in rete), poi
+`android:test`, `android:costruisci`, `android:prova-telefono`. In routine manca
+l'emulatore: una prova sul telefono si dichiara «implementata ma non
+verificata». Prima di toccarla: `patterns/android-si-costruisce-senza-rete.md`.
+
 ## Limiti: abbondanti, e mai un taglio silenzioso
 
 Prima di scrivere un tetto: **qual è il problema di uno ampio?** e **quanto
