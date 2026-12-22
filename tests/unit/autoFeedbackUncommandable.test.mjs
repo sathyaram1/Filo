@@ -210,6 +210,37 @@ test('#1830.1: «è possibile che … non funzioni mai?» è una lamentela, e la
   assert.equal(AF.analyzeReply('Strano, di solito va. Che cosa succede quando ci provi?', [], 'è possibile che lo zoom non funzioni mai?', CAPS).kind, null);
 });
 
+test('#1830.1: la proposta nomina solo la funzione detta dall\'utente; se non è certa porta la sua frase e basta', () => {
+  const r = 'Apri il menu del tasto destro, e se il sito è bloccato vai in Preferenze. Prova a ricaricare la pagina e premi di nuovo il pulsante.';
+  for (const u of ['è possibile che i download non partano mai?', 'è possibile che la traduzione non funzioni mai?',
+    'il tasto destro non funziona', 'la modalità lettura non funziona', 'filo non funziona più']) {
+    const a = AF.analyzeReply(r, [], u, CAPS);
+    assert.equal(a.kind, 'complaint', u);
+    assert.equal(a.capabilityId || null, null, u);
+    const p = AF.composeProposal(a, { userMessage: u, textReply: r });
+    assert.doesNotMatch(p.titolo, /Non va/, p.titolo);
+    assert.ok(p.testo.includes(`Ho scritto a Filo: "${u}"`), p.testo);
+    assert.doesNotMatch(p.testo + p.titolo, /undefined|«»/);
+    assert.ok(!AF.compose(a).text.includes(u));
+  }
+  // Quello che non è di Filo non è una segnalazione, nemmeno se un titolo lo cita di passaggio.
+  for (const u of ['la lavatrice non funziona', 'il mio telefono non funziona', 'il mio codice non funziona', 'il mouse non funziona',
+    'il filo della lavatrice non funziona', 'è possibile che mio figlio non mi risponda mai?', 'è possibile che il wifi non funzioni mai?']) {
+    assert.equal(AF.analyzeReply(r, [], u, CAPS).kind, null, u);
+  }
+});
+
+test('#1830.1: «è possibile che … non …?» detto come desiderio è una domanda', () => {
+  const si = 'Sì: vai in Preferenze, sezione Aspetto, e scegli la voce che ti serve. La trovi in alto a destra.';
+  for (const u of ['è possibile che la barra delle schede non si veda?', 'è possibile che Filo non apra la home all\'avvio?',
+    'è possibile che i video non partano da soli?', 'è possibile che il menu del tasto destro non compaia sui siti?',
+    'è possibile che le notifiche dei siti non appaiano?', 'è possibile che la finestra in incognito non salvi mai la cronologia?',
+    'è possibile che lo zoom non funzioni sui siti che scelgo?', 'è possibile che i video non partano mai?',
+    'se lo zoom non funziona cosa faccio?', 'perché lo zoom non funziona?']) {
+    assert.equal(AF.analyzeReply(si, [], u, CAPS).kind, null, u);
+  }
+});
+
 test('una risposta senza indicazioni manuali non diventa un buco', () => {
   const risposte = [
     'Lo schermo intero di Filo nasconde la barra delle schede e lascia solo la pagina: '
