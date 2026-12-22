@@ -1685,6 +1685,7 @@
     doveVoce: doveVoce,
     linkGitHub: linkGitHub,
     gruppiDiBlocchi: gruppiDiBlocchi,
+    fraseDelLimite: fraseDelLimite,
     outcomeMessage: outcomeMessage,
     rispostaPerCard: rispostaPerCard,
     richiestaChiusa: richiestaChiusa,
