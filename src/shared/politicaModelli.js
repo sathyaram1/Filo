@@ -309,15 +309,16 @@
       if (!hosts.some((h) => !hostPolicyViolation(h, id, lista))) return no('produttore');
       return imageProducerRule(id) && isOpenWeightsModelId(id) ? { ok: true, weights: 'open' } : { ok: true };
     }
-    const stretto = NARROW_MODEL_PRODUCERS.some((r) => id.startsWith(r.prefix));
-    let weights;
-    if (!stretto) {
+    const voce = Array.isArray(catalogo)
+      ? catalogo.find((m) => m && typeof m.id === 'string' && idDiCatalogo(m.id) === idDiCatalogo(id)) : null;
+    if (!narrowModelRule(id)) {
       if (!Array.isArray(catalogo) || !catalogo.length) return no('catalogo');
-      const voce = catalogo.find((m) => m && typeof m.id === 'string' && idDiCatalogo(m.id) === idDiCatalogo(id));
       if (!voce) return no('sconosciuto');
       if (!apertoNelCatalogo(voce)) return no('chiuso');
-      weights = 'open';
     }
+    // Anche per un modello stretto coi pesi pubblicati: le versioni dell'app che non lo conoscono per nome lo ammettono
+    // coi crediti solo da questa dichiarazione.
+    const weights = apertoNelCatalogo(voce) ? 'open' : '';
     const ammessi = hosts.filter((h) => h && !hostPolicyViolation(h, id, lista));
     if (!ammessi.length) return no('esclusi', hosts.map((h) => (h && (h.name || h.tag)) || '').filter(Boolean));
     if (!(zdr instanceof Map)) return no('catalogo');
