@@ -420,7 +420,7 @@ test('ripiego fermato da chi l’ha chiesto: a risposta aperta conta come servit
 });
 
 test('la nota della pagina dice che Filo ha usato la settimana solo se è successo', () => {
-  const usati = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402, usedCredits: true });
+  const usati = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402, haRisposto: true });
   assert.match(usati, /ha usato la tua settimana/);
   const vecchia = W.ownKeyRefusalNote({ at: '2026-09-18T07:41:00.000Z', status: 402 });
   assert.match(vecchia, /ha usato la tua settimana/, 'i rifiuti annotati prima di #662 restano com’erano');
