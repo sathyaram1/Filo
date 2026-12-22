@@ -405,6 +405,10 @@
     .mg-dq-legame-info { color: var(--sn-muted); }
     .mg-dq-legame-info::before { content: '('; }
     .mg-dq-legame-info::after { content: ')'; }
+    .mg-dq-assorbite { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .mg-dq-assorbite li { display: flex; gap: 8px; align-items: baseline; }
+    .mg-dq-assorbite .mg-dq-legame { flex: 0 0 auto; }
+    .mg-dq-assorbita-titolo { min-width: 0; overflow-wrap: anywhere; }
     .mg-dq-legame-doppio { padding: 0 6px; border-radius: 999px; cursor: help; font-weight: 600; color: var(--sn-error);
       border: 1px solid color-mix(in srgb, var(--sn-error) 55%, transparent); }
     /* Più specifico di `.sn-page h2` (pages.css): il titolo della domanda sta sotto la sua riga, senza filetto. */
