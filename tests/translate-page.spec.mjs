@@ -1818,18 +1818,6 @@ test('pagina da destra a sinistra: il riquadro visibile conta anche con le coord
 // della prima schermata è contenuto vero, e resta contato e tradotto.
 // ---------------------------------------------------------------------------
 
-const frameInner = (token) => `<!doctype html><html lang="en"><body style="font:16px sans-serif;margin:0;padding:10px">
-  <p id="fbody">${token} an embedded box written in english and long enough to count as text.</p>
-</body></html>`;
-
-const framePage = (frames) => `<!doctype html><html lang="en"><body style="font:16px sans-serif;padding:20px">
-  <h1 id="head">An article that carries a few embedded boxes around it</h1>
-  <p id="p1">First paragraph of the body text, long enough to be picked up by the translation.</p>
-  ${frames}
-</body></html>`;
-
-const sentText = (app) => app.evaluate(() => (globalThis.__filoTranslatePrompts || []).join('\n'));
-
 test('riquadri chiusi a chiave che non si vedono: «Pagina tradotta», senza mandare a cercare niente', async ({ app, openTab, testServer }) => {
   test.setTimeout(120000);
   await stubTranslationProvider(app);
