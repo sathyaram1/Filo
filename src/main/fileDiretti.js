@@ -67,9 +67,23 @@ function fileDi(url) {
 
 const TAG = /<(?:script\b[^>]*?\bsrc|link\b(?=[^>]*\brel="stylesheet")[^>]*?\bhref)="([^"]+)"/gi;
 
+const REGOLA = /(<meta\b[^>]*http-equiv="Content-Security-Policy"[^>]*\bcontent=")([^"]+)"/i;
+
+// Menu, avvisi e fumetti portano una regola loro, più stretta: ogni fonte che ammette `filo:` ammette lo stesso posto
+// anche per la via diretta, e nient'altro. Senza, i loro script venivano rifiutati e la superficie restava vuota.
+function conLaViaDiretta(html, pagina) {
+  const host = new URL(pagina).hostname;
+  return html.replace(REGOLA, (_t, prima, regola) => `${prima}${regola.split(';').map((d) => {
+    const [nome, ...fonti] = d.trim().split(/\s+/);
+    if (nome !== 'script-src' && nome !== 'style-src') return d;
+    const dirette = fonti.map((f) => (f === "'self'" ? `${SCHEMA}://${host}` : /^filo:/.test(f) ? f.replace(/^filo/, SCHEMA) : null)).filter(Boolean);
+    return ` ${[nome, ...fonti, ...dirette].join(' ')}`;
+  }).join(';')}"`);
+}
+
 /** L'HTML di `pagina` coi suoi script e stili chiesti direttamente; `visto` riceve il file di ognuno. */
 function riscrivi(html, pagina, visto = () => {}) {
-  return html.replace(TAG, (tag, dove) => {
+  return conLaViaDiretta(html, pagina).replace(TAG, (tag, dove) => {
     let url;
     try { url = new URL(dove, pagina); } catch (_) { return tag; }
     const file = fileDi(url);

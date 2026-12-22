@@ -2,6 +2,8 @@
 // che ne mostra l'effetto. Il tempo intero del passo comprende Playwright che si prepara a cliccare e poi interroga
 // l'app: sul cambio di scheda erano 330 ms su 390, e un miglioramento di Filo non si vedeva.
 
+import { MENU_NELLO_STRATO } from '../helpers/menuContestuale.mjs';
+
 // Dopo quale passo si guarda cosa. `attiva`: la scheda che `activate` porta davanti. `in`: una pagina che c'è già, per
 // indirizzo ('' è la scheda corrente). `nuova`: il documento che nasce dal gesto, per indirizzo.
 const EFFETTI = {
@@ -9,7 +11,7 @@ const EFFETTI = {
   schedaNuova: () => ({ attiva: true, nuova: 'filo://newtab', selettore: '#input' }),
   cambiaScheda: () => ({ attiva: true }),
   chiudiScheda: () => ({ attiva: true }),
-  menuPagina: () => ({ in: 'filo://menu/', selettore: '.sn-menu' }),
+  menuPagina: () => MENU_NELLO_STRATO,
   menuScheda: () => ({ in: 'data:text/html', selettore: '.menu' }),
   barraLaterale: () => ({ in: 'filo://shell/barra.html', selettore: '#nav .ico' }),
   chat: () => ({ in: '', selettore: '.dash-bubble-filo:not(.dash-bubble-streaming):not(.dash-bubble-pending)' }),
@@ -61,20 +63,22 @@ export async function armaRisposta(ctx, scenario) {
   const guardate = [...[dove || []].flat(), ...pronte];
   for (const p of guardate) await p.evaluate(guardia, { selettore: e.selettore });
   if (e.attiva) {
-    await ctx.app.evaluate(({ BrowserWindow }) => {
+    await ctx.app.evaluate(({ BrowserWindow }, { nuova }) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
       const vera = tm.activate;
+      const frame = (wc) => wc.executeJavaScript('new Promise((r) => requestAnimationFrame(() => { const m = new MessageChannel(); m.port1.onmessage = () => r(performance.timeOrigin + performance.now()); m.port2.postMessage(0); }))').catch(() => null);
       globalThis.__bancoAttivata = null;
       tm.activate = function attiva(id, ...resto) {
         const r = vera.call(this, id, ...resto);
         const wc = this.tabs.find((t) => t.id === id)?.view.webContents;
-        // Una pagina che sta ancora nascendo la guarda chi si è messo nel suo documento.
-        if (wc && !wc.isLoading() && globalThis.__bancoAttivata == null) {
-          globalThis.__bancoAttivata = wc.executeJavaScript('new Promise((r) => requestAnimationFrame(() => { const m = new MessageChannel(); m.port1.onmessage = () => r(performance.timeOrigin + performance.now()); m.port2.postMessage(0); }))').catch(() => null);
-        }
+        if (!wc || globalThis.__bancoAttivata != null) return r;
+        if (!wc.isLoading()) globalThis.__bancoAttivata = frame(wc);
+        // Una pagina che sta ancora nascendo la guarda chi si è messo nel suo documento; una scheda che si ricarica
+        // (era a riposo) risponde quando il suo contenuto è tornato.
+        else if (!nuova) globalThis.__bancoAttivata = new Promise((ok) => { wc.once('dom-ready', () => ok(frame(wc))); });
         return r;
       };
-    });
+    }, { nuova: !!e.nuova });
   }
   return { e, sorgenti: [ctx.shell, ctx.pagina], dove: guardate };
 }
