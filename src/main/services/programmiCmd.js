@@ -213,8 +213,10 @@ function comandiDi(s, { trova, annidato = false, sporco = false }) {
     while (/^call$/i.test(t.valore)) t = parola(t.a);
     if (t.vuota) return Math.max(dopo, i + 1);
     const chi = interno(t.valore);
-    if (chi === 'start') avvio(t.da + 5, seg, fine);
-    else if (!chi) programma(t, seg, fine);
+    if (chi === 'start') {
+      if (!/^start/i.test(s.slice(t.da))) throw INCERTO;
+      avvio(t.da + 5, seg, fine);
+    } else if (!chi) programma(t, seg, fine);
     else if (/^(?:path[^\S\n]*[^\s]|set[^\S\n]+(?:\/\w[^\S\n]*)?"?[^\S\n]*path(?:ext)?[^\S\n]*=)/i.test(s.slice(t.da, fine).replace(/\^/g, ''))) sporco = true;
     return dopo;
   }
