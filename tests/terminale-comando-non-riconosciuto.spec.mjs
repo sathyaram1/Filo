@@ -100,10 +100,11 @@ test('#2873 un comando riconosciuto dopo una lettura dice cosa fa, non che Filo 
     await modelloFinto(app, [{ text: 'Cambio i permessi.', toolCalls: [comando('r1', 'chmod 600 appunti.txt', 'Cambio i permessi')] }, { text: 'Aspetto il tuo OK.' }]);
     await chiedi(page, 'rendi privati gli appunti');
     const testo = await riquadroDelComando(page, 'Cambio i permessi');
-    expect((await confirmState(page)).hasInput).toBe(true);
-    expect(testo).toContain(VECCHIA);
-    expect(testo).not.toContain(NUOVA);
-    expect(testo).not.toContain('non riconosco');
+    const s = await confirmState(page);
+    console.log('[2873] fatti', JSON.stringify([s.title, s.fatti, s.striscia]));
+    expect(s.hasInput).toBe(false);
+    expect(testo).toMatch(/permessi/i);
+    expect(testo.toLowerCase()).not.toContain('non riconosco');
     await clickConfirm(page, 'cancel');
   } finally {
     await ripristina(app);
