@@ -157,7 +157,7 @@
     const R = global.SN_ROUTINE_MODELLI;
     return R.RUOLI.flatMap((ruolo) => Object.keys(R.SCELTE).map((k) => ({
       gruppo: 'fasi', sezione: 'automation', campo: `${ruolo.id}.${k}`, chiave: `fase.${ruolo.id}.${k}`,
-      nome: `${k === 'model' ? 'Modello' : 'Sforzo'} della fase «${ruolo.nome}»`, tipo: 'scelta', dalServer: true,
+      nome: `${k === 'model' ? 'Modello' : 'Sforzo'} della fase «${ruolo.nome}»`, tipo: 'scelta',
       opzioni: [['', R.vuotoDi(ruolo.id, k)], ...R.SCELTE[k].map((s) => [s.id, s.nome])],
       aiuto: 'Con cosa lavora questa fase, dal prossimo biglietto.',
       dentro: (r) => ((r.roleModels || {})[ruolo.id] || {})[k],
