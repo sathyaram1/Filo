@@ -942,7 +942,7 @@ test('(T) selezionare un testo e aprire subito il menu: la riga del ripiego sta 
   await selezionaColMouse(page, '#t');
   const box = await page.locator('#t').boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
-  await expect(page.locator('.sn-key-fallback')).toHaveText(RIGA, { timeout: 20_000 });
+  await expect(menuDi(page).locator('.sn-menu .sn-key-fallback')).toHaveText(RIGA, { timeout: 20_000 });
   await page.waitForTimeout(6000);
   expect(await avvisi()).not.toContain('crediti di Filo');
 });
