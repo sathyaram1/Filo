@@ -92,7 +92,7 @@ test('#2873 nel terminale della home una riga incollata con un pezzo non riconos
   await expect(input).toHaveValue(riga);
 });
 
-test('#2873 un comando riconosciuto che chiede la parola dopo una lettura tiene «non è reversibile»', async ({ app }) => {
+test('#2873 un comando riconosciuto dopo una lettura dice cosa fa, non che Filo non lo riconosce', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await compitoDopoUnaRicerca(app);
   try {
