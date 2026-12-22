@@ -2077,6 +2077,7 @@
       traccia.title = indirizzoLetto(a);
       return traccia;
     }
+    if (type === 'LEGGI_GESTIONE') return stepTrace('⚙ Leggo le impostazioni di Gestione');
     if (type === 'LEGGI_IMPOSTAZIONI') {
       const c = String(a.cerca || '').trim();
       return stepTrace(c ? `⚙ Leggo come è impostato: ${c}` : '⚙ Leggo le impostazioni');
