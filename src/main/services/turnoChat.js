@@ -113,8 +113,8 @@ async function handleFiloChat(richiesta) {
       try { if (wc && !wc.isDestroyed()) wc.send('filo:action', { reqId, kind: 'fermato' }); } catch (_) {}
     },
   });
-  const scheda = idScheda(wc);
-  turnoDellaScheda(scheda, 1);
+  const scheda = SeguitiInAttesa.idScheda(wc);
+  SeguitiInAttesa.turnoDellaScheda(scheda, 1);
   try {
     // Un messaggio è un uso solo per le stime di costo, anche con più giri di strumenti (#819).
     const Costi = global.SN_COSTS;
