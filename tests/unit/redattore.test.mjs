@@ -110,9 +110,8 @@ test('il redattore consegna con un\'operazione che vale solo fuori dall\'ambient
   const src = readFileSync(join(RADICE, 'scripts', 'redattore.mjs'), 'utf8');
   const op = /operazione\(biglietto, '([^']+)'/.exec(src)[1];
   const A = globalThis.SN_AMBITI;
-  assert.equal(A.pubblicoDi(A.AMBITI.novita.puo), true);
-  assert.ok(A.AMBITI.novita.puo.includes(op), `${op} sta nell'ambito del redattore`);
-  assert.deepEqual([...A.AMBITI.novita.puo], [op], 'consegna e basta');
+  assert.deepEqual([...A.INIZIALI.novita.puo], [op], 'consegna e basta');
+  assert.equal(A.pubblicoDi(A.INIZIALI.novita.puo), true);
   assert.doesNotMatch(src, /manutentore\.mjs|schede\.mjs|tutteLeSchede/);
 });
 
