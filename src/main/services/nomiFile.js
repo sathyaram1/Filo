@@ -525,7 +525,10 @@ async function proponi(percorso) {
   }
   const proposta = N().pulisci(grezzo, { ext });
   if (!proposta) return { ok: false, errore: 'nessun_nome', frase: frase('nessun_nome'), ...fondo };
-  return { ok: true, ...fondo, proposta };
+  // Di un video che non si apre il nome dice solo che è un video e quando (#1829): «senza senso» per nomeSenzaSenso, ma è
+  // tutto quello che se ne sa, e chi lo applica da solo lo accetta.
+  const soloData = N().tipoDi(nome) === 'video' && !c.immagine && /\d/.test(proposta);
+  return { ok: true, ...fondo, proposta, ...(soloData ? { soloData } : {}) };
 }
 
 // ── rinomina ────────────────────────────────────────────────────────────────
