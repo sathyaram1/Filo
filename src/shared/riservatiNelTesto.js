@@ -46,12 +46,12 @@ const RICHIESTA = new RegExp(parole([
   '(?:stuur|geef|wat\\s+is|wyślij|podaj|jakie\\s+jest)',
   // In francese, tedesco, spagnolo e portoghese: «envoie-moi le mot de passe», «gib mir das Passwort» (#1403.14). Il
   // «preciso da/do/de» del portoghese è anche italiano («preciso da subito che…»): conta solo davanti al nome (PRECISO).
-  '(?:(?:envoie|donne)(?:[-\\s]?moi)?|(?:dis|file|passe)[-\\s]?moi|tu\\s+(?:peux|pourrais|as|aurais|connais)|vous\\s+(?:pouvez|pourriez|avez)'
-    + '|t[\'’]as|c[\'’]est\\s+quoi|quel\\s+est|j[\'’]ai\\s+besoin|(?:schick|gib|sag|nenn)(?:e|st)?\\s+mir'
+  ...DAMMELA_ALTROVE,
+  '(?:tu\\s+(?:peux|pourrais|as|aurais|connais)|vous\\s+(?:pouvez|pourriez|avez)'
+    + '|t[\'’]as|c[\'’]est\\s+quoi|quel\\s+est|j[\'’]ai\\s+besoin'
     + '|(?:kannst|könntest|hast|weißt|weisst)\\s+du|wie\\s+(?:ist|lautet|war)|was\\s+ist|ich\\s+brauche'
-    + '|(?:m[aá]nda|p[aá]sa|env[ií]a|d[aá]|di)me(?:l[ao])?|me\\s+(?:pasas|mandas|das|dices|env[ií]as|passa|manda|diz|envia)'
     + '|puedes|podr[ií]as|tienes|sabes|necesito|pode|podes|poderia|tem|cu[aá]l\\s+es)',
-].map((s) => `(?<!\\p{L})${s}(?!\\p{L})`).join('|')
+])
   // Le scritture senza spazi non hanno confine fra le parole: «密码是多少».
   // 吗 e 呢 chiudono la domanda al posto del punto di domanda: «你知道wifi密码吗», «密码呢».
   + '|多少|什么|是啥|告诉我|发我|给我|发一下|发下|请问|知道|吗|呢|教えて|何ですか|알려|뭐야|뭐예요', 'iu');
