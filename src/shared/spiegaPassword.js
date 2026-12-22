@@ -58,6 +58,9 @@
     return NON_VALORE.test(prima) || INIZIO_SPIEGAZIONE.test(prima) || (articolo && DOPO_PRONOME.test(prima)) || misuraODate(parole)
       || (soloParole && (avviso(p) || (REQUISITO.test(prima) && MISURATO.test(p[k + 1] || '') && p.length === k + 2) || (DATO.test(prima) && PREPOSIZIONE.test(p[k + 1] || ''))));
   };
+  // Il titolo di un requisito («Password: durata massima»), due parole e basta.
+  const REQUISITO = /^(?:durata|lunghezza|scadenza|validità|complessità|robustezza|length|age|strength)$/i;
+  const MISURATO = /^(?:massim[ao]|minim[ao]|medi[ao]|obbligatori[ao]|richiest[ao]|consentit[ao]|maximum|minimum|required|allowed)$/i;
 
   // Fra virgolette dopo i due punti o il verbo la descrive solo chi dice com'è («la stessa di prima», «vedi email»).
   const DESCRIVE = /^(?:stess[aoie]|quell[aoie]|ugual[ei]|identic[aoie]|solit[aoie]|usual|vedi|vedere|guarda|same|see|disponibil[ei]|available|scritt[ao]|indicat[ao]|riportat[ao]|fornit[ao]|inviat[ao]|stampat[ao]|vuot[ao]|nessun[ao]?|deve|devono|può|must|should|almeno|minimo|min|massimo|max)$/i;
