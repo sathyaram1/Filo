@@ -123,9 +123,11 @@ export function unisciParti({ ramo, main, parti = [] } = {}) {
   const rosse = lette.filter((l) => l.c.esito === 'rosso_sulla_fusione');
   if (rosse.length) {
     // Un rosso che ha anche Linux esce una volta, senza firma: la firma dice «verde dove girano verifica e riallineamento».
-    const diLinux = new Set(rosse.filter((l) => l.nome === 'linux').flatMap((l) => (Array.isArray(l.c.rossi) ? l.c.rossi : []).map(String)));
-    const propri = (l) => (Array.isArray(l.c.rossi) ? l.c.rossi : []).filter((r) => l.nome === 'linux' || !diLinux.has(String(r)));
-    const rossi = rosse.flatMap((l) => propri(l).map((r) => `${String(r).slice(0, 280)}${firmaSistema(l.nome)}`));
+    const linux = (lette.find((l) => l.nome === 'linux') || { c: null }).c;
+    const diLinux = new Set(rosse.filter((l) => l.nome === 'linux').flatMap((l) => nomi(l.c.rossi)));
+    const propri = (l) => nomi(l.c.rossi).filter((r) => l.nome === 'linux' || !diLinux.has(r));
+    const firma = (l, r) => (l.nome === 'spec' || verdeSuLinux(linux, r) ? firmaSistema(l.nome) : '');
+    const rossi = rosse.flatMap((l) => propri(l).map((r) => `${r.slice(0, 280)}${firma(l, r)}`));
     const totale = rosse.reduce((n, l) => n + propri(l).length + intero(l.c.altriRossi), 0);
     const out = { ...base, esito: 'rosso_sulla_fusione', mainSha, ...conStoria, rossi: rossi.slice(0, TETTO_ROSSI) };
     if (totale > out.rossi.length) out.altriRossi = totale - out.rossi.length;
