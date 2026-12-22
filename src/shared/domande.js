@@ -269,7 +269,7 @@
       if (file.length) {
         const altri = file.length > MOSTRATI ? ` e altri ${file.length - MOSTRATI}` : '';
         cosa.push(`nomina ${file.slice(0, MOSTRATI).join(', ')}${altri}`);
-        tipi.add('file');
+        tipi.add(campo === 'proposta' ? 'fileProposta' : 'file');
       }
       const lineette = (valore.match(LINEETTE_RE) || []).length;
       if (lineette) {
