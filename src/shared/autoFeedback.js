@@ -294,7 +294,9 @@
     const norm = normalizzaDomanda(normalize(text).replace(/(^|[^a-zà-ÿ])(?:è|é|e')(?![a-zà-ÿ0-9])/g, '$1ɛ'));
     const eComando = (t) => {
       const s = t.replace(/ɛ/g, 'e');
-      return !VUOLE_SAPERE_RE.test(s) && (chiedeAzione(s) || nominaSolo(s, titoli));
+      const sapere = s.search(VUOLE_SAPERE_RE);
+      const prima = sapere < 0 ? s : s.slice(0, sapere).trim();
+      return !!prima && (azioneIn(prima, titoli) || nominaSolo(prima, titoli));
     };
     const frasi = norm.split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/[.!?;\s]+$/, '').trim()).filter((f) => f && !CORTESIA_RE.test(f));
     const inParti = frasi.map((f) => f.split(/[,:]\s+|\s+(?:e|ma|poi|pero|anzi|invece)\s+/).map((p) => p.trim()).filter(Boolean));
