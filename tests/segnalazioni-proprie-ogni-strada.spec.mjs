@@ -90,9 +90,9 @@ async function ancoraRotto(openTab, testo) {
 }
 
 // Il server chiude le segnalazioni: le schede le costruisce il codice vero del publisher, con l'impronta con cui
-// ciascuna è partita. Il portafoglio, se c'è, risponde coi movimenti dati.
-async function chiuse(app, { portafoglio = null } = {}) {
-  await app.evaluate(async (_e, { portafoglio }) => {
+// ciascuna è partita.
+async function chiuse(app) {
+  await app.evaluate(async () => {
     if (globalThis.__haPortafoglioVero) globalThis.SN_WALLET_MAIN.haPortafoglio = globalThis.__haPortafoglioVero;
     await globalThis.chrome.storage.local.set({ sn_feedback_client_id: 'installazione-1338' });
     const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
