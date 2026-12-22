@@ -41,7 +41,7 @@ for (const metodo of ['complete', 'streamComplete']) {
     : new Response(sse([{ provider: 'Anthropic', choices: [{ delta: { content: 'ok' }, finish_reason: 'stop' }] }, { choices: [], usage }, '[DONE]']), { status: 200 }));
   const chiama = (usage) => withFetch(async () => risposta(usage), () => OR[metodo]({ apiKey: 'k', model: CLAUDE, messages: [{ role: 'user', content: 'ciao' }] }));
 
-  test(`${metodo}: con la chiave dell'owner il costo è commissione più fornitore, e la riga d'uso lo porta`, async () => {
+  test(`${metodo}: con la chiave dell'owner il costo è commissione più fornitore`, async () => {
     const r = await chiama(BYOK);
     assert.ok(vicino(r.usage.costUsd, 0.002), String(r.usage.costUsd));
     const conCommissione = await chiama({ ...BYOK, cost: 0.0001 });
