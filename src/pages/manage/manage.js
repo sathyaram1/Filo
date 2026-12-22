@@ -1634,6 +1634,11 @@
     return MR.fusioniFermeInCima(lista, opzSezioni());
   }
 
+  // La riga che i giudici stanno valutando porta un segno suo, quella presa col trascinamento pure: un ridisegno li lascia.
+  const RIGHE = window.SN_MANAGE_RIGHE.init({
+    lista: mgList, conservate: ['mg-item--evaluating', 'mg-item--trascinata'], appesi: '.mg-eval-dots',
+  });
+
   // La parte che NON dipende da quale sezione si guarda: la condivide anche l'elenco unico di
   // quando le sezioni non ci sono.
   function renderListBody() {
