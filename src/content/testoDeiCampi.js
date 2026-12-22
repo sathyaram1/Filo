@@ -73,52 +73,8 @@
     return el.tagName === 'INPUT' ? String(el.getAttribute('type') || 'text').toLowerCase() : '';
   }
 
-  // La radice di un editor: l'elemento modificabile più esterno. Un documento intero in modifica non è un editor.
-  function eRadice(x) {
-    return !!x && x.nodeType === 1 && x.isContentEditable && x !== document.body && x !== document.documentElement
-      && !(x.parentElement && x.parentElement.isContentEditable);
-  }
-
-  function radiceEditor(n) {
-    let el = n && n.nodeType === 1 ? n : n && n.parentElement;
-    if (!el || !el.isContentEditable) return null;
-    while (el.parentElement && el.parentElement.isContentEditable) el = el.parentElement;
-    return eRadice(el) ? el : null;
-  }
-
-  // Il testo di un editor come testo semplice: un a capo fra i blocchi, la formattazione no. `pezzi` raccoglie dove sta
-  // ogni nodo di testo, per ritrovare un tratto nella pagina.
-  const BLOCCO = /^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|DD|DIV|DL|DT|FIGCAPTION|FIGURE|FOOTER|H[1-6]|HEADER|HR|LI|MAIN|NAV|OL|P|PRE|SECTION|TABLE|TR|UL)$/;
-  const INVISIBILE = /[\u200b\ufeff]/g;
-  function testoEditor(el, pezzi = null) {
-    let out = '';
-    const aCapo = () => { if (out && !out.endsWith('\n')) out += '\n'; };
-    const giro = (n, prof) => {
-      for (let c = n.firstChild; c; c = c.nextSibling) {
-        if (c.nodeType === 3) {
-          const t = c.nodeValue.replace(INVISIBILE, '').replace(/\u00a0/g, ' ');
-          if (!t) continue;
-          if (pezzi) pezzi.push({ nodo: c, da: out.length, a: out.length + t.length });
-          out += t;
-          continue;
-        }
-        if (c.nodeType !== 1 || prof > 64) continue;
-        // Il segnaposto che alcuni editor scrivono dentro di sé non è testo dell'utente.
-        if (c.getAttribute('aria-hidden') === 'true' || c.hasAttribute('data-slate-placeholder')
-          || /^(STYLE|SCRIPT|TEMPLATE|NOSCRIPT)$/.test(c.tagName)) continue;
-        if (c.tagName === 'BR') { out += '\n'; continue; }
-        // Le faccine di molte chat sono immagini col carattere nell'alt.
-        if (c.tagName === 'IMG') { const alt = c.getAttribute('alt') || ''; if (alt.length <= 32) out += alt; continue; }
-        const blocco = BLOCCO.test(c.tagName);
-        if (blocco) aCapo();
-        giro(c, prof + 1);
-        if (blocco) aCapo();
-      }
-    };
-    giro(el, 0);
-    return out.replace(/\s+$/, '');
-  }
-
+  const { eRadice, radice: radiceEditor, testo: testoEditor, intervallo } = E;
+  const pieno = (el) => /\S/.test(testoEditor(el));
   const valoreDi = (el) => (eEditor(el) ? testoEditor(el) : String(el.value || ''));
 
   // Gli editor dei siti (codice, documenti) ricevono i tasti in una casella minuscola o trasparente e tengono il testo
