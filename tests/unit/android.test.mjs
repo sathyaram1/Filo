@@ -70,7 +70,8 @@ test('un lancio fallito si riprova solo per la rete', () => {
 });
 
 test('ciò che manca si dice per nome, una volta sola', () => {
-  assert.deepEqual(cosaManca(USCITA_429), ['org.jetbrains:annotations:23.0.0', 'annotations-23.0.0.jar']);
+  assert.deepEqual(cosaManca(USCITA_429), ['org.jetbrains:annotations:23.0.0']);
+  assert.deepEqual(cosaManca("> Could not GET 'https://services.gradle.org/distributions/gradle-9-bin.zip'."), ['gradle-9-bin.zip']);
   assert.deepEqual(cosaManca('> Could not resolve junit:junit:4.13.2.\n> Could not resolve junit:junit:4.13.2.\n> Could not resolve all files for configuration'), ['junit:junit:4.13.2']);
   assert.deepEqual(cosaManca(''), []);
 });
