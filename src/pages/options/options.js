@@ -625,7 +625,7 @@
     }
   }
 
-  // Accanto al limite la spesa che il limite conta (#591.4); il totale coi crediti all'hover. Si rilegge anche dopo un
+  // Accanto al limite la spesa che il limite conta (#591.4); il totale con la parte pagata da Filo all'hover. Si rilegge anche dopo un
   // backup importato, che porta la spesa più alta fra adesso e il backup (#1256.1).
   async function caricaSpesa() {
     try {
