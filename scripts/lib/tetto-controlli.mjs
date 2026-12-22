@@ -113,11 +113,12 @@ export function testoAMeta({ minuti, rimasti, verdi = 0, perSessione = false, ri
 }
 
 /**
- * Come esce un lancio fermato dal tetto. Con i controlli di logica già rossi l'esito finale è rosso comunque: rilanciare
- * uguale costerebbe un altro lancio intero per arrivarci (#2777.1), quindi esce rosso e chiede di sistemare. PURA.
+ * Come esce un lancio fermato dal tetto. Con i controlli di logica o le prove Android già rossi l'esito finale è rosso
+ * comunque: rilanciare uguale costerebbe un altro lancio intero per arrivarci (#2777.1), quindi esce rosso e chiede di
+ * sistemare. PURA.
  */
-export function uscitaAlTetto({ minuti, rimasti, verdi = 0, unitRossi = false, perSessione = false, rigaVerdi = '' }) {
-  if (!unitRossi) return { codice: USCITA_A_META, testo: testoAMeta({ minuti, rimasti, verdi, perSessione, rigaVerdi }) };
+export function uscitaAlTetto({ minuti, rimasti, verdi = 0, unitRossi = false, androidRosso = false, perSessione = false, rigaVerdi = '' }) {
+  if (!unitRossi && !androidRosso) return { codice: USCITA_A_META, testo: testoAMeta({ minuti, rimasti, verdi, perSessione, rigaVerdi }) };
   const n = (rimasti || []).length;
   return {
     codice: 1,
