@@ -115,14 +115,7 @@ async function chiuse(app, { portafoglio = null } = {}) {
     globalThis.__schede = schede;
     globalThis.SN_FEEDBACK.getManyPublic = async (ids) => schede.filter((c) => (ids || []).includes(c._id));
     globalThis.SN_FEEDBACK.listPublic = async () => schede;
-    if (portafoglio) {
-      globalThis.__grants = portafoglio.grants;
-      const WM = globalThis.SN_WALLET_MAIN;
-      WM.haPortafoglio = () => true;
-      WM.redeemedAt = () => null;
-      WM.readState = async () => ({ server: { hasWallet: true, cached: false, grants: globalThis.__grants } });
-    }
-  }, { portafoglio });
+  });
 }
 
 const elenco = (app) => app.evaluate(async () => (await globalThis.SN_SEGNALAZIONI_MIE.elenco()) || []);
