@@ -50,7 +50,6 @@ test('la riga arriva dopo, nel suo posto: i bottoni non si muovono, e il modello
     const s = await confirmState(page);
     expect(s.title).toBe('Eseguire questo comando?');
     expect(s.fatti[0], 'il posto c\'è già, vuoto').toBe('');
-    await fillConfirmWords(page);
     await expect.poll(async () => (await confirmState(page)).okDisabled, { message: 'nell\'attesa il riquadro si usa' }).toBe(false);
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: join(SHOTS, 'riquadro-spiega-attesa.png') });
