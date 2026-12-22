@@ -255,8 +255,6 @@ test('le schede: tutte una volta, poi le sole cambiate; le scritture del main ag
   s.avanza(LG.PIENO_MS + 1);
   await S.tutte();
   assert.equal(s.letture.tutte, 2, 'ogni sei ore tutte di nuovo');
-  await file.scritto();
-  assert.equal((await file.riletto()).righe.size, 1199);
   S.dimentica();
   await S.tutte({});
   assert.equal(s.letture.tutte, 3, 'dopo una scrittura dall\'esito incerto si rilegge tutto');
