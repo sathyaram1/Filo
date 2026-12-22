@@ -243,7 +243,7 @@
     giro();
   }
 
-  // Il massimo di Chromium: mezzo minuto passa in due secondi. Sopra 8× Chromium tace, e il muto dell'utente non si tocca.
+  // Il massimo di Chromium: mezzo minuto passa in due secondi.
   // Non un salto alla fine: con la pubblicità cucita nel flusso (SSAP) porterebbe in fondo al video.
   const VELOCE = 16;
   let selettorePub = '';
