@@ -537,6 +537,9 @@ dall'owner e dal server. Campi:
 - `principioContestato`: su una domanda chiusa, il suo principio che l'owner
   ha contestato riaprendo una risposta automatica che lo usava (§ 3.6). Lo
   scrive il server, e lo toglie quando l'owner risponde alla domanda riaperta.
+- `proposta`: su una domanda che ne ha assorbite altre, il ripensamento che le
+  chiude tutte, scritto dalla revisione (§ 3.6). Lo scrive il server da
+  `domande.supera`.
 - `provvisoria`: su una domanda che non ferma, l'opzione con cui il lavoro è
   già andato avanti. La riscrittura del compito della § 3.5 può cambiare il
   consiglio ma non lei: la indica col campo `provvisoria` del file, o il server
