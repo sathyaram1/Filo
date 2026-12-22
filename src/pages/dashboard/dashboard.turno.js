@@ -245,13 +245,17 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       rispostaPrimaGrezza = unisci(rispostaPrimaGrezza, data.text || testoGrezzoDelGiro());
       rispostaPrima = unisci(rispostaPrima, data.text ? senzaMarcatori(data.text) : testoDelGiro());
       scriviInDiretta(bollaDellaRisposta(), rispostaPrima);
-    } else if (streamBubble && rispostaPrima) {
-      pending.aggiungiNota(self.SN_MARKDOWN?.testo ? self.SN_MARKDOWN.testo(testoDelGiro()) : testoDelGiro());
-      scriviInDiretta(streamBubble, rispostaPrima);
-    } else if (streamBubble) {
-      if (!streamBubble.querySelector('.dash-bubble-actions')) pending.absorbBubble(streamBubble);
-      streamBubble = null;
+    } else {
+      const nota = data.text ? senzaMarcatori(data.text) : testoDelGiro();
+      if (streamBubble && rispostaPrima) {
+        pending.aggiungiNota(self.SN_MARKDOWN?.testo ? self.SN_MARKDOWN.testo(nota) : nota, nota);
+        scriviInDiretta(streamBubble, rispostaPrima);
+      } else if (streamBubble) {
+        if (!streamBubble.querySelector('.dash-bubble-actions')) pending.absorbBubble(streamBubble, nota);
+        streamBubble = null;
+      }
     }
+    if (String(data.text || '').trim()) avvisato = true;
   };
   // La risposta del main può arrivare prima degli ultimi eventi in diretta (viaggiano su code diverse): la diretta si
   // chiude sul segno di fine, che il main manda dietro all'ultimo evento (#1321).
