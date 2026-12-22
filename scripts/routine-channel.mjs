@@ -255,6 +255,27 @@ export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fe
   return { ...last, forseArrivata, durataMs };
 }
 
+/**
+ * `call`, che a richieste di GitHub finite aspetta la ripartenza se è vicina (#3536). `attesa` ({ restaMs, fattaMs }) si
+ * passa per dividere il tetto fra più chiamate; il tetto `entro` si sposta di quanto si è aspettato.
+ */
+async function callOltreIlLimite(path, payload, opts, attesa = attesaDelLimite(opts)) {
+  const o = opts || {};
+  let forseArrivata = false;
+  for (;;) {
+    const r = await call(path, payload, o.entro ? { ...o, entro: o.entro + attesa.fattaMs } : o);
+    forseArrivata = forseArrivata || r.forseArrivata;
+    const pausa = pausaDelLimite(r.body, attesa.restaMs);
+    if (pausa < 0) return { ...r, forseArrivata };
+    console.error(rigaDelLimite(r.body, pausa));
+    await (o.sleep || defaultSleep)(pausa);
+    attesa.restaMs -= pausa;
+    attesa.fattaMs += pausa;
+  }
+}
+
+const attesaDelLimite = (o) => ({ restaMs: o && Number.isFinite(o.attesaLimiteMs) ? o.attesaLimiteMs : ATTESA_LIMITE_MS, fattaMs: 0 });
+
 // Una richiesta vicina al tetto ha comunque questo tempo per rispondere: tagliata prima, non direbbe niente.
 const MINIMO_RICHIESTA_MS = 15000;
 
