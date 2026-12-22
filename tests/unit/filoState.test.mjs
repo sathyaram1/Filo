@@ -185,7 +185,6 @@ test('#413.2 — alla chat le schede arrivano nell\'ordine della barra («la sec
     { id: 4, url: 'https://gamma.example/', title: 'Gamma', active: false, lastAccessed: t0 + 3 * 60000 },
   ];
   globalThis.chrome = { tabs: { query: async () => barra.map((t) => ({ ...t })) } };
-  globalThis.SN_CREDITS = { getPublic: async () => ({ balance: 1 }) };
   globalThis.SN_FILO_MEMORY = {
     getSession: async () => ({}), listTimers: async () => [], listNotifications: async () => [],
     getDashboardCache: async () => null,
@@ -221,7 +220,6 @@ test('#2293 — i titoli delle schede sono testo dei siti salvo quelli delle pag
     { id: 5, url: 'data:text/html,x', title: 'Data detta', active: false },
   ];
   globalThis.chrome = { tabs: { query: async () => barra.map((t) => ({ ...t })) } };
-  globalThis.SN_CREDITS = { getPublic: async () => ({ balance: 1 }) };
   globalThis.SN_FILO_MEMORY = {
     getSession: async () => ({}), listTimers: async () => [], listNotifications: async () => [],
     getDashboardCache: async () => null,
@@ -241,7 +239,6 @@ test('#2293 — i titoli delle schede sono testo dei siti salvo quelli delle pag
 test('#823.1 — fra i siti tenuti sempre aperti il modello vede anche un nome della rete di casa senza punto («nas»)', async () => {
   const prima = { chrome: globalThis.chrome, M: globalThis.SN_FILO_MEMORY };
   globalThis.chrome = { tabs: { query: async () => [] } };
-  globalThis.SN_CREDITS = { getPublic: async () => ({ balance: 1 }) };
   globalThis.SN_FILO_MEMORY = {
     getSession: async () => ({}), listTimers: async () => [], listNotifications: async () => [],
     getDashboardCache: async () => null,
