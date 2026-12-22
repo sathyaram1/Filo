@@ -457,10 +457,10 @@
       id: 'proxy-altro-paese', nome: 'Il proxy che imposti tu',
       base: [], indirizzo: 'il fornitore di proxy scritto nelle impostazioni',
       quando: 'funzione',
-      occasione: 'solo se ne hai impostato uno, nelle schede che apri da un altro paese',
-      riceve: 'tutto il traffico di quelle schede; se l’indirizzo non dice se è http o socks5, la prima volta una domanda di pochi byte per saperlo',
+      occasione: 'solo se ne hai impostato uno, nelle schede che apri da un altro paese e quando riprovi o riscarichi un file partito da lì, anche a scheda chiusa',
+      riceve: 'tutto il traffico di quelle schede e di quei file; se vuole una password, prima di rifare un file la riceve con una richiesta a un indirizzo che non esiste; se l’indirizzo del proxy non dice se è http o socks5, la prima volta una domanda di pochi byte per saperlo',
       frase: 'Il proxy che imposti tu.',
-      dove: ['src/main/tabs/proxy.js', 'src/main/services/proxyTab.js'], prova: ['setProxy(', "require('net').connect("],
+      dove: ['src/main/services/proxyTab.js'], prova: ['setProxy(', "require('net').connect("],
     },
   ];
 
