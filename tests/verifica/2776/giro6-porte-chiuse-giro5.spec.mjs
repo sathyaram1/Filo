@@ -71,7 +71,7 @@ const R3 = [
   'le mot de passe est trop court',
 ];
 for (const frase of R3) {
-  test(`r3 «${frase}» arriva intera al correttore`, () => {
+  test(`«${frase}» arriva intera al correttore`, () => {
     expect(alCorrettore(frase)).toBe(frase);
   });
 }
