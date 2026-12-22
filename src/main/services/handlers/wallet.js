@@ -266,8 +266,8 @@ module.exports = function register(on, ctx) {
       out.identity.unreadable = e && e.code === 'identity_unreadable';
       out.identity.unreachable = e && e.code === 'servizio_non_raggiungibile';
       out.identity.offline = e && e.code === 'offline';
-      // Offline con la chiave personale qui: vale l'ultimo stato letto — il campo dell'invito e un
-      // saldo locale a chi ha già il portafoglio sarebbero due bugie.
+      // Offline con la chiave personale qui: vale l'ultimo stato letto, il campo dell'invito a chi è già
+      // dentro sarebbe una bugia.
       const cached = out.hasPersonalKey && !out.identity.lost ? walletStore.lastServer() : null;
       if (cached && cached.hasWallet) out.server = { ...cached, stale: true, cached: true };
       return out;
