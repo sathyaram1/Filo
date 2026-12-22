@@ -486,7 +486,9 @@ function riservatiIn(testo) {
       .some((x) => x.replace(/\D/g, '').includes(String(v.valore).replace(/\D/g, '')));
   // «scaduto nel 2021»: l'anno dopo «nel» dice quando, con la regola del guardiano.
   const anno = (v) => v.regola === 'codice' && G && G.annoDelDiscorso
-    && [...l.matchAll(new RegExp(`(\\p{L}+)\\s+${esc(String(v.valore))}(?!\\p{N})`, 'gu'))].some((m) => G.annoDelDiscorso(m[1], v.valore));
+    && [...l.matchAll(new RegExp(`(\\p{L}+)\\s+${esc(String(v.valore))}(?!\\p{N})`, 'gu'))].some((m) => G.annoDelDiscorso(m[1], v.valore)
+      // «il 3 marzo 2024», «fino al 2027»: con la preposizione davanti è una data intera.
+      || (G.annoDelDiscorso('nel', v.valore) && DATA_INTERA.test(l.slice(Math.max(0, m.index - 40), m.index + m[1].length))));
   // «entro le 18:30»: un orario dopo «le», «alle», «ore» dice quando.
   const orario = (v) => /^\d{1,2}[:.]\d{2}$/u.test(String(v.valore))
     && new RegExp(`(?:^|\\s)(?:le|alle|dalle|ore|at|by)\\s+${esc(String(v.valore))}(?!\\p{N})`, 'u').test(l);
