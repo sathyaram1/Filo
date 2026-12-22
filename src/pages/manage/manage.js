@@ -5154,7 +5154,10 @@
     async pollNow() { const r = await refreshFromRemote({ force: true }); ridisegnaSeInArrivo(); return r; },
     // L'avviso del giro del main, come se fosse arrivato dal canale: gli spec
     // provano le due forme senza dover fingere anche l'IPC.
-    liveMessage(m) { return live.applicaEsito(m); },
+    async liveMessage(m) { const r = await live.applicaEsito(m); ridisegnaSeInArrivo(); return r; },
+    // Quante volte la lista si è disegnata da quando la pagina è aperta.
+    disegni: () => disegni,
+    finisciRighe: () => RIGHE.finisci(),
     // Dopo `setData` il canale resta chiuso, o il giro vero rimpiazzerebbe i
     // dati finti. Uno spec che vuole provare il giro INTERO (main → pagina)
     // lo riapre da qui, coi dati finti già in pagina.
