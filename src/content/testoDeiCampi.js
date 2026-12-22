@@ -623,10 +623,10 @@
   const daTogliere = new Map();
   let giroEditor = null;
   let scrivendo = false;
-  // L'ultimo tasto o clic dell'utente: una scrittura di Filo in corso si ferma, e il fuoco resta dove l'ha messo lui.
+  // L'ultimo tasto o clic dell'utente, ovunque: una scrittura di Filo in corso si ferma, e il fuoco resta dove l'ha messo.
   let ultimaMano = 0;
   let ultimaRotella = 0;
-  const mano = (e) => { if (e.isTrusted) { ultimaMano = Date.now(); prestatoA = null; } };
+  const mano = (e) => { if (e.isTrusted) { ultimaMano = Date.now(); prestatoA = null; segnaAzione(e); } };
   for (const t of ['keydown', 'pointerdown', 'paste', 'drop', 'compositionstart']) window.addEventListener(t, mano, true);
   window.addEventListener('wheel', () => { ultimaRotella = Date.now(); }, { capture: true, passive: true });
 
