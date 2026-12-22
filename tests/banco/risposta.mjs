@@ -90,7 +90,7 @@ export async function leggiRisposta(ctx, arma) {
   return { rispostaMs: Math.round((Math.min(...fini) - Math.min(...inizi)) * 10) / 10 };
 }
 
-/** L'avvio: dalla nascita del processo al primo disegno della home. */
+/** L'avvio: dalla nascita del processo a quando la home è disegnata e la finestra può comparire, cioè a barra caricata. */
 export async function rispostaDellAvvio(ctx) {
   const nato = await ctx.app.evaluate(() => process.getCreationTime());
   const vista = await ctx.home.evaluate(() => new Promise((ok) => {
@@ -98,6 +98,7 @@ export async function rispostaDellAvvio(ctx) {
     o.observe({ type: 'paint', buffered: true });
     setTimeout(() => ok(null), 5000);
   }));
-  if (!nato || !vista) throw new Error('banco: la risposta dell\'avvio non si misura');
-  return { rispostaMs: Math.round((vista - nato) * 10) / 10 };
+  const barra = await ctx.shell.evaluate(() => { const n = performance.getEntriesByType('navigation')[0]; return n && n.loadEventEnd ? performance.timeOrigin + n.loadEventEnd : null; });
+  if (!nato || !vista || !barra) throw new Error('banco: la risposta dell\'avvio non si misura');
+  return { rispostaMs: Math.round((Math.max(vista, barra) - nato) * 10) / 10 };
 }
