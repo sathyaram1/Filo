@@ -17,8 +17,7 @@ async function proposta(app, domanda, risposta) {
   await page.reload();
   await expect(page.locator('#input')).toBeVisible();
   // Una funzione per nome si propone una volta per versione: qui ogni frase riparte da zero.
-  await app.evaluate(() => globalThis.SN_STORAGE.setRaw?.('filo_auto_feedback_inviati', null)
-    ?? globalThis.chrome.storage.local.set({ filo_auto_feedback_inviati: null }));
+  await app.evaluate(() => globalThis.SN_STORAGE.setRaw('filo_auto_feedback_inviati', null));
   await modelloFinto(app, [{ text: risposta }]);
   await chiedi(page, domanda);
   await expect(page.getByText(risposta.slice(0, 30)).last()).toBeVisible({ timeout: 15_000 });
