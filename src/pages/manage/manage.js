@@ -1430,7 +1430,7 @@
     const capped = counts ? loadHitCap() : false;
     // Una sezione che ha ricevuto schede mentre si guardava altro lo dice.
     const conArrivi = new Set();
-    for (const fb of allFeedbacks) {
+    for (const fb of arrivate.size ? allFeedbacks : []) {
       if (arrivate.has(String(fb._id))) conArrivi.add(sezioneDi(fb));
     }
     for (const tab of LIST_TABS) {
