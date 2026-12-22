@@ -888,7 +888,8 @@
     for (const { el, valore, da } of fatti) {
       // Un editor aspetta vuoto un momento: la bozza del sito, se c'è, arriva prima e Filo non scrive.
       if (eEditor(el)) {
-        aspettaEditor(el, { valore, firma: R.firmaPulita(rimasti[da].firma), voce: rimasti[da], pagina: letta, letto: Date.now(), giri: 0 });
+        if (pieno(el)) adotta(el, rimasti[da]);
+        else aspettaEditor(el, { valore, firma: R.firmaPulita(rimasti[da].firma), voce: rimasti[da], pagina: letta, giri: 0 });
         continue;
       }
       scriviNelCampo(el, valore, libero());
