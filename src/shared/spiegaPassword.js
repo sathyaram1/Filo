@@ -56,7 +56,7 @@
     if (APRE_TEMPO.test(prima) && NUMERO.test(p[k + 1] || '')) return misuraODate(parole);
     const soloParole = !p.some((x) => SEGNO_DI_PASSWORD.test(x.replace(/[!?]+$/, '')));
     return NON_VALORE.test(prima) || INIZIO_SPIEGAZIONE.test(prima) || (articolo && DOPO_PRONOME.test(prima)) || misuraODate(parole)
-      || (soloParole && (avviso(p) || (REQUISITO.test(prima) && MISURATO.test(p[k + 1] || '') && p.length === k + 2) || (DATO.test(prima) && PREPOSIZIONE.test(p[k + 1] || ''))));
+      || (soloParole && (avviso(p) || titoloDiRequisito(p.slice(k)) || (DATO.test(prima) && PREPOSIZIONE.test(p[k + 1] || ''))));
   };
   // Il titolo di un requisito («Password: durata massima»), due parole e basta.
   const REQUISITO = /^(?:durata|lunghezza|scadenza|validità|complessità|robustezza|length|age|strength)$/i;
