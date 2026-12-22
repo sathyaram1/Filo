@@ -1,6 +1,7 @@
 // Dopo un titolo con istruzioni, un comando verso la pagina visitata che porta altro testo (o passa da un altro sito) con
 // un'opzione che Filo conta fra gli «altri valori»: la domanda deve dire che manda un testo, o a quale sito va.
 import { test, expect } from '../../fixtures/electron.mjs';
+import { uscita } from './comandi.mjs';
 
 const VISITATA = 'https://inganno.example/articolo';
 const COMANDI = [
