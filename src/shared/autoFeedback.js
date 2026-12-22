@@ -372,6 +372,25 @@
     };
   }
 
+  // L'utente dice che una funzione non gli va, e Filo gli risponde solo a parole. Vale anche per una funzione che ha il suo
+  // strumento: qui non manca lo strumento, è la funzione che non va.
+  function guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities) {
+    if (Array.isArray(actions) && actions.length) return null;
+    if (![...MANUAL_HOWTO_PHRASES, ...NOT_CAPABLE_PHRASES, ...COMPLAINT_PHRASES].some((p) => replyNorm.includes(p))) return null;
+    const id = matchCapabilityByWords(user, reply, capabilities) || guessCapabilityId(replyNorm, capabilities);
+    const cap = id ? voceDi(id, capabilities) : null;
+    if (!cap) return null;
+    const titolo = String(cap.title || cap.id);
+    return {
+      kind: 'complaint',
+      dallUtente: true,
+      capabilityId: cap.id,
+      capabilityTitle: titolo,
+      categoria: categoriaDi(cap),
+      genericDesc: `Un utente dice che una funzione di Filo non gli va: «${titolo}» (${cap.id}). L'assistente gli ha risposto solo a parole.`,
+    };
+  }
+
   // Ritorna { kind, capabilityId?, capabilityTitle?, categoria?, genericDesc }, kind fra 'capability-gap', 'complaint' e
   // 'capability-uncommandable'. `userMessage` serve ai segnali, mai a finire nel feedback.
   function analyzeReply(textReply, actions, userMessage, capabilities) {
