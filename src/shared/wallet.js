@@ -17,7 +17,7 @@
   // La frase di un 402 (#3148 § 3.3). Con la chiave personale è il limite della settimana, col giorno vero
   // dell'azzeramento; con la chiave dell'utente (`usingOwnKey`) è il SUO conto. `fallbackFailed`: rifiutata la chiave
   // propria, anche la personale ha risposto 402 (#629). `hasWallet`: c'è la chiave personale a cui tornare.
-  function outOfCreditsMessage({ usingOwnKey = false, fallbackFailed = false, hasWallet = null, ora = Date.now(), azzeraIl = null } = {}) {
+  function tettoRaggiuntoMessage({ usingOwnKey = false, fallbackFailed = false, hasWallet = null, ora = Date.now(), azzeraIl = null } = {}) {
     const L = global.SN_LIMITE_SETTIMANALE;
     // Senza il modulo della settimana il giorno resta quello dell'azzeramento di OpenRouter (lunedì, § 3.1).
     if (!L) return 'hai raggiunto il limite di questa settimana. Si riparte lunedì. Intanto puoi usare una tua chiave OpenRouter.';
