@@ -40,6 +40,7 @@ export async function configureModel(app) {
 // chiamata degli strumenti resta a metà finché lo stop non la interrompe. `prima`: attesa prima di qualunque cosa.
 // `trattieni: ['pensa', 'strumenti']`: il passo si ferma dopo il ragionamento o dopo aver chiamato gli strumenti finché
 // la prova non chiama `lascia`: uno stato intermedio dura finché la prova l'ha letto, su qualunque macchina (#1678).
+// `comincia`: l'inizio di `testo`, scritto subito; il resto aspetta il cancello 'testo'. `errore`: la chiamata fallisce.
 export async function copione(app, passi) {
   await chiudiLaRete(app);
   await app.evaluate(async (_, passiJson) => {
