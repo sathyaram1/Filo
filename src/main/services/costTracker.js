@@ -98,22 +98,6 @@
       state.tokens = global.SN_STIMA_COSTO.aggiungiCampione(state.tokens || {}, action, campione);
     }
     await setState(state);
-    // I crediti usano un costo NOZIONALE: eur è 0 senza listino e un saldo fermo sembra rotto.
-    // Il limite di spesa reale resta su eur; precedenza: prezzo reale, listino, ripiego.
-    const C = global.SN_CONST || {};
-    const creditPricing = pricing
-      || (C.notionalPricingFor && C.notionalPricingFor(model))
-      || C.NOTIONAL_PRICING_FALLBACK
-      || null;
-    const creditEur = estimateCostEur({ usage, pricing: creditPricing, usdToEur });
-    try {
-      await global.SN_CREDITS?.recordConsumption({ action, costEur: creditEur, provider, model, usage });
-    } catch (_) { /* i crediti non devono mai far fallire una chiamata AI */ }
-    // Registro d'uso sul server (#598): una riga per chiamata con la chiave personale. Qui si
-    // passa solo ciò che si sa, decide l'handler wallet; best-effort come i crediti.
-    try {
-      await global.SN_WALLET_MAIN?.recordUsage({ action, provider, model, servedBy: servedBy || (usage && usage.servedBy) || '', usage });
-    } catch (_) {}
     // La percentuale della settimana si rilegge dopo le chiamate con la chiave personale (#3148).
     try { global.SN_LIMITE_MAIN?.dopoChiamata(usage && usage.keySource); } catch (_) {}
     return eur;
