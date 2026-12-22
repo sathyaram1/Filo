@@ -269,11 +269,9 @@ problemi» (`src/shared/autoFeedback.js`).
 
 I feedback non sono l'unica cosa che arriva al server. Ci sono anche:
 
-- l'**identità anonima** dell'installazione (§1) e, se usi i crediti, il
-  **portafoglio**, con una riga per ogni chiamata ai modelli fatta con la
-  chiave personale: funzione, modello, chi l'ha servita, token e costo, senza
-  il testo della richiesta né della risposta
-  (`src/main/services/handlers/wallet.js`, regole `wallet-usage` in
+- l'**identità anonima** dell'installazione (§1) e il suo **posto**:
+  pseudonimo, impronta della chiave e quanto spende in una settimana, mai per
+  cosa (`src/main/services/handlers/wallet.js`, regole `wallet-accounts` in
   `firestore.rules`);
 - i **voti** e le richieste di riapertura che lasci sulla bacheca
   (`firestore.rules`, `feedback-public`; la riapertura passa dal server, nella
