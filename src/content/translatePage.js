@@ -161,7 +161,6 @@
     const frameRunId = (opts && opts.runId) || '';
     const fuoriConto = !!(opts && opts.fuoriConto);
     const riferisci = (data) => reportToHost(frameRunId, data, fuoriConto);
-    if (daSola) rottaTocco = '';
     if (pageTranslating) {
       // Un riquadro già al lavoro non deve restare «mai finito» nel conto di chi lo ospita, o
       // l'avviso direbbe rimasto fuori del testo che sta invece arrivando.
