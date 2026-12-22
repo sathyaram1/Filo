@@ -1,4 +1,4 @@
-// Le misure del servizio (#1472): politica dei modelli, chiamate mai partite, ripieghi, chiavi, crediti, identità,
+// Le misure del servizio (#1472): politica dei modelli, chiamate mai partite, ripieghi, chiavi, identità,
 // accesso e segnalazioni automatiche. Passa nomi da elenchi chiusi e numeri al servizio dei contatori, che tiene
 // interruttore e incognito; mai una chiave, un codice d'invito, un'email o un testo. Forma: src/shared/contatoriServizio.js.
 
