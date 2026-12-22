@@ -285,7 +285,9 @@
   }
 
   function isHowtoQuestion(text) {
-    return HOWTO_QUESTION_RE.test(normalizzaDomanda(text));
+    const norm = normalizzaDomanda(text);
+    const nudo = norm.replace(CORTESIA_RE, ' ');
+    return HOWTO_QUESTION_RE.test(nudo !== norm && chiedeAzione(nudo) ? nudo : norm);
   }
 
   // Match puro coi titoli e le descrizioni del manifesto: l'id stabile della voce, o null.
