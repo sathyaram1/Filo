@@ -951,7 +951,7 @@ const safebrowseMethods = {
       if (tab._sbSoloAvviso) { this._dropTab(tab); return; }
       this.safebrowseIndietro(tab.id);
     } else if (scelta === 'copia') {
-      this._sbCondividi(a.url);
+      this._sbCopia(a.url);
     } else if (scelta === 'chiedi' || scelta === 'segnala') {
       this._sbApriCasa(tab, scelta);
     }
