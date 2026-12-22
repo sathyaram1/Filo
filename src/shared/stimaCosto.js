@@ -210,27 +210,20 @@
     const r = Number(v.toPrecision(2));
     return { testo: `${it(r, 6)} $`, circa: true };
   }
-  // Una stima per uso moltiplicata per gli usi di un mese, nella sua moneta: «circa 0,12 $ al mese». null senza stima.
+  // Una stima per uso moltiplicata per gli usi di un mese: «circa 0,12 $ al mese». null senza stima.
   function alMese(s, usi) {
     if (!s || !s.ok || !(Number(usi) > 0)) return null;
-    const v = Number(s.valore) * Number(usi);
-    const c = s.modo === 'dollari' ? cifraDollari(v) : cifraCrediti(v);
+    const c = cifraDollari(Number(s.usd) * Number(usi));
     return `${c.circa ? 'circa ' : ''}${c.testo} al mese`;
   }
-  // Quanti usi: interi sotto i cento, poi due cifre significative per difetto (1.234 → 1.200).
-  function quanti(n) {
-    if (n < 100) return Math.floor(n);
-    const mag = Math.pow(10, Math.floor(Math.log10(n)) - 1);
-    return Math.floor(n / mag) * mag;
-  }
 
-  // Coi crediti un modello fuori dalla loro regola non parte (#830.3), con gli stessi giudizi dell'avviso sotto la catena
-  // (#1694.1): `modo` 'crediti' vuol dire che paga Filo, deciso nel main da modelloParte.pagaFiloPer; i pesi valgono
-  // se il registro condiviso li conferma (SN_CONST.pesiConfermati); `catalogoPesi` è il catalogo letto dal main.
+  // Con la chiave di Filo un modello fuori politica non parte (#830.3), con gli stessi giudizi dell'avviso sotto la catena
+  // (#1694.1): `pagaFilo` lo decide nel main modelloParte.pagaFiloPer; i pesi valgono se il registro condiviso li
+  // conferma (SN_CONST.pesiConfermati); `catalogoPesi` è il catalogo letto dal main.
   let catalogoVisto = null;
-  function creditiNonPagano(entry, c) {
+  function filoNonLoPaga(entry, c) {
     const C = global.SN_CONST;
-    if (c.modo !== 'crediti' || !C || typeof C.creditsAllowModel !== 'function') return false;
+    if (c.pagaFilo !== true || !C || typeof C.creditsAllowModel !== 'function') return false;
     if (Array.isArray(c.catalogoPesi) && c.catalogoPesi !== catalogoVisto && typeof C.registraCatalogoPesi === 'function') {
       C.registraCatalogoPesi(c.catalogoPesi);
       catalogoVisto = c.catalogoPesi;
