@@ -226,7 +226,8 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   // «secondo il sito», «senza spazi»: la preposizione non è il valore.
   if (PREPOSIZIONE.test(w)) return true;
   if (k > 0 && MODALE.test(p[k - 1]) && INFINITO.test(w) && !/^(?:essere|diventare)$/u.test(w)) return true;
-  if (k > 0 && PASSIVO.test(p[k - 1]) && PARTICIPIO.test(w)) return true;
+  if (k > 0 && PASSIVO.test(p[k - 1]) && (PARTICIPIO.test(w) || PARTICIPIO_IRREGOLARE.test(w))) return true;
+  if (k > 0 && /^(?:keeps?|kept|stops?|stopped|starts?|started)$/u.test(p[k - 1]) && /ing$/u.test(w)) return true;
   // Il verbo di cambio presenta il valore con «in» o «to» (sopra); da solo solo quello che fa da «è» («diventata …»).
   // Una proprietà non annuncia: «il password reset non arriva». La «e» davanti a un articolo lega, non presenta: «la
   // password e la mail».
