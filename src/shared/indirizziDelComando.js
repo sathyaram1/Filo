@@ -336,5 +336,5 @@
     return l.rete || l.indirizzi.length > 0;
   }
 
-  global.SN_INDIRIZZI_COMANDO = { leggi, indirizziDelComando, comandoInRete, sitoDellArgomento };
+  global.SN_INDIRIZZI_COMANDO = { leggi, testoScrittoDaFilo, indirizziDelComando, comandoInRete, sitoDellArgomento };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
