@@ -217,7 +217,8 @@ Rispondi.init({
   modificabile: (b) => composizioni.has(b),
   modifica: (b) => modificaMessaggio(b),
   campoCambiato: () => aggiornaTasto(),
-  daFuori: () => testoDaFuori,
+  // La richiesta di un suggerimento spostata sotto una citazione resta testo di altri.
+  daFuori: () => testoDaFuori || testoDelModello,
   segnaDaFuori,
 });
 const Riflessione = self.SN_DASH_RIFLESSIONE;
