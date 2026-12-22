@@ -101,7 +101,7 @@
         const k = t.indexOf('=');
         const nome = t.slice(2, k < 0 ? undefined : k);
         const classe = T.lunghe.get(nome);
-        if (k >= 0) out.push({ nome, classe: classe || 'altro', valore: t.slice(k + 1), i });
+        if (k >= 0) out.push({ nome, classe: classe || accorciata(T, nome), valore: t.slice(k + 1), i });
         else if (classe && i + 1 < testi.length) { i += 1; out.push({ nome, classe, valore: String(testi[i]), i }); } else out.push({ nome });
         continue;
       }
