@@ -2,7 +2,7 @@
 // modello su ogni strada: turno in corso, turno finito, scheda chiusa o ricaricata, rimesso nel campo.
 import { test, expect } from './fixtures/electron.mjs';
 import { homeConSuggerimenti, conversazioneCon, ripristinaModelli } from './helpers/suggerimentiHome.mjs';
-import { copione, lascia, testoDellaChiamata } from './helpers/copione.mjs';
+import { copione, lascia, ricercaLenta,testoDellaChiamata } from './helpers/copione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const APPUNTI = 'Riprendi i tuoi appunti';
