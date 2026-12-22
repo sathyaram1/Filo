@@ -428,6 +428,11 @@ export function withCritique(state, branch, { critique, sha, at, caps, dirtyFile
   const troppo = criticaTroppoLunga(testo);
   if (troppo) return { ok: false, state: s, reason: troppo };
   const parsed = ROUND.parseFindings(critique);
+  if (aggancia) {
+    const con = aggancia(parsed.findings);
+    if (!con.ok) return { ok: false, state: s, reason: con.errore };
+    parsed.findings = con.findings;
+  }
   const decision = ROUND.decideRound({ findings: parsed.findings, caps, counts: prev.counts || {} });
   for (const k of ['fix', 'derived', 'external']) decision[k] = numeraRilievi(parsed.findings, decision[k]);
   const outcome = decision.stop ? 'stop' : decision.fix.length ? 'fix' : 'pass';
