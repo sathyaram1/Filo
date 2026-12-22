@@ -164,6 +164,16 @@ async function scrivi(sender, settings, campi) {
   return { ok: true, segui: true, troppo, ...(motivo ? { motivo } : {}) };
 }
 
+// Un messaggio inviato mentre il sito passava a un altro indirizzo (da «nuova conversazione» alla sua): il testo se ne va
+// dalla pagina di partenza. Si toglie soltanto, e solo una pagina dello stesso sito di chi parla.
+async function partito(sender, settings, da, firme) {
+  const pagina = R.chiavePagina(da);
+  if (!paginaAmmessa(sender, settings) || !pagina || new URL(pagina).origin !== new URL(urlDel(sender)).origin) return { ok: false };
+  await carica();
+  if (pagine[pagina]) metti(pagina, (Array.isArray(firme) ? firme : []).map((firma) => ({ firma, valore: '' })));
+  return { ok: true };
+}
+
 // Scrive i campi della pagina coi tetti; `troppo` quanti non si sono tenuti, `motivo` il tetto dell'ultimo.
 function metti(pagina, campi) {
   const t = ora();
