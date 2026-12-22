@@ -418,7 +418,7 @@
   // `cancella` = { voci, altri, completo } coi fatti dal disco; `ingressi`, `fiducia`, `esce`, `cestino`, `installati`,
   // `clonati` dalla mappa dei costi; `pezzo` = quello che Filo non riconosce, `ignotoForte` se per quello non sa se si disfa.
   // `chiaro` = titolo e fatti dicono già tutto: il comando si chiude dietro il rimando e l'agente pulito non serve;
-  // altrove `spiega` riserva la sua riga, che arriva dopo.
+  // altrove, se chi chiede ce l'ha (`conSpiega`: mai per un comando scritto a mano), `spiega` riserva la sua riga.
   function comando({
     comando: cmd = '', cartella = '', relativi = null, tipo = '', motivo = '', avvertenza = '', digita = false, cancella = null,
     ingressi = [], fiducia: autori = [], esce = [], cestino = [], sito = '', installati = [], clonati = [], pezzo = '', ignotoForte = false, conSpiega = false,
