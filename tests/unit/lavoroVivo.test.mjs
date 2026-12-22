@@ -149,7 +149,7 @@ function cartellaSulRamo() {
 
 // Un processo che vive in un'altra sessione, come un comando lanciato in sottofondo da chi lavora.
 function processoVivo(cwd) {
-  const p = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { cwd, detached: true, stdio: 'ignore' });
+  const p = figlioDiProva(['-e', 'setInterval(() => {}, 1000)'], { cwd, detached: true, stdio: 'ignore' });
   p.unref();
   return p;
 }
