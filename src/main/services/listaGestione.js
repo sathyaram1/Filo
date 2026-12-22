@@ -163,8 +163,7 @@ function creaLista({
  *   leggiCambiate({ since })              → { rows, complete }
  */
 function creaSchede({
-  leggiTutte, leggiCambiate,
-  leggiFile = () => null, scriviFile = () => {},
+  leggiTutte, leggiCambiate, disco = senzaCopia(),
   adesso = () => Date.now(), pienoMs = PIENO_MS, frescheMs = SCHEDE_FRESCHE_MS, pagineMax = SCHEDE_PAGINE_MAX,
 } = {}) {
   let stato;          // { perId: Map, segnalibro, pienoAt, guardateAt }
