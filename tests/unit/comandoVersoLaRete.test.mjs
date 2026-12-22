@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const shared = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'shared');
-for (const f of ['preferences', 'themeTokens', 'urlNav', 'stessoSito', 'cmdClassify', 'zoomPagina', 'actionLevels', 'urlExfil']) require(join(shared, `${f}.js`));
+for (const f of ['preferences', 'themeTokens', 'urlNav', 'stessoSito', 'cmdClassify', 'zoomPagina', 'guard', 'autonomia', 'actionLevels', 'urlExfil']) require(join(shared, `${f}.js`));
 const X = globalThis.SN_URL_EXFIL;
 const AL = globalThis.SN_ACTION_LEVELS;
 const A = globalThis.SN_INDIRIZZI_COMANDO;
