@@ -46,9 +46,10 @@ tasks.withType<Test>().configureEach {
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
 }
 
-// Per android:prepara: gli ingressi delle due prove sono anche tutto ciò che i comandi scaricano, senza eseguirle.
-tasks.register("scaldaCache") {
-    dependsOn("assembleDebug", "assembleDebugAndroidTest")
+// Per android:prepara: scarica tutto ciò che serve agli altri comandi, senza eseguire le prove. Gli archivi di Robolectric
+// vanno detti: fra gli ingressi della prova non ci sono.
+val scaldaCache = tasks.register("scaldaCache") {
+    dependsOn("assembleDebug", "assembleDebugAndroidTest", preparaRobolectric)
     inputs.files(provider { listOf("testDebugUnitTest", "connectedDebugAndroidTest").map { tasks.getByName(it).inputs.files } })
 }
 
