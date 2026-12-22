@@ -296,7 +296,7 @@ async function azioneSalvaPerDopo(action, { sender }) {
   // l'ha già completato preparaSalvaPerDopo, e giudicato la porta delle uscite.
   const url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (url) {
-    if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { error: 'si salvano per dopo solo le pagine web (http o https)' } };
+    if (globalThis.SN_URL_NAV.nonSiSalvaPerDopo(url)) return { executed: false, kept: true, output: { error: 'si salvano per dopo solo le pagine web (http o https)' } };
     const titolo = String(action.titolo || '').replace(/\s+/g, ' ').trim().slice(0, 300);
     const voce = await globalThis.SN_SAVED_PAGES.save({ url, title: titolo || url });
     return { executed: true, kept: true, output: { salvata: true, link: true, id: voce.id, titolo: voce.title || url, url: voce.url } };
