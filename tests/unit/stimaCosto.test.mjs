@@ -28,11 +28,9 @@ const REG = {
   opus: { provider: 'openrouter', model: 'anthropic/claude-opus-4.5' },
   haiku: { provider: 'openrouter', model: 'anthropic/claude-haiku-4.5' },
 };
-const TARIFFA = W.creditsPerUsd({ eurPerCredit: 0.0007, eurUsd: 1.1 });
 function ctx(extra = {}) {
   return {
-    modo: 'crediti', creditiPerDollaro: TARIFFA, listino: S.listinoDaCatalogo(CATALOGO), registro: {},
-    soglia: 5, saldo: 4300, predefiniti: { [A.FILO_CHAT]: REG.deepseek }, ...extra,
+    pagaFilo: true, listino: S.listinoDaCatalogo(CATALOGO), registro: {}, soglia: 5, predefiniti: { [A.FILO_CHAT]: REG.deepseek }, ...extra,
   };
 }
 
