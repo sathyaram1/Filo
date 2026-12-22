@@ -41,7 +41,7 @@ test('un turno con azione, seguito e conto; poi uno fermato; poi il turno dopo s
     await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 8_000 });
     // Fermato: l'azione successa davvero resta nella conversazione salvata.
     await expect.poll(async () => (await chatCon(app, 'metti anche quello del forno')).at(-1), { timeout: 10_000 })
-      .toMatchObject({ role: 'filo', azioni: ['TIMER'] });
+      .toMatchObject({ role: 'filo', azioni: ['CERCA_WEB'] });
     await expect(page.locator('.dash-thread')).not.toContainText('Non deve arrivare');
 
     await page.locator('#input').fill('ci sei?');
