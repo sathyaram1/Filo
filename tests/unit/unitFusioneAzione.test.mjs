@@ -13,6 +13,7 @@ import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import {
   MARCA, MARCA_PARTE, leggiArgomenti, campoEsito, rigaEsito, codiceUscita, unisciParti, partiDaAmbiente, firmaSistema,
 } from '../../scripts/unit-fusione-azione.mjs';
+import { campoRossiQui, TETTO_ROSSI_QUI } from '../../scripts/lib/unit-sulla-fusione.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CARTELLA = join(ROOT, '.github', 'workflows');
