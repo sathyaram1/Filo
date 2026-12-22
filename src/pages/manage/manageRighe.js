@@ -74,7 +74,6 @@
           scesa.remove();
           continue;
         }
-        if (restano) misuraSubito(el);
         lista.insertBefore(el, qui);
       }
     }
