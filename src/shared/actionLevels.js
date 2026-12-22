@@ -239,10 +239,11 @@
 
   // Un comando esce dal computer se nomina un indirizzo che non è il computer stesso, o se usa un programma di rete
   // verso un posto che non sa dire. I nomi risolti dal DNS escono sempre, anche chiesti a un resolver locale.
-  // I programmi di rete sono l'elenco di cmdClassify (#2293); senza il modulo ogni comando conta come uno di rete.
-  const usaLaRete = (testo) => {
+  // I programmi di rete sono l'elenco di cmdClassify (#2293); senza il modulo ogni comando conta come uno di rete. Qui si
+  // cercano segreti che escono: basta che lo dica una delle due letture, il nome ovunque o il comando letto come la shell.
+  const usaLaRete = (testo, a) => {
     const re = global.SN_CMD_CLASSIFY && global.SN_CMD_CLASSIFY.PROGRAMMI_RETE;
-    return !re || re.test(testo);
+    return !re || re.test(testo) || scaricaDallaRete(String((a && (a.comando ?? a.command ?? a.cmd)) || ''), a && a._perimetro);
   };
   const DNS = /\b(?:ping|nslookup|dig|whois|traceroute|tracert|resolve-dnsname|test-netconnection)\b/i;
   const HOST_URL = /\b[a-z][a-z0-9+.-]*:\/\/(?:[^\s\/?#@"'`^]*@)?(\[[^\]\s]*\]|[^\s\/:?#@"'`^]*)/gi;
