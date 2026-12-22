@@ -43,7 +43,12 @@ test('un editor ha una firma sua, che non si abbina mai a una casella con la ste
   assert.deepEqual(R.abbina(salvati, [{ indice: 3, firma: firma({ tag: 'editor', etichetta: 'Messaggio', ordine: 2 }) }]).map((f) => f.indice), [3]);
 });
 
-test('un editor si tiene fuori dai documenti, dalle chat senza conversazione nell\'indirizzo e dalle pagine con l\'ancora', () => {
+test('un editor si tiene fuori dai documenti, dalle chat senza conversazione nell\'indirizzo e dalle app che aprono i loro posti nell\'ancora', () => {
+  // Il nome di un punto della pagina non è un posto dell'app.
+  for (const a of ['#commenti', '#comment-123', '#Più_letti', '#_top']) assert.equal(R.editorAmmesso(`https://blog.esempio.it/post${a}`), true, a);
+  for (const a of ['#/chat', '#!/stanza', '#@mario', '#-100123', '#123', '#a=1&b=2', '#inbox/FMfcg', '#stanza:server', '#%E0%A4%A']) {
+    assert.equal(R.editorAmmesso(`https://chat.esempio.it/${a}`), false, a);
+  }
   for (const u of ['https://chatgpt.com/c/123', 'https://www.youtube.com/watch?v=abc', 'https://discord.com/channels/1/2',
     'https://www.reddit.com/r/italy/comments/x/titolo/', 'https://forum.esempio.it/discussione/7#']) assert.equal(R.editorAmmesso(u), true, u);
   for (const u of ['https://docs.google.com/document/d/1/edit', 'https://www.notion.so/pagina', 'https://acme.atlassian.net/wiki/x',
