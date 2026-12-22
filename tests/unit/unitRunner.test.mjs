@@ -694,7 +694,7 @@ test('un file che ha finito le prove e tiene vivo un figlio si chiude dopo il ma
   const dir = cartellaTemporanea('filo-prove-finite-');
   const margine = 3000;
   // Un sito lento, in un processo che il file di prova non conosce: risponde dopo il doppio del margine.
-  const sito = spawn(process.execPath, ['-e', "require('node:http').createServer((q, r) => setTimeout(() => r.end('ok'), "
+  const sito = figlioDiProva(['-e', "require('node:http').createServer((q, r) => setTimeout(() => r.end('ok'), "
     + `${2 * margine})).listen(0, '127.0.0.1', function () { console.log(this.address().port); });`], { stdio: ['ignore', 'pipe', 'inherit'] });
   // Un'eco UDP che risponde dopo il doppio del margine, e chi bussa al server del file quando lui dice la porta.
   const eco = spawn(process.execPath, ['-e', "const s = require('node:dgram').createSocket('udp4');"
