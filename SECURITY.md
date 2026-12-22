@@ -70,7 +70,7 @@ password — la sicurezza è un requisito di design, non un'aggiunta successiva.
 
 Per usare Filo non serve un account. Al primo bisogno Filo crea da sé
 un'**identità anonima per la tua installazione**: un account Firebase senza
-email né password, su cui poggiano crediti e portafoglio
+email né password, su cui poggiano il tuo posto e la sua chiave
 (`src/main/auth/anon-auth.js`).
 
 L'accesso con **"Accedi con Google"** (Google OAuth 2.0) è facoltativo. Se lo
