@@ -924,6 +924,10 @@ export function domandaCheFerma({ ferma = false, domanda = null } = {}) {
   return ferma === true || !!(domanda && typeof domanda === 'object' && domanda.blocca !== false);
 }
 
+/**
+ * La consegna di un riallineamento: il marcatore del correttore porta in `dal` il commit verificato. Una che si ferma
+ * con una domanda che blocca non riallinea niente. Regola unica per dispatch --record-fixed e deliver fixed. PURA.
+ */
 export function consegnaDiRiallineamento(marcatore, { ferma = false, domanda = null } = {}) {
   return !!(marcatore && marcatore.role === 'fixer' && marcatore.dal) && !domandaCheFerma({ ferma, domanda });
 }
