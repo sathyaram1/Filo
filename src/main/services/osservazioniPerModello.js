@@ -1945,6 +1945,11 @@ function toolResultText({ action, res, rendered }, giro = null) {
       return `Eseguita: ${done}. Nella risposta di' in una frase cosa hai cambiato e che si rimette com'era con «annulla» `
         + `sul segno accanto al messaggio dell'utente, o chiedendolo a te.${costo}${avviso}${modello}`;
     }
+    if (type === 'IMPOSTA_GESTIONE') {
+      const { avviso, nota } = res.output || {};
+      return `Eseguita: ${done}. Nella risposta di' in una frase cosa hai cambiato e che si rimette com'era chiedendoti di annullarlo.`
+        + `${avviso ? ` Digli anche questo: ${avviso}.` : ''}${nota ? ` Da sapere: ${nota}` : ''}`;
+    }
     if (type === 'PULSANTE_PREFERENZE') return `Eseguita: ${done}.${dopoPulsante(res.output || {})}`;
     return `Eseguita: ${done}.`;
   }
