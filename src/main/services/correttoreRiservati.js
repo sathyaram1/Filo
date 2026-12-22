@@ -283,8 +283,16 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
     // «è qualcosa come gattonero», «è simile a gattonero»: in fondo, dopo l'intercalare o il paragone, il valore.
     if (k > a + 1 && inFondo(p, k) && !MODO.test(w) && !DETERMINA.test(w)
       && (INTERCALARE.test(p[k - 1]) || (VERSO.test(p[k - 1]) && SIMILE.test(p[k - 2] || '')))) return false;
+    if (filaRotta(parole, p, a, k)) return true;
+    // «è quindi gattonero», «è con la maiuscola Gattonero»: la parola che il dizionario non conosce, in fondo e non retta da
+    // una preposizione, è il valore anche dopo parole del discorso.
+    let retta = k - 1;
+    while (retta > a && DETERMINA.test(p[retta])) retta--;
+    const ignotaInFondo = retta > a && inFondo(p, k) && sconosciuta(w) && ![PREPOSIZIONE, VERSO, DI, LUOGO, FERMA].some((re) => re.test(p[retta]));
     for (let i = a + 1; i < k; i++) {
       if (!p[i] || DETERMINA.test(p[i]) || AVVERBIO().test(p[i])) continue;
+      if (i === a + 1 && RIPRENDE.test(p[i])) continue;
+      if (ignotaInFondo && (!FERMA.test(p[i]) || i === a + 1)) continue;
       // «non è micetto ma gattonero»: la correzione dopo il «non» è il valore.
       if (i === k - 1 && /^(?:ma|bensì|but)$/u.test(p[i]) && inFondo(p, k) && p.slice(0, i).some((x) => NEGA.test(x))) return false;
       // «è in fondo gattonero»: in fondo alla frase, dopo il luogo di una parola, il valore.
