@@ -222,7 +222,8 @@ function main() {
     try {
       if (chi === 'main') {
         copie = portaSpecDelRamo({ root: ROOT, shaRamo, shaMain, specs: scelta.specs, dir: albero.dir });
-        for (const p of copie.portati) console.log(`  ${p.spec}: su main ${p.motivo === 'manca' ? 'non c\'è' : 'è diverso'}, corro quello del ramo.`);
+        for (const s of copie.portati) console.log(`  ${s}: su main non c'è, corro quello del ramo.`);
+        for (const s of copie.diversi) console.log(`  ${s}: il ramo lo cambia, su main corro quello di main (la foto di un caso nuovo lì non si scatta: per il prima serve uno spec nuovo).`);
       }
       corse[chi] = corri(albero, scelta.specs, etichetta);
       immagini[chi] = tieniImmagini({ dir: albero.dir, dest: join(ROOT, CARTELLA_CONFRONTO, chi) });
