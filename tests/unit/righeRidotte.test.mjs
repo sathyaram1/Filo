@@ -93,6 +93,15 @@ test('una ricarica leggera non toglie il testo intero già in mano; il giro con 
   assert.deepEqual([dalGiro.text, dalGiro._ridotta], [nuova.text, undefined]);
 });
 
+test('la ricerca nei testi a fette dà lo stesso di quella intera, e lascia respirare il main', async () => {
+  const intere = Array.from({ length: 130 }, (_, i) => intera({ _id: `r${i}`, text: `${lungo('x')} ${i % 3 ? 'rubino' : 'zaffiro'}` }));
+  let pause = 0;
+  const fetta = { scaduta: () => true, pausa: async () => { pause += 1; } };
+  assert.deepEqual(await S.nelTestoAFette(intere, 'rubino', { fetta }), S.nelTesto(intere, 'rubino'));
+  assert.ok(pause >= 5, `pause: ${pause}`);
+  assert.deepEqual(await S.nelTestoAFette(null, 'rubino', { fetta }), {});
+});
+
 test('la ricerca sulle righe leggere trova e ordina quello che trova sulle intere', () => {
   const intere = [
     intera({ _id: 'a', name: 'Primo' }), intera({ _id: 'b', name: 'Zaffiro nel titolo', text: 'niente' }),
