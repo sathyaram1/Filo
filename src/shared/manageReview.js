@@ -259,23 +259,30 @@
   // Ordina per la colonna Revisione: severità DESC (attack > spam > design), poi createdAt
   // DESC. I feedback senza blocco non dovrebbero arrivare qui e valgono severità 0.
   function sortReview(feedbacks) {
-    return feedbacks.slice().sort((a, b) => {
-      const ca = classifyBlock(a);
-      const cb = classifyBlock(b);
-      const sa = ca ? ca.severity : 0;
-      const sb = cb ? cb.severity : 0;
-      if (sb !== sa) return sb - sa;
-      const ta = new Date(a.createdAt || 0).getTime();
-      const tb = new Date(b.createdAt || 0).getTime();
-      return tb - ta;
-    });
+    const chiave = (fb) => {
+      const c = classifyBlock(fb);
+      return { grave: c ? c.severity : 0, ms: MEMO().quandoCreato(fb) };
+    };
+    return MEMO().ordinaPer(feedbacks, chiave, (a, b) => (b.grave - a.grave) || (b.ms - a.ms));
   }
 
   // DB3: «In produzione» = fix uscito in una versione RILASCIATA. Confronto semver leggero,
   // self-contained così i test non devono caricare patchNotes.
+  // Le versioni distinte sono poche decine, i confronti migliaia a ogni disegno.
+  const VERSIONI_LETTE = new Map();
+  function pezziDi(versione) {
+    const v = String(versione || '0');
+    let p = VERSIONI_LETTE.get(v);
+    if (!p) {
+      if (VERSIONI_LETTE.size > 2000) VERSIONI_LETTE.clear();
+      p = v.split('.').map((n) => parseInt(n, 10) || 0);
+      VERSIONI_LETTE.set(v, p);
+    }
+    return p;
+  }
   function cmpVersion(a, b) {
-    const pa = String(a || '0').split('.').map((n) => parseInt(n, 10) || 0);
-    const pb = String(b || '0').split('.').map((n) => parseInt(n, 10) || 0);
+    const pa = pezziDi(a);
+    const pb = pezziDi(b);
     const len = Math.max(pa.length, pb.length);
     for (let i = 0; i < len; i++) {
       const d = (pa[i] || 0) - (pb[i] || 0);
