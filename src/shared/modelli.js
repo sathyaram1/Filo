@@ -868,7 +868,6 @@
 
   // Le chiavi che constants.js mette su SN_CONST: un nome qui finisce lì, quelli di servizio restano dentro.
   return {
-    CREDIT, NOTIONAL_PRICING, NOTIONAL_PRICING_FALLBACK, notionalPricingFor, CREDIT_USAGE_GROUPS, creditUsageGroup,
     ACTION_LABELS, actionLabel, DEFAULT_MODEL_REGISTRY, DEFAULT_MODELS, EXCLUDED_PROVIDER_KINDS,
     DEFAULT_EXCLUDED_PROVIDER_REASONS, hostPolicyViolation, MODEL_AUTHOR_PROVIDERS, modelProducer, unexcludedProducer,
     zdrCatalogFrom, isZdrHost, ritenzioneZeroRichiesta, hostSenzaRitenzione, giudizioCambioModello, missingExcludedProviders, providerIgnoreList, excludedProviderReasons, providerCoversCatalog,
