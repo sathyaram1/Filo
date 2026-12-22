@@ -357,8 +357,9 @@ export function compitoDelGiro(entry, { branch, recipe, scope, server = null }) 
  *   outcome 'pass' → verdict 'pass' (i rilievi rimasti si accodano a `derived`)
  *   outcome 'fix'  → verdict 'fix-pending' (con `pending`: i rilievi da correggere)
  *   outcome 'stop' → verdict 'fail'
+ * `aggancia` dà ai rilievi col «?» la loro domanda (aggancioDalFile), o rifiuta la critica.
  */
-export function withCritique(state, branch, { critique, sha, at, caps, dirtyFiles = [], server = null }) {
+export function withCritique(state, branch, { critique, sha, at, caps, dirtyFiles = [], server = null, aggancia = null }) {
   // I bilanci arrivano dal server (leggiBilanciDalServer): qui non c'è un
   // default con cui rimpiazzarli, e mancarne uno è un errore di chi chiama.
   const mancanti = ROUND.missingCaps(caps);
