@@ -109,28 +109,36 @@ const TEMA_DAL_MODELLO = [
   { text: DAL_MODELLO },
 ];
 
-for (const acceso of [true, false]) {
-  test(`pplx-decider coi pesi dichiarati aperti, interruttore ${acceso ? 'acceso: a Perplexity non parte niente e il tema cambia lo stesso' : 'spento: la corsia parte'}`, async ({ app }) => {
-    test.setTimeout(60_000);
-    const page = await home(app);
-    await modelloFinto(app, acceso ? TEMA_DAL_MODELLO : [{ text: DAL_MODELLO, ritardoMs: 20_000 }]);
-    await classificatoreFinto(app, { sicuro: 'tema_scuro' });
-    expect(await pplxInConfigurazione(app, acceso)).toEqual({ pesi: 'open', corsia: 'decisore', acceso });
-    try {
-      await chiedi(page, 'metti il tema scuro');
-      await expect.poll(() => tema(app), { timeout: 10_000, intervals: [50] }).toBe('dark');
-      await expect(page.locator('.dash-activity')).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
-      const richieste = await richiesteAlClassificatore(app);
-      expect(richieste.map((r) => r.model)).toEqual(acceso ? [] : ['perplexity/pplx-decider-v1.2']);
-      const alModello = (await chiamateAlModello(app)).length;
-      if (acceso) expect(alModello, 'il tema l’ha cambiato il modello della chat').toBeGreaterThan(0);
-      await page.screenshot({ path: `tests/.shots/chat-corsia-pesi-aperti-${acceso ? 'acceso' : 'spento'}.png` });
-    } finally {
-      await app.evaluate(() => { delete globalThis.SN_TEST_MODELS.registry.decisore; });
-      await rimetti(app);
-    }
-  });
+// Il tema diventa scuro in tutti e due i casi: torna quali richieste ha ricevuto il classificatore, e quante il modello.
+async function temaScuroCon(app, acceso, giri) {
+  const page = await home(app);
+  await modelloFinto(app, giri);
+  await classificatoreFinto(app, { sicuro: 'tema_scuro' });
+  expect(await pplxInConfigurazione(app, acceso)).toEqual({ pesi: 'open', corsia: 'decisore', acceso });
+  try {
+    await chiedi(page, 'metti il tema scuro');
+    await expect.poll(() => tema(app), { timeout: 10_000, intervals: [50] }).toBe('dark');
+    await expect(page.locator('.dash-activity')).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
+    await page.screenshot({ path: `tests/.shots/chat-corsia-pesi-aperti-${acceso ? 'acceso' : 'spento'}.png` });
+    return { classificatore: (await richiesteAlClassificatore(app)).map((r) => r.model), modello: (await chiamateAlModello(app)).length };
+  } finally {
+    await app.evaluate(() => { delete globalThis.SN_TEST_MODELS.registry.decisore; });
+    await rimetti(app);
+  }
 }
+
+test('interruttore acceso, pplx-decider coi pesi dichiarati aperti: a Perplexity non parte niente e il tema cambia lo stesso', async ({ app }) => {
+  test.setTimeout(60_000);
+  const r = await temaScuroCon(app, true, TEMA_DAL_MODELLO);
+  expect(r.classificatore).toEqual([]);
+  expect(r.modello, 'il tema l’ha cambiato il modello della chat').toBeGreaterThan(0);
+});
+
+test('interruttore spento, pplx-decider coi pesi dichiarati aperti: la corsia parte', async ({ app }) => {
+  test.setTimeout(60_000);
+  const r = await temaScuroCon(app, false, [{ text: DAL_MODELLO, ritardoMs: 20_000 }]);
+  expect(r.classificatore).toEqual(['perplexity/pplx-decider-v1.2']);
+});
 
 test('«solo modelli a pesi aperti»: il classificatore non viene chiamato', async ({ app }) => {
   test.setTimeout(60_000);
