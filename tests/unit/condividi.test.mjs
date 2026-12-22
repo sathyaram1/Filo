@@ -1,5 +1,5 @@
-// #3069.1: Condividi ha una regola sola (services/condividi.js) per le pagine e per l'avviso del sito pericoloso: il
-// riquadro del sistema dove Electron lo ha (Mac), se no l'indirizzo negli appunti, detto.
+// #3069.1: Condividi ha una regola sola (services/condividi.js): il riquadro del sistema dove Electron lo ha (Mac), se
+// no l'indirizzo negli appunti, detto. #3069.2: una voce che dice «Copia» copia sempre.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
