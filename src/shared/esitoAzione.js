@@ -436,10 +436,11 @@
   // deve poterla spiegare anche dopo un no, e la chat riaperta mostrarla nel fumetto della riga (#1704.1).
   function segnalazioneDi(type, x, giaFatta) {
     if (type !== 'INVIA_FEEDBACK' || !x) return {};
-    if (giaFatta) return { segnalazione: x.segnalazione, titoloSegnalazione: x.titoloSegnalazione };
+    const conto = ({ allegati, allegatiNonSaliti }) => ({ allegati, allegatiNonSaliti });
+    if (giaFatta) return { segnalazione: x.segnalazione, titoloSegnalazione: x.titoloSegnalazione, ...conto(x) };
     const S = moduloSegnalazione();
     const c = S ? S.campi(x) : { titolo: '', testo: '' };
-    return { segnalazione: c.testo, titoloSegnalazione: c.titolo };
+    return { segnalazione: c.testo, titoloSegnalazione: c.titolo, ...conto(x._output || {}) };
   }
   // Le parole del diario (righeAttivita.js), caricate accanto a questo modulo nel main e nella home. Niente require: il
   // preload delle pagine web impacchetta questo modulo, e quelle non gli servono (tests/unit/preloadPacchetto.test.mjs).
