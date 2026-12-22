@@ -4,6 +4,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const Insieme = require('./scriptInsieme');
 
 const SCHEMA = 'filo-file';
 const SRC = path.join(__dirname, '..');
@@ -38,11 +39,36 @@ function rotte() {
 
 const privilegi = { scheme: SCHEMA, privileges: { standard: true, secure: true, corsEnabled: true, codeCache: true } };
 
+let unisci = null;
+// Dove stanno gli script uniti (scriptInsieme.js); senza Electron, nelle prove, non si uniscono.
+function preparaInsieme() {
+  const { app } = require('electron');
+  const fissa = app.isPackaged && fs.existsSync(path.join(Insieme.NEL_PACCHETTO, Insieme.INDICE));
+  if (app.isPackaged && !fissa) console.error('[Filo script insieme] mancano nel pacchetto: li compongo adesso');
+  const cartella = fissa ? Insieme.NEL_PACCHETTO : path.join(app.getPath('userData'), 'script-insieme');
+  if (!fissa) fs.mkdirSync(cartella, { recursive: true });
+  unisci = Insieme.crea({ cartella, fissa, fileDi });
+  rotte().set(Insieme.HOST, cartella);
+}
+
+/** Le pagine di Filo col loro file, per chi le unisce prima del pacchetto. */
+function pagine() {
+  const out = [];
+  for (const [host, cartella] of rotte()) {
+    if (host.includes('/') || host === 'newtab' || !/[\\/](pages|renderer)([\\/]|$)/.test(cartella)) continue;
+    for (const f of fs.readdirSync(cartella, { recursive: true }).map(String).sort()) {
+      if (f.endsWith('.html')) out.push({ pagina: `filo://${host}/${f.replaceAll('\\', '/')}`, file: path.join(cartella, f) });
+    }
+  }
+  return out;
+}
+
 /** true se la sessione li serve; se no le pagine tengono gli indirizzi filo:// di sempre. */
 function registra(protocollo) {
   if (typeof protocollo?.registerSource !== 'function') return false;
   try {
     if (protocollo.isProtocolHandled(SCHEMA)) return true;
+    if (!unisci) preparaInsieme();
     protocollo.registerSource(SCHEMA, {
       routes: [...rotte()].map(([dove, root]) => {
         const [host, pezzo] = dove.split('/');
@@ -81,8 +107,9 @@ function conLaViaDiretta(html, pagina) {
   }).join(';')}"`);
 }
 
-/** L'HTML di `pagina` coi suoi script e stili chiesti direttamente; `visto` riceve il file di ognuno. */
-function riscrivi(html, pagina, visto = () => {}) {
+/** L'HTML di `pagina` coi suoi script e stili chiesti direttamente; `visto` riceve il file di ognuno, `file` è il suo. */
+function riscrivi(html, pagina, visto = () => {}, file = null) {
+  if (unisci && file) html = unisci(html, pagina, file, 'filo');
   return conLaViaDiretta(html, pagina).replace(TAG, (tag, dove) => {
     let url;
     try { url = new URL(dove, pagina); } catch (_) { return tag; }
@@ -93,4 +120,4 @@ function riscrivi(html, pagina, visto = () => {}) {
   });
 }
 
-module.exports = { SCHEMA, SENZA_FILE_DIRETTI, FUORI, privilegi, registra, riscrivi, rotte, INTESTAZIONI };
+module.exports = { SCHEMA, SENZA_FILE_DIRETTI, FUORI, privilegi, registra, riscrivi, rotte, fileDi, pagine, INTESTAZIONI };
