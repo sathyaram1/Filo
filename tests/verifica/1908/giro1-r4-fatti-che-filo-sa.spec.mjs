@@ -17,13 +17,10 @@ test('r4 alzare il tetto: il riquadro dice quando è stato messo quello di oggi'
   expect(detto(r), 'chi ha messo il tetto di oggi e quando').toMatch(QUANDO);
 });
 
-test('r4 spegnere il blocco dei popup: il riquadro dice da quando è acceso', async ({ app }) => {
-  await esegui(app, pref('blocco_popup', 'no'), { confirmed: true });
-  // Un altro cambio in mezzo: spegnere e riaccendere di fila il registro lo ritira.
-  await esegui(app, pref('limite_spesa', '3'), { confirmed: true });
-  await esegui(app, pref('blocco_popup', 'si'), { confirmed: true });
-  expect(await registro(app), 'Filo lo sa: il cambio sta nel registro').toContain('blockPopups');
-  const r = await esegui(app, pref('blocco_popup', 'no'));
+test('r4 togliere «solo pesi aperti»: il riquadro dice da quando è acceso', async ({ app }) => {
+  await esegui(app, pref('solo_pesi_aperti', 'si'), { confirmed: true });
+  expect(await registro(app), 'Filo lo sa: il cambio sta nel registro').toContain('openWeightsOnly');
+  const r = await esegui(app, pref('solo_pesi_aperti', 'no'));
   expect(r.needsConfirm).toBe(3);
   expect(detto(r), 'da quando la protezione è accesa').toMatch(QUANDO);
 });
