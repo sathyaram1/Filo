@@ -216,11 +216,14 @@
   }
 
   function chiedeAzione(text, capabilities) {
+    return azioneIn(text, titoliDi(capabilities));
+  }
+
+  function azioneIn(text, titoli) {
     const norm = normalizzaDomanda(text);
     if (RICHIESTA_CORTESE_RE.test(norm) || RICHIESTA_CHE_RE.test(norm)) return true;
     const frasi = frasiDi(text);
     if (frasi.some((f) => COMANDO_RE.test(f))) return true;
-    const titoli = titoliDi(capabilities);
     if (frasi.some((f) => vogliaUnaFunzione(f, titoli))) return true;
     const sole = frasi.filter((f) => !CORTESIA_RE.test(f));
     return !/\?/.test(norm) && sole.length === 1 && nominaSolo(sole[0], titoli);
