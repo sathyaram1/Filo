@@ -413,7 +413,8 @@ function svelata(p, k) {
 let lessico = null;
 // Il dizionario dà la regola generale (#2776 giro 6): una parola che non conosce, dopo l'annuncio e in fondo, è la password
 // qualunque parola la preceda; una che conosce, dopo altre parole del discorso, è il discorso. Senza dizionario nessuna è nota.
-const nota = (w) => !!lessico && (w.length < 4 ? /^\p{L}+$/u.test(w) : lessico.conosce(w));
+const senzaArticolo = (w) => w.replace(/^\p{L}{1,5}['’]/u, '');
+const nota = (w) => !!lessico && (senzaArticolo(w).length < 4 ? /^\p{L}+$/u.test(senzaArticolo(w)) : lessico.conosce(senzaArticolo(w)));
 const sconosciuta = (w) => w.length >= 4 && !nota(w);
 // Quello che dice il dizionario al posto del valore (#2695.6): un aggettivo o un participio che conosce descrive («è
 // complessa»), e dopo un luogo una parola che conosce lo continua («nel foglio Excel»), una che non conosce è il valore.
