@@ -1052,6 +1052,7 @@ test('ri-valuta i non filtrati uno alla volta (una chiamata per feedback) con an
   // Durante le chiamate al massimo una card era in valutazione (uno alla volta).
   const maxDuring = await page.evaluate(() => window.__maxEvaluatingDuringCall);
   expect(maxDuring).toBe(1);
+  expect(await page.evaluate(() => window.__dopoRidisegno)).toEqual(calls.map(([id]) => [`${id} 1 true`]));
 });
 
 // Il bug riportato: l'owner clicca "Ri-valuta", i giudici continuano a NON
