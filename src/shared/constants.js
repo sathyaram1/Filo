@@ -2229,9 +2229,10 @@
     // Modalità terminale: Filo risponde con un comando a «quanto spazio ho sul
     // disco?», e nella home un `/comando` va alla shell. Accesa di serie (#892):
     // la sicurezza la fanno i livelli di cmdClassify, non l'interruttore.
-    // `shell`: 'powershell' | 'cmd' | 'bash' (bash = WSL su Windows).
+    // `shell`: 'powershell' | 'cmd' | 'bash' (bash = WSL su Windows). `spiega`: la riga «cosa fa» nel riquadro (#1908).
     terminal: {
       enabled: true,
+      spiega: true,
       shell: 'powershell',
     },
     // Filo guarda una finestra o lo schermo quando glielo chiedi in chat (#778). Spenta all'installazione: guardare
