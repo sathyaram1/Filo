@@ -1207,7 +1207,7 @@
     mostrata = ora;
 
     if (Object.keys(partial).length) await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: partial });
-    // La chiave messa o tolta qui decide crediti o dollari accanto ai modelli.
+    // La chiave messa o tolta qui decide chi paga, e quindi quali avvisi stanno accanto ai modelli.
     if (apiKey !== chiaveDelleStime) { chiaveDelleStime = apiKey; caricaStime(); }
 
     populateNicknames(registry);
