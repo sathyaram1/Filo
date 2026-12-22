@@ -1531,7 +1531,11 @@
   }
 
   // ── Rendering colonna sinistra ────────────────────────────────────────────
+  let disegni = 0;
   function renderList() {
+    annullaRidisegno();
+    nuovoPassaggio();
+    disegni++;
     mgListLoading.hidden = true;
     mgListEmpty.textContent = TAB_EMPTY[currentTab] || 'Nessun feedback.';
     // L'ordine in vigore dipende da scheda e voce della Fila: il tasto lo ridice a ogni disegno.
