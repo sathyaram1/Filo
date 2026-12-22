@@ -69,8 +69,9 @@ export function fusionePropria(oggetto, num) {
 
 /**
  * Il lavoro di ogni feedback arrivato su `ref`, letto sulla linea principale: regge anche dopo la potatura del ramo
- * fuso. «finish: worker/<id>-<stampo>» nomina il tentativo; «merge-gate: #N» solo il numero, che `numeri`
- * ({ N: id }) traduce. → { id: stampo del più recente } per tentativiSuperati.
+ * fuso. «finish: worker/<id>-<stampo> via server» nomina il tentativo; «merge-gate: #N» solo il numero, che `numeri`
+ * ({ N: id }) traduce. La forma degli oggetti la legge la regola comune (src/shared/fusionePropria.js).
+ * → { id: stampo del più recente } per tentativiSuperati.
  */
 export function fusioniSuMain(root, { ref = 'origin/main', numeri = {} } = {}) {
   const perNumero = Object.entries(numeri || {}).filter(([n, id]) => numeroFeedback(n) && id);
