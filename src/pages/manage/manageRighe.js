@@ -9,7 +9,7 @@
    * `subito`: quante righe si riempiono prima di tornare; le altre hanno già il nodo al loro posto e si riempiono a
    * fette. `conservate`: classi messe da altri, che un ridisegno non toglie; `appesi`: selettore dei figli messi da altri.
    */
-  function crea({ lista, subito = 300, fettaMs = 6, conservate = [], appesi = '' }) {
+  function init({ lista, subito = 300, fettaMs = 6, conservate = [], appesi = '' }) {
     let nodi = new Map();
     const voceDelNodo = new WeakMap();
     let coda = [];
