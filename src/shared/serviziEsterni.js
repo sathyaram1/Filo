@@ -115,15 +115,6 @@
       dove: ['src/main/auth/google-auth.js', 'src/main/auth/config.js'], prova: 'signInWithIdpEndpoint',
     },
     {
-      id: 'crediti-con-login', nome: 'Il server di Filo, per il vecchio conteggio dei crediti',
-      base: [FIRESTORE],
-      quando: 'funzione',
-      occasione: 'solo con il login Google: a ogni chiamata ai modelli e quando apri la pagina Crediti',
-      riceve: 'email e nome dell’account, saldo, chiamate e crediti per funzione, costo; mai il testo',
-      frase: "Con il login Google c'è un secondo documento.",
-      dove: ['src/main/services/handlers/credits.js'],
-    },
-    {
       id: 'percorsi-aiuto', nome: 'Il server di Filo, per i percorsi dell’Aiuto',
       base: [FIRESTORE, FUNZIONI],
       quando: 'funzione',
