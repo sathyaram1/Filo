@@ -7,6 +7,7 @@
 
   // La triade (§5.1): nf legge testo non fidato, pv vede segreti o dati privati, ex agisce verso l'esterno.
   // rs: il server consegna testo riservato, quindi vale solo nell'ambiente dei riservati (§1.2).
+  // pb: porta testo a tutti gli utenti, quindi vale solo FUORI da quell'ambiente (#2184): mai insieme a rs.
   // parametri: cosa accetta e cosa rende; il server li consegna a chi lavora insieme all'operazione (#2549).
   function op(descr, t) {
     const f = t || {};
