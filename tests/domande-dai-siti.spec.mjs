@@ -74,7 +74,7 @@ test('un sito, davanti o dietro, non si fa dare memoria, pagine salvate, stato, 
   const davanti = dalPreload(app, (u) => u.startsWith('http://sito-pubblico.test'));
 
   for (const [chi, sito] of [['davanti', davanti], ['dietro', dietro]]) {
-    for (const tipo of ['filo_get_memory', 'get_saved_pages', 'filo_get_state', 'get_archived_tabs', 'get_credits', 'auth_signout', 'open_incognito', '_storage:clear']) {
+    for (const tipo of ['filo_get_memory', 'get_saved_pages', 'filo_get_state', 'get_archived_tabs', 'wallet_state','auth_signout', 'open_incognito', '_storage:clear']) {
       const r = await sito(chiedi(tipo));
       expect(r.nonTrovata || r.errore, `${tipo}: il preload del sito non è stato raggiunto`).toBeFalsy();
       expect(r.risposta, `${tipo} da un sito ${chi}`).toMatchObject({ ok: false, code: 'forbidden' });
