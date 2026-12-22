@@ -1,6 +1,6 @@
 // La riga di comando del manutentore col server finto (SPEC-MANUTENTORE § 3, § 5): gli strumenti della sessione in
 // cloud, un taccuino vuoto che non cancella niente, il biglietto fuori dai testi scritti, la riga d'errore e gli elenchi
-// del rilascio, le promesse del redattore. Niente rete: fetch è finto nel processo figlio.
+// del rilascio. Niente rete: fetch è finto nel processo figlio.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
