@@ -113,9 +113,8 @@ test('senza un gesto la pagina del disco non copia e non va a schermo intero', a
   const file = join(cartella, 'sola-icone.html');
   writeFileSync(file, SOLA);
   await app.evaluate((_e, f) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url: f }, { parole: `aprimi ${f}` }), file);
-  const disco = await esito('file:');
-  await openTab(testServer.html(SOLA));
-  const sito = await esito('http://127.0.0.1');
-  console.log('senza gesto:', JSON.stringify({ disco, sito }));
-  expect(disco).toBe(sito);
+  await expect.poll(() => app.evaluate(({ webContents }) => webContents.getAllWebContents()
+    .filter((x) => x.getURL().startsWith('file:')).map((x) => x.getTitle())), { timeout: 15_000 })
+    .toEqual(['esiti copia NotAllowedError, schermo intero TypeError']);
+  expect(await appunti(app)).toBe('di prima');
 });
