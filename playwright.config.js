@@ -9,7 +9,7 @@ import { usaSchermoDelLavoratore } from './scripts/lib/schermo-virtuale.mjs';
 import { senzaFirma } from './scripts/lib/git-senza-firma.cjs';
 
 // Solo il comando di Playwright: i lavoratori ereditano il suo Node, e una prova che importa questo file non si rilancia.
-if (/^(cli\.js|playwright)$/.test(basename(process.argv[1] || ''))) passaAlNodeDelProgetto(import.meta.dirname);
+if (/^(cli\.js|playwright)$/.test(basename(process.argv[1] || ''))) passaAlNodeDelProgetto();
 
 // Con `--workers` > 1 nel contenitore ogni lavoratore apre Electron sullo schermo virtuale suo (#2133).
 usaSchermoDelLavoratore();
