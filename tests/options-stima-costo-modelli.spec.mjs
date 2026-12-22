@@ -150,7 +150,7 @@ test('Opzioni: la cifra accanto ai modelli non manda a capo una catena che senza
   await listino(app);
   await configura(app);
   const page = await openTab(OPTIONS_URL);
-  await expect(cellaDi(page, CHAT).locator('.sn-chain-cost').first()).toHaveText('≈ 8,2 crediti', { timeout: 8_000 });
+  await expect(cellaDi(page, CHAT).locator('.sn-chain-cost').first()).toHaveText('≈ 0,0071 $', { timeout: 8_000 });
   const righe = () => page.evaluate(() => [...document.querySelectorAll('#modelsGrid > div')].map((cell) => {
     const segs = [...cell.querySelectorAll('.sn-chain-seg')];
     return { nome: (cell.querySelector('label') || {}).textContent, segs: segs.length, righe: new Set(segs.map((s) => Math.round(s.getBoundingClientRect().top))).size };
