@@ -134,8 +134,8 @@ lettura della rete. Adesso:
   su Internet. Altrimenti niente nome: un nome preso a caso è peggio di nessuno.
 
 La scelta così si prova in `tests/unit/statoSistema.test.mjs` su ogni macchina.
-Lo script con oggetti finti al posto di Windows si può far girare con
-PowerShell 7 su Linux: non prova le API vere, prova che lo script stia in piedi.
+Che lo script si legga e il suo C# compili lo dice GitHub, su Windows:
+[Gli script di Windows li legge GitHub](il-computer-si-comanda-con-script-fissi.md#gli-script-di-windows-li-legge-github).
 
 ## La riga di Windows è tutta ASCII
 
