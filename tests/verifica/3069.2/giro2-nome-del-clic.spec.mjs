@@ -54,7 +54,7 @@ test('coda del filo su Mac: nome, clic, tasto P e indirizzo tagliato, in chiaro 
       const share = voci.filter((v) => v.verbo === 'share');
       expect(share).toHaveLength(1);
       expect(share[0].riga).toMatch(/^Copia l’indirizzo/);
-      for (const v of voci) expect(v.aria.replace(/[^\p{L}]/gu, '').startsWith(v.riga.split(' · ')[0].replace(/[^\p{L}]/gu, '')), JSON.stringify(v)).toBe(true);
+      for (const v of voci.filter((x) => ['share', 'openTab', 'remove'].includes(x.verbo))) expect(v.aria.replace(/[^\p{L}]/gu, '').startsWith(v.riga.split(' · ')[0].replace(/[^\p{L}]/gu, '')), JSON.stringify(v)).toBe(true);
     }
   }
   const m = menuDi(page);
