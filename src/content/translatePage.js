@@ -800,13 +800,6 @@
     forseAperta();
   }
 
-  // Ciò che Filo scrive in pagina non è testo del sito: la sentinella legge prima quello che ha in coda, poi non vede
-  // la nostra scrittura.
-  function scriviNelSito(fn) {
-    if (contentObserver) guardaEntrati(contentObserver.takeRecords());
-    try { fn(); } finally { if (contentObserver) contentObserver.takeRecords(); }
-  }
-
   // Un riquadro incorporato che si carica dopo la traduzione (scorrendo, o aggiunto dal sito) è testo nuovo come
   // gli altri (#503.1): la sentinella dei nodi non lo vede, perché il suo testo arriva col caricamento.
   const radiciAscoltate = new WeakSet();
