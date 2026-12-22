@@ -73,7 +73,8 @@
     const lista = n ? `${r.title || 'Carte trovate'}: ${n} ${n === 1 ? 'carta' : 'carte'}` : '';
     return [r.reply || '', lista].filter(Boolean).join('\n');
   }
-  async function nelFilo(deck, c) {
+  // `lista`: la chat dopo la modifica. Un seguito si riconosce dalla risposta che ha sopra.
+  async function nelFilo(deck, c, lista) {
     const F = global.SN_CONVERSAZIONI_APP;
     if (!F || !deck) return;
     let messaggi = [];
