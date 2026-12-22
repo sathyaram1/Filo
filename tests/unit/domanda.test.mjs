@@ -307,6 +307,28 @@ test('#2542: l’assorbimento si legge dal terminale nei due sensi', () => {
   assert.match(formattaDomanda({ id: 'D-46', stato: 'superata', titolo: 't', esito: { ok: true, superata: 'altro', superataDa: 'D-40', assorbita: true } }, {}, q), /^assorbita in D-40$/m);
 });
 
+test('#2542.1: la proposta della revisione sta sopra il contesto, che racconta un caso solo', () => {
+  const s = formattaDomanda({ id: 'D-40', stato: 'aperta', titolo: 't', proposta: 'Un bordo solo per tutti.', contesto: 'I menu.', assorbite: ['D-41'] }, {}, { quando: () => 'ora' });
+  assert.match(s, /Proposta per tutti i casi\n\s+Un bordo solo per tutti\.\n\nContesto/);
+  assert.doesNotMatch(formattaDomanda({ id: 'D-40', stato: 'aperta', titolo: 't', contesto: 'I menu.' }, {}, { quando: () => 'ora' }), /Proposta/);
+});
+
+test('#2542.1: la proposta segue le regole del testo per l’owner, e il rifiuto dice cosa fare', () => {
+  const D = globalThis.SN_DOMANDE;
+  assert.deepEqual(D.validaProposta('  Un bordo solo.\n'), { ok: true, proposta: 'Un bordo solo.' });
+  for (const vuota of [undefined, null, '', ' \n ', 3, {}]) assert.equal(D.validaProposta(vuota).errore, 'proposta_mancante');
+  assert.equal(D.validaProposta('x'.repeat(D.TETTI.proposta)).ok, true);
+  const lunga = D.validaProposta('x'.repeat(D.TETTI.proposta + 1));
+  assert.equal(lunga.ok, false);
+  assert.match(lunga.dettaglio, new RegExp(String(D.TETTI.proposta)));
+  const file = D.validaProposta('Si cambia src/styles/tokens.css per tutti.');
+  assert.equal(file.ok, false);
+  assert.match(file.dettaglio, /tokens\.css/);
+  assert.doesNotMatch(file.dettaglio, /notePerAgenti/, 'nell’assorbimento quel campo non c’è');
+  assert.equal(D.validaProposta('Un bordo solo — per tutti.').ok, false);
+  assert.match(D.controllaTestoOwner({ contesto: 'In tokens.css.' }).dettaglio, /notePerAgenti/, 'per gli altri campi il rimedio resta');
+});
+
 test('#2542: chi ha assorbito una domanda lo dice una regola sola, col segno del server o il motivo di prima', () => {
   const D = globalThis.SN_DOMANDE;
   assert.equal(D.assorbitaIn({ stato: 'superata', esito: { superataDa: 'D-7', assorbita: true } }), 'D-7');
