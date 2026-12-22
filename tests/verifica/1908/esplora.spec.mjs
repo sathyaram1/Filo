@@ -52,7 +52,9 @@ test('Aiuto sopra una pagina', async ({ app, openTab, testServer }) => {
     ['aiuto-autonomia', { type: 'IMPOSTA_PREFERENZA', chiave: 'autonomia', valore: 'automatico' }],
   ]) {
     try {
-      const r = await nelMondoDiFilo(app, host, `typeof (globalThis.__filoSidebarTest||{}).runFiloAction + '|' + (globalThis.__filoSidebarTest && globalThis.__filoSidebarTest.runFiloAction(${JSON.stringify(a)}) ? 1 : 0)`);
+      const r = await nelMondoDiFilo(app, host, `window.__e = 'in corso'; window.__filoSidebarTest.runFiloAction(${JSON.stringify(a)}).then((v) => { window.__e = JSON.stringify(v); }, (x) => { window.__e = 'E ' + x; }); true;`);
+      await page.waitForTimeout(3000);
+      console.log('[[esito]]', await nelMondoDiFilo(app, host, 'window.__e + " " + (document.querySelector(".sn-sidebar-log")||{}).textContent'));
       console.log('[[ponte]]', r);
       const p = await confermaSopraPagina(app);
       di(n, await confirmState(p));
