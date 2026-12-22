@@ -422,14 +422,14 @@
     const doc = global.document;
     if (lista && tenute.has(lista) && !lista.matches(':hover')) lascia(lista);
     const radice = doc && (doc.scrollingElement || doc.documentElement);
-    const righe = (sc) => {
-      const cima = sc === radice ? 0 : sc.getBoundingClientRect().top;
-      const base = cima - sc.scrollTop;
-      return Array.from(lista.querySelectorAll(voci)).map((el) => {
-        const r = el.getBoundingClientRect();
-        return { id: el.dataset.id, top: r.top - base, height: r.height };
-      });
+    const cimaDi = (sc) => (sc === radice ? 0 : sc.getBoundingClientRect().top);
+    const riga = (sc, el) => {
+      if (!el) return [];
+      const r = el.getBoundingClientRect();
+      return [{ id: el.dataset.id, top: r.top - cimaDi(sc) + sc.scrollTop, height: r.height }];
     };
+    const tutte = () => Array.from(lista.querySelectorAll(voci));
+    const conId = (id) => tutte().find((el) => el.dataset.id === id) || null;
     const sc = L && lista ? scorre() : null;
     const prima = sc ? sc.scrollTop : 0;
     const ferma = L && lista ? voceFerma(lista, voci) : null;
