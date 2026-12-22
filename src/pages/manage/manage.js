@@ -1115,6 +1115,16 @@
     e.stopPropagation();
     setPriorityFromDot(dot.dataset.prioId, Number(dot.dataset.prioN));
   });
+  mgList.addEventListener('click', (e) => {
+    const item = e.target.closest('.mg-item');
+    if (!item || e.target.closest('.mg-dot')) return;
+    const fb = item.classList.contains('mg-item--result') ? null : RIGHE.voceDi(item);
+    if (!fb) { if (item.dataset.id) openDetail(item.dataset.id); return; }
+    const dom = e.target.closest('.mg-domanda-badge[data-domanda]');
+    if (dom) { apriDomandaDelFeedback(dom.dataset.domanda, fb._id); return; }
+    if (currentTab === 'waiting' && !searchMode && sezioniAttendibili() && statoLeggibile(fb)) { apriFermoSullOwner(fb); return; }
+    openDetail(fb._id);
+  });
 
   // Tasto destro sull'intestazione, col glifo ⇅ come scorciatoia GUI allo stesso menu:
   // l'azione resta scopribile senza indovinare il tasto destro. Classi in PATTERNS.md.
