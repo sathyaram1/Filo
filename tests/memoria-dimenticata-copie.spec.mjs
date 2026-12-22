@@ -228,4 +228,6 @@ test('«dimentica tutto»: nessuna voce tiene la memoria in chiaro e la cache pe
   const tracce = await app.evaluate(async () => (await globalThis.SN_HISTORY.list())
     .filter((it) => ['filo_compact', 'filo_lesson'].includes(it.action)).map((it) => [it.output, typeof it.input.profilo, typeof it.input.moduli]));
   expect(tracce.sort()).toEqual([['', 'object', 'undefined'], ['', 'undefined', 'object']]);
+  const visto = await scriviEAscolta(app, page, 'E adesso?', 'Fatto.');
+  for (const t of [RIGA, 'Si chiama Marta', 'Risposte brevi']) expect(visto, 'la memoria cancellata non torna al modello').not.toContain(t);
 });
