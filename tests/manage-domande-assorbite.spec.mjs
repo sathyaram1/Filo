@@ -61,6 +61,89 @@ test('la superata dice in quale domanda è stata assorbita e la apre; quella che
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-45"] .mg-dq-esito')).toHaveText('Superata da un’altra domanda.');
 });
 
+// #2542.1: la domanda che assorbe racconta il suo caso solo; la proposta che li chiude tutti sta in cima, e ogni
+// assorbita dice di cosa parla senza aprirla.
+const RIPENSATA = Object.assign({}, DENTRO, {
+  proposta: 'Un lavoro fermo si archivia da solo dopo **una settimana**, qualunque sia la causa.\n\nCopre i tre casi: due giorni, una settimana, un mese.',
+  contesto: 'Un lavoro è fermo da ieri e occupa la coda.', problema: 'Lo archiviamo o aspetta?',
+  opzioni: [
+    { testo: 'Archivialo', pro: 'La coda si libera.', contro: 'Va riaperto a mano.', azione: { tipo: 'compito' } },
+    { testo: 'Aspetta', pro: 'Non si perde niente.', contro: 'La coda resta piena.', azione: { tipo: 'nessuna' } },
+  ],
+  consiglio: { opzione: 0, perche: 'la coda serve libera' },
+});
+
+test('la proposta della revisione sta in cima alla domanda che assorbe, e accanto a ogni assorbita c’è il titolo', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  await apriDomande(page, [RIPENSATA, ASSORBITA, VECCHIA]);
+  await page.locator('#mgDomandeLista .mg-domanda[data-id="D-40"]').click();
+  const dentro = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-40"]');
+  const titoli = await dentro.locator('.mg-dq-h').allTextContents();
+  expect(titoli.indexOf('Proposta per tutti i casi')).toBeGreaterThanOrEqual(0);
+  expect(titoli.indexOf('Proposta per tutti i casi')).toBeLessThan(titoli.indexOf('Contesto'));
+  await expect(dentro.locator('.mg-dq-proposta')).toContainText('qualunque sia la causa');
+  await expect(dentro.locator('.mg-dq-proposta strong')).toHaveText('una settimana');
+  await expect(dentro.locator('.mg-dq-assorbite li')).toHaveText([`D-41${ASSORBITA.titolo}`, `D-42${VECCHIA.titolo}`]);
+  await dentro.screenshot({ path: 'tests/.shots/manage-domande-proposta.png' });
+  await page.evaluate(() => document.documentElement.setAttribute('data-sn-theme', 'dark'));
+  await dentro.screenshot({ path: 'tests/.shots/manage-domande-proposta-scuro.png' });
+  await page.evaluate(() => document.documentElement.removeAttribute('data-sn-theme'));
+
+  // Trascinata in chat, Filo riceve la stessa cosa che legge l'owner.
+  const testo = await page.evaluate(() => {
+    const dt = new DataTransfer();
+    document.querySelector('#mgDomandeLista .mg-domanda[data-id="D-40"]').dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+    return dt.getData('text/plain');
+  });
+  expect(testo).toContain('Proposta per tutti i casi:\nUn lavoro fermo si archivia da solo');
+  expect(testo).toContain(`D-41 ${ASSORBITA.titolo}`);
+
+  // Senza proposta (assorbita prima di questo campo) nessun titolo vuoto.
+  await page.evaluate((l) => window.__mgTest.setDomande(l, { riferimenti: {} }), [DENTRO, ASSORBITA, VECCHIA]);
+  await expect(dentro.locator('.mg-dq-assorbite li')).toHaveCount(2);
+  await expect(dentro.locator('.mg-dq-proposta')).toHaveCount(0);
+});
+
+test('proposta e titoli ostili o lunghissimi restano testo, e la scheda non esce dai suoi bordi', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const html = '<img src=x onerror="window.__preso=1"><b>x</b>';
+  await apriDomande(page, [
+    Object.assign({}, RIPENSATA, { fiducia: 'non_fidato', proposta: `${html} ${'parola'.repeat(300)} \u202Erovescia` }),
+    Object.assign({}, ASSORBITA, { titolo: html }), Object.assign({}, VECCHIA, { titolo: 'lunghissimo'.repeat(60) }),
+  ]);
+  await page.locator('#mgDomandeLista .mg-domanda[data-id="D-40"]').click();
+  const dentro = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-40"]');
+  await expect(dentro.locator('.mg-dq-proposta')).toContainText('<img src=x');
+  await expect(dentro.locator('.mg-dq-proposta')).toContainText('⟨U+202E⟩');
+  await expect(dentro.locator('.mg-dq-assorbita-titolo').first()).toHaveText(html);
+  expect(await dentro.locator('.mg-dq-proposta img, .mg-dq-assorbite img').count()).toBe(0);
+  expect(await page.evaluate(() => window.__preso)).toBeUndefined();
+  expect(await dentro.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(1);
+  await dentro.screenshot({ path: 'tests/.shots/manage-domande-proposta-ostile.png' });
+});
+
+test('un’assorbita che l’elenco non porta si chiede una volta, e il titolo arriva; se non arriva resta il numero', async ({ app, openTab }) => {
+  await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [RIPENSATA, VECCHIA].map((d) => Object.assign({}, d, { assorbite: d.id === 'D-40' ? ['D-41', 'D-42', 'D-39'] : undefined })) });
+  await app.evaluate(({ ipcMain }, assorbita) => {
+    const sotto = ipcMain._invokeHandlers.get('filo:message');
+    globalThis.__chieste = [];
+    ipcMain.removeHandler('filo:message');
+    ipcMain.handle('filo:message', async (event, msg) => {
+      if (!msg || msg.type !== 'domanda_mostra') return sotto(event, msg);
+      globalThis.__chieste.push(msg.id);
+      return msg.id === assorbita.id ? { ok: true, domanda: assorbita, riferimenti: {} } : { ok: false, error: 'domanda sconosciuta' };
+    });
+  }, ASSORBITA);
+  const page = await openTab(MANAGE);
+  await aspettaAvvio(page);
+  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  const riga = page.locator('#mgDomandeLista .mg-domanda[data-id="D-40"]');
+  await riga.click();
+  const righe = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-40"] .mg-dq-assorbite li');
+  await expect(righe).toHaveText([`D-41${ASSORBITA.titolo}`, `D-42${VECCHIA.titolo}`, 'D-39']);
+  expect((await app.evaluate(() => globalThis.__chieste)).sort()).toEqual(['D-39', 'D-41']);
+});
+
 // L'assorbimento è una decisione automatica della revisione: l'owner lo disfa con «Riapri», dalla scheda e dal tasto
 // destro; una superata da una domanda nata al suo posto no.
 test('una domanda assorbita per sbaglio si riapre, e quella che la assorbiva non la elenca più', async ({ app, openTab }) => {
