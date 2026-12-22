@@ -29,6 +29,7 @@ jobs:
       GIT_TERMINAL_PROMPT: '0'
       RAMO: ${{ github.event.client_payload.ramo }}
       MAIN: ${{ github.event.client_payload.main }}
+      MODO: ${{ github.event.client_payload.windows }}
     steps:
       - name: La coppia da provare
         run: |
