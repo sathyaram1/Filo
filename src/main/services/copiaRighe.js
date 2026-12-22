@@ -30,6 +30,7 @@ const testo = (v) => JSON.stringify(v);
  * `percorso()` → dove sta il file, '' se non si sa. `daVecchio(oggetto)` converte la copia di una versione prima, che era
  * un JSON solo, in { testa, righe }.
  *   leggi()                             → { testa, righe: Map } | null
+ *   scalda()                            → comincia la prima lettura prima che qualcuno la chieda: `leggi` riprende quella
  *   salva({ testa, righe, cambiate })   → `righe` è la Map viva, letta quando si scrive; `cambiate` gli id toccati (uno che
  *                                         non è più in `righe` si toglie), o null per riscriverle tutte
  *   togli()                             → subito, e nessuna scrittura partita prima rimette il file
