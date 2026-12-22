@@ -174,10 +174,6 @@
     try { return String(el.textContent || '').replace(/\s+/g, ' ').trim(); } catch (_) { return ''; }
   }
 
-  // Solo il namespace HTML è «testo di pagina»: in SVG e MathML rimpiazzare i testi
-  // interni romperebbe l'illustrazione o la formula.
-  const HTML_NS = 'http://www.w3.org/1999/xhtml';
-
   // La UI che Filo inietta si riconosce dal MARCHIO (SN_FILO_UI.mark), mai dal nome: una
   // classe «sn-» la usa anche il sito, e lì restava un riquadro non tradotto (#407).
   function isFiloOwnUi(el) {
