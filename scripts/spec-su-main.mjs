@@ -109,8 +109,9 @@ export function motivoDelResoconto(report) {
 }
 
 /**
- * Su main corre lo stesso spec del ramo: dove su main manca o è diverso, la versione del ramo va scritta nell'albero di
- * main, che è un worktree di prova e se ne va alla fine. `mancaSulRamo`: gli spec che il commit del ramo non ha.
+ * Lo spec del ramo va scritto nell'albero di main (un worktree di prova) solo dove lì manca. Dove c'è, corre quello di
+ * main: con la versione del ramo un caso nuovo che non passa sarebbe rosso anche lì, e sembrerebbe un difetto di main
+ * (#2454.1). `diversi`: quelli che il ramo cambia. `mancaSulRamo`: quelli che il commit del ramo non ha.
  */
 export function portaSpecDelRamo({ root, shaRamo, shaMain, specs, dir }) {
   const blob = (sha, spec) => {
