@@ -99,7 +99,7 @@ test('le Statistiche a scheda chiusa non si ridisegnano, e alla riapertura conta
     window.__mgTest.setTab('fbstats');
     return [document.getElementById('mgFsBody').hidden, document.getElementById('mgFsBody').innerText.replace(/\s+/g, ' ')];
   });
-  expect(ridisegni).toBe(false);
+  expect(nascoste).toBe(false);
   expect(testo).toContain(`${prima + 7} Feedback ricevuti`);
   await quieto();
   expect(await conta(), 'e la rilettura dell\'apertura dice lo stesso').toBe(prima + 7);
