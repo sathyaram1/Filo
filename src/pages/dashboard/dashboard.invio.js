@@ -509,7 +509,7 @@ function rimettiNellaCasella(tornati) {
   inputEl.value = [...testi, ...bozza].join('\n');
   if (Gettoni) Gettoni.riporta(tornati.flatMap((c) => c.schede || []));
   if (tornati.some((c) => c.incollato)) segnaDaFuori();
-  if (tornati.some((c) => c.daModello)) testoDelModello = true;
+  if (tornati.some((c) => c.daModello)) { testoDelModello = true; richiesteDelModello.ricorda(inputEl.value); }
   // Gli allegati della bozza, come il suo testo, vanno dopo quelli che tornano.
   const bozzaImmagini = pendingImages.map((d) => [d, percorsiImmagini.get(d)]);
   const bozzaFile = pendingFiles.map((f) => f.percorso);
