@@ -253,7 +253,7 @@ export const PASSI = {
   async modelloFinto(ctx, { testo = 'Ecco la risposta, con **un grassetto** e un elenco:\n\n- uno\n- due' } = {}) {
     await modelloFinto(ctx.app, [{ text: testo }]);
     // Dove va il tempo prima di chiamare il modello, in ms dall'invio: finisce nel registro della corsa.
-    await ctx.app.evaluate(() => {
+    await ctx.app.evaluate(({ app }) => {
       const A = {};
       globalThis.__bancoAttese = A;
       const segna = (o, f, nome) => {
@@ -262,6 +262,7 @@ export const PASSI = {
       };
       segna(globalThis.SN_FILO_STATE, 'assemble', 'stato');
       segna(globalThis.SN_FX, 'get', 'cambi');
+      segna(process.getBuiltinModule('node:module').createRequire(`${app.getAppPath()}/`)('./src/main/services/pavimentoIsolato.js'), 'oscuraTutto', 'filtro');
       segna(globalThis.SN_PROVIDERS, 'streamCompleteWithFallback', 'modello');
     });
     ctx.attese = async () => {
