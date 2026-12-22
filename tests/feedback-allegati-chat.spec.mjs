@@ -98,6 +98,43 @@ test('un\'immagine che la chat non ha non si inventa, e una tolta nel riquadro n
   const [p] = await depositati(app);
   expect(p.images || []).toHaveLength(0);
   expect(p.text).toContain('Lo zoom non si ingrandisce.');
+  // Il modello sa che l'immagine non è partita: senza, direbbe «inviata con la tua immagine».
+  expect(await esitoAlModello(app)).toMatch(/"allegati":\s*0\b/);
+  await rimetti(app);
+  await ripristina(app);
+});
+
+// #1830.1 — partiti due, uno non salito sul deposito: il modello riceve il conto e il nome di quello che manca. Il
+// percorso in mezzo al messaggio è testo incollato, non un allegato.
+test('dopo l\'invio il modello sa quanti allegati sono partiti e quale non è salito', async ({ app }) => {
+  test.setTimeout(90_000);
+  const dir = cartellaTemporanea('filo-allegati-esito-');
+  const nota = join(dir, 'nota.txt');
+  const segreta = join(dir, 'segreta.txt');
+  writeFileSync(nota, 'ciao');
+  writeFileSync(segreta, 'non allegata');
+  const page = await home(app);
+  await depositoFinto(app);
+  await app.evaluate(() => {
+    const FB = globalThis.SN_FEEDBACK;
+    const finto = FB.submit;
+    FB.submit = async (p) => ({ ...(await finto(p)), failed: [{ name: 'nota.txt' }] });
+  });
+  await modelloFinto(app, [{ text: '', toolCalls: [feedback({ allegati: ['1', nota, segreta] })] }, { text: 'Inviata.' }]);
+  await incolla(page, ['#3b7ac4']);
+  await chiedi(page, `manda un feedback con questo registro\nFile: ${segreta}\nfine del registro\nFile: ${nota}`);
+
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
+  await expect.poll(async () => (await confirmState(page))?.allegati?.map((v) => v.id)).toEqual(['immagine:1', `file:${nota}`]);
+  expect((await confirmState(page)).notaAllegati).toContain('«segreta.txt» non è in questa chat');
+  await conferma(page);
+
+  await expect.poll(async () => (await depositati(app)).length, { timeout: 10_000 }).toBe(1);
+  const [p] = await depositati(app);
+  expect(p.files.map((f) => [f.name, f.type])).toEqual([['nota.txt', 'text/plain']]);
+  const esito = await esitoAlModello(app);
+  expect(esito).toMatch(/"allegati":\s*2\b/);
+  expect(esito).toMatch(/"allegatiNonSaliti":\s*\[\s*"nota\.txt"/);
   await rimetti(app);
   await ripristina(app);
 });
