@@ -173,20 +173,32 @@ async function scalda(qui, extra = []) {
   return lanci;
 }
 
-/** Riscrive le impronte da capo, così quelle delle librerie tolte non restano ammesse. Se si ferma rimette le vecchie. */
-async function aggiornaVerifica(qui, versioni) {
+/**
+ * Riscrive le impronte da capo, così quelle delle librerie tolte non restano ammesse. Se si ferma rimette le vecchie.
+ * In una cache sua e vuota: in quella di tutti ci sono file di altri progetti, che non vanno ammessi.
+ */
+async function aggiornaVerifica(chi, versioni) {
   const prima = existsSync(VERIFICA) ? readFileSync(VERIFICA) : null;
+  const casa = join(cartellaGradle(), 'filo-android', 'impronte');
+  const via = () => rmSync(casa, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  const qui = { ...chi, casa };
+  const moduli = cartellaModuli(casa);
+  console.log('▸ Riscarico tutto da capo per calcolare le impronte');
   try {
+    via();
     rmSync(VERIFICA, { force: true });
     await scalda(qui);
-    const aapt2 = readdirSync(join(cartellaModuli(), 'com.android.tools.build', 'aapt2')).find((v) => v.startsWith(`${versioni.agp}-`));
+    const aapt2 = readdirSync(join(moduli, 'com.android.tools.build', 'aapt2')).find((v) => v.startsWith(`${versioni.agp}-`));
     const extra = [`-Paapt2PerOgniSistema=${aapt2}`];
     await scalda(qui, extra);
     const r = await gradle(qui, ['--offline', '--write-verification-metadata', 'sha256', 'scaldaCache', ...extra]);
     if (!r.ok || !existsSync(VERIFICA)) throw new Fermo(`${coda(r.uscita)}\n\nLe impronte non si sono scritte.`);
+    writeFileSync(VERIFICA, completaImpronte(readFileSync(VERIFICA, 'utf8'), descrittori(moduli)));
   } catch (e) {
     if (prima) writeFileSync(VERIFICA, prima);
     throw e;
+  } finally {
+    via();
   }
   console.log('▸ gradle/verification-metadata.xml riscritto: guarda il diff prima di consegnare.');
 }
