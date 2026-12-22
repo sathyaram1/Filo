@@ -1034,9 +1034,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Turno finito prima del suo ultimo giro (fermato, o un guasto): nell'archivio restano le azioni successe davvero e la
   // parte di risposta già scritta coi bottoni, come nella bolla. Riaperta, la chat racconta lo stesso. `conIlGiro`:
   // fermato, nella bolla resta anche il pezzo del giro interrotto; fallito, la scheda lo toglie.
-  const APezzi = globalThis.SN_RISPOSTA_A_PEZZI;
-  // Il modello risponde fra quadre all'avviso su dove è finito il suo testo solo dopo averlo ricevuto (#1921.4).
-  const senzaNote = (t, o) => (notes.length || risposta.length || sollecitato ? APezzi.senzaNotaAlSistema(t, o) : t);
   const archiviaGiaFatto = async ({ conIlGiro = false } = {}) => {
     const successe = renderedActions.filter(globalThis.SN_ESITO.successa);
     const aMeta = conIlGiro ? (Calc ? Calc.resolveCalcMarkers(scrittoNelGiro, { cambiStimati, numeriScritti }) : scrittoNelGiro).trim() : '';
