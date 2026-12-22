@@ -16,6 +16,8 @@ const TENTATIVI = 2;
 // Il registro serve a capire se il guardiano grida al lupo: largo, mesi d'uso. Oltre, la pagina Sicurezza dice quante
 // voci vecchie ha tolto (`tolte`).
 const CAP = 1000;
+// Dove si legge ciò che è stato fermato: la apre il pulsante dell'avviso e del messaggio della home.
+const PAGINA_FERMATI = 'filo://security/security.html#fermati';
 
 // Le dipendenze vere arrivano al primo uso: impostazioniEffettive carica handlers, che carica questo modulo.
 let dipendenze = null;
