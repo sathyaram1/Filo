@@ -164,7 +164,6 @@ test.beforeEach(() => {
   ownKeyLimit = 10;
   ownKeyUsage = 1.5;
   redeemed = false;
-  serverPseudonym = PSEUDONYM;
   personalDelayMs = 0;
 });
 
