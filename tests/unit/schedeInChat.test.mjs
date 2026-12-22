@@ -88,12 +88,12 @@ test('main: le schede del messaggio arrivano al modello come letture di pagina, 
   assert.match(nota, /pageReadsForPrompt\(letture\)/);
   // La stessa lettura di LEGGI_PAGINA.
   assert.match(src, /async function azioneLeggiPagina\([\s\S]{0,2000}leggiPaginaDa\(url, da, sender\)/);
-  // Fino alla graffa che chiude la funzione: una finestra di lunghezza fissa si rompe appena la funzione cresce.
-  const inizioTurno = src.indexOf('async function turnoFiloChat');
-  const turno = src.slice(inizioTurno, src.indexOf('\n}\n', inizioTurno));
-  assert.match(turno, /azioniViste\.push\(\.\.\.lettureGettoni\)/);
-  assert.match(turno, /renderedActions = ripresa \? ripresa\.renderedActions : \[\.\.\.lettureGettoni\]/);
-  assert.match(turno, /notaDeiGettoni\(lettureGettoni\)/);
+  assert.match(pezzoDelTurno('turnoChat.js'), /lettiDaiGettoni = gettoni\.length \? lettureDeiGettoni\(gettoni, sender\)/);
+  const contesto = pezzoDelTurno('turnoContesto.js');
+  assert.match(contesto, /lettureGettoni = await lettiDaiGettoni/);
+  assert.match(contesto, /azioniViste\.push\(\.\.\.lettureGettoni\)/);
+  assert.match(contesto, /notaDeiGettoni\(lettureGettoni\)/);
+  assert.match(pezzoDelTurno('turnoRichiesta.js'), /renderedActions = ripresa \? ripresa\.renderedActions : \[\.\.\.lettureGettoni\]/);
   const aiuto = src.slice(src.indexOf('if (action === ACTIONS.HELP)'), src.indexOf('if (action === ACTIONS.DESCRIBE_IMAGE)'));
   assert.match(aiuto, /notaDeiGettoni\(await lettureDellAiuto\(/);
   // Nell'Aiuto le stesse letture si segnano fra le fonti della sua conversazione: alzano la guardia sulle azioni come
