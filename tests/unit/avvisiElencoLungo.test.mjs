@@ -1,0 +1,92 @@
+// Gli avvisi dei rossi su main con un elenco oltre i 64 KB di un tubo: il taglio con `| head` faceva uscire il passo
+// prima di aprire il feedback, cioè proprio quando quasi tutto è rosso (#2402.1). I passi di importanti.yml girano davvero,
+// su una storia vera con `gh` finto. La regola su tutti i workflow: tests/unit/tuboCheSmettePresto.test.mjs.
+
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ALLARME_FINTO, eseguiPasso, haBash, passi, scriptDelPasso, senzaCommenti } from '../helpers/azioniGithub.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const leggi = (...p) => readFileSync(resolve(ROOT, ...p), 'utf8');
+const PASSI = passi(senzaCommenti(leggi('.github', 'workflows', 'importanti.yml')));
+
+const N_COMMIT = 2500;
+const N_ROSSI = 3000;
+const REGISTRO = Array.from({ length: N_ROSSI }, (_, i) => `not ok ${i + 1} - prova ${i} ${'y'.repeat(40)}`).join('\n');
+const STORIA = Array.from({ length: N_COMMIT }, (_, i) => {
+  const msg = `merge-gate: fusione numero ${i} ${'x'.repeat(40)}`;
+  return `commit refs/heads/main\ncommitter p <p@f> ${1700000000 + i} +0000\ndata ${msg.length}\n${msg}\n`;
+}).join('\n');
+// L'ultimo verde è il primo commit della storia: tutti gli altri sono sospetti.
+const GH = [
+  '#!/usr/bin/env bash',
+  'case "$*" in',
+  '  *jobs*) echo \'{"jobs":[{"name":"unit-windows","conclusion":"success"}]}\' ;;',
+  '  *) echo "{\\"workflow_runs\\":[{\\"id\\":1,\\"conclusion\\":\\"success\\",\\"head_sha\\":\\"$(git rev-list --max-parents=0 HEAD)\\"}]}" ;;',
+  'esac',
+].join('\n');
+
+function gira(nome, { prima = '', file = {} } = {}) {
+  const passo = PASSI.find((p) => p.nome === nome);
+  assert.ok(passo, `in importanti.yml manca il passo «${nome}»`);
+  const r = eseguiPasso(`cd "$CARTELLA_PASSO"\n${prima}\n${scriptDelPasso(passo.corpo)}`, {
+    env: { CARTELLA_PASSO: '{{dir}}', GITHUB_REF: 'refs/heads/main', GITHUB_REPOSITORY: 'o/r', COMMIT_PROVATO: 'ab'.padEnd(40, '0') },
+    file: {
+      'scripts/build-alarm.mjs': ALLARME_FINTO, 'scripts/build-alarm-vero.mjs': leggi('scripts', 'build-alarm.mjs'),
+      'scripts/rossi-unit.mjs': leggi('scripts', 'rossi-unit.mjs'), 'scripts/ultima-suite-verde.mjs': leggi('scripts', 'ultima-suite-verde.mjs'), ...file,
+    },
+    leggi: ['allarme.json'],
+  });
+  const [titolo, testo = ''] = r.letti['allarme.json'] ? JSON.parse(r.letti['allarme.json']) : [];
+  return { stato: r.stato, registro: r.registro, titolo, testo };
+}
+
+describe('i due avvisi aprono il feedback anche con migliaia di commit dopo l\'ultimo verde', {
+  skip: (process.platform === 'win32' && '`avviso` gira su Linux, e qui `gh` è uno script bash') || (!haBash && 'serve bash'),
+}, () => {
+  const avviso = (nome, file = {}) => gira(nome, {
+    prima: 'chmod +x bin/gh; git init -q -b main; git fast-import --quiet < storia.txt',
+    file: { 'bin/gh': GH, 'storia.txt': STORIA, ...file },
+  });
+  const quarantaCommit = (testo) => {
+    assert.equal((testo.match(/merge-gate: fusione numero/g) || []).length, 40);
+    assert.match(testo, new RegExp(`\\), ${N_COMMIT - 1}:\\n[0-9a-f]+ merge-gate: fusione numero ${N_COMMIT - 1} `), 'dal più nuovo');
+    assert.match(testo, new RegExp(`elenco tagliato: altri ${N_COMMIT - 1 - 40} commit`), 'il taglio si dice');
+  };
+
+  test('prove importanti', () => {
+    const r = avviso('Prove importanti rosse su main - apri un feedback');
+    assert.equal(r.stato, 0, r.registro);
+    assert.equal(r.titolo, 'Prove importanti rosse su main: commit non pubblicabile');
+    quarantaCommit(r.testo);
+  });
+
+  test('unit su Windows, con migliaia di rossi', () => {
+    const r = avviso('Unit rossi su Windows in main - apri un feedback', { 'esiti-unit/unit.log': REGISTRO });
+    assert.equal(r.stato, 0, r.registro);
+    assert.equal(r.titolo, 'Unit test rossi su Windows: commit non pubblicabile');
+    assert.match(r.testo, new RegExp(`Test rossi \\(${N_ROSSI}\\):\\n✖ `));
+    quarantaCommit(r.testo);
+  });
+});
+
+describe('il passo che chiude rossi gli unit su Windows', { skip: !haBash && 'serve bash' }, () => {
+  const NOME = 'Unit rossi su Windows - la corsa resta rossa';
+
+  test('con migliaia di rossi li elenca, dice il taglio e non dice che non ce ne sono', () => {
+    const r = gira(NOME, { file: { 'unit.log': REGISTRO } });
+    assert.equal(r.stato, 1, 'la corsa resta rossa');
+    assert.match(r.registro, /✖ \? {2}prova 0 y/);
+    assert.match(r.registro, /elenco tagliato: altri \d+ rossi/);
+    assert.doesNotMatch(r.registro, /nessuna riga not ok/);
+  });
+
+  test('senza registro dice che gli unit non sono partiti', () => {
+    const r = gira(NOME);
+    assert.equal(r.stato, 1);
+    assert.match(r.registro, /nessuna riga not ok: gli unit non sono partiti/);
+  });
+});
