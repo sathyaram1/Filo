@@ -659,7 +659,7 @@ const Indice = require('./indiceArchivio').creaIndice({
   // Limite della settimana (402): l'avviso di sempre. Limite di spesa: l'ha scelto l'utente, e lo dice già chi lo fa rispettare.
   avvisa: (motivo, err, modello) => {
     console.warn('[SN] indice delle schede chiuse fermo:', motivo, (err && err.message) || err);
-    if (motivo === 'crediti') { globalThis.SN_WALLET_MAIN?.outOfCreditsNotice(err); return; }
+    if (motivo === 'crediti') { globalThis.SN_WALLET_MAIN?.tettoRaggiunto(err); return; }
     avvisoIndice(motivo, modello, err).then((text) => { if (text) avvisoDiFilo({ text, duration: 8000, tipo: 'indice_chiuse_fermo' }); }).catch(() => {});
   },
 });
