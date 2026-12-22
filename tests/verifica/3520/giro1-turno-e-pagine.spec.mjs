@@ -28,8 +28,8 @@ test('un turno con azione, seguito e conto; poi uno fermato; poi il turno dopo s
     await expect(page.locator('#stopBtn')).toBeVisible({ timeout: 5_000 });
     await page.locator('#input').fill('e quanto fa il doppio di 1,879?');
     await page.locator('#input').press('Enter');
-    // Il seguito è letto dal turno in corso, e il numero che ci sta scritto si legge come lo scrive l'utente (migliaia).
-    await expect(page.locator('.dash-bubble-filo', { hasText: 'il conto fa' })).toContainText(/3\.?758/, { timeout: 20_000 });
+    // La virgola è un decimale solo perché l'ha scritta l'utente nel seguito: senza le parole del seguito esce «—».
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'il conto fa' })).toContainText('3,758', { timeout: 20_000 });
     expect(await app.evaluate(() => globalThis.__messaggi.length)).toBe(2);
     expect(testoDellaChiamata(await app.evaluate(() => globalThis.__messaggi[1]))).toContain('mentre lavoravi alla sua richiesta di prima');
 
