@@ -329,7 +329,7 @@ module.exports = function register(on, ctx) {
     return fn(msg, sender, origin);
   };
 
-  // `riprova`: il clic su Riprova della pagina Crediti, che ridà un tentativo a un'identità che il server ha rifiutato.
+  // `riprova`: il clic su Riprova della pagina dell'uso, che ridà un tentativo a un'identità che il server ha rifiutato.
   on(MSG.WALLET_STATE, filoOnly(async (msg) => {
     if (msg && msg.riprova === true) callable.sblocca('identita');
     return readState();
