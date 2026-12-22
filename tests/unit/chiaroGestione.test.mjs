@@ -143,7 +143,8 @@ test('una riga sparita esce anche dalla copia del chiaro, sul disco', async () =
   chiaro.pota(lista.filter((r) => r._id !== 'f3').map((r) => r._id));
   await chiaro.scritto();
   assert.equal(chiaro.righeTenute(), 5);
-  assert.ok(!Object.hasOwn(JSON.parse(d.testo).righe, 'f3'));
+  assert.equal((await d.file.riletto()).righe.size, 5);
+  assert.ok(!d.testo.includes('testo 3 '), 'il suo chiaro non resta nel file');
 });
 
 test('chiave cambiata o account diverso: tutto da capo; chiave assente: nessun file in chiaro', async () => {
