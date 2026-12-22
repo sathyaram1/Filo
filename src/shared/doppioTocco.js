@@ -160,7 +160,7 @@
   }
 
   global.SN_DOPPIO_TOCCO = {
-    SOGLIA_LIMITI, SOGLIA_DI_SERIE, TETTO_LETTERE,
+    SOGLIA_LIMITI, TETTO_LETTERE,
     lettera, indirizzo, normalizza, sogliaMs, diLettera, diTasto, assegna, conPrima, togli, daTesto, etichetta, nomeBersaglio, riconoscitore,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
