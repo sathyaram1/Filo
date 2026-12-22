@@ -20,6 +20,7 @@ import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 import { vistaAvviso, copertura, scriviDallaTastiera, COPERTA } from './helpers/avvisoSito.mjs';
 import { serviSiti, chiudiLaRete } from './helpers/reteChiusa.mjs';
 import { aspettaGriglia, fotoDelMenu } from './helpers/menuLinguetta.mjs';
+import { condividiComeSuMac } from './helpers/condividiComeSuMac.mjs';
 
 const require = createRequire(import.meta.url);
 
