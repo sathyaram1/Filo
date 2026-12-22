@@ -62,7 +62,6 @@ function mondo(n = 2000) {
   };
 }
 
-const attendi = () => new Promise((r) => setImmediate(r));
 
 test('la seconda apertura, anche dopo un riavvio, legge i soli cambiati più il conto', async () => {
   const m = mondo();
