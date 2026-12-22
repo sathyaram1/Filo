@@ -129,7 +129,7 @@ test('«Ri-scarica» su un link protetto che rimanda a un indirizzo firmato ripa
 
 test('«Riprova» su un «Salva immagine come…» caduto a metà rifà la stessa richiesta del primo tentativo, una sola, e l’immagine arriva', async ({ shell, openTab }) => {
   test.setTimeout(60_000);
-  // Le provenienze viste dai salvataggi, non da chi mostra l'immagine: la pagina, o la riga dei Download.
+  // Le provenienze di chi prende i byte senza mostrarli: prima il menu che si apre e, per ultimo, il salvataggio.
   const prima = [];
   const dopo = [];
   let riprovando = false;
