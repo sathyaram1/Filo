@@ -54,7 +54,7 @@ const componi = (chatId, userMessage, soloQuesta = false) => Contesto.componi({
 const azione = (f, min, chat, testo) => f.importa(E.riga(E.crea(E.TIPI.AZIONE, {
   nome: 'SALVA_LEZIONE', parametri: { testo }, esito: { eseguita: true }, chat, via: 'conferma',
 }, { ts: fa(min), dispositivo: 'd', autore: 'utente' })));
-const pagina = (f, min, titolo) => f.importa(E.riga(E.crea(E.TIPI.NAVIGAZIONE, { url: `https://sito.example/${min}`, titolo }, { ts: fa(min), dispositivo: 'd', autore: 'utente' })));
+const pagina = (f, min, sito) => f.importa(E.riga(E.crea(E.TIPI.NAVIGAZIONE, { url: `https://${sito}/`, titolo: 'Pagina' }, { ts: fa(min), dispositivo: 'd', autore: 'utente' })));
 const PASSATO = /geometra|computo|catasto|vani/i;
 const testo = (x) => JSON.stringify(x);
 
