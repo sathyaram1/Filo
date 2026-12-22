@@ -65,7 +65,7 @@ const voce = (page, v) => page.locator(`#altro .dash-sis-voce[data-voce="${v}"]`
 const riquadro = (page) => page.locator('.dash-sis-box');
 const opzione = (page, testo) => riquadro(page).locator('.sn-select-option', { hasText: testo });
 const pc = () => JSON.parse(readFileSync(STATO, 'utf8'));
-const aParte = () => readFileSync(AVVII, 'utf8').split('\n').filter((r) => r === 'a parte').length;
+const aParte = () => readFileSync(AVVII, 'utf8').split('\n').filter((r) => r.startsWith('a parte'));
 
 test('dal riquadro e in fila: Bluetooth, Wi-Fi, volume e cuffie rispondono senza accendere un altro PowerShell', async ({ app }) => {
   test.setTimeout(120_000);
