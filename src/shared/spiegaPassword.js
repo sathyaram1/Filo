@@ -60,7 +60,7 @@
   };
   // I requisiti di una password e com'è un requisito: un elenco solo per la tabella («| Password: tentativi | 5 |»,
   // pavimento.js) e per il titolo fuori dalla tabella («Password: tentativi massimi»), due parole e basta.
-  const REQUISITO = /^(?:(?:mai|min)uscol[aeio]|letter[ae]|cifr[ae]|numer[oi]|simbol[oi]|caratter[ei]|segn[oi]|spazi[o]?|accent[oi]|tentativ[oi]|blocc[oi]|sblocco|lunghezza|durata|scadenza|validità|complessità|robustezza|cronologia|storico|riutilizzo|cambio|rinnovo|uppercase|lowercase|letters?|digits?|numbers?|symbols?|characters?|spaces?|attempts?|lockout|length|expiry|expiration|history|reuse|complexity|strength|age)$/iu;
+  const REQUISITO = /^(?:(?:mai|min)uscol[aeio]|letter[ae]|cifr[ae]|numer[oi]|simbol[oi]|caratter[ei]|segn[oi]|spazi[o]?|accent[oi]|tentativ[oi]|error[ei]|blocc[oi]|sblocco|lunghezza|durata|scadenza|validità|complessità|robustezza|cronologia|storico|riutilizzo|cambio|rinnovo|uppercase|lowercase|letters?|digits?|numbers?|symbols?|characters?|spaces?|attempts?|lockout|length|expiry|expiration|history|reuse|complexity|strength|age)$/iu;
   const MISURATO = /^(?:massim[aoei]|minim[aoei]|medi[aoe]?|obbligatori[aoe]?|richiest[aoei]|consentit[aoei]|ammess[aoei]|special[ei]?|maximum|minimum|required|allowed)$/iu;
   const diRequisito = (w) => REQUISITO.test(w) || MISURATO.test(w);
   const titoloDiRequisito = (parole) => parole.length === 2
