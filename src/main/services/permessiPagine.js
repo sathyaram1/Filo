@@ -840,7 +840,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
       if (chi.filo) { callback(true); return; }
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details)) { callback(false); return; }
       const origine = chi.origine;
-      if (!origine) { callback(false); return; }
+      if (!origine) { callback(senzaOriginePassa(permission)); return; }
       if (permission === 'openExternal') {
         const url = details && details.externalURL;
         // Un'app dell'elenco chiesta da un riquadro passa dalla stessa domanda della pagina, e la apre Filo (#482.1). Il clic
