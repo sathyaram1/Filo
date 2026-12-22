@@ -226,6 +226,6 @@
 
   global.SN_AMBITI = Object.freeze({
     OPERAZIONI, UNIVERSALI, VIETATE, INIZIALI, TETTI, NOME_RE,
-    triadeDi, rompeTriade, riservatoDi, ambitoDi, elenco, attivi, consente, validaProposta,
+    triadeDi, rompeTriade, riservatoDi, pubblicoDi, ambitoDi, elenco, attivi, consente, validaProposta,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
