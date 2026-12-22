@@ -74,9 +74,9 @@ test('Modelli predefiniti, owner con la sua chiave: un modello GPT per una funzi
   await expect(cifra).toHaveText('solo con la tua chiave', { timeout: 10_000 });
   await expect(cifra).toHaveAttribute('title', /^Con la chiave di Filo questo modello non si usa/);
 
-  // Un modello che i crediti pagano tiene la sua cifra, in crediti, e niente avviso.
+  // Un modello che la chiave di Filo usa tiene la sua cifra, e niente avviso.
   const chat = await cellaDi(page, 'filo_chat');
-  await expect(chat.locator('.sn-chain-cost').first()).toHaveText(/^≈ [\d,.]+ credit/, { timeout: 10_000 });
+  await expect(chat.locator('.sn-chain-cost').first()).toHaveText(/^≈ [\d,.]+ \$$/, { timeout: 10_000 });
   await expect(chat.locator('.sn-chain-warn')).toBeHidden();
 
   await spiega.scrollIntoViewIfNeeded();
