@@ -60,7 +60,8 @@
 
   // Ordinato per area, così si legge come un indice.
   const ENTRIES = [
-    user('explain', 'Spiega la selezione', 'Pagine web', A.EXPLAIN),
+    user('explain', 'Spiega la selezione', 'Pagine web', A.EXPLAIN,
+      'Lo stesso modello scrive la riga «cosa fa» nel riquadro di un comando del terminale da confermare: lì vede solo il comando.'),
     user('explain-deep', 'Approfondisci la selezione', 'Pagine web', A.EXPLAIN_DEEP),
     user('explain-link', 'Spiega un link', 'Pagine web', A.EXPLAIN_LINK),
     user('translate-selection', 'Traduci la selezione', 'Pagine web', A.TRANSLATE_SELECTION),
