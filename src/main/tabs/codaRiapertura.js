@@ -29,6 +29,16 @@ class CodaRiapertura {
     this.volo = new Map();
     this.attese = [];
     this.spenta = false;
+    this.ferma = null;
+  }
+
+  // Finché `promessa` non si risolve parte solo la scheda in vista: le altre ruberebbero il processore a chi la aspetta.
+  aspetta(promessa) {
+    const mia = this.ferma = Promise.resolve(promessa).catch(() => {}).then(() => {
+      if (this.ferma !== mia) return;
+      this.ferma = null;
+      this.avanti();
+    });
   }
 
   // Non fa partire niente: la prima la carica chi la mette davanti (activate → subito), poi avanti().
@@ -86,7 +96,7 @@ class CodaRiapertura {
   avanti() {
     if (this.spenta) return;
     const inVista = [...this.volo.values()].some((v) => v.inVista);
-    while (!inVista && this.volo.size < this.inVolo && this.attesa.length) this._parti(this.attesa.shift(), false);
+    while (!this.ferma && !inVista && this.volo.size < this.inVolo && this.attesa.length) this._parti(this.attesa.shift(), false);
     this._forseFinita();
   }
 

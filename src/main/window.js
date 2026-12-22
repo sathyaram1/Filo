@@ -270,18 +270,23 @@ function createMainWindow() {
   try { contatori()?.seguiFinestra(win); } catch (_) {}
   win.on('session-end', () => { try { contatori()?.fineChiusura({ sistema: true }); } catch (_) {} });
 
-  win.webContents.once('did-finish-load', async () => {
-    // I passi dell'avvio (#1466) solo per la prima finestra del processo, come il tempo di avvio.
-    const passo = (nome, t0) => { if (avvio) { try { contatori()?.passoAvvio(nome, Date.now() - t0); } catch (_) {} } };
-    passo('finestra_creata', tCrea);
+  // I passi dell'avvio (#1466) solo per la prima finestra del processo, come il tempo di avvio.
+  const passo = (nome, t0) => { if (avvio) { try { contatori()?.passoAvvio(nome, Date.now() - t0); } catch (_) {} } };
+  const barra = new Promise((r) => { win.webContents.once('did-finish-load', () => { passo('finestra_creata', tCrea); r(); }); });
+  // Le schede nascono mentre la barra si carica: lei, pronta, chiede l'elenco com'è (tabs:snapshot).
+  tabs.codaRiapertura.aspetta(barra);
+  (async () => {
     await avvioPronto;
     if (win.isDestroyed()) return;
     const tSessione = Date.now();
     let restored = false;
     try { restored = await tabs.restoreSession(); } catch (_) { restored = false; }
     if (!restored) tabs.openTab('filo://newtab/');
-    pronta({ ripristinata: restored });
     passo('sessione_ripristinata', tSessione);
+    // Non prima della barra: senza, la finestra comparirebbe con la fila delle schede vuota.
+    await barra;
+    if (win.isDestroyed()) return;
+    pronta({ ripristinata: restored });
     revealWindow(win);
     if (avvio) {
       avvio.visto();
@@ -291,7 +296,7 @@ function createMainWindow() {
       if (wc && !wc.isDestroyed() && wc.isLoading()) avvio.scheda(wc);
       else avvio.fine();
     }
-  });
+  })().catch((e) => console.warn('[Filo] schede dell\'avvio:', e?.message || e));
 
   return win;
 }
