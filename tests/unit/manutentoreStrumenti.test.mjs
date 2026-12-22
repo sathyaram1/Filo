@@ -233,7 +233,7 @@ test('una domanda di processo da un ruolo senza feedback si rifiuta prima di ril
   assert.match(r.stderr, /--processo vale per chi lavora un feedback: il ruolo compito non ne ha uno/);
 });
 
-test('le domande che fermano arrivano dal server col numero del feedback: le schede non portano l\'id', () => {
+test('le domande che fermano arrivano dal server col numero del feedback, e bastano anche per una scheda senza id', () => {
   const indice = M.indiceDalServer([{ num: '812', stato: 'todo', priorita: 2 }, { num: '815', stato: 'todo', priorita: 1 }]);
   const domande = [
     { id: 'D-7', titolo: 'Quale modello?', stato: 'aperta', blocca: true, legata: 'abc', num: '812', creataIl: 0 },
