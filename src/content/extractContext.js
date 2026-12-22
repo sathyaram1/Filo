@@ -186,16 +186,13 @@
   function skipSubtreeForTranslation(el) {
     const lettura = letturaTraduzione(el);
     if (lettura !== 'tutto') return lettura === 'etichette' ? 'tag' : 'hard';
-    const hard = hardSkipForTranslation(el);
-    if (hard === 'hidden' || hard === 'visibility') return hard;
-    return hard ? 'hard' : false;
+    if (isFiloOwnUi(el)) return 'hard';
+    const nascosto = isVisibilityHidden(el);
+    return nascosto ? (nascosto === 'visibility' ? 'visibility' : 'hidden') : false;
   }
 
   function hardSkipForTranslation(el) {
-    if (letturaTraduzione(el) === 'niente') return true;
-    if (isFiloOwnUi(el)) return true;
-    const nascosto = isVisibilityHidden(el);
-    return nascosto ? (nascosto === 'visibility' ? 'visibility' : 'hidden') : false;
+    return letturaTraduzione(el) === 'niente' || isFiloOwnUi(el) || !!isVisibilityHidden(el);
   }
 
   // Nascosto in questo momento: una fisarmonica chiusa, la scheda che non è in
