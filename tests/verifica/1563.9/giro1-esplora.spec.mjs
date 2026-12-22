@@ -36,7 +36,7 @@ test('pagine visitate non mandate al modello: la riga non porta la pagina', asyn
 test('conversazione cancellata fra la pagina e il messaggio: la riga del messaggio non porta la pagina', async ({ app }) => {
   const page = await home(app);
   await modelloFinto(app, [{ text: 'Buonanotte.' }]);
-  const id = await visita(app, 'delaltra', 120000);
+  const id = await visita(app, 'delaltra', 21 * 3600000);
   await app.evaluate(async () => {
     const t = Date.now() - 60000;
     await globalThis.SN_FILO_CHATS.append('altra1', { role: 'user', text: 'domanda di mezzo', ts: new Date(t).toISOString() });
