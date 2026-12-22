@@ -83,6 +83,7 @@
   const NOMI_TONI = { default: 'standard', gentle: 'delicata', urgent: 'urgente', chime: 'carillon', bell: 'campanello' };
   const inProporzione = (v) => (v == null || v === '' ? 'in proporzione agli avvisi' : Number(v) ? `${String(Number(v)).replace('.', ',')} s` : 'finché non la chiudi');
 
+  // Una voce «base.*» col nome calcolato ha anche `insieme`: come si chiama quando si parla di tutte (#1921.2).
   const VOCI = {
     theme: { nome: 'tema', valori: { light: 'chiaro', dark: 'scuro', system: 'come il sistema' }, livello: 1 },
     textScale: { nome: 'dimensione del testo', valore: percento, livello: 1 },
