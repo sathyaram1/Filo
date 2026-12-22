@@ -644,7 +644,7 @@
     // "Solo modelli a pesi aperti": quando true, Filo rifiuta OGNI modello
     // proprietario — Anthropic compresa — e lavora solo con modelli a pesi
     // aperti serviti da fornitori indipendenti. Vale anche con "usa modelli
-    // predefiniti" attivo (cioè con i crediti di Filo): è una scelta di chi usa
+    // predefiniti" attivo (cioè con la chiave di Filo): è una scelta di chi usa
     // Filo, non una preferenza che la config condivisa può scavalcare.
     openWeightsOnly: false,
     // #962 — con una chiave OpenRouter propria, le richieste pagate con lei partono senza la lista dei fornitori
