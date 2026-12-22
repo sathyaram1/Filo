@@ -77,6 +77,17 @@ export function codiceUscita(campo) {
 /** La firma in coda ai rossi di un sistema che non è Linux: il server la cerca, e il ruolo del riallineamento la nomina. PURA. */
 export const firmaSistema = (nome) => (nome === 'linux' ? '' : ` [${nome.charAt(0).toUpperCase()}${nome.slice(1)}]`);
 const intero = (n) => Math.max(0, Math.floor(Number(n) || 0));
+const nomi = (v) => (Array.isArray(v) ? v : []).map(String);
+
+/**
+ * Linux ha provato questa coppia e il test gli è venuto verde? Senza la sua prova, o col suo elenco dei rossi tagliato,
+ * non si sa, e la firma non si mette (#2684). `linux`: il campo della sua parte, o null. PURA.
+ */
+export function verdeSuLinux(linux, rosso) {
+  if (!linux || !['verde', 'rosso_anche_su_main', 'rosso_sulla_fusione'].includes(linux.esito)) return false;
+  if (linux.rossiQuiParziali === true) return false;
+  return ![...nomi(linux.rossi), ...nomi(linux.rossiQui)].includes(String(rosso));
+}
 
 /**
  * L'esito unico dalle parti (#2225). PURA. `parti`: [{ nome, risultato, campo }], `risultato` quello del lavoro di Actions
