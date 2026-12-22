@@ -18,7 +18,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // quello vero; ogni sessione tiene gli ascolti di rete che le vengono dati.
 function sessioneFinta(nome) {
   const s = { nome, ascolti: {}, protocol: { isProtocolHandled: () => true, handle() {} }, on() {}, cookies: { on() {}, get: async () => [] } };
-  s.webRequest = new Proxy({}, { get: (_t, k) => (fn) => { s.ascolti[k] = fn; } });
+  s.webRequest = new Proxy({}, { get: (_t, k) => (...a) => { s.ascolti[k] = a.at(-1); } });
   s.setPermissionRequestHandler = (fn) => { s.permessi = fn; };
   s.setPermissionCheckHandler = () => {};
   s.setDisplayMediaRequestHandler = () => {};

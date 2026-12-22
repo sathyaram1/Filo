@@ -103,7 +103,7 @@ function deposito({ rispostaDopoGliAvvisi, avvisiInRitardo = 0 }) {
         return rispondi();
       },
     },
-    webRequest: { onHeadersReceived(f) { intestazioni = f; } },
+    webRequest: { onHeadersReceived(...a) { intestazioni = a.at(-1); } },
   };
   return {
     ses,

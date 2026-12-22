@@ -11,6 +11,7 @@ const Sito = require('../../shared/stessoSito');
 const Google = require('../../shared/dominiGoogle');
 const { completaClientHints, origineSicura, chiestiPer } = require('./clientHints');
 const Yt = require('./youtubeNocookie');
+const { SENZA_FILE_DIRETTI } = require('../fileDiretti');
 
 const MODES = { MANUAL: 'manual', DEFAULT: 'default', PRIVACY: 'privacy' };
 
@@ -204,7 +205,7 @@ function ensureHeaderHook(ses) {
   if (!state) {
     state = { enabled: false };
     gpcState.set(ses, state);
-    ses.webRequest.onBeforeSendHeaders((details, callback) => {
+    ses.webRequest.onBeforeSendHeaders(SENZA_FILE_DIRETTI, (details, callback) => {
       const s = gpcState.get(ses);
       const headers = origineSicura(details.url)
         ? completaClientHints(details.requestHeaders, { chiesti: chiestiPer(ses, details) }) : { ...details.requestHeaders };
@@ -274,7 +275,7 @@ function ensureRequestHook(ses) {
   // prima), quindi il blocco tracker (curato) e il motore ad-blocking (liste)
   // devono convivere qui dentro. I due hanno gate indipendenti: il tracker è
   // legato alla modalità cookie (s.enabled), l'ad-blocking ha il suo toggle.
-  ses.webRequest.onBeforeRequest((details, callback) => {
+  ses.webRequest.onBeforeRequest(SENZA_FILE_DIRETTI, (details, callback) => {
     let f = null;
     try { f = letturaFn && letturaFn(details); } catch (_) { f = null; }
     if (!f) { decidi(details, callback); return; }
@@ -318,14 +319,14 @@ function ensureRequestHook(ses) {
     callback({ cancel: false });
   }
   // Nessun altro ascolta la fine delle richieste: una seconda registrazione sostituirebbe questa.
-  ses.webRequest.onCompleted((details) => {
+  ses.webRequest.onCompleted(SENZA_FILE_DIRETTI, (details) => {
     // La Referrer-Policy di un documento la pagina non la legge: la ricorda il main per chi scarica per lei (#1272).
     try { require('./perContoDellaScheda').ricordaPoliticaDocumento(details); } catch (_) {}
     // Da dove la pagina ha preso le sue risorse: cancellandola, la cache va via anche lì (#1810 r1).
     try { require('./cacheSiti').ricordaRichiesta(details); } catch (_) {}
     avvisaOsservatori('esito', details, true);
   });
-  ses.webRequest.onErrorOccurred((details) => { avvisaOsservatori('esito', details, false); });
+  ses.webRequest.onErrorOccurred(SENZA_FILE_DIRETTI, (details) => { avvisaOsservatori('esito', details, false); });
   return state;
 }
 

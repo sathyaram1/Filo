@@ -101,11 +101,13 @@ const shouldInjectContentScripts = () => true;
 function injectContentScriptStyles() {
   const STYLES = ['theme.css', 'menu.css', 'popup.css', 'sidebar.css', 'voce.css',
     'highlight.css', 'spellcheck.css', 'feedback.css', 'redteam-attack.css'];
+  // Dove protocol.js ha dato alla pagina gli indirizzi diretti (src/main/fileDiretti.js) si chiedono di lì anche questi.
+  const schema = document.querySelector('script[src^="filo-file:"], link[href^="filo-file:"]') ? 'filo-file' : 'filo';
   for (const f of STYLES) {
-    if (document.querySelector(`link[href="filo://style/${f}"]`)) continue;
+    if (document.querySelector(`link[href="filo://style/${f}"], link[href="filo-file://style/${f}"]`)) continue;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = 'filo://style/' + f;
+    link.href = `${schema}://style/${f}`;
     document.head.appendChild(link);
   }
 }

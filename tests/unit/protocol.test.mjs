@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import Module from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join, sep } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath as toPath } from 'node:url';
 
@@ -36,9 +36,10 @@ Module._load = function (request, parent, isMain) {
   return origLoad.call(this, request, parent, isMain);
 };
 
-const { filoHandler, relIsUnsafe, FILO_PAGE_CSP, registerProtocolSchemes } = require(
+const { filoHandler, relIsUnsafe, FILO_PAGE_CSP, registerProtocolSchemes, CARTELLE_IN_PAUSA } = require(
   join(__dirname, '..', '..', 'src', 'main', 'protocol.js'),
 );
+const Diretti = require('../../src/main/fileDiretti.js');
 Module._load = origLoad;
 
 test('serve una pagina HTML interna con header CSP', async () => {
@@ -184,4 +185,26 @@ test('i vecchi indirizzi delle pagine dell\'owner rimandano alla loro sezione di
   for (const resta of ['filo://credits/credits.html', 'filo://manage/manage.html']) {
     assert.equal((await filoHandler({ url: resta })).status, 200, `${resta} non si apre più`);
   }
+});
+
+test('con gli indirizzi diretti la pagina tiene la sua CSP e chiede script e stili senza passare dal principale', async () => {
+  const visti = [];
+  const res = await filoHandler({ url: 'filo://newtab/' }, { diretti: true });
+  assert.equal(res.headers.get('content-security-policy'), FILO_PAGE_CSP);
+  const html = await res.text();
+  assert.doesNotMatch(html, /<script[^>]*src="(?!filo-file:)/, 'uno script passa ancora dal processo principale');
+  assert.match(html, /src="filo-file:\/\/newtab\/dashboard\.js"/, 'un indirizzo relativo si risolve sulla pagina');
+  Diretti.riscrivi(await (await filoHandler({ url: 'filo://newtab/' })).text(), 'filo://newtab/', (f) => visti.push(f));
+  assert.ok(visti.length > 50);
+  for (const f of visti) assert.ok((await readFile(f)).length, f);
+});
+
+test('le cartelle in pausa, i giochi e le pagine non si servono dagli indirizzi diretti', () => {
+  assert.deepEqual([...Diretti.FUORI].sort(), CARTELLE_IN_PAUSA.map((c) => basename(c.dir)).sort());
+  for (const r of Diretti.rotte().values()) {
+    for (const c of CARTELLE_IN_PAUSA) assert.ok(!c.dir.startsWith(r + sep) && c.dir !== r, `${r} arriva a ${c.dir}`);
+  }
+  const html = '<script src="redteam.js"></script><link rel="icon" href="filo://asset/x.png" /><script src="https://a.it/x.js"></script>';
+  assert.equal(Diretti.riscrivi(html, 'filo://redteam/'), html);
+  assert.match(Diretti.INTESTAZIONI['Content-Security-Policy'], /default-src 'none'.*frame-ancestors 'none'.*sandbox/);
 });
