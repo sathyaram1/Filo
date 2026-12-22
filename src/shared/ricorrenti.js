@@ -66,7 +66,7 @@
   function prossimaIl(cadenza, dopoMs) {
     const v = validaCadenza(cadenza);
     if (!v.ok || !Number.isFinite(Number(dopoMs))) return 0;
-    const [hh, mm] = v.cadenza.ora.split(':').map(Number);
+    const ore = oreDi(v.cadenza.ora).map((o) => o.split(':').map(Number));
     const da = Number(dopoMs);
     // Si conta per date del calendario di Roma, non per 24 ore: la domenica dell'ora legale ne dura 23.
     const oggi = partiRoma(da);
