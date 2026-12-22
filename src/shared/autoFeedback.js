@@ -110,6 +110,15 @@
   // il segnale vale solo quando voleva che la cosa venisse fatta. Gira sul testo di
   // normalizzaDomanda (senza accenti): una forma per variante, non una per grafia (#474).
   // «non si può…», «non è possibile…» sono lamentele: lì la proposta deve restare.
+  const PRONOMI = 'mi|ti|ci|vi|si|lo|la|li|le|ne|gli|(?:me|te|ce|ve|se|glie)(?:lo|la|li|le|ne)';
+  const INFINITO = `[a-z]+(?:are|ere|ire|rre|(?:ar|er|ir|ur|or)(?:${PRONOMI}))`;
+  const ARTICOLI = '(?:(?:un|uno|una|qualche|il|lo|la|dei|delle|degli|altr[oaie])\\s+|(?:un|l)\'\\s*)*';
+  const NOMI_DI_MODO = '(?:mod[oi]|manier[ae]|sistem[ai]|verso|comand[oi]|tast[oi]|scorciatoi[ae]|opzion[ei]|funzion[ei]|impostazion[ei]'
+    + '|pulsant[ei]|botton[ei]|voc[ei]|combinazion[ei]|possibilita)(?![a-z])';
+  // «È possibile che lo zoom non funzioni mai?» è una lamentela, non una domanda di istruzioni.
+  const CHE_NON_VA = '\\s+che\\b[^.!?;\\n]*\\bnon\\s+(?:(?:mi|ti|ci|vi|si|lo|la|li|le|ne|me|te|se)\\s+)*'
+    + '(?:(?:funzion|vad|riesc|part[aeio]|compa[ir]|appai|rispond|apr|ved|sent|caric|muov)[a-z]*|va(?![a-z])|[^.!?;\\n]*\\bmai(?![a-z]))';
+  const LAMENTELA_RE = new RegExp(`\\bpossibile${CHE_NON_VA}`);
   const HOWTO_QUESTION_RE = new RegExp('(?<!\\bnon )(?:' + [
     '\\b(come|dove)\\s+(si|posso|puoi|potrei|faccio|fare|far|trovo|attivo|apro|cambio|metto|funziona|configuro|imposto)',
     'come si fa',
