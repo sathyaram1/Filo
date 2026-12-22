@@ -207,7 +207,12 @@ function creaSchede({
       const r = await leggiCambiate({ since });
       const righe = Array.isArray(r && r.rows) ? r.rows : [];
       stato.segnalibro = segna(stato.perId, righe, stato.segnalibro);
-      if (r && r.complete) { stato.guardateAt = adesso(); salva(); return true; }
+      for (const x of righe) if (x && x._id) toccate.push(String(x._id));
+      if (r && r.complete) {
+        stato.guardateAt = adesso();
+        if (toccate.length) salva(toccate);
+        return true;
+      }
       if (stato.segnalibro === since) break;
       since = stato.segnalibro;
     }
