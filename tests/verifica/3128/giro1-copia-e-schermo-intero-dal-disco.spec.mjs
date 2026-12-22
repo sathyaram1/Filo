@@ -94,7 +94,7 @@ test('un video va a schermo intero e Esc lo riporta indietro', async ({ app }) =
     wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
   });
   await expect.poll(pieno).toBe(false);
-  expect(await pagina.evaluate(() => document.fullscreenElement)).toBe(null);
+  await expect.poll(() => pagina.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
 });
 
 test('microfono, posizione e notifiche restano no, senza domanda e senza niente di ricordato', async ({ app }) => {
