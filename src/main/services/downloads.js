@@ -971,6 +971,14 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   const rifatto = prendiRiprova(scope, primo);
   const ripresa = rifatto && rifatto.vecchia;
   const origine = rifatto && rifatto.origine;
+  const eraPagina = origine ? require('./riprovaConPagina').eraPagina(origine) : null;
+  const paginaInvece = !!origine && require('./riprovaConPagina').paginaAlPosto({
+    tipo: item.getMimeType(), disposizione: item.getContentDisposition(), eraPagina, puoPresentarla: !!origine._pagina,
+  });
+  const filename = safeName((paginaInvece && origine.filename) || item.getFilename() || (function () {
+    try { return decodeURIComponent(new URL(item.getURL()).pathname.split('/').pop() || ''); }
+    catch (_) { return ''; }
+  })() || 'download');
   const id = ripresa ? ripresa.id : uuid();
   const { sito, incerto } = sitoDi(primo, webContents);
   let servito = '';
