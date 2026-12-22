@@ -104,7 +104,7 @@ test('#771.2 — col fornitore la voce torna disponibile, con come si usa e lo s
 });
 
 test('#771.2 — la chat e il dettaglio leggono il cancello con le impostazioni di adesso', () => {
-  assert.match(leggi('src/main/services/turnoChat.js'), /renderIndexForPrompt\(await cancelliDelModello\(\)\)/);
+  assert.match(leggi('src/main/services/turnoRichiesta.js'), /renderIndexForPrompt\(await cancelliDelModello\(\)\)/);
   assert.match(leggi('src/main/services/azioni/impostazioni.js'), /renderDetailForPrompt\(ids, await cancelliDelModello\(\)\)/);
   assert.match(leggi('src/main/tabs/proxy.js'), /ProxyTab\.isConfigured\(await this\._readSettings\(\)\)/, 'la scheda decide con la stessa regola');
 });
