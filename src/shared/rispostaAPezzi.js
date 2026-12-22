@@ -119,7 +119,7 @@
     if (diretta) {
       d = parole(resto);
       const inizi = new Map();
-      p.forEach((w, i) => { if (w.inizio) inizi.set(w.n, [...(inizi.get(w.n) || []), i]); });
+      p.forEach((w, i) => { if (w.inizio) { if (!inizi.has(w.n)) inizi.set(w.n, []); inizi.get(w.n).push(i); } });
       for (let j = 0; j <= d.length - PAROLE_IN_CODA; j++) {
         if (!d[j].inizio || !(inizi.get(d[j].n) || []).some((i) => uguali(p, i, d, j, true) === d.length - j)) continue;
         resto = resto.slice(0, d[j].da).trimEnd();
