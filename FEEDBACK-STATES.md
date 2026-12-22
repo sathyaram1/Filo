@@ -398,7 +398,7 @@ all'owner, il freno.
   pacemaker lo rimette a 2 (anche a fila spenta, senza tetto: `filaDal` non cambia, torna al suo posto). Chi torna da
   un'approvazione con un ramo prende un fermo di processo «da controllare che serva ancora»: riparte (riallineamento
   compreso) quando il manutentore lo sblocca. Un fermo scritto a mano (`priorita N 1 --fermo`) non rientra da solo; una
-  3 resta 3 e, ferma su una decisione, non tiene né prenota file.
+  3 resta 3.
 - **Fila corta, unioni, quanto manca, incagliati** (§ 2.8-2.11). Lo stato dice la fila corta (posti liberi e nessuno
   che parte) coi feedback a 1 da giudicare, i fermi della fila con l'età, e per ogni lavoro quanti ne ha davanti e i
   giorni (davanti diviso le fusioni al giorno, `fusoIl` degli ultimi tre giorni; senza fusioni i giorni mancano). Il
