@@ -136,6 +136,7 @@ test('la frase presa da una pagina letta porta il nome del sito: passaggio, clic
   await menu.scegli('Copia l’indirizzo');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8_000 }).toBe(url);
   await expect(page.locator('.sn-toast').filter({ hasText: 'Copiato negli appunti' }).last()).toBeVisible();
+  expect(await riquadri()).toEqual([]);
   await buona.click({ button: 'right' });
   await menu.scegli('Copia la citazione');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 8_000 })
