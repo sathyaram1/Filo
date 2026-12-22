@@ -2187,7 +2187,7 @@
     // #737 — sta nella pagina Sicurezza accanto all'ad-block, ma non apre né chiude niente: si applica subito.
     {
       scrive: ['security.adSkip.enabled'],
-      aiuto: 'true | false (preme da solo il «Salta» delle pubblicità dei video, per esempio su YouTube)',
+      aiuto: 'true | false (preme da solo il «Salta» delle pubblicità dei video, per esempio su YouTube, dove manda avanti veloci anche quelle senza «Salta»)',
       costo: 1,
       keys: ['salta_pubblicita', 'salta pubblicità', 'salta pubblicita', 'salta le pubblicità', 'salta le pubblicita',
         'salta annunci', 'salta gli annunci', 'pubblicità dei video', 'pubblicita dei video', 'skip ads', 'salta ads'],
