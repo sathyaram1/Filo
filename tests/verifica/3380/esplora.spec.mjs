@@ -1,5 +1,5 @@
 import { test } from '../../fixtures/electron.mjs';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const LATO = readFileSync('src/pages/editor/editor.js', 'utf8').includes('function unita(') ? 'ramo' : 'main';
 const OUT = `${process.env.ESPLORA_OUT}.${LATO}.json`;
