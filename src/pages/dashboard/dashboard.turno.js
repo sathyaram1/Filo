@@ -144,7 +144,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   const inizioTurno = Date.now();
   // Reasoning VERO in diretta: sottoscrizione filtrata per reqId che il main usa per pushare i
   // thought summary. Se il modello non ragiona non arriva nulla.
-  const reasoningReqId = `r${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const reasoningReqId = riaggancia || `r${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   // `fase`: cosa la persona vede del turno quando lo ferma (#1463): niente ancora, le azioni, o la risposta che scorre.
   const turno = { reqId: reasoningReqId, fermato: false, attivita: pending, fase: 'prima_del_testo' };
   turno.fermata = new Promise((ok) => { turno.ferma = ok; });
