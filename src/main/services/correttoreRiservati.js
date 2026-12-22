@@ -693,7 +693,8 @@ async function lessicoPer(payload, { sbagliate = null, attesaMaxMs = ATTESA_MAX_
     forme.set(w, formeDescrittive(w));
   }
   if (!forme.size) return null;
-  const chiedi = [...new Set([...forme.keys(), ...[...forme.values()].flat()])];
+  const altre = [...forme.keys()].flatMap((w) => [...avverbiDa(w), colSuonoDolce(w)]).filter(Boolean);
+  const chiedi = [...new Set([...forme.keys(), ...[...forme.values()].flat(), ...altre])];
   const domanda = sbagliate || ((x) => require('./dizionarioDiFilo').sbagliate(x));
   let timer = null;
   const scaduto = new Promise((ok) => { timer = setTimeout(() => ok(null), attesaMaxMs); if (timer.unref) timer.unref(); });
