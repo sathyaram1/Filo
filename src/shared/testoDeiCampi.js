@@ -187,7 +187,7 @@
     const sp = soli(restoP);
     for (const [k, s] of soli(restoS)) {
       const p = sp.get(k);
-      if (s && p) appaia([s], [p], new Set(), new Set());
+      if (s && p) appaia([s], [p], new Set(), new Set(), 'a');
     }
     return out;
   }
