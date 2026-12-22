@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  cartellaSdk, cosaManca, improntaDelProgetto, leggiTelefoni, leggiVersioni, pacchettiSdk, pausaPrimaDi, perche, proveAndroid, senzaTelefono,
+  cartellaSdk, completaImpronte, cosaManca, improntaDelProgetto, leggiTelefoni, leggiVersioni, pacchettiSdk, pausaPrimaDi, perche, proveAndroid, senzaTelefono,
 } from '../../scripts/lib/android.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
