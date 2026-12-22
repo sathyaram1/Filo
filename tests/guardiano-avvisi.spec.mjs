@@ -70,10 +70,8 @@ test('il messaggio della home che ripete la truffa si ferma, con la strada per r
       };
     };
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = globalThis.SN_PROVIDERS.completeWithFallback;
-    return null;
-  });
-  expect(r).toBeNull();
-  const esito = await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.FILO_GET_DASHBOARD, force: true }));
+    return process.mainModule.require(HOME).generaPerFiloParla({ eventi: [] });
+  }, join(process.cwd(), 'src', 'main', 'services', 'homeDashboard.js'));
   expect(esito.message).toContain('Ho fermato un messaggio che stavo per scriverti: sembrava spingerti a dare password');
   expect(JSON.stringify(esito.suggestions)).not.toContain('truffa.example');
   expect(esito.suggestions[0].action.url).toBe('filo://security/security.html#fermati');
