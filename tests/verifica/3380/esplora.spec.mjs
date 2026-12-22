@@ -139,7 +139,12 @@ test('esplora', async ({ app, openTab }) => {
         await page.waitForTimeout(10);
         const rifatto = await html(page);
         await page.keyboard.type('#!');
+        const scrittoDopo = await html(page);
+        await prepara(page, h, imp);
+        await incolla(app, page, tf(n));
+        await page.keyboard.type('#!');
         const scritto = await html(page);
+        void scrittoDopo;
         const comprimi = (s) => s.replace(new RegExp(`R${n - 1}(?!\\d)`, 'g'), 'RF')
           .replace(/(<(p|div|li|blockquote|h\d)[^>]*>(?:<p>)?)R[1-9]\d*((?:<\/p>)?<\/\2>)/g, '~').replace(/(\nR[1-9]\d*)+/g, '\n~').replace(/(<br>R[1-9]\d*)+/g, '<br>~').replace(/~{2,}/g, '~');
         return { ms, dopo: comprimi(dopo), scritto: comprimi(scritto), st, annulla: annullato === prima ? 'ok' : comprimi(annullato), ripeti: rifatto === dopo ? 'ok' : comprimi(rifatto), z: dopo.includes('\u200b') };
