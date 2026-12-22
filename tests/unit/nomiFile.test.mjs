@@ -96,7 +96,7 @@ test('#1266 nomi di serie delle app di scansione, dei sistemi e dei telefoni: no
   for (const n of ['Contratto affitto 2026.pdf', 'CamScanner contratto affitto.pdf', 'Adobe Scan bolletta gas.pdf',
     'Screenshot_20260301-101233_Chrome ricevuta bonifico.jpg', 'Screenshot_20260301-101233_Chrome ricevuta (1).jpg',
     'Nuovo regolamento condominio.pdf', 'Video matrimonio Anna.mp4', 'Screenshot ricevuta bonifico.png',
-    'Microsoft fattura marzo.pdf', 'Testo canzone.txt', 'Nome e cognome.txt']) {
+    'Microsoft fattura marzo.pdf', 'Testo canzone.txt', 'Nome e cognome.txt', 'Adobe_Scan_Bolletta_luce.pdf', 'Contratto_affitto_2026.pdf']) {
     assert.equal(N.nomeSenzaSenso(n), false, n);
   }
 });
