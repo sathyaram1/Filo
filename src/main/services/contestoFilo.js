@@ -139,6 +139,20 @@ const firmaInCoda = (m) => `${m.role}|${m.ts || ''}|${String(m.text == null ? ''
 // L'intervista rifatta (`soloQuesta`) ha le sue, fotografia e ancora: su quelle di tutte le chat farebbe ripartire il
 // loro tratto dal suo primo messaggio.
 const fotografie = { normale: null, incognito: null, intervista: null };
+// Il testo composto prima che il messaggio parta (contestoDellaChat.js): la fotografia nuova lo prende solo se ogni
+// sezione è ancora la stessa, parola per parola. Mai per l'incognito.
+let anticipata = null;
+const ANTICIPATA_MS = 10 * 60 * 1000;
+const firmaDi = (sezioni) => JSON.stringify(sezioni.map((s) => [s.chiave, s.testo, !!s.stato]));
+function anticipataPer(sezioni, ora) {
+  const a = anticipata;
+  if (!a || ora - a.ora > ANTICIPATA_MS || new Date(ora).toDateString() !== new Date(a.ora).toDateString()) return null;
+  return a.firma === firmaDi(sezioni) ? a.testo : null;
+}
+function anticipa({ sezioni, ora = Date.now() }) {
+  if (!anticipataPer(sezioni, ora)) anticipata = { ora, firma: firmaDi(sezioni), testo: TV().parteUtente(sezioni, { ts: new Date(ora).toISOString() }) };
+  return anticipata.testo;
+}
 const latoDi = (incognito, soloQuesta) => (incognito ? 'incognito' : soloQuesta ? 'intervista' : 'normale');
 // Un numero solo per tutti i lati: le note di un messaggio dicono per quale fotografia valgono, e un messaggio si rende
 // da più lati.
@@ -170,12 +184,13 @@ function fotografa({ incognito = false, soloQuesta = false, sezioni, ancora = nu
   }
   const nuova = {
     epoca: ++ultimaEpoca,
-    testo: TV().parteUtente(sezioni, { ts: new Date(ora).toISOString() }),
+    testo: (lato === 'normale' && anticipataPer(sezioni, ora)) || TV().parteUtente(sezioni, { ts: new Date(ora).toISOString() }),
     viste: TV().confronta(new Map(), sezioni).viste,
     ancora,
     usata: ora,
   };
   fotografie[lato] = nuova;
+  if (lato === 'normale') anticipata = null;
   return { testo: nuova.testo, epoca: nuova.epoca, cambiate: '', nuova: true, daFuori: daFuoriDi(nuova.viste) };
 }
 
@@ -204,6 +219,7 @@ function dimentica(chat) {
     giri.clear();
     code.clear();
     for (const l of Object.keys(fotografie)) fotografie[l] = null;
+    anticipata = null;
     return;
   }
   for (const mappa of [esiti, preamboli, giri, code]) for (const k of [...mappa.keys()]) if (k.startsWith(`${chat}|`)) mappa.delete(k);
@@ -681,6 +697,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
 function azzeraAncore() {
   for (const l of Object.keys(ancore)) ancore[l] = null;
   for (const l of Object.keys(fotografie)) fotografie[l] = null;
+  anticipata = null;
 }
 
 // ── Per la compattazione (src/main/services/compattazioneFilo.js) ──────────
@@ -737,7 +754,7 @@ function riparti(incognito = false) {
 }
 
 module.exports = {
-  ricordaEsiti, ricordaImmagini, ricordaSchermata, schermataDi, ricordaGiro, fotografa, conFotoInMemoria, dimentica, dimenticaIncognito, messaggiDelFilo, messaggiDi, componi,
+  anticipa, ricordaEsiti, ricordaImmagini, ricordaSchermata, schermataDi, ricordaGiro, fotografa, conFotoInMemoria, dimentica, dimenticaIncognito, messaggiDelFilo, messaggiDi, componi,
   senzaDomanda, codaDellaScheda, esitiDellaScheda, azzeraAncore, esitiPerCompattare, preamboloPerCompattare, caratteriPreambolo, ultimaFotografia, riparti, eventiDa, eventiDavanti, diIncognito, durataMs,
 };
 globalThis.SN_CONTESTO_FILO = module.exports;

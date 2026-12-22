@@ -36,7 +36,7 @@ test('#1658 — il contesto della chat porta il link del codice, dalla costante 
   assert.equal((leggi('src/shared/constants.js').match(/github\.com\/sathyaram1\/Filo/g) || []).length, 1);
 });
 
-// Come lo compone turnoChat (terminaleDelPrompt): la shell risolta dalla preferenza del terminale e le sue regole.
+// Come lo compone contestoDellaChat (terminaleDelPrompt): la shell risolta dalla preferenza del terminale e le sue regole.
 function computer(piattaforma, preferita) {
   const vera = process.platform;
   Object.defineProperty(process, 'platform', { value: piattaforma });
