@@ -1,5 +1,4 @@
-// Unit test di src/shared/wallet.js (SN_WALLET) — crediti sul server e chiave
-// personale (#598). Logica pura: node:test, niente Electron.
+// Unit test di src/shared/wallet.js (SN_WALLET) — invito e chiave personale (#598). Logica pura: niente Electron.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
