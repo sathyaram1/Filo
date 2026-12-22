@@ -344,7 +344,7 @@ module.exports = function register(on, ctx) {
           // stessi di un download partito da un link.
           entry = downloads.beginManual({
             url, filename: name, totalBytes, scope: downloads.scopeOfWindow(sender.win), servedFrom: servito, webContents: wc,
-            perConto: { ...daRifare, politiche, kind },
+            perConto: null && { ...daRifare, politiche, kind },
           });
           // #1311 — un programma passa dalla domanda di Filo PRIMA del dialogo di sistema, che non dice né cos'è né da dove arriva.
           const via = entry.permesso(name);
