@@ -57,6 +57,11 @@ test('#3520 — un nome che cambia durante i giri non si estrae da T prima che i
   }
 });
 
+test('#3520 — chi legge il sorgente di handlers.js per intero trova anche ogni pezzo del turno', () => {
+  const letti = percorsiDiHandlers();
+  assert.deepEqual(fileDelTurno().filter((f) => !letti.includes(`src/main/services/${f}`)), []);
+});
+
 test('#3520 — nessun file del turno supera le 1.000 righe', () => {
   for (const f of fileDelTurno()) {
     const righe = pezzoDelTurno(f).split('\n').length;
