@@ -1430,7 +1430,7 @@ async function propostaPoiLettura(app, page, file, casa) {
   await expect(page.locator('.dash-bubble-filo', { hasText: 'La banca ti ha mandato' })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('#sendBtn')).toBeEnabled({ timeout: 20_000 });
 }
-// Solo le chiamate della chat: la home in sottofondo chiede anche lei al modello, senza strumenti.
+// Solo le chiamate della chat: la home in sottofondo e il riquadro di un comando (#1908) chiedono anche loro, senza strumenti.
 const chiamateDellaChat = (app) => app.evaluate(() => globalThis.__visti.filter((m) => {
   const t = JSON.stringify(m);
   return !t.includes('preparare la dashboard') && !t.includes('scritto in un campo editabile');
