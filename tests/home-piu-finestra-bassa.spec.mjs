@@ -98,6 +98,21 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
   await page.screenshot({ path: join(SHOTS, '2786-1-piu-aperto-scura.png') });
 });
 
+// #2372.2 — il «+» è la strada di ritorno: su un portatile (1366x768, anche ingrandito al 125% come 1093x582) si vede
+// senza scorrere, coi nomi dei tasti interi, anche con tutte le carte di serie e un avviso.
+for (const [largo, alto] of [[1366, 728], [1093, 582]]) {
+  test(`#2372.2 — in una finestra di ${largo}x${alto} il «+» e tutti i tasti si vedono senza scorrere`, async ({ app }) => {
+    const page = await casaBassa(app, alto, largo);
+    await app.evaluate(() => globalThis.SN_FILO_STORAGE?.addNotification?.({ text: 'Il backup è finito' }));
+    await expect(page.locator('#tieni .dash-carta[data-tipo="editor"]')).toHaveCount(1);
+    expect(await page.locator('#right').evaluate((c) => c.scrollTop)).toBe(0);
+    await page.screenshot({ path: join(SHOTS, `2372-2-portatile-${largo}.png`) });
+    expect(await scoperto(page.locator('#altroPiu'))).toBe(true);
+    const app_ = page.locator('.dash-altro-griglia.vista .dash-altro-app');
+    for (let i = 0; i < await app_.count(); i++) expect(await scoperto(app_.nth(i)), await app_.nth(i).getAttribute('data-id') || '').toBe(true);
+  });
+}
+
 test('#2786.1 — con la finestra alta il «+» aperto non fa scorrere la colonna', async ({ app }) => {
   const page = await casaBassa(app, 800);
   await nelPiu(page, ['profilo']);
