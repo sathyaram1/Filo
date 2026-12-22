@@ -106,7 +106,9 @@
     const body = $('doc-body');
     // `doc.html` è generato in fase di build dai markdown del repo, con escape
     // applicato al testo: non è contenuto d'utente né di rete.
-    body.innerHTML = doc.html;
+    const scritto = window.SN_CORSIA_VELOCE.NEL_DOCUMENTO;
+    body.innerHTML = doc.html.split(scritto).join(`<span data-corsia-nome>${scritto}</span>`);
+    nomeDellaCorsia(body, scritto);
 
     renderNav(id);
     UI.applyGlossary(body, T.GLOSSARY);
