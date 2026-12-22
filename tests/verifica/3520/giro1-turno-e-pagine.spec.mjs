@@ -5,7 +5,7 @@ import { newtabPage, configureModel, copione, ripristina, quadratoPronto, ricerc
 const chatCon = (app, testo) => app.evaluate(async (_e, t) => {
   for (const c of await globalThis.SN_FILO_CHATS.list()) {
     const chat = await globalThis.SN_FILO_CHATS.get(c.id);
-    if (chat && chat.messages.some((m) => m.text === t)) return chat.messages.map((m) => ({ role: m.role, text: m.text, azioni: (m.actions || []).map((a) => a.type) }));
+    if (chat && chat.messages.some((m) => m.text === t)) return chat.messages.map((m) => ({ role: m.role, text: m.text, azioni: m.actions || [] }));
   }
   return [];
 }, testo);
