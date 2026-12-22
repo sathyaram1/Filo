@@ -278,7 +278,7 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
     if (k === a + 1 && (/^\p{L}{2,}(?:at|it|ut)[aoie]$/u.test(w) || PARTICIPIO_IRREGOLARE.test(w) || DESCRIVE_DA_SOLA.test(w))
       && (PREPOSIZIONE.test(poi) || LUOGO.test(poi) || QUANDO.test(poi) || S.tempo.test(poi) || (a > 0 && CLITICO.test(p[a - 1])))) return true;
     // «la password: quando l'hai cambiata?»
-    if (k === a + 1 && FERMA.test(w) && !inFondo(p, k)) return true;
+    if (k === a + 1 && (FERMA.test(w) || RIPRENDE.test(w)) && !inFondo(p, k)) return true;
     // «non è mai arrivata», «is not accepted»: il participio negato dice com'è.
     if (PARTICIPIO.test(w) && p.slice(0, k).some((x) => NEGA.test(x)) && p.slice(a + 1, k).every((x) => NEGA.test(x) || AVVERBIO().test(x))) return true;
     // «è rimasta invariata»: dopo un verbo di stato l'aggettivo dice com'è; dopo «è» può essere la password.
