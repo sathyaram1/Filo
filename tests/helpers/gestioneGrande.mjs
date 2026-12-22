@@ -136,5 +136,49 @@ export async function fingiGrande(app, { file, priv, pollMs = 60_000 }) {
   }, { file, priv, pollMs });
 }
 
-export const azzeraBattito = (app) => app.evaluate(() => { globalThis.__battito.max = 0; globalThis.__battito.ultimo = performance.now(); });
+export async function avviaGrande(userData, dati) {
+  const app = await electron.launch({
+    args: [...argomentiScala, '.'], cwd: ROOT,
+    env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
+  });
+  await aspettaFinestraDelleSchede(app);
+  await fingiGrande(app, dati);
+  return app;
+}
+
+const gestioneAperta = (app) => app.windows().find((w) => w.url().startsWith('filo://manage')) || null;
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Apre la Gestione sui Ricevuti: { page, lista, main, chiudi }. `lista` sono i ms dal comando alla prima riga disegnata,
+ * `main` il buco più lungo del main in quel tempo. `chiudi` toglie la scheda: rimasta aperta, la ripristinerebbe
+ * l'avvio dopo, e la misura di quell'apertura partirebbe a lavoro già fatto.
+ */
+export async function apriGestione(app) {
+  const shell = await primaFinestra(app);
+  await azzeraBattito(app);
+  const t0 = Date.now();
+  const { id } = await shell.evaluate(() => window.filoShell.tabs.open('filo://manage/manage.html'));
+  let page = null;
+  while (!page) {
+    if (Date.now() - t0 > 30_000) throw new Error('la scheda della Gestione non si è aperta');
+    page = gestioneAperta(app);
+    // eslint-disable-next-line no-await-in-loop
+    if (!page) await pausa(20);
+  }
+  await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
+  await page.evaluate(() => { window.__mgTest.setAdmin(true); window.__mgTest.setTab('inbox'); });
+  await page.waitForSelector('#mgList .mg-item', { timeout: 120_000 });
+  const lista = Date.now() - t0;
+  const main = await fermoMax(app);
+  await page.evaluate(() => window.__mgTest.whenReady());
+  const chiudi = async () => {
+    await shell.evaluate((i) => window.filoShell.tabs.close(i), id);
+    while (gestioneAperta(app)) await pausa(50);   // eslint-disable-line no-await-in-loop
+    await pausa(1000);   // la sessione salvata deve restare senza
+  };
+  return { page, lista, main, chiudi };
+}
+
+export const azzeraBattito =(app) => app.evaluate(() => { globalThis.__battito.max = 0; globalThis.__battito.ultimo = performance.now(); });
 export const fermoMax = (app) => app.evaluate(() => Math.round(Math.max(globalThis.__battito.max, performance.now() - globalThis.__battito.ultimo - 4)));
