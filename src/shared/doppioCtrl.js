@@ -58,10 +58,11 @@
     return m ? m[1].toLowerCase() : '';
   }
 
+  // Un valore illeggibile torna a quello di serie, che sta solo fra le impostazioni di serie (constants.js).
   function sogliaMs(v) {
     const n = Math.round(Number(v));
     const [min, max] = SOGLIA_LIMITI;
-    return Number.isFinite(n) && v !== null && v !== '' && typeof v !== 'boolean' ? Math.max(min, Math.min(max, n)) : SOGLIA_DI_SERIE;
+    return Number.isFinite(n) && v !== null && v !== '' && typeof v !== 'boolean' ? Math.max(min, Math.min(max, n)) : global.SN_CONST.DEFAULT_SETTINGS.doppioCtrl.sogliaMs;
   }
 
   // Le scelte dell'utente sono solo le differenze dalla serie, [{ azione, lettera | '' }]: un'azione nuova di serie arriva
