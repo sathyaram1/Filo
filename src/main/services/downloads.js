@@ -798,7 +798,7 @@ async function nominaDaSolo(rec) {
   // Il modello ha risposto: il prossimo «senza modello» torna a dirsi.
   avvisatoSenzaNome = false;
   const { ext } = NF.scomponi(path.basename(letto));
-  if (NF.nomeSenzaSenso(`${p.proposta}${ext}`)) { senzaNome(rec, { errore: 'nessun_nome', frase: 'Dal contenuto non si capisce cosa sia: scrivi tu il nome' }); return; }
+  if (!p.soloData && NF.nomeSenzaSenso(`${p.proposta}${ext}`)) { senzaNome(rec, { errore: 'nessun_nome', frase: 'Dal contenuto non si capisce cosa sia: scrivi tu il nome' }); return; }
   await daiIlNome(rec, p.proposta, superata);
 }
 
