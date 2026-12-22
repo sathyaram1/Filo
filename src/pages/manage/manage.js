@@ -2598,6 +2598,29 @@
     return p;
   }
 
+  // Il testo e il giudizio interi di una riga leggera (#3413): stanno nel main, arrivano in pochi millisecondi e senza
+  // rete. Vero se la riga aspettava e adesso è intera.
+  const interiInCorso = new Map();
+  function rimettiIntero(id) {
+    const key = String(id || '');
+    const riga = feedbackConId(key);
+    if (!riga || !riga._ridotta) return Promise.resolve(false);
+    if (!interiInCorso.has(key)) {
+      interiInCorso.set(key, FB.interiDalMain([key])
+        .then(([intera]) => window.SN_RIGHE_RIDOTTE.completa(allFeedbacks.find((f) => f._id === key), intera))
+        .catch((e) => { console.warn('[manage] testo intero non arrivato:', e?.message || e); return false; })
+        .finally(() => interiInCorso.delete(key)));
+    }
+    return interiInCorso.get(key);
+  }
+  // Chi si ferma su una riga di solito la apre: al clic il testo c'è già.
+  let preparaTimer = null;
+  mgList.addEventListener('pointerover', (e) => {
+    const item = e.target.closest('.mg-item');
+    clearTimeout(preparaTimer);
+    if (item && item.dataset.id) preparaTimer = setTimeout(() => rimettiIntero(item.dataset.id), 40);
+  });
+
   // Riprova a leggere il resto, su richiesta dell'owner.
   function riprovaDettaglio(id, btn) {
     const key = String(id || '');
