@@ -131,7 +131,7 @@ test('anche senza il ramo atteso scritto nella cartella, da staccata o dalla lin
     await scena(async ({ casa, consegne, strade }) => {
       git(casa, ...vai);
       commit(casa, 'parte-2.js', 'due\n');
-      execFileSync(process.execPath, ['-e', 'require("fs").rmSync(process.argv[1])', resolve(casa, '.claude', 'branch-expect.json')]);
+      clearExpectation(casa);
       const r = await strade.server();
       assert.equal(r.code, 1, r.testo);
       assert.match(r.testo, /git merge [0-9a-f]{12}/);
