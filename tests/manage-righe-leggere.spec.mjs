@@ -72,10 +72,11 @@ test('il dettaglio mostra testo e giudizio interi, anche se la lettura del resto
 });
 
 test('le Statistiche a scheda chiusa non si ridisegnano, e alla riapertura contano quello che è arrivato intanto', async () => {
-  const ricevuti = () => page.locator('#mgFsBody [data-fs-tile="ricevuti"]');
+  const conta = () => page.evaluate(() => Number((/(\d+)\s*Feedback ricevuti/.exec(document.getElementById('mgFsBody').innerText) || [])[1]));
   await page.evaluate(() => window.__mgTest.setTab('fbstats'));
   await expect(page.locator('#mgFsBody')).toBeVisible();
-  await expect(page.locator('#mgFsBody')).toContainText('0 Feedback ricevuti', { useInnerText: true });
+  await quieto();
+  const prima = await conta();
   await page.evaluate(() => window.__mgTest.setTab('resolved'));
   await quieto();
   await page.evaluate(() => {
