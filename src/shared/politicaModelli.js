@@ -243,15 +243,17 @@
   }
 
   // La voce può dichiararlo da sé (`weights`), così l'owner corregge dalla config senza
-  // rilasciare codice; in assenza decide il nome. Un provider del produttore mai ammesso.
+  // rilasciare codice; in assenza decide il nome. Un provider del produttore mai ammesso, e nemmeno un modello stretto:
+  // si compra da chi lo fa, anche quando ne pubblica i pesi, e nessuna dichiarazione cambia dove vanno i soldi (#3273).
   function isOpenWeightsEntry(entry) {
     const e = entry || {};
     const provider = e.provider || (e.gemini ? 'gemini' : (e.openrouter ? 'openrouter' : ''));
     if (PRODUCER_DIRECT_PROVIDERS.includes(provider)) return false;
+    const model = e.model || e.openrouter || e.gemini || '';
+    if (narrowModelRule(model)) return false;
     const declared = String(e.weights == null ? '' : e.weights).toLowerCase().trim();
     if (declared === 'open') return true;
     if (declared === 'proprietary' || declared === 'closed') return false;
-    const model = e.model || e.openrouter || e.gemini || '';
     return isOpenWeightsModelId(model);
   }
 
