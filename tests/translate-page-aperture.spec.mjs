@@ -38,73 +38,78 @@ const SCRITTA_AL_CLIC = `<!doctype html><html lang="en"><body style="font:16px s
   </script>
 </body></html>`;
 
-// I titoli stanno scritti interi: composti con una variabile, lo strumento che prova i test nuovi non li ritrova.
-function siTraduceDaSola(soloAllApertura) {
-  return async ({ app, openTab, testServer }) => {
-    test.setTimeout(120000);
-    await stubTranslationProvider(app);
-    if (soloAllApertura) await soloQuandoApro(app);
-    const page = await testServer.openReady(openTab, SCRITTA_AL_CLIC);
-    await watchToasts(page);
-    await clickTranslateIcon(app);
-    await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
-    const primi = await blocksSent(app);
+// Titoli e funzioni dei casi stanno scritti interi: composti con una variabile, lo strumento che prova i test nuovi non
+// li ritrova.
+async function siTraduceDaSola({ app, openTab, testServer }, soloAllApertura) {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app);
+  if (soloAllApertura) await soloQuandoApro(app);
+  const page = await testServer.openReady(openTab, SCRITTA_AL_CLIC);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
+  const primi = await blocksSent(app);
 
-    // Ognuna entro i 2 secondi che le Preferenze promettono, più il giro della prova.
-    await page.locator('#subito').click();
-    await expect(page.locator('#psubito')).toHaveText(/^IT ZZSUBITO /, { timeout: 3000 });
-    await page.locator('#rete').click();
-    await expect(page.locator('#prete')).toBeVisible();
-    await expect(page.locator('#prete')).toHaveText(/^IT ZZRETE /, { timeout: 3000 });
-    await page.locator('#comp').click();
-    await expect(page.locator('#pcomp')).toHaveText(/^IT ZZCOMP /, { timeout: 3000 });
-    // Dentro un paragrafo già tradotto, aperta dalla tastiera.
-    await page.locator('#resto').press('Enter');
-    await expect(page.locator('#coda')).toHaveText(/^IT ZZCODA /, { timeout: 3000 });
+  // Ognuna entro i 2 secondi che le Preferenze promettono, più il giro della prova.
+  await page.locator('#subito').click();
+  await expect(page.locator('#psubito')).toHaveText(/^IT ZZSUBITO /, { timeout: 3000 });
+  await page.locator('#rete').click();
+  await expect(page.locator('#prete')).toBeVisible();
+  await expect(page.locator('#prete')).toHaveText(/^IT ZZRETE /, { timeout: 3000 });
+  await page.locator('#comp').click();
+  await expect(page.locator('#pcomp')).toHaveText(/^IT ZZCOMP /, { timeout: 3000 });
+  // Dentro un paragrafo già tradotto, aperta dalla tastiera.
+  await page.locator('#resto').press('Enter');
+  await expect(page.locator('#coda')).toHaveText(/^IT ZZCODA /, { timeout: 3000 });
 
-    // Il sito riscrive intero un paragrafo già tradotto.
-    await expect(page.locator('#corto')).toHaveText(/^IT ZZCORTO /);
-    await page.locator('#tutto').click();
-    await expect(page.locator('#corto')).toHaveText(/^IT ZZLUNGO /, { timeout: 3000 });
+  // Il sito riscrive intero un paragrafo già tradotto.
+  await expect(page.locator('#corto')).toHaveText(/^IT ZZCORTO /);
+  await page.locator('#tutto').click();
+  await expect(page.locator('#corto')).toHaveText(/^IT ZZLUNGO /, { timeout: 3000 });
 
-    // Pagate solo le cinque sezioni, in silenzio, e la pagina resta tradotta per intero.
-    expect(await blocksSent(app)).toBe(primi + 5);
-    expect((await toasts(page)).filter((t) => /tradotta|aggiunta/.test(t))).toEqual(['Pagina tradotta']);
-    await expect(await iconaTraduci(app)).toHaveAttribute('aria-label', 'Mostra originale');
-    await clickTranslateIcon(app);
-    await expect(page.locator('#psubito')).toHaveText(/^ZZSUBITO /);
-    await expect(page.locator('#coda')).toHaveText(/^ZZCODA /);
-    // L'originale è il testo che il sito ha scritto per ultimo, non quello corto di prima.
-    await expect(page.locator('#corto')).toHaveText(/^ZZLUNGO /);
-  };
+  // Pagate solo le cinque sezioni, in silenzio, e la pagina resta tradotta per intero.
+  expect(await blocksSent(app)).toBe(primi + 5);
+  expect((await toasts(page)).filter((t) => /tradotta|aggiunta/.test(t))).toEqual(['Pagina tradotta']);
+  await expect(await iconaTraduci(app)).toHaveAttribute('aria-label', 'Mostra originale');
+  await clickTranslateIcon(app);
+  await expect(page.locator('#psubito')).toHaveText(/^ZZSUBITO /);
+  await expect(page.locator('#coda')).toHaveText(/^ZZCODA /);
+  // L'originale è il testo che il sito ha scritto per ultimo, non quello corto di prima.
+  await expect(page.locator('#corto')).toHaveText(/^ZZLUNGO /);
 }
-test('di serie: la sezione che il sito scrive quando la si apre si traduce da sola', siTraduceDaSola(false));
-test('solo quando apro: la sezione che il sito scrive quando la si apre si traduce da sola', siTraduceDaSola(true));
+test('di serie: la sezione che il sito scrive quando la si apre si traduce da sola', async ({ app, openTab, testServer }) => {
+  await siTraduceDaSola({ app, openTab, testServer }, false);
+});
+test('solo quando apro: la sezione che il sito scrive quando la si apre si traduce da sola', async ({ app, openTab, testServer }) => {
+  await siTraduceDaSola({ app, openTab, testServer }, true);
+});
 
-function loOffreLIcona(sel, fai) {
-  return async ({ app, openTab, testServer }) => {
-    await stubTranslationProvider(app);
-    const page = await testServer.openReady(openTab, SCRITTA_AL_CLIC);
-    await watchToasts(page);
-    await clickTranslateIcon(app);
-    await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
-    const primi = await blocksSent(app);
-    await fai(page);
-    await expect(page.locator(sel)).toHaveText(/^ZZ/);
-    await page.waitForTimeout(2500);
-    expect(await blocksSent(app)).toBe(primi);
-    await traduciIlTestoNuovo(app);
-    await expect(page.locator(sel)).toHaveText(/^IT ZZ/, { timeout: 15000 });
-  };
+async function loOffreLIcona({ app, openTab, testServer }, sel, fai) {
+  await stubTranslationProvider(app);
+  const page = await testServer.openReady(openTab, SCRITTA_AL_CLIC);
+  await watchToasts(page);
+  await clickTranslateIcon(app);
+  await expect.poll(async () => (await toasts(page)).includes('Pagina tradotta'), { timeout: 30000 }).toBe(true);
+  const primi = await blocksSent(app);
+  await fai(page);
+  await expect(page.locator(sel)).toHaveText(/^ZZ/);
+  await page.waitForTimeout(2500);
+  expect(await blocksSent(app)).toBe(primi);
+  await traduciIlTestoNuovo(app);
+  await expect(page.locator(sel)).toHaveText(/^IT ZZ/, { timeout: 15000 });
 }
-test('il testo che il sito aggiunge da sé non si paga da solo: lo offre l\'icona',
-  loOffreLIcona('#psolo', (page) => page.evaluate(() => window.__daSolo())));
-test('il testo che il sito scrive con un clic fabbricato non si paga da solo: lo offre l\'icona',
-  loOffreLIcona('#psubito', (page) => page.evaluate(() => document.getElementById('subito').click())));
-test('il testo che compare mentre si scrive in un campo non si paga da solo: lo offre l\'icona',
-  loOffreLIcona('#psugg', async (page) => { await page.locator('#cerca').click(); await page.keyboard.type('abc'); }));
-test('il testo di un\'altra schermata del sito non si paga da solo: lo offre l\'icona',
-  loOffreLIcona('#protta', (page) => page.locator('#rotta').click()));
+test('il testo che il sito aggiunge da sé non si paga da solo: lo offre l\'icona', async ({ app, openTab, testServer }) => {
+  await loOffreLIcona({ app, openTab, testServer }, '#psolo', (page) => page.evaluate(() => window.__daSolo()));
+});
+test('il testo che il sito scrive con un clic fabbricato non si paga da solo: lo offre l\'icona', async ({ app, openTab, testServer }) => {
+  await loOffreLIcona({ app, openTab, testServer }, '#psubito', (page) => page.evaluate(() => document.getElementById('subito').click()));
+});
+test('il testo che compare mentre si scrive in un campo non si paga da solo: lo offre l\'icona', async ({ app, openTab, testServer }) => {
+  await loOffreLIcona({ app, openTab, testServer }, '#psugg', async (page) => { await page.locator('#cerca').click(); await page.keyboard.type('abc'); });
+});
+test('il testo di un\'altra schermata del sito non si paga da solo: lo offre l\'icona', async ({ app, openTab, testServer }) => {
+  await loOffreLIcona({ app, openTab, testServer }, '#protta', (page) => page.locator('#rotta').click());
+});
 
 test('un riquadro muto accanto a uno che finisce di caricarsi dopo: niente «testo nuovo»', async ({ app, openTab, testServer }) => {
   test.setTimeout(120000);
