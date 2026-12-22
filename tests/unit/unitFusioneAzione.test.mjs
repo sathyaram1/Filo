@@ -188,6 +188,29 @@ test('un rosso di tutti e due i sistemi esce una volta, senza firma; la firma è
   assert.ok(ruolo.includes(`\`${firmaSistema('windows').trim()}\``), 'il ruolo del riallineamento nomina la firma che esce dall\'unione');
 });
 
+// #2684: tre rossi anche su Linux firmati [Windows], perché la parte Linux non li aveva provati.
+test('la firma va solo ai rossi che la parte Linux della stessa corsa ha provato e ha verdi', () => {
+  const parte = (nome, campo) => ({ nome, risultato: 'success', campo: JSON.stringify({ ramo: A, main: B, mainSha: B, ...campo }) });
+  const windows = parte('windows', { esito: 'rosso_sulla_fusione', rossi: ['x › y'] });
+  const rossi = (linux) => unisciParti({ ramo: A, main: B, parti: [linux, windows] }).rossi.filter((r) => r.startsWith('x › y'));
+  assert.deepEqual(rossi(parte('linux', { esito: 'verde' })), ['x › y [Windows]']);
+  assert.deepEqual(rossi(parte('linux', { esito: 'rosso_sulla_fusione', rossi: ['a › b'], rossiQui: ['a › b'] })), ['x › y [Windows]']);
+  assert.deepEqual(rossi(parte('linux', { esito: 'rosso_anche_su_main', rossiQui: ['a › b'] })), ['x › y [Windows]']);
+
+  assert.deepEqual(rossi(parte('linux', { esito: 'rosso_anche_su_main', rossiQui: ['x › y'] })), ['x › y'], 'rosso su Linux, dove è rosso anche main');
+  assert.deepEqual(rossi(parte('linux', { esito: 'rosso_sulla_fusione', rossi: ['a › b'], rossiQui: ['a › b', 'x › y'] })), ['x › y']);
+  assert.deepEqual(rossi(parte('linux', { esito: 'main_contenuto' })), ['x › y'], 'Linux non ha provato niente');
+  assert.deepEqual(rossi(parte('linux', { esito: 'non_provata', motivo: 'npm giù' })), ['x › y']);
+  assert.deepEqual(rossi({ nome: 'linux', risultato: 'failure', campo: '' }), ['x › y']);
+  for (const rossiQui of [[], Array.from({ length: TETTO_ROSSI_QUI + 1 }, (_, i) => `l${i}`)]) {
+    const campo = campoRossiQui({ rossiQui });
+    assert.ok(campo.rossiQui.length <= TETTO_ROSSI_QUI);
+    assert.deepEqual(rossi(parte('linux', { esito: 'rosso_anche_su_main', ...campo })), ['x › y'], `elenco di Linux incompleto (${rossiQui.length})`);
+  }
+  assert.deepEqual(campoRossiQui({ esito: 'verde' }), {});
+  assert.deepEqual(campoRossiQui({ rossiQui: ['a'] }), { rossiQui: ['a'] });
+});
+
 test('la riga dell\'esito: una riga, la coppia, il campo della richiesta di fusione', () => {
   const rosso = campoEsito({ ramo: A, main: B, prova: { esito: 'rosso_sulla_fusione', mainSha: B, rossi: ['t › uno\nfinto'] } });
   assert.equal(rosso.ramo, A);
