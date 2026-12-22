@@ -690,9 +690,7 @@
     }
     const unfinished = Math.max(0, st.acked - st.ended);
     frameRuns.delete(runId);
-    // `tutti`: ogni riquadro a cui si è passata parola ha risposto, quindi ognuno stava già traducendo il suo documento.
-    const tutti = !silent && st.extraAcked >= st.extraExpected;
-    return { left: silent + unfinished + st.left, applied: st.applied, tutti, spenti: [...st.spenti].filter(Boolean) };
+    return { left: silent + unfinished + st.left, applied: st.applied, spenti: [...st.spenti].filter(Boolean) };
   }
 
   function onFrameReport(msg) {
