@@ -157,7 +157,6 @@ test.afterAll(async () => {
 test.beforeEach(() => {
   seen.completions.length = 0;
   seen.commits.length = 0;
-  seen.commitRifiutati.length = 0;
   seen.keyInfo.length = 0;
   seen.credits.length = 0;
   ownKeyStatus = 401;
