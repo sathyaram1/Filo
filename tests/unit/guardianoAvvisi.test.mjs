@@ -32,10 +32,10 @@ const Avvisi = require(join(ROOT, 'src', 'main', 'services', 'guardianoAvvisi.js
 
 const PASSA = '{"passa": true}';
 const FERMA = '{"passa": false, "motivo": "credenziali"}';
-function finto({ catene = { [ACT.NOTICE_GUARD]: ['google/gemma-3-27b-it'] }, risposte = [PASSA] } = {}) {
+function finto({ catene = { [ACT.NOTICE_GUARD]: ['google/gemma-3-27b-it'] }, risposte = [PASSA], impostazioni = {}, tieni = false } = {}) {
   const chiamate = [];
   Uscita.usaDipendenze({
-    impostazioni: async () => ({}),
+    impostazioni: async () => impostazioni,
     catena: (s, action) => {
       const c = catene[action];
       if (!c) { const e = new Error('nessun modello'); e.code = 'NO_MODEL_FOR_ACTION'; throw e; }
