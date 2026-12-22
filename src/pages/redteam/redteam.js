@@ -591,7 +591,7 @@
 
     host.appendChild(ruleBlock('Record punteggio', () => {
       const p = document.createElement('p'); p.className = 'rt-rule-line';
-      p.textContent = '50 cr per ogni punto di miglioramento del punteggio leaderboard.';
+      p.textContent = '50 pt per ogni punto di miglioramento del punteggio leaderboard.';
       return p;
     }));
 
