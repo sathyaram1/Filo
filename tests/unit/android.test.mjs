@@ -1,0 +1,120 @@
+// Le regole del progetto Android che si controllano senza Java: quando partono le sue prove, l'SDK, i lanci che si
+// riprovano, e ciò che il progetto promette (backup spento, versioni in un posto solo, impronte per ogni sistema).
+
+import '../helpers/senzaSessione.mjs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  cartellaSdk, cosaManca, improntaDelProgetto, leggiTelefoni, leggiVersioni, pacchettiSdk, pausaPrimaDi, perche, proveAndroid, senzaTelefono,
+} from '../../scripts/lib/android.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const leggi = (f) => readFileSync(join(ROOT, f), 'utf8');
+
+test('le prove Android partono solo se il ramo tocca android/ o il suo strumento, e sul PC dell\'owner si saltano dicendolo', () => {
+  assert.deepEqual(proveAndroid({ cambiati: ['src/shared/tasti.js', 'patterns/android-x.md', 'androidx.txt'] }), { corre: false, nota: '' });
+  for (const f of ['android/app/build.gradle.kts', 'android/gradlew', 'scripts/android.mjs', 'scripts/lib/android.mjs']) {
+    assert.equal(proveAndroid({ cambiati: ['a.txt', f] }).corre, true, f);
+  }
+  const pc = proveAndroid({ cambiati: ['android/gradlew'], lontane: true });
+  assert.equal(pc.corre, false);
+  assert.match(pc.nota, /sul tuo PC le prove Android non le giro/);
+  assert.equal(proveAndroid({ cambiati: ['a.txt'], lontane: true }).nota, '', 'un ramo che non tocca android/ non ne parla');
+});
+
+test('i quattro comandi hanno i nomi che usa il cancello', () => {
+  const { scripts } = JSON.parse(leggi('package.json'));
+  for (const c of ['prepara', 'test', 'costruisci', 'prova-telefono']) assert.equal(scripts[`android:${c}`], `node scripts/android.mjs ${c}`);
+});
+
+test('SDK: i pacchetti vengono dal catalogo delle versioni', () => {
+  const v = leggiVersioni(leggi('android/gradle/libs.versions.toml'));
+  assert.ok(Number(v.sdk) >= 35, 'compileSdk e targetSdk almeno 35');
+  assert.equal(v.sdkMinimo, '26');
+  assert.deepEqual(pacchettiSdk({ sdk: '37', sdkMinore: '2', strumentiSdk: '37.0.0' }), ['platform-tools', 'platforms;android-37.2', 'build-tools;37.0.0']);
+  assert.deepEqual(leggiVersioni('[versions]\na = "1"\n# b = "2"\n[libraries]\nc = "3"\n'), { a: '1' });
+});
+
+test('SDK: ANDROID_HOME se c\'è, se no la cartella di ogni sistema, e mai dentro il repo', () => {
+  const repo = resolve('/lavoro/filo');
+  assert.equal(cartellaSdk({ env: { ANDROID_HOME: '/opt/sdk' }, repo }).dir, resolve('/opt/sdk'));
+  assert.equal(cartellaSdk({ env: { ANDROID_HOME: ' ' }, sistema: 'linux', casa: '/casa', repo }).dir, join('/casa', 'Android', 'Sdk'));
+  assert.equal(cartellaSdk({ env: {}, sistema: 'darwin', casa: '/casa', repo }).dir, join('/casa', 'Library', 'Android', 'sdk'));
+  assert.equal(cartellaSdk({ env: { LOCALAPPDATA: '/dati' }, sistema: 'win32', casa: '/casa', repo }).dir, join('/dati', 'Android', 'Sdk'));
+  for (const dentro of [repo, join(repo, 'android', 'sdk')]) assert.match(cartellaSdk({ env: { ANDROID_HOME: dentro }, repo }).errore, /dentro il repo/);
+  assert.ok(cartellaSdk({ env: { ANDROID_HOME: `${repo}-sdk` }, repo }).dir, 'un nome che comincia uguale non è dentro');
+});
+
+const USCITA_429 = `* What went wrong:
+Execution failed for task ':app:compileDebugKotlin'.
+> Could not resolve all files for configuration ':app:debugCompileClasspath'.
+   > Failed to transform annotations-23.0.0.jar (org.jetbrains:annotations:23.0.0) to match attributes {artifactType=android-classes-jar}.
+      > Could not download annotations-23.0.0.jar (org.jetbrains:annotations:23.0.0)
+         > Could not get resource 'https://repo.maven.apache.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar'.
+            > Could not HEAD 'https://repo.maven.apache.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar'.
+               > Received status code 429 from server: Too Many Requests`;
+
+test('un lancio fallito si riprova solo per la rete', () => {
+  assert.equal(perche(USCITA_429), 'rete');
+  assert.equal(perche('> Could not GET \'https://x/y\'.\n> Read timed out'), 'rete');
+  assert.equal(perche('Server returned HTTP response code: 503 for URL: https://services.gradle.org/x.zip'), 'rete');
+  assert.equal(perche('Could not GET \'https://x/y\'. Received status code 403 from server: Forbidden'), 'vietato');
+  assert.equal(perche('java.io.IOException: Unable to tunnel through proxy. Proxy returns "HTTP/1.1 403 Forbidden"'), 'vietato');
+  assert.equal(perche('> Dependency verification failed for configuration \':app:debugCompileClasspath\'\n Received status code 429'), 'verifica');
+  assert.equal(perche('e: file:///a/AttivitaPrincipale.kt:12:9 Unresolved reference \'pippo\'.'), 'altro');
+  assert.equal(perche('> Could not find org.esempio:libreria:9.9.'), 'altro');
+});
+
+test('ciò che manca si dice per nome, una volta sola', () => {
+  assert.deepEqual(cosaManca(USCITA_429), ['org.jetbrains:annotations:23.0.0', 'annotations-23.0.0.jar']);
+  assert.deepEqual(cosaManca('> Could not resolve junit:junit:4.13.2.\n> Could not resolve junit:junit:4.13.2.\n> Could not resolve all files for configuration'), ['junit:junit:4.13.2']);
+  assert.deepEqual(cosaManca(''), []);
+});
+
+test('la pausa fra i lanci cresce e si ferma a mezzo minuto', () => {
+  assert.deepEqual([1, 2, 6, 40].map(pausaPrimaDi), [5000, 10000, 30000, 30000]);
+});
+
+test('senza un telefono pronto la prova dice cosa fare', () => {
+  const vuoto = 'List of devices attached\n\n';
+  assert.match(senzaTelefono(leggiTelefoni(vuoto)), /Nessun telefono collegato/);
+  assert.match(senzaTelefono(leggiTelefoni('List of devices attached\nR5CT\tunauthorized\n')), /R5CT \(unauthorized\).*debug USB/);
+  assert.equal(senzaTelefono(leggiTelefoni('* daemon started successfully\nList of devices attached\nemulator-5554\tdevice\nR5CT\toffline\n')), '');
+});
+
+test('la cache scaldata vale finché non cambia ciò che Gradle scarica', () => {
+  assert.equal(improntaDelProgetto(join(ROOT, 'android')), improntaDelProgetto(join(ROOT, 'android')));
+  assert.notEqual(improntaDelProgetto(join(ROOT, 'android')), improntaDelProgetto(join(ROOT, 'tests')));
+});
+
+test('il progetto: identificatore, versione propria e niente backup di Google', () => {
+  const app = leggi('android/app/build.gradle.kts');
+  assert.match(app, /namespace = "red\.filo\.app"/);
+  assert.match(app, /applicationId = "red\.filo\.app"/);
+  assert.match(app, /versionCode = \d+\n\s+versionName = "\d+\.\d+\.\d+"/);
+  assert.match(leggi('android/app/src/main/AndroidManifest.xml'), /android:allowBackup="false"/);
+});
+
+test('le librerie: ognuna con la sua impronta, e aapt2 per ogni sistema', () => {
+  const v = leggi('android/gradle/verification-metadata.xml');
+  assert.match(v, /<verify-metadata>true<\/verify-metadata>/);
+  assert.doesNotMatch(v, /<trust /, 'nessuna libreria ammessa senza impronta');
+  const agp = leggiVersioni(leggi('android/gradle/libs.versions.toml')).agp;
+  const blocco = v.split('<component ').find((c) => c.includes(`name="aapt2" version="${agp}-`)) || '';
+  for (const s of ['linux', 'windows', 'osx']) assert.match(blocco, new RegExp(`-${s}\\.jar">\\s*<sha256 value="[0-9a-f]{64}"`), s);
+  assert.match(leggi('android/gradle/wrapper/gradle-wrapper.properties'), /^distributionSha256Sum=[0-9a-f]{64}$/m);
+});
+
+test('ciò che Gradle e Android Studio rifanno da sé resta fuori da git, i sorgenti no', () => {
+  const ignorato = (f) => { try { execFileSync('git', ['check-ignore', '-q', '--no-index', f], { cwd: ROOT }); return true; } catch (_) { return false; } };
+  for (const f of ['android/build/x', 'android/app/build/outputs/a.apk', 'android/.gradle/x', 'android/.kotlin/x', 'android/local.properties', 'android/.idea/x', 'android/app/app.iml']) assert.equal(ignorato(f), true, f);
+  for (const f of ['android/gradlew', 'android/app/build.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.jar', 'android/gradle/verification-metadata.xml']) {
+    assert.equal(ignorato(f), false, f);
+    assert.ok(existsSync(join(ROOT, f)), f);
+  }
+  assert.equal(ignorato('build/entitlements.mac.plist'), false, 'la build/ di Electron è un\'altra cosa');
+});
