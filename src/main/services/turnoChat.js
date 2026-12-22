@@ -1,6 +1,6 @@
-// Il turno della chat con Filo: handleFiloChat apre il turno e passa in ordine ai pezzi (#3520). Niente registrazioni di
-// messaggi qui. I pezzi si parlano solo con T, lo stato del turno: un nome che cambia mentre il turno va avanti si legge e
-// si scrive come `T.nome`, mai estratto in una costante; gli altri si estraggono all'inizio di ogni pezzo.
+// Il turno della chat con Filo: handleFiloChat lo apre e chiama i pezzi in ordine (#3520). Libreria nata da handlers.js:
+// niente registrazioni di messaggi qui. I pezzi si parlano solo con T, lo stato del turno: un nome che cambia a turno in
+// corso si legge e si scrive come `T.nome`, mai estratto in una costante; gli altri si estraggono in testa al pezzo.
 
 const GiroAzioni = require('./giroAzioni');
 const Corsia = require('./corsiaVeloce');
