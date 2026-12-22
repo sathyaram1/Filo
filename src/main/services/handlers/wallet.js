@@ -196,7 +196,10 @@ module.exports = function register(on, ctx) {
   async function lastOwnKeyRefusal() {
     try {
       const r = await globalThis.SN_STORAGE.getRaw(REFUSAL_KEY, null);
-      return r && r.at ? r : null;
+      if (!r || !r.at) return null;
+      // `usedCredits` è il nome del campo nei rifiuti salvati prima di #3239.
+      const { usedCredits, ...resto } = r;
+      return { ...resto, haRisposto: (r.haRisposto ?? usedCredits) !== false };
     } catch (_) { return null; }
   }
   // La chiave propria è cambiata (messa, tolta, sostituita): il rifiuto di
