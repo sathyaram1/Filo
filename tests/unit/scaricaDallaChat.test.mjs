@@ -13,7 +13,7 @@ test('i secondi d\'attesa che il modello sente sono quelli che il gestore aspett
   const oss = leggi('src/main/services/osservazioniPerModello.js');
   assert.doesNotMatch(oss, /entro \d+ secondi/, 'un numero di secondi scritto a mano nella frase');
   assert.match(oss, /entro \$\{o\.secondi\} secondi/);
-  const dl = leggi('src/main/services/downloads.js');
+  const dl = leggi('src/main/services/scaricaPerLaChat.js');
   assert.match(dl, /causa: 'nessuna_risposta', secondi: Math\.round\(attesa \/ 1000\)/);
 });
 
