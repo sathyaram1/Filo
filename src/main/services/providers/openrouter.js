@@ -145,7 +145,7 @@
     }
     const keySource = keyUsed === apiKey ? startSource : await keySourceOf(keyUsed);
     // La chiave propria ha appena servito una chiamata: il rifiuto ricordato
-    // in Crediti (se c'era) non vale più, e spesa e residuo sono cambiati.
+    // nella pagina dell'uso (se c'era) non vale più, e spesa e residuo sono cambiati.
     if (res.ok && keySource === 'own' && K && typeof K.noteOwnKeySuccess === 'function') {
       try { K.noteOwnKeySuccess().catch(() => {}); } catch (_) {}
     }
