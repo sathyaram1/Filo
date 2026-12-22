@@ -718,7 +718,9 @@
     return new Promise((resolve) => {
       const doc = global.document;
       const { box, done, troppoPresto, fuoco } = buildOverlay(resolve, ospite, opts);
-      const { comando } = disegnaRiquadro(box, r);
+      const { comando, spiega } = global.SN_RIQUADRO.disegna(box, r);
+      global.SN_RIQUADRO.riempiSpiega(spiega, ospite && ospite.spiega ? ospite.spiega
+        : () => global.chrome.runtime.sendMessage({ type: global.SN_MSG.COMANDO_SPIEGA, comando: r.comando }));
       let input = null;
       if (r.forte) {
         const et = doc.createElement('label');
