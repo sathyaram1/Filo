@@ -46,14 +46,8 @@ function crea(dip = {}) {
   function fotografaOra(ora) {
     const s = impostazioni();
     if (s && typeof s === 'object') R.registraStatoPesi(ora, s.openWeightsOnly === true);
-    let saldo = null;
-    try {
-      const w = portafoglio();
-      const crediti = w && w.state && w.state.server && w.state.server.balance && w.state.server.balance.credits;
-      if (typeof crediti === 'number' && Number.isFinite(crediti)) saldo = crediti;
-    } catch (_) { saldo = null; }
     const limiteEur = s && typeof s === 'object' ? Number(s.monthlyLimitEur) || 0 : null;
-    R.registraSaldo(ora, { saldo, spesaEur: s ? spesa.eur : null, limiteEur });
+    R.registraSpesa(ora, { spesaEur: s ? spesa.eur : null, limiteEur });
     try {
       const q = coda();
       if (q && typeof q.voci === 'number') R.registraCoda(ora, { voci: q.voci, etaMs: q.piuVecchiaMs });
