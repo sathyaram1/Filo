@@ -168,16 +168,16 @@ function wireLoginHandler() {
   });
 }
 
-// Le ultime regole e credenziali date a ogni sessione, anche dopo clearPartitionAuth: la sessione le ricorda lei.
-const ultimaReteDi = new WeakMap();
+// L'ultima registrazione di ogni sessione, anche dopo clearPartitionAuth: la sessione la ricorda lei, col suo proxy.
+const ultimaReteDi = new WeakMap(); // ses → { chiave, partition, paese }
 
 // Chromium ricorda la password del proxy per indirizzo: un fornitore col paese nel nome utente ha lo stesso indirizzo
 // per ogni paese, e senza dimenticare le credenziali vecchie si uscirebbe dal paese di prima (#1272).
-function dimenticaSeCambia(ses, chiave) {
+function dimenticaSeCambia(ses, ultima) {
   if (!ses || typeof ses !== 'object') return null;
   const prima = ultimaReteDi.get(ses);
-  ultimaReteDi.set(ses, chiave);
-  if (prima === undefined || prima === chiave) return null;
+  ultimaReteDi.set(ses, ultima);
+  if (prima === undefined || prima.chiave === ultima.chiave) return null;
   return Promise.resolve()
     .then(() => (typeof ses.clearAuthCache === 'function' ? ses.clearAuthCache() : null))
     .then(() => (typeof ses.closeAllConnections === 'function' ? ses.closeAllConnections() : null))
