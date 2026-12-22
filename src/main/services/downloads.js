@@ -897,6 +897,7 @@ function scaricaPerLaChat(wc, url, { premi = null, dopo = null } = {}) {
       voce.risolvi({ avviato: false, causa: 'nessuna_risposta', secondi: Math.round(attesa / 1000), ...(premuto ? { premuto: premuto.testo || true, simili: ora.simili || [] } : {}) });
     }, attesa);
     const voce = {
+      preso: () => { clearTimeout(timer); if (chiestiDallaChat.get(k) === voce) chiestiDallaChat.delete(k); },
       risolvi: (r) => {
         clearTimeout(timer);
         if (chiestiDallaChat.get(k) === voce) chiestiDallaChat.delete(k);
