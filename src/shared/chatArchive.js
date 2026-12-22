@@ -837,6 +837,31 @@
     return stringhe(valore, (s) => regole.reduce((acc, re) => acc.replace(re, `$1$2${RICORDO_CANCELLATO}`), s));
   }
 
+  // Vero se un testo nomina la riga ovunque, anche dentro una frase o accorciata (il ragionamento, la riga del diario):
+  // più largo di `riguardaMemoria`, vale solo dove il testo che la porta si può togliere intero.
+  const INIZIO_CHE_BASTA = 30;
+  function nominaMemoria(valore, righe) {
+    const regole = (Array.isArray(righe) ? righe : [righe])
+      .map((r) => String(r == null ? '' : r).replace(/^\s*[-•*]\s+/, '').replace(/\s+/g, ' ').trim()).filter(Boolean)
+      .map((s) => new RegExp(`(?<![\\p{L}\\p{N}])${escRe(s.slice(0, INIZIO_CHE_BASTA))}${s.length > INIZIO_CHE_BASTA ? '' : '(?![\\p{L}\\p{N}])'}`, 'iu'));
+    let si = false;
+    if (regole.length) stringhe(valore, (s) => { if (!si) { const t = s.replace(/\s+/g, ' '); si = regole.some((re) => re.test(t)); } return s; });
+    return si;
+  }
+
+  // Un'azione sulla memoria (`type`), il suo evento nel filo (`nome`) o la sua riga d'archivio (`riga`) senza le righe
+  // cancellate per sempre (#3267). Torna lo stesso oggetto se non ne porta: chi chiama riconosce così cosa è cambiato.
+  function senzaRicordi(a, righe) {
+    const T = global.SN_ACTION_TOOLS;
+    if (!a || !T || !Array.isArray(righe) || !righe.length || !T.chiamata(a.type || a.nome).startsWith('memoria(')) return a;
+    if (typeof a.riga === 'string' && typeof a.esito === 'string') {
+      if (!nominaMemoria([a.riga, a.motivo], righe)) return a;
+      const { parti: _p, motivo: _m, motivoParti: _mp, ...resto } = a;
+      return { ...resto, riga: RICORDO_CANCELLATO };
+    }
+    return riguardaMemoria(a, righe) ? redigiMemoria(a, righe) : a;
+  }
+
   global.SN_CHAT_ARCHIVE = {
     CHAT_CANCELLATA,
     formeDaDimenticare,
