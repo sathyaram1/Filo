@@ -267,6 +267,7 @@
     buildMessages,
     parseRanking,
     keywordSearch,
+    nelTesto,
     classifierOrder,
     buildDecisionRequests,
     probabilityOf,
