@@ -139,17 +139,10 @@ test('«dimentica per sempre che sono vegetariano»: la riga se ne va da Cronolo
   expect((await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO).toBe('Si chiama Marta');
 
   // Il resoconto dell'azione non riporta la riga (#1872): il turno dopo non la manda al modello né in Cronologia AI.
-  await app.evaluate(() => {
-    globalThis.__visti = [];
-    const P = globalThis.SN_PROVIDERS;
-    const vero = P.streamCompleteWithFallback;
-    P.streamCompleteWithFallback = (o) => { globalThis.__visti.push(JSON.stringify(o.messages)); return vero(o); };
-  });
-  await page.locator('#input').fill('Che tempo fa domani?');
-  await page.locator('#sendBtn').click();
-  await expect.poll(() => app.evaluate(() => globalThis.__visti.join('\n')), { timeout: 30_000 }).toContain('Che tempo fa domani?');
-  await expect(page.locator('.dash-bubble-filo').last()).toBeVisible();
-  expect(await app.evaluate(() => globalThis.__visti.join('\n')), 'la riga cancellata non torna al modello').not.toContain(RIGA);
+  await ascolta(app);
+  const visto = await scriviEAscolta(app, page, 'Che tempo fa domani?', 'Dimenticato.');
+  expect(visto, 'la riga cancellata non torna al modello').not.toContain(RIGA);
+  expect(visto, 'il modello sa che la cancellazione è fatta').toContain('Cancellato per sempre dalla memoria: una riga');
   await expect.poll(async () => (await copie(app, RIGA)).file, { timeout: 5_000 }).toEqual([]);
   await expect(page.locator('.dash-bubble-filo', { hasText: RIGA })).toHaveCount(0);
 });
