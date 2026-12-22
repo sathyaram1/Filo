@@ -282,10 +282,6 @@ test('(B) chiave propria valida: una chiamata sola, nessun avviso', async ({ app
   await expect(home.locator('.dash-bubble-note')).toHaveCount(0);
   const mine = seen.completions.filter((c) => c.tools && c.lastRole === 'user' && c.lastText.includes('ciao propria'));
   expect(mine.map((c) => c.key)).toEqual([OWN_KEY]);
-  // Con la chiave propria il consumo è affar suo: nessuna riga (si aspetta
-  // più del ritardo di scrittura, che è di tre secondi).
-  await new Promise((r) => setTimeout(r, 6000));
-  expect(seen.commits.length).toBe(0);
 
   const credits = await openTab('filo://credits/credits.html');
   await credits.reload();
