@@ -39,7 +39,7 @@ let server;
 let base = '';
 const seen = { completions: [], commits: [], keyInfo: [], credits: [] };
 let ownKeyStatus = 401; // cosa risponde OpenRouter alla chiave propria
-let personalKeyStatus = 200; // …e alla personale (402 = anche i crediti di Filo finiti)
+let personalKeyStatus = 200; // …e alla personale (402 = anche la settimana di Filo finita)
 let ownKeyLimit = 10;   // il tetto della chiave propria; null = nessun tetto
 let ownKeyUsage = 1.5;  // quanto la chiave propria ha speso, secondo OpenRouter
 let personalDelayMs = 0; // la personale risponde in ritardo: il riquadro si chiude prima
