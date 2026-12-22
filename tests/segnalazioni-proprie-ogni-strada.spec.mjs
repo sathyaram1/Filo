@@ -95,9 +95,6 @@ async function chiuse(app, { portafoglio = null } = {}) {
   await app.evaluate(async (_e, { portafoglio }) => {
     if (globalThis.__haPortafoglioVero) globalThis.SN_WALLET_MAIN.haPortafoglio = globalThis.__haPortafoglioVero;
     await globalThis.chrome.storage.local.set({ sn_feedback_client_id: 'installazione-1338' });
-    const fresh = globalThis.SN_CREDITS.freshState();
-    fresh.lastAutoFeedbackBonusDate = globalThis.SN_CREDITS.dateKey();
-    await globalThis.SN_CREDITS.writeState(fresh);
     const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
     const V = globalThis.SN_FEEDBACK_PUBLIC_VIEW;
     const adesso = new Date().toISOString();
