@@ -67,6 +67,92 @@ test('«Riprova» di un file grosso partito da una pagina: mentre scende la riga
   } finally { await srv.close(); }
 });
 
+// Un sito può rifiutare senza un errore: a chi non arriva dalla sua pagina risponde con una pagina, o ci rimanda.
+test('un sito che al nuovo tentativo risponde con una pagina: «Riprova» e «Ri-scarica» portano il file, o dicono non riuscito', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  let modo = '';
+  let lento = true;
+  const srv = await ascolta((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    const html = (testo) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(testo); };
+    if (u.pathname === '/pagina') { html(pagina('/protetto/manuale.pdf')); return; }
+    if (modo === 'scaduto') { html('<html><body>Entra di nuovo</body></html>'); return; }
+    if (!String(req.headers.referer || '').startsWith(srv.base)) {
+      if (modo === 'rimando') { res.writeHead(302, { Location: '/pagina' }); res.end(); } else html('<html><body>Scarica dalla nostra pagina</body></html>');
+      return;
+    }
+    const corpo = { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="manuale.pdf"' };
+    if (lento) { res.writeHead(200, { ...corpo, 'Content-Length': PEZZO.length * 800 }); res.write(PEZZO); return; }
+    res.writeHead(200, { ...corpo, 'Content-Length': PDF.length });
+    res.end(PDF);
+  });
+  const inizio = (r) => readFileSync(r.savePath).subarray(0, 5).toString();
+  const finita = async (prova) => {
+    let r = null;
+    await expect.poll(async () => { r = await voce(shell, prova); return !!r && (r.state === 'completed' || r.state === 'interrupted'); }, { timeout: 30000 }).toBe(true);
+    return r;
+  };
+  try {
+    const page = await openTab(`${srv.base}/pagina`);
+    await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+    await page.locator('#l').click();
+    let primo = null;
+    await expect.poll(async () => { primo = await voce(shell, (x) => /manuale/.test(x.filename)); return primo?.state; }, { timeout: 20000 }).toBe('progressing');
+    await shell.evaluate((id) => window.filoShell.downloads.cancel(id), primo.id);
+    lento = false;
+
+    for (const come of ['pagina', 'rimando']) {
+      modo = come;
+      await expect.poll(async () => (await voce(shell, (x) => x.id === primo.id)).state).not.toBe('progressing');
+      const gia = (await elenco(shell)).map((x) => x.id);
+      const azione = come === 'pagina' ? 'riprova' : 'riscarica';
+      expect(await shell.evaluate(([a, id]) => window.filoShell.downloads[a](id), [azione, primo.id])).toMatchObject({ ok: true });
+      const r = await finita((x) => (azione === 'riprova' ? x.id === primo.id : !gia.includes(x.id)));
+      expect(r.state, come).toBe('completed');
+      expect(r.filename).toMatch(/^manuale.*\.pdf$/);
+      expect(inizio(r)).toBe('%PDF-');
+    }
+
+    // Una pagina anche a chi arriva dalla sua: non è il file, e non si salva al suo posto.
+    modo = 'scaduto';
+    const gia = (await elenco(shell)).map((x) => x.id);
+    await shell.evaluate((id) => window.filoShell.downloads.riscarica(id), primo.id);
+    const r = await finita((x) => !gia.includes(x.id));
+    expect(r.state).toBe('interrupted');
+    expect(r.filename).toMatch(/^manuale.*\.pdf$/);
+    const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+    expect(readdirSync(dir).filter((f) => !/^manuale( \(\d+\))?\.pdf$/.test(f))).toEqual([]);
+    expect(readdirSync(dir)).toHaveLength(2);
+  } finally { await srv.close(); }
+});
+
+test('«Riprova» verso un sito spento dice subito non riuscito, senza tenere la riga in corso', async ({ shell, openTab }) => {
+  test.setTimeout(60_000);
+  const srv = await ascolta((req, res) => {
+    if (req.url === '/pagina') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(pagina('/spento.zip')); return; }
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': PEZZO.length * 800, 'Content-Disposition': 'attachment; filename="spento.zip"' });
+    res.write(PEZZO);
+  });
+  let chiuso = false;
+  try {
+    const page = await openTab(`${srv.base}/pagina`);
+    await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+    await page.locator('#l').click();
+    let r = null;
+    await expect.poll(async () => { r = await voce(shell, (x) => x.filename === 'spento.zip'); return r?.state; }, { timeout: 20000 }).toBe('progressing');
+    await shell.evaluate((id) => window.filoShell.downloads.cancel(id), r.id);
+    await srv.close();
+    chiuso = true;
+    for (const azione of ['riprova', 'riscarica']) {
+      const gia = (await elenco(shell)).map((x) => x.id);
+      const t0 = Date.now();
+      expect(await shell.evaluate(([a, id]) => window.filoShell.downloads[a](id), [azione, r.id])).toMatchObject({ ok: true });
+      await expect.poll(async () => (await voce(shell, (x) => (azione === 'riprova' ? x.id === r.id : !gia.includes(x.id))))?.state, { timeout: 30000, intervals: [100] }).toBe('interrupted');
+      expect(Date.now() - t0, azione).toBeLessThan(5000);
+    }
+  } finally { if (!chiuso) await srv.close(); }
+});
+
 test('«Riprova» che il sito rifiuta anche presentando la pagina: la riga dice non riuscito e ripropone «Riprova», che poi riesce', async ({ shell, openTab, avvisi }) => {
   test.setTimeout(90_000);
   let paginaUrl = '';
