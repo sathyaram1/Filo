@@ -58,6 +58,7 @@
     'esperimento.consegna': op('consegnare l’esito di un esperimento, come dati', NON_ANCORA),
     'giudizio.consegna': op('consegnare il verdetto di un giudizio cieco', NON_ANCORA),
     'giro.consegna': op('consegnare l’esito a scelte fisse del giro di lettura, le schede e le domande dei fermi'),
+    'novita.consegna': op('consegnare le righe delle novità riscritte per la prossima pubblicazione', { pb: true }),
   });
 
   // Le ha ogni biglietto (segnala) o ogni compito (rapporto), fuori dagli ambiti: non leggono e non escono.
