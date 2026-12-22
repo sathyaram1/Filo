@@ -448,7 +448,9 @@
       if (sottoIlPuntatore) tieni(lista, ora, yFermo);
       return;
     }
-    if (dopo) dopo.scrollTop = L.scrollDaAncora(ancora, righe(dopo), prima);
+    if (!dopo) return;
+    const y = L.scrollDaAncora(ancora, ancora ? riga(dopo, conId(ancora.id)) : [], prima);
+    if (dopo.scrollTop !== y) dopo.scrollTop = y;
   }
 
   global.SN_FEEDBACK_LIVE_PAGINA = { crea, seguiPuntatore, alSuoPosto };
