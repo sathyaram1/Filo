@@ -1541,8 +1541,8 @@ function indirizzoDaRifare(rec) {
 // (ripiegaSullaPagina), perché a un download partito da qui Chromium toglie il Referer. `riusa`: la riga che riparte,
 // vuoto per una copia nuova. Torna { ses, indirizzo } per lo scaricamento normale, { conPagina } o { errore }.
 async function rifacimento(rec, riusa) {
-  const indirizzo = /^https?:/i.test(String(rec._primo || '')) ? rec._primo : String(rec.url || '');
-  if (!/^https?:/i.test(indirizzo)) return { errore: 'Questo file non ha un indirizzo da cui riscaricarlo' };
+  const indirizzo = indirizzoDaRifare(rec);
+  if (!indirizzo) return { errore: 'Questo file non ha un indirizzo da cui riscaricarlo' };
   const scope = scopeOf(rec);
   const uscita = await require('./uscitaRifacimento').sessionePerRifare({ ses: sessioneDi(rec), url: indirizzo, paese: rec.paese || null, scope });
   if (uscita.rifiuto) return { errore: PROXY_NON_DISPONIBILE_TEXT };
