@@ -1,6 +1,6 @@
 // #819 — dove si sceglie il modello di una funzione, accanto a ogni modello quanto costa un uso tipico, dal listino di
-// OpenRouter; un modello che costa più di 5 volte il predefinito porta una riga coi messaggi che bastano, e la scelta
-// resta salvata. Con la chiave propria dollari e niente avviso; senza listino nessuna cifra inventata. In chat, la
+// OpenRouter, in dollari; con la chiave di Filo un modello che costa più di 5 volte il predefinito porta una riga che lo
+// dice, e la scelta resta salvata. Con la chiave propria niente avviso; senza listino nessuna cifra inventata. In chat, la
 // conferma e l'esito dicono le stesse cifre. Senza il fix accanto ai modelli non c'è niente.
 
 import { test, expect } from './fixtures/electron.mjs';
