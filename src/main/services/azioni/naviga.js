@@ -640,10 +640,19 @@ async function preparaTogliSalvata(action) {
 }
 
 // Un link salvato per dopo dalla chat (#845.1): «example.com» si completa come per NAVIGA, prima che la porta delle
-// uscite giudichi l'indirizzo che resterà in elenco. Senza link si salva una scheda, e il popup la nomina.
-async function preparaSalvaPerDopo(action, opzioni) {
+// uscite giudichi l'indirizzo che resterà in elenco. Senza link si salva una scheda: la sceglie qui, il popup e il diario
+// la nominano, e l'esecuzione salva quella (`_targetIds`).
+async function preparaSalvaPerDopo(action, { sender, schedeViste, confirmed }) {
+  const mostrata = primaMostrata(action, { sender, confirmed });
+  delete action._targetIds;
   const linkDaSalvare = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
-  if (!linkDaSalvare) return preparaTitoloDelleSchede(action, opzioni);
+  if (!linkDaSalvare) {
+    const { tab, errore } = await schedaDaSalvare(action, { sender, schedeViste, mostrata });
+    if (errore) return { executed: false, kept: true, output: { error: errore } };
+    action._targetIds = [tab.id];
+    action._titolo = (await nomeDellaScheda())(tab);
+    return null;
+  }
   action.url = /^[a-z][a-z0-9+.-]*:/i.test(linkDaSalvare) ? linkDaSalvare : (globalThis.SN_URL_NAV?.normalizeUrl?.(linkDaSalvare) || linkDaSalvare);
   action._titolo = String(action.titolo || '').trim() || action.url;
 }
