@@ -371,11 +371,58 @@
     return riquadro({ titolo: conDato('Mandare ', nome, ` ${t(aChi, 80) || 'fuori da Filo'}?`, breve), parole: `manda ${breve}`, ...base });
   }
 
-  // Un comando del terminale. `bersaglio` = il nome di quello che cancella per sempre, quando il comando lo dice;
-  // `fa`/`tocca` = le righe dell'agente pulito o del classificatore; la cartella solo con percorsi relativi.
-  // Senza la riga «cosa fa» il comando resta aperto: chiuso dietro il rimando, il riquadro non direbbe niente.
-  // `bersagli` = i nomi di quello che cancella per sempre, quando il comando li dice; `perSempre` anche senza nomi.
-  function comando({ comando: cmd = '', cartella = '', relativi = null, fa = '', tocca = '', motivo = '', bersagli = [], perSempre = false } = {}) {
+  // ── un comando del terminale ───────────────────────────────────────────────
+  // Cosa controlla un file dove si decide chi entra o cosa parte: la prima riga che riconosce il percorso.
+  const COSA_CONTROLLA = [
+    [/\/authorized_keys2?$/, 'Dice quali computer possono entrare in questo senza password'],
+    [/\/(?:\.ssh|etc\/ssh)(?:\/|$)/, 'Decide come questo computer si collega agli altri e chi può entrarci da lontano'],
+    [/\/sudoers(?:\.d)?(?:\/|$)/, 'Dice chi può fare da amministratore su questo computer'],
+    [/autostart|\/startup|launchagents|launchdaemons|startupitems|\/systemd|\/cron|\/init\.d/, 'Dice quali programmi partono da soli, all\'accensione o a un orario'],
+    [/^\$profile$|powershell|\/etc\/profile|\/\.(?:bash|zsh|zprofile|zlogin|profile|xprofile|xinitrc)|\/fish(?:\/|$)|bash\.bashrc|\/zshrc/, 'Quello che c\'è scritto parte ogni volta che si apre il terminale o si entra nel computer'],
+  ];
+  function cosaControlla(percorso) {
+    const p = String(percorso || '').replace(/\\/g, '/').toLowerCase();
+    const r = COSA_CONTROLLA.find(([re]) => re.test(p));
+    return r ? r[1] : 'Lì si decide chi entra nel computer o cosa parte all\'avvio';
+  }
+  const nomeDi = (p) => (p === '$PROFILE' ? 'profilo di PowerShell' : String(p || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop());
+  const cartellaDi = (p) => (p === '$PROFILE' ? '' : String(p || '').replace(/[\\/]+$/, '').replace(/[\\/][^\\/]*$/, ''));
+  function fattiIngresso(f) {
+    const out = [cartellaDi(f.percorso) ? `In ${cartellaDi(f.percorso)}` : '', cosaControlla(f.percorso)];
+    if (f.esiste === false) out.push('Adesso non c\'è: il comando lo crea');
+    else if (Number.isInteger(f.righe)) {
+      const d = data(f.modificato);
+      out.push(`Adesso ${f.righe ? `ha ${f.righe} ${f.righe === 1 ? 'riga' : 'righe'}` : 'è vuoto'}${d ? `, cambiato il ${d}` : ''}`);
+      if (f.righe && f.modo === 'aggiunge') out.push('Il comando aggiunge in fondo: quello che c\'è resta');
+      if (f.righe && f.modo === 'sostituisce') out.push('Il comando sostituisce tutto quello che c\'è');
+    }
+    return out;
+  }
+  const elencoCitato = (nomi, max = 20) => nomi.slice(0, max).map((n) => `«${t(n, TETTO_NOME)}»`).join(', ') + (nomi.length > max ? ` e altri ${nomi.length - max}` : '');
+
+  // Quello che un comando di costo 4 fa, quando il titolo e le parole non dipendono da un nome suo.
+  const TIPI_FISSI = Object.freeze({
+    admin: { titolo: ['Eseguire ', { dato: 'da amministratore' }, '?'], parole: 'esegui da amministratore', fatto: 'Con questi permessi un comando può cambiare qualunque cosa nel computer, anche per gli altri utenti' },
+    ingresso: { titolo: ['Cambiare cosa parte all\'', { dato: 'avvio' }, '?'], parole: 'cambia avvio', ok: 'Cambia', fatto: 'Il comando decide quali programmi partono da soli, all\'accensione o a un orario' },
+    perdeModifiche: { titolo: ['Buttare via le ', { dato: 'modifiche' }, ' non salvate?'], parole: 'butta modifiche', ok: 'Butta via', fatto: 'Le modifiche e i salvataggi di git che non hai anche altrove non tornano' },
+    storia: { titolo: ['Riscrivere la ', { dato: 'storia' }, ' di git?'], parole: 'riscrivi storia', ok: 'Riscrivi', fatto: 'I salvataggi tolti, qui o sul server, possono non tornare' },
+    sovrascriveIgnoto: { titolo: ['Sostituire dei ', { dato: 'file' }, ' che possono esserci già?'], parole: 'sostituisci file', ok: 'Sostituisci', fatto: 'Da qui non si vede quali: se ce n\'è già uno con quel nome, quello di prima non torna' },
+  });
+  // I perché di costo 4 che hanno un riquadro loro: uno nuovo nella mappa dei costi senza la sua voce qui è rosso negli unit.
+  const TIPI_COMANDO = Object.freeze([...Object.keys(TIPI_FISSI), 'fiducia', 'spedisceDelicato']);
+  // Il comando è uno solo: niente altro gli gira accanto che il titolo non direbbe.
+  const uno = (c) => !/[;|&`\r\n]|\$\(/.test(c.replace(/"[^"$`]*"|'[^']*'/g, ''));
+  const daAmministratore = (c) => /(?:^|[;&|]\s*)(?:sudo|doas|gsudo|runas)\b/i.test(c);
+
+  // `tipo` = il perché del costo (MOTIVI_COSTO), `motivo` la sua frase; `digita` = questa volta si chiedono le parole.
+  // `cancella` = { voci, altri, completo } coi fatti dal disco; `ingressi`, `fiducia`, `esce`, `cestino`, `installati`,
+  // `clonati` dalla mappa dei costi; `pezzo` = quello che Filo non riconosce, `ignotoForte` se per quello non sa se si disfa.
+  // `chiaro` = titolo e fatti dicono già tutto: il comando si chiude dietro il rimando e l'agente pulito non serve;
+  // altrove `spiega` riserva la sua riga, che arriva dopo.
+  function comando({
+    comando: cmd = '', cartella = '', relativi = null, tipo = '', motivo = '', avvertenza = '', digita = false, cancella = null,
+    ingressi = [], fiducia: autori = [], esce = [], cestino = [], sito = '', installati = [], clonati = [], pezzo = '', ignotoForte = false,
+  } = {}) {
     const c = String(cmd || '').trim();
     const conCartella = (relativi === null ? usaPercorsiRelativi(c) : relativi) && cartella;
     const nomi = (Array.isArray(bersagli) ? bersagli : []).map((x) => t(x, 160)).filter(Boolean);
