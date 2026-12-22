@@ -2434,19 +2434,6 @@ test('«traduci solo quando apro» si sceglie anche nelle Preferenze, e vale dal
 // #1290.2 — i rilievi messi da parte nel giro 2 di #1290.
 // ───────────────────────────────────────────────────────────────────────────
 
-// Un'immagine che arriva dopo `ms`: tiene il riquadro «in caricamento» quando il suo testo c'è già, come un video o un
-// post incorporato.
-async function immagineLenta(ms) {
-  const server = createServer((_req, res) => {
-    setTimeout(() => { res.writeHead(200, { 'Content-Type': 'image/gif' }); res.end(Buffer.from(PIXEL.split(',')[1], 'base64')); }, ms);
-  });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  return {
-    url: `http://127.0.0.1:${server.address().port}/foto.gif`,
-    chiudi: () => { try { server.closeAllConnections?.(); server.close(); } catch (_) {} },
-  };
-}
-
 for (const [nome, ritardoFoto, ritardoModello] of [
   ['mentre la traduzione lavora', 3000, 6000],
   ['a traduzione finita', 7000, 0],
