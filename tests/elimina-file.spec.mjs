@@ -130,7 +130,7 @@ test('una cartella dice quanti elementi contiene; fuori dalla cartella personale
   writeFileSync(join(sotto, 'mare', 'b.jpg'), 'b');
   const r = await execAction(app, { type: 'ELIMINA_FILE', percorsi: [sotto] });
   expect(r.needsConfirm).toBe(2);
-  expect(r.describe).toContain('Spostare nel cestino questa cartella, con 3 elementi dentro:\n«foto vecchie»');
+  expect(r.describe).toContain('Spostare nel cestino questa cartella, con 2 file dentro:\n«foto vecchie»');
   expect(r.describe).toContain('La ritrovi nel cestino, se vuoi rimetterla al suo posto.');
   expect(existsSync(sotto), 'senza il clic non si sposta niente').toBe(true);
 
