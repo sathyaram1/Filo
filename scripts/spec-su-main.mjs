@@ -38,16 +38,21 @@ const elenco = (titoli) => titoli.slice(0, 5).map((t) => `«${t}»`).join(', ') 
 /**
  * Il verdetto su un solo spec, caso per caso quando i lati portano i loro rossi: un caso rosso sul ramo che su main non
  * lo è è del ramo, anche se un altro caso dello stesso file è rosso su tutti e due (#2454). Uno spec che da una parte
- * non è partito non dà verdetto: «No tests found» non è un rosso. PURA.
+ * non è partito non dà verdetto: «No tests found» non è un rosso. `suMain`: '' se lo spec è uguale sui due lati, 'manca'
+ * o 'diverso' come da portaSpecDelRamo. Una prova di un comportamento nuovo è rossa su main per costruzione: quel rosso
+ * non assolve il ramo (#2454.1). PURA.
  */
-export function verdettoAffiancato({ ramo, main, copia = '' }) {
+export function verdettoAffiancato({ ramo, main, suMain = '' }) {
   const R = comeLato(ramo);
   const M = comeLato(main);
   const r = R.esito;
   const m = M.esito;
-  const nota = !copia ? ''
-    : m === 'rosso' ? ' Su main ho corso lo spec del ramo: se il ramo cambia anche gli aiuti che usa, il rosso di main può venire da quelli.'
-      : m === 'non-corso' ? ' Su main ho corso lo spec del ramo e non è partito: forse usa aiuti che il ramo aggiunge.' : '';
+  const nota = suMain === 'manca'
+    ? (m === 'rosso' ? ' Su main ho corso lo spec del ramo, che lì non c\'è: se il caso prova una cosa che il ramo aggiunge, su main è rosso per costruzione e resta del ramo; se il ramo cambia anche gli aiuti che usa, il rosso di main può venire da quelli.'
+      : m === 'non-corso' ? ' Su main ho corso lo spec del ramo e non è partito: forse usa aiuti che il ramo aggiunge.' : '')
+    : suMain === 'diverso'
+      ? ' Il ramo cambia questo spec e su main ho corso la versione di main: se il ramo ha riscritto proprio quel caso, confronta l\'errore dei due lati.'
+      : '';
   if (r === 'non-corso' && m === 'non-corso') return `Non è partito né sul ramo né su main: il confronto non si è fatto.${nota}`;
   if (r === 'non-corso') return `Sul ramo non è partito: il confronto non si è fatto (su main è ${m}).${nota}`;
   if (m === 'non-corso') return `Su main non è partito: il confronto non si è fatto, e non dice di chi è (sul ramo è ${r}).${nota}`;
