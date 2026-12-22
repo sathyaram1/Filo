@@ -634,8 +634,15 @@
     }
     box.appendChild(h);
     const corpo = riga('sn-confirm-text', '');
-    if (r.fatti.length || r.cartella) {
+    let spiegaEl = null;
+    if (r.fatti.length || r.cartella || r.spiega) {
       const fatti = riga('sn-confirm-fatti', '');
+      if (r.spiega) {
+        spiegaEl = riga('sn-confirm-fatto sn-confirm-spiega sn-attende', '');
+        spiegaEl.setAttribute('aria-live', 'polite');
+        spiegaEl.setAttribute('aria-label', 'Cerco cosa fa questo comando');
+        fatti.appendChild(spiegaEl);
+      }
       for (const f of r.fatti) fatti.appendChild(riga('sn-confirm-fatto', f));
       // Il nome di una cartella lo sceglie chi l'ha fatta: una riga sola, coi puntini, intero all'hover (#1317).
       if (r.cartella) {
