@@ -1653,7 +1653,13 @@ function toolResultText({ action, res, rendered }, giro = null) {
       return `Pulsante premuto, ma in ${o.secondi || 'alcuni'} secondi non è partito nessun file: spesso apre un riquadro con le scelte (formato, Scarica). `
         + `Se fra quelli che ci sono adesso c'è il passo dopo, richiama web(scarica) con la sua scritta; se il file arriva, compare fra gli scaricamenti.${scritte(o.simili)}`;
     }
+    if (o.causa === 'rifiutato') {
+      return 'NON scaricato: il sito non ha dato il file (non trovato, link scaduto, accesso negato) o la connessione è caduta. '
+        + 'Se l\'indirizzo non viene da una pagina letta adesso, leggi la pagina (web leggi) e scarica il link che c\'è lì; '
+        + 'altrimenti dillo all\'utente: la voce interrotta fra gli scaricamenti ha «Riprova».';
+    }
     const perche = {
+      annullato: 'lo scaricamento è stato annullato',
       indirizzo: 'si scaricano solo indirizzi web (http o https)',
       nessuna_pagina: 'non c\'è una finestra da cui farlo partire',
       nessuna_risposta: `il sito non ha risposto${o.secondi > 0 ? ` entro ${o.secondi} secondi` : ' in tempo'}; se il file arriva, compare fra gli scaricamenti`,
