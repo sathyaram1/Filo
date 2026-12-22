@@ -213,7 +213,7 @@ function main() {
   const shaRamo = git(['rev-parse', 'HEAD']).stdout.trim();
   console.log(testoBaseMain({ base: 'origin/main', sha: shaMain, fetchOk }));
   const corse = {};
-  let copie = { portati: [], mancaSulRamo: [] };
+  let copie = { portati: [], diversi: [], mancaSulRamo: [] };
   const immagini = {};
   for (const [chi, sha] of [['ramo', shaRamo], ['main', shaMain]]) {
     const albero = apriProvaSulCommit({ root: ROOT, sha });
