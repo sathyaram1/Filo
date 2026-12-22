@@ -160,7 +160,7 @@ test('chiave cambiata o account diverso: tutto da capo; chiave assente: nessun f
   await chiaro.decifra(lista, { chi: 'altro@x', campi: CAMPI, priv: k2.priv });
   assert.equal(chiaro.aperteUltima(), 16, 'un\'altra chiave rifà tutto');
   await chiaro.scritto();
-  assert.equal(JSON.parse(d.testo).impronta, CG.improntaDi(k2.priv));
+  assert.equal((await d.file.riletto()).testa.impronta, CG.improntaDi(k2.priv));
   assert.ok(!d.testo.includes(k2.priv), 'sul disco c\'è l\'impronta, non la chiave');
 
   const senza = await chiaro.decifra(lista, { chi: 'altro@x', campi: CAMPI, priv: null });
