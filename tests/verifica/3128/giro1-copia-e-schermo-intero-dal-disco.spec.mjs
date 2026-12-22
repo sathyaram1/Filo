@@ -47,9 +47,9 @@ test.afterEach(() => togliCartella(cartella));
 const appunti = (app) => app.evaluate(async ({ clipboard }) => (await clipboard.readText()).replace(/\r\n/g, '\n'));
 const azzera = (app) => app.evaluate(({ clipboard }) => clipboard.writeText('di prima'));
 
-async function apri(app, nome = '2026-12-11-icone.html') {
+async function apri(app) {
   await home(app);
-  const file = join(cartella, nome);
+  const file = join(cartella, '2026-12-11-icone.html');
   await app.evaluate((_e, f) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url: f }, { parole: `aprimi ${f}` }), file);
   let id = null; let pagina = null;
   await expect.poll(async () => {
