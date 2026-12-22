@@ -91,6 +91,30 @@ test('una lettura cominciata prima la riprende chi la chiede, una volta, e chi d
   assert.equal(await d.leggi(), null, 'il chiaro dimenticato non torna dalla lettura di prima');
 });
 
+test('la copia a metà lasciata da un arresto sparisce alla prima lettura, e a chi dimentica anche senza aver letto', async () => {
+  const sparisce = async (f) => {
+    const fine = Date.now() + 5000;
+    // eslint-disable-next-line no-await-in-loop
+    while (existsSync(f) && Date.now() < fine) await new Promise((r) => setTimeout(r, 5));
+    return !existsSync(f);
+  };
+  const { f } = await scritta(5);
+  const resto = `${f.file}.tmp-1-1`;
+  writeFileSync(resto, '["r1",{"testo":"in chiaro"}]\n');
+  const c = f.disco;
+  assert.equal((await c.leggi()).righe.size, 5);
+  assert.ok(await sparisce(resto), 'dopo la lettura');
+
+  const { f: g } = await scritta(5);
+  const altro = `${g.file}.tmp-1-2`;
+  writeFileSync(altro, '["r1",{"testo":"in chiaro"}]\n');
+  const d = g.disco;
+  d.togli();
+  await d.scritto();
+  assert.ok(!existsSync(altro), 'all\'uscita dall\'account');
+  assert.equal(g.testo(), null);
+});
+
 test('il file non cresce senza fine: oltre il doppio delle righe vive si riscrive', async () => {
   const { f, c, righe } = await scritta(20, { scartoMin: 20 });
   for (let i = 0; i < 100; i += 1) {
