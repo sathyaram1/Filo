@@ -80,16 +80,16 @@
     return 0;
   }
 
-  function elencoGiorni(giorni) {
-    const nomi = giorni.map((g) => GIORNI[g]);
+  function elenco(nomi) {
     return nomi.length === 1 ? nomi[0] : `${nomi.slice(0, -1).join(', ')} e ${nomi[nomi.length - 1]}`;
   }
 
-  /** «ogni giorno alle 06:00», «il lunedì alle 01:00», «dal lunedì al venerdì alle 08:00», «lunedì e giovedì alle 09:30». */
+  /** «ogni giorno alle 06:00 e 18:00», «il lunedì alle 01:00», «dal lunedì al venerdì alle 08:00», «lunedì e giovedì alle 09:30». */
   function cadenzaTesto(cadenza) {
     const v = validaCadenza(cadenza);
     if (!v.ok) return '';
-    const { giorni, ora } = v.cadenza;
+    const { giorni } = v.cadenza;
+    const ora = elenco(oreDi(v.cadenza.ora));
     if (giorni.length === 7) return `ogni giorno alle ${ora}`;
     if (giorni.join(',') === '1,2,3,4,5') return `dal lunedì al venerdì alle ${ora}`;
     if (giorni.length === 1) return `${giorni[0] === 0 ? 'la' : 'il'} ${GIORNI[giorni[0]]} alle ${ora}`;
