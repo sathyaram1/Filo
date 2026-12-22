@@ -334,16 +334,10 @@ jobs:
           [ ${#CHIAVI[@]} -gt 0 ] || CHIAVI=(--chiave importanti:rosse)
           CODA_IMP=$(tail -c 3000 esiti-importanti/importanti.log 2>/dev/null || true)
           CODA_CAT=$(tail -c 3000 esiti-catena/catena.log 2>/dev/null || true)
-          VERDE=$(node scripts/ultima-suite-verde.mjs --stampa 2>/dev/null || true)
-          if [ -n "$VERDE" ]; then
-            DOPO_VERDE="Commit entrati su main dopo l ultimo verde (${VERDE}):
-          $(git log --first-parent --format='%h %s' "${VERDE}..HEAD" 2>/dev/null | head -40)"
-          else
-            DOPO_VERDE="Nessun commit verde su main fra le ultime cento corse riuscite: da quale commit parta il guasto non si sa da qui."
-          fi
+          DOPO_VERDE=$(node scripts/ultima-suite-verde.mjs --commit-dopo || true)
           TESTO="${PREMESSA}
 
-          ${DOPO_VERDE}
+          ${DOPO_VERDE:-(commit entrati dopo l ultimo verde non letti: guarda il registro di questa esecuzione)}
 
           Coda delle prove importanti:
           ${CODA_IMP:-(verdi, o senza registro)}
