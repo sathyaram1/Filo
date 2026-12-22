@@ -43,9 +43,10 @@ function fileTracciati() {
 // Le estensioni che sono testo per davvero. I binari (.png, .ico, .pdf) restano
 // fuori: lì un `\r` è un byte come un altro e non vuol dire niente.
 const TESTO = ['.mjs', '.js', '.cjs', '.md', '.json', '.html', '.css', '.yml',
-  '.yaml', '.txt', '.sh', '.rules', '.gitignore', '.gitattributes', '.firebaserc'];
+  '.yaml', '.txt', '.sh', '.rules', '.gitignore', '.gitattributes', '.firebaserc',
+  '.kt', '.kts', '.xml', '.toml', '.properties'];
 
-const diTesto = (f) => TESTO.some((e) => f.endsWith(e)) || f.split('/').pop().startsWith('.git');
+const diTesto = (f) => TESTO.some((e) => f.endsWith(e)) || f.split('/').pop().startsWith('.git') || f.split('/').pop() === 'gradlew';
 
 // Il NUL si cerca per cartella, non per estensione: un `.dat` con un NUL sotto src/ è opaco nei diff quanto un `.js`.
 // Dei dizionari sono binari solo i `.bdic`; le sorgenti GPL sono testo, anche se Latin-1 e CRLF.
