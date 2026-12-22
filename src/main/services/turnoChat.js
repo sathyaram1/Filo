@@ -1275,7 +1275,10 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         noteAllaRisposta = notes.length;
         // Scritto dopo aver letto ogni esito: un «non disponibile» precedente non lo smentisce più.
         noteAlRifiuto = -1;
-      } else if (text.trim()) notes.push(text.trim());
+      } else if (text.trim()) {
+        if (GiroAzioni.notaDiLavoro(text, results, { daLeggere: (x) => !!observationsForPrompt([x.rendered]) })) noteDiLavoro.add(notes.length);
+        notes.push(text.trim());
+      }
       if (roundRendered.some(esitoNonDisponibile)) noteAlRifiuto = notes.length;
       push('filo:action', { kind: 'round', text, ...(diRisposta ? { risposta: true } : {}) });
       textReply = diRisposta ? '' : text;
