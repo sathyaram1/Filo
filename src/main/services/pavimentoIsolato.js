@@ -73,9 +73,10 @@ function nelThread(testi) {
 }
 
 // Acceso dopo l'avvio (main.js), così la prima chiamata a un modello non aspetta che le regole si compilino.
-// Risponde quando il thread ha finito di scaldarsi: i messaggi li legge solo dopo.
-function prepara() {
-  return nelThread([]);
+// Risponde quando il thread ha finito di scaldarsi: i messaggi li legge solo dopo. `testi`: letti e basta, perché V8
+// compila per davvero le regole solo su un testo lungo quanto quello di una chiamata.
+function prepara(testi = []) {
+  return nelThread(testi);
 }
 
 const pavimento = () => globalThis.SN_PAVIMENTO || require(MODULO);
