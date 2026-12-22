@@ -468,7 +468,25 @@
       if (nomi.length > 1) fatti.unshift(nomi.slice(0, 5).map((n) => `«${n}»`).join(', ') + (nomi.length > 5 ? ` e altri ${nomi.length - 5}` : ''));
       return { ...riquadro({ titolo: ['Cancellare per sempre ', { dato: quanti }, ' con un comando?'], fatti, parole: `elimina ${quanti}`, ...per }), comandoAperto: aperto };
     }
-    return { ...riquadro({ titolo: ['Eseguire questo ', { dato: 'comando' }, '?'], fatti, parole: 'esegui comando', ok: 'Esegui', comando: c, cosa: 'questo comando' }), comandoAperto: aperto };
+
+    const f = TIPI_FISSI[tipo];
+    if (f) return fai({ titolo: f.titolo, fatti: [f.fatto, tipo === 'admin' ? '' : sudo], parole: f.parole, ...(f.ok ? { ok: f.ok } : {}) });
+
+    if (!digita && uno(c)) {
+      const nomi = lista(installati);
+      if (/^(?:noto|ignoto|opzioni)$/.test(tipo) && nomi.length) {
+        return fai({ titolo: ['Installare ', { dato: nomi.length > 3 ? `${nomi.length} pacchetti` : nomi.join(', ') }, '?'], fatti: [motivo, nomi.length > 3 ? elencoCitato(nomi) : '', 'Si toglie disinstallandolo'.replace(/lo$/, nomi.length > 1 ? 'li' : 'lo')], parole: 'installa', ok: 'Installa', annulla: 'Non installare', cosa: 'questa installazione', spiega: false });
+      }
+      const copiati = lista(clonati);
+      if (tipo === 'clona' && copiati.length === 1) {
+        return fai({ titolo: ['Copiare sul computer il progetto «', { dato: t(copiati[0], TETTO_NOME) }, '»?'], fatti: [motivo, 'Si toglie cancellando la sua cartella'], parole: 'copia', ok: 'Copia', annulla: 'Non copiare', cosa: 'questa copia' });
+      }
+    }
+    const perche = pezzo ? `Non riconosco «${t(pezzo)}»${ignotoForte ? ': non so dire se si può disfare' : ''}` : motivo;
+    if (!digita) return fai({ titolo: ['Eseguire questo ', { dato: 'comando' }, '?'], fatti: [perche, sudo], parole: 'esegui comando' });
+    const programma = nomeDi((c.match(/"[^"]*"|'[^']*'|\S+/) || [''])[0].replace(/^["']|["']$/g, '')) || 'comando';
+    const p = daScrivere(programma);
+    return fai({ titolo: conDato('Eseguire «', programma, '»?', p), fatti: [perche, sudo], parole: `esegui ${p}` });
   }
 
   // Un argomento che non comincia da una radice (/, ~, C:\, \\server, una variabile, un indirizzo) si legge nella
