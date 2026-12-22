@@ -2385,11 +2385,6 @@
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(soglieCorrettore({ correttore: { [campo]: $(id).value } })[campo]); });
     }
-    for (const [, id] of CAMPI_CREDITI) {
-      $(id).addEventListener('change', persist);
-      $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
-      $(id).addEventListener('blur', canonCrediti);
-    }
     segnapostiContesto();
     $('terminalShell').addEventListener('change', persist);
     $('barraSpinta').addEventListener('change', persist);
