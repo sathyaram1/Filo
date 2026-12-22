@@ -11,7 +11,7 @@
   function $(id) { return document.getElementById(id); }
 
   // Scala dei colori (spec §3.1): i 4 livelli devono restare distinguibili e leggibili su
-  // tema chiaro E scuro, come la palette del grafico crediti.
+  // tema chiaro E scuro, come la palette di un grafico.
   const LEVELS = {
     attack: { icon: '🛡️', color: '#b91c1c', label: 'Attacco', points: 0 },
     spam:   { icon: '⚠️', color: '#d9a300', label: 'Spam', points: 1 },
