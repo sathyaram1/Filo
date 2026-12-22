@@ -318,7 +318,9 @@
   function isHowtoQuestion(text) {
     const norm = unSoloSpazio(normalizzaDomanda(text));
     const nudo = senzaCortesia(norm);
-    return HOWTO_QUESTION_RE.test(nudo !== norm && chiedeAzione(nudo) ? nudo : norm);
+    const testo = nudo !== norm && chiedeAzione(nudo) ? nudo : norm;
+    const comanda = frasiDi(testo).some((f) => COMANDO_RE.test(f));
+    return HOWTO_QUESTION_RE.test(comanda ? testo.replace(CONSTATAZIONE_RE, ' ') : testo);
   }
 
   // Match puro coi titoli e le descrizioni del manifesto: l'id stabile della voce, o null.
