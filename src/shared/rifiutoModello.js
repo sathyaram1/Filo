@@ -111,5 +111,5 @@
     return p ? { parole: p } : null;
   }
 
-  global.SN_RIFIUTO_MODELLO = { RIGA, nascondi, eRifiuto, uscita, leggi, perIlDisco, indirizzoScritto };
+  global.SN_RIFIUTO_MODELLO = { RIGA, nascondi, eRifiuto, richiesta, uscita, leggi, perIlDisco, indirizzoScritto };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
