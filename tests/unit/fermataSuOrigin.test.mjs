@@ -184,7 +184,8 @@ test('chi corregge e si ferma con una domanda: il ramo è su origin prima del se
   }
 });
 
-test('domandaCheFerma: senza «blocca» ferma, con false no', () => {
+test('domandaCheFerma: senza «blocca» ferma, con false no', async () => {
+  const { domandaCheFerma } = await import('../../scripts/routine-channel.mjs');
   assert.equal(domandaCheFerma({ domanda: DOMANDA }), true);
   assert.equal(domandaCheFerma({ domanda: { ...DOMANDA, blocca: false } }), false);
   assert.equal(domandaCheFerma({ ferma: true }), true);
