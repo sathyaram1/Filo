@@ -205,7 +205,6 @@ test('#413.2 — alla chat le schede arrivano nell\'ordine della barra («la sec
   } finally {
     globalThis.chrome = prima.chrome;
     globalThis.SN_FILO_MEMORY = prima.M;
-    globalThis.SN_CREDITS = prima.C;
   }
 });
 
@@ -232,7 +231,6 @@ test('#2293 — i titoli delle schede sono testo dei siti salvo quelli delle pag
   } finally {
     globalThis.chrome = prima.chrome;
     globalThis.SN_FILO_MEMORY = prima.M;
-    globalThis.SN_CREDITS = prima.C;
   }
 });
 
@@ -251,6 +249,5 @@ test('#823.1 — fra i siti tenuti sempre aperti il modello vede anche un nome d
   } finally {
     globalThis.chrome = prima.chrome;
     globalThis.SN_FILO_MEMORY = prima.M;
-    globalThis.SN_CREDITS = prima.C;
   }
 });
