@@ -81,12 +81,7 @@ test('un nome che nel PATH non c\'è, o un comando che non si sa leggere, parte 
     '%STRUMENTO% build', '%COMSPEC% /c whoami', 'for %f in (*.exe) do %f', 'for /f %i in (\'git tag\') do echo %i',
     '(whoami', ')whoami', 'if a b whoami', 'cmd /c cmd /c whoami', 'cmd /c whoami ^& dir',
     'git status & gradlew "aperta', 'git status & gradlew %CD%', 'git status & gradlew a)', 'if x==y (cmd /k node app.js)',
-  ]) {
-    const r = riscrivi(comando, { trova });
-    const libero = !r.protetto && !/gradlew|%f$/.test(comando);
-    if (comando === 'whoami )') { assert.equal(libero, true); continue; }
-    assert.deepEqual(r, { testo: comando, protetto: true }, comando);
-  }
+  ]) assert.deepEqual(riscrivi(comando, { trova }), { testo: comando, protetto: true }, comando);
 });
 
 test('un nome da cercare accanto a uno script: la cartella esce solo per il nome', () => {
