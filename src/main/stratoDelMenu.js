@@ -6,6 +6,7 @@ const path = require('node:path');
 const { webContents: WebContents } = require('electron');
 const { collegaScorciatoie } = require('./shortcuts');
 const TempiRisposta = require('./services/contatoriTempi');
+const { dopoLaPrimaScheda } = require('./tabs/primaScheda');
 
 const INDIRIZZO = 'filo://menu/';
 // I tasti del menu aperto, col nome che vuole sendInputEvent.
@@ -146,8 +147,8 @@ class StratoDelMenu {
       shell.on('input-event', (_e, input) => { if (input && input.type === 'mouseDown' && (this.menu || this.aperto)) this.nascondi({ gesto: Date.now() }); });
       shell.on('before-input-event', (e, input) => { if (this.tasto(input)) e.preventDefault(); });
     }
-    // Dopo la shell: all'avvio non le contende il caricamento.
-    if (shell && typeof shell.once === 'function' && shell.isLoading()) shell.once('did-stop-loading', () => this._vista());
+    // Dopo la shell e la prima scheda: all'avvio non contende loro il caricamento.
+    if (shell && typeof shell.once === 'function' && shell.isLoading()) shell.once('did-stop-loading', () => dopoLaPrimaScheda(win).then(() => this._vista()));
     else setImmediate(() => this._vista());
   }
 
