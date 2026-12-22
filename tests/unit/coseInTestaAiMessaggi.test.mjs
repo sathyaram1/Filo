@@ -97,8 +97,9 @@ async function dopoGiorniDiSilenzio({ riaperto }) {
     assert.doesNotMatch(sezione, /che si mangia/);
     assert.match(sezione, /parlato dei cani/);
     assert.match(sezione, /parlato dei gatti/);
-  });
 }
+test('dopo giorni di silenzio la riga del diario porta le pagine che il messaggio aveva davanti, e solo quelle', () => dopoGiorniDiSilenzio({ riaperto: false }));
+test('lo stesso con Filo riaperto prima di compattare: le pagine della riga sono quelle con cui il messaggio era partito', () => dopoGiorniDiSilenzio({ riaperto: true }));
 
 test('a Filo riaperto il messaggio torna con le pagine con cui era partito, anche se il limite dei giorni le ha superate', async () => {
   azzera();
