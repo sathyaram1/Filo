@@ -15,6 +15,7 @@
         { testo: 'Se il Wi-Fi è lento puoi chiedere a Filo di controllare le reti: ti dice quanto è forte il segnale e quali vanno a 5 GHz. Prima, dopo il tuo OK, l\'elenco andava perso.', segnalazione: 3234 },
         { testo: 'Se scrivi «nel 14xx» e il correttore ti propone la data sopra le x, il tasto destro su quella data offre anche «Incolla» e «Detta», che scrivono dove stava il cursore.', segnalazione: 3436 },
         { testo: 'Aprire l\'Editor senza documenti, o cancellarli tutti, non lascia più nella home un «Documento senza titolo» vuoto: il foglio bianco diventa un documento quando ci scrivi o gli dai un nome.', segnalazione: 3436 },
+        { testo: 'Un comando del terminale ti chiede l\'OK anche quando Filo non riesce a leggere a quale sito si collega, o quando manda al sito un testo oltre all\'indirizzo. Numeri e nomi di file dentro un comando non sono più scambiati per siti.', segnalazione: 2293 },
       ],
     },
     {
