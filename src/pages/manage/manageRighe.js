@@ -48,10 +48,26 @@
     /** Riempie adesso anche le righe rimaste indietro. */
     function finisci() { while (coda.length) scrivi(coda.pop()); }
 
+    // Una riga appena messa in pagina varrebbe l'altezza presunta fino al fotogramma dopo, poi quella vera sposterebbe
+    // le altre sotto il puntatore: accanto a righe rimaste si impagina subito.
+    let appenaMesse = [];
+    function misuraSubito(el) {
+      if (appenaMesse.length >= subito) return;
+      if (!appenaMesse.length) {
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          for (const e of appenaMesse) e.style.contentVisibility = '';
+          appenaMesse = [];
+        }));
+      }
+      el.style.contentVisibility = 'visible';
+      appenaMesse.push(el);
+    }
+
     function riordina(righe) {
       const volute = new Set(righe.map((r) => r.el));
       const vecchi = Array.from(lista.children);
-      if (vecchi.some((el) => volute.has(el))) for (const el of vecchi) { if (!volute.has(el)) el.remove(); }
+      const restano = vecchi.some((el) => volute.has(el));
+      if (restano) for (const el of vecchi) { if (!volute.has(el)) el.remove(); }
       else lista.textContent = '';
       let qui = lista.firstElementChild;
       for (const { el } of righe) {
