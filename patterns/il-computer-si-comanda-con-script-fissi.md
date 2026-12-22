@@ -143,7 +143,8 @@ regola degli altri comandi, con qualche punto in più:
 Nel contenitore delle routine PowerShell non c'è, e non si scarica: lì
 `scriptPowerShell.test.mjs` salta. Gli script (questi, le icone del desktop e il
 lettore di `statoSistema.js`) li legge il PowerShell 5.1 di una macchina Windows
-di GitHub, che ne compila anche il C#:
+di GitHub, che ne compila anche il C#, e per la sola sintassi PowerShell 7 su
+Linux:
 
 - a ogni salvataggio del ramo che ne tocca uno, col lavoro «Verifica script
   PowerShell». Chi li scrive guarda l'esito prima di consegnare, con
