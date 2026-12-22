@@ -334,17 +334,6 @@ class ConfermeSopraPagina {
     try { voce.frame.send('filo:conferma-tasto', { id: voce.idPagina, tasto }); } catch (_) {}
   }
 
-  // La riga «cosa fa» di un comando (#1908): il testo lo prende il main dalla domanda a schermo, la vista dà solo l'id.
-  async _spiega(d) {
-    const id = Number(d && d.id);
-    const voce = id && id === this.mostrata ? this.coda.find((v) => v.id === id) : null;
-    const q = voce && voce.richiesta.riquadro;
-    if (!q || !q.spiega) return;
-    const r = await require('./services/spiegaComando').attesa(q.comando);
-    if (this.mostrata !== id || !this.vista || this.vista.webContents.isDestroyed()) return;
-    try { this.vista.webContents.send('conferma:spiegato', { id, ...r }); } catch (_) {}
-  }
-
   async _invia(voce) {
     let s = {};
     try { s = (await globalThis.SN_STORAGE?.getSettings?.()) || {}; } catch (_) { s = {}; }
@@ -387,7 +376,6 @@ class ConfermeSopraPagina {
     wc.on('ipc-message', (_e, canale, dati) => {
       if (canale === 'conferma:esito') this._esito(dati);
       else if (canale === 'conferma:tasto') this._tasto(dati);
-      else if (canale === 'conferma:spiega') this._spiega(dati);
     });
     wc.once('did-finish-load', () => { this.pronta = true; this.posa(); });
     // Una vista morta non risponde più: le domande aperte valgono un Annulla, la prossima ne fa nascere un'altra.
