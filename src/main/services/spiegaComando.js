@@ -78,7 +78,6 @@ function prepara(comando, shell = '') {
   return true;
 }
 
-// Non fa partire niente: un riquadro disegnato sopra un sito legge solo quello che una domanda ha già messo in conto.
 async function attesa(comando) {
   const r = await (note.get(chiave(comando)) || null);
   return r ? { ok: true, ...r } : { ok: false };
