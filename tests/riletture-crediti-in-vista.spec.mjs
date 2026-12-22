@@ -98,7 +98,7 @@ async function simulaOwner(app) {
 
 // Gli avvisi come li manda il main: le risposte della chiave propria e i movimenti qualunque (consumo, regalo…).
 const avvisi = (app, n, extra = {}) => app.evaluate((_, { n: quanti, extra: e }) => {
-  for (let i = 0; i < quanti; i++) globalThis.SN_BROADCAST_FILO({ type: globalThis.SN_MSG.MSG.CREDITS_CHANGED, ...e });
+  for (let i = 0; i < quanti; i++) globalThis.SN_BROADCAST_FILO({ type: globalThis.SN_MSG.MSG.USO_CAMBIATO, ...e });
 }, { n, extra });
 const schedaAttiva = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activeId);
 const attiva = (shell, id) => shell.evaluate((x) => window.filoShell.tabs.activate(x), id);
