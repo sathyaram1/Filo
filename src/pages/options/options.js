@@ -1192,7 +1192,7 @@
   }
 
   // Quello che la pagina ha mostrato o spedito l'ultima volta: si spedisce solo ciò che l'utente ha cambiato da allora,
-  // così un valore cambiato altrove (la chat, la pagina Crediti) non torna indietro col primo tocco qui (#1275).
+  // così un valore cambiato altrove (la chat, la pagina Uso di Filo) non torna indietro col primo tocco qui (#1275).
   let mostrata = null;
   const cambiatiDa = (ora, prima) => Object.keys(ora).filter((k) => !prima || JSON.stringify(ora[k]) !== JSON.stringify(prima[k]));
   // Quello che l'utente ha cambiato qui e non è ancora partito resta da spedire anche dopo un riallineamento.
