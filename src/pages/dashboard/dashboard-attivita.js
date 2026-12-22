@@ -716,6 +716,8 @@
     LEGGI_TRASPARENZA: () => 'riletto la trasparenza',
     CAPACITA_DETTAGLIO: () => 'verificato cosa sa fare',
     LEGGI_IMPOSTAZIONI: () => 'letto le impostazioni',
+    LEGGI_GESTIONE: () => 'letto le impostazioni di Gestione',
+    IMPOSTA_GESTIONE: (n) => (n > 1 ? `cambiato ${n} impostazioni di Gestione` : 'cambiato un\'impostazione di Gestione'),
     TOGLI_PERMESSO_SITO: () => 'tolto un permesso a un sito',
     TIMER: (n) => (n > 1 ? `avviato ${n} timer` : 'avviato un timer'),
     SVEGLIA: (n) => (n > 1 ? `impostato ${n} sveglie` : 'impostato una sveglia'),
