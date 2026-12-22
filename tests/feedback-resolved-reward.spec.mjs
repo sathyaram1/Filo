@@ -185,6 +185,59 @@ test('alla riapertura il grazie non ricompare', async ({ app }) => {
   await expect(page.locator('#thanksOverlay')).toHaveCount(0);
 });
 
+test('chiuse senza modifiche: il riquadro lo dice, e da sole il congedo non festeggia', async ({ app }) => {
+  const page = await laHome(app);
+  const adesso = new Date().toISOString();
+  await seed(app, [
+    { _id: 'fbDoppione', mia: true, status: 'archived', statusPublic: 'closed', name: 'Un doppione', seq: 804, subSeq: 0, userNote: '', createdAt: adesso, resolvedAt: adesso },
+  ]);
+  await page.reload();
+  await risposta(page);
+  await expect(page.locator('#thanksOverlay')).toBeVisible();
+  await expect(page.locator('.dash-thanks-item-body')).toHaveText('L’abbiamo chiuso senza modifiche.');
+  await expect(page.locator('.dash-recap-title')).toHaveText('Grazie! Il tuo feedback è stato chiuso');
+  await expect(page.locator('.dash-recap-done')).toHaveText('Va bene');
+  await page.locator('.dash-recap-done').click();
+  await expect(page.locator('#thanksOverlay')).toHaveCount(0);
+
+  // Insieme a una risolta il titolo vale per tutte e due.
+  await seed(app, [
+    { _id: 'fbFatto', mia: true, status: 'done', statusPublic: 'closed', name: 'Il tasto indietro', seq: 801, subSeq: 0, userNote: 'Adesso torna alla pagina di prima.', createdAt: adesso, resolvedAt: adesso },
+    { _id: 'fbAltro', mia: true, status: 'archived', statusPublic: 'closed', name: 'Un altro doppione', seq: 802, subSeq: 0, userNote: '', createdAt: adesso, resolvedAt: adesso },
+  ]);
+  await page.reload();
+  await risposta(page);
+  await expect(page.locator('.dash-thanks-item')).toHaveCount(2);
+  await expect(page.locator('.dash-recap-title')).toHaveText('Grazie! I tuoi feedback sono stati chiusi');
+});
+
+// #3239 — quali segnalazioni erano già state annunciate stava nello stato dei crediti: chi aggiorna non deve
+// rivedersele annunciare, e di quello stato sul disco non resta niente.
+test('chi aggiorna da una versione coi crediti non si rivede annunciare le segnalazioni di prima', async ({ userDataDir }) => {
+  const adesso = new Date().toISOString();
+  writeFileSync(join(userDataDir, 'storage.json'), JSON.stringify({
+    sn_feedback_client_id: CLIENT_ID,
+    credits: { balance: 940, rewardedFeedback: { fbVecchia: true }, rewards: [{ kind: 'feedback_sent' }] },
+    walletUsageQueue: [{ pseudonym: 'abcd', costUsd: 0.001 }],
+  }));
+  const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: process.cwd(), env: { ...process.env, FILO_USER_DATA: userDataDir, FILO_TEST: '1' } });
+  try {
+    const page = await laHome(app);
+    await seed(app, [
+      { _id: 'fbVecchia', mia: true, status: 'done', statusPublic: 'closed', name: 'Già detta', seq: 1, subSeq: 0, userNote: 'Fatto.', createdAt: adesso },
+      { _id: 'fbNuova', mia: true, status: 'done', statusPublic: 'closed', name: 'Nuova', seq: 2, subSeq: 0, userNote: 'Fatto.', createdAt: adesso },
+    ]);
+    await page.reload();
+    await risposta(page);
+    await expect(page.locator('.dash-thanks-item-title')).toHaveText(['#2 Nuova']);
+    const chiavi = await app.evaluate(async () => Object.keys(await globalThis.chrome.storage.local.get(null)));
+    expect(chiavi).not.toContain('credits');
+    expect(chiavi).not.toContain('walletUsageQueue');
+  } finally {
+    await chiudiApp(app);
+  }
+});
+
 test('una segnalazione VECCHIA risolta oggi ringrazia chi l\'ha mandata come una recente', async ({ app }) => {
   // #583, giri 3, 4 e 5 di verifica: lo stesso danno rientrato da tre porte.
   // Il popup non chiedeva la propria scheda per nome: ne chiedeva una PAGINA,
