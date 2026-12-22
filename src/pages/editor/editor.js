@@ -2515,9 +2515,8 @@
 
     // In una voce di elenco le righe diventano voci: la prima continua la voce, l'ultima si porta dietro il resto, anche
     // quando la selezione finisce in un'altra voce o fuori dall'elenco. Le voci entrano senza l'elenco intorno: un elenco
-    // intero Chrome lo travasa voce per voce e lo paga al quadrato (4.000 righe, 5 s contro 0,1). Lo stesso se di quello
-    // che c'era resta solo la fine di una voce: dei paragrafi dentro l'elenco il salvataggio li perderebbe.
-    if (blocco.tagName === 'LI' || (bloccoFine.tagName === 'LI' && !pieno(prima) && pieno(dopo))) {
+    // intero Chrome lo travasa voce per voce e lo paga al quadrato (4.000 righe, 5 s contro 0,1).
+    if (blocco.tagName === 'LI') {
       const davanti = pieno(prima) ? htmlDi(prima) : '';
       const voci = righe.map((x, i) => `<li>${i === 0 ? davanti : ''}${(i === 0 && davanti) || (i === ultima && htmlDopo) ? spaziVisibili(x) : riga(x)}${i === ultima ? htmlDopo : ''}</li>`).join('');
       const tutta = finoInFondo();
