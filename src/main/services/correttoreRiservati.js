@@ -277,6 +277,9 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
     if (k === a + 1 && FERMA.test(w) && !inFondo(p, k)) return true;
     // «non è mai arrivata», «is not accepted»: il participio negato dice com'è.
     if (PARTICIPIO.test(w) && p.slice(0, k).some((x) => NEGA.test(x)) && p.slice(a + 1, k).every((x) => NEGA.test(x) || AVVERBIO().test(x))) return true;
+    // «è rimasta invariata»: dopo un verbo di stato l'aggettivo dice com'è; dopo «è» può essere la password.
+    if (k === a + 1 && COPULA().test(p[a]) && !RT().PRESENTA_DATO.has(p[a]) && aggettivo(w)) return true;
+    if (/^(?:(?:nostr|vostr)[aoie]|mine|yours|ours|hers|theirs)$/u.test(w)) return true;
     // «sul post-it giallo»: il colore è del luogo.
     if (COLORE.test(w) && k - 2 > a && LUOGO.test(p[k - 2])) return true;
     // «aggiornata correttamente»: un avverbio di modo, salvo subito dopo i due punti.
