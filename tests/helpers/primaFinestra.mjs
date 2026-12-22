@@ -4,11 +4,11 @@
 
 const indirizzo = (w) => { try { return w.url(); } catch (_) { return ''; } };
 
-export async function primaFinestra(app, { timeout = 30_000 } = {}) {
+export async function primaFinestra(app, { timeout = 30_000, inizio = 'filo://shell/shell.html' } = {}) {
   await app.firstWindow({ timeout });
   const scadenza = Date.now() + timeout;
   let barra = null;
-  while (!(barra = app.windows().find((w) => indirizzo(w).startsWith('filo://shell/shell.html')))) {
+  while (!(barra = app.windows().find((w) => indirizzo(w).startsWith(inizio)))) {
     if (Date.now() > scadenza) throw new Error(`primaFinestra: nessuna barra delle schede dopo ${timeout} ms (${app.windows().map(indirizzo).join(', ') || 'nessuna finestra'})`);
     await new Promise((r) => setTimeout(r, 25));
   }
