@@ -403,6 +403,11 @@ module.exports = function register(on, ctx) {
     const lettura = msg && msg.action === SN_CONST.ACTIONS.HELP && daPaginaNonDiFilo(sender)
       ? ricordaLettoDallAiuto(sender, msg.payload).catch(() => {})
       : null;
+    // #536 — una risposta nata da testo di altri passa dal guardiano di uscita prima di comparire.
+    const Guardia = require('../guardianoRisposta');
+    const statoGuardia = msg ? await Guardia.statoDi(msg.action, sender, msg.payload) : null;
+    // Il ragionamento si trattiene solo se c'è chi può guardarlo: senza, resterebbe un'attesa muta per niente.
+    if (turno && statoGuardia) turno.trattieni = await require('../guardianoUscita').pronto([msg.action, SN_CONST.ACTIONS.FILO_CHAT]);
     // `diceRipiego`: la superficie scrive da sé la riga del ripiego sotto la risposta (#662).
     // La spiegazione partita da sola alla selezione si conta a parte nel diario dei crediti (#818).
     const AC = globalThis.SN_AVVISO_CREDITI_MAIN;
