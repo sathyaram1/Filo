@@ -165,7 +165,7 @@
     return Number(chiesto) > 0 && n >= Number(chiesto) ? null : Math.floor(n);
   }
 
-  // Il ripiego dalla chiave propria ai crediti, per status ed esito: lo contano i contatori del servizio (#1472).
+  // Il ripiego dalla chiave propria alla personale, per status ed esito: lo contano i contatori del servizio (#1472).
   function contaRipiego(status, esito) {
     try { require('../contatoriServizio').misura('ripiegoChiave', status, esito); } catch (_) {}
   }
