@@ -636,7 +636,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     const testo = testoTardive(nuove);
     if (testo) memo.tardive = [memo.tardive, testo].filter(Boolean).join('\n\n');
     for (const t of nuove) (t.memo.dette = t.memo.dette || new Set()).add(t.detta);
-    const pre = TV().preambolo({ eventi: memo.eventi.testo, stato: stato || '', turno: turnoDi(memo, onboarding) });
+    const pre = TV().preambolo({ eventi: visti.testo, stato: stato || '', turno: turnoDi(memo, onboarding) });
     // Oltre il tetto delle foto la domanda parte già come la rimanderà il tratto: le prime, e la nota sulle altre (#1562.2).
     const tutte = foto.get(FC().chiave(laDomanda)) || (Array.isArray(urls) && urls.length ? urls : null);
     const fotoQui = tutte ? FC().fotoNeiTetti(tutte) : [];
