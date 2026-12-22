@@ -575,7 +575,7 @@ async function refreshLive() {
 
 // ===== Suggerimenti, e la frase quando Filo non ha un modello =====
 // Aprendosi la home non chiama il modello (#869): i suggerimenti sono quelli dell'ultima volta che Filo ha scritto.
-// Senza un modello servibile la frase che dice perché, con la strada ai Crediti, sta in fondo al filo.
+// Senza un modello servibile la frase che dice perché, con la strada alla pagina dell'uso, sta in fondo al filo.
 // `spiega`: la parola della frase che porta il perché al passaggio (la configurazione dei modelli non arrivata, #3305).
 // `configAssente`: la frase dice «riprova», quindi accanto c'è il tasto che rilegge subito la configurazione.
 function mostraSenzaModello(testo, spiega = null, configAssente = false) {
