@@ -21,7 +21,7 @@ const TETTO_LANCI = 60;
 const USO = `Uso: npm run android:prepara [-- --aggiorna-verifica]
      npm run android:test | android:costruisci | android:prova-telefono [-- <opzioni di Gradle>]`;
 
-// L'ultima versione con sdkmanager in Java: dalla 22 è un programma nativo che scarica da altri indirizzi e manda dati d'uso.
+// Non oltre la 22: dalla 23 sdkmanager è un programma nativo, che scarica da altri indirizzi e manda dati d'uso.
 const STRUMENTI = {
   versione: '20.0',
   linux: ['commandlinetools-linux-14742923_latest.zip', '04453066b540409d975c676d781da1477479dde3761310f1a7eb92a1dfb15af7'],
