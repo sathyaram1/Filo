@@ -1,6 +1,6 @@
 // #1582: una chiamata servita con la chiave del fornitore che l'owner ha dato a OpenRouter (BYOK) costa la commissione
 // del router più quello che il fornitore fa pagare a parte; è quel totale che il tetto della chiave personale conta, e
-// quindi quello che la riga del registro d'uso deve dire. Senza il segno BYOK il costo resta quello del router.
+// quindi quello che la spesa del mese deve dire. Senza il segno BYOK il costo resta quello del router.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
