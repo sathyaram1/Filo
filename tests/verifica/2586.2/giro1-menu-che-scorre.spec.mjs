@@ -76,7 +76,7 @@ test('un nome di sessanta caratteri battuto in un campo del menu non lo chiude',
   await expect(page.locator('#nomeCat')).toHaveValue(nome);
 });
 
-test('il menu a icone di oggi: la rotella sopra non lo chiude in una finestra bassa, la pagina che scorre sì', async ({ app, openTab }) => {
+test('il menu a icone di oggi in una finestra bassa: la pagina che scorre lo chiude, e riaperto funziona',async ({ app, openTab }) => {
   const page = await conSchede(openTab);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).setContentSize(1000, 420));
   await fotogrammi(page, 400);
