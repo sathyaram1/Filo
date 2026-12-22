@@ -548,7 +548,7 @@
   }
 
   global.SN_TRATTO_VIVO = {
-    MAX_RIGHE_EVENTI, MAX_SITI, MAX_TITOLI, sezioniUtente, datiDellUtente, INGRESSI_CON_DATI, parteUtente, confronta, rendiCambiate, turniDi, eventiPerMessaggi,
+    MAX_RIGHE_EVENTI, MAX_SITI, MAX_TITOLI, sezioniUtente, datiDellUtente, INGRESSI_CON_DATI, parteUtente, confronta, rendiCambiate, turniDi, inizioEventi, eventiPerMessaggi,
     rendiEventi, rendiPagine, rigaDi, daFuoriDi, rileggi, RILETTO_MAX_CARATTERI, preambolo, righeMemoria, unisciDaFuori,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
