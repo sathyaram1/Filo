@@ -180,8 +180,8 @@ module.exports = function register(on, ctx) {
   const chiaveRifiutata = (k) => (provaDiChiave.getStore() ? null : Ingresso.chiaveRifiutata(String(k || '').trim()));
 
   // L'ultimo rifiuto della chiave propria: { at, status, detail, usedCredits }.
-  // Lo legge la pagina Crediti (readState); si cancella quando la chiave
-  // cambia. `usedCredits`: da quando la chiave è rifiutata, un ripiego ha
+  // Lo legge la pagina dell'uso (readState); si cancella quando la chiave
+  // cambia. `haRisposto`: da quando la chiave è rifiutata, un ripiego ha
   // risposto almeno una volta (un ripiego caduto non ha speso niente).
   const REFUSAL_KEY = 'walletOwnKeyRefusal';
   async function noteOwnKeyRefusal({ status, detail, served = true } = {}) {
