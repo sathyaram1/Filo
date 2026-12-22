@@ -521,8 +521,7 @@ module.exports = function register(on, ctx) {
     chiama: (name, data) => callable(name, data),
     redeemedAt: () => { try { return (walletStore.load() || {}).redeemedAt || null; } catch (_) { return null; } },
     // Lo pseudonimo di questa installazione, letto dal deposito locale (niente
-    // rete): lo scrive chi manda un feedback, così il server sa a chi
-    // accreditare il premio (#652). Vuoto se non c'è un portafoglio.
+    // rete): lo scrive chi manda un feedback (#652). Vuoto senza un posto.
     pseudonym: () => { try { return walletStore.pseudonym() || ''; } catch (_) { return ''; } },
     // L'invito che arriva da fuori (#651): main.js porta dentro il
     // collegamento filo://invito/<codice>, l'avvio l'invito in attesa.
