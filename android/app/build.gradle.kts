@@ -60,7 +60,7 @@ val scaldaCache = tasks.register("scaldaCache") {
 providers.gradleProperty("aapt2PerOgniSistema").orNull?.let { versione ->
     val aapt2 = configurations.create("aapt2PerOgniSistema") { isCanBeConsumed = false }
     scaldaCache.configure { inputs.files(aapt2) }
-    dependencies {listOf("linux", "windows", "osx").forEach { add("aapt2PerOgniSistema", "com.android.tools.build:aapt2:$versione:$it@jar") } }
+    dependencies { listOf("linux", "windows", "osx").forEach { add("aapt2PerOgniSistema", "com.android.tools.build:aapt2:$versione:$it@jar") } }
 }
 
 dependencies {
