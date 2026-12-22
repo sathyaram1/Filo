@@ -87,7 +87,7 @@ async function finoARiuscire(nome, prova) {
       throw new Fermo(`${nome}: ${n} tentativi, e la rete rifiuta ancora. ${manca.length ? `Mancano: ${manca.join(', ')}.` : coda(r.uscita, 15)}\nCiò che è arrivato resta: rilancia npm run android:prepara fra qualche minuto.`);
     }
     const attesa = pausaPrimaDi(n);
-    console.log(`  ${nome}, lancio ${n}: la rete ha rifiutato dopo ${secondi(inizio)} (${manca.length || 'non so quanti'} file mancanti), riprovo fra ${attesa / 1000} s`);
+    console.log(`  ${nome}, lancio ${n}: la rete ha rifiutato dopo ${secondi(inizio)} (${manca.length ? `${manca.length} mancanti in vista` : 'non dice cosa'}), riprovo fra ${attesa / 1000} s`);
     await pausa(attesa);
   }
 }
