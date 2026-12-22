@@ -221,9 +221,10 @@ test('chiuse senza modifiche: il riquadro lo dice, e da sole il congedo non fest
 
 // #3239 — quali segnalazioni erano già state annunciate stava nello stato dei crediti: chi aggiorna non deve
 // rivedersele annunciare, e di quello stato sul disco non resta niente.
-test('chi aggiorna da una versione coi crediti non si rivede annunciare le segnalazioni di prima', async ({ userDataDir }) => {
+test('chi aggiorna da una versione coi crediti non si rivede annunciare le segnalazioni di prima', async () => {
   const adesso = new Date().toISOString();
-  writeFileSync(join(userDataDir, 'storage.json'), JSON.stringify({
+  const userData = cartellaTemporanea('filo-3239-');
+  writeFileSync(join(userData,'storage.json'), JSON.stringify({
     sn_feedback_client_id: CLIENT_ID,
     credits: { balance: 940, rewardedFeedback: { fbVecchia: true }, rewards: [{ kind: 'feedback_sent' }] },
     walletUsageQueue: [{ pseudonym: 'abcd', costUsd: 0.001 }],
