@@ -14,8 +14,7 @@ for (const m of ['constants', 'i18n', 'modelUsage', 'modelChainEditor', 'contenu
   require(join(ROOT, 'src', 'shared', `${m}.js`));
 }
 const S = globalThis.SN_STIMA_COSTO;
-const W = globalThis.SN_WALLET;
-const P = globalThis.SN_PREF;
+const P= globalThis.SN_PREF;
 const { ACTIONS: A } = globalThis.SN_CONST;
 
 // Come li manda `/api/v1/models`: dollari per token, in stringhe.
