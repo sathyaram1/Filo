@@ -5,7 +5,6 @@ const Cookies = require('../services/cookies');
 const Sito = require('../../shared/stessoSito');
 const ProxyTab = require('../services/proxyTab');
 const { registerFiloProtocolForSession } = require('../protocol');
-const Sessioni = require('../services/sessioni');
 
 class ProxySchede {
 
