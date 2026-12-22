@@ -264,6 +264,118 @@ test('una casella di risposta che si apre col suo tasto ritrova il suo testo qua
   expect(await risposta(page, 0).inputValue()).toBe('');
 });
 
+// #3377 — la casella di risposta è spesso una sola in tutta la pagina: nasce al clic su «Rispondi», o è quella dei
+// commenti che si sposta sotto il messaggio. Il suo nome non dice a chi si rispondeva.
+const MESSAGGI = [['Anna', 'Ci vediamo alle otto davanti al cinema?'], ['Bruno', 'Io arrivo un po\' dopo, ho una riunione lunga'], ['Carla', 'Porto io il dolce, va bene?']];
+const UNA_CASELLA = ({ generale = false, sposta = false } = {}) => `<!doctype html><html><head><title>Discussione</title></head>
+<body style="margin:0;padding:24px;font-family:sans-serif"><h1>Uscita di sabato sera con tutto il gruppo del corso</h1>
+  <div id="fondo">${generale || sposta ? '<div class="box"><textarea name="risposta" class="generale" style="width:420px;height:60px"></textarea></div>' : ''}</div>
+  ${MESSAGGI.map(([chi, cosa]) => `<article style="margin-bottom:16px"><p><b>${chi}</b> · <span class="ora">adesso</span></p><p>${cosa}</p><button class="rispondi">Rispondi</button></article>`).join('')}
+  <script>
+    for (const o of document.querySelectorAll('.ora')) o.textContent = localStorage.ora || 'adesso';
+    for (const b of document.querySelectorAll('.rispondi')) b.addEventListener('click', () => {
+      let box = document.querySelector(${sposta} ? '.box' : 'article .box');
+      if (!${sposta}) {
+        if (box) box.remove();
+        box = document.createElement('div'); box.className = 'box';
+        box.innerHTML = '<textarea name="risposta" style="width:420px;height:60px"></textarea><button class="annulla">Annulla</button>';
+        box.lastChild.addEventListener('click', () => box.remove());
+      }
+      b.after(box); box.querySelector('textarea').focus();
+    });
+  </script>
+</body></html>`;
+
+async function ricarica(page) {
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
+  await page.waitForTimeout(1000);
+}
+
+for (const [nome, opz] of [['creata al clic', {}], ['creata al clic, con un commento generale dallo stesso nome', { generale: true }], ['unica, che si sposta sotto il messaggio', { sposta: true }]]) {
+  test(`la risposta scritta a Carla non finisce altrove: casella ${nome}`, async ({ app, openTab, testServer }) => {
+    const page = await testServer.openReady(openTab, UNA_CASELLA(opz));
+    await page.locator('.rispondi').nth(2).click();
+    await page.keyboard.type('Certo, porta pure la torta!');
+    await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+    await ricarica(page);
+    if (opz.generale || opz.sposta) expect(await page.locator('.generale').inputValue(), 'il commento generale resta vuoto').toBe('');
+    await page.locator('.rispondi').nth(0).click();
+    await page.waitForTimeout(800);
+    expect(await risposta(page, 0).inputValue(), 'la casella di Anna resta vuota').toBe('');
+    await page.locator('.rispondi').nth(2).click();
+    await expect.poll(() => risposta(page, 2).inputValue(), { timeout: 4000 }).toBe('Certo, porta pure la torta!');
+  });
+}
+
+test('con le caselle numerate in ordine, un messaggio nuovo in cima non porta la risposta a un\'altra persona', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<!doctype html><body style="padding:24px;font-family:sans-serif"><script>
+    const m = ${JSON.stringify(MESSAGGI)};
+    if (localStorage.nuovo) m.unshift(['Dario', 'Ho trovato un ristorante aperto fino a mezzanotte in centro']);
+    m.forEach(([chi, cosa], i) => document.write('<article><p><b>' + chi + '</b></p><p>' + cosa + '</p><textarea id="risposta-' + i + '" style="width:420px;height:60px"></textarea></article>'));
+  </script></body>`);
+  await risposta(page, 1).click();
+  await page.keyboard.type('Ti teniamo il posto');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+  await page.evaluate(() => { localStorage.nuovo = '1'; });
+  await ricarica(page);
+  for (const i of [0, 1, 3]) expect(await risposta(page, i).inputValue()).toBe('');
+});
+
+test('in una chat con una casella sola il testo torna anche se intanto sono arrivati messaggi nuovi', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<!doctype html><body style="padding:24px;font-family:sans-serif"><p id="ultimo"></p>
+    <textarea name="messaggio" style="width:420px;height:60px"></textarea>
+    <script>document.getElementById('ultimo').textContent = localStorage.ultimo || 'Buonasera, come posso aiutarla con il suo ordine di ieri?';</script></body>`);
+  await page.locator('textarea').click();
+  await page.keyboard.type('Il pacco è arrivato rotto');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+  await page.evaluate(() => { localStorage.ultimo = 'È ancora lì? Fra cinque minuti questa conversazione si chiude'; });
+  await page.reload();
+  await expect.poll(() => page.locator('textarea').inputValue(), { timeout: 8000 }).toBe('Il pacco è arrivato rotto');
+});
+
+test('chiusa e riscritta la stessa risposta, alla ricarica torna l\'ultima', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, UNA_CASELLA());
+  await page.locator('.rispondi').nth(2).click();
+  await page.keyboard.type('prima bozza');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+  await page.locator('.annulla').click();
+  await page.evaluate(() => { localStorage.ora = 'un minuto fa'; for (const o of document.querySelectorAll('.ora')) o.textContent = localStorage.ora; });
+  await page.waitForTimeout(2500);
+  await page.locator('.rispondi').nth(2).click();
+  await page.keyboard.type('seconda bozza');
+  await page.waitForTimeout(1500);
+  await ricarica(page);
+  await page.locator('.rispondi').nth(2).click();
+  await expect.poll(() => risposta(page, 2).inputValue(), { timeout: 4000 }).toBe('seconda bozza');
+});
+
+for (const come of ['tolto dall\'elenco', 'cancellato con tutti gli altri']) {
+  test(`un testo ${come} non torna quando si apre la sua casella nella pagina già aperta`, async ({ app, openTab, testServer }) => {
+    const page = await testServer.openReady(openTab, DISCUSSIONE(true));
+    await page.locator('.rispondi').nth(1).click();
+    await page.keyboard.type('Ti teniamo il posto');
+    await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+    await ricarica(page);
+
+    const pref = await openTab('filo://preferences/preferences.html');
+    await expect(pref.locator('#testoCampiStato')).toHaveText('Un campo in una pagina');
+    if (come.startsWith('tolto')) {
+      await pref.locator('#testoCampiStato').click();
+      await pref.locator('.tc-togli').click();
+    } else {
+      await pref.locator('#testoCampiCancella').click();
+      await clickConfirm(pref, 'ok');
+    }
+    await expect.poll(() => quanti(app)).toBe(0);
+
+    await page.bringToFront();
+    await page.locator('.rispondi').nth(1).click();
+    await page.waitForTimeout(1200);
+    expect(await risposta(page, 1).inputValue()).toBe('');
+  });
+}
+
 test('una casella minuscola o invisibile, come quelle con cui gli editor ricevono i tasti, non si conserva né si riempie', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, `<!doctype html><body style="padding:24px">
     <textarea name="nota" id="nota" style="width:300px;height:60px"></textarea>
