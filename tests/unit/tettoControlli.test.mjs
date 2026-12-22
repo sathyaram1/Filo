@@ -152,6 +152,9 @@ test('con i controlli di logica già rossi il lancio fermato al tetto esce rosso
   assert.match(fine.testo, /Sistema e rilancia/);
   assert.match(fine.testo, /restavano ancora 3 spec/);
   assert.doesNotMatch(fine.testo, /a metà|Rilancia lo stesso comando|senza cambiare il ramo|Non è un guasto/);
+  const android = uscitaAlTetto({ minuti: 100, rimasti: ['tests/a'], androidRosso: true });
+  assert.equal(android.codice, 1, 'le prove Android rosse fermano come gli unit');
+  assert.match(android.testo, /^✗ Prove Android rosse/);
 });
 
 test('finish:check passa il tetto a ogni lancio di spec ed esce a metà prima delle prove importanti', () => {
