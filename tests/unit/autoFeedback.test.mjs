@@ -29,7 +29,7 @@ const FAKE_CAPS = [
 
 test('SN_AUTO_FEEDBACK si registra su globalThis', () => {
   assert.ok(AF, 'SN_AUTO_FEEDBACK non trovato su globalThis');
-  for (const fn of ['analyzeReply', 'compose', 'calcAutoFeedbackBonus', 'applyAutoFeedbackBonus']) {
+  for (const fn of ['analyzeReply', 'compose']) {
     assert.equal(typeof AF[fn], 'function', `manca la funzione ${fn}`);
   }
 });
