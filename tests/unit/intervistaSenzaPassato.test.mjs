@@ -85,7 +85,7 @@ test('l’intervista rifatta non ha davanti né le altre chat né le cose succes
   const due = await componi(ONB, 'dammi del tu', true);
   assert.deepEqual(due.visti.map((m) => m.text), ['Ciao, sono Filo.', 'mi chiamo luca, uso il pc per lavoro', 'Piacere Luca.']);
   assert.doesNotMatch(testo([due.messaggi, due.domanda()]), PASSATO);
-  assert.match(testo(due.domanda()), /Orario dei treni/);
+  assert.match(testo(due.domanda()), /treni\.example/);
 });
 
 test('le altre chat restano com’erano: stesso tratto, stessa fotografia, e l’intervista fra i loro messaggi', async () => {
