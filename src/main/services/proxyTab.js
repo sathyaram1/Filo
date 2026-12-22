@@ -268,7 +268,9 @@ function indirizzoPerProgramma(proxyRules, auth = null) {
   return `${schema}://${chi}${u.host}`;
 }
 
+// La regola unica di un paese valido, anche per quello scritto sulla riga di uno scaricamento (downloads.js).
 const paeseDi = (p) => (p && normalizeCountry(p.country) ? { country: normalizeCountry(p.country), tier: normalizeTier(p.tier) } : null);
+const stessoPaese = (a, b) => !!a && !!b && a.country === b.country && a.tier === b.tier;
 
 // Il paese da cui esce una sessione proxata ancora viva, o null.
 function paeseDellaSessione(ses) {
