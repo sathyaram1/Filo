@@ -84,7 +84,7 @@ function bollaUtente(c) {
   composizioni.set(userBubble, c);
   return userBubble;
 }
-// Un messaggio riletto dal filo: i file stanno nel testo come righe «File: …» in coda, le foto ancora in memoria a parte.
+// Un messaggio riletto dal filo: i file stanno in coda al testo (SN_RIFERIMENTI_CHAT.separaFile), le foto ancora in memoria a parte.
 function composizioneDalFilo(m, foto) {
   const letto = self.SN_RIFERIMENTI_CHAT.separaFile(m.text, foto.length);
   const file = letto.file.map((p) => ({ percorso: p, nome: nomeDaPercorso(p) }));
