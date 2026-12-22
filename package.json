@@ -185,7 +185,9 @@
       "category": "Network",
       "description": "Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.",
       "desktop": {
-        "StartupWMClass": "Filo"
+        "entry": {
+          "StartupWMClass": "Filo"
+        }
       },
       "publish": [
         {
