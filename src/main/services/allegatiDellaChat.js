@@ -61,7 +61,7 @@ async function voci(action, chatId) {
   const { voci: scelte, scartati } = AS().scegli(action, inv, CF.schermataDi(chatId));
   const pronte = [];
   for (const v of scelte) pronte.push(v.tipo === 'file' ? await leggiFile(v) : v);
-  return { voci: pronte, scartati };
+  return { voci: AS().senzaDoppioni(pronte), scartati };
 }
 
 // Per il riquadro di conferma: le anteprime, i limiti e quello che Filo ha indicato ma non c'è.
