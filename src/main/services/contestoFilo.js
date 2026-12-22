@@ -129,6 +129,34 @@ function ricordaGiro(chat, ts, { messaggi, testo, reasoningDetails, azioni, segu
   while (giri.size > MAX_ESITI) giri.delete(giri.keys().next().value);
 }
 
+// Le righe di memoria cancellate per sempre (#3267), solo in memoria: le copie da ripulire vivono quanto Filo aperto, e il
+// turno in corso o la storia di una scheda possono riportarle dopo la cancellazione. `componi` le toglie a ogni richiesta.
+const righeCancellate = new Set();
+const rigaPulita = (r) => String(r == null ? '' : r).replace(/^\s*[-•*]\s+/, '').trim();
+function dimenticaRicordi(righe) {
+  const testi = (Array.isArray(righe) ? righe : []).map(rigaPulita).filter(Boolean);
+  if (!testi.length) return;
+  for (const t of testi) righeCancellate.add(t);
+  const CA = globalThis.SN_CHAT_ARCHIVE;
+  // Subito, e non alla prossima richiesta della chat: la compattazione da ferma legge fotografia e preamboli da qui.
+  for (const f of Object.values(fotografie)) if (f) f.testo = CA.redigiMemoria(f.testo, testi);
+  for (const [k, memo] of preamboli) {
+    if (memo.stato) memo.stato.testo = CA.redigiMemoria(memo.stato.testo, testi);
+    const e = memo.eventi;
+    if (!e || !Array.isArray(e.lista)) continue;
+    const lista = e.lista.map((ev) => CA.senzaRicordi(ev, testi));
+    if (lista.some((ev, i) => ev !== e.lista[i])) memo.eventi = { ...e, ...TV().rendiEventi(lista, { rif: k.slice(k.indexOf('|') + 1) }), lista };
+  }
+}
+// Una riga che l'utente ha fatto ricordare di nuovo è memoria viva: non si toglie più.
+async function ricordiCancellati() {
+  if (!righeCancellate.size) return [];
+  let mem = {};
+  try { mem = (await globalThis.SN_FILO_MEMORY.getMemory()) || {}; } catch (_) {}
+  const vive = new Set(Object.values(mem).filter((v) => typeof v === 'string').flatMap((v) => v.split(/\r?\n/).map(rigaPulita)));
+  return [...righeCancellate].filter((r) => !vive.has(r));
+}
+
 // Quello che la coda della scheda ha mandato dopo un messaggio del tratto (una risposta interrotta o fermata): torna dopo
 // di lui finché lui è nel tratto, o il messaggio dopo lo toglierebbe e la richiesta si riscriverebbe da lì (#1562.1).
 const code = new Map();
