@@ -539,40 +539,39 @@ function vecchiaENuova(testo) {
 // codice, la voce di una tabella di requisiti, un passo di più parole sotto il titolo dei passi (la regola del pavimento).
 function soloForma(testo, valore) {
   if (!valore || !/[\p{L}]/u.test(valore)) return false;
-  const righe = testo.split('\n');
-  const conto = (re) => [...testo.matchAll(re)].length;
   const forma = new RegExp(`(?<![\\p{L}\\p{N}_$])${esc(valore)}(?![\\p{L}\\p{N}_$])`, 'giu');
-  const tutti = conto(forma);
-  if (!tutti) return false;
-  let altro = 0;
-  for (const [i, riga] of righe.entries()) {
-    const qui = [...riga.matchAll(forma)];
-    if (!qui.length) continue;
-    // Nel codice il valore è fra virgolette: un nome nudo è una variabile, una proprietà o una parola chiave.
-    if (RIGA_DI_CODICE.test(riga) && UN_IDENTIFICATORE(valore)) {
-      if (diceLaPassword(riga, valore)) return false;
-      altro += qui.filter((m) => !/['"`]/.test(riga[m.index - 1] || '')).length;
-      continue;
-    }
-    // «placeholder="Password"»: l'attributo di una pagina col nome della password come testo.
-    if (UN_NOME.test((/^[\p{L}-]+=["'](?:\p{L}+-)?(\p{L}+)$/u.exec(valore) || [])[1] || '')) { altro += qui.length; continue; }
-    // «| Password: maiuscole | sì |»: la regola del pavimento, una sola per i due.
-    if (PAV().requisitoDiTabella(riga, valore)) { altro += qui.length; continue; }
-    // «sul post-it»: parole col trattino dopo un luogo, che la forma scambia per una password coi segni.
-    if (/^\p{L}+(?:-\p{L}+)+$/u.test(valore)) {
-      const luogo = qui.filter((m) => LUOGO.test((/(\p{L}+)\s+(?:(?:il|lo|la|un|uno|una|the|a|my)\s+)?$/iu.exec(riga.slice(0, m.index)) || [])[1] || '')).length;
-      if (luogo) { altro += luogo; continue; }
-    }
-    if (VOCE_VECCHIA_O_NUOVA.test(riga)) continue;
-    // Un passo di più parole sotto «Cambia la password:», «Password dimenticata:»: una password non ha spazi senza virgolette.
-    const voce = /^\s*(?:[-*•]|\d+[.)])\s+(.+?)\s*$/u.exec(riga);
-    if (voce && /\s/.test(voce[1]) && /^[\p{L}\s'’]+$/u.test(voce[1]) && voce[1].toLowerCase().includes(valore.toLowerCase())) {
-      let j = i - 1;
-      while (j >= 0 && (!righe[j].trim() || /^\s*(?:[-*•]|\d+[.)])\s/u.test(righe[j]))) j--;
-      if (j >= 0 && PAV().titoloDeiPassi(righe[j])) { altro += qui.length; continue; }
-    }
+  let letto = -1;
+  // La prima riga dove è il valore basta: un testo con mille password non si rilegge intero per ognuna.
+  for (const m of testo.matchAll(forma)) {
+    if (m.index < letto) continue;
+    const da = m.index ? testo.lastIndexOf('\n', m.index - 1) + 1 : 0;
+    const a = testo.indexOf('\n', m.index);
+    letto = a < 0 ? testo.length : a;
+    const riga = testo.slice(da, letto);
+    if (!soloFormaQui(riga, valore, [...riga.matchAll(forma)], () => testo.slice(0, da).split('\n').slice(0, -1))) return false;
   }
-  return altro === tutti;
+  return letto >= 0;
+}
+function soloFormaQui(riga, valore, qui, righePrima) {
+  // Nel codice il valore è fra virgolette: un nome nudo è una variabile, una proprietà o una parola chiave.
+  if (RIGA_DI_CODICE.test(riga) && UN_IDENTIFICATORE(valore)) {
+    return !diceLaPassword(riga, valore) && qui.every((m) => !/['"`]/.test(riga[m.index - 1] || ''));
+  }
+  // «placeholder="Password"»: l'attributo di una pagina col nome della password come testo.
+  if (UN_NOME.test((/^[\p{L}-]+=["'](?:\p{L}+-)?(\p{L}+)$/u.exec(valore) || [])[1] || '')) return true;
+  // «| Password: maiuscole | sì |»: la regola del pavimento, una sola per i due.
+  if (PAV().requisitoDiTabella(riga, valore)) return true;
+  // «sul post-it»: parole col trattino dopo un luogo, che la forma scambia per una password coi segni.
+  if (/^\p{L}+(?:-\p{L}+)+$/u.test(valore)
+    && qui.every((m) => LUOGO.test((/(\p{L}+)\s+(?:(?:il|lo|la|un|uno|una|the|a|my)\s+)?$/iu.exec(riga.slice(0, m.index)) || [])[1] || ''))) return true;
+  if (VOCE_VECCHIA_O_NUOVA.test(riga)) return false;
+  // Un passo di più parole sotto «Cambia la password:», «Password dimenticata:»: una password non ha spazi senza virgolette.
+  const voce = /^\s*(?:[-*•]|\d+[.)])\s+(.+?)\s*$/u.exec(riga);
+  if (!voce || !/\s/.test(voce[1]) || !/^[\p{L}\s'’]+$/u.test(voce[1]) || !voce[1].toLowerCase().includes(valore.toLowerCase())) return false;
+  const righe = righePrima();
+  let j = righe.length - 1;
+  while (j >= 0 && (!righe[j].trim() || /^\s*(?:[-*•]|\d+[.)])\s/u.test(righe[j]))) j--;
+  return j >= 0 && !!PAV().titoloDeiPassi(righe[j]);
 }
 
 // Un numero di carta si scrive anche a gruppi («4111 1111 …»): fra una cifra e l'altra può stare uno spazio o un trattino;
