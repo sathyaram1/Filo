@@ -2582,7 +2582,7 @@
       if (isAdmin && rows.length > 0) {
         try {
           const r = await sendToMain({ type: 'feedback_decrypt_fields', list: rows });
-          if (r && r.ok && Array.isArray(r.list)) rows = r.list;
+          if (r && r.ok && Array.isArray(r.list)) { rows = r.list; decifrato = true; }
         } catch (_) { /* come al caricamento: valori cifrati piuttosto che niente */ }
       }
       const pieno = rows[0];
