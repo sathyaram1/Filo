@@ -989,8 +989,8 @@
       border-left-width: 3px;
       background: transparent;
       transition: background calc(0.1s * var(--sn-motion, 1));
-      /* Migliaia di righe: quelle fuori vista non si impaginano (#3413); l'altezza è quella di una riga sola. */
-      content-visibility: auto; contain-intrinsic-height: auto 38px;
+      /* Migliaia di righe: quelle fuori vista non si impaginano (#3413); l'altezza è quella del testo di una riga sola. */
+      content-visibility: auto; contain-intrinsic-height: auto 18px;
     }
     /* Le etichette vanno a capo invece di uscire dalla scheda: «fusione ferma» e «locale»
        insieme non ci stanno, e tagliate a metà parola non dicono più niente. */
