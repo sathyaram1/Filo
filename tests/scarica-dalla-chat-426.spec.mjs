@@ -266,6 +266,108 @@ for (const [caso, percorso, extra] of [['a un .txt che il browser mostra', '/exp
   });
 }
 
+// #1829 giro 3 — il pulsante si preme nella pagina chiesta, mai in un'altra dello stesso sito: arriverebbe il mazzo sbagliato.
+test('in chat, con un mazzo aperto e l\'esportazione di un altro: il file sbagliato non arriva, e aperto quello giusto sì', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  const s = await sito();
+  const chiesto = `${s.base}/mazzi/corto`;
+  try {
+    const a = await openTab(`${s.base}/mazzi/A`);
+    await expect(a.locator('#csv')).toBeVisible({ timeout: 15000 });
+    const scarica = (id) => ({ toolCalls: [{ id, name: 'SCARICA_FILE', arguments: JSON.stringify({ url: chiesto, pulsante: 'Esporta CSV' }) }] });
+    await modelloFinto(app, [
+      scarica('d1'),
+      { toolCalls: [{ id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: chiesto, background: true }) }] },
+      { ...scarica('d2'), ritardoMs: 2500 },
+      { text: 'Eccolo.' },
+    ]);
+    const page = await home(app);
+    await chiedi(page, `scaricami l'export csv del mazzo ${chiesto}`);
+    await expect(page.locator('.dash-bubble', { hasText: 'Eccolo.' })).toBeVisible({ timeout: 45000 });
+    expect(await consegnato(app)).toContain('si preme solo nella pagina aperta');
+    // La scheda aperta dall'indirizzo corto sta su quello intero: è comunque la pagina chiesta.
+    await expect.poll(async () => (await voci(shell)).filter((v) => v.state === 'completed').map((v) => v.filename), { timeout: 15000 })
+      .toEqual(['Mazzo corto-nome-intero.csv']);
+  } finally {
+    await ripristina(app);
+    await s.chiudi();
+  }
+});
+
+for (const [caso, percorso] of [['non trovato', '/export/sparito.csv'], ['link scaduto', '/export/scaduto.csv']]) {
+  test(`in chat, un file che il sito rifiuta (${caso}) non è uno scaricamento partito: il modello lo sa`, async ({ app, shell }) => {
+    test.setTimeout(90_000);
+    const s = await sito();
+    const url = `${s.base}${percorso}`;
+    try {
+      await modelloFinto(app, [
+        { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url }) }] },
+        { text: 'Il sito non dà il file.' },
+      ]);
+      const page = await home(app);
+      const t0 = Date.now();
+      await chiedi(page, `scaricami ${url}`);
+      await expect(page.locator('.dash-bubble', { hasText: 'Il sito non dà il file.' })).toBeVisible({ timeout: 30000 });
+      console.log(`[misura] dal rifiuto del sito alla risposta: ${Date.now() - t0} ms`);
+      const detto = await consegnato(app);
+      expect(detto).toContain('il sito non ha dato il file');
+      expect(detto).not.toContain('Scaricamento partito');
+      expect(((await voci(shell)).find((v) => v.url === url) || {}).state).not.toBe('completed');
+    } finally {
+      await ripristina(app);
+      await s.chiudi();
+    }
+  });
+}
+
+// Un testo letto in una pagina non deve poter mandare un modulo: «Salva» da solo non è uno scaricamento.
+test('in chat, il pulsante «Salva» di una pagina non si preme', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const s = await sito();
+  const url = `${s.base}/mazzi/A`;
+  try {
+    const scheda = await openTab(url);
+    await expect(scheda.locator('#csv')).toBeVisible({ timeout: 15000 });
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Salva' }) }] },
+      { text: 'Non c\'è.' },
+    ]);
+    const page = await home(app);
+    await chiedi(page, 'scaricami il mazzo che ho aperto');
+    await expect.poll(() => consegnato(app), { timeout: 30000 }).toContain('non c\'è un pulsante con quella scritta');
+    expect(await scheda.evaluate(() => window.salvato === true)).toBe(false);
+  } finally {
+    await ripristina(app);
+    await s.chiudi();
+  }
+});
+
+// Il perimetro delle uscite (#533): non dichiarato prima della lettura, lo scaricamento chiede il sì dicendo cosa fa.
+test('in chat, dopo una pagina letta senza dichiararlo, il riquadro parla di scaricare un file e il sì lo fa arrivare', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  const s = await sito();
+  const url = `${s.base}/mazzi/A`;
+  try {
+    const scheda = await openTab(url);
+    await expect(scheda.locator('#csv')).toBeVisible({ timeout: 15000 });
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'l1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url }) }] },
+      { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Esporta CSV' }) }] },
+      { text: 'Fatto.' },
+    ]);
+    const page = await home(app);
+    await chiedi(page, `scaricami l'esportazione csv del mazzo che ho aperto (${url})`);
+    await page.locator('.dash-action-btn-primary').first().click({ timeout: 30_000 });
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+    expect((await confirmText(page)).split('Te lo chiedo perché')[1] || '').toContain('scaricare file');
+    await clickConfirm(page, 'ok');
+    await expect.poll(async () => (await voci(shell)).filter((v) => v.filename === 'Mazzo A.csv' && v.state === 'completed').length, { timeout: 30_000 }).toBe(1);
+  } finally {
+    await ripristina(app);
+    await s.chiudi();
+  }
+});
+
 // L'indirizzo da scaricare è un'uscita come aprirlo: scritto a memoria dal modello dopo il testo di un sito, non parte.
 test('in chat, dopo una pagina letta, un indirizzo da scaricare che il modello si inventa non parte e torna al modello', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
