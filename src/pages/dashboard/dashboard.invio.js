@@ -178,7 +178,8 @@ async function runTurnAndContinue(args) {
   // Aggiorna live (potrebbe esserci un timer/sveglia appena creato).
   refreshLive().catch(() => {});
   // Le pagine che il turno ha aperto e i cambi fatti altrove entrano nel filo a schermo; i messaggi del turno ci sono già.
-  Coda.allinea().catch(() => {});
+  Coda.allinea({ mancanti: !!args.riaggancia }).catch(() => {});
+  if (riaggancioSospeso && !seguiti.length) riagganciaTurno().catch(() => {});
   // Un turno fermato, fallito o che ha chiuso l'accoglienza non manda da solo i seguiti: tornano nella casella.
   if (seguiti.length) {
     if (r?.ok && !r.stopped && !r.onboardingClosed) partiSeguito().catch(() => {});
