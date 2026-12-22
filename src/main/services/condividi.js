@@ -15,13 +15,17 @@ function riquadroDelSistema(url, win, { piattaforma = process.platform, ShareMen
   return false;
 }
 
-// `scrivi(url)` mette l'indirizzo negli appunti e dice se ci è riuscito. `avviso` è la chiave i18n da mostrare,
-// vuota quando si è aperto il riquadro: lì risponde il sistema.
-async function condividi(url, { win = null, scrivi, piattaforma, ShareMenu } = {}) {
-  if (riquadroDelSistema(url, win, { piattaforma, ShareMenu })) return { esito: 'riquadro', avviso: '' };
+// `scrivi(url)` mette l'indirizzo negli appunti e dice se ci è riuscito. `avviso` è la chiave i18n da mostrare.
+async function copia(url, { scrivi } = {}) {
   let ok = false;
   try { ok = !!(await scrivi(url)); } catch (_) { ok = false; }
   return ok ? { esito: 'appunti', avviso: AVVISO.appunti } : { esito: 'fallito', avviso: AVVISO.fallito };
 }
 
-module.exports = { condividi, riquadroDelSistema, AVVISO };
+// Aperto il riquadro, `avviso` è vuoto: lì risponde il sistema.
+async function condividi(url, { win = null, scrivi, piattaforma, ShareMenu } = {}) {
+  if (riquadroDelSistema(url, win, { piattaforma, ShareMenu })) return { esito: 'riquadro', avviso: '' };
+  return copia(url, { scrivi });
+}
+
+module.exports = { condividi, copia, riquadroDelSistema, AVVISO };
