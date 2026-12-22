@@ -391,6 +391,7 @@ async function riprendiSeguitiOrfani() {
     file: Array.isArray(c.file) ? c.file.filter((f) => f && typeof f.percorso === 'string') : [],
     percorsi: new Map(Array.isArray(c.percorsi) ? c.percorsi.filter((x) => Array.isArray(x) && x.length === 2) : []),
     incollato: !!c.incollato,
+    daModello: !!c.daModello,
     citata: c.citata || null,
   })));
 }
