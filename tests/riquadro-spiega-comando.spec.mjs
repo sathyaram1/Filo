@@ -48,7 +48,7 @@ test('la riga arriva dopo, nel suo posto: i bottoni non si muovono, e il modello
     await apri(page);
     const prima = await pointWhenConfirmAppears(page, 'cancel');
     const s = await confirmState(page);
-    expect(s.title).toBe('Eseguire «frobnicate-1908»?');
+    expect(s.title).toBe('Eseguire questo comando?');
     expect(s.fatti[0], 'il posto c\'è già, vuoto').toBe('');
     await fillConfirmWords(page);
     await expect.poll(async () => (await confirmState(page)).okDisabled, { message: 'nell\'attesa il riquadro si usa' }).toBe(false);
