@@ -62,8 +62,10 @@ test('r9 letta una pagina e guardata un\'altra, la striscia le dice tutte e due'
   test.setTimeout(90_000);
   const s = await sito();
   try {
-    const striscia = await strisciaDopo(app, [{ toolCalls: [chiamata('p', 'LEGGI_PAGINA', { url: 'https://example.com/mazzi' })] }, guarda(s.url)]);
-    expect(striscia, 'la prima').toContain('example.com');
+    const prima = s.url.replace('127.0.0.1', 'localhost');
+    const { toolCalls: [dichiara, ...poi] } = guarda(s.url);
+    const striscia = await strisciaDopo(app, [{ toolCalls: [dichiara, chiamata('p', 'LEGGI_PAGINA', { url: prima }), ...poi] }]);
+    expect(striscia, 'la prima').toContain('localhost');
     expect(striscia, 'la seconda, quella che dice di cancellare').toMatch(/127\.0\.0\.1/);
   } finally { s.chiudi(); }
 });
