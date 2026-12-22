@@ -303,7 +303,7 @@
   global.SN_TESTO_CAMPI = {
     GIORNI, GIORNI_DI_SERIE, VALORE_MAX, CAMPI_PER_PAGINA, TOTALE_MAX, TIPI, CONTESTO_LETTERE, EDITOR, SITI_SENZA_EDITOR,
     opzioni, chiavePagina, firmaPulita, stessaFirma, contestoPulito, solaFra, abbina, pota, aggiorna, pesoTotale,
-    editorAmmesso, dopoIlSito,
+    editorAmmesso, dopoIlSito, gemelli, ritrova, stesseParole,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_TESTO_CAMPI;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
