@@ -1,5 +1,5 @@
 // I contatori del servizio (#1472): elenchi chiusi copiati dal codice, il documento che esce, gli agganci (cancello,
-// ripiego della chiave, avviso dei crediti, segnalazioni automatiche, coda dei feedback) e la spedizione col servizio vero,
+// ripiego della chiave, segnalazioni automatiche, coda dei feedback) e la spedizione col servizio vero,
 // su disco, orologio e rete finti. Una chiave, un codice d'invito o il messaggio del router passati a ogni misura non escono.
 
 import { test } from 'node:test';
