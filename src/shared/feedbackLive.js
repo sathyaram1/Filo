@@ -122,10 +122,8 @@
     const stessa = !!vecchio._updateTime && vecchio._updateTime === nuovo._updateTime;
     if (!nuovo._ridotta) delete fuso._ridotta;
     else if (stessa && !vecchio._ridotta) {
-      // La ricarica porta righe leggere (#3413): alla stessa versione il testo e il giudizio interi già in mano restano.
-      fuso.text = vecchio.text;
-      fuso.pipeline = vecchio.pipeline;
-      delete fuso._ridotta;
+      // La ricarica porta righe leggere (#3413): alla stessa versione l'intero già in mano resta.
+      global.SN_RIGHE_RIDOTTE.riporta(fuso, vecchio);
     }
     if (!vecchio._proiezione) {
       // Il documento c'è, ma sul server è cambiato: si mostra questo e si
