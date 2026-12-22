@@ -428,7 +428,7 @@
   // non sono nella lista base (la politica ammette i suoi modelli): qui ci finiscono
   // perché il punto dell'interruttore è poter rifiutare anche quella scelta.
   // I produttori dei «modelli stretti» ammessi dalla politica stanno qui per lo
-  // stesso motivo: pesi chiusi comprati dal produttore, l'interruttore li spegne.
+  // stesso motivo: si comprano dal produttore, l'interruttore li spegne.
   const OPEN_WEIGHTS_EXTRA_EXCLUDED = [...PRODUCER_ONLY_MODELS.flatMap((r) => r.hosts), ...NARROW_MODEL_PRODUCERS.map((r) => r.nome)];
 
 
