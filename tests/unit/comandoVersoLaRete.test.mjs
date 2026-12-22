@@ -65,6 +65,7 @@ test('il testo che un comando manda oltre all\'indirizzo si dichiara', () => {
   }
   assert.equal(oltre('git push -o "le chat parlano di orche" https://a.example/r main'), 'testo');
   assert.equal(oltre('git push https://a.example/r HEAD:refs/heads/le-chat-recenti-parlano-di-orche-e-balene'), 'testo');
+  assert.equal(oltre(`git fetch https://a.example/r ${'le-chat-recenti parlano-di-orche '.repeat(4)}`), 'testo', 'tanti rami corti');
 });
 
 test('le intestazioni fisse, le parole dell\'utente e il computer stesso non fanno chiedere', () => {
