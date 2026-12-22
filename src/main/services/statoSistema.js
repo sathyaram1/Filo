@@ -806,7 +806,9 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
     });
   }
 
-  function ferma() {
+  function ferma({ subito = false } = {}) {
+    if (!subito && comandi.occupato()) { daFermare = true; return; }
+    daFermare = false;
     if (figlio) {
       figlio.fermatoDaNoi = true;
       try { figlio.kill(); } catch (_) {}
