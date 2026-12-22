@@ -1690,7 +1690,7 @@
         const C = global.SN_CMD_CLASSIFY;
         if (C && cmd.trim() && C.classify(cmd, a && a._perimetro) === 1) return '';
         const testo = `${cmd}\n${cmd.replace(/[\^"'`]/g, '')}`;
-        return comandoEsce(testo) ? testo : '';
+        return comandoEsce(testo, a) ? testo : '';
       },
       fonte: (a, out) => {
         if (out.blocked) return null;
