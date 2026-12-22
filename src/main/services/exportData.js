@@ -550,7 +550,6 @@ const REGOLE_IMPORT = {
   DECK_CHATS: 'contenuto',
   CHAT_PURA: 'contenuto',
   COSTS: 'spesa',
-  CREDITS: 'stato',
   FEEDBACK_OUTBOX: 'stato',
   FEEDBACK_SYNC_AT: 'stato',
   PATHS_OUTBOX: 'stato',
