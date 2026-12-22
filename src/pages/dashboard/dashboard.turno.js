@@ -347,8 +347,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
   const r = await Promise.race([inviato, turno.fermata]);
   if (turno.fermato) {
     const chiusa = apriTurnoFermato({
-      pending, streamBubble, streamedText: unisci(rispostaPrima, testoDelGiro()),
-      grezzo: unisci(rispostaPrimaGrezza, testoGrezzoDelGiro()), azioni: azioniDelTurno,
+      pending, streamBubble, streamedText: inDiretta(rispostaPrima, testoDelGiro()),
+      grezzo: inDiretta(rispostaPrimaGrezza, testoGrezzoDelGiro()), azioni: azioniDelTurno,
     });
     turno.voce = chiusa.entry;
     const chiusura = inviato.then((rr) => { fineDiretta(rr); chiudiTurnoFermato(rr, chiusa, { pending, shown, chat: msg.chatId }); return rr; });
