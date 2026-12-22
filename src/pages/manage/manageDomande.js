@@ -1069,7 +1069,7 @@
     const ds = aperta ? aperta.ids.map(trova).filter(Boolean) : [];
     const fonti = ds.map((d) => principioUsato(d)).filter(Boolean).map((id) => { const f = trova(id); return f ? [id, f.principio, f.principioContestato] : [id]; });
     const firma = JSON.stringify([ds.map((d) => [d.id, d.stato, d.modificataIl, d.fiducia, d.fidabile, d.fidataDallOwner, d.motivoNonFidata, d.esito, d.titolo, d.illeggibile, d.smistamento,
-      d.principioContestato, ...(d.opzioni || []).map((o) => etichettaDi(o)), firmaLegami(d), lavoroFermo(d),
+      d.principioContestato, ...(d.opzioni || []).map((o) => etichettaDi(o)), firmaLegami(d), assorbiteDi(d), lavoroFermo(d),
       allegati.di(d.id).map((a) => a.url), allegati.caricando(d.id), originali.has(d.id)]), [...inCorso], [...avvisi], stato.lette, fonti,
       parolaSalvata()]);
     if (firma === firmaDettaglio) return;
