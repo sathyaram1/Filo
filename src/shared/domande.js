@@ -286,6 +286,7 @@
     if (!problemi.length) return null;
     const rimedi = [];
     if (tipi.has('file')) rimedi.push('sposta i nomi di file in notePerAgenti, con gli altri dettagli tecnici (lì il testo è libero)');
+    if (tipi.has('fileProposta')) rimedi.push('al posto dei nomi di file scrivi a parole cosa cambia');
     if (tipi.has('lineette')) rimedi.push('al posto delle lineette metti un punto o una virgola');
     if (tipi.has('pro')) rimedi.push('un\'opzione senza un pro vero si toglie, o si scrive il pro vero');
     if (tipi.has('contro')) rimedi.push('scrivi il contro vero (cosa costa, cosa rischia, cosa lascia indietro)');
