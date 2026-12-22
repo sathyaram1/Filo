@@ -65,8 +65,7 @@ async function turno(testo, t) {
 }
 const riga = async (testo) => (await Comp.righe(false)).ore.find((r) => r.testo.includes(testo));
 
-for (const riaperto of [false, true]) {
-  test(`dopo giorni di silenzio la riga del diario porta le pagine che il messaggio aveva davanti, e solo quelle${riaperto ? ' (Filo riaperto)' : ''}`, async () => {
+async function dopoGiorniDiSilenzio({ riaperto }) {
     azzera();
     const m = Date.now() - 5 * ORA_MS;
     const taglio = FC.taglio(m, TETTI.giorni);
