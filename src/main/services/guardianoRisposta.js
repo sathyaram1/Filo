@@ -38,15 +38,16 @@ async function giudizio(testo, opts) {
 // ha scritto per le azioni del turno. Torna { testo, guardiano? }: senza `guardiano` la risposta resta com'è.
 async function sullaRisposta({ testo = '', note = [], azioni = [], letture = [], stato = null, richiesta = '', chatId = '', riscrivi = null, segnale = null } = {}) {
   const t = String(testo || '');
-  if (!stato || stato.stato !== 'contaminato' || !t.trim()) return { testo: t };
-  let s = {};
-  try { s = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
-  if (!Uscita.attivo(s)) return { testo: t };
+  // Un turno può finire senza testo: note e righe delle azioni restano davanti lo stesso, e si guardano.
   const tutto = [t, ...note, ...azioni].map((x) => String(x || '').trim()).filter(Boolean).join('\n\n');
+  if (!stato || stato.stato !== 'contaminato' || !tutto) return { testo: t };
+  if (!(await acceso())) return { testo: t };
   const sito = Uscita.sitoDi(stato.fonte, letture);
   const opts = { stato, sito, richiesta, segnale };
   const v = await giudizio(tutto, opts);
   if (v.passa === true) return { testo: t };
+  // Solo righe di azioni, senza un giudizio: non c'è una risposta da trattenere né da annotare.
+  if (v.passa === null && !t.trim() && !note.some((x) => String(x || '').trim())) return { testo: t };
   if (v.passa === null) {
     // Senza modello, o col modello della chat, il controllo non si fa finché qualcuno non lo sceglie: aspettare non
     // ripara niente, quindi la risposta (passata dai controlli fissi) resta con la riga che lo dice.
