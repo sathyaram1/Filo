@@ -302,7 +302,7 @@ test('#2396 a parole: «cerca dispositivi nuovi» li elenca; abbinare dalla chat
   await expect.poll(() => app.evaluate(() => JSON.stringify(globalThis.__chatFinta_calls.at(-1) || '')), { timeout: 10_000 }).toContain('JBL Go 3');
   await ripristina(app);
 
-  // Abbinare chiede conferma (costo 3, che passa da un giudizio che qui non c'è): la porta della chat, chiamata direttamente.
+  // Abbinare è costo 3: chiede un clic (D-122). La porta della chat, chiamata direttamente.
   const azione = { type: 'BLUETOOTH', dispositivo: 'la jbl', abbina: true };
   const esegui = (opts) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a.azione, a.opts), { azione, opts });
   const chiesta = await esegui({});
