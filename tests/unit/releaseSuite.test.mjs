@@ -344,7 +344,7 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
 
     test('il testo: il link alla corsa, i commit entrati dopo l\'ultimo verde, la coda delle prove', () => {
       assert.match(allarme.corpo, /actions\/runs\/\$\{\{ github\.run_id \}\}/, 'chi prende il feedback deve arrivare alla corsa');
-      // Cosa dice con e senza un verde, e il taglio detto: tests/unit/ultimaSuiteVerde.test.mjs.
+      // Cosa dice con e senza un verde: ultimaSuiteVerde.test.mjs; il passo con un elenco lungo: avvisiElencoLungo.test.mjs.
       assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --commit-dopo/);
       assert.match(allarme.corpo, /GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/);
       assert.match(allarme.corpo, /il tetto non si alza/);
@@ -466,50 +466,6 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
         assert.match(r.testo, /Gia verdi su Windows sulla punta di main \(fe11111111\), da non correggere: tests\/unit\/a\.test\.mjs/);
         assert.match(r.testo, /location: 'D:.*b\.test\.mjs/);
       });
-
-      // #2402.1: oltre i 64 KB del tubo il taglio falliva e il passo usciva prima dell'allarme. Storia vera, `gh` finto.
-      describe('con un elenco più lungo del tubo', { skip: process.platform === 'win32' && '`avviso` gira su Linux, e qui `gh` è uno script bash' }, () => {
-        const N = 2500;
-        const storia = Array.from({ length: N }, (_, i) => {
-          const msg = `merge-gate: fusione numero ${i} ${'x'.repeat(40)}`;
-          return `commit refs/heads/main\ncommitter p <p@f> ${1700000000 + i} +0000\ndata ${msg.length}\n${msg}\n`;
-        }).join('\n');
-        const GH = [
-          '#!/usr/bin/env bash',
-          'case "$*" in',
-          '  *jobs*) echo \'{"jobs":[{"name":"unit-windows","conclusion":"success"}]}\' ;;',
-          '  *) echo "{\\"workflow_runs\\":[{\\"id\\":1,\\"conclusion\\":\\"success\\",\\"head_sha\\":\\"$(git rev-list --max-parents=0 HEAD)\\"}]}" ;;',
-          'esac',
-        ].join('\n');
-        const giraLungo = (passo, file = {}) => {
-          const corpo = passo.corpo.replace(/^( {8}run: \|)$/m, '$1\n          chmod +x bin/gh; git init -q -b main; git fast-import --quiet < storia.txt');
-          return gira({ corpo }, {
-            env: { GITHUB_REPOSITORY: 'o/r' },
-            file: { 'scripts/ultima-suite-verde.mjs': SCEGLI_JS, 'bin/gh': GH, 'storia.txt': storia, ...file },
-          });
-        };
-        const soloITagliati = (testo) => {
-          assert.equal((testo.match(/merge-gate: fusione numero/g) || []).length, 40);
-          assert.match(testo, new RegExp(`\\), ${N - 1}:\\n[0-9a-f]+ merge-gate: fusione numero ${N - 1} `), 'dal più nuovo');
-          assert.match(testo, new RegExp(`elenco tagliato: altri ${N - 1 - 40} commit`));
-        };
-
-        test('prove importanti: il feedback si apre, e dice quanti commit restano fuori', () => {
-          const r = giraLungo(allarme);
-          assert.equal(r.stato, 0, r.registro);
-          assert.equal(r.titolo, 'Prove importanti rosse su main: commit non pubblicabile');
-          soloITagliati(r.testo);
-        });
-
-        test('unit su Windows: il feedback si apre anche con migliaia di rossi', () => {
-          const rossi = Array.from({ length: 3000 }, (_, i) => `not ok ${i + 1} - prova ${i} ${'y'.repeat(40)}`).join('\n');
-          const r = giraLungo(allarmeUnit, { 'esiti-unit/unit.log': rossi });
-          assert.equal(r.stato, 0, r.registro);
-          assert.equal(r.titolo, 'Unit test rossi su Windows: commit non pubblicabile');
-          assert.match(r.testo, /Test rossi \(3000\):\n✖ /);
-          soloITagliati(r.testo);
-        });
-      });
     });
   });
 
@@ -606,24 +562,6 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
       'il registro si carica dopo gli unit e prima del passo che chiude rosso');
   });
 
-  // #2402.1: con tremila rossi il taglio col tubo falliva, e il registro diceva che non ce n'erano.
-  test('il passo che chiude rosso elenca i rossi anche a migliaia, e dice che mancano solo se mancano', { skip: !haBash && 'serve bash' }, () => {
-    const rossa = elenco.find((p) => /la corsa resta rossa/.test(p.nome));
-    const leggi = (rel) => readFileSync(resolve(ROOT, 'scripts', rel), 'utf8');
-    const gira = (registro) => eseguiPasso(`cd "$CARTELLA_PASSO"\n${scriptDelPasso(rossa.corpo)}`, {
-      env: { CARTELLA_PASSO: '{{dir}}', GITHUB_REF: 'refs/heads/main' },
-      file: { 'scripts/rossi-unit.mjs': leggi('rossi-unit.mjs'), 'scripts/build-alarm.mjs': leggi('build-alarm.mjs'), ...(registro ? { 'unit.log': registro } : {}) },
-    });
-    const tanti = gira(Array.from({ length: 3000 }, (_, i) => `not ok ${i + 1} - prova ${i} ${'y'.repeat(40)}`).join('\n'));
-    assert.equal(tanti.stato, 1, 'la corsa resta rossa');
-    assert.match(tanti.registro, /✖ \? {2}prova 0 y/);
-    assert.match(tanti.registro, /elenco tagliato: altri \d+ rossi/, 'il taglio si dice');
-    assert.doesNotMatch(tanti.registro, /nessuna riga not ok/);
-    const nessuno = gira('');
-    assert.equal(nessuno.stato, 1);
-    assert.match(nessuno.registro, /nessuna riga not ok: gli unit non sono partiti/);
-  });
-
   test('su main l\'avviso apre il feedback con le chiavi del cancello', () => {
     const allarme = passi(senzaCommenti(job('avviso', IMP_YML))).find((p) => /build-alarm\.mjs/.test(p.corpo) && /Unit test rossi su Windows/.test(p.corpo));
     assert.ok(allarme, 'un rosso che non diventa un feedback ferma la pubblicazione in silenzio');
@@ -631,7 +569,7 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
     assert.match(allarme.corpo, /--chiave unit-windows:non-partiti/);
     assert.match(allarme.corpo, /secrets\.FILO_BUILD_PASSPHRASE/);
     assert.match(allarme.corpo, /GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/);
-    assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --commit-dopo/);
+    assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --stampa/);
     // Il tetto dell'elenco e il taglio detto stanno nello script (tests/unit/rossiUnit.test.mjs).
     assert.match(allarme.corpo, /node scripts\/rossi-unit\.mjs esiti-unit\/unit\.log --max-caratteri \d+/);
     assert.match(allarme.corpo, /node scripts\/rossi-unit\.mjs esiti-unit\/unit\.log --conta/);
