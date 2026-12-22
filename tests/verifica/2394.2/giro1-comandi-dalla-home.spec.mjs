@@ -58,7 +58,6 @@ setTimeout(() => {
 writeFileSync(join(CARTELLA, 'powershell.exe'), PROGRAMMA, { mode: 0o755 });
 
 test.use({ envInPiu: { PATH: `${CARTELLA}${delimiter}${process.env.PATH}` } });
-test.afterAll(() => rmSync(CARTELLA, { recursive: true, force: true }));
 
 const voce = (page, v) => page.locator(`#altro .dash-sis-voce[data-voce="${v}"]`);
 const riquadro = (page) => page.locator('.dash-sis-box');
