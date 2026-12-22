@@ -482,10 +482,13 @@ function motore(regole, W, esponi) {
     const includi = opz.includes ? schema(opz.includes, 'ms') : null;
     let resta = Number(opz.sedCount) > 0 ? Number(opz.sedCount) : Infinity;
     let oss = null;
+    const scritti = new WeakMap();
     const tratta = (testo) => {
       const padre = testo.parentNode;
       if (!padre || !prova(reNodo, padre.nodeName)) return;
-      const prima = testo.nodeValue || '';
+      const script = String(padre.nodeName).toUpperCase() === 'SCRIPT';
+      const prima = (script ? padre.textContent : testo.nodeValue) || '';
+      if (scritti.get(padre) === prima) return;
       if (cond && !prova(cond, prima)) return;
       if (escludi && prova(escludi, prima)) return;
       if (includi && !prova(includi, prima)) return;
