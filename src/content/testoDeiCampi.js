@@ -8,8 +8,9 @@
   if (!/^https?:$/.test(location.protocol)) return;
   const R = global.SN_TESTO_CAMPI;
   const S = global.SN_CAMPI_SEGRETI;
+  const E = global.SN_EDITOR_SITO;
   const chrome = global.chrome;
-  if (!R || !S || !chrome || !chrome.runtime) return;
+  if (!R || !S || !E || !chrome || !chrome.runtime) return;
   global.SN_TESTO_CAMPI_PAGINA = true;
 
   const MSG = (global.SN_MSG && global.SN_MSG.MSG) || {};
