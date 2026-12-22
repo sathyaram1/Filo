@@ -949,10 +949,9 @@
     if (!a || typeof a !== 'object' || statusUnreadable(fb)) return null;
     const livello = String(a.livello || '');
     const { status, statusReason } = normalizeStatus(fb);
-    const f = opts && opts.fusioni;
     const vale = livello === 'L4'
       ? status === 'design' && statusReason === 'secaudit'
-      : livello === 'L5' && (f && Array.isArray(f.pending) ? f.pending : []).some((r) => richiestaDiQuesto(r, fb));
+      : livello === 'L5' && richiesteDi(opts, 'pending', fb).length > 0;
     if (!vale) return null;
     const dalMs = Number(a.dalMs);
     return { livello, dalMs: Number.isFinite(dalMs) && dalMs > 0 ? dalMs : null };
