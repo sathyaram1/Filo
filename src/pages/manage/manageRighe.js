@@ -106,5 +106,5 @@
     return { disegna, ferma, finisci, voceDi: (el) => voceDelNodo.get(el) || null };
   }
 
-  window.SN_MANAGE_RIGHE = Object.freeze({ crea });
+  window.SN_MANAGE_RIGHE = Object.freeze({ init });
 })();
