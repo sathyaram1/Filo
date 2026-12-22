@@ -455,10 +455,10 @@
     if (el && el.nodeType === 1 && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) {
       if (e.type !== 'input') return;
     } else {
-      // Molti editor fermano l'input e scrivono da sé: di loro arriva solo il beforeinput.
+      // Molti editor fermano l'input e scrivono da sé: di loro arriva solo il beforeinput, e di un incolla nemmeno quello.
       el = radiceEditor(el);
       if (!el) return;
-      if (e.isTrusted) { inAttesa.delete(el); daTogliere.delete(el); smettiVeglia(el); }
+      if (e.isTrusted) { inAttesa.delete(el); daTogliere.delete(el); smettiVeglia(el); invii.delete(el); }
       if (!seguiti.has(el) && scartati.get(el) > Date.now()) return;
     }
     // Lo scrive l'utente, o Filo per lui (Incolla, dettatura) nel campo dove sta: un valore messo dalla pagina no.
@@ -467,7 +467,11 @@
       if (eEditor(el)) scartati.set(el, Date.now() + 5000);
       return;
     }
-    if (!segue(el, null)) return;
+    // Un incolla può non scrivere niente (un'immagine che diventa allegato): parte solo se il testo cambia.
+    const incollato = e.type === 'paste' || e.type === 'drop';
+    const s = segue(el, incollato ? valoreDi(el) : null);
+    if (!s) return;
+    s.voce = null;
     if (!sospeso) {
       sospeso = true;
       send({ fase: 'sospeso' }).then((r) => { if (r && r.segui === false) smetti(); });
