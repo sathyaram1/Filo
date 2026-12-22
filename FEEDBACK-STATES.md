@@ -371,11 +371,15 @@ all'owner, il freno.
   rimandi in `giroLettura`. Regole dell'esito: `src/shared/schede.js`; numeri in `config/routines`.
 - **Chi parte** (`functions/src/routine/fila.js` del server). Un primo lavoro a 2 parte se c'è un posto di N, se non
   aspetta niente e non è fermo, e se i suoi file non toccano quelli di un lavoro in corso né quelli prenotati.
-  Prenotati: i file di ogni 3 non partita che non aspetta un altro lavoro (chi aspetta non prenota, o l'aspettato si
-  fermerebbe sui suoi file per sempre), e del **primo** lavoro della fila fermo solo per i file. I file di un lavoro:
-  la stima (testo, perizia, scheda) per chi non è partito, la stima più i file del ramo per chi è partito. I file
-  esclusi dal confronto stanno in `config/routines.filaEsclusi`. Le 3 partono come in §3b (fra loro con le attese di
-  #2680) e prenotano finché non partono.
+  Prenotati: i file del **primo** lavoro della fila fermo solo per i file. I file di un lavoro: la stima (testo,
+  perizia, scheda) per chi non è partito, la stima più i file del ramo per chi è partito. I file esclusi dal confronto
+  stanno in `config/routines.filaEsclusi`. Le 3 partono come in §3b (fra loro con le attese di #2680).
+- **Chi tiene i file** (#3529). Un lavoro partito li occupa solo se può andare avanti da sé: un agente al lavoro, la
+  verifica, il controllo o la fusione in coda, un posto al prossimo giro. Non li occupa, e non prenota nemmeno se è una
+  3, chi è fermo per guasto, processo o permesso, in design, con una domanda bloccante aperta, in attesa di un lavoro
+  non fuso, o lavoro server che resta locale: la regola è `percheNonAvanza` di `select.js` del server, la stessa che
+  dice all'ordine chi si muove. Sbloccato, riprende dal suo ramo al suo posto (`filaDal`) e li rioccupa, anche se un
+  altro intanto li usa: si riallinea chi fonde per secondo.
 - **Tetto.** Con la fila accesa nessuno tranne l'owner porta un lavoro a 2 (né il manutentore ne apre uno a 2) se la
   fila ne ha già `config/routines.filaTetto` (200 alla partenza): lo controlla la scrittura della priorità del server,
   per ogni strada (manutentore, riordino della coda, chiavi); l'owner sì.
