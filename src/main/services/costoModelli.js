@@ -124,8 +124,7 @@ async function contesto({ Defaults, forzaListino = false, perPredefiniti = false
   let d = {};
   try { if (Defaults) { await (Defaults.getSubito || Defaults.refreshIfStale)().catch(() => {}); d = Defaults.get() || {}; } } catch (_) { d = {}; }
   const pagaFilo = await require('./modelloParte').pagaFiloPer(eff, { predefiniti: perPredefiniti });
-  const [m, l, registro] = await Promise.all([
-    moneta(pagaFilo),
+  const [l, registro] = await Promise.all([
     listino({ forza: forzaListino }),
     globalThis.SN_COSTS && globalThis.SN_COSTS.registroToken ? globalThis.SN_COSTS.registroToken().catch(() => ({})) : {},
   ]);
