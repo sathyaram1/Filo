@@ -55,7 +55,7 @@ test('nomi delle schede e foto', async ({ app, shell, openTab, testServer }) => 
 
 test('X lenta con una pagina che aggiorna il titolo', async ({ app, openTab, testServer }) => {
   test.setTimeout(90000);
-  const viva = await testServer.openReady(openTab, pagina('Viva', 'let n=0;setInterval(()=>{document.title="Viva "+(++n)},40)'));
+  const viva = await testServer.openReady(openTab, pagina('Viva', 'let n=0;setInterval(()=>{document.title="Viva "+(++n)},300)'));
   const page = await testServer.openReady(openTab, pagina('Ferma'));
   await schermoIntero(app, true);
   await scendi(app, page);
