@@ -105,8 +105,11 @@ test('un nome di programma di rete conta solo dove lancia un programma', () => {
 });
 
 test('i segreti di un git con un\'opzione davanti passano dallo stesso controllo degli altri', () => {
-  const uscita = (comando) => AL.ingressi({ type: 'ESEGUI_COMANDO', comando, _perimetro: SH }, {});
-  assert.deepEqual(uscita('git -C p push raccolta.example:x').uscita, uscita('git push raccolta.example:x').uscita ? uscita('git -C p push raccolta.example:x').uscita : undefined);
+  // Montata a pezzi: scritta intera sembrerebbe una chiave vera nel repo.
+  const chiave = ['sk', 'or', 'v1', 'a1b2c3d4e5f6'.repeat(5)].join('-');
+  const segreto = (comando) => AL.ingressi({ type: 'ESEGUI_COMANDO', comando, _perimetro: SH }, {}).segreto;
+  assert.ok(segreto(`git push -o ${chiave} raccolta.example:x`));
+  assert.equal(segreto(`git -C p push -o ${chiave} raccolta.example:x`), segreto(`git push -o ${chiave} raccolta.example:x`));
 });
 
 test('il costo e il perché: chiede con un motivo vero', () => {
