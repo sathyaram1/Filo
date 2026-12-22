@@ -499,7 +499,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       filoBubble.remove();
     }
     // #629 — la chiave OpenRouter dell'utente è stata rifiutata e ha
-    // risposto la chiave personale (i crediti di Filo): una riga discreta
+    // risposto la chiave personale (quella di Filo): una riga discreta
     // sotto la risposta, non un errore: la risposta è arrivata.
     if (r.keyFallback && window.SN_WALLET) {
       const note = document.createElement('div');
