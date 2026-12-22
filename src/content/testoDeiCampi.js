@@ -645,63 +645,16 @@
     sel.addRange(r);
   }
 
-  // Il tratto [da, a) del testo semplice, nella pagina. Un estremo su un a capo prende il confine fra i due blocchi.
-  function intervallo(el, da, a) {
-    const pezzi = [];
-    testoEditor(el, pezzi);
-    const nelNodo = (p, k) => {
-      const raw = p.nodo.nodeValue;
-      for (let i = 0, visti = 0; i < raw.length; i++) {
-        if (visti === k) return i;
-        if (raw[i] !== '\u200b' && raw[i] !== '\ufeff') visti++;
-      }
-      return raw.length;
-    };
-    const i = pezzi.findIndex((p) => p.a > da);
-    const f = pezzi.findIndex((p) => p.a >= a);
-    if (i < 0) return null;
-    const r = document.createRange();
-    if (pezzi[i].da <= da) r.setStart(pezzi[i].nodo, nelNodo(pezzi[i], da - pezzi[i].da));
-    else if (i > 0) r.setStart(pezzi[i - 1].nodo, pezzi[i - 1].nodo.nodeValue.length);
-    else r.setStart(pezzi[i].nodo, 0);
-    const fine = f < 0 ? pezzi[pezzi.length - 1] : pezzi[f];
-    if (f < 0) r.setEnd(fine.nodo, fine.nodo.nodeValue.length);
-    else r.setEnd(fine.nodo, fine.da <= a ? nelNodo(fine, a - fine.da) : 0);
-    return r;
-  }
-
-  // Come lo scrive l'utente: un incolla, che gli editor che tengono il testo da sé prendono; se non lo prende nessuno,
-  // una battuta.
-  function incolla(el, testo) {
-    const dt = new DataTransfer();
-    dt.setData('text/plain', testo);
-    return !el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
-  }
-  function batti(el, testo) {
-    (el.ownerDocument || document).execCommand('insertText', false, testo);
-    return false;
-  }
-
-  // Il fuoco in prestito a un editor dura qualche decimo di secondo, perché l'editor risponde dopo: { prima, dal, … } dice
-  // cosa restituire. Restituito, chi aspettava (i campi da confermare) riprova.
+  // Il fuoco in prestito a un editor dura qualche decimo di secondo, perché l'editor risponde dopo. Restituito, chi
+  // aspettava (i campi da confermare) riprova.
   function prendiFuoco(el) {
-    let pezzo = null;
-    try {
-      const s = document.getSelection();
-      if (s && s.rangeCount && !s.isCollapsed) pezzo = s.getRangeAt(0).cloneRange();
-    } catch (_) {}
     prestatoA = el;
-    return { prima: attivo(), pezzo, x: window.scrollX, y: window.scrollY, dal: Date.now() };
+    return fotoFuoco();
   }
   function lasciaFuoco(el, f) {
     try {
-      if (ultimaMano > f.dal || !dentro(el, attivo())) return;
-      if (dentro(el, f.prima)) return;
-      if (f.prima && f.prima.isConnected && f.prima !== document.body && f.prima !== document.documentElement) {
-        try { f.prima.focus({ preventScroll: true }); } catch (_) {}
-      } else el.blur();
-      if (f.pezzo) { try { const s = document.getSelection(); s.removeAllRanges(); s.addRange(f.pezzo); } catch (_) {} }
-      if (ultimaRotella < f.dal && (window.scrollX !== f.x || window.scrollY !== f.y)) window.scrollTo(f.x, f.y);
+      if (ultimaMano > f.dal || dentro(el, f.prima) || (f.finestra && !dentro(el, attivo()))) return;
+      rendiFuoco(f, ultimaRotella < f.dal);
     } finally {
       prestatoA = null;
       scrivendo = false;
