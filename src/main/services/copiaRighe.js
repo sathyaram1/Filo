@@ -99,9 +99,9 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
       for (const id of ids) {
         const r = righe.get(id);
         pezzo += `${testo(r === undefined ? [id] : [id, r])}\n`;
-        if (pezzo.length > PEZZO || f8.scaduta()) { await fh.write(pezzo); pezzo = ''; await f8.pausa(); }
+        if (pezzo.length > PEZZO || f8.scaduta()) { await fh.appendFile(pezzo); pezzo = ''; await f8.pausa(); }
       }
-      await fh.write(`${pezzo}${testo({ v: 2, testa })}\n`);
+      await fh.appendFile(`${pezzo}${testo({ v: 2, testa })}\n`);
       await fh.sync();
     } finally { await fh.close(); }
   }
