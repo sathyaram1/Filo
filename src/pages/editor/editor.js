@@ -2176,24 +2176,32 @@
     exec('insertHTML', `<${tag}><li><br></li></${tag}>`);
   }
 
+  // Una voce di elenco esce prima dall'elenco: formatBlock metterebbe l'elenco dentro il titolo (#2604).
+  function apriBlocco(tag) {
+    const block = bloccoAlCursore();
+    if (block && block.tagName === 'LI') document.execCommand('outdent');
+    exec('formatBlock', tag);
+  }
+
   // Shortcut markdown a livello blocco
   function handleMarkdownBlock() {
     const sel = window.getSelection();
     if (!sel || !sel.isCollapsed || !sel.anchorNode) return false;
-    let block = sel.anchorNode;
-    while (block && block !== docEl && !/^(P|DIV|H1|H2|H3|LI|BLOCKQUOTE)$/.test(block.tagName || '')) block = block.parentNode;
-    if (!block || block === docEl) return false;
+    const block = bloccoAlCursore();
+    if (!block) return false;
     const text = block.textContent;
     const map = [
-      [/^#\s$/, () => exec('formatBlock', 'H1')],
-      [/^##\s$/, () => exec('formatBlock', 'H2')],
-      [/^###\s$/, () => exec('formatBlock', 'H3')],
-      [/^>\s$/, () => exec('formatBlock', 'BLOCKQUOTE')],
+      [/^#\s$/, () => apriBlocco('H1')],
+      [/^##\s$/, () => apriBlocco('H2')],
+      [/^###\s$/, () => apriBlocco('H3')],
+      [/^>\s$/, () => apriBlocco('BLOCKQUOTE')],
       [/^[-*]\s$/, () => apriElenco('insertUnorderedList')],
       [/^1\.\s$/, () => apriElenco('insertOrderedList')],
     ];
     for (const [re, fn] of map) {
       if (re.test(text)) {
+        // Con la freccia dentro, formatBlock spezza il titolo e il cursore finisce nel blocco dopo: la rimette onDocInput.
+        block.querySelectorAll('.ed-collapse-toggle').forEach((b) => b.remove());
         // Svuotato a mano il blocco restava senza segnaposto: il cursore scivolava nel blocco dopo, che diventava lui
         // il titolo, e un <p></p> alto zero si salvava (#2279). La cancellazione dell'editor tiene il <br> e l'Annulla.
         const r = document.createRange();
