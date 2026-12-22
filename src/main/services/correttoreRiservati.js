@@ -424,8 +424,15 @@ function riservatiIn(testo) {
   // «entro le 18:30»: un orario dopo «le», «alle», «ore» dice quando.
   const orario = (v) => /^\d{1,2}[:.]\d{2}$/u.test(String(v.valore))
     && new RegExp(`(?:^|\\s)(?:le|alle|dalle|ore|at|by)\\s+${esc(String(v.valore))}(?!\\p{N})`, 'u').test(l);
+  // Una volta per valore: ogni domanda rilegge tutto il testo, e una riga lunga ripete lo stesso codice centinaia di volte.
+  const detti = new Map();
+  const quando = (v) => {
+    const k = `${v.regola} ${v.valore}`;
+    if (!detti.has(k)) detti.set(k, aGruppi(v) || anno(v) || orario(v));
+    return detti.get(k);
+  };
   for (const t of [l, ...RT().lettureDelNome(testo).map((x) => x.toLowerCase())]) {
-    try { if (X && X.segretiDetti) out.push(...X.segretiDetti(t, { spiega }).filter((v) => !aGruppi(v) && !anno(v) && !orario(v))); } catch (_) {}
+    try { if (X && X.segretiDetti) out.push(...X.segretiDetti(t, { spiega }).filter((v) => !quando(v))); } catch (_) {}
   }
   out.push(...vecchiaENuova(testo));
   // Una carta mentre la si scrive: due gruppi da quattro cifre sono già metà numero, e il resto arriva al controllo dopo.
