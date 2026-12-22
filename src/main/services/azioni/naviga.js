@@ -303,11 +303,10 @@ async function azioneScaricaFile(action, { sender }) {
   }) : null;
   const pulsante = String(action.pulsante || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (pulsante) {
-    // Il pulsante si preme solo nella pagina aperta, come farebbe l'utente: la stessa pagina se c'è, se no lo stesso sito.
-    const senzaAncora = (u) => String(u || '').replace(/#.*$/, '');
-    const stessa = tm ? tm.tabs.find((t) => !t.isInternal && t.view && senzaAncora(t.url) === senzaAncora(url)) : null;
-    const scheda = stessa || delSito;
-    const swc = scheda && scheda.view && scheda.view.webContents;
+    // Il pulsante si preme solo nella pagina chiesta: in un'altra dello stesso sito scaricherebbe il file sbagliato
+    // (#1829, giro 3), e Filo crederebbe di averlo dato.
+    const scheda = PageRead.trovaScheda(url, schedeLeggibili(sender).filter((s) => !s.file && stessaVista(url, s.url)));
+    const swc = scheda && scheda.wc;
     if (!swc || swc.isDestroyed()) return { executed: false, kept: true, output: { avviato: false, causa: 'nessuna_scheda', url, pulsante } };
     // Una scritta che è un link si scarica dal suo indirizzo, come il clic dell'utente: premuto da qui, un link in una scheda
     // nuova non si apre e uno a un testo porterebbe la scheda via dal sito (#1829, giro 2).
