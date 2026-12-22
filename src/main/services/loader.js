@@ -170,7 +170,7 @@ require(path.join(SHARED, 'chatErrors.js'));  // #360 — errore tecnico → fra
 require(path.join(SHARED, 'codaAdattiva.js'));  // #1118 — lavori in parallelo che rallentano ai 429: prima del cancello dei modelli
 require(path.join(SHARED, 'limiteSettimanale.js')); // #3148 — percentuale, azzeramento e modalità leggera (prima di wallet)
 require(path.join(SHARED, 'ingressoLibero.js')); // #3148 — il posto chiesto senza invito e la lista d'attesa
-require(path.join(SHARED, 'wallet.js'));      // #598 — crediti sul server: righe del registro, 402, messaggi
+require(path.join(SHARED, 'wallet.js'));      // #598 — chiave personale e propria: 402, ripiego, inviti
 require(path.join(SHARED, 'manopoleLimite.js')); // #3148 — manopole dell'owner in config/credits, limiti del server
 require(path.join(SHARED, 'stimaCosto.js'));  // #819 — quanto costa un uso tipico di una funzione con un modello
 require(path.join(SHARED, 'creditiAvviso.js')); // #818 — proiezione dei crediti, soglie e rimedi
