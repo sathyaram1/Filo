@@ -202,10 +202,6 @@ test('una segnalazione VECCHIA risolta oggi ringrazia chi l\'ha mandata come una
 
   await app.evaluate(async (_electron, { clientId }) => {
     await globalThis.chrome.storage.local.set({ sn_feedback_client_id: clientId });
-    const fresh = globalThis.SN_CREDITS.freshState();
-    fresh.lastAutoFeedbackBonusDate = globalThis.SN_CREDITS.dateKey();
-    await globalThis.SN_CREDITS.writeState(fresh);
-
     const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
     const mioHash = await H.hashClientId(clientId);
     const base = (id, giorno) => ({
