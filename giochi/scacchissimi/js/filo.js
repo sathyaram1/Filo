@@ -11,7 +11,7 @@ const TEMPI = 'scacchissimi.tempiPerModello';
 
 const FRASI = {
     rete: 'Senza rete i modelli non rispondono: puoi giocare con l\'AI locale.',
-    chiave: 'Per sfidare un modello servono i crediti di Filo: li trovi nella pagina Crediti.',
+    chiave: 'Per sfidare un modello serve la chiave di Filo o una tua: nella pagina Uso di Filo c\'è scritto cosa manca.',
     modelli: 'Nessuno dei modelli di Filo può giocare adesso: li scegli nella pagina Modelli.',
 };
 
