@@ -2546,6 +2546,8 @@
   // La richiesta in corso si ricorda per id: passare due volte sulla stessa
   // riga non la chiede due volte.
   const dettagliInCorso = new Map();
+  // Chi ha già un ridisegno in arrivo con la sua lettura: ridisegnarsi intanto non ne aggiunge un secondo.
+  const ridisegnoAtteso = new Set();
 
   // Una riga la cui lettura NON è tornata (guasto, tempo scaduto, documento
   // sparito) non è uguale a una mai chiesta: senza il segno il pannello resta
