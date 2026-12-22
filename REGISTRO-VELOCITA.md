@@ -15,5 +15,36 @@ Sta su un ramo suo e non arriva su main. Numeri di Windows su GitHub, mediane, 2
 | 7 | Memoria | Le schede ferme spengono il processo della pagina e si ricaricano all'apertura | 4.045-4.142 MB, 31 processi | 1.541-1.844 MB, 13-14 processi | tenuto, con interruttore. Costo: riaprire una scheda a riposo la ricarica |
 | 8 | Pagine di Filo | Menu, Aiuto e correttore caricati dopo il primo disegno, a pezzi da 6 ms | risposta: scheda nuova 292, impostazioni 369, download 416 | 203, 283, 282 | tenuto |
 | 9 | Pagine di Filo | Un processo già nato, con una pagina vuota, per la prossima pagina di Filo | risposta: scheda nuova 196, download 247, cronologia 418 | 136, 193, 346 | tenuto, con interruttore. Costo: un processo, circa 100 MB contati |
-| 10 | Ricerca nella home | Niente pausa di 180 ms prima di cercare | in misura | in misura | in misura. Primo giro rosso: col puntatore sull'elenco i risultati cambiavano sotto il clic, lì la pausa resta |
-| 11 | Chat | Le regole del terminale (70-95 ms a messaggio) preparate prima e tenute | in misura | in misura | in misura |
+| 10 | Ricerca nella home | Niente pausa di 180 ms prima di cercare | risposta 220, intero 284 | 62, 112 | tenuto. Primo giro rosso: col puntatore sull'elenco i risultati cambiavano sotto il clic, lì la pausa resta |
+| 11 | Chat | Le regole del terminale (70-95 ms a messaggio) e i cambi preparati mentre si scrive | risposta 451 | 420 | tenuto |
+| 12 | Chat | Spezzare o accelerare il filtro dei dati privati (Linux) | 190 ms su 34.000 caratteri | – | scartato: il tempo è sparso su circa 200 espressioni, e spezzare il testo cambia il controllo |
+| 13 | Chat | Il filtro scaldato mentre si scrive | un messaggio su sei a 1.480 | – | scartato: la scaldata stava in coda davanti al messaggio |
+| 14 | Chat | Il filtro legge le istruzioni mentre si cercano i ricordi: prima aspettava la fine della ricerca | risposta 498 | 374 | tenuto. Il testo controllato è lo stesso, intero |
+| 15 | Chat | Un secondo lettore per il filtro (Linux) | – | 70-106 MB in più | scartato |
+| 16 | Chat | Il contesto composto e controllato mentre l'utente scrive; vale solo se all'invio è identico | in misura | in misura | in misura, con lo scenario nuovo «chat-scritta» |
+| 17 | Memoria | Una scheda che non si addormenta subito riprova, invece di aspettare 30 s | in due scenari nessuna scheda a riposo, 33 processi | 17-18 schede su 20 a riposo | tenuto |
+| 18 | Avvio | Il processo della home nasce insieme alla finestra | in misura | in misura | in misura |
+| 19 | Pagine di Filo | Gli script vicini di una pagina uniti in un file: la home ne chiedeva 105 | Linux: home disegnata in 594-657 ms | 453-682 | in misura. Costo: circa 19 MB in più nel programma installato |
+
+## Errori della misura trovati e corretti
+
+- **L'albero di confronto partiva svantaggiato.** Il codice compilato del primo avvio valeva solo per l'albero del ramo: main partiva ogni volta senza, circa 270 ms in più all'avvio. Ora ogni albero ha il suo. I numeri dell'avvio presi prima del 22/12 sera sono da buttare; i passi 1, 6, 8, 9 e 10 sono rimisurati qui sotto.
+- **La prima finestra sbagliata.** Con l'avvio in parallelo la prima finestra annunciata può essere la barra laterale: prove e banco la scambiavano per la barra delle schede.
+
+## Rimisura col banco corretto (risposta, ms)
+
+| Passo | Scenario | Prima | Dopo |
+|---|---|---|---|
+| 1 | avvio di ogni giorno | 2.145 | 1.733 |
+| 1 | scheda nuova | 539 | 363 |
+| 1 | impostazioni | 388 | 416 (nel rumore: l'intero scende da 620 a 558) |
+| 1 | chat | 404 | 375 |
+| 6 | avvio di ogni giorno | 1.690 | 1.543 |
+| 8 | download, seconda volta | 562 | 391 |
+| 8 | scheda nuova, impostazioni, avvio | 256, 362, 1.402 | 263, 369, 1.427: nel rumore |
+| 9 | scheda nuova | 250 | 187 |
+| 9 | download, seconda volta | 502 | 406 |
+| 9 | cronologia | 518 | 414 |
+| 9 | impostazioni | 294 | 251 |
+
+Peggiora la chiusura di una scheda, da 39 a 64 ms: quella accanto può essere a riposo e si ricarica. Resta sotto 0,1 s.
