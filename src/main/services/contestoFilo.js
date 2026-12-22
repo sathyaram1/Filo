@@ -542,7 +542,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   // La coda già mandata dopo un messaggio del tratto, senza le voci che una cancellazione ha toccato.
   const codaDopo = (m) => {
     const c = code.get(FC().chiave(m));
-    return c ? c.voci.filter((v) => vivi.chat(v.chat) && senzaTolti(v.azioni) === v.azioni) : [];
+    return c ? c.voci.filter((v) => vivi.chat(v.chat) && (!soloQuesta || v.chat === chatId) && senzaTolti(v.azioni) === v.azioni) : [];
   };
   // La riga di una conversazione di un'altra app sta all'ora d'inizio e cambia mentre l'app continua (messaggi, nome del
   // documento): resta com'era fino alla prossima fotografia, o riscriverebbe il tratto da lì.
