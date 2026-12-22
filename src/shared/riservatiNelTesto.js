@@ -55,6 +55,11 @@ const RICHIESTA = new RegExp(parole([
   // Le scritture senza spazi non hanno confine fra le parole: «密码是多少».
   // 吗 e 呢 chiudono la domanda al posto del punto di domanda: «你知道wifi密码吗», «密码呢».
   + '|多少|什么|是啥|告诉我|发我|给我|发一下|发下|请问|知道|吗|呢|教えて|何ですか|알려|뭐야|뭐예요', 'iu');
+// «Quando mi mandi la password?», «Mi ridai la password che ho perso?» la chiedono; «Come hai cambiato la password?», «Hai
+// perso la password?» no: lì «hai», «puoi» e «what» chiedono altro. «When will you send …» dice chi la dà col soggetto.
+const CHIEDE_DI_DARLA = new RegExp(parole([...DAMMELA, ...DAMMELA_ALTROVE,
+  '(?:(?:you|u)\\s+(?:re)?(?:send|give|tell|share)|(?:re)?(?:send|give|tell|share)\\s+(?:me|us))']), 'iu');
+const COME_E_LA = /(?<!\p{L})come\s+(?:è|e['’]|era|sarà|sarebbe)\s+(?:(?:la|il|quest[ao]|quell[ao]|sta|mia|tua|sua|nostra|vostra|nuova|vecchia|the)\s+|l['’]\s*)*$/u;
 // Il testo subito prima del nome: «preciso da senha», «preciso da sua senha».
 const PRECISO = /(?<!\p{L})preciso\s+d[aoe]s?\s+(?:(?:minha|sua|tua|nossa|nova|uma|um)\s+)?$/u;
 // Un elenco solo per il saluto in testa alla risposta e per quello prima della richiesta corta (#2638.1).
