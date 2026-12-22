@@ -3,10 +3,13 @@
 // Legge e riempie T, lo stato del turno: le sue regole in turnoChat.js.
 
 const GiroAzioni = require('./giroAzioni');
+const FotoPerAssistente = require('./fotoPerAssistente');
 const { ACTIONS } = globalThis.SN_CONST;
 const FiloChats = globalThis.SN_FILO_CHATS;       // #525 — archivio delle chat con Filo
+const { getEffectiveSettings, buildAttemptChain } = require('./impostazioniEffettive');
 const { rilettura } = require('./osservazioniPerModello');
 const { buildMessages } = require('./chiamateModello');
+const { entroIl } = require('./comandoSubito');
 
 // Il tetto in token che il modello della chat ha retto dopo un rifiuto per finestra troppo piccola, per modello.
 const finestreDeiModelli = new Map();
@@ -28,17 +31,25 @@ function letturaRipartita(x) {
   return '';
 }
 const testoLetto = (o) => String(('pageRead' in o ? o.testo : o.text) || '');
-function entroIl(p, ms, ripiego) {
-  let timer = null;
-  return Promise.race([p, new Promise((ok) => { timer = setTimeout(() => ok(ripiego), ms); })])
-    .finally(() => clearTimeout(timer));
-}
 
 function misuraFinestra(T) {
   const {
     modelloChat, modelloPrimo, tettoRispostaChat, componiFilo, nascostiDi, testoDellEsito, threadMessages, payloadBase, Tools, tools,
+    settingsChat, nomeModello,
   } = T;
 
+  // Le pagine di Filo guardate in questo turno, per gli occhi dell'assistente (#2363.1).
+  const fotoTurno = FotoPerAssistente.perIlTurno({
+    payload: payloadBase,
+    ammessa: async () => {
+      if (!FotoPerAssistente.accesa(settingsChat) || modelliSenzaFoto.has(modelloChat)) return false;
+      try {
+        const primo = buildAttemptChain(settingsChat || await getEffectiveSettings(), modelloChat, ACTIONS.FILO_CHAT)[0];
+        await entroIl(require('./costoModelli').listino(), ATTESA_LISTINO_MS, null);
+        return FotoPerAssistente.leggeImmagini(primo, (settingsChat || {}).modelRegistry);
+      } catch (_) { return false; }
+    },
+  });
   // #868.7 — la finestra del modello che risponde: quella detta da un rifiuto, o quella del listino di OpenRouter (il
   // modello che ha servito il giro, poi il primo della catena). Null se non si sa: vale il tetto in token.
   const finestraNota = async () => {
@@ -212,15 +223,22 @@ function misuraFinestra(T) {
       if (parte === 'riletture' && conRiletture && await stringiRiletture(rifiuto, caratteri)) { stretteRiletture++; return true; }
       if (parte === 'tratto' && conTratto && await stringiTratto(rifiuto, caratteri, caratteriTratto)) return true;
     }
-    return accorciaPagine();
+    return accorciaPagine() || fotoTurno.lascia();
   };
   // Un modello che non prende immagini (o non tante) rifiutava anche le domande senza: quelle dei turni passati
   // lasciano il posto alla nota e lo stesso giro riparte. Vale per i turni dopo con quel modello (#1166).
   const senzaFotoDopoRifiuto = async (e) => {
     const FC = globalThis.SN_FILO_CONTESTO;
-    if (!T.filo || !T.fotoNelTratto || !FC.rifiutaImmagini(e)) return false;
-    const conFoto = (payloadBase.filoTratto || []).some((m) => Array.isArray(m && m.content) && m.content.some((p) => p && p.type === 'image_url'));
-    if (!conFoto) return false;
+    if (!FC.rifiutaImmagini(e)) return false;
+    const conImmagini = (messaggi) => (messaggi || []).some((m) => Array.isArray(m && m.content) && m.content.some((p) => p && p.type === 'image_url'));
+    const conFoto = conImmagini(payloadBase.filoTratto);
+    // Prima le pagine guardate, che hanno la descrizione. Il modello si segna solo se il rifiuto è suo (non di un ripiego)
+    // e non c'erano altre immagini che potesse rifiutare.
+    if (fotoTurno.lascia()) {
+      if (!conFoto && !conImmagini(threadMessages) && (!e.model || e.model === nomeModello)) modelliSenzaFoto.add(modelloChat);
+      return true;
+    }
+    if (!T.filo || !T.fotoNelTratto || !conFoto) return false;
     T.fotoNelTratto = false;
     modelliSenzaFoto.add(modelloChat);
     try { T.filo = await componiFilo(T.tettiChat); } catch (_) { return false; }
@@ -231,8 +249,8 @@ function misuraFinestra(T) {
 
   Object.assign(T, {
     capRilettura, caratteriRichiesta, riletture, pagineLette, pagineNellaFinestra, pagineLasciate, fileOltreIlTetto, contoLetture,
-    stringiDopoRifiuto, senzaFotoDopoRifiuto,
+    stringiDopoRifiuto, senzaFotoDopoRifiuto, fotoTurno,
   });
 }
 
-module.exports = { misuraFinestra, finestreDeiModelli, modelliSenzaFoto, letturaRipartita, entroIl };
+module.exports = { misuraFinestra, finestreDeiModelli, modelliSenzaFoto, letturaRipartita };

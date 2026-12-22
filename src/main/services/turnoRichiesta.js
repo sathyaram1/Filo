@@ -11,7 +11,6 @@ const { getEffectiveSettings, buildAttemptChain } = require('./impostazioniEffet
 const { ricordaLettoInChat, shellDeiComandi } = require('./porteUscita');
 const { segnaFonteLetta } = require('./autonomiaFonti');
 const { parteFissaChat } = require('./chiamateModello');
-const { entroIl } = require('./turnoFinestra');
 
 // #868 — quanto si aspettano i pezzi vecchi del filo: oltre, il turno parte senza (l'attesa è attrito).
 const ATTESA_RICORDI_MS = 2500;
@@ -31,17 +30,17 @@ async function componiRichiesta(T) {
     userMessage, internal, chatId, onbActive, onbBefore, imageList, cambiP, settingsChat, modelloChat, modelloPrimo, componiFilo,
     nascostiDi, ricordiP, memoriaNascosta, profilo, preferenze, espansioni, sezioniDelTurno, fileList, fileSummaries,
     onboardingText, threadMessages, azioniViste, lettureGettoni, fontiLette, indiceDomanda, giaLetta, gettoniLetti,
-    origineImmagini, push, onToolCall,
+    origineImmagini, push, onToolCall, comando, ripresa,
   } = T;
 
   // Indice COMPATTO delle capacità, sempre in contesto: l'agente sa SE Filo fa una cosa
   // e chiede il dettaglio on-demand con CAPACITA_DETTAGLIO (F2).
   const Caps = globalThis.SN_CAPABILITIES;
-  const capacita = Caps ? Caps.renderIndexForPrompt(await cancelliDelModello()) : '';
+  const capacita = Caps ? await comando.passo(async () => Caps.renderIndexForPrompt(await cancelliDelModello()), '') : '';
   const Tools = globalThis.SN_ACTION_TOOLS;
   // Gli stessi per ogni utente, sistema e ruolo: stanno in testa alla richiesta, e un byte diverso rompe la cache da lì.
   const tools = Tools ? Tools.definitions() : null;
-  const cambi = await cambiP;
+  const cambi = await comando.passo(() => cambiP, '');
   T.cambiStimati = Fx.tassiStimatiIn(cambi);
   // SPEC-CONTESTO § La richiesta: il CONTESTO dell'utente si fotografa e resta com'era fino al prossimo taglio del
   // tratto; quello che cambia dopo arriva nella domanda. Il sistema lo sa solo il main process (la pagina non ha
@@ -56,22 +55,27 @@ async function componiRichiesta(T) {
   // Il diario del filo compattato (SPEC-CONTESTO § Tre livelli) sta nel CONTESTO, dopo la memoria.
   const sezioniCon = async () => {
     let diario = '';
-    try { diario = await Compattazione.sezione(incognitoTurno); } catch (e) { console.warn('[Filo] diario del filo non letto:', e?.message || e); }
+    try { diario = memoriaNascosta ? '' : await Compattazione.sezione(incognitoTurno); } catch (e) { console.warn('[Filo] diario del filo non letto:', e?.message || e); }
     let terminale = null;
     try { terminale = await terminaleDelPrompt(await getEffectiveSettings()); } catch (_) {}
     return TV.sezioniUtente({
       sistema: process.platform, capacita, stile: (settingsChat && settingsChat.agentStyle) || '', modelName: nomeModello,
-      profilo, preferenze, espansioni, statoSezioni: sezioniDelTurno, cambi, files: fileSummaries, filesList: fileList, filo: diario,
+      profilo, preferenze, espansioni, cambi,
+      statoSezioni: memoriaNascosta ? sezioniDelTurno.filter((s) => s.chiave !== 'SUGGERIMENTI DELLA HOME') : sezioniDelTurno, files: fileSummaries, filesList: fileList, filo: diario,
       terminale,
     });
   };
-  let sezioniUtente = await sezioniCon();
+  let sezioniUtente = await comando.passo(sezioniCon, []);
+  // L'ultima attesa della preparazione, prima della fotografia: da lì in poi il turno va avanti intero o è un comando.
+  const ricordi = await comando.passo(() => comando.ricordi(ricordiP, ATTESA_RICORDI_MS), []);
+  // Un comando non porta il filo al modello: fotografarlo o consumarne la coda lo darebbe per mandato.
+  if (comando.preso()) T.filo = null;
   // Quando la parte dell'utente è partita l'ultima volta: oltre la durata della cache, a tratto grande, si compatta.
   const fotoPrima = ContestoFilo.ultimaFotografia(incognitoTurno);
   let fotografia = null;
   if (T.filo) {
     fotografia = ContestoFilo.fotografa({
-      incognito: incognitoTurno, sezioni: sezioniUtente, ancora: T.filo.ancora, durata: T.tettiChat && T.tettiChat.cache,
+      incognito: incognitoTurno, soloQuesta: memoriaNascosta, sezioni: sezioniUtente, ancora: T.filo.ancora, durata: T.tettiChat && T.tettiChat.cache,
       segna: !!T.filo.haDomanda && !internal,
     });
     // Una fotografia nuova toglie dai messaggi passati le sezioni cambiate di quella prima: ora le ha il CONTESTO.
@@ -92,7 +96,7 @@ async function componiRichiesta(T) {
   const payloadBase = {
     // Non entra nel prompt (la domanda sta in threadMessages): è la domanda come l'ha scritta l'utente, per la Cronologia AI.
     userMessage: String(userMessage || ''),
-    parteUtente: fotografia ? fotografia.testo : TV.parteUtente(sezioniUtente, { ts: new Date().toISOString() }),
+    parteUtente: comando.preso() ? '' : fotografia ? fotografia.testo : TV.parteUtente(sezioniUtente, { ts: new Date().toISOString() }),
     onboarding: onboardingText,
     onboardingTurns: onbActive ? Onboarding.userTurns(onbBefore) : 0,
     onboardingMax: Onboarding ? Onboarding.MAX_EXCHANGES : 0,
@@ -112,7 +116,7 @@ async function componiRichiesta(T) {
     T.filo = await componiFilo(T.tettiChat);
     sezioniUtente = await sezioniCon();
     fotografia = ContestoFilo.fotografa({
-      incognito: incognitoTurno, sezioni: sezioniUtente, ancora: T.filo.ancora, durata: T.tettiChat && T.tettiChat.cache,
+      incognito: incognitoTurno, soloQuesta: memoriaNascosta, sezioni: sezioniUtente, ancora: T.filo.ancora, durata: T.tettiChat && T.tettiChat.cache,
       segna: !!T.filo.haDomanda && !internal,
     });
     if (fotografia.epoca !== T.filo.epoca) T.filo = await componiFilo(T.tettiChat);
@@ -135,7 +139,8 @@ async function componiRichiesta(T) {
     if (round === 1) {
       try {
         const fissi = parteFissaChat(tools, payloadBase.parteUtente);
-        Compattazione.segnaBase(incognitoTurno, fissi);
+        // Senza memoria né diario non è la misura delle altre chat.
+        if (!memoriaNascosta) Compattazione.segnaBase(incognitoTurno, fissi);
         // Una parte fissa più grossa di quella prevista stringe il tratto subito: il tetto vale per la richiesta intera.
         T.tettiChat = { ...T.tettiChat, fissi };
         if (T.filo.token > globalThis.SN_FILO_CONTESTO.tettoDelTratto(T.tettiChat.token, fissi)) {
@@ -146,10 +151,13 @@ async function componiRichiesta(T) {
       try { limitiDelTurno = await Compattazione.limiti(incognitoTurno, { tetti: T.tettiChat }); } catch (_) { limitiDelTurno = null; }
     }
     const l = limitiDelTurno || {};
-    const motivo = LC.motivo({
+    // L'intervista rifatta il filo che si compatterebbe non ce l'ha davanti: farebbe aspettare la risposta per niente.
+    const motivo = memoriaNascosta ? '' : LC.motivo({
       token, soglia: T.tettiChat.soglia, base: l.base, turno: l.turno, tokenTratto: ultimoUso != null ? l.tokenTratto || 0 : 0,
       ultimoUso, cacheMs: ContestoFilo.durataMs(T.tettiChat.cache),
     });
+    // Una compattazione dura secondi: un comando non li aspetta, la fa il turno dopo.
+    if (motivo && round === 1 && await comando.arriva()) return;
     if (motivo && compattazioniNelTurno < 2) {
       compattazioniNelTurno++;
       let r = null;
@@ -172,9 +180,8 @@ async function componiRichiesta(T) {
   };
 
   // Le letture delle schede lasciate nel messaggio restano col turno: nei turni dopo il modello le ritrova come le sue.
-  const renderedActions = [...lettureGettoni];
+  const renderedActions = ripresa ? ripresa.renderedActions : [...lettureGettoni];
   // I pezzi vecchi ripescati entrano nella domanda, e il blocco di attività lo dice come una ricerca (#868).
-  const ricordi = await entroIl(ricordiP, ATTESA_RICORDI_MS, []);
   if (ricordi.length) {
     const a = globalThis.SN_FILO_CONTESTO.ricordoComeAzione(ricordi);
     if (onToolCall) onToolCall({ name: a.type, id: a._callId });
@@ -205,8 +212,9 @@ async function componiRichiesta(T) {
         : { ...d, content: [{ type: 'text', text: testa }, ...d.content] };
     }
   }
+  if (ripresa) threadMessages.push(...ripresa.messaggi);
 
-  Object.assign(T, { Tools, tools, incognitoTurno, payloadBase, stimaRichiesta, compattaSeServe, renderedActions });
+  Object.assign(T, { Tools, tools, nomeModello, incognitoTurno, payloadBase, stimaRichiesta, compattaSeServe, renderedActions });
 }
 
 module.exports = { componiRichiesta };

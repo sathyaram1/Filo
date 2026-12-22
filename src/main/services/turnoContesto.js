@@ -31,7 +31,7 @@ const LETTURE_COL_TETTO_DELL_EDITOR = new Set(['LEGGI_FILE', 'LEGGI_DOCUMENTO'])
 async function preparaContesto(T) {
   const {
     userMessage, threadHistory, internal, dopoOk, daModello, daFuori, chatId, inVista, sender, sitoOsservato, doveOsservato,
-    onbActive, onbBefore, imageList, citazione, messaggioDaFuori, lettiDaiGettoni,
+    onbActive, onbBefore, imageList, citazione, messaggioDaFuori, lettiDaiGettoni, comando, ripresa,
   } = T;
 
   // I cambi partono subito, in parallelo al resto del contesto: una volta al
@@ -87,7 +87,13 @@ async function preparaContesto(T) {
     }
     return azioni.map((a) => esitoNelTetto(observationsForPrompt([a]), a)).filter((t) => String(t || '').trim()).join('\n\n');
   };
+  // #2536 — nell'intervista rifatta conta solo quello che l'utente dice lì: la memoria e le conversazioni di prima che il
+  // modello vedeva le citava, gliele attribuiva o le ricopiava nel profilo, anche col divieto scritto. Una decisione sola
+  // per tutto quello che Filo sa già di lui: memoria, altre chat, diario, suggerimenti della home (#2536.2), e la frase che
+  // dice al modello che c'è ma è fuori. Fuori dall'intervista torna intero.
+  const memoriaNascosta = onbActive && onbBefore.rifatta === true;
   const componiFilo = (tetti) => ContestoFilo.componi({
+    soloQuesta: memoriaNascosta,
     chatId, inVista, userMessage: internal ? null : String(userMessage || ''), storia: threadHistory, tetti,
     osserva: esitiNelTetto,
     immagini: T.fotoNelTratto && !modelliSenzaFoto.has(modelloChat), senzaEsiti: T.senzaEsitiVecchi, impostazioni: settingsChat,
@@ -110,7 +116,7 @@ async function preparaContesto(T) {
     }
     // Il tetto vale per la richiesta intera: il tratto lascia il posto alla parte fissa (#2473.1).
     try { T.tettiChat = { ...T.tettiChat, fissi: baseDellaChat(require('../shim/storage').inIncognito()) }; } catch (_) {}
-    filo = await componiFilo(T.tettiChat);
+    filo = await comando.passo(() => componiFilo(T.tettiChat), null);
   } catch (e) { console.warn('[Filo] tratto del filo non letto, rispondo con la sola scheda:', e?.message || e); }
   const codaScheda = filo && chatId ? filo.coda : cleanHistory;
   const vistiDalFilo = filo ? filo.visti : [];
@@ -123,32 +129,29 @@ async function preparaContesto(T) {
   T.nascostiDellaChat = nascostiDi(filo);
   // I pezzi vecchi si cercano mentre si prepara il resto (memorie, stato, file): arrivano in coda, prima della domanda.
   // Quelli che il modello ha già davanti, ripescati da un turno prima o riletti per intero, non tornano (#868.1).
-  const ricordiP = filo && !internal && !onbActive && RicordiFilo
-    ? RicordiFilo.cerca(String(userMessage || ''), {
-      vecchi: filo.vecchi,
-      davanti: filo.visti,
-      esiti: [...filo.azioni, ...codaScheda.flatMap((m) => (m && Array.isArray(m.actions) ? m.actions : []))],
-    }).catch(() => [])
+  const cercaRicordi = (f) => RicordiFilo.cerca(String(userMessage || ''), {
+    vecchi: f.vecchi,
+    davanti: f.visti,
+    esiti: [...f.azioni, ...codaScheda.flatMap((m) => (m && Array.isArray(m.actions) ? m.actions : []))],
+  });
+  const ricordiP = filo && !internal && !onbActive && !ripresa && !comando.preso() && RicordiFilo
+    ? comando.cerca(() => cercaRicordi(filo)).catch(() => [])
     : Promise.resolve([]);
   // #592.2 — nell'intervista di benvenuto lo stile proposto si imposta senza riquadro finché nella conversazione non
   // è entrato testo di altri; quello letto dalle azioni lo guarda executeFiloAction.
   const accoglienza = onbActive && !messaggioDaFuori && !Onboarding.haTestoDiAltri(onbBefore)
     && ![...cleanHistory, ...vistiDalFilo, ...codaScheda].some((m) => m && (m.daFuori === true || m.daModello === true || (typeof m.esterno === 'string' && !!m.esterno)));
-  // #2536 — nell'intervista rifatta conta solo quello che l'utente dice lì: la memoria che il modello vedeva la citava,
-  // gliela attribuiva o la ricopiava nel profilo, anche col divieto scritto. Fuori dall'intervista torna intera.
-  // La frase che dice al modello che la memoria c'è ma è fuori vale solo con questa decisione (payloadBase).
-  const memoriaNascosta = onbActive && onbBefore.rifatta === true;
-  const { profilo, preferenze, espansioni } = memoriaNascosta ? {} : await memoriaPerModello();
+  const { profilo, preferenze, espansioni } = memoriaNascosta ? {} : await comando.passo(() => memoriaPerModello(), {});
   // Nel benvenuto delle schede aperte arriva solo il sito: un titolo scritto da una pagina non detta lo stile (#1297).
-  const { state: statoDelTurno, stateText, sezioniChat: sezioniDelTurno, attese: attesePrimaDelModello } = await FiloState.assemble({
+  const { state: statoDelTurno, stateText, sezioniChat: sezioniDelTurno, attese: attesePrimaDelModello } = await comando.passo(() => FiloState.assemble({
     creditiFreschi: true, soloSiti: onbActive, finestra: winOf(sender)?.id ?? null, schedaChat: sender?.tab?.id ?? null,
-  });
+  }), { state: null, stateText: '', sezioniChat: [], attese: {} });
   // I numeri delle schede che il modello vede valgono per tutto il turno: CHIUDI_SCHEDE li legge da qui (#413).
   const schedeViste = ((statoDelTurno && statoDelTurno.tabs) || []).map((t) => t.id);
   // #379.5 — i file dell'editor entrano nel contesto come RIASSUNTI (uno per
   // file), non come testo integrale: economico e sempre presente. Filo, se serve,
   // chiede il contenuto completo di un file con l'azione LEGGI_FILE.
-  const fileList = await editorFileSummariesList();
+  const fileList = await comando.passo(() => editorFileSummariesList(), []);
   let fileSummaries = '';
   try { fileSummaries = globalThis.SN_EDITOR_SUMMARY ? globalThis.SN_EDITOR_SUMMARY.renderForPrompt(fileList) : ''; } catch (_) {}
   // Finché l'intervista è aperta il prompt riceve l'elenco di ciò che resta da scoprire.
@@ -162,7 +165,7 @@ async function preparaContesto(T) {
   const threadMessages = [];
   // Le azioni il cui esito il modello ha davanti, da qualunque scheda e giorno: decidono se un NAVIGA di questo
   // turno può portare fuori dati (#587).
-  const azioniViste = filo ? [...filo.azioni] : [];
+  const azioniViste = [...(filo ? filo.azioni : []), ...(ripresa ? ripresa.renderedActions : [])];
   const lettureGettoni = await lettiDaiGettoni;
   azioniViste.push(...lettureGettoni);
   const FCx = globalThis.SN_FILO_CONTESTO;
@@ -215,7 +218,7 @@ async function preparaContesto(T) {
   // non dichiarate prima della prima lettura chiedono. La contaminazione si fotografa prima di ogni giro.
   // Una scheda osservata è la regola che l'utente ha scritto accendendola: «fai quello che ti chiede» (#2876), e il suo
   // perimetro è quello che la tabella di #530 già lascia fare a un testo di altri.
-  const compito = await PerimetroCompiti.apri({
+  const compito = ripresa ? ripresa.compito : await PerimetroCompiti.apri({
     chatId: chatId || '', richiesta: internal || daModello ? '' : String(userMessage || ''), interno: !!internal,
     ...(sitoOsservato ? { sempre: globalThis.SN_PERIMETRO.DICHIARABILI, superficie: 'osserva' } : {}),
   });

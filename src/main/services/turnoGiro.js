@@ -16,7 +16,7 @@ const {
 } = require('./osservazioniPerModello');
 const { handleAIRequest } = require('./chiamateModello');
 const { appendToChatArchive } = require('./archivioChat');
-const { releaseOnboardingResume, togliTurno, seguitiSerbati, NOTA_SEGUITO } = require('./turniInCorso');
+const { releaseOnboardingResume, togliTurno, seguitoPreso, NOTA_SEGUITO } = require('./turniInCorso');
 const { finestreDeiModelli, letturaRipartita } = require('./turnoFinestra');
 const { archiviaGiaFatto, confermaDaEsito } = require('./turnoChiusura');
 
@@ -27,6 +27,7 @@ async function eseguiGiri(T) {
     esitiNelTetto, accoglienza, attesePrimaDelModello, schedeViste, threadMessages, azioniViste, provenienza, fontiLette, compito,
     registraNelCompito, conversazioneScheda, resiCoda, Tools, tools, payloadBase, stimaRichiesta, compattaSeServe, renderedActions,
     capRilettura, riletture, pagineLette, pagineNellaFinestra, contoLetture, stringiDopoRifiuto, senzaFotoDopoRifiuto,
+    fotoTurno, comando, famiglie, ripresa, indiceDomanda,
   } = T;
 
   // IL GIRO: il modello chiama le azioni, il main le esegue e gli rimanda gli esiti, finché
@@ -34,7 +35,7 @@ async function eseguiGiri(T) {
   // mandano in tutto, non un numero di giri (SPEC-CONTESTO § Gli esiti degli strumenti).
   let tokenDelTurno = 0;
   const budgetDelTurno = () => (T.tettiChat ? T.tettiChat.budget : globalThis.SN_FILO_CONTESTO.TETTI_DI_SERIE.budget);
-  const rawActions = [];
+  const rawActions = ripresa ? ripresa.rawActions : [];
   // Gli indirizzi scritti dal modello e rifiutati, che il modello non ha poi trovato altrove (#553): a fine turno
   // restano sotto la risposta come bottone da confermare, senza popup.
   const lasciati = new Map();
@@ -59,8 +60,8 @@ async function eseguiGiri(T) {
   // lavoro spacciata per risposta.
   let exhausted = true;
   // I giri con azioni: i «passi» della frase che dice che Filo si è fermato senza risposta.
-  let passi = 0;
-  const proposte = GiroAzioni.proposteInAttesa(globalThis.SN_ACTION_LEVELS.firmaModifica);
+  let passi = ripresa ? ripresa.passi : 0;
+  const proposte = ripresa ? ripresa.proposte : GiroAzioni.proposteInAttesa(globalThis.SN_ACTION_LEVELS.firmaModifica);
   // I seguiti (#1296) entrano prima di ogni chiamata al modello, dopo gli esiti del passo prima: sono parole
   // dell'utente come la domanda, e lo sanno le uscite (#810, #530, #868.6), l'archivio e la scheda.
   const seguitiLetti = [];
@@ -71,7 +72,8 @@ async function eseguiGiri(T) {
   const leggiSeguiti = async () => {
     for (const s of turno.seguiti.splice(0)) {
       turno.letti.add(s.id);
-      seguitiSerbati.delete(s.id);
+      seguitoPreso(s.id);
+      famiglie.seguito(s.testo);
       seguitiLetti.push(s.id);
       threadMessages.push({ role: 'user', content: `${s.testo}\n\n${NOTA_SEGUITO}` });
       T.paroleUtente = `${T.paroleUtente}\n${s.testo}`;
@@ -91,6 +93,7 @@ async function eseguiGiri(T) {
   // archiviaGiaFatto la legge anche quando un giro fallisce, prima della consegna in fondo.
   T.risposta = risposta;
   let fermato = false;
+  let riparti = false;
   // Il turno com'è andato, da rimandare uguale ai turni dopo (contestoFilo.ricordaGiro): l'ultimo giro che chiude da sé
   // non entra fra i messaggi, e il formato vecchio non è un giro di strumenti.
   let giroChiusura = null;
@@ -105,11 +108,12 @@ async function eseguiGiri(T) {
   try {
     for (let round = 1; ; round++) {
       if (turno.fermato) { fermato = true; break; }
-      if (turno.seguiti.length) await leggiSeguiti();
+      // Un comando già riconosciuto parte prima di leggere i seguiti: li legge il turno che riparte, con la preparazione.
+      if (turno.seguiti.length && !comando.preso()) await leggiSeguiti();
       await compattaSeServe(round);
       if (pagineLette.length) await pagineNellaFinestra();
       // Un giro che sforerebbe il budget non parte: il turno finisce col «Continua», che riparte con un budget nuovo.
-      const prossima = T.filo && T.tettiChat ? T.ultimaStima : await stimaRichiesta();
+      const prossima = comando.preso() ? 0 : T.filo && T.tettiChat ? T.ultimaStima : await stimaRichiesta();
       if (!globalThis.SN_FILO_CONTESTO.giroNelBudget({ spesi: tokenDelTurno, prossima, budget: budgetDelTurno(), primo: round === 1 })) break;
       tokenDelTurno += Math.max(globalThis.SN_FILO_CONTESTO.GIRO_MIN, prossima || 0);
       if (Calc) T.numeriScritti = Calc.numeriDellaConversazione(T.paroleUtente, [...conversazioneScheda, ...threadMessages]);
@@ -124,7 +128,7 @@ async function eseguiGiri(T) {
       const conRipiego = (o) => (KW && KW.conRipiegoDetto ? KW.conRipiegoDetto(() => giro(o)) : giro(o));
       T.scrittoNelGiro = '';
       try {
-        r = await (round === 1 && corsia && !turno.seguiti.length
+        r = await (round === 1 && corsia && (comando.preso() || !turno.seguiti.length)
           ? Corsia.gareggia(corsia, conRipiego, { onReasoning, onText, onToolCall, signal: turno.ctrl.signal })
           : conRipiego());
         // La finestra del modello che ha servito l'ultimo giro la guarda turnoFinestra.js.
@@ -205,7 +209,7 @@ async function eseguiGiri(T) {
             kind: 'progress', type: String(a.type || '').toUpperCase(), callId: a._callId || '', fatti, totali,
             ...(dettaglio ? { dettaglio: String(dettaglio) } : {}),
           }) : null,
-          segnale: turno.ctrl.signal,
+          segnale: turno.ctrl.signal, mostraFoto: fotoTurno.arriva,
         }));
       // Una copia di una proposta in attesa (#2796.1): al modello torna che aspetta già l'OK; in chat e nel diario resta
       // la prima, il nodo aperto in diretta non l'aspetta più, e i contatori l'hanno contata una volta, con la prima.
@@ -271,7 +275,12 @@ async function eseguiGiri(T) {
       };
       // Le letture di un giro valgono dal giro dopo: il modello ha scelto le azioni di questo prima di vederne l'esito.
       await PerimetroCompiti.aggiorna(compito, { sender, contesto: azioniViste, fontiLette });
-      const partite = await GiroAzioni.eseguiGiro(actions, {
+      // #3269 — quello che l'utente ha chiesto lo dicono le sue parole, lette da chi non ha davanti testo di altri: il
+      // comando della corsia dichiara la sua famiglia, per gli altri rispondono le domande sul messaggio.
+      const SP = globalThis.SN_PERIMETRO;
+      if (r.corsia) SP.daMessaggio(compito, actions.map((a) => SP.classeDi(a.type).famiglia));
+      await famiglie.primaDi(compito, actions);
+      const partite =await GiroAzioni.eseguiGiro(actions, {
         contesto: azioniViste, fonti: fontiLette, ...proposte.passi({ avvia, dopo, ritira }), fermo: () => turno.fermato,
         apertura: (a) => !!a && !a._argsError && String(a.type || '').toUpperCase() === 'NAVIGA',
         lettura: (a) => !!a && !a._argsError && globalThis.SN_ACTION_LEVELS.diSolaLettura(a.type),
@@ -327,6 +336,7 @@ async function eseguiGiri(T) {
         const esiti = soloPerSeguito ? results.map((x) => testoDellEsito(x, { risposta: diRisposta })).join('\n\n') : esitiNelTetto(roundRendered);
         threadMessages.push({ role: 'assistant', content: r.text });
         threadMessages.push({ role: 'user', content: `${esiti}\n\n${LEGACY_CONTINUE_NUDGE}${fraLeNote ? `\n\n${RISPOSTA_FRA_LE_NOTE}` : ''}` });
+        await fotoTurno.registra(threadMessages.length - 1);
         continue;
       }
       threadMessages.push(Tools.assistantMessage({ text, toolCalls, reasoningDetails: r.reasoningDetails }));
@@ -339,7 +349,11 @@ async function eseguiGiri(T) {
         const tipo = letturaRipartita(x);
         if (tipo) pagineLette.push({ x, i: threadMessages.length - 1, giro, coda, round, ordine: i, tipo });
       });
+      // Il comando non chiude il turno (non è riuscito, o c'è altro da dire): il modello non ha niente davanti finché la
+      // preparazione saltata non si fa.
+      if (comando.preso()) { riparti = true; break; }
       if (tagliataInAzione) { exhausted = false; interrotta = r.finishReason; azioneTagliata = true; break; }
+      await fotoTurno.registra(threadMessages.length - 1);
     }
   } catch (e) {
     // Turno fallito: la prenotazione della ripresa si rilascia subito, o nessuna scheda potrà
@@ -357,13 +371,18 @@ async function eseguiGiri(T) {
     }
     throw e;
   } finally {
-    turno.chiuso = !fermato;
-    togliTurno(reasoningReqId, turno);
+    if (!riparti) {
+      turno.chiuso = !fermato;
+      togliTurno(reasoningReqId, turno);
+    }
     if (T.filo && typeof T.filo.fissaCoda === 'function') T.filo.fissaCoda(resiCoda);
+  }
+  if (riparti) {
+    volo.ripresa = { messaggi: threadMessages.slice(indiceDomanda + 1), rawActions, renderedActions, proposte, passi, idChiamate, compito, famiglie };
   }
 
   Object.assign(T, {
-    fermato, textReply, reasoningDetails, costEur, keyFallback, exhausted, passi, rawActions, lasciati, notes, noteAllaRisposta,
+    riparti, fermato,textReply, reasoningDetails, costEur, keyFallback, exhausted, passi, rawActions, lasciati, notes, noteAllaRisposta,
     noteAlRifiuto, interrotta, azioneTagliata, tettoPassi, giroChiusura, giroReplicabile, seguitiLetti, seguitiNelFilo,
   });
 }
