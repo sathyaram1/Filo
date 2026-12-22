@@ -107,15 +107,15 @@ test('microfono, posizione e notifiche restano no, senza domanda e senza niente 
   expect(e.avvisi).toBe('denied');
 });
 
-test('senza un gesto la pagina del disco non ha più di un sito', async ({ app, openTab }) => {
-  const prova = () => Promise.all([
-    navigator.clipboard.writeText('rubato').then(() => 'ok', (x) => x.name),
-    document.body.requestFullscreen().then(() => 'ok', (x) => x.name),
-  ]);
-  const pagina = await apri(app);
-  const file = await pagina.evaluate(prova);
-  const sito = await (await openTab('<p>ciao</p>')).evaluate(prova);
-  console.log('senza gesto: file', file, 'sito', sito);
-  expect(file[1]).not.toBe('ok');
-  if (sito[0] !== 'ok') expect(file[0]).not.toBe('ok');
+test('senza un gesto la pagina del disco non ha più di un sito', async ({ app, openTab, testServer }) => {
+  const esiti = async (p) => {
+    await p.waitForFunction(() => window.esiti && window.esiti.pieno);
+    return p.evaluate(() => window.esiti);
+  };
+  writeFileSync(join(cartella, 'sola-icone.html'), SOLA);
+  const file = await esiti(await apri(app, 'sola-icone.html'));
+  const sito = await esiti(await openTab(testServer.html(SOLA)));
+  console.log('senza gesto:', JSON.stringify({ file, sito }));
+  expect(file.pieno).not.toBe('ok');
+  expect(file).toEqual(sito);
 });
