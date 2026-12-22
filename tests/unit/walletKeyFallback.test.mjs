@@ -162,7 +162,7 @@ test('con la chiave personale già in uso un 402 sono i crediti finiti: nessun r
   assert.equal(refusals.length, 0);
 });
 
-test('chiave propria valida: una chiamata sola, nessuna riga d’uso, nessun rifiuto', async () => {
+test('chiave propria valida: una chiamata sola, nessun rifiuto', async () => {
   const r = await P.complete({ apiKey: OWN, model: 'm', messages: [] });
   assert.deepEqual(calls.map((c) => c.key), [OWN]);
   assert.equal(r.keyUsed, OWN);
