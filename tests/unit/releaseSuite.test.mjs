@@ -466,6 +466,50 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
         assert.match(r.testo, /Gia verdi su Windows sulla punta di main \(fe11111111\), da non correggere: tests\/unit\/a\.test\.mjs/);
         assert.match(r.testo, /location: 'D:.*b\.test\.mjs/);
       });
+
+      // #2402.1: oltre i 64 KB del tubo il taglio falliva e il passo usciva prima dell'allarme. Storia vera, `gh` finto.
+      describe('con un elenco più lungo del tubo', { skip: process.platform === 'win32' && '`avviso` gira su Linux, e qui `gh` è uno script bash' }, () => {
+        const N = 2500;
+        const storia = Array.from({ length: N }, (_, i) => {
+          const msg = `merge-gate: fusione numero ${i} ${'x'.repeat(40)}`;
+          return `commit refs/heads/main\ncommitter p <p@f> ${1700000000 + i} +0000\ndata ${msg.length}\n${msg}\n`;
+        }).join('\n');
+        const GH = [
+          '#!/usr/bin/env bash',
+          'case "$*" in',
+          '  *jobs*) echo \'{"jobs":[{"name":"unit-windows","conclusion":"success"}]}\' ;;',
+          '  *) echo "{\\"workflow_runs\\":[{\\"id\\":1,\\"conclusion\\":\\"success\\",\\"head_sha\\":\\"$(git rev-list --max-parents=0 HEAD)\\"}]}" ;;',
+          'esac',
+        ].join('\n');
+        const giraLungo = (passo, file = {}) => {
+          const corpo = passo.corpo.replace(/^( {8}run: \|)$/m, '$1\n          chmod +x bin/gh; git init -q -b main; git fast-import --quiet < storia.txt');
+          return gira({ corpo }, {
+            env: { GITHUB_REPOSITORY: 'o/r' },
+            file: { 'scripts/ultima-suite-verde.mjs': SCEGLI_JS, 'bin/gh': GH, 'storia.txt': storia, ...file },
+          });
+        };
+        const soloITagliati = (testo) => {
+          assert.equal((testo.match(/merge-gate: fusione numero/g) || []).length, 40);
+          assert.match(testo, new RegExp(`\\), ${N - 1}:\\n[0-9a-f]+ merge-gate: fusione numero ${N - 1} `), 'dal più nuovo');
+          assert.match(testo, new RegExp(`elenco tagliato: altri ${N - 1 - 40} commit`));
+        };
+
+        test('prove importanti: il feedback si apre, e dice quanti commit restano fuori', () => {
+          const r = giraLungo(allarme);
+          assert.equal(r.stato, 0, r.registro);
+          assert.equal(r.titolo, 'Prove importanti rosse su main: commit non pubblicabile');
+          soloITagliati(r.testo);
+        });
+
+        test('unit su Windows: il feedback si apre anche con migliaia di rossi', () => {
+          const rossi = Array.from({ length: 3000 }, (_, i) => `not ok ${i + 1} - prova ${i} ${'y'.repeat(40)}`).join('\n');
+          const r = giraLungo(allarmeUnit, { 'esiti-unit/unit.log': rossi });
+          assert.equal(r.stato, 0, r.registro);
+          assert.equal(r.titolo, 'Unit test rossi su Windows: commit non pubblicabile');
+          assert.match(r.testo, /Test rossi \(3000\):\n✖ /);
+          soloITagliati(r.testo);
+        });
+      });
     });
   });
 
