@@ -1,7 +1,14 @@
 // Una Gestione grande quanto quella vera (#3413): 6.000 feedback cifrati davvero, testi e pipeline delle dimensioni
 // reali, fusioni e attese, su un Firestore finto nel main. I documenti passano da un file: via CDP costerebbero minuti.
 import { writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { electron } from './electronAlTurno.mjs';
+import { primaFinestra } from './primaFinestra.mjs';
+import { aspettaFinestraDelleSchede, argomentiScala } from '../fixtures/electron.mjs';
 import { chiavi, sigillatore } from './busteFinte.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 export const NATO = Date.UTC(2026, 5, 1);
 const iso = (ms) => new Date(ms).toISOString();
