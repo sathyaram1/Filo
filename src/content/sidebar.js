@@ -239,6 +239,7 @@
     documenti = null;
     ripiegoDetto = false;
     ripiegoDaDire = '';
+    senzaControllo = null;
     collapsed = false;
     aiPrefersOpen = true;
     passiDaSolo = 0;
