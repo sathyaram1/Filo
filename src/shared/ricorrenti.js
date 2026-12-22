@@ -45,7 +45,13 @@
     return voluto - 60 * 60 * 1000;
   }
 
-  /** La cadenza ripulita: giorni 0 (domenica) … 6, in ordine e senza doppioni, e ora «HH:MM». */
+  /** Le ore scritte in `ora` («06:30», o «6:30, 18:30» per più volte al giorno), ordinate; [] se una non vale. */
+  function oreDi(ora) {
+    const ore = testo(ora).split(/[\s,;]+/).filter((x) => x && x !== 'e').map((x) => (/^\d:/.test(x) ? `0${x}` : x));
+    return ore.every((x) => ORA_RE.test(x)) ? Array.from(new Set(ore)).sort() : [];
+  }
+
+  /** La cadenza ripulita: giorni 0 (domenica) … 6, in ordine e senza doppioni, e ora «HH:MM», o più d'una con la virgola. */
   function validaCadenza(raw) {
     const c = raw && typeof raw === 'object' ? raw : {};
     const giorni = Array.isArray(c.giorni) ? c.giorni : null;
