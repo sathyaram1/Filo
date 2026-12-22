@@ -1,18 +1,11 @@
 // `npm run finish` vero, in un repo usa-e-getta con origin: un unit rosso sul ramo da solo ma già corretto su main
-// arriva a chiedere la fusione, uno rotto dal ramo resta fermo (#1009). Nessuna credenziale passa al figlio: la
-// richiesta al server non parte mai. Le regole stanno in esitoUnitDelRamo (scripts/finish-local.mjs).
+// arriva a chiedere la fusione, uno rotto dal ramo resta fermo (#1009). Le regole stanno in esitoUnitDelRamo
+// (scripts/finish-local.mjs).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-// Quello che finish-local importa, fino in fondo: il repo finto deve poterlo lanciare com'è.
-const SERVONO = ['scripts', 'src/shared', 'src/main/auth', 'src/main/services/mergeApprovalSignal.js'];
+import { togliCartella } from '../helpers/percorsi.mjs';
+import { finish, repoFinto, verificato } from '../helpers/repoDelFinish.mjs';
 
 const TEST_VALORE = "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { readFileSync } from 'node:fs';\n"
   + "test('il valore è uno', () => assert.equal(readFileSync('valore.txt', 'utf8').trim(), 'uno'));\n";
