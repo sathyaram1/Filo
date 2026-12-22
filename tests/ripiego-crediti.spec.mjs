@@ -72,9 +72,7 @@ test.beforeAll(async () => {
         if (!redeemed) return json(res, 200, { result: { hasWallet: false, invitesOpen: true, configured: true } });
         return json(res, 200, {
           result: {
-            hasWallet: true, pseudonym: serverPseudonym,
-            balance: { credits: 4990, creditsGranted: 5000, limitUsd: 4.2, usageUsd: 0.0084, remainingUsd: 4.1916, eurUsd: 1.2, eurPerCredit: 0.0007 },
-            stale: false, dailyCredits: 100, invites: [],
+            hasWallet: true, pseudonym: PSEUDONYM, stale: false, invites: [],
           },
         });
       }
