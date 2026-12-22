@@ -58,11 +58,11 @@
   // propria resta comunque registrato: la pagina dell'uso lo mostra.
   // La prova di una chiave non ripiega (SN_WALLET_MAIN.senzaRipiego).
   // `makeInit(chiave, { own })` riceve anche se quella chiave è la propria: con l'interruttore della chiave propria
-  // (#962) il corpo cambia lista di esclusione, e il ripiego sui crediti riparte con l'intera. `ripiegoAmmesso`, se
-  // c'è, decide prima del ripiego se i crediti ammettono la chiamata: dove il router non applica la lista (voce,
-  // dettatura) la si controlla qui, e se non la ammettono il rifiuto della chiave propria risale com'è.
-  // `model` e `providerRouting` servono alla regola dei crediti (#830): coi crediti la richiesta di un modello fuori
-  // politica non parte, e la chiave propria rifiutata non ripiega su di loro.
+  // (#962) il corpo cambia lista di esclusione, e il ripiego sulla personale riparte con l'intera. `ripiegoAmmesso`, se
+  // c'è, decide prima del ripiego se la personale ammette la chiamata: dove il router non applica la lista (voce,
+  // dettatura) la si controlla qui, e se non la ammette il rifiuto della chiave propria risale com'è.
+  // `model` e `providerRouting` servono alla politica (#830): con la chiave di Filo la richiesta di un modello fuori
+  // politica non parte, e la chiave propria rifiutata non ripiega su quella.
   // `tettoPagabile`: la chiamata ha un tetto della risposta (`makeInit` riceve anche `tetto`), e un 402 «can only afford N»
   // la rifà con la stessa chiave a N prima di qualunque ripiego: il credito regge una risposta normale (#1302.2).
   async function fetchWithKey(url, apiKey, makeInit, { ripiegoAmmesso = null, model = '', providerRouting = null, tettoPagabile = false, tettoChiesto = null } = {}) {
