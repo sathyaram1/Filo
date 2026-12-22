@@ -21,10 +21,7 @@ function programmaIntero(nome, { env = process.env } = {}) {
   if (process.platform !== 'win32' || !n || /[\\/]/.test(n) || path.isAbsolute(n)) return n;
   // Come la ricerca di Windows: il nome com'è se ha un'estensione, poi .com e .exe.
   const nomi = /\.[^.]+$/.test(n) ? [n, `${n}.com`, `${n}.exe`] : [`${n}.com`, `${n}.exe`];
-  const cartelle = String(env.PATH || env.Path || '').split(path.delimiter)
-    // Una voce vuota o relativa è di nuovo la cartella di lavoro.
-    .map((d) => d.trim().replace(/^"(.*)"$/, '$1')).filter((d) => d && path.isAbsolute(d));
-  for (const d of cartelle) {
+  for (const d of cartelleDelPath(env)) {
     for (const x of nomi) {
       const p = path.join(d, x);
       if (unFile(p)) return p;
