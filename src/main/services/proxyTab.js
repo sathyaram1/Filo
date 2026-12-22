@@ -285,8 +285,8 @@ function paeseDellaSessione(ses) {
 async function sceltaUscita({ ses = null, url = '', paese = null, regole = leggiRegole,
   impostazioni = async () => globalThis.SN_STORAGE?.getSettings?.(), sonda = sondaSchema } = {}) {
   const voce = voceDellaSessione(ses);
-  if (voce && voce.rete) return { voce, paese: voce.paese || null };
   let scelta = paeseDi(paese);
+  if (voce && voce.rete && (!scelta || stessoPaese(voce.paese, scelta))) return { voce, paese: voce.paese || null };
   const tieni = scelta;
   if (!scelta) {
     try { scelta = paeseDi(regolaPer(url, await regole())); } catch (_) { return { rifiuto: true, paese: null }; }
