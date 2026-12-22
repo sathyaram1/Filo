@@ -344,7 +344,7 @@
     const s = stima(action, voceDi(ref, registry), c);
     if (!s) return null;
     const p = c.predefiniti && c.predefiniti[action] ? stima(action, c.predefiniti[action], c) : null;
-    return { ...s, avviso: avviso({ scelta: s, predefinita: p, soglia: c.soglia, saldo: c.saldo, nome }) };
+    return { ...s, avviso: avviso({ scelta: s, predefinita: p, soglia: c.soglia, nome }) };
   }
 
   // Il modello nuovo contro quello che la funzione usa adesso, per il primo della catena (#1346): la frase che l'OK
