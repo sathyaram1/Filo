@@ -12,24 +12,27 @@
 
   const estratto = (s, max) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
 
+  // Lo stesso oggetto se non c'era niente da togliere.
   function sfoltisci(v) {
     if (typeof v === 'string') return estratto(v, PARERE_MAX);
-    if (Array.isArray(v)) return v.map(sfoltisci);
     if (!v || typeof v !== 'object') return v;
-    const out = {};
-    for (const [k, x] of Object.entries(v)) out[k] = INTERI.includes(k) ? x : sfoltisci(x);
+    let out = v;
+    for (const k of Object.keys(v)) {
+      const x = INTERI.includes(k) ? v[k] : sfoltisci(v[k]);
+      if (x === v[k]) continue;
+      if (out === v) out = Array.isArray(v) ? v.slice() : { ...v };
+      out[k] = x;
+    }
     return out;
   }
 
-  /** Una copia leggera col segno `_ridotta`. Un `pipeline` rimasto cifrato non si tocca: dice che non si legge. */
+  /** Una copia leggera col segno `_ridotta`, o la riga stessa se era già corta. Un `pipeline` cifrato non si tocca. */
   function riduci(fb) {
     if (!fb || typeof fb !== 'object') return fb;
-    const out = { ...fb, _ridotta: true };
-    if (typeof fb.text === 'string' && fb.text.length > TESTO_MAX) {
-      out.text = estratto(fb.text.trim().slice(0, TESTO_MAX * 8).replace(/\s+/g, ' '), TESTO_MAX);
-    }
-    if (fb.pipeline && typeof fb.pipeline === 'object') out.pipeline = sfoltisci(fb.pipeline);
-    return out;
+    const text = typeof fb.text === 'string' && fb.text.length > TESTO_MAX
+      ? estratto(`${fb.text.trim().slice(0, TESTO_MAX * 8).replace(/\s+/g, ' ')} `, TESTO_MAX) : fb.text;
+    const pipeline = fb.pipeline && typeof fb.pipeline === 'object' ? sfoltisci(fb.pipeline) : fb.pipeline;
+    return text === fb.text && pipeline === fb.pipeline ? fb : { ...fb, text, pipeline, _ridotta: true };
   }
 
   /** Rimette sulla riga, al suo posto, ciò che le era stato tolto. Falso se nel frattempo la riga è cambiata. */
