@@ -2537,13 +2537,14 @@
       cursoreIndietro(restoDopo);
       return;
     }
-    // Testo solo dopo: l'HTML entra prima del blocco, e l'ultima riga si unisce al testo che resta.
-    if (pieno(dopo)) {
+    // Testo solo dopo, nello stesso blocco: l'HTML entra prima, e l'ultima riga si unisce al testo che resta.
+    if (pieno(dopo) && blocco === bloccoFine) {
       scegli(r);
-      inserisci(frammento(tag, { coda: bloccoFine.tagName === 'BLOCKQUOTE' ? 'blockquote' : tag }));
+      inserisci(frammento(tag, { coda: tag }));
       return;
     }
-    // Il blocco resterebbe vuoto: un carattere invisibile, in un paragrafo suo piantato prima e fuori dall'annulla, gli
+    // Il blocco resterebbe vuoto, o ne resta la fine di un altro, che chiude l'ultima riga (lasciata dov'è, in un elenco
+    // Chrome ci metteva dentro dei paragrafi, e il salvataggio li perdeva: #1697.4). Un carattere invisibile, in un paragrafo suo piantato prima e fuori dall'annulla, gli
     // tiene il posto finché l'HTML non è entrato, poi se ne va (#1697.2). A quel paragrafo si unisce una seconda
     // ancora, così la prima riga resta un blocco suo.
     const z = document.createTextNode(ANCORA);
