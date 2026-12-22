@@ -135,7 +135,7 @@ async function preparaSdk(qui, versioni) {
   console.log(`  SDK pronto in ${secondi(inizio)}`);
 }
 
-const cartellaModuli = () => join(cartellaGradle(), 'caches', 'modules-2', 'files-2.1');
+const cartellaModuli = (casa = cartellaGradle()) => join(casa, 'caches', 'modules-2', 'files-2.1');
 const fileDelSegno = () => join(cartellaGradle(), 'filo-android', `${improntaDelProgetto(PROGETTO)}.json`);
 
 /**
