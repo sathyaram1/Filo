@@ -247,5 +247,5 @@ async function sulTesto(testo, { stato = null, sito = '', richiesta = '', scritt
 }
 
 module.exports = {
-  giudica, sullAzione, sulTesto, ferma, elenco, tolte, voce, togli, svuota, sitoDi, attivo, pronto, usaDipendenze, caso, CAP,
+  giudica, sullAzione, sulTesto, ferma, elenco, tolte, voce, togli, svuota, sitoDi, attivo, pronto, usaDipendenze, caso, CAP, PAGINA_FERMATI,
 };
