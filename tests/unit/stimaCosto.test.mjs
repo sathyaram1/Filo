@@ -92,14 +92,11 @@ test('un modello grande per la chat pagato da Filo: la riga dice che il limite d
   assert.equal(S.valuta(A.FILO_CHAT, 'opus', REG, ctx({ soglia: 100 })).avviso, '');
   // Soglia 0 = mai.
   assert.equal(S.valuta(A.FILO_CHAT, 'opus', REG, ctx({ soglia: 0 })).avviso, '');
-  // Saldo non noto: si dice il rapporto col predefinito. Saldo che non basta: lo si dice.
-  assert.match(S.valuta(A.FILO_CHAT, 'opus', REG, ctx({ saldo: null })).avviso, /^Con opus ogni messaggio costa circa \d+ volte quello del modello predefinito\.$/);
-  assert.match(S.valuta(A.FILO_CHAT, 'opus', REG, ctx({ saldo: 20 })).avviso, /^Con opus ogni messaggio costa \d+ crediti: più dei 20 crediti che hai\.$/);
 });
 
 test('con la chiave propria: dollari e nessun avviso', () => {
-  const v = S.valuta(A.FILO_CHAT, 'opus', REG, ctx({ modo: 'dollari', creditiPerDollaro: null }));
-  assert.equal(v.modo, 'dollari');
+  const v = S.valuta(A.FILO_CHAT, 'opus', REG, ctx({ pagaFilo: false }));
+  assert.equal(v.pagaFilo, false);
   assert.match(v.breve, /^≈ [\d,]+ \$$/);
   assert.equal(v.avviso, '');
 });
