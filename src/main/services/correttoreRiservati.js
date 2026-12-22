@@ -345,6 +345,17 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   // In un cambio la vecchia sta prima della nuova: «da gattonero a micetto».
   return !(seguitoDiValore(parole, p, k) || (VERSO.test(p[k + 1] || '') && cambiata(k)));
 }
+// Dopo l'annuncio una parola che il dizionario conosce continua il discorso se prima di lei c'è già una parola che spiega
+// («più lunga del previsto», «la data di nascita») o se la regge un articolo indeterminativo («è un problema»).
+const RIPRENDE = /^(?:quindi|poi|allora|dunque|però|pero|comunque|cioè|so|then|thus)$/u;
+const INDETERMINATO = /^(?:un|uno|una|an?)$/u;
+function filaRotta(parole, p, a, k) {
+  if (!lessico || k <= a + 1 || !nota(p[k])) return false;
+  if (INDETERMINATO.test(p[k - 1])) return true;
+  const spiegate = coperte(parole);
+  return p.slice(a + 1, k).some((x, i) => spiegate[a + 1 + i] && !(AVVERBIO().test(x) || DETERMINA.test(x) || DI_COSA.test(x) || DUBBIO.test(x)
+    || INTERCALARE.test(x) || COM_E.test(x) || CAMBIO().test(x) || NUOVA_O_VECCHIA.test(x) || RIPRENDE.test(x) || QUANDO.test(x)));
+}
 // Subito dopo il nome, senza annuncio, la parola è il valore se chiude la frase, o se dopo di lei la frase ne lega o ne dà
 // un'altra: «… e premi invio», «giraffa anzi leone». Se la frase continua altrimenti si controlla: «la password arriva per
 // sms» (scelta dell'owner, D-345, che accetta «la password giraffa la uso ovunque» in chiaro). Una parola senza la
