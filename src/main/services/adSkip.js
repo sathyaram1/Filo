@@ -78,6 +78,11 @@ function mittenteConClicVero(sender) {
   return modoClicVero(sender) !== null;
 }
 
+/** Come il frame riconosce il lettore in pubblicità, da mandare avanti veloce; vuoto fuori da YouTube (#2537). */
+function pubblicitaVeloce(sender) {
+  return sender && sender.tab && hostIncorporato(urlDelFrame(sender)) ? IN_PUBBLICITA : '';
+}
+
 function numero(v) { return typeof v === 'number' && Number.isFinite(v); }
 
 // Le domande ai frame sopra il lettore vanno dal main al content script e ritorno, mai per la pagina: un sito che
