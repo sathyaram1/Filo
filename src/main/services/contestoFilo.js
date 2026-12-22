@@ -556,7 +556,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   if (Comp) { try { await Comp.carica(); } catch (_) {} }
   const f = FC().finestra(nelTratto, {
     ora,
-    dopo: Comp ? Comp.compattato(incognito) : null,
+    dopo: Comp && !soloQuesta ? Comp.compattato(incognito) : null,
     senzaEsiti,
     giorni: tetti.giorni,
     token: tetti.token,
