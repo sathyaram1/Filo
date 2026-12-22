@@ -81,7 +81,7 @@ export function fusioniSuMain(root, { ref = 'origin/main', numeri = {} } = {}) {
   for (const riga of righe.filter(Boolean)) {
     const [data, ...o] = riga.split('\t');
     const oggetto = o.join('\t');
-    const nominato = leggiTentativo((/^(?:merge-gate|finish): (\S+)/.exec(oggetto) || [])[1]);
+    const nominato = leggiTentativo(condivisa().ramoDiFinish(oggetto));
     if (nominato) { arriva(nominato.id, nominato.stampo); continue; }
     for (const [n, id] of perNumero) if (fusionePropria(oggetto, n)) arriva(id, stampoDi(Date.parse(data)));
   }
