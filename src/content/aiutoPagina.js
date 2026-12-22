@@ -274,8 +274,8 @@
       linkEl = resolveLinkEl(page);
       const fallbackUrl = String(page.url ?? page.href ?? '').trim();
       if (!linkEl && !(page.op === 'open_link' && fallbackUrl)) return { ok: false, nonTrovato: true, riga: `${label}: link non trovato` };
-    } else if (page.op === 'save_page' && !paginaDaSalvare()) {
-      return { ok: false, riga: `${label}: le pagine di Filo non si salvano per dopo` };
+    } else if (page.op === 'save_page' && nonSiSalva()) {
+      return { ok: false, riga: `${label}: ${nonSiSalva()}` };
     }
 
     // Senza risposta dal main si chiede: il caso prudente.
