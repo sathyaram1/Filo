@@ -580,7 +580,7 @@
 .sn-confirm-spiega.sn-attende::before {
   content: ''; width: 12px; height: 12px; border-radius: 50%;
   border: 2px solid color-mix(in srgb, var(--sn-fg, #1a1918) 25%, transparent); border-top-color: var(--sn-fg, #1a1918);
-  animation: sn-confirm-gira 0.9s linear infinite;
+  animation: sn-confirm-gira calc(0.9s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 @keyframes sn-confirm-gira { to { transform: rotate(360deg); } }
 .sn-confirm-fatto-riga { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
