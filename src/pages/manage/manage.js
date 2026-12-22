@@ -3011,7 +3011,7 @@
     for (const fb of allFeedbacks) {
       for (const w of ATT.atteseDi(fb)) {
         if (ATT.eCompito(w.id)) { compiti.add(w.id); continue; }
-        if (attesiChiesti.has(w.id) || allFeedbacks.some((f) => f._id === w.id)) continue;
+        if (attesiChiesti.has(w.id) || feedbackConId(w.id)) continue;
         attesiChiesti.add(w.id);
         mancano.push(w.id);
       }
