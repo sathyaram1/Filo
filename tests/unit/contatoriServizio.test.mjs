@@ -222,13 +222,13 @@ test('le misure aperte si fermano al tetto delle voci: il resto va in «altro»,
   assert.equal(m['filo-chat|fornitore/modello-3'], 2, 'una voce che c’era già continua a contare');
 });
 
-test('le istantanee dell’ora: saldo e spesa in fasce, la coda, l’ultima vista vince', () => {
+test('le istantanee dell’ora: la spesa in fasce, la coda, l’ultima vista vince', () => {
   const ora = {};
-  R.registraSaldo(ora, { saldo: 0, spesaEur: 0, limiteEur: 0 });
-  R.registraSaldo(ora, { saldo: 120, spesaEur: 0.05, limiteEur: 5 });
-  assert.deepEqual(R.dati(ora).saldo_spesa, { 'saldo|c500': 1, 'spesa|e0_1|limite_si': 1 });
-  R.registraSaldo(ora, { saldo: -3, spesaEur: 25, limiteEur: null });
-  assert.deepEqual(R.dati(ora).saldo_spesa, { 'saldo|c0': 1, 'spesa|oltre|limite_no': 1 });
+  R.registraSpesa(ora, { spesaEur: 0, limiteEur: 0 });
+  R.registraSpesa(ora, { spesaEur: 0.05, limiteEur: 5 });
+  assert.deepEqual(R.dati(ora).saldo_spesa, { 'spesa|e0_1|limite_si': 1 });
+  R.registraSpesa(ora, { spesaEur: 25, limiteEur: null });
+  assert.deepEqual(R.dati(ora).saldo_spesa, { 'spesa|oltre|limite_no': 1 });
   R.registraCoda(ora, { voci: 3, etaMs: 7 * ORA });
   R.registraCoda(ora, { voci: 0, etaMs: null });
   R.registraRinuncia(ora, 'scaduta');
