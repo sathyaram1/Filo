@@ -26,21 +26,28 @@ test.beforeEach(() => {
 });
 test.afterEach(() => togliCartella(cartella));
 
-async function apriDalDisco(app, shell) {
-  const url = pathToFileURL(join(cartella, 'icone.html')).href;
-  const id = await app.evaluate(({ BrowserWindow }, u) => {
-    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u);
-    return t && typeof t === 'object' ? t.id : t;
-  }, url);
+// Come la apre l'utente: il percorso scritto in chat.
+async function apriDalDisco(app) {
+  await home(app);
+  const file = join(cartella, 'icone.html');
+  const r = await app.evaluate((_e, f) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url: f }, { parole: `aprimi ${f}` }), file);
+  expect(r.executed).toBe(true);
+  const trova = () => app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const t = tm.tabs.find((x) => /^file:.*icone\.html$/.test(x.view.webContents.getURL()));
+    if (t) tm.activate(t.id);
+    return t ? t.id : null;
+  });
+  let id = null;
+  await expect.poll(async () => (id = await trova()), { timeout: 10_000 }).toBeTruthy();
   let pagina = null;
-  await expect.poll(async () => Boolean(pagina = await paginaDellaScheda(app, id, (p) => p.url().startsWith('file:'))), { message: 'la scheda col file' }).toBe(true);
-  await pagina.waitForFunction(() => document.readyState === 'complete');
-  await expect(shell.locator('body')).toBeVisible();
+  await expect.poll(async () => Boolean(pagina = await paginaDellaScheda(app, id, (p) => p.url().startsWith('file:'))), { timeout: 10_000 }).toBe(true);
+  await pagina.waitForFunction(() => Boolean(window.esiti));
   return pagina;
 }
 
-test('un tasto «copia» di una pagina aperta dal disco copia davvero, e la pagina lo sa', async ({ app, shell }) => {
-  const pagina = await apriDalDisco(app, shell);
+test('un tasto «copia» di una pagina aperta dal disco copia davvero, e la pagina lo sa', async ({ app }) => {
+  const pagina = await apriDalDisco(app);
   await app.evaluate(({ clipboard }) => clipboard.writeText('di prima'));
   await pagina.locator('#copia').click();
   await expect.poll(() => pagina.evaluate(() => window.esiti.copia)).toBe('ok');
