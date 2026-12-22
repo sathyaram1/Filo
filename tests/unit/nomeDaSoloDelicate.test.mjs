@@ -32,7 +32,7 @@ Immagini.perFilo = () => istanza;
 // I livelli di privacy (#1589): qui di norma «Chiedi sulle delicate»; di serie la banca parte in anticipo.
 const CHIEDI_DELICATE = { security: { privacy: { livello: 'delicate' } } };
 
-async function scarica({ nome, contenuto, url, pagina = '', apertaDa = '', primo = url, settings = CHIEDI_DELICATE }) {
+async function scarica({ nome, contenuto, url, pagina = '', apertaDa = '', primo = url, settings = CHIEDI_DELICATE, risposta = 'Estratto conto marzo' }) {
   const dir = cartellaTemporanea('filo-nome-delicate-');
   try {
     impostazioni = settings;
