@@ -439,7 +439,7 @@
     const fai = ({ fatti = [], salta = '', chiaro = false, spiega = !chiaro, cosa = 'questo comando', ok = 'Esegui', annulla, ...r }) => ({
       ...riquadro({ ...r, fatti: [...fatti, ...coda(salta)], ok, annulla, cosa, comando: c }),
       ...(chiaro ? {} : { comandoAperto: true }),
-      ...(spiega ? { spiega: true } : {}),
+      ...(spiega && conSpiega ? { spiega: true } : {}),
       // La cartella è un fatto a parte: il suo nome lo sceglie chi l'ha fatta, e sta su una riga sola (#1317).
       ...(conCartella ? { cartella: t(`Nella cartella ${cartella}`) } : {}),
     });
