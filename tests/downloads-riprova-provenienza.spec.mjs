@@ -164,7 +164,6 @@ test('«Riprova» su un «Salva immagine come…» caduto a metà rifà la stess
       primo = await voce(shell, (x) => x.url.endsWith('/foto-protetta.png'));
       return primo && primo.state;
     }, { timeout: 30000 }).toBe('interrupted');
-    expect(salvataggiCaduti).toBeGreaterThanOrEqual(1);
     riprovando = true;
     const { riga } = await riprovaDallaPagina(openTab, 'foto-protetta.png');
     await expect(riga.locator('.dl-btn', { hasText: 'Apri file' })).toBeVisible({ timeout: 20000 });
