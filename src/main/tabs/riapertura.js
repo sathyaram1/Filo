@@ -231,13 +231,7 @@ class RiaperturaSchede {
 
   // Come `riapriChiusa`, con tutte quelle tornate: un gruppo chiuso da un gesto solo torna intero (#2376). { id, ids }.
   async riapriChiuse({ tasto = '' } = {}) {
-    const pila = this._pilaChiuse();
-    const dallaPila = pila.prendiGruppo();
-    let voci = dallaPila;
-    if (!voci.length) {
-      const e = await this._chiusaDallArchivio();
-      voci = e ? await this._gruppoDallArchivio(e) : [];
-    }
+    const { voci, daPila } = await this._prossimeChiuse({ prendi: true });
     if (!voci.length) {
       try {
         this.win.webContents.send('shell:toast', { text: 'Nessuna scheda chiusa da riaprire', opts: { unica: 'nessuna-chiusa', tipo: 'nessuna_chiusa' } });
