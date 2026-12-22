@@ -92,12 +92,6 @@
       description: 'aggiorna Filo stesso (non la pagina); operazione annulla: non installarlo.',
       properties: { operazione: S({ enum: ['annulla'] }) }, required: [],
     },
-    RIMEDIO_CREDITI: {
-      via: ['impostazioni', 'crediti'], risultato: true,
-      description: 'i rimedi dell\'avviso crediti: modello (più economici) o automatiche (spente); elenca dice chi consuma.',
-      properties: { operazione: S({ enum: ['applica', 'annulla', 'elenca'] }), rimedio: S({ enum: ['modello', 'automatiche'] }) },
-      required: ['operazione'],
-    },
     ACCOUNT: {
       via: ['impostazioni', 'account'],
       description: 'accedi (con Google), collega_google (YouTube, Gmail, Drive nelle schede), esci.',
