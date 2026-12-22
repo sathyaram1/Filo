@@ -82,26 +82,3 @@ test('mentre Filo risponde, due suggerimenti e un Invio mettono in coda solo il 
   expect((await conversazioneCon(app, 'prima domanda')).messaggi.find((m) => m.text === RIASSUMI))
     .toEqual({ role: 'user', text: RIASSUMI, daModello: true });
 });
-
-test('esplora: annulla dopo il cambio, e una richiesta rimessa da Modifica', async ({ app }) => {
-  const { page, campo, suggerimento } = await homeConSuggerimenti(app, VOCI);
-  await campo.pressSequentially('ricordami il pane');
-  await suggerimento(APPUNTI).click();
-  await campo.pressSequentially(' stasera');
-  await suggerimento(NOTIZIE).click();
-  const visti = [await campo.inputValue()];
-  for (let i = 0; i < 4; i++) { await campo.press('ControlOrMeta+z'); visti.push(await campo.inputValue()); }
-  console.log('ANNULLA', JSON.stringify(visti));
-  await campo.fill('');
-  await suggerimento(APPUNTI).click();
-  await campo.press('Enter');
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Eccomi.' })).toBeVisible({ timeout: 15_000 });
-  const mia = page.locator('#bubbles > .dash-bubble-user', { hasText: 'esempio.test' });
-  for (const ricarica of [false, true]) {
-    if (ricarica) { await campo.fill(''); await page.reload(); await expect(mia).toBeVisible({ timeout: 15_000 }); }
-    await mia.hover();
-    await mia.getByRole('button', { name: 'Modifica' }).click();
-    await suggerimento(NOTIZIE).click();
-    console.log('MODIFICA', ricarica, JSON.stringify(await campo.inputValue()));
-  }
-});
