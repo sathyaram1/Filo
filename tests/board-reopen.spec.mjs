@@ -10,15 +10,11 @@
 //     (niente eccezioni non gestite che farebbero apparire la pagina bloccata);
 //   - un testo eccessivamente lungo è rifiutato con un messaggio chiaro;
 //   - la forma della risposta in caso di errore non contiene mai campi di
-//     "successo" (feedbackId/balance), così il renderer può distinguere
-//     l'errore da una riapertura riuscita.
+//     "successo" (feedbackId), così il renderer può distinguere l'errore da
+//     una riapertura riuscita.
 //
-// Il percorso "riapertura autenticata → scala crediti → crea feedback
-// collegato → segna reopenRequests sull'originale" è coperto a livello di
-// logica pura da tests/unit/creditStore.test.mjs (applyConsumptionIfAffordable)
-// e tests/unit/manageReview.test.mjs (hasReopenRequest/canReopen), che girano
-// senza Electron né rete: qui verifichiamo il contratto IPC end-to-end nel
-// processo main reale, dove possiamo eseguirlo senza credenziali Google.
+// La logica di chi può riaprire sta in tests/unit/manageReview.test.mjs
+// (hasReopenRequest/canReopen): qui si prova il contratto IPC.
 
 import { test, expect } from './fixtures/electron.mjs';
 
