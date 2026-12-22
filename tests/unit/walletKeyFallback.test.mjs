@@ -66,7 +66,7 @@ test('402: la frase dice quale chiave e cosa resta da fare, in chat e nel toast 
   assert.match(noWallet, /tua chiave OpenRouter non ha più credito/);
   assert.ok(!/invito|crediti|domani|toglila/.test(noWallet), noWallet);
   // Personale al limite (nessuna chiave propria): il limite della settimana, e la strada della chiave propria.
-  assert.match(W.outOfCreditsMessage({ usingOwnKey: false, hasWallet: true }), /^hai raggiunto il limite di questa settimana\. Si riparte .+ Intanto puoi usare una tua chiave OpenRouter\.$/);
+  assert.match(W.tettoRaggiuntoMessage({ usingOwnKey: false, hasWallet: true }), /^hai raggiunto il limite di questa settimana\. Si riparte .+ Intanto puoi usare una tua chiave OpenRouter\.$/);
 
   // In chat: la frase scritta da chi tiene le chiavi vince; senza, si legge dall'errore.
   const e402 = (extra) => Object.assign(new Error('OpenRouter 402: Key limit exceeded'), { status: 402, provider: 'openrouter', ...extra });
