@@ -6,7 +6,10 @@
   'use strict';
 
   // Il segno che il prompt chiede al modello in fondo a un rifiuto (prompts.js, filoChatStatic): non si mostra mai.
-  const SEGNO = /[ \t]*\[\[\s*rifiuto\s*\]\][ \t]*/gi;
+  // Con lui [[chiesto]] e [[discusso]] (#2371.1): se davanti a una mancanza l'utente voleva la cosa o ne ragionava.
+  const SEGNO = /[ \t]*\[\[\s*(?:rifiuto|chiesto|discusso)\s*\]\][ \t]*/gi;
+  const UN_SEGNO = /\[\[\s*(?:rifiuto|chiesto|discusso)\s*\]\]/i;
+  const RICHIESTA = /\[\[\s*(chiesto|discusso)\s*\]\]/gi;
   const RIGA = 'Questo limite viene dal modello in uso, non da una regola di Filo.';
 
   // Senza il segno, un rifiuto si riconosce da un «non posso» insieme al suo motivo di regola: un «non posso» da solo è
