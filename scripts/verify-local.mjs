@@ -463,7 +463,9 @@ export function withCritique(state, branch, { critique, sha, at, caps, dirtyFile
     entry.verdict = 'fail';
     // Con quello che ha fermato restano anche gli altri interni della critica:
     // chi riprende dopo la risposta dell'owner li chiude, il giro dopo non li riscopre.
-    entry.critique = ROUND.formatFindings(decision.blocking.concat(decision.sospesi || []));
+    const fermi = decision.blocking.concat(decision.sospesi || []);
+    // Le scelte vanno col rilievo: è da qui che l'owner legge cosa decidere.
+    entry.critique = [ROUND.formatFindings(fermi), scelteText(fermi)].filter(Boolean).join('\n\n');
     entry.pending = null;
     entry.derived = coda;
     // Il lavoro si ferma e decide l'owner: i bilanci si azzerano, come sul
