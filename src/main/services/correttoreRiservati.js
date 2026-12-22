@@ -217,7 +217,7 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
     if (!PREPOSIZIONE.test(p[i])) continue;
     // Il complemento è una parola, con gli articoli davanti: dopo «da oggi» può venire il valore.
     let fine = i + 1;
-    while (fine < k && (DETERMINA.test(p[fine]) || /^(?:nessun[oa]?|qualche|alcun[oa]?)$/u.test(p[fine]))) fine++;
+    while (fine < k && (S.numero.test(p[fine]) || DETERMINA.test(p[fine]) || /^(?:nessun[oa]?|qualche|alcun[oa]?)$/u.test(p[fine]))) fine++;
     if (k > fine) continue;
     const vecchia = /^(?:da|from)$/u.test(p[i]) && i === k - 1 && cambiata(i) && p.slice(k + 1).some((x) => VERSO.test(x));
     // «simile a gattonero» in fondo è il paragone col valore (sotto, dopo l'annuncio).
