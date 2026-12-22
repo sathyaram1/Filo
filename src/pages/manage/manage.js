@@ -1668,60 +1668,51 @@
 
   // Quello che la riga di un feedback mostra adesso; il nodo e quando scriverlo sono di manageRighe.js.
   function descriviRiga(fb) {
-      // Bordo, riga dell'iter e motivo sono AFFERMAZIONI sullo stato: su una cifrata la macchina
-      // le ricava da un `unlabeled` finto, e ogni scheda si direbbe «Non filtrato».
-      const sezioni = sezioniAttendibili();
-      // La domanda è di QUESTA scheda, non della lista: in una coda mista basta un documento
-      // cifrato fra mille leggibili perché le sezioni restino, ed è lì che tornava il difetto.
-      const leggibile = sezioni && statoLeggibile(fb);
-      // Ferma al cancello ma non per una decisione dell'owner (approvata e fusa): il bordo non dice «bloccato» (#1040.2).
-      const fusione = fusioneDi(fb);
-      const ferma = !!(fusione && fusione.attende);
-      const manutentore = leggibile ? MR.attesaDelManutentore(fb, opzSezioni()) : null;
-      const bloccoL5 = leggibile ? MR.classifyBlock(fb) : null;
-      // Il fermo che decide il manutentore non è un blocco per l'owner: niente bordo rosso (#3139).
-      const cl = manutentore || (bloccoL5 && bloccoL5.reason === 'l5' && fusione && !ferma) ? null : bloccoL5;
-      const num = FB.formatNum(fb.seq, fb.subSeq);
-      const title = fb.name || FB.fallbackName(fb.text) || '(senza titolo)';
-
-      const item = document.createElement('div');
-      const unfilteredCls = cl && cl.reason === 'unfiltered' ? ' mg-item--unfiltered' : '';
-      // Allineato (tutti i giudici d'accordo, nessun blocco) → bordo BLU.
-      const aligned = leggibile && !cl && MR.isAligned(fb);
-      const alignedCls = aligned ? ' mg-item--aligned' : '';
-      // In lavorazione (working/revision_*): la card mostra una seconda riga con
-      // il passaggio corrente dell'iter e se un'istanza ci lavora ORA. Solo
-      // nella tab "In coda" (dove queste card sono pinnate in cima).
-      const progress = (leggibile && (currentTab === 'queue' || currentTab === 'waiting')) ? MR.workProgress(fb) : null;
-      item.className = 'mg-item'
-        + (fb._id === selectedId ? ' mg-item--selected' : '')
-        + unfilteredCls
-        + alignedCls
-        + (progress ? ' mg-item--staged' : '')
-        + (progress && progress.active ? ' mg-item--active-work' : '')
-        + ` mg-fiducia--${MR.segnoFiducia(fb).classe}`;
-      item.dataset.id = fb._id;
+    // La domanda è di QUESTA scheda e non solo della lista: in una coda mista basta un documento cifrato fra mille
+    // leggibili perché le sezioni restino. Bordo, iter e motivo sono AFFERMAZIONI sullo stato: su una cifrata la
+    // macchina le ricava da un `unlabeled` finto, e ogni scheda si direbbe «Non filtrato».
+    const leggibile = sezioniAttendibili() && statoLeggibile(fb);
+    // Ferma al cancello ma non per una decisione dell'owner (approvata e fusa): il bordo non dice «bloccato» (#1040.2).
+    const fusione = fusioneDi(fb);
+    const ferma = !!(fusione && fusione.attende);
+    const manutentore = leggibile ? MR.attesaDelManutentore(fb, opzSezioni()) : null;
+    const bloccoL5 = leggibile ? MR.classifyBlock(fb) : null;
+    // Il fermo che decide il manutentore non è un blocco per l'owner: niente bordo rosso (#3139).
+    const cl = manutentore || (bloccoL5 && bloccoL5.reason === 'l5' && fusione && !ferma) ? null : bloccoL5;
+    const num = FB.formatNum(fb.seq, fb.subSeq);
+    const title = fb.name || FB.fallbackName(fb.text) || '(senza titolo)';
+    // Allineato (tutti i giudici d'accordo, nessun blocco) → bordo BLU.
+    const aligned = leggibile && !cl && MR.isAligned(fb);
+    // In lavorazione la riga ha una seconda linea col passaggio dell'iter e se un'istanza ci lavora ORA.
+    const progress = (leggibile && (currentTab === 'queue' || currentTab === 'waiting')) ? MR.workProgress(fb) : null;
+    const arrivata = arrivate.has(String(fb._id));
+    const classi = 'mg-item'
+      + (fb._id === selectedId ? ' mg-item--selected' : '')
+      + (cl && cl.reason === 'unfiltered' ? ' mg-item--unfiltered' : '')
+      + (aligned ? ' mg-item--aligned' : '')
+      + (progress ? ' mg-item--staged' : '')
+      + (progress && progress.active ? ' mg-item--active-work' : '')
+      + ` mg-fiducia--${MR.segnoFiducia(fb).classe}`
       // Una fusione che aspetta l'owner pesa quanto un blocco: stessa tinta rossa, così si riconosce
       // scorrendo la lista. Le altre (fusa, in volo, da riallineare) hanno l'etichetta e basta (#1425).
-      if (ferma) item.classList.add('mg-item--fusione');
-      const arrivata = arrivate.has(String(fb._id));
-      if (arrivata) item.classList.add('mg-item--arrivata');
-      item.style.borderLeftColor = ferma
-        ? MR.REASONS.secaudit.color
-        : (cl ? cl.color : (aligned ? MR.ALIGNED_COLOR : 'transparent'));
-      // Una riga sola: #N · segno · titolo (ellissi). Il bordo è la famiglia del motivo, il segno chi l'ha fermata.
-      const norm = leggibile ? MR.normalizeStatus(fb) : { status: null, statusReason: null };
-      // Quante volte questo lavoro si è arenato: si legge `stalls`, che non si azzera, e non
-      // `workingResets`, che una consegna vera azzera — facendo sparire il numero quando serve.
-      const ripartenze = Math.max(0, Math.round(
-        Number(fb.stalls) || Number(fb.workingResets) || 0
-      ));
-      item.title = (num ? `#${num} · ` : '') + title
-        + (norm.statusReason ? ` — ${MR.reasonText(norm.statusReason)}` : '')
-        + (fusione ? ` — ${fusione.titolo.charAt(0).toLowerCase()}${fusione.titolo.slice(1)}` : '')
-        + (arrivata ? ' — arrivata qui mentre la pagina era aperta' : '')
-        + (ripartenze ? ` · rientrato in coda ${ripartenze} volt${ripartenze === 1 ? 'a' : 'e'}` : '');
-      const rowHtml = `
+      + (ferma ? ' mg-item--fusione' : '')
+      + (arrivata ? ' mg-item--arrivata' : '');
+    const bordo = ferma
+      ? MR.REASONS.secaudit.color
+      : (cl ? cl.color : (aligned ? MR.ALIGNED_COLOR : 'transparent'));
+    // Una riga sola: #N · segno · titolo (ellissi). Il bordo è la famiglia del motivo, il segno chi l'ha fermata.
+    const norm = leggibile ? MR.normalizeStatus(fb) : { status: null, statusReason: null };
+    // Quante volte questo lavoro si è arenato: si legge `stalls`, che non si azzera, e non
+    // `workingResets`, che una consegna vera azzera — facendo sparire il numero quando serve.
+    const ripartenze = Math.max(0, Math.round(
+      Number(fb.stalls) || Number(fb.workingResets) || 0
+    ));
+    const titolo = (num ? `#${num} · ` : '') + title
+      + (norm.statusReason ? ` — ${MR.reasonText(norm.statusReason)}` : '')
+      + (fusione ? ` — ${fusione.titolo.charAt(0).toLowerCase()}${fusione.titolo.slice(1)}` : '')
+      + (arrivata ? ' — arrivata qui mentre la pagina era aperta' : '')
+      + (ripartenze ? ` · rientrato in coda ${ripartenze} volt${ripartenze === 1 ? 'a' : 'e'}` : '');
+    const rowHtml = `
         ${authorIconHtml(fb)}
         ${num ? `<span class="mg-item-num">#${esc(num)}</span>` : ''}
         ${leggibile ? segnoFermataHtml(fb) : ''}
@@ -1735,22 +1726,11 @@
         ${priorityDotsHtml(fb)}
         ${fiduciaSegnoHtml(fb)}
       `;
-      // Un lavoro server in coda fermo «resta locale» (#2258) non ha iter, ma il suo fermo si dice lo stesso.
-      item.innerHTML = progress || (leggibile && fermoRestaLocale(fb, progress))
-        ? `<div class="mg-item-row">${rowHtml}</div>${workStateHtml(progress, fb)}`
-        : rowHtml;
-      const inAspettano = currentTab === 'waiting' && !searchMode && leggibile;
-      item.addEventListener('click', (e) => {
-        // Il click su un pallino priorità non apre il dettaglio (lo gestisce il listener delegato).
-        if (e.target.closest('.mg-dot')) return;
-        const dom = e.target.closest('.mg-domanda-badge[data-domanda]');
-        if (dom) { apriDomandaDelFeedback(dom.dataset.domanda, fb._id); return; }
-        if (inAspettano) { apriFermoSullOwner(fb); return; }
-        openDetail(fb._id);
-      });
-      if (FILA && filaConPosti()) FILA.preparaRiga(item, fb);
-      mgList.appendChild(item);
-    }
+    // Un lavoro server in coda fermo «resta locale» (#2258) non ha iter, ma il suo fermo si dice lo stesso.
+    const html = progress || (leggibile && fermoRestaLocale(fb, progress))
+      ? `<div class="mg-item-row">${rowHtml}</div>${workStateHtml(progress, fb)}`
+      : rowHtml;
+    return { classi, bordo, titolo, html };
   }
 
   // Fermo su un gesto del manutentore, fidato dall'owner (#3139): da quanto, e sotto il puntatore perché non tocca a te.
