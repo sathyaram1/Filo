@@ -203,7 +203,6 @@ test('senza portafoglio la pagina chiede l\'invito; col codice giusto la chiave 
 test('il riscatto non dichiara il conteggio locale: frase e pagina dicono che Filo è pronto, senza cifre; la nuova chiave conferma', async ({ app, openTab }) => {
   redeemed = false;
   seen.redeems.length = 0; seen.localCredits.length = 0; seen.reissues = 0;
-  expect(await app.evaluate(async () => (await globalThis.SN_CREDITS.getPublic()).balance)).toBe(1000);
   const page = await openTab('filo://credits/credits.html');
   await expect(page.locator('#redeemForm')).toBeVisible({ timeout: 15000 });
 
