@@ -7,7 +7,6 @@ const auth = require('../../auth/google-auth');
 const identity = require('../../auth/anon-auth');
 const walletStore = require('../../auth/wallet-store');
 const Defaults = require('../defaultsStore');
-const Disco = require('../../shim/storage');
 const { creaCallable } = require('../callableConRinnovo');
 const { avvisoDiFilo } = require('../avvisoFinestra');
 
