@@ -736,7 +736,7 @@
       let d = R.dopoIlSito(nostro, testoEditor(el));
       if (d.esito !== 'togli') return;
       rimettendo = true;
-      try { el.focus({ preventScroll: true }); } catch (_) {} finally { rimettendo = false; }
+      try { mettiFuoco(el, f); } catch (_) {} finally { rimettendo = false; }
       await pausa(40);
       d = R.dopoIlSito(nostro, testoEditor(el));
       if (d.esito !== 'togli' || ultimaMano > dal || !el.isConnected) return;
