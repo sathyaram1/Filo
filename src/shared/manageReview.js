@@ -256,6 +256,14 @@
     return null;
   }
 
+  // Memo, indice delle richieste e ordini (#3413).
+  function MEMO() {
+    if (!global.SN_MEMO_GESTIONE && typeof require === 'function') require('./memoGestione.js');
+    const m = global.SN_MEMO_GESTIONE;
+    if (!m) throw new Error('SN_MEMO_GESTIONE mancante: carica shared/memoGestione.js prima di manageReview.js');
+    return m;
+  }
+
   // Ordina per la colonna Revisione: severità DESC (attack > spam > design), poi createdAt
   // DESC. I feedback senza blocco non dovrebbero arrivare qui e valgono severità 0.
   function sortReview(feedbacks) {
