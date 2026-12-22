@@ -2002,10 +2002,10 @@
    * (`MERGE_APPROVALS_GET`) e si legano alla segnalazione per id o per numero.
    * `opts.fusioni` = { pending, failed, preapproved, recent }; `opts.fusioniLette` = l'ultima lettura è riuscita. PURA.
    */
-  function livelloL5(fb, opts) {
+  function livelloL5(fb, opts) { return MEMO().daMemo('livelloL5', fb, opts, calcolaL5); }
+  function calcolaL5(fb, opts) {
     const titolo = 'Fusione';
-    const f = (opts && opts.fusioni && typeof opts.fusioni === 'object') ? opts.fusioni : {};
-    const lista = (k) => (Array.isArray(f[k]) ? f[k] : []).filter((r) => richiestaDiQuesto(r, fb));
+    const lista = (k) => richiesteDi(opts, k, fb);
     const pending = lista('pending');
     const nonAvvenute = lista('failed');
     const failed = nonAvvenute.length && lavoroInMain(fb, lista('recent')) ? [] : nonAvvenute;
