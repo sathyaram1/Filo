@@ -242,9 +242,9 @@
   const IMMAGINI_AL_MESE = 30;
 
   // ── La stima ─────────────────────────────────────────────────────────────
-  // ctx: { modo: 'crediti'|'dollari', creditiPerDollaro, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta }
+  // ctx: { pagaFilo, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta }
   // entry: la voce del registro dei modelli ({ provider, model }).
-  // → { ok: true, usd, valore, modo, unita, fonte, breve, testo } oppure { ok: false, motivo, breve, testo }.
+  // → { ok: true, usd, pagaFilo, unita, fonte, breve, perUso, testo } oppure { ok: false, motivo, breve, testo }.
   function stima(action, entry, ctx) {
     const c = ctx || {};
     const { unita } = funzione(action);
