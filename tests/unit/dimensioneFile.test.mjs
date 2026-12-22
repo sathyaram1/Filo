@@ -65,17 +65,19 @@ const DATI = Object.freeze({
   'src/vendor/': 'copie di fonti esterne (la lista dei domini pubblici, i siti più visitati): le rifà la loro fonte o il loro script, non si dividono a mano',
 });
 
-/** { percorso: righe } dei file di codice di src/ e scripts/ sotto `radice`. */
+/** { percorso: righe } dei file di codice di src/ e scripts/, e dei .kt di android/, sotto `radice`. */
 function misura(radice) {
   const righe = {};
-  const visita = (dir) => {
+  const visita = (dir, { codice, salta }) => {
     for (const e of readdirSync(join(radice, dir), { withFileTypes: true })) {
       const p = `${dir}/${e.name}`;
-      if (e.isDirectory()) { if (e.name !== 'node_modules' && !e.name.startsWith('.')) visita(p); continue; }
-      if (CODICE.test(e.name)) righe[p] = righeDi(readFileSync(join(radice, p), 'utf8'));
+      if (e.isDirectory()) { if (!salta.includes(e.name) && !e.name.startsWith('.')) visita(p, { codice, salta }); continue; }
+      if (codice.test(e.name)) righe[p] = righeDi(readFileSync(join(radice, p), 'utf8'));
     }
   };
-  for (const dir of ['src', 'scripts']) if (existsSync(join(radice, dir))) visita(dir);
+  // In android/ build/ è di Gradle: i .kt che genera non li scrive nessuno.
+  const cartelle = { src: { codice: CODICE, salta: ['node_modules'] }, scripts: { codice: CODICE, salta: ['node_modules'] }, android: { codice: /\.kt$/, salta: ['build'] } };
+  for (const [dir, regola] of Object.entries(cartelle)) if (existsSync(join(radice, dir))) visita(dir, regola);
   return righe;
 }
 const righeDi = (t) => t.split('\n').length - (t.endsWith('\n') ? 1 : 0);
