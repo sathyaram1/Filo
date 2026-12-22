@@ -2481,9 +2481,23 @@
     const dopo = document.createRange();
     dopo.setStart(r.endContainer, r.endOffset);
     dopo.setEnd(bloccoFine, bloccoFine.childNodes.length);
-    // Si legge prima dell'incolla: un Range segue il foglio, e dopo non dice più cosa seguiva.
-    const restoDopo = dopo.toString().length;
-    const finoInFondo = () => { const f = r.cloneRange(); f.setEnd(bloccoFine, bloccoFine.childNodes.length); return f; };
+    // Nel codice le righe restano codice (#1697.5): entrano come testo, coi loro a capo. L'ultimo a capo di un blocco di
+    // codice non si vede: una riga vuota in fondo ne vuole uno in più, dopo il cursore.
+    if (blocco.closest('pre')) {
+      const inFondo = !righe[ultima] && !dopo.toString();
+      scegli(r);
+      inserisci(esc(righe.join('\n')) + (inFondo ? '\n' : ''));
+      if (inFondo) cursoreIndietro(1);
+      return;
+    }
+    // Quello che seguiva si legge prima dell'incolla: un Range segue il foglio, e dopo non dice più cosa seguiva. Le righe
+    // di codice che finiscono in un altro blocco restano righe.
+    const daCodice = !!bloccoFine.closest('pre');
+    const restoDopo = (daCodice ? dopo.toString().replace(/\n/g, '') : dopo.toString()).length;
+    const htmlDopo = !pieno(dopo) ? ''
+      : daCodice ? htmlDi(dopo).replace(/(^|>)([^<]+)/g, (_, a, t) => a + t.split('\n').map(spaziFissi).join('<br>'))
+        : htmlDi(dopo);
+    const finoInFondo =() => { const f = r.cloneRange(); f.setEnd(bloccoFine, bloccoFine.childNodes.length); return f; };
 
     // In una voce di elenco le righe diventano voci: la prima continua la voce, l'ultima si porta dietro il resto, anche
     // quando la selezione finisce in un'altra voce o fuori dall'elenco. Le voci entrano senza l'elenco intorno: un elenco
