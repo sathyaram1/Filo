@@ -186,6 +186,7 @@
     // testo resterebbe in lingua originale. Le nostre sostituzioni nascono già marcate.
     newContentSeen = false;
     riquadroNelGiro = false;
+    scrittoAlTocco = false;
     startWatchingNewContent();
     let result = null;
     let framesRunId = null;
