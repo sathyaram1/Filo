@@ -244,7 +244,10 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
     if (AZIONE_IN_TESTA.test(prima)) return true;
     // «è attaccata al frigo», «è scritta sul retro»: un participio col suo complemento dice dov'è, non qual è.
     const poi = p[k + 1] || '';
-    if (k === a + 1 && (/^\p{L}{2,}(?:at|it|ut)[aoie]$/u.test(w) || PARTICIPIO_IRREGOLARE.test(w) || DESCRIVE_DA_SOLA.test(w)) && (PREPOSIZIONE.test(poi) || LUOGO.test(poi))) return true;
+    if (k === a + 1 && (/^\p{L}{2,}(?:at|it|ut)[aoie]$/u.test(w) || PARTICIPIO_IRREGOLARE.test(w) || DESCRIVE_DA_SOLA.test(w))
+      && (PREPOSIZIONE.test(poi) || LUOGO.test(poi) || QUANDO.test(poi) || S.tempo.test(poi) || (a > 0 && CLITICO.test(p[a - 1])))) return true;
+    // «la password: quando l'hai cambiata?»
+    if (k === a + 1 && FERMA.test(w) && !inFondo(p, k)) return true;
     // «non è mai arrivata», «is not accepted»: il participio negato dice com'è.
     if (PARTICIPIO.test(w) && p.slice(0, k).some((x) => NEGA.test(x)) && p.slice(a + 1, k).every((x) => NEGA.test(x) || AVVERBIO().test(x))) return true;
     // «sul post-it giallo»: il colore è del luogo.
