@@ -7,7 +7,7 @@
 // per persona, e il numero cresce da solo a ogni fix che esce.
 //
 // COSA ASSERISCE: chi ha mandato una segnalazione chiusa riceve lo stesso il
-// suo annuncio e i suoi crediti — e per saperlo Filo ha chiesto al server SOLO
+// suo annuncio — e per saperlo Filo ha chiesto al server SOLO
 // le proprie schede, non la bacheca. Dieci aperture della home dopo, di letture
 // non ne sono partite altre.
 
