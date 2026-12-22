@@ -1,4 +1,4 @@
-// I prompt dell'Aiuto dentro l'Editor: il documento aperto (#1433) e il file di codice (#1435). Non arrivano mai a un sito.
+// I prompt dell'Aiuto dentro l'Editor: il documento aperto (#1433) e il file di codice (#1435).
 // Una parte di SN_CONST.PROMPTS: la compone prompts.js (#3520).
 
 (function (global) {
