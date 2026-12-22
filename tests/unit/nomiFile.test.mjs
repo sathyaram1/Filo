@@ -87,7 +87,10 @@ test('#1266 nomi di serie delle app di scansione, dei sistemi e dei telefoni: no
     'VID-20260301-WA0001.mp4', 'IMG_1234.HEIC', 'IMG_0007.MOV', 'Screen Recording 2026-03-01 at 10.00.00.mov',
     'scan0001.tif', 'Screenshot_20260301-101233_Samsung Internet.jpg', 'Screenshot_20260301-101233_Google Play Store.jpg',
     'Screenshot_2026-03-01-10-12-33-123_com.android.chrome.jpg', 'Screenshot_20260301-101233_Chrome (1).jpg',
-    'Screenshot_20260301-101233_Samsung Internet (2).jpg', 'Screenshot_20260301-101233_Chrome(1).jpg']) {
+    'Screenshot_20260301-101233_Samsung Internet (2).jpg', 'Screenshot_20260301-101233_Chrome(1).jpg',
+    // Gli spazi riscritti dal sito che riceve il file.
+    'Adobe_Scan_1_mar_2026.pdf', 'Adobe-Scan-1-mar-2026.pdf', 'Microsoft_Lens_20260301-101233.pdf', 'Genius_Scan_20260301.pdf',
+    'Nuovo_documento_di_testo.txt', 'New_Text_Document.txt', 'Senza_nome.png']) {
     assert.equal(N.nomeSenzaSenso(n), true, n);
   }
   for (const n of ['Contratto affitto 2026.pdf', 'CamScanner contratto affitto.pdf', 'Adobe Scan bolletta gas.pdf',
