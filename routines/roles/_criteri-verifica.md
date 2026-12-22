@@ -42,8 +42,9 @@
    o lo screenshot allegato alla segnalazione quando c'è: si fotografa con
    una prova che salva in `tests/.shots/`, e
    `node scripts/spec-su-main.mjs tests/<nome>.spec.mjs` la corre sul ramo e
-   su `main`, anche se l'hai scritta adesso, e tiene le immagini dei due lati
-   in `tests/.shots/confronto/`. Gli oggetti si contano sulle immagini, non a
+   su `main`, anche se l'hai scritta adesso (in uno spec nuovo: di uno che
+   `main` ha già, lì corre la versione di `main`), e tiene le immagini dei due
+   lati in `tests/.shots/confronto/`. Gli oggetti si contano sulle immagini, non a
    memoria.
 11. **Prove importanti.** `npm run test:importanti` è verde e sotto il suo
    tetto. L'elenco dei cammini (`tests/importanti.spec.mjs`) lo cambiano solo
