@@ -80,6 +80,7 @@ async function ripetizione(scenario, modello, radiceApp) {
     await ctx.pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => {});
     const tempoMs = performance.now() - t0;
     Object.assign(ctx.misure ??= {}, arma ? await leggiRisposta(ctx, arma) : scenario.gesto[0].passo === 'avvio' ? await rispostaDellAvvio(ctx) : {});
+    if (ctx.attese) console.log(`[banco] attese del turno: ${JSON.stringify(await ctx.attese())}`);
     await schedeCaricate(ctx.app);
     ferma = (await quiete(ctx.app)) && ferma;
     const s1 = await leggi(ctx.app);
@@ -138,15 +139,15 @@ test('banco delle prestazioni', async () => {
   const grezzi = Object.fromEntries(alberi.map((a) => [a.nome, {}]));
   const guasti = {};
   const vissuti = new Map();
-  const vissuto = (radice, modello) => {
-    if (!vissuti.has(radice)) vissuti.set(radice, usatoDa(radice, copiaDelModello(modello)));
-    return vissuti.get(radice);
+  const vissuto = (albero) => {
+    if (!vissuti.has(albero.nome)) vissuti.set(albero.nome, usatoDa(albero.cartella, copiaDelModello(albero.modello)));
+    return vissuti.get(albero.nome);
   };
-  const prova = async (s, albero, passata, modello) => {
+  const prova = async (s, albero, passata) => {
     const g = grezzi[albero.nome][s.nome] || (grezzi[albero.nome][s.nome] = { A: [], B: [] });
     // Uno scenario rotto non ferma gli altri: resta senza numeri, col suo errore, e la corsa finisce rossa.
     try {
-      const r = await ripetizione(s, s.vissuto ? await vissuto(albero.cartella, modello) : modello, albero.cartella);
+      const r = await ripetizione(s, s.vissuto ? await vissuto(albero) : albero.modello, albero.cartella);
       g[passata].push(r);
       console.log(`[banco] ${albero.nome} ${passata} ${s.nome} #${g[passata].length}: ${r.tempoMs} ms${r.rispostaMs === undefined ? '' : `, risposta ${r.rispostaMs} ms`}, ${r.richieste} richieste, ${r.messaggi} messaggi`);
       return true;
@@ -159,7 +160,9 @@ test('banco delle prestazioni', async () => {
   // Oltre il tetto della corsa si tiene il minimo: il numero c'è, con la sua fascia più larga.
   const fuoriTempo = (n, min) => tetto && Date.now() - inizio > tetto && n >= min;
   try {
-    const modello = await preparaModello(server.origine, apriEChiudi(RADICE_APP));
+    // Un modello per albero: il codice compilato che ci resta vale solo per la cartella che l'ha scritto, e con uno solo
+    // l'albero di confronto partiva ogni volta senza.
+    for (const a of alberi) a.modello = await preparaModello(server.origine, apriEChiudi(a.cartella));
     if (alberi.length === 1) {
       // Un albero solo: due passate intere, una dopo l'altra, e la loro distanza entra nella fascia.
       for (const passata of ['A', 'B']) {
@@ -169,7 +172,7 @@ test('banco delle prestazioni', async () => {
             const g = grezzi.base[s.nome] || { A: [], B: [] };
             if (passata === 'B' ? g.B.length >= g.A.length : bastano(g.A.map((x) => x.tempoMs), quante)) break;
             if (passata === 'A' && fuoriTempo(g.A.length, quante.min)) break;
-            if (!(await prova(s, alberi[0], passata, modello))) break;
+            if (!(await prova(s, alberi[0], passata))) break;
           }
         }
       }
@@ -183,7 +186,7 @@ test('banco delle prestazioni', async () => {
           if (tempi.every((t) => bastano(t, doppie)) || fuoriTempo(tempi[0].length, doppie.min)) break;
           const ordine = k % 2 ? [...alberi].reverse() : alberi;
           let ok = true;
-          for (const a of ordine) ok = ok && (await prova(s, a, k % 2 ? 'B' : 'A', modello));
+          for (const a of ordine) ok = ok && (await prova(s, a, k % 2 ? 'B' : 'A'));
           if (!ok) break;
         }
       }

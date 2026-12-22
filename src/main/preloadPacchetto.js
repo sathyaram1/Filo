@@ -346,6 +346,9 @@ async function beforePack() {
     scrivi(dest, { ingresso });
     console.log(`[preload impacchettato] scritto per il pacchetto: ${dest}`);
   }
+  const { pagine, fileDi } = require('./fileDiretti');
+  const unite = require('./scriptInsieme').perIlPacchetto(pagine(), fileDi);
+  console.log(`[script insieme] scritti per il pacchetto: ${Object.keys(unite).length} pagine`);
 }
 
 module.exports = { componi, scrivi, percorsoDelPreload, runtime, beforePack, default: beforePack, NEL_PACCHETTO, INGRESSO, PACCHETTI };

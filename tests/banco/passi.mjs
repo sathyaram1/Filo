@@ -65,6 +65,7 @@ export const PASSI = {
   /** Un Filo nuovo sul profilo finto, fino alla home visibile. */
   async avvio(ctx) {
     ctx.userData = copiaDelModello(ctx.modello);
+    const T0 = Date.now(); const T = []; const segna = (n) => T.push(`${n} ${Date.now() - T0}`);
     ctx.app = await electron.launch({
       args: [...argomentiScala, '.'],
       cwd: ctx.radiceApp,
@@ -73,10 +74,12 @@ export const PASSI = {
         NODE_ENV: 'test', FILO_BANCO: '1', ...(ctx.ambiente || {}),
       },
     });
-    ctx.shell = await primaFinestra(ctx.app);
-    const s = await schedePronte(ctx.app);
-    ctx.pagina = await paginaDi(ctx, s.attiva, 'filo://newtab');
+    segna('lanciata'); ctx.app.on('window', (w) => segna(`+${w.url()}`));
+    ctx.shell = await primaFinestra(ctx.app); segna('barra');
+    const s = await schedePronte(ctx.app); segna('pronte');
+    ctx.pagina = await paginaDi(ctx, s.attiva, 'filo://newtab'); segna('pagina');
     await ctx.pagina.locator('#input').waitFor({ state: 'visible', timeout: TETTO });
+    segna('campo'); console.log('[banco] passi avvio', T.join(', '));
     ctx.home = ctx.pagina;
     // Nel pacchetto che ha l'utente i preload sono già composti; da sorgente li compone il primo che li chiede, e quei
     // 60 ms cadevano nel primo tasto destro.
@@ -252,6 +255,23 @@ export const PASSI = {
   /** Il modello della chat finto, che risponde `testo` subito: si misura Filo, non la rete. */
   async modelloFinto(ctx, { testo = 'Ecco la risposta, con **un grassetto** e un elenco:\n\n- uno\n- due' } = {}) {
     await modelloFinto(ctx.app, [{ text: testo }]);
+    // Dove va il tempo prima di chiamare il modello, in ms dall'invio: finisce nel registro della corsa.
+    await ctx.app.evaluate(({ app }) => {
+      const A = {};
+      globalThis.__bancoAttese = A;
+      const segna = (o, f, nome) => {
+        const vero = o[f];
+        o[f] = async (...a) => { A[`${nome}Da`] = Date.now(); const r = await vero.apply(o, a); A[`${nome}A`] = Date.now(); if (r && r.attese) Object.assign(A, r.attese); return r; };
+      };
+      segna(globalThis.SN_FILO_STATE, 'assemble', 'stato');
+      segna(globalThis.SN_FX, 'get', 'cambi');
+      segna(process.getBuiltinModule('node:module').createRequire(`${app.getAppPath()}/`)('./src/main/services/pavimentoIsolato.js'), 'oscuraTutto', 'filtro');
+      segna(globalThis.SN_PROVIDERS, 'streamCompleteWithFallback', 'modello');
+    });
+    ctx.attese = async () => {
+      const a = await ctx.app.evaluate(() => globalThis.__bancoAttese || {});
+      return Object.fromEntries(Object.entries(a).map(([k, t]) => [k, /(Da|A)$/.test(k) ? t - ctx.inviato : t]));
+    };
   },
 
   /** Invio in chat dalla home, finché la risposta è finita e l'interfaccia pronta. */
@@ -259,6 +279,7 @@ export const PASSI = {
     const p = ctx.pagina;
     const prima = await p.locator('.dash-bubble-filo').count();
     await p.locator('#input').fill(testo);
+    ctx.inviato = Date.now();
     await p.locator('#sendBtn').click({ timeout: TETTO });
     await p.waitForFunction((n) => document.querySelectorAll('.dash-bubble-filo:not(.dash-bubble-streaming):not(.dash-bubble-pending)').length > n, prima, { timeout: TETTO, polling: 'raf' });
   },
@@ -329,6 +350,20 @@ export const PASSI = {
       }
     }
     await PASSI.cambiaScheda(ctx, { indice: 0 });
+  },
+
+  /** Le schede usate in fretta diventano usate nell'arco di una giornata: una ogni `minuti`, l'ultima adesso. */
+  async passanoLeOre(ctx, { minuti = 10 } = {}) {
+    await ctx.app.evaluate(({ BrowserWindow }, ogni) => {
+      for (const w of BrowserWindow.getAllWindows()) {
+        const tm = w._filoTabs;
+        if (!tm) continue;
+        const dietro = tm.tabs.filter((t) => t.id !== tm.activeId).sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));
+        dietro.forEach((t, i) => { t.lastActiveAt = Date.now() - (i + 1) * ogni * 60_000; t.lastInteractionAt = t.lastActiveAt; });
+      }
+    }, minuti);
+    // Il giro che guarda le schede ferme passa ogni mezzo minuto.
+    await pausa(33_000);
   },
 
   /** Un foglio dell'editor con `paragrafi` paragrafi già scritti. */

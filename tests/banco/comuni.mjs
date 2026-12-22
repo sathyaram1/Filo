@@ -1,6 +1,7 @@
 // Ciò che la corsa del banco e il profilo di un gesto fanno uguale: aspettare che Filo sia fermo e preparare il profilo
 // finto. Le soglie stanno in scripts/lib/banco.mjs.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { chiudiApp } from '../fixtures/electron.mjs';
 import { electron } from '../helpers/electronAlTurno.mjs';
@@ -8,6 +9,7 @@ import { argomentiScala } from '../helpers/scala.mjs';
 import { primaFinestra } from '../helpers/primaFinestra.mjs';
 import { QUIETE } from '../../scripts/lib/banco.mjs';
 
+const richiedi = createRequire(import.meta.url);
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Nessuna richiesta né messaggio per un tratto; falso se non succede entro il tetto. */
@@ -55,6 +57,12 @@ function seminaIlFilo(app) {
 
 /** Il giro che fa migrare il profilo a un Filo vero dell'albero `radice`. */
 export const apriEChiudi = (radice) => async (cartella) => {
+  // Gli script uniti delle pagine li porta il pacchetto: composti alla prima apertura sarebbero un'attesa che nessuno ha.
+  const unisci = join(radice, 'src', 'main', 'scriptInsieme.js');
+  if (existsSync(unisci)) {
+    const { pagine, fileDi } = richiedi(join(radice, 'src', 'main', 'fileDiretti.js'));
+    richiedi(unisci).perIlPacchetto(pagine(), fileDi, { cartella: join(cartella, 'script-insieme'), timbri: true });
+  }
   const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: radice, env: { ...process.env, FILO_USER_DATA: cartella, NODE_ENV: 'test' } });
   try {
     const shell = await primaFinestra(app);

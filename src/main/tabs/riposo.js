@@ -9,6 +9,8 @@ const { letturaNota } = require('./comuni');
 const GIRO_MS = 30_000;
 // Una scheda riaperta con Filo e mai guardata riposa appena la pagina ha dato titolo, icona, testo e foto.
 const DOPO_CARICO_MS = 1_500;
+// Una pagina ancora occupata non risponde alla prima domanda: si riprova così, senza aspettare il giro.
+const TENTATIVI_SUBITO = 6;
 // Le ultime usate restano sveglie comunque: sono quelle a cui si torna.
 const SVEGLIE = 3;
 // Una pagina che cambia titolo da sola dopo questo tempo sta parlando all'utente («(2) Posta»): non si zittisce.
@@ -95,8 +97,8 @@ class RiposoSchede {
   }
 
   _giroRiposo() {
-    (this._giri ||= []).push([Math.round(process.uptime() * 1000), !!this._restoring, !!this._triageRunning, schermoCondiviso()].join('/'));
-    if (!this._riposo?.attivo || this._restoring || this._triageRunning || !this.win || this.win.isDestroyed() || schermoCondiviso()) return;
+    if (!this._riposo?.attivo || !this.win || this.win.isDestroyed() || schermoCondiviso()) return;
+    if (this._restoring || this._triageRunning) { this._ripassaFraPoco(); return; }
     const schede = this.tabs.map((t) => ({
       id: t.id,
       usata: t.id === this.activeId ? Infinity : uso(t),
@@ -107,8 +109,15 @@ class RiposoSchede {
     // Una foto ancora da finire tiene sveglia la pagina qualche secondo: si ripassa, non al prossimo giro.
     if (schede.some((s) => s.maiVista && !s.pronta && !s.protetta)) this._ripassaFraPoco();
     for (const id of daAddormentare(schede, { ora: Date.now(), minuti: this._riposo.minuti })) {
-      this.addormenta(id).catch(() => {});
+      this.addormenta(id).catch(() => false).then((riposa) => { if (!riposa) this._riprovaIlRiposo(id); });
     }
+  }
+
+  _riprovaIlRiposo(id) {
+    const tab = this.tabs.find((t) => t.id === id);
+    if (!tab || !tab._dallaSessione || tab._vistaDavanti || tab._riposa) return;
+    tab._provatoARiposare = (tab._provatoARiposare || 0) + 1;
+    if (tab._provatoARiposare < TENTATIVI_SUBITO) this._ripassaFraPoco();
   }
 
   // Alla fine di un caricamento dietro: durante la riapertura le schede riposano man mano, e il picco non sale.
@@ -124,7 +133,7 @@ class RiposoSchede {
 
   async addormenta(id) {
     const tab = this.tabs.find((t) => t.id === id);
-    if (!tab || tab._siAddormenta || this._protettaDalRiposo(tab)) { if (tab) tab._perche = 'protetta'; return false; }
+    if (!tab || tab._siAddormenta || this._protettaDalRiposo(tab)) return false;
     const wc = tab.view.webContents;
     const url = tab.url;
     tab._siAddormenta = true;
@@ -135,10 +144,10 @@ class RiposoSchede {
         wc.executeJavaScript(STATO_JS, false).catch(() => null),
         new Promise((r) => { setTimeout(() => r(null), DOMANDA_TETTO_MS).unref?.(); }),
       ]);
-      if (!stato || stato.suona || stato.fuori || stato.scritto) { tab._perche = 'stato ' + JSON.stringify(stato); return false; }
-      if (!this.tabs.includes(tab) || tab.view.webContents !== wc || tab.url !== url || tab.loading || this._protettaDalRiposo(tab)) { tab._perche = 'cambiata'; return false; }
+      if (!stato || stato.suona || stato.fuori || stato.scritto) return false;
+      if (!this.tabs.includes(tab) || tab.view.webContents !== wc || tab.url !== url || tab.loading || this._protettaDalRiposo(tab)) return false;
       const pid = processoSoloSuo(wc);
-      if (!pid) { tab._perche = 'processo condiviso'; return false; }
+      if (!pid) return false;
       if (typeof tab.restoreScrollPct !== 'number') tab.restoreScrollPct = stato.pct;
       // La lettura di prima vale finché l'utente non la tocca di nuovo, come per una scheda riaperta col riavvio.
       tab._letturaSalvata = letturaNota(tab);
@@ -180,7 +189,6 @@ class RiposoSchede {
   // Si risolve a pagina caricata, o passato il tetto.
   sveglia(tab) {
     if (!tab || !tab._riposa) return Promise.resolve(false);
-    tab._perche = 'svegliata ' + new Error().stack.split('\n').slice(2, 6).map((r) => r.trim().replace(/\(.*[\\/]/, '(')).join(' < ');
     const wc = tab.view.webContents;
     this._sveglio(tab, wc);
     if (this._maybeBlockNavigation(tab, tab.url)) return Promise.resolve(false);

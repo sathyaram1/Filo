@@ -167,7 +167,7 @@ async function filoHandler(request, { diretti = false } = {}) {
       headers.set('Content-Security-Policy', FILO_PAGE_CSP);
       if (diretti) {
         headers.delete('content-length');
-        return new Response(fileDiretti.riscrivi(await res.text(), url.href, misure.richiesta), { status: res.status, statusText: res.statusText, headers });
+        return new Response(fileDiretti.riscrivi(await res.text(), url.href, misure.richiesta, servito), { status: res.status, statusText: res.statusText, headers });
       }
       return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }
