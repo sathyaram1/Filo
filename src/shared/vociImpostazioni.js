@@ -388,7 +388,7 @@
       return `aspetto, ${t && t.label ? minuscola(t.label) : percorso.slice(12)}`;
     }
     const K = global.SN_CAMBI;
-    const v = K && K.voce ? K.voce(percorso) : null;
+    const v = K && K.voce ? K.voce(percorso === 'altreApp.applicazioni' ? `${percorso}.*` : percorso) : null;
     return v && v.nome ? v.nome : percorso;
   }
 
