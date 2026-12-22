@@ -135,6 +135,36 @@ export function apri({ rilievi, rif, ramo, root, leggi, scrivi, lancia = lanciaD
   return mancate;
 }
 
+/** Come si apre la domanda di un rilievo che ha il suo feedback: la riga per chi li apre a mano. PURA. */
+export const comandoAParte = (f) => `${COMANDO_DOMANDE} <numero del feedback> "${f.domanda.titolo}"`;
+
+/**
+ * `domande`: senza argomenti quelle dei rilievi corretti, sulla pratica del lavoro; `domande <N> "<titolo>"` quella di
+ * un rilievo sul feedback che gli è stato aperto. `fuori()` dice cosa non è ancora su main, '' se niente. → uscita
+ */
+export function comandoDomande({ args = [], ramo, root, leggi, scrivi, fuori, lancia, log = console.log, errore = console.error }) {
+  const entry = leggi()[ramo];
+  if (!entry) { errore(`Nessuna verifica registrata per '${ramo}': non ho aperto niente.`); return 1; }
+  const { corretti, aParte } = daAprire(entry);
+  const con = lancia ? { lancia } : {};
+  if (args.length) {
+    const num = /^#?(\d{1,7}(?:\.\d{1,6})?)$/.exec(args[0]);
+    if (!num || args.length > 2) { errore(`Uso: ${COMANDO_DOMANDE} [<numero del feedback> "<titolo della domanda>"] — non ho aperto niente.`); return 1; }
+    const scelti = aParte.filter((f) => args[1] === undefined || f.domanda.titolo === args[1]);
+    if (scelti.length !== 1) {
+      errore(`${scelti.length ? 'Più domande possibili' : 'Nessuna domanda da aprire'} su #${num[1]}${args[1] === undefined ? '' : ` col titolo «${args[1]}»`}: non ho aperto niente.`);
+      for (const f of aParte) errore(`  ${f.domanda.titolo}`);
+      return 1;
+    }
+    return apri({ rilievi: scelti, rif: `#${num[1]}`, ramo, root, leggi, scrivi, log, ...con }) ? 1 : 0;
+  }
+  if (!corretti.length) { log('Nessuna domanda da aprire sui rilievi corretti.'); return 0; }
+  if (!entry.feedbackId) { errore('Il lavoro non ha una pratica registrata (start --feedback <N>): non so su quale feedback aprire le domande.'); return 1; }
+  const manca = fuori();
+  if (manca) { errore(`${manca}: una scelta diversa dalla consigliata si perderebbe. Le domande si aprono a lavoro fuso, non ho aperto niente.`); return 1; }
+  return apri({ rilievi: corretti, rif: entry.feedbackId, ramo, root, leggi, scrivi, log, ...con }) ? 1 : 0;
+}
+
 /**
  * Le domande sui rilievi corretti quando il finish ha finito. Prima della fusione, parte del server compresa, una scelta
  * diversa si accoderebbe a un lavoro che nessuno riprende: lì si dice solo come aprirle dopo. → quante non aperte
