@@ -16,6 +16,7 @@ test('un turno con azione, seguito e conto; poi uno fermato; poi il turno dopo s
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
     const page = await newtabPage(app);
     await configureModel(app);
+    await ricercaLenta(app, 100);
     await copione(app, [
       { pensa: ['Metto il timer. '], ogni: 200, dopoStrumenti: 2_500, strumenti: [{ id: 'b1', name: 'TIMER', arguments: '{"secondi":600,"etichetta":"Pasta"}' }] },
       { testo: 'Timer messo, e il conto fa [[calc: 1,879*2]].' },
