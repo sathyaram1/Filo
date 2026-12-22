@@ -9,7 +9,7 @@ import { delimiter, join } from 'node:path';
 test.skip(process.platform === 'win32', 'il PowerShell finto è uno script eseguibile di Unix');
 
 const AVVIO_MS = 8000;
-const CARTELLA = mkdtempSync(join(cartellaTemporanea(), 'ps-finto-'));
+const CARTELLA = cartellaTemporanea('ps-finto-');
 const AVVII = join(CARTELLA, 'avvii.txt');
 const STATO = join(CARTELLA, 'stato.json');
 
