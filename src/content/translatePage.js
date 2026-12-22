@@ -1070,6 +1070,8 @@
       while (el.firstChild) el.removeChild(el.firstChild);
       el.appendChild(frag);
       el.dataset.snTranslated = '1';
+      // Le nostre righe non sono testo del sito: quelle in coda sono già state guardate, queste si buttano.
+      if (contentObserver) contentObserver.takeRecords();
       unit.applied = true;
       translatedUnits.push({ el, original });
     } catch (_) {}
