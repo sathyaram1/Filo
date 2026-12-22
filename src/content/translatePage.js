@@ -902,7 +902,7 @@
     const guarda = () => {
       aperturaTimer = null;
       if (!vale()) return;
-      if (scoperto()) { translatePage({ daSola: true }); return; }
+      if (scritta() || (rimandata() && scoperto())) { translatePage({ daSola: true }); return; }
       if (++i < APERTURA_MS.length) aperturaTimer = setTimeout(guarda, APERTURA_MS[i] - APERTURA_MS[i - 1]);
     };
     aperturaTimer = setTimeout(guarda, APERTURA_MS[0]);
