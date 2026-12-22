@@ -123,6 +123,29 @@ test('la stima conta aree toccate e rossi noti come gruppi, come li lancia finis
   assert.deepEqual(stimaDurataControlli([334, 0], TETTO_LANCIO_MIN), stimaDurataControlli(334, TETTO_LANCIO_MIN));
 });
 
+test('al rilancio la stima conta solo gli spec che restano, non i già verdi (#2777.1)', () => {
+  const nomi = (n, p) => Array.from({ length: n }, (_, i) => `tests/${p}${i}`);
+  const [aree, rossiNoti] = [nomi(334, 'a'), nomi(3, 'r')];
+  const stima = (verdi) => stimaDelLancio([aree, rossiNoti], verdi, TETTO_LANCIO_MIN);
+  assert.deepEqual(stima(null), stimaDurataControlli([334, 3], TETTO_LANCIO_MIN), 'senza memoria contano tutti');
+  // Un lancio dopo l'altro, coi verdi che ognuno lascia: i lanci promessi scendono fino all'ultimo.
+  const visti = [];
+  const verdi = new Set();
+  while (verdi.size < 337) {
+    const s = stima(verdi);
+    visti.push(s.lanci);
+    if (verdi.size) assert.match(s.testo, new RegExp(`unit più ${337 - verdi.size} spec.*; ${verdi.size} già verdi`));
+    [...aree, ...rossiNoti].filter((x) => !verdi.has(x)).slice(0, 160).forEach((x) => verdi.add(x));
+  }
+  assert.deepEqual(visti, [3, 2, 1]);
+  assert.ok(stima(new Set(aree.slice(0, 160))).a < stima(null).a, 'anche la durata scende');
+  const tutti = stima(verdi);
+  assert.match(tutti.testo, /solo unit: gli spec scelti \(337\) sono già verdi/);
+  assert.equal(tutti.lanci, 1);
+  // I verdi di un altro ramo, fuori dalla scelta, non tolgono niente.
+  assert.deepEqual(stima(new Set(['tests/altro'])), stima(null));
+});
+
 test('il tetto ferma al primo lotto che non sta e tutti quelli dopo, senza saltarne', () => {
   let ms = 0;
   const t = apriTetto(100, { inizio: 0, ora: () => ms });
