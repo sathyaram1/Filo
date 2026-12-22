@@ -125,6 +125,16 @@ test('il paese della riga va su disco e torna dopo un riavvio: «Riprova» del v
   }
 });
 
+test('la riga dei Download e chi sceglie da dove uscire accettano gli stessi paesi', () => {
+  for (const paese of [{ country: 'FR' }, { country: ' de ', tier: 'residential' }, { country: 'fr', tier: 'x' }, { country: 'fra' }, { country: '' }, null, 'fr']) {
+    DL.importa([{ id: 'paese-regola', filename: 'x.pdf', url: 'https://v.test/x', state: 'interrupted', startedAt: '2026-12-01T10:00:00.000Z', paese }]);
+    try {
+      assert.deepEqual(DL._records.get('paese-regola').paese || null, ProxyTab.paeseDi(paese), JSON.stringify(paese));
+    } finally { DL._records.delete('paese-regola'); }
+  }
+  assert.deepEqual(ProxyTab.paeseDi({ country: 'FR' }), { country: 'fr', tier: 'datacenter' });
+});
+
 test('un paese scritto male nel file (o in un backup) non arriva a chi rifà', () => {
   DL.importa([{ id: 'paese-storto', filename: 'x.mp4', url: 'https://v.test/x', state: 'interrupted', startedAt: '2026-12-01T10:00:00.000Z', via: 'streaming', paese: { country: '../../etc', tier: 'x' } }]);
   try {
