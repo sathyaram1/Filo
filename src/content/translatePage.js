@@ -647,14 +647,14 @@
     const { shown, skipped, folded, background } = embeddedFrames(modo);
     hiddenFrames = folded;
     const expected = shown.length;
-    caricoAtteso = { riquadri: new WeakSet(), risposto: null, arrivati: 0 };
+    caricoAtteso = nessunCarico();
     if (!expected && !background.length) return null;
     const runId = 'r' + myRun;
+    caricoAtteso.runId = runId;
     tellFrames(runId, skipped, false);
-    tellFrames(runId, shown, true);
-    tellFrames(runId, background, true, true);
-    for (const f of shown.concat(background)) {
-      if (global.SN_RIQUADRI_IN_ARRIVO?.caricato(f) === false) caricoAtteso.riquadri.add(f);
+    for (const [f, n] of [...tellFrames(runId, shown, true), ...tellFrames(runId, background, true, true)]) {
+      if (!n) caricoAtteso.senzaNumero++;
+      if (global.SN_RIQUADRI_IN_ARRIVO?.caricato(f) === false) caricoAtteso.riquadri.set(f, n);
     }
     // Chi non si farà vivo resta nel conto: `expected` sono i riquadri che si
     // VEDONO, e un rettangolo visibile che nessuno script raggiunge è
