@@ -2462,7 +2462,14 @@
     mgListEmpty.hidden = false; mgListEmpty.textContent = 'Cerco…';
     setSearchMsg('', null);
 
-    const cls = await classifySearch(query, my);
+    // Delle righe leggere il testo intero ce l'ha il main: la metà della ricerca che lo guarda la fa lui (#3413).
+    const leggere = allFeedbacks.filter((f) => f && f._ridotta).map((f) => f._id);
+    let testi = null;
+    try { testi = await FB.cercaNelMain(leggere, query); } catch (e) {
+      console.warn('[manage] ricerca nei testi interi non riuscita:', e?.message || e);
+    }
+    if (my !== searchSeq || !searchMode) return;
+    const cls = await classifySearch(query, my, testi);
     if (my !== searchSeq || !searchMode) return;
     if (cls && cls.used) {
       renderSearchResults(cls.hits, { motivo: cls.nota });
