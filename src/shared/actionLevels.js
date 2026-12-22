@@ -1341,7 +1341,7 @@
     CANCELLA_ARCHIVIO: {
       costo: 4,
       campo: null,
-      dove: 'Le schede archiviate l\'utente le toglie a mano dalla home: le trova nel campo «Cerca nel filo» in cima, e col tasto destro su ognuna «Togli dal filo».',
+      dove: 'Le schede archiviate l\'utente le toglie a mano dalla home: le trova col tasto «Cerca nel filo» fra le app a destra, e col tasto destro su ognuna «Togli dal filo».',
       describe: (a) => (a && a.tutto === true
         ? ["Svuotare l'archivio: tutte le schede chiuse.\nVengono eliminate DEFINITIVAMENTE: non si possono recuperare."]
         : ["Eliminare dall'archivio le schede su ", cit(a.query || a.testo || ''),
@@ -1423,7 +1423,7 @@
     TOGLI_CHAT: {
       costo: (a) => (a && a.per_sempre === true ? 4 : 1),
       campo: null,
-      dove: (a) => (a && a.per_sempre === true ? `Una conversazione l'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «${perCancellare(a).voce}»; una nascosta, dalle conversazioni nascoste del campo «Cerca nel filo».` : ''),
+      dove: (a) => (a && a.per_sempre === true ? `Una conversazione l'utente la cancella per sempre a mano dalla home: tasto destro su un suo messaggio, «${perCancellare(a).voce}»; una nascosta, dal tasto «Cerca nel filo» fra le app a destra: tasto destro sul campo della ricerca, «Mostra le conversazioni nascoste».` : ''),
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         const quale = a && a._corrente ? 'questa conversazione' : 'la conversazione';
@@ -1456,7 +1456,7 @@
     VAI_ALLA_CHAT: {
       costo: 0,
       campo: null,
-      dove: 'L\'utente ci arriva a mano dal campo «Cerca nel filo» in cima alla home: tasto destro su un risultato, «Vai a questo punto del filo».',
+      dove: 'L\'utente ci arriva a mano dalla home, col tasto «Cerca nel filo» fra le app a destra: tasto destro su un risultato, «Vai a questo punto del filo».',
       describe: (a) => ['Aprire nel filo la conversazione ', cit(String((a && a._titolo) || 'senza titolo').replace(/\s+/g, ' ').trim().slice(0, 80))],
       describeDone: (a) => {
         const o = (a && a._output) || {};

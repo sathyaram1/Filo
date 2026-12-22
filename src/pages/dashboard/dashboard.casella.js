@@ -354,12 +354,12 @@ async function comandoLocale(text, { incollato = false } = {}) {
   Comandi.lasciaNonRisolto();
   Coda.fineRisali();
   // «cerca nel filo X» apre la stessa ricerca del suo tasto (#2372), con X già scritto.
-  const cerca = !incollato && text.match(/^(?:cerca|cercami|trova|trovami|ricerca)\s+(?:nel\s+filo\b[\s:,]*(.*)|(.+?)\s+nel\s+filo[.!?]*)$/i);
-  if (cerca) {
+  const cerca = incollato ? null : self.SN_FILO_CODA.paroleDaCercare(text);
+  if (cerca != null) {
     inputEl.value = '';
     autoGrowInput();
     Comandi.updateInputClass();
-    Cerca.apri((cerca[1] || cerca[2] || '').trim());
+    Cerca.apri(cerca);
     return true;
   }
   // "/dominio.tld": non navigare DI SLANCIO verso un sito inesistente

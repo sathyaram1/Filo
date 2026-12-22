@@ -154,7 +154,7 @@
   function seguiDopoLaPausa() {
     clearTimeout(seguiTimer);
     if (manuale || sceltoDopoLaBattuta || !voci.length) return;
-    const pausa = d.pausaMs ? d.pausaMs() : 500;
+    const pausa = d.pausaMs();
     const primo = voci.find((b) => b._risultato && !['significato', 'nascosta'].includes(b._risultato.k));
     if (!primo) return;
     seguiTimer = setTimeout(() => { if (aperta && !manuale && !sceltoDopoLaBattuta && scelta < 0) mostra(primo); }, Math.max(0, ultimaBattuta + pausa - Date.now()));
