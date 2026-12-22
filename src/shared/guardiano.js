@@ -178,9 +178,11 @@
   // Il controllo non ha risposto: la risposta non compare, e si rilegge dalla riga solo con l'avviso sopra.
   const MOTIVO_ATTESA = 'il controllo di sicurezza non ha risposto, e non te l\'ho mostrata senza';
   const RIGA_ATTESA = 'Ho la risposta, ma il controllo di sicurezza non ha risposto e non te la mostro senza. La trovi con «Mostra», o chiedimelo di nuovo fra poco.';
+  // Dove sotto la risposta non c'è «Mostra» (Aiuto, tasto destro, messaggio della home).
+  const RIGA_ATTESA_SICUREZZA = 'Ho la risposta, ma il controllo di sicurezza non ha risposto e non te la mostro senza. La trovi in Sicurezza, sotto «Fermati dal secondo controllo», o chiedimelo di nuovo fra poco.';
 
   global.SN_GUARDIANO = Object.freeze({
-    MOTIVI, CHIAVI, SISTEMA, MAX_TESTO, AVVISO_TESTO_FERMATO, MOTIVO_ATTESA, RIGA_ATTESA,
+    MOTIVI, CHIAVI, SISTEMA, MAX_TESTO, AVVISO_TESTO_FERMATO, MOTIVO_ATTESA, RIGA_ATTESA, RIGA_ATTESA_SICUREZZA,
     domanda, leggi, collegamenti, stessoModello, indipendenti, costoConSegreto,
     rigaRisposta, frasePannello, fraseSenzaControllo, richiestaRiscrittura,
   });
