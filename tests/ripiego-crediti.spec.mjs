@@ -249,21 +249,13 @@ test('(A) chiave propria rifiutata: la risposta arriva con la chiave di Filo, la
   const mine = seen.completions.filter((c) => c.tools && c.lastRole === 'user' && c.lastText.includes('ciao ripiego'));
   expect(mine.map((c) => c.key)).toEqual([OWN_KEY, PERSONAL_KEY]);
 
-  // La riga d'uso parte verso Firestore col pseudonimo del portafoglio e il
-  // token dell'installazione: è una chiamata pagata dalla chiave personale.
-  await expect.poll(() => seen.commits.length, { timeout: 20000 }).toBeGreaterThan(0);
-  const write = seen.commits[0].writes[0];
-  expect(seen.commits[0].auth).toBe('anon-id-token');
-  expect(write.update.name).toMatch(/\/wallet-usage\/[A-Za-z0-9]{20}$/);
-  expect(write.currentDocument).toEqual({ exists: false });
-  const f = write.update.fields;
-  expect(f.pseudonym.stringValue).toBe(PSEUDONYM);
-  expect(f.action.stringValue).toBeTruthy();
-  expect(f.model.stringValue).toContain('deepseek');
-  expect(Number(f.promptTokens.integerValue)).toBe(12);
-  expect(Number(f.completionTokens.integerValue)).toBe(5);
-  expect(f.costUsd.doubleValue).toBeCloseTo(0.00021, 6);
-  expect(Object.keys(f).sort()).toEqual(['action', 'at', 'completionTokens', 'costUsd', 'credits', 'model', 'promptTokens', 'pseudonym', 'servedBy'].sort());
+  // #3239: il consumo pagato da Filo entra nella spesa del mese e basta, senza un saldo su disco né una riga al
+  // server (il vecchio registro partiva dopo tre secondi, e se ne aspettano sei).
+  await new Promise((r) => setTimeout(r, 6000));
+  expect(seen.commits).toEqual([]);
+  const suDisco = await app.evaluate(async () => Object.keys(await globalThis.chrome.storage.local.get(null)));
+  for (const k of ['credits', 'walletUsageQueue', 'walletUsageLog', 'walletConsumo']) expect(suDisco).not.toContain(k);
+  expect(await app.evaluate(async () => (await globalThis.SN_COSTS.getMonthly()).totalEur)).toBeGreaterThan(0);
 
   // La pagina Crediti ricorda il rifiuto. (openTab ritrova la scheda già
   // aperta dal riscatto: si ricarica, così la prova non dipende dall'avviso.)
