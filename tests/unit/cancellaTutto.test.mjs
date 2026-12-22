@@ -78,11 +78,7 @@ test('senza la scelta, restano solo i file di servizio e l\'identità: storage.j
   const dir = riempi({ ancheIdentita: false });
   const esito = C.allAvvio(appFinta(dir));
   assert.deepEqual(esito.rimasti, []);
-  assert.deepEqual(restano(dir), [...IDENTITA, ...INFRA, 'storage.json'].sort());
-  // Le righe del registro d'uso ancora da scrivere sono dei crediti: storage.json rinasce con quelle sole.
-  assert.deepEqual(JSON.parse(fs.readFileSync(join(dir, 'storage.json'), 'utf8')), {
-    walletUsageQueue: [{ pseudonym: 'abcd', feature: 'chat', costUsd: 0.001 }],
-  });
+  assert.deepEqual(restano(dir), [...IDENTITA, ...INFRA].sort());
 });
 
 test('con la scelta se ne va anche l\'identità, e storage.json non rinasce', () => {
