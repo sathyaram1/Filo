@@ -8,6 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { confrontaCasi, PROVE_APP, PROVE_SERVER } from './conta-prove.mjs';
 import { preparaLancioElectron } from './schermo-virtuale.mjs';
 import { senzaFirma } from './git-senza-firma.cjs';
+import { ambienteColNode, nodeDelProgetto } from './node-del-progetto.cjs';
 import '../../src/shared/consegna.js';
 
 export const VERSIONE = 1;
@@ -115,7 +116,9 @@ export function corriFile(dir, voce, { lancia = spawnSync, prepara = preparaLanc
   const { NODE_TEST_CONTEXT: _figlio, ...resto } = env;
   const pulito = senzaFirma(resto);
   if (voce.tipo === 'unit') {
-    const r = lancia(process.execPath, ['--test', '--test-reporter=tap', rel], { cwd, env: pulito, encoding: 'utf8', timeout: TETTO_FILE_MS, maxBuffer: 1 << 26 });
+    // Dall'albero e non da questo processo: app e server vogliono due Node diversi. Gli spec lo scelgono nella config.
+    const n = nodeDelProgetto(dir, { env: pulito });
+    const r = lancia(n.bin, ['--test', '--test-reporter=tap', rel], { cwd, env: n.cambia ? ambienteColNode(n.bin, pulito) : pulito, encoding: 'utf8', timeout: TETTO_FILE_MS, maxBuffer: 1 << 26 });
     if (r.error && r.error.code === 'ETIMEDOUT') return { esiti: new Map(), partito: false, errore: 'oltre il tetto di tempo' };
     if (r.error) return { esiti: new Map(), partito: false, errore: `node non parte (${r.error.code || r.error.message})` };
     return { esiti: esitiDaTap(r.stdout), partito: true };
