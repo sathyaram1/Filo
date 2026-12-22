@@ -41,7 +41,7 @@ L'idea più importante di questo sistema non sta in nessuno dei cinque livelli: 
 
 **Se le difese cadono, il sistema si ferma.** Il piano: se un attacco riesce a ingannare tutti i giudici insieme (per essere fermato più avanti), la lavorazione dei feedback si blocca finché il gruppo non viene rinforzato con un giudice che a quell'attacco resiste. È la febbre: fermarsi costa, ma continuare infetti costerebbe di più. Oggi questo arresto non scatta da solo: lo do io, con l'interruttore generale.
 
-**Il vaccino è aperto a tutti.** Un canale red team dentro l'app permette a chiunque di mandare attacchi veri contro i giudici, mai contro il codice in produzione, con ricompense in crediti per chi li inganna. Sono attacchi veri nel contenuto ma incapaci di fare danno: esattamente ciò che serve per allenare le difese prima dell'infezione vera. Il canale esiste, ma per ora è in pausa: torna dopo il rilascio pubblico.
+**Il vaccino è aperto a tutti.** Un canale red team dentro l'app permette a chiunque di mandare attacchi veri contro i giudici, mai contro il codice in produzione, con punti e traguardi per chi li inganna. Sono attacchi veri nel contenuto ma incapaci di fare danno: esattamente ciò che serve per allenare le difese prima dell'infezione vera. Il canale esiste, ma per ora è in pausa: torna dopo il rilascio pubblico.
 
 Quando tutti e tre saranno accesi, attaccare questo sistema sarà un pessimo affare: ogni tentativo lo lascerà più forte di come l'ha trovato.
 
