@@ -2959,7 +2959,7 @@ test('solo quando apro: la sezione aperta con un riquadro chiuso a chiave dice c
       <iframe src="${muto}" style="width:520px;height:220px"></iframe></div>`));
   const usi = () => app.evaluate(async () => {
     const s = await globalThis.SN_CONTATORI_MAIN.letto();
-    return Object.values(s.ore || {}).reduce((t, o) => t + (Number(((o.uso || {}).translate_page || {}).n) || 0), 0);
+    return Object.values(s.ore || {}).reduce((t, o) => t + (Number(((o.uso || {})['translate-page'] || {}).n) || 0), 0);
   });
   await watchToasts(page);
   await clickTranslateIcon(app);
