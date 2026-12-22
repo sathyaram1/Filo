@@ -398,10 +398,13 @@
     if (reply.length < MIN_REPLY_LENGTH) return { kind: null };
     const user = String(userMessage || '');
     const azione = chiedeAzione(user);
+    const lamentela = siLamenta(user);
     // Niente richiesta, niente segnalazione: una discussione non ha una cosa mancata da riferire (#2348).
-    if (!azione && !chiedeInformazione(user)) return { kind: null };
+    if (!azione && !lamentela && !chiedeInformazione(user)) return { kind: null };
 
     const replyNorm = normalize(reply);
+    const guasto = lamentela ? guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities) : null;
+    if (guasto) return guasto;
 
     const hasNotCapable = NOT_CAPABLE_PHRASES.some((p) => replyNorm.includes(p));
     if (hasNotCapable) {
