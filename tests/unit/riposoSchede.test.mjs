@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { daAddormentare, SVEGLIE } = require('../../src/main/tabs/riposo.js');
+const { daAddormentare, SVEGLIE, RiposoSchede } = require('../../src/main/tabs/riposo.js');
 require('../../src/shared/constants.js');
 const C = globalThis.SN_CONST;
 
@@ -40,4 +40,18 @@ test('l\'impostazione: accesa di serie a 30 minuti, i limiti tengono, un valore 
   assert.deepEqual(C.schedeFerme({ attivo: false, minuti: 5000 }), { attivo: false, minuti: 1440 });
   assert.deepEqual(C.schedeFerme({ minuti: '' }), { attivo: true, minuti: 30 });
   assert.deepEqual(C.schedeFerme({ minuti: 0 }), { attivo: true, minuti: 1 });
+});
+
+test('una pagina riaperta e ancora occupata si riprova subito, non al giro dopo; una guardata o ostinata no', () => {
+  const r = new RiposoSchede();
+  let ripassi = 0;
+  r._ripassaFraPoco = () => { ripassi += 1; };
+  r.tabs = [{ id: 'dietro', _dallaSessione: true }, { id: 'guardata', _dallaSessione: true, _vistaDavanti: true }, { id: 'nata oggi' }];
+  r._riprovaIlRiposo('guardata');
+  r._riprovaIlRiposo('nata oggi');
+  assert.equal(ripassi, 0);
+  r._riprovaIlRiposo('dietro');
+  assert.equal(ripassi, 1);
+  for (let i = 0; i < 50; i += 1) r._riprovaIlRiposo('dietro');
+  assert.ok(ripassi < 10, `${ripassi} tentativi`);
 });
