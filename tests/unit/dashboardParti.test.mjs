@@ -117,7 +117,7 @@ test('l\'aggancio dei test della home non cambia forma', () => {
   const hook = dashJs.match(/window\.__filoDashActions = \{([\s\S]*?)\};/)?.[1];
   assert.ok(hook, 'non trovo window.__filoDashActions in dashboard.js');
   const chiavi = [...hook.matchAll(/^\s*(\w+)[,:]/gm)].map((m) => m[1]).sort();
-  assert.deepEqual(chiavi, ['allarmeOwnerChiesto', 'applyCommandCwd', 'getCwd', 'refreshAccountControl', 'renderActions', 'ricompenseAvvio', 'scriveUtente'],
+  assert.deepEqual(chiavi, ['applyCommandCwd', 'getCwd', 'refreshAccountControl', 'renderActions', 'ricompenseAvvio', 'scriveUtente'],
     'la superficie dell\'aggancio è cambiata: gli spec che la usano si romperebbero tutti insieme');
 });
 
