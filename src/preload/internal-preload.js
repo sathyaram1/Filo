@@ -74,6 +74,7 @@ const chromeShim = require('./chrome-shim.js')(filoApi);
 if (IS_FILO_ORIGIN) {
   const consegnaScorciatoia = require('./scorciatoia.js');
   ipcRenderer.on('shortcut:triggered', (_event, payload = {}) => {
+    dopo?.finisci();
     consegnaScorciatoia(chromeShim.runtime.onMessage._listeners, payload, filoApi.message);
   });
 }
@@ -111,6 +112,7 @@ function injectContentScriptStyles() {
     document.head.appendChild(link);
   }
 }
+let dopo = null;
 // Stesso elenco di loadScripts() in page-preload.js: le differenze ammesse
 // stanno in tests/unit/contentScriptPreload.test.mjs.
 function loadContentScripts() {
@@ -119,10 +121,10 @@ function loadContentScripts() {
   // Un modulo che la pagina ha già caricato coi suoi <script> non si riesegue (#1093): si pagherebbe due volte, e uno
   // con stato o ascoltatori (i18n, voceChat) ripartirebbe da capo. `globale`: l'ultimo nome che il modulo registra.
   // Sentinella: tests/unit/contentScriptPreload.test.mjs.
-  const safe = (p, globale) => {
+  const safe = (p, globale) => dopo.passo(() => {
     if (globale && typeof globalThis[globale] !== 'undefined') return;
     try { require(p); } catch (e) { console.error('[Filo CS]', p, e.message); }
-  };
+  }, globale);
   // L'ordine conta: le ragioni stanno in fila nella gemella src/preload/page-preload.js.
   safe(path.join(SHARED, 'constants.js'), 'SN_CONST');
   // #631 — i prompt che popup.js e sidebar.js leggono: il constants.js di una pagina filo:// non ha require per caricarli.
@@ -188,7 +190,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'coerenza.js')); // #1115 — date e citazioni del segno ocra: PRIMA di spellcheck.js
   safe(path.join(CONTENT, 'correttoreRegole.js')); // #1446 — candidati e risposte del correttore: PRIMA di spellcheck.js
   safe(path.join(CONTENT, 'correttoreAutomatica.js')); // #1447 — correzione a fine parola: PRIMA di spellcheck.js
-  try { globalThis.SN_DIZIONARIO = require('./dizionario.js')(ipcRenderer, webFrame); } catch (e) { console.error('[Filo CS] dizionario', e.message); } // #1446 — PRIMA di spellcheck.js
+  dopo.passo(() => { try { globalThis.SN_DIZIONARIO = require('./dizionario.js')(ipcRenderer, webFrame); } catch (e) { console.error('[Filo CS] dizionario', e.message); } }); // #1446 — PRIMA di spellcheck.js
   safe(path.join(CONTENT, 'spellcheck.js'));
   safe(path.join(SHARED, 'feedback.js'), 'SN_FEEDBACK');
   safe(path.join(SHARED, 'feedbackClientIdHash.js'), 'SN_FEEDBACK_CLIENT_ID_HASH');
@@ -217,10 +219,12 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'menuIcons.js'));
   safe(path.join(CONTENT, 'rigaARiposo.js'));
   safe(path.join(CONTENT, 'content.js'));
-  try {
-    document.documentElement.dataset.filoReady = '1';
-    document.documentElement.dataset.filoContentScripts = '1';
-  } catch (_) {}
+  dopo.passo(() => {
+    try {
+      document.documentElement.dataset.filoReady = '1';
+      document.documentElement.dataset.filoContentScripts = '1';
+    } catch (_) {}
+  });
 }
 // Lo stub chrome di Chromium va sovrascritto PRIMA dei content script: content.js legge le
 // impostazioni in init() e sendMessage dev'essere già il nostro. Solo su origine filo:.
@@ -240,7 +244,9 @@ if (IS_FILO_ORIGIN) {
 function bootContentScripts() {
   if (!shouldInjectContentScripts()) return;
   injectContentScriptStyles();
+  dopo = require('./dopo-il-disegno.js')(window);
   loadContentScripts();
+  dopo.parti();
 }
 if (IS_FILO_ORIGIN) {
   if (document.readyState === 'loading') {
