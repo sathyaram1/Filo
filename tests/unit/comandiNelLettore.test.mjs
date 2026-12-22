@@ -113,7 +113,6 @@ avvio = 45000;
 test('senza il PowerShell della home il comando va a parte, e l\'avvio lento non consuma il suo tempo', () => {
   const x = simula(`${WINDOWS}
 // Il lettore si è arreso: muore tre volte appena nato.
-const veraSpawn = cp.spawn;
 (async () => {
   avvio = 1e9;
   for (let i = 0; i < 3; i++) { S.richiedi(); S.leggiAdesso(); await attesa(3200); const f = processi.at(-1); if (!f.morto) { f.morto = true; f.emit('exit', 1, null); } await attesa(100); }
