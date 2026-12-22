@@ -86,7 +86,7 @@ function decisione(a, { livello, contesto }) {
   const ing = AL.ingressi(a, {});
   return A.decideDettaglio({ livello, stato: contesto, costo: ing.costo, campo: ing.campo, difesa: ing.difesa, chiesta: ing.chiesta, origine: 'chat', dentroPerimetro: ing.dentroPerimetro });
 }
-const ogniCaso = (fn) => { for (const livello of Object.keys(A.LIVELLI || { conservativo: 1, default: 1, autonomo: 1 })) for (const contesto of ['pulito', 'contaminato']) fn({ livello, contesto }); };
+const ogniCaso = (fn) => { for (const { id: livello } of A.LIVELLI) for (const contesto of ['pulito', 'contaminato']) fn({ livello, contesto }); };
 
 test('ogni voce ha messaggi che esistono, una chiave sola e valori ai limiti accettati dai controlli della pagina', () => {
   const chiavi = G.voci().map((v) => v.chiave);
