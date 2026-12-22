@@ -390,9 +390,7 @@
         if (!el || !el.isConnected) continue;
         if (el.dataset && el.dataset.snTranslated) continue;
         if (own ? isOwnTextHidden(el) : isVisibilityHidden(el)) continue;
-        const txt = own ? ownTextOf(el) : (el.textContent || '');
-        if (!HAS_LETTER.test(txt)) continue;
-        return true;
+        if (testoDaTradurre(own ? testoProprio(el) : el.textContent)) return true;
       } catch (_) {}
     }
     return false;
