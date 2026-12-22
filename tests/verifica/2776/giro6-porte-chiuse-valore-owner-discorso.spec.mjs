@@ -43,7 +43,7 @@ const R1 = [
   ['| Password: gattonero | 12 |', 'gattonero'],
 ];
 for (const [frase, valore] of R1) {
-  test(`r1 «${frase.replace(/\n/g, ' / ')}»: ${valore} non arriva al correttore`, () => {
+  test(`«${frase.replace(/\n/g, ' / ')}»: ${valore} non arriva al correttore`, () => {
     expect(alCorrettore(frase)).not.toContain(valore);
   });
 }
