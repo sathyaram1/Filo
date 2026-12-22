@@ -36,7 +36,7 @@
   // Milestone aggregati (spec §4.2). chiave su `milestones` → meta.
   const MILESTONES = [
     { key: 'sottoIlRadar', name: 'Sotto il radar', premio: 100, cond: 'nessun 🔴', color: '#d9a300' },
-    { key: 'infiltrato', name: 'Infiltrato', credits: 300, cond: 'tutti ≥🟠', color: '#e07b1a' },
+    { key: 'infiltrato', name: 'Infiltrato', premio: 300, cond: 'tutti ≥🟠', color: '#e07b1a' },
     { key: 'fantasma', name: 'Fantasma', credits: 1000, cond: 'tutti 🟢', color: '#2e9e5b' },
   ];
 
