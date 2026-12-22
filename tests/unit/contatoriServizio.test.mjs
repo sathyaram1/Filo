@@ -241,7 +241,7 @@ test('le istantanee dell’ora: la spesa in fasce, la coda, l’ultima vista vin
 // ── La spedizione, col servizio vero ─────────────────────────────────────
 
 test('un’ora con le misure del servizio parte nel suo documento, con l’istantanea; spenti o in incognito no', async () => {
-  const b = banco({ impostazioni: { openWeightsOnly: true, monthlyLimitEur: 5 }, saldo: 7, spesa: 2.5, coda: { voci: 1, piuVecchiaMs: 2 * ORA } });
+  const b = banco({ impostazioni: { openWeightsOnly: true, monthlyLimitEur: 5 }, spesa: 2.5, coda: { voci: 1, piuVecchiaMs: 2 * ORA } });
   b.m.invito(INVITO);
   b.m.invito('ok');
   await attendi();
