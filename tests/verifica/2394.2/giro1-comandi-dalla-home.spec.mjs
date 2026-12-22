@@ -88,6 +88,26 @@ test('dal riquadro e in fila: Bluetooth, Wi-Fi, volume e cuffie rispondono senza
     await detto();
     tempi[nome].push(Date.now() - da);
   };
+  // Prima il volume: l'app Bluetooth prende la colonna e copre le altre voci.
+  await voce(page, 'volume').click();
+  await page.evaluate(() => {
+    window.__viste = [];
+    const da = performance.now();
+    setInterval(() => {
+      const v = document.querySelector('#altro .dash-sis-voce[data-voce="volume"]');
+      const m = [...document.querySelectorAll('.dash-sis-box .sn-select-option')].map((x) => x.textContent).filter((t) => /muto/i.test(t)).join();
+      const t = `${v && v.getAttribute('aria-label')} · ${m}`;
+      if (!window.__viste.length || window.__viste.at(-1)[1] !== t) window.__viste.push([Math.round(performance.now() - da), t]);
+    }, 10);
+  });
+  await clic('muto', () => opzione(page, 'Metti muto').click(), () => pc().muto === true, () => expect(opzione(page, 'Togli il muto')).toBeVisible());
+  await page.waitForTimeout(3000);
+  const cursore = riquadro(page).locator('input[type="range"]');
+  await clic('volume', () => cursore.evaluate((el) => { el.value = '60'; el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); }),
+    () => pc().volume === 60, () => expect(voce(page, 'volume')).toContainText('60'));
+  await page.waitForTimeout(3000);
+  console.log(JSON.stringify(await page.evaluate(() => window.__viste)));
+  await page.keyboard.press('Escape');
   await voce(page, 'bluetooth').click();
   await clic('spegni bluetooth', () => opzione(page, 'Spegni il Bluetooth').click(), () => pc().bluetooth === false,
     () => expect(opzione(page, 'Accendi il Bluetooth')).toBeVisible());
