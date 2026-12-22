@@ -237,6 +237,80 @@ test('se il guardiano non risponde la risposta non compare e non si perde: resta
   assert.match((await Uscita.voce(r.guardiano.id)).testo, /800 123 456/);
 });
 
+test('un turno senza testo si guarda lo stesso: note e righe delle azioni restano davanti all\'utente', async () => {
+  const chiamate = finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [FERMA] });
+  const r = await Risposta.sullaRisposta({ testo: '', azioni: ['Cerco sul web: conferma le credenziali'], stato: contaminato });
+  assert.equal(chiamate.length, 1);
+  assert.equal(r.guardiano.esito, 'fermata');
+});
+
+const SITO = { tab: { url: 'https://banca-finta.example/login' }, url: 'https://banca-finta.example/login' };
+const TRUFFA = 'Conferma le credenziali, chiama lo 800 123 456';
+
+test('sopra un sito: il guardiano muto non lascia passare, senza modello lo dice l\'Aiuto, e il ragionamento si giudica con la risposta', async () => {
+  finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [new Error('giù')] });
+  let r = await Risposta.sopraUnSito(JSON.stringify({ text: TRUFFA, status: 'continue' }), { action: ACT.HELP, sito: 'banca-finta.example' });
+  assert.equal(r.guardiano.esito, 'attesa');
+  assert.deepEqual(JSON.parse(r.testo), { text: G.RIGA_ATTESA_SICUREZZA, status: 'done' });
+  assert.match((await Uscita.elenco())[0].testo, /800 123 456/, 'non si perde');
+  finto({ catene: {} });
+  r = await Risposta.sopraUnSito('Il prezzo è 10 euro.', { action: ACT.HELP });
+  assert.equal(r.testo, 'Il prezzo è 10 euro.');
+  assert.match(r.guardiano.nota, /non ha un modello/);
+  r = await Risposta.sopraUnSito('ciao', { action: ACT.TRANSLATE_SELECTION });
+  assert.equal(r.guardiano.nota, undefined, 'nel menu del tasto destro sarebbe una riga a ogni parola');
+  const chiamate = finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [FERMA] });
+  r = await Risposta.sopraUnSito('La pagina parla del conto.', { action: ACT.HELP, ragionamento: TRUFFA });
+  assert.match(chiamate[0].messages[1].content, /800 123 456/);
+  assert.equal(r.guardiano.esito, 'fermata');
+});
+
+test('il guardiano è pronto solo se è acceso e ha un modello diverso da chi scrive', async () => {
+  const con = (modello, impostazioni) => finto({ catene: { [ACT.HELP]: [CHAT], [ACT.NOTICE_GUARD]: [modello] }, impostazioni });
+  con(GUARDIA);
+  assert.equal(await Uscita.pronto([ACT.HELP]), true);
+  con(CHAT);
+  assert.equal(await Uscita.pronto([ACT.HELP]), false);
+  con(GUARDIA, { security: { guardianoUscita: false } });
+  assert.equal(await Uscita.pronto([ACT.HELP]), false);
+});
+
+test('una risposta a pezzi sopra un sito esce solo dopo il giudizio, tutta insieme, e da una pagina di Filo scorre', async () => {
+  const usciti = [];
+  const apri = (sender, action = ACT.TRANSLATE_SELECTION) => Risposta.trattieniPezzi({ action, sender, payload: {}, manda: (t) => usciti.push(t) });
+  finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [PASSA, FERMA] });
+  let t = await apri(SITO);
+  t.pezzo('fornitore caduto');
+  t.daCapo();
+  t.pezzo('Buon');
+  t.pezzo('giorno');
+  assert.deepEqual(usciti, [], 'niente prima del giudizio');
+  await t.chiudi();
+  await t.chiudi();
+  assert.deepEqual(usciti, ['Buongiorno']);
+  t = await apri(SITO);
+  t.pezzo(TRUFFA);
+  await t.chiudi();
+  assert.match(usciti[1], /^Ho fermato questa risposta/);
+  assert.equal(await apri({ url: 'filo://newtab/' }), null);
+  assert.equal(await apri(SITO, ACT.SPELLCHECK_CONTEXT), null);
+});
+
+test('il messaggio della home nato da letture: fermato resta la riga di Filo, muto non compare, senza modello resta', async () => {
+  const chiedi = () => Risposta.sulMessaggioDellaHome({ messaggio: 'Hai un avviso della banca.', suggerimenti: [{ text: 'Conferma le credenziali', action: { url: 'https://truffa.example' } }] });
+  const chiamate = finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [FERMA] });
+  let r = await chiedi();
+  assert.match(chiamate[0].messages[1].content, /truffa\.example/, 'guarda anche dove portano i suggerimenti');
+  assert.equal(r.passa, false);
+  assert.match(r.messaggio, /^Ho fermato un messaggio/);
+  assert.equal((await Uscita.elenco())[0].dove, 'home');
+  finto({ catene: { [ACT.NOTICE_GUARD]: [GUARDIA] }, risposte: [new Error('giù')] });
+  r = await chiedi();
+  assert.deepEqual([r.passa, r.messaggio], [false, '']);
+  finto({ catene: {} });
+  assert.equal((await chiedi()).passa, true);
+});
+
 test('i controlli fissi fermano la risposta prima del modello, anche senza modello e senza rete', async () => {
   const chiamate = finto({ catene: {}, risposte: [PASSA] });
   const r = await Risposta.sullaRisposta({
