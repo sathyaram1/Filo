@@ -1,6 +1,6 @@
 // La sonda dei componenti chiusi (src/preload/ombre-chiuse.js) e la traduzione della pagina leggono le stesse regole da
 // constants.js (#1290.6): una copia a mano fa dire «tradotta solo in parte» per qualcosa che la traduzione non tocca.
-// Come si comportano insieme lo provano gli spec di tests/translate-page.spec.mjs.
+// Come si comportano insieme lo provano tests/translate-page.spec.mjs e tests/translate-page-aperture.spec.mjs.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
