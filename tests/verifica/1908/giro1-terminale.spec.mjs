@@ -1,4 +1,4 @@
-// Verifica #1908 giro 1, r2: il riquadro dei comandi del terminale segue lo schema per tipo: parole col verbo e il dato
+// Verifica #1908 giro 1, porte chiuse: il riquadro dei comandi del terminale segue lo schema per tipo: parole col verbo e il dato
 // (mai le stesse due parole per ogni comando), la cartella solo coi percorsi relativi, il comando dietro «mostra il
 // comando», e per una cancellazione i fatti del file come per «cancella per sempre» dalla chat.
 import { test, expect } from '../../fixtures/electron.mjs';
