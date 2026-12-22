@@ -12,7 +12,15 @@
 // La lista (normalmente da Firestore via rete) è stubbata nel main così il
 // test è deterministico e offline.
 
-import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
+import { writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { _electron as electron } from './helpers/electronAlTurno.mjs';
+import { test, expect, aspettaFinestra, chiudiApp } from './fixtures/electron.mjs';
+import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
+import { argomentiScala } from './helpers/scala.mjs';
+
+const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const CLIENT_ID = 'test-client-c5';
 
