@@ -198,13 +198,14 @@ function registraRete(partition, ses, { proxyRules = '', bypassRules = '', auth 
   return dimentica;
 }
 
-// La sessione di `partition` pronta a uscire da `resolved` (quello di resolve()), da aspettare prima di usarla: nuova, o
-// quella di una scheda già chiusa. La stessa strada per la scheda e per un suo file rifatto. `scope`: la partizione
-// della finestra incognito a cui appartiene, di cui segue le protezioni. Rifiuta se il proxy non si può applicare.
 function creaSessione(partition, scope) {
   const crea = () => require('electron').session.fromPartition(partition);
   return scope ? require('./sessioni').diIncognito(crea, scope) : crea();
 }
+
+// La sessione di `partition` pronta a uscire da `resolved` (quello di resolve()): la stessa strada per una scheda e per
+// un suo file rifatto. `scope`: la partizione della finestra incognito a cui appartiene, di cui segue le protezioni.
+// Rifiuta se il proxy non si può applicare.
 async function instrada(partition, resolved, { scope = '', crea = creaSessione } = {}) {
   const ses = crea(partition, scope);
   await ses.setProxy({
