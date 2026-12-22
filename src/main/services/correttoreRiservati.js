@@ -253,6 +253,8 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
       if (!p[i] || DETERMINA.test(p[i]) || AVVERBIO().test(p[i])) continue;
       // «non è micetto ma gattonero»: la correzione dopo il «non» è il valore.
       if (i === k - 1 && /^(?:ma|bensì|but)$/u.test(p[i]) && inFondo(p, k) && p.slice(0, i).some((x) => NEGA.test(x))) return false;
+      // «è in fondo gattonero»: in fondo alla frase, dopo il luogo di una parola, il valore.
+      if (/^(?:in|a)$/u.test(p[i]) && k === i + 2 && inFondo(p, k) && !MODO.test(p[i + 1]) && !DETERMINA.test(p[i + 1])) continue;
       if (FERMA.test(p[i]) || VERSO.test(p[i]) || MODO.test(p[i]) || ALMENO.test(p[i])) return true;
     }
     return false;
