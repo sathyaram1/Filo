@@ -112,6 +112,11 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
       try { await risposta.body?.cancel?.(); } catch (_) {}
       throw new Error(`HTTP ${risposta.status}`);
     }
+    const disposizione = risposta.headers.get('content-disposition') || '';
+    if (paginaAlPosto({ tipo: risposta.headers.get('content-type'), disposizione, eraPagina: era })) {
+      try { await risposta.body.cancel(); } catch (_) {}
+      throw new Error('una pagina al posto del file');
+    }
     if (entry.cancelled()) { try { await risposta.body.cancel(); } catch (_) {} return; }
     entry.servito(servito);
     const atteso = parseInt(risposta.headers.get('content-length'), 10);
