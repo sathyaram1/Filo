@@ -431,7 +431,7 @@
     TIPI_F4, ESITI_F4, ESITI_PROPOSTA, FASCE_VOCI_CODA, FASCE_ETA_CODA, MOTIVI_RINUNCIA, ATTESE_ACCESSO,
     funzioni, capacita, chiaviDi, aperta, fonteDa, motivoNessunHost, motivoMaiPartita, fasciaIn,
     vuota, dati, registraViolazione, registraServitaIgnota, registraNessunHost, registraPesi, registraStatoPesi, registraZdr,
-    registraMaiPartita, registraRipiego, registraFonte, registraRipiegoChiave, registraAvviso, registraSaldo, registraInvito,
+    registraMaiPartita, registraRipiego, registraFonte, registraRipiegoChiave, registraAvviso, registraSpesa, registraInvito,
     registraIdentita, registraAccesso, registraF4, registraProposta, registraCoda, registraRinuncia, registraAttesaAccesso,
     documento, senzaDati, valida,
   };
