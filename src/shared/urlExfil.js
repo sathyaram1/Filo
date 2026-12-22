@@ -1267,6 +1267,6 @@
     PRESENTA: Object.freeze({ password: PRESENTA_PASSWORD.source, get codice() { return PRESENTA_CODICE().source; }, altreLingue: NOMI_PASSWORD }),
     VIRGOLETTE: Object.freeze({ caratteri: VIRGOLETTE, fra: FRA_VIRGOLETTE.source }),
     // Il rimando della frase dopo («, prova …»), anche per il PIN del pavimento (#2737).
-    RINVIO, IN_CODA,
+    RINVIO, IN_CODA, ALTERNATIVA,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
