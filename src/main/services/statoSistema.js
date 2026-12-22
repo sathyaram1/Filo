@@ -1185,12 +1185,12 @@ function aggancia() {
   try { e.app.on('will-quit', () => { ferma({ subito: true }); if (guardia) clearInterval(guardia); guardia = null; }); } catch (_) {}
 }
 
-function ferma() {
+function ferma({ subito = false } = {}) {
   if (giro) clearInterval(giro);
   giro = null;
   if (ritorno) clearInterval(ritorno);
   ritorno = null;
-  if (windows) windows.ferma();
+  if (windows) windows.ferma({ subito });
 }
 
 // #874 — quello che un comando ha appena cambiato si vede subito; la lettura che segue lo conferma o lo corregge.
