@@ -1234,12 +1234,15 @@
     }
     // Un comando che va in rete porta fuori il suo indirizzo come un NAVIGA (#2293): stesso controllo, uno per indirizzo.
     if (tipo === 'ESEGUI_COMANDO') {
-      const indirizzi = indirizziDelComando(action).map((url) => {
+      const letto = global.SN_INDIRIZZI_COMANDO.leggi(action);
+      const indirizzi = letto.indirizzi.map((url) => {
         const v = valutaNaviga(url, { memoria, azioni, daPagina, parole, domanda });
         return { url, exfil: !!v.exfil, reason: v.reason || '' };
       });
       const primo = indirizzi.find((x) => x.exfil);
-      return { ...niente, exfil: !!primo, reason: primo ? primo.reason : '', ...(indirizzi.length ? { indirizzi } : {}) };
+      // Quello che l'indirizzo non dice (#2293.1): un sito che non si sa leggere, un testo che il server riceve a parte.
+      const oltre = letto.illeggibile ? 'illeggibile' : global.SN_INDIRIZZI_COMANDO.testoScrittoDaFilo(letto.testi, domanda) ? 'testo' : '';
+      return { ...niente, exfil: !!primo, reason: primo ? primo.reason : '', ...(indirizzi.length ? { indirizzi } : {}), ...(oltre ? { oltre } : {}) };
     }
     return niente;
   }
