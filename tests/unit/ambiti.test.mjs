@@ -32,6 +32,17 @@ test('chi riceve testo riservato gira nell’ambiente dei riservati; lavoro, ser
   assert.deepEqual(riservati, ['audit', 'coda', 'domande', 'gestione_lavoro', 'giro_lettura', 'posta', 'rami']);
 });
 
+test('chi pubblica testo a tutti gli utenti non legge testo riservato: né un ambito iniziale né uno proposto (#2184)', () => {
+  for (const [nome, a] of Object.entries(A.INIZIALI)) assert.equal(A.riservatoDi(a.puo) && A.pubblicoDi(a.puo), false, nome);
+  assert.equal(A.pubblicoDi(A.INIZIALI.novita.puo), true);
+  assert.deepEqual(A.consente(['novita'], 'novita.consegna'), { ok: true });
+  assert.equal(A.consente(['gestione_lavoro'], 'novita.consegna').errore, 'fuori_ambito');
+  assert.equal(A.validaProposta({ nome: 'annunci', operazioni: ['registri.leggi', 'novita.consegna'], nonPuo: 'x' }).errore, 'triade');
+  // Dati privati senza testo non fidato: la triade non basta, e a fermarlo è l'ambiente.
+  assert.deepEqual(A.validaProposta({ nome: 'annunci', operazioni: ['feedback.metadati', 'novita.consegna'], nonPuo: 'x' }).ok, true);
+  assert.deepEqual(A.attivi().includes('novita'), true);
+});
+
 test('il giro di lettura legge e consegna l’esito, ma non cambia priorità né archivia (#3042)', () => {
   assert.equal(A.consente(['giro_lettura'], 'giro.consegna').ok, true);
   assert.equal(A.consente(['giro_lettura'], 'feedback.leggi').ok, true);
