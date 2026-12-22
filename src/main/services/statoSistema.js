@@ -841,6 +841,12 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
     return voce.p;
   }
 
+  // Un comando di comandiSistema.js (#2394.2): gli esiti sono quelli di filaComandi.
+  function comanda(script, ambiente, ms, tempi = {}) {
+    if (!figlio || figlio.muto || !figlio.stdin) return Promise.resolve(null);
+    return comandi.manda(script, ambiente, ms, { ...tempi, acceso: fresco });
+  }
+
   // `ultimo` è solo la riga del processo vivo; `ultimaRiga` resta a chi disegna mentre il lettore riparte.
   // Un lettore che si è arreso non ha più niente di vero da dire: meglio una voce che sparisce che una che mente.
   return {
