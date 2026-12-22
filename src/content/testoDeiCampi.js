@@ -392,6 +392,11 @@
   // Il testo attorno a editor e pulsante oltre cui non stanno più nello stesso riquadro: in mezzo c'è un altro post.
   const ACCANTO_LETTERE = 400;
 
+  function contiene(n, el) {
+    for (let x = el; x; x = x.getRootNode().host) if (n.contains(x)) return true;
+    return false;
+  }
+
   // Quello che l'utente ha premuto, se fa qualcosa: un clic sul testo della pagina no.
   function premuto(e) {
     let p = [];
