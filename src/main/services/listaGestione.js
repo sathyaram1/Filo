@@ -220,7 +220,7 @@ function creaSchede({
   }
 
   async function leggi({ fresh = false } = {}) {
-    if (stato === undefined) stato = dalDisco();
+    if (stato === undefined) stato = await dalDisco();
     const ora = adesso();
     if (!fresh && stato && ora - stato.guardateAt < frescheMs) return;
     if (fresh || !stato || ora - stato.pienoAt >= pienoMs || !stato.segnalibro) { await tutte(); return; }
