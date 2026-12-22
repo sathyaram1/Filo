@@ -608,7 +608,7 @@
     const file = (Array.isArray(a && a._file) ? a._file : []).filter((f) => f && f.nome);
     const saltati = Array.isArray(a && a._saltati) ? a._saltati : [];
     const per = perSempre(a);
-    const quanti = (f) => (f.dentro > 0 ? `con ${f.oltre ? 'più di ' : ''}${f.dentro} ${f.dentro === 1 ? 'elemento' : 'elementi'} dentro` : 'vuota');
+    const quanti = (f) => (f.dentro > 0 ? `con ${f.oltre ? 'più di ' : ''}${f.dentro} file dentro` : 'senza file dentro');
     const verbo = per ? 'Cancellare per sempre' : 'Spostare nel cestino';
     let t;
     if (!file.length) t = [per ? 'Cancellare per sempre dei file' : 'Spostare dei file nel cestino'];
