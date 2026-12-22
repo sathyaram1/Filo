@@ -167,9 +167,9 @@ function metti(pagina, campi) {
   for (const c of (Array.isArray(campi) ? campi : []).slice(0, R.CAMPI_PER_PAGINA)) {
     const firma = R.firmaPulita(c && c.firma);
     if (!firma || typeof c.valore !== 'string') continue;
-    const vecchio = ((p && p.campi) || []).find((x) => R.stessaFirma(x.firma, firma));
+    const vecchi = ((p && p.campi) || []).filter((x) => R.stessaFirma(x.firma, firma));
     const valore = /\S/.test(c.valore) ? c.valore : '';
-    peso -= vecchio ? vecchio.valore.length : 0;
+    for (const v of vecchi) peso -= v.valore.length;
     // Oltre un tetto quel campo non si tiene (nemmeno la sua versione di prima, superata) e la pagina lo dice: mai un
     // testo tagliato a metà, mai il testo di un altro campo buttato per fargli posto.
     const oltre = !valore ? '' : valore.length > R.VALORE_MAX ? 'campo' : peso + valore.length > R.TOTALE_MAX ? 'totale'
