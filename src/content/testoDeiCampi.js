@@ -239,15 +239,22 @@
     });
   }
 
-  // Due editor uguali anche per il testo che hanno sopra non si distinguono: lì Filo non rimette niente.
-  function haGemello(el) {
-    const nomi = (x) => `${x.id || ''}|${nomeDi(x)}|${etichettaDi(x)}`;
-    const mio = nomi(el);
-    let sopra = null;
-    return tuttiICampi(document).some((x) => x !== el && eEditor(x) && nomi(x) === mio
-      && R.contestoPulito(contestoDi(x)) === (sopra ??= R.contestoPulito(contestoDi(el))));
+  // La firma per l'abbinamento: contesto, gemelle e testo sopra costano un giro nella pagina, e si calcolano solo se li
+  // chiede. `pagina` { tutti, nomi } è la fotografia comune a chi ne fa più d'una.
+  function firmaPigra(el, ordine, pagina) {
+    const firma = R.firmaPulita({ tag: tagDi(el), tipo: tipoDi(el), id: el.id || '', nome: nomeDi(el), etichetta: etichettaDi(el), ordine });
+    if (!firma) return null;
+    const pigro = (k, fai) => { let v = null; Object.defineProperty(firma, k, { enumerable: true, get: () => (v ??= fai()) }); };
+    pigro('contesto', () => R.contestoPulito(contestoDi(el)));
+    pigro('sola', () => solaDi(el, (pagina.nomi ??= nomiDi(pagina.tutti)), false));
+    if (eEditor(el)) pigro('sopra', () => contestoDi(el, SOPRA_LETTERE));
+    return firma;
   }
-  const chiaveEditor = (f) => (f ? `${f.id}|${f.nome}|${f.etichetta}|${f.contesto || ''}` : '');
+  const fotoPagina = () => ({ tutti: tuttiICampi(document), nomi: null });
+  function haGemello(el, pagina) {
+    const io = firmaPigra(el, 0, pagina);
+    return pagina.tutti.some((x) => x !== el && eEditor(x) && R.gemelli(io, firmaPigra(x, 0, pagina)));
+  }
   const paginaQui = () => R.chiavePagina(location.href);
 
   function bersaglio(e) {
