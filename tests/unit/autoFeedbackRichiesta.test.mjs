@@ -171,7 +171,7 @@ test('il segno del modello vince sulle parole, e senza segno restano le regole',
   assert.equal(tipo('metti le schede in basso', 'discusso'), null);
   assert.equal(tipo('le schede starebbero bene in basso', ''), null);
   assert.equal(tipo('le schede starebbero bene in basso', 'chiesto'), 'capability-gap');
-  assert.equal(tipo('qui ci vorrebbe un po\' di riservatezza', 'chiesto', SPIEGA_INCOGNITO), 'capability-uncommandable');
+  assert.equal(tipo('qui in incognito starei più tranquillo', 'chiesto', SPIEGA_INCOGNITO), 'capability-uncommandable');
 });
 
 // Sbagliare per eccesso costa una chiamata, sbagliare per difetto lascia l'utente senza risposta.
