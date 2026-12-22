@@ -86,9 +86,42 @@ test('fra caselle con lo stesso nome il testo torna in quella del suo messaggio,
   assert.deepEqual(R.abbina([{ firma: risposta(1, ''), valore: 'x' }], presenti).map((f) => f.indice), [1]);
   // La casella di Carla non c'è più, le altre sì: il testo aspetta invece di finire ad Anna.
   assert.deepEqual(R.abbina(aCarla, presenti.slice(0, 2)), []);
-  // Una sola prima e una sola adesso (la chat con un messaggio nuovo sopra la casella): torna lo stesso.
-  assert.deepEqual(R.abbina([{ firma: firma({ nome: 'msg', contesto: 'ultimo messaggio di ieri sera' }), valore: 'x' }],
-    [{ indice: 3, firma: firma({ nome: 'msg', contesto: 'tutt\'altro arrivato adesso nella chat' }) }]).map((f) => f.indice), [3]);
+  // Nemmeno se in quel momento la casella è una sola: nasce al clic su «Rispondi», una alla volta (#3377).
+  assert.deepEqual(R.abbina(aCarla, presenti.slice(0, 1)), []);
+  assert.deepEqual(R.abbina(aCarla, [{ indice: 0, firma: risposta(0, '') }]), []);
+  // Il nome che basta da solo, prima e adesso (la chat con un messaggio nuovo sopra la casella): torna lo stesso.
+  const chat = (contesto, sola) => firma({ nome: 'msg', contesto, sola });
+  const ieri = [{ firma: chat('ultimo messaggio di ieri sera', 'n'), valore: 'x' }];
+  assert.deepEqual(R.abbina(ieri, [{ indice: 3, firma: chat('tutt\'altro arrivato adesso nella chat', 'n') }]).map((f) => f.indice), [3]);
+  assert.deepEqual(R.abbina(ieri, [{ indice: 3, firma: chat('tutt\'altro arrivato adesso nella chat', '') }]), []);
+});
+
+test('fra due testi per lo stesso posto torna l\'ultimo scritto, e il contesto uguale vince su quello simile', () => {
+  const f = (contesto) => firma({ nome: 'risposta', contesto, sola: '' });
+  const prima = { firma: f('carla adesso porto io il dolce va bene'), valore: 'prima', t: 1 };
+  const seconda = { firma: f('carla un minuto fa porto io il dolce va bene'), valore: 'seconda', t: 2 };
+  for (const salvati of [[prima, seconda], [seconda, prima]]) {
+    assert.deepEqual(R.abbina(salvati, [{ indice: 0, firma: seconda.firma }]).map((x) => x.valore), ['seconda']);
+    assert.deepEqual(R.abbina(salvati, [{ indice: 0, firma: f('carla poco fa porto io il dolce va bene') }]).map((x) => x.valore), ['seconda']);
+  }
+  // Il campo che si riconosce da solo resta uno: il testo nuovo prende il posto del vecchio anche se intorno è cambiato.
+  const chat = (contesto, ordine) => firma({ nome: 'msg', contesto, ordine, sola: 'n' });
+  const p = R.aggiorna(R.aggiorna(null, chat('ieri', 0), 'uno', 1), chat('tutt\'altro', 1), 'due', 2);
+  assert.deepEqual(p.campi.map((c) => c.valore), ['due']);
+});
+
+test('il nome basta da solo se nessun\'altra casella ce l\'ha, nemmeno con un altro numero, e se non è nata a un clic', () => {
+  const c = (x) => ({ tag: 'textarea', tipo: '', id: '', nome: '', etichetta: '', ...x });
+  assert.equal(R.solaFra(c({ id: 'msg', nome: 'messaggio' }), [c({ nome: 'altro' })], false), 'in');
+  assert.equal(R.solaFra(c({ id: 'risposta-2', nome: 'risposta' }), [c({ id: 'risposta-0', nome: 'risposta' })], false), '');
+  assert.equal(R.solaFra(c({ id: 'risposta-83921', nome: 'risposta' }), [c({ id: 'risposta-83920', nome: 'risposta' })], false), 'i');
+  // Nata a un clic: vale solo un numero che è di quel messaggio.
+  assert.equal(R.solaFra(c({ id: 'casella', nome: 'risposta', etichetta: 'Rispondi' }), [], true), '');
+  assert.equal(R.solaFra(c({ id: 'risposta-83921', nome: 'risposta' }), [], true), 'i');
+  // Senza nomi: da sola è riconoscibile, con una gemella o aperta da un clic no.
+  assert.equal(R.solaFra(c({}), [c({ tag: 'input', tipo: 'text' })], false), 'a');
+  assert.equal(R.solaFra(c({}), [c({})], false), '');
+  assert.equal(R.solaFra(c({}), [], true), '');
 });
 
 test('il contesto si calcola solo se l\'abbinamento lo chiede', () => {
