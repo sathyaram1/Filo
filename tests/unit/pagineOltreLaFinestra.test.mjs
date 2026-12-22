@@ -258,7 +258,7 @@ test('lo spazio lasciato alla risposta prima di mandare è al più un quarto del
   // Un tetto sotto il quarto resta quello che è.
   assert.ok(FC.eccessoNellaFinestra({ finestra, caratteri: caratteri * 1.2, risposta: 8192, margine: 1 }) < quarto);
   // La chat della home passa davvero il suo tetto della risposta al conto delle pagine.
-  const turno = require('node:fs').readFileSync(join(ROOT, 'src', 'main', 'services', 'turnoChat.js'), 'utf8');
+  const turno = require('node:fs').readFileSync(join(ROOT, 'src', 'main', 'services', 'turnoFinestra.js'), 'utf8');
   assert.match(turno, /FC\.eccessoNellaFinestra\(\{ finestra, caratteri, risposta: tettoRispostaChat/);
 });
 
