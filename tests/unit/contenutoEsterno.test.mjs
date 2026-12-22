@@ -256,8 +256,10 @@ test('il canale «(Sistema: …)» lo compone un punto solo', () => {
   // Se domani qualcuno rimette insieme la stringa a mano, ci rimette dentro
   // anche il testo di fuori: è successo esattamente così.
   const colpevoli = [];
+  const QUI = join('shared', 'promptsAiutoTurno.js');
+  assert.match(readFileSync(join(ROOT, 'src', QUI), 'utf8'), /\(Sistema: \$\{/, 'il punto che lo compone sta altrove: l\'esenzione va spostata');
   for (const f of fileJs(join(ROOT, 'src'))) {
-    if (f.endsWith(join('shared', 'prompts.js'))) continue;
+    if (f.endsWith(QUI)) continue;
     const testo = readFileSync(f, 'utf8');
     // Solo le righe di codice: i commenti raccontano il caso e nominano il
     // canale apposta.
