@@ -163,7 +163,7 @@ test('la riga del costo del popup non ripete il nome del modello, nemmeno quando
   assert.match(ignoto, /OpenRouter non elenca un prezzo per questo modello/);
   assert.ok(!ignoto.includes('SEGNO'), ignoto);
   const caro = fraseCosto(A.FILO_CHAT, ['opus'], REG, ctx());
-  assert.match(caro, /^Circa [\d.,]+ crediti per messaggio\. Con questo modello i tuoi 4\.300 crediti bastano/);
+  assert.match(caro, /^Circa [\d.,]+ \$ per messaggio\. Con questo modello il limite della settimana finisce prima/);
   const catena = fraseCosto(A.FILO_CHAT, ['opus', finto, 'deepseek'], REG, ctx());
   assert.ok(!catena.includes('SEGNO') && !catena.includes('opus'), catena);
   assert.match(catena, /^Il primo modello: circa [\d.,]+ crediti per messaggio; il secondo modello: prezzo non noto; il terzo modello: /);
