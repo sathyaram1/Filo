@@ -213,7 +213,7 @@ test('PowerShell vero: il comando gira mentre il lettore legge, coi parametri in
     // Mentre un comando dura, il lettore risponde agli elenchi.
     let finito = false;
     const lungo = manda("Start-Sleep -Seconds 4\nDice 'fatto' '1'").then((e) => { finito = true; return e; });
-    const elenco = await w.chiedi('wifi', 60000);
+    const elenco = await w.chiedi('wifi', TETTO_ATTESA_MS);
     assert.equal(elenco && elenco.cosa, 'wifi');
     if (process.platform !== 'win32') assert.equal(finito, false, 'l\'elenco ha aspettato il comando');
     assert.equal(letto(await lungo).primo('fatto'), '1');
