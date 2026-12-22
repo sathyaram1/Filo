@@ -3026,7 +3026,7 @@
       }
       for (const r of righe) attesiFuori.set(r._id, r);
       for (const id of mancano) if (!attesiFuori.has(id)) attesiFuori.set(id, { _id: id, missing: true });
-      renderList();
+      ridisegnaListaPresto();
       const aperto = selectedId && allFeedbacks.find((f) => f._id === selectedId);
       if (aperto) reflectAttese(aperto);
     })().catch(() => { /* restano «stato non letto»: chi li aspetta resta fra quelli che aspettano, come per la coda */ });
