@@ -573,15 +573,22 @@
   // sveglia. La chiave è scritta uguale in page-preload.js.
   // Uno ancora in arrivo non si tocca (#1560): non ha sentito la parola di tradurre, quindi non aspetta un giudizio.
   // `fuoriConto`: si traduce ma non entra nel conto dell'avviso, lui e chi sta dentro di lui.
+  // Torna i numeri dati ai riquadri, che ognuno ripete nella risposta: 0 a chi non ha potuto sentire. Un riquadro ai suoi
+  // dà -1: chi tiene il conto riconosce solo i propri.
+  let numeroRiquadro = 0;
   function tellFrames(runId, list, visible, fuoriConto) {
+    const numeri = new Map();
     for (const f of list) {
+      let n = 0;
       try {
         const w = global.SN_RIQUADRI_IN_ARRIVO?.finestra(f);
-        const v = { filoFrameVerdict: 1, runId: String(runId), visible: !!visible };
+        const v = { filoFrameVerdict: 1, runId: String(runId), visible: !!visible, n: isTopFrame() ? ++numeroRiquadro : -1 };
         if (visible && fuoriConto) v.fuoriConto = true;
-        if (w) w.postMessage(v, '*');
+        if (w) { w.postMessage(v, '*'); n = v.n; }
       } catch (_) {}
+      numeri.set(f, n);
     }
+    return numeri;
   }
 
   // Un riquadro nascosto alla traduzione che adesso si vede: per il menu è testo scoperto come gli altri.
