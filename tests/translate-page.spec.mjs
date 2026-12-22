@@ -2871,8 +2871,13 @@ for (const modo of ['di serie', 'solo quando apro']) {
     await page.locator('#resto').press('Enter');
     await expect(page.locator('#coda')).toHaveText(/^IT ZZCODA /, { timeout: 3000 });
 
-    // Pagate solo le quattro sezioni, in silenzio, e la pagina resta tradotta per intero.
-    expect(await blocksSent(app)).toBe(primi + 4);
+    // Il sito riscrive intero un paragrafo già tradotto.
+    await expect(page.locator('#corto')).toHaveText(/^IT ZZCORTO /);
+    await page.locator('#tutto').click();
+    await expect(page.locator('#corto')).toHaveText(/^IT ZZLUNGO /, { timeout: 3000 });
+
+    // Pagate solo le cinque sezioni, in silenzio, e la pagina resta tradotta per intero.
+    expect(await blocksSent(app)).toBe(primi + 5);
     expect((await toasts(page)).filter((t) => /tradotta|aggiunta/.test(t))).toEqual(['Pagina tradotta']);
     await expect(await iconaTraduci(app)).toHaveAttribute('aria-label', 'Mostra originale');
     await clickTranslateIcon(app);
