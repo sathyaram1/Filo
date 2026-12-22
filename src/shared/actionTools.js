@@ -60,7 +60,7 @@
     },
     LEGGI_GESTIONE: {
       via: ['impostazioni', 'gestione_leggi'], risultato: true,
-      description: 'solo per chi gestisce Filo: chiavi, valori e limiti della pagina Gestione (limite settimanale e posti degli utenti, automazioni, routine, crediti, funzioni in pausa).',
+      description: 'per chi gestisce Filo: chiavi e valori della pagina Gestione (limite settimanale e posti degli utenti, automazioni, crediti delle routine, pause).',
       properties: { cerca: S() }, required: [],
     },
     IMPOSTA_GESTIONE: {
