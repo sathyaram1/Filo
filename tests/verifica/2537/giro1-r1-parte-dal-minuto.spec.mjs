@@ -76,7 +76,6 @@ for (const ordine of ['prima', 'insieme', 'dopo']) {
   test(`r1 un video aperto dal secondo 10 parte da lì anche dopo una pubblicità veloce (${ordine})`, async ({ openTab, youtube }) => {
     const page = await openTab(youtube.url(`/watch?v=a&t=10&ordine=${ordine}`));
     const s = await dopoLaPubblicita(page);
-    console.log(ordine, JSON.stringify(s));
     expect(s.durata).toBeLessThan(6_000);
     expect(s.adesso, 'il video è tornato indietro').toBeGreaterThan(10);
     expect(s).toMatchObject({ velocita: 1, muto: false, fermo: false });
