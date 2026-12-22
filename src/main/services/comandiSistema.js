@@ -971,6 +971,14 @@ const TEMPI_MS = {
   'bt-cerca': 70000, 'bt-abbina': 120000, 'bt-uscita': 30000,
 };
 
+// Un PowerShell nuovo ha preso da solo fino a 45 secondi (#2394.2): il tempo di un comando non deve finire prima che
+// cominci a provare.
+const AVVIO_POWERSHELL_MS = 60 * 1000;
+
+// I comandi che su Windows esegue il PowerShell del lettore della home. Fuori: gli elenchi (hanno la loro strada), la
+// ricerca dei dispositivi nuovi, che per un minuto terrebbe fermi gli altri, e l'abbinamento, che parla mentre gira.
+const NEL_LETTORE = new Set(['volume', 'radio', 'bt-collega', 'bt-dimentica', 'bt-uscita', 'wifi-collega', 'wifi-nuova', 'wifi-dimentica']);
+
 let computerFinto = null;
 let coda = Promise.resolve();
 let comandiFiniti = 0;
