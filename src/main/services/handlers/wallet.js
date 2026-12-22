@@ -229,14 +229,11 @@ module.exports = function register(on, ctx) {
     try { broadcastToFiloPages({ type: MSG.USO_CAMBIATO, ownKeyUsed: true }); } catch (_) {}
   }
 
-  // ── Stato per la pagina Crediti ───────────────────────────────────────────
+  // ── Stato per la pagina dell'uso ──────────────────────────────────────────
   // { ok, identity:{ ok, error? }, hasPersonalKey, pseudonym, usingOwnKey,
   //   server: <walletState> | null, error? }
-  // L'ultima lettura resta a chi deve DIRE il saldo fuori da quella pagina
-  // (la chat, #816): lo stesso numero, senza un giro dal server a ogni turno.
-  let ultimaLettura = null; // { at, state }
   // Vale la lettura partita per ultima: una partita prima e finita dopo (un server lento) non prende il posto della
-  // nuova, né in memoria né su disco, e non passa per fresca (#1353).
+  // nuova, né in memoria né su disco (#1353).
   let letturePartite = 0;
   let letturaValida = 0;
   async function readState() {
