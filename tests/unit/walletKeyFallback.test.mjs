@@ -130,7 +130,7 @@ test('401/402/403 con la chiave propria: si rifà con la personale, nella stessa
     assert.equal(r.text, 'ok');
     assert.deepEqual(calls.map((c) => c.key), [OWN, PERSONAL], `status ${st}`);
     assert.equal(r.keyUsed, PERSONAL);
-    assert.equal(r.usage.keySource, 'personal', 'la riga d’uso si scrive: ha pagato la personale');
+    assert.equal(r.usage.keySource, 'personal', 'ha pagato la personale: la settimana si rilegge');
     assert.equal(r.keyFallback.status, st);
     assert.equal(r.usage.keyFallback.status, st);
     assert.equal(refusals.length, 1, 'il rifiuto resta registrato');
