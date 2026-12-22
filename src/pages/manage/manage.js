@@ -1548,8 +1548,7 @@
       if (mgArchiveFilter) mgArchiveFilter.hidden = true;
       if (FILA) FILA.mostraSelettore(false);
       aggiornaFiltroFiducia(null);
-      currentList = applySortMode(allFeedbacks.slice().sort((a, b) =>
-        new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()));
+      currentList = applySortMode(window.SN_MEMO_GESTIONE.piuRecentiPrima(allFeedbacks));
       mgListEmpty.textContent = TAB_EMPTY.inbox;
       setListHead(SENZA_SEZIONI_LABEL, dataLoaded ? currentList.length : null);
       updateTabCounts();
