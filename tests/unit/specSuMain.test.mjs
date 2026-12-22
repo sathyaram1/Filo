@@ -73,9 +73,18 @@ test('#2454: uno spec che non è partito non è un rosso, e il verdetto non dice
   assert.match(v, /Su main non è partito: il confronto non si è fatto/);
   assert.match(verdettoAffiancato({ ramo: 'non-corso', main: 'rosso' }), /Sul ramo non è partito: il confronto non si è fatto/);
   assert.match(verdettoAffiancato({ ramo: 'non-corso', main: 'non-corso' }), /né sul ramo né su main/);
-  assert.match(verdettoAffiancato({ ramo: 'rosso', main: 'rosso', copia: 'manca' }), /c'era già su main.*spec del ramo/);
-  assert.match(verdettoAffiancato({ ramo: 'rosso', main: 'non-corso', copia: 'manca' }), /aiuti che il ramo aggiunge/);
-  assert.doesNotMatch(verdettoAffiancato({ ramo: 'verde', main: 'verde', copia: 'diverso' }), /spec del ramo/);
+  assert.match(verdettoAffiancato({ ramo: 'rosso', main: 'rosso', suMain: 'manca' }), /c'era già su main.*spec del ramo/);
+  assert.match(verdettoAffiancato({ ramo: 'rosso', main: 'non-corso', suMain: 'manca' }), /aiuti che il ramo aggiunge/);
+  assert.equal(verdettoAffiancato({ ramo: 'verde', main: 'verde', suMain: 'manca' }), 'Verde su tutti e due.');
+});
+
+test('#2454.1: il rosso su main di uno spec che lì non c\'è non assolve il ramo', () => {
+  const v = verdettoAffiancato({ ramo: 'rosso', main: 'rosso', suMain: 'manca' });
+  assert.doesNotMatch(v, /non è del ramo/);
+  assert.match(v, /rosso per costruzione e resta del ramo/);
+  const d = verdettoAffiancato({ ramo: 'rosso', main: 'rosso', suMain: 'diverso' });
+  assert.match(d, /c'era già su main, non è del ramo/, 'con la versione di main il rosso di main è suo');
+  assert.match(d, /ho corso la versione di main/);
 });
 
 test('#2454: l\'esito è di ogni spec, dai suoi casi, anche dentro i describe', () => {
