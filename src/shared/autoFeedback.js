@@ -570,10 +570,10 @@
     }
 
     if (analysis.kind === 'complaint') {
-      const parts = [`Stavo facendo questo in Filo: "${asked}"`];
-      parts.push(admitted
-        ? `Qualcosa non ha funzionato: "${admitted}"`
-        : 'Qualcosa non ha funzionato.');
+      const parts = analysis.dallUtente
+        ? [`Ho scritto a Filo: "${asked}"`, `Filo mi ha risposto solo a parole${admitted ? `: "${admitted}"` : '.'}`,
+          `Mi piacerebbe che «${analysis.capabilityTitle}» funzionasse.`]
+        : [`Stavo facendo questo in Filo: "${asked}"`, admitted ? `Qualcosa non ha funzionato: "${admitted}"` : 'Qualcosa non ha funzionato.'];
       return {
         type: 'INVIA_FEEDBACK',
         testo: parts.join('\n').slice(0, 1500),
