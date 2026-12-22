@@ -95,8 +95,16 @@ function loOffreLIcona(sel, fai) {
     expect(await blocksSent(app)).toBe(primi);
     await traduciIlTestoNuovo(app);
     await expect(page.locator(sel)).toHaveText(/^IT ZZ/, { timeout: 15000 });
-  });
+  };
 }
+test('il testo che il sito aggiunge da sé non si paga da solo: lo offre l\'icona',
+  loOffreLIcona('#psolo', (page) => page.evaluate(() => window.__daSolo())));
+test('il testo che il sito scrive con un clic fabbricato non si paga da solo: lo offre l\'icona',
+  loOffreLIcona('#psubito', (page) => page.evaluate(() => document.getElementById('subito').click())));
+test('il testo che compare mentre si scrive in un campo non si paga da solo: lo offre l\'icona',
+  loOffreLIcona('#psugg', async (page) => { await page.locator('#cerca').click(); await page.keyboard.type('abc'); }));
+test('il testo di un\'altra schermata del sito non si paga da solo: lo offre l\'icona',
+  loOffreLIcona('#protta', (page) => page.locator('#rotta').click()));
 
 test('un riquadro muto accanto a uno che finisce di caricarsi dopo: niente «testo nuovo»', async ({ app, openTab, testServer }) => {
   test.setTimeout(120000);
