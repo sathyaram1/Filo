@@ -923,9 +923,13 @@ export async function novitaPrimaDiSpedire(root, log) {
   return r;
 }
 
+/** La consegna porta una domanda che ferma il lavoro (o il vecchio --stop)? Senza `blocca` blocca. PURA. */
+export function domandaCheFerma({ ferma = false, domanda = null } = {}) {
+  return ferma === true || !!(domanda && typeof domanda === 'object' && domanda.blocca !== false);
+}
+
 export function consegnaDiRiallineamento(marcatore, { ferma = false, domanda = null } = {}) {
-  const siFerma = ferma === true || !!(domanda && typeof domanda === 'object' && domanda.blocca !== false);
-  return !!(marcatore && marcatore.role === 'fixer' && marcatore.dal) && !siFerma;
+  return !!(marcatore && marcatore.role === 'fixer' && marcatore.dal) && !domandaCheFerma({ ferma, domanda });
 }
 
 /**
