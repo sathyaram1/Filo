@@ -159,7 +159,7 @@ const NEGA = /^(?:non|not|never|mai|nemmeno|neanche|neppure)$/u;
 const COM_E = /^(?:\p{L}{2,}(?:at|it|ut)[aoie]|original[ei]|ver[aoie]|esatt[aoie]|complet[aoie]|scelt[aoie]|standard|solit[aoie]|giust[aoie]|precis[aoie]|definitiv[aoie]|ufficial[ei]|stess[aoie]|tutt[aoie]|minuscol[aoie]|maiuscol[aoie])$/u;
 // Il verbo che mette o dice la password ripresa dal pronome: «la password la metto giraffa», «te la cambio in giraffa».
 const METTE = /^(?:mett|scriv|impost|dic|facci|fai|fa|lasc|digit|inser)\p{L}{0,5}$/u;
-const METTE_IN = /^(?:camb|impost|sett|modific|aggiorn)\p{L}{0,5}$/u;
+const METTE_IN = /^(?:ri)?(?:camb|impost|sett|modific|aggiorn|mett)\p{L}{0,5}$/u;
 const PREPOSIZIONE = /^(?:da|dal|dallo|dalla|dai|dagli|dalle|a|al|allo|alla|ai|agli|alle|in|su|secondo|tramite|mediante|senza|tranne|by|from|at|on|via|without|according)$/u;
 // Un comando prima della parola la fa oggetto del comando: «premi invio», «press enter».
 const COMANDO = /^(?:premi|clicca|tocca|apri|vai|click|press|tap|open|hit)$/u;
