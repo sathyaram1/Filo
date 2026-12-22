@@ -2573,7 +2573,6 @@
     shareCurrentPage,
     shareLink,
     shareMedia,
-    condividiIndirizzo,
     searchTextOnWeb,
     apriInSchedaNuova,
     searchUrlFor,
