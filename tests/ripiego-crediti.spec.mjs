@@ -37,7 +37,7 @@ const PSEUDONYM = 'abcdef0123456789';
 
 let server;
 let base = '';
-const seen = { completions: [], commits: [], commitRifiutati: [], keyInfo: [], credits: [] };
+const seen = { completions: [], commits: [], keyInfo: [], credits: [] };
 let ownKeyStatus = 401; // cosa risponde OpenRouter alla chiave propria
 let personalKeyStatus = 200; // …e alla personale (402 = anche i crediti di Filo finiti)
 let ownKeyLimit = 10;   // il tetto della chiave propria; null = nessun tetto
