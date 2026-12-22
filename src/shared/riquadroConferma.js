@@ -667,11 +667,10 @@
     return { comando: comandoEl && comandoEl.hidden ? comandoEl : null, spiega: spiegaEl };
   }
   // La riga dell'agente pulito arriva dopo: il suo posto è già riservato, così i bottoni non si spostano sotto il clic.
-  // `chiedi` = chi la prende dal main ({ ok, fa, tocca }), diverso per una pagina di Filo e per la vista sopra un sito.
-  async function riempiSpiega(el, chiedi) {
+  async function riempiSpiega(el, comando) {
     if (!el) return;
     let r = null;
-    try { r = await chiedi(); } catch (_) {}
+    try { r = await global.chrome.runtime.sendMessage({ type: global.SN_MSG.MSG.COMANDO_SPIEGA, comando }); } catch (_) {}
     const fa = r && r.ok ? t(r.fa) : '';
     const tocca = fa ? t(r.tocca) : '';
     const punto = (s) => (/[.!?…]$/.test(s) ? s : `${s}.`);
