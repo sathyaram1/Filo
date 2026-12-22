@@ -1,6 +1,6 @@
 // #1338 — le segnalazioni mandate dalla chat e con «Ancora rotto?» sono proprie come quelle del riquadro: quando il
-// server le chiude, «Le tue segnalazioni» in Bacheca passa a «risolta» e la home lo annuncia all'avvio, col premio
-// del server se c'è un portafoglio. Partono con un'impronta che non è quella dell'installazione (filo:chat, uid:…),
+// server le chiude, «Le tue segnalazioni» in Bacheca passa a «risolta» e la home lo annuncia all'avvio.
+// Partono con un'impronta che non è quella dell'installazione (filo:chat, uid:…),
 // e la scheda pubblica la porta così. Finti: la rete (invio e schede pubbliche), l'accesso Google, il portafoglio.
 
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
