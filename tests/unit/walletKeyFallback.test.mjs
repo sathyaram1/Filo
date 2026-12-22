@@ -57,7 +57,7 @@ test('chiave senza tetto: resta il credito dell’account; senza risposta, la so
 
 test('402: la frase dice quale chiave e cosa resta da fare, in chat e nel toast (#3148: limite della settimana)', () => {
   // Propria rifiutata E personale al limite: tutte e due, e quando si riparte.
-  const both = W.outOfCreditsMessage({ usingOwnKey: true, fallbackFailed: true, hasWallet: true });
+  const both = W.tettoRaggiuntoMessage({ usingOwnKey: true, fallbackFailed: true, hasWallet: true });
   assert.match(both, /rifiutato la tua chiave/);
   assert.match(both, /anche il limite di questa settimana: si riparte/);
   assert.ok(!/mettere una tua chiave|crediti/.test(both), both);
