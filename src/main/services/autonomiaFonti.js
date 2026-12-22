@@ -196,8 +196,8 @@ function fileScaricato(p) {
   } catch (_) { return false; }
 }
 
-// L'unico punto del main che chiede a SN_AUTONOMIA se un'azione parte (#530). Il guardiano di uscita non
-// esiste ancora: i «sì» da costo 2 in su chiedono. `perche` è la frase del popup quando non è ovvio cosa fa chiedere.
+// L'unico punto del main che chiede a SN_AUTONOMIA se un'azione parte (#530). I «sì» da
+// costo 2 in su qui chiedono: li fa partire solo il passa del guardiano (#536, guardianoUscita.sullAzione). `perche` è la frase del popup quando non è ovvio cosa fa chiedere.
 // `chiesta` = l'azione viene dalla conversazione, non da una proposta che Filo fa da sé: senza, il costo 4 non parte.
 function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = null, assistente = false, origine = 'chat', dentroPerimetro = true, chiesta = true, impostazioni = null } = {}) {
   const A = globalThis.SN_AUTONOMIA;
