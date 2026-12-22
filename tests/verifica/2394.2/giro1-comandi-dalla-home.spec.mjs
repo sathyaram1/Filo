@@ -96,8 +96,6 @@ test('dal riquadro e in fila: Bluetooth, Wi-Fi, volume e cuffie rispondono senza
   const cursore = riquadro(page).locator('input[type="range"]');
   await clic('volume', () => cursore.evaluate((el) => { el.value = '60'; el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); }),
     () => pc().volume === 60, () => expect(voce(page, 'volume')).toContainText('60'));
-  await page.waitForTimeout(3000);
-  console.log(JSON.stringify(await page.evaluate(() => window.__viste)));
   await page.keyboard.press('Escape');
   await voce(page, 'bluetooth').click();
   await clic('spegni bluetooth', () => opzione(page, 'Spegni il Bluetooth').click(), () => pc().bluetooth === false,
