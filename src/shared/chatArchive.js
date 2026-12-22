@@ -810,8 +810,8 @@
   // Una riga di memoria è spesso corta («Vive a Roma»): vale a ogni lunghezza, ma solo intera, come riga di un elenco o
   // stringa JSON (a capo vero o scritto «\n», «- », «LEZIONE:», «[R3]», le virgolette). La soglia delle chat non cambia.
   const RICORDO_CANCELLATO = '[ricordo cancellato]';
-  const PRIMA_RIGA = String.raw`(^|\n|\\n|")([ \t]*(?:(?:[-•*]|\[R\d+\]|LEZIONE:)[ \t]+)?)`;
-  const DOPO_RIGA = String.raw`(?=[ \t]*(?:$|\r?\n|\\n|"))`;
+  const PRIMA_RIGA = String.raw`(^|\n|\\n|["«])([ \t]*(?:(?:[-•*]|\[R\d+\]|LEZIONE:)[ \t]+)?)`;
+  const DOPO_RIGA = String.raw`(?=[ \t]*(?:$|\r?\n|\\n|["»]))`;
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
   function regoleRighe(righe) {
