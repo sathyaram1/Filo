@@ -418,8 +418,8 @@
     const rinuncia = !!detto && RINUNCIA.test(detto);
     for (const el of seguiti.keys()) {
       if (!eEditor(el)) continue;
-      if (rinuncia || c.closest(NON_MANDA)) { invii.delete(el); continue; }
-      const comune = e.composedPath().find((n) => n.nodeType === 1 && n.contains(el));
+      if (rinuncia || c.matches(NON_MANDA)) { invii.delete(el); continue; }
+      const comune = e.composedPath().find((n) => n.nodeType === 1 && contiene(n, el));
       if (!comune || comune.textContent.length - el.textContent.length > ACCANTO_LETTERE) continue;
       const delModulo = !!(c.form && c.type === 'submit' && c.form.contains(el));
       invii.set(el, { quando: Date.now(), certo: delModulo || MANDA.test(detto) });
