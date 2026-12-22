@@ -396,6 +396,13 @@
     for (let x = el; x; x = x.getRootNode().host) if (n.contains(x)) return true;
     return false;
   }
+  function accanto(comune, el) {
+    let lettere = 0;
+    const w = document.createTreeWalker(comune, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (n) => (
+      n === el || (n.nodeType === 1 && /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(n.tagName)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+    while (lettere <= ACCANTO_LETTERE && w.nextNode()) if (w.currentNode.nodeType === 3) lettere += w.currentNode.nodeValue.trim().length;
+    return lettere <= ACCANTO_LETTERE;
+  }
 
   // Quello che l'utente ha premuto, se fa qualcosa: un clic sul testo della pagina no.
   function premuto(e) {
