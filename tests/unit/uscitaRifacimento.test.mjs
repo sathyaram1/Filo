@@ -18,17 +18,57 @@ const crea = (nome) => { if (!create.has(nome)) create.set(nome, sessioneFinta()
 const impostazioni = async () => ({ proxy: { datacenter: 'http://utente-{country}:segreto@proxy.esempio.test:8080' } });
 const scelta = (o) => ProxyTab.sceltaUscita({ ...o, regole: async () => ({}), impostazioni });
 
-test('scheda col proxy ancora viva: il file rifatto esce dalla sua sessione', async () => {
+const daFrancia = { url: 'https://sito.test/f.pdf', paese: { country: 'fr', tier: 'datacenter' }, scelta, crea };
+
+test('scheda col proxy ancora viva sullo stesso paese: il file rifatto esce dalla sua sessione', async () => {
   const ses = sessioneFinta();
   ProxyTab.registraRete('proxy:t1', ses, { proxyRules: 'http://p.test:1', country: 'fr', tier: 'datacenter' });
   try {
-    const u = await U.sessionePerRifare({ ses, url: 'https://sito.test/f.pdf', paese: { country: 'de' }, scelta, crea });
+    const u = await U.sessionePerRifare({ ...daFrancia, ses });
     assert.equal(u.ses, ses);
+    assert.equal(ses.proxy, null, 'il proxy della scheda non si tocca');
     assert.deepEqual(u.paese, { country: 'fr', tier: 'datacenter' });
   } finally { ProxyTab.clearPartitionAuth('proxy:t1'); }
 });
 
-test('scheda chiusa o Filo riavviato: il paese salvato dà una sessione che esce da quel paese, non quella di prima', async () => {
+test('scheda passata a un altro paese: vince quello della riga, da una sessione sua coi cookie della scheda, che resta dov\'è', async () => {
+  const ses = sessioneFinta();
+  ProxyTab.registraRete('proxy:t2', ses, { proxyRules: 'http://p.test:1', country: 'de', tier: 'datacenter' });
+  const copie = [];
+  try {
+    for (const chiusa of [false, true]) {
+      if (chiusa) ProxyTab.clearPartitionAuth('proxy:t2');
+      const u = await U.sessionePerRifare({ ...daFrancia, ses, copia: async (da, a) => { copie.push([da, a]); } });
+      assert.notEqual(u.ses, ses);
+      assert.deepEqual(u.paese, { country: 'fr', tier: 'datacenter' });
+      assert.deepEqual(ProxyTab.credenzialiDellaSessione(u.ses), { username: 'utente-fr', password: 'segreto' });
+      assert.deepEqual(copie.pop(), [ses, u.ses]);
+      assert.equal(ses.proxy, null);
+    }
+    // Un'altra scheda con un altro accesso non finisce nella stessa sessione.
+    const altra = sessioneFinta();
+    ProxyTab.registraRete('proxy:t3', altra, { proxyRules: 'http://p.test:1', country: 'de', tier: 'datacenter' });
+    const a = await U.sessionePerRifare({ ...daFrancia, ses, copia: async () => {} });
+    const b = await U.sessionePerRifare({ ...daFrancia, ses: altra, copia: async () => {} });
+    assert.notEqual(a.ses, b.ses);
+  } finally { ProxyTab.clearPartitionAuth('proxy:t2'); ProxyTab.clearPartitionAuth('proxy:t3'); }
+});
+
+test('scheda chiusa con Filo acceso: la sua sessione, che ha ancora l\'accesso al sito, si riusa col paese della riga', async () => {
+  const ses = sessioneFinta();
+  ProxyTab.registraRete('proxy:t4', ses, { proxyRules: 'http://p.test:1', country: 'fr', tier: 'datacenter' });
+  ProxyTab.clearPartitionAuth('proxy:t4');
+  const chieste = [];
+  try {
+    const u = await U.sessionePerRifare({ ...daFrancia, ses, password: async (s) => { chieste.push([s, ProxyTab.credenzialiDellaSessione(s)]); } });
+    assert.equal(u.ses, ses);
+    assert.equal(ses.proxy.proxyRules, 'http://proxy.esempio.test:8080');
+    // Senza una scheda nessuno risponde al fornitore che chiede la password: si dà prima, a credenziali già registrate.
+    assert.deepEqual(chieste, [[ses, { username: 'utente-fr', password: 'segreto' }]]);
+  } finally { ProxyTab.clearPartitionAuth('proxy:t4'); }
+});
+
+test('Filo riavviato: il paese salvato dà una sessione che esce da quel paese, non quella di prima', async () => {
   const diPrima = sessioneFinta();
   const u = await U.sessionePerRifare({ ses: diPrima, url: 'https://sito.test/f.pdf', paese: { country: 'fr', tier: 'datacenter' }, scelta, crea });
   assert.notEqual(u.ses, diPrima);
