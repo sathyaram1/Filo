@@ -908,27 +908,6 @@
     return null;
   }
 
-  // Bonus giornaliero crediti, PURO: il delta se il setting è ON e il bonus non è già stato
-  // dato oggi, così un secondo refill nello stesso giorno non ripaga.
-  function calcAutoFeedbackBonus(state, today, autoFeedbackEnabled) {
-    if (!autoFeedbackEnabled) return 0;
-    const last = String(state.lastAutoFeedbackBonusDate || '');
-    if (last === today) return 0; // già dato oggi
-    return 10; // AUTO_FEEDBACK_DAILY_BONUS
-  }
-
-  // Muta lo stato (saldo e data) e ritorna { state, bonusAdded }.
-  function applyAutoFeedbackBonus(state, today, autoFeedbackEnabled) {
-    const bonus = calcAutoFeedbackBonus(state, today, autoFeedbackEnabled);
-    if (bonus <= 0) return { state, bonusAdded: 0 };
-    state.balance += bonus;
-    state.lastAutoFeedbackBonusDate = today;
-    if (Array.isArray(state.rewards)) {
-      state.rewards.push({ ts: Date.now(), kind: 'auto_feedback_bonus', credits: bonus });
-    }
-    return { state, bonusAdded: bonus };
-  }
-
   global.SN_AUTO_FEEDBACK = {
     analyzeReply,
     compose,
