@@ -35,6 +35,22 @@ async function sito() {
         <script>document.getElementById('txt').onclick = () => { const a = document.createElement('a');
           a.href = URL.createObjectURL(new Blob([${JSON.stringify(MAZZO)}], { type: 'text/plain' })); a.download = 'Atraxa.txt';
           document.body.appendChild(a); a.click(); a.remove(); };</script>`);
+    } else if (p.startsWith('/mazzi/')) {
+      // Ogni mazzo crea il suo file; «/mazzi/corto» rimanda all'indirizzo intero, come molti siti.
+      const nome = p.slice('/mazzi/'.length);
+      if (nome === 'corto') { res.writeHead(302, { Location: '/mazzi/corto-nome-intero' }); res.end(); return; }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<!doctype html><title>${nome}</title><h1>${nome}</h1><button onclick="window.salvato=true">Salva</button>
+        <button id="csv">Esporta CSV</button>
+        <script>document.getElementById('csv').onclick = () => { const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([${JSON.stringify(MAZZO)}], { type: 'text/csv' })); a.download = 'Mazzo ${nome}.csv';
+          document.body.appendChild(a); a.click(); a.remove(); };</script>`);
+    } else if (p === '/export/sparito.csv') {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('Not found');
+    } else if (p === '/export/scaduto.csv') {
+      res.writeHead(403, { 'Content-Type': 'application/xml' });
+      res.end('<Error><Code>AccessDenied</Code><Message>Request has expired</Message></Error>');
     } else if (p === '/export/mazzo.csv') {
       res.writeHead(200, { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="mazzo-20411668.csv"' });
       res.end(MAZZO);
