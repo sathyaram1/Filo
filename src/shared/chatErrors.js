@@ -385,7 +385,7 @@
   };
   function rimedioChiaveDiFilo(dove, ripiego) {
     const chiave = ripiego ? 'Controlla la tua chiave nella pagina Uso di Filo' : 'Per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo';
-    return chiave + (ALTRO_MODELLO_CREDITI[dove] || ALTRO_MODELLO_CREDITI.opzioni);
+    return chiave + (ALTRO_MODELLO_CHIAVE_DI_FILO[dove] || ALTRO_MODELLO_CHIAVE_DI_FILO.opzioni);
   }
   // Il rimedio per dove si sceglie il modello ('opzioni' | 'predefiniti' | 'gestione'); se l'ha pagata la chiave
   // propria con l'interruttore dei fornitori esclusi spento (#962), anche la strada di accenderlo.
