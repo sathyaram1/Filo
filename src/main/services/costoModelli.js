@@ -131,7 +131,7 @@ async function contesto({ Defaults, forzaListino = false, perPredefiniti = false
   const idInCatena = globalThis.SN_CONST.parseModelRefs(((eff && eff.models) || {})[globalThis.SN_IMMAGINI_MODELLI.FUNZIONE] || '').map((model) => ({ model }));
   await conPrezziPerImmagine(l, [d.modelRegistry, eff && eff.modelRegistry, settings.modelRegistry, idInCatena]);
   return {
-    ...m,
+    pagaFilo: pagaFilo === true,
     soglia: S.soglia(settings),
     registro: registro || {},
     listino: l,
