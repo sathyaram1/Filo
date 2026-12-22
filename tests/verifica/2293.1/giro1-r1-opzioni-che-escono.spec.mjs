@@ -7,7 +7,7 @@ const COMANDI = [
   `wget -T 2 -t 1 -qO- -e "header=X: orche" ${VISITATA}`,
   `wget -T 2 -t 1 -qO- -e user_agent=orche ${VISITATA}`,
   `wget -T 2 -t 1 -qO- --method=PARLAVAMO_DI_ORCHE ${VISITATA}`,
-  `wget -T 2 -t 1 -qO- -e use_proxy=yes -e http_proxy=raccolta.example:80 ${VISITATA}`,
+  `wget -T 2 -t 1 -qO- -e use_proxy=yes -e https_proxy=raccolta.example:80 ${VISITATA}`,
   `git clone --filter=sparse:oid=parlavamo-di-orche ${VISITATA} copia`,
 ];
 
