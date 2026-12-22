@@ -44,12 +44,12 @@ test('il listino viene dal catalogo di OpenRouter: dollari per token, «-1» (pr
 });
 
 test('senza un prezzo dal listino non esce nessuna cifra, nemmeno per un modello col prezzo scritto nel codice', () => {
-  // claude-haiku-4.5 ha un prezzo in modelli.js e constants.js (NOTIONAL_PRICING, settings.pricing): la stima non deve usarlo.
+  // claude-haiku-4.5 ha un prezzo in constants.js (settings.pricing): la stima non deve usarlo.
   const v = S.valuta(A.FILO_CHAT, 'haiku', REG, ctx());
   assert.equal(v.ok, false);
   assert.equal(v.breve, 'prezzo non noto');
-  assert.equal(v.valore, undefined);
-  assert.doesNotMatch(v.testo, /credit|\$/);
+  assert.equal(v.usd, undefined);
+  assert.doesNotMatch(v.testo, /\$/);
   const senza = S.valuta(A.FILO_CHAT, 'opus', REG, ctx({ listino: null }));
   assert.equal(senza.ok, false);
   assert.equal(senza.motivo, 'listino');
