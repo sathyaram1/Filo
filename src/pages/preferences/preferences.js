@@ -995,9 +995,6 @@
       case 'lunghezzaRisposte.testi': return tettoRisposte($('lunghezzaTesti').value);
       case 'lunghezzaRisposte.brevi': return tettoRisposte($('lunghezzaBrevi').value);
       case 'corsiaVeloce.soglia': return sogliaCorsia($('corsiaSoglia').value);
-      case 'avvisoCrediti.attivo': return $('avvisoCreditiAttivo').checked;
-      case 'avvisoCrediti.giorni': return sogliaCrediti('giorni', $('avvisoCreditiGiorni').value);
-      case 'avvisoCrediti.percento': return sogliaCrediti('percento', $('avvisoCreditiPercento').value);
       case 'spiegaAnticipata.enabled': return $('spiegaAnticipata').checked;
       case 'precarico.visibili': return $('precaricoVisibili').checked;
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
