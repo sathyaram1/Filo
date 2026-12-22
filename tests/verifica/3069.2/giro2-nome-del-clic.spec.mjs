@@ -13,7 +13,7 @@ async function semina(app) {
   await app.evaluate(async (_e, pagine) => {
     const E = globalThis.SN_FILO_EVENTI;
     const qui = await globalThis.SN_IL_FILO.dispositivo();
-    for (const p of pagine) await globalThis.SN_IL_FILO.importa(E.riga(E.crea(E.TIPI.NAVIGAZIONE, { url: p.url, titolo: p.titolo }, { ts: p.ts, dispositivo: qui })));
+    for (const p of pagine) await globalThis.SN_IL_FILO.importa(E.riga(E.crea(E.TIPI.NAVIGAZIONE, { url: p.url, titolo: p.titolo, ...(p.titolo === 'balene' ? { urlTagliato: true } : {}) }, { ts: p.ts, dispositivo: qui })));
   }, [{ url: LUNGO, titolo: 'balene', ts: oggiFa(0.26, 1000) }, { url: DELFINI, titolo: 'delfini', ts: oggiFa(0.25, 2000) }]);
 }
 
