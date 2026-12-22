@@ -236,10 +236,10 @@ function main() {
   console.log(`\n▸ Ramo ${shaRamo.slice(0, 8)}, main ${shaMain.slice(0, 8)}:`);
   for (const spec of scelta.specs) {
     const suRamo = corse.ramo.esiti[spec];
-    const suMain = corse.main.esiti[spec];
-    console.log(`  ${spec}: ramo ${leggibile(suRamo)}, main ${leggibile(suMain)}.`);
-    const copia = (copie.portati.find((p) => p.spec === spec) || {}).motivo || '';
-    console.log(`    ${verdettoAffiancato({ ramo: suRamo, main: suMain, copia })}`);
+    const diMain = corse.main.esiti[spec];
+    console.log(`  ${spec}: ramo ${leggibile(suRamo)}, main ${leggibile(diMain)}.`);
+    const suMain = copie.portati.includes(spec) ? 'manca' : copie.diversi.includes(spec) ? 'diverso' : '';
+    console.log(`    ${verdettoAffiancato({ ramo: suRamo, main: diMain, suMain })}`);
     if (copie.mancaSulRamo.includes(spec)) console.log('    Il commit del ramo non ha questo spec: un file non ancora salvato non si corre.');
   }
   for (const chi of ['main', 'ramo']) {
