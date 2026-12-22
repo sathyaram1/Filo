@@ -241,7 +241,7 @@ function creaSchede({
     tolta(id) {
       if (!stato || !id) return;
       stato.perId.delete(String(id));
-      salva();
+      salva([String(id)]);
     },
     // Una scrittura di cui non si sa l'esito: la prossima domanda rilegge tutto.
     dimentica() { if (stato) { stato.pienoAt = 0; stato.guardateAt = 0; } },
