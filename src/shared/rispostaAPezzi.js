@@ -165,5 +165,5 @@
     return s;
   }
 
-  global.SN_RISPOSTA_A_PEZZI = Object.freeze({ unisci, senzaNotaAlSistema });
+  global.SN_RISPOSTA_A_PEZZI = Object.freeze({ unisci, riprendeDallaCoda, senzaNotaAlSistema });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
