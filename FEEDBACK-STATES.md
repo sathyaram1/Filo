@@ -346,7 +346,8 @@ all'owner, il freno.
   restano) e il controllo sulle sessioni chiuse bene, con la soglia e lo stato, stanno in docs/SPEC-MANUTENTORE.md § 7.
   Memoria nel **taccuino** (`manutentore/taccuino`,
   aggiornato a sezioni o riscritto, sempre con la versione letta); il **recap** del giorno (`manutentore-recap/<giorno>`) in Gestione →
-  Automazioni; le **novità** riscritte dal redattore (`manutentore-novita/<versione>`) solo senza link nuovi.
+  Automazioni. Le **novità** (`manutentore-novita/<versione>`) non le scrive lui: le riscrive un compito ricorrente fuori
+  dai riservati (`novita.consegna`), solo senza link nuovi.
 
 ### 3c. La priorità come posto, la fila (SPEC-FILA § 1, § 2.1-2.5, § 2.12; #3033)
 
