@@ -166,8 +166,8 @@ test('la riga del costo del popup non ripete il nome del modello, nemmeno quando
   assert.match(caro, /^Circa [\d.,]+ \$ per messaggio\. Con questo modello il limite della settimana finisce prima/);
   const catena = fraseCosto(A.FILO_CHAT, ['opus', finto, 'deepseek'], REG, ctx());
   assert.ok(!catena.includes('SEGNO') && !catena.includes('opus'), catena);
-  assert.match(catena, /^Il primo modello: circa [\d.,]+ crediti per messaggio; il secondo modello: prezzo non noto; il terzo modello: /);
-  assert.match(catena, /Con il primo modello i tuoi 4\.300 crediti bastano/);
+  assert.match(catena, /^Il primo modello: circa [\d.,]+ \$ per messaggio; il secondo modello: prezzo non noto; il terzo modello: /);
+  assert.match(catena, /Con il primo modello il limite della settimana finisce prima/);
   // Le Opzioni, dove il nome lo hai scritto tu, lo dicono ancora.
   assert.match(S.valuta(A.FILO_CHAT, 'opus', REG, ctx()).avviso, /^Con opus /);
 });
