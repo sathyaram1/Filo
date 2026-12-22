@@ -16,7 +16,6 @@ const DOMINI = [
   () => require('./wallet'), // #598 — chiave personale, inviti, limite della settimana
   () => require('./contatori'), // #969 — i contatori giornalieri anonimi
   () => require('./statistiche'), // #3115 — le fotografie del giorno delle Statistiche feedback
-  () => require('./avvisoCrediti'), // #818 — l'avviso prima che i crediti finiscano, coi rimedi
   () => require('./board'),
   () => require('./decks'),
   () => require('./scryfall'),
