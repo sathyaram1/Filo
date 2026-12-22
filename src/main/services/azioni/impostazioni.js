@@ -686,7 +686,6 @@ module.exports = {
   TOGLI_PERMESSO_SITO: azioneTogliPermessoSito,
   CAPACITA_DETTAGLIO: azioneCapacitaDettaglio,
   ANNULLA_CAMBIO: azioneAnnullaCambio,
-  RIMEDIO_CREDITI: azioneRimedioCrediti,
   SPOSTA_ICONA: azioneSpostaIcona,
   PANNELLO_APP: azionePannelloApp,
   CARTA_HOME: azioneCartaHome,
