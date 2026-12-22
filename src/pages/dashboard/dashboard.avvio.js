@@ -296,43 +296,6 @@ async function quandoVisibile() {
     document.addEventListener('visibilitychange', guarda);
   });
 }
-async function chiediRegalo() {
-  await quandoVisibile();
-  let r = null;
-  try { r = await send({ type: MSG.GIFT_NOTICE_CLAIM }); } catch (_) { r = null; }
-  const n = Math.round(Number(r && r.amount) || 0);
-  if (n <= 0 || !window.SN_CONFIRM_UI?.notify) return;
-  await window.SN_CONFIRM_UI.notify({
-    title: 'Crediti in regalo 🎁',
-    text: `Ti sono stati regalati ${n} crediti! Sono già sul tuo saldo.`,
-    okLabel: 'Evviva!',
-  });
-}
-// Il conto OpenRouter che non regge i crediti vivi o il tetto (#820): l'owner lo sa all'avvio senza aprire la sua
-// pagina. Per chi non è owner il main risponde null senza chiedere niente al server.
-function finoAChiusura(id) {
-  return new Promise((ok) => {
-    if (!document.getElementById(id)) { ok(); return; }
-    const obs = new MutationObserver(() => { if (!document.getElementById(id)) { obs.disconnect(); ok(); } });
-    obs.observe(document.body, { childList: true, subtree: true });
-  });
-}
-async function chiediAllarmeOwner() {
-  await quandoVisibile();
-  // Recap e ringraziamento non tengono la coda fino alla chiusura: si aspetta che se ne vadano, mai sopra di loro.
-  await ricompenseAvvio;
-  await finoAChiusura('recapOverlay');
-  await finoAChiusura('thanksOverlay');
-  let r = null;
-  try { r = await send({ type: MSG.WALLET_OWNER_ALARM_PENDING }); } catch (_) { r = null; }
-  fineAllarmeOwner();
-  const a = r && r.ok && r.alarm;
-  if (!a || !window.SN_CONFIRM_UI?.confirm) return;
-  const apri = await window.SN_CONFIRM_UI.confirm({
-    title: a.title, text: a.text, okLabel: 'Apri Inviti e utenti', cancelLabel: 'Più tardi',
-  });
-  if (apri) send({ type: MSG.OPEN_URL, url: 'filo://manage/manage.html#utenti' });
-}
 async function chiediBenvenuto() {
   await quandoVisibile();
   try {
