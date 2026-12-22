@@ -87,15 +87,23 @@
   }
 
   // Un documento (o del codice) ha il suo salvataggio e una forma che il testo semplice perderebbe: grande quanto la
-  // pagina, fatto di un editor per paragrafo, o dentro un editor di codice.
+  // pagina, fatto di un editor per paragrafo, o dentro un editor di codice. I paragrafi hanno tutti sopra la stessa cosa;
+  // i commenti aperti sotto più post, ognuno il suo.
   function sembraUnDocumento(el) {
-    if (el.closest('.cm-editor, .CodeMirror, .monaco-editor, .ace_editor, [role="document"]')) return true;
+    if (E.diCodice(el) || el.closest('[role="document"]')) return true;
     const r = el.getBoundingClientRect();
     if (r.height >= Math.max(400, innerHeight * 0.5) && r.width >= Math.max(400, innerWidth * 0.4)) return true;
+    let mio = null;
     let p = el.parentElement;
     for (let i = 0; p && i < 3; i++, p = p.parentElement) {
-      let n = 0;
-      for (const x of p.querySelectorAll('[contenteditable]')) if (eRadice(x) && ++n >= 3) return true;
+      const radici = [...p.querySelectorAll('[contenteditable]')].filter(eRadice);
+      if (radici.length < 3) continue;
+      mio ??= contestoDi(el);
+      const qui = radici.indexOf(el);
+      let uguali = 1;
+      for (const x of radici.slice(Math.max(0, qui - 6), qui + 7)) {
+        if (x !== el && R.stesseParole(mio, contestoDi(x)) && ++uguali >= 3) return true;
+      }
     }
     return false;
   }
