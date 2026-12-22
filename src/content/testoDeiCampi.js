@@ -546,25 +546,33 @@
       if (prestito || (prestatoA && e.target !== window && !dentro(prestatoA, bersaglio(e)))) e.stopImmediatePropagation();
     }, true);
   }
-  function conPrestito(fai) {
+  // Quello che il prestito restituisce, per le caselle e per gli editor: il fuoco, il testo evidenziato (o il cursore in un
+  // editor) e lo scorrimento.
+  function fotoFuoco() {
     const prima = attivo();
-    const x = window.scrollX;
-    const y = window.scrollY;
     let pezzo = null;
     try {
       const s = document.getSelection();
-      if (prima && prima.isContentEditable && s && s.rangeCount) pezzo = s.getRangeAt(0).cloneRange();
+      if (s && s.rangeCount && (!s.isCollapsed || (prima && prima.isContentEditable))) pezzo = s.getRangeAt(0).cloneRange();
     } catch (_) {}
-    prestito = true;
+    return { prima, pezzo, x: window.scrollX, y: window.scrollY, dal: Date.now(), finestra: document.hasFocus() };
+  }
+  function rendiFuoco({ prima, pezzo, x, y, finestra }, scorri = true) {
     try {
-      fai();
       const ora = attivo();
-      if (prima && prima !== document.body && prima !== document.documentElement && prima.isConnected) {
-        if (ora !== prima) { try { prima.focus({ preventScroll: true }); } catch (_) {} }
-        if (pezzo) { try { const s = document.getSelection(); s.removeAllRanges(); s.addRange(pezzo); } catch (_) {} }
-      } else if (ora && ora !== document.body) { try { ora.blur(); } catch (_) {} }
-    } finally { prestito = false; }
-    if (window.scrollX !== x || window.scrollY !== y) { try { window.scrollTo(x, y); } catch (_) {} }
+      const vera = prima && prima !== document.body && prima !== document.documentElement && prima.isConnected;
+      if (vera) { if (ora !== prima) prima.focus({ preventScroll: true }); } else if (ora && ora !== document.body) ora.blur();
+      const s = document.getSelection();
+      // Senza la finestra a fuoco la selezione l'ha messa solo Filo.
+      if (pezzo || !finestra) s.removeAllRanges();
+      if (pezzo) s.addRange(pezzo);
+      if (scorri && (window.scrollX !== x || window.scrollY !== y)) window.scrollTo(x, y);
+    } catch (_) {}
+  }
+  function conPrestito(fai) {
+    const f = fotoFuoco();
+    prestito = true;
+    try { fai(); rendiFuoco(f); } finally { prestito = false; }
   }
 
   // Vero se il campo ha ricevuto il testo; `presta` dice se il fuoco si può prendere per farlo contare come scritto.
