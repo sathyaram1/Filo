@@ -347,7 +347,8 @@ async function premiPulsante(wc, cercato) {
     const norma = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
     const scritta = (el) => norma(el.innerText || el.value || el.getAttribute('aria-label') || el.title || '');
     const visibile = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
-    // Solo i pulsanti che dicono di esportare o scaricare: un testo letto nella pagina non fa premere «Elimina» o «Paga».
+    // Solo i pulsanti che dicono di esportare o scaricare: un testo letto nella pagina non fa premere «Elimina» o «Paga»,
+    // né un «Salva» da solo, che di solito manda un modulo.
     const ESPORTA = ${PULSANTE_DI_FILE.toString()};
     const tutti = [...document.querySelectorAll('a, button, [role="button"], [role="menuitem"], input[type="button"], input[type="submit"]')]
       .filter(visibile).map((el) => ({ el, t: scritta(el) })).filter((x) => x.t && x.t.length <= 200 && ESPORTA.test(x.t));
