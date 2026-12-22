@@ -53,7 +53,7 @@ test('ogni pagina che carica constants.js carica prima la politica sui modelli',
 
 test('SN_CONST espone le stesse funzioni e le stesse liste, non una copia', () => {
   for (const nome of ['DEFAULT_EXCLUDED_PROVIDERS', 'normalizeProviderName', 'isProviderExcluded', 'PRODUCER_ONLY_MODELS',
-    'producerOnlyRule', 'servedPolicyViolation', 'NARROW_MODEL_PRODUCERS', 'PRODUCER_DIRECT_PROVIDERS',
+    'producerOnlyRule', 'servedPolicyViolation', 'NARROW_MODEL_PRODUCERS', 'narrowModelRule', 'PRODUCER_DIRECT_PROVIDERS',
     'OPEN_WEIGHT_MODEL_FAMILIES', 'registraCatalogoPesi', 'registraCaricatoreCatalogo', 'aggiornaCatalogoPesi',
     'isOpenWeightsModelId', 'isOpenWeightsEntry', 'creditsAllowModel', 'creditsAllowModelLetto']) {
     assert.equal(C[nome], P[nome], nome);
