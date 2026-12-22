@@ -1263,15 +1263,19 @@ function vediCampiDelicati() {
 }
 
 // #2378 — un riquadro monta Filo solo quando lo si usa: col testo dei campi conservato per lui lo monta subito, o il
-// testo tornerebbe solo dopo un clic lì dentro. Chiede solo un riquadro che ha dei campi.
+// testo tornerebbe solo dopo un clic lì dentro. Chiede solo un riquadro che ha dei campi, una volta; l'editor dei commenti
+// di solito lo costruisce uno script dopo il caricamento, e per un po' lo si aspetta.
 function testoDaRimettere() {
+  let chiesto = false;
+  const guarda = () => {
+    if (chiesto || contentScriptsStarted || !document.querySelector('textarea, input, [contenteditable]:not([contenteditable="false"])')) return;
+    chiesto = true;
+    require(path.join(SHARED_DIR, 'messages.js'));
+    filoMessage({ type: globalThis.SN_MSG.MSG.TESTO_CAMPI, fase: 'ce' })
+      .then((r) => { if (r && r.ce) ensureContentScripts(); }, () => {});
+  };
   try {
-    window.addEventListener('load', () => {
-      if (contentScriptsStarted || !document.querySelector('textarea, input')) return;
-      require(path.join(SHARED_DIR, 'messages.js'));
-      filoMessage({ type: globalThis.SN_MSG.MSG.TESTO_CAMPI, fase: 'ce' })
-        .then((r) => { if (r && r.ce) ensureContentScripts(); }, () => {});
-    }, { once: true });
+    window.addEventListener('load', () => { for (const ms of [0, 1000, 3000, 8000]) setTimeout(guarda, ms); }, { once: true });
   } catch (_) {}
 }
 
