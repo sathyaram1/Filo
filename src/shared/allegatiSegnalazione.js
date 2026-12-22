@@ -92,6 +92,18 @@
     return { voci, scartati };
   }
 
+  // Una foto dal disco sta nella chat due volte, come immagine e come percorso: indicata in tutti e due i modi parte una
+  // volta. La chat tiene i byte del file, salvo un formato ridisegnato: lì è doppia se partono tutte le immagini del suo
+  // messaggio. Una foto oltre il tetto o che non si apre è entrata solo come file: resta.
+  function senzaDoppioni(voci) {
+    const corpo = (u) => String(u || '').slice(String(u || '').indexOf(',') + 1);
+    const immagini = voci.filter((v) => String(v.id).startsWith('immagine:'));
+    const ci = (n) => immagini.some((v) => v.id === `immagine:${n}`);
+    const nonSiApre = (v) => tipi().NON_APRIBILI_EXT.has((/\.([a-z0-9]+)$/i.exec(v.nome) || ['', ''])[1].toLowerCase());
+    return voci.filter((v) => !(v.fotoDi && v.dataUrl && v.byte <= limiti().byte && !nonSiApre(v)
+      && (immagini.some((im) => corpo(im.dataUrl) === corpo(v.dataUrl)) || v.fotoDi.some((numeri) => numeri.every(ci)))));
+  }
+
   // Gli id che il riquadro di conferma rimanda indietro tornano nei campi dell'azione: il main li ricerca da capo.
   function soloQuesti(action, ids) {
     const tieni = new Set(lista(ids).map(String));
