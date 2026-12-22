@@ -147,7 +147,8 @@ function daRimettere(e, lista) {
   if (!e || !e.annulla || (Array.isArray(e.cambi) && e.cambi.length)) return e;
   const originale = lista.find((x) => x.id === e.annulla);
   if (!originale) return e;
-  return { ...e, tipo: originale.tipo, cambi: originale.cambi.map((c) => ({ ...c, prima: c.dopo, dopo: c.prima, vuotoPrima: c.vuotoDopo, vuotoDopo: c.vuotoPrima })) };
+  const rovescio = (c) => ({ ...c, prima: c.dopo, dopo: c.prima, vuotoPrima: c.vuotoDopo, vuotoDopo: c.vuotoPrima, ...('testoDopo' in c ? { testoPrima: c.testoDopo, testoDopo: c.testoPrima } : {}) });
+  return { ...e, tipo: originale.tipo, cambi: originale.cambi.map(rovescio) };
 }
 
 // `parti` e `frasiParti`: `frase` e le `frasi` unite da «; », coi valori non di Filo nel riquadro (#2657).
