@@ -1,6 +1,6 @@
 // #874 — volume, Bluetooth e Wi-Fi a comando (src/main/services/comandiSistema.js): costruttori, uscite, nomi, cammini.
-// Gli script di Linux e Mac girano davvero su una shell POSIX con programmi finti; quelli di Windows si leggono e,
-// su Windows, si fanno analizzare a PowerShell. Che i comandi funzionino su un computer vero lo dice il report.
+// Gli script di Linux e Mac girano davvero su una shell POSIX con programmi finti; quelli di Windows li
+// analizza PowerShell in scriptPowerShell.test.mjs. Che i comandi funzionino su un computer vero lo dice il report.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
