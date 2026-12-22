@@ -642,6 +642,11 @@
       if (c.prima && !c.dopo) return [dom, `: tolta la regola su ${nomePaese(c.prima.country)}`];
       return [dom, `: da ${nomePaese(c.prima && c.prima.country)} → da ${nomePaese(c.dopo && c.dopo.country)}`];
     }
+    // #2249 — il nome e i valori in parole li ha scritti il main col cambio: le pagine non hanno il registro di Gestione.
+    if (k.startsWith('gestione:')) {
+      const p = (t) => suo(breve(String(t == null ? '—' : t), 40));
+      return [`Gestione, ${c.nome || 'un\'impostazione'}: `, p(c.testoPrima), ' → ', p(c.testoDopo)];
+    }
     if (k.startsWith('zoom:')) {
       const p = (x) => (Number.isFinite(Number(x)) ? `${Math.round(Number(x))}%` : '?');
       return [`zoom ${diPagina(k.slice(5))}: ${p(c.prima)} → ${p(c.dopo)}`];
