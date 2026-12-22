@@ -130,7 +130,18 @@ const ALMENO = /^(?:at|least|most|almeno|massimo|minimo)$/u;
 const CODICE_IN_TESTA = /^\s*(?:(?:const|let|var)\s+[\p{L}_$][\p{L}\p{N}_$]*\s*=|def\s|(?:select|update|insert|delete)\s[^\n]*(?:\sset\s|\sfrom\s|\sinto\s|\swhere\s))/iu;
 const FORMA_DI_CODICE = /[=(][^\n]*;\s*$|!==?|===?|[\p{L}\p{N}_$]\([^)]*\)\s*(?:[;,.){]|$)|^\s*(?:if|while|for|elif)\s*\(/iu;
 const PROSA = /(?<![\p{L}\p{N}_$.])(?:è|la|il|lo|gli|le|di|del|della|dei|che|poi|ciao|non|per|con|una|uno|un|the|your|my|this)(?![\p{L}\p{N}_$])/iu;
-const RIGA_DI_CODICE = { test: (s) => CODICE_IN_TESTA.test(s) || (FORMA_DI_CODICE.test(s) && !PROSA.test(s)) };
+const RIGA_DI_CODICE = { test: (s) => CODICE_IN_TESTA.test(s) || (FORMA_DI_CODICE.test(s) && !PROSA.test(s.replace(/"[^"\n]*"|'[^'\n]*'|`[^`\n]*`/g, '""'))) };
+// Assegnato al nome della password senza virgolette, il valore è la password anche lì («login(password=gattonero)»): non una
+// chiamata, una proprietà, un tipo, una parola chiave o una variabile col nome composto («newPassword»).
+const NON_ASSEGNATO = /^(?:string|str|text|varchar|char|number|int|boolean|bool|any|unknown|object|null|undefined|none|nil|true|false|self|this|value|valore|await|async|new|\p{L}*(?:pass|pwd|secret)\p{L}*|\p{Ll}+\p{Lu}.*|.*_.*)$/u;
+const assegnato = new Map();
+function assegnatoNudo(riga, valore) {
+  if (CODICE_IN_TESTA.test(riga)) return false;
+  if (assegnato.size > 200) assegnato.clear();
+  if (!assegnato.has(valore)) assegnato.set(valore, new RegExp(`(?:pass(?:word|wd|phrase|code)?|pwd|psw|pw)\\s*[:=]\\s*(${esc(valore)})(?![\\p{L}\\p{N}_$.(\\[?]|\\s*[(?])`, 'iu'));
+  const m = assegnato.get(valore).exec(riga);
+  return !!m && !NON_ASSEGNATO.test(m[1]) && !PAROLA_DI_CODICE.test(m[1]);
+}
 const UN_IDENTIFICATORE = (v) => /^[\p{L}_$][\p{L}\p{N}_$.]*\(?$/u.test(v) && !(/\p{L}/u.test(v) && /\d/.test(v));
 // Il nome con davanti un altro nome e «delle» è un argomento, non una password: «il gestore delle password è Bitwarden».
 const DI_PIU = /(?:^|\s)(\p{L}{3,})\s+(?:delle|dei|degli|of)\s*$/u;
