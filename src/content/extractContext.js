@@ -1261,6 +1261,8 @@
     NASCOSTE,
     findTranslatedElements,
     hasRevealedText,
+    testoEntrato,
+    MAX_HIDDEN,
     inlineFrameBody,
     isHiddenFromUser,
     clippedExtent,
