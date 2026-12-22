@@ -2429,12 +2429,13 @@
     const sel = window.getSelection();
     const r = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
     const ultima = righe.length - 1;
-    // `primo` e `resto` sono i tag delle righe: in una citazione ogni riga resta citazione, come con l'incolla corto.
-    // `dopo` è quello che seguiva la selezione nel suo blocco, e chiude l'ultima riga. `testa` e `coda` dicono quale
-    // riga si unisce al testo che ha accanto.
-    const frammento = (primo, { dopo = '', testa = false, coda = false } = {}) => righe.map((x, i) => {
-      if (testa && i === 0) return unita(primo, x);
-      if (coda && i === ultima) return unita(primo, x);
+    // `primo` è il tag della prima riga: in una citazione ogni riga resta citazione, come con l'incolla corto. `dopo` è
+    // quello che seguiva la selezione nel suo blocco, e chiude l'ultima riga. `testa` e `coda` sono il blocco al cui testo
+    // si uniscono la prima e l'ultima riga: una riga vuota non si unisce, e resterebbe in più (#1697.4). In testa la regge
+    // l'ancora, perché l'«a capo» dopo una selezione fra due blocchi lascia un blocco vuoto.
+    const frammento = (primo, { dopo = '', testa = '', coda = '' } = {}) => righe.map((x, i) => {
+      if (testa && i === 0) return unita(testa, x ? spaziVisibili(x) : ANCORA);
+      if (coda && i === ultima) return x ? unita(coda, spaziVisibili(x)) : A_CAPO;
       const t = i === 0 || primo === 'blockquote' ? primo : 'p';
       return `<${t}>${i === ultima && dopo ? spaziVisibili(x) + dopo : riga(x)}</${t}>`;
     }).join('');
