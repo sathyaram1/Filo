@@ -19,6 +19,8 @@ test('r4 alzare il tetto: il riquadro dice quando è stato messo quello di oggi'
 
 test('r4 spegnere il blocco dei popup: il riquadro dice da quando è acceso', async ({ app }) => {
   await esegui(app, pref('blocco_popup', 'no'), { confirmed: true });
+  // Un altro cambio in mezzo: spegnere e riaccendere di fila il registro lo ritira.
+  await esegui(app, pref('limite_spesa', '3'), { confirmed: true });
   await esegui(app, pref('blocco_popup', 'si'), { confirmed: true });
   expect(await registro(app), 'Filo lo sa: il cambio sta nel registro').toContain('blockPopups');
   const r = await esegui(app, pref('blocco_popup', 'no'));
