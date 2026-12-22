@@ -271,8 +271,9 @@
       // La fine la dice la classe del lettore: aspettare il prossimo timeupdate mangerebbe secondi del video vero.
       const oss = new MutationObserver(() => { if (!v.closest(selettorePub)) rallenta(v, true); });
       oss.observe(lettore, { attributes: true, attributeFilter: ['class'] });
-      accelerati.set(v, { prima: v.playbackRate, oss });
+      accelerati.set(v, { prima: v.playbackRate, zittito: false, oss });
     }
+    if (!v.muted) { v.muted = true; accelerati.get(v).zittito = true; }
     // Ogni pubblicità della serie riparte a velocità normale.
     if (v.playbackRate !== VELOCE) { try { v.playbackRate = VELOCE; } catch (_) {} }
   }
