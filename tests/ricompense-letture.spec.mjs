@@ -22,12 +22,6 @@ const QUANTE = 300;
 async function database(app, { clientId, quante, mie }) {
   return app.evaluate(async (_electron, { clientId, quante, mie }) => {
     await globalThis.chrome.storage.local.set({ sn_feedback_client_id: clientId });
-    const fresh = globalThis.SN_CREDITS.freshState();
-    // Isola la ricompensa di risoluzione dal bonus giornaliero del feedback
-    // autonomo, che altrimenti sporcherebbe il saldo atteso.
-    fresh.lastAutoFeedbackBonusDate = globalThis.SN_CREDITS.dateKey();
-    await globalThis.SN_CREDITS.writeState(fresh);
-
     const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
     const mioHash = await H.hashClientId(clientId);
     const schede = [];
