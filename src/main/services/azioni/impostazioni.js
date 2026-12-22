@@ -352,14 +352,6 @@ async function azioneAnnullaCambio(action, { assistente }) {
   return { executed: true, kept: false, output: { annullato: r.id, frase: r.frase, ...(r.parti ? { fraseParti: r.parti } : {}), saltati: r.saltati || [], ...(r.saltatiPerche ? { saltatiPerche: r.saltatiPerche } : {}) } };
 }
 
-async function azioneRimedioCrediti(action) {
-  // #818 — i rimedi dell'avviso dei crediti a parole: la stessa porta dei pulsanti, col suo «com'era».
-  const AC = globalThis.SN_AVVISO_CREDITI_MAIN;
-  if (!AC || !AC.rimedioDaChat) return { executed: false, kept: false, output: { error: 'non disponibile' } };
-  const r = await AC.rimedioDaChat({ rimedio: action.rimedio, operazione: action.operazione || 'elenca' });
-  return { executed: r.ok !== false, kept: false, output: r.ok === false ? { ...r, error: r.frase || r.error } : r };
-}
-
 async function azioneSpostaIcona(action, { sender }) {
   // #871, #1246, #1434 — la disposizione delle icone (barra laterale, fila del tasto destro e i loro «Altro…») a
   // parole: stessa porta del trascinamento, così menu e barre di tutte le finestre la ricevono uguale.
