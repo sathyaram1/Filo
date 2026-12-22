@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 
 const elenco = async (shell) => ((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || [];
 
-test('il segnale «non vendere i miei dati» del primo clic resta su «Riprova» e «Ri-scarica»', async ({ shell, openTab }) => {
+test('r1 il segnale «non vendere i miei dati» del primo clic resta su «Riprova» e «Ri-scarica»', async ({ shell, openTab }) => {
   test.setTimeout(90000);
   let modo = 'occupato';
   const viste = [];
