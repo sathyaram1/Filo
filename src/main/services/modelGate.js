@@ -234,7 +234,7 @@
       return err;
     }
     const DAL_ROUTER = new Set(['complete', 'streamComplete', 'embed']);
-    // La ritenzione zero (#831) e la regola dei crediti (#830) hanno la frase condivisa su ogni strada; le altre frasi
+    // La ritenzione zero (#831) e la regola su cosa paga Filo (#830) hanno la frase condivisa su ogni strada; le altre frasi
     // di voce e dettatura restano loro.
     const condivisa = (err) => Boolean(err && /^(zdr|crediti$)/.test(String(err.reason || '')));
     const conLaFrase = (err, s, action, method) => (DAL_ROUTER.has(method) || condivisa(err) ? conLaFunzione(err, s, action) : err);
