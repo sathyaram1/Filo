@@ -28,6 +28,13 @@ const spiegazioneFinta = (app, { ritardo = 0, risposta = JSON.stringify(RISPOSTA
 const arrivati = (app) => app.evaluate(() => globalThis.__spiega);
 const tema = (app, theme) => app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ theme: t }), theme);
 const rigaSpiega = async (page) => (await confirmState(page))?.fatti[0];
+// Quello che un comando sconosciuto fa scrivere non si apre da solo: lo apre il clic sul bottone dell'azione.
+async function apri(page) {
+  const bottone = page.locator('.dash-bubble-filo .dash-action-btn-primary').last();
+  await expect(bottone).toBeVisible({ timeout: 20_000 });
+  await bottone.click();
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+}
 
 test('la riga arriva dopo, nel suo posto: i bottoni non si muovono, e il modello ha visto solo il comando', async ({ app }) => {
   test.setTimeout(90_000);
