@@ -2514,7 +2514,7 @@
       });
     } else {
       // Ripiego per parole: la ricerca trova comunque qualcosa.
-      renderSearchResults(SRCH.keywordSearch(allFeedbacks, query), {
+      renderSearchResults(SRCH.keywordSearch(allFeedbacks, query, testi), {
         fallback: true, motivo: `${notaClassificatore}${motivo}`.trim(),
       });
     }
