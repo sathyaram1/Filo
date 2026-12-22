@@ -70,7 +70,7 @@ module.exports = function register(on, ctx) {
     return Boolean(await ownKey());
   }
 
-  // ── Ripiego dalla chiave propria ai crediti (#629) ────────────────────────
+  // ── Ripiego dalla chiave propria alla personale (#629) ────────────────────
   // Il provider chiama queste due a ogni chiamata: sono confronti di stringhe.
   // Da dove viene UNA chiave data (quella che ha servito davvero).
   async function keySourceOf(apiKey) {
