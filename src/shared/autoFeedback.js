@@ -182,7 +182,7 @@
   // Una richiesta senza verbo è tale solo se nomina una funzione del manifesto (#2371.1): «voglio una finestra anonima»
   // (basta la parola che apre un titolo), «finestra in incognito» da sola (servono due parole dello stesso titolo).
   const ARTICOLO = '(?:(?:un|uno|una|il|lo|la|i|gli|le|del|della|dei|delle)\\s+|un\'|l\')?';
-  const VOGLIO_RE = new RegExp(`^${TESTA}(?:voglio|vorrei|mi serv(?:e|ono|irebbe|irebbero)|ho bisogno (?:di|del|dello|della|dei))\\s+${ARTICOLO}(.+)$`);
+  const VOGLIO_RE = new RegExp(`^${TESTA}(?:voglio|vorrei|mi serv(?:e|ono|irebbe|irebbero)|ho bisogno (?:di|del|dello|della|dei)|(?:posso|potrei) avere)\\s+${ARTICOLO}(.+)$`);
   // «Guarda» sta in un titolo del manifesto, ma da solo è un verbo: «guarda lo schermo» non è una cosa nominata.
   const NUDA_RE = new RegExp(`^${TESTA}(?!guarda(?![a-z]))${ARTICOLO}(.+?)(?:\\s+(?:${APERTURE}))*$`);
   const VERBO_FINITO_RE = /\b(?:e|sono|era|ha|ho|hai|hanno|non|mi|ti|si|che|perche|come)\b/;
