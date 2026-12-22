@@ -694,7 +694,14 @@
   }
 
   function onFrameReport(msg) {
-    const st = frameRuns.get(String((msg && msg.runId) || ''));
+    const runId = String((msg && msg.runId) || '');
+    // Anche a giro chiuso: chi risponde tardi sta traducendo il suo documento lo stesso.
+    if (runId && runId === caricoAtteso.runId && msg.phase === 'ack') {
+      const n = Number(msg.n) || 0;
+      if (n > 0) caricoAtteso.risposti.add(n);
+      else if (!n) caricoAtteso.rispostiSenza++;
+    }
+    const st = frameRuns.get(runId);
     if (!st) return;
     // Un riquadro fuori conto non copre il silenzio di uno contato: i suoi passi vanno nella colonna a parte.
     const fuori = !!msg.fuoriConto;
