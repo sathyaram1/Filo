@@ -102,16 +102,25 @@ function esegui(riga) {
     else fs.writeFileSync(path.resolve(testo.slice(i + 1).trim()), testo.slice(0, i) + '\\r\\n');
     livello = 0; return;
   }
-  // Un programma per nome: prima la cartella di lavoro, salvo NoDefaultCurrentDirectoryInExePath, poi il PATH.
-  // Qui il «programma» è un .bat che stampa il suo testo.
-  const nome = r.split(/\\s/)[0] + '.bat';
+  programma(r);
+}
+// Un programma per nome: prima la cartella di lavoro, salvo NoDefaultCurrentDirectoryInExePath, poi il PATH; un
+// percorso com'è. Qui il «programma» è un .bat che stampa il suo testo, e i suoi \`call\` chiamano altri .bat.
+function programma(r) {
+  const nome = /^"/.test(r) ? r.slice(1).split('"')[0] : r.split(/\\s/)[0];
   const cartelle = (process.env.NoDefaultCurrentDirectoryInExePath === undefined ? [process.cwd()] : [])
     .concat(String(process.env.PATH || '').split(path.delimiter).filter(Boolean));
-  for (const d of cartelle) {
-    const p = path.join(d, nome);
-    if (fs.existsSync(p)) { process.stdout.write(fs.readFileSync(p, 'utf8')); livello = 0; return; }
+  const dove = /^\\.\\\\/.test(nome) ? [path.join(process.cwd(), nome.slice(2))]
+    : nome.includes('/') ? [nome] : cartelle.map((d) => path.join(d, nome));
+  const p = dove.flatMap((x) => [x, x + '.bat']).find((x) => /\\.bat$/.test(x) && fs.existsSync(x));
+  if (p) {
+    livello = 0;
+    for (const riga of fs.readFileSync(p, 'utf8').split('\\n').filter(Boolean)) {
+      if (/^call /.test(riga)) programma(riga.slice(5)); else process.stdout.write(riga + '\\n');
+    }
+    return;
   }
-  process.stderr.write("'" + r.split(/\\s/)[0] + "' non è riconosciuto come comando interno o esterno.\\r\\n");
+  process.stderr.write("'" + nome + "' non è riconosciuto come comando interno o esterno.\\r\\n");
   livello = 9009;
 }
 mostraPrompt();
