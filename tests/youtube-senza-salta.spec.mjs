@@ -16,7 +16,7 @@ base.use({
 const PUB_S = 30;
 
 // `staccata`: le pubblicità (due di fila) hanno un filmato loro, poi parte il video. `cucita`: pubblicità e video sono un
-// flusso solo, come nell'inserimento lato server. `salta`: il pulsante c'è, ma compare dopo.
+// flusso solo, come nell'inserimento lato server.
 const lettore = (modo) => `<!doctype html><meta charset="utf-8"><title>Prova - YouTube</title>
 <div id="movie_player" class="html5-video-player" style="position:relative;width:480px;height:270px">
   <video id="v" playsinline style="width:480px;height:270px"></video></div>
