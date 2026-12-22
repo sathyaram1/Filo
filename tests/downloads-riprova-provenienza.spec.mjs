@@ -168,7 +168,8 @@ test('«Riprova» su un «Salva immagine come…» caduto a metà rifà la stess
     const { riga } = await riprovaDallaPagina(openTab, 'foto-protetta.png');
     await expect(riga.locator('.dl-btn', { hasText: 'Apri file' })).toBeVisible({ timeout: 20000 });
     expect((await voce(shell, (x) => x.id === primo.id))?.state).toBe('completed');
-    expect(visti.length).toBeGreaterThanOrEqual(1);
-    for (const ref of visti) expect(ref.startsWith(testServer.origin)).toBe(true);
-  } finally { await img.close(); }
+    // Solo il sito, mai l'indirizzo intero della pagina col suo codice.
+    expect(prima).toEqual([`${srv.base}/`]);
+    expect(dopo).toEqual(prima);
+  } finally { await srv.close(); }
 });
