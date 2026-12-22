@@ -62,10 +62,8 @@ const chiaveDiFilo = (app) => app.evaluate(() => {
 });
 const cellaDi = (page, nome) => page.locator('#modelsGrid > div').filter({ has: page.locator('label', { hasText: nome }) });
 const impostazioni = (app) => app.evaluate(async () => globalThis.SN_STORAGE.getSettings());
-const saldoLocale = (app) => app.evaluate(async () => (await globalThis.SN_CREDITS.getPublic()).balance);
-const intero = (n) => Math.floor(n).toLocaleString('it-IT', { useGrouping: true });
 
-test('Opzioni: ogni modello ha il suo costo in crediti, e un modello grande per la chat dice per quanti messaggi bastano', async ({ app, openTab }) => {
+test('Opzioni: ogni modello ha il suo costo in dollari, e un modello grande per la chat dice che il limite finisce prima', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await listino(app);
   await configura(app);
