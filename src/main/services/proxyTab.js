@@ -280,7 +280,7 @@ function paeseDellaSessione(ses) {
 
 // Da dove esce chi rifà un lavoro per conto di una scheda (#2301, #2301.1): `{ voce }` dal proxy vivo della sua
 // sessione, `{ resolved }` dal paese già scelto per quel lavoro (`paese`, per «Riprova») o dalla regola del sito, `{}`
-// diretto. Se un paese vale ma non si può usare, `{ rifiuto }`: mai la connessione vera al suo posto. `paese` torna solo
+// diretto. Il paese del lavoro vince sulla scheda, che nel frattempo può essere passata a un altro. Se un paese vale ma non si può usare, `{ rifiuto }`: mai la connessione vera al suo posto. `paese` torna solo
 // se non viene dalla regola, che si rilegge. La usano i programmi esterni (uscitaPerProgramma) e i file rifatti.
 async function sceltaUscita({ ses = null, url = '', paese = null, regole = leggiRegole,
   impostazioni = async () => globalThis.SN_STORAGE?.getSettings?.(), sonda = sondaSchema } = {}) {
