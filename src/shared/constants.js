@@ -776,6 +776,8 @@
     // Ctrl+Tab (#2376): 'recenti' (la scheda usata prima, come Alt+Tab), 'barra' (l'ordine della barra) o 'spento'.
     // elencoMs: quanto si tiene Ctrl dopo il primo Tab prima che compaia l'elenco delle recenti (al secondo Tab subito).
     ctrlTab: { modo: 'recenti', elencoMs: 200 },
+    // Le schede ferme da `minuti` lasciano la memoria e si ricaricano quando le apri (src/main/tabs/riposo.js).
+    schedeFerme: { attivo: true, minuti: 30 },
     // #950 — nome sensato da solo agli scaricamenti col nome che non dice niente. Spento: il contenuto del file
     // andrebbe a un modello senza che l'utente l'abbia chiesto per quel file.
     nomiSensati: { scaricamenti: false },
@@ -1371,6 +1373,15 @@
     return { modo, elencoMs: buono ? Math.max(min, Math.min(max, n)) : DEFAULT_SETTINGS.ctrlTab.elencoMs };
   }
 
+  const SCHEDE_FERME_LIMITI = Object.freeze({ minuti: Object.freeze([1, 1440]) });
+  function schedeFerme(v) {
+    const o = v && typeof v === 'object' ? v : {};
+    const n = Math.round(Number(o.minuti));
+    const [min, max] = SCHEDE_FERME_LIMITI.minuti;
+    const buono = Number.isFinite(n) && o.minuti !== null && o.minuti !== '' && typeof o.minuti !== 'boolean';
+    return { attivo: o.attivo !== false, minuti: buono ? Math.max(min, Math.min(max, n)) : DEFAULT_SETTINGS.schedeFerme.minuti };
+  }
+
   // I minuti fra due messaggi di Filo sui download (#2294): solo le scelte della pagina, la più vicina per un numero
   // qualunque; illeggibile prende il predefinito.
   const FILO_PARLA_DOWNLOAD_MIN = Object.freeze([2, 5, 10, 30, 60]);
@@ -1784,6 +1795,8 @@
     CTRL_TAB_MODI,
     CTRL_TAB_LIMITI,
     ctrlTab,
+    SCHEDE_FERME_LIMITI,
+    schedeFerme,
     FILO_PARLA_DOWNLOAD_MIN,
     minutiFraDownload,
     DIMENTICA_SITO_MIN,

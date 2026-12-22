@@ -61,7 +61,7 @@ function agganciaDebugger(wc) {
 
 async function metricheDi(wc) {
   try {
-    if (wc.isDestroyed() || !wc.debugger.isAttached()) return null;
+    if (wc.isDestroyed() || wc._filoRiposa || !wc.debugger.isAttached()) return null;
     const { metrics } = await wc.debugger.sendCommand('Performance.getMetrics');
     const m = Object.fromEntries(metrics.map((x) => [x.name, x.value]));
     // Gli elementi del documento, non i nodi del motore: quelli contano anche gli staccati che la raccolta non ha preso.
@@ -127,7 +127,7 @@ function installa(electron) {
     // La memoria a riposo si legge dopo la raccolta, nel main e in ogni pagina.
     async raccogli() {
       for (const wc of webContents.getAllWebContents()) {
-        try { if (!wc.isDestroyed() && wc.debugger.isAttached()) await wc.debugger.sendCommand('HeapProfiler.collectGarbage'); } catch (_) {}
+        try { if (!wc.isDestroyed() && !wc._filoRiposa && wc.debugger.isAttached()) await wc.debugger.sendCommand('HeapProfiler.collectGarbage'); } catch (_) {}
       }
       try {
         require('node:v8').setFlagsFromString('--expose-gc');

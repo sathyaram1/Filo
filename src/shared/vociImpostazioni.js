@@ -136,6 +136,8 @@
         ricercaFiloPausa: 'ricercaFilo.pausaMs',
         tabPreviewRitardo: 'tabPreview.ritardoMs',
         ctrlTabElenco: 'ctrlTab.elencoMs',
+        schedeFermeAttivo: 'schedeFerme.attivo',
+        schedeFermeMinuti: 'schedeFerme.minuti',
       },
       gruppi: {
         tokenCode: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
