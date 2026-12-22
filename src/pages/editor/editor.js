@@ -2418,14 +2418,24 @@
     }
   }
   function riga(r) { return r ? spaziVisibili(r) : '<br>'; }
+  // Una riga che si unisce al testo del blocco `tag`: solo in queste forme Chrome non le fissa addosso lo stile del
+  // paragrafo (#1697.4). Una riga vuota non si unisce mai, e resterebbe in più: al suo posto va il segno di «a capo».
+  function unita(tag, x) {
+    if (!x) return '<br class="Apple-interchange-newline">';
+    const t = spaziVisibili(x);
+    return tag === 'blockquote' ? `<blockquote><p>${t}</p></blockquote>` : `<${tag}>${t}</${tag}>`;
+  }
   function incollaLungo(righe) {
     const sel = window.getSelection();
     const r = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
     const ultima = righe.length - 1;
-    // `primo`, `resto` e `ultimo` sono i tag delle righe: in una citazione ogni riga resta citazione, come con
-    // l'incolla corto. `dopo` è quello che seguiva la selezione nel suo blocco, e chiude l'ultima riga.
-    const frammento = (primo, { resto = primo === 'blockquote' ? 'blockquote' : 'p', ultimo = resto, dopo = '' } = {}) => righe.map((x, i) => {
-      const t = i === 0 ? primo : i === ultima ? ultimo : resto;
+    // `primo` e `resto` sono i tag delle righe: in una citazione ogni riga resta citazione, come con l'incolla corto.
+    // `dopo` è quello che seguiva la selezione nel suo blocco, e chiude l'ultima riga. `testa` e `coda` dicono quale
+    // riga si unisce al testo che ha accanto.
+    const frammento = (primo, { dopo = '', testa = false, coda = false } = {}) => righe.map((x, i) => {
+      if (testa && i === 0) return unita(primo, x);
+      if (coda && i === ultima) return unita(primo, x);
+      const t = i === 0 || primo === 'blockquote' ? primo : 'p';
       return `<${t}>${i === ultima && dopo ? spaziVisibili(x) + dopo : riga(x)}</${t}>`;
     }).join('');
     const scegli = (range) => { sel.removeAllRanges(); sel.addRange(range); };
