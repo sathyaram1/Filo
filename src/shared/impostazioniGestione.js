@@ -390,7 +390,7 @@
       case 'bool': return x ? 'acceso' : 'spento';
       case 'scelta': return (v.opzioni.find(([id]) => id === x) || [x, String(x)])[1];
       case 'data': return data(x);
-      case 'elenco': return Array.isArray(x) && x.length ? x.join(', ') : 'nessuno';
+      case 'elenco': return Array.isArray(x) && x.length ? x.join(', ') : (v.vuoto || 'nessuno');
       case 'chiavi': return Array.isArray(x) && x.length ? x.map((k) => `giorno ${k && k.rinnovoGiorno}: ${cifra(k && k.importoUsd)} $`).join('; ') : 'nessuna';
       default: return String(x);
     }
