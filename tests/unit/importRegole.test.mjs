@@ -52,7 +52,7 @@ test('la conferma dice della spesa quello che la fusione fa: resta la più alta,
   assert.doesNotMatch(testo, /spesa[^.]*restano quelli di adesso/, 'col backup più caro la spesa del mese sale');
 });
 
-test('crediti, schede aperte, registro dei cambi, code, avvisi e bandierine restano quelli di qui', () => {
+test('schede aperte, segnalazioni annunciate, registro dei cambi, code, avvisi e bandierine restano quelli di qui', () => {
   const qui = {
     [K.CREDITS]: { saldo: 120 },
     [K.OPEN_TABS]: { tabs: ['https://oggi.example/'], activeIndex: 0 },
