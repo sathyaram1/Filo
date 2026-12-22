@@ -41,6 +41,8 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
   let attesa = null;         // { testa, righe, ids: Set | null }
   let coda = Promise.resolve();
   let scritture = 0;
+  let anticipata = null;
+  let chiesta = false;       // dopo la prima lettura le righe le tiene chi le ha chieste: riscaldare le terrebbe due volte
 
   async function leggi() {
     const f = percorso();
