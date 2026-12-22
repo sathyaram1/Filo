@@ -8,7 +8,10 @@ Nel payload:
 
 - `domanda`: la domanda intera, con contesto, opzioni, consiglio,
   `conversazione` e `notePerAgenti` (quello che chi l'ha aperta aveva già
-  esplorato: leggile prima di cercare da capo);
+  esplorato: leggile prima di cercare da capo). Con `proposta` la domanda ne ha
+  assorbite altre (`assorbite`), e quella è la regola che la revisione propone
+  per tutti i casi: se l'owner la accetta, il lavoro che apri o riprendi li
+  copre tutti, non solo il caso del contesto;
 - `riferimenti`: numero, stato e priorità dei feedback che la domanda nomina,
   per id;
 - `registro`: le decisioni già prese, ognuna col suo principio (con `assente`
