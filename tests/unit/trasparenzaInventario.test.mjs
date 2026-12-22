@@ -41,7 +41,7 @@ const CARTELLA_DATI = {
   'codice-compilato': { perche: 'il codice di Filo già compilato dal motore JavaScript, per partire prima: niente di chi usa l\'app' },
   'preload-pacchetto': { perche: 'il codice di Filo per le pagine web, ricomposto all\'avvio fuori dal pacchetto (npm start, i test): niente di chi usa l\'app' },
   'wallet.bin': { frase: 'la chiave di Filo e il tuo accesso Google' },
-  'wallet-stato.bin': { frase: 'l\'ultimo stato del tuo portafoglio letto dal server' },
+  'wallet-stato.bin': { frase: 'l\'ultimo stato del tuo posto letto dal server' },
   'auth.bin': { frase: 'la chiave di Filo e il tuo accesso Google' },
   'segreti-letti.bin': { frase: 'E per un mese i segreti letti' },
   'appunti-tolti.json': { frase: 'un\'impronta da cui non si ricava né il testo né l\'immagine' },
