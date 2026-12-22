@@ -634,6 +634,7 @@ class BarraLaterale {
       pagina: !!t && this.tabs.paginaScoperta(t),
       azioniFerme: this._azioniFerme(t),
       interna: !!t && /^filo:\/\//i.test(t.url || '') && !/^filo:\/\/error\//i.test(t.url || ''),
+      nonSalvabile: t && !/^filo:\/\/error\//i.test(t.url || '') ? globalThis.SN_URL_NAV.nonSiSalvaPerDopo(t.url) : '',
       indietro: !!(t && t.canBack),
       avanti: !!(t && t.canFwd),
       schermoIntero: !!this.tabs.contentFullscreen,
