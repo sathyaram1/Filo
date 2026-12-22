@@ -53,11 +53,29 @@ test('appunti che dicono no: l\'avviso lo dice', async () => {
   assert.deepEqual(r, { esito: 'fallito', avviso: 'appunti_non_scritti' });
 });
 
-test('una regola sola: pagine e avviso del sito passano da condividi.js, nessuno decide il riquadro per conto suo', () => {
-  const actions = readFileSync(join(ROOT, 'src/content/actions.js'), 'utf8');
-  assert.match(actions, /MSG\.SHARE_ADDRESS/);
-  assert.doesNotMatch(actions, /navigator\.share/);
-  const avviso = readFileSync(join(ROOT, 'src/main/tabs/tabSafebrowse.js'), 'utf8');
-  assert.match(avviso, /require\('\.\.\/services\/condividi'\)\.condividi\(/);
-  assert.doesNotMatch(avviso, /ShareMenu/);
+const sorgenti = () => readdirSync(join(ROOT, 'src'), { recursive: true })
+  .map((f) => String(f).replace(/\\/g, '/')).filter((f) => f.endsWith('.js'))
+  .map((f) => ({ f, testo: readFileSync(join(ROOT, 'src', f), 'utf8') }));
+
+test('una regola sola: il riquadro del sistema lo decide condividi.js, e ci arriva solo Condividi delle pagine', () => {
+  const con = (re) => sorgenti().filter((s) => re.test(s.testo)).map((s) => s.f).sort();
+  assert.deepEqual(con(/\bShareMenu\b/), ['main/services/condividi.js']);
+  assert.deepEqual(con(/\.condividi\(/), ['main/services/handlers/storage.js']);
+  assert.deepEqual(con(/MSG\.SHARE_ADDRESS\b/).filter((f) => f !== 'main/services/handlers/storage.js' && f !== 'main/services/condividi.js'),
+    ['content/actions.js']);
+  assert.doesNotMatch(readFileSync(join(ROOT, 'src/content/actions.js'), 'utf8'), /navigator\.share/);
+});
+
+// #3069.2: il nome promette la copia, quindi l'azione scritta accanto non è Condividi.
+test('una voce che dice «Copia» non passa da Condividi', () => {
+  const CONDIVIDE = /condividi\w*\s*\(|\bshare(Link|Media|CurrentPage)\b/i;
+  let viste = 0;
+  for (const { f, testo } of sorgenti()) {
+    testo.split('\n').forEach((riga, i) => {
+      if (/^\s*\/\//.test(riga) || !/['"`]Copia\s/.test(riga)) return;
+      viste += 1;
+      assert.ok(!CONDIVIDE.test(riga), `src/${f}:${i + 1} dice «Copia» ma condivide: ${riga.trim()}`);
+    });
+  }
+  assert.ok(viste > 10, 'la sentinella non trova più le voci');
 });
