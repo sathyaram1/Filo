@@ -1425,11 +1425,6 @@
       if (vuole(`lunghezzaRisposte.${f}`)) $(id).value = lr[f] == null ? '' : String(lr[f]);
     }
     if (vuole('corsiaVeloce.soglia')) $('corsiaSoglia').value = percentoCorsia(settings.corsiaVeloce && settings.corsiaVeloce.soglia);
-    const ac = settings.avvisoCrediti || {};
-    if (vuole('avvisoCrediti.attivo')) $('avvisoCreditiAttivo').checked = ac.attivo !== false;
-    for (const [k, id] of CAMPI_CREDITI) {
-      if (vuole(`avvisoCrediti.${k}`)) $(id).value = String(sogliaCrediti(k, ac[k]));
-    }
     if (vuole('spiegaAnticipata.enabled')) $('spiegaAnticipata').checked = !(settings.spiegaAnticipata && settings.spiegaAnticipata.enabled === false);
     if (vuole('precarico.visibili')) $('precaricoVisibili').checked = window.SN_PRECARICO.visibiliAcceso(settings);
     if (vuole('feedbackRilettura.enabled')) $('feedbackRilettura').checked = !(settings.feedbackRilettura && settings.feedbackRilettura.enabled === false);
