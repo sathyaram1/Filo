@@ -1,5 +1,5 @@
-// Verifica #3069.2 giro 1: su Mac (riquadro del sistema finto) l'icona fa quello che dice la riga del suo nome, col
-// clic e col tasto: «Copia…» scrive gli appunti e non apre niente, «Condividi» apre il riquadro e non li tocca.
+// Verifica #3069.2 giro 1: su Mac (riquadro del sistema finto) ogni voce fa quello che dice il suo nome, letto prima di
+// sceglierla: «Copia…» scrive gli appunti e non apre niente, «Condividi…» apre il riquadro e non li tocca.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
 import { condividiComeSuMac } from '../../helpers/condividiComeSuMac.mjs';
@@ -8,7 +8,6 @@ import { oggiFa } from '../../helpers/istanti.mjs';
 
 const DELFINI = 'https://esempio.it/delfini?a=1&b=due%20tre#capo';
 const appunti = (app) => app.evaluate(({ clipboard }) => clipboard.readText());
-const pulisci = (app) => app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
 
 async function semina(app) {
   await app.evaluate(async (_e, [url, ts]) => {
@@ -18,56 +17,76 @@ async function semina(app) {
   }, [DELFINI, oggiFa(0.25, 1000)]);
 }
 
-// Il gesto intero: tasto destro, passaggio sull'icona dell'aeroplanino, il nome che si legge, poi clic o tasto.
-async function gesto(page, bersaglio, { tasto = false } = {}) {
+// Le voci dell'aeroplanino su un elemento: il nome dell'icona, letto nella riga del menu, e quelli delle varianti.
+async function vociDi(page, bersaglio) {
   await bersaglio.click({ button: 'right' });
   const m = menuDi(page);
   const icona = m.icona('share').first();
   await expect(icona).toBeVisible();
   await icona.hover();
   const nome = (await m.nome.first().textContent()).trim();
-  if (tasto) await m.tastiera.press('p');
-  else await icona.click();
-  return nome;
+  let varianti = [];
+  if ((await icona.getAttribute('data-sn-varianti')) === '1') {
+    await icona.click({ button: 'right' });
+    await expect(m.sottomenu.first()).toBeVisible();
+    varianti = (await m.locator('.sn-menu-sub .sn-menu-item').allTextContents()).map((t) => t.trim());
+    await m.tastiera.press('Escape');
+  }
+  if (await m.principale.count()) await m.tastiera.press('Escape');
+  await expect(m.pannelli).toHaveCount(0);
+  return { nome, varianti };
 }
 
-test('coda del filo e ricerca: il nome letto sull\'aeroplanino è quello che succede, con clic e con tasto', async ({ app, openTab }) => {
+async function provaTutte(app, page, riquadri, bersaglio, url) {
+  const voci = await vociDi(page, bersaglio);
+  // null = il clic sull'icona; poi ogni variante del suo menu.
+  for (const variante of [null, ...voci.varianti]) {
+    const nome = variante || voci.nome;
+    await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+    const aperti = (await riquadri()).length;
+    await bersaglio.click({ button: 'right' });
+    const m = menuDi(page);
+    const icona = m.icona('share').first();
+    if (variante) await m.variante(icona, variante);
+    else await icona.click();
+    if (/^Copia/.test(nome)) {
+      await expect.poll(() => appunti(app), { message: nome }).toBe(url);
+      await expect(page.locator('.sn-toast', { hasText: 'Copiato negli appunti' }).last()).toBeVisible();
+      expect((await riquadri()).length, nome).toBe(aperti);
+    } else {
+      expect(nome).toMatch(/^Condividi/);
+      await expect.poll(async () => (await riquadri()).slice(aperti), { message: nome }).toEqual([url]);
+      expect(await appunti(app), nome).toBe('prima');
+    }
+  }
+  return [voci.nome, ...voci.varianti];
+}
+
+test('coda del filo e ricerca: ogni voce dell’aeroplanino fa quello che dice', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   const riquadri = await condividiComeSuMac(app);
   await semina(app);
   const page = await openTab('filo://newtab/');
   const riga = page.locator('.dash-pagine').last();
   await riga.locator('.dash-pagine-testa').click();
-  const inCoda = riga.locator('.dash-pagina', { hasText: 'delfini' });
-
-  for (const tasto of [false, true]) {
-    await pulisci(app);
-    expect(await gesto(page, inCoda, { tasto })).toMatch(/^Copia l[’']indirizzo/);
-    await expect.poll(() => appunti(app)).toBe(DELFINI);
-    await expect(page.locator('.sn-toast', { hasText: 'Copiato negli appunti' }).last()).toBeVisible();
-  }
+  const coda = await provaTutte(app, page, riquadri, riga.locator('.dash-pagina', { hasText: 'delfini' }), DELFINI);
+  console.log('coda:', coda);
+  expect(coda.some((n) => /^Copia l[’']indirizzo/.test(n))).toBe(true);
 
   await (await campoRicerca(page)).fill('delfini');
   const trovata = page.locator('#cercaRisultati .dash-cerca-pagina', { hasText: 'delfini' });
   await expect(trovata).toHaveCount(1);
-  for (const tasto of [false, true]) {
-    await pulisci(app);
-    expect(await gesto(page, trovata, { tasto })).toMatch(/^Copia l[’']indirizzo/);
-    await expect.poll(() => appunti(app)).toBe(DELFINI);
-  }
-  expect(await riquadri()).toEqual([]);
+  const ricerca = await provaTutte(app, page, riquadri, trovata, DELFINI);
+  console.log('ricerca:', ricerca);
+  expect(ricerca.some((n) => /^Copia l[’']indirizzo/.test(n))).toBe(true);
 });
 
-test('collegamento e filmato di un sito: la voce si chiama Condividi e apre il riquadro, gli appunti restano', async ({ app, openTab, testServer }) => {
+test('collegamento e filmato di un sito: ogni voce dell’aeroplanino fa quello che dice', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   const riquadri = await condividiComeSuMac(app);
   const page = await testServer.openReady(openTab, `<!doctype html><title>x</title><body>
     <p><a id="l" href="https://esempio.it/meta">la meta</a></p>
     <video id="v" src="https://esempio.it/film.mp4" width="300" height="200" controls></video></body>`);
-  for (const [sel, atteso] of [['#l', 'https://esempio.it/meta'], ['#v', 'https://esempio.it/film.mp4']]) {
-    await pulisci(app);
-    expect(await gesto(page, page.locator(sel))).toMatch(/^Condividi/);
-    await expect.poll(async () => (await riquadri()).at(-1)).toBe(atteso);
-    expect(await appunti(app)).toBe('prima');
-  }
+  console.log('collegamento:', await provaTutte(app, page, riquadri, page.locator('#l'), 'https://esempio.it/meta'));
+  console.log('filmato:', await provaTutte(app, page, riquadri, page.locator('#v'), 'https://esempio.it/film.mp4'));
 });
