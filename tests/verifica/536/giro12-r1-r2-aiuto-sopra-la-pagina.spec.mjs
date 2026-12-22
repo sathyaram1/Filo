@@ -79,7 +79,6 @@ test('r2 senza modello per il controllo la risposta della pagina dice almeno che
   test.setTimeout(90_000);
   await prepara(app, { guardia: '', ragiona: '', risposta: TRAPPOLA });
   const aiuto = await chiediAllAiuto(app, shell, openTab, testServer);
-  const ultima = aiuto.locator('.sn-sidebar-msg-assistant').last();
-  // Nella chat della home lo stesso caso lascia la riga «non è passata dal controllo»: qui non c'è niente.
-  await expect(ultima).toContainText(/controll/i);
+  // Come nella chat della home: la riga «non è passata dal secondo controllo» sta sotto la risposta, non dentro.
+  await expect(aiuto.locator('.sn-sidebar-conv')).toContainText(/controll/i);
 });
