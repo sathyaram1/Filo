@@ -1282,8 +1282,7 @@
     'DATALIST', 'HEAD', 'TITLE',
   ]);
 
-  // Le etichette che la traduzione legge (ovunque, e per tag) e quando la scritta di un bottone è `value`. Le legge
-  // anche la sonda dei componenti chiusi, che si porta il sorgente delle funzioni: niente chiusure qui dentro (#1290.2).
+  // Le etichette che la traduzione legge (ovunque, e per tag).
   const ETICHETTE_TRADOTTE = Object.freeze({
     ovunque: Object.freeze(['title', 'aria-label']),
     perTag: Object.freeze({
