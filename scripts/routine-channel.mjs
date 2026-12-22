@@ -1322,7 +1322,8 @@ export async function deliver(t, intent, data, opts) {
     ...(sospesa === 'ignoto' && esitoPersoSulServer(body) ? { noDentro: noDentroLEsitoPerso(body) } : {}),
     // Già il rilancio, o il server che l'ha vista partire senza esito: un altro lancio darebbe lo stesso.
     ...(sospesa === 'ignoto' && (ignotaPrima || esitoPersoSulServer(body)) ? { daFermare: true } : {}),
-    ...(sospesa ? { attesaS: Math.round(aspettatoMs / 1000) } : {}),
+    ...(sospesa === 'github' && body.riparteAlle ? { riparteAlle: String(body.riparteAlle) } : {}),
+    ...(sospesa ? { attesaS: Math.round((aspettatoMs + limite.fattaMs) / 1000) } : {}),
   };
 }
 
