@@ -170,6 +170,10 @@ async function eseguiAzioneFilo(action, {
     // Il riquadro per tipo (#1908): modelli fissi coi fatti del main, e i nomi di ciò che il compito ha letto.
     const r = Levels.riquadroFor(action, { impostazioni, segreto: ing.segreto });
     const riquadro = r ? { ...r, letture: decisione.letture || [] } : null;
+    if (riquadro && riquadro.spiega) {
+      const acceso = !(impostazioni && impostazioni.terminal && impostazioni.terminal.spiega === false);
+      riquadro.spiega = acceso && require('./spiegaComando').prepara(riquadro.comando, action._perimetro && action._perimetro.shell);
+    }
     return {
       executed: false,
       kept: true,
