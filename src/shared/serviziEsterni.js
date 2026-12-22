@@ -52,7 +52,7 @@
       dove: ['src/main/services/defaultsStore.js', 'src/main/services/firestoreDoc.js', 'src/main/services/configModelliArrivo.js', 'src/shared/firestoreValori.js'],
     },
     {
-      id: 'crediti', nome: 'Il server di Filo, per i crediti',
+      id: 'posto', nome: 'Il server di Filo, per il tuo posto',
       base: [FUNZIONI],
       quando: 'avvio',
       occasione: 'all’avvio per lo stato dei crediti e, senza la chiave di Filo, per chiedere un posto; in lista d’attesa ogni quarto d’ora; poi quando usi un invito o guardi il saldo',
