@@ -274,6 +274,7 @@ function createMainWindow() {
   const passo = (nome, t0) => { if (avvio) { try { contatori()?.passoAvvio(nome, Date.now() - t0); } catch (_) {} } };
   const barra = new Promise((r) => { win.webContents.once('did-finish-load', () => { passo('finestra_creata', tCrea); r(); }); });
   // Le schede nascono mentre la barra si carica: lei, pronta, chiede l'elenco com'è (tabs:snapshot).
+  tabs.codaRiapertura.aspetta(barra);
   (async () => {
     await avvioPronto;
     if (win.isDestroyed()) return;

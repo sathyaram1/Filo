@@ -53,7 +53,7 @@ const electron = {
 
 // Le schede finte contano le riaperture: è quello che deve aspettare gli init dell'avvio.
 class SchedeFinte {
-  constructor(win) { this.win = win; this.tabs = []; this.riaperture = 0; }
+  constructor(win) { this.win = win; this.tabs = []; this.riaperture = 0; this.codaRiapertura = { aspetta() {} }; }
   async restoreSession() { this.riaperture += 1; return true; }
   openTab() {}
 }

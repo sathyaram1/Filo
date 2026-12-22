@@ -167,3 +167,24 @@ test('finita() aspetta la fine della coda; a coda vuota si risolve subito; chius
   coda.avanti();
   assert.deepEqual(partite, ['a', 'b', 'c']);
 });
+
+test('finché la finestra non ha la sua barra parte solo la scheda in vista, poi le altre da sole', async () => {
+  const { coda, partite, caricata } = prova();
+  let pronta;
+  coda.aspetta(new Promise((r) => { pronta = r; }));
+  coda.accoda(['a', 'b', 'c', 'd']);
+  coda.subito('a');
+  coda.avanti();
+  caricata('a');
+  assert.deepEqual(partite, ['a']);
+  let finita = false;
+  coda.finita().then(() => { finita = true; });
+  await pausa(0);
+  assert.equal(finita, false, 'con schede ancora in attesa la coda non è finita');
+  pronta();
+  await pausa(0);
+  assert.deepEqual(partite, ['a', 'b', 'c']);
+  for (const t of ['b', 'c', 'd']) caricata(t);
+  await pausa(0);
+  assert.equal(finita, true);
+});

@@ -30,7 +30,7 @@ const electron = { BrowserWindow, session: {}, screen: { getPrimaryDisplay: () =
 
 let daRidare = true;
 class SchedeFinte {
-  constructor() { this.tabs = []; }
+  constructor() { this.tabs = []; this.codaRiapertura = { aspetta() {} }; }
   async restoreSession() { return daRidare; }
   openTab(url) { this.tabs.push(url); }
 }
