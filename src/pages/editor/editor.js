@@ -2551,7 +2551,8 @@
     ancorePiantate = true;
     const suo = document.createElement('p');
     suo.appendChild(z);
-    blocco.parentNode.insertBefore(suo, blocco);
+    if (/^T[DH]$/.test(blocco.tagName)) blocco.insertBefore(suo, blocco.firstChild);
+    else blocco.parentNode.insertBefore(suo, blocco);
     r.setStart(z, 1);
     scegli(r);
     inserisci(unita('p', ANCORA) + frammento(tag));
