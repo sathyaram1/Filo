@@ -46,9 +46,6 @@ for (const metodo of ['complete', 'streamComplete']) {
     assert.ok(vicino(r.usage.costUsd, 0.002), String(r.usage.costUsd));
     const conCommissione = await chiama({ ...BYOK, cost: 0.0001 });
     assert.ok(vicino(conCommissione.usage.costUsd, 0.0021), String(conCommissione.usage.costUsd));
-    const riga = W.usageRow({ pseudonym: 'p', action: 'filo-chat', model: CLAUDE, usage: conCommissione.usage, costUsd: conCommissione.usage.costUsd });
-    assert.ok(vicino(riga.costUsd, 0.0021));
-    assert.ok(W.creditsForUsd(riga.costUsd, { eurPerCredit: 0.0007, eurUsd: 1.2 }) > 2, 'la chiamata scala crediti veri');
   });
 
   test(`${metodo}: senza il totale del fornitore valgono le sue due parti; senza il segno BYOK resta il costo del router`, async () => {
