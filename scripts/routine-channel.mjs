@@ -1527,7 +1527,7 @@ export async function gitToken(t, opts) {
     outcome: status >= 500 || status === 0 ? 'fault' : 'refused',
     reason: String((body && body.reason) || `http_${status}`),
     detail: String((body && body.detail) || ''),
-  }, body && body.rimedio ? { rimedio: String(body.rimedio).slice(0, 400) } : {});
+  }, body && body.rimedio ? { rimedio: String(body.rimedio).slice(0, 400) } : {}, body && body.riparteAlle ? { riparteAlle: String(body.riparteAlle) } : {});
 }
 
 /** Il ramo spinto su filo-security entra nel registro (routineRamoServer). → { outcome, sha?, ramoFidato?, reason? } */
