@@ -216,7 +216,7 @@ async function newtabPage(app) {
   throw new Error('newtab non trovata');
 }
 
-test('(A) chiave propria rifiutata: la risposta arriva coi crediti di Filo, la chat lo dice, la riga d’uso parte', async ({ app, shell, openTab }) => {
+test('(A) chiave propria rifiutata: la risposta arriva con la chiave di Filo, la chat lo dice, e del consumo non si scrive niente', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const home = await newtabPage(app);
