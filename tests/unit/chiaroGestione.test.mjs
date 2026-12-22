@@ -152,7 +152,8 @@ test('chiave cambiata o account diverso: tutto da capo; chiave assente: nessun f
   const k2 = chiavi();
   const lista = righe(4, sigillatore(k1.pub));
   const { d, deps } = disco();
-  await CG.creaChiaro(deps).decifra(lista, { chi: 'o@x', campi: CAMPI, priv: k1.priv }).then(() => null);
+  await CG.creaChiaro(deps).decifra(lista, { chi: 'o@x', campi: CAMPI, priv: k1.priv });
+  await d.file.scritto();
   const chiaro = CG.creaChiaro(deps);
   await chiaro.decifra(lista, { chi: 'altro@x', campi: CAMPI, priv: k1.priv });
   assert.equal(chiaro.aperteUltima(), 16, 'la copia è di chi l\'ha fatta');
