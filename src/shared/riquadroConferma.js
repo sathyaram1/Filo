@@ -436,9 +436,10 @@
       nelCestino.length ? `Prima ${nelCestino.length === 1 ? 'va' : 'vanno'} nel cestino, perché il comando l${nelCestino.length === 1 ? 'o' : 'i'} sostituirebbe: ${elencoCitato(nelCestino)}` : '',
       salta !== 'fiducia' && chi.length ? `Lancia per la prima volta codice di ${elencoCitato(chi.map((f) => f.nome || 'un file scaricato'))}` : '',
     ];
-    const fai = ({ fatti = [], salta = '', aperto = true, cosa = 'questo comando', ok = 'Esegui', annulla, ...r }) => ({
-      ...riquadro({ ...r, fatti: [...detto, ...fatti, ...coda(salta)], ok, annulla, cosa, comando: c }),
-      ...(aperto ? { comandoAperto: true } : {}),
+    const fai = ({ fatti = [], salta = '', chiaro = false, spiega = !chiaro, cosa = 'questo comando', ok = 'Esegui', annulla, ...r }) => ({
+      ...riquadro({ ...r, fatti: [...fatti, ...coda(salta)], ok, annulla, cosa, comando: c }),
+      ...(chiaro ? {} : { comandoAperto: true }),
+      ...(spiega ? { spiega: true } : {}),
       // La cartella è un fatto a parte: il suo nome lo sceglie chi l'ha fatta, e sta su una riga sola (#1317).
       ...(conCartella ? { cartella: t(`Nella cartella ${cartella}`) } : {}),
     });
