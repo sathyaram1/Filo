@@ -48,7 +48,10 @@ export async function modelloFinto(app, giri) {
     globalThis.__chatFinta_restore = () => { globalThis.SN_PROVIDERS.streamCompleteWithFallback = orig; };
     globalThis.__chatFinta_calls = [];
     let n = 0;
-    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta, onToolCall }) => {
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = async (args) => {
+      const { attempts, messages, onDelta, onToolCall } = args;
+      // La spiegazione preparata da una selezione non è un giro della chat: non ne consuma uno.
+      if (JSON.stringify(messages).includes('Devi decidere fra tre risposte')) return orig(args);
       globalThis.__chatFinta_calls.push(JSON.parse(JSON.stringify(messages)));
       const giro = g[Math.min(n, g.length - 1)];
       n += 1;
