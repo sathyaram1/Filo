@@ -894,9 +894,6 @@ chrome.runtime.onMessage.addListener((msg) => {
     // rete dopo l'avvio, restava sul cartello «non posso rispondere» fino a
     // un ricaricamento (#663).
     risvegliaHome().catch(() => {});
-  } else if (msg?.type === MSG.GIFT_NOTICE) {
-    // L'owner ci ha regalato dei crediti (#210.4): la spinta arriva a ogni home, lo racconta chi lo prende (#664).
-    inCodaPopup(chiediRegalo);
   }
 });
 
