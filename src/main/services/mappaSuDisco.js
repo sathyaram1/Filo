@@ -156,7 +156,7 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
     attesa = '';
     toccate.clear();
     if (!file) return Promise.resolve(true);
-    return inCoda(rifai);
+    return fila.metti(rifai);
   }
 
   function svuota() {
