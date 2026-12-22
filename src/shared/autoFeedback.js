@@ -440,7 +440,8 @@
     const certe = voci.filter((v) => parole.every((p) => (parole.length > 1 ? v.tutte : v.testa).some((w) => stessaParola(p, w))));
     if (certe.length) return { cap: certe.length === 1 ? certe[0].cap : null };
     // «La traduzione» è di chi traduce: basta a dire che è di Filo, non quale voce sia.
-    const vicina = voci.some((v) => v.testa.some((w) => stessaParola(parole[0], w) || inizioComune(parole[0], w) >= 5));
+    const vicina = voci.some((v) => v.testa.some((w) => stessaParola(parole[0], w)
+      || inizioComune(parole[0], w) >= Math.max(5, Math.min(parole[0].length, w.length) - 2)));
     return vicina ? { cap: null } : null;
   }
 
