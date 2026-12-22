@@ -80,6 +80,7 @@ async function ripetizione(scenario, modello, radiceApp) {
     await ctx.pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => {});
     const tempoMs = performance.now() - t0;
     Object.assign(ctx.misure ??= {}, arma ? await leggiRisposta(ctx, arma) : scenario.gesto[0].passo === 'avvio' ? await rispostaDellAvvio(ctx) : {});
+    if (ctx.attese) console.log(`[banco] attese del turno: ${JSON.stringify(await ctx.attese())}`);
     await schedeCaricate(ctx.app);
     ferma = (await quiete(ctx.app)) && ferma;
     const s1 = await leggi(ctx.app);
