@@ -119,6 +119,17 @@ describe('fine riga: LF in ogni copia di lavoro', () => {
       + `qualunque cosa abbia configurato chi clona. Attributi di \`*\`: ${JSON.stringify([...attributi(testo, '*')])}`);
     assert.ok(shLf(testo),
       'manca `*.sh text eol=lf`: gli hook vengono eseguiti da bash, lì un CRLF è uno script che non parte');
+    assert.ok(eseguitoLf(testo, 'gradlew'), 'manca `gradlew text eol=lf`: lo esegue la shell, e non ha un\'estensione che lo dica');
+    assert.equal(attributi(testo, '*.jar').get('binary'), true, 'manca `*.jar binary`: il wrapper di Gradle non è testo');
+  });
+
+  test('i file del progetto Android sono fra quelli controllati', () => {
+    for (const f of ['android/app/src/main/kotlin/A.kt', 'android/app/build.gradle.kts', 'android/app/src/main/AndroidManifest.xml',
+      'android/gradle/libs.versions.toml', 'android/gradle.properties', 'android/gradlew']) assert.equal(diTesto(f), true, f);
+    assert.equal(diTesto('android/gradle/wrapper/gradle-wrapper.jar'), false);
+    const tracciati = fileTracciati();
+    assert.ok(tracciati.includes('android/gradlew'), 'il wrapper sta nel repo: senza, nessun comando Android parte');
+    assert.ok(!tracciati.includes('android/gradlew.bat'), 'gradlew.bat non serve: su Windows il lancio passa dal jar del wrapper');
   });
 
   test('la regola si riconosce dagli attributi, non dall\'ordine in cui sono scritti', () => {
