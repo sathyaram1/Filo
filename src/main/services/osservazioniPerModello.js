@@ -1963,6 +1963,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     }
     const come = res.output.perModello || 'Dillo all\'utente e, se vuole, riprova con un valore ammesso.';
     if (type === 'IMPOSTA_PREFERENZA') return `Impostazione NON applicata: ${res.output.error}. Non è stato salvato niente, nemmeno in parte. ${come}`;
+    if (type === 'IMPOSTA_GESTIONE' && res.output.perModello) return `Impostazione di Gestione NON cambiata: ${res.output.error}. ${come}`;
     return `Azione ${nome} NON eseguita: ${res.output.error}. Non è cambiato niente: dillo all'utente in una riga.`;
   }
   // Tenuta ma non eseguita dal main: è un bottone in chat (evento, file,
