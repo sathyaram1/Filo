@@ -421,10 +421,11 @@ async function eventiDa(da, incognito, { pagine: conVisite = true } = {}) {
 }
 
 // Le cose successe in testa ai messaggi della lista da `dal` (ms) in poi: l'unica strada, per la chat e per la
-// compattazione. Da dove si contano lo dice SN_TRATTO_VIVO. Un millisecondo prima: gli accaduti si cercano dopo `da`, esclusa.
-async function inTestaAiMessaggi(lista, { dal, giorni, incognito, pagine = true }) {
-  const da = new Date(TV().inizioEventi(lista, { dal, giorni }) - 1).toISOString();
-  const eventi = await eventiDa(da, incognito, { pagine });
+// compattazione. Da dove si contano lo dice SN_TRATTO_VIVO. `nonPrima` (ms): niente di più vecchio, nemmeno se il
+// messaggio l'aveva davanti quando è partito. Un millisecondo prima: gli accaduti si cercano dopo `da`, esclusa.
+async function inTestaAiMessaggi(lista, { dal, giorni, incognito, pagine = true, nonPrima = -Infinity }) {
+  const da = Math.max(nonPrima, TV().inizioEventi(lista, { dal, giorni }) - 1);
+  const eventi = await eventiDa(new Date(da).toISOString(), incognito, { pagine });
   return { eventi, ...TV().eventiPerMessaggi(lista, eventi, { dal, giorni, chiave: FC().chiave }) };
 }
 
