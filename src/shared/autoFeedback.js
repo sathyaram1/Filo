@@ -176,8 +176,11 @@
   const FARLO = '(?: (?:di|a))?(?: far(?:e|mi|l[aoie]|mel[aoie]|cel[aoie]))?(?: (?:tu|per favore|perfavore|per piacere|grazie|subito))*';
   const CHI_LO_CHIEDE = '(?:vedi|vedere|guarda|guardare|controlla|controllare|verifica|verificare|dimmi|dirmi|dici|sapere|sai|so|capire|chiedo|chiedevo|chiedere|scopri|scoprire)';
   const CORTESIA_RE = new RegExp(
-    `(?<!\\b${CHI_LO_CHIEDE}\\s+)\\bse (?:${POTENDO}|c'?e (?:un |qualche )?(?:modo|maniera|verso))${FARLO}(?=\\s*(?:$|[,;:.!?\\n)])|\\s+${VERBO_DI_COMANDO})`
-    + `|(?<=[,;:.!?\\n]\\s*)(?:(?:e|ma) )?${POTENDO}${FARLO}(?=\\s*(?:$|\\?))`, 'g');
+    `(?<!\\b${CHI_LO_CHIEDE} )\\bse (?:${POTENDO}|c'?e (?:un |qualche )?(?:modo|maniera|verso))${FARLO}(?= ?(?:$|[,;:.!?\\n)])| ${VERBO_DI_COMANDO})`
+    + `|(?<=[,;:.!?\\n] ?)(?:(?:e|ma) )?${POTENDO}${FARLO}(?= ?(?:$|\\?))`, 'g');
+  // Gli spazi si riducono prima: su un incollato di soli spazi la ricerca resterebbe lineare.
+  const unSoloSpazio = (norm) => norm.replace(/[^\S\n]+/g, ' ');
+  const senzaCortesia = (norm) => unSoloSpazio(norm).replace(CORTESIA_RE, ' ');
   // Un infinito di fare, non di dire o di capire: chi chiede di spiegare vuole parole, non un'azione.
   const INFINITO_DI_FARE = '(?!(?:dir|spiegar|raccontar|descriver|chiarir|capir|saper|conoscer|pensar|parlar|discuter|rifletter|ragionar|creder|esser|aver)[a-z]*(?![a-z]))'
     + '[a-z]{2,}(?:are|ere|ire|rre|(?:ar|er|ir|ur|or|ar)(?:mi|ti|ci|vi|lo|la|li|le|ne|gli|melo|mela|meli|mele|celo|cela|glielo|gliela))(?![a-z])';
