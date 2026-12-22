@@ -1,4 +1,4 @@
-// Le stime di costo dei modelli (#819): listino di OpenRouter, saldo e tariffa dei crediti, registro d'uso. Solo main.
+// Le stime di costo dei modelli (#819): listino di OpenRouter, chi paga, token medi per funzione. Solo main.
 // Non inventa prezzi: senza listino la stima dice che non c'è. Il listino non porta chiavi (il catalogo è pubblico).
 // Le regole della stima stanno in src/shared/stimaCosto.js.
 
