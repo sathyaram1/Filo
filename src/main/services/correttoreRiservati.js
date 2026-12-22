@@ -423,6 +423,23 @@ function riservatiIn(testo) {
   return valori;
 }
 
+// Sotto il titolo dei passi due voci danno la password di prima e quella di adesso: «1. vecchia gattonero», «2. nuova …».
+const VOCE_VECCHIA_O_NUOVA = /^\s*(?:[-*•]|\d+[.)])?\s*(?:la\s+|the\s+)?(?:vecchia|nuova|attuale|old|new|current)\s*[:=]?\s+(\p{L}{4,})\s*$/iu;
+function vecchiaENuova(testo) {
+  const righe = testo.split('\n');
+  const out = [];
+  for (let i = 0; i < righe.length; i++) {
+    if (!/[:：?]\s*$/.test(righe[i]) || !PAV().titoloDeiPassi(righe[i])) continue;
+    for (let j = i + 1; j < righe.length; j++) {
+      const m = VOCE_VECCHIA_O_NUOVA.exec(righe[j]);
+      if (!m) break;
+      const w = m[1].toLowerCase();
+      if (!UN_NOME.test(w) && !STATO.test(w) && !PROPRIETA(w)) out.push({ valore: m[1] });
+    }
+  }
+  return out;
+}
+
 // Il valore trovato che in ogni suo posto è un'altra cosa per la sua forma (#2776): un nome o una chiamata in una riga di
 // codice, la voce di una tabella di requisiti, un passo di più parole sotto il titolo dei passi (la regola del pavimento).
 function soloForma(testo, valore) {
