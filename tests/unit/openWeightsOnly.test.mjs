@@ -159,15 +159,37 @@ test('la catena di tentativi passa solo dal router, con modelli a pesi aperti', 
   assert.ok(!attempts.some((a) => /claude/.test(a.model)), 'Anthropic esce dalla catena');
 });
 
-test('i modelli stretti ammessi dalla politica sono proprietari: l\'interruttore li spegne', () => {
-  for (const id of ['typesafe/jev-1.13', '~typesafe/jev-latest', 'typesafe/jev-1.13-20260917']) {
-    assert.equal(C.isOpenWeightsModelId(id), false, `${id} ha i pesi chiusi`);
+test('i modelli stretti ammessi dalla politica si comprano dal produttore: l\'interruttore li spegne', () => {
+  for (const id of ['typesafe/jev-1.13', '~typesafe/jev-latest', 'typesafe/jev-1.13-20260917',
+    'perplexity/pplx-decider-v1.2', '~perplexity/pplx-decider-latest', 'Perplexity/PPLX-Decider-v1.2:free']) {
+    assert.equal(C.isOpenWeightsModelId(id), false, `${id} si compra da chi lo fa`);
     assert.equal(C.openWeightsBlockKind(true, { provider: 'openrouter', model: id }), 'model');
     assert.equal(C.openWeightsBlockKind(false, { provider: 'openrouter', model: id }), '', 'a interruttore spento è ammesso');
   }
   const base = C.DEFAULT_EXCLUDED_PROVIDERS;
-  assert.equal(C.isProviderExcluded('TypeSafe', base), false, 'a interruttore spento il produttore è ammesso');
-  assert.equal(C.isProviderExcluded('TypeSafe', C.effectiveExcludedProviders(base, true)), true);
+  for (const produttore of ['TypeSafe', 'Perplexity']) {
+    assert.equal(C.isProviderExcluded(produttore, base), false, `${produttore}: a interruttore spento il produttore è ammesso`);
+    assert.equal(C.isProviderExcluded(produttore, C.effectiveExcludedProviders(base, true)), true, produttore);
+    // Anche con la chiave propria aperta a tutti i produttori (#3273).
+    assert.equal(C.isProviderExcluded(produttore, C.ownKeyExcludedProviders(base, true)), true, `${produttore}, chiave propria`);
+  }
+});
+
+// #3273: la config dichiarava aperti i pesi del classificatore, che pubblici lo sono, e l'interruttore ci credeva.
+test('né la dichiarazione della configurazione né il catalogo fanno passare per aperto un modello stretto', () => {
+  const registro = { decisore: { provider: 'openrouter', model: 'perplexity/pplx-decider-v1.2', weights: 'open' } };
+  try {
+    C.registraCatalogoPesi([{ id: 'perplexity/pplx-decider-v1.2', hugging_face_id: 'perplexity-ai/pplx-decider-v1.2' }]);
+    assert.equal(C.isOpenWeightsEntry(registro.decisore), false);
+    assert.equal(C.isOpenWeightsModelId(registro.decisore.model), false);
+    assert.equal(C.openWeightsBlockKind(true, registro.decisore), 'model');
+    for (const refs of [['decisore'], ['perplexity/pplx-decider-v1.2']]) {
+      const r = C.applyOpenWeightsPolicy(refs, { ...REG, ...registro }, A.FILO_CHAT_CORSIA);
+      assert.deepEqual(r.refs, [], `catena da ${refs}`);
+    }
+    const effetto = C.openWeightsImpact({ [A.FILO_CHAT_CORSIA]: 'decisore' }, { ...REG, ...registro });
+    assert.deepEqual(effetto.unavailable.map((u) => u.action), [A.FILO_CHAT_CORSIA], 'il pannello la elenca fra ciò che si ferma');
+  } finally { C.registraCatalogoPesi([]); }
 });
 
 test('a interruttore acceso Anthropic entra fra i fornitori esclusi', () => {
