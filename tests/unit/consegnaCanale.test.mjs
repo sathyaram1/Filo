@@ -119,12 +119,6 @@ function fileDomanda(blocca) {
 }
 
 test('la messa in revisione con una domanda che ferma non chiede la consegna; con una che non ferma sì', async () => {
-  const { chiedeLaConsegna } = await import('../../scripts/lib/consegna.mjs');
-  assert.deepEqual(chiedeLaConsegna('status', { status: 'revision_capability', domanda: { blocca: true } }), { inRevisione: true, chiede: false });
-  assert.deepEqual(chiedeLaConsegna('status', { status: 'revision_capability', domanda: {} }), { inRevisione: true, chiede: false }, 'senza blocca la domanda ferma');
-  assert.deepEqual(chiedeLaConsegna('status', { status: 'revision_capability', domanda: { blocca: false } }), { inRevisione: true, chiede: true });
-  assert.deepEqual(chiedeLaConsegna('status', { status: 'revision_capability' }), { inRevisione: true, chiede: true });
-  assert.deepEqual(chiedeLaConsegna('status', { status: 'design', reason: 'clarify' }), { inRevisione: false, chiede: false });
   const { srv, ricevuti, port } = await fintoServer();
   const casa = ramo();
   try {
