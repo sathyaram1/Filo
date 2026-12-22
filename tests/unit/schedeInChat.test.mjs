@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { pezzoDelTurno } from '../helpers/sorgenteTurno.mjs';
 
 const require = createRequire(import.meta.url);
 globalThis.self = globalThis;
