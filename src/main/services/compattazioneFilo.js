@@ -222,8 +222,8 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
       for (const r of righe) if (!r.fonti.includes(ev.id)) r.fonti.push(ev.id);
       fontiDa = Math.min(fontiDa, t0);
     };
-    const da = new Date(FC().taglio(Math.min(ora, Date.parse(pezzo[0].ts)), t.giorni)).toISOString();
-    const { perMessaggio, eventi } = await CF().eventiDavanti(da, incognito);
+    const inizio = Date.parse(pezzo[0].ts);
+    const { perMessaggio, eventi, saltati } = await CF().eventiDavanti({ dal: inizio, giorni: t.giorni, incognito });
     const davanti = new Set([...perMessaggio.values()].flat());
     for (const m of pezzo) {
       const k = FC().chiave(m);
