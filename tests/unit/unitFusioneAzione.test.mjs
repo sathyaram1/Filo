@@ -375,7 +375,8 @@ test('ramo che contiene già main: con la parte Windows accesa lo provano tutte 
       extra: { CAMPO_LINUX: campi.linux, RISULTATO_LINUX: 'success', CAMPO_WINDOWS: campi.windows, RISULTATO_WINDOWS: 'success' },
     });
     assert.equal(finale.codice, 1, finale.uscita);
-    assert.deepEqual(finale.campo.rossi, ['tests/unit/nuovo.test.mjs › il valore è uno [Windows]']);
+    assert.deepEqual(finale.campo.rossi, ['tests/unit/nuovo.test.mjs › il valore è uno']);
+    assert.equal(finale.campo.rossiQui, undefined, 'l\'elenco di confronto non va al server');
   } finally {
     togliCartella(r.casa);
   }
