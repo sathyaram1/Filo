@@ -123,7 +123,8 @@ test('6.000 feedback: apertura, disegno, giro dal vivo e scorrimento di Risolti 
       await settle(page);
     }
 
-    await page.evaluate(() => window.__mgTest.setTab('resolved'));
+    const alta = await altezze(page, 'resolved');
+    m['lista alta, subito e piena (px)'] = `${alta.subito} ${alta.piena}`;
     await settle(page);
     let s = null;
     m['compito più lungo, scorrimento'] = await compitoMax(page, async () => { s = await scorri(page); });
