@@ -25,7 +25,7 @@ password — la sicurezza è un requisito di design, non un'aggiunta successiva.
 
 - **L'accesso è facoltativo.** Filo funziona anche senza account: crea da sé
   un'identità anonima per la tua installazione, ed è su quella che poggiano
-  crediti e portafoglio. Se vuoi, puoi accedere con Google: non creiamo né
+  il tuo posto e la sua chiave. Se vuoi, puoi accedere con Google: non creiamo né
   conserviamo password, e 2FA e recupero li gestisce Google (§1).
 - **Le tue credenziali restano sul tuo dispositivo**, cifrate dal sistema
   operativo: l'accesso Google, l'identità anonima e la chiave personale dei
