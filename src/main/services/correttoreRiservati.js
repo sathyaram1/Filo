@@ -239,8 +239,12 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   }
   if (AVVERBIO().test(w) || DI_MODO.test(w)) return true;
   if (k === 0 && PASSATO_INGLESE.test(w)) return true;
-  // «sudo passwd mario»: dopo il comando c'è l'utente; la password solo dopo un annuncio («passwd: …»).
-  if (nome === 'passwd') return true;
+  // «sudo passwd mario», «$ passwd mario»: dopo il comando c'è l'utente. Senza, «passwd» è anche «pasword» come lo legge
+  // riservatiNelTesto.js, e dopo c'è la password.
+  if (nome === 'passwd' && /(?:^|\s)(?:sudo(?:\s+-\S+)*|[$#])\s*$/u.test(prima)) return true;
+  if (svelata(p, k)) return false;
+  // «l'ha cambiata Marco»: dopo la terza persona viene chi l'ha fatto.
+  if (/^\p{L}+['’](?:ha|hanno)$/u.test(p[0]) && PARTICIPIO.test(p[1] || '') && !VERSO.test(p[k - 1])) return true;
   // «la password e gattonero»: la «e» vale «è» subito dopo il nome, col valore al posto che ha senza annuncio
   // (seguitoDiValore). Senza accento serve anche l'articolo o il valore prima del nome: «Password e sicurezza» è una voce
   // di menu, e «e premi invio» è la congiunzione.
