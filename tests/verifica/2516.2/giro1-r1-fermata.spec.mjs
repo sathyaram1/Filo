@@ -108,10 +108,8 @@ test('r1 la seconda parte fatta a riallineamento sospeso: annullato come dice il
     const seconda = commit(casa, 'parte-2.js', 'due\n');
     const no = await ferma();
     expect(no.code, no.testo).toBe(1);
-    console.log(no.testo);
     git(casa, 'rebase', '--abort');
     const poi = await ferma();
-    console.log(poi.code, poi.testo);
     expect(no.testo.includes(seconda.slice(0, 9)) || poi.code !== 0 || suOrigin('parte-2.js') === 'due',
       'il rifiuto propone di annullare, non dice che ci sono commit che si perdono, e la fermata dopo passa senza la seconda parte').toBe(true);
   });
