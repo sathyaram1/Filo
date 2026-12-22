@@ -114,7 +114,7 @@ test('Opzioni: ogni modello ha il suo costo in dollari, e un modello grande per 
   // Riaprendo la pagina la scelta e l'avviso ci sono ancora.
   await page.reload();
   await expect(cellaDi(page, CHAT).locator('.sn-chain-input').first()).toHaveValue('opus', { timeout: 8_000 });
-  await expect(cellaDi(page, CHAT).locator('.sn-chain-costo')).toContainText('bastano per circa', { timeout: 8_000 });
+  await expect(cellaDi(page, CHAT).locator('.sn-chain-costo')).toHaveText(`Con opus ${AVVISO_OPUS}`, { timeout: 8_000 });
 });
 
 test('Opzioni con la chiave propria: costo in dollari e nessun avviso, anche col modello grande', async ({ app, openTab }) => {
