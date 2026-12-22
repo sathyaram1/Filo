@@ -1169,7 +1169,8 @@
     newContentSeen = false;
     hiddenSkipped = [];
     hiddenFrames = [];
-    caricoAtteso = { riquadri: new WeakSet(), risposto: null, arrivati: 0 };
+    caricoAtteso = nessunCarico();
+    scrittoAlTocco = false;
     clearTimeout(aperturaTimer);
     aperturaInSospeso = false;
     revealedDirty = true;
