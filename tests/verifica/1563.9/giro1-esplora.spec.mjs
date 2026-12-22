@@ -8,7 +8,8 @@ const diario = (app) => app.evaluate(async () => {
     ore: [...messages[1].content.matchAll(/^\[(\d+)\] \[[^\]]*\] Utente: (.*)$/gm)].map((m) => ({ testo: `10:00 ${m[2]}`, righe: [Number(m[1])] })),
     memorie: [],
   });
-  await C.compatta({ incognito: false, ora: Date.now() + 5 * 3600000, forza: true });
+  const r = await C.compatta({ incognito: false, ora: Date.now() + 5 * 3600000, forza: true });
+  console.log('ESITO', JSON.stringify({ ...r, errore: String(r.errore) }).slice(-1500), JSON.stringify((await C.righe(false)).ore));
   return (await C.righe(false)).ore.map((r) => ({ testo: r.testo, fonti: r.fonti }));
 });
 const visita = (app, nome, fa) => app.evaluate(async (_e, [nome, fa]) => (await globalThis.SN_IL_FILO.registraVisita({ url: `https://${nome}.example/`, titolo: `Pagina ${nome}`, ts: new Date(Date.now() - fa).toISOString() })).id, [nome, fa]);
