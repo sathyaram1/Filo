@@ -189,12 +189,36 @@ function dimenticaSeCambia(ses, ultima) {
 function registraRete(partition, ses, { proxyRules = '', bypassRules = '', auth = null, country = '', tier = '' } = {}) {
   const conAuth = auth && auth.username ? auth : null;
   const rete = proxyRules ? { proxyRules, ...(bypassRules ? { proxyBypassRules: bypassRules } : {}) } : null;
-  const dimentica = dimenticaSeCambia(ses, JSON.stringify([proxyRules, bypassRules, conAuth && conAuth.username, conAuth && conAuth.password]));
+  const paese = paeseDi({ country, tier });
+  const chiave = JSON.stringify([proxyRules, bypassRules, conAuth && conAuth.username, conAuth && conAuth.password]);
+  const dimentica = dimenticaSeCambia(ses, { chiave, partition, paese });
   if (!conAuth && !rete) { authBySession.delete(partition); return dimentica; }
-  const paese = normalizeCountry(country) ? { country: normalizeCountry(country), tier: normalizeTier(tier) } : null;
   authBySession.set(partition, { ses, auth: conAuth, rete, paese });
   if (conAuth) wireLoginHandler();
   return dimentica;
+}
+
+// La sessione di `partition` pronta a uscire da `resolved` (quello di resolve()), da aspettare prima di usarla: nuova, o
+// quella di una scheda già chiusa. La stessa strada per la scheda e per un suo file rifatto. `scope`: la partizione
+// della finestra incognito a cui appartiene, di cui segue le protezioni. Rifiuta se il proxy non si può applicare.
+function creaSessione(partition, scope) {
+  const crea = () => require('electron').session.fromPartition(partition);
+  return scope ? require('./sessioni').diIncognito(crea, scope) : crea();
+}
+async function instrada(partition, resolved, { scope = '', crea = creaSessione } = {}) {
+  const ses = crea(partition, scope);
+  await ses.setProxy({
+    proxyRules: resolved.proxyRules,
+    ...(resolved.bypassRules ? { proxyBypassRules: resolved.bypassRules } : {}),
+  });
+  await registraRete(partition, ses, resolved);
+  return ses;
+}
+
+// { partition, paese } dell'ultimo paese da cui è uscita la sessione, anche a scheda chiusa; null se non ne ha avuto uno.
+function ultimaUscitaDi(ses) {
+  const u = ses && typeof ses === 'object' ? ultimaReteDi.get(ses) : null;
+  return u && u.paese ? { partition: u.partition, paese: u.paese } : null;
 }
 
 function clearPartitionAuth(partition) {
