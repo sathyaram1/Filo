@@ -1409,7 +1409,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // prima di saperlo. Toglierla perdeva le risposte ad altro che conteneva (#771).
     const prima = notes.length > noteAllaRisposta ? notes.pop() : '';
     if (prima) notaRisposta = prima;
-    textReply = unisciTesti([...risposta, prima
+    textReply = unisciTesti([APezzi.unisci(risposta), prima
       ? `${RISPOSTA_PROXY_NON_DISPONIBILE}\n\nPrima di saperlo avevo scritto: «${prima}»`
       : RISPOSTA_PROXY_NON_DISPONIBILE]);
   } else if (!String(textReply || '').trim() && notes.length > noteAllaRisposta) {
