@@ -144,7 +144,7 @@ test('un numero dell\'ordine che aspetta l\'owner, o un feedback chiuso senza fu
   assert.match(M.rigaOrdine(['80'], indice), /#80 \(design, non parte: aspetta l'owner\)/);
 });
 
-// #2480: le voci senza id (schede del server, non fidati) davano l'ultimo numero a ogni ramo che non è un tentativo.
+// #2480: le voci senza id (un non fidato, una scheda illeggibile) davano l'ultimo numero a ogni ramo che non è un tentativo.
 test('un ramo senza numero proprio resta senza numero, anche con voci dell\'indice senza id (#2480)', () => {
   const rami = [{ ramo: 'claude/determined-sagan-19q19b', feedback: [] }, { ramo: 'claude/bozze-fuori', feedback: ['1674'] },
     { ramo: 'worker/HNgzAr4lreN25OPInPXq-20261029T021625Z', feedback: [] }];
