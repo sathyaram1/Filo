@@ -43,7 +43,7 @@ async function aggiornaStime(llmMenu) {
         const voce = stime[button.dataset.model];
         if (!voce) continue;
         const s = voce.stima;
-        button.dataset.nonPaga = s && !s.ok && s.motivo === 'crediti' ? s.testo : '';
+        button.dataset.nonPaga = s && !s.ok && s.motivo === 'politica' ? s.testo : '';
         const costo = s && s.ok ? s.breve : '–';
         const tempo = voce.secondi != null ? `${voce.secondi} s` : '– s';
         const quanto = voce.secondi != null
