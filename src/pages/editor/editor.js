@@ -1243,6 +1243,7 @@
         contaRiquadro('editor_titolo', { via: 'automatico', esito: nuovo ? 'applicato' : 'vuoto' });
       }
       const ok = applyGeneratedSummary(id, parti.riassunto);
+      if (!ok) segnaRiassuntoFallito(id, firma);
       // Un modello che non segue il formato porta il riassunto senza il titolo: lo si chiede da solo, una volta per testo
       // (il freno di segnaTitoloMancato resta se anche questa non lo porta).
       if (titoloMancato && ok && doc && doc.id === id && !titoliInVolo.has(id)) {
