@@ -110,6 +110,7 @@ test('ogni file con uno script PowerShell è fra quelli provati, e cambiarlo acc
   for (const f of [...FILE.map((n) => `src/main/services/${n}`), 'tests/unit/scriptPowerShell.test.mjs', 'tests/helpers/powershell.mjs', '.github/workflows/verifica-powershell.yml']) {
     assert.ok(osservati.includes(f), `verifica-powershell.yml non riparte quando cambia ${f}`);
   }
-  assert.match(yml, /runs-on: windows-latest/);
+  assert.match(yml, /sistema: \[windows-latest\b/);
+  assert.match(yml, /runs-on: \$\{\{ matrix\.sistema \}\}/);
   assert.match(yml, /node --test .*tests\/unit\/scriptPowerShell\.test\.mjs/);
 });
