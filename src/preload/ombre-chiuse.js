@@ -28,52 +28,35 @@ function sorgenteSonda(nome) {
   // Di un riquadro o di un oggetto incorporato da qui non si legge il contenuto: non è testo, ma nemmeno vuoto.
   var INCORPORATI = { IFRAME: 1, FRAME: 1, OBJECT: 1, EMBED: 1, PORTAL: 1 };
   ${SEMBRA_NATIVA}
-  ${String(C.testoDaTradurre)}
-  ${String(C.valoreEtichetta)}
-  ${String(C.nonDaTradurre)}
-  function testoProprio(nodo) {
-    var c = nodo.childNodes || [], s = '';
-    for (var k = 0; k < c.length; k++) if (c[k].nodeType === 3) s += c[k].nodeValue || '';
-    return testoDaTradurre(s);
-  }
-  // Un antenato in cui la traduzione non scende: 'tag' (niente prosa, o non HTML), 'no' (da non tradurre), o ''.
-  function sottoMuto(el) {
-    var esito = '';
+  ${regole()}
+  // La lettura che ferma la traduzione sopra di \`el\`, o 'tutto' se ci arriva. Un grafico o del codice vincono su un
+  // «non tradurre»: un riquadro lì dentro non è niente da leggere.
+  function letturaSopra(el) {
+    var esito = 'tutto';
     for (var su = el.parentElement; su; su = su.parentElement) {
-      if (MUTI[String(su.tagName || '').toUpperCase()] || su.namespaceURI !== HTML) return 'tag';
-      if (!esito && nonDaTradurre(su)) esito = 'no';
+      var l = letturaTraduzione(su);
+      if (l === 'etichette') return l;
+      if (l !== 'tutto') esito = l;
     }
     return esito;
   }
-  function etichetta(el, tag) {
-    var nomi = ETICHETTE.ovunque.concat(ETICHETTE.perTag[tag] || []);
-    if (tag === 'INPUT' && valoreEtichetta(el)) nomi.push('value');
-    for (var a = 0; a < nomi.length; a++) {
-      var v = el.getAttribute(nomi[a]);
-      if (v === null && nomi[a] === 'label' && tag === 'OPTION') v = el.textContent;
-      if (testoDaTradurre(v)) return true;
-    }
-    return false;
-  }
   // 2 testo che si legge, anche negli alberi annidati; 1 solo incorporati (o troppo fondo per saperlo); 0 niente.
-  // Lì dove la traduzione non entra (stile, script, grafici, codice, testo da non tradurre) non c'è testo; le etichette
-  // che lei traduce sì.
   function leggibile(radice, prof) {
     if (!radice || prof > 8) return 1;
     var tutti;
     try { tutti = radice.querySelectorAll('*'); } catch (e) { return 1; }
-    if (testoProprio(radice)) return 2;
+    if (testoDaTradurre(testoProprio(radice))) return 2;
     var esito = 0;
     for (var j = 0; j < tutti.length; j++) {
       var el = tutti[j];
-      var muto = sottoMuto(el);
-      if (muto === 'tag') continue;
-      var tag = String(el.tagName || '').toUpperCase();
-      if (INCORPORATI[tag]) esito = 1;
-      if (muto || nonDaTradurre(el)) continue;
-      if (etichetta(el, tag)) return 2;
-      if (MUTI[tag] || el.namespaceURI !== HTML) continue;
-      if (testoProprio(el)) return 2;
+      var sopra = letturaSopra(el);
+      if (sopra === 'etichette') continue;
+      if (INCORPORATI[String(el.tagName || '').toUpperCase()]) esito = 1;
+      var lettura = letturaTraduzione(el);
+      if (sopra !== 'tutto' || lettura === 'niente') continue;
+      if (etichetteDaTradurre(el)) return 2;
+      if (lettura !== 'tutto') continue;
+      if (testoDaTradurre(testoProprio(el))) return 2;
       var dentro = el.shadowRoot || radici.get(el);
       if (dentro) {
         var d = leggibile(dentro, prof + 1);
