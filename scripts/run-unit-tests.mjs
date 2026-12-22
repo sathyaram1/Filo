@@ -988,6 +988,6 @@ async function main() {
 
 // Solo se invocato come script, non quando importato dai test.
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
-  passaAlNodeDelProgetto(REPO_ROOT);
+  passaAlNodeDelProgetto();
   main();
 }
