@@ -102,6 +102,7 @@ test('sopra un sito, dall\'Aiuto, la riga arriva lo stesso', async ({ app, openT
   const url = testServer.html('<!doctype html><title>sito</title><p>Un sito qualunque.</p>');
   await openTab(url);
   const host = new URL(url).hostname;
+  console.log('PROVA', JSON.stringify(await nelMondoDiFilo(app, host, `chrome.runtime.sendMessage({ type: 'filo_run_action', action: ${JSON.stringify({ type: 'ESEGUI_COMANDO', comando: COMANDO })}, parole: [] })`)));
   await nelMondoDiFilo(app, host, `
     window.__filoSidebarTest.runFiloAction(${JSON.stringify({ type: 'ESEGUI_COMANDO', comando: COMANDO })}).catch(() => {});
     true;`);
