@@ -59,9 +59,47 @@ test('la bozza del sito vince su quella di Filo: la lascia, la toglie accanto al
   assert.deepEqual(R.dopoIlSito('mio', 'del sito'), { esito: 'lascia' });
   assert.deepEqual(R.dopoIlSito('mio testo', 'mio testo\nbozza'), { esito: 'togli', da: 0, a: 10 });
   assert.deepEqual(R.dopoIlSito('mio testo', 'bozza\nmio testo'), { esito: 'togli', da: 5, a: 15 });
-  assert.deepEqual(R.dopoIlSito('mio', 'bozzamio'), { esito: 'togli', da: 5, a: 8 });
+  // Dentro una riga più lunga è la bozza del sito che la continua (il messaggio finito dal telefono): resta intera.
+  assert.deepEqual(R.dopoIlSito('Ciao Marta', 'Ciao Marta, ci vediamo alle otto'), { esito: 'lascia' });
+  assert.deepEqual(R.dopoIlSito('mio', 'bozzamio'), { esito: 'lascia' });
+  assert.deepEqual(R.dopoIlSito('mio', 'mio caro\nmio'), { esito: 'togli', da: 8, a: 12 });
   // Il sito ha aggiunto solo un a capo: niente da ritirare.
   assert.deepEqual(R.dopoIlSito('mio', 'mio\n\n'), { esito: 'resta' });
+});
+
+test('a un editor il nome non basta: quello che aveva sopra si deve ritrovare, magari più su', () => {
+  const sopraAnna = 'allora stasera vieni a cena da noi oppure rimandiamo a domani';
+  const ed = (x) => firma({ tag: 'editor', etichetta: 'Scrivi un messaggio', sola: 'e', ...x });
+  const salvati = [{ firma: ed({ contesto: sopraAnna }), valore: 'arrivo alle otto' }];
+  const qui = (contesto, sopra) => R.abbina(salvati, [{ indice: 0, firma: { ...ed({ contesto }), sopra } }]).length;
+  assert.equal(qui(sopraAnna, ''), 1);
+  // Un'altra conversazione aperta allo stesso indirizzo, con qualche parola in comune.
+  const ufficio = 'buongiorno, il preventivo per la caldaia da noi è pronto, lo mando domani al vostro ufficio';
+  assert.equal(qui(ufficio, ufficio), 0);
+  // La stessa con altri messaggi arrivati nel frattempo.
+  const nuovi = 'porta anche il pane se passi dal forno e poi chiama la zia che ti cerca';
+  assert.equal(qui(nuovi, `ciao ${sopraAnna} 12:31 ${nuovi}`), 1);
+  // Un testo tenuto senza niente sopra vale come prima.
+  assert.equal(R.abbina([{ firma: ed({}), valore: 'x' }], [{ indice: 0, firma: ed({ contesto: nuovi }) }]).length, 1);
+  assert.equal(R.ritrova('due parole', 'solo una parola'), false);
+  assert.equal(R.ritrova('due parole', 'qui ci sono due parole'), true);
+});
+
+test('due editor sono gemelli solo se nome e contesto sono gli stessi, e il contesto si legge per ultimo', () => {
+  const ed = (x) => firma({ tag: 'editor', etichetta: 'Commenta', contesto: 'la torta di mele', ...x });
+  assert.equal(R.gemelli(ed({ ordine: 1 }), ed({ ordine: 4 })), true);
+  assert.equal(R.gemelli(ed({}), ed({ contesto: 'il treno per bologna' })), false);
+  assert.equal(R.gemelli(ed({}), ed({ id: 'altro' })), false);
+  assert.equal(R.gemelli(ed({}), firma({ etichetta: 'Commenta', contesto: 'la torta di mele' })), false);
+  // Un nome lunghissimo si accorcia da tutte e due le parti.
+  assert.equal(R.gemelli(ed({ nome: 'x'.repeat(300) }), ed({ nome: 'x'.repeat(400) })), true);
+  let letti = 0;
+  const pigro = ed({ id: 'uno' });
+  Object.defineProperty(pigro, 'contesto', { get: () => { letti++; return ''; } });
+  assert.equal(R.gemelli(pigro, ed({ id: 'due' })), false);
+  assert.equal(letti, 0);
+  assert.equal(R.stesseParole('Il post 12 · ieri', 'il post, 13 ieri'), true);
+  assert.equal(R.stesseParole('la torta', 'il treno'), false);
 });
 
 test('al ritorno ogni testo va nel suo campo: per id, per nome nell\'ordine della pagina, per etichetta', () => {
