@@ -82,9 +82,7 @@
 
   // Una sola implementazione delle azioni, condivisa da bottoni e menu.
   async function reload() {
-    const r = await chrome.runtime.sendMessage({ type: MSG.DOWNLOADS_LIST });
-    items = (r && r.items) || [];
-    render();
+    applica(await chrome.runtime.sendMessage({ type: MSG.DOWNLOADS_LIST }));
   }
 
   // Il file di uno scaricamento concluso può sparire dopo (spostato, rinominato,
