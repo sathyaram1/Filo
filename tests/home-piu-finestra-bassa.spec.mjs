@@ -110,8 +110,8 @@ test('#2372.2 — nella finestra di un portatile il «+» e tutti i tasti si ved
     expect(await scoperto(page.locator('#altroPiu'))).toBe(true);
     const app_ = page.locator('.dash-altro-griglia.vista .dash-altro-app');
     for (let i = 0; i < await app_.count(); i++) expect(await scoperto(app_.nth(i)), await app_.nth(i).getAttribute('data-id') || '').toBe(true);
-  });
-}
+  }
+});
 
 test('#2786.1 — con la finestra alta il «+» aperto non fa scorrere la colonna', async ({ app }) => {
   const page = await casaBassa(app, 800);
