@@ -1520,7 +1520,7 @@ export function datiOperazione(grezzo) {
 
 /** Il token di filo-lavori per il biglietto (routineGitToken). → { outcome:'ok', token, scadeIl } | { outcome, reason } */
 export async function gitToken(t, opts) {
-  const { status, body } = await call('routineGitToken', { ticket: t, repo: 'server' }, opts);
+  const { status, body } = await callOltreIlLimite('routineGitToken', { ticket: t, repo: 'server' }, opts);
   if (status === 200 && body && body.ok && body.token) return { outcome: 'ok', token: String(body.token), scadeIl: Number(body.scadeIl) || 0 };
   if (status === 404 && !(body && body.reason)) return { outcome: 'fault', reason: 'routineGitToken non è ancora pubblicata sul server' };
   return Object.assign({
