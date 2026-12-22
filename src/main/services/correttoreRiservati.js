@@ -702,7 +702,12 @@ async function lessicoPer(payload, { sbagliate = null, attesaMaxMs = ATTESA_MAX_
   clearTimeout(timer);
   if (!Array.isArray(r) || r.length !== chiedi.length) return null;
   const nota = new Set(chiedi.filter((_, i) => !r[i]));
-  return { descrive: (w) => nota.has(w) && (forme.get(w) || []).some((f) => nota.has(f)), conosce: (w) => nota.has(w) };
+  const ingannevole = (w, f) => /[cg]issim[oa]$/u.test(f) && nota.has(colSuonoDolce(w));
+  return {
+    descrive: (w) => nota.has(w) && (forme.get(w) || []).some((f) => nota.has(f) && !ingannevole(w, f)),
+    conosce: (w) => nota.has(w),
+    aggettivo: (w) => avverbiDa(w).some((f) => nota.has(f)),
+  };
 }
 
 // Le parti di una richiesta del correttore che portano testo: quello del campo, i candidati, la pagina intorno. Il campo
