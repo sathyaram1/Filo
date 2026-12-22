@@ -110,7 +110,10 @@ test('le parti arrivano a `unit` solo come variabili d\'ambiente', () => {
 });
 
 test('argomenti: due sha interi e la cartella', () => {
-  assert.deepEqual(leggiArgomenti(['--root', 'p', '--ramo', A.toUpperCase(), '--main', B]), { root: 'p', ramo: A, main: B, parte: '', unit: 'tutti', unisci: [], errori: [] });
+  assert.deepEqual(leggiArgomenti(['--root', 'p', '--ramo', A.toUpperCase(), '--main', B]), { root: 'p', ramo: A, main: B, parte: '', unit: 'tutti', contenuto: 'spento', unisci: [], errori: [] });
+  for (const [v, atteso] of [['', 'toccati'], ['toccati', 'toccati'], ['tutti', 'tutti'], ['spento', 'spento'], ['$(x)', 'toccati']]) {
+    assert.equal(leggiArgomenti(['--root', 'p', '--ramo', A, '--main', B, '--contenuto', v]).contenuto, atteso, `--contenuto «${v}»`);
+  }
   assert.ok(leggiArgomenti(['--root', 'p', '--ramo', 'main', '--main', B]).errori.length);
   assert.ok(leggiArgomenti(['--ramo', A, '--main', B]).errori.length);
   assert.ok(leggiArgomenti(['--root', 'p', '--ramo', A, '--main', B, '--altro', 'x']).errori.length);
