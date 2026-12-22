@@ -1039,6 +1039,12 @@
       doesNot: 'Non mostra dollari né crediti: solo la percentuale della settimana. Il limite lo tiene OpenRouter: la pagina lo legge, non lo cambia.',
     },
     {
+      id: 'gestione-da-chat', title: 'Le impostazioni di Gestione dalla chat', category: 'credits',
+      desc: 'Chi gestisce Filo, entrato col suo account, chiede a Filo di leggere e di cambiare le impostazioni della pagina Gestione: il limite settimanale e i posti degli utenti (il vecchio tetto elargibile dei crediti non c’è più: vale il limite settimanale), le automazioni, le routine e i loro bilanci, i modelli delle fasi, i giudici, i crediti delle routine, le funzioni in pausa. Prima di scrivere Filo mostra il valore di adesso e quello nuovo e aspetta il sì; per togliere un controllo serve la parola «conferma». Il cambio si annulla, e la pagina Gestione aperta si aggiorna.',
+      invoke: 'Nella chat della home: «porta il limite settimanale a 15 dollari», «quanti posti massimi ci sono?», «annulla».',
+      doesNot: 'Agli altri risponde di no. Modelli predefiniti, modelli dei giudici, chiavi, parole d’ordine, inviti, limiti personali, compiti e domanda di fine sessione si cambiano solo nella pagina Gestione.',
+    },
+    {
       id: 'modalita-leggera', title: 'Modalità leggera vicino al limite', category: 'credits',
       desc: 'Dal 90% del limite della settimana, o quando chi gestisce Filo accende il freno comune, Filo risponde con modelli più economici: quello che chiedi tu (chat, spiega, traduci, riscrivi, aiuto, immagini) passa a Claude Haiku, le funzioni che usano già un modello piccolo ragionano meno, e i lavori che partono da soli (riordino e riassunto delle schede, indicizzazione dell’archivio, generazione della home, titoli delle chat e dei feedback, nomi di Bluetooth e Wi-Fi) restano fermi. Le cose che Filo preparerebbe in anticipo (la spiegazione di una selezione, la descrizione di un’immagine copiata, il correttore mentre scrivi, il titolo dell’Editor) aspettano che le chieda tu, e allora si calcolano. All’ingresso un avviso dice fino a quando; all’azzeramento del lunedì torna tutto come prima da sé. La cronologia mostra il modello che ha risposto davvero. Chi gestisce Filo sceglie in Modelli predefiniti, sotto ogni funzione, il modello della modalità leggera o «Spenta», con la stima del costo accanto.',
       invoke: 'Si accende da sola; lo stato si legge nella pagina Uso di Filo. Il profilo si cambia in Gestione → Modelli predefiniti (riga «Leggera» sotto ogni funzione, tasto destro per il perché della scelta di partenza).',
