@@ -95,9 +95,14 @@ test('le Statistiche a scheda chiusa non si ridisegnano, e alla riapertura conta
   await quieto();
   expect(await page.evaluate(() => window.__ridisegni), 'nessuno le guarda').toBe(0);
   // Subito, prima che la rilettura dell'apertura torni: i conti sono già quelli di adesso.
-  const testo = await page.evaluate(() => { window.__mgTest.setTab('fbstats'); return document.getElementById('mgFsBody').innerText.replace(/\s+/g, ' '); });
-  expect(testo).toContain('7 Feedback ricevuti');
-  await expect(ricevuti()).toContainText('7');
+  const [ridisegni, testo] = await page.evaluate(() => {
+    window.__mgTest.setTab('fbstats');
+    return [document.getElementById('mgFsBody').hidden, document.getElementById('mgFsBody').innerText.replace(/\s+/g, ' ')];
+  });
+  expect(ridisegni).toBe(false);
+  expect(testo).toContain(`${prima + 7} Feedback ricevuti`);
+  await quieto();
+  expect(await conta(), 'e la rilettura dell\'apertura dice lo stesso').toBe(prima + 7);
 });
 
 test('scorrere non cambia le altezze: una riga non ancora disegnata occupa quanto una disegnata', async () => {
