@@ -62,7 +62,7 @@ test('402: la frase dice quale chiave e cosa resta da fare, in chat e nel toast 
   assert.match(both, /anche il limite di questa settimana: si riparte/);
   assert.ok(!/mettere una tua chiave|crediti/.test(both), both);
   // Propria senza credito e senza chiave personale: è il suo conto, niente inviti né crediti di Filo.
-  const noWallet = W.outOfCreditsMessage({ usingOwnKey: true, hasWallet: false });
+  const noWallet = W.tettoRaggiuntoMessage({ usingOwnKey: true, hasWallet: false });
   assert.match(noWallet, /tua chiave OpenRouter non ha più credito/);
   assert.ok(!/invito|crediti|domani|toglila/.test(noWallet), noWallet);
   // Personale al limite (nessuna chiave propria): il limite della settimana, e la strada della chiave propria.
