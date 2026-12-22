@@ -148,7 +148,11 @@
     const a = action && typeof action === 'object' ? action : {};
     const comando = [a.comando, a.command, a.cmd].filter((v) => typeof v === 'string').join('\n');
     const esito = { indirizzi: [], rete: false, illeggibile: false, testi: [] };
-    const metti = (u) => { if (esito.indirizzi.length < MAX_INDIRIZZI_COMANDO && !esito.indirizzi.includes(u)) esito.indirizzi.push(u); };
+    // Oltre il tetto non si giudicano uno per uno: un sito in fondo alla fila non deve passare senza chiedere.
+    const metti = (u) => {
+      if (esito.indirizzi.includes(u)) return;
+      if (esito.indirizzi.length < MAX_INDIRIZZI_COMANDO) esito.indirizzi.push(u); else esito.illeggibile = true;
+    };
     // Ogni schema porta a un altro computer (ftp, ws, git, smb…) salvo quello dei file: si giudica come la sua forma web,
     // con sito, nome utente e percorso, perché le regole degli indirizzi conoscono solo quella (#2293).
     const conSchema = (u) => {
