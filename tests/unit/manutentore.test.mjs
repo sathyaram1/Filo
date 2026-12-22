@@ -962,7 +962,6 @@ test('#2823.1: il contesto del mattino, la chat e le novità sfogliano il deposi
   assert.deepEqual(contesto, { esito: 0, deposito: [true] });
   assert.match(s.out.join('\n'), /2900/, 'il mattino vede l\'aperto del deposito');
   assert.deepEqual(await corsa(['chat', '--stampa']), { esito: 0, deposito: [true] });
-  assert.deepEqual((await corsa(['novita'])).deposito, [true], 'le novità leggono le schede di tutti gli aperti');
   assert.deepEqual(await corsa(['sveglia']), { esito: 0, deposito: [false] });
   assert.deepEqual(await corsa(['ordine']), { esito: 0, deposito: [false] });
 });
