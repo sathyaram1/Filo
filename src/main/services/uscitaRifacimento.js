@@ -48,7 +48,7 @@ async function sessionePerRifare({ ses = null, url = '', paese = null, scope = '
     }
     const nome = nomeSessione(scope, p, prima ? prima.partition : '');
     const nuova = await ProxyTab.instrada(nome, u.resolved, { scope, ...(crea ? { crea } : {}) });
-    if (prima) { try { await copia(ses, nuova); } catch (_) {} }
+    if (prima) await copia(ses, nuova);
     await password(nuova);
     return { ses: nuova, paese: p };
   } catch (_) {
