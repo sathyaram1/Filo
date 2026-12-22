@@ -238,13 +238,14 @@ async function fornitoreFinto(app, { crediti = false, delGioco = 'deepseek-flash
 }
 const chiamate = (app) => app.evaluate(() => globalThis.__scacchi_chiamate || []);
 
-test('senza crediti la sfida ai modelli è spenta col motivo e la via per i Crediti, senza rete pure; l’AI locale resta', async ({ openTab }) => {
+test('senza una chiave la sfida ai modelli è spenta col motivo e la via per Uso di Filo, senza rete pure; l’AI locale resta', async ({ openTab }) => {
   const gioco = await openTab(URL_GIOCO);
   await expect(gioco.locator('#main-menu')).toBeVisible();
   await gioco.click('#llm-challenge-btn');
   const spento = gioco.locator('#llm-menu__spento');
-  await expect(spento).toContainText('servono i crediti di Filo');
-  await expect(spento.locator('a', { hasText: 'Apri i Crediti' })).toHaveAttribute('href', 'filo://credits/credits.html');
+  await expect(spento).toContainText('serve la chiave di Filo o una tua');
+  await expect(spento).not.toContainText(/crediti/i);
+  await expect(spento.locator('a', { hasText: 'Apri Uso di Filo' })).toHaveAttribute('href', 'filo://credits/credits.html');
   // Nessun modello che non potrebbe partire: resta l'AI locale.
   await expect(gioco.locator('#llm-menu [data-model]')).toHaveCount(1);
   await expect(gioco.locator('#llm-menu [data-model="AI"]')).toBeEnabled();
