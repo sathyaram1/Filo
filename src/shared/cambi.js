@@ -401,7 +401,7 @@
     const k = String(chiave || '');
     if (Object.prototype.hasOwnProperty.call(VOCI, k)) {
       const v = VOCI[k];
-      return { ...v, nome: v.nome };
+      return { ...v, nome: v.insieme || v.nome };
     }
     const j = jollyDi(k, VOCI);
     if (j) return { ...j.def, nome: typeof j.def.nome === 'function' ? j.def.nome(j.sotto) : j.def.nome };
