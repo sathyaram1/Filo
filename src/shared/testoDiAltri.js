@@ -14,7 +14,8 @@
 
   // Una casella: `dopoInput` dà il segno nuovo dopo un evento `input`, `ricorda` tiene un testo entrato da fuori per
   // altre strade (un trascinamento interno, un comando rimesso nella barra). Oltre il tetto si scordano i più vecchi.
-  function crea({ tetto = 2000 } = {}) {
+  // `incolla: false` per un segno che l'incolla non mette: la richiesta di un suggerimento della home, che è di un modello.
+  function crea({ tetto = 2000, incolla = true } = {}) {
     const impronte = new Set();
     function ricorda(valore) {
       const s = String(valore || '');
