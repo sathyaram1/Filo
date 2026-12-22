@@ -938,7 +938,7 @@ test('#2823.1: l\'attesa dice chi è entrato in programma con lei', async (t) =>
   assert.match(s.out.join('\n'), /^#10 aspetta #20\.\nEntrati in programma \(1\): #20 \(lo aspetta #10\)\.$/);
 });
 
-test('#2823.1: il contesto del mattino, la chat e le novità sfogliano il deposito; la sveglia e l\'ordine guardano il programma', async (t) => {
+test('#2823.1: il contesto del mattino e la chat sfogliano il deposito; la sveglia e l\'ordine guardano il programma', async (t) => {
   const s = serverFinto(t, {
     schede: schedeDelServer,
     stato: [200, { ok: true, segnali: [], ordine: ['10'], parallelismo: 1, parallelismoEffettivo: 1, freno: 1 }],
