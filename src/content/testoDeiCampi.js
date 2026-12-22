@@ -465,7 +465,7 @@
     if (!r || r.segui === false) { smetti(); return; }
     rimasti = (Array.isArray(r.campi) ? r.campi : []).filter((c) => c && c.firma && typeof c.valore === 'string' && c.valore);
     if (!rimasti.length) return;
-    const parti = () => { rimetti(); if (rimasti.length) aspettaCampi(); };
+    const parti = () => { rimetti(true); if (rimasti.length) aspettaCampi(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', parti, { once: true });
     else parti();
   }
