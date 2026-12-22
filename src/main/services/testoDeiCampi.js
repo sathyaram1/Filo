@@ -221,6 +221,7 @@ async function daContenuto(msg, sender) {
   const fase = msg && msg.fase;
   if (fase === 'leggi') return leggi(sender, settings);
   if (fase === 'ce') return daRimettere(sender, settings);
+  if (fase === 'partito') return partito(sender, settings, msg.pagina, msg.firme);
   if (fase === 'sospeso') {
     const si = !!paginaAmmessa(sender, settings);
     inSospeso(sender, si);
