@@ -916,26 +916,6 @@
     };
   }
 
-  // Una soglia dell'avviso dei crediti (#818): fuori dai limiti è un rifiuto col numero, mai un taglio.
-  function setterSogliaCrediti(k, aiuto, keys, etichetta) {
-    return {
-      scrive: [`avvisoCrediti.${k}`], aiuto, keys, costo: 1,
-      build(v) {
-        const C = global.SN_CONST;
-        if (predefinito(v)) {
-          const d = C.DEFAULT_SETTINGS.avvisoCrediti[k];
-          return { partial: { avvisoCrediti: { [k]: d } }, label: etichetta(d) };
-        }
-        const n = k === 'giorni' ? durataDetta(v, 'g') : parseItalianNumber(String(v == null ? '' : v).replace(/[^0-9.,-]/g, ''));
-        if (n && n.rifiuto) return n;
-        if (!Number.isFinite(n)) return null;
-        const [min, max] = C.AVVISO_CREDITI_LIMITI[k];
-        if (n < min || n > max) return { rifiuto: `${conVirgola(n)} è fuori dai limiti: da ${conVirgola(min)} a ${conVirgola(max)}` };
-        return { partial: { avvisoCrediti: { [k]: n } }, label: etichetta(n) };
-      },
-    };
-  }
-
   // Un tempo della barra laterale in millisecondi ("300", "300 ms", "0,5 secondi"); fuori dai limiti è un
   // rifiuto col numero, mai un taglio. Un numero sotto 10 senza unità sono secondi: nessuno chiede 1 ms.
   // I tempi del correttore (#1446): come quelli della barra, «mezzo secondo» o «800 ms»; fuori dai limiti si rifiuta col numero.
