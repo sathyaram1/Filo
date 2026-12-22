@@ -2996,10 +2996,12 @@
   // I feedback da fondere prima: finché uno non lo è nessuna routine lo prende, e qui sta fra quelli che aspettano.
   // Numeri, esistenza e giri li controlla il main (MSG.FEEDBACK_UPDATE); la regola sta in SN_FB_ATTESE.
   function trovaAtteso(id) {
-    return allFeedbacks.find((f) => f._id === id) || attesiFuori.get(id);
+    return feedbackConId(id) || attesiFuori.get(id);
   }
   function opzSezioni(extra) {
-    return Object.assign({ releasedVersion, fusioni: FUSIONI.fusioni, fusioniLette: FUSIONI.fusioniOk, statoRichiesta: FUSIONI.statoRichiesta, trovaAtteso }, extra);
+    const o = Object.assign({ releasedVersion, fusioni: FUSIONI.fusioni, fusioniLette: FUSIONI.fusioniOk, statoRichiesta: FUSIONI.statoRichiesta, trovaAtteso }, extra);
+    o.memo = memoDelPassaggio(o);
+    return o;
   }
   // Gli aspettati più vecchi della finestra caricata: una lettura, poi la lista si ridisegna con il loro stato.
   function caricaAttesiFuori() {
