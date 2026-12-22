@@ -381,9 +381,12 @@ export async function probe(passphrase, opts) {
  * consegnava al lavoratore una busta vuota e usciva dicendo che era andato
  * tutto bene — un guasto totale travestito da giro riuscito. Se aggiungi campi
  * lato server, aggiungili anche qui.
+ *
+ * Il limite di GitHub si aspetta come alla consegna (#3536): la sessione è già pagata, e il server allunga la finestra
+ * del ritiro fino a dopo la ripartenza.
  */
 export async function work(t, opts) {
-  const { status, body } = await call('routineWork', { ticket: t }, opts);
+  const { status, body } = await callOltreIlLimite('routineWork', { ticket: t }, opts);
   if (status === 200 && body && body.ok && body.role) {
     return {
       ok: true,
