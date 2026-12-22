@@ -958,8 +958,8 @@
       // annidati lasciati da una traduzione interrotta resterebbero irraggiungibili.
       if (!(el.dataset && el.dataset.snTranslated)) {
         // Serve almeno una lettera: numeri, bullet e simboli non si traducono.
-        const txt = ownTextOf(el);
-        if (global.SN_CONST.testoDaTradurre(txt)) {
+        const txt = testoProprio(el);
+        if (testoDaTradurre(txt)) {
           // L'elemento si vede, il suo testo no: la fisarmonica chiusa con la risposta scritta senza riquadro
           // attorno. Si rimanda come ogni altra sezione ripiegata, segnandola perché il menu se ne accorga (#505).
           const proprioNascosto = isOwnTextHidden(el);
