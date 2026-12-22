@@ -213,7 +213,8 @@ test('sotto il titolo dei passi il primo passo arriva intero anche al cancello d
     assert.ok(!P.oscura(`${h}\nNyckel2024`).includes('Nyckel2024'), h);
   }
   for (const h of ['Usa la password:', 'Imposta la password:', 'Ecco la password:', 'Password nuova:']) {
-    assert.ok(!P.oscura(`${h}\n- mela verde`).includes('mela verde'), h);
+    // Due parole senza virgolette sotto l'etichetta non sono la password (#2673.25).
+    assert.ok(!P.oscura(`${h}\n- «mela verde»`).includes('mela verde'), h);
   }
 });
 
