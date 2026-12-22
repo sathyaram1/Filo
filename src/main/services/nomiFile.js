@@ -208,7 +208,8 @@ function jpegDelTiff({ width, height, righePerStriscia, strisce }) {
   let y = 0;
   for (const s of strisce) {
     if (y >= height) break;
-    const img = nativeImage.createFromBuffer(s);
+    // Dal thread tornano come Uint8Array, che nativeImage rifiuta.
+    const img = nativeImage.createFromBuffer(Buffer.from(s.buffer, s.byteOffset, s.byteLength));
     if (img.isEmpty()) return '';
     const { width: w, height: h } = img.getSize();
     const px = img.toBitmap();
