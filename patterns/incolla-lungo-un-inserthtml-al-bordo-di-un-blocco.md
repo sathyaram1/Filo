@@ -21,9 +21,8 @@ al bordo di un blocco con testo 20-70 ms.
 ## Le strade
 
 - **Testo prima della selezione**: la si allunga fino in fondo al blocco dove finisce. L'HTML entra dopo il blocco, la
-  prima riga (un `<p>`, che si unisce a qualunque blocco) si attacca al testo, e quello che seguiva la selezione chiude
-  l'ultima riga.
-- **Testo solo dopo**: l'HTML entra prima del blocco, e l'ultima riga, un `<p>`, si unisce al testo che resta.
+  prima riga si attacca al testo, e quello che seguiva la selezione chiude l'ultima riga.
+- **Testo solo dopo, nello stesso blocco**: l'HTML entra prima del blocco, e l'ultima riga si unisce al testo che resta.
 - **Voce di elenco**: la selezione prende la voce da capo fino in fondo al blocco dove finisce, e il frammento sono le
   sole `<li>`, senza `<ul>`/`<ol>` intorno. Un elenco intero passa da `InsertAsListItems`, che con altre voci dopo il
   punto d'arrivo paga al quadrato (4.000 righe: 5 s; le sole voci 0,1 s).
