@@ -54,18 +54,17 @@
       if (!m || m.role !== 'user' || m.daModello) continue;
       const quante = Math.max(0, Math.floor(Number(m.images) || 0));
       const urls = quante && typeof fotoDi === 'function' ? (fotoDi(m) || []) : [];
+      const numeri = [];
       for (let i = 0; i < quante; i++) {
         n += 1;
         const u = urls[i];
-        if (typeof u === 'string' && /^data:image\//i.test(u)) immagini.push({ numero: n, dataUrl: u });
+        if (typeof u === 'string' && /^data:image\//i.test(u)) { immagini.push({ numero: n, dataUrl: u }); numeri.push(n); }
       }
-      for (const riga of String(m.text == null ? '' : m.text).split('\n')) {
-        const r = /^File: (.+)$/.exec(riga.trim());
-        const p = r ? r[1].trim() : '';
-        if (p && !file.includes(p)) file.push(p);
-      }
+      const letto = coda().separaFile(m.text, numeri.length);
+      for (const p of letto.foto) foto.push({ percorso: p, numeri });
+      for (const p of [...letto.file, ...letto.foto]) if (!file.includes(p)) file.push(p);
     }
-    return { immagini, file };
+    return { immagini, file, foto };
   }
 
   // Le voci da allegare: solo quelle che esistono nella conversazione. Le altre finiscono in `scartati`, mai inventate.
