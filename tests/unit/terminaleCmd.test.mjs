@@ -326,6 +326,18 @@ test('#2986 — la sezione del computer dice shell vera e regole solo a terminal
   for (const shell of ['cmd', 'sh']) assert.ok(C.regoleInBreve(shell).includes('più righe'), shell);
 });
 
+// Le regole si tengono pronte fra un messaggio e l'altro: un elenco di pacchetti nuovo le fa rifare.
+test('le regole del livello seguono l\'elenco dei pacchetti noti', () => {
+  const C = globalThis.SN_CMD_CLASSIFY;
+  const prima = C.regoleInBreve('sh');
+  assert.ok(prima.includes('pacchetti poco usati'));
+  try {
+    C.usaPacchettiNoti({ npm: ['reqeusts'] });
+    assert.ok(!C.regoleInBreve('sh').includes('pacchetti poco usati'));
+  } finally { C.usaPacchettiNoti(null); }
+  assert.equal(C.regoleInBreve('sh'), prima);
+});
+
 test('il terminale dove scrive l\'utente resta il cmd di sempre: un programma della cartella parte per nome', SOLO_FUORI, async () => {
   const qui = join(TMP, 'cartella-utente');
   mkdirSync(qui, { recursive: true });

@@ -428,8 +428,14 @@
     ['pacchetti poco usati', ['npm install reqeusts']],
     ['codice scaricato o appena clonato', ['npm install tizio/progetto']],
   ];
+  // Il prompt le vuole a ogni messaggio e cambiano solo con la shell e coi pacchetti noti: rifarle fermava il main 70-95 ms.
+  const regoleScritte = new Map();
   function regoleInBreve(shell) {
     const s = shell === 'powershell' || shell === 'cmd' ? shell : 'sh';
+    if (!regoleScritte.has(s)) regoleScritte.set(s, scriviRegole(s));
+    return regoleScritte.get(s);
+  }
+  function scriviRegole(s) {
     const win = s !== 'sh';
     // Una cartella personale qualsiasi: gli esempi si misurano lì dentro.
     const casa = win ? ['C:', 'u'].join('\\') : '/home/u';
@@ -471,7 +477,7 @@
     classify, classifyDetail: (cmd, ctx) => {
       const d = classifyDetail(cmd, ctx);
       return { level: d.level, motivo: d.motivo, ...(d.pezzo && d.motivo === MOTIVI.programma ? { pezzo: d.pezzo } : {}) };
-    }, costoDettaglio, usaPacchettiNoti: P.usaPacchettiNoti, fuoriPerimetro, pulisciPercorso, diRete, privato, aperteDentro, programOf, subcommandOf, comeCmd,
+    }, costoDettaglio, usaPacchettiNoti: (remoto) => { regoleScritte.clear(); P.usaPacchettiNoti(remoto); }, fuoriPerimetro, pulisciPercorso, diRete, privato, aperteDentro, programOf, subcommandOf, comeCmd,
     uscitaDi: P.uscitaDi,
     // Il confine della cartella dati di Filo (#810.14): il comando, o il percorso pulito come lo legge il disco.
     toccaDatiFilo: P.toccaDatiFilo,

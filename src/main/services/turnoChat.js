@@ -288,6 +288,9 @@ async function terminaleDelPrompt(settings) {
   return { shell, regole: C && C.regoleInBreve ? C.regoleInBreve(shell) : '' };
 }
 
+// Quello che il primo messaggio aspetterebbe e che non dipende dal messaggio, fatto mentre la mano scrive.
+function scalda() { return getEffectiveSettings().then(terminaleDelPrompt).catch(() => null); }
+
 // La conferma che il client disegna e la voce d'archivio salva: una forma sola per i tre cammini che sospendono.
 function confermaDaEsito(res) {
   return {
@@ -1721,4 +1724,5 @@ module.exports = {
   seguitoFiloChat,
   finestreDeiModelli,
   handleFiloChat,
+  scalda,
 };

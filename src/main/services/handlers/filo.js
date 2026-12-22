@@ -289,6 +289,7 @@ module.exports = function register(on, ctx) {
     // Una volta anche dopo una pausa lunga: il turno lo chiederebbe comunque, e lo aspetterebbe (#1097.1).
     if (msg && msg.perChat === true) {
       Sistema.perLaChat(msg, davanti);
+      require('../turnoChat').scalda();
       return { ok: true, stato: Sistema.stato() };
     }
     Sistema.richiedi({ davanti, chi: sender && sender.wc, segue });
