@@ -252,8 +252,6 @@ module.exports = function register(on, ctx) {
       // I riquadri AI e l'Editor (#1465): la voce si costruisce dai soli campi degli elenchi, il resto del messaggio si perde.
       case 'riquadro': ok = contatori.riquadro(C.voceRiquadro(testo(m.cosa), m)); break;
       case 'reazione': ok = contatori.reazione(testo(m.voce)); break;
-      // L'unico rimedio dei crediti che resta nella pagina (#1472): apre il campo della chiave, il main non lo vede.
-      case 'rimedio-crediti': ok = testo(m.id) === 'chiave' && MisureServizio.misura('avviso', 'rimedio', 'chiave'); break;
       case 'copia': ok = contatori.copia(testo(m.ruolo)); break;
       case 'ricerca-web-tetto': ok = contatori.attivita('ricercaWeb', { da: 'aiuto', alTetto: true }); break;
       case 'suggerimento': ok = contatori.attivita('suggerimenti', { tipo: testo(m.tipo), posizione: numero(m.posizione), etaMs: numero(m.etaMs) }); break;
