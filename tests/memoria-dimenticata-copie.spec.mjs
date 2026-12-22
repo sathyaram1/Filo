@@ -94,6 +94,25 @@ const copie = (app, testo) => app.evaluate(async (_e, t) => {
   };
 }, testo);
 
+// Da qui in poi le richieste della chat si tengono: `scriviEAscolta` manda un messaggio e ritorna quello che il modello riceve.
+async function ascolta(app) {
+  await app.evaluate(() => {
+    globalThis.__visti = [];
+    const P = globalThis.SN_PROVIDERS;
+    const vero = P.streamCompleteWithFallback;
+    P.streamCompleteWithFallback = (o) => { globalThis.__visti.push(JSON.stringify(o.messages)); return vero(o); };
+  });
+}
+async function scriviEAscolta(app, page, testo, risposta) {
+  await app.evaluate(() => { globalThis.__visti = []; });
+  await page.locator('#input').fill(testo);
+  await page.locator('#sendBtn').click();
+  const visti = () => app.evaluate(() => globalThis.__visti.join('\n'));
+  await expect.poll(visti, { timeout: 30_000 }).toContain(testo);
+  await expect(page.locator('.dash-bubble-filo', { hasText: risposta }).last()).toBeVisible({ timeout: 15_000 });
+  return visti();
+}
+
 test.beforeEach(async ({ app }) => { await app.evaluate((_e, d) => { globalThis.__detto = d; }, DETTO); });
 
 test('«dimentica per sempre che sono vegetariano»: la riga se ne va da Cronologia AI e cache, la chat tiene il messaggio', async ({ app, shell }) => {
