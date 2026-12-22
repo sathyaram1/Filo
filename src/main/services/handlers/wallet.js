@@ -498,13 +498,9 @@ module.exports = function register(on, ctx) {
     const idToken = await auth.getIdToken();
     if (!idToken) throw new Error('Sessione scaduta: rifai l’accesso.');
     const knobs = await Defaults.setCreditsKnobs((msg && msg.patch) || {}, idToken);
-    vistaLetta = null;
     return { knobs, applicate: await applicaManopole() };
   }));
-  on(MSG.WALLET_OWNER_APPLICA_MANOPOLE, ownerOnly(async () => {
-    vistaLetta = null;
-    return { applicate: await applicaManopole() };
-  }));
+  on(MSG.WALLET_OWNER_APPLICA_MANOPOLE, ownerOnly(async () => ({ applicate: await applicaManopole() })));
 
   // ── Chiave propria dalla pagina dell'uso (#629) ───────────────────────────
   // Spesa e residuo che OpenRouter dichiara per la chiave scritta dall'utente.
