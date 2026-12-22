@@ -2333,6 +2333,7 @@
     $('riassuntoSchede').addEventListener('change', persist);
     $('pagineAlModello').addEventListener('change', persist);
     $('terminalEnabled').addEventListener('change', persist);
+    $('terminalSpiega').addEventListener('change', persist);
     $('schermoGuarda').addEventListener('change', persist);
     $('schermoFotoAssistente').addEventListener('change', persist);
     $('nomiSensatiScaricamenti').addEventListener('change', persist);
