@@ -79,7 +79,9 @@
     if (!F || !deck) return;
     let messaggi = [];
     if (c.op === 'append') {
-      messaggi = Chat.cleanChat(c.messages).filter((m) => m.who === 'user' && m.text).map((m) => ({ role: 'user', text: m.text }));
+      const primo = lista.length - Chat.cleanChat(c.messages).length;
+      messaggi = lista.filter((m, i) => i >= primo && m.who === 'user' && m.text && !Chat.eSeguito(lista, i))
+        .map((m) => ({ role: 'user', text: m.text }));
     } else if (c.op === 'fill') {
       const t = testoRisposta(c.message);
       if (t) messaggi = [{ role: 'filo', text: t }];
