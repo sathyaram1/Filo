@@ -80,7 +80,7 @@ test('l’intervista rifatta non ha davanti né le altre chat né le cose succes
   await scrivi(ONB, 'filo', 'Piacere Luca.', 18);
   await scrivi('altra', 'user', 'quanti vani ha un trilocale?', 17);
   await azione(f, 16, 'altra', 'cerca vani catasto');
-  await pagina(f, 15, 'Orario dei treni');
+  await pagina(f, 15, 'treni.example');
   await scrivi(ONB, 'user', 'dammi del tu', 14);
   const due = await componi(ONB, 'dammi del tu', true);
   assert.deepEqual(due.visti.map((m) => m.text), ['Ciao, sono Filo.', 'mi chiamo luca, uso il pc per lavoro', 'Piacere Luca.']);
