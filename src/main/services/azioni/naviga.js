@@ -290,6 +290,12 @@ async function schedaDaSalvare(action, { sender, schedeViste, mostrata = null })
   return { errore: `nessuna pagina web da salvare: ${perche === 'interna' ? 'le schermate di Filo non si salvano per dopo' : 'per dopo si salvano solo le pagine web'}` };
 }
 
+// L'àncora di solito è un punto della stessa pagina; nelle app che ci scrivono la vista («#/decks/2») è un'altra pagina.
+function stessaVista(a, b) {
+  const vista = (u) => (/#(!?\/.*)$/.exec(String(u || '')) || [])[1] || '';
+  return vista(a) === vista(b);
+}
+
 // #426 — un file chiesto in chat scende come da un clic sul suo link: dalla scheda dello stesso sito, se c'è (porta i
 // suoi accessi, come il clic dell'utente lì), se no dalla pagina della chat. L'indirizzo l'ha già giudicato handlers.js.
 async function azioneScaricaFile(action, { sender }) {
