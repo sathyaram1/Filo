@@ -217,6 +217,7 @@ function aPezzi(e) {
 const DOVE_IGNOTO = 'Si rimette a mano nelle impostazioni di Filo, dove sta la voce.';
 async function annulloAllenta(e) {
   try {
+    if (e.tipo === 'gestione') return require('./gestioneDaChat').annulloAllenta(e);
     const P = globalThis.SN_PREF;
     if (!P || typeof P.doveSeAllenta !== 'function') return { allenta: true, dove: DOVE_IGNOTO };
     const correnti = await globalThis.SN_STORAGE.getSettings();
