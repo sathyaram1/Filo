@@ -563,7 +563,15 @@ test('una scheda rimasta dietro non precarica i suoi link a schermo, e li precar
     await openTab(`${sito.origin}/p/davanti`);
     const prima = sito.precarichi().length;
     const chiestiPrima = await giudiziChiesti(app);
-    await new Promise((r) => setTimeout(r, 8000));
+    // Una scheda dietro non richiede a intervalli: con molte schede aperte Filo non riposava mai.
+    await app.evaluate(({ BrowserWindow }) => {
+      globalThis.__statiChiesti = 0;
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      const vera = tm.precaricoDaAvvisare.bind(tm);
+      tm.precaricoDaAvvisare = (wc) => { globalThis.__statiChiesti += 1; vera(wc); };
+    });
+    await new Promise((r) => setTimeout(r, 12000));
+    expect(await app.evaluate(() => globalThis.__statiChiesti)).toBeLessThanOrEqual(1);
     expect(sito.precarichi().length).toBe(prima);
     // Dietro non si spende nemmeno il giudizio.
     expect(await giudiziChiesti(app)).toBe(chiestiPrima);

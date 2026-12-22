@@ -1038,6 +1038,7 @@
     // (interruttore, scaricamenti in corso, spina staccata) e quali link a schermo fanno un'azione. Il giudizio spende:
     // il main lo nega in incognito, sulle pagine che i livelli di privacy tengono a casa e oltre il tetto per scheda.
     PRECARICO_STATO: 'precarico_stato',             // {} → { ok, visibili, giudizio, motivo }
+    PRECARICO_DAVANTI: 'precarico_davanti',         // broadcast alla scheda che da dietro ha chiesto, quando torna davanti
     PRECARICO_GIUDICA: 'precarico_giudica',         // { links: [{ url, testo }] } → { ok, giudizi: ['pagina'|'azione'|null], motivo }
 
     // === Pubblicità dei video da saltare (#737, src/content/adSkip.js) ===

@@ -66,11 +66,21 @@ class CorniceSchede {
       const wc = t.view?.webContents;
       // Una home che torna in vista (scheda o finestra) rivede subito batteria e rete (#873).
       if (ora) { try { globalThis.SN_SISTEMA_MAIN?.schedaDavanti?.(wc); } catch (_) {} }
+      if (ora && t._precaricoAspetta) {
+        t._precaricoAspetta = false;
+        try { spingiAllaScheda(wc, { type: 'precarico_davanti' }, { inVista: true }); } catch (_) {}
+      }
       try {
         if (!wc || wc.isDestroyed?.() || !String(wc.getURL() || '').startsWith('filo://')) continue;
         wc.send('filo:broadcast', { type: 'tab_in_vista', inVista: ora });
       } catch (_) {}
     }
+  }
+
+  // La scheda di `wc` ha chiesto da dietro se può precaricare i suoi link: lo richiede quando torna davanti.
+  precaricoDaAvvisare(wc) {
+    const t = this.tabs.find((x) => x.view && x.view.webContents === wc);
+    if (t) t._precaricoAspetta = true;
   }
 
   // Le impostazioni nuove valgono anche per le schede GIÀ aperte.

@@ -364,7 +364,8 @@
     if (contati >= LIMITI.TETTO_VISIBILI) return;
     if (R.reteARisparmio(navigator.connection)) return;
     if (r.visibili !== true) {
-      if (r && r.motivo !== 'spento' && r.motivo !== 'incognito') pianifica(LIMITI.RIPROVA_PERMESSO_MS);
+      // Da dietro non si richiede: con venti schede erano quattro risvegli al secondo a vuoto. L'avviso arriva dal main.
+      if (r.motivo !== 'spento' && r.motivo !== 'incognito' && r.motivo !== 'dietro') pianifica(LIMITI.RIPROVA_PERMESSO_MS);
       return;
     }
     const c = R.prossimo(candidatiAschermo(), fatti);
@@ -396,6 +397,7 @@
     global.addEventListener('scroll', riprendi, { passive: true });
     global.addEventListener('resize', riprendi, { passive: true });
     document.addEventListener('visibilitychange', riprendi);
+    try { chrome.runtime.onMessage.addListener((msg) => { if (msg && msg.type === MSG.PRECARICO_DAVANTI) riprendi(); }); } catch (_) {}
     try { navigator.connection && navigator.connection.addEventListener('change', riprendi); } catch (_) {}
     // Indietro e avanti ridanno la pagina com'era: il clic l'aveva fermata.
     global.addEventListener('pageshow', (e) => { if (e.persisted) { fermo = false; riprendi(); } });

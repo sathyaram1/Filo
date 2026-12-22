@@ -27,6 +27,7 @@ module.exports = function register(on, ctx) {
     try {
       const davanti = tm && Array.isArray(tm.tabs) ? tm.tabs.find((t) => t && t.id === tm.activeId) : null;
       dietro = !!(sender && sender.wc) && (!davanti || !davanti.view || davanti.view.webContents !== sender.wc || win.isMinimized());
+      if (dietro) tm.precaricoDaAvvisare?.(sender.wc);
     } catch (_) {}
     return { incognito: !!(tm && tm.incognito), dietro };
   }

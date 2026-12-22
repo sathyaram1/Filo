@@ -188,6 +188,8 @@ const SPINTE_WEB = Object.freeze(new Set([
   'icon_layout_changed',
   // «Rileggi la voce Invia attacco» (#991): nessun dato, la risposta la chiede il content script.
   'redteam_verificato_changed',
+  // «Sei tornata davanti»: nessun dato (src/content/precarico.js).
+  'precarico_davanti',
 ]));
 
 // Quelli che si mostrano una volta sola, nella pagina in vista: a un sito vanno
