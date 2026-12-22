@@ -10,6 +10,8 @@ const { senzaCopia, fetta } = require('./copiaRighe');
 
 // Oltre queste buste da aprire si va nel thread: sotto, il main le apre in meno di un decimo di secondo.
 const SOGLIA_THREAD = 150;
+const THREAD_MAX = 4;
+const BUSTE_PER_THREAD = 1000;
 // Ogni quante buste il thread dice a che punto è.
 const PASSO = 200;
 
