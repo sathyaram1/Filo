@@ -270,8 +270,28 @@ async function riapriUltima(tm) {
   return { executed: true, kept: true, output: { riaperta: true, ultima: true, titolo: (await nomeDellaScheda())(tab), url: tab.url || '', ...insieme } };
 }
 
-// «Salvala per dopo» (#2371): la stessa strada di Alt+S, sulla scheda col numero o su quella web davanti.
-async function azioneSalvaPerDopo(action, { sender, schedeViste }) {
+// La scheda che «salva per dopo» salva e chiude, scelta una volta sola (#2371.1): quella col numero, o la web davanti;
+// `mostrata` è quella che il popup ha nominato. { tab } o { errore }.
+async function schedaDaSalvare(action, { sender, schedeViste, mostrata = null }) {
+  const tm = winOf(sender)?._filoTabs;
+  if (!tm) return { errore: 'nessuna finestra con schede' };
+  let tab = null;
+  if (mostrata != null) {
+    tab = tm.tabs.find((t) => t.id === mostrata);
+    if (!tab) return { errore: 'la scheda da salvare intanto è stata chiusa' };
+  } else if (action.scheda != null) {
+    const b = await schedaPerNumero(tm, action, schedeViste);
+    if (!b || b.errore) return { errore: (b && b.errore) || 'numero di scheda non valido' };
+    tab = b.tab;
+  } else tab = targetWebTab(sender).tab;
+  const perche = tab ? require('../../shortcuts').nonSalvabile(tab) : 'interna';
+  if (!perche) return { tab };
+  if (schedaDiFile(tab)) return { errore: 'è un file del computer: «salva per dopo» vale per le pagine web, il file resta dov\'è' };
+  return { errore: `nessuna pagina web da salvare: ${perche === 'interna' ? 'le schermate di Filo non si salvano per dopo' : 'per dopo si salvano solo le pagine web'}` };
+}
+
+// «Salvala per dopo» (#2371): la stessa strada di Alt+S, sulla scheda scelta da preparaSalvaPerDopo.
+async function azioneSalvaPerDopo(action, { sender }) {
   // Un link scritto in chat (#845.1): come «Salva link per dopo» del menu del link, senza chiudere niente. L'indirizzo
   // l'ha già completato preparaSalvaPerDopo, e giudicato la porta delle uscite.
   const url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
