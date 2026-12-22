@@ -278,8 +278,8 @@ I feedback non sono l'unica cosa che arriva al server. Ci sono anche:
   funzione `bachecaRiapri`);
 - se partecipi al **red team**, i tuoi tentativi
   (`src/main/services/handlers/redteam.js`);
-- se accedi con Google, **email e nome** dell'account e quanto usi ogni
-  funzione (`src/main/services/handlers/credits.js`);
+- se accedi con Google, **email e nome** dell'account, che restano nel
+  servizio di accesso di Firebase (`src/main/auth/google-auth.js`);
 - quando usi l'Aiuto, il **nome del sito** di cui chiede i percorsi (§8,
   `src/shared/paths.js`).
 
