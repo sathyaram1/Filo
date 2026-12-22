@@ -1268,7 +1268,17 @@ module.exports = function register(on, ctx) {
         try { if (wc && !wc.isDestroyed()) wc.send('filo:broadcast', { type: MSG.FEEDBACK_LISTA_AVANZAMENTO, fatte, di }); } catch (_) {}
       };
       const chiare = await listaInChiaro(rows, { campi: fields, complete, progresso });
-      return { ok: true, rows: await mergeCardFields(chiare, { campi: fields }), complete, readTime };
+      const unite = await mergeCardFields(chiare, { campi: fields });
+      // Leggere (#3413): il resto lo ridà `interi`. Senza la riga in mano non ci sarebbe da dove, e resta intera.
+      const inMano = new Set(listaInMano.righe(unite.map((r) => r._id)).map((r) => r._id));
+      const leggere = unite.map((r) => (inMano.has(r._id) ? globalThis.SN_RIGHE_RIDOTTE.riduci(r) : r));
+      return { ok: true, rows: leggere, complete, readTime };
+    }
+    // Il testo e il giudizio interi delle righe leggere, dalla copia in mano: niente letture (#3413).
+    if (op === 'interi' || op === 'cerca') {
+      const intere = await inChiaro(listaInMano.righe(msg.ids), { ricorda: false });
+      if (op === 'cerca') return { ok: true, testi: globalThis.SN_MANAGE_SEARCH.nelTesto(intere, msg.query) };
+      return { ok: true, rows: intere.map(({ _id, _updateTime, text, pipeline }) => ({ _id, _updateTime, text, pipeline })) };
     }
     if (op !== 'list' && op !== 'versions') return { ok: false, error: `lettura non prevista: ${op}` };
 
