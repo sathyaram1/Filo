@@ -237,8 +237,13 @@
         pagina.LIVELLI.renderLivelliRow(fb);
         ridisegnaPannelloAperto();
       }
-      if (pagina.dataLoaded) ridisegnaListaAlSuoPosto();
+      // Ogni apertura di Ricevuti, Automazioni e Log rilegge gli elenchi: di solito sono quelli di prima (#3413).
+      const impronta = JSON.stringify([fusioni, fusioniOk]);
+      if (impronta === improntaInLista) return;
+      improntaInLista = impronta;
+      if (pagina.dataLoaded) ridisegnaListaPresto();
     }
+    let improntaInLista = '';
 
     // Il pannello aperto su un livello si riempie di nuovo: se era il quadrato,
     // dentro c'è una richiesta che potrebbe non esistere più, o che sta fondendo.
