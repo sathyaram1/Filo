@@ -108,7 +108,7 @@
       if (alt && alt.key && !(await ammessoDallaPolitica(model, providerRouting))) {
         try { await K.noteOwnKeyRefusal({ status: res.status, detail, served: false }); } catch (_) {}
         contaRipiego(res.status, 'non_ammesso');
-        throw erroreCrediti(model, { chiaveRifiutata: res.status });
+        throw erroreFuoriPolitica(model, { chiaveRifiutata: res.status });
       }
       if (alt && alt.key && typeof ripiegoAmmesso === 'function') {
         let ammesso = false;
