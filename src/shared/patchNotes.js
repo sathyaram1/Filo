@@ -12,6 +12,7 @@
       version: '0.3.35', date: '2026-12-22',
       fixes: [
         { testo: 'Il blocco delle pubblicità di YouTube ne ferma di più: una delle sue regole non partiva. E se una pubblicità arriva lo stesso e non ha «Salta», passa in un paio di secondi e senza audio.', segnalazione: 2537 },
+        { testo: 'Su Mac «Copia l\'indirizzo» e «Copia link» copiano l\'indirizzo negli appunti, come su Windows e Linux. Il riquadro di condivisione del sistema si apre solo da Condividi.', segnalazione: 3069 },
       ],
     },
     {
