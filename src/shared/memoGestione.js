@@ -74,7 +74,7 @@
     return ordinaPer(lista, quandoCreato, (a, b) => b - a);
   }
 
-  const api = { creaMemo, daMemo, chiaveRichiesta, richiesteCon, ordinaPer, quandoCreato, piuRecentiPrima };
+  const api = { creaMemo, vale, daMemo, chiaveRichiesta, richiesteCon, ordinaPer, quandoCreato, piuRecentiPrima };
   global.SN_MEMO_GESTIONE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
