@@ -2597,7 +2597,8 @@
       // copia vecchia, e rimetterli sopra il documento appena arrivato
       // cancellerebbe proprio il turno nuovo che si stava aspettando.
       for (const campo of (FB.CAMPI_DETTAGLIO || [])) delete resto[campo];
-      if (resto._ridotta) for (const campo of ['text', 'pipeline', '_ridotta']) delete resto[campo];
+      // Un documento rimasto cifrato non è il testo intero: la riga leggera resta, e il suo intero lo dà il main.
+      if (resto._ridotta && decifrato) for (const campo of ['text', 'pipeline', '_ridotta']) delete resto[campo];
       allFeedbacks[i] = { ...pieno, ...resto };
       nuovoPassaggio();
       reindexByClient();
