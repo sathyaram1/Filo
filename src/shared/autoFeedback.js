@@ -199,7 +199,7 @@
   function chiedeAzione(text) {
     const norm = normalizzaDomanda(text);
     if (RICHIESTA_CORTESE_RE.test(norm) || RICHIESTA_CHE_RE.test(norm)) return true;
-    return frasiDi(norm.replace(CORTESIA_RE, ' ')).some((f) => COMANDO_RE.test(f));
+    return frasiDi(senzaCortesia(norm)).some((f) => COMANDO_RE.test(f));
   }
 
   // Chi dice che una cosa non gli va vuole che si sistemi: vale una richiesta, salvo che chieda un parere.
