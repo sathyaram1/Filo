@@ -878,7 +878,7 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
       if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) return false;
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details, requestingOrigin)) return false;
       const origine = chi.origine;
-      if (!origine) return false;
+      if (!origine) return senzaOriginePassa(permission);
       // Col sì qui Chromium mette nell'elenco dei dispositivi i nomi veri di microfoni, fotocamere e uscite audio, uguali in
       // ogni sito (#1524): come in Chrome solo dopo un sì vero a quella parte. permissions.query arriva senza securityOrigin.
       if (permission === 'media' && d.securityOrigin) {
