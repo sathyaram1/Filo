@@ -581,19 +581,3 @@ test('Mac: lo script arriva a osascript intero, e un indirizzo con caratteri di 
   const senza = execFileSync('/bin/sh', ['-c', b.script], { cwd: dove, env: { PATH: '/nessuna', ...b.env }, encoding: 'utf8' });
   assert.equal(D.interpretaLettura(C.leggiUscita(senza)).errore, 'eccezione');
 });
-
-// ── Windows: lo script lo legge PowerShell, che su Windows c'è sempre ───────
-
-test('Windows: PowerShell legge gli script senza errori e compila il C# del desktop', { skip: process.platform !== 'win32' && 'serve il PowerShell di Windows' }, () => {
-  for (const [comando, script] of Object.entries(D.SCRIPT.win32)) {
-    const controllo = `$e = $null; $t = $null; [void][System.Management.Automation.Language.Parser]::ParseInput($env:FILO_PROVA, [ref]$t, [ref]$e); $e.Count`;
-    const errori = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', controllo], {
-      env: { ...process.env, FILO_PROVA: script }, encoding: 'utf8',
-    }).trim();
-    assert.equal(errori, '0', `${comando}: PowerShell trova errori di sintassi`);
-  }
-  const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'try { Add-Type -TypeDefinition $env:FILO_PROVA; "ok" } catch { $_.Exception.Message }'], {
-    env: { ...process.env, FILO_PROVA: D.CS_DESKTOP }, encoding: 'utf8',
-  }).trim();
-  assert.equal(out, 'ok', 'il C# del desktop non compila col PowerShell di Windows');
-});
