@@ -764,8 +764,9 @@ export function codaText({ findings, derived, external, budgets, branch, instruc
     fmt(findings),
     ...(conDomanda ? [
       'I rilievi col «?» qui sopra chiedono una decisione dell\'owner che non ferma il lavoro: applica l\'opzione che il',
-      'verificatore consiglia nel testo del rilievo. La domanda finisce nel report per l\'owner, come feedback a parte:',
-      'se sceglie diversamente, sarà quel feedback a cambiare il codice già fuso.',
+      'verificatore consiglia. La domanda arriva all\'owner quando il lavoro è fuso: se sceglie diversamente, la sua scelta',
+      'diventa un feedback che riparte da lì.',
+      ...[scelteText(findings)].filter(Boolean),
     ] : []),
     'Rilievi messi da parte (fuori da questo giro: finiscono nel report per l\'owner):',
     derivatiText(daParte),
