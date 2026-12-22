@@ -1041,14 +1041,10 @@
     if (m.error) return `<div class="dk-msg dk-msg-bot" data-msg-i="${m._i}">${attesaHtml(m)}<div class="dk-msg-error">Non ha funzionato: ${esc(m.error)}</div>${via}${retry}</div>`;
     const parts = [attesaHtml(m)];
     // Risposta fermata a metà: la riga lo dice da nota, non da risposta, e l'ultima bolla offre «Continua».
-    const CE = window.SN_CHAT_ERRORS;
-    const righe = String(m.reply || '').split('\n');
-    // Anche da sola: il tetto finito nel ragionamento prima di una parola lascia solo la nota, e «Continua» (#1302).
-    const interrotta = !!CE?.eFraseInterrotta?.(righe[righe.length - 1]);
-    const testo = interrotta ? righe.slice(0, -1).join('\n') : m.reply;
+    const { testo, nota } = Chat.rispostaDivisa(m.reply);
     if (testo) parts.push(rispostaHtml(testo));
-    if (interrotta) {
-      parts.push(`<div class="dk-msg-pending">${esc(righe[righe.length - 1])}</div>`);
+    if (nota) {
+      parts.push(`<div class="dk-msg-pending">${esc(nota)}</div>`);
       if (isLast) parts.push('<button class="dk-retry" data-continua="1" title="Continua la risposta da dove si è interrotta">Continua</button>');
     }
     // Sopra la lista: con decine di righe, sotto non lo vedrebbe nessuno.
