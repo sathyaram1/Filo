@@ -387,6 +387,7 @@ class ConfermeSopraPagina {
     wc.on('ipc-message', (_e, canale, dati) => {
       if (canale === 'conferma:esito') this._esito(dati);
       else if (canale === 'conferma:tasto') this._tasto(dati);
+      else if (canale === 'conferma:spiega') this._spiega(dati);
     });
     wc.once('did-finish-load', () => { this.pronta = true; this.posa(); });
     // Una vista morta non risponde più: le domande aperte valgono un Annulla, la prossima ne fa nascere un'altra.
