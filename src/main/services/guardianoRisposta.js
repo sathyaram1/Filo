@@ -162,7 +162,7 @@ async function sulMessaggioDellaHome({ messaggio = '', suggerimenti = [] } = {})
   const v = (await controlloFisso(tutto)) || await Uscita.sulTesto(tutto, { stato, scrittori: [globalThis.SN_CONST.ACTIONS.FILO_DASHBOARD] });
   if (v.passa === true || (v.passa === null && v.causa !== 'muto')) return { passa: true };
   await Uscita.ferma({ dove: 'home', motivo: v.passa === null ? G().MOTIVO_ATTESA : v.motivo, testo: tutto });
-  return { passa: false, messaggio: v.passa === null ? '' : `Ho fermato un messaggio che stavo per scriverti: ${v.motivo}. Lo trovi in Sicurezza, sotto «Fermati dal secondo controllo».` };
+  return { passa: false, pagina: Uscita.PAGINA_FERMATI, messaggio: v.passa === null ? '' : `Ho fermato un messaggio che stavo per scriverti: ${v.motivo}. Lo trovi in Sicurezza, sotto «Fermati dal secondo controllo».` };
 }
 
 module.exports = {
