@@ -238,7 +238,8 @@ const COMANDI = {
   async 'prova-telefono'(qui, versioni, args) {
     const adb = join(qui.sdk, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
     if (!existsSync(adb)) throw new Fermo(`Manca adb in ${qui.sdk}. Prima lancia: npm run android:prepara`);
-    const no = senzaTelefono(leggiTelefoni((await lancia(adb, ['devices'])).uscita));
+    // adb lascia acceso un server suo: nato nella cartella del lavoro, la terrebbe occupata anche dopo.
+    const no = senzaTelefono(leggiTelefoni((await lancia(adb, ['devices'], { cwd: qui.sdk })).uscita));
     if (no) throw new Fermo(no);
     const foto = join(PROGETTO, 'app', 'build', 'outputs', 'connected_android_test_additional_output');
     rmSync(foto, { recursive: true, force: true });
