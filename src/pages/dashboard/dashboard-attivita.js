@@ -757,7 +757,6 @@
     SPOSTA_ICONA: () => 'spostato un\'icona',
     PANNELLO_APP: () => 'sistemato il pannello degli strumenti',
     INSTALLA_AGGIORNAMENTO: () => 'chiesto la versione nuova di Filo',
-    RIMEDIO_CREDITI: () => 'lavorato sui crediti',
     PULSANTE_PREFERENZE: () => 'usato un pulsante delle Preferenze',
     CARTA_HOME: (n) => (n > 1 ? `sistemato ${n} carte della home` : 'sistemato una carta della home'),
     BARRA_SITI: () => 'sistemato i collegamenti della home',
