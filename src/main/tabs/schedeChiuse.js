@@ -81,6 +81,7 @@ function crea({ tetto = TETTO } = {}) {
   const pila = [];
   // Gli id d'archivio già riaperti, da qualunque porta: la discesa nell'archivio non li ripropone.
   const riaperte = new Set();
+  let contate = 0;
 
   function togliDove(prova) {
     for (let i = pila.length - 1; i >= 0; i--) if (prova(pila[i])) pila.splice(i, 1);
