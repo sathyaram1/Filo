@@ -566,8 +566,12 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     const k = FC().chiave(m);
     const s = dallaScheda.get(k);
     const e = esiti.get(k) || null;
-    if (!s) return e && { ...e, azioni: senzaTolti(e.azioni) };
-    return { azioni: senzaTolti(s.azioni.length ? s.azioni : ((e && e.azioni) || [])), reasoningDetails: (e && e.reasoningDetails) || s.reasoningDetails };
+    const senzaNominarli = (rd) => (nominaCancellati(rd) ? undefined : rd);
+    if (!s) return e && { ...e, azioni: senzaTolti(e.azioni), reasoningDetails: senzaNominarli(e.reasoningDetails) };
+    return {
+      azioni: senzaTolti(s.azioni.length ? s.azioni : ((e && e.azioni) || [])),
+      reasoningDetails: senzaNominarli((e && e.reasoningDetails) || s.reasoningDetails),
+    };
   };
   // La resa di una risposta già mandata non cambia più (#1562.1): né per la scheda da cui si scrive, né per un sì dato
   // dopo, né perché la scheda l'ha dimenticata. La rifà una cancellazione che la tocca (#868.1); con un altro messaggio
