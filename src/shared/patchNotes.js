@@ -11,7 +11,7 @@
     {
       version: '0.3.35', date: '2026-12-22',
       features: [
-        { testo: 'Quando Filo ha letto una pagina o un testo di altri, la sua risposta compare solo dopo un controllo, nella chat e nel tasto destro: se prova a farti dare password, pagare o aprire un collegamento ingannevole, Filo la ferma, te lo dice e in chat la riscrive. Il controllo sui collegamenti travestiti funziona anche senza rete; il secondo modello lavora quando il «Guardiano» ha un modello nella pagina Modelli. Quello che ha fermato lo rileggi in Sicurezza.', segnalazione: 536 },
+        { testo: 'Quando Filo ha letto una pagina o un testo di altri, la sua risposta compare solo dopo un controllo, nella chat, nell\'Aiuto e nel tasto destro: se prova a farti dare password, pagare o aprire un collegamento ingannevole, Filo la ferma, te lo dice e in chat la riscrive. Il controllo sui collegamenti travestiti funziona anche senza rete; il secondo modello lavora quando il «Guardiano» ha un modello nella pagina Modelli. Quello che ha fermato lo rileggi in Sicurezza.', segnalazione: 536 },
       ],
       fixes: [
         { testo: 'Il blocco delle pubblicità di YouTube ne ferma di più: una delle sue regole non partiva. E se una pubblicità arriva lo stesso e non ha «Salta», passa in un paio di secondi e senza audio.', segnalazione: 2537 },
