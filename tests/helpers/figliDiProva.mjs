@@ -39,6 +39,6 @@ export function figlioDiProva(args, { cwd = tmpdir(), env = process.env, perIlFi
   vivi.set(c, gruppo);
   const uscito = new Promise((ok) => c.once('exit', () => { vivi.delete(c); ok(); }));
   // `ref`: con un figlio `unref` la coda si svuoterebbe durante l'attesa, e la prova verde uscirebbe rossa.
-  after?.(() => { if (!vivi.has(c)) return undefined; c.ref(); uccidi(c, gruppo); return uscito; });
+  if (!perIlFile) after?.(() => { if (!vivi.has(c)) return undefined; c.ref(); uccidi(c, gruppo); return uscito; });
   return c;
 }
