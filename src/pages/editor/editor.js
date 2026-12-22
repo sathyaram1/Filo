@@ -1226,10 +1226,10 @@
     try {
       // `intera`: un riassunto fermato dal tetto non si salva e non va alla chat come se fosse completo (#1302).
       const { r, letto } = await chiediSulDocumento(ACTIONS.EDITOR_SUMMARY || 'editor_summary', conDocumento, manuale ? { rigenera: true, intera: true } : { intera: true }, testo);
-      const rawText = (r && r.ok && typeof r.text === 'string') ? r.text : null;
+      const rawText = r && r.ok ? String(r.text == null ? '' : r.text) : null;
       if (rawText == null) {
         // L'automatico lo dice una volta sola: il prossimo tentativo arriva solo dopo un cambio vero del testo.
-        const tetto = segnaRiassuntoFallito(id, firma, r);
+        const tetto = !!r && r.code === 'RISPOSTA_TAGLIATA' && r.finishReason !== 'error' && segnaRiassuntoFallito(id, firma);
         if (tetto && conTitolo) segnaTitoloMancato(id, firma);
         if (tetto || manuale) avvisoNonGenerato(manuale ? 'il riassunto' : 'il riassunto automatico', r);
         return false;
