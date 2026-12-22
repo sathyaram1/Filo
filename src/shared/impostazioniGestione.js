@@ -21,6 +21,7 @@
     routine: { type: 'AUTOMATION_GET', guardia: 'AUTOMATION_SESSIONS_GET' },
     bilanci: { type: 'AUTOMATION_CAPS_GET' },
     sessioni: { type: 'AUTOMATION_SESSIONS_GET' },
+    manutentore: { type: 'MANUTENTORE_RECAP_GET' },
     classi: { type: 'AUTOMATION_CLASSI_GET' },
     fasi: { type: 'AUTOMATION_ROLE_MODELS_GET' },
     giudici: { type: 'AUTOMATION_JUDGE_BUDGET_GET' },
