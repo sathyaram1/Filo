@@ -1540,6 +1540,7 @@ export async function ramoServer(t, ramo, sha, opts, commits) {
     outcome: status >= 500 || status === 0 ? 'fault' : 'refused',
     reason: String((body && body.reason) || `http_${status}`),
     detail: String((body && body.detail) || ''),
+    ...(body && body.riparteAlle ? { riparteAlle: String(body.riparteAlle) } : {}),
   };
 }
 
