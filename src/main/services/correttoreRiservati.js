@@ -485,7 +485,7 @@ function soloForma(testo, valore) {
     if (!qui.length) continue;
     // Nel codice il valore è fra virgolette: un nome nudo è una variabile, una proprietà o una parola chiave.
     if (RIGA_DI_CODICE.test(riga) && UN_IDENTIFICATORE(valore)) {
-      if (assegnatoNudo(riga, valore)) return false;
+      if (diceLaPassword(riga, valore)) return false;
       altro += qui.filter((m) => !/['"`]/.test(riga[m.index - 1] || '')).length;
       continue;
     }
