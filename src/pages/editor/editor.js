@@ -2513,19 +2513,18 @@
       return;
     }
     const tag = /^(H[1-6]|BLOCKQUOTE|DIV)$/.test(blocco.tagName) ? blocco.tagName.toLowerCase() : 'p';
-    const resto = tag === 'blockquote' ? 'blockquote' : 'p';
     // Testo prima della selezione: la si porta in fondo al blocco, così l'HTML entra dopo di lui e la prima riga si unisce
-    // al testo (un paragrafo si unisce a qualunque blocco); quello che seguiva chiude l'ultima riga.
+    // al testo; quello che seguiva chiude l'ultima riga.
     if (pieno(prima)) {
       scegli(finoInFondo());
-      inserisci(frammento('p', { resto, dopo: htmlDi(dopo) }));
+      inserisci(frammento(tag, { dopo: htmlDopo, testa: true }));
       cursoreIndietro(restoDopo);
       return;
     }
-    // Testo solo dopo: l'HTML entra prima del blocco, e l'ultima riga, un paragrafo, si unisce al testo che resta.
+    // Testo solo dopo: l'HTML entra prima del blocco, e l'ultima riga si unisce al testo che resta.
     if (pieno(dopo)) {
       scegli(r);
-      inserisci(frammento(tag, { resto, ultimo: 'p' }));
+      inserisci(frammento(tag, { coda: true }));
       return;
     }
     // Il blocco resterebbe vuoto: un carattere invisibile, piantato fuori dall'annulla, gli tiene il posto finché l'HTML
