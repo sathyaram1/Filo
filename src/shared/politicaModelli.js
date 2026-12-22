@@ -149,9 +149,20 @@
     return ammessi.filter((h) => !isZdrHost(h, zdr));
   }
 
-  // I modelli stretti ammessi dalla politica (transparency/models.md, «Ammessi oggi»): pesi chiusi comprati dal
-  // produttore, che quindi non va escluso. Una voce qui va anche nel documento (sentinella in openWeightsOnly.test).
-  const NARROW_MODEL_PRODUCERS = [{ prefix: 'typesafe/', nome: 'TypeSafe' }];
+  // I modelli stretti ammessi dalla politica (transparency/models.md, «Ammessi oggi»): comprati dal produttore, che
+  // quindi non va escluso. Una voce qui va anche nel documento (sentinella in openWeightsOnly.test). `prefix` ammette
+  // solo ciò che il documento nomina: di Perplexity la famiglia pplx-decider, non Sonar (#3273).
+  const NARROW_MODEL_PRODUCERS = [
+    { prefix: 'typesafe/', nome: 'TypeSafe' },
+    { prefix: 'perplexity/pplx-decider', nome: 'Perplexity' },
+  ];
+
+  // La regola di un modello stretto, o null. Una famiglia finisce dove finisce la sua parola. PURA.
+  function narrowModelRule(modelId) {
+    const id = String(modelId == null ? '' : modelId).trim().toLowerCase().replace(/^~/, '');
+    return NARROW_MODEL_PRODUCERS.find((r) => id.startsWith(r.prefix)
+      && (r.prefix.endsWith('/') || !/^[a-z0-9]/.test(id.slice(r.prefix.length)))) || null;
+  }
 
   // ── Pesi aperti ────────────────────────────────────────────────────────────
   // DIFFIDENTE PER COSTRUZIONE: un modello che non sappiamo classificare vale come proprietario. Ammettere ciò che
