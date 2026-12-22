@@ -23,6 +23,7 @@ function sessioneFinta(nome) {
   s.setPermissionCheckHandler = () => {};
   s.setDisplayMediaRequestHandler = () => {};
   s.clearData = async () => { s.pulita = true; };
+  s.setProxy = async (c) => { s.regoleProxy = c.proxyRules; };
   s.clearAuthCache = async () => {};
   s.closeAllConnections = async () => {};
   return s;
