@@ -605,8 +605,6 @@ const FEED = `<!doctype html><html lang="en"><body style="font:16px sans-serif;p
   </script>
 </body></html>`;
 
-const blocksSent = (app) => app.evaluate(() => globalThis.__filoTranslateBlocks);
-
 test('il testo comparso dopo la traduzione si traduce dalla barra laterale, senza ripagare il resto', async ({ app, openTab, testServer }) => {
   test.setTimeout(120000);
   await stubTranslationProvider(app);
