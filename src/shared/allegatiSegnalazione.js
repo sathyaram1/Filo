@@ -5,8 +5,15 @@
 (function (global) {
   'use strict';
 
-  const LIMITI_DI_RISERVA = Object.freeze({ immagini: 5, file: 5, byte: 4 * 1024 * 1024 });
-  const limiti = () => (global.SN_FEEDBACK_ATTACH && global.SN_FEEDBACK_ATTACH.LIMITI) || LIMITI_DI_RISERVA;
+  const tipi = () => {
+    if (!global.SN_FEEDBACK_ATTACH && typeof require === 'function') { try { require('./feedbackAttachTypes.js'); } catch (_) {} }
+    return global.SN_FEEDBACK_ATTACH;
+  };
+  const limiti = () => tipi().LIMITI;
+  const coda = () => {
+    if (!global.SN_RIFERIMENTI_CHAT && typeof require === 'function') { try { require('./riferimentiChat.js'); } catch (_) {} }
+    return global.SN_RIFERIMENTI_CHAT;
+  };
 
   const lista = (v) => (Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]));
 
