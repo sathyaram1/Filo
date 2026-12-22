@@ -1153,7 +1153,7 @@ test('aperto un report locale che scrive i numeri con uno script, Filo lo legge 
     globalThis.__avvisi = [];
     const vera = w.webContents.send.bind(w.webContents);
     w.webContents.send = (canale, dati, ...r) => { if (canale === 'shell:toast') globalThis.__avvisi.push(dati.text); return vera(canale, dati, ...r); };
-    process.mainModule.require('./shortcuts').dispatch('save-for-later', w);
+    globalThis.__filoShortcuts.dispatch('save-for-later', w);
   }, id);
   await expect.poll(() => app.evaluate(() => globalThis.__avvisi), { timeout: 8_000 }).toContain('Per dopo si salvano solo le pagine web: questa resta aperta');
   expect(await app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).length)).toBe(0);
