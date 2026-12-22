@@ -703,7 +703,7 @@ new ResizeObserver(() => {
   larghezzaCampo = w;
   if (inputEl.value) autoGrowInput();
 }).observe(inputEl);
-inputEl.addEventListener('focus', () => { Sistema.scrive({ entra: true }); preparaSaldo(); });
+inputEl.addEventListener('focus', () => { Sistema.scrive({ entra: true }); });
 
 // Evidenziazione live mentre si scrive: arancione = comando Filo (o sito),
 // azzurro = comando shell (solo in modalità terminale).
