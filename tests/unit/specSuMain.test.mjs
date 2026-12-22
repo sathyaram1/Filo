@@ -188,7 +188,7 @@ test('#2454.1: su main lo spec del ramo si copia solo se lì manca, dove c\'è c
   assert.deepEqual(esito.diversi, ['tests/cambiato.spec.mjs']);
   assert.deepEqual(esito.mancaSulRamo, ['tests/assente.spec.mjs']);
   assert.equal(readFileSync(join(albero, 'tests', 'verifica', '1697.2', 'giro3.spec.mjs'), 'utf8'), 'solo sul ramo\n');
-  assert.equal(readFileSync(join(albero, 'tests', 'cambiato.spec.mjs'), 'utf8'), 'sul ramo\n');
+  assert.equal(readFileSync(join(albero, 'tests', 'cambiato.spec.mjs'), 'utf8'), 'su main\n');
   assert.equal(readFileSync(join(albero, 'tests', 'uguale.spec.mjs'), 'utf8'), 'uguale\n');
   assert.equal(existsSync(join(albero, 'tests', 'assente.spec.mjs')), false);
 });
