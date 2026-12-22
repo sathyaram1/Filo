@@ -555,7 +555,7 @@ function soloForma(testo, valore) {
       continue;
     }
     // «placeholder="Password"»: l'attributo di una pagina col nome della password come testo.
-    if (UN_NOME.test((/^[\p{L}-]+=["'](\p{L}+)$/u.exec(valore) || [])[1] || '')) { altro += qui.length; continue; }
+    if (UN_NOME.test((/^[\p{L}-]+=["'](?:\p{L}+-)?(\p{L}+)$/u.exec(valore) || [])[1] || '')) { altro += qui.length; continue; }
     // «| Password: maiuscole | sì |»: la regola del pavimento, una sola per i due.
     if (PAV().requisitoDiTabella(riga, valore)) { altro += qui.length; continue; }
     // «sul post-it»: parole col trattino dopo un luogo, che la forma scambia per una password coi segni.
