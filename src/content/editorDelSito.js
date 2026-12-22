@@ -1,5 +1,5 @@
 // Gli editor dei siti (contenteditable) visti da Filo, in un posto solo: qual è la radice, che testo c'è, quali sono di
-// codice, e come ci si scrive perché il sito lo prenda. Li usano correttore, menu (actions.js) e testoDeiCampi.js.
+// codice, come ci si scrive perché il sito lo prenda, quale gesto lo manda. Per correttore, menu e testoDeiCampi.js.
 
 (function (global) {
   'use strict';
