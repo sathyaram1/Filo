@@ -13,14 +13,14 @@ require('../../src/shared/chatErrors.js');
 const W = globalThis.SN_WALLET;
 const CE = globalThis.SN_CHAT_ERRORS;
 
-test('402 è «crediti finiti», in tutte le forme in cui arriva; 429 e 500 no', () => {
+test('402 è il tetto raggiunto, in tutte le forme in cui arriva; 429 e 500 no', () => {
   const e402 = Object.assign(new Error('OpenRouter 402: {"error":{"code":402}}'), { status: 402, provider: 'openrouter' });
-  assert.equal(W.isOutOfCredits(e402), true);
-  assert.equal(W.isOutOfCredits(new Error('OpenRouter 402: insufficient')), true, 'anche senza status strutturato');
-  assert.equal(W.isOutOfCredits(new Error('Key limit exceeded')), true);
-  assert.equal(W.isOutOfCredits(Object.assign(new Error('x'), { status: 429 })), false);
-  assert.equal(W.isOutOfCredits(Object.assign(new Error('x'), { status: 500 })), false);
-  assert.equal(W.isOutOfCredits(null), false);
+  assert.equal(W.isTettoRaggiunto(e402), true);
+  assert.equal(W.isTettoRaggiunto(new Error('OpenRouter 402: insufficient')), true, 'anche senza status strutturato');
+  assert.equal(W.isTettoRaggiunto(new Error('Key limit exceeded')), true);
+  assert.equal(W.isTettoRaggiunto(Object.assign(new Error('x'), { status: 429 })), false);
+  assert.equal(W.isTettoRaggiunto(Object.assign(new Error('x'), { status: 500 })), false);
+  assert.equal(W.isTettoRaggiunto(null), false);
 });
 
 test('402 in chat diventa una frase che dice cosa fare, senza il codice nudo', () => {
