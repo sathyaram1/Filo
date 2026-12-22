@@ -57,7 +57,7 @@ function daFs(v) {
   throw new Error(`tipo inatteso ${JSON.stringify(v)}`);
 }
 
-function banco({ impostazioni = {}, saldo = 42, spesa = 0.5, coda = { voci: 0, piuVecchiaMs: null } } = {}) {
+function banco({ impostazioni = {}, spesa = 0.5, coda = { voci: 0, piuVecchiaMs: null } } = {}) {
   const disco = new Map();
   const per = {};
   const b = { t: T0, accesi: true, incognito: false, disco, per, n: 0 };
