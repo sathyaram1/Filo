@@ -14,6 +14,7 @@ import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const leggi = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
+const sorgenti = (dir) => readdirSync(join(ROOT, dir), { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => join(ROOT, dir, f));
 const unaRiga = (s) => s.replace(/\s+/g, ' ');
 const privacy = unaRiga(leggi('transparency', 'privacy-completa.md'));
 const sicurezza = unaRiga(leggi('transparency', 'security.md'));
