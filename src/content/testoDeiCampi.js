@@ -415,7 +415,7 @@
   let azione = { quando: 0, editor: null };
   function segnaAzione(e) {
     const editor = radiceEditor(bersaglio(e));
-    if (editor || (e.type === 'keydown' && e.key === 'Enter') || ((e.type === 'pointerdown' || e.key === ' ') && premuto(e))) {
+    if (editor || (e.type === 'keydown' && e.key === 'Enter') || ((e.type === 'pointerdown' || e.key === ' ') && E.premuto(e))) {
       azione = { quando: Date.now(), editor };
     }
   }
