@@ -16,13 +16,15 @@ export async function ascolta(fn) {
 }
 
 // `viste`: le richieste inoltrate, con l'utente presentato; senza password risponde 407 e non inoltra.
-export async function proxyConPassword() {
+export const proxyConPassword = () => proxy(true);
+export const proxySenzaPassword = () => proxy(false);
+async function proxy(password) {
   const viste = [];
   const rifiutate = [];
   const srv = await ascolta((req, res) => {
     const m = /^Basic (.+)$/.exec(String(req.headers['proxy-authorization'] || ''));
     const chi = m ? Buffer.from(m[1], 'base64').toString() : '';
-    if (!/^utente-[a-z]{2}:segreto$/.test(chi)) {
+    if (password && !/^utente-[a-z]{2}:segreto$/.test(chi)) {
       rifiutate.push(req.url);
       res.writeHead(407, { 'Proxy-Authenticate': 'Basic realm="fornitore"' }); res.end(); return;
     }
