@@ -119,12 +119,16 @@ export function portaSpecDelRamo({ root, shaRamo, shaMain, specs, dir }) {
     return r.status === 0 ? r.stdout.trim() : '';
   };
   const portati = [];
+  const diversi = [];
   const mancaSulRamo = [];
   for (const spec of specs) {
     const delRamo = blob(shaRamo, spec);
     if (!delRamo) { mancaSulRamo.push(spec); continue; }
     const diMain = blob(shaMain, spec);
-    if (diMain === delRamo) continue;
+    if (diMain) {
+      if (diMain !== delRamo) diversi.push(spec);
+      continue;
+    }
     const r = spawnSync('git', ['cat-file', 'blob', delRamo], { cwd: root });
     if (r.status !== 0) continue;
     const dest = join(dir, ...spec.split('/'));
