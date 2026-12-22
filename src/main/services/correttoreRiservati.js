@@ -413,6 +413,7 @@ function riservatiIn(testo) {
   for (const t of [l, ...RT().lettureDelNome(testo).map((x) => x.toLowerCase())]) {
     try { if (X && X.segretiDetti) out.push(...X.segretiDetti(t, { spiega }).filter((v) => !aGruppi(v) && !anno(v) && !orario(v))); } catch (_) {}
   }
+  out.push(...vecchiaENuova(testo));
   // Una carta mentre la si scrive: due gruppi da quattro cifre sono già metà numero, e il resto arriva al controllo dopo.
   for (const m of testo.matchAll(GRUPPI_DI_CARTA)) out.push({ valore: m[0].replace(/ /g, '') });
   const valori = [...RT().lunghi(out), ...RT().trova(testo)];
