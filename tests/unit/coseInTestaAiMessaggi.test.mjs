@@ -72,31 +72,31 @@ async function dopoGiorniDiSilenzio({ riaperto }) {
     await turno('parlato dei gatti', m - 9 * GIORNO - 5 * ORA_MS);
     await turno('parlato dei cani', m - 9 * GIORNO);
     await compatta(m - 9 * GIORNO + MIN);
-    assert.ok(await riga('gatti'));
-    assert.ok(!(await riga('cani')), 'il messaggio prima del silenzio deve restare grezzo, o la prova non prova niente');
-    const pagine = {
-      antica: await visita('antica', m - 7 * GIORNO),
-      appenafuori: await visita('appenafuori', taglio - MIN),
-      appenadentro: await visita('appenadentro', taglio + MIN),
-      vicina: await visita('vicina', m - 10 * MIN),
-    };
-    const domanda = await turno('che si mangia stasera?', m);
-    const lette = Object.keys(pagine).filter((n) => domanda.includes(`Pagina ${n}`));
-    assert.deepEqual(lette, ['appenadentro', 'vicina']);
-    if (riaperto) riapri();
-    await compatta(m + 4 * ORA_MS);
-    const cena = await riga('che si mangia');
-    assert.deepEqual(Object.keys(pagine).filter((n) => cena.fonti.includes(pagine[n].id)), lette);
-    assert.ok((await riga('cani')).fonti.every((f) => f.includes('|')), 'la riga di prima del silenzio non ha letto nessuna pagina');
-    // Cancellare una pagina che nessuno ha letto non tocca il diario; una letta porta via la sua riga e basta.
-    await togli(pagine.antica);
-    await togli(pagine.appenafuori);
-    assert.match(await Comp.sezione(false), /che si mangia/);
-    await togli(pagine.appenadentro);
-    const sezione = await Comp.sezione(false);
-    assert.doesNotMatch(sezione, /che si mangia/);
-    assert.match(sezione, /parlato dei cani/);
-    assert.match(sezione, /parlato dei gatti/);
+  assert.ok(await riga('gatti'));
+  assert.ok(!(await riga('cani')), 'il messaggio prima del silenzio deve restare grezzo, o la prova non prova niente');
+  const pagine = {
+    antica: await visita('antica', m - 7 * GIORNO),
+    appenafuori: await visita('appenafuori', taglio - MIN),
+    appenadentro: await visita('appenadentro', taglio + MIN),
+    vicina: await visita('vicina', m - 10 * MIN),
+  };
+  const domanda = await turno('che si mangia stasera?', m);
+  const lette = Object.keys(pagine).filter((n) => domanda.includes(`Pagina ${n}`));
+  assert.deepEqual(lette, ['appenadentro', 'vicina']);
+  if (riaperto) riapri();
+  await compatta(m + 4 * ORA_MS);
+  const cena = await riga('che si mangia');
+  assert.deepEqual(Object.keys(pagine).filter((n) => cena.fonti.includes(pagine[n].id)), lette);
+  assert.ok((await riga('cani')).fonti.every((f) => f.includes('|')), 'la riga di prima del silenzio non ha letto nessuna pagina');
+  // Cancellare una pagina che nessuno ha letto non tocca il diario; una letta porta via la sua riga e basta.
+  await togli(pagine.antica);
+  await togli(pagine.appenafuori);
+  assert.match(await Comp.sezione(false), /che si mangia/);
+  await togli(pagine.appenadentro);
+  const sezione = await Comp.sezione(false);
+  assert.doesNotMatch(sezione, /che si mangia/);
+  assert.match(sezione, /parlato dei cani/);
+  assert.match(sezione, /parlato dei gatti/);
 }
 test('dopo giorni di silenzio la riga del diario porta le pagine che il messaggio aveva davanti, e solo quelle', () => dopoGiorniDiSilenzio({ riaperto: false }));
 test('lo stesso con Filo riaperto prima di compattare: le pagine della riga sono quelle con cui il messaggio era partito', () => dopoGiorniDiSilenzio({ riaperto: true }));
