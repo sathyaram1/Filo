@@ -69,7 +69,7 @@ test('la seconda apertura, anche dopo un riavvio, legge i soli cambiati più il 
   const prima = await lista.carica({ chi: 'owner@x', campi: CAMPI });
   assert.equal(prima.rows.length, 2000);
   assert.equal(m.letture.tutti, 1);
-  await attendi();
+  await m.file.scritto();
   assert.ok(m.disco(), 'la copia resta sul disco');
 
   m.avanza(3600e3);
@@ -142,15 +142,15 @@ test('#3129: un\'apertura senza cambi non riscrive il file della copia', async (
   const m = mondo(30);
   const lista = LG.creaLista(m.deps);
   await lista.carica({ chi: 'owner@x', campi: CAMPI });
-  await attendi();
+  await m.file.scritto();
   assert.equal(m.scritture(), 1);
   m.avanza(60e3);
   await lista.carica({ chi: 'owner@x', campi: CAMPI });
-  await attendi();
+  await m.file.scritto();
   assert.equal(m.scritture(), 1, 'niente di cambiato, niente scrittura');
   m.scrivi('d4', { name: 'nuovo nome' });
   await lista.carica({ chi: 'owner@x', campi: CAMPI });
-  await attendi();
+  await m.file.scritto();
   assert.equal(m.scritture(), 2);
 });
 
@@ -158,7 +158,7 @@ test('all\'uscita dall\'account la copia sparisce dal disco', async () => {
   const m = mondo(5);
   const lista = LG.creaLista(m.deps);
   await lista.carica({ chi: 'owner@x', campi: CAMPI });
-  await attendi();
+  await m.file.scritto();
   assert.ok(m.disco());
   lista.dimentica();
   assert.equal(m.disco(), null);
