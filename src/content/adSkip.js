@@ -266,7 +266,7 @@
     const lettore = v.closest(selettorePub);
     if (!lettore) { rallenta(v, true); return; }
     if (!accelerati.has(v)) {
-      // La fine della pubblicità la dice la classe del lettore, nello stesso istante: del video vero non scorre niente.
+      // La fine la dice la classe del lettore: aspettare il prossimo timeupdate mangerebbe secondi del video vero.
       const oss = new MutationObserver(() => { if (!v.closest(selettorePub)) rallenta(v, true); });
       oss.observe(lettore, { attributes: true, attributeFilter: ['class'] });
       accelerati.set(v, { prima: v.playbackRate, oss });
