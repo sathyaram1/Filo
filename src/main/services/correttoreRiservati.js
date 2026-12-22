@@ -171,7 +171,8 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (PROPRIETA(w)) return true;
   // «getPassword();»: una chiamata nel codice, con la forma del pavimento.
   if (parole[k].includes('(') && S.codice.test(parole[k].replace(/[;,]+$/, ''))) return true;
-  if (RIGA_DI_CODICE.test(`${prima}${nome} ${parole.join(' ')}`) && !/^['"`]/u.test(parole[k]) && UN_IDENTIFICATORE(w)) return true;
+  const riga = `${prima}${nome} ${parole.join(' ')}`;
+  if (RIGA_DI_CODICE.test(riga) && !/^['"`]/u.test(parole[k]) && UN_IDENTIFICATORE(w) && !assegnatoNudo(riga, w)) return true;
   // «il mio password manager è Bitwarden»: col nome composto il resto è il discorso, anche dopo un annuncio; la parola
   // subito dopo il composto sta al posto del valore come dopo il nome («password manager gattonero»).
   if (k > 1 && COMPOSTO(p[0])) return true;
