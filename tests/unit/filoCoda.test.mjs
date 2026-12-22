@@ -281,11 +281,13 @@ test('«cerca nel filo …» apre la ricerca solo con parole da cercare; una fra
   ];
   for (const frase of diFilo) assert.equal(C.paroleDaCercare(frase), null, String(frase));
   // Un testo lunghissimo non blocca la home.
-  const t0 = performance.now();
-  C.paroleDaCercare(`cerca nel filo ${'e poi anche '.repeat(20000)}`);
-  C.paroleDaCercare(`cerca ${'per aaa '.repeat(20000)}`);
-  C.paroleDaCercare(`cerca nel filo ${'per ' + 'a'.repeat(20000)}`);
-  assert.ok(performance.now() - t0 < 2000);
+  const lunghi = [
+    `cerca nel filo ${'e poi anche '.repeat(20000)}`, `cerca ${'per aaa '.repeat(20000)}`,
+    `cerca nel filo per ${'a'.repeat(20000)}`, `cerca a${' '.repeat(20000)}x`, `cerca${' \t'.repeat(20000)}x`,
+  ];
+  const TETTO = 50;
+  const c = costoInUnita(() => { for (const t of lunghi) C.paroleDaCercare(t); }, { tetto: TETTO });
+  assert.ok(c.entro, c.come);
 });
 
 test('un messaggio di Filo che si fonde riscrive il suo di prima; senza il segno, o con l’utente in mezzo, restano due', () => {
