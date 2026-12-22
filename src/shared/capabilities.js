@@ -1036,7 +1036,7 @@
       id: 'credits', title: 'Uso di Filo', category: 'credits',
       desc: 'La pagina Uso di Filo mostra quanto hai usato della settimana in percentuale, con una barra, e quando si azzera (giorno e ora). Sotto dice lo stato: modelli di sempre, modalità leggera (fino a quando e perché), limite raggiunto (con il giorno in cui si riparte), in lista d’attesa (con la posizione) o accesso in preparazione. Si aggiorna da sola quando cambia. Se OpenRouter non dice il numero, al suo posto c’è un trattino e un tasto Riprova. Con la tua chiave OpenRouter lo dice, e sotto c’è la chiave con spesa e residuo. Il campo dell’invito compare solo finché non hai un posto. Il tasto destro sulla barra copia il tuo codice anonimo (il nome con cui compari a chi gestisce Filo, senza email né nome) e rilegge il numero; trascinata in una chat, la barra porta quello che dice.',
       invoke: 'Dalla pagina filo://credits/credits.html: menu Profilo → «Uso di Filo», su Mac menu Filo → «Uso di Filo», /invito senza codice nella chat della home.',
-      doesNot: 'Non mostra dollari né crediti: solo la percentuale della settimana. Il limite lo tiene OpenRouter: la pagina lo legge, non lo cambia.',
+      doesNot: 'Non mostra dollari: solo la percentuale della settimana. Il limite lo tiene OpenRouter: la pagina lo legge, non lo cambia.',
     },
     {
       id: 'gestione-da-chat', title: 'Le impostazioni di Gestione dalla chat', category: 'credits',
