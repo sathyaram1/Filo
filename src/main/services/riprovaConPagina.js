@@ -121,7 +121,7 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
     entry.servito(servito);
     const atteso = parseInt(risposta.headers.get('content-length'), 10);
     const totale = Number.isFinite(atteso) && atteso > 0 ? atteso : 0;
-    const scelto = D.safeName(filenameFromHeaders({ 'content-disposition': risposta.headers.get('content-disposition') || '' }, servito) || nome, nome);
+    const scelto = D.safeName(filenameFromHeaders({ 'content-disposition': disposizione }, servito) || nome, nome);
     entry.nomina(scelto);
     // Un programma passa dalla domanda di Filo come al primo tentativo (#588): i byte crescono in quarantena.
     const via = entry.permesso(scelto);
