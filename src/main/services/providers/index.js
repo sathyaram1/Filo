@@ -126,7 +126,7 @@
       } catch (err) {
         lastErr = err;
         tentativoFallito(onTentativoFallito, err, aModel, a.provider);
-        if (stopOnOutOfCredits(err)) throw err;
+        if (fermaAlTetto(err)) throw err;
         console.warn(`[SN] provider ${a.provider} fallito (${i + 1}/${attempts.length}):`, err.message || err);
         if (onFallback && i + 1 < attempts.length) {
           try { onFallback({ failed: a.provider, next: attempts[i + 1].provider, error: err }); } catch (_) {}
@@ -196,7 +196,7 @@
         // Porta le chiavi usate: non enumerabile, un errore si stampa e si serializza.
         if (broken.length && err && typeof err === 'object') Object.defineProperty(err, 'brokenAttempts', { value: broken, enumerable: false, configurable: true });
         tentativoFallito(onTentativoFallito, err, aModel, a.provider);
-        if (stopOnOutOfCredits(err)) throw err;
+        if (fermaAlTetto(err)) throw err;
         console.warn(`[SN] provider ${a.provider} streaming fallito (${i + 1}/${attempts.length}):`, err.message || err);
         const hasNext = i + 1 < attempts.length;
         if (onReset && hasNext && emitted) {
