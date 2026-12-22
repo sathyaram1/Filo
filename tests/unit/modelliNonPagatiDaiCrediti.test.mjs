@@ -40,10 +40,9 @@ test('Opzioni: senza chiave propria, accanto a gpt-5 niente cifra ma «solo con 
   assert.equal(v.breve, 'solo con la tua chiave');
   assert.match(v.testo, /Con la chiave di Filo questo modello non si usa/);
   assert.match(v.testo, /chiave OpenRouter/);
-  assert.ok(!/crediti per messaggio/.test(v.testo));
-  // Un modello che i crediti pagano tiene la sua cifra.
-  assert.match(S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).breve, /credit/);
-  assert.ok(!/solo con la tua chiave/.test(S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).breve));
+  assert.ok(!/per messaggio/.test(v.testo));
+  // Un modello che la chiave di Filo usa tiene la sua cifra.
+  assert.match(S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).breve, /^≈ [\d,]+ \$$/);
 });
 
 test('con la chiave propria (dollari) gpt-5 ha il suo costo', () => {
