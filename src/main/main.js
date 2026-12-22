@@ -396,7 +396,10 @@ app.whenReady().then(async () => {
     // file "Appunti" dell'editor (fine dell'archivio separato). Idempotente.
     try { require('./services/editorFiles').migrateNotesToEditor().catch(() => {}); } catch (_) {}
     // Prima che l'utente scriva il primo messaggio, quando le schede si sono già caricate.
-    setTimeout(() => { const T = require('./services/turnoChat'); T.scalda(); T.scaldaIlFiltro(); }, 3000).unref?.();
+    setTimeout(() => {
+      const schede = mainWindow && !mainWindow.isDestroyed() && mainWindow._filoTabs;
+      require('./services/contestoDellaChat').prepara(schede ? { win: mainWindow, tab: schede.tabs.find((t) => t.id === schede.activeId) || null } : null);
+    }, 3000).unref?.();
     // #2373 — una registrazione rimasta a metà da una chiusura brusca va nei Download.
     setTimeout(() => { require('./registrazione').recupera().catch(() => {}); }, 4000).unref?.();
     // #1072.3 — i dischi di rete già collegati all'avvio sono dell'utente, salvo quelli che Filo ricorda come suoi.

@@ -281,7 +281,7 @@ async function buildMessages(action, payload, { sender = null, settings = null, 
     // SPEC-CONTESTO § La richiesta: la parte fissa, uguale per tutti, poi il CONTESTO dell'utente che il turno ha
     // fotografato (src/main/services/contestoFilo.js), poi il tratto vivo che finisce con la domanda, poi il giro.
     const FC = globalThis.SN_FILO_CONTESTO;
-    const sistema = `${PROMPTS.filoChatStatic()}${payload.parteUtente || ''}`;
+    const sistema = PROMPTS.filoChatDiSistema(payload.parteUtente);
     if (!Array.isArray(payload.filoTratto)) {
       // Senza filo la domanda non ha l'ora in testa: il turno la dice in fondo al system, con l'intervista.
       return [

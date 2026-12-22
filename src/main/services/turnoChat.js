@@ -34,7 +34,7 @@ const {
   esitoNonDisponibile, RISPOSTA_PROXY_NON_DISPONIBILE, SOLLECITO_DOPO_RIFIUTO, giroDiSoliBottoni, RISPOSTA_FRA_LE_NOTE,
   unisciTesti, ARGOMENTI_TAGLIATI, soloLetture, fraseSenzaRisposta, rilettura, lettureDeiGettoni, notaDeiGettoni,
   observationsForPrompt, interruptedActionsForPrompt, LEGACY_CONTINUE_NUDGE, toolResultText, maybeProposeFeedbackAction,
-  maybeAutoFeedback, editorFileSummariesList,
+  maybeAutoFeedback,
 } = require('./osservazioniPerModello');
 const EsitiAPagine = require('./esitiAPagine');
 const { fileNominatiDallaRisposta, segnaSalvateNominate } = require('./nominatiDallaRisposta');
@@ -47,6 +47,7 @@ const {
   archiviaCongedoAccoglienza, closeAndTriageChat,
 } = require('./archivioChat');
 const { saveOnboarding, contaScelteIntervista, finishOnboarding } = require('./intervista');
+const { sezioniDelContesto, fileDellEditor, primoModello, annulla: annullaPreparazione } = require('./contestoDellaChat');
 
 // Un turno rimasto a metà riparte da solo, ma con due schede nuove ripartirebbe due volte:
 // chi arriva primo prende la ripresa. In memoria: se il processo muore, muore con lui.
@@ -242,6 +243,7 @@ function entroIl(p, ms, ripiego) {
 
 async function handleFiloChat(richiesta) {
   const reqId = richiesta && richiesta.reasoningReqId;
+  annullaPreparazione();
   // I contatori del turno (#1463): l'esito lo scrive il turno quando lo sa; un turno senza esito (il congedo
   // dell'intervista, che non chiama il modello) non si conta.
   const conto = contaSe('turnoChat', ACTIONS.FILO_CHAT) || TURNO_MUTO;
@@ -276,32 +278,6 @@ async function handleFiloChat(richiesta) {
     togliTurno(reqId, volo.turno);
     turnoDellaScheda(scheda, -1);
   }
-}
-
-// La shell vera e le regole del livello, solo a modalità terminale accesa (#2986): il livello lo calcola sempre il main,
-// le regole servono al modello per scegliere la forma. La shell è quella che eseguirà i comandi, chiesta a chi la dà a
-// loro (#2986.1): un ripiego lì vale anche per il prompt.
-async function terminaleDelPrompt(settings) {
-  if (!settings || !settings.terminal || !settings.terminal.enabled) return null;
-  const shell = await shellDeiComandi();
-  const C = globalThis.SN_CMD_CLASSIFY;
-  return { shell, regole: C && C.regoleInBreve ? C.regoleInBreve(shell) : '' };
-}
-
-// Quello che il primo messaggio aspetterebbe e che non dipende dal messaggio, fatto mentre la mano scrive.
-function scalda() {
-  Fx.get().catch(() => null);
-  return getEffectiveSettings().then(terminaleDelPrompt).catch(() => null);
-}
-
-// Le istruzioni uguali per tutti, lette una volta dal filtro dei dati privati: il primo messaggio lo trova caldo. Solo
-// all'avvio: chiesto mentre si scrive starebbe in coda davanti al messaggio.
-function scaldaIlFiltro() {
-  try {
-    const Caps = globalThis.SN_CAPABILITIES;
-    const fisso = `${globalThis.SN_CONST.PROMPTS.filoChatStatic()}${Caps ? Caps.renderIndexForPrompt() : ''}`;
-    return require('./pavimentoIsolato').prepara([fisso]).catch(() => null);
-  } catch (_) { return Promise.resolve(null); }
 }
 
 // La conferma che il client disegna e la voce d'archivio salva: una forma sola per i tre cammini che sospendono.
@@ -476,9 +452,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     tettiChat = globalThis.SN_FILO_CONTESTO.tetti(settingsChat.contestoFilo, Defaults.get().contestoFilo);
     try { modelloChat = String(modelForAction(settingsChat, ACTIONS.FILO_CHAT) || ''); } catch (_) {}
     try {
-      const primo = SN_CONST.parseModelRefs(modelloChat)[0];
-      const voce = primo ? globalThis.SN_STIMA_COSTO.voceDi(primo, settingsChat.modelRegistry || {}) : null;
-      modelloPrimo = voce ? voce.model : '';
+      modelloPrimo = primoModello(modelloChat, settingsChat);
       const LR = globalThis.SN_LUNGHEZZA_RISPOSTE;
       tettoRispostaChat = (LR && LR.perAzione(ACTIONS.FILO_CHAT, settingsChat.lunghezzaRisposte, Defaults.get().lunghezzaRisposte)) || 0;
     } catch (_) {}
@@ -523,9 +497,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // #379.5 — i file dell'editor entrano nel contesto come RIASSUNTI (uno per
   // file), non come testo integrale: economico e sempre presente. Filo, se serve,
   // chiede il contenuto completo di un file con l'azione LEGGI_FILE.
-  const fileList = await editorFileSummariesList();
-  let fileSummaries = '';
-  try { fileSummaries = globalThis.SN_EDITOR_SUMMARY ? globalThis.SN_EDITOR_SUMMARY.renderForPrompt(fileList) : ''; } catch (_) {}
+  const { files, filesList } = await fileDellEditor();
   // Finché l'intervista è aperta il prompt riceve l'elenco di ciò che resta da scoprire.
   // Per l'utente resta una chat normale: nessuna schermata a passi, nessun modulo.
   const onboardingText = onbActive ? Onboarding.renderChecklistForPrompt(onbBefore) : '';
@@ -733,26 +705,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // SPEC-CONTESTO § La richiesta: il CONTESTO dell'utente si fotografa e resta com'era fino al prossimo taglio del
   // tratto; quello che cambia dopo arriva nella domanda. Il sistema lo sa solo il main process (la pagina non ha
   // `process`): senza, il modello indovina Windows e su un Mac propone PowerShell e percorsi `C:\`.
-  let nomeModello = modelloPrimo || modelloChat;
-  try {
-    const ch = buildAttemptChain(settingsChat || await getEffectiveSettings(), modelloChat, ACTIONS.FILO_CHAT);
-    if (ch[0] && ch[0].model) nomeModello = ch[0].model;
-  } catch (_) {}
-  const TV = globalThis.SN_TRATTO_VIVO;
   const incognitoTurno = require('../shim/storage').inIncognito();
-  // Il diario del filo compattato (SPEC-CONTESTO § Tre livelli) sta nel CONTESTO, dopo la memoria.
-  const sezioniCon = async () => {
-    let diario = '';
-    try { diario = memoriaNascosta ? '' : await Compattazione.sezione(incognitoTurno); } catch (e) { console.warn('[Filo] diario del filo non letto:', e?.message || e); }
-    let terminale = null;
-    try { terminale = await terminaleDelPrompt(await getEffectiveSettings()); } catch (_) {}
-    return TV.sezioniUtente({
-      sistema: process.platform, capacita, stile: (settingsChat && settingsChat.agentStyle) || '', modelName: nomeModello,
-      profilo, preferenze, espansioni, cambi,
-      statoSezioni: memoriaNascosta ? sezioniDelTurno.filter((s) => s.chiave !== 'SUGGERIMENTI DELLA HOME') : sezioniDelTurno, files: fileSummaries, filesList: fileList, filo: diario,
-      terminale,
-    });
-  };
+  const TV = globalThis.SN_TRATTO_VIVO;
+  const sezioniCon = () => sezioniDelContesto({
+    settings: settingsChat, modelloChat, modelloPrimo, memoriaNascosta, incognito: incognitoTurno, capacita, cambi,
+    memoria: { profilo, preferenze, espansioni }, statoSezioni: sezioniDelTurno, files, filesList,
+  });
   let sezioniUtente = await sezioniCon();
   // Quando la parte dell'utente è partita l'ultima volta: oltre la durata della cache, a tratto grande, si compatta.
   const fotoPrima = ContestoFilo.ultimaFotografia(incognitoTurno);
@@ -788,6 +746,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     memoriaNascosta,
     ...(filo ? { filoTratto: filo.messaggi, indiceDomanda, chatCorrente: chatId, chatNuova: filo.nuova } : {}),
   };
+  // Il filtro dei dati privati legge le istruzioni mentre i ricordi si cercano: la richiesta, uguale, lo trova già fatto.
+  require('./pavimentoIsolato').prepara([PROMPTS.filoChatDiSistema(payloadBase.parteUtente)]).catch(() => null);
   // SPEC-CONTESTO § La compattazione: prima di ogni richiesta, anche a metà di un giro di strumenti. Oltre la soglia (o
   // fermo oltre la durata della cache, a tratto grande) il pezzo più vecchio del tratto diventa righe delle ore e la parte
   // dell'utente si rifotografa; oltre il listino, dopo, escono gli esiti dei turni passati; se non basta la richiesta parte
@@ -1737,5 +1697,4 @@ module.exports = {
   seguitoFiloChat,
   finestreDeiModelli,
   handleFiloChat,
-  scalda, scaldaIlFiltro,
 };

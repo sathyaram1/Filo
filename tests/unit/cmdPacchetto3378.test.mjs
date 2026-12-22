@@ -108,7 +108,7 @@ test('#2986.1 comprimere una cartella con «del» o «rm» nel nome non cancella
 });
 
 test('#2986.1 il prompt chiede la shell alla funzione che la dà ai comandi', () => {
-  const sorgente = readFileSync(join(ROOT, 'src', 'main', 'services', 'turnoChat.js'), 'utf8');
+  const sorgente = readFileSync(join(ROOT, 'src', 'main', 'services', 'contestoDellaChat.js'), 'utf8');
   const corpo = /async function terminaleDelPrompt[\s\S]*?\n\}/.exec(sorgente);
   assert.ok(corpo, 'terminaleDelPrompt c\'è');
   assert.match(corpo[0], /shellDeiComandi\(\)/);

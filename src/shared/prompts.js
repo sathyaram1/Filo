@@ -1126,6 +1126,9 @@
       `═══ TONO E STILE ═══\n` +
       `Caldo e diretto. Mai robotico, mai sycophantic. Breve quando la domanda è semplice, approfondito quando serve. Usa il nome dell'utente con parsimonia, e mai in una segnalazione. Adatta il tono al momento. Se non sai qualcosa, dillo. Le preferenze dell'utente su tono e forma hanno priorità su queste indicazioni di tono.\n\n`,
 
+    // Tutto il testo di sistema di un turno. Uno solo: il turno lo manda al filtro dei dati privati prima della richiesta.
+    filoChatDiSistema: (parteUtente) => `${PROMPTS.filoChatStatic()}${parteUtente || ''}`,
+
     // Parte VARIABILE della chat, sempre dopo `filoChatStatic`, o il blocco di istruzioni si
     // ripaga a ogni messaggio. Anche l'onboarding (#524) sta qui: vale solo nei primi minuti.
     // #1398: rifatta o ripresa, l'intervista è di un utente noto; dirgli «è appena arrivato» lasciava al modello
