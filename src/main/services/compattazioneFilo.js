@@ -212,7 +212,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   }
   // Le cose successe (pagine, azioni fuori dalla chat) vanno con le righe del messaggio in testa al quale il modello le
   // legge, anche se accadute prima del pezzo: tolte dal filo, quelle righe escono con loro. Quelle che nessun messaggio
-  // porta (dentro un turno) vanno con la riga della loro ora.
+  // porta (dentro un turno) vanno con la riga della loro ora; quelle oltre il limite dei giorni, mai lette, con nessuna.
   let fontiDa = Infinity;
   try {
     const rigaDellOra = (t) => letto.ore.find((o) => t <= Date.parse(o.a)) || letto.ore[letto.ore.length - 1];
