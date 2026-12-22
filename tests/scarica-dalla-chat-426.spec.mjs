@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
+import { CONFIRM_HOST, confirmText, clickConfirm } from './helpers/confirm.mjs';
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 const MAZZO = '1 Sol Ring\n1 Command Tower\n1 Arcane Signet\n';
