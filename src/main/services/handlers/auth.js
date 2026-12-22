@@ -1144,7 +1144,8 @@ module.exports = function register(on, ctx) {
   const fileGestione = (nome) => {
     try { return require('node:path').join(require('electron').app.getPath('userData'), nome); } catch (_) { return ''; }
   };
-  const { creaCopiaRighe, fetta } = require('../copiaRighe');
+  const { creaCopiaRighe } = require('../copiaRighe');
+  const { fetta } = require('../righeSuDisco');
   const copieGestione = [];
   const discoDi = (nome, daVecchio = ListaGestione.daVecchio) => {
     const c = creaCopiaRighe({ percorso: () => fileGestione(nome), daVecchio });
