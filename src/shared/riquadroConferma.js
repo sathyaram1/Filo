@@ -616,9 +616,8 @@
 `;
   // Un testo che si legge già tutto non ha un fumetto: il riquadro nasce spesso sotto il puntatore, e coprirebbe il comando.
   function interoSeTagliato(el) {
-    el.title = el.textContent;
     global.requestAnimationFrame(() => {
-      if (el.isConnected && el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight) el.removeAttribute('title');
+      if (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight) el.title = el.textContent;
     });
   }
   // Ogni testo va nel DOM con textContent: nomi di file, siti e cartelle li scelgono altri.
