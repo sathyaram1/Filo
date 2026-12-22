@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.44', date: '2026-12-25',
+      fixes: [
+        { testo: 'Se nella home clicchi un suggerimento e poi un altro, nel campo resta solo il secondo. Quello che avevi scritto tu non si tocca.', segnalazione: 1705 },
+      ],
+    },
+    {
       version: '0.3.43', date: '2026-12-25',
       fixes: [
         { testo: 'Se dopo una password dimentichi lo spazio, come in «la password è gattonero.ma non dirlo», il correttore non ne manda più nemmeno un pezzo ai suoi modelli.', segnalazione: 1690 },
