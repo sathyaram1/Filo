@@ -396,14 +396,46 @@
     return false;
   }
 
-  // Testo "proprio" dell'elemento: solo i text node figli DIRETTI (quelli più in
-  // profondità appartengono alle loro unità).
-  function ownTextOf(el) {
-    let out = '';
-    for (const c of el.childNodes) {
-      if (c.nodeType === Node.TEXT_NODE) out += c.nodeValue;
+  // Un nodo entrato adesso nella pagina, per chi la sorveglia dopo la traduzione: `testo` se porta qualcosa che la
+  // traduzione prenderebbe, `nascosti` le sezioni ancora chiuse che lo contengono (solo con RIMANDA, nella forma di
+  // hasRevealedText); null se niente. Un pezzo già tradotto non conta, quello nuovo dentro di lui sì (#1290.6).
+  function testoEntrato(node, nascoste) {
+    const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    if (!el || !el.isConnected) return null;
+    // La domanda che costa poco per prima: quasi ogni nodo che un sito aggiunge non ha testo.
+    if (node.nodeType === Node.ELEMENT_NODE ? !(testoDaTradurre(el.textContent) || haOmbra(el))
+      : (node.nodeType !== Node.TEXT_NODE || !testoDaTradurre(node.nodeValue))) return null;
+    const rimanda = nascoste === NASCOSTE.RIMANDA;
+    const body = el.ownerDocument.body;
+    let cima = null;
+    for (let su = el; su !== body; su = parentOrHost(su)) {
+      if (!su || letturaTraduzione(su) !== 'tutto' || isFiloOwnUi(su)) return null;
+      if (rimanda && su !== el && isVisibilityHidden(su)) cima = su;
     }
-    return out.replace(/\s+/g, ' ').trim();
+    const nascosti = cima ? [cima] : [];
+    const pila = [el];
+    while (pila.length && !cima) {
+      const e = pila.pop();
+      if (e !== el && (letturaTraduzione(e) !== 'tutto' || isFiloOwnUi(e))) continue;
+      if (rimanda && e !== body && isVisibilityHidden(e)) {
+        if (testoDaTradurre(e.textContent)) nascosti.push(e);
+        continue;
+      }
+      if (!(e.dataset && e.dataset.snTranslated) && testoDaTradurre(testoProprio(e))) {
+        if (!rimanda || !isOwnTextHidden(e)) return { testo: true, nascosti };
+        nascosti.push({ el: e, own: true });
+      }
+      if (node.nodeType === Node.TEXT_NODE) break;
+      if (e.shadowRoot) pila.push(...e.shadowRoot.children);
+      pila.push(...e.children);
+    }
+    return nascosti.length ? { testo: false, nascosti } : null;
+  }
+
+  function haOmbra(el) {
+    if (el.shadowRoot) return true;
+    for (const e of el.querySelectorAll('*')) if (e.shadowRoot) return true;
+    return false;
   }
 
   // Un «componente chiuso» (#439) non si traduce, ma accorgersene tiene onesto l'avviso
