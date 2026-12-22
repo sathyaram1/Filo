@@ -439,17 +439,17 @@ module.exports = function register(on, ctx) {
     }
     // `anticipo`: la risposta preparata prima che la persona la chieda è pronta; se la apre lo dice la pagina (#1461).
     if (msg && msg.anticipo === true && r && typeof r.text === 'string' && Cont && Cont.anticipoPronto) Cont.anticipoPronto(msg.action);
-    // #536 — una risposta scritta sopra un sito ha davanti testo del sito: passa dal guardiano di uscita prima di comparire.
-    const Guardia = require('../guardianoRisposta');
     let alPosto = null;
-    if (r && typeof r.text === 'string' && msg && Guardia.guardatoSopraUnSito(msg.action) && daPaginaNonDiFilo(sender)) {
-      let sito = '';
-      try { sito = new URL(String((sender.tab && sender.tab.url) || sender.url || '')).hostname; } catch (_) {}
+    if (r && typeof r.text === 'string' && statoGuardia) {
       const p = msg.payload && typeof msg.payload === 'object' ? msg.payload : {};
-      const richiesta = String(p.domanda || p.question || p.query || p.richiesta || '').slice(0, 600);
-      const g = await Guardia.sopraUnSito(r.text, { action: msg.action, sito, richiesta, segnale: diretta && diretta.signal });
+      const richiesta = String(p.userMessage || p.domanda || p.question || p.query || p.richiesta || '').slice(0, 600);
+      const g = await Guardia.sopraUnSito(r.text, {
+        action: msg.action, sito: Guardia.sitoDelMittente(sender), richiesta, segnale: diretta && diretta.signal, stato: statoGuardia,
+        ragionamento: (turno && turno.trattieni && turno.ragionamento) || '',
+      });
       // Una copia: la risposta può venire dalla cache, che resta quella del modello.
-      if (g.guardiano) alPosto = { text: g.testo };
+      if (g.guardiano) alPosto = { text: g.testo, guardiano: { esito: g.guardiano.esito, nota: g.guardiano.nota || '' } };
+      if (g.guardiano && g.guardiano.esito !== 'senza' && turno) turno.ragionamento = '';
     }
     if (lettura) {
       await lettura;
