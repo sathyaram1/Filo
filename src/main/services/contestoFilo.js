@@ -761,11 +761,11 @@ function preamboloPerCompattare(m) {
   const memo = preamboli.get(FC().chiave(m));
   return memo && memo.eventi ? memo.eventi.testo || '' : '';
 }
-// Le cose successe che il modello ha davanti in testa a ogni messaggio dell'utente, da `da`: quelle già scritte nel suo
-// preambolo più quelle che la regola di `componi` ci metterebbe adesso. → { perMessaggio: chiave → eventi, eventi }.
-async function eventiDavanti(da, incognito) {
-  const eventi = await eventiDa(da, incognito);
-  const calcolati = TV().eventiPerMessaggi(messaggiDi(await F().chats({ incognito })), eventi, { da, chiave: FC().chiave });
+// Le cose successe che il modello ha davanti in testa ai messaggi dell'utente da `dal` (ms): quelle già scritte nel
+// preambolo più quelle che `componi` ci metterebbe adesso. → { perMessaggio, eventi, saltati } come inTestaAiMessaggi.
+async function eventiDavanti({ dal, giorni, incognito }) {
+  const lista = messaggiDi(await F().chats({ incognito }));
+  const { eventi, perMessaggio: calcolati, saltati } = await inTestaAiMessaggi(lista, { dal, giorni, incognito });
   const perId = new Map(eventi.filter((ev) => ev && ev.id).map((ev) => [ev.id, ev]));
   const perMessaggio = new Map();
   for (const [k, suoi] of calcolati) {
@@ -773,7 +773,7 @@ async function eventiDavanti(da, incognito) {
     const scritti = memo && memo.eventi && Array.isArray(memo.eventi.ids) ? memo.eventi.ids.map((i) => perId.get(i)).filter(Boolean) : [];
     perMessaggio.set(k, [...new Set([...scritti, ...suoi])]);
   }
-  return { perMessaggio, eventi };
+  return { perMessaggio, eventi, saltati };
 }
 // Quanto pesa, in caratteri, tutto quello che il tratto scrive in testa al messaggio: i ricordi ripescati compresi, che
 // da soli valgono più di metà di un turno pesante e il peso del turno deve contarli.
