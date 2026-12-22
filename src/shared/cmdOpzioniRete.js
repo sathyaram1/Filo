@@ -29,7 +29,7 @@
         + 'service-name proxy-header proxy-user proxy-service-name socks5-gssapi-service tlsuser tlspassword proxy-tlsuser '
         + 'proxy-tlspassword mail-from mail-rcpt mail-auth ftp-account ftp-alternative-to-user haproxy-clientip variable ech'),
       ...per('altro', 'request max-time connect-timeout retry retry-delay retry-max-time limit-rate rate max-filesize max-redirs '
-        + 'continue-at speed-limit speed-time write-out interface local-port noproxy keepalive-time keepalive-cnt parallel-max '
+        + 'speed-limit speed-time write-out interface local-port noproxy keepalive-time keepalive-cnt parallel-max '
         + 'parallel-max-host happy-eyeballs-timeout-ms expect100-timeout cert-type key-type ciphers curves tls13-ciphers tls-max '
         + 'signature-algorithms sigalgs tlsauthtype proxy-tlsauthtype proxy-cert-type proxy-key-type proxy-ciphers proxy-tls13-ciphers pass proxy-pass '
         + 'pinnedpubkey proxy-pinnedpubkey hostpubmd5 hostpubsha256 proto proto-default proto-redir delegation krb engine '
