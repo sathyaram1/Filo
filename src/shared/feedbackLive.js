@@ -119,12 +119,19 @@
     if (!vecchio || !nuovo || !nuovo._proiezione) return nuovo;
     const fuso = { ...vecchio, ...nuovo };
     for (const k of campiTolti(vecchio, nuovo)) delete fuso[k];
+    const stessa = !!vecchio._updateTime && vecchio._updateTime === nuovo._updateTime;
+    if (!nuovo._ridotta) delete fuso._ridotta;
+    else if (stessa && !vecchio._ridotta) {
+      // La ricarica porta righe leggere (#3413): alla stessa versione il testo e il giudizio interi già in mano restano.
+      fuso.text = vecchio.text;
+      fuso.pipeline = vecchio.pipeline;
+      delete fuso._ridotta;
+    }
     if (!vecchio._proiezione) {
       // Il documento c'è, ma sul server è cambiato: si mostra questo e si
       // rilegge quando serve, invece di svuotare il pannello adesso. Alla
       // stessa versione non è cambiato niente, e non si rilegge (#1332).
       delete fuso._proiezione;
-      const stessa = !!vecchio._updateTime && vecchio._updateTime === nuovo._updateTime;
       if (!stessa) fuso._dettaglioVecchio = true;
     }
     // Una lettura che non è tornata resta tale finché non è l'utente a
