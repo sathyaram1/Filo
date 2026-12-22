@@ -259,11 +259,9 @@ async function azioneMostraScheda(action, { sender, schedeViste }) {
   return { executed: true, kept: true, output: { titolo: (await nomeDellaScheda())(b.tab) } };
 }
 
-// «Riapri l'ultima scheda chiusa» (#2371): la stessa pila di Ctrl+Shift+T, in un passo.
+// «Riapri l'ultima scheda chiusa» (#2371): la stessa pila di Ctrl+Shift+T, in un passo. Quale sia l'ultima, e che ce ne
+// sia una, lo ha già visto preparaRiapriScheda con la stessa scelta di `riapriChiuse`.
 async function riapriUltima(tm) {
-  if (typeof tm.ciSonoChiuse === 'function' && !(await tm.ciSonoChiuse())) {
-    return { executed: false, kept: true, output: { riaperta: false, nessuna: true, error: 'nessuna scheda chiusa da riaprire' } };
-  }
   // Chiuse insieme con un gesto solo tornano insieme (#2376): `insieme` dice quante, la davanti è nel titolo.
   const { id, ids } = await tm.riapriChiuse();
   const tab = id ? tm.tabs.find((t) => t.id === id) : null;
