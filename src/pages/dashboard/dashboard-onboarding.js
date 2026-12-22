@@ -495,7 +495,7 @@
   // prima di avere una chiave deve vedere Filo presentarsi, non la stessa risposta ferma.
   function nienteDaInterrompere() {
     if (nienteInCorso && nienteInCorso()) return true;
-    return Boolean(soloRisposteSenzaCrediti && soloRisposteSenzaCrediti());
+    return Boolean(soloRisposteSenzaChiave && soloRisposteSenzaChiave());
   }
 
   // Chiusura: l'ultimo atto non è un "fatto", è il risultato — la prima home
