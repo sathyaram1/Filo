@@ -306,13 +306,11 @@
     if (!has(AVVISO, cosa) || !AVVISO[cosa].includes(voce)) return false;
     return piu(ora, 'avviso_crediti', `${cosa}|${voce}`);
   }
-  // 13. Saldo dei crediti (null se non c'è un portafoglio letto) e spesa del mese in euro, col limite mensile.
-  function registraSaldo(ora, { saldo = null, spesaEur = null, limiteEur = null } = {}) {
-    const fs = typeof saldo === 'number' ? fasciaIn(FASCE_SALDO, saldo) : '';
+  // 13. La spesa del mese in euro, col limite mensile.
+  function registraSpesa(ora, { spesaEur = null, limiteEur = null } = {}) {
     const fe = typeof spesaEur === 'number' ? fasciaIn(FASCE_SPESA, spesaEur) : '';
-    if (fs) fotografa(ora, 'saldo_spesa', 'saldo', `saldo|${fs}`);
     if (fe) fotografa(ora, 'saldo_spesa', 'spesa', `spesa|${fe}|${Number(limiteEur) > 0 ? 'limite_si' : 'limite_no'}`);
-    return Boolean(fs || fe);
+    return Boolean(fe);
   }
   // 14. L'esito di un riscatto d'invito: lo status, mai il codice.
   function registraInvito(ora, status) {
