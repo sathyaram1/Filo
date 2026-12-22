@@ -145,6 +145,12 @@
       "gesto": [{ "passo": "chat", "testo": "Come sta andando?" }]
     },
     {
+      "nome": "chat-scritta",
+      "descrizione": "L'invio di un messaggio scritto a mano nella home, al ritmo di una persona: chat incolla e manda nello stesso istante",
+      "prima": [{ "passo": "avvio" }, { "passo": "modelloFinto" }, { "passo": "scrivi", "testo": "Come sta andando?", "ritmo": 90 }],
+      "gesto": [{ "passo": "chat", "testo": "" }]
+    },
+    {
       "nome": "scheda-nuova-in-riserva",
       "descrizione": "Il più delle schede come lo vede l'utente: la home già pronta in riserva, che le altre prove spengono",
       "ambiente": { "FILO_RISERVA_NUOVA_SCHEDA": "1" },
