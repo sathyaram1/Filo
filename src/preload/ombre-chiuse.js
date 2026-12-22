@@ -6,17 +6,16 @@
 const path = require('node:path');
 const { SORGENTE: SEMBRA_NATIVA, firmato } = require('./sembraNativa.js');
 
-// Cosa è testo da tradurre lo dice constants.js, con le regole che usa la traduzione (sottoalberi che non apre,
-// etichette, testo segnato da non tradurre): qui dentro arriva il loro sorgente, non una copia (#1290.2).
+// Cosa è testo da tradurre e dove la traduzione si ferma lo dice constants.js: qui dentro arriva il sorgente di quelle
+// regole, non una copia (#1290.2, #1290.6). Sentinella: tests/unit/ombreChiuse.test.mjs.
 function regole() {
   if (!globalThis.SN_CONST) require(path.join(__dirname, '..', 'shared', 'constants.js'));
-  return globalThis.SN_CONST;
+  const { costanti, funzioni } = globalThis.SN_CONST.TRADUZIONE_IN_PAGINA;
+  return Object.entries(costanti).map(([k, v]) => `var ${k} = ${JSON.stringify(v)};`).concat(funzioni.map(String)).join('\n  ');
 }
 
 function sorgenteSonda(nome) {
   const n = JSON.stringify(String(nome));
-  const C = regole();
-  const senzaProsa = C.TAG_SENZA_PROSA;
   return `(function(){
   'use strict';
   var EP = typeof Element === 'function' && Element.prototype;
