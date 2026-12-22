@@ -232,11 +232,10 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
       const sue = letto.ore.filter((o) => o.fonti.includes(k));
       for (const ev of suoi) lega(ev, sue.length ? sue : [rigaDellOra(Date.parse(m.ts))]);
     }
-    const inizio = Date.parse(pezzo[0].ts);
     const limite = Date.parse(lista[fine] ? lista[fine].ts : pezzo[pezzo.length - 1].ts);
     for (const ev of eventi) {
       const t0 = Date.parse(ev && ev.ts);
-      if (davanti.has(ev) || !(t0 >= inizio && t0 < limite)) continue;
+      if (davanti.has(ev) || saltati.has(ev) ||!(t0 >= inizio && t0 < limite)) continue;
       lega(ev, [rigaDellOra(t0)]);
     }
   } catch (_) {}
