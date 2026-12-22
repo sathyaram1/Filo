@@ -1482,7 +1482,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     const conContesto = { sender, contesto: azioniViste, parole: paroleUtente, fontiLette, richiesta, dentroPerimetro: false, chiesta: false, nelFilo: 'segnalazione', chatNelFilo: chatId || '', compito };
     let res = await executeFiloAction(proposal, conContesto);
     if (res.output && res.output.blocked === 'segreto') {
-      proposal = await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory: cleanHistory, citaRisposta: false });
+      proposal = await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, segnale, threadHistory: cleanHistory, citaRisposta: false });
       res = proposal ? await executeFiloAction(proposal, conContesto) : { kept: false };
       if (res.output && res.output.blocked === 'segreto') { proposal = null; res = { kept: false }; }
     }
