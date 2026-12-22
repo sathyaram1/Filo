@@ -2020,7 +2020,7 @@ async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, 
 // confermare (#360). In quel caso NON mandiamo anche quella anonima: sarebbero
 // due segnalazioni per lo stesso buco, e quella che l'utente autorizza è più
 // utile (dice cosa aveva chiesto) di quella generica.
-async function maybeAutoFeedback({ textReply, rawActions, userMessage, sender, proposed = false, chatId = '' }) {
+async function maybeAutoFeedback({ textReply, rawActions, userMessage, segnale = '', sender, proposed = false, chatId = '' }) {
   try {
     const AF = globalThis.SN_AUTO_FEEDBACK;
     const FB = globalThis.SN_FEEDBACK;
