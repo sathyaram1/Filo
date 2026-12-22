@@ -264,8 +264,7 @@
   // ([{ name, slug }] dello smistatore) un produttore che non ospita niente non ha niente da escludere. PURA.
   function unexcludedProducer(modelId, excluded, catalog) {
     const p = modelProducer(modelId);
-    if (!p || producerOnlyRule(modelId)) return '';
-    if (NARROW_MODEL_PRODUCERS.some((r) => r.prefix === p.slug + '/')) return '';
+    if (!p || producerOnlyRule(modelId) || narrowModelRule(modelId)) return '';
     const list = Array.isArray(excluded) ? excluded : [];
     const compatti = [compactProviderName(p.slug), compactProviderName(p.nome)];
     const escluso = (nome) => !!normalizeProviderName(nome) && (isProviderExcluded(nome, list)
