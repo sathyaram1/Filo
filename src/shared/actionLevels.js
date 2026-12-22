@@ -167,9 +167,9 @@
   // Un comando che si collega a un altro computer porta nel compito testo di autore ignoto, non un file del computer.
   // Decide urlExfil, la stessa regola del controllo delle uscite (#2293); caricato senza, un indirizzo o l'elenco dei
   // programmi di cmdClassify, e senza neanche quello ogni comando conta come uno di rete.
-  function scaricaDallaRete(cmd) {
+  function scaricaDallaRete(cmd, perimetro) {
     const X = global.SN_URL_EXFIL;
-    if (X && typeof X.comandoInRete === 'function') return X.comandoInRete({ comando: cmd });
+    if (X && typeof X.comandoInRete === 'function') return X.comandoInRete({ comando: cmd, _perimetro: perimetro });
     const re = global.SN_CMD_CLASSIFY && global.SN_CMD_CLASSIFY.PROGRAMMI_RETE;
     const c = String(cmd || '').replace(/[\^"'`]/g, '');
     return /\b[a-z][a-z0-9+-]+:\/\//i.test(c) || !re || re.test(c);
