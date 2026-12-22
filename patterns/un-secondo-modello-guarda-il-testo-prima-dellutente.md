@@ -55,7 +55,14 @@ Al giro 10 due soprannomi diversi diventavano lo stesso modello con «solo model
 girava sul modello che aveva scritto il testo. `indipendenti` confronta i tentativi già costruiti da
 `buildAttemptChain` (dopo la politica), togliendo il prefisso del fornitore.
 
-## Cosa resta fuori, per ora
+## L'Aiuto e l'editor
 
-La chat dell'editor: il documento è dell'utente per #530, e non passa. Il ragionamento dell'Aiuto scorre ancora mentre
-lavora (#578.1). L'Aiuto fermato torna come JSON con la sola riga: le sue azioni sulla pagina cadono con lui.
+- Il ragionamento dell'Aiuto si trattiene solo se il guardiano ha un modello che può guardarlo (`pronto`), e arriva con
+  la risposta; senza, scorre mentre lavora: trattenerlo sarebbe un'attesa muta che non protegge nessuno.
+- L'Aiuto fermato torna come JSON con la sola riga: le sue azioni sulla pagina cadono con lui.
+- Nell'editor l'Aiuto è la chat del documento, che per #530 pesa classe 2 (è dell'utente): passa al livello
+  conservativo, o quando nel messaggio c'è una scheda di un sito. `statoDi` decide, con la stessa tabella della home.
+
+## Cosa resta fuori
+
+La trascrizione di un audio (`TRANSCRIBE_AUDIO`): è il testo di chi parla, non di Filo.
