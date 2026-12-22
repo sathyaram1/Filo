@@ -415,7 +415,7 @@
         try { r = await P.lookupServedBy({ apiKey, generationId }); } catch (_) { r = null; }
         if (r && !costDone && Number.isFinite(r.costUsd) && r.costUsd > 0) {
           costDone = true;
-          const eur = await recordCost(s, action, provider, model, { costUsd: r.costUsd, keySource: keySource || '' }, r.servedBy);
+          const eur = await recordCost(s, action, provider, model, { costUsd: r.costUsd, keySource: keySource || '' });
           m.tardiva(model, r.costUsd);
           if (typeof onCosto === 'function' && eur > 0) { try { onCosto(eur); } catch (_) {} }
         }
