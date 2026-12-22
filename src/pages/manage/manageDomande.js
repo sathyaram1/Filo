@@ -1534,8 +1534,11 @@
     const nomi = nomiSezioni(d);
     const righe = [`Domanda ${id} (${[TIPO[tipoDi(d)].nome, PRIORITA[d.priorita], NOMI_SCHEDA[MR.schedaDomanda(d)]].filter(Boolean).join(', ').toLowerCase()})`];
     if (d.illeggibile) righe.push('Il server non riesce ad aprire il testo di questa domanda.');
+    if (d.proposta) righe.push('', `${NOME_PROPOSTA}:`, String(d.proposta));
     if (d.contesto) righe.push('', `${nomi.contesto}:`, String(d.contesto));
     if (d.problema) righe.push('', `${nomi.problema}:`, String(d.problema));
+    const dentro = assorbiteDi(d);
+    if (dentro.length) righe.push('', 'Assorbe:', ...dentro.map((x) => `${x.id} ${x.titolo}`.trim()));
     const ops = Array.isArray(d.opzioni) ? d.opzioni : [];
     if (ops.length) {
       righe.push('', `${nomi.opzioni}:`);
