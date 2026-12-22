@@ -105,10 +105,11 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
   }
 
   async function scriviAttesa(mio) {
+    if (mio !== giro) return;   // quello che aspetta adesso è di chi ha scritto dopo
     const a = attesa;
     attesa = null;
     const f = percorso();
-    if (!a || !f || mio !== giro) return;
+    if (!a || !f) return;
     scritture += 1;
     try {
       const vive = a.righe.size;
