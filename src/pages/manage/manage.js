@@ -1656,19 +1656,21 @@
         : 'Caricamento dei feedback…';
     }
 
-    if (currentList.length === 0) {
-      mgList.hidden = true;
-      mgListEmpty.hidden = false;
-      return;
-    }
-    mgListEmpty.hidden = true;
-    mgList.hidden = false;
+    // Anche vuota si disegna: in un contenitore nascosto non resta la riga vecchia.
+    RIGHE.disegna(currentList, {
+      descrivi: descriviRiga,
+      prepara: FILA ? (el, fb) => FILA.preparaRiga(el, fb, filaConPosti()) : null,
+    });
+    const vuota = currentList.length === 0;
+    mgList.hidden = vuota;
+    mgListEmpty.hidden = !vuota;
+  }
 
-    // Bordo, riga dell'iter e motivo sono AFFERMAZIONI sullo stato: su una cifrata la macchina
-    // le ricava da un `unlabeled` finto, e ogni scheda si direbbe «Non filtrato».
-    const sezioni = sezioniAttendibili();
-
-    for (const fb of currentList) {
+  // Quello che la riga di un feedback mostra adesso; il nodo e quando scriverlo sono di manageRighe.js.
+  function descriviRiga(fb) {
+      // Bordo, riga dell'iter e motivo sono AFFERMAZIONI sullo stato: su una cifrata la macchina
+      // le ricava da un `unlabeled` finto, e ogni scheda si direbbe «Non filtrato».
+      const sezioni = sezioniAttendibili();
       // La domanda è di QUESTA scheda, non della lista: in una coda mista basta un documento
       // cifrato fra mille leggibili perché le sezioni restino, ed è lì che tornava il difetto.
       const leggibile = sezioni && statoLeggibile(fb);
