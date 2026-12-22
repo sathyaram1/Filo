@@ -27,6 +27,14 @@ function bmp(b) {
   return b.length >= 26 && b.toString('latin1', 0, 2) === 'BM' && b.readUInt32LE(14) >= 40 ? [[Math.abs(b.readInt32LE(18)), Math.abs(b.readInt32LE(22))]] : [];
 }
 
+// Quale delle misure di un'icona disegna il canvas lo decide Chromium: valgono tutte.
+function ico(b) {
+  if (b.length < 6 || b.readUInt32LE(0) !== 0x00010000) return [];
+  const out = [];
+  for (let i = 6; i < 6 + 16 * b.readUInt16LE(4) && i + 2 <= b.length; i += 16) out.push([b[i] || 256, b[i + 1] || 256]);
+  return out;
+}
+
 // Un AVIF dichiara una misura per ogni immagine che contiene, e la rotazione a parte: valgono tutte, nei due versi.
 function avif(b) {
   if (b.length < 12 || b.toString('latin1', 4, 8) !== 'ftyp') return [];
