@@ -280,7 +280,7 @@
     if (dove.premi) dove.premi();
     try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
     const btn = $(dove.tasto);
-    const centra = () => $(dove.riga).scrollIntoView({ block: 'center' });
+    const centra = () => $(dove.riga).scrollIntoView({ block: dove.blocco || 'center' });
     centra();
     btn.focus({ preventScroll: true });
     btn.classList.remove('sn-card-highlight');
