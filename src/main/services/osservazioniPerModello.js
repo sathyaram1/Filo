@@ -125,7 +125,9 @@ function impostazioniLetteForPrompt(actions) {
   const E = globalThis.SN_ESTERNO;
   const blocchi = [];
   for (const a of actions) {
-    if (!a || String(a.type || '').toUpperCase() !== 'LEGGI_IMPOSTAZIONI') continue;
+    const tipo = String((a && a.type) || '').toUpperCase();
+    if (tipo !== 'LEGGI_IMPOSTAZIONI' && tipo !== 'LEGGI_GESTIONE') continue;
+    const quali = tipo === 'LEGGI_GESTIONE' ? 'Impostazioni di Gestione lette con impostazioni(gestione_leggi)' : 'Impostazioni di Filo lette con impostazioni(leggi)';
     const o = a._output;
     if (!o || !Array.isArray(o.righe)) continue;
     const cerca = o.cerca ? E.neutralizza(o.cerca, { unaRiga: true }) : '';
