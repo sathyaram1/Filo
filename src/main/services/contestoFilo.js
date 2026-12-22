@@ -203,8 +203,7 @@ function dimentica(chat) {
     preamboli.clear();
     giri.clear();
     code.clear();
-    fotografie.normale = null;
-    fotografie.incognito = null;
+    for (const l of Object.keys(fotografie)) fotografie[l] = null;
     return;
   }
   for (const mappa of [esiti, preamboli, giri, code]) for (const k of [...mappa.keys()]) if (k.startsWith(`${chat}|`)) mappa.delete(k);
