@@ -358,15 +358,18 @@ test('ramo che contiene già main: con la parte Windows accesa lo provano tutte 
     writeFileSync(join(r.lavoro, 'tests', 'unit', 'nuovo.test.mjs'), TEST_VALORE.replace("'uno'", "'due'"), 'utf8');
     const ramo = r.commit('ramo: test nuovo');
     const campi = {};
-    for (const nome of ['linux', 'windows']) {
+    const parti = { spento: ['linux', '--unit', 'tutti', '--contenuto', 'spento'], linux: ['linux', '--unit', 'tutti', '--contenuto', ''], windows: ['windows', '--unit', ''] };
+    for (const [nome, argomenti] of Object.entries(parti)) {
       const uscita = join(r.casa, `uscita-${nome}.txt`);
       writeFileSync(uscita, '', 'utf8');
-      const p = azione(r, ramo, main, { args: ['--root', r.lavoro, '--parte', nome, '--unit', nome === 'linux' ? 'tutti' : 'toccati'], extra: { GITHUB_OUTPUT: uscita } });
+      const p = azione(r, ramo, main, { args: ['--root', r.lavoro, '--parte', ...argomenti], extra: { GITHUB_OUTPUT: uscita } });
       assert.equal(p.codice, 0, p.uscita);
+      if (nome !== 'spento') assert.match(p.uscita, /toccati dal ramo \(1 file\)/, `${nome}: gli stessi unit dell'altra parte`);
       campi[nome] = readFileSync(uscita, 'utf8').trim().slice('campo='.length);
     }
-    assert.equal(JSON.parse(campi.linux).esito, 'main_contenuto');
+    assert.equal(JSON.parse(campi.spento).esito, 'main_contenuto', 'senza Windows la corsa non serve');
     assert.equal(JSON.parse(campi.windows).esito, 'rosso_sulla_fusione', campi.windows);
+    assert.deepEqual(JSON.parse(campi.linux).rossiQui, ['tests/unit/nuovo.test.mjs › il valore è uno']);
     const finale = azione(r, ramo, main, {
       args: ['--unisci', 'linux,windows'],
       extra: { CAMPO_LINUX: campi.linux, RISULTATO_LINUX: 'success', CAMPO_WINDOWS: campi.windows, RISULTATO_WINDOWS: 'success' },
