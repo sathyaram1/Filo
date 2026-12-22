@@ -107,7 +107,7 @@ async function scrivi(target, dati, { mode, primaDiRinominare } = {}) {
   try {
     const fh = await fsp.open(tmp, 'w', mode);
     try {
-      await fh.writeFile(comeBuffer(dati));
+      await fh.writeFile(dati && dati[Symbol.asyncIterator] ? dati : comeBuffer(dati));
       await fh.sync();
     } finally { await fh.close(); }
     if (primaDiRinominare && primaDiRinominare() === false) {
