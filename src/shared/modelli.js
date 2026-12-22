@@ -968,7 +968,7 @@
     normalizeProviderSort, misuraValePer, ordinamentoEffettivo, ordinamentoPerUtente, registroSenzaOrdinamento,
     buildModelAttempts, DEFAULT_PROVIDER, PROVIDER_ORDER, modelProvidersWithKey, canServeAction, CON_RIPIEGO_CHAT,
     funzioneDelModello, whyCannotServe, DEFAULT_EXCLUDED_PROVIDERS, normalizeProviderName, isProviderExcluded, PRODUCER_ONLY_MODELS, producerOnlyRule,
-    servedPolicyViolation, NARROW_MODEL_PRODUCERS, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
+    servedPolicyViolation, NARROW_MODEL_PRODUCERS, narrowModelRule, PRODUCER_DIRECT_PROVIDERS, OPEN_WEIGHT_MODEL_FAMILIES,
     registraCatalogoPesi, registraCaricatoreCatalogo, aggiornaCatalogoPesi, isOpenWeightsModelId, isOpenWeightsEntry,
     creditsAllowModel, creditsAllowModelLetto, imageProducerRule, QUALITA_IMMAGINI, normalizeQuality,
   };
