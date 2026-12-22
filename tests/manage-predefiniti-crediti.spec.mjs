@@ -1,5 +1,5 @@
-// #1694.1 — Nei Modelli predefiniti si sceglie per chi paga coi crediti di Filo: un modello che i crediti non pagano,
-// scelto per una funzione di testo, porta sotto la catena l'avviso e accanto la cifra «non coi crediti», anche se
+// #1694.1 — Nei Modelli predefiniti si sceglie per chi usa la chiave di Filo: un modello che quella chiave non usa,
+// scelto per una funzione di testo, porta sotto la catena l'avviso e accanto «solo con la tua chiave», anche se
 // l'owner ha una sua chiave. I due giudizi vengono dal main reale; solo la config condivisa è finta (serve un admin).
 // Senza il fix, con la chiave propria, accanto al modello c'era una cifra in dollari mentre l'avviso diceva che non parte.
 
