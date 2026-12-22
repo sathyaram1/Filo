@@ -416,7 +416,21 @@
     if (v.autore === 'segnalazione') out.autore = 'segnalazione';
     if (typeof v.segnalazione === 'string' && v.segnalazione.trim()) out.segnalazione = v.segnalazione.slice(0, MAX_AZIONE);
     if (typeof v.titoloSegnalazione === 'string' && v.titoloSegnalazione.trim()) out.titoloSegnalazione = v.titoloSegnalazione.slice(0, MAX_AZIONE);
+    if (v.esito !== FALLITO && v.esito !== CHIESTO && v.esito !== PROPOSTO && Number.isInteger(v.allegati) && v.allegati >= 0) {
+      out.allegati = v.allegati;
+      const persi = (Array.isArray(v.allegatiNonSaliti) ? v.allegatiNonSaliti : []).filter((n) => typeof n === 'string' && n.trim());
+      if (persi.length) out.allegatiNonSaliti = persi.map((n) => breve(n, MAX_RIGA));
+    }
     return out;
+  }
+  // Quanti allegati sono partiti con una segnalazione, per il modello (#1830.1): senza, dice «con la tua immagine» anche
+  // quando l'utente l'ha tolta dal riquadro. `campo` ripulisce i nomi, che sono di file.
+  function allegatiPartiti(v, campo) {
+    if (v.type !== 'INVIA_FEEDBACK' || !Number.isInteger(v.allegati)) return '';
+    const persi = v.allegatiNonSaliti || [];
+    const n = Math.max(0, v.allegati - persi.length);
+    const partiti = n === 0 ? 'partita senza allegati' : n === 1 ? 'partita con 1 allegato' : `partita con ${n} allegati`;
+    return ` (${partiti}${persi.length ? `; non caricati: ${persi.map((x) => campo(x)).join(', ')}` : ''})`;
   }
   // Titolo e testo di una segnalazione restano con la sua voce, confermata, rifiutata o in attesa (#2371): l'assistente
   // deve poterla spiegare anche dopo un no, e la chat riaperta mostrarla nel fumetto della riga (#1704.1).
