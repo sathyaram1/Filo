@@ -318,16 +318,7 @@
     const volte = scelta.usd / predefinita.usd;
     if (!(volte > limite)) return '';
     const chi = nome ? `Con ${nome}` : 'Con questo modello';
-    const u = scelta.unita;
-    const tot = Number(saldo);
-    if (Number.isFinite(tot) && tot > 0 && scelta.valore > 0) {
-      const n = tot / scelta.valore;
-      const saldoTesto = `${it(Math.floor(tot), 0)} ${Math.floor(tot) === 1 ? 'credito' : 'crediti'}`;
-      if (n < 1) return `${chi} ogni ${u.s} costa ${cifraCrediti(scelta.valore).testo}: più dei ${saldoTesto} che hai.`;
-      const q = quanti(n);
-      return `${chi} i tuoi ${saldoTesto} bastano per circa ${it(q, 0)} ${q === 1 ? u.s : u.p}.`;
-    }
-    return `${chi} ogni ${u.s} costa circa ${it(Math.round(volte), 0)} volte quello del modello predefinito.`;
+    return `${chi} il limite della settimana finisce prima: ogni ${scelta.unita.s} costa circa ${it(Math.round(volte), 0)} volte quello del modello predefinito.`;
   }
 
   // Il modello dietro un nome della catena: la voce del registro, o un id grezzo del router (con «/» o «:»).
