@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { valutaCondizione, scriptDelPasso, usciteDelLavoro, eseguiPasso, haBash } from '../helpers/azioniGithub.mjs';
+import {
+  valutaCondizione, scriptDelPasso, usciteDelLavoro, eseguiPasso, haBash, senzaCommenti, passi, ALLARME_FINTO,
+} from '../helpers/azioniGithub.mjs';
 import { nodeDeiWorkflow } from '../helpers/nodeDeiWorkflow.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -21,9 +23,6 @@ const { CHIAVE_FERMO, SOGLIA_ORE, LAVORO_UNIT_WINDOWS, WORKFLOW_VERDE } = await 
 const { nomeEsitoParte, rossiDellePartiMancanti } = await import('../../scripts/suite-verdict.mjs');
 const { chiaviDelRegistroUnit } = await import('../../scripts/build-alarm.mjs');
 
-// I commenti raccontano: si guardano solo le righe di comando/configurazione.
-const senzaCommenti = (s) => s.split(/\r?\n/).filter((r) => !/^\s*#/.test(r)).join('\n');
-
 /** Il testo di un job (dalla sua riga `  nome:` alla successiva). */
 function job(nome, testo = YML) {
   const inizio = testo.search(new RegExp(`^\\s{2}${nome}:\\s*$`, 'm'));
@@ -32,13 +31,6 @@ function job(nome, testo = YML) {
   const fine = resto.search(/^\s{2}[a-z][\w-]*:\s*$/m);
   return fine >= 0 ? testo.slice(inizio, inizio + 1 + fine) : testo.slice(inizio);
 }
-
-/** I passi di un job: nome, corpo e id. */
-const passi = (testoJob) => testoJob.split(/^ {6}- name: /m).slice(1).map((corpo) => ({
-  nome: corpo.split('\n')[0].trim(),
-  corpo,
-  id: (corpo.match(/^ {8}id: (\S+)$/m) || [])[1] || '',
-}));
 
 const intestazione = (testo) => senzaCommenti(testo.slice(0, testo.search(/^jobs:/m)));
 
@@ -344,26 +336,14 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
 
     test('il testo: il link alla corsa, i commit entrati dopo l\'ultimo verde, la coda delle prove', () => {
       assert.match(allarme.corpo, /actions\/runs\/\$\{\{ github\.run_id \}\}/, 'chi prende il feedback deve arrivare alla corsa');
-      assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --stampa/);
-      assert.match(allarme.corpo, /git log --first-parent --format='%h %s' "\$\{VERDE\}\.\.HEAD"/);
-      assert.match(allarme.corpo, /Nessun commit verde su main/, 'senza un verde lo si dice, invece di un elenco vuoto');
+      // Cosa dice con e senza un verde: ultimaSuiteVerde.test.mjs; il passo con un elenco lungo: avvisiElencoLungo.test.mjs.
+      assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --commit-dopo/);
       assert.match(allarme.corpo, /GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/);
       assert.match(allarme.corpo, /il tetto non si alza/);
     });
 
     // I passi si fanno girare con lo strumento dell'allarme finto: gli allegati ci sono o mancano, l'invio va o no.
     describe('i passi dell\'avviso, fatti girare', { skip: !haBash && 'serve bash' }, () => {
-      // Lanciato, scrive cosa avrebbe spedito; importato (da rossi-unit) dà quello che dà il vero.
-      const ALLARME_FINTO = [
-        "import { writeFileSync } from 'node:fs';",
-        "import { resolve } from 'node:path';",
-        "import { fileURLToPath } from 'node:url';",
-        "export * from './build-alarm-vero.mjs';",
-        'if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {',
-        "  writeFileSync(new URL('../allarme.json', import.meta.url), JSON.stringify(process.argv.slice(2)));",
-        '  process.exit(Number(process.env.INVIO_ESITO || 0));',
-        '}',
-      ].join('\n');
       const SHA_PROVATO = '1090323ab'.padEnd(40, '0');
       // Lo script vero: dice i rossi del registro col loro errore (#1429.2), e usa solo moduli di Node come l'avviso.
       const ROSSI_UNIT = readFileSync(resolve(ROOT, 'scripts', 'rossi-unit.mjs'), 'utf8');
@@ -570,7 +550,7 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
     assert.match(allarme.corpo, /--chiave unit-windows:non-partiti/);
     assert.match(allarme.corpo, /secrets\.FILO_BUILD_PASSPHRASE/);
     assert.match(allarme.corpo, /GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/);
-    assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --stampa/);
+    assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --commit-dopo/);
     // Il tetto dell'elenco e il taglio detto stanno nello script (tests/unit/rossiUnit.test.mjs).
     assert.match(allarme.corpo, /node scripts\/rossi-unit\.mjs esiti-unit\/unit\.log --max-caratteri \d+/);
     assert.match(allarme.corpo, /node scripts\/rossi-unit\.mjs esiti-unit\/unit\.log --conta/);
