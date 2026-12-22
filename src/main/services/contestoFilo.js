@@ -489,10 +489,11 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   const fuoriDelPreambolo = new Map();
   const preambolo = (m) => {
     if (m.riga || m.seguito) return '';
-    const memo = eventiDi(m);
-    fuoriDelPreambolo.set(FC().chiave(m), memo.eventi.daFuori || []);
+    const visti = eventiVisti(m);
+    const memo = memoDi(FC().chiave(m));
+    fuoriDelPreambolo.set(FC().chiave(m), visti.daFuori || []);
     return TV().preambolo({
-      eventi: memo.eventi.testo,
+      eventi: visti.testo,
       stato: memo.stato && memo.stato.epoca === epoca ? memo.stato.testo : '',
       turno: turnoDi(memo),
     });
