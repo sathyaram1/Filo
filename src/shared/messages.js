@@ -214,8 +214,8 @@
     //   personale e la consegna UNA volta: il main la salva cifrata.
     //   { code } → { ok, status, message, state? }
     WALLET_REDEEM: 'wallet_redeem',
-    // Il portafoglio c'è sul server ma la chiave personale non è su questo computer: il server
-    // ne emette un'altra, la vecchia si spegne e il saldo resta. { } → { ok, status, message }
+    // Il posto c'è sul server ma la chiave personale non è su questo computer: il server
+    // ne emette un'altra, la vecchia si spegne. { } → { ok, status, message }
     WALLET_REISSUE: 'wallet_reissue',
     // WALLET_RESET_IDENTITY: l'identità dell'installazione è annullata sul
     //   server o illeggibile qui (il portafoglio legato a essa non si
