@@ -122,9 +122,7 @@ test('in incognito il limite del mese ferma le stesse chiamate e la spesa resta 
       const oltre = await Storage.runIncognito(async () => ({
         chat: await chat(),
         geo: (await globalThis.SN_GEO_CLASSIFY({ title: 'Forbidden', text: 'Access denied', statusCode: 403, host: 'incognito.cancello-prova.test', url: 'https://incognito.cancello-prova.test/v/3' })).code,
-        saldo: (await globalThis.SN_CREDITS.getPublic()).balanceExact,
       }));
-      const saldoFuori = (await globalThis.SN_CREDITS.getPublic()).balanceExact;
       const chiamateOltre = globalThis.__cancello.chiamate.length;
       await globalThis.SN_STORAGE.updateSettings({ monthlyLimitEur: 0 });
       const prima = (await globalThis.SN_COSTS.getMonthly()).totalEur;
