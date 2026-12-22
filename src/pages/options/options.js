@@ -1264,7 +1264,7 @@
   caselle.registra('pagina', (avvisi) => save({ avvisi }));
   const CASELLA = /^(text|password|number|search|url|email)$/;
 
-  // La chiave OpenRouter si mette e si toglie anche dalla pagina Crediti
+  // La chiave OpenRouter si mette e si toglie anche dalla pagina Uso di Filo
   // (#629), e questa pagina risalva TUTTO il modulo a ogni modifica: con la
   // fotografia di quando è stata aperta, un cambio qualunque qui riportava la
   // chiave a com'era prima (o la cancellava, se all'apertura non c'era). Al
