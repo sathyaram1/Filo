@@ -1127,10 +1127,9 @@ async function main() {
     provaDelRamo = { prova, punta: shaProvato };
   }
 
-  if (unitRossi) {
-    console.error('\n✗ Controlli di logica rossi, più sopra: sistema e rilancia.');
-    process.exit(1);
-  }
+  if (unitRossi) console.error('\n✗ Controlli di logica rossi, più sopra: sistema e rilancia.');
+  if (androidRosso) console.error('\n✗ Prove Android rosse, più sopra: sistema e rilancia.');
+  if (unitRossi || androidRosso) process.exit(1);
   const mossa = cartellaMossa(shaProvato);
   if (checkOnly) {
     console.log(testoCheckPassato(branch, shaProvato, mossa));
