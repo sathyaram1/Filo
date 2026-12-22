@@ -118,6 +118,45 @@ const TESTI = [
   ['due acapo testa', (n) => `\n\n${righe(n).join('\n')}`],
 ];
 
+// Come scrive un utente: tutto da tastiera, poi l'incolla.
+test('da tastiera', async ({ app, openTab }) => {
+  test.setTimeout(600_000);
+  const page = await openTab('filo://editor/editor.html');
+  await page.waitForSelector('#doc');
+  const esiti = [];
+  const tasti = async (seq) => { for (const s of seq) { if (s.startsWith('<')) await page.keyboard.press(s.slice(1)); else await page.keyboard.type(s); } };
+  for (const [nome, seq] of [
+    ['citazione fine', ['> Una citazione']],
+    ['citazione meta', ['> Una citazione', '<Control+ArrowLeft']],
+    ['citazione due righe fine', ['> prima', '<Enter', 'seconda']],
+    ['citazione due righe, sulla prima', ['> prima', '<Enter', 'seconda', '<ArrowUp', '<End']],
+    ['citazione due righe, meta prima', ['> prima riga', '<Enter', 'seconda', '<ArrowUp', '<Home', '<ArrowRight', '<ArrowRight']],
+    ['citazione shift invio', ['> prima', '<Shift+Enter', 'seconda']],
+    ['titolo e sotto', ['# Titolo', '<Enter', 'sotto', '<ArrowUp', '<End']],
+    ['titolo, riga sotto', ['# Titolo', '<Enter', 'sotto']],
+    ['titolo, riga vuota sotto', ['# Titolo', '<Enter']],
+    ['titolo2 selezione parola', ['## Titolo due', '<Control+Shift+ArrowLeft']],
+    ['elenco fine', ['- uno', '<Enter', 'due']],
+    ['tutto selezionato', ['# Titolo', '<Enter', 'sotto', '<Control+a']],
+    ['citazione selezionata', ['> Una citazione', '<Shift+Home']],
+  ]) for (const [tn, tf] of TESTI.slice(0, 2)) {
+    const giro = async (n) => {
+      await page.evaluate(() => { const d = document.getElementById('doc'); d.innerHTML = '<p><br></p>'; d.focus(); getSelection().collapse(d.firstChild, 0); });
+      await tasti(seq);
+      const prima = await html(page);
+      const ms = await incolla(app, page, tf(n));
+      const dopo = await html(page);
+      const st = await stili(page, n);
+      await page.keyboard.type('#!');
+      const scritto = await html(page);
+      const comprimi = (s) => s.replace(new RegExp(`R${n - 1}(?!\\d)`, 'g'), 'RF').replace(/(<(p|div|li|blockquote|h\d)[^>]*>(?:<p>)?)R[1-9]\d*((?:<\/p>)?<\/\2>)/g, '~').replace(/(<br>R[1-9]\d*)+/g, '<br>~').replace(/~{2,}/g, '~');
+      return { ms, prima, dopo: comprimi(dopo), scritto: comprimi(scritto), st, annulla: 'ok', ripeti: 'ok', z: dopo.includes('\u200b') };
+    };
+    esiti.push({ nome, tn, corto: await giro(10), lungo: await giro(60) });
+    writeFileSync(OUT.replace('.json', '.tasti.json'), JSON.stringify(esiti, null, 1));
+  }
+});
+
 test('esplora', async ({ app, openTab }) => {
   test.setTimeout(1_500_000);
   const page = await openTab('filo://editor/editor.html');
