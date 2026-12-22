@@ -12,8 +12,8 @@ import { classifyOwnerMerge, classifyServerMerge } from '../../scripts/lib/owner
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-test('irraggiungibile o in 5xx sì; un no di GitHub (403, 404, 422) o un altro motivo no', () => {
-  for (const r of ['github_unreachable', 'github_500', 'github_502', 'github_503']) assert.equal(githubNonRisponde(r), true, r);
+test('irraggiungibile, in 5xx o a richieste finite sì; un no di GitHub (403 per permessi, 404, 422) o un altro motivo no', () => {
+  for (const r of ['github_unreachable', 'github_500', 'github_502', 'github_503', 'github_limite']) assert.equal(githubNonRisponde(r), true, r);
   for (const r of ['github_403', 'github_404', 'github_422', 'github_no_token', 'network', '', undefined]) assert.equal(githubNonRisponde(r), false, String(r));
 });
 
