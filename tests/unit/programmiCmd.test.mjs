@@ -18,6 +18,7 @@ const S32 = 'C:\\Windows\\System32';
 const PATH_FINTO = {
   whoami: `${S32}\\whoami.exe`, 'whoami.exe': `${S32}\\whoami.exe`, findstr: `${S32}\\findstr.exe`, cmd: `${S32}\\cmd.exe`,
   git: 'C:\\Program Files\\Git\\cmd\\git.exe', node: 'C:\\Program Files (x86)\\nodejs\\node.exe',
+  npm: 'C:\\Program Files\\nodejs\\npm.cmd',
 };
 const trova = (n) => PATH_FINTO[n.toLowerCase()] || null;
 const GIT = '"C:\\Program Files\\Git\\cmd\\git.exe"';
