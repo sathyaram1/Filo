@@ -2410,7 +2410,7 @@
 
     const cards = [];
     for (const res of results || []) {
-      const fb = allFeedbacks.find((f) => f._id === res.id);
+      const fb = feedbackConId(res.id);
       if (fb) cards.push(resultCard(fb, res));
     }
     const keep = new Set(cards);
