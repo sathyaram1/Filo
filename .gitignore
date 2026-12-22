@@ -109,3 +109,10 @@ filo-security/
 # Il preload delle pagine web impacchettato per la sandbox (src/main/preloadPacchetto.js): lo rigenera
 # electron-builder a ogni pacchetto (build.beforePack), e senza pacchetto Filo lo compone da sé nella cartella dati.
 generato/
+# Il progetto Android: ciò che Gradle, Kotlin e Android Studio rifanno da sé, e il percorso dell'SDK di una macchina.
+android/**/build/
+android/**/.gradle/
+android/**/.kotlin/
+android/**/local.properties
+android/**/.idea/
+android/**/*.iml
