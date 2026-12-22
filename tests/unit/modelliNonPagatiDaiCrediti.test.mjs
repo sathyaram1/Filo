@@ -105,7 +105,7 @@ test('#1694.1 — la cifra accanto al modello e l\'avviso sotto la catena giudic
     { fonte: 'own', predefiniti: false, nonPagati: [] },
     { fonte: 'personal', predefiniti: false, nonPagati: ['gpt5', 'dichiaratoDaSolo'] },
     { fonte: 'factory', predefiniti: false, nonPagati: ['gpt5', 'dichiaratoDaSolo'] },
-    // Nei Modelli predefiniti si sceglie per chi paga coi crediti, anche se l'owner ha la sua chiave.
+    // Nei Modelli predefiniti si sceglie per chi usa la chiave di Filo, anche se l'owner ha la sua chiave.
     { fonte: 'own', predefiniti: true, nonPagati: ['gpt5', 'dichiaratoDaSolo'] },
   ];
   try {
