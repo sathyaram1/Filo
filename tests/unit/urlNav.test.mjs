@@ -244,14 +244,12 @@ test('#591 la rete di casa: nomi senza punto, forma locale, e nomi che hanno ris
 });
 
 // #1829: aprire, salvare per dopo e scaricare la stessa scritta portano allo stesso indirizzo, da un conto solo.
-test('indirizzoAzione: lo schema resta, senza si completa come nella barra', () => {
-  const { indirizzoAzione } = globalThis.SN_URL_NAV;
-  assert.equal(indirizzoAzione('sito.com/file.csv'), normalizeUrl('sito.com/file.csv'));
-  assert.match(indirizzoAzione('sito.com/file.csv'), /^https:\/\/sito\.com\/file\.csv$/);
-  assert.equal(indirizzoAzione('blob:https://a.com/x'), 'blob:https://a.com/x');
-  assert.equal(indirizzoAzione('http://a.com/x'), 'http://a.com/x');
-  for (const f of ['src/main/services/handlers.js', 'src/main/services/azioni/naviga.js']) {
-    const s = readFileSync(join(__dirname, '..', '..', f), 'utf8');
-    assert.doesNotMatch(s, /normalizeUrl\?\.\(/, `${f}: completa da sé invece di chiedere a indirizzoAzione`);
-  }
+test('aprire, salvare e scaricare chiedono lo stesso indirizzo, e una scritta che non lo è non diventa una ricerca', () => {
+  const { indirizzoChiesto } = globalThis.SN_URL_NAV;
+  assert.equal(indirizzoChiesto('sito.com/file.csv'), 'https://sito.com/file.csv');
+  assert.equal(indirizzoChiesto('archidekt.com/decks/1.'), 'https://archidekt.com/decks/1');
+  assert.equal(indirizzoChiesto('esportazione del mazzo'), '');
+  const s = readFileSync(join(__dirname, '..', '..', 'src/main/services/azioni/naviga.js'), 'utf8');
+  assert.doesNotMatch(s, /normalizeUrl(\?\.)?\(/, 'le azioni completano un indirizzo da sé invece di chiedere a indirizzoChiesto');
+  assert.equal((s.match(/indirizzoChiesto\(/g) || []).length, 3, 'apri, salva per dopo e scarica');
 });
