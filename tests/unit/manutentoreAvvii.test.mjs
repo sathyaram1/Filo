@@ -1,5 +1,5 @@
-// #3368: i tempi d'avvio della settimana per routine arrivano nel quadro del manutentore, contro la soglia della nata
-// morta, una riga per routine e solo numeri; un server che non li manda o non li legge lo dice.
+// #3368: i tempi d'avvio della settimana per voce arrivano nel quadro del manutentore, contro la soglia della nata
+// morta, una riga per voce e solo numeri; un server che non li manda o non li legge lo dice.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
