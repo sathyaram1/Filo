@@ -407,7 +407,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     retry.addEventListener('click', riprova);
     err._riprova = riprova;
     // #598 — senza nessuna chiave «Riprova» non porta da nessuna parte: la
-    // strada è la pagina Crediti, e sta qui sotto, non in un menu. Lo stesso
+    // strada è la pagina dell'uso, e sta qui sotto, non in un menu. Lo stesso
     // quando il servizio ha rifiutato la chiave (#629): è lì che si cambia.
     // Il main dice se è un rifiuto della chiave (un 403 di moderazione non
     // lo è: lì Crediti non c'entra); per le risposte senza quel campo vale
