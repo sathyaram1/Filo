@@ -67,9 +67,22 @@ test('il dettaglio mostra testo e giudizio interi, anche se la lettura del resto
   await expect(page.locator('#mgDetail')).toContainText(parolaInFondo(101));
   mkdirSync('tests/.shots', { recursive: true });
   await page.screenshot({ path: 'tests/.shots/manage-righe-leggere-dettaglio.png' });
-  const pareri = await page.evaluate((x) => {
-    const el = document.getElementById('mgDetail');
-    return { tagliato: el.textContent.includes('…'), testo: el.textContent.length, id: x };
-  }, id);
-  expect(pareri.testo).toBeGreaterThan(500);
+  const giudizio = JSON.parse(documenti(N, (x) => x)[101].pipeline);
+  for (const v of giudizio.verdicts) await expect(page.locator('#mgDetail')).toContainText(v.reasoning.trim());
+});
+
+test('scorrere non cambia le altezze: una riga non ancora disegnata occupa quanto una disegnata', async () => {
+  await page.evaluate(() => { window.__mgTest.setTab('resolved'); window.__mgTest.finisciRighe(); });
+  const alti = await page.evaluate(async () => {
+    const el = [document.getElementById('mgList'), document.getElementById('mgList').parentElement].find((x) => x.scrollHeight > x.clientHeight + 4);
+    el.scrollTop = 0;
+    await new Promise((r) => setTimeout(r, 200));
+    const prima = el.scrollHeight;
+    for (let y = 0; y < el.scrollHeight; y += el.clientHeight / 2) {
+      el.scrollTop = y;
+      await new Promise((r) => requestAnimationFrame(() => r()));
+    }
+    return [prima, el.scrollHeight];
+  });
+  expect(Math.abs(alti[0] - alti[1]), `lista alta ${alti.join(' poi ')}`).toBeLessThan(alti[1] * 0.02);
 });
