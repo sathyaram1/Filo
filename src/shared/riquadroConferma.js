@@ -676,7 +676,7 @@
     const punto = (s) => (/[.!?…]$/.test(s) ? s : `${s}.`);
     const s = global.document.createElement('span');
     s.textContent = fa ? `Cosa fa: ${punto(fa)}${tocca ? ` Tocca: ${punto(tocca)}` : ''}` : 'Non sono riuscito a spiegare questo comando.';
-    s.title = s.textContent;
+    interoSeTagliato(s);
     el.classList.remove('sn-attende');
     el.removeAttribute('aria-label');
     el.appendChild(s);
