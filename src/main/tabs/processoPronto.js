@@ -27,6 +27,9 @@ class ProcessoPronto {
     this.m.codaRiapertura.finita().then(() => this.prepara(DOPO_AVVIO_MS));
   }
 
+  // Con la finestra dell'avvio: il processo della prima pagina nasce mentre Filo finisce di prepararsi.
+  subito() { this._crea(); }
+
   prepara(fra = DOPO_USO_MS) {
     if (this.spento || !this.voluto || this.vista || this._timer) return;
     this._timer = setTimeout(() => { this._timer = null; this._crea(); }, fra);
@@ -49,11 +52,16 @@ class ProcessoPronto {
   /** La vista per una pagina di Filo nella sessione `ses`, o null; da lì in poi è di chi la prende. */
   prendi(ses) {
     const wc = this.vista?.webContents;
-    if (this.spento || !wc || wc.isDestroyed() || wc.isCrashed() || wc.isLoading() || wc.session !== ses) return null;
+    if (this.spento || !wc || wc.isDestroyed() || wc.isCrashed() || wc.session !== ses) return null;
     const { vista } = this;
     this.vista = null;
     // La pagina vuota di prima non è un «Indietro».
-    wc.once('did-navigate', () => { try { wc.navigationHistory.clear(); } catch (_) {} });
+    const pulisci = (_e, url) => {
+      if (url === VUOTA) return;
+      wc.removeListener('did-navigate', pulisci);
+      try { wc.navigationHistory.clear(); } catch (_) {}
+    };
+    wc.on('did-navigate', pulisci);
     this.prepara();
     return vista;
   }

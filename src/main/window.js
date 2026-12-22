@@ -260,6 +260,7 @@ function createMainWindow() {
 
   const tabs = new TabManager(win, null, { shellHeight: SHELL_HEIGHT });
   win._filoTabs = tabs;
+  if (avvio) tabs.processoPronto.subito();
   finestraDellAvvio = true;
   let pronta = () => {};
   win._filoPronta = new Promise((r) => { pronta = r; });
