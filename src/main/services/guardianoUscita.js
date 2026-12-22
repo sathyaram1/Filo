@@ -116,7 +116,7 @@ function annuncia() {
   try { require('./broadcast').broadcastToFiloPages({ type: globalThis.SN_MSG.MSG.FILO_TESTI_FERMATI_CAMBIATI }); } catch (_) {}
 }
 
-// `dove`: 'chat' | 'azione' | 'aiuto'. Torna l'id, con cui la riga in chat riapre proprio questa voce.
+// `dove`: una chiave di DOVE in src/pages/security/security-fermati.js. Torna l'id, con cui la riga in chat riapre proprio questa voce.
 function ferma({ dove = 'chat', motivo = '', testo = '', sito = '', chatId = '' } = {}) {
   const id = require('node:crypto').randomBytes(8).toString('hex');
   const nuova = {
