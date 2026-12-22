@@ -229,7 +229,7 @@ async function azioneCancellaMemoria(action) {
     await FiloMem.svuotaQuaderno();
     // E le interviste di benvenuto conservate: sono quello che l'utente gli ha raccontato di sé (#1297).
     if (Onboarding) await saveOnboarding(Onboarding.dimentica(await FiloMem.getOnboarding()));
-    await FiloChats.dimenticaMemoria(null).catch((e) => console.warn('[Filo] copie della memoria cancellata:', e?.message || e));
+    await FiloChats.dimenticaMemoria(null, { cerano }).catch((e) => console.warn('[Filo] copie della memoria cancellata:', e?.message || e));
     try { globalThis.SN_CONTATORI_MAIN?.memoriaCorretta('chat', 'svuota', null); } catch (_) {}
     broadcastLiveUpdate();
     return { executed: true, kept: false };
