@@ -99,7 +99,7 @@ export function righeStoriaDellaVoce(voce, storia, tolte = 0) {
 }
 
 /**
- * I tempi d'avvio della settimana per routine, dall'accensione alla prima richiesta del biglietto, contro la soglia
+ * I tempi d'avvio della settimana per voce, dall'accensione alla prima richiesta del biglietto, contro la soglia
  * della nata morta (#3368): un massimo vicino alla soglia è la soglia da rialzare. Un server che non li manda lo dice. PURA.
  */
 export function righeAvvii(avvii) {
