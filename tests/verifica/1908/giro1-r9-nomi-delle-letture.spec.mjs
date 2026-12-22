@@ -16,7 +16,7 @@ async function strisciaDopo(app, letture) {
   writeFileSync(file, 'x');
   await livelloAutonomia(app, 'default');
   const page = await home(app);
-  await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._dip.scarica = () => fetch('data:text/html,<title>Mazzi</title><p>Un elenco di mazzi.</p>'); });
+  await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._dip.scarica = (u, o) => fetch(String(u).replace('localhost', '127.0.0.1'), o); });
   await modelloFinto(app, [
     ...letture,
     { toolCalls: [chiamata('e', 'ELIMINA_FILE', { percorsi: [file], per_sempre: true })] },
