@@ -20,6 +20,8 @@ export function fileDiHandlers() {
     if (visti.has(p) || !existsSync(p)) continue;
     if (MARCA.test(readFileSync(p, 'utf8').split('\n').slice(0, 3).join('\n'))) visti.add(p);
   }
+  // Il turno della chat è a sua volta in più file (#3520), che handlers.js non carica da sé.
+  if (visti.has(join(SERVIZI, 'turnoChat.js'))) for (const f of fileDelTurno()) visti.add(join(SERVIZI, f));
   // Tutti, marcati o no: un modulo di azioni nuovo è eseguito anche se non si dichiara.
   for (const f of readdirSync(AZIONI).filter((n) => n.endsWith('.js')).sort()) visti.add(join(AZIONI, f));
   return [...visti];
