@@ -161,6 +161,13 @@ test('in un blocco di codice 4000 righe restano nel codice, a metà, in fondo e 
   await page.keyboard.type('poi');
   expect((await page.evaluate(() => document.querySelector('#doc pre').innerText)).trimEnd().split('\n').slice(-2)).toEqual(['R59', 'poi']);
 
+  // Le righe rimaste nel codice si ritrovano riaprendo il documento, coi loro a capo.
+  await prepara(page, codice, 'r.setStart(t("pre"), 0);');
+  await incolla(app, page, tante);
+  await expect.poll(() => page.evaluate(() => /R3999codice uno/.test(localStorage.getItem('filo.editor.collection') || '')), { timeout: 15_000 }).toBe(true);
+  await page.reload();
+  await expect.poll(() => foglio(page), { timeout: 15_000 }).toEqual([`pre:${tante}codice uno\ncodice due`, 'p:sotto']);
+
   // Il resto del codice che finisce in un paragrafo resta su righe sue.
   await prepara(page, '<p>testo</p><pre>uno\n  due</pre>', 'r.setStart(t("p"), 2); r.setEnd(t("pre"), 1);');
   await incolla(app, page, righe(60).join('\n'));
