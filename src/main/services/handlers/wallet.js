@@ -179,7 +179,7 @@ module.exports = function register(on, ctx) {
   // Un 401 sulla chiave personale (#3460): il posto si richiede da solo. La prova di una chiave resta su quella chiave.
   const chiaveRifiutata = (k) => (provaDiChiave.getStore() ? null : Ingresso.chiaveRifiutata(String(k || '').trim()));
 
-  // L'ultimo rifiuto della chiave propria: { at, status, detail, usedCredits }.
+  // L'ultimo rifiuto della chiave propria: { at, status, detail, haRisposto }.
   // Lo legge la pagina dell'uso (readState); si cancella quando la chiave
   // cambia. `haRisposto`: da quando la chiave è rifiutata, un ripiego ha
   // risposto almeno una volta (un ripiego caduto non ha speso niente).
