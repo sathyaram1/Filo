@@ -21,17 +21,32 @@
     return '(senza titolo)';
   }
 
+  const perModello = (text, tetto) => String(text || '').replace(/\s+/g, ' ').trim().slice(0, tetto);
+
   // Riduce la lista di feedback ai campi utili alla ricerca. Salta quelli senza
-  // id (non selezionabili) e normalizza/tronca il testo.
-  function buildCandidates(feedbacks, maxText) {
+  // id (non selezionabili) e normalizza/tronca il testo. `testi`: quelli letti dal main per le righe leggere (nelTesto).
+  function buildCandidates(feedbacks, maxText, testi = null) {
     const list = Array.isArray(feedbacks) ? feedbacks : [];
     const tetto = Number(maxText) > 0 ? Number(maxText) : MAX_TEXT;
     const out = [];
     for (const fb of list) {
       const id = fb && (fb._id || fb.id);
       if (!id) continue;
-      const text = String((fb && fb.text) || '').replace(/\s+/g, ' ').trim().slice(0, tetto);
-      out.push({ id: String(id), title: titleOf(fb), text });
+      const dalMain = testi && testi[id];
+      out.push({ id: String(id), title: titleOf(fb), text: perModello(dalMain ? dalMain.testo : fb.text, tetto) });
+    }
+    return out;
+  }
+
+  // La metà della ricerca che ha bisogno del testo intero, per chi ce l'ha (il main): { id: { testo, parole } }, con
+  // l'inizio che passa al modello e le parole cercate che ci sono, ovunque stiano.
+  function nelTesto(feedbacks, query, maxText) {
+    const tokens = tokensOf(query);
+    const out = {};
+    for (const fb of Array.isArray(feedbacks) ? feedbacks : []) {
+      if (!fb || !fb._id) continue;
+      const text = String(fb.text || '').toLowerCase();
+      out[fb._id] = { testo: perModello(fb.text, maxText || CLASSIFIER.MAX_TEXT), parole: tokens.filter((t) => text.includes(t)) };
     }
     return out;
   }
