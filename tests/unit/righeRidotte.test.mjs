@@ -68,6 +68,20 @@ test('completare rimette testo e giudizio sulla stessa riga; una riga cambiata i
   assert.equal(RR.completa(r, fb), false, 'è già intera');
 });
 
+test('ogni campo che si accorcia si chiede, si rimette e si toglie: nessun estratto passa per il testo intero', () => {
+  const fb = intera();
+  const r = RR.riduci(fb);
+  const accorciati = Object.keys(fb).filter((k) => r[k] !== fb[k]);
+  assert.deepEqual(accorciati, [...RR.CAMPI]);
+  for (const k of RR.CAMPI) assert.deepEqual(RR.interi(fb)[k], fb[k], `il main manda ${k}`);
+  assert.equal(RR.completa({ ...r }, RR.interi(fb)), true);
+  const sopra = { ...fb, ...RR.senzaEstratti({ ...r }) };
+  assert.deepEqual(sopra, fb, 'la riga leggera sopra il documento intero non lo accorcia');
+  assert.deepEqual(RR.senzaEstratti({ ...fb }), fb, 'una intera resta com\'è');
+  const [ricaricata] = LIVE.ricarica([fb], [r]);
+  for (const k of RR.CAMPI) assert.deepEqual(ricaricata[k], fb[k], `la ricarica tiene ${k}`);
+});
+
 test('una ricarica leggera non toglie il testo intero già in mano; il giro con la riga intera toglie il segno', () => {
   const fb = intera();
   const [stessa] = LIVE.ricarica([fb], [RR.riduci(fb)]);
