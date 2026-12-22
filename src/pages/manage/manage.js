@@ -5004,11 +5004,14 @@
   function listaOccupata() {
     return puntatoreLista.occupata();
   }
+  let listaIndietro = false;
   function rimandaLista() {
+    listaIndietro = true;
     puntatoreLista.rimanda();
   }
+  // Il puntatore che esce dalla lista chiama qui ogni volta: senza niente in sospeso non c'è niente da ridisegnare.
   function riprendiLista() {
-    if (!dataLoaded || searchMode) return;
+    if (!dataLoaded || searchMode || !listaIndietro) return;
     if (listaOccupata()) { rimandaLista(); return; }
     puntatoreLista.annulla();
     ridisegnaListaAlSuoPosto();
