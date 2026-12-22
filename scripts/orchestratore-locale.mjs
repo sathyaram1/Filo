@@ -607,13 +607,16 @@ async function main(argv) {
     if (pid) throw new Error(`#${n} è in ${p.fase} e la sta guidando l’orchestratore in corso (pid ${pid}): si toglie da ferma, in coda o fusa`);
     // Il registro della verifica sta nel worktree e se ne va con lui: esterni e messi da parte diventano feedback prima.
     const giaAperti = (p.derivatiAperti || []).length;
-    if (p.fase !== 'fuso' && existsSync(P.wt(p.slug))) {
+    if (existsSync(P.wt(p.slug))) {
       verifyLocal = await import('./verify-local.mjs');
       const depTogli = { esegui, percorsi: P, verifica: (wt) => (existsSync(wt) ? verifyLocal.verdictForCurrentBranch(wt) : {}) };
-      const falliti = await apriDerivatiDi(depTogli, p, { derivati: modoDerivati(p), salva: (q) => { s.pratiche[n] = q; store.scrivi(s); } });
+      const salva = (q) => { s.pratiche[n] = q; store.scrivi(s); };
+      const falliti = p.fase === 'fuso' ? await apriDomandeDi(depTogli, p, { salva }) : await apriDerivatiDi(depTogli, p, { derivati: modoDerivati(p), salva });
       if (falliti) {
-        throw new Error(`#${n} non tolta: ${falliti === 1 ? 'un rilievo non si è aperto' : `${falliti} rilievi non si sono aperti`} come feedback, e col worktree se ne andrebbe:\n${p.avvisi.filter((a) => a.startsWith('feedback non aperto')).join('\n')}\nRiprova togli: quelli già aperti non si riaprono.`);
+        throw new Error(`#${n} non tolta: ${falliti === 1 ? 'un rilievo o una domanda non si è aperta' : `${falliti} fra rilievi e domande non si sono aperti`}, e col worktree se ne andrebbe:\n${p.avvisi.filter((a) => /^(feedback non aperto|domanda per l’owner non aperta)/.test(a)).join('\n')}\nRiprova togli: quelli già aperti non si riaprono.`);
       }
+      const { corretti } = p.fase === 'fuso' ? { corretti: [] } : daAprire(depTogli.verifica(P.wt(p.slug)).entry);
+      if (corretti.length) console.log(`  lavoro non fuso: all’owner non arrivano le domande sui rilievi corretti (${corretti.map((f) => `«${f.domanda.titolo}»`).join(', ')})`);
     }
     delete s.pratiche[n];
     s.coda = (s.coda || []).filter((x) => x !== n);
