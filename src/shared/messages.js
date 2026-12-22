@@ -244,7 +244,7 @@
     WALLET_NOTICE_PENDING: 'wallet_notice_pending',
     // WALLET_INVITE_OPEN (#664): un collegamento d'invito portato dentro Filo
     //   da un gesto vero dell'utente in una pagina (clic, tasto destro). Si
-    //   riscatta e si apre Crediti, come dal collegamento arrivato da fuori.
+    //   riscatta e si apre la pagina dell'uso, come dal collegamento arrivato da fuori.
     //   Il preload delle pagine lo manda col valore letterale.
     //   { link } → { ok }
     WALLET_INVITE_OPEN: 'wallet_invite_open',
