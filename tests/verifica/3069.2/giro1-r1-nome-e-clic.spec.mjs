@@ -62,23 +62,27 @@ async function provaTutte(app, page, riquadri, bersaglio, url) {
   return [voci.nome, ...voci.varianti];
 }
 
-test('coda del filo e ricerca: ogni voce dell’aeroplanino fa quello che dice', async ({ app, openTab }) => {
+test('r1 coda del filo: ogni voce dell’aeroplanino fa quello che dice', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   const riquadri = await condividiComeSuMac(app);
   await semina(app);
   const page = await openTab('filo://newtab/');
   const riga = page.locator('.dash-pagine').last();
   await riga.locator('.dash-pagine-testa').click();
-  const coda = await provaTutte(app, page, riquadri, riga.locator('.dash-pagina', { hasText: 'delfini' }), DELFINI);
-  console.log('coda:', coda);
-  expect(coda.some((n) => /^Copia l[’']indirizzo/.test(n))).toBe(true);
+  const voci = await provaTutte(app, page, riquadri, riga.locator('.dash-pagina', { hasText: 'delfini' }), DELFINI);
+  expect(voci.some((n) => /^Copia l[’']indirizzo/.test(n)), voci.join(' | ')).toBe(true);
+});
 
+test('ricerca nel filo: ogni voce dell’aeroplanino fa quello che dice', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const riquadri = await condividiComeSuMac(app);
+  await semina(app);
+  const page = await openTab('filo://newtab/');
   await (await campoRicerca(page)).fill('delfini');
   const trovata = page.locator('#cercaRisultati .dash-cerca-pagina', { hasText: 'delfini' });
   await expect(trovata).toHaveCount(1);
-  const ricerca = await provaTutte(app, page, riquadri, trovata, DELFINI);
-  console.log('ricerca:', ricerca);
-  expect(ricerca.some((n) => /^Copia l[’']indirizzo/.test(n))).toBe(true);
+  const voci = await provaTutte(app, page, riquadri, trovata, DELFINI);
+  expect(voci.some((n) => /^Copia l[’']indirizzo/.test(n)), voci.join(' | ')).toBe(true);
 });
 
 test('collegamento e filmato di un sito: ogni voce dell’aeroplanino fa quello che dice', async ({ app, openTab, testServer }) => {
