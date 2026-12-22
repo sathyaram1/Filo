@@ -71,8 +71,8 @@ test('Preferenze e Gestione si aprono senza errori, coi prompt al loro posto', a
     await page.reload();
     await page.waitForLoadState('load');
     await page.waitForTimeout(1_500);
-    const nomi = await page.evaluate(() => Object.keys(window.SN_CONST.PROMPTS).length);
-    expect(nomi, url).toBe(58);
+    const nomi = await page.evaluate(() => Object.keys(window.SN_CONST.PROMPTS).sort());
+    expect(nomi, url).toEqual(attesi);
     expect(errori, url).toEqual([]);
   }
 });
