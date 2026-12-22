@@ -207,9 +207,32 @@
     return frasiDi(senzaCortesia(norm)).some((f) => COMANDO_RE.test(f));
   }
 
-  // Chi dice che una cosa non gli va vuole che si sistemi: vale una richiesta, salvo che chieda un parere.
-  function siLamenta(text) {
-    return normalizzaDomanda(text).split(/[.!?;\n]+/).some((f) => LAMENTELA_RE.test(f) && !diParere(f));
+  // Chi dice che una cosa non gli va vuole che si sistemi: vale una richiesta, salvo che chieda un parere o una spiegazione.
+  // «È possibile che … non …?» può essere anche un desiderio («che la barra non si veda?»): è una lamentela se il verbo dice
+  // un guasto, e senza un «mai» a togliere il dubbio lo decide la risposta, che a un desiderio dice di sì.
+  // Distanze col tetto: su un testo incollato lungo la ricerca non esplode.
+  const NON = '\\bnon\\s{1,9}(?:(?:mi|ti|ci|vi|si|lo|la|li|le|ne|me|te|se)\\s{1,9}){0,3}';
+  const ROTTO = '\\b(?:e|sono|sia|siano)\\s{1,9}(?:(?:sempre|ancora|di nuovo)\\s{1,9})?(?:rott|guast)[oaie](?![a-z])';
+  const NON_FUNZIONA = `(?:${NON}(?:funzion(?:a|ano|i|ino)(?![a-z])|(?:va|vanno|vada|vadano)(?=\\s{0,9}(?:$|[,:)]|(?:mai|piu|proprio|affatto|per niente)(?![a-z]))))|${ROTTO})`;
+  const NON_RISPONDE = `${NON}(?:apr|part|rispond|caric|suon|riesc)[a-z]*`;
+  const E_POSSIBILE_CHE = '\\bpossibile\\s{1,9}che\\b[^.!?;\\n]{0,120}?';
+  const GUASTO_RE = new RegExp(NON_FUNZIONA);
+  const POSSIBILE_GUASTO_RE = new RegExp(E_POSSIBILE_CHE + NON_FUNZIONA);
+  const POSSIBILE_SILENZIO_RE = new RegExp(`${E_POSSIBILE_CHE}${NON_RISPONDE}`);
+  const MAI_RE = /\b(?:mai|sempre)(?![a-z])/;
+  const DA_SOLO_RE = /\bda sol[oaie]\b|\bin automatico\b|\bautomaticamente\b|\ball'avvio\b/;
+  const IPOTESI_RE = /(?<!\bda )\b(?:se|quando|qualora)\b/;
+  const DICE_DI_SI_RE = /^[\s*_]*(?:sì(?![a-zà-ÿ])|si\s*[,:.!]|certo|certamente|esatto|puoi|volendo|basta)/;
+  function siLamenta(text, reply = '') {
+    const diSi = DICE_DI_SI_RE.test(normalize(reply));
+    const azione = chiedeAzione(text);
+    return normalizzaDomanda(text).split(/[.!?;\n]+/).some((f) => {
+      if (diParere(f)) return false;
+      const mai = MAI_RE.test(f);
+      if (POSSIBILE_GUASTO_RE.test(f)) return mai || !diSi;
+      if (POSSIBILE_SILENZIO_RE.test(f)) return mai && !diSi && !DA_SOLO_RE.test(f);
+      return !azione && GUASTO_RE.test(f) && !IPOTESI_RE.test(f) && !APRE_DOMANDA_RE.test(f.trim()) && !/\bpossibile\b/.test(f);
+    });
   }
 
   // Una domanda di parere («non trovi strano…?», «secondo te…?», «…, no?») è discussione, non una richiesta (#2371).
