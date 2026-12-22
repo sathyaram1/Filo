@@ -30,6 +30,8 @@ test('un sito che non si sa leggere si dichiara, in ogni shell: gruppi di curl, 
   }
   assert.equal(oltre('curl $SITO/?d=x'), 'illeggibile');
   assert.equal(oltre('curl "raccolta.com'), 'illeggibile', 'una virgoletta che non si chiude');
+  assert.equal(oltre(`curl ${Array.from({ length: 51 }, (_, i) => `a${i}.example`).join(' ')}`), 'illeggibile', 'più siti di quanti se ne giudichino');
+  assert.equal(oltre(`echo ${'$('.repeat(3000)}`), '', 'mille sotto-comandi non fanno cadere la lettura');
 });
 
 test('le forme che si leggono danno il sito che il programma contatta', () => {
