@@ -298,10 +298,11 @@ function dopoUnaParola(p, j, k, spiegate) {
   for (let i = j; i < k; i++) {
     // Una parola che spiega dice com'è, e dopo viene il discorso: «la password funziona benissimo». Il verbo che la mette
     // no: «ho messo gattonero».
-    if (CLITICO.test(p[i]) || NEGA.test(p[i]) || COMANDO.test(p[i]) || (spiegate[i] && !CAMBIO().test(p[i]))) return false;
+    if (CLITICO.test(p[i]) || NEGA.test(p[i]) || COMANDO.test(p[i]) || (spiegate[i] && !CAMBIO().test(p[i]) && !INTERCALARE.test(p[i]))) return false;
     if (!(AUSILIARE.test(p[i]) || INTERCALARE.test(p[i]) || DI_COSA.test(p[i]) || DETERMINA.test(p[i]) || AVVERBIO().test(p[i]))) ignote += 1;
   }
-  return ignote <= 1;
+  // Senza niente prima del nome è un appunto, e di cosa è può avere due parole: «password amazon prime gattonero».
+  return ignote <= (appunto && k === 2 ? 2 : 1);
 }
 
 // Senza annuncio, in fondo alla frase, il valore detto da un verbo che lo svela («ti dico gattonero», «si chiama …», «che
