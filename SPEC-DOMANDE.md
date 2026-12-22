@@ -779,9 +779,9 @@ rispondere.
      nei Ricevuti con la richiesta giusta (il rombo azzurro per la fiducia, il
      segno «chiede un permesso» per il resto), e la domanda si chiude lo
      stesso (`esito.smistata = 'ricevuti'`). All'owner non arriva mai una
-     domanda di guasto. Quella del controllo sul manutentore e quella del
-     terzo no di fila del controllo automatico dei comandi (#3331) non passano
-     di qui: vanno dirette all'owner (docs/SPEC-MANUTENTORE.md § 7).
+     domanda di guasto. Quella del controllo sul manutentore non passa di
+     qui: va diretta all'owner (docs/SPEC-MANUTENTORE.md § 7). Lo stesso quella
+     del terzo no di fila del controllo automatico dei comandi (#3331).
   2. **Un doppione** (#1928). Se una delle `vive` chiede all'owner la stessa
      scelta, anche con altre parole, la domanda si chiude su quella: il
      controllo dei titoli alla nascita (§ 3.1, `domanda_doppia`) non vede due
