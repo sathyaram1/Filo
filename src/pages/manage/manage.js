@@ -5028,6 +5028,25 @@
     });
   }
 
+  // I ridisegni che nessuno ha chiesto con un gesto (giro dal vivo, fusioni, attese, fila) si sommano in uno solo al
+  // frame dopo (#3413). Fuori vista i frame non arrivano: il timer fa da rete. Un disegno intero li assorbe.
+  let ridisegnoInArrivo = null;
+  function annullaRidisegno() {
+    listaIndietro = false;
+    if (!ridisegnoInArrivo) return;
+    cancelAnimationFrame(ridisegnoInArrivo.frame);
+    clearTimeout(ridisegnoInArrivo.timer);
+    ridisegnoInArrivo = null;
+  }
+  function ridisegnaListaPresto() {
+    if (ridisegnoInArrivo || searchMode) return;
+    const via = () => { annullaRidisegno(); if (dataLoaded && !searchMode) ridisegnaListaAlSuoPosto(); };
+    ridisegnoInArrivo = { via, frame: requestAnimationFrame(via), timer: setTimeout(via, 80) };
+  }
+  function ridisegnaSeInArrivo() {
+    if (ridisegnoInArrivo) ridisegnoInArrivo.via();
+  }
+
   // Ridisegna la lista senza perdere lo scorrimento né la selezione. In
   // ricerca la lista mostra i risultati: quelli restano, i dati sotto sono
   // comunque aggiornati (il dettaglio li legge da lì).
