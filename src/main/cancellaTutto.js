@@ -68,9 +68,6 @@ function svuota(dir, segno) {
       rimasti.push(nome);
     }
   }
-  if (portate && !rimasti.includes('storage.json')) {
-    try { Disco.scriviSync(path.join(dir, 'storage.json'), JSON.stringify(portate)); } catch (_) {}
-  }
   return rimasti;
 }
 
