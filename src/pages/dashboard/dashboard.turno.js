@@ -68,7 +68,6 @@ const START_LABELS = {
   PROGRAMMA_PREDEFINITO: 'Apro le App predefinite…',
   REGISTRA_SCHERMO: 'Preparo la registrazione…',
   INSTALLA_AGGIORNAMENTO: 'Cerco la versione nuova…',
-  RIMEDIO_CREDITI: 'Guardo i crediti…',
   PULSANTE_PREFERENZE: 'Uso le Preferenze…',
   CHIUDI_SCHEDE: 'Chiudo le schede…',
   ACCOUNT: 'Sistemo l\'accesso…',
