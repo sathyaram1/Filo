@@ -312,7 +312,7 @@
       const provider = res.provider || (chain[0] && chain[0].provider);
       const model = res.model || (chain[0] && chain[0].model);
       const { servedBy, violation } = noteServed(s, action, { ...res, model });
-      const costEur = await recordCost(s, action, provider, model, res.usage, servedBy);
+      const costEur = await recordCost(s, action, provider, model, res.usage);
       // Una risposta tornata senza conto (interrotta dopo aver scritto, #1302) si è pagata: il costo lo dice il router dopo.
       if (res.generationId && !carriesCost(res.usage)) {
         const keySource = (res.usage && res.usage.keySource) || '';
