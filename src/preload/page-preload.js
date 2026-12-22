@@ -522,7 +522,8 @@ if (IS_SUBFRAME) try {
     const visto = d.visible === true;
     verdettiRiquadro.delete(runId);
     // Nascosto ma da tradurre in sottofondo (D61): si sveglia, e lo dice nel conto come fuori conto.
-    verdettiRiquadro.set(runId, { visto, fuoriConto: visto && d.fuoriConto === true });
+    // `n`: il numero con cui chi mi ospita mi riconoscerà nella risposta (#1290.6).
+    verdettiRiquadro.set(runId, { visto, fuoriConto: visto && d.fuoriConto === true, n: Number(d.n) || 0 });
     if (verdettiRiquadro.size > 20) verdettiRiquadro.delete(verdettiRiquadro.keys().next().value);
     // Nascosto io, nascosti quelli dentro di me: nessuno qui dentro può farsi vedere.
     if (!visto) {
