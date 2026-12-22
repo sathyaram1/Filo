@@ -1,4 +1,4 @@
-// I modelli dentro Filo: listino dei crediti, registro e catene di serie, la politica dei fornitori e dei pesi aperti
+// I modelli dentro Filo: registro e catene di serie, la politica dei fornitori e dei pesi aperti
 // applicata alle scelte, riferimenti e tentativi. La regola pura sta in politicaModelli.js; constants.js chiama `crea`
 // e riespone tutto su SN_CONST. Sentinella: tests/unit/constantsDiviso.test.mjs.
 
