@@ -234,14 +234,9 @@ function paginaDi(webContents) {
 
 // Il paese da cui esce la sessione che scarica, o quello della voce rifatta: va su disco, e dopo un riavvio è l'unica
 // cosa che fa uscire «Riprova» di nuovo da lì (#2301.1).
-const PAESE_VALIDO = /^[a-z]{2}$/;
-function paeseValido(p) {
-  return p && PAESE_VALIDO.test(String(p.country || '')) ? { country: String(p.country), tier: p.tier === 'residential' ? 'residential' : 'datacenter' } : null;
-}
+const paeseValido = (p) => require('./proxyTab').paeseDi(p);
 function paeseDaRicordare(ses, origine = null) {
-  let p = null;
-  try { p = paeseValido(require('./proxyTab').paeseDellaSessione(ses)); } catch (_) {}
-  p = p || paeseValido(origine && origine.paese);
+  const p = require('./proxyTab').paeseDellaSessione(ses) || paeseValido(origine && origine.paese);
   return p ? { paese: p } : {};
 }
 
