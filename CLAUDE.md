@@ -271,7 +271,7 @@ arrivati da main non girano: il resto lo prova GitHub al finish.
   shell della finestra, `pages/`, `shared/`, `content/` i content script.
 - **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` dà
   percorso, KB e prima frase dell'intestazione di ogni .js; senza cartella una
-  riga per cartella, `--tutto` tutto.
+  riga per cartella.
 - Storage: `storage.json` in `app.getPath('userData')`, `$FILO_USER_DATA` nei test.
 - **Convenzione IIFE**: i moduli condivisi si auto-registrano su `globalThis`
   (`global.SN_MODULE = …`); un modulo nuovo va aggiunto all'ordine di
