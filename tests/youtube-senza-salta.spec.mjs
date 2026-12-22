@@ -39,6 +39,7 @@ const lettore = (modo) => `<!doctype html><meta charset="utf-8"><title>Prova - Y
   function finePub() {
     p.classList.remove('ad-showing');
     s.durata = performance.now() - s.inizio;
+    s.finita = performance.now();
     s.posizione = v.currentTime;
   }
   var pub = wav(${PUB_S}), video = modo === 'cucita' ? null : wav(60);
