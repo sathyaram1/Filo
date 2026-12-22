@@ -117,6 +117,7 @@ test('la pubblicità cucita nel flusso del video: finita lei il video riparte da
   await page.waitForTimeout(1000);
   const dopo = await leggi(page);
   expect(dopo.velocita).toBe(1);
+  expect(dopo.muto, 'il video che l\'utente teneva muto resta muto').toBe(true);
   // Un secondo a velocità normale, più margine: a sedici volte sarebbero sedici.
   expect(dopo.adesso - s.posizione).toBeLessThan(4);
   expect(dopo.adesso).toBeLessThan(PUB_S + 6);
