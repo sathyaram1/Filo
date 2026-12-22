@@ -43,6 +43,25 @@ function filenameFromUrl(url) {
   } catch (_) { return ''; }
 }
 
+// Un sito che rifiuta può rispondere con una pagina invece che con un errore. Vero se lo scaricamento da rifare era già
+// una pagina, falso se no, null se non si sa: un tentativo rifiutato ha il tipo della pagina d'errore, e resta il nome.
+const HTML = /^(text\/html|application\/xhtml\+xml)\b/i;
+const NOME_DI_PAGINA = /\.(x?html?|shtml|php\d?|aspx?|jsp|cgi|do)$/i;
+function eraPagina(rec) {
+  if (rec.state === 'completed' && rec.mime) return HTML.test(rec.mime);
+  if (typeof rec._eraPagina === 'boolean') return rec._eraPagina;
+  const nome = String(rec.filename || '');
+  if (rec.state === 'completed' && /\.x?html?$/i.test(nome)) return true;
+  return NOME_DI_PAGINA.test(nome) || !/\.[a-z0-9]{1,8}$/i.test(nome) ? null : false;
+}
+
+// Vero se la risposta è una pagina al posto del file, da trattare come un rifiuto. Un allegato dichiarato è il file,
+// qualunque tipo dica il sito. `puoPresentarla`: c'è ancora il tentativo che presenta la pagina, e nel dubbio decide lui.
+function paginaAlPosto({ tipo = '', disposizione = '', eraPagina: era = null, puoPresentarla = false } = {}) {
+  if (!HTML.test(String(tipo || '')) || /^\s*attachment/i.test(String(disposizione || '')) || era === true) return false;
+  return era === false || puoPresentarla;
+}
+
 // Segue i rimandi a mano: a ogni passo il Referer si ricalcola per il nuovo indirizzo, come farebbe il browser.
 async function rispostaConPagina(ses, indirizzo, pagina, signal) {
   const D = require('./downloads');
