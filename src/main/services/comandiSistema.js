@@ -299,7 +299,12 @@ namespace FiloCuffie {
 const Wifi = require('./wifiSistema');
 const { CS_WLAN } = Wifi;
 
-const psCompila = (cs) => `try {\nAdd-Type -TypeDefinition @'\n${cs}'@\n} catch { Dice 'errore' 'compilazione'; Dice 'dettaglio' $_.Exception.Message; exit 0 }\n`;
+// Compilare costa secondi: dentro il lettore della home, che resta acceso, una classe si compila una volta sola. Due
+// sorgenti diversi vogliono quindi due nomi (CS_WLAN_ELENCO).
+const psCompila = (cs) => {
+  const classe = `${/^namespace (\w+)/m.exec(cs)[1]}.${/public static class (\w+)/.exec(cs)[1]}`;
+  return `try {\nif (-not ('${classe}' -as [type])) {\nAdd-Type -TypeDefinition @'\n${cs}'@\n}\n} catch { Dice 'errore' 'compilazione'; Dice 'dettaglio' $_.Exception.Message; exit 0 }\n`;
+};
 
 // ── Gli script, uno per comando e per piattaforma ────────────────────────────
 // Nessuno contiene un parametro: lo leggono dall'ambiente (FILO_SIS_*), e lo citano sempre fra virgolette.
