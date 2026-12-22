@@ -205,11 +205,6 @@
   function it(n, decimali) {
     return Number(n).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: 0, maximumFractionDigits: decimali });
   }
-  function cifraCrediti(v) {
-    if (v < 0.1) return { testo: 'meno di 0,1 crediti', circa: false };
-    const r = v < 10 ? Math.round(v * 10) / 10 : Math.round(v);
-    return { testo: `${it(r, 1)} ${r === 1 ? 'credito' : 'crediti'}`, circa: true };
-  }
   function cifraDollari(v) {
     if (v < 0.0001) return { testo: 'meno di 0,0001 $', circa: false };
     const r = Number(v.toPrecision(2));
