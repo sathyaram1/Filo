@@ -64,7 +64,7 @@ const R2 = [
   ['la password generata dal sito è lunga', 'generata'],
 ];
 for (const [frase, parola] of R2) {
-  test(`r2 «${frase}»: ${parola} arriva al correttore`, () => {
+  test(`«${frase}»: ${parola} arriva al correttore`, () => {
     expect(alCorrettore(frase)).toBe(frase);
   });
 }
