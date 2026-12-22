@@ -17,7 +17,7 @@ const C = globalThis.SN_CMD_CLASSIFY;
 
 function casa(t) {
   const dir = cartellaTemporanea('fatti-disco-');
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => togliCartella(dir));
   return dir;
 }
 const LINUX = { maiuscole: false, home: '/home/u', cwd: '/home/u' };
