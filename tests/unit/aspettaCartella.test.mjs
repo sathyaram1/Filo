@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 import { aspettaCartella, testoAttesa, FETTA_MS, USCITA_LIBERA } from '../../scripts/lib/aspetta-cartella.mjs';
 import { USCITA_LAVORO_VIVO } from '../../scripts/lib/branch-integrity.mjs';
 import { FETTA_MS as FETTA_VEGLIA_MS } from '../../scripts/lib/veglia-worker.mjs';
