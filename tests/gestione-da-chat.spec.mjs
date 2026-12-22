@@ -140,6 +140,8 @@ test('«alza il tetto elargibile a 15»: il riquadro dice adesso e dopo, il sì 
   expect(await ultimaRichiesta(app)).toMatch(/Limite settimanale, da 11 \$ a 15 \$/);
   await page.screenshot({ path: join(SHOTS, 'fatto-chiaro.png') });
 
+  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+  await modelloFinto(app, [{ toolCalls: [{ id: 'u1', name: 'filo', arguments: '{"azione":"annulla"}' }] }, { text: 'Rimesso a 11 $.' }]);
   await chiedi(page, 'annulla');
   await expect.poll(async () => patch.length === 2 || !!(await confirmState(page)), { timeout: 15_000 }).toBe(true);
   if (await confirmState(page)) { await scrollConfirmToEnd(page); await clickConfirm(page, 'ok'); }
