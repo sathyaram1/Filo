@@ -1695,7 +1695,7 @@ fidato e figlio. I nipoti contano come figli.
 |---|---|
 | Gestisci la domanda (smistamento) | 66 |
 | Gestisci la risposta | 65 |
-| Gestione del lavoro, audit di sicurezza, riordino della coda, suite completa: riporta verde | 45 |
+| Gestione del lavoro, audit di sicurezza, riordino della coda, suite completa: riporta verde, redattore delle novità | 45 |
 | Esperimento della gestione del lavoro, e il giudice cieco che ne confronta l'esito (§ 4.6) | 44 |
 | Revisione delle domande, addetto comunicazioni | 30 |
 | Unione di feedback | 20 |
