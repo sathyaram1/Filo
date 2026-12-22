@@ -670,6 +670,14 @@ function formeDescrittive(w) {
   }
   return out;
 }
+function avverbiDa(w) {
+  const m = /^(\p{L}{3,})([aoie])$/u.exec(w);
+  if (!m) return [];
+  if (/[ao]/.test(m[2])) return [`${m[1]}amente`];
+  return /[lr]$/.test(m[1]) ? [`${m[1]}mente`, `${m[1]}amente`] : [`${m[1]}emente`, `${m[1]}amente`];
+}
+// «Marco» ha il superlativo di «marcio», non il suo: lì «-cissimo» e «-gissimo» non dicono niente.
+const colSuonoDolce = (w) => { const m = /^(\p{L}{2,}[cg])[aoe]$/u.exec(w); return m ? `${m[1]}io` : ''; };
 const testiDellaRichiesta = (p) => [p.prima, p.nuovo, p.dopo, p.campo, p.sopra, p.contesto && p.contesto.prima,
   p.contesto && p.contesto.dopo, p.luogo && p.luogo.conversazione, p.luogo && p.luogo.titolo,
   ...(Array.isArray(p.candidati) ? p.candidati.map((c) => c && c.pezzo) : [])].filter((t) => typeof t === 'string');
