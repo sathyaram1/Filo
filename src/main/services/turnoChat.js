@@ -289,7 +289,20 @@ async function terminaleDelPrompt(settings) {
 }
 
 // Quello che il primo messaggio aspetterebbe e che non dipende dal messaggio, fatto mentre la mano scrive.
-function scalda() { return getEffectiveSettings().then(terminaleDelPrompt).catch(() => null); }
+function scalda() {
+  Fx.get().catch(() => null);
+  return getEffectiveSettings().then(terminaleDelPrompt).catch(() => null);
+}
+
+// Le istruzioni uguali per tutti, lette una volta dal filtro dei dati privati: il primo messaggio lo trova caldo. Solo
+// all'avvio: chiesto mentre si scrive starebbe in coda davanti al messaggio.
+function scaldaIlFiltro() {
+  try {
+    const Caps = globalThis.SN_CAPABILITIES;
+    const fisso = `${globalThis.SN_CONST.PROMPTS.filoChatStatic()}${Caps ? Caps.renderIndexForPrompt() : ''}`;
+    return require('./pavimentoIsolato').prepara([fisso]).catch(() => null);
+  } catch (_) { return Promise.resolve(null); }
+}
 
 // La conferma che il client disegna e la voce d'archivio salva: una forma sola per i tre cammini che sospendono.
 function confermaDaEsito(res) {
@@ -1724,5 +1737,5 @@ module.exports = {
   seguitoFiloChat,
   finestreDeiModelli,
   handleFiloChat,
-  scalda,
+  scalda, scaldaIlFiltro,
 };
