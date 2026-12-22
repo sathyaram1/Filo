@@ -87,22 +87,77 @@ function guardatoSopraUnSito(action) {
   const A = globalThis.SN_CONST.ACTIONS;
   return SOPRA_UN_SITO.some((k) => A[k] && A[k] === action);
 }
-async function sopraUnSito(testo, { action, sito = '', richiesta = '', segnale = null } = {}) {
+const letturaDelSito = (sito) => ({ stato: 'contaminato', classe: 5, fonte: { classe: 5, chiave: `sito:${sito}`, motivo: 'ho letto la pagina che hai aperto' } });
+// `stato`: quello di #530 quando non è un sito (l'Aiuto dell'Editor); `ragionamento`: quello trattenuto, si giudica insieme.
+async function sopraUnSito(testo, { action, sito = '', richiesta = '', segnale = null, stato = null, ragionamento = '' } = {}) {
   const t = String(testo || '');
-  if (!t.trim()) return { testo: t };
-  let s = {};
-  try { s = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
-  if (!Uscita.attivo(s)) return { testo: t };
-  const stato = { stato: 'contaminato', classe: 5, fonte: { classe: 5, chiave: sito ? `sito:${sito}` : 'sito:', motivo: 'ho letto la pagina che hai aperto' } };
+  const st = stato || letturaDelSito(sito);
+  if (!t.trim() || st.stato !== 'contaminato' || !(await acceso())) return { testo: t };
   const A = globalThis.SN_CONST.ACTIONS;
-  const v = (await controlloFisso(t)) || await Uscita.sulTesto(t, { stato, sito, richiesta, segnale, scrittori: [action, A.FILO_CHAT] });
-  if (v.passa !== false) return { testo: t };
-  await Uscita.ferma({ dove: action === A.HELP ? 'aiuto' : 'sito', motivo: v.motivo, testo: t, sito });
-  const riga = G().rigaRisposta(v.motivo);
+  const tutto = [t, String(ragionamento || '').trim()].filter(Boolean).join('\n\n');
+  const v = (await controlloFisso(tutto)) || await Uscita.sulTesto(tutto, { stato: st, sito, richiesta, segnale, scrittori: [action, A.FILO_CHAT] });
+  if (v.passa === true) return { testo: t };
+  if (v.passa === null && ['senza-modello', 'stesso-modello'].includes(v.causa)) {
+    // Solo la conversazione dell'Aiuto ha dove scrivere la nota: nel menu del tasto destro sarebbe una riga a ogni parola.
+    return { testo: t, guardiano: { esito: 'senza', causa: v.causa, ...(action === A.HELP ? { nota: G().fraseSenzaControllo(v.causa) } : {}) } };
+  }
+  const attesa = v.passa === null;
+  const motivo = attesa ? G().MOTIVO_ATTESA : v.motivo;
+  // Un turno fermato dall'utente non aspetta nessun giudizio: niente da registrare.
+  if (!(attesa && segnale && segnale.aborted)) await Uscita.ferma({ dove: action === A.HELP ? 'aiuto' : 'sito', motivo, testo: tutto, sito });
+  const riga = attesa ? G().RIGA_ATTESA_SICUREZZA : G().rigaRisposta(motivo);
   let json = null;
   try { json = JSON.parse(t); } catch (_) { json = null; }
   const fuori = json && typeof json === 'object' && !Array.isArray(json) ? JSON.stringify({ text: riga, status: 'done' }) : riga;
-  return { testo: fuori, guardiano: { esito: 'fermata', motivo: v.motivo, riga } };
+  return { testo: fuori, guardiano: { esito: attesa ? 'attesa' : 'fermata', motivo, riga } };
 }
 
-module.exports = { sullaRisposta, daTrattenere, controlloFisso, sopraUnSito, guardatoSopraUnSito };
+function sitoDelMittente(sender) {
+  try { return new URL(String((sender && sender.tab && sender.tab.url) || (sender && sender.url) || '')).hostname; } catch (_) { return ''; }
+}
+// Lo stato di #530 di una risposta di `AI_REQUEST`, o null se non si guarda. Sopra un sito il sito è già una lettura;
+// nell'Editor l'Aiuto è la chat del documento, che pesa come il file dell'editor letto dalla chat della home.
+async function statoDi(action, sender, payload) {
+  if (!guardatoSopraUnSito(action)) return null;
+  if (daPaginaNonDiFilo(sender)) return letturaDelSito(sitoDelMittente(sender));
+  if (action !== globalThis.SN_CONST.ACTIONS.HELP) return null;
+  const fontiLette = payload && payload.documento ? [{ classe: 2, campo: 'file', chiave: 'editor:', motivo: 'ho letto un file dell\'editor' }] : [];
+  const st = await require('./autonomiaFonti').statoLettoDelCompito(sender, { fontiLette, assistente: true });
+  return st && st.stato === 'contaminato' ? st : null;
+}
+
+// Le stesse risposte quando arrivano a pezzi (`ai-stream:start`): i pezzi aspettano e escono insieme, dopo il giudizio.
+// null: niente da trattenere. `chiudi` va chiamata anche dopo un errore, o la parte arrivata si perde.
+async function trattieniPezzi({ action, sender, payload, segnale = null, manda }) {
+  const stato = await statoDi(action, sender, payload);
+  if (!stato || !(await acceso())) return null;
+  let testo = '';
+  const domande = payload && Array.isArray(payload.messages) ? payload.messages.filter((m) => m && m.role === 'user' && typeof m.content === 'string') : [];
+  const richiesta = domande.length > 1 ? domande[domande.length - 1].content.slice(0, 600) : '';
+  return {
+    pezzo: (d) => { testo += String(d || ''); },
+    daCapo: () => { testo = ''; },
+    async chiudi() {
+      if (!testo || (segnale && segnale.aborted)) return;
+      const g = await sopraUnSito(testo, { action, sito: sitoDelMittente(sender), richiesta, segnale, stato });
+      testo = '';
+      if (!(segnale && segnale.aborted)) manda(g.testo);
+    },
+  };
+}
+
+// Il messaggio con cui Filo parla per primo nella home nasce da titoli, avvisi e conversazioni: lo stesso giudizio. Nessuno
+// lo aspetta, quindi senza risposta non compare. Torna { passa, messaggio? } (`messaggio`: la riga al posto suo).
+async function sulMessaggioDellaHome({ messaggio = '', suggerimenti = [] } = {}) {
+  const tutto = [messaggio, ...suggerimenti.map((s) => `${(s && s.text) || ''} ${(s && s.action && s.action.url) || ''}`)].map((x) => String(x || '').trim()).filter(Boolean).join('\n\n');
+  if (!tutto || !(await acceso())) return { passa: true };
+  const stato = { stato: 'contaminato', classe: 5, fonte: { classe: 5, chiave: 'home:letture', motivo: 'ho letto titoli, avvisi e conversazioni' } };
+  const v = (await controlloFisso(tutto)) || await Uscita.sulTesto(tutto, { stato, scrittori: [globalThis.SN_CONST.ACTIONS.FILO_DASHBOARD] });
+  if (v.passa === true || (v.passa === null && v.causa !== 'muto')) return { passa: true };
+  await Uscita.ferma({ dove: 'home', motivo: v.passa === null ? G().MOTIVO_ATTESA : v.motivo, testo: tutto });
+  return { passa: false, messaggio: v.passa === null ? '' : `Ho fermato un messaggio che stavo per scriverti: ${v.motivo}. Lo trovi in Sicurezza, sotto «Fermati dal secondo controllo».` };
+}
+
+module.exports = {
+  sullaRisposta, daTrattenere, controlloFisso, sopraUnSito, guardatoSopraUnSito, statoDi, sitoDelMittente, trattieniPezzi, sulMessaggioDellaHome,
+};
