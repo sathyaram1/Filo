@@ -301,10 +301,10 @@
     } catch (_) {}
   }
 
-  // L'indirizzo si prende con Condividi, come nelle pagine (#3069.5): riquadro del sistema o appunti con l'avviso.
-  function condividi(url) {
+  // Come le altre voci «Copia l'indirizzo»: con l'avviso, e un no per ciò che non è un indirizzo.
+  function copiaIndirizzo(url) {
     const A = global.SN_ACTIONS;
-    return A && typeof A.condividiIndirizzo === 'function' ? A.condividiIndirizzo(url) : copia(url);
+    return A && typeof A.copyUrlToClipboard === 'function' ? A.copyUrlToClipboard(url) : copia(url);
   }
 
   // Il tasto destro sull'etichetta, dentro il menu di Filo (patterns/menu-contestuale-proprio-nelle-pagine-filo-preventdefault.md).
