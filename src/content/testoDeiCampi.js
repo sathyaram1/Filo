@@ -381,71 +381,35 @@
     const i = invii.get(el);
     return !!i && Date.now() - i.quando < INVIO_MS && (i.certo || !certo);
   };
-  const CONTROLLO = 'button, a, label, summary, select, [onclick], [tabindex="0"], input:is([type="submit"], [type="button"], [type="image"], [type="checkbox"], [type="radio"]), '
-    + ['button', 'link', 'menuitem', 'tab', 'option', 'checkbox', 'switch', 'radio'].map((r) => `[role="${r}"]`).join(', ');
-  // Un collegamento porta altrove, e questi aprono, scelgono o accendono qualcosa: nessuno manda.
-  const NON_MANDA = 'label, summary, select, [aria-haspopup]:not([aria-haspopup="false"]), [aria-expanded], [aria-pressed], [role="tab"], [role="link"], '
-    + '[role="menuitem"], [role="option"], [role="checkbox"], [role="switch"], [role="radio"], [type="checkbox"], [type="radio"], '
-    + 'a[href]:not([href=""], [href^="#"], [href^="javascript:"])';
-  const MANDA = /invia|pubblica|rispondi|commenta|\b(send|post|reply|comment|submit|tweet|publish)\b|enviar|publicar|responder|comentar|envoyer|publier|r[ée]pondre|senden|posten|antworten|kommentieren/i;
-  const RINUNCIA = /^[\s×✕✖✗x]*$|annull|chiud|scart|elimin|indietro|cancel|\b(close|discard|dismiss|delete|back)\b|abbrech|schlie(ß|ss)|verwerf|fermer|annul|supprim|cerrar|descart|fechar/i;
-  // Il testo attorno a editor e pulsante oltre cui non stanno più nello stesso riquadro: in mezzo c'è un altro post.
-  const ACCANTO_LETTERE = 400;
-
-  function contiene(n, el) {
-    for (let x = el; x; x = x.getRootNode().host) if (n.contains(x)) return true;
-    return false;
-  }
-  function accanto(comune, el) {
-    let lettere = 0;
-    const w = document.createTreeWalker(comune, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (n) => (
-      n === el || (n.nodeType === 1 && /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(n.tagName)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
-    while (lettere <= ACCANTO_LETTERE && w.nextNode()) if (w.currentNode.nodeType === 3) lettere += w.currentNode.nodeValue.trim().length;
-    return lettere <= ACCANTO_LETTERE;
-  }
-
-  // Quello che l'utente ha premuto, se fa qualcosa: un clic sul testo della pagina no.
-  function premuto(e) {
-    let p = [];
-    try { p = e.composedPath(); } catch (_) {}
-    for (const n of p) {
-      if (n.nodeType !== 1) continue;
-      if (eRadice(n)) return null;
-      if (n.matches(CONTROLLO)) return n;
-    }
-    try { return p[0] && p[0].nodeType === 1 && getComputedStyle(p[0]).cursor === 'pointer' ? p[0] : null; } catch (_) { return null; }
-  }
-
   function segnaInvio(e) {
-    if (e.type === 'keydown') {
-      if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.isComposing || e.keyCode === 229) return;
-      const el = radiceEditor(bersaglio(e));
-      if (el) invii.set(el, { quando: Date.now(), certo: true });
-      return;
-    }
-    const c = premuto(e);
-    if (!c) return;
-    const detto = `${c.getAttribute('aria-label') || c.getAttribute('title') || c.value || c.textContent || ''}`.trim().slice(0, 80);
-    // Un pulsante con la sola icona non dice niente di sé: conta per dove sta.
-    const rinuncia = !!detto && RINUNCIA.test(detto);
     for (const el of seguiti.keys()) {
-      if (!eEditor(el)) continue;
-      if (rinuncia || c.matches(NON_MANDA)) { invii.delete(el); continue; }
-      const comune = e.composedPath().find((n) => n.nodeType === 1 && contiene(n, el));
-      if (!comune || !accanto(comune, el)) continue;
-      const delModulo = !!(c.form && c.type === 'submit' && c.form.contains(el));
-      invii.set(el, { quando: Date.now(), certo: delModulo || MANDA.test(detto) });
+      const g = eEditor(el) ? E.gestoDiInvio(e, el) : '';
+      if (g === 'rinuncia') invii.delete(el);
+      else if (g) invii.set(el, { quando: Date.now(), certo: g === 'manda' });
     }
   }
 
   // Lo svuotamento si legge subito: molte chat, appena inviato, cambiano indirizzo, e il testo resterebbe sul disco della
   // pagina di partenza.
   function dopoUnInvio(e) {
-    if (!e.isTrusted || !seguiti.size || (e.type !== 'click' && e.key !== 'Enter')) return;
+    if (!e.isTrusted || !seguiti.size || (e.type !== 'click' && e.key !== 'Enter' && e.key !== 'Escape')) return;
     segnaInvio(e);
     setTimeout(manda, 60);
   }
   for (const tipo of ['keydown', 'click']) window.addEventListener(tipo, dopoUnInvio, true);
+
+  // Inviato, e il sito porta su un'altra pagina con l'editor ancora pieno: il messaggio è partito. Una ricarica no, può
+  // essere un invio non riuscito.
+  try {
+    global.navigation.addEventListener('navigate', (e) => {
+      if (e.destination.sameDocument || R.chiavePagina(e.destination.url) === paginaQui()) return;
+      for (const [el, s] of seguiti) {
+        if (!eEditor(el) || !inviato(el, true)) continue;
+        s.ultimo = valoreDi(el);
+        partitoDa(s.pagina, s.firma);
+      }
+    });
+  } catch (_) {}
 
   // L'ultimo gesto che può aver cambiato un editor: scriverci o cliccarci dentro, Invio, un controllo della pagina.
   let azione = { quando: 0, editor: null };
