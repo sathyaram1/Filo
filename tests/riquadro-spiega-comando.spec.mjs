@@ -76,7 +76,7 @@ test('una risposta che non arriva lo dice; spenta in Preferenze la riga non c\'Ã
   try {
     await modelloFinto(app, giri());
     await chiedi(page, 'lancia frobnicate');
-    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
+    await apri(page);
     await expect.poll(() => rigaSpiega(page), { timeout: 15_000 }).toBe('Non sono riuscito a spiegare questo comando.');
     await page.screenshot({ path: join(SHOTS, 'riquadro-spiega-scuro.png') });
     await clickConfirm(page, 'cancel');
