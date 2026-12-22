@@ -664,7 +664,23 @@
     if (!corpo.childNodes.length) corpo.style.marginBottom = '12px';
     box.appendChild(corpo);
     // Aperto, il comando non ha un rimando: si legge già.
-    return { comando: comandoEl && comandoEl.hidden ? comandoEl : null };
+    return { comando: comandoEl && comandoEl.hidden ? comandoEl : null, spiega: spiegaEl };
+  }
+  // La riga dell'agente pulito arriva dopo: il suo posto è già riservato, così i bottoni non si spostano sotto il clic.
+  // `chiedi` = chi la prende dal main ({ ok, fa, tocca }), diverso per una pagina di Filo e per la vista sopra un sito.
+  async function riempiSpiega(el, chiedi) {
+    if (!el) return;
+    let r = null;
+    try { r = await chiedi(); } catch (_) {}
+    const fa = r && r.ok ? t(r.fa) : '';
+    const tocca = fa ? t(r.tocca) : '';
+    const punto = (s) => (/[.!?…]$/.test(s) ? s : `${s}.`);
+    const s = global.document.createElement('span');
+    s.textContent = fa ? `Cosa fa: ${punto(fa)}${tocca ? ` Tocca: ${punto(tocca)}` : ''}` : 'Non sono riuscito a spiegare questo comando.';
+    s.title = s.textContent;
+    el.classList.remove('sn-attende');
+    el.removeAttribute('aria-label');
+    el.appendChild(s);
   }
   // «mostra il comando»: la riga tecnica sta dietro un rimando piccolo, a sinistra dei bottoni.
   function rimandoComando(row, comandoEl, aggiorna) {
