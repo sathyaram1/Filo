@@ -34,14 +34,12 @@ function mondo(n = 2000) {
       return { rows, complete: true, readTime: iso(ora) };
     },
     conta: async () => { letture.conti += 1; letture.documenti += Math.ceil(docs.size / 1000); return docs.size; },
-    leggiFile: () => disco,
-    scriviFile: (t) => { disco = t; scritture += 1; },
-    togliFile: () => { disco = null; },
+    get disco() { return file.disco; },
   };
-  let scritture = 0;
   // Il riallineamento a versioni: id e `_updateTime` di tutti, poi i soli documenti diversi.
   const conVersioni = {
     ...deps,
+    get disco() { return file.disco; },
     leggiVersioni: async () => {
       letture.versioni += 1;
       return { versions: [...docs.values()].map((d) => ({ _id: d._id, _updateTime: d._updateTime })), complete: true, readTime: iso(ora) };
