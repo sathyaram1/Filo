@@ -227,7 +227,8 @@
       }
       progress.close();
       if (!daSola) {
-        showResultToast(result, newContentSeen, frames);
+        // Quello comparso a un tocco si traduce da solo subito dopo: niente invito a farlo dal menu.
+        showResultToast(result, newContentSeen && !(scrittoAlTocco && stessaRotta()), frames);
         contaEsito(result, newContentSeen, frames);
       } else if (daDire(result, frames)) showResultToast(result, false, frames);
       if (result && result.kind === 'done') rimastiPrima = { chiusi: Number(result.unreachable || 0), riquadri: frames.left || 0 };
