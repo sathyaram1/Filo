@@ -282,11 +282,11 @@ function createMainWindow() {
     let restored = false;
     try { restored = await tabs.restoreSession(); } catch (_) { restored = false; }
     if (!restored) tabs.openTab('filo://newtab/');
-    pronta({ ripristinata: restored });
     passo('sessione_ripristinata', tSessione);
     // Non prima della barra: senza, la finestra comparirebbe con la fila delle schede vuota.
     await barra;
     if (win.isDestroyed()) return;
+    pronta({ ripristinata: restored });
     revealWindow(win);
     if (avvio) {
       avvio.visto();
