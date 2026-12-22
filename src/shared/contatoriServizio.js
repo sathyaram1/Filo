@@ -1,4 +1,4 @@
-// I contatori del servizio (#1472): politica dei modelli, chiamate mai partite, ripieghi, chiavi e crediti, identità,
+// I contatori del servizio (#1472): politica dei modelli, chiamate mai partite, ripieghi, chiavi, identità,
 // accesso e segnalazioni automatiche, con nomi da elenchi chiusi e numeri: mai una chiave, un codice d'invito o un'email.
 // Regole: tests/unit/firestoreRulesContatoriServizio.test.mjs. Misura: src/main/services/contatoriServizio.js.
 
