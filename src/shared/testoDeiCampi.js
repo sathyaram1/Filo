@@ -127,25 +127,21 @@
     return out;
   }
 
-  // Fra più caselle uguali (la risposta a ogni messaggio, #2378.1) vince quella con lo stesso contesto, poi quella allo
-  // stesso posto, poi la prima libera in ordine di pagina; mai una dal contesto diverso, a meno che di quel gruppo ce ne
-  // sia una sola prima e una sola adesso. Il contesto si legge solo qui, e solo se serve: la pagina lo calcola a richiesta.
-  function scegli(s, liberi, unica) {
-    if (unica) return liberi[0] || null;
-    let meglio = null;
-    let punti = -1;
-    for (const p of liberi) {
-      const cs = s.firma.contesto || '';
-      const cp = p.firma.contesto || '';
-      if (!somiglia(cs, cp)) continue;
-      const v = (cs && cs === cp ? 2 : 0) + (s.firma.ordine === p.firma.ordine ? 1 : 0);
-      if (v > punti) { punti = v; meglio = p; }
-      if (v === 3) break;
-    }
-    return meglio;
+  // Quanto un testo sta bene in una casella dello stesso nome: -1 mai. Il contesto diverso esclude (la risposta a un
+  // altro messaggio, #2378.1), anche se di caselle ce n'è una sola in quel momento (#3377): lo si passa sopra solo se il
+  // nome basta da solo, prima e adesso (la chat con un messaggio nuovo). Contesto e `sola` si leggono solo se servono: la
+  // pagina li calcola a richiesta.
+  function punti(s, p, lettera) {
+    const f = s.firma;
+    const posto = f.ordine === p.firma.ordine ? 1 : 0;
+    const cs = f.contesto || '';
+    if (!cs && typeof f.sola !== 'string') return posto;
+    if (solaDi(f).includes(lettera) && solaDi(p.firma).includes(lettera)) return 2 + posto;
+    const cp = p.firma.contesto || '';
+    return cs === cp ? 2 + posto : somiglia(cs, cp) ? posto : -1;
   }
 
-  // `salvati` [{ firma, valore }], `presenti` [{ firma, indice }] → [{ indice, valore, da }], `da` la posizione in
+  // `salvati` [{ firma, valore, t }], `presenti` [{ firma, indice }] → [{ indice, valore, da }], `da` la posizione in
   // `salvati`.
   function abbina(salvati, presenti) {
     let restoS = (Array.isArray(salvati) ? salvati : []).map((x, da) => (x ? { ...x, da } : null))
