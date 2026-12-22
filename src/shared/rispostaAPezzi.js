@@ -85,6 +85,7 @@
     return 0;
   }
 
+  let ultima = { testo: '', parole: [] };
   // Due pezzi in uno. Niente di quello che dice `dopo` si perde: si toglie solo ciò che `prima` dice già.
   function unisciDue(prima, dopo, diretta) {
     if (!prima || !dopo) return prima || dopo;
