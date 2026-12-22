@@ -1276,7 +1276,8 @@ export async function deliver(t, intent, data, opts) {
   if (spedita) console.error(spedita);
   const corpo = await conSpinteDichiarate(intent, data || {}, opts);
   const richiesta = { ticket: t, intent, data: corpo, consegna };
-  let { status, body, forseArrivata, durataMs } = await call('routineDeliver', richiesta, { ...o, entro });
+  const limite = attesaDelLimite(o);
+  let { status, body, forseArrivata, durataMs } = await callOltreIlLimite('routineDeliver', richiesta, { ...o, entro }, limite);
   let ignoto = forseArrivata || ignotaPrima || esitoPersoSulServer(body);
   let attesa = esitoDaAspettare(status, body);
   let aspettatoMs = 0;
