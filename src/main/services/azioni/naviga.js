@@ -699,8 +699,7 @@ async function preparaTitoloDelleSchede(action, { sender, schedeViste, type }) {
   const tm = winOf(sender)?._filoTabs;
   const b = !tm ? null : type === 'PAUSA_AUDIO' ? await bersaglioPausa(tm, action, schedeViste)
     : type === 'MOSTRA_SCHEDA' ? await schedaDaMostrare(tm, action, schedeViste, sender)
-    : type === 'BLOCCA_SCHEDA' || type === 'SBLOCCA_SCHEDA' || type === 'OSSERVA_SCHEDA' ? await schedaDaBloccare(tm, action, schedeViste, sender)
-      : action.scheda != null ? await schedaPerNumero(tm, action, schedeViste) : { tab: targetWebTab(sender).tab };
+      : await schedaDaBloccare(tm, action, schedeViste, sender);
   const tabs = b ? (b.tabs || (b.tab ? [b.tab] : [])) : [];
   if (tabs.length) { const nome = await nomeDellaScheda(); action._titolo = tabs.map(nome).join(', '); }
 }
