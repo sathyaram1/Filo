@@ -196,7 +196,7 @@ const MANCA = spawnSync(PROGRAMMA, ['-NoProfile', '-Command', 'exit 0'], { stdio
 
 test('PowerShell vero: il comando gira mentre il lettore legge, coi parametri interi e solo per la sua durata', { skip: MANCA }, async () => {
   const w = L.lettoreWindows({ avvia: (_f, args, o) => spawn(PROGRAMMA, args, o) });
-  const manda = (corpo, ambiente = {}, ms = 60000, tempi) => w.comanda(C._interni.PS_INIZIO + corpo, ambiente, ms, tempi);
+  const manda = (corpo, ambiente = {}, ms = TETTO_ATTESA_MS, tempi) => w.comanda(C._interni.PS_INIZIO + corpo, ambiente, ms, tempi);
   const letto = (e) => C.leggiUscita(e.uscita);
   try {
     w.assicura();
