@@ -109,7 +109,6 @@ const DURATE = {
   'contestoFilo.giorni': ['due settimane', (p) => p.contestoFilo.giorni, 14],
   'testoDeiCampi.giorni': ['una settimana', (p) => p.testoDeiCampi.giorni, 7],
   'filoParla.downloadOgniMin': ['un\'ora', (p) => p.filoParla.downloadOgniMin, 60],
-  'avvisoCrediti.giorni': ['una settimana e mezza', (p) => p.avvisoCrediti.giorni, 10.5],
   'aggiornamenti.ogniOre': ['un giorno', (p) => p.aggiornamenti.ogniOre, 24],
 };
 
