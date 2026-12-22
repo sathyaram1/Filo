@@ -1006,8 +1006,9 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   const rec = {
     id,
     filename: path.basename(savePath || filename),
-    url,
-    mime: item.getMimeType() || '',
+    // Di una pagina arrivata al posto del file la riga non tiene niente: dopo un riavvio «Riprova» chiede ancora il file.
+    url: (paginaInvece && origine.url) || url,
+    mime: (paginaInvece ? origine.mime : item.getMimeType()) || '',
     totalBytes: item.getTotalBytes() || 0,
     receivedBytes: item.getReceivedBytes() || 0,
     state: attesa ? 'pending' : 'progressing',
