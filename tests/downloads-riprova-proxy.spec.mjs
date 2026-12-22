@@ -1,123 +1,185 @@
-// #2301.1 — un file scaricato da una scheda aperta da un altro paese si rifà dallo stesso paese: «Riprova» e
-// «Ri-scarica» con la scheda aperta, chiusa, e dopo un riavvio di Filo, quando resta solo il paese salvato sulla riga.
-// Il proxy è un inoltro HTTP di prova che conta le richieste viste; i file stanno sul loopback, che passa dal proxy.
+// #2301.1 — un file scaricato da una scheda aperta da un altro paese si rifà dal paese scritto sulla sua riga: a scheda
+// aperta, passata a un altro paese, chiusa, e dopo un riavvio di Filo. Mai dalla connessione vera.
+// Il fornitore di prova pretende la password, come quelli veri: senza una scheda, chi scarica deve averla già.
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
-import { createServer, request as httpRequest } from 'node:http';
 import { readFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import {
+  FRANCIA, ascolta, fornitoreConPassword, sitoDelFile, impostaFornitore, conLaScheda, apriDallaFrancia, elenco, riga, chiedi, scarica, rifai,
+} from './helpers/fileDaUnPaese.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PDF = Buffer.from('%PDF-1.4\n% fattura di prova\n' + 'f'.repeat(4096));
+const DA_FR = 'utente-fr:segreto';
 
-async function proxyDiProva() {
-  const viste = [];
-  const server = createServer((req, res) => {
-    viste.push(req.url);
-    let u;
-    try { u = new URL(req.url); } catch (_) { res.writeHead(400); res.end(); return; }
-    const fuori = httpRequest({ host: u.hostname, port: u.port, path: u.pathname + u.search, method: req.method, headers: req.headers }, (r) => {
-      res.writeHead(r.statusCode, r.headers);
-      r.pipe(res);
-    });
-    fuori.on('error', () => { try { res.writeHead(502); res.end(); } catch (_) {} });
-    req.pipe(fuori);
-  });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  return { port: server.address().port, viste, close: () => new Promise((r) => { server.closeAllConnections?.(); server.close(r); }) };
-}
-
-// La pagina col link e il file, che al primo tentativo risponde «occupato». `aperto()` lo fa scendere.
-async function sitoDelFile(nome) {
-  const stato = { aperto: false, viste: [] };
-  const server = createServer((req, res) => {
-    const u = new URL(req.url, 'http://x');
-    if (u.pathname === '/pagina') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(`<!doctype html><html><body style="padding:40px"><a id="l" download href="/${nome}">fattura</a></body></html>`);
-      return;
-    }
-    if (u.pathname !== `/${nome}`) { res.writeHead(404); res.end(); return; }
-    stato.viste.push(req.url);
-    if (!stato.aperto) { res.writeHead(503, { 'Content-Type': 'text/plain' }); res.end('occupato'); return; }
-    res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': PDF.length, 'Content-Disposition': `attachment; filename="${nome}"` });
-    res.end(PDF);
-  });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const base = `http://127.0.0.1:${server.address().port}`;
-  return { stato, base, file: `${base}/${nome}`, close: () => new Promise((r) => { server.closeAllConnections?.(); server.close(r); }) };
-}
-
-const impostaFornitore = (app, porta) => app.evaluate(async (_e, endpoint) => {
-  await globalThis.SN_STORAGE.updateSettings({ proxy: { datacenter: endpoint, bypass: '<-loopback>' } });
-}, `http://utente-{country}:segreto@127.0.0.1:${porta}`);
-
-const idScheda = (app, url) => app.evaluate(({ BrowserWindow }, u) => {
-  for (const w of BrowserWindow.getAllWindows()) { const t = w._filoTabs?.tabs.find((x) => x.url === u); if (t) return t.id; }
-  return null;
-}, url);
-const conLaScheda = (app, id, metodo, ...arg) => app.evaluate(({ BrowserWindow }, [i, m, a]) =>
-  BrowserWindow.getAllWindows().find((w) => w._filoTabs?.tabs.some((t) => t.id === i))._filoTabs[m](i, ...a), [id, metodo, arg]);
-
-// La scheda passata dal proxy ha una vista nuova: la pagina viva è quella col link pronto.
-async function paginaViva(app, url) {
-  for (let i = 0; i < 150; i++) {
-    for (const p of app.windows().filter((w) => !w.isClosed() && w.url() === url).reverse()) {
-      try { if (await p.evaluate(() => document.documentElement.dataset.filoReady === '1' && !!document.getElementById('l'))) return p; } catch (_) {}
-    }
-    await new Promise((r) => setTimeout(r, 150));
-  }
-  throw new Error(`nessuna scheda viva su ${url}`);
-}
-
-const elenco = async (shell) => ((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || [];
-
-// Apre la pagina da un altro paese e clicca il link: il file cade al primo tentativo, e la riga ricorda il paese.
-async function scaricaDallaFrancia(app, shell, apri, sito, nome) {
-  const url = `${sito.base}/pagina`;
-  await apri(url);
-  await expect.poll(() => idScheda(app, url), { timeout: 15000 }).not.toBeNull();
-  const tabId = await idScheda(app, url);
-  expect(await conLaScheda(app, tabId, 'setTabProxy', 'FR')).toMatchObject({ ok: true, country: 'fr' });
-  const page = await paginaViva(app, url);
-  await page.locator('#l').click();
-  let riga = null;
-  await expect.poll(async () => { riga = (await elenco(shell)).find((x) => x.filename === nome); return riga && riga.state; }, { timeout: 30000 }).toBe('interrupted');
-  expect(riga.paese).toEqual({ country: 'fr', tier: 'datacenter' });
-  return { tabId, riga };
-}
-
-test('scheda aperta da un altro paese: «Riprova» e, a scheda chiusa, «Ri-scarica» passano dal suo proxy e il file arriva', async ({ app, shell, openTab }) => {
-  test.setTimeout(120_000);
-  const proxy = await proxyDiProva();
-  const sito = await sitoDelFile('fattura-fr.pdf');
+async function conSito(app, nome, modo, corpo) {
+  const proxy = await fornitoreConPassword();
+  const sito = await sitoDelFile(nome, modo);
   try {
     await impostaFornitore(app, proxy.port);
-    const { tabId, riga } = await scaricaDallaFrancia(app, shell, openTab, sito, 'fattura-fr.pdf');
-    expect(proxy.viste).toContain(sito.file);
+    await corpo({ proxy, sito });
+    // Niente è arrivato al sito senza passare dal fornitore.
+    expect(sito.stato.viste.length).toBe(proxy.dalPaese(nome).length);
+  } finally { await sito.close(); await proxy.close(); }
+}
 
-    sito.stato.aperto = true;
-    const prima = proxy.viste.filter((u) => u === sito.file).length;
-    expect(await shell.evaluate((id) => window.filoShell.downloads.riprova(id), riga.id)).toMatchObject({ ok: true });
-    await expect.poll(async () => (await elenco(shell)).find((x) => x.id === riga.id)?.state, { timeout: 20000 }).toBe('completed');
-    expect(proxy.viste.filter((u) => u === sito.file).length).toBe(prima + 1);
-    expect(sito.stato.viste.length).toBe(proxy.viste.filter((u) => u === sito.file).length);
+test('scheda aperta da un altro paese: «Riprova» e, a scheda chiusa, «Ri-scarica» passano dal suo proxy con l’accesso fatto lì, e il file arriva', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  await conSito(app, 'fattura-fr.pdf', 'occupato', async ({ proxy, sito }) => {
+    const { tabId, page } = await apriDallaFrancia(app, openTab, sito.pagina);
+    const { id } = await scarica(shell, page, 'fattura-fr.pdf', 'interrupted');
+
+    sito.stato.modo = 'subito';
+    const prima = sito.stato.viste.length;
+    expect((await rifai(shell, 'riprova', id)).state).toBe('completed');
+    expect(sito.stato.viste.length).toBe(prima + 1);
 
     await conLaScheda(app, tabId, 'closeTab');
     const dl = await openTab('filo://downloads/downloads.html');
-    const voce = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'fattura-fr' }) }).first();
-    await voce.click({ button: 'right' });
+    await dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'fattura-fr' }) }).first().click({ button: 'right' });
     await menuDi(dl).voce('Ri-scarica').click();
     await expect.poll(async () => (await elenco(shell)).filter((x) => /^fattura-fr/.test(x.filename) && x.state === 'completed').length, { timeout: 20000 }).toBe(2);
-    expect(proxy.viste.filter((u) => u === sito.file).length).toBe(prima + 2);
-    expect(sito.stato.viste.length).toBe(proxy.viste.filter((u) => u === sito.file).length);
-    const copia = (await elenco(shell)).find((x) => x.id !== riga.id && /^fattura-fr/.test(x.filename));
-    expect(copia.paese).toEqual({ country: 'fr', tier: 'datacenter' });
-  } finally { await sito.close(); await proxy.close(); }
+    expect((await elenco(shell)).find((x) => x.id !== id).paese).toEqual(FRANCIA);
+    // Una richiesta sola: lo scaricamento normale, non il ripiego che presenta la pagina.
+    expect(sito.stato.viste.length).toBe(prima + 2);
+    expect(new Set(proxy.dalPaese('fattura-fr.pdf'))).toEqual(new Set([DA_FR]));
+  });
+});
+
+test('scheda chiusa: «Riprova» di un file grosso è ancora uno scaricamento normale, con «Pausa»', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await conSito(app, 'grosso.pdf', 'lento', async ({ sito }) => {
+    const { tabId, page } = await apriDallaFrancia(app, openTab, sito.pagina);
+    const { id } = await scarica(shell, page, 'grosso.pdf', 'cancelled');
+    await conLaScheda(app, tabId, 'closeTab');
+    expect(await chiedi(shell, 'riprova', id)).toMatchObject({ ok: true });
+    await expect.poll(async () => (await riga(shell, id))?.receivedBytes || 0, { timeout: 20000 }).toBeGreaterThan(0);
+    expect(await riga(shell, id)).toMatchObject({ state: 'progressing', canPause: true, paese: FRANCIA });
+    expect(sito.stato.viste.length).toBe(2);
+  });
+});
+
+test('scheda passata a un altro paese: il file si rifà da quello della sua riga, con l’accesso fatto nella scheda', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await conSito(app, 'paese.pdf', 'subito', async ({ proxy, sito }) => {
+    const { tabId, page } = await apriDallaFrancia(app, openTab, sito.pagina);
+    const { id } = await scarica(shell, page, 'paese.pdf');
+    expect(await conLaScheda(app, tabId, 'setTabProxy', 'DE')).toMatchObject({ ok: true });
+    expect(await rifai(shell, 'riscarica', id)).toMatchObject({ state: 'completed', paese: FRANCIA });
+    await conLaScheda(app, tabId, 'closeTab');
+    expect(await rifai(shell, 'riscarica', id)).toMatchObject({ state: 'completed', paese: FRANCIA });
+    expect(proxy.dalPaese('paese.pdf')).toEqual([DA_FR, DA_FR, DA_FR]);
+  });
+});
+
+test('«Salva video come…» su un file da una scheda aperta da un altro paese: a scheda chiusa «Riprova» esce ancora da lì', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  const video = Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQ==', 'base64');
+  const viste = [];
+  let cade = true;
+  const srv = await ascolta((req, res) => {
+    if (req.url === '/pagina') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<!doctype html><html><body style="padding:24px"><video id="v" src="/filmato.mp4" width="320" height="180" style="background:#333"></video></body></html>');
+      return;
+    }
+    if (req.url !== '/filmato.mp4') { res.writeHead(404); res.end(); return; }
+    // Il lettore della pagina, che non è il salvataggio.
+    if (req.headers['sec-fetch-dest'] === 'video') { res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': video.length }); res.end(video); return; }
+    viste.push(String(req.headers.referer || ''));
+    res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': cade ? video.length * 10 : video.length });
+    if (cade) { res.write(video); setTimeout(() => res.destroy(), 100); return; }
+    res.end(video);
+  });
+  const proxy = await fornitoreConPassword();
+  try {
+    await impostaFornitore(app, proxy.port);
+    const { tabId, page } = await apriDallaFrancia(app, openTab, `${srv.base}/pagina`, '#v');
+    await page.locator('#v').click({ button: 'right', position: { x: 20, y: 20 } });
+    await menuDi(page).locator('button', { hasText: 'Salva video come' }).click();
+    let r = null;
+    await expect.poll(async () => { r = (await elenco(shell)).find((x) => x.url.endsWith('/filmato.mp4')); return r && r.state; }, { timeout: 30000 }).toBe('interrupted');
+    expect(r.paese).toEqual(FRANCIA);
+    const [primo] = viste;
+    cade = false;
+    await conLaScheda(app, tabId, 'closeTab');
+    const dalFornitore = proxy.viste.length;
+    expect(await rifai(shell, 'riprova', r.id)).toMatchObject({ state: 'completed', paese: FRANCIA });
+    expect(viste).toEqual([primo, primo]);
+    expect(proxy.viste.slice(dalFornitore)).toContainEqual({ url: `${srv.base}/filmato.mp4`, chi: DA_FR });
+  } finally { await srv.close(); await proxy.close(); }
+});
+
+test('in incognito, a scheda chiusa, «Ri-scarica» esce dal paese della riga da una sessione che resta dell’incognito', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await conSito(app, 'privata.pdf', 'subito', async ({ proxy, sito }) => {
+    await shell.evaluate(() => window.filoShell.openIncognito());
+    let incog = null;
+    await expect.poll(() => { incog = app.windows().find((w) => w.url().includes('incognito=1')); return !!incog; }, { timeout: 15000 }).toBe(true);
+    await incog.waitForFunction(() => document.documentElement.dataset.incognito === '1', null, { timeout: 10000 });
+    const apri = (u) => app.evaluate(({ BrowserWindow }, url) => { BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.openTab(url); }, u);
+    const { tabId, page } = await apriDallaFrancia(app, apri, sito.pagina);
+    const { id } = await scarica(incog, page, 'privata.pdf');
+    // Dalla sessione della scheda, e, se la scheda è passata a un altro paese, da una nuova: le due strade.
+    const fatte = [];
+    await conLaScheda(app, tabId, 'setTabProxy', 'DE');
+    fatte.push(await rifai(incog, 'riscarica', id));
+    await conLaScheda(app, tabId, 'setTabProxy', 'FR');
+    await conLaScheda(app, tabId, 'closeTab');
+    fatte.push(await rifai(incog, 'riscarica', id));
+    for (const r of fatte) expect(r).toMatchObject({ state: 'completed', paese: FRANCIA });
+    expect(proxy.dalPaese('privata.pdf')).toEqual([DA_FR, DA_FR, DA_FR]);
+
+    const sessioni = await app.evaluate((_e, ids) => {
+      const M = process.getBuiltinModule('module');
+      const modulo = (nome) => M._cache[Object.keys(M._cache).find((x) => x.replace(/\\/g, '/').endsWith(`/src/main/services/${nome}.js`))].exports;
+      const S = modulo('sessioni');
+      const D = modulo('downloads');
+      const recs = ids.map((i) => D._records.get(i));
+      return { diverse: new Set(recs.map((r) => r._sessione)).size, incognito: recs.map((r) => S.eDiIncognito(r._sessione)), finestre: recs.map((r) => S.finestraIncognito(r._sessione) === r._scope && !!r._scope) };
+    }, [id, ...fatte.map((r) => r.id)]);
+    expect(sessioni).toEqual({ diverse: 2, incognito: [true, true, true], finestre: [true, true, true] });
+    // La finestra normale non ne sa niente.
+    expect((await elenco(shell)).filter((x) => /privata/.test(x.filename))).toEqual([]);
+  });
+});
+
+test('il paese di prima non è più disponibile: «Riprova» e «Ri-scarica» non portano niente al sito, la riga resta com’era e si legge perché', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await conSito(app, 'finito.pdf', 'subito', async ({ sito }) => {
+    const altro = await sitoDelFile('fermato.pdf', 'lento');
+    try {
+      const schede = [];
+      for (const [s, nome, stato] of [[sito, 'finito.pdf', 'completed'], [altro, 'fermato.pdf', 'cancelled']]) {
+        const { tabId, page } = await apriDallaFrancia(app, openTab, s.pagina);
+        await scarica(shell, page, nome, stato);
+        schede.push(tabId);
+      }
+      for (const t of schede) await conLaScheda(app, t, 'closeTab');
+      await impostaFornitore(app, 0);
+      const prima = await elenco(shell);
+      const richieste = [sito.stato.viste.length, altro.stato.viste.length];
+
+      const dl = await openTab('filo://downloads/downloads.html');
+      const rigaDi = (nome) => dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: nome }) });
+      const perche = dl.getByText('Questo file arrivava da un altro paese, ma adesso quella connessione non è disponibile');
+      await rigaDi('fermato.pdf').locator('.dl-btn', { hasText: 'Riprova' }).click();
+      await expect(perche).toBeVisible({ timeout: 10000 });
+      await dl.reload();
+      await expect(rigaDi('finito.pdf')).toBeVisible({ timeout: 10000 });
+      await expect(perche).toHaveCount(0);
+      await rigaDi('finito.pdf').click({ button: 'right' });
+      await menuDi(dl).voce('Ri-scarica').click();
+      await expect(perche).toBeVisible({ timeout: 10000 });
+
+      expect(await elenco(shell)).toEqual(prima);
+      expect([sito.stato.viste.length, altro.stato.viste.length]).toEqual(richieste);
+    } finally { await altro.close(); }
+  });
 });
 
 // Fuori dalla fixture: Filo si chiude e si riapre sulla stessa cartella dei dati.
@@ -132,36 +194,32 @@ function lancia(userData) {
   });
 }
 
-test('chiusa e riaperta Filo, «Riprova» di un file partito da un altro paese esce ancora da quel paese: lo dice solo la riga salvata', async () => {
+test('chiusa e riaperta Filo, «Riprova» e «Ri-scarica» di un file partito da un altro paese escono ancora da quel paese: lo dice solo la riga salvata', async () => {
   test.setTimeout(150_000);
   const userData = cartellaTemporanea('filo-riavvio-paese-');
-  const proxy = await proxyDiProva();
-  const sito = await sitoDelFile('fattura-riavvio.pdf');
   let app = await lancia(userData);
   try {
-    let shell = await primaFinestra(app);
-    await impostaFornitore(app, proxy.port);
-    const apri = (u) => shell.evaluate((x) => window.filoShell.tabs.open(x), u);
-    const { riga } = await scaricaDallaFrancia(app, shell, apri, sito, 'fattura-riavvio.pdf');
-    // Il paese è sul disco, non solo in memoria.
-    await expect.poll(() => { try { return readFileSync(join(userData, 'storage.json'), 'utf8').includes('"country":"fr"'); } catch (_) { return false; } }, { timeout: 15000 }).toBe(true);
-    await chiudiApp(app, { tetto: 15000 });
+    await conSito(app, 'riavvio.pdf', 'lento', async ({ proxy, sito }) => {
+      let shell = await primaFinestra(app);
+      const { page } = await apriDallaFrancia(app, (u) => shell.evaluate((x) => window.filoShell.tabs.open(x), u), sito.pagina);
+      const { id } = await scarica(shell, page, 'riavvio.pdf', 'cancelled');
+      // Il paese è sul disco, non solo in memoria.
+      await expect.poll(() => { try { return readFileSync(join(userData, 'storage.json'), 'utf8').includes('"country":"fr"'); } catch (_) { return false; } }, { timeout: 15000 }).toBe(true);
+      await chiudiApp(app, { tetto: 15000 });
 
-    app = await lancia(userData);
-    shell = await primaFinestra(app);
-    let dopo = null;
-    await expect.poll(async () => { dopo = (await elenco(shell)).find((x) => x.id === riga.id); return dopo && dopo.state; }, { timeout: 20000 }).toBe('interrupted');
-    expect(dopo.paese).toEqual({ country: 'fr', tier: 'datacenter' });
-    sito.stato.aperto = true;
-    const prima = proxy.viste.filter((u) => u === sito.file).length;
-    expect(await shell.evaluate((id) => window.filoShell.downloads.riprova(id), riga.id)).toMatchObject({ ok: true });
-    await expect.poll(async () => (await elenco(shell)).find((x) => x.id === riga.id)?.state, { timeout: 20000 }).toBe('completed');
-    expect(proxy.viste.filter((u) => u === sito.file).length).toBe(prima + 1);
-    expect(sito.stato.viste.length).toBe(proxy.viste.filter((u) => u === sito.file).length);
+      app = await lancia(userData);
+      shell = await primaFinestra(app);
+      await expect.poll(async () => (await riga(shell, id))?.state, { timeout: 20000 }).toBe('cancelled');
+      expect((await riga(shell, id)).paese).toEqual(FRANCIA);
+      sito.stato.modo = 'subito';
+      // L'accesso della scheda non sopravvive al riavvio: qui si guarda solo da dove esce.
+      sito.stato.senzaAccesso = true;
+      expect((await rifai(shell, 'riprova', id)).state).toBe('completed');
+      expect(await rifai(shell, 'riscarica', id)).toMatchObject({ state: 'completed', paese: FRANCIA });
+      expect(proxy.dalPaese('riavvio.pdf')).toEqual([DA_FR, DA_FR, DA_FR]);
+    });
   } finally {
     await chiudiApp(app);
-    await sito.close();
-    await proxy.close();
     rmSync(userData, { recursive: true, force: true });
   }
 });
