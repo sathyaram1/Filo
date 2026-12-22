@@ -2180,7 +2180,8 @@
    * illeggibile, e fuori dai Ricevuti salvo una fusione che aspetta l'owner (la porta lui nei Ricevuti, manageTabFor).
    * PURA. Regola: patterns/il-colore-di-una-card-dice-che-decisione-serve-non-lo-stato.md
    */
-  function segnoFermata(fb, opts) {
+  function segnoFermata(fb, opts) { return MEMO().daMemo('segnoFermata', fb, opts, calcolaSegno); }
+  function calcolaSegno(fb, opts) {
     if (!fb || statusUnreadable(fb)) return null;
     const out = (forma, livello, classe, testo) => ({ forma, livello, classe: classe || null, testo });
     const m = attesaDelManutentore(fb, opts);
