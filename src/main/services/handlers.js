@@ -160,8 +160,8 @@ async function eseguiAzioneFilo(action, {
   };
   // L'indirizzo scritto dal modello si conferma con un OK (decisione su D-20): aprire o leggere una pagina si disfa,
   // e il riquadro da digitare direbbe il contrario. Così un comando che costerebbe meno di 3 senza l'indirizzo (#2293).
-  if (action._nonCompare && decisione.digita
-    && (type !== 'ESEGUI_COMANDO' || Levels.costoFor({ ...action, _nonCompare: false, _exfil: false }) < 3)) {
+  if ((action._nonCompare || action._uscitaComando) && decisione.digita
+    && (type !== 'ESEGUI_COMANDO' || Levels.costoFor({ ...action, _nonCompare: false, _exfil: false, _uscitaComando: '' }) < 3)) {
     decisione = { ...decisione, digita: false };
   }
   const perimetroDentro = dentroPerimetro && ing.dentroPerimetro && !fuoriCompito;
