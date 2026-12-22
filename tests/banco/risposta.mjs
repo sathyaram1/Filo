@@ -2,6 +2,8 @@
 // che ne mostra l'effetto. Il tempo intero del passo comprende Playwright che si prepara a cliccare e poi interroga
 // l'app: sul cambio di scheda erano 330 ms su 390, e un miglioramento di Filo non si vedeva.
 
+import { MENU_NELLO_STRATO } from '../helpers/menuContestuale.mjs';
+
 // Dopo quale passo si guarda cosa. `attiva`: la scheda che `activate` porta davanti. `in`: una pagina che c'è già, per
 // indirizzo ('' è la scheda corrente). `nuova`: il documento che nasce dal gesto, per indirizzo.
 const EFFETTI = {
@@ -9,7 +11,7 @@ const EFFETTI = {
   schedaNuova: () => ({ attiva: true, nuova: 'filo://newtab', selettore: '#input' }),
   cambiaScheda: () => ({ attiva: true }),
   chiudiScheda: () => ({ attiva: true }),
-  menuPagina: () => ({ in: 'filo://menu/', selettore: '.sn-menu' }),
+  menuPagina: () => MENU_NELLO_STRATO,
   menuScheda: () => ({ in: 'data:text/html', selettore: '.menu' }),
   barraLaterale: () => ({ in: 'filo://shell/barra.html', selettore: '#nav .ico' }),
   chat: () => ({ in: '', selettore: '.dash-bubble-filo:not(.dash-bubble-streaming):not(.dash-bubble-pending)' }),
