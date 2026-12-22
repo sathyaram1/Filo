@@ -1043,6 +1043,7 @@
     const el = unit.el;
     if (!el || unit.applied || !text) return;
     if (el.dataset.snTranslated) return;
+    if (contentObserver) guardaEntrati(contentObserver.takeRecords());
     try {
       const original = Array.from(el.childNodes);
       const refs = unit.refs || [];
