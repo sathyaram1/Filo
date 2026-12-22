@@ -310,6 +310,12 @@ async function generateDashboardFromInputs(inputs, { precedente = null } = {}) {
         .filter((s) => s.text);
     }
   }
+  // #536 — il messaggio nasce anche da testo di altri: fermato, resta la riga di Filo con le pagine salvate.
+  const guardia = await require('./guardianoRisposta').sulMessaggioDellaHome({ messaggio: message, suggerimenti: suggestions });
+  if (!guardia.passa) {
+    message = guardia.messaggio;
+    suggestions = savedSuggestions(inputs.saved || []);
+  }
   // Un suggerimento che porterebbe fuori un segreto perde l'azione e tiene la frase della porta (#810): al clic la home
   // deve dire cosa ha fermato. La porta guarda la home come un compito che ha letto testo di altri (#1505).
   const casa = contestoDellaHome(inputs);
