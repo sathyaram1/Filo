@@ -645,7 +645,7 @@
     }
     // #2249 — il nome e i valori in parole li ha scritti il main col cambio: le pagine non hanno il registro di Gestione.
     if (k.startsWith('gestione:')) {
-      const p = (t) => suo(breve(String(t == null ? '—' : t), 40));
+      const p = (t) => { const b = breve(String(t == null ? '—' : t), 40); return c.libero ? suo(b) : b; };
       return [`Gestione, ${c.nome || 'un\'impostazione'}: `, p(c.testoPrima), ' → ', p(c.testoDopo)];
     }
     if (k.startsWith('zoom:')) {
