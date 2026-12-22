@@ -66,6 +66,8 @@
   const annuncia = (riga) => /^\s*#{1,6}\s|:[*_\s]*$|^\s*(?:\*\*|__)[^*_]+(?:\*\*|__)\s*$/.test(riga);
   const strutturata = (p) => /^\s*(?:```|~~~|\||[-*+•]\s|\d+[.)]\s|>)/m.test(p);
 
+  const ABBREVIAZIONE = /^(?:\p{L}|dott|dr|prof|sig|ing|avv|geom|rag|arch|art|pag|pagg|es|ecc|vs|ca|tel|nr|cfr|fig|cap|vol|st|mr|mrs|gen|feb|mar|apr|mag|giu|lug|ago|set|sett|ott|nov|dic)$/iu;
+
   // Dove riprende `dopo` quando comincia con frasi già dette e poi continua per conto suo. 0 se non ne ripete.
   function dopoLeFrasiDette(p, d, dopo) {
     let k = 0;
