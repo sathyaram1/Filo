@@ -207,7 +207,7 @@
       regole: (r) => (r && r.regole && r.regole[k]) || null,
     });
     const aperto = (gruppo, nome, aiuto, scrivi) => interruttore({
-      gruppo, sezione: 'stats', campo: 'openToAll', chiave: `aperto.${gruppo}`, nome, aiuto, allenta: 'acceso', parole: ['aperto a tutti', 'solo per te'], dentro: (r) => r.openToAll, scrivi,
+      gruppo, sezione: 'stats', campo: 'openToAll', chiave: `aperto.${gruppo}`, nome, aiuto, allenta: 'acceso', dentro: (r) => r.openToAll, scrivi,
     });
     return [
       aperto('redteam', 'Red Team aperto a tutti', 'Spento, il Red Team lo vedi solo tu.', (x) => ({ type: 'REDTEAM_OPEN_SET', openToAll: x })),
