@@ -28,7 +28,7 @@ function quanti(app) {
 
 const testo = (page) => page.locator('#box').evaluate((el) => el.innerText.trim());
 
-test('r1 il testo per Anna non finisce nella conversazione con Marco aperta subito dopo la ricarica', async ({ app, openTab, testServer }) => {
+test('il testo per Anna non finisce nella conversazione con Marco aperta subito dopo la ricarica', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, pagina);
   await page.locator('#box').click();
   await page.keyboard.type('Anna, ci vediamo alle otto');
