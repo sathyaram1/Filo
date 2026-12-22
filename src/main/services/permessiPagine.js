@@ -155,6 +155,12 @@ function senzaTipoPassa(permission) {
   return INNOCUI.has(permission) || Object.hasOwn(SECONDO_L_ACCESSO, permission);
 }
 
+// Una pagina senza origine web (un file del disco, un data:) non ha un sito a cui legare una risposta: ha solo ciò che
+// Chrome concede senza chiedere (#3128).
+function senzaOriginePassa(permission) {
+  return INNOCUI.has(permission);
+}
+
 // Il nome della cartella o del file nella domanda: chi l'ha scelto per farlo leggere riconosce cosa sta per cambiare.
 function oggettoDi(tipo, details) {
   if (tipo !== 'file') return undefined;
