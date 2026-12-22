@@ -2539,7 +2539,7 @@
       blocco.parentNode.insertBefore(suo, blocco);
       r.setStart(z, 1);
       scegli(r);
-      inserisci(frammento(tag, { resto }));
+      inserisci(frammento(tag));
       if (suo.isConnected && !suo.textContent.split(ANCORA).join('') && !suo.querySelector('img')) suo.remove();
     } else {
       const fine = r.cloneRange();
