@@ -114,14 +114,20 @@ function crea({ tetto = TETTO } = {}) {
     return voce;
   }
 
-  // Come `prendi`, ma con le sorelle chiuse dallo stesso gesto che le stanno sotto in cima: dalla chiusa per ultima.
-  function prendiGruppo() {
-    const prima = prendi();
-    if (!prima) return [];
-    const g = gruppoDi(prima);
-    const voci = [prima];
-    while (g && pila.length && (gruppoDi(pila[pila.length - 1]) || {}).id === g.id) voci.push(prendi());
+  // Le voci che `prendiGruppo` darebbe adesso, lasciate dove sono: quella in cima e le sorelle chiuse dallo stesso
+  // gesto che le stanno sotto, dalla chiusa per ultima.
+  function guardaGruppo() {
+    const voci = [];
+    for (let i = pila.length - 1; i >= 0; i--) {
+      const g = voci.length ? gruppoDi(voci[0]) : null;
+      if (voci.length && (!g || (gruppoDi(pila[i]) || {}).id !== g.id)) break;
+      voci.push(pila[i]);
+    }
     return voci;
+  }
+
+  function prendiGruppo() {
+    return guardaGruppo().map(() => prendi());
   }
 
   // Come `prendi`, ma per una voce precisa (il «Riapri» dell'avviso della pulizia): esce dalla pila e conta fra le
