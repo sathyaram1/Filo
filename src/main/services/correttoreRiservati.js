@@ -134,17 +134,23 @@ const FORMA_DI_CODICE = /[=(][^\n]*;\s*$|!==?|===?|[\p{L}\p{N}_$]\([^)]*\)\s*(?:
 const CAMPO_COL_TIPO = /^\s*[\p{L}_$][\p{L}\p{N}_$]*\??:\s*(\p{L}+(?:\[\])?)\s*[;,]\s*$/u;
 const haIlTipo = (riga) => { const m = CAMPO_COL_TIPO.exec(riga); return !!m && PAV().SPIEGA.tipo.test(m[1]); };
 const PROSA = /(?<![\p{L}\p{N}_$.])(?:è|la|il|lo|gli|le|di|del|della|dei|che|poi|ciao|non|per|con|una|uno|un|the|your|my|this)(?![\p{L}\p{N}_$])/iu;
-const RIGA_DI_CODICE = { test: (s) => CODICE_IN_TESTA.test(s) || (FORMA_DI_CODICE.test(s) && !PROSA.test(s.replace(/"[^"\n]*"|'[^'\n]*'|`[^`\n]*`/g, '""'))) };
-// Assegnato al nome della password senza virgolette, il valore è la password anche lì («login(password=gattonero)»): non una
-// chiamata, una proprietà, un tipo, una parola chiave o una variabile col nome composto («newPassword»).
-const NON_ASSEGNATO = /^(?:string|str|text|varchar|char|number|int|boolean|bool|any|unknown|object|null|undefined|none|nil|true|false|self|this|value|valore|await|async|new|\p{L}*(?:pass|pwd|secret)\p{L}*|\p{Ll}+\p{Lu}.*|.*_.*)$/u;
-const assegnato = new Map();
-function assegnatoNudo(riga, valore) {
-  if (CODICE_IN_TESTA.test(riga)) return false;
-  if (assegnato.size > 200) assegnato.clear();
-  if (!assegnato.has(valore)) assegnato.set(valore, new RegExp(`(?:pass(?:word|wd|phrase|code)?|pwd|psw|pw)\\s*[:=]\\s*(${esc(valore)})(?![\\p{L}\\p{N}_$.(\\[?]|\\s*[(?])`, 'iu'));
-  const m = assegnato.get(valore).exec(riga);
-  return !!m && !/[.(]/.test(m[1]) && !NON_ASSEGNATO.test(m[1]) && !PAROLA_DI_CODICE.test(m[1]);
+const RIGA_DI_CODICE = { test: (s) => CODICE_IN_TESTA.test(s) || haIlTipo(s) || (FORMA_DI_CODICE.test(s) && !PROSA.test(s.replace(/"[^"\n]*"|'[^'\n]*'|`[^`\n]*`/g, '""'))) };
+// Anche in una riga così il valore è la password dove lo dice il pavimento, che distingue già l'assegnazione da una
+// chiamata, una proprietà o un tipo («Password=mioCane;»), o dove segue il nome con un solo spazio, che nel codice non
+// lega niente: «Accesso (utente mario, password gattonero);».
+const NEL_CODICE_DOPO_IL_NOME = /^(?:like|from|where|else|then|instanceof|values|desc|with|into)$/u;
+const attaccataAlNome = (w) => !PAV().SPIEGA.tipo.test(w) && !PAROLA_DI_CODICE.test(w) && !FERMA.test(w) && !NEL_CODICE_DOPO_IL_NOME.test(w);
+const righeLette = new Map();
+function diceLaPassword(riga, valore) {
+  const v = valore.toLowerCase();
+  if (righeLette.size > 200) righeLette.clear();
+  if (!righeLette.has(riga)) {
+    let valori = [];
+    try { valori = PAV().trova(riga).map((x) => String(x.valore).toLowerCase()); } catch (_) {}
+    righeLette.set(riga, new Set(valori));
+  }
+  return righeLette.get(riga).has(v)
+    || (attaccataAlNome(v) && new RegExp(`${PAV().NOME_DEL_TITOLO}[ \\t]+${esc(v)}(?![\\p{L}\\p{N}_$.(\\[]|\\s*=)`, 'iu').test(riga));
 }
 const UN_IDENTIFICATORE = (v) => /^[\p{L}_$][\p{L}\p{N}_$.]*\(?$/u.test(v) && !(/\p{L}/u.test(v) && /\d/.test(v));
 // Il nome con davanti un altro nome e «delle» è un argomento, non una password: «il gestore delle password è Bitwarden».
