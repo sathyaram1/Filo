@@ -675,7 +675,7 @@ async function preparaRiapriScheda(action, { sender, confirmed }) {
     const non = (campi) => ({ executed: false, kept: true, output: { riaperta: false, ...campi } });
     const u = await tm.prossimaChiusa();
     if (!u) return non({ nessuna: true, error: 'nessuna scheda chiusa da riaprire' });
-    if (mostrata != null && mostrata !== u.chiave) return non({ error: 'intanto l\'ultima scheda chiusa è diventata un\'altra: se la vuole ancora, richiamami' });
+    if (mostrata != null && mostrata !== u.chiave) return non({ error: 'intanto l\'ultima scheda chiusa è diventata un\'altra: chiedi all\'utente quale vuole' });
     action._targetIds = [u.chiave];
     const altre = u.quante > 1 ? (u.quante === 2 ? ' e un\'altra chiusa insieme' : ` e altre ${u.quante - 1} chiuse insieme`) : '';
     const nome = (await nomeDellaScheda())({ url: u.url, title: u.titolo });
