@@ -100,6 +100,8 @@
     // Il giro di lettura (#3042): legge i testi fuori dal processo del manutentore, che ne applica solo l'esito.
     giro_lettura: ambito(['feedback.leggi', 'giro.consegna'],
       'cambiare priorità o archiviare (lo fa il manutentore dall’esito), aprire feedback, spingere rami'),
+    novita: ambito(['novita.consegna'],
+      'girare nell’ambiente dei riservati, leggere i feedback, cambiare codice o rami, chiedere fusioni'),
     opportunita: ambito(['web.cerca', 'posta.bozza'], 'ricevere la casella; mandare mail', { attivo: false }),
     posta: ambito(['posta.leggi', 'posta.bozza', 'feedback.apri'], 'uscire in rete; mandare mail; vedere le credenziali della casella', { attivo: false }),
     esperimento: ambito(['esperimento.consegna'], 'fondere, aprire feedback o domande, spingere su GitHub, uscire in rete', { attivo: false }),
