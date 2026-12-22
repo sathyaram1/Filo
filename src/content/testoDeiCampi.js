@@ -663,19 +663,24 @@
     }
   }
 
-  // Il fuoco è già lì, o si può prestare senza togliere niente a chi usa la pagina.
-  const scrivibileOra = (el) => document.hasFocus() && (dentro(el, attivo()) || prestabile(false));
+  // Il fuoco è già lì, o si può prestare senza togliere niente a chi usa la pagina. Se la finestra non è a fuoco (un
+  // riquadro incorporato, prima che ci si clicchi) basta la selezione, e il fuoco resta dov'è.
+  const scrivibileOra = (el, colFuoco = false) => (document.hasFocus() || (!colFuoco && document.visibilityState === 'visible'))
+    && (dentro(el, attivo()) || prestabile(false, true));
+  const mettiFuoco = (el, f) => { if (f.finestra) el.focus({ preventScroll: true }); };
+  const haFuoco = (el, f) => !f.finestra || dentro(el, attivo());
 
-  // Un testo letto da un po' può essere stato tolto in Preferenze: si chiede di nuovo.
+  // Mentre l'editor aspettava, il testo può essere stato tolto in Preferenze.
   async function ancoraTenuto(c) {
-    if (Date.now() - c.letto < 5000) return true;
     const r = await send({ fase: 'leggi' });
     const v = r && Array.isArray(r.campi) && r.campi.find((x) => R.stessaFirma(x.firma, c.firma));
-    if (!v) return false;
-    c.valore = v.valore;
-    c.letto = Date.now();
-    return true;
+    if (v) c.valore = v.valore;
+    return !!v;
   }
+
+  // I due modi di scrivere come l'utente (editorDelSito.js), da provare in fila: l'incolla a pezzi corti, perché di uno
+  // lungo molti siti fanno un allegato.
+  const MODI = [(el, t) => E.incolla(el, t, { corti: true }), (el, t) => { E.batti(el, t); return false; }];
 
   async function scriviEditor(el, c) {
     scrivendo = true;
