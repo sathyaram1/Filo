@@ -3,7 +3,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
-import { writeFileSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 
 test.skip(process.platform === 'win32', 'il PowerShell finto è uno script eseguibile di Unix');
