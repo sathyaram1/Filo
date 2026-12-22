@@ -18,7 +18,7 @@ test('irraggiungibile, in 5xx o a richieste finite sì; un no di GitHub (403 per
 });
 
 test('consegna e fusione la leggono uguale', () => {
-  for (const r of ['github_unreachable', 'github_504', 'github_404']) {
+  for (const r of ['github_unreachable', 'github_504', 'github_limite', 'github_404']) {
     const giu = githubNonRisponde(r);
     assert.equal(esitoDaAspettare(503, { ok: false, reason: r }) === 'github', giu, `consegna ${r}`);
     assert.equal(classifyServerMerge(200, { result: { ok: false, reason: r } }).outcome === 'unreachable', giu, `fusione del server ${r}`);
