@@ -491,8 +491,8 @@
     loadDashboard().catch(() => {});
   }
 
-  // Una chat in cui Filo ha solo risposto «servono i crediti» non è una conversazione in corso: chi ha scritto
-  // prima di averli deve vedere Filo presentarsi, non la stessa risposta ferma.
+  // Una chat in cui Filo ha solo detto perché non può rispondere non è una conversazione in corso: chi ha scritto
+  // prima di avere una chiave deve vedere Filo presentarsi, non la stessa risposta ferma.
   function nienteDaInterrompere() {
     if (nienteInCorso && nienteInCorso()) return true;
     return Boolean(soloRisposteSenzaCrediti && soloRisposteSenzaCrediti());
