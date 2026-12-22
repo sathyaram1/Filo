@@ -924,7 +924,7 @@
       else if (skip === 'visibility') {
         const p = el.parentElement;
         if (!(p && sottoInvisibile.has(p)) && hidden.length < MAX_HIDDEN
-            && HAS_LETTER.test(el.textContent || '')) hidden.push(el);
+            && testoDaTradurre(el.textContent)) hidden.push(el);
         sottoInvisibile.add(el);
         pushKids(el, stack, shadowRoots);
         continue;
