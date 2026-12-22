@@ -564,7 +564,8 @@
         this.aggiungiNota(text, grezzo);
       },
       // Il testo di un giro venuto dopo una parte di risposta (#1167): la bolla resta, la nota entra qui.
-      aggiungiNota(testo) {
+      // `grezzo`: il testo com'era scritto, da cui dropNote la riconosce anche se era formattata.
+      aggiungiNota(testo, grezzo = '') {
         const text = String(testo || '').trim();
         if (!text) return;
         const note = document.createElement('div');
