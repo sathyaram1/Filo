@@ -254,11 +254,8 @@ module.exports = function register(on, ctx) {
     const out = {
       ok: true, identity: { ok: false }, hasPersonalKey: Boolean(walletStore.personalKey()), pseudonym: walletStore.pseudonym(),
       usingOwnKey: Boolean(own), keySource: await keySource(), isOwner: Boolean(ctx.isAdmin()), server: null,
-      // La chiave propria, per riconoscerla senza mostrarla; l'ultimo rifiuto
-      // (#629); lo stato del registro d'uso (righe in attesa e l'ultimo
-      // errore di scrittura: un registro che non si scrive non è un segreto).
+      // La chiave propria, per riconoscerla senza mostrarla; l'ultimo rifiuto (#629).
       ownKeyTail: W.keyTail(own), ownKeyRefusal: own ? await lastOwnKeyRefusal() : null,
-      usageLog: usageLogStatus(),
       // L'avviso di un invito arrivato da fuori (#651), finché le superfici
       // che lo raccontano non l'hanno mostrato.
       notice: await readNotice(),
