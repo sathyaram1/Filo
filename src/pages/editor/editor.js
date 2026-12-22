@@ -2517,7 +2517,9 @@
     // al testo; quello che seguiva chiude l'ultima riga.
     if (pieno(prima)) {
       scegli(finoInFondo());
-      inserisci(frammento(tag, { dopo: htmlDopo, testa: true }));
+      if (!righe[0]) ancorePiantate = true;
+      inserisci(frammento(tag, { dopo: htmlDopo, testa: tag }));
+      togliAncore();
       cursoreIndietro(restoDopo);
       return;
     }
