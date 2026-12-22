@@ -69,6 +69,35 @@ export function fileSotto(dir) {
   return readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => relative(dir, join(e.parentPath, e.name)));
 }
 
+/** I .pom e .module nella cache di Gradle (gruppo/nome/versione/sha1/file), con la loro impronta. */
+export const descrittori = (moduli) => fileSotto(moduli).filter((f) => /\.(?:pom|module)$/.test(f)).map((f) => {
+  const [gruppo, nome, versione, , file] = f.split(sep);
+  return { gruppo, nome, versione, file, sha256: createHash('sha256').update(readFileSync(join(moduli, f))).digest('hex') };
+});
+
+/**
+ * Le impronte scritte da Gradle, più i descrittori che ha scaricato e non ha segnato: quelli che aveva già letto in un
+ * lancio prima (genitori dei .pom, bom) li salta, e in un contenitore pulito la costruzione si fermerebbe su di loro. PURA.
+ */
+export function completaImpronte(xml, file) {
+  const componenti = new Map();
+  const di = (gruppo, nome, versione) => {
+    const chiave = `<component group="${gruppo}" name="${nome}" version="${versione}">`;
+    if (!componenti.has(chiave)) componenti.set(chiave, new Map());
+    return componenti.get(chiave);
+  };
+  for (const [, gruppo, nome, versione, dentro] of xml.matchAll(/<component group="([^"]*)" name="([^"]*)" version="([^"]*)">([\s\S]*?)<\/component>/g)) {
+    for (const [blocco, artefatto] of dentro.matchAll(/<artifact name="([^"]*)">[\s\S]*?<\/artifact>/g)) di(gruppo, nome, versione).set(artefatto, blocco);
+  }
+  for (const f of file) {
+    const artefatti = di(f.gruppo, f.nome, f.versione);
+    if (!artefatti.has(f.file)) artefatti.set(f.file, `<artifact name="${f.file}">\n            <sha256 value="${f.sha256}" origin="Letto dalla cache di Gradle"/>\n         </artifact>`);
+  }
+  const inOrdine = (m) => [...m].sort(([a], [b]) => (a < b ? -1 : 1));
+  const testo = inOrdine(componenti).map(([apre, artefatti]) => `      ${apre}\n${inOrdine(artefatti).map(([, b]) => `         ${b}\n`).join('')}      </component>\n`).join('');
+  return xml.replace(/<components>[\s\S]*<\/components>/, () => `<components>\n${testo}   </components>`);
+}
+
 const RETE = /status code (?:408|429|5\d\d)|Too Many Requests|timed out|Connection (?:reset|refused|closed)|Remote host terminated|UnknownHostException|SocketException|SSLHandshakeException|Premature end of|unexpected end of|Unexpected EOF|response code:? (?:408|429|5\d\d)|No route to host|Network is unreachable/i;
 const VIETATO = /status code (?:401|403|407)|(?:Unable to tunnel through proxy|response code:?)[^\n]*\b(?:401|403|407)\b/i;
 const VERIFICA = /Dependency verification failed/i;
