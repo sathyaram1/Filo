@@ -111,5 +111,12 @@ export async function rispostaDellAvvio(ctx) {
   }));
   const barra = await ctx.shell.evaluate(() => { const n = performance.getEntriesByType('navigation')[0]; return n && n.loadEventEnd ? performance.timeOrigin + n.loadEventEnd : null; });
   if (!nato || !vista || !barra) throw new Error('banco: la risposta dell\'avvio non si misura');
+  const dallaNascita = (t) => (t ? Math.round(t - nato) : null);
+  const nav = (p) => p.evaluate(() => { const n = performance.getEntriesByType('navigation')[0]; const o = performance.timeOrigin; return { parte: o, html: o + n.responseEnd, script: o + n.domContentLoadedEventStart, carica: o + n.loadEventEnd }; });
+  const [main, h, b] = [await ctx.app.evaluate(() => ({ ...globalThis.__filoAvvio })), await nav(ctx.home), await nav(ctx.shell)];
+  const tappe = { finestra: dallaNascita(main.finestra), msModuli: main.msModuli, pronti: dallaNascita(main.pronti) };
+  for (const [nome, v] of [['home', h], ['barra', b]]) for (const [k, t] of Object.entries(v)) tappe[`${nome}_${k}`] = dallaNascita(t);
+  tappe.home_disegnata = dallaNascita(vista);
+  console.log(`[banco] tappe dell'avvio, ms dalla nascita: ${JSON.stringify(tappe)}`);
   return { rispostaMs: Math.round((Math.max(vista, barra) - nato) * 10) / 10 };
 }
