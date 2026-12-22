@@ -116,7 +116,7 @@ test('#1694.1 — la cifra accanto al modello e l\'avviso sotto la catena giudic
       const cifra = [];
       const avviso = [];
       for (const nick of Object.keys(personale)) {
-        if (S.valuta(A.FILO_CHAT, nick, personale, ctx).motivo === 'crediti') cifra.push(nick);
+        if (S.valuta(A.FILO_CHAT, nick, personale, ctx).motivo === 'politica') cifra.push(nick);
         const voce = { provider: 'openrouter', model: personale[nick].model, weights: C.pesiDichiaratiPer(letto[nick], personale[nick].model) || undefined };
         const v = await Parte.verdetto(voce, { action: A.FILO_CHAT, eff, filoPays, pesi: false, hostSempre: false });
         if (v.motivo === 'crediti') avviso.push(nick);
