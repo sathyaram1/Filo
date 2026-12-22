@@ -496,8 +496,6 @@ test('"Mostra originale" non esegue l’HTML che la pagina ha messo in un attrib
 // INDIETRO (il valore di un campo, il valore inviato da una voce di menu).
 // ───────────────────────────────────────────────────────────────────────────
 
-const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-
 const LABELS = `<!doctype html><html lang="en"><body style="font:16px sans-serif;padding:20px">
   <h1 id="head">An English article with labels outside the body text</h1>
   <input id="search" type="search" placeholder="Search the whole archive">
