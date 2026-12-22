@@ -63,9 +63,8 @@ async function database(app, { clientId, quante, mie }) {
 }
 
 const conta = (app) => app.evaluate(() => globalThis.__conta);
-const saldo = (app) => app.evaluate(async () => (await globalThis.SN_CREDITS.getPublic()).balance);
 
-test('dieci aperture della home: la ricompensa arriva, la bacheca non si scarica mai', async ({ app, openTab }) => {
+test('dieci aperture della home: il grazie arriva, la bacheca non si scarica mai', async ({ app, openTab }) => {
   const page = await openTab('filo://newtab/');
   await page.waitForLoadState('domcontentloaded');
   await page.waitForTimeout(500); // lascia esaurire l'init senza clientId
