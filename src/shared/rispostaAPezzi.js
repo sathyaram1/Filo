@@ -74,8 +74,8 @@
       if (k >= d.length || !d[k].inizio) continue;
       const detto = dopo.slice(0, d[k].da);
       const aCapo = /\n[ \t]*\n\s*$/.test(detto);
-      // Una parola corta col punto può essere un'abbreviazione («dal dott. Rossi»): lì la frase non finisce.
-      if (!aCapo && (!/[.!?…]["'»”’)*_]*$/.test(d[k - 1].grezza) || (!/[!?…]/.test(d[k - 1].grezza) && /^\p{L}{1,4}$/u.test(d[k - 1].n)))) continue;
+      // «dal dott. Rossi»: lì la frase non finisce.
+      if (!aCapo && (!/[.!?…]["'»”’)*_]*$/.test(d[k - 1].grezza) || ABBREVIAZIONE.test(d[k - 1].n))) continue;
       if (!aCapo && strutturata(paragrafi(dopo).find((x, n, tutti) => tutti.slice(0, n + 1).join('\n\n').length >= detto.trimEnd().length) || '')) continue;
       if (annuncia(detto.trimEnd().split('\n').pop())) continue;
       return d[k].da;
