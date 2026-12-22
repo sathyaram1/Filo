@@ -121,5 +121,5 @@
     return out;
   }
 
-  Object.assign(P, { NOMI_RETE, GIT_RETE, PROGRAMMI_RETE, opzioniDiRete });
+  Object.assign(P, { NOMI_RETE, GIT_RETE, PROGRAMMI_RETE, FILE_NEGLI_ALTRI, opzioniDiRete });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
