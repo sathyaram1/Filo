@@ -1134,7 +1134,8 @@ Com'è fatto dal #1153:
   → Compiti ricorrenti, e uno tolto non torna. Le ore della tabella: revisione
   delle domande 07:00, gestione del lavoro 06:00, addetto comunicazioni 09:00,
   riordino lunedì 01:00, potatura lunedì 02:00, suite completa lunedì 03:00,
-  audit domenica 00:30;
+  audit domenica 00:30, redattore delle novità ogni giorno alle 00:15, 06:15,
+  12:15 e 18:15 (la pubblicazione parte alle 0, 6, 12 e 18 UTC);
 - nascono spenti la gestione del lavoro e l'addetto comunicazioni, i cui
   strumenti arrivano coi punti 9 e 14 (§ 13): un'istanza senza i suoi strumenti
   spende e basta;
