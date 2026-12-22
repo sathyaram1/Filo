@@ -1128,11 +1128,11 @@
 
     // Parte VARIABILE della chat, sempre dopo `filoChatStatic`, o il blocco di istruzioni si
     // ripaga a ogni messaggio. Anche l'onboarding (#524) sta qui: vale solo nei primi minuti.
-    // #1398: rifatta o ripresa, l'intervista ha davanti memoria e filo di un utente noto; dirgli «è appena arrivato»
-    // lasciava al modello indovinare perché fosse lì (un «test» che nessuno aveva nominato).
-    // #2536: nell'intervista rifatta la MEMORIA non entra nel CONTESTO; il divieto resta per le conversazioni passate e per
-    // i modelli che la ricordano da un messaggio di prima. `memoriaNascosta` è la decisione di turnoChat che la toglie:
-    // la frase che lo dice al modello segue quella, mai una condizione riscritta (#2536.1).
+    // #1398: rifatta o ripresa, l'intervista è di un utente noto; dirgli «è appena arrivato» lasciava al modello
+    // indovinare perché fosse lì (un «test» che nessuno aveva nominato).
+    // #2536: nell'intervista rifatta memoria e conversazioni di prima non entrano nella richiesta; il divieto resta per
+    // quello che il modello rilegge a richiesta. `memoriaNascosta` è la decisione di turnoChat che le toglie: la frase che
+    // lo dice al modello segue quella, mai una condizione riscritta (#2536.1).
     filoChatOnboarding: ({ onboarding, onboardingTurns, onboardingMax, onboardingRifatta, memoriaNascosta }) =>
       (!onboarding ? '' :
         `${INIZIO_ACCOGLIENZA} (intervista in corso) ═══\n`
