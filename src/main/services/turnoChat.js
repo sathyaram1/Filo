@@ -1142,6 +1142,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       // I conti li fa Filo: il marker diventa il numero QUI, prima di archivio,
       // cronologia del modello e voce, che altrimenti leggerebbero «[[calc: …]]».
       if (Calc) text = Calc.resolveCalcMarkers(text, { cambiStimati, numeriScritti });
+      text = senzaNote(text);
       if (!actions.length) {
         // Muto, e l'ultima frase scritta precede un «non disponibile»: la risposta la riscrive il
         // modello sapendolo, una volta, perché quella frase poteva rispondere anche ad altro (#771).
