@@ -1,5 +1,5 @@
-// Verifica #2776, giro 6: password in fondo alla frase, dopo i due punti o dopo «=» arrivano al correttore (r1, su main coperte),
-// la scelta dell'owner sulla parola dopo «password» non vale con «per», «nel», «dopo»… (r2), parole dopo «è» ancora tolte (r3).
+// Verifica #2776, porte ri-provate e chiuse al giro 6: password in fondo alla frase, dopo i due punti o dopo «=» coperte,
+// la scelta dell'owner sulla parola dopo «password» vale con «per», «nel», «dopo»…, le parole dopo «è» arrivano intere.
 
 import { test, expect } from '@playwright/test';
 import { createRequire } from 'node:module';
