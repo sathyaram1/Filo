@@ -84,21 +84,20 @@ function creaLista({
       Promise.resolve().then(conta).catch(() => null),
     ]);
     if (!cambiati || cambiati.complete === false || !cambiati.readTime || !Number.isInteger(n)) return null;
-    const perId = new Map(c.rows.filter((r) => r && r._id).map((r) => [String(r._id), r]));
-    let cambiata = false;
+    const righe = new Map(c.righe);
+    const cambiate = [];
     for (const r of Array.isArray(cambiati.rows) ? cambiati.rows : []) {
       if (!r || !r._id) continue;
-      const mia = perId.get(String(r._id));
+      const mia = righe.get(String(r._id));
       if (mia && mia._updateTime && r._updateTime && r._updateTime < mia._updateTime) continue;
-      if (!mia || !r._updateTime || mia._updateTime !== r._updateTime) cambiata = true;
-      perId.set(String(r._id), r);
+      if (!mia || !r._updateTime || mia._updateTime !== r._updateTime) cambiate.push(String(r._id));
+      righe.set(String(r._id), r);
     }
     // Un conto diverso è una cancellazione o un arrivo che i cambiati non dicono: decidono le versioni.
-    if (perId.size !== n) return null;
-    const rows = Array.from(perId.values());
+    if (righe.size !== n) return null;
     const readTime = String(cambiati.readTime);
-    metti({ ...c, readTime, rows }, { scrivi: cambiata });
-    return { rows, complete: true, readTime, pienoAt: Number(c.pienoAt), daCopia: true };
+    metti({ ...c, readTime, righe }, cambiate.length ? cambiate : false);
+    return { rows: Array.from(righe.values()), complete: true, readTime, pienoAt: Number(c.pienoAt), daCopia: true };
   }
 
   // Il riallineamento con le sole versioni (id e `_updateTime`): si rileggono le righe diverse o nuove, si tolgono
