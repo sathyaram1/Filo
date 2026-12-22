@@ -86,7 +86,6 @@ test('col blocco acceso una pubblicità che arriva lo stesso passa veloce, senza
   await app.evaluate(() => globalThis.__filoBloccoYouTube.impostaListePerTest(['www.youtube.com##+js(set, ytInitialPlayerResponse.adPlacements, undefined)']));
   const page = await openTab(youtube.url('/watch?v=b&rate=1.5'));
   const s = await dopoLaPubblicita(page);
-  console.log('blocco', JSON.stringify(s));
   expect(s.durata).toBeLessThan(6_000);
   expect(s).toMatchObject({ velocita: 1.5, muto: false, fermo: false });
   await page.waitForTimeout(9000);
