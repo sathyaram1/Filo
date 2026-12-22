@@ -66,7 +66,7 @@ async function prepara(action, { perEsecuzione }) {
   return null;
 }
 
-async function impostaGestione(action, { gestione }) {
+async function azioneImpostaGestione(action, { gestione }) {
   if (!gestione || !Gestione.porte.owner()) return no(Gestione.SOLO_OWNER);
   const { voce, prima, dopo } = gestione;
   const r = await Gestione.scrivi(voce, prima, dopo);
