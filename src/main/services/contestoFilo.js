@@ -169,7 +169,7 @@ function fotografa({ incognito = false, soloQuesta = false, sezioni, ancora = nu
     }
   }
   const nuova = {
-    epoca: (f ? f.epoca : 0) + 1,
+    epoca: ++ultimaEpoca,
     testo: TV().parteUtente(sezioni, { ts: new Date(ora).toISOString() }),
     viste: TV().confronta(new Map(), sezioni).viste,
     ancora,
