@@ -34,7 +34,7 @@ export function leggiArgomenti(argv) {
   const a = Array.isArray(argv) ? argv : [];
   for (let i = 0; i < a.length; i++) {
     const k = String(a[i]);
-    if (!['--root', '--ramo', '--main', '--parte', '--unit', '--unisci'].includes(k)) { out.errori.push(`argomento sconosciuto: ${k.slice(0, 60)}`); continue; }
+    if (!['--root', '--ramo', '--main', '--parte', '--unit', '--contenuto', '--unisci'].includes(k)) { out.errori.push(`argomento sconosciuto: ${k.slice(0, 60)}`); continue; }
     const v = String(a[i + 1] ?? '');
     i++;
     if (k === '--unit') out.unit = modoUnit(v);
