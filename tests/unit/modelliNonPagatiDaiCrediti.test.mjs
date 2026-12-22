@@ -45,15 +45,15 @@ test('Opzioni: senza chiave propria, accanto a gpt-5 niente cifra ma «solo con 
   assert.match(S.valuta(A.FILO_CHAT, 'deepseek', REG, ctx()).breve, /^≈ [\d,]+ \$$/);
 });
 
-test('con la chiave propria (dollari) gpt-5 ha il suo costo', () => {
-  const v = S.valuta(A.FILO_CHAT, 'gpt5', REG, ctx({ modo: 'dollari', creditiPerDollaro: null }));
+test('con la chiave propria gpt-5 ha il suo costo', () => {
+  const v = S.valuta(A.FILO_CHAT, 'gpt5', REG, ctx({ pagaFilo: false }));
   assert.equal(v.ok, true);
-  assert.equal(v.modo, 'dollari');
+  assert.equal(v.pagaFilo, false);
 });
 
-test('conferma in chat: «usa openai/gpt-5 per la chat» non promette crediti per messaggio, dice che serve una chiave', () => {
+test('conferma in chat: «usa openai/gpt-5 per la chat» non dà un costo per messaggio, dice che serve una chiave', () => {
   const frase = fraseCosto(A.FILO_CHAT, ['openai/gpt-5'], REG, ctx());
-  assert.ok(!/crediti per messaggio/i.test(frase), frase);
+  assert.ok(!/per messaggio/i.test(frase), frase);
   assert.match(frase, /Con la chiave di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter/);
   const catena = fraseCosto(A.FILO_CHAT, ['openai/gpt-5', 'deepseek'], REG, ctx());
   assert.match(catena, /^Il primo modello: solo con la tua chiave; il secondo modello: circa [\d.,]+ crediti per messaggio/);
