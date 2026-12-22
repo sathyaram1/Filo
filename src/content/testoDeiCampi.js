@@ -103,7 +103,7 @@
         for (let t = w.previousNode(), giri = 0; t && giri < 500 && lettere < R.CONTESTO_LETTERE; t = w.previousNode(), giri++) {
           const p = t.parentElement;
           const s = String(t.nodeValue || '').replace(/\s+/g, ' ').trim();
-          if (!s || !p || p.closest(NON_CONTESTO)) continue;
+          if (!s || !p || p.isContentEditable || p.closest(NON_CONTESTO)) continue;
           pezzi.push(s);
           lettere += s.replace(/[^\p{L}]/gu, '').length;
         }
