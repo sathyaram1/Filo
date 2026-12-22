@@ -7,6 +7,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { condividiComeSuMac } from './helpers/condividiComeSuMac.mjs';
 import { mezzanotte, oggiFa } from './helpers/istanti.mjs';
 import { campoRicerca } from './helpers/tastiHome.mjs';
 
@@ -553,9 +554,10 @@ test('dalla ricerca una pagina si toglie dal filo col tasto destro: tutte le sue
   await expect(page.locator('#cercaRisultati .dash-cerca-niente')).toBeVisible();
 });
 
-// #3069.1: «Copia l'indirizzo» della coda e della ricerca passa da Condividi: l'indirizzo arriva negli appunti, detto.
-test('«Copia l’indirizzo» dalla coda del filo e dalla ricerca: l\'indirizzo negli appunti e l\'avviso della copia', async ({ app, openTab }) => {
+// #3069.2: una voce che dice «Copia» copia anche su Mac; il riquadro del sistema lo apre solo Condividi.
+test('su Mac «Copia l’indirizzo» dalla coda del filo e dalla ricerca copia e lo dice; Condividi apre il riquadro', async ({ app, openTab }) => {
   test.setTimeout(60_000);
+  const riquadri = await condividiComeSuMac(app);
   const orche = 'https://www.youtube.com/watch?v=orche';
   const delfini = 'https://esempio.it/delfini';
   await semina(app, { pagine: [{ url: orche, titolo: 'YouTube: orche', ts: oggiFa(0.25, 1000) }, { url: delfini, titolo: 'delfini', ts: oggiFa(1 / 6, 2000) }] });
@@ -570,14 +572,33 @@ test('«Copia l’indirizzo» dalla coda del filo e dalla ricerca: l\'indirizzo 
   await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
   await menuDi(page).scegli('Copia l’indirizzo');
   await copiato(delfini);
+  expect(await riquadri()).toEqual([]);
 
+  // Il clic è della voce della pagina, e la riga del nome dice lei, non l'azione generica del collegamento.
   await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
+  await menuDi(page).icona('openTab').first().hover();
+  await expect(menuDi(page).nome).toHaveText(/^Riapri la pagina/);
+  await menuDi(page).icona('share').first().hover();
+  await expect(menuDi(page).nome).toHaveText(/^Copia l’indirizzo/);
+  await menuDi(page).icona('share').first().click();
+  await copiato(delfini);
+  expect(await riquadri()).toEqual([]);
+
+  // Lo stesso menu ha anche «Condividi link», fra le varianti dell'aeroplanino: quella apre il riquadro e non copia.
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
+  await menuDi(page).variante(menuDi(page).icona('share').first(), 'Condividi link');
+  await expect.poll(riquadri).toEqual([delfini]);
+  expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe('prima');
+
   await (await campoRicerca(page)).fill('orche');
   const voce = page.locator('#cercaRisultati .dash-cerca-pagina', { hasText: 'YouTube: orche' });
   await expect(voce).toHaveCount(1);
   await voce.click({ button: 'right' });
   await menuDi(page).scegli('Copia l’indirizzo');
   await copiato(orche);
+  expect(await riquadri()).toEqual([delfini]);
 });
 
 // Le pagine aperte in schede vere, una dopo l'altra; tornare alla home la fa rileggere come quando torna in vista.
