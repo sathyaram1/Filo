@@ -72,19 +72,20 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
 
   async function rifai() {
     if (!scrivibile) return false;
-    const parti = [];
     let totale = 0;
-    for (const [k, v] of voci) {
-      const r = riga({ k, v });
-      const p = byte(r);
-      pesi.set(k, p);
-      totale += p;
-      parti.push(r);
+    // Fra una fetta e l'altra le voci possono cambiare: il peso si corregge voce per voce, e la riga del cambio è già in attesa.
+    function* vive() {
+      for (const [k, v] of voci) {
+        const r = riga({ k, v });
+        const p = byte(r);
+        vivi += p - (pesi.get(k) || 0);
+        pesi.set(k, p);
+        totale += p;
+        yield r;
+      }
     }
-    vivi = totale;
-    const testo = parti.join('');
     try {
-      await Disco.scrivi(file, testo, { mode: modo });
+      await Righe.riscrivi(file, vive(), { mode: modo });
       pesoFile = totale;
       sporco = false;
       return true;
