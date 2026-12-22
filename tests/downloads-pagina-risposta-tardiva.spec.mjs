@@ -83,33 +83,37 @@ async function apriPagina(openTab, url) {
   return page;
 }
 
-for (const { azione, tipo, verso, nome, prima } of [
-  { azione: 'Scarica', tipo: 'download_confirm', verso: 'file', nome: 'programma.exe', prima: 'pending' },
-  { azione: 'Riprova', tipo: 'download_riprova', verso: 'a-volte', nome: 'fattura.pdf', prima: 'interrupted' },
-]) {
-  test(`pagina Download: la risposta a «${azione}» che arriva dopo la fine lascia la riga «Completato» (#2307.1)`, async ({ shell, openTab }) => {
-    test.setTimeout(120_000);
-    const srv = await apriServer();
-    try {
-      const page = await apriPagina(openTab, `${srv.base}/pagina/${nome}?verso=${verso}`);
-      await page.locator('#l0').click();
-      await expect.poll(() => statoDi(shell, nome), { timeout: 30000 }).toBe(prima);
+async function rigaRestaCompletata({ shell, openTab }, { azione, tipo, verso, nome, prima }) {
+  const srv = await apriServer();
+  try {
+    const page = await apriPagina(openTab, `${srv.base}/pagina/${nome}?verso=${verso}`);
+    await page.locator('#l0').click();
+    await expect.poll(() => statoDi(shell, nome), { timeout: 30000 }).toBe(prima);
 
-      const dl = await openTab('filo://downloads/downloads.html');
-      const riga = rigaDi(dl, nome);
-      await expect(riga).toHaveAttribute('data-state', prima, { timeout: 10000 });
-      await trattieni(dl, tipo);
-      await bottone(riga, azione).click();
-      expect(await statoTrattenuto(dl, nome)).toBe('progressing');
+    const dl = await openTab('filo://downloads/downloads.html');
+    const riga = rigaDi(dl, nome);
+    await expect(riga).toHaveAttribute('data-state', prima, { timeout: 10000 });
+    await trattieni(dl, tipo);
+    await bottone(riga, azione).click();
+    expect(await statoTrattenuto(dl, nome)).toBe('progressing');
 
-      await srv.finisci(nome);
-      await expect(riga).toHaveAttribute('data-state', 'completed', { timeout: 20000 });
-      expect(await lasciaELeggi(dl, nome)).toBe('completed');
-      await expect(riga.locator('.dl-meta')).toContainText('Completato');
-      await expect(bottone(riga, 'Apri file')).toBeVisible();
-    } finally { await srv.close(); }
-  });
+    await srv.finisci(nome);
+    await expect(riga).toHaveAttribute('data-state', 'completed', { timeout: 20000 });
+    expect(await lasciaELeggi(dl, nome)).toBe('completed');
+    await expect(riga.locator('.dl-meta')).toContainText('Completato');
+    await expect(bottone(riga, 'Apri file')).toBeVisible();
+  } finally { await srv.close(); }
 }
+
+test('pagina Download: la risposta a «Scarica» che arriva dopo la fine lascia la riga «Completato» (#2307.1)', async ({ shell, openTab }) => {
+  test.setTimeout(120_000);
+  await rigaRestaCompletata({ shell, openTab }, { azione: 'Scarica', tipo: 'download_confirm', verso: 'file', nome: 'programma.exe', prima: 'pending' });
+});
+
+test('pagina Download: la risposta a «Riprova» che arriva dopo la fine lascia la riga «Completato» (#2307.1)', async ({ shell, openTab }) => {
+  test.setTimeout(120_000);
+  await rigaRestaCompletata({ shell, openTab }, { azione: 'Riprova', tipo: 'download_riprova', verso: 'a-volte', nome: 'fattura.pdf', prima: 'interrupted' });
+});
 
 test('pagina Download: la risposta a «Rimuovi» che arriva dopo la fine di un altro file non lo riporta «In corso» (#2307.1)', async ({ shell, openTab }) => {
   test.setTimeout(120_000);
