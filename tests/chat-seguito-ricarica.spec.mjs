@@ -108,7 +108,10 @@ const chiudiLaScheda = async (app, shell) => {
   await new Promise((ok) => setTimeout(ok, 1_500));
 };
 const TORNA = {
-  'fermato il turno': { passo: LENTO, fai: async (page) => { await quadratoPronto(page); await page.locator('#stopBtn').click(); } },
+  'fermato il turno': { passo: LENTO, fai: async (page) => {
+    await quadratoPronto(page);
+    await page.locator('#stopBtn').click();
+  } },
   'fallito il turno': { passo: { ...LENTO, errore: 'guasto di prova' }, fai: (page) => expect(page.locator('button', { hasText: 'Riprova' })).toBeVisible({ timeout: 15_000 }) },
   'con «Rimetti nella casella»': { passo: LENTO, fai: async (page) => {
     await page.locator('.dash-bubble-attesa').click({ button: 'right' });
