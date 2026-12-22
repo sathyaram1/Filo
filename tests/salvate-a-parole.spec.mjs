@@ -3,7 +3,11 @@
 // la ritrova con un bottone che la apre e la toglie dalla lista, «aprila» fa lo stesso, e se non c'è lo si dice.
 // Senza il lavoro di #845 ogni prova è rossa: gli strumenti e l'azione dell'Aiuto non esistevano.
 
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { test, expect } from './helpers/reteFinta.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { home, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
