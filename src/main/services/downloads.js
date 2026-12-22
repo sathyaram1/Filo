@@ -1562,10 +1562,10 @@ async function rifacimento(rec, riusa) {
 // pagina da cui partiva il clic. Una volta: se fallisce anche così, la riga dice «non riuscito» con «Riprova».
 function ripiegaSullaPagina(rec) {
   if (!rec._rifatto || !rec._pagina || rec.receivedBytes > 0 || rec._cancelled) return false;
-  const indirizzo = /^https?:/i.test(String(rec._primo || '')) ? rec._primo : String(rec.url || '');
-  if (!/^https?:/i.test(indirizzo) || !rec._sessione) return false;
+  const indirizzo = indirizzoDaRifare(rec);
+  if (!indirizzo || !rec._sessione) return false;
   require('./riprovaConPagina').riprova({
-    id: rec.id, scope: scopeOf(rec), ses: rec._sessione, indirizzo, pagina: rec._pagina, nome: rec.filename, paese: rec.paese || null,
+    id: rec.id, scope: scopeOf(rec), ses: rec._sessione, indirizzo, pagina: rec._pagina, nome: rec.filename, paese: rec.paese || null, eraPagina: rec._eraPagina,
   });
   return true;
 }
