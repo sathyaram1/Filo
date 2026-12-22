@@ -12,7 +12,7 @@ Filo legge molto: le pagine che visiti, quello che scrivi, le tue memorie, i fil
 
 ## Due regole
 
-La prima: **per capire cosa non funziona non guardo quello che fai, leggo quello che mi scrivi; per misurare quanto spesso succede mi bastano dei conteggi.** Al server di Filo arriva quello che decidi di mandare tu, cioè i feedback (più le segnalazioni generiche che Filo manda da solo, descritte sotto), quello che serve ai servizi che usi, cioè i crediti e il red team, e ogni ora dei contatori senza contenuto, che puoi spegnere. Le tue chat e i tuoi file non ci arrivano, e della tua navigazione solo il nome del sito su cui apri l'Aiuto, descritto sotto.
+La prima: **per capire cosa non funziona non guardo quello che fai, leggo quello che mi scrivi; per misurare quanto spesso succede mi bastano dei conteggi.** Al server di Filo arriva quello che decidi di mandare tu, cioè i feedback (più le segnalazioni generiche che Filo manda da solo, descritte sotto), quello che serve ai servizi che usi, cioè il tuo posto in Filo e il red team, e ogni ora dei contatori senza contenuto, che puoi spegnere. Le tue chat e i tuoi file non ci arrivano, e della tua navigazione solo il nome del sito su cui apri l'Aiuto, descritto sotto.
 
 La seconda: **se qualcosa può stare sul tuo computer, sta sul tuo computer.** Le conversazioni, le memorie, gli appunti, le pagine salvate non hanno una copia da nessun'altra parte. Se cambi computer, te li porti con l'esportazione.
 
