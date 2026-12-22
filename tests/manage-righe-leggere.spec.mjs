@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { chiudiApp } from './fixtures/electron.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
-import { gestioneGrande, avviaGrande, apriGestione, parolaInFondo } from './helpers/gestioneGrande.mjs';
+import { documenti, gestioneGrande, avviaGrande, apriGestione, parolaInFondo } from './helpers/gestioneGrande.mjs';
 
 const N = 500;
 let userData;
