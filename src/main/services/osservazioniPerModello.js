@@ -800,7 +800,7 @@ function fileReadsForPrompt(actions) {
 }
 
 // #1596 — quanto di una lettura resta davanti al modello quando le letture del turno insieme non stavano nella sua
-// finestra (`tenuti`, scritto da turnoChat): fuori del tutto, o solo l'inizio.
+// finestra (`tenuti`, scritto da turnoFinestra): fuori del tutto, o solo l'inizio.
 function conTenuti(out, testo) {
   const t = String(testo || '');
   if (!Number.isFinite(out.tenuti)) return { testo: t, fuori: false, parziale: false };
