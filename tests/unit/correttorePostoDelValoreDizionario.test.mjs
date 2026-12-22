@@ -39,7 +39,7 @@ test('la seconda password resta fuori anche dopo il complemento della prima', as
     ['la password è micetto per il wifi e topolino per il pc', 'micetto', 'topolino'],
     ['le password sono gattonero (pc) e micetto (wifi)', 'gattonero', 'micetto'],
     ['le password sono gattonero e micetto e topolino', 'gattonero', 'micetto', 'topolino'],
-    ['the passwords are sunshine for the pc and dragon for the wifi', 'sunshine', 'dragon'],
+    ['the password is sunshine for the pc and dragon for the wifi', 'sunshine', 'dragon'],
   ]);
 });
 
