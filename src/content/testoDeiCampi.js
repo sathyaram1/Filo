@@ -718,8 +718,11 @@
         if (!/\S/.test(adesso) && (ultimaMano > dal || c.pagina !== paginaQui() || ++c.giri <= TENTATIVI)) aspettaEditor(el, c);
         return;
       }
-      // Non l'ha preso: il testo resta sul disco per la prossima volta.
-      if (!/\S/.test(adesso)) return;
+      // Non l'ha preso: il testo resta sul disco per la prossima volta, o per quando la finestra ha il fuoco.
+      if (!/\S/.test(adesso)) {
+        if (!f.finestra) { c.colFuoco = true; aspettaEditor(el, c); }
+        return;
+      }
       segue(el, adesso, c.firma);
       veglia(el, adesso, c);
     } finally { lasciaFuoco(el, f); }
