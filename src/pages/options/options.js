@@ -912,7 +912,7 @@
   }
 
   // ── Il costo accanto a ogni modello e nella tendina (#819) ─────────────────
-  // Listino, saldo, tariffa e token medi li dà il main; la stima è quella di SN_STIMA_COSTO, la stessa della chat.
+  // Listino, chi paga e token medi li dà il main; la stima è quella di SN_STIMA_COSTO, la stessa della chat.
   // Registro e soglia si leggono dalla pagina, così una riga appena scritta ha già il suo costo.
   let stimaCtx = null;
   let stimaGiro = 0;
