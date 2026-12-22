@@ -5,9 +5,6 @@ require('../../../shared/feedbackThread.js');
 const Disco = require('../../shim/storage');
 
 const ANNUNCIATE_KEY = 'segnalazioniAnnunciate';
-// Le chiavi del motore dei crediti tolto con #3239: restano sul disco di chi aggiorna, e nessuno le legge più.
-const CHIAVI_VECCHIE = ['credits', 'walletConsumo', 'avvisoCreditiStato', 'avvisoCreditiRimedi', 'walletIngresso',
-  'walletUsageQueue', 'walletUsageLog', 'walletOwnerAvvisiDetti', 'walletOwnerAllarmiDetti'];
 
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;
