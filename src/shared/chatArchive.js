@@ -871,6 +871,8 @@
     RICORDO_CANCELLATO,
     riguardaMemoria,
     redigiMemoria,
+    nominaMemoria,
+    senzaRicordi,
     KIND_TALK,
     KIND_COMMAND,
     KINDS,
