@@ -150,8 +150,7 @@ Linux:
   PowerShell». Chi li scrive guarda l'esito prima di consegnare, con
   `gh run list --workflow verifica-powershell.yml --branch <ramo>`; gli errori,
   con script e riga, sono nelle annotazioni della corsa (`gh run view <numero>`);
-- nella prova della fusione, su Windows e, per la sola sintassi, con PowerShell 7
-  su Linux. Un errore ferma la fusione.
+- nella prova della fusione: lì un errore la ferma.
 
 Un file nuovo con uno script si aggiunge alla prova e ai percorsi del lavoro: la
 sentinella nello stesso file lo pretende.
