@@ -472,6 +472,20 @@ function motore(regole, W, esponi) {
   }
 
   // ─── testo dei nodi (rpnt, rmnt) ─────────────────────────────────────────
+  // YouTube chiede i Trusted Types: uno script riscritto con un testo qualunque Chromium non lo esegue, né nuovo né
+  // com'era, e la regola che toglie le pubblicità restava muta (#2537).
+  let politica;
+  function scriptFidato(testo) {
+    if (politica === undefined) {
+      politica = null;
+      try {
+        const nome = 'p' + Math.random().toString(36).slice(2);
+        if (W.trustedTypes) politica = W.trustedTypes.createPolicy(nome, { createScript: (s) => s });
+      } catch (_) {}
+    }
+    return politica ? politica.createScript(testo) : testo;
+  }
+
   // Il parser consegna i cambi all'osservatore prima di eseguire lo script: il testo si riscrive prima che giri.
   function suiNodi(nomeNodo, cambia, opz) {
     const doc = W.document;
