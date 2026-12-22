@@ -526,10 +526,10 @@
       if (/tool/i.test(raw) && (st === 404 || st === 400)) {
         return `il modello scelto nelle Impostazioni non sa usare gli strumenti (cercare, leggere, impostare): la chat di Filo ne ha bisogno. Scegli un altro modello ${DOVE_ALTRO_MODELLO}.`;
       }
-      // Chiave rifiutata (#629): se c'era un portafoglio, il ripiego sui
-      // crediti di Filo è già scattato prima di arrivare qui; se l'errore
-      // arriva in chat, di portafoglio non ce n'è, e la strada è la pagina
-      // Crediti (dove la chiave si mette, si vede e si toglie).
+      // Chiave rifiutata (#629): se c'era una chiave personale, il ripiego
+      // su quella è già scattato prima di arrivare qui; se l'errore arriva in
+      // chat non c'è, e la strada è la pagina dell'uso (dove la chiave
+      // propria si mette, si vede e si toglie).
       // Un 403 di moderazione non è la chiave: è il testo della richiesta,
       // che il modello scelto fa passare da una moderazione (secondo giro di
       // verifica del ramo: dava la colpa alla chiave, che era a posto).
