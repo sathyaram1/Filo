@@ -43,6 +43,17 @@ test('la cadenza si dice come la direbbe l’owner, con la domenica in fondo', (
   assert.equal(R.cadenzaTesto({ giorni: [], ora: '09:30' }), '');
 });
 
+test('più ore al giorno: la prossima è la prima ancora da venire, e si scrivono come capita (#2184)', () => {
+  const quattro = { giorni: [0, 1, 2, 3, 4, 5, 6], ora: '18:15, 0:15 6:15;12:15, 06:15' };
+  assert.equal(R.validaCadenza(quattro).cadenza.ora, '00:15, 06:15, 12:15, 18:15');
+  assert.equal(iso(R.prossimaIl(quattro, Date.parse('2026-12-22T05:15:00Z'))), '2026-12-22T11:15:00.000Z', 'all’istante delle 06:15 vale quella delle 12:15');
+  assert.equal(iso(R.prossimaIl(quattro, Date.parse('2026-12-22T17:15:00Z'))), '2026-12-22T23:15:00.000Z', 'dopo l’ultima del giorno, la prima di domani');
+  assert.equal(iso(R.prossimaIl({ giorni: [0], ora: '02:30, 03:00' }, Date.parse('2026-03-28T12:00:00Z'))), '2026-03-29T01:00:00.000Z', 'quando 02:30 salta alle 03:30 passa prima 03:00');
+  assert.equal(R.cadenzaTesto(quattro), 'ogni giorno alle 00:15, 06:15, 12:15 e 18:15');
+  assert.equal(R.cadenzaTesto({ giorni: [1], ora: '09:30 e 18:00' }), 'il lunedì alle 09:30 e 18:00');
+  for (const ora of ['06:00, 25:00', '6', ', ,', '06:00-18:00']) assert.equal(R.validaCadenza({ giorni: [1], ora }).errore, 'ora_non_valida', ora);
+});
+
 test('i campi: nome e testo obbligatori, tetti rifiutati col numero, cadenza ripulita', () => {
   const base = { nome: ' Riordino ', testo: ' fai ', giorni: [1, 1, 0], ora: '01:00' };
   assert.deepEqual(R.validaCampi(base), { ok: true, campi: { nome: 'Riordino', testo: 'fai', domandaFineTurno: '', attivo: true, giorni: [0, 1], ora: '01:00', tettoUsd: null } });
