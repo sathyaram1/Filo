@@ -845,7 +845,9 @@
       revealedDirty = true;
       // Un clic fabbricato dal sito non apre niente per l'utente, e tradurre si paga.
       if (!global.SN_FILO_UI?.gestoVero(e)) return;
-      if (e.type !== 'keyup' || !scriveInUnCampo(e)) { toccoAlle = Date.now(); rottaAlTocco = rotta(); }
+      if (!stessaRotta()) scrittoAlTocco = false;
+      toccoAlle = inUnCampo(e) ? 0 : Date.now();
+      rottaAlTocco = rotta();
       forseAperta();
     };
     try {
