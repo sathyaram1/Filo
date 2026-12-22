@@ -24,9 +24,11 @@ grezzo() { sed 's/^/| /'; }
 
 const PS_INIZIO = String.raw`$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# $FiloUscita c'è quando lo script gira dentro il lettore della home (comandiNelLettore.js): lì stdout è del lettore.
 function Dice([string]$k, [string]$v) {
   $s = [regex]::Replace($v, '[^ -~]|\\', { param($m) '\u{0:x4}' -f [int][char]$m.Value })
-  [Console]::Out.WriteLine('FILO:' + $k + '=' + $s)
+  $riga = 'FILO:' + $k + '=' + $s
+  if ($null -ne $FiloUscita) { $null = $FiloUscita.Add($riga) } else { [Console]::Out.WriteLine($riga) }
 }
 `;
 
