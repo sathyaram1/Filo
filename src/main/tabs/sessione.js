@@ -319,6 +319,7 @@ class SessioneSchede {
         this.codaRiapertura.finita().then(() => misura.coda(), () => misura.coda());
       }
     } catch (_) {}
+    this.processoPronto?.avvio();
     this._persistSession();
     // §2.1 decisione utente: a ogni riapertura Filo riordina/archivia le tab, a pagine
     // caricate (forniscono l'estratto all'LLM). No-op se la pref è disattivata o manca la chiave.

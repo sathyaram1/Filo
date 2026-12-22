@@ -229,7 +229,9 @@ class AperturaSchede {
       ? this._prendiPronta(url, this._sessionePer(partition))
       : null;
     const id = pronta ? pronta.id : (idRimessa && !idInUso(idRimessa) ? idRimessa : randomUUID());
-    const view = pronta ? pronta.vista : this._makeView(url, partition, { suppressAutoplay, webContents: adotta && adotta.webContents });
+    // Una pagina di Filo aperta davanti nasce in un processo già avviato.
+    const nata = !pronta && isInternal && activate && !adotta && !suppressAutoplay ? this.processoPronto?.prendi(this._sessionePer(partition)) : null;
+    const view = pronta ? pronta.vista : nata || this._makeView(url, partition, { suppressAutoplay, webContents: adotta && adotta.webContents });
     if (isInternal && activate && !adotta && !bloccata) {
       TempiRisposta.misura('apertura', view.webContents, url, { riserva: !!pronta, schedaNuova: true, incognito: this.incognito });
     }
@@ -372,6 +374,7 @@ class AperturaSchede {
     if (!bloccata && !rinviata) this._maybeApplyDomainRule(tab, url);
     this._broadcast();
     this.riserva.prepara(pronta && pronta.daRiserva === this.riserva ? { fra: 0 } : undefined);
+    if (!this._restoring) this.processoPronto?.avvio();
     return id;
   }
 

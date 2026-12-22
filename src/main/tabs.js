@@ -32,6 +32,7 @@ const VociMenuUsate = require('./services/vociMenuUsate');
 const { VisiteSchede } = require('./tabs/visite');
 const VisiteInAttesa = require('./tabs/visiteInAttesa');
 const { CodaRiapertura, perVicinanza } = require('./tabs/codaRiapertura');
+const { ProcessoPronto } = require('./tabs/processoPronto');
 const CartaAnteprima = require('./popup-anteprima');
 const { AvvisoSito } = require('./avvisoSito');
 const { AvvisoSchermoPieno, partiDellAvviso } = require('./avvisoSchermoPieno');
@@ -220,10 +221,11 @@ class TabManager {
     this._giroPreparata = 0;
     VociMenuUsate.servizio().carica().catch(() => {});
     this.codaRiapertura = new CodaRiapertura({ carica: (tab) => this._caricaRinviata(tab) });
+    this.processoPronto = new ProcessoPronto(this);
     if (window && typeof window.once === 'function') {
       window.once('closed', () => {
         this.visite.scriviTutte();
-        this.chiudiSessione(); this.anteprime.chiudi(); for (const r of riserveDi(this)) r.spegni(); this.codaRiapertura.chiudi();
+        this.chiudiSessione(); this.anteprime.chiudi(); this.processoPronto.spegni(); for (const r of riserveDi(this)) r.spegni(); this.codaRiapertura.chiudi();
         for (const t of this.tabs) FileDelComputer.revoca(t._fileConcesso);
       });
     }

@@ -254,7 +254,7 @@ if (IS_FILO_ORIGIN) {
   } else {
     bootContentScripts();
   }
-} else {
+} else if (location.href !== 'about:blank') {
   try {
     console.warn('[Filo] internal-preload su origine non-filo:', location.href,
       '— API privilegiate non esposte');
