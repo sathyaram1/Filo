@@ -199,12 +199,13 @@ test('domandaOltreAlComando: ogni parte che non è comando né cortesia richiama
 });
 
 test('un messaggio enorme non blocca le regole', () => {
-  const t0 = Date.now();
-  AF.domandaOltreAlComando('metti il tema scuro e '.repeat(5000));
-  AF.domandaOltreAlComando(`${'ok poi '.repeat(20000)}x`);
-  AF.chiedeInformazione('ok ok '.repeat(20000));
-  AF.chiedeAzione('grazie mille grazie '.repeat(5000));
-  assert.ok(Date.now() - t0 < 5000, `${Date.now() - t0} ms`);
+  const costo = costoInUnita(() => {
+    AF.domandaOltreAlComando('metti il tema scuro e '.repeat(5000));
+    AF.domandaOltreAlComando(`${'ok poi '.repeat(20000)}x`);
+    AF.chiedeInformazione('ok ok '.repeat(20000));
+    AF.chiedeAzione('grazie mille grazie '.repeat(5000));
+  }, { tetto: 100 });
+  assert.ok(costo.entro, costo.come);
 });
 
 test('invio anonimo: tre turni uguali sulla stessa voce ne mandano uno; con una versione nuova di nuovo uno', () => {
