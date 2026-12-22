@@ -75,12 +75,16 @@
     return {
       tag, tipo, id: corto(f.id), nome: corto(f.nome), etichetta: corto(f.etichetta), ordine: intero(f.ordine),
       contesto: contestoPulito(f.contesto),
+      ...(typeof f.sola === 'string' ? { sola: SOLA.filter((l) => f.sola.includes(l)).join('') } : {}),
     };
   }
 
+  // Un campo che si riconosce da solo resta lo stesso quando intorno la pagina cambia: il testo nuovo prende il posto
+  // del vecchio.
   function stessaFirma(a, b) {
-    return !!a && !!b && a.tag === b.tag && a.tipo === b.tipo && a.id === b.id && a.nome === b.nome
-      && a.etichetta === b.etichetta && a.ordine === b.ordine && (a.contesto || '') === (b.contesto || '');
+    if (!a || !b || a.tag !== b.tag || a.tipo !== b.tipo || a.id !== b.id || a.nome !== b.nome || a.etichetta !== b.etichetta) return false;
+    if (SOLA.some((l) => solaDi(a).includes(l) && solaDi(b).includes(l))) return true;
+    return a.ordine === b.ordine && (a.contesto || '') === (b.contesto || '');
   }
 
   const tipoDi = (f) => `${f.tag}|${f.tipo}`;
