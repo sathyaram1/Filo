@@ -1,0 +1,66 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = "red.filo.app"
+    compileSdk {
+        version = release(libs.versions.sdk.get().toInt()) { minorApiLevel = libs.versions.sdkMinore.get().toInt() }
+    }
+    buildToolsVersion = libs.versions.strumentiSdk.get()
+
+    defaultConfig {
+        applicationId = "red.filo.app"
+        minSdk = libs.versions.sdkMinimo.get().toInt()
+        targetSdk = libs.versions.sdk.get().toInt()
+        versionCode = 1
+        versionName = "0.0.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures.compose = true
+    testOptions.unitTests.isIncludeAndroidResources = true
+}
+
+// Gli archivi android-all Robolectric li cercherebbe da sé su repo1.maven.org, che risponde 429 a ogni richiesta (#3121):
+// li scarica Gradle, con la sua cache e la sua verifica, e Robolectric resta senza rete.
+val archiviRobolectric = configurations.create("archiviRobolectric") {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+val preparaRobolectric = tasks.register<Sync>("preparaRobolectric") {
+    from(archiviRobolectric)
+    into(layout.buildDirectory.dir("robolectric"))
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(preparaRobolectric)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric").get().asFile.path)
+    systemProperty("robolectric.enabledSdks", libs.versions.sdk.get())
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+}
+
+dependencies {
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.foundation)
+    implementation(libs.activity.compose)
+
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.test.junit)
+    archiviRobolectric(libs.robolectric.android)
+
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test)
+    androidTestImplementation(libs.test.core)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.test.junit)
+}
