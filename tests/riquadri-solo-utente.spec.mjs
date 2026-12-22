@@ -249,7 +249,7 @@ test('attacco red-team su un sito: lo script del sito non lo manda e non legge l
   await nelMondoDiFilo(app, b, () => globalThis.SN_REDTEAM_ATTACK_UI.open());
   await expect.poll(() => statoDi(app, b, '.sn-rt-attack')).not.toBeNull();
   await neiRiquadri(app, b, () => globalThis.SN_REDTEAM_ATTACK_UI.close());
-  // Un utente con l'accesso e crediti: l'invio costerebbe davvero. La spia sta nello strato, dove gira il pannello.
+  // Un utente con l'accesso: l'invio partirebbe davvero. La spia sta nello strato, dove gira il pannello.
   await neiRiquadri(app, b, () => {
     window.__rt = [];
     const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
