@@ -924,21 +924,6 @@
     contentObserver = null;
   }
 
-  // Nodo appena comparso che vale la pena offrire in traduzione: ha del testo con almeno una
-  // lettera, non è la UI di Filo, e non sta dentro un blocco già tradotto.
-  function looksLikeNewText(node) {
-    try {
-      if (!node) return false;
-      const el = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
-      if (!el || el.nodeType !== Node.ELEMENT_NODE) return false;
-      const text = node.nodeType === Node.TEXT_NODE ? (node.nodeValue || '') : (node.textContent || '');
-      if (text.trim().length < 2 || !HAS_LETTER.test(text)) return false;
-      if (isInsideFiloUi(el)) return false;
-      if (el.closest && el.closest('[data-sn-translated]')) return false;
-      return true;
-    } catch (_) { return false; }
-  }
-
   // Il marchio sta sulla RADICE del pezzo di UI, quindi si cerca fra gli antenati con
   // `closest`: fermandosi a otto, un popup più profondo passava per testo del sito.
   function isInsideFiloUi(el) {
