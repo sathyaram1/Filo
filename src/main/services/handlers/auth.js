@@ -1152,7 +1152,8 @@ module.exports = function register(on, ctx) {
     return c;
   };
   // Le copie si leggono mentre la pagina della Gestione si carica (#3413): quando chiede la lista sono già in memoria.
-  require('electron').app.on('web-contents-created', (_e, wc) => {
+  // Gli unit registrano questo file senza Electron.
+  require('electron').app?.on?.('web-contents-created', (_e, wc) => {
     wc.on('did-start-navigation', (d) => {
       if (!d.isMainFrame || d.isSameDocument || !/^filo:\/\/manage\//i.test(d.url)) return;
       for (const c of copieGestione) c.scalda().catch(() => {});
