@@ -51,7 +51,7 @@ Un carattere invisibile nel foglio conta nei caratteri, ferma le frecce, va a Fi
 
 - solo **in coda al suo nodo di testo**: gli offset che l'annulla ricorda stanno tutti prima, e restano veri;
 - il nodo che Chrome ha staccato (e che l'annulla rimetterà) si svuota, così torna vuoto;
-- un ripeti la rimette in coda all'ultima riga: la toglie il primo `input`, con la stessa regola.
+- un annulla o un ripeti può rimetterla: la toglie il primo `input`, con la stessa regola.
 
 Un'ancora davanti al cursore, o un foglio svuotato con `textContent = ''`, rompono l'annulla: il primo sposta gli
 offset del testo che Chrome ci attacca, il secondo cambia il foglio fuori dalla storia (#1697.2).
