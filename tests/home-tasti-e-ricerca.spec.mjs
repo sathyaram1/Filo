@@ -444,6 +444,20 @@ test('«cerca nel filo orche» scritto nella chat apre la stessa ricerca, senza 
   await page.screenshot({ path: join(SHOTS, '2372-tasti-scura.png') });
 });
 
+// #2372.2 — chi chiede altro oltre alla ricerca ha la risposta di Filo, e la frase non va riscritta.
+test('«cerca nel filo … e fammi un riassunto» va a Filo: la frase resta in chat, lui risponde e la ricerca non si apre', async ({ app }) => {
+  test.setTimeout(45_000);
+  await semina(app);
+  const page = await casa(app);
+  await modelloFinto(app, [{ text: 'Riassunto: cacciano in branco.' }]);
+  const frase = 'cerca nel filo cosa mi aveva detto Marco sulle orche e fammi un riassunto';
+  await page.locator('#input').fill(frase);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.dash-bubble-user', { hasText: frase })).toBeVisible();
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Riassunto: cacciano in branco.' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#cercaFilo')).toBeHidden();
+});
+
 // #2372.1 — un risultato che è una pagina apre al centro la sua riga di pagine; un altro risultato o la ricerca chiusa
 // la richiudono.
 test('mouse o frecce su una pagina trovata aprono la sua riga di pagine; un altro risultato o Esc la richiudono', async ({ app }) => {
