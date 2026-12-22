@@ -718,11 +718,16 @@ export function derivatiText(list) {
   const gruppi = ROUND.derivedGroups(Array.isArray(list) ? list : []);
   if (!gruppi.length) return '  (nessuno)';
   return gruppi.map((g) => {
+    const righe = g.findings.map((f) => rigaNumerata(f, ROUND.formatFinding)).join('\n');
+    const conDomanda = g.tipo === 'rimasti' ? null : g.findings.find((f) => f.domanda);
+    // Già corretto: un feedback farebbe rifare a una routine una cosa fatta (#1202.4).
+    if (conDomanda && conDomanda.inCorrezione) return `${righe}\n  → nessun feedback: è corretto con la consigliata, e la sua domanda si apre sul lavoro quando è fuso`;
     const dove = g.tipo === 'rimasti'
       ? `un solo feedback per ${g.findings.length === 1 ? 'questo rilievo' : `questi ${g.findings.length} rilievi`}`
       : 'feedback a parte';
     const priorita = g.priority == null ? 'senza livello' : `priorità ${g.priority}`;
-    return `${g.findings.map((f) => rigaNumerata(f, ROUND.formatFinding)).join('\n')}\n  → ${dove}, ${priorita} (${ROUND.groupLabel(g)})`;
+    const poi = conDomanda ? `\n    poi la sua domanda: ${comandoAParte(conDomanda)}` : '';
+    return `${righe}\n  → ${dove}, ${priorita} (${ROUND.groupLabel(g)})${poi}`;
   }).join('\n');
 }
 
