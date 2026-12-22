@@ -226,6 +226,10 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
     // «è attaccata al frigo», «è scritta sul retro»: un participio col suo complemento dice dov'è, non qual è.
     const poi = p[k + 1] || '';
     if (k === a + 1 && /^\p{L}{2,}(?:at|it|ut)[aoie]$/u.test(w) && (PREPOSIZIONE.test(poi) || LUOGO.test(poi))) return true;
+    // «non è mai arrivata», «is not accepted»: il participio negato dice com'è.
+    if (PARTICIPIO.test(w) && p.slice(0, k).some((x) => NEGA.test(x)) && p.slice(a + 1, k).every((x) => NEGA.test(x) || AVVERBIO().test(x))) return true;
+    // «sul post-it giallo»: il colore è del luogo.
+    if (COLORE.test(w) && k - 2 > a && LUOGO.test(p[k - 2])) return true;
     // «aggiornata correttamente»: un avverbio di modo, salvo subito dopo i due punti.
     if (DI_MODO.test(w) && !/[:=：]$/.test(parole[a])) return true;
     // «è qualcosa come gattonero», «è simile a gattonero»: in fondo, dopo l'intercalare o il paragone, il valore.
