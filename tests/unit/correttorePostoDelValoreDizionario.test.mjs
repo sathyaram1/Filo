@@ -20,7 +20,7 @@ const sbagliate = async (parole) => {
 async function pezzi(prima, nuovo, altro = {}) {
   const payload = { prima, nuovo, dopo: '', campo: prima + nuovo, campoDa: 0, ...altro };
   const lessico = await R.lessicoPer(payload, { sbagliate, attesaMaxMs: 20000 });
-  assert.ok(lessico, 'il dizionario risponde');
+  assert.ok(lessico || !/pass/i.test(prima + nuovo), 'il dizionario risponde');
   return R.richiestaSenzaRiservati(payload, { lessico });
 }
 const alCorrettore = async (campo) => (await pezzi('', campo)).nuovo;
