@@ -104,6 +104,7 @@
     'suoneriaDurata.minuti': { nome: 'minuti di suoneria di timer e sveglie', valore: (v) => `${numero(v)} min`, livello: 1 },
     'suoneriaDurata.bipMinuti': { nome: 'minuti di bip dopo la suoneria', valore: (v) => (Number(v) ? `${numero(v)} min` : 'niente bip'), livello: 1 },
     'terminal.enabled': { nome: 'modalità terminale', valore: ATTIVA, livello: 2 },
+    'terminal.spiega': { nome: 'spiegazione dei comandi da confermare', valore: ATTIVA, livello: 1 },
     'schermo.guarda': { nome: 'guardare lo schermo', valore: sino('acceso', 'spento'), livello: 2 },
     'schermo.fotoAllAssistente': { nome: 'foto delle pagine di Filo all\'assistente', valore: ATTIVA, livello: 1 },
     'nomiSensati.scaricamenti': { nome: 'nome sensato ai file scaricati', valore: ATTIVO, livello: 2 },
