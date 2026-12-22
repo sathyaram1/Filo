@@ -267,7 +267,7 @@ test('(A) chiave propria rifiutata: la risposta arriva con la chiave di Filo, la
   await expect(credits.locator('#ownKeyRefusal')).toContainText('prova prima lei');
 });
 
-test('(B) chiave propria valida: una chiamata sola, nessun avviso, nessuna riga d’uso', async ({ app, shell, openTab }) => {
+test('(B) chiave propria valida: una chiamata sola, nessun avviso', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   ownKeyStatus = 200;
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
