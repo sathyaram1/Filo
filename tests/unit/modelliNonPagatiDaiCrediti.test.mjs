@@ -34,7 +34,7 @@ const ctx = (extra = {}) => ({
   predefiniti: { [A.FILO_CHAT]: REG.deepseek }, ...extra,
 });
 
-test('Opzioni: coi crediti e senza chiave, accanto a gpt-5 niente «≈ N crediti» ma «non coi crediti»', () => {
+test('Opzioni: senza chiave propria, accanto a gpt-5 niente cifra ma «solo con la tua chiave»', () => {
   const v = S.valuta(A.FILO_CHAT, 'gpt5', REG, ctx());
   assert.equal(v.ok, false);
   assert.equal(v.breve, 'solo con la tua chiave');
