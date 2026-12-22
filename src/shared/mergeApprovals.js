@@ -470,7 +470,7 @@
     if (r.ok === false || r.error) {
       var limite = fraseDelLimite(r);
       if (limite) return { kind: 'warn', text: 'Nessuna fusione è avvenuta e la richiesta resta aperta. ' + limite };
-      var err =String(r.error || r.detail || r.reason || '');
+      var err = String(r.error || r.detail || r.reason || '');
       // Gli altri rifiuti si leggono da un testo che può parlare d'altro («sessione scaduta»): il tasto resta, si riprova.
       if (/scadut/i.test(err)) return { kind: 'warn', text: 'La richiesta è scaduta. ' + retry };
       if (/già stata usata|already_used/i.test(err)) return chiusa({ kind: 'warn', text: 'Questa richiesta era già stata usata.' });
