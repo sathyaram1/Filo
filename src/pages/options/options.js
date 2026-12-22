@@ -35,7 +35,7 @@
     }));
   }
 
-  // L'interruttore della chiave propria (#962) segue la chiave SALVATA, da qui o da Crediti: senza non ha effetto.
+  // L'interruttore della chiave propria (#962) segue la chiave SALVATA, da qui o da Uso di Filo: senza non ha effetto.
   function mostraChiavePropria(settings) {
     $('sec-own-key-providers').hidden = !window.SN_CONST.hasOwnOpenrouterKey(settings);
   }
