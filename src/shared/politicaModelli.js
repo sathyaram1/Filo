@@ -434,6 +434,7 @@
     hostSenzaRitenzione,
     giudizioCambioModello,
     NARROW_MODEL_PRODUCERS,
+    narrowModelRule,
     PRODUCER_DIRECT_PROVIDERS,
     OPEN_WEIGHT_MODEL_FAMILIES,
     CLOSED_VARIANTS_OF_OPEN_FAMILIES,
