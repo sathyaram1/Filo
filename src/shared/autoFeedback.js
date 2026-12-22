@@ -111,6 +111,7 @@
   // normalizzaDomanda (senza accenti): una forma per variante, non una per grafia (#474).
   // «non si può…», «non è possibile…» sono lamentele: lì la proposta deve restare.
   const PRONOMI = 'mi|ti|ci|vi|si|lo|la|li|le|ne|gli|(?:me|te|ce|ve|se|glie)(?:lo|la|li|le|ne)';
+  const INFINITO_NUDO = '[a-z]+(?:are|ere|ire|rre)(?![a-z])';
   const INFINITO = `[a-z]+(?:are|ere|ire|rre|(?:ar|er|ir|ur|or)(?:${PRONOMI}))`;
   const ARTICOLI = '(?:(?:un|uno|una|qualche|il|lo|la|dei|delle|degli|altr[oaie])\\s+|(?:un|l)\'\\s*)*';
   const NOMI_DI_MODO = '(?:mod[oi]|manier[ae]|sistem[ai]|verso|comand[oi]|tast[oi]|scorciatoi[ae]|opzion[ei]|funzion[ei]|impostazion[ei]'
