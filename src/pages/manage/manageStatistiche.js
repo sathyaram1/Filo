@@ -130,6 +130,8 @@
         return;
       }
       if (!fsCaricato) { mgFsLoading.hidden = false; mgFsBody.hidden = true; }
+      else if (fsIndietro) renderFs();
+      fsIndietro = false;
       // Le due letture non dipendono l'una dall'altra: partono insieme.
       const [lista, log] = await Promise.all([
         (async () => {
