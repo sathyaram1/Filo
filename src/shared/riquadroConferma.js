@@ -421,7 +421,7 @@
   // altrove `spiega` riserva la sua riga, che arriva dopo.
   function comando({
     comando: cmd = '', cartella = '', relativi = null, tipo = '', motivo = '', avvertenza = '', digita = false, cancella = null,
-    ingressi = [], fiducia: autori = [], esce = [], cestino = [], sito = '', installati = [], clonati = [], pezzo = '', ignotoForte = false,
+    ingressi = [], fiducia: autori = [], esce = [], cestino = [], sito = '', installati = [], clonati = [], pezzo = '', ignotoForte = false, conSpiega = false,
   } = {}) {
     const c = String(cmd || '').trim();
     const conCartella = (relativi === null ? usaPercorsiRelativi(c) : relativi) && cartella;
