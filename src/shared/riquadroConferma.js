@@ -451,7 +451,7 @@
       const chiuso = cancella.completo && uno(c);
       if (chiuso && n === 1) {
         const p = parolaDistintiva(voci[0].nome);
-        return fai({ titolo: conDato('Cancellare per sempre «', voci[0].nome, '» con un comando?', p), fatti: [...fattiDiUnaVoce(voci[0]), sudo], parole: `elimina ${p}`, aperto: false, ...per });
+        return fai({ titolo: conDato('Cancellare per sempre «', voci[0].nome, '» con un comando?', p), fatti: [...fattiDiUnaVoce(voci[0]), sudo], parole: `elimina ${p}`, chiaro: true, ...per });
       }
       const nomi = elencoCitato(voci.map((v) => v.nome));
       if (cancella.completo && n > 1) {
