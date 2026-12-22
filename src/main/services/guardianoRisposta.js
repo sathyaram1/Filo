@@ -114,7 +114,8 @@ async function sopraUnSito(testo, { action, sito = '', richiesta = '', segnale =
 }
 
 function sitoDelMittente(sender) {
-  try { return new URL(String((sender && sender.tab && sender.tab.url) || (sender && sender.url) || '')).hostname; } catch (_) { return ''; }
+  if (!daPaginaNonDiFilo(sender)) return '';
+  try { return new URL(String((sender.tab && sender.tab.url) || sender.url || '')).hostname; } catch (_) { return ''; }
 }
 // Lo stato di #530 di una risposta di `AI_REQUEST`, o null se non si guarda. Sopra un sito il sito è già una lettura;
 // nell'Editor l'Aiuto è la chat del documento, che pesa come il file dell'editor letto dalla chat della home.
