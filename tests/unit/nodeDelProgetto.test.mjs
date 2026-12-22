@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, collegaCartella, togliCartella } from '../helpers/percorsi.mjs';
-import { ambienteColNode, nodeDelProgetto } from '../../scripts/lib/node-del-progetto.mjs';
+import { ambienteColNode, nodeDelProgetto } from '../../scripts/lib/node-del-progetto.cjs';
 import { corriFile } from '../../scripts/lib/prova-test-nuovi.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -65,7 +65,7 @@ test('senza il Node giusto resta e lo dice, anche con una cartella che ne contie
 
 test('npm run test:unit passa al Node del progetto con gli stessi argomenti, pid ed esito', conExecve, () => {
   const f = nodeFinto();
-  const dir = albero('99', ['scripts/run-unit-tests.mjs', 'scripts/lib/node-del-progetto.mjs', 'scripts/lib/riga-di-comando.mjs', 'scripts/lib/git-senza-firma.cjs']);
+  const dir = albero('99', ['scripts/run-unit-tests.mjs', 'scripts/lib/node-del-progetto.cjs', 'scripts/lib/riga-di-comando.mjs', 'scripts/lib/git-senza-firma.cjs']);
   const script = join(dir, 'scripts', 'run-unit-tests.mjs');
   const r = spawnSync(process.execPath, [script, '--solo', 'tests/unit/con spazio.test.mjs'], { cwd: dir, env: f.env, encoding: 'utf8' });
   assert.equal(r.status, 7, r.stderr);
