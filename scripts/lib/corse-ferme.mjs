@@ -18,6 +18,14 @@ export function righeCorseFerme(cf) {
   ];
 }
 
+/** Quante richieste a GitHub restano al server nell'ora, e quando ripartono (#3536). Un server di prima: nessuna riga. PURA. */
+export function rigaRichiesteGithub(g) {
+  if (!g || typeof g !== 'object') return [];
+  const alle = Date.parse(String(g.riparteAlle || ''));
+  if (g.nonLette || !Number.isFinite(Number(g.restano)) || !Number.isFinite(alle)) return ['Richieste a GitHub del server: non lette.'];
+  return [`Richieste a GitHub del server: ne restano ${Number(g.restano)} su ${Number(g.su) || '?'}, il conto riparte alle ${new Date(alle).toISOString().slice(11, 16)} UTC.`];
+}
+
 /** Dove sta l'annullamento automatico di una corsa che nessuno aspetta (#3023): mai elencata in silenzio. PURA. */
 export function pezzoAnnullo(a) {
   // Un server di prima di #3023 non lo manda.
