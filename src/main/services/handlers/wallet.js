@@ -534,19 +534,9 @@ module.exports = function register(on, ctx) {
     senzaRipiego, conRipiegoDetto,
     // Solo per i test (NODE_ENV=test): simula il riavvio senza rete.
     expireIdentityForTest: () => { if (process.env.NODE_ENV === 'test') identity._expireToken(); },
-    // …e il riavvio per la coda del registro: la si rilegge dal disco come all'avvio.
-    rileggiCodaPerTest: async () => {
-      if (process.env.NODE_ENV !== 'test') return;
-      queue.length = 0;
-      Object.assign(log, { discardedBy: {}, lastDiscardReason: '', lastDiscardAt: null });
-      scartiLetti = false;
-      caricamentoCoda = null;
-      await loadQueue();
-    },
   };
 
-  // All'avvio, in background: identità pronta e stato del server letto una volta; le righe rimaste da scrivere alla
-  // chiusura precedente ripartono. Poi, senza chiave personale, l'ingresso: l'invito che aspetta questa installazione
+  // All'avvio, in background: identità pronta e stato del server letto una volta. Poi, senza chiave personale, l'ingresso: l'invito che aspetta questa installazione
   // (#651) ha la precedenza, altrimenti il posto si chiede da solo (#3148). Infine la settimana si legge da OpenRouter.
   setTimeout(() => {
     readState()
