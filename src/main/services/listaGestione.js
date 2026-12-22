@@ -236,7 +236,7 @@ function creaSchede({
     scritta(id, scheda) {
       if (!stato || !id) return;
       stato.perId.set(String(id), { ...(stato.perId.get(String(id)) || {}), ...scheda, _id: String(id) });
-      salva();
+      salva([String(id)]);
     },
     tolta(id) {
       if (!stato || !id) return;
