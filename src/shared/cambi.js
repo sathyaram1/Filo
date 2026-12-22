@@ -303,7 +303,7 @@
     'models.*': { nome: (k) => `modello per «${etichettaFunzione(k)}»`, insieme: 'modello di una funzione', valore: (v) => v || 'nessuno', livello: 2 },
     'scorciatoie.*': { nome: (k) => `scorciatoia di «${nomeAzioneFilo(k)}»`, insieme: 'scorciatoia di un\'azione di Filo', valore: scorciatoiaLeggibile, livello: 1 },
     'modelliScelti.*': { nome: (k) => `modello scelto da te per «${etichettaFunzione(k)}»`, insieme: 'modello scelto da te per una funzione', valore: (v) => v || 'quello predefinito', livello: 2 },
-    'modelRegistry.*': { nome: (k) => `modello «${k}»`, valore: (v) => (v && v.model ? v.model : 'non c\'è'), livello: 2 },
+    'modelRegistry.*': { nome: (k) => `modello «${k}»`, insieme: 'modello del registro', valore: (v) => (v && v.model ? v.model : 'non c\'è'), livello: 2 },
     monthlyLimitEur: {
       nome: 'limite di spesa mensile',
       valore: (v) => `${Number(v).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 2 })} €`,
