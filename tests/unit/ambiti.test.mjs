@@ -32,7 +32,7 @@ test('chi riceve testo riservato gira nell’ambiente dei riservati; lavoro, ser
   assert.deepEqual(riservati, ['audit', 'coda', 'domande', 'gestione_lavoro', 'giro_lettura', 'posta', 'rami']);
 });
 
-test('chi pubblica testo a tutti gli utenti non legge testo riservato: né un ambito iniziale né uno proposto (#2184)', () => {
+test('chi pubblica testo a tutti gli utenti non legge testo riservato: nessun ambito mette insieme le due cose (#2184)', () => {
   for (const [nome, a] of Object.entries(A.INIZIALI)) assert.equal(A.riservatoDi(a.puo) && A.pubblicoDi(a.puo), false, nome);
   assert.equal(A.pubblicoDi(A.INIZIALI.novita.puo), true);
   assert.deepEqual(A.consente(['novita'], 'novita.consegna'), { ok: true });
