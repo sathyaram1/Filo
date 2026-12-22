@@ -42,7 +42,7 @@ const scorri = (passi = 400) => page.evaluate(async (passi) => {
   return { mediano: Math.round(costi[Math.floor(passi / 2)] * 10) / 10, peggiore: Math.round(costi[passi - 1]) };
 }, passi);
 
-test('r2 scorrere Risolti da cima a fondo non cambia l\'altezza della lista', async () => {
+test('r1 scorrere Risolti da cima a fondo non cambia l\'altezza della lista', async () => {
   const [prima, dopo] = await page.evaluate(async () => {
     const el = [document.getElementById('mgList'), document.getElementById('mgList').parentElement].find((x) => x.scrollHeight > x.clientHeight + 4);
     const alto = el.scrollHeight;
