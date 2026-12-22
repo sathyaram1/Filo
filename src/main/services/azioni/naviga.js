@@ -317,7 +317,7 @@ async function azioneScaricaFile(action, { sender }) {
     // Una scritta che è un link si scarica dal suo indirizzo, come il clic dell'utente: premuto da qui, un link in una scheda
     // nuova non si apre e uno a un testo porterebbe la scheda via dal sito (#1829, giro 2).
     let link = '';
-    const r = await require('../downloads').scaricaPerLaChat(swc, null, {
+    const r = await scaricaPerLaChat(swc, null, {
       premi: async () => { const p = await premiPulsante(swc, pulsante); if (p && p.link) link = p.link; return p; },
       dopo: () => premiPulsante(swc, null),
     });
