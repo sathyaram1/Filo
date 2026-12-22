@@ -490,7 +490,7 @@
     + ')(?![\\p{L}\\p{N}])', 'u');
   // Dopo il rimando annuncio, due punti, avverbi e modali si saltano, e il valore è la parola dopo. Di sole lettere senza
   // annuncio solo se chiude la frase: «prova gattonero» sì, «adesso vado a cambiarla» no.
-  const CONGIUNZIONE = /^(?:e|ed|ma|o|oppure|altrimenti|poi|and|but|or|otherwise|then|ou|oder)$/u;
+  const CONGIUNZIONE = /^(?:e|ed|ma|poi|and|but|then)$/u;
   // Un elenco solo, anche per la risposta (riservatiNelTesto.js) e per il correttore.
   const ALTERNATIVA = /^(?:o|oppure|altrimenti|anzi|cioè|cioe|ovvero|or|otherwise|ou|oder)$/u;
   // Le parole che possono chiudere la frase dopo il valore senza essere il discorso che continua: «use … instead». Un
