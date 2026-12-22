@@ -344,7 +344,7 @@ async function pagineCheCiSono(incognito) {
   return (p) => (p && p.delicata ? siti.has(sito(p.url)) : urls.has(chiave(p && p.url)));
 }
 
-const ancore = { normale: null, incognito: null };
+const ancore = { normale: null, incognito: null, intervista: null };
 
 // Le pagine visitate come le vede il modello (D-202): di una delicata il sito, di una della rete di casa niente (#591,
 // #1004). Si decide qui, così titolo e ricerca di quelle non arrivano nemmeno a chi scrive il blocco.
