@@ -80,7 +80,8 @@
   // Il comando diviso nei pezzi che la shell lancia uno per uno. Un separatore fra virgolette o dopo un escape è testo, una
   // redirezione se ne va col suo file, un sotto-comando (`$(…)`) diventa un pezzo a sé e lascia al suo posto una variabile.
   // `aperta`: una virgoletta non si chiude, e le parole del pezzo non sono certe.
-  function dividi(s, { posix, cmd, ps, ignota }) {
+  function dividi(s, come, prof = 0) {
+    const { posix, cmd, ps, ignota } = come;
     const pezzi = [];
     let cur = '';
     let q = '';
