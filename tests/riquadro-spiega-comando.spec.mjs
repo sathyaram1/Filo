@@ -1,5 +1,5 @@
 // #1908 (D-122) — la riga «cosa fa» del riquadro di un comando: la scrive un modello che vede solo il comando, arriva dopo
-// nel posto già riservato, e si spegne in Preferenze. Nella chat della home e nel riquadro sopra un sito.
+// nel posto già riservato, e si spegne in Preferenze.
 import { test, expect } from './fixtures/electron.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmWords, pointWhenConfirmAppears, nelMondoDiFilo } from './helpers/confirm.mjs';
 import { home, modelloFinto, ripristina, chiedi } from './helpers/chatFinta.mjs';
