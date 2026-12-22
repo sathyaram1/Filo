@@ -69,7 +69,7 @@ test('un turno di chat legge la settimana da SN_LIMITE_MAIN, senza aspettare olt
   };
   try {
     const t0 = Date.now();
-    const { stateText } = await FS.assemble({ creditiFreschi: true, sistema: false });
+    const { stateText } = await FS.assemble({ settimanaFresca: true, sistema: false });
     assert.ok(Date.now() - t0 < 4000);
     assert.match(stateText, /resta il 73%/);
   } finally {
