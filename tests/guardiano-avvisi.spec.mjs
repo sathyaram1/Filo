@@ -13,7 +13,7 @@ async function attendiPagina(app, prefisso) {
   await expect.poll(() => Boolean(p = app.windows().find((w) => !w.isClosed() && w.url().startsWith(prefisso)) || null), { timeout: 10_000 }).toBe(true);
   return p;
 }
-const MODULO =join(process.cwd(), 'src', 'main', 'services', 'guardianoAvvisi.js');
+const MODULO = join(process.cwd(), 'src', 'main', 'services', 'guardianoAvvisi.js');
 
 async function guardiano(app, come) {
   await app.evaluate(async (_e, come) => {
