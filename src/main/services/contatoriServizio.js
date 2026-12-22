@@ -29,7 +29,7 @@ function crea(dip = {}) {
     try { return C().funzioneDi(action) || ''; } catch (_) { return ''; }
   };
 
-  // ── L'istantanea dell'ora: lo stato dei pesi aperti, saldo e spesa, la coda dei feedback ───────────────────
+  // ── L'istantanea dell'ora: lo stato dei pesi aperti, la spesa, la coda dei feedback ───────────────────
   // La spesa del mese si legge solo in modo asincrono: l'istantanea usa l'ultima letta, e ne chiede una nuova.
   let spesa = { eur: null, at: 0, inVolo: false };
   function rinfrescaSpesa() {
