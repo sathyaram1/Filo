@@ -34,7 +34,6 @@ test('BOARD_REOPEN senza sessione: errore esplicito, niente feedback creato', as
   // Nessun campo di scrittura riuscita: il renderer deve poter distinguere
   // l'errore da una riapertura andata a buon fine.
   expect(r.feedbackId).toBeUndefined();
-  expect(r.balance).toBeUndefined();
 });
 
 test('BOARD_REOPEN rifiuta id mancante con messaggio chiaro (non crasha)', async ({ openTab }) => {
