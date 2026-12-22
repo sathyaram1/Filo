@@ -1710,6 +1710,10 @@
         try { perche = (cmd && C && C.costoDettaglio) ? dettaglioComando(a).motivo : ''; } catch (_) {}
         if (a && a._nonCompare) {
           perche = `si collega a un indirizzo scritto a memoria da Filo, che non compare da nessuna parte${a._exfilReason ? ` e ${a._exfilReason}` : ''}. Può portare fuori tuoi dati: conferma solo se l'hai chiesto tu.`;
+        } else if (a && a._uscitaComando === 'illeggibile') {
+          perche = 'non riesco a leggere a quale sito si collega. Può portare fuori tuoi dati: conferma solo se l\'hai chiesto tu.';
+        } else if (a && a._uscitaComando) {
+          perche = `oltre all'indirizzo manda al sito un testo scritto da Filo${a._exfilReason ? `, e l'indirizzo ${a._exfilReason}` : ''}. Può contenere tuoi dati: conferma solo se l'hai chiesto tu.`;
         } else if (a && a._exfil) {
           perche = `si collega a un indirizzo che ${a._exfilReason || 'porta dei dati'}. Può inviare tuoi dati a un sito esterno: conferma solo se l'hai chiesto tu.`;
         }
