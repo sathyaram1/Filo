@@ -1,5 +1,5 @@
 // Scacchissimi in Filo: al posto di Firebase. Le chiamate del gioco ai modelli vanno al cancello di Filo
-// (MSG.SCACCHISSIMI_CHIEDI); accesso e partite online non ci sono. Senza rete, senza crediti o dopo un errore che non
+// (MSG.SCACCHISSIMI_CHIEDI); accesso e partite online non ci sono. Senza rete, senza una chiave o dopo un errore che non
 // passa da solo la sfida ai modelli si spegne col motivo, e il resto del gioco resta com'è. La partita salvata la
 // riassume per la carta della home (MSG.SCACCHISSIMI_PARTITA).
 
