@@ -112,9 +112,9 @@ function predefiniti(d) {
   return out;
 }
 
-// Tutto quello che serve a stimare, in una volta: { modo, creditiPerDollaro, saldo, soglia, registro, listino,
-// predefiniti, listinoAt }. `Defaults` è il deposito della configurazione condivisa; `perPredefiniti` la pagina dei
-// Modelli predefiniti, che sceglie per chi paga coi crediti.
+// Tutto quello che serve a stimare, in una volta: { pagaFilo, soglia, registro, listino, predefiniti, listinoAt }.
+// `Defaults` è il deposito della configurazione condivisa; `perPredefiniti` la pagina dei Modelli predefiniti, che
+// sceglie per chi usa la chiave di Filo.
 async function contesto({ Defaults, forzaListino = false, perPredefiniti = false } = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   let settings = {};
