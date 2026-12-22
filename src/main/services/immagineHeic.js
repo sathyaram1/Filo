@@ -4,9 +4,9 @@
 
 'use strict';
 
-const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const { Worker } = require('node:worker_threads');
+const { rimpicciolisci, comeTesto } = require('./threadImmagini');
 
 // Un «moov» più grande è un file rotto o costruito apposta: per trovare il primo fotogramma basta molto meno.
 const MOOV_MAX = 16 * 1024 * 1024;
