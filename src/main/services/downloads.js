@@ -1174,6 +1174,11 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
     if (!rec.totalBytes) rec.totalBytes = item.getTotalBytes() || rec.receivedBytes;
     finalize(state);
   });
+  if (paginaInvece) {
+    rec.receivedBytes = 0;
+    finalize('interrupted');
+    setImmediate(() => { try { item.cancel(); } catch (_) {} });
+  }
 }
 
 // Scaricamenti a mano (#436): «Salva immagine come…» muove i byte da sé, unico modo di
