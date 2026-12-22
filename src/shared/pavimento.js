@@ -1691,7 +1691,7 @@
   const DI_REQUISITO = /^(?:mai|min)uscol[aeio]$|^(?:letter[ae]|cifr[ae]|numer[oi]|simbol[oi]|caratter[ei]|special[ei]|segn[oi]|spazi[o]?|accent[oi]|tentativ[oi]|blocc[oi]|sblocco|lunghezza|durata|scadenza|validità|complessità|robustezza|cronologia|storico|riutilizzo|cambio|rinnovo|massim[aoei]|minim[aoei]|obbligatori[aoe]?|uppercase|lowercase|letters?|digits?|numbers?|symbols?|characters?|special|spaces?|attempts?|lockout|length|expiry|expiration|history|reuse|complexity|strength|minimum|maximum|required|age)$/iu;
   const VALORE_DI_REQUISITO = /^\s*(?:sì|si|no|yes|true|false|obbligatori[ao]|facoltativ[ao]|required|optional|[✓✔✗✘x-]|\d+(?:[ \t]*\p{L}{0,12})?)\s*$/iu;
   function requisitoDiTabella(riga, valore) {
-    if (!String(riga).includes('|') || !/^\p{L}+$/u.test(valore)) return false;
+    if (!String(riga).includes('|') || !/^\p{L}+$/u.test(valore) || !DI_REQUISITO.test(valore)) return false;
     const celle = String(riga).split('|');
     // Anche il requisito di più parole: «| Password: durata massima | 90 giorni |».
     const c = celle.findIndex((x) => new RegExp(`^\\s*[^:：|]{1,30}[:：]\\s*(?:\\p{L}+\\s+){0,2}${escRe(valore)}(?:\\s+\\p{L}+){0,2}\\s*$`, 'iu').test(x));
