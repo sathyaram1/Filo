@@ -134,11 +134,8 @@
 
   // Ripiego per PAROLE: titolo peso 3, testo peso 1, e solo i feedback con almeno una
   // parola in comune. Usato quando il modello non c'è o la sua risposta non è valida.
-  function keywordSearch(feedbacks, query) {
-    const tokens = String(query || '')
-      .toLowerCase()
-      .split(/[^\p{L}\p{N}]+/u)
-      .filter((t) => t.length >= 2);
+  function keywordSearch(feedbacks, query, testi = null) {
+    const tokens = tokensOf(query);
     const list = Array.isArray(feedbacks) ? feedbacks : [];
     if (!tokens.length) return [];
     const scored = [];
