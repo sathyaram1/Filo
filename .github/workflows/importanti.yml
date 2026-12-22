@@ -384,20 +384,7 @@ jobs:
           # Ogni rosso col suo errore (#1429.2), entro metà del tetto del feedback: il taglio lo dice lo script.
           ROSSI=$(node scripts/rossi-unit.mjs esiti-unit/unit.log --max-caratteri 5000 2>/dev/null || true)
           N_TUTTE=$(node scripts/rossi-unit.mjs esiti-unit/unit.log --conta 2>/dev/null || echo 0)
-          VERDE=$(node scripts/ultima-suite-verde.mjs --stampa 2>/dev/null || true)
-          if [ -n "$VERDE" ]; then
-            COMMIT_TUTTI=$(git log --first-parent --format='%h %s' "${VERDE}..HEAD" 2>/dev/null || true)
-            COMMIT=$(printf '%s\n' "$COMMIT_TUTTI" | head -40)
-            N_COMMIT=$(printf '%s\n' "$COMMIT_TUTTI" | grep -c . || true)
-            if [ "${N_COMMIT:-0}" -gt 40 ]; then
-              COMMIT="${COMMIT}
-          … elenco tagliato: altri $((N_COMMIT - 40)) commit, git log --first-parent ${VERDE}..HEAD"
-            fi
-            DOPO_VERDE="Commit entrati su main dopo l ultimo verde (${VERDE}), ${N_COMMIT:-0}:
-          ${COMMIT}"
-          else
-            DOPO_VERDE="Nessun commit verde su main fra le ultime cento corse riuscite: da quale commit parta il guasto non si sa da qui."
-          fi
+          DOPO_VERDE=$(node scripts/ultima-suite-verde.mjs --commit-dopo || true)
           if [ -s esiti-unit/unit.log ]; then
             CODA=$(tail -c 2500 esiti-unit/unit.log)
             CHIAVI=(--chiavi-unit esiti-unit/unit.log)
