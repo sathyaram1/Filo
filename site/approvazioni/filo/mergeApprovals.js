@@ -352,11 +352,21 @@
     bad_branch: 'il nome del ramo non si può riallineare',
     bad_sha: 'il commit approvato non ha la forma di uno sha',
     github_unreachable: 'GitHub non rispondeva',
+    github_limite: 'GitHub aveva finito le richieste concesse al server',
     github_no_token: 'il server non aveva la credenziale con cui scrive',
     github_404: 'GitHub non ha trovato il commit',
   };
+  // Il limite di GitHub (#3536) passa da sé, alla sua ora: '' se il no ha un altro motivo. PURA.
+  function fraseDelLimite(r) {
+    if (!r || String(r.reason || '') !== 'github_limite') return '';
+    var d = new Date(Date.parse(String(r.riparteAlle || '')) + 59999); // al minuto dopo: ripremere prima darebbe lo stesso no
+    var quando = isNaN(d) ? 'fra qualche minuto' : 'dopo le ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+    return 'GitHub ha finito le richieste concesse al server: riprova ' + quando + '.';
+  }
+
   function realignReasonText(reason) {
-    var s = String(reason == null ? '' : reason).trim();
+    // Il dettaglio del limite ripete la frase con l'ora in formato tecnico, e qui l'ora non serve: il lavoro riparte da sé.
+    var s = String(reason == null ? '' : reason).trim().replace(/\bgithub_limite \([^)]*\)/g, 'github_limite');
     if (!s) return '';
     return s.replace(/[a-z][a-z0-9_]*/g, function (tok) {
       return Object.prototype.hasOwnProperty.call(REALIGN_REASONS, tok) ? REALIGN_REASONS[tok] : tok;
@@ -428,6 +438,8 @@
    */
   function rispostaPerCard(r, ripiego) {
     if (!r) return { ok: false, error: 'Il server non ha risposto.' };
+    var limite = r.ok === false ? fraseDelLimite(r) : '';
+    if (limite) return { ok: false, error: limite, reason: String(r.reason), riparteAlle: String(r.riparteAlle || '') };
     if (r.ok === false) return { ok: false, error: String(r.detail || r.reason || ripiego || 'Non è riuscita.') };
     var out = { ok: true };
     // `detail` a esito riuscito è il seguito del sì (il comando da lanciare sul PC, #2199.10).
@@ -457,7 +469,9 @@
     var r = reply || {};
     var retry = howToRetry(req);
     if (r.ok === false || r.error) {
-      var err = String(r.error || r.detail || r.reason || '');
+      var limite = fraseDelLimite(r);
+      if (limite) return { kind: 'warn', text: 'Nessuna fusione è avvenuta e la richiesta resta aperta. ' + limite };
+      var err =String(r.error || r.detail || r.reason || '');
       // Gli altri rifiuti si leggono da un testo che può parlare d'altro («sessione scaduta»): il tasto resta, si riprova.
       if (/scadut/i.test(err)) return { kind: 'warn', text: 'La richiesta è scaduta. ' + retry };
       if (/già stata usata|already_used/i.test(err)) return chiusa({ kind: 'warn', text: 'Questa richiesta era già stata usata.' });
@@ -1672,6 +1686,7 @@
     doveVoce: doveVoce,
     linkGitHub: linkGitHub,
     gruppiDiBlocchi: gruppiDiBlocchi,
+    fraseDelLimite: fraseDelLimite,
     outcomeMessage: outcomeMessage,
     rispostaPerCard: rispostaPerCard,
     richiestaChiusa: richiestaChiusa,
