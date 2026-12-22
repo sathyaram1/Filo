@@ -1068,6 +1068,15 @@ async function dalLettore(cosa) {
   try { return await M.elencoDalLettore(cosa); } catch (_) { return null; }
 }
 
+// Lo stesso per i comandi (#2394.2), nella forma di runCommand. null: di sicuro non è partito lì, e si può dare a un
+// PowerShell a parte; un comando forse partito non si ripete (un «alza il volume» varrebbe doppio).
+async function dalComandoAcceso(comando, script, env) {
+  const M = sistemaMain();
+  if (process.platform !== 'win32' || !NEL_LETTORE.has(comando) || !M || typeof M.comandoDalLettore !== 'function') return null;
+  const e = await M.comandoDalLettore(script, env, TEMPI_MS[comando] || COMANDO_MS);
+  return e && { stdout: e.uscita || '', stderr: '', timedOut: e.tempo === true };
+}
+
 // L'acceso letto con l'elenco è una lettura vera della radio: il lettore della home la usa (#2394).
 function radioLetta(voce, acceso) {
   const M = sistemaMain();
