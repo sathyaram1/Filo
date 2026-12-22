@@ -202,8 +202,8 @@ test('npm run test:unit interrotto lascia solo quello che la pulizia del giorno 
   mkdirSync(unit);
   writeFileSync(join(unit, 'appesa.test.mjs'), "import { test } from 'node:test';\nimport { writeFileSync } from 'node:fs';\n"
     + `test('appesa', () => { writeFileSync(${JSON.stringify(partita)}, String(process.pid)); return new Promise(() => setInterval(() => {}, 1000)); });\n`);
-  const figlio = spawn(process.execPath, [join(RADICE, 'scripts', 'run-unit-tests.mjs')],
-    { env: { ...b.env, FILO_UNIT_DIR: unit }, cwd: RADICE, stdio: 'ignore', detached: process.platform !== 'win32' });
+  const figlio = figlioDiProva([join(RADICE, 'scripts', 'run-unit-tests.mjs')],
+    { env: { ...b.env, FILO_UNIT_DIR: unit }, stdio: 'ignore', detached: process.platform !== 'win32' });
   const uscito = once(figlio, 'exit');
   try {
     // Si interrompe quando la corsa c'è davvero: la prova appesa è partita, quindi la temporanea della corsa esiste (#1063).
