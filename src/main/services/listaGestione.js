@@ -148,6 +148,8 @@ function creaLista({
       inVolo = carica(opts).finally(() => { inVolo = null; });
       return inVolo;
     },
+    /** Le righe in mano fra quelle chieste, cifrate come sono. */
+    righe: (ids) => (copia && Array.isArray(ids) ? ids.map((id) => copia.righe.get(String(id))).filter(Boolean) : []),
     // All'uscita dall'account la copia non resta sul disco.
     dimentica() {
       copia = null;
