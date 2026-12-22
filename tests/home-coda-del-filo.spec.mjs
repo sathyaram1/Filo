@@ -578,7 +578,7 @@ test('su Mac «Copia l’indirizzo» dalla coda del filo e dalla ricerca copia e
   await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
   await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
   await menuDi(page).icona('openTab').first().hover();
-  await expect(menuDi(page).nome).toHaveText(/^Riapri · la pagina/);
+  await expect(menuDi(page).nome).toHaveText(/^Riapri la pagina/);
   await menuDi(page).icona('share').first().hover();
   await expect(menuDi(page).nome).toHaveText(/^Copia l’indirizzo/);
   await menuDi(page).icona('share').first().click();
